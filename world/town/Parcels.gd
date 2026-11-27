@@ -122,3 +122,56 @@ static func mix_count(lots: Array) -> int:
 	var seen := {}
 	for l: Dictionary in lots: seen[l.type] = true
 	return seen.size()
+
+## back-lot infill: random points inside `area`, each house turned square to its nearest lane leg and pushed into
+## `occ` so neighbours keep a gap. lanes: [[half width, points], ...] with straight legs.
+static func infill(B: Kit.Batch, body: StaticBody3D, parent: Node3D, lanes: Array, allow: Callable, area: Rect2, mix: Dictionary, seed_val: int, attempts := 1600, occ_in = null, max_d := 22.0) -> Array:
+	var occ: Array = shared if occ_in == null else occ_in
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var out: Array = []
+	for attempt in attempts:
+		var q := Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+		if not allow.call(q): continue
+		var best := INF
+		var cp := Vector2.ZERO
+		for l: Array in lanes:
+			var pts: Array = l[1]
+			for i in pts.size() - 1:
+				var a: Vector2 = pts[i]
+				var ab: Vector2 = pts[i + 1] - a
+				var t := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+				var dd := q.distance_to(a + ab * t)
+				if dd < best:
+					best = dd
+					cp = a + ab * t
+		if best > max_d: continue
+		var f := cp - q
+		f = Vector2(signf(f.x), 0.0) if absf(f.x) > absf(f.y) else Vector2(0.0, signf(f.y))
+		var tname := _pick(rng, mix)
+		var L: Array = HouseKit.LOT[tname]
+		var k := rng.randf_range(0.7, 0.9)
+		var w := rng.randf_range(L[0], L[1]) * k
+		var d := rng.randf_range(L[2], L[3]) * k
+		var dir := Vector2(-f.y, f.x)
+		var origin := q - dir * (w * 0.5) + f * (d * 0.5)
+		var corners := [origin, origin + dir * w, origin + dir * w - f * d, origin - f * d]
+		var ok := true
+		var lo := INF; var hi := -INF
+		for c: Vector2 in corners + [q]:
+			if not allow.call(c):
+				ok = false
+				break
+			var h := Terrain.hg(c.x, c.y)
+			lo = minf(lo, h); hi = maxf(hi, h)
+		if not ok or hi - lo > 1.5: continue
+		var m := 0.6
+		var test := PackedVector2Array([origin - dir * m + f * m, origin + dir * (w + m) + f * m, origin + dir * (w + m) - f * (d + m), origin - dir * m - f * (d + m)])
+		if overlaps(test, occ): continue
+		occ.append(PackedVector2Array(corners))
+		var base := hi + 0.12
+		_plinth(B, body, origin, dir, w, d, lo - 0.4, base)
+		var res := HouseKit.build(B, body, parent, tname, Vector3(origin.x, base, origin.y), Vector3(dir.x, 0, dir.y), w, d, rng.randi())
+		res["centre"] = Vector3(q.x, base, q.y)
+		out.append(res)
+	return out

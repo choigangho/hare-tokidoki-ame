@@ -219,66 +219,9 @@ func _lots() -> void:
 
 ## back-lot houses: 密集 infill behind the frontage, each turned to face its nearest lane
 func _infill() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6900
-	var n := 0
-	var why := {}
-	for attempt in 1600:
-		var q := Vector2(rng.randf_range(66.0, 128.0), rng.randf_range(28.0, 108.0))
-		if not _allow(q):
-			why["q"] = why.get("q", 0) + 1
-			continue
-		# nearest lane leg
-		var best := INF
-		var cp := Vector2.ZERO
-		for l: Array in LANES:
-			var pts: Array = l[1]
-			for i in pts.size() - 1:
-				var a: Vector2 = pts[i]
-				var ab: Vector2 = pts[i + 1] - a
-				var t := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-				var dd := q.distance_to(a + ab * t)
-				if dd < best:
-					best = dd
-					cp = a + ab * t
-		if best > 22.0:
-			why["far"] = why.get("far", 0) + 1
-			continue
-		var f := cp - q
-		f = Vector2(signf(f.x), 0.0) if absf(f.x) > absf(f.y) else Vector2(0.0, signf(f.y))
-		var tname := Parcels._pick(rng, MIX)
-		var L: Array = HouseKit.LOT[tname]
-		var k := rng.randf_range(0.7, 0.9)
-		var w := rng.randf_range(L[0], L[1]) * k
-		var d := rng.randf_range(L[2], L[3]) * k
-		var dir := Vector2(-f.y, f.x)
-		var origin := q - dir * (w * 0.5) + f * (d * 0.5)
-		var corners := [origin, origin + dir * w, origin + dir * w - f * d, origin - f * d]
-		var ok := true
-		var lo := INF; var hi := -INF
-		for c: Vector2 in corners + [q]:
-			if not _allow(c):
-				ok = false
-				break
-			var h := Terrain.hg(c.x, c.y)
-			lo = minf(lo, h); hi = maxf(hi, h)
-		if not ok or hi - lo > 1.5:
-			why["c"] = why.get("c", 0) + 1
-			continue
-		# test with a 0.8 m margin so back-lot houses keep a gap to their neighbours
-		var m := 0.6
-		var test := PackedVector2Array([origin - dir * m + f * m, origin + dir * (w + m) + f * m, origin + dir * (w + m) - f * (d + m), origin - dir * m - f * (d + m)])
-		if Parcels.overlaps(test, Parcels.shared):
-			why["ov"] = why.get("ov", 0) + 1
-			continue
-		Parcels.shared.append(PackedVector2Array(corners))
-		var base := hi + 0.12
-		Parcels._plinth(B, body, origin, dir, w, d, lo - 0.4, base)
-		var res := HouseKit.build(B, body, self, tname, Vector3(origin.x, base, origin.y), Vector3(dir.x, 0, dir.y), w, d, rng.randi())
-		res["centre"] = Vector3(q.x, base, q.y)
-		lots.append(res)
-		n += 1
-	print("nakamachi infill %d %s" % [n, str(why)])
+	var got := Parcels.infill(B, body, self, LANES, Callable(self, "_allow"), Rect2(66.0, 28.0, 62.0, 80.0), MIX, 6900)
+	lots.append_array(got)
+	print("nakamachi infill %d" % got.size())
 
 # ------------------------------------------------------------------ poles, lamps
 func _poles() -> void:

@@ -4,6 +4,7 @@ extends Node3D
 func _ready() -> void:
 	Parcels.shared.clear()
 	Nakamachi.reserve(Parcels.shared)
+	Minamimachi.reserve(Parcels.shared)
 	add_child(preload("res://env/Sky.gd").new())
 	add_child(Terrain.new())
 	add_child(Railway.new())
@@ -25,6 +26,7 @@ func _ready() -> void:
 	add_child(Endo.new())
 	add_child(Minami.new())
 	add_child(Kyukaido.new())
+	add_child(Minamimachi.new())
 	var pl: Node3D = preload("res://player/Player.tscn").instantiate()
 	add_child(pl)
 	Game.set_scene({"era": "2026", "season": "autumn", "hour": 15.5, "weather": "clear"})
