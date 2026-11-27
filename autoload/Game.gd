@@ -1,0 +1,70 @@
+extends Node
+## Global world state: era, season, time of day, weather. Worlds and env listen to `scene_changed`.
+
+signal scene_changed(state: Dictionary)
+
+var state := {"era": "2036", "season": "autumn", "hour": 17.0, "weather": "clear", "wind": 0.3, "interior": false}
+var flags := {}
+var player: Node = null
+
+func _ready() -> void:
+	_setup_input()
+
+func set_scene(patch: Dictionary) -> void:
+	for k in patch:
+		state[k] = patch[k]
+	scene_changed.emit(state)
+
+func era() -> String:
+	return state.era
+
+func _setup_input() -> void:
+	var keys := {
+		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"run": [KEY_SHIFT], "interact": [KEY_E], "advance": [KEY_SPACE, KEY_ENTER],
+		"menu": [KEY_ESCAPE],
+	}
+	for action in keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		for k in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+	if not InputMap.has_action("advance_click"):
+		InputMap.add_action("advance_click")
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("advance_click", mb)
+
+# ------------------------------------------------------------------ dev: `godot --path . -- --shot=out.png --frames=90 [--pos=x,y,z --yaw=deg --pitch=deg]`
+var _shot := ""
+var _shot_frames := 90
+var _frame := 0
+var _fps_acc := 0.0
+var _fps_n := 0
+
+func _enter_tree() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="): _shot = a.substr(7)
+		elif a.begins_with("--frames="): _shot_frames = int(a.substr(9))
+
+func _process(dt: float) -> void:
+	if _shot == "":
+		return
+	_frame += 1
+	if _frame > 20:
+		_fps_acc += dt; _fps_n += 1
+	if _frame == 3 and player:
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--pos="):
+				var v := a.substr(6).split(",")
+				player.place(Vector3(float(v[0]), float(v[1]), float(v[2])))
+			elif a.begins_with("--yaw="): player.yaw = deg_to_rad(float(a.substr(6)))
+			elif a.begins_with("--pitch="): player.pitch = deg_to_rad(float(a.substr(8)))
+	if _frame == _shot_frames:
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(_shot)
+		print("SHOT %s fps=%.1f" % [_shot, _fps_n / max(_fps_acc, 0.001)])
+		get_tree().quit()
