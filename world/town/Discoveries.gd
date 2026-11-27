@@ -44,6 +44,9 @@ const PHOTOS := [
 	["matsusato_levee", "둑에서 본 松里橋", Vector3(203.5, N, 118), Vector3(210, 4.0, 140), "둑 위에선 동네가 낮아 보인다.", null],
 	["gakkozaka_up", "学校坂 아래에서", Vector3(0, N, 270), Vector3(-5.2, 8.2, 309.6), "올려다보면 하늘이 길 끝에 걸려 있다. 매일 아침 이걸 올랐다.", null],
 	["gakkozaka_view", "学校坂 위에서", Vector3(-9.8, N, 329), Vector3(0, 2.6, 277), "내려다보면 동네가 지붕만으로 이루어져 있다.", null],
+	["school_gate", "正門에서 본 시계", Vector3(-11.5, N, 336), Vector3(-29.9, 19.75, 317), "지각인지 아닌지는 언덕을 다 오른 뒤에야 알 수 있다.", null],
+	["chigaku_window", "地学室 창가에서", Vector3(-31.0, 17.9, 340.8), Vector3(-13.5, 11.3, 332.6), "창밖으로 언덕 위 자판기가 보인다. 거기서 산 캔커피가 아직 책상 위에 있다.", null],
+	["nakaniwa", "물이 차는 안뜰", Vector3(-59.0, 10.55, 358.0), Vector3(-59.0, 10.1, 340.0), "비가 그친 다음 날엔 하늘이 안뜰에 한 번 더 있다.", null],
 ]
 
 # [id, name, centre (x, z), radius]
@@ -58,6 +61,7 @@ const CATS := [
 	["cat_kinako", "きなこ", "cream", "curl", Vector3(129.4, N, 207), 90.0, Vector2(127.5, 207), "골목 한가운데서 자는 건 이 녀석뿐이다.", Vector2(11.0, 17.0)],
 	["cat_hachi", "ハチ", "tabby", "sit", Vector3(-83.6, 0.67, 234.6), 180.0, Vector2(-83.6, 238.4), "이마의 무늬가 八자라서 ハチ. 누가 지었는지는 모른다.", Vector2(7.0, 18.5)],
 	["cat_mame", "マメ", "grey", "sit", Vector3(-5.99, N, 302.2), -104.0, Vector2(-2.8, 303.0), "계단 한가운데를 차지하고 비켜 주지 않는다. 다들 돌아서 간다.", Vector2(7.0, 18.0)],
+	["cat_doro", "ドロ", "tabby", "loaf", Vector3(-48.0, 10.52, 347.1), 0.0, Vector2(-48.0, 352.0), "안뜰 벤치는 이 녀석 자리다. 비 온 날엔 발자국으로 알 수 있다.", Vector2(8.0, 17.0)],
 	["cat_sumi", "スミ", "black", "loaf", Vector3(50, N, 270.6), 180.0, Vector2(50, 267.6), "수로를 내려다보며 꼼짝도 하지 않는다.", Vector2(5.0, 22.0)],
 ]
 
@@ -96,6 +100,7 @@ const PLACES := [
 	["pl_hotarugawa", "蛍川", Vector2(60, 270), 14.0],
 	["pl_itsutsuji", "五辻", Vector2(0, 242), 10.0],
 	["pl_gakkozaka", "学校坂", Vector2(-3, 300), 7.0],
+	["pl_school", "朝霧高校", Vector2(-40, 336), 14.0],
 ]
 
 # [id, name, point (x, z) on the shortcut, radius]
