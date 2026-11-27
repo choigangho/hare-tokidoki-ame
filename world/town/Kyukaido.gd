@@ -163,7 +163,7 @@ func _rows_both_sides() -> void:
 	var skip_n := [[0.0, fields_end], [s_lane - 3.0, s_lane + 3.0], [s_lane - 52.0, s_lane - 49.5], [s_lane + 64.0, s_lane + 66.0], [total - 6.0, total]]
 	_rows += Streets.rows_along(B, body, self, pts, -1.0, FRONT, 8.5, 9100, skip_n, _entries, gravel)
 	# south side (right): deeper lots, the brewery and the field gaps
-	var skip_s := [[0.0, fields_end - 30.0], [s_lane - 18.0, s_lane - 15.0], [s_lane + 30.0, s_lane + 33.5], [total - 6.0, total]]
+	var skip_s := [[0.0, fields_end - 30.0], [s_lane - 18.0, s_lane + 5.0], [s_lane + 30.0, s_lane + 33.5], [total - 6.0, total]]
 	_rows += Streets.rows_along(B, body, self, pts, 1.0, FRONT, 12.0, 9300, skip_s, _entries, gravel)
 
 # ------------------------------------------------------------------ fields at the west end
@@ -204,6 +204,8 @@ func _poles() -> void:
 	var s := 8.0
 	var i := 0
 	while s < total - 4.0:
+		# keep the mouth of the 南通り lane clear
+		if absf(s - s_lane) < 3.5: s = s_lane + 3.5
 		var p2 := Streets.point_at(line, s)
 		var d := Streets.dir_at(line, s)
 		var yaw := atan2(d.x, d.y)
