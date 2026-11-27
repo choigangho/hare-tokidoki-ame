@@ -1,0 +1,23 @@
+{
+  "settle": 20,
+  "min_fps": 45,
+  "anchors": true,
+  "time_scale": 3,
+  "shots": [
+    {"name": "lane_north",  "pos": [-48.2, 0.8, 23.5], "yaw": 180, "pitch": 2},
+    {"name": "jizo",        "pos": [-47.5, 0.8, 72.5], "yaw": 50, "pitch": -2},
+    {"name": "hotaru_east", "pos": [-45.0, 0.8, 95.0], "yaw": -90, "pitch": 2},
+    {"name": "hotaru_west", "pos": [-20.0, 0.8, 95.0], "yaw": 90,  "pitch": 2},
+    {"name": "step_west",   "pos": [-48.0, 0.8, 86.0], "yaw": 180, "pitch": 3},
+    {"name": "park",        "pos": [-49.0, 0.8, 112.5],"yaw": -90, "pitch": -3},
+    {"name": "park_inside", "pos": [-35.0, 0.8, 112.0],"yaw": 110, "pitch": -2},
+    {"name": "lane_south",  "pos": [-52.2, 0.8, 104.0],"yaw": 180, "pitch": 2},
+    {"name": "aerial",      "pos": [-85, 45, 40],      "yaw": -120,"pitch": -40},
+    {"name": "jizo_night",  "pos": [-47.5, 0.8, 72.5], "yaw": 50, "pitch": -2, "scene": {"hour": 19.5}}
+  ],
+  "routes": [
+    {"name": "arcade_to_kendo", "scene": {"hour": 15.5}, "start": [-6, 0.8, 95], "points": [[-30, 0.7, 95], [-48, 0.7, 95], [-48, 0.7, 100], [-52.2, 0.7, 102], [-52.2, 0.7, 128], [-52.2, 0.7, 133]]},
+    {"name": "ekimae_to_lane", "start": [-48, 0.8, 9.5], "points": [[-48, 0.7, 20], [-48.2, 0.7, 60]]},
+    {"name": "into_park", "start": [-52, 0.8, 112.5], "points": [[-47, 0.7, 112.5], [-42, 0.7, 114.5], [-40, 0.7, 110]]}
+  ]
+}
