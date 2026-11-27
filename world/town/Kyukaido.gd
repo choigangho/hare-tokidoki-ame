@@ -163,8 +163,14 @@ func _rows_both_sides() -> void:
 	var skip_n := [[0.0, fields_end], [s_lane - 3.0, s_lane + 3.0], [s_lane - 52.0, s_lane - 49.5], [s_lane + 64.0, s_lane + 66.0], [total - 6.0, total]]
 	_rows += Streets.rows_along(B, body, self, pts, -1.0, FRONT, 8.5, 9100, skip_n, _entries, gravel)
 	# south side (right): deeper lots, the brewery and the field gaps
-	var skip_s := [[0.0, fields_end - 30.0], [s_lane - 18.0, s_lane + 5.0], [s_lane + 30.0, s_lane + 33.5], [total - 6.0, total]]
+	var skip_s := [[0.0, fields_end - 30.0], [s_lane - 18.0, s_lane + 5.0], [s_lane + 30.0, s_lane + 33.5], [total - 6.0, total], _wing_s()]
 	_rows += Streets.rows_along(B, body, self, pts, 1.0, FRONT, 12.0, 9300, skip_s, _entries, gravel)
+
+## arc-length span of the old road under the 旧館 wing (SchoolWing), kept clear of south lots and poles
+func _wing_s() -> Array:
+	var a := Streets.station(pts, Vector2(SchoolWing.X0 - 2.0, SchoolWing.road_z(SchoolWing.X0 - 2.0)))
+	var b := Streets.station(pts, Vector2(SchoolWing.TX1 + 2.5, SchoolWing.road_z(SchoolWing.TX1 + 2.5)))
+	return [a, b]
 
 # ------------------------------------------------------------------ fields at the west end
 func _fields() -> void:
@@ -206,6 +212,8 @@ func _poles() -> void:
 	while s < total - 4.0:
 		# keep the mouth of the 南通り lane clear
 		if absf(s - s_lane) < 3.5: s = s_lane + 3.5
+		var ws := _wing_s()
+		if s > ws[0] - 1.5 and s < ws[1] + 1.5: s = ws[1] + 1.5
 		var p2 := Streets.point_at(line, s)
 		var d := Streets.dir_at(line, s)
 		var yaw := atan2(d.x, d.y)

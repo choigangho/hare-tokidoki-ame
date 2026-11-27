@@ -7,7 +7,7 @@ extends Node3D
 ##   with its 準備室 turned darkroom. The U holds the sunken courtyard that floods after rain.
 ##   旧館: the older curved block along the scarp edge, joined to the bar by two 渡り廊下 — its floors are 3.4 m,
 ##   the newer wing's 3.6 m, so the bridges never meet both sides level.
-## Next parts: 旧館 wing over 旧街道 on pilotis, 新館 + 坂の廊下, gym / pool / playground / ball field.
+## The 旧館 wing over 旧街道 on pilotis is SchoolWing.gd. Next parts: 新館 + 坂の廊下, gym / pool / playground / ball field.
 
 const Y0 := 10.55           # campus ground (matches the 学校坂 top landing)
 const FL := 0.15            # ground-floor slab above the yard
@@ -33,6 +33,8 @@ const Z_ROOM_B := 346.0     # 地学室 | 標本室
 const CY := Y0 - 0.45       # courtyard lawn
 const OLD_X := [-112.0, -22.0]
 const OLD_D := 9.0
+const PASS_X0 := -94.0       # 通用口 passage through the 旧館 ground floor (SchoolWing)
+const PASS_X1 := -91.0
 
 var B: Kit.Batch
 var body: StaticBody3D
@@ -449,8 +451,16 @@ func _old_block() -> void:
 		var L := a.distance_to(b) + 0.04
 		var bas := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(r.x, 0, r.y))
 		var c := Vector3(mid.x, (bot + ORY) * 0.5, mid.y)
-		B.add_box_mat("sch_old", _old, c, Vector3(L, ORY - bot, OLD_D), bas)
-		Kit.add_box_collider(body, c, Vector3(L, ORY - bot, OLD_D), bas)
+		var cut := a.x > PASS_X0 - 0.01 and b.x < PASS_X1 + 0.01
+		if cut:
+			# the 通用口 passage: solid below the ground floor and above the passage ceiling
+			for yy: Array in [[bot, ofy(0)], [ofy(1) - 0.35, ORY]]:
+				var cc := Vector3(mid.x, (yy[0] + yy[1]) * 0.5, mid.y)
+				B.add_box_mat("sch_old", _old, cc, Vector3(L, yy[1] - yy[0], OLD_D), bas)
+				Kit.add_box_collider(body, cc, Vector3(L, yy[1] - yy[0], OLD_D), bas)
+		else:
+			B.add_box_mat("sch_old", _old, c, Vector3(L, ORY - bot, OLD_D), bas)
+			Kit.add_box_collider(body, c, Vector3(L, ORY - bot, OLD_D), bas)
 		# parapet and coping
 		for side: float in [-1.0, 1.0]:
 			var pc := Vector3(mid.x + r.x * side * (OLD_D * 0.5 - 0.1), ORY + 0.4, mid.y + r.y * side * (OLD_D * 0.5 - 0.1))
@@ -461,10 +471,12 @@ func _old_block() -> void:
 			var fp := Vector3(mid.x, 0, mid.y) + out * (OLD_D * 0.5)
 			for f in 3:
 				var fyv: float = floors[f]
-				Kit.sash_window(B, fp + out * 0.02 + Vector3(0, fyv + 0.85, 0), 2.3, 1.7, out, "school", true)
+				if not (cut and f == 0):
+					Kit.sash_window(B, fp + out * 0.02 + Vector3(0, fyv + 0.85, 0), 2.3, 1.7, out, "school", true)
 				B.add_box_mat("sch_ledge", ledge, fp + out * 0.3 + Vector3(0, fyv + 2.9, 0), Vector3(L, 0.12, 0.6), bas)
 			# a darker band of exposed concrete at the plinth
-			B.add_box("concrete_old", fp + out * 0.03 + Vector3(0, (bot + Y0 + 0.6) * 0.5, 0), Vector3(L, Y0 + 0.6 - bot, 0.05), bas)
+			var band := ofy(0) if cut else Y0 + 0.6
+			B.add_box("concrete_old", fp + out * 0.03 + Vector3(0, (bot + band) * 0.5, 0), Vector3(L, band - bot, 0.05), bas)
 	# gable-end walls with a vertical stair window
 	for e in [0, n - 1]:
 		var p: Vector2 = pts[e]
@@ -666,7 +678,7 @@ func _markers() -> void:
 		["corridor_3f", Vector3(-38.7, fy(2), 330.0), PI],
 		["club_door", Vector3(-38.6, fy(2), 334.2), -PI * 0.5],
 		["club_window", Vector3(-30.9, fy(2), 340.8), -PI * 0.5],
-		["club_desk", Vector3(-31.7, fy(2), 343.8), -PI * 0.5],
+		["club_desk", Vector3(-31.0, fy(2), 342.2), PI],
 		["darkroom", Vector3(-34.5, fy(2), 330.2), -PI * 0.5],
 		["nakaniwa", Vector3(-59.0, CY, 353.0), 0.0],
 	]
