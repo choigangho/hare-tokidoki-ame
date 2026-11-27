@@ -103,7 +103,7 @@ func _ground() -> void:
 		_boxc("tactile_y", Color(0.85, 0.7, 0.15), Vector3(-2.0, WY, zz - 0.3), Vector3(2.0, WY + 0.012, zz + 0.3), false, 0.55)
 	_boxc("tactile_y", Color(0.85, 0.7, 0.15), Vector3(-0.15, WY, ZA), Vector3(0.15, WY + 0.012, ZK1 - 0.8), false, 0.55)
 	# block wall at the back of the south sidewalk (gaps for the lane south and behind the bus stop)
-	var gaps := [[-2.5, 2.5], [9.0, 20.0], [58.0, 62.0], [-62.0, -58.0]]
+	var gaps := [[-62.0, -58.0], [-3.0, 3.0], [9.0, 20.0], [58.0, 62.0]]   # sorted west to east
 	var x := XW
 	var segs: Array = []
 	var cur := XW
