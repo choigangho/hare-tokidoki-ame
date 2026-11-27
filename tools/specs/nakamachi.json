@@ -1,0 +1,20 @@
+{
+  "settle": 1.0, "min_fps": 45, "anchors": false, "time_scale": 3,
+  "shots": [
+    {"name": "lane_a_mouth", "pos": [130.5, 1.6, 56], "yaw": 90, "pitch": -4, "scene": {"hour": 10.5}},
+    {"name": "crank", "pos": [112, 1.6, 57.5], "yaw": 180, "pitch": -4, "scene": {"hour": 10.5}},
+    {"name": "bath_porch", "pos": [100.5, 1.6, 61.5], "yaw": 180, "pitch": 4, "scene": {"hour": 11}},
+    {"name": "chimney_from_kendo", "pos": [100, 1.6, 126], "yaw": 10, "pitch": 12, "scene": {"hour": 14}},
+    {"name": "nukemichi", "pos": [78, 1.6, 82], "yaw": 0, "pitch": -4, "scene": {"hour": 13}},
+    {"name": "jizo_end", "pos": [76, 1.6, 50], "yaw": 90, "pitch": -6, "scene": {"hour": 13}},
+    {"name": "lane_b_from_kendo", "pos": [94.2, 1.6, 120], "yaw": 0, "pitch": -2, "scene": {"hour": 15}},
+    {"name": "dusk_bath", "pos": [101, 1.6, 59], "yaw": 160, "pitch": 6, "scene": {"hour": 18.6}},
+    {"name": "aerial", "pos": [140, 45, 140], "yaw": 40, "pitch": -38, "scene": {"hour": 15.5}}
+  ],
+  "routes": [
+    {"name": "diag_to_kendo", "timeout": 200, "start": [130, 0.6, 56],
+     "points": [[112, 0.6, 56], [112, 0.6, 62], [94, 0.6, 62], [94, 0.6, 66], [86.5, 0.6, 72], [86.5, 0.6, 98], [94.2, 0.6, 106], [94.2, 0.6, 120]]},
+    {"name": "nukemichi_to_jizo", "timeout": 90, "start": [86.5, 0.6, 84],
+     "points": [[78, 0.6, 84], [78, 0.6, 66], [81, 0.6, 61], [81, 0.6, 52], [81, 0.6, 50], [72, 0.6, 50]]}
+  ]
+}

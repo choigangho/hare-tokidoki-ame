@@ -5,6 +5,9 @@ extends RefCounted
 ## setbacks, a small angle wobble, skipped where `allow` rejects the lot (river, rail, fields kept open).
 ## Lots on sloping ground stand on a concrete plinth levelled to their highest corner.
 
+## footprints claimed so far by builders that share them (cleared by the scene before building)
+static var shared: Array = []
+
 ## mix: {type: weight}. side: +1 = right of travel, -1 = left. front: lateral distance of the lot line.
 ## Returns [{type, door, centre}] for every placed lot.
 static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, side: float, front: float, seed_val: int, mix: Dictionary, skip: Array = [], allow: Callable = Callable(), max_slope := 2.2, occ: Array = []) -> Array:
@@ -37,21 +40,33 @@ static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, s
 		var setb := rng.randf_range(0.0, 2.0)
 		var a := p0 + r * (front + setb)
 		var b := p1 + r * (front + setb)
-		var c := (a + b) * 0.5 + r * d * 0.5
-		var corners := [a, b, a + r * d, b + r * d]
+		# with shared footprints, a lot that runs into a neighbour is tried shallower before giving up
+		var depths: Array[float] = [d]
+		if not occ.is_empty():
+			depths.append(maxf(L[2] * 0.75, d * 0.7))
+			depths.append(maxf(5.5, L[2] * 0.55))
+		var ok := false
 		var lo := INF; var hi := -INF
-		for q: Vector2 in corners:
-			var hq := Terrain.hg(q.x, q.y)
-			lo = minf(lo, hq); hi = maxf(hi, hq)
-		var ok := hi - lo <= max_slope
-		if ok and allow.is_valid():
-			for q: Vector2 in corners + [c]:
-				if not allow.call(q):
-					ok = false
-					break
-		var poly := PackedVector2Array([a, b, b + r * d, a + r * d])
-		if ok and not occ.is_empty() and overlaps(poly, occ):
-			ok = false
+		var c := Vector2.ZERO
+		var poly := PackedVector2Array()
+		for dd: float in depths:
+			d = dd
+			c = (a + b) * 0.5 + r * d * 0.5
+			var corners := [a, b, a + r * d, b + r * d]
+			lo = INF; hi = -INF
+			for q: Vector2 in corners:
+				var hq := Terrain.hg(q.x, q.y)
+				lo = minf(lo, hq); hi = maxf(hi, hq)
+			ok = hi - lo <= max_slope
+			if ok and allow.is_valid():
+				for q: Vector2 in corners + [c]:
+					if not allow.call(q):
+						ok = false
+						break
+			poly = PackedVector2Array([a, b, b + r * d, a + r * d])
+			if ok and not occ.is_empty() and overlaps(poly, occ):
+				ok = false
+			if ok: break
 		if not ok:
 			s += rng.randf_range(4.0, 9.0)
 			continue

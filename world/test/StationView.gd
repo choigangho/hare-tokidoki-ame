@@ -2,6 +2,8 @@ extends Node3D
 ## Valley + railway test view. Use --pos/--yaw/--pitch and --rail_t to frame shots.
 
 func _ready() -> void:
+	Parcels.shared.clear()
+	Nakamachi.reserve(Parcels.shared)
 	add_child(preload("res://env/Sky.gd").new())
 	add_child(Terrain.new())
 	add_child(Railway.new())
@@ -16,6 +18,7 @@ func _ready() -> void:
 	add_child(Sando.new())
 	add_child(Kawaramachi.new())
 	add_child(Teishaba.new())
+	add_child(Nakamachi.new())
 	add_child(Ekimae.new())
 	add_child(Uradori.new())
 	add_child(Nishikoji.new())

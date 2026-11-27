@@ -234,9 +234,9 @@ func _lots() -> void:
 	var front := HALF + SW + 0.6
 	var pts := [at_z(11.0), at_z(121.0)]
 	for side: float in [1.0, -1.0]:
-		lots.append_array(Parcels.line(B, body, self, pts, side, front, 880 + int(side), MIX, [], allow, 1.2))
+		lots.append_array(Parcels.line(B, body, self, pts, side, front, 880 + int(side), MIX, [], allow, 1.2, Parcels.shared))
 	for side: float in [1.0, -1.0]:
-		lots.append_array(Parcels.line(B, body, self, EAST_EXT, side, 4.0 + 3.0 + 0.6, 890 + int(side), MIX, [], allow, 1.2))
+		lots.append_array(Parcels.line(B, body, self, EAST_EXT, side, 4.0 + 3.0 + 0.6, 890 + int(side), MIX, [], allow, 1.2, Parcels.shared))
 
 # ------------------------------------------------------------------ anchors, interactables
 func _markers() -> void:
