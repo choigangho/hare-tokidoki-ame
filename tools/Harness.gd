@@ -5,7 +5,10 @@ extends Node
 ##   { "settle": 30, "time_scale": 3,
 ##     "shots":  [ {"name", "pos":[x,y,z] (feet), "yaw", "pitch", "rail_t"?, "scene"?: {Game.set_scene patch}} ],
 ##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true, "scene"?: {...}} ],
-##     "anchors": true, "min_fps": 45 }
+##     "anchors": true, "min_fps": 45, "dump": false,
+##     "density": {"max_gap": 45, "reach": 12, "paths": [{"name", "points": [[x,z],...]}], "routes": true} }
+## Shot extras: "photo": "<expected id>" presses the shutter (Album.try_photo) before the capture;
+## "overlay": "album"|"map" opens that screen for the capture; "after_routes": true defers the shot past the walks.
 ## Writes <out>/sheet.png (2-column contact sheet), <out>/<shot>.png, <out>/report.txt and prints a
 ## summary line "HARNESS pass=N fail=M". Exit code 0 when everything passed, 1 otherwise.
 
@@ -58,14 +61,18 @@ func _run() -> void:
 		_finish()
 		return
 	if spec.get("anchors", false): _check_anchors()
+	if spec.get("dump", false): _dump()
 	for s: Dictionary in spec.get("shots", []):
-		await _shot(s)
+		if not s.get("after_routes", false): await _shot(s)
 	if spec.get("routes", []).size() > 0:
 		Engine.time_scale = float(spec.get("time_scale", 3.0))
 		Engine.max_physics_steps_per_frame = 16
 		for r: Dictionary in spec.get("routes", []):
 			await _route(r)
 		Engine.time_scale = 1.0
+	for s: Dictionary in spec.get("shots", []):
+		if s.get("after_routes", false): await _shot(s)
+	if spec.has("density"): _density(spec.density)
 	_finish()
 
 # ------------------------------------------------------------------ shots
@@ -80,6 +87,13 @@ func _shot(s: Dictionary) -> void:
 	pl.yaw = deg_to_rad(float(s.get("yaw", 0.0)))
 	pl.pitch = deg_to_rad(float(s.get("pitch", 0.0)))
 	await _frames(25)
+	if s.has("photo"):
+		var got: String = await Album.try_photo()
+		_line(got == str(s.photo), "photo %-14s %s" % [s.name, ("got " + got) if got != "" else "nothing framed (want %s)" % s.photo])
+		await _frames(8)
+	if s.has("overlay"):
+		Album.show_overlay(str(s.overlay))
+		await _frames(4)
 	var t0 := Time.get_ticks_usec()
 	await _frames(20)
 	var fps := 20.0 / maxf((Time.get_ticks_usec() - t0) / 1e6, 0.001)
@@ -88,6 +102,7 @@ func _shot(s: Dictionary) -> void:
 	var th := img.duplicate() as Image
 	th.resize(640, 360, Image.INTERPOLATE_BILINEAR)
 	_thumbs.append(th)
+	if s.has("overlay"): Album.hide_overlay()
 	var min_fps := float(spec.get("min_fps", 0.0))
 	var info := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
@@ -192,6 +207,57 @@ func _check_anchors() -> void:
 				found = true
 				break
 		_line(found, "interact %-16s %s" % [it.get("id"), "" if found else "no standable spot within 1 m"])
+
+# ------------------------------------------------------------------ walk_density (DESIGN_WALK §5)
+## Along each path, the longest stretch with no discovery or interactable within `reach` must stay under max_gap.
+func _density(cfg: Dictionary) -> void:
+	var max_gap := float(cfg.get("max_gap", 45.0))
+	var reach := float(cfg.get("reach", 12.0))
+	var marks: Array[Vector2] = []
+	for g: String in ["discovery", "interactable"]:
+		for n: Node3D in get_tree().get_nodes_in_group(g):
+			if g == "discovery" and n.get("kind") == "place": continue
+			marks.append(Vector2(n.global_position.x, n.global_position.z))
+	var paths: Array = cfg.get("paths", []).duplicate()
+	if cfg.get("routes", false):
+		for r: Dictionary in spec.get("routes", []):
+			var pts: Array = [[r.start[0], r.start[2]]]
+			for q: Array in r.points: pts.append([q[0], q[2]])
+			paths.append({"name": r.name, "points": pts})
+	for path: Dictionary in paths:
+		var poly: Array[Vector2] = []
+		for q: Array in path.points: poly.append(Vector2(float(q[0]), float(q[1])))
+		var walked := 0.0
+		var last := 0.0         # distance at the last covered sample (start counts as covered by the previous path)
+		var worst := 0.0
+		var worst_at := Vector2.ZERO
+		for i in range(1, poly.size()):
+			var a := poly[i - 1]; var b := poly[i]
+			var l := a.distance_to(b)
+			var k := 0.0
+			while k < l:
+				var p := a.lerp(b, k / l)
+				var cov := false
+				for m in marks:
+					if m.distance_squared_to(p) < reach * reach:
+						cov = true
+						break
+				if cov:
+					last = walked + k
+				elif walked + k - last > worst:
+					worst = walked + k - last
+					worst_at = p
+				k += 1.0
+			walked += l
+		_line(worst <= max_gap, "density %-12s %.0f m walked, longest gap %.0f m%s" % [path.name, walked, worst, "" if worst <= max_gap else " ending near (%.0f, %.0f)" % [worst_at.x, worst_at.y]])
+
+## prints every anchor / interactable / discovery position (for placing new content)
+func _dump() -> void:
+	for g: String in ["anchor", "interactable", "discovery"]:
+		for n: Node3D in get_tree().get_nodes_in_group(g):
+			var p := n.global_position
+			var nm = n.get("anchor_name") if g == "anchor" else n.get("id")
+			_note("%s %-22s (%.1f, %.2f, %.1f)" % [g, nm, p.x, p.y, p.z])
 
 func _finish() -> void:
 	_sheet()

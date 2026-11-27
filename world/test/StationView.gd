@@ -28,6 +28,7 @@ func _ready() -> void:
 	add_child(Kyukaido.new())
 	add_child(Minamimachi.new())
 	add_child(Hotarugawa.new())
+	add_child(Discoveries.new())
 	var pl: Node3D = preload("res://player/Player.tscn").instantiate()
 	add_child(pl)
 	Game.set_scene({"era": "2026", "season": "autumn", "hour": 15.5, "weather": "clear"})
