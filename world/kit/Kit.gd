@@ -347,7 +347,8 @@ static func sash_window(
 	width: float,
 	height: float,
 	facing: Variant,
-	style: String = "house"
+	style: String = "house",
+	backing: bool = true
 ) -> void:
 	var b: Basis = facing_basis(facing)
 	var xf := Transform3D(b, pos)
@@ -367,7 +368,7 @@ static func sash_window(
 
 	# Recessed interior dark room backing so windows have genuine depth
 	var back_mat: String = "interior_warm" if style == "shop" else "interior_dark"
-	batch.add_box(back_mat, xf * Vector3(0.0, height * 0.5, -0.14), Vector3(width - fw * 1.4, height - fw * 1.4, 0.03), b)
+	if backing: batch.add_box(back_mat, xf * Vector3(0.0, height * 0.5, -0.14), Vector3(width - fw * 1.4, height - fw * 1.4, 0.03), b)
 
 	# Optional curtain or venetian blind behind glass
 	if style == "curtain" or style == "house":

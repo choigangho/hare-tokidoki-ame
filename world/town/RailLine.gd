@@ -56,6 +56,35 @@ static func ensure() -> void:
 			best = d; x_lc = xi
 		xi += 1.0
 
+const SPAN := 12.0
+const STATION_HALF := 62.0
+
+## viaduct bent grid: x of bent k is span_x0() + k * span_len()
+static func span_x0() -> float:
+	ensure()
+	return x_aw
+
+static func span_count() -> int:
+	ensure()
+	return int(ceil((x_ae - x_aw) / SPAN))
+
+static func span_len() -> float:
+	return (x_ae - x_aw) / span_count()
+
+## station extent snapped outward to the bent grid
+static func station_x0() -> float:
+	var k := floorf((-STATION_HALF - span_x0()) / span_len())
+	return span_x0() + k * span_len()
+
+static func station_x1() -> float:
+	var k := ceilf((STATION_HALF - span_x0()) / span_len())
+	return span_x0() + k * span_len()
+
+## platform: island between the tracks at the station
+const PLAT_Y := DECK + 1.1          # platform surface
+const PLAT_EDGE := 4.0              # coping edge distance from Z
+const PLAT_WALL := 3.4              # platform side wall distance from Z
+
 ## is x on the viaduct (deck + piers) rather than on earthworks?
 static func elevated(x: float) -> bool:
 	ensure()

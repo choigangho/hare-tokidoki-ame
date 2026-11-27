@@ -58,19 +58,21 @@ func _build_viaduct() -> void:
 	var body := StaticBody3D.new()
 	body.name = "ViaductCollision"
 	add_child(body)
-	var x0 := RailLine.x_aw
-	var x1 := RailLine.x_ae
-	var n := int(ceil((x1 - x0) / SPAN))
-	var span := (x1 - x0) / n
+	var x0 := RailLine.span_x0()
+	var n := RailLine.span_count()
+	var span := RailLine.span_len()
+	var sx0 := RailLine.station_x0()
+	var sx1 := RailLine.station_x1()
 	for k in n + 1:
 		var x := x0 + k * span
+		var in_station := x > sx0 + 0.5 and x < sx1 - 0.5
 		var ry := RailLine.rail_y(x)
 		var deck_bot := ry - SLAB_TOP - SLAB_T
 		var hw := _deck_hw(x)
 		var zc := RailLine.Z
 		# columns (rigid frame), two per bent; three in the wide station section
 		var cols := [-hw + 0.9, hw - 0.9]
-		if hw > 6.0: cols.append(0.0)
+		if hw > 6.0 and not in_station and absf(x - sx0) > 0.5 and absf(x - sx1) > 0.5: cols.append(0.0)
 		if k > 0 and k < n:
 			for cz: float in cols:
 				var gz: float = zc + cz
@@ -105,7 +107,13 @@ func _build_viaduct() -> void:
 			var slope := (RailLine.rail_y(x + span) - ry) / span
 			var bas := Basis(Vector3(1, slope, 0).normalized(), Vector3(-slope, 1, 0).normalized(), Vector3(0, 0, 1))
 			var yslab := rym - SLAB_TOP - SLAB_T * 0.5
-			A.box(Vector3(xm, yslab, zc), Vector3(span + 0.02, SLAB_T, hwm * 2.0), conc, bas)
+			if xm > sx0 and xm < sx1:
+				# station: the island platform (built by Station) replaces the centre strip
+				var w := hwm - RailLine.PLAT_WALL
+				for sg: float in [-1.0, 1.0]:
+					A.box(Vector3(xm, yslab, zc + sg * (RailLine.PLAT_WALL + w * 0.5)), Vector3(span + 0.02, SLAB_T, w), conc, bas)
+			else:
+				A.box(Vector3(xm, yslab, zc), Vector3(span + 0.02, SLAB_T, hwm * 2.0), conc, bas)
 			# longitudinal edge beams (deep fascia that catches the light, with drip line)
 			for sgn2: float in [-1.0, 1.0]:
 				A.box(Vector3(xm, rym - SLAB_TOP - SLAB_T - BEAM_D * 0.5 + 0.3, zc + sgn2 * (hwm - 0.35)), Vector3(span + 0.02, BEAM_D + 0.6, 0.7), conc, bas)
