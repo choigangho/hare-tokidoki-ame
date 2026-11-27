@@ -32,7 +32,7 @@ static func _smooth(a: float, b: float, t: float) -> float:
 
 ## final ground height (natural terrain + earthworks)
 static func h(x: float, z: float) -> float:
-	return RailLine.carve(x, z, h_raw(x, z))
+	return RailLine.carve(x, z, TownPlan.pad(x, z, h_raw(x, z)))
 
 ## natural terrain before earthworks
 static func h_raw(x: float, z: float) -> float:

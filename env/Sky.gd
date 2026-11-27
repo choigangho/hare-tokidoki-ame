@@ -46,7 +46,8 @@ func apply(s: Dictionary) -> void:
 	var k: float = clamp((h - 6.0) / 12.0, -0.2, 1.2)
 	var elev: float = sin(k * PI) * peak
 	var azim: float = lerp(-80.0, 80.0, k)
-	sun.rotation_degrees = Vector3(-max(elev, -8.0), 180.0 + azim, 0)
+	# light travels along -z of the node: yaw 0 = shining north, i.e. sun in the south (northern hemisphere)
+	sun.rotation_degrees = Vector3(-max(elev, -8.0), -azim, 0)
 	var day: float = clamp(elev / 18.0, 0.0, 1.0)
 	var dusk: float = clamp(1.0 - abs(elev - 4.0) / 10.0, 0.0, 1.0)
 	var weather: String = s.get("weather", "clear")
