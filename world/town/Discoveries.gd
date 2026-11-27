@@ -51,6 +51,8 @@ const PHOTOS := [
 	["gallery_view", "외랑에서 내려다본 旧街道", Vector3(-92.8, 10.7, 238.5), Vector3(-60, 3.0, 241.1), "위에서 보면 옛길의 지붕들이 五辻까지 줄지어 있다.", null],
 	["saka_rouka", "비탈 복도", Vector3(-38.7, 10.7, 351.0), Vector3(-24.96, 13.2, 367.0), "이 복도는 비 오는 날 미끄럼틀이 된다. 다들 알면서 뛴다.", null],
 	["shinkan_dome", "옥상 천체 돔", Vector3(-18.25, 23.0, 368.04), Vector3(15.07, 25.4, 375.25), "돔은 늘 잠겨 있다. 열쇠는 지학 선생님 주머니 속에 있다.", null],
+	["pool_autumn", "가을의 수영장", Vector3(-80.0, 10.55, 385.0), Vector3(-80.0, 11.2, 381.2), "여름이 끝나면 아무도 물을 빼지 않는다. 낙엽은 늘 남쪽 구석에 모인다.", null],
+	["grounds_stand", "한 단 아래 운동장", Vector3(-74.0, 10.55, 386.5), Vector3(-74.0, 8.4, 425.0), "운동장은 한 단 아래에 있다. 축제 날 밤에는 여기 전부가 야시장이 된다.", null],
 ]
 
 # [id, name, centre (x, z), radius]
@@ -105,6 +107,7 @@ const PLACES := [
 	["pl_itsutsuji", "五辻", Vector2(0, 242), 10.0],
 	["pl_gakkozaka", "学校坂", Vector2(-3, 300), 7.0],
 	["pl_school", "朝霧高校", Vector2(-40, 336), 14.0],
+	["pl_grounds", "校庭", Vector2(-40, 432), 30.0],
 ]
 
 # [id, name, point (x, z) on the shortcut, radius]
@@ -112,6 +115,7 @@ const PATHS := [
 	["sc_minami_nukemichi", "南町 抜け道", Vector2(110, 178.5), 2.5],
 	["sc_itsutsuji_naname", "五辻 사선 골목", Vector2(-11, 253), 3.0],
 	["sc_hotaru_alley", "ほたる横丁", Vector2(-30, 95), 3.0],
+	["sc_urakado", "裏門 통과 길", Vector2(-107, 461), 3.0],
 ]
 
 func _ready() -> void:

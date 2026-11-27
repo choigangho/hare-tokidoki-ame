@@ -926,7 +926,7 @@ static func stairs(
 		var pos: Vector3 = start_p + fwd * cz + Vector3(0.0, h_col * 0.5, 0.0)
 		batch.add_box(mat_name, pos, Vector3(width, h_col, step_d + 0.005), basis)
 		# Crisp step nosing lip
-		var nose_pos: Vector3 = start_p + fwd * (float(i) * step_d - 0.01) + Vector3(0.0, y_top - 0.02, 0.0)
+		var nose_pos: Vector3 = start_p + fwd * (float(i) * step_d - 0.01) + Vector3(0.0, y_top - start_p.y - 0.02, 0.0)
 		batch.add_box("concrete_old" if mat_name == "concrete" else mat_name, nose_pos, Vector3(width + 0.02, 0.04, 0.04), basis)
 
 	if body != null:
