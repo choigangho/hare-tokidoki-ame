@@ -15,6 +15,7 @@ const PADS := [
 	[18.0, 62.0, 20.0, 133.0, 5.0],      # 裏通り back lane + のれん横丁
 	[-64.0, -18.0, 20.0, 133.0, 5.0],    # 西小路 + ほたる横丁 + park
 	[-75.0, 75.0, 147.0, 232.0, 6.0],    # 南通り + first residential blocks
+	[28.0, 158.0, -56.0, -24.0, 5.0],    # あさぎり高架下 (shops in the viaduct bays)
 ]
 
 ## 旧街道 centre line (x, z), west → east
