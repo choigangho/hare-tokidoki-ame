@@ -1,7 +1,8 @@
 class_name ShopRow
 extends RefCounted
-## A row of street-front buildings along an east-west street (front line at z = fz, buildings extend away from
-## the street; `oz` = +1 when the row faces south (+z), -1 when it faces north).
+## A row of street-front buildings along a straight street. Default: an east-west street, front line at z = fz,
+## `oz` = +1 when the row faces south (+z), -1 when it faces north. With `along_z` the street runs north-south:
+## the front line is x = fz, `oz` = +1 faces east, and the "x" arguments below are z coordinates.
 ## Entries: {w, name, kind, style, bg, fg, vert, extra, floors, gap, set}
 ##   kind: glass / open / noren / izakaya / shutter / office / house / lot / vacant
 ##   style: modern (flat parapet roof) / machiya (tiled gable, ridge along the street)
@@ -20,22 +21,40 @@ var oz := 1.0
 var D := 11.0
 var _off := 0.0                 # per-building setback from the front line
 var out := Vector3.BACK
+var nrm := Vector3.BACK          # world axis across the street
+var alv := Vector3.RIGHT         # world axis along the street
+var zrow := false
 var glows: Array[Node3D] = []   # lanterns etc. (for night toggles)
 var spots: Dictionary = {}      # name -> front centre (for anchors / interactables)
 
-func _init(batch: Kit.Batch, b: StaticBody3D, p: Node3D, front_z: float, facing_sign: float, depth := 11.0, seed_val := 7) -> void:
+func _init(batch: Kit.Batch, b: StaticBody3D, p: Node3D, front_z: float, facing_sign: float, depth := 11.0, seed_val := 7, along_z := false) -> void:
 	B = batch
 	body = b
 	parent = p
 	fz = front_z
 	oz = facing_sign
 	D = depth
-	out = Vector3(0, 0, oz)
+	zrow = along_z
+	if zrow:
+		nrm = Vector3.RIGHT
+		alv = Vector3.BACK
+	out = nrm * oz
 	rng.seed = seed_val
 
 # ------------------------------------------------------------------ frame helpers (u = x, d = depth into the lot)
 func P(x: float, y: float, d: float) -> Vector3:
-	return Vector3(x, WY + y, fz - oz * (d + _off))
+	return alv * x + Vector3(0, WY + y, 0) + nrm * (fz - oz * (d + _off))
+
+## size given as (along, up, across) → world size
+func SZ(a: float, y: float, c: float) -> Vector3:
+	return Vector3(c, y, a) if zrow else Vector3(a, y, c)
+
+## tilt so the top leans down toward the street
+func TILT(a: float) -> Basis:
+	return Basis(Vector3.BACK, oz * a) if zrow else Basis(Vector3.RIGHT, -oz * a)
+
+func RIDGE() -> String:
+	return "z" if zrow else "x"
 
 func BB(x0: float, x1: float, y0: float, y1: float, d0: float, d1: float) -> Array:
 	var a := P(x0, y0, d0)
@@ -134,7 +153,7 @@ func _shop(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	# side walls show where neighbours are lower / set back
 	var r0 := BB(x0, x1, 0, 0, 0.25, D)
 	if machiya:
-		Kit.gable_roof(B, r0[0].x, r0[0].z, r0[1].x, r0[1].z, WY + H, 24.0, 0.3, "tile_roof_grey" if idx % 3 else "tile_roof_blue", "x", fac)
+		Kit.gable_roof(B, r0[0].x, r0[0].z, r0[1].x, r0[1].z, WY + H, 24.0, 0.3, "tile_roof_grey" if idx % 3 else "tile_roof_blue", RIDGE(), fac)
 	else:
 		Kit.flat_parapet_roof(B, r0[0].x, r0[0].z, r0[1].x, r0[1].z, WY + H, 0.7, fac)
 		if idx % 4 == 2:   # rooftop water tank / sign frame on some modern blocks
@@ -159,7 +178,7 @@ func _shop(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 			var lx := x0 + 0.2 + k * 0.12
 			if lx > x1 - 0.2: break
 			box("wood_dark", BB(lx - 0.02, lx + 0.02, GF + 0.55, GF + 0.85, 0.18, 0.24))
-		B.add_box("tile_roof_grey", P(xc, GF + 0.18, -0.25), Vector3(w - 0.1, 0.08, 0.9), Basis(Vector3.RIGHT, -oz * 0.32))
+		B.add_box("tile_roof_grey", P(xc, GF + 0.18, -0.25), SZ(w - 0.1, 0.08, 0.9), TILT(0.32))
 	# sign band, vertical sign
 	if kind != "shutter" or shop_name != "":
 		Kit.shop_sign(parent, P(xc, GF - 0.12, -0.05), out, shop_name, minf(w - 0.6, 7.0), 0.58, bg, fg)
@@ -168,7 +187,7 @@ func _shop(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	if vert != "":
 		var side := -1.0 if idx % 2 == 0 else 1.0
 		var vx := x0 + 0.5 if side < 0 else x1 - 0.5
-		var vs := Kit.shop_sign(parent, P(vx, GF + 1.7 + 0.2 * vert.length(), -0.55), Vector3(side, 0, 0), vert, 0.48, 0.5 + 0.42 * vert.length(), bg, fg, true)
+		var vs := Kit.shop_sign(parent, P(vx, GF + 1.7 + 0.2 * vert.length(), -0.55), alv * side, vert, 0.48, 0.5 + 0.42 * vert.length(), bg, fg, true)
 		vs.name = "VSign"
 	match kind:
 		"shutter": _front_shutter(x0, x1, GF, extra, bg)
@@ -285,8 +304,8 @@ func _lanterns(x0: float, x1: float, gf: float, shop_name: String) -> void:
 		label(t[t.size() - 1].substr(0, 2), p + out * 0.245, out, 0.0042, Color(0.1, 0.05, 0.03))
 	var np := P(x0 + 0.5, 0.0, -0.6)
 	B.add_cylinder("plastic_white", np, np + Vector3(0, 2.6, 0), 0.02, 0.02, 6, true)
-	boxc(Color(0.85, 0.2, 0.15), [np + Vector3(0.03, 0.9, -0.01), np + Vector3(0.48, 2.5, 0.01)], 0.7)
-	label("生\nビ\nー\nル", np + Vector3(0.255, 1.7, 0.012 * oz), out, 0.004, Color(1, 1, 0.95))
+	boxc(Color(0.85, 0.2, 0.15), [np + alv * 0.03 + Vector3(0, 0.9, 0) - out * 0.01, np + alv * 0.48 + Vector3(0, 2.5, 0) + out * 0.01], 0.7)
+	label("生\nビ\nー\nル", np + alv * 0.255 + Vector3(0, 1.7, 0) + out * 0.012, out, 0.004, Color(1, 1, 0.95))
 
 func _extras(x0: float, x1: float, gf: float, extra: String, H: float) -> void:
 	var xc := (x0 + x1) * 0.5
@@ -299,21 +318,21 @@ func _extras(x0: float, x1: float, gf: float, extra: String, H: float) -> void:
 			label("松\nの\n湯", cp + Vector3(0, H + 5.0, 0) + out * 0.62, out, 0.012, Color(0.95, 0.92, 0.85))
 		"bikes":
 			for k in 4:
-				Kit.bicycle(B, P(x0 + 1.0 + k * 0.75, 0.0, -0.6), PI * 0.5 + 0.1 * k, ["steel_painted_green", "metal_dark", "aluminium"][k % 3])
+				Kit.bicycle(B, P(x0 + 1.0 + k * 0.75, 0.0, -0.6), PI * 0.5 + 0.1 * k + (PI * 0.5 if zrow else 0.0), ["steel_painted_green", "metal_dark", "aluminium"][k % 3])
 		"post":
 			Kit.mailbox(B, P(x1 - 0.8, 0.0, -0.7), out, body)
 		"info":
 			# town map board out front
 			var mp := P(x0 + 0.9, 0.0, -0.7)
 			for s: float in [-0.55, 0.55]:
-				B.add_cylinder("metal_dark", mp + Vector3(s, 0, 0), mp + Vector3(s, 2.0, 0), 0.03, 0.03, 6, true)
-			boxc(Color(0.25, 0.4, 0.3), [mp + Vector3(-0.65, 0.9, -0.03), mp + Vector3(0.65, 2.0, 0.03)], 0.5)
-			boxc(Color(0.9, 0.88, 0.8), [mp + Vector3(-0.58, 0.97, 0) + out * 0.032, mp + Vector3(0.58, 1.85, 0) + out * 0.036], 0.7)
+				B.add_cylinder("metal_dark", mp + alv * s, mp + alv * s + Vector3(0, 2.0, 0), 0.03, 0.03, 6, true)
+			boxc(Color(0.25, 0.4, 0.3), [mp - alv * 0.65 + Vector3(0, 0.9, 0) - out * 0.03, mp + alv * 0.65 + Vector3(0, 2.0, 0) + out * 0.03], 0.5)
+			boxc(Color(0.9, 0.88, 0.8), [mp - alv * 0.58 + Vector3(0, 0.97, 0) + out * 0.032, mp + alv * 0.58 + Vector3(0, 1.85, 0) + out * 0.036], 0.7)
 			label("朝霧町 観光案内図", mp + Vector3(0, 1.93, 0) + out * 0.035, out, 0.0018, Color(1, 1, 1))
-			Kit.add_box_collider(body, mp + Vector3(0, 1.0, 0), Vector3(1.3, 2.0, 0.2))
+			Kit.add_box_collider(body, mp + Vector3(0, 1.0, 0), SZ(1.3, 2.0, 0.2))
 		"vending":
 			Kit.vending_machine(parent, P(x1 - 0.7, 0.0, -0.45), out, true)
-			Kit.add_box_collider(body, P(x1 - 0.7, 0.95, -0.45), Vector3(1.0, 1.9, 0.75))
+			Kit.add_box_collider(body, P(x1 - 0.7, 0.95, -0.45), SZ(1.0, 1.9, 0.75))
 		"plants":
 			for k in 3:
 				Kit.planter(B, P(x0 + 0.6 + k * 0.7, 0.0, -0.35), 0.5, 0.4)
@@ -327,7 +346,7 @@ func _house(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	var H := 5.9
 	box(fac, BB(x0 + 0.5, x1 - 0.5, 0.0, H, set, D - 0.5), true)
 	var r := BB(x0 + 0.5, x1 - 0.5, 0, 0, set, D - 0.5)
-	Kit.gable_roof(B, r[0].x, r[0].z, r[1].x, r[1].z, WY + H, 28.0, 0.5, ["tile_roof_grey", "tile_roof_blue", "sheet_metal_roof"][idx % 3], "x", fac)
+	Kit.gable_roof(B, r[0].x, r[0].z, r[1].x, r[1].z, WY + H, 28.0, 0.5, ["tile_roof_grey", "tile_roof_blue", "sheet_metal_roof"][idx % 3], RIDGE(), fac)
 	for f in 2:
 		for k in maxi(1, int(w / 3.2)):
 			var wx := x0 + 0.5 + (w - 1.0) * (k + 0.5) / maxi(1, int(w / 3.2))
@@ -336,7 +355,7 @@ func _house(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	# entrance door + porch
 	box("wood_dark", BB(x0 + 0.9, x0 + 1.9, 0.0, 2.1, set - 0.06, set))
 	box("concrete", BB(x0 + 0.7, x0 + 2.1, 0.0, 0.15, set - 0.9, set))
-	B.add_box("sheet_metal_roof", P(x0 + 1.4, 2.4, set - 0.45), Vector3(1.6, 0.05, 1.0), Basis(Vector3.RIGHT, -oz * 0.15))
+	B.add_box("sheet_metal_roof", P(x0 + 1.4, 2.4, set - 0.45), SZ(1.6, 0.05, 1.0), TILT(0.15))
 	# block wall + gate gap, garden
 	var gate0 := x0 + 0.7; var gate1 := x0 + 2.1
 	for seg: Array in [[x0, gate0], [gate1, x1]]:
@@ -348,7 +367,7 @@ func _house(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	Kit.planter(B, P(x1 - 1.2, 0.0, 1.1), 0.8, 0.5)
 	B.add_cylinder("leaf_green", P(x1 - 1.0, 0.0, 1.6), P(x1 - 1.0, 2.6, 1.6), 0.7, 0.25, 9, true)
 	if idx % 2 == 0:
-		Kit.bicycle(B, P(x0 + 2.6, 0.0, 1.3), 0.0, "aluminium")
+		Kit.bicycle(B, P(x0 + 2.6, 0.0, 1.3), PI * 0.5 if zrow else 0.0, "aluminium")
 	Kit.ac_unit(B, P(x1 - 1.0, 0.0, set - 0.4), out)
 	# nameplate on the gate post
 	boxc(Color(0.9, 0.88, 0.8), BB(gate1 + 0.05, gate1 + 0.35, 0.9, 1.1, -0.01, 0.0), 0.6)
@@ -368,10 +387,10 @@ func _lot(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 		# a car or two
 		if n >= 2:
 			var cx := x0 + 0.3 + 2.5 * 0.5 + 2.5 * float(idx % n)
-			Car.spawn(parent, body, ["kei", "sedan", "van"][idx % 3], [Color(0.85, 0.85, 0.82), Color(0.45, 0.1, 0.1), Color(0.2, 0.25, 0.35)][idx % 3], P(cx, 0.0, D - 2.8), PI * 0.5)
+			Car.spawn(parent, body, ["kei", "sedan", "van"][idx % 3], [Color(0.85, 0.85, 0.82), Color(0.45, 0.1, 0.1), Color(0.2, 0.25, 0.35)][idx % 3], P(cx, 0.0, D - 2.8), PI if zrow else PI * 0.5)
 		var sp := P(x0 + 0.4, 0.0, 0.3)
 		B.add_cylinder("metal_dark", sp, sp + Vector3(0, 2.2, 0), 0.04, 0.04, 6, true)
-		boxc(Color(0.97, 0.97, 0.95), [sp + Vector3(-0.5, 1.45, -0.02), sp + Vector3(0.5, 2.2, 0.02)], 0.5)
+		boxc(Color(0.97, 0.97, 0.95), [sp - alv * 0.5 + Vector3(0, 1.45, 0) - out * 0.02, sp + alv * 0.5 + Vector3(0, 2.2, 0) + out * 0.02], 0.5)
 		label(e.get("name", "月極駐車場") + "\n空きあり\n朝霧不動産", sp + Vector3(0, 1.85, 0) + out * 0.025, out, 0.0017, Color(0.1, 0.2, 0.5))
 	else:
 		# vacant lot: grass, a rope on stakes, a 売地 sign

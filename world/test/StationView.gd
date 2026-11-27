@@ -12,6 +12,7 @@ func _ready() -> void:
 	add_child(Studio.new())
 	add_child(Kendo.new())
 	add_child(Ekimae.new())
+	add_child(Uradori.new())
 	var pl: Node3D = preload("res://player/Player.tscn").instantiate()
 	add_child(pl)
 	Game.set_scene({"era": "2026", "season": "autumn", "hour": 15.5, "weather": "clear"})

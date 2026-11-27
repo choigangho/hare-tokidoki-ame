@@ -12,6 +12,7 @@ const PADS := [
 	[-19.0, 19.0, 14.0, 126.0, 6.0],     # あさぎり通り arcade + service lanes
 	[-125.0, 165.0, 122.0, 152.0, 6.0],   # 県道 (old prefectural road) + studio corner
 	[-156.0, 126.0, -18.0, 26.0, 6.0],    # 駅前通り shop rows
+	[18.0, 62.0, 20.0, 133.0, 5.0],      # 裏通り back lane + のれん横丁
 ]
 
 static func pad(x: float, z: float, y: float) -> float:

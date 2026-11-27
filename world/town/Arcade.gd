@@ -172,9 +172,14 @@ func _ground() -> void:
 	for sx: float in [-1.0, 1.0]:
 		B.add_box("metal_dark", Vector3(sx * (FX - 0.25), WY + 0.004, (20.0 + Z1) * 0.5), Vector3(0.22, 0.008, Z1 - 20.0))
 		# block wall along the outer edge of the service lane
+		# (gaps where the side alleys continue out into the back lanes)
 		var wx := sx * (LANE + 0.08)
-		B.add_box("concrete_old", Vector3(wx, WY + 0.7, (14.0 + Z1) * 0.5), Vector3(0.16, 1.4, Z1 - 14.0))
-		Kit.add_box_collider(body, Vector3(wx, WY + 0.7, (14.0 + Z1) * 0.5), Vector3(0.16, 1.4, Z1 - 14.0))
+		var gap: Array = [53.5, 56.5] if sx > 0 else [93.5, 96.5]
+		for seg: Array in [[14.0, gap[0]], [gap[1], Z1]]:
+			var zc: float = (seg[0] + seg[1]) * 0.5
+			var zl: float = seg[1] - seg[0]
+			B.add_box("concrete_old", Vector3(wx, WY + 0.7, zc), Vector3(0.16, 1.4, zl))
+			Kit.add_box_collider(body, Vector3(wx, WY + 0.7, zc), Vector3(0.16, 1.4, zl))
 
 # ------------------------------------------------------------------ shops
 func _shop(s: float, d: Array, idx: int) -> void:
