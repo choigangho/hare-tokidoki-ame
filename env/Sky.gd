@@ -70,7 +70,8 @@ func apply(s: Dictionary) -> void:
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor.darkened(0.1)
 	sky_mat.ground_bottom_color = hor.darkened(0.6)
-	sky_mat.sun_angle_max = 20.0
+	sky_mat.sun_angle_max = 6.0
+	sky_mat.sun_curve = 0.08
 	env.ambient_light_energy = 0.55 + 0.35 * day
 	env.fog_light_color = hor
 	env.fog_density = 0.0008 + 0.01 * overcast + (0.02 if weather == "mist" else 0.0)

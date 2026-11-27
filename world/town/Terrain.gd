@@ -7,7 +7,7 @@ const X0 := -700.0
 const X1 := 700.0
 const Z0 := -520.0
 const Z1 := 560.0
-const STEP := 4.0
+const STEP := 2.0
 const CHUNK := 64          # cells per chunk side
 const RIVER_W := 24.0
 const RIVER_Y := -1.6
@@ -30,7 +30,12 @@ static func river_z(x: float) -> float:
 static func _smooth(a: float, b: float, t: float) -> float:
 	return smoothstep(a, b, t)
 
+## final ground height (natural terrain + earthworks)
 static func h(x: float, z: float) -> float:
+	return RailLine.carve(x, z, h_raw(x, z))
+
+## natural terrain before earthworks
+static func h_raw(x: float, z: float) -> float:
 	var n := _n()
 	# base town plain, very gentle rise to the south
 	var y := 0.6 + z * 0.002
@@ -58,7 +63,7 @@ static func h(x: float, z: float) -> float:
 	var hill := hx * hz
 	y = lerp(y, 18.0, hill)
 	# surrounding hills close the valley so every horizon has a skyline
-	var rim := maxf(_smooth(430.0, 680.0, absf(x)), _smooth(470.0, 560.0, z))
+	var rim := maxf(_smooth(470.0, 700.0, absf(x)), _smooth(470.0, 560.0, z))
 	if rim > 0.0:
 		var rh := 34.0 + n.get_noise_2d(x * 0.8 + 300.0, z * 0.8) * 22.0
 		y = lerp(y, maxf(y, rh), rim)
@@ -76,11 +81,41 @@ static func slope(x: float, z: float) -> float:
 
 var mat: ShaderMaterial
 
+static var grid := PackedFloat32Array()
+static var gnx := 0
+static var gnz := 0
+
+static func build_grid() -> void:
+	if grid.size() > 0: return
+	var t0 := Time.get_ticks_msec()
+	gnx = int((X1 - X0) / STEP)
+	gnz = int((Z1 - Z0) / STEP)
+	grid.resize((gnx + 1) * (gnz + 1))
+	for j in gnz + 1:
+		var z := Z0 + j * STEP
+		for i in gnx + 1:
+			grid[j * (gnx + 1) + i] = h(X0 + i * STEP, z)
+	print("terrain grid %dx%d in %d ms" % [gnx + 1, gnz + 1, Time.get_ticks_msec() - t0])
+
+static func _g(i: int, j: int) -> float:
+	return grid[clampi(j, 0, gnz) * (gnx + 1) + clampi(i, 0, gnx)]
+
+## height of the rendered surface (bilinear over the grid, matches the mesh triangles closely)
+static func hg(x: float, z: float) -> float:
+	build_grid()
+	var fx := (x - X0) / STEP
+	var fz := (z - Z0) / STEP
+	var i := int(floor(fx)); var j := int(floor(fz))
+	var tx := fx - i; var tz := fz - j
+	return lerpf(lerpf(_g(i, j), _g(i + 1, j), tx), lerpf(_g(i, j + 1), _g(i + 1, j + 1), tx), tz)
+
 func _ready() -> void:
 	mat = ShaderMaterial.new()
 	mat.shader = preload("res://world/town/terrain.gdshader")
-	var nx := int((X1 - X0) / STEP)
-	var nz := int((Z1 - Z0) / STEP)
+	build_grid()
+	var t0 := Time.get_ticks_msec()
+	var nx := gnx
+	var nz := gnz
 	var cx := 0
 	while cx < nx:
 		var cz := 0
@@ -90,20 +125,22 @@ func _ready() -> void:
 		cx += CHUNK
 	_build_collision(nx, nz)
 	_build_water()
+	print("terrain meshes in %d ms" % (Time.get_ticks_msec() - t0))
 
 func _build_chunk(cx: int, cz: int, w: int, d: int) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in d + 1:
 		for i in w + 1:
-			var x := X0 + (cx + i) * STEP
-			var z := Z0 + (cz + j) * STEP
-			var y := h(x, z)
-			var e := STEP
-			var nrm := Vector3(h(x - e, z) - h(x + e, z), 2.0 * e, h(x, z - e) - h(x, z + e)).normalized()
+			var gi := cx + i
+			var gj := cz + j
+			var x := X0 + gi * STEP
+			var z := Z0 + gj * STEP
+			var y := _g(gi, gj)
+			var nrm := Vector3(_g(gi - 1, gj) - _g(gi + 1, gj), 2.0 * STEP, _g(gi, gj - 1) - _g(gi, gj + 1)).normalized()
 			st.set_normal(nrm)
 			st.set_uv(Vector2(x, z))
-			st.set_color(Color(slope(x, z), 0, 0))
+			st.set_color(Color(clampf((1.0 - nrm.y) * 3.2, 0.0, 1.0), 0, 0))
 			st.add_vertex(Vector3(x, y, z))
 	for j in d:
 		for i in w:
@@ -113,8 +150,11 @@ func _build_chunk(cx: int, cz: int, w: int, d: int) -> void:
 			var dd := c + 1
 			st.add_index(a); st.add_index(b); st.add_index(c)
 			st.add_index(b); st.add_index(dd); st.add_index(c)
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	im.generate_lods(25.0, 60.0, [])
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = im.get_mesh()
 	mi.material_override = mat
 	mi.name = "TerrainChunk_%d_%d" % [cx, cz]
 	add_child(mi)
@@ -127,7 +167,7 @@ func _build_collision(nx: int, nz: int) -> void:
 	data.resize((nx + 1) * (nz + 1))
 	for j in nz + 1:
 		for i in nx + 1:
-			data[j * (nx + 1) + i] = h(X0 + i * STEP, Z0 + j * STEP)
+			data[j * (nx + 1) + i] = _g(i, j)
 	hm.map_data = data
 	var body := StaticBody3D.new()
 	body.set_meta("surface", "grass")
