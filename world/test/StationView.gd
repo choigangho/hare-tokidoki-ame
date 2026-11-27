@@ -14,6 +14,7 @@ func _ready() -> void:
 	add_child(KendoEnds.new())
 	add_child(KoukaShita.new())
 	add_child(Sando.new())
+	add_child(Kawaramachi.new())
 	add_child(Teishaba.new())
 	add_child(Ekimae.new())
 	add_child(Uradori.new())

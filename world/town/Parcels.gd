@@ -7,7 +7,8 @@ extends RefCounted
 
 ## mix: {type: weight}. side: +1 = right of travel, -1 = left. front: lateral distance of the lot line.
 ## Returns [{type, door, centre}] for every placed lot.
-static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, side: float, front: float, seed_val: int, mix: Dictionary, skip: Array = [], allow: Callable = Callable(), max_slope := 2.2) -> Array:
+static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, side: float, front: float, seed_val: int, mix: Dictionary, skip: Array = [], allow: Callable = Callable(), max_slope := 2.2, occ: Array = []) -> Array:
+	## occ: footprints (PackedVector2Array) already taken; new lots must not overlap them and are appended to it
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
 	var out: Array = []
@@ -48,9 +49,13 @@ static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, s
 				if not allow.call(q):
 					ok = false
 					break
+		var poly := PackedVector2Array([a, b, b + r * d, a + r * d])
+		if ok and not occ.is_empty() and overlaps(poly, occ):
+			ok = false
 		if not ok:
 			s += rng.randf_range(4.0, 9.0)
 			continue
+		occ.append(poly)
 		var base := hi + 0.12
 		# lots on the left are built travelling the other way so the facade still faces the road
 		var origin := a if side > 0 else b
@@ -63,6 +68,19 @@ static func line(B: Kit.Batch, body: StaticBody3D, parent: Node3D, pts: Array, s
 		out.append(res)
 		s += w + gap
 	return out
+
+## true when `poly` (a convex quad) shares area with any footprint in `occ`
+static func overlaps(poly: PackedVector2Array, occ: Array) -> bool:
+	var c := (poly[0] + poly[1] + poly[2] + poly[3]) * 0.25
+	for o: PackedVector2Array in occ:
+		if Geometry2D.is_point_in_polygon(c, o): return true
+		for q: Vector2 in poly:
+			if Geometry2D.is_point_in_polygon(q.lerp(c, 0.05), o): return true
+		var oc := (o[0] + o[1] + o[2] + o[3]) * 0.25
+		if Geometry2D.is_point_in_polygon(oc, poly): return true
+		for q: Vector2 in o:
+			if Geometry2D.is_point_in_polygon(q.lerp(oc, 0.05), poly): return true
+	return false
 
 static func _pick(rng: RandomNumberGenerator, mix: Dictionary) -> String:
 	var tot := 0.0
