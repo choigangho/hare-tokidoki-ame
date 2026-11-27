@@ -69,59 +69,65 @@ func _build_viaduct() -> void:
 		var ry := RailLine.rail_y(x)
 		var deck_bot := ry - SLAB_TOP - SLAB_T
 		var hw := _deck_hw(x)
-		var zc := RailLine.Z
+		var zc := RailLine.cz(x)
+		var yb := RailLine.yaw_basis(x)
 		# columns (rigid frame), two per bent; three in the wide station section
 		var cols := [-hw + 0.9, hw - 0.9]
 		if hw > 6.0 and not in_station and absf(x - sx0) > 0.5 and absf(x - sx1) > 0.5: cols.append(0.0)
 		if k > 0 and k < n:
 			for cz: float in cols:
-				var gz: float = zc + cz
-				var gy := minf(Terrain.hg(x - 0.5, gz), Terrain.hg(x + 0.5, gz)) - 0.6
+				var gz: float = zc + cz * yb.z.z
+				var gx: float = x + cz * yb.z.x
+				var gy := minf(Terrain.hg(gx - 0.5, gz), Terrain.hg(gx + 0.5, gz)) - 0.6
 				var top := deck_bot - BEAM_D
-				A.box(Vector3(x, (gy + top) * 0.5, gz), Vector3(0.95, top - gy, 0.95), conc)
+				A.box(Vector3(gx, (gy + top) * 0.5, gz), Vector3(0.95, top - gy, 0.95), conc, yb)
 				# haunch under the cross beam
-				A.box(Vector3(x, top - 0.18, gz), Vector3(1.35, 0.36, 1.35), conc)
+				A.box(Vector3(gx, top - 0.18, gz), Vector3(1.35, 0.36, 1.35), conc, yb)
 				var cs := CollisionShape3D.new()
 				var bs := BoxShape3D.new()
 				bs.size = Vector3(0.95, top - gy, 0.95)
 				cs.shape = bs
-				cs.position = Vector3(x, (gy + top) * 0.5, gz)
+				cs.position = Vector3(gx, (gy + top) * 0.5, gz)
 				body.add_child(cs)
 				# downpipe on every third bent
 				if k % 3 == 0 and cz < 0.0:
-					A.cyl(Vector3(x + 0.55, gy + 0.6, gz - 0.3), Vector3(x + 0.55, top, gz - 0.3), 0.06, M.paint(Color(0.45, 0.45, 0.42)), 8, false)
+					A.cyl(Vector3(gx + 0.55, gy + 0.6, gz - 0.3), Vector3(gx + 0.55, top, gz - 0.3), 0.06, M.paint(Color(0.45, 0.45, 0.42)), 8, false)
 			# cross beam
-			A.box(Vector3(x, deck_bot - BEAM_D * 0.5, zc), Vector3(1.1, BEAM_D, hw * 2.0 - 0.4), conc)
+			A.box(Vector3(x, deck_bot - BEAM_D * 0.5, zc), Vector3(1.1, BEAM_D, hw * 2.0 - 0.4), conc, yb)
 		else:
 			# abutment: solid wall with wing walls holding the embankment
 			var gy2 := Terrain.hg(x, zc) - 1.0
 			var sgn := -1.0 if k == 0 else 1.0
-			A.box(Vector3(x + sgn * 0.6, (gy2 + ry - SLAB_TOP) * 0.5, zc), Vector3(1.6, ry - SLAB_TOP - gy2, hw * 2.0 + 0.4), conc)
+			A.box(Vector3(x + sgn * 0.6, (gy2 + ry - SLAB_TOP) * 0.5, zc), Vector3(1.6, ry - SLAB_TOP - gy2, hw * 2.0 + 0.4), conc, yb)
 			for wz: float in [-1.0, 1.0]:
-				A.box(Vector3(x - sgn * 3.0, (gy2 + ry - SLAB_TOP) * 0.5, zc + wz * (hw + 0.1)), Vector3(6.0, ry - SLAB_TOP - gy2, 0.5), conc)
+				A.box(Vector3(x - sgn * 3.0, (gy2 + ry - SLAB_TOP) * 0.5, zc + wz * (hw + 0.1)), Vector3(6.0, ry - SLAB_TOP - gy2, 0.5), conc, yb)
 		# spans
 		if k < n:
 			var xm := x + span * 0.5
 			var hwm := maxf(_deck_hw(x), _deck_hw(x + span))
 			var rym := RailLine.rail_y(xm)
-			var slope := (RailLine.rail_y(x + span) - ry) / span
-			var bas := Basis(Vector3(1, slope, 0).normalized(), Vector3(-slope, 1, 0).normalized(), Vector3(0, 0, 1))
+			var chord := Vector3(span, RailLine.rail_y(x + span) - ry, RailLine.cz(x + span) - zc)
+			var cl := chord.length()
+			var fx := chord / cl
+			var fz := fx.cross(Vector3.UP).normalized()
+			var bas := Basis(fx, fz.cross(fx), fz)
+			var zm := (zc + RailLine.cz(x + span)) * 0.5
 			var yslab := rym - SLAB_TOP - SLAB_T * 0.5
 			if xm > sx0 and xm < sx1:
 				# station: the island platform (built by Station) replaces the centre strip
 				var w := hwm - RailLine.PLAT_WALL
 				for sg: float in [-1.0, 1.0]:
-					A.box(Vector3(xm, yslab, zc + sg * (RailLine.PLAT_WALL + w * 0.5)), Vector3(span + 0.02, SLAB_T, w), conc, bas)
+					A.box(Vector3(xm, yslab, zm) + fz * (sg * (RailLine.PLAT_WALL + w * 0.5)), Vector3(cl + 0.02, SLAB_T, w), conc, bas)
 			else:
-				A.box(Vector3(xm, yslab, zc), Vector3(span + 0.02, SLAB_T, hwm * 2.0), conc, bas)
+				A.box(Vector3(xm, yslab, zm), Vector3(cl + 0.02, SLAB_T, hwm * 2.0), conc, bas)
 			# longitudinal edge beams (deep fascia that catches the light, with drip line)
 			for sgn2: float in [-1.0, 1.0]:
-				A.box(Vector3(xm, rym - SLAB_TOP - SLAB_T - BEAM_D * 0.5 + 0.3, zc + sgn2 * (hwm - 0.35)), Vector3(span + 0.02, BEAM_D + 0.6, 0.7), conc, bas)
+				A.box(Vector3(xm, rym - SLAB_TOP - SLAB_T - BEAM_D * 0.5 + 0.3, zm) + fz * (sgn2 * (hwm - 0.35)), Vector3(cl + 0.02, BEAM_D + 0.6, 0.7), conc, bas)
 				# parapet
-				A.box(Vector3(xm, rym - SLAB_TOP + PARAPET_H * 0.5, zc + sgn2 * (hwm - 0.12)), Vector3(span + 0.02, PARAPET_H, 0.24), conc, bas)
-				A.box(Vector3(xm, rym - SLAB_TOP + PARAPET_H + 0.04, zc + sgn2 * (hwm - 0.12)), Vector3(span + 0.02, 0.08, 0.34), dark, bas)
+				A.box(Vector3(xm, rym - SLAB_TOP + PARAPET_H * 0.5, zm) + fz * (sgn2 * (hwm - 0.12)), Vector3(cl + 0.02, PARAPET_H, 0.24), conc, bas)
+				A.box(Vector3(xm, rym - SLAB_TOP + PARAPET_H + 0.04, zm) + fz * (sgn2 * (hwm - 0.12)), Vector3(cl + 0.02, 0.08, 0.34), dark, bas)
 				# cable trough
-				A.box(Vector3(xm, rym - SLAB_TOP + 0.2, zc + sgn2 * (hwm - 0.6)), Vector3(span, 0.4, 0.5), dark, bas)
+				A.box(Vector3(xm, rym - SLAB_TOP + 0.2, zm) + fz * (sgn2 * (hwm - 0.6)), Vector3(cl, 0.4, 0.5), dark, bas)
 	add_child(A.build("Viaduct"))
 
 func _build_track() -> void:
@@ -192,14 +198,15 @@ func _build_catenary() -> void:
 	for px in poles:
 		var ry := RailLine.rail_y(px)
 		var hw := _deck_hw(px) - 0.2 if RailLine.elevated(px) else RailLine.off(px) + 3.0
-		var base_y := ry - SLAB_TOP if RailLine.elevated(px) else Terrain.hg(px, RailLine.Z + hw) - 0.2
+		var pzc := RailLine.cz(px)
+		var base_y := ry - SLAB_TOP if RailLine.elevated(px) else Terrain.hg(px, pzc + hw) - 0.2
 		var top := ry + 7.0
 		for sgn: float in [-1.0, 1.0]:
-			var pz: float = RailLine.Z + sgn * hw
+			var pz: float = pzc + sgn * hw
 			var by := base_y if RailLine.elevated(px) else Terrain.hg(px, pz) - 0.2
 			A.box(Vector3(px, (by + top) * 0.5, pz), Vector3(0.26, top - by, 0.26), steel)
 		# portal beam (simple truss)
-		var zA := RailLine.Z - hw; var zB := RailLine.Z + hw
+		var zA := pzc - hw; var zB := pzc + hw
 		A.beam(Vector3(px, top - 0.15, zA), Vector3(px, top - 0.15, zB), 0.14, 0.14, steel)
 		A.beam(Vector3(px, top - 0.75, zA), Vector3(px, top - 0.75, zB), 0.12, 0.12, steel)
 		var nseg := int((zB - zA) / 1.2)
@@ -243,7 +250,7 @@ func _build_portals() -> void:
 		var px: float = RailLine.x_pw if end < 0 else RailLine.x_pe
 		var ry := RailLine.rail_y(px)
 		var base := ry - 1.0
-		var zc := RailLine.Z
+		var zc := RailLine.cz(px)
 		var hw := 5.2        # opening half width
 		var spring := ry + 3.8
 		var R := hw
@@ -293,7 +300,7 @@ func _build_crossing() -> void:
 	var x := RailLine.x_lc
 	var A := MeshAcc.new()
 	var ry := RailLine.rail_y(x)
-	var zc := RailLine.Z
+	var zc := RailLine.cz(x)
 	var hw := RailLine.off(x) + 2.4
 	# crossing deck between and beside the rails + road approach
 	A.box(Vector3(x, ry - 0.06, zc), Vector3(6.0, 0.12, hw * 2.0), M.asphalt())

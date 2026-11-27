@@ -1,0 +1,16 @@
+{
+ "settle": 20, "min_fps": 45, "anchors": false, "time_scale": 3,
+ "shots": [
+  {"name": "aerial",        "pos": [0, 220, 260],    "yaw": 0,   "pitch": -45},
+  {"name": "curve_west",    "pos": [-300, 2.0, 40],  "yaw": 20,  "pitch": 8},
+  {"name": "curve_east",    "pos": [300, 2.5, 45],   "yaw": -20, "pitch": 8},
+  {"name": "deck_east",     "pos": [150, 11.0, -36], "yaw": -90, "pitch": -2},
+  {"name": "deck_west",     "pos": [-150, 11.0, -36],"yaw": 90,  "pitch": -2},
+  {"name": "river_bridge",  "pos": [196, 2.0, 30],   "yaw": 0,   "pitch": 10},
+  {"name": "crossing",      "pos": [-480, 3.0, 40],  "yaw": 0,   "pitch": 2},
+  {"name": "train_curve",   "pos": [-260, 3.0, 50],  "yaw": 10,  "pitch": 8, "rail_t": 330}
+ ],
+ "routes": [
+  {"name": "under_viaduct", "timeout": 120, "start": [-300, 1.0, 10], "points": [[-300, 0.7, -30], [-300, 0.7, -60]]}
+ ]
+}

@@ -30,7 +30,7 @@ static func density(x: float, z: float) -> float:
 	if x > -5.0 and x < 85.0 and z > -236.0 and z < -196.0: return 0.0
 	# river, rail cuttings
 	if Terrain.river_d(x, z) < 22.0: return 0.0
-	if absf(z - RailLine.Z) < 18.0 and absf(x) > 300.0: return 0.0
+	if absf(z - RailLine.cz(x)) < 18.0 and absf(x) > 300.0: return 0.0
 	# school grounds on the terrace
 	if x > -140.0 and x < 150.0 and z > 280.0 and z < 440.0: return 0.0
 	return d
