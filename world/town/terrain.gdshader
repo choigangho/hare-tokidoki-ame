@@ -9,6 +9,7 @@ uniform vec3 rock : source_color = vec3(0.42, 0.41, 0.39);
 
 varying vec3 wpos;
 varying float slope_v;
+varying float forest_v;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -20,6 +21,7 @@ float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	slope_v = COLOR.r;
+	forest_v = COLOR.g;
 }
 
 void fragment() {
@@ -35,6 +37,9 @@ void fragment() {
 	float dirt_m = smoothstep(0.35, 0.65, slope_v + (mid - 0.5) * 0.5) ;
 	dirt_m = max(dirt_m, smoothstep(0.62, 0.7, fbm(p * 0.07)) * 0.8);
 	vec3 col = mix(g, dirt * (0.85 + 0.3 * mid), dirt_m);
+	// forest floor: needles, leaf litter, shade
+	vec3 floor_c = mix(vec3(0.17, 0.15, 0.11), vec3(0.14, 0.17, 0.10), mid) * (0.85 + 0.3 * fine);
+	col = mix(col, floor_c, smoothstep(0.3, 0.7, forest_v));
 	float rock_m = smoothstep(0.6, 0.85, slope_v + (fine - 0.5) * 0.2);
 	col = mix(col, rock * (0.7 + 0.5 * mid), rock_m);
 	float snow_m = snow * smoothstep(0.75, 0.4, slope_v) * (0.8 + 0.2 * mid);

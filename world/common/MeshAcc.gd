@@ -44,6 +44,17 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, mat: Material, uv0 := 
 	for pair in [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]:
 		_v(st, pair[0], n, pair[1])
 
+## Triangle with explicit (smooth) normals.
+func tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3, mat: Material) -> void:
+	var st := _s(mat)
+	_v(st, a, na, Vector2(a.x + a.z, a.y)); _v(st, b, nb, Vector2(b.x + b.z, b.y)); _v(st, c, nc, Vector2(c.x + c.z, c.y))
+
+## Quad with explicit UVs and one shared normal for all four corners (foliage cards).
+func card(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, mat: Material) -> void:
+	var st := _s(mat)
+	_v(st, a, n, Vector2(0, 1)); _v(st, b, n, Vector2(1, 1)); _v(st, c, n, Vector2(1, 0))
+	_v(st, a, n, Vector2(0, 1)); _v(st, c, n, Vector2(1, 0)); _v(st, d, n, Vector2(0, 0))
+
 ## Axis-aligned (in local basis `b`) box centred at `c` with full size `s`.
 func box(c: Vector3, s: Vector3, mat: Material, b := Basis.IDENTITY, faces := 63) -> void:
 	var h := s * 0.5

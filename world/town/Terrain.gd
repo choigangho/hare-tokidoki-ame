@@ -140,7 +140,7 @@ func _build_chunk(cx: int, cz: int, w: int, d: int) -> void:
 			var nrm := Vector3(_g(gi - 1, gj) - _g(gi + 1, gj), 2.0 * STEP, _g(gi, gj - 1) - _g(gi, gj + 1)).normalized()
 			st.set_normal(nrm)
 			st.set_uv(Vector2(x, z))
-			st.set_color(Color(clampf((1.0 - nrm.y) * 3.2, 0.0, 1.0), 0, 0))
+			st.set_color(Color(clampf((1.0 - nrm.y) * 3.2, 0.0, 1.0), Forest.density(x, z), 0))
 			st.add_vertex(Vector3(x, y, z))
 	for j in d:
 		for i in w:
