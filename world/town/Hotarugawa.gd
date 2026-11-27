@@ -4,7 +4,7 @@ extends Node3D
 ## and the five-way junction where the 南通り lane meets the old road (DESIGN_WALK §8 step 4).
 ## The channel is a concrete U-section with a gravel walk on its north bank; it starts at a small intake
 ## sluice by the western fields and ends at the 樋門 in the 朝霧川 levee. At 五辻 the old road opens on its
-## south side: the 学校坂 arm runs south over the channel to the scarp foot (the climb itself is step 6), and a
+## south side: the 学校坂 arm runs south over the channel to the scarp foot, where Gakkozaka.gd climbs on, and a
 ## diagonal lane drops south-west to the channel walk. A stone slab crosses to a 水神 stone under the woods,
 ## a notice board at the junction carries the 柳瀬写真館 and 蛍まつり posters, and on summer nights fireflies
 ## drift over the water between the junction and the 水神.
@@ -207,17 +207,7 @@ func _zaka_arm() -> void:
 	var bp := ep + Vector3(ZAKA_HW + 0.9, 0, -2.0)
 	B.add_cylinder("metal_dark", bp, bp + Vector3(0, 2.3, 0), 0.04, 0.04, 6, false)
 	B.add_box_mat("hk_board", Mats.solid_color(Color(0.16, 0.3, 0.55), 0.6), bp + Vector3(0, 2.0, 0), Vector3(1.1, 0.45, 0.03))
-	_flat_label("朝霧高校 ↑ 400m", bp + Vector3(0, 2.0, -0.02), Vector3(0, 0, -1), 0.0016, Color(0.95, 0.95, 0.92))
-	# the bank behind is still woods: a wooden barrier closes the arm until the climb is built (step 6)
-	var wood := Mats.solid_color(Color(0.85, 0.82, 0.74), 0.8)
-	var stripe := Mats.solid_color(Color(0.75, 0.15, 0.1), 0.8)
-	for sx: float in [-1.0, 1.0]:
-		B.add_box_mat("hk_bar", wood, ep + Vector3(sx * 1.3, 0.45, 0.4), Vector3(0.12, 0.9, 0.12))
-	B.add_box_mat("hk_bar", wood, ep + Vector3(0, 0.8, 0.4), Vector3(3.2, 0.18, 0.08))
-	for k in 4:
-		B.add_box_mat("hk_stripe", stripe, ep + Vector3(-1.2 + k * 0.8, 0.8, 0.355), Vector3(0.35, 0.18, 0.01))
-	Kit.add_box_collider(body, ep + Vector3(0, 0.5, 0.4), Vector3(4.2, 1.0, 0.2))
-	_flat_label("工事中\n通行止", ep + Vector3(0, 1.15, 0.33), Vector3(0, 0, -1), 0.0018, Color(0.75, 0.12, 0.08))
+	_flat_label("朝霧高校 ↑ 150m", bp + Vector3(0, 2.0, -0.02), Vector3(0, 0, -1), 0.0016, Color(0.95, 0.95, 0.92))
 
 # ------------------------------------------------------------------ 五辻: diagonal lane down to the channel walk
 func _sw_arm() -> void:

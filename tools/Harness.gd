@@ -83,6 +83,7 @@ func _shot(s: Dictionary) -> void:
 			n.set("t", float(s.rail_t))
 	if s.has("scene"):
 		Game.set_scene(s.scene)
+	UI.caption_lbl.modulate.a = 0.0   # a previous shot's photo caption must not linger
 	pl.place(_v3(s.pos))
 	pl.yaw = deg_to_rad(float(s.get("yaw", 0.0)))
 	pl.pitch = deg_to_rad(float(s.get("pitch", 0.0)))
