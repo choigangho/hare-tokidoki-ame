@@ -23,6 +23,9 @@ const WEST := [
 
 var B: Kit.Batch
 var body: StaticBody3D
+var lots: Array = []
+## roadside mix outside town: farmhouses and prefab houses, the odd shop, empty lots between
+const MIX := {"noka": 3.0, "prefab": 3.0, "showa": 2.0, "mortar": 2.0, "vacant": 2.0, "shophouse": 1.0, "kura": 0.6, "nagaya": 0.6}
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
@@ -32,7 +35,7 @@ func _ready() -> void:
 	_road(WEST, false)
 	B.commit(self, "KendoEnds")
 	_markers()
-	print("kendo ends built in %d ms" % (Time.get_ticks_msec() - t0))
+	print("kendo ends built in %d ms, %d lots, %d types" % [Time.get_ticks_msec() - t0, lots.size(), Parcels.mix_count(lots)])
 
 ## resample a polyline every STEP metres (Catmull-Rom so the bends are smooth)
 func _dense(ctrl: Array) -> Array:
@@ -123,6 +126,7 @@ func _road(ctrl: Array, east: bool) -> void:
 				Kit.railing(B, pa, pb, 0.8, "pipe")
 	if sb0 < INF:
 		_bridge(pts, s, ys, sb0, sb1)
+	_houses(pts, east, sb0, sb1)
 	# a few lamps
 	var k := 30.0
 	while k < s[n - 1] - 10.0:
@@ -208,3 +212,22 @@ func _markers() -> void:
 	it.era = "both"
 	it.name = "I_matsusato_bridge"
 	add_child(it)
+
+## lots on both sides of the road, kept off the river, rail, scarp woods, town pads and 旧街道
+func _houses(pts: Array, east: bool, sb0: float, sb1: float) -> void:
+	var skip: Array = [[0.0, 22.0]]
+	if sb0 < INF: skip.append([sb0 - 14.0, sb1 + 14.0])
+	var allow := func(q: Vector2) -> bool:
+		if absf(q.x) > 455.0: return false
+		if Terrain.river_d(q.x, q.y) < 24.0: return false
+		if absf(q.y - RailLine.cz(q.x)) < 22.0: return false
+		if q.y > Terrain.scarp_z(q.x) - 4.0: return false
+		if Forest.density(q.x, q.y) > 0.05: return false
+		if TownPlan.dist_polyline(TownPlan.KYUKAIDO, q.x, q.y) < 30.0: return false
+		for p: Array in TownPlan.PADS:
+			if q.x > p[0] - 4.0 and q.x < p[1] + 4.0 and q.y > p[2] - 4.0 and q.y < p[3] + 4.0: return false
+		return true
+	var front := HALF + SH + 1.2
+	var seed := 410 if east else 520
+	for side: float in [1.0, -1.0]:
+		lots.append_array(Parcels.line(B, body, self, pts, side, front, seed + int(side), MIX, skip, allow))
