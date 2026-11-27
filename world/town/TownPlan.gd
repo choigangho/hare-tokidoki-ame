@@ -27,6 +27,8 @@ const KYUKAIDO := [
 ## Flattened corridors along curved streets: [points (x,z), half width incl. lots, blend]
 const CORRIDORS := [
 	[KYUKAIDO, 22.0, 8.0],
+	[[Vector2(122.0, 4.0), Vector2(168.0, 4.0)], 20.0, 6.0],      # 駅前通り east extension
+	[[Vector2(158.0, 8.0), Vector2(104.0, 128.0)], 24.0, 8.0],    # 県道 朝霧停車場線 (diagonal)
 ]
 
 static func dist_polyline(pts: Array, x: float, z: float) -> float:

@@ -98,15 +98,12 @@ func _rows() -> void:
 	var e2 := ShopRow.new(B, body, self, ZF, 1.0, 9.0, 229)
 	e2.build(60.5, GX0 - 0.5, [_e(5.5, "タバコ", "glass", "machiya", Color("f2ead8"), Color("6a281c"), "たばこ", "vending", 1), _e(5.5, "村上", "house")])
 	var e3 := ShopRow.new(B, body, self, ZF, 1.0, 9.0, 233)
-	e3.build(GX1 + 0.5, 159.5, [
+	e3.build(Teishaba.MOUTH_S[1] + 4.5, 159.5, [
 		_e(10.0, "朝霧内科クリニック", "office", "modern", Color("f4f8f8"), Color("2a7a6a"), "", "", 2, {"facade": "plaster_white"}),
 		_e(7.0, "さくら薬局", "glass", "modern", Color("f8f2f4"), Color("a83a5a"), "", "drug", 2),
 		_e(8.0, "原", "house"),
 		_e(6.0, "整骨院 たかぎ", "glass", "modern", Color("eef4ea"), Color("2a5a2a"), "", "plants", 2),
-		_e(8.0, "村田", "house"),
-		_e(9.0, "", "lot"),
 		_e(6.5, "ラーメン 北斗", "noren", "modern", Color("c82a1a"), Color("fff4e0"), "", "red", 2),
-		_e(8.0, "桜井", "house"),
 	])
 	rows = [w1, w2, e1, e2, e3]
 

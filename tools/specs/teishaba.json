@@ -1,0 +1,16 @@
+{"settle": 20, "min_fps": 45, "anchors": true, "time_scale": 3,
+ "shots": [
+  {"name": "north_junction", "pos": [140, 0.8, 2], "yaw": -110, "pitch": -2},
+  {"name": "down_diag", "pos": [154, 0.8, 18], "yaw": 155, "pitch": -2},
+  {"name": "mid_west", "pos": [132, 0.8, 60], "yaw": 155, "pitch": -2},
+  {"name": "up_diag", "pos": [108, 0.8, 112], "yaw": -25, "pitch": 0},
+  {"name": "kendo_mouth", "pos": [90, 0.8, 142], "yaw": -30, "pitch": 0},
+  {"name": "east_end", "pos": [150, 0.8, -1.5], "yaw": -90, "pitch": 0},
+  {"name": "aerial", "pos": [190, 70, 120], "yaw": 40, "pitch": -45}
+ ],
+ "routes": [
+  {"name": "walk_diag", "timeout": 300, "start": [140, 0.8, 10],
+   "points": [[147, 0.8, 9.5], [148.4, 0.8, 14], [141.2, 0.8, 30], [121, 0.8, 75], [101.6, 0.8, 118], [100, 0.6, 128], [100, 0.6, 133]]},
+  {"name": "to_levee", "timeout": 200, "start": [160, 0.8, 9.5],
+   "points": [[173, 0.8, 9.5]]}
+ ]}

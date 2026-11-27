@@ -87,10 +87,14 @@ func _ground() -> void:
 	var asph := M.asphalt()
 	var pave := M.paving()
 	_slab(pave, "paving", -18.5, 18.5, ZA, ZN0, WY)         # arcade apron
-	_slab(pave, "paving", XW, XE, ZN0, ZK1, WY)             # north sidewalk
+	# north sidewalk, open where 停車場線 (Teishaba.gd) comes in from the north
+	_slab(pave, "paving", XW, Teishaba.MOUTH_S[0], ZN0, ZK1, WY)
+	_slab(pave, "paving", Teishaba.MOUTH_S[1], XE, ZN0, ZK1, WY)
+	_slab(asph, "asphalt", Teishaba.MOUTH_S[0], Teishaba.MOUTH_S[1], ZN0 - 10.0, ZK1, RY)
 	_slab(asph, "asphalt", XW, XE, ZK1, ZK2, RY)            # carriageway
 	_slab(pave, "paving", XW, XE, ZK2, ZS1, WY)             # south sidewalk
-	_kerb(XW, XE, ZK1)
+	_kerb(XW, Teishaba.MOUTH_S[0], ZK1)
+	_kerb(Teishaba.MOUTH_S[1], XE, ZK1)
 	_kerb(XW, XE, ZK2)
 	# grey paving joints every 0.9 m on the apron so it reads at scale
 	var jm := Mats.solid_color(Color(0.44, 0.43, 0.41), 0.9)
@@ -283,7 +287,7 @@ func _street() -> void:
 		x += 30.0
 		k += 1
 	# guard rails along the north kerb (gaps: back-lane mouths, car park entrance, crossing, filling station) and the south kerb (gap: crossing, bus stop)
-	for span: Array in [[XW + 2.0, -55.0], [-49.5, -16.5], [-3.2, -3.0], [3.0, 47.0], [52.5, 71.5], [92.5, XE - 2.0]]:
+	for span: Array in [[XW + 2.0, -55.0], [-49.5, -16.5], [-3.2, -3.0], [3.0, 47.0], [52.5, 71.5], [Teishaba.MOUTH_S[1] + 0.5, XE - 2.0]]:
 		if span[1] - span[0] > 1.0:
 			Kit.railing(B, Vector3(span[0], WY, ZK1 - 0.3), Vector3(span[1], WY, ZK1 - 0.3), 0.8, "pipe")
 	for span: Array in [[XW + 2.0, -3.0], [3.0, 9.5], [19.5, XE - 2.0]]:
