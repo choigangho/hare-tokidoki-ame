@@ -106,6 +106,7 @@ static func spawn(parent: Node3D, body: StaticBody3D, kind: String, paint: Color
 	n.name = "Car_" + kind
 	n.position = pos
 	n.rotation.y = yaw
+	n.transform = Kit.frame * n.transform
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh(kind, paint, taxi)
 	n.add_child(mi)

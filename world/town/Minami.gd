@@ -195,11 +195,7 @@ func _lane_rows() -> void:
 	var s := ShopRow.new(B, body, self, ZE1, -1.0, 9.0, 451)
 	s.build(-LX1, -SX - 0.5, [_e(8.0, "今村", "house"), _e(10.0, "朝霧南町 公民館", "office", "modern", Color("f2f0e6"), Color("2a3a5a"), "", "", 1, {"facade": "plaster_cream"})])
 	s.build(SX + 0.5, LX1, [_e(7.0, "たばこ 塩", "glass", "machiya", Color("f2ead8"), Color("6a281c"), "たばこ", "vending", 1)])
-	# street end: a stone retaining wall and steps up the slope behind (to the hill road, later)
-	var st := Mats.solid_color(Color(0.6, 0.58, 0.54), 0.9)
-	B.add_box_mat("retaining", st, Vector3(0, WY + 0.9, ZE1 + 0.3), Vector3(2 * SX + 1.0, 1.8, 0.6))
-	Kit.add_box_collider(body, Vector3(0, WY + 0.9, ZE1 + 0.3), Vector3(2 * SX + 1.0, 1.8, 0.6))
-	_label("南町 一丁目", Vector3(0, WY + 1.3, ZE1 - 0.01), Vector3(0, 0, -1), 0.004, Color(0.25, 0.25, 0.28))
+	# the street continues south to the 旧街道 (see Kyukaido._lane_from_minami)
 
 # ------------------------------------------------------------------ poles, lamps, flags
 func _street_things() -> void:

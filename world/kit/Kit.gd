@@ -6,6 +6,36 @@ extends RefCounted
 
 static var _cached_sign_font: SystemFont = null
 
+# ------------------------------------------------------------------ local frames
+## Everything emitted through a Batch, add_box_collider and the node-making helpers below is transformed by
+## `frame` (yaw + offset), so axis-aligned building code can be placed along any street direction.
+static var frame := Transform3D.IDENTITY
+static var framed := false
+static var _fstack: Array[Transform3D] = []
+
+static func push_frame(t: Transform3D) -> void:
+	_fstack.append(frame)
+	frame = frame * t
+	framed = not frame.is_equal_approx(Transform3D.IDENTITY)
+
+static func pop_frame() -> void:
+	frame = _fstack.pop_back() if not _fstack.is_empty() else Transform3D.IDENTITY
+	framed = not frame.is_equal_approx(Transform3D.IDENTITY)
+
+## Builds a local frame at `origin` whose +X runs along `dir` (horizontal) and +Z points to the right of travel.
+static func frame_along(origin: Vector3, dir: Vector3) -> Transform3D:
+	var x := Vector3(dir.x, 0, dir.z).normalized()
+	var z := x.cross(Vector3.UP).normalized()   # right-hand side of the direction of travel
+	return Transform3D(Basis(x, Vector3.UP, z), origin)
+
+## Temporarily drops the frame (for helpers that build in a node's own local space). Returns the frame to apply to that node.
+static func suspend_frame() -> Transform3D:
+	var f := frame
+	_fstack.append(frame)
+	frame = Transform3D.IDENTITY
+	framed = false
+	return f
+
 
 # ------------------------------------------------------------------ geometry batcher
 
@@ -30,36 +60,54 @@ class Batch extends RefCounted:
 		return _tools[key] as SurfaceTool
 
 	func add_tri(mat_name: String, a: Vector3, b: Vector3, c: Vector3, desired_n: Vector3 = Vector3.ZERO) -> void:
+		if Kit.framed:
+			a = Kit.frame * a; b = Kit.frame * b; c = Kit.frame * c; desired_n = Kit.frame.basis * desired_n
 		_emit_tri(st_for(mat_name), a, b, c, desired_n)
 
 	func add_tri_mat(key: String, mat_res: Material, a: Vector3, b: Vector3, c: Vector3, desired_n: Vector3 = Vector3.ZERO) -> void:
+		if Kit.framed:
+			a = Kit.frame * a; b = Kit.frame * b; c = Kit.frame * c; desired_n = Kit.frame.basis * desired_n
 		_emit_tri(st_for_mat(key, mat_res), a, b, c, desired_n)
 
 	func add_quad(mat_name: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, desired_n: Vector3 = Vector3.ZERO) -> void:
+		if Kit.framed:
+			a = Kit.frame * a; b = Kit.frame * b; c = Kit.frame * c; d = Kit.frame * d; desired_n = Kit.frame.basis * desired_n
 		_emit_quad(st_for(mat_name), a, b, c, d, desired_n)
 
 	func add_quad_mat(key: String, mat_res: Material, a: Vector3, b: Vector3, c: Vector3, d: Vector3, desired_n: Vector3 = Vector3.ZERO) -> void:
+		if Kit.framed:
+			a = Kit.frame * a; b = Kit.frame * b; c = Kit.frame * c; d = Kit.frame * d; desired_n = Kit.frame.basis * desired_n
 		_emit_quad(st_for_mat(key, mat_res), a, b, c, d, desired_n)
 
 	func add_box(mat_name: String, center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+		if Kit.framed:
+			center = Kit.frame * center; basis = Kit.frame.basis * basis
 		_emit_box(st_for(mat_name), center, size, basis)
 
 	func add_box_mat(key: String, mat_res: Material, center: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> void:
+		if Kit.framed:
+			center = Kit.frame * center; basis = Kit.frame.basis * basis
 		_emit_box(st_for_mat(key, mat_res), center, size, basis)
 
 	func add_box_minmax(mat_name: String, mn: Vector3, mx: Vector3) -> void:
 		var sz: Vector3 = mx - mn
 		if sz.x <= 0.0005 or sz.y <= 0.0005 or sz.z <= 0.0005:
 			return
-		_emit_box(st_for(mat_name), (mn + mx) * 0.5, sz, Basis.IDENTITY)
+		_emit_box(st_for(mat_name), Kit.frame * ((mn + mx) * 0.5), sz, Kit.frame.basis)
 
 	func add_cylinder(mat_name: String, p0: Vector3, p1: Vector3, r0: float, r1: float = -1.0, sides: int = 10, cap: bool = true) -> void:
+		if Kit.framed:
+			p0 = Kit.frame * p0; p1 = Kit.frame * p1
 		_emit_cylinder(st_for(mat_name), p0, p1, r0, r1 if r1 >= 0.0 else r0, sides, cap)
 
 	func add_cylinder_mat(key: String, mat_res: Material, p0: Vector3, p1: Vector3, r0: float, r1: float = -1.0, sides: int = 10, cap: bool = true) -> void:
+		if Kit.framed:
+			p0 = Kit.frame * p0; p1 = Kit.frame * p1
 		_emit_cylinder(st_for_mat(key, mat_res), p0, p1, r0, r1 if r1 >= 0.0 else r0, sides, cap)
 
 	func add_prism_tri(mat_name: String, p0: Vector3, p1: Vector3, p2: Vector3, extrude: Vector3) -> void:
+		if Kit.framed:
+			p0 = Kit.frame * p0; p1 = Kit.frame * p1; p2 = Kit.frame * p2; extrude = Kit.frame.basis * extrude
 		var st: SurfaceTool = st_for(mat_name)
 		var q0: Vector3 = p0 + extrude
 		var q1: Vector3 = p1 + extrude
@@ -200,7 +248,7 @@ static func add_box_collider(body: StaticBody3D, center: Vector3, size: Vector3,
 	var sh := BoxShape3D.new()
 	sh.size = size
 	cs.shape = sh
-	cs.transform = Transform3D(basis, center)
+	cs.transform = frame * Transform3D(basis, center)
 	body.add_child(cs)
 	return cs
 
@@ -1051,7 +1099,7 @@ static func shop_sign(
 ) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Sign"
-	root.transform = Transform3D(facing_basis(facing), pos)
+	root.transform = suspend_frame() * Transform3D(facing_basis(facing), pos)
 	parent.add_child(root)
 
 	var sb := Batch.new()
@@ -1097,6 +1145,7 @@ static func shop_sign(
 		lbl.position = Vector3(0.0, 0.0, depth * 0.5 + 0.008)
 		root.add_child(lbl)
 
+	pop_frame()
 	return root
 
 
@@ -1127,7 +1176,7 @@ static func ac_unit(batch: Batch, pos: Vector3, facing: Variant) -> void:
 static func vending_machine(parent: Node3D, pos: Vector3, facing: Variant, lit: bool = true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "VendingMachine"
-	root.transform = Transform3D(facing_basis(facing), pos)
+	root.transform = suspend_frame() * Transform3D(facing_basis(facing), pos)
 	parent.add_child(root)
 
 	var vb := Batch.new()
@@ -1179,6 +1228,7 @@ static func vending_machine(parent: Node3D, pos: Vector3, facing: Variant, lit: 
 
 	var body: StaticBody3D = make_body(root, "metal", "VMBody")
 	add_box_collider(body, Vector3(0.18, h * 0.5, 0.0), Vector3(w + 0.46, h, d + 0.06), Basis.IDENTITY)
+	pop_frame()
 	return root
 
 
@@ -1296,7 +1346,7 @@ static func mailbox(batch: Batch, pos: Vector3, facing: Variant, body: StaticBod
 static func street_lamp(parent: Node3D, pos: Vector3, height: float = 5.4, facing: Variant = Vector3.BACK) -> Node3D:
 	var root := Node3D.new()
 	root.name = "StreetLamp"
-	root.transform = Transform3D(facing_basis(facing), pos)
+	root.transform = suspend_frame() * Transform3D(facing_basis(facing), pos)
 	parent.add_child(root)
 
 	var lb := Batch.new()
@@ -1349,6 +1399,7 @@ static func street_lamp(parent: Node3D, pos: Vector3, height: float = 5.4, facin
 
 	var body: StaticBody3D = make_body(root, "metal", "LampBody")
 	add_box_collider(body, Vector3(0.0, 1.5, 0.0), Vector3(0.24, 3.0, 0.24), Basis.IDENTITY)
+	pop_frame()
 	return root
 
 

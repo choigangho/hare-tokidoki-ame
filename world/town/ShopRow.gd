@@ -90,8 +90,7 @@ func label(text: String, pos: Vector3, facing: Vector3, size: float, col: Color,
 	l.modulate = col
 	l.outline_size = 0
 	l.double_sided = false
-	l.position = pos
-	l.basis = Kit.facing_basis(facing)
+	l.transform = Kit.frame * Transform3D(Kit.facing_basis(facing), pos)
 	parent.add_child(l)
 	return l
 
@@ -121,7 +120,7 @@ func build(x0: float, x1: float, entries: Array) -> void:
 
 func _building(x0: float, x1: float, e: Dictionary, idx: int) -> void:
 	var kind: String = e.get("kind", "glass")
-	spots[e.get("name", "")] = P((x0 + x1) * 0.5, 0.0, -0.8)
+	spots[e.get("name", "")] = Kit.frame * P((x0 + x1) * 0.5, 0.0, -0.8)
 	match kind:
 		"house": _house(x0, x1, e, idx)
 		"lot", "vacant": _lot(x0, x1, e, idx)

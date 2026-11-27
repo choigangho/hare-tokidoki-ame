@@ -17,7 +17,35 @@ const PADS := [
 	[-75.0, 75.0, 147.0, 232.0, 6.0],    # 南通り + first residential blocks
 ]
 
+## 旧街道 centre line (x, z), west → east
+const KYUKAIDO := [
+	Vector2(-215.0, 212.0), Vector2(-160.0, 223.0), Vector2(-105.0, 236.0), Vector2(-48.0, 242.5),
+	Vector2(6.0, 240.0), Vector2(52.0, 245.0), Vector2(98.0, 254.0), Vector2(142.0, 258.0),
+]
+
+## Flattened corridors along curved streets: [points (x,z), half width incl. lots, blend]
+const CORRIDORS := [
+	[KYUKAIDO, 22.0, 8.0],
+]
+
+static func dist_polyline(pts: Array, x: float, z: float) -> float:
+	var q := Vector2(x, z)
+	var best := INF
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var ab := b - a
+		var t := clampf((q - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		best = minf(best, q.distance_to(a + ab * t))
+	return best
+
 static func pad(x: float, z: float, y: float) -> float:
+	for c: Array in CORRIDORS:
+		var d0 := dist_polyline(c[0], x, z) - float(c[1])
+		if d0 < float(c[2]):
+			var t0 := clampf(d0 / float(c[2]), 0.0, 1.0)
+			t0 = t0 * t0 * (3.0 - 2.0 * t0)
+			y = lerpf(PAD_Y, y, t0)
 	for p: Array in PADS:
 		var b: float = p[4]
 		var dx := maxf(maxf(p[0] - x, x - p[1]), 0.0)
