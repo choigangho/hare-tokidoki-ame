@@ -1,0 +1,17 @@
+{
+ "settle": 20, "min_fps": 45, "anchors": false, "time_scale": 3,
+ "shots": [
+  {"name": "aerial_east",   "pos": [230, 90, 230],   "yaw": 10,  "pitch": -50},
+  {"name": "bridge_side",   "pos": [207, 1.5, 175],  "yaw": 0,   "pitch": 4},
+  {"name": "bridge_deck",   "pos": [180, 3.0, 139],  "yaw": -90, "pitch": -2},
+  {"name": "bridge_posts",  "pos": [228, 4.6, 137],  "yaw": 90,  "pitch": -6},
+  {"name": "east_curve",    "pos": [260, 2.6, 133],  "yaw": -70, "pitch": 0},
+  {"name": "west_from_town","pos": [-112, 2.2, 140], "yaw": 95,  "pitch": -2},
+  {"name": "west_curve",    "pos": [-240, 2.6, 158], "yaw": 110, "pitch": -2},
+  {"name": "aerial_west",   "pos": [-260, 110, 260], "yaw": 0,   "pitch": -55}
+ ],
+ "routes": [
+  {"name": "cross_bridge", "timeout": 90, "start": [165, 1.2, 141], "points": [[195, 3.0, 140], [222, 3.4, 139], [245, 2.0, 137]]},
+  {"name": "west_walk", "timeout": 90, "start": [-115, 1.2, 141], "points": [[-150, 1.2, 141], [-190, 1.2, 147]]}
+ ]
+}
