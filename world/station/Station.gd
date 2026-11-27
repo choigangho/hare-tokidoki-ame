@@ -259,13 +259,14 @@ func _gates_and_paid_area() -> void:
 			_boxc("gate_flap", Color(0.85, 0.35, 0.2), Vector3(GATE_X + 0.6, y0 + 0.55, zc + 0.15), Vector3(GATE_X + 0.64, y0 + 0.85, zc + 0.3))
 	# fences closing the gate line: north to wall, south to the staffed booth
 	_boxc("fence", Color(0.72, 0.74, 0.76), Vector3(GATE_X + 0.5, y0, CZ0 + 0.15), Vector3(GATE_X + 0.56, y0 + 1.1, -46.15), true, 0.3, 0.6)
-	# staffed booth (有人改札) x 5..7.6, z -40.9..-36.5
-	_boxc("booth", Color(0.82, 0.8, 0.72), Vector3(GATE_X, y0, -40.9), Vector3(GATE_X + 2.6, y0 + 1.05, -36.5), true, 0.5)
-	B.add_box("glass_clear", Vector3(GATE_X + 1.3, y0 + 1.8, -40.85), Vector3(2.6, 1.5, 0.02))
-	B.add_box("glass_clear", Vector3(GATE_X + 0.02, y0 + 1.8, -38.7), Vector3(0.02, 1.5, 4.4))
-	_boxc("booth_roof", Color(0.82, 0.8, 0.72), Vector3(GATE_X, y0 + 2.55, -40.9), Vector3(GATE_X + 2.6, y0 + 2.7, -36.5))
+	_boxc("fence", Color(0.72, 0.74, 0.76), Vector3(GATE_X + 0.5, y0, -41.05), Vector3(GATE_X + 0.56, y0 + 1.1, -38.2), true, 0.3, 0.6)
+	# staffed booth (有人改札) x 5..7.6, z -38.2..-34.0
+	_boxc("booth", Color(0.82, 0.8, 0.72), Vector3(GATE_X, y0, -38.2), Vector3(GATE_X + 2.6, y0 + 1.05, -34.0), true, 0.5)
+	B.add_box("glass_clear", Vector3(GATE_X + 1.3, y0 + 1.8, -38.15), Vector3(2.6, 1.5, 0.02))
+	B.add_box("glass_clear", Vector3(GATE_X + 0.02, y0 + 1.8, -36.1), Vector3(0.02, 1.5, 4.2))
+	_boxc("booth_roof", Color(0.82, 0.8, 0.72), Vector3(GATE_X, y0 + 2.55, -38.2), Vector3(GATE_X + 2.6, y0 + 2.7, -34.0))
 	_label("改札口", Vector3(GATE_X - 0.02, y0 + 2.9, -43.6), -PI * 0.5, 0.0045)
-	_boxc("fence", Color(0.72, 0.74, 0.76), Vector3(GATE_X + 0.5, y0, -36.5), Vector3(GATE_X + 0.56, y0 + 1.1, CZ1 - 0.15), true, 0.3, 0.6)
+	_boxc("fence", Color(0.72, 0.74, 0.76), Vector3(GATE_X + 0.5, y0, -34.0), Vector3(GATE_X + 0.56, y0 + 1.1, CZ1 - 0.15), true, 0.3, 0.6)
 	# platform info over the gates
 	_boxc("info_dark", Color(0.06, 0.06, 0.07), Vector3(GATE_X - 0.08, y0 + 3.0, -45.5), Vector3(GATE_X - 0.02, y0 + 3.45, -41.6))
 	_label("1番線  普通 汐見　　  2番線  普通 西ヶ原", Vector3(GATE_X - 0.1, y0 + 3.22, -43.55), -PI * 0.5, 0.0026, Color(1.0, 0.65, 0.2))

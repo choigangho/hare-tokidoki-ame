@@ -13,6 +13,8 @@ var yaw := 0.0
 var pitch := 0.0
 var _bob_t := 0.0
 var _step_acc := 0.0
+var bot_input: Variant = null   # dev harness: Vector2 overrides keyboard input
+var bot_run := false
 
 signal footstep(surface: String, running: bool)
 
@@ -38,7 +40,8 @@ func _physics_process(dt: float) -> void:
 	var input := Vector2.ZERO
 	if enabled and not UI.is_busy():
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var running := Input.is_action_pressed("run")
+	if bot_input != null: input = bot_input
+	var running := Input.is_action_pressed("run") or bot_run
 	var speed := run_speed if running else walk_speed
 	var wish := (transform.basis * Vector3(input.x, 0, input.y)).normalized() * speed
 	velocity.x = lerp(velocity.x, wish.x, clamp(accel * dt, 0, 1))
@@ -47,6 +50,7 @@ func _physics_process(dt: float) -> void:
 		velocity.y -= 9.8 * dt
 	else:
 		velocity.y = min(velocity.y, 0.0)
+	_step_up(dt)
 	move_and_slide()
 	# head bob + footsteps
 	var hs := Vector2(velocity.x, velocity.z).length()
@@ -60,6 +64,28 @@ func _physics_process(dt: float) -> void:
 	else:
 		_bob_t = lerp(_bob_t, round(_bob_t / PI) * PI, clamp(dt * 4.0, 0, 1))
 	head.position.y = eye_height + sin(_bob_t * 2.0) * 0.018 * min(hs, 2.5)
+
+const STEP_H := 0.36
+
+## Climb curbs/steps up to STEP_H: if the horizontal move is blocked, try the same move from STEP_H
+## higher and drop back onto a walkable surface.
+func _step_up(dt: float) -> void:
+	if not is_on_floor(): return
+	var hv := Vector3(velocity.x, 0, velocity.z) * dt
+	if hv.length() < 0.0005: return
+	var xf := global_transform
+	if not test_move(xf, hv): return
+	var up := Vector3(0, STEP_H, 0)
+	if test_move(xf, up): return
+	var xf2 := xf.translated(up)
+	var fwd := hv.normalized() * maxf(hv.length(), 0.06)
+	if test_move(xf2, fwd): return
+	var xf3 := xf2.translated(fwd)
+	var col := KinematicCollision3D.new()
+	if test_move(xf3, Vector3(0, -STEP_H - 0.02, 0), col) and col.get_normal().y > 0.7:
+		var p := xf3.origin + col.get_travel()
+		if p.y - xf.origin.y > 0.02:
+			global_position = p
 
 func _surface() -> String:
 	var c := get_last_slide_collision()

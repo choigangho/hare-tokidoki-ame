@@ -49,6 +49,7 @@ func _enter_tree() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="): _shot = a.substr(7)
 		elif a.begins_with("--frames="): _shot_frames = int(a.substr(9))
+		elif a.begins_with("--harness="): add_child.call_deferred(load("res://tools/Harness.gd").new())
 
 func _process(dt: float) -> void:
 	if _shot == "":

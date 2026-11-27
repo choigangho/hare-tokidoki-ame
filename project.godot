@@ -6,6 +6,8 @@ config_version=5
 config/name="맑음, 때때로 비"
 config/description="An original, quiet first-person story about a photo club, a small town and ten years."
 run/main_scene="res://world/test/Sandbox.tscn"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0, 0, 0, 1)
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
