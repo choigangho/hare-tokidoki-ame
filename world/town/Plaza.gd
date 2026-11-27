@@ -245,8 +245,8 @@ func _station_sidewalk() -> void:
 	Kit.mailbox(B, Vector3(-34.5, WY, ZS + 1.4), Vector3(0, 0, 1), body)
 	var pb := Node3D.new()
 	pb.name = "PhoneBox"
-	pb.add_to_group("era_2026")
 	add_child(pb)
+	Game.era_tag(pb, "2026")
 	var pc := Vector3(-37.2, WY, ZS + 1.3)
 	var frame := Mats.solid_color(Color(0.2, 0.45, 0.35), 0.4, 0.3)
 	var pbB := Kit.Batch.new()

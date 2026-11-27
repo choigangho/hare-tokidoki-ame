@@ -4,7 +4,7 @@ extends Node
 ## Spec (JSON):
 ##   { "settle": 30, "time_scale": 3,
 ##     "shots":  [ {"name", "pos":[x,y,z] (feet), "yaw", "pitch", "rail_t"?, "scene"?: {Game.set_scene patch}} ],
-##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true} ],
+##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true, "scene"?: {...}} ],
 ##     "anchors": true, "min_fps": 45 }
 ## Writes <out>/sheet.png (2-column contact sheet), <out>/<shot>.png, <out>/report.txt and prints a
 ## summary line "HARNESS pass=N fail=M". Exit code 0 when everything passed, 1 otherwise.
@@ -107,6 +107,8 @@ func _sheet() -> void:
 func _route(r: Dictionary) -> void:
 	var pl := _player()
 	var pts: Array = r.points
+	if r.has("scene"):
+		Game.set_scene(r.scene)
 	var tol := float(r.get("tol", 0.7))
 	var timeout := float(r.get("timeout", 120.0))
 	pl.place(_v3(r.start))

@@ -13,7 +13,22 @@ func _ready() -> void:
 func set_scene(patch: Dictionary) -> void:
 	for k in patch:
 		state[k] = patch[k]
+	if patch.has("era"):
+		for e: String in ["2026", "2036"]:
+			for n in get_tree().get_nodes_in_group("era_" + e):
+				_apply_era(n)
 	scene_changed.emit(state)
+
+## Marks a node as existing only in one era ("2026" or "2036"); hidden nodes also drop out of physics.
+func era_tag(n: Node, e: String) -> void:
+	n.add_to_group("era_" + e)
+	_apply_era(n)
+
+func _apply_era(n: Node) -> void:
+	var on: bool = n.is_in_group("era_" + str(state.era))
+	if n is Node3D:
+		(n as Node3D).visible = on
+	n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 func era() -> String:
 	return state.era
