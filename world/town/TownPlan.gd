@@ -9,6 +9,7 @@ const PAD_Y := 0.38         # terrain under built areas (hidden under slabs)
 ## [x0, x1, z0, z1, blend]
 const PADS := [
 	[-50.0, 50.0, -31.0, 24.0, 8.0],     # station plaza
+	[-19.0, 19.0, 14.0, 126.0, 6.0],     # あさぎり通り arcade + service lanes
 ]
 
 static func pad(x: float, z: float, y: float) -> float:

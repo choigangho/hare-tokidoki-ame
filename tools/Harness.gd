@@ -3,7 +3,7 @@ extends Node
 ##   godot --path . --resolution 1280x720 <scene> -- --harness=res://tools/specs/x.json --out=/abs/dir
 ## Spec (JSON):
 ##   { "settle": 30, "time_scale": 3,
-##     "shots":  [ {"name", "pos":[x,y,z] (feet), "yaw", "pitch", "rail_t"?} ],
+##     "shots":  [ {"name", "pos":[x,y,z] (feet), "yaw", "pitch", "rail_t"?, "scene"?: {Game.set_scene patch}} ],
 ##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true} ],
 ##     "anchors": true, "min_fps": 45 }
 ## Writes <out>/sheet.png (2-column contact sheet), <out>/<shot>.png, <out>/report.txt and prints a
@@ -74,6 +74,8 @@ func _shot(s: Dictionary) -> void:
 	if s.has("rail_t"):
 		for n in get_tree().root.find_children("*", "Railway", true, false):
 			n.set("t", float(s.rail_t))
+	if s.has("scene"):
+		Game.set_scene(s.scene)
 	pl.place(_v3(s.pos))
 	pl.yaw = deg_to_rad(float(s.get("yaw", 0.0)))
 	pl.pitch = deg_to_rad(float(s.get("pitch", 0.0)))

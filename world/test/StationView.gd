@@ -8,6 +8,7 @@ func _ready() -> void:
 	add_child(Forest.new())
 	add_child(Station.new())
 	add_child(Plaza.new())
+	add_child(Arcade.new())
 	var pl: Node3D = preload("res://player/Player.tscn").instantiate()
 	add_child(pl)
 	Game.set_scene({"era": "2026", "season": "autumn", "hour": 15.5, "weather": "clear"})
