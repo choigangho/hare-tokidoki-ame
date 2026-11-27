@@ -16,6 +16,10 @@ static func density(x: float, z: float) -> float:
 	var mtn := smoothstep(-168.0, -200.0, z)
 	var rim := maxf(smoothstep(470.0, 540.0, absf(x)), smoothstep(470.0, 520.0, z))
 	var d := maxf(mtn, rim)
+	# 斜面林: the terrace scarp stays wooded (a dark band behind 旧街道, bright crowns on the edge)
+	var zs := Terrain.scarp_z(x)
+	if z > zs + 1.0 and z < zs + Terrain.SCARP_W + 4.0 and Terrain.river_d(x, z) > 26.0:
+		d = maxf(d, 0.95)
 	if d <= 0.0: return 0.0
 	# shrine approach & precinct flats stay open
 	var sx := absf(x - 30.0)
@@ -25,10 +29,10 @@ static func density(x: float, z: float) -> float:
 	# cleared view below the shrine lookout
 	if x > -5.0 and x < 85.0 and z > -236.0 and z < -196.0: return 0.0
 	# river, rail cuttings
-	if absf(z - Terrain.river_z(x)) < 22.0: return 0.0
+	if Terrain.river_d(x, z) < 22.0: return 0.0
 	if absf(z - RailLine.Z) < 18.0 and absf(x) > 300.0: return 0.0
-	# school grounds on the hill
-	if x > 190.0 and x < 380.0 and z > 240.0 and z < 440.0: return 0.0
+	# school grounds on the terrace
+	if x > -140.0 and x < 150.0 and z > 280.0 and z < 440.0: return 0.0
 	return d
 
 static func _mat_foliage(broad: bool) -> ShaderMaterial:
