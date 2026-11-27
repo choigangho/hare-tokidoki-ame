@@ -194,11 +194,13 @@ func _east_leg() -> void:
 		_bn("concrete", Vector3(ELX0 - 0.1 - 0.35 * (st + 1), CY - 0.1, LZ1 - 14.6), Vector3(ELX0 - 0.1 - 0.35 * st, fy(0) - 0.2 * (st + 1), LZ1 - 12.6), true)
 	# south end wall: corridor window + a backed room window
 	ops = []
-	for i in 3:
+	ops.append({"x0": 7.5, "x1": 10.0, "y0": rel.call(0), "y1": rel.call(0) + 2.4})   # 坂の廊下 to the 新館 (Shinkan.gd)
+	for i in [1, 2]:
 		ops.append({"x0": 7.8, "x1": 9.6, "y0": rel.call(i) + 0.9, "y1": rel.call(i) + 2.7})
 	Kit.wall_with_openings(B, body, Vector3(BX1, base, LZ1), Vector3(ELX0, base, LZ1), H, 0.2, "plaster_white", ops)
-	for i in 3:
+	for i in [1, 2]:
 		Kit.sash_window(B, Vector3(-38.7, fy(i) + 0.9, LZ1), 1.8, 1.8, Vector3.BACK, "school", false)
+	for i in 3:
 		Kit.sash_window(B, Vector3(-33.5, fy(i) + 0.9, LZ1), 3.0, 1.8, Vector3.BACK, "school", true)
 	# floor slabs: 1F whole, upper floors leave the stair void open
 	var lino := "linoleum_grey"

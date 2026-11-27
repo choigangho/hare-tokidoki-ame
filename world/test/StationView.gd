@@ -31,6 +31,7 @@ func _ready() -> void:
 	add_child(Gakkozaka.new())
 	add_child(School.new())
 	add_child(SchoolWing.new())
+	add_child(Shinkan.new())
 	add_child(Discoveries.new())
 	var pl: Node3D = preload("res://player/Player.tscn").instantiate()
 	add_child(pl)
