@@ -282,8 +282,8 @@ func _street() -> void:
 		prev = an
 		x += 30.0
 		k += 1
-	# guard rails along the north kerb (gaps: car park entrance, crossing) and the south kerb (gap: crossing, bus stop)
-	for span: Array in [[XW + 2.0, -16.5], [-3.2, -3.0], [3.0, XE - 2.0]]:
+	# guard rails along the north kerb (gaps: back-lane mouths, car park entrance, crossing, filling station) and the south kerb (gap: crossing, bus stop)
+	for span: Array in [[XW + 2.0, -55.0], [-49.5, -16.5], [-3.2, -3.0], [3.0, 47.0], [52.5, 71.5], [92.5, XE - 2.0]]:
 		if span[1] - span[0] > 1.0:
 			Kit.railing(B, Vector3(span[0], WY, ZK1 - 0.3), Vector3(span[1], WY, ZK1 - 0.3), 0.8, "pipe")
 	for span: Array in [[XW + 2.0, -3.0], [3.0, 9.5], [19.5, XE - 2.0]]:
@@ -302,8 +302,9 @@ func _street() -> void:
 func _lamps() -> void:
 	var x := XW + 12.0
 	while x < XE - 5.0:
-		if absf(x) > 6.0:
-			Kit.street_lamp(self, Vector3(x, WY, ZK1 - 0.6), 6.0, Vector3(0, 0, 1))
+		var lx := 70.0 if (x > 71.0 and x < 93.0) else x
+		if absf(lx) > 6.0:
+			Kit.street_lamp(self, Vector3(lx, WY, ZK1 - 0.6), 6.0, Vector3(0, 0, 1))
 		x += 26.0
 
 func _cars() -> void:
