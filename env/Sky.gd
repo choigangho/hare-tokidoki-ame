@@ -7,7 +7,7 @@ var sky_mat: ProceduralSkyMaterial
 
 func _ready() -> void:
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
+	sun.shadow_enabled = OS.get_cmdline_user_args().find("--noshadow") < 0
 	sun.directional_shadow_max_distance = 140.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.light_angular_distance = 0.6
@@ -28,6 +28,9 @@ func _ready() -> void:
 	env.glow_intensity = 0.4
 	env.fog_enabled = true
 	env.fog_density = 0.0025
+	env.fog_sky_affect = 0.15
+	env.fog_aerial_perspective = 0.6
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.volumetric_fog_enabled = false
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -70,5 +73,5 @@ func apply(s: Dictionary) -> void:
 	sky_mat.sun_angle_max = 20.0
 	env.ambient_light_energy = 0.55 + 0.35 * day
 	env.fog_light_color = hor
-	env.fog_density = 0.002 + 0.012 * overcast + (0.02 if weather == "mist" else 0.0)
+	env.fog_density = 0.0008 + 0.01 * overcast + (0.02 if weather == "mist" else 0.0)
 	env.glow_intensity = 0.3 + 0.5 * night
