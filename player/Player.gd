@@ -69,9 +69,10 @@ func _physics_process(dt: float) -> void:
 		_bob_t = lerp(_bob_t, round(_bob_t / PI) * PI, clamp(dt * 4.0, 0, 1))
 	head.position.y = eye_height + sin(_bob_t * 2.0) * 0.018 * min(hs, 2.5)
 
-const STEP_H := 10
+## 턱 오르기 높이. 10 m는 빠른 둘러보기용 설정(실제 게임 값 0.36). 검사 봇은 0.36으로 걷는다.
+var step_h := 10.0
 
-## Climb curbs/steps up to STEP_H: if the horizontal move is blocked, try the same move from STEP_H
+## Climb curbs/steps up to step_h: if the horizontal move is blocked, try the same move from step_h
 ## higher and drop back onto a walkable surface.
 func _step_up(dt: float) -> void:
 	if not is_on_floor(): return
@@ -79,14 +80,14 @@ func _step_up(dt: float) -> void:
 	if hv.length() < 0.0005: return
 	var xf := global_transform
 	if not test_move(xf, hv): return
-	var up := Vector3(0, STEP_H, 0)
+	var up := Vector3(0, step_h, 0)
 	if test_move(xf, up): return
 	var xf2 := xf.translated(up)
 	var fwd := hv.normalized() * maxf(hv.length(), 0.06)
 	if test_move(xf2, fwd): return
 	var xf3 := xf2.translated(fwd)
 	var col := KinematicCollision3D.new()
-	if test_move(xf3, Vector3(0, -STEP_H - 0.02, 0), col) and col.get_normal().y > 0.7:
+	if test_move(xf3, Vector3(0, -step_h - 0.02, 0), col) and col.get_normal().y > 0.7:
 		var p := xf3.origin + col.get_travel()
 		if p.y - xf.origin.y > 0.02:
 			global_position = p

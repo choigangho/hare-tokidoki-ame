@@ -137,6 +137,8 @@ func _route(r: Dictionary) -> void:
 	var ok := true
 	var why := ""
 	pl.set("bot_run", bool(r.get("run", true)))
+	var step_keep = pl.get("step_h")
+	pl.set("step_h", float(r.get("step_h", 0.36)))   # 실제 게임 턱 높이로 검사
 	var floor_y: float = _v3(r.start).y
 	while idx < pts.size():
 		var target := _v3(pts[idx])
@@ -170,6 +172,7 @@ func _route(r: Dictionary) -> void:
 			break
 	pl.set("bot_input", null)
 	pl.set("bot_run", false)
+	if step_keep != null: pl.set("step_h", step_keep)
 	_line(ok, "route %-14s %s" % [r.name, ("%.0fs game time, %d waypoints" % [t, pts.size()]) if ok else why])
 
 # ------------------------------------------------------------------ anchors

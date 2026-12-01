@@ -1,0 +1,175 @@
+class_name Town9
+extends Node3D
+## Block-out of the v9 town plan (docs/design/02_town_plan.md), built from data exported by
+## tools/plan/export_godot.py: 1 m terrain grid + triangle blocks (roads, buildings, water, expressway,
+## lot fills, slope-alley structures, rain covers). Re-export to pick up plan changes; no layout lives here.
+## Coordinates: x east, z south (same as the plan).
+
+const VER := "v9y"
+const DIR := "res://world/town9/data/"
+
+static var shared: Town9
+
+var meta: Dictionary
+var routes: Array = []
+var _h := PackedFloat32Array()
+var _x0 := 0.0
+var _z0 := 0.0
+var _nx := 0
+var _nz := 0
+
+
+func _init() -> void:
+	shared = self
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_msec()
+	meta = JSON.parse_string(FileAccess.get_file_as_string(DIR + "town_%s.json" % VER))
+	var raw := FileAccess.get_file_as_bytes(DIR + "town_%s.bin" % VER)
+	routes = meta.get("routes", [])
+	var body := StaticBody3D.new()
+	body.name = "Body"
+	add_child(body)
+	var tris := 0
+	for b: Dictionary in meta["blocks"]:
+		var off := int(b["off"])
+		var a := raw.slice(off, off + int(b["n"]) * 4).to_float32_array()
+		if b["name"] == "terrain":
+			_terrain(a, b, body)
+		else:
+			_block(String(b["name"]), a, b, body)
+			tris += a.size() / 9
+	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
+
+
+## Ground height at (x, z), bilinear on the 1 m grid.
+static func hg(x: float, z: float) -> float:
+	var s := shared
+	if s == null or s._nx == 0:
+		return 0.0
+	var fx := clampf(x - s._x0, 0.0, s._nx - 1.001)
+	var fz := clampf(z - s._z0, 0.0, s._nz - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var tx := fx - i
+	var tz := fz - j
+	var h00 := s._h[j * s._nx + i]
+	var h10 := s._h[j * s._nx + i + 1]
+	var h01 := s._h[(j + 1) * s._nx + i]
+	var h11 := s._h[(j + 1) * s._nx + i + 1]
+	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+
+
+func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
+	_h = a
+	_x0 = float(b["x0"])
+	_z0 = float(b["z0"])
+	_nx = int(b["nx"])
+	_nz = int(b["nz"])
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	verts.resize(_nx * _nz)
+	norms.resize(_nx * _nz)
+	cols.resize(_nx * _nz)
+	var grass := Color(0.55, 0.6, 0.44)
+	var dirt := Color(0.56, 0.5, 0.4)
+	var bank := Color(0.62, 0.6, 0.55)
+	for j in _nz:
+		for i in _nx:
+			var k := j * _nx + i
+			var y := _h[k]
+			verts[k] = Vector3(_x0 + i, y, _z0 + j)
+			var hx := _h[j * _nx + mini(i + 1, _nx - 1)] - _h[j * _nx + maxi(i - 1, 0)]
+			var hz := _h[mini(j + 1, _nz - 1) * _nx + i] - _h[maxi(j - 1, 0) * _nx + i]
+			var n := Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
+			norms[k] = n
+			cols[k] = bank if y < -0.5 else grass.lerp(dirt, clampf((1.0 - n.y) * 4.0, 0.0, 1.0))
+	var idx := PackedInt32Array()
+	idx.resize((_nx - 1) * (_nz - 1) * 6)
+	var w := 0
+	for j in _nz - 1:
+		for i in _nx - 1:
+			var k := j * _nx + i
+			idx[w] = k; idx[w + 1] = k + 1; idx[w + 2] = k + _nx
+			idx[w + 3] = k + 1; idx[w + 4] = k + _nx + 1; idx[w + 5] = k + _nx
+			w += 6
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.95
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "Terrain"
+	mi.mesh = mesh
+	add_child(mi)
+	# 1 m cells: HeightMapShape3D is centred on its node, one unit per cell.
+	var hs := HeightMapShape3D.new()
+	hs.map_width = _nx
+	hs.map_depth = _nz
+	hs.map_data = _h
+	var cs := CollisionShape3D.new()
+	cs.name = "TerrainShape"
+	cs.shape = hs
+	cs.position = Vector3(_x0 + (_nx - 1) * 0.5, 0.0, _z0 + (_nz - 1) * 0.5)
+	body.add_child(cs)
+
+
+func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
+	var n := a.size() / 3
+	if n < 3:
+		return
+	var faces := PackedVector3Array()
+	faces.resize(n)
+	for i in n:
+		faces[i] = Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2])
+	if float(b.get("alpha", 1.0)) <= 0.0:   # collision-only block (raised stair/landing surfaces)
+		_collide(name_, faces, body)
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, n - 2, 3):
+		# Data winding is mixed (ribbons, extrusions); emit both sides' normals via a double-sided material.
+		st.add_vertex(faces[i])
+		st.add_vertex(faces[i + 2])
+		st.add_vertex(faces[i + 1])
+	st.generate_normals()
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(String(b["color"]))
+	mat.roughness = 0.9
+	if bool(b.get("double", true)):
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var alpha := float(b.get("alpha", 1.0))
+	if alpha < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color.a = alpha
+	if name_.begins_with("road_") or name_.begins_with("fill_"):
+		mat.render_priority = 1   # draw over the terrain where ribbons graze it
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = name_
+	mi.mesh = mesh
+	if alpha < 1.0:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	if bool(b.get("collide", true)):
+		_collide(name_, faces, body)
+
+
+func _collide(name_: String, faces: PackedVector3Array, body: StaticBody3D) -> void:
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var cs := CollisionShape3D.new()
+	cs.name = name_
+	cs.shape = shape
+	body.add_child(cs)

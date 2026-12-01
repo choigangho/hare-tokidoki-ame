@@ -8,3 +8,4 @@ docs/design/plan/*
 !docs/design/plan/*_v9y_*
 docs/design/plan/terrain_*.npz
 tools/plan/*.part
+!docs/design/plan/.gdignore
