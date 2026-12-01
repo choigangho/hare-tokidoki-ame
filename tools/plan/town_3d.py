@@ -152,7 +152,7 @@ for f in D.get("fills", []):
             a_, b_ = q[k], q[(k + 1) % 4]; ya, yb = ys[k] - 0.08, ys[(k + 1) % 4] - 0.08
             _quad(FENCE, (a_[0], ya, a_[1]), (b_[0], yb, b_[1]), (b_[0], yb + 1.2, b_[1]), (a_[0], ya + 1.2, a_[1]))
 # 비탈 골목 겹친 구조(v9x): 종류별로 평면 다각형을 y0~y1로 밀어올림
-LAYER_COL = {"arcade": 0xc9d3d6, "canopy": 0x8fa3a8, "overhang": 0xcfc8b8, "eave": 0x4d4a46, "cpost": 0x6b7275, "wall": 0x9c968a, "step": 0xb3ada2, "deck": 0x7a5a3c, "post": 0x5e4630, "entry": 0x8f8b84, "rail": 0x55595c, "over": 0xa89e8c}
+LAYER_COL = {"arcade": 0xc9d3d6, "canopy": 0x8fa3a8, "overhang": 0xcfc8b8, "eave": 0x4d4a46, "cpost": 0x6b7275, "wall": 0x9c968a, "step": 0xb3ada2, "deck": 0x7a5a3c, "post": 0x5e4630, "entry": 0x8f8b84, "rail": 0x55595c, "over": 0xa89e8c, "awning": 0xa8665a, "shelter": 0x7f9aa0, "shelter_wall": 0xb9c4c6}
 LY = {}
 for L in D.get("layers", []):
     LY.setdefault(L["k"], []).append(dict(p=L["p"], y=L["y0"], h=round(L["y1"] - L["y0"], 2)))

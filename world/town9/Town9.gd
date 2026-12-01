@@ -5,7 +5,7 @@ extends Node3D
 ## lot fills, slope-alley structures, rain covers). Re-export to pick up plan changes; no layout lives here.
 ## Coordinates: x east, z south (same as the plan).
 
-const VER := "v9y"
+const VER := "v9z"
 const DIR := "res://world/town9/data/"
 
 static var shared: Town9

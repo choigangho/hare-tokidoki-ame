@@ -111,7 +111,7 @@ for b in DATA["B"]:
     col = 0xf1efe8 if b["k"].startswith(("school", "gym", "corridor")) else ERA.get(b["e"], 0xbbbbbb)
     prism(blk("bld_" + (b["e"] if col != 0xf1efe8 else "school"), col)["arr"], b["p"], b["y"], b["h"])
 for kd, arr in DATA["LY"].items():
-    nocol = kd in ("arcade", "canopy", "overhang", "eave", "over", "deck", "cpost", "post")   # 기둥도 덩어리 단계에선 통과   # 머리 위 구조는 충돌 없이(머리 걸림 방지)
+    nocol = kd in ("arcade", "canopy", "overhang", "eave", "over", "deck", "cpost", "post", "awning", "shelter")   # 기둥도 덩어리 단계에선 통과   # 머리 위 구조는 충돌 없이(머리 걸림 방지)
     for L in arr:
         if L["h"] > 0.01: prism(blk("ly_" + kd, DATA["LC"].get(kd, 0x999999), collide=not nocol)["arr"], L["p"], L["y"], L["h"])
 for col, arr in DATA["R"].items():   # 다리만 밟는 판, 나머지 길은 새긴 지형 위 그림

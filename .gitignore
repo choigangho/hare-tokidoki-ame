@@ -4,8 +4,8 @@ export/
 # 설계도 생성 결과물: 버전마다 수 MB라 최신 버전(v9y)·사진만 올림. 다시 만들려면 tools/plan/town_v9.py
 docs/design/plan/*
 !docs/design/plan/shots/
-!docs/design/plan/*_v9y.*
-!docs/design/plan/*_v9y_*
+!docs/design/plan/*_v9z.*
+!docs/design/plan/*_v9z_*
 docs/design/plan/terrain_*.npz
 tools/plan/*.part
 !docs/design/plan/.gdignore

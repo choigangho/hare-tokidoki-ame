@@ -1324,23 +1324,50 @@ def _fronts(rd, rp, kinds):
         P_ = np.array(b["poly"]); dd = np.linalg.norm(P_[:, None, :] - rp[None, :, :], axis=2).min() - hw
         if -0.8 <= dd <= 2.5: out.append(int(bi))
     return out
-# v9y: 덮개가 집마다 띄엄띄엄이면 비를 못 피함 → 상점 앞면이 3채 이상인 길은 '상점 줄'로 보고 그 길 앞집 거의 전부에 이어서 붙임
-SHOP_ROWS = set()
+# v9z: 기둥 달린 보도 덮개는 '상점가 구역' 안에서만, 구역 전체에 그물처럼(조사: 아케이드는 상점가 조합이 구역 단위로 짓고
+#  50 m 넘게 이어짐; 나라 기준은 억제 쪽). 구역 = 상점이 모인 곳(반경 30 m 안 상점 4채 이상)이면서 아케이드 길에서 90 m 안.
+#  구역 안: 넓은 길(≥ 4.5 m)은 양쪽 앞집에 기둥 덮개, 좁은 옆골목(2.5~4.5 m)은 골목 전체 지붕(높이 4.5 m) → 큰길에서 갈라지는 모양.
+#  구역 밖: 가게만 작은 차양(기둥 없음), 옛집 처마·윗층 돌출은 그대로. 쉬는 곳은 버스 정류장 지붕으로 띄엄띄엄.
+_SHOPC = _bc[[i for i, b in enumerate(BUILDINGS) if b["kind"] in _SHOPLIKE]]
+_ARC = np.vstack([resample(np.array(rd["pts"]), 2.0) for rd in ROADS if rd["kind"] == "shotengai"])
+def cover_zone(x, z):
+    if np.hypot(_ARC[:, 0] - x, _ARC[:, 1] - z).min() > 90: return False
+    return int((np.hypot(_SHOPC[:, 0] - x, _SHOPC[:, 1] - z) < 30).sum()) >= 4
+ZONE_ROADS = []
 for rd in ROADS:
-    if rd["kind"] in _COVER_ROADS and rd["kind"] != "shotengai" and rd["w"] >= 3.0:
-        rp_ = resample(np.array(rd["pts"]), 1.0)
-        if len(rp_) >= 3 and len(_fronts(rd, rp_, _SHOPLIKE)) >= 3: SHOP_ROWS.add(id(rd))
-print("상점 줄 길:", sorted({rd["name"] for rd in ROADS if id(rd) in SHOP_ROWS}))
+    if rd["kind"] not in _COVER_ROADS or rd["kind"] == "shotengai": continue
+    rp = resample(np.array(rd["pts"]), 1.0)
+    if len(rp) < 3: continue
+    inz = np.array([cover_zone(*p) for p in rp])
+    hw = rd["w"] / 2
+    if inz.sum() >= 6 and 2.5 <= rd["w"] < 4.5 and rd["kind"] in ("lane", "roji", "cul", "street", "alley"):
+        # 옆골목 지붕: 구역 안 구간을 3 m 칸으로(길 높이 + 4.5 m), 기둥은 양쪽 6 m 간격
+        near_arc = np.array([np.hypot(_ARC[:, 0] - x, _ARC[:, 1] - z).min() <= 45 and (np.hypot(_SHOPC[:, 0] - x, _SHOPC[:, 1] - z) < 22).sum() >= 6 for x, z in rp])   # 큰 아케이드에서 갈라지고 가게가 빽빽한 골목만
+        idx = np.where(inz & near_arc)[0]; runs = np.split(idx, np.where(np.diff(idx) > 1)[0] + 1)
+        for run in runs:
+            if len(run) < 10: continue   # 10 m 안 되는 조각 지붕은 안 만듦
+            q = rp[run[0]:run[-1] + 1][::3]
+            for i in range(len(q) - 1):
+                a_, b_ = q[i], q[i + 1]; t_ = (b_ - a_) / (np.linalg.norm(b_ - a_) + 1e-9); n_ = np.array([-t_[1], t_[0]]); L_ = float(np.linalg.norm(b_ - a_))
+                y_ = max(hat(*a_), hat(*b_)) + 4.5
+                COVERS.append(dict(k="arcade", p=_rect(a_, t_, n_, -0.05, L_ + 0.05, -hw - 0.3, hw + 0.3), y0=round(y_, 2), y1=round(y_ + 0.25, 2)))
+                if i % 2 == 0:
+                    for sd in (-1, 1):
+                        COVERS.append(dict(k="post", p=_rect(a_, t_, n_, -0.1, 0.1, sd * (hw + 0.2) - 0.1, sd * (hw + 0.2) + 0.1), y0=round(hat(*a_) - 0.2, 2), y1=round(y_, 2)))
+            _ck["옆골목 지붕(m)"] += 3 * (len(q) - 1)
+        continue
+    if inz.sum() >= 3: ZONE_ROADS.append(id(rd))
+print("덮개 구역 길:", sorted({rd["name"] or rd["kind"] for rd in ROADS if id(rd) in ZONE_ROADS}))
 for rd in ROADS:
     if rd["kind"] not in _COVER_ROADS or rd["kind"] == "shotengai": continue
     rp = resample(np.array(rd["pts"]), 1.0)
     if len(rp) < 3: continue
     hw = rd["w"] / 2; seg = np.diff(rp, axis=0); tv = seg / (np.linalg.norm(seg, axis=1, keepdims=True) + 1e-9)
-    row_ = id(rd) in SHOP_ROWS
+    zr = id(rd) in ZONE_ROADS
     near = np.where(np.min(np.linalg.norm(_bc[:, None, :] - rp[None, :, :], axis=2), axis=1) < 14)[0]
     for bi in near:
         b = BUILDINGS[bi]
-        if bi in _cov_b or b["kind"] not in (_FRONTLIKE if row_ else _SHOPLIKE): continue
+        if bi in _cov_b or b["kind"] not in _FRONTLIKE: continue
         P_ = np.array(b["poly"]); k = int(np.argmin(np.linalg.norm(P_[:, None, :] - rp[None, :, :], axis=2).min(0))); k = min(k, len(tv) - 1)
         t_ = tv[k]; n_ = np.array([-t_[1], t_[0]]); c_ = rp[k]; off = (P_ - c_) @ n_; side = 1 if off.mean() > 0 else -1; n_ = n_ * side; off = off * side
         face = float(off.min()); gap = face - hw
@@ -1350,16 +1377,19 @@ for rd in ROADS:
         r3 = np.random.default_rng(_seed("cover", rd["name"], bi)); era = b["era"]
         yb = max(_bbase(b), hat(*c_)); top = _btop(b)
         room = max(gap, 0) + hw * 0.35   # 길 가운데 65%는 비워 둠(차·자전거)
+        inzone = zr and cover_zone(*np.mean(P_, 0))
+        shop_ = b["kind"] in _SHOPLIKE
         if era in ("edo", "meiji", "taisho") or b["kind"] in ("machiya", "honjin", "ryokan"):
+            if not (shop_ or inzone): continue
             dep = min(1.1, room); kd = "eave"; y0 = yb + 2.7
             if dep < 0.5: continue
             COVERS.append(dict(k=kd, p=_rect(c_, t_, n_, a0 - 0.1, a1 + 0.1, face - dep, face + 0.05), y0=round(y0, 2), y1=round(y0 + 0.18, 2)))
-        elif era in ("s55", "s60", "h") and b.get("floors", 2) >= 2 and r3.random() < 0.6 and top - yb > 5:
+        elif era in ("s55", "s60", "h") and b.get("floors", 2) >= 2 and r3.random() < 0.6 and top - yb > 5 and (shop_ or inzone):
             dep = min(1.8, room); kd = "overhang"
             if dep < 0.8: continue
             COVERS.append(dict(k=kd, p=_rect(c_, t_, n_, a0, a1, face - dep, face + 0.05), y0=round(yb + 3.0, 2), y1=round(top, 2)))
             COVERS.append(dict(k="post", p=_rect(c_, t_, n_, a0 + 0.1, a0 + 0.4, face - dep + 0.05, face - dep + 0.35), y0=round(yb - 0.2, 2), y1=round(yb + 3.0, 2)))
-        elif r3.random() < (0.92 if row_ else 0.4):
+        elif inzone and r3.random() < 0.95:
             dep = min(2.2, room); kd = "canopy"; y0 = yb + 3.1
             if dep < 0.8: continue
             COVERS.append(dict(k=kd, p=_rect(c_, t_, n_, a0 - 0.1, a1 + 0.1, face - dep, face + 0.05), y0=round(y0, 2), y1=round(y0 + 0.22, 2)))
@@ -1367,9 +1397,37 @@ for rd in ROADS:
             for j in range(npost + 1 if rd["w"] >= 4.0 else 0):
                 a_ = a0 + (a1 - a0) * j / npost
                 COVERS.append(dict(k="post", p=_rect(c_, t_, n_, a_ - 0.08, a_ + 0.08, face - dep + 0.08, face - dep + 0.24), y0=round(hat(*(c_ + t_ * a_ + n_ * (face - dep))) - 0.2, 2), y1=round(y0, 2)))
+        elif shop_ and r3.random() < 0.55:   # 구역 밖 가게: 작은 차양(천막), 기둥 없음
+            dep = min(0.9, room); kd = "awning"; y0 = yb + 2.5
+            if dep < 0.5: continue
+            COVERS.append(dict(k=kd, p=_rect(c_, t_, n_, a0 + 0.2, a1 - 0.2, face - dep, face + 0.05), y0=round(y0, 2), y1=round(y0 + 0.12, 2)))
         else:
             continue
         _cov_b.add(bi); _ck[kd] += 1
+# 버스 정류장 지붕: 구역 밖 큰길(kaido·street, 폭 ≥ 4 m) 한쪽에 약 160 m마다. 지붕 3.6×1.6 m, 높이 2.5 m, 기둥 2 + 뒷벽
+_stops = []
+for rd in ROADS:
+    if rd["kind"] not in ("kaido", "street") or rd["w"] < 4.0: continue
+    rp = resample(np.array(rd["pts"]), 2.0)
+    if len(rp) < 10: continue
+    cs_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rp, axis=0), axis=1))]
+    for s0 in np.arange(40.0, cs_[-1] - 10, 160.0):
+        for ds in (0, 12, -12, 24, -24):
+            i = int(np.clip(np.searchsorted(cs_, s0 + ds), 1, len(rp) - 2)); c_ = rp[i]
+            if cover_zone(*c_) or any(np.hypot(*(c_ - q)) < 90 for q in _stops): break
+            t_ = rp[i + 1] - rp[i - 1]; t_ /= np.linalg.norm(t_) + 1e-9
+            done = False
+            for sd in (1, -1):
+                n_ = np.array([-t_[1], t_[0]]) * sd; b0 = rd["w"] / 2 + 0.2
+                pad = _rect(c_, t_, n_, -2.0, 2.0, b0, b0 + 1.8)
+                if hits(pad, {1, 2, 3, 4, 6, 7, 8}): continue
+                y_ = hat(*c_)
+                COVERS.append(dict(k="shelter", p=_rect(c_, t_, n_, -1.8, 1.8, b0, b0 + 1.6), y0=round(y_ + 2.4, 2), y1=round(y_ + 2.52, 2)))
+                COVERS.append(dict(k="shelter_wall", p=_rect(c_, t_, n_, -1.7, 1.7, b0 + 1.45, b0 + 1.55), y0=round(y_ + 0.3, 2), y1=round(y_ + 2.4, 2)))
+                for a_ in (-1.6, 1.6):
+                    COVERS.append(dict(k="post", p=_rect(c_, t_, n_, a_ - 0.05, a_ + 0.05, b0 + 0.15, b0 + 0.25), y0=round(y_ - 0.2, 2), y1=round(y_ + 2.4, 2)))
+                _stops.append(c_); _ck["버스 정류장"] += 1; done = True; break
+            if done: break
 _ck["arcade(칸)"] = sum(c["k"] == "arcade" for c in COVERS)
 print("비 피하는 덮개:", dict(_ck))
 # ---------------------------------------------------------------- 10. 측정
