@@ -25,6 +25,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--harness="): path = a.substr(10)
 		elif a.begins_with("--out="): out_dir = a.substr(6)
+		elif a == "--bg": _bg()
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		push_error("harness: cannot open spec " + path)
@@ -34,6 +35,11 @@ func _ready() -> void:
 	if out_dir == "": out_dir = OS.get_user_data_dir() + "/harness"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
+
+## --bg: keep the check window out of the way (no focus, minimised) so the user's screen does not switch.
+func _bg() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 
 func _frames(n: int) -> void:
 	for i in n:
