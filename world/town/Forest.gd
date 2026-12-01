@@ -37,6 +37,8 @@ static func density(x: float, z: float) -> float:
 	if SchoolWing.near(x, z, 3.0): return 0.0
 	# school grounds on the terrace
 	if Grounds.near(x, z, 6.0): return 0.0
+	# the bamboo grove and its stair on the scarp west of the 旧館
+	if Takebayashi.near(x, z): return 0.0
 	if x > -140.0 and x < 150.0 and z > 280.0 and z < 440.0: return 0.0
 	return d
 

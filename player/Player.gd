@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## First-person walker: smooth acceleration, head bob, step-up via floor snap, footstep surface detection.
 
-@export var walk_speed := 1.55
-@export var run_speed := 3.1
+@export var walk_speed := 6.0  # 기본 걷기 속도 (기존 1.55)
+@export var run_speed := 12.0   # 달리기 속도 (기존 3.1)
 @export var accel := 9.0
 @export var mouse_sens := 0.0022
 @export var eye_height := 1.58
@@ -28,6 +28,10 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("ui_cancel"):
+		get_tree().quit()
+		return
+
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and look_enabled:
 		yaw -= e.relative.x * mouse_sens
 		pitch = clamp(pitch - e.relative.y * mouse_sens, deg_to_rad(-80), deg_to_rad(80))
@@ -57,7 +61,7 @@ func _physics_process(dt: float) -> void:
 	if is_on_floor() and hs > 0.2:
 		_bob_t += dt * hs * 3.6
 		_step_acc += hs * dt
-		var stride := 0.78 if not running else 1.05
+		var stride := 3.0 if not running else 4.5
 		if _step_acc > stride:
 			_step_acc = 0.0
 			footstep.emit(_surface(), running)
@@ -65,7 +69,7 @@ func _physics_process(dt: float) -> void:
 		_bob_t = lerp(_bob_t, round(_bob_t / PI) * PI, clamp(dt * 4.0, 0, 1))
 	head.position.y = eye_height + sin(_bob_t * 2.0) * 0.018 * min(hs, 2.5)
 
-const STEP_H := 0.36
+const STEP_H := 10
 
 ## Climb curbs/steps up to STEP_H: if the horizontal move is blocked, try the same move from STEP_H
 ## higher and drop back onto a walkable surface.

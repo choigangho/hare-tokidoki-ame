@@ -21,6 +21,7 @@ const JUNCTION := Vector2(0.0, 240.0)
 const ZAKA_X := 0.0            # 学校坂 arm centre line
 const ZAKA_HW := 2.0
 const SUIJIN_X := -58.0
+const URA_X := Takebayashi.SX   # the 竹林の石段 shortcut crosses here on a second slab
 
 var B: Kit.Batch
 var body: StaticBody3D
@@ -114,7 +115,7 @@ func _channel() -> void:
 	wm.set_shader_parameter("shallow", Color(0.2, 0.26, 0.18))
 	wm.set_shader_parameter("flow", 0.6)
 	var zs := s_at(ZAKA_X)
-	_bridge_s = [[zs - ZAKA_HW - 0.6, zs + ZAKA_HW + 0.6], [s_at(SUIJIN_X) - 0.9, s_at(SUIJIN_X) + 0.9]]
+	_bridge_s = [[zs - ZAKA_HW - 0.6, zs + ZAKA_HW + 0.6], [s_at(SUIJIN_X) - 0.9, s_at(SUIJIN_X) + 0.9], [s_at(URA_X) - 0.9, s_at(URA_X) + 0.9]]
 	var s := 0.0
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]; var b: Vector2 = pts[i + 1]
@@ -286,6 +287,31 @@ func _flat_label(text: String, p: Vector3, facing: Vector3, px: float, col: Colo
 		l.transform = Transform3D(Kit.facing_basis(facing), p)
 	add_child(l)
 
+## a stone slab across the channel with a half-height step at each end
+func _slab(x: float, stone: Material) -> void:
+	var s := s_at(x)
+	var top := top_at(s)
+	var p := _pt(s)
+	var d := Streets.dir_at(pts, s)
+	var r := Vector2(-d.y, d.x)
+	var bas := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(r.x, 0, r.y))
+	var slab := (IN_W + WALL) * 2.0 + 0.8
+	B.add_box_mat("hk_stone", stone, Vector3(p.x, top + 0.07, p.y), Vector3(1.3, 0.14, slab), bas)
+	Kit.add_box_collider(body, Vector3(p.x, top + 0.07, p.y), Vector3(1.3, 0.14, slab), bas)
+	# stone steps down to the bank at each end, none taller than 0.2
+	for sg: float in [-1.0, 1.0]:
+		var sq0 := p + r * sg * (slab * 0.5 + 0.6)
+		var sgnd := Terrain.hg(sq0.x, sq0.y)
+		var rise := top + 0.14 - sgnd
+		var n := maxi(1, int(ceil(rise / 0.2)) - 1)
+		for j in range(1, n + 1):
+			var off := slab * 0.5 + 0.2 + float(n - j) * 0.4
+			var sq := p + r * sg * off
+			var ty := sgnd + rise * float(j) / float(n + 1)
+			var c := Vector3(sq.x, (ty + sgnd - 0.15) * 0.5, sq.y)
+			B.add_box_mat("hk_stone", stone, c, Vector3(1.1, ty - sgnd + 0.15, 0.4), bas)
+			Kit.add_box_collider(body, c, Vector3(1.1, ty - sgnd + 0.15, 0.4), bas)
+
 # ------------------------------------------------------------------ 水神 across a stone slab
 func _suijin() -> void:
 	var stone := Mats.solid_color(Color(0.55, 0.54, 0.5), 0.95)
@@ -295,17 +321,8 @@ func _suijin() -> void:
 	var d := Streets.dir_at(pts, s)
 	var r := Vector2(-d.y, d.x)
 	var bas := Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(r.x, 0, r.y))
-	# slab bridge
-	var slab := (IN_W + WALL) * 2.0 + 0.8
-	B.add_box_mat("hk_stone", stone, Vector3(p.x, top + 0.07, p.y), Vector3(1.3, 0.14, slab), bas)
-	Kit.add_box_collider(body, Vector3(p.x, top + 0.07, p.y), Vector3(1.3, 0.14, slab), bas)
-	# a half-height stone step at each end
-	for sg: float in [-1.0, 1.0]:
-		var sq := p + r * sg * (slab * 0.5 + 0.25)
-		var sgnd := Terrain.hg(sq.x, sq.y)
-		var sh := maxf(0.1, (top + 0.14 - sgnd) * 0.5)
-		B.add_box_mat("hk_stone", stone, Vector3(sq.x, sgnd + sh * 0.5 - 0.05, sq.y), Vector3(1.1, sh + 0.1, 0.5), bas)
-		Kit.add_box_collider(body, Vector3(sq.x, sgnd + sh * 0.5 - 0.05, sq.y), Vector3(1.1, sh + 0.1, 0.5), bas)
+	_slab(SUIJIN_X, stone)
+	_slab(URA_X, stone)
 	# the stone on the south bank, a small gravel pad, a 注連縄 rope and two sake cups
 	var q := p + r * 2.9
 	var g := Terrain.hg(q.x, q.y)
