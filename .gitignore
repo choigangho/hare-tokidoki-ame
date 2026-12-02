@@ -9,3 +9,7 @@ docs/design/plan/*
 docs/design/plan/terrain_*.npz
 tools/plan/*.part
 !docs/design/plan/.gdignore
+
+# 화풍 견본 모양(127MB): blender -b -P tools/style/build_vignette.py -- assets/style/vignette.glb 로 다시 만듦
+assets/style/vignette.glb
+assets/style/vignette.glb.import
