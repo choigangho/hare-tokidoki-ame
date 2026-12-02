@@ -37,7 +37,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
 
-## --bg: keep the check window out of the way (no focus, minimised) so the user's screen does not switch.
+## --bg: 최소화 + 포커스 없음. 최소화된 창은 macOS가 그리기를 멈출 때가 있어 샷이 전부 같은 장면이 됨 → check.sh 는 --bgtop 을 씀.
 func _bg() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
@@ -46,9 +46,16 @@ func _bg() -> void:
 func _bgtop() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 
+var _forced := 0   # 창이 가려져(다른 창·다른 데스크톱·최소화) Godot이 그리기를 건너뛴 프레임 수
+
+## 창이 안 보이면 Godot은 그리기를 통째로 건너뜀 → 샷이 전부 첫 장면이 됨. 그런 프레임은 직접 그리게 함.
 func _frames(n: int) -> void:
 	for i in n:
+		var d0 := Engine.get_frames_drawn()
 		await get_tree().process_frame
+		if Engine.get_frames_drawn() == d0:
+			RenderingServer.force_draw(false)
+			_forced += 1
 
 func _line(ok: bool, s: String) -> void:
 	if ok: _passes += 1
@@ -307,6 +314,8 @@ func _finish() -> void:
 	_sheet()
 	var head := "HARNESS pass=%d fail=%d" % [_passes, _fails]
 	_report.insert(0, head)
+	if _forced > 0:
+		_report.insert(1, "      창이 가려져 직접 그린 프레임 %d (이때 fps는 참고만)" % _forced)
 	var f := FileAccess.open(out_dir + "/report.txt", FileAccess.WRITE)
 	f.store_string("\n".join(_report) + "\n")
 	f.close()

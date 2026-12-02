@@ -25,3 +25,19 @@ for c in glob.glob(f"{ROOT}/cc0/*/*_Color.jpg"):
 for c in glob.glob(f"{ROOT}/gen/*_Color.png"):
     n += one(c, c[:-len("Color.png")], ".png")
 print("ORM 만듦", n)
+
+
+# 구멍 뚫린 재질(그물·철망): 색 + 불투명 맵 → 투명도 있는 PNG 한 장(_ColorA.png).
+# 사진 색이 너무 어두우면(검은 그물) 밝게 펴서 꼭짓점 색으로 칠할 수 있게 함.
+def alpha(op_path):
+    prefix = op_path[:-len("Opacity.jpg")]; out = prefix + "ColorA.png"
+    if os.path.exists(out) and "--force" not in sys.argv: return False
+    c = np.asarray(Image.open(prefix + "Color.jpg").convert("RGB")).astype(float)
+    a = np.asarray(Image.open(op_path).convert("L").resize(c.shape[1::-1]))
+    hi = np.percentile(c[a > 128].max(axis=1), 95) if (a > 128).any() else 255
+    c = np.clip(c * (200.0 / max(hi, 1)), 0, 255)
+    Image.fromarray(np.dstack([c.astype(np.uint8), a])).save(out)
+    return True
+
+
+print("투명 색 만듦", sum(alpha(p) for p in glob.glob(f"{ROOT}/cc0/*/*_Opacity.jpg")))

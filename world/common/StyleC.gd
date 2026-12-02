@@ -70,7 +70,7 @@ const PBR := {
 	"plaster_grey": ["Plaster001", Color(0.74, 0.73, 0.70), 1.5, 1.0, 1.2],
 	"wood": ["Wood098", Color(0.62, 0.50, 0.42), 1.2, 1.0, 1.0],
 	"wood_dark": ["Wood098", Color(0.34, 0.27, 0.23), 1.0, 1.0, 1.0],
-	"bark": ["Wood098", Color(0.42, 0.36, 0.32), 0.5, 1.0, 1.5],
+	"bark": ["Bark001", Color(0.8, 0.75, 0.7), 1.0, 1.0, 1.2],
 	"roof_tile": ["RoofingTiles013A", Color(1.15, 1.18, 1.25), 3.0, 0.9, 0.0],
 	"tin": ["CorrugatedSteel005", Color(0.95, 0.55, 0.45), 1.5, 1.0, 0.6],
 	"metal_gutter": ["Metal064", Color(0.7, 0.72, 0.7), 1.0, 1.0, 0.3],
@@ -116,6 +116,21 @@ const PBR := {
 	"dirtpath": ["gen:dirtpath", Color(1.0, 1.0, 1.0), 1.6, 1.0, 1.0],
 	"ground": ["Ground037", Color(1.0, 1.0, 1.0), 3.0, 1.0, 0.8],
 	"pave_conc": ["PavingStones037", Color(0.95, 0.95, 0.93), 2.0, 1.0, 1.0],
+	# 소품·바닥 조각(빌드 스크립트 세부 층). 6번째 칸 true = 구멍 뚫린 재질(_ColorA.png, 잘라내기 투명)
+	"manhole": ["MetalPlates006", Color(0.75, 0.75, 0.75), 0.6, 1.0, 1.0],
+	"tactile": ["TactilePaving003", Color(1.0, 1.0, 1.0), 1.2, 1.0, 1.0],
+	"terrazzo": ["Terrazzo005", Color(0.95, 0.95, 0.93), 1.0, 0.8, 0.5],
+	"leaves_ground": ["ScatteredLeaves008", Color(1.0, 1.0, 1.0), 1.5, 1.0, 1.0],
+	"leaves_brown": ["ScatteredLeaves001", Color(1.0, 1.0, 1.0), 1.5, 1.0, 1.0],
+	"tin_rust": ["MetalPlates013", Color(1.0, 1.0, 1.0), 2.0, 1.0, 0.6],
+	"mail_red": ["PaintedMetal004", Color(0.85, 0.85, 0.85), 0.6, 1.0, 0.4],
+	"plastic": ["Plastic010", Color(1.05, 1.05, 1.03), 1.0, 1.0, 0.3],
+	"cardboard": ["Cardboard002", Color(1.0, 1.0, 1.0), 0.8, 1.0, 0.6],
+	"steel_tread": ["DiamondPlate008C", Color(0.8, 0.8, 0.8), 0.6, 1.0, 1.0],
+	"shoji": ["Paper001", Color(1.0, 0.98, 0.93), 0.8, 1.0, 0.3],
+	"tatami": ["Tatami001", Color(0.95, 0.95, 0.85), 1.0, 1.0, 0.6],
+	"floor_wood": ["WoodFloor043", Color(0.85, 0.82, 0.8), 2.0, 1.0, 0.8],
+	"net": ["Net004A", Color(1.0, 1.0, 1.0), 0.5, 1.0, 0.0, true],
 }
 const FLOOR := ["asphalt", "asphalt_old", "gravel", "paving", "dirtpath", "ground", "pave_conc", "dirt", "grass", "hill"]
 
@@ -193,6 +208,10 @@ static func _make_pbr(k: String) -> Material:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _tex(p[0], "Color")
+	if p.size() > 5 and p[5]:
+		m.albedo_texture = load("%s%s/%s_1K-JPG_ColorA.png" % [CC0, p[0], p[0]])
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
 	m.albedo_color = p[1]
 	var orm := _tex(p[0], "ORM")
 	if orm != null:
