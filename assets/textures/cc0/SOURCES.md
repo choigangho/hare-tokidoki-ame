@@ -16,3 +16,6 @@
 | Wood098 | 가구·문 나무 |
 
 NormalDX·Displacement 맵은 쓰지 않아 지움(Godot은 NormalGL).
+
+## 마을 재질 (2026-12-02 추가, 약 170벌)
+`tools/style/fetch_cc0.py` 목록 그대로 ambientCG 1K-JPG에서 받음(CC0). 용량(약 600MB) 때문에 git에는 안 넣고, 새 기계에서는 그 스크립트를 다시 돌림.

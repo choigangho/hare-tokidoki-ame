@@ -56,9 +56,9 @@ void sky(){
 
 # [폴더, 색 곱, 한 장이 덮는 길이(m), 거칠기 곱, 법선 세기]
 const PBR := {
-	"stone": ["Concrete034", Color(0.80, 0.74, 0.64), 0.9, 1.0, 1.4],
-	"stone_cut": ["Concrete034", Color(0.92, 0.90, 0.85), 1.2, 1.0, 0.8],
-	"pebble": ["Concrete034", Color(0.75, 0.72, 0.66), 0.4, 1.0, 1.0],
+	"stone": ["Rock020", Color(0.95, 0.92, 0.86), 1.0, 1.0, 1.2],
+	"stone_cut": ["Granite002A", Color(0.85, 0.84, 0.82), 1.2, 1.0, 0.8],
+	"pebble": ["Rock030", Color(0.9, 0.88, 0.84), 0.5, 1.0, 1.0],
 	"mortar": ["Concrete048", Color(0.45, 0.42, 0.38), 1.0, 1.0, 1.0],
 	"concrete": ["Concrete048", Color(0.95, 0.95, 0.95), 2.0, 1.0, 1.0],
 	"concrete_pole": ["Concrete048", Color(1.0, 1.0, 1.0), 1.5, 1.0, 0.6],
@@ -74,14 +74,48 @@ const PBR := {
 	"roof_tile": ["RoofingTiles013A", Color(1.15, 1.18, 1.25), 3.0, 0.9, 0.0],
 	"tin": ["CorrugatedSteel005", Color(0.95, 0.55, 0.45), 1.5, 1.0, 0.6],
 	"metal_gutter": ["Metal064", Color(0.7, 0.72, 0.7), 1.0, 1.0, 0.3],
+	"metal_dark": ["PaintedMetal006", Color(0.55, 0.6, 0.58), 1.0, 1.0, 0.5],
+	"cloth": ["Fabric019", Color(1.1, 1.1, 1.1), 0.8, 1.0, 0.5],
+	# 집 겉면 변형(빌드 스크립트 VAR 와 같은 이름) — ambientCG CC0, tools/style/fetch_cc0.py
+	"plaster_2": ["Plaster002", Color(1, 1, 0.97), 1.5, 1.0, 1.0],
+	"plaster_3": ["Plaster003", Color(1, 0.98, 0.94), 1.5, 1.0, 1.0],
+	"plaster_4": ["Plaster004", Color(1, 0.99, 0.96), 1.5, 1.0, 1.0],
+	"plaster_5": ["Plaster006", Color(0.98, 0.97, 0.94), 1.5, 1.0, 1.0],
+	"plaster_old": ["PaintedPlaster017", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"plaster_old2": ["PaintedPlaster016", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"plaster_old3": ["PaintedPlaster006", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"plaster_old4": ["PaintedPlaster015", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"plaster_grey2": ["Concrete031", Color(1.05, 1.05, 1.05), 2.0, 1.0, 0.8],
+	"plaster_grey3": ["Concrete036", Color(1, 1, 1), 2.0, 1.0, 0.8],
+	"plaster_grey4": ["Concrete016", Color(0.95, 0.95, 0.95), 2.0, 1.0, 0.8],
+	"apt_conc": ["Concrete046", Color(1, 1, 1), 2.4, 1.0, 1.0],
+	"apt_conc2": ["Concrete008", Color(1, 1, 1), 2.4, 1.0, 1.0],
+	"brick": ["Bricks059", Color(1, 1, 1), 1.6, 1.0, 1.0],
+	"brick2": ["Bricks085", Color(1, 1, 1), 1.6, 1.0, 1.0],
+	"shop_tile": ["Tiles107", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"shop_tile2": ["Tiles032", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"shop_tile3": ["Tiles020", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"wood_2": ["Planks023A", Color(0.9, 0.85, 0.8), 1.5, 1.0, 1.0],
+	"wood_3": ["Planks037A", Color(0.9, 0.85, 0.8), 1.5, 1.0, 1.0],
+	"wood_4": ["Wood049", Color(0.8, 0.72, 0.65), 1.2, 1.0, 1.0],
+	"wood_dark2": ["Wood051", Color(0.7, 0.65, 0.6), 1.0, 1.0, 1.0],
+	"wood_dark3": ["PaintedWood005", Color(0.8, 0.8, 0.8), 1.2, 1.0, 1.0],
+	"roof_tile2": ["RoofingTiles003", Color(1, 1, 1), 3.0, 0.9, 0.0],
+	"roof_tile3": ["RoofingTiles002", Color(1, 1, 1), 3.0, 0.9, 0.0],
+	"roof_tile4": ["RoofingTiles006", Color(1, 1, 1), 3.0, 0.9, 0.0],
+	"tin_2": ["CorrugatedSteel007A", Color(1, 1, 1), 1.5, 1.0, 0.4],
+	"tin_3": ["CorrugatedSteel009", Color(1, 1, 1), 1.5, 1.0, 0.4],
+	"tin_4": ["CorrugatedSteel002", Color(1, 1, 1), 1.5, 1.0, 0.4],
+	"tin_5": ["CorrugatedSteel003", Color(1, 1, 1), 1.5, 1.0, 0.4],
+	"tin_6": ["CorrugatedSteel007B", Color(1, 1, 1), 1.5, 1.0, 0.4],
 	# 바닥(길·땅): gen/ 은 코드로 만든 무늬
-	"asphalt": ["gen:asphalt", Color(1.35, 1.32, 1.26), 2.5, 1.0, 1.0],
-	"asphalt_old": ["gen:asphalt", Color(1.6, 1.56, 1.48), 2.0, 1.0, 1.2],
-	"gravel": ["gen:gravel", Color(1.0, 0.98, 0.95), 1.0, 1.0, 1.0],
-	"paving": ["gen:paving", Color(1.0, 0.98, 0.95), 1.2, 1.0, 1.0],
+	"asphalt": ["Asphalt031", Color(0.95, 0.95, 0.95), 3.0, 1.0, 1.0],
+	"asphalt_old": ["Asphalt019", Color(1.0, 1.0, 1.0), 3.0, 1.0, 1.0],
+	"gravel": ["Gravel023", Color(1.0, 0.98, 0.95), 1.2, 1.0, 1.0],
+	"paving": ["PavingStones128", Color(1.0, 0.98, 0.95), 2.0, 1.0, 1.0],
 	"dirtpath": ["gen:dirtpath", Color(1.0, 1.0, 1.0), 1.6, 1.0, 1.0],
 	"ground": ["Ground037", Color(1.0, 1.0, 1.0), 3.0, 1.0, 0.8],
-	"pave_conc": ["Concrete048", Color(0.88, 0.88, 0.86), 1.8, 1.0, 1.0],
+	"pave_conc": ["PavingStones037", Color(0.95, 0.95, 0.93), 2.0, 1.0, 1.0],
 }
 const FLOOR := ["asphalt", "asphalt_old", "gravel", "paving", "dirtpath", "ground", "pave_conc", "dirt", "grass", "hill"]
 
@@ -179,7 +213,7 @@ static func _make(k: String) -> Material:
 			m.ao_enabled = true
 			m.ao_texture = ao
 		var mt := _tex(p[0], "Metalness")
-		if mt != null and k in ["metal_dark", "metal_gutter"]:
+		if mt != null and k in ["metal_gutter"]:
 			m.metallic_texture = mt
 			m.metallic = 1.0
 		m.uv1_triplanar = true
@@ -188,7 +222,7 @@ static func _make(k: String) -> Material:
 		m.uv1_scale = Vector3.ONE / float(p[2])
 		if k == "stone":   # 석축 돌 사이 습기
 			m.roughness = 0.95
-		if k in ["stone", "stone_cut", "concrete", "plaster", "plaster_grey", "mortar"]:
+		if k in ["stone", "stone_cut", "concrete", "mortar"] or k.begins_with("plaster") or k.begins_with("apt"):
 			_weather(m, k)
 		elif k in FLOOR:
 			_macro(m)

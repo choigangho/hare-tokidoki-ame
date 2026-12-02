@@ -11,8 +11,9 @@ class Acc:
         s.uv, s.n = {}, {}   # 면 번호 → 모서리별 UV / 법선 (잎 판만)
 ACC = {}
 HUE = {}   # 재질 → 색 곱(집 한 채씩 칠 색을 바꿀 때 잠깐 채움). 재질 몇 개로 집마다 다른 색.
+ALIAS = {}  # 재질 → 바꿔 쓸 재질(집 한 채씩: plaster → plaster_3 처럼 사진 재질 변형을 고름)
 def acc(m):
-    return ACC.setdefault(m, Acc())
+    return ACC.setdefault(ALIAS.get(m, m), Acc())
 
 def G(p):  # 게임 → 블렌더
     return (p[0], -p[2], p[1])

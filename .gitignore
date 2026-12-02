@@ -16,3 +16,16 @@ assets/style/vignette.glb.import
 assets/town9/town9_detail.glb
 assets/town9/town9_detail.glb.import
 __pycache__/
+# 받은 CC0 재질(tools/style/fetch_cc0.py 로 다시 받음). 처음 견본 11벌만 저장소에 둠.
+assets/textures/cc0/*
+!assets/textures/cc0/SOURCES.md
+!assets/textures/cc0/Bricks113A
+!assets/textures/cc0/Concrete034
+!assets/textures/cc0/Concrete048
+!assets/textures/cc0/CorrugatedSteel005
+!assets/textures/cc0/Ground037
+!assets/textures/cc0/Metal064
+!assets/textures/cc0/Plaster001
+!assets/textures/cc0/RoofingTiles013A
+!assets/textures/cc0/Wood098
+!assets/textures/cc0/WoodSiding009

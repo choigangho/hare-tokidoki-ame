@@ -188,12 +188,30 @@ def paint():
             "metal_light": j(R.choice(PAL_SASH), 0.02), "concrete": j((1, 1, 1), 0.08)}
 
 
+# 사진 재질 변형(StyleC.PBR 에 같은 이름). 집마다 하나씩 골라 같은 이름 재질을 바꿔 씀.
+VAR = {"plaster": ["plaster", "plaster_2", "plaster_3", "plaster_4", "plaster_5"],
+       "plaster_old": ["plaster_old", "plaster_old2", "plaster_old3", "plaster_old4"],
+       "plaster_grey": ["plaster_grey", "plaster_grey2", "plaster_grey3", "plaster_grey4"],
+       "wood": ["wood", "wood_2", "wood_3", "wood_4"], "wood_dark": ["wood_dark", "wood_dark2", "wood_dark3"],
+       "roof_tile": ["roof_tile", "roof_tile2", "roof_tile3", "roof_tile4"],
+       "tin": ["tin", "tin_2", "tin_3", "tin_4", "tin_5", "tin_6"]}
+
+
 def house(b):
-    HUE.clear(); HUE.update(paint())
+    HUE.clear(); HUE.update(paint()); ALIAS.clear()
+    for k, vs in VAR.items():
+        ALIAS[k] = R.choice(vs)
+    if b["e"] in OLD and R.random() < 0.6: ALIAS["plaster"] = R.choice(VAR["plaster_old"])
+    if b["k"] in ("apart",) or (b["k"] in BIG and R.random() < 0.5):
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = R.choice(["apt_conc", "apt_conc2", "brick", "brick2"])
+    elif b["k"] in ("shop", "store") and R.random() < 0.3:
+        ALIAS["plaster"] = R.choice(["shop_tile", "shop_tile2", "shop_tile3"])
+    if ALIAS["tin"] != "tin": HUE.pop("tin", None)     # 색이 있는 사진 함석은 칠 색 곱 안 함
+    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt")): HUE.pop("plaster", None)
     try:
         _house(b)
     finally:
-        HUE.clear()
+        HUE.clear(); ALIAS.clear()
 
 
 def _house(b):
