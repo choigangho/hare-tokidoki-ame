@@ -66,9 +66,54 @@ for rd in PLAN["roads"]:
         I, J = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1))
         dd = np.hypot(X0 + I - x, Z0 + J - z); m = (dd <= r + BAND) & (dd - r < _best[J, I])
         _best[J[m], I[m]] = dd[m] - r; _hv[J[m], I[m]] = y
+# 층층 비탈 구역(개울 옆 비탈~학교 언덕 아래): 길 옆을 짧게 끊고 석축을 세워 단이 보이게
+TERR = (-45.0, 75.0, 30.0, 125.0)   # x0, x1, z0, z1
+_I, _J = np.meshgrid(np.arange(H1.shape[1]), np.arange(H1.shape[0]))
+_inT = (X0 + _I >= TERR[0]) & (X0 + _I <= TERR[1]) & (Z0 + _J >= TERR[2]) & (Z0 + _J <= TERR[3])
+_BANDM = np.where(_inT, 0.6, BAND)
 _m = _best < 1e9
-_w = np.clip(1.0 - _best[_m] / BAND, 0.0, 1.0)          # 길 폭 안은 1, 바깥 BAND m 동안 원래 지형으로 이어짐
+_w = np.clip(1.0 - _best[_m] / _BANDM[_m], 0.0, 1.0)          # 길 폭 안은 1, 바깥 BAND m 동안 원래 지형으로 이어짐
 _new = H1[_m] + _w * (_hv[_m] - H1[_m]); carved = int(np.sum(np.abs(_new - H1[_m]) > 0.3)); H1[_m] = _new
+def _hg1(x, z): return float(H1[int(np.clip(round(z - Z0), 0, H1.shape[0] - 1)), int(np.clip(round(x - X0), 0, H1.shape[1] - 1))])
+WALLS = []; _wl = 0
+_ALL = []
+for rd in PLAN["roads"]:
+    if rd["kind"] in ("bridge", "fence", "underpass", "levee") or len(rd["pts"]) < 2: continue
+    x, z, h = _dense(rd)
+    if not rd.get("h"): h = np.array([_hg1(a, b) for a, b in zip(x, z)])
+    _ALL.append(dict(id=rd, px=x, pz=z, ph=h, r=rd.get("w", 3.0) / 2))
+for o in _ALL:
+    x, z, y = o["px"], o["pz"], o["ph"]
+    if not np.any((x >= TERR[0]) & (x <= TERR[1]) & (z >= TERR[2]) & (z <= TERR[3])): continue
+    d = np.gradient(np.c_[x, z], axis=0); d /= (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9); nrm = np.c_[-d[:, 1], d[:, 0]]
+    for side in (1.0, -1.0):
+        e0 = o["r"] + 0.6; K = list(range(0, len(x) - 2, 2)); ok = []; lo = []; hi_ = []
+        for a in K:   # 1 m 토막마다: 바깥 땅과 1 m 넘게 차이 나고, 다른 길 통로가 아니면 석축 후보
+            b_ = a + 2; xm, zm = (x[a] + x[b_]) / 2, (z[a] + z[b_]) / 2; n = nrm[a] * side; ym = (y[a] + y[b_]) / 2
+            go = _hg1(xm + n[0] * (e0 + 1.6), zm + n[1] * (e0 + 1.6)); dy = go - ym
+            wx, wz = xm + n[0] * (e0 + 0.2), zm + n[1] * (e0 + 0.2)
+            good = (TERR[0] <= xm <= TERR[1] and TERR[2] <= zm <= TERR[3]) and abs(dy) >= 1.0 and not any(
+                q is not o and np.min(np.hypot(q["px"] - wx, q["pz"] - wz)) < q["r"] + 0.9 for q in _ALL
+                if np.min(np.abs(q["px"] - wx)) < q["r"] + 1 and np.min(np.abs(q["pz"] - wz)) < q["r"] + 1)
+            ok.append(good); lo.append(min(go, ym) - 0.6); hi_.append(ym + 0.85 if dy < 0 else go + 0.15)
+        ok = np.array(ok, bool)
+        for i in range(1, len(ok) - 2):   # 2 m 이하 빈틈 메움
+            if not ok[i] and ok[i - 1] and (ok[i + 1] or ok[i + 2]): ok[i] = True
+        hi_ = np.array(hi_); lo = np.array(lo); i = 0
+        while i < len(ok):
+            if not ok[i]: i += 1; continue
+            j = i
+            while j + 1 < len(ok) and ok[j + 1]: j += 1
+            if j - i + 1 >= 4:   # 4 m 넘는 줄만
+                top = np.convolve(np.pad(hi_[i:j + 1], 2, mode="edge"), np.ones(5) / 5, mode="valid")   # 윗선 고르게
+                top = np.round(top / 0.3) * 0.3                                                          # 단 높이는 30 cm 단위로
+                for t in range(i, j + 1):
+                    a = K[t]; b_ = a + 2; n0, n1 = nrm[a] * side, nrm[min(b_, len(x) - 1)] * side
+                    P = [(x[a] + n0[0] * e0, z[a] + n0[1] * e0), (x[b_] + n1[0] * e0, z[b_] + n1[1] * e0),
+                         (x[b_] + n1[0] * (e0 + 0.45), z[b_] + n1[1] * (e0 + 0.45)), (x[a] + n0[0] * (e0 + 0.45), z[a] + n0[1] * (e0 + 0.45))]
+                    y0 = float(min(lo[max(t - 1, i):t + 2])); WALLS.append((P, y0, float(top[t - i]) - y0)); _wl += 1
+            i = j + 1
+print(f"석축(층층 비탈 구역): {_wl} m")
 print(f"계단-길 만남 높이 맞춤: {len(_FIXED)}개 계단"); print(f"길 새김: 칸 {int(_m.sum())}, 0.3 m 넘게 바뀐 칸 {carved}")
 
 def ear(poly):   # 단순 다각형 귀 자르기 → 삼각형 색인
@@ -116,6 +161,7 @@ for kd, arr in DATA["LY"].items():
         if L["h"] > 0.01: prism(blk("ly_" + kd, DATA["LC"].get(kd, 0x999999), collide=not nocol)["arr"], L["p"], L["y"], L["h"])
 for col, arr in DATA["R"].items():   # 다리만 밟는 판, 나머지 길은 새긴 지형 위 그림
     blk("road_" + col.lstrip("#"), int(col.lstrip("#"), 16), collide=col.lower() in ("#8f8a80",))["arr"].extend(arr)
+for P, y0, hh in WALLS: prism(blk("seokchuk", 0x8d877b)["arr"], P, y0, hh)
 blk("walk_raised", 0x000000, alpha=0.0)["arr"].extend(RAISED)   # 투명, 충돌만
 blk("water", 0x4f86a8, collide=False, alpha=0.85)["arr"].extend(DATA["W"])
 blk("water_wall", 0xa9a59a)["arr"].extend(DATA["WL"])
