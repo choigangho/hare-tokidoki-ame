@@ -98,6 +98,15 @@ TW_APT += ['kouguchi_beige', 'kouguchi_ivory', 'kouguchi_chairo', 'kouguchi_sumi
 TW_NEW += ['border_beige', 'border_kogecha', 'border_black', 'border_chairo', 'border_ivory', 'border_akacha', 'nichou_white', 'nichou_grey', 'nichou_sumi', 'n45_ivory', 'kouguchi_white']
 TW_SHOP += ['m50_white', 'm50_salmon', 'n45_ao', 'kouguchi_salmon', 'nichou_salmon', 'm50_akacha', 'border_akacha']
 def tw(pool): return "tw_" + R.choice(pool)
+# 사이딩·금속·나무판(bake_siding.py). 흰·베이지·회색이 대부분, 짙은 갈색·검정 조금
+def sd():
+    pat = R.choices(["tile", "hline", "vline", "plain", "stucco", "stone", "wood"], [3, 3, 2, 2, 2, 3, 2])[0]
+    if pat == "wood": return "sd_wood_" + R.choice(["oak", "walnut", "greywash", "white"])
+    return "sd_%s_%s" % (pat, R.choices(["white", "beige", "grey", "dbrown", "black"], [4, 4, 3, 1, 1])[0])
+def metal_new(): return R.choice(["spandrel_silver", "spandrel_white", "spandrel_dark", "spandrel_black", "spandrel_brown", "kakunami_dark", "kakunami_black", "kakunami_brown"])
+def tin_peel(): return "tin_peel_" + R.choice(["red", "blue", "green", "cream", "brown", "red", "blue"])
+def lap(): return "lap_" + R.choice(["white", "mint", "blue", "cream", "green"])
+NOHUE = ("brick", "shop_tile", "apt", "tile_", "siding_wood", "tw_", "sd_", "spandrel", "kakunami", "tin_peel", "tin_rust", "meita", "wood_fade", "lap_")
 BIG = ("school_a", "school_admin", "school_main", "school_hall", "gym", "corridor", "station", "kominkan", "post", "sento", "warehouse", "sawmill")
 TEMPLE = ("hondo", "sanmon", "gate", "honjin", "ryokan")
 
@@ -234,15 +243,15 @@ def house(b):
     def pick(*o): return R.choices([x for x, _ in o], [w for _, w in o])[0]
     if e in OLD:
         ALIAS["plaster"] = pick(("shikkui", 4), ("juraku", 3), ("plaster_old", 1), ("plaster_old3", 1))
-        ALIAS["wood"] = pick(("shitami", 6), ("wood_dark2", 3), ("wood_3", 1))
+        ALIAS["wood"] = pick(("shitami", 6), ("wood_dark2", 3), ("wood_3", 1), ("meita", 2), ("wood_fade", 1))
     elif e in ("s30", "s35", "s40"):
         ALIAS["plaster"] = pick(("lithin", 4), ("lithin_grey", 2), ("plaster", 1), ("plaster_old", 1), ("juraku", 1), ("plaster_2", 1), ("kakiotoshi", 1))
-        ALIAS["wood"] = pick(("shitami", 5), ("wood_dark2", 2), ("wood", 1), ("wood_3", 2))
+        ALIAS["wood"] = pick(("shitami", 5), ("wood_dark2", 2), ("wood", 1), ("wood_3", 2), (lap(), 3), ("meita", 2), ("wood_fade", 2), (tin_peel(), 3))
     elif e in ("s45", "s50", "s55"):
-        ALIAS["plaster"] = pick(("fukitsuke", 4), ("lithin", 3), ("plaster_3", 1), ("plaster_5", 1), ("plaster_2", 1), ("kushibiki", 1), ("kakiotoshi", 1))
-        ALIAS["wood"] = pick(("wood", 2), ("shitami", 2), ("wood_2", 1))
+        ALIAS["plaster"] = pick(("fukitsuke", 4), ("lithin", 3), ("plaster_3", 1), ("plaster_5", 1), ("plaster_2", 1), ("kushibiki", 1), ("kakiotoshi", 1), (sd(), 2 if e != "s45" else 0))
+        ALIAS["wood"] = pick(("wood", 2), ("shitami", 2), ("wood_2", 1), (lap(), 2), ("wood_fade", 1), (tin_peel(), 2))
     else:
-        ALIAS["plaster"] = pick(("plaster_4", 3), ("fukitsuke", 3), ("plaster_3", 2), (tw(TW_NEW), 1), ("plaster_5", 1), ("siding_wood", 2), ("alc", 1), ("kushibiki", 1))
+        ALIAS["plaster"] = pick((sd(), 9), ("plaster_4", 2), ("fukitsuke", 3), ("plaster_3", 2), (tw(TW_NEW), 1), ("plaster_5", 1), ("siding_wood", 1), ("alc", 1), ("kushibiki", 1), (metal_new(), 2))
     ALIAS["plaster_grey"] = pick(("lithin_grey", 3), ("plaster_grey", 2), ("plaster_grey2", 1), ("plaster_grey4", 1))
     if R.random() < 0.3: ALIAS["tin"] = "kakunami"
     if b["k"] in ("apart",):                     # 아파트: 보더·窯変 모자이크 타일이 쇼와 아파트 얼굴
@@ -252,11 +261,14 @@ def house(b):
     elif b["k"] in ("shop", "store", "kanban") and R.random() < 0.5:   # 상가 정면 타일
         ALIAS["plaster"] = pick((tw(TW_SHOP_OLD if e in OLD + ("s30", "s35") else TW_NEW if e == "h" else TW_SHOP), 6), ("kushibiki", 1))
     if b["k"] in ("warehouse", "kura") and e in OLD and R.random() < 0.3: ALIAS["plaster"] = tw(TW_BRICK)
+    if b["k"] in ("shed", "warehouse", "sawmill", "annex") and e not in OLD and R.random() < 0.6:   # 헛간·창고: 금속 벽
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = ALIAS["wood"] = pick((tin_peel(), 4), ("tin_rust", 2), (metal_new(), 2 if e in ("s55", "h") else 0), ("kakunami", 2))
     if b["k"] in ("shed", "warehouse", "sawmill") and R.random() < 0.5 or b["e"] in OLD and R.random() < 0.12:
         ALIAS["tin"] = "tin_rust"
     if ALIAS["tin"] != "tin": HUE.pop("tin", None)     # 색이 있는 사진 함석은 칠 색 곱 안 함
-    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt", "tile_", "siding_wood", "tw_")): HUE.pop("plaster", None)
-    if ALIAS["plaster_grey"].startswith(("tile_", "apt", "brick", "tw_")): HUE.pop("plaster_grey", None)
+    if ALIAS["plaster"].startswith(NOHUE): HUE.pop("plaster", None)
+    if ALIAS["plaster_grey"].startswith(NOHUE): HUE.pop("plaster_grey", None)
+    if ALIAS["wood"].startswith(NOHUE): HUE.pop("wood", None)
     try:
         _house(b)
     finally:
@@ -298,7 +310,7 @@ def _house(b):
     else: wall = R.choice(["plaster", "plaster", "plaster_grey", "wood"] if era in ("s30", "s35", "s40") else ["plaster", "plaster_grey", "plaster_grey"])
     lower = None                                  # 아래층만 다른 마감(타일·나무결 사이딩·긁어낸 미장) + 층 띠가 물끊기
     if floors >= 2 and wall != "wood" and not (old or big or apart or shop) and era not in ("s30",) and R.random() < 0.35:
-        lower = R.choice(["siding_wood", "kakiotoshi", tw(TW_APT), tw(TW_APT), tw(TW_SHOP)] if era != "h" else [tw(TW_NEW), "siding_wood", "siding_wood", "alc"])
+        lower = R.choice(["siding_wood", "kakiotoshi", tw(TW_APT), tw(TW_APT), tw(TW_SHOP)] if era != "h" else [tw(TW_NEW), sd(), sd(), sd(), "alc"])
     if lower:
         box(lower, W(0, yb + fh / 2, 0), (2 * hu, fh, 2 * hv), r)
         box(wall, W(0, yb + fh + (hgt - fh) / 2, 0), (2 * hu, hgt - fh, 2 * hv), r, tint(0.04))
