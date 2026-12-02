@@ -11,7 +11,7 @@ godot --headless --path . --import > "$OUT/import.log" 2>&1
 IMPORT_ERR=$(grep -E "SCRIPT ERROR|Parse Error|Compile Error" "$OUT/import.log" | head -20)
 START=$(date +%s)
 if [[ "${CHECK_FG:-0}" == 1 ]]; then   # CHECK_FG=1: 예전처럼 앞에 창을 띄워 실행
-  godot --path . --resolution 1280x720 "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" > "$LOG" 2>&1
+  godot --path . --resolution 1280x720 "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" ${=CHECK_ARGS:-} > "$LOG" 2>&1
   CODE=$?
 else
   # 기본: 뒤에서 실행. 창은 최소화·포커스 없음(--bg), 시작 순간 Godot이 앞으로 나오면 원래 앱으로 되돌림.

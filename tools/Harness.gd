@@ -103,8 +103,13 @@ func _shot(s: Dictionary) -> void:
 	if s.has("overlay"):
 		Album.show_overlay(str(s.overlay))
 		await _frames(4)
+	_perf_flags()
+	var vr := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vr, true)
 	var t0 := Time.get_ticks_usec()
 	await _frames(20)
+	var cpu_ms := RenderingServer.viewport_get_measured_render_time_cpu(vr) + RenderingServer.get_frame_setup_time_cpu()
+	var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(vr)
 	var fps := 20.0 / maxf((Time.get_ticks_usec() - t0) / 1e6, 0.001)
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [out_dir, s.name])
@@ -115,7 +120,27 @@ func _shot(s: Dictionary) -> void:
 	var min_fps := float(spec.get("min_fps", 0.0))
 	var info := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-	_line(fps >= min_fps, "shot %-14s fps %5.1f  draws %d  tris %dk" % [s.name, fps, info, prims / 1000])
+	_line(fps >= min_fps, "shot %-14s fps %5.1f  draws %d  tris %dk  cpu %.1fms gpu %.1fms" % [s.name, fps, info, prims / 1000, cpu_ms, gpu_ms])
+
+## 원인 재기용 끄기 스위치(CHECK_ARGS 로 넘김): --perf-noshadow 해 그림자 끔, --perf-scale=0.25 낮은 해상도.
+func _perf_flags() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "--perf-noshadow":
+			for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+				(l as DirectionalLight3D).shadow_enabled = false
+		elif a == "--perf-nossao" or a == "--perf-nopost":
+			for we in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+				var e: Environment = (we as WorldEnvironment).environment
+				e.ssao_enabled = false
+				if a == "--perf-nopost":
+					e.glow_enabled = false
+					e.fog_enabled = false
+		elif a.begins_with("--perf-metalfx="):   # 애플 업스케일: 낮게 그리고 키움
+			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
+			get_viewport().scaling_3d_scale = float(a.substr(15))
+		elif a.begins_with("--perf-scale="):
+			get_viewport().scaling_3d_scale = float(a.substr(13))
+
 
 func _sheet() -> void:
 	if _thumbs.is_empty(): return

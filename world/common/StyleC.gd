@@ -337,6 +337,12 @@ static var _cache := {}
 ## 같은 kind는 같은 재질 하나를 나눠 씀.
 static func mat(k: String) -> Material:
 	if _cache.has(k): return _cache[k]
+	if "--perf-flat" in OS.get_cmdline_user_args():   # 원인 재기: 텍스처·세면투영 없는 단색
+		var f := StandardMaterial3D.new()
+		f.albedo_color = BASE.get(k, Color(0.7, 0.7, 0.7))
+		f.vertex_color_use_as_albedo = true
+		_cache[k] = f
+		return f
 	if leaf_tex == null and ResourceLoader.exists("res://assets/style/leaf.png"):
 		leaf_tex = load("res://assets/style/leaf.png")
 	var m := _make(k)

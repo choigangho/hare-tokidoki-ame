@@ -100,6 +100,8 @@ func _detail() -> void:
 			var sm := mi.mesh.surface_get_material(i)
 			var k := sm.resource_name if sm != null else String(mi.name)
 			mi.set_surface_override_material(i, StyleC.mat(k))
+			if "--perf-noalpha" in OS.get_cmdline_user_args() and k in ["card_leaf", "card_leaf_autumn", "grass_blade", "leaf", "leaf_autumn", "worn", "bag", "glass"]:
+				mi.visible = false
 			if k in NO_SHADOW: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if NEAR_ONLY.has(k):
 				mi.visibility_range_end = NEAR_ONLY[k]
