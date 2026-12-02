@@ -49,7 +49,7 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     tcol = rgb((0.93, 0.93, 0.91)) * (tone * (0.985 + 0.03 * glaze))[..., None]
     jcol = rgb((0.80, 0.80, 0.77))
     col = jcol * (1 - face[..., None]) + tcol * face[..., None]
-    save("tile100", col, 0.3 + 0.7 * bev, 0.15 + 0.6 * (1 - face), ns=3.0, ao_k=2.0)
+    save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
 ALL = [doban, tile100]

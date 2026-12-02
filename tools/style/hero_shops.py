@@ -3,6 +3,12 @@
 # 재질은 bake_hero.py 에서 그 집에 필요한 것만 굽는다.
 
 
+def _grow(P, d):
+    """네모를 가운데에서 d m 바깥으로 넓힘(경계 위 벽 삼각형도 안에 들게)."""
+    P = np.array(P, float); c = P.mean(0)
+    return [[float(x), float(z)] for x, z in (c + (q - c) * (1 + d / max(np.linalg.norm(q - c), 1e-6)) for q in P)]
+
+
 def hero_trim(B):
     """손으로 짓는 집 땅이 우선: 겹친 옆집 네모를 그 집 옆 변(바깥쪽 반평면)으로 잘라 네 점이 남으면 바꿔 끼움."""
     for (hx, hz) in HERO:
@@ -30,7 +36,10 @@ def hero_trim(B):
                 if (dp >= 0) != (dq >= 0):
                     out.append(p + (q - p) * dp / (dp - dq))
             if len(out) == 4:
+                HERO_POLY.append(_grow(b["p"], 0.15))                              # 원래 땅의 충돌은 빼고
                 b["p"] = [[float(x), float(z)] for x, z in out]
+                yb_ = b["y"]                                                         # 잘린 땅으로 충돌 상자를 다시
+                HERO_COL.append([[float(x), yy, float(z)] for x, z in out for yy in (yb_ - 1.0, yb_ + b["h"] + 2.0)])
                 print("hero trim", [round(float(v), 1) for v in c])
 
 
@@ -42,7 +51,7 @@ def hero_export(B, path):
             P = np.array(b["p"], float); n = _hero_frame(b)["front"].n
             Q = np.vstack([P, P + np.array(n) * 3.0])                                   # 앞으로 3 m 까지만(옆집 처마는 둠)
             out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
-    json.dump({"rects": out}, open(path, "w"))
+    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL}, open(path, "w"))
 
 
 def _hero_find(b):
@@ -68,6 +77,11 @@ def _hero_frame(b):
                 sides=[F[i] for i in range(4) if i not in (fi, fi ^ 1)])
 
 
+def hcol(face, u0, u1, o0, o1, ya, yb_):
+    """걷기 충돌 상자(8 점) → hero_<ver>.json → Godot 가 볼록 모양으로 붙임."""
+    HERO_COL.append([list(face.P(u, y, o)) for u in (u0, u1) for o in (o0, o1) for y in (ya, yb_)])
+
+
 def shop_niku(b):
     """쇼와 30년대 정육점, 간판건축(看板建築).
     사진 기준: 2층 정면을 평평한 동판(一文字葺き, 녹청)으로 막아 맞배지붕을 가림, 위에 돌림띠와 가운데 솟은 머리.
@@ -91,15 +105,22 @@ def shop_niku(b):
     bc = (cx - f0.n[0] * DEP / 2, cz - f0.n[1] * DEP / 2)
     box("plaster_old", (bc[0], yb + (f1 + f2) / 2, bc[1]), (sx_, f1 + f2, sz_), r, wallc)
     box("concrete", (bc[0], yb + f1, bc[1]), (sx_ + 0.06, 0.1, sz_ + 0.06), r, tint(0.03))      # 층 띠
+    depth = (2 * hu if alongU else 2 * hv) - DEP
+    hcol(f, -L / 2, L / 2, -depth, 0.0, y0 - 1.0, top)                                         # 몸통(들인 가게 뒤)
+    HERO_POLY.append(_grow(b["p"], 0.15))
     # ---- 1층 가게
     yo = yb + 2.6                           # 가게 입구 위 끝
     gw = L - 0.5
     box("tile100", f.P(0, yb + 1.3, 0.012), (gw, 2.6, 0.02), f.r)                         # 흰 타일 안벽
     box("porcelain", f.P(0, yo - 0.03, 0.6), (gw, 0.04, 1.2), f.r, (0.9, 0.9, 0.88))            # 가게 천장
+    for i in range(3):                                                                         # 형광등 빛(Godot 에서 OmniLight)
+        HERO_LIGHTS.append(dict(pos=list(f.P(-gw / 3 + i * gw / 3, yo - 0.25, 0.7)), color="#eef3ff", range=3.2, energy=0.9, shadow=False))
     for i in range(3):                                                                         # 형광등
         box("lamp", f.P(-gw / 3 + i * gw / 3, yo - 0.08, 0.6), (1.2, 0.04, 0.05), f.r)
     for su in (-1, 1):                                                                         # 양 끝 기둥(타일 붙인 모르타르)
         box("tile100", f.P(su * (L / 2 - 0.13), yb + 1.3, 0.6), (0.26, 2.6, 1.2), f.r)
+    for su in (-1, 1):
+        hcol(f, su * (L / 2 - 0.13) - 0.13, su * (L / 2 - 0.13) + 0.13, 0.0, 1.2 + 0.14, y0 - 0.5, top)   # 양 끝 기둥·간판벽 옆
     # 진열장: 왼쪽 2/3, 흰 법랑 몸통 + 비스듬한 유리 + 고기 쟁반
     sw = gw * 0.62; su0 = -gw / 2 + sw / 2 + 0.1
     box("porcelain", f.P(su0, yb + 0.4, 0.95), (sw, 0.8, 0.6), f.r, (0.95, 0.95, 0.92))
@@ -113,6 +134,8 @@ def shop_niku(b):
         box("plastic", f.P(u + tw_ / 2, yb + 0.86, 0.95), (tw_ - 0.06, 0.03, 0.32), f.r, R.choice(trays))
         box("sign", f.P(u + tw_ / 2, yb + 0.9, 1.18), (0.09, 0.05, 0.005), f.r, (0.98, 0.98, 0.95))  # 값표
         u += tw_ + 0.04
+    HERO_LIGHTS.append(dict(pos=list(f.P(su0, yb + 1.15, 0.9)), color="#ffd6cc", range=1.6, energy=0.7, shadow=False))   # 진열장 안 고기용 분홍빛 등
+    hcol(f, su0 - sw / 2, su0 + sw / 2, 0.0, 1.25, y0 - 0.5, yb + 1.25)                      # 진열장
     gl = f.r @ Matrix.Rotation(-0.35, 3, 'X')
     box("glass_clear", f.P(su0, yb + 1.02, 1.2), (sw, 0.42, 0.006), gl)                       # 앞 유리(비스듬)
     box("glass_clear", f.P(su0, yb + 1.21, 0.95), (sw, 0.006, 0.5), f.r)                       # 위 유리
@@ -210,4 +233,7 @@ def shop_niku(b):
         tri = [Vector((-a_, ye, sv * b_)), Vector((a_, ye, sv * b_)), Vector((0, ye + a_ * 0.3, sv * b_))]
         prim("plaster_old", [Vector((bc[0], 0, bc[1])) + rot(yw_) @ v for v in tri], [(0, 1, 2)], wallc)
 
+HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
+HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
+HERO_LIGHTS = []                          # 손으로 지은 집의 불빛 → hero_<ver>.json
 HERO = {(136.73, -3.32): shop_niku}       # 東の道 북쪽 줄 가게(쇼와 30년대 2층)

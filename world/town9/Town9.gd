@@ -46,6 +46,7 @@ func _ready() -> void:
 			tris += a.size() / 9
 			if String(b["name"]).begins_with("road_") and String(b["name"]) != "road_8f8a80": wear.append(a)
 	_terrain(ter_a, ter_b, body, wear)
+	_hero_bodies(body)
 	for d: Dictionary in meta.get("doors", []):
 		var door := SecretDoor.new()
 		door.id = String(d["id"])
@@ -64,6 +65,17 @@ func _ready() -> void:
 		ol.light_energy = float(l["energy"])
 		ol.shadow_enabled = true
 		add_child(ol)
+	for l: Dictionary in _hero_data().get("lights", []):   # 손으로 지은 집 불빛(가게 형광등·진열장 등)
+		var hl := OmniLight3D.new()
+		hl.position = Vector3(l["pos"][0], l["pos"][1], l["pos"][2])
+		hl.light_color = Color(String(l["color"]))
+		hl.omni_range = float(l["range"])
+		hl.light_energy = float(l["energy"])
+		hl.shadow_enabled = bool(l.get("shadow", false))
+		hl.distance_fade_enabled = true
+		hl.distance_fade_begin = 40.0
+		hl.distance_fade_length = 10.0
+		add_child(hl)
 	_detail()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
@@ -237,10 +249,48 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src
 const HERO_CUT := ["ly_eave", "ly_awning", "ly_canopy", "ly_overhang"]
 var _hero_rects: Array = []
 
+var _hero: Dictionary = {}
+
+func _hero_data() -> Dictionary:
+	if _hero.is_empty():
+		var f := DIR + "hero_%s.json" % VER
+		_hero = {"ok": true}
+		if FileAccess.file_exists(f):
+			_hero.merge(JSON.parse_string(FileAccess.get_file_as_string(f)) as Dictionary)
+	return _hero
+
+## 손으로 지은 집 땅 안의 설계도 집 덩어리(보이지 않는 충돌 상자)를 뺌 → 대신 hero 충돌 상자를 붙임.
+func _hero_drop_bld(a: PackedFloat32Array) -> PackedFloat32Array:
+	var polys: Array = _hero_data().get("polys", [])
+	if polys.is_empty(): return a
+	var out := PackedFloat32Array()
+	for i in range(0, a.size() - 8, 9):
+		var c := Vector2((a[i] + a[i + 3] + a[i + 6]) / 3.0, (a[i + 2] + a[i + 5] + a[i + 8]) / 3.0)
+		var inside := false
+		for p: Array in polys:
+			var pv := PackedVector2Array()
+			for q: Array in p: pv.append(Vector2(q[0], q[1]))
+			if Geometry2D.is_point_in_polygon(c, pv):
+				inside = true
+				break
+		if not inside:
+			out.append_array(a.slice(i, i + 9))
+	return out
+
+func _hero_bodies(body: StaticBody3D) -> void:
+	for bx: Array in _hero_data().get("boxes", []):
+		var pts := PackedVector3Array()
+		for q: Array in bx: pts.append(Vector3(q[0], q[1], q[2]))
+		var sh := ConvexPolygonShape3D.new()
+		sh.points = pts
+		var cs := CollisionShape3D.new()
+		cs.name = "hero_box"
+		cs.shape = sh
+		body.add_child(cs)
+
 func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
 	if _hero_rects.is_empty():
-		var f := DIR + "hero_%s.json" % VER
-		_hero_rects = [[]] if not FileAccess.file_exists(f) else (JSON.parse_string(FileAccess.get_file_as_string(f)) as Dictionary).get("rects", [[]])
+		_hero_rects = _hero_data().get("rects", [[]])
 		if _hero_rects.is_empty(): _hero_rects = [[]]
 	var out := PackedFloat32Array()
 	for i in range(0, a.size() - 8, 9):
@@ -259,6 +309,8 @@ func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
 func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	if name_ in HERO_CUT:
 		a = _hero_cut(a)
+	elif name_.begins_with("bld_"):
+		a = _hero_drop_bld(a)
 	var n := a.size() / 3
 	if n < 3:
 		return
