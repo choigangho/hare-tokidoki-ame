@@ -370,3 +370,73 @@ static func sky() -> Sky:
 	sm.shader = sh
 	sk.sky_material = sm
 	return sk
+
+
+# ------------------------------------------------------------------ 지형: 풀·흙·바위 섞기
+## 꼭짓점 색 = 섞는 양(빨강 = 짙은 풀, 초록 = 맨흙, 파랑 = 바위, 나머지 = 바탕 땅). Town9._terrain 이 비탈·길 가·얼룩으로 정함.
+## 각 사진의 밝기를 '높이'로 써서 경계가 매끈한 띠가 아니라 돌·풀 포기 모양으로 들쭉날쭉하게 섞임.
+const TERRAIN_SH := """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D base_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D base_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dirt_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D macro : filter_linear_mipmap, repeat_enable;
+uniform vec4 size = vec4(3.0, 2.0, 2.0, 3.0);          // 바탕·풀·흙·바위 한 장 길이(m)
+uniform vec3 base_t = vec3(0.95, 1.05, 0.78);
+uniform vec3 grass_t = vec3(0.85, 0.9, 0.75);
+uniform vec3 dirt_t = vec3(1.0, 0.95, 0.9);
+uniform vec3 rock_t = vec3(1.0, 1.0, 1.0);
+void fragment() {
+	vec2 p = UV;
+	float m = texture(macro, p / 41.0).r;               // 큰 얼룩(0..1)
+	float m2 = texture(macro, p / 13.0 + 0.37).r;
+	vec3 cb = texture(base_c, p / size.x).rgb * base_t;
+	vec3 cg = texture(grass_c, p / size.y).rgb * grass_t;
+	vec3 cd = texture(dirt_c, p / size.z).rgb * dirt_t;
+	vec3 cr = texture(rock_c, p / size.w).rgb * rock_t;
+	vec3 w3 = clamp(COLOR.rgb + vec3(m - 0.5, m2 - 0.5, 0.0) * vec3(0.7, 0.5, 0.0), 0.0, 1.0);
+	float wb = max(1.0 - w3.r - w3.g - w3.b, 0.0);
+	vec4 a = vec4(wb, w3) + vec4(dot(cb, vec3(0.6)), dot(cg, vec3(0.6)), dot(cd, vec3(0.6)), dot(cr, vec3(0.6))) * 0.5;
+	float mx = max(max(a.x, a.y), max(a.z, a.w));
+	vec4 b = max(a - mx + 0.18, 0.0);
+	b /= (b.x + b.y + b.z + b.w);
+	ALBEDO = (cb * b.x + cg * b.y + cd * b.z + cr * b.w) * mix(0.86, 1.08, m2);
+	ROUGHNESS = mix(0.95, 0.8, b.w);
+	vec3 nb = texture(base_n, p / size.x).rgb;
+	vec3 nr = texture(rock_n, p / size.w).rgb;
+	NORMAL_MAP = mix(mix(nb, vec3(0.5, 0.5, 1.0), b.y * 0.6), nr, b.w);
+	NORMAL_MAP_DEPTH = 1.0;
+}
+"""
+
+static func terrain_mat() -> Material:
+	if "--perf-flat" in OS.get_cmdline_user_args():
+		return mat("ground")
+	if _cache.has("@terrain"): return _cache["@terrain"]
+	var s := Shader.new()
+	s.code = TERRAIN_SH
+	var m := ShaderMaterial.new()
+	m.shader = s
+	m.set_shader_parameter("base_c", _tex("Ground037", "Color"))
+	m.set_shader_parameter("base_n", _tex("Ground037", "NormalGL"))
+	m.set_shader_parameter("grass_c", _tex("Grass004", "Color"))
+	m.set_shader_parameter("dirt_c", _tex("Ground023", "Color"))
+	m.set_shader_parameter("rock_c", _tex("Rocks011", "Color"))
+	m.set_shader_parameter("rock_n", _tex("Rocks011", "NormalGL"))
+	var n := NoiseTexture2D.new()
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.012
+	fn.fractal_octaves = 4
+	n.noise = fn
+	n.seamless = true
+	n.width = 512
+	n.height = 512
+	n.generate_mipmaps = true
+	m.set_shader_parameter("macro", n)
+	_cache["@terrain"] = m
+	return m

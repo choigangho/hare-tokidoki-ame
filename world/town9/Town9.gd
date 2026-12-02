@@ -32,14 +32,20 @@ func _ready() -> void:
 	body.name = "Body"
 	add_child(body)
 	var tris := 0
+	var ter_a := PackedFloat32Array()
+	var ter_b := {}
+	var wear: Array[PackedFloat32Array] = []   # 길 꼭짓점들: 길 가 맨흙 자리
 	for b: Dictionary in meta["blocks"]:
 		var off := int(b["off"])
 		var a := raw.slice(off, off + int(b["n"]) * 4).to_float32_array()
 		if b["name"] == "terrain":
-			_terrain(a, b, body)
+			ter_a = a
+			ter_b = b
 		else:
 			_block(String(b["name"]), a, b, body)
 			tris += a.size() / 9
+			if String(b["name"]).begins_with("road_") and String(b["name"]) != "road_8f8a80": wear.append(a)
+	_terrain(ter_a, ter_b, body, wear)
 	for d: Dictionary in meta.get("doors", []):
 		var door := SecretDoor.new()
 		door.id = String(d["id"])
@@ -129,7 +135,17 @@ static func hg(x: float, z: float) -> float:
 	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
 
 
-func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
+## 지형 섞는 양: 빨강 = 짙은 풀, 초록 = 맨흙, 파랑 = 바위(StyleC.TERRAIN_SH).
+static func _terrain_w(n: Vector3, y: float, wear: float, n1: float, n2: float) -> Color:
+	var s := 1.0 - n.y                                   # 0 평지 … 0.3 ≈ 45°
+	var rock := smoothstep(0.22, 0.42, s)
+	if y < -0.5: rock = maxf(rock, 0.55)                 # 물가 바닥: 돌
+	var dirt := clampf(minf(wear * 1.6, 0.85) + smoothstep(0.25, 0.6, n2) * 0.55 + smoothstep(0.08, 0.2, s) * 0.35, 0.0, 1.0) * (1.0 - rock)
+	var lush := smoothstep(-0.05, 0.35, n1) * (1.0 - dirt) * (1.0 - rock) * (1.0 - smoothstep(0.06, 0.18, s))
+	return Color(lush, dirt, rock, 1.0)
+
+
+func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src: Array[PackedFloat32Array] = []) -> void:
 	_h = a
 	_x0 = float(b["x0"])
 	_z0 = float(b["z0"])
@@ -143,9 +159,28 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	verts.resize(_nx * _nz)
 	norms.resize(_nx * _nz)
 	cols.resize(_nx * _nz)
-	var grass := Color(0.95, 1.05, 0.78)   # Ground037 무늬에 곱함
-	var dirt := Color(1.05, 0.92, 0.78)
-	var bank := Color(0.92, 0.9, 0.86)
+	# 길 가 닳은 자리: 길 꼭짓점(가장자리)마다 칸 표시 → 두 번 흐리게
+	var wear := PackedFloat32Array()
+	wear.resize(_nx * _nz)
+	for arr in wear_src:
+		for q in range(0, arr.size(), 3):
+			var gi := int(round(arr[q] - _x0))
+			var gj := int(round(arr[q + 2] - _z0))
+			if gi >= 0 and gj >= 0 and gi < _nx and gj < _nz:
+				wear[gj * _nx + gi] = 1.0
+	for _pass in 2:
+		var w2 := PackedFloat32Array()
+		w2.resize(_nx * _nz)
+		for j in range(1, _nz - 1):
+			for i in range(1, _nx - 1):
+				var k := j * _nx + i
+				w2[k] = (wear[k] * 4.0 + wear[k - 1] + wear[k + 1] + wear[k - _nx] + wear[k + _nx]) / 6.0
+		wear = w2
+	var fn := FastNoiseLite.new()   # 풀 무더기·흙 얼룩
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.045
+	fn.fractal_octaves = 3
+	fn.seed = 9
 	for j in _nz:
 		for i in _nx:
 			var k := j * _nx + i
@@ -156,7 +191,7 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 			var hz := _h[mini(j + 1, _nz - 1) * _nx + i] - _h[maxi(j - 1, 0) * _nx + i]
 			var n := Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
 			norms[k] = n
-			cols[k] = bank if y < -0.5 else grass.lerp(dirt, clampf((1.0 - n.y) * 4.0, 0.0, 1.0))
+			cols[k] = _terrain_w(n, y, wear[k], fn.get_noise_2d(_x0 + i, _z0 + j), fn.get_noise_2d(_x0 + i + 500.0, _z0 + j))
 	var idx := PackedInt32Array()
 	idx.resize((_nx - 1) * (_nz - 1) * 6)
 	var w := 0
@@ -176,7 +211,7 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat: Material = StyleC.mat("ground")
+	var mat: Material = StyleC.terrain_mat()
 	if "--no-detail" in OS.get_cmdline_user_args():
 		mat = StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
