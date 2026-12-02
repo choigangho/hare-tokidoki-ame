@@ -58,7 +58,43 @@ func _ready() -> void:
 		ol.light_energy = float(l["energy"])
 		ol.shadow_enabled = true
 		add_child(ol)
+	_detail()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
+
+
+## 겉모습 층(tools/style/build_town9_detail.py → assets/town9/town9_detail.glb)이 있으면 얹고,
+## 그 층이 대신 보여 주는 덩어리(집·석축·손 배치 돌·디딤돌·다리 판)는 감춤. 충돌은 덩어리 그대로.
+const DETAIL := "res://assets/town9/town9_detail.glb"
+const REPLACED := ["seokchuk", "hand_stone", "hand_step", "hand_deck"]
+const NO_SHADOW := ["grass_blade", "worn", "pebble", "wire", "card_leaf", "card_leaf_autumn"]
+const NEAR_ONLY := {"grass_blade": 70.0, "worn": 50.0, "pebble": 60.0, "card_leaf": 110.0, "card_leaf_autumn": 110.0, "bag": 90.0, "pot": 90.0, "glass": 260.0, "interior": 260.0}   # 이 거리 넘으면 안 그림
+var detail: Node3D
+
+
+func _detail() -> void:
+	if not ResourceLoader.exists(DETAIL) or "--no-detail" in OS.get_cmdline_user_args():
+		return
+	var ps: PackedScene = load(DETAIL)
+	detail = ps.instantiate()
+	detail.name = "Detail"
+	add_child(detail)
+	var stack: Array[Node] = [detail]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null: continue
+		for i in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(i)
+			var k := sm.resource_name if sm != null else String(mi.name)
+			mi.set_surface_override_material(i, StyleC.mat(k))
+			if k in NO_SHADOW: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if NEAR_ONLY.has(k):
+				mi.visibility_range_end = NEAR_ONLY[k]
+				mi.visibility_range_end_margin = 8.0
+	for c in get_children():
+		if c is MeshInstance3D and (String(c.name).begins_with("bld_") or String(c.name) in REPLACED):
+			c.visible = false
 
 
 ## Ground height at (x, z), bilinear on the 1 m grid.

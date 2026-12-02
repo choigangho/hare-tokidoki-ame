@@ -415,3 +415,16 @@ routes = [dict(key=r["key"], pts=r["pts"]) for r in G["RT"]]
 open(f"{DST}/town_{VER}.bin", "wb").write(buf)
 json.dump(dict(ver=VER, blocks=index, routes=routes, doors=DOORS, lights=LIGHTS, spawn=routes[0]["pts"][0] if routes else [0, 0, 0]), open(f"{DST}/town_{VER}.json", "w"), ensure_ascii=False)
 print(f"saved {DST}/town_{VER}.bin {len(buf) / 1e6:.1f} MB, blocks {len(index)}, tris {sum(i['n'] for i in index[1:]) // 9}")
+
+# 겉모습(디테일) 층 원자료: Blender 쪽(tools/style/build_town9_detail.py)이 읽어 집·석축·계단 등을 자세히 만듦.
+def _f(v): return float(round(float(v), 3))
+def _boxes(L): return [dict(p=[[_f(a), _f(b)] for a, b in P], y=_f(y0), h=_f(hh)) for P, y0, hh in L]
+DET = dict(ver=VER, x0=X0, z0=Z0, nx=int(H1.shape[1]), nz=int(H1.shape[0]),
+           B=[dict(p=[[_f(a), _f(b)] for a, b in (bb["p"][:-1] if np.allclose(bb["p"][0], bb["p"][-1]) else bb["p"])], y=_f(bb["y"]), h=_f(bb["h"]), e=bb["e"], k=bb["k"]) for bb in DATA["B"]],
+           walls=_boxes(WALLS), hstone=_boxes(HSTONE), hstep=_boxes(HSTEP), hrail=_boxes(HRAIL), hdeck=_boxes(HDECK),
+           hand=HAND, hch=[[_f(a), _f(b), _f(c), _f(d)] for a, b, c, d in HCH],
+           roads=[dict(name=r_.get("name", ""), kind=r_["kind"], w=r_.get("w", 3.0), pts=r_["pts"], h=r_.get("h")) for r_ in PLAN["roads"]],
+           streams=PLAN.get("streams", []))
+json.dump(DET, open(f"{DST}/detail_{VER}.json", "w"), ensure_ascii=False)
+np.save(f"{DST}/height_{VER}.npy", H1)
+print(f"detail: 집 {len(DET['B'])}, 석축 {len(WALLS)}, 손 돌 {len(HSTONE)}")

@@ -19,7 +19,7 @@ else
   front() { osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null; }
   PREV=$(front)
   rm -f "$OUT/report.txt"
-  open -n -g -W -a "$APP" --args --path "$PWD" --resolution 1280x720 --log-file "$LOG" "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" --bg &
+  open -n -g -W -a "$APP" --args --path "$PWD" --resolution 1280x720 --log-file "$LOG" "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" --bg ${=CHECK_ARGS:-} &
   OPID=$!
   if [[ -n "$PREV" && "$PREV" != Godot ]]; then
     for i in {1..60}; do sleep 0.2; [[ "$(front)" == Godot ]] && { osascript -e "tell application \"$PREV\" to activate" >/dev/null 2>&1; break; }; done

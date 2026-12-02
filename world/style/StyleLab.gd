@@ -9,24 +9,9 @@ const SHOTS := [
 	{"name": "3_가운데단", "pos": Vector3(4.6, 4.85, 7.0), "at": Vector3(0.0, 1.0, -4.0), "fov": 55.0},
 	{"name": "4_현관", "pos": Vector3(4.7, 4.85, 8.4), "at": Vector3(8.0, 4.7, 3.4), "fov": 52.0},
 ]
-const CC0 := "res://assets/textures/cc0/"
 
-# 기본 색(A·B 공통 바탕). 꼭짓점 색이 돌·판마다 곱해진다.
-const BASE := {
-	"road": Color(0.36, 0.37, 0.40), "paint": Color(0.92, 0.92, 0.88), "dirt": Color(0.62, 0.54, 0.42),
-	"grass": Color(0.47, 0.55, 0.30), "hill": Color(0.40, 0.48, 0.30), "stone": Color(0.66, 0.63, 0.57),
-	"stone_cut": Color(0.75, 0.73, 0.69), "mortar": Color(0.33, 0.31, 0.28), "concrete": Color(0.68, 0.67, 0.64),
-	"concrete_pole": Color(0.74, 0.73, 0.70), "plaster": Color(0.93, 0.91, 0.86), "plaster_grey": Color(0.70, 0.69, 0.65),
-	"wood": Color(0.44, 0.32, 0.22), "wood_dark": Color(0.20, 0.15, 0.12), "roof_tile": Color(0.34, 0.36, 0.40),
-	"tin": Color(0.58, 0.27, 0.19), "metal_dark": Color(0.17, 0.25, 0.22), "metal_light": Color(0.80, 0.81, 0.80),
-	"metal_gutter": Color(0.46, 0.48, 0.46), "glass": Color(0.20, 0.25, 0.29), "interior": Color(0.07, 0.06, 0.05),
-	"water": Color(0.24, 0.38, 0.40), "bark": Color(0.30, 0.24, 0.19), "leaf": Color(0.46, 0.56, 0.30),
-	"leaf_autumn": Color(0.92, 0.66, 0.36), "fruit": Color(0.95, 0.45, 0.10), "grass_blade": Color(0.47, 0.56, 0.26),
-	"leaf_fallen": Color(0.78, 0.60, 0.38), "pebble": Color(0.62, 0.60, 0.56), "pipe": Color(0.12, 0.12, 0.12),
-	"porcelain": Color(0.90, 0.90, 0.88), "pot": Color(0.64, 0.37, 0.25), "cloth": Color(0.92, 0.92, 0.90),
-	"stripe": Color(0.92, 0.76, 0.16), "lamp": Color(0.95, 0.95, 0.90), "wire": Color(0.07, 0.07, 0.07),
-	"card_leaf": Color(0.46, 0.56, 0.30), "card_leaf_autumn": Color(0.92, 0.66, 0.36), "cloud": Color(0.97, 0.97, 0.98),
-}
+const BASE := StyleC.BASE
+
 # 꼭짓점 색을 얼마나 쓸지(잎은 색 자체가 꼭짓점에 있음)
 const VAR := {"cloud": 0.0, "card_leaf": 1.0, "card_leaf_autumn": 1.0, "leaf": 1.0, "leaf_autumn": 1.0, "leaf_fallen": 1.0, "cloth": 1.0, "grass_blade": 0.8, "hill": 0.0, "water": 0.0}
 
@@ -42,6 +27,7 @@ var env: Environment
 var post: MeshInstance3D
 var scene_root: Node3D
 var brush: Texture2D
+var leaf_tex: Texture2D
 
 
 func _ready() -> void:
@@ -49,6 +35,7 @@ func _ready() -> void:
 		if a.begins_with("--style="): style = a.substr(8)
 		elif a.begins_with("--out="): out_dir = a.substr(6)
 	brush = load("res://assets/style/brush.png")
+	leaf_tex = load("res://assets/style/leaf.png") if ResourceLoader.exists("res://assets/style/leaf.png") else null
 	scene_root = load("res://assets/style/vignette.glb").instantiate()
 	add_child(scene_root)
 	cam = Camera3D.new()
@@ -491,7 +478,8 @@ func _mat_b(k: String) -> Material:
 
 # ------------------------------------------------------------------ C 사실풍
 func _style_c() -> void:
-	_sky(Color(0.28, 0.48, 0.80), Color(0.72, 0.80, 0.88), 1.0, true)
+	env.sky = StyleC.sky()
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -520,148 +508,7 @@ func _style_c() -> void:
 	sun.light_angular_distance = 0.6
 
 
-# [폴더, 색 곱, 한 장이 덮는 길이(m), 거칠기 곱, 법선 세기]
-const PBR := {
-	"stone": ["Concrete034", Color(0.80, 0.74, 0.64), 0.9, 1.0, 1.4],
-	"stone_cut": ["Concrete034", Color(0.92, 0.90, 0.85), 1.2, 1.0, 0.8],
-	"pebble": ["Concrete034", Color(0.75, 0.72, 0.66), 0.4, 1.0, 1.0],
-	"mortar": ["Concrete048", Color(0.45, 0.42, 0.38), 1.0, 1.0, 1.0],
-	"concrete": ["Concrete048", Color(0.95, 0.95, 0.95), 2.0, 1.0, 1.0],
-	"concrete_pole": ["Concrete048", Color(1.0, 1.0, 1.0), 1.5, 1.0, 0.6],
-	"road": ["Concrete034", Color(0.42, 0.43, 0.46), 1.4, 1.0, 1.5],
-	"dirt": ["Ground037", Color(0.90, 0.74, 0.62), 2.0, 1.0, 1.0],
-	"grass": ["Ground037", Color(1.0, 1.0, 1.0), 2.5, 1.0, 1.0],
-	"hill": ["Ground037", Color(0.85, 0.9, 0.8), 12.0, 1.0, 0.5],
-	"plaster": ["Plaster001", Color(1.0, 0.99, 0.96), 1.5, 1.0, 1.0],
-	"plaster_grey": ["Plaster001", Color(0.74, 0.73, 0.70), 1.5, 1.0, 1.2],
-	"wood": ["Wood098", Color(0.62, 0.50, 0.42), 1.2, 1.0, 1.0],
-	"wood_dark": ["Wood098", Color(0.34, 0.27, 0.23), 1.0, 1.0, 1.0],
-	"bark": ["Wood098", Color(0.42, 0.36, 0.32), 0.5, 1.0, 1.5],
-	"roof_tile": ["RoofingTiles013A", Color(1.15, 1.18, 1.25), 3.0, 0.9, 0.0],
-	"tin": ["CorrugatedSteel005", Color(0.95, 0.55, 0.45), 1.5, 1.0, 0.6],
-	"metal_dark": ["Metal064", Color(0.35, 0.50, 0.45), 1.0, 1.0, 0.6],
-	"metal_gutter": ["Metal064", Color(0.7, 0.72, 0.7), 1.0, 1.0, 0.3],
-}
-
-
-func _tex(set_name: String, suffix: String) -> Texture2D:
-	var p := "%s%s/%s_1K-JPG_%s.jpg" % [CC0, set_name, set_name, suffix]
-	return load(p) if ResourceLoader.exists(p) else null
-
-
 func _mat_c(k: String) -> Material:
-	var m := StandardMaterial3D.new()
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	if PBR.has(k):
-		var p: Array = PBR[k]
-		m.albedo_texture = _tex(p[0], "Color")
-		m.albedo_color = p[1]
-		var rt := _tex(p[0], "Roughness")
-		if rt != null:
-			m.roughness_texture = rt
-			m.roughness = p[3]
-		if p[4] > 0.0:
-			var nt := _tex(p[0], "NormalGL")
-			if nt != null:
-				m.normal_enabled = true
-				m.normal_texture = nt
-				m.normal_scale = p[4]
-		var ao := _tex(p[0], "AmbientOcclusion")
-		if ao != null:
-			m.ao_enabled = true
-			m.ao_texture = ao
-		var mt := _tex(p[0], "Metalness")
-		if mt != null and k in ["metal_dark", "metal_gutter"]:
-			m.metallic_texture = mt
-			m.metallic = 1.0
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_triplanar_sharpness = 4.0
-		m.uv1_scale = Vector3.ONE / float(p[2])
-		if k == "stone":   # 석축 돌 사이 습기
-			m.roughness = 0.95
-		return m
-	var b: Color = BASE.get(k, Color(0.7, 0.7, 0.7))
-	m.albedo_color = b
-	m.roughness = 0.8
-	match k:
-		"card_leaf", "card_leaf_autumn":
-			m.roughness = 0.65
-			m.backlight_enabled = true
-			m.backlight = Color(0.45, 0.4, 0.15)
-			m.albedo_color = b * Color(0.9, 0.9, 0.85)
-		"leaf", "leaf_autumn", "grass_blade":
-			m.albedo_color = b * Color(0.85, 0.85, 0.85)
-			m.roughness = 0.7
-			m.backlight_enabled = true
-			m.backlight = Color(0.35, 0.3, 0.1)
-			var n := NoiseTexture2D.new()
-			var fn := FastNoiseLite.new()
-			fn.noise_type = FastNoiseLite.TYPE_CELLULAR
-			fn.frequency = 0.08
-			n.noise = fn
-			n.seamless = true
-			n.as_normal_map = true
-			n.bump_strength = 6.0
-			m.normal_enabled = true
-			m.normal_texture = n
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3.ONE * 2.5
-			if k != "grass_blade":
-				m.albedo_color = b * Color(0.45, 0.45, 0.4)
-				m.grow = true
-				m.grow_amount = -0.05
-				var a := NoiseTexture2D.new()
-				var fa := FastNoiseLite.new()
-				fa.noise_type = FastNoiseLite.TYPE_CELLULAR
-				fa.frequency = 0.08
-				fa.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-				a.noise = fa
-				a.seamless = true
-				var gr := Gradient.new()
-				gr.set_color(0, Color(1, 1, 1, 1))
-				gr.set_color(1, Color(1, 1, 1, 0))
-				a.color_ramp = gr
-				m.albedo_texture = a
-				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				m.alpha_scissor_threshold = 0.35
-		"water":
-			m.vertex_color_use_as_albedo = false
-			m.albedo_color = Color(0.10, 0.16, 0.15, 0.8)
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.roughness = 0.04
-			m.metallic_specular = 0.6
-			var wn := NoiseTexture2D.new()
-			var fw := FastNoiseLite.new()
-			fw.frequency = 0.05
-			wn.noise = fw
-			wn.seamless = true
-			wn.as_normal_map = true
-			wn.bump_strength = 3.0
-			m.normal_enabled = true
-			m.normal_texture = wn
-			m.normal_scale = 0.4
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3(0.25, 0.25, 0.08)
-		"glass":
-			m.albedo_color = Color(0.05, 0.06, 0.07)
-			m.roughness = 0.03
-			m.metallic_specular = 0.8
-		"metal_light":
-			m.metallic = 0.85
-			m.roughness = 0.38
-			m.albedo_color = Color(0.78, 0.80, 0.80)
-		"fruit":
-			m.roughness = 0.35
-		"leaf_fallen":
-			m.roughness = 0.9
-		"paint":
-			m.roughness = 0.6
-		"lamp":
-			m.emission_enabled = true
-			m.emission = Color(1, 1, 0.95)
-			m.emission_energy_multiplier = 0.3
-	return m
+	return StyleC.mat(k)
+
+

@@ -1,0 +1,684 @@
+# 마을(town9) 겉모습 층: 설계도 원자료(detail_<ver>.json, height_<ver>.npy)를 읽어
+# 집·석축·계단·다리·굴·방·소품·식물을 자세한 모양으로 만들어 glb 하나로 내보냄.
+#   python3 tools/plan/export_godot.py docs/design/plan v9z            (원자료 갱신)
+#   blender -b -P tools/style/build_town9_detail.py -- <절대경로 data 폴더> v9z <절대경로 out.glb>
+# 걷기 충돌은 그대로 덩어리(Town9.gd)가 맡고, 이 층은 보이기만 함. 재질 이름(kind)은 화풍 C 표와 같음.
+import os, sys, json
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vlib import *
+import numpy as np
+
+A = sys.argv[sys.argv.index("--") + 1:]
+DIR, VER, OUT = A[0], A[1], A[2]
+D = json.load(open(os.path.join(DIR, f"detail_{VER}.json")))
+H = np.load(os.path.join(DIR, f"height_{VER}.npy"))
+X0, Z0 = D["x0"], D["z0"]
+HAND = D.get("hand") or {}
+FOCUS = HAND.get("box", [44, 84, 70, 114])      # 손 배치 장면: 가장 자세히
+R.seed(7)
+
+
+def hg(x, z):   # 1 m 격자 높이(쌍선형)
+    fx = min(max(x - X0, 0.0), H.shape[1] - 1.001); fz = min(max(z - Z0, 0.0), H.shape[0] - 1.001)
+    i, j = int(fx), int(fz); tx, tz = fx - i, fz - j
+    return float((H[j, i] * (1 - tx) + H[j, i + 1] * tx) * (1 - tz) + (H[j + 1, i] * (1 - tx) + H[j + 1, i + 1] * tx) * tz)
+
+
+def near_focus(x, z, pad=25.0):
+    return FOCUS[0] - pad <= x <= FOCUS[1] + pad and FOCUS[2] - pad <= z <= FOCUS[3] + pad
+
+
+def yaw_of(tx, tz):        # 로컬 +x 를 (tx, tz) 로
+    return math.atan2(-tz, tx)
+
+
+def yaw_out(nx, nz):       # 로컬 +z(바깥) 를 (nx, nz) 로
+    return math.atan2(nx, nz)
+
+
+# ------------------------------------------------------------------ 길 점(집 앞쪽 찾기·전봇대)
+ROADPTS = {}   # 8 m 칸 → [(x, z, 반폭)]
+def _addroad(x, z, r):
+    ROADPTS.setdefault((int(x // 8), int(z // 8)), []).append((x, z, r))
+for rd in D["roads"]:
+    if rd["kind"] in ("fence", "underpass") or len(rd["pts"]) < 2: continue
+    P = np.array(rd["pts"], float)
+    for a, b in zip(P[:-1], P[1:]):
+        L = float(np.linalg.norm(b - a))
+        for t in np.arange(0, L, 1.0):
+            q = a + (b - a) * t / max(L, 1e-6); _addroad(float(q[0]), float(q[1]), rd["w"] / 2)
+
+
+def road_dist(x, z):   # 가장 가까운 길 가장자리까지 거리(길 안이면 음수)
+    best = 1e9
+    gx, gz = int(x // 8), int(z // 8)
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for (px, pz, r) in ROADPTS.get((gx + i, gz + j), ()):
+                best = min(best, math.hypot(px - x, pz - z) - r)
+    return best
+
+
+# 집 자리(전봇대·나무가 집 안에 서지 않게)
+BLDG = {}
+def _inpoly(x, z, P):
+    c = False; n = len(P)
+    for i in range(n):
+        (xa, za), (xb, zb) = P[i], P[(i + 1) % n]
+        if (za > z) != (zb > z) and x < (xb - xa) * (z - za) / (zb - za + 1e-12) + xa: c = not c
+    return c
+for b in D["B"]:
+    xs = [p[0] for p in b["p"]]; zs = [p[1] for p in b["p"]]
+    for gx in range(int(min(xs) // 8), int(max(xs) // 8) + 1):
+        for gz in range(int(min(zs) // 8), int(max(zs) // 8) + 1):
+            BLDG.setdefault((gx, gz), []).append(b["p"])
+def in_bldg(x, z, pad=0.0):
+    for P in BLDG.get((int(x // 8), int(z // 8)), ()):
+        if _inpoly(x, z, P): return True
+        if pad > 0:
+            for (dx, dz) in ((pad, 0), (-pad, 0), (0, pad), (0, -pad)):
+                if _inpoly(x + dx, z + dz, P): return True
+    return False
+
+
+# ------------------------------------------------------------------ 집
+FH = 2.8   # 층 높이
+CLOTH = [(0.85, 0.85, 0.82), (0.55, 0.62, 0.78), (0.82, 0.55, 0.50), (0.90, 0.86, 0.62), (0.45, 0.55, 0.45), (0.95, 0.95, 0.95)]
+SIGN = [(0.75, 0.22, 0.18), (0.20, 0.32, 0.55), (0.90, 0.85, 0.70), (0.25, 0.45, 0.30), (0.85, 0.65, 0.20), (0.15, 0.15, 0.15)]
+OLD = ("edo", "meiji", "taisho")
+BIG = ("school_a", "school_admin", "school_main", "school_hall", "gym", "corridor", "station", "kominkan", "post", "sento", "warehouse", "sawmill")
+TEMPLE = ("hondo", "sanmon", "gate", "honjin", "ryokan")
+
+
+class Face:
+    def __init__(s, c, t, n, L):
+        s.c, s.t, s.n, s.L = c, t, n, L      # 가운데(x,z), 접선, 바깥 법선, 길이
+        s.yaw = yaw_out(n[0], n[1])
+        s.r = rot(s.yaw)
+    def P(s, u, y, o=0.0):                    # 면 위 점: 접선 u, 높이 y, 바깥 o
+        return (s.c[0] + s.t[0] * u + s.n[0] * o, y, s.c[1] + s.t[1] * u + s.n[1] * o)
+
+
+def faces_of(c, U, V, hu, hv):
+    """네 벽면. 로컬 접선은 rot(face.yaw)의 +x 와 같게(상자 회전과 맞춤)."""
+    out = []
+    for n, h_, L in ((U, hu, 2 * hv), ((-U[0], -U[1]), hu, 2 * hv), (V, hv, 2 * hu), ((-V[0], -V[1]), hv, 2 * hu)):
+        yw = yaw_out(n[0], n[1]); t = (math.cos(yw), -math.sin(yw))
+        out.append(Face((c[0] + n[0] * h_, c[1] + n[1] * h_), t, n, L))
+    return out
+
+
+def clap(f, u0, u1, y0, y1, m="wood", batten=True):
+    """비늘판벽: 0.2 m 판을 살짝 기울여 겹침 + 세로 누름대."""
+    y = y0
+    while y < y1 - 0.05:
+        hh = min(0.21, y1 - y)
+        box(m, f.P((u0 + u1) / 2, y + hh / 2, 0.018), (u1 - u0, hh + 0.02, 0.022), f.r @ Matrix.Rotation(0.1, 3, 'X'), tint(0.06, 0.02))
+        y += 0.19
+    if batten:
+        u = u0 + 0.05
+        while u < u1:
+            box("wood_dark", f.P(u, (y0 + y1) / 2, 0.04), (0.035, y1 - y0, 0.03), f.r)
+            u += 0.91
+
+
+def door(f, u, y0, w=1.6, kind="wood_dark", glass=True):
+    box("interior", f.P(u, y0 + 1.0, -0.02), (w, 2.0, 0.06), f.r)
+    for du in (-w / 2, 0, w / 2):
+        box(kind, f.P(u + du, y0 + 1.0, 0.03), (0.06, 2.0, 0.06), f.r)
+    for yy in (y0 + 0.03, y0 + 2.0):
+        box(kind, f.P(u, yy, 0.03), (w + 0.06, 0.07, 0.06), f.r)
+    if glass:
+        box("glass", f.P(u, y0 + 1.25, 0.0), (w - 0.06, 1.45, 0.01), f.r)
+
+
+def mailbox(p, yawv):
+    r = rot(yawv)
+    box("metal_dark", (p[0], p[1] + 1.05, p[2]), (0.34, 0.3, 0.14), r, (0.6 + R.random() * 0.4, 0.55, 0.5))
+    box("metal_dark", (p[0], p[1] + 0.45, p[2]), (0.04, 0.9, 0.04), r)
+
+
+def potplants(f, u, y0, n):
+    for i in range(n):
+        p = f.P(u + i * 0.42, y0, 0.35)
+        cyl("pot", p, (0, 1, 0), 0.22, 0.1, 0.13, n=10, col=tint(0.08))
+        blob("leaf", (p[0], y0 + 0.36, p[2]), (0.17, 0.21, 0.17), sub=1, rough=0.35, seed=p[0] + p[2], colfn=leafcol((0.8, 1.0, 0.75), 0.3))
+
+
+def laundry(a, b, y):
+    a = Vector(a); b = Vector(b)
+    cyl("metal_light", a + Vector((0, y, 0)), b - a, (b - a).length, 0.016, n=6)
+    L = (b - a).length; d = (b - a).normalized(); nn = Vector((-d.z, 0, d.x))
+    s = 0.15
+    while s < L - 0.3:
+        w = R.uniform(0.3, 0.6); hh = R.uniform(0.4, 0.75)
+        c = a + d * (s + w / 2) + Vector((0, y - hh / 2 - 0.02, 0))
+        box("cloth", c, (w, hh, 0.01), rot(yaw_of(d.x, d.z)) @ Matrix.Rotation(R.uniform(-0.05, 0.05), 3, 'X'), R.choice(CLOTH))
+        s += w + R.uniform(0.05, 0.25)
+
+
+def bike(p, yawv):
+    r = rot(yawv); P = Vector(p)
+    def W_(x, y): return P + r @ Vector((x, y, 0))
+    for x in (-0.52, 0.52):
+        cyl("metal_dark", W_(x, 0.33) - r @ Vector((0, 0, 0.015)), r @ Vector((0, 0, 1)), 0.03, 0.33, n=16, col=(0.3, 0.3, 0.3))
+    for (a, b) in (((-0.52, 0.33), (0.0, 0.33)), ((0.0, 0.33), (0.45, 0.85)), ((-0.15, 0.85), (0.45, 0.85)), ((-0.52, 0.33), (-0.15, 0.85)),
+                   ((0.0, 0.33), (-0.18, 0.92)), ((0.52, 0.33), (0.42, 0.95))):
+        A_, B_ = W_(*a), W_(*b); cyl("metal_light", A_, B_ - A_, (B_ - A_).length, 0.018, n=6, col=R.choice(SIGN))
+    box("metal_dark", W_(-0.2, 0.95), (0.25, 0.05, 0.1), r)
+    cyl("metal_dark", W_(0.42, 0.97) - r @ Vector((0, 0, 0.25)), r @ Vector((0, 0, 1)), 0.5, 0.015, n=6)
+    box("metal_light", W_(0.62, 0.85), (0.3, 0.2, 0.28), r)   # 앞 바구니
+
+
+def house(b):
+    P = np.array(b["p"], float); c = P.mean(0)
+    e0, e1, e2, e3 = P[1] - P[0], P[2] - P[1], P[3] - P[2], P[0] - P[3]
+    Lu = (np.linalg.norm(e0) + np.linalg.norm(e2)) / 2; Lv = (np.linalg.norm(e1) + np.linalg.norm(e3)) / 2
+    U = (e0 - e2); U = U / (np.linalg.norm(U) + 1e-9); V = np.array([-U[1], U[0]])
+    hu, hv = Lu / 2 - 0.02, Lv / 2 - 0.02
+    yaw = yaw_of(U[0], U[1]); r = rot(yaw)
+    kind, era = b["k"], b["e"]
+    y0 = b["y"]; floors = max(1, int(round(b["h"] / 3.0)))
+    fine = near_focus(c[0], c[1], 5.0)
+    cx, cz = float(c[0]), float(c[1])
+    def W(u, y, v): return (cx + U[0] * u + V[0] * v, y, cz + U[1] * u + V[1] * v)
+    F = faces_of((cx, cz), (float(U[0]), float(U[1])), (float(V[0]), float(V[1])), hu, hv)
+    dist = [road_dist(f.c[0] + f.n[0] * 2.5, f.c[1] + f.n[1] * 2.5) for f in F]
+    fi = int(np.argmin(dist)); front = F[fi]
+    back = F[fi ^ 1]; sides = [F[i] for i in range(4) if i not in (fi, fi ^ 1)]
+    big = kind in BIG or hu * hv * 4 > 300
+    shop = kind in ("shop", "bar", "store", "machiya")
+    old = era in OLD or kind in TEMPLE or kind == "machiya"
+    apart = kind == "apart"
+    small = kind in ("shed", "annex", "mini") and hu * hv * 4 < 20
+    # 바탕(기초): 가장 낮은 모서리 땅까지 내림
+    gmin = min(hg(*W(su * hu, 0, sv * hv)[::2]) for su in (-1, 1) for sv in (-1, 1))
+    base = 0.15 if (shop or big) else 0.4
+    box("concrete", W(0, (min(gmin, y0) - 0.3 + y0 + base) / 2, 0), (2 * hu + 0.06, y0 + base - min(gmin, y0) + 0.3, 2 * hv + 0.06), r, tint(0.05))
+    fh = 3.6 if big else FH
+    hgt = floors * fh
+    yb = y0 + base
+    if old: wall = "plaster"
+    elif big: wall = "plaster"
+    elif apart: wall = "plaster_grey"
+    else: wall = R.choice(["plaster", "plaster", "plaster_grey", "wood"] if era in ("s30", "s35", "s40") else ["plaster", "plaster_grey", "plaster_grey"])
+    box(wall, W(0, yb + hgt / 2, 0), (2 * hu, hgt, 2 * hv), r, tint(0.04))
+    # 판벽: 옛집은 아래 2 m, 나무집은 전부
+    for f in F:
+        if old and not big:
+            clap(f, -f.L / 2 + 0.05, f.L / 2 - 0.05, yb, yb + min(2.0, hgt - 0.3), "wood_dark", batten=True)
+        elif wall == "wood":
+            clap(f, -f.L / 2 + 0.05, f.L / 2 - 0.05, yb, yb + hgt - 0.1, "wood", batten=False)
+    # 층 띠
+    for k in range(1, floors):
+        box("wood_dark" if old else "concrete", W(0, yb + k * fh, 0), (2 * hu + 0.08, 0.12, 2 * hv + 0.08), r)
+    # 창
+    for f in F:
+        isfront = f is front
+        n = max(1, int(f.L / (3.0 if big else 2.4)))
+        for k in range(floors):
+            if isfront and k == 0 and (shop or apart): continue
+            for i in range(n):
+                u = -f.L / 2 + f.L * (i + 0.5) / n
+                if isfront and k == 0 and abs(u - (-f.L * 0.25)) < 1.2: continue   # 현관 자리
+                if R.random() < (0.15 if big else 0.3): continue
+                ww = 1.8 if big else R.choice([0.8, 1.2, 1.6])
+                if ww > f.L - 0.6: ww = max(0.5, f.L - 0.6)
+                window(f.P(u, yb + k * fh + 1.45, 0.005), f.yaw, ww, 1.2 if big else (1.0 if k else 1.1),
+                       kind="wood" if old or (era in ("s30", "s35") and R.random() < 0.6) else "alu",
+                       lattice=(old and k == 0 and R.random() < 0.6) or (kind == "machiya" and k == 0))
+    # 앞면: 가게 / 아파트 복도 / 현관
+    f = front
+    if shop:
+        gw = f.L - 0.6
+        box("interior", f.P(0, yb + 1.2, -0.05), (gw, 2.3, 0.1), f.r)
+        if kind == "machiya":   # 앞 전체 격자
+            nn = int(gw / 0.07)
+            for i in range(nn + 1):
+                box("wood", f.P(-gw / 2 + gw * i / nn, yb + 1.15, 0.05), (0.03, 2.3, 0.04), f.r, tint(0.05))
+        else:
+            box("glass", f.P(0, yb + 1.15, 0.0), (gw - 0.1, 2.2, 0.01), f.r)
+            for du in np.arange(-gw / 2, gw / 2 + 0.01, gw / max(1, int(gw / 1.8))):
+                box("metal_light", f.P(float(du), yb + 1.15, 0.02), (0.06, 2.3, 0.06), f.r)
+            box("metal_light", f.P(0, yb + 2.5, 0.15), (gw + 0.1, 0.35, 0.3), f.r)            # 셔터 통
+        sc = R.choice(SIGN)
+        box("sign", f.P(0, yb + 3.0, 0.08), (min(gw, 4.5), 0.55, 0.08), f.r, sc)          # 간판(글자·상표 없음)
+        if R.random() < 0.55:                                                              # 천 차양
+            box("cloth", f.P(0, yb + 2.55, 0.55), (gw, 0.03, 1.1), f.r @ Matrix.Rotation(-0.35, 3, 'X'), R.choice(SIGN))
+        if kind == "bar" or R.random() < 0.3:                                              # 내민 세로 간판
+            box("sign", f.P(f.L / 2 - 0.2, yb + 3.2, 0.5), (0.08, 1.4, 0.45), f.r, R.choice(SIGN))
+        if R.random() < 0.4:                                                               # 세워 둔 간판
+            p = f.P(R.uniform(-gw / 3, gw / 3), y0, 0.9)
+            box("sign", (p[0], y0 + 0.45, p[2]), (0.5, 0.9, 0.05), f.r @ Matrix.Rotation(0.15, 3, 'X'), R.choice(SIGN))
+    elif apart:
+        for k in range(1, floors):
+            yy = yb + k * fh
+            box("concrete", f.P(0, yy - 0.08, 0.6), (f.L + 0.4, 0.16, 1.2), f.r)
+            box("concrete", f.P(0, yy + 0.5, 1.17), (f.L + 0.4, 1.0, 0.08), f.r)
+        for k in range(floors):
+            for u in np.arange(-f.L / 2 + 1.5, f.L / 2 - 0.5, 3.2):
+                door(f, float(u), yb + k * fh, w=0.85, kind="metal_light", glass=False)
+        se = f.P(f.L / 2 + 0.7, 0, 0.6)                                                    # 바깥 쇠계단
+        for k in range(1, floors):
+            for i in range(16):
+                y_ = yb + (k - 1) * fh + i * fh / 16
+                box("metal_dark", (se[0] + f.n[0] * (-0.2 + i * 0.25) * 0 + f.t[0] * 0, y_, se[2]), (0.9, 0.04, 0.26),
+                    f.r @ Matrix.Rotation(0, 3, 'Y'))
+    else:
+        du = -f.L * 0.25
+        door(f, du, yb, w=1.6 if not small else 0.8, kind=R.choice(["wood_dark", "metal_light"]))
+        box("tin" if R.random() < 0.5 else "roof_tile", f.P(du, yb + 2.35, 0.45), (2.1, 0.05, 0.9), f.r @ Matrix.Rotation(-0.25, 3, 'X'))
+        box("concrete", f.P(du, (y0 + yb) / 2 - 0.05, 0.35), (1.4, yb - y0 + 0.2, 0.6), f.r)
+        if not small:
+            mp = f.P(du + 1.25, y0, 0.25); mailbox(mp, f.yaw)
+            if R.random() < 0.6: potplants(f, du - 1.6, y0, R.randint(2, 4))
+            if R.random() < 0.15: bike(f.P(du + 2.2, y0, 0.7), f.yaw + math.pi / 2)
+    # 선홈통 + 실외기
+    for f in (front, back):
+        cyl("metal_gutter", f.P(f.L / 2 - 0.12, yb, 0.08), (0, 1, 0), hgt, 0.035, n=8)
+    if not small and not old and R.random() < 0.7:
+        f = R.choice(sides + [back])
+        u = R.uniform(-f.L / 2 + 0.6, f.L / 2 - 0.6)
+        box("metal_light", f.P(u, y0 + 0.31, 0.2), (0.8, 0.58, 0.3), f.r)
+        cyl("interior", f.P(u, y0 + 0.31, 0.355), (f.n[0], 0, f.n[1]), 0.01, 0.2, n=14)
+    # 베란다 + 빨래
+    if floors >= 2 and not old and not big and not apart and R.random() < 0.45:
+        f = back if R.random() < 0.6 else front
+        bw = min(f.L * 0.6, 4.5); yy = yb + fh
+        box("concrete", f.P(0, yy - 0.08, 0.5), (bw, 0.15, 1.0), f.r)
+        for u in np.arange(-bw / 2, bw / 2 + 0.01, 0.15):
+            box("metal_light", f.P(float(u), yy + 0.5, 0.97), (0.02, 1.0, 0.02), f.r)
+        box("metal_light", f.P(0, yy + 1.0, 0.97), (bw, 0.04, 0.05), f.r)
+        a = f.P(-bw / 2 + 0.3, 0, 0.7); bb = f.P(bw / 2 - 0.3, 0, 0.7)
+        laundry(a, bb, yy + 1.85)
+    # 지붕
+    ye = yb + hgt
+    if big or apart:
+        box("concrete", W(0, ye + 0.05, 0), (2 * hu + 0.1, 0.1, 2 * hv + 0.1), r)
+        for f in F:
+            box("concrete", f.P(0, ye + 0.4, 0.0), (f.L + 0.1, 0.7, 0.15), f.r)
+        return
+    roof = "tile" if old or (R.random() < (0.65 if era in ("s30", "s35", "s40") else 0.35)) else "tin"
+    if kind in ("shed", "warehouse") or small: roof = "tin"
+    ridge_v = hv >= hu      # 용마루는 긴 쪽
+    if kind == "machiya":   # 마치야: 용마루가 길과 나란함
+        ridge_v = abs(front.n[0] * U[0] + front.n[1] * U[1]) > 0.7
+    kk = 0.45 if roof == "tile" else 0.3
+    oe = 0.75 if kind in TEMPLE else (0.5 if not small else 0.3)
+    ws = 6 if fine else 0
+    if ridge_v:
+        roof_gable(cx, cz, hu, hv, ye, kk, oe, 0.35, yaw, roof, rafters=fine and old, wave_seg=ws, gutter=not small)
+    else:
+        roof_gable(cx, cz, hv, hu, ye, kk, oe, 0.35, yaw + math.pi / 2 * (1 if True else -1), roof, rafters=fine and old, wave_seg=ws, gutter=not small)
+    # 박공 벽(지붕 밑 삼각)
+    hu_, hv_ = (hu, hv) if ridge_v else (hv, hu)
+    yw_ = yaw if ridge_v else yaw + math.pi / 2
+    for sv in (-1, 1):
+        tri = [Vector((-hu_, ye, sv * hv_)), Vector((hu_, ye, sv * hv_)), Vector((0, ye + hu_ * kk, sv * hv_))]
+        R3 = rot(yw_)
+        prim(wall, [Vector((cx, 0, cz)) + R3 @ v for v in tri], [(0, 1, 2)], tint(0.04))
+
+
+t0 = 0
+for b in D["B"]:
+    try:
+        house(b)
+    except Exception as ex:
+        print("house fail", b["k"], ex)
+print("houses done")
+
+
+# ------------------------------------------------------------------ 석축(돌쌓기 줄)
+def pieces(L, src):
+    out = []
+    for q in L:
+        P = np.array(q["p"], float)
+        a = (P[0] + P[3]) / 2; b_ = (P[1] + P[2]) / 2; half = float(np.linalg.norm(P[0] - P[3]) / 2)
+        if np.linalg.norm(b_ - a) < 0.05: continue
+        out.append(dict(a=a, b=b_, half=half, y0=q["y"], top=q["y"] + q["h"], src=src))
+    return out
+
+
+WALLP = pieces(D["walls"], "seokchuk")
+HS = pieces(D["hstone"], "hand")
+SLAB = []   # 벽이 아닌 돌(바닥·덮개·디딤돌·보)
+for p in HS:
+    L = float(np.linalg.norm(p["b"] - p["a"]))
+    if p["half"] <= 0.32 and p["top"] - p["y0"] >= 0.45: WALLP.append(p)
+    else: SLAB.append(p)
+
+
+def chains(ps):
+    ps = list(ps); used = [False] * len(ps); out = []
+    ends = {}
+    for i, p in enumerate(ps):
+        ends.setdefault((round(p["a"][0] * 2), round(p["a"][1] * 2)), []).append(i)
+    for i in range(len(ps)):
+        if used[i]: continue
+        ch = [i]; used[i] = True; cur = ps[i]
+        while True:
+            k = (round(cur["b"][0] * 2), round(cur["b"][1] * 2)); nxt = None
+            for dk0 in (-1, 0, 1):
+                for dk1 in (-1, 0, 1):
+                    for j in ends.get((k[0] + dk0, k[1] + dk1), ()):
+                        if not used[j] and np.linalg.norm(ps[j]["a"] - cur["b"]) < 0.35 and abs(ps[j]["half"] - cur["half"]) < 0.06 and ps[j]["src"] == cur["src"]:
+                            nxt = j; break
+                    if nxt is not None: break
+                if nxt is not None: break
+            if nxt is None: break
+            used[nxt] = True; ch.append(nxt); cur = ps[nxt]
+        out.append([ps[j] for j in ch])
+    return out
+
+
+def underground(x, z):   # 숨은 방·굴 안(햇빛 없음): 풀·담쟁이·물구멍 안 둠
+    for rm in HAND.get("rooms", []):
+        x0, x1, z0, z1 = rm["rect"]
+        if x0 - 0.6 <= x <= x1 + 0.6 and z0 - 0.6 <= z <= z1 + 0.6: return True
+    for tn in HAND.get("tunnels", []) + HAND.get("basements", []):
+        P = np.array(tn["p"], float)
+        for a, b in zip(P[:-1], P[1:]):
+            d = b - a; L = float(np.linalg.norm(d)); t = max(0.0, min(1.0, float(np.dot([x, z] - a, d)) / (L * L + 1e-9)))
+            if np.linalg.norm(a + d * t - [x, z]) < tn["w"] / 2 + 0.6: return True
+    return False
+
+
+COURSE = [0.30, 0.26, 0.34]
+def masonry_run(run, side):
+    """한 줄(이어진 토막들)의 한쪽 면에 돌쌓기. 윗선은 토막 높이를 고르게 이은 비탈(계단식 아님)."""
+    pts = [run[0]["a"]] + [p["b"] for p in run]
+    half = run[0]["half"]
+    seg = []; s = 0.0
+    for p in run:
+        d = p["b"] - p["a"]; L = float(np.linalg.norm(d)); t = d / L; n = np.array([-t[1], t[0]]) * side
+        seg.append((s, s + L, p["a"], t, n, p)); s += L
+    Ltot = s
+    tops = np.array([p["top"] for p in run]); bots = np.array([p["y0"] for p in run])
+    k = 2 if len(tops) > 4 else 0
+    sm = np.convolve(np.pad(tops, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="valid") if k else tops
+    mids = np.array([(a + b) / 2 for a, b, *_ in seg])
+    def top(u): return float(np.interp(u, mids, sm))
+    def bot(u): return float(np.interp(u, mids, bots))
+    def at(u):
+        for (a0, a1, pa, t, n, p) in seg:
+            if u <= a1 or (a0, a1) == seg[-1][:2]:
+                q = pa + t * (u - a0); return q, t, n
+    # 노출 판단: 바깥 땅이 윗선보다 0.4 m 넘게 낮은 토막만
+    exp_ = []
+    for (a0, a1, pa, t, n, p) in seg:
+        q = pa + t * ((a1 - a0) / 2) + n * (half + 0.8)
+        exp_.append(hg(float(q[0]), float(q[1])) < p["top"] - 0.4)
+    if not any(exp_): return 0
+    ybase = math.floor(min(bots) / 0.9) * 0.9
+    stoneK = "stone"
+    nst = 0
+    y = ybase; row = 0
+    while y < max(sm) - 0.06:
+        h = COURSE[row % 3]
+        u = -R.uniform(0.1, 0.45) if row % 2 else 0.0
+        while u < Ltot:
+            Ls = R.uniform(0.45, 0.85); ua, ub = max(u, 0.0), min(u + Ls, Ltot); u += Ls
+            if ub - ua < 0.12: continue
+            um = (ua + ub) / 2
+            si = min(int(np.searchsorted([sg[1] for sg in seg], um)), len(seg) - 1)
+            if not exp_[si]: continue
+            tp = min(top(ua + 0.03), top(ub - 0.03))
+            if y + 0.09 > tp or y + h < bot(um) - 0.05: continue
+            hh = min(h, tp - y)
+            q, t, n = at(um)
+            dep = min(0.4, 2 * half)                       # 얇은 벽은 돌 깊이도 벽 두께 안에서
+            c = (float(q[0] + n[0] * (half - dep / 2 + R.uniform(-0.015, 0.015))), y + hh / 2, float(q[1] + n[1] * (half - dep / 2)))
+            rr = rot(yaw_of(t[0], t[1])) @ Matrix.Rotation(R.uniform(-0.015, 0.015), 3, 'Z')
+            box(stoneK, c, (ub - ua - 0.022, hh * R.uniform(0.9, 1.0) - 0.022, dep), rr, tint(0.1, R.uniform(-0.03, 0.04)))
+            nst += 1
+        y += h; row += 1
+    # 속 채움(줄눈), 갓돌, 물구멍, 틈 풀
+    for i, (a0, a1, pa, t, n, p) in enumerate(seg):
+        if not exp_[i]: continue
+        L = a1 - a0; qm = pa + t * (L / 2); tp = (top(a0) + top(a1)) / 2
+        dark = underground(float(qm[0]), float(qm[1]))
+        box("mortar", (float(qm[0]), (p["y0"] + tp) / 2, float(qm[1])), (L + 0.02, tp - p["y0"], max(0.05, 2 * half - 0.05)), rot(yaw_of(t[0], t[1])))   # 줄눈 속: 벽 두께 안
+        # 갓돌: 윗선 비탈 따라 기움
+        ya, yb_ = top(a0), top(a1)
+        cw = min(0.5, 2 * half + 0.08)
+        cap = (float(qm[0] + n[0] * (half + 0.04 - cw / 2)), (ya + yb_) / 2 + 0.06, float(qm[1] + n[1] * (half + 0.04 - cw / 2)))
+        box("stone_cut", cap, (math.hypot(L, yb_ - ya) + 0.01, 0.12, cw), rot(yaw_of(t[0], t[1])) @ Matrix.Rotation(math.atan2(yb_ - ya, L), 3, 'Z'), tint(0.05))
+        if not dark and tp - p["y0"] > 1.6 and int(a0) % 3 == 0:
+            g = hg(float(qm[0] + n[0] * (half + 0.8)), float(qm[1] + n[1] * (half + 0.8)))
+            cyl("pipe", (float(qm[0] + n[0] * (half - 0.3)), g + 0.45, float(qm[1] + n[1] * (half - 0.3))), (float(n[0]), -0.05, float(n[1])), 0.42, 0.05, n=10, caps=False)
+        if not dark and R.random() < 0.55:   # 틈 풀
+            u = R.uniform(0, L); q = pa + t * u
+            yy = R.choice([hg(float(q[0] + n[0] * (half + 0.3)), float(q[1] + n[1] * (half + 0.3))), R.uniform(p["y0"], tp)])
+            tuft("grass_blade", (float(q[0] + n[0] * (half + 0.01)), yy, float(q[1] + n[1] * (half + 0.01))), h=R.uniform(0.15, 0.35), n=R.randint(4, 9))
+    # 담쟁이: 몇 줄에만, 윗선에서 아래로
+    if Ltot > 4 and R.random() < 0.22 and not underground(float(pts[0][0]), float(pts[0][1])):
+        u0 = R.uniform(0, Ltot - 3); w = R.uniform(1.5, min(5.0, Ltot - u0))
+        for k in range(int(w / 0.6)):
+            u = u0 + k * 0.6; q, t, n = at(u); tp = top(u); hang = R.uniform(0.6, min(2.5, tp - bot(u)))
+            cc = (float(q[0] + n[0] * (half + 0.06)), tp - hang / 2, float(q[1] + n[1] * (half + 0.06)))
+            leafcards("card_leaf", cc, (0.35, hang / 2, 0.08), int(70 * hang), leafcol((0.75, 0.95, 0.62), 0.35), size=0.08, seed=u)
+    return nst
+
+
+nst = 0
+CH_ = chains(WALLP)
+for run in CH_:
+    for side in (1, -1):
+        nst += masonry_run(run, side)
+print("walls: runs", len(CH_), "stones", nst)
+for p in SLAB:   # 바닥·덮개·디딤돌: 다듬은 돌 판
+    d = p["b"] - p["a"]; L = float(np.linalg.norm(d)); t = d / L; m_ = (p["a"] + p["b"]) / 2
+    box("stone_cut", (float(m_[0]), (p["y0"] + p["top"]) / 2, float(m_[1])), (L, p["top"] - p["y0"], 2 * p["half"]), rot(yaw_of(t[0], t[1])), tint(0.06))
+
+
+# ------------------------------------------------------------------ 계단: 디딤돌(코 모서리·닳은 자국) + 손잡이
+def treads(L):
+    for q in L:
+        P = np.array(q["p"], float); a = (P[0] + P[3]) / 2; b_ = (P[1] + P[2]) / 2; half = float(np.linalg.norm(P[0] - P[3]) / 2)
+        d = b_ - a; Ln = float(np.linalg.norm(d))
+        if Ln < 0.02: continue
+        t = d / Ln; m_ = (a + b_) / 2; top = q["y"] + q["h"]; rr = rot(yaw_of(t[0], t[1]))
+        box("stone_cut", (float(m_[0]), top - 0.09, float(m_[1])), (Ln + 0.03, 0.18, 2 * half), rr, tint(0.06))
+        box("stone", (float(m_[0]), (q["y"] + top - 0.18) / 2, float(m_[1])), (Ln, top - 0.18 - q["y"], 2 * half - 0.02), rr, tint(0.08))
+        box("worn", (float(m_[0]), top + 0.002, float(m_[1])), (Ln * 0.8, 0.003, half * 0.9), rr)   # 가운데 닳은 자국
+treads(D["hstep"])
+
+
+def handrail(pts3, side_off, posts=1.6, h=0.9):
+    pts3 = [Vector(p) for p in pts3]
+    for a, b in zip(pts3[:-1], pts3[1:]):
+        d = b - a; dh = Vector((d.x, 0, d.z))
+        if dh.length < 1e-3: continue
+        n = Vector((-dh.z, 0, dh.x)).normalized() * side_off
+        A_, B_ = a + n + Vector((0, h, 0)), b + n + Vector((0, h, 0))
+        cyl("metal_dark", A_, B_ - A_, (B_ - A_).length, 0.024, n=8)
+        k = max(1, int(dh.length / posts))
+        for i in range(k + 1):
+            p = a.lerp(b, i / k) + n
+            cyl("metal_dark", p - Vector((0, 0.1, 0)), (0, 1, 0), h + 0.1, 0.022, n=6)
+
+
+def stair_polyline(st):
+    P = np.array(st["p"], float); y = st["y"]
+    return [(float(p[0]), float(yy), float(p[1])) for p, yy in zip(P, y)]
+for st in HAND.get("stairs", []) + HAND.get("cuts", []):
+    handrail(stair_polyline(st), st["w"] / 2 - 0.12)
+
+# 마을 곳곳 계단 길(지형 비탈) → 17 cm 단 디딤돌
+nsteps = 0
+for rd in D["roads"]:
+    if rd["kind"] != "stairs" or not rd.get("h") or len(rd["pts"]) < 2: continue
+    P = np.array(rd["pts"], float); hh = np.array(rd["h"], float)
+    cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    if cs[-1] < 1.0: continue
+    s = np.arange(0, cs[-1], 0.05); xs = np.interp(s, cs, P[:, 0]); zs = np.interp(s, cs, P[:, 1])
+    ys = np.array([hg(x, z) for x, z in zip(xs, zs)])
+    rise = 0.17; lev = np.round(ys / rise) * rise; k0 = 0; w = rd["w"]
+    for k in range(1, len(s)):
+        if lev[k] != lev[k0] or k == len(s) - 1:
+            d = np.array([xs[k] - xs[k0], zs[k] - zs[k0]]); Ln = float(np.linalg.norm(d))
+            if Ln > 0.05:
+                t = d / Ln; m_ = ((xs[k] + xs[k0]) / 2, (zs[k] + zs[k0]) / 2); top = max(lev[k0], lev[k]) + 0.02
+                rr = rot(yaw_of(t[0], t[1]))
+                box("concrete" if rd.get("name", "").find("石") < 0 else "stone_cut", (m_[0], top - 0.25, m_[1]), (Ln + 0.04, 0.5, w), rr, tint(0.05))
+                nsteps += 1
+            k0 = k
+    if cs[-1] > 3 and w <= 3.0:
+        handrail([(float(x), hg(x, z), float(z)) for x, z in zip(xs[::20], zs[::20])], w / 2 - 0.1)
+print("town steps", nsteps)
+
+
+# ------------------------------------------------------------------ 다리: 판석 3장 + 기둥·난간
+for br in HAND.get("bridges", []):
+    a, b_ = np.array(br["p"][0], float), np.array(br["p"][1], float); y = br["y"]; d = b_ - a; L = float(np.linalg.norm(d)); t = d / L
+    n = np.array([-t[1], t[0]]); rr = rot(yaw_of(t[0], t[1]))
+    for i, o in enumerate((-1, 0, 1)):
+        c = (a + b_) / 2 + n * o * br["w"] / 3
+        box("stone_cut", (float(c[0]), y - 0.13, float(c[1])), (L + 0.3, 0.26, br["w"] / 3 - 0.02), rr, tint(0.07))
+    for side in (1, -1):
+        for u in (0.15, L / 2, L - 0.15):
+            p = a + t * u + n * side * (br["w"] / 2 - 0.1)
+            box("stone_cut", (float(p[0]), y + 0.35, float(p[1])), (0.2, 0.7, 0.2), rr, tint(0.05))
+        p = a + t * (L / 2) + n * side * (br["w"] / 2 - 0.1)
+        box("stone_cut", (float(p[0]), y + 0.62, float(p[1])), (L, 0.12, 0.14), rr, tint(0.05))
+
+
+# ------------------------------------------------------------------ 굴: 둥근 천장 + 개울 쪽 돌 테두리 / 방: 들보·마루판
+for tn in HAND.get("tunnels", []):
+    P = np.array(tn["p"], float); top = max(tn["y"]) + tn["h"]; hw = tn["w"] / 2
+    for i in range(len(P) - 1):
+        a, b_ = P[i], P[i + 1]; d = b_ - a; L = float(np.linalg.norm(d)); t = d / L; n = np.array([-t[1], t[0]])
+        rr = rot(yaw_of(t[0], t[1]))
+        spring = top - 0.45
+        for k in range(7):            # 반원 띠(돌 7조각) — 0.5 m 마다
+            th0, th1 = math.pi * k / 7, math.pi * (k + 1) / 7; thm = (th0 + th1) / 2
+            ox, oy = math.cos(thm) * hw, math.sin(thm) * 0.45
+            for u in np.arange(0.25, L, 0.5):
+                q = a + t * u + n * ox
+                box("stone", (float(q[0]), spring + oy + 0.06, float(q[1])), (0.48, 0.12, hw * math.pi / 7 + 0.02),
+                    rr @ Matrix.Rotation(-(thm - math.pi / 2), 3, 'X'), tint(0.1))
+    # 끝(개울 쪽) 돌 테두리
+    a, b_ = P[-2], P[-1]; d = b_ - a; t = d / np.linalg.norm(d); n = np.array([-t[1], t[0]]); y0 = tn["y"][-1]
+    rr = rot(yaw_of(n[0], n[1]))
+    ra = hw + 0.17; spring = top - ra; NA = 11          # 반원 테두리: 쐐기돌 11개(가운데 이맛돌 조금 크게)
+    for k in range(NA):
+        th = math.pi * (k + 0.5) / NA
+        q = b_ + t * 0.25 + n * math.cos(th) * ra
+        big = 1.25 if k == NA // 2 else 1.0
+        box("stone_cut", (float(q[0]), spring + math.sin(th) * ra, float(q[1])), (math.pi * ra / NA - 0.015, 0.34 * big, 0.5), rr @ Matrix.Rotation(th - math.pi / 2, 3, 'Z'), tint(0.06))
+    for side in (1, -1):
+        q = b_ + t * 0.25 + n * side * ra
+        box("stone_cut", (float(q[0]), (y0 + spring) / 2, float(q[1])), (0.34, spring - y0, 0.5), rr, tint(0.06))
+for rm in HAND.get("rooms", []):
+    x0, x1, z0, z1 = rm["rect"]; y = rm["y"]; top = y + rm["h"]
+    xs = np.arange(x0 + 0.4, x1 - 0.2, 0.9)
+    for x in xs:
+        box("wood_dark", (float(x), top - 0.09, (z0 + z1) / 2), (0.14, 0.18, z1 - z0 + 0.3), None, tint(0.06))
+    box("wood_dark", ((x0 + x1) / 2, top - 0.25, (z0 + z1) / 2), (x1 - x0 + 0.3, 0.16, 0.16), None)
+    z = z0 + 0.06
+    while z < z1:
+        box("wood", ((x0 + x1) / 2, y + 0.015, z + 0.09), (x1 - x0 - 0.02, 0.03, 0.175), None, tint(0.1, 0.03))
+        z += 0.18
+
+
+# ------------------------------------------------------------------ 개울 돌 수로 바닥: 매끈한 바닥 + 자갈 + 큰 돌 + 보 턱
+HC = D.get("hch", [])
+if HC:
+    C = np.array(HC, float)
+    Dd = np.gradient(C[:, :2], axis=0); Dd /= (np.linalg.norm(Dd, axis=1, keepdims=True) + 1e-9); Nn = np.c_[-Dd[:, 1], Dd[:, 0]]
+    w = C[0, 3]
+    vs, fs = [], []
+    for k in range(len(C)):
+        for s_ in (-1, 1):
+            q = C[k, :2] + Nn[k] * s_ * (w / 2 + 0.05)
+            vs.append((float(q[0]), float(C[k, 2]) + 0.03, float(q[1])))
+        if k:
+            o = 2 * k; fs.append((o - 2, o - 1, o + 1, o))
+    prim("pebble", vs, fs, (0.8, 0.78, 0.72))
+    for k in range(len(C) - 1):
+        if C[k + 1, 2] != C[k, 2]:   # 보 턱: 다듬은 돌
+            q = C[k, :2]; t = Dd[k]
+            box("stone_cut", (float(q[0]), max(C[k, 2], C[k + 1, 2]) - 0.1, float(q[1])), (0.35, 0.28, w + 0.1), rot(yaw_of(t[0], t[1])), tint(0.06))
+    for i in range(int(len(C) * 6)):
+        k = R.randrange(len(C)); q = C[k, :2] + Nn[k] * R.uniform(-w / 2 + 0.1, w / 2 - 0.1) + Dd[k] * R.uniform(-0.25, 0.25)
+        s_ = R.uniform(0.04, 0.11)
+        blob("pebble", (float(q[0]), C[k, 2] + 0.03 + s_ * 0.3, float(q[1])), (s_ * 1.3, s_ * 0.6, s_), sub=1, rough=0.25, seed=i, col=tint(0.15))
+    for i in range(int(len(C) / 2.5)):
+        k = R.randrange(len(C)); q = C[k, :2] + Nn[k] * R.choice([-1, 1]) * R.uniform(0.4, w / 2 - 0.1)
+        s_ = R.uniform(0.18, 0.35)
+        blob("stone", (float(q[0]), C[k, 2] + s_ * 0.35, float(q[1])), (s_ * 1.2, s_ * 0.7, s_), sub=2, rough=0.25, seed=i * 7, col=tint(0.12))
+    for k in range(0, len(C), 2):   # 둑 위 풀
+        for s_ in (-1, 1):
+            q = C[k, :2] + Nn[k] * s_ * (w / 2 + R.uniform(0.6, 1.6))
+            tuft("grass_blade", (float(q[0]), hg(float(q[0]), float(q[1])), float(q[1])), h=R.uniform(0.25, 0.55), n=R.randint(6, 12))
+
+
+# ------------------------------------------------------------------ 전봇대·전선·가로등 / 쓰레기 두는 곳
+def pole(x, z, y, h=9.0, lamp=False, lampdir=(1, 0)):
+    cyl("concrete_pole", (x, y - 0.3, z), (0, 1, 0), h + 0.3, 0.17, 0.12, n=10)
+    box("stripe", (x, y + 1.3, z), (0.36, 1.8, 0.36))
+    tops = []
+    for yy in (y + h - 0.6, y + h - 1.4):
+        box("metal_dark", (x, yy, z), (1.4, 0.08, 0.08), rot(yaw_of(*lampdir)))
+        for dx in (-0.55, 0.55):
+            tops.append(Vector((x + lampdir[0] * dx, yy + 0.18, z + lampdir[1] * dx)))
+    if lamp:
+        a = Vector((x, y + 5.0, z)); d = Vector((lampdir[1], 0.15, -lampdir[0]))
+        cyl("metal_dark", a, d, 0.9, 0.025, n=6)
+        e = a + d.normalized() * 0.9
+        box("metal_light", e, (0.34, 0.07, 0.14), rot(yaw_of(lampdir[1], -lampdir[0])))
+        box("lamp", e - Vector((0, 0.04, 0)), (0.28, 0.02, 0.1), rot(yaw_of(lampdir[1], -lampdir[0])))
+    return tops
+
+
+npole = 0; ngarb = 0
+for rd in D["roads"]:
+    if rd["kind"] not in ("street", "kaido", "lane", "shotengai", "sando", "alley") or len(rd["pts"]) < 2: continue
+    P = np.array(rd["pts"], float); cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    if cs[-1] < 20: continue
+    side = R.choice([-1, 1]); prev = None
+    for s in np.arange(R.uniform(3, 15), cs[-1], R.uniform(26, 34)):
+        x, z = np.interp(s, cs, P[:, 0]), np.interp(s, cs, P[:, 1])
+        x2, z2 = np.interp(min(s + 0.5, cs[-1]), cs, P[:, 0]), np.interp(min(s + 0.5, cs[-1]), cs, P[:, 1])
+        t = np.array([x2 - x, z2 - z]); t /= (np.linalg.norm(t) + 1e-9); n = np.array([-t[1], t[0]]) * side
+        q = np.array([x, z]) + n * (rd["w"] / 2 + 0.35)
+        if in_bldg(float(q[0]), float(q[1]), 0.3): prev = None; continue
+        y = hg(float(q[0]), float(q[1]))
+        tops = pole(float(q[0]), float(q[1]), y, lamp=(npole % 2 == 0), lampdir=(float(t[0]), float(t[1])))
+        if prev is not None and (tops[0] - prev[0]).length < 45:
+            for a_, b_ in zip(prev, tops): wire(a_, b_, 0.45, n=10)
+        prev = tops; npole += 1
+        if rd["kind"] in ("lane", "alley", "street") and R.random() < 0.25:   # 쓰레기 두는 곳: 그물 우리 + 봉투
+            g = np.array([x, z]) + n * (rd["w"] / 2 + 1.4) + t * 2.0
+            if not in_bldg(float(g[0]), float(g[1]), 0.8):
+                gy = hg(float(g[0]), float(g[1])); rr = rot(yaw_of(t[0], t[1]))
+                box("metal_light", (float(g[0]), gy + 0.5, float(g[1])), (1.6, 1.0, 0.9), rr, (0.35, 0.55, 0.4))
+                for i in range(R.randint(2, 5)):
+                    o = t * R.uniform(-0.6, 0.6) + n * R.uniform(-0.3, 0.3)
+                    blob("bag", (float(g[0] + o[0]), gy + 0.2, float(g[1] + o[1])), (0.22, 0.2, 0.2), sub=1, rough=0.2, seed=i, col=R.choice([(1, 1, 1), (0.9, 0.95, 1.0), (0.8, 0.85, 1.0)]))
+                ngarb += 1
+print("poles", npole, "garbage", ngarb)
+
+
+# ------------------------------------------------------------------ 나무: 장면 안 몇 그루 + 마을 뜰나무
+def kaki_col(c):
+    n = noise.noise(c * 0.8)
+    return (1.0 + 0.2 * n, 0.55 + 0.25 * n, 0.25)
+trees = [((61.6, 16.0, 90.0), 5.5, (2.2, 2.0, 2.2), "leaf_autumn", 46, kaki_col),     # 다이쇼 집 옆 감나무
+         ((78.5, 21.5, 104.0), 9.0, (3.4, 3.0, 3.4), "leaf", 0, None)]                 # 윗단 느티
+for (bp, ht, cr, lf, fr, cf) in trees:
+    tree(bp, ht, cr, leaf=lf, nblob=10, trunk_r=0.16, fruit=fr, seed=bp[0], colfn=cf or leafcol((0.62, 0.8, 0.45), 0.35), cards=200)
+ntree = 0
+for b in D["B"]:
+    if ntree >= 40 or b["k"] not in ("house", "slope_house", "backhouse") or R.random() > 0.18: continue
+    P = np.array(b["p"], float); c = P.mean(0)
+    for _ in range(6):
+        q = c + np.array([R.uniform(-1, 1), R.uniform(-1, 1)]) * 7
+        if not in_bldg(float(q[0]), float(q[1]), 1.5) and road_dist(float(q[0]), float(q[1])) > 1.5:
+            y = hg(float(q[0]), float(q[1]))
+            tree((float(q[0]), y, float(q[1])), R.uniform(4, 7), (1.6, 1.5, 1.6), leaf="leaf", nblob=7, trunk_r=0.1, seed=ntree * 3.3,
+                 colfn=leafcol((0.6, 0.78, 0.45), 0.35), sub=1, cards=90 if near_focus(*q) else 0)
+            ntree += 1; break
+print("trees", ntree)
+
+export(OUT, bevel=False, tile=64.0)
