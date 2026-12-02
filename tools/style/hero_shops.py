@@ -257,11 +257,12 @@ def shop_cha(b):
     지붕: 평입 기와, 앞 처마 깊게(1 m) — 2층 벽에서 내민 腕木 셋이 出桁(앞 도리)을 받침. 옆벽: 아래 그을린 삼나무 판, 위 회벽."""
     G = _hero_frame(b); f0 = G["front"]; r = rot(G["yaw"])
     cx, cz, hu, hv = G["cx"], G["cz"], G["hu"], G["hv"]
-    DEP, ROOM = 0.6, 1.5
+    DEP = 0.6
     f = Face((f0.c[0] - f0.n[0] * DEP, f0.c[1] - f0.n[1] * DEP), f0.t, f0.n, f0.L)              # 1층 가게 앞 선
     L = f0.L
     alongU = abs(f0.n[0] * G["U"][0] + f0.n[1] * G["U"][1]) > 0.7
     full = 2 * hu if alongU else 2 * hv
+    ROOM = max(1.5, min(full - DEP - 1.0, 4.6))                                                   # 걸어 들어가는 가게 방 깊이
     y0 = b["y"]; yb = y0 + 0.25
     f1, f2 = 3.0, 2.5; yo = yb + 2.7; ye = yb + f1 + f2
     gmin = min(hg(*(cx + G["U"][0] * su * hu + G["V"][0] * sv * hv, cz + G["U"][1] * su * hu + G["V"][1] * sv * hv)) for su in (-1, 1) for sv in (-1, 1))
@@ -274,36 +275,83 @@ def shop_cha(b):
     # 옆벽 아래 그을린 판 띠가 1층 앞까지(들인 자리 양옆 벽)
     for su in (-1, 1):
         fb(f, "wood_dark2", su * (L / 2 - 0.06), yb + f1 / 2, (DEP - ROOM) / 2 + 0.0, 0.12, f1, DEP + ROOM)
-    # ---- 가게 방(깊이 ROOM): 바닥 土間, 천장, 뒤 선반
-    fb(f, "concrete", 0, yb - 0.02, -ROOM / 2, L - 0.24, 0.04, ROOM, (0.75, 0.73, 0.7))
-    fb(f, "wood", 0, yo - 0.02, -ROOM / 2 + DEP / 2, L - 0.24, 0.04, ROOM + DEP, (0.7, 0.55, 0.4))  # 천장 판
-    fb(f, "shikkui", 0, yb + 1.35, -ROOM + 0.01, L - 0.24, 2.7, 0.02, (0.92, 0.9, 0.85))
-    for k, sy in enumerate((0.55, 1.05, 1.55, 2.05)):                                            # 선반 + 찻통·차 상자
-        fb(f, "wood", 0, yb + sy, -ROOM + 0.2, L - 0.4, 0.03, 0.36, (0.62, 0.48, 0.34))
-        uu = -L / 2 + 0.35
-        while uu < L / 2 - 0.4:
+    # ---- 가게 방(깊이 ROOM, 걸어 들어감): 土間 + 뒤쪽 다다미 帳場(높이 40 cm), 옆벽 선반, 판매대, 차 볶는 화로
+    iw = L - 0.24; PL = 1.4                                                                       # 안 폭, 帳場 깊이
+    print(f"[cha] L={L:.2f} full={full:.2f} ROOM={ROOM:.2f} y0={y0:.2f} yb={yb:.2f} room_c={[round(v, 2) for v in f.P(0, yb, -ROOM / 2)]}")
+    fb(f, "concrete", 0, yb - 0.02, -ROOM / 2, iw, 0.04, ROOM, (0.62, 0.6, 0.56))                  # 土間(다진 흙빛)
+    fb(f, "wood", 0, yo - 0.02, -ROOM / 2 + DEP / 2, iw, 0.04, ROOM + DEP, (0.55, 0.42, 0.3))      # 천장 판
+    for k in range(int(ROOM / 0.9) + 1):                                                           # 천장 들보
+        fb(f, "wood_dark", 0, yo - 0.1, -0.3 - k * 0.9, iw, 0.12, 0.1)
+    fb(f, "shikkui", 0, yb + 1.35, -ROOM + 0.01, iw, 2.7, 0.02, (0.9, 0.87, 0.8))                  # 뒤 회벽
+    for su in (-1, 1):                                                                             # 옆 안벽: 아래 판, 위 회벽
+        sx0 = su * (iw / 2 - 0.01)
+        fb(f, "wood", sx0, yb + 0.5, -ROOM / 2, 0.02, 1.0, ROOM, (0.5, 0.38, 0.27))
+        fb(f, "shikkui", sx0, yb + 1.85, -ROOM / 2, 0.02, 1.7, ROOM, (0.9, 0.87, 0.8))
+    # 帳場: 다다미 단(上がり框) + 帳場格子 + 화로 + 방석 + 쌓은 茶箱
+    po = -ROOM + PL / 2
+    fb(f, "wood", 0, yb + 0.2, po, iw, 0.4, PL, (0.45, 0.33, 0.22))
+    fb(f, "tatami", 0, yb + 0.405, po, iw - 0.1, 0.01, PL - 0.06)
+    fb(f, "wood_dark", 0, yb + 0.37, -ROOM + PL + 0.03, iw, 0.07, 0.09)                             # 上がり框
+    fb(f, "wood", 0, yb + 0.17, -ROOM + PL + 0.2, 1.6, 0.06, 0.3, (0.5, 0.38, 0.26))                # 踏み石 대신 디딤판
+    for i in range(5):                                                                             # 帳場格子(낮은 칸막이)
+        fb(f, "wood_dark", 0.4 + i * 0.25, yb + 0.7, -ROOM + PL - 0.25, 0.025, 0.55, 0.025)
+    fb(f, "wood_dark", 0.9, yb + 0.98, -ROOM + PL - 0.25, 1.05, 0.03, 0.04)
+    fb(f, "wood", 0.9, yb + 0.55, -ROOM + PL - 0.6, 0.9, 0.28, 0.45, (0.45, 0.3, 0.2))              # 낮은 책상
+    fb(f, "cloth", 0.9, yb + 0.43, -ROOM + PL - 1.05, 0.5, 0.05, 0.5, (0.5, 0.22, 0.18))            # 방석
+    cyl("pot", f.P(-0.5, yb + 0.41, -ROOM + 0.7), (0, 1, 0), 0.32, 0.22, n=16, col=(0.4, 0.3, 0.22))   # 화로(火鉢)
+    cyl("metal_dark", f.P(-0.5, yb + 0.73, -ROOM + 0.7), (0, 1, 0), 0.2, 0.09, 0.07, n=12)           # 쇠 주전자
+    for j in range(3):
+        fb(f, "wood", -iw / 2 + 0.35, yb + 0.6 + j * 0.42, -ROOM + 0.3, 0.5, 0.4, 0.42, (0.85, 0.75, 0.55))   # 茶箱 쌓음
+    # 옆벽 선반(왼쪽 안벽): 찻통·차 상자
+    shu = -iw / 2 + 0.2; sd = ROOM - PL - 0.3
+    for k, sy in enumerate((0.5, 1.0, 1.5, 2.0)):
+        fb(f, "wood", shu, yb + sy, -0.3 - sd / 2, 0.36, 0.03, sd, (0.62, 0.48, 0.34))
+        oo = -0.45
+        while oo > -0.3 - sd + 0.2:
             if R.random() < 0.3:
-                w_ = R.uniform(0.3, 0.45); fb(f, "wood", uu + w_ / 2, yb + sy + 0.17, -ROOM + 0.2, w_, 0.32, 0.3, (0.85, 0.75, 0.55))   # 차 상자(茶箱)
-                uu += w_ + 0.05
+                w_ = R.uniform(0.3, 0.42); fb(f, "wood", shu, yb + sy + 0.17, oo - w_ / 2, 0.3, 0.32, w_, (0.85, 0.75, 0.55))
+                oo -= w_ + 0.05
             else:
                 rad = R.uniform(0.06, 0.09); hh = R.uniform(0.16, 0.26)
-                cyl("metal_light", f.P(uu + rad, yb + sy + 0.015, -ROOM + 0.2), (0, 1, 0), hh, rad, n=12,
-                    col=R.choice([(0.25, 0.35, 0.25), (0.55, 0.15, 0.12), (0.15, 0.15, 0.18), (0.75, 0.65, 0.35)]))   # 찻통
-                uu += 2 * rad + 0.05
-    fb(f, "wood", -0.6, yb + 0.45, -0.55, 1.8, 0.9, 0.5, (0.55, 0.4, 0.28))                       # 판매대
-    for i in range(4):
-        cyl("porcelain", f.P(-1.3 + i * 0.45, yb + 0.9, -0.55), (0, 1, 0), 0.22, 0.1, n=12, col=(0.9, 0.88, 0.82))   # 차 항아리
-    fb(f, "lamp", 0.2, yo - 0.25, -0.7, 0.12, 0.14, 0.12)                                        # 백열등
-    HERO_LIGHTS.append(dict(pos=list(f.P(0.2, yo - 0.4, -0.6)), color="#ffcf96", range=3.4, energy=1.1, shadow=False))
+                cyl("metal_light", f.P(shu, yb + sy + 0.015, oo - rad), (0, 1, 0), hh, rad, n=12,
+                    col=R.choice([(0.25, 0.35, 0.25), (0.55, 0.15, 0.12), (0.15, 0.15, 0.18), (0.75, 0.65, 0.35)]))
+                oo -= 2 * rad + 0.05
+    for su in (-1, 1):
+        fb(f, "wood_dark", shu, yb + 1.12, -0.3 - (sd / 2) * (1 + su) + 0.03 * su, 0.36, 2.2, 0.04)  # 선반 옆판
+    # 판매대(오른쪽 안, 격자창 앞): 유리 덮은 나무 진열대 + 항아리·저울
+    cu = iw / 2 - 0.45; co = -1.3; cl = min(2.2, ROOM - PL - 1.0)
+    fb(f, "wood", cu, yb + 0.42, co - cl / 2 + 0.6, 0.7, 0.84, cl, (0.5, 0.36, 0.24))
+    fb(f, "glass_clear", cu, yb + 0.86, co - cl / 2 + 0.6, 0.68, 0.01, cl - 0.04)
+    for i in range(int(cl / 0.45)):
+        cyl("porcelain", f.P(cu - 0.1, yb + 0.87, co + 0.35 - i * 0.45), (0, 1, 0), 0.24, 0.1, n=12, col=(0.9, 0.88, 0.82))   # 차 항아리
+    fb(f, "metal_light", cu + 0.15, yb + 0.92, co + 0.4, 0.22, 0.1, 0.18, (0.6, 0.55, 0.4))           # 저울
+    # 차 볶는 화로(焙炉): 가운데 뒤쪽, 숯불 위 종이 바른 나무틀
+    ru, ro = -0.2, -ROOM + PL + 0.75
+    fb(f, "stone_cut", ru, yb + 0.35, ro, 0.9, 0.7, 0.6, (0.6, 0.55, 0.5))
+    fb(f, "wood", ru, yb + 0.78, ro, 0.95, 0.16, 0.65, (0.55, 0.4, 0.28))
+    fb(f, "cloth", ru, yb + 0.86, ro, 0.85, 0.01, 0.55, (0.8, 0.7, 0.5))
+    fb(f, "cloth", ru, yb + 0.875, ro, 0.6, 0.02, 0.38, (0.25, 0.3, 0.12))                             # 볶는 찻잎
+    HERO_LIGHTS.append(dict(pos=list(f.P(ru, yb + 0.5, ro + 0.35)), color="#ff8a3c", range=1.2, energy=0.6, shadow=False))   # 숯불
+    # 백열등 셋
+    for k, oo in enumerate((-0.6, -ROOM / 2, -ROOM + 0.8)):
+        fb(f, "wire", 0.2, yo - 0.25, oo, 0.01, 0.3, 0.01)
+        cyl("lamp", f.P(0.2, yo - 0.5, oo), (0, 1, 0), 0.12, 0.07, 0.04, n=10)
+        cyl("porcelain", f.P(0.2, yo - 0.42, oo), (0, 1, 0), 0.05, 0.2, 0.03, n=12, col=(0.95, 0.95, 0.92))   # 흰 법랑 갓
+        HERO_LIGHTS.append(dict(pos=list(f.P(0.2, yo - 0.6, oo)), color="#ffcf96", range=3.6, energy=1.2 if k else 1.0, shadow=False))
     # ---- 1층 앞: 유리 미닫이 넷(왼쪽) + 내민 격자(오른쪽)
     gw = L - 0.24; lw = 1.35; dw = gw - lw
+    gap_u = -gw / 2 + dw * 1.5 / 4                                                               # 둘째 문을 첫째 뒤로 밀어 염
     for i in range(4):
-        glass_door(f, -gw / 2 + dw * (i + 0.5) / 4, yb, dw / 4 + 0.02, 2.25, 0.02 + 0.03 * (i % 2))
+        uu = -gw / 2 + dw * ((0 if i == 1 else i) + 0.5) / 4
+        glass_door(f, uu, yb, dw / 4 + 0.02, 2.25, 0.02 + 0.03 * (i % 2) - (0.05 if i == 1 else 0.0))
+    print(f"[cha] door={[round(v, 2) for v in f.P(gap_u, yb, 0.4)]} in={[round(v, 2) for v in f.P(gap_u, yb, -1.2)]}")
     fb(f, "wood_dark", 0, yb + 2.3, 0.04, gw, 0.1, 0.12)                                          # 鴨居
     fb(f, "wood_dark", 0, yb + 0.02, 0.04, gw, 0.05, 0.12)                                        # 敷居
     fb(f, "shikkui", 0, (yb + 2.35 + yo) / 2, 0.0, gw, yo - yb - 2.35, 0.03)                      # 문 위 벽
     lu = gw / 2 - lw / 2
-    fb(f, "interior", lu, yb + 1.3, 0.01, lw, 1.6, 0.02)
+    fb(f, "glass_clear", lu, yb + 1.3, 0.01, lw, 1.6, 0.01)                                         # 격자 안 유리(안에서도 밖이 보임)
+    for yy in (yb + 0.5, yb + 2.1):
+        fb(f, "wood_dark", lu, yy, 0.0, lw, 0.06, 0.06)
     fb(f, "wood_dark", lu, yb + 0.25, 0.2, lw + 0.06, 0.5, 0.42)                                  # 격자 아래 받침
     fb(f, "wood_dark", lu, yb + 2.1, 0.2, lw + 0.06, 0.06, 0.42)
     n_ = int(lw / 0.055)
@@ -366,7 +414,18 @@ def shop_cha(b):
     cyl("metal_gutter", G["back"].P(G["back"].L / 2 - 0.12, yb, 0.1), (0, 1, 0), f1 + f2, 0.035, n=8)
     p = f0.P(L / 2 - 0.3, ye - 0.3, 0.05); box("metal_dark", p, (0.12, 0.06, 0.12), f0.r); DROPS.append(Vector(p))
     # ---- 걷기 충돌·땅
-    hcol(f, -L / 2, L / 2, -(full - DEP), 0.06, y0 - 1.0, ye)                                     # 1층(가게 방 포함, 문은 닫힘)
+    dh = dw / 8 + 0.01                                                                             # 열린 문 반폭
+    hcol(f0, -L / 2, L / 2, -full, 0.03, y0 - 1.0, yb)                                             # 기단·土間 바닥
+    hcol(f, -L / 2, L / 2, -(full - DEP), -ROOM, y0 - 1.0, ye)                                     # 가게 방 뒤 몸통
+    hcol(f, -L / 2, -L / 2 + 0.12, -ROOM, 0.06, yb, ye)                                            # 옆 벽
+    hcol(f, L / 2 - 0.12, L / 2, -ROOM, 0.06, yb, ye)
+    hcol(f, -L / 2, gap_u - dh, -0.06, 0.08, yb, yb + 2.4)                                         # 앞 문(닫힌 쪽)
+    hcol(f, gap_u + dh, L / 2, -0.06, 0.08, yb, yb + 2.4)
+    hcol(f, -L / 2, L / 2, -0.06, 0.08, yb + 2.3, ye)                                              # 문 위 벽
+    hcol(f, -L / 2, L / 2, -ROOM, -ROOM + PL, yb, yb + 0.4)                                        # 帳場 단(신 신고는 안 오름)
+    hcol(f, shu - 0.2, shu + 0.2, -0.3 - sd, -0.3, yb, yb + 2.2)                                   # 선반
+    hcol(f, cu - 0.36, cu + 0.36, co - cl + 0.6, co + 0.6, yb, yb + 1.0)                           # 판매대
+    hcol(f, ru - 0.48, ru + 0.48, ro - 0.33, ro + 0.33, yb, yb + 0.9)                              # 焙炉
     hcol(f, lu - lw / 2 - 0.03, lu + lw / 2 + 0.03, 0.0, 0.42, y0 - 0.5, yb + 2.15)               # 내민 격자
     hcol(f0, -L / 2, L / 2, -full, 0.0, yb + f1 - 0.1, ye)
     HERO_POLY.append(_grow(b["p"], 0.15))
