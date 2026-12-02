@@ -69,6 +69,20 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 4 칸, 칸
     cells = [board("松尾茶舗", (0.20, 0.13, 0.08), (0.98, 0.84, 0.50), (0.70, 0.55, 0.30), BS.MIN),     # 0 지붕 간판
              board("御 茶", (0.12, 0.16, 0.30), (0.93, 0.92, 0.88), None, BS.MIN),                      # 1 쪽빛 포렴
              board("宇治 煎茶 玉露", (0.90, 0.86, 0.76), (0.15, 0.12, 0.10), (0.4, 0.3, 0.2), BS.MIN)]  # 2 작은 차림표
+    # 3 品書き 나무패 다섯(세로 글씨), 4 벽 달력(十二月)
+    im = Image.new("RGB", (cw, ch), (60, 42, 28)); d = ImageDraw.Draw(im)
+    for i, t in enumerate(["玉露", "煎茶", "番茶", "焙じ茶", "抹茶"]):
+        x0 = 8 + i * 100; d.rectangle([x0, 4, x0 + 90, ch - 4], fill=(222, 204, 168), outline=(90, 64, 40), width=3)
+        BS.fit_text(d, t, (x0 + 12, 12, x0 + 78, ch - 12), BS.MIN, (0.12, 0.09, 0.06), vertical=True)
+    cells.append(BS.age(im, 0.3))
+    im = Image.new("RGB", (cw, ch), (236, 232, 222)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 150, ch], fill=(150, 40, 36))
+    BS.fit_text(d, "十二月", (10, 14, 140, ch - 14), BS.MIN, (0.96, 0.93, 0.88))
+    for rr in range(5):
+        for cc in range(7):
+            x = 170 + cc * 48; y = 10 + rr * 23
+            d.text((x, y), str(rr * 7 + cc + 1) if rr * 7 + cc < 31 else "", fill=(150, 40, 36) if cc == 0 else (40, 36, 32), font=BS.font(BS.GOTH[2], 17))
+    cells.append(BS.age(im, 0.25))
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
