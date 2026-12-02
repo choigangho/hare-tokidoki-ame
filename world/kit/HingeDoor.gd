@@ -9,6 +9,9 @@ var color := Color(0.95, 0.95, 0.92)
 var mat_key := "porcelain"
 var toward := Vector3.FORWARD
 var angle := 1.65
+var window := false   # 위쪽 반에 간유리 창
+var label_open := "열기"
+var label_close := "닫기"
 var _pivot: Node3D
 var _sgn := 1.0
 
@@ -17,7 +20,16 @@ func _ready() -> void:
 	super()
 	_pivot = Node3D.new()
 	add_child(_pivot)
-	add_box(_pivot, mat_key, Vector3(w / 2, h / 2, 0), Vector3(w, h, thick), color)
+	if window:
+		var lo := h * 0.5
+		var fr := 0.08
+		add_box(_pivot, mat_key, Vector3(w / 2, lo / 2, 0), Vector3(w, lo, thick), color)
+		add_box(_pivot, mat_key, Vector3(w / 2, h - fr / 2, 0), Vector3(w, fr, thick), color)
+		for x: float in [fr / 2, w - fr / 2]:
+			add_box(_pivot, mat_key, Vector3(x, (lo + h) / 2, 0), Vector3(fr, h - lo, thick), color)
+		add_box(_pivot, "glass_clear", Vector3(w / 2, (lo + h - fr) / 2, 0), Vector3(w - 2 * fr, h - lo - fr, 0.008), Color(1.4, 1.4, 1.4))
+	else:
+		add_box(_pivot, mat_key, Vector3(w / 2, h / 2, 0), Vector3(w, h, thick), color)
 	add_box(_pivot, "metal_light", Vector3(w - 0.1, h * 0.55, 0), Vector3(0.04, 0.32, thick + 0.07), Color(0.85, 0.85, 0.85))   # 손잡이
 	for yy: float in [0.15, h - 0.15]:
 		add_box(_pivot, "metal_light", Vector3(0.0, yy, 0), Vector3(0.03, 0.1, thick + 0.02), Color(0.8, 0.8, 0.8))   # 경첩
@@ -31,7 +43,7 @@ func focus_pos() -> Vector3:
 
 
 func label() -> String:
-	return "닫기" if state else "열기"
+	return label_close if state else label_open
 
 
 func set_state(v: bool, instant := false) -> void:

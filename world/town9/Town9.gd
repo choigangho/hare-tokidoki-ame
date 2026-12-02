@@ -279,12 +279,22 @@ func _hero_uses() -> void:
 				hd.w = float(d["w"]); hd.h = float(d["h"]); hd.thick = float(d.get("thick", 0.06))
 				hd.toward = Vector3(d["toward"][0], 0, d["toward"][2])
 				hd.mat_key = String(d.get("mat", "porcelain"))
+				hd.window = bool(d.get("window", false))
+				hd.angle = float(d.get("angle", 1.65))
+				if d.has("open_txt"): hd.label_open = String(d["open_txt"]); hd.label_close = String(d["close_txt"])
 				if d.has("col"): hd.color = Color(d["col"][0], d["col"][1], d["col"][2])
 				u = hd
 			"switch":
 				var ls := LightSwitch.new()
 				ls.tag = String(d["tag"])
 				u = ls
+			"bag":
+				u = TrashBag.new()
+			"bin":
+				var tb := TrashBin.new()
+				if d.has("col"): tb.color = Color(d["col"][0], d["col"][1], d["col"][2])
+				tb.bags = int(d.get("bags", 0))
+				u = tb
 			"tap":
 				var wt := WaterTap.new()
 				wt.fall = float(d.get("fall", 0.45))

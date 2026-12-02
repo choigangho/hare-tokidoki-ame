@@ -88,11 +88,16 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			get_tree().quit()
 		return
-	if e.is_action_pressed("interact") and _focus != null and not UI.is_busy():
-		_focus.use()
-		_focus_txt = ""
-		get_viewport().set_input_as_handled()
-		return
+	if e.is_action_pressed("interact") and not UI.is_busy():
+		if _focus != null:
+			_focus.use()
+			_focus_txt = ""
+			get_viewport().set_input_as_handled()
+			return
+		if Usable.held != null and Usable.held.has_method("drop"):   # 든 것을 발 앞에 내려놓음
+			Usable.held.call("drop")
+			get_viewport().set_input_as_handled()
+			return
 	if e.is_action_pressed("toggle_walk"):
 		set_mode("explore" if mode == "walk" else "walk")
 		UI.hint("걷기 모드" if mode == "walk" else "둘러보기 모드(빠르게, 턱 무시)", 2.0)
@@ -125,7 +130,7 @@ func _pick_usable() -> void:
 				bs = sc
 				best = u
 	_focus = best
-	var txt := ("[E] " + best.label()) if best else ""
+	var txt := ("[E] " + best.label()) if best else ("[E] 내려놓기" if Usable.held != null else "")
 	if txt != _focus_txt:
 		UI.prompt(txt)
 		_focus_txt = txt

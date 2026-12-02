@@ -8,6 +8,7 @@ extends Node3D
 var state := false
 
 static var _mats := {}
+static var held: Usable = null   # 지금 손에 든 것(쓰레기 봉투 등)
 
 
 func _ready() -> void:

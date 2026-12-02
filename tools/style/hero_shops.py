@@ -124,14 +124,24 @@ def shop_niku(b):
     yc = yb + f1 - 0.1                                                                          # 작업장 천장
     print(f"[niku] L={L:.2f} depth={depth:.2f} RD={RD:.2f} room_c={[round(float(v), 2) for v in f.P(0, yb, (O0 + O1) / 2)]}")
     fb(f, "plaster_old", 0, (yc + ye) / 2, -depth / 2, L, ye - yc, depth, wallc)                  # 2층
-    fb(f, "plaster_old", 0, (yb + yc) / 2, (O1 - depth) / 2, L, yc - yb, depth + O1, wallc)       # 작업장 뒤 몸통
+    # 작업장 뒤: 살림채 덩어리 + 왼쪽(−u) 벽 따라 통로(通り土間) → 옆벽 끝 뒷문(勝手口)으로 찻집 뒷마당에 나감
+    CW = 1.1; CU1 = -IU + CW; OB = -depth + WT; od = OB + 0.55                                  # 통로 폭, 통로 끝, 뒷문 가운데
+    fb(f, "plaster_old", (CU1 + L / 2) / 2, (yb + yc) / 2, (O1 - depth) / 2, L / 2 - CU1, yc - yb, depth + O1, wallc)  # 살림채
+    fb(f, "plaster_old", (-L / 2 + CU1) / 2, (yb + yc) / 2, (OB - depth) / 2, CU1 + L / 2, yc - yb, WT, wallc)        # 통로 끝 벽
     for su in (-1, 1):
-        fb(f, "plaster_old", su * (L / 2 - WT / 2), (yb + yc) / 2, O1 / 2, WT, yc - yb, -O1, wallc)  # 옆 벽
+        fb(f, "plaster_old", su * (L / 2 - WT / 2), (yb + yc) / 2, O1 / 2, WT, yc - yb, -O1, wallc)  # 작업장 옆 벽
+    for a_, b_ in ((O1, od + 0.45), (od - 0.45, OB)):                                            # 통로 옆벽(뒷문 구멍 남김)
+        fb(f, "plaster_old", -L / 2 + WT / 2, (yb + yc) / 2, (a_ + b_) / 2, WT, yc - yb, a_ - b_, wallc)
+        hcol(f, -L / 2, -IU, b_, a_, yb, yc)
+    fb(f, "plaster_old", -L / 2 + WT / 2, (yb + 1.9 + yc) / 2, od, WT, yc - yb - 1.9, 0.9, wallc)
+    hcol(f, -L / 2, -IU, od - 0.45, od + 0.45, yb + 1.9, yc)
     box("concrete", (bc[0], yb + f1, bc[1]), (sx_ + 0.06, 0.1, sz_ + 0.06), r, tint(0.03))      # 층 띠
     hcol(f, -L / 2, L / 2, -depth, 0.0, y0 - 1.0, yb)                                           # 바닥(작업장)
     hcol(f, -L / 2, L / 2, -depth, 0.0, yc, top)                                                # 2층
-    hcol(f, -L / 2, L / 2, -depth, O1, yb, yc)                                                  # 뒤 몸통
-    hcol(f, -L / 2, -IU, O1, 0.0, yb, yc); hcol(f, IU, L / 2, O1, 0.0, yb, yc)                  # 옆 벽
+    hcol(f, CU1, L / 2, -depth, O1, yb, yc)                                                     # 살림채
+    hcol(f, -L / 2, CU1, -depth, OB, yb, yc)                                                    # 통로 끝 벽
+    hcol(f, -L / 2, -IU, O1, 0.0, yb, yc); hcol(f, IU, L / 2, O1, 0.0, yb, yc)                  # 작업장 옆 벽
+    niku_back(f, L, yb, yc, IU, O1, CU1, OB, od, wallc)
     HERO_POLY.append(_grow(b["p"], 0.15))
     # ---- 1층 가게
     yo = yb + 2.6                           # 가게 입구 위 끝
@@ -274,16 +284,20 @@ def niku_room(f, L, gw, yb, yo, yc, eu, IU, O0, O1, WT, wallc):
     for su in (-1, 1):                                                                            # 문틀
         fb(f, "wood_dark", eu + su * (DW / 2 + 0.03), yb + DH / 2, -WT / 2, 0.06, DH, WT + 0.04)
     fb(f, "wood_dark", eu, yb + DH + 0.03, -WT / 2, DW + 0.12, 0.06, WT + 0.04)
+    use_add("hinge", "niku_inner", f, eu - DW / 2 + 0.01, yb + 0.01, -WT + 0.025, x=(f.t[0], 0, f.t[1]), toward=(-f.n[0], 0, -f.n[1]),
+            w=DW - 0.02, h=DH - 0.03, thick=0.04, mat="wood", col=(0.62, 0.5, 0.38), window=True, angle=1.55, state=False)
     # 안벽: 흰 타일 허리(1.5 m) + 위 흰 칠, 바닥 콘크리트 + 배수 홈, 천장
     W_ = 2 * IU; D_ = O0 - O1; mo = (O0 + O1) / 2
     for su in (-1, 1):
         fb(f, "tile100", su * (IU - 0.006), yb + 0.75, mo, 0.012, 1.5, D_)
-    fb(f, "tile100", 0, yb + 0.75, O1 + 0.006, W_, 1.5, 0.012)
+    CU1 = -IU + 1.1                                                                               # 통로 입구(왼쪽 뒤)
+    fb(f, "tile100", (CU1 + IU) / 2, yb + 0.75, O1 + 0.006, IU - CU1, 1.5, 0.012)
+    fb(f, "wood_dark", CU1 + 0.03, yb + 1.0, O1 + 0.02, 0.06, 2.0, 0.05)                          # 통로 입구 기둥
     for a_, b_ in ((-IU, eu - DW / 2), (eu + DW / 2, IU)):
         fb(f, "tile100", (a_ + b_) / 2, yb + 0.75, O0 - 0.006, b_ - a_, 1.5, 0.012)
     fb(f, "plaster_old", 0, yc - 0.01, mo, W_, 0.02, D_, (0.95, 0.95, 0.93))
     fb(f, "concrete", 0, yb + 0.005, mo, W_, 0.01, D_, (0.7, 0.7, 0.68))
-    fb(f, "metal_dark", 0, yb + 0.008, O1 + 0.12, W_ - 0.2, 0.01, 0.1, (0.25, 0.25, 0.25))       # 배수 홈 뚜껑
+    fb(f, "metal_dark", (CU1 + IU) / 2, yb + 0.008, O1 + 0.12, IU - CU1 - 0.2, 0.01, 0.1, (0.25, 0.25, 0.25))   # 배수 홈 뚜껑
     # 형광등 둘(스위치 tag niku_work) + 스위치(문 안 왼쪽)
     for k, oo in enumerate((O0 - D_ * 0.3, O0 - D_ * 0.72)):
         fb(f, "metal_light", 0, yc - 0.04, oo, 1.3, 0.06, 0.12, (0.9, 0.9, 0.9))
@@ -356,6 +370,7 @@ def niku_room(f, L, gw, yb, yo, yc, eu, IU, O0, O1, WT, wallc):
     cyl("metal_light", f.P(ku, yb + 1.08, O1 + 0.01), (f.n[0], 0, f.n[1]), 0.3, 0.018, n=8, col=(0.85, 0.85, 0.85))   # 꼭지 관
     cyl("metal_light", f.P(ku, yb + 1.08, O1 + 0.31), (0, -1, 0), 0.07, 0.016, n=8, col=(0.85, 0.85, 0.85))
     cyl("metal_light", f.P(ku, yb + 1.12, O1 + 0.12), (0, 1, 0), 0.04, 0.03, n=8, col=(0.7, 0.2, 0.2))  # 손잡이
+    use_add("bag", "niku_bag1", f, IU - 1.45, yb, O1 + 0.4)                                       # 묶은 쓰레기 봉투
     use_add("tap", "niku_tap", f, ku, yb + 1.01, O1 + 0.31, fall=0.3, state=False)
     cyl("plastic", f.P(ku - 0.65, yb, O1 + 0.3), (0, 1, 0), 0.32, 0.15, 0.17, n=14, col=(0.25, 0.4, 0.6))   # 양동이
     hcol(f, ku - 0.43, ku + 0.43, ko - 0.3, ko + 0.3, yb, yb + 0.9)
@@ -370,6 +385,48 @@ def niku_room(f, L, gw, yb, yo, yc, eu, IU, O0, O1, WT, wallc):
     cyl("porcelain", f.P(eu - DW / 2 - 0.6, yb + 2.3, O0 - 0.01), (-f.n[0], 0, -f.n[1]), 0.04, 0.15, n=20, col=(0.95, 0.95, 0.92))
     fb(f, "metal_dark", eu - DW / 2 - 0.6, yb + 2.33, O0 - 0.06, 0.012, 0.09, 0.005, (0.1, 0.1, 0.1))
     fb(f, "metal_dark", eu - DW / 2 - 0.57, yb + 2.3, O0 - 0.06, 0.07, 0.012, 0.005, (0.1, 0.1, 0.1))
+
+
+def niku_back(f, L, yb, yc, IU, O1, CU1, OB, od, wallc):
+    """작업장 뒤 통로(通り土間)와 뒷문(勝手口). 통로: 콘크리트 바닥, 전구 하나, 스티로폼 상자·접은 상자·빗자루, 봉투 하나.
+    뒷문: 간유리 달린 알루미늄 문(E), 밖에 콘크리트 디딤, 함석 차양, 전구, 파란 ポリバケツ 둘(뚜껑 E, 봉투를 들고 E 면 버림), 기름통."""
+    WT = L / 2 - IU; cmu = (-IU + CU1) / 2
+    fb(f, "concrete", cmu, yb + 0.004, (O1 + OB) / 2, CU1 + IU, 0.008, O1 - OB, (0.62, 0.62, 0.6))
+    fb(f, "plaster_old", cmu, yc - 0.01, (O1 + OB) / 2, CU1 + IU, 0.02, O1 - OB, (0.9, 0.88, 0.84))
+    fb(f, "wood_dark", cmu, yb + 2.05, O1 - 0.02, CU1 + IU, 0.08, 0.06)                          # 통로 입구 위 인방
+    co_ = (O1 + OB) / 2
+    cyl("lamp", f.P(cmu, yc - 0.3, co_), (0, 1, 0), 0.1, 0.05, 0.03, n=10)
+    HERO_LIGHTS.append(dict(pos=list(f.P(cmu, yc - 0.45, co_)), color="#ffd39a", range=3.6, energy=0.8, shadow=False))
+    for j in range(4):                                                                            # 스티로폼 상자
+        fb(f, "plastic", -IU + 0.2, yb + 0.15 + j * 0.3, O1 - 1.0, 0.36, 0.28, 0.45, (0.96, 0.96, 0.95))
+    hcol(f, -IU, -IU + 0.4, O1 - 1.25, O1 - 0.75, yb, yb + 1.2)
+    fb(f, "cloth", CU1 - 0.04, yb + 0.55, O1 - 1.9, 0.02, 1.1, 0.8, (0.62, 0.48, 0.32))           # 접은 상자(벽에 기댐)
+    fb(f, "cloth", CU1 - 0.07, yb + 0.5, O1 - 1.95, 0.02, 1.0, 0.75, (0.58, 0.45, 0.3))
+    cyl("wood", f.P(-IU + 0.08, yb + 0.25, O1 - 2.7), (0.08, 1, 0), 1.25, 0.015, n=6, col=(0.7, 0.55, 0.35))   # 빗자루
+    fb(f, "cloth", -IU + 0.07, yb + 0.12, O1 - 2.7, 0.06, 0.25, 0.22, (0.55, 0.45, 0.25))
+    use_add("bag", "niku_bag2", f, CU1 - 0.35, yb, od + 0.95)
+    # 뒷문(勝手口): 경첩은 앞쪽(od + 0.4), 밖(−u)으로 열림
+    for oo in (od + 0.45, od - 0.45):
+        fb(f, "metal_light", -L / 2 + WT / 2, yb + 0.95, oo, WT + 0.02, 1.9, 0.05, (0.7, 0.7, 0.68))
+    fb(f, "metal_light", -L / 2 + WT / 2, yb + 1.92, od, WT + 0.02, 0.05, 0.95, (0.7, 0.7, 0.68))
+    use_add("hinge", "niku_back", f, -L / 2 + 0.005, yb + 0.01, od + 0.4, x=(-f.n[0], 0, -f.n[1]), toward=(-f.t[0], 0, -f.t[1]),
+            w=0.8, h=1.86, thick=0.045, mat="metal_light", col=(0.78, 0.78, 0.76), window=True, angle=1.5, state=False)
+    gx = f.P(-L / 2 - 0.5, 0, od); gy = hg(gx[0], gx[2])
+    fb(f, "concrete", -L / 2 - 0.32, (gy - 0.3 + yb - 0.12) / 2, od, 0.6, yb - 0.12 - gy + 0.3, 1.0, (0.7, 0.7, 0.68))   # 디딤
+    hcol(f, -L / 2 - 0.62, -L / 2, od - 0.5, od + 0.5, gy - 0.3, yb - 0.12)
+    fb(f, "kakunami", -L / 2 - 0.3, yb + 2.15, od, 0.62, 0.03, 1.3, (0.8, 0.82, 0.8), rx=0.0)    # 霧除け 차양
+    fb(f, "metal_dark", -L / 2 - 0.05, yb + 2.0, od + 0.62, 0.08, 0.1, 0.08, (0.2, 0.2, 0.2))
+    cyl("lamp", f.P(-L / 2 - 0.12, yb + 1.97, od + 0.62), (0, -1, 0), 0.08, 0.045, 0.03, n=10)
+    HERO_LIGHTS.append(dict(pos=list(f.P(-L / 2 - 0.4, yb + 1.85, od + 0.6)), color="#ffd39a", range=3.0, energy=0.7, shadow=False))
+    for k, oo in enumerate((od + 0.85, od + 1.5)):                                               # ポリバケツ 둘
+        p = f.P(-L / 2 - 0.48, 0, oo)
+        use_add("bin", f"niku_bin{k + 1}", f, -L / 2 - 0.48, hg(p[0], p[2]), oo, col=(0.22, 0.42, 0.62), bags=1 + k, state=False)
+    p = f.P(-L / 2 - 0.3, 0, od - 0.75)
+    box("metal_light", (p[0], hg(p[0], p[2]) + 0.18, p[2]), (0.24, 0.35, 0.24), f.r, (0.75, 0.72, 0.6))   # 기름 담은 네모 깡통(一斗缶)
+    p2 = f.P(-L / 2 - 0.3, 0, od - 1.05)
+    box("plastic", (p2[0], hg(p2[0], p2[2]) + 0.15, p2[2]), (0.45, 0.3, 0.35), f.r, (0.96, 0.96, 0.95))
+    print(f"[niku] corridor_in={[round(float(v), 2) for v in f.P(cmu, yb, O1 - 0.4)]} corridor_end={[round(float(v), 2) for v in f.P(cmu, yb, od)]} "
+          f"outside={[round(float(v), 2) for v in f.P(-L / 2 - 1.0, gy, od)]} yard={[round(float(v), 2) for v in f.P(-L / 2 - 3.2, gy, od + 1.6)]}")
 
 
 def fb(face, m, u, y, o, sx, sy, sz, col=(1, 1, 1), rx=0.0):
