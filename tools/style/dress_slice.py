@@ -190,6 +190,7 @@ def dress_house(F, front, y0, yb, hgt, floors, fh, du_door, small, old, lite=Fal
                     u = -f.L / 2 + f.L * (i + 0.5) / n
                     if f is front and k == 0 and abs(u - du_door) < 1.2: continue
                     if f is front and k == 0 and du_door == 99: continue   # 가게 앞·아파트 복도
+                    if in_bldg(*f.P(u, 0, 0.5)[0::2]): continue            # 옆집이 붙은 벽엔 창 없음
                     w = min(1.2, f.L - 0.6)
                     win_front(f, u, yb + k * fh + 1.45, w, 1.0, old)
                     window_plus(f, u, yb + k * fh + 1.45, w, 1.0)

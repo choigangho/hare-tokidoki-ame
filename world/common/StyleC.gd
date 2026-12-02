@@ -239,6 +239,8 @@ const PBR := {
 	"lap_blue": ["gen:p_wood_lap", Color(0.68, 0.76, 0.84), 1.82, 1.0, 1.0],
 	"lap_cream": ["gen:p_wood_lap", Color(0.96, 0.9, 0.74), 1.82, 1.0, 1.0],
 	"lap_green": ["gen:p_wood_lap", Color(0.4, 0.5, 0.42), 1.82, 1.0, 1.0],
+	# 집 한 채씩 손본 재질(bake_hero.py, hero_shops.py)
+	"doban": ["gen:p_doban", Color(0.92, 0.94, 0.93), 0.9, 1.0, 1.0],
 	"tw_kouguchi_beige": ["gen:p_tw_kouguchi_beige", Color(1, 1, 1), 1.2, 1.0, 1.0],
 	"tw_kouguchi_ivory": ["gen:p_tw_kouguchi_ivory", Color(1, 1, 1), 1.2, 1.0, 1.0],
 	"tw_kouguchi_chairo": ["gen:p_tw_kouguchi_chairo", Color(1, 1, 1), 1.2, 1.0, 1.0],

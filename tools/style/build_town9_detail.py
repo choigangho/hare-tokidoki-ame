@@ -243,6 +243,12 @@ VAR = {"plaster": ["plaster"] * 3 + ["plaster_2"] * 2 + ["plaster_3"] * 2 + ["pl
 
 
 def house(b):
+    fn = _hero_find(b)                            # 손으로 짓는 집(hero_shops.py)
+    if fn:
+        HUE.clear(); ALIAS.clear()
+        try: fn(b)
+        finally: HUE.clear(); ALIAS.clear()
+        return
     HUE.clear(); HUE.update(paint()); ALIAS.clear()
     for k, vs in VAR.items():
         ALIAS[k] = R.choice(vs)
@@ -342,6 +348,7 @@ def _house(b):
             for i in range(n):
                 u = -f.L / 2 + f.L * (i + 0.5) / n
                 if isfront and k == 0 and abs(u - (-f.L * 0.25)) < 1.2: continue   # 현관 자리
+                if in_bldg(*f.P(u, 0, 0.5)[0::2]): continue                         # 옆집이 붙은 벽
                 if R.random() < (0.15 if big else 0.3): continue
                 ww = 1.8 if big else R.choice([0.8, 1.2, 1.6])
                 if ww > f.L - 0.6: ww = max(0.5, f.L - 0.6)
@@ -465,15 +472,16 @@ def _house(b):
     roof = "tile" if old or (R.random() < (0.65 if era in ("s30", "s35", "s40") else 0.35)) else "tin"
     if kind in ("shed", "warehouse") or small: roof = "tin"
     ridge_v = hv >= hu      # 용마루는 긴 쪽
-    if kind == "machiya":   # 마치야: 용마루가 길과 나란함
+    if kind == "machiya" or shop:   # 마치야·가게: 다닥다닥 붙은 상점가는 평입(平入り) — 용마루가 길과 나란함
         ridge_v = abs(front.n[0] * U[0] + front.n[1] * U[1]) > 0.7
     kk = 0.45 if roof == "tile" else 0.3
     oe = 0.75 if kind in TEMPLE else (0.5 if not small else 0.3)
     ws = 6 if fine else 0
+    og = 0.08 if shop else 0.35   # 붙은 가게는 박공 쪽 처마를 거의 안 냄(옆집 앞으로 안 나오게)
     if ridge_v:
-        roof_gable(cx, cz, hu, hv, ye, kk, oe, 0.35, yaw, roof, rafters=fine and old, wave_seg=ws, gutter=not small)
+        roof_gable(cx, cz, hu, hv, ye, kk, oe, og, yaw, roof, rafters=fine and old, wave_seg=ws, gutter=not small)
     else:
-        roof_gable(cx, cz, hv, hu, ye, kk, oe, 0.35, yaw + math.pi / 2 * (1 if True else -1), roof, rafters=fine and old, wave_seg=ws, gutter=not small)
+        roof_gable(cx, cz, hv, hu, ye, kk, oe, og, yaw + math.pi / 2 * (1 if True else -1), roof, rafters=fine and old, wave_seg=ws, gutter=not small)
     # 박공 벽(지붕 밑 삼각)
     hu_, hv_ = (hu, hv) if ridge_v else (hv, hu)
     yw_ = yaw if ridge_v else yaw + math.pi / 2
@@ -484,8 +492,11 @@ def _house(b):
 
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dress_slice.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shops.py")).read())
 t0 = 0
 for b in D["B"]:
+    _c = np.array(b["p"], float).mean(0)
+    R.seed(f"house {_c[0]:.1f} {_c[1]:.1f}")      # 집마다 제 난수 → 한 집을 손봐도 다른 집 모양은 그대로
     try:
         house(b)
     except Exception as ex:
