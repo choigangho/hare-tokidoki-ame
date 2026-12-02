@@ -190,9 +190,9 @@ def paint():
 
 
 # 사진 재질 변형(StyleC.PBR 에 같은 이름). 집마다 하나씩 골라 같은 이름 재질을 바꿔 씀.
-VAR = {"plaster": ["plaster", "plaster_2", "plaster_3", "plaster_4", "plaster_5"],
+VAR = {"plaster": ["plaster"] * 3 + ["plaster_2"] * 2 + ["plaster_3"] * 2 + ["plaster_4", "plaster_5"],
        "plaster_old": ["plaster_old", "plaster_old2", "plaster_old3", "plaster_old4"],
-       "plaster_grey": ["plaster_grey", "plaster_grey2", "plaster_grey3", "plaster_grey4"],
+       "plaster_grey": ["plaster_grey"] * 2 + ["plaster_grey2", "plaster_grey3", "plaster_grey4"] * 1,
        "wood": ["wood", "wood_2", "wood_3", "wood_4"], "wood_dark": ["wood_dark", "wood_dark2", "wood_dark3"],
        "roof_tile": ["roof_tile", "roof_tile2", "roof_tile3", "roof_tile4"],
        "tin": ["tin", "tin_2", "tin_3", "tin_4", "tin_5", "tin_6"]}
@@ -261,7 +261,7 @@ def _house(b):
     for k in range(1, floors):
         box("wood_dark" if old else "concrete", W(0, yb + k * fh, 0), (2 * hu + 0.08, 0.12, 2 * hv + 0.08), r)
     # 창
-    for f in ([] if sl else F):   # 시험 구역은 dress_house 가 창을 다시 놓음
+    for f in (F if (old and not sl) else []):   # 옛집(격자·장지)만 옛 창; 나머지는 dress_house 가 놓음
         isfront = f is front
         n = max(1, int(f.L / (3.0 if big else 2.4)))
         for k in range(floors):
@@ -299,11 +299,15 @@ def _house(b):
                 box("cardboard", f.P(u + R.uniform(-0.06, 0.06), yy + sy / 2, 0.6), (sx, sy, sz), f.r @ Matrix.Rotation(R.uniform(-0.2, 0.2), 3, 'Z'), tint(0.08))
                 yy += sy
         sc = R.choice(SIGN)
-        box("sign", f.P(0, yb + 3.0, 0.08), (min(gw, 4.5), 0.55, 0.08), f.r, sc)          # 간판(글자·상표 없음)
+        box("sign", f.P(0, yb + 3.0, 0.08), (min(gw, 4.5), 0.55, 0.08), f.r, sc)          # 간판 바탕
+        decal("signh", f.P(0, yb + 3.0, 0.122), min(gw, 4.5) - 0.08, 0.47, f.r)             # 지어낸 가게 이름
         if R.random() < 0.55:                                                              # 천 차양
             box("cloth", f.P(0, yb + 2.55, 0.55), (gw, 0.03, 1.1), f.r @ Matrix.Rotation(-0.35, 3, 'X'), R.choice(SIGN))
         if kind == "bar" or R.random() < 0.3:                                              # 내민 세로 간판
             box("sign", f.P(f.L / 2 - 0.2, yb + 3.2, 0.5), (0.08, 1.4, 0.45), f.r, R.choice(SIGN))
+            vi = R.randrange(64)
+            for sx in (-1, 1):
+                decal("signv", f.P(f.L / 2 - 0.2 + sx * 0.042, yb + 3.2, 0.5), 0.4, 1.34, f.r @ Matrix.Rotation(sx * math.pi / 2, 3, 'Y'), vi)
         if R.random() < 0.4:                                                               # 세워 둔 간판
             p = f.P(R.uniform(-gw / 3, gw / 3), y0, 0.9)
             box("sign", (p[0], y0 + 0.45, p[2]), (0.5, 0.9, 0.05), f.r @ Matrix.Rotation(0.15, 3, 'X'), R.choice(SIGN))
@@ -324,6 +328,7 @@ def _house(b):
     else:
         du = -f.L * 0.25
         door(f, du, yb, w=1.6 if not small else 0.8, kind=R.choice(["wood_dark", "metal_light"]))
+        if not small: decal("plate", f.P(du + (0.95 if not small else 0.55), yb + 1.55, 0.035), 0.27, 0.1, f.r)   # 문패
         box("tin" if R.random() < 0.5 else "roof_tile", f.P(du, yb + 2.35, 0.45), (2.1, 0.05, 0.9), f.r @ Matrix.Rotation(-0.25, 3, 'X'))
         box("concrete", f.P(du, (y0 + yb) / 2 - 0.05, 0.35), (1.4, yb - y0 + 0.2, 0.6), f.r)
         if not small:
@@ -348,8 +353,8 @@ def _house(b):
         box("metal_light", f.P(0, yy + 1.0, 0.97), (bw, 0.04, 0.05), f.r)
         a = f.P(-bw / 2 + 0.3, 0, 0.7); bb = f.P(bw / 2 - 0.3, 0, 0.7)
         laundry(a, bb, yy + 1.85)
-    if sl:
-        dress_house(F, front, y0, yb, hgt, floors, fh, -front.L * 0.25 if not (shop or apart) else 99, small, old)
+    if True:
+        dress_house(F, front, y0, yb, hgt, floors, fh, -front.L * 0.25 if not (shop or apart) else 99, small, old, lite=not sl, wins=sl or not old)
     # 지붕
     ye = yb + hgt
     if big or apart:
@@ -564,6 +569,44 @@ def stair_polyline(st):
 for st in HAND.get("stairs", []) + HAND.get("cuts", []):
     handrail(stair_polyline(st), st["w"] / 2 - 0.12)
 
+
+def stair_dress(st, tread="stone_cut", riser_m="riser"):
+    """손 배치 계단(export 의 HSTEP 덩어리) 위에: 쪼갠 화강석 디딤판(앞 턱 3 cm) + 챌판 + 틈 풀."""
+    P = np.array(st["p"], float); Y = np.array(st["y"], float)
+    cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    s = np.arange(0, cs[-1], 0.05); px = np.interp(s, cs, P[:, 0]); pz = np.interp(s, cs, P[:, 1]); py = np.interp(s, cs, Y)
+    rise = Y[-1] - Y[0]; nstep = max(1, int(np.ceil(abs(rise) / 0.17)))
+    lev = np.round((py - Y[0]) / (rise / nstep)) * (rise / nstep) + Y[0] if rise else py
+    w = st["w"]; npc = max(1, int(round(w / 0.85))); pw = w / npc
+    k0 = 0; up = 1 if rise >= 0 else -1
+    for k in range(1, len(s)):
+        if lev[k] == lev[k0] and k != len(s) - 1: continue
+        d = np.array([px[k] - px[k0], pz[k] - pz[k0]]); Ln = float(np.linalg.norm(d))
+        if Ln > 0.05:
+            t = d / Ln; n = np.array([-t[1], t[0]]); rr = rot(yaw_of(t[0], t[1]))
+            y = lev[k0] + 0.02
+            m_ = np.array([(px[k] + px[k0]) / 2, (pz[k] + pz[k0]) / 2]) - t * up * 0.015     # 아래쪽으로 3 cm 턱
+            wear = R.uniform(0, 1)
+            for j in range(npc):                                                     # 디딤판 폭을 몇 장으로
+                c = m_ + n * ((j + 0.5) * pw - w / 2) + t * R.uniform(-0.008, 0.008)
+                box(tread, (float(c[0]), y + 0.025, float(c[1])), (Ln + 0.03, 0.05 + R.uniform(-0.006, 0.006), pw - 0.014), rr,
+                    tint(0.07, 0.02 if wear > 0.6 else 0.0))
+            if k != len(s) - 1 and abs(lev[k] - lev[k0]) > 0.05:                     # 챌판(다음 단과의 높이차)
+                lo, hi = sorted((lev[k0], lev[k])); q = np.array([px[k], pz[k]]) - t * up * 0.012 * (1 if lev[k] > lev[k0] else -1)
+                box(riser_m, (float(q[0]), (lo + hi) / 2 + 0.02, float(q[1])), (0.025, hi - lo - 0.04, w - 0.02), rr, tint(0.06))
+            for side in (1, -1):                                                     # 단 끝·벽 밑 풀
+                if R.random() < 0.45:
+                    c = np.array([px[k0], pz[k0]]) + t * Ln * R.uniform(0.2, 0.8) + n * side * (w / 2 - R.uniform(0.04, 0.12))
+                    tuft("grass_blade", (float(c[0]), y + 0.05, float(c[1])), h=R.uniform(0.08, 0.22), n=R.randint(4, 9), spread=0.07)
+            if R.random() < 0.12:                                                    # 디딤판 앞 이끼 띠
+                c = np.array([px[k0], pz[k0]]) + t * Ln * 0.5 + n * R.uniform(-w / 3, w / 3)
+                box("grass", (float(c[0]), y + 0.052, float(c[1])), (Ln * 0.5, 0.004, R.uniform(0.2, 0.6)), rr, tint(0.1))
+        k0 = k
+for st in HAND.get("stairs", []):
+    stair_dress(st, "stone_cut" if st.get("w", 2) <= 3.2 else "conc_broom", "riser")
+for st in HAND.get("cuts", []):
+    stair_dress(st, "stone_cut", "kenchi")
+
 SAMPLE = {"tactile": [], "manhole": []}   # 확인 샷용 위치 몇 개(빌드 끝에 출력)
 RLIFT = 0.25   # 길 겉면 = 땅(또는 길 높이 h) + 25 cm (town_3d.py RIB lift)
 # 마을 곳곳 계단 길(지형 비탈) → 17 cm 단 디딤돌
@@ -591,7 +634,18 @@ for rd in D["roads"]:
             if Ln > 0.05:
                 t = d / Ln; m_ = ((xs[k] + xs[k0]) / 2, (zs[k] + zs[k0]) / 2); top = max(lev[k0], lev[k]) + 0.02
                 rr = rot(yaw_of(t[0], t[1]))
-                box("concrete" if rd.get("name", "").find("石") < 0 else "stone_cut", (m_[0], top - 0.25, m_[1]), (Ln + 0.04, 0.5, w), rr, tint(0.05))
+                stone = rd.get("name", "").find("石") >= 0 or w <= 2.5
+                up = 1 if lev[k] >= lev[k0] else -1
+                box("riser" if stone else "concrete", (m_[0], top - 0.27, m_[1]), (Ln + 0.04, 0.5, w), rr, tint(0.05))   # 몸통(앞면 = 챌판)
+                npc = max(1, int(round(w / 0.85))) if stone else 1; pw = w / npc; nn = np.array([-t[1], t[0]])
+                mm = np.array(m_) - t * up * 0.02                                            # 디딤판 앞 턱
+                for j in range(npc):
+                    c = mm + nn * ((j + 0.5) * pw - w / 2)
+                    box("stone_cut" if stone else "conc_broom", (float(c[0]), top - 0.005, float(c[1])), (Ln + 0.04, 0.05 + R.uniform(-0.008, 0.008), pw - 0.016), rr, tint(0.08))
+                for side in (1, -1):
+                    if R.random() < 0.5:
+                        c = np.array([xs[k0], zs[k0]]) + t * Ln * R.uniform(0.15, 0.85) + nn * side * (w / 2 - R.uniform(0.03, 0.12))
+                        tuft("grass_blade", (float(c[0]), top + 0.02, float(c[1])), h=R.uniform(0.08, 0.25), n=R.randint(4, 10), spread=0.07)
                 nsteps += 1
             k0 = k
     if cs[-1] > 3 and w <= 3.0:

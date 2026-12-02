@@ -105,30 +105,34 @@ def ground_clutter(f, y0, du_door):
             bike(f.P(u, y0, 0.6), f.yaw + math.pi / 2)
 
 
-def dress_house(F, front, y0, yb, hgt, floors, fh, du_door, small, old):
+def dress_house(F, front, y0, yb, hgt, floors, fh, du_door, small, old, lite=False, wins=True):
     with keepR():
         for f in F:
-            if R.random() < 0.6: wall_pipes(f, y0, yb, hgt)
-        ground_clutter(front, y0, du_door)
+            if R.random() < (0.3 if lite else 0.6): wall_pipes(f, y0, yb, hgt)
+        if not lite or R.random() < 0.55: ground_clutter(front, y0, du_door)
         side = R.choice([f for f in F if f is not front])
-        if not small and R.random() < 0.8: ground_clutter(side, y0, 99)
-        for f in F:   # 창 둘레: 차양·커튼·창턱(창 위치는 _house 와 같은 규칙으로 다시 계산하지 않고 층마다 고르게)
+        if not small and not lite and R.random() < 0.8: ground_clutter(side, y0, 99)
+        for f in (F if wins else []):   # 창 둘레: 차양·커튼·창턱(창 위치는 _house 와 같은 규칙으로 다시 계산하지 않고 층마다 고르게)
             n = max(1, int(f.L / 2.4))
             for k in range(floors):
                 for i in range(n):
                     if R.random() < 0.2: continue
                     u = -f.L / 2 + f.L * (i + 0.5) / n
                     if f is front and k == 0 and abs(u - du_door) < 1.2: continue
+                    if f is front and k == 0 and du_door == 99: continue   # 가게 앞·아파트 복도
                     w = min(1.2, f.L - 0.6)
                     win_front(f, u, yb + k * fh + 1.45, w, 1.0, old)
                     window_plus(f, u, yb + k * fh + 1.45, w, 1.0)
                     if R.random() < 0.55: hood(f, u, yb + k * fh + 1.45 + 0.5, w)
+        if R.random() < 0.18:   # 벽보 한 장(옆벽 눈높이)
+            f = R.choice([g for g in F if g is not front] or F)
+            if f.L > 1.2: decal("poster", f.P(R.uniform(-f.L / 2 + 0.4, f.L / 2 - 0.4), y0 + R.uniform(1.25, 1.6), 0.02), 0.4, 0.566, f.r @ Matrix.Rotation(R.uniform(-0.04, 0.04), 3, 'Z'))
         if not small:   # 처마 밑 인입선 붙는 점 + 애자
             f = front
             p = f.P(f.L / 2 - 0.4, yb + hgt - 0.35, 0.1)
             box("metal_dark", p, (0.12, 0.06, 0.12), f.r)
             DROPS.append(Vector(p))
-        if not small and R.random() < 0.5:   # 덧붙인 함석 창고(옆면)
+        if not small and R.random() < (0.2 if lite else 0.5):   # 덧붙인 함석 창고(옆면)
             f = side; d = R.uniform(1.0, 1.6); w = min(f.L - 0.4, R.uniform(1.6, 3.0)); u = R.uniform(-f.L / 2 + w / 2, f.L / 2 - w / 2)
             hh = 2.0
             for su in (-1, 1):

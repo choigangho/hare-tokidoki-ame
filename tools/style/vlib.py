@@ -46,6 +46,17 @@ def box(m, c, s, r=None, col=(1, 1, 1)):
         vs.append(c + p)
     prim(m, vs, BOXF, col)
 
+ATLAS = {"signh": (4, 16), "signv": (16, 4), "plate": (8, 21), "poster": (8, 5)}
+def decal(kind, c, w, h, r, idx=None, col=(1, 1, 1)):
+    """그림 판(아틀라스) 한 칸을 붙인 얇은 네모. r 의 로컬 +z 가 바깥. 재질 이름 = atlas_<kind>."""
+    cols, rows = ATLAS[kind]
+    i = R.randrange(cols * rows) if idx is None else idx % (cols * rows)
+    cx, cy = i % cols, i // cols
+    u0, u1 = cx / cols, (cx + 1) / cols; vt, vb = 1 - cy / rows, 1 - (cy + 1) / rows
+    c = Vector(c)
+    vs = [c + r @ Vector((x, y, 0)) for (x, y) in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
+    prim("atlas_" + kind, vs, [(0, 1, 2, 3)], col, uvs=[[(u0, vb), (u1, vb), (u1, vt), (u0, vt)]])
+
 def box2(m, a, b, col=(1, 1, 1)):  # 두 모서리로 (축 정렬)
     box(m, [(a[i] + b[i]) / 2 for i in range(3)], [abs(b[i] - a[i]) for i in range(3)], None, col)
 
