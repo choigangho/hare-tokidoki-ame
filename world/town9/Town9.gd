@@ -76,6 +76,20 @@ func _ready() -> void:
 		hl.distance_fade_begin = 40.0
 		hl.distance_fade_length = 10.0
 		add_child(hl)
+		if l.has("tag"): hl.add_to_group("hl_" + String(l["tag"]))   # 벽 스위치로 켜고 끄는 불빛
+		if l.has("tube"):                                                 # 불빛과 함께 켜지고 꺼지는 형광관
+			var tm := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(l["tube"][0], l["tube"][1], l["tube"][2])
+			tm.mesh = bm
+			var em := StandardMaterial3D.new()
+			em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			em.albedo_color = Color(0.95, 0.97, 1.0)
+			tm.material_override = em
+			tm.position = Vector3(0, float(l.get("tube_dy", 0.2)), 0)
+			if l.has("t"): tm.basis = Usable.frame(Vector3(l["t"][0], 0, l["t"][2]))
+			hl.add_child(tm)
+	_hero_uses()
 	_detail()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
@@ -250,6 +264,40 @@ const HERO_CUT := ["ly_eave", "ly_awning", "ly_canopy", "ly_overhang"]
 var _hero_rects: Array = []
 
 var _hero: Dictionary = {}
+
+## 손으로 쓰는 것들(미닫이·경첩 문·스위치·수도꼭지): hero_<ver>.json 의 "use"
+func _hero_uses() -> void:
+	for d: Dictionary in _hero_data().get("use", []):
+		var u: Usable
+		match String(d["type"]):
+			"slide":
+				var sd := SlideDoor.new()
+				sd.w = float(d["w"]); sd.h = float(d["h"]); sd.koshi = float(d.get("koshi", 0.55)); sd.slide = float(d["slide"])
+				u = sd
+			"hinge":
+				var hd := HingeDoor.new()
+				hd.w = float(d["w"]); hd.h = float(d["h"]); hd.thick = float(d.get("thick", 0.06))
+				hd.toward = Vector3(d["toward"][0], 0, d["toward"][2])
+				hd.mat_key = String(d.get("mat", "porcelain"))
+				if d.has("col"): hd.color = Color(d["col"][0], d["col"][1], d["col"][2])
+				u = hd
+			"switch":
+				var ls := LightSwitch.new()
+				ls.tag = String(d["tag"])
+				u = ls
+			"tap":
+				var wt := WaterTap.new()
+				wt.fall = float(d.get("fall", 0.45))
+				u = wt
+			_:
+				continue
+		u.id = String(d["id"])
+		u.state = bool(d.get("state", false))
+		u.name = "Use_" + u.id
+		u.position = Vector3(d["pos"][0], d["pos"][1], d["pos"][2])
+		u.basis = Usable.frame(Vector3(d["t"][0], 0, d["t"][2]))
+		add_child(u)
+
 
 func _hero_data() -> Dictionary:
 	if _hero.is_empty():

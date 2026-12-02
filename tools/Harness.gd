@@ -101,6 +101,7 @@ func _shot(s: Dictionary) -> void:
 			n.set("t", float(s.rail_t))
 	if s.has("scene"):
 		Game.set_scene(s.scene)
+	await _use(s)
 	UI.caption_lbl.modulate.a = 0.0   # a previous shot's photo caption must not linger
 	if s.has("open_doors"):
 		get_tree().call_group("secret_door", "set_open", bool(s.open_doors), true)
@@ -165,6 +166,19 @@ func _sheet() -> void:
 	sheet.save_png(out_dir + "/sheet.png")
 
 # ------------------------------------------------------------------ walk bot
+## "use": {"id": true/false} → 문·스위치·꼭지 상태를 바로 맞춤(찍기·걷기 전에)
+func _use(c: Dictionary) -> void:
+	if not c.has("use"): return
+	var want: Dictionary = c.use
+	var seen := 0
+	for n: Node in get_tree().get_nodes_in_group("usable"):
+		if want.has(n.get("id")):
+			n.call("set_state", bool(want[n.get("id")]), true)
+			seen += 1
+	if seen < want.size(): _note("use: %d of %d ids found" % [seen, want.size()])
+	await get_tree().physics_frame
+
+
 func _route(r: Dictionary) -> void:
 	var pl := _player()
 	var pts: Array = r.points
@@ -172,6 +186,7 @@ func _route(r: Dictionary) -> void:
 		Game.set_scene(r.scene)
 	var tol := float(r.get("tol", 0.7))
 	var timeout := float(r.get("timeout", 120.0))
+	await _use(r)
 	if r.has("open_doors"):   # 문 장치가 있는 길: 걷기 전에 문을 열어 둠(true) 또는 닫아 둠(false)
 		get_tree().call_group("secret_door", "set_open", bool(r.open_doors), true)
 	pl.place(_v3(r.start))

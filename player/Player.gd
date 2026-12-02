@@ -88,6 +88,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			get_tree().quit()
 		return
+	if e.is_action_pressed("interact") and _focus != null and not UI.is_busy():
+		_focus.use()
+		_focus_txt = ""
+		get_viewport().set_input_as_handled()
+		return
 	if e.is_action_pressed("toggle_walk"):
 		set_mode("explore" if mode == "walk" else "walk")
 		UI.hint("걷기 모드" if mode == "walk" else "둘러보기 모드(빠르게, 턱 무시)", 2.0)
@@ -98,7 +103,35 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not UI.is_busy():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+var _focus: Usable = null
+var _focus_txt := ""
+
+## 바라보는 쪽 가까운 쓸 것(문·스위치·꼭지) 하나를 골라 [E] 안내를 띄움.
+func _pick_usable() -> void:
+	var best: Usable = null
+	var bs := INF
+	if enabled and not UI.is_busy():
+		var cp := cam.global_position
+		var fw := -cam.global_transform.basis.z
+		for n: Node in get_tree().get_nodes_in_group("usable"):
+			var u := n as Usable
+			var d := u.focus_pos() - cp
+			var l := d.length()
+			if l > u.reach or l < 0.01: continue
+			var a := fw.angle_to(d / l)
+			if a > 0.55: continue
+			var sc := a + l * 0.12
+			if sc < bs:
+				bs = sc
+				best = u
+	_focus = best
+	var txt := ("[E] " + best.label()) if best else ""
+	if txt != _focus_txt:
+		UI.prompt(txt)
+		_focus_txt = txt
+
 func _process(dt: float) -> void:
+	_pick_usable()
 	if not look_enabled or UI.is_busy(): return
 	var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 	var l := r.length()

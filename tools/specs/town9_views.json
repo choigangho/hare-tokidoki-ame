@@ -143,6 +143,47 @@
    ],
    "yaw": -15,
    "pitch": -4
+  },
+  {
+   "name": "v15_정육점_작업장",
+   "pos": [
+    135.2,
+    12.56,
+    -7.5
+   ],
+   "yaw": -138,
+   "pitch": -8,
+   "use": {
+    "niku_fridge": true,
+    "niku_tap": true
+   }
+  },
+  {
+   "name": "v16_정육점_냉장고",
+   "pos": [
+    137.4,
+    12.56,
+    -6.3
+   ],
+   "yaw": -80,
+   "pitch": -10,
+   "use": {
+    "niku_fridge": true
+   }
+  },
+  {
+   "name": "v17_찻집_문바꿈",
+   "pos": [
+    144.5,
+    12.4,
+    -11.5
+   ],
+   "yaw": 163,
+   "pitch": 4,
+   "use": {
+    "cha_door1": false,
+    "cha_door2": true
+   }
   }
  ],
  "routes": [
@@ -220,7 +261,68 @@
    "tol": 0.5,
    "timeout": 60,
    "run": false,
+   "mode": "walk",
+   "use": {
+    "cha_door1": true,
+    "cha_door2": false
+   }
+  },
+  {
+   "name": "정육점_작업장",
+   "start": [
+    135.1,
+    12.4,
+    -14
+   ],
+   "points": [
+    [
+     135.1,
+     12.4,
+     -9.2
+    ],
+    [
+     135.1,
+     12.56,
+     -7.4
+    ],
+    [
+     135.6,
+     12.56,
+     -5.2
+    ]
+   ],
+   "tol": 0.5,
+   "timeout": 60,
+   "run": false,
    "mode": "walk"
+  },
+  {
+   "name": "찻집_다른문",
+   "start": [
+    143.2,
+    12.4,
+    -11.0
+   ],
+   "points": [
+    [
+     143.2,
+     12.6,
+     -8.8
+    ],
+    [
+     143.2,
+     12.63,
+     -7.0
+    ]
+   ],
+   "tol": 0.5,
+   "timeout": 60,
+   "run": false,
+   "mode": "walk",
+   "use": {
+    "cha_door1": false,
+    "cha_door2": true
+   }
   }
  ]
 }
