@@ -1,20 +1,42 @@
 extends CharacterBody3D
-## First-person walker: smooth acceleration, head bob, step-up via floor snap, footstep surface detection.
+## 1인칭 걷기. 두 가지 모드(Tab 으로 바꿈):
+##   walk(걷기, 기본): 실제 게임 감도 — 사람 걸음 속도, 출발·멈춤 관성, 보폭에 맞춘 머리 흔들림·발소리,
+##       계단·턱 오를 때 시점이 부드럽게 따라옴, 내려앉을 때 살짝 꺼짐, 달릴 때 시야 조금 넓어짐, 옆걸음에 아주 조금 기울기.
+##   explore(둘러보기): 개발용 — 빠르고(초속 6~12 m) 10 m 턱도 넘음.
+## 패드: 왼쪽 막대 걷기, 오른쪽 막대 보기, 왼쪽 막대 누르기(L3) 달리기.
 
-@export var walk_speed := 6.0  # 기본 걷기 속도 (기존 1.55)
-@export var run_speed := 12.0   # 달리기 속도 (기존 3.1)
-@export var accel := 9.0
+const MODES := {
+	"walk":    {"walk": 1.9, "run": 4.2, "accel": 9.0, "decel": 11.0, "step": 0.36, "bob": 1.0},
+	"explore": {"walk": 6.0, "run": 12.0, "accel": 9.0, "decel": 9.0, "step": 10.0, "bob": 0.4},
+}
+var mode := "walk"
+var walk_speed := 1.9
+var run_speed := 4.2
+var accel := 9.0
+var decel := 11.0
+## 턱 오르기 높이(걷기 0.36 m). 검사 봇은 경로마다 0.36 으로 바꿔 걷는다.
+var step_h := 0.36
+var bob_k := 1.0
+
 @export var mouse_sens := 0.0022
+@export var pad_sens := 2.6          # 오른쪽 막대 끝까지 밀었을 때 초당 회전(rad)
 @export var eye_height := 1.58
+@export var fov_base := 70.0
+@export var fov_run := 75.0
 
 var enabled := true          # movement
 var look_enabled := true     # mouse look
 var yaw := 0.0
 var pitch := 0.0
-var _bob_t := 0.0
-var _step_acc := 0.0
 var bot_input: Variant = null   # dev harness: Vector2 overrides keyboard input
 var bot_run := false
+
+var _phase := 0.0             # 보폭 위상: π 마다 발 한 번
+var _cam_off := 0.0           # 턱·착지 때 시점이 늦게 따라오는 양(m)
+var _prev_y := 0.0
+var _was_floor := true
+var _fall_v := 0.0
+var _roll := 0.0
 
 signal footstep(surface: String, running: bool)
 
@@ -26,51 +48,119 @@ func _ready() -> void:
 	head.position.y = eye_height
 	floor_snap_length = 0.45
 	floor_max_angle = deg_to_rad(46)
+	set_mode(mode)
+	_prev_y = global_position.y
+	if not InputMap.has_action("toggle_walk"):
+		InputMap.add_action("toggle_walk")
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_TAB
+		InputMap.action_add_event("toggle_walk", ev)
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = JOY_BUTTON_BACK
+		InputMap.action_add_event("toggle_walk", jb)
+	_add_pad()
+
+## 패드 왼쪽 막대·L3 를 걷기 동작에 붙임(키보드와 함께).
+func _add_pad() -> void:
+	for a: Array in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+			["move_forward", JOY_AXIS_LEFT_Y, -1.0], ["move_back", JOY_AXIS_LEFT_Y, 1.0]]:
+		if not InputMap.has_action(a[0]): continue
+		var m := InputEventJoypadMotion.new()
+		m.axis = a[1]; m.axis_value = a[2]
+		if not InputMap.action_has_event(a[0], m):
+			InputMap.action_add_event(a[0], m)
+		InputMap.action_set_deadzone(a[0], 0.18)
+	if InputMap.has_action("run"):
+		var b := InputEventJoypadButton.new()
+		b.button_index = JOY_BUTTON_LEFT_STICK
+		if not InputMap.action_has_event("run", b): InputMap.action_add_event("run", b)
+
+func set_mode(m: String) -> void:
+	if not MODES.has(m): return
+	mode = m
+	var c: Dictionary = MODES[m]
+	walk_speed = c.walk; run_speed = c.run; accel = c.accel; decel = c.decel; step_h = c.step; bob_k = c.bob
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
-		get_tree().quit()
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:   # 게임처럼: Esc 는 먼저 마우스를 풀고, 한 번 더 누르면 끝
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			get_tree().quit()
 		return
-
+	if e.is_action_pressed("toggle_walk"):
+		set_mode("explore" if mode == "walk" else "walk")
+		UI.hint("걷기 모드" if mode == "walk" else "둘러보기 모드(빠르게, 턱 무시)", 2.0)
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and look_enabled:
 		yaw -= e.relative.x * mouse_sens
-		pitch = clamp(pitch - e.relative.y * mouse_sens, deg_to_rad(-80), deg_to_rad(80))
+		pitch = clamp(pitch - e.relative.y * mouse_sens, deg_to_rad(-85), deg_to_rad(85))
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not UI.is_busy():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _process(dt: float) -> void:
+	if not look_enabled or UI.is_busy(): return
+	var r := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	var l := r.length()
+	if l > 0.15:                                   # 막대: 죽은 영역 뒤 곡선(작게 밀면 섬세하게)
+		r = r / l * pow((l - 0.15) / 0.85, 1.8)
+		yaw -= r.x * pad_sens * dt
+		pitch = clamp(pitch - r.y * pad_sens * 0.7 * dt, deg_to_rad(-85), deg_to_rad(85))
+
 func _physics_process(dt: float) -> void:
 	rotation.y = yaw
-	head.rotation.x = pitch
 	var input := Vector2.ZERO
 	if enabled and not UI.is_busy():
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if bot_input != null: input = bot_input
-	var running := Input.is_action_pressed("run") or bot_run
+	var running := (Input.is_action_pressed("run") or bot_run) and input.y < 0.3   # 뒷걸음으로는 안 달림
 	var speed := run_speed if running else walk_speed
-	var wish := (transform.basis * Vector3(input.x, 0, input.y)).normalized() * speed
-	velocity.x = lerp(velocity.x, wish.x, clamp(accel * dt, 0, 1))
-	velocity.z = lerp(velocity.z, wish.z, clamp(accel * dt, 0, 1))
+	if input.y > 0.3: speed *= 0.8                                                    # 뒷걸음은 조금 느리게
+	var wish := (transform.basis * Vector3(input.x, 0, input.y)) * speed
+	if input.length() > 1.0: wish /= input.length()
+	var hv := Vector2(velocity.x, velocity.z)
+	var rate := accel if wish.length() > hv.length() else decel
+	var k := 1.0 - exp(-rate * dt)
+	if not is_on_floor(): k *= 0.25                                                  # 공중에선 방향 잘 안 바뀜
+	velocity.x = lerp(velocity.x, wish.x, k)
+	velocity.z = lerp(velocity.z, wish.z, k)
 	if not is_on_floor():
 		velocity.y -= 9.8 * dt
+		_fall_v = min(_fall_v, velocity.y)
 	else:
 		velocity.y = min(velocity.y, 0.0)
+	var y_before := global_position.y
 	_step_up(dt)
 	move_and_slide()
-	# head bob + footsteps
+	var on := is_on_floor()
+	# 시점: 턱 오름·계단처럼 갑자기 높이가 바뀌면 눈은 조금 늦게 따라옴
+	var dy := global_position.y - _prev_y
+	if on and absf(dy) > 0.03 and absf(dy) < 1.0 and mode == "walk":
+		_cam_off -= dy * 0.85
+	if on and not _was_floor and _fall_v < -2.5:                                      # 착지: 무릎이 살짝 굽음
+		_cam_off -= clampf(-_fall_v * 0.025, 0.0, 0.14) * bob_k
+	if on: _fall_v = 0.0
+	_was_floor = on
+	_prev_y = global_position.y
+	_cam_off = lerp(_cam_off, 0.0, 1.0 - exp(-11.0 * dt))
+	# 보폭에 맞춘 흔들림 + 발소리(위상 π 마다 한 발)
 	var hs := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and hs > 0.2:
-		_bob_t += dt * hs * 3.6
-		_step_acc += hs * dt
-		var stride := 3.0 if not running else 4.5
-		if _step_acc > stride:
-			_step_acc = 0.0
+	var stride := 0.72 if not running else 1.05                                      # 한 걸음 길이(m)
+	var amp := clampf(hs / maxf(walk_speed, 0.1), 0.0, 1.6)
+	if on and hs > 0.15:
+		var before := floori(_phase / PI)
+		_phase += hs * dt / stride * PI
+		if floori(_phase / PI) != before:
 			footstep.emit(_surface(), running)
 	else:
-		_bob_t = lerp(_bob_t, round(_bob_t / PI) * PI, clamp(dt * 4.0, 0, 1))
-	head.position.y = eye_height + sin(_bob_t * 2.0) * 0.018 * min(hs, 2.5)
-
-## 턱 오르기 높이. 10 m는 빠른 둘러보기용 설정(실제 게임 값 0.36). 검사 봇은 0.36으로 걷는다.
-var step_h := 10.0
+		_phase = lerp(_phase, round(_phase / PI) * PI, 1.0 - exp(-6.0 * dt))
+	var bob_y := -absf(sin(_phase)) * 0.028 * amp * bob_k + 0.014 * amp * bob_k       # 발 디딜 때 낮아짐
+	var bob_x := sin(_phase) * 0.012 * amp * bob_k                                     # 좌우로 조금
+	head.position = Vector3(bob_x, eye_height + bob_y + _cam_off, 0.0)
+	_roll = lerp(_roll, -input.x * deg_to_rad(0.9) * bob_k, 1.0 - exp(-6.0 * dt))      # 옆걸음 기울기
+	head.rotation = Vector3(pitch, 0.0, _roll)
+	var fov_t := fov_run if running and hs > walk_speed * 1.3 and mode == "walk" else fov_base
+	cam.fov = lerp(cam.fov, fov_t, 1.0 - exp(-5.0 * dt))
 
 ## Climb curbs/steps up to step_h: if the horizontal move is blocked, try the same move from step_h
 ## higher and drop back onto a walkable surface.
@@ -83,14 +173,16 @@ func _step_up(dt: float) -> void:
 	var up := Vector3(0, step_h, 0)
 	if test_move(xf, up): return
 	var xf2 := xf.translated(up)
-	var fwd := hv.normalized() * maxf(hv.length(), 0.06)
+	# 앞으로 캡슐 반지름만큼 더 살펴서 디딜 면의 높이를 찾음(느리게 걸을 때 둥근 바닥이 모서리에 걸리지 않게).
+	# 찾으면 높이만 올리고, 앞으로 가는 건 move_and_slide 에 맡김.
+	var fwd := hv.normalized() * maxf(hv.length(), 0.3)
 	if test_move(xf2, fwd): return
 	var xf3 := xf2.translated(fwd)
 	var col := KinematicCollision3D.new()
 	if test_move(xf3, Vector3(0, -step_h - 0.02, 0), col) and col.get_normal().y > 0.7:
-		var p := xf3.origin + col.get_travel()
-		if p.y - xf.origin.y > 0.02:
-			global_position = p
+		var ny := xf3.origin.y + col.get_travel().y
+		if ny - xf.origin.y > 0.02:
+			global_position.y = ny + 0.01
 
 func _surface() -> String:
 	var c := get_last_slide_collision()
@@ -101,6 +193,8 @@ func _surface() -> String:
 func place(pos: Vector3, face_yaw := NAN) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
+	_prev_y = pos.y
+	_cam_off = 0.0
 	if not is_nan(face_yaw):
 		yaw = face_yaw
 

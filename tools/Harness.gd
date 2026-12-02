@@ -4,7 +4,7 @@ extends Node
 ## Spec (JSON):
 ##   { "settle": 30, "time_scale": 3,
 ##     "shots":  [ {"name", "pos":[x,y,z] (feet), "yaw", "pitch", "rail_t"?, "scene"?: {Game.set_scene patch}} ],
-##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true, "scene"?: {...}} ],
+##     "routes": [ {"name", "start":[x,y,z], "points":[[x,y,z],...], "tol":0.7, "timeout":90, "run":true, "mode"?: "walk"|"explore", "scene"?: {...}} ],
 ##     "anchors": true, "min_fps": 45, "dump": false,
 ##     "density": {"max_gap": 45, "reach": 12, "paths": [{"name", "points": [[x,z],...]}], "routes": true} }
 ## Shot extras: "photo": "<expected id>" presses the shutter (Album.try_photo) before the capture;
@@ -183,8 +183,10 @@ func _route(r: Dictionary) -> void:
 	var best := INF
 	var ok := true
 	var why := ""
-	pl.set("bot_run", bool(r.get("run", true)))
+	var mode_keep = pl.get("mode")
 	var step_keep = pl.get("step_h")
+	if pl.has_method("set_mode"): pl.call("set_mode", String(r.get("mode", "explore")))   # 걷는 빠르기: 기본 둘러보기(검사 시간), "walk" 면 실제 걷기
+	pl.set("bot_run", bool(r.get("run", true)))
 	pl.set("step_h", float(r.get("step_h", 0.36)))   # 실제 게임 턱 높이로 검사
 	var floor_y: float = _v3(r.start).y
 	while idx < pts.size():
@@ -219,7 +221,8 @@ func _route(r: Dictionary) -> void:
 			break
 	pl.set("bot_input", null)
 	pl.set("bot_run", false)
-	if step_keep != null: pl.set("step_h", step_keep)
+	if mode_keep != null and pl.has_method("set_mode"): pl.call("set_mode", mode_keep)
+	elif step_keep != null: pl.set("step_h", step_keep)
 	_line(ok, "route %-14s %s" % [r.name, ("%.0fs game time, %d waypoints" % [t, pts.size()]) if ok else why])
 
 # ------------------------------------------------------------------ anchors
