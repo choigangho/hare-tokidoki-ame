@@ -236,7 +236,9 @@ func _surface() -> String:
 func _on_footstep(surface: String, running: bool) -> void:
 	if bot_input != null: return                                 # 검사 봇이 걸을 땐 조용히
 	var n := "step_%s_%d" % [surface if surface in ["wood", "tatami"] else "concrete", randi() % 4]
-	Sfx.play(self, n, (-10.0 if running else -14.0) + (2.0 if surface == "wood" else 0.0), 0.08)
+	# 녹음 발소리(Kenney)는 거의 꽉 찬 크기라 합성 때보다 낮춤. 다다미는 카펫 녹음을 더 낮고 둔하게
+	var db: float = (-14.0 if running else -18.0) + {"wood": 1.0, "tatami": -3.0}.get(surface, 0.0)
+	Sfx.play(self, n, db, 0.08 if surface != "tatami" else 0.04, null)
 
 func place(pos: Vector3, face_yaw := NAN) -> void:
 	global_position = pos

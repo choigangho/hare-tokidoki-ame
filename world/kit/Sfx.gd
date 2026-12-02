@@ -1,6 +1,6 @@
 class_name Sfx
 extends RefCounted
-## 효과음 한 번 내기(assets/audio/sfx/<이름>.wav, tools/style/bake_sfx.py 가 합성). 소리는 그 자리(3D)에서 남.
+## 효과음 한 번 내기(assets/audio/sfx/<이름>.ogg 녹음 또는 .wav 합성: import_sfx.py / bake_sfx.py). 소리는 그 자리(3D)에서 남.
 
 const DIR := "res://assets/audio/sfx/"
 static var _cache := {}
@@ -8,8 +8,12 @@ static var _cache := {}
 
 static func stream(n: String) -> AudioStream:
 	if not _cache.has(n):
-		var p := DIR + n + ".wav"
-		_cache[n] = load(p) if ResourceLoader.exists(p) else null
+		_cache[n] = null
+		for e in [".ogg", ".wav"]:          # 녹음(ogg, import_sfx.py) 먼저, 없으면 합성(wav)
+			var p: String = DIR + n + e
+			if ResourceLoader.exists(p):
+				_cache[n] = load(p)
+				break
 	return _cache[n]
 
 
@@ -40,6 +44,10 @@ static func loop(at: Node3D, n: String, db := 0.0) -> AudioStreamPlayer3D:
 		w.loop_begin = 0
 		w.loop_end = w.data.size() / 2
 		s = w
+	elif s is AudioStreamOggVorbis:
+		var o := (s as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+		o.loop = true
+		s = o
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = db

@@ -84,7 +84,14 @@ def fade(y, a=0.003, b=0.03):
     return y * e
 
 
+def _recorded():
+    p = os.path.join(OUT, "recorded.txt")
+    return set(open(p).read().split()) if os.path.exists(p) else set()
+
+
 def save(name, y, peak=0.7):
+    if name in _recorded():                                   # 녹음으로 바꾼 이름은 건드리지 않음(import_sfx.py)
+        return
     y = fade(y); y = y / (np.abs(y).max() + 1e-9) * peak
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
@@ -179,7 +186,9 @@ def water():
     out[:x] = out[:x] * np.sqrt(w) + y[n:n + x] * np.sqrt(1 - w)   # 끝(뒤 0.5 s)을 처음에 겹쳐 둥글게
     out = out / np.abs(out).max() * 0.4
     os.makedirs(OUT, exist_ok=True)
-    with wave.open(os.path.join(OUT, "water_loop.wav"), "wb") as wv:
+    if "water_loop" in _recorded(): out = None
+    if out is not None:
+      with wave.open(os.path.join(OUT, "water_loop.wav"), "wb") as wv:
         wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(SR)
         wv.writeframes((out * 32767).astype(np.int16).tobytes())
     print("water_loop", S)
