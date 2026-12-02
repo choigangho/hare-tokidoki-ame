@@ -446,6 +446,190 @@ def soil_weedy():        # 길가 맨흙 + 잔돌 + 마른 풀 부스러기(2 m)
     save("soil_weedy", col, g * 0.4 + st * 0.5, 0.95, ns=4.0)
 
 
+# ================================================================== 일본 집 바깥벽(조사 반영): 리신·뿜칠 타일·주라쿠·회벽·시타미·가쿠나미
+@mat
+def lithin():            # リシン 뿜칠(2 m): 모래 알갱이 무광 + 위에서 흐른 물때 줄(옅게) + 모서리 사선 잔금 몇 줄
+    g = noise(300, 512, 201, 0.15); m = noise(3, 16, 202, 1.2)
+    sand = (np.random.default_rng(203).random((N, N)) < 0.06).astype(np.float32); sand = blur(sand, 0.8)
+    r4 = np.random.default_rng(204); streak = np.zeros((N, N), np.float32)
+    for _ in range(14):                                   # 물때: 띄엄띄엄, 위에서 시작해 아래로 옅어지는 줄
+        x = r4.uniform(0, N); w = r4.uniform(6, 30); y0 = r4.uniform(0, N); L = r4.uniform(150, 600)
+        dy = (YY - y0) % N
+        streak += np.exp(-(((XX - x + N / 2) % N - N / 2) / w) ** 2) * (dy < L) * (1 - dy / L) * ss(0, 40, dy) * r4.uniform(0.3, 0.8)
+    streak = sat(blur(streak, 3)) * (0.7 + 0.3 * noise(20, 200, 205, 0.5, ax=0.1))
+    c = cracks(3, 206, 160, wob=0.03, a0=-0.9, turn=0.01)
+    h = g * 0.6 + sand * 0.8 + m * 0.2 - c * 0.4
+    k = (0.88 + 0.05 * g - 0.04 * sand + 0.04 * (m - 0.5)) * (1 - 0.10 * streak) * (1 - 0.25 * c)
+    col = shade(rgb((0.95, 0.93, 0.89)), k)
+    col = col * (1 - 0.06 * streak[..., None]) + rgb((0.55, 0.52, 0.45)) * (0.06 * streak[..., None])
+    save("lithin", col, h, 0.95, ns=3.5, ao_k=1.5)
+
+@mat
+def fukitsuke():         # 吹付タイル 玉吹き(1 m): 둥근 알갱이 4~12 mm 빽빽 + 살짝 윤기
+    r = np.random.default_rng(210); h = np.zeros((N, N), np.float32)
+    for _ in range(5200):
+        x, y = r.uniform(0, N, 2); rad = r.uniform(4, 11)
+        x0, x1, y0, y1 = int(x - rad * 2), int(x + rad * 2), int(y - rad * 2), int(y + rad * 2)
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        d = np.hypot(xx - x, yy - y) / rad
+        b = np.clip(1 - d * d, 0, 1) ** 0.6 * r.uniform(0.6, 1.0)
+        h[yy % N, xx % N] = np.maximum(h[yy % N, xx % N], b)
+    h = blur(h, 1.2) + noise(200, 512, 211, 0.2) * 0.1
+    k = 0.90 + 0.03 * sat(h) + 0.03 * noise(2, 12, 212, 1.2)
+    save("fukitsuke", shade(rgb((0.96, 0.95, 0.92)), k), blur(h, 1.5), 0.8, ns=1.6, ao_k=0.8)
+
+@mat
+def juraku():            # 聚楽·흙벽(2 m): 고운 흙모래 + 짚 부스러기 + 흐린 얼룩. 제 색(갈색 흙)
+    g = noise(260, 512, 220, 0.1); m = noise(2, 14, 221, 1.3)
+    sand = blur((np.random.default_rng(224).random((N, N)) < 0.08).astype(np.float32), 0.7)
+    straw = sat((noise(150, 512, 222, 0.1, ax=0.3, ay=1.0) - 0.8) * 8) + sat((noise(150, 512, 223, 0.1, ax=1.0, ay=0.3) - 0.8) * 8)
+    k = 0.82 + 0.10 * g + 0.10 * (m - 0.5) - 0.12 * sand
+    col = shade(rgb((0.70, 0.58, 0.43)), k)
+    col = col * (1 - 0.35 * straw[..., None]) + rgb((0.80, 0.70, 0.48)) * (0.35 * straw[..., None])
+    save("juraku", col, g * 0.6 + straw * 0.3, 0.95, ns=3.0, ao_k=1.5)
+
+@mat
+def shikkui():           # 漆喰 회벽(2 m): 아주 매끈 + 흙손 결 넓게 + 아래쪽 때
+    g = noise(2, 24, 230, 1.4); f = noise(100, 400, 231, 0.4)
+    dirt = ss(0.55, 1.0, YY / N) * 0 + 0
+    k = 0.93 + 0.03 * (g - 0.5) + 0.015 * f
+    save("shikkui", shade(rgb((0.97, 0.96, 0.93)), k), g * 0.25 + f * 0.05, 0.8, ns=1.5, ao_k=1.5)
+
+@mat
+def shitami():           # ささら子下見板(1.82 m): 가로 판 10장(18 cm, 아래 겹침) + 세로 押縁 2줄(91 cm 간격). 짙은 기름칠 갈색
+    E, ID, row, U, v = grid(10, 1, 0, seed=240)
+    grain = noise(30, 400, 241, 0.6, ax=0.08, ay=1.0)
+    lap = (1 - v) * 0.5 + grain * 0.12
+    sh = 1 - 0.6 * ss(0.82, 1.0, v)
+    tone = per_id(ID, 242, 0.85, 1.12)
+    bx = np.minimum(np.abs(XX - N * 0.25), np.abs(XX - N * 0.75))
+    bat = 1 - ss(11, 14, bx)                                          # 押縁 4.5 cm
+    batsh = ss(14, 22, bx) * 0.25 + 0.75                              # 押縁 옆 그늘
+    teeth = bat * (0.5 + 0.5 * np.cos(v * 2 * math.pi)) * 0.15          # 판 겹침 따라 깎은 이
+    h = lap * (1 - bat) + (1.0 + teeth) * bat
+    k = (0.62 + 0.28 * grain) * np.where(bat > 0.5, 1.05, sh * tone * np.where(bx < 30, batsh, 1.0))
+    save("shitami", shade(rgb((0.46, 0.35, 0.27)), k), h, 0.8, ns=6.0, ao_k=1.5)
+
+@mat
+def kakunami():          # 角波 함석(1 m): 사다리꼴 골 8개 + 칠 바램 + 못 자리 녹 점
+    x = (XX / N * 8) % 1
+    h = ss(0.0, 0.12, x) * (1 - ss(0.38, 0.5, x))
+    fade = noise(2, 12, 250, 1.3); chalk = noise(150, 512, 251, 0.3)
+    nail = np.zeros((N, N), np.float32); r = np.random.default_rng(252)
+    for yy in (0.2, 0.7):
+        for i in range(8):
+            d = np.hypot(XX - (i + 0.06) * N / 8, YY - yy * N); nail += np.exp(-(d / 4) ** 2)
+    rust = sat(blur(nail, 6) * 2) * (0.5 + 0.5 * noise(20, 200, 253, 0.6))
+    k = 0.84 + 0.05 * h + 0.08 * (fade - 0.5) + 0.04 * chalk
+    col = shade(rgb((0.92, 0.92, 0.90)), k)
+    col = col * (1 - 0.7 * rust[..., None]) + rgb((0.45, 0.25, 0.13)) * (0.7 * rust[..., None])
+    save("kakunami", col, h - nail * 0.2, 0.6, metal=0.3, ns=8.0, ao_k=1.5)
+
+
+# ================================================================== 참고 사진 반영 2차: 타일·미장·전통벽·판재
+def _tiles(E, ID, base, seed, palette=None, lo=0.85, hi=1.12, joint=(0.60, 0.59, 0.56), jw=2.0):
+    j = ss(0, jw, E); tone = per_id(ID, seed, lo, hi)
+    if palette is None: c = shade(rgb(base), tone)
+    else:
+        pid = per_id(ID, seed + 1, 0, len(palette) - 0.001).astype(int); P = np.array(palette, np.float32)
+        c = P[pid] * tone[..., None]
+    return c * j[..., None] + rgb(joint) * (1 - j[..., None]), j
+
+@mat
+def tile_border():       # ボーダータイル(1 m): 227×60 mm 길고 가는 장, 줄눈 8 mm, 회색·베이지 섞임(아파트·작은 빌딩)
+    E, ID, row, U, v = grid(15, 4, 7, seed=300, jitter_w=0.25)
+    col, j = _tiles(E, ID, None, 301, palette=[(0.62, 0.60, 0.56), (0.70, 0.67, 0.61), (0.52, 0.50, 0.47), (0.66, 0.60, 0.52), (0.46, 0.44, 0.42)], lo=0.9, hi=1.08)
+    g = noise(150, 512, 302, 0.3)
+    save("tile_border", col * (0.94 + 0.06 * g)[..., None], j * 0.6 + g * 0.05, 0.55 + 0.4 * (1 - j), ns=4.0, ao_k=1.5)
+
+@mat
+def tile_scratch():      # スクラッチタイル(1 m): 갈색 장마다 세로 긁힌 홈, 쇼와 초 상가·관공서
+    E, ID, row, U, v = grid(15, 4, 8, seed=310)
+    col, j = _tiles(E, ID, (0.50, 0.33, 0.22), 311, lo=0.78, hi=1.15, joint=(0.55, 0.53, 0.50))
+    sc = noise(40, 512, 312, 0.2, ax=0.05, ay=1.0)                        # 세로 결
+    groove = sat((sc - 0.45) * 4)
+    h = j * (0.6 - 0.25 * groove)
+    save("tile_scratch", col * (1 - 0.25 * groove * j)[..., None], h, 0.85, ns=6.0, ao_k=1.5)
+
+@mat
+def tile_kahen():        # 窯変 25 mm 모자이크(1 m): 주황·갈색·크림이 장마다 섞임, 줄눈 3 mm(쇼와 40~50년대 아파트)
+    E, ID, row, U, v = grid(40, 40, 4, stagger=0.0, seed=320)
+    col, j = _tiles(E, ID, None, 321, palette=[(0.78, 0.48, 0.25), (0.66, 0.38, 0.20), (0.84, 0.62, 0.38), (0.55, 0.32, 0.20), (0.88, 0.76, 0.58), (0.72, 0.42, 0.28)], lo=0.85, hi=1.1, joint=(0.68, 0.66, 0.62), jw=1.2)
+    save("tile_kahen", col, j * 0.5, 0.3 + 0.6 * (1 - j), ns=4.0, ao_k=1.5)
+
+@mat
+def tile_shop():         # 세로 직사각 유약 타일(1 m): 50×100 mm 통줄눈, 분홍빛 갈색 유약 + 윤기 얼룩(쇼와 상가 정면)
+    E, ID, row, U, v = grid(10, 20, 5, stagger=0.0, seed=330)
+    col, j = _tiles(E, ID, None, 331, palette=[(0.66, 0.40, 0.34), (0.60, 0.34, 0.30), (0.72, 0.48, 0.40), (0.55, 0.36, 0.33)], lo=0.88, hi=1.1, joint=(0.72, 0.70, 0.66), jw=1.5)
+    gl = noise(20, 120, 332, 0.6)
+    save("tile_shop", col * (0.92 + 0.12 * gl)[..., None], j * 0.6 + (U * (1 - U)) * 0.4 * j, 0.15 + 0.7 * (1 - j), ns=4.0, ao_k=1.5)
+
+@mat
+def kakiotoshi():        # 掻き落とし(1 m): 굵은 잔돌이 박힌 거친 면, 그늘진 오목 자리 많음
+    g = noise(150, 512, 340, 0.1); m = noise(3, 14, 341, 1.2)
+    r = np.random.default_rng(342); pit = blur((r.random((N, N)) < 0.03).astype(np.float32), 1.5)
+    grit = blur((r.random((N, N)) < 0.05).astype(np.float32), 0.6)
+    h = g * 0.7 + grit * 0.5 - pit * 1.2
+    k = 0.84 + 0.08 * g + 0.04 * (m - 0.5) - 0.2 * sat(pit * 2) + 0.05 * grit
+    save("kakiotoshi", shade(rgb((0.90, 0.88, 0.83)), k), blur(h, 1.0), 0.97, ns=2.0, ao_k=1.5)
+
+@mat
+def araidashi():         # 洗い出し(1 m): 시멘트에서 드러난 둥근 자갈(검정·회·갈) — 기초·담 아랫단
+    d1, d2, ID = vor(700, 350)
+    e = d2 - d1; peb = ss(1.5, 4.0, e) * ss(0.0, 0.35, 1 - d1 / 30)
+    pal = [(0.30, 0.29, 0.28), (0.55, 0.53, 0.50), (0.62, 0.52, 0.42), (0.75, 0.73, 0.70), (0.42, 0.36, 0.30)]
+    pid = per_id(ID, 351, 0, len(pal) - 0.001).astype(int); P = np.array(pal, np.float32)
+    col = P[pid] * peb[..., None] + rgb((0.68, 0.66, 0.62)) * (1 - peb[..., None])
+    save("araidashi", col, peb * sat(1 - d1 / 30) ** 0.5, 0.5 + 0.4 * (1 - peb), ns=6.0, ao_k=1.5)
+
+@mat
+def kushibiki():         # 櫛引き(1 m): 빗으로 그은 가로 물결 홈, 미장 마감
+    w = noise(2, 8, 360, 1.5) * 30
+    y = (YY + w) / N * 40
+    h = 0.5 + 0.5 * np.cos(y * 2 * math.pi)
+    h = h * (0.85 + 0.15 * noise(100, 400, 361, 0.4))
+    k = 0.88 + 0.05 * h + 0.03 * noise(2, 12, 362, 1.2)
+    save("kushibiki", shade(rgb((0.92, 0.90, 0.85)), k), h, 0.9, ns=4.0, ao_k=1.5)
+
+@mat
+def namako():            # なまこ壁(1 m): 검은 사각 평기와를 마름모로 붙이고 흰 회반죽 줄눈을 둥글게 돋움
+    P = N / 4
+    u = (XX + YY) % P; w = (XX - YY) % P
+    du = np.minimum(u, P - u) / math.sqrt(2); dw = np.minimum(w, P - w) / math.sqrt(2)
+    d = np.minimum(du, dw)
+    joint = 1 - ss(9, 14, d)
+    cell = ((XX + YY) // P).astype(int) * 100 + ((XX - YY) // P).astype(int)
+    tone = per_id(cell, 370, 0.8, 1.15)
+    tile = shade(rgb((0.20, 0.20, 0.22)), tone * (0.95 + 0.1 * noise(100, 400, 371, 0.4)))
+    col = tile * (1 - joint[..., None]) + rgb((0.94, 0.93, 0.90)) * joint[..., None]
+    h = joint * np.sqrt(sat(1 - (d / 14) ** 2))
+    save("namako", col, h, 0.5 + 0.4 * joint, ns=10.0, ao_k=1.5)
+
+@mat
+def alc():               # ALC 판(1.2 m): 600 mm 세로 판 이음(실링 줄) + 얕은 결무늬 칠
+    x = XX % (N / 2); ex = np.minimum(x, N / 2 - x)
+    seam = 1 - ss(3, 6, ex)
+    t = noise(60, 300, 380, 0.4); m = noise(2, 10, 381, 1.2)
+    k = (0.90 + 0.03 * t + 0.03 * (m - 0.5)) * (1 - 0.25 * seam)
+    save("alc", shade(rgb((0.90, 0.89, 0.86)), k), t * 0.3 - seam * 0.8, 0.85, ns=4.0, ao_k=1.5)
+
+@mat
+def split_block():       # 割肌 블록(2 m): 390×190 깨진 면, 장마다 톤 — 옹벽·담
+    E, ID, row, U, v = grid(10, 5, 10, seed=390)
+    face = noise(40, 300, 391, 0.6) + 0.4 * noise(5, 40, 392, 1.0)
+    col, j = _tiles(E, ID, (0.66, 0.64, 0.60), 393, lo=0.82, hi=1.1, joint=(0.50, 0.49, 0.47), jw=4.0)
+    col = col * (0.7 + 0.5 * face)[..., None]
+    save("split_block", col, j * (0.5 + 0.6 * face), 0.95, ns=6.0, ao_k=1.5)
+
+@mat
+def siding_wood():       # 窯業 사이딩 나무결 무늬(1.82 m): 가로 판 12장, 판 끝 이음 엇갈림, 인쇄된 결
+    E, ID, row, U, v = grid(12, 3, 3, seed=400, jitter_w=0.4)
+    grain = noise(30, 400, 401, 0.6, ax=0.06, ay=1.0)
+    col, j = _tiles(E, ID, (0.62, 0.48, 0.36), 402, lo=0.85, hi=1.12, joint=(0.30, 0.25, 0.20), jw=2.5)
+    col = col * (0.85 + 0.25 * grain)[..., None]
+    save("siding_wood", col, j * (0.6 + 0.1 * grain) - (1 - v) * 0.05, 0.7, ns=4.0, ao_k=1.5)
+
+
 if __name__ == "__main__":
     for n in (sys.argv[1:] or list(R)):
         R[n]()

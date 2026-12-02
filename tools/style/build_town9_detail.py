@@ -161,8 +161,17 @@ def laundry(a, b, y):
 def bike(p, yawv):
     r = rot(yawv); P = Vector(p)
     def W_(x, y): return P + r @ Vector((x, y, 0))
-    for x in (-0.52, 0.52):
-        cyl("metal_dark", W_(x, 0.33) - r @ Vector((0, 0, 0.015)), r @ Vector((0, 0, 1)), 0.03, 0.33, n=16, col=(0.3, 0.3, 0.3))
+    for x in (-0.52, 0.52):   # 바퀴: 타이어 고리(24토막) + 은색 테 + 살 12개 + 바퀴통
+        C = W_(x, 0.33); K = 24
+        for i in range(K):
+            a0, a1 = 2 * math.pi * i / K, 2 * math.pi * (i + 1) / K
+            for (rad, th, col_, m_) in ((0.315, 0.022, (0.12, 0.12, 0.12), "rubber" if "rubber" in globals() else "metal_dark"), (0.285, 0.009, (0.85, 0.85, 0.85), "metal_light")):
+                A_ = C + r @ Vector((math.cos(a0) * rad, math.sin(a0) * rad, 0)); B_ = C + r @ Vector((math.cos(a1) * rad, math.sin(a1) * rad, 0))
+                cyl(m_, A_, B_ - A_, (B_ - A_).length + 0.004, th, n=6, col=col_, caps=False)
+        for i in range(12):
+            a0 = 2 * math.pi * i / 12; B_ = C + r @ Vector((math.cos(a0) * 0.28, math.sin(a0) * 0.28, 0))
+            cyl("metal_light", C, B_ - C, 0.28, 0.0025, n=3, col=(0.8, 0.8, 0.8), caps=False)
+        cyl("metal_light", C - r @ Vector((0, 0, 0.04)), r @ Vector((0, 0, 1)), 0.08, 0.025, n=8)
     for (a, b) in (((-0.52, 0.33), (0.0, 0.33)), ((0.0, 0.33), (0.45, 0.85)), ((-0.15, 0.85), (0.45, 0.85)), ((-0.52, 0.33), (-0.15, 0.85)),
                    ((0.0, 0.33), (-0.18, 0.92)), ((0.52, 0.33), (0.42, 0.95))):
         A_, B_ = W_(*a), W_(*b); cyl("metal_light", A_, B_ - A_, (B_ - A_).length, 0.018, n=6, col=R.choice(SIGN))
@@ -195,22 +204,39 @@ VAR = {"plaster": ["plaster"] * 3 + ["plaster_2"] * 2 + ["plaster_3"] * 2 + ["pl
        "plaster_grey": ["plaster_grey"] * 2 + ["plaster_grey2", "plaster_grey3", "plaster_grey4"] * 1,
        "wood": ["wood", "wood_2", "wood_3", "wood_4"], "wood_dark": ["wood_dark", "wood_dark2", "wood_dark3"],
        "roof_tile": ["roof_tile", "roof_tile2", "roof_tile3", "roof_tile4"],
-       "tin": ["tin", "tin_2", "tin_3", "tin_4", "tin_5", "tin_6"]}
+       "tin": ["tin", "tin_2", "tin_3", "tin_4", "tin_5", "tin_6", "kakunami", "kakunami"]}
 
 
 def house(b):
     HUE.clear(); HUE.update(paint()); ALIAS.clear()
     for k, vs in VAR.items():
         ALIAS[k] = R.choice(vs)
-    if b["e"] in OLD and R.random() < 0.6: ALIAS["plaster"] = R.choice(VAR["plaster_old"])
-    if b["k"] in ("apart",) or (b["k"] in BIG and R.random() < 0.5):
-        ALIAS["plaster"] = ALIAS["plaster_grey"] = R.choice(["apt_conc", "apt_conc2", "brick", "brick2"])
-    elif b["k"] in ("shop", "store") and R.random() < 0.3:
-        ALIAS["plaster"] = R.choice(["shop_tile", "shop_tile2", "shop_tile3"])
+    e = b["e"]                                    # 연대별 일본 바깥벽(리신·뿜칠타일·회벽·흙벽·시타미…)
+    def pick(*o): return R.choices([x for x, _ in o], [w for _, w in o])[0]
+    if e in OLD:
+        ALIAS["plaster"] = pick(("shikkui", 4), ("juraku", 3), ("plaster_old", 1), ("plaster_old3", 1))
+        ALIAS["wood"] = pick(("shitami", 6), ("wood_dark2", 3), ("wood_3", 1))
+    elif e in ("s30", "s35", "s40"):
+        ALIAS["plaster"] = pick(("lithin", 4), ("lithin_grey", 2), ("plaster", 1), ("plaster_old", 1), ("juraku", 1), ("plaster_2", 1), ("kakiotoshi", 1))
+        ALIAS["wood"] = pick(("shitami", 5), ("wood_dark2", 2), ("wood", 1), ("wood_3", 2))
+    elif e in ("s45", "s50", "s55"):
+        ALIAS["plaster"] = pick(("fukitsuke", 4), ("lithin", 3), ("plaster_3", 1), ("plaster_5", 1), ("plaster_2", 1), ("kushibiki", 1), ("kakiotoshi", 1))
+        ALIAS["wood"] = pick(("wood", 2), ("shitami", 2), ("wood_2", 1))
+    else:
+        ALIAS["plaster"] = pick(("plaster_4", 3), ("fukitsuke", 3), ("plaster_3", 2), ("brick", 1), ("plaster_5", 1), ("siding_wood", 2), ("alc", 1), ("kushibiki", 1))
+    ALIAS["plaster_grey"] = pick(("lithin_grey", 3), ("plaster_grey", 2), ("plaster_grey2", 1), ("plaster_grey4", 1))
+    if R.random() < 0.3: ALIAS["tin"] = "kakunami"
+    if b["k"] in ("apart",):                     # 아파트: 보더·窯変 모자이크 타일이 쇼와 아파트 얼굴
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("tile_border", 3), ("tile_kahen", 3), ("alc", 1), ("apt_conc", 1), ("apt_conc2", 1), ("brick", 1))
+    elif b["k"] in BIG and R.random() < 0.6:
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("kakiotoshi", 2), ("tile_border", 2), ("alc", 1), ("apt_conc", 1), ("brick2", 1), ("tile_scratch", 1 if e in OLD else 0))
+    elif b["k"] in ("shop", "store", "kanban") and R.random() < 0.5:   # 상가 정면 타일
+        ALIAS["plaster"] = pick(("tile_shop", 3), ("tile_scratch", 3 if e in OLD + ("s30", "s35") else 1), ("tile_kahen", 1), ("shop_tile", 1), ("shop_tile2", 1), ("kushibiki", 1))
     if b["k"] in ("shed", "warehouse", "sawmill") and R.random() < 0.5 or b["e"] in OLD and R.random() < 0.12:
         ALIAS["tin"] = "tin_rust"
     if ALIAS["tin"] != "tin": HUE.pop("tin", None)     # 색이 있는 사진 함석은 칠 색 곱 안 함
-    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt")): HUE.pop("plaster", None)
+    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt", "tile_", "siding_wood")): HUE.pop("plaster", None)
+    if ALIAS["plaster_grey"].startswith(("tile_", "apt", "brick")): HUE.pop("plaster_grey", None)
     try:
         _house(b)
     finally:
@@ -250,7 +276,15 @@ def _house(b):
     elif big: wall = "plaster"
     elif apart: wall = "plaster_grey"
     else: wall = R.choice(["plaster", "plaster", "plaster_grey", "wood"] if era in ("s30", "s35", "s40") else ["plaster", "plaster_grey", "plaster_grey"])
-    box(wall, W(0, yb + hgt / 2, 0), (2 * hu, hgt, 2 * hv), r, tint(0.04))
+    lower = None                                  # 아래층만 다른 마감(타일·나무결 사이딩·긁어낸 미장) + 층 띠가 물끊기
+    if floors >= 2 and wall != "wood" and not (old or big or apart or shop) and era not in ("s30",) and R.random() < 0.35:
+        lower = R.choice(["tile_border", "tile_border", "siding_wood", "kakiotoshi", "tile_scratch", "tile_kahen"] if era != "h" else ["tile_border", "siding_wood", "siding_wood", "alc"])
+    if lower:
+        box(lower, W(0, yb + fh / 2, 0), (2 * hu, fh, 2 * hv), r)
+        box(wall, W(0, yb + fh + (hgt - fh) / 2, 0), (2 * hu, hgt - fh, 2 * hv), r, tint(0.04))
+    else:
+        box(wall, W(0, yb + hgt / 2, 0), (2 * hu, hgt, 2 * hv), r, tint(0.04))
+    globals()["WALL"] = wall; globals()["KIND"] = kind; globals()["LOWER"] = lower
     # 판벽: 옛집은 아래 2 m, 나무집은 전부
     for f in F:
         if old and not big:
@@ -285,11 +319,28 @@ def _house(b):
             nn = int(gw / 0.07)
             for i in range(nn + 1):
                 box("wood", f.P(-gw / 2 + gw * i / nn, yb + 1.15, 0.05), (0.03, 2.3, 0.04), f.r, tint(0.05))
-        else:
-            box("glass", f.P(0, yb + 1.15, 0.0), (gw - 0.1, 2.2, 0.01), f.r)
+        elif R.random() < 0.35:   # 내린 셔터(닫은 가게)
+            box("shutter", f.P(0, yb + 1.2, 0.04), (gw, 2.4, 0.03), f.r, tint(0.06))
+            box("metal_light", f.P(0, yb + 2.55, 0.15), (gw + 0.1, 0.35, 0.3), f.r)
+            box("metal_dark", f.P(0, y0 + 0.03, 0.06), (gw, 0.06, 0.05), f.r)
+        else:                     # 진열창: 밝은 안벽 + 선반 + 물건, 앞에 맑은 유리(깊이 40 cm)
+            D_ = 0.42
+            box("plaster", f.P(0, yb + 1.2, 0.012), (gw, 2.3, 0.01), f.r, (0.95, 0.93, 0.88))
+            for sy in (0.45, 1.0, 1.55):
+                box("wood", f.P(0, yb + sy, 0.2), (gw - 0.1, 0.03, 0.34), f.r, tint(0.06))
+                u = -gw / 2 + 0.1
+                while u < gw / 2 - 0.2:
+                    bw_ = R.uniform(0.08, 0.3); bh_ = R.uniform(0.1, 0.4)
+                    if R.random() < 0.8:
+                        box("plastic", f.P(u + bw_ / 2, yb + sy + 0.015 + bh_ / 2, R.uniform(0.12, 0.28)), (bw_, bh_, R.uniform(0.08, 0.2)), f.r,
+                            R.choice([(0.9, 0.3, 0.2), (0.95, 0.85, 0.3), (0.3, 0.5, 0.8), (0.95, 0.95, 0.9), (0.4, 0.7, 0.4), (0.8, 0.6, 0.4)]))
+                    u += bw_ + R.uniform(0.01, 0.06)
+            for sx in (-1, 1): box("metal_light", f.P(sx * gw / 2, yb + 1.15, D_ / 2), (0.05, 2.3, D_), f.r)
+            box("metal_light", f.P(0, yb + 0.12, D_ / 2), (gw, 0.24, D_), f.r, (0.7, 0.7, 0.7))     # 아랫턱
+            box("glass_clear", f.P(0, yb + 1.25, D_), (gw - 0.1, 2.0, 0.008), f.r)
             for du in np.arange(-gw / 2, gw / 2 + 0.01, gw / max(1, int(gw / 1.8))):
-                box("metal_light", f.P(float(du), yb + 1.15, 0.02), (0.06, 2.3, 0.06), f.r)
-            box("metal_light", f.P(0, yb + 2.5, 0.15), (gw + 0.1, 0.35, 0.3), f.r)            # 셔터 통
+                box("metal_light", f.P(float(du), yb + 1.15, D_ + 0.02), (0.05, 2.3, 0.05), f.r)
+            box("metal_light", f.P(0, yb + 2.45, D_ / 2 + 0.05), (gw + 0.1, 0.35, D_ + 0.1), f.r)            # 셔터 통
         if kind != "machiya":                                                             # 테라초 문턱
             box("terrazzo", f.P(0, y0 + 0.04, 0.45), (gw, 0.1, 0.9), f.r, tint(0.04))
         if R.random() < 0.45:                                                              # 쌓아 둔 골판지 상자
@@ -355,8 +406,18 @@ def _house(b):
         laundry(a, bb, yy + 1.85)
     if True:
         dress_house(F, front, y0, yb, hgt, floors, fh, -front.L * 0.25 if not (shop or apart) else 99, small, old, lite=not sl, wins=sl or not old)
-    # 지붕
+    # 간판건축(看板建築): 가게 앞에 지붕을 가리는 납작한 벽 + 위 돌림띠
     ye = yb + hgt
+    if (kind == "kanban" or (kind in ("shop", "store", "bar") and floors >= 2 and era in OLD + ("s30", "s35", "s40") and R.random() < 0.55)) and not big:
+        km = R.choice(["tile_scratch", "tile_scratch", "kushibiki", "kakunami", "tile_shop", "kakiotoshi", "namako" if era in OLD else "kushibiki"])
+        ph = R.uniform(1.3, 2.0)
+        box(km, front.P(0, ye + ph / 2 - 0.1, 0.07), (front.L + 0.06, ph + 0.2, 0.14), front.r)
+        box("concrete", front.P(0, ye + ph + 0.05, 0.12), (front.L + 0.2, 0.16, 0.26), front.r, tint(0.04))   # 위 돌림띠
+        box("concrete", front.P(0, ye - 0.05, 0.12), (front.L + 0.12, 0.1, 0.2), front.r, tint(0.04))         # 처마 띠
+        for sx in (-1, 1):                                                                                     # 양 끝 기둥형 띠
+            box("concrete", front.P(sx * (front.L / 2 - 0.08), ye + ph / 2, 0.15), (0.16, ph, 0.08), front.r, tint(0.04))
+        if R.random() < 0.6:
+            decal("signh", front.P(0, ye + ph * 0.55, 0.142), min(front.L - 0.6, 3.6), 0.5, front.r)
     if big or apart:
         box("concrete", W(0, ye + 0.05, 0), (2 * hu + 0.1, 0.1, 2 * hv + 0.1), r)
         for f in F:
@@ -849,6 +910,6 @@ for b in D["B"]:
             ntree += 1; break
 print("trees", ntree)
 
-dress_edges(); dress_wires()
+dress_edges(); dress_floor(); dress_wires()
 print("SAMPLE", json.dumps(SAMPLE))
 export(OUT, bevel=False, tile=64.0)

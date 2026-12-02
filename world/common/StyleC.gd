@@ -130,6 +130,25 @@ const PBR := {
 	"yakisugi": ["gen:p_yakisugi", Color(1, 1, 1), 2.0, 1.0, 1.0],
 	"wood_grey": ["gen:p_wood_grey", Color(1, 1, 1), 2.0, 1.0, 1.0],
 	"soil": ["gen:p_soil_weedy", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	# 일본 집 바깥벽(조사 반영)
+	"lithin": ["gen:p_lithin", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"lithin_grey": ["gen:p_lithin", Color(0.82, 0.82, 0.80), 2.0, 1.0, 1.0],
+	"fukitsuke": ["gen:p_fukitsuke", Color(1, 1, 1), 1.0, 1.0, 0.5],
+	"juraku": ["gen:p_juraku", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"shikkui": ["gen:p_shikkui", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"shitami": ["gen:p_shitami", Color(1, 1, 1), 1.82, 1.0, 1.0],
+	"kakunami": ["gen:p_kakunami", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"tile_border": ["gen:p_tile_border", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"tile_scratch": ["gen:p_tile_scratch", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"tile_kahen": ["gen:p_tile_kahen", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"tile_shop": ["gen:p_tile_shop", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"kakiotoshi": ["gen:p_kakiotoshi", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"araidashi": ["gen:p_araidashi", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"kushibiki": ["gen:p_kushibiki", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"namako": ["gen:p_namako", Color(1, 1, 1), 1.0, 1.0, 1.0],
+	"alc": ["gen:p_alc", Color(1, 1, 1), 1.2, 1.0, 1.0],
+	"split_block": ["gen:p_split_block", Color(1, 1, 1), 2.0, 1.0, 1.0],
+	"siding_wood": ["gen:p_siding_wood", Color(1, 1, 1), 1.82, 1.0, 1.0],
 	"atlas_signh": ["gen:p_atlas_signh", Color(1, 1, 1), 1.0, 0.55, 0.0],
 	"atlas_signv": ["gen:p_atlas_signv", Color(1, 1, 1), 1.0, 0.55, 0.0],
 	"atlas_plate": ["gen:p_atlas_plate", Color(1, 1, 1), 1.0, 0.7, 0.0],
@@ -328,6 +347,12 @@ static func _make(k: String) -> Material:
 			m.uv1_triplanar = true
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3(0.25, 0.25, 0.08)
+		"glass_clear":   # 가게 진열창: 안이 비치는 유리
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(0.55, 0.62, 0.66, 0.22)
+			m.roughness = 0.04
+			m.metallic_specular = 0.9
+			m.vertex_color_use_as_albedo = false
 		"glass":
 			m.albedo_color = Color(0.05, 0.06, 0.07)
 			m.roughness = 0.03

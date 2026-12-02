@@ -105,8 +105,78 @@ def ground_clutter(f, y0, du_door):
             bike(f.P(u, y0, 0.6), f.yaw + math.pi / 2)
 
 
+def yard(F, front, y0, small):
+    """집 둘레 마당: 앞은 쓸린 콘크리트, 나머지는 자갈·흙 띠, 뒤·옆 경계에 블록 담(길·남의 집과 안 겹칠 때)."""
+    gm = R.choice(["gravel", "gravel", "soil", "conc_broom"])
+    for f in F:
+        dep = 1.4 if f is front else R.uniform(0.8, 1.3)
+        m = "conc_broom" if f is front else gm
+        ok = all(road_dist(*f.P(u, 0, dep)[0::2]) > 0.1 and not in_bldg(*f.P(u, 0, dep)[0::2]) for u in (-f.L / 2, 0, f.L / 2))
+        if not ok: dep = 0.5
+        box(m, f.P(0, y0 - 0.24, dep / 2), (f.L + 0.02, 0.5, dep), f.r, tint(0.05))
+        if f is front or small or R.random() < 0.35: continue
+        q = [f.P(u, 0, dep + 0.15)[0::2] for u in np.linspace(-f.L / 2 - 1.0, f.L / 2 + 1.0, 7)]
+        if any(road_dist(*p) < 0.4 or in_bldg(*p, 0.3) for p in q): continue
+        hh = R.choice([0.8, 1.0, 1.2, 1.4])
+        box(R.choice(["block", "block", "split_block"]), f.P(0, y0 + hh / 2 - 0.3, dep + 0.15), (f.L + 2.0, hh + 0.3, 0.12), f.r, tint(0.05))
+        box("stone_cut", f.P(0, y0 + hh + 0.03, dep + 0.15), (f.L + 2.04, 0.06, 0.15), f.r, tint(0.04))
+        if R.random() < 0.5:   # 담 너머로 넘치는 덤불
+            c = f.P(R.uniform(-f.L / 3, f.L / 3), y0 + hh + 0.2, dep - 0.2)
+            leafcards("card_leaf", c, (R.uniform(0.4, 0.9), 0.4, 0.35), 90, leafcol((0.45, 0.6, 0.32), 0.3), size=0.08, seed=c[0])
+
+
+def jp_wall(F, front, y0, yb, fh, floors, du_door, small, old):
+    """일본 집 벽 밑동·뼈대: 기초 환기구, 腰板(아래 90 cm 판 + 물끊기 띠), 真壁(드러난 기둥·보)."""
+    wall = globals().get("WALL", "plaster"); pm = ALIAS.get("plaster", "plaster"); kind = globals().get("KIND", "house")
+    arai = yb - y0 > 0.25 and not small and R.random() < (0.35 if old else 0.15)
+    if arai:                                                           # 洗い出し 기초 마감(자갈 드러낸 면)
+        for f in F:
+            box("araidashi", f.P(0, (y0 + yb) / 2 - 0.05, 0.045), (f.L + 0.1, yb - y0 + 0.1, 0.02), f.r)
+    if yb - y0 > 0.3 and not arai:                                     # 기초 환기 쇠살창(약 3 m 마다)
+        for f in F:
+            for u in np.arange(-f.L / 2 + 1.0, f.L / 2 - 0.5, 2.7):
+                if f is front and abs(u - du_door) < 1.0: continue
+                box("metal_dark", f.P(float(u), y0 + (yb - y0) * 0.55, 0.035), (0.36, 0.13, 0.012), f.r, (0.35, 0.35, 0.33))
+                for j in range(5): box("metal_dark", f.P(float(u) - 0.14 + j * 0.07, y0 + (yb - y0) * 0.55, 0.043), (0.015, 0.12, 0.01), f.r, (0.25, 0.25, 0.24))
+    if wall != "plaster" or small or globals().get("LOWER"): return
+    if kind in ("kura", "naya", "warehouse", "honjin") or (old and R.random() < 0.1):   # なまこ壁 허리(검은 평기와 + 흰 줄눈)
+        hh = 0.9                                                       # 창 아래 끝(0.95)보다 낮게
+        for f in F:
+            spans = [(-f.L / 2, f.L / 2)]
+            if f is front and du_door != 99: spans = [(-f.L / 2, du_door - 0.85), (du_door + 0.85, f.L / 2)]
+            elif f is front: continue
+            for (a_, b_) in spans:
+                if b_ - a_ < 0.3: continue
+                box("namako", f.P((a_ + b_) / 2, yb + hh / 2, 0.014), (b_ - a_, hh, 0.026), f.r)
+                box("shikkui", f.P((a_ + b_) / 2, yb + hh + 0.025, 0.025), (b_ - a_, 0.05, 0.05), f.r)
+        return
+    earth = pm in ("lithin", "lithin_grey", "juraku", "shikkui", "plaster", "plaster_old", "plaster_old3", "plaster_2")
+    if earth and (old or R.random() < 0.4):                             # 腰板 + 水切り
+        km = R.choice(["shitami", "shitami", "yakisugi"])
+        for f in F:
+            spans = [(-f.L / 2, f.L / 2)]
+            if f is front:
+                if du_door == 99: continue
+                spans = [(-f.L / 2, du_door - 0.85), (du_door + 0.85, f.L / 2)]
+            for (a_, b_) in spans:
+                if b_ - a_ < 0.2: continue
+                box(km, f.P((a_ + b_) / 2, yb + 0.45, 0.012), (b_ - a_, 0.9, 0.022), f.r)
+                box("metal_light", f.P((a_ + b_) / 2, yb + 0.915, 0.03), (b_ - a_, 0.03, 0.05), f.r, (0.75, 0.74, 0.7))
+    if pm in ("juraku", "shikkui") or (old and earth):                  # 真壁: 기둥 1.82 m 간격 + 층 보
+        for f in F:
+            n = max(1, int(round(f.L / 1.82)))
+            for i in range(n + 1):
+                u = -f.L / 2 + f.L * i / n
+                if f is front and abs(u - du_door) < 0.85 and 0 < i < n: continue
+                box("wood_dark", f.P(u, yb + floors * fh / 2, 0.015), (0.11, floors * fh, 0.03), f.r, tint(0.05))
+            for k in range(1, floors + 1):
+                box("wood_dark", f.P(0, yb + k * fh - 0.12, 0.015), (f.L + 0.02, 0.18, 0.03), f.r, tint(0.05))
+
+
 def dress_house(F, front, y0, yb, hgt, floors, fh, du_door, small, old, lite=False, wins=True):
     with keepR():
+        yard(F, front, y0, small)
+        jp_wall(F, front, y0, yb, fh, floors, du_door, small, old)
         for f in F:
             if R.random() < (0.3 if lite else 0.6): wall_pipes(f, y0, yb, hgt)
         if not lite or R.random() < 0.55: ground_clutter(front, y0, du_door)
@@ -288,6 +358,49 @@ def dress_edges():
                     elif kind_ == "flat" and rd["kind"] != "street" or (kind_ == "flat" and R.random() < 0.5):
                         block_fence(seg, -side); nf += 1
     print("slice edges: walls", nw, "fences", nf)
+
+
+def dress_floor():
+    """시험 구역 길바닥: 양옆 U 측구(콘크리트 턱 + 어두운 홈, 8 m 마다 쇠 덮개), 땜질 자국, 잔금."""
+    ng = 0
+    with keepR():
+        for rd in D["roads"]:
+            if rd["kind"] not in ("street", "lane", "alley", "kaido") or len(rd["pts"]) < 2: continue
+            P = np.array(rd["pts"], float)
+            if not any(in_slice(*p, 3) for p in P): continue
+            cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; w = rd["w"] / 2
+            def at(s_, off):
+                x, z = float(np.interp(s_, cs, P[:, 0])), float(np.interp(s_, cs, P[:, 1]))
+                k = min(int(np.searchsorted(cs, s_, side="right")), len(P) - 1); t = P[k] - P[k - 1]; t = t / (np.linalg.norm(t) + 1e-9)
+                n = np.array([-t[1], t[0]]); q = np.array([x, z]) + n * off
+                return q, _road_y(rd, s_, cs, x, z) + 0.25, t, n
+            def flat(m, s0, s1, off, y_add, wid, th, col):
+                a_, ya, t, n = at(s0, off); b_, yb_, _, _ = at(s1, off); L = float(np.linalg.norm(b_ - a_))
+                if L < 0.05 or not in_slice(*a_) or in_bldg(float(a_[0]), float(a_[1]), 0.0): return
+                c = (a_ + b_) / 2; d = (b_ - a_) / L
+                box(m, (float(c[0]), (ya + yb_) / 2 + y_add, float(c[1])), (L + 0.01, th, wid),
+                    rot(yaw_of(d[0], d[1])) @ Matrix.Rotation(math.atan2(yb_ - ya, L), 3, 'Z'), col)
+            for side in (1, -1):
+                if w < 1.2 and side < 0: continue                        # 좁은 골목은 한쪽만
+                off = side * (w - 0.2)
+                for s0 in np.arange(0, cs[-1] - 0.5, 2.0):
+                    s1 = min(s0 + 2.0, cs[-1])
+                    flat("concrete", s0, s1, off, 0.012, 0.36, 0.03, tint(0.06))        # 측구 턱
+                    flat("mortar", s0, s1, off, 0.03, 0.17, 0.008, (0.55, 0.55, 0.52))   # 홈(물때)
+                    if int(s0 / 2) % 4 == 1:                                              # 쇠 덮개
+                        flat("metal_dark", s0 + 0.7, s0 + 1.2, off, 0.034, 0.3, 0.012, (0.5, 0.5, 0.5))
+                        for j in range(6):
+                            flat("metal_dark", s0 + 0.72 + j * 0.08, s0 + 0.745 + j * 0.08, off, 0.044, 0.28, 0.008, (0.3, 0.3, 0.3))
+                        ng += 1
+            for s0 in np.arange(R.uniform(0, 4), cs[-1] - 1, R.uniform(4, 7)):           # 땜질·잔금
+                if R.random() < 0.5:
+                    L = R.uniform(0.8, 2.4); off = R.uniform(-w + 0.6, w - 0.6) if w > 0.8 else 0
+                    flat("asphalt_old", s0, s0 + L, off, 0.006, R.uniform(0.5, min(1.6, 2 * w - 0.5)), 0.006, tint(0.08))
+                if R.random() < 0.6:
+                    off = R.uniform(-w + 0.4, w - 0.4) if w > 0.6 else 0
+                    for i in range(R.randint(2, 5)):
+                        flat("asphalt", s0 + i * 0.35, s0 + i * 0.35 + 0.4, off + R.uniform(-0.15, 0.15), 0.005, 0.014, 0.004, (0.35, 0.35, 0.35))
+    print("slice floor: gratings", ng)
 
 
 def dress_wires():
