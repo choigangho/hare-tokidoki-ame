@@ -97,10 +97,17 @@ TW_BRICK = ["brick_english", "brick_flemish", "brick_stretcher", "brick_header"]
 TW_APT += ['kouguchi_beige', 'kouguchi_ivory', 'kouguchi_chairo', 'kouguchi_sumi', 'kouguchi_ochre', 'kouguchi_salmon', 'kouguchi_white', 'nichou_ivory', 'nichou_grey', 'nichou_akacha', 'nichou_chairo', 'nichou_yellowb', 'nichou_salmon', 'm50_grey', 'm50_akacha', 'm50_ochre', 'm50_chairo', 'n45_beige', 'n45_kogecha', 'n45_akacha', 'n45_ivory', 'n45_chairo']
 TW_NEW += ['border_beige', 'border_kogecha', 'border_black', 'border_chairo', 'border_ivory', 'border_akacha', 'nichou_white', 'nichou_grey', 'nichou_sumi', 'n45_ivory', 'kouguchi_white']
 TW_SHOP += ['m50_white', 'm50_salmon', 'n45_ao', 'kouguchi_salmon', 'nichou_salmon', 'm50_akacha', 'border_akacha']
+# 길이 쌓기(반장·1/3 엇갈림이 규칙적인 벽돌 줄)는 전부 뺌 — 소유자 판단: 게임 블록 벽돌처럼 보임
+RUNNING = {"kouguchi_akacha", "nichou_kogecha", "nichou_beige", "nichou_kahen", "sanchou_grey", "border_brown", "border_white",
+           "n45_greywhite", "scratch_brown", "scratch_yellow", "fukurin_cream", "brick_stretcher", "nemuri_black", "kouguchi_yellow", "rustic_split"}
+def _norun(pool): return [x for x in pool if x not in RUNNING and not x.startswith(("kouguchi_", "nichou_", "border_", "n45_"))
+                          or x in ("kouguchi_kogecha", "border_grey")]
+TW_APT, TW_NEW, TW_SHOP_OLD, TW_SHOP, TW_BRICK = map(_norun, (TW_APT, TW_NEW, TW_SHOP_OLD, TW_SHOP, TW_BRICK))
+TW_NEW += ["m50_white", "m50_grey"]
 def tw(pool): return "tw_" + R.choice(pool)
 # 사이딩·금속·나무판(bake_siding.py). 흰·베이지·회색이 대부분, 짙은 갈색·검정 조금
 def sd():
-    pat = R.choices(["tile", "hline", "vline", "plain", "stucco", "stone", "wood"], [3, 3, 2, 2, 2, 3, 2])[0]
+    pat = R.choices(["hline", "vline", "plain", "stucco", "stone", "wood"], [4, 2, 3, 2, 3, 2])[0]   # 타일조(길이 쌓기 무늬)는 뺌
     if pat == "wood": return "sd_wood_" + R.choice(["oak", "walnut", "greywash", "white"])
     return "sd_%s_%s" % (pat, R.choices(["white", "beige", "grey", "dbrown", "black"], [4, 4, 3, 1, 1])[0])
 def metal_new(): return R.choice(["spandrel_silver", "spandrel_white", "spandrel_dark", "spandrel_black", "spandrel_brown", "kakunami_dark", "kakunami_black", "kakunami_brown"])
@@ -257,7 +264,7 @@ def house(b):
     if b["k"] in ("apart",):                     # 아파트: 보더·窯変 모자이크 타일이 쇼와 아파트 얼굴
         ALIAS["plaster"] = ALIAS["plaster_grey"] = pick((tw(TW_NEW if e == "h" else TW_APT), 6), ("alc", 1), ("apt_conc", 1))
     elif b["k"] in BIG and R.random() < 0.6:
-        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("kakiotoshi", 2), (tw(TW_BRICK if e in OLD else TW_NEW if e == "h" else TW_APT), 3), ("alc", 1), ("apt_conc", 1), ("tw_" + R.choice(TW_SHOP_OLD[:3]), 1 if e in OLD else 0))
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("kakiotoshi", 2), (tw(TW_BRICK if e in OLD else TW_NEW if e == "h" else TW_APT), 3), ("alc", 1), ("apt_conc", 1), (tw(TW_SHOP_OLD), 1 if e in OLD else 0))
     elif b["k"] in ("shop", "store", "kanban") and R.random() < 0.5:   # 상가 정면 타일
         ALIAS["plaster"] = pick((tw(TW_SHOP_OLD if e in OLD + ("s30", "s35") else TW_NEW if e == "h" else TW_SHOP), 6), ("kushibiki", 1))
     if b["k"] in ("warehouse", "kura") and e in OLD and R.random() < 0.3: ALIAS["plaster"] = tw(TW_BRICK)
