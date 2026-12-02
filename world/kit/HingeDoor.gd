@@ -12,6 +12,7 @@ var angle := 1.65
 var window := false   # 위쪽 반에 간유리 창
 var label_open := "열기"
 var label_close := "닫기"
+var snd := "wood"     # wood | metal | fridge → <snd>_open / <snd>_close
 var _pivot: Node3D
 var _sgn := 1.0
 
@@ -50,6 +51,10 @@ func set_state(v: bool, instant := false) -> void:
 	state = v
 	if _pivot == null: return
 	var a := _sgn * angle if v else 0.0
+	if not instant:
+		var sp := global_transform * Vector3(w * 0.8, 1.0, 0)
+		if v: Sfx.play(self, snd + "_open", -3.0, 0.05, sp)
+		else: get_tree().create_timer(0.18).timeout.connect(func(): Sfx.play(self, snd + "_close", -2.0, 0.05, sp))
 	if instant:
 		_pivot.rotation.y = a
 	else:

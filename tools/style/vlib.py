@@ -296,7 +296,7 @@ def roof_gable(cx, cz, half_u, half_v, ye, k, oe, og, yaw=0.0, kind="tile", peri
     return ridge_y
 
 # ------------------------------------------------------------------ 창·문
-def window(face_c, yaw, w, h, kind="wood", lattice=False, depth_m="interior"):
+def window(face_c, yaw, w, h, kind="wood", lattice=False, depth_m="interior", depth=0.4):
     """벽면 중심 face_c(바닥 아래 끝 중앙 아님: 창 중심), yaw: 바깥이 로컬 +z 쪽."""
     r = rot(yaw)
     C = Vector(face_c)
@@ -304,7 +304,7 @@ def window(face_c, yaw, w, h, kind="wood", lattice=False, depth_m="interior"):
         return C + r @ Vector((x, y, z))
     fm = "wood_dark" if kind == "wood" else "metal_light"
     t = 0.06 if kind == "wood" else 0.04
-    box(depth_m, P(0, 0, -0.25), (w, h, 0.4), r)
+    box(depth_m, P(0, 0, -0.05 - depth / 2), (w, h, depth), r)
     box("glass", P(0, 0, -0.02), (w - 0.02, h - 0.02, 0.01), r)
     box(fm, P(0, h / 2 + t / 2, 0.01), (w + 2 * t, t, 0.08), r)
     box(fm, P(0, -h / 2 - t / 2, 0.02), (w + 2 * t + 0.06, t, 0.1), r)

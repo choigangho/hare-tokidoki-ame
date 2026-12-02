@@ -92,6 +92,9 @@ func set_state(v: bool, instant := false) -> void:
 	state = v
 	if _lid == null: return
 	var a := -1.9 if v else 0.0
+	if not instant and is_inside_tree():
+		if v: Sfx.play(self, "lid_open", -6.0, 0.06, focus_pos())
+		else: get_tree().create_timer(0.25).timeout.connect(func(): Sfx.play(self, "lid_close", -4.0, 0.06, focus_pos()))
 	if instant: _lid.rotation.x = a
 	else: create_tween().tween_property(_lid, "rotation:x", a, 0.35).set_trans(Tween.TRANS_SINE)
 

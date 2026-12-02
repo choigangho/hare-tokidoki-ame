@@ -272,7 +272,7 @@ func _hero_uses() -> void:
 		match String(d["type"]):
 			"slide":
 				var sd := SlideDoor.new()
-				sd.w = float(d["w"]); sd.h = float(d["h"]); sd.koshi = float(d.get("koshi", 0.55)); sd.slide = float(d["slide"])
+				sd.w = float(d["w"]); sd.h = float(d["h"]); sd.koshi = float(d.get("koshi", 0.55)); sd.slide = float(d["slide"]); sd.style = String(d.get("style", "glass"))
 				u = sd
 			"hinge":
 				var hd := HingeDoor.new()
@@ -280,6 +280,7 @@ func _hero_uses() -> void:
 				hd.toward = Vector3(d["toward"][0], 0, d["toward"][2])
 				hd.mat_key = String(d.get("mat", "porcelain"))
 				hd.window = bool(d.get("window", false))
+				hd.snd = String(d.get("snd", "wood"))
 				hd.angle = float(d.get("angle", 1.65))
 				if d.has("open_txt"): hd.label_open = String(d["open_txt"]); hd.label_close = String(d["close_txt"])
 				if d.has("col"): hd.color = Color(d["col"][0], d["col"][1], d["col"][2])
@@ -336,7 +337,8 @@ func _hero_drop_bld(a: PackedFloat32Array) -> PackedFloat32Array:
 	return out
 
 func _hero_bodies(body: StaticBody3D) -> void:
-	for bx: Array in _hero_data().get("boxes", []):
+	for b0 in _hero_data().get("boxes", []):
+		var bx: Array = b0["p"] if b0 is Dictionary else b0       # {"p": 점 8, "s": 바닥 종류} 또는 점 8
 		var pts := PackedVector3Array()
 		for q: Array in bx: pts.append(Vector3(q[0], q[1], q[2]))
 		var sh := ConvexPolygonShape3D.new()
@@ -344,6 +346,7 @@ func _hero_bodies(body: StaticBody3D) -> void:
 		var cs := CollisionShape3D.new()
 		cs.name = "hero_box"
 		cs.shape = sh
+		if b0 is Dictionary and b0.has("s"): cs.set_meta("surface", String(b0["s"]))
 		body.add_child(cs)
 
 func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:

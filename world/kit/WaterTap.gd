@@ -4,6 +4,7 @@ extends Usable
 
 var fall := 0.45
 var _water: MeshInstance3D
+var _snd: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -26,12 +27,19 @@ func _ready() -> void:
 	_water.position = Vector3(0, -fall / 2, 0)
 	add_child(_water)
 	_water.visible = state
+	if state: _snd = Sfx.loop(self, "water_loop", -10.0)
 
 
 func label() -> String:
 	return "물 잠그기" if state else "물 틀기"
 
 
-func set_state(v: bool, _instant := false) -> void:
+func set_state(v: bool, instant := false) -> void:
 	state = v
 	if _water: _water.visible = v
+	if not is_inside_tree(): return
+	if not instant: Sfx.play(self, "tap_turn", -8.0)
+	if v and _snd == null: _snd = Sfx.loop(self, "water_loop", -10.0)
+	elif not v and _snd != null:
+		_snd.queue_free()
+		_snd = null

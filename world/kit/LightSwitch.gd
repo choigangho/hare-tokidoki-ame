@@ -18,7 +18,8 @@ func label() -> String:
 	return "불 끄기" if state else "불 켜기"
 
 
-func set_state(v: bool, _instant := false) -> void:
+func set_state(v: bool, instant := false) -> void:
+	if not instant and is_inside_tree(): Sfx.play(self, "switch", -6.0)
 	state = v
 	_apply()
 

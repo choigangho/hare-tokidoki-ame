@@ -59,6 +59,7 @@ func _ready() -> void:
 		jb.button_index = JOY_BUTTON_BACK
 		InputMap.action_add_event("toggle_walk", jb)
 	_add_pad()
+	footstep.connect(_on_footstep)
 
 ## 패드 왼쪽 막대·L3 를 걷기 동작에 붙임(키보드와 함께).
 func _add_pad() -> void:
@@ -223,10 +224,19 @@ func _step_up(dt: float) -> void:
 			global_position.y = ny + 0.01
 
 func _surface() -> String:
-	var c := get_last_slide_collision()
-	if c and c.get_collider() and c.get_collider().has_meta("surface"):
-		return c.get_collider().get_meta("surface")
+	for i in get_slide_collision_count():                       # 발 밑(위를 보는 면)에 닿은 모양의 바닥 종류
+		var c := get_slide_collision(i)
+		if c.get_normal().y < 0.7: continue
+		var sh = c.get_collider_shape()
+		if sh is Node and (sh as Node).has_meta("surface"): return (sh as Node).get_meta("surface")
+		if c.get_collider() and c.get_collider().has_meta("surface"): return c.get_collider().get_meta("surface")
 	return "concrete"
+
+
+func _on_footstep(surface: String, running: bool) -> void:
+	if bot_input != null: return                                 # 검사 봇이 걸을 땐 조용히
+	var n := "step_%s_%d" % [surface if surface in ["wood", "tatami"] else "concrete", randi() % 4]
+	Sfx.play(self, n, (-10.0 if running else -14.0) + (2.0 if surface == "wood" else 0.0), 0.08)
 
 func place(pos: Vector3, face_yaw := NAN) -> void:
 	global_position = pos

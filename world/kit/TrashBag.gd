@@ -48,6 +48,7 @@ func use() -> void:
 	if pl == null: return
 	var cam: Node3D = pl.get_node("Head/Camera3D")
 	Usable.held = self
+	Sfx.play(self, "bag_pick", -6.0)
 	remove_from_group("usable")
 	reparent(cam, false)
 	position = Vector3(0.28, -0.62, -0.55)
@@ -69,6 +70,7 @@ func drop() -> void:
 	rotation = Vector3.ZERO
 	add_to_group("usable")
 	Usable.held = null
+	Sfx.play(self, "bag_drop", -6.0)
 
 
 ## 쓰레기통에 넣음: 통 입구로 날아 들어가며 사라짐
@@ -81,4 +83,5 @@ func throw_into(target: Vector3) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "global_position", target + Vector3.UP * 0.25, 0.25).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(self, "global_position", target - Vector3.UP * 0.2, 0.2)
+	tw.tween_callback(func(): Sfx.play(self, "bag_drop", -5.0, 0.08, target))
 	tw.tween_callback(queue_free)
