@@ -77,7 +77,7 @@ _new = H1[_m] + _w * (_hv[_m] - H1[_m]); carved = int(np.sum(np.abs(_new - H1[_m
 # 손 배치 장면(docs/design/plan/hand_<VER>.json): 단을 평평하게 깎고, 계단은 비탈로 새긴 뒤 아래에서 석축·난간·디딤돌·다리를 세움
 from matplotlib.path import Path as _Path
 HAND = json.load(open(f"{OUT}/hand_{VER}.json")) if os.path.exists(f"{OUT}/hand_{VER}.json") else None
-HSTONE, HRAIL, HSTEP, HDECK, HWATER = [], [], [], [], []
+HSTONE, HRAIL, HSTEP, HDECK, HWATER, HDOOR = [], [], [], [], [], []
 def _seg_pts(P, step):   # 꺾은선 → 일정 간격 점, 접선
     P = np.array(P, float); cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     s = np.linspace(0, cs[-1], max(2, int(cs[-1] / step) + 1)); return s, cs, np.interp(s, cs, P[:, 0]), np.interp(s, cs, P[:, 1])
@@ -90,7 +90,7 @@ if HAND:
     _I, _J = np.meshgrid(np.arange(H1.shape[1]), np.arange(H1.shape[0])); _XY = np.c_[(X0 + _I).ravel(), (Z0 + _J).ravel()]
     for t in HAND["terraces"]:
         m = _Path(np.array(t["poly"])).contains_points(_XY, radius=0.6).reshape(H1.shape); H1[m] = t["y"]
-    for st in HAND["stairs"] + HAND["bridges"]:
+    for st in HAND["stairs"] + HAND["bridges"] + HAND.get("basements", []):
         s, cs, px, pz = _seg_pts(st["p"], 0.25)
         py = np.interp(s, cs, st["y"]) if isinstance(st["y"], list) else np.full_like(s, st["y"])
         if st in HAND["bridges"]: continue   # 다리는 지형을 건드리지 않음
@@ -178,7 +178,7 @@ if HAND:
                     _box(tuple(p0 + n * 0.12), tuple(p1 + n * 0.12), 0.03, y + 0.98, y + 1.06, HRAIL)
                 elif go > y + 0.5 and ty is None:
                     _box(tuple(p0 + n * 0.25), tuple(p1 + n * 0.25), 0.25, y - 0.3, go + 0.1, HSTONE); hw += 1
-    for st in HAND["stairs"]:   # 디딤돌(17 cm 단) + 양옆 돌 볼
+    for st in HAND["stairs"] + HAND.get("basements", []):   # 디딤돌(17 cm 단) + 양옆 돌 볼
         s, cs, px, pz = _seg_pts(st["p"], 0.05); py = np.interp(s, cs, st["y"])
         rise = st["y"][-1] - st["y"][0]; nstep = max(1, int(np.ceil(abs(rise) / 0.17)))
         lev = np.round((py - st["y"][0]) / (rise / nstep)) * (rise / nstep) + st["y"][0] if rise else py
@@ -186,6 +186,15 @@ if HAND:
         for k in range(1, len(s)):
             if lev[k] != lev[k0] or k == len(s) - 1:
                 _box((px[k0], pz[k0]), (px[k], pz[k]), st["w"] / 2, min(lev[k0], lev[k]) - 0.6, lev[k0] + 0.02, HSTEP); k0 = k
+        if st in HAND.get("basements", []):   # 땅 밑으로: 양옆·끝 벽은 바닥부터 땅 위 0.9 m(난간 턱)까지, 끝벽에 어두운 문
+            a, b = np.array(st["p"][0], float), np.array(st["p"][-1], float); dv = (b - a) / np.linalg.norm(b - a); nv = np.array([-dv[1], dv[0]])
+            gtop = st["y"][0] + 0.9; bot = st["y"][-1] - 0.3
+            for side in (1, -1):
+                o = nv * side * (st["w"] / 2 + 0.15); _box(tuple(a + o), tuple(b + dv * 0.3 + o), 0.15, bot, gtop, HSTONE)
+                _box(tuple(a + o * 1.0 + nv * side * 0.0), tuple(b + dv * 0.3 + o), 0.03, gtop, gtop + 0.15, HRAIL)
+            _box(tuple(b + dv * 0.3 - nv * (st["w"] / 2 + 0.3)), tuple(b + dv * 0.3 + nv * (st["w"] / 2 + 0.3)), 0.15, bot, gtop, HSTONE)
+            _box(tuple(b + dv * 0.12 - nv * 0.45), tuple(b + dv * 0.12 + nv * 0.45), 0.04, st["y"][-1], st["y"][-1] + 2.0, HDOOR)
+            continue
         for side in (1, -1):
             for k in range(0, len(s) - 20, 20):
                 d = np.array([px[k + 20] - px[k], pz[k + 20] - pz[k]]); n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9) * side * (st["w"] / 2 + 0.15)
@@ -277,6 +286,7 @@ for P, y0, hh in HSTONE: prism(blk("hand_stone", 0x8a8378)["arr"], P, y0, hh)
 for P, y0, hh in HRAIL: prism(blk("hand_rail", 0x3f4a44, collide=False)["arr"], P, y0, hh)
 for P, y0, hh in HSTEP: prism(blk("hand_step", 0x9c968a, collide=False)["arr"], P, y0, hh)
 for P, y0, hh in HWATER: prism(blk("hand_water", 0x4f86a8, collide=False, alpha=0.85)["arr"], P, y0, hh)
+for P, y0, hh in HDOOR: prism(blk("hand_door", 0x2b2a2e, collide=False)["arr"], P, y0, hh)
 for P, y0, hh in HDECK: prism(blk("hand_deck", 0x8f8a80)["arr"], P, y0, hh)
 blk("walk_raised", 0x000000, alpha=0.0)["arr"].extend(RAISED)   # 투명, 충돌만
 blk("water", 0x4f86a8, collide=False, alpha=0.85)["arr"].extend(DATA["W"])
