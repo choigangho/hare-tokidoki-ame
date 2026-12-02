@@ -170,7 +170,33 @@ def bike(p, yawv):
     box("metal_light", W_(0.62, 0.85), (0.3, 0.2, 0.28), r)   # 앞 바구니
 
 
+# 집마다 칠 색(재질은 같고 꼭짓점 색 곱만 다름). 밝기 1 근처 = 텍스처 본래 색.
+PAL_PLASTER = [(1.0, 0.98, 0.93), (1.0, 0.95, 0.86), (0.97, 0.97, 0.95), (0.93, 0.96, 0.92), (0.92, 0.95, 0.99), (1.0, 0.93, 0.88),
+               (0.96, 0.92, 0.82), (0.88, 0.88, 0.86), (1.0, 0.97, 0.90), (0.90, 0.93, 0.88)]
+PAL_GREY = [(1.0, 1.0, 1.0), (1.05, 1.02, 0.96), (0.95, 0.98, 1.03), (1.08, 1.06, 1.0), (0.9, 0.9, 0.88), (1.04, 1.0, 0.94)]
+PAL_WOOD = [(1.0, 1.0, 1.0), (0.8, 0.78, 0.76), (1.15, 1.05, 0.95), (0.7, 0.66, 0.62), (0.95, 0.9, 0.82)]
+PAL_TIN = [(1.0, 1.0, 1.0), (0.55, 0.85, 1.6), (0.7, 1.25, 0.95), (1.1, 0.95, 0.8), (0.75, 0.75, 0.85), (1.2, 0.72, 0.55),
+           (0.55, 0.62, 0.85), (1.0, 0.85, 0.55)]
+PAL_TILE = [(1.0, 1.0, 1.0), (0.85, 0.87, 0.92), (1.08, 1.06, 1.04), (0.78, 0.82, 0.95), (1.25, 0.95, 0.80), (0.92, 0.92, 0.9)]
+PAL_SASH = [(1.0, 1.0, 1.0), (0.75, 0.68, 0.6), (0.55, 0.55, 0.55), (1.0, 0.95, 0.85)]
+
+
+def paint():
+    j = lambda c, a=0.04: tuple(x * (1 + R.uniform(-a, a)) for x in c)
+    return {"plaster": j(R.choice(PAL_PLASTER)), "plaster_grey": j(R.choice(PAL_GREY)), "wood": j(R.choice(PAL_WOOD)),
+            "wood_dark": j(R.choice(PAL_WOOD[:2] + PAL_WOOD[3:4])), "tin": j(R.choice(PAL_TIN), 0.08), "roof_tile": j(R.choice(PAL_TILE)),
+            "metal_light": j(R.choice(PAL_SASH), 0.02), "concrete": j((1, 1, 1), 0.08)}
+
+
 def house(b):
+    HUE.clear(); HUE.update(paint())
+    try:
+        _house(b)
+    finally:
+        HUE.clear()
+
+
+def _house(b):
     P = np.array(b["p"], float); c = P.mean(0)
     e0, e1, e2, e3 = P[1] - P[0], P[2] - P[1], P[3] - P[2], P[0] - P[3]
     Lu = (np.linalg.norm(e0) + np.linalg.norm(e2)) / 2; Lv = (np.linalg.norm(e1) + np.linalg.norm(e3)) / 2

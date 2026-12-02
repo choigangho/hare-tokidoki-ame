@@ -3,6 +3,7 @@ extends RefCounted
 ## 화풍 C(사실풍) 재질·하늘 — 견본(StyleLab)과 마을(Town9)이 함께 씀. 재질 이름(kind)은 Blender 쪽 vlib.py와 같음.
 
 const CC0 := "res://assets/textures/cc0/"
+const GEN := "res://assets/textures/gen/"   # tools/style/make_ground_tex.py 로 만든 바닥 무늬
 
 # 기본 색(A·B 공통 바탕). 꼭짓점 색이 돌·판마다 곱해진다.
 const BASE := {
@@ -73,7 +74,16 @@ const PBR := {
 	"roof_tile": ["RoofingTiles013A", Color(1.15, 1.18, 1.25), 3.0, 0.9, 0.0],
 	"tin": ["CorrugatedSteel005", Color(0.95, 0.55, 0.45), 1.5, 1.0, 0.6],
 	"metal_gutter": ["Metal064", Color(0.7, 0.72, 0.7), 1.0, 1.0, 0.3],
+	# 바닥(길·땅): gen/ 은 코드로 만든 무늬
+	"asphalt": ["gen:asphalt", Color(1.35, 1.32, 1.26), 2.5, 1.0, 1.0],
+	"asphalt_old": ["gen:asphalt", Color(1.6, 1.56, 1.48), 2.0, 1.0, 1.2],
+	"gravel": ["gen:gravel", Color(1.0, 0.98, 0.95), 1.0, 1.0, 1.0],
+	"paving": ["gen:paving", Color(1.0, 0.98, 0.95), 1.2, 1.0, 1.0],
+	"dirtpath": ["gen:dirtpath", Color(1.0, 1.0, 1.0), 1.6, 1.0, 1.0],
+	"ground": ["Ground037", Color(1.0, 1.0, 1.0), 3.0, 1.0, 0.8],
+	"pave_conc": ["Concrete048", Color(0.88, 0.88, 0.86), 1.8, 1.0, 1.0],
 }
+const FLOOR := ["asphalt", "asphalt_old", "gravel", "paving", "dirtpath", "ground", "pave_conc", "dirt", "grass", "hill"]
 
 
 # 비바람 자국: 위에서 흘러내린 세로 얼룩 + 밑동 이끼빛. 세로로 늘인 잡음을 곱함(detail, UV2 world triplanar).
@@ -108,7 +118,40 @@ static func _weather(m: StandardMaterial3D, k: String) -> void:
 	m.uv2_scale = Vector3(0.22, 0.035, 0.22)   # 세로로 길게 늘임 → 흘러내린 자국
 
 
+## 넓은 바닥: 수십 m 단위 얼룩을 곱해 같은 무늬 반복이 안 보이게(detail, UV2 world triplanar).
+static func _macro(m: StandardMaterial3D) -> void:
+	var n := NoiseTexture2D.new()
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.012
+	fn.fractal_octaves = 4
+	n.noise = fn
+	n.seamless = true
+	n.width = 512
+	n.height = 512
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.78, 0.76, 0.72))
+	gr.set_color(1, Color(1.10, 1.09, 1.06))
+	n.color_ramp = gr
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.detail_albedo = n
+	var w := GradientTexture2D.new()
+	var g2 := Gradient.new()
+	g2.set_color(0, Color.WHITE)
+	g2.set_color(1, Color.WHITE)
+	w.gradient = g2
+	m.detail_mask = w
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	m.uv2_scale = Vector3.ONE / 40.0
+
+
 static func _tex(set_name: String, suffix: String) -> Texture2D:
+	if set_name.begins_with("gen:"):
+		var g := "%s%s_%s.png" % [GEN, set_name.substr(4), suffix]
+		return load(g) if ResourceLoader.exists(g) else null
 	var p := "%s%s/%s_1K-JPG_%s.jpg" % [CC0, set_name, set_name, suffix]
 	return load(p) if ResourceLoader.exists(p) else null
 
@@ -147,6 +190,8 @@ static func _make(k: String) -> Material:
 			m.roughness = 0.95
 		if k in ["stone", "stone_cut", "concrete", "plaster", "plaster_grey", "mortar"]:
 			_weather(m, k)
+		elif k in FLOOR:
+			_macro(m)
 		return m
 	var b: Color = BASE.get(k, Color(0.7, 0.7, 0.7))
 	m.albedo_color = b

@@ -69,6 +69,18 @@ const REPLACED := ["seokchuk", "hand_stone", "hand_step", "hand_deck"]
 const NO_SHADOW := ["grass_blade", "worn", "pebble", "wire", "card_leaf", "card_leaf_autumn"]
 const NEAR_ONLY := {"grass_blade": 70.0, "worn": 50.0, "pebble": 60.0, "card_leaf": 110.0, "card_leaf_autumn": 110.0, "bag": 90.0, "pot": 90.0, "glass": 260.0, "interior": 260.0}   # 이 거리 넘으면 안 그림
 var detail: Node3D
+# 덩어리 이름 → C 재질. 길 색은 tools/plan/town_3d.py RD_COL(kaido·street·lane·roji·cul·stairs·shotengai·sando·levee·bridge·underpass).
+const BLOCK_MAT := {
+	"road_b8a888": "asphalt", "road_cfcac0": "asphalt", "road_d8d3c8": "asphalt_old", "road_d3cfc6": "asphalt_old",
+	"road_ddd6c6": "pave_conc", "road_9c8f7a": "stone_cut", "road_c9a46a": "paving", "road_c2b48f": "gravel",
+	"road_bdb7a8": "dirtpath", "road_8f8a80": "stone_cut", "road_77736b": "concrete",
+	"fill_garden": "dirt", "fill_gravel": "gravel", "fill_grass": "grass", "fill_parking": "asphalt",
+	"ly_wall": "concrete", "ly_deck": "wood", "ly_post": "wood", "ly_step": "stone_cut", "ly_entry": "concrete",
+	"ly_rail": "metal_dark", "ly_over": "concrete", "ly_arcade": "metal_light", "ly_cpost": "metal_gutter", "ly_eave": "tin",
+	"ly_canopy": "metal_gutter", "ly_overhang": "concrete", "ly_shelter": "metal_light",
+	"water_wall": "concrete", "hw": "concrete", "hand_rail": "metal_dark",
+	"prop_wood": "wood", "prop_wood_dark": "wood_dark", "prop_pale": "plaster",
+}
 
 
 func _detail() -> void:
@@ -127,9 +139,9 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	verts.resize(_nx * _nz)
 	norms.resize(_nx * _nz)
 	cols.resize(_nx * _nz)
-	var grass := Color(0.55, 0.6, 0.44)
-	var dirt := Color(0.56, 0.5, 0.4)
-	var bank := Color(0.62, 0.6, 0.55)
+	var grass := Color(0.95, 1.05, 0.78)   # Ground037 무늬에 곱함
+	var dirt := Color(1.05, 0.92, 0.78)
+	var bank := Color(0.92, 0.9, 0.86)
 	for j in _nz:
 		for i in _nx:
 			var k := j * _nx + i
@@ -157,9 +169,11 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
+	var mat: Material = StyleC.mat("ground")
+	if "--no-detail" in OS.get_cmdline_user_args():
+		mat = StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.95
 	mesh.surface_set_material(0, mat)
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain"
@@ -197,6 +211,19 @@ func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBod
 		st.add_vertex(faces[i + 1])
 	st.generate_normals()
 	var mesh := st.commit()
+	var kk: String = BLOCK_MAT.get(name_, "")
+	if kk != "" and not "--no-detail" in OS.get_cmdline_user_args():   # 덩어리에도 C 재질(길 종류별 바닥 등)
+		var cm: StandardMaterial3D = StyleC.mat(kk).duplicate()
+		if name_.begins_with("road_") or name_.begins_with("fill_"):
+			cm.render_priority = 1
+		mesh.surface_set_material(0, cm)
+		var mi2 := MeshInstance3D.new()
+		mi2.name = name_
+		mi2.mesh = mesh
+		add_child(mi2)
+		if bool(b.get("collide", true)):
+			_collide(name_, faces, body)
+		return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(String(b["color"]))
 	mat.roughness = 0.9

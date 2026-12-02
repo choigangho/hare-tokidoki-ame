@@ -10,6 +10,7 @@ class Acc:
         s.v, s.f, s.c, s.sm = [], [], [], []
         s.uv, s.n = {}, {}   # 면 번호 → 모서리별 UV / 법선 (잎 판만)
 ACC = {}
+HUE = {}   # 재질 → 색 곱(집 한 채씩 칠 색을 바꿀 때 잠깐 채움). 재질 몇 개로 집마다 다른 색.
 def acc(m):
     return ACC.setdefault(m, Acc())
 
@@ -24,7 +25,10 @@ def prim(m, verts, faces, col=(1, 1, 1), smooth=False, cols=None, uvs=None, nrm=
         if uvs is not None: a.uv[len(a.f)] = uvs[i]
         if nrm is not None: a.n[len(a.f)] = [G(x) for x in nrm[i]]
         a.f.append([o + k for k in f])
-        a.c.append(cols[i] if cols else col)
+        c_ = cols[i] if cols else col
+        h_ = HUE.get(m)
+        if h_ is not None: c_ = (c_[0] * h_[0], c_[1] * h_[1], c_[2] * h_[2])
+        a.c.append(c_)
         a.sm.append(smooth)
 
 def rot(yaw=0.0, pitch=0.0, roll=0.0):
