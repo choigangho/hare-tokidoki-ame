@@ -120,8 +120,8 @@ const PBR := {
 const FLOOR := ["asphalt", "asphalt_old", "gravel", "paving", "dirtpath", "ground", "pave_conc", "dirt", "grass", "hill"]
 
 
-# 비바람 자국: 위에서 흘러내린 세로 얼룩 + 밑동 이끼빛. 세로로 늘인 잡음을 곱함(detail, UV2 world triplanar).
-static func _weather(m: StandardMaterial3D, k: String) -> void:
+# 비바람 자국: 위에서 흘러내린 세로 얼룩 + 밑동 이끼빛. 세로로 늘인 잡음을 곱함(detail, UV2 = 상자 투영).
+static func _weather(m: BaseMaterial3D, k: String) -> void:
 	var n := NoiseTexture2D.new()
 	var fn := FastNoiseLite.new()
 	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -147,13 +147,11 @@ static func _weather(m: StandardMaterial3D, k: String) -> void:
 	g2.set_color(1, Color.WHITE)
 	w.gradient = g2
 	m.detail_mask = w
-	m.uv2_triplanar = true
-	m.uv2_world_triplanar = true
-	m.uv2_scale = Vector3(0.22, 0.035, 0.22)   # 세로로 길게 늘임 → 흘러내린 자국
+	m.uv2_scale = Vector3(0.22, 0.035, 1.0)   # UV2(상자 투영) 세로로 길게 늘임 → 흘러내린 자국
 
 
-## 넓은 바닥: 수십 m 단위 얼룩을 곱해 같은 무늬 반복이 안 보이게(detail, UV2 world triplanar).
-static func _macro(m: StandardMaterial3D) -> void:
+## 넓은 바닥: 수십 m 단위 얼룩을 곱해 같은 무늬 반복이 안 보이게(detail, UV2 = 상자 투영).
+static func _macro(m: BaseMaterial3D) -> void:
 	var n := NoiseTexture2D.new()
 	var fn := FastNoiseLite.new()
 	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -177,56 +175,51 @@ static func _macro(m: StandardMaterial3D) -> void:
 	g2.set_color(1, Color.WHITE)
 	w.gradient = g2
 	m.detail_mask = w
-	m.uv2_triplanar = true
-	m.uv2_world_triplanar = true
-	m.uv2_scale = Vector3.ONE / 40.0
+	m.uv2_scale = Vector3(1.0 / 40.0, 1.0 / 40.0, 1.0)
 
 
 static func _tex(set_name: String, suffix: String) -> Texture2D:
 	if set_name.begins_with("gen:"):
-		var g := "%s%s_%s.png" % [GEN, set_name.substr(4), suffix]
+		var g := "%s%s_%s.%s" % [GEN, set_name.substr(4), suffix, "jpg" if suffix == "ORM" else "png"]
 		return load(g) if ResourceLoader.exists(g) else null
 	var p := "%s%s/%s_1K-JPG_%s.jpg" % [CC0, set_name, set_name, suffix]
 	return load(p) if ResourceLoader.exists(p) else null
 
 
+## 사진 재질: 메시 UV(상자 투영, 1 = 1 m)로 한 번만 읽음. 그늘·거칠기·금속은 ORM 한 장(make_orm.py).
+static func _make_pbr(k: String) -> Material:
+	var p: Array = PBR[k]
+	var m := ORMMaterial3D.new()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _tex(p[0], "Color")
+	m.albedo_color = p[1]
+	var orm := _tex(p[0], "ORM")
+	if orm != null:
+		m.orm_texture = orm
+		m.ao_enabled = true
+	m.roughness = p[3]
+	m.metallic = 1.0 if k in ["metal_gutter"] else 0.0
+	if p[4] > 0.0:
+		var nt := _tex(p[0], "NormalGL")
+		if nt != null:
+			m.normal_enabled = true
+			m.normal_texture = nt
+			m.normal_scale = p[4]
+	m.uv1_scale = Vector3.ONE / float(p[2])
+	if k in ["stone", "stone_cut", "concrete", "mortar"] or k.begins_with("plaster") or k.begins_with("apt"):
+		_weather(m, k)
+	elif k in FLOOR:
+		_macro(m)
+	return m
+
+
 static func _make(k: String) -> Material:
+	if PBR.has(k):
+		return _make_pbr(k)
 	var m := StandardMaterial3D.new()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
-	if PBR.has(k):
-		var p: Array = PBR[k]
-		m.albedo_texture = _tex(p[0], "Color")
-		m.albedo_color = p[1]
-		var rt := _tex(p[0], "Roughness")
-		if rt != null:
-			m.roughness_texture = rt
-			m.roughness = p[3]
-		if p[4] > 0.0:
-			var nt := _tex(p[0], "NormalGL")
-			if nt != null:
-				m.normal_enabled = true
-				m.normal_texture = nt
-				m.normal_scale = p[4]
-		var ao := _tex(p[0], "AmbientOcclusion")
-		if ao != null:
-			m.ao_enabled = true
-			m.ao_texture = ao
-		var mt := _tex(p[0], "Metalness")
-		if mt != null and k in ["metal_gutter"]:
-			m.metallic_texture = mt
-			m.metallic = 1.0
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_triplanar_sharpness = 4.0
-		m.uv1_scale = Vector3.ONE / float(p[2])
-		if k == "stone":   # 석축 돌 사이 습기
-			m.roughness = 0.95
-		if k in ["stone", "stone_cut", "concrete", "mortar"] or k.begins_with("plaster") or k.begins_with("apt"):
-			_weather(m, k)
-		elif k in FLOOR:
-			_macro(m)
-		return m
 	var b: Color = BASE.get(k, Color(0.7, 0.7, 0.7))
 	m.albedo_color = b
 	m.roughness = 0.8

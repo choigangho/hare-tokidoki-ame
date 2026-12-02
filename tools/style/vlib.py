@@ -425,6 +425,20 @@ def _split(name, a, tile):
     return out
 
 
+def _box_uv(a):
+    out = []
+    V = a.v
+    for f in a.f:
+        p0, p1, p2 = V[f[0]], V[f[1]], V[f[-1]]
+        ax, ay, az = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+        bx, by, bz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+        nx, ny, nz = abs(ay * bz - az * by), abs(az * bx - ax * bz), abs(ax * by - ay * bx)   # 블렌더 (x, -z, 위)
+        if nz >= nx and nz >= ny: out.append([(V[k][0], V[k][1]) for k in f])      # 바닥·지붕
+        elif nx >= ny: out.append([(V[k][1], V[k][2]) for k in f])                 # 동서 벽: 가로 = 남북, 세로 = 위
+        else: out.append([(V[k][0], V[k][2]) for k in f])                          # 남북 벽
+    return out
+
+
 def export(OUT, bevel=True, tile=0.0):
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -443,12 +457,16 @@ def export(OUT, bevel=True, tile=0.0):
         attr.data.foreach_set("color", flat)
         me.polygons.foreach_set("use_smooth", a.sm)
         me.color_attributes.active_color = attr
-        if a.uv:
-            ul = me.uv_layers.new(name="UVMap")
-            buf = []
-            for fi, f in enumerate(a.f):
-                buf.extend(c for uv in a.uv.get(fi, [(0.5, 0.5)] * len(f)) for c in uv)
-            ul.data.foreach_set("uv", buf)
+        # UV: 면마다 가장 가까운 축 평면에 상자 투영(1 = 1 m). Godot이 세 방향 투영(맵마다 3번 읽기) 대신 한 번만 읽게.
+        # 첫 층 = 무늬(잎 판은 제 UV), 둘째 층 = 같은 상자 투영(얼룩·비바람 층용).
+        box_uv = _box_uv(a)
+        ul = me.uv_layers.new(name="UVMap")
+        buf = []
+        for fi, f in enumerate(a.f):
+            buf.extend(c for uv in (a.uv[fi] if fi in a.uv else box_uv[fi]) for c in uv)
+        ul.data.foreach_set("uv", buf)
+        u2 = me.uv_layers.new(name="UV2")
+        u2.data.foreach_set("uv", [c for fi in range(len(a.f)) for uv in box_uv[fi] for c in uv])
         if a.n:
             cn = []
             for fi, f in enumerate(a.f):

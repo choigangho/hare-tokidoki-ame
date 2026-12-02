@@ -138,6 +138,8 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	uvs.resize(_nx * _nz)
 	verts.resize(_nx * _nz)
 	norms.resize(_nx * _nz)
 	cols.resize(_nx * _nz)
@@ -149,6 +151,7 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 			var k := j * _nx + i
 			var y := _h[k]
 			verts[k] = Vector3(_x0 + i, y, _z0 + j)
+			uvs[k] = Vector2(_x0 + i, _z0 + j)
 			var hx := _h[j * _nx + mini(i + 1, _nx - 1)] - _h[j * _nx + maxi(i - 1, 0)]
 			var hz := _h[mini(j + 1, _nz - 1) * _nx + i] - _h[maxi(j - 1, 0) * _nx + i]
 			var n := Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
@@ -168,6 +171,8 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_TEX_UV2] = uvs
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -208,14 +213,17 @@ func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBod
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0, n - 2, 3):
 		# Data winding is mixed (ribbons, extrusions); emit both sides' normals via a double-sided material.
-		st.add_vertex(faces[i])
-		st.add_vertex(faces[i + 2])
-		st.add_vertex(faces[i + 1])
+		var fn := (faces[i + 1] - faces[i]).cross(faces[i + 2] - faces[i]).abs()
+		for v: Vector3 in [faces[i], faces[i + 2], faces[i + 1]]:
+			var uv := _box_uv(v, fn)   # 상자 투영 UV(1 = 1 m): 재질이 세 방향 투영 없이 한 번만 읽음
+			st.set_uv(uv)
+			st.set_uv2(uv)
+			st.add_vertex(v)
 	st.generate_normals()
 	var mesh := st.commit()
 	var kk: String = BLOCK_MAT.get(name_, "")
 	if kk != "" and not "--no-detail" in OS.get_cmdline_user_args():   # 덩어리에도 C 재질(길 종류별 바닥 등)
-		var cm: StandardMaterial3D = StyleC.mat(kk).duplicate()
+		var cm: BaseMaterial3D = StyleC.mat(kk).duplicate()
 		if name_.begins_with("road_") or name_.begins_with("fill_"):
 			cm.render_priority = 1
 		mesh.surface_set_material(0, cm)
@@ -246,6 +254,12 @@ func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBod
 	add_child(mi)
 	if bool(b.get("collide", true)):
 		_collide(name_, faces, body)
+
+
+static func _box_uv(v: Vector3, fn: Vector3) -> Vector2:
+	if fn.y >= fn.x and fn.y >= fn.z: return Vector2(v.x, v.z)
+	if fn.x >= fn.z: return Vector2(v.z, -v.y)
+	return Vector2(v.x, -v.y)
 
 
 func _collide(name_: String, faces: PackedVector3Array, body: StaticBody3D) -> void:
