@@ -11,12 +11,11 @@ def _grow(P, d):
 
 def hero_trim(B):
     """손으로 짓는 집 땅이 우선: 겹친 옆집 네모를 그 집 옆 변(바깥쪽 반평면)으로 잘라 네 점이 남으면 바꿔 끼움."""
-    for (hx, hz) in HERO:
-        hb = next((b for b in B if abs(np.mean([p[0] for p in b["p"]]) - hx) < 1.5 and abs(np.mean([p[1] for p in b["p"]]) - hz) < 1.5), None)
-        if hb is None: continue
+    heroes = [b for b in B if _hero_find(b)]                 # 손으로 짓는 집끼리는 서로 자르지 않음(먼저 찾아 둠)
+    for hb in heroes:
         HP = np.array(hb["p"], float); hc = HP.mean(0)
         for b in B:
-            if b is hb: continue
+            if any(b is h for h in heroes): continue
             P = np.array(b["p"], float); c = P.mean(0)
             if np.linalg.norm(c - hc) > 15: continue
             # 옆집 쪽을 향한 이 집의 변
@@ -233,7 +232,148 @@ def shop_niku(b):
         tri = [Vector((-a_, ye, sv * b_)), Vector((a_, ye, sv * b_)), Vector((0, ye + a_ * 0.3, sv * b_))]
         prim("plaster_old", [Vector((bc[0], 0, bc[1])) + rot(yw_) @ v for v in tri], [(0, 1, 2)], wallc)
 
+def fb(face, m, u, y, o, sx, sy, sz, col=(1, 1, 1), rx=0.0):
+    """면 기준 상자: 가운데 (u, y, o), 크기 (가로, 높이, 두께). rx = 앞으로 숙임(rad)."""
+    rr = face.r @ Matrix.Rotation(rx, 3, 'X') if rx else face.r
+    box(m, face.P(u, y, o), (sx, sy, sz), rr, col)
+
+
+def glass_door(face, u, yb, w, h, o=0.0, koshi=0.55):
+    """나무 틀 유리 미닫이 한 짝: 아래 나무 허리판, 위 유리, 가로살 두 줄."""
+    t = 0.045; fm = "wood_dark"
+    fb(face, "wood", u, yb + koshi / 2, o, w - 0.02, koshi, 0.03, (0.75, 0.6, 0.45))                  # 허리판
+    fb(face, "glass_clear", u, yb + koshi + (h - koshi) / 2, o, w - 2 * t, h - koshi - t, 0.006)
+    for yy in (yb + t / 2, yb + koshi, yb + h - t / 2, yb + koshi + (h - koshi) / 3, yb + koshi + 2 * (h - koshi) / 3):
+        fb(face, fm, u, yy, o + 0.01, w, t if yy in (yb + t / 2, yb + h - t / 2, yb + koshi) else 0.02, 0.04)
+    for su in (-1, 1):
+        fb(face, fm, u + su * (w / 2 - t / 2), yb + h / 2, o + 0.01, t, h, 0.045)
+
+
+def shop_cha(b):
+    """다이쇼 찻집(松尾茶舗), 出桁造り 나무 상가.
+    1층: 60 cm 들인 가게 방(깊이 1.5 m) — 유리 미닫이 넷 + 오른쪽 내민 격자(出格子), 위에 기와 下屋庇 + 腕木, 차양 위 지붕 간판,
+    문 위 쪽빛 포렴(御茶). 안은 찻통·차 상자 선반, 전구 따뜻한 빛.
+    2층: 회벽(真壁 기둥이 드러남), 허리 높이 유리문(뒤에 장지) 둘, 長押, 나무 난간.
+    지붕: 평입 기와, 앞 처마 깊게(1 m) — 2층 벽에서 내민 腕木 셋이 出桁(앞 도리)을 받침. 옆벽: 아래 그을린 삼나무 판, 위 회벽."""
+    G = _hero_frame(b); f0 = G["front"]; r = rot(G["yaw"])
+    cx, cz, hu, hv = G["cx"], G["cz"], G["hu"], G["hv"]
+    DEP, ROOM = 0.6, 1.5
+    f = Face((f0.c[0] - f0.n[0] * DEP, f0.c[1] - f0.n[1] * DEP), f0.t, f0.n, f0.L)              # 1층 가게 앞 선
+    L = f0.L
+    alongU = abs(f0.n[0] * G["U"][0] + f0.n[1] * G["U"][1]) > 0.7
+    full = 2 * hu if alongU else 2 * hv
+    y0 = b["y"]; yb = y0 + 0.25
+    f1, f2 = 3.0, 2.5; yo = yb + 2.7; ye = yb + f1 + f2
+    gmin = min(hg(*(cx + G["U"][0] * su * hu + G["V"][0] * sv * hv, cz + G["U"][1] * su * hu + G["V"][1] * sv * hv)) for su in (-1, 1) for sv in (-1, 1))
+    def body(face, o_front, o_back, ya, yb_, m, col=(1, 1, 1)):
+        fb(face, m, 0, (ya + yb_) / 2, (o_front + o_back) / 2, L, yb_ - ya, o_front - o_back, col)
+    body(f0, 0.03, -full - 0.03, min(gmin, y0) - 0.3, yb, "stone_cut", (0.8, 0.79, 0.76))        # 돌 기단
+    body(f, -ROOM, -(full - DEP), yb, yb + f1, "wood_dark2")                                     # 1층 몸통(그을린 판)
+    body(f0, 0.0, -full, yb + f1, ye, "shikkui")                                                 # 2층 회벽
+    fb(f0, "wood_dark", 0, yb + f1, 0.02, L + 0.04, 0.16, 0.08)                                  # 2층 바닥 띠(胴差)
+    # 옆벽 아래 그을린 판 띠가 1층 앞까지(들인 자리 양옆 벽)
+    for su in (-1, 1):
+        fb(f, "wood_dark2", su * (L / 2 - 0.06), yb + f1 / 2, (DEP - ROOM) / 2 + 0.0, 0.12, f1, DEP + ROOM)
+    # ---- 가게 방(깊이 ROOM): 바닥 土間, 천장, 뒤 선반
+    fb(f, "concrete", 0, yb - 0.02, -ROOM / 2, L - 0.24, 0.04, ROOM, (0.75, 0.73, 0.7))
+    fb(f, "wood", 0, yo - 0.02, -ROOM / 2 + DEP / 2, L - 0.24, 0.04, ROOM + DEP, (0.7, 0.55, 0.4))  # 천장 판
+    fb(f, "shikkui", 0, yb + 1.35, -ROOM + 0.01, L - 0.24, 2.7, 0.02, (0.92, 0.9, 0.85))
+    for k, sy in enumerate((0.55, 1.05, 1.55, 2.05)):                                            # 선반 + 찻통·차 상자
+        fb(f, "wood", 0, yb + sy, -ROOM + 0.2, L - 0.4, 0.03, 0.36, (0.62, 0.48, 0.34))
+        uu = -L / 2 + 0.35
+        while uu < L / 2 - 0.4:
+            if R.random() < 0.3:
+                w_ = R.uniform(0.3, 0.45); fb(f, "wood", uu + w_ / 2, yb + sy + 0.17, -ROOM + 0.2, w_, 0.32, 0.3, (0.85, 0.75, 0.55))   # 차 상자(茶箱)
+                uu += w_ + 0.05
+            else:
+                rad = R.uniform(0.06, 0.09); hh = R.uniform(0.16, 0.26)
+                cyl("metal_light", f.P(uu + rad, yb + sy + 0.015, -ROOM + 0.2), (0, 1, 0), hh, rad, n=12,
+                    col=R.choice([(0.25, 0.35, 0.25), (0.55, 0.15, 0.12), (0.15, 0.15, 0.18), (0.75, 0.65, 0.35)]))   # 찻통
+                uu += 2 * rad + 0.05
+    fb(f, "wood", -0.6, yb + 0.45, -0.55, 1.8, 0.9, 0.5, (0.55, 0.4, 0.28))                       # 판매대
+    for i in range(4):
+        cyl("porcelain", f.P(-1.3 + i * 0.45, yb + 0.9, -0.55), (0, 1, 0), 0.22, 0.1, n=12, col=(0.9, 0.88, 0.82))   # 차 항아리
+    fb(f, "lamp", 0.2, yo - 0.25, -0.7, 0.12, 0.14, 0.12)                                        # 백열등
+    HERO_LIGHTS.append(dict(pos=list(f.P(0.2, yo - 0.4, -0.6)), color="#ffcf96", range=3.4, energy=1.1, shadow=False))
+    # ---- 1층 앞: 유리 미닫이 넷(왼쪽) + 내민 격자(오른쪽)
+    gw = L - 0.24; lw = 1.35; dw = gw - lw
+    for i in range(4):
+        glass_door(f, -gw / 2 + dw * (i + 0.5) / 4, yb, dw / 4 + 0.02, 2.25, 0.02 + 0.03 * (i % 2))
+    fb(f, "wood_dark", 0, yb + 2.3, 0.04, gw, 0.1, 0.12)                                          # 鴨居
+    fb(f, "wood_dark", 0, yb + 0.02, 0.04, gw, 0.05, 0.12)                                        # 敷居
+    fb(f, "shikkui", 0, (yb + 2.35 + yo) / 2, 0.0, gw, yo - yb - 2.35, 0.03)                      # 문 위 벽
+    lu = gw / 2 - lw / 2
+    fb(f, "interior", lu, yb + 1.3, 0.01, lw, 1.6, 0.02)
+    fb(f, "wood_dark", lu, yb + 0.25, 0.2, lw + 0.06, 0.5, 0.42)                                  # 격자 아래 받침
+    fb(f, "wood_dark", lu, yb + 2.1, 0.2, lw + 0.06, 0.06, 0.42)
+    n_ = int(lw / 0.055)
+    for i in range(n_ + 1):
+        fb(f, "wood", lu - lw / 2 + lw * i / n_, yb + 1.3, 0.4, 0.028, 1.6, 0.03, (0.55, 0.4, 0.28))
+    for yy in (yb + 0.75, yb + 1.85):
+        fb(f, "wood", lu, yy, 0.37, lw, 0.03, 0.02, (0.55, 0.4, 0.28))
+    # 포렴(御茶): 문 위에서 60 cm
+    nu = -gw / 2 + dw / 2
+    fb(f, "wood_dark", nu, yb + 2.22, 0.12, 1.75, 0.03, 0.03)
+    for i in range(3):
+        fb(f, "cloth", nu - 0.56 + i * 0.56, yb + 1.92, 0.13, 0.54, 0.58, 0.008, (0.14, 0.18, 0.33))
+    decal("hero", f.P(nu, yb + 1.95, 0.138), 1.6, 0.42, f.r, 1)
+    decal("hero", f.P(lu, yb + 2.45, 0.02), 1.3, 0.3, f.r, 2)                                    # 작은 차림표
+    # ---- 下屋庇(기와) + 腕木 + 지붕 간판
+    ed = DEP + 0.95
+    fb(f, "roof_tile", 0, yo + 0.22, ed / 2, L + 0.2, 0.06, ed + 0.1, (1, 1, 1), rx=-0.3)
+    fb(f, "wood_dark", 0, yo + 0.07, ed, L + 0.2, 0.12, 0.05)                                     # 처마 앞 판(鼻隠し)
+    for su in (-1, -0.33, 0.33, 1):
+        fb(f, "wood_dark", su * (L / 2 - 0.15), yo + 0.0, ed / 2, 0.08, 0.1, ed)                   # 腕木
+    fb(f0, "sign", 0, yo + 0.85, 0.36, 2.8, 0.66, 0.07, (0.22, 0.15, 0.1))                         # 지붕 간판 판(차양 위에 섬)
+    decal("hero", f0.P(0, yo + 0.85, 0.397), 2.7, 0.6, f0.r, 0)
+    fb(f0, "wood_dark", 0, yo + 1.2, 0.36, 2.95, 0.06, 0.12)                                     # 간판 갓
+    for su in (-1, 1):
+        fb(f0, "wood_dark", su * 1.25, yo + 0.5, 0.34, 0.07, 0.75, 0.07)                           # 간판 다리
+    for i in range(int((L + 0.2) / 0.27) + 1):                                                   # 차양 끝 기와(軒瓦) 줄
+        cyl("roof_tile", f.P(-L / 2 - 0.1 + i * 0.27, yo + 0.07, ed + 0.04), (f.n[0], 0.3, f.n[1]), 0.08, 0.06, n=8)
+    # ---- 2층: 유리문(뒤 장지) 둘 + 長押 + 난간 + 真壁 기둥
+    wy = yb + f1 + 1.05
+    for u in (-L / 4, L / 4):
+        window(f0.P(u, wy, 0.0), f0.yaw, L / 2 - 0.5, 1.3, kind="wood", depth_m="shoji")
+    fb(f0, "wood_dark", 0, wy + 0.78, 0.03, L, 0.12, 0.06)                                      # 長押
+    for su in (-1, 1):
+        fb(f0, "wood_dark", su * (L / 2 - 0.06), yb + f1 + f2 / 2, 0.03, 0.13, f2, 0.06)          # 기둥
+    ry = yb + f1 + 0.1
+    for i in range(9):
+        fb(f0, "wood_dark", -L / 2 + 0.2 + i * (L - 0.4) / 8, ry + 0.35, 0.28, 0.05, 0.7, 0.05)    # 난간 동자
+    for yy in (ry + 0.72, ry + 0.06):
+        fb(f0, "wood_dark", 0, yy, 0.28, L - 0.3, 0.06, 0.07)
+    for su in (-1, 1):
+        fb(f0, "wood_dark", su * (L / 2 - 0.2), ry + 0.02, 0.14, 0.05, 0.05, 0.3)                 # 난간 받침
+    # ---- 지붕: 평입 기와, 앞 처마 1 m, 出桁 + 腕木
+    ridge_v = alongU
+    if ridge_v:
+        roof_gable(cx, cz, hu, hv, ye, 0.5, 1.0, 0.1, G["yaw"], "tile", rafters=True, wave_seg=6, gutter=True)
+    else:
+        roof_gable(cx, cz, hv, hu, ye, 0.5, 1.0, 0.1, G["yaw"] + math.pi / 2, "tile", rafters=True, wave_seg=6, gutter=True)
+    fb(f0, "wood_dark", 0, ye - 0.06, 0.78, L + 0.5, 0.15, 0.13)                                  # 出桁
+    for su in (-1, 0, 1):
+        fb(f0, "wood_dark", su * (L / 2 - 0.25), ye - 0.18, 0.42, 0.1, 0.13, 0.9)                 # 腕木
+    for sv in (-1, 1):                                                                            # 박공 삼각(회벽)
+        yw_ = G["yaw"] + (math.pi / 2 if not ridge_v else 0.0)
+        hb_, hl_ = (hu, hv) if ridge_v else (hv, hu)
+        tri = [Vector((-hb_, ye, sv * hl_)), Vector((hb_, ye, sv * hl_)), Vector((0, ye + hb_ * 0.5, sv * hl_))]
+        prim("shikkui", [Vector((cx, 0, cz)) + rot(yw_) @ v for v in tri], [(0, 1, 2)])
+    # ---- 옆·뒤 2층 작은 창, 홈통, 전기
+    for g in G["sides"] + [G["back"]]:
+        if in_bldg(*g.P(0, 0, 0.5)[0::2]): continue
+        window(g.P(0, yb + f1 + 1.2, 0.0), g.yaw, 0.9, 0.9, kind="wood", lattice=True, depth_m="shoji")
+    cyl("metal_gutter", G["back"].P(G["back"].L / 2 - 0.12, yb, 0.1), (0, 1, 0), f1 + f2, 0.035, n=8)
+    p = f0.P(L / 2 - 0.3, ye - 0.3, 0.05); box("metal_dark", p, (0.12, 0.06, 0.12), f0.r); DROPS.append(Vector(p))
+    # ---- 걷기 충돌·땅
+    hcol(f, -L / 2, L / 2, -(full - DEP), 0.06, y0 - 1.0, ye)                                     # 1층(가게 방 포함, 문은 닫힘)
+    hcol(f, lu - lw / 2 - 0.03, lu + lw / 2 + 0.03, 0.0, 0.42, y0 - 0.5, yb + 2.15)               # 내민 격자
+    hcol(f0, -L / 2, L / 2, -full, 0.0, yb + f1 - 0.1, ye)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
 HERO_LIGHTS = []                          # 손으로 지은 집의 불빛 → hero_<ver>.json
-HERO = {(136.73, -3.32): shop_niku}       # 東の道 북쪽 줄 가게(쇼와 30년대 2층)
+HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 30년대 2층 정육점, 간판건축)
+        (142.67, -4.56): shop_cha}        # 그 동쪽 옆(다이쇼 2층 찻집, 出桁造り)

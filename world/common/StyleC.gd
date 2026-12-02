@@ -279,6 +279,7 @@ const PBR := {
 	"atlas_signv": ["gen:p_atlas_signv", Color(1, 1, 1), 1.0, 0.55, 0.0],
 	"atlas_plate": ["gen:p_atlas_plate", Color(1, 1, 1), 1.0, 0.7, 0.0],
 	"atlas_poster": ["gen:p_atlas_poster", Color(1, 1, 1), 1.0, 0.8, 0.0],
+	"atlas_hero": ["gen:p_atlas_hero", Color(1, 1, 1), 1.0, 0.6, 0.0],
 	# 소품·바닥 조각(빌드 스크립트 세부 층). 6번째 칸 true = 구멍 뚫린 재질(_ColorA.png, 잘라내기 투명)
 	"manhole": ["MetalPlates006", Color(0.75, 0.75, 0.75), 0.6, 1.0, 1.0],
 	"tactile": ["TactilePaving003", Color(1.0, 1.0, 1.0), 1.2, 1.0, 1.0],

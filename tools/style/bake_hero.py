@@ -52,7 +52,30 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-ALL = [doban, tile100]
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 4 칸, 칸 512×128). 칸 번호는 hero_shops.py 에서 씀
+    from PIL import Image, ImageDraw
+    import bake_signs as BS
+    cw, ch, cols, rows = 512, 128, 2, 4
+    A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
+    r = np.random.default_rng(720)
+    def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
+        a = np.ones((ch, cw, 3), np.float32) * np.array(bg, np.float32)
+        g = np.sin(np.linspace(0, 60, cw)[None, :] + r.normal(0, 0.4, (ch, 1)).cumsum(0) * 0.2) * 0.06
+        a *= (1 + g)[..., None]
+        im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+        if frame: d.rectangle([6, 6, cw - 7, ch - 7], outline=tuple(int(c * 255) for c in frame), width=5)
+        BS.fit_text(d, txt, (26, 14, cw - 26, ch - 14), font, fg)
+        return BS.age(im, 0.35)
+    cells = [board("松尾茶舗", (0.20, 0.13, 0.08), (0.98, 0.84, 0.50), (0.70, 0.55, 0.30), BS.MIN),     # 0 지붕 간판
+             board("御 茶", (0.12, 0.16, 0.30), (0.93, 0.92, 0.88), None, BS.MIN),                      # 1 쪽빛 포렴
+             board("宇治 煎茶 玉露", (0.90, 0.86, 0.76), (0.15, 0.12, 0.10), (0.4, 0.3, 0.2), BS.MIN)]  # 2 작은 차림표
+    for i, im in enumerate(cells):
+        A.paste(im, ((i % cols) * cw, (i // cols) * ch))
+    A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
+    print("p_atlas_hero")
+
+
+ALL = [doban, tile100, hero_signs]
 
 if __name__ == "__main__":
     want = sys.argv[1:]
