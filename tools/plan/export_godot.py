@@ -329,7 +329,10 @@ if HAND:
             g = float(G1[j0:j1 + 1, i0:i1 + 1].max()); H1[j0:j1 + 1, i0:i1 + 1] = np.minimum(H1[j0:j1 + 1, i0:i1 + 1], y - 0.05)
             for gz in range(j0 - 1, j1 + 2):   # 덮개는 1 m 칸마다 원래 땅 높이(길이 끊기지 않게)
                 for gx in range(i0 - 1, i1 + 2):
-                    cx_, cz_ = X0 + gx, Z0 + gz; _box((cx_ - 0.5, cz_), (cx_ + 0.5, cz_), 0.5, top, max(top + 0.15, float(G1[gz, gx])), HSTONE)
+                    cx_, cz_ = X0 + gx, Z0 + gz
+                    if _corr(cx_, cz_, HAND.get("tunnels", []), 0.5): continue   # 굴 위는 굴 덮개가 맡음
+                    if not (j0 <= gz <= j1 and i0 <= gx <= i1) and G1[gz, gx] < top: continue   # 바깥 테두리는 땅이 천장보다 높을 때만(수로 위로 내밀지 않게)
+                    _box((cx_ - 0.5, cz_), (cx_ + 0.5, cz_), 0.5, top, max(top + 0.15, float(G1[gz, gx])), HSTONE)
             wn = rm.get("window")
             if wn and wn["wall"] == "e":
                 for gx in range(int(np.floor(x1 - X0)), int(np.ceil(x1 + 2.0 - X0)) + 1):
