@@ -11,6 +11,7 @@ import numpy as np
 OUT, VER = sys.argv[1], sys.argv[2]
 DST = sys.argv[3] if len(sys.argv) > 3 else "world/town9/data"
 G = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "town_3d.py"), run_name="town3d_export") if False else None
+os.environ["TOWN_NO_STAIR_RIB"] = "1"
 _argv = sys.argv; sys.argv = ["town_3d.py", OUT, VER]
 G = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "town_3d.py"))
 sys.argv = _argv

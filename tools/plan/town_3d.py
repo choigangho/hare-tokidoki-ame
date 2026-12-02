@@ -46,6 +46,7 @@ RD_COL = {"kaido": "#b8a888", "shotengai": "#c9a46a", "street": "#cfcac0", "lane
 RIB = {}
 for rd in D["roads"]:
     if rd["kind"] == "fence": continue
+    if rd["kind"] == "stairs" and rd.get("h") and os.environ.get("TOWN_NO_STAIR_RIB"): continue   # 게임: 디딤돌이 따로 있어 리본이 단을 덮음
     pts = np.array(rd["pts"], float)
     seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); cs = np.r_[0, np.cumsum(seg)]
     if cs[-1] < 0.5: continue

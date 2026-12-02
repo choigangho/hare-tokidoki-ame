@@ -228,6 +228,7 @@ def _house(b):
     y0 = b["y"]; floors = max(1, int(round(b["h"] / 3.0)))
     fine = near_focus(c[0], c[1], 5.0)
     cx, cz = float(c[0]), float(c[1])
+    sl = in_slice(cx, cz)
     def W(u, y, v): return (cx + U[0] * u + V[0] * v, y, cz + U[1] * u + V[1] * v)
     F = faces_of((cx, cz), (float(U[0]), float(U[1])), (float(V[0]), float(V[1])), hu, hv)
     dist = [road_dist(f.c[0] + f.n[0] * 2.5, f.c[1] + f.n[1] * 2.5) for f in F]
@@ -260,7 +261,7 @@ def _house(b):
     for k in range(1, floors):
         box("wood_dark" if old else "concrete", W(0, yb + k * fh, 0), (2 * hu + 0.08, 0.12, 2 * hv + 0.08), r)
     # 창
-    for f in F:
+    for f in ([] if sl else F):   # 시험 구역은 dress_house 가 창을 다시 놓음
         isfront = f is front
         n = max(1, int(f.L / (3.0 if big else 2.4)))
         for k in range(floors):
@@ -347,6 +348,8 @@ def _house(b):
         box("metal_light", f.P(0, yy + 1.0, 0.97), (bw, 0.04, 0.05), f.r)
         a = f.P(-bw / 2 + 0.3, 0, 0.7); bb = f.P(bw / 2 - 0.3, 0, 0.7)
         laundry(a, bb, yy + 1.85)
+    if sl:
+        dress_house(F, front, y0, yb, hgt, floors, fh, -front.L * 0.25 if not (shop or apart) else 99, small, old)
     # 지붕
     ye = yb + hgt
     if big or apart:
@@ -375,6 +378,7 @@ def _house(b):
         prim(wall, [Vector((cx, 0, cz)) + R3 @ v for v in tri], [(0, 1, 2)], tint(0.04))
 
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dress_slice.py")).read())
 t0 = 0
 for b in D["B"]:
     try:
@@ -440,7 +444,7 @@ def underground(x, z):   # 숨은 방·굴 안(햇빛 없음): 풀·담쟁이·�
 
 
 COURSE = [0.30, 0.26, 0.34]
-def masonry_run(run, side):
+def masonry_run(run, side, capc=None):
     """한 줄(이어진 토막들)의 한쪽 면에 돌쌓기. 윗선은 토막 높이를 고르게 이은 비탈(계단식 아님)."""
     pts = [run[0]["a"]] + [p["b"] for p in run]
     half = run[0]["half"]
@@ -498,7 +502,7 @@ def masonry_run(run, side):
         ya, yb_ = top(a0), top(a1)
         cw = min(0.5, 2 * half + 0.08)
         cap = (float(qm[0] + n[0] * (half + 0.04 - cw / 2)), (ya + yb_) / 2 + 0.06, float(qm[1] + n[1] * (half + 0.04 - cw / 2)))
-        box("stone_cut", cap, (math.hypot(L, yb_ - ya) + 0.01, 0.12, cw), rot(yaw_of(t[0], t[1])) @ Matrix.Rotation(math.atan2(yb_ - ya, L), 3, 'Z'), tint(0.05))
+        box("stone_cut", cap, (math.hypot(L, yb_ - ya) + 0.01, 0.12, cw), rot(yaw_of(t[0], t[1])) @ Matrix.Rotation(math.atan2(yb_ - ya, L), 3, 'Z'), capc or tint(0.05))
         if not dark and tp - p["y0"] > 1.6 and int(a0) % 3 == 0:
             g = hg(float(qm[0] + n[0] * (half + 0.8)), float(qm[1] + n[1] * (half + 0.8)))
             cyl("pipe", (float(qm[0] + n[0] * (half - 0.3)), g + 0.45, float(qm[1] + n[1] * (half - 0.3))), (float(n[0]), -0.05, float(n[1])), 0.42, 0.05, n=10, caps=False)
@@ -695,6 +699,7 @@ def pole(x, z, y, h=9.0, lamp=False, lampdir=(1, 0)):
         box("metal_dark", (x, yy, z), (1.4, 0.08, 0.08), rot(yaw_of(*lampdir)))
         for dx in (-0.55, 0.55):
             tops.append(Vector((x + lampdir[0] * dx, yy + 0.18, z + lampdir[1] * dx)))
+    if in_slice(x, z, 10): POLES.extend(tops[:1])
     if lamp:
         a = Vector((x, y + 5.0, z)); d = Vector((lampdir[1], 0.15, -lampdir[0]))
         cyl("metal_dark", a, d, 0.9, 0.025, n=6)
@@ -775,7 +780,7 @@ trees = [((61.6, 16.0, 90.0), 5.5, (2.2, 2.0, 2.2), "leaf_autumn", 46, kaki_col)
          ((78.5, 21.5, 104.0), 9.0, (3.4, 3.0, 3.4), "leaf", 0, None)]                 # 윗단 느티
 for (bp, ht, cr, lf, fr, cf) in trees:
     leaf_patch(bp[0], bp[2], cr[0] * 1.1, "leaves_brown" if lf == "leaf_autumn" else "leaves_ground", bp[0])
-    tree(bp, ht, cr, leaf=lf, nblob=10, trunk_r=0.16, fruit=fr, seed=bp[0], colfn=cf or leafcol((0.62, 0.8, 0.45), 0.35), cards=200)
+    tree(bp, ht, cr, leaf=lf, nblob=10, trunk_r=0.16, fruit=fr, seed=bp[0], colfn=cf or leafcol((0.62, 0.8, 0.45), 0.35), cards=420)
 ntree = 0
 for b in D["B"]:
     if ntree >= 40 or b["k"] not in ("house", "slope_house", "backhouse") or R.random() > 0.18: continue
@@ -786,9 +791,10 @@ for b in D["B"]:
             y = hg(float(q[0]), float(q[1]))
             if R.random() < 0.6: leaf_patch(float(q[0]), float(q[1]), R.uniform(1.0, 1.8), "leaves_ground", ntree)
             tree((float(q[0]), y, float(q[1])), R.uniform(4, 7), (1.6, 1.5, 1.6), leaf="leaf", nblob=7, trunk_r=0.1, seed=ntree * 3.3,
-                 colfn=leafcol((0.6, 0.78, 0.45), 0.35), sub=1, cards=90 if near_focus(*q) else 0)
+                 colfn=leafcol((0.6, 0.78, 0.45), 0.35), sub=1, cards=220 if near_focus(*q) else 0)
             ntree += 1; break
 print("trees", ntree)
 
+dress_edges(); dress_wires()
 print("SAMPLE", json.dumps(SAMPLE))
 export(OUT, bevel=False, tile=64.0)

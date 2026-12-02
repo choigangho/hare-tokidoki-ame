@@ -334,7 +334,11 @@ def tree(base, height, crown, leaf="leaf", nblob=10, trunk_r=0.12, fruit=0, lean
         p = cc + Vector((math.cos(a) * crown[0] * rr, R.uniform(-0.45, 0.55) * crown[1], math.sin(a) * crown[2] * rr))
         rad = R.uniform(0.45, 0.65)
         rr3 = (crown[0] * rad, crown[1] * rad * 0.85, crown[2] * rad)
-        blob(leaf, p, rr3, sub=sub, rough=0.3, seed=seed + i * 3.1, colfn=colfn)
+        if cards:   # 잎 판이 있으면 덩어리는 안쪽 그늘(작고 어둡게)만
+            dk = (lambda c, f=colfn: tuple(v * 0.38 for v in f(c))) if colfn else (lambda c: (0.3, 0.33, 0.25))
+            blob(leaf, p, tuple(v * 0.72 for v in rr3), sub=sub, rough=0.3, seed=seed + i * 3.1, colfn=dk)
+        else:
+            blob(leaf, p, rr3, sub=sub, rough=0.3, seed=seed + i * 3.1, colfn=colfn)
         if cards:
             leafcards("card_" + leaf, p, rr3, int(2.4 * cards * rad * rad * crown[0] * crown[2] / 2.0), colfn, size=card_size, seed=seed + i * 3.1)
         pts.append((p, crown[0] * rad))
