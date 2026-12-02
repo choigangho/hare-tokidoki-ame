@@ -86,6 +86,15 @@ FH = 2.8   # 층 높이
 CLOTH = [(0.85, 0.85, 0.82), (0.55, 0.62, 0.78), (0.82, 0.55, 0.50), (0.90, 0.86, 0.62), (0.45, 0.55, 0.45), (0.95, 0.95, 0.95)]
 SIGN = [(0.75, 0.22, 0.18), (0.20, 0.32, 0.55), (0.90, 0.85, 0.70), (0.25, 0.45, 0.30), (0.85, 0.65, 0.20), (0.15, 0.15, 0.15)]
 OLD = ("edo", "meiji", "taisho")
+# 타일·벽돌 벽(bake_tiles.py): 한 벽 = 한 색. 시대·용도별로 쌓는 법·크기·두께·줄눈·표면이 다름
+TW_APT = ["kouguchi_akacha", "kouguchi_kogecha", "nichou_kogecha", "nichou_beige", "nichou_kahen", "sanchou_grey", "m50_beige",
+          "m50_kogecha", "m25_kahen", "border_brown", "kouguchi_yellow", "yonchou_odo"]          # 쇼와 아파트·작은 빌딩
+TW_NEW = ["border_grey", "border_white", "n45_greywhite", "rustic_split", "nemuri_black", "thin_strip_grey", "nichou_beige"]  # 헤이세이
+TW_SHOP_OLD = ["scratch_brown", "scratch_yellow", "scratch_brown", "tate_akacha", "tate_azuki", "tate_salmon", "shihan_white",
+               "shihan_kon", "fukurin_cream", "m25_ao", "m25_moss", "yahazu_akacha", "ajiro_beige"]   # 다이쇼~쇼와 초 상가
+TW_SHOP = ["tate_salmon", "m25_kahen", "border_brown", "nichou_kahen", "shihan_white", "m50_beige", "tate_akacha", "kouguchi_yellow"]
+TW_BRICK = ["brick_english", "brick_flemish", "brick_stretcher", "brick_header"]               # 메이지·다이쇼 벽돌
+def tw(pool): return "tw_" + R.choice(pool)
 BIG = ("school_a", "school_admin", "school_main", "school_hall", "gym", "corridor", "station", "kominkan", "post", "sento", "warehouse", "sawmill")
 TEMPLE = ("hondo", "sanmon", "gate", "honjin", "ryokan")
 
@@ -223,20 +232,21 @@ def house(b):
         ALIAS["plaster"] = pick(("fukitsuke", 4), ("lithin", 3), ("plaster_3", 1), ("plaster_5", 1), ("plaster_2", 1), ("kushibiki", 1), ("kakiotoshi", 1))
         ALIAS["wood"] = pick(("wood", 2), ("shitami", 2), ("wood_2", 1))
     else:
-        ALIAS["plaster"] = pick(("plaster_4", 3), ("fukitsuke", 3), ("plaster_3", 2), ("brick", 1), ("plaster_5", 1), ("siding_wood", 2), ("alc", 1), ("kushibiki", 1))
+        ALIAS["plaster"] = pick(("plaster_4", 3), ("fukitsuke", 3), ("plaster_3", 2), (tw(TW_NEW), 1), ("plaster_5", 1), ("siding_wood", 2), ("alc", 1), ("kushibiki", 1))
     ALIAS["plaster_grey"] = pick(("lithin_grey", 3), ("plaster_grey", 2), ("plaster_grey2", 1), ("plaster_grey4", 1))
     if R.random() < 0.3: ALIAS["tin"] = "kakunami"
     if b["k"] in ("apart",):                     # 아파트: 보더·窯変 모자이크 타일이 쇼와 아파트 얼굴
-        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("tile_border", 3), ("tile_kahen", 3), ("alc", 1), ("apt_conc", 1), ("apt_conc2", 1), ("brick", 1))
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick((tw(TW_NEW if e == "h" else TW_APT), 6), ("alc", 1), ("apt_conc", 1))
     elif b["k"] in BIG and R.random() < 0.6:
-        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("kakiotoshi", 2), ("tile_border", 2), ("alc", 1), ("apt_conc", 1), ("brick2", 1), ("tile_scratch", 1 if e in OLD else 0))
+        ALIAS["plaster"] = ALIAS["plaster_grey"] = pick(("kakiotoshi", 2), (tw(TW_BRICK if e in OLD else TW_NEW if e == "h" else TW_APT), 3), ("alc", 1), ("apt_conc", 1), ("tw_" + R.choice(TW_SHOP_OLD[:3]), 1 if e in OLD else 0))
     elif b["k"] in ("shop", "store", "kanban") and R.random() < 0.5:   # 상가 정면 타일
-        ALIAS["plaster"] = pick(("tile_shop", 3), ("tile_scratch", 3 if e in OLD + ("s30", "s35") else 1), ("tile_kahen", 1), ("shop_tile", 1), ("shop_tile2", 1), ("kushibiki", 1))
+        ALIAS["plaster"] = pick((tw(TW_SHOP_OLD if e in OLD + ("s30", "s35") else TW_NEW if e == "h" else TW_SHOP), 6), ("kushibiki", 1))
+    if b["k"] in ("warehouse", "kura") and e in OLD and R.random() < 0.3: ALIAS["plaster"] = tw(TW_BRICK)
     if b["k"] in ("shed", "warehouse", "sawmill") and R.random() < 0.5 or b["e"] in OLD and R.random() < 0.12:
         ALIAS["tin"] = "tin_rust"
     if ALIAS["tin"] != "tin": HUE.pop("tin", None)     # 색이 있는 사진 함석은 칠 색 곱 안 함
-    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt", "tile_", "siding_wood")): HUE.pop("plaster", None)
-    if ALIAS["plaster_grey"].startswith(("tile_", "apt", "brick")): HUE.pop("plaster_grey", None)
+    if ALIAS["plaster"].startswith(("brick", "shop_tile", "apt", "tile_", "siding_wood", "tw_")): HUE.pop("plaster", None)
+    if ALIAS["plaster_grey"].startswith(("tile_", "apt", "brick", "tw_")): HUE.pop("plaster_grey", None)
     try:
         _house(b)
     finally:
@@ -278,7 +288,7 @@ def _house(b):
     else: wall = R.choice(["plaster", "plaster", "plaster_grey", "wood"] if era in ("s30", "s35", "s40") else ["plaster", "plaster_grey", "plaster_grey"])
     lower = None                                  # 아래층만 다른 마감(타일·나무결 사이딩·긁어낸 미장) + 층 띠가 물끊기
     if floors >= 2 and wall != "wood" and not (old or big or apart or shop) and era not in ("s30",) and R.random() < 0.35:
-        lower = R.choice(["tile_border", "tile_border", "siding_wood", "kakiotoshi", "tile_scratch", "tile_kahen"] if era != "h" else ["tile_border", "siding_wood", "siding_wood", "alc"])
+        lower = R.choice(["siding_wood", "kakiotoshi", tw(TW_APT), tw(TW_APT), tw(TW_SHOP)] if era != "h" else [tw(TW_NEW), "siding_wood", "siding_wood", "alc"])
     if lower:
         box(lower, W(0, yb + fh / 2, 0), (2 * hu, fh, 2 * hv), r)
         box(wall, W(0, yb + fh + (hgt - fh) / 2, 0), (2 * hu, hgt - fh, 2 * hv), r, tint(0.04))
@@ -409,7 +419,7 @@ def _house(b):
     # 간판건축(看板建築): 가게 앞에 지붕을 가리는 납작한 벽 + 위 돌림띠
     ye = yb + hgt
     if (kind == "kanban" or (kind in ("shop", "store", "bar") and floors >= 2 and era in OLD + ("s30", "s35", "s40") and R.random() < 0.55)) and not big:
-        km = R.choice(["tile_scratch", "tile_scratch", "kushibiki", "kakunami", "tile_shop", "kakiotoshi", "namako" if era in OLD else "kushibiki"])
+        km = R.choice([tw(TW_SHOP_OLD), tw(TW_SHOP_OLD), "kushibiki", "kakunami", tw(TW_SHOP_OLD), "kakiotoshi", "namako" if era in OLD else "kushibiki"])
         ph = R.uniform(1.3, 2.0)
         box(km, front.P(0, ye + ph / 2 - 0.1, 0.07), (front.L + 0.06, ph + 0.2, 0.14), front.r)
         box("concrete", front.P(0, ye + ph + 0.05, 0.12), (front.L + 0.2, 0.16, 0.26), front.r, tint(0.04))   # 위 돌림띠
