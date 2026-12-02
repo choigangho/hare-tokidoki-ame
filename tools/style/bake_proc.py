@@ -136,13 +136,16 @@ def mortar_trowel():     # 흙손 자국(2 m): 부채꼴로 겹친 얇은 결
     save("mortar_trowel", shade(rgb((0.94, 0.93, 0.90)), k), h, 0.88, ns=1.0)
 
 @mat
-def mortar_old():        # 낡은 모르타르(2 m): 잔금 + 땜질 얼룩 + 흐린 물때
+def mortar_old():        # 낡은 모르타르(2 m): 옅은 짧은 금(노멀 위주) + 다시 바른 자리 + 창 아래 빗물 줄 + 아래 흙튀김
     g = noise(200, 512, 6, 0.3); m = noise(2, 10, 7, 1.3)
-    c = cracks(18, 8, 380)
-    pt = ss(0.62, 0.66, noise(4, 14, 9, 1.0))     # 다시 바른 자리
-    h = g * 0.5 - c * 0.8 + pt * 0.3
-    k = 0.82 + 0.05 * g + 0.08 * (m - 0.5) - 0.22 * c + 0.025 * pt
-    save("mortar_old", shade(rgb((0.93, 0.91, 0.87)), k), h, 0.93, ns=3.0)
+    c = cracks(7, 8, 200)                                         # 금은 적고 짧게, 색은 바탕보다 조금만 어둡게
+    pt = ss(0.55, 0.80, noise(4, 14, 9, 1.0))     # 다시 바른 자리(가장자리 부드럽게)
+    rain = noise(25, 160, 10, 0.8, ax=1.0, ay=25.0) * noise(2, 8, 11, 1.2)   # 세로 빗물 줄
+    rs = sat((rain - 0.32) * 2.5)
+    dirt = ss(0.80, 1.0, YY / N) * (0.6 + 0.4 * noise(20, 200, 12, 0.6))    # 아래 흙튀김(2 m 판 아래쪽)
+    h = g * 0.5 - c * 0.15 + pt * 0.04
+    k = 0.84 + 0.04 * g + 0.04 * (m - 0.5) - 0.06 * c + 0.012 * pt - 0.08 * rs - 0.08 * dirt
+    save("mortar_old", shade(rgb((0.93, 0.91, 0.87)), k), h, 0.93, ns=2.5, ao_k=0.8)
 
 @mat
 def plaster_smooth():    # 회반죽(しっくい, 2 m): 거의 매끈, 아주 큰 얼룩만
@@ -150,14 +153,18 @@ def plaster_smooth():    # 회반죽(しっくい, 2 m): 거의 매끈, 아주 �
     save("plaster_smooth", shade(rgb((0.97, 0.96, 0.93)), 0.92 + 0.05 * (m - 0.5) + 0.02 * g), g * 0.2, 0.75, ns=1.5)
 
 @mat
-def wood_lap():          # 下見板(2 m = 11장): 가로 판, 아래 끝이 겹쳐 그늘. 밝게 → 칠/나무 색은 정점 색
-    E, ID, row, U, v = grid(11, 1, 0, seed=12)
+def wood_lap():          # ペンキ塗り下見板(1.82 m): 가로 판 10장(18 cm) 아래 겹침 그늘 + 押縁 2줄 + 칠 바램. 색은 정점 색
+    E, ID, row, U, v = grid(10, 1, 0, seed=12)
     grain = noise(30, 400, 13, 0.6, ax=0.08, ay=1.0)
-    h = (1 - v) * 0.6 + grain * 0.15
-    sh = 1 - 0.55 * ss(0.85, 1.0, v)            # 아래 겹침 그늘
-    tone = per_id(ID, 14, 0.9, 1.06)
-    k = (0.70 + 0.25 * grain) * sh * tone
-    save("wood_lap", shade(rgb((0.98, 0.94, 0.88)), k), h, 0.85, ns=6.0)
+    sh = 1 - 0.6 * ss(0.82, 1.0, v)            # 아래 겹침 그늘
+    tone = per_id(ID, 14, 0.92, 1.05)
+    bx = np.minimum(np.abs(XX - N * 0.25), np.abs(XX - N * 0.75)); bat = 1 - ss(11, 14, bx)
+    peel = sat((noise(3, 30, 15, 1.1) - 0.72) * 5) * sat((noise(40, 200, 17, 0.5) - 0.3) * 3) * (1 - bat)                # 칠 벗겨져 회색 나무가 드러남
+    weather = noise(2, 10, 16, 1.2)
+    h = ((1 - v) * 0.5 + grain * 0.12) * (1 - bat) + bat * 1.0 - peel * 0.05
+    k = (0.74 + 0.18 * grain) * np.where(bat > 0.5, 1.03, sh * tone * np.where(bx < 30, ss(14, 22, bx) * 0.25 + 0.75, 1.0)) * (0.92 + 0.1 * weather)
+    col = shade(rgb((0.96, 0.92, 0.86)), k)
+    save("wood_lap", col, h, 0.85, ns=6.0, ao_k=1.5)
 
 @mat
 def wood_vertical():     # 縦板張り(2 m): 세로 판 18 cm + 덧대 쫄대
@@ -191,13 +198,18 @@ def yakisugi():          # 焼杉(2 m, 세로 11장): 검게 탄 결 + 악어가
     save("yakisugi", col, gap * 0.6 + (1 - cr) * 0.3, 0.95 - 0.15 * (1 - cr), ns=6.0)
 
 @mat
-def siding_stone():      # 窯業系 사이딩 돌무늬(2 m): 크기 다른 돌판 + 얕은 줄눈. 밝은 베이지
-    E, ID, row, U, v = grid(8, 5, 6, jitter_w=0.5, seed=26)
-    bump = noise(60, 300, 27, 0.6); tone = per_id(ID, 28, 0.82, 1.08)
+def siding_stone():      # 窯業系 사이딩 돌무늬(1.82 m): 작은 돌판(15 cm 줄) 대비 약하게 + 455 mm 판 이음 + 세로 실링 줄(1.82 m마다)
+    E, ID, row, U, v = grid(12, 6, 3, jitter_w=0.4, seed=26)
+    bump = noise(60, 300, 27, 0.6); tone = per_id(ID, 28, 0.95, 1.03)
     j = ss(0, 3, E)
-    h = j * (0.6 + 0.3 * bump)
-    k = (0.78 + 0.12 * bump) * (1 + (tone - 1) * 0.5) * (0.9 + 0.1 * j)
-    save("siding_stone", shade(rgb((0.95, 0.90, 0.82)), k), h, 0.85, ns=3.0)
+    pj = np.abs(((YY / N * 4) % 1.0) - 0.5) * 2                     # 455 mm 판 이음: 1 = 이음 자리
+    pjl = ss(0.985, 1.0, pj)
+    cx = np.minimum(XX, N - XX); caulk = 1 - ss(3, 5, cx)            # 세로 실링(고무) 줄 약 1 cm
+    h = j * (0.4 + 0.3 * bump) * (1 - 0.6 * pjl) * (1 - caulk) + caulk * 0.25
+    k = (0.82 + 0.08 * bump) * tone * (0.93 + 0.07 * j) * (1 - 0.15 * pjl)
+    col = shade(rgb((0.92, 0.88, 0.80)), k)
+    col = col * (1 - caulk[..., None]) + rgb((0.62, 0.61, 0.58)) * caulk[..., None]
+    save("siding_stone", col, h, 0.85, ns=2.5, ao_k=1.2)
 
 @mat
 def siding_brick():      # 窯業系 사이딩 벽돌무늬(2 m)
@@ -574,13 +586,13 @@ def kakiotoshi():        # 掻き落とし(1 m): 굵은 잔돌이 박힌 거친 
     save("kakiotoshi", shade(rgb((0.90, 0.88, 0.83)), k), blur(h, 1.0), 0.97, ns=2.0, ao_k=1.5)
 
 @mat
-def araidashi():         # 洗い出し(1 m): 시멘트에서 드러난 둥근 자갈(검정·회·갈) — 기초·담 아랫단
+def araidashi():         # 洗い出し(0.35 m 판): 5~10 mm 잔자갈 촘촘히, 회색·회갈색 한 계열 — 기초·담 아랫단·현관
     d1, d2, ID = vor(700, 350)
     e = d2 - d1; peb = ss(1.5, 4.0, e) * ss(0.0, 0.35, 1 - d1 / 30)
-    pal = [(0.30, 0.29, 0.28), (0.55, 0.53, 0.50), (0.62, 0.52, 0.42), (0.75, 0.73, 0.70), (0.42, 0.36, 0.30)]
-    pid = per_id(ID, 351, 0, len(pal) - 0.001).astype(int); P = np.array(pal, np.float32)
-    col = P[pid] * peb[..., None] + rgb((0.68, 0.66, 0.62)) * (1 - peb[..., None])
-    save("araidashi", col, peb * sat(1 - d1 / 30) ** 0.5, 0.5 + 0.4 * (1 - peb), ns=6.0, ao_k=1.5)
+    tone = per_id(ID, 351, 0.75, 1.15); hue = per_id(ID, 352, -0.04, 0.04)
+    pc = np.stack([0.56 * tone + hue, 0.54 * tone, 0.50 * tone - hue], -1)
+    col = pc * peb[..., None] + rgb((0.62, 0.61, 0.58)) * (1 - peb[..., None])
+    save("araidashi", col, peb * sat(1 - d1 / 30) ** 0.5, 0.6 + 0.3 * (1 - peb), ns=4.0, ao_k=1.2)
 
 @mat
 def kushibiki():         # 櫛引き(1 m): 빗으로 그은 가로 물결 홈, 미장 마감
@@ -592,18 +604,22 @@ def kushibiki():         # 櫛引き(1 m): 빗으로 그은 가로 물결 홈, �
     save("kushibiki", shade(rgb((0.92, 0.90, 0.85)), k), h, 0.9, ns=4.0, ao_k=1.5)
 
 @mat
-def namako():            # なまこ壁(1 m): 검은 사각 평기와를 마름모로 붙이고 흰 회반죽 줄눈을 둥글게 돋움
-    P = N / 4
+def namako():            # なまこ壁(1 m): 짙은 회색 평기와(한 변 약 24 cm)를 마름모로, 흰 회반죽 줄눈은 넓고 반원으로 돋움
+    P = N / 3
     u = (XX + YY) % P; w = (XX - YY) % P
     du = np.minimum(u, P - u) / math.sqrt(2); dw = np.minimum(w, P - w) / math.sqrt(2)
     d = np.minimum(du, dw)
-    joint = 1 - ss(9, 14, d)
+    jw = 24                                                           # 줄눈 반폭(px) ≈ 판 폭의 1/5
+    joint = 1 - ss(jw - 4, jw, d)
     cell = ((XX + YY) // P).astype(int) * 100 + ((XX - YY) // P).astype(int)
-    tone = per_id(cell, 370, 0.8, 1.15)
-    tile = shade(rgb((0.20, 0.20, 0.22)), tone * (0.95 + 0.1 * noise(100, 400, 371, 0.4)))
-    col = tile * (1 - joint[..., None]) + rgb((0.94, 0.93, 0.90)) * joint[..., None]
-    h = joint * np.sqrt(sat(1 - (d / 14) ** 2))
-    save("namako", col, h, 0.5 + 0.4 * joint, ns=10.0, ao_k=1.5)
+    tone = per_id(cell, 370, 0.85, 1.12)
+    mott = noise(20, 300, 371, 0.6); lime = sat((noise(6, 80, 372, 0.9) - 0.7) * 4)   # 얼룩 + 흘러내린 회반죽 자국
+    tile = shade(rgb((0.27, 0.27, 0.28)), tone * (0.88 + 0.22 * mott))
+    tile = tile * (1 - 0.35 * lime[..., None]) + rgb((0.70, 0.69, 0.66)) * 0.35 * lime[..., None]
+    jc = shade(rgb((0.92, 0.91, 0.87)), 0.95 + 0.08 * noise(60, 400, 373, 0.5))
+    col = tile * (1 - joint[..., None]) + jc * joint[..., None]
+    h = 0.3 * (1 - joint) + joint * (0.3 + 0.7 * np.sqrt(sat(1 - (d / jw) ** 2)))
+    save("namako", col, h, 0.55 + 0.35 * joint, ns=8.0, ao_k=1.5)
 
 @mat
 def alc():               # ALC 판(1.2 m): 600 mm 세로 판 이음(실링 줄) + 얕은 결무늬 칠
@@ -622,12 +638,18 @@ def split_block():       # 割肌 블록(2 m): 390×190 깨진 면, 장마다 �
     save("split_block", col, j * (0.5 + 0.6 * face), 0.95, ns=6.0, ao_k=1.5)
 
 @mat
-def siding_wood():       # 窯業 사이딩 나무결 무늬(1.82 m): 가로 판 12장, 판 끝 이음 엇갈림, 인쇄된 결
-    E, ID, row, U, v = grid(12, 3, 3, seed=400, jitter_w=0.4)
-    grain = noise(30, 400, 401, 0.6, ax=0.06, ay=1.0)
-    col, j = _tiles(E, ID, (0.62, 0.48, 0.36), 402, lo=0.85, hi=1.12, joint=(0.30, 0.25, 0.20), jw=2.5)
-    col = col * (0.85 + 0.25 * grain)[..., None]
-    save("siding_wood", col, j * (0.6 + 0.1 * grain) - (1 - v) * 0.05, 0.7, ns=4.0, ao_k=1.5)
+def siding_wood():       # 窯業 사이딩 나무결(1.82 m): 455 mm 판마다 가로 홈 2줄(15 cm 결판), 이음 엇갈림 없음 + 세로 실링 줄
+    rows = 12; v = (YY / N * rows) % 1.0; row = (YY / N * rows).astype(int)
+    grain = noise(30, 400, 401, 0.6, ax=0.05, ay=1.0) * 0.7 + noise(3, 30, 404, 0.8, ax=0.1, ay=1.0) * 0.3
+    groove = 1 - ss(0.0, 0.025, np.minimum(v, 1 - v))                # 결판 사이 얕은 홈
+    panel = (row % 3 == 0) & (v < 0.03)                               # 판 이음은 조금 더 깊게
+    cx = np.minimum(XX, N - XX); caulk = 1 - ss(3, 5, cx)
+    tone = per_id(row, 402, 0.96, 1.03)
+    h = (1 - groove * 0.5 - panel * 0.3) * (1 - caulk) + caulk * 0.4 + grain * 0.05
+    k = (0.80 + 0.22 * grain) * tone * (1 - 0.35 * groove)
+    col = shade(rgb((0.70, 0.60, 0.49)), k)
+    col = col * (1 - caulk[..., None]) + rgb((0.58, 0.56, 0.52)) * caulk[..., None]
+    save("siding_wood", col, h, 0.75, ns=3.0, ao_k=1.2)
 
 
 if __name__ == "__main__":
