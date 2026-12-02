@@ -94,6 +94,9 @@ TW_SHOP_OLD = ["scratch_brown", "scratch_yellow", "scratch_brown", "tate_akacha"
                "shihan_kon", "fukurin_cream", "m25_ao", "m25_moss", "yahazu_akacha", "ajiro_beige"]   # 다이쇼~쇼와 초 상가
 TW_SHOP = ["tate_salmon", "m25_kahen", "border_brown", "nichou_kahen", "shihan_white", "m50_beige", "tate_akacha", "kouguchi_yellow"]
 TW_BRICK = ["brick_english", "brick_flemish", "brick_stretcher", "brick_header"]               # 메이지·다이쇼 벽돌
+TW_APT += ['kouguchi_beige', 'kouguchi_ivory', 'kouguchi_chairo', 'kouguchi_sumi', 'kouguchi_ochre', 'kouguchi_salmon', 'kouguchi_white', 'nichou_ivory', 'nichou_grey', 'nichou_akacha', 'nichou_chairo', 'nichou_yellowb', 'nichou_salmon', 'm50_grey', 'm50_akacha', 'm50_ochre', 'm50_chairo', 'n45_beige', 'n45_kogecha', 'n45_akacha', 'n45_ivory', 'n45_chairo']
+TW_NEW += ['border_beige', 'border_kogecha', 'border_black', 'border_chairo', 'border_ivory', 'border_akacha', 'nichou_white', 'nichou_grey', 'nichou_sumi', 'n45_ivory', 'kouguchi_white']
+TW_SHOP += ['m50_white', 'm50_salmon', 'n45_ao', 'kouguchi_salmon', 'nichou_salmon', 'm50_akacha', 'border_akacha']
 def tw(pool): return "tw_" + R.choice(pool)
 BIG = ("school_a", "school_admin", "school_main", "school_hall", "gym", "corridor", "station", "kominkan", "post", "sento", "warehouse", "sawmill")
 TEMPLE = ("hondo", "sanmon", "gate", "honjin", "ryokan")
@@ -190,8 +193,15 @@ def bike(p, yawv):
 
 
 # 집마다 칠 색(재질은 같고 꼭짓점 색 곱만 다름). 밝기 1 근처 = 텍스처 본래 색.
-PAL_PLASTER = [(1.0, 0.98, 0.93), (1.0, 0.95, 0.86), (0.97, 0.97, 0.95), (0.93, 0.96, 0.92), (0.92, 0.95, 0.99), (1.0, 0.93, 0.88),
-               (0.96, 0.92, 0.82), (0.88, 0.88, 0.86), (1.0, 0.97, 0.90), (0.90, 0.93, 0.88)]
+PAL_PLASTER = [   # 쇼와~헤이세이 모르타르·리신·뿜칠 칠 색: 흰·크림이 대부분, 바랜 노랑·연분홍·연두·하늘·회색·밤색 조금
+    (1.0, 0.98, 0.93), (1.0, 0.98, 0.93), (0.97, 0.97, 0.95), (0.97, 0.97, 0.95), (1.0, 0.95, 0.86), (1.0, 0.95, 0.86),
+    (1.0, 0.97, 0.90), (0.96, 0.92, 0.82), (1.0, 0.93, 0.76), (1.0, 0.90, 0.70),          # 크림·바랜 노랑
+    (1.0, 0.89, 0.82), (0.98, 0.84, 0.76),                                                # 연분홍 베이지·연한 살구
+    (0.90, 0.96, 0.88), (0.86, 0.93, 0.84),                                               # 연두(쇼와 40년대)
+    (0.88, 0.93, 0.99), (0.84, 0.89, 0.95),                                               # 하늘빛 회색
+    (0.84, 0.84, 0.82), (0.74, 0.74, 0.72),                                               # 회색
+    (0.90, 0.81, 0.68), (0.80, 0.70, 0.58), (0.66, 0.58, 0.50),                           # 밤색 베이지·코코아(헤이세이 사이딩)
+    (0.94, 0.93, 0.80)]                                                                   # 연한 올리브
 PAL_GREY = [(1.0, 1.0, 1.0), (1.05, 1.02, 0.96), (0.95, 0.98, 1.03), (1.08, 1.06, 1.0), (0.9, 0.9, 0.88), (1.04, 1.0, 0.94)]
 PAL_WOOD = [(1.0, 1.0, 1.0), (0.8, 0.78, 0.76), (1.15, 1.05, 0.95), (0.7, 0.66, 0.62), (0.95, 0.9, 0.82)]
 PAL_TIN = [(1.0, 1.0, 1.0), (0.55, 0.85, 1.6), (0.7, 1.25, 0.95), (1.1, 0.95, 0.8), (0.75, 0.75, 0.85), (1.2, 0.72, 0.55),

@@ -35,6 +35,10 @@ PAL = {   # (바탕색, 장마다 밝기 차이 표준편차, 장마다 색조 �
     "greywhite": ((0.80, 0.80, 0.78), 0.04, 0.004),
     "yellowb": ((0.74, 0.58, 0.36), 0.05, 0.012),   # 사진: 노란 벽돌 타일 빌딩
     "moss":    ((0.42, 0.45, 0.33), 0.04, 0.008),
+    "ivory":   ((0.86, 0.81, 0.70), 0.03, 0.005),   # 아이보리(카탈로그 흔한 색)
+    "chairo":  ((0.62, 0.45, 0.32), 0.05, 0.012),   # 옅은 갈색
+    "sumi":    ((0.32, 0.31, 0.30), 0.05, 0.005),   # 짙은 회색
+    "ochre":   ((0.70, 0.52, 0.30), 0.05, 0.012),   # 황토
 }
 JOINT = {"grey": (0.60, 0.59, 0.56), "white": (0.86, 0.85, 0.82), "dark": (0.22, 0.21, 0.20), "brown": (0.42, 0.34, 0.27),
          "lime": (0.78, 0.75, 0.68), "mid": (0.48, 0.47, 0.45)}
@@ -268,8 +272,35 @@ def V():
     }
 
 
+# 색만 바꾼 판(한 벽 = 한 색): 흔한 모양에 카탈로그 색을 더 붙임. 이름 = 모양_색
+COLORWAYS = {
+    "kouguchi": (dict(S=1.2, layout=("rr", 2, 1, 1, 60, 70), surface="matte", jdepth=0.3, jmm=9),
+                 {"beige": "grey", "ivory": "grey", "chairo": "grey", "sumi": "dark", "ochre": "lime", "salmon": "lime", "white": "grey"}),
+    "nichou":   (dict(S=1.4, layout=("rr", 2, 1, 1, 117.5, 70), surface="matte", jdepth=0.3, jmm=8),
+                 {"white": "grey", "ivory": "grey", "grey": "mid", "akacha": "grey", "chairo": "grey", "yellowb": "grey", "sumi": "dark", "salmon": "lime"}),
+    "border":   (dict(S=1.2, layout=("rr", 3, 1, 1, 100, 57), surface="glaze", jdepth=0.2, jmm=6, rough=0.3),
+                 {"beige": "grey", "kogecha": "dark", "black": "dark", "chairo": "grey", "ivory": "white", "akacha": "grey"}),
+    "m50":      (dict(S=1.0, layout=("st", 50, 50), surface="glaze", jdepth=0.2, jmm=5, thick=0.6),
+                 {"white": "grey", "salmon": "lime", "grey": "mid", "akacha": "grey", "ochre": "lime", "chairo": "grey"}),
+    "n45":      (dict(S=1.0, layout=("rr", 2, 1, 1, 50, 50), surface="glaze", jdepth=0.2, jmm=5, thick=0.6),
+                 {"beige": "grey", "kogecha": "dark", "akacha": "grey", "ivory": "grey", "chairo": "grey", "ao": "white"}),
+}
+
+
+def VC():
+    out = {}
+    for shape, (t, cols) in COLORWAYS.items():
+        for c, j in cols.items():
+            d = dict(t); lay = d.pop("layout")
+            if lay[0] == "rr": _, tw_, th_, off, uw, uh = lay; fn = (lambda tw_, th_, off: (lambda a, b: running(a, b, tw_, th_, off)))(tw_, th_, off)
+            else: _, uw, uh = lay; fn = lambda a, b: stack(a, b, 1, 1)
+            d["layout"] = L(fn, d["S"], uw, uh); d["pal"] = c; d["joint"] = j
+            out["%s_%s" % (shape, c)] = d
+    return out
+
+
 if __name__ == "__main__":
-    VV = V()
+    VV = V(); VV.update({k: v for k, v in VC().items() if k not in VV})
     if sys.argv[1:] == ["--keys"]:
         for k, v in VV.items(): print('\t"tw_%s": ["gen:p_tw_%s", Color(1, 1, 1), %s, 1.0, 1.0],' % (k, k, v["S"]))
         sys.exit()
