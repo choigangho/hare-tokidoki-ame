@@ -23,11 +23,17 @@ def band(x, lo, hi):
     return np.fft.irfft(X * m, len(x))
 
 
-def modal(sec, modes, t0=0.0):
-    """modes: [(Hz, 감쇠 초, 세기)] → t0 에서 친 울림."""
-    t = T(sec); y = np.zeros_like(t); k = t >= t0; tt = t[k] - t0
+def modal(sec, modes, t0=0.0, hard=0.0015):
+    """modes: [(Hz, 감쇠 초, 세기)] → t0 에서 친 울림.
+    순수 사인은 '삐-' 하는 전자음처럼 들려서, 아주 짧은 잡음(hard 초)으로 공명들을 때려 울림(실제 물체처럼 결이 생김)."""
+    t = T(sec); n = len(t); i0 = int(t0 * SR)
+    exc = np.zeros(n); m = min(int(hard * SR * 6), n - i0)
+    if m > 0:
+        exc[i0:i0 + m] = rng.standard_normal(m) * np.exp(-np.arange(m) / (hard * SR))
+    y = np.zeros(n)
     for fr, dc, a in modes:
-        y[k] += a * np.sin(2 * np.pi * fr * tt + rng.random() * 6) * np.exp(-tt / dc)
+        fr *= rng.uniform(0.985, 1.015)
+        y += a * modal_filter(exc, fr, dc) * (1.0 / (fr * dc) ** 0.5)
     return y
 
 
@@ -55,9 +61,16 @@ def creak(sec, t0, dur, f0=110, f1=170, formants=(900, 1800, 2900), amp=1.0):
 
 
 def modal_filter(x, fr, dc):
-    """충격열을 하나의 감쇠 공명으로 거름(합성곱)."""
-    k = T(dc * 6); h = np.sin(2 * np.pi * fr * k) * np.exp(-k / dc)
-    return np.convolve(x, h)[:len(x)]
+    """충격열을 하나의 감쇠 공명으로 거름(FFT 합성곱)."""
+    k = T(min(dc * 6, len(x) / SR)); h = np.sin(2 * np.pi * fr * k) * np.exp(-k / dc)
+    nfft = 1 << int(np.ceil(np.log2(len(x) + len(h))))
+    return np.fft.irfft(np.fft.rfft(x, nfft) * np.fft.rfft(h, nfft), nfft)[:len(x)]
+
+
+def lowpass(x, fc):
+    """한 극 저역 통과(부드럽게 먹먹하게)."""
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR)
+    return np.fft.irfft(X / np.sqrt(1 + (f / fc) ** 2), len(x))
 
 
 def click(sec, t0, modes=((2300, 0.006, 1), (3600, 0.004, 0.7), (6100, 0.003, 0.5)), amp=1.0):
@@ -111,11 +124,11 @@ def hinge(name, kind, closing):
         cr = None; latch = lambda s, t0, amp=1.0: click(s, t0, ((1500, 0.008, 1), (2600, 0.005, 0.5)), amp)
     if not closing:
         y = latch(S, 0.02, amp=0.8)
-        if cr: y += creak(S, 0.1, 0.55, amp=0.5, **cr)
+        if cr: y += creak(S, 0.1, 0.55, amp=0.18, **cr)
         if kind == "fridge":   # 패킹 떨어지는 쉭 + 퍽
             y += burst(S, 0.05, 0.25, 200, 2500, 0.6, shape=2.5) + modal(S, [(110, 0.04, 0.8)], 0.06)
     else:
-        y = (creak(S, 0.0, 0.3, amp=0.3, **cr) if cr else 0) + modal(S, body, 0.32) + burst(S, 0.32, 0.03, 80, 3000, 0.6)
+        y = (creak(S, 0.0, 0.3, amp=0.1, **cr) if cr else 0) + modal(S, body, 0.32) + burst(S, 0.32, 0.03, 80, 3000, 0.6)
         y += latch(S, 0.34, amp=0.9)
         if kind == "fridge": y += burst(S, 0.33, 0.12, 150, 1500, 0.4, shape=3)
     save(name, y)
@@ -151,42 +164,47 @@ def bag(name, sec, density, thump=False):
 
 
 def water():
-    """수도꼭지 물: 거른 잡음 + 개수대에 떨어지는 방울(올라가는 짧은 울림). 4 s, 앞뒤를 겹쳐 끊김 없이 돎."""
+    """수도꼭지 물: 가는 물줄기가 스테인리스·타일 개수대에 떨어지는 쏴- (낮은 쪽이 두텁고 높은 쪽은 부드럽게 꺾임)
+    + 아주 작은 물방울 몇. 4 s, 앞뒤를 겹쳐 끊김 없이 돎."""
     S = 4.0; t = T(S + 0.5)
-    y = band(noise(S + 0.5), 400, 7000) * (0.8 + 0.2 * band(noise(S + 0.5), 0.5, 6))
-    for _ in range(int(60 * S)):
-        t0 = rng.random() * S; f0 = rng.uniform(500, 1600)
+    base = lowpass(band(noise(S + 0.5), 150, 9000), 1800)
+    flut = 0.85 + 0.15 * band(noise(S + 0.5), 0.3, 4) / 0.05
+    y = base * np.clip(flut, 0.6, 1.2)
+    for _ in range(int(14 * S)):
+        t0 = rng.random() * S; f0 = rng.uniform(700, 1400)
         k = t >= t0; tt = t[k] - t0
-        y[k] += 0.6 * np.sin(2 * np.pi * (f0 * tt + f0 * 3 * tt ** 2)) * np.exp(-tt / 0.012)
+        y[k] += 0.08 * np.sin(2 * np.pi * (f0 * tt + f0 * 1.5 * tt ** 2)) * np.exp(-tt / 0.006)
     n = int(S * SR); x = int(0.5 * SR)
     out = y[:n].copy(); w = np.linspace(0, 1, x)
-    out[:x] = out[:x] * w + y[n:n + x] * (1 - w)              # 끝(뒤 0.5 s)을 처음에 겹쳐 둥글게
-    out = out / np.abs(out).max() * 0.45
+    out[:x] = out[:x] * np.sqrt(w) + y[n:n + x] * np.sqrt(1 - w)   # 끝(뒤 0.5 s)을 처음에 겹쳐 둥글게
+    out = out / np.abs(out).max() * 0.4
     os.makedirs(OUT, exist_ok=True)
     with wave.open(os.path.join(OUT, "water_loop.wav"), "wb") as wv:
         wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(SR)
         wv.writeframes((out * 32767).astype(np.int16).tobytes())
     print("water_loop", S)
-    S2 = 0.4; save("tap_turn", creak(S2, 0.02, 0.12, f0=300, f1=500, formants=(1800, 3200), amp=1) + click(S2, 0.15, amp=0.4), 0.45)
+    S2 = 0.4; save("tap_turn", creak(S2, 0.02, 0.1, f0=300, f1=420, formants=(1800, 3200), amp=0.3) + click(S2, 0.13, amp=0.5), 0.35)
 
 
 # ---------------------------------------------------------------- 발소리(넷씩)
 def steps():
+    """신발 발소리: 사인 울림 없이 '거른 잡음'으로만. 뒤꿈치(툭, 먹먹) → 앞꿈치(톡) → 살짝 끌림."""
     for i in range(4):
-        S = 0.35
-        # 콘크리트·흙바닥: 뒤꿈치 툭 + 앞꿈치 슥 + 모래 알갱이
-        y = burst(S, 0.005, 0.03, 80, 1500, 1.0) + modal(S, [(rng.uniform(60, 85), 0.03, 0.8)], 0.005)
-        y += burst(S, 0.07 + rng.uniform(0, 0.02), 0.05, 600, 5000, 0.35, shape=3)
-        y += band(noise(S), 4000, 10000) * np.exp(-T(S) / 0.08) * 0.05
-        save(f"step_concrete_{i}", y, 0.5)
-        # 나무(계단·마루): 속 빈 판 울림 + 아주 작은 삐걱
-        y = modal(S, [(rng.uniform(110, 140), 0.07, 1), (rng.uniform(240, 290), 0.05, 0.6), (rng.uniform(420, 520), 0.03, 0.4)], 0.005)
-        y += burst(S, 0.005, 0.02, 200, 3000, 0.5)
-        if rng.random() < 0.5: y += creak(S, 0.05, 0.12, f0=150, f1=200, formants=(1100, 2300), amp=0.15)
-        save(f"step_wood_{i}", y, 0.5)
-        # 다다미: 둔하고 부드러운 스침
-        y = burst(S, 0.005, 0.06, 60, 700, 1.0, shape=3) + burst(S, 0.03, 0.12, 800, 4000, 0.15, shape=2.5)
-        save(f"step_tatami_{i}", y, 0.4)
+        S = 0.3; g = rng.uniform(0.85, 1.15)
+        # 콘크리트·테라초: 단단하고 짧음, 고운 모래 바스락
+        y = lowpass(burst(S, 0.004, 0.018, 90, 6000, 1.0), 2200 * g)
+        y += lowpass(burst(S, 0.055 + rng.uniform(0, 0.02), 0.014, 300, 7000, 0.45), 3500 * g)
+        y += burst(S, 0.06, 0.07, 3000, 10000, 0.05, shape=2.5)
+        save(f"step_concrete_{i}", y, 0.45)
+        # 나무 마루·계단: 판이 속 빈 듯 '통' (짧게 사라짐) + 가끔 아주 작은 삐걱
+        y = lowpass(burst(S, 0.004, 0.02, 80, 4000, 0.8), 1500 * g)
+        y += modal(S, [(rng.uniform(140, 180), 0.025, 0.5), (rng.uniform(300, 380), 0.018, 0.3)], 0.004, hard=0.003)
+        y += lowpass(burst(S, 0.06 + rng.uniform(0, 0.02), 0.015, 200, 5000, 0.3), 2500)
+        if rng.random() < 0.35: y += creak(S, 0.08, 0.1, f0=160, f1=210, formants=(1100, 2300), amp=0.05)
+        save(f"step_wood_{i}", y, 0.45)
+        # 다다미: 짚이 눌리는 둔하고 부드러운 스침
+        y = lowpass(burst(S, 0.005, 0.05, 60, 3000, 1.0, shape=3), 600 * g) + burst(S, 0.03, 0.1, 1500, 6000, 0.06, shape=2.5)
+        save(f"step_tatami_{i}", y, 0.32)
 
 
 ALL = {
