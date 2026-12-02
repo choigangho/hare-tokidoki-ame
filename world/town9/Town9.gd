@@ -40,6 +40,16 @@ func _ready() -> void:
 		else:
 			_block(String(b["name"]), a, b, body)
 			tris += a.size() / 9
+	for d: Dictionary in meta.get("doors", []):
+		var door := SecretDoor.new()
+		door.id = String(d["id"])
+		door.width = float(d["w"])
+		door.height = float(d["h"])
+		door.swing = int(d.get("swing", 1))
+		door.position = Vector3(d["pos"][0], d["pos"][1], d["pos"][2])
+		door.rotation.y = float(d["yaw"])
+		door.name = "Door_" + door.id
+		add_child(door)
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
 

@@ -111,6 +111,7 @@ if HAND:
             r = c["w"] / 2; i0, i1 = int(np.floor(x - X0 - r)), int(np.ceil(x - X0 + r)); j0, j1 = int(np.floor(z - Z0 - r)), int(np.ceil(z - Z0 + r))
             I, J = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1)); dd = np.hypot(X0 + I - x, Z0 + J - z); H1[J[dd <= r], I[dd <= r]] = y
             HCH.append((x, z, y, c["w"]))
+DOORS = []
 def _hg1(x, z): return float(H1[int(np.clip(round(z - Z0), 0, H1.shape[0] - 1)), int(np.clip(round(x - X0), 0, H1.shape[1] - 1))])
 WALLS = []; _wl = 0
 _ALL = []
@@ -170,7 +171,7 @@ if HAND:
             if np.dot(n, (a + b) / 2 - [cx, cz]) < 0: n = -n   # 바깥 쪽
             for u in np.arange(0, L - 1e-6, 1.0):
                 p0 = a + (b - a) * u / L; p1 = a + (b - a) * min(u + 1.0, L) / L; pm = (p0 + p1) / 2
-                if _corr(pm[0] + n[0] * 0.3, pm[1] + n[1] * 0.3, HAND["stairs"] + HAND["bridges"], 0.15): continue
+                if _corr(pm[0] + n[0] * 0.3, pm[1] + n[1] * 0.3, HAND["stairs"] + HAND["bridges"] + HAND.get("cuts", []), 0.15): continue
                 ox, oz = pm + n * 1.3; ty = _tery(ox, oz); go = ty if ty is not None else _hg1(ox, oz)
                 if go < y - 0.5:
                     _box(tuple(p0 + n * 0.25), tuple(p1 + n * 0.25), 0.25, go - 0.6, y + 0.15, HSTONE); hw += 1
@@ -178,7 +179,7 @@ if HAND:
                     _box(tuple(p0 + n * 0.12), tuple(p1 + n * 0.12), 0.03, y + 0.98, y + 1.06, HRAIL)
                 elif go > y + 0.5 and ty is None:
                     _box(tuple(p0 + n * 0.25), tuple(p1 + n * 0.25), 0.25, y - 0.3, go + 0.1, HSTONE); hw += 1
-    for st in HAND["stairs"] + HAND.get("basements", []):   # 디딤돌(17 cm 단) + 양옆 돌 볼
+    for st in HAND["stairs"] + HAND.get("basements", []) + HAND.get("cuts", []):   # 디딤돌(17 cm 단) + 양옆 돌 볼
         s, cs, px, pz = _seg_pts(st["p"], 0.05); py = np.interp(s, cs, st["y"])
         rise = st["y"][-1] - st["y"][0]; nstep = max(1, int(np.ceil(abs(rise) / 0.17)))
         lev = np.round((py - st["y"][0]) / (rise / nstep)) * (rise / nstep) + st["y"][0] if rise else py
@@ -189,17 +190,54 @@ if HAND:
         if st in HAND.get("basements", []):   # 땅 밑으로: 양옆·끝 벽은 바닥부터 땅 위 0.9 m(난간 턱)까지, 끝벽에 어두운 문
             a, b = np.array(st["p"][0], float), np.array(st["p"][-1], float); dv = (b - a) / np.linalg.norm(b - a); nv = np.array([-dv[1], dv[0]])
             gtop = st["y"][0] + 0.9; bot = st["y"][-1] - 0.3
+            dr = st.get("door"); L_ = float(np.linalg.norm(b - a))
             for side in (1, -1):
-                o = nv * side * (st["w"] / 2 + 0.15); _box(tuple(a + o), tuple(b + dv * 0.3 + o), 0.15, bot, gtop, HSTONE)
+                o = nv * side * (st["w"] / 2 + 0.15)
+                if dr and dr["side"] == side:   # 옆벽에 진짜 문(문 장치) 자리를 비우고 위에 상인방
+                    u = abs(dr["x"] - a[0]) / max(abs(dv[0]), 1e-6); g0, g1 = u - 0.5, u + 0.5
+                    _box(tuple(a + o), tuple(a + dv * g0 + o), 0.15, bot, gtop, HSTONE); _box(tuple(a + dv * g1 + o), tuple(b + dv * 0.3 + o), 0.15, bot, gtop, HSTONE)
+                    _box(tuple(a + dv * g0 + o), tuple(a + dv * g1 + o), 0.15, st["y"][-1] + 2.05, gtop, HSTONE)
+                    hp = a + dv * (u - dr["w"] / 2) + nv * side * (st["w"] / 2 + 0.05)
+                    DOORS.append(dict(id=dr["id"], pos=[float(hp[0]), float(st["y"][-1]), float(hp[1])], yaw=float(np.arctan2(-dv[1], dv[0])), w=dr["w"], h=2.0, swing=dr.get("swing", 1)))
+                else: _box(tuple(a + o), tuple(b + dv * 0.3 + o), 0.15, bot, gtop, HSTONE)
                 _box(tuple(a + o * 1.0 + nv * side * 0.0), tuple(b + dv * 0.3 + o), 0.03, gtop, gtop + 0.15, HRAIL)
             _box(tuple(b + dv * 0.3 - nv * (st["w"] / 2 + 0.3)), tuple(b + dv * 0.3 + nv * (st["w"] / 2 + 0.3)), 0.15, bot, gtop, HSTONE)
             _box(tuple(b + dv * 0.12 - nv * 0.45), tuple(b + dv * 0.12 + nv * 0.45), 0.04, st["y"][-1], st["y"][-1] + 2.0, HDOOR)
+            continue
+        if st in HAND.get("cuts", []):   # 둑을 파고 낸 계단: 양옆 돌벽 윗선은 옆 땅 높이(30 cm 단위)
+            for side in (1, -1):
+                K_ = list(range(0, len(s) - 20, 20)); NN = []; TT = []
+                for k in K_:
+                    d = np.array([px[k + 20] - px[k], pz[k + 20] - pz[k]]); n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9) * side; NN.append(n)
+                    TT.append(max(_hg1(px[k] + n[0] * 1.6, pz[k] + n[1] * 1.6), _hg1(px[k + 20] + n[0] * 1.6, pz[k + 20] + n[1] * 1.6), max(py[k], py[k + 20]) + 0.6))
+                TT = np.convolve(np.pad(np.array(TT), 2, mode="edge"), np.ones(5) / 5, mode="valid")   # 윗선 고르게
+                for t_, k in enumerate(K_):
+                    top = np.ceil(max(TT[t_], max(py[k], py[k + 20]) + 0.6) / 0.3) * 0.3; o = NN[t_] * (st["w"] / 2 + 0.15)
+                    _box((px[k] + o[0], pz[k] + o[1]), (px[k + 20] + o[0], pz[k + 20] + o[1]), 0.15, min(py[k], py[k + 20]) - 0.5, top, HSTONE)
             continue
         for side in (1, -1):
             for k in range(0, len(s) - 20, 20):
                 d = np.array([px[k + 20] - px[k], pz[k + 20] - pz[k]]); n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9) * side * (st["w"] / 2 + 0.15)
                 top = max(py[k], py[k + 20]) + 0.35; low = min(_hg1(px[k] + n[0] * 2, pz[k] + n[1] * 2), py[k]) - 0.5
                 if not (_tery(px[k] + n[0] * 2.2, pz[k] + n[1] * 2.2) or 0) > top: _box((px[k] + n[0], pz[k] + n[1]), (px[k + 20] + n[0], pz[k + 20] + n[1]), 0.15, low, top, HSTONE)
+    for tn in HAND.get("tunnels", []):   # 굴: 17 cm 단 바닥(충돌), 양옆 벽, 천장. 꺾이는 곳은 바깥쪽 벽만 늘려 모서리를 막음
+        P = np.array(tn["p"], float); hw_ = tn["w"] / 2; s, cs, px, pz = _seg_pts(tn["p"], 0.05); py = np.interp(s, cs, tn["y"])
+        rise = tn["y"][-1] - tn["y"][0]; nst = max(1, int(np.ceil(abs(rise) / 0.17))); lev = np.round((py - tn["y"][0]) / (rise / nst)) * (rise / nst) + tn["y"][0] if abs(rise) > 1e-6 else py
+        k0 = 0
+        for k in range(1, len(s)):
+            if lev[k] != lev[k0] or k == len(s) - 1:
+                _box((px[k0], pz[k0]), (px[k], pz[k]), hw_ + 0.01, lev[k0] - 0.4, lev[k0], HSTONE); k0 = k
+        top = max(tn["y"]) + tn["h"]
+        for i in range(len(P) - 1):
+            a, b = P[i], P[i + 1]; d = (b - a) / np.linalg.norm(b - a); n = np.array([-d[1], d[0]])
+            ylo = min(tn["y"][i], tn["y"][i + 1]) - 0.4
+            for side in (1, -1):
+                e0 = e1 = 0.0
+                if i > 0: e0 = (hw_ + 0.3) * (1 if np.dot(n * side, P[i] - P[i - 1]) > 0 else -1)
+                if i < len(P) - 2: e1 = (hw_ + 0.3) * (1 if np.dot(n * side, P[i + 2] - P[i + 1]) < 0 else -1)
+                o = n * side * (hw_ + 0.15); _box(tuple(a - d * e0 + o), tuple(b + d * e1 + o), 0.15, ylo, top + 0.15, HSTONE)
+    for sn in HAND.get("stones", []):   # 물 위 디딤돌
+        for q in sn["p"]: _box((q[0] - sn["s"] / 2, q[1]), (q[0] + sn["s"] / 2, q[1]), sn["s"] / 2, sn["y"] - 1.0, sn["y"], HSTONE)
     for br in HAND["bridges"]:
         a, b = br["p"]; y = br["y"]; _box(tuple(a), tuple(b), br["w"] / 2, y - 0.35, y, HDECK)
         d = np.array(b) - np.array(a); n = np.array([-d[1], d[0]]) / np.linalg.norm(d) * (br["w"] / 2 - 0.1)
@@ -226,13 +264,32 @@ if HAND:
                     gx, gz = C[k, :2] + N[k] * side * t_; ii, jj = int(round(gx - X0)), int(round(gz - Z0))
                     H1[jj, ii] = top[k] if t_ > w / 2 + 0.45 else min(H1[jj, ii], C[k, 2])
             for k in range(len(C) - 1):
-                o0, o1 = N[k] * side * (w / 2 + 0.2), N[k + 1] * side * (w / 2 + 0.2)
-                _box(tuple(C[k, :2] + o0), tuple(C[k + 1, :2] + o1), 0.2, min(C[k, 2], C[k + 1, 2]) - 0.4, float(top[k]), HSTONE)
+                o0, o1 = N[k] * side * (w / 2 + 0.2), N[k + 1] * side * (w / 2 + 0.2); mx, mz = (C[k, :2] + C[k + 1, :2]) / 2 + (o0 + o1) / 2
+                y0w = min(C[k, 2], C[k + 1, 2]) - 0.4
+                if _corr(mx, mz, HAND.get("cuts", []), 0.05): continue   # 둑 계단 입구는 벽을 틔움
+                tn_ = [t for t in HAND.get("tunnels", []) if _corr(mx, mz, [t], 0.05)]
+                if tn_: y0w = max(tn_[0]["y"]) + tn_[0]["h"]   # 굴 입구 위는 상인방만
+                _box(tuple(C[k, :2] + o0), tuple(C[k + 1, :2] + o1), 0.2, y0w, max(float(top[k]), y0w + 0.3), HSTONE)
         HWATER.extend(HW_)
         for key in ("W", "WL"):   # 원래 개울 물·둑 삼각형은 이 구간에서 뺌
             DATA[key] = [v for t in np.array(DATA[key], float).reshape(-1, 9).tolist()
                          if np.min(np.hypot(C[:, 0] - (t[0] + t[3] + t[6]) / 3, C[:, 1] - (t[2] + t[5] + t[8]) / 3)) > w / 2 + 2.5 for v in t]
-    print(f"손 배치 장면: 단 {len(HAND['terraces'])}, 계단 {len(HAND['stairs'])}, 다리 {len(HAND['bridges'])}, 석축 {hw} m")
+    if True:   # 비밀 통로(수로 평탄화 다음): 둑 계단은 다시 새기고, 굴 칸은 바닥 높이로 파서(높이 격자가 굴 안을 막지 않게) 위를 원래 땅 높이 덮개로 덮음
+        for st in HAND.get("cuts", []):
+            s_, cs, px, pz = _seg_pts(st["p"], 0.25); py = np.interp(s_, cs, st["y"])
+            for x, z, y in zip(px, pz, py):
+                r = st["w"] / 2 + 0.4; i0, i1 = int(np.floor(x - X0 - r)), int(np.ceil(x - X0 + r)); j0, j1 = int(np.floor(z - Z0 - r)), int(np.ceil(z - Z0 + r))
+                I, J = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1)); dd = np.hypot(X0 + I - x, Z0 + J - z); H1[J[dd <= r], I[dd <= r]] = y
+        for tn in HAND.get("tunnels", []):
+            s_, cs, px, pz = _seg_pts(tn["p"], 0.5); py = np.interp(s_, cs, tn["y"]); G0 = H1.copy()
+            for x, z, y in zip(px, pz, py):
+                r = tn["w"] / 2 + 0.3; i0, i1 = int(np.floor(x - X0 - r)), int(np.ceil(x - X0 + r)); j0, j1 = int(np.floor(z - Z0 - r)), int(np.ceil(z - Z0 + r))
+                I, J = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1)); m = np.hypot(X0 + I - x, Z0 + J - z) <= r; H1[J[m], I[m]] = np.minimum(H1[J[m], I[m]], y - 0.05)
+            top = max(tn["y"]) + tn["h"]
+            for k in range(len(px) - 1):   # 덮개: 폭 넓게, 윗면은 원래 땅(길) 높이
+                g = max(float(G0[int(round(pz[q] - Z0)), int(round(px[q] - X0))]) for q in (k, k + 1))
+                _box((px[k], pz[k]), (px[k + 1], pz[k + 1]), tn["w"] / 2 + 1.0, top, max(top + 0.15, g), HSTONE)
+    print(f"비밀 통로: 굴 {len(HAND.get('tunnels', []))}, 둑 계단 {len(HAND.get('cuts', []))}, 문 {len(DOORS)}"); print(f"손 배치 장면: 단 {len(HAND['terraces'])}, 계단 {len(HAND['stairs'])}, 다리 {len(HAND['bridges'])}, 석축 {hw} m")
 print(f"석축(층층 비탈 구역): {_wl} m")
 print(f"계단-길 만남 높이 맞춤: {len(_FIXED)}개 계단"); print(f"길 새김: 칸 {int(_m.sum())}, 0.3 m 넘게 바뀐 칸 {carved}")
 
@@ -305,5 +362,5 @@ for name, b in blocks.items():
     if b["arr"]: put(name, b["arr"], color="#%06x" % b["color"], collide=b["collide"], alpha=b["alpha"], double=b["double"])
 routes = [dict(key=r["key"], pts=r["pts"]) for r in G["RT"]]
 open(f"{DST}/town_{VER}.bin", "wb").write(buf)
-json.dump(dict(ver=VER, blocks=index, routes=routes, spawn=routes[0]["pts"][0] if routes else [0, 0, 0]), open(f"{DST}/town_{VER}.json", "w"), ensure_ascii=False)
+json.dump(dict(ver=VER, blocks=index, routes=routes, doors=DOORS, spawn=routes[0]["pts"][0] if routes else [0, 0, 0]), open(f"{DST}/town_{VER}.json", "w"), ensure_ascii=False)
 print(f"saved {DST}/town_{VER}.bin {len(buf) / 1e6:.1f} MB, blocks {len(index)}, tris {sum(i['n'] for i in index[1:]) // 9}")

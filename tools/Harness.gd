@@ -90,6 +90,8 @@ func _shot(s: Dictionary) -> void:
 	if s.has("scene"):
 		Game.set_scene(s.scene)
 	UI.caption_lbl.modulate.a = 0.0   # a previous shot's photo caption must not linger
+	if s.has("open_doors"):
+		get_tree().call_group("secret_door", "set_open", bool(s.open_doors), true)
 	pl.place(_v3(s.pos))
 	pl.yaw = deg_to_rad(float(s.get("yaw", 0.0)))
 	pl.pitch = deg_to_rad(float(s.get("pitch", 0.0)))
@@ -133,6 +135,8 @@ func _route(r: Dictionary) -> void:
 		Game.set_scene(r.scene)
 	var tol := float(r.get("tol", 0.7))
 	var timeout := float(r.get("timeout", 120.0))
+	if r.has("open_doors"):   # 문 장치가 있는 길: 걷기 전에 문을 열어 둠(true) 또는 닫아 둠(false)
+		get_tree().call_group("secret_door", "set_open", bool(r.open_doors), true)
 	pl.place(_v3(r.start))
 	pl.pitch = 0.0
 	await _frames(5)
