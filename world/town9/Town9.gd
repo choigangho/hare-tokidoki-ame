@@ -50,6 +50,14 @@ func _ready() -> void:
 		door.rotation.y = float(d["yaw"])
 		door.name = "Door_" + door.id
 		add_child(door)
+	for l: Dictionary in meta.get("lights", []):   # 숨은 방 같은 곳의 따뜻한 작은 불빛
+		var ol := OmniLight3D.new()
+		ol.position = Vector3(l["pos"][0], l["pos"][1], l["pos"][2])
+		ol.light_color = Color(String(l["color"]))
+		ol.omni_range = float(l["range"])
+		ol.light_energy = float(l["energy"])
+		ol.shadow_enabled = true
+		add_child(ol)
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
 

@@ -78,6 +78,8 @@ _new = H1[_m] + _w * (_hv[_m] - H1[_m]); carved = int(np.sum(np.abs(_new - H1[_m
 from matplotlib.path import Path as _Path
 HAND = json.load(open(f"{OUT}/hand_{VER}.json")) if os.path.exists(f"{OUT}/hand_{VER}.json") else None
 HSTONE, HRAIL, HSTEP, HDECK, HWATER, HDOOR = [], [], [], [], [], []
+HPROP = {}; LIGHTS = []   # 숨은 방 소품(색 이름 → 상자들), 불빛
+PCOL = {"wood": 0x7a5a3c, "wood_dark": 0x4e3a2a, "pale": 0xd8cfbd, "cloth": 0x8a4b45}
 def _seg_pts(P, step):   # 꺾은선 → 일정 간격 점, 접선
     P = np.array(P, float); cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     s = np.linspace(0, cs[-1], max(2, int(cs[-1] / step) + 1)); return s, cs, np.interp(s, cs, P[:, 0]), np.interp(s, cs, P[:, 1])
@@ -235,7 +237,34 @@ if HAND:
                 e0 = e1 = 0.0
                 if i > 0: e0 = (hw_ + 0.3) * (1 if np.dot(n * side, P[i] - P[i - 1]) > 0 else -1)
                 if i < len(P) - 2: e1 = (hw_ + 0.3) * (1 if np.dot(n * side, P[i + 2] - P[i + 1]) < 0 else -1)
-                o = n * side * (hw_ + 0.15); _box(tuple(a - d * e0 + o), tuple(b + d * e1 + o), 0.15, ylo, top + 0.15, HSTONE)
+                o = n * side * (hw_ + 0.15); L_ = float(np.linalg.norm(b - a)); cut_ = []
+                for dr in tn.get("doors", []):
+                    if dr["seg"] == i and dr["side"] == side:
+                        u = (dr["x"] - a[0]) / d[0]; cut_.append((u - 0.5, u + 0.5))
+                        fy = float(np.interp(u, [0, L_], [tn["y"][i], tn["y"][i + 1]]))
+                        _box(tuple(a + d * (u - 0.5) + o), tuple(a + d * (u + 0.5) + o), 0.15, min(fy + 1.9, top), top + 0.15, HSTONE)   # 상인방
+                        hp = a + d * (u - dr["w"] / 2) + n * side * (hw_ + 0.05)
+                        DOORS.append(dict(id=dr["id"], pos=[float(hp[0]), fy - 0.15, float(hp[1])], yaw=float(np.arctan2(-d[1], d[0])), w=dr["w"], h=1.85, swing=dr.get("swing", 1)))
+                u0 = -e0
+                for g0, g1 in sorted(cut_) + [(L_ + e1, None)]:
+                    _box(tuple(a + d * u0 + o), tuple(a + d * g0 + o), 0.15, ylo, top + 0.15, HSTONE)
+                    if g1 is not None: u0 = g1
+    for rm in HAND.get("rooms", []):   # 숨은 방: 바닥(충돌)·벽(열린 쪽 제외)·창 구멍·소품·불빛. 덮개는 아래 지형 손질에서
+        x0, x1, z0, z1 = rm["rect"]; y = rm["y"]; top = y + rm["h"]; win = rm.get("window")
+        _box((x0 - 0.3, (z0 + z1) / 2), (x1 + 0.3, (z0 + z1) / 2), (z1 - z0) / 2 + 0.3, y - 0.4, y, HSTONE)
+        W_ = {"n": ((x0 - 0.3, z0 - 0.15), (x1 + 0.3, z0 - 0.15)), "s": ((x0 - 0.3, z1 + 0.15), (x1 + 0.3, z1 + 0.15)),
+              "w": ((x0 - 0.15, z0), (x0 - 0.15, z1)), "e": ((x1 + 0.15, z0), (x1 + 0.15, z1))}
+        for k_, (a, b) in W_.items():
+            if k_ == rm.get("open"): continue
+            if win and win["wall"] == k_:   # 창: 벽을 창 양옆·아래·위로 나눔
+                ax_ = 1 if k_ in "ew" else 0; c_ = win["z"] if ax_ else win["x"]; lo_, hi_ = c_ - win["w"] / 2, c_ + win["w"] / 2
+                pm0 = list(a); pm0[ax_] = lo_; pm1 = list(a); pm1[ax_] = hi_
+                _box(tuple(a), tuple(pm0), 0.15, y - 0.4, top + 0.15, HSTONE); _box(tuple(pm1), tuple(b), 0.15, y - 0.4, top + 0.15, HSTONE)
+                _box(tuple(pm0), tuple(pm1), 0.15, y - 0.4, win["y"][0], HSTONE); _box(tuple(pm0), tuple(pm1), 0.15, win["y"][1], top + 0.15, HSTONE)
+            else: _box(a, b, 0.15, y - 0.4, top + 0.15, HSTONE)
+        for pr in rm.get("props", []):
+            a0, a1, b0, b1 = pr["rect"]; HPROP.setdefault(pr["c"], []).append(([(a0, b0), (a1, b0), (a1, b1), (a0, b1)], pr["y0"], pr["h"]))
+        if rm.get("light"): LIGHTS.append(rm["light"])
     for sn in HAND.get("stones", []):   # 물 위 디딤돌
         for q in sn["p"]: _box((q[0] - sn["s"] / 2, q[1]), (q[0] + sn["s"] / 2, q[1]), sn["s"] / 2, sn["y"] - 1.0, sn["y"], HSTONE)
     for br in HAND["bridges"]:
@@ -269,6 +298,11 @@ if HAND:
                 if _corr(mx, mz, HAND.get("cuts", []), 0.05): continue   # 둑 계단 입구는 벽을 틔움
                 tn_ = [t for t in HAND.get("tunnels", []) if _corr(mx, mz, [t], 0.05)]
                 if tn_: y0w = max(tn_[0]["y"]) + tn_[0]["h"]   # 굴 입구 위는 상인방만
+                wn_ = [r_["window"] for r_ in HAND.get("rooms", []) if r_.get("window") and r_["window"]["wall"] == "e" and abs(mz - r_["window"]["z"]) < 0.6 and 0 < mx - r_["rect"][1] < 2.0]
+                if wn_:   # 숨은 방 창이 수로 쪽으로 뚫림
+                    _box(tuple(C[k, :2] + o0), tuple(C[k + 1, :2] + o1), 0.2, y0w, wn_[0]["y"][0], HSTONE)
+                    if float(top[k]) > wn_[0]["y"][1]: _box(tuple(C[k, :2] + o0), tuple(C[k + 1, :2] + o1), 0.2, wn_[0]["y"][1], float(top[k]), HSTONE)
+                    continue
                 _box(tuple(C[k, :2] + o0), tuple(C[k + 1, :2] + o1), 0.2, y0w, max(float(top[k]), y0w + 0.3), HSTONE)
         HWATER.extend(HW_)
         for key in ("W", "WL"):   # 원래 개울 물·둑 삼각형은 이 구간에서 뺌
@@ -289,6 +323,16 @@ if HAND:
             for k in range(len(px) - 1):   # 덮개: 폭 넓게, 윗면은 원래 땅(길) 높이
                 g = max(float(G0[int(round(pz[q] - Z0)), int(round(px[q] - X0))]) for q in (k, k + 1))
                 _box((px[k], pz[k]), (px[k + 1], pz[k + 1]), tn["w"] / 2 + 1.0, top, max(top + 0.15, g), HSTONE)
+        for rm in HAND.get("rooms", []):   # 방 칸은 바닥 높이로, 위는 원래 땅 높이 덮개. 창 앞(수로 쪽) 땅도 창 아래로
+            x0, x1, z0, z1 = rm["rect"]; y = rm["y"]; top = y + rm["h"]; G1 = H1.copy()
+            j0, j1, i0, i1 = int(np.floor(z0 - 0.3 - Z0)), int(np.ceil(z1 + 0.3 - Z0)), int(np.floor(x0 - 0.3 - X0)), int(np.ceil(x1 + 0.3 - X0))
+            g = float(G1[j0:j1 + 1, i0:i1 + 1].max()); H1[j0:j1 + 1, i0:i1 + 1] = np.minimum(H1[j0:j1 + 1, i0:i1 + 1], y - 0.05)
+            _box((x0 - 0.45, (z0 + z1) / 2), (x1 + 0.45, (z0 + z1) / 2), (z1 - z0) / 2 + 0.45, top, max(top + 0.15, min(g, top + 0.6)), HSTONE)
+            wn = rm.get("window")
+            if wn and wn["wall"] == "e":
+                for gx in range(int(np.floor(x1 - X0)), int(np.ceil(x1 + 2.0 - X0)) + 1):
+                    for gz in range(int(np.floor(wn["z"] - 0.8 - Z0)), int(np.ceil(wn["z"] + 0.8 - Z0)) + 1): H1[gz, gx] = min(H1[gz, gx], wn["y"][0] - 0.1)
+    print(f"방 {len(HAND.get('rooms', []))}, 불빛 {len(LIGHTS)}")
     print(f"비밀 통로: 굴 {len(HAND.get('tunnels', []))}, 둑 계단 {len(HAND.get('cuts', []))}, 문 {len(DOORS)}"); print(f"손 배치 장면: 단 {len(HAND['terraces'])}, 계단 {len(HAND['stairs'])}, 다리 {len(HAND['bridges'])}, 석축 {hw} m")
 print(f"석축(층층 비탈 구역): {_wl} m")
 print(f"계단-길 만남 높이 맞춤: {len(_FIXED)}개 계단"); print(f"길 새김: 칸 {int(_m.sum())}, 0.3 m 넘게 바뀐 칸 {carved}")
@@ -344,6 +388,8 @@ for P, y0, hh in HRAIL: prism(blk("hand_rail", 0x3f4a44, collide=False)["arr"], 
 for P, y0, hh in HSTEP: prism(blk("hand_step", 0x9c968a, collide=False)["arr"], P, y0, hh)
 for P, y0, hh in HWATER: prism(blk("hand_water", 0x4f86a8, collide=False, alpha=0.85)["arr"], P, y0, hh)
 for P, y0, hh in HDOOR: prism(blk("hand_door", 0x2b2a2e, collide=False)["arr"], P, y0, hh)
+for c_, L_ in HPROP.items():
+    for P, y0, hh in L_: prism(blk("prop_" + c_, PCOL[c_])["arr"], P, y0, hh)
 for P, y0, hh in HDECK: prism(blk("hand_deck", 0x8f8a80)["arr"], P, y0, hh)
 blk("walk_raised", 0x000000, alpha=0.0)["arr"].extend(RAISED)   # 투명, 충돌만
 blk("water", 0x4f86a8, collide=False, alpha=0.85)["arr"].extend(DATA["W"])
@@ -362,5 +408,5 @@ for name, b in blocks.items():
     if b["arr"]: put(name, b["arr"], color="#%06x" % b["color"], collide=b["collide"], alpha=b["alpha"], double=b["double"])
 routes = [dict(key=r["key"], pts=r["pts"]) for r in G["RT"]]
 open(f"{DST}/town_{VER}.bin", "wb").write(buf)
-json.dump(dict(ver=VER, blocks=index, routes=routes, doors=DOORS, spawn=routes[0]["pts"][0] if routes else [0, 0, 0]), open(f"{DST}/town_{VER}.json", "w"), ensure_ascii=False)
+json.dump(dict(ver=VER, blocks=index, routes=routes, doors=DOORS, lights=LIGHTS, spawn=routes[0]["pts"][0] if routes else [0, 0, 0]), open(f"{DST}/town_{VER}.json", "w"), ensure_ascii=False)
 print(f"saved {DST}/town_{VER}.bin {len(buf) / 1e6:.1f} MB, blocks {len(index)}, tris {sum(i['n'] for i in index[1:]) // 9}")

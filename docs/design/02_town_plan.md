@@ -953,7 +953,9 @@ v9t·v9u는 조절점을 다듬은 곡선이라 서쪽→남쪽→서쪽으로 S
 
 - 1번 만듦: `hand_v9z.json`의 basements[].door, tunnels, stones, cuts. 문은 `world/town9/SecretDoor.gd`([E] 열기·닫기), export가 town json `doors`로 내보내고 Town9가 놓음. 검사 `tools/specs/town9_secret1.json` (spec의 `open_doors`로 문을 열고 걸음). 사진 `plan/shots/v9z_비밀1_지하굴.png`.
 - 굴 원리: 높이 격자는 굴 칸만 바닥 높이로 파고, 위는 원래 길 높이의 돌 덮개로 덮음.
-- 할 일: 1번 끝(아랫단)에 '풀어 주는 것'이 아직 없음. 나머지 12곳.
+- 1번 숨은 방: 굴 중간 북쪽 벽의 두 번째 문(`s1_room`) → 한 단 내려간 작은 방(x 44–47.9, z 69.3–72.5, 바닥 7.9). 낮은 상·긴 의자·선반·상자·방석, 따뜻한 불빛(town json `lights`), 수로 쪽 좁은 창(개울에서 보면 불 켜진 틈). 누가 쓰던 방인지는 이야기가 정해지면 채움. 검사 `tools/specs/town9_secret1_room.json`, 사진 `plan/shots/v9z_비밀1_숨은방.png`.
+- 알려진 흠: 방 덮개가 위 길보다 0.3–0.5 m 솟아 낮은 돌단처럼 보임.
+- 할 일: 나머지 12곳. 곳마다 끝에서 주는 것을 다르게.
 
 ## 나중 할 일 (구역 순서 ⑤·⑥ 끝난 뒤)
 
