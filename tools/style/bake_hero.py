@@ -15,10 +15,10 @@ def doban():             # 동판 一文字葺き(0.9 m): 가로 15 cm × 세로
     rh = N / rows; row = (YY // rh).astype(int); v = (YY - row * rh) / rh          # v: 줄 안 0(위)..1(아래)
     uu = (XX / N * cols + 0.5 * (row % 2)) % cols; col_i = uu.astype(int); u = uu - col_i
     ID = row * cols + col_i
-    seam_h = 1 - ss(0.0, 0.035, v)                                                  # 위 이음(접힘, 도드라짐)
+    seam_h = 1 - ss(0.0, 0.025, v)                                                  # 위 이음(접힘, 도드라짐)
     lip = ss(0.82, 1.0, v)                                                          # 아래 끝 살짝 들림
     seam_v = 1 - ss(0.0, 0.012, np.minimum(u, 1 - u))                               # 세로 이음(얕음)
-    tone = per_id(ID, 701, 0.93, 1.06)
+    tone = per_id(ID, 701, 0.975, 1.025)
     big = noise(2, 8, 702, 1.2); mid = noise(10, 60, 703, 0.9); fine = noise(150, 512, 704, 0.3)
     rain = noise(8, 70, 705, 0.9, ax=1.0, ay=12.0)                                # 세로로 흐른 빗물 줄
     under = ss(0.0, 0.45, v) * (1 - ss(0.45, 1.0, v))                               # 이음 바로 아래 고인 물때
@@ -36,10 +36,23 @@ def doban():             # 동판 一文字葺き(0.9 m): 가로 15 cm × 세로
     h = 0.5 + 0.5 * seam_h - 0.04 * seam_v + 0.15 * lip + 0.03 * fine
     rough = 0.55 + 0.3 * pat
     metal = 0.6 * (1 - pat)
-    save("doban", col, h, rough, metal=metal, ns=5.0, ao_k=1.5)
+    save("doban", col, h, rough, metal=metal, ns=3.0, ao_k=0.8)
 
 
-ALL = [doban]
+def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 줄 10장), 통줄눈 2 mm 옅은 회색, 장마다 아주 조금 다른 흰색
+    n = 10; u = (XX / N * n) % 1.0; v = (YY / N * n) % 1.0
+    ID = (YY / N * n).astype(int) * n + (XX / N * n).astype(int)
+    e = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)) * 100                 # 줄눈까지 mm
+    face = ss(0.6, 1.4, e); bev = ss(0.6, 3.0, e)
+    tone = per_id(ID, 711, 0.975, 1.02)
+    glaze = noise(3, 20, 712, 1.0)                                                      # 유약 물결(아주 약하게)
+    tcol = rgb((0.93, 0.93, 0.91)) * (tone * (0.985 + 0.03 * glaze))[..., None]
+    jcol = rgb((0.80, 0.80, 0.77))
+    col = jcol * (1 - face[..., None]) + tcol * face[..., None]
+    save("tile100", col, 0.3 + 0.7 * bev, 0.15 + 0.6 * (1 - face), ns=3.0, ao_k=2.0)
+
+
+ALL = [doban, tile100]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

@@ -233,7 +233,32 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src
 	body.add_child(cs)
 
 
+## 손으로 지은 집 자리(tools/style/hero_shops.py 가 씀): 설계도 덩어리의 처마·차양은 여기서 뺌.
+const HERO_CUT := ["ly_eave", "ly_awning", "ly_canopy", "ly_overhang"]
+var _hero_rects: Array = []
+
+func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
+	if _hero_rects.is_empty():
+		var f := DIR + "hero_%s.json" % VER
+		_hero_rects = [[]] if not FileAccess.file_exists(f) else (JSON.parse_string(FileAccess.get_file_as_string(f)) as Dictionary).get("rects", [[]])
+		if _hero_rects.is_empty(): _hero_rects = [[]]
+	var out := PackedFloat32Array()
+	for i in range(0, a.size() - 8, 9):
+		var cx := (a[i] + a[i + 3] + a[i + 6]) / 3.0
+		var cz := (a[i + 2] + a[i + 5] + a[i + 8]) / 3.0
+		var inside := false
+		for r in _hero_rects:
+			if r.size() == 4 and cx > r[0] and cx < r[2] and cz > r[1] and cz < r[3]:
+				inside = true
+				break
+		if not inside:
+			out.append_array(a.slice(i, i + 9))
+	return out
+
+
 func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
+	if name_ in HERO_CUT:
+		a = _hero_cut(a)
 	var n := a.size() / 3
 	if n < 3:
 		return

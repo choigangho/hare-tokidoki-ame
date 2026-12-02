@@ -3,6 +3,48 @@
 # 재질은 bake_hero.py 에서 그 집에 필요한 것만 굽는다.
 
 
+def hero_trim(B):
+    """손으로 짓는 집 땅이 우선: 겹친 옆집 네모를 그 집 옆 변(바깥쪽 반평면)으로 잘라 네 점이 남으면 바꿔 끼움."""
+    for (hx, hz) in HERO:
+        hb = next((b for b in B if abs(np.mean([p[0] for p in b["p"]]) - hx) < 1.5 and abs(np.mean([p[1] for p in b["p"]]) - hz) < 1.5), None)
+        if hb is None: continue
+        HP = np.array(hb["p"], float); hc = HP.mean(0)
+        for b in B:
+            if b is hb: continue
+            P = np.array(b["p"], float); c = P.mean(0)
+            if np.linalg.norm(c - hc) > 15: continue
+            # 옆집 쪽을 향한 이 집의 변
+            best = None
+            for k in range(4):
+                a, e = HP[k], HP[(k + 1) % 4]; t = e - a; n = np.array([t[1], -t[0]]) / np.linalg.norm(t)
+                if np.dot(n, (a + e) / 2 - hc) < 0: n = -n
+                s_ = np.dot(c - (a + e) / 2, n)
+                if best is None or s_ > best[0]: best = (s_, a, n)
+            _, a, n = best
+            d = (P - a) @ n                                  # 바깥 쪽이 +, 이 집 안쪽이 -
+            if (d >= -0.01).all() or (d < 0).all(): continue
+            out = []
+            for i in range(4):
+                p, q = P[i], P[(i + 1) % 4]; dp, dq = d[i], d[(i + 1) % 4]
+                if dp >= 0: out.append(p)
+                if (dp >= 0) != (dq >= 0):
+                    out.append(p + (q - p) * dp / (dp - dq))
+            if len(out) == 4:
+                b["p"] = [[float(x), float(z)] for x, z in out]
+                print("hero trim", [round(float(v), 1) for v in c])
+
+
+def hero_export(B, path):
+    """손으로 지은 집 자리(땅 네모 + 둘레 3 m)를 Godot 에 넘김 → 설계도 덩어리의 처마·차양을 거기서 안 그림."""
+    out = []
+    for b in B:
+        if _hero_find(b):
+            P = np.array(b["p"], float); n = _hero_frame(b)["front"].n
+            Q = np.vstack([P, P + np.array(n) * 3.0])                                   # 앞으로 3 m 까지만(옆집 처마는 둠)
+            out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
+    json.dump({"rects": out}, open(path, "w"))
+
+
 def _hero_find(b):
     c = np.array(b["p"], float).mean(0)
     for (hx, hz), fn in HERO.items():
@@ -52,12 +94,12 @@ def shop_niku(b):
     # ---- 1층 가게
     yo = yb + 2.6                           # 가게 입구 위 끝
     gw = L - 0.5
-    box("tw_m50_white", f.P(0, yb + 1.3, 0.012), (gw, 2.6, 0.02), f.r)                         # 흰 타일 안벽
+    box("tile100", f.P(0, yb + 1.3, 0.012), (gw, 2.6, 0.02), f.r)                         # 흰 타일 안벽
     box("porcelain", f.P(0, yo - 0.03, 0.6), (gw, 0.04, 1.2), f.r, (0.9, 0.9, 0.88))            # 가게 천장
     for i in range(3):                                                                         # 형광등
-        box("porcelain", f.P(-gw / 3 + i * gw / 3, yo - 0.08, 0.6), (1.2, 0.05, 0.1), f.r, (1.6, 1.6, 1.55))
+        box("lamp", f.P(-gw / 3 + i * gw / 3, yo - 0.08, 0.6), (1.2, 0.04, 0.05), f.r)
     for su in (-1, 1):                                                                         # 양 끝 기둥(타일 붙인 모르타르)
-        box("tw_m50_white", f.P(su * (L / 2 - 0.13), yb + 1.3, 0.6), (0.26, 2.6, 1.2), f.r, (0.92, 0.92, 0.9))
+        box("tile100", f.P(su * (L / 2 - 0.13), yb + 1.3, 0.6), (0.26, 2.6, 1.2), f.r)
     # 진열장: 왼쪽 2/3, 흰 법랑 몸통 + 비스듬한 유리 + 고기 쟁반
     sw = gw * 0.62; su0 = -gw / 2 + sw / 2 + 0.1
     box("porcelain", f.P(su0, yb + 0.4, 0.95), (sw, 0.8, 0.6), f.r, (0.95, 0.95, 0.92))
@@ -87,9 +129,19 @@ def shop_niku(b):
     box("wood_dark", f.P(eu, yo - 0.04, 0.08), (ew + 0.1, 0.03, 0.03), f.r)
     box("terrazzo", f.P(0, y0 + 0.04, 0.6), (gw, 0.1, 1.2), f.r, tint(0.04))                    # 테라초 바닥
     # 함석 차양 + 받침쇠
-    box("tin", f.P(0, yo + 0.25, 1.55), (L + 0.1, 0.03, 0.95), f.r @ Matrix.Rotation(-0.22, 3, 'X'), (0.55, 0.57, 0.55))
+    box("kakunami", f.P(0, yo + 0.25, 1.55), (L + 0.1, 0.03, 0.95), f.r @ Matrix.Rotation(-0.22, 3, 'X'), (0.8, 0.82, 0.8))
     for su in (-1, 0, 1):
         box("metal_dark", f.P(su * (L / 2 - 0.3), yo + 0.1, 1.5), (0.03, 0.03, 0.9), f.r @ Matrix.Rotation(0.5, 3, 'X'))
+    box("sign", f.P(0, yo + 0.1, 2.0), (L + 0.12, 0.16, 0.03), f.r, (0.80, 0.82, 0.78))      # 차양 앞 막이판(칠한 함석)
+    # 안벽: 나무 값표 한 줄 + 달력 + 안쪽 방으로 드는 문(포렴)
+    for i in range(9):
+        box("wood", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.95, 0.03), (0.12, 0.32, 0.015), f.r, (0.95, 0.9, 0.78))
+        box("sign", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.98, 0.04), (0.03, 0.18, 0.004), f.r, (0.15, 0.1, 0.08))
+    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 1.85, 0.03), (0.32, 0.45, 0.01), f.r, (0.95, 0.94, 0.9))   # 달력
+    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 2.0, 0.036), (0.28, 0.1, 0.004), f.r, (0.75, 0.15, 0.12))
+    box("interior", f.P(eu, yb + 0.95, 0.03), (0.85, 1.9, 0.02), f.r)                          # 안쪽 문 자리
+    for i in range(2):
+        box("cloth", f.P(eu - 0.21 + i * 0.42, yb + 1.55, 0.05), (0.39, 0.7, 0.01), f.r, (0.85, 0.82, 0.72))
     # ---- 2층 간판벽(동판): 창 구멍 둘을 남기고 조각으로 붙임
     o = 0.12; z = DEP                      # 간판벽 앞면 = 가게 앞(1.2 m 나옴)과 같은 선
     ww, wh = 1.5, 1.05; wy = yb + f1 + 1.25; wu = (-L / 4 - 0.1, L / 4 + 0.1)
@@ -119,6 +171,8 @@ def shop_niku(b):
     # 2층 창(나무 틀 미서기) + 쇠 난간
     for u in wu:
         window(f.P(u, wy, z + o), f.yaw, ww, wh, kind="wood", depth_m="shoji")
+        ff = Face((f.c[0] + f.n[0] * (z + o), f.c[1] + f.n[1] * (z + o)), f.t, f.n, f.L)
+        window_plus(ff, u, wy, ww, wh)                                                          # 커튼·창턱
         ry = lo - 0.02
         for k in range(13):
             box("metal_dark", f.P(u - ww / 2 + k * ww / 12, ry + 0.3, z + o + 0.2), (0.016, 0.58, 0.016), f.r)
@@ -126,11 +180,7 @@ def shop_niku(b):
         box("metal_dark", f.P(u, ry + 0.05, z + o + 0.2), (ww + 0.1, 0.02, 0.03), f.r)
         for sx in (-1, 1):
             box("metal_dark", f.P(u + sx * (ww / 2 + 0.03), ry + 0.3, z + o + 0.1), (0.02, 0.02, 0.2), f.r)
-    # 내민 세로 간판(오른쪽)
-    vi = R.randrange(64)
-    box("sign", f.P(L / 2 - 0.1, yo + 1.4, z + o + 0.35), (0.08, 1.5, 0.45), f.r, (0.92, 0.9, 0.84))
-    for sx in (-1, 1):
-        decal("signv", f.P(L / 2 - 0.1 + sx * 0.042, yo + 1.4, z + o + 0.35), 0.4, 1.44, f.r @ Matrix.Rotation(sx * math.pi / 2, 3, 'Y'), vi)
+    # 내민 세로 간판은 뺌: 구운 세로 간판에 이 집 이름이 없음(다른 이름이 걸리면 어색)
     # ---- 옆·뒤: 2층 나무 창 + 창 위 함석 차양, 뒤는 실외기·홈통
     for g in G["sides"] + [G["back"]]:
         n = max(1, int(g.L / 3.2))

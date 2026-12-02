@@ -16,6 +16,8 @@ X0, Z0 = D["x0"], D["z0"]
 HAND = D.get("hand") or {}
 FOCUS = HAND.get("box", [44, 84, 70, 114])      # 손 배치 장면: 가장 자세히
 R.seed(7)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shops.py")).read())
+hero_trim(D["B"])                                 # 손으로 짓는 집 땅에 겹쳐 들어온 옆집을 잘라냄
 
 
 def hg(x, z):   # 1 m 격자 높이(쌍선형)
@@ -492,7 +494,6 @@ def _house(b):
 
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dress_slice.py")).read())
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shops.py")).read())
 t0 = 0
 for b in D["B"]:
     _c = np.array(b["p"], float).mean(0)
@@ -502,6 +503,7 @@ for b in D["B"]:
     except Exception as ex:
         print("house fail", b["k"], ex)
 print("houses done")
+hero_export(D["B"], os.path.join(DIR, f"hero_{VER}.json"))   # Godot 덩어리 처마·차양을 이 자리에서 뺌
 
 
 # ------------------------------------------------------------------ 석축(돌쌓기 줄)
