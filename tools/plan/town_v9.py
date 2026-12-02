@@ -1303,8 +1303,17 @@ print("비탈 골목 겹친 구조:", dict(_lc))
 #  eave    : 에도~다이쇼 상가 — 깊은 처마 1.1 m(기둥 없음)
 COVERS = []   # dict(k, p, y0, y1)
 _COVER_ROADS = ("kaido", "street", "shotengai", "plaza", "lane", "cul", "roji", "sando")   # 좁은 길(폭 < 4 m)은 기둥 없이
+# v9z: 가게가 성긴 아케이드 토막(서쪽, 옛 상점길 쪽)은 지붕 대신 깊은 처마 길로(아래 9g 끝에서)
+_SHOPK0 = {"shop", "bar", "store", "machiya", "apart", "honjin", "ryokan", "post", "kominkan"}
+_SC0 = np.array([np.mean(b["poly"], 0) for b in BUILDINGS if b["kind"] in _SHOPK0])
+def _arc_dense(rd):
+    rp_ = resample(np.array(rd["pts"]), 2.0)
+    return float(np.mean([(np.hypot(_SC0[:, 0] - x, _SC0[:, 1] - z) < 30).sum() for x, z in rp_])) >= 4
+# 역에서 떨어진 토막 = 옛 상점길 쪽 → 처마 길(가게 수가 아니라 '역 앞이냐'로 가름: 역 앞만 상점가 조합 아케이드)
+_STA = np.array([100.0, -54.0])
+EAVE_ST = [rd for rd in ROADS if rd["kind"] == "shotengai" and np.linalg.norm(np.array(rd["pts"], float) - _STA, axis=1).min() > 40]
 for rd in ROADS:
-    if rd["kind"] != "shotengai": continue
+    if rd["kind"] != "shotengai" or any(rd is e for e in EAVE_ST): continue
     rp = resample(np.array(rd["pts"]), 3.0); hw = rd["w"] / 2 + 0.5
     for i in range(len(rp) - 1):
         a, b = rp[i], rp[i + 1]; t_ = (b - a) / (np.linalg.norm(b - a) + 1e-9); n_ = np.array([-t_[1], t_[0]]); L_ = float(np.linalg.norm(b - a))
@@ -1329,7 +1338,7 @@ def _fronts(rd, rp, kinds):
 #  구역 안: 넓은 길(≥ 4.5 m)은 양쪽 앞집에 기둥 덮개, 좁은 옆골목(2.5~4.5 m)은 골목 전체 지붕(높이 4.5 m) → 큰길에서 갈라지는 모양.
 #  구역 밖: 가게만 작은 차양(기둥 없음), 옛집 처마·윗층 돌출은 그대로. 쉬는 곳은 버스 정류장 지붕으로 띄엄띄엄.
 _SHOPC = _bc[[i for i, b in enumerate(BUILDINGS) if b["kind"] in _SHOPLIKE]]
-_ARC = np.vstack([resample(np.array(rd["pts"]), 2.0) for rd in ROADS if rd["kind"] == "shotengai"])
+_ARC = np.vstack([resample(np.array(rd["pts"]), 2.0) for rd in ROADS if rd["kind"] == "shotengai" and not any(rd is e for e in EAVE_ST)])
 def cover_zone(x, z):
     if np.hypot(_ARC[:, 0] - x, _ARC[:, 1] - z).min() > 90: return False
     return int((np.hypot(_SHOPC[:, 0] - x, _SHOPC[:, 1] - z) < 30).sum()) >= 4
@@ -1358,6 +1367,19 @@ for rd in ROADS:
         continue
     if inz.sum() >= 3: ZONE_ROADS.append(id(rd))
 print("덮개 구역 길:", sorted({rd["name"] or rd["kind"] for rd in ROADS if id(rd) in ZONE_ROADS}))
+# 깊은 처마 길: 앞집마다 1.5 m 처마(높이 base + 2.6), 기둥 없음. 집 사이 틈은 처마끼리 0.3 m 겹쳐 이어 보이게
+for rd in EAVE_ST:
+    rp = resample(np.array(rd["pts"]), 1.0); hw = rd["w"] / 2; seg = np.diff(rp, axis=0); tv = seg / (np.linalg.norm(seg, axis=1, keepdims=True) + 1e-9)
+    for bi in _fronts(rd, rp, _FRONTLIKE | {"kura"}):
+        if bi in _cov_b: continue
+        b = BUILDINGS[bi]; P_ = np.array(b["poly"]); k = int(np.argmin(np.linalg.norm(P_[:, None, :] - rp[None, :, :], axis=2).min(0))); k = min(k, len(tv) - 1)
+        t_ = tv[k]; n_ = np.array([-t_[1], t_[0]]); c_ = rp[k]; off = (P_ - c_) @ n_; side = 1 if off.mean() > 0 else -1; n_ = n_ * side; off = off * side
+        face = float(off.min()); along = (P_ - c_) @ t_; a0, a1 = float(along.min()), float(along.max())
+        if a1 - a0 < 2.0: continue
+        dep = min(1.5, max(face - hw, 0) + hw * 0.4); yb = max(_bbase(b), hat(*c_))
+        COVERS.append(dict(k="eave", p=_rect(c_, t_, n_, a0 - 0.3, a1 + 0.3, face - dep, face + 0.05), y0=round(yb + 2.6, 2), y1=round(yb + 2.8, 2)))
+        _cov_b.add(bi); _ck["깊은 처마 길"] += 1
+print("깊은 처마 길로 바꾼 아케이드 토막:", [rd["name"] for rd in EAVE_ST])
 for rd in ROADS:
     if rd["kind"] not in _COVER_ROADS or rd["kind"] == "shotengai": continue
     rp = resample(np.array(rd["pts"]), 1.0)
