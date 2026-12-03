@@ -501,3 +501,150 @@ def row_brown_panel(b):
     for k in range(2): ac_unit(f0, L / 2 - 1.0 - k * 1.1, yt + 0.3, -1.5)
     alley_clutter(G["back"], yb, NF, FH, 1.0, seed=260)
     HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ⑦ 건물 사이 틈새(lot 226, 역 서쪽)
+# 사진 ⑦: 두 건물 사이 폭 1.8 m 틈. 사람 사는 흔적 없이 부속품만 — 층층이 실외기, 굵은 은색 덕트가 꺾이며 올라가고,
+# 환기 갓이 줄지어, 가는 배관·계량기, 위로 축 늘어진 전선 여러 가닥. 동쪽 큰길 → 서쪽 골목길(谷の縁)로 걸어서 지나감.
+def cable(p0, p1, sag=0.4, r=0.012, n=8, m="wire"):
+    """두 점 사이 늘어진 전선(포물선 근사)."""
+    p0, p1 = np.array(p0, float), np.array(p1, float); pts = []
+    for k in range(n + 1):
+        t = k / n; q = p0 + (p1 - p0) * t; q[1] -= sag * 4 * t * (1 - t); pts.append(q)
+    for a, b_ in zip(pts[:-1], pts[1:]):
+        e = b_ - a; L_ = float(np.linalg.norm(e))
+        cyl(m, tuple(a), tuple(e / L_), L_, r, n=4, col=(0.12, 0.12, 0.12), caps=False)
+
+
+def rduct(face, u0, u1, y0, y1, o, w=0.42, dp=0.34, col=(0.74, 0.76, 0.78)):
+    """각진 덕트 한 토막(세로면 u0=u1, 가로면 y0=y1) + 이음 띠."""
+    if abs(u1 - u0) < 1e-3:
+        fb(face, "metal_light", u0, (y0 + y1) / 2, o + dp / 2, w, y1 - y0, dp, col)
+        for k in range(int((y1 - y0) / 1.1)):
+            fb(face, "metal_light", u0, y0 + 0.55 + k * 1.1, o + dp / 2, w + 0.04, 0.05, dp + 0.04, (0.66, 0.68, 0.7))
+    else:
+        fb(face, "metal_light", (u0 + u1) / 2, y0, o + dp / 2, abs(u1 - u0) + w, w, dp, col)
+
+
+def round_duct(face, u, y0, y1, o, r=0.15):
+    """둥근 은색 덕트(세로) + 위아래 벽으로 꺾이는 팔꿈치."""
+    cyl("metal_light", face.P(u, y0, o + r + 0.03), (0, 1, 0), y1 - y0, r, n=12, col=(0.8, 0.81, 0.82))
+    for yy in (y0, y1):
+        cyl("metal_light", face.P(u, yy, 0.0), (face.n[0], 0, face.n[1]), o + 2 * r + 0.03, r * 0.9, n=12, col=(0.78, 0.79, 0.8))
+    for k in range(int((y1 - y0) / 1.0)):
+        cyl("metal_light", face.P(u, y0 + 0.5 + k * 1.0, o + r + 0.03), (0, 1, 0), 0.05, r + 0.02, n=12, col=(0.68, 0.69, 0.7))
+
+
+def gap_tall_wall(F, yb, yt, seed=7):
+    """높은 쪽 벽(사진 오른쪽): 덕트 둘(중간에 옆으로 꺾임), 둥근 덕트, 층마다 환기 갓 줄, 가는 배관, 계량기·팬 상자.
+    사람 머리 높이(2.2 m) 아래는 벽에서 0.38 m 안쪽만 차지 — 가운데 통로 남김."""
+    rr = random.Random(seed); L_ = F.L; h = yt - yb
+    du1, du2 = -L_ / 2 + 0.7, -L_ / 2 + 1.5
+    rduct(F, du1, du1, yb + 0.4, yb + h * 0.45, 0.0)                       # 덕트 1: 반쯤 올라가 옆으로 꺾임
+    rduct(F, du1, du1 + 0.6, yb + h * 0.45, yb + h * 0.45, 0.0)
+    rduct(F, du1 + 0.6, du1 + 0.6, yb + h * 0.45, yt - 0.6, 0.0)
+    rduct(F, du2 + 0.8, du2 + 0.8, yb + 2.4, yt - 1.2, 0.0, 0.36, 0.3)    # 덕트 2(위층부터)
+    fb(F, "metal_light", du2 + 0.8, yb + 2.4, 0.25, 0.6, 0.5, 0.5, (0.7, 0.72, 0.74))   # 덕트 2 아래 팬 상자(머리 위)
+    round_duct(F, L_ / 2 - 1.1, yb + 3.2, yt - 0.8, 0.02)
+    pipe_run(F, -L_ / 2 + 0.25, yb, yt - 0.2, 0.08, 0.035)
+    pipe_run(F, L_ / 2 - 0.35, yb, yt - 0.2, 0.08, 0.05, (0.8, 0.8, 0.78))
+    pipe_run(F, 0.2, yb + 2.3, yt - 0.3, 0.1, 0.03, (0.9, 0.9, 0.88))
+    round_duct(F, -0.35, yb + 2.6, yt - 2.0, 0.02, 0.12)
+    rduct(F, 0.9, 0.9, yb + 2.5, yb + 7.5, 0.0, 0.3, 0.26, (0.7, 0.72, 0.74))
+    NF = int(round(h / 2.85))
+    for k in range(1, NF):
+        yk = yb + k * 2.85
+        for u in (0.25, 0.6, 1.25, 1.6, L_ / 2 - 0.55):                      # 환기 갓 줄(층마다 두 단)
+            for dy in (1.2, 2.2):
+                if rr.random() < 0.7: vent_hood(F, u + rr.uniform(-0.08, 0.08), yk + dy + rr.uniform(-0.15, 0.15))
+        if k >= 2:                                                             # 위층 실외기(받침쇠)
+            uu = rr.choice((-0.9, 0.3, 1.9))
+            fb(F, "metal_fine", uu, yk + 0.18, 0.2, 0.85, 0.04, 0.4, (0.55, 0.56, 0.55)); ac_unit(F, uu, yk + 0.48, 0.03)
+        for e in range(2):                                                     # 작은 상자·배선함
+            fb(F, "plastic", rr.uniform(-L_ / 2 + 0.4, L_ / 2 - 0.4), yk + rr.uniform(0.4, 2.4), 0.06, 0.2, 0.26, 0.1, (0.84, 0.84, 0.8))
+        fb(F, "pipe", 0.0, yk + 0.1, 0.06, L_ - 0.6, 0.06, 0.06, (0.85, 0.84, 0.8))           # 가로 배관
+        if rr.random() < 0.5: fb(F, "metal_light", -0.4, yk + 1.3, 0.1, 0.3, 0.4, 0.18, (0.82, 0.82, 0.8))   # 점검 상자
+    # 땅 가까이: 계량기 줄, 빨간 가스관, 회색 상자
+    for e in range(3): fb(F, "plastic", 0.35 + e * 0.32, yb + 1.45, 0.07, 0.24, 0.32, 0.13, (0.86, 0.86, 0.84))
+    fb(F, "paint_metal", 0.2, yb + 0.25, 0.05, L_ - 1.8, 0.07, 0.07, (0.72, 0.2, 0.16))
+    fb(F, "metal_light", L_ / 2 - 0.6, yb + 0.6, 0.2, 0.7, 1.1, 0.38, (0.72, 0.74, 0.75))      # 배전 상자
+    hcol(F, -L_ / 2, L_ / 2, -0.1, 0.4, yb - 0.5, yb + 2.3)
+
+
+def gap_low_wall(F, yb, yt, seed=8):
+    """낮은 쪽 벽(사진 왼쪽): 철 받침에 실외기 2단, 벽 받침쇠 실외기, 지붕까지 사다리, 함석 처마·빗물관."""
+    rr = random.Random(seed); L_ = F.L
+    u0 = -L_ / 2 + 1.1                                                     # 실외기 받침 2단
+    def rack(uc, H_):
+        for e in (-0.5, 0.5):
+            for oo in (0.04, 0.4): fb(F, "metal_fine", uc + e, yb + H_ / 2, oo, 0.035, H_, 0.035, (0.55, 0.56, 0.55))
+        for j in range(int(H_ / 0.85) + 1): fb(F, "metal_fine", uc, yb + 0.05 + j * 0.85, 0.22, 1.05, 0.035, 0.42, (0.55, 0.56, 0.55))
+    rack(u0, 1.7)
+    ac_unit(F, u0, yb + 0.45, 0.02, big=True); ac_unit(F, u0, yb + 1.3, 0.02, big=True)
+    hcol(F, -L_ / 2, u0 + 1.75, -0.1, 0.42, yb - 0.5, yb + 2.6)
+    rack(u0 + 1.2, 2.6)                                                   # 오른쪽 받침 3단
+    for j in range(3): ac_unit(F, u0 + 1.2, yb + 0.35 + j * 0.85, 0.02, big=j == 0)
+    for k in (1, 2):
+        for u in (rr.uniform(-0.6, -0.1), 0.6, L_ / 2 - 1.2):
+            fb(F, "metal_fine", u, yb + k * 2.8 + 0.18, 0.2, 0.85, 0.04, 0.4, (0.55, 0.56, 0.55))
+            ac_unit(F, u, yb + k * 2.8 + 0.48, 0.03)
+    ladder(F, L_ / 2 - 0.45, yb + 2.4, yt + 0.9, 0.2)
+    fb(F, "tin_rust", 0, yt + 0.25, 0.3, L_ + 0.2, 0.04, 0.75, (0.7, 0.68, 0.64), rx=0.3)   # 처마(틈 위로 내민)
+    fb(F, "metal_light", 0, yt + 0.05, 0.66, L_ + 0.2, 0.08, 0.08, (0.6, 0.6, 0.6))          # 물받이
+    pipe_run(F, -L_ / 2 + 0.2, yb, yt, 0.62, 0.04, (0.6, 0.6, 0.58))
+    pipe_run(F, 0.9, yb, yt - 0.3, 0.06, 0.03, (0.85, 0.84, 0.8))
+    for e in range(2): fb(F, "plastic", 1.3 + e * 0.3, yb + 1.5, 0.07, 0.24, 0.32, 0.13, (0.86, 0.86, 0.84))
+
+
+def gap_through(b):
+    """lot 226 을 남북 둘로 갈라 가운데 동서로 지나가는 틈새. 북쪽: 6층 회색 콘크리트(덕트 벽), 남쪽: 3층 낡은 집(실외기 벽).
+    길 쪽(동)엔 작은 가게 셔터·빈 간판, 서쪽 골목길 쪽엔 창."""
+    P = np.array(b["p"], float); c = P.mean(0)
+    ax = (P[1] - P[0] + P[2] - P[3]) / 2; Ln = float(np.linalg.norm(ax)); ax = ax / Ln        # 남→북
+    cx = (P[0] - P[3] + P[1] - P[2]) / 2; Wd = float(np.linalg.norm(cx)); cx = cx / Wd        # 서→동
+    y0 = b["y"]; yb = y0 + 0.12; WA = 1.8; sa = -0.4
+    hx = Wd / 2 - 0.15
+    print(f"[gap] Ln={Ln:.2f} Wd={Wd:.2f} y0={y0:.2f} c={c.round(2)}")
+    blds = []
+    for side, NF, FH in ((1, 6, 2.85), (-1, 3, 2.8)):
+        a0, a1 = sa + side * WA / 2, side * (Ln / 2 - 0.1)
+        lo, hi = min(a0, a1), max(a0, a1); hu = (hi - lo) / 2
+        cc = c + ax * (lo + hi) / 2
+        F = faces_of(tuple(cc), tuple(ax), tuple(cx), hu, hx)                                 # 0:북 1:남 2:동 3:서
+        yt = yb + NF * FH
+        m, col = ("apt_conc", (0.74, 0.74, 0.72)) if side > 0 else ("plaster_3", (0.86, 0.84, 0.78))
+        fb(F[0], m, 0, (yb + yt) / 2, -hu, 2 * hx, yt - yb, 2 * hu, col)
+        fb(F[0], "stone_cut", 0, yb - 0.4, -hu, 2 * hx, 0.9, 2 * hu, (0.66, 0.66, 0.64))
+        hcol(F[0], -hx, hx, -2 * hu, 0, yb - 1, yt)
+        fb(F[0], m, 0, yt + 0.4, -0.08, 2 * hx, 0.8, 0.16, col)                               # 옥상 난간벽
+        for k in range(1, NF):                                                                # 동·서 창
+            for Fi in (F[2], F[3]): win_front(Fi, 0, yb + k * FH + 1.4, min(1.6, Fi.L - 1.2), 1.1, side < 0)
+        for k in range(1, NF):
+            if side > 0: win_front(F[0], 0.6, yb + k * FH + 1.4, 1.2, 1.0, False)
+        fe = F[2]                                                                             # 동(큰길) 1층
+        if side > 0:
+            storefront(fe, -fe.L / 2 + 0.4, fe.L / 2 - 0.4, yb, 2.3, (0.3, 0.3, 0.3), lit=(1.25, 1.1, 0.9))
+            blank_sign(fe, 0, yb + 2.7, 0.12, fe.L - 0.6, 0.6, (0.92, 0.9, 0.84))
+        else:
+            fb(fe, "shutter", 0, yb + 1.15, 0.03, fe.L - 0.6, 2.3, 0.05, (0.72, 0.72, 0.7))
+            fb(fe, "cloth", 0, yb + 2.5, 0.35, fe.L - 0.3, 0.04, 0.65, (0.3, 0.42, 0.55), rx=0.3)
+        blds.append((F, yt))
+    (FN, ytN), (FS, ytS) = blds
+    gap_tall_wall(FN[1], yb, ytN)                                                             # 북 건물의 남쪽 벽 = 틈 높은 벽
+    gap_low_wall(FS[0], yb, ytS)                                                              # 남 건물의 북쪽 벽
+    alley_clutter(FS[3], yb, 3, 2.8, 0.6, seed=2261)                                          # 남쪽 집 서쪽(226·230 사이 막다른 틈)
+    # 바닥: 콘크리트 + 가운데 배수 뚜껑 줄, 어귀 낮은 턱
+    G0 = mkface(tuple(c + ax * sa), tuple(ax), Wd)                                            # u: 동서(t), o: 남북
+    fb(G0, "concrete", 0, y0 + 0.04, 0, Wd + 0.6, 0.08, WA, (0.62, 0.62, 0.6))
+    fb(G0, "metal_fine_dark", 0, y0 + 0.085, 0.15, Wd, 0.01, 0.22, (0.3, 0.3, 0.3))
+    # 머리 위 전선: 틈을 가로지르는 것 + 길게 따라가는 것
+    rr = random.Random(226)
+    for k in range(9):
+        u = rr.uniform(-Wd / 2 + 0.4, Wd / 2 - 0.4); y1 = yb + rr.uniform(3.0, 10.0)
+        cable(G0.P(u, y1, -WA / 2), G0.P(u + rr.uniform(-1.2, 1.2), y1 + rr.uniform(-0.8, 1.5), WA / 2), rr.uniform(0.15, 0.5))
+    for k in range(3):
+        o = rr.uniform(-0.6, 0.6); y1 = yb + 3.0 + k * 0.9
+        cable(G0.P(-Wd / 2 - 0.5, y1 + 0.6, o), G0.P(Wd / 2 + 0.5, y1, o + rr.uniform(-0.3, 0.3)), 0.7 + k * 0.2)
+    HERO_LIGHTS.append(dict(pos=list(G0.P(0.5, yb + 2.6, 0.5)), color="#ffe2b0", range=3.0, energy=0.45, shadow=False))
+    fb(G0, "lamp", 0.5, yb + 2.75, 0.75, 0.12, 0.08, 0.12, (1.4, 1.3, 1.1))                  # 맨 전구 갓
+    HERO_POLY.append(_grow(b["p"], 0.15))
