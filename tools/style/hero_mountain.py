@@ -559,8 +559,100 @@ def mtn_trails_and_forest():
     print(f"[mountain] forest maze built: trees={ntrees}, bamboos={len(bamboos)}, props={nprops}")
 
 
+# ------------------------------------------------------------------ 5. 고속도로 서쪽 산 터널 갱구 (朝霧トンネル, -179.5, 59.06)
+def mtn_highway_tunnel():
+    """東の高架(폭 17m, 상판 y=24.59m)가 서쪽 확장 산자락으로 빨려 들어가는 일본 고속도로 쌍굴 산악 터널(朝霧トンネル).
+    o=+0.5..-2.3 구간은 자연 지형이 24.59m 아래여서 잔디 침범 없이 2.8m 깊이의 어두운 내부·제트팬·나트륨등이 온전히 보이고,
+    갱구 위·양옆은 흙·잔디 언덕과 삼나무 16그루로 뒤쪽 산 능선과 한 덩어리로 이어짐."""
+    F = mkface((-179.50, 59.06), (0.87131, -0.49074), 1.0)
+    YR = 24.59                                                                                  # 고속도로 노면 높이
+    YB = 22.19                                                                                  # 상판 하면 높이
+    CONC = (0.64, 0.64, 0.61)
+    CONC_DK = (0.50, 0.50, 0.48)
+
+    # ---- A. 하부 콘크리트 교대(橋台) + 좌우 경사 날개 옹벽(翼壁)
+    fb(F, "concrete", 0.0, (11.5 + YR) * 0.5, -1.6, 22.8, YR - 11.5, 4.2, CONC_DK)              # 상판 아래 든든한 교대
+    for su in (-1, 1):
+        # 좌우 외벽 기둥(폭 3.0m) + 3단 경사 날개 옹벽(산비탈에 깊숙이 꽂힘)
+        fb(F, "concrete", su * 9.8, 28.4, -1.0, 3.0, 8.2, 3.2, CONC)
+        fb(F, "concrete", su * 12.6, 26.8, -1.8, 2.8, 12.6, 4.4, CONC_DK)
+        fb(F, "concrete", su * 15.6, 25.0, -2.8, 3.4, 13.0, 5.4, CONC_DK)
+        fb(F, "concrete", su * 18.8, 23.0, -4.0, 3.6, 12.0, 6.2, CONC_DK)
+        # 갱구 정면 수직 필라스터 리브(일본 터널 갱구 특유의 묵직한 콘크리트 요철)
+        fb(F, "concrete", su * 10.6, 28.8, 0.68, 1.1, 10.4, 0.55, (0.70, 0.70, 0.67))
+
+    # ---- B. 중앙 분리 콘크리트 기둥(u = -0.9..+0.9) + 노랑/검정 충돌방지 경고판
+    fb(F, "concrete", 0.0, 28.0, -0.9, 1.8, 7.0, 3.0, CONC)
+    fb(F, "paint_metal", 0.0, 26.2, 0.63, 1.15, 1.85, 0.06, (0.94, 0.78, 0.14))                 # 노란 충격흡수 경고판
+    for sy_ in (25.65, 26.20, 26.75):
+        fb(F, "metal_dark", 0.0, sy_, 0.67, 1.05, 0.18, 0.03, (0.16, 0.16, 0.17))               # 검정 가로 띠
+    fb(F, "sign", 0.0, 27.65, 0.64, 0.72, 0.42, 0.05, (0.12, 0.52, 0.28))                       # 녹색 방향 반사표지
+
+    # ---- C. 상부 갱구 이마(파사드 벽) + 처마 띠 + 朝霧トンネル 명판(decal 49!)
+    fb(F, "concrete", 0.0, 32.35, -1.0, 23.0, 3.2, 3.2, CONC)                                   # 이마 벽(y=30.75..33.95)
+    fb(F, "concrete", 0.0, 34.05, 0.15, 23.6, 0.75, 2.2, (0.72, 0.72, 0.69))                    # 상단 돌출 처마 띠
+    fb(F, "metal_dark", 0.0, 32.35, 0.62, 6.24, 1.66, 0.08, (0.20, 0.24, 0.22))                 # 명판 금속 테두리
+    decal("hero", F.P(0.0, 32.35, 0.675), 6.00, 1.50, rot(F.yaw), 49)                           # 朝霧トンネル 延長 840m!
+
+    # ---- D. 쌍굴(상행 u=-4.6, 하행 u=+4.6, 각 폭 7.4m × 높이 6.1m) 반원 아치 + 제트팬 + 주황 나트륨등 + 암흑 배경막
+    for uc in (-4.6, 4.6):
+        # 아치 상단 코너 메우기(spandrel) + 둥근 콘크리트 아치 쐐기 7분할
+        fb(F, "concrete", uc - 2.95, 30.25, -1.0, 1.65, 1.65, 3.1, CONC)
+        fb(F, "concrete", uc + 2.95, 30.25, -1.0, 1.65, 1.65, 3.1, CONC)
+        rad_a = 3.70
+        for k_ in range(7):
+            a0 = math.radians(15 + k_ * 25.0)
+            a1 = math.radians(15 + (k_ + 1) * 25.0)
+            am = 0.5 * (a0 + a1)
+            au = uc + math.cos(am) * (rad_a + 0.35)
+            ay = (YR + 2.75) + math.sin(am) * (rad_a * 0.88 + 0.30)
+            rr_a = F.r @ Matrix.Rotation(am - math.pi * 0.5, 3, 'Z')
+            box("concrete", F.P(au, ay, -1.0), (1.75, 0.75, 3.15), rr_a, (0.58, 0.58, 0.55))
+        # 아치 정면 콘크리트 테두리 링
+        for k_ in range(9):
+            am = math.radians(10 + k_ * 20.0)
+            au = uc + math.cos(am) * (rad_a + 0.15)
+            ay = (YR + 2.75) + math.sin(am) * (rad_a * 0.88 + 0.15)
+            rr_a = F.r @ Matrix.Rotation(am - math.pi * 0.5, 3, 'Z')
+            box("concrete", F.P(au, ay, 0.62), (1.40, 0.42, 0.32), rr_a, (0.72, 0.72, 0.69))
+        # 내부 양쪽 점검 보도 턱
+        for du_ in (-3.35, 3.35):
+            fb(F, "concrete", uc + du_, YR + 0.38, -1.1, 0.65, 0.76, 2.8, CONC_DK)
+        # 천장 제트팬(ジェットファン) 2기
+        for du_ in (-1.35, 1.35):
+            cyl("metal_light", F.P(uc + du_, YR + 5.25, -0.35), (-F.n[0], 0.0, -F.n[1]), 1.45, 0.34, n=10, col=(0.56, 0.58, 0.60))
+            fb(F, "metal_dark", uc + du_, YR + 5.70, -1.05, 0.12, 0.45, 0.12)
+        # 양쪽 아치 어깨 주황색 나트륨 터널등(lamp) + 따뜻한 오렌지 광원!
+        for du_ in (-2.55, 2.55):
+            for do_ in (-0.45, -1.55):
+                fb(F, "lamp", uc + du_, YR + 4.45, do_, 0.22, 0.16, 0.72, (1.0, 0.62, 0.22))
+        lp = F.P(uc, YR + 4.2, -1.0)
+        HERO_LIGHTS.append(dict(pos=[lp[0], lp[1], lp[2]], color="#ff9c3a", range=14.0, energy=1.6, shadow=False))
+        # 터널 내부 칠흑 마감막(o = -2.25, 자연 지형이 24.59m로 올라오기 직전!)
+        fb(F, "interior", uc, YR + 3.25, -2.28, 7.6, 6.6, 0.18)
+
+    # ---- E. 터널 지붕 위·뒤쪽 산자락 봉합(갱구 이마 o=+0.68 뒤 o<=-3.2 부터 시작해 명판 가림 0%!)
+    for do_, y_top, sd_ in ((-7.2, 37.8, 4101), (-11.0, 40.0, 4102), (-15.0, 42.5, 4103)):
+        for su_ in (-9.0, 0.0, 9.0):
+            p_ = F.P(su_, y_top - 2.2, do_)
+            blob("grass", p_, (8.0, 3.6, 4.2), sub=2, rough=0.28, seed=sd_ + int(su_), col=(0.36, 0.50, 0.29))
+    # 갱구 상단 뒤 암반 노출 바위 몇 개(처마 뒤쪽 o=-3.8)
+    for su_, do_, sd_ in ((-10.5, -3.8, 4120), (10.5, -3.8, 4121), (-4.0, -4.4, 4122), (4.5, -4.4, 4123)):
+        blob("stone", F.P(su_, 35.4, do_), (2.2, 1.4, 1.8), sub=1, rough=0.36, seed=sd_, col=(0.40, 0.44, 0.37))
+    # 갱구 바로 위·양옆 산자락 삼나무 16그루(고속도로가 울창한 숲속 산으로 빨려 들어가는 풍경!)
+    rr_t = random.Random(4200)
+    for k_ in range(16):
+        tu_ = rr_t.uniform(-16.5, 16.5)
+        to_ = rr_t.uniform(-4.8, -14.5)
+        tp = F.P(tu_, 0.0, to_)
+        ty_ = max(hg(tp[0], tp[2]), 34.6 + (-to_ - 4.0) * 0.45) if abs(tu_) < 12.5 else hg(tp[0], tp[2])
+        _mtn_cedar_lite(tp[0], tp[2], ty_, h=rr_t.uniform(12.5, 17.5), rad=rr_t.uniform(2.0, 2.7), seed=4300 + k_)
+
+    print("[mountain] expressway twin-bore tunnel (朝霧トンネル) built at (-179.5, 59.06) y_road=24.59")
+
+
 def mountain_build():
-    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest):
+    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel):
         try:
             fn()
         except Exception as ex:
