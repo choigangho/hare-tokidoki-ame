@@ -1,0 +1,95 @@
+# 맑음, 때때로 비 — 작업 규칙(에이전트 인계용)
+
+Godot 4.7 포팅 작업을 이어받는 에이전트(agy·Claude 등)가 먼저 읽는 문서. 큰 계획은 `PLAN.md`, 걷기 설계는 `world/DESIGN_WALK.md`·`world/LAYOUT.md`.
+지금까지 한 일은 `git log`(커밋 메시지가 자세함)로 확인.
+
+## 0. 꼭 지킬 것
+
+- **원작 IP·실존 브랜드 금지**(간판·회사 이름·로고는 지어내거나 비움), **보안 설정 약화 금지**, **다운로드·새 외부 계정 등은 사용자에게 먼저 물어볼 것.**
+- 사용자에게는 **짧고 쉬운 한국어**로 보고. 일본어 용어는 괄호 안에(예: 대합소(待合所)). 보고 끝에 **반대 의견**(위험·아쉬운 점·대안)을 꼭 넣고, **질문 + 고를 것**으로 마무리(사용자는 원격으로 폰에서 따라옴).
+- 구역 하나를 끝낼 때마다: 검사 통과 → 커밋 → 푸시(아래 6절). 사용자는 매번 푸시해도 된다고 허락해 둠. 날짜 되돌리기(backdate) 금지.
+- 사용자 이메일 등 개인 정보는 외부로 보내지 않음.
+
+## 1. 작업 순서(구역)
+
+역 앞 로터리 → 상점가 → 사진관·옛 국도(旧街道)·주택가·고가 아래 → **학교(지학실 포함)** → 신사 → 스토리/인물/오디오 이식.
+
+한 번에 구역 하나: 만들거나 고치고 → 그 구역의 샷·걷기 경로를 `tools/specs/town9_views.json` 에 추가 → `tools/check.sh` 로 검사 → **시트 그림을 직접 보고** 문제 고침 → 통과하면 커밋·푸시.
+
+## 2. 지금 상태(2026-12-03, 커밋 77c1d86 기준)
+
+끝난 것: 역 앞 아케이드(1965), 아케이드 가게 앞 채우기, 틈새 골목, 사진관(柳瀬写真館)·宿場 길가, **버스길·정류장·택시·주차·자전거**(마지막 작업).
+- 버스 노선: 旧街道 → `駅前東通り`(5.5 m, 로터리 ↔ 가도 동쪽 x≈118) → 로터리(좌측통행, 시계 방향).
+- 로터리 중심 (108.4, -45.7), 타원 반지름 (9.5, 5.5), 길 폭 4.5.
+
+남은 일(추천 순서):
+1. **학교 구역**(지학실 포함). 학교 땅 z 125~235, x 22~158. 정문 (91,125), 동문 (150,125), 정문 園路 x=91, 운동장① x135~159·z127~153, 운동장② x22~86, 숲 x111~135. 자전거 보관소(x 95.5~108.5, z 129.5~150.5)와 교직원 주차(x 143~148.4, z 129~139)는 이미 있음. 예전 스펙 `tools/specs/school.json`·`school_wing.json` 이 있음(어느 장면용인지 먼저 확인).
+2. 신사 → 3. 스토리/인물/오디오.
+4. 주택가·고가 아래가 다 됐는지는 `git log` 로 확인하고, 덜 됐으면 학교 전에 할지 사용자에게 물어볼 것.
+
+지난 작업에서 남은 아쉬운 점(반대 의견으로 보고했던 것):
+- 기계식 주차 건물(아케이드 뒷길, 앞면 가운데 (99.2,-26.05)) 1층 입구 앞에 녹슨 전봇대 하나. `_block()` 으로 막아도 안 빠짐 → 다른 단계(Godot 쪽 또는 다른 생성기)에서 세우는 것 같음. 원인 미확인.
+- 코인 주차(역 북쪽 (107.6,-119.8))는 땅이 좁아 통로를 땅 밖으로 3 m 넓힘.
+- 샷 v66 은 옆 가게 검은 유리가 화면을 많이 가림.
+- 東通り 꺾인 곳 필지 하나가 길에 0.22 m 걸침.
+
+## 3. 파이프라인과 명령(저장소 루트에서, 셸은 zsh)
+
+| 단계 | 명령 | 결과 |
+|---|---|---|
+| 설계도(길·필지) | `python3 tools/plan/town_v9.py docs/design/plan v9z` | `docs/design/plan/plan_v9z.json` 등 |
+| Godot 데이터로 | `python3 tools/plan/export_godot.py docs/design/plan v9z` | `world/town9/data/{town,detail,height}_v9z.*` |
+| 손으로 짓는 소품·집(Blender) | `blender -b -P tools/style/build_town9_detail.py -- "$PWD/world/town9/data" v9z "$PWD/assets/town9/town9_detail.glb" < /dev/null > /tmp/build.log 2>&1` (약 1분) | `assets/town9/town9_detail.glb`(커밋 안 함, 337 MB), `world/town9/data/hero_v9z.json` |
+| 간판 그림판 | `python3 tools/style/bake_hero.py hero_signs` | `assets/textures/gen/p_atlas_hero_Color.png` |
+| 검사 | `tools/check.sh world/town9/Town9View.tscn tools/specs/town9_views.json <출력폴더>` | `<출력폴더>/sheet.png`, `report.txt`, 줄마다 `PASS/FAIL` |
+| 검사(넓은 샷) | `tools/check.sh world/town9/Town9View.tscn tools/specs/town9.json <출력폴더>` | 같음 |
+
+- 빌드 뒤 `grep -c WROTE /tmp/build.log` 가 1 이어야 하고, `Traceback` 이 없어야 함. 소품 함수는 `[transit]` 같은 꼬리표로 print 함(자리 건너뜀도 여기 나옴).
+- 설계도는 **결정적**(같은 입력 → 같은 출력). 길을 바꾸면 그 근처 필지만 바뀜.
+- 잠깐 쓰는 검사 스펙은 `tools/specs/_n.json` 에 쓰고 **커밋 전에 지움**.
+- 출력 폴더는 저장소 밖(예: `/tmp/chk_xxx`)에.
+
+### 샷·걷기 경로 형식(`town9_views.json`)
+
+- 샷: `{"name": "v77_이름", "pos": [x, y, z], "yaw": 도, "pitch": 도}`. y = 땅높이 + 1.6 정도. `yaw = degrees(atan2(-(tx-x), -(tz-z)))` (목표점 (tx,tz)를 봄).
+- 걷기: `{"name", "start": [x,y,z], "points": [[x,y,z],...], "tol": 0.6, "timeout": 25, "run": false}`. y = 땅높이 + 1.0.
+- 땅높이: `world/town9/data/height_v9z.npy`(1 m 격자, 원점은 `detail_v9z.json` 의 `x0`,`z0`) 쌍선형 보간.
+- 이름 번호는 마지막(v76) 다음부터. 좌표계: x 동(+), z 남(+), 위에서 내려다본 샷은 `pitch -89, yaw 0`(화면 위 = 북).
+- **카메라가 벽 안에 들어가기 쉬움**(길 폭 6 m 안팎). 시트를 보고 벽만 보이면 옮길 것.
+
+### fps 판정
+
+`min_fps` 30 은 이 맥에서 부하에 따라 크게 흔들림(같은 장면이 8↔24, 18↔31). FAIL 이 나면 그 샷만 `_n.json` 으로 두 번 다시 돌려 보고, 바꾼 곳과 먼 샷도 같이 떨어지면 소음으로 판단. 진짜 느려졌는지는 tris·draws 숫자를 비교.
+
+## 4. 코드 구조
+
+- `tools/style/build_town9_detail.py`: 집·석축·전봇대 등 전체 생성. 맨 앞에서 `hero_shops.py` 를 exec 하고, 그것이 차례로 `hero_mansion.py`, `hero_city.py`, `hero_studio.py`, `hero_transit.py` 를 exec(**전역 공유**, import 아님).
+- 공통 도구는 `tools/style/vlib.py`(`from vlib import *`): `prim`, `box`, `cyl`, `blob`, `decal`, `roof_gable`, `window`, `rot`, `ATLAS`, `BOXF`, `G`(게임 → 블렌더 좌표).
+- 면(Face): `mkface((cx, cz), (nx, nz), L)` → `F.P(u, y, o)` = 면 가운데에서 가로 u, **절대 높이 y**, 바깥(법선 쪽) o. `fb(F, 재질, u, y, o, 가로, 높이, 두께, 색)` = 면 기준 상자. `hcol(F, u0, u1, o0, o1, y0, y1)` = 걷기 충돌 상자.
+- **HERO(손으로 지은 집)**: `hero_shops.py` 의 `HERO = {(필지 중심 x, z): 함수}`. 필지 중심이 **1.5 m 안**이어야 붙음 → 설계도를 다시 뽑아 필지가 움직이면 키를 고칠 것. `HERO_POLY` = Godot 설계도 덩어리(bld_*)를 지울 땅, `HERO_COL` = 충돌, `HERO_LIGHTS` = 불빛, `HERO_USE` = 여닫는 문. Godot 쪽 자르기는 `world/town9/Town9.gd` 의 `_hero_cut`.
+- 틈새 골목은 `hero_city.py` 의 `gap_trim` 이 **자동으로** 이웃 필지 쌍을 찾음 → 필지가 움직이면 틈 위치도 움직임(걷기 경로 `틈새_*` 를 새 자리로 옮겨야 할 수 있음).
+- 잡소품(전봇대 등)이 자리를 피하게 하려면 `hero_transit.py` 의 `_block(네 점)` (in_bldg 에 넣음).
+- 간판 그림판 `decal("hero", 중심, 폭, 높이, rot(yaw), 칸번호)`, 아틀라스는 **2열 × 10줄(512×128 칸)**:
+  0 松尾茶舗, 1 御茶, 2 차림표, 3 品書き, 4 달력, 5 柳瀬写真館, 6 記念撮影, 7 세피아 사진, 8 버스 둥근 판 넷(駅前·駅入口·本陣前·東町), 9 정사각 넷(時刻表·P·TAXI·空車), 10 タクシーのりば, 11 月極駐車場, 12 코인 주차 요금, 13 駐輪場, 14 自転車置場, 15 버스 행선판, 16 정사각 넷(1年·2年·3年·職員), 17 一般車 乗降場, 18 バスのりば, 19 公衆電話.
+  정사각 칸 일부는 `dsub(..., 칸, k)`, 둥근 판은 `ddisc`(hero_transit.py). 칸을 늘리면 `bake_hero.py` 의 rows 와 `vlib.py` 의 `ATLAS["hero"]` 를 같이 바꿈.
+- 재질 이름은 Godot `world/common/StyleC.gd` 에 있어야 함(`BASE` 색 + `_make` 의 `match`, 또는 `PBR` 표). 새 재질은 거기 추가.
+
+## 5. 함정(겪은 것)
+
+- zsh 는 `$FILES` 를 낱말로 안 나눔 → 파일 목록은 배열 `FILES=(a b c)` 로.
+- `hero_city.py` 안에서 `D` 는 지역 변수(깊이)와 겹침 → 전역 데이터는 `globals()["D"]`.
+- `interior` 재질은 아주 어두움(0.07) → 열린 가게 안은 plaster·선반·불빛으로.
+- `paint_metal` 은 녹 얼룩 무늬 → 매끈한 칠(차 등)은 `car_paint`.
+- `concrete_pole` 은 녹슨 쇠처럼 보임.
+- 그림판 색 지정은 0~1 실수(bake_signs.fit_text).
+- matplotlib 로 지도 그릴 때 한글·일본어 글꼴: `plt.rcParams['font.family'] = ['AppleGothic', 'Hiragino Sans']`.
+- 위에서 내려다본 샷은 읽기 어려움 → 설계도 JSON(`plan_v9z.json` 의 roads/buildings/fills/reserved)으로 평면도를 그려 자리를 정하는 게 빠름.
+
+## 6. 커밋·푸시
+
+1. `tools/specs/_n.json` 지우기. `git status` 로 확인.
+2. 바꾼 파일만 **하나하나 지정해서** `git add -- 파일들`(`git add -A` 금지. `docs/shots/` 는 사용자 것이라 건드리지 않음).
+3. 비밀값(키·토큰)과 큰 파일(수십 MB↑, 특히 `*.glb`)이 없는지 확인.
+4. `git fetch origin` 후 `git rev-list --left-right --count HEAD...origin/main` 이 `0 0` 또는 `N 0` 이 아니면(main 이 갈라졌으면) **멈추고 사용자에게 물어봄**.
+5. 커밋 메시지는 한국어로 자세히(무엇을 어디에, 샷 번호, 걷기 경로 이름). 예: `git log -3` 참고.
+6. `git push origin HEAD:main && git push origin HEAD` (작업 가지 `town-v9-godot`).
