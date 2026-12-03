@@ -253,29 +253,71 @@ def school_hall(b):
     print("[school] hall built")
 
 
-# ------------------------------------------------------------------ 2. 본관 일반교실동 (x 69..104, z 168..190)
+# ------------------------------------------------------------------ 2. 본관 일반교실동 (x 69..104, z 168..190) + 옥상 개방
 def school_main(b):
-    """3층 RC 일반교실동. 2F 남쪽 복도(안뜰 조망) + 동쪽 통로(2F 구름다리 연결) 걸어 다님. 북쪽 정면에 교명·시계."""
+    """3층 RC 일반교실동. 2F 남쪽 복도(안뜰 조망) + 동쪽 통로(2F 구름다리 연결) + 3F 동쪽 계단실(3F 구름다리 ↔ 옥상 탑옥 ↔ 본관 옥상 개방!)."""
     x0, x1, z0, z1 = 69.0, 104.0, 168.0, 190.0
     HERO_POLY.append(_grow(b["p"], 0.15))
-    # 1F 전체 덩어리(닫힌 교실) + 2F 북쪽 교실 덩어리(x 69..100.4, z 168..186.0) + 3F 전체(동쪽 옥상 구름다리 출입구 남김)
+    # 1F 전체 덩어리 + 2F 북쪽 교실 덩어리(x 69..100.4, z 168..186.0) + 3F 서쪽 교실 덩어리(x 69..97.4, z 168..190)
     sbox("plaster_3", x0, x1, S0 - 0.4, SY2, z0, z1, SCH_W)                                     # 1F
     scol(x0, x1, S0 - 0.4, SY2, z0, z1)
     sbox("plaster_3", x0, 100.4, SY2, SY3, z0, 186.0, SCH_W)                                    # 2F 교실 덩어리
     scol(x0, 100.4, SY2, SY3, z0, 186.0)
-    sbox("plaster_3", x0, 100.4, SY3, SYR, z0, z1, SCH_W)                                       # 3F 서쪽~중간
-    scol(x0, 100.4, SY3, SYR, z0, z1)
-    sbox("plaster_3", 100.4, x1, SY3, SYR, z0, 169.8, SCH_W)                                    # 3F 동쪽 구름다리 옆(북)
-    scol(100.4, x1, SY3, SYR, z0, 169.8)
-    sbox("plaster_3", 100.4, x1, SY3, SYR, 174.2, z1, SCH_W)                                    # 3F 동쪽 구름다리 옆(남)
-    scol(100.4, x1, SY3, SYR, 174.2, z1)
-    sbox("plaster_3", 100.4, x1, SY3 + 2.8, SYR, 169.8, 174.2, SCH_W)                           # 3F 동쪽 출입구 상인방
-    sbox("terrazzo", 100.4, x1, SY3 - 0.12, SY3 + 0.02, 169.8, 174.2, SCH_F)                    # 3F 구름다리 끝 현관 바닥
-    scol(100.4, x1, SY3 - 0.12, SY3 + 0.02, 169.8, 174.2, "concrete")
-    sbox("glass", 100.42, 100.5, SY3, SY3 + 2.6, 170.3, 173.7)                                  # 3F 끝 유리문(닫힘)
-    for mz in (170.3, 171.98, 173.7): sbox("metal_dark", 100.45, 100.56, SY3, SY3 + 2.6, mz - 0.04, mz + 0.04, SCH_GRN)
-    for my in (SY3 + 0.04, SY3 + 1.05, SY3 + 2.58): sbox("metal_dark", 100.45, 100.56, my - 0.04, my + 0.04, 170.3, 173.7, SCH_GRN)
-    dsub((100.58, SY3 + 2.95, 172.0), 0.45, 0.45, rot(math.pi / 2), 26, 3)                      # 3F 표지
+    sbox("plaster_3", x0, 97.4, SY3, SYR, z0, z1, SCH_W)                                        # 3F 서쪽~중간 교실 덩어리
+    scol(x0, 97.4, SY3, SYR, z0, z1)
+    sbox("plaster_3", 97.4, x1, SY3, SYR, z0, 169.8, SCH_W)                                     # 3F 동쪽 계단실 북쪽 벽체
+    scol(97.4, x1, SY3, SYR, z0, 169.8)
+    sbox("plaster_3", 97.4, x1, SY3, SYR, 182.2, z1, SCH_W)                                     # 3F 동쪽 계단실 남쪽 벽체
+    scol(97.4, x1, SY3, SYR, 182.2, z1)
+    # ---- 3F 동쪽 계단실 (x 97.4..104.0, z 169.8..182.2: 3F 옥상 구름다리 34.6 → 중참 36.5 → 옥상 탑옥 38.4!)
+    # 3F 바닥(구름다리 진입 참 + 계단실 아래)
+    sbox("terrazzo", 97.4, x1, SY3 - 0.14, SY3 + 0.02, 169.8, 182.2, SCH_F)
+    scol(97.4, x1, SY3 - 0.14, SY3 + 0.02, 169.8, 182.2, "concrete")
+    # 3F 동쪽 바깥벽(x = 104.0): 3F 구름다리 입구(z 170.2..173.8) 열림 + 계단실 채광창(z 175.4..181.0)
+    swall_x("plaster_3", x1 - 0.1, 0.2, 169.8, 182.2, SY3, SYR,
+            holes=[(170.2, 173.8, SY3, SY3 + 2.8), (175.4, 181.0, SY3 + 1.0, SYR - 0.5)], col=SCH_W)
+    sbox("glass_clear", x1 - 0.11, x1 - 0.09, SY3 + 1.0, SYR - 0.5, 175.4, 181.0)
+    dsub((104.04, SY3 + 3.05, 172.0), 0.48, 0.48, rot(math.pi / 2), 26, 3)                      # 3F 표지(구름다리 쪽 동향 정면!)
+    # 꺾인 계단 1줄기(동쪽 줄 x 100.7..103.8, z 174.6 → 179.8, y 34.60 → 36.50) + 중참 + 2줄기(서쪽 줄 x 97.5..100.4, z 179.8 → 174.6, y 36.50 → 38.40)
+    ym_ = SY3 + 1.90
+    ns_ = 11; dz_ = (179.8 - 174.6) / ns_; dy_ = 1.90 / ns_
+    for k_ in range(ns_):
+        za = 174.6 + k_ * dz_; zb = za + dz_ + 0.02; yt = SY3 + (k_ + 1) * dy_
+        sbox("concrete", 100.7, 103.8, yt - dy_ - 0.16, yt, za, zb, (0.76, 0.75, 0.72))
+    sramp_z(100.7, 103.8, 174.6, 179.8, SY3 - 0.25, ym_ - 0.25, SY3, ym_, "concrete")
+    sbox("terrazzo", 97.5, 103.8, ym_ - 0.16, ym_, 179.8, 182.1, SCH_F)                         # 중참(y 36.50)
+    scol(97.5, 103.8, ym_ - 0.16, ym_, 179.8, 182.1, "concrete")
+    for k_ in range(ns_):
+        zb = 179.8 - k_ * dz_; za = zb - dz_ - 0.02; yt = ym_ + (k_ + 1) * dy_
+        sbox("concrete", 97.5, 100.4, yt - dy_ - 0.16, yt, za, zb, (0.76, 0.75, 0.72))
+    sramp_z(97.5, 100.4, 174.6, 179.8, SYR - 0.25, ym_ - 0.25, SYR, ym_, "concrete")
+    sbox("plaster_3", 100.44, 100.68, SY3, SYR + 0.95, 174.6, 179.8, SCH_IN)                    # 계단 중앙 칸막이 벽
+    scol(100.44, 100.68, SY3, SYR + 0.95, 174.6, 179.8)
+    _pipe_rail((100.75, SY3, 174.6), (100.75, ym_, 179.8), h=0.9)
+    _pipe_rail((100.35, ym_, 179.8), (100.35, SYR, 174.6), h=0.9)
+    # 계단실 위 옥상 탑옥(屋上塔屋, x 97.2..104.0, z 170.0..182.2, y SYR..SYR+3.05) + 옥상 문(HingeDoor)!
+    sbox("terrazzo", 97.4, 100.6, SYR - 0.16, SYR + 0.02, 170.0, 174.6, SCH_F)                  # 탑옥 출구 참(y 38.40)
+    scol(97.4, 100.6, SYR - 0.16, SYR + 0.02, 170.0, 174.6, "concrete")
+    sbox("plaster_3", 100.6, 103.9, SYR - 0.16, SYR + 0.02, 170.0, 174.6, SCH_W)                # 3F 입구 위 천장/탑옥 바닥
+    scol(100.6, 103.9, SYR - 0.16, SYR + 0.02, 170.0, 174.6, "concrete")
+    _pipe_rail((100.6, SYR, 174.5), (103.7, SYR, 174.5), h=1.05)                                # 계단 구멍 추락 방지 난간
+    scol(100.6, 103.8, SYR, SYR + 1.05, 174.4, 174.65)
+    swall_z("plaster_3", 170.0, 0.2, 97.2, 104.0, SYR, SYR + 3.05, col=SCH_W)                   # 탑옥 북벽
+    swall_z("plaster_3", 182.2, 0.2, 97.2, 104.0, SYR, SYR + 3.05, col=SCH_W)                   # 탑옥 남벽
+    swall_x("plaster_3", 103.9, 0.2, 170.0, 182.2, SYR, SYR + 3.05,
+            holes=[(175.4, 180.6, SYR + 0.9, SYR + 2.3)], col=SCH_W)                            # 탑옥 동벽 + 창
+    sbox("glass_clear", 103.89, 103.91, SYR + 0.9, SYR + 2.3, 175.4, 180.6)
+    swall_x("plaster_3", 97.3, 0.2, 170.0, 182.2, SYR, SYR + 3.05,
+            holes=[(171.2, 172.8, SYR, SYR + 2.25)], col=SCH_W)                                 # 탑옥 서벽(옥상 출입구!)
+    sbox("concrete", 96.9, 104.2, SYR + 3.05, SYR + 3.28, 169.7, 182.5, SCH_C)                  # 탑옥 지붕 슬래브
+    sbox("concrete", 96.2, 97.3, SYR + 2.32, SYR + 2.46, 170.8, 173.2, SCH_C)                   # 옥상 문 위 작은 차양
+    _suse("hinge", "school_roof_door", (97.25, SYR + 0.02, 171.25), 0.0, 1.0,
+          w=1.50, h=2.18, thick=0.06, mat="metal_dark", col=(0.32, 0.40, 0.36),
+          toward=(-1.0, 0.0, 0.0), angle=1.55, snd="metal", state=True)                         # 열리는 철제 옥상 문!
+    dsub((97.18, SYR + 1.65, 173.45), 0.44, 0.44, rot(-math.pi / 2), 27, 2)                     # 屋上 표지
+    dsub((97.42, SYR + 1.65, 173.45), 0.44, 0.44, rot(math.pi / 2), 27, 2)                      # 탑옥 안쪽 屋上 표지
+    for lp in ((102.2, SY3 + 3.4, 172.2), (100.5, SYR + 2.6, 178.0), (96.7, SYR + 2.2, 172.0)):
+        HERO_LIGHTS.append(dict(pos=list(lp), color="#eef4ff", range=8.0, energy=0.95, shadow=False))
     # 2F 복도 바닥 & 천장: 남쪽 복도(x 69..104, z 186.0..190.0) + 동쪽 통로(x 100.4..104.0, z 169.8..186.0)
     sbox("terrazzo", x0, x1, SY2 - 0.15, SY2, 186.0, z1, SCH_F)
     scol(x0, x1, SY2 - 0.15, SY2, 186.0, z1, "concrete")
@@ -314,7 +356,37 @@ def school_main(b):
     _ribbon_z(z1, +1, x0, x1, [SY3], bay=3.5)
     sbox("concrete", x0 - 0.05, x1 + 0.05, SY2 + 2.92, SY2 + 3.06, z1, z1 + 0.72, SCH_C)        # 2F 남쪽 차양
     _ribbon_x(x1, +1, z0, z1, [SY1], bay=3.6, ledge=False)
-    _parapet(x0, x1, z0, z1, SYR, 1.1)
+    # ---- 걸어 다니는 본관 옥상 바닥(계단실 구멍 x 97.4..104.0, z 170.0..182.2 제외!) + 파라펫 + 2.2m 철망 안전 울타리!
+    for rx0, rx1, rz0, rz1 in ((x0 + 0.1, 97.4, z0 + 0.1, z1 - 0.1),
+                               (97.4, x1 - 0.1, z0 + 0.1, 170.0),
+                               (97.4, x1 - 0.1, 182.2, z1 - 0.1)):
+        sbox("concrete", rx0, rx1, SYR - 0.18, SYR + 0.02, rz0, rz1, (0.66, 0.66, 0.64))
+        scol(rx0, rx1, SYR - 0.22, SYR + 0.02, rz0, rz1, "concrete")
+    for a0, a1, b0, b1 in ((x0, x1, z0, z0 + 0.22), (x0, x1, z1 - 0.22, z1),
+                           (x0, x0 + 0.22, z0 + 0.22, z1 - 0.22), (x1 - 0.22, x1, z0 + 0.22, z1 - 0.22)):
+        sbox("plaster_3", a0, a1, SYR, SYR + 1.1, b0, b1, SCH_W)
+        sbox("concrete", a0 - 0.04, a1 + 0.04, SYR + 1.1, SYR + 1.19, b0 - 0.04, b1 + 0.04, SCH_C)
+        scol(a0, a1, SYR, SYR + 2.3, b0, b1)
+    # 일본 고등학교 옥상 특유의 높은 철망 울타리(파라펫 위 +1.1m, 총 2.25m)
+    for za in (z0 + 0.11, z1 - 0.11):
+        sbox("net", x0 + 0.2, x1 - 0.2, SYR + 1.18, SYR + 2.25, za - 0.015, za + 0.015, (0.34, 0.42, 0.36))
+        sbox("metal_dark", x0 + 0.1, x1 - 0.1, SYR + 2.23, SYR + 2.29, za - 0.03, za + 0.03, SCH_GRN)
+        for px in np.arange(x0 + 0.2, x1 - 0.1, 3.0):
+            sbox("metal_dark", px - 0.03, px + 0.03, SYR + 1.16, SYR + 2.28, za - 0.03, za + 0.03, SCH_GRN)
+    for xa in (x0 + 0.11, x1 - 0.11):
+        sbox("net", xa - 0.015, xa + 0.015, SYR + 1.18, SYR + 2.25, z0 + 0.2, z1 - 0.2, (0.34, 0.42, 0.36))
+        sbox("metal_dark", xa - 0.03, xa + 0.03, SYR + 2.23, SYR + 2.29, z0 + 0.1, z1 - 0.1, SCH_GRN)
+        for pz in np.arange(z0 + 0.2, z1 - 0.1, 3.0):
+            sbox("metal_dark", xa - 0.03, xa + 0.03, SYR + 1.16, SYR + 2.28, pz - 0.03, pz + 0.03, SCH_GRN)
+    # 옥상 소품: 마을을 내려다보는 나무 벤치 2개 + 실외기 3대 + 천창·급수탑 충돌
+    for bx_ in (81.5, 91.0):
+        sbox("wood", bx_ - 1.0, bx_ + 1.0, SYR + 0.42, SYR + 0.48, 173.0, 173.48, (0.60, 0.46, 0.30))
+        sbox("wood", bx_ - 1.0, bx_ + 1.0, SYR + 0.48, SYR + 0.84, 173.44, 173.50, (0.60, 0.46, 0.30))
+        for dx_ in (-0.82, 0.82): sbox("metal_dark", bx_ + dx_ - 0.04, bx_ + dx_ + 0.04, SYR, SYR + 0.44, 173.05, 173.45)
+        scol(bx_ - 1.02, bx_ + 1.02, SYR, SYR + 0.86, 172.98, 173.52)
+    for kz in (176.2, 177.8, 179.4):                                                            # 탑옥 서쪽 실외기 3대
+        sbox("metal_light", 96.4, 97.15, SYR + 0.05, SYR + 0.92, kz - 0.45, kz + 0.45, (0.78, 0.80, 0.78))
+        scol(96.35, 97.2, SYR, SYR + 0.95, kz - 0.48, kz + 0.48)
     # 교명판(県立 朝霧高等学校, 북쪽 파라펫) + 학교 시계(3:40) + 옥상 천창·물탱크
     sbox("plaster_3", 78.0, 95.0, SYR + 0.15, SYR + 1.45, z0 - 0.15, z0 + 0.15, SCH_W)
     decal("hero", (86.5, SYR + 0.82, z0 - 0.17), 8.2, 1.35, rot(math.pi), 20)                   # 県立 朝霧高等学校
@@ -323,8 +395,10 @@ def school_main(b):
     for tx in (76.0, 90.0):
         sbox("concrete", tx - 4.5, tx + 4.5, SYR, SYR + 0.55, 177.5, 180.5, SCH_C)              # 중복도 천창
         sbox("polycarb", tx - 4.3, tx + 4.3, SYR + 0.55, SYR + 0.62, 177.7, 180.3, (0.92, 0.96, 0.98))
+        scol(tx - 4.55, tx + 4.55, SYR, SYR + 0.65, 177.45, 180.55)
     water_tower((73.0, 185.0), SYR, h=2.8, ball=False, tank_col=(0.82, 0.84, 0.84))             # 옥상 급수탑
-    print("[school] main built")
+    scol(71.5, 74.5, SYR, SYR + 4.2, 183.5, 186.5)
+    print("[school] main + open rooftop built")
 
 
 # ------------------------------------------------------------------ 3. 2단 구름다리 (x 103.8..116.2, z 170..174)
