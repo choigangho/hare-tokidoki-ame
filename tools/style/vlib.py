@@ -12,6 +12,12 @@ class Acc:
 ACC = {}
 HUE = {}   # 재질 → 색 곱(집 한 채씩 칠 색을 바꿀 때 잠깐 채움). 재질 몇 개로 집마다 다른 색.
 ALIAS = {}  # 재질 → 바꿔 쓸 재질(집 한 채씩: plaster → plaster_3 처럼 사진 재질 변형을 고름)
+import os, collections
+PROF = collections.Counter() if os.environ.get("VLIB_PROF") else None   # 삼각형 수를 부른 함수·재질별로 셈(무거운 곳 찾기)
+def _prof(m, faces):
+    f = sys._getframe(2)
+    while f and f.f_code.co_filename.endswith("vlib.py"): f = f.f_back
+    PROF[(ALIAS.get(m, m), f.f_code.co_name if f else "?")] += sum(len(x) - 2 for x in faces)
 def acc(m):
     return ACC.setdefault(ALIAS.get(m, m), Acc())
 
@@ -19,6 +25,7 @@ def G(p):  # 게임 → 블렌더
     return (p[0], -p[2], p[1])
 
 def prim(m, verts, faces, col=(1, 1, 1), smooth=False, cols=None, uvs=None, nrm=None):
+    if PROF is not None: _prof(m, faces)
     a = acc(m)
     o = len(a.v)
     a.v.extend(G(v) for v in verts)
@@ -82,6 +89,7 @@ def cyl(m, p, d, L, r0, r1=None, n=10, col=(1, 1, 1), caps=True, smooth=True):
     if caps:
         fs.append(tuple(reversed(range(n))))
         fs.append(tuple(range(n, 2 * n)))
+    if PROF is not None: _prof(m, fs)
     a_ = acc(m); o = len(a_.v)
     a_.v.extend(G(v) for v in vs)
     for i, f in enumerate(fs):
@@ -455,6 +463,8 @@ def _box_uv(a):
 
 
 def export(OUT, bevel=True, tile=0.0):
+    if PROF is not None:
+        for (m, fn), t in PROF.most_common(40): print("PROF %-16s %-22s %8d" % (m, fn, t))
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     items = []

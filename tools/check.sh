@@ -19,7 +19,7 @@ front() { osascript -e 'tell application "System Events" to get name of first pr
 back() { [[ -n "$PREV" && "$PREV" != Godot ]] && osascript -e "tell application \"$PREV\" to activate" >/dev/null 2>&1; }
 PREV=$(front)
 rm -f "$OUT/report.txt"
-open -n -g -W -a "$APP" --args --path "$PWD" --resolution 1280x720 --log-file "$LOG" "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" $MODE ${=CHECK_ARGS:-} &
+open -n -g -W -a "$APP" --args --path "$PWD" --resolution ${CHECK_RES:-1280x720} --log-file "$LOG" "res://$SCENE" -- --harness="res://$SPEC" --out="$OUT" $MODE ${=CHECK_ARGS:-} &
 OPID=$!
 for i in {1..60}; do sleep 0.2; [[ "$(front)" == Godot ]] && { back; break; }; done
 wait $OPID

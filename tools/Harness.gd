@@ -124,6 +124,8 @@ func _shot(s: Dictionary) -> void:
 	var cpu_ms := RenderingServer.viewport_get_measured_render_time_cpu(vr) + RenderingServer.get_frame_setup_time_cpu()
 	var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(vr)
 	var fps := 20.0 / maxf((Time.get_ticks_usec() - t0) / 1e6, 0.001)
+	var proc_ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var phys_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [out_dir, s.name])
 	var th := img.duplicate() as Image
@@ -133,7 +135,7 @@ func _shot(s: Dictionary) -> void:
 	var min_fps := float(spec.get("min_fps", 0.0))
 	var info := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-	_line(fps >= min_fps, "shot %-14s fps %5.1f  draws %d  tris %dk  cpu %.1fms gpu %.1fms" % [s.name, fps, info, prims / 1000, cpu_ms, gpu_ms])
+	_line(fps >= min_fps, "shot %-14s fps %5.1f  draws %d  tris %dk  cpu %.1fms gpu %.1fms  proc %.1fms phys %.1fms" % [s.name, fps, info, prims / 1000, cpu_ms, gpu_ms, proc_ms, phys_ms])
 
 ## 원인 재기용 끄기 스위치(CHECK_ARGS 로 넘김): --perf-noshadow 해 그림자 끔, --perf-scale=0.25 낮은 해상도.
 func _perf_flags() -> void:
@@ -151,6 +153,8 @@ func _perf_flags() -> void:
 		elif a.begins_with("--perf-metalfx="):   # 애플 업스케일: 낮게 그리고 키움
 			get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 			get_viewport().scaling_3d_scale = float(a.substr(15))
+		elif a.begins_with("--perf-softq="):   # 부드러운 그림자 거르기 품질 0~5
+			RenderingServer.directional_soft_shadow_filter_set_quality(int(a.substr(13)))
 		elif a.begins_with("--perf-scale="):
 			get_viewport().scaling_3d_scale = float(a.substr(13))
 

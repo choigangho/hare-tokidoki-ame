@@ -519,7 +519,10 @@ static var _cache := {}
 
 
 ## 같은 kind는 같은 재질 하나를 나눠 씀.
+const SAME_AS := {"metal_fine": "metal_light", "metal_fine_dark": "metal_dark"}   # 잔부품(자전거·창살·환기살): 겉은 같고, 그림자·먼 거리는 끔
+
 static func mat(k: String) -> Material:
+	k = SAME_AS.get(k, k)
 	if _cache.has(k): return _cache[k]
 	if "--perf-flat" in OS.get_cmdline_user_args():   # 원인 재기: 텍스처·세면투영 없는 단색
 		var f := StandardMaterial3D.new()

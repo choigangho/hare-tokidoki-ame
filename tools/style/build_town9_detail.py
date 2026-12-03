@@ -191,23 +191,23 @@ def laundry(a, b, y):
 def bike(p, yawv):
     r = rot(yawv); P = Vector(p)
     def W_(x, y): return P + r @ Vector((x, y, 0))
-    for x in (-0.52, 0.52):   # 바퀴: 타이어 고리(24토막) + 은색 테 + 살 12개 + 바퀴통
-        C = W_(x, 0.33); K = 24
+    for x in (-0.52, 0.52):   # 바퀴: 타이어 고리(14토막) + 은색 테 + 살 8개 + 바퀴통 — 잔부품이라 가볍게
+        C = W_(x, 0.33); K = 14
         for i in range(K):
             a0, a1 = 2 * math.pi * i / K, 2 * math.pi * (i + 1) / K
-            for (rad, th, col_, m_) in ((0.315, 0.022, (0.12, 0.12, 0.12), "rubber" if "rubber" in globals() else "metal_dark"), (0.285, 0.009, (0.85, 0.85, 0.85), "metal_light")):
+            for (rad, th, col_, m_, nn) in ((0.315, 0.022, (0.12, 0.12, 0.12), "metal_fine_dark", 4), (0.285, 0.009, (0.85, 0.85, 0.85), "metal_fine", 3)):
                 A_ = C + r @ Vector((math.cos(a0) * rad, math.sin(a0) * rad, 0)); B_ = C + r @ Vector((math.cos(a1) * rad, math.sin(a1) * rad, 0))
-                cyl(m_, A_, B_ - A_, (B_ - A_).length + 0.004, th, n=6, col=col_, caps=False)
-        for i in range(12):
-            a0 = 2 * math.pi * i / 12; B_ = C + r @ Vector((math.cos(a0) * 0.28, math.sin(a0) * 0.28, 0))
-            cyl("metal_light", C, B_ - C, 0.28, 0.0025, n=3, col=(0.8, 0.8, 0.8), caps=False)
-        cyl("metal_light", C - r @ Vector((0, 0, 0.04)), r @ Vector((0, 0, 1)), 0.08, 0.025, n=8)
+                cyl(m_, A_, B_ - A_, (B_ - A_).length + 0.004, th, n=nn, col=col_, caps=False)
+        for i in range(8):
+            a0 = 2 * math.pi * i / 8; B_ = C + r @ Vector((math.cos(a0) * 0.28, math.sin(a0) * 0.28, 0))
+            cyl("metal_fine", C, B_ - C, 0.28, 0.0025, n=3, col=(0.8, 0.8, 0.8), caps=False)
+        cyl("metal_fine", C - r @ Vector((0, 0, 0.04)), r @ Vector((0, 0, 1)), 0.08, 0.025, n=6)
     for (a, b) in (((-0.52, 0.33), (0.0, 0.33)), ((0.0, 0.33), (0.45, 0.85)), ((-0.15, 0.85), (0.45, 0.85)), ((-0.52, 0.33), (-0.15, 0.85)),
                    ((0.0, 0.33), (-0.18, 0.92)), ((0.52, 0.33), (0.42, 0.95))):
-        A_, B_ = W_(*a), W_(*b); cyl("metal_light", A_, B_ - A_, (B_ - A_).length, 0.018, n=6, col=R.choice(SIGN))
-    box("metal_dark", W_(-0.2, 0.95), (0.25, 0.05, 0.1), r)
-    cyl("metal_dark", W_(0.42, 0.97) - r @ Vector((0, 0, 0.25)), r @ Vector((0, 0, 1)), 0.5, 0.015, n=6)
-    box("metal_light", W_(0.62, 0.85), (0.3, 0.2, 0.28), r)   # 앞 바구니
+        A_, B_ = W_(*a), W_(*b); cyl("metal_fine", A_, B_ - A_, (B_ - A_).length, 0.018, n=5, col=R.choice(SIGN))
+    box("metal_fine_dark", W_(-0.2, 0.95), (0.25, 0.05, 0.1), r)
+    cyl("metal_fine_dark", W_(0.42, 0.97) - r @ Vector((0, 0, 0.25)), r @ Vector((0, 0, 1)), 0.5, 0.015, n=5)
+    box("metal_fine", W_(0.62, 0.85), (0.3, 0.2, 0.28), r)   # 앞 바구니
 
 
 # 집마다 칠 색(재질은 같고 꼭짓점 색 곱만 다름). 밝기 1 근처 = 텍스처 본래 색.
@@ -235,6 +235,10 @@ def paint():
             "metal_light": j(R.choice(PAL_SASH), 0.02), "concrete": j((1, 1, 1), 0.08)}
 
 
+def paint_():   # 창살(잔부품)도 그 집 창틀 색
+    d = paint(); d["metal_fine"] = d["metal_light"]; return d
+
+
 # 사진 재질 변형(StyleC.PBR 에 같은 이름). 집마다 하나씩 골라 같은 이름 재질을 바꿔 씀.
 VAR = {"plaster": ["plaster"] * 3 + ["plaster_2"] * 2 + ["plaster_3"] * 2 + ["plaster_4", "plaster_5"],
        "plaster_old": ["plaster_old", "plaster_old2", "plaster_old3", "plaster_old4"],
@@ -251,7 +255,7 @@ def house(b):
         try: fn(b)
         finally: HUE.clear(); ALIAS.clear()
         return
-    HUE.clear(); HUE.update(paint()); ALIAS.clear()
+    HUE.clear(); HUE.update(paint_()); ALIAS.clear()
     for k, vs in VAR.items():
         ALIAS[k] = R.choice(vs)
     e = b["e"]                                    # 연대별 일본 바깥벽(리신·뿜칠타일·회벽·흙벽·시타미…)

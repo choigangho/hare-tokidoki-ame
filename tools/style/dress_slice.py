@@ -46,9 +46,9 @@ def window_plus(f, u, yc, w, h):
     box("concrete", f.P(u, yc - h / 2 - 0.08, 0.06), (w + 0.2, 0.05, 0.14), f.r, tint(0.05, -0.05))   # 창턱
     if R.random() < 0.25:  # 방범 창살
         for k in range(int(w / 0.12) + 1):
-            box("metal_light", f.P(u - w / 2 + k * w / int(w / 0.12), yc, 0.09), (0.015, h, 0.015), f.r)
+            box("metal_fine", f.P(u - w / 2 + k * w / int(w / 0.12), yc, 0.09), (0.015, h, 0.015), f.r)
         for dy in (-h / 2 + 0.05, h / 2 - 0.05):
-            box("metal_light", f.P(u, yc + dy, 0.09), (w + 0.04, 0.025, 0.03), f.r)
+            box("metal_fine", f.P(u, yc + dy, 0.09), (w + 0.04, 0.025, 0.03), f.r)
 
 
 def wall_pipes(f, y0, yb, hgt):
@@ -137,7 +137,7 @@ def jp_wall(F, front, y0, yb, fh, floors, du_door, small, old):
             for u in np.arange(-f.L / 2 + 1.0, f.L / 2 - 0.5, 2.7):
                 if f is front and abs(u - du_door) < 1.0: continue
                 box("metal_dark", f.P(float(u), y0 + (yb - y0) * 0.55, 0.035), (0.36, 0.13, 0.012), f.r, (0.35, 0.35, 0.33))
-                for j in range(5): box("metal_dark", f.P(float(u) - 0.14 + j * 0.07, y0 + (yb - y0) * 0.55, 0.043), (0.015, 0.12, 0.01), f.r, (0.25, 0.25, 0.24))
+                for j in range(5): box("metal_fine_dark", f.P(float(u) - 0.14 + j * 0.07, y0 + (yb - y0) * 0.55, 0.043), (0.015, 0.12, 0.01), f.r, (0.25, 0.25, 0.24))
     if wall != "plaster" or small or globals().get("LOWER"): return
     if kind in ("kura", "naya", "warehouse", "honjin") or (old and R.random() < 0.1):   # なまこ壁 허리(검은 평기와 + 흰 줄눈)
         hh = 0.9                                                       # 창 아래 끝(0.95)보다 낮게

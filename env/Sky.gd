@@ -8,8 +8,14 @@ var sky_mat: ProceduralSkyMaterial
 func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = OS.get_cmdline_user_args().find("--noshadow") < 0
-	sun.directional_shadow_max_distance = 140.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var sd := 100.0   # 해 그림자: 100 m 까지 2단(140 m·4단보다 그림자 그리기 절반)
+	var ss := 2
+	for a in OS.get_cmdline_user_args():   # 시험용: --shadow=거리,분할
+		if a.begins_with("--shadow="):
+			var v := a.substr(9).split(",")
+			sd = float(v[0]); ss = int(v[1])
+	sun.directional_shadow_max_distance = sd
+	sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][ss]
 	sun.light_angular_distance = 0.6
 	add_child(sun)
 	sky_mat = ProceduralSkyMaterial.new()

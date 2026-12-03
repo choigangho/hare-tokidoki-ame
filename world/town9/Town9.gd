@@ -98,8 +98,10 @@ func _ready() -> void:
 ## 그 층이 대신 보여 주는 덩어리(집·석축·손 배치 돌·디딤돌·다리 판)는 감춤. 충돌은 덩어리 그대로.
 const DETAIL := "res://assets/town9/town9_detail.glb"
 const REPLACED := ["seokchuk", "hand_stone", "hand_step", "hand_deck"]
-const NO_SHADOW := ["grass_blade", "worn", "pebble", "wire", "card_leaf", "card_leaf_autumn"]
-const NEAR_ONLY := {"grass_blade": 70.0, "worn": 50.0, "pebble": 60.0, "card_leaf": 110.0, "card_leaf_autumn": 110.0, "bag": 90.0, "pot": 90.0, "glass": 260.0, "interior": 260.0}   # 이 거리 넘으면 안 그림
+const NO_SHADOW := ["grass_blade", "worn", "pebble", "wire", "card_leaf", "card_leaf_autumn", "metal_fine", "metal_fine_dark"]
+const NEAR_ONLY := {"grass_blade": 70.0, "worn": 50.0, "pebble": 60.0, "card_leaf": 110.0, "card_leaf_autumn": 110.0, "bag": 90.0, "pot": 90.0, "glass": 260.0, "interior": 260.0,
+	"metal_light": 150.0, "metal_dark": 150.0, "wire": 120.0, "pipe": 120.0, "cloth": 130.0, "plastic": 130.0,
+	"manhole": 80.0, "gravel": 90.0, "conc_broom": 110.0, "metal_fine": 75.0, "metal_fine_dark": 75.0, "metal_gutter": 170.0, "leaf": 160.0}   # 이 거리 넘으면 안 그림(64 m 타일 중심 기준)
 var detail: Node3D
 # 덩어리 이름 → C 재질. 길 색은 tools/plan/town_3d.py RD_COL(kaido·street·lane·roji·cul·stairs·shotengai·sando·levee·bridge·underpass).
 const BLOCK_MAT := {
@@ -137,7 +139,8 @@ func _detail() -> void:
 			if k in NO_SHADOW: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if NEAR_ONLY.has(k):
 				mi.visibility_range_end = NEAR_ONLY[k]
-				mi.visibility_range_end_margin = 8.0
+				mi.visibility_range_end_margin = 10.0
+				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if k in ["metal_light", "metal_dark", "leaf"] else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for c in get_children():
 		if c is MeshInstance3D and (String(c.name).begins_with("bld_") or String(c.name) in REPLACED):
 			c.visible = false
