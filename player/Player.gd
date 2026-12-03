@@ -178,6 +178,13 @@ func _physics_process(dt: float) -> void:
 	_step_up(dt)
 	move_and_slide()
 	var on := is_on_floor()
+	if not on and _was_floor and velocity.y <= 0.5 and mode == "walk":   # 내려가다 발이 뜸: 60 cm 안에 디딜 면이 있으면 바로 붙임(날아가지 않게)
+		var col := KinematicCollision3D.new()
+		if test_move(global_transform, Vector3(0, -0.6, 0), col) and col.get_normal().y > cos(floor_max_angle):
+			global_position.y += col.get_travel().y
+			velocity.y = 0.0
+			apply_floor_snap()
+			on = true
 	_floor_flat = not on or get_floor_normal().y > 0.95
 	# 시점: 턱 오름·계단처럼 갑자기 높이가 바뀌면 눈은 조금 늦게 따라옴
 	var dy := global_position.y - _prev_y
@@ -207,8 +214,8 @@ func _physics_process(dt: float) -> void:
 	if absf(dy) > 0.002: _stair_dir = signf(dy)
 	var sp := fposmod(_phase / PI, 1.0)                                                # 한 발 안에서 0..1
 	# 오름: 디딘 직후 몸을 확 밀어 올렸다가(눈이 경사보다 앞섬) 다음 발까지 천천히 경사에 다시 맞춰짐
-	# 내림: 발을 내밀 동안 눈이 경사보다 높게 머물다가 디딜 때 툭 떨어짐. 한 발 처음·끝은 0 이라 끊기지 않음
-	var stair_y := 0.08 * (smoothstep(0.0, 0.35, sp) - sp) if _stair_dir > 0 else 0.09 * (sp - smoothstep(0.55, 0.9, sp))
+	# 내림: 눈은 경사를 따라 내려가다 디딜 때만 살짝 더 내려앉았다 돌아옴(경사보다 위로는 안 뜸 — 뜨면 깡충 뛰는 느낌)
+	var stair_y := 0.08 * (smoothstep(0.0, 0.35, sp) - sp) if _stair_dir > 0 else -0.045 * sin(PI * clampf((sp - 0.55) / 0.45, 0.0, 1.0))
 	stair_y *= _stair_k * bob_k
 	var nod := _stair_k * bob_k * -0.018 * sin(PI * clampf(sp / 0.3, 0.0, 1.0))
 	head.position = Vector3(bob_x, eye_height + bob_y + _cam_off + stair_y, 0.0)
