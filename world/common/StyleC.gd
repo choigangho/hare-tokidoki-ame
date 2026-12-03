@@ -11,6 +11,7 @@ const BASE := {
 	"car_paint": Color(1, 1, 1),
 	"blackboard": Color(0.11, 0.24, 0.16),
 	"safelight": Color(1.0, 0.16, 0.08),
+	"vermilion": Color(0.78, 0.22, 0.12),
 	"sign": Color(0.9, 0.9, 0.9), "bag": Color(0.95, 0.95, 0.95), "worn": Color(0.80, 0.78, 0.74),
 	"road": Color(0.36, 0.37, 0.40), "paint": Color(0.92, 0.92, 0.88), "dirt": Color(0.62, 0.54, 0.42),
 	"grass": Color(0.47, 0.55, 0.30), "hill": Color(0.40, 0.48, 0.30), "stone": Color(0.66, 0.63, 0.57),
@@ -534,6 +535,8 @@ static func _make(k: String) -> Material:
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.14, 0.06)
 			m.emission_energy_multiplier = 2.4
+		"vermilion":
+			m.roughness = 0.52
 	return m
 
 

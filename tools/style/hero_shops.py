@@ -989,6 +989,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_city.py
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_studio.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_transit.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_school.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shrine.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
@@ -1015,4 +1016,7 @@ HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 3
         (86.50, 179.00): school_main,     # 본관 일반교실동(2F 복도 + 구름다리 연결 + 교명·시계)
         (62.00, 195.75): school_hall,     # 大階段ホール(1F 昇降口·신발장 → 大階段 → 2F 안뜰/본관)
         (39.00, 183.50): school_b,        # B동 일반교실동
-        (39.00, 219.00): school_canteen}  # 식당·부실동
+        (39.00, 219.00): school_canteen,  # 식당·부실동
+        # 朝霧寺 (台地の突端, hero_shrine.py)
+        (-13.00, -40.50): temple_sanmon,  # 산문(걸어서 통과)
+        (-14.00, -52.00): temple_hondo}   # 본당(+ 옆 崖際 墓地)
