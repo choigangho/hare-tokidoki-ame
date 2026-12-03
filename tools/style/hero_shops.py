@@ -122,6 +122,8 @@ def shop_niku(b):
     depth = (2 * hu if alongU else 2 * hv) - DEP
     WT = 0.15; RD = max(2.6, min(depth - 0.9, 4.2))                                            # 가게 뒤 작업장(作業場) 깊이
     IU = L / 2 - WT; O0 = -WT; O1 = -RD - WT                                                    # 작업장 안: u ±IU, o O1..O0
+    SH = 1.0                                # 가게 안 깊이를 1 m 더 들임(진열장 뒤 작업대와 진열장 사이로 사람이 지나가게) → 작업장은 그만큼 짧아짐
+    fS = Face((f.c[0] - f.n[0] * SH, f.c[1] - f.n[1] * SH), f.t, f.n, f.L)                     # 가게 안벽(=작업장 앞 벽) 면
     yc = yb + f1 - 0.1                                                                          # 작업장 천장
     print(f"[niku] L={L:.2f} depth={depth:.2f} RD={RD:.2f} room_c={[round(float(v), 2) for v in f.P(0, yb, (O0 + O1) / 2)]}")
     fb(f, "plaster_old", 0, (yc + ye) / 2, -depth / 2, L, ye - yc, depth, wallc)                  # 2층
@@ -147,11 +149,14 @@ def shop_niku(b):
     # ---- 1층 가게
     yo = yb + 2.6                           # 가게 입구 위 끝
     gw = L - 0.5
-    box("porcelain", f.P(0, yo - 0.03, 0.6), (gw, 0.04, 1.2), f.r, (0.9, 0.9, 0.88))            # 가게 천장
+    box("porcelain", f.P(0, yo - 0.03, (1.2 - SH) / 2), (gw, 0.04, 1.2 + SH), f.r, (0.9, 0.9, 0.88))   # 가게 천장
+    for su in (-1, 1):                                                                         # 들인 만큼 옆벽에도 타일
+        fb(f, "tile100", su * (gw / 2 + 0.005), (yb + yo) / 2, -SH / 2, 0.012, yo - yb, SH)
+        hcol(f, su * gw / 2 - (0 if su > 0 else 0.3), su * gw / 2 + (0.3 if su > 0 else 0), -SH, 0.0, yb, yo)
     for i in range(3):                                                                         # 형광등 빛(Godot 에서 OmniLight)
-        HERO_LIGHTS.append(dict(pos=list(f.P(-gw / 3 + i * gw / 3, yo - 0.25, 0.7)), color="#eef3ff", range=3.2, energy=0.9, shadow=False))
+        HERO_LIGHTS.append(dict(pos=list(f.P(-gw / 3 + i * gw / 3, yo - 0.25, 0.3)), color="#eef3ff", range=3.2, energy=0.9, shadow=False))
     for i in range(3):                                                                         # 형광등
-        box("lamp", f.P(-gw / 3 + i * gw / 3, yo - 0.08, 0.6), (1.2, 0.04, 0.05), f.r)
+        box("lamp", f.P(-gw / 3 + i * gw / 3, yo - 0.08, 0.2), (1.2, 0.04, 0.05), f.r)
     for su in (-1, 1):                                                                         # 양 끝 기둥(타일 붙인 모르타르)
         box("tile100", f.P(su * (L / 2 - 0.13), yb + 1.3, 0.6), (0.26, 2.6, 1.2), f.r)
     for su in (-1, 1):
@@ -201,7 +206,7 @@ def shop_niku(b):
         fb(f, "sign", cu_, ty + 0.13, 1.148, 0.06, 0.01, 0.002, (0.15, 0.12, 0.1))
         u += tw_ + 0.04
     HERO_LIGHTS.append(dict(pos=list(f.P(su0, yb + 1.15, 0.9)), color="#ffd6cc", range=1.6, energy=0.7, shadow=False))   # 진열장 안 고기용 분홍빛 등
-    hcol(f, su0 - sw / 2, su0 + sw / 2, 0.0, 1.25, y0 - 0.5, yb + 1.25)                      # 진열장
+    hcol(f, su0 - sw / 2, su0 + sw / 2, 0.64, 1.25, y0 - 0.5, yb + 1.25)                      # 진열장
     gl = f.r @ Matrix.Rotation(-0.35, 3, 'X')
     box("glass_clear", f.P(su0, yb + 1.02, 1.2), (sw, 0.42, 0.006), gl)                       # 앞 유리(비스듬)
     box("glass_clear", f.P(su0, yb + 1.21, 0.95), (sw, 0.006, 0.5), f.r)                       # 위 유리
@@ -213,7 +218,7 @@ def shop_niku(b):
     fb(f, "metal_light", su0, yb + 0.835, 0.67, sw, 0.03, 0.03)
     fb(f, "metal_light", su0, yb + 1.205, 0.67, sw, 0.03, 0.03)
     # 뒤 작업대(壁付け 調理台): 나무 다리·하부 선반 위 스테인리스 상판(앞 턱), 아래 칸에 経木 상자·포장지·양동이
-    bw_ = sw - 0.1; bo0, bo1 = 0.02, 0.4; bkc = (bo0 + bo1) / 2; bt = yb + 0.86
+    bw_ = sw - 0.1; bo0, bo1 = 0.02 - SH, 0.4 - SH; bkc = (bo0 + bo1) / 2; bt = yb + 0.86
     fb(f, "metal_light", su0, bt, bkc, bw_, 0.03, bo1 - bo0, (0.82, 0.83, 0.84))
     fb(f, "metal_light", su0, bt + 0.03, bo1 - 0.005, bw_, 0.04, 0.01, (0.8, 0.8, 0.8))                # 앞 턱
     fb(f, "metal_light", su0, bt + 0.15, bo0 + 0.005, bw_, 0.28, 0.01, (0.8, 0.8, 0.8))                # 뒤 물막이
@@ -226,6 +231,7 @@ def shop_niku(b):
     cyl("cloth", f.P(su0 - bw_ / 2 + 0.6, yb + 0.33, bkc), (f.t[0], 0, f.t[1]), 0.5, 0.08, n=14, col=(0.9, 0.86, 0.76))  # 포장지 두루마리
     cyl("plastic", f.P(su0 + bw_ / 2 - 0.25, yb + 0.235, bkc), (0, 1, 0), 0.24, 0.14, 0.12, n=14, col=(0.6, 0.65, 0.72))  # 들통
     # 위: 저울(앞으로 바늘판), 経木 한 장 펼친 것, 도마 + 칼, 주판, 계산 쪽지 꽂이, 노끈 통, 고로케 쟁반
+    hcol(f, su0 - bw_ / 2, su0 + bw_ / 2, bo0, bo1, yb - 0.3, bt + 0.05)
     sc = su0 + 0.55
     fb(f, "porcelain", sc, bt + 0.05, bkc, 0.3, 0.07, 0.26, (0.93, 0.93, 0.9))
     fb(f, "metal_light", sc, bt + 0.1, bkc, 0.26, 0.01, 0.22, (0.85, 0.85, 0.85))                       # 접시
@@ -248,19 +254,19 @@ def shop_niku(b):
     for j in range(6):
         cyl("plastic", f.P(su0 + bw_ / 2 - 0.58 + (j % 3) * 0.12, bt + 0.05, bkc - 0.06 + (j // 3) * 0.12), (0, 1, 0), 0.03, 0.045, n=10,
             col=(0.78, 0.52, 0.22))
-    print(f"[niku] aisle_end={[round(float(v), 2) for v in f.P(su0 + sw / 2 + 0.2, yb, 0.52)]} aisle_far={[round(float(v), 2) for v in f.P(su0 - sw / 2, yb, 0.52)]}")
+    print(f"[niku] aisle_end={[round(float(v), 2) for v in f.P(su0 + sw / 2 + 0.2, yb, 0.02)]} aisle_far={[round(float(v), 2) for v in f.P(su0 - sw / 2 + 0.3, yb, 0.02)]}")
     # 벽: 칼 거는 나무 막대 + 칼 셋, 고리에 건 행주
-    fb(f, "wood", su0 - 0.2, bt + 0.55, 0.035, 0.6, 0.05, 0.04, (0.55, 0.4, 0.28))
+    fb(f, "wood", su0 - 0.2, bt + 0.55, 0.035 - SH, 0.6, 0.05, 0.04, (0.55, 0.4, 0.28))
     for j in range(3):
-        fb(f, "metal_light", su0 - 0.4 + j * 0.2, bt + 0.42, 0.06, 0.04, 0.24 - j * 0.03, 0.004, (0.9, 0.9, 0.9))
-        fb(f, "wood_dark", su0 - 0.4 + j * 0.2, bt + 0.6, 0.06, 0.03, 0.11, 0.02)
-    fb(f, "cloth", su0 + 0.25, bt + 0.42, 0.03, 0.2, 0.3, 0.01, (0.95, 0.95, 0.92))
+        fb(f, "metal_light", su0 - 0.4 + j * 0.2, bt + 0.42, 0.06 - SH, 0.04, 0.24 - j * 0.03, 0.004, (0.9, 0.9, 0.9))
+        fb(f, "wood_dark", su0 - 0.4 + j * 0.2, bt + 0.6, 0.06 - SH, 0.03, 0.11, 0.02)
+    fb(f, "cloth", su0 + 0.25, bt + 0.42, 0.03 - SH, 0.2, 0.3, 0.01, (0.95, 0.95, 0.92))
     # 오른쪽 드나드는 곳: 짧은 포렴(짙은 남색) 세 폭
     eu = su0 + sw / 2 + (gw - sw - 0.1) / 2; ew = gw - sw - 0.25
     for i in range(3):
-        box("cloth", f.P(eu - ew / 3 + i * ew / 3, yo - 0.42, 0.08), (ew / 3 - 0.05, 0.75, 0.01), f.r, (0.16, 0.2, 0.32))
-    box("wood_dark", f.P(eu, yo - 0.04, 0.08), (ew + 0.1, 0.03, 0.03), f.r)
-    box("terrazzo", f.P(0, y0 + 0.04, 0.6), (gw, 0.1, 1.2), f.r, tint(0.04))                    # 테라초 바닥
+        box("cloth", f.P(eu - ew / 3 + i * ew / 3, yo - 0.42, 0.08 - SH), (ew / 3 - 0.05, 0.75, 0.01), f.r, (0.16, 0.2, 0.32))
+    box("wood_dark", f.P(eu, yo - 0.04, 0.08 - SH), (ew + 0.1, 0.03, 0.03), f.r)
+    box("terrazzo", f.P(0, y0 + 0.04, (1.2 - SH) / 2), (gw, 0.1, 1.2 + SH), f.r, tint(0.04))                    # 테라초 바닥
     # 함석 차양 + 받침쇠
     box("kakunami", f.P(0, yo + 0.25, 1.55), (L + 0.1, 0.03, 0.95), f.r @ Matrix.Rotation(-0.22, 3, 'X'), (0.8, 0.82, 0.8))
     for su in (-1, 0, 1):
@@ -268,13 +274,13 @@ def shop_niku(b):
     box("sign", f.P(0, yo + 0.1, 2.0), (L + 0.12, 0.16, 0.03), f.r, (0.80, 0.82, 0.78))      # 차양 앞 막이판(칠한 함석)
     # 안벽: 나무 값표 한 줄 + 달력 + 안쪽 방으로 드는 문(포렴)
     for i in range(9):
-        box("wood", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.95, 0.03), (0.12, 0.32, 0.015), f.r, (0.95, 0.9, 0.78))
-        box("sign", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.98, 0.04), (0.03, 0.18, 0.004), f.r, (0.15, 0.1, 0.08))
-    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 1.85, 0.03), (0.32, 0.45, 0.01), f.r, (0.95, 0.94, 0.9))   # 달력
-    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 2.0, 0.036), (0.28, 0.1, 0.004), f.r, (0.75, 0.15, 0.12))
-    niku_room(f, L, gw, yb, yo, yc, eu, IU, O0, O1, WT, wallc)
+        box("wood", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.95, -SH + 0.03), (0.12, 0.32, 0.015), f.r, (0.95, 0.9, 0.78))
+        box("sign", f.P(su0 - sw / 2 + 0.25 + i * (sw - 0.5) / 8, yb + 1.98, -SH + 0.04), (0.03, 0.18, 0.004), f.r, (0.15, 0.1, 0.08))
+    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 1.85, -SH + 0.03), (0.32, 0.45, 0.01), f.r, (0.95, 0.94, 0.9))   # 달력
+    box("sign", f.P(su0 - sw / 2 + 0.25 + 9 * (sw - 0.5) / 8 + 0.1, yb + 2.0, -SH + 0.036), (0.28, 0.1, 0.004), f.r, (0.75, 0.15, 0.12))
+    niku_room(fS, L, gw, yb, yo, yc, eu, IU, O0, O1 + SH, WT, wallc)
     for i in range(2):
-        box("cloth", f.P(eu - 0.21 + i * 0.42, yb + 1.55, 0.05), (0.39, 0.7, 0.01), f.r, (0.85, 0.82, 0.72))
+        box("cloth", f.P(eu - 0.21 + i * 0.42, yb + 1.55, 0.05 - SH), (0.39, 0.7, 0.01), f.r, (0.85, 0.82, 0.72))
     # ---- 2층 간판벽(동판): 창 구멍 둘을 남기고 조각으로 붙임
     o = 0.12; z = DEP                      # 간판벽 앞면 = 가게 앞(1.2 m 나옴)과 같은 선
     ww, wh = 1.5, 1.05; wy = yb + f1 + 1.25; wu = (-L / 4 - 0.1, L / 4 + 0.1)
