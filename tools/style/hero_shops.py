@@ -988,6 +988,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mansion
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_city.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_studio.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_transit.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_school.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
@@ -1005,4 +1006,13 @@ HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 3
         (86.72, -95.04): row_brown_panel, #               갈색 세로판 5층
         (76.35, -50.96): gap_through,     # 역 서쪽: 건물 사이 지나가는 틈새(부속품만 — 실외기·덕트·전선)
         (68.55, -50.68): gap_west,        #           그 서쪽: 한 번 꺾여 이어지는 둘째 틈(끝은 비탈 위 난간)
-        (1.15, -11.85): photo_studio}     # 宿場 북쪽 줄: 柳瀬写真館(지어낸 이름, 다이쇼 擬洋風 2층 + 북향 유리 지붕 写場)
+        (1.15, -11.85): photo_studio,     # 宿場 북쪽 줄: 柳瀬写真館(지어낸 이름, 다이쇼 擬洋風 2층 + 북향 유리 지붕 写場)
+        # 県立朝霧高校 (v9e-3, hero_school.py)
+        (129.00, 199.50): school_gym,     # 체육관
+        (132.50, 169.50): school_a,       # A동 특별교실동(1F~3F 계단 + 3F 지학실·사진부 + 암실 + 옥상 돔)
+        (106.50, 201.50): school_corridor,# 안뜰 동쪽 2F 연결복도
+        (86.50, 215.00): school_admin,    # 관리동(職員室)
+        (86.50, 179.00): school_main,     # 본관 일반교실동(2F 복도 + 구름다리 연결 + 교명·시계)
+        (62.00, 195.75): school_hall,     # 大階段ホール(1F 昇降口·신발장 → 大階段 → 2F 안뜰/본관)
+        (39.00, 183.50): school_b,        # B동 일반교실동
+        (39.00, 219.00): school_canteen}  # 식당·부실동
