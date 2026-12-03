@@ -339,8 +339,15 @@ func _hero_drop_bld(a: PackedFloat32Array) -> PackedFloat32Array:
 			out.append_array(a.slice(i, i + 9))
 	return out
 
-func _hero_bodies(body: StaticBody3D) -> void:
-	for b0 in _hero_data().get("boxes", []):
+func _hero_bodies(_body: StaticBody3D) -> void:
+	var boxes: Array = _hero_data().get("boxes", [])
+	var hb: StaticBody3D = null
+	for i in boxes.size():
+		if i % 64 == 0:
+			hb = StaticBody3D.new()
+			hb.name = "HeroBody_%d" % (i / 64)
+			add_child(hb)
+		var b0 = boxes[i]
 		var bx: Array = b0["p"] if b0 is Dictionary else b0       # {"p": 점 8, "s": 바닥 종류} 또는 점 8
 		var pts := PackedVector3Array()
 		for q: Array in bx: pts.append(Vector3(q[0], q[1], q[2]))
@@ -350,7 +357,7 @@ func _hero_bodies(body: StaticBody3D) -> void:
 		cs.name = "hero_box"
 		cs.shape = sh
 		if b0 is Dictionary and b0.has("s"): cs.set_meta("surface", String(b0["s"]))
-		body.add_child(cs)
+		hb.add_child(cs)
 
 ## 손으로 지은 아케이드(hero_city.py arcade_build) 구간: 설계도 판 지붕·기둥을 뺌(겉만 — 둘 다 충돌 없음).
 const ARC_CUT := ["ly_arcade", "ly_post", "ly_cpost", "ly_canopy"]
