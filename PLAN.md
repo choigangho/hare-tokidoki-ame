@@ -17,7 +17,7 @@
 ## 1. 아키텍처
 
 ```
-hareru_godot/
+hare-tokidoki-ame/
   project.godot
   autoload/      Game.gd (era/season/weather/time 상태), Story.gd (연출 디렉터), UI.gd, Audio.gd, Save.gd
   player/        Player.tscn (CharacterBody3D, 걷기·뛰기·계단·머리흔들림·발소리 표면 판정)
