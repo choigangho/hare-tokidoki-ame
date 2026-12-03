@@ -97,199 +97,236 @@ def _komainu(x, z, y, yaw=0.0):
     hcol(F, -0.46, 0.46, -0.46, 0.46, y - 0.1, y + 1.95)
 
 
-# ------------------------------------------------------------------ 1. 朝霧神社 (鎮守の杜 + 鎮守の石段 + 전망대 + 경내)
+def _sh_ramp(F, u0, u1, o0, o1, yl0, yl1, yt0, yt1, surf="concrete", axis="o"):
+    """회전된 면 F 위 경사 충돌 상자(axis='o': o0→o1 경사, axis='u': u0→u1 경사)."""
+    pts = []
+    if axis == "o":
+        for u in (u0, u1):
+            for o, yl, yt in ((o0, yl0, yt0), (o1, yl1, yt1)):
+                for yy in (yl, yt):
+                    p = F.P(u, yy, o)
+                    pts.append([round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4)])
+    else:
+        for o in (o0, o1):
+            for u, yl, yt in ((u0, yl0, yt0), (u1, yl1, yt1)):
+                for yy in (yl, yt):
+                    p = F.P(u, yy, o)
+                    pts.append([round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4)])
+    HERO_COL.append(dict(p=pts, s=surf))
+
+
+# ------------------------------------------------------------------ 1. 朝霧神社 (북동향 확장 축제 경내 + 넓은 불꽃·야경 관람 돌계단)
 def asagiri_shrine():
-    """鎮守の石段(-128, 60.9 → -130, 87.0) → 중간 전망대(y 19.55) → 상단 계단 → 경내(y 26.25, 배전·본전·데미즈야·사무소·에마·신목)."""
-    YP = 26.25                                                                                  # 경내 평탄면 높이(z=90 지형 턱 24.05를 여유 있게 넘김)
-    # ---- A. 참배로 입구(-128.0, 60.9, y 13.2): 돌 一の鳥居 + 社号標 + 유래판 + 석등 한 쌍
-    y0 = hg(-128.0, 60.4)
-    _torii(-128.0, 60.4, y0, yaw=math.pi, w=3.8, h=4.5, stone=True, tablet=False)               # 一の鳥居(북쪽을 봄)
-    # 社号標(세로 돌비석 '朝霧神社')
-    spx, spz = -125.0, 59.6; spy = hg(spx, spz)
-    box("stone_cut", (spx, spy + 0.18, spz), (0.72, 0.36, 0.72), None, SHR_STN)
-    box("stone_cut", (spx, spy + 1.38, spz), (0.38, 2.08, 0.38), None, (0.78, 0.77, 0.73))
-    dsub((spx, spy + 1.42, spz - 0.195), 0.32, 1.45, rot(math.pi), 29, 0)                       # 朝霧神社 세로 돌비석
-    scol(spx - 0.36, spx + 0.36, spy - 0.1, spy + 2.4, spz - 0.36, spz + 0.36)
-    # 유래 안내판(입구 서쪽)
-    nbx, nbz = -131.6, 59.8; nby = hg(nbx, nbz)
-    for dx in (-0.75, 0.75): box("wood_dark", (nbx + dx, nby + 1.05, nbz), (0.09, 2.1, 0.09))
-    box("wood_dark", (nbx, nby + 1.42, nbz), (1.7, 0.78, 0.06))
-    decal("hero", (nbx, nby + 1.42, nbz - 0.036), 1.6, 0.42, rot(math.pi), 30)                  # 由緒・参拝案内
-    box("roof_tile", (nbx, nby + 1.98, nbz), (1.95, 0.08, 0.55), rot(0, -0.25, 0))
-    scol(nbx - 0.9, nbx + 0.9, nby - 0.1, nby + 2.0, nbz - 0.2, nbz + 0.2)
-    for sx in (-2.4, 2.4): _stone_lantern(-128.0 + sx, 62.6, hg(-128.0 + sx, 62.6), lit=True)
+    """확장 朝霧神社: 중심 (-147, 97), 정면 북동향 35° (fwd=(0.5736, -0.8192) — 宿場·朝霧駅·朝霧川 불꽃놀이 방향!).
+    - 넓은 5.6m 3단 돌계단(o=41.5 → 10.0, y=13.3 → 26.5): 사람들이 나란히 앉아 야경·불꽃놀이를 바라보는 열린 시야!
+    - 확장 축제 경내(42m × 26m, u=-21..+21, o=-16..+10, y=26.5): 양쪽 12×14m 축제 노점 예정 마당(祭り露店予定地) 확보!
+    - 拝殿·本殿(千木/鰹木)·手水舎(shrine_tap)·絵馬掛け·社務所(授与所·おみくじ)·御神木·삼나무 숲(북동 시야는 완전히 비움!)."""
+    FS = mkface((-147.0, 97.0), (0.5736, -0.8192), 1.0)                                         # +o = 북동(마을·불꽃), +u = 북서(좌)
+    YP = 26.50                                                                                  # 확장 경내 평탄면 높이
 
-    # ---- B. 돌계단 참배로 도중: 二の鳥居(1참, z=69.2) + 석등(2참 중간 전망대는 철거 → 뒷산 정상 전망대로 이전!) + 三の鳥居(z=86.6)
-    _torii(-128.65, 69.2, hg(-128.65, 69.2), yaw=math.pi, w=3.4, h=4.0, stone=False, tablet=False)
-    for sx in (-2.1, 2.1): _stone_lantern(-128.65 + sx, 70.6, hg(-128.65 + sx, 70.6), lit=False)
-    for sx in (-2.1, 2.1): _stone_lantern(-129.35 + sx, 78.8, hg(-129.35 + sx, 78.8), lit=True)
+    # ---- A. 참배로 입구(o = 40.6, (-123.7, 63.7), y ≈ 13.4): 돌 一の鳥居 + 社号標 + 유래판 + 석등 한 쌍
+    p_ent = FS.P(0, 0, 41.2); y0 = hg(p_ent[0], p_ent[2])
+    p_t1 = FS.P(0, 0, 40.6)
+    _torii(p_t1[0], p_t1[2], hg(p_t1[0], p_t1[2]), yaw=FS.yaw, w=4.6, h=4.9, stone=True, tablet=False)  # 큰 돌 一の鳥居(북동향)
+    # 社号標(세로 돌비석 '朝霧神社', 입구 우측 SE)
+    ps = FS.P(-4.2, 0, 43.0); spy = hg(ps[0], ps[2])
+    fb(FS, "stone_cut", -4.2, spy + 0.18, 43.0, 0.78, 0.36, 0.78, SHR_STN)
+    fb(FS, "stone_cut", -4.2, spy + 1.42, 43.0, 0.42, 2.15, 0.42, (0.78, 0.77, 0.73))
+    dsub(FS.P(-4.2, spy + 1.46, 43.22), 0.34, 1.50, rot(FS.yaw), 29, 0)
+    hcol(FS, -4.6, -3.8, 42.6, 43.4, spy - 0.1, spy + 2.5)
+    # 유래 안내판(입구 좌측 NW)
+    pn = FS.P(4.4, 0, 42.8); nby = hg(pn[0], pn[2])
+    for du in (-0.78, 0.78): fb(FS, "wood_dark", 4.4 + du, nby + 1.05, 42.8, 0.09, 2.1, 0.09)
+    fb(FS, "wood_dark", 4.4, nby + 1.44, 42.8, 1.78, 0.80, 0.06)
+    decal("hero", FS.P(4.4, nby + 1.44, 42.84), 1.65, 0.44, rot(FS.yaw), 30)                    # 由緒・参拝案内
+    fb(FS, "roof_tile", 4.4, nby + 2.00, 42.8, 2.0, 0.08, 0.56, rx=-0.24)
+    hcol(FS, 3.4, 5.4, 42.5, 43.1, nby - 0.1, nby + 2.1)
+    for su in (-3.4, 3.4):
+        pl = FS.P(su, 0, 40.2); _stone_lantern(pl[0], pl[2], hg(pl[0], pl[2]), lit=True)
 
-    # 三の鳥居 (鎮守の石段 꼭대기 z=86.6, y=22.5)
-    y_top = hg(-130.0, 86.6)
-    _torii(-130.0, 86.6, y_top, yaw=math.pi, w=3.6, h=4.3, stone=False, tablet=True)
+    # ---- B. 넓은 북동향 불꽃·야경 관람 돌계단(폭 5.6m, u=-2.8..+2.8, 3단 계단 + 2단 踊り場, o=41.2 → 10.0, y=13.3 → 26.5)
+    # 하단 접속판(o=41.2..43.2) → 1줄기(41.2→32.2, y0→17.7) → 1참(32.2→29.2, 17.7, 二の鳥居!) →
+    # 2줄기(29.2→20.6, 17.7→22.1) → 2참(20.6→17.8, 22.1, 야경 관람 넓은 참!) → 3줄기(17.8→10.0, 22.1→26.5)
+    SW_H = 2.85                                                                                 # 계단 반폭(총 5.7m — 여럿이 나란히 앉음!)
+    y_l0 = y0 + 0.05; y_l1 = 17.70; y_l2 = 22.10; y_l3 = YP
+    # 입구 접속 경사로
+    p_b0 = FS.P(0, 0, 43.2); yb_e = hg(p_b0[0], p_b0[2])
+    fb(FS, "stone_cut", 0, (yb_e - 0.4 + y_l0) / 2, 42.2, SW_H * 2, y_l0 - yb_e + 0.4, 2.1, (0.76, 0.74, 0.70))
+    _sh_ramp(FS, -SW_H, SW_H, 41.2, 43.2, yb_e - 0.4, yb_e - 0.4, y_l0, yb_e + 0.04, "concrete")
+    flights = [
+        (41.2, 32.2, y_l0, y_l1, 22),
+        (29.2, 20.6, y_l1, y_l2, 22),
+        (17.8, 10.0, y_l2, y_l3, 22),
+    ]
+    for oa, ob, ya, yb_, nst in flights:
+        do = (ob - oa) / nst; dy = (yb_ - ya) / nst
+        for k_ in range(nst):
+            o0_ = oa + k_ * do; o1_ = o0_ + do; yt = ya + (k_ + 1) * dy
+            fb(FS, "stone_cut", 0, yt - 0.55, (o0_ + o1_) / 2, SW_H * 2, 1.10, abs(do) + 0.05, (0.76, 0.74, 0.70))
+            for su in (-1, 1):                                                                  # 양쪽 낮은 돌 턱
+                fb(FS, "stone", su * (SW_H + 0.28), yt - 0.45, (o0_ + o1_) / 2, 0.56, 1.48, abs(do) + 0.05, (0.64, 0.63, 0.58))
+        _sh_ramp(FS, -SW_H, SW_H, ob, oa, yb_ - 0.6, ya - 0.6, yb_ + 0.02, ya + 0.02, "concrete")
+        for su in (-1, 1):
+            _sh_ramp(FS, su * (SW_H + 0.02), su * (SW_H + 0.56), ob, oa, yb_ - 0.6, ya - 0.6, yb_ + 0.34, ya + 0.34)
+    # 2개 踊り場(중간 참: 1참 o=29.2..32.2, 2참 o=17.8..20.6)
+    for (o0_, o1_, yl_, w_pad) in ((29.2, 32.2, y_l1, SW_H * 2 + 1.2), (17.8, 20.6, y_l2, SW_H * 2 + 2.4)):
+        fb(FS, "stone_cut", 0, yl_ - 1.2, (o0_ + o1_) / 2, w_pad, 2.4, o1_ - o0_ + 0.1, (0.75, 0.73, 0.69))
+        hcol(FS, -w_pad / 2, w_pad / 2, o0_, o1_, yl_ - 1.2, yl_ + 0.02, "concrete")
+    # 二の鳥居(1참 o=30.6, y=17.7) + 2참 야경 관람 석등 + 三の鳥居(경내 입구 o=10.2, y=26.5, 현판!)
+    p_t2 = FS.P(0, 0, 30.6); _torii(p_t2[0], p_t2[2], y_l1, yaw=FS.yaw, w=4.6, h=4.7, stone=False, tablet=False)
+    for su in (-3.6, 3.6):
+        p1 = FS.P(su, 0, 31.0); _stone_lantern(p1[0], p1[2], y_l1, lit=True)
+        p2 = FS.P(su, 0, 19.2); _stone_lantern(p2[0], p2[2], y_l2, lit=True)
+    p_t3 = FS.P(0, 0, 10.2); _torii(p_t3[0], p_t3[2], YP, yaw=FS.yaw, w=4.8, h=4.9, stone=False, tablet=True)
 
-    # ---- C. 상단 참배 돌계단(x -131.6..-128.4, z 86.6..94.4, y 22.5 → 26.25, 22단 — z=90 지형 턱 24.05 위를 부드럽게 덮음!)
-    ns = 22; sz0, sz1 = 86.6, 94.4; dz = (sz1 - sz0) / ns; dy = (YP - y_top) / ns
-    for k_ in range(ns):
-        yt = y_top + (k_ + 1) * dy; za = sz0 + k_ * dz; zb = za + dz + 0.03
-        sbox("stone_cut", -131.6, -128.4, yt - 0.65, yt, za, zb, (0.76, 0.74, 0.70))
-        for sx in (-131.85, -128.15):                                                           # 계단 따라 올라가는 낮은 돌 턱
-            sbox("stone", sx - 0.24, sx + 0.24, yt - 0.8, yt + 0.28, za, zb, (0.66, 0.65, 0.60))
-    sramp_z(-131.6, -128.4, sz0, sz1, y_top - 0.5, YP - 0.6, y_top + 0.05, YP + 0.02, "concrete")
-    for sx in (-131.85, -128.15):
-        sramp_z(sx - 0.24, sx + 0.24, sz0, sz1, y_top - 0.5, YP - 0.6, y_top + 0.35, YP + 0.35)
+    # ---- C. 확장 축제 경내 평탄면(境内, 42m × 26m: u=-21..+21, o=-16..+10, y=26.5) + 석축 기단 + 玉垣 + 축제 提灯 기둥!
+    fb(FS, "stone", 0, (19.5 + YP - 0.05) / 2, -3.0, 42.4, YP - 19.55, 26.4, (0.64, 0.63, 0.58))  # 옹벽 기단
+    fb(FS, "gravel", 0, YP - 0.02, -3.0, 42.0, 0.06, 26.0, (0.83, 0.81, 0.76))                    # 넓은 자갈 축제 마당
+    hcol(FS, -21.2, 21.2, -16.2, 10.2, 19.5, YP + 0.02, "concrete")
+    # 중앙 참배 화강석 석판(石畳, o = -6.0..+10.0) + 좌우 노점 마당 진입 가로 석판
+    for k_ in range(14):
+        fb(FS, "stone_cut", 0, YP + 0.02, 9.6 - k_ * 1.12, 3.2, 0.04, 1.02, (0.80, 0.79, 0.75))
+    for k_ in range(14):
+        fb(FS, "stone_cut", -18.5 + k_ * 2.85, YP + 0.02, 4.8, 2.5, 0.04, 1.6, (0.79, 0.78, 0.74))
+    # 북동 벼랑 끝 돌 울타리(玉垣, o = +9.85, 계단 입구 u = -3.0..+3.0 열림!)
+    for ua, ub in ((-20.8, -3.1), (3.1, 20.8)):
+        um = (ua + ub) / 2; ul = ub - ua
+        fb(FS, "stone_cut", um, YP + 0.12, 9.85, ul, 0.24, 0.30, SHR_STN)
+        fb(FS, "stone_cut", um, YP + 0.84, 9.85, ul, 0.12, 0.16, SHR_STN)
+        for pu in np.arange(ua, ub + 0.01, 1.6):
+            fb(FS, "stone_cut", pu, YP + 0.56, 9.85, 0.16, 0.76, 0.18, SHR_STN)
+        hcol(FS, ua, ub, 9.65, 10.05, YP, YP + 0.98)
+    # 코마이누 한 쌍 + 경내 입구 석등 + 축제 노점 구역(양쪽 12×14m 빈 마당 가장자리 나무 提灯 기둥 6쌍 — 노점은 추후 배치!)
+    for su in (-3.6, 3.6):
+        pk = FS.P(su, 0, 8.2); _komainu(pk[0], pk[2], YP, yaw=FS.yaw + (0.28 if su > 0 else -0.28))
+        pl = FS.P(su * 1.15, 0, 9.1); _stone_lantern(pl[0], pl[2], YP, lit=True)
+    for su_s in (-1, 1):
+        for oo_f in (8.6, 2.0, -4.6):
+            pf = FS.P(su_s * 19.6, YP, oo_f)
+            cyl("wood_dark", (pf[0], YP, pf[2]), (0, 1, 0), 3.4, 0.07, n=6)
+            cyl("lamp", (pf[0], YP + 2.85, pf[2]), (0, 1, 0), 0.36, 0.13, n=8, col=(1.0, 0.84, 0.56))
+        HERO_LIGHTS.append(dict(pos=list(FS.P(su_s * 15.0, YP + 3.2, 2.5)), color="#ffd696", range=14.0, energy=0.9, shadow=False))
 
-    # ---- D. 경내 평탄면(境内, x -141.5..-118.5, z 94.2..108.0, y = 25.85) + 석축 기단 + 玉垣(돌울타리)
-    sbox("stone", -141.6, -118.4, 21.8, YP - 0.04, 94.2, 108.2, (0.64, 0.63, 0.58))             # 경내 옹벽 기단
-    sbox("gravel", -141.4, -118.6, YP - 0.04, YP + 0.01, 94.3, 108.0, (0.82, 0.80, 0.75))       # 자갈 마당
-    scol(-141.6, -118.4, 21.8, YP + 0.01, 94.2, 108.2, "concrete")
-    # 중앙 화강석 참배 석판(石畳)
-    for k_ in range(6):
-        sbox("stone_cut", -131.2, -128.8, YP, YP + 0.035, 94.5 + k_ * 0.92, 95.36 + k_ * 0.92, (0.80, 0.79, 0.75))
-    # 북쪽 벼랑 끝 돌 울타리(玉垣, 계단 입구 x -131.8..-128.2 제외)
-    for xa, xb in ((-141.3, -131.8), (-128.2, -118.7)):
-        sbox("stone_cut", xa, xb, YP, YP + 0.22, 94.35, 94.65, SHR_STN)
-        sbox("stone_cut", xa, xb, YP + 0.78, YP + 0.90, 94.42, 94.58, SHR_STN)
-        for px in np.arange(xa, xb + 0.01, 1.3):
-            sbox("stone_cut", px - 0.08, px + 0.08, YP + 0.20, YP + 0.95, 94.40, 94.60, SHR_STN)
-        scol(xa, xb, YP, YP + 0.95, 94.35, 94.65)
-    for sx in (-132.2, -127.8): _stone_lantern(sx, 95.2, YP, lit=True)
-    # 코마이누 한 쌍(경내 계단 위 입구 양옆)
-    _komainu(-132.8, 96.4, YP, yaw=math.pi - 0.35)
-    _komainu(-127.2, 96.4, YP, yaw=math.pi + 0.35)
-
-    # ---- E. 拝殿 + 本殿 (중심 x = -130.0, z = 102.6, 북쪽을 봄)
-    hx, hz = -130.0, 102.4; yp = YP + 0.68                                                      # 縁側 바닥 높이
-    # 돌 기단 + 앞 나무 계단 4단 + 縁側
-    sbox("stone_cut", hx - 4.8, hx + 4.8, YP - 0.1, yp, hz - 2.3, hz + 2.0, (0.72, 0.70, 0.66))
-    scol(hx - 4.8, hx + 4.8, YP - 0.1, yp, hz - 2.3, hz + 2.0, "wood")
-    for k_ in range(4):                                                                         # 계단(z 99.1..100.1)
-        yt = YP + (yp - YP) * (k_ + 1) / 4; za = 99.0 + k_ * 0.28
-        sbox("wood", hx - 1.5, hx + 1.5, YP, yt, za, za + 0.30, SHR_WOD)
-    sramp_z(hx - 1.5, hx + 1.5, 99.0, 100.12, YP - 0.1, YP - 0.1, YP, yp, "wood")
-    # 拝殿 본체(어두운 나무 기둥 + 회벽 + 중앙 격자문 + 양옆 창살)
-    ye = yp + 3.25
-    sbox("shikkui", hx - 4.4, hx + 4.4, yp, ye, hz - 1.4, hz + 1.8, (0.94, 0.92, 0.87))
-    scol(hx - 4.4, hx + 4.4, yp, ye, hz - 1.4, hz + 1.8)
-    for px in (hx - 4.4, hx - 2.2, hx - 1.1, hx + 1.1, hx + 2.2, hx + 4.4):                     # 기둥
-        sbox("wood_dark", px - 0.12, px + 0.12, yp, ye, hz - 1.48, hz - 1.32)
-    for px in (hx - 4.5, hx - 1.7, hx + 1.7, hx + 4.5):                                         # 縁側 앞 기둥(향배 기둥)
-        cyl("wood_dark", (px, yp, hz - 2.18), (0, 1, 0), 3.15, 0.11, n=10)
-    sbox("wood_dark", hx - 1.1, hx + 1.1, yp, yp + 2.35, hz - 1.46, hz - 1.38)                  # 중앙 격자문
-    for dx in np.linspace(-0.95, 0.95, 9):
-        sbox("wood", hx + dx - 0.02, hx + dx + 0.02, yp + 0.2, yp + 2.25, hz - 1.48, hz - 1.44, SHR_WOD)
-    # 賽銭箱(새전함) + 鈴(방울)·鈴緒(줄) + 注連縄(시메나와)·紙垂(시데) + 현판 '朝霧神社'
-    sbox("wood", hx - 0.72, hx + 0.72, yp, yp + 0.82, hz - 2.08, hz - 1.58, (0.52, 0.36, 0.22))
-    for k_ in range(5):
-        sbox("wood", hx - 0.64, hx + 0.64, yp + 0.82, yp + 0.86, hz - 2.02 + k_ * 0.09, hz - 1.98 + k_ * 0.09, (0.68, 0.50, 0.32))
-    scol(hx - 0.74, hx + 0.74, yp, yp + 0.86, hz - 2.10, hz - 1.56)
-    cyl("cloth", (hx, yp + 1.05, hz - 1.85), (0, 1, 0), 1.85, 0.045, n=8, col=(0.88, 0.26, 0.22))  # 鈴緒
-    blob("metal_light", (hx, yp + 2.88, hz - 1.85), (0.14, 0.14, 0.14), sub=1, rough=0.05, col=(0.86, 0.74, 0.34))  # 鈴
-    # 注連縄(가운데 굵은 짚 줄) + 紙垂 5개
+    # ---- D. 拝殿 + 本殿 (u = 0, o = -9.2, 북동향 +o 정면!)
+    o_h = -9.2; yp = YP + 0.72; ye = yp + 3.45
+    fb(FS, "stone_cut", 0, (YP - 0.1 + yp) / 2, o_h, 11.2, yp - YP + 0.1, 4.8, (0.72, 0.70, 0.66))
+    hcol(FS, -5.6, 5.6, o_h - 2.4, o_h + 2.4, YP - 0.1, yp, "wood")
+    for k_ in range(4):
+        yt = YP + (yp - YP) * (k_ + 1) / 4; oo = o_h + 3.4 - k_ * 0.28
+        fb(FS, "wood", 0, (YP + yt) / 2, oo, 3.6, yt - YP, 0.30, SHR_WOD)
+    _sh_ramp(FS, -1.8, 1.8, o_h + 2.3, o_h + 3.55, YP - 0.1, YP - 0.1, yp, YP, "wood")
+    fb(FS, "shikkui", 0, (yp + ye) / 2, o_h - 0.3, 10.2, ye - yp, 3.6, (0.94, 0.92, 0.87))
+    hcol(FS, -5.1, 5.1, o_h - 2.1, o_h + 1.5, yp, ye)
+    for pu in (-5.1, -2.55, -1.25, 1.25, 2.55, 5.1):
+        fb(FS, "wood_dark", pu, (yp + ye) / 2, o_h + 1.50, 0.24, ye - yp, 0.18)
+    for pu in (-5.2, -2.0, 2.0, 5.2):
+        cyl("wood_dark", FS.P(pu, yp, o_h + 2.28), (0, 1, 0), ye - yp - 0.1, 0.12, n=10)
+    fb(FS, "wood_dark", 0, yp + 1.25, o_h + 1.54, 2.5, 2.5, 0.08)                                # 중앙 격자문
+    for du in np.linspace(-1.1, 1.1, 9):
+        fb(FS, "wood", du, yp + 1.25, o_h + 1.58, 0.04, 2.2, 0.04, SHR_WOD)
+    # 賽銭箱 + 鈴緒 + 注連縄 + 현판 '朝霧神社'
+    fb(FS, "wood", 0, yp + 0.42, o_h + 1.95, 1.65, 0.84, 0.56, (0.52, 0.36, 0.22))
+    hcol(FS, -0.84, 0.84, o_h + 1.65, o_h + 2.25, yp, yp + 0.86)
+    cyl("cloth", FS.P(0, yp + 1.05, o_h + 1.98), (0, 1, 0), 1.95, 0.048, n=8, col=(0.88, 0.26, 0.22))
+    blob("metal_light", FS.P(0, yp + 3.00, o_h + 1.98), (0.15, 0.15, 0.15), sub=1, rough=0.05, col=(0.86, 0.74, 0.34))
     for k_ in range(8):
-        x0_ = hx - 1.65 + k_ * 3.3 / 8; x1_ = x0_ + 3.3 / 8
-        t_ = abs((k_ + 0.5) / 4.0 - 1.0); rad_ = 0.14 * (1.0 - 0.55 * t_)
+        u0_ = -1.9 + k_ * 3.8 / 8; u1_ = u0_ + 3.8 / 8
+        t_ = abs((k_ + 0.5) / 4.0 - 1.0); rad_ = 0.15 * (1.0 - 0.55 * t_)
         sag0 = 0.18 * (1 - ((k_ / 4.0 - 1.0) ** 2)); sag1 = 0.18 * (1 - (((k_ + 1) / 4.0 - 1.0) ** 2))
-        p0 = Vector((x0_, yp + 2.72 - sag0, hz - 2.18)); p1 = Vector((x1_, yp + 2.72 - sag1, hz - 2.18))
+        p0 = Vector(FS.P(u0_, yp + 2.86 - sag0, o_h + 2.28)); p1 = Vector(FS.P(u1_, yp + 2.86 - sag1, o_h + 2.28))
         cyl("cloth", p0, p1 - p0, (p1 - p0).length + 0.02, rad_, n=8, col=SHR_STR)
     for k_ in range(5):
-        box("shoji", (hx - 1.2 + k_ * 0.6, yp + 2.38, hz - 2.18), (0.11, 0.30, 0.015), None, (0.98, 0.98, 0.96))
-    sbox("wood_dark", hx - 0.75, hx + 0.75, yp + 2.86, yp + 3.24, hz - 2.24, hz - 2.16)
-    decal("hero", (hx, yp + 3.05, hz - 2.25), 1.42, 0.34, rot(math.pi), 28)                     # 朝霧神社 현판
-    # 처마 밑 따뜻한 등불 2개
-    for sx in (-2.5, 2.5):
-        cyl("lamp", (hx + sx, yp + 2.45, hz - 2.1), (0, 1, 0), 0.38, 0.12, n=10, col=(1.0, 0.88, 0.62))
-        HERO_LIGHTS.append(dict(pos=[hx + sx, yp + 2.3, hz - 2.1], color="#ffd28a", range=6.5, energy=1.0, shadow=False))
-    # 拝殿 지붕(동서 용마루 깊은 맞배 기와지붕)
-    roof_gable(hx, hz - 0.2, 2.5, 4.9, ye, 0.46, 0.85, 0.55, math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
-    for gx in (hx - 4.5, hx + 4.5):
-        tri = [Vector((gx, ye, hz - 2.7)), Vector((gx, ye, hz + 2.3)), Vector((gx, ye + 2.5 * 0.46, hz - 0.2))]
-        prim("shikkui", tri, [(0, 1, 2)] if gx > hx else [(2, 1, 0)], (0.92, 0.90, 0.84))
-    # 本殿(뒤쪽 한 단 높은 내전 + 千木·鰹木 — 拝殿 지붕 너머로 보이게 높임)
-    bhz = hz + 3.3; byp = yp + 0.65; bye = byp + 3.65
-    sbox("stone_cut", hx - 2.7, hx + 2.7, YP, byp, bhz - 1.6, bhz + 1.6, SHR_STN)
-    sbox("wood_dark", hx - 2.4, hx + 2.4, byp, bye, bhz - 1.3, bhz + 1.3, SHR_DRK)
-    scol(hx - 2.7, hx + 2.7, YP, bye, bhz - 1.6, bhz + 1.6)
-    ry_ = roof_gable(hx, bhz, 1.5, 2.6, bye, 0.58, 0.65, 0.45, math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
-    for k_ in range(5):                                                                         # 鰹木(지붕 마루 가로 나무 5개)
-        cyl("wood_dark", (hx - 1.6 + k_ * 0.8, ry_ + 0.34, bhz - 0.48), (0, 0, 1), 0.96, 0.11, n=8, col=(0.35, 0.26, 0.18))
-    for sx in (-2.2, 2.2):                                                                      # 千木(양끝 X자 교차)
+        fb(FS, "shoji", -1.4 + k_ * 0.7, yp + 2.52, o_h + 2.28, 0.12, 0.32, 0.02, (0.98, 0.98, 0.96))
+    fb(FS, "wood_dark", 0, yp + 3.18, o_h + 2.30, 1.65, 0.42, 0.08)
+    decal("hero", FS.P(0, yp + 3.18, o_h + 2.35), 1.56, 0.38, rot(FS.yaw), 28)
+    for su in (-2.9, 2.9):
+        cyl("lamp", FS.P(su, yp + 2.60, o_h + 2.20), (0, 1, 0), 0.40, 0.13, n=10, col=(1.0, 0.88, 0.62))
+        HERO_LIGHTS.append(dict(pos=list(FS.P(su, yp + 2.4, o_h + 2.2)), color="#ffd28a", range=7.5, energy=1.1, shadow=False))
+    hc_h = FS.P(0, 0, o_h + 0.2)
+    roof_gable(hc_h[0], hc_h[2], 2.75, 5.7, ye, 0.46, 0.95, 0.65, FS.yaw + math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
+    # 本殿 (뒤쪽 o = -13.2, 千木·鰹木)
+    o_b = -13.2; byp = yp + 0.72; bye = byp + 3.85
+    fb(FS, "stone_cut", 0, (YP + byp) / 2, o_b, 6.2, byp - YP, 3.6, SHR_STN)
+    fb(FS, "wood_dark", 0, (byp + bye) / 2, o_b, 5.5, bye - byp, 3.0, SHR_DRK)
+    hcol(FS, -3.1, 3.1, o_b - 1.8, o_b + 1.8, YP, bye)
+    hc_b = FS.P(0, 0, o_b)
+    ry_ = roof_gable(hc_b[0], hc_b[2], 1.7, 3.0, bye, 0.58, 0.72, 0.50, FS.yaw + math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
+    for k_ in range(5):
+        p0 = Vector(FS.P(-1.8 + k_ * 0.9, ry_ + 0.34, o_b - 0.52)); p1 = Vector(FS.P(-1.8 + k_ * 0.9, ry_ + 0.34, o_b + 0.52))
+        cyl("wood_dark", p0, p1 - p0, (p1 - p0).length, 0.11, n=8, col=(0.35, 0.26, 0.18))
+    for su in (-2.5, 2.5):
         for sd in (-1, 1):
-            p0 = Vector((hx + sx, ry_ - 0.25, bhz - sd * 0.6)); p1 = Vector((hx + sx, ry_ + 1.05, bhz + sd * 0.65))
-            cyl("wood_dark", p0, p1 - p0, (p1 - p0).length, 0.08, n=6, col=(0.38, 0.28, 0.20))
+            p0 = Vector(FS.P(su, ry_ - 0.25, o_b - sd * 0.65)); p1 = Vector(FS.P(su, ry_ + 1.10, o_b + sd * 0.70))
+            cyl("wood_dark", p0, p1 - p0, (p1 - p0).length, 0.085, n=6, col=(0.38, 0.28, 0.20))
 
-    # ---- F. 手水舎 (데미즈야, 서쪽 x = -136.5, z = 96.5) + WaterTap Usable!
-    tx, tz = -136.5, 96.5
-    for dx in (-1.2, 1.2):
-        for dz in (-0.95, 0.95):
-            cyl("stone_cut", (tx + dx, YP, tz + dz), (0, 1, 0), 0.18, 0.16, n=8, col=SHR_STN)
-            cyl("wood_dark", (tx + dx, YP + 0.16, tz + dz), (0, 1, 0), 2.35, 0.09, n=8)
-            scol(tx + dx - 0.12, tx + dx + 0.12, YP, YP + 2.5, tz + dz - 0.12, tz + dz + 0.12)
-    roof_gable(tx, tz, 1.2, 1.45, YP + 2.5, 0.45, 0.45, 0.35, math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
-    dsub((tx + 1.36, YP + 2.32, tz), 0.44, 0.44, rot(math.pi / 2), 29, 3)                       # 手水舎 판
-    # 수반(水盤) + 맑은 물 + 대나무 물통(筧) + 국자(柄杓) + 수도꼭지 Usable
-    sbox("stone_cut", tx - 0.78, tx + 0.78, YP, YP + 0.74, tz - 0.46, tz + 0.46, (0.68, 0.67, 0.64))
-    sbox("water", tx - 0.64, tx + 0.64, YP + 0.66, YP + 0.72, tz - 0.34, tz + 0.34)
-    scol(tx - 0.80, tx + 0.80, YP, YP + 0.76, tz - 0.48, tz + 0.48)
-    cyl("leaf", (tx - 0.82, YP + 0.96, tz), (1, 0, 0), 1.64, 0.035, n=8, col=(0.45, 0.56, 0.32))  # 대나무 관
-    for dx in (-0.35, 0.35):                                                                    # 나무 국자 2개
-        cyl("wood", (tx + dx, YP + 0.76, tz - 0.25), (0, 0, 1), 0.48, 0.012, n=6, col=(0.82, 0.72, 0.52))
-        cyl("wood", (tx + dx, YP + 0.75, tz + 0.22), (0, 1, 0), 0.07, 0.045, n=8, col=(0.82, 0.72, 0.52))
-    _suse("tap", "shrine_tap", (tx, YP + 0.95, tz), 1.0, 0.0, fall=0.26, state=True)            # 흐르는 약수!
-
-    # ---- G. 絵馬掛け (에마 걸이, x = -136.8, z = 100.4)
-    ex, ez = -136.8, 100.4
-    for dz in (-1.1, 1.1): box("wood_dark", (ex, YP + 1.0, ez + dz), (0.09, 2.0, 0.09))
-    roof_gable(ex, ez, 0.4, 1.25, YP + 2.0, 0.45, 0.25, 0.2, 0.0, "tin", rafters=False, gutter=False, wave_seg=0)
+    # ---- E. 手水舎 (NW 쪽 u = +8.8, o = +4.2) + WaterTap + 絵馬掛け (u = +9.5, o = -0.8)
+    tu, to = 8.8, 4.2
+    for du in (-1.2, 1.2):
+        for do in (-0.95, 0.95):
+            pt = FS.P(tu + du, YP, to + do)
+            cyl("stone_cut", pt, (0, 1, 0), 0.18, 0.16, n=8, col=SHR_STN)
+            cyl("wood_dark", (pt[0], YP + 0.16, pt[2]), (0, 1, 0), 2.35, 0.09, n=8)
+    hcol(FS, tu - 1.3, tu + 1.3, to - 1.05, to + 1.05, YP, YP + 2.5)
+    ptc = FS.P(tu, 0, to)
+    roof_gable(ptc[0], ptc[2], 1.25, 1.5, YP + 2.5, 0.45, 0.45, 0.35, FS.yaw + math.pi / 2, "tile", rafters=False, gutter=False, wave_seg=0)
+    dsub(FS.P(tu - 1.36, YP + 2.32, to), 0.44, 0.44, rot(FS.yaw - math.pi / 2), 29, 3)           # 手水舎
+    fb(FS, "stone_cut", tu, YP + 0.37, to, 1.6, 0.74, 0.96, (0.68, 0.67, 0.64))
+    fb(FS, "water", tu, YP + 0.69, to, 1.32, 0.06, 0.70)
+    p_bm0 = Vector(FS.P(tu - 0.82, YP + 0.96, to)); p_bm1 = Vector(FS.P(tu + 0.82, YP + 0.96, to))
+    cyl("leaf", p_bm0, p_bm1 - p_bm0, (p_bm1 - p_bm0).length, 0.035, n=8, col=(0.45, 0.56, 0.32))
+    _suse("tap", "shrine_tap", FS.P(tu, YP + 0.95, to), FS.t[0], FS.t[1], fall=0.26, state=True)
+    # 絵馬掛け (u = +10.2, o = -1.2)
+    eu, eo = 10.2, -1.2
+    for do in (-1.1, 1.1): fb(FS, "wood_dark", eu, YP + 1.0, eo + do, 0.09, 2.0, 0.09)
+    pec = FS.P(eu, 0, eo)
+    roof_gable(pec[0], pec[2], 0.42, 1.3, YP + 2.0, 0.45, 0.25, 0.2, FS.yaw, "tin", rafters=False, gutter=False, wave_seg=0)
     rr = random.Random(808)
     for row_ in range(3):
         yy = YP + 0.78 + row_ * 0.36
-        box("wood_dark", (ex, yy, ez), (0.04, 0.04, 2.15))
+        fb(FS, "wood_dark", eu, yy, eo, 0.04, 0.04, 2.15)
         for k_ in range(8):
-            pz = ez - 0.92 + k_ * 0.26
-            box("wood", (ex + 0.03, yy - 0.08, pz), (0.015, 0.12, 0.16), rot(0, 0, rr.uniform(-0.15, 0.15)),
-                (0.88 * rr.uniform(0.92, 1.05), 0.76 * rr.uniform(0.92, 1.05), 0.54))
-    dsub((ex + 0.06, YP + 1.82, ez), 0.36, 0.36, rot(math.pi / 2), 31, 1)                       # 絵馬
-    scol(ex - 0.25, ex + 0.25, YP, YP + 2.1, ez - 1.2, ez + 1.2)
+            fb(FS, "wood", eu - 0.03, yy - 0.08, eo - 0.92 + k_ * 0.26, 0.015, 0.12, 0.16,
+               (0.88 * rr.uniform(0.92, 1.05), 0.76 * rr.uniform(0.92, 1.05), 0.54))
+    dsub(FS.P(eu - 0.06, YP + 1.82, eo), 0.36, 0.36, rot(FS.yaw - math.pi / 2), 31, 1)
+    hcol(FS, eu - 0.25, eu + 0.25, eo - 1.2, eo + 1.2, YP, YP + 2.1)
 
-    # ---- H. 社務所 (신사 사무소, 동쪽 x = -121.6, z = 99.8, 서쪽 경내를 봄)
-    ox, oz = -121.6, 99.8
-    sbox("stone_cut", ox - 2.0, ox + 2.0, YP, YP + 0.32, oz - 2.6, oz + 2.6, SHR_STN)
-    sbox("shikkui", ox - 1.9, ox + 1.9, YP + 0.32, YP + 3.0, oz - 2.5, oz + 2.5, (0.94, 0.92, 0.87))
-    scol(ox - 2.0, ox + 2.0, YP, YP + 3.0, oz - 2.6, oz + 2.6)
-    sbox("wood_dark", ox - 1.95, ox - 1.88, YP + 0.32, YP + 1.15, oz - 2.5, oz + 2.5)           # 허리판
-    sbox("wood", ox - 2.35, ox - 1.88, YP + 1.08, YP + 1.16, oz - 1.3, oz + 1.3, SHR_WOD)       # 授与所 카운터
-    sbox("interior", ox - 1.94, ox - 1.88, YP + 1.16, YP + 2.25, oz - 1.2, oz + 1.2, (0.45, 0.40, 0.32))
-    dsub((ox - 1.96, YP + 2.52, oz), 0.46, 0.46, rot(-math.pi / 2), 31, 0)                      # 授与所
-    dsub((ox - 1.96, YP + 1.65, oz + 1.75), 0.42, 0.42, rot(-math.pi / 2), 29, 2)               # おみくじ
-    # 오미쿠지 묶는 줄(おみくじ結び所)
-    for dz in (-1.0, 1.0): box("wood_dark", (ox - 2.8, YP + 0.7, oz - 3.2 + dz), (0.06, 1.4, 0.06))
-    for k_ in range(3):
-        yy = YP + 0.75 + k_ * 0.28
-        cyl("wire", (ox - 2.8, yy, oz - 4.2), (0, 0, 1), 2.0, 0.006, n=4)
-        for j_ in range(9):
-            box("shoji", (ox - 2.8, yy - 0.07, oz - 4.05 + j_ * 0.22), (0.015, 0.14, 0.025), None, (0.98, 0.98, 0.96))
-    roof_gable(ox, oz, 2.2, 2.8, YP + 3.0, 0.44, 0.65, 0.4, 0.0, "tile", rafters=False, gutter=False, wave_seg=0)
-    HERO_LIGHTS.append(dict(pos=[ox - 2.3, YP + 2.3, oz], color="#ffd594", range=5.5, energy=0.8, shadow=False))
+    # ---- F. 社務所 (SE 쪽 u = -11.5, o = -7.2 — 축제 마당 앞쪽을 넓게 비움!)
+    ou, oo = -11.5, -7.2
+    fb(FS, "stone_cut", ou, YP + 0.16, oo, 4.4, 0.32, 5.4, SHR_STN)
+    fb(FS, "shikkui", ou, YP + 1.66, oo, 4.2, 2.68, 5.2, (0.94, 0.92, 0.87))
+    hcol(FS, ou - 2.2, ou + 2.2, oo - 2.7, oo + 2.7, YP, YP + 3.0)
+    fb(FS, "wood_dark", ou + 2.12, YP + 0.74, oo, 0.06, 0.84, 5.2)
+    fb(FS, "wood", ou + 2.32, YP + 1.12, oo, 0.48, 0.08, 2.8, SHR_WOD)
+    fb(FS, "interior", ou + 2.12, YP + 1.70, oo, 0.05, 1.10, 2.5, (0.45, 0.40, 0.32))
+    dsub(FS.P(ou + 2.16, YP + 2.52, oo), 0.46, 0.46, rot(FS.yaw + math.pi / 2), 31, 0)           # 授与所
+    dsub(FS.P(ou + 2.16, YP + 1.65, oo + 1.85), 0.42, 0.42, rot(FS.yaw + math.pi / 2), 29, 2)    # おみくじ
+    poc = FS.P(ou, 0, oo)
+    roof_gable(poc[0], poc[2], 2.3, 2.9, YP + 3.0, 0.44, 0.65, 0.4, FS.yaw, "tile", rafters=False, gutter=False, wave_seg=0)
+    HERO_LIGHTS.append(dict(pos=list(FS.P(ou + 2.5, YP + 2.3, oo)), color="#ffd594", range=6.5, energy=0.9, shadow=False))
 
-    # ---- I. 삼나무 숲(鎮守の杜) + 거대 御神木
-    _sh_cedar(-139.2, 103.8, YP, h=17.5, rad=2.8, seed=701, sacred=True)                        # 御神木!
-    cedars = [
-        (-134.5, 62.5, 13.5), (-139.5, 66.0, 15.0), (-134.8, 70.5, 14.2), (-141.5, 74.0, 16.0),
-        (-135.2, 78.5, 13.8), (-142.0, 82.5, 15.5), (-136.5, 86.5, 14.5), (-143.0, 91.0, 16.2),
-        (-122.0, 62.0, 13.0), (-115.5, 64.0, 14.0), (-114.5, 82.0, 14.5),
-        (-117.5, 86.5, 14.0), (-122.5, 89.5, 14.8), (-116.5, 92.5, 15.6),
-        (-143.5, 100.0, 16.5), (-137.0, 109.5, 16.0), (-130.0, 110.5, 17.0), (-123.0, 109.5, 15.8), (-116.5, 104.0, 15.0),
+    # ---- G. 거대 御神木 + 鎮守の杜 삼나무 숲(북동쪽 계단 정면 시야 u=-7..+7, o>10 은 완전히 비워 야경·불꽃 조망!)
+    pg = FS.P(14.8, YP, -11.2); _sh_cedar(pg[0], pg[2], YP, h=18.5, rad=3.0, seed=701, sacred=True)
+    ring_uo = [
+        # 뒤쪽(SW) + 좌우(NW/SE) 숲 — 북동쪽 시야는 활짝 열어둠!
+        (-22.5, -16.5, 16.5), (-14.0, -18.5, 17.5), (-5.0, -19.0, 18.0), (5.0, -19.0, 17.8),
+        (14.0, -18.5, 17.0), (22.5, -15.5, 16.5), (23.5, -6.0, 16.0), (23.5, 4.0, 15.5),
+        (-23.5, -6.0, 15.5), (-23.5, 4.0, 15.0),
+        # 계단 양옆(u = ±8.5..±14.0)을 감싸는 장엄한 참배로 삼나무 줄
+        (-9.5, 16.0, 14.5), (-11.0, 24.0, 15.0), (-9.8, 32.0, 14.0), (-10.5, 39.0, 13.5),
+        (9.5, 16.0, 15.0), (11.2, 24.0, 15.5), (10.0, 32.0, 14.5), (10.8, 39.0, 14.0),
     ]
-    for i_, (cx_, cz_, ch_) in enumerate(cedars):
-        _sh_cedar(cx_, cz_, hg(cx_, cz_), h=ch_, rad=2.0 + (i_ % 3) * 0.35, seed=710 + i_)
-    # 동남쪽 뒷산(朝霧山) 연결 샛길(裏参道): 경내 y=26.25 → 지면(25.9) 완만한 돌계단 출구
-    sramp_x(-118.5, -116.5, 103.5, 106.5, 25.5, 25.4, YP, hg(-116.5, 105.0), "concrete")
-    for k_ in range(3):
-        xa_ = -118.5 + k_ * 0.65
-        sbox("stone_cut", xa_, xa_ + 0.68, 25.4, YP - k_ * 0.12, 103.6, 106.4, (0.76, 0.74, 0.70))
-    _block([(-145.0, 58.0), (-114.0, 58.0), (-114.0, 112.0), (-145.0, 112.0)])
-    print("[shrine] Asagiri Jinja built")
+    for i_, (cu_, co_, ch_) in enumerate(ring_uo):
+        pc = FS.P(cu_, 0, co_)
+        _sh_cedar(pc[0], pc[2], hg(pc[0], pc[2]), h=ch_, rad=2.2 + (i_ % 3) * 0.35, seed=710 + i_)
+
+    # ---- H. 남동쪽(SE) 뒷산 연결 裏参道 출구(u = -21.0..-23.5, o = -13.0..-9.0 → 뒷산 메인 등산로로 직결!)
+    p_ex = FS.P(-23.2, 0, -11.0); y_ex = hg(p_ex[0], p_ex[2])
+    for k_ in range(4):
+        uu = -21.0 - k_ * 0.58; yt = YP + (y_ex - YP) * (k_ + 1) / 4
+        fb(FS, "stone_cut", uu, (min(YP, y_ex) - 0.5 + yt) / 2, -11.0, 0.62, yt - min(YP, y_ex) + 0.5, 3.6, (0.76, 0.74, 0.70))
+    _sh_ramp(FS, -23.4, -21.0, -12.8, -9.2, min(YP, y_ex) - 0.5, min(YP, y_ex) - 0.5, y_ex + 0.04, YP + 0.02, "concrete", axis="u")
+    _block([FS.P(u_, 0, o_)[0::2] for u_, o_ in ((-23.0, -18.0), (23.0, -18.0), (23.0, 44.0), (-23.0, 44.0))])
+    print("[shrine] Expanded NE-facing Asagiri Jinja (42x26m plaza + 5.7m fireworks steps) built")
 
 
 # ------------------------------------------------------------------ 2. 湧水・水神 (-58.2, 74.0)

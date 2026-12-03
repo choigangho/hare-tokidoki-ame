@@ -15,7 +15,7 @@ from matplotlib import font_manager as fm
 OUT = sys.argv[1] if len(sys.argv) > 1 else "docs/design/plan"
 VER = sys.argv[2] if len(sys.argv) > 2 else "v5"
 rng = random.Random(11)
-X0, X1, Z0, Z1 = -160.0, 160.0, -200.0, 235.0   # 남쪽은 상위 단구의 학교·운동장까지
+X0, X1, Z0, Z1 = -220.0, 160.0, -200.0, 235.0   # 서쪽 +60m 확장(고속도로 산 터널·신사 확장·산자락), 남쪽은 학교·뒷산까지
 RES = 0.5
 NX, NZ = int((X1 - X0) / RES), int((Z1 - Z0) / RES)
 XS = X0 + (np.arange(NX) + 0.5) * RES
@@ -35,7 +35,7 @@ def s2(x):  # 단구애 B 중심 (남, 높이 12m)
     return 86 + 6 * np.sin((x - 20) / 70)
 W1, W2 = 12.0, 34.0
 
-RIVER = np.array([(-170, -172), (-80, -168), (0, -170), (80, -174), (170, -170)], float)
+RIVER = np.array([(-230, -172), (-170, -172), (-80, -168), (0, -170), (80, -174), (170, -170)], float)
 RIVER_OLD = np.array([(-170 + 110 * (1 - math.cos(a)) * 0.55, -150 + 48 * math.sin(a)) for a in np.linspace(0, math.pi, 13)], float)
 
 def resample(pts, step=1.0):
@@ -92,10 +92,37 @@ def height():
     h = np.where(D_RIV < RIV_HW, -2.8, h)
     lv = (D_RIV >= LEVEE_IN) & (D_RIV < LEVEE_OUT) & ~north_of_river
     h = np.where(lv, np.maximum(h, 4.5 - np.abs(D_RIV - (LEVEE_IN + LEVEE_OUT) / 2) * 0.55), h)
-    # 裏山(朝霧山): 신사(-130, 102)와 학교(x>=22) 사이 남서쪽 빈 대지(-36, 190)에 솟은 작은 산(+18.5m → 정상 ~46.3m).
-    # 타원 바깥(mu >= 1.0, 즉 x -84..12, z 152..228 밖)은 정확히 0.00m → 기존 필지·집·길·학교·신사 좌표 불변!
-    mu = np.hypot((GX - (-36.0)) / 48.0, (GZ - 190.0) / 38.0)
-    h = h + np.where(mu < 1.0, 18.5 * (0.5 * (1.0 + np.cos(np.pi * mu))) ** 1.4, 0.0)
+    # 裏山(朝霧山) — 정상은 지도 남서쪽 바깥에 있는 큰 산자락(신사와 학교 사이를 가름, z>127 & x<20).
+    # 기존 마을(z<=127 또는 x>=20)과 학교(x>=22) 지형은 정확히 0.00m 변화 → 기존 477동 좌표 완전 보존!
+    def _s01(t):
+        t = np.clip(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t)
+    mx_sw = _s01((20.0 - GX) / 36.0)
+    mz_sw = _s01((GZ - 127.0) / 52.0)
+    sw_z = np.clip((GZ - 127.0) / 108.0, 0.0, 1.0)
+    sw_x = np.clip((20.0 - GX) / 240.0, 0.0, 1.0)
+    ridge_w = 2.0 * np.sin(GX * 0.045 + GZ * 0.03) + 1.2 * np.cos(GX * 0.07 - GZ * 0.05)
+    mtn_sw = mx_sw * mz_sw * (9.0 + 21.0 * (sw_z ** 1.15) + 11.0 * (sw_x ** 1.08) + ridge_w)
+    # 서쪽 확장 산자락(x < -164, z > 22): 신사 뒤·고속도로 산 터널(x≈-182, z≈60.5)이 파고드는 서쪽 능선
+    mw_x = _s01((-164.0 - GX) / 36.0)
+    mw_z = _s01((GZ - 22.0) / 42.0)
+    mtn_west = mw_x * mw_z * (30.0 + 8.0 * np.clip((GZ - 60.0) / 175.0, 0.0, 1.0))
+    # 고속도로 터널 입구 앞(x > -181.5, 터널 축선 폭 ±11m)은 고가 하부 여유 확보를 위해 서쪽 능선을 깎아 둠
+    hw_ang = math.radians(60.0)
+    hw_tx, hw_tz = -math.sin(hw_ang), math.cos(hw_ang)
+    dx_t, dz_t = GX - (-182.0), GZ - 60.5
+    s_along = dx_t * (-hw_tx) + dz_t * (-hw_tz)   # + = 마을 쪽(고가 개방부), - = 산 안쪽(터널 내부)
+    s_perp = abs(dx_t * hw_tz - dz_t * hw_tx)
+    cut_hw = _s01((s_along + 1.5) / 6.0) * _s01((13.5 - s_perp) / 4.0)
+    mtn_west = mtn_west * (1.0 - 0.92 * cut_hw)
+    # 신사 확장 경내(-147, 97, 북동향 35°) 주변은 경내 마당(y≈26.4)을 침범하지 않게 서쪽 능선을 살짝 비켜 둠
+    d_shr = np.hypot((GX - (-147.0)) / 26.0, (GZ - 97.0) / 22.0)
+    mtn_west = mtn_west * _s01((d_shr - 0.85) / 0.45)
+    h = h + np.maximum(mtn_sw, mtn_west)
+    # 보행 가능 2단 자연 동굴 + 내부 콘크리트 방공호 바닥 포켓(x -113..-103, z 164..198, 바닥 y=43.5m — 북쪽 입구 지면과 자연스럽게 평탄 연결!)
+    cv_x = _s01((5.5 - np.abs(GX - (-108.0))) / 2.0)
+    cv_z = _s01((GZ - 163.0) / 3.5) * _s01((200.5 - GZ) / 3.5)
+    cv_m = cv_x * cv_z
+    h = np.where(cv_m > 0.01, h * (1.0 - cv_m) + np.minimum(h, 43.5) * cv_m, h)
     return h
 H = height()
 H_PRE = H.copy()     # 길 切通し 전 지형(단면 점선)
@@ -112,6 +139,7 @@ FOREST_N = north_of_river & ~RIVERBED
 BLK = np.zeros((NZ, NX), np.uint8)   # 0 빈 땅, 1 물/하천부지, 2 제방, 3 철도, 4 도로, 5 필지(미건축), 6 건물, 7 예약지, 8 급경사
 BLD = np.zeros((NZ, NX), bool)
 BLK[RIVERBED] = 1; BLK[LEVEE] = 2; BLK[SCARP_A & ~RIVERBED] = 8; BLK[FOREST_N] = 7
+BLK[GX < -160.0] = 7   # 서쪽 확장(+60m) 구역: 산자락·터널·신사 여유지(기존 x>=-160 필지·난수 불변)
 
 def sub(poly, pad=0.0):
     poly = np.asarray(poly, float)
@@ -439,7 +467,7 @@ road([(46, 97), (xl - 4, 97)], 2.0, "stairs", "s40", "踊り場の段", prof=[fl
 reserve(rect_c(xl + 9, 97, 9, 10), "plaza", "踊り場(文具・パン)")
 # 메이지 — 철도: 단구애 A 발치(지상). 역은 東の台地 아래
 def rail_z(x): return -82.0 + 0.012 * x
-RAIL = np.array([(x, rail_z(x)) for x in np.arange(-165, 166, 6)], float)
+RAIL = np.array([(x, rail_z(x)) for x in np.arange(-225, 166, 6)], float)
 s, m = line_mask(RAIL, 5.0); BLK[s][m & ~np.isin(BLK[s], [1])] = 3
 STATION_X = 100
 zr = rail_z(STATION_X)
@@ -470,7 +498,7 @@ stair((141, float(s2(141)) - 14), (142, float(s2(142)) + 16), 1.8, "s30", "近�
 # v9e: 学校坂이 그래프에서 떨어져 있었음 — 아래는 中段 동쪽 길(z≈34)에서 내려오는 길, 위는 学校前の道 끝과 이음
 road([(140, 33), (138, 52), (140, float(s2(140)) - 20), (141, float(s2(141)) - 14)], 3.4, "lane", "s35", "坂下の道")
 # 제방·둑마루 길(1950s 직강화)
-LEVEE_PTS = np.array([(x, float(np.interp(x, RIVER[:, 0], RIVER[:, 1])) + (LEVEE_IN + LEVEE_OUT) / 2) for x in np.arange(-165, 166, 8)])
+LEVEE_PTS = np.array([(x, float(np.interp(x, RIVER[:, 0], RIVER[:, 1])) + (LEVEE_IN + LEVEE_OUT) / 2) for x in np.arange(-225, 166, 8)])
 road(LEVEE_PTS, 4.0, "levee", "s25", "堤防道路", over=(0, 2, 5, 7, 8))
 # 西の谷 길 → 谷口 건널목 → 저지대 → 다리(옛 渡し)
 def levee_z(x): return float(np.interp(x, LEVEE_PTS[:, 0], LEVEE_PTS[:, 1]))
@@ -615,11 +643,11 @@ building(rect_c(-13, -40.5, 6, 3, 0.03), "edo", "sanmon", 1)
 reserve(rect_c(14, -54, 18, 12), "cemetery", "墓地(崖際)")
 # 西の谷頭: 湧水·水神, 벼랑 B 서쪽 斜面林·鎮守
 reserve(rect_c(vcx(VW, 74) + 6, 74, 10, 8), "shrine", "湧水・水神")
-SLOPE_W = np.array([(-160, float(s2(-160)) - 14), (-82, float(s2(-82)) - 14), (-82, float(s2(-82)) + 16), (-160, float(s2(-160)) + 16)])
+SLOPE_W = np.array([(-220, float(s2(-220)) - 14), (-82, float(s2(-82)) - 14), (-82, float(s2(-82)) + 16), (-220, float(s2(-220)) + 16)])
 reserve(SLOPE_W, "forest", "斜面林・竹林")
-reserve(rect_c(-128, float(s2(-128)) + 2, 24, 16), "shrine", "鎮守の杜(斜面)")
-stair((-128, float(s2(-128)) - 20), (-130, float(s2(-130)) + 6), 2.4, "edo", "鎮守の石段", jog=0)
-road([W_RIM_W[0], (-112, 56), (-128, float(s2(-128)) - 20)], 3.0, "lane", "edo", "鎮守への道")   # v9l: 石段 아래가 어느 길과도 안 이어졌음
+reserve(rect_c(-147, 97, 44, 28, -0.61), "shrine", "鎮守の杜(朝霧神社·북동향 확장)")
+# 북동향 넓은 돌계단(hero_shrine.py) 입구(-122.9, 62.6)로 연결되는 참배 진입로
+road([W_RIM_W[0], (-112, 56), (-123, 62.5)], 3.2, "lane", "edo", "鎮守への道")
 reserve(rect_c(30, 6, 4, 4), "shrine", "祠(枡形)")
 for x_ in (-56, 18, 36, 76, 128):
     if abs(x_ - 14) < 10: continue
@@ -702,10 +730,8 @@ for x_ in (-39.5, -13.5):
 road([(-52, SCH_Z + 2), (-62, SCH_Z), (-64, 109.4)], 2.0, "roji", "s50", "畑沿いの路地")
 # v9q: 예전 계단은 큰길의 움푹한 끝으로 내려갔음 → 벼랑 가장자리에서 골짜기 머리 샘까지 내려가는 돌계단으로
 stair((-64, 108.2), (-63.2, 79.0), 1.6, "edo", "谷頭の石段", jog=1.5)
-reserve(np.array([(-160, float(s2(-150)) + 30), (-60, float(s2(-60)) + 30), (-60, Z1), (-160, Z1)]), "field", "畑(旧桑畑)")
-building(rect_c(-100, 150, 16, 10), "meiji", "noka", 2); building(rect_c(-80, 146, 8, 6), "meiji", "naya", 1)
-reserve(rect_c(-102, 166, 34, 10), "forest", "屋敷林")
-road([UPPER_WEND, (-90, 140), (-96, Z1)], 3.0, "lane", "meiji", "農道")
+reserve(np.array([(-220, 127.0), (20.0, 127.0), (20.0, Z1), (-220, Z1)]), "forest", "朝霧山(裏山)")
+road([UPPER_WEND, (-74, 125)], 3.0, "lane", "meiji", "農道")
 
 # ---------------------------------------------------------------- 7b. 東の谷川 (v9g)
 # 谷頭 湧水 → 谷底 동쪽 → 谷口 → 철길 밑 暗渠 → 저지대 대각선 → 樋門(제방 밑) → 本川. 길보다 0.6~1.8 m 낮은 수직 호안
@@ -1074,7 +1100,7 @@ def _arc_route(x0, z_turn, R, ds=1.0):
     while True:
         x_, z_ = cx + R * math.cos(th), z_turn + R * math.sin(th)
         pts.append((x_, z_))
-        if x_ < X0 - 25 or th > math.pi / 2: break
+        if x_ < -190.0 or th > math.pi / 2: break
         th += ds / R
     return np.array(pts)
 if HW_GEOM: HW_P = _arc_route(**HW_GEOM)
@@ -1082,7 +1108,10 @@ elif HW_CTRL: HW_P = _chaikin(HW_CTRL)
 HW_P = resample(HW_P[(HW_P[:, 0] * HW_SIDE <= X1 + 25)], 4.0)
 _cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(HW_P, axis=0), axis=1))]
 _need = []
-for p_ in HW_P:   # 상판 폭 안 지면(+건물 지붕 6 m)의 가장 높은 곳 + 아래 높이 + 상판
+for p_ in HW_P:   # 상판 폭 안 지면(+건물 지붕 6 m)의 가장 높은 곳 + 아래 높이 + 상판 (터널 산자락 x<-162는 고가 높이 유지!)
+    if p_[0] < -162.0:
+        _need.append(_need[-1] if _need else 21.4)
+        continue
     g_ = [hat(*(p_ + np.array([dx, dz]))) for dx in np.arange(-10, 11, 2.5) for dz in np.arange(-10, 11, 2.5)
           if X0 <= p_[0] + dx < X1 and Z0 <= p_[1] + dz < Z1]
     _need.append((max(g_) if g_ else 0.0) + HW_CLR + HW_DECK)
@@ -1128,7 +1157,7 @@ for s_ in np.arange(_SPAN / 2, _cs[-1], _SPAN):
         s2_ = s_ + ds
         if not (0 < s2_ < _cs[-1]): continue
         c_ = np.array([np.interp(s2_, _cs, HW_P[:, 0]), np.interp(s2_, _cs, HW_P[:, 1])])
-        if not (X0 + 2 < c_[0] < X1 - 2 and Z0 + 2 < c_[1] < Z1 - 2): continue
+        if not (-168.0 < c_[0] < X1 - 2 and Z0 + 2 < c_[1] < Z1 - 2): continue
         r_ = sub(rect_c(c_[0], c_[1], 3.6, 3.6))
         if not r_: continue
         v_ = BLK[r_[0]][r_[1]]
