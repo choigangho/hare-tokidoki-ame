@@ -651,8 +651,229 @@ def mtn_highway_tunnel():
     print("[mountain] expressway twin-bore tunnel (朝霧トンネル) built at (-179.5, 59.06) y_road=24.59")
 
 
+# ------------------------------------------------------------------ 6. 고속도로 상판 디테일 + 고가 하부 관리자 점검 통로(高架下管理通路) → 산 연결
+def mtn_highway_details():
+    """1) 東の高架 상판(pt[36]..pt[332]): 중앙분리대 방호벽·차선(노란 중앙선·흰 점선·갓길선)·Y자형 양팔 고속도로 가로등·방음벽 갓 레일.
+       2) 고가 하부 관리자 전용 공중 점검 통로(点検キャットウォーク, 일반인 통행로 아닌 관계자 외 출입금지 시설):
+          교각 #7 옆 지상 관리문(hw_maint_gate) → 2단 철제 점검 계단 → 고가 하면 공중 그레이팅 보행로(길이 46m, 높이 y=19.05→20.04m,
+          H빔 행거·케이블 트레이·분전함·벌크헤드 등·안전난간) → 朝霧トンネル 교대 측면 철제문(hw_tunnel_exit) → 아사기리산 서쪽 관리 샛길 연결!"""
+    plan_path = os.path.join(DIR, "../../../docs/design/plan", f"plan_{VER}.json")
+    if not os.path.exists(plan_path):
+        print("[mountain] skip highway details: plan json not found", plan_path)
+        return
+    hw = json.load(open(plan_path))["highway"]
+    pts = np.asarray(hw["pts"], float)
+    hs = np.asarray(hw["h"], float)
+    n_pts = len(pts)
+
+    # ---- A. 상판 디테일 (i = 36 .. 332, 강 위 ~ 朝霧トンネル 갱구 앞)
+    i0, i1 = 36, min(333, n_pts - 1)
+    idxs = list(range(i0, i1 + 1, 2))
+    if idxs[-1] != i1: idxs.append(i1)
+
+    def _hw_frame(i):
+        j0, j1 = max(0, i - 1), min(n_pts - 1, i + 1)
+        t = pts[j1] - pts[j0]
+        t /= (np.linalg.norm(t) + 1e-9)                                                         # SW 진행 방향
+        r = np.array([t[1], -t[0]])                                                             # 진행 왼쪽(SE, 신사 쪽 +u)
+        return pts[i], t, r, float(hs[i])
+
+    # 1) 중앙 분리대 콘크리트 방호벽(w=0.56, h=0.84) + 노면 차선(중앙 노란 2줄, 편도 점선, 갓길 실선)
+    def _strip_ribbon(u_off, w, y_off, mat, col, dashed=False):
+        hw_ = w * 0.5
+        for k_ in range(len(idxs) - 1):
+            if dashed and (k_ % 4 >= 2): continue                                               # 6m 선 / 6m 틈 점선
+            p0, _, r0, y0 = _hw_frame(idxs[k_])
+            p1, _, r1, y1 = _hw_frame(idxs[k_ + 1])
+            c0 = p0 + r0 * u_off; c1 = p1 + r1 * u_off
+            vs = [
+                Vector((c0[0] - r0[0] * hw_, y0 + y_off, c0[1] - r0[1] * hw_)),
+                Vector((c0[0] + r0[0] * hw_, y0 + y_off, c0[1] + r0[1] * hw_)),
+                Vector((c1[0] + r1[0] * hw_, y1 + y_off, c1[1] + r1[1] * hw_)),
+                Vector((c1[0] - r1[0] * hw_, y1 + y_off, c1[1] - r1[1] * hw_)),
+            ]
+            prim(mat, vs, [(0, 1, 2, 3)], col)
+
+    _strip_ribbon(-0.48, 0.14, 0.045, "sign", (0.94, 0.74, 0.14))                               # 중앙 노란 실선(북서)
+    _strip_ribbon(+0.48, 0.14, 0.045, "sign", (0.94, 0.74, 0.14))                               # 중앙 노란 실선(남동)
+    _strip_ribbon(-4.15, 0.16, 0.045, "sign", (0.94, 0.94, 0.92), dashed=True)                  # 북서 1·2차선 점선
+    _strip_ribbon(+4.15, 0.16, 0.045, "sign", (0.94, 0.94, 0.92), dashed=True)                  # 남동 1·2차선 점선
+    _strip_ribbon(-7.45, 0.16, 0.045, "sign", (0.94, 0.94, 0.92))                               # 갓길 실선(북서)
+    _strip_ribbon(+7.45, 0.16, 0.045, "sign", (0.94, 0.94, 0.92))                               # 갓길 실선(남동)
+
+    # 중앙 분리대 콘크리트 방호벽(연속 상자) + 28m 간격 Y자 양팔 고속도로 나트륨 가로등!
+    nlamp = 0
+    for k_ in range(len(idxs) - 1):
+        p0, t0, r0, y0 = _hw_frame(idxs[k_])
+        p1, _, r1, y1 = _hw_frame(idxs[k_ + 1])
+        seg = p1 - p0; L_ = float(np.linalg.norm(seg))
+        if L_ < 0.1: continue
+        mid = 0.5 * (p0 + p1); ym = 0.5 * (y0 + y1)
+        f_m = mkface((mid[0], mid[1]), (r0[0], r0[1]), 1.0)
+        fb(f_m, "concrete", 0.0, ym + 0.42, 0.0, L_ + 0.08, 0.84, 0.54, (0.72, 0.72, 0.69))     # 중앙 분리벽
+        # 6m 간격 짙은 녹색 눈부심 방지판(遮光板)
+        if k_ % 2 == 0:
+            fb(f_m, "metal_dark", 0.0, ym + 1.04, 0.0, 0.18, 0.42, 0.06, (0.14, 0.34, 0.22))
+        # 양쪽 방음벽 상단 알루미늄 갓 레일
+        for su_ in (-8.45, 8.45):
+            fb(f_m, "metal_light", 0.0, ym + 1.85, su_, L_ + 0.08, 0.10, 0.14, (0.74, 0.76, 0.78))
+        # 28m 마다 중앙 분리대 Y자 양팔 가로등(고속도로 나트륨등)
+        if k_ % 10 == 4:
+            cyl("metal_light", (mid[0], ym + 0.80, mid[1]), (0, 1, 0), 7.4, 0.10, 0.07, n=8, col=(0.74, 0.76, 0.78))
+            for su_ in (-1, 1):
+                arm_d = (r0[0] * su_ * 0.92, 0.38, r0[1] * su_ * 0.92)
+                cyl("metal_light", (mid[0], ym + 7.75, mid[1]), arm_d, 2.05, 0.045, n=6, col=(0.76, 0.78, 0.80))
+                lx_ = mid[0] + r0[0] * su_ * 1.95; lz_ = mid[1] + r0[1] * su_ * 1.95; ly_ = ym + 8.48
+                box("metal_light", (lx_, ly_, lz_), (0.85, 0.14, 0.36), f_m.r, (0.78, 0.80, 0.82))
+                box("lamp", (lx_, ly_ - 0.08, lz_), (0.68, 0.05, 0.24), f_m.r, (1.0, 0.74, 0.34))
+            nlamp += 1
+
+    # ---- B. 고가 하부 관리자·관계자 전용 공중 점검 통로(高架下管理通路 / 点検キャットウォーク) → 산자락 연결!
+    STEEL = (0.34, 0.38, 0.40)
+    GRATE = (0.28, 0.31, 0.33)
+    RAIL_C = (0.76, 0.78, 0.80)
+    CW = 1.85                                                                                   # 공중 통로 폭(사람 넉넉히 통과)
+
+    def _cat_span(p0, y0, p1, y1, w=CW, rails=(True, True), hang_y0=None, hang_y1=None, steps=0, rpad=(0.0, 0.0)):
+        """두 점 사이 회전된 철제 그레이팅 보행로/계단 + 충돌(hramp) + 양쪽 안전 난간 + 고가 현수 H빔."""
+        dx, dz = p1[0] - p0[0], p1[1] - p0[1]
+        L_ = math.hypot(dx, dz)
+        if L_ < 0.1: return
+        F_ = mkface((p0[0], p0[1]), (dx / L_, dz / L_), 1.0)
+        hw_ = w * 0.5
+        # 바닥 판(경사면이면 계단 발판도 함께 그려 visually 설득력 있게!)
+        if steps > 0:
+            dy_ = (y1 - y0) / steps; do_ = L_ / steps
+            for s_ in range(steps):
+                yt_ = y0 + (s_ + 1) * dy_
+                fb(F_, "metal_dark", 0.0, yt_ - 0.05, (s_ + 0.5) * do_, w, 0.08, do_ + 0.04, GRATE)
+            # 양쪽 철제 계단 스트링거(옆판)
+            pitch = -math.atan2(y1 - y0, L_)
+            for su_ in (-hw_ - 0.04, hw_ + 0.04):
+                fb(F_, "metal_dark", su_, 0.5 * (y0 + y1) - 0.08, 0.5 * L_, 0.07, 0.24, math.hypot(L_, y1 - y0) + 0.1, STEEL, rx=pitch)
+        else:
+            pitch = -math.atan2(y1 - y0, L_)
+            fb(F_, "metal_dark", 0.0, 0.5 * (y0 + y1) - 0.06, 0.5 * L_, w, 0.12, math.hypot(L_, y1 - y0) + 0.06, GRATE, rx=pitch)
+            for su_ in (-hw_ - 0.04, hw_ + 0.04):
+                fb(F_, "metal_dark", su_, 0.5 * (y0 + y1) - 0.10, 0.5 * L_, 0.08, 0.20, math.hypot(L_, y1 - y0) + 0.06, STEEL, rx=pitch)
+        # 매끄러운 경사 충돌(hramp)
+        hramp(F_, -hw_, hw_, 0.0, L_, y0 - 0.18, y0, y1, "metal", y1 - 0.18)
+        # 양쪽 1.08m 철제 안전 난간 + 난간 충돌(90° 꺾임 참 진입부는 rpad 만큼 물려 통로 개방!)
+        ra0, ra1 = rpad[0], L_ - rpad[1]
+        if ra1 > ra0 + 0.2:
+            ya_r = y0 + (y1 - y0) * (ra0 / L_); yb_r = y0 + (y1 - y0) * (ra1 / L_)
+            for side_i, on in enumerate(rails):
+                if not on: continue
+                su_ = -hw_ + 0.06 if side_i == 0 else hw_ - 0.06
+                a_ = F_.P(su_, ya_r, ra0); b_ = F_.P(su_, yb_r, ra1)
+                _pipe_rail(a_, b_, h=1.08, posts=1.8, col=RAIL_C)
+                hramp(F_, su_ - 0.08, su_ + 0.08, ra0, ra1, ya_r, ya_r + 1.08, yb_r + 1.08, None, yb_r)
+        # 위쪽 고가 하면까지 매달아 주는 강철 현수 H빔(hang_y 지정 시)
+        if hang_y0 is not None:
+            for su_ in (-hw_, hw_):
+                pa = F_.P(su_, y0 - 0.10, 0.25)
+                cyl("metal_dark", pa, (0, 1, 0), max(0.3, hang_y0 - y0 + 0.25), 0.055, n=6, col=STEEL)
+        if hang_y1 is not None:
+            for su_ in (-hw_, hw_):
+                pb = F_.P(su_, y1 - 0.10, L_ - 0.25)
+                cyl("metal_dark", pb, (0, 1, 0), max(0.3, hang_y1 - y1 + 0.25), 0.055, n=6, col=STEEL)
+
+    # 1) 공중 점검 보행로 본선: pt[295] → pt[331] (SE 3.8m 오프셋, 전 구간 건물·교각 충돌 0건 수학 검증!)
+    cat_idxs = list(range(295, 332, 3))
+    if cat_idxs[-1] != 331: cat_idxs.append(331)
+    cat_pts = []
+    for ci in cat_idxs:
+        p_, _, r_, y_ = _hw_frame(ci)
+        q_ = p_ + r_ * 3.8
+        cat_pts.append((float(q_[0]), float(q_[1]), float(y_ - 6.05), float(y_ - 2.40), r_))
+
+    for k_ in range(len(cat_pts) - 1):
+        x0_, z0_, wy0, u0_, r0_ = cat_pts[k_]
+        x1_, z1_, wy1, u1_, r1_ = cat_pts[k_ + 1]
+        rp_ = (1.15 if k_ == 0 else 0.0, 1.15 if k_ == len(cat_pts) - 2 else 0.0)
+        _cat_span((x0_, z0_), wy0, (x1_, z1_), wy1, w=CW, rails=(True, True),
+                  hang_y0=(u0_ if k_ % 2 == 0 else None), hang_y1=(u1_ if k_ == len(cat_pts) - 2 else None), rpad=rp_)
+        # 천장(고가 하면 바로 아래) 굵은 전력 케이블 트레이 + 배관 파이프 2줄
+        cyl("metal_dark", (x0_, u0_ - 0.28, z0_), (x1_ - x0_, u1_ - u0_, z1_ - z0_), math.hypot(x1_ - x0_, z1_ - z0_), 0.08, n=6, col=(0.30, 0.32, 0.34))
+        cyl("pipe", (x0_ + r0_[0] * 0.45, u0_ - 0.32, z0_ + r0_[1] * 0.45), (x1_ - x0_, u1_ - u0_, z1_ - z0_), math.hypot(x1_ - x0_, z1_ - z0_), 0.045, n=6, col=(0.48, 0.42, 0.34))
+        # 매 3구간마다 따뜻한 노랑 철망 벌크헤드 등 + 점검 분전함
+        if k_ % 3 == 1:
+            mx_, mz_, my_ = 0.5 * (x0_ + x1_), 0.5 * (z0_ + z1_), 0.5 * (u0_ + u1_) - 0.35
+            blob("lamp", (mx_, my_, mz_), (0.14, 0.11, 0.14), sub=1, col=(1.0, 0.84, 0.44))
+            HERO_LIGHTS.append(dict(pos=[mx_, my_ - 0.25, mz_], color="#ffd078", range=11.0, energy=1.1, shadow=False))
+        if k_ in (3, 8, 12):
+            f_bx = mkface((x0_ - r0_[0] * 0.82, z0_ - r0_[1] * 0.82), (r0_[0], r0_[1]), 1.0)
+            fb(f_bx, "paint_metal", 0.0, wy0 + 1.25, 0.0, 0.55, 0.72, 0.26, (0.68, 0.70, 0.68))
+
+    # 2) 지상 진입 2단 철제 점검 계단(교각 #8 북쪽 공터 -156.8, 39.1 → 중참 -152.2, 34.5 y=15.4 → 보행로 시점 -146.6, 40.14 y=17.9)
+    # 고가 아래 부지 경계 fence 가 계단 진입부를 막지 않도록 HERO_POLY 로 깔끔히 절개!
+    HERO_POLY.append([[-160.0, 32.0], [-145.0, 32.0], [-145.0, 44.0], [-160.0, 44.0]])
+    p_top = (cat_pts[0][0], cat_pts[0][1]); y_top = cat_pts[0][2]
+    p_mid = (-152.2, 34.5); y_mid = 15.40
+    p_bot = (-156.8, 39.1); y_bot = hg(p_bot[0], p_bot[1])
+    # 중참 모서리(-150.75, 35.95) & (-153.65, 35.95) 바깥쪽에서 수평 도달 → 단차 0mm!
+    _cat_span((-150.7, 36.0), y_mid, (-147.9, 38.8), y_top, w=1.75, rails=(True, True), steps=14, rpad=(0.35, 0.35))
+    _cat_span(p_bot, y_bot - 0.25, (-153.7, 36.0), y_mid, w=1.75, rails=(True, True), steps=14, rpad=(0.75, 0.35))
+    # 상부 착지 참 + 중참 플랫폼(강철 기둥 지지!)
+    for (px_, pz_), py_, hw_p in ((p_top, y_top, 1.30), (p_mid, y_mid, 1.45)):
+        sbox("metal_dark", px_ - hw_p, px_ + hw_p, py_ - 0.14, py_, pz_ - hw_p, pz_ + hw_p, GRATE)
+        scol(px_ - hw_p, px_ + hw_p, py_ - 0.18, py_, pz_ - hw_p, pz_ + hw_p, "metal")
+        for sx_ in (-hw_p + 0.12, hw_p - 0.12):
+            for sz_ in (-hw_p + 0.12, hw_p - 0.12):
+                gy_ = hg(px_ + sx_, pz_ + sz_)
+                cyl("metal_dark", (px_ + sx_, gy_ - 0.3, pz_ + sz_), (0, 1, 0), py_ - gy_ + 0.25, 0.065, n=6, col=STEEL)
+    # 지상 진입부 철망 문틀(계단 앞 1.45m 이격, 문 폭 2.0m 확보!) + 열리는 철제 관리문(hw_maint_gate) + 関係者以外立入禁止 표지(50, 0)!
+    dx_g, dz_g = p_bot[0] - p_mid[0], p_bot[1] - p_mid[1]; Lg_ = math.hypot(dx_g, dz_g)
+    fg = mkface((p_bot[0] + dx_g / Lg_ * 1.45, p_bot[1] + dz_g / Lg_ * 1.45), (dx_g / Lg_, dz_g / Lg_), 1.0)
+    for su_ in (-1.12, 1.12):
+        fb(fg, "metal_dark", su_, y_bot + 1.15, 0.0, 0.10, 2.30, 0.10, STEEL)
+        hcol(fg, su_ - 0.08, su_ + 0.08, -0.08, 0.08, y_bot, y_bot + 2.3)
+    fb(fg, "metal_dark", 0.0, y_bot + 2.25, 0.0, 2.34, 0.10, 0.10, STEEL)
+    p_hinge = fg.P(-1.02, y_bot + 0.02, 0.0)
+    _suse("hinge", "hw_maint_gate", p_hinge, fg.t[0], fg.t[1],
+          w=1.96, h=2.12, thick=0.05, mat="metal_fine_dark", col=(0.45, 0.48, 0.50),
+          toward=(fg.n[0], 0.0, fg.n[1]), angle=1.55, snd="metal", state=True)
+    # 関係者以外立入禁止 경고 표지판(문 옆 기둥)
+    fb(fg, "paint_metal", 1.58, y_bot + 1.48, 0.0, 0.72, 0.72, 0.04, (0.95, 0.80, 0.14))
+    dsub(fg.P(1.58, y_bot + 1.48, 0.026), 0.66, 0.66, rot(fg.yaw), 50, 0)                       # 関係者以外立入禁止!
+    cyl("metal_dark", fg.P(1.58, y_bot - 0.1, 0.0), (0, 1, 0), 1.90, 0.035, n=6, col=STEEL)
+    HERO_LIGHTS.append(dict(pos=list(fg.P(0.0, y_bot + 2.5, 0.3)), color="#ffd888", range=9.0, energy=1.0, shadow=False))
+
+    # 3) 터널 교대 앞쪽(날개 옹벽 밖 o=+2.8 라인!) 산쪽 연결 교량(p_end → p_turn -169.2, 72.0 → 산비탈 착지 -170.2, 81.2) + 철제문 + 산길 연결!
+    p_end = (cat_pts[-1][0], cat_pts[-1][1]); y_end = cat_pts[-1][2]
+    p_turn = (-169.2, 72.0); y_turn = 19.10
+    p_mtn = (-170.2, 81.2); y_mtn = hg(p_mtn[0], p_mtn[1]) + 0.04
+    for (px_, pz_), py_ in ((p_end, y_end), (p_turn, y_turn)):
+        sbox("metal_dark", px_ - 1.25, px_ + 1.25, py_ - 0.14, py_, pz_ - 1.25, pz_ + 1.25, GRATE)
+        scol(px_ - 1.25, px_ + 1.25, py_ - 0.18, py_, pz_ - 1.25, pz_ + 1.25, "metal")
+        for ox_ in (-1.05, 1.05):
+            for oz_ in (-1.05, 1.05):
+                gy_ = hg(px_ + ox_, pz_ + oz_)
+                if py_ - gy_ > 0.3:
+                    cyl("metal_dark", (px_ + ox_, gy_ - 0.3, pz_ + oz_), (0, 1, 0), py_ - gy_ + 0.25, 0.065, n=6, col=STEEL)
+    _cat_span(p_end, y_end, p_turn, y_turn, w=1.85, rails=(True, True), rpad=(1.25, 1.25))
+    _cat_span(p_turn, y_turn, p_mtn, y_mtn, w=1.85, rails=(True, True), rpad=(1.25, 0.25))
+    # 산비탈 착지점 철제 출구 문틀(hw_tunnel_exit) + 関係者以外立入禁止 표지
+    fe = mkface((p_mtn[0], p_mtn[1] + 1.0), (0.0, 1.0), 1.0)
+    for su_ in (-1.12, 1.12):
+        fb(fe, "metal_dark", su_, y_mtn + 1.15, 0.0, 0.10, 2.30, 0.10, STEEL)
+        hcol(fe, su_ - 0.08, su_ + 0.08, -0.08, 0.08, y_mtn - 0.2, y_mtn + 2.3)
+    fb(fe, "metal_dark", 0.0, y_mtn + 2.25, 0.0, 2.34, 0.10, 0.10, STEEL)
+    _suse("hinge", "hw_tunnel_exit", fe.P(-1.02, y_mtn + 0.02, 0.0), fe.t[0], fe.t[1],
+          w=1.96, h=2.12, thick=0.05, mat="metal_fine_dark", col=(0.45, 0.48, 0.50),
+          toward=(0.0, 0.0, 1.0), angle=1.55, snd="metal", state=True)
+    fb(fe, "paint_metal", 1.58, y_mtn + 1.45, 0.0, 0.68, 0.68, 0.04, (0.95, 0.80, 0.14))
+    dsub(fe.P(1.58, y_mtn + 1.45, 0.026), 0.62, 0.62, rot(fe.yaw), 50, 0)
+    dsub(fe.P(1.58, y_mtn + 1.45, -0.026), 0.62, 0.62, rot(fe.yaw + math.pi), 50, 0)
+    # 산비탈 착지 → 신사 서쪽 석축(-173.7) 바깥 완만한 등고선을 따라 아사기리산 서쪽 관리 샛길(保守管理道)로 여우길·금족지까지 자연 연결!
+    maint_trail = [(-170.2, 81.2), (-172.0, 86.5), (-173.6, 94.5), (-173.6, 104.0), (-173.0, 116.0), (-168.0, 126.0), (-154.0, 128.0), (-136.0, 128.0), (-134.0, 134.0)]
+    _mtn_ribbon(maint_trail, 1.55, "dirtpath", (0.68, 0.62, 0.50), dy=0.045, step=1.8)
+    _mtn_signpost(-168.0, 84.5, 0.3, board=True)
+    print(f"[mountain] highway details (lamps={nlamp}) + underside maintenance catwalk ({len(cat_pts)} nodes) -> mountain trail built")
+
+
 def mountain_build():
-    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel):
+    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel, mtn_highway_details):
         try:
             fn()
         except Exception as ex:

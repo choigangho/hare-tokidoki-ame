@@ -12,11 +12,11 @@ TRANSIT_COLS = [(0.85, 0.85, 0.83), (0.2, 0.22, 0.25), (0.55, 0.08, 0.08), (0.75
 
 
 def _block(P):
-    """뒤에 놓는 전봇대·자전거 같은 잡소품이 이 자리를 피하게(in_bldg 에 넣음)."""
+    """뒤에 놓는 전봇대·자전거 같은 잡소품이 이 자리를 피하게(in_bldg 에 넣음). 셀 경계 누락 방지를 위해 ±1.5 m 여유 등록."""
     P = [list(map(float, p)) for p in P]
     xs = [p[0] for p in P]; zs = [p[1] for p in P]
-    for gx in range(int(min(xs) // 8), int(max(xs) // 8) + 1):
-        for gz in range(int(min(zs) // 8), int(max(zs) // 8) + 1):
+    for gx in range(int((min(xs) - 1.5) // 8), int((max(xs) + 1.5) // 8) + 1):
+        for gz in range(int((min(zs) - 1.5) // 8), int((max(zs) + 1.5) // 8) + 1):
             BLDG.setdefault((gx, gz), []).append(P)
 
 
@@ -464,7 +464,8 @@ def lift_parking_bldg():
     for su in (-1 / 6, 1 / 6): hcol(F, su * L - 0.2, su * L + 0.2, -0.45, -0.05, y0, yb + H1)
     hcol(F, -L / 2, L / 2, -Dp, 0, yb + H1 - 0.6, yt)
     hcol(F, -L / 2, L / 2, -Dp, 0, y0 - 0.5, yb)
-    _block([F.P(a, 0, b)[0::2] for a, b in ((-L / 2 - 0.2, 3.0), (L / 2 + 0.2, 3.0), (L / 2 + 0.2, -Dp - 0.2), (-L / 2 - 0.2, -Dp - 0.2))])
+    _block([F.P(a, 0, b)[0::2] for a, b in ((-L / 2 - 1.8, 6.8), (L / 2 + 1.8, 6.8), (L / 2 + 1.8, -Dp - 0.5), (-L / 2 - 1.8, -Dp - 0.5))])
+    ARC_POLYS.append([[95.5, -31.0], [108.2, -31.0], [108.2, -18.5], [95.5, -18.5]])            # 앞쪽 아케이드 잔여 차양 기둥(ly_cpost) 제거!
     print("[transit] lift bldg", F.c, round(L, 1), round(Dp, 1), "y0", round(y0, 2))
 
 
