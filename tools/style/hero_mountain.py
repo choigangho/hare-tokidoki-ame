@@ -327,6 +327,15 @@ def mtn_cave_and_bunker():
     # 바닥에 놓인 낡은 수첩과 필름통
     sbox("sign", CX - 1.72, CX - 1.46, YF + 0.04, YF + 0.065, 174.1, 174.38, (0.90, 0.88, 0.80))
     cyl("plastic", (CX - 1.38, YF + 0.04, 174.25), (0, 1, 0), 0.06, 0.022, n=8, col=(0.14, 0.14, 0.15))
+    # 동굴 중간 S자 바위 시야 꺾기 격벽 2곳(입구에서 안쪽 방공호 철문이 바로 안 보이고, 바위를 돌아 들어가야 깜짝 발견!)
+    # 1) z=171.8 동쪽 돌출 암반(x -108.3..-105.0, 바닥에 묵직히 밀착, 서쪽 통로 폭 2.2m 확보!)
+    blob("stone", (CX + 1.35, YF + 1.35, 171.8), (1.75, 2.35, 1.05), sub=2, rough=0.35, seed=771, col=(0.28, 0.29, 0.28))
+    blob("stone", (CX + 0.85, YF + 2.95, 171.8), (1.55, 1.25, 0.95), sub=1, rough=0.35, seed=772, col=(0.26, 0.27, 0.27))
+    scol(CX - 0.15, CX + 2.8, YF, YF + 3.5, 171.05, 172.55)
+    # 2) z=177.2 서쪽 돌출 암반(x -111.0..-107.7, 바닥에 묵직히 밀착, 동쪽 통로 폭 2.2m 확보!)
+    blob("stone", (CX - 1.35, YF + 1.35, 177.2), (1.75, 2.35, 1.05), sub=2, rough=0.35, seed=773, col=(0.28, 0.29, 0.28))
+    blob("stone", (CX - 0.85, YF + 2.95, 177.2), (1.55, 1.25, 0.95), sub=1, rough=0.35, seed=774, col=(0.26, 0.27, 0.27))
+    scol(CX - 2.8, CX + 0.15, YF, YF + 3.5, 176.45, 177.95)
     # 동쪽 바위 벽면 흰 분필 화살표 표시(안쪽 방공호 방향 → +z 가리킴!)
     sbox("sign", CX + 2.52, CX + 2.56, YF + 1.35, YF + 1.41, 178.2, 179.4, (0.90, 0.90, 0.86))
     sbox("sign", CX + 2.52, CX + 2.56, YF + 1.24, YF + 1.52, 179.25, 179.35, (0.90, 0.90, 0.86))
@@ -475,8 +484,14 @@ def mtn_trails_and_forest():
         rx, rz = px + math.cos(ang) * 4.3, pz + math.sin(ang) * 4.3
         blob("stone", (rx, yp + 0.25, rz), (0.65, 0.42, 0.55), sub=1, rough=0.35, seed=910 + k_, col=(0.56, 0.60, 0.52))
 
-    # ---- F. 빽빽한 산림 & 하층 식생 (정말 산속을 헤치고 뒤지는 느낌! 길·동굴·전망 시야는 자동 회피)
-    all_paths = [trail_main_w, trail_main_e, trail_sch_s] + secret_paths + [[(-74.0, 125.0), (-70.0, 138.0), (-56.0, 150.0), (-36.0, 156.0), (-18.0, 162.0), (-8.0, 176.0), (-12.0, 192.0), (-26.0, 200.0)]]
+    # ---- F. 빽빽한 산림 & 하층 식생 (정말 산속을 헤치고 뒤지는 느낌! 길·동굴·전망 시야·깊은 산 명소는 자동 회피)
+    deep_trails = [
+        [(-148.0, 174.0), (-166.0, 178.0), (-184.0, 184.0), (-196.0, 172.0), (-202.0, 152.0), (-202.0, 134.0), (-196.0, 118.0)],
+        [(-62.0, 169.0), (-72.0, 188.0), (-82.0, 206.0), (-82.0, 212.0), (-52.0, 210.0), (-22.0, 206.0)],
+        [(-170.2, 81.2), (-172.0, 86.5), (-173.6, 94.5), (-173.6, 104.0), (-173.0, 116.0), (-168.0, 126.0), (-154.0, 128.0), (-136.0, 128.0), (-134.0, 134.0)],
+        [(6.0, 184.0), (14.0, 196.0), (18.0, 212.0)],
+    ]
+    all_paths = [trail_main_w, trail_main_e, trail_sch_s] + secret_paths + deep_trails + [[(-74.0, 125.0), (-70.0, 138.0), (-56.0, 150.0), (-36.0, 156.0), (-18.0, 162.0), (-8.0, 176.0), (-12.0, 192.0), (-26.0, 200.0)]]
     def _near_trail(x, z, pad=2.8):
         p = np.array([x, z])
         for tr in all_paths:
@@ -489,13 +504,16 @@ def mtn_trails_and_forest():
         return False
 
     def _clear_for_tree(x, z):
-        # 신사 경내·북동 시야, 중턱 전망대/가드레일 북향 시야, 동굴 입구/지붕 앞, 오두막, 연못, 금족지 중앙, 고속도로 터널 앞 제외
+        # 신사 경내·북동 시야, 중턱 전망대/가드레일 북향 시야, 동굴 입구/지붕, 오두막, 연못, 금족지, 중계철탑, 배수지, 감시탑, 터널 제외
         if -166 <= x <= -114 and 62 <= z <= 122: return False
         if -70 <= x <= -26 and 126 <= z <= 165: return False                                    # 전망대·가드레일 북향 조망 창!
         if -116 <= x <= -100 and 160 <= z <= 198: return False                                  # 동굴 입구·지붕(지붕 위는 별도 소수 배치)
         if math.hypot(x - (-148.0), z - 174.0) < 7.2: return False                              # 금족지 중앙
         if math.hypot(x - (-22.0), z - 206.0) < 5.5: return False                               # 비밀기지 오두막
         if math.hypot(x - 6.0, z - 174.0) < 6.2: return False                                   # 잊힌 연못
+        if math.hypot(x - (-196.0), z - 118.0) < 10.5: return False                             # 서쪽 무인 중계 철탑 기지
+        if math.hypot(x - (-184.0), z - 184.0) < 10.0: return False                             # 남서쪽 메이지 배수지 유적
+        if math.hypot(x - (-82.0), z - 212.0) < 9.5: return False                               # 남쪽 최상부 산림 감시탑
         if -190 <= x <= -160 and 44 <= z <= 74: return False                                    # 고속도로 터널 진입부
         if _near_trail(x, z, 2.7): return False
         return True
@@ -872,8 +890,168 @@ def mtn_highway_details():
     print(f"[mountain] highway details (lamps={nlamp}) + underside maintenance catwalk ({len(cat_pts)} nodes) -> mountain trail built")
 
 
+# ------------------------------------------------------------------ 7. 산 공간 100% 활용: 깊은 산속 명소 4곳 + 순환 탐험 루프
+def mtn_deep_landmarks():
+    """아사기리산 서남·남·동남 남은 빈 구역을 100% 채우는 탐험 명소 4곳 & 거미줄 순환 산길:
+      1) 서쪽 터널 위 능선 무인 중계 철탑 기지(朝霧無線中継所, -196, 118, y=57.6m): 22m 홍백 격자 철탑·파라볼라·중계기실
+      2) 남서쪽 깊은 숲 메이지 41년 벽돌 배수지 유적 & 계곡 나무다리(旧朝霧配水池跡 · 渓谷木橋, -184, 184, y=54.3m)
+      3) 남쪽 최상부 산림 감시 망루(山林監視所, -82, 212, 데크 y=61.8m): 외계단으로 직접 올라가는 지도 최고 360° 전망대!
+      4) 동남쪽 학교 뒤 대나무 터널 & 이끼 석불길(竹林の小径 · 苔石仏, (-6,196)→(6,184)→(14,196)→(18,212))."""
+    # ---- A. 서쪽·남쪽·동남 순환 샛길 리본
+    loop_w = [(-148.0, 174.0), (-166.0, 178.0), (-184.0, 181.0), (-178.0, 198.0), (-186.0, 215.0), (-200.0, 215.0), (-202.0, 190.0), (-202.0, 150.0), (-202.0, 134.0), (-196.0, 118.0)]
+    loop_s = [(-62.0, 169.0), (-72.0, 188.0), (-82.0, 206.0), (-82.0, 212.0), (-52.0, 210.0), (-22.0, 206.0)]
+    loop_se = [(6.0, 184.0), (14.0, 196.0), (18.0, 212.0)]
+    for lp in (loop_w, loop_s, loop_se):
+        _mtn_ribbon(lp, 1.35, "dirtpath", (0.64, 0.58, 0.48), dy=0.04, step=1.8)
+
+    # ---- B. 서쪽 능선 무인 중계 철탑 기지 (朝霧無線中継所, -196, 118, y ≈ 57.6m)
+    rx, rz = -196.0, 118.0; yr = hg(rx, rz) + 0.15
+    # 콘크리트 기초 패드(10 × 10m) + 남쪽 진입 완만 경사로
+    sbox("concrete", rx - 5.2, rx + 5.2, yr - 3.8, yr, rz - 5.2, rz + 5.2, (0.62, 0.63, 0.60))
+    scol(rx - 5.2, rx + 5.2, yr - 3.8, yr, rz - 5.2, rz + 5.2, "concrete")
+    sramp_z(rx - 1.6, rx + 1.6, rz + 5.2, rz + 8.5, yr - 2.0, hg(rx, rz + 8.5) - 1.2, yr, hg(rx, rz + 8.5) + 0.05, "concrete")
+    # 22m 홍백 격자 통신 철탑(紅白鉄塔, 4단 빨강/하양 교차!)
+    H_T = 22.0
+    for seg_i in range(4):
+        y0_ = yr + seg_i * (H_T / 4.0); y1_ = yr + (seg_i + 1) * (H_T / 4.0)
+        w0_ = 2.1 * (1.0 - seg_i * 0.18); w1_ = 2.1 * (1.0 - (seg_i + 1) * 0.18)
+        col_t = (0.88, 0.18, 0.16) if seg_i % 2 == 0 else (0.95, 0.95, 0.93)
+        mat_t = "mail_red" if seg_i % 2 == 0 else "car_paint"
+        for sx_ in (-1, 1):
+            for sz_ in (-1, 1):
+                p0_ = Vector((rx - 1.2 + sx_ * w0_, y0_, rz - 1.0 + sz_ * w0_))
+                p1_ = Vector((rx - 1.2 + sx_ * w1_, y1_, rz - 1.0 + sz_ * w1_))
+                cyl(mat_t, p0_, p1_ - p0_, (p1_ - p0_).length, 0.085, 0.075, n=6, col=col_t)
+        # 수평 사각 띠 + X 브레이스
+        for sy_ in (y0_ + 0.3, y1_ - 0.15):
+            wf_ = w0_ + (w1_ - w0_) * ((sy_ - y0_) / (y1_ - y0_))
+            for a_, b_ in (
+                ((rx - 1.2 - wf_, sy_, rz - 1.0 - wf_), (rx - 1.2 + wf_, sy_, rz - 1.0 - wf_)),
+                ((rx - 1.2 + wf_, sy_, rz - 1.0 - wf_), (rx - 1.2 + wf_, sy_, rz - 1.0 + wf_)),
+                ((rx - 1.2 + wf_, sy_, rz - 1.0 + wf_), (rx - 1.2 - wf_, sy_, rz - 1.0 + wf_)),
+                ((rx - 1.2 - wf_, sy_, rz - 1.0 + wf_), (rx - 1.2 - wf_, sy_, rz - 1.0 - wf_)),
+            ):
+                va_, vb_ = Vector(a_), Vector(b_)
+                cyl(mat_t, va_, vb_ - va_, (vb_ - va_).length, 0.045, n=5, col=col_t)
+    # 상단 파라볼라 안테나 2기 + 붉은 항공장애등!
+    for py_a, ang_a in ((yr + 17.5, 0.4), (yr + 19.8, -0.5)):
+        cyl("car_paint", (rx - 0.3, py_a, rz - 1.0), (math.cos(ang_a), 0.1, math.sin(ang_a)), 0.45, 0.95, 0.12, n=12, col=(0.94, 0.94, 0.92))
+    cyl("metal_light", (rx - 1.2, yr + H_T, rz - 1.0), (0, 1, 0), 3.2, 0.045, 0.015, n=6)
+    blob("lamp", (rx - 1.2, yr + H_T + 3.25, rz - 1.0), (0.20, 0.20, 0.20), sub=1, col=(1.0, 0.16, 0.12))
+    scol(rx - 3.3, rx + 0.9, yr, yr + 4.0, rz - 3.1, rz + 1.1)
+    # 무인 중계기실(콘크리트 소형 기기실 + 철문 + 실외기 + 朝霧無線中継所 표지 50, 1)
+    sbox("concrete", rx + 1.6, rx + 4.8, yr, yr + 2.9, rz - 2.6, rz + 1.6, (0.74, 0.75, 0.72))
+    scol(rx + 1.6, rx + 4.8, yr, yr + 3.0, rz - 2.6, rz + 1.6)
+    sbox("metal_dark", rx + 2.4, rx + 3.6, yr, yr + 2.05, rz + 1.56, rz + 1.66, (0.34, 0.38, 0.40))
+    dsub((rx + 4.15, yr + 1.55, rz + 1.63), 0.62, 0.62, rot(0.0), 50, 1)                        # 朝霧無線中継所!
+    # 둘레 안전 난간(남쪽 진입부만 개방)
+    for a_, b_ in (
+        ((rx - 5.0, yr, rz - 5.0), (rx + 5.0, yr, rz - 5.0)),
+        ((rx - 5.0, yr, rz - 5.0), (rx - 5.0, yr, rz + 5.0)),
+        ((rx + 5.0, yr, rz - 5.0), (rx + 5.0, yr, rz + 5.0)),
+    ):
+        _pipe_rail(a_, b_, h=1.10, posts=2.0, col=(0.56, 0.58, 0.60))
+
+    # ---- C. 남서쪽 깊은 숲 메이지 벽돌 배수지 유적 & 계곡 나무다리 (旧朝霧配水池跡 · 渓谷木橋, -184, 184, y ≈ 54.3m)
+    mx, mz = -184.0, 184.0; ym = hg(mx, mz)
+    # 붉은 벽돌 반지하 배수지 구조물(폭 9.6m × 깊이 6.4m, 정면 북동향 3연 아치!)
+    sbox("brick", mx - 4.8, mx + 4.8, ym - 1.2, ym + 3.3, mz + 1.5, mz + 7.5, (0.58, 0.30, 0.22))
+    sbox("concrete", mx - 5.1, mx + 5.1, ym + 3.25, ym + 3.55, mz + 1.3, mz + 7.7, (0.56, 0.58, 0.54))
+    scol(mx - 4.9, mx + 4.9, ym - 1.0, ym + 3.6, mz + 1.4, mz + 7.6)
+    # 지붕 위 이끼·풀 봉분
+    blob("grass", (mx, ym + 4.1, mz + 4.8), (5.4, 1.35, 3.6), sub=2, rough=0.32, seed=4401, col=(0.34, 0.48, 0.28))
+    # 3연 아치 요철 벽감 + 가운데 녹슨 철제 문 + 양옆 원형 제수밸브
+    for dx_a in (-2.8, 0.0, 2.8):
+        sbox("interior", mx + dx_a - 0.85, mx + dx_a + 0.85, ym + 0.1, ym + 2.35, mz + 1.38, mz + 1.54)
+        sbox("stone_cut", mx + dx_a - 1.05, mx + dx_a + 1.05, ym + 2.35, ym + 2.60, mz + 1.32, mz + 1.56, (0.64, 0.63, 0.58))
+    sbox("paint_metal", mx - 0.78, mx + 0.78, ym + 0.12, ym + 2.28, mz + 1.35, mz + 1.44, (0.34, 0.24, 0.20))  # 녹슨 옛 철문
+    for vx_ in (-2.8, 2.8):
+        cyl("metal_dark", (mx + vx_, ym + 0.75, mz + 0.6), (0, 1, 0), 0.75, 0.10, n=8, col=(0.36, 0.28, 0.24))
+        cyl("mail_red", (mx + vx_, ym + 1.50, mz + 0.6), (0, 1, 0), 0.06, 0.30, n=12, col=(0.56, 0.22, 0.16))
+    # 旧朝霧配水池 明治41年 안내판(50, 3)
+    cyl("wood_dark", (mx + 4.2, ym - 0.2, mz - 0.4), (0, 1, 0), 1.65, 0.04, n=6)
+    box("wood_dark", (mx + 4.2, ym + 1.25, mz - 0.4), (0.68, 0.68, 0.05), rot(0.0), (0.42, 0.34, 0.24))
+    dsub((mx + 4.2, ym + 1.25, mz - 0.432), 0.62, 0.62, rot(math.pi), 50, 3)                     # 旧朝霧配水池 明治41年!
+    # 배수지 앞 계곡 물웅덩이 & 낡은 나무 소교(渓谷木橋, 양쪽 완만 경사로로 매끄럽게 걸어 건넘!)
+    yp_m = hg(mx - 1.0, mz - 3.2)
+    cyl("water", (mx - 1.0, yp_m + 0.04, mz - 3.2), (0, 1, 0), 0.03, 2.6, n=14)
+    sbox("wood", mx - 4.4, mx + 2.2, yp_m + 0.22, yp_m + 0.34, mz - 4.1, mz - 2.3, (0.48, 0.38, 0.26))
+    scol(mx - 4.4, mx + 2.2, yp_m - 0.2, yp_m + 0.34, mz - 4.1, mz - 2.3, "wood")
+    sramp_x(mx + 2.2, mx + 3.8, mz - 4.1, mz - 2.3, yp_m - 0.5, hg(mx + 3.8, mz - 3.2) - 0.5, yp_m + 0.34, hg(mx + 3.8, mz - 3.2) - 0.05, "wood")
+    sramp_x(mx - 6.0, mx - 4.4, mz - 4.1, mz - 2.3, hg(mx - 6.0, mz - 3.2) - 0.5, yp_m - 0.5, hg(mx - 6.0, mz - 3.2) - 0.05, yp_m + 0.34, "wood")
+    _pipe_rail((mx - 4.2, yp_m + 0.34, mz - 4.0), (mx + 2.0, yp_m + 0.34, mz - 4.0), h=0.88, posts=1.8, col=(0.44, 0.34, 0.24))
+    HERO_LIGHTS.append(dict(pos=[mx, ym + 2.6, mz + 0.5], color="#ffc67a", range=10.0, energy=0.95, shadow=False))
+
+    # ---- D. 남쪽 최상부 산림 감시 망루 (山林監視所, -82, 212, 지상 57.6m → 감시 데크 61.8m, 직접 올라감!)
+    wx, wz = -82.0, 212.0; yw0 = hg(wx, wz); YD2 = yw0 + 4.20
+    # 4각 기둥 + X 가새 + 2층 전망 데크(6.4 × 6.4m) + 사방 난간(북쪽 계단 입구만 열림!)
+    for sx_ in (-2.8, 2.8):
+        for sz_ in (-2.8, 2.8):
+            gy_ = hg(wx + sx_, wz + sz_)
+            cyl("wood_dark", (wx + sx_, gy_ - 0.6, wz + sz_), (0, 1, 0), YD2 - gy_ + 0.6, 0.17, n=8, col=(0.36, 0.26, 0.18))
+            scol(wx + sx_ - 0.22, wx + sx_ + 0.22, gy_ - 0.2, YD2, wz + sz_ - 0.22, wz + sz_ + 0.22)
+    sbox("wood", wx - 3.3, wx + 3.3, YD2 - 0.22, YD2, wz - 3.3, wz + 3.3, (0.56, 0.44, 0.30))
+    scol(wx - 3.3, wx + 3.3, YD2 - 0.28, YD2, wz - 3.3, wz + 3.3, "wood")
+    for a_, b_ in (
+        ((wx - 3.2, YD2, wz - 3.2), (wx - 0.9, YD2, wz - 3.2)),                                 # 북쪽 계단 입구(x=-0.9..+0.9) 개방!
+        ((wx + 0.9, YD2, wz - 3.2), (wx + 3.2, YD2, wz - 3.2)),
+        ((wx - 3.2, YD2, wz + 3.2), (wx + 3.2, YD2, wz + 3.2)),
+        ((wx - 3.2, YD2, wz - 3.2), (wx - 3.2, YD2, wz + 3.2)),
+        ((wx + 3.2, YD2, wz - 3.2), (wx + 3.2, YD2, wz + 3.2)),
+    ):
+        _pipe_rail(a_, b_, h=1.06, posts=1.6, col=(0.36, 0.28, 0.20))
+    # 북쪽 외계단(z = wz - 9.4 → wz - 3.3, 길이 6.1m, 20단 + 양쪽 나무 옆판 & 경사 난간!)
+    yz_s0 = hg(wx, wz - 9.4)
+    for k_ in range(20):
+        za_ = (wz - 9.4) + k_ * (6.1 / 20.0); yt_ = yz_s0 + (YD2 - yz_s0) * (k_ + 1) / 20.0
+        sbox("wood", wx - 0.85, wx + 0.85, yt_ - 0.12, yt_, za_, za_ + 0.34, (0.54, 0.42, 0.28))
+    for sx_s in (-0.90, 0.90):
+        cyl("wood_dark", (wx + sx_s, yz_s0 - 0.10, wz - 9.4), (0, YD2 - yz_s0, 6.1), math.hypot(6.1, YD2 - yz_s0), 0.09, n=6, col=(0.38, 0.28, 0.20))
+        _pipe_rail((wx + sx_s, yz_s0, wz - 9.4), (wx + sx_s, YD2, wz - 3.3), h=0.95, posts=2.0, col=(0.38, 0.28, 0.20))
+    sramp_z(wx - 0.88, wx + 0.88, wz - 9.4, wz - 3.3, yz_s0 - 0.35, YD2 - 0.28, yz_s0 - 0.15, YD2, "wood")
+    # 2층 감시 초소 캐빈(남쪽 반 3.8 × 2.8m, 360° 유리창 + 함석 지붕 + 감시등 + 山林監視所 표지 50, 2)
+    sbox("wood_dark", wx - 1.9, wx + 1.9, YD2, YD2 + 1.05, wz + 0.2, wz + 2.8, (0.44, 0.34, 0.24))
+    sbox("glass_clear", wx - 1.86, wx + 1.86, YD2 + 1.05, YD2 + 2.35, wz + 0.24, wz + 2.76)
+    sbox("wood_dark", wx - 1.9, wx + 1.9, YD2 + 2.35, YD2 + 2.60, wz + 0.2, wz + 2.8, (0.44, 0.34, 0.24))
+    scol(wx - 1.92, wx + 1.92, YD2, YD2 + 2.65, wz + 0.18, wz + 2.82)
+    roof_gable(wx, wz + 1.5, 2.2, 1.8, YD2 + 2.60, 0.35, 0.45, 0.4, 0.0, "tin", rafters=False, gutter=False, wave_seg=0)
+    dsub((wx + 1.45, YD2 + 1.55, wz - 3.24), 0.62, 0.62, rot(math.pi), 50, 2)                   # 山林監視所 火気厳禁!
+    # 지붕 위 산불 감시 스피커 & 등불
+    cyl("metal_light", (wx, YD2 + 3.2, wz + 1.5), (0, 1, 0), 1.4, 0.05, n=6)
+    blob("lamp", (wx, YD2 + 2.52, wz - 0.2), (0.16, 0.16, 0.16), sub=1, col=(1.0, 0.88, 0.58))
+    HERO_LIGHTS.append(dict(pos=[wx, YD2 + 2.4, wz - 0.6], color="#ffda90", range=13.0, energy=1.15, shadow=False))
+
+    # ---- E. 동남쪽 학교 뒤 대나무 터널 & 이끼 석불길 (竹林の小径 · 苔石仏, (-6,196)→(6,184)→(14,196)→(18,212))
+    bt_pts = [(-6.0, 196.0), (0.0, 190.0), (6.0, 184.0), (10.0, 190.0), (14.0, 196.0), (16.0, 204.0), (18.0, 212.0)]
+    rr_b = random.Random(4500)
+    for k_ in range(len(bt_pts) - 1):
+        ax_, az_ = bt_pts[k_]; bx_, bz_ = bt_pts[k_ + 1]
+        dx_, dz_ = bx_ - ax_, bz_ - az_; L_ = math.hypot(dx_, dz_)
+        nx_, nz_ = -dz_ / L_, dx_ / L_
+        for f_ in (0.2, 0.5, 0.8):
+            cx_ = ax_ + dx_ * f_; cz_ = az_ + dz_ * f_
+            for side_ in (-1, 1):
+                for j_ in range(2):
+                    px_ = cx_ + side_ * nx_ * (1.85 + j_ * 0.65) + rr_b.uniform(-0.3, 0.3)
+                    pz_ = cz_ + side_ * nz_ * (1.85 + j_ * 0.65) + rr_b.uniform(-0.3, 0.3)
+                    py_ = hg(px_, pz_)
+                    # 길 안쪽으로 부드럽게 휘어 우아한 아치를 이루는 대나무(보행 시야 가리지 않게 0.15 기울기!)
+                    in_x, in_z = -side_ * nx_ * 0.14, -side_ * nz_ * 0.14
+                    cyl("leaf", (px_, py_ - 0.2, pz_), (in_x, 1.0, in_z), rr_b.uniform(8.0, 11.0), 0.050, 0.024, n=5, col=(0.30, 0.52, 0.24))
+                    if j_ == 0:
+                        blob("leaf", (px_ + in_x * 7.2, py_ + 7.4, pz_ + in_z * 7.2), (1.7, 0.75, 1.7), sub=1, rough=0.35, seed=4550 + k_ * 10 + side_,
+                             colfn=leafcol((0.26, 0.50, 0.22), 0.22))
+    # 길가 이끼 낀 옛 석불(苔石仏) 4기 + 작은 돌 벤치
+    for i_, (sx_, sz_) in enumerate(((2.5, 186.5), (8.2, 186.2), (12.2, 193.5), (15.5, 206.5))):
+        sy_ = hg(sx_, sz_)
+        sbox("stone", sx_ - 0.38, sx_ + 0.38, sy_ - 0.1, sy_ + 0.32, sz_ - 0.38, sz_ + 0.38, (0.44, 0.49, 0.42))
+        cyl("stone", (sx_, sy_ + 0.32, sz_), (0, 1, 0), 0.68, 0.17, 0.13, n=8, col=(0.46, 0.51, 0.44))
+        blob("stone", (sx_, sy_ + 1.08, sz_), (0.14, 0.15, 0.14), sub=1, rough=0.15, seed=4600 + i_, col=(0.46, 0.51, 0.44))
+    print("[mountain] deep landmarks built: radio tower (-196,118), Meiji reservoir (-184,184), fire watchtower (-82,212), bamboo tunnel SE")
+
+
 def mountain_build():
-    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel, mtn_highway_details):
+    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel, mtn_highway_details, mtn_deep_landmarks):
         try:
             fn()
         except Exception as ex:
