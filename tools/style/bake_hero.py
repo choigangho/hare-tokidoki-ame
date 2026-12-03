@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 24 칸, 칸 512×128). 칸 번호는 hero_shops.py~hero_alleys.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 25 칸, 칸 512×128). 칸 번호는 hero_shops.py~hero_alleys.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 24
+    cw, ch, cols, rows = 512, 128, 2, 25
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -294,6 +294,12 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 24 칸, �
     # 46~47 틈새 골목 비밀 공간(hero_alleys.py): 반지하 카메라·커피 + 2층 고서·찻집(모두 지어낸 이름)
     cells.append(board("地下珈琲・中古カメラ  霧屋", (0.16, 0.11, 0.08), (0.94, 0.82, 0.56), (0.72, 0.56, 0.30), BS.MIN))  # 46 비밀 반지하
     cells.append(board("古書と珈琲  あさぎり二階", (0.93, 0.90, 0.82), (0.14, 0.20, 0.32), (0.24, 0.30, 0.42), BS.MIN))    # 47 비밀 2층 가게
+    # 48~49 뒷산 비밀 공간·고속도로 터널(hero_mountain.py)
+    cells.append(BS.age(squares([("立入禁止", (0.92, 0.90, 0.85), (0.76, 0.12, 0.10), (0.76, 0.12, 0.10), True),          # 48 [0] 금족지 출입금지
+                                 ("危険\n落石注意", (0.94, 0.80, 0.16), (0.12, 0.12, 0.12), (0.12, 0.12, 0.12), False),   #    [1] 동굴 낙석주의
+                                 ("第3\n観測室", (0.36, 0.38, 0.36), (0.92, 0.90, 0.82), (0.20, 0.22, 0.20), False),      #    [2] 지하 방공호/관측실
+                                 ("朝霧山\n遊歩道", (0.86, 0.78, 0.62), (0.16, 0.12, 0.08), (0.36, 0.26, 0.16), False)]), 0.35))
+    cells.append(plain("朝霧トンネル", (0.10, 0.34, 0.20), (0.98, 0.98, 0.96), (0.94, 0.96, 0.94), "延長 840m  ASAGIRI TUNNEL"))  # 49 고속도로 터널 명판
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
