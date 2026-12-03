@@ -516,6 +516,7 @@ town_build()                                       # 주택가·고가 아래(he
 railway_build()                                    # 아사기리선 복선 선로·전차선(hero_station.py)
 mountain_build()                                   # 朝霧山(裏山) 정상 전망대·가드레일 찻길·숲 미로(hero_mountain.py)
 roads_build(D["roads"])                            # 보행자 중심 신호등·횡단보도·止まれ·절벽 가드레일(hero_roads.py)
+alleys_build()                                     # 틈새 비밀 반지하(霧屋)·2층 고서찻집(あさぎり二階)·관통 抜け道(hero_alleys.py)
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
