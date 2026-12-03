@@ -92,6 +92,10 @@ def height():
     h = np.where(D_RIV < RIV_HW, -2.8, h)
     lv = (D_RIV >= LEVEE_IN) & (D_RIV < LEVEE_OUT) & ~north_of_river
     h = np.where(lv, np.maximum(h, 4.5 - np.abs(D_RIV - (LEVEE_IN + LEVEE_OUT) / 2) * 0.55), h)
+    # 裏山(朝霧山): 신사(-130, 102)와 학교(x>=22) 사이 남서쪽 빈 대지(-36, 190)에 솟은 작은 산(+18.5m → 정상 ~46.3m).
+    # 타원 바깥(mu >= 1.0, 즉 x -84..12, z 152..228 밖)은 정확히 0.00m → 기존 필지·집·길·학교·신사 좌표 불변!
+    mu = np.hypot((GX - (-36.0)) / 48.0, (GZ - 190.0) / 38.0)
+    h = h + np.where(mu < 1.0, 18.5 * (0.5 * (1.0 + np.cos(np.pi * mu))) ** 1.4, 0.0)
     return h
 H = height()
 H_PRE = H.copy()     # 길 切通し 전 지형(단면 점선)
