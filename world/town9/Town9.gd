@@ -92,7 +92,63 @@ func _ready() -> void:
 	_hero_uses()
 	_detail()
 	_school_occluders()
+	_setup_trains()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
+
+
+## 아사기리선 복선(1번선 서행, 2번선 동행)을 달리는 2량 로컬 전철(Train.gd 이식).
+## 朝霧駅 승강장에 부드럽게 감속·정차(12초 대기)한 뒤 다시 출발하며 마을을 순환.
+var _trains: Array[Dictionary] = []
+
+func _setup_trains() -> void:
+	# [dir, track_off_z, initial_phase_sec]
+	var specs := [
+		{"dir": 1, "oz": 3.40, "t": 18.0},    # 2번선(남쪽 홈, 동행): 시작 시 朝霧駅 정차 상태
+		{"dir": -1, "oz": -3.40, "t": 4.0},   # 1번선(북쪽 홈, 서행): 동쪽에서 진입 중
+	]
+	for sp: Dictionary in specs:
+		var tr := Train.new()
+		tr.dir = int(sp["dir"])
+		tr.side = -1 if int(sp["dir"]) < 0 else 1
+		tr.name = "Train_%s" % ("E" if tr.dir > 0 else "W")
+		add_child(tr)
+		_trains.append({"node": tr, "dir": tr.dir, "oz": float(sp["oz"]), "t": float(sp["t"])})
+	_update_trains(0.0)
+
+
+func _process(delta: float) -> void:
+	if not _trains.is_empty():
+		_update_trains(delta)
+
+
+func _update_trains(dt: float) -> void:
+	# 순환 주기 46초: 0..16s 역 진입(감속), 16..28s 朝霧駅 정차(12s), 28..46s 출발·통과(가속)
+	const PERIOD := 46.0
+	const X_MIN := -155.0
+	const X_MAX := 195.0
+	for rec: Dictionary in _trains:
+		var t: float = fposmod(float(rec["t"]) + dt, PERIOD)
+		rec["t"] = t
+		var d: int = int(rec["dir"])
+		var oz: float = float(rec["oz"])
+		# 2량 편성(40.6m)이 승강장(x 58..128) 중앙에 서도록 선두 정차 위치 설정
+		var x_start := X_MIN if d > 0 else X_MAX
+		var x_stop := 112.0 if d > 0 else 73.0
+		var x_end := X_MAX if d > 0 else X_MIN
+		var hx: float
+		if t < 16.0:
+			var u := t / 16.0
+			var ease_out := 1.0 - pow(1.0 - u, 2.2)
+			hx = lerpf(x_start, x_stop, ease_out)
+		elif t < 28.0:
+			hx = x_stop
+		else:
+			var u := (t - 28.0) / 18.0
+			var ease_in := pow(u, 2.0)
+			hx = lerpf(x_stop, x_end, ease_in)
+		var tr: Train = rec["node"]
+		tr.set_head_on(hx, func(_bx: float) -> float: return 0.90,
+			func(bx: float) -> float: return -82.0 + 0.012 * bx + oz)
 
 
 ## 학교 불투명 외벽·실내 벽체 안에 가벼운 BoxOccluder3D 를 배치해 실내(특히 3F 암실·지학실)에서
