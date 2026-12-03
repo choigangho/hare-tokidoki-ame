@@ -93,6 +93,7 @@ func _ready() -> void:
 	_detail()
 	_school_occluders()
 	_setup_trains()
+	_setup_signals()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
 
@@ -119,6 +120,87 @@ func _setup_trains() -> void:
 func _process(delta: float) -> void:
 	if not _trains.is_empty():
 		_update_trains(delta)
+	if not _signals.is_empty():
+		_update_signals(delta)
+
+
+## 교차로·押しボタン式 신호등 실시간 점등(24초 주기: phase 0 녹→황→적 ↔ phase 1 적→녹→황).
+var _signals: Array[Dictionary] = []
+var _sig_t := 2.0
+
+func _setup_signals() -> void:
+	var raw: Array = _hero_data().get("signals", [])
+	if raw.is_empty(): return
+	var grp := Node3D.new()
+	grp.name = "TrafficSignals"
+	add_child(grp)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.115
+	disc.bottom_radius = 0.115
+	disc.height = 0.025
+	disc.radial_segments = 12
+	var pdisc := CylinderMesh.new()
+	pdisc.top_radius = 0.095
+	pdisc.bottom_radius = 0.095
+	pdisc.height = 0.025
+	pdisc.radial_segments = 12
+	for s: Dictionary in raw:
+		var root := Node3D.new()
+		root.position = Vector3(float(s["pos"][0]), float(s["pos"][1]), float(s["pos"][2]))
+		root.rotation.y = float(s["yaw"])
+		grp.add_child(root)
+		var kind := String(s["kind"])
+		var mats: Array[StandardMaterial3D] = []
+		if kind == "veh":
+			# 일본 가로형 신호: 좌(-0.38)=청/녹, 중(0)=황, 우(+0.38)=적
+			for lx: float in [-0.38, 0.0, 0.38]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = disc
+				mi.position = Vector3(lx, 0.0, 0.0)
+				mi.rotation.x = PI * 0.5
+				var m := StandardMaterial3D.new()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mi.material_override = m
+				root.add_child(mi)
+				mats.append(m)
+		else:
+			# 보행자 세로형: 위(+0.16)=적, 아래(-0.16)=청/녹
+			for ly: float in [0.16, -0.16]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = pdisc
+				mi.position = Vector3(0.0, ly, 0.0)
+				mi.rotation.x = PI * 0.5
+				var m := StandardMaterial3D.new()
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mi.material_override = m
+				root.add_child(mi)
+				mats.append(m)
+		_signals.append({"kind": kind, "phase": int(s.get("phase", 0)), "mats": mats})
+	_update_signals(0.0)
+
+
+func _update_signals(dt: float) -> void:
+	const CYCLE := 24.0
+	_sig_t = fposmod(_sig_t + dt, CYCLE)
+	const OFF := Color(0.10, 0.11, 0.11)
+	const C_GRN := Color(0.16, 0.96, 0.66)   # 일본 청신호 특유의 청록빛
+	const C_YEL := Color(0.98, 0.78, 0.14)
+	const C_RED := Color(0.98, 0.20, 0.16)
+	for rec: Dictionary in _signals:
+		var ph: int = int(rec["phase"])
+		var t: float = fposmod(_sig_t + (12.0 if ph == 1 else 0.0), CYCLE)
+		var mats: Array = rec["mats"]
+		if String(rec["kind"]) == "veh":
+			# 0..8.5s 녹, 8.5..10.5s 황, 10.5..24s 적
+			mats[0].albedo_color = C_GRN if t < 8.5 else OFF
+			mats[1].albedo_color = C_YEL if (t >= 8.5 and t < 10.5) else OFF
+			mats[2].albedo_color = C_RED if t >= 10.5 else OFF
+		else:
+			# 보행자: 0..6.5s 녹, 6.5..8.5s 녹 깜빡임, 8.5..24s 적
+			var blink := (int(floor(t * 3.5)) % 2) == 0
+			var walk := (t < 6.5) or (t < 8.5 and blink)
+			mats[0].albedo_color = OFF if walk else C_RED
+			mats[1].albedo_color = C_GRN if walk else OFF
 
 
 func _update_trains(dt: float) -> void:

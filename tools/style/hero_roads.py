@@ -1,0 +1,264 @@
+# 보행자 중심 도로 표지·횡단보도·신호등·절벽 가드레일(hero_shops.py 가 exec 로 읽음, 같은 전역 공유).
+# 원칙: 길 위 정차 차량 없음(차는 공식 주차장·버스전용 구획에만). 최소한의 현실적 교통안전 요소만 배치.
+#   1) 3곳 횡단보도 + 신호등(朝霧駅東口 교차로 · 아케이드 끝 押しボタン式 · 학교 정문 앞 スクールゾーン)
+#   2) 주요 골목 합류부 止まれ 일시정지 표지 + 정지선
+#   3) 학교坂(九十九折) · 옛 국도(旧街道) 축대 절벽면 흰색 강철 ガードレール
+
+HERO_SIGNALS = []   # {"pos":[x,y,z], "yaw":rad, "kind":"veh"|"ped", "phase":0|1} → hero_v9z.json → Town9.gd
+
+
+def _road_strip(a, b, w, col, mat="plaster", dy=0.275, step=1.5):
+    """도로 리본(RLIFT=0.25) 위에 밀착하는 노면 도색 띠(a→b, 폭 w)."""
+    a = np.array(a, float); b = np.array(b, float)
+    d = b - a; L = float(np.linalg.norm(d))
+    if L < 0.05: return
+    t = d / L; n = np.array([-t[1], t[0]]) * (w / 2.0)
+    k = max(1, int(math.ceil(L / step)))
+    for i in range(k):
+        p0 = a + t * (L * i / k); p1 = a + t * (L * (i + 1) / k)
+        vs = [p0 - n, p1 - n, p1 + n, p0 + n]
+        prim(mat, _up([(float(v[0]), hg(float(v[0]), float(v[1])) + dy, float(v[1])) for v in vs]), [(0, 1, 2, 3)], col)
+
+
+def _zebra(cx, cz, tx, tz, length=3.0, width=5.0, stop_dirs=(1, -1)):
+    """일본식 흰색 횡단보도(폭 0.45m·간격 0.45m) + 상류 정지선.
+    (tx, tz) = 보행자가 건너는 방향(도로를 가로지르는 단위벡터), 도로 진행 방향 = (-tz, tx)."""
+    L_t = math.hypot(tx, tz)
+    tx, tz = tx / L_t, tz / L_t
+    rx, rz = -tz, tx                              # 도로 주행축(횡단보도 줄무늬가 길게 놓이는 방향)
+    W_COL = (0.95, 0.95, 0.92)
+    pitch = 0.90; bar_w = 0.44
+    n_bars = max(3, int((width - 0.3) / pitch))
+    span = (n_bars - 1) * pitch
+    for i in range(n_bars):
+        u = -span / 2.0 + i * pitch
+        mx, mz = cx + tx * u, cz + tz * u
+        a = (mx - rx * (length / 2.0), mz - rz * (length / 2.0))
+        b = (mx + rx * (length / 2.0), mz + rz * (length / 2.0))
+        _road_strip(a, b, bar_w, W_COL, dy=0.278, step=1.2)
+    # 상·하류 정지선(停止線, 횡단보도에서 1.6m 앞, 폭 0.36m)
+    for sd in stop_dirs:
+        sx, sz = cx + rx * sd * (length / 2.0 + 1.6), cz + rz * sd * (length / 2.0 + 1.6)
+        a = (sx - tx * (width / 2.0 - 0.2), sz - tz * (width / 2.0 - 0.2))
+        b = (sx + tx * (width / 2.0 - 0.2), sz + tz * (width / 2.0 - 0.2))
+        _road_strip(a, b, 0.36, W_COL, dy=0.278, step=1.5)
+
+
+def _signal_pole(x, z, arm_dir, veh_face_dir, ped_face_dir=None, phase=0,
+                 plate_cell=None, pushbutton=False, pole_h=5.8, arm_len=2.5):
+    """일본식 아연도금 신호주 + 가로 3색 차량 신호기 + (선택) 세로 2색 보행자 신호기 + 누름버튼."""
+    if in_bldg(x, z, 0.25):
+        print(f"[roads] signal skip in_bldg ({x:.1f},{z:.1f})")
+        return
+    y = hg(x, z)
+    POLE_C = (0.76, 0.78, 0.79)
+    BODY_C = (0.86, 0.87, 0.85)
+    HOOD_C = (0.22, 0.23, 0.24)
+    # 1) 기둥 + 기초 플랜지
+    cyl("paint_metal", (x, y - 0.1, z), (0, 1, 0), pole_h + 0.1, 0.085, 0.068, n=10, col=POLE_C)
+    cyl("concrete", (x, y - 0.1, z), (0, 1, 0), 0.22, 0.18, 0.15, n=10, col=(0.72, 0.72, 0.70))
+    # 충돌 + 잡소품 배제
+    F0 = mkface((x, z), (1.0, 0.0), 1.0)
+    hcol(F0, -0.14, 0.14, -0.14, 0.14, y - 0.2, y + 3.0)
+    _block([(x - 0.35, z - 0.35), (x + 0.35, z - 0.35), (x + 0.35, z + 0.35), (x - 0.35, z + 0.35)])
+    # 2) 수평 캔틸레버 암 + 상단 보조 브레이스
+    ax, az = arm_dir; al = math.hypot(ax, az); ax, az = ax / al, az / al
+    ya = y + pole_h - 0.55
+    cyl("paint_metal", (x, ya, z), (ax, 0, az), arm_len, 0.048, 0.036, n=8, col=POLE_C)
+    # 위쪽 대각선 버팀대
+    dx_b, dy_b, dz_b = ax * (arm_len * 0.72), -0.45, az * (arm_len * 0.72)
+    Lb = math.sqrt(dx_b * dx_b + dy_b * dy_b + dz_b * dz_b)
+    cyl("paint_metal", (x, ya + 0.45, z), (dx_b / Lb, dy_b / Lb, dz_b / Lb), Lb, 0.024, n=6, col=POLE_C)
+    # 3) 가로 3색 차량용 신호등 몸통(1.26m × 0.40m × 0.28m) + 3개 차광 갓(バイザー)
+    hx, hz = x + ax * (arm_len - 0.42), z + az * (arm_len - 0.42)
+    vx, vz = veh_face_dir; vl = math.hypot(vx, vz); vx, vz = vx / vl, vz / vl
+    Fv = mkface((hx, hz), (vx, vz), 1.0)
+    fb(Fv, "paint_metal", 0, ya, 0, 1.26, 0.40, 0.26, BODY_C)
+    # 앞면 검은 베젤 + 3개 원형 갓(좌=청/녹, 중=황, 우=적; 일본 신호 기준)
+    fb(Fv, "metal_dark", 0, ya, 0.132, 1.18, 0.34, 0.02, HOOD_C)
+    for u_l in (-0.38, 0.0, 0.38):
+        # 갓(위·옆을 감싸는 짧은 후드)
+        fb(Fv, "metal_dark", u_l, ya + 0.145, 0.22, 0.28, 0.025, 0.18, HOOD_C)
+        for su in (-1, 1):
+            fb(Fv, "metal_dark", u_l + su * 0.135, ya + 0.04, 0.20, 0.022, 0.20, 0.14, HOOD_C)
+    # 실시간 점등 렌즈 위치 기록(Town9.gd _setup_signals)
+    vp = Fv.P(0, ya, 0.148)
+    HERO_SIGNALS.append(dict(pos=[round(vp[0], 3), round(vp[1], 3), round(vp[2], 3)],
+                             yaw=round(Fv.yaw, 4), kind="veh", phase=int(phase)))
+    # 교차로 지명판(예: 朝霧駅東口)
+    if plate_cell is not None:
+        mp = Fv.P(0, ya - 0.36, 0.0)
+        fb(Fv, "paint_metal", 0, ya - 0.36, 0, 1.20, 0.30, 0.04, (0.90, 0.91, 0.90))
+        decal("hero", Fv.P(0, ya - 0.36, 0.024), 1.16, 0.28, rot(Fv.yaw), plate_cell)
+        decal("hero", Fv.P(0, ya - 0.36, -0.024), 1.16, 0.28, rot(Fv.yaw + math.pi), plate_cell)
+    # 4) 세로 2색 보행자 신호기(y + 3.05m)
+    if ped_face_dir is not None:
+        px, pz = ped_face_dir; pl = math.hypot(px, pz); px, pz = px / pl, pz / pl
+        # 기둥 옆 0.22m 지점에 브래킷으로 부착
+        bx_p, bz_p = x + px * 0.18, z + pz * 0.18
+        Fp = mkface((bx_p, bz_p), (px, pz), 1.0)
+        yp = y + 3.05
+        fb(Fp, "paint_metal", 0, yp, 0, 0.36, 0.72, 0.22, BODY_C)
+        fb(Fp, "metal_dark", 0, yp, 0.112, 0.30, 0.64, 0.02, HOOD_C)
+        for dy_l in (0.16, -0.16):
+            fb(Fp, "metal_dark", 0, yp + dy_l + 0.13, 0.19, 0.26, 0.022, 0.16, HOOD_C)
+        pp = Fp.P(0, yp, 0.128)
+        HERO_SIGNALS.append(dict(pos=[round(pp[0], 3), round(pp[1], 3), round(pp[2], 3)],
+                                 yaw=round(Fp.yaw, 4), kind="ped", phase=int(phase)))
+        # 누름버튼식 신호기(押しボタン式): 노란 버튼 상자 + 파란 안내판
+        if pushbutton:
+            Fpb = mkface((x + px * 0.13, z + pz * 0.13), (px, pz), 1.0)
+            fb(Fpb, "car_paint", 0, y + 1.12, 0, 0.14, 0.24, 0.11, (0.94, 0.78, 0.14))   # 노란 버튼 박스
+            fb(Fpb, "plastic", 0, y + 1.09, 0.06, 0.06, 0.06, 0.02, (0.86, 0.16, 0.14))  # 빨간 누름 버튼
+            fb(Fpb, "paint_metal", 0, y + 2.15, 0, 0.42, 0.42, 0.03, (0.90, 0.90, 0.88))
+            dsub(Fpb.P(0, y + 2.15, 0.020), 0.40, 0.40, rot(Fpb.yaw), 40, 1)
+
+
+def _stop_sign(x, z, face_dir, stop_line_pos=None, line_dir=None, line_w=3.2):
+    """일본식 빨간 역삼각 止まれ 표지 + 도로 정지선."""
+    if not in_bldg(x, z, 0.25):
+        y = hg(x, z)
+        fx, fz = face_dir; fl = math.hypot(fx, fz); fx, fz = fx / fl, fz / fl
+        F = mkface((x, z), (fx, fz), 1.0)
+        cyl("paint_metal", (x, y - 0.08, z), (0, 1, 0), 2.55, 0.030, n=8, col=(0.82, 0.83, 0.82))
+        fb(F, "paint_metal", 0, y + 2.25, 0, 0.62, 0.62, 0.025, (0.84, 0.85, 0.84))
+        dsub(F.P(0, y + 2.25, 0.016), 0.60, 0.60, rot(F.yaw), 40, 0)
+        hcol(F, -0.06, 0.06, -0.06, 0.06, y, y + 2.5)
+        _block([(x - 0.25, z - 0.25), (x + 0.25, z - 0.25), (x + 0.25, z + 0.25), (x - 0.25, z + 0.25)])
+    if stop_line_pos is not None and line_dir is not None:
+        sx, sz = stop_line_pos
+        lx, lz = line_dir; ll = math.hypot(lx, lz); lx, lz = lx / ll, lz / ll
+        a = (sx - lx * (line_w / 2.0), sz - lz * (line_w / 2.0))
+        b = (sx + lx * (line_w / 2.0), sz + lz * (line_w / 2.0))
+        _road_strip(a, b, 0.34, (0.95, 0.95, 0.92), dy=0.278, step=1.2)
+
+
+def _flag_box(x, z, face_dir):
+    """일본 스쿨존 횡단보도 옆 노란 횡단기(横断旗) 함 + 通学路 주의 표지."""
+    if in_bldg(x, z, 0.25): return
+    y = hg(x, z)
+    fx, fz = face_dir; fl = math.hypot(fx, fz); fx, fz = fx / fl, fz / fl
+    F = mkface((x, z), (fx, fz), 1.0)
+    cyl("paint_metal", (x, y - 0.08, z), (0, 1, 0), 2.45, 0.032, n=8, col=(0.82, 0.83, 0.82))
+    fb(F, "paint_metal", 0, y + 2.15, 0, 0.56, 0.56, 0.025, (0.94, 0.94, 0.90))
+    dsub(F.P(0, y + 2.15, 0.016), 0.54, 0.54, rot(F.yaw), 40, 2)
+    dsub(F.P(0, y + 2.15, -0.016), 0.54, 0.54, rot(F.yaw + math.pi), 40, 2)
+    # 노란 횡단기 통 + 꽂힌 노란 깃발 2개
+    cyl("car_paint", F.P(0.10, y + 0.72, 0.0), (0, 1, 0), 0.42, 0.055, n=8, col=(0.96, 0.80, 0.12))
+    for k, tilt in enumerate((-0.12, 0.14)):
+        base = Vector(F.P(0.10 + (k - 0.5) * 0.04, y + 0.82, 0.0))
+        cyl("wood", base, (tilt, 1.0, 0.05), 0.68, 0.010, n=5, col=(0.76, 0.62, 0.40))
+        fp = base + Vector((tilt * 0.52, 0.54, 0.03))
+        box("cloth", fp, (0.28, 0.22, 0.015), rot(F.yaw + 0.2 * k), (0.96, 0.82, 0.10))
+    hcol(F, -0.08, 0.16, -0.08, 0.08, y, y + 2.4)
+
+
+def _cliff_guardrail_run(pts, half_w, min_drop=0.80):
+    """도로 폴리라인의 낭떠러지(내리막) 바깥쪽 가장자리에만 일본식 흰색 강철 ガードレール 배치."""
+    P = np.array(pts, float)
+    n_seg = 0
+    for a, b in zip(P[:-1], P[1:]):
+        d = b - a; L = float(np.linalg.norm(d))
+        if L < 2.2: continue
+        t = d / L; n = np.array([-t[1], t[0]])
+        # 양쪽 끝 1.6m 여백(교차로·꺾임 진입부 방해 금지)
+        s0 = 1.6; s1 = L - 1.6
+        if s1 - s0 < 1.8: continue
+        steps = max(1, int((s1 - s0) / 2.2))
+        for side in (1, -1):
+            run_pts = []
+            for i in range(steps + 1):
+                s = s0 + (s1 - s0) * i / steps
+                c = a + t * s
+                edge = c + n * side * (half_w + 0.18)
+                outer = c + n * side * (half_w + 3.2)
+                yc = hg(float(c[0]), float(c[1]))
+                ye = hg(float(edge[0]), float(edge[1]))
+                yo = hg(float(outer[0]), float(outer[1]))
+                # 바깥이 확실히 내리막이고 건물·다른 도로와 안 겹칠 때만
+                ok = (yc - yo >= min_drop) and (not in_bldg(float(edge[0]), float(edge[1]), 0.6))
+                if ok:
+                    run_pts.append((float(edge[0]), max(ye, yc) + 0.18, float(edge[1])))
+                else:
+                    if len(run_pts) >= 2:
+                        _emit_guardrail(run_pts); n_seg += len(run_pts) - 1
+                    run_pts = []
+            if len(run_pts) >= 2:
+                _emit_guardrail(run_pts); n_seg += len(run_pts) - 1
+    return n_seg
+
+
+def _emit_guardrail(pts3):
+    """연속된 3D 점열을 따라 흰색 강철 2리브 ガードレール(높이 0.72m) + 기둥 + 반사판 생성."""
+    WC = (0.94, 0.94, 0.91)
+    for i, p in enumerate(pts3):
+        cyl("car_paint", (p[0], p[1] - 0.40, p[2]), (0, 1, 0), 1.13, 0.045, n=6, col=WC)
+    for a, b in zip(pts3[:-1], pts3[1:]):
+        va, vb = Vector(a), Vector(b); dv = vb - va; L = dv.length
+        if L < 0.2: continue
+        mid = (va + vb) * 0.5
+        yaw = yaw_of(dv.x, dv.z)
+        pitch = math.asin(max(-0.9, min(0.9, dv.y / L)))
+        rr = rot(yaw, 0.0, pitch)
+        # 2줄 수평 골판 가드레일 보
+        box("car_paint", (mid.x, mid.y + 0.58, mid.z), (L + 0.06, 0.28, 0.07), rr, WC)
+        box("metal_dark", (mid.x, mid.y + 0.58, mid.z), (L + 0.02, 0.05, 0.08), rr, (0.76, 0.77, 0.76))
+        # 충돌 상자(추락 방지)
+        Fm = mkface((mid.x, mid.z), (-dv.z / L, dv.x / L), 1.0)
+        hcol(Fm, -L / 2.0, L / 2.0, -0.08, 0.08, min(a[1], b[1]) - 0.1, max(a[1], b[1]) + 0.78)
+    # 양 끝 주황 반사판(デリネーター)
+    for ep in (pts3[0], pts3[-1]):
+        box("car_paint", (ep[0], ep[1] + 0.80, ep[2]), (0.09, 0.09, 0.09), None, (0.96, 0.56, 0.10))
+
+
+def roads_build(roads):
+    HERO_SIGNALS.clear()
+    # ---- 1. 朝霧駅東口 교차로 (駅前東通り × 旧街道, 중심 118.0, 18.0) ----
+    # 북쪽 횡단보도(駅前東通り 가로지름), 서쪽·동쪽 횡단보도(旧街道 가로지름)
+    _zebra(118.4, 13.6, 0.994, 0.110, length=3.0, width=5.0, stop_dirs=(-1,))   # 북쪽 정지선만
+    _zebra(112.8, 18.1, -0.073, 0.997, length=3.0, width=4.6, stop_dirs=(-1,))  # 서쪽 정지선만
+    _zebra(123.6, 18.9, -0.073, 0.997, length=3.0, width=4.6, stop_dirs=(1,))   # 동쪽 정지선만
+    # NE 신호주: 駅前東通り 북쪽 차량(남향) 대상 + 서쪽 보행자 신호 + 朝霧駅東口 지명판
+    _signal_pole(122.0, 14.3, arm_dir=(-0.99, -0.11), veh_face_dir=(0.11, -0.99),
+                 ped_face_dir=(-0.99, -0.11), phase=0, plate_cell=41, arm_len=2.8)
+    # SE 신호주: 旧街道 서→동 차량 대상 + 북쪽 보행자 신호
+    _signal_pole(122.4, 22.1, arm_dir=(-0.07, -0.997), veh_face_dir=(-0.997, -0.073),
+                 ped_face_dir=(-0.07, -0.997), phase=1, arm_len=2.6)
+    # NW 보조 신호주: 旧街道 동→서 차량 대상 + 남쪽 보행자 신호
+    _signal_pole(114.2, 14.6, arm_dir=(0.07, 0.997), veh_face_dir=(0.997, 0.073),
+                 ped_face_dir=(0.07, 0.997), phase=1, arm_len=2.4)
+
+    # ---- 2. 아케이드 끝 × 宿場(旧街道) 押しボタン式 횡단보도 (중심 10.5, 0.0) ----
+    _zebra(10.5, 0.0, 0.0, 1.0, length=3.2, width=5.4, stop_dirs=(1, -1))
+    # NW 신호주(아케이드 출구 옆): 동→서 차량 신호 + 남쪽 보행자 신호 + 노란 누름버튼
+    _signal_pole(8.0, -3.2, arm_dir=(0.0, 1.0), veh_face_dir=(1.0, 0.0),
+                 ped_face_dir=(0.0, 1.0), phase=0, pushbutton=True, arm_len=2.2)
+    # SE 신호주(버스정류장 동쪽 빈 보도): 서→동 차량 신호 + 북쪽 보행자 신호 + 노란 누름버튼
+    _signal_pole(14.2, 2.9, arm_dir=(0.0, -1.0), veh_face_dir=(-1.0, 0.0),
+                 ped_face_dir=(0.0, -1.0), phase=0, pushbutton=True, arm_len=2.2)
+
+    # ---- 3. 학교 정문 앞 スクールゾーン 횡단보도 + グリーンベルト + 横断旗 (91.0, 123.0) ----
+    _zebra(91.0, 123.0, 0.0, 1.0, length=3.4, width=4.2, stop_dirs=(1, -1))
+    # 남쪽 보도 가장자리 녹색 보행 안전대(グリーンベルト)
+    G_COL = (0.22, 0.54, 0.34)
+    _road_strip((72.0, 124.75), (88.4, 124.75), 0.78, G_COL, dy=0.274, step=2.0)
+    _road_strip((93.6, 124.75), (114.0, 124.75), 0.78, G_COL, dy=0.274, step=2.0)
+    _flag_box(88.2, 124.3, (0.0, -1.0))
+    _flag_box(93.8, 120.5, (0.0, 1.0))
+
+    # ---- 4. 주요 골목 합류부 止まれ 일시정지 표지 + 정지선 ----
+    _stop_sign(115.6, -6.9, (-1.0, 0.0), stop_line_pos=(114.2, -9.0), line_dir=(0.0, 1.0), line_w=3.4)     # 東の道 서→東通り
+    _stop_sign(122.4, -13.1, (1.0, 0.0), stop_line_pos=(123.6, -10.8), line_dir=(0.0, 1.0), line_w=3.4)    # 東の道 동→東通り
+    _stop_sign(1.4, 4.2, (0.0, 1.0), stop_line_pos=(-1.0, 3.8), line_dir=(1.0, 0.0), line_w=3.4)           # 尾根道(南)→宿場
+    _stop_sign(66.5, 118.2, (0.0, -1.0), stop_line_pos=(64.4, 118.6), line_dir=(1.0, 0.0), line_w=3.4)     # 川沿い通学路→学校前
+    _stop_sign(106.5, -104.2, (0.0, 1.0), stop_line_pos=(104.2, -104.6), line_dir=(1.0, 0.0), line_w=4.2)  # 北口通り→北口広場
+
+    # ---- 5. 절벽·축대 외측 흰색 강철 ガードレール ----
+    ng = 0
+    for rd in roads:
+        nm = rd.get("name", "")
+        if "学校坂" in nm:
+            ng += _cliff_guardrail_run(rd["pts"], rd["w"] / 2.0, min_drop=0.65)
+        elif "旧街道(東の谷の築堤)" in nm and len(rd["pts"]) >= 3:
+            ng += _cliff_guardrail_run(rd["pts"][:3], rd["w"] / 2.0, min_drop=0.90)
+    print(f"[roads] signals={len(HERO_SIGNALS)} guardrails={ng}")

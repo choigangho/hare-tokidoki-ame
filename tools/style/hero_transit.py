@@ -136,7 +136,7 @@ def car(x, z, hx, hz, kind="sedan", col=None, taxi=False, seed=0):
 
 def bus(x, z, hx, hz):
     """중형 노선버스(9 m). 크림 몸통 + 빨간 띠, 왼쪽(+u)에 앞문·가운데 문, 앞 위 행선판."""
-    F = mkface((x, z), (hx, hz), 1.0); y = hg(x, z)
+    F = mkface((x, z), (hx, hz), 1.0); y = hg(x, z) + 0.22
     W, L = 2.3, 9.0; CR = (0.92, 0.9, 0.82); ST = (0.7, 0.12, 0.1); GL = (1.0, 1.0, 1.0)
     for su in (-1, 1):
         for so in (-1.4, 2.9):
@@ -310,26 +310,41 @@ def rotary_dress(roads):
         print("[transit] ring spot none", degs[:2]); return None
     sp = ring_spot([120, 130, 140, 150, 110, 160, 200, 210], 1.0, 0.7)       # 남서 → 서
     if sp: phone_booth(*sp)
-    # 버스: 남쪽 호 위, 시계 방향(남쪽에선 -x 로)
+    # 버스 전용 정차 구획(バス専用): 남쪽 호 바깥쪽 공식 정차 구역 + 표지
     bz = RCz + rz * math.sqrt(1 - (3.0 / rx) ** 2) + 0.15
+    bx0, bx1 = RCx - 6.0, RCx + 5.0
+    bz0, bz1 = bz - 1.55, bz + 1.55
+    for a_, b_ in (((bx0, bz0), (bx1, bz0)), ((bx0, bz1), (bx1, bz1)), ((bx0, bz0), (bx0, bz1)), ((bx1, bz0), (bx1, bz1))):
+        gline(a_, b_, w=0.16, col=(0.95, 0.82, 0.18), dy=0.275)
+    _block([(bx0 - 0.5, bz0 - 0.5), (bx1 + 0.5, bz0 - 0.5), (bx1 + 0.5, bz1 + 0.5), (bx0 - 0.5, bz1 + 0.5)])
+    # バス専用 파란 표지판(대합소 서쪽 기둥 옆)
+    qbp = Fs.P(3.1, 0, -0.45); ybp = hg(qbp[0], qbp[2])
+    cyl("paint_metal", (qbp[0], ybp, qbp[2]), (0, 1, 0), 2.5, 0.032, n=8, col=(0.82, 0.83, 0.82))
+    dsub((qbp[0], ybp + 2.25, qbp[2] - 0.045), 0.50, 0.50, rot(Fs.yaw), 40, 3)
+    dsub((qbp[0], ybp + 2.25, qbp[2] + 0.045), 0.50, 0.50, rot(Fs.yaw + math.pi), 40, 3)
     bus(RCx - 0.5, bz, -1.0, 0.0)
-    # 택시: のりば 표지는 동쪽 호 바깥(東通り 들어오는 곳), 빈 차 둘은 東通り 서쪽 차로에서 북쪽(로터리)으로 줄
+    # 택시 のりば 표지 + 빈 승하차 구획선(차로에 정차 차량 없음)
     ex, ez = RCx + rx * 0.8, RCz + rz * 0.6 + hw + 0.5
     if not in_bldg(ex, ez, 0.4) and road_dist(ex, ez) > 0.1: sign_board(ex, ez, -0.55, -0.83, 10, h=2.4, w=1.3)
     else:
         print("[transit] taxi sign alt"); ex, ez = RCx + 6.0, zs + 0.35; sign_board(ex, ez, 0.0, -1.0, 10, h=2.4, w=1.3)
     eat = [r for r in roads if r.get("name") == "駅前東通り"]
     if eat:
-        A = np.array(eat[0]["pts"], float)[:, :2]; a, b = A[0], A[1]; t = (b - a) / np.linalg.norm(b - a)   # 로터리 → 남
+        A = np.array(eat[0]["pts"], float)[:, :2]; a, b = A[0], A[1]; t = (b - a) / np.linalg.norm(b - a)
         nw = np.array([t[1], -t[0]])
-        if nw[0] > 0: nw = -nw                                     # 서쪽
-        for k, s_ in enumerate((5.5, 10.6)):
-            c = a + t * s_ + nw * (eat[0]["w"] / 2 - 1.0)
-            car(float(c[0]), float(c[1]), float(-t[0]), float(-t[1]), "sedan", col=[(0.12, 0.12, 0.13), (0.2, 0.32, 0.25)][k], taxi=True, seed=50 + k)
-    # 一般車 乗降場: 북쪽 광장 쪽 바깥 가장자리
+        if nw[0] > 0: nw = -nw
+        p_a = a + t * 3.5 + nw * (eat[0]["w"] / 2 - 0.25)
+        p_b = a + t * 12.5 + nw * (eat[0]["w"] / 2 - 0.25)
+        p_c = a + t * 12.5 + nw * (eat[0]["w"] / 2 - 2.15)
+        p_d = a + t * 3.5 + nw * (eat[0]["w"] / 2 - 2.15)
+        for u_, v_ in ((p_a, p_b), (p_b, p_c), (p_c, p_d), (p_d, p_a)):
+            gline(u_, v_, w=0.12, col=(0.94, 0.94, 0.90), dy=0.275)
+    # 一般車 乗降場: 북쪽 광장 쪽 바깥 가장자리 표지 + 빈 승하차 구획선(차로 비움)
     sp = ring_spot([250, 240, 260, 230, 270, 280, 220, 290, 300, 310, 320, 330], 0.5, 0.4)               # 북쪽(광장·역 쪽)
     if sp: sign_board(sp[0], sp[1], sp[2], sp[3], 17, h=2.3, w=1.3)
-    car(RCx + 5.5, RCz - rz + 0.3, 1.0, -0.15, "kei", seed=61)      # 내려주는 경차(북쪽 호, 동쪽으로)
+    nx0, nx1 = RCx + 1.5, RCx + 8.5; nz0, nz1 = RCz - rz - 1.1, RCz - rz + 0.9
+    for a_, b_ in (((nx0, nz0), (nx1, nz0)), ((nx0, nz1), (nx1, nz1)), ((nx0, nz0), (nx0, nz1)), ((nx1, nz0), (nx1, nz1))):
+        gline(a_, b_, w=0.12, col=(0.94, 0.94, 0.90), dy=0.275)
 
 
 def kaido_stops():
