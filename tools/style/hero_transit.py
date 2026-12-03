@@ -547,9 +547,9 @@ def station_bikes():
 
 
 def school_bikes():
-    """정문(91,125) 안 園路 동쪽: 650명 규모 현립고 2단 자전거 보관소 3동(약 165대 수용, 학년별 1年·2年·3年·職員).
-    기존 걷기 경로(학교_자전거_통로 x=103.8)를 그대로 살린 채 F1·F2를 2단으로 격상하고 동쪽에 F3 증설."""
-    # 공통 콘크리트 포장 바닥(3동 전체 + 통로)
+    """정문(91,125) 안 園路 동쪽 + A동/B동 앞 테라스: 720명(18학급×40명) 규모 현립고 2단 자전거 보관소 5동(약 305대 수용!).
+    기존 걷기 경로(학교_자전거_통로 x=103.8)를 그대로 살린 채 F1·F2·F3 + A동 앞 F4 + B동 앞 F5 증설."""
+    # 공통 콘크리트 포장 바닥(F1..F3)
     ground_quad([(96.0, 128.5), (115.2, 128.5), (115.2, 151.2), (96.0, 151.2)], "pave_conc", col=(0.84, 0.83, 0.80), dy=0.03, step=4.0)
     ua, ub = -10.5, 10.5
     F1 = mkface((99.0, 140.0), (-1.0, 0.0), 1.0)
@@ -557,27 +557,39 @@ def school_bikes():
     F2 = mkface((105.5, 140.0), (-1.0, 0.0), 1.0)
     bike_shed(F2, ua, ub, -3.0, 3.0, H=2.65, two_tier=True, fill=0.80, labels=[(-6.0, 16, 1), (0.0, 16, 2), (6.0, 16, 2)], seed=22)
     F3 = mkface((111.5, 137.0), (-1.0, 0.0), 1.0)
-    bike_shed(F3, -7.5, 7.5, -3.0, 3.0, H=2.65, two_tier=True, fill=0.74, labels=[(-3.5, 16, 2), (3.5, 16, 3)], seed=23)
+    bike_shed(F3, -7.5, 7.5, -3.0, 3.0, H=2.65, two_tier=True, fill=0.76, labels=[(-3.5, 16, 2), (3.5, 16, 3)], seed=23)
+    # 720명 규모 증설 F4(A동 북쪽 테라스 x 117..135, z 155.5..158.5) & F5(B동 북쪽 테라스 x 27..49, z 157.5..160.5)
+    F4 = mkface((126.0, 158.5), (0.0, -1.0), 1.0)
+    bike_shed(F4, -9.0, 9.0, -3.0, 3.0, H=2.65, two_tier=True, fill=0.82, labels=[(-5.0, 16, 0), (5.0, 16, 1)], seed=24)
+    F5 = mkface((38.0, 160.5), (0.0, -1.0), 1.0)
+    bike_shed(F5, -11.0, 11.0, -3.0, 3.0, H=2.65, two_tier=True, fill=0.80, labels=[(-6.0, 16, 1), (0.0, 16, 2), (6.0, 16, 2)], seed=25)
     end = (99.0 - 1.5, 128.4)
     sign_board(end[0], end[1], 0.0, -1.0, 14, h=2.2, w=1.7)
-    print("[transit] school bikes (3x 2-tier)")
+    print("[transit] school bikes (5x 2-tier, ~305 bikes for 720 students)")
 
 
 def school_staff_parking():
-    """東門(x 150) 안쪽 18학급/교직원 ~50명 규모 공식 교직원 주차장(서열 9칸 + 동열 9칸 = 18칸, 중앙 통로 x 146.5..151.8)."""
+    """東門(x 150) 안쪽 + 남쪽 확장 벨트: 720명/18학급/교직원 ~60명 규모 공식 교직원 주차장(총 46칸!).
+      - 제1구역(동문 북쪽 z 127.5..150.0): 서열 9칸 + 동열 9칸 + 숲 동쪽 보조열 8칸 = 26칸
+      - 제2구역(A동·체육관 동쪽 z 154.0..204.0, 평탄 27.0m): 20칸 (총 46칸, 교직원 자차 75% 대응!)"""
+    # ---- 제1구역 (동문 북쪽 26칸)
     xw0, xw1 = 141.3, 146.5   # 서쪽 줄(9칸, 코는 서쪽 -x)
     xe0, xe1 = 151.8, 157.0   # 동쪽 줄(9칸, 코는 동쪽 +x)
+    xs0, xs1 = 135.2, 140.4   # 추가 서쪽 줄(8칸, 코는 서쪽 -x, 숲 동편 133.5와 1.7m 여유!)
     z0, z1 = 127.5, 150.0     # 9칸 × 2.5 m = 22.5 m
-    ground_quad([(xw0 - 0.3, z0 - 0.5), (xe1 + 0.3, z0 - 0.5), (xe1 + 0.3, z1 + 0.5), (xw0 - 0.3, z1 + 0.5)], "asphalt_old", dy=0.035, step=4.0)
-    # 서쪽 줄 9칸 + 동쪽 줄 9칸 흰 구획선
+    ground_quad([(xs0 - 0.3, z0 - 0.5), (xe1 + 0.3, z0 - 0.5), (xe1 + 0.3, z1 + 0.5), (xs0 - 0.3, z1 + 0.5)], "asphalt_old", dy=0.035, step=4.0)
     for i in range(10):
         zz = z0 + i * 2.5
         gline((xw0 + 0.2, zz), (xw1, zz), w=0.11, dy=0.055)
         gline((xe0, zz), (xe1 - 0.2, zz), w=0.11, dy=0.055)
+        if i <= 8:
+            gline((xs0 + 0.2, z0 + i * 2.5), (xs1, z0 + i * 2.5), w=0.11, dy=0.055)
+    gline((xs0 + 0.2, z0), (xs0 + 0.2, z0 + 20.0), w=0.11, dy=0.055)
     gline((xw0 + 0.2, z0), (xw0 + 0.2, z1), w=0.11, dy=0.055)
     gline((xe1 - 0.2, z0), (xe1 - 0.2, z1), w=0.11, dy=0.055)
     west_cars = ("kei", "sedan", None, "van", "sedan", "kei", None, "sedan", "kei")
     east_cars = ("sedan", None, "kei", "sedan", None, "van", "kei", None, "sedan")
+    sub_cars = ("kei", "sedan", None, "sedan", "kei", None, "van", "sedan")
     for i in range(9):
         zc = z0 + 1.25 + i * 2.5
         yw = hg(xw0 + 0.9, zc); ye = hg(xe1 - 0.9, zc)
@@ -587,15 +599,37 @@ def school_staff_parking():
             car(xw0 + 2.75, zc, -1.0, 0.0, west_cars[i], seed=110 + i)
         if east_cars[i]:
             car(xe1 - 2.75, zc, 1.0, 0.0, east_cars[i], seed=130 + i)
-    # 東門 진입부 職員駐車場 표지(양면)
-    px_, pz_ = 146.2, 126.8; yp = hg(px_, pz_)
-    F = mkface((px_, pz_), (0.0, -1.0), 1.0)
-    cyl("paint_metal", (px_, yp, pz_), (0, 1, 0), 2.1, 0.032, n=8, col=(0.84, 0.85, 0.84))
-    fb(F, "paint_metal", 0, yp + 1.82, 0, 0.56, 0.56, 0.03, (0.94, 0.94, 0.90))
-    dsub(F.P(0, yp + 1.82, 0.020), 0.54, 0.54, rot(F.yaw), 43, 3)
-    dsub(F.P(0, yp + 1.82, -0.020), 0.54, 0.54, rot(F.yaw + math.pi), 43, 3)
-    _block([(xw0 - 0.5, z0 - 0.5), (xe1 + 0.5, z0 - 0.5), (xe1 + 0.5, z1 + 0.5), (xw0 - 0.5, z1 + 0.5)])
-    print("[transit] staff parking (18 stalls)")
+        if i < 8:
+            ys = hg(xs0 + 0.9, zc)
+            box("concrete", (xs0 + 0.85, ys + 0.07, zc), (0.16, 0.12, 1.6), None, (0.8, 0.79, 0.75))
+            if sub_cars[i]:
+                car(xs0 + 2.75, zc, -1.0, 0.0, sub_cars[i], seed=150 + i)
+    # ---- 제2구역 (A동·체육관 동쪽 z 154.0..204.0, 평탄 27.0m, 20칸!)
+    x2a, x2b, x2c = 149.6, 152.2, 157.2   # 통로 149.6..152.2, 주차칸 152.2..157.2(코는 동쪽 +x)
+    z2a, z2b = 154.0, 204.0               # 20칸 × 2.5 m = 50.0 m
+    ground_quad([(x2a - 0.2, z2a - 0.5), (x2c + 0.3, z2a - 0.5), (x2c + 0.3, z2b + 0.5), (x2a - 0.2, z2b + 0.5)], "asphalt_old", dy=0.035, step=5.0)
+    for i in range(21):
+        zz = z2a + i * 2.5
+        gline((x2b, zz), (x2c - 0.2, zz), w=0.11, dy=0.055)
+    gline((x2c - 0.2, z2a), (x2c - 0.2, z2b), w=0.11, dy=0.055)
+    s2_kinds = ("sedan", "kei", None, "sedan", "van", "kei", None, "sedan", "kei", None,
+                "sedan", "kei", "van", None, "sedan", None, "kei", "sedan", None, "kei")
+    for i in range(20):
+        zc = z2a + 1.25 + i * 2.5
+        y2 = hg(x2c - 0.9, zc)
+        box("concrete", (x2c - 0.85, y2 + 0.07, zc), (0.16, 0.12, 1.6), None, (0.8, 0.79, 0.75))
+        if s2_kinds[i]:
+            car(x2c - 2.65, zc, 1.0, 0.0, s2_kinds[i], seed=170 + i)
+    # 東門 진입부 + 제2구역 입구 職員駐車場 표지(양면)
+    for px_, pz_ in ((146.2, 126.8), (152.0, 153.6)):
+        yp = hg(px_, pz_)
+        F = mkface((px_, pz_), (0.0, -1.0), 1.0)
+        cyl("paint_metal", (px_, yp, pz_), (0, 1, 0), 2.1, 0.032, n=8, col=(0.84, 0.85, 0.84))
+        fb(F, "paint_metal", 0, yp + 1.82, 0, 0.56, 0.56, 0.03, (0.94, 0.94, 0.90))
+        dsub(F.P(0, yp + 1.82, 0.020), 0.54, 0.54, rot(F.yaw), 43, 3)
+        dsub(F.P(0, yp + 1.82, -0.020), 0.54, 0.54, rot(F.yaw + math.pi), 43, 3)
+    _block([(xs0 - 0.5, z0 - 0.5), (xe1 + 0.5, z0 - 0.5), (xe1 + 0.5, z2b + 0.5), (xs0 - 0.5, z2b + 0.5)])
+    print("[transit] staff parking (46 stalls: 26 north + 20 east)")
 
 
 def transit_build(roads):
