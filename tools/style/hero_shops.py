@@ -986,6 +986,7 @@ def shop_cha(b):
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mansion.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_city.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_studio.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
@@ -1001,5 +1002,6 @@ HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 3
         (77.51, -95.10): row_blue_tile,    # 역 북쪽 술집 골목 길가 셋: 남색 타일 5층
         (82.19, -95.42): row_old_doban,   #               낀 동판 간판건축 2층
         (86.72, -95.04): row_brown_panel, #               갈색 세로판 5층
-        (76.35, -50.96): gap_through,
-        (68.55, -50.68): gap_west}       #           그 서쪽: 한 번 꺾여 이어지는 둘째 틈(끝은 비탈 위 난간)     # 역 서쪽: 건물 사이 지나가는 틈새(부속품만 — 실외기·덕트·전선)
+        (76.35, -50.96): gap_through,     # 역 서쪽: 건물 사이 지나가는 틈새(부속품만 — 실외기·덕트·전선)
+        (68.55, -50.68): gap_west,        #           그 서쪽: 한 번 꺾여 이어지는 둘째 틈(끝은 비탈 위 난간)
+        (1.15, -11.85): photo_studio}     # 宿場 북쪽 줄: 柳瀬写真館(지어낸 이름, 다이쇼 擬洋風 2층 + 북향 유리 지붕 写場)

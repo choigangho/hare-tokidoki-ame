@@ -380,13 +380,24 @@ func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
 		if _hero_rects.is_empty(): _hero_rects = [[]]
 	var out := PackedFloat32Array()
 	for i in range(0, a.size() - 8, 9):
-		var cx := (a[i] + a[i + 3] + a[i + 6]) / 3.0
-		var cz := (a[i + 2] + a[i + 5] + a[i + 8]) / 3.0
+		# 가운데점 + 세 변 위 점들: 설계도에 길게 잘못 뻗은 처마(긴 삼각형)도 hero 땅에 걸치면 뺌
+		var xs := [a[i], a[i + 3], a[i + 6]]
+		var zs := [a[i + 2], a[i + 5], a[i + 8]]
+		var pts: Array[Vector2] = [Vector2((xs[0] + xs[1] + xs[2]) / 3.0, (zs[0] + zs[1] + zs[2]) / 3.0)]
+		var e_len := maxf(absf(xs[0] - xs[1]) + absf(zs[0] - zs[1]), absf(xs[1] - xs[2]) + absf(zs[1] - zs[2]))
+		var ns := 1 if e_len < 3.0 else 12                                   # 짧은 삼각형은 꼭짓점만, 긴 것은 변을 따라 12 점
+		for k in 3:
+			for s in ns:
+				var t := float(s) / ns
+				pts.append(Vector2(lerpf(xs[k], xs[(k + 1) % 3], t), lerpf(zs[k], zs[(k + 1) % 3], t)))
 		var inside := false
 		for r in _hero_rects:
-			if r.size() == 4 and cx > r[0] and cx < r[2] and cz > r[1] and cz < r[3]:
-				inside = true
-				break
+			if r.size() != 4: continue
+			for p in pts:
+				if p.x > r[0] and p.x < r[2] and p.y > r[1] and p.y < r[3]:
+					inside = true
+					break
+			if inside: break
 		if not inside:
 			out.append_array(a.slice(i, i + 9))
 	return out

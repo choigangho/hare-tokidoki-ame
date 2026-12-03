@@ -83,6 +83,19 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 4 칸, 칸
             x = 170 + cc * 48; y = 10 + rr * 23
             d.text((x, y), str(rr * 7 + cc + 1) if rr * 7 + cc < 31 else "", fill=(150, 40, 36) if cc == 0 else (40, 36, 32), font=BS.font(BS.GOTH[2], 17))
     cells.append(BS.age(im, 0.25))
+    # 5 사진관 간판(지어낸 이름), 6 작은 차림 판, 7 진열창 사진 넷(세피아 인물 실루엣 — 실제 사진 아님)
+    cells.append(board("柳瀬写真館", (0.88, 0.85, 0.76), (0.12, 0.22, 0.18), (0.25, 0.35, 0.3), BS.MIN))
+    cells.append(board("記念撮影 肖像 七五三", (0.14, 0.22, 0.18), (0.95, 0.92, 0.84), None, BS.MIN))
+    im = Image.new("RGB", (cw, ch), (52, 40, 30)); d = ImageDraw.Draw(im)
+    for i in range(4):
+        x0 = 10 + i * 126; d.rectangle([x0, 6, x0 + 112, ch - 6], fill=(214, 196, 160), outline=(30, 24, 18), width=4)   # 액자 + 매트
+        d.rectangle([x0 + 14, 16, x0 + 98, ch - 16], fill=(170, 140, 100))                                              # 세피아
+        n = 1 if i % 2 == 0 else (2 if i == 1 else 3)
+        for k in range(n):
+            cx_ = x0 + 56 + (k - (n - 1) / 2) * 24; sc = 1.0 if n == 1 else 0.75
+            d.ellipse([cx_ - 11 * sc, 34, cx_ + 11 * sc, 34 + 24 * sc], fill=(70, 52, 36))                          # 머리
+            d.pieslice([cx_ - 26 * sc, 58 + (1 - sc) * 10, cx_ + 26 * sc, 140], 180, 360, fill=(60, 45, 32))       # 어깨
+    cells.append(BS.age(im, 0.4))
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))

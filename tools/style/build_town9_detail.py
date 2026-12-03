@@ -508,6 +508,7 @@ for b in D["B"]:
     except Exception as ex:
         print("house fail", b["k"], ex)
 arcade_build(D["roads"])                          # 역 앞 아케이드(hero_city.py)
+kaido_dress(D["roads"])                            # 宿場 길가(hero_studio.py)
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
