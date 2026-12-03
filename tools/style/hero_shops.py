@@ -980,6 +980,7 @@ def shop_cha(b):
 
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mansion.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_city.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
@@ -988,4 +989,10 @@ HERO_USE = []                             # 손으로 쓰는 것(문·스위치�
 HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 30년대 2층 정육점, 간판건축)
         (142.67, -4.56): shop_cha,        # 그 동쪽 옆(다이쇼 2층 찻집, 出桁造り)
         (123.27, -53.78): mansion_stair,  # 역 앞 로터리 북동(쇼와 40년대 5층 맨션, 지그재그 외계단)
-        (93.98, -40.71): corner_cafe}     # 로터리 서쪽 두 길 사이 모퉁이(흰 2층 카페 + 뒤 5층 타일 맨션)
+        (93.98, -40.71): corner_cafe,     # 로터리 서쪽 두 길 사이 모퉁이(모퉁이 깎은 흰 2층 카페 + 뒤 5층 타일 맨션)
+        (104.0, -34.25): corner_office,   # 로터리 남서 모퉁이(모퉁이 깎은 4층 사무소)
+        (109.47, -55.29): slope_building, # 로터리 북쪽(北側斜線 비탈 + 철계단 + 공 물탱크)
+        (84.04, -53.9): narrow_mixed,     # 큰길 북쪽 좁은 상가주택(철계단 + 상자 물탱크 + 빨간 차양)
+        (77.51, -95.10): row_blue_tile,    # 역 북쪽 술집 골목 길가 셋: 남색 타일 5층
+        (82.19, -95.42): row_old_doban,   #               낀 동판 간판건축 2층
+        (86.72, -95.04): row_brown_panel} #               갈색 세로판 5층

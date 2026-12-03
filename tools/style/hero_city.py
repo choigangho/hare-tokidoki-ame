@@ -1,0 +1,503 @@
+# 역 주변 도시 건물들(hero_shops.py 가 exec 로 읽음, 같은 전역 공유). 사진 한 장씩 보고 지음:
+#  ① 北側斜線 으로 뒤가 비스듬히 깎인 건물 + 철제 외계단 + 공 모양 물탱크 철탑      (lot 436, 로터리 북쪽)
+#  ② 운하 옆 좁은 상가주택: 철계단·상자 물탱크 받침·빨간 차양·세로 간판         (lot 245, 큰길 북쪽)
+#  ③ 뒷골목: 실외기 층층이·덕트·배관·환기 갓·사다리                               (새 건물들 뒤·옆에)
+#  ⑤ 교차로 모퉁이를 깎은 다각형 건물                                               (lot 44 카페, lot 435)
+#  ⑥ 길가 셋: 남색 타일 좁은 5층 / 낀 동판 간판건축 2층 / 갈색 세로판 5층          (lot 258·259·260)
+# 간판 글자는 모두 지어낸 것(atlas 그림) 또는 빈 판 — 실존 상호 없음.
+
+# ------------------------------------------------------------------ 다각형 도구
+def _poly_orient(P):
+    """바깥 법선이 (-ez, ex) 쪽이 되게 점 순서를 맞춤."""
+    P = [tuple(map(float, p)) for p in P]
+    c = np.mean(P, 0)
+    a, b = np.array(P[0]), np.array(P[1]); e = b - a
+    if np.dot((-e[1], e[0]), (a + b) / 2 - c) < 0: P = P[::-1]
+    return P
+
+
+def pfaces(P):
+    """다각형 각 변의 면(바깥 법선). 짧은 변도 포함."""
+    P = _poly_orient(P); out = []
+    for i in range(len(P)):
+        a, b = np.array(P[i]), np.array(P[(i + 1) % len(P)]); e = b - a; L_ = float(np.linalg.norm(e))
+        n = (-e[1] / L_, e[0] / L_)
+        out.append(mkface(tuple((a + b) / 2), n, L_))
+    return out
+
+
+def prism(P, y0, y1, m, col=(1, 1, 1), coll=True, cap=True):
+    """볼록 다각형 기둥(옆면 + 윗면). 충돌은 볼록 한 덩어리."""
+    P = _poly_orient(P); n = len(P)
+    vs = [(x, y0, z) for x, z in P] + [(x, y1, z) for x, z in P]
+    fs = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    if cap: fs.append(tuple(range(2 * n - 1, n - 1, -1)) if _up_rev(P) else tuple(range(n, 2 * n)))
+    prim(m, vs, fs, col)
+    if coll: HERO_COL.append([[round(x, 4), yy, round(z, 4)] for x, z in P for yy in (y0 - 1.0, y1)])
+
+
+def _up_rev(P):
+    a, b, c = (np.array((p[0], 0, p[1])) for p in P[:3])
+    return float(np.cross(b - a, c - b)[1]) < 0
+
+
+def chamfer(P, i, c):
+    """i 번째 꼭짓점을 양쪽 변으로 c m 씩 깎음(모퉁이 면)."""
+    P = [np.array(p, float) for p in P]; n = len(P)
+    a, v, b = P[(i - 1) % n], P[i], P[(i + 1) % n]
+    p1 = v + (a - v) / np.linalg.norm(a - v) * c; p2 = v + (b - v) / np.linalg.norm(b - v) * c
+    return [tuple(x) for x in P[:i]] + [tuple(p1), tuple(p2)] + [tuple(x) for x in P[i + 1:]]
+
+
+def fquad(f, u0, u1, o0, o1):
+    """면 기준 네모의 땅 위 네 점(x, z)."""
+    return [f.P(u, 0, o)[::2] for u, o in ((u0, o0), (u1, o0), (u1, o1), (u0, o1))]
+
+
+def nearest_vertex(P, pt):
+    return int(np.argmin([np.hypot(p[0] - pt[0], p[1] - pt[1]) for p in P]))
+
+
+# ------------------------------------------------------------------ 부품
+def ac_unit(face, u, y, o=0.0, big=False):
+    """에어컨 실외기: 흰 상자 + 앞 둥근 팬 창살 + 옆 배관."""
+    w, h, d = (0.95, 0.75, 0.32) if big else (0.78, 0.55, 0.27)
+    fb(face, "plastic", u, y, o + d / 2, w, h, d, (0.88, 0.88, 0.85))
+    cyl("metal_fine_dark", face.P(u - w * 0.12, y, o + d + 0.002), (face.n[0], 0, face.n[1]), 0.01, h * 0.4, n=12, col=(0.35, 0.35, 0.35))
+    for e in range(4): fb(face, "metal_fine", u + w * 0.3, y - h * 0.3 + e * h * 0.2, o + d + 0.004, w * 0.25, 0.012, 0.01, (0.7, 0.7, 0.68))
+    cyl("pipe", face.P(u + w / 2 + 0.03, y - h / 2 + 0.05, o + 0.06), (0, 1, 0), h + 0.2, 0.025, n=6, col=(0.85, 0.83, 0.78))
+
+
+def duct(face, u, y0, y1, o=0.25, r=0.17):
+    """은색 각진 배기 덕트(세로) + 위 꺾임."""
+    fb(face, "metal_light", u, (y0 + y1) / 2, o, r * 2, y1 - y0, r * 2, (0.78, 0.8, 0.82))
+    for k in range(int((y1 - y0) / 1.2)):
+        fb(face, "metal_light", u, y0 + 0.6 + k * 1.2, o, r * 2 + 0.04, 0.05, r * 2 + 0.04, (0.7, 0.72, 0.74))
+    fb(face, "metal_light", u, y1 + r, o / 2, r * 2, r * 2, o + r, (0.78, 0.8, 0.82))
+
+
+def pipe_run(face, u, y0, y1, o=0.1, r=0.04, col=(0.88, 0.87, 0.83)):
+    cyl("pipe", face.P(u, y0, o), (0, 1, 0), y1 - y0, r, n=8, col=col)
+    for k in range(int((y1 - y0) / 1.5) + 1):
+        fb(face, "metal_fine", u, y0 + 0.3 + k * 1.5, o / 2, 0.03, 0.04, o, (0.5, 0.5, 0.5))
+
+
+def vent_hood(face, u, y, o=0.0):
+    """환기 갓(벽에 붙은 비스듬한 작은 덮개)."""
+    fb(face, "metal_light", u, y, o + 0.12, 0.3, 0.22, 0.24, (0.82, 0.82, 0.8), rx=-0.35)
+
+
+def ladder(face, u, y0, y1, o=0.2):
+    for e in (-0.22, 0.22): fb(face, "metal_fine_dark", u + e, (y0 + y1) / 2, o, 0.04, y1 - y0, 0.04, (0.45, 0.45, 0.43))
+    for k in range(int((y1 - y0) / 0.3)): fb(face, "metal_fine_dark", u, y0 + 0.2 + k * 0.3, o, 0.44, 0.03, 0.03, (0.45, 0.45, 0.43))
+
+
+def alley_clutter(face, yb, NF, FH, dense=1.0, seed=0):
+    """뒷골목 벽(사진 ③): 층마다 실외기(받침쇠 위), 덕트·배관 세로줄, 환기 갓, 아래 땅에 실외기 둘."""
+    rr = random.Random(seed); L_ = face.L
+    if L_ < 2.0: return
+    du = rr.uniform(-L_ / 2 + 0.6, -L_ / 6)
+    duct(face, du, yb + 0.3, yb + NF * FH - 0.4)
+    pipe_run(face, du + 0.45, yb, yb + NF * FH - 0.2)
+    pipe_run(face, L_ / 2 - 0.35, yb, yb + NF * FH - 0.2, r=0.05, col=(0.8, 0.8, 0.78))
+    for k in range(NF):
+        yk = yb + k * FH
+        for j in range(max(1, int(L_ / 3.2 * dense))):
+            u = rr.uniform(-L_ / 2 + 1.2, L_ / 2 - 0.9)
+            if abs(u - du) < 0.9: continue
+            if k == 0:
+                ac_unit(face, u, yb + 0.3, 0.05, big=rr.random() < 0.5)
+            else:
+                fb(face, "metal_fine_dark", u, yk + 0.18, 0.2, 0.85, 0.04, 0.4)          # 받침쇠
+                ac_unit(face, u, yk + 0.48, 0.03)
+        vent_hood(face, rr.uniform(-L_ / 2 + 0.5, L_ / 2 - 0.5), yk + 2.2)
+    if dense > 0.8: ac_unit(face, L_ / 2 - 1.2, yb + 0.35, 0.4, big=True)
+
+
+def water_tower(p, y, h=3.2, ball=True, tank_col=(0.82, 0.78, 0.62)):
+    """철골 받침 물탱크(사진 ①: 공 모양 / ②: 상자). 다리 넷 + X 버팀."""
+    x, z = p; s = 0.75
+    for dx in (-s, s):
+        for dz in (-s, s):
+            cyl("metal_dark", (x + dx, y, z + dz), (0, 1, 0), h, 0.045, n=6, col=(0.42, 0.25, 0.2))
+    for k in range(3):
+        yy = y + 0.3 + k * h / 3
+        for (ax, az, bx, bz) in ((-s, -s, s, -s), (s, -s, s, s), (s, s, -s, s), (-s, s, -s, -s)):
+            A = Vector((x + ax, yy, z + az)); B = Vector((x + bx, yy + h / 3, z + bz))
+            cyl("metal_fine_dark", A, B - A, (B - A).length, 0.018, n=4, col=(0.42, 0.25, 0.2))
+    if ball:
+        blob("paint_metal", (x, y + h + 0.85, z), 0.95, sub=2, rough=0.0, col=tank_col)
+        fb_ = Face((x, z), (1, 0), (0, 1), 1)
+        for e in range(16):                                            # 탱크 둘레 난간 기둥
+            a = e / 16 * 2 * math.pi
+            cyl("metal_fine_dark", (x + math.cos(a) * 1.2, y + h, z + math.sin(a) * 1.2), (0, 1, 0), 0.9, 0.012, n=4)
+        cyl("metal_dark", (x, y + h - 0.05, z), (0, 1, 0), 0.08, 1.25, n=16, caps=True, col=(0.4, 0.25, 0.2))
+    else:
+        box("paint_metal", (x, y + h + 0.7, z), (1.7, 1.4, 1.7), None, tank_col)
+        fb_ = Face((x, z), (1, 0), (0, 1), 1)
+        box("metal_dark", (x, y + h + 0.02, z), (1.9, 0.08, 1.9), None, (0.42, 0.25, 0.2))
+
+
+def steel_stair(face, ue, o_out, yb, NF, FH, run_dir=1, W=0.9):
+    """철제 외계단(사진 ①②): 벽 밖으로 W 폭, 층마다 참 + 두 줄 꺾임. 보기만(충돌은 한 덩어리 상자).
+    face 기준: 계단은 u = ue 근처(벽 끝)에서 run_dir 방향으로, o = o_out 까지 나옴."""
+    gc = (0.42, 0.44, 0.44)
+    RUN = 2.0
+    u_a = ue; u_b = ue - run_dir * (RUN + 1.0)
+    uc = (u_a + u_b) / 2
+    for k in range(NF):
+        yk = yb + k * FH
+        for (oc_, ylo, yhi, d) in ((W * 0.5, yk, yk + FH / 2, 1), (W * 1.5 + 0.05, yk + FH / 2, yk + FH, -1)):
+            ang = math.atan2(FH / 2, RUN)
+            for e in (-1, 1):                                          # 옆판(stringer)
+                ue_ = ue - run_dir * 0.5
+                du_ = (ue_ - run_dir * RUN / 2)
+                A = Vector(face.P(ue_ if d > 0 else ue_ - run_dir * RUN, ylo, oc_ + e * W / 2))
+                B = Vector(face.P(ue_ - run_dir * RUN if d > 0 else ue_, yhi, oc_ + e * W / 2))
+                cyl("metal_fine_dark", A, B - A, (B - A).length, 0.03, n=4, col=gc)
+                cyl("metal_fine", A + Vector((0, 0.95, 0)), B - A, (B - A).length, 0.02, n=4, col=gc)   # 난간
+            for i in range(9):                                         # 디딤판
+                t = (i + 0.5) / 9
+                uu = (ue - run_dir * 0.5) - run_dir * RUN * (t if d > 0 else 1 - t)
+                fb(face, "metal_fine_dark", uu, ylo + (yhi - ylo) * t, oc_, 0.24, 0.03, W, gc)
+        for (yl, uu) in ((yk + FH / 2, ue - run_dir * (RUN + 0.5 + 0.45)), (yk + FH, ue - run_dir * 0.05)):
+            fb(face, "metal_fine_dark", uu, yl - 0.02, W + 0.03, 0.95, 0.05, 2 * W + 0.1, gc)        # 참(그레이팅)
+            for e in range(7): fb(face, "metal_fine", uu, yl + 0.5, 0.15 + e * (2 * W - 0.1) / 6, 0.015, 1.0, 0.015, gc)
+            fb(face, "metal_fine", uu, yl + 1.0, W + 0.03, 0.95, 0.03, 2 * W + 0.1, gc)
+    for e in (0.05, 2 * W + 0.05):                                     # 기둥
+        for uu in (ue - run_dir * 0.05, ue - run_dir * (RUN + 0.95)):
+            fb(face, "metal_fine_dark", uu, yb + NF * FH / 2, e, 0.07, NF * FH, 0.07, gc)
+    uu0, uu1 = sorted((ue + run_dir * 0.4, ue - run_dir * (RUN + 1.5)))
+    hcol(face, uu0, uu1, 0.0, 2 * W + 0.15, yb - 0.5, yb + NF * FH + 1.1)
+
+
+def winf(face, u, yc, w, h, old=False, o=0.0):
+    """겉판(타일·골판) 위에 붙는 창: 면을 o 만큼 앞으로 옮겨서 win_front."""
+    win_front(mkface((face.c[0] + face.n[0] * o, face.c[1] + face.n[1] * o), face.n, face.L), u, yc, w, h, old)
+
+
+def blank_sign(face, u, y, o, w, h, col=(0.95, 0.94, 0.9), frame=(0.3, 0.3, 0.3)):
+    fb(face, "metal_dark", u, y, o, w + 0.06, h + 0.06, 0.05, frame)
+    fb(face, "plastic", u, y, o + 0.03, w, h, 0.02, col)
+
+
+def storefront(face, u0, u1, yb, h=2.4, frame=(0.35, 0.36, 0.38), lit=(1.25, 1.15, 1.0), mullions=3, m="metal_light"):
+    uc, w = (u0 + u1) / 2, abs(u1 - u0)
+    fb(face, "interior", uc, yb + h / 2 + 0.05, 0.004, w, h, 0.008, lit)
+    fb(face, "glass", uc, yb + h / 2 + 0.05, 0.02, w - 0.04, h - 0.04, 0.006)
+    for e in range(mullions + 1):
+        fb(face, m, uc - w / 2 + e * w / mullions, yb + h / 2 + 0.05, 0.04, 0.05, h + 0.05, 0.05, frame)
+    for yy in (yb + 0.08, yb + h + 0.05):
+        fb(face, m, uc, yy, 0.04, w + 0.05, 0.07, 0.05, frame)
+
+
+def _site(b):
+    G = _hero_frame(b); f0 = G["front"]
+    alongU = abs(f0.n[0] * G["U"][0] + f0.n[1] * G["U"][1]) > 0.7
+    full = 2 * G["hu"] if alongU else 2 * G["hv"]
+    gmin = min(hg(*f0.P(uu, 0, oo)[::2]) for uu in (-f0.L / 2, f0.L / 2) for oo in (0, -full))
+    return G, f0, f0.L, full, gmin
+
+
+def plinth(f0, L, full, gmin, yb):
+    fb(f0, "stone_cut", 0, (gmin - 0.3 + yb) / 2, -full / 2, L, yb - gmin + 0.3, full, (0.7, 0.7, 0.68))
+
+
+# ------------------------------------------------------------------ ⑤ 모퉁이 깎은 카페(lot 44)
+def corner_cafe(b):
+    """길 모서리 2층 흰 가게집 — 교차로 쪽 모퉁이를 비스듬히 깎아 그 면에 카페 문(사진 ⑤).
+    1층: 남색 타일 허리 + 나무틀 유리, 2층 가로창, 옥상 쇠 난간. 뒤에 5층 갈색 타일 맨션(발코니 층층)."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12
+    WH, WC = "sd_stucco_white", (0.93, 0.92, 0.89)
+    TL, TC = "tw_kouguchi_chairo", (1.0, 1.0, 1.0)
+    D1 = min(5.2, full * 0.45); H1 = 6.3; NF, FH = 5, 2.85; yt = yb + NF * FH
+    plinth(f0, L, full, gmin, yb)
+    Q = fquad(f0, -L / 2, L / 2, 0.0, -D1)
+    # 교차로 쪽 모퉁이: 앞 두 꼭짓점 중 길(다른 길)에 더 가까운 쪽
+    ci = 0 if road_dist(*f0.P(-L / 2 - 2.0, 0, 1.0)[::2]) < road_dist(*f0.P(L / 2 + 2.0, 0, 1.0)[::2]) else 1
+    P = chamfer(Q, ci, 2.1)
+    print(f"[cafe] L={L:.2f} full={full:.2f} corner={ci} y0={y0:.2f} chamfer={[round(v, 2) for v in np.mean([P[ci], P[ci + 1]], 0)]}")
+    prism(P, yb, yb + H1, WH, WC)
+    prism(P, yb + H1, yb + H1 + 0.1, WH, (0.85, 0.84, 0.82), coll=False)
+    for F in pfaces(P):
+        dot = F.n[0] * f0.n[0] + F.n[1] * f0.n[1]
+        if dot < -0.7: continue                                        # 뒤(맨션에 붙은 면)
+        Lf = F.L
+        fb(F, "tw_shihan_kon", 0, yb + 0.3, 0.03, Lf + 0.02, 0.6, 0.06)
+        fb(F, "tw_shihan_kon", 0, yb + 3.05, 0.03, Lf + 0.02, 0.5, 0.06)
+        chamf = 0.3 < abs(dot) < 0.93 and Lf < 3.6                   # 앞에 비스듬한 짧은 면 = 깎은 모퉁이
+        if chamf:                                                      # 모퉁이 면: 나무 유리문 + 등 + 빈 이름판
+            fb(F, "wood_dark", 0, yb + 1.25, 0.05, 1.1, 2.3, 0.06, (0.5, 0.36, 0.25))
+            fb(F, "glass", 0, yb + 1.3, 0.09, 0.9, 1.9, 0.01)
+            fb(F, "interior", 0, yb + 1.3, 0.03, 0.9, 1.9, 0.01, (1.3, 1.15, 0.95))
+            fb(F, "wood", 0, yb + 3.05, 0.075, 1.3, 0.3, 0.03, (0.85, 0.8, 0.7))
+            cyl("lamp", F.P(0, yb + 2.65, 0.06), (F.n[0], 0, F.n[1]), 0.1, 0.08, n=10)
+            HERO_LIGHTS.append(dict(pos=list(F.P(0, yb + 2.6, 0.5)), color="#ffe2b8", range=3.0, energy=0.7, shadow=False))
+            hcol(F, -0.6, 0.6, -0.05, 0.25, yb - 0.5, yb)              # 문 앞 디딤
+        elif Lf > 1.8:
+            gw = Lf - 0.6
+            storefront(F, -gw / 2, gw / 2, yb + 0.72, 1.95, (0.55, 0.4, 0.28), m="wood_dark")
+            for e in range(int(Lf / 2.2)):
+                win_front(F, -Lf / 2 + (e + 0.5) * Lf / int(Lf / 2.2), yb + 4.75, min(1.8, Lf / int(Lf / 2.2) - 0.5), 1.15, False)
+        for e in range(max(2, int(Lf / 0.12))):                          # 옥상 쇠 난간
+            fb(F, "metal_fine", -Lf / 2 + 0.05 + e * (Lf - 0.1) / max(1, int(Lf / 0.12) - 1), yb + H1 + 0.55, -0.1, 0.018, 0.9, 0.018, (0.9, 0.9, 0.88))
+        fb(F, "metal_fine", 0, yb + H1 + 1.0, -0.1, Lf, 0.04, 0.05, (0.9, 0.9, 0.88))
+    fb(f0, "wood", 0, yb + 0.9, -1.6, L - 1.4, 0.9, 0.5, (0.6, 0.45, 0.32))                         # 안 카운터
+    HERO_LIGHTS.append(dict(pos=list(f0.P(0, yb + 2.6, -1.8)), color="#ffcf96", range=4.5, energy=1.1, shadow=False))
+    # 뒤 맨션(갈색 二丁掛 타일)
+    D2 = full - D1 + 0.4
+    fb(f0, TL, 0, (yb + yt) / 2, -full + D2 / 2, L, yt - yb, D2, TC)
+    hcol(f0, -L / 2, L / 2, -full, -full + D2, yb - 1, yt)
+    fb(f0, "concrete", 0, yt + 0.4, -full + D2 / 2, L + 0.1, 0.8, D2 + 0.1, (0.6, 0.55, 0.5))
+    fT = mkface(f0.P(0, 0, -full + D2)[::2], f0.n, L)
+    for k in range(2, NF):
+        yk = yb + k * FH
+        win_front(fT, 0, yk + 1.1, L - 2.0, 2.0, False)
+        fb(fT, "concrete", 0, yk + 0.06, 0.55, L - 0.4, 0.14, 1.1, (0.7, 0.66, 0.6))
+        fb(fT, TL, 0, yk + 0.55, 1.07, L - 0.4, 0.95, 0.12, TC)
+        for su in (-1, 1): fb(fT, TL, su * (L / 2 - 0.26), yk + 0.55, 0.55, 0.12, 0.95, 1.1, TC)
+        fb(fT, "metal_dark", 0, yk + 1.1, 1.07, L - 0.4, 0.05, 0.14)
+        if k == 3: fb(fT, "cloth", -L / 4, yk + 1.5, 0.75, 1.0, 0.6, 0.01, (0.85, 0.85, 0.95))
+        ac_unit(fT, L / 2 - 0.9, yk + 0.4, 0.15)
+    for F in G["sides"]:
+        sgn = 1 if (F.t[0] * f0.n[0] + F.t[1] * f0.n[1]) > 0 else -1
+        bu_ = -sgn * (F.L / 2 - D2 / 2)
+        for k in range(1, NF):
+            yk = yb + k * FH
+            if k >= 2: win_front(F, bu_, yk + 1.4, 1.2, 1.0, False)
+            if k >= 2 and k % 2 == 0:
+                fb(F, "concrete", bu_, yk + 0.06, 0.5, 2.2, 0.12, 1.0, (0.7, 0.66, 0.6))
+                fb(F, "metal_dark", bu_, yk + 1.05, 0.98, 2.2, 0.05, 0.05)
+                for e in range(12): fb(F, "metal_fine_dark", bu_ - 1.05 + e * 0.19, yk + 0.58, 0.98, 0.015, 0.95, 0.015)
+    alley_clutter(G["back"], yb, NF, FH, 1.0, seed=44)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ⑤' 로터리 남서 모퉁이 다각형 사무소 맨션(lot 435)
+def corner_office(b):
+    """네 층 회색 사무소 겸 맨션: 로터리 쪽 모퉁이를 크게 깎아 그 면에 띠창(사진 ⑤의 모퉁이 느낌, 다각형 외곽).
+    층마다 수평 띠창 + 흰 띠, 1층은 유리 가게, 옥상 난간 + 작은 계단탑."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; NF, FH = 4, 3.0; yt = yb + NF * FH
+    plinth(f0, L, full, gmin, yb)
+    Q = fquad(f0, -L / 2, L / 2, 0.0, -full)
+    ci = 0 if road_dist(*f0.P(-L / 2 - 2.0, 0, 1.0)[::2]) < road_dist(*f0.P(L / 2 + 2.0, 0, 1.0)[::2]) else 1
+    P = chamfer(Q, ci, 2.6)
+    print(f"[office] L={L:.2f} full={full:.2f} corner={ci} y0={y0:.2f}")
+    prism(P, yb, yt, "sd_stucco_grey", (0.82, 0.82, 0.8))
+    prism(P, yt, yt + 0.9, "sd_stucco_grey", (0.78, 0.78, 0.76), coll=False)
+    for F in pfaces(P):
+        dot = F.n[0] * f0.n[0] + F.n[1] * f0.n[1]
+        Lf = F.L
+        if dot < -0.7:
+            alley_clutter(F, yb, NF, FH, 1.0, seed=435); continue
+        if Lf < 1.2: continue
+        storefront(F, -Lf / 2 + 0.3, Lf / 2 - 0.3, yb, 2.6, (0.3, 0.31, 0.33))
+        HERO_LIGHTS.append(dict(pos=list(F.P(0, yb + 2.3, -0.8)), color="#eef3ff", range=3.5, energy=0.8, shadow=False)) if Lf > 3 else None
+        for k in range(1, NF):
+            yk = yb + k * FH
+            fb(F, "plaster", 0, yk + 0.05, 0.05, Lf + 0.04, 0.22, 0.1, (0.95, 0.95, 0.93))          # 흰 층 띠
+            fb(F, "interior", 0, yk + 1.5, 0.004, Lf - 0.5, 1.2, 0.008, (0.85, 0.88, 0.9))
+            fb(F, "glass", 0, yk + 1.5, 0.02, Lf - 0.5, 1.2, 0.006)
+            for e in range(int(Lf / 1.2) + 1):
+                fb(F, "metal_light", -Lf / 2 + 0.25 + e * (Lf - 0.5) / max(1, int(Lf / 1.2)), yk + 1.5, 0.04, 0.05, 1.25, 0.05, (0.7, 0.72, 0.72))
+        if 1.5 < Lf < 4.0:                                             # 모퉁이 면: 세로 빈 간판
+            blank_sign(F, 0, yb + 3.0 + 3.0, 0.35, 0.6, 3.5, (0.93, 0.93, 0.9))
+    # 옥상 계단탑 + 안테나
+    fb(f0, "sd_stucco_grey", 0, yt + 1.3, -full + 1.6, 2.4, 2.6, 2.2, (0.8, 0.8, 0.78))
+    cyl("metal_fine", f0.P(0.6, yt + 2.6, -full + 1.6), (0, 1, 0), 2.5, 0.025, n=6)
+    for e, ln in enumerate((1.4, 1.1, 0.8)):
+        fb(f0, "metal_fine", 0.6, yt + 4.8 - e * 0.35, -full + 1.6, ln, 0.02, 0.02)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ① 北側斜線 건물(lot 436)
+def slope_building(b):
+    """뒤(골목 쪽) 위층이 비스듬히 깎인 5층 건물(北側斜線). 비탈엔 회색 금속 지붕 + 비탈 속 발코니(도머) 둘,
+    옆엔 철제 외계단, 옥상엔 공 모양 물탱크 철탑과 난간. 앞은 밝은 미색 타일, 아래층 갈색 타일 띠(사진 ①)."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; NF, FH = 5, 2.9
+    W, WC = "sd_tile_beige", (1.0, 0.97, 0.9)
+    plinth(f0, L, full, gmin, yb)
+    SW = 2.0                                                           # 철계단 띠(오른쪽 옆)
+    u0, u1 = -L / 2, L / 2 - SW
+    yF = yb + NF * FH; yK = yb + 2 * FH                                # 앞 높이, 비탈 끝(뒤) 높이
+    D = full
+    print(f"[slope] L={L:.2f} full={full:.2f} y0={y0:.2f}")
+    # 몸: 아래 두 층은 전체, 그 위는 앞에서 뒤로 비탈
+    fb(f0, W, (u0 + u1) / 2, (yb + yK) / 2, -D / 2, u1 - u0, yK - yb, D, WC)
+    hcol(f0, u0, u1, -D, 0, yb - 1, yK)
+    Df = 1.6                                                           # 맨 위 평평한 앞 깊이
+    vs = []; fs = []
+    def V(u, y, o): vs.append(f0.P(u, y, o)); return len(vs) - 1
+    a = [V(u0, yK, 0), V(u1, yK, 0), V(u1, yK, -D), V(u0, yK, -D), V(u0, yF, 0), V(u1, yF, 0), V(u1, yF, -Df), V(u0, yF, -Df)]
+    prim(W, vs, [(a[0], a[1], a[5], a[4]), (a[1], a[2], a[6], a[5]), (a[3], a[0], a[4], a[7])], WC)          # 앞·옆 두 장
+    prim("kakunami_dark", vs, [(a[2], a[3], a[7], a[6]), (a[4], a[5], a[6], a[7])], (0.75, 0.78, 0.8))       # 비탈 + 윗면
+    HERO_COL.append([_v(vs[i]) for i in a])
+    ang = math.atan2(yF - yK, D - Df)
+    for (du, t) in ((u0 + (u1 - u0) * 0.3, 0.35), (u0 + (u1 - u0) * 0.7, 0.7)):   # 비탈 속 발코니(도머)
+        oo = -Df - (D - Df) * t; yy = yF - (yF - yK) * t
+        fb(f0, "interior", du, yy - 0.9, oo + 0.02, 1.4, 1.5, 0.02, (0.6, 0.6, 0.62))
+        fb(f0, W, du, yy - 0.1, oo - 0.3, 1.8, 0.12, 0.8, WC)
+        for e in range(9): fb(f0, "metal_fine_dark", du - 0.8 + e * 0.2, yy - 1.2, oo - 0.6, 0.015, 0.9, 0.015)
+        fb(f0, "metal_fine_dark", du, yy - 0.75, oo - 0.6, 1.7, 0.03, 0.04)
+    # 앞: 1층 가게(빈 간판) + 2층 갈색 타일 띠 + 창
+    storefront(f0, u0 + 0.3, u1 - 1.4, yb, 2.5)
+    blank_sign(f0, (u0 + u1 - 1.1) / 2, yb + 2.85, 0.1, u1 - u0 - 1.8, 0.45, (0.2, 0.45, 0.6))
+    fb(f0, "paint_metal", u1 - 0.75, yb + 1.05, 0.03, 0.9, 2.1, 0.05, (0.55, 0.55, 0.52))             # 위층 들어가는 문
+    fb(f0, "tw_kouguchi_chairo", (u0 + u1) / 2, yb + FH + 1.4, 0.03, u1 - u0, 2.8, 0.05)
+    for k in range(1, NF):
+        for uu in ((u0 + u1) / 2 - 1.4, (u0 + u1) / 2 + 1.4):
+            winf(f0, uu, yb + k * FH + 1.45, 1.5, 1.2, False, 0.06 if k == 1 else 0.0)
+    for k in range(2, NF):                                             # 위층 작은 발코니(앞)
+        yk = yb + k * FH; bu = (u0 + u1) / 2
+        fb(f0, W, bu, yk + 0.05, 0.4, 2.2, 0.12, 0.8, WC)
+        for e in range(11): fb(f0, "metal_fine", bu - 1.0 + e * 0.2, yk + 0.55, 0.78, 0.015, 0.9, 0.015, (0.9, 0.9, 0.9))
+        fb(f0, "metal_fine", bu, yk + 1.0, 0.78, 2.2, 0.03, 0.04, (0.9, 0.9, 0.9))
+    # 옥상: 난간 + 공 물탱크 철탑 + 작은 창고
+    for e in range(int((u1 - u0) / 0.15)):
+        fb(f0, "metal_fine_dark", u0 + 0.1 + e * 0.15, yF + 0.5, -0.1, 0.015, 1.0, 0.015)
+    fb(f0, "metal_fine_dark", (u0 + u1) / 2, yF + 1.0, -0.1, u1 - u0, 0.03, 0.04)
+    water_tower(f0.P(u0 + 1.0, 0, -0.85)[::2], yF, 2.6, ball=True)
+    # 옆 철계단(오른쪽, 위층 집 출입) + 옆벽 창·배관
+    sf = [F for F in G["sides"] if (F.n[0] * f0.t[0] + F.n[1] * f0.t[1]) > 0][0]
+    sfi = mkface(f0.P(u1, 0, -D / 2)[::2], sf.n, D)
+    steel_stair(sfi, -D / 2 + 0.2, 0.0, yb, 3, FH, run_dir=-1, W=0.85)
+    for k in range(1, 4): fb(sfi, "paint_metal", -D / 2 + 0.75, yb + k * FH + 1.0, 0.02, 0.85, 2.0, 0.04, (0.5, 0.52, 0.5))
+    so = [F for F in G["sides"] if F is not sf][0]
+    alley_clutter(so, yb, 2, FH, 1.0, seed=436)
+    alley_clutter(G["back"], yb, 2, FH, 0.8, seed=4361)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ② 좁은 상가주택(lot 245)
+def narrow_mixed(b):
+    """4층 좁은 미색 상가주택(사진 ②): 1층 빨간 차양 가게 + 세로 간판, 옆 철계단이 3·4층으로, 옥상 철골 위 상자 물탱크,
+    위층 작은 발코니 + 내민 창, 옆집 쪽 벽엔 얼룩."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; NF, FH = 4, 2.8; yt = yb + NF * FH
+    W, WC = "plaster_3", (0.95, 0.88, 0.72)
+    plinth(f0, L, full, gmin, yb)
+    SW = 1.9; u0, u1 = -L / 2 + SW, L / 2                              # 왼쪽에 철계단 띠
+    print(f"[narrow] L={L:.2f} full={full:.2f} y0={y0:.2f}")
+    fb(f0, W, (u0 + u1) / 2, (yb + yt) / 2, -full / 2, u1 - u0, yt - yb, full, WC)
+    hcol(f0, u0, u1, -full, 0, yb - 1, yt)
+    fb(f0, W, (u0 + u1) / 2, yt + 0.45, -0.08, u1 - u0, 0.9, 0.16, WC)                               # 옥상 난간벽
+    # 1층: 빨간 차양 + 가게 유리 + 화분
+    storefront(f0, u0 + 0.2, u1 - 0.2, yb, 2.3, (0.3, 0.3, 0.3), lit=(1.3, 1.1, 0.85))
+    fb(f0, "cloth", (u0 + u1) / 2, yb + 2.55, 0.55, u1 - u0 + 0.1, 0.05, 1.2, (0.78, 0.16, 0.14), rx=0.35)
+    fb(f0, "cloth", (u0 + u1) / 2, yb + 2.27, 1.12, u1 - u0 + 0.1, 0.3, 0.02, (0.78, 0.16, 0.14))
+    HERO_LIGHTS.append(dict(pos=list(f0.P((u0 + u1) / 2, yb + 2.0, -0.9)), color="#ffd6a0", range=3.5, energy=0.9, shadow=False))
+    for e in range(4): cyl("pot", f0.P(u0 + 0.4 + e * 0.5, yb, 0.35), (0, 1, 0), 0.3, 0.15, n=10, col=(0.6, 0.35, 0.25))
+    decal("signv", f0.P(u1 - 0.35, yb + 4.0, 0.45), 0.45, 1.8, f0.r @ rot(math.pi / 2), 3)            # 세로 간판(지어낸 그림)
+    fb(f0, "metal_dark", u1 - 0.35, yb + 4.0, 0.25, 0.04, 1.9, 0.5)
+    for k in range(1, NF):
+        yk = yb + k * FH
+        win_front(f0, (u0 + u1) / 2 - 0.6, yk + 1.4, 1.6, 1.2, False)
+        if k >= 2:                                                     # 작은 발코니
+            bu = (u0 + u1) / 2 + 0.9
+            fb(f0, "concrete", bu, yk + 0.05, 0.35, 1.6, 0.1, 0.7, (0.75, 0.73, 0.7))
+            for e in range(9): fb(f0, "metal_fine_dark", bu - 0.75 + e * 0.19, yk + 0.5, 0.68, 0.014, 0.85, 0.014)
+            fb(f0, "metal_fine_dark", bu, yk + 0.95, 0.68, 1.6, 0.03, 0.04)
+        else:
+            fb(f0, "metal_light", (u0 + u1) / 2 + 0.9, yk + 1.4, 0.2, 1.0, 1.0, 0.35, (0.8, 0.82, 0.82))   # 내민 창(出窓)
+    # 왼쪽 철계단(앞에서 보임): 2층부터 올라가는 집 출입
+    fl = mkface(f0.P(u0, 0, -full / 2)[::2], (-f0.t[0], -f0.t[1]), full)
+    steel_stair(fl, full / 2 - 0.2, 0.0, yb, NF - 1, FH, run_dir=1, W=0.8)
+    for k in range(1, NF): fb(fl, "paint_metal", full / 2 - 0.75, yb + k * FH + 1.0, 0.02, 0.8, 1.95, 0.04, (0.45, 0.5, 0.52))
+    # 옥상: 철골 받침 상자 물탱크 + TV 안테나
+    water_tower(f0.P((u0 + u1) / 2 + 0.5, 0, -full + 1.5)[::2], yt, 2.2, ball=False, tank_col=(0.9, 0.82, 0.55))
+    cyl("metal_fine", f0.P(u1 - 0.6, yt, -1.0), (0, 1, 0), 2.8, 0.02, n=6)
+    for e, ln in enumerate((1.3, 1.0, 0.7)): fb(f0, "metal_fine", u1 - 0.6, yt + 2.6 - e * 0.3, -1.0, ln, 0.02, 0.02)
+    alley_clutter(G["back"], yb, NF, FH, 1.0, seed=245)
+    so = [F for F in G["sides"] if (F.n[0] * f0.t[0] + F.n[1] * f0.t[1]) > 0][0]
+    alley_clutter(so, yb, NF, FH, 0.7, seed=2451)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ⑥ 길가 셋(lot 258·259·260)
+def row_blue_tile(b):
+    """좁은 5층 남색 타일 건물(사진 ⑥ 왼쪽): 층마다 하늘색 테두리 가로창(커튼), 1층 빨간 가게(지어낸 간판 그림),
+    옥상 난간에 빨래. 옆벽은 민 회녹색 칠 + 작은 창 몇."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; NF, FH = 5, 2.8; yt = yb + NF * FH
+    plinth(f0, L, full, gmin, yb)
+    print(f"[blue] L={L:.2f} full={full:.2f} y0={y0:.2f}")
+    fb(f0, "plaster_grey2", 0, (yb + yt) / 2, -full / 2, L, yt - yb, full, (0.78, 0.86, 0.84))
+    hcol(f0, -L / 2, L / 2, -full, 0, yb - 1, yt)
+    fb(f0, "tw_shihan_kon", 0, (yb + FH + yt) / 2, 0.03, L, yt - yb - FH, 0.06)
+    for k in range(1, NF):
+        yk = yb + k * FH
+        winf(f0, 0, yk + 1.35, L - 1.4, 1.3, False, 0.065)
+        for (du, dy, w_, h_) in ((0, 0.62, L - 0.9, 0.12), (0, -0.62, L - 0.9, 0.12), (-(L - 1.0) / 2, 0, 0.12, 1.36), ((L - 1.0) / 2, 0, 0.12, 1.36)):
+            fb(f0, "plaster", du, yk + 1.35 + dy, 0.08, w_, h_, 0.08, (0.72, 0.85, 0.9))           # 하늘색 테두리
+        fb(f0, "cloth", -L / 4, yk + 1.35, 0.073, L / 2 - 0.9, 1.1, 0.005, (0.95, 0.93, 0.88))
+    fb(f0, "plaster", 0, yt + 0.06, -0.06, L + 0.1, 0.12, 0.2, (0.72, 0.85, 0.9))
+    for e in range(int(L / 0.15)): fb(f0, "metal_fine", -L / 2 + 0.1 + e * 0.15, yt + 0.55, -0.1, 0.015, 1.0, 0.015, (0.9, 0.9, 0.9))
+    fb(f0, "metal_fine", 0, yt + 1.05, -0.1, L, 0.03, 0.04, (0.9, 0.9, 0.9))
+    for e, cc in enumerate([(0.25, 0.3, 0.5), (0.8, 0.4, 0.4), (0.3, 0.45, 0.5)]):
+        fb(f0, "cloth", -L / 4 + e * 0.6, yt + 0.85, -0.25, 0.5, 0.6, 0.01, cc)                      # 빨래
+    storefront(f0, -L / 2 + 0.3, L / 2 - 0.3, yb, 2.3, (0.25, 0.25, 0.25), lit=(1.35, 1.15, 0.9))
+    fb(f0, "plastic", 0, yb + 2.7, 0.12, L, 0.7, 0.2, (0.8, 0.12, 0.1))                               # 빨간 간판 판(글자 없음)
+    fb(f0, "cloth", 0, yb + 2.3, 0.45, L, 0.04, 0.8, (0.75, 0.15, 0.12), rx=0.25)
+    for e in range(5):
+        cyl("lamp", f0.P(-L / 2 + 0.5 + e * (L - 1.0) / 4, yb + 2.05, 0.75), (0, 1, 0), 0.25, 0.1, n=8, col=(1.0, 0.4, 0.3))   # 초롱
+    HERO_LIGHTS.append(dict(pos=list(f0.P(0, yb + 2.0, -0.8)), color="#ffd0a0", range=3.5, energy=0.9, shadow=False))
+    so = [F for F in G["sides"] if (F.n[0] * f0.t[0] + F.n[1] * f0.t[1]) > 0][0]
+    for k in (2, 3):
+        win_front(so, -so.L / 2 + 2.5, yb + k * FH + 1.5, 0.5, 0.6, False)
+    alley_clutter(G["back"], yb, NF, FH, 1.0, seed=258)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+def row_old_doban(b):
+    """두 건물 사이에 낀 2층 간판건축(사진 ⑥ 가운데): 정면 전체를 낡은 동판·나무판으로 덮고 녹색 세로 쫄대,
+    2층 나무 미닫이 유리창(뿌옇게), 1층 내린 셔터 + 바랜 노란 차양, 빈 나무 간판."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; H = 6.4
+    plinth(f0, L, full, gmin, yb)
+    print(f"[doban] L={L:.2f} full={full:.2f} y0={y0:.2f}")
+    fb(f0, "tin_rust", 0, (yb + H + yb) / 2, -full / 2, L, H, full, (0.9, 0.88, 0.85))
+    hcol(f0, -L / 2, L / 2, -full, 0, yb - 1, yb + H)
+    fb(f0, "doban", 0, yb + 2.6 + (H - 2.6) / 2, 0.03, L, H - 2.6, 0.05, (0.85, 0.78, 0.72))
+    for e in range(int(L / 0.55) + 1):
+        fb(f0, "paint_metal", -L / 2 + 0.1 + e * (L - 0.2) / int(L / 0.55), yb + 2.6 + (H - 2.6) / 2, 0.07, 0.04, H - 2.6, 0.03, (0.25, 0.5, 0.4))
+    fb(f0, "wood_dark", 0, yb + 4.1, 0.12, 2.6, 1.3, 0.12, (0.45, 0.38, 0.3))                         # 2층 창틀
+    fb(f0, "glass", 0, yb + 4.1, 0.19, 2.4, 1.1, 0.01)
+    fb(f0, "interior", 0, yb + 4.1, 0.15, 2.4, 1.1, 0.01, (0.7, 0.68, 0.62))
+    for e in range(5): fb(f0, "wood_dark", -1.2 + e * 0.6, yb + 4.1, 0.2, 0.04, 1.15, 0.03, (0.45, 0.38, 0.3))
+    fb(f0, "tin_rust", 0, yb + 4.85, 0.35, 2.9, 0.04, 0.6, (0.7, 0.65, 0.6), rx=0.25)                 # 창 위 작은 차양
+    fb(f0, "wood", 0, yb + 3.05, 0.1, 2.0, 0.55, 0.05, (0.88, 0.85, 0.75))                            # 빈 나무 간판
+    fb(f0, "shutter", 0, yb + 1.15, 0.03, L - 0.4, 2.3, 0.05, (0.75, 0.72, 0.7))
+    fb(f0, "cloth", 0, yb + 2.45, 0.4, L - 0.2, 0.04, 0.75, (0.85, 0.7, 0.25), rx=0.3)
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+def row_brown_panel(b):
+    """갈색 세로 골판 5층(사진 ⑥ 오른쪽): 층마다 굵은 세로 기둥 사이 창 둘 + 창 아래 판 띠, 1층 큰 흰 간판 판(글자 없음),
+    옆으로 굴뚝 배관, 옥상 실외기. 옆벽은 회색 콘크리트."""
+    G, f0, L, full, gmin = _site(b)
+    y0 = b["y"]; yb = y0 + 0.12; NF, FH = 5, 2.8; yt = yb + NF * FH
+    plinth(f0, L, full, gmin, yb)
+    print(f"[brown] L={L:.2f} full={full:.2f} y0={y0:.2f}")
+    fb(f0, "apt_conc", 0, (yb + yt) / 2, -full / 2, L, yt - yb, full, (0.72, 0.72, 0.7))
+    hcol(f0, -L / 2, L / 2, -full, 0, yb - 1, yt)
+    fb(f0, "kakunami_brown", 0, (yb + FH + yt) / 2, 0.04, L - 0.3, yt - yb - FH, 0.05, (0.85, 0.78, 0.6))
+    nb = max(2, int(L / 1.6))
+    for e in range(nb + 1):
+        fb(f0, "paint_metal", -L / 2 + 0.15 + e * (L - 0.3) / nb, (yb + FH + yt) / 2, 0.12, 0.14, yt - yb - FH, 0.14, (0.55, 0.48, 0.32))
+    for k in range(1, NF):
+        yk = yb + k * FH
+        fb(f0, "paint_metal", 0, yk + 0.05, 0.11, L - 0.3, 0.12, 0.12, (0.55, 0.48, 0.32))
+        for e in range(nb):
+            uc_ = -L / 2 + 0.15 + (e + 0.5) * (L - 0.3) / nb
+            winf(f0, uc_, yk + 1.5, (L - 0.3) / nb - 0.4, 1.3, True, 0.07)
+    blank_sign(f0, 0, yb + 2.65, 0.15, L - 0.4, 0.8)
+    fb(f0, "wood_dark", 0, yb + 1.1, 0.03, L - 0.8, 2.2, 0.05, (0.35, 0.28, 0.2))                    # 어두운 나무 입구
+    fb(f0, "cloth", 0.3, yb + 1.4, 0.08, 0.9, 1.6, 0.02, (0.55, 0.45, 0.3))                         # 발(簾)
+    HERO_LIGHTS.append(dict(pos=list(f0.P(0, yb + 2.2, 0.6)), color="#ffd6a0", range=2.5, energy=0.5, shadow=False))
+    cyl("metal_light", f0.P(-L / 2 + 0.12, yb + 2.5, 0.25), (0, 1, 0), yt - yb - 1.5, 0.08, n=8, col=(0.8, 0.8, 0.8))   # 배기 굴뚝
+    for k in range(2): ac_unit(f0, L / 2 - 1.0 - k * 1.1, yt + 0.3, -1.5)
+    alley_clutter(G["back"], yb, NF, FH, 1.0, seed=260)
+    HERO_POLY.append(_grow(b["p"], 0.15))
