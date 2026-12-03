@@ -507,6 +507,7 @@ for b in D["B"]:
         house(b)
     except Exception as ex:
         print("house fail", b["k"], ex)
+arcade_build(D["roads"])                          # 역 앞 아케이드(hero_city.py)
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
@@ -885,7 +886,7 @@ def pole(x, z, y, h=9.0, lamp=False, lampdir=(1, 0)):
 
 npole = 0; ngarb = 0
 for rd in D["roads"]:
-    if rd["kind"] not in ("street", "kaido", "lane", "shotengai", "sando", "alley") or len(rd["pts"]) < 2: continue
+    if rd["kind"] not in ("street", "kaido", "lane", "sando", "alley") or len(rd["pts"]) < 2: continue   # 상점가(아케이드·처마 길)엔 전봇대 없음
     P = np.array(rd["pts"], float); cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     if cs[-1] < 20: continue
     side = R.choice([-1, 1]); prev = None

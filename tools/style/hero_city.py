@@ -834,3 +834,99 @@ def in_gap(x, z, pad=0.6):
         d = q - c
         if abs(float(np.dot(d, t))) < max(wa["L"], wb["L"]) / 2 + 1.5 and abs(float(np.dot(d, n))) < W_ / 2 + pad: return True
     return False
+
+
+
+# ------------------------------------------------------------------ 상점가 ① 역 앞 아케이드(駅前通り, 1965)
+# 설계도 판 지붕(평평한 판 + 6 m 기둥)을 대신: 크림색 칠 철골 기둥 6 m 간격, 아치 트러스, 젖빛 폴리카보네이트 아치 지붕(살 위),
+# 트러스마다 매단 형광등 상자, 늘어뜨린 천 현수막(글자 없음), 양옆 초롱 줄, 기둥 스피커, 양 끝 입구 문 간판(전구 테두리·빈 판).
+ARC_POLYS = []
+ARC_STA = np.array([100.0, -54.0])
+BANNER_COLS = [(0.85, 0.35, 0.45), (0.95, 0.75, 0.3), (0.35, 0.6, 0.75), (0.5, 0.75, 0.45)]
+
+
+def _arc_y(u, hw, ys, rise):
+    return ys + rise * (1 - (u / hw) ** 2)
+
+
+def arcade_build(roads):
+    for rd in roads:
+        if rd["kind"] != "shotengai": continue
+        P = np.array(rd["pts"], float)
+        if np.linalg.norm(P - ARC_STA, axis=1).min() > 40: continue                   # 역 앞 토막만(서쪽은 깊은 처마 길)
+        cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        hw = rd["w"] / 2 + 0.5; rise = 1.3; NS = 10
+        ss = np.linspace(0, cs[-1], int(cs[-1] / 3.0) + 1)
+        st = []
+        for s_ in ss:
+            x, z = float(np.interp(s_, cs, P[:, 0])), float(np.interp(s_, cs, P[:, 1]))
+            k = min(max(int(np.searchsorted(cs, s_)), 1), len(P) - 1); t = P[k] - P[k - 1]; t = t / np.linalg.norm(t)
+            st.append((np.array([x, z]), t, hg(x, z)))
+        print(f"[arcade] L={cs[-1]:.1f} stations={len(st)} y={st[0][2]:.2f}..{st[-1][2]:.2f}")
+        us = np.linspace(-hw, hw, NS + 1)
+        # 지붕 판(정거장 사이) + 세로 살
+        for (c0, t0, y0), (c1, t1, y1) in zip(st[:-1], st[1:]):
+            n0, n1 = np.array([-t0[1], t0[0]]), np.array([-t1[1], t1[0]])
+            ys0, ys1 = y0 + 5.6, y1 + 5.6
+            vs = []
+            for c, n, ys in ((c0, n0, ys0), (c1, n1, ys1)):
+                for u in us: vs.append((float(c[0] + n[0] * u), _arc_y(u, hw, ys, rise), float(c[1] + n[1] * u)))
+            m = NS + 1
+            prim("polycarb", vs, [(i, i + 1, m + i + 1, m + i) for i in range(NS)], (0.95, 0.96, 0.92))
+            for u in us[::2]:
+                a = Vector((c0[0] + n0[0] * u, _arc_y(u, hw, ys0, rise) - 0.04, c0[1] + n0[1] * u))
+                b = Vector((c1[0] + n1[0] * u, _arc_y(u, hw, ys1, rise) - 0.04, c1[1] + n1[1] * u))
+                cyl("metal_fine", a, b - a, (b - a).length, 0.025, n=4, col=(0.8, 0.8, 0.76), caps=False)
+            q = [c0 - t0 * 0.2 - n0 * (hw + 0.6), c1 + t1 * 0.2 - n1 * (hw + 0.6), c1 + t1 * 0.2 + n1 * (hw + 0.6), c0 - t0 * 0.2 + n0 * (hw + 0.6)]
+            ARC_POLYS.append([[float(p[0]), float(p[1])] for p in q])
+        rr = random.Random(1965); PC = (0.82, 0.84, 0.74)
+        for k, (c, t, y) in enumerate(st):
+            n = np.array([-t[1], t[0]]); ys = y + 5.6
+            F = mkface(tuple(c), tuple(t), 2 * hw)                                       # u: 길 가로(±), o: 길 따라
+            sgn = 1.0 if np.dot(F.t, n) > 0 else -1.0
+            if k % 2 == 0 or k == len(st) - 1:                                            # 트러스 칸(6 m)
+                for sd in (-1, 1):
+                    u = sd * hw * sgn
+                    fb(F, "paint_metal", u, y + ys / 2 - y / 2, 0, 0.22, ys - y, 0.22, PC)                 # 기둥
+                    fb(F, "paint_metal", u, y + 0.05, 0, 0.42, 0.1, 0.42, (0.5, 0.5, 0.48))               # 받침판
+                    fb(F, "paint_metal", u - sd * sgn * 0.35, ys - 0.35, 0, 0.7, 0.08, 0.1, PC, rx=0)      # 까치발
+                    if k % 4 == 0:                                                        # 기둥 스피커
+                        cyl("plastic", F.P(u - sd * sgn * 0.15, ys - 1.2, 0), (-sd * sgn * F.t[0], -0.3, -sd * sgn * F.t[1]), 0.25, 0.06, 0.13, n=10, col=(0.85, 0.85, 0.82))
+                for chord in (0.0, 0.38):                                                 # 아치 트러스: 위 현 + 아래 현 + 사이 살
+                    pts = [Vector(F.P(u * sgn, _arc_y(u, hw, ys, rise) - 0.08 - chord * (1 - abs(u) / hw * 0.6), 0)) for u in us]
+                    for a, b in zip(pts[:-1], pts[1:]): cyl("paint_metal", a, b - a, (b - a).length, 0.035, n=6, col=PC, caps=False)
+                    if chord: low = pts
+                    else: up = pts
+                for i in range(1, NS):
+                    a, b = up[i], low[i + (1 if i % 2 else -1)]
+                    cyl("paint_metal", a, b - a, (b - a).length, 0.02, n=4, col=PC, caps=False)
+                ya = ys + rise - 0.5                                                      # 형광등 상자(매달림)
+                for e in (-1, 1): fb(F, "wire", e * 0.5, ya - 0.35, 0, 0.01, 0.7, 0.01)
+                fb(F, "metal_light", 0, ya - 0.72, 0, 1.3, 0.08, 0.18, (0.9, 0.9, 0.88))
+                fb(F, "lamp", 0, ya - 0.78, 0, 1.2, 0.03, 0.1, (1.4, 1.38, 1.3))
+                if k % 4 == 0: HERO_LIGHTS.append(dict(pos=list(F.P(0, ya - 1.0, 0)), color="#fff2dc", range=8.0, energy=0.55, shadow=False))
+                for e in (-1, 1):                                                         # 늘어뜨린 현수막(글자 없음)
+                    u = e * 2.3 * sgn; col = BANNER_COLS[(k // 2 + (e > 0)) % len(BANNER_COLS)]
+                    yb_ = _arc_y(2.3, hw, ys, rise) - 0.5
+                    fb(F, "metal_fine", u, yb_ + 0.02, 0, 0.6, 0.03, 0.03, (0.6, 0.6, 0.6))
+                    fb(F, "cloth", u, yb_ - 0.6, 0, 0.55, 1.2, 0.01, col)
+                    fb(F, "cloth", u, yb_ - 0.6, 0.006, 0.4, 0.06, 0.005, (0.97, 0.96, 0.92))      # 흰 띠
+            if k < len(st) - 1:                                                           # 양옆 초롱 줄(기둥 사이 늘어짐)
+                c1, t1, y1 = st[k + 1]; n1 = np.array([-t1[1], t1[0]])
+                for sd in (-1, 1):
+                    p0 = np.array([c[0] + n[0] * sd * (hw - 0.4), y + 4.3, c[1] + n[1] * sd * (hw - 0.4)])
+                    p1 = np.array([c1[0] + n1[0] * sd * (hw - 0.4), y1 + 4.3, c1[1] + n1[1] * sd * (hw - 0.4)])
+                    cable(p0, p1, 0.25, 0.006, n=6)
+                    for j in range(1, 4):
+                        tt = j / 4; q = p0 + (p1 - p0) * tt; q[1] -= 0.25 * 4 * tt * (1 - tt) + 0.18
+                        cyl("lamp", tuple(q), (0, 1, 0), 0.22, 0.09, n=8, col=(1.2, 0.3, 0.22) if (j + k) % 2 else (1.2, 1.15, 1.05))
+        # 양 끝 입구 문 간판: 기둥 위 가로 판(빈 판 + 테두리 + 전구 줄)
+        for c, t, y in (st[0], st[-1]):
+            F = mkface(tuple(c), tuple(t), 2 * hw); ys = y + 5.6
+            fb(F, "paint_metal", 0, ys + 0.55, 0, 2 * hw + 0.4, 1.3, 0.25, PC)
+            fb(F, "sign", 0, ys + 0.55, 0.13, 2 * hw - 1.4, 0.8, 0.02, (0.96, 0.93, 0.85))
+            fb(F, "sign", 0, ys + 0.55, -0.13, 2 * hw - 1.4, 0.8, 0.02, (0.96, 0.93, 0.85))
+            for e in range(15):
+                u = -hw - 0.05 + e * (2 * hw + 0.1) / 14
+                for oo in (0.14, -0.14):
+                    for yy in (ys - 0.05, ys + 1.15): cyl("lamp", F.P(u, yy, oo), (0, 0, 1), 0.02, 0.035, n=6, col=(1.4, 1.2, 0.8))

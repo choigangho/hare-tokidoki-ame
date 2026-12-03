@@ -352,6 +352,28 @@ func _hero_bodies(body: StaticBody3D) -> void:
 		if b0 is Dictionary and b0.has("s"): cs.set_meta("surface", String(b0["s"]))
 		body.add_child(cs)
 
+## 손으로 지은 아케이드(hero_city.py arcade_build) 구간: 설계도 판 지붕·기둥을 뺌(겉만 — 둘 다 충돌 없음).
+const ARC_CUT := ["ly_arcade", "ly_post", "ly_cpost", "ly_canopy"]
+func _arc_cut(a: PackedFloat32Array) -> PackedFloat32Array:
+	var polys: Array = _hero_data().get("arc_polys", [])
+	if polys.is_empty(): return a
+	var pvs: Array[PackedVector2Array] = []
+	for p: Array in polys:
+		var pv := PackedVector2Array()
+		for q: Array in p: pv.append(Vector2(q[0], q[1]))
+		pvs.append(pv)
+	var out := PackedFloat32Array()
+	for i in range(0, a.size() - 8, 9):
+		var c := Vector2((a[i] + a[i + 3] + a[i + 6]) / 3.0, (a[i + 2] + a[i + 5] + a[i + 8]) / 3.0)
+		var inside := false
+		for pv in pvs:
+			if Geometry2D.is_point_in_polygon(c, pv):
+				inside = true
+				break
+		if not inside:
+			out.append_array(a.slice(i, i + 9))
+	return out
+
 func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
 	if _hero_rects.is_empty():
 		_hero_rects = _hero_data().get("rects", [[]])
@@ -371,6 +393,8 @@ func _hero_cut(a: PackedFloat32Array) -> PackedFloat32Array:
 
 
 func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBody3D) -> void:
+	if name_ in ARC_CUT:
+		a = _arc_cut(a)
 	if name_ in HERO_CUT:
 		a = _hero_cut(a)
 	elif name_.begins_with("bld_"):
