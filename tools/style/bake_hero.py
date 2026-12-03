@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 4 칸, 칸 512×128). 칸 번호는 hero_shops.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 10 칸, 칸 512×128). 칸 번호는 hero_shops.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 4
+    cw, ch, cols, rows = 512, 128, 2, 10
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -96,6 +96,49 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 4 칸, 칸
             d.ellipse([cx_ - 11 * sc, 34, cx_ + 11 * sc, 34 + 24 * sc], fill=(70, 52, 36))                          # 머리
             d.pieslice([cx_ - 26 * sc, 58 + (1 - sc) * 10, cx_ + 26 * sc, 140], 180, 360, fill=(60, 45, 32))       # 어깨
     cells.append(BS.age(im, 0.4))
+    # 8~19 길 표지(hero_transit.py): 버스·택시·주차·자전거. 버스 회사·주차 회사 이름은 넣지 않음(지어낸 것도 생략)
+    def squares(items):                                  # 칸을 정사각 넷(128×128)으로: (글, 바탕, 글색, 테두리|None, 세로?)
+        im = Image.new("RGB", (cw, ch), (230, 230, 225)); d = ImageDraw.Draw(im)
+        for k, (t, bg, fg, fr, vt) in enumerate(items):
+            x0 = k * 128; d.rectangle([x0, 0, x0 + 127, 127], fill=tuple(int(c * 255) for c in bg))
+            if fr: d.rectangle([x0 + 5, 5, x0 + 122, 122], outline=tuple(int(c * 255) for c in fr), width=5)
+            if t: BS.fit_text(d, t, (x0 + 16, 16, x0 + 112, 112), BS.GOTH[2], fg, vertical=vt)
+        return im
+    def plain(txt, bg, fg, frame=None, sub=None):        # 칠한 쇠판(나뭇결 없음)
+        im = Image.new("RGB", (cw, ch), tuple(int(c * 255) for c in bg)); d = ImageDraw.Draw(im)
+        if frame: d.rectangle([5, 5, cw - 6, ch - 6], outline=tuple(int(c * 255) for c in frame), width=6)
+        if sub:
+            BS.fit_text(d, txt, (24, 10, cw - 24, 82), BS.GOTH[2], fg); BS.fit_text(d, sub, (40, 84, cw - 40, ch - 10), BS.GOTH[2], fg)
+        else: BS.fit_text(d, txt, (28, 14, cw - 28, ch - 14), BS.GOTH[2], fg)
+        return BS.age(im, 0.15)
+    im = Image.new("RGB", (cw, ch), (200, 200, 196)); d = ImageDraw.Draw(im)          # 8 버스 정류장 둥근 판 넷(원 안만 씀)
+    for k, nm in enumerate(["駅前", "駅入口", "本陣前", "東町"]):
+        cx_, cy_ = k * 128 + 64, 64
+        d.ellipse([cx_ - 62, 2, cx_ + 62, 126], fill=(198, 40, 40)); d.ellipse([cx_ - 50, 14, cx_ + 50, 114], fill=(250, 248, 240))
+        d.rectangle([cx_ - 50, 52, cx_ + 50, 56], fill=(198, 40, 40))
+        BS.fit_text(d, "バス停", (cx_ - 34, 22, cx_ + 34, 50), BS.GOTH[2], (0.75, 0.15, 0.15))
+        BS.fit_text(d, nm, (cx_ - 44, 60, cx_ + 44, 104), BS.GOTH[2], (0.1, 0.1, 0.1))
+    cells.append(BS.age(im, 0.2))
+    im = squares([(None, (0.96, 0.96, 0.93), None, None, False), ("P", (0.12, 0.3, 0.7), (1, 1, 1), (1, 1, 1), False),
+                  ("TAXI", (0.98, 0.85, 0.2), (0.1, 0.1, 0.1), None, False), ("空車", (0.1, 0.1, 0.1), (1.0, 0.25, 0.2), None, False)])
+    d = ImageDraw.Draw(im); BS.fit_text(d, "時刻表", (14, 4, 114, 24), BS.GOTH[2], (0.1, 0.1, 0.1))  # 9: [0] 時刻表(줄·숫자)
+    for rr_ in range(9):
+        y = 30 + rr_ * 10; d.line([(6, y - 2), (122, y - 2)], fill=(170, 170, 165))
+        d.text((8, y), f"{6 + rr_ * 2:2d}", fill=(30, 30, 30), font=BS.font(BS.GOTH[2], 9))
+        for c_ in range(r.integers(2, 6)): d.text((28 + c_ * 18, y), f"{r.integers(0, 6)}{r.integers(0, 10)}", fill=(40, 40, 40), font=BS.font(BS.GOTH[2], 9))
+    cells.append(im)
+    cells.append(plain("タクシーのりば", (0.1, 0.22, 0.5), (1, 1, 1), (0.9, 0.9, 0.9)))                       # 10
+    cells.append(plain("月極駐車場", (0.97, 0.96, 0.92), (0.12, 0.2, 0.55), (0.12, 0.2, 0.55), "空車あり  契約者以外駐車禁止"))   # 11
+    cells.append(plain("駐車場", (0.98, 0.84, 0.15), (0.1, 0.1, 0.1), None, "30分 100円  24時間"))              # 12
+    cells.append(plain("駐輪場", (0.15, 0.45, 0.25), (1, 1, 1), (0.9, 0.9, 0.9), "自転車・原付  整理して止めて下さい"))  # 13
+    cells.append(plain("自転車置場", (0.16, 0.3, 0.22), (0.97, 0.97, 0.92), None))                            # 14
+    im = Image.new("RGB", (cw, ch), (12, 12, 12)); d = ImageDraw.Draw(im)                                       # 15 버스 앞 행선판(검은 바탕 주황 글)
+    BS.fit_text(d, "2", (14, 14, 100, ch - 14), BS.GOTH[2], (1.0, 0.6, 0.15)); BS.fit_text(d, "駅前", (130, 12, cw - 20, ch - 12), BS.GOTH[2], (1.0, 0.6, 0.15))
+    cells.append(im)
+    cells.append(squares([(t, (0.97, 0.97, 0.93), (0.1, 0.25, 0.15), (0.16, 0.3, 0.22), False) for t in ("1年", "2年", "3年", "職員")]))  # 16
+    cells.append(plain("一般車 乗降場", (0.97, 0.97, 0.94), (0.1, 0.1, 0.1), (0.2, 0.2, 0.2)))                   # 17
+    cells.append(plain("バスのりば", (0.1, 0.22, 0.5), (1, 1, 1), (0.9, 0.9, 0.9), "駅前 → 本陣前・西町  /  東町"))  # 18
+    cells.append(plain("公衆電話", (0.2, 0.55, 0.35), (1, 1, 1), None))                                          # 19
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))

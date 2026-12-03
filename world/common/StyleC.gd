@@ -8,6 +8,7 @@ const GEN := "res://assets/textures/gen/"   # tools/style/make_ground_tex.py 로
 # 기본 색(A·B 공통 바탕). 꼭짓점 색이 돌·판마다 곱해진다.
 const BASE := {
 	"polycarb": Color(0.92, 0.94, 0.9),
+	"car_paint": Color(1, 1, 1),
 	"sign": Color(0.9, 0.9, 0.9), "bag": Color(0.95, 0.95, 0.95), "worn": Color(0.80, 0.78, 0.74),
 	"road": Color(0.36, 0.37, 0.40), "paint": Color(0.92, 0.92, 0.88), "dirt": Color(0.62, 0.54, 0.42),
 	"grass": Color(0.47, 0.55, 0.30), "hill": Color(0.40, 0.48, 0.30), "stone": Color(0.66, 0.63, 0.57),
@@ -487,6 +488,13 @@ static func _make(k: String) -> Material:
 			m.roughness = 0.35
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.vertex_color_use_as_albedo = true
+		"car_paint":   # 차·버스 칠: 매끈한 광택(꼭짓점 색이 칠 색)
+			m.roughness = 0.28
+			m.metallic = 0.25
+			m.metallic_specular = 0.6
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.5
+			m.clearcoat_roughness = 0.15
 		"glass":
 			m.albedo_color = Color(0.05, 0.06, 0.07)
 			m.roughness = 0.03

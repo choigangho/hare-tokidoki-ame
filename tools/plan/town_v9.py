@@ -455,7 +455,9 @@ for a, b in (((82, -46), (86, -30)), ((24, -20), (20, -34))):
 road([(86, -30), (96, -24), (100, -8)], 3.0, "lane", "s30", "アーケード裏")
 # 東の台地(역 남쪽): 1960s 주택지 길 — 격자 아님, 휘고 막다름
 road([(66, -10), (96, -8), (130, -12), (158, -10)], 4.0, "street", "s35", "東の道")
-road([(118, -52), (116, -26), (120, 0), (118, 18)], 3.2, "lane", "s35", "")
+road([(118, -52), (117.5, -45.7)], 3.2, "lane", "s35", "")
+# v9z: 로터리 ↔ 旧街道 동쪽: 버스가 다니게 2차로 최소 폭(5.5 m)으로 넓힘(원래 3.2 m 골목) — 노선버스는 가도 → 이 길 → 로터리에서 돌아 나감
+road([(117.5, -45.7), (116, -26), (120, 0), (118, 18)], 5.5, "street", "s35", "駅前東通り")
 road([(140, -50), (144, -30), (140, -14)], 3.0, "cul", "s45", "位置指定道路(袋路)")
 road([(74, 34), (100, 36), (128, 32), (158, 36)], 3.4, "lane", "s40", "")
 road([(96, 18), (98, 36), (94, 58)], 2.7, "lane", "s40", "")
@@ -638,10 +640,10 @@ RC = (STATION_X + 8, float(s1(STATION_X)) + 17)
 ROT = [(RC[0] + 9.5 * math.cos(a), RC[1] + 5.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)]
 road(ROT, 4.5, "street", "s45", "駅前ロータリー")
 road([EKI_S, (RC[0] - 7, RC[1] - 4)], 4.0, "plaza", "s45", "南口広場")
-road([(RC[0] + 9.5, RC[1]), (117.0, RC[1])], 4.0, "street", "s45", "駅前ロータリー")
+road([(RC[0] + 9.5, RC[1]), (117.5, RC[1])], 5.5, "street", "s45", "駅前ロータリー")
 reserve(rect_c(RC[0], RC[1], 7, 3), "forest", "植え込み・時計")
 reserve(rect_c(RC[0], RC[1] + 9, 8, 2.5), "shrine", "バス停・タクシー")
-building(rect_c(126, -40, 14, 11, 0.05), "taisho", "ryokan", 2); RESERVED.append(dict(poly=rect_c(126, -40, 14, 11).tolist(), kind="label", label="駅前旅館"))
+building(rect_c(127.2, -40, 13, 11, 0.05), "taisho", "ryokan", 2); RESERVED.append(dict(poly=rect_c(127.2, -40, 13, 11).tolist(), kind="label", label="駅前旅館"))
 reserve(rect_c(-2, 44, 4, 4), "shrine", "火の見櫓")
 reserve(rect_c(22, 42, 5, 5), "pool", "防火水槽")
 building(rect_c(vcx(VW, -40) + 4, -40, 13, 11, 0.02), "s30", "sento", 1); RESERVED.append(dict(poly=rect_c(vcx(VW, -40) + 4, -40, 13, 11).tolist(), kind="label", label="銭湯"))
@@ -953,6 +955,32 @@ def partition():
 LOTS = []
 LOT_SID, LOT_DIST, LOT_BAND = partition()
 LOTKEY = LOT_KEY_G[0]
+# v9z: 버스 길(駅前東通り·로터리 연결)은 꺾인 곳에서 맞춘 네모 필지가 길 위로 1 m 넘게 나옴 → 길 쪽 변만 길 가장자리 + 0.1 m 로 물림
+def _trim_to_road(names, pad=0.1):
+    rds = [np.asarray(r["pts"], float) for r in ROADS if r["name"] in names and r["w"] >= 5]
+    ws = [r["w"] for r in ROADS if r["name"] in names and r["w"] >= 5]
+    def dd(q):
+        best = 1e9
+        for P_, w_ in zip(rds, ws):
+            for a, b in zip(P_[:-1], P_[1:]):
+                e = b - a; t = np.clip(np.dot(q - a, e) / max(np.dot(e, e), 1e-9), 0, 1); best = min(best, np.linalg.norm(a + e * t - q) - w_ / 2)
+        return best
+    n_ = 0
+    for b in BUILDINGS:
+        if b["kind"] not in PLAIN or len(b["poly"]) != 4: continue
+        Q = np.asarray(b["poly"], float)
+        for _ in range(3):
+            pen = [-dd(Q[k] + (Q[(k + 1) % 4] - Q[k]) * t) + pad for k in range(4) for t in np.linspace(0, 1, 9)]
+            if max(pen) <= 0.02: break
+            k = int(np.argmax(pen)) // 9                                  # 가장 많이 나온 변의 두 꼭짓점을 맞은편 변 쪽으로
+            i0, i1 = k, (k + 1) % 4; j0, j1 = (k + 3) % 4, (k + 2) % 4
+            u = Q[j0] - Q[i0]; L = np.linalg.norm(u); u /= L
+            mv = min(max(pen) + 0.02, L - 4.0)
+            if mv <= 0: break
+            Q[i0] += u * mv; Q[i1] += u * mv; n_ += 1
+        b["poly"] = Q.round(2).tolist()
+    return n_
+print("버스 길 필지 물림", _trim_to_road(("駅前東通り", "駅前ロータリー")))
 
 # ---------------------------------------------------------------- 9b. 경사 대지 조성(D3 지반층)
 # 규칙(실제 경사지 주택의 해결법):
