@@ -591,7 +591,8 @@ def gap_low_wall(F, yb, yt, seed=8):
     ladder(F, L_ / 2 - 0.45, yb + 2.4, yt + 0.9, 0.2)
     fb(F, "tin_rust", 0, yt + 0.25, 0.3, L_ + 0.2, 0.04, 0.75, (0.7, 0.68, 0.64), rx=0.3)   # 처마(틈 위로 내민)
     fb(F, "metal_light", 0, yt + 0.05, 0.66, L_ + 0.2, 0.08, 0.08, (0.6, 0.6, 0.6))          # 물받이
-    pipe_run(F, -L_ / 2 + 0.2, yb, yt, 0.62, 0.04, (0.6, 0.6, 0.58))
+    pipe_run(F, -L_ / 2 + 0.2, yb, yt - 0.25, 0.09, 0.04, (0.6, 0.6, 0.58))                          # 빗물관(벽에 붙임)
+    fb(F, "pipe", -L_ / 2 + 0.2, yt - 0.12, 0.38, 0.07, 0.07, 0.6, (0.6, 0.6, 0.58), rx=-0.25)        # 물받이 → 벽으로 꺾임
     pipe_run(F, 0.9, yb, yt - 0.3, 0.06, 0.03, (0.85, 0.84, 0.8))
     for e in range(2): fb(F, "plastic", 1.3 + e * 0.3, yb + 1.5, 0.07, 0.24, 0.32, 0.13, (0.86, 0.86, 0.84))
 
@@ -689,11 +690,25 @@ def gap_trim(B):
                     if min(dep(bi["p"]), dep(bj["p"])) < 4.6: continue
                     hit = (k2, n2); break
                 if not hit: continue
+                # 틈 가운데 선(네 꼭짓점 평균, 두 변 방향 평균)에서 양쪽 꼭짓점이 어디서나 GAP_TRIM 이상 떨어지게 —
+                # 두 땅 변이 비스듬하거나 겹쳐 있어도 한쪽 끝만 좁아지지 않음
+                Pi, Pj = np.array(bi["p"], float), np.array(bj["p"], float)
+                ki2 = hit[0]
+                V4 = np.array([Pi[k], Pi[(k + 1) % 4], Pj[ki2], Pj[(ki2 + 1) % 4]])
+                c0 = V4.mean(0); nc = (n - np.array(hit[1])); nc = nc / np.linalg.norm(nc)       # i → j 쪽
+                moves = []
+                for P, idx, sg in ((Pi, (k, (k + 1) % 4), -1), (Pj, (ki2, (ki2 + 1) % 4), 1)):
+                    for v in idx:
+                        sd = float(np.dot(P[v] - c0, nc)) * sg
+                        moves.append(max(0.0, GAP_TRIM - sd))
+                if max(moves) > 2.2: continue
                 walls = []
-                for b, kk, nn in ((bi, k, n), (bj, hit[0], hit[1])):
+                for b, P, idx, sg in ((bi, Pi, (k, (k + 1) % 4), -1), (bj, Pj, (ki2, (ki2 + 1) % 4), 1)):
                     HERO_POLY.append(_grow(b["p"], 0.05))
-                    P = np.array(b["p"], float)
-                    P[kk] -= nn * GAP_TRIM; P[(kk + 1) % 4] -= nn * GAP_TRIM
+                    for v in idx:
+                        sd = float(np.dot(P[v] - c0, nc)) * sg
+                        if sd < GAP_TRIM: P[v] += nc * sg * (GAP_TRIM - sd)
+                    kk = idx[0]; nn = -nc * sg
                     b["p"] = [[float(x), float(z)] for x, z in P]
                     floors = max(1, int(round(b["h"] / 3.0))); yt = b["y"] + 0.15 + floors * 2.8
                     HERO_COL.append([[float(x), yy, float(z)] for x, z in P for yy in (b["y"] - 1.0, yt + 2.5)])
@@ -808,3 +823,14 @@ def gap_floor(G, L_, W_, y0, seed):
     if rr.random() < 0.7:
         u2 = rr.uniform(-L_ / 2 + 0.6, L_ / 2 - 0.6)
         blob("plastic", G.P(u2, y + 0.2, -ob * 0.95), (0.25, 0.22, 0.2), sub=1, rough=0.25, col=(0.92, 0.92, 0.88), seed=seed % 97)   # 쓰레기 봉투
+
+
+def in_gap(x, z, pad=0.6):
+    """틈새 골목(어귀 바깥 1.5 m 까지) 안이면 True — 전봇대·쓰레기장이 어귀를 막지 않게."""
+    q = np.array([x, z])
+    for g in GAPS:
+        wa, wb = g["walls"]; ca, cb = np.array(wa["c"]), np.array(wb["c"]); n = np.array(wa["n"])
+        c = (ca + cb) / 2; t = np.array([-n[1], n[0]]); W_ = abs(float(np.dot(cb - ca, n)))
+        d = q - c
+        if abs(float(np.dot(d, t))) < max(wa["L"], wb["L"]) / 2 + 1.5 and abs(float(np.dot(d, n))) < W_ / 2 + pad: return True
+    return False

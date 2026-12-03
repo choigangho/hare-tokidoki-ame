@@ -263,7 +263,7 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src
 
 
 ## 손으로 지은 집 자리(tools/style/hero_shops.py 가 씀): 설계도 덩어리의 처마·차양은 여기서 뺌.
-const HERO_CUT := ["ly_eave", "ly_awning", "ly_canopy", "ly_overhang"]
+const HERO_CUT := ["ly_eave", "ly_awning", "ly_canopy", "ly_overhang", "ly_cpost"]   # 차양 기둥도(원래 땅 모서리 → 틈새 한가운데)
 var _hero_rects: Array = []
 
 var _hero: Dictionary = {}

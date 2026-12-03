@@ -895,6 +895,11 @@ for rd in D["roads"]:
         t = np.array([x2 - x, z2 - z]); t /= (np.linalg.norm(t) + 1e-9); n = np.array([-t[1], t[0]]) * side
         q = np.array([x, z]) + n * (rd["w"] / 2 + 0.35)
         if in_bldg(float(q[0]), float(q[1]), 0.3): prev = None; continue
+        if in_gap(float(q[0]), float(q[1])):                       # 틈새 어귀 앞이면 길 따라 비켜 세움
+            for dt in (2.0, -2.0, 3.5, -3.5):
+                q2 = q + t * dt
+                if not in_gap(float(q2[0]), float(q2[1])) and not in_bldg(float(q2[0]), float(q2[1]), 0.3): q = q2; break
+            else: prev = None; continue
         y = hg(float(q[0]), float(q[1]))
         tops = pole(float(q[0]), float(q[1]), y, lamp=(npole % 2 == 0), lampdir=(float(t[0]), float(t[1])))
         if prev is not None and (tops[0] - prev[0]).length < 45:
@@ -902,7 +907,7 @@ for rd in D["roads"]:
         prev = tops; npole += 1
         if rd["kind"] in ("lane", "alley", "street") and R.random() < 0.25:   # 쓰레기 두는 곳: 그물 우리 + 봉투
             g = np.array([x, z]) + n * (rd["w"] / 2 + 1.4) + t * 2.0
-            if not in_bldg(float(g[0]), float(g[1]), 0.8):
+            if not in_bldg(float(g[0]), float(g[1]), 0.8) and not in_gap(float(g[0]), float(g[1]), 1.0):
                 gy = hg(float(g[0]), float(g[1])); rr = rot(yaw_of(t[0], t[1]))
                 box("net", (float(g[0]), gy + 0.5, float(g[1])), (1.6, 1.0, 0.9), rr, (0.3, 0.75, 0.45))
                 for cu in (-0.8, 0.8):
