@@ -514,6 +514,7 @@ school_build()                                     # 県立朝霧高校 구름�
 shrine_build()                                     # 朝霧神社·湧水(hero_shrine.py)
 town_build()                                       # 주택가·고가 아래(hero_town.py)
 railway_build()                                    # 아사기리선 복선 선로·전차선(hero_station.py)
+mountain_build()                                   # 朝霧山(裏山) 정상 전망대·가드레일 찻길·숲 미로(hero_mountain.py)
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")

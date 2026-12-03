@@ -119,36 +119,10 @@ def asagiri_shrine():
     scol(nbx - 0.9, nbx + 0.9, nby - 0.1, nby + 2.0, nbz - 0.2, nbz + 0.2)
     for sx in (-2.4, 2.4): _stone_lantern(-128.0 + sx, 62.6, hg(-128.0 + sx, 62.6), lit=True)
 
-    # ---- B. 돌계단 참배로 도중: 二の鳥居(1참, z=69.2) + 석등 + 중간 전망대(2참, y=19.55, 동쪽 돌출!) + 三の鳥居·코마이누(z=87.0)
+    # ---- B. 돌계단 참배로 도중: 二の鳥居(1참, z=69.2) + 석등(2참 중간 전망대는 철거 → 뒷산 정상 전망대로 이전!) + 三の鳥居(z=86.6)
     _torii(-128.65, 69.2, hg(-128.65, 69.2), yaw=math.pi, w=3.4, h=4.0, stone=False, tablet=False)
     for sx in (-2.1, 2.1): _stone_lantern(-128.65 + sx, 70.6, hg(-128.65 + sx, 70.6), lit=False)
-    # 중간 전망대 (x -128.2..-120.8, z 76.8..81.0, y = 19.55 — 2참 (-129.3, 78.5, y 19.5) 에서 동쪽으로 바로 걸어 나감!)
-    vy = 19.55; vx0, vx1, vz0, vz1 = -128.6, -120.8, 76.8, 81.0
-    sbox("wood", vx0, vx1, vy - 0.18, vy, vz0, vz1, (0.56, 0.44, 0.32))                         # 전망대 나무 데크
-    scol(vx0, vx1, vy - 0.25, vy, vz0, vz1, "wood")
-    for px in (-127.8, -124.5, -121.1):                                                         # 비탈 아래까지 내려가는 나무 기둥
-        for pz in (vz0 + 0.2, vz1 - 0.2):
-            gy = hg(px, pz)
-            if vy - gy > 0.2:
-                cyl("wood_dark", (px, gy - 0.5, pz), (0, 1, 0), vy - gy + 0.4, 0.13, n=8)
-    # 전망대 난간(북·동·남 3면, 서쪽 z 77.6..79.8 은 2참 계단과 트임)
-    for a_, b_ in (((vx0, vy, vz0 + 0.08), (vx1 - 0.08, vy, vz0 + 0.08)),
-                   ((vx1 - 0.08, vy, vz0 + 0.08), (vx1 - 0.08, vy, vz1 - 0.08)),
-                   ((vx1 - 0.08, vy, vz1 - 0.08), (vx0, vy, vz1 - 0.08))):
-        a_, b_ = Vector(a_), Vector(b_); d = b_ - a_; L = d.length
-        cyl("wood_dark", a_ + Vector((0, 1.02, 0)), d, L, 0.045, n=6)
-        cyl("wood_dark", a_ + Vector((0, 0.52, 0)), d, L, 0.03, n=6)
-        for i_ in range(max(2, int(L / 1.4)) + 1):
-            p_ = a_.lerp(b_, i_ / max(2, int(L / 1.4)))
-            box("wood_dark", (p_.x, vy + 0.52, p_.z), (0.08, 1.04, 0.08))
-    scol(vx0, vx1, vy, vy + 1.05, vz0, vz0 + 0.16)
-    scol(vx1 - 0.16, vx1, vy, vy + 1.05, vz0, vz1)
-    scol(vx0, vx1, vy, vy + 1.05, vz1 - 0.16, vz1)
-    # 전망대 벤치(남쪽) + 석등
-    sbox("wood", -125.5, -123.1, vy + 0.40, vy + 0.46, 80.2, 80.65, (0.60, 0.46, 0.32))
-    for bx in (-125.3, -123.3): sbox("wood_dark", bx - 0.05, bx + 0.05, vy, vy + 0.42, 80.25, 80.6)
-    scol(-125.5, -123.1, vy, vy + 0.46, 80.2, 80.65)
-    _stone_lantern(-121.4, 77.4, vy, lit=True)
+    for sx in (-2.1, 2.1): _stone_lantern(-129.35 + sx, 78.8, hg(-129.35 + sx, 78.8), lit=True)
 
     # 三の鳥居 (鎮守の石段 꼭대기 z=86.6, y=22.5)
     y_top = hg(-130.0, 86.6)
@@ -309,6 +283,11 @@ def asagiri_shrine():
     ]
     for i_, (cx_, cz_, ch_) in enumerate(cedars):
         _sh_cedar(cx_, cz_, hg(cx_, cz_), h=ch_, rad=2.0 + (i_ % 3) * 0.35, seed=710 + i_)
+    # 동남쪽 뒷산(朝霧山) 연결 샛길(裏参道): 경내 y=26.25 → 지면(25.9) 완만한 돌계단 출구
+    sramp_x(-118.5, -116.5, 103.5, 106.5, 25.5, 25.4, YP, hg(-116.5, 105.0), "concrete")
+    for k_ in range(3):
+        xa_ = -118.5 + k_ * 0.65
+        sbox("stone_cut", xa_, xa_ + 0.68, 25.4, YP - k_ * 0.12, 103.6, 106.4, (0.76, 0.74, 0.70))
     _block([(-145.0, 58.0), (-114.0, 58.0), (-114.0, 112.0), (-145.0, 112.0)])
     print("[shrine] Asagiri Jinja built")
 
