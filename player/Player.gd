@@ -1,19 +1,20 @@
 extends CharacterBody3D
 ## 1인칭 걷기. 두 가지 모드(Tab 으로 바꿈):
-##   walk(걷기, 기본): 실제 게임 감도 — 사람 걸음 속도, 출발·멈춤 관성, 보폭에 맞춘 머리 흔들림·발소리,
+##   walk(걷기, 기본): 실제 게임 감도 — 걷기 4.3·달리기 6.6 m/s, 출발·멈춤 관성, 보폭에 맞춘 머리 흔들림·발소리,
 ##       계단·턱 오를 때 시점이 부드럽게 따라옴, 내려앉을 때 살짝 꺼짐, 달릴 때 시야 조금 넓어짐, 옆걸음에 아주 조금 기울기.
 ##   explore(둘러보기): 개발용 — 빠르고(초속 6~12 m) 10 m 턱도 넘음.
 ## 패드: 왼쪽 막대 걷기, 오른쪽 막대 보기, 왼쪽 막대 누르기(L3) 달리기.
 
 const MODES := {
-	"walk":    {"walk": 1.9, "run": 4.2, "accel": 9.0, "decel": 11.0, "step": 0.36, "bob": 1.0},
+	# 걷기 4.3 m/s(블록 게임 걷기쯤: 사람 걸음보다 빠르지만 마을을 돌아다니기 답답하지 않게), 달리기 6.6 m/s
+	"walk":    {"walk": 4.3, "run": 6.6, "accel": 14.0, "decel": 16.0, "step": 0.36, "bob": 1.0},
 	"explore": {"walk": 6.0, "run": 12.0, "accel": 9.0, "decel": 9.0, "step": 10.0, "bob": 0.4},
 }
 var mode := "walk"
-var walk_speed := 1.9
-var run_speed := 4.2
-var accel := 9.0
-var decel := 11.0
+var walk_speed := 4.3
+var run_speed := 6.6
+var accel := 14.0
+var decel := 16.0
 ## 턱 오르기 높이(걷기 0.36 m). 검사 봇은 경로마다 0.36 으로 바꿔 걷는다.
 var step_h := 0.36
 var bob_k := 1.0
@@ -22,7 +23,7 @@ var bob_k := 1.0
 @export var pad_sens := 2.6          # 오른쪽 막대 끝까지 밀었을 때 초당 회전(rad)
 @export var eye_height := 1.58
 @export var fov_base := 70.0
-@export var fov_run := 75.0
+@export var fov_run := 78.0
 
 var enabled := true          # movement
 var look_enabled := true     # mouse look
@@ -184,7 +185,7 @@ func _physics_process(dt: float) -> void:
 	_cam_off = lerp(_cam_off, 0.0, 1.0 - exp(-11.0 * dt))
 	# 보폭에 맞춘 흔들림 + 발소리(위상 π 마다 한 발)
 	var hs := Vector2(velocity.x, velocity.z).length()
-	var stride := 0.72 if not running else 1.05                                      # 한 걸음 길이(m)
+	var stride := 1.45 if not running else 1.9                                       # 머리 흔들림·발소리 한 번에 가는 거리(m): 빨라진 만큼 늘려 초당 3걸음쯤
 	var amp := clampf(hs / maxf(walk_speed, 0.1), 0.0, 1.6)
 	if on and hs > 0.15:
 		var before := floori(_phase / PI)
