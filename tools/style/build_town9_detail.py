@@ -512,6 +512,7 @@ kaido_dress(D["roads"])                            # 宿場 길가(hero_studio.p
 transit_build(D["roads"])                          # 버스·택시·주차·자전거(hero_transit.py)
 school_build()                                     # 県立朝霧高校 구름다리·교정(hero_school.py)
 shrine_build()                                     # 朝霧神社·湧水(hero_shrine.py)
+town_build()                                       # 주택가·고가 아래(hero_town.py)
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
