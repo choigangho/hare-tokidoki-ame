@@ -91,7 +91,37 @@ func _ready() -> void:
 			hl.add_child(tm)
 	_hero_uses()
 	_detail()
+	_school_occluders()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
+
+
+## 학교 불투명 외벽·실내 벽체 안에 가벼운 BoxOccluder3D 를 배치해 실내(특히 3F 암실·지학실)에서
+## 뒤편 먼 마을 메시를 소프트웨어 오클루전 컬링(project.godot use_occlusion_culling=true)으로 가림.
+func _school_occluders() -> void:
+	var boxes := [
+		# [x0, x1, y0, y1, z0, z1] — 창문·걸어 다니는 실내 공간을 절대 침범하지 않게 벽체 안으로 0.15~0.2m 들임
+		[123.1, 129.9, 34.65, 38.35, 162.08, 162.18],   # A동 3F 암실 북쪽 차광 외벽(v88 정면 마을 컬링!)
+		[122.92, 123.06, 34.65, 38.35, 162.2, 172.0],   # A동 3F 암실 서쪽 벽체
+		[123.2, 148.8, 27.1, 34.45, 162.2, 176.8],      # A동 1~2F 닫힌 교실 덩어리
+		[143.2, 148.8, 34.7, 38.3, 162.2, 176.8],       # A동 3F 동쪽 닫힌 교실
+		[69.2, 103.8, 27.1, 30.65, 168.2, 189.8],       # 본관 1F 닫힌 교실
+		[69.2, 100.2, 30.9, 34.45, 168.2, 185.8],       # 본관 2F 닫힌 교실
+		[69.2, 97.2, 34.7, 38.25, 168.2, 189.8],        # 본관 3F 닫힌 교실
+		[23.2, 54.8, 27.1, 38.2, 178.2, 188.8],         # B동 전체
+		[69.2, 103.8, 30.9, 38.2, 210.2, 219.8],        # 관리동 전체
+		[118.2, 139.8, 27.1, 36.5, 186.2, 212.8],       # 체육관 전체
+		[23.2, 54.8, 30.9, 36.0, 214.2, 223.8],         # 식당·부실동 전체
+	]
+	var grp := Node3D.new()
+	grp.name = "SchoolOccluders"
+	add_child(grp)
+	for r: Array in boxes:
+		var occ := OccluderInstance3D.new()
+		var bo := BoxOccluder3D.new()
+		bo.size = Vector3(r[1] - r[0], r[3] - r[2], r[5] - r[4])
+		occ.occluder = bo
+		occ.position = Vector3((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5, (r[4] + r[5]) * 0.5)
+		grp.add_child(occ)
 
 
 ## 겉모습 층(tools/style/build_town9_detail.py → assets/town9/town9_detail.glb)이 있으면 얹고,
