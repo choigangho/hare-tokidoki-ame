@@ -863,6 +863,7 @@ def arcade_build(roads):
             k = min(max(int(np.searchsorted(cs, s_)), 1), len(P) - 1); t = P[k] - P[k - 1]; t = t / np.linalg.norm(t)
             st.append((np.array([x, z]), t, hg(x, z)))
         print(f"[arcade] L={cs[-1]:.1f} stations={len(st)} y={st[0][2]:.2f}..{st[-1][2]:.2f}")
+        arcade_infill(P, cs, hw)
         us = np.linspace(-hw, hw, NS + 1)
         # 지붕 판(정거장 사이) + 세로 살
         for (c0, t0, y0), (c1, t1, y1) in zip(st[:-1], st[1:]):
@@ -930,3 +931,175 @@ def arcade_build(roads):
                 u = -hw - 0.05 + e * (2 * hw + 0.1) / 14
                 for oo in (0.14, -0.14):
                     for yy in (ys - 0.05, ys + 1.15): cyl("lamp", F.P(u, yy, oo), (0, 0, 1), 0.02, 0.035, n=6, col=(1.4, 1.2, 0.8))
+
+
+
+# ------------------------------------------------------------------ 상점가 ② 아케이드 빈 땅 메우기: 작은 가게 줄
+# 아케이드 양옆 빈 땅(길·집·비탈 아님)에 間口 3.6~5.4 m 2·3층 간판건축 가게를 붙여 줄을 채움. 가게마다 지어낸 간판(atlas signh)과
+# 종류에 맞는 앞 진열(생선 얼음판·두부 물통·책 선반·옷걸이·전기 상자·커피 견본장·약 상자·쇠붙이 양동이·과자 유리장·시계 진열).
+SHOP_TYPES = [("fish", 7), ("tofu", 6), ("books", 34), ("cafe", 42), ("pharm", 4), ("clothes", 41), ("elec", 10), ("hard", 15),
+              ("sweets", 37), ("clock", 13), ("diner", 53), ("craft", 0)]
+FACADES = [("tw_shihan_kon", (1, 1, 1)), ("doban", (0.85, 0.8, 0.74)), ("plaster_3", (0.93, 0.9, 0.82)), ("kakunami_brown", (0.85, 0.8, 0.65)),
+           ("plaster_grey2", (0.82, 0.84, 0.82)), ("tw_kouguchi_chairo", (1, 1, 1)), ("lithin", (0.92, 0.88, 0.8))]
+INFILL = []
+
+
+def _in_any(x, z):
+    if in_bldg(x, z, 0.15): return True
+    for Q in INFILL:
+        if _inpoly(x, z, Q): return True
+    return False
+
+
+def arcade_infill(P, cs, hw):
+    rr = random.Random(77); ti = 0
+    front = hw + 0.35
+    for side in (-1, 1):
+        s_ = 2.5
+        while s_ < cs[-1] - 3.0:
+            W = rr.choice((3.6, 4.5, 4.5, 5.4)); D = rr.choice((6.0, 7.0, 8.0))
+            sm = s_ + W / 2
+            if sm > cs[-1] - 2.0: break
+            x, z = float(np.interp(sm, cs, P[:, 0])), float(np.interp(sm, cs, P[:, 1]))
+            k = min(max(int(np.searchsorted(cs, sm)), 1), len(P) - 1); t = P[k] - P[k - 1]; t = t / np.linalg.norm(t); n = np.array([-t[1], t[0]]) * side
+            c = np.array([x, z]); y0 = hg(x, z)
+            ok = None
+            for D_ in (D, 6.0, 5.0, 4.2, 3.2, 2.6):
+                pts = [c + t * (uu * W / 2) + n * (front + dd * D_) for uu in (-1, -0.5, 0, 0.5, 1) for dd in (0.02, 0.35, 0.7, 1.0)]
+                if any(_in_any(*q) for q in pts): continue
+                if any(road_dist(*q) < 0.25 for q in pts): continue
+                hs = [hg(*q) for q in pts]
+                if max(hs) - min(hs) > 4.5 or abs(hs[0] - y0) > 0.4: continue
+                ok = D_; break
+            if ok is None: s_ += 0.5; continue
+            D = ok
+            Q = [c + t * (-W / 2) + n * front, c + t * (W / 2) + n * front, c + t * (W / 2) + n * (front + D), c + t * (-W / 2) + n * (front + D)]
+            INFILL.append([tuple(map(float, q)) for q in Q])
+            for q in Q: BLDG.setdefault((int(q[0] // 8), int(q[1] // 8)), []).append(INFILL[-1])
+            F = mkface(tuple(c + n * front), tuple(-n), W)
+            kind, idx = SHOP_TYPES[ti % len(SHOP_TYPES)]; ti += 1
+            gmin = min(hg(*q) for q in Q)
+            infill_shop(F, W, D, y0, gmin, kind, idx, rr)
+            print(f"[infill] side={side} s={sm:.1f} W={W} D={D} {kind}")
+            s_ += W + 0.05
+    # 이미 있는 가게 벽 중 아케이드를 마주 보는 면 앞에도 진열(가게 앞이 텅 비지 않게)
+    kinds = ("cafe", "clothes", "books", "pharm", "sweets", "elec")
+    ki = 0
+    for b in globals()["D"]["B"]:
+        if b.get("k") not in ("shop", "store", "kanban"): continue
+        p = np.array(b["p"], float); cen = p.mean(axis=0)
+        for i in range(len(p)):
+            a, e2 = p[i], p[(i + 1) % len(p)]; m = (a + e2) / 2; ev = e2 - a; L = float(np.linalg.norm(ev))
+            if L < 3.0: continue
+            best = None
+            for j in range(len(P) - 1):
+                t = P[j + 1] - P[j]; Lt = float(np.linalg.norm(t)); t = t / Lt
+                s0 = float(np.clip((m - P[j]) @ t, 0, Lt)); dd = float(np.linalg.norm(m - (P[j] + t * s0)))
+                if best is None or dd < best[0]: best = (dd, t)
+            dd, t = best
+            if dd > hw + 0.6 or abs(ev @ t) / L < 0.9: continue
+            n = np.array([-ev[1], ev[0]]) / L
+            if n @ (m - cen) < 0: n = -n
+            F = mkface((float(m[0]), float(m[1])), (float(n[0]), float(n[1])), L)
+            kind = kinds[ki % len(kinds)]; ki += 1
+            yb = hg(*m) + 0.08
+            shop_display(F, min(L - 0.6, 5.0), yb, kind, rr)
+            for e in (-1, 1):                                                                  # 맥주 상자·화분 한두 개
+                if rr.random() < 0.6:
+                    u = e * (L / 2 - 0.45)
+                    if rr.random() < 0.5: fb(F, "plastic", u, yb + 0.15, 0.3, 0.45, 0.3, 0.35, rr.choice(CRATE_COLS))
+                    else:
+                        cyl("pot", F.P(u, yb - 0.08, 0.3), (0, 1, 0), 0.35, 0.18, n=10, col=(0.55, 0.38, 0.28))
+                        blob("leaf", F.P(u, yb + 0.55, 0.3), (0.25, 0.3, 0.25), sub=1, col=(0.42, 0.58, 0.33))
+            print(f"[infill] 기존 가게 앞 {kind} L={L:.1f} at {m.round(1)}")
+
+
+def infill_shop(F, W, D, y0, gmin, kind, idx, rr):
+    yb = y0 + 0.1; NF = rr.choice((2, 2, 3)); FH = 2.85; yt = yb + NF * FH
+    wall, wc = rr.choice((("plaster_grey", (0.85, 0.84, 0.8)), ("tin_rust", (0.85, 0.82, 0.78)), ("plaster", (0.92, 0.9, 0.85))))
+    fm, fc = rr.choice(FACADES)
+    fb(F, wall, 0, (yb + yt) / 2, -D / 2, W, yt - yb, D, wc)
+    fb(F, "stone_cut", 0, (gmin - 0.3 + yb) / 2, -D / 2, W, yb - gmin + 0.3, D, (0.66, 0.66, 0.64))
+    hcol(F, -W / 2, W / 2, -D, 0, gmin - 1, yt + 1.0)
+    fb(F, fm, 0, (yb + 3.2 + yt + 0.9) / 2, 0.06, W, yt + 0.9 - yb - 3.2, 0.12, fc)             # 간판건축 앞 판(위층 + 난간벽까지)
+    fb(F, "metal_light", 0, yt + 0.92, 0.08, W + 0.04, 0.06, 0.18, (0.7, 0.7, 0.68))               # 앞 판 갓
+    for k in range(1, NF):
+        winf(F, 0, yb + k * FH + 1.45, min(2.6, W - 1.0), 1.2, rr.random() < 0.5, 0.12)
+    # 1층: 간판 판 + 가게 입
+    fb(F, "metal_dark", 0, yb + 2.95, 0.14, W - 0.1, 0.62, 0.08, (0.3, 0.3, 0.3))
+    decal("signh", F.P(0, yb + 2.95, 0.185), min(W - 0.4, 3.2), min(W - 0.4, 3.2) / 4, F.r, idx)
+    open_front = kind in ("fish", "tofu", "hard", "diner")
+    if open_front:                                                                             # 문 활짝: 안 밝게 + 위 말아 올린 셔터 상자
+        fb(F, "plaster", 0, yb + 1.25, 0.03, W - 0.3, 2.5, 0.02, (0.88, 0.86, 0.8))            # 밝은 안벽
+        for j in range(3): fb(F, "wood", 0, yb + 0.6 + j * 0.55, 0.12, W - 0.6, 0.04, 0.18, (0.55, 0.45, 0.33))   # 안 선반
+        fb(F, "lamp", 0, yb + 2.3, 0.2, W - 0.8, 0.05, 0.08, (1.0, 1.0, 0.95))                 # 형광등
+        fb(F, "shutter", 0, yb + 2.5, 0.05, W - 0.2, 0.22, 0.2, (0.7, 0.7, 0.68))
+        for e in (-1, 1): fb(F, "plaster_grey", e * (W / 2 - 0.08), yb + 1.25, 0.06, 0.16, 2.5, 0.12, (0.6, 0.6, 0.58))
+    else:
+        storefront(F, -W / 2 + 0.2, W / 2 - 0.2, yb, 2.4, (0.3, 0.3, 0.32), lit=(1.3, 1.2, 1.05))
+    fb(F, "cloth", 0, yb + 2.55, 0.45, W - 0.2, 0.03, 0.8, rr.choice(AWN_COLS), rx=0.3)          # 짧은 천 차양
+    shop_display(F, W, yb, kind, rr)
+
+
+def shop_display(F, W, yb, kind, rr):
+    """가게 앞(o 0 → 1.0) 진열. 걷기 충돌은 탁자·선반만."""
+    yg = yb - 0.08
+    if kind == "fish":
+        fb(F, "wood", 0, yg + 0.4, 0.55, W - 0.6, 0.8, 0.9, (0.55, 0.45, 0.35), rx=-0.25)            # 기운 진열대
+        fb(F, "plastic", 0, yg + 0.84, 0.55, W - 0.7, 0.05, 0.85, (0.95, 0.97, 1.0), rx=-0.25)        # 얼음 판
+        for e in range(int(W * 3)):
+            u = -W / 2 + 0.5 + e * (W - 1.0) / max(1, int(W * 3) - 1)
+            blob("plastic", F.P(u, yg + 0.9 + rr.uniform(-0.05, 0.05), 0.55 + rr.uniform(-0.25, 0.25)), (0.12, 0.04, 0.05), sub=1, rough=0.1,
+                 col=rr.choice(((0.45, 0.5, 0.58), (0.7, 0.35, 0.3), (0.55, 0.58, 0.6))))
+        for e in range(2): fb(F, "plastic", -W / 2 + 0.4, yg + 0.15 + e * 0.3, 1.15, 0.6, 0.28, 0.4, (0.97, 0.97, 0.95))   # 스티로폼 상자
+        hcol(F, -W / 2 + 0.3, W / 2 - 0.3, 0.1, 1.05, yg, yg + 0.9)
+    elif kind == "tofu":
+        fb(F, "metal_light", 0, yg + 0.45, 0.5, W * 0.5, 0.9, 0.8, (0.85, 0.86, 0.86))
+        fb(F, "glass_clear", 0, yg + 0.85, 0.5, W * 0.5 - 0.1, 0.05, 0.7)
+        for e in range(6): fb(F, "plastic", -W * 0.2 + e * W * 0.08, yg + 0.82, 0.5 + rr.uniform(-0.2, 0.2), 0.12, 0.06, 0.1, (0.98, 0.97, 0.9))
+        hcol(F, -W * 0.25, W * 0.25, 0.1, 0.9, yg, yg + 0.9)
+    elif kind in ("books", "craft"):
+        for e in (-1, 1):
+            u = e * (W / 2 - 0.7)
+            fb(F, "wood", u, yg + 0.6, 0.4, 0.9, 1.2, 0.35, (0.6, 0.48, 0.35), rx=-0.15)
+            for j in range(3):
+                for m_ in range(6):
+                    fb(F, "sign", u - 0.38 + m_ * 0.15, yg + 0.35 + j * 0.35, 0.6 - j * 0.04, 0.12, 0.26, 0.02,
+                       rr.choice(((0.85, 0.3, 0.3), (0.3, 0.45, 0.75), (0.95, 0.85, 0.4), (0.9, 0.9, 0.88), (0.4, 0.65, 0.4))), rx=-0.15)
+            hcol(F, u - 0.45, u + 0.45, 0.2, 0.65, yg, yg + 1.2)
+    elif kind == "clothes":
+        for e in (-1, 1):
+            u = e * (W / 2 - 0.8)
+            fb(F, "metal_fine", u, yg + 1.5, 0.6, 1.0, 0.03, 0.03, (0.7, 0.7, 0.7))
+            for side_ in (-0.5, 0.5): fb(F, "metal_fine", u + side_, yg + 0.75, 0.6, 0.03, 1.5, 0.03, (0.7, 0.7, 0.7))
+            for m_ in range(7): fb(F, "cloth", u - 0.42 + m_ * 0.14, yg + 1.1, 0.6, 0.04, 0.75, 0.4, rr.choice(BANNER_COLS + [(0.9, 0.9, 0.88), (0.25, 0.28, 0.35)]))
+            hcol(F, u - 0.55, u + 0.55, 0.35, 0.85, yg, yg + 1.6)
+    elif kind == "elec":
+        for e in range(3): fb(F, "plastic", -W / 2 + 0.6 + e * 0.6, yg + 0.25 + (e % 2) * 0.5, 0.35, 0.55, 0.5, 0.45, (0.92, 0.9, 0.85))   # 상자
+        cyl("plastic", F.P(W / 2 - 0.6, yg, 0.4), (0, 1, 0), 1.0, 0.03, n=6, col=(0.9, 0.9, 0.9))                                    # 선풍기
+        cyl("plastic", F.P(W / 2 - 0.6, yg + 1.05, 0.4), (F.n[0], 0, F.n[1]), 0.08, 0.2, n=14, col=(0.6, 0.8, 0.9))
+        hcol(F, -W / 2 + 0.3, -W / 2 + 1.9, 0.1, 0.6, yg, yg + 1.0)
+    elif kind in ("cafe", "diner"):
+        fb(F, "wood_dark", 0.7 - W / 4, yg + 0.55, 0.45, 0.9, 1.1, 0.4, (0.4, 0.3, 0.22))              # 견본 진열장
+        fb(F, "glass_clear", 0.7 - W / 4, yg + 0.85, 0.66, 0.85, 0.5, 0.01)
+        for m_ in range(4): blob("plastic", F.P(0.4 - W / 4 + m_ * 0.2, yg + 0.75, 0.45), (0.07, 0.04, 0.07), sub=1, col=rr.choice(((0.9, 0.7, 0.35), (0.85, 0.3, 0.2), (0.95, 0.9, 0.8))))
+        fb(F, "wood", W / 2 - 0.7, yg + 0.45, 0.8, 0.45, 0.9, 0.04, (0.3, 0.3, 0.28), rx=0.18)          # 세움 칠판
+        cyl("pot", F.P(-W / 2 + 0.4, yg, 0.4), (0, 1, 0), 0.4, 0.2, n=10, col=(0.6, 0.4, 0.3))
+        blob("leaf", F.P(-W / 2 + 0.4, yg + 0.7, 0.4), (0.3, 0.35, 0.3), sub=1, col=(0.45, 0.6, 0.35))
+        hcol(F, 0.2 - W / 4, 1.2 - W / 4, 0.2, 0.7, yg, yg + 1.1)
+    elif kind == "pharm":
+        for e in range(4): fb(F, "plastic", -W / 2 + 0.5 + (e % 2) * 0.5, yg + 0.2 + (e // 2) * 0.4, 0.35, 0.45, 0.38, 0.35, rr.choice(((0.9, 0.95, 1.0), (1.0, 0.9, 0.7), (0.95, 0.75, 0.8))))
+        fb(F, "sign", W / 2 - 0.6, yg + 0.6, 0.6, 0.5, 1.0, 0.05, (0.95, 0.95, 0.92))                    # 세움 판(빈)
+        hcol(F, -W / 2 + 0.25, -W / 2 + 1.25, 0.15, 0.55, yg, yg + 0.8)
+    elif kind == "hard":
+        for e in range(4): cyl("plastic", F.P(-W / 2 + 0.5 + e * 0.35, yg, 0.4), (0, 1, 0), 0.32, 0.15, 0.13, n=10, col=rr.choice(((0.3, 0.45, 0.7), (0.85, 0.3, 0.2), (0.9, 0.85, 0.3))))
+        for e in range(5): fb(F, "wood", W / 2 - 0.4 - e * 0.1, yg + 0.7, 0.15, 0.03, 1.4, 0.03, (0.6, 0.48, 0.3), rx=0.12)   # 빗자루·자루
+        cyl("plastic", F.P(0.3, yg + 0.25, 0.45), (F.t[0], 0, F.t[1]), 0.3, 0.25, n=14, col=(0.3, 0.55, 0.35))                    # 감은 호스
+        hcol(F, -W / 2 + 0.3, -W / 2 + 1.7, 0.2, 0.6, yg, yg + 0.4)
+    elif kind in ("sweets", "clock"):
+        fb(F, "wood", 0, yg + 0.45, 0.4, W * 0.45, 0.9, 0.5, (0.6, 0.48, 0.36))
+        fb(F, "glass_clear", 0, yg + 1.05, 0.4, W * 0.45, 0.3, 0.48)
+        fb(F, "interior", 0, yg + 0.92, 0.4, W * 0.42, 0.02, 0.44, (1.3, 1.15, 0.95))
+        for m_ in range(5): fb(F, "metal_light" if kind == "clock" else "plastic", -W * 0.18 + m_ * W * 0.09, yg + 0.97, 0.4, 0.12, 0.08, 0.12,
+                               (0.85, 0.8, 0.6) if kind == "clock" else rr.choice(((0.95, 0.8, 0.85), (0.85, 0.65, 0.4), (0.95, 0.95, 0.9))))
+        hcol(F, -W * 0.23, W * 0.23, 0.15, 0.65, yg, yg + 1.2)
