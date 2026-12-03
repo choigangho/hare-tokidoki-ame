@@ -98,10 +98,11 @@ def hcol(face, u0, u1, o0, o1, ya, yb_, surf=None):
     HERO_COL.append(dict(p=pts, s=surf) if surf else pts)
 
 
-def hramp(face, u0, u1, o0, o1, y_lo, ya0, ya1, surf=None):
+def hramp(face, u0, u1, o0, o1, y_lo, ya0, ya1, surf=None, y_lo1=None):
     """경사 충돌(8 점 쐐기): o0 쪽 윗면 높이 ya0 → o1 쪽 ya1, 바닥은 y_lo. 계단은 디딤 모서리를 잇는 경사로 걷게 함
     (한 단씩 턱을 오르면 빠르게 걸을 때 덜컥거림)."""
-    pts = [_v(face.P(u, y, o)) for u in (u0, u1) for o, yt in ((o0, ya0), (o1, ya1)) for y in (y_lo, yt)]
+    yl1 = y_lo if y_lo1 is None else y_lo1                       # y_lo1: o1 쪽 바닥 높이(밑면도 기울임 — 위층 계단 밑 머리 공간)
+    pts = [_v(face.P(u, y, o)) for u in (u0, u1) for o, yt, yl in ((o0, ya0, y_lo), (o1, ya1, yl1)) for y in (yl, yt)]
     HERO_COL.append(dict(p=pts, s=surf) if surf else pts)
 
 
@@ -978,9 +979,13 @@ def shop_cha(b):
     HERO_POLY.append(_grow(b["p"], 0.15))
 
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mansion.py")).read())
+
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
 HERO_LIGHTS = []                          # 손으로 지은 집의 불빛 → hero_<ver>.json
 HERO_USE = []                             # 손으로 쓰는 것(문·스위치·꼭지) → hero_<ver>.json "use"
 HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 30년대 2층 정육점, 간판건축)
-        (142.67, -4.56): shop_cha}        # 그 동쪽 옆(다이쇼 2층 찻집, 出桁造り)
+        (142.67, -4.56): shop_cha,        # 그 동쪽 옆(다이쇼 2층 찻집, 出桁造り)
+        (123.27, -53.78): mansion_stair,  # 역 앞 로터리 북동(쇼와 40년대 5층 맨션, 지그재그 외계단)
+        (93.98, -40.71): corner_cafe}     # 로터리 서쪽 두 길 사이 모퉁이(흰 2층 카페 + 뒤 5층 타일 맨션)
