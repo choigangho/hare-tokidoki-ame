@@ -33,6 +33,7 @@ var bot_input: Variant = null   # dev harness: Vector2 overrides keyboard input
 var bot_run := false
 
 var _phase := 0.0             # 보폭 위상: π 마다 발 한 번
+var _floor_flat := true      # 평평한 바닥(계단 경사 아님)
 var _cam_off := 0.0           # 턱·착지 때 시점이 늦게 따라오는 양(m)
 var _prev_y := 0.0
 var _was_floor := true
@@ -48,7 +49,7 @@ func _ready() -> void:
 	Game.player = self
 	head.position.y = eye_height
 	floor_snap_length = 0.45
-	floor_max_angle = deg_to_rad(46)
+	floor_max_angle = deg_to_rad(50)                            # 가파른 나무 계단(경사 충돌 약 47°)도 오름
 	set_mode(mode)
 	_prev_y = global_position.y
 	if not InputMap.has_action("toggle_walk"):
@@ -155,6 +156,8 @@ func _physics_process(dt: float) -> void:
 	if bot_input != null: input = bot_input
 	var running := (Input.is_action_pressed("run") or bot_run) and input.y < 0.3   # 뒷걸음으로는 안 달림
 	var speed := run_speed if running else walk_speed
+	var steep := is_on_floor() and get_floor_normal().y < 0.85 and mode == "walk"   # 계단 경사(약 32° 넘음): 사람처럼 느려짐
+	if steep: speed *= 0.42
 	if input.y > 0.3: speed *= 0.8                                                    # 뒷걸음은 조금 느리게
 	var wish := (transform.basis * Vector3(input.x, 0, input.y)) * speed
 	if input.length() > 1.0: wish /= input.length()
@@ -173,9 +176,10 @@ func _physics_process(dt: float) -> void:
 	_step_up(dt)
 	move_and_slide()
 	var on := is_on_floor()
+	_floor_flat = not on or get_floor_normal().y > 0.95
 	# 시점: 턱 오름·계단처럼 갑자기 높이가 바뀌면 눈은 조금 늦게 따라옴
 	var dy := global_position.y - _prev_y
-	if on and absf(dy) > 0.03 and absf(dy) < 1.0 and mode == "walk":
+	if on and absf(dy) > 0.03 and absf(dy) < 1.0 and mode == "walk" and _floor_flat:   # 경사(계단)에선 높이가 고르게 바뀌니 그대로
 		_cam_off -= dy * 0.85
 	if on and not _was_floor and _fall_v < -2.5:                                      # 착지: 무릎이 살짝 굽음
 		_cam_off -= clampf(-_fall_v * 0.025, 0.0, 0.14) * bob_k
@@ -185,7 +189,7 @@ func _physics_process(dt: float) -> void:
 	_cam_off = lerp(_cam_off, 0.0, 1.0 - exp(-11.0 * dt))
 	# 보폭에 맞춘 흔들림 + 발소리(위상 π 마다 한 발)
 	var hs := Vector2(velocity.x, velocity.z).length()
-	var stride := 1.45 if not running else 1.9                                       # 머리 흔들림·발소리 한 번에 가는 거리(m): 빨라진 만큼 늘려 초당 3걸음쯤
+	var stride := (1.45 if not running else 1.9) if _floor_flat else 0.54   # 계단에선 디딤 세 칸쯤마다 한 발                                       # 머리 흔들림·발소리 한 번에 가는 거리(m): 빨라진 만큼 늘려 초당 3걸음쯤
 	var amp := clampf(hs / maxf(walk_speed, 0.1), 0.0, 1.6)
 	if on and hs > 0.15:
 		var before := floori(_phase / PI)

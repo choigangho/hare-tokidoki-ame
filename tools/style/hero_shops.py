@@ -98,6 +98,13 @@ def hcol(face, u0, u1, o0, o1, ya, yb_, surf=None):
     HERO_COL.append(dict(p=pts, s=surf) if surf else pts)
 
 
+def hramp(face, u0, u1, o0, o1, y_lo, ya0, ya1, surf=None):
+    """경사 충돌(8 점 쐐기): o0 쪽 윗면 높이 ya0 → o1 쪽 ya1, 바닥은 y_lo. 계단은 디딤 모서리를 잇는 경사로 걷게 함
+    (한 단씩 턱을 오르면 빠르게 걸을 때 덜컥거림)."""
+    pts = [_v(face.P(u, y, o)) for u in (u0, u1) for o, yt in ((o0, ya0), (o1, ya1)) for y in (y_lo, yt)]
+    HERO_COL.append(dict(p=pts, s=surf) if surf else pts)
+
+
 def shop_niku(b):
     """쇼와 30년대 정육점, 간판건축(看板建築).
     사진 기준: 2층 정면을 평평한 동판(一文字葺き, 녹청)으로 막아 맞배지붕을 가림, 위에 돌림띠와 가운데 솟은 머리.
@@ -657,7 +664,7 @@ def cha_upper(f, f0, G, L, full, DEP, ROOM, PL, yb, yo, ye, f1, du, dwid):
         if k % 3 == 1 and k < nst - 2:
             fb(f, "wood_dark", U1 - 0.005, pt + k * rr * 0.55, o_a + run * 1.5, 0.01, 0.02, 0.45)                       # 서랍 줄
             fb(f, "metal_dark", U1 - 0.01, pt + k * rr * 0.55 + 0.08, o_a + run * 1.5, 0.015, 0.025, 0.08, (0.3, 0.25, 0.2))
-        hcol(f, U1, iu, o_a, o_top + 0.02, pt - 0.2, pt + k * rr, "wood")
+    hramp(f, U1, iu, o_s - run, o_top + 0.02, pt - 0.2, pt, y2 + 0.003, "wood")                   # 걷는 면: 디딤 모서리를 잇는 경사
     a0 = f.P(iu - 0.05, pt + 0.85, o_s); a1 = f.P(iu - 0.05, y2 + 0.85, o_top + run)
     d_ = [a1[i] - a0[i] for i in range(3)]; ln = math.sqrt(sum(v * v for v in d_))
     cyl("wood_dark", a0, d_, ln, 0.022, n=8)                                                       # 손잡이
