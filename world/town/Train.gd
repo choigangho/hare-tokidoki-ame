@@ -89,13 +89,19 @@ func set_lighting(night: float) -> void:
 
 ## Place the train so its leading cab is at x = head_x on its track.
 func set_head(x: float) -> void:
+	set_head_on(x, func(bx: float) -> float: return RailLine.rail_y(bx),
+		func(bx: float) -> float: return RailLine.track_z(bx, side))
+
+
+## Generic placement on any track curve (used by Town9 as well as RailLine).
+func set_head_on(x: float, rail_y_fn: Callable, track_z_fn: Callable) -> void:
 	head_x = x
 	for i in cars.size():
 		var cc := x - dir * (CAR_LEN * 0.5 + i * (CAR_LEN + GAP))   # car centre
 		var b0 := cc + dir * BOGIE
 		var b1 := cc - dir * BOGIE
-		var p0 := Vector3(b0, RailLine.rail_y(b0), RailLine.track_z(b0, side))
-		var p1 := Vector3(b1, RailLine.rail_y(b1), RailLine.track_z(b1, side))
+		var p0 := Vector3(b0, float(rail_y_fn.call(b0)), float(track_z_fn.call(b0)))
+		var p1 := Vector3(b1, float(rail_y_fn.call(b1)), float(track_z_fn.call(b1)))
 		var fwd := (p0 - p1).normalized()     # points the way the train is heading
 		# car-local +x (cab end of car 0) points forward
 		var zx := fwd.cross(Vector3.UP).normalized()

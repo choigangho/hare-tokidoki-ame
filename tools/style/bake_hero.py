@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 18 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py·hero_town.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 20 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py·hero_town.py·hero_station.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 18
+    cw, ch, cols, rows = 512, 128, 2, 20
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -238,6 +238,30 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 18 칸, �
         for c_ in range(6):
             cx_ = 138 + c_ * 18
             d.rectangle([cx_, yy + 4, cx_ + 13, yy + 21], fill=can_cols[(row_ * 2 + c_) % len(can_cols)], outline=(50, 50, 52))
+    cells.append(im)
+    # 36~39 아사기리역(hero_station.py): 朝霧駅·駅名標·홈/개찰구 표지·LED 발차표(모두 가상 노선 朝霧線)
+    im = Image.new("RGB", (cw, ch), (24, 62, 52)); d = ImageDraw.Draw(im)                                        # 36 朝霧駅 정면 역명판
+    d.rectangle([6, 6, cw - 7, ch - 7], outline=(232, 236, 232), width=4)
+    BS.fit_text(d, "朝 霧 駅", (40, 12, cw - 40, 82), BS.GOTH[2], (0.97, 0.98, 0.96))
+    BS.fit_text(d, "ASAGIRI STATION  朝霧線", (70, 84, cw - 70, 118), BS.GOTH[2], (0.82, 0.92, 0.86))
+    cells.append(BS.age(im, 0.15))
+    im = Image.new("RGB", (cw, ch), (244, 245, 242)); d = ImageDraw.Draw(im)                                     # 37 승강장 역명표(駅名標)
+    d.rectangle([0, 74, cw, 92], fill=(28, 108, 66))
+    d.rectangle([232, 74, 280, 92], fill=(224, 152, 34))
+    BS.fit_text(d, "あさぎり", (140, 6, 372, 54), BS.GOTH[2], (0.10, 0.12, 0.11))
+    BS.fit_text(d, "朝 霧", (196, 50, 316, 74), BS.GOTH[2], (0.22, 0.24, 0.23))
+    BS.fit_text(d, "← にしがはら", (14, 94, 190, 122), BS.GOTH[2], (0.18, 0.20, 0.18))
+    BS.fit_text(d, "しおみ →", (322, 94, 498, 122), BS.GOTH[2], (0.18, 0.20, 0.18))
+    cells.append(BS.age(im, 0.12))
+    cells.append(squares([("1番線\n西ヶ原", (0.14, 0.44, 0.26), (0.98, 0.98, 0.96), (0.92, 0.96, 0.94), False),  # 38 [0] 1번 승강장
+                          ("2番線\n汐見", (0.14, 0.34, 0.56), (0.98, 0.98, 0.96), (0.92, 0.95, 0.98), False),    #    [1] 2번 승강장
+                          ("きっぷ\nうりば", (0.16, 0.32, 0.46), (0.98, 0.98, 0.96), (0.90, 0.92, 0.94), False), #    [2] 매표소
+                          ("改札口", (0.92, 0.78, 0.16), (0.12, 0.12, 0.12), (0.14, 0.14, 0.14), False)]))       #    [3] 개찰구
+    im = Image.new("RGB", (cw, ch), (20, 22, 24)); d = ImageDraw.Draw(im)                                        # 39 LED 발차 안내판(発車標)
+    d.rectangle([5, 5, cw - 6, ch - 6], outline=(88, 92, 96), width=4)
+    d.line([(12, 64), (cw - 12, 64)], fill=(54, 58, 62), width=2)
+    BS.fit_text(d, "1番線  15:42  普通  西ヶ原", (20, 14, cw - 20, 56), BS.GOTH[2], (0.98, 0.70, 0.24))
+    BS.fit_text(d, "2番線  15:48  普通  汐  見", (20, 72, cw - 20, 114), BS.GOTH[2], (0.46, 0.92, 0.52))
     cells.append(im)
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
