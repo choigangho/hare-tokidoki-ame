@@ -790,13 +790,12 @@ def gap_west(b):
     fb(G0, "concrete", 0, y0 + 0.03, 0, Wd + 0.4, 0.06, WA, (0.6, 0.6, 0.58))
     hcol(G0, -Wd / 2 - 0.2, Wd / 2 + 0.2, -WA / 2, WA / 2, gmin - 1, y0 + 0.06)
     gap_floor(G0, Wd - 1.5, WA, y0, 230)
-    # 서쪽 끝 난간(쇠 파이프) + 낡은 화분 둘
+    # 서쪽 끝: 비밀 반지하 계단(hero_alleys.py 霧屋)으로 이어지게 정면 난간을 비우고 남·북 짧은 문주만 둠
     ue = -Wd / 2 if np.dot(G0.t, cx) > 0 else Wd / 2
-    for e in range(5): fb(G0, "metal_fine", ue, y0 + 0.55, -WA / 2 + 0.1 + e * (WA - 0.2) / 4, 0.04, 1.1, 0.04, (0.5, 0.52, 0.5))
-    for yy in (0.55, 1.1): fb(G0, "metal_fine", ue, y0 + yy, 0, 0.05, 0.05, WA, (0.5, 0.52, 0.5))
-    hcol(G0, ue - 0.1, ue + 0.1, -WA / 2, WA / 2, y0, y0 + 1.15)
+    for e in (-WA / 2 + 0.08, WA / 2 - 0.08):
+        fb(G0, "metal_fine", ue, y0 + 0.55, e, 0.05, 1.1, 0.05, (0.5, 0.52, 0.5))
     ui = ue * 0.85
-    for e in (-0.4, 0.35): cyl("pot", G0.P(ui, y0 + 0.06, e), (0, 1, 0), 0.3, 0.16, n=10, col=(0.55, 0.38, 0.3))
+    cyl("pot", G0.P(ui, y0 + 0.06, WA / 2 - 0.25), (0, 1, 0), 0.3, 0.16, n=10, col=(0.55, 0.38, 0.3))
     rr = random.Random(230)
     for k in range(6):
         u = rr.uniform(-Wd / 2 + 0.4, Wd / 2 - 0.4); y1 = yb + rr.uniform(3.0, 7.0)
