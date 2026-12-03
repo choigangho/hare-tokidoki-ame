@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 20 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py·hero_town.py·hero_station.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 24 칸, 칸 512×128). 칸 번호는 hero_shops.py~hero_alleys.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 20
+    cw, ch, cols, rows = 512, 128, 2, 24
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -149,7 +149,7 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 20 칸, �
                           for t in ("地学室", "準備室", "標本室", "職員室")]))
     im = Image.new("RGB", (cw, ch), (24, 58, 38)); d = ImageDraw.Draw(im)                                        # 23 지학실 칠판 글씨
     d.rectangle([4, 4, cw - 5, ch - 5], outline=(90, 68, 42), width=4)
-    BS.fit_text(d, "写真部  現像当番: 関根", (24, 14, 330, 56), BS.MIN, (0.92, 0.92, 0.86))
+    BS.fit_text(d, "明日 現像当番: 関根", (24, 14, 330, 56), BS.MIN, (0.92, 0.92, 0.86))
     BS.fit_text(d, "定着液 交換済 / 暗室使用中注意", (24, 66, 350, 108), BS.MIN, (0.86, 0.88, 0.80))
     for k_, (y0_, c_) in enumerate(((26, (210, 195, 150)), (48, (180, 165, 130)), (70, (220, 210, 180)), (92, (160, 155, 140)))):
         d.line([(375, y0_), (430, y0_ - 6), (434, y0_ + 10), (488, y0_ + 4)], fill=c_, width=4)                  # 지층·단층 스케치
@@ -263,6 +263,37 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 20 칸, �
     BS.fit_text(d, "1番線  15:42  普通  西ヶ原", (20, 14, cw - 20, 56), BS.GOTH[2], (0.98, 0.70, 0.24))
     BS.fit_text(d, "2番線  15:48  普通  汐  見", (20, 72, cw - 20, 114), BS.GOTH[2], (0.46, 0.92, 0.52))
     cells.append(im)
+    # 40~41 도로·신호·횡단보도(hero_roads.py·hero_transit.py)
+    im = squares([(None, (0.84, 0.85, 0.84), None, None, False),                                                 # 40 [0] 止まれ 역삼각 표지
+                  ("押しボタン\n信号", (0.96, 0.97, 0.98), (0.08, 0.24, 0.56), (0.08, 0.24, 0.56), False),       #    [1] 보행자 버튼 신호
+                  ("通学路\n注意", (0.97, 0.94, 0.24), (0.12, 0.14, 0.12), (0.14, 0.46, 0.24), False),           #    [2] 스쿨존 주의
+                  ("バス\n専用", (0.08, 0.24, 0.56), (0.98, 0.98, 0.96), (0.96, 0.96, 0.94), False)])            #    [3] 버스 전용
+    d = ImageDraw.Draw(im)
+    d.polygon([(8, 12), (120, 12), (64, 118)], fill=(208, 36, 32), outline=(248, 248, 246))
+    d.polygon([(16, 18), (112, 18), (64, 108)], fill=(208, 36, 32), outline=(248, 248, 246), width=3)
+    BS.fit_text(d, "止まれ", (26, 24, 102, 62), BS.GOTH[2], (0.98, 0.98, 0.96))
+    cells.append(BS.age(im, 0.12))
+    cells.append(plain("朝霧駅東口", (0.08, 0.24, 0.56), (0.98, 0.98, 0.96), (0.95, 0.96, 0.98), "Asagiri-eki Higashiguchi"))  # 41 교차로 지명판
+    # 42~45 학교 보강(hero_school.py·hero_transit.py): 교실명판·암실 경고·현상 공정표·체육관 현수막
+    cells.append(squares([(t, (0.96, 0.96, 0.93), (0.12, 0.14, 0.16), (0.22, 0.32, 0.26), False)                 # 42 교실명 패 넷
+                          for t in ("1-1", "2-1", "3-1", "図書室")]))
+    cells.append(squares([("音楽室", (0.96, 0.96, 0.93), (0.12, 0.14, 0.16), (0.22, 0.32, 0.26), False),         # 43 [0] 음악실
+                          ("保健室", (0.96, 0.96, 0.93), (0.14, 0.44, 0.24), (0.14, 0.44, 0.24), False),         #    [1] 보건실
+                          ("使用中は\n開けない", (0.98, 0.96, 0.92), (0.80, 0.12, 0.10), (0.80, 0.12, 0.10), False),  # [2] 암실 경고
+                          ("職員\n駐車場", (0.96, 0.96, 0.92), (0.14, 0.22, 0.36), (0.14, 0.22, 0.36), False)])) #    [3] 교직원 주차장
+    im = Image.new("RGB", (cw, ch), (236, 232, 218)); d = ImageDraw.Draw(im)                                     # 44 암실 현상 공정표
+    d.rectangle([5, 5, cw - 6, ch - 6], outline=(52, 48, 44), width=4)
+    BS.fit_text(d, "暗室作業  現像 → 停止 → 定着 → 水洗", (20, 12, cw - 20, 62), BS.GOTH[2], (0.14, 0.12, 0.12))
+    BS.fit_text(d, "20℃基準 :  1分半  /  30秒  /  5分  /  水洗20分", (24, 68, cw - 24, 114), BS.GOTH[2], (0.28, 0.16, 0.14))
+    cells.append(BS.age(im, 0.25))
+    im = Image.new("RGB", (cw, ch), (242, 240, 232)); d = ImageDraw.Draw(im)                                     # 45 체육관 축하 현수막
+    d.rectangle([6, 6, cw - 7, ch - 7], outline=(176, 36, 32), width=5)
+    BS.fit_text(d, "祝", (20, 14, 108, ch - 14), BS.MIN, (0.76, 0.14, 0.12))
+    BS.fit_text(d, "陸上部  県大会出場", (118, 16, cw - 20, ch - 16), BS.MIN, (0.12, 0.12, 0.14))
+    cells.append(BS.age(im, 0.20))
+    # 46~47 틈새 골목 비밀 공간(hero_alleys.py): 반지하 카메라·커피 + 2층 고서·찻집(모두 지어낸 이름)
+    cells.append(board("地下珈琲・中古カメラ  霧屋", (0.16, 0.11, 0.08), (0.94, 0.82, 0.56), (0.72, 0.56, 0.30), BS.MIN))  # 46 비밀 반지하
+    cells.append(board("古書と珈琲  あさぎり二階", (0.93, 0.90, 0.82), (0.14, 0.20, 0.32), (0.24, 0.30, 0.42), BS.MIN))    # 47 비밀 2층 가게
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))

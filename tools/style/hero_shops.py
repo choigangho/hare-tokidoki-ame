@@ -55,7 +55,7 @@ def hero_export(B, path):
         ns = [np.array(_hero_frame(b)["front"].n) for b in g["lots"]]
         Q = np.vstack([P] + [P + n * 3.0 for n in ns])
         out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
-    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS}, open(path, "w"))
+    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS, "signals": HERO_SIGNALS}, open(path, "w"))
 
 
 def _hero_find(b):
@@ -993,6 +993,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shrine.
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_town.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_station.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mountain.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_roads.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
