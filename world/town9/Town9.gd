@@ -92,6 +92,7 @@ func _ready() -> void:
 	_hero_uses()
 	_detail()
 	_school_occluders()
+	_mountain_occluders()
 	_setup_trains()
 	_setup_signals()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
@@ -252,6 +253,27 @@ func _school_occluders() -> void:
 	]
 	var grp := Node3D.new()
 	grp.name = "SchoolOccluders"
+	add_child(grp)
+	for r: Array in boxes:
+		var occ := OccluderInstance3D.new()
+		var bo := BoxOccluder3D.new()
+		bo.size = Vector3(r[1] - r[0], r[3] - r[2], r[5] - r[4])
+		occ.occluder = bo
+		occ.position = Vector3((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5, (r[4] + r[5]) * 0.5)
+		grp.add_child(occ)
+
+
+## 朝霧山(裏山) 단단한 산체 내부에 BoxOccluder3D 를 묻어 숲·금족지·동굴 안에서 뒤편 먼 마을 메시를 컬링.
+## 모든 상자는 자연 지형보다 2m 이상 아래에 두고 동굴 포켓(x -114..-102, z 164..198)과 터널(z<72)을 완전 회피.
+func _mountain_occluders() -> void:
+	var boxes := [
+		[-210.0, -120.0, 15.0, 41.0, 165.0, 225.0],     # 서쪽 큰 산체(금족지·신사 남쪽)
+		[-160.0, -120.0, 40.0, 51.0, 195.0, 225.0],     # 서쪽 상부 능선
+		[-98.0, -15.0, 15.0, 40.5, 175.0, 225.0],       # 중앙~동쪽 산체(비밀기지·학교 서쪽)
+		[-215.0, -185.0, 12.0, 27.5, 74.0, 145.0],      # 서쪽 터널 능선 북부(고속도로 남쪽)
+	]
+	var grp := Node3D.new()
+	grp.name = "MountainOccluders"
 	add_child(grp)
 	for r: Array in boxes:
 		var occ := OccluderInstance3D.new()
