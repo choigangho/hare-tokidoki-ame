@@ -646,6 +646,7 @@ def gap_through(b):
         o = rr.uniform(-0.6, 0.6); y1 = yb + 3.0 + k * 0.9
         cable(G0.P(-Wd / 2 - 0.5, y1 + 0.6, o), G0.P(Wd / 2 + 0.5, y1, o + rr.uniform(-0.3, 0.3)), 0.7 + k * 0.2)
     HERO_LIGHTS.append(dict(pos=list(G0.P(0.5, yb + 2.6, 0.5)), color="#ffe2b0", range=3.0, energy=0.45, shadow=False))
+    gap_floor(G0, Wd, WA, y0, 226)
     fb(G0, "lamp", 0.5, yb + 2.75, 0.75, 0.12, 0.08, 0.12, (1.4, 1.3, 1.1))                  # 맨 전구 갓
     HERO_POLY.append(_grow(b["p"], 0.15))
 
@@ -698,7 +699,7 @@ def gap_trim(B):
                     HERO_COL.append([[float(x), yy, float(z)] for x, z in P for yy in (b["y"] - 1.0, yt + 2.5)])
                     e0, e1 = P[kk], P[(kk + 1) % 4]
                     walls.append(dict(c=((e0 + e1) / 2).tolist(), n=[float(nn[0]), float(nn[1])], L=float(np.linalg.norm(e1 - e0)), y=b["y"], yt=yt))
-                GAPS.append(dict(walls=walls, seed=i * 1000 + j))
+                GAPS.append(dict(walls=walls, seed=i * 1000 + j, lots=[bi, bj]))
                 used.update((i, j))
                 print("gap", i, j, bi["k"], bj["k"], [round(float(v), 1) for v in (a + b_) / 2])
                 break
@@ -715,7 +716,95 @@ def gap_dress(g):
     W_ = float(np.dot(np.array(wb["c"]) - np.array(wa["c"]), wa["n"]))
     G0 = mkface(tuple(np.array(wa["c"]) + np.array(wa["n"]) * W_ / 2), tuple(wa["n"]), min(wa["L"], wb["L"]))
     fb(G0, "concrete", 0, y0 + 0.03, 0, G0.L, 0.06, W_ + 0.1, (0.6, 0.6, 0.58))
+    gap_floor(G0, G0.L, W_, y0, g["seed"])
     rr = random.Random(g["seed"])
+    for b in g["lots"]: gap_front(b, rr)
     for k in range(5):
         u = rr.uniform(-G0.L / 2 + 0.4, G0.L / 2 - 0.4); y1 = yb + rr.uniform(3.0, min(wa["yt"], wb["yt"]) + 1.0)
         cable(G0.P(u, y1, -W_ / 2), G0.P(u + rr.uniform(-1.0, 1.0), y1 + rr.uniform(-0.5, 1.0), W_ / 2), rr.uniform(0.15, 0.45))
+
+
+AWN_COLS = [(0.72, 0.16, 0.13), (0.2, 0.35, 0.55), (0.25, 0.45, 0.3), (0.82, 0.62, 0.2), (0.5, 0.5, 0.52), (0.55, 0.25, 0.3)]
+
+
+def gap_front(b, rr):
+    """틈 낸 집은 Godot 설계도 처마·차양을 빼므로(hero_export rects) 줄인 폭에 맞춰 앞 차양·처마를 다시 붙임."""
+    f0 = _hero_frame(b)["front"]; yb = b["y"] + 0.15; L_ = f0.L
+    if b["k"] in ("shop", "bar", "store", "kanban"):
+        col = rr.choice(AWN_COLS)
+        fb(f0, "cloth", 0, yb + 2.55, 0.5, L_ - 0.2, 0.04, 1.0, col, rx=0.35)
+        fb(f0, "cloth", 0, yb + 2.3, 0.98, L_ - 0.2, 0.25, 0.02, col)
+        for e in (-1, 1): fb(f0, "metal_fine", e * (L_ / 2 - 0.15), yb + 2.5, 0.5, 0.025, 0.025, 1.0, (0.4, 0.4, 0.4))
+    elif b["k"] == "machiya":
+        fb(f0, "tin", 0, yb + 2.75, 0.45, L_ + 0.1, 0.05, 0.95, (0.35, 0.33, 0.32), rx=0.3)        # 1층 처마(낮은 함석)
+        for e in range(int(L_ / 0.9) + 1): fb(f0, "wood_dark", -L_ / 2 + 0.1 + e * (L_ - 0.2) / max(1, int(L_ / 0.9)), yb + 2.6, 0.45, 0.06, 0.08, 0.9, (0.4, 0.3, 0.22))
+    else:
+        fb(f0, "concrete", 0, yb + 2.4, 0.4, min(1.8, L_ - 0.6), 0.1, 0.8, (0.75, 0.74, 0.72))     # 현관 차양
+
+
+def gap_west(b):
+    """lot 230: 226 틈새가 谷の縁 골목길을 건너 한 번 꺾여(북으로 1.4 m) 이어지는 둘째 틈. 끝(서쪽)은 비탈 위 난간 —
+    좁은 틈 끝에서 아래 동네 지붕과 골짜기가 트여 보임. 북: 4층 회색 미장, 남: 2층 함석 처마 집. 틈 바닥은 비탈 위 돋운 돌 단."""
+    P = np.array(b["p"], float); c = P.mean(0)
+    ax = (P[1] - P[0] + P[2] - P[3]) / 2; Ln = float(np.linalg.norm(ax)); ax = ax / Ln
+    cx = (P[0] - P[3] + P[1] - P[2]) / 2; Wd = float(np.linalg.norm(cx)); cx = cx / Wd
+    y0 = b["y"]; yb = y0 + 0.12; WA = 1.6; sa = -0.6; hx = Wd / 2 - 0.15
+    gmin = min(hg(*(c + cx * sx * Wd / 2 + ax * sy * Ln / 2)) for sx in (-1, 1) for sy in (-1, 1))
+    print(f"[gapw] Ln={Ln:.2f} Wd={Wd:.2f} y0={y0:.2f} gmin={gmin:.2f}")
+    blds = []
+    for side, NF, FH, m, col in ((1, 4, 2.8, "plaster_grey2", (0.8, 0.8, 0.78)), (-1, 2, 2.8, "tin_rust", (0.85, 0.82, 0.78))):
+        a0, a1 = sa + side * WA / 2, side * (Ln / 2 - 0.1)
+        lo, hi = min(a0, a1), max(a0, a1); hu = (hi - lo) / 2
+        F = faces_of(tuple(c + ax * (lo + hi) / 2), tuple(ax), tuple(cx), hu, hx)             # 0:북 1:남 2:동 3:서
+        yt = yb + NF * FH
+        fb(F[0], m, 0, (yb + yt) / 2, -hu, 2 * hx, yt - yb, 2 * hu, col)
+        fb(F[0], "stone_cut", 0, (gmin - 0.3 + yb) / 2, -hu, 2 * hx, yb - gmin + 0.3, 2 * hu, (0.66, 0.66, 0.64))
+        hcol(F[0], -hx, hx, -2 * hu, 0, gmin - 1, yt)
+        for k in range(1, NF):
+            for Fi in (F[2], F[3]): win_front(Fi, 0, yb + k * FH + 1.4, min(1.6, Fi.L - 1.2), 1.1, side < 0)
+        win_front(F[3], 0, yb + 1.4, 1.4, 1.0, side < 0)
+        if side > 0: fb(F[0], m, 0, yt + 0.4, -0.08, 2 * hx, 0.8, 0.16, col)
+        else: fb(F[0], "tin", 0, yt + 0.6, -hu, 2 * hx + 0.5, 0.08, 2 * hu + 0.5, (0.45, 0.42, 0.4))  # 낮은 함석 지붕
+        blds.append((F, yt))
+    (FN, ytN), (FS, ytS) = blds
+    gap_tall_wall(FN[1], yb, ytN, seed=230)
+    gap_low_wall(FS[0], yb, ytS, seed=231)
+    # 틈 바닥: 비탈 위로 돋운 돌 단 + 위 콘크리트, 걷기 충돌
+    G0 = mkface(tuple(c + ax * sa), tuple(ax), Wd)                                            # u: 동서, o: 남북
+    fb(G0, "stone_cut", 0, (gmin - 0.3 + y0) / 2, 0, Wd, y0 - gmin + 0.3, WA, (0.62, 0.62, 0.6))
+    fb(G0, "concrete", 0, y0 + 0.03, 0, Wd + 0.4, 0.06, WA, (0.6, 0.6, 0.58))
+    hcol(G0, -Wd / 2 - 0.2, Wd / 2 + 0.2, -WA / 2, WA / 2, gmin - 1, y0 + 0.06)
+    gap_floor(G0, Wd - 1.5, WA, y0, 230)
+    # 서쪽 끝 난간(쇠 파이프) + 낡은 화분 둘
+    ue = -Wd / 2 if np.dot(G0.t, cx) > 0 else Wd / 2
+    for e in range(5): fb(G0, "metal_fine", ue, y0 + 0.55, -WA / 2 + 0.1 + e * (WA - 0.2) / 4, 0.04, 1.1, 0.04, (0.5, 0.52, 0.5))
+    for yy in (0.55, 1.1): fb(G0, "metal_fine", ue, y0 + yy, 0, 0.05, 0.05, WA, (0.5, 0.52, 0.5))
+    hcol(G0, ue - 0.1, ue + 0.1, -WA / 2, WA / 2, y0, y0 + 1.15)
+    ui = ue * 0.85
+    for e in (-0.4, 0.35): cyl("pot", G0.P(ui, y0 + 0.06, e), (0, 1, 0), 0.3, 0.16, n=10, col=(0.55, 0.38, 0.3))
+    rr = random.Random(230)
+    for k in range(6):
+        u = rr.uniform(-Wd / 2 + 0.4, Wd / 2 - 0.4); y1 = yb + rr.uniform(3.0, 7.0)
+        cable(G0.P(u, y1, -WA / 2), G0.P(u + rr.uniform(-1.0, 1.0), y1 + rr.uniform(-0.5, 1.0), WA / 2), rr.uniform(0.15, 0.45))
+    HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+CRATE_COLS = [(0.85, 0.7, 0.15), (0.75, 0.15, 0.12), (0.2, 0.35, 0.6), (0.3, 0.5, 0.3)]
+
+
+def gap_floor(G, L_, W_, y0, seed):
+    """틈 바닥 생활 흔적: 물웅덩이, 배수 뚜껑, 벽가 맥주 상자 더미·양동이·기댄 빗자루·묶은 쓰레기 봉투(사람은 안 보이고 흔적만)."""
+    rr = random.Random(seed); y = y0 + 0.06
+    for k in range(rr.randint(1, 2)):
+        fb(G, "water", rr.uniform(-L_ / 2 + 1, L_ / 2 - 1), y + 0.003, rr.uniform(-0.15, 0.15), rr.uniform(0.6, 1.3), 0.006, rr.uniform(0.35, 0.6))
+    fb(G, "metal_fine_dark", rr.uniform(-L_ / 4, L_ / 4), y + 0.004, 0, 0.4, 0.008, 0.4, (0.3, 0.3, 0.3))       # 배수 뚜껑
+    side = rr.choice((-1, 1)); ob = side * (W_ / 2 - 0.28)
+    u = rr.uniform(-L_ / 2 + 0.8, L_ / 2 - 0.8); col = rr.choice(CRATE_COLS)
+    for j in range(rr.randint(1, 3)):
+        fb(G, "plastic", u + rr.uniform(-0.03, 0.03), y + 0.15 + j * 0.3, ob, 0.45, 0.29, 0.33, col)        # 맥주 상자
+    cyl("plastic", G.P(u + 0.55, y, ob), (0, 1, 0), 0.3, 0.14, 0.12, n=10, col=(0.3, 0.45, 0.65))            # 양동이
+    fb(G, "wood", u - 0.5, y + 0.6, ob + side * 0.1, 0.03, 1.2, 0.03, (0.6, 0.48, 0.32), rx=side * 0.12)      # 기댄 빗자루
+    fb(G, "cloth", u - 0.5, y + 0.08, ob + side * 0.02, 0.25, 0.14, 0.08, (0.45, 0.4, 0.3))
+    if rr.random() < 0.7:
+        u2 = rr.uniform(-L_ / 2 + 0.6, L_ / 2 - 0.6)
+        blob("plastic", G.P(u2, y + 0.2, -ob * 0.95), (0.25, 0.22, 0.2), sub=1, rough=0.25, col=(0.92, 0.92, 0.88), seed=seed % 97)   # 쓰레기 봉투

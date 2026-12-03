@@ -50,6 +50,11 @@ def hero_export(B, path):
             P = np.array(b["p"], float); n = _hero_frame(b)["front"].n
             Q = np.vstack([P, P + np.array(n) * 3.0])                                   # 앞으로 3 m 까지만(옆집 처마는 둠)
             out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
+    for g in GAPS:                                                                      # 틈 낸 집 쌍: 원래 폭 처마·차양이 틈을 덮지 않게
+        P = np.array([p for b in g["lots"] for p in b["p"]], float)
+        ns = [np.array(_hero_frame(b)["front"].n) for b in g["lots"]]
+        Q = np.vstack([P] + [P + n * 3.0 for n in ns])
+        out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
     json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE}, open(path, "w"))
 
 
@@ -996,4 +1001,5 @@ HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 3
         (77.51, -95.10): row_blue_tile,    # 역 북쪽 술집 골목 길가 셋: 남색 타일 5층
         (82.19, -95.42): row_old_doban,   #               낀 동판 간판건축 2층
         (86.72, -95.04): row_brown_panel, #               갈색 세로판 5층
-        (76.35, -50.96): gap_through}     # 역 서쪽: 건물 사이 지나가는 틈새(부속품만 — 실외기·덕트·전선)
+        (76.35, -50.96): gap_through,
+        (68.55, -50.68): gap_west}       #           그 서쪽: 한 번 꺾여 이어지는 둘째 틈(끝은 비탈 위 난간)     # 역 서쪽: 건물 사이 지나가는 틈새(부속품만 — 실외기·덕트·전선)
