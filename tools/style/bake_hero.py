@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 16 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 18 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py·hero_town.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 16
+    cw, ch, cols, rows = 512, 128, 2, 18
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -207,6 +207,38 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 16 칸, �
                           ("絵馬", (0.86, 0.74, 0.52), (0.18, 0.12, 0.08), (0.55, 0.38, 0.20), False),           #    [1] 에마
                           ("水神", (0.76, 0.75, 0.71), (0.14, 0.14, 0.14), None, True),                          #    [2] 수신 비석
                           ("朝霧寺", (0.14, 0.11, 0.09), (0.92, 0.82, 0.52), (0.62, 0.50, 0.26), False)]))       #    [3] 아사기리 절 현판
+    # 32~35 주택가·고가 아래(hero_town.py): 朝霧湯·あさぎり軒·防火水槽·朝霧町内会·あさぎり公園(모두 지어낸 이름)
+    cells.append(board("朝霧湯  天然湧水風呂", (0.12, 0.20, 0.34), (0.97, 0.94, 0.84), (0.86, 0.78, 0.54), BS.MIN))  # 32 목욕탕 간판
+    cells.append(squares([("ゆ", (0.14, 0.22, 0.42), (0.97, 0.96, 0.92), (0.94, 0.92, 0.86), False),             # 33 [0] 목욕탕 포렴 'ゆ'
+                          ("防火水槽", (0.82, 0.14, 0.12), (0.98, 0.96, 0.88), (0.96, 0.84, 0.18), False),       #    [1] 방화수조 표지
+                          ("あさぎり軒", (0.86, 0.22, 0.16), (0.98, 0.95, 0.86), (0.18, 0.12, 0.10), False),     #    [2] 고가 아래 선술집
+                          ("高架下倉庫", (0.94, 0.80, 0.16), (0.12, 0.12, 0.12), (0.12, 0.12, 0.12), False)]))   #    [3] 고가 아래 창고 표지
+    im = Image.new("RGB", (cw, ch), (196, 174, 138)); d = ImageDraw.Draw(im)                                     # 34 동네 게시판
+    d.rectangle([5, 5, cw - 6, ch - 6], outline=(62, 46, 30), width=5)
+    d.rectangle([16, 14, 170, 112], fill=(246, 244, 236), outline=(70, 68, 62), width=2)
+    BS.fit_text(d, "朝霧町内会", (22, 20, 164, 58), BS.GOTH[2], (0.16, 0.26, 0.46))
+    BS.fit_text(d, "回覧・清掃", (24, 64, 162, 102), BS.GOTH[2], (0.24, 0.22, 0.20))
+    d.rectangle([184, 14, 344, 112], fill=(252, 242, 212), outline=(140, 75, 35), width=2)
+    BS.fit_text(d, "火の用心", (194, 22, 334, 68), BS.GOTH[2], (0.78, 0.14, 0.12))
+    BS.fit_text(d, "消防団", (204, 72, 324, 106), BS.GOTH[2], (0.25, 0.18, 0.14))
+    d.rectangle([358, 14, 496, 112], fill=(232, 244, 232), outline=(45, 95, 55), width=2)
+    BS.fit_text(d, "ごみ分別", (366, 24, 488, 66), BS.GOTH[2], (0.14, 0.40, 0.22))
+    BS.fit_text(d, "火・金曜", (372, 70, 482, 104), BS.GOTH[2], (0.22, 0.24, 0.22))
+    cells.append(BS.age(im, 0.30))
+    im = squares([("あさぎり公園", (0.20, 0.46, 0.28), (0.96, 0.96, 0.92), (0.90, 0.92, 0.86), False),            # 35 [0] 동네 공원 표지
+                  (None, (0.94, 0.95, 0.96), None, None, False),                                                 #    [1] 자판기 진열창(가상 음료)
+                  ("消火栓", (0.78, 0.14, 0.12), (0.98, 0.98, 0.96), (0.96, 0.96, 0.94), False),                 #    [2] 소화전 호스함
+                  ("頭上注意", (0.96, 0.82, 0.14), (0.12, 0.12, 0.12), (0.12, 0.12, 0.12), False)])              #    [3] 고가 아래 머리조심
+    d = ImageDraw.Draw(im)
+    # 35 [1] 자판기 내부 3단 가상 캔 진열(실존 브랜드 없음)
+    can_cols = [(210, 62, 58), (60, 142, 206), (78, 166, 92), (228, 178, 56), (138, 92, 62), (234, 232, 224)]
+    for row_ in range(3):
+        yy = 12 + row_ * 38
+        d.rectangle([134, yy + 22, 250, yy + 30], fill=(70, 118, 192) if row_ < 2 else (196, 66, 54))            # つめたい / あたたかい 띠
+        for c_ in range(6):
+            cx_ = 138 + c_ * 18
+            d.rectangle([cx_, yy + 4, cx_ + 13, yy + 21], fill=can_cols[(row_ * 2 + c_) % len(can_cols)], outline=(50, 50, 52))
+    cells.append(im)
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
