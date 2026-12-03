@@ -583,7 +583,7 @@ func _block(name_: String, a: PackedFloat32Array, b: Dictionary, body: StaticBod
 		a = _arc_cut(a)
 	if name_ in HERO_CUT:
 		a = _hero_cut(a)
-	elif name_.begins_with("bld_"):
+	elif name_.begins_with("bld_") or name_ == "fence":
 		a = _hero_drop_bld(a)
 	var n := a.size() / 3
 	if n < 3:

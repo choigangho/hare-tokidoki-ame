@@ -994,6 +994,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_town.py
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_station.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_mountain.py")).read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_roads.py")).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_alleys.py")).read())
 
 HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모

@@ -27,6 +27,7 @@ Godot 4.7 포팅 작업을 이어받는 에이전트(agy·Claude 등)가 먼저 
 - 주택가·고가 아래: `朝霧湯`(銭湯 -82,-40, 궁조리 입구·'ゆ' 포렴·16m 벽돌 굴뚝), `高架下`(교각 #3 함석 창고·포장마차 선술집 `あさぎり軒`·자판기·자전거, 교각 #9 문형교각 아래 나트륨등·주차장·경차·쓰레기장), `火の見櫓`(-2,44, 12.5m 철골 망루·반쇼·소화전함·마을 게시판), `防火水槽`(22,42), `あさぎり公園`(22,48.5, 2인 그네·모래터·식수대 WaterTap·벤치·공원등), `地蔵堂`(-6,-8, 빨간 턱받이) + `祠(枡形)`(30,6), 주택가 골목 소품(커브미러·자판기·우체통·게시판·쓰레기장).
 - 역·철도: `朝霧駅`(교상역사 x 84.5..103.8, y=11.71, 남북 자유통로·매표기·창구·자동개찰구 3통로·LED 발차표·코인로커·선로 조망 통유리 + 1·2번 상대식 승강장 x 58..128, y=1.72, 2단 지붕 홈 계단·점자블록·역명표 `あさぎり`·벤치·자판기 + 복선 1.067m 선로·침목·자갈·전차선) + `Town9._setup_trains()`(`Train.gd` 2량 로컬 전철 2편성 복선 운행·역 감속 정차).
 - 도로·차량 규칙(`hero_roads.py`·`hero_transit.py`·`Town9._setup_signals()`): 길 위 정차 차량 전면 제거(차량은 공식 주차장·버스전용 정차 구획에만 배치) + 로터리 `バス専用` 구획선·표지 + 3곳 보행자 중심 횡단보도·실시간 점등 신호등(`朝霧駅東口` 교차로·아케이드 끝 `押しボタン式`·학교 정문 앞 `スクールゾーン`·`グリーンベルト`·`横断旗`) + 주요 골목 합류부 `止まれ` 일시정지 5곳 + `学校坂`·`旧街道` 축대 절벽면 흰색 강철 `ガードレール`.
+- 틈새 골목 탐험(`hero_alleys.py`): 막다른 틈새·골목 3곳을 탐험·관통 공간으로 개조 — ① 역 서쪽 틈새(`gap_west` 끝) → 절벽 계단 → 반지하 중고카메라·커피 숨은 가게 `地下珈琲・中古カメラ 霧屋`(`secret_cellar_door`) → 2단 철계단 + 동쪽 계곡 나무 소교(`木造小橋`)로 `川沿いの道`까지 수직 관통, ② `宿場裏の袋小路` 끝 담장 제거(`Town9.gd` `fence` 컷) → 석판·등불 `抜け道`로 `南裏道` 관통 + 1층 외계단으로 오르는 비밀 2층 고서·찻집 `古書と珈琲 あさぎり二階`(`secret_2f_door`, 개방형 책장 2면), ③ `東の道` 북쪽 `位置指定道路(袋路)` → 등불 아치 `抜け道`로 `東の道` 직결.
 
 남은 일(다음 단계):
 1. **스토리/인물/오디오 이식** (전 구역 공간·걷기 동선·상호작용 물건 준비 완료).
@@ -58,7 +59,7 @@ Godot 4.7 포팅 작업을 이어받는 에이전트(agy·Claude 등)가 먼저 
 - 샷: `{"name": "v77_이름", "pos": [x, y, z], "yaw": 도, "pitch": 도}`. y = 땅높이 + 1.6 정도. `yaw = degrees(atan2(-(tx-x), -(tz-z)))` (목표점 (tx,tz)를 봄).
 - 걷기: `{"name", "start": [x,y,z], "points": [[x,y,z],...], "tol": 0.6, "timeout": 25, "run": false}`. y = 땅높이 + 1.0.
 - 땅높이: `world/town9/data/height_v9z.npy`(1 m 격자, 원점은 `detail_v9z.json` 의 `x0`,`z0`) 쌍선형 보간.
-- 이름 번호는 마지막(v134) 다음부터. 좌표계: x 동(+), z 남(+), 위에서 내려다본 샷은 `pitch -89, yaw 0`(화면 위 = 북).
+- 이름 번호는 마지막(v140) 다음부터. 좌표계: x 동(+), z 남(+), 위에서 내려다본 샷은 `pitch -89, yaw 0`(화면 위 = 북).
 - **카메라가 벽 안에 들어가기 쉬움**(길 폭 6 m 안팎). 시트를 보고 벽만 보이면 옮길 것.
 
 ### fps 판정
@@ -67,7 +68,7 @@ Godot 4.7 포팅 작업을 이어받는 에이전트(agy·Claude 등)가 먼저 
 
 ## 4. 코드 구조
 
-- `tools/style/build_town9_detail.py`: 집·석축·전봇대 등 전체 생성. 맨 앞에서 `hero_shops.py` 를 exec 하고, 그것이 차례로 `hero_mansion.py`, `hero_city.py`, `hero_studio.py`, `hero_transit.py`, `hero_school.py`, `hero_shrine.py`, `hero_town.py`, `hero_station.py`, `hero_mountain.py`, `hero_roads.py` 를 exec(**전역 공유**, import 아님).
+- `tools/style/build_town9_detail.py`: 집·석축·전봇대 등 전체 생성. 맨 앞에서 `hero_shops.py` 를 exec 하고, 그것이 차례로 `hero_mansion.py`, `hero_city.py`, `hero_studio.py`, `hero_transit.py`, `hero_school.py`, `hero_shrine.py`, `hero_town.py`, `hero_station.py`, `hero_mountain.py`, `hero_roads.py`, `hero_alleys.py` 를 exec(**전역 공유**, import 아님).
 - 공통 도구는 `tools/style/vlib.py`(`from vlib import *`): `prim`, `box`, `cyl`, `blob`, `decal`, `roof_gable`, `window`, `rot`, `ATLAS`, `BOXF`, `G`(게임 → 블렌더 좌표).
 - 면(Face): `mkface((cx, cz), (nx, nz), L)` → `F.P(u, y, o)` = 면 가운데에서 가로 u, **절대 높이 y**, 바깥(법선 쪽) o. `fb(F, 재질, u, y, o, 가로, 높이, 두께, 색)` = 면 기준 상자. `hcol(F, u0, u1, o0, o1, y0, y1)` = 걷기 충돌 상자.
 - **HERO(손으로 지은 집)**: `hero_shops.py` 의 `HERO = {(필지 중심 x, z): 함수}`. 필지 중심이 **1.5 m 안**이어야 붙음 → 설계도를 다시 뽑아 필지가 움직이면 키를 고칠 것. `HERO_POLY` = Godot 설계도 덩어리(bld_*)를 지울 땅, `HERO_COL` = 충돌, `HERO_LIGHTS` = 불빛, `HERO_USE` = 여닫는 문. Godot 쪽 자르기는 `world/town9/Town9.gd` 의 `_hero_cut`.
