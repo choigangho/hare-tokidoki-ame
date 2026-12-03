@@ -206,7 +206,7 @@ func _update_signals(dt: float) -> void:
 func _update_trains(dt: float) -> void:
 	# 순환 주기 46초: 0..16s 역 진입(감속), 16..28s 朝霧駅 정차(12s), 28..46s 출발·통과(가속)
 	const PERIOD := 46.0
-	const X_MIN := -155.0
+	const X_MIN := -215.0
 	const X_MAX := 195.0
 	for rec: Dictionary in _trains:
 		var t: float = fposmod(float(rec["t"]) + dt, PERIOD)
