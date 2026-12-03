@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 10 칸, 칸 512×128). 칸 번호는 hero_shops.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 14 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 10
+    cw, ch, cols, rows = 512, 128, 2, 14
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -139,6 +139,59 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 10 칸, �
     cells.append(plain("一般車 乗降場", (0.97, 0.97, 0.94), (0.1, 0.1, 0.1), (0.2, 0.2, 0.2)))                   # 17
     cells.append(plain("バスのりば", (0.1, 0.22, 0.5), (1, 1, 1), (0.9, 0.9, 0.9), "駅前 → 本陣前・西町  /  東町"))  # 18
     cells.append(plain("公衆電話", (0.2, 0.55, 0.35), (1, 1, 1), None))                                          # 19
+    # 20~27 학교(hero_school.py): 県立朝霧高等学校(지어낸 이름)
+    cells.append(plain("県立 朝霧高等学校", (0.93, 0.92, 0.88), (0.18, 0.20, 0.22), None))                       # 20 본관 교명판
+    cells.append(squares([("朝霧高校", (0.48, 0.42, 0.32), (0.14, 0.11, 0.08), (0.28, 0.24, 0.18), True),        # 21 [0] 정문 동판(세로)
+                          ("昇降口", (0.94, 0.94, 0.90), (0.15, 0.20, 0.18), (0.22, 0.32, 0.26), False),         #    [1] 昇降口
+                          ("体育館", (0.94, 0.94, 0.90), (0.15, 0.20, 0.18), (0.22, 0.32, 0.26), False),         #    [2] 体育館
+                          ("写真部", (0.96, 0.94, 0.88), (0.14, 0.14, 0.16), (0.25, 0.25, 0.28), False)]))       #    [3] 写真部
+    cells.append(squares([(t, (0.96, 0.96, 0.93), (0.12, 0.14, 0.16), (0.22, 0.32, 0.26), False)                 # 22 교실명 패 넷
+                          for t in ("地学室", "準備室", "標本室", "職員室")]))
+    im = Image.new("RGB", (cw, ch), (24, 58, 38)); d = ImageDraw.Draw(im)                                        # 23 지학실 칠판 글씨
+    d.rectangle([4, 4, cw - 5, ch - 5], outline=(90, 68, 42), width=4)
+    BS.fit_text(d, "写真部  現像当番: 関根", (24, 14, 330, 56), BS.MIN, (0.92, 0.92, 0.86))
+    BS.fit_text(d, "定着液 交換済 / 暗室使用中注意", (24, 66, 350, 108), BS.MIN, (0.86, 0.88, 0.80))
+    for k_, (y0_, c_) in enumerate(((26, (210, 195, 150)), (48, (180, 165, 130)), (70, (220, 210, 180)), (92, (160, 155, 140)))):
+        d.line([(375, y0_), (430, y0_ - 6), (434, y0_ + 10), (488, y0_ + 4)], fill=c_, width=4)                  # 지층·단층 스케치
+    cells.append(BS.age(im, 0.15))
+    im = Image.new("RGB", (cw, ch), (168, 128, 82)); d = ImageDraw.Draw(im)                                      # 24 복도 게시판(모집·공지)
+    d.rectangle([14, 10, 236, 118], fill=(244, 240, 226), outline=(50, 48, 45), width=3)
+    BS.fit_text(d, "写真部 部員募集", (24, 18, 226, 58), BS.GOTH[2], (0.12, 0.16, 0.28))
+    BS.fit_text(d, "3F 地学室  見学歓迎", (24, 68, 226, 106), BS.GOTH[2], (0.25, 0.22, 0.20))
+    d.rectangle([258, 14, 378, 114], fill=(238, 244, 234), outline=(48, 82, 56), width=3)
+    BS.fit_text(d, "文化祭", (268, 22, 368, 66), BS.MIN, (0.15, 0.35, 0.22))
+    BS.fit_text(d, "展示案内", (268, 72, 368, 104), BS.MIN, (0.2, 0.25, 0.22))
+    d.rectangle([394, 16, 498, 112], fill=(248, 236, 224), outline=(140, 45, 36), width=3)
+    BS.fit_text(d, "進路", (404, 24, 488, 64), BS.GOTH[2], (0.65, 0.15, 0.12))
+    BS.fit_text(d, "だより", (404, 68, 488, 102), BS.GOTH[2], (0.2, 0.18, 0.18))
+    cells.append(BS.age(im, 0.2))
+    im = Image.new("RGB", (cw, ch), (160, 124, 82)); d = ImageDraw.Draw(im)                                      # 25 사진부 핀보드(흑백 인화 사진들)
+    for i_ in range(5):
+        x0_ = 10 + i_ * 100; y0_ = 10 + (i_ % 2) * 8
+        d.rectangle([x0_, y0_, x0_ + 88, y0_ + 104], fill=(242, 240, 234), outline=(45, 42, 38), width=2)
+        d.rectangle([x0_ + 7, y0_ + 8, x0_ + 81, y0_ + 90], fill=(165 - i_ * 14, 164 - i_ * 13, 160 - i_ * 12))
+        d.polygon([(x0_ + 7, y0_ + 90), (x0_ + 32, y0_ + 46 + i_ * 4), (x0_ + 58, y0_ + 62), (x0_ + 81, y0_ + 38), (x0_ + 81, y0_ + 90)],
+                  fill=(55 + i_ * 8, 55 + i_ * 8, 58 + i_ * 7))                                                  # 산·지붕 흑백 풍경
+        d.ellipse([x0_ + 40, y0_ + 2, x0_ + 48, y0_ + 10], fill=(195, 45, 40))                                    # 압정
+    cells.append(BS.age(im, 0.25))
+    cells.append(squares([("暗室中", (0.14, 0.12, 0.12), (0.96, 0.22, 0.16), (0.85, 0.18, 0.14), False),          # 26 [0] 암실 경고
+                          ("1F", (0.95, 0.95, 0.92), (0.15, 0.26, 0.48), (0.15, 0.26, 0.48), False),             #    [1] 1F
+                          ("2F", (0.95, 0.95, 0.92), (0.15, 0.26, 0.48), (0.15, 0.26, 0.48), False),             #    [2] 2F
+                          ("3F", (0.95, 0.95, 0.92), (0.15, 0.26, 0.48), (0.15, 0.26, 0.48), False)]))           #    [3] 3F
+    im = squares([(None, (0.95, 0.95, 0.92), None, None, False),                                                 # 27 [0] 학교 시계(원형)
+                  ("朝", (0.18, 0.26, 0.22), (0.92, 0.84, 0.56), (0.92, 0.84, 0.56), False),                     #    [1] 교장(校章)
+                  ("屋上", (0.95, 0.92, 0.22), (0.12, 0.12, 0.12), (0.12, 0.12, 0.12), False),                   #    [2] 屋上/주의
+                  ("消火栓", (0.76, 0.14, 0.12), (1, 1, 1), (0.95, 0.95, 0.95), False)])                         #    [3] 소화전
+    d = ImageDraw.Draw(im)
+    d.ellipse([4, 4, 124, 124], fill=(248, 248, 244), outline=(36, 40, 44), width=6)
+    for k_ in range(12):
+        a_ = k_ * np.pi / 6.0; r0_ = 42 if k_ % 3 == 0 else 48
+        d.line([(64 + np.sin(a_) * r0_, 64 - np.cos(a_) * r0_), (64 + np.sin(a_) * 55, 64 - np.cos(a_) * 55)],
+               fill=(28, 30, 32), width=4 if k_ % 3 == 0 else 2)
+    d.line([(64, 64), (64 + 28, 64 + 12)], fill=(20, 20, 22), width=5)                                           # 시침 (3:40 방과후)
+    d.line([(64, 64), (64 - 38, 64 + 22)], fill=(20, 20, 22), width=3)                                           # 분침
+    d.ellipse([59, 59, 69, 69], fill=(28, 30, 32))
+    cells.append(im)
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
