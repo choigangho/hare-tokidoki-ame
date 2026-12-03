@@ -126,7 +126,7 @@ def water_tower(p, y, h=3.2, ball=True, tank_col=(0.82, 0.78, 0.62)):
             A = Vector((x + ax, yy, z + az)); B = Vector((x + bx, yy + h / 3, z + bz))
             cyl("metal_fine_dark", A, B - A, (B - A).length, 0.018, n=4, col=(0.42, 0.25, 0.2))
     if ball:
-        blob("paint_metal", (x, y + h + 0.85, z), 0.95, sub=2, rough=0.0, col=tank_col)
+        blob("paint_metal", (x, y + h + 0.85, z), (0.95, 0.95, 0.95), sub=2, rough=0.0, col=tank_col)
         fb_ = Face((x, z), (1, 0), (0, 1), 1)
         for e in range(16):                                            # 탱크 둘레 난간 기둥
             a = e / 16 * 2 * math.pi
@@ -648,3 +648,74 @@ def gap_through(b):
     HERO_LIGHTS.append(dict(pos=list(G0.P(0.5, yb + 2.6, 0.5)), color="#ffe2b0", range=3.0, energy=0.45, shadow=False))
     fb(G0, "lamp", 0.5, yb + 2.75, 0.75, 0.12, 0.08, 0.12, (1.4, 1.3, 1.1))                  # 맨 전구 갓
     HERO_POLY.append(_grow(b["p"], 0.15))
+
+
+# ------------------------------------------------------------------ ⑦' 줄지은 집 사이사이 틈새(자동)
+# 상가·술집·町家·미니 건물이 벽을 맞대고 늘어선 곳: 맞닿은 쌍마다(한 집은 한 번만) 양쪽 벽을 GAP_TRIM 씩 안으로 밀어
+# 폭 1.6 m 남짓 틈을 내고 부속품(덕트·환기 갓·실외기·배관·전선)을 채움. 뒤가 트였으면 지나갈 수 있음.
+GAP_KINDS = ("shop", "mini", "bar", "machiya", "store", "apart", "kanban")
+GAP_TRIM = 0.8
+GAPS = []
+
+
+def _lot_edges(P):
+    P = np.array(P, float); c = P.mean(0)
+    for k in range(len(P)):
+        a, b_ = P[k], P[(k + 1) % len(P)]; e = b_ - a; L_ = float(np.linalg.norm(e)); n = np.array([e[1], -e[0]]) / L_
+        if np.dot(n, (a + b_) / 2 - c) < 0: n = -n
+        yield k, a, b_, n, L_
+
+
+def gap_trim(B):
+    C = [np.array(b["p"], float).mean(0) for b in B]
+    used = set()
+    for i, bi in enumerate(B):
+        if bi["k"] not in GAP_KINDS or len(bi["p"]) != 4 or _hero_find(bi) or i in used: continue
+        for j in range(i + 1, len(B)):
+            bj = B[j]
+            if i in used: break
+            if j in used or bj["k"] not in GAP_KINDS or len(bj["p"]) != 4 or _hero_find(bj): continue
+            if np.linalg.norm(C[i] - C[j]) > 16 or abs(bi["y"] - bj["y"]) > 0.4: continue
+            for k, a, b_, n, L_ in _lot_edges(bi["p"]):
+                hit = None
+                for k2, a2, b2, n2, L2 in _lot_edges(bj["p"]):
+                    if np.dot(n, n2) > -0.97: continue
+                    gap = float(np.dot((a2 + b2) / 2 - (a + b_) / 2, n))
+                    if not -0.3 < gap < 0.6: continue
+                    t = (b_ - a) / L_; s = sorted([np.dot(a2 - a, t), np.dot(b2 - a, t)]); ov = min(L_, s[1]) - max(0, s[0])
+                    if ov < 0.7 * min(L_, L2) or ov < 4: continue
+                    dep = lambda P_: float(np.ptp(np.array(P_, float) @ n))
+                    if min(dep(bi["p"]), dep(bj["p"])) < 4.6: continue
+                    hit = (k2, n2); break
+                if not hit: continue
+                walls = []
+                for b, kk, nn in ((bi, k, n), (bj, hit[0], hit[1])):
+                    HERO_POLY.append(_grow(b["p"], 0.05))
+                    P = np.array(b["p"], float)
+                    P[kk] -= nn * GAP_TRIM; P[(kk + 1) % 4] -= nn * GAP_TRIM
+                    b["p"] = [[float(x), float(z)] for x, z in P]
+                    floors = max(1, int(round(b["h"] / 3.0))); yt = b["y"] + 0.15 + floors * 2.8
+                    HERO_COL.append([[float(x), yy, float(z)] for x, z in P for yy in (b["y"] - 1.0, yt + 2.5)])
+                    e0, e1 = P[kk], P[(kk + 1) % 4]
+                    walls.append(dict(c=((e0 + e1) / 2).tolist(), n=[float(nn[0]), float(nn[1])], L=float(np.linalg.norm(e1 - e0)), y=b["y"], yt=yt))
+                GAPS.append(dict(walls=walls, seed=i * 1000 + j))
+                used.update((i, j))
+                print("gap", i, j, bi["k"], bj["k"], [round(float(v), 1) for v in (a + b_) / 2])
+                break
+    print("gaps", len(GAPS))
+
+
+def gap_dress(g):
+    wa, wb = g["walls"]
+    if wa["yt"] < wb["yt"]: wa, wb = wb, wa
+    Fa = mkface(tuple(wa["c"]), tuple(wa["n"]), wa["L"]); Fb = mkface(tuple(wb["c"]), tuple(wb["n"]), wb["L"])
+    y0 = min(wa["y"], wb["y"]); yb = y0 + 0.12
+    gap_tall_wall(Fa, wa["y"] + 0.12, wa["yt"], g["seed"])
+    gap_low_wall(Fb, wb["y"] + 0.12, wb["yt"], g["seed"] + 1)
+    W_ = float(np.dot(np.array(wb["c"]) - np.array(wa["c"]), wa["n"]))
+    G0 = mkface(tuple(np.array(wa["c"]) + np.array(wa["n"]) * W_ / 2), tuple(wa["n"]), min(wa["L"], wb["L"]))
+    fb(G0, "concrete", 0, y0 + 0.03, 0, G0.L, 0.06, W_ + 0.1, (0.6, 0.6, 0.58))
+    rr = random.Random(g["seed"])
+    for k in range(5):
+        u = rr.uniform(-G0.L / 2 + 0.4, G0.L / 2 - 0.4); y1 = yb + rr.uniform(3.0, min(wa["yt"], wb["yt"]) + 1.0)
+        cable(G0.P(u, y1, -W_ / 2), G0.P(u + rr.uniform(-1.0, 1.0), y1 + rr.uniform(-0.5, 1.0), W_ / 2), rr.uniform(0.15, 0.45))

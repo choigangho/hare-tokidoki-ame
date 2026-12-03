@@ -18,6 +18,7 @@ FOCUS = HAND.get("box", [44, 84, 70, 114])      # 손 배치 장면: 가장 자�
 R.seed(7)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_shops.py")).read())
 hero_trim(D["B"])                                 # 손으로 짓는 집 땅에 겹쳐 들어온 옆집을 잘라냄
+gap_trim(D["B"])                                  # 벽 맞댄 집 사이사이 틈새(hero_city.py)
 
 
 def hg(x, z):   # 1 m 격자 높이(쌍선형)
@@ -506,6 +507,8 @@ for b in D["B"]:
         house(b)
     except Exception as ex:
         print("house fail", b["k"], ex)
+for _g in GAPS:
+    R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
 hero_export(D["B"], os.path.join(DIR, f"hero_{VER}.json"))   # Godot 덩어리 처마·차양을 이 자리에서 뺌
 
