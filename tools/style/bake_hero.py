@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 14 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 16 칸, 칸 512×128). 칸 번호는 hero_shops.py·hero_school.py·hero_shrine.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 14
+    cw, ch, cols, rows = 512, 128, 2, 16
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -192,6 +192,21 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 14 칸, �
     d.line([(64, 64), (64 - 38, 64 + 22)], fill=(20, 20, 22), width=3)                                           # 분침
     d.ellipse([59, 59, 69, 69], fill=(28, 30, 32))
     cells.append(im)
+    # 28~31 신사·사찰(hero_shrine.py): 朝霧神社·水神·朝霧寺(지어낸 이름)
+    cells.append(board("朝霧神社", (0.10, 0.08, 0.07), (0.94, 0.80, 0.42), (0.68, 0.54, 0.24), BS.MIN))           # 28 신사 현판(배전·도리이)
+    cells.append(squares([("朝霧神社", (0.76, 0.74, 0.70), (0.16, 0.15, 0.14), None, True),                      # 29 [0] 사호표(세로 돌비석)
+                          ("奉納", (0.94, 0.90, 0.78), (0.14, 0.10, 0.08), (0.55, 0.20, 0.14), True),            #    [1] 봉납
+                          ("おみくじ", (0.95, 0.93, 0.86), (0.68, 0.14, 0.10), (0.68, 0.14, 0.10), False),       #    [2] 오미쿠지
+                          ("手水舎", (0.24, 0.18, 0.13), (0.94, 0.90, 0.80), (0.52, 0.42, 0.28), False)]))       #    [3] 데미즈야
+    im = Image.new("RGB", (cw, ch), (218, 198, 162)); d = ImageDraw.Draw(im)                                     # 30 신사 유래·안내 나무판
+    d.rectangle([6, 6, cw - 7, ch - 7], outline=(72, 52, 34), width=5)
+    BS.fit_text(d, "朝霧神社  由緒・参拝案内", (24, 12, cw - 24, 58), BS.MIN, (0.14, 0.10, 0.08))
+    BS.fit_text(d, "例大祭 十月  二拝二拍手一拝", (34, 66, cw - 34, 112), BS.MIN, (0.24, 0.18, 0.14))
+    cells.append(BS.age(im, 0.35))
+    cells.append(squares([("授与所", (0.95, 0.92, 0.84), (0.16, 0.12, 0.10), (0.35, 0.24, 0.16), False),         # 31 [0] 수여소(사무소)
+                          ("絵馬", (0.86, 0.74, 0.52), (0.18, 0.12, 0.08), (0.55, 0.38, 0.20), False),           #    [1] 에마
+                          ("水神", (0.76, 0.75, 0.71), (0.14, 0.14, 0.14), None, True),                          #    [2] 수신 비석
+                          ("朝霧寺", (0.14, 0.11, 0.09), (0.92, 0.82, 0.52), (0.62, 0.50, 0.26), False)]))       #    [3] 아사기리 절 현판
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
