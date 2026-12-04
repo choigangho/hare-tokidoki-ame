@@ -211,6 +211,127 @@ def _emit_guardrail(pts3):
         box("car_paint", (ep[0], ep[1] + 0.80, ep[2]), (0.09, 0.09, 0.09), None, (0.96, 0.56, 0.10))
 
 
+def _emit_pipe_rail(pts3, col=(0.24, 0.34, 0.28)):
+    """좁은 비탈 골목(等高線の路地 등) 낭떠러지용 일본식 2단 보행자 転落防止柵(높이 0.88m)."""
+    for p in pts3:
+        cyl("paint_metal", (p[0], p[1] - 0.20, p[2]), (0, 1, 0), 1.08, 0.028, n=6, col=col)
+    for a, b in zip(pts3[:-1], pts3[1:]):
+        va, vb = Vector(a), Vector(b); dv = vb - va; L = dv.length
+        if L < 0.2: continue
+        for hy in (0.46, 0.86):
+            cyl("paint_metal", (va.x, va.y + hy, va.z), (dv.x / L, dv.y / L, dv.z / L), L, 0.022, n=6, col=col)
+        mid = (va + vb) * 0.5
+        Fm = mkface((mid.x, mid.z), (-dv.z / L, dv.x / L), 1.0)
+        hcol(Fm, -L / 2.0, L / 2.0, -0.06, 0.06, min(a[1], b[1]) - 0.1, max(a[1], b[1]) + 0.90)
+
+
+def _near_other_road(x, z, roads, self_idx, pad=1.4):
+    """(x, z)가 자기 도로(self_idx) 외의 다른 도로·계단(특히 접속부)에 가까우면 True."""
+    for idx, rd in enumerate(roads):
+        if idx == self_idx: continue
+        pts = rd.get("pts") or []
+        if len(pts) < 2: continue
+        rw = rd.get("w", 2.0) * 0.5 + pad
+        rw2 = rw * rw
+        for a, b in zip(pts[:-1], pts[1:]):
+            ax, az = a[0], a[1]; dx, dz = b[0] - ax, b[1] - az
+            l2 = dx * dx + dz * dz
+            if l2 < 1e-6:
+                d2 = (x - ax) ** 2 + (z - az) ** 2
+            else:
+                t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / l2))
+                px, pz = ax + dx * t, az + dz * t
+                d2 = (x - px) ** 2 + (z - pz) ** 2
+            if d2 <= rw2:
+                return True
+    return False
+
+
+def _road_retaining_curb(pts, half_w, min_drop=0.65, wall_mat="stone", fence="guardrail", roads=None, self_idx=-1):
+    """비탈길 내리막 외측의 붕뜬 도로 리본 아래를 석축/콘크리트 옹벽+연석으로 마감하고 추락 방지 난간 설치."""
+    P = np.array(pts, float)
+    n_seg = 0
+    for a, b in zip(P[:-1], P[1:]):
+        d = b - a; L = float(np.linalg.norm(d))
+        if L < 2.2: continue
+        t = d / L; n = np.array([-t[1], t[0]])
+        s0 = 1.4; s1 = L - 1.4
+        if s1 - s0 < 1.6: continue
+        steps = max(1, int((s1 - s0) / 1.8))
+        for side in (1, -1):
+            run_pts = []
+            for i in range(steps + 1):
+                s = s0 + (s1 - s0) * i / steps
+                c = a + t * s
+                edge = c + n * side * (half_w + 0.14)
+                outer = c + n * side * (half_w + 2.8)
+                ex, ez = float(edge[0]), float(edge[1])
+                yc = hg(float(c[0]), float(c[1]))
+                ye = hg(ex, ez)
+                yo = hg(float(outer[0]), float(outer[1]))
+                # 다른 도로·계단(제방 계단·男坂 등) 진입부를 절대 가로막지 않도록 회피
+                other_hit = (roads is not None) and _near_other_road(ex, ez, roads, self_idx, pad=1.35)
+                ok = (yc - yo >= min_drop) and (not in_bldg(ex, ez, 0.55)) and (not other_hit)
+                if ok:
+                    top_y = max(ye, yc) + 0.24
+                    bot_y = min(ye, yo) - 0.65
+                    run_pts.append((ex, top_y, ez, bot_y))
+                else:
+                    if len(run_pts) >= 2:
+                        n_seg += _emit_curb_run(run_pts, wall_mat, fence)
+                    run_pts = []
+            if len(run_pts) >= 2:
+                n_seg += _emit_curb_run(run_pts, wall_mat, fence)
+    return n_seg
+
+
+def _emit_curb_run(run_pts, wall_mat, fence):
+    """연속된 (x, top_y, z, bot_y) 점을 따라 路肩擁壁 + 笠石 연석 + (선택) 가드레일/파이프 난간 생성."""
+    for a, b in zip(run_pts[:-1], run_pts[1:]):
+        dx, dz = b[0] - a[0], b[2] - a[2]; L = math.hypot(dx, dz)
+        if L < 0.2: continue
+        mx, mz = (a[0] + b[0]) * 0.5, (a[2] + b[2]) * 0.5
+        y_top = (a[1] + b[1]) * 0.5
+        y_bot = min(a[3], b[3])
+        h_wall = max(0.60, y_top - y_bot)
+        rr = rot(yaw_of(dx, dz), 0.0, math.atan2(b[1] - a[1], L))
+        # 하부 옹벽(路肩擁壁)
+        box(wall_mat, (mx, y_bot + h_wall * 0.5, mz), (L + 0.08, h_wall, 0.34), rr, tint(0.06))
+        # 상부 연석(縁石)
+        box("stone_cut" if wall_mat == "stone" else "concrete", (mx, y_top + 0.06, mz), (L + 0.06, 0.14, 0.24), rr, tint(0.04))
+    pts3 = [(p[0], p[1] + 0.08, p[2]) for p in run_pts]
+    if fence == "guardrail":
+        _emit_guardrail(pts3)
+    elif fence == "pipe":
+        _emit_pipe_rail(pts3)
+    return len(run_pts) - 1
+
+
+def _stone_lantern_road(x, z):
+    """사찰 돌계단(男坂) 입구·상단용 석등롱(常夜灯)."""
+    if in_bldg(x, z, 0.35): return
+    y = hg(x, z)
+    box("stone_cut", (x, y + 0.12, z), (0.62, 0.30, 0.62), None, tint(0.05))
+    cyl("stone_cut", (x, y + 0.26, z), (0, 1, 0), 0.92, 0.12, 0.10, n=8, col=tint(0.05))
+    box("stone_cut", (x, y + 1.24, z), (0.44, 0.12, 0.44), None, tint(0.05))
+    box("window_lit", (x, y + 1.44, z), (0.28, 0.28, 0.28), None, (1.0, 0.85, 0.55))
+    for dx in (-0.14, 0.14):
+        for dz in (-0.14, 0.14):
+            box("stone_cut", (x + dx, y + 1.44, z + dz), (0.05, 0.28, 0.05), None, tint(0.04))
+    box("stone_cut", (x, y + 1.66, z), (0.58, 0.16, 0.58), None, tint(0.06))
+    box("stone_cut", (x, y + 1.80, z), (0.22, 0.14, 0.22), None, tint(0.06))
+    F0 = mkface((x, z), (1.0, 0.0), 1.0)
+    hcol(F0, -0.28, 0.28, -0.28, 0.28, y, y + 1.8)
+
+
+def _levee_bollard(x, z):
+    """제방 계단 상단 양옆 흰색+빨간 반사띠 차량진입방지 볼라드(車止め)."""
+    if in_bldg(x, z, 0.25): return
+    y = hg(x, z)
+    cyl("car_paint", (x, y - 0.08, z), (0, 1, 0), 0.88, 0.055, n=8, col=(0.94, 0.94, 0.91))
+    cyl("car_paint", (x, y + 0.62, z), (0, 1, 0), 0.10, 0.058, n=8, col=(0.86, 0.18, 0.14))
+
+
 def roads_build(roads):
     HERO_SIGNALS.clear()
     # ---- 1. 朝霧駅東口 교차로 (駅前東通り × 旧街道, 중심 118.0, 18.0) ----
@@ -253,12 +374,33 @@ def roads_build(roads):
     _stop_sign(66.5, 118.2, (0.0, -1.0), stop_line_pos=(64.4, 118.6), line_dir=(1.0, 0.0), line_w=3.4)     # 川沿い通学路→学校前
     _stop_sign(106.5, -104.2, (0.0, 1.0), stop_line_pos=(104.2, -104.6), line_dir=(1.0, 0.0), line_w=4.2)  # 北口通り→北口広場
 
-    # ---- 5. 절벽·축대 외측 흰색 강철 ガードレール ----
-    ng = 0
-    for rd in roads:
+    # ---- 5. 절벽·축대 외측 흰색 강철 ガードレール + 路肩擁壁·転落防止柵(붕뜬 길 마감) ----
+    ng = 0; nc = 0
+    for ridx, rd in enumerate(roads):
         nm = rd.get("name", "")
         if "学校坂" in nm:
             ng += _cliff_guardrail_run(rd["pts"], rd["w"] / 2.0, min_drop=0.65)
         elif "旧街道(東の谷の築堤)" in nm and len(rd["pts"]) >= 3:
             ng += _cliff_guardrail_run(rd["pts"][:3], rd["w"] / 2.0, min_drop=0.90)
-    print(f"[roads] signals={len(HERO_SIGNALS)} guardrails={ng}")
+        elif "女坂" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.70, wall_mat="stone", fence="guardrail", roads=roads, self_idx=ridx)
+        elif "谷の縁(西谷" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.80, wall_mat="stone", fence="guardrail", roads=roads, self_idx=ridx)
+        elif "等高線の路地" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.85, wall_mat="stone", fence="pipe", roads=roads, self_idx=ridx)
+        elif "堤防道路" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=1.05, wall_mat="concrete", fence="guardrail", roads=roads, self_idx=ridx)
+        elif "堤防の階段" in nm and len(rd["pts"]) >= 2:
+            # 제방 상단 진입부 좌·우 車止め 볼라드
+            p0, p1 = np.array(rd["pts"][0], float), np.array(rd["pts"][-1], float)
+            top_p = p0 if hg(float(p0[0]), float(p0[1])) >= hg(float(p1[0]), float(p1[1])) else p1
+            dv = p1 - p0; L = float(np.linalg.norm(dv))
+            if L > 0.5:
+                t = dv / L; nn = np.array([-t[1], t[0]])
+                for side in (1, -1):
+                    bp = top_p + nn * side * (rd["w"] * 0.5 + 0.22)
+                    _levee_bollard(float(bp[0]), float(bp[1]))
+    # 男坂(寺の石段) 상단·하단 석등롱(常夜灯)
+    for lx, lz in ((-31.6, -58.2), (-28.4, -58.2), (-32.6, -74.2), (-29.4, -74.2)):
+        _stone_lantern_road(lx, lz)
+    print(f"[roads] signals={len(HERO_SIGNALS)} guardrails={ng} retaining_curbs={nc}")
