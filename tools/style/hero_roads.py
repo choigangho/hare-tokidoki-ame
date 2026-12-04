@@ -225,8 +225,18 @@ def _emit_pipe_rail(pts3, col=(0.24, 0.34, 0.28)):
         hcol(Fm, -L / 2.0, L / 2.0, -0.06, 0.06, min(a[1], b[1]) - 0.1, max(a[1], b[1]) + 0.90)
 
 
+_ALLEY_SHORTCUT_GAPS = (
+    (-105.1, 20.5, 3.2), (-99.4, 50.0, 2.6), (-116.5, -27.0, 3.2),   # 서쪽 절벽 막다른 길 42·44·46 지름길
+    (-53.8, 54.4, 2.6), (-54.2, 29.0, 2.6), (-57.8, -15.4, 2.6), (-58.0, -33.8, 2.6),  # 서쪽 계곡 34·36·38·40 지름길
+    (29.2, -9.8, 2.6), (26.5, -48.0, 2.6), (40.0, 87.7, 2.6), (-64.0, 110.2, 2.6),     # 동쪽 계곡 48·북쪽 오르막·히나단 156
+)
+
+
 def _near_other_road(x, z, roads, self_idx, pad=1.4):
-    """(x, z)가 자기 도로(self_idx) 외의 다른 도로·계단(특히 접속부)에 가까우면 True."""
+    """(x, z)가 자기 도로(self_idx) 외의 다른 도로·계단(또는 hero_alleys 지름길 접속부)에 가까우면 True."""
+    for gx, gz, gr in _ALLEY_SHORTCUT_GAPS:
+        if (x - gx) ** 2 + (z - gz) ** 2 <= gr * gr:
+            return True
     for idx, rd in enumerate(roads):
         if idx == self_idx: continue
         pts = rd.get("pts") or []

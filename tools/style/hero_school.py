@@ -1474,7 +1474,7 @@ def school_b(b):
     _sch_protruding_sign(48.0, SY2, 191.08, 51, 2, out_z=1.0)                                   # 2F 美術室
     _sch_protruding_sign(48.0, SY3, 191.08, 55, 1, out_z=1.0)                                   # 3F 書道室
     for fy_b in (SY1, SY2, SY3):
-        _sch_drinking_fountain(39.9, 42.3, fy_b, 191.08, out_z=1.0)                             # B동 복도 중앙 水飲み場
+        _sch_drinking_fountain(40.1, 41.8, fy_b, 191.08, out_z=1.0)                             # B동 복도 중앙 水飲み場(양쪽 출입문 39.8/42.5 여유 확보!)
         _sch_hallway_safety(27.0, fy_b, 191.08, out_z=1.0)
     for yy in (SY2, SY3): sbox("metal_light", x0 - 0.07, x0 + 0.07, yy - 0.06, yy + 0.06, 181.5, 185.5, SCH_SASH)
     _parapet(x0, x1, z0, z1, SYR, 1.05)
