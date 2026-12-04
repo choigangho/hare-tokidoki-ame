@@ -53,7 +53,7 @@ def box(m, c, s, r=None, col=(1, 1, 1)):
         vs.append(c + p)
     prim(m, vs, BOXF, col)
 
-ATLAS = {"signh": (4, 16), "signv": (16, 4), "plate": (8, 21), "poster": (8, 5), "hero": (2, 30)}
+ATLAS = {"signh": (4, 16), "signv": (16, 4), "plate": (8, 21), "poster": (8, 5), "hero": (2, 35)}
 def decal(kind, c, w, h, r, idx=None, col=(1, 1, 1)):
     """그림 판(아틀라스) 한 칸을 붙인 얇은 네모. r 의 로컬 +z 가 바깥. 재질 이름 = atlas_<kind>."""
     cols, rows = ATLAS[kind]

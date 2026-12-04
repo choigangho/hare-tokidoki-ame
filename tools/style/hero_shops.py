@@ -55,7 +55,7 @@ def hero_export(B, path):
         ns = [np.array(_hero_frame(b)["front"].n) for b in g["lots"]]
         Q = np.vstack([P] + [P + n * 3.0 for n in ns])
         out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
-    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS, "signals": HERO_SIGNALS, "terrain_cuts": HERO_TERRAIN_CUTS}, open(path, "w"))
+    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS, "signals": HERO_SIGNALS, "terrain_cuts": HERO_TERRAIN_CUTS, "arcade_aaa": HERO_ARCADE_AAA}, open(path, "w"))
 
 
 def _hero_find(b):
