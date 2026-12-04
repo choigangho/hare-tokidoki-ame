@@ -47,6 +47,8 @@ var _roll := 0.0
 var _coyote := 0.0            # 바닥에서 떨어진 직후 점프 유예(s)
 var _jump_buf := 0.0          # 착지 직전 점프 입력 기억(s)
 var _mantle_cd := 0.0         # 턱 짚고 오르기 재사용 대기(s)
+var _idle_t := 0.0            # 호흡·대기 미세 움직임 시계(s)
+var _land_bend := 0.0         # 착지 순간 무릎 굽힘(0..0.14)
 
 # 1인칭 플레이어 몸 노드(걷기 보폭에 맞춰 팔·다리 흔들림 + 그림자)
 var _body: Node3D = null
@@ -213,7 +215,7 @@ func _physics_process(dt: float) -> void:
 		_jump_buf = 0.0
 		_coyote = 0.0
 		jumped = true
-	var y_before := global_position.y
+		footstep.emit(_surface(), true)
 	if not jumped:
 		_step_up(dt, wish)
 	if not is_on_floor() and _mantle_cd <= 0.0 and bot_input == null:
@@ -232,8 +234,11 @@ func _physics_process(dt: float) -> void:
 	var dy := global_position.y - _prev_y
 	if on and absf(dy) > 0.03 and absf(dy) < 1.0 and mode == "walk" and _floor_flat:   # 경사(계단)에선 높이가 고르게 바뀌니 그대로
 		_cam_off -= dy * 0.85
-	if on and not _was_floor and _fall_v < -2.5:                                      # 착지: 무릎이 살짝 굽음
+		if dy > 0.14: footstep.emit(_surface(), false)                                 # 높은 턱을 올라설 때 디딤 소리
+	if on and not _was_floor and _fall_v < -2.4:                                       # 착지: 무릎이 살짝 굽고 착지음!
 		_cam_off -= clampf(-_fall_v * 0.025, 0.0, 0.14) * bob_k
+		_land_bend = clampf(-_fall_v * 0.038, 0.0, 0.14)
+		footstep.emit(_surface(), true)
 	if on: _fall_v = 0.0
 	_was_floor = on
 	_prev_y = global_position.y
@@ -346,6 +351,16 @@ func _build_body() -> void:
 	var m_tie := StandardMaterial3D.new()
 	m_tie.albedo_color = Color(0.45, 0.14, 0.16)
 	m_tie.roughness = 0.8
+	var m_brass := StandardMaterial3D.new()
+	m_brass.albedo_color = Color(0.82, 0.68, 0.30)
+	m_brass.metallic = 0.72
+	m_brass.roughness = 0.35
+	var m_sole := StandardMaterial3D.new()
+	m_sole.albedo_color = Color(0.16, 0.17, 0.20)
+	m_sole.roughness = 0.9
+	var m_sock := StandardMaterial3D.new()
+	m_sock.albedo_color = Color(0.93, 0.93, 0.91)
+	m_sock.roughness = 0.85
 
 	var add_part := func(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, shadow_only := false) -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
@@ -356,72 +371,102 @@ func _build_body() -> void:
 		parent.add_child(mi)
 		return mi
 
-	# 몸통(허리~가슴: 둥근 타원 단면 + 자연스러운 어깨 경사, 윗면이 시야를 가리지 않음)
+	# 몸통(허리~가슴: 둥근 타원 단면 + 블레이저 라펠·금단추·흰 셔츠·와인색 넥타이)
 	_torso = Node3D.new()
 	_torso.position = Vector3(0.0, 0.88, 0.02)
 	_body.add_child(_torso)
 
-	var b_chest := CapsuleMesh.new(); b_chest.radius = 0.125; b_chest.height = 0.44
+	var b_chest := CapsuleMesh.new(); b_chest.radius = 0.12; b_chest.height = 0.44
 	var mi_ch: MeshInstance3D = add_part.call(_torso, b_chest, m_jacket, Vector3(0.0, 0.20, 0.02))
-	mi_ch.scale = Vector3(1.38, 1.0, 0.72)
-	var b_shirt := BoxMesh.new(); b_shirt.size = Vector3(0.11, 0.18, 0.04)
-	add_part.call(_torso, b_shirt, m_shirt, Vector3(0.0, 0.30, -0.075))
-	var b_tie := BoxMesh.new(); b_tie.size = Vector3(0.036, 0.24, 0.03)
-	add_part.call(_torso, b_tie, m_tie, Vector3(0.0, 0.23, -0.088))
-	var b_hips := CapsuleMesh.new(); b_hips.radius = 0.115; b_hips.height = 0.26
+	mi_ch.scale = Vector3(1.32, 1.0, 0.72)
+	var b_shirt := BoxMesh.new(); b_shirt.size = Vector3(0.105, 0.18, 0.036)
+	add_part.call(_torso, b_shirt, m_shirt, Vector3(0.0, 0.30, -0.072))
+	var b_tie := BoxMesh.new(); b_tie.size = Vector3(0.034, 0.24, 0.028)
+	add_part.call(_torso, b_tie, m_tie, Vector3(0.0, 0.23, -0.084))
+	# 블레이저 라펠(좌·우) + 앞 금단추 2개 + 왼가슴 포켓선
+	var b_lapel := BoxMesh.new(); b_lapel.size = Vector3(0.032, 0.20, 0.018)
+	var lp_l: MeshInstance3D = add_part.call(_torso, b_lapel, m_jacket, Vector3(-0.056, 0.28, -0.076))
+	lp_l.rotation.z = deg_to_rad(13.0)
+	var lp_r: MeshInstance3D = add_part.call(_torso, b_lapel, m_jacket, Vector3(0.056, 0.28, -0.076))
+	lp_r.rotation.z = deg_to_rad(-13.0)
+	var b_btn := CylinderMesh.new(); b_btn.top_radius = 0.0085; b_btn.bottom_radius = 0.0085; b_btn.height = 0.008
+	for by: float in [0.14, 0.06]:
+		var btn: MeshInstance3D = add_part.call(_torso, b_btn, m_brass, Vector3(0.012, by, -0.085))
+		btn.rotation.x = deg_to_rad(90.0)
+	var b_pocket := BoxMesh.new(); b_pocket.size = Vector3(0.06, 0.014, 0.01)
+	add_part.call(_torso, b_pocket, m_shirt, Vector3(-0.085, 0.235, -0.078))
+	var b_hips := CapsuleMesh.new(); b_hips.radius = 0.11; b_hips.height = 0.26
 	var mi_hp: MeshInstance3D = add_part.call(_torso, b_hips, m_pants, Vector3(0.0, -0.05, 0.0))
-	mi_hp.scale = Vector3(1.32, 1.0, 0.74)
+	mi_hp.scale = Vector3(1.28, 1.0, 0.74)
 
 	# 그림자 전용 머리·목(1인칭 시야는 가리지 않으면서 햇빛 그림자는 온전한 사람 형태!)
 	var s_head := SphereMesh.new(); s_head.radius = 0.105; s_head.height = 0.23
 	add_part.call(_torso, s_head, m_skin, Vector3(0.0, 0.58, -0.04), true)
 
-	# 왼팔 / 오른팔(어깨 관절)
-	var b_uarm := CapsuleMesh.new(); b_uarm.radius = 0.048; b_uarm.height = 0.54
-	var b_hand := SphereMesh.new(); b_hand.radius = 0.042; b_hand.height = 0.085
-	_arm_l = Node3D.new(); _arm_l.position = Vector3(-0.21, 0.36, 0.0); _torso.add_child(_arm_l)
-	add_part.call(_arm_l, b_uarm, m_jacket, Vector3(0.0, -0.24, -0.02))
+	# 왼팔 / 오른팔(어깨 폭 ±0.19 m로 1m 좁은 골목에서도 자연스러운 비율 + 흰 셔츠 소맷단)
+	var b_uarm := CapsuleMesh.new(); b_uarm.radius = 0.045; b_uarm.height = 0.52
+	var b_cuff := CylinderMesh.new(); b_cuff.top_radius = 0.041; b_cuff.bottom_radius = 0.039; b_cuff.height = 0.036
+	var b_hand := SphereMesh.new(); b_hand.radius = 0.040; b_hand.height = 0.082
+	_arm_l = Node3D.new(); _arm_l.position = Vector3(-0.19, 0.36, 0.0); _torso.add_child(_arm_l)
+	add_part.call(_arm_l, b_uarm, m_jacket, Vector3(0.0, -0.23, -0.02))
+	add_part.call(_arm_l, b_cuff, m_shirt, Vector3(0.0, -0.47, -0.025))
 	add_part.call(_arm_l, b_hand, m_skin, Vector3(0.0, -0.52, -0.03))
-	_arm_r = Node3D.new(); _arm_r.position = Vector3(0.21, 0.36, 0.0); _torso.add_child(_arm_r)
-	add_part.call(_arm_r, b_uarm, m_jacket, Vector3(0.0, -0.24, -0.02))
+	_arm_r = Node3D.new(); _arm_r.position = Vector3(0.19, 0.36, 0.0); _torso.add_child(_arm_r)
+	add_part.call(_arm_r, b_uarm, m_jacket, Vector3(0.0, -0.23, -0.02))
+	add_part.call(_arm_r, b_cuff, m_shirt, Vector3(0.0, -0.47, -0.025))
 	add_part.call(_arm_r, b_hand, m_skin, Vector3(0.0, -0.52, -0.03))
 
-	# 왼다리 / 오른다리(발이 시선 바로 아래 살짝 앞쪽에 놓여 내려다보면 두 운동화가 선명하게 보임)
-	var b_thigh := CapsuleMesh.new(); b_thigh.radius = 0.068; b_thigh.height = 0.44
-	var b_shin := CapsuleMesh.new(); b_shin.radius = 0.054; b_shin.height = 0.42
-	var b_shoe := BoxMesh.new(); b_shoe.size = Vector3(0.11, 0.085, 0.26)
-	var b_stripe := BoxMesh.new(); b_stripe.size = Vector3(0.116, 0.028, 0.14)
+	# 왼다리 / 오른다리(흰 양말·고무 밑창·앞코·신발끈까지 갖춘 학교 운동화)
+	var b_thigh := CapsuleMesh.new(); b_thigh.radius = 0.066; b_thigh.height = 0.44
+	var b_shin := CapsuleMesh.new(); b_shin.radius = 0.052; b_shin.height = 0.39
+	var b_sock := CylinderMesh.new(); b_sock.top_radius = 0.044; b_sock.bottom_radius = 0.042; b_sock.height = 0.055
+	var b_shoe := BoxMesh.new(); b_shoe.size = Vector3(0.106, 0.072, 0.245)
+	var b_sole := BoxMesh.new(); b_sole.size = Vector3(0.112, 0.022, 0.256)
+	var b_toe := SphereMesh.new(); b_toe.radius = 0.052; b_toe.height = 0.066
+	var b_stripe := BoxMesh.new(); b_stripe.size = Vector3(0.112, 0.022, 0.13)
+	var b_lace := BoxMesh.new(); b_lace.size = Vector3(0.056, 0.008, 0.012)
 
-	_leg_l = Node3D.new(); _leg_l.position = Vector3(-0.10, 0.84, -0.03); _body.add_child(_leg_l)
-	add_part.call(_leg_l, b_thigh, m_pants, Vector3(0.0, -0.20, 0.0))
-	_shin_l = Node3D.new(); _shin_l.position = Vector3(0.0, -0.41, 0.0); _leg_l.add_child(_shin_l)
-	add_part.call(_shin_l, b_shin, m_pants, Vector3(0.0, -0.19, 0.0))
-	add_part.call(_shin_l, b_shoe, m_shoe, Vector3(0.0, -0.39, -0.075))
-	add_part.call(_shin_l, b_stripe, m_jacket, Vector3(0.0, -0.39, -0.06))
+	var make_leg := func(lx: float) -> Array[Node3D]:
+		var leg := Node3D.new(); leg.position = Vector3(lx, 0.84, -0.03); _body.add_child(leg)
+		add_part.call(leg, b_thigh, m_pants, Vector3(0.0, -0.20, 0.0))
+		var shin := Node3D.new(); shin.position = Vector3(0.0, -0.41, 0.0); leg.add_child(shin)
+		add_part.call(shin, b_shin, m_pants, Vector3(0.0, -0.18, 0.0))
+		add_part.call(shin, b_sock, m_sock, Vector3(0.0, -0.355, -0.01))
+		add_part.call(shin, b_shoe, m_shoe, Vector3(0.0, -0.382, -0.072))
+		add_part.call(shin, b_sole, m_sole, Vector3(0.0, -0.418, -0.072))
+		var toe_mi: MeshInstance3D = add_part.call(shin, b_toe, m_shoe, Vector3(0.0, -0.388, -0.188))
+		toe_mi.scale = Vector3(1.0, 0.9, 0.68)
+		add_part.call(shin, b_stripe, m_jacket, Vector3(0.0, -0.382, -0.055))
+		for lz: float in [-0.075, -0.105, -0.135]:
+			add_part.call(shin, b_lace, m_jacket, Vector3(0.0, -0.344, lz))
+		return [leg, shin]
 
-	_leg_r = Node3D.new(); _leg_r.position = Vector3(0.10, 0.84, -0.03); _body.add_child(_leg_r)
-	add_part.call(_leg_r, b_thigh, m_pants, Vector3(0.0, -0.20, 0.0))
-	_shin_r = Node3D.new(); _shin_r.position = Vector3(0.0, -0.41, 0.0); _leg_r.add_child(_shin_r)
-	add_part.call(_shin_r, b_shin, m_pants, Vector3(0.0, -0.19, 0.0))
-	add_part.call(_shin_r, b_shoe, m_shoe, Vector3(0.0, -0.39, -0.075))
-	add_part.call(_shin_r, b_stripe, m_jacket, Vector3(0.0, -0.39, -0.06))
+	var ll: Array[Node3D] = make_leg.call(-0.095)
+	_leg_l = ll[0]; _shin_l = ll[1]
+	var lr: Array[Node3D] = make_leg.call(0.095)
+	_leg_r = lr[0]; _shin_r = lr[1]
 
 func _update_body(dt: float, hs: float, on: bool, running: bool) -> void:
 	if _body == null: return
 	# 게임 시야(-85°~+85°)에선 항상 표시, 위에서 내려다보는 디버그 항공샷(-89°)에서만 가림
 	_body.visible = show_body and pitch > deg_to_rad(-86.0)
+	_idle_t += dt
+	_land_bend = lerp(_land_bend, 0.0, 1.0 - exp(-12.0 * dt))
 	var swing_amp := clampf(hs / maxf(walk_speed, 0.1), 0.0, 1.35) * (0.58 if running else 0.42)
 	var s := sin(_phase) * swing_amp
+	var air_k := 0.0 if on else 1.0
 	if not on:
 		s *= 0.25
+	var breath := sin(_idle_t * 2.1) * 0.005 * (1.0 - clampf(hs * 0.4, 0.0, 1.0))
 	var k_anim := 1.0 - exp(-14.0 * dt)
-	_leg_l.rotation.x = lerp(_leg_l.rotation.x, s, k_anim)
-	_leg_r.rotation.x = lerp(_leg_r.rotation.x, -s, k_anim)
-	_shin_l.rotation.x = lerp(_shin_l.rotation.x, -maxf(0.0, s) * 0.85 - (0.35 if not on else 0.0), k_anim)
-	_shin_r.rotation.x = lerp(_shin_r.rotation.x, -maxf(0.0, -s) * 0.85 - (0.25 if not on else 0.0), k_anim)
-	_arm_l.rotation.x = lerp(_arm_l.rotation.x, -s * 0.75, k_anim)
-	_arm_r.rotation.x = lerp(_arm_r.rotation.x, s * 0.75, k_anim)
-	_torso.position.y = 0.92 - absf(sin(_phase)) * 0.025 * swing_amp
+	var knee_land := _land_bend * 2.2
+	_leg_l.rotation.x = lerp(_leg_l.rotation.x, s + air_k * 0.22 + knee_land * 0.45, k_anim)
+	_leg_r.rotation.x = lerp(_leg_r.rotation.x, -s + air_k * 0.14 + knee_land * 0.45, k_anim)
+	_shin_l.rotation.x = lerp(_shin_l.rotation.x, -maxf(0.0, s) * 0.85 - air_k * 0.42 - knee_land, k_anim)
+	_shin_r.rotation.x = lerp(_shin_r.rotation.x, -maxf(0.0, -s) * 0.85 - air_k * 0.30 - knee_land, k_anim)
+	_arm_l.rotation.x = lerp(_arm_l.rotation.x, -s * 0.75 + breath * 4.0, k_anim)
+	_arm_r.rotation.x = lerp(_arm_r.rotation.x, s * 0.75 - breath * 4.0, k_anim)
+	_torso.position.y = 0.90 + breath - absf(sin(_phase)) * 0.025 * swing_amp - _land_bend * 0.75
 
 func _surface() -> String:
 	for i in get_slide_collision_count():                       # 발 밑(위를 보는 면)에 닿은 모양의 바닥 종류
