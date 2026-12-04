@@ -748,8 +748,8 @@ for rd in D["roads"]:
         for (q, tt, ye) in ((P[0], P[0] - P[1], 0), (P[-1], P[-1] - P[-2], -1)):
             tt = tt / (np.linalg.norm(tt) + 1e-9); c = q - tt * 0.35          # 길 끝 안쪽
             if in_bldg(float(c[0]), float(c[1]), 0.1): continue
-            yr = (rd["h"][ye] if rd.get("h") else hg(float(c[0]), float(c[1]))) + RLIFT
-            box("tactile", (float(c[0]), yr, float(c[1])), (0.6, 0.06, min(rd["w"], 3.0) * 0.8), rot(yaw_of(tt[0], tt[1])))
+            yr = hg(float(c[0]), float(c[1])) + 0.03                                 # 지형에 밀착(붕뜸 방지)
+            box("tactile", (float(c[0]), yr, float(c[1])), (0.6, 0.05, min(rd["w"], 3.0) * 0.8), rot(yaw_of(tt[0], tt[1])))
             if len(SAMPLE["tactile"]) < 3: SAMPLE["tactile"].append((float(c[0]), float(c[1])))
     if not rd.get("h"): continue
     P = np.array(rd["pts"], float); hh = np.array(rd["h"], float)
@@ -766,7 +766,7 @@ for rd in D["roads"]:
                 rr = rot(yaw_of(t[0], t[1]))
                 stone = rd.get("name", "").find("石") >= 0 or w <= 2.5
                 up = 1 if lev[k] >= lev[k0] else -1
-                box("riser" if stone else "concrete", (m_[0], top - 0.27, m_[1]), (Ln + 0.04, 0.5, w), rr, tint(0.05))   # 몸통(앞면 = 챌판)
+                box("riser" if stone else "concrete", (m_[0], top - 0.72, m_[1]), (Ln + 0.06, 1.40, w), rr, tint(0.05))  # 비탈 깊이 밀착(계단 붕뜸 완전 차단)
                 npc = max(1, int(round(w / 0.85))) if stone else 1; pw = w / npc; nn = np.array([-t[1], t[0]])
                 mm = np.array(m_) - t * up * 0.02                                            # 디딤판 앞 턱
                 for j in range(npc):
