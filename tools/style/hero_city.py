@@ -183,12 +183,32 @@ def blank_sign(face, u, y, o, w, h, col=(0.95, 0.94, 0.9), frame=(0.3, 0.3, 0.3)
 
 def storefront(face, u0, u1, yb, h=2.4, frame=(0.35, 0.36, 0.38), lit=(1.25, 1.15, 1.0), mullions=3, m="metal_light"):
     uc, w = (u0 + u1) / 2, abs(u1 - u0)
-    fb(face, "interior", uc, yb + h / 2 + 0.05, 0.004, w, h, 0.008, lit)
-    fb(face, "glass", uc, yb + h / 2 + 0.05, 0.02, w - 0.04, h - 0.04, 0.006)
+    # AAA 따뜻한 쇼와 가게 진열창(검은 불투명 유리 대신 따뜻한 shop_glow 배경 + 목재 선반 + 상품 + 펜던트 등 + 투명 glass_clear!)
+    lc = (min(1.0, lit[0] * 0.82), min(1.0, lit[1] * 0.82), min(1.0, lit[2] * 0.80))
+    fb(face, "shop_glow", uc, yb + h / 2 + 0.05, 0.008, w - 0.04, h - 0.04, 0.012, lc)
+    # 목재 진열 선반 2단 + 하부 카운터 + 상부 천장 띠 + 업종별 밀집 상품 + 따뜻한 천장 펜던트 등
+    if w > 1.2 and h > 1.4:
+        rs = random.Random(int(abs(face.c[0] * 31 + face.c[1] * 17)) & 0xFFFF)
+        fb(face, "wood_dark", uc, yb + 0.28, 0.022, w - 0.10, 0.46, 0.032, (0.28, 0.20, 0.14))     # 하부 실내 진열대/카운터
+        fb(face, "wood_dark", uc, yb + h - 0.12, 0.022, w - 0.10, 0.24, 0.032, (0.22, 0.17, 0.13)) # 상부 실내 천장 보
+        for sy in (yb + h * 0.36, yb + h * 0.64):
+            fb(face, "wood_dark", uc, sy, 0.028, w - 0.16, 0.038, 0.044, (0.34, 0.23, 0.15))
+        pal = ((0.76, 0.26, 0.22), (0.26, 0.42, 0.66), (0.86, 0.72, 0.34), (0.30, 0.52, 0.36), (0.84, 0.80, 0.72), (0.58, 0.36, 0.22))
+        ni = max(6, int(w * 3.8))
+        for ki in range(ni):
+            ui = uc - (w - 0.36) * 0.5 + ki * (w - 0.36) / max(1, ni - 1)
+            for row_i, sy_base in enumerate((yb + h * 0.36, yb + h * 0.64)):
+                if (ki + row_i) % 3 == 0: continue
+                ih = rs.uniform(0.14, 0.30); iw = rs.uniform(0.08, 0.17)
+                fb(face, "car_paint" if (ki + row_i) % 2 == 0 else "cloth", ui, sy_base + ih * 0.5 + 0.02, 0.034, iw, ih, 0.036, pal[(ki * 3 + row_i + rs.randint(0, 5)) % len(pal)])
+        for pu in (uc - w * 0.28, uc, uc + w * 0.28):
+            fb(face, "wire", pu, yb + h - 0.22, 0.034, 0.012, 0.22, 0.012)
+            cyl("lantern_gold", face.P(pu, yb + h - 0.36, 0.036), (0, 1, 0), 0.12, 0.085, 0.03, n=8)
+    fb(face, "glass_clear", uc, yb + h / 2 + 0.05, 0.048, w - 0.04, h - 0.04, 0.008)
     for e in range(mullions + 1):
-        fb(face, m, uc - w / 2 + e * w / mullions, yb + h / 2 + 0.05, 0.04, 0.05, h + 0.05, 0.05, frame)
+        fb(face, m, uc - w / 2 + e * w / mullions, yb + h / 2 + 0.05, 0.056, 0.055, h + 0.05, 0.05, frame)
     for yy in (yb + 0.08, yb + h + 0.05):
-        fb(face, m, uc, yy, 0.04, w + 0.05, 0.07, 0.05, frame)
+        fb(face, m, uc, yy, 0.056, w + 0.05, 0.075, 0.05, frame)
 
 
 def _site(b):
@@ -625,7 +645,8 @@ def gap_through(b):
         fe = F[2]                                                                             # 동(큰길) 1층
         if side > 0:
             storefront(fe, -fe.L / 2 + 0.4, fe.L / 2 - 0.4, yb, 2.3, (0.3, 0.3, 0.3), lit=(1.25, 1.1, 0.9))
-            blank_sign(fe, 0, yb + 2.7, 0.12, fe.L - 0.6, 0.6, (0.92, 0.9, 0.84))
+            blank_sign(fe, 0, yb + 2.7, 0.12, fe.L - 0.6, 0.6, (0.94, 0.93, 0.88))
+            decal("signh", fe.P(0, yb + 2.7, 0.165), min(fe.L - 0.8, 2.3), min(fe.L - 0.8, 2.3) / 4, fe.r, 4)
         else:
             fb(fe, "shutter", 0, yb + 1.15, 0.03, fe.L - 0.6, 2.3, 0.05, (0.72, 0.72, 0.7))
             fb(fe, "cloth", 0, yb + 2.5, 0.35, fe.L - 0.3, 0.04, 0.65, (0.3, 0.42, 0.55), rx=0.3)
@@ -844,11 +865,16 @@ ARC_STA = np.array([100.0, -54.0])
 BANNER_COLS = [(0.85, 0.35, 0.45), (0.95, 0.75, 0.3), (0.35, 0.6, 0.75), (0.5, 0.75, 0.45)]
 
 
+HERO_ARCADE_AAA = {}   # Godot 실시간 AAA 연출 좌표(볼류메트릭 광조·회전 사인폴·먼지 입자) → hero_v9z.json
+
+
 def _arc_y(u, hw, ys, rise):
     return ys + rise * (1 - (u / hw) ** 2)
 
 
 def arcade_build(roads):
+    HERO_ARCADE_AAA.clear()
+    HERO_ARCADE_AAA.update({"sunbeams": [], "barber_poles": [], "lanterns": [], "dust_center": None})
     for rd in roads:
         if rd["kind"] != "shotengai": continue
         P = np.array(rd["pts"], float)
@@ -861,25 +887,67 @@ def arcade_build(roads):
             x, z = float(np.interp(s_, cs, P[:, 0])), float(np.interp(s_, cs, P[:, 1]))
             k = min(max(int(np.searchsorted(cs, s_)), 1), len(P) - 1); t = P[k] - P[k - 1]; t = t / np.linalg.norm(t)
             st.append((np.array([x, z]), t, hg(x, z)))
-        print(f"[arcade] L={cs[-1]:.1f} stations={len(st)} y={st[0][2]:.2f}..{st[-1][2]:.2f}")
+        print(f"[arcade] AAA L={cs[-1]:.1f} stations={len(st)} y={st[0][2]:.2f}..{st[-1][2]:.2f}")
         arcade_infill(P, cs, hw)
         us = np.linspace(-hw, hw, NS + 1)
-        # 지붕 판(정거장 사이) + 세로 살
-        for (c0, t0, y0), (c1, t1, y1) in zip(st[:-1], st[1:]):
+        # 1) 아치 지붕 채광판 + 종방향 펄린 리브 + 양옆 청록 빗물 홈통(雨樋) + 바닥 연속 배수 그레이팅(側溝) & 화강석 연석!
+        GUT_C = (0.14, 0.34, 0.30)
+        for seg_i, ((c0, t0, y0), (c1, t1, y1)) in enumerate(zip(st[:-1], st[1:])):
             n0, n1 = np.array([-t0[1], t0[0]]), np.array([-t1[1], t1[0]])
             ys0, ys1 = y0 + 5.6, y1 + 5.6
             vs = []
             for c, n, ys in ((c0, n0, ys0), (c1, n1, ys1)):
                 for u in us: vs.append((float(c[0] + n[0] * u), _arc_y(u, hw, ys, rise), float(c[1] + n[1] * u)))
             m = NS + 1
-            prim("polycarb", vs, [(i, i + 1, m + i + 1, m + i) for i in range(NS)], (0.95, 0.96, 0.92))
+            prim("polycarb", vs, [(i, i + 1, m + i + 1, m + i) for i in range(NS)], (0.96, 0.97, 0.93))
             for u in us[::2]:
                 a = Vector((c0[0] + n0[0] * u, _arc_y(u, hw, ys0, rise) - 0.04, c0[1] + n0[1] * u))
                 b = Vector((c1[0] + n1[0] * u, _arc_y(u, hw, ys1, rise) - 0.04, c1[1] + n1[1] * u))
-                cyl("metal_fine", a, b - a, (b - a).length, 0.025, n=4, col=(0.8, 0.8, 0.76), caps=False)
+                cyl("metal_fine", a, b - a, (b - a).length, 0.028, n=4, col=(0.76, 0.78, 0.74), caps=False)
+            # 양측 처마 빗물 홈통(雨樋) + 아케이드 바닥 양쪽 연속 배수 그레이팅(側溝グレーチング) & 화강석 경계석!
+            for sd in (-1, 1):
+                ga = Vector((c0[0] + n0[0] * sd * hw, ys0 - 0.08, c0[1] + n0[1] * sd * hw))
+                gb = Vector((c1[0] + n1[0] * sd * hw, ys1 - 0.08, c1[1] + n1[1] * sd * hw))
+                cyl("metal_dark", ga, gb - ga, (gb - ga).length, 0.085, n=6, col=GUT_C, caps=False)
+                # 바닥 側溝 그레이팅(도로 중심에서 ±3.28m, 노면 위 밀착)
+                ra = c0 + n0 * sd * (hw - 0.72); rb = c1 + n1 * sd * (hw - 0.72)
+                rm = 0.5 * (ra + rb); dv = rb - ra; L_r = float(np.linalg.norm(dv))
+                ym_g = 0.5 * (y0 + y1) + 0.255
+                rr_g = rot(yaw_of(dv[0], dv[1]))
+                box("metal_dark", (float(rm[0]), ym_g, float(rm[1])), (L_r - 0.04, 0.028, 0.28), rr_g, (0.36, 0.38, 0.40))
+                # 그레이팅 바깥 화강석 테두리 연석
+                ca_ = c0 + n0 * sd * (hw - 0.46); cb_ = c1 + n1 * sd * (hw - 0.46)
+                cm_ = 0.5 * (ca_ + cb_)
+                box("stone_cut", (float(cm_[0]), ym_g + 0.01, float(cm_[1])), (L_r + 0.02, 0.04, 0.22), rr_g, (0.76, 0.75, 0.71))
+                # 중앙 모자이크 석재 산책로 보더 라인(도로 중심 ±1.05m, 일본 아케이드 특유 포장 패턴)
+                la_ = c0 + n0 * sd * 1.05; lb_ = c1 + n1 * sd * 1.05
+                lm_ = 0.5 * (la_ + lb_)
+                box("stone_cut", (float(lm_[0]), ym_g + 0.002, float(lm_[1])), (L_r + 0.02, 0.022, 0.14), rr_g, (0.42, 0.44, 0.46))
+            # 중앙 화강석 마름모 메달리온(3m 간격)
+            cm_d = 0.5 * (c0 + c1); dv_d = c1 - c0
+            ym_d = 0.5 * (y0 + y1) + 0.258
+            box("stone_cut", (float(cm_d[0]), ym_d, float(cm_d[1])), (0.44, 0.020, 0.44), rot(yaw_of(dv_d[0], dv_d[1]) + math.pi / 4), (0.88, 0.84, 0.74))
+            box("stone_cut", (float(cm_d[0]), ym_d + 0.004, float(cm_d[1])), (0.24, 0.020, 0.24), rot(yaw_of(dv_d[0], dv_d[1]) + math.pi / 4), (0.34, 0.46, 0.42))
             q = [c0 - t0 * 0.2 - n0 * (hw + 0.6), c1 + t1 * 0.2 - n1 * (hw + 0.6), c1 + t1 * 0.2 + n1 * (hw + 0.6), c0 - t0 * 0.2 + n0 * (hw + 0.6)]
             ARC_POLYS.append([[float(p[0]), float(p[1])] for p in q])
-        rr = random.Random(1965); PC = (0.82, 0.84, 0.74)
+            # Godot 실시간 볼류메트릭 햇살 광조(God-rays) 배치점 기록(2칸마다 1줄기)
+            if seg_i % 2 == 1 and seg_i < len(st) - 2:
+                cm_b = 0.5 * (c0 + c1); ym_b = 0.5 * (y0 + y1)
+                HERO_ARCADE_AAA["sunbeams"].append({
+                    "pos": [round(float(cm_b[0]), 3), round(float(ym_b + 3.4), 3), round(float(cm_b[1]), 3)],
+                    "yaw": round(float(math.atan2(t0[0], t0[1])), 4),
+                    "h": 6.4,
+                })
+        mid_st = st[len(st) // 2]
+        HERO_ARCADE_AAA["dust_center"] = [round(float(mid_st[0][0]), 2), round(float(mid_st[2] + 3.2), 2), round(float(mid_st[0][1]), 2)]
+
+        # 2) 아치 트러스 기둥 · 화강석 주초/화분대 · 돌출 발광 간판(突き出し看板 24기!) · 글자 현수막 · 고급 쇼와 초롱(提灯)
+        rr = random.Random(1965)
+        PC = (0.80, 0.83, 0.76)       # 복고 아이보리-민트 철골
+        TEAL_A = (0.13, 0.36, 0.31)   # 쇼와 아케이드 시그니처 딥틸
+        GOLD_A = (0.88, 0.74, 0.38)
+        BLADE_GLOWS = ["#ffcf86", "#88f0b8", "#a8c8ff", "#ffaa72", "#ffe08c", "#ff9eb8"]
+        blade_idx = 0
         for k, (c, t, y) in enumerate(st):
             n = np.array([-t[1], t[0]]); ys = y + 5.6
             F = mkface(tuple(c), tuple(t), 2 * hw)                                       # u: 길 가로(±), o: 길 따라
@@ -887,49 +955,173 @@ def arcade_build(roads):
             if k % 2 == 0 or k == len(st) - 1:                                            # 트러스 칸(6 m)
                 for sd in (-1, 1):
                     u = sd * hw * sgn
-                    fb(F, "paint_metal", u, y + ys / 2 - y / 2, 0, 0.22, ys - y, 0.22, PC)                 # 기둥
-                    fb(F, "paint_metal", u, y + 0.05, 0, 0.42, 0.1, 0.42, (0.5, 0.5, 0.48))               # 받침판
-                    fb(F, "paint_metal", u - sd * sgn * 0.35, ys - 0.35, 0, 0.7, 0.08, 0.1, PC, rx=0)      # 까치발
-                    if k % 4 == 0:                                                        # 기둥 스피커
-                        cyl("plastic", F.P(u - sd * sgn * 0.15, ys - 1.2, 0), (-sd * sgn * F.t[0], -0.3, -sd * sgn * F.t[1]), 0.25, 0.06, 0.13, n=10, col=(0.85, 0.85, 0.82))
-                for chord in (0.0, 0.38):                                                 # 아치 트러스: 위 현 + 아래 현 + 사이 살
+                    # 기둥 본체 + 딥틸 장식 띠 + 화강석 주초 받침(타일/석재 몰딩) + 우수관(縦樋)
+                    fb(F, "paint_metal", u, y + (ys - y) * 0.5, 0, 0.24, ys - y, 0.24, PC)
+                    fb(F, "car_paint", u, y + 1.25, 0, 0.27, 0.16, 0.27, TEAL_A)
+                    fb(F, "car_paint", u, ys - 0.18, 0, 0.28, 0.18, 0.28, TEAL_A)
+                    fb(F, "stone_cut", u, y + 0.32, 0, 0.44, 0.64, 0.44, (0.68, 0.67, 0.63))
+                    cyl("metal_dark", F.P(u + sd * sgn * 0.14, y, 0.12), (0, 1, 0), ys - y, 0.036, n=6, col=GUT_C)  # 세로 우수관
+                    # 장식 철골 까치발 + 아치 모서리 거셋 링
+                    fb(F, "paint_metal", u - sd * sgn * 0.42, ys - 0.35, 0, 0.84, 0.09, 0.11, TEAL_A)
+                    fb(F, "paint_metal", u - sd * sgn * 0.24, ys - 0.62, 0, 0.48, 0.07, 0.09, GOLD_A)
+                    # 기둥 하부 나무/타일 미니 화분 칼라(꽃피는 제라늄/수국 + 自転車/防犯 기둥 표지!)
+                    if 0 < k < len(st) - 1:
+                        pu = u - sd * sgn * 0.32
+                        fb(F, "wood_dark", pu, y + 0.38, 0, 0.36, 0.34, 0.48, (0.42, 0.28, 0.18))
+                        blob("leaf", F.P(pu, y + 0.64, 0), (0.20, 0.16, 0.24), sub=1, col=(0.24, 0.50, 0.26))
+                        fc_p = ((0.90, 0.28, 0.32), (0.44, 0.62, 0.90), (0.96, 0.72, 0.20), (0.86, 0.46, 0.70))[(k + (1 if sd > 0 else 0)) % 4]
+                        blob("cloth", F.P(pu, y + 0.76, 0.06), (0.11, 0.10, 0.11), sub=1, col=fc_p)
+                        blob("cloth", F.P(pu, y + 0.74, -0.08), (0.10, 0.09, 0.10), sub=1, col=fc_p)
+                        # 기둥에 붙인 소형 안전/상점가 문장(すずらん通り / 自転車は押して通行 / 防犯カメラ)
+                        p_sub = (1, 3, 2)[(k // 2 + (1 if sd > 0 else 0)) % 3]
+                        dsub(F.P(u, y + 2.05, 0.132), 0.34, 0.34, rot(F.yaw), 69, p_sub)
+                        dsub(F.P(u, y + 2.05, -0.132), 0.34, 0.34, rot(F.yaw + math.pi), 69, p_sub)
+                    if k % 4 == 0:                                                        # 기둥 안내방송 스피커
+                        cyl("plastic", F.P(u - sd * sgn * 0.18, ys - 1.05, 0), (-sd * sgn * F.t[0], -0.3, -sd * sgn * F.t[1]), 0.26, 0.06, 0.14, n=10, col=(0.86, 0.86, 0.82))
+                # 아치 트러스: 위 현 + 아래 현 + 사이 살
+                for chord in (0.0, 0.40):
                     pts = [Vector(F.P(u * sgn, _arc_y(u, hw, ys, rise) - 0.08 - chord * (1 - abs(u) / hw * 0.6), 0)) for u in us]
-                    for a, b in zip(pts[:-1], pts[1:]): cyl("paint_metal", a, b - a, (b - a).length, 0.035, n=6, col=PC, caps=False)
+                    for a, b in zip(pts[:-1], pts[1:]): cyl("paint_metal", a, b - a, (b - a).length, 0.038, n=6, col=PC, caps=False)
                     if chord: low = pts
                     else: up = pts
                 for i in range(1, NS):
                     a, b = up[i], low[i + (1 if i % 2 else -1)]
-                    cyl("paint_metal", a, b - a, (b - a).length, 0.02, n=4, col=PC, caps=False)
-                ya = ys + rise - 0.5                                                      # 형광등 상자(매달림)
-                for e in (-1, 1): fb(F, "wire", e * 0.5, ya - 0.35, 0, 0.01, 0.7, 0.01)
-                fb(F, "metal_light", 0, ya - 0.72, 0, 1.3, 0.08, 0.18, (0.9, 0.9, 0.88))
-                fb(F, "lamp", 0, ya - 0.78, 0, 1.2, 0.03, 0.1, (1.4, 1.38, 1.3))
-                if k % 4 == 0: HERO_LIGHTS.append(dict(pos=list(F.P(0, ya - 1.0, 0)), color="#fff2dc", range=8.0, energy=0.55, shadow=False))
-                for e in (-1, 1):                                                         # 늘어뜨린 현수막(글자 없음)
-                    u = e * 2.3 * sgn; col = BANNER_COLS[(k // 2 + (e > 0)) % len(BANNER_COLS)]
-                    yb_ = _arc_y(2.3, hw, ys, rise) - 0.5
-                    fb(F, "metal_fine", u, yb_ + 0.02, 0, 0.6, 0.03, 0.03, (0.6, 0.6, 0.6))
-                    fb(F, "cloth", u, yb_ - 0.6, 0, 0.55, 1.2, 0.01, col)
-                    fb(F, "cloth", u, yb_ - 0.6, 0.006, 0.4, 0.06, 0.005, (0.97, 0.96, 0.92))      # 흰 띠
-            if k < len(st) - 1:                                                           # 양옆 초롱 줄(기둥 사이 늘어짐)
+                    cyl("paint_metal", a, b - a, (b - a).length, 0.022, n=4, col=PC, caps=False)
+                # 중앙 천장 레트로 현수 형광등 기구(케이지 + 따뜻한 빛)
+                ya = ys + rise - 0.48
+                for e in (-1, 1): fb(F, "wire", e * 0.52, ya - 0.35, 0, 0.012, 0.70, 0.012)
+                fb(F, "car_paint", 0, ya - 0.70, 0, 1.42, 0.10, 0.22, TEAL_A)
+                fb(F, "lamp", 0, ya - 0.77, 0, 1.32, 0.04, 0.14, (1.45, 1.38, 1.24))
+                if k % 4 == 0 and 0 < k < len(st) - 1:
+                    HERO_LIGHTS.append(dict(pos=list(F.P(0, ya - 1.05, 0)), color="#ffe8c4", range=13.0, energy=0.82, shadow=False))
+                # 양면 인쇄된 천장 세로 현수막(65[0..3]: 朝霧商店街 · 大売出し · 夏祭り · 歓迎一番街!)
+                if 0 < k < len(st) - 1:
+                    for e in (-1, 1):
+                        u_b = e * 2.15 * sgn
+                        yb_ = _arc_y(2.15, hw, ys, rise) - 0.45
+                        b_sub = (k // 2 + (1 if e > 0 else 0)) % 4
+                        fb(F, "wood_dark", u_b, yb_ + 0.02, 0, 0.76, 0.04, 0.04, (0.34, 0.24, 0.16))
+                        fb(F, "wood_dark", u_b, yb_ - 1.12, 0, 0.76, 0.04, 0.04, (0.34, 0.24, 0.16))
+                        fb(F, "cloth", u_b, yb_ - 0.55, 0, 0.70, 1.10, 0.014, (0.96, 0.94, 0.88))
+                        dsub(F.P(u_b, yb_ - 0.55, 0.012), 0.68, 1.06, rot(F.yaw), 65, b_sub)
+                        dsub(F.P(u_b, yb_ - 0.55, -0.012), 0.68, 1.06, rot(F.yaw + math.pi), 65, b_sub)
+            # 3) 리듬감 넘치는 일본 아케이드 돌출 발광 간판 숲(突き出し看板, 12종 업종 × 양측 24기!)
+            if 0 < k < len(st) - 1:
+                for sd in (-1, 1):
+                    if (k + (1 if sd > 0 else 0)) % 1 == 0:
+                        u_col = sd * hw * sgn
+                        u_in = u_col - sd * sgn * 0.62
+                        yb_s = y + 3.25 + ((k * 3 + (1 if sd > 0 else 0)) % 3) * 0.38     # 높낮이 리듬 변주(3.25~4.01m)!
+                        bh_s = 1.05 if (blade_idx % 2 == 0) else 0.82
+                        bw_s = 0.62
+                        cell_b = 62 + (blade_idx // 4) % 3; sub_b = blade_idx % 4
+                        # 강철 2단 벽면 브래킷 + 발광 아크릴 간판 박스 + 양면 인쇄 데칼!
+                        for dy_br in (-bh_s * 0.34, bh_s * 0.34):
+                            fb(F, "metal_dark", u_col - sd * sgn * 0.30, yb_s + dy_br, 0, 0.62, 0.036, 0.036, (0.24, 0.26, 0.28))
+                        fb(F, "metal_dark", u_in, yb_s, 0, bw_s + 0.06, bh_s + 0.06, 0.12, (0.22, 0.24, 0.26))
+                        fb(F, "lamp", u_in, yb_s, 0, bw_s, bh_s, 0.135, (1.15, 1.12, 1.05))  # 은은한 아크릴 발광 테두리
+                        dsub(F.P(u_in, yb_s, 0.074), bw_s - 0.02, bh_s - 0.02, rot(F.yaw), cell_b, sub_b)
+                        dsub(F.P(u_in, yb_s, -0.074), bw_s - 0.02, bh_s - 0.02, rot(F.yaw + math.pi), cell_b, sub_b)
+                        if blade_idx % 6 == 0:
+                            HERO_LIGHTS.append(dict(pos=list(F.P(u_in, yb_s - 0.3, 0)), color=BLADE_GLOWS[blade_idx % len(BLADE_GLOWS)], range=7.5, energy=0.58, shadow=False))
+                        blade_idx += 1
+            # 4) 양옆 고급 쇼와 종이 초롱 줄(提灯: 나무 위·아래 갓 + 발광 붉은/크림 몸통 + 술)
+            if k < len(st) - 1:
                 c1, t1, y1 = st[k + 1]; n1 = np.array([-t1[1], t1[0]])
                 for sd in (-1, 1):
-                    p0 = np.array([c[0] + n[0] * sd * (hw - 0.4), y + 4.3, c[1] + n[1] * sd * (hw - 0.4)])
-                    p1 = np.array([c1[0] + n1[0] * sd * (hw - 0.4), y1 + 4.3, c1[1] + n1[1] * sd * (hw - 0.4)])
-                    cable(p0, p1, 0.25, 0.006, n=6)
+                    p0 = np.array([c[0] + n[0] * sd * (hw - 0.42), y + 4.45, c[1] + n[1] * sd * (hw - 0.42)])
+                    p1 = np.array([c1[0] + n1[0] * sd * (hw - 0.42), y1 + 4.45, c1[1] + n1[1] * sd * (hw - 0.42)])
+                    cable(p0, p1, 0.24, 0.007, n=6)
                     for j in range(1, 4):
-                        tt = j / 4; q = p0 + (p1 - p0) * tt; q[1] -= 0.25 * 4 * tt * (1 - tt) + 0.18
-                        cyl("lamp", tuple(q), (0, 1, 0), 0.22, 0.09, n=8, col=(1.2, 0.3, 0.22) if (j + k) % 2 else (1.2, 1.15, 1.05))
-        # 양 끝 입구 문 간판: 기둥 위 가로 판(빈 판 + 테두리 + 전구 줄)
-        for c, t, y in (st[0], st[-1]):
+                        tt = j / 4; q = p0 + (p1 - p0) * tt; q[1] -= 0.24 * 4 * tt * (1 - tt) + 0.24
+                        is_red = (j + k) % 2 == 0
+                        cyl("lantern_red" if is_red else "lantern_gold", tuple(q), (0, 1, 0), 0.28, 0.115, n=10, col=(1.0, 1.0, 1.0))
+                        cyl("wood_dark", (q[0], q[1] + 0.27, q[2]), (0, 1, 0), 0.032, 0.082, n=8, col=(0.16, 0.12, 0.10))  # 위 갓
+                        cyl("wood_dark", (q[0], q[1] - 0.028, q[2]), (0, 1, 0), 0.032, 0.082, n=8, col=(0.16, 0.12, 0.10)) # 아래 갓
+                        cyl("metal_dark", (q[0], q[1] - 0.12, q[2]), (0, 1, 0), 0.10, 0.013, n=5, col=(0.18, 0.16, 0.16)) # 아래 술
+                        if j == 2 and k % 3 == 0:
+                            HERO_ARCADE_AAA["lanterns"].append([round(float(q[0]), 2), round(float(q[1]), 2), round(float(q[2]), 2)])
+
+        # 5) 양 끝 웅장한 쇼와 아르데코 입구 문 아치(朝霧駅前商店街 / いらっしゃいませ あさぎり一番街 + 매달린 양면 아케이드 시계 + 전구 줄!)
+        for gate_i, (c, t, y) in enumerate((st[0], st[-1])):
             F = mkface(tuple(c), tuple(t), 2 * hw); ys = y + 5.6
-            fb(F, "paint_metal", 0, ys + 0.55, 0, 2 * hw + 0.4, 1.3, 0.25, PC)
-            fb(F, "sign", 0, ys + 0.55, 0.13, 2 * hw - 1.4, 0.8, 0.02, (0.96, 0.93, 0.85))
-            fb(F, "sign", 0, ys + 0.55, -0.13, 2 * hw - 1.4, 0.8, 0.02, (0.96, 0.93, 0.85))
-            for e in range(15):
-                u = -hw - 0.05 + e * (2 * hw + 0.1) / 14
-                for oo in (0.14, -0.14):
-                    for yy in (ys - 0.05, ys + 1.15): cyl("lamp", F.P(u, yy, oo), (0, 0, 1), 0.02, 0.035, n=6, col=(1.4, 1.2, 0.8))
+            out_s = -1.0 if gate_i == 0 else 1.0                                          # st[0] 바깥=-o(역쪽), st[-1] 바깥=+o(숙바쪽)
+            # 딥틸 본체 + 금색 몰딩 테두리 + 상단 계단식 왕관 장식
+            fb(F, "car_paint", 0, ys + 0.62, 0, 2 * hw + 0.55, 1.48, 0.34, TEAL_A)
+            fb(F, "car_paint", 0, ys + 1.46, 0, 2 * hw - 1.2, 0.26, 0.30, GOLD_A)
+            fb(F, "car_paint", 0, ys + 1.66, 0, 2 * hw - 3.0, 0.18, 0.26, TEAL_A)
+            # 바깥면 대형 朝霧駅前商店街(cell 60) + 안쪽면 いらっしゃいませ あさぎり一番街(cell 61)!
+            r_out = rot(F.yaw if out_s > 0 else F.yaw + math.pi)
+            r_in = rot(F.yaw + math.pi if out_s > 0 else F.yaw)
+            decal("hero", F.P(0, ys + 0.62, out_s * 0.182), 2 * hw - 0.8, 1.26, r_out, 60)
+            decal("hero", F.P(0, ys + 0.62, -out_s * 0.182), 2 * hw - 0.8, 1.26, r_in, 61)
+            # 입구 아치 중앙에 황동 봉으로 매달린 양면 쇼와 아케이드 시계(cell 69[0])!
+            fb(F, "metal_dark", -0.22, ys - 0.32, 0, 0.035, 0.45, 0.035, GOLD_A)
+            fb(F, "metal_dark", 0.22, ys - 0.32, 0, 0.035, 0.45, 0.035, GOLD_A)
+            cyl("car_paint", F.P(0, ys - 0.66, -0.09), (F.n[0], 0, F.n[1]), 0.18, 0.44, n=18, col=TEAL_A)
+            ddisc(F.P(0, ys - 0.66, 0.098), 0.39, rot(F.yaw), 69, 0)
+            ddisc(F.P(0, ys - 0.66, -0.098), 0.39, rot(F.yaw + math.pi), 69, 0)
+            # 상·하단 따뜻한 마키 전구 줄(20구) + 입구 조명
+            for e in range(19):
+                u_m = -hw - 0.10 + e * (2 * hw + 0.20) / 18
+                for oo in (0.19, -0.19):
+                    for yy in (ys - 0.08, ys + 1.32):
+                        cyl("lamp", F.P(u_m, yy, oo), (F.n[0], 0, F.n[1]), 0.025, 0.042, n=6, col=(1.55, 1.32, 0.82))
+            HERO_LIGHTS.append(dict(pos=list(F.P(0, ys - 0.2, out_s * 0.9)), color="#ffd690", range=12.0, energy=1.15, shadow=False))
+
+        # 6) AAA 히어로 거리 가구 & 생활 랜드마크(중앙 6.5m 보행 통로 100% 개방, 기둥 옆 틈새에만 정밀 배치!)
+        # (a) 공중전화 부스 다음 칸(st[2], u = +hw - 0.46, 본두부점 카운터 간섭 0!): 조명 달린 아케이드 종합 안내도(66) + 이벤트 포스터 진열장(67)!
+        if len(st) >= 8:
+            c1, t1, y1 = st[1]; F1 = mkface(tuple(c1), tuple(t1), 2 * hw)
+            c2, t2, y2 = st[2]; F2 = mkface(tuple(c2), tuple(t2), 2 * hw)
+            u_k = hw - 0.44
+            fb(F2, "car_paint", u_k, y2 + 1.15, 0.85, 0.16, 2.20, 1.55, TEAL_A)
+            fb(F2, "car_paint", u_k, y2 + 2.28, 0.85, 0.28, 0.12, 1.65, GOLD_A)
+            decal("hero", F2.P(u_k - 0.088, y2 + 1.58, 0.85), 1.44, 0.52, rot(F2.yaw - math.pi / 2), 66)  # 商店街ご案内マップ!
+            decal("hero", F2.P(u_k - 0.088, y2 + 0.96, 0.85), 1.44, 0.56, rot(F2.yaw - math.pi / 2), 67)  # 이벤트 포스터 3연작!
+            HERO_LIGHTS.append(dict(pos=list(F2.P(u_k - 0.45, y2 + 2.0, 0.85)), color="#fff0d0", range=5.5, energy=0.75, shadow=False))
+            hcol(F2, u_k - 0.10, u_k + 0.10, 0.05, 1.65, y2, y2 + 2.3)
+
+            # (b) 반대편(u = +3.45, st[1]): 레트로 유리·붉은 테두리 공중전화 부스(公衆電話ボックス, 내부 녹색 전화기+조명!)
+            u_p = hw - 0.50
+            fb(F1, "car_paint", u_p, y1 + 0.10, 0.85, 0.88, 0.16, 0.88, (0.72, 0.72, 0.70))
+            fb(F1, "car_paint", u_p, y1 + 2.26, 0.85, 0.94, 0.22, 0.94, (0.82, 0.18, 0.16))  # 붉은 지붕띠
+            decal("hero", F1.P(u_p - 0.478, y1 + 2.26, 0.85), 0.82, 0.20, rot(F1.yaw - math.pi / 2), 19)  # 公衆電話!
+            for du_p in (-0.42, 0.42):
+                for do_p in (0.43, 1.27):
+                    fb(F1, "car_paint", u_p + du_p, y1 + 1.18, do_p, 0.05, 2.08, 0.05, (0.82, 0.18, 0.16))
+            fb(F1, "glass_clear", u_p + 0.42, y1 + 1.18, 0.85, 0.02, 1.98, 0.80)
+            fb(F1, "glass_clear", u_p, y1 + 1.18, 0.43, 0.80, 1.98, 0.02)
+            fb(F1, "glass_clear", u_p, y1 + 1.18, 1.27, 0.80, 1.98, 0.02)
+            fb(F1, "wood", u_p + 0.18, y1 + 0.92, 0.85, 0.42, 0.05, 0.65, (0.58, 0.46, 0.30))   # 전화번호부 선반
+            fb(F1, "car_paint", u_p + 0.24, y1 + 1.28, 0.85, 0.24, 0.36, 0.28, (0.14, 0.56, 0.28))  # 녹색 공중전화 본체!
+            fb(F1, "lamp", u_p, y1 + 2.12, 0.85, 0.42, 0.04, 0.42, (1.1, 1.25, 1.05))
+            HERO_LIGHTS.append(dict(pos=list(F1.P(u_p, y1 + 1.95, 0.85)), color="#e0ffe8", range=4.5, energy=0.65, shadow=False))
+            hcol(F1, u_p - 0.46, u_p + 0.46, 0.39, 1.31, y1, y1 + 2.35)
+
+            # (c) 아케이드 중간 기둥(st[4], st[8]): 삼나무·주철 휴식 벤치 2조 + 3구 분리수거함 + 회전 이발소 사인폴(理容サインポール)!
+            for b_st, b_sd in ((4, -1), (8, 1)):
+                cb, tb, yb_s = st[b_st]; Fb = mkface(tuple(cb), tuple(tb), 2 * hw)
+                ub = b_sd * (hw - 0.46)
+                fb(Fb, "wood", ub, yb_s + 0.44, 0.95, 0.46, 0.06, 1.55, (0.60, 0.44, 0.26))
+                fb(Fb, "wood", ub + b_sd * 0.20, yb_s + 0.78, 0.95, 0.05, 0.34, 1.55, (0.60, 0.44, 0.26))
+                for dob in (0.32, 1.58):
+                    fb(Fb, "metal_dark", ub, yb_s + 0.24, dob, 0.44, 0.44, 0.06, (0.20, 0.22, 0.24))
+                hcol(Fb, ub - 0.26, ub + 0.26, 0.16, 1.74, yb_s, yb_s + 0.85)
+                # 벤치 옆 3구 스테인리스 거리 분리수거함
+                for ti_, tc_ in enumerate(((0.82, 0.24, 0.20), (0.22, 0.46, 0.76), (0.26, 0.58, 0.34))):
+                    fb(Fb, "metal_light", ub, yb_s + 0.38, -0.55 - ti_ * 0.38, 0.34, 0.72, 0.32, (0.86, 0.88, 0.88))
+                    fb(Fb, "car_paint", ub, yb_s + 0.76, -0.55 - ti_ * 0.38, 0.36, 0.06, 0.34, tc_)
+            # 이발소 회전 사인폴(st[6] 기둥 브래킷, Godot 에서 실시간 회전!)
+            c6, t6, y6 = st[6]; F6 = mkface(tuple(c6), tuple(t6), 2 * hw)
+            bp_pos = F6.P(-hw + 0.46, y6 + 1.55, 0.30)
+            fb(F6, "metal_light", -hw + 0.22, y6 + 2.02, 0.30, 0.48, 0.04, 0.04, (0.82, 0.84, 0.86))
+            fb(F6, "metal_light", -hw + 0.22, y6 + 1.08, 0.30, 0.48, 0.04, 0.04, (0.82, 0.84, 0.86))
+            cyl("metal_light", (bp_pos[0], y6 + 2.00, bp_pos[2]), (0, 1, 0), 0.14, 0.12, 0.04, n=12, col=(0.86, 0.88, 0.90))
+            cyl("metal_light", (bp_pos[0], y6 + 0.98, bp_pos[2]), (0, 1, 0), 0.14, 0.04, 0.12, n=12, col=(0.86, 0.88, 0.90))
+            HERO_ARCADE_AAA["barber_poles"].append([round(float(bp_pos[0]), 3), round(float(bp_pos[1]), 3), round(float(bp_pos[2]), 3)])
+            HERO_LIGHTS.append(dict(pos=[float(bp_pos[0]), float(bp_pos[1]), float(bp_pos[2])], color="#dceeff", range=4.5, energy=0.60, shadow=False))
+        print(f"[arcade] AAA props built: blades={blade_idx}, sunbeams={len(HERO_ARCADE_AAA['sunbeams'])}, barber={len(HERO_ARCADE_AAA['barber_poles'])}")
 
 
 
@@ -1002,6 +1194,8 @@ def arcade_infill(P, cs, hw):
             F = mkface((float(m[0]), float(m[1])), (float(n[0]), float(n[1])), L)
             kind = kinds[ki % len(kinds)]; ki += 1
             yb = hg(*m) + 0.08
+            if not _hero_find(b):
+                _aaa_showcase(F, min(L - 0.4, 5.4), yb, kind, rr, overlay=True)
             shop_display(F, min(L - 0.6, 5.0), yb, kind, rr)
             for e in (-1, 1):                                                                  # 맥주 상자·화분 한두 개
                 if rr.random() < 0.6:
@@ -1028,16 +1222,67 @@ def infill_shop(F, W, D, y0, gmin, kind, idx, rr):
     fb(F, "metal_dark", 0, yb + 2.95, 0.14, W - 0.1, 0.62, 0.08, (0.3, 0.3, 0.3))
     decal("signh", F.P(0, yb + 2.95, 0.185), min(W - 0.4, 3.2), min(W - 0.4, 3.2) / 4, F.r, idx)
     open_front = kind in ("fish", "tofu", "hard", "diner")
-    if open_front:                                                                             # 문 활짝: 안 밝게 + 위 말아 올린 셔터 상자
+    if open_front:                                                                             # 문 활짝: 안 밝게 + 위 말아 올린 셔터 상자 + 4폭 노렌(暖簾)!
         fb(F, "plaster", 0, yb + 1.25, 0.03, W - 0.3, 2.5, 0.02, (0.88, 0.86, 0.8))            # 밝은 안벽
         for j in range(3): fb(F, "wood", 0, yb + 0.6 + j * 0.55, 0.12, W - 0.6, 0.04, 0.18, (0.55, 0.45, 0.33))   # 안 선반
         fb(F, "lamp", 0, yb + 2.3, 0.2, W - 0.8, 0.05, 0.08, (1.0, 1.0, 0.95))                 # 형광등
         fb(F, "shutter", 0, yb + 2.5, 0.05, W - 0.2, 0.22, 0.2, (0.7, 0.7, 0.68))
+        noren_col = {"fish": (0.14, 0.28, 0.52), "tofu": (0.92, 0.90, 0.84), "diner": (0.76, 0.22, 0.18)}.get(kind, (0.24, 0.36, 0.28))
+        n_nr = max(3, int((W - 0.4) / 0.72)); nw = (W - 0.5) / n_nr
+        for kn in range(n_nr):
+            un = -(W - 0.5) * 0.5 + (kn + 0.5) * nw
+            fb(F, "cloth", un, yb + 2.12, 0.18, nw - 0.06, 0.58, 0.015, noren_col)             # 4폭 노렌(暖簾)
         for e in (-1, 1): fb(F, "plaster_grey", e * (W / 2 - 0.08), yb + 1.25, 0.06, 0.16, 2.5, 0.12, (0.6, 0.6, 0.58))
     else:
-        storefront(F, -W / 2 + 0.2, W / 2 - 0.2, yb, 2.4, (0.3, 0.3, 0.32), lit=(1.3, 1.2, 1.05))
-    fb(F, "cloth", 0, yb + 2.55, 0.45, W - 0.2, 0.03, 0.8, rr.choice(AWN_COLS), rx=0.3)          # 짧은 천 차양
+        _aaa_showcase(F, W - 0.35, yb, kind, rr, overlay=False)
+    # 2색 줄무늬 쇼와 캔버스 차양(テント庇) + 좌·우 금속 크랭크 암!
+    awn_c1 = rr.choice(((0.74, 0.22, 0.18), (0.16, 0.40, 0.30), (0.18, 0.30, 0.54), (0.78, 0.48, 0.16)))
+    n_st = max(4, int(W / 0.55)); sw_a = (W - 0.2) / n_st
+    for ks in range(n_st):
+        us_a = -(W - 0.2) * 0.5 + (ks + 0.5) * sw_a
+        fb(F, "cloth", us_a, yb + 2.58, 0.44, sw_a + 0.005, 0.032, 0.78, awn_c1 if ks % 2 == 0 else (0.95, 0.92, 0.84), rx=0.3)
+    for ea in (-1, 1):
+        fb(F, "metal_dark", ea * (W * 0.46), yb + 2.40, 0.42, 0.035, 0.035, 0.76, (0.30, 0.32, 0.34), rx=0.3)
     shop_display(F, W, yb, kind, rr)
+
+
+def _aaa_showcase(F, W, yb, kind, rr, overlay=False):
+    """따뜻한 내부 조명이 비치는 AAA 쇼와 가게 진열창(ショーウィンドウ): 검은 유리 대신 발광 배경+목재 선반+상품+유리+목재 살."""
+    o0 = 0.07 if overlay else 0.02
+    h_w = 1.92; y0_w = yb + 0.52
+    # 1) 따뜻한 내부 조명 배경(shop_glow) + 상단 펜던트 등기구
+    tint_bg = {"cafe": (1.0, 0.90, 0.72), "books": (0.98, 0.92, 0.78), "pharm": (0.92, 0.98, 0.94),
+               "clothes": (1.0, 0.94, 0.88), "sweets": (1.0, 0.92, 0.80), "clock": (0.96, 0.94, 0.86),
+               "elec": (0.90, 0.95, 1.0)}.get(kind, (0.98, 0.92, 0.80))
+    fb(F, "shop_glow", 0, y0_w + h_w * 0.5, o0, W - 0.14, h_w - 0.08, 0.025, tint_bg)
+    # 2) 목재 진열 선반 2단 + 업종별 알록달록 실내 상품 실루엣 + 따뜻한 천장 펜던트 등 2기
+    for sy in (y0_w + 0.55, y0_w + 1.18):
+        fb(F, "wood_dark", 0, sy, o0 + 0.04, W - 0.24, 0.035, 0.09, (0.40, 0.28, 0.18))
+    n_it = max(4, int(W * 2.4))
+    pal = ((0.84, 0.26, 0.22), (0.24, 0.44, 0.74), (0.94, 0.78, 0.30), (0.28, 0.58, 0.38), (0.92, 0.88, 0.82), (0.68, 0.40, 0.24))
+    for k_i in range(n_it):
+        ui = -(W - 0.55) * 0.5 + k_i * (W - 0.55) / max(1, n_it - 1)
+        sy = y0_w + (0.72 if k_i % 2 == 0 else 1.33)
+        ih = rr.uniform(0.16, 0.32); iw = rr.uniform(0.10, 0.22)
+        fb(F, "car_paint" if kind in ("elec", "clock", "pharm") else "cloth", ui, sy, o0 + 0.055, iw, ih, 0.06, pal[(k_i + len(kind)) % len(pal)])
+    for pl_u in (-W * 0.26, W * 0.26):
+        cyl("lantern_gold", F.P(pl_u, y0_w + h_w - 0.26, o0 + 0.06), (0, 1, 0), 0.12, 0.08, 0.03, n=8)
+    # 3) 외곽 목재 창틀 + 격자 살 + 투명 유리(glass_clear) + 하부 우드 허리판
+    fb(F, "wood_dark", 0, yb + 0.26, o0 + 0.04, W, 0.52, 0.08, (0.34, 0.24, 0.16))
+    fb(F, "glass_clear", 0, y0_w + h_w * 0.5, o0 + 0.10, W - 0.10, h_w - 0.04, 0.01)
+    mulls = max(3, int(W / 1.15))
+    for em in range(mulls + 1):
+        um = -W * 0.5 + em * W / mulls
+        fb(F, "wood_dark", um, y0_w + h_w * 0.5, o0 + 0.11, 0.065, h_w + 0.04, 0.06, (0.30, 0.20, 0.14))
+    for yy_f in (y0_w, y0_w + h_w):
+        fb(F, "wood_dark", 0, yy_f, o0 + 0.11, W + 0.04, 0.075, 0.07, (0.30, 0.20, 0.14))
+    # 4) 상단 짧은 장식 노렌 또는 줄무늬 처마 + 은은한 진열창 쏟아짐 조명
+    if overlay:
+        awn_c = rr.choice(((0.16, 0.38, 0.30), (0.72, 0.24, 0.20), (0.20, 0.30, 0.52), (0.64, 0.42, 0.18)))
+        n_s2 = max(4, int(W / 0.6)); sw2 = W / n_s2
+        for ks in range(n_s2):
+            us2 = -W * 0.5 + (ks + 0.5) * sw2
+            fb(F, "cloth", us2, yb + 2.52, o0 + 0.32, sw2 + 0.005, 0.03, 0.58, awn_c if ks % 2 == 0 else (0.95, 0.92, 0.84), rx=0.28)
 
 
 def shop_display(F, W, yb, kind, rr):
@@ -1082,7 +1327,10 @@ def shop_display(F, W, yb, kind, rr):
         fb(F, "wood_dark", 0.7 - W / 4, yg + 0.55, 0.45, 0.9, 1.1, 0.4, (0.4, 0.3, 0.22))              # 견본 진열장
         fb(F, "glass_clear", 0.7 - W / 4, yg + 0.85, 0.66, 0.85, 0.5, 0.01)
         for m_ in range(4): blob("plastic", F.P(0.4 - W / 4 + m_ * 0.2, yg + 0.75, 0.45), (0.07, 0.04, 0.07), sub=1, col=rr.choice(((0.9, 0.7, 0.35), (0.85, 0.3, 0.2), (0.95, 0.9, 0.8))))
-        fb(F, "wood", W / 2 - 0.7, yg + 0.45, 0.8, 0.45, 0.9, 0.04, (0.3, 0.3, 0.28), rx=0.18)          # 세움 칠판
+        ch_p = F.P(W / 2 - 0.7, yg + 0.48, 0.82)
+        r_ch = rot(F.yaw + 0.42)
+        box("wood", ch_p, (0.62, 0.94, 0.05), r_ch, (0.58, 0.42, 0.26))                                  # A형 세움 칠판 메뉴(행인 쪽 24° 기울임!)
+        decal("hero", (ch_p[0] + math.sin(F.yaw + 0.42) * 0.032, yg + 0.58, ch_p[2] + math.cos(F.yaw + 0.42) * 0.032), 0.56, 0.42, r_ch, 68)
         cyl("pot", F.P(-W / 2 + 0.4, yg, 0.4), (0, 1, 0), 0.4, 0.2, n=10, col=(0.6, 0.4, 0.3))
         blob("leaf", F.P(-W / 2 + 0.4, yg + 0.7, 0.4), (0.3, 0.35, 0.3), sub=1, col=(0.45, 0.6, 0.35))
         hcol(F, 0.2 - W / 4, 1.2 - W / 4, 0.2, 0.7, yg, yg + 1.1)
