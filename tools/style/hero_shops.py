@@ -55,7 +55,7 @@ def hero_export(B, path):
         ns = [np.array(_hero_frame(b)["front"].n) for b in g["lots"]]
         Q = np.vstack([P] + [P + n * 3.0 for n in ns])
         out.append([float(Q[:, 0].min() - 0.2), float(Q[:, 1].min() - 0.2), float(Q[:, 0].max() + 0.2), float(Q[:, 1].max() + 0.2)])
-    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS, "signals": HERO_SIGNALS}, open(path, "w"))
+    json.dump({"rects": out, "lights": HERO_LIGHTS, "polys": HERO_POLY, "boxes": HERO_COL, "use": HERO_USE, "arc_polys": ARC_POLYS, "signals": HERO_SIGNALS, "terrain_cuts": HERO_TERRAIN_CUTS}, open(path, "w"))
 
 
 def _hero_find(b):
@@ -1000,6 +1000,7 @@ HERO_COL = []                             # 걷기 충돌 상자(8 점씩)
 HERO_POLY = []                            # 설계도 집 덩어리(bld_*)를 뺄 땅 네모
 HERO_LIGHTS = []                          # 손으로 지은 집의 불빛 → hero_<ver>.json
 HERO_USE = []                             # 손으로 쓰는 것(문·스위치·꼭지) → hero_<ver>.json "use"
+HERO_TERRAIN_CUTS = []                    # 지하 공간 포털·지하층용 지형 컷(Town9._terrain)
 HERO = {(136.73, -3.32): shop_niku,       # 東の道 북쪽 줄 가게(쇼와 30년대 2층 정육점, 간판건축)
         (142.67, -4.56): shop_cha,        # 그 동쪽 옆(다이쇼 2층 찻집, 出桁造り)
         (123.34, -53.59): mansion_stair,  # 역 앞 로터리 북동(쇼와 40년대 5층 맨션, 지그재그 외계단)
