@@ -1365,8 +1365,12 @@ def mtn_highway_underside_shuto():
         for side_ in (-3.15, 3.15):                                                              # 좌·우 쌍박스거더(鋼箱桁)
             gc = pm + rm * side_
             box("girder_steel", (float(gc[0]), ym, float(gc[1])), (2.25, 1.12, L_ + 0.18), rot_g)
-            # 하부 플랜지 돌출 띠(철골 감성 극대화!)
+            # 하부 플랜지 돌출 띠 + 3m 간격 수직 보강재(垂直補剛材, 수도고 강철 거더 리브!)
             box("metal_dark", (float(gc[0]), ym - 0.58, float(gc[1])), (2.42, 0.08, L_ + 0.18), rot_g, (0.28, 0.32, 0.34))
+            for frac_r in (0.18, 0.50, 0.82):
+                pr_ = p0 + d_ * frac_r + rm * (side_ + (1.16 if side_ > 0 else -1.16))
+                yr_ = y0 + (y1 - y0) * frac_r - 1.88
+                box("metal_dark", (float(pr_[0]), yr_, float(pr_[1])), (0.12, 1.08, 0.14), rot_g, (0.26, 0.30, 0.32))
         # 가로보(横桁) + 하부 점검 배관 + 도시 구간(k_ 짝수) 고가 아래 천장 수은등!
         box("girder_steel", (float(p0[0]), y0 - 1.92, float(p0[1])), (5.2, 0.72, 0.42), rot(math.atan2(t0[0], t0[1])))
         if 80 <= idxs_g[k_] <= 290 and k_ % 2 == 0:
@@ -1375,7 +1379,7 @@ def mtn_highway_underside_shuto():
             if k_ % 4 == 0:
                 HERO_LIGHTS.append(dict(pos=[float(pm[0]), ym - 1.2, float(pm[1])], color="#ffcf82", range=16.0, energy=1.05, shadow=False))
 
-    # 2) 전 교각(#0~#9) 정밀 디테일: 支承台·내진 支承·낙교방지 브래킷·강판 보강·배수관·관리번호판·안전 띠!
+    # 2) 전 교각(#0~#9) 정밀 디테일: 支承台·내진 支承·낙교방지 브래킷·신축이음 배수홈통·교각머리 점검보랑·강판 보강·배수관·실제 아틀라스 번호판!
     for pi, pr in enumerate(piers):
         px, pz = float(pr["x"]), float(pr["z"])
         ang = float(pr["ang"])
@@ -1384,14 +1388,28 @@ def mtn_highway_underside_shuto():
         rr_p = rot(ang + math.pi / 2)
         t_v = np.array([math.cos(ang), math.sin(ang)])
         r_v = np.array([-t_v[1], t_v[0]])
-        # (a) 교각 머리 위 좌·우 내진 고무/강재 支承(교좌장치) + 支承台 + 낙교방지 쇠판
+        # (a) 교각 머리 위 좌·우 내진 고무/강재 支承(교좌장치) + 支承台 + 낙교방지 쇠판 + 신축이음 배수홈통(排水樋)
         for side_ in (-3.15, 3.15):
             sc = np.array([px, pz]) + r_v * side_
             box("pier_conc", (float(sc[0]), y_top - 2.68, float(sc[1])), (1.55, 0.42, 1.45), rr_p)       # 支承台
             box("rust_iron", (float(sc[0]), y_top - 2.38, float(sc[1])), (1.15, 0.24, 1.05), rr_p)       # 강재·고무 내진 支承
             box("metal_dark", (float(sc[0]), y_top - 2.22, float(sc[1])), (1.35, 0.10, 1.25), rr_p, (0.20, 0.22, 0.24))
-        # 낙교방지 케이블·스토퍼 브래킷(중앙)
+        # 낙교방지 케이블·스토퍼 브래킷(중앙) + 횡방향 신축이음 배수 홈통(排水樋)
         box("rust_iron", (px, y_top - 2.48, pz), (0.85, 0.55, 1.60), rr_p)
+        box("metal_dark", (px, y_top - 2.98, pz), (8.6, 0.22, 0.30), rr_p, (0.26, 0.28, 0.30))           # 伸縮継手 배수 홈통
+        # 도시 교각(#2,#3,#4,#6,#7,#8) 상부 횡보 아래 매달린 철제 点検用歩廊(점검용 보행 캣워크 + 노란 안전 난간!)
+        if pi in (2, 3, 4, 6, 7, 8):
+            wp = np.array([px, pz]) + t_v * 1.95
+            box("steel_tread", (float(wp[0]), y_top - 3.65, float(wp[1])), (8.8, 0.12, 0.85), rr_p, (0.58, 0.60, 0.62))
+            for sy_h in (-3.15, -2.65):
+                wp_r = np.array([px, pz]) + t_v * 2.35
+                box("car_paint", (float(wp_r[0]), y_top + sy_h, float(wp_r[1])), (8.8, 0.05, 0.05), rr_p, (0.88, 0.72, 0.16))
+            for sx_p in (-4.2, -2.1, 0.0, 2.1, 4.2):
+                pp_ = np.array([px, pz]) + t_v * 2.35 + r_v * sx_p
+                cyl("car_paint", (float(pp_[0]), y_top - 3.65, float(pp_[1])), (0, 1, 0), 1.05, 0.025, n=6, col=(0.88, 0.72, 0.16))
+            # 고가교 명판(朝霧高架橋 ASAGIRI VIADUCT, cell 53)을 교각 상부 정면에 부착!
+            vp_s = np.array([px, pz]) + t_v * 2.42
+            decal("hero", (float(vp_s[0]), y_top - 3.15, float(vp_s[1])), 2.40, 0.56, rot(math.atan2(t_v[0], t_v[1])), 53)
 
         # (b) 기둥 목록(일반 T형 교각 1본, 문형교각 #9 는 다리 2본!)
         legs = pr.get("legs", [{"x": px, "z": pz, "base": y_base}])
@@ -1399,16 +1417,20 @@ def mtn_highway_underside_shuto():
             lx, lz, lb = float(lg["x"]), float(lg["z"]), float(lg["base"])
             gy = hg(lx, lz)
             h_col = max(1.5, y_top - 3.2 - lb)
-            # 내진 보강 강판 띠(하부 3.5m) + 안전 충돌방지 노랑/검정 줄무늬 띠(평지/도시 교각)
+            # 내진 보강 강판 띠(하부 3.5m, 2.8m 교각 외피를 2.90m로 감쌈!) + 안전 충돌방지 노랑/검정 줄무늬 띠(2.96m)
             if pr.get("on") != "물":
-                box("girder_steel", (lx, gy + 1.6, lz), (2.75, 3.2, 2.75), rr_p, (0.58, 0.60, 0.62))
-                box("stripe", (lx, gy + 0.72, lz), (2.82, 0.42, 2.82), rr_p)                             # 시인성 안전 띠!
-                # 교각 관리번호판(흰/남색 플레이트, 지상 2.8m)
-                p_sign = np.array([lx, lz]) + t_v * 1.44
-                box("car_paint", (float(p_sign[0]), gy + 2.85, float(p_sign[1])), (0.82, 0.48, 0.05), rot(math.atan2(t_v[0], t_v[1])), (0.94, 0.96, 0.98))
-                box("car_paint", (float(p_sign[0]), gy + 3.00, float(p_sign[1])), (0.76, 0.14, 0.06), rot(math.atan2(t_v[0], t_v[1])), (0.14, 0.34, 0.58))
+                box("girder_steel", (lx, gy + 1.65, lz), (2.90, 3.3, 2.90), rr_p, (0.58, 0.60, 0.62))
+                box("stripe", (lx, gy + 0.72, lz), (2.96, 0.44, 2.96), rr_p)                             # 시인성 안전 띠!
+                # 실제 텍스처 교각 관리번호판(朝霧線 P-4, cell 52[0]) + 반대면 高架下 管理区(cell 52[3])!
+                p_sign = np.array([lx, lz]) + t_v * 1.50
+                syaw = math.atan2(t_v[0], t_v[1])
+                box("car_paint", (float(p_sign[0]), gy + 2.75, float(p_sign[1])), (0.78, 0.78, 0.06), rot(syaw), (0.94, 0.96, 0.98))
+                dsub((float(p_sign[0] + t_v[0] * 0.038), gy + 2.75, float(p_sign[1] + t_v[1] * 0.038)), 0.74, 0.74, rot(syaw), 52, 0)
+                p_back = np.array([lx, lz]) - t_v * 1.50
+                box("car_paint", (float(p_back[0]), gy + 2.75, float(p_back[1])), (0.78, 0.78, 0.06), rot(syaw + math.pi), (0.94, 0.96, 0.98))
+                dsub((float(p_back[0] - t_v[0] * 0.038), gy + 2.75, float(p_back[1] - t_v[1] * 0.038)), 0.74, 0.74, rot(syaw + math.pi), 52, 3)
             # 우수 배수관(排水管, 기둥 측면을 타고 내려와 콘크리트 집수구 集水桝으로!)
-            dp = np.array([lx, lz]) + r_v * 1.48
+            dp = np.array([lx, lz]) + r_v * 1.56
             cyl("metal_dark", (float(dp[0]), lb - 0.2, float(dp[1])), (0, 1, 0), max(1.0, y_top - 1.6 - lb), 0.13, n=8, col=(0.24, 0.26, 0.28))
             for cy_ in np.arange(lb + 1.2, y_top - 2.0, 2.8):
                 cyl("rust_iron", (float(dp[0]), cy_, float(dp[1])), (0, 1, 0), 0.10, 0.16, n=8)          # 배관 고정 클램프
