@@ -309,9 +309,39 @@ def school_hall(b):
     print("[school] hall built")
 
 
+# ------------------------------------------------------------------ 공통 복도 표지·수음대(水飲み場)·안전소품 도우미
+def _sch_protruding_sign(x, y, z, cell, sub, out_z=1.0):
+    """일본 학교 복도 특유의 突き出し室名札(복도로 수직 돌출된 양면 교실 명판, 높이 y+2.42m)."""
+    zc = z + out_z * 0.24
+    sbox("metal_light", x - 0.025, x + 0.025, y + 2.26, y + 2.66, min(z, z + out_z * 0.46), max(z, z + out_z * 0.46), (0.88, 0.90, 0.90))
+    dsub((x - 0.032, y + 2.46, zc), 0.38, 0.38, rot(-math.pi / 2), cell, sub)
+    dsub((x + 0.032, y + 2.46, zc), 0.38, 0.38, rot(math.pi / 2), cell, sub)
+
+
+def _sch_drinking_fountain(x0, x1, y, z_wall, out_z=1.0):
+    """일본 학교 복도 흰 타일 水飲み場(음수대·손씻기 수조 + 크롬 수도꼭지 4개 + 거울 + 주황망 비누)."""
+    za = z_wall + out_z * 0.06; zb = z_wall + out_z * 0.56
+    z_lo, z_hi = min(za, zb), max(za, zb)
+    sbox("tile100", x0, x1, y, y + 0.78, z_lo, z_hi, (0.90, 0.92, 0.92))                        # 흰 타일 수조 본체
+    sbox("tile100", x0, x1, y + 0.78, y + 1.48, min(z_wall, za), max(z_wall, za), (0.92, 0.94, 0.94))  # 타일 물튐벽
+    sbox("glass", x0 + 0.25, x1 - 0.25, y + 1.15, y + 1.75, min(z_wall, z_wall + out_z * 0.09), max(z_wall, z_wall + out_z * 0.09), (0.80, 0.88, 0.92))
+    for fx_ in np.linspace(x0 + 0.35, x1 - 0.35, 4):
+        cyl("metal_light", (fx_, y + 0.94, z_wall + out_z * 0.14), (0, 0, out_z), 0.16, 0.016, n=6, col=(0.86, 0.88, 0.90))
+        blob("car_paint", (fx_, y + 0.82, z_wall + out_z * 0.24), (0.045, 0.055, 0.035), sub=1, col=(0.94, 0.54, 0.18))  # 주황망 비누!
+    scol(x0, x1, y, y + 0.82, z_lo, z_hi)
+
+
+def _sch_hallway_safety(x, y, z_wall, out_z=1.0):
+    """복도 벽 붉은 소화기(消火器) + 3:40 학교 벽시계."""
+    zc = z_wall + out_z * 0.18
+    cyl("car_paint", (x, y + 0.02, zc), (0, 1, 0), 0.48, 0.075, n=10, col=(0.86, 0.16, 0.14))
+    cyl("metal_dark", (x, y + 0.50, zc), (0, 1, 0), 0.10, 0.035, n=6, col=(0.18, 0.20, 0.22))
+    ddisc((x, y + 2.48, z_wall + out_z * 0.06), 0.34, rot(0.0 if out_z > 0 else math.pi), 27, 0)
+
+
 # ------------------------------------------------------------------ 공통 실내 교실 가구 도우미(40명급 일본 고교 표준 교실)
 def _sch_classroom(x0, x1, z0, z1, yf, yt, seed=0, cols=5, rows=6):
-    """일반 교실 내부 채우기: 서쪽 녹색 칠판·교단·교탁 + 학생 책걸상(cols×rows) + 동쪽 개인 사물함(ロッカー)·청소도구함 + 형광등."""
+    """일반 교실 내부 채우기: 서쪽 녹색 칠판·교단·교탁 + 학생 책걸상(cols×rows + 열별 통로 보존 충돌) + 동쪽 개인 사물함(ロッカー)·청소도구함 + 형광등."""
     # 밝은 원목 교실 마루
     sbox("wood", x0 + 0.12, x1 - 0.12, yf - 0.02, yf + 0.015, z0 + 0.12, z1 - 0.12, (0.72, 0.58, 0.40))
     # 서벽(x0) 녹색 대형 칠판 + 분필받이 + 목재 교단 + 교탁
@@ -320,7 +350,7 @@ def _sch_classroom(x0, x1, z0, z1, yf, yt, seed=0, cols=5, rows=6):
     sbox("blackboard", x0 + 0.20, x0 + 0.25, yf + 1.02, yf + 2.20, zc_ - 2.25, zc_ + 2.25)
     sbox("wood", x0 + 0.22, x0 + 1.45, yf, yf + 0.16, zc_ - 2.4, zc_ + 2.4, (0.64, 0.50, 0.34))         # 교단
     sbox("wood_dark", x0 + 1.05, x0 + 1.65, yf + 0.16, yf + 1.04, zc_ - 0.42, zc_ + 0.42, (0.48, 0.36, 0.24))  # 교탁
-    # 학생 책걸상 (cols × rows = 30조, 서쪽 칠판을 바라봄; 시각 메시로 가볍게 배치 + 통로 확보!)
+    # 학생 책걸상 (cols × rows = 30조, 서쪽 칠판을 바라봄; 열 사이 보행 통로 100% 확보!)
     dx_d = (x1 - x0 - 3.6) / max(1, cols)
     dz_d = (z1 - z0 - 2.4) / max(1, rows)
     for ci in range(cols):
@@ -332,6 +362,9 @@ def _sch_classroom(x0, x1, z0, z1, yf, yt, seed=0, cols=5, rows=6):
             sbox("metal_dark", cx_ - 0.20, cx_ + 0.20, yf, yf + 0.70, cz_ + 0.24, cz_ + 0.27, (0.34, 0.36, 0.38))
             sbox("wood", cx_ + 0.28, cx_ + 0.58, yf + 0.42, yf + 0.45, cz_ - 0.20, cz_ + 0.20, (0.66, 0.52, 0.34))  # 의자 좌판
             sbox("wood", cx_ + 0.54, cx_ + 0.58, yf + 0.45, yf + 0.78, cz_ - 0.20, cz_ + 0.20, (0.66, 0.52, 0.34))  # 등받이
+        # 각 책상 열에 경량 블록 충돌(열 사이 보행 통로는 완전 개방!)
+        if dx_d > 1.35:
+            scol(cx_ - 0.22, cx_ + 0.52, yf, yf + 0.74, z0 + 0.95, z0 + 1.25 + (rows - 1) * dz_d + 0.28)
     # 동벽(x1) 뒤쪽 학생 개인 사물함(ロッカー) + 청소도구함
     sbox("metal_light", x1 - 0.55, x1 - 0.14, yf, yf + 1.35, z0 + 1.2, z1 - 2.4, (0.76, 0.78, 0.78))
     sbox("wood_dark", x1 - 0.60, x1 - 0.14, yf, yf + 1.95, z1 - 2.2, z1 - 1.2, (0.48, 0.36, 0.24))      # 청소도구함
@@ -608,7 +641,19 @@ def school_main(b):
         scol(tx - 4.55, tx + 4.55, SYR, SYR + 0.65, 177.45, 180.55)
     water_tower((73.0, 185.0), SYR, h=2.8, ball=False, tank_col=(0.82, 0.84, 0.84))             # 옥상 급수탑
     scol(71.5, 74.5, SYR, SYR + 4.2, 183.5, 186.5)
-    print("[school] main + open rooftop built")
+    # 본관 전 층(1F~3F) 복도 돌출 교실명판 + 水飲み場(음수대) + 消火器·벽시계 + 지하 보일러실 표지!
+    for fy_m in (SY1, SY2, SY3):
+        _sch_drinking_fountain(94.6, 97.2, fy_m, 186.18, out_z=1.0)                             # 본관 남쪽 복도 동끝 水飲み場
+        _sch_hallway_safety(70.5, fy_m, 186.18, out_z=1.0)
+    _sch_protruding_sign(78.0, SY1, 186.18, 42, 3, out_z=1.0)                                   # 1F 図書室
+    _sch_protruding_sign(91.5, SY1, 186.18, 43, 1, out_z=1.0)                                   # 1F 保健室
+    _sch_protruding_sign(73.5, SY2, 186.18, 42, 0, out_z=1.0)                                   # 2F 1-1
+    _sch_protruding_sign(84.5, SY2, 186.18, 51, 0, out_z=1.0)                                   # 2F 1-2
+    _sch_protruding_sign(93.5, SY2, 186.18, 42, 1, out_z=1.0)                                   # 2F 2-1
+    _sch_protruding_sign(77.5, SY3, 186.18, 42, 2, out_z=1.0)                                   # 3F 3-1
+    _sch_protruding_sign(90.5, SY3, 186.18, 43, 0, out_z=1.0)                                   # 3F 音楽室
+    dsub((99.6, SY1 + 2.38, 178.12), 0.56, 0.56, rot(0.0), 56, 0)                               # 1F 지하 계단 위 地下ボイラー室 표지!
+    print("[school] main + hallway fountains/signs + open rooftop built")
 
 
 # ------------------------------------------------------------------ 3. 2단 구름다리 (x 103.8..116.2, z 170..174)
@@ -725,6 +770,17 @@ def school_a(b):
     sbox("wood_dark", 147.6, 148.6, SY3, SY3 + 2.05, 163.5, 171.5, (0.36, 0.26, 0.18))          # 동벽 유리 표본장
     sbox("wood", 144.6, 146.4, SY3 + 0.72, SY3 + 0.78, 166.5, 169.5, (0.64, 0.50, 0.34))        # 중앙 화석/암석 작업대
     HERO_LIGHTS.append(dict(pos=[146.0, SYR - 0.55, 167.5], color="#fff4e0", range=9.0, energy=0.95, shadow=False))
+    # A동 1~3F 복도 돌출 교실명판(家庭科室·視聴覚室·化学室·生物室·地学室·準備室·標本室) + 水飲み場 + 소화기/시계!
+    _sch_protruding_sign(128.5, SY1, ZC + 0.08, 54, 0, out_z=1.0)                               # 1F 家庭科室
+    _sch_protruding_sign(141.5, SY1, ZC + 0.08, 54, 3, out_z=1.0)                               # 1F 視聴覚室
+    _sch_protruding_sign(128.5, SY2, ZC + 0.08, 54, 1, out_z=1.0)                               # 2F 化学室
+    _sch_protruding_sign(141.5, SY2, ZC + 0.08, 54, 2, out_z=1.0)                               # 2F 生物室
+    _sch_protruding_sign(129.0, SY3, ZC + 0.08, 22, 0, out_z=1.0)                               # 3F 地学室
+    _sch_protruding_sign(139.0, SY3, ZC + 0.08, 22, 1, out_z=1.0)                               # 3F 準備室
+    _sch_protruding_sign(146.0, SY3, ZC + 0.08, 22, 2, out_z=1.0)                               # 3F 標本室
+    for fy_a in (SY1, SY2, SY3):
+        _sch_drinking_fountain(134.8, 137.4, fy_a, ZC + 0.08, out_z=1.0)                        # A동 복도 중앙 水飲み場
+        _sch_hallway_safety(123.6, fy_a, ZC + 0.08, out_z=1.0)
     # ---- 서쪽 계단실(x 116..123, z 162..177, 1F~3F 걸어 다님!)
     # 바닥판: 1F 전체, 2F·3F 남쪽 로비(z 168.8..177) + 서쪽 통로(x 116..117.6, z 162..168.8)
     sbox("terrazzo", x0, XS, S0 - 0.4, SY1, z0, z1, SCH_F)
@@ -1171,6 +1227,11 @@ def school_admin(b):
     sbox("wood", 96.5, 99.8, SY3 + 0.72, SY3 + 0.78, 215.4, 216.8, (0.70, 0.56, 0.38))
     for lx_3 in (76.0, 91.0, 98.5):
         HERO_LIGHTS.append(dict(pos=[lx_3, SYR - 0.55, 216.0], color="#f4f8ff", range=11.0, energy=0.95, shadow=False))
+    # 관리동 3F 복도 돌출 표지(会議室·放送室·進路資料室) + 소화기/시계
+    _sch_protruding_sign(79.0, SY3, 212.72, 55, 2, out_z=-1.0)                                  # 3F 会議室
+    _sch_protruding_sign(91.2, SY3, 212.72, 55, 3, out_z=-1.0)                                  # 3F 放送室
+    _sch_protruding_sign(98.2, SY3, 212.72, 56, 2, out_z=-1.0)                                  # 3F 進路資料室
+    _sch_hallway_safety(70.8, SY3, 212.72, out_z=-1.0)
     # ---- 2F 내부: 교무실(職員室, x 69..96) + 교장실(校長室, x 96..104)
     swall_x("plaster_3", 96.0, 0.16, z0 + 3.2, z1, SY2, SY3 - 0.20, col=SCH_IN)                 # 교무실/교장실 칸막이(북쪽 통로 z 209.6..212.7 개방!)
     # 교사 책상 24석(4개 섬 × 6석: x 72.5, 78.0, 83.5, 91.5 / 마주보는 2열 × 3석) + 모니터·서류·의자
@@ -1407,6 +1468,14 @@ def school_b(b):
     for kz_s in (176.0, 179.0, 182.0, 185.0):                                                   # 서벽 족자(掛け軸) 4폭
         sbox("sign", 41.22, 41.26, SY3 + 1.1, SY3 + 2.35, kz_s - 0.35, kz_s + 0.35, (0.94, 0.92, 0.84))
     HERO_LIGHTS.append(dict(pos=[48.5, SYR - 0.55, 181.5], color="#fff4df", range=13.0, energy=1.05, shadow=False))
+    # B동 1~3F 복도 돌출 교실명판(生徒会室·2-2·美術室·書道室) + 水飲み場 + 소화기/시계!
+    _sch_protruding_sign(48.0, SY1, 191.08, 55, 0, out_z=1.0)                                   # 1F 生徒会室
+    _sch_protruding_sign(34.0, SY2, 191.08, 51, 1, out_z=1.0)                                   # 2F 2-2
+    _sch_protruding_sign(48.0, SY2, 191.08, 51, 2, out_z=1.0)                                   # 2F 美術室
+    _sch_protruding_sign(48.0, SY3, 191.08, 55, 1, out_z=1.0)                                   # 3F 書道室
+    for fy_b in (SY1, SY2, SY3):
+        _sch_drinking_fountain(39.9, 42.3, fy_b, 191.08, out_z=1.0)                             # B동 복도 중앙 水飲み場
+        _sch_hallway_safety(27.0, fy_b, 191.08, out_z=1.0)
     for yy in (SY2, SY3): sbox("metal_light", x0 - 0.07, x0 + 0.07, yy - 0.06, yy + 0.06, 181.5, 185.5, SCH_SASH)
     _parapet(x0, x1, z0, z1, SYR, 1.05)
     print("[school] wing B (ALL 1F~3F + west stair + 1-3/2-2/3-2 + council + art + calligraphy/tatami) built")
