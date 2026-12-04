@@ -332,6 +332,96 @@ def _levee_bollard(x, z):
     cyl("car_paint", (x, y + 0.62, z), (0, 1, 0), 0.10, 0.058, n=8, col=(0.86, 0.18, 0.14))
 
 
+def _small_bridge_dress(pts, w):
+    """동쪽 개울을 건너는 마을 소교(小橋 51·52·53·98) 4곳: 바닥 슬래브 보강 + 양측 欄干 + 親柱 기둥."""
+    if len(pts) < 2: return
+    a, b = np.array(pts[0], float), np.array(pts[-1], float)
+    d = b - a; L = float(np.linalg.norm(d))
+    if L < 1.5: return
+    t = d / L; n = np.array([-t[1], t[0]])
+    mx, mz = float((a[0] + b[0]) * 0.5), float((a[1] + b[1]) * 0.5)
+    ya, yb = hg(float(a[0]), float(a[1])), hg(float(b[0]), float(b[1]))
+    ym = max(ya, yb, hg(mx, mz)) + 0.26
+    rr = rot(yaw_of(t[0], t[1]))
+    # 다리 콘크리트 바닥판(개울 위 붕뜸 보강) + 양옆 연석
+    box("concrete", (mx, ym - 0.16, mz), (L + 0.4, 0.34, w + 0.20), rr, tint(0.05))
+    Fm = mkface((mx, mz), (t[0], t[1]), w)
+    hcol(Fm, -w * 0.5, w * 0.5, -L * 0.5, L * 0.5, ym - 0.30, ym + 0.02, "concrete")
+    for side in (1, -1):
+        p0 = a + n * side * (w * 0.5 + 0.06)
+        p1 = b + n * side * (w * 0.5 + 0.06)
+        # 양 끝 석재 親柱(오야바시라)
+        for ep in (p0, p1):
+            box("stone_cut", (float(ep[0]), ym + 0.48, float(ep[1])), (0.28, 1.06, 0.28), rr, tint(0.04))
+            box("stone_cut", (float(ep[0]), ym + 1.04, float(ep[1])), (0.34, 0.08, 0.34), rr, tint(0.05))
+        # 강철 2단 난간 + 수직 살대
+        for hy in (0.45, 0.88):
+            cyl("metal_dark", (float(p0[0]), ym + hy, float(p0[1])), (t[0], 0, t[1]), L, 0.026, n=6, col=(0.24, 0.27, 0.28))
+        n_bal = max(4, int(L / 0.85))
+        for k in range(1, n_bal):
+            bp = p0 + t * (L * k / n_bal)
+            cyl("metal_dark", (float(bp[0]), ym, float(bp[1])), (0, 1, 0), 0.88, 0.016, n=5, col=(0.24, 0.27, 0.28))
+        # 난간 충돌
+        pm = (p0 + p1) * 0.5
+        Fs = mkface((float(pm[0]), float(pm[1])), (n[0] * side, n[1] * side), L)
+        hcol(Fs, -L * 0.5, L * 0.5, -0.08, 0.08, ym, ym + 0.96)
+
+
+def _road_mirror(x, z, face_dir):
+    """일본 골목·커브용 주황 갓 도로 반사경(カーブミラー, 높이 2.9m)."""
+    if in_bldg(x, z, 0.30): return
+    y = hg(x, z)
+    fx, fz = face_dir; fl = math.hypot(fx, fz); fx, fz = fx / fl, fz / fl
+    F = mkface((x, z), (fx, fz), 1.0)
+    cyl("car_paint", (x, y - 0.08, z), (0, 1, 0), 2.95, 0.036, n=8, col=(0.94, 0.66, 0.12))   # 노란/주황 기둥
+    cyl("car_paint", (x, y + 1.20, z), (0, 1, 0), 0.14, 0.040, n=8, col=(0.14, 0.14, 0.14))   # 검은 안전띠
+    # 둥근 반사경 + 주황색 갓
+    mp = F.P(0, y + 2.75, 0.14)
+    cyl("car_paint", F.P(0, y + 2.75, 0.06), (fx, 0, fz), 0.08, 0.34, n=12, col=(0.94, 0.42, 0.10))
+    cyl("glass", mp, (fx, 0, fz), 0.025, 0.29, n=12, col=(0.82, 0.88, 0.92))
+    hcol(F, -0.06, 0.06, -0.06, 0.06, y, y + 2.6)
+
+
+def _hydrant_sign(x, z, face_dir):
+    """일본 주택가 붉은 消火栓 표지주(높이 2.8m) + 노면 붉은 맨홀 뚜껑."""
+    if in_bldg(x, z, 0.30): return
+    y = hg(x, z)
+    fx, fz = face_dir; fl = math.hypot(fx, fz); fx, fz = fx / fl, fz / fl
+    F = mkface((x, z), (fx, fz), 1.0)
+    cyl("car_paint", (x, y - 0.08, z), (0, 1, 0), 2.85, 0.028, n=8, col=(0.88, 0.20, 0.16))
+    fb(F, "car_paint", 0, y + 2.55, 0.06, 0.56, 0.46, 0.03, (0.86, 0.16, 0.14))
+    dsub(F.P(0, y + 2.55, 0.080), 0.46, 0.42, rot(F.yaw), 35, 2)                              # 消火栓 아틀라스 칸!
+    fb(F, "car_paint", 0, y + 0.26, 0.38, 0.38, 0.03, 0.38, (0.88, 0.72, 0.14))               # 노란 테두리 지하 소화전 뚜껑
+    hcol(F, -0.05, 0.05, -0.05, 0.05, y, y + 2.5)
+
+
+def _street_lamp_pole(x, z, arm_dir):
+    """일본 동네 골목·통학로 防犯灯(스완넥 LED 방범등, 높이 4.4m)."""
+    if in_bldg(x, z, 0.30): return
+    y = hg(x, z)
+    ax, az = arm_dir; al = math.hypot(ax, az); ax, az = ax / al, az / al
+    cyl("paint_metal", (x, y - 0.10, z), (0, 1, 0), 4.45, 0.048, 0.036, n=8, col=(0.74, 0.76, 0.76))
+    cyl("paint_metal", (x, y + 4.30, z), (ax * 0.94, 0.34, az * 0.94), 0.85, 0.022, n=6, col=(0.76, 0.78, 0.78))
+    lx, ly, lz = x + ax * 0.78, y + 4.56, z + az * 0.78
+    box("car_paint", (lx, ly, lz), (0.36, 0.09, 0.16), rot(yaw_of(ax, az)), (0.90, 0.92, 0.92))
+    box("lamp", (lx, ly - 0.05, lz), (0.28, 0.03, 0.12), rot(yaw_of(ax, az)), (0.98, 0.95, 0.84))
+    # 동네 방범등 노란 스티커 띠
+    cyl("car_paint", (x, y + 1.85, z), (0, 1, 0), 0.24, 0.050, n=8, col=(0.94, 0.78, 0.14))
+    F0 = mkface((x, z), (1.0, 0.0), 1.0)
+    hcol(F0, -0.07, 0.07, -0.07, 0.07, y, y + 2.6)
+
+
+def _alley_planter_set(x, z, yawv):
+    """골목 벽면·모퉁이용 플랜터 화분 + 우유/맥주 상자(생활감 소품)."""
+    if in_bldg(x, z, 0.20): return
+    y = hg(x, z)
+    rr = rot(yawv)
+    F = mkface((x, z), (math.sin(yawv), math.cos(yawv)), 1.0)
+    fb(F, "terracotta", -0.25, y + 0.16, 0, 0.62, 0.24, 0.26, (0.68, 0.36, 0.24))
+    blob("leaf", F.P(-0.25, y + 0.36, 0), (0.30, 0.18, 0.15), sub=1, col=(0.30, 0.56, 0.26))
+    fb(F, "plastic", 0.32, y + 0.17, 0, 0.38, 0.30, 0.32, (0.20, 0.42, 0.72))                 # 파란 플라스틱 음료 상자
+
+
 def roads_build(roads):
     HERO_SIGNALS.clear()
     # ---- 1. 朝霧駅東口 교차로 (駅前東通り × 旧街道, 중심 118.0, 18.0) ----
@@ -390,6 +480,16 @@ def roads_build(roads):
             nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.85, wall_mat="stone", fence="pipe", roads=roads, self_idx=ridx)
         elif "堤防道路" in nm:
             nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=1.05, wall_mat="concrete", fence="guardrail", roads=roads, self_idx=ridx)
+        elif "川沿いの道" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.95, wall_mat="stone", fence="pipe", roads=roads, self_idx=ridx)
+        elif "谷の縁(東谷" in nm or "上段の道" in nm or "学校前の道" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.90, wall_mat="stone", fence="guardrail", roads=roads, self_idx=ridx)
+        elif "谷の道(西)" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=0.95, wall_mat="stone", fence="pipe", roads=roads, self_idx=ridx)
+        elif "線路際の道" in nm:
+            nc += _road_retaining_curb(rd["pts"], rd["w"] / 2.0, min_drop=1.05, wall_mat="concrete", fence="pipe", roads=roads, self_idx=ridx)
+        elif nm == "小橋":
+            _small_bridge_dress(rd["pts"], rd["w"])
         elif "堤防の階段" in nm and len(rd["pts"]) >= 2:
             # 제방 상단 진입부 좌·우 車止め 볼라드
             p0, p1 = np.array(rd["pts"][0], float), np.array(rd["pts"][-1], float)
@@ -403,4 +503,32 @@ def roads_build(roads):
     # 男坂(寺の石段) 상단·하단 석등롱(常夜灯)
     for lx, lz in ((-31.6, -58.2), (-28.4, -58.2), (-32.6, -74.2), (-29.4, -74.2)):
         _stone_lantern_road(lx, lz)
-    print(f"[roads] signals={len(HERO_SIGNALS)} guardrails={ng} retaining_curbs={nc}")
+    # ---- 6. 마을 곳곳 일본식 도로 생활 소품(カーブミラー · 消火栓 · 防犯灯 · 플랜터) ----
+    mirrors = [
+        (57.6, 38.2, (-1, 0.3)), (48.0, 22.0, (0, 1)), (49.5, -26.5, (0, 1)), (62.5, 98.0, (-1, 0)),
+        (-53.5, 22.0, (1, 0)), (-55.5, -28.0, (1, 0)), (-42.5, -66.0, (1, 0.3)),
+        (144.0, 96.0, (-1, -0.3)), (134.0, 113.0, (-1, 0.2)),
+        (114.5, -97.0, (0, -1)), (64.0, -98.5, (1, 0)), (24.0, -45.0, (1, 0)),
+    ]
+    for mx, mz, md in mirrors: _road_mirror(mx, mz, md)
+    hydrants = [
+        (54.2, 62.0, (-1, 0)), (51.0, 4.0, (1, 0)), (108.0, -14.0, (0, 1)),
+        (-48.0, 6.0, (0, 1)), (-84.0, -18.0, (1, 0)), (76.0, 121.0, (0, 1)),
+        (108.0, -104.0, (0, 1)), (16.0, 26.0, (0, -1)), (-16.0, 72.5, (0, 1)), (32.0, -24.0, (-1, 0)),
+    ]
+    for hx, hz, hd in hydrants: _hydrant_sign(hx, hz, hd)
+    lamps = [
+        (51.5, -42.0, (-1, 0)), (50.8, -14.0, (-1, 0)), (47.5, 16.0, (1, 0)), (53.0, 46.0, (-1, 0)),
+        (56.0, 74.0, (-1, 0)), (61.5, 102.0, (-1, 0)), (74.0, 120.8, (0, 1)), (108.0, 120.8, (0, 1)),
+        (-33.0, -64.0, (1, 0)), (-54.0, -12.0, (-1, 0)), (-53.5, 30.0, (-1, 0)), (-86.0, 10.0, (1, 0)),
+        (-89.0, -34.0, (1, 0)), (118.0, -30.0, (-1, 0)), (119.0, -68.0, (-1, 0)),
+        (86.0, -101.2, (0, 1)), (122.0, -101.2, (0, 1)), (-10.0, -138.0, (0, -1)),
+    ]
+    for lx, lz, ld in lamps: _street_lamp_pole(lx, lz, ld)
+    planters = [
+        (52.8, 28.0, 1.57), (53.5, 58.0, 1.57), (-52.2, 12.0, -1.57),
+        (-86.0, -2.0, 1.57), (28.0, -12.0, 0.0), (115.0, -20.0, 1.57),
+        (92.0, -100.8, 0.0), (14.0, 22.0, 0.0),
+    ]
+    for px, pz, pyaw in planters: _alley_planter_set(px, pz, pyaw)
+    print(f"[roads] signals={len(HERO_SIGNALS)} guardrails={ng} retaining_curbs={nc} mirrors={len(mirrors)} lamps={len(lamps)}")
