@@ -349,16 +349,29 @@ def school_main(b):
       - 3F(34.60): 동쪽 계단실(옥상 탑옥 개방!) + 3F 남쪽 복도 + 3-1 교실 + 음악실(音楽室, 그랜드 피아노) 전면 개방!"""
     x0, x1, z0, z1 = 69.0, 104.0, 168.0, 190.0
     HERO_POLY.append(_grow(b["p"], 0.15))
-    # ---- 공통 층 바닥 슬래브(1F SY1, 2F SY2, 3F SY3) + 1F/2F/3F 밝은 흰색 흡음 천장판!
-    sbox("terrazzo", x0, x1, S0 - 0.4, SY1, z0, z1, SCH_F)                                       # 1F 전체 바닥
-    scol(x0, x1, S0 - 0.4, SY1, z0, z1, "concrete")
-    sbox("plaster_3", x0 + 0.1, x1 - 0.1, SY2 - 0.24, SY2 - 0.16, z0 + 0.1, z1 - 0.1, (0.94, 0.94, 0.92))  # 1F 흰 천장
+    # ---- 공통 층 바닥 슬래브(1F SY1: 동쪽 지하 계단 구멍 x 98.4..100.8, z 171.2..177.8 제외! / 2F SY2 / 3F SY3) + 흰 흡음 천장!
+    for fx0, fx1, fz0, fz1 in (
+        (x0, 98.4, z0, z1),
+        (100.8, x1, z0, z1),
+        (98.4, 100.8, z0, 171.2),
+        (98.4, 100.8, 177.8, z1),
+    ):
+        sbox("terrazzo", fx0, fx1, S0 - 0.4, SY1, fz0, fz1, SCH_F)
+        scol(fx0, fx1, S0 - 0.4, SY1, fz0, fz1, "concrete")
+    # 1F 지하 보일러실 계단 구멍 추락 방지 난간(남쪽 z=177.8 입구만 열림!)
+    _pipe_rail((98.4, SY1, 171.2), (100.8, SY1, 171.2), h=1.0)
+    _pipe_rail((98.4, SY1, 171.2), (98.4, SY1, 177.8), h=1.0)
+    _pipe_rail((100.8, SY1, 171.2), (100.8, SY1, 177.8), h=1.0)
+    scol(98.35, 98.48, SY1, SY1 + 1.05, 171.2, 177.8)
+    scol(100.72, 100.85, SY1, SY1 + 1.05, 171.2, 177.8)
+    scol(98.4, 100.8, SY1, SY1 + 1.05, 171.1, 171.25)
+    sbox("office_ceiling", x0 + 0.1, x1 - 0.1, SY2 - 0.24, SY2 - 0.16, z0 + 0.1, z1 - 0.1)       # 1F 격자 흡음 천장
     sbox("terrazzo", x0, x1, SY2 - 0.16, SY2, z0, z1, SCH_F)                                     # 2F 전체 바닥
     scol(x0, x1, SY2 - 0.22, SY2, z0, z1, "concrete")
-    sbox("plaster_3", x0 + 0.1, x1 - 0.1, SY3 - 0.24, SY3 - 0.16, z0 + 0.1, z1 - 0.1, (0.94, 0.94, 0.92))  # 2F 흰 천장
+    sbox("office_ceiling", x0 + 0.1, x1 - 0.1, SY3 - 0.24, SY3 - 0.16, z0 + 0.1, z1 - 0.1)       # 2F 격자 흡음 천장
     sbox("terrazzo", x0, x1, SY3 - 0.16, SY3, z0, z1, SCH_F)                                     # 3F 전체 바닥
     scol(x0, x1, SY3 - 0.22, SY3, z0, z1, "concrete")
-    sbox("plaster_3", x0 + 0.1, 97.3, SYR - 0.24, SYR - 0.18, z0 + 0.1, z1 - 0.1, (0.94, 0.94, 0.92))      # 3F 흰 천장
+    sbox("office_ceiling", x0 + 0.1, 97.3, SYR - 0.24, SYR - 0.18, z0 + 0.1, z1 - 0.1)           # 3F 격자 흡음 천장
     # 1F 북쪽 중앙 출입구 돌계단(테라스 27.00 → 1F 27.28)
     sbox("stone_cut", 88.0, 92.0, S0 - 0.1, SY1, z0 - 1.1, z0 + 0.05, (0.78, 0.77, 0.74))
     sramp_z(88.0, 92.0, z0 - 1.1, z0 + 0.05, S0 - 0.15, S0 - 0.15, S0, SY1, "concrete")
@@ -653,11 +666,65 @@ def school_a(b):
     XE = 143.0     # 지학실 | 표본실
     ZC = 173.4     # 교실 | 3F 남쪽 복도 경계
     HERO_POLY.append(_grow(b["p"], 0.15))
-    # ---- 닫힌 1F·2F 동쪽 교실 덩어리(x 123..149, y S0..SY3) + 3F 동쪽 끝 표본실(x 143..149, y SY3..SYR)
-    sbox("plaster_3", XS, x1, S0 - 0.4, SY3, z0, z1, SCH_W)
-    scol(XS, x1, S0 - 0.4, SY3, z0, z1)
-    sbox("plaster_3", XE, x1, SY3, SYR, z0, ZC, SCH_W)                                          # 3F 표본실(닫힘)
-    scol(XE, x1, SY3, SYR, z0, ZC)
+    # ---- 1F·2F 동쪽 특별교실동(x 123..149) 전면 개방 + 3F 표본실(x 143..149) 개방!
+    # 1F·2F 바닥 + 격자 흡음 천장(office_ceiling)
+    sbox("terrazzo", XS, x1, S0 - 0.4, SY1, z0, z1, SCH_F)
+    scol(XS, x1, S0 - 0.4, SY1, z0, z1, "concrete")
+    sbox("office_ceiling", XS + 0.1, x1 - 0.1, SY2 - 0.24, SY2 - 0.16, z0 + 0.1, z1 - 0.1)
+    sbox("terrazzo", XS, x1, SY2 - 0.16, SY2, z0, z1, SCH_F)
+    scol(XS, x1, SY2 - 0.22, SY2, z0, z1, "concrete")
+    sbox("office_ceiling", XS + 0.1, x1 - 0.1, SY3 - 0.24, SY3 - 0.16, z0 + 0.1, z1 - 0.1)
+    # 1F·2F 외벽(북 z0, 남 z1, 동 x1 투명 채광창!)
+    a12_nh = [(wx_ - 1.35, wx_ + 1.35, fl_y + 0.95, fl_y + 2.70) for fl_y in (SY1, SY2) for wx_ in np.arange(125.0, 148.0, 3.8)]
+    swall_z("plaster_3", z0 + 0.1, 0.20, XS, x1, SY1, SY3, holes=a12_nh, col=SCH_W)
+    swall_z("plaster_3", z1 - 0.1, 0.20, XS, x1, SY1, SY3, holes=a12_nh, col=SCH_W)
+    for hx0, hx1, hy0, hy1 in a12_nh:
+        sbox("glass_clear", hx0, hx1, hy0, hy1, z0 + 0.09, z0 + 0.11)
+        sbox("glass_clear", hx0, hx1, hy0, hy1, z1 - 0.11, z1 - 0.09)
+    swall_x("plaster_3", x1 - 0.1, 0.20, z0, z1, SY1, SY3, col=SCH_W)
+    # 1F·2F 복도 칸막이벽(z = ZC = 173.4) & 방 칸막이(x = 136.0)
+    for fl_y, fl_t in ((SY1, SY2 - 0.22), (SY2, SY3 - 0.22)):
+        swall_z("plaster_3", ZC, 0.16, XS, x1, fl_y, fl_t,
+                holes=[(125.2, 127.0, fl_y, fl_y + 2.15), (133.2, 135.0, fl_y, fl_y + 2.15),
+                       (138.0, 139.8, fl_y, fl_y + 2.15), (146.0, 147.8, fl_y, fl_y + 2.15)], col=SCH_IN)
+        swall_x("plaster_3", 136.0, 0.16, z0, ZC, fl_y, fl_t, col=SCH_IN)
+        for lx_a in (129.5, 142.5):
+            HERO_LIGHTS.append(dict(pos=[lx_a, fl_t - 0.35, 167.5], color="#f2f7ff", range=12.0, energy=1.0, shadow=False))
+            HERO_LIGHTS.append(dict(pos=[lx_a, fl_t - 0.35, 175.1], color="#eef4ff", range=9.0, energy=0.85, shadow=False))
+    # 1F 가정과 조리실(家庭科室, x 123..136): 스테인리스 조리대 6대(싱크·가스레인지) + 시범대!
+    sbox("tile100", 123.2, 135.8, SY1 - 0.01, SY1 + 0.02, z0 + 0.2, ZC - 0.1, (0.86, 0.88, 0.86))
+    for cx_k in (126.0, 130.0, 134.0):
+        for cz_k in (165.6, 170.0):
+            sbox("metal_light", cx_k - 1.15, cx_k + 1.15, SY1, SY1 + 0.85, cz_k - 0.55, cz_k + 0.55, (0.78, 0.80, 0.82))
+            sbox("metal_dark", cx_k - 0.9, cx_k - 0.2, SY1 + 0.84, SY1 + 0.89, cz_k - 0.35, cz_k + 0.35, (0.20, 0.22, 0.24))  # 가스레인지
+    # 1F 시청각·컴퓨터실(視聴覚室, x 136..149): PC 책상 4열 + 모니터 + 대형 스크린!
+    sbox("wood", 136.2, 148.8, SY1 - 0.01, SY1 + 0.02, z0 + 0.2, ZC - 0.1, (0.66, 0.54, 0.38))
+    sbox("sign", 148.65, 148.75, SY1 + 0.95, SY1 + 2.55, 164.5, 171.0, (0.96, 0.96, 0.95))      # 대형 프로젝터 스크린
+    for rx_pc in (138.2, 141.0, 143.8, 146.4):
+        sbox("metal_light", rx_pc - 0.38, rx_pc + 0.38, SY1 + 0.70, SY1 + 0.76, 163.8, 171.8, (0.76, 0.78, 0.78))
+        for pz_pc in (164.8, 166.6, 168.4, 170.2):
+            sbox("plastic", rx_pc + 0.08, rx_pc + 0.28, SY1 + 0.76, SY1 + 1.12, pz_pc - 0.24, pz_pc + 0.24, (0.18, 0.20, 0.22))
+    # 2F 화학실(化学室, x 123..136) & 생물실(生物室, x 136..149): 검은 내산성 실험대 6대씩 + 후드·시약장·현미경!
+    for room_x0, is_chem in ((123.2, True), (136.2, False)):
+        sbox("terrazzo", room_x0, room_x0 + 12.6, SY2 - 0.01, SY2 + 0.02, z0 + 0.2, ZC - 0.1, (0.78, 0.80, 0.78))
+        sbox("blackboard", room_x0 + 0.12, room_x0 + 0.18, SY2 + 1.0, SY2 + 2.2, 165.0, 170.5)
+        for lx_b in (room_x0 + 3.2, room_x0 + 6.8, room_x0 + 10.2):
+            for lz_b in (165.5, 169.8):
+                sbox("plastic", lx_b - 1.05, lx_b + 1.05, SY2 + 0.76, SY2 + 0.84, lz_b - 0.55, lz_b + 0.55, (0.16, 0.17, 0.18))
+                sbox("wood_dark", lx_b - 0.95, lx_b + 0.95, SY2, SY2 + 0.76, lz_b - 0.48, lz_b + 0.48, (0.38, 0.30, 0.22))
+                if is_chem:
+                    cyl("glass_clear", (lx_b, SY2 + 0.84, lz_b), (0, 1, 0), 0.22, 0.045, n=8)    # 비커·플라스크
+                else:
+                    sbox("metal_dark", lx_b - 0.08, lx_b + 0.08, SY2 + 0.84, SY2 + 1.14, lz_b - 0.08, lz_b + 0.08, (0.20, 0.22, 0.26))  # 현미경
+    # 3F 표본실(標本室, x 143..149, z 162..173.4) 개방! 유리 지질·화석 표본장 3대 + 광물 탁자!
+    sbox("floor_wood", XE, x1, SY3 - 0.06, SY3 + 0.01, z0 + 0.15, ZC, (0.70, 0.56, 0.40))
+    scol(XE, x1, SY3 - 0.15, SY3 + 0.01, z0, ZC, "wood")
+    swall_z("plaster_3", z0 + 0.1, 0.20, XE, x1, SY3, SYR, holes=[(144.2, 147.8, SY3 + 0.95, SY3 + 2.7)], col=SCH_W)
+    sbox("glass_clear", 144.2, 147.8, SY3 + 0.95, SY3 + 2.7, z0 + 0.09, z0 + 0.11)
+    swall_x("plaster_3", x1 - 0.1, 0.20, z0, ZC, SY3, SYR, col=SCH_W)
+    sbox("wood_dark", 147.6, 148.6, SY3, SY3 + 2.05, 163.5, 171.5, (0.36, 0.26, 0.18))          # 동벽 유리 표본장
+    sbox("wood", 144.6, 146.4, SY3 + 0.72, SY3 + 0.78, 166.5, 169.5, (0.64, 0.50, 0.34))        # 중앙 화석/암석 작업대
+    HERO_LIGHTS.append(dict(pos=[146.0, SYR - 0.55, 167.5], color="#fff4e0", range=9.0, energy=0.95, shadow=False))
     # ---- 서쪽 계단실(x 116..123, z 162..177, 1F~3F 걸어 다님!)
     # 바닥판: 1F 전체, 2F·3F 남쪽 로비(z 168.8..177) + 서쪽 통로(x 116..117.6, z 162..168.8)
     sbox("terrazzo", x0, XS, S0 - 0.4, SY1, z0, z1, SCH_F)
@@ -714,17 +781,17 @@ def school_a(b):
     sbox("concrete", XS, x1 + 0.05, SY3 + 2.95, SY3 + 3.09, z1, z1 + 0.65, SCH_C)               # 3F 남쪽 차양
     swall_x("plaster_3", x1 - 0.1, 0.2, ZC, z1, SY3, SYR, holes=[(174.2, 176.2, SY3 + 1.0, SY3 + 2.7)], col=SCH_W)
     sbox("glass_clear", x1 - 0.11, x1 - 0.09, SY3 + 1.0, SY3 + 2.7, 174.2, 176.2)
-    # 3F 복도 | 교실 칸막이(z = 173.4): 암실 문(126.5), 지학실 앞문(132.0)·뒷문(141.0), 표본실 닫힌 문(145.5)
+    # 3F 복도 | 교실 칸막이(z = 173.4): 암실 문(126.5), 지학실 앞문(132.0)·뒷문(141.0), 표본실 열린 문(145.5)
     swall_z("plaster_3", ZC, 0.16, XS, x1, SY3, SYR,
             holes=[(125.9, 127.1, SY3, SY3 + 2.1), (131.3, 132.7, SY3, SY3 + 2.15),
-                   (140.3, 141.7, SY3, SY3 + 2.15), (134.0, 139.0, SY3 + 2.25, SY3 + 2.85)], col=SCH_IN)
+                   (140.3, 141.7, SY3, SY3 + 2.15), (144.8, 146.2, SY3, SY3 + 2.15),
+                   (134.0, 139.0, SY3 + 2.25, SY3 + 2.85)], col=SCH_IN)
     sbox("glass_clear", 134.0, 139.0, SY3 + 2.25, SY3 + 2.85, ZC - 0.01, ZC + 0.01)             # 복도 쪽 란마 채광창
     # 여닫는 문(Usable): 지학실 앞문은 열어 둠(바로 걸어 들어감), 뒷문 닫힘, 암실 문도 열어 두거나 여닫이
     _suse("slide", "chigaku_front", (132.0, SY3, ZC + 0.06), 1.0, 0.0, w=1.42, h=2.14, koshi=0.6, slide=1.35, state=True)
     _suse("slide", "chigaku_back", (141.0, SY3, ZC + 0.06), 1.0, 0.0, w=1.42, h=2.14, koshi=0.6, slide=-1.35, state=False)
     _suse("slide", "darkroom_door", (126.5, SY3, ZC + 0.06), 1.0, 0.0, w=1.22, h=2.09, koshi=2.0, slide=-1.15, state=True)
-    # 표본실 닫힌 문(장식)
-    sbox("wood", 144.8, 146.2, SY3, SY3 + 2.1, ZC + 0.04, ZC + 0.1, (0.58, 0.45, 0.30))
+    _suse("slide", "specimen_door", (145.5, SY3, ZC + 0.06), 1.0, 0.0, w=1.36, h=2.14, koshi=0.6, slide=1.25, state=True)
     # 복도 교실명 패(돌출, 정사각), 암실 경고, 사진부 모집 게시판, 소화전, 형광등
     for px, sub_ in ((126.5, 1), (132.0, 0), (145.5, 2)):
         sbox("metal_light", px - 0.02, px + 0.02, SY3 + 2.38, SY3 + 2.86, ZC + 0.08, ZC + 0.58, (0.9, 0.9, 0.88))
@@ -742,15 +809,12 @@ def school_a(b):
     # ---- 3F 지학실(x 130..143, z 162..173.4) & 암실(x 123..130, z 162..173.4)
     _school_chigaku(XD, XE, z0, ZC)
     _school_darkroom(XS, XD, z0, ZC)
-    # 1F·2F 바깥 연창(x 123..149) + 3F 암실(닫힌 외창)·표본실 바깥 창
-    _ribbon_z(z0, -1, XS, x1, [SY1, SY2], bay=3.25)
-    _ribbon_z(z1, +1, XS, x1, [SY1, SY2], bay=3.25)
+    # 3F 암실 바깥쪽 닫힌 창(외관 통일) + 동벽 1F·2F 장식창
     _ribbon_z(z0, -1, XS, XD, [SY3], bay=3.4)                                                   # 암실 바깥쪽 닫힌 창(외관 통일)
-    _ribbon_z(z0, -1, XE, x1, [SY3], bay=3.0)
     _ribbon_x(x1, +1, z0, z1, [SY1, SY2], bay=3.6)
     # ---- 옥상 지학 천체 관측 돔 (지학실 바로 위!)
     _school_dome(136.5, SYR, 168.0, rad=2.7)
-    print("[school] wing A + chigaku + darkroom built")
+    print("[school] wing A (ALL 1F~3F + chigaku + darkroom + specimen room) built")
 
 
 def _school_chigaku(x0, x1, z0, z1):
@@ -1050,33 +1114,63 @@ def school_admin(b):
     안뜰 북문(x 84.5..88.5) & 동쪽 연결복도(x = 104, z 210.0..212.8) 양쪽 출입 가능."""
     x0, x1, z0, z1 = 69.0, 104.0, 209.5, 220.5
     HERO_POLY.append(_grow(b["p"], 0.15))
-    # 1F 기단(S0..SY2) + 2F 바닥(SY2+0.06: 지형 30.80 Z-fighting 완전 차단!) + 3F 닫힌 층(SY3..SYR)
+    # 1F 기단(S0..SY2) + 2F 바닥(SY2+0.06) + 3F 바닥(동쪽 계단 구멍 x 101.6..103.8, z 213.0..219.8 제외!) + 3F 천장!
     yf_a = SY2 + 0.06
     sbox("concrete", x0, x1, S0 - 0.4, yf_a - 0.22, z0, z1, SCH_C)
     sbox("terrazzo", x0, x1, yf_a - 0.22, yf_a, z0, z1, SCH_F)
     scol(x0, x1, S0 - 0.4, yf_a, z0, z1, "concrete")
-    sbox("plaster_3", x0, x1, SY3 - 0.20, SYR, z0, z1, SCH_W)                                   # 3F 덩어리
-    scol(x0, x1, SY3 - 0.20, SYR, z0, z1)
-    # 2F 외벽(북 z0: 職員室 중앙 문 84.5..88.5 + 투명 창들 / 남 z1: 창들 / 서 x0 / 동 x1: 연결복도 문 210.0..212.8!)
+    # 3F 바닥(계단 구멍 x 101.6..103.8, z 213.0..219.8 비움) + 2F/3F 흡음 격자 천장
+    for rx0, rx1, rz0, rz1 in ((x0, 101.6, z0, z1), (101.6, x1, z0, 213.0)):
+        sbox("office_ceiling", rx0 + 0.1, rx1 - 0.1, SY3 - 0.24, SY3 - 0.16, rz0 + 0.1, rz1 - 0.1)
+        sbox("terrazzo", rx0, rx1, SY3 - 0.16, SY3, rz0, rz1, SCH_F)
+        scol(rx0, rx1, SY3 - 0.22, SY3, rz0, rz1, "concrete")
+    sbox("office_ceiling", x0 + 0.1, x1 - 0.1, SYR - 0.24, SYR - 0.16, z0 + 0.1, z1 - 0.1)
+    # 2F→3F 동쪽 실내 계단(x 101.7..103.7, z 219.5 → 213.0, 20단! 남쪽에서 북쪽으로 올라 3F 북쪽 복도 직결!)
+    for ks_ in range(20):
+        zz_s = 219.5 - ks_ * (6.5 / 20.0); yt_s = yf_a + (ks_ + 1) * ((SY3 - yf_a) / 20.0)
+        sbox("concrete", 101.7, 103.7, yt_s - 0.22, yt_s, zz_s - 0.35, zz_s + 0.02, (0.76, 0.75, 0.72))
+    sramp_z(101.7, 103.7, 213.0, 219.5, SY3 - 0.22, yf_a - 0.22, SY3, yf_a, "concrete")
+    _pipe_rail((101.72, yf_a, 219.5), (101.72, SY3, 213.0), h=0.95)
+    _pipe_rail((101.65, SY3, 213.0), (101.65, SY3, 219.8), h=1.0)
+    scol(101.58, 101.72, SY3, SY3 + 1.05, 213.0, 219.8)
+    # 2F·3F 외벽(북 z0, 남 z1, 서 x0, 동 x1 — 양 층 투명 채광창!)
     n_holes = [(84.5, 88.5, SY2, SY2 + 2.55)]
-    for wx_ in (72.5, 76.5, 80.5, 92.0, 96.0, 100.5):
-        n_holes.append((wx_ - 1.4, wx_ + 1.4, SY2 + 0.95, SY2 + 2.65))
-    swall_z("plaster_3", z0 + 0.1, 0.22, x0, x1, SY2, SY3 - 0.20, holes=n_holes, col=SCH_W)
+    for fl_y in (SY2, SY3):
+        for wx_ in (72.5, 76.5, 80.5, 92.0, 96.0, 100.5):
+            n_holes.append((wx_ - 1.4, wx_ + 1.4, fl_y + 0.95, fl_y + 2.65))
+    swall_z("plaster_3", z0 + 0.1, 0.22, x0, x1, SY2, SYR, holes=n_holes, col=SCH_W)
     for hx0, hx1, hy0, hy1 in n_holes[1:]:
         sbox("glass_clear", hx0, hx1, hy0, hy1, z0 + 0.09, z0 + 0.11)
-    s_holes = [(wx_ - 1.4, wx_ + 1.4, SY2 + 0.95, SY2 + 2.65) for wx_ in np.arange(72.5, 101.5, 4.2)]
-    swall_z("plaster_3", z1 - 0.1, 0.22, x0, x1, SY2, SY3 - 0.20, holes=s_holes, col=SCH_W)
+    s_holes = [(wx_ - 1.4, wx_ + 1.4, fl_y + 0.95, fl_y + 2.65) for fl_y in (SY2, SY3) for wx_ in np.arange(72.5, 101.5, 4.2)]
+    swall_z("plaster_3", z1 - 0.1, 0.22, x0, x1, SY2, SYR, holes=s_holes, col=SCH_W)
     for hx0, hx1, hy0, hy1 in s_holes:
         sbox("glass_clear", hx0, hx1, hy0, hy1, z1 - 0.11, z1 - 0.09)
-    swall_x("plaster_3", x0 + 0.1, 0.22, z0, z1, SY2, SY3 - 0.20, col=SCH_W)
-    swall_x("plaster_3", x1 - 0.1, 0.22, z0, z1, SY2, SY3 - 0.20,
+    swall_x("plaster_3", x0 + 0.1, 0.22, z0, z1, SY2, SYR, col=SCH_W)
+    swall_x("plaster_3", x1 - 0.1, 0.22, z0, z1, SY2, SYR,
             holes=[(210.0, 212.8, SY2, SY2 + 2.55)], col=SCH_W)                                 # 동쪽 연결복도 문!
-    # 3F 외벽 연창 + 職員室 현관 차양 & 표지
-    _ribbon_z(z0, -1, x0, x1, [SY3], bay=3.5)
-    _ribbon_z(z1, +1, x0, x1, [SY3], bay=3.5)
+    # 職員室 현관 차양 & 표지 + 옥상 파라펫
     sbox("concrete", 83.8, 89.2, SY2 + 2.65, SY2 + 2.85, z0 - 1.6, z0 + 0.05, SCH_C)
     dsub((86.5, SY2 + 2.75, z0 - 1.62), 0.56, 0.56, rot(math.pi), 22, 3)                        # 職員室
     _parapet(x0, x1, z0, z1, SYR, 1.0)
+    # ---- 3F 내부(y = SY3): 회의실(会議室, x 69..87) + 방송실(放送室, x 87..95) + 진로자료실(進路指導室, x 95..101.6)
+    swall_z("plaster_3", 212.8, 0.16, x0, 101.6, SY3, SYR - 0.20,
+            holes=[(72.5, 74.3, SY3, SY3 + 2.15), (84.0, 85.8, SY3, SY3 + 2.15),
+                   (89.2, 91.0, SY3, SY3 + 2.15), (97.2, 99.0, SY3, SY3 + 2.15)], col=SCH_IN)
+    swall_x("plaster_3", 87.0, 0.16, 212.8, z1, SY3, SYR - 0.20, col=SCH_IN)
+    swall_x("plaster_3", 95.0, 0.16, 212.8, z1, SY3, SYR - 0.20, col=SCH_IN)
+    # 3F 회의실(会議室): 대형 회의 테이블 + 의자 + 전면 스크린
+    sbox("wood", 72.5, 83.5, SY3 + 0.72, SY3 + 0.78, 215.2, 217.6, (0.58, 0.44, 0.28))
+    sbox("sign", 69.25, 69.32, SY3 + 1.05, SY3 + 2.45, 214.0, 219.0, (0.96, 0.96, 0.95))
+    # 3F 방송실(放送室): 방음 유리 부스 + 대형 오디오 믹싱 콘솔(빨간 ON AIR 표시등!) + 마이크 + CD/LP 랙!
+    sbox("wood_dark", 88.0, 94.2, SY3, SY3 + 0.85, 216.5, 217.6, (0.26, 0.22, 0.18))
+    sbox("plastic", 88.6, 93.4, SY3 + 0.85, SY3 + 1.04, 216.7, 217.4, (0.16, 0.18, 0.20))       # 믹싱 콘솔
+    sbox("safelight", 90.6, 91.4, SY3 + 2.25, SY3 + 2.45, 212.70, 212.76)                       # ON AIR 붉은 등!
+    sbox("glass_clear", 88.0, 94.2, SY3 + 0.95, SY3 + 2.15, 217.85, 217.90)                     # 방음 부스 유리
+    # 3F 진로자료실(進路指導室): 대학·취업 자료 서가 2열 + 상담 테이블
+    sbox("wood_dark", 95.5, 100.8, SY3, SY3 + 1.95, 219.4, 220.1, (0.44, 0.32, 0.22))
+    sbox("wood", 96.5, 99.8, SY3 + 0.72, SY3 + 0.78, 215.4, 216.8, (0.70, 0.56, 0.38))
+    for lx_3 in (76.0, 91.0, 98.5):
+        HERO_LIGHTS.append(dict(pos=[lx_3, SYR - 0.55, 216.0], color="#f4f8ff", range=11.0, energy=0.95, shadow=False))
     # ---- 2F 내부: 교무실(職員室, x 69..96) + 교장실(校長室, x 96..104)
     swall_x("plaster_3", 96.0, 0.16, z0 + 3.2, z1, SY2, SY3 - 0.20, col=SCH_IN)                 # 교무실/교장실 칸막이(북쪽 통로 z 209.6..212.7 개방!)
     # 교사 책상 24석(4개 섬 × 6석: x 72.5, 78.0, 83.5, 91.5 / 마주보는 2열 × 3석) + 모니터·서류·의자
@@ -1219,61 +1313,103 @@ def school_gym(b):
 
 
 def school_b(b):
-    """B동 일반교실동 (x 22..56, z 172..195, 3F): 2F 남쪽 복도 + 미술실(美術室) + 2-2 교실 전면 개방!
-    대계단 홀 서벽(x=56, z 191.2..194.8)으로 바로 입장."""
+    """B동 일반교실동 (x 22..56, z 172..195, 3F): 1F·2F·3F 전면 내부 개방 + 서쪽 실내 계단실(x 22..26.5, 1F↔2F↔3F)!
+      - 1F: 북쪽 출입구 + 1-3 교실 + 학생회·동아리실(生徒会室)
+      - 2F: 대계단 홀 유리 브릿지 직결 + 2-2 교실 + 미술실(美術室)
+      - 3F: 3-2 교실 + 서예·작법실(書道室 · 다다미 화실)"""
     x0, x1, z0, z1 = 22.0, 56.0, 172.0, 195.0
+    XS_B = 26.4                                                                                 # 서쪽 계단실 | 교실 경계
     HERO_POLY.append(_grow(b["p"], 0.15))
-    # 1F 닫힌 층(S0..SY2) + 2F 바닥(SY2) + 3F 닫힌 층(SY3..SYR)
-    sbox("plaster_3", x0, x1, S0 - 0.4, SY2 - 0.22, z0, z1, SCH_W)
-    sbox("terrazzo", x0, x1, SY2 - 0.22, SY2, z0, z1, SCH_F)
-    scol(x0, x1, S0 - 0.4, SY2, z0, z1, "concrete")
-    sbox("plaster_3", x0, x1, SY3 - 0.20, SYR, z0, z1, SCH_W)
-    scol(x0, x1, SY3 - 0.20, SYR, z0, z1)
-    # 2F 외벽(북·남 투명 창 + 남동 연결브릿지 문 x 51.8..55.2 개방!)
-    n_h = [(wx_ - 1.4, wx_ + 1.4, SY2 + 0.95, SY2 + 2.65) for wx_ in np.arange(24.5, 54.0, 4.2)]
-    s_h = [(wx_ - 1.4, wx_ + 1.4, SY2 + 0.95, SY2 + 2.65) for wx_ in np.arange(24.5, 50.5, 4.2)] + [(51.8, 55.2, SY2, SY2 + 2.75)]
-    swall_z("plaster_3", z0 + 0.1, 0.22, x0, x1, SY2, SY3 - 0.20, holes=n_h, col=SCH_W)
-    swall_z("plaster_3", z1 - 0.1, 0.22, x0, x1, SY2, SY3 - 0.20, holes=s_h, col=SCH_W)
-    for hx0, hx1, hy0, hy1 in n_h:
-        sbox("glass_clear", hx0, hx1, hy0, hy1, z0 + 0.09, z0 + 0.11)
-    for hx0, hx1, hy0, hy1 in s_h[:-1]:
-        sbox("glass_clear", hx0, hx1, hy0, hy1, z1 - 0.11, z1 - 0.09)
-    swall_x("plaster_3", x0 + 0.1, 0.22, z0, z1, SY2, SY3 - 0.20, col=SCH_W)
-    swall_x("plaster_3", x1 - 0.1, 0.22, z0, z1, SY2, SY3 - 0.20, col=SCH_W)
-    # 2F 남쪽 복도 칸막이(z = 191.0): 2-2 교실(x 22.2..39.0) & 미술실(美術室, x 39.0..55.8) 개방!
-    b2_h = [
-        (25.0, 26.8, SY2, SY2 + 2.15), (35.5, 37.3, SY2, SY2 + 2.15), (27.8, 34.5, SY2 + 1.1, SY2 + 2.4),
-        (41.5, 43.3, SY2, SY2 + 2.15), (51.5, 53.3, SY2, SY2 + 2.15), (44.2, 50.5, SY2 + 1.1, SY2 + 2.4),
-    ]
-    swall_z("plaster_3", 191.0, 0.16, x0, x1, SY2, SY3 - 0.20, holes=b2_h, col=SCH_IN)
-    for hx0, hx1, hy0, hy1 in (b2_h[2], b2_h[5]): sbox("glass_clear", hx0, hx1, hy0, hy1, 190.99, 191.01)
-    swall_x("plaster_3", 39.0, 0.16, z0, 191.0, SY2, SY3 - 0.20, col=SCH_IN)
-    # 2-2 일반교실 + 미술실(美術室: 이젤 8대·캔버스·석고상·대형 작업대 4대·싱크!)
-    _sch_classroom(22.3, 38.9, 172.2, 190.8, SY2, SY3, seed=22, cols=5, rows=6)
-    sbox("wood", 39.2, 55.6, SY2 - 0.01, SY2 + 0.02, 172.2, 190.8, (0.68, 0.56, 0.40))
-    for tx_a in (42.5, 47.0, 51.5):                                                             # 미술 작업대 & 이젤
+    # 1F 전체 바닥 + 2F/3F 바닥(서쪽 계단 구멍 x 22.2..26.2, z 176.5..187.5 비움!) + 격자 흡음 천장
+    sbox("terrazzo", x0, x1, S0 - 0.4, SY1, z0, z1, SCH_F)
+    scol(x0, x1, S0 - 0.4, SY1, z0, z1, "concrete")
+    for fy in (SY2, SY3):
+        for rx0, rx1, rz0, rz1 in ((XS_B, x1, z0, z1), (x0, XS_B, z0, 176.5), (x0, XS_B, 187.5, z1)):
+            sbox("office_ceiling", rx0 + 0.1, rx1 - 0.1, fy - 0.24, fy - 0.16, rz0 + 0.1, rz1 - 0.1)
+            sbox("terrazzo", rx0, rx1, fy - 0.16, fy, rz0, rz1, SCH_F)
+            scol(rx0, rx1, fy - 0.22, fy, rz0, rz1, "concrete")
+    sbox("office_ceiling", x0 + 0.1, x1 - 0.1, SYR - 0.24, SYR - 0.16, z0 + 0.1, z1 - 0.1)
+    # 1F 북쪽 출입구 디딤(x 38.0..41.2, z=172.0)
+    sbox("stone_cut", 37.8, 41.4, S0 - 0.1, SY1, z0 - 1.0, z0 + 0.05, (0.78, 0.77, 0.74))
+    sramp_z(37.8, 41.4, z0 - 1.0, z0 + 0.05, S0 - 0.15, S0 - 0.15, S0, SY1, "concrete")
+    # 서쪽 실내 계단(1F→2F, 2F→3F: z 187.5 → 176.5, 폭 3.8m 완만 20단 折り返し/직선 계단!)
+    for y_lo, y_hi in ((SY1, SY2), (SY2, SY3)):
+        ym_ = 0.5 * (y_lo + y_hi)
+        # 동줄(x 24.4..26.2, z 187.5 → 181.5 오름) → 중참(x 22.3..26.2, z 178.5..181.5) → 서줄(x 22.3..24.1, z 181.5 → 187.5 오름)
+        for k_ in range(11):
+            zb_ = 187.5 - k_ * (6.0 / 11.0); yt_ = y_lo + (k_ + 1) * ((ym_ - y_lo) / 11.0)
+            sbox("concrete", 24.4, 26.2, yt_ - 0.22, yt_, zb_ - 0.58, zb_ + 0.02, (0.76, 0.75, 0.72))
+        sramp_z(24.4, 26.2, 181.5, 187.5, ym_ - 0.22, y_lo - 0.22, ym_, y_lo, "concrete")
+        sbox("concrete", 22.3, 26.2, ym_ - 0.18, ym_, 178.2, 181.5, (0.78, 0.77, 0.74))
+        scol(22.3, 26.2, ym_ - 0.22, ym_, 178.2, 181.5, "concrete")
+        for k_ in range(11):
+            za_ = 181.5 + k_ * (6.0 / 11.0); yt_ = ym_ + (k_ + 1) * ((y_hi - ym_) / 11.0)
+            sbox("concrete", 22.3, 24.1, yt_ - 0.22, yt_, za_ - 0.02, za_ + 0.58, (0.76, 0.75, 0.72))
+        sramp_z(22.3, 24.1, 181.5, 187.5, ym_ - 0.22, y_hi - 0.22, ym_, y_hi, "concrete")
+        _pipe_rail((24.3, y_lo, 187.5), (24.3, ym_, 181.5), h=0.92)
+        _pipe_rail((24.2, ym_, 181.5), (24.2, y_hi, 187.5), h=0.92)
+    _pipe_rail((22.3, SY3, 187.4), (26.2, SY3, 187.4), h=1.0)
+    # 1~3F 외벽(북·남 전 층 투명 채광창 + 1F 북문 38.0..41.2 + 2F 남동 브릿지 문 51.8..55.2!)
+    n_h = [(38.0, 41.2, SY1, SY1 + 2.55)]
+    s_h = [(51.8, 55.2, SY2, SY2 + 2.75)]
+    for fl_y in (SY1, SY2, SY3):
+        for wx_ in np.arange(24.5, 54.0, 4.2):
+            if not (fl_y == SY1 and 36.5 < wx_ < 42.5):
+                n_h.append((wx_ - 1.4, wx_ + 1.4, fl_y + 0.95, fl_y + 2.65))
+            if not (fl_y == SY2 and wx_ > 50.5):
+                s_h.append((wx_ - 1.4, wx_ + 1.4, fl_y + 0.95, fl_y + 2.65))
+    swall_z("plaster_3", z0 + 0.1, 0.22, x0, x1, SY1, SYR, holes=n_h, col=SCH_W)
+    swall_z("plaster_3", z1 - 0.1, 0.22, x0, x1, SY1, SYR, holes=s_h, col=SCH_W)
+    for hx0, hx1, hy0, hy1 in n_h[1:]: sbox("glass_clear", hx0, hx1, hy0, hy1, z0 + 0.09, z0 + 0.11)
+    for hx0, hx1, hy0, hy1 in s_h[1:]: sbox("glass_clear", hx0, hx1, hy0, hy1, z1 - 0.11, z1 - 0.09)
+    swall_x("plaster_3", x0 + 0.1, 0.22, z0, z1, SY1, SYR, holes=[(181.5, 185.5, SY1 + 1.0, SYR - 1.0)], col=SCH_W)
+    sbox("glass_clear", x0 + 0.09, x0 + 0.11, SY1 + 1.0, SYR - 1.0, 181.5, 185.5)
+    swall_x("plaster_3", x1 - 0.1, 0.22, z0, z1, SY1, SYR, col=SCH_W)
+    # 1F·2F·3F 남쪽 복도 칸막이(z = 191.0) & 교실 칸막이(x = 26.4 계단실, x = 41.0 동서 방 구분!)
+    for fl_y, fl_t in ((SY1, SY2 - 0.20), (SY2, SY3 - 0.20), (SY3, SYR - 0.20)):
+        bh_ = [(27.8, 29.6, fl_y, fl_y + 2.15), (38.0, 39.8, fl_y, fl_y + 2.15), (30.4, 37.2, fl_y + 1.1, fl_y + 2.4),
+               (42.5, 44.3, fl_y, fl_y + 2.15), (51.8, 53.6, fl_y, fl_y + 2.15), (45.2, 50.8, fl_y + 1.1, fl_y + 2.4)]
+        swall_z("plaster_3", 191.0, 0.16, XS_B, x1, fl_y, fl_t, holes=bh_, col=SCH_IN)
+        for hx0, hx1, hy0, hy1 in (bh_[2], bh_[5]): sbox("glass_clear", hx0, hx1, hy0, hy1, 190.99, 191.01)
+        swall_x("plaster_3", XS_B, 0.16, z0, 191.0, fl_y, fl_t, col=SCH_IN)
+        swall_x("plaster_3", 41.0, 0.16, z0, 191.0, fl_y, fl_t, col=SCH_IN)
+    # ---- 1F 내부: 1-3 교실(26.5..40.9) + 학생회·동아리실(生徒会室, 41.1..55.6)
+    _sch_classroom(26.6, 40.8, 172.2, 190.8, SY1, SY2, seed=13, cols=4, rows=6)
+    sbox("wood", 41.2, 55.6, SY1 - 0.01, SY1 + 0.02, 172.2, 190.8, (0.68, 0.56, 0.40))
+    for tx_s in (44.5, 51.0):                                                                   # 학생회 회의 테이블 & 화이트보드
+        sbox("wood", tx_s - 1.5, tx_s + 1.5, SY1 + 0.72, SY1 + 0.78, 178.0, 183.5, (0.72, 0.58, 0.40))
+    sbox("sign", 41.22, 41.28, SY1 + 1.0, SY1 + 2.2, 176.5, 184.5, (0.96, 0.96, 0.96))
+    HERO_LIGHTS.append(dict(pos=[48.5, SY2 - 0.55, 181.5], color="#f6f9ff", range=13.0, energy=1.0, shadow=False))
+    # ---- 2F 내부: 2-2 일반교실 + 미술실(美術室: 이젤·캔버스·석고상·대형 싱크!)
+    _sch_classroom(26.6, 40.8, 172.2, 190.8, SY2, SY3, seed=22, cols=4, rows=6)
+    sbox("wood", 41.2, 55.6, SY2 - 0.01, SY2 + 0.02, 172.2, 190.8, (0.68, 0.56, 0.40))
+    for tx_a in (43.5, 47.8, 52.0):                                                             # 미술 작업대 & 이젤
         for tz_a in (177.5, 184.0):
             sbox("wood", tx_a - 1.1, tx_a + 1.1, SY2 + 0.76, SY2 + 0.82, tz_a - 0.65, tz_a + 0.65, (0.72, 0.60, 0.44))
             sbox("metal_dark", tx_a - 1.0, tx_a - 0.92, SY2, SY2 + 0.76, tz_a - 0.58, tz_a + 0.58)
             sbox("metal_dark", tx_a + 0.92, tx_a + 1.0, SY2, SY2 + 0.76, tz_a - 0.58, tz_a + 0.58)
-            # 미니 이젤 + 하얀 캔버스
             sbox("wood_dark", tx_a - 0.04, tx_a + 0.04, SY2 + 0.82, SY2 + 1.65, tz_a - 0.04, tz_a + 0.04)
             sbox("sign", tx_a - 0.32, tx_a + 0.32, SY2 + 0.92, SY2 + 1.56, tz_a - 0.06, tz_a - 0.02, (0.96, 0.95, 0.90))
-    # 석고상 받침대(가운데 북쪽) + 흰 석고 흉상 + 벽면 대형 싱크대
-    sbox("wood_dark", 46.5, 47.5, SY2, SY2 + 0.95, 173.4, 174.4, (0.42, 0.32, 0.22))
-    cyl("plaster", (47.0, SY2 + 0.95, 173.9), (0, 1, 0), 0.58, 0.24, 0.16, n=10, col=(0.96, 0.96, 0.95))
-    blob("plaster", (47.0, SY2 + 1.66, 173.9), (0.14, 0.17, 0.14), sub=1, col=(0.96, 0.96, 0.95))
+    sbox("wood_dark", 47.3, 48.3, SY2, SY2 + 0.95, 173.4, 174.4, (0.42, 0.32, 0.22))
+    cyl("plaster", (47.8, SY2 + 0.95, 173.9), (0, 1, 0), 0.58, 0.24, 0.16, n=10, col=(0.96, 0.96, 0.95))
+    blob("plaster", (47.8, SY2 + 1.66, 173.9), (0.14, 0.17, 0.14), sub=1, col=(0.96, 0.96, 0.95))
     sbox("tile100", 54.6, 55.6, SY2, SY2 + 0.82, 175.0, 181.0, (0.86, 0.88, 0.88))              # 붓 세척 대형 싱크
-    dsub((36.4, SY2 + 2.50, 191.12), 0.42, 0.42, rot(0.0), 51, 1)                               # 2-2 표지
-    dsub((52.4, SY2 + 2.50, 191.12), 0.42, 0.42, rot(0.0), 51, 2)                               # 美術室 표지
-    HERO_LIGHTS.append(dict(pos=[47.0, SY3 - 0.55, 181.5], color="#f8fbff", range=13.0, energy=1.05, shadow=False))
-    # 1F·3F 겉면 연창 + 서쪽 비상계단 세로창 + 파라펫
-    _ribbon_z(z0, -1, x0, x1, [SY1, SY3], bay=3.4)
-    _ribbon_z(z1, +1, x0, x1, [SY1, SY3], bay=3.4)
-    sbox("glass", x0 - 0.04, x0 + 0.04, SY1 + 1.0, SYR - 1.0, 181.5, 185.5)
+    dsub((38.9, SY2 + 2.50, 191.12), 0.42, 0.42, rot(0.0), 51, 1)                               # 2-2 표지
+    dsub((52.7, SY2 + 2.50, 191.12), 0.42, 0.42, rot(0.0), 51, 2)                               # 美術室 표지
+    HERO_LIGHTS.append(dict(pos=[48.5, SY3 - 0.55, 181.5], color="#f8fbff", range=13.0, energy=1.05, shadow=False))
+    # ---- 3F 내부: 3-2 일반교실 + 서예·작법실(書道室 · 다다미 화실 + 서예 족자 + 긴 서예 탁자!)
+    _sch_classroom(26.6, 40.8, 172.2, 190.8, SY3, SYR, seed=32, cols=4, rows=6)
+    sbox("tatami", 41.2, 55.6, SY3 - 0.01, SY3 + 0.03, 172.2, 190.8)                            # 일본식 작법실 다다미 바닥!
+    for tx_c in (44.0, 48.0, 52.0):                                                             # 낮은 서예·다도 탁자 6조
+        for tz_c in (177.0, 184.5):
+            sbox("wood_dark", tx_c - 1.1, tx_c + 1.1, SY3 + 0.34, SY3 + 0.39, tz_c - 0.55, tz_c + 0.55, (0.36, 0.24, 0.16))
+            sbox("sign", tx_c - 0.7, tx_c + 0.7, SY3 + 0.39, SY3 + 0.41, tz_c - 0.32, tz_c + 0.32, (0.96, 0.95, 0.90))  # 화선지
+    for kz_s in (176.0, 179.0, 182.0, 185.0):                                                   # 서벽 족자(掛け軸) 4폭
+        sbox("sign", 41.22, 41.26, SY3 + 1.1, SY3 + 2.35, kz_s - 0.35, kz_s + 0.35, (0.94, 0.92, 0.84))
+    HERO_LIGHTS.append(dict(pos=[48.5, SYR - 0.55, 181.5], color="#fff4df", range=13.0, energy=1.05, shadow=False))
     for yy in (SY2, SY3): sbox("metal_light", x0 - 0.07, x0 + 0.07, yy - 0.06, yy + 0.06, 181.5, 185.5, SCH_SASH)
     _parapet(x0, x1, z0, z1, SYR, 1.05)
-    print("[school] wing B (open 2F corridor + 2-2 + art room) built")
+    print("[school] wing B (ALL 1F~3F + west stair + 1-3/2-2/3-2 + council + art + calligraphy/tatami) built")
 
 
 def school_canteen(b):
@@ -1488,8 +1624,130 @@ def school_grounds():
     print("[school] grounds + gates + forest + courtyard built")
 
 
+# ------------------------------------------------------------------ 7. 학교 지하 공간(地下ボイラー室 · 地下配管通路 · 旧校史資料倉庫 + 외부 반입구 출구)
+def school_basement():
+    """본관 1F 동쪽 로비 지하 계단(99.6, 177.8 → 171.4)으로 내려가는 본격 학교 지하 공간(y = 23.60..26.55):
+      - 지하 보일러실(地下ボイラー室, x 92..108.5, z 166.5..178.0): 대형 증기 보일러 2기·배관·밸브·배전반
+      - 지하 배관 통로(地下配管通路, x 74..92, z 168.5..171.5): 본관 밑 좁은 체크판·배관 점검 복도
+      - 옛 학교 기록 창고(旧校史資料倉庫, x 66..74, z 166.5..176.5): 낡은 졸업앨범 서가·쌓인 구식 책걸상·백열전구
+      - 외부 반입구 계단(x 106.1..108.5, z 167.2→161.2, y 23.60→27.00): 구름다리 밑 골목 옆 지상 철문(school_b1_exit)으로 탈출!"""
+    Y_B1 = 23.60
+    Y_BC = 26.55
+
+    # 1) 지형 컷(본관 1F 계단 구멍 + 지하 본체 충돌 절개 + 외부 반입구 계단 구멍)
+    HERO_TERRAIN_CUTS.append(dict(x0=98.3, x1=100.9, z0=171.1, z1=177.9, drop=20.0, hole=True))
+    HERO_TERRAIN_CUTS.append(dict(x0=65.5, x1=108.4, z0=165.8, z1=178.5, drop=20.0, hole=False))
+    HERO_TERRAIN_CUTS.append(dict(x0=106.0, x1=108.4, z0=161.0, z1=167.4, drop=20.0, hole=True))
+
+    # 2) 본관 1F 로비 → 지하 보일러실 계단(x 98.45..100.75, z 177.8 → 171.4, y 27.28 → 23.60, 20단!)
+    ns_b = 20; zb0, zb1 = 177.8, 171.4; dzb = (zb1 - zb0) / ns_b; dyb = (Y_B1 - SY1) / ns_b
+    for k_ in range(ns_b):
+        zz_ = zb0 + k_ * dzb; yt_ = SY1 + (k_ + 1) * dyb
+        sbox("concrete", 98.45, 100.75, yt_ - 0.24, yt_, zz_ + dzb - 0.02, zz_ + 0.02, (0.66, 0.66, 0.64))
+    sramp_z(98.45, 100.75, zb1, zb0, Y_B1 - 0.28, SY1 - 0.28, Y_B1, SY1, "concrete")
+    _pipe_rail((98.55, SY1, zb0), (98.55, Y_B1, zb1), h=0.95, col=(0.80, 0.62, 0.16))
+    _pipe_rail((100.65, SY1, zb0), (100.65, Y_B1, zb1), h=0.95, col=(0.80, 0.62, 0.16))
+
+    # 3) 지하 보일러실(地下ボイラー室, x 92.0..108.6, z 166.5..178.0, y=23.60..26.55)
+    sbox("culvert_conc", 92.0, 108.6, Y_B1 - 0.35, Y_B1, 166.5, 178.0)
+    scol(92.0, 108.6, Y_B1 - 0.40, Y_B1, 166.5, 178.0, "concrete")
+    # 천장 슬래브(계단 구멍 98.4..100.8, 171.2..177.8 제외! 동쪽 외부 테라스 104.0..108.6 상단은 S0=27.0 지면 충돌 겸용!)
+    for cx0, cx1, cz0, cz1 in (
+        (92.0, 98.4, 166.5, 178.0), (100.8, 104.0, 166.5, 178.0),
+        (98.4, 100.8, 166.5, 171.2), (104.0, 108.6, 167.2, 178.0),
+    ):
+        sbox("culvert_conc", cx0, cx1, Y_BC, Y_BC + 0.44, cz0, cz1)
+        scol(cx0, cx1, Y_BC, S0, cz0, cz1, "concrete")
+    scol(108.5, 111.6, Y_BC, S0, 160.5, 179.5, "concrete")                                      # 구름다리 밑 골목(x=110) 지상 바닥 완전 보강!
+    # 보일러실 4면 벽(서벽 x=92: 배관 통로 문 z 168.5..171.5 열림! 북벽 z=166.5: 동쪽 출구 계단 x 106.1..108.5 열림!)
+    swall_z("culvert_conc", 166.5, 0.24, 92.0, 108.6, Y_B1, Y_BC, holes=[(106.1, 108.5, Y_B1, Y_BC)])
+    sbox("culvert_conc", 92.0, 108.6, Y_B1, Y_BC, 177.9, 178.15)
+    scol(92.0, 108.6, Y_B1, Y_BC, 177.9, 178.15)
+    sbox("culvert_conc", 108.5, 108.75, Y_B1, Y_BC, 166.5, 178.15)
+    scol(108.5, 108.75, Y_B1, Y_BC, 166.5, 178.15)
+    swall_x("culvert_conc", 92.0, 0.24, 166.5, 178.0, Y_B1, Y_BC, holes=[(168.5, 171.5, Y_B1, Y_B1 + 2.45)])
+    # 대형 원통형 증기 보일러 2기(서쪽 93.2..97.2 & 동쪽 102.0..106.8, 남쪽 z 173.0..177.2) + 붉은 밸브 + 계기판 + 배관!
+    for bx_bo in (95.2, 104.4):
+        sbox("concrete", bx_bo - 1.8, bx_bo + 1.8, Y_B1, Y_B1 + 0.45, 173.4, 176.8, (0.56, 0.57, 0.55))
+        cyl("rust_iron", (bx_bo, Y_B1 + 1.38, 173.6), (0, 0, 1), 3.0, 0.92, n=14)                # 보일러 원통 몸체
+        cyl("metal_dark", (bx_bo, Y_B1 + 1.38, 173.45), (0, 0, 1), 0.18, 0.72, n=12, col=(0.20, 0.22, 0.24))  # 전면 버너 해치
+        cyl("mail_red", (bx_bo + 1.15, Y_B1 + 1.45, 173.5), (0, 0, -1), 0.06, 0.24, n=10, col=(0.82, 0.20, 0.16))  # 증기 밸브
+        cyl("rust_iron", (bx_bo, Y_B1 + 2.25, 174.5), (0, 1, 0), 0.35, 0.14, n=8)                # 상부 증기관
+        scol(bx_bo - 1.85, bx_bo + 1.85, Y_B1, Y_B1 + 2.4, 173.3, 176.9)
+    # 천장 대형 난방 배관 2줄(보일러실 → 서쪽 배관 통로로 관통!) + 배전반 + 호박색 산업등 2기!
+    cyl("rust_iron", (74.0, Y_BC - 0.32, 169.1), (1, 0, 0), 33.5, 0.12, n=8)
+    cyl("metal_light", (74.0, Y_BC - 0.32, 170.9), (1, 0, 0), 33.5, 0.09, n=8, col=(0.68, 0.72, 0.74))
+    sbox("paint_metal", 107.7, 108.45, Y_B1, Y_B1 + 1.95, 168.5, 171.8, (0.56, 0.60, 0.58))     # 고압 배전반
+    for lx_b in (96.0, 104.2):
+        blob("lamp", (lx_b, Y_BC - 0.18, 169.8), (0.14, 0.11, 0.14), sub=1, col=(1.0, 0.80, 0.44))
+        HERO_LIGHTS.append(dict(pos=[lx_b, Y_BC - 0.45, 169.8], color="#ffc674", range=11.0, energy=1.15, shadow=False))
+
+    # 4) 지하 배관 점검 통로(地下配管通路, x 74.0..92.0, z 168.5..171.5, y=23.60..26.35)
+    sbox("culvert_conc", 74.0, 92.0, Y_B1 - 0.35, Y_B1, 168.5, 171.5)
+    sbox("steel_tread", 74.2, 91.8, Y_B1 - 0.02, Y_B1 + 0.03, 169.0, 171.0, (0.60, 0.62, 0.64)) # 중앙 체크판 통로
+    scol(74.0, 92.0, Y_B1 - 0.40, Y_B1 + 0.03, 168.5, 171.5, "metal")
+    sbox("culvert_conc", 74.0, 92.0, Y_BC - 0.20, Y_BC + 0.15, 168.4, 171.6)                    # 낮은 천장
+    sbox("culvert_conc", 74.0, 92.0, Y_B1, Y_BC, 168.3, 168.55)                                 # 북벽
+    sbox("culvert_conc", 74.0, 92.0, Y_B1, Y_BC, 171.45, 171.7)                                 # 남벽
+    scol(74.0, 92.0, Y_B1, Y_BC, 168.3, 168.55)
+    scol(74.0, 92.0, Y_B1, Y_BC, 171.45, 171.7)
+    for lx_t in (78.5, 86.5):
+        sbox("lamp", lx_t - 0.55, lx_t + 0.55, Y_BC - 0.25, Y_BC - 0.19, 169.9, 170.1, (0.86, 0.96, 0.92))
+        HERO_LIGHTS.append(dict(pos=[lx_t, Y_BC - 0.50, 170.0], color="#b8e4d8", range=9.5, energy=0.95, shadow=False))
+
+    # 5) 옛 학교 기록·자료 창고(旧校史資料倉庫, x 66.0..74.0, z 166.5..176.5, y=23.60..26.55)
+    sbox("culvert_conc", 66.0, 74.0, Y_B1 - 0.35, Y_B1, 166.5, 176.5)
+    scol(66.0, 74.0, Y_B1 - 0.40, Y_B1, 166.5, 176.5, "concrete")
+    sbox("culvert_conc", 66.0, 74.0, Y_BC, Y_BC + 0.42, 166.5, 176.5)
+    scol(66.0, 74.0, Y_BC, S0, 166.5, 176.5, "concrete")
+    sbox("culvert_conc", 65.8, 66.05, Y_B1, Y_BC, 166.5, 176.5)
+    sbox("culvert_conc", 66.0, 74.0, Y_B1, Y_BC, 166.3, 166.55)
+    sbox("culvert_conc", 66.0, 74.0, Y_B1, Y_BC, 176.45, 176.7)
+    scol(65.8, 66.05, Y_B1, Y_BC, 166.5, 176.5)
+    scol(66.0, 74.0, Y_B1, Y_BC, 166.3, 166.55)
+    scol(66.0, 74.0, Y_B1, Y_BC, 176.45, 176.7)
+    swall_x("culvert_conc", 74.0, 0.24, 166.5, 176.5, Y_B1, Y_BC, holes=[(168.5, 171.5, Y_B1, Y_B1 + 2.45)])
+    # 오래된 졸업앨범·교사 기록 철제 서가 3열 + 쌓아 둔 구식 나무 책걸상 + 골판지 상자 + 매달린 따뜻한 백열전구!
+    for sx_a in (67.2, 69.8, 72.4):
+        sbox("metal_dark", sx_a - 0.35, sx_a + 0.35, Y_B1, Y_B1 + 2.1, 172.2, 175.8, (0.36, 0.38, 0.40))
+        scol(sx_a - 0.38, sx_a + 0.38, Y_B1, Y_B1 + 2.1, 172.2, 175.8)
+        for sy_a in (0.45, 0.95, 1.45, 1.88):
+            sbox("cardboard", sx_a - 0.38, sx_a + 0.38, Y_B1 + sy_a, Y_B1 + sy_a + 0.32, 172.5, 175.5)
+    for k_d in range(3):                                                                        # 겹쳐 쌓은 구식 나무 책상
+        sbox("wood", 66.8, 68.4, Y_B1 + k_d * 0.72, Y_B1 + k_d * 0.72 + 0.08, 167.0, 168.2, (0.58, 0.44, 0.28))
+        sbox("wood_dark", 66.9, 68.3, Y_B1 + k_d * 0.72, Y_B1 + (k_d + 1) * 0.72, 167.1, 167.2, (0.38, 0.28, 0.18))
+    cyl("lamp", (70.0, Y_BC - 0.45, 170.0), (0, 1, 0), 0.16, 0.10, n=10, col=(1.0, 0.84, 0.50))
+    HERO_LIGHTS.append(dict(pos=[70.0, Y_BC - 0.65, 170.0], color="#ffd282", range=11.0, energy=1.25, shadow=False))
+
+    # 6) 외부 반입구 탈출 계단(ボイラー室 搬入口: x 106.1..108.5, z 167.2 → 161.4, y 23.60 → 27.00, 20단!) + 지상 철문(school_b1_exit)!
+    ns_e = 20; ze0, ze1 = 167.2, 161.4; dze = (ze1 - ze0) / ns_e; dye = (S0 - Y_B1) / ns_e
+    for k_ in range(ns_e):
+        zz_ = ze0 + k_ * dze; yt_ = Y_B1 + (k_ + 1) * dye
+        sbox("concrete", 106.1, 108.5, yt_ - 0.24, yt_, zz_ + dze - 0.02, zz_ + 0.02, (0.64, 0.65, 0.62))
+    sramp_z(106.1, 108.5, ze1, ze0, S0 - 0.28, Y_B1 - 0.28, S0, Y_B1, "concrete")
+    _pipe_rail((106.2, Y_B1, ze0), (106.2, S0, ze1), h=0.95, col=(0.80, 0.62, 0.16))
+    _pipe_rail((108.4, Y_B1, ze0), (108.4, S0, ze1), h=0.95, col=(0.80, 0.62, 0.16))
+    # 지상 반입구 콘크리트 해치 헛간(x 106.0..108.6, z 160.2..166.8, y=27.00..29.65, 북쪽 z=160.2 문 개방!)
+    sbox("concrete", 106.0, 108.6, S0 - 0.18, S0, 160.0, 161.4, (0.68, 0.68, 0.66))
+    scol(106.0, 108.6, S0 - 0.25, S0, 160.0, 161.4, "concrete")
+    sbox("pier_conc", 105.9, 108.7, S0 + 2.55, S0 + 2.82, 160.1, 166.9)
+    sbox("pier_conc", 105.9, 106.12, Y_B1, S0 + 2.6, 160.2, 167.2)
+    sbox("pier_conc", 108.48, 108.7, Y_B1, S0 + 2.6, 160.2, 167.2)
+    sbox("pier_conc", 106.0, 108.6, S0, S0 + 2.6, 166.65, 166.9)
+    scol(105.9, 106.12, Y_B1, S0 + 2.6, 160.2, 167.2)
+    scol(108.48, 108.7, Y_B1, S0 + 2.6, 160.2, 167.2)
+    scol(106.0, 108.6, S0, S0 + 2.6, 166.65, 166.9)
+    swall_z("pier_conc", 160.25, 0.22, 106.0, 108.6, S0, S0 + 2.6, holes=[(106.5, 108.1, S0, S0 + 2.15)])
+    _suse("hinge", "school_b1_exit", (106.55, S0 + 0.02, 160.25), 1.0, 0.0,
+          w=1.50, h=2.10, thick=0.06, mat="metal_dark", col=(0.30, 0.38, 0.34),
+          toward=(0.0, 0.0, -1.0), angle=1.55, snd="metal", state=True)
+    dsub((108.32, S0 + 1.65, 160.12), 0.52, 0.52, rot(math.pi), 50, 0)                          # 関係者以外立入禁止!
+    HERO_LIGHTS.append(dict(pos=[107.3, S0 + 2.35, 162.5], color="#ffe4a8", range=8.5, energy=0.95, shadow=False))
+    print("[school] school basement (boiler room + pipe tunnel + old archives + exterior exit) built")
+
+
 def school_build():
-    for fn in (school_skybridge, school_grounds):
+    for fn in (school_skybridge, school_grounds, school_basement):
         try:
             fn()
         except Exception as ex:
