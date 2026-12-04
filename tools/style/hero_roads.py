@@ -333,18 +333,22 @@ def _levee_bollard(x, z):
 
 
 def _small_bridge_dress(pts, w):
-    """동쪽 개울을 건너는 마을 소교(小橋 51·52·53·98) 4곳: 바닥 슬래브 보강 + 양측 欄干 + 親柱 기둥."""
+    """동쪽 개울을 건너는 마을 소교(小橋 51·52·53·98) 4곳: 개울 수면 구간만 바닥 슬래브·양측 欄干·親柱 기둥(양쪽 교차 도로 진입부 1.5m 개방!)."""
     if len(pts) < 2: return
-    a, b = np.array(pts[0], float), np.array(pts[-1], float)
-    d = b - a; L = float(np.linalg.norm(d))
-    if L < 1.5: return
-    t = d / L; n = np.array([-t[1], t[0]])
+    a0, b0 = np.array(pts[0], float), np.array(pts[-1], float)
+    d0 = b0 - a0; L0 = float(np.linalg.norm(d0))
+    if L0 < 3.6: return
+    t = d0 / L0; n = np.array([-t[1], t[0]])
+    # 양쪽 교차 도로 통행을 막지 않도록 양 끝 1.45 m 안쪽(순수 수면 횡단 구간)에만 난간·친주 배치
+    inset = min(1.45, L0 * 0.20)
+    a = a0 + t * inset; b = b0 - t * inset
+    L = L0 - 2.0 * inset
     mx, mz = float((a[0] + b[0]) * 0.5), float((a[1] + b[1]) * 0.5)
-    ya, yb = hg(float(a[0]), float(a[1])), hg(float(b[0]), float(b[1]))
-    ym = max(ya, yb, hg(mx, mz)) + 0.26
+    ya, yb = hg(float(a0[0]), float(a0[1])), hg(float(b0[0]), float(b0[1]))
+    ym = max(0.5 * (ya + yb), hg(mx, mz)) + 0.18
     rr = rot(yaw_of(t[0], t[1]))
-    # 다리 콘크리트 바닥판(개울 위 붕뜸 보강) + 양옆 연석
-    box("concrete", (mx, ym - 0.16, mz), (L + 0.4, 0.34, w + 0.20), rr, tint(0.05))
+    # 다리 콘크리트 바닥판(개울 위 붕뜸 보강)
+    box("concrete", (mx, ym - 0.16, mz), (L + 0.4, 0.34, w + 0.16), rr, tint(0.05))
     Fm = mkface((mx, mz), (t[0], t[1]), w)
     hcol(Fm, -w * 0.5, w * 0.5, -L * 0.5, L * 0.5, ym - 0.30, ym + 0.02, "concrete")
     for side in (1, -1):
