@@ -7,7 +7,8 @@ extends CharacterBody3D
 
 const MODES := {
 	# 걷기 4.3 m/s(블록 게임 걷기쯤: 사람 걸음보다 빠르지만 마을을 돌아다니기 답답하지 않게), 달리기 6.6 m/s
-	"walk":    {"walk": 4.3, "run": 6.6, "accel": 14.0, "decel": 16.0, "step": 0.36, "bob": 1.0},
+	# 턱 오르기 0.48 m + 스페이스 점프/낮은 턱 짚고 오르기 지원
+	"walk":    {"walk": 4.3, "run": 6.6, "accel": 14.0, "decel": 16.0, "step": 0.48, "bob": 1.0},
 	"explore": {"walk": 6.0, "run": 12.0, "accel": 9.0, "decel": 9.0, "step": 10.0, "bob": 0.4},
 }
 var mode := "walk"
@@ -15,8 +16,8 @@ var walk_speed := 4.3
 var run_speed := 6.6
 var accel := 14.0
 var decel := 16.0
-## 턱 오르기 높이(걷기 0.36 m). 검사 봇은 경로마다 0.36 으로 바꿔 걷는다.
-var step_h := 0.36
+## 턱 오르기 높이(걷기 0.48 m). 검사 봇은 경로마다 step_h 를 지정해 걷는다.
+var step_h := 0.48
 var bob_k := 1.0
 
 @export var mouse_sens := 0.0022
@@ -24,6 +25,8 @@ var bob_k := 1.0
 @export var eye_height := 1.58
 @export var fov_base := 70.0
 @export var fov_run := 78.0
+@export var jump_speed := 4.8        # 스페이스 / 패드 A 점프 초속(약 1.15 m 도약)
+@export var show_body := true        # 1인칭 몸(내려다볼 때 가슴·팔·다리·신발 + 바닥 그림자)
 
 var enabled := true          # movement
 var look_enabled := true     # mouse look
@@ -41,6 +44,19 @@ var _prev_y := 0.0
 var _was_floor := true
 var _fall_v := 0.0
 var _roll := 0.0
+var _coyote := 0.0            # 바닥에서 떨어진 직후 점프 유예(s)
+var _jump_buf := 0.0          # 착지 직전 점프 입력 기억(s)
+var _mantle_cd := 0.0         # 턱 짚고 오르기 재사용 대기(s)
+
+# 1인칭 플레이어 몸 노드(걷기 보폭에 맞춰 팔·다리 흔들림 + 그림자)
+var _body: Node3D = null
+var _torso: Node3D = null
+var _arm_l: Node3D = null
+var _arm_r: Node3D = null
+var _leg_l: Node3D = null
+var _leg_r: Node3D = null
+var _shin_l: Node3D = null
+var _shin_r: Node3D = null
 
 signal footstep(surface: String, running: bool)
 
@@ -62,7 +78,16 @@ func _ready() -> void:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = JOY_BUTTON_BACK
 		InputMap.action_add_event("toggle_walk", jb)
+	if not InputMap.has_action("jump"):
+		InputMap.add_action("jump")
+		var jev := InputEventKey.new()
+		jev.physical_keycode = KEY_SPACE
+		InputMap.action_add_event("jump", jev)
+		var jjb := InputEventJoypadButton.new()
+		jjb.button_index = JOY_BUTTON_A
+		InputMap.action_add_event("jump", jjb)
 	_add_pad()
+	_build_body()
 	footstep.connect(_on_footstep)
 
 ## 패드 왼쪽 막대·L3 를 걷기 동작에 붙임(키보드와 함께).
@@ -172,13 +197,30 @@ func _physics_process(dt: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 9.8 * dt
 		_fall_v = min(_fall_v, velocity.y)
+		_coyote = maxf(0.0, _coyote - dt)
 	else:
 		velocity.y = min(velocity.y, 0.0)
+		_coyote = 0.12
+	_mantle_cd = maxf(0.0, _mantle_cd - dt)
+	# 스페이스 / 패드 A 점프(코요테 타임 + 입력 버퍼): 턱·낮은 담·돌단도 자연스럽게 뛰어넘기!
+	if bot_input == null and enabled and not UI.is_busy() and Input.is_action_just_pressed("jump"):
+		_jump_buf = 0.12
+	else:
+		_jump_buf = maxf(0.0, _jump_buf - dt)
+	var jumped := false
+	if _jump_buf > 0.0 and _coyote > 0.0:
+		velocity.y = jump_speed
+		_jump_buf = 0.0
+		_coyote = 0.0
+		jumped = true
 	var y_before := global_position.y
-	_step_up(dt)
+	if not jumped:
+		_step_up(dt, wish)
+	if not is_on_floor() and _mantle_cd <= 0.0 and bot_input == null:
+		_try_mantle(wish)
 	move_and_slide()
 	var on := is_on_floor()
-	if not on and _was_floor and velocity.y <= 0.5 and mode == "walk":   # 내려가다 발이 뜸: 60 cm 안에 디딜 면이 있으면 바로 붙임(날아가지 않게)
+	if not on and not jumped and _was_floor and velocity.y <= 0.5 and mode == "walk":   # 내려가다 발이 뜸: 60 cm 안에 디딜 면이 있으면 바로 붙임(날아가지 않게)
 		var col := KinematicCollision3D.new()
 		if test_move(global_transform, Vector3(0, -0.6, 0), col) and col.get_normal().y > cos(floor_max_angle):
 			global_position.y += col.get_travel().y
@@ -223,28 +265,163 @@ func _physics_process(dt: float) -> void:
 	head.rotation = Vector3(pitch + nod, 0.0, _roll)
 	var fov_t := fov_run if running and hs > walk_speed * 1.3 and mode == "walk" else fov_base
 	cam.fov = lerp(cam.fov, fov_t, 1.0 - exp(-5.0 * dt))
+	_update_body(dt, hs, on, running)
 
-## Climb curbs/steps up to step_h: if the horizontal move is blocked, try the same move from step_h
-## higher and drop back onto a walkable surface.
-func _step_up(dt: float) -> void:
+## 다단계 턱 오르기(step-up): 앞이 막히면 낮은 높이부터 step_h 까지, 가까운 거리부터 차례로 살펴
+## 좁은 계단·연석·낮은 천장 아래 턱도 부드럽게 올라선다.
+func _step_up(dt: float, wish: Vector3) -> void:
 	if not is_on_floor(): return
-	var hv := Vector3(velocity.x, 0, velocity.z) * dt
+	var move_v := Vector3(velocity.x, 0, velocity.z)
+	if move_v.length() < 0.08 and wish.length() > 0.2:
+		move_v = wish * 0.5
+	var hv := move_v * dt
 	if hv.length() < 0.0005: return
 	var xf := global_transform
-	if not test_move(xf, hv): return
-	var up := Vector3(0, step_h, 0)
-	if test_move(xf, up): return
-	var xf2 := xf.translated(up)
-	# 앞으로 캡슐 반지름만큼 더 살펴서 디딜 면의 높이를 찾음(느리게 걸을 때 둥근 바닥이 모서리에 걸리지 않게).
-	# 찾으면 높이만 올리고, 앞으로 가는 건 move_and_slide 에 맡김.
-	var fwd := hv.normalized() * maxf(hv.length(), 0.3)
+	var dir := hv.normalized()
+	var probe_hit := dir * maxf(hv.length(), 0.10)
+	if not test_move(xf, probe_hit): return
+	var heights: Array[float] = []
+	for h in [0.22, 0.36, step_h]:
+		if h <= step_h + 0.001 and (heights.is_empty() or h > heights[-1] + 0.02):
+			heights.append(h)
+	for try_h: float in heights:
+		var up := Vector3(0, try_h, 0)
+		if test_move(xf, up): continue
+		var xf2 := xf.translated(up)
+		for dist: float in [maxf(hv.length(), 0.14), 0.28]:
+			var fwd: Vector3 = dir * dist
+			if test_move(xf2, fwd): continue
+			var xf3 := xf2.translated(fwd)
+			var col := KinematicCollision3D.new()
+			if test_move(xf3, Vector3(0, -try_h - 0.03, 0), col) and col.get_normal().y > 0.68:
+				var ny := xf3.origin.y + col.get_travel().y
+				if ny - xf.origin.y > 0.02 and ny - xf.origin.y <= step_h + 0.04:
+					global_position.y = ny + 0.015
+					return
+
+## 낮은 턱 짚고 오르기(mantle): 점프 중 허리 높이 이하(0.45~1.15 m) 턱 앞에 부딪히면 위 발판으로 올려줌.
+func _try_mantle(wish: Vector3) -> void:
+	if wish.length() < 0.4 or velocity.y < -2.2: return
+	var dir := Vector3(wish.x, 0, wish.z).normalized()
+	var xf := global_transform
+	if not test_move(xf, dir * 0.28): return
+	var max_h := 1.15
+	if test_move(xf, Vector3(0, max_h, 0)): return
+	var xf2 := xf.translated(Vector3(0, max_h, 0))
+	var fwd := dir * 0.42
 	if test_move(xf2, fwd): return
 	var xf3 := xf2.translated(fwd)
 	var col := KinematicCollision3D.new()
-	if test_move(xf3, Vector3(0, -step_h - 0.02, 0), col) and col.get_normal().y > 0.7:
+	if test_move(xf3, Vector3(0, -max_h - 0.05, 0), col) and col.get_normal().y > 0.75:
 		var ny := xf3.origin.y + col.get_travel().y
-		if ny - xf.origin.y > 0.02:
-			global_position.y = ny + 0.01
+		var lift := ny - xf.origin.y
+		if lift > 0.35 and lift <= max_h:
+			global_position = Vector3(xf3.origin.x, ny + 0.02, xf3.origin.z)
+			velocity.y = 0.0
+			_cam_off -= minf(lift * 0.45, 0.35)
+			_mantle_cd = 0.28
+
+## 1인칭 플레이어 몸 생성(아사기리 고교 남색 블레이저 교복·흰 셔츠 깃·진회색 바지·운동화 + 그림자용 머리).
+func _build_body() -> void:
+	_body = Node3D.new()
+	_body.name = "FirstPersonBody"
+	_body.position = Vector3(0.0, 0.0, 0.22)   # 카메라보다 22 cm 뒤로 두어 내려다볼 때 가슴·팔·다리·운동화가 자연스럽게 보임
+	add_child(_body)
+
+	var m_jacket := StandardMaterial3D.new()
+	m_jacket.albedo_color = Color(0.14, 0.17, 0.25)
+	m_jacket.roughness = 0.85
+	var m_shirt := StandardMaterial3D.new()
+	m_shirt.albedo_color = Color(0.92, 0.93, 0.95)
+	m_shirt.roughness = 0.78
+	var m_pants := StandardMaterial3D.new()
+	m_pants.albedo_color = Color(0.18, 0.20, 0.24)
+	m_pants.roughness = 0.88
+	var m_shoe := StandardMaterial3D.new()
+	m_shoe.albedo_color = Color(0.90, 0.90, 0.88)
+	m_shoe.roughness = 0.72
+	var m_skin := StandardMaterial3D.new()
+	m_skin.albedo_color = Color(0.88, 0.74, 0.64)
+	m_skin.roughness = 0.75
+	var m_tie := StandardMaterial3D.new()
+	m_tie.albedo_color = Color(0.45, 0.14, 0.16)
+	m_tie.roughness = 0.8
+
+	var add_part := func(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, shadow_only := false) -> MeshInstance3D:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.position = pos
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_only else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		parent.add_child(mi)
+		return mi
+
+	# 몸통(허리~가슴: 둥근 타원 단면 + 자연스러운 어깨 경사, 윗면이 시야를 가리지 않음)
+	_torso = Node3D.new()
+	_torso.position = Vector3(0.0, 0.88, 0.02)
+	_body.add_child(_torso)
+
+	var b_chest := CapsuleMesh.new(); b_chest.radius = 0.125; b_chest.height = 0.44
+	var mi_ch: MeshInstance3D = add_part.call(_torso, b_chest, m_jacket, Vector3(0.0, 0.20, 0.02))
+	mi_ch.scale = Vector3(1.38, 1.0, 0.72)
+	var b_shirt := BoxMesh.new(); b_shirt.size = Vector3(0.11, 0.18, 0.04)
+	add_part.call(_torso, b_shirt, m_shirt, Vector3(0.0, 0.30, -0.075))
+	var b_tie := BoxMesh.new(); b_tie.size = Vector3(0.036, 0.24, 0.03)
+	add_part.call(_torso, b_tie, m_tie, Vector3(0.0, 0.23, -0.088))
+	var b_hips := CapsuleMesh.new(); b_hips.radius = 0.115; b_hips.height = 0.26
+	var mi_hp: MeshInstance3D = add_part.call(_torso, b_hips, m_pants, Vector3(0.0, -0.05, 0.0))
+	mi_hp.scale = Vector3(1.32, 1.0, 0.74)
+
+	# 그림자 전용 머리·목(1인칭 시야는 가리지 않으면서 햇빛 그림자는 온전한 사람 형태!)
+	var s_head := SphereMesh.new(); s_head.radius = 0.105; s_head.height = 0.23
+	add_part.call(_torso, s_head, m_skin, Vector3(0.0, 0.58, -0.04), true)
+
+	# 왼팔 / 오른팔(어깨 관절)
+	var b_uarm := CapsuleMesh.new(); b_uarm.radius = 0.048; b_uarm.height = 0.54
+	var b_hand := SphereMesh.new(); b_hand.radius = 0.042; b_hand.height = 0.085
+	_arm_l = Node3D.new(); _arm_l.position = Vector3(-0.21, 0.36, 0.0); _torso.add_child(_arm_l)
+	add_part.call(_arm_l, b_uarm, m_jacket, Vector3(0.0, -0.24, -0.02))
+	add_part.call(_arm_l, b_hand, m_skin, Vector3(0.0, -0.52, -0.03))
+	_arm_r = Node3D.new(); _arm_r.position = Vector3(0.21, 0.36, 0.0); _torso.add_child(_arm_r)
+	add_part.call(_arm_r, b_uarm, m_jacket, Vector3(0.0, -0.24, -0.02))
+	add_part.call(_arm_r, b_hand, m_skin, Vector3(0.0, -0.52, -0.03))
+
+	# 왼다리 / 오른다리(발이 시선 바로 아래 살짝 앞쪽에 놓여 내려다보면 두 운동화가 선명하게 보임)
+	var b_thigh := CapsuleMesh.new(); b_thigh.radius = 0.068; b_thigh.height = 0.44
+	var b_shin := CapsuleMesh.new(); b_shin.radius = 0.054; b_shin.height = 0.42
+	var b_shoe := BoxMesh.new(); b_shoe.size = Vector3(0.11, 0.085, 0.26)
+	var b_stripe := BoxMesh.new(); b_stripe.size = Vector3(0.116, 0.028, 0.14)
+
+	_leg_l = Node3D.new(); _leg_l.position = Vector3(-0.10, 0.84, -0.03); _body.add_child(_leg_l)
+	add_part.call(_leg_l, b_thigh, m_pants, Vector3(0.0, -0.20, 0.0))
+	_shin_l = Node3D.new(); _shin_l.position = Vector3(0.0, -0.41, 0.0); _leg_l.add_child(_shin_l)
+	add_part.call(_shin_l, b_shin, m_pants, Vector3(0.0, -0.19, 0.0))
+	add_part.call(_shin_l, b_shoe, m_shoe, Vector3(0.0, -0.39, -0.075))
+	add_part.call(_shin_l, b_stripe, m_jacket, Vector3(0.0, -0.39, -0.06))
+
+	_leg_r = Node3D.new(); _leg_r.position = Vector3(0.10, 0.84, -0.03); _body.add_child(_leg_r)
+	add_part.call(_leg_r, b_thigh, m_pants, Vector3(0.0, -0.20, 0.0))
+	_shin_r = Node3D.new(); _shin_r.position = Vector3(0.0, -0.41, 0.0); _leg_r.add_child(_shin_r)
+	add_part.call(_shin_r, b_shin, m_pants, Vector3(0.0, -0.19, 0.0))
+	add_part.call(_shin_r, b_shoe, m_shoe, Vector3(0.0, -0.39, -0.075))
+	add_part.call(_shin_r, b_stripe, m_jacket, Vector3(0.0, -0.39, -0.06))
+
+func _update_body(dt: float, hs: float, on: bool, running: bool) -> void:
+	if _body == null: return
+	# 게임 시야(-85°~+85°)에선 항상 표시, 위에서 내려다보는 디버그 항공샷(-89°)에서만 가림
+	_body.visible = show_body and pitch > deg_to_rad(-86.0)
+	var swing_amp := clampf(hs / maxf(walk_speed, 0.1), 0.0, 1.35) * (0.58 if running else 0.42)
+	var s := sin(_phase) * swing_amp
+	if not on:
+		s *= 0.25
+	var k_anim := 1.0 - exp(-14.0 * dt)
+	_leg_l.rotation.x = lerp(_leg_l.rotation.x, s, k_anim)
+	_leg_r.rotation.x = lerp(_leg_r.rotation.x, -s, k_anim)
+	_shin_l.rotation.x = lerp(_shin_l.rotation.x, -maxf(0.0, s) * 0.85 - (0.35 if not on else 0.0), k_anim)
+	_shin_r.rotation.x = lerp(_shin_r.rotation.x, -maxf(0.0, -s) * 0.85 - (0.25 if not on else 0.0), k_anim)
+	_arm_l.rotation.x = lerp(_arm_l.rotation.x, -s * 0.75, k_anim)
+	_arm_r.rotation.x = lerp(_arm_r.rotation.x, s * 0.75, k_anim)
+	_torso.position.y = 0.92 - absf(sin(_phase)) * 0.025 * swing_amp
 
 func _surface() -> String:
 	for i in get_slide_collision_count():                       # 발 밑(위를 보는 면)에 닿은 모양의 바닥 종류
