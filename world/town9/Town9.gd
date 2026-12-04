@@ -96,6 +96,7 @@ func _ready() -> void:
 	_setup_trains()
 	_setup_signals()
 	_setup_arcade_aaa()
+	_setup_promenade_a()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
 
@@ -375,6 +376,48 @@ func _update_arcade_aaa(dt: float) -> void:
 	for rec: Dictionary in _arcade_lanterns:
 		var ol: OmniLight3D = rec["light"]
 		ol.light_energy = float(rec["base"]) * (0.88 + 0.12 * sin(_arcade_t * 2.1 + float(rec["phase"])))
+
+
+## 朝霧せせらぎ遊歩道(동쪽 계곡 도보로 A급): 계곡 산들바람에 흩날리는 벚꽃잎·햇살 입자(GPUParticles3D)
+func _setup_promenade_a() -> void:
+	var pr: Dictionary = _hero_data().get("promenade_a", {})
+	var centers: Array = pr.get("petals_centers", [])
+	if centers.is_empty(): return
+	var grp := Node3D.new()
+	grp.name = "PromenadeA"
+	add_child(grp)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(6.5, 2.2, 24.0)
+	pm.direction = Vector3(-0.25, -0.35, -0.65)
+	pm.spread = 35.0
+	pm.gravity = Vector3(0.0, -0.06, 0.0)
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.65
+	pm.angular_velocity_min = -45.0
+	pm.angular_velocity_max = 45.0
+	pm.scale_min = 0.7
+	pm.scale_max = 1.35
+	var pq := QuadMesh.new()
+	pq.size = Vector2(0.075, 0.045)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.99, 0.85, 0.90)
+	pq.material = mat
+	for ci in centers.size():
+		var c: Array = centers[ci]
+		var gp := GPUParticles3D.new()
+		gp.name = "ValleyPetals_%d" % ci
+		gp.position = Vector3(float(c[0]), float(c[1]), float(c[2]))
+		gp.amount = 42
+		gp.lifetime = 8.5
+		gp.preprocess = 5.0
+		gp.visibility_aabb = AABB(Vector3(-12, -5, -30), Vector3(24, 10, 60))
+		gp.process_material = pm
+		gp.draw_pass_1 = pq
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		grp.add_child(gp)
 
 
 func _update_trains(dt: float) -> void:

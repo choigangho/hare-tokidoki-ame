@@ -457,7 +457,7 @@ static func _make(k: String) -> Material:
 			m.uv1_world_triplanar = true
 			m.uv1_scale = Vector3.ONE * 2.5
 			if k != "grass_blade":
-				m.albedo_color = b * Color(0.45, 0.45, 0.4)
+				m.albedo_color = b * (Color(0.95, 0.90, 0.92) if k == "leaf_sakura" else (Color(0.75, 0.78, 0.65) if k == "leaf_willow" else Color(0.45, 0.45, 0.4)))
 				m.grow = true
 				m.grow_amount = -0.05
 				var a := NoiseTexture2D.new()
