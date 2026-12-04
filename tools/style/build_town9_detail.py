@@ -961,7 +961,78 @@ def leaf_patch(x, z, rad, kind, seed):
     prim(kind, vs, [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], tint(0.06))
 
 
-# ------------------------------------------------------------------ 나무: 장면 안 몇 그루 + 마을 뜰나무
+# ------------------------------------------------------------------ 5종 추가 일본 수종 빌더(벚나무·단풍나무·적송·수양버들·동백나무)
+def tree_sakura(pos, h=6.5, seed=1):
+    """벚나무(桜): 짙은 벚나무 수피(bark_cherry) 부채꼴 가지 + 겹겹 연분홍 벚꽃 수관(leaf_sakura) + 낙화."""
+    rr = random.Random(int(seed * 97 + 11)); x, y, z = pos
+    cyl("bark_cherry", (x, y - 0.15, z), (0, 1, 0), h * 0.42, 0.22, 0.14, n=7)
+    for bi in range(5):
+        a = bi * (2 * math.pi / 5) + rr.uniform(-0.25, 0.25)
+        dx, dz = math.cos(a) * 0.65, math.sin(a) * 0.65
+        bl = h * rr.uniform(0.45, 0.58)
+        cyl("bark_cherry", (x, y + h * 0.36, z), (dx, 0.72, dz), bl, 0.11, 0.045, n=6)
+        cx, cy, cz = x + dx * bl * 0.85, y + h * 0.36 + 0.72 * bl * 0.85, z + dz * bl * 0.85
+        blob("leaf_sakura", (cx, cy, cz), (rr.uniform(1.3, 1.9), rr.uniform(0.85, 1.2), rr.uniform(1.3, 1.9)),
+             sub=1, rough=0.32, seed=int(seed * 31 + bi), col=(rr.uniform(0.95, 1.0), rr.uniform(0.80, 0.88), rr.uniform(0.86, 0.93)))
+    blob("leaf_sakura", (x, y + h * 0.88, z), (h * 0.34, h * 0.22, h * 0.34), sub=1, rough=0.30, seed=int(seed * 17), col=(1.0, 0.86, 0.90))
+
+
+def tree_maple(pos, h=5.5, seed=2):
+    """단풍나무(紅葉/楓): 가느다란 다간(多幹) 수형 + 층진 선홍·주홍 단풍 구름(leaf_maple)."""
+    rr = random.Random(int(seed * 83 + 7)); x, y, z = pos
+    cyl("bark", (x, y - 0.15, z), (0, 1, 0), h * 0.36, 0.14, 0.09, n=6)
+    for bi in range(4):
+        a = bi * (math.pi / 2) + rr.uniform(-0.3, 0.3)
+        dx, dz = math.cos(a) * 0.55, math.sin(a) * 0.55
+        bl = h * rr.uniform(0.48, 0.62)
+        cyl("bark", (x, y + h * 0.32, z), (dx, 0.78, dz), bl, 0.075, 0.032, n=5)
+        cx, cy, cz = x + dx * bl * 0.82, y + h * 0.32 + 0.78 * bl * 0.82, z + dz * bl * 0.82
+        c_m = (rr.uniform(0.88, 1.0), rr.uniform(0.24, 0.42), rr.uniform(0.14, 0.22))
+        blob("leaf_maple", (cx, cy, cz), (rr.uniform(1.2, 1.7), rr.uniform(0.55, 0.85), rr.uniform(1.2, 1.7)),
+             sub=1, rough=0.35, seed=int(seed * 41 + bi), col=c_m)
+
+
+def tree_pine(pos, h=8.0, seed=3):
+    """적송·흑송(赤松/黒松): 굽어진 붉은 비늘 수피(bark_pine) + 납작한 다단 상록 솔잎 구름(leaf_pine)."""
+    rr = random.Random(int(seed * 71 + 19)); x, y, z = pos
+    lean = rr.uniform(-0.14, 0.14); lean_z = rr.uniform(-0.14, 0.14)
+    cyl("bark_pine", (x, y - 0.2, z), (lean, 1.0, lean_z), h * 0.52, 0.22, 0.14, n=7)
+    mx, my, mz = x + lean * h * 0.50, y + h * 0.50, z + lean_z * h * 0.50
+    cyl("bark_pine", (mx, my, mz), (-lean * 0.6, 1.0, lean_z * 0.5), h * 0.42, 0.14, 0.06, n=6)
+    for ti in range(4):
+        frac = 0.52 + ti * 0.14; a = ti * 1.7 + rr.uniform(-0.3, 0.3)
+        rad = h * (0.28 - ti * 0.04)
+        px, py, pz = mx + math.cos(a) * rad * 0.85, y + h * frac, mz + math.sin(a) * rad * 0.85
+        cyl("bark_pine", (mx, py - 0.15, mz), (px - mx, 0.18, pz - mz), math.hypot(px - mx, pz - mz), 0.06, 0.03, n=5)
+        blob("leaf_pine", (px, py + 0.15, pz), (rad * 0.95, 0.55, rad * 0.95), sub=1, rough=0.28, seed=int(seed * 53 + ti), col=(0.24, 0.42, 0.26))
+    blob("leaf_pine", (mx, y + h * 0.95, mz), (h * 0.26, 0.62, h * 0.26), sub=1, rough=0.28, seed=int(seed * 61), col=(0.22, 0.40, 0.24))
+
+
+def tree_willow(pos, h=6.8, seed=4):
+    """강변 수양버들(枝垂れ柳): 굵은 줄기 + 물가로 우아하게 늘어지는 연녹색 버들가지 커튼(leaf_willow)."""
+    rr = random.Random(int(seed * 67 + 23)); x, y, z = pos
+    cyl("bark", (x, y - 0.2, z), (rr.uniform(-0.12, 0.12), 1.0, rr.uniform(-0.12, 0.12)), h * 0.52, 0.24, 0.14, n=7)
+    top_y = y + h * 0.72
+    blob("leaf_willow", (x, top_y, z), (2.2, 1.25, 2.2), sub=1, rough=0.30, seed=int(seed * 29), col=(0.56, 0.74, 0.38))
+    for si in range(10):
+        a = si * (2 * math.pi / 10) + rr.uniform(-0.18, 0.18)
+        r_ = rr.uniform(1.15, 2.05); drop_h = rr.uniform(2.6, 3.9)
+        wx, wz = x + math.cos(a) * r_, z + math.sin(a) * r_
+        cyl("leaf_willow", (wx, top_y - drop_h, wz), (0, 1, 0), drop_h, 0.16, 0.06, n=5, col=(0.54, 0.72, 0.36))
+
+
+def tree_camellia(pos, h=3.6, seed=5):
+    """동백나무(椿): 짙은 상록 관목 수관 + 붉은 동백꽃 점묘."""
+    rr = random.Random(int(seed * 59 + 3)); x, y, z = pos
+    cyl("bark_cherry", (x, y - 0.1, z), (0, 1, 0), h * 0.42, 0.10, 0.06, n=6)
+    blob("leaf_pine", (x, y + h * 0.62, z), (1.15, 1.05, 1.15), sub=1, rough=0.25, seed=int(seed * 19), col=(0.20, 0.42, 0.24))
+    for fi in range(7):
+        a = fi * 0.9 + rr.uniform(-0.2, 0.2); el = rr.uniform(-0.4, 0.6)
+        fx = x + math.cos(a) * 1.08; fy = y + h * 0.62 + el; fz = z + math.sin(a) * 1.08
+        blob("mail_red", (fx, fy, fz), (0.11, 0.11, 0.11), sub=1, col=(0.88, 0.16, 0.20))
+
+
+# ------------------------------------------------------------------ 나무: 장면 안 몇 그루 + 마을 뜰나무 + 수종별 명소 식재
 def kaki_col(c):
     n = noise.noise(c * 0.8)
     return (1.0 + 0.2 * n, 0.55 + 0.25 * n, 0.25)
@@ -970,19 +1041,57 @@ trees = [((61.6, 16.0, 90.0), 5.5, (2.2, 2.0, 2.2), "leaf_autumn", 46, kaki_col)
 for (bp, ht, cr, lf, fr, cf) in trees:
     leaf_patch(bp[0], bp[2], cr[0] * 1.1, "leaves_brown" if lf == "leaf_autumn" else "leaves_ground", bp[0])
     tree(bp, ht, cr, leaf=lf, nblob=10, trunk_r=0.16, fruit=fr, seed=bp[0], colfn=cf or leafcol((0.62, 0.8, 0.45), 0.35), cards=420)
+
+# 수종별 랜드마크 식재: 벚나무 가로수(제방·학교 정문·공원), 수양버들(강변·동쪽 개울가), 단풍나무(신사·절·골목), 적송(절벽·옛 국도), 동백(골목)
+sakura_spots = [
+    (-35, -138), (-18, -138), (8, -139), (26, -139), (66, -141), (92, -141),            # 강변 제방 벚꽃길(堤防桜並木!)
+    (83.5, 127.5), (98.5, 127.5), (74.0, 148.0), (26.5, 49.5), (17.5, 48.0),            # 학교 정문 & 아사기리 공원 벚나무
+]
+for si, (sx, sz) in enumerate(sakura_spots):
+    if not in_bldg(sx, sz, 1.2): tree_sakura((sx, hg(sx, sz), sz), h=6.4 + (si % 3) * 0.6, seed=700 + si)
+
+willow_spots = [
+    (-86, -152), (-52, -151), (-28, -151), (12, -152), (48, -152),                      # 朝霧川 강변 수양버들!
+    (49.5, -36.0), (49.8, -18.0), (50.2, 4.0), (45.8, 32.0),                            # 동쪽 계곡 개울가 수양버들!
+]
+for wi, (wx, wz) in enumerate(willow_spots):
+    if not in_bldg(wx, wz, 1.0): tree_willow((wx, hg(wx, wz), wz), h=6.6 + (wi % 3) * 0.5, seed=800 + wi)
+
+maple_spots = [
+    (-134, 86), (-126, 94), (-142, 114), (-22, -46), (-8, -52), (-68, 160), (-48, 152), # 신사·절·뒷산 단풍나무!
+]
+for mi, (mx, mz) in enumerate(maple_spots):
+    if not in_bldg(mx, mz, 1.0): tree_maple((mx, hg(mx, mz), mz), h=5.6 + (mi % 3) * 0.6, seed=900 + mi)
+
+pine_spots = [
+    (-156, 82), (-160, 108), (-34, -64), (16, -54), (-118, 22), (-46, -24), (122, 18),  # 절벽·옛 가도 소나무(赤松)!
+]
+for pi_, (px, pz) in enumerate(pine_spots):
+    if not in_bldg(px, pz, 1.0): tree_pine((px, hg(px, pz), pz), h=7.8 + (pi_ % 3) * 0.8, seed=1000 + pi_)
+
+camellia_spots = [(14, 18), (-18, 28), (28, 38), (-42, 44), (66, 22), (-76, -18)]
+for ci_, (cx, cz) in enumerate(camellia_spots):
+    if not in_bldg(cx, cz, 0.8): tree_camellia((cx, hg(cx, cz), cz), h=3.4 + (ci_ % 2) * 0.4, seed=1100 + ci_)
+
 ntree = 0
 for b in D["B"]:
-    if ntree >= 40 or b["k"] not in ("house", "slope_house", "backhouse") or R.random() > 0.18: continue
+    if ntree >= 48 or b["k"] not in ("house", "slope_house", "backhouse") or R.random() > 0.22: continue
     P = np.array(b["p"], float); c = P.mean(0)
     for _ in range(6):
         q = c + np.array([R.uniform(-1, 1), R.uniform(-1, 1)]) * 7
         if not in_bldg(float(q[0]), float(q[1]), 1.5) and road_dist(float(q[0]), float(q[1])) > 1.5:
-            y = hg(float(q[0]), float(q[1]))
-            if R.random() < 0.6: leaf_patch(float(q[0]), float(q[1]), R.uniform(1.0, 1.8), "leaves_ground", ntree)
-            tree((float(q[0]), y, float(q[1])), R.uniform(4, 7), (1.6, 1.5, 1.6), leaf="leaf", nblob=7, trunk_r=0.1, seed=ntree * 3.3,
-                 colfn=leafcol((0.6, 0.78, 0.45), 0.35), sub=1, cards=220 if near_focus(*q) else 0)
+            qx, qz = float(q[0]), float(q[1]); y = hg(qx, qz)
+            pick = ntree % 6
+            if pick == 0: tree_sakura((qx, y, qz), R.uniform(5.2, 6.8), seed=2000 + ntree)
+            elif pick == 1: tree_maple((qx, y, qz), R.uniform(4.6, 6.0), seed=2100 + ntree)
+            elif pick == 2: tree_pine((qx, y, qz), R.uniform(6.2, 8.2), seed=2200 + ntree)
+            elif pick == 3: tree_camellia((qx, y, qz), R.uniform(3.0, 4.0), seed=2300 + ntree)
+            else:
+                if R.random() < 0.6: leaf_patch(qx, qz, R.uniform(1.0, 1.8), "leaves_ground", ntree)
+                tree((qx, y, qz), R.uniform(4.5, 7.2), (1.6, 1.5, 1.6), leaf="leaf", nblob=7, trunk_r=0.1, seed=ntree * 3.3,
+                     colfn=leafcol((0.6, 0.78, 0.45), 0.35), sub=1, cards=220 if near_focus(*q) else 0)
             ntree += 1; break
-print("trees", ntree)
+print("trees", ntree, "+ 5 landmark species (sakura/willow/maple/pine/camellia)")
 
 dress_edges(); dress_floor(); dress_wires()
 print("SAMPLE", json.dumps(SAMPLE))
