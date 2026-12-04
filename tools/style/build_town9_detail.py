@@ -520,7 +520,6 @@ alleys_build()                                     # 틈새 비밀 반지하(霧
 for _g in GAPS:
     R.seed(_g["seed"]); gap_dress(_g)
 print("houses done")
-hero_export(D["B"], os.path.join(DIR, f"hero_{VER}.json"))   # Godot 덩어리 처마·차양을 이 자리에서 뺌
 
 
 # ------------------------------------------------------------------ 석축(돌쌓기 줄)
@@ -751,12 +750,23 @@ for rd in D["roads"]:
             yr = hg(float(c[0]), float(c[1])) + 0.03                                 # 지형에 밀착(붕뜸 방지)
             box("tactile", (float(c[0]), yr, float(c[1])), (0.6, 0.05, min(rd["w"], 3.0) * 0.8), rot(yaw_of(tt[0], tt[1])))
             if len(SAMPLE["tactile"]) < 3: SAMPLE["tactile"].append((float(c[0]), float(c[1])))
-    if not rd.get("h"): continue
-    P = np.array(rd["pts"], float); hh = np.array(rd["h"], float)
+    P = np.array(rd["pts"], float)
     cs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     if cs[-1] < 1.0: continue
     s = np.arange(0, cs[-1], 0.05); xs = np.interp(s, cs, P[:, 0]); zs = np.interp(s, cs, P[:, 1])
-    ys = np.array([hg(x, z) for x, z in zip(xs, zs)])
+    ys_raw = np.array([hg(x, z) for x, z in zip(xs, zs)])
+    # 지형 1m 격자에 45~70도 급경사 꺾임(男坂·石橋石段·堤防階段 등)이 있으면 35.8도 이하 매끄러운 보행 프로파일로 보정
+    ys = ys_raw.copy()
+    max_step = 0.05 * 0.72
+    for k in range(1, len(ys)):
+        if ys[k] < ys[k - 1] - max_step: ys[k] = ys[k - 1] - max_step
+    for k in range(len(ys) - 2, -1, -1):
+        if ys[k] < ys[k + 1] - max_step: ys[k] = ys[k + 1] - max_step
+    smoothed_stair = float(np.max(ys - ys_raw)) > 0.12
+    nm_rd = rd.get("name", "")
+    is_levee = "堤防" in nm_rd
+    stone = (nm_rd.find("石") >= 0 or rd["w"] <= 2.5) and not is_levee
+    total_rise = abs(float(ys[-1] - ys[0]))
     rise = 0.17; lev = np.round(ys / rise) * rise; k0 = 0; w = rd["w"]
     for k in range(1, len(s)):
         if lev[k] != lev[k0] or k == len(s) - 1:
@@ -764,22 +774,62 @@ for rd in D["roads"]:
             if Ln > 0.05:
                 t = d / Ln; m_ = ((xs[k] + xs[k0]) / 2, (zs[k] + zs[k0]) / 2); top = max(lev[k0], lev[k]) + 0.02
                 rr = rot(yaw_of(t[0], t[1]))
-                stone = rd.get("name", "").find("石") >= 0 or w <= 2.5
                 up = 1 if lev[k] >= lev[k0] else -1
-                box("riser" if stone else "concrete", (m_[0], top - 0.72, m_[1]), (Ln + 0.06, 1.40, w), rr, tint(0.05))  # 비탈 깊이 밀착(계단 붕뜸 완전 차단)
-                npc = max(1, int(round(w / 0.85))) if stone else 1; pw = w / npc; nn = np.array([-t[1], t[0]])
+                nn = np.array([-t[1], t[0]])
+                # 양쪽 바깥 지형 높이까지 바닥 기초를 뻗어 3m 횡경사에서도 계단 밑 붕뜸 완전 차단
+                yl = hg(float(m_[0] + nn[0] * (w * 0.55)), float(m_[1] + nn[1] * (w * 0.55)))
+                yr = hg(float(m_[0] - nn[0] * (w * 0.55)), float(m_[1] - nn[1] * (w * 0.55)))
+                y_bot = min(top - 1.40, min(yl, yr) - 0.65)
+                base_h = max(0.80, top - 0.02 - y_bot)
+                box("riser" if stone else "concrete", (m_[0], y_bot + base_h * 0.5, m_[1]), (Ln + 0.06, base_h, w), rr, tint(0.05))
+                npc = max(1, int(round(w / 0.85))) if stone else 1; pw = w / npc
                 mm = np.array(m_) - t * up * 0.02                                            # 디딤판 앞 턱
                 for j in range(npc):
                     c = mm + nn * ((j + 0.5) * pw - w / 2)
                     box("stone_cut" if stone else "conc_broom", (float(c[0]), top - 0.005, float(c[1])), (Ln + 0.04, 0.05 + R.uniform(-0.008, 0.008), pw - 0.016), rr, tint(0.08))
+                # 측면 연석·측벽(堤防 계단 양쪽 / 비탈 횡경사 노출면)
+                for side, y_side in ((1, yl), (-1, yr)):
+                    if is_levee or (total_rise > 1.2 and top - y_side > 0.35):
+                        cp = np.array(m_) + nn * side * (w * 0.5 + 0.09)
+                        if not in_bldg(float(cp[0]), float(cp[1]), 0.15):
+                            ch = max(0.55, (top + 0.14) - (y_side - 0.55))
+                            box("stone_cut" if stone else "concrete", (float(cp[0]), (y_side - 0.55) + ch * 0.5, float(cp[1])),
+                                (Ln + 0.08, ch, 0.20), rr, tint(0.05))
                 for side in (1, -1):
-                    if R.random() < 0.5:
+                    if R.random() < 0.45:
                         c = np.array([xs[k0], zs[k0]]) + t * Ln * R.uniform(0.15, 0.85) + nn * side * (w / 2 - R.uniform(0.03, 0.12))
                         tuft("grass_blade", (float(c[0]), top + 0.02, float(c[1])), h=R.uniform(0.08, 0.25), n=R.randint(4, 10), spread=0.07)
                 nsteps += 1
             k0 = k
-    if cs[-1] > 3 and w <= 3.0:
-        handrail([(float(x), hg(x, z), float(z)) for x, z in zip(xs[::20], zs[::20])], w / 2 - 0.1)
+    # 급경사 지형 꺾임 보정된 계단은 부드러운 경사 충돌 쐐기(hramp)를 깔아 모든 계단 100% 보행 가능하게!
+    if smoothed_stair:
+        step_k = 24   # 약 1.2 m 구간마다 쐐기 1개
+        idxs = list(range(0, len(s) - 1, step_k))
+        if idxs[-1] != len(s) - 1: idxs.append(len(s) - 1)
+        for ia, ib in zip(idxs[:-1], idxs[1:]):
+            dx, dz = float(xs[ib] - xs[ia]), float(zs[ib] - zs[ia])
+            Ld = math.hypot(dx, dz)
+            if Ld < 0.15: continue
+            F_st = mkface((float(xs[ia]), float(zs[ia])), (dx / Ld, dz / Ld), w)
+            ya0, ya1 = float(ys[ia]) + 0.04, float(ys[ib]) + 0.04
+            hramp(F_st, -w * 0.5, w * 0.5, -0.05, Ld + 0.05, ya0 - 0.35, ya0, ya1, "stone" if stone else "concrete", y_lo1=ya1 - 0.35)
+    # 위·아래 끝 수평 참(踊り場) 마감 — 도로·제방과 계단 사이 턱·틈새 제거(바깥으로 돌출되지 않게 안쪽 밀착)
+    if cs[-1] > 2.5:
+        for (ep, tvec) in ((P[0], P[1] - P[0]), (P[-1], P[-2] - P[-1])):
+            tL = float(np.linalg.norm(tvec))
+            if tL < 0.1: continue
+            tv = tvec / tL; ap = ep + tv * 0.18
+            if in_bldg(float(ap[0]), float(ap[1]), 0.25): continue
+            ya = hg(float(ap[0]), float(ap[1]))
+            box("stone_cut" if stone else "conc_broom", (float(ap[0]), ya - 0.24, float(ap[1])),
+                (0.60, 0.44, w + 0.04), rot(yaw_of(tv[0], tv[1])), tint(0.04))
+    if cs[-1] > 3 and w <= 3.2:
+        pts_hr = [(float(x), float(y), float(z)) for x, y, z in zip(xs[::16], ys[::16], zs[::16])]
+        if len(pts_hr) < 2 or math.hypot(pts_hr[-1][0] - xs[-1], pts_hr[-1][2] - zs[-1]) > 0.3:
+            pts_hr.append((float(xs[-1]), float(ys[-1]), float(zs[-1])))
+        handrail(pts_hr, w / 2 - 0.10)
+        if is_levee or any(k_nm in nm_rd for k_nm in ("男坂", "石橋", "谷口", "心臓破り", "谷頭", "墓地脇")):
+            handrail(pts_hr, -(w / 2 - 0.10))
 print("town steps", nsteps)
 
 
@@ -1094,5 +1144,6 @@ for b in D["B"]:
 print("trees", ntree, "+ 5 landmark species (sakura/willow/maple/pine/camellia)")
 
 dress_edges(); dress_floor(); dress_wires()
+hero_export(D["B"], os.path.join(DIR, f"hero_{VER}.json"))   # 계단 경사 충돌(hramp) 등 전체 생성 후 내보내기
 print("SAMPLE", json.dumps(SAMPLE))
 export(OUT, bevel=False, tile=64.0)

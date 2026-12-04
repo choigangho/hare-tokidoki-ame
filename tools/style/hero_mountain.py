@@ -1061,10 +1061,13 @@ def mtn_river_underground_culvert():
     Y_LOW = -4.60
     Y_CEIL = 0.52    # 마을 평지 y=0.60 바로 아래! 천장 슬래브 상단이 y=0.58로 지면 충돌을 자연스럽게 대행!
 
-    # 1) 지형 컷 등록(입구·출구만 메시 구멍 hole=True, 지하 본체는 지면 풀밭 유지 hole=False + 충돌만 -12m로 내림)
+    # 1) 지형 컷 등록(입구·출구만 메시 구멍 hole=True, 지하 본체는 실제 암거·대저류실 바닥만 정밀 분할해 제방/계단 100 보존!)
     HERO_TERRAIN_CUTS.append(dict(x0=-65.8, x1=-62.2, z0=-147.2, z1=-144.0, drop=-12.0, hole=True))
-    HERO_TERRAIN_CUTS.append(dict(x0=-66.5, x1=-33.5, z0=-144.2, z1=-121.4, drop=-12.0, hole=False))
+    HERO_TERRAIN_CUTS.append(dict(x0=-66.2, x1=-51.2, z0=-144.2, z1=-134.5, drop=-12.0, hole=False))   # 좁은 암거·하강 계단 구간만
+    HERO_TERRAIN_CUTS.append(dict(x0=-58.0, x1=-34.0, z0=-138.2, z1=-121.4, drop=-12.0, hole=False))   # 대저류실·출구 계단 구간만(제방 계단 x=-40 안전!)
     HERO_TERRAIN_CUTS.append(dict(x0=-57.8, x1=-55.0, z0=-130.6, z1=-124.8, drop=-12.0, hole=True))
+    # 좁은 암거 위를 지나가는 제방 도로(x -66.5..-51.0, z -142.0..-136.5) 지상 보행 슬래브 보강
+    scol(-66.5, -51.0, 3.85, 4.18, -141.0, -137.0, "concrete")
 
     # 2) 강변 포털 외관(河川敷の道 -64.0,-146.5, y=-1.20): 웅장한 콘크리트 정면벽·날개옹벽·반쯤 열린 녹슨 철문 수문
     sbox("pier_conc", -67.2, -65.5, Y_RIV - 0.5, Y_RIV + 3.6, -147.0, -144.2, (0.72, 0.73, 0.70))
@@ -1082,10 +1085,10 @@ def mtn_river_underground_culvert():
     HERO_LIGHTS.append(dict(pos=[-64.0, Y_RIV + 2.15, -146.2], color="#98e8cc", range=10.0, energy=1.15, shadow=False))
 
     # 3) 1구간 좁은 콘크리트 박스 암거(x -65.5..-62.5, z -146.8..-137.8, y=-1.20..+1.55): 중앙 배수로 + 강철 체크무늬 보행판
-    sbox("culvert_conc", -65.6, -62.4, Y_RIV - 0.55, Y_RIV - 0.35, -147.2, -137.6)               # 수로 바닥
-    sbox("water", -65.35, -64.25, Y_RIV - 0.36, Y_RIV - 0.16, -147.0, -138.0)                    # 흐르는 배수 물길
-    sbox("steel_tread", -64.35, -62.55, Y_RIV - 0.12, Y_RIV, -147.2, -137.7, (0.64, 0.66, 0.68)) # 강철 체크판 보행로!
-    scol(-65.5, -62.5, Y_RIV - 0.4, Y_RIV, -147.4, -137.6, "metal")
+    sbox("culvert_conc", -65.6, -62.4, Y_RIV - 0.55, Y_RIV - 0.35, -148.6, -137.6)               # 수로 바닥(포털 진입부 포함)
+    sbox("water", -65.35, -64.25, Y_RIV - 0.36, Y_RIV - 0.16, -148.4, -138.0)                    # 흐르는 배수 물길
+    sbox("steel_tread", -64.35, -62.55, Y_RIV - 0.12, Y_RIV, -148.6, -137.7, (0.64, 0.66, 0.68)) # 강철 체크판 보행로(포털 에이프런 포함)!
+    scol(-65.8, -62.2, Y_RIV - 0.4, Y_RIV, -148.8, -137.6, "metal")
     sbox("culvert_conc", -65.6, -62.4, Y_RIV + 2.55, Y_RIV + 2.85, -146.8, -137.6)               # 암거 천장
     sbox("culvert_conc", -65.8, -65.45, Y_RIV - 0.5, Y_RIV + 2.8, -146.8, -137.6)                # 서벽
     sbox("moss_wall", -65.46, -65.40, Y_RIV - 0.35, Y_RIV + 0.55, -146.6, -138.0)                # 이끼 낀 수위선
