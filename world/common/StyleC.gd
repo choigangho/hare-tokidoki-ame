@@ -21,7 +21,9 @@ const BASE := {
 	"tin": Color(0.58, 0.27, 0.19), "metal_dark": Color(0.17, 0.25, 0.22), "metal_light": Color(0.80, 0.81, 0.80),
 	"metal_gutter": Color(0.46, 0.48, 0.46), "glass": Color(0.20, 0.25, 0.29), "interior": Color(0.07, 0.06, 0.05),
 	"water": Color(0.24, 0.38, 0.40), "bark": Color(0.30, 0.24, 0.19), "leaf": Color(0.46, 0.56, 0.30),
-	"leaf_autumn": Color(0.92, 0.66, 0.36), "fruit": Color(0.95, 0.45, 0.10), "grass_blade": Color(0.47, 0.56, 0.26),
+	"leaf_autumn": Color(0.92, 0.66, 0.36), "leaf_sakura": Color(0.96, 0.78, 0.84), "leaf_maple": Color(0.84, 0.24, 0.16),
+	"leaf_pine": Color(0.20, 0.36, 0.22), "leaf_willow": Color(0.52, 0.68, 0.34),
+	"fruit": Color(0.95, 0.45, 0.10), "grass_blade": Color(0.47, 0.56, 0.26),
 	"leaf_fallen": Color(0.78, 0.60, 0.38), "pebble": Color(0.62, 0.60, 0.56), "pipe": Color(0.12, 0.12, 0.12),
 	"porcelain": Color(0.90, 0.90, 0.88), "pot": Color(0.64, 0.37, 0.25), "cloth": Color(0.92, 0.92, 0.90),
 	"stripe": Color(0.92, 0.76, 0.16), "lamp": Color(0.95, 0.95, 0.90), "wire": Color(0.07, 0.07, 0.07),
@@ -300,6 +302,15 @@ const PBR := {
 	"tatami": ["Tatami001", Color(0.95, 0.95, 0.85), 1.0, 1.0, 0.6],
 	"floor_wood": ["WoodFloor043", Color(0.85, 0.82, 0.8), 2.0, 1.0, 0.8],
 	"net": ["Net004A", Color(1.0, 1.0, 1.0), 0.5, 1.0, 0.0, true],
+	# 지하 방수로·고속도로 하부·수종·학교/역 천장용 CC0 PBR 재질
+	"culvert_conc": ["Concrete042A", Color(0.56, 0.58, 0.56), 2.4, 0.85, 1.2],
+	"pier_conc": ["Concrete036", Color(0.78, 0.78, 0.76), 2.6, 1.0, 1.0],
+	"girder_steel": ["MetalPlates013", Color(0.48, 0.53, 0.56), 1.8, 0.85, 0.9],
+	"rust_iron": ["Rust004", Color(0.72, 0.52, 0.42), 1.2, 0.95, 1.1],
+	"moss_wall": ["Moss002", Color(0.55, 0.65, 0.44), 1.6, 1.0, 1.0],
+	"bark_cherry": ["Bark012", Color(0.65, 0.54, 0.48), 1.0, 1.0, 1.1],
+	"bark_pine": ["Bark014", Color(0.78, 0.56, 0.42), 1.0, 1.0, 1.2],
+	"office_ceiling": ["OfficeCeiling001", Color(0.95, 0.95, 0.93), 1.2, 1.0, 0.6],
 }
 const FLOOR := ["asphalt", "asphalt_old", "gravel", "paving", "dirtpath", "ground", "pave_conc", "dirt", "grass", "hill"]
 
@@ -424,7 +435,7 @@ static func _make(k: String) -> Material:
 			m.backlight_enabled = true
 			m.backlight = Color(0.45, 0.4, 0.15)
 			m.albedo_color = b * (Color(1.1, 1.05, 1.0) if k == "card_leaf_autumn" else Color(0.95, 0.95, 0.9))
-		"leaf", "leaf_autumn", "grass_blade":
+		"leaf", "leaf_autumn", "leaf_sakura", "leaf_maple", "leaf_pine", "leaf_willow", "grass_blade":
 			m.albedo_color = b * Color(0.85, 0.85, 0.85)
 			m.roughness = 0.7
 			m.backlight_enabled = true

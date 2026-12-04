@@ -406,15 +406,38 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src
 			var n := Vector3(-hx * 0.5, 1.0, -hz * 0.5).normalized()
 			norms[k] = n
 			cols[k] = _terrain_w(n, y, wear[k], fn.get_noise_2d(_x0 + i, _z0 + j), fn.get_noise_2d(_x0 + i + 500.0, _z0 + j))
+	var tcuts: Array = _hero_data().get("terrain_cuts", [])
+	var h_col := _h.duplicate()
+	var hole_mask := PackedByteArray()
+	if not tcuts.is_empty():
+		hole_mask.resize(_nx * _nz)
+		for tc: Dictionary in tcuts:
+			var cx0 := float(tc["x0"]); var cx1 := float(tc["x1"])
+			var cz0 := float(tc["z0"]); var cz1 := float(tc["z1"])
+			var drop_y := float(tc.get("drop", -12.0))
+			var is_hole := bool(tc.get("hole", false))
+			var i0 := maxi(0, int(floor(cx0 - _x0)))
+			var i1 := mini(_nx - 1, int(ceil(cx1 - _x0)))
+			var j0 := maxi(0, int(floor(cz0 - _z0)))
+			var j1 := mini(_nz - 1, int(ceil(cz1 - _z0)))
+			for j in range(j0, j1 + 1):
+				for i in range(i0, i1 + 1):
+					var kk := j * _nx + i
+					h_col[kk] = minf(h_col[kk], drop_y)
+					if is_hole and _x0 + i + 0.5 >= cx0 and _x0 + i + 0.5 <= cx1 and _z0 + j + 0.5 >= cz0 and _z0 + j + 0.5 <= cz1:
+						hole_mask[kk] = 1
 	var idx := PackedInt32Array()
 	idx.resize((_nx - 1) * (_nz - 1) * 6)
 	var w := 0
 	for j in _nz - 1:
 		for i in _nx - 1:
 			var k := j * _nx + i
+			if not hole_mask.is_empty() and hole_mask[k] == 1:
+				continue
 			idx[w] = k; idx[w + 1] = k + 1; idx[w + 2] = k + _nx
 			idx[w + 3] = k + 1; idx[w + 4] = k + _nx + 1; idx[w + 5] = k + _nx
 			w += 6
+	idx.resize(w)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
@@ -439,7 +462,7 @@ func _terrain(a: PackedFloat32Array, b: Dictionary, body: StaticBody3D, wear_src
 	var hs := HeightMapShape3D.new()
 	hs.map_width = _nx
 	hs.map_depth = _nz
-	hs.map_data = _h
+	hs.map_data = h_col
 	var cs := CollisionShape3D.new()
 	cs.name = "TerrainShape"
 	cs.shape = hs

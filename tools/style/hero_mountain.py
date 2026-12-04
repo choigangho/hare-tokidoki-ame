@@ -1050,8 +1050,291 @@ def mtn_deep_landmarks():
     print("[mountain] deep landmarks built: radio tower (-196,118), Meiji reservoir (-184,184), fire watchtower (-82,212), bamboo tunnel SE")
 
 
+# ------------------------------------------------------------------ 8. 강변 지하 방수로·대형 저류실(영화 '괴물' 한강다리 아래 지하공간 오마주)
+def mtn_river_underground_culvert():
+    """朝霧川 고속도로 교량(Pier #1/#2) 바로 옆 제방 아래로 뚫린 대형 지하 방수로·대저류실(朝霧川 地下放水路 · 大貯留室):
+      - 입구: 河川敷の道(-64.0,-146.5, y=-1.2) 녹슨 반개방 수문·콘크리트 날개옹벽 포털
+      - 좁은 암거 미로: 젖은 콘크리트 박스 암거 → 90° 철제 점검 계단 하강(y=-1.2 → -4.6) → 배관·밸브 분기 통로
+      - 대형 공간 반전: 17×16×5.15m 거대 콘크리트 기둥 저류 홀(중앙 수로 + 철판 보행교 2기 + 대형 방류관 2기 + 숨은 아지트 천막·랜턴!)
+      - 반대편 출구: 북서쪽 점검 계단(y=-4.6 → +0.6) → 마을 북쪽 평지 점검소 철문(culvert_exit_door, -56.4,-126.5)으로 관통!"""
+    Y_RIV = -1.20
+    Y_LOW = -4.60
+    Y_CEIL = 0.52    # 마을 평지 y=0.60 바로 아래! 천장 슬래브 상단이 y=0.58로 지면 충돌을 자연스럽게 대행!
+
+    # 1) 지형 컷 등록(입구·출구만 메시 구멍 hole=True, 지하 본체는 지면 풀밭 유지 hole=False + 충돌만 -12m로 내림)
+    HERO_TERRAIN_CUTS.append(dict(x0=-65.8, x1=-62.2, z0=-147.2, z1=-144.0, drop=-12.0, hole=True))
+    HERO_TERRAIN_CUTS.append(dict(x0=-66.5, x1=-33.5, z0=-144.2, z1=-121.4, drop=-12.0, hole=False))
+    HERO_TERRAIN_CUTS.append(dict(x0=-57.8, x1=-55.0, z0=-130.6, z1=-124.8, drop=-12.0, hole=True))
+
+    # 2) 강변 포털 외관(河川敷の道 -64.0,-146.5, y=-1.20): 웅장한 콘크리트 정면벽·날개옹벽·반쯤 열린 녹슨 철문 수문
+    sbox("pier_conc", -67.2, -65.5, Y_RIV - 0.5, Y_RIV + 3.6, -147.0, -144.2, (0.72, 0.73, 0.70))
+    sbox("pier_conc", -62.5, -60.8, Y_RIV - 0.5, Y_RIV + 3.6, -147.0, -144.2, (0.72, 0.73, 0.70))
+    sbox("pier_conc", -67.4, -60.6, Y_RIV + 2.55, Y_RIV + 3.85, -147.1, -144.2, (0.68, 0.70, 0.67))
+    scol(-67.2, -65.5, Y_RIV - 0.5, Y_RIV + 3.8, -147.0, -144.2, "concrete")
+    scol(-62.5, -60.8, Y_RIV - 0.5, Y_RIV + 3.8, -147.0, -144.2, "concrete")
+    # 입구 수문 권양기 빔 + 반쯤 올려 걸려 있는 녹슨 쇠창살 수문(하단 y=+1.10 → 머리 안 닿고 걸어 입장!)
+    sbox("rust_iron", -65.7, -62.3, Y_RIV + 2.28, Y_RIV + 2.56, -146.9, -146.65)
+    for gx_b in np.linspace(-65.3, -62.7, 9):
+        cyl("rust_iron", (gx_b, Y_RIV + 2.28, -146.78), (0, 1, 0), 1.45, 0.032, n=6)
+    sbox("paint_metal", -62.2, -61.2, Y_RIV + 1.55, Y_RIV + 2.25, -147.14, -147.06, (0.94, 0.78, 0.14))
+    dsub((-61.7, Y_RIV + 1.90, -147.15), 0.62, 0.62, rot(math.pi), 50, 0)                        # 関係者以外立入禁止!
+    blob("lamp", (-64.0, Y_RIV + 2.48, -146.4), (0.16, 0.12, 0.16), sub=1, col=(0.76, 1.0, 0.86))
+    HERO_LIGHTS.append(dict(pos=[-64.0, Y_RIV + 2.15, -146.2], color="#98e8cc", range=10.0, energy=1.15, shadow=False))
+
+    # 3) 1구간 좁은 콘크리트 박스 암거(x -65.5..-62.5, z -146.8..-137.8, y=-1.20..+1.55): 중앙 배수로 + 강철 체크무늬 보행판
+    sbox("culvert_conc", -65.6, -62.4, Y_RIV - 0.55, Y_RIV - 0.35, -147.2, -137.6)               # 수로 바닥
+    sbox("water", -65.35, -64.25, Y_RIV - 0.36, Y_RIV - 0.16, -147.0, -138.0)                    # 흐르는 배수 물길
+    sbox("steel_tread", -64.35, -62.55, Y_RIV - 0.12, Y_RIV, -147.2, -137.7, (0.64, 0.66, 0.68)) # 강철 체크판 보행로!
+    scol(-65.5, -62.5, Y_RIV - 0.4, Y_RIV, -147.4, -137.6, "metal")
+    sbox("culvert_conc", -65.6, -62.4, Y_RIV + 2.55, Y_RIV + 2.85, -146.8, -137.6)               # 암거 천장
+    sbox("culvert_conc", -65.8, -65.45, Y_RIV - 0.5, Y_RIV + 2.8, -146.8, -137.6)                # 서벽
+    sbox("moss_wall", -65.46, -65.40, Y_RIV - 0.35, Y_RIV + 0.55, -146.6, -138.0)                # 이끼 낀 수위선
+    sbox("culvert_conc", -62.55, -62.2, Y_RIV - 0.5, Y_RIV + 2.8, -146.8, -140.4)                # 동벽(남쪽 -140.4..-137.8 열림!)
+    sbox("culvert_conc", -65.8, -62.2, Y_RIV - 0.5, Y_RIV + 2.8, -137.8, -137.5)                 # 남쪽 막다른 벽(동쪽 꺾임!)
+    scol(-65.8, -65.45, Y_RIV - 0.5, Y_RIV + 2.8, -146.8, -137.6)
+    scol(-62.55, -62.2, Y_RIV - 0.5, Y_RIV + 2.8, -146.8, -140.4)
+    scol(-65.8, -62.2, Y_RIV - 0.5, Y_RIV + 2.8, -137.8, -137.5)
+    # 천장 녹슨 대형 급수/배수 파이프 2줄 + 벌크헤드 조명
+    cyl("rust_iron", (-64.8, Y_RIV + 2.25, -146.5), (0, 0, 1), 8.6, 0.14, n=8)
+    cyl("rust_iron", (-63.2, Y_RIV + 2.32, -146.5), (0, 0, 1), 8.6, 0.09, n=8)
+    HERO_LIGHTS.append(dict(pos=[-63.8, Y_RIV + 2.25, -141.5], color="#9cdcc8", range=9.0, energy=1.05, shadow=False))
+
+    # 4) 2구간 90° 동쪽 하강 철제 점검 계단(x -62.5 → -55.8, z -140.4..-137.8, y=-1.20 → -4.60, 20단!)
+    ns_c = 20; xa_c, xb_c = -62.5, -55.8; dx_c = (xb_c - xa_c) / ns_c; dy_c = (Y_LOW - Y_RIV) / ns_c
+    for k_ in range(ns_c):
+        x0_s = xa_c + k_ * dx_c; yt_s = Y_RIV + (k_ + 1) * dy_c
+        sbox("steel_tread", x0_s, x0_s + dx_c + 0.03, yt_s - 0.14, yt_s, -140.3, -137.9, (0.62, 0.64, 0.66))
+    sramp_x(xa_c, xb_c, -140.3, -137.9, Y_RIV - 0.28, Y_LOW - 0.28, Y_RIV, Y_LOW, "metal")
+    _pipe_rail((xa_c, Y_RIV, -140.2), (xb_c, Y_LOW, -140.2), h=0.95, col=(0.82, 0.64, 0.16))     # 노란 안전 난간
+    _pipe_rail((xa_c, Y_RIV, -138.0), (xb_c, Y_LOW, -138.0), h=0.95, col=(0.82, 0.64, 0.16))
+    # 계단 터널 외벽·천장(완전 밀폐 지하감!)
+    sbox("culvert_conc", xa_c - 0.2, xb_c + 0.3, Y_LOW - 0.4, Y_RIV + 2.8, -140.6, -140.32)      # 북벽
+    sbox("culvert_conc", xa_c - 0.2, xb_c - 2.4, Y_LOW - 0.4, Y_RIV + 2.8, -137.88, -137.55)     # 남벽(끝 2.4m는 남쪽 갤러리 연결!)
+    sbox("culvert_conc", xa_c - 0.2, xb_c + 0.3, Y_RIV + 2.55, Y_RIV + 2.85, -140.6, -137.55)    # 계단실 천장
+    scol(xa_c - 0.2, xb_c + 0.3, Y_LOW - 0.4, Y_RIV + 2.8, -140.6, -140.32)
+    scol(xa_c - 0.2, xb_c - 2.4, Y_LOW - 0.4, Y_RIV + 2.8, -137.88, -137.55)
+    HERO_LIGHTS.append(dict(pos=[-59.0, -1.0, -139.1], color="#a8dfd0", range=10.0, energy=1.1, shadow=False))
+
+    # 5) 3구간 하부 좁은 배관 분기 갤러리(x -56.0..-51.4, z -140.4..-134.8, y=-4.60, h=2.75m) → 대형 저류실 진입 아치!
+    sbox("culvert_conc", -56.2, -51.4, Y_LOW - 0.35, Y_LOW, -140.5, -134.6)
+    scol(-56.2, -51.4, Y_LOW - 0.4, Y_LOW, -140.5, -134.6, "concrete")
+    sbox("culvert_conc", -56.2, -51.4, Y_LOW + 2.75, Y_LOW + 3.05, -140.5, -134.6)               # 낮은 천장(압박감 → 다음 순간 거대 공간 반전!)
+    sbox("culvert_conc", -56.2, -51.4, Y_LOW, Y_LOW + 2.8, -140.55, -140.28)                     # 북벽
+    sbox("culvert_conc", -56.2, -51.4, Y_LOW, Y_LOW + 2.8, -134.85, -134.55)                     # 남벽
+    sbox("culvert_conc", -56.25, -55.95, Y_LOW, Y_LOW + 2.8, -138.0, -134.6)                     # 서벽
+    scol(-56.2, -51.4, Y_LOW, Y_LOW + 2.8, -140.55, -140.28)
+    scol(-56.2, -51.4, Y_LOW, Y_LOW + 2.8, -134.85, -134.55)
+    scol(-56.25, -55.95, Y_LOW, Y_LOW + 2.8, -138.0, -134.6)
+    # 붉은 대형 제수 밸브 + 굵은 녹슨 배관 다발(분기 연출!)
+    for py_p in (Y_LOW + 0.85, Y_LOW + 1.55, Y_LOW + 2.15):
+        cyl("rust_iron", (-55.8, py_p, -140.1), (1, 0, 0), 4.2, 0.12, n=8)
+    cyl("mail_red", (-53.8, Y_LOW + 1.25, -139.85), (0, 0, 1), 0.06, 0.28, n=12, col=(0.76, 0.18, 0.14))  # 붉은 밸브 휠
+    HERO_LIGHTS.append(dict(pos=[-53.6, Y_LOW + 2.45, -137.4], color="#98d8cc", range=9.0, energy=1.05, shadow=False))
+
+    # 6) 4구간 THE REVEAL — 거대 콘크리트 기둥 지하 대저류실(朝霧川 大貯留室: x -51.5..-34.5, z -138.0..-122.0, y=-4.60..+0.52 = 높이 5.12m!)
+    hx0, hx1, hz0, hz1 = -51.5, -34.5, -138.0, -122.0
+    # 양쪽 보행 바닥(서쪽 -51.5..-45.0, 동쪽 -41.0..-34.5, y=-4.60) + 중앙 깊은 배수 운하(-45.0..-41.0, y=-5.25)
+    sbox("culvert_conc", hx0, -45.0, Y_LOW - 0.65, Y_LOW, hz0, hz1)
+    sbox("culvert_conc", -41.0, hx1, Y_LOW - 0.65, Y_LOW, hz0, hz1)
+    scol(hx0, -45.0, Y_LOW - 0.65, Y_LOW, hz0, hz1, "concrete")
+    scol(-41.0, hx1, Y_LOW - 0.65, Y_LOW, hz0, hz1, "concrete")
+    sbox("culvert_conc", -45.2, -40.8, Y_LOW - 0.85, Y_LOW - 0.62, hz0, hz1)                     # 운하 바닥
+    sbox("water", -45.0, -41.0, Y_LOW - 0.62, Y_LOW - 0.34, hz0 + 0.1, hz1 - 0.1)                # 어두운 지하 저류수!
+    scol(-45.0, -41.0, Y_LOW - 0.85, Y_LOW - 0.55, hz0, hz1, "concrete")
+    # 중앙 운하를 건너는 강철 체크판 보행교 2기(z=-133.2 & z=-126.8) + 노란 난간!
+    for bz_ in (-133.2, -126.8):
+        sbox("steel_tread", -45.3, -40.7, Y_LOW - 0.14, Y_LOW + 0.02, bz_ - 1.0, bz_ + 1.0, (0.64, 0.66, 0.68))
+        scol(-45.3, -40.7, Y_LOW - 0.18, Y_LOW + 0.02, bz_ - 1.0, bz_ + 1.0, "metal")
+        for sz_r in (-0.94, 0.94):
+            _pipe_rail((-45.1, Y_LOW + 0.02, bz_ + sz_r), (-40.9, Y_LOW + 0.02, bz_ + sz_r), h=0.95, col=(0.82, 0.64, 0.16))
+    # 4면 콘크리트 대벽 + 이끼 하부 띠 + 거대 천장 슬래브(상단 y=+0.58 → 마을 지면 충돌 겸용!)
+    sbox("culvert_conc", hx0 - 0.3, hx1 + 0.3, Y_CEIL, Y_CEIL + 0.08, hz0 - 0.3, hz1 + 0.3)      # 대홀 천장 = 마을 평지 바닥!
+    scol(hx0 - 0.3, hx1 + 0.3, Y_CEIL - 0.05, Y_CEIL + 0.08, hz0 - 0.3, hz1 + 0.3, "concrete")
+    sbox("culvert_conc", hx0, hx1, Y_LOW - 0.6, Y_CEIL, hz0 - 0.25, hz0)                         # 북벽
+    sbox("culvert_conc", hx0, hx1, Y_LOW - 0.6, Y_CEIL, hz1, hz1 + 0.25)                         # 남벽
+    sbox("culvert_conc", hx1, hx1 + 0.25, Y_LOW - 0.6, Y_CEIL, hz0, hz1)                         # 동벽
+    scol(hx0, hx1, Y_LOW - 0.6, Y_CEIL, hz0 - 0.25, hz0)
+    scol(hx0, hx1, Y_LOW - 0.6, Y_CEIL, hz1, hz1 + 0.25)
+    scol(hx1, hx1 + 0.25, Y_LOW - 0.6, Y_CEIL, hz0, hz1)
+    # 서벽(x=-51.5): 갤러리 진입 아치(z -137.4..-134.8) & 마을 출구 계단 아치(z -134.2..-131.6) 두 곳 개방!
+    swall_x("culvert_conc", hx0, 0.26, hz0, hz1, Y_LOW - 0.6, Y_CEIL,
+            holes=[(-137.4, -134.8, Y_LOW, Y_LOW + 2.65), (-134.2, -131.6, Y_LOW, Y_LOW + 2.65)])
+    # 이끼 수위선 띠(벽 하단 0.9m)
+    sbox("moss_wall", hx0 + 0.14, hx1 - 0.02, Y_LOW, Y_LOW + 0.85, hz0 + 0.01, hz0 + 0.05)
+    sbox("moss_wall", hx0 + 0.14, hx1 - 0.02, Y_LOW, Y_LOW + 0.85, hz1 - 0.05, hz1 - 0.01)
+    sbox("moss_wall", hx1 - 0.05, hx1 - 0.01, Y_LOW, Y_LOW + 0.85, hz0 + 0.05, hz1 - 0.05)
+    # 거대 콘크리트 사각 기둥 6본(0.95 × 0.95m) + 천장 횡보(콘크리트 리브 빔) — '괴물' 지하 대공간 스케일!
+    for px_c in (-46.5, -39.5):
+        for pz_c in (-135.0, -130.0, -125.0):
+            sbox("culvert_conc", px_c - 0.48, px_c + 0.48, Y_LOW, Y_CEIL, pz_c - 0.48, pz_c + 0.48)
+            sbox("moss_wall", px_c - 0.50, px_c + 0.50, Y_LOW, Y_LOW + 0.80, pz_c - 0.50, pz_c + 0.50)
+            scol(px_c - 0.50, px_c + 0.50, Y_LOW, Y_CEIL, pz_c - 0.50, pz_c + 0.50)
+    for pz_b in (-135.0, -130.0, -125.0):
+        sbox("culvert_conc", hx0, hx1, Y_CEIL - 0.55, Y_CEIL, pz_b - 0.35, pz_b + 0.35)
+    # 동벽 거대 방류관(직경 2.6m) 2기 + 녹슨 철격자!
+    for oz_ in (-134.8, -129.6):
+        cyl("culvert_conc", (hx1 - 0.45, Y_LOW + 1.45, oz_), (1, 0, 0), 0.50, 1.38, n=16)
+        cyl("interior", (hx1 - 0.42, Y_LOW + 1.45, oz_), (1, 0, 0), 0.40, 1.15, n=14)
+        for gb_ in np.linspace(-0.9, 0.9, 6):
+            cyl("rust_iron", (hx1 - 0.32, Y_LOW + 0.35, oz_ + gb_), (0, 1, 0), 2.2, 0.032, n=6)
+    # 숨은 아지트 코너(동남쪽 x -39.2..-34.8, z -126.2..-122.3, 높은 마른 콘크리트 단 y=-4.25): 따뜻한 주황 캠프 랜턴!
+    ya_ = Y_LOW + 0.35
+    sbox("concrete", -39.2, -34.7, Y_LOW, ya_, -126.2, -122.2, (0.58, 0.58, 0.56))
+    scol(-39.2, -34.7, Y_LOW, ya_, -126.2, -122.2, "concrete")
+    sbox("tin_rust", -39.0, -34.8, ya_ + 2.10, ya_ + 2.22, -126.0, -122.3)                       # 녹슨 함석 천막 지붕
+    for sx_t in (-38.9, -35.0):
+        cyl("rust_iron", (sx_t, ya_, -125.9), (0, 1, 0), 2.15, 0.04, n=6)
+    sbox("cloth", -38.4, -35.6, ya_, ya_ + 0.04, -125.2, -122.8, (0.16, 0.32, 0.62))             # 파란 방수 매트
+    sbox("wood", -37.2, -36.1, ya_, ya_ + 0.52, -124.5, -123.6, (0.56, 0.42, 0.26))              # 나무 상자 테이블
+    cyl("lamp", (-36.65, ya_ + 0.52, -124.05), (0, 1, 0), 0.28, 0.09, n=10, col=(1.0, 0.72, 0.32))  # 따뜻한 캠핑 랜턴!
+    sbox("cardboard", -35.5, -34.8, ya_, ya_ + 0.65, -125.6, -124.4)                             # 비상 보급 박스
+    HERO_LIGHTS.append(dict(pos=[-36.65, ya_ + 1.05, -124.05], color="#ff9d42", range=11.0, energy=1.65, shadow=False))
+    # 대저류실 천장 차가운 청록 형광/수은등 4기(아지트 주황빛과 극적인 대비!)
+    for lx_h in (-48.0, -38.0):
+        for lz_h in (-134.5, -127.5):
+            sbox("lamp", lx_h - 0.6, lx_h + 0.6, Y_CEIL - 0.14, Y_CEIL - 0.06, lz_h - 0.14, lz_h + 0.14, (0.82, 0.96, 0.94))
+            HERO_LIGHTS.append(dict(pos=[lx_h, Y_CEIL - 0.55, lz_h], color="#8cd8d0", range=15.0, energy=1.15, shadow=False))
+
+    # 7) 5구간 반대편 마을 출구 점검 계단실(x -57.6..-55.2, z -134.2 → -126.2, y=-4.60 → +0.60, 30단!) + 지상 점검소 철문!
+    # 대홀 서벽 출구(-51.5,-132.9) ↔ 계단 하단(-56.4,-132.9) 짧은 연결 복도
+    sbox("culvert_conc", -57.8, -51.4, Y_LOW - 0.35, Y_LOW, -134.4, -131.4)
+    scol(-57.8, -51.4, Y_LOW - 0.4, Y_LOW, -134.4, -131.4, "concrete")
+    sbox("culvert_conc", -57.8, -51.4, Y_LOW + 2.75, Y_LOW + 3.05, -134.4, -131.4)
+    sbox("culvert_conc", -57.8, -51.4, Y_LOW, Y_LOW + 2.8, -134.5, -134.25)
+    sbox("culvert_conc", -55.2, -51.4, Y_LOW, Y_LOW + 2.8, -131.55, -131.30)
+    scol(-57.8, -51.4, Y_LOW, Y_LOW + 2.8, -134.5, -134.25)
+    scol(-55.2, -51.4, Y_LOW, Y_LOW + 2.8, -131.55, -131.30)
+    # 상승 계단(x -57.6..-55.2, z -132.0 → -125.6, y -4.60 → +0.60, 28단! 남쪽 z=-134.4..-132.0 평탄 참 확보!)
+    Y_TOWN = 0.60
+    ns_u = 28; zu0, zu1 = -132.0, -125.6; dzu = (zu1 - zu0) / ns_u; dyu = (Y_TOWN - Y_LOW) / ns_u
+    for k_ in range(ns_u):
+        zz_ = zu0 + k_ * dzu; yt_ = Y_LOW + (k_ + 1) * dyu
+        sbox("concrete", -57.6, -55.2, yt_ - 0.25, yt_, zz_, zz_ + dzu + 0.03, (0.64, 0.65, 0.62))
+    sramp_z(-57.6, -55.2, zu0, zu1, Y_LOW - 0.30, Y_TOWN - 0.30, Y_LOW, Y_TOWN, "concrete")
+    _pipe_rail((-57.5, Y_LOW, zu0), (-57.5, Y_TOWN, zu1), h=0.95, col=(0.82, 0.64, 0.16))
+    _pipe_rail((-55.3, Y_LOW, zu0), (-55.3, Y_TOWN, zu1), h=0.95, col=(0.82, 0.64, 0.16))
+    sbox("culvert_conc", -57.85, -57.58, Y_LOW - 0.3, Y_TOWN + 2.6, -134.2, -124.8)              # 계단실 서벽
+    sbox("culvert_conc", -55.22, -54.95, Y_LOW - 0.3, Y_TOWN + 2.6, -131.5, -124.8)              # 계단실 동벽
+    scol(-57.85, -57.58, Y_LOW - 0.3, Y_TOWN + 2.6, -134.2, -124.8)
+    scol(-55.22, -54.95, Y_LOW - 0.3, Y_TOWN + 2.6, -131.5, -124.8)
+    # 지상 출구 콘크리트 점검소(x -57.8..-55.0, z -130.6..-124.8, y=0.60..3.15) + 열리는 녹슨 철문(culvert_exit_door)!
+    sbox("concrete", -57.8, -55.0, Y_TOWN - 0.18, Y_TOWN, -125.6, -124.4, (0.66, 0.66, 0.64))
+    scol(-57.8, -55.0, Y_TOWN - 0.25, Y_TOWN, -125.6, -124.4, "concrete")
+    sbox("pier_conc", -57.9, -54.9, Y_TOWN + 2.55, Y_TOWN + 2.85, -130.7, -124.7)              # 지상 출구 지붕
+    sbox("pier_conc", -57.8, -55.0, Y_TOWN, Y_TOWN + 2.6, -130.7, -130.45)                     # 북벽(계단 위 충분한 머리 높이 확보!)
+    scol(-57.8, -55.0, Y_TOWN, Y_TOWN + 2.6, -130.7, -130.45)
+    swall_z("culvert_conc", -124.85, 0.22, -57.8, -55.0, Y_TOWN, Y_TOWN + 2.6,
+            holes=[(-57.2, -55.6, Y_TOWN, Y_TOWN + 2.15)])                                       # 남쪽 마을 출입문!
+    _suse("hinge", "culvert_exit_door", (-57.15, Y_TOWN + 0.02, -124.85), 1.0, 0.0,
+          w=1.50, h=2.10, thick=0.06, mat="rust_iron", col=(0.56, 0.42, 0.36),
+          toward=(0.0, 0.0, 1.0), angle=1.55, snd="metal", state=True)
+    dsub((-55.25, Y_TOWN + 1.75, -124.72), 0.56, 0.56, rot(0.0), 50, 0)                          # 関係者以外立入禁止!
+    HERO_LIGHTS.append(dict(pos=[-56.4, Y_TOWN + 2.35, -126.4], color="#b8e4d8", range=8.5, energy=1.0, shadow=False))
+    print("[mountain] river underground culvert maze + giant retention hall (朝霧川 大貯留室) + town exit built")
+
+
+# ------------------------------------------------------------------ 9. 수도고속도로(首都高) 고증 고속도로 하부 구조 디테일 전면 보강
+def mtn_highway_underside_shuto():
+    """일본 도시고속도로(首都高速道路) 하부 고증 디테일을 고속도로 전 구간(Pier #0~#9, pt[24..332])에 정밀 구현:
+      1) 강재 쌍박스거더(鋼箱桁, girder_steel CC0 MetalPlates013) + 9m 간격 강철 가로보(横桁)
+      2) 모든 교각(#0~#9) 상부 콘크리트 받침대(支承台) + 내진 고무/강재 교좌장치(支承) + 낙교방지장치(落橋防止)
+      3) 교각 내진 보강 강판(鋼板巻立て) + 하부 안전 충돌방지 띠(stripe) + 교각 관리번호판(A-P1..P9)
+      4) 교량 우수 배수관(排水管, 클램프 포함) + 지상 콘크리트 집수구(集水桝)
+      5) 고가 하부 천장 나트륨/수은등 + 변압기 캐비닛 + 철망 울타리·높이제한 바·공사 라바콘."""
+    plan = json.load(open(os.path.join(DIR, "../../../docs/design/plan/plan_v9z.json")))
+    hw = plan["highway"]
+    pts_hw = [np.array(p, float) for p in hw["pts"]]
+    hs_hw = [float(h) for h in hw["h"]]
+    piers = hw["piers"]
+
+    def _hf(idx):
+        p = pts_hw[idx]
+        p0 = pts_hw[max(0, idx - 1)]; p1 = pts_hw[min(len(pts_hw) - 1, idx + 1)]
+        t = p1 - p0; t /= max(np.linalg.norm(t), 1e-6)
+        r = np.array([-t[1], t[0]])
+        return p, t, r, hs_hw[idx]
+
+    # 1) 강재 쌍박스거더(鋼箱桁, girder_steel) + 9m 간격 가로보(横桁) — 교량 하면(y - 1.35..y - 2.45) 전 구간!
+    step_g = 9
+    idxs_g = list(range(24, 333, step_g))
+    if idxs_g[-1] != 332: idxs_g.append(332)
+    for k_ in range(len(idxs_g) - 1):
+        p0, t0, r0, y0 = _hf(idxs_g[k_])
+        p1, t1, r1, y1 = _hf(idxs_g[k_ + 1])
+        d_ = p1 - p0; L_ = float(np.linalg.norm(d_))
+        if L_ < 0.5: continue
+        yaw_ = math.atan2(d_[0], d_[1])
+        pitch_ = -math.atan2(y1 - y0, L_)
+        rot_g = rot(yaw_) @ Matrix.Rotation(pitch_, 3, 'X')
+        pm = 0.5 * (p0 + p1); rm = 0.5 * (r0 + r1); rm /= max(np.linalg.norm(rm), 1e-6)
+        ym = 0.5 * (y0 + y1) - 1.88
+        for side_ in (-3.15, 3.15):                                                              # 좌·우 쌍박스거더(鋼箱桁)
+            gc = pm + rm * side_
+            box("girder_steel", (float(gc[0]), ym, float(gc[1])), (2.25, 1.12, L_ + 0.18), rot_g)
+            # 하부 플랜지 돌출 띠(철골 감성 극대화!)
+            box("metal_dark", (float(gc[0]), ym - 0.58, float(gc[1])), (2.42, 0.08, L_ + 0.18), rot_g, (0.28, 0.32, 0.34))
+        # 가로보(横桁) + 하부 점검 배관 + 도시 구간(k_ 짝수) 고가 아래 천장 수은등!
+        box("girder_steel", (float(p0[0]), y0 - 1.92, float(p0[1])), (5.2, 0.72, 0.42), rot(math.atan2(t0[0], t0[1])))
+        if 80 <= idxs_g[k_] <= 290 and k_ % 2 == 0:
+            box("metal_dark", (float(pm[0]), ym - 0.68, float(pm[1])), (0.45, 0.14, 0.72), rot(yaw_), (0.24, 0.26, 0.28))
+            box("lamp", (float(pm[0]), ym - 0.76, float(pm[1])), (0.36, 0.06, 0.62), rot(yaw_), (1.0, 0.88, 0.64))
+            if k_ % 4 == 0:
+                HERO_LIGHTS.append(dict(pos=[float(pm[0]), ym - 1.2, float(pm[1])], color="#ffcf82", range=16.0, energy=1.05, shadow=False))
+
+    # 2) 전 교각(#0~#9) 정밀 디테일: 支承台·내진 支承·낙교방지 브래킷·강판 보강·배수관·관리번호판·안전 띠!
+    for pi, pr in enumerate(piers):
+        px, pz = float(pr["x"]), float(pr["z"])
+        ang = float(pr["ang"])
+        y_top = float(pr["top"])
+        y_base = float(pr["base"])
+        rr_p = rot(ang + math.pi / 2)
+        t_v = np.array([math.cos(ang), math.sin(ang)])
+        r_v = np.array([-t_v[1], t_v[0]])
+        # (a) 교각 머리 위 좌·우 내진 고무/강재 支承(교좌장치) + 支承台 + 낙교방지 쇠판
+        for side_ in (-3.15, 3.15):
+            sc = np.array([px, pz]) + r_v * side_
+            box("pier_conc", (float(sc[0]), y_top - 2.68, float(sc[1])), (1.55, 0.42, 1.45), rr_p)       # 支承台
+            box("rust_iron", (float(sc[0]), y_top - 2.38, float(sc[1])), (1.15, 0.24, 1.05), rr_p)       # 강재·고무 내진 支承
+            box("metal_dark", (float(sc[0]), y_top - 2.22, float(sc[1])), (1.35, 0.10, 1.25), rr_p, (0.20, 0.22, 0.24))
+        # 낙교방지 케이블·스토퍼 브래킷(중앙)
+        box("rust_iron", (px, y_top - 2.48, pz), (0.85, 0.55, 1.60), rr_p)
+
+        # (b) 기둥 목록(일반 T형 교각 1본, 문형교각 #9 는 다리 2본!)
+        legs = pr.get("legs", [{"x": px, "z": pz, "base": y_base}])
+        for li, lg in enumerate(legs):
+            lx, lz, lb = float(lg["x"]), float(lg["z"]), float(lg["base"])
+            gy = hg(lx, lz)
+            h_col = max(1.5, y_top - 3.2 - lb)
+            # 내진 보강 강판 띠(하부 3.5m) + 안전 충돌방지 노랑/검정 줄무늬 띠(평지/도시 교각)
+            if pr.get("on") != "물":
+                box("girder_steel", (lx, gy + 1.6, lz), (2.75, 3.2, 2.75), rr_p, (0.58, 0.60, 0.62))
+                box("stripe", (lx, gy + 0.72, lz), (2.82, 0.42, 2.82), rr_p)                             # 시인성 안전 띠!
+                # 교각 관리번호판(흰/남색 플레이트, 지상 2.8m)
+                p_sign = np.array([lx, lz]) + t_v * 1.44
+                box("car_paint", (float(p_sign[0]), gy + 2.85, float(p_sign[1])), (0.82, 0.48, 0.05), rot(math.atan2(t_v[0], t_v[1])), (0.94, 0.96, 0.98))
+                box("car_paint", (float(p_sign[0]), gy + 3.00, float(p_sign[1])), (0.76, 0.14, 0.06), rot(math.atan2(t_v[0], t_v[1])), (0.14, 0.34, 0.58))
+            # 우수 배수관(排水管, 기둥 측면을 타고 내려와 콘크리트 집수구 集水桝으로!)
+            dp = np.array([lx, lz]) + r_v * 1.48
+            cyl("metal_dark", (float(dp[0]), lb - 0.2, float(dp[1])), (0, 1, 0), max(1.0, y_top - 1.6 - lb), 0.13, n=8, col=(0.24, 0.26, 0.28))
+            for cy_ in np.arange(lb + 1.2, y_top - 2.0, 2.8):
+                cyl("rust_iron", (float(dp[0]), cy_, float(dp[1])), (0, 1, 0), 0.10, 0.16, n=8)          # 배관 고정 클램프
+            if pr.get("on") != "물":
+                box("pier_conc", (float(dp[0]), gy + 0.18, float(dp[1])), (0.68, 0.42, 0.68), rr_p)     # 지상 集水桝
+                # 교각 옆 고압 변압기 캐비닛 & 도로보수 라바콘(도시 교각 #2,#3,#4,#7,#8)
+                if pi in (2, 3, 4, 7, 8) and li == 0:
+                    cb = np.array([lx, lz]) - r_v * 2.15
+                    yc = hg(float(cb[0]), float(cb[1]))
+                    box("paint_metal", (float(cb[0]), yc + 0.85, float(cb[1])), (0.85, 1.65, 0.62), rr_p, (0.70, 0.72, 0.68))
+                    for kc in range(3):
+                        cp = cb + t_v * (0.95 + kc * 0.48)
+                        cyl("mail_red", (float(cp[0]), hg(float(cp[0]), float(cp[1])), float(cp[1])), (0, 1, 0), 0.68, 0.18, 0.04, n=8, col=(0.94, 0.30, 0.12))
+    print(f"[mountain] Shuto-style highway underside built: {len(idxs_g)-1} box-girder spans, {len(piers)} piers w/ bearings & drains")
+
+
 def mountain_build():
-    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest, mtn_highway_tunnel, mtn_highway_details, mtn_deep_landmarks):
+    for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest,
+               mtn_highway_tunnel, mtn_highway_details, mtn_deep_landmarks,
+               mtn_river_underground_culvert, mtn_highway_underside_shuto):
         try:
             fn()
         except Exception as ex:
