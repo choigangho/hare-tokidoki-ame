@@ -1121,7 +1121,7 @@ def reed_bed(x, z, rad=1.8, seed=1):
         a = rr.uniform(0, 2 * math.pi); d = rr.uniform(0.0, rad)
         rx, rz = x + math.cos(a) * d, z + math.sin(a) * d; ry = hg(rx, rz)
         rh = rr.uniform(1.15, 2.05); tx_, tz_ = rr.uniform(-0.22, 0.22), rr.uniform(-0.22, 0.22)
-        cyl("leaf_willow", (rx, ry - 0.08, rz), (tx_, 1.0, tz_), rh, 0.022, 0.008, n=4, col=(0.48, 0.58, 0.30))
+        cyl("grass_blade", (rx, ry - 0.08, rz), (tx_, 1.0, tz_), rh, 0.016, 0.005, n=4, col=(0.48, 0.58, 0.30))
         if k % 2 == 0:
             cyl("wood", (rx + tx_ * rh * 0.88, ry + rh * 0.86, rz + tz_ * rh * 0.88), (tx_, 1.0, tz_), 0.34, 0.028, 0.012, n=4, col=(0.82, 0.78, 0.64))
 
@@ -1155,7 +1155,6 @@ for si, (sx, sz) in enumerate(sakura_spots):
 
 willow_spots = [
     (-86, -152), (-52, -151), (-28, -151), (12, -152), (48, -152),                      # 朝霧川 강변 수양버들!
-    (49.5, -36.0), (49.8, -18.0), (50.2, 4.0), (45.8, 32.0),                            # 동쪽 계곡 개울가 수양버들!
 ]
 for wi, (wx, wz) in enumerate(willow_spots):
     if not in_bldg(wx, wz, 1.0): tree_willow((wx, hg(wx, wz), wz), h=6.6 + (wi % 3) * 0.5, seed=800 + wi)
@@ -1179,7 +1178,6 @@ for ci_, (cx, cz) in enumerate(camellia_spots):
 # 강변 갈대/억새 군락(葦/ススキ) 16곳 + 골목·신사 수국 덤불(紫陽花) 12곳!
 reed_spots = [
     (-94, -155), (-78, -155), (-56, -154), (-34, -155), (-14, -155), (6, -156), (28, -155), (54, -156), (82, -157), (108, -156),
-    (50.8, -32.0), (50.2, -10.0), (49.8, 12.0), (47.2, 34.0), (55.5, 52.0), (57.2, 72.0),
 ]
 for ri_, (rx, rz) in enumerate(reed_spots):
     if not in_bldg(rx, rz, 0.6): reed_bed(rx, rz, rad=1.8 if rz < -140 else 1.1, seed=1200 + ri_)

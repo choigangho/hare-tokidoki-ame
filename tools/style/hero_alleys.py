@@ -216,9 +216,9 @@ def _alley_secret_cellar():
         for pz_b in (-45.18, -44.28):
             _ab("wood_dark", px_b - 0.10, px_b + 0.10, 1.8, Y_BOT - 0.10, pz_b - 0.10, pz_b + 0.10, (0.34, 0.24, 0.16))
     for pz_r in (-45.28, -44.18):
-        _arail((46.3, Y_BOT, pz_r), (55.5, Y_BOT, pz_r), h=0.92, posts=1.8, col=(0.44, 0.32, 0.20))
-        _acol(46.3, 55.5, Y_BOT, Y_BOT + 0.95, pz_r - 0.05, pz_r + 0.05)
-    _alley_lantern(47.0, Y_BOT + 1.35, -45.28, light=True, color="#ffcf88", energy=0.75, rng=5.0)
+        _arail((48.1, Y_BOT, pz_r), (55.5, Y_BOT, pz_r), h=0.92, posts=1.8, col=(0.44, 0.32, 0.20))
+        _acol(48.1, 55.5, Y_BOT, Y_BOT + 0.95, pz_r - 0.05, pz_r + 0.05)
+    _alley_lantern(48.2, Y_BOT + 1.35, -45.28, light=True, color="#ffcf88", energy=0.75, rng=5.0)
     print("[alleys] secret cellar 霧屋 + valley footbridge built")
 
 

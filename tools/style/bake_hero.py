@@ -52,10 +52,10 @@ def tile100():           # 가게 안벽 흰 타일(1 m): 100 mm 정사각(한 �
     save("tile100", col, 0.3 + 0.7 * bev, 0.32 + 0.5 * (1 - face), ns=3.0, ao_k=2.0)
 
 
-def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 35 칸, 칸 512×128). 칸 번호는 hero_shops.py~hero_alleys.py 에서 씀
+def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 36 칸, 칸 512×128). 칸 번호는 hero_shops.py~hero_alleys.py 에서 씀
     from PIL import Image, ImageDraw
     import bake_signs as BS
-    cw, ch, cols, rows = 512, 128, 2, 35
+    cw, ch, cols, rows = 512, 128, 2, 36
     A = Image.new("RGB", (cw * cols, ch * rows), (40, 30, 22))
     r = np.random.default_rng(720)
     def board(txt, bg, fg, frame, font):              # 나무결 판 + 테두리 + 글씨
@@ -418,6 +418,24 @@ def hero_signs():        # 손으로 지은 집 간판 그림판(2 × 35 칸, �
     d.line([(64, 64), (64, 26)], fill=(24, 24, 26), width=3)
     d.ellipse([59, 59, 69, 69], fill=(192, 46, 36))
     cells.append(BS.age(im, 0.10))
+    # 70 朝霧せせらぎ遊歩道 · 通学路 안내도(동쪽 계곡 도보로 A급 전용)
+    im = Image.new("RGB", (cw, ch), (242, 238, 224)); d = ImageDraw.Draw(im)
+    d.rectangle([4, 4, cw - 5, ch - 5], outline=(42, 82, 54), width=4)
+    d.rectangle([4, 4, cw - 5, 36], fill=(38, 86, 56))
+    BS.fit_text(d, "朝霧せせらぎ遊歩道  ·  通学路  ASAGIRI STREAM WALK", (16, 6, cw - 16, 32), BS.GOTH[2], (0.98, 0.96, 0.88))
+    # 물결치는 개울 + 보행로 도식 + 4개 주요 지점
+    d.line([(36, 76), (140, 84), (256, 72), (372, 82), (476, 74)], fill=(78, 152, 198), width=12)
+    d.line([(36, 62), (140, 70), (256, 58), (372, 68), (476, 60)], fill=(96, 148, 92), width=6)
+    stops_w = [(68, "朝霧駅", (196, 62, 52)), (180, "親水デッキ", (56, 128, 172)), (298, "明治石橋", (128, 92, 54)), (432, "朝霧高校", (42, 114, 68))]
+    for sx_w, lb_w, sc_w in stops_w:
+        d.ellipse([sx_w - 7, 56, sx_w + 7, 70], fill=sc_w, outline=(255, 255, 255), width=2)
+        BS.fit_text(d, lb_w, (sx_w - 44, 92, sx_w + 44, 118), BS.GOTH[2], (0.16, 0.22, 0.18))
+    cells.append(BS.age(im, 0.14))
+    # 71 도보로 정사각 4종(スクールゾーン 통학로 · 明治石橋 유래동판 · 増水注意 · 보행 이정표)
+    cells.append(BS.age(squares([("通学路\nスクール\nゾーン", (0.18, 0.56, 0.34), (0.98, 0.92, 0.28), (0.98, 0.98, 0.94), False),   # 71 [0] 스쿨존
+                                 ("明治三十二年\n朝霧石橋\n郷土史跡", (0.34, 0.26, 0.18), (0.94, 0.86, 0.64), (0.76, 0.64, 0.40), False), # [1] 메이지 석교 동판
+                                 ("増水注意\n川に近づか\nないで", (0.96, 0.84, 0.18), (0.12, 0.26, 0.56), (0.84, 0.18, 0.16), False),     # [2] 하천 주의
+                                 ("←朝霧高校\n120m\n→朝霧駅", (0.44, 0.32, 0.20), (0.98, 0.96, 0.88), (0.88, 0.80, 0.62), False)]), 0.16)) # [3] 나무 이정표
     for i, im in enumerate(cells):
         A.paste(im, ((i % cols) * cw, (i // cols) * ch))
     A.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/textures/gen/p_atlas_hero_Color.png"))
