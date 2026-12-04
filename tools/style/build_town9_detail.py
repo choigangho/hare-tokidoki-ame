@@ -1011,75 +1011,128 @@ def leaf_patch(x, z, rad, kind, seed):
     prim(kind, vs, [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], tint(0.06))
 
 
-# ------------------------------------------------------------------ 5종 추가 일본 수종 빌더(벚나무·단풍나무·적송·수양버들·동백나무)
+# ------------------------------------------------------------------ 5종 일본 수종 고도화(벚나무·단풍나무·적송·수양버들·동백나무) + 강변 갈대·골목 수국
 def tree_sakura(pos, h=6.5, seed=1):
-    """벚나무(桜): 짙은 벚나무 수피(bark_cherry) 부채꼴 가지 + 겹겹 연분홍 벚꽃 수관(leaf_sakura) + 낙화."""
+    """벚나무(桜): 짙은 수피(bark_cherry) 6갈래 2단 가지 + 겹겹 연분홍·연백 벚꽃 구름(14송이) + 땅 위 분홍 꽃잎 카펫."""
     rr = random.Random(int(seed * 97 + 11)); x, y, z = pos
-    cyl("bark_cherry", (x, y - 0.15, z), (0, 1, 0), h * 0.42, 0.22, 0.14, n=7)
-    for bi in range(5):
-        a = bi * (2 * math.pi / 5) + rr.uniform(-0.25, 0.25)
-        dx, dz = math.cos(a) * 0.65, math.sin(a) * 0.65
-        bl = h * rr.uniform(0.45, 0.58)
-        cyl("bark_cherry", (x, y + h * 0.36, z), (dx, 0.72, dz), bl, 0.11, 0.045, n=6)
-        cx, cy, cz = x + dx * bl * 0.85, y + h * 0.36 + 0.72 * bl * 0.85, z + dz * bl * 0.85
-        blob("leaf_sakura", (cx, cy, cz), (rr.uniform(1.3, 1.9), rr.uniform(0.85, 1.2), rr.uniform(1.3, 1.9)),
-             sub=1, rough=0.32, seed=int(seed * 31 + bi), col=(rr.uniform(0.95, 1.0), rr.uniform(0.80, 0.88), rr.uniform(0.86, 0.93)))
-    blob("leaf_sakura", (x, y + h * 0.88, z), (h * 0.34, h * 0.22, h * 0.34), sub=1, rough=0.30, seed=int(seed * 17), col=(1.0, 0.86, 0.90))
+    cyl("bark_cherry", (x, y - 0.20, z), (rr.uniform(-0.06, 0.06), 1.0, rr.uniform(-0.06, 0.06)), h * 0.42, 0.24, 0.14, n=8)
+    for bi in range(6):
+        a = bi * (2 * math.pi / 6) + rr.uniform(-0.22, 0.22)
+        dx, dz = math.cos(a) * 0.72, math.sin(a) * 0.72
+        bl = h * rr.uniform(0.42, 0.56)
+        cyl("bark_cherry", (x, y + h * 0.36, z), (dx, 0.68, dz), bl, 0.10, 0.04, n=6)
+        cx, cy, cz = x + dx * bl * 0.80, y + h * 0.36 + 0.68 * bl * 0.80, z + dz * bl * 0.80
+        # 2차 잔가지 + 겹겹 벚꽃 구름(크기·분홍 톤 변주)
+        for sub_k in (-0.35, 0.35):
+            sa = a + sub_k; sdx, sdz = math.cos(sa) * 0.75, math.sin(sa) * 0.75
+            sbl = h * rr.uniform(0.18, 0.26)
+            sx, sy, sz = cx + sdx * sbl, cy + sbl * 0.38, cz + sdz * sbl
+            col_p = (rr.uniform(0.96, 1.0), rr.uniform(0.82, 0.92), rr.uniform(0.88, 0.96))
+            blob("leaf_sakura", (sx, sy, sz), (rr.uniform(0.95, 1.45), rr.uniform(0.55, 0.85), rr.uniform(0.95, 1.45)),
+                 sub=1, rough=0.35, seed=int(seed * 31 + bi * 3 + (1 if sub_k > 0 else 0)), col=col_p)
+    blob("leaf_sakura", (x, y + h * 0.88, z), (h * 0.30, h * 0.18, h * 0.30), sub=1, rough=0.34, seed=int(seed * 17), col=(1.0, 0.88, 0.92))
+    # 나무 밑 분홍 낙화(花びら) 패치
+    for pk in range(5):
+        pa = pk * 1.25 + rr.uniform(-0.3, 0.3); pr_ = rr.uniform(0.7, 2.2)
+        px_, pz_ = x + math.cos(pa) * pr_, z + math.sin(pa) * pr_
+        box("leaf_sakura", (px_, hg(px_, pz_) + 0.05, pz_), (rr.uniform(0.5, 1.1), 0.02, rr.uniform(0.5, 1.1)), rot(pa), (1.0, 0.86, 0.90))
 
 
 def tree_maple(pos, h=5.5, seed=2):
-    """단풍나무(紅葉/楓): 가느다란 다간(多幹) 수형 + 층진 선홍·주홍 단풍 구름(leaf_maple)."""
+    """단풍나무(イロハモミジ): 우아한 다간(多幹 2줄기) + 수평 층진 선홍·주황·황금 단풍 패드 + 땅 위 붉은 낙엽."""
     rr = random.Random(int(seed * 83 + 7)); x, y, z = pos
-    cyl("bark", (x, y - 0.15, z), (0, 1, 0), h * 0.36, 0.14, 0.09, n=6)
-    for bi in range(4):
-        a = bi * (math.pi / 2) + rr.uniform(-0.3, 0.3)
-        dx, dz = math.cos(a) * 0.55, math.sin(a) * 0.55
-        bl = h * rr.uniform(0.48, 0.62)
-        cyl("bark", (x, y + h * 0.32, z), (dx, 0.78, dz), bl, 0.075, 0.032, n=5)
-        cx, cy, cz = x + dx * bl * 0.82, y + h * 0.32 + 0.78 * bl * 0.82, z + dz * bl * 0.82
-        c_m = (rr.uniform(0.88, 1.0), rr.uniform(0.24, 0.42), rr.uniform(0.14, 0.22))
-        blob("leaf_maple", (cx, cy, cz), (rr.uniform(1.2, 1.7), rr.uniform(0.55, 0.85), rr.uniform(1.2, 1.7)),
-             sub=1, rough=0.35, seed=int(seed * 41 + bi), col=c_m)
+    for st_i, (lx, lz) in enumerate(((0.08, 0.05), (-0.12, -0.07))):
+        cyl("bark", (x, y - 0.15, z), (lx, 1.0, lz), h * (0.44 if st_i == 0 else 0.36), 0.11, 0.06, n=6)
+    for bi in range(6):
+        a = bi * (2 * math.pi / 6) + rr.uniform(-0.28, 0.28)
+        dx, dz = math.cos(a) * 0.65, math.sin(a) * 0.65
+        bl = h * rr.uniform(0.42, 0.60)
+        y_st = y + h * rr.uniform(0.30, 0.42)
+        cyl("bark", (x, y_st, z), (dx, 0.72, dz), bl, 0.065, 0.026, n=5)
+        cx, cy, cz = x + dx * bl * 0.84, y_st + 0.72 * bl * 0.84, z + dz * bl * 0.84
+        # 선홍~주홍~주황 그라데이션 평판 수관(수평 층감)
+        c_m = (rr.uniform(0.86, 1.0), rr.uniform(0.20, 0.46), rr.uniform(0.10, 0.20))
+        blob("leaf_maple", (cx, cy, cz), (rr.uniform(1.15, 1.65), rr.uniform(0.36, 0.56), rr.uniform(1.15, 1.65)),
+             sub=1, rough=0.38, seed=int(seed * 41 + bi), col=c_m)
+    blob("leaf_maple", (x, y + h * 0.86, z), (h * 0.28, 0.42, h * 0.28), sub=1, rough=0.36, seed=int(seed * 19), col=(0.94, 0.30, 0.16))
+    leaf_patch(x, z, h * 0.36, "leaves_brown", int(seed * 13))
 
 
 def tree_pine(pos, h=8.0, seed=3):
-    """적송·흑송(赤松/黒松): 굽어진 붉은 비늘 수피(bark_pine) + 납작한 다단 상록 솔잎 구름(leaf_pine)."""
+    """적송·흑송(赤松/黒松): S자 곡선 붉은 비늘 수피(bark_pine) + 수평 뻗은 가지 + 6단 납작 구름(雲形) 솔잎."""
     rr = random.Random(int(seed * 71 + 19)); x, y, z = pos
-    lean = rr.uniform(-0.14, 0.14); lean_z = rr.uniform(-0.14, 0.14)
-    cyl("bark_pine", (x, y - 0.2, z), (lean, 1.0, lean_z), h * 0.52, 0.22, 0.14, n=7)
-    mx, my, mz = x + lean * h * 0.50, y + h * 0.50, z + lean_z * h * 0.50
-    cyl("bark_pine", (mx, my, mz), (-lean * 0.6, 1.0, lean_z * 0.5), h * 0.42, 0.14, 0.06, n=6)
-    for ti in range(4):
-        frac = 0.52 + ti * 0.14; a = ti * 1.7 + rr.uniform(-0.3, 0.3)
-        rad = h * (0.28 - ti * 0.04)
-        px, py, pz = mx + math.cos(a) * rad * 0.85, y + h * frac, mz + math.sin(a) * rad * 0.85
-        cyl("bark_pine", (mx, py - 0.15, mz), (px - mx, 0.18, pz - mz), math.hypot(px - mx, pz - mz), 0.06, 0.03, n=5)
-        blob("leaf_pine", (px, py + 0.15, pz), (rad * 0.95, 0.55, rad * 0.95), sub=1, rough=0.28, seed=int(seed * 53 + ti), col=(0.24, 0.42, 0.26))
-    blob("leaf_pine", (mx, y + h * 0.95, mz), (h * 0.26, 0.62, h * 0.26), sub=1, rough=0.28, seed=int(seed * 61), col=(0.22, 0.40, 0.24))
+    lean = rr.uniform(-0.18, 0.18); lean_z = rr.uniform(-0.18, 0.18)
+    cyl("bark_pine", (x, y - 0.2, z), (lean, 1.0, lean_z), h * 0.48, 0.23, 0.14, n=7)
+    mx, my, mz = x + lean * h * 0.46, y + h * 0.46, z + lean_z * h * 0.46
+    cyl("bark_pine", (mx, my, mz), (-lean * 0.7, 1.0, lean_z * 0.5), h * 0.46, 0.14, 0.055, n=6)
+    for ti in range(6):
+        frac = 0.46 + ti * 0.095; a = ti * 2.15 + rr.uniform(-0.25, 0.25)
+        rad = h * (0.28 - ti * 0.028)
+        bx_ = mx + math.cos(a) * rad * 0.92; by_ = y + h * frac; bz_ = mz + math.sin(a) * rad * 0.92
+        cyl("bark_pine", (mx, by_ - 0.14, mz), (bx_ - mx, 0.12, bz_ - mz), math.hypot(bx_ - mx, bz_ - mz), 0.055, 0.025, n=5)
+        # 일본 소나무 특유의 넓고 납작한 구름형 솔잎 패드
+        blob("leaf_pine", (bx_, by_ + 0.12, bz_), (rad * 0.96, 0.38, rad * 0.96), sub=1, rough=0.30, seed=int(seed * 53 + ti), col=(0.22, 0.40, 0.25))
+    blob("leaf_pine", (mx, y + h * 0.96, mz), (h * 0.26, 0.44, h * 0.26), sub=1, rough=0.28, seed=int(seed * 61), col=(0.20, 0.38, 0.23))
 
 
 def tree_willow(pos, h=6.8, seed=4):
-    """강변 수양버들(枝垂れ柳): 굵은 줄기 + 물가로 우아하게 늘어지는 연녹색 버들가지 커튼(leaf_willow)."""
+    """강변 수양버들(枝垂れ柳): 굽어진 줄기 + 4갈래 아치 주가지 + 24가닥 가늘고 우아하게 늘어지는 연녹색 버들 커튼."""
     rr = random.Random(int(seed * 67 + 23)); x, y, z = pos
-    cyl("bark", (x, y - 0.2, z), (rr.uniform(-0.12, 0.12), 1.0, rr.uniform(-0.12, 0.12)), h * 0.52, 0.24, 0.14, n=7)
+    lx, lz = rr.uniform(-0.14, 0.14), rr.uniform(-0.14, 0.14)
+    cyl("bark", (x, y - 0.2, z), (lx, 1.0, lz), h * 0.48, 0.23, 0.13, n=7)
+    tx, ty, tz = x + lx * h * 0.46, y + h * 0.46, z + lz * h * 0.46
+    for bi in range(4):
+        ba = bi * (math.pi / 2) + rr.uniform(-0.3, 0.3)
+        dx, dz = math.cos(ba) * 0.85, math.sin(ba) * 0.85
+        cyl("bark", (tx, ty, tz), (dx, 0.65, dz), h * 0.28, 0.085, 0.038, n=5)
+        bx_, by_, bz_ = tx + dx * h * 0.26, ty + 0.65 * h * 0.26, tz + dz * h * 0.26
+        blob("leaf_willow", (bx_, by_ + 0.25, bz_), (1.25, 0.68, 1.25), sub=1, rough=0.34, seed=int(seed * 29 + bi), col=(0.54, 0.72, 0.36))
     top_y = y + h * 0.72
-    blob("leaf_willow", (x, top_y, z), (2.2, 1.25, 2.2), sub=1, rough=0.30, seed=int(seed * 29), col=(0.56, 0.74, 0.38))
-    for si in range(10):
-        a = si * (2 * math.pi / 10) + rr.uniform(-0.18, 0.18)
-        r_ = rr.uniform(1.15, 2.05); drop_h = rr.uniform(2.6, 3.9)
-        wx, wz = x + math.cos(a) * r_, z + math.sin(a) * r_
-        cyl("leaf_willow", (wx, top_y - drop_h, wz), (0, 1, 0), drop_h, 0.16, 0.06, n=5, col=(0.54, 0.72, 0.36))
+    blob("leaf_willow", (tx, top_y + 0.2, tz), (1.55, 0.75, 1.55), sub=1, rough=0.32, seed=int(seed * 29), col=(0.56, 0.74, 0.38))
+    # 24가닥 가늘고 섬세한 수양버들 늘어짐 가지(기존 굵은 기둥 → 0.045m 가는 리본형 가지!)
+    for si in range(24):
+        a = si * (2 * math.pi / 24) + rr.uniform(-0.12, 0.12)
+        r_ = rr.uniform(0.95, 2.25); drop_h = rr.uniform(2.2, 4.1)
+        wx, wz = tx + math.cos(a) * r_, tz + math.sin(a) * r_
+        col_w = (rr.uniform(0.48, 0.60), rr.uniform(0.68, 0.78), rr.uniform(0.32, 0.42))
+        cyl("leaf_willow", (wx, top_y - drop_h, wz), (rr.uniform(-0.04, 0.04), 1.0, rr.uniform(-0.04, 0.04)), drop_h, 0.015, 0.048, n=4, col=col_w)
 
 
 def tree_camellia(pos, h=3.6, seed=5):
-    """동백나무(椿): 짙은 상록 관목 수관 + 붉은 동백꽃 점묘."""
+    """동백나무(椿): 다간 상록 관목 3단 수관 + 14송이 붉은 동백꽃 + 땅 위 떨어진 동백 꽃송이."""
     rr = random.Random(int(seed * 59 + 3)); x, y, z = pos
-    cyl("bark_cherry", (x, y - 0.1, z), (0, 1, 0), h * 0.42, 0.10, 0.06, n=6)
-    blob("leaf_pine", (x, y + h * 0.62, z), (1.15, 1.05, 1.15), sub=1, rough=0.25, seed=int(seed * 19), col=(0.20, 0.42, 0.24))
-    for fi in range(7):
-        a = fi * 0.9 + rr.uniform(-0.2, 0.2); el = rr.uniform(-0.4, 0.6)
-        fx = x + math.cos(a) * 1.08; fy = y + h * 0.62 + el; fz = z + math.sin(a) * 1.08
-        blob("mail_red", (fx, fy, fz), (0.11, 0.11, 0.11), sub=1, col=(0.88, 0.16, 0.20))
+    for st_k in (-0.12, 0.0, 0.12):
+        cyl("bark_cherry", (x + st_k, y - 0.1, z), (st_k * 1.4, 1.0, rr.uniform(-0.1, 0.1)), h * 0.42, 0.075, 0.04, n=5)
+    for ox_, oy_, oz_, r_ in ((0.0, 0.64, 0.0, 1.05), (-0.52, 0.54, 0.32, 0.75), (0.50, 0.56, -0.35, 0.78)):
+        blob("leaf_pine", (x + ox_, y + h * oy_, z + oz_), (r_, r_ * 0.85, r_), sub=1, rough=0.28, seed=int(seed * 19 + ox_ * 10), col=(0.18, 0.40, 0.22))
+    for fi in range(14):
+        a = fi * 0.48 + rr.uniform(-0.18, 0.18); el = rr.uniform(-0.45, 0.65); rr_f = rr.uniform(0.85, 1.25)
+        fx = x + math.cos(a) * rr_f; fy = y + h * 0.60 + el; fz = z + math.sin(a) * rr_f
+        blob("mail_red", (fx, fy, fz), (0.095, 0.095, 0.095), sub=1, col=(0.88, 0.14, 0.20))
+    for fk in range(4):
+        fa = fk * 1.6 + rr.uniform(-0.3, 0.3); fr = rr.uniform(0.5, 1.2)
+        blob("mail_red", (x + math.cos(fa) * fr, hg(x + math.cos(fa) * fr, z + math.sin(fa) * fr) + 0.04, z + math.sin(fa) * fr), (0.07, 0.04, 0.07), sub=1, col=(0.84, 0.14, 0.18))
+
+
+def reed_bed(x, z, rad=1.8, seed=1):
+    """강변·개울가 갈대/억새 군락(葦/ススキ): 가는 황록 줄기 + 베이지 갈대 이삭."""
+    rr = random.Random(int(seed * 47 + 9))
+    for k in range(16):
+        a = rr.uniform(0, 2 * math.pi); d = rr.uniform(0.0, rad)
+        rx, rz = x + math.cos(a) * d, z + math.sin(a) * d; ry = hg(rx, rz)
+        rh = rr.uniform(1.15, 2.05); tx_, tz_ = rr.uniform(-0.22, 0.22), rr.uniform(-0.22, 0.22)
+        cyl("leaf_willow", (rx, ry - 0.08, rz), (tx_, 1.0, tz_), rh, 0.022, 0.008, n=4, col=(0.48, 0.58, 0.30))
+        if k % 2 == 0:
+            cyl("wood", (rx + tx_ * rh * 0.88, ry + rh * 0.86, rz + tz_ * rh * 0.88), (tx_, 1.0, tz_), 0.34, 0.028, 0.012, n=4, col=(0.82, 0.78, 0.64))
+
+
+def hydrangea_bush(x, z, col=(0.44, 0.60, 0.88), seed=1):
+    """마을 골목·신사 모퉁이 수국 덤불(紫陽花): 짙은 잎 무더기 + 7송이 수국 꽃볼."""
+    rr = random.Random(int(seed * 53 + 5)); y = hg(x, z)
+    blob("leaf_pine", (x, y + 0.42, z), (0.72, 0.52, 0.72), sub=1, rough=0.30, seed=int(seed * 17), col=(0.24, 0.46, 0.26))
+    for k in range(7):
+        a = k * (2 * math.pi / 7) + rr.uniform(-0.2, 0.2); r_ = rr.uniform(0.20, 0.56)
+        blob("cloth", (x + math.cos(a) * r_, y + rr.uniform(0.58, 0.82), z + math.sin(a) * r_), (0.17, 0.15, 0.17), sub=1, col=col)
 
 
 # ------------------------------------------------------------------ 나무: 장면 안 몇 그루 + 마을 뜰나무 + 수종별 명소 식재
@@ -1122,6 +1175,23 @@ for pi_, (px, pz) in enumerate(pine_spots):
 camellia_spots = [(14, 18), (-18, 28), (28, 38), (-42, 44), (66, 22), (-76, -18)]
 for ci_, (cx, cz) in enumerate(camellia_spots):
     if not in_bldg(cx, cz, 0.8): tree_camellia((cx, hg(cx, cz), cz), h=3.4 + (ci_ % 2) * 0.4, seed=1100 + ci_)
+
+# 강변 갈대/억새 군락(葦/ススキ) 16곳 + 골목·신사 수국 덤불(紫陽花) 12곳!
+reed_spots = [
+    (-94, -155), (-78, -155), (-56, -154), (-34, -155), (-14, -155), (6, -156), (28, -155), (54, -156), (82, -157), (108, -156),
+    (50.8, -32.0), (50.2, -10.0), (49.8, 12.0), (47.2, 34.0), (55.5, 52.0), (57.2, 72.0),
+]
+for ri_, (rx, rz) in enumerate(reed_spots):
+    if not in_bldg(rx, rz, 0.6): reed_bed(rx, rz, rad=1.8 if rz < -140 else 1.1, seed=1200 + ri_)
+
+hydrangea_spots = [
+    (-130, 84, (0.42, 0.58, 0.88)), (-124, 92, (0.66, 0.50, 0.86)), (-34, -60, (0.44, 0.62, 0.90)),
+    (-26, -60, (0.82, 0.52, 0.72)), (22, 46, (0.46, 0.60, 0.88)), (26, 51, (0.62, 0.52, 0.86)),
+    (82, 126, (0.42, 0.58, 0.88)), (100, 126, (0.78, 0.52, 0.74)), (48, 18, (0.44, 0.60, 0.88)),
+    (-56, 22, (0.64, 0.50, 0.84)), (-10, 74, (0.46, 0.64, 0.90)), (34, 8, (0.80, 0.54, 0.72)),
+]
+for hi_, (hx, hz, hc) in enumerate(hydrangea_spots):
+    if not in_bldg(hx, hz, 0.6): hydrangea_bush(hx, hz, col=hc, seed=1300 + hi_)
 
 ntree = 0
 for b in D["B"]:
