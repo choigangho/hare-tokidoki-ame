@@ -1447,10 +1447,100 @@ def mtn_highway_underside_shuto():
     print(f"[mountain] Shuto-style highway underside built: {len(idxs_g)-1} box-girder spans, {len(piers)} piers w/ bearings & drains")
 
 
+# ------------------------------------------------------------------ 10. 고가 하부(高架下) 도시 활용 공간(月極駐車場·防災倉庫·높이제한 4.2m·변압기 철망)
+def mtn_highway_under_urban():
+    """수도고속도로 교각 #2·#7·#9 하부 빈 공간을 일본 실존 高架下 활용 방식(월극 주차장·방재창고·변압기 철망·높이제한 게이트)으로 채움."""
+    def _fence_run(a, b, h=1.85, col=(0.68, 0.72, 0.72)):
+        ax, az = float(a[0]), float(a[1]); bx, bz = float(b[0]), float(b[1])
+        L = math.hypot(bx - ax, bz - az)
+        if L < 0.3: return
+        tx, tz = (bx - ax) / L, (bz - az) / L
+        rr = rot(yaw_of(tx, tz))
+        n_p = max(2, int(round(L / 2.0)))
+        for k in range(n_p + 1):
+            px, pz = ax + tx * (L * k / n_p), az + tz * (L * k / n_p)
+            yp = hg(px, pz)
+            cyl("metal_light", (px, yp - 0.1, pz), (0, 1, 0), h + 0.1, 0.028, n=6, col=col)
+        mx, mz = 0.5 * (ax + bx), 0.5 * (az + bz); ym = hg(mx, mz)
+        for hy in (0.12, h * 0.5, h - 0.04):
+            box("metal_light", (mx, ym + hy, mz), (L, 0.032, 0.032), rr, col)
+        # 반투명 철망 느낌의 격자 살대(0.45m 간격 세로 철선)
+        n_w = max(4, int(L / 0.45))
+        for kw in range(1, n_w):
+            wx, wz = ax + tx * (L * kw / n_w), az + tz * (L * kw / n_w)
+            cyl("metal_light", (wx, hg(wx, wz) + 0.12, wz), (0, 1, 0), h - 0.16, 0.008, n=4, col=(0.56, 0.60, 0.62))
+        Fm = mkface((mx, mz), (-tz, tx), L)
+        hcol(Fm, -L * 0.5, L * 0.5, -0.08, 0.08, ym, ym + h)
+
+    def _height_gantry(cx, cz, yawv, span=5.2, h=3.8):
+        """노랑·검정 줄무늬 높이제한 게이트(高さ制限 4.2m) + 아틀라스 경고판(cell 52[1])."""
+        yc = hg(cx, cz)
+        F = mkface((cx, cz), (math.sin(yawv), math.cos(yawv)), span)
+        for su in (-span * 0.5, span * 0.5):
+            pp = F.P(su, yc - 0.1, 0)
+            cyl("car_paint", pp, (0, 1, 0), h + 0.25, 0.075, n=8, col=(0.94, 0.78, 0.14))
+            hcol(F, su - 0.10, su + 0.10, -0.10, 0.10, yc, yc + h)
+        # 상부 노랑·검정 교대 가로보 + 높이 제한 4.2m 표지판 양면
+        n_s = 10; seg = span / n_s
+        for ks in range(n_s):
+            col_s = (0.94, 0.78, 0.14) if ks % 2 == 0 else (0.14, 0.14, 0.15)
+            fb(F, "car_paint", -span * 0.5 + (ks + 0.5) * seg, yc + h, 0, seg + 0.01, 0.24, 0.16, col_s)
+        fb(F, "car_paint", 0, yc + h - 0.42, 0, 0.78, 0.78, 0.05, (0.94, 0.80, 0.14))
+        dsub(F.P(0, yc + h - 0.42, 0.032), 0.72, 0.72, rot(F.yaw), 52, 1)
+        dsub(F.P(0, yc + h - 0.42, -0.032), 0.72, 0.72, rot(F.yaw + math.pi), 52, 1)
+
+    # --- A) 교각 #2 북측(-72.0,-133.5, 평지 y=0.60): 高架下 月極駐車場(4면 아스팔트·주차선·차止め·철망·높이제한 게이트) ---
+    yp2 = hg(-72.0, -133.2)
+    sbox("asphalt", -76.4, -67.6, yp2 - 0.25, yp2 + 0.03, -137.0, -129.6, (0.34, 0.35, 0.36))
+    # 주차 구획 흰 선 5줄 + 콘크리트 차止め(휠스토퍼) 4쌍
+    for kx in range(5):
+        lx_ = -75.8 + kx * 1.90
+        sbox("plaster", lx_ - 0.04, lx_ + 0.04, yp2 + 0.03, yp2 + 0.05, -136.6, -132.2, (0.94, 0.94, 0.92))
+        if kx < 4:
+            cx_st = lx_ + 0.95
+            for ox_ in (-0.42, 0.42):
+                sbox("concrete", cx_st + ox_ - 0.26, cx_st + ox_ + 0.26, yp2 + 0.03, yp2 + 0.15, -136.1, -135.92, (0.76, 0.76, 0.74))
+    # 3면 아연도금 철망 펜스(동측 -67.6 진입 개방!) + 月極駐車場 간판(cell 11) + 높이제한 4.2m 게이트
+    _fence_run((-76.4, -137.0), (-67.6, -137.0))
+    _fence_run((-76.4, -137.0), (-76.4, -129.6))
+    _fence_run((-76.4, -129.6), (-71.2, -129.6))
+    sbox("paint_metal", -67.68, -67.62, yp2 + 1.05, yp2 + 1.65, -136.5, -134.5, (0.94, 0.94, 0.92))
+    decal("hero", (-67.60, yp2 + 1.35, -135.5), 1.90, 0.48, rot(math.pi / 2), 11)                 # 月極駐車場
+    _height_gantry(-67.6, -132.4, math.pi / 2, span=4.8, h=3.6)
+
+    # --- B) 교각 #7 동북측(-140.5, 29.0, 평지 y=12.8): 朝霧町 高架下 防災倉庫 + 철망 변압기실 + 높이제한 게이트 + 라바콘 ---
+    yp7 = hg(-140.0, 29.0)
+    sbox("pave_conc", -143.6, -135.2, yp7 - 0.45, yp7 + 0.04, 24.8, 32.2, (0.64, 0.65, 0.63))
+    scol(-143.6, -135.2, yp7 - 0.45, yp7 + 0.04, 24.8, 32.2, "concrete")
+    # 조립식 강판 防災倉庫(6.0 × 2.8 × 2.65m) + 슬라이딩 철문 + 실제 防災倉庫 朝霧町 표지(cell 52[2])!
+    sbox("paint_metal", -142.8, -136.8, yp7 + 0.04, yp7 + 2.65, 25.4, 28.2, (0.86, 0.87, 0.84))
+    sbox("tin_2", -143.0, -136.6, yp7 + 2.65, yp7 + 2.82, 25.2, 28.4, (0.48, 0.54, 0.58))
+    sbox("metal_dark", -140.8, -138.6, yp7 + 0.06, yp7 + 2.15, 28.18, 28.26, (0.36, 0.40, 0.44))  # 슬라이딩 철문
+    dsub((-137.7, yp7 + 1.72, 28.25), 0.86, 0.86, rot(0.0), 52, 2)                                # 防災倉庫 朝霧町!
+    scol(-142.85, -136.75, yp7, yp7 + 2.8, 25.35, 28.25)
+    # 철망으로 둘러싼 고압 변압기 큐비클(キュービクル) + 関係者以外立入禁止(cell 50[0])
+    sbox("paint_metal", -143.2, -141.4, yp7 + 0.04, yp7 + 1.95, 29.5, 31.3, (0.66, 0.70, 0.68))
+    scol(-143.25, -141.35, yp7, yp7 + 2.0, 29.45, 31.35)
+    _fence_run((-143.5, 29.1), (-140.8, 29.1), h=1.9)
+    _fence_run((-140.8, 29.1), (-140.8, 31.8), h=1.9)
+    _fence_run((-140.8, 31.8), (-143.5, 31.8), h=1.9)
+    dsub((-140.76, yp7 + 1.35, 30.45), 0.60, 0.60, rot(math.pi / 2), 50, 0)                       # 関係者以外立入禁止
+    # 방재창고 앞 높이제한 4.2m 게이트 + 빨간 공사 바리케이드·라바콘 + 고가 하부 나트륨등
+    _height_gantry(-136.0, 29.8, math.pi / 2, span=4.6, h=3.6)
+    for cz_c in (28.7, 29.3, 29.9):
+        cyl("mail_red", (-138.2, yp7 + 0.04, cz_c), (0, 1, 0), 0.68, 0.17, 0.04, n=8, col=(0.94, 0.30, 0.12))
+    HERO_LIGHTS.append(dict(pos=[-139.6, yp7 + 3.6, 29.8], color="#ffd28a", range=14.0, energy=1.15, shadow=False))
+
+    # --- C) 문형교각 #9(-91.8,-38.8) 도로 상부 횡보에 高さ制限 4.2m & 頭上注意 표지 부착! ---
+    yp9 = hg(-91.8, -38.8)
+    _height_gantry(-91.8, -34.2, 0.0, span=5.0, h=4.2)
+    print("[mountain] Shuto urban under-viaduct facilities (Pier #2 parking, #7 disaster shed+cage, #9 gantry) built")
+
+
 def mountain_build():
     for fn in (mtn_overlook_and_drive, mtn_eerie_ruin, mtn_cave_and_bunker, mtn_trails_and_forest,
                mtn_highway_tunnel, mtn_highway_details, mtn_deep_landmarks,
-               mtn_river_underground_culvert, mtn_highway_underside_shuto):
+               mtn_river_underground_culvert, mtn_highway_underside_shuto, mtn_highway_under_urban):
         try:
             fn()
         except Exception as ex:
