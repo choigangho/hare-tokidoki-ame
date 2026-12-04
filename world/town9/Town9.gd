@@ -95,6 +95,7 @@ func _ready() -> void:
 	_mountain_occluders()
 	_setup_trains()
 	_setup_signals()
+	_setup_arcade_aaa()
 	print("Town9 %s built in %d ms, %d tris + terrain %dx%d" % [VER, Time.get_ticks_msec() - t0, tris, _nx, _nz])
 
 
@@ -123,6 +124,8 @@ func _process(delta: float) -> void:
 		_update_trains(delta)
 	if not _signals.is_empty():
 		_update_signals(delta)
+	if not _arcade_lanterns.is_empty():
+		_update_arcade_aaa(delta)
 
 
 ## 교차로·押しボタン式 신호등 실시간 점등(24초 주기: phase 0 녹→황→적 ↔ phase 1 적→녹→황).
@@ -202,6 +205,176 @@ func _update_signals(dt: float) -> void:
 			var walk := (t < 6.5) or (t < 8.5 and blink)
 			mats[0].albedo_color = OFF if walk else C_RED
 			mats[1].albedo_color = C_GRN if walk else OFF
+
+
+## 朝霧駅前商店街アーケード AAA 실시간 분위기 연출:
+## ① 천창 볼류메트릭 햇살 광조(God-rays) ② 실시간 회전 이발소 사인폴(理容サインポール)
+## ③ 햇살 속 부유 먼지 입자(GPUParticles3D) ④ 쇼와 초롱 미세 온기 호흡
+var _arcade_lanterns: Array[Dictionary] = []
+var _arcade_t := 0.0
+
+func _setup_arcade_aaa() -> void:
+	var aaa: Dictionary = _hero_data().get("arcade_aaa", {})
+	if aaa.is_empty(): return
+	var grp := Node3D.new()
+	grp.name = "ArcadeAAA"
+	add_child(grp)
+
+	# 1) 아치 천창을 비스듬히 통과하는 볼류메트릭 햇살 광조(God-rays, 2중 교차 소프트 셰이더)
+	var beams: Array = aaa.get("sunbeams", [])
+	if not beams.is_empty():
+		var sh_ray := Shader.new()
+		sh_ray.code = """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never;
+uniform vec3 tint : source_color = vec3(1.0, 0.90, 0.70);
+uniform float intensity = 0.185;
+uniform float phase = 0.0;
+void fragment() {
+	float edge_x = pow(sin(clamp(UV.x, 0.0, 1.0) * 3.14159265), 1.7);
+	float fade_top = smoothstep(0.0, 0.20, UV.y);
+	float fade_bot = smoothstep(1.0, 0.10, UV.y);
+	float streaks = 0.62 + 0.38 * sin(UV.x * 16.0 + phase + UV.y * 1.4);
+	float shimmer = 0.92 + 0.08 * sin(UV.y * 5.0 - TIME * 0.45 + phase);
+	float fresnel = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 0.55);
+	float a = edge_x * fade_top * fade_bot * streaks * shimmer * fresnel * intensity;
+	ALBEDO = tint * a;
+	ALPHA = a;
+}
+"""
+		var qm := QuadMesh.new()
+		qm.size = Vector2(3.8, 6.8)
+		for bi in beams.size():
+			var b: Dictionary = beams[bi]
+			var p: Array = b["pos"]
+			var holder := Node3D.new()
+			holder.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+			holder.rotation.y = float(b.get("yaw", 0.0))
+			# 오후 햇살 각도에 맞춰 천창에서 바닥 쪽으로 비스듬히 기울임
+			holder.rotation.z = 0.28
+			holder.rotation.x = -0.10
+			grp.add_child(holder)
+			for rot_y: float in [-0.36, 0.36]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = qm
+				mi.rotation.y = rot_y
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var sm := ShaderMaterial.new()
+				sm.shader = sh_ray
+				sm.set_shader_parameter("phase", float(bi) * 1.7 + rot_y * 2.0)
+				mi.material_override = sm
+				holder.add_child(mi)
+
+	# 2) 실시간 회전 이발소 사인폴(理容サインポール: 내부 발광 나선 + 외곽 투명 유리관)
+	var poles: Array = aaa.get("barber_poles", [])
+	if not poles.is_empty():
+		var sh_bp := Shader.new()
+		sh_bp.code = """
+shader_type spatial;
+void fragment() {
+	float s = fract(UV.x * 2.0 + UV.y * 2.6 - TIME * 0.48);
+	vec3 c_red = vec3(0.86, 0.14, 0.14);
+	vec3 c_wht = vec3(0.96, 0.95, 0.92);
+	vec3 c_blu = vec3(0.14, 0.34, 0.82);
+	vec3 col = c_wht;
+	if (s < 0.24) {
+		col = c_red;
+	} else if (s >= 0.48 && s < 0.72) {
+		col = c_blu;
+	}
+	ALBEDO = col;
+	ROUGHNESS = 0.22;
+	EMISSION = col * 0.72;
+}
+"""
+		var sm_bp := ShaderMaterial.new()
+		sm_bp.shader = sh_bp
+		var cm_in := CylinderMesh.new()
+		cm_in.top_radius = 0.088; cm_in.bottom_radius = 0.088; cm_in.height = 0.88; cm_in.radial_segments = 20
+		var cm_gl := CylinderMesh.new()
+		cm_gl.top_radius = 0.106; cm_gl.bottom_radius = 0.106; cm_gl.height = 0.92; cm_gl.radial_segments = 20
+		var mat_gl := StandardMaterial3D.new()
+		mat_gl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat_gl.albedo_color = Color(0.92, 0.97, 1.0, 0.22)
+		mat_gl.roughness = 0.06
+		mat_gl.metallic = 0.18
+		for p: Array in poles:
+			var root := Node3D.new()
+			root.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+			grp.add_child(root)
+			var inner := MeshInstance3D.new()
+			inner.mesh = cm_in
+			inner.material_override = sm_bp
+			root.add_child(inner)
+			var glass := MeshInstance3D.new()
+			glass.mesh = cm_gl
+			glass.material_override = mat_gl
+			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(glass)
+
+	# 3) 햇살 속을 천천히 떠다니는 금빛 먼지 입자(GPUParticles3D, GPU 전용 경량)
+	var dc: Array = aaa.get("dust_center", [])
+	if dc.size() == 3:
+		var gp := GPUParticles3D.new()
+		gp.name = "ArcadeSunDust"
+		gp.position = Vector3(float(dc[0]), float(dc[1]), float(dc[2]))
+		gp.amount = 72
+		gp.lifetime = 7.5
+		gp.preprocess = 4.0
+		gp.visibility_aabb = AABB(Vector3(-18, -4, -18), Vector3(36, 8, 36))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = Vector3(14.5, 2.4, 14.5)
+		pm.direction = Vector3(-0.3, 0.25, 0.2)
+		pm.spread = 45.0
+		pm.gravity = Vector3(0.0, 0.015, 0.0)
+		pm.initial_velocity_min = 0.04
+		pm.initial_velocity_max = 0.14
+		pm.scale_min = 0.65
+		pm.scale_max = 1.35
+		gp.process_material = pm
+		var dq := QuadMesh.new()
+		dq.size = Vector2(0.055, 0.055)
+		var sh_d := Shader.new()
+		sh_d.code = """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float r = length(UV - vec2(0.5)) * 2.0;
+	float a = pow(clamp(1.0 - r, 0.0, 1.0), 2.2) * 0.42;
+	ALBEDO = vec3(1.0, 0.92, 0.72) * a;
+	ALPHA = a;
+}
+"""
+		var sm_d := ShaderMaterial.new()
+		sm_d.shader = sh_d
+		dq.material = sm_d
+		gp.draw_pass_1 = dq
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		grp.add_child(gp)
+
+	# 4) 쇼와 초롱 미세 온기 호흡 광원(최대 4기, 그림자 꺼서 0.0ms 수준)
+	var lans: Array = aaa.get("lanterns", [])
+	for li in mini(lans.size(), 4):
+		var lp: Array = lans[li]
+		var ol := OmniLight3D.new()
+		ol.position = Vector3(float(lp[0]), float(lp[1]) - 0.15, float(lp[2]))
+		ol.light_color = Color("#ffb668")
+		ol.omni_range = 5.5
+		ol.light_energy = 0.42
+		ol.shadow_enabled = false
+		grp.add_child(ol)
+		_arcade_lanterns.append({"light": ol, "base": 0.42, "phase": float(li) * 1.55})
+
+
+func _update_arcade_aaa(dt: float) -> void:
+	_arcade_t += dt
+	for rec: Dictionary in _arcade_lanterns:
+		var ol: OmniLight3D = rec["light"]
+		ol.light_energy = float(rec["base"]) * (0.88 + 0.12 * sin(_arcade_t * 2.1 + float(rec["phase"])))
 
 
 func _update_trains(dt: float) -> void:

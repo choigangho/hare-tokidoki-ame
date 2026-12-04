@@ -11,6 +11,9 @@ const BASE := {
 	"car_paint": Color(1, 1, 1),
 	"blackboard": Color(0.11, 0.24, 0.16),
 	"safelight": Color(1.0, 0.16, 0.08),
+	"lantern_red": Color(0.92, 0.20, 0.12),
+	"lantern_gold": Color(0.98, 0.88, 0.62),
+	"shop_glow": Color(0.46, 0.36, 0.26),
 	"vermilion": Color(0.78, 0.22, 0.12),
 	"sign": Color(0.9, 0.9, 0.9), "bag": Color(0.95, 0.95, 0.95), "worn": Color(0.80, 0.78, 0.74),
 	"road": Color(0.36, 0.37, 0.40), "paint": Color(0.92, 0.92, 0.88), "dirt": Color(0.62, 0.54, 0.42),
@@ -122,7 +125,7 @@ const PBR := {
 	"paving": ["PavingStones128", Color(1.0, 0.98, 0.95), 2.0, 1.0, 1.0],
 	"dirtpath": ["gen:dirtpath", Color(1.0, 1.0, 1.0), 1.6, 1.0, 1.0],
 	"ground": ["Ground037", Color(1.0, 1.0, 1.0), 3.0, 1.0, 0.8],
-	"pave_conc": ["PavingStones037", Color(0.95, 0.95, 0.93), 2.0, 1.0, 1.0],
+	"pave_conc": ["PavingStones037", Color(0.94, 0.92, 0.88), 1.85, 0.78, 1.25],
 	# D 재질(코드 무늬, tools/style/bake_proc.py)
 	"block": ["gen:p_block_cmu", Color(1, 1, 1), 2.0, 1.0, 1.0],
 	"kenchi": ["gen:p_stone_kenchi", Color(1, 1, 1), 2.0, 1.0, 1.0],
@@ -546,6 +549,21 @@ static func _make(k: String) -> Material:
 			m.emission_enabled = true
 			m.emission = Color(1.0, 0.14, 0.06)
 			m.emission_energy_multiplier = 2.4
+		"lantern_red":
+			m.roughness = 0.72
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.26, 0.12)
+			m.emission_energy_multiplier = 0.95
+		"lantern_gold":
+			m.roughness = 0.72
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.84, 0.46)
+			m.emission_energy_multiplier = 0.85
+		"shop_glow":
+			m.roughness = 0.85
+			m.emission_enabled = true
+			m.emission = Color(0.90, 0.66, 0.36)
+			m.emission_energy_multiplier = 0.40
 		"vermilion":
 			m.roughness = 0.52
 	return m
