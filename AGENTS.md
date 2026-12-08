@@ -24,7 +24,7 @@
   일본 특유·상표가 문제 되는 물건(전봇대·블록담·커브미러·자판기 등)은 직접 모델링.
 - **지형과 어울림 중시**: 건물·길이 비탈에 맞춰 자라난 듯 붙어야 함(평평한 판 위에 얹은 느낌 금지).
 - **골목은 좁을수록 좋음**(비탈 시골 골목 느낌). **아케이드(지붕 덮인 상점가)는 넣지 않음** → 열린 번화가로(2026-12-09).
-- **큰 나무는 꼭 필요.** 단 Megaplants 벚나무는 8 GB 맥에서 내보내다 에디터가 꺼짐 → 작은 묘목 재시험이나 가벼운 나무 직접 만들기.
+- **큰 나무는 꼭 필요.** 메가플랜트를 통째로 쓰면 8 GB 맥에서 에디터가 꺼짐 → 잔가지를 그림 카드로 구워 가볍게(`tools/ue/live/megatree.py`). 크기는 일본 주택가 흔한 정도(9 m 안팎).
 - **작업 흐름(2026-12-09 합의)**: 뼈대(땅·골목·집 자리·높이·옹벽·계단·배수)는 **클라우드에서 스크립트 + 브라우저 3D(glb)** 로 최대한 자세히 만들고,
   큰 단계마다 맥 언리얼에 메시를 묶어 다시 넣어 재질·빛·Fab·fps·걷기만 확인. 재질·빛은 클라우드에서 건드리지 않음.
 - **작업 속도**: 작업 단위를 너무 잘게 끊지 말 것. 사진은 **핵심 시점에만**. 결과를 보여 주기 전에 **스스로 먼저 보고** 눈에 띄는 문제는 고친 뒤 보여 줌.
@@ -50,6 +50,8 @@
 | 집 바꾸기 | `python3 tools/ue/make_houses.py` → `REIMPORT=SM_Houses python3 tools/ue/uemcp.py py tools/ue/live/reimport.py`(10초) |
 | 재질만 다시 입히기 | `tools/ue/live/dress.py`(표는 `ue_dress.py` 의 `DRESS`) |
 | 새 Fab 에셋 가져오기 | `tools/ue/live/fab_import.py`(이미 있는 폴더는 건너뜀, 19초에 29종) → `ue_slim_assets.py` 로 줄이기 |
+| Fab 식물·바위·살림살이 흩뿌리기 | `python3 tools/ue/make_scatter.py` → `tools/ue/live/scatter.py`(종류 설정 `tools/ue/fab_kits.json`) |
+| 큰 나무(메가플랜트 → 그림 카드) | `TREE_NAME=<이름> TREE_AT="x,y" python3 tools/ue/uemcp.py py tools/ue/live/megatree.py` |
 | 해·하늘빛 | `tools/ue/live/light.py` |
 | 확인 | `uemcp.py cam <tools/ue/shots.json 의 샷 이름>` + `uemcp.py shot <png>` → 뷰포트 부분 잘라 2×2 시트로 보고 판단 |
 | 맵 통째 재생성(느림) | `python3 tools/ue/make_meshes.py` → 에디터에서 `ue_all.py`(ue_build → ue_dress → ue_shots) |
