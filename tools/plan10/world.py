@@ -14,9 +14,14 @@ JSON 구조(모든 좌표 m, x 동 / y 북 / z 위. UE: X = x*100, Y = -y*100, Z
   main_route  : 경유점·요소 id 차례·길이
   ends / blocks: 막다른 길 보상·경계 막는 법
   checks      : 3D 검사 결과(겹침·경사·흙 덮개·빈 땅 비율)
+  buildings[].pad : 조성 단(grade.py). z(단 높이 = z0)·type(A 평지/B 석축+오르는 계단/C 차고층/C2/D 내려가는 현관/E/F 매달린 집/奥)·path_z·d·entry_floor·front·z_back
+  retaining[] : 옹벽·석축(grade.py). pts(벽면 선)·top/bot(점마다)·hi(높은 쪽: +1 = 선의 왼쪽)·cut(절토)·kind(ishizumi/kenchi/rc)·cap(fence/block/none)·h·drain_holes
+  approaches[]: 현관 계단. a(길 가장자리)·b(단 끝)·w·steps·garage(C 유형)
+  checks.fit  : 땅·길·집 맞물림 검사(묻힌 집·계단 없는 현관·길 띠 어긋남·빈 가장자리·맨 절벽·단 유형·옹벽 길이)
 """
 import sys, math, json
 import numpy as np
+import grade
 from matplotlib.path import Path
 import zone as Z
 from geo import yc, ground, RAIL_Y, STAIRS_END, seg_dist, obb, in_poly
@@ -323,6 +328,7 @@ def build_all():
                           play=q["play"], access=q["lane"], front=RP(q["front"])))
     for k, b in enumerate(B for B in BUILD if B["id"] is None): b["id"] = f"H{k:03d}"
     n_pocket = place_pockets()
+    grade.pads(BUILD, PATHS)             # 조성: 필지 단 높이(집이 비탈에 묻히지 않게) — TERRAIN_FIT_v10.md
     capped, dropped = apply_sightline_cap()
     for n, p in [*Z.VNODE.items(), *Z.SCHOOL.items()]: NODES_ALL[n] = RP(p)
     for lane, xs in Z.JX.items():
@@ -331,13 +337,14 @@ def build_all():
     infs, inf_nodes, inf_stats = informal.run(sys.modules[__name__], Z)
     PATHS.extend(infs)
     fills, free_after, inside_n = make_fills()
-    walls = make_walls()
+    walls = []                           # 골목 가장자리 석축·담은 grade.retaining 이 땅 높이 차로 만듦(옛 make_walls 대신)
     for fz in Z.ROJI_FENCES:
         walls.append(dict(lane=fz["roji"], kind=fz["kind"], pts=[RP(p) for p in fz["pts"]], h=fz["h"],
                           note="路地 입구 옆 가림 판자 담(꺾인 뒤가 안 보이게)" if fz["kind"] == "itabei" else "路地 양옆·정면 블록 담(입구에선 막다른 골목처럼)"))
     rep = Z.report()
     import finish
     FIN = finish.run(sys.modules[__name__], Z)
+    GR, RET, APP, FIT = grade.finish_grade(Z.P, BUILD, PATHS, fills, Z.inside)
     NODE_XY[:] = [p[:2] for p in [*inf_nodes.values(), *Z.VNODE.values(), *[Z.lane_pt(l, x) for l, xs in Z.JX.items() for x in xs], *[Z.sando_pt(y) for y in Z.SANDO_YS]]]
     cb, cok = check_crossings(); bb = check_buildings(); sl = check_slopes(); cov = check_cover()
     nodes = {}
@@ -361,7 +368,7 @@ def build_all():
     checks = dict(informal=inf_stats, sightline_blockers=sight, sightline_capped=capped, sightline_dropped=dropped, detour=det, route_share_top=share, route_pairs=npair, V=rep["V"], E=rep["E"], comps=rep["comps"], loops=rep["loops"], uncovered_ends=rep["uncovered"],
                   cross_conflicts=cb, cross_ok_overpass=len(cok), building_conflicts=bb, slope_flags=sl, under_cover=cov,
                   inside_m2=inside_n, free_m2_before_fill=free_after, pockets_added=n_pocket,
-                  houses_play=sum(1 for b in BUILD if b["play"] and b["src"] == "LOT"), houses_back=sum(1 for b in BUILD if not b["play"]))
+                  fit=FIT, houses_play=sum(1 for b in BUILD if b["play"] and b["src"] == "LOT"), houses_back=sum(1 for b in BUILD if not b["play"]))
     def path_out(P_):
         d = {k: v for k, v in P_.items() if k not in ("pts",)}
         d["pts"] = [RP(p) for p in P_["pts"]]
@@ -377,8 +384,8 @@ def build_all():
         informal_edges=[[p["a"], p["b"], p["id"], "a→b" if p["oneway"] else "both"] for p in PATHS if p["src"] == "INF"],
         paths=[path_out(p) for p in PATHS],
         buildings=[dict(id=b["id"], src=b["src"], name=b["name"], poly=[RP(p) for p in b["poly"]], z0=R(b["z0"]), top=R(b["top"]), floors=b["floors"],
-                        role=b["role"], play=bool(b["play"]), access=b.get("access")) for b in BUILD],
-        walls=walls, fills=fills, spots=spots,
+                        role=b["role"], play=bool(b["play"]), access=b.get("access"), **({"pad": b["pad"]} if b.get("pad") else {})) for b in BUILD],
+        walls=walls, fills=fills, retaining=RET, approaches=APP, spots=spots,
         main_route=dict(waypoints=Z.MAIN_WAY, steps=[[u, v, e] for u, v, k, n, e in rep["main_path"]], length_m=rep["main_len"]),
         ends={f"{a}:{b}": v for (a, b), v in Z.ENDS.items()}, blocks=[dict(at=list(p), what=w) for p, w in Z.EXTRA_BLOCK],
         finish=FIN, checks=checks)
@@ -419,4 +426,5 @@ if __name__ == "__main__":
         for x in v[:20]: print("    ", k, x)
     from collections import Counter
     print("fills", Counter(f["kind"] for f in W_["fills"]), "walls", len(W_["walls"]))
+    print("FIT", c["fit"])
     for sid, s in W_["spots"].items(): print(sid, s["cats"], "main" if s["main"] else "side", "main_uses", s["main_uses"])

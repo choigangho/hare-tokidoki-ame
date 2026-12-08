@@ -51,39 +51,14 @@ def near_play(px, py):
         d2 = np.minimum(d2, (px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2)
     return ins | (d2 <= CUT * CUT)
 
-xs = np.arange(X0, X1 + S / 2, S); ys = np.arange(Y0, Y1 + S / 2, S)
-GX, GY = np.meshgrid(xs, ys)               # [iy, ix]
-H = np.vectorize(geo.ground)(GX, GY).astype(np.float64)
-H0 = H.copy()
-
-def rect_set(x0, y0, x1, y1, z):
-    i0, i1 = np.searchsorted(xs, min(x0, x1) - 1e-6), np.searchsorted(xs, max(x0, x1) + 1e-6)
-    j0, j1 = np.searchsorted(ys, min(y0, y1) - 1e-6), np.searchsorted(ys, max(y0, y1) + 1e-6)
-    H[j0:j1, i0:i1] = z
-
-for f in D["fills"]:
-    rect_set(*f["rect"], f["z"])
-
-NO_GROUND = {"tunnel", "ustair", "indoor", "through", "bridge", "station"}
-def raster_path(P, pad):
-    pts = np.asarray(P["pts"], float)
-    hw = P["w"] / 2 + pad
-    for a, b in zip(pts, pts[1:]):
-        lo = np.minimum(a[:2], b[:2]) - hw; hi = np.maximum(a[:2], b[:2]) + hw
-        i0, i1 = np.searchsorted(xs, lo[0]), np.searchsorted(xs, hi[0])
-        j0, j1 = np.searchsorted(ys, lo[1]), np.searchsorted(ys, hi[1])
-        if i1 <= i0 or j1 <= j0: continue
-        px, py = GX[j0:j1, i0:i1], GY[j0:j1, i0:i1]
-        d = b[:2] - a[:2]; L2 = max(d @ d, 1e-9)
-        t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / L2, 0, 1)
-        dist = np.hypot(px - (a[0] + t * d[0]), py - (a[1] + t * d[1]))
-        m = dist <= hw
-        H[j0:j1, i0:i1][m] = (a[2] + t * (b[2] - a[2]))[m]
-
-# 넓은 길 먼저, 좁은 길(비공식) 나중 → 같은 칸이면 마지막 것이 이김. 공식 길이 이기도록 공식을 나중에.
-order = sorted([P for P in D["paths"] if P["kind"] not in NO_GROUND], key=lambda P: (P["src"] != "INF", P["w"]))
-for P in order:
-    raster_path(P, 0.25 if P["src"] != "INF" else 0.0)
+# 조성 단계(tools/plan10/grade.py): 자연 → 채움 → 필지 단 → 길 → 갈림길 평판 → 옹벽 높은 쪽 띠 낮추기.
+# world.py 와 같은 함수라 world_v10.json 의 retaining·pad 와 딱 맞음.
+import grade
+G = grade.height_grid(D)
+assert (G.x0, G.y0) == (X0, Y0), "grade 격자와 make_meshes 격자 원점이 달라짐"
+xs, ys, GX, GY = G.xs, G.ys, G.GX, G.GY
+H, H0 = G.H, G.H0
+NO_GROUND = grade.NO_GROUND
 
 terr = Mesh()
 ny, nx = H.shape
@@ -112,8 +87,7 @@ np.save(os.path.join(OUT, "height.npy"), H.astype(np.float32))
 json.dump(dict(x0=X0, y0=Y0, step=S, nx=nx, ny=ny), open(os.path.join(OUT, "height.json"), "w"))
 
 def hz(x, y):
-    i = int(round((x - X0) / S)); j = int(round((y - Y0) / S))
-    return float(H[min(max(j, 0), ny - 1), min(max(i, 0), nx - 1)])
+    return G.bil(x, y)
 
 # ------------------------------------------------------------------ 2. 길 띠
 FIN = D["finish"]
@@ -124,26 +98,33 @@ MC = {"asphalt": "#4a4a4a", "asphalt_patch": "#6e6e6e", "asphalt_old": "#8c8577"
 PW = {P["id"]: P for P in D["paths"]}
 roads = Mesh()
 
-def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, follow=True):
-    pts = np.asarray(pts, float)
-    if len(pts) < 2: return
-    # 0.5 m 로 촘촘히(지형 따라감)
+def _dense(pts, step=0.5):
     seg = []
     for p, q in zip(pts, pts[1:]):
-        n = max(1, int(np.hypot(*(q[:2] - p[:2])) / 0.5))
+        n = max(1, int(np.hypot(*(q[:2] - p[:2])) / step))
         for k in range(n): seg.append(p + (q - p) * k / n)
-    seg.append(pts[-1]); seg = np.asarray(seg)
+    seg.append(pts[-1]); return np.asarray(seg)
+
+def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, mode="path", me=None):
+    """길 띠. mode: path = 길 높이 그대로(조성 격자가 길 밑을 길 높이로 맞춰 둠) / drape = 땅을 따라 덮음(비공식 길) / flat = 다리·역(두께).
+    me = 조성 격자에서 이 길의 번호: 다른 길이 덮은 칸(갈림·겹침)에서는 이 띠를 그리지 않음(띠끼리 떠서 겹치지 않게)."""
+    pts = np.asarray(pts, float)
+    if len(pts) < 2: return
+    seg = _dense(pts)
     L, R = [], []
     for k in range(len(seg)):
         p0 = seg[max(k - 1, 0)]; p1 = seg[min(k + 1, len(seg) - 1)]
         t = p1[:2] - p0[:2]; t /= max(np.hypot(*t), 1e-9); n = np.array([-t[1], t[0]])
         z = seg[k][2]
         l = seg[k][:2] + n * w / 2; r = seg[k][:2] - n * w / 2
-        zl = (max(z, hz(*l)) if follow else z) + lift; zr = (max(z, hz(*r)) if follow else z) + lift
-        L.append((l[0], l[1], zl)); R.append((r[0], r[1], zr))
+        zl, zr = (hz(*l), hz(*r)) if mode == "drape" else (z, z)
+        L.append((l[0], l[1], zl + lift)); R.append((r[0], r[1], zr + lift))
     nk = near_play(seg[:, 0], seg[:, 1])
     for k in range(len(seg) - 1):
         if not (nk[k] or nk[k + 1]): continue          # 범위 밖 토막
+        if me is not None:
+            mid = (seg[k] + seg[k + 1]) / 2
+            if G.owner_at(mid[0], mid[1]) not in (me, -1): continue
         m.quad(mat, R[k], R[k + 1], L[k + 1], L[k])
         if thick:
             lo = lambda p: (p[0], p[1], p[2] - thick)
@@ -151,17 +132,59 @@ def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, follow=True):
             m.quad(mat, L[k], L[k + 1], lo(L[k + 1]), lo(L[k]))
             m.quad(mat, lo(R[k]), lo(R[k + 1]), R[k + 1], R[k])
 
+def qo(m, mat, a, b, c, d, out):
+    """사각형 a b c d 를 out 방향이 앞면이 되게."""
+    n = np.cross(np.subtract(b, a), np.subtract(c, a))
+    if np.dot(n, out) < 0: a, b, c, d = d, c, b, a
+    m.quad(mat, a, b, c, d)
+
+def box_q(m, mat, a, b, w, z_top, z_bot):
+    """a→b 방향 길이, 폭 w 인 상자(윗면 z_top). 계단 디딤판·현관 계단."""
+    a = np.asarray(a[:2], float); b = np.asarray(b[:2], float); d = b - a; L = np.linalg.norm(d)
+    if L < 1e-4: return
+    t = d / L; nv = np.array([-t[1], t[0]]); n = nv * w / 2
+    A, B_, C, Dd = a + n, b + n, b - n, a - n
+    T = lambda p: (float(p[0]), float(p[1]), float(z_top)); Bo = lambda p: (float(p[0]), float(p[1]), float(z_bot))
+    t3 = np.array([t[0], t[1], 0.0]); n3 = np.array([nv[0], nv[1], 0.0])
+    qo(m, mat, T(A), T(B_), T(C), T(Dd), np.array([0, 0, 1.0]))
+    qo(m, mat, Bo(A), Bo(Dd), T(Dd), T(A), -t3)
+    qo(m, mat, Bo(B_), Bo(C), T(C), T(B_), t3)
+    qo(m, mat, Bo(A), Bo(B_), T(B_), T(A), n3)
+    qo(m, mat, Bo(Dd), Bo(C), T(C), T(Dd), -n3)
+
+def stairs(m, mat, pts, w, rise=0.165, me=None):
+    """계단 길: 경사로 대신 디딤판(한 단 약 16.5 cm). 디딤판 밑은 경사면 아래까지 채움."""
+    pts = np.asarray(pts, float)
+    for p, q in zip(pts, pts[1:]):
+        dz = q[2] - p[2]; Lh = np.hypot(*(q[:2] - p[:2]))
+        if Lh < 1e-3: continue
+        if abs(dz) < 0.25:
+            ribbon(m, mat, [p, q], w, lift=0.03, me=me); continue
+        n = max(1, int(round(abs(dz) / rise)))
+        for i in range(n):
+            a = p + (q - p) * (i / n); b = p + (q - p) * ((i + 1) / n)
+            mid = (a + b) / 2
+            if not near_play([mid[0]], [mid[1]])[0]: continue
+            if me is not None and G.owner_at(mid[0], mid[1]) not in (me, -1): continue
+            top = max(a[2], b[2])      # 디딤판 윗면 = 그 단의 높은 끝
+            box_q(m, mat, a, b, w, top + 0.02, min(a[2], b[2]) - 0.25)
+
+STAIR_KINDS = {"stair", "sando"}
 for s in FIN["surfaces"]:
     P = PW.get(s.get("path") or s.get("id")) or {}
     w = P.get("w", 2.0)
     k = P.get("kind")
     if k in ("tunnel", "ustair", "indoor", "through"): continue
-    ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, thick=(0.35 if k in ("bridge", "station") else 0.0), follow=k not in ("bridge", "station"))
+    if P.get("host"): ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, mode="flat"); continue   # 지붕 위·건물에 걸친 길
+    me = G.order.get(P.get("id"))
+    if k in STAIR_KINDS: stairs(roads, "R_" + s["mat"], s["pts"], w, me=me); continue
+    ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, thick=(0.35 if k in ("bridge", "station") else 0.0),
+           mode="flat" if k in ("bridge", "station") else "path", me=me)
 for P in D["paths"]:
     if P["src"] == "INF":
-        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04)
+        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04, mode="drape")
     elif P["kind"] in ("bridge",) and P["src"] == "SCH":
-        ribbon(roads, "R_school_bridge", P["pts"], P["w"], lift=0.0, thick=0.35, follow=False)
+        ribbon(roads, "R_school_bridge", P["pts"], P["w"], lift=0.0, thick=0.35, mode="flat")
 rc = {"R_" + k: hexc(v) for k, v in MC.items()}
 rc.update({"R_informal": hexc("#c06a2b"), "R_roji": hexc("#8e24aa"), "R_school_bridge": hexc("#b0b8c4")})
 write_glb(os.path.join(OUT, "SM_Paths.glb"), roads, rc)
@@ -209,6 +232,29 @@ def wall(m, mat, pts, h, t=0.3, base=None):
         poly = [p[:2] + n, q[:2] + n, q[:2] - n, p[:2] - n]
         z0 = min(bp, bq); z1 = max(zp, zq) + h
         prism(m, mat, poly, z0, z1)
+def pipe_rail(m, mat, pts, h=1.1, gap=2.0, r=0.03):
+    """파이프 난간: 기둥(gap 간격) + 가로대 2줄. pts = [(x, y, 바닥 z)]. 판자 벽보다 가볍게 보임."""
+    pts = [np.asarray(p, float) for p in pts]
+    for p, q in zip(pts, pts[1:]):
+        L = np.hypot(*(q[:2] - p[:2]))
+        if L < 1e-3 or not near_play([p[0], q[0]], [p[1], q[1]]).any(): continue
+        for zz in (h * 0.5, h):
+            box_q(m, mat, (p[0], p[1]), (q[0], q[1]), r * 2, max(p[2], q[2]) + zz + r, max(p[2], q[2]) + zz - r) if abs(p[2] - q[2]) < 0.05 else \
+                _sloped_bar(m, mat, p, q, zz, r)
+        n = max(1, int(L / gap))
+        for k in range(n + 1):
+            c = p + (q - p) * (k / n); t = (q[:2] - p[:2]) / L
+            box_q(m, mat, c[:2] - t * r, c[:2] + t * r, r * 2, c[2] + h, c[2] - 0.05)
+
+def _sloped_bar(m, mat, p, q, zz, r):
+    t = (q[:2] - p[:2]); t = t / (np.linalg.norm(t) or 1); n = np.array([-t[1], t[0]]) * r
+    A = (p[0] + n[0], p[1] + n[1], p[2] + zz); B_ = (q[0] + n[0], q[1] + n[1], q[2] + zz)
+    C = (q[0] - n[0], q[1] - n[1], q[2] + zz); Dd = (p[0] - n[0], p[1] - n[1], p[2] + zz)
+    up = lambda v: (v[0], v[1], v[2] + 2 * r)
+    qo(m, mat, up(A), up(B_), up(C), up(Dd), np.array([0, 0, 1.0]))
+    qo(m, mat, A, B_, up(B_), up(A), np.array([n[0], n[1], 0.0]))
+    qo(m, mat, Dd, C, up(C), up(Dd), np.array([-n[0], -n[1], 0.0]))
+
 for w in D["walls"]:
     wall(wm, "W_" + w["kind"], w["pts"], w["h"], t=0.4 if w["kind"] == "ishigaki" else 0.15)
 RAILC = {"guardrail": "#ffffff", "bridge_rail": "#1f5fbf", "tamagaki": "#b08d57", "fall_fence": "#d81b60", "handrail": "#ff7043", "wall_handrail": "#ffab91",
@@ -217,11 +263,50 @@ for e in FIN["edges"]:
     if e["cls"] == "rail":
         h = FIN["rail_types"][e["type"]]["h"]
         pts = [(p[0], p[1], (p[2] if len(p) > 2 else hz(p[0], p[1]))) for p in e["pts"]]
-        wall(wm, "X_" + e["type"], pts, h, t=0.06, base=None)
+        if e["type"] in ("pipe_rail", "fall_fence", "handrail", "wall_handrail", "kawa_rail", "guardrail"):
+            pipe_rail(wm, "X_" + e["type"], pts, h)
+        else:
+            wall(wm, "X_" + e["type"], pts, h, t=0.06, base=None)
     elif e["cls"] == "block":
         pts = [(p[0], p[1], (p[2] if len(p) > 2 else hz(p[0], p[1]))) for p in e["pts"]]
         wall(wm, "W_plant_box", pts, 0.6, t=0.5)
-wc = {"W_ishigaki": hexc("#8a8170"), "W_block_wall": hexc("#b5b5ad"), "W_low_wall": hexc("#a7a79a"), "W_itabei": hexc("#5b4433"), "W_plant_box": hexc("#6f9a4a")}
+# 조성 옹벽(world_v10.json retaining): 벽면 선에서 높은 쪽으로 BODY 두께, 윗면 = 높은 쪽 높이(격자 비탈 삼각형을 덮음).
+def retaining_wall(m, w):
+    P = np.asarray(w["pts"], float); top = w["top"]; bot = min(w["bot"]) - 0.3
+    mat = "W_" + w["kind"]
+    for k in range(len(P) - 1):
+        a, b = P[k], P[k + 1]; d = b - a; L = np.linalg.norm(d)
+        if L < 1e-4 or not near_play([a[0], b[0]], [a[1], b[1]]).any(): continue
+        nl = np.array([-d[1], d[0]]) / L * w["hi"]          # 높은 쪽(벽 몸통 쪽)
+        t = d / L; A, B_ = a - t * 0.05, b + t * 0.05        # 이음매가 벌어지지 않게 양끝을 조금 늘림
+        C, Dd = B_ + nl * grade.BODY, A + nl * grade.BODY
+        ta, tb = top[k], top[k + 1]
+        Q = lambda p, z: (float(p[0]), float(p[1]), float(z))
+        o = np.array([-nl[0], -nl[1], 0.0]); up = np.array([0, 0, 1.0]); tt = np.array([t[0], t[1], 0.0])
+        qo(m, mat, Q(A, bot), Q(B_, bot), Q(B_, tb), Q(A, ta), o)                 # 벽면(낮은 쪽을 봄)
+        qo(m, mat, Q(A, ta), Q(B_, tb), Q(C, tb), Q(Dd, ta), up)                  # 윗면(갓돌)
+        if k == 0: qo(m, mat, Q(A, bot), Q(Dd, bot), Q(Dd, ta), Q(A, ta), -tt)    # 마구리
+        if k == len(P) - 2: qo(m, mat, Q(B_, bot), Q(C, bot), Q(C, tb), Q(B_, tb), tt)
+    # 벽 위: 떨어지는 쪽(성토)·1 m 넘으면 난간, 낮으면 블록 한 켜
+    if w["cap"] == "fence":
+        pipe_rail(m, "X_pipe_rail", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 1.1)
+    elif w["cap"] == "block" and not w["cut"]:
+        wall(m, "W_block_wall", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 0.4, t=0.15, base=None)
+for w in D.get("retaining", []):
+    retaining_wall(wm, w)
+# 현관 계단(approaches): 길 가장자리 → 단 끝. F(매달린 집)는 길 높이 판 하나.
+for ap in D.get("approaches", []):
+    a, b = np.asarray(ap["a"], float), np.asarray(ap["b"], float)
+    if not near_play([a[0]], [a[1]])[0]: continue
+    if ap["steps"] == 0:
+        box_q(wm, "W_steps", a, b, ap["w"], a[2] + 0.05, a[2] - 0.25); continue
+    n = ap["steps"]
+    for i in range(n):
+        p = a + (b - a) * (i / n); q = a + (b - a) * ((i + 1) / n)
+        top = max(p[2], q[2]) if b[2] > a[2] else min(p[2], q[2]) + (abs(b[2] - a[2]) / n)
+        box_q(wm, "W_steps", p, q, ap["w"], top, min(a[2], b[2]) - 0.3)
+wc = {"W_ishizumi": hexc("#7a6a58"), "W_kenchi": hexc("#9aa0a2"), "W_rc": hexc("#c4c2bc"), "W_steps": hexc("#d8d2c4"),
+      "W_ishigaki": hexc("#8a8170"), "W_block_wall": hexc("#b5b5ad"), "W_low_wall": hexc("#a7a79a"), "W_itabei": hexc("#5b4433"), "W_plant_box": hexc("#6f9a4a")}
 wc.update({"X_" + k: hexc(v) for k, v in RAILC.items()})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
 
