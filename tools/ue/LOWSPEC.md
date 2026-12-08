@@ -41,6 +41,13 @@
 3. **종류를 적게**: 같은 돌·벽 재질을 여러 곳에 재사용(재질 20~30 벌 안). 간판·얼룩은 데칼로.
 4. 안 쓰는 Displacement·Cavity·Specular 맵은 스크립트가 보고만 함 → 확인 후 사람이 지움.
 
+### 받는 법(2026-12-09 해 봄)
+
+- 에픽 런처 → 개발 → 팹 → 톱니(팹 설정) → 다운로드: 포맷 **GLTF**, 퀄리티 **Low**. (Fab UE Plugin 은 툴 → 5.9 카드 「…」 → 모듈 및 플러그인 관리 → 플러그인 탭에서 설치. Fab 은 `EOSShared` 가 필요해서 그것만 다시 켬)
+- 에셋 페이지에서 「내 라이브러리에 추가」(무료) → 「다운로드 전용」 → `~/Library/Application Support/com.epicgames.eglv2/FabLibrary/` 에 받아짐.
+- `py "<저장소>/tools/ue/ue_import_fab.py"` → `/Game/Fab/<이름>` 으로 가져오고, 줄이기 스크립트 돌리고, `L_FabTest` 에 늘어놓고 `Saved/Shots/fab_test.png` 를 찍음.
+- 잰 값: 4개(Concrete Block Wall·Asphalt Road·Japanese Mossy Stone Wall·Wood Planks) 받은 크기 **8.1 MB**, 프로젝트 안 **25 MB**.
+
 ## 3. 디카 느낌으로 '낮은 화질을 장점으로'
 
 - 해상도 비율 50~60 % + 약한 필름 그레인 + 비네트 + 색수차 약간 + 살짝 바랜 색(LUT) → 저해상도가 '사진 질감'이 됨.
