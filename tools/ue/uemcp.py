@@ -53,8 +53,8 @@ def run_py(files, timeout=900):
         name = time.strftime("%H%M%S_") + os.path.basename(f)
         tmp = os.path.join(QUEUE, name + ".tmp"); shutil.copy(f, tmp)
         src = open(f).read()
-        # 이 셸의 환경변수 중 스크립트 설정용(REIMPORT·DRESS_*·FAB_*·SLIM_*·SHOT*)은 에디터 쪽으로 넘김
-        env = {k: v for k, v in os.environ.items() if k == "REIMPORT" or k.startswith(("DRESS_", "FAB_", "SLIM_", "SHOT"))}
+        # 이 셸의 환경변수 중 스크립트 설정용(REIMPORT·DRESS_*·FAB_*·SLIM_*·SHOT*·SCATTER_*)은 에디터 쪽으로 넘김
+        env = {k: v for k, v in os.environ.items() if k == "REIMPORT" or k.startswith(("DRESS_", "FAB_", "SLIM_", "SHOT", "SCATTER_"))}
         open(tmp, "w").write(f"__file__ = {os.path.abspath(f)!r}\nimport os as _os; _os.environ.update({env!r})\n" + src)
         job = os.path.join(QUEUE, name); os.replace(tmp, job)
         out = job[:-3] + ".out"; t0 = time.time()
