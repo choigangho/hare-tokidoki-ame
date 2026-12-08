@@ -596,11 +596,40 @@ for cl in D.get("climbs", []):
             q = c - t * (0.6 - 0.3 * k2)
             box_q(wm, "W_steps", q - t * 0.18, q + t * 0.18, 0.6, z + h * f, z - 0.2)
 wc["X_ladder"] = hexc("#5b6168")
+# 이유물(features, tools/plan10/reasons.py): 길이 꺾이는 까닭. 블록아웃 모양만 — 언리얼에선 Fab 나무·바위·사당으로 바꿔 낌.
+def _ngon(c, r, n=8, rot=0.0, jit=None):
+    return [(c[0] + r * (jit[k] if jit else 1) * math.cos(rot + 2 * math.pi * k / n), c[1] + r * (jit[k] if jit else 1) * math.sin(rot + 2 * math.pi * k / n)) for k in range(n)]
+for f in D.get("features", []):
+    c = f["at"][:2]; z = f["at"][2]; t = f["type"]
+    if not near_play([c[0]], [c[1]]).any(): continue
+    if t in ("big_tree", "kaki"):
+        big = t == "big_tree"
+        prism(wm, "F_trunk", _ngon(c, 0.45 if big else 0.18), z - 0.3, z + (4.5 if big else 2.2))
+        R0 = 4.2 if big else 2.0; z1 = z + (4.0 if big else 2.0); z2 = z + f["h"]
+        prism(wm, "F_crown", _ngon(c, R0 * 0.75, 10, 0.3), z1, z1 + (z2 - z1) * 0.3)
+        prism(wm, "F_crown", _ngon(c, R0, 10), z1 + (z2 - z1) * 0.3, z1 + (z2 - z1) * 0.75)
+        prism(wm, "F_crown", _ngon(c, R0 * 0.6, 10, 0.2), z1 + (z2 - z1) * 0.75, z2)
+    elif t == "hokora":
+        prism(wm, "F_stone", _ngon(c, 0.7, 4, math.pi / 4), z - 0.2, z + 0.5)
+        prism(wm, "F_hokora", _ngon(c, 0.42, 4, math.pi / 4), z + 0.5, z + 1.15)
+        prism(wm, "F_roof", _ngon(c, 0.62, 4, math.pi / 4), z + 1.15, z + 1.3)
+        prism(wm, "F_roof", _ngon(c, 0.35, 4, math.pi / 4), z + 1.3, z + 1.55)
+    elif t == "well":
+        prism(wm, "F_stone", _ngon(c, 0.75, 10), z - 0.2, z + 0.75)
+        prism(wm, "W_grating", _ngon(c, 0.6, 10), z + 0.75, z + 0.78)
+    elif t == "rock":
+        jit = [1.0, 0.8, 1.1, 0.7, 0.95, 1.05, 0.75]
+        prism(wm, "F_rock", _ngon(c, 0.9, 7, 0.4, jit), z - 0.3, z + 0.8)
+        prism(wm, "F_rock", _ngon(c, 0.6, 7, 0.9, jit), z + 0.8, z + 1.4)
+wc.update({"F_trunk": hexc("#5a4636"), "F_crown": hexc("#4f6b3a"), "F_stone": hexc("#9a958a"), "F_hokora": hexc("#8a5a3a"),
+           "F_roof": hexc("#4a4a4a"), "F_rock": hexc("#7f7a70")})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
 
 # ------------------------------------------------------------------ 4b. 언리얼 스플라인용 곡선(splines.json)
 # 휜 벽·난간·측구를 언리얼에서 Fab 모듈(돌담 조각·난간 토막·U자 측구 토막)로 바꿔 깔 때 쓰는 선.
 # 좌표는 언리얼 cm(X = x·100, Y = -y·100, Z = z·100). 직선 토막 메시(지금 glb)는 블록아웃용 대체물.
+json.dump([dict(id=f["id"], type=f["type"], at_cm=[round(f["at"][0] * 100, 1), round(-f["at"][1] * 100, 1), round(f["at"][2] * 100, 1)], r_cm=round(f["r"] * 100), h_cm=round(f["h"] * 100), why=f["why"])
+           for f in D.get("features", [])], open(os.path.join(OUT, "features.json"), "w"), ensure_ascii=False, indent=1)
 def ue(p, z): return [round(p[0] * 100, 1), round(-p[1] * 100, 1), round(z * 100, 1)]
 SPL = []
 for i, w in enumerate(D.get("retaining", [])):
