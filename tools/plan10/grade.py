@@ -1205,5 +1205,56 @@ def height_grid(D):
     G = build_grid(D["boundary"], D["buildings"], D["paths"], D["fills"])
     G.boundary = D["boundary"]
     G.Hpre = G.H.copy()
-    carve(G, D.get("retaining", []))
+    G.dissolved = {i for i, w in enumerate(D.get("retaining", [])) if dissolve_wall(G, w)}
+    kept = [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]
+    carve(G, kept)
+    relax_natural(G, D, kept)
     return G
+
+
+def dissolve_wall(G, w, off=0.9):
+    """짧은 잔여·마당 옹벽 토막(3 m 미만, 2.5 m 미만 높이)인데 낮은 쪽이 자연·채움 땅이면 벽 대신 비탈(法面)로 풂.
+    작은 돌 상자가 여기저기 박혀 보이던 것(옹벽 561개 중 259개가 3 m 미만) 정리. 길·필지 단을 받치는 벽은 그대로."""
+    if w.get("src") not in ("residual", "yard", "terrace") or w["h"] >= 2.5: return False
+    P = np.asarray(w["pts"], float)[:, :2]
+    if np.linalg.norm(np.diff(P, axis=0), axis=1).sum() >= 3.0: return False
+    lo = []
+    for a, b in zip(P, P[1:]):
+        d = b - a; L = np.linalg.norm(d)
+        if L < 1e-6: continue
+        n = np.array([-d[1], d[0]]) / L * w["hi"]
+        for t in (0.25, 0.5, 0.75):
+            lo.append(G.kind_at(*(a + d * t - n * off)))
+    return bool(lo) and max(lo) < 2
+
+
+def relax_natural(G, D, walls, it=40, keep=1.2):
+    """보이는 땅 다듬기: 자연·채움 칸(kind<2)만 이웃 평균으로 풀어 0.5 m 격자 계단 자국(들쭉날쭉 절벽)을 비탈(法面)로.
+    단·길·평판(kind>=2), 옹벽에서 keep m 안, 굴 구멍은 그대로 둠 → 걷는 길·벽 맞물림은 안 바뀜."""
+    free = (G.kind < 2) & ~G.holes
+    lines = [(np.asarray(w["pts"], float)[:, :2], keep) for w in walls]
+    lines += [(np.asarray([q[:2] for q in t["pts"]], float), t.get("w", 2.0) / 2 + 2.0) for t in D.get("tunnels", [])]   # 굴 덮개 유지
+    for P, keep in lines:
+        for a, b in zip(P, P[1:]):
+            d = b - a; L = np.linalg.norm(d)
+            if L < 1e-6: continue
+            sl = G.win(np.minimum(a, b), np.maximum(a, b), keep + S)
+            px, py = G.GX[sl], G.GY[sl]
+            if px.size == 0: continue
+            t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (L * L), 0, 1)
+            near = np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]) <= keep
+            free[sl] &= ~near
+    for b in D["buildings"]:                       # 집 밑 땅도 고정(기초 높이 맞물림)
+        P = np.asarray(b["poly"], float); sl = G.win(P.min(0), P.max(0), S)
+        px, py = G.GX[sl], G.GY[sl]
+        if px.size == 0: continue
+        m = Path(P).contains_points(np.stack([px.ravel(), py.ravel()], 1)).reshape(px.shape)
+        free[sl] &= ~m
+    free[0, :] = free[-1, :] = False; free[:, 0] = free[:, -1] = False
+    H = G.H
+    for _ in range(it):
+        avg = (H[:-2, 1:-1] + H[2:, 1:-1] + H[1:-1, :-2] + H[1:-1, 2:]) / 4
+        inner = H[1:-1, 1:-1]
+        f = free[1:-1, 1:-1]
+        inner[f] = avg[f]
+    G.relaxed = free
