@@ -23,8 +23,8 @@ def master():
     p = SH + "/M_FabCard"
     if EAL.does_asset_exist(p):
         m = EAL.load_asset(p)
-        if m.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE: return m
-        MEL.delete_all_material_expressions(m)        # 예전 판(기본 빛) → 같은 자리에서 다시 짬(MI 연결 유지)
+        if "Tint" in [str(n) for n in MEL.get_vector_parameter_names(m)]: return m
+        MEL.delete_all_material_expressions(m)        # 예전 판 → 같은 자리에서 다시 짬(MI 연결 유지)
     else:
         m = AT.create_asset("M_FabCard", SH, unreal.Material, unreal.MaterialFactoryNew())
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -35,13 +35,24 @@ def master():
     t.set_editor_property("parameter_name", "Card"); t.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/DefaultTexture"))
     inv = MEL.create_material_expression(m, unreal.MaterialExpressionOneMinus, -250, 150)
     MEL.connect_material_expressions(t, "A", inv, "")
-    MEL.connect_material_property(t, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    # 메가플랜트 잎 재질은 색을 PVE 값에서 받아서, 따로 찍으면 허옇게(청록) 나오는 나무가 있음
+    # → 색 빼기(Desat 0~1) 후 Tint 곱하기로 나무마다 잎색을 맞춤(megatree.py 의 TINT). 기본은 그대로.
+    ds = MEL.create_material_expression(m, unreal.MaterialExpressionDesaturation, -400, -80)
+    dsa = MEL.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -600, -160)
+    dsa.set_editor_property("parameter_name", "Desat"); dsa.set_editor_property("default_value", 0.0)
+    MEL.connect_material_expressions(t, "RGB", ds, "")
+    MEL.connect_material_expressions(dsa, "", ds, "Fraction")
+    tn_ = MEL.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -400, -220)
+    tn_.set_editor_property("parameter_name", "Tint"); tn_.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
+    col = MEL.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, -80)
+    MEL.connect_material_expressions(ds, "", col, "A"); MEL.connect_material_expressions(tn_, "RGB", col, "B")
+    MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
     MEL.connect_material_property(inv, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     # 뒷면이 까맣게 보이지 않게: 빛이 비치는 잎(TwoSidedFoliage) + 바탕색 일부를 비침색으로
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     ss = MEL.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, 60)
     ss.set_editor_property("const_b", 0.7)
-    MEL.connect_material_expressions(t, "RGB", ss, "A")
+    MEL.connect_material_expressions(col, "", ss, "A")
     MEL.connect_material_property(ss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     r = MEL.create_material_expression(m, unreal.MaterialExpressionConstant, -250, 250); r.set_editor_property("r", 0.85)
     MEL.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
