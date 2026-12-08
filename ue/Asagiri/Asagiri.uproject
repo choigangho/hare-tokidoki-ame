@@ -25,6 +25,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "ProceduralVegetationEditor",
+			"Enabled": true
+		},
+		{
 			"Name": "AIAssistant",
 			"Enabled": false
 		},
