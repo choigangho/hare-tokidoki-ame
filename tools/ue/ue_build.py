@@ -13,6 +13,8 @@ MESHES = ["SM_Terrain", "SM_Paths", "SM_Buildings", "SM_Walls"]
 log = lambda *a: unreal.log("[blockout] " + " ".join(str(x) for x in a))
 
 EAL = unreal.EditorAssetLibrary
+# 시작 맵(L_Blockout)이 열려 있으면 지워지지 않음 → 빈 맵으로 바꾼 뒤 지움
+unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
 for d in (DEST, "/Game/Maps"):
     if EAL.does_directory_exist(d): EAL.delete_directory(d)
     EAL.make_directory(d)
@@ -60,10 +62,22 @@ for m, a in SM.items():
 
 sun = spawn(unreal.DirectionalLight, (0, 0, 10000), (-38, -45, 0), "Sun")   # 남서쪽 오후 해(마을이 북쪽 비탈 → 남쪽을 봄)
 sc = sun.get_component_by_class(unreal.DirectionalLightComponent)
-sc.set_editor_property("intensity", 6.0); sc.set_editor_property("atmosphere_sun_light", True)
-spawn(unreal.SkyAtmosphere, label="SkyAtmosphere")
+sc.set_editor_property("intensity", 6.0); sc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE); sc.set_editor_property("atmosphere_sun_light", True)
+# 포워드 렌더링에서는 SkyAtmosphere 하늘이 그려지지 않고(검은 하늘) 방향광도 하나만 됨
+# → 하늘빛은 엔진 큐브맵(DaylightAmbientCubemap)으로, 하늘 배경은 옛 BP_Sky_Sphere 로
 sky = spawn(unreal.SkyLight, (0, 0, 8000), label="SkyLight")
-skc = sky.get_component_by_class(unreal.SkyLightComponent); skc.set_editor_property("real_time_capture", True)
+skc = sky.get_component_by_class(unreal.SkyLightComponent)
+skc.set_editor_property("real_time_capture", False)
+skc.set_editor_property("source_type", unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
+skc.set_editor_property("cubemap", unreal.load_asset("/Engine/MapTemplates/Sky/DaylightAmbientCubemap"))
+skc.set_editor_property("intensity", 1.5)
+skc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)   # 정적 조명 끔 → 스테이셔너리 하늘빛은 안 먹음(그늘 새까만 원인)
+skc.recapture_sky()
+bp = unreal.EditorAssetLibrary.load_blueprint_class("/Engine/EngineSky/BP_Sky_Sphere")
+if bp:
+    ss = eas.spawn_actor_from_class(bp, unreal.Vector(0, 0, 0)); ss.set_actor_label("SkySphere")
+    try: ss.set_editor_property("directional_light_actor", sun)
+    except Exception as e: log("skysphere sun link skip", e)
 fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="HeightFog")
 fog.get_component_by_class(unreal.ExponentialHeightFogComponent).set_editor_property("fog_density", 0.008)
 pp = spawn(unreal.PostProcessVolume, label="PostProcess"); pp.set_editor_property("unbound", True)
