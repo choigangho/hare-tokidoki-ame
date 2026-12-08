@@ -36,7 +36,7 @@ for b in D["buildings"]:
 for P in D["paths"]:
     if not grade.on_ground(P): continue
     p = np.asarray(P["pts"]); ax.plot(p[:, 0], p[:, 1], color="#fff59d" if P["src"] != "INF" else "#ffcc80", lw=max(0.6, P["w"] * 1.3), alpha=0.8, solid_capstyle="round")
-for w in D.get("retaining", []):
+for w in [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]:
     p = np.asarray(w["pts"]); ax.plot(p[:, 0], p[:, 1], color=WALLC[w["kind"]], lw=1.2 + min(w["h"], 4) * 0.6)
 for a in D.get("approaches", []):
     ax.annotate("", xy=a["b"][:2], xytext=a["a"][:2], arrowprops=dict(arrowstyle="-|>", color="#00e5ff", lw=1.0))
@@ -78,7 +78,7 @@ for k, x in enumerate(SECX):
         P = np.asarray(b["poly"])
         if not b["play"] or not (P[:, 0].min() <= x <= P[:, 0].max()): continue
         yy = P[:, 1]; sx.add_patch(plt.Rectangle((yy.min(), b["z0"]), yy.max() - yy.min(), b["top"] - b["z0"], fc=TYPEC.get((b.get("pad") or {}).get("type"), "#e8a07a"), ec="k", lw=0.4, alpha=0.7))
-    for w in D.get("retaining", []):
+    for w in [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]:
         P = np.asarray(w["pts"])
         for a, b, t, bt in zip(P, P[1:], w["top"], w["bot"]):
             if min(a[0], b[0]) - 0.3 <= x <= max(a[0], b[0]) + 0.3:
