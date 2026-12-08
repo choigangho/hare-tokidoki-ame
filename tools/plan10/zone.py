@@ -10,7 +10,7 @@
 이 파일은 설계 데이터 + 배치. 내보내기·3D 검사·빈 땅 채우기는 world.py.
 """
 import math, json, heapq
-from geo import (W, H, yc, ground, y_at, y_at_s, RAIL_Y, TORII, STAIRS_END, SDIR, EYE,
+from geo import (W, H, yc, ground, y_at, y_at_s, RAIL_Y, shift, TORII, STAIRS_END, SDIR, EYE,
                  obb, sat, in_poly, seg_dist)
 # 참도는 경내 정면으로 곧게(남→북 직선). 도리이를 경내 축(x 113)에 두고, 학교 시선은 옥상 기준(world.py EYE3).
 TORII = (113.0, 187.0); SDIR = (0.0, -1.0)
@@ -34,9 +34,9 @@ def contour(i, name, z, play, full=(0, W), w=2.2, north=True):
 def poly_lane(i, name, kind, w, pts, play=None):
     LN[i] = dict(name=name, kind=kind, w=w, pts=pts, play=play or (min(p[0] for p in pts), max(p[0] for p in pts)))
 
-contour("L26", "등고선 골목 +26 (上の段)", 26, (97, 198))
-contour("L22", "등고선 골목 +22 (中の段)", 22, (100, 214))
-contour("L17", "등고선 골목 +17 (下の段)", 17, (104, 236))
+contour("L26", "등고선 골목 +26 (上の段)", 26, (97, 198), w=1.6)   # 위로 갈수록 옛 길 = 좁음(감천마을 느낌)
+contour("L22", "등고선 골목 +22 (中の段)", 22, (100, 214), w=1.8)
+contour("L17", "등고선 골목 +17 (下の段)", 17, (104, 236), w=2.0)
 contour("L12", "등고선 골목 +12 (線路上の道)", 12, (108, 240), w=2.6)
 contour("L6", "線路下の段 +6 (擁壁 위 뒷골목)", 6.0, (147, 175), full=(144, 178), w=1.6)
 contour("LC", "川沿いの道 (북쪽 둑)", 1.5, (112, 198), w=2.6)
@@ -98,7 +98,7 @@ poly_lane("SQ", "駅前広場", "plaza", 7.0, [(242, 101.5, 6.0), (256, 102.5, 6
 poly_lane("L5", "横丁 (상점길→철도 밑 굴)", "lane", 2.0, [(229, 95.5, 3.5), (216, 98.8, 4.6), (203, 100.4, 5.0), (198, 100.0, 5.0)], play=(199, 229))
 poly_lane("GAKKO", "学校坂 (돌계단 섞인 비탈길)", "stair", 4.0, [(205, y_at_s(205, 2) - 2.0, 2.0), (209.5, 69.5, 4.8), (214, 65, 7.6)])
 poly_lane("TAKE", "竹林の石段", "stair", 1.8, [(146, y_at_s(146, 2), 2.0), (149, y_at_s(149, 6), 6.0), (157, 58, 9.0), (165, 49, 12.0)])
-poly_lane("URA", "裏参道 (서쪽 흙길)", "stair", 1.6, [(97, y_at(97, 26), 26.0), (94.5, 182, 28.5), (93, 192, 31.0)], play=(93, 97))  # x 가 한쪽으로만 줄어야 URA@93 = 꼭대기
+poly_lane("URA", "裏参道 (서쪽 흙길)", "stair", 1.6, [(97, y_at(97, 26), 26.0), (94.5, 182 + shift(94.5, 28.5), 28.5), (93, 192, 31.0)], play=(93, 97))  # x 가 한쪽으로만 줄어야 URA@93 = 꼭대기
 
 # ------------------------------------------------------------ 2. 학교 노드·가상 노드
 SCHOOL = {  # 노드 -> (x, y, z)
@@ -134,9 +134,9 @@ con("S8", "stair", ("LC", 160), ("L6", 163), "階段路地 S8 (개울 → 擁壁
 # 철도 건너기
 con("X1", "bridge", ("LC", 113), ("L12", 111), "X1 跨線橋 (녹슨 철계단 육교)", 1.6)
 con("X2", "tunnel", ("L6", 154), ("L12", 154), "X2 ガード下 (높이 1.9 m 굴 → 흙 속 계단)", 2.0,
-    mid=[(154, 110.0, 6.0), (154, 116.0, 6.2), (156.5, 117.5, 7.6), (156.5, 122.2, 11.0)])
+    mid=[(154, 110.0, 6.0), (154, 116.0, 6.2), (156.5, 116.3, 7.6), (156.5, 122.2 + shift(156.5, 12), 11.0)])
 con("X4", "tunnel", ("L5", 203), ("L12", 213), "X4 ねずみ穴 (높이 1.5 m 굴 → 선로 둑 속 꺾인 계단)", 1.4,
-    mid=[(203, 107.0, 5.0), (203, 113.5, 5.3), (205, 115.0, 6.4), (211, 115.6, 10.4)])
+    mid=[(203, 107.0, 5.0), (203, 113.5, 5.3), (205, 115.0, 6.4), (211, 115.6 + shift(211, 12), 10.4)])
 con("X5", "station", ("SQ", 246), ("L12", 240), "X5 朝霧駅 자유통로 (南口 → 선로 위 → 北口)", 3.0)
 # 개울 건너기·광장
 con("B1", "bridge", ("LC", 130), ("K", 130), "B1 石橋", 2.4)
@@ -171,7 +171,35 @@ BLD = []     # 특별 건물: id, name, poly, z0, top, floors, role
 def bld(i, name, c, w, d, z0, floors, role="through", ang=0.0, top=None, fh=2.9):
     u = (math.cos(ang), math.sin(ang))
     BLD.append(dict(id=i, name=name, poly=obb(c, u, w, d), c=c, z0=z0, floors=floors, top=top if top is not None else z0 + floors * fh + 0.6, role=role))
+def edge_line(l, x0, x1, pad, up=True):
+    """골목 l 을 따라 [x0,x1] 구간의 곧은 벽선(앞면). 골목이 그 선을 넘지 않게 pad 만큼 띄움. up=True 면 골목 북쪽(위)에 붙는 면."""
+    y0, y1 = Y(l, x0), Y(l, x1); dev = 0.0
+    for k in range(1, 8):
+        x = x0 + (x1 - x0) * k / 8; yl = y0 + (y1 - y0) * k / 8; d = Y(l, x) - yl
+        dev = max(dev, d if up else -d)
+    o = (dev + pad) * (1 if up else -1)
+    return (x0, y0 + o), (x1, y1 + o)
+def bld_between(i, name, x0, x1, la, lb, pa, pb, z0, floors, role="through", top=None, fh=2.9, depth=None):
+    """아래 골목 la 와 위 골목 lb 사이에 끼운 건물(pa·pb = 골목 중심선에서 벽까지).
+    앞·뒷면이 각 골목과 나란한 사각형 → 능선·골짜기로 휜 골목에 맞춰 앉음. depth 가 있으면 앞면에서 그만큼만."""
+    (ax, ay), (bx, by) = edge_line(la, x0, x1, pa, up=True)
+    if lb is not None:
+        (cx0, cy0), (cx1, cy1) = edge_line(lb, x0, x1, pb, up=False)
+    else:
+        cy0, cy1 = ay + depth, by + depth
+    if depth: cy0, cy1 = min(cy0, ay + depth), min(cy1, by + depth)
+    poly = [(x0, ay), (x1, by), (x1, cy1), (x0, cy0)]
+    c = (sum(q[0] for q in poly) / 4, sum(q[1] for q in poly) / 4)
+    BLD.append(dict(id=i, name=name, poly=[tuple(round(v, 2) for v in q) for q in poly], c=c, z0=z0, floors=floors,
+                    top=top if top is not None else z0 + floors * fh + 0.6, role=role))
 def rect(x0, y0, x1, y1): return ((x0 + x1) / 2, (y0 + y1) / 2), x1 - x0, y1 - y0
+# 굽은 골목 사이에 끼운 건물: 구간 [x0,x1] 에서 아래 골목의 가장 북쪽 / 위 골목의 가장 남쪽을 씀(능선·골짜기로 골목이 휘어도 안 겹침)
+def ymax(l, x0, x1): return max(Y(l, x0 + (x1 - x0) * k / 8) for k in range(9))
+def ymin(l, x0, x1): return min(Y(l, x0 + (x1 - x0) * k / 8) for k in range(9))
+# 손으로 찍은 스팟 안 좌표는 스팟 하나를 통째로(굳은 채) 등고선 밀림만큼 옮김
+def SBp(x, y, z): return (x, y + SB_D, z)
+def SCp(x, y, z): return (x, y + SC_D, z)
+SB_D, SC_D = shift(114.0, 18.0), shift(145.0, 18.5)
 def R2(p): return tuple(round(v, 2) for v in p)
 
 # --- M1 霧屋辻 (메인): 暗渠(지하) · 광장 밑 반지하 가게 · 광장 · 비탈 상점길 · 横丁 · 喫茶 뒷계단 · 남의 마당 지름길
@@ -192,27 +220,25 @@ xp("M1_yard", "shortcut", "남의 마당 지름길: 横丁 → 勝手口 옆 →
 
 # --- M2 ねずみ穴 (메인): ねずみ穴(굴+지하 계단) · L12 · T2 아파트 관통(위로 T3 旧旅館이 겹침) · S2 계단 · 지붕 건너 사다리
 y12, y17 = Y("L12", 189), Y("L17", 189)
-c, w_, d_ = rect(186.2, y12 + 1.7, 191.8, y17 - 1.5)
-bld("H_M2", "物干し台の家 (지붕 = +17 골목 높이)", c, w_, d_, 12.0, 2, role="roofwalk")
+bld_between("H_M2", "物干し台の家 (지붕 = +17 골목 높이)", 186.2, 191.8, "L12", "L17", 1.7, 1.5, 12.0, 2, role="roofwalk")
 xp("M2_roof", "shortcut", "지붕 지름길: +17 골목 → 物干し台 지붕 → 녹슨 사다리 → +12",
    [(189, y17 - 1.2, 17.0), (189, y17 - 2.4, 17.9), (189, y12 + 2.6, 17.9), (189, y12 + 1.4, 12.0)], ("L17", 189), ("L12", 189), "M2",
    w=0.8, how="roof_ladder", host="H_M2")
 
 # --- SB 防空壕の家 (메인): 防空壕(굴·지하 계단·막다른 창고) · 空き家 관통(지하 뚜껑문 → 防空壕) · 무너진 석축 기어오르기
-VNODE["SB:hall"] = (114.0, 147.5, 17.4)
-VNODE["SB:kura"] = (109.5, 148.6, 17.4)
+VNODE["SB:hall"] = SBp(114.0, 147.5, 17.4)
+VNODE["SB:kura"] = SBp(109.5, 148.6, 17.4)
 y22b = Y("L22", 113); y26b = Y("L26", 116)
 VNODE["SB:t9_1f"] = R2((113.5, y22b + 5.0, 22.0))
 VNODE["SB:t9_2f"] = R2((116.0, y22b + 10.65, 24.9))
 xp("U3a", "tunnel", "防空壕 입구: +17 골목 석축의 철문 → 굴 → 갈림방",
-   [(112, Y("L17", 112) + 1.2, 17.0), (112.5, 144.0, 17.0), VNODE["SB:hall"]], ("L17", 112), ("@SB:hall", 0), "SB", w=1.6)
+   [(112, Y("L17", 112) + 1.2, 17.0), SBp(112.5, 144.0, 17.0), VNODE["SB:hall"]], ("L17", 112), ("@SB:hall", 0), "SB", w=1.6)
 xp("U3b", "ustair", "防空壕 계단굴: 갈림방 → 흙 속 계단 → +22 골목 맨홀형 출구",
-   [VNODE["SB:hall"], (117.5, 151.0, 19.4), (119.5, Y("L22", 119.5) - 3.0, 21.4), (120, Y("L22", 120) - 1.2, 22.0)], ("@SB:hall", 0), ("L22", 120), "SB", w=1.4)
+   [VNODE["SB:hall"], SBp(117.5, 151.0, 19.4), (119.5, Y("L22", 119.5) - 3.0, 21.4), (120, Y("L22", 120) - 1.2, 22.0)], ("@SB:hall", 0), ("L22", 120), "SB", w=1.4)
 xp("SB_kura", "tunnel", "가지굴 끝 天文部·写真部 옛 창고 (막다른 방)", [VNODE["SB:hall"], VNODE["SB:kura"]], ("@SB:hall", 0), ("@SB:kura", 0), "SB", w=1.4)
-c, w_, d_ = rect(109.4, y22b + 1.3, 118.6, y22b + 10.6)
-bld("T9", "空き家 (빈 2층집: 지하 뚜껑문이 防空壕로)", c, w_, d_, 22.0, 2)
+bld_between("T9", "空き家 (빈 2층집: 지하 뚜껑문이 防空壕로)", 109.4, 118.6, "L22", "L26", 1.3, 1.5, 22.0, 2, depth=9.15)
 xp("SB_cellar", "ustair", "空き家 지하 뚜껑문 → 좁은 계단 → 防空壕 갈림방 (L22 밑을 지남)",
-   [VNODE["SB:t9_1f"], (117.0, y22b + 4.5, 19.4), (113.5, y22b - 1.0, 19.2), (113.6, 151.0, 18.4), VNODE["SB:hall"]], ("@SB:t9_1f", 0), ("@SB:hall", 0), "SB",
+   [VNODE["SB:t9_1f"], (117.0, y22b + 4.5, 19.4), (113.5, y22b - 1.0, 19.2), SBp(113.6, 151.0, 18.4), VNODE["SB:hall"]], ("@SB:t9_1f", 0), ("@SB:hall", 0), "SB",
    w=0.9, host="T9")
 xp("SB_t9a", "indoor", "空き家: +22 현관 → 1F 복도", [(113, y22b + 1.2, 22.0), VNODE["SB:t9_1f"]], ("L22", 113), ("@SB:t9_1f", 0), "SB", host="T9")
 xp("SB_t9b", "indoor", "空き家: 1F 복도 → 계단 → 2F 뒷문", [VNODE["SB:t9_1f"], (116.0, y22b + 5.0, 22.0), (116.0, y22b + 9.6, 24.9), VNODE["SB:t9_2f"]], ("@SB:t9_1f", 0), ("@SB:t9_2f", 0), "SB", host="T9")
@@ -233,20 +259,19 @@ xp("SA_ladder", "shortcut", "비상 사다리: +6 골목 끝 → 擁壁 3.5 m �
    ("L6", 175), ("LC", 177), "SA", w=0.7, how="ladder_down")
 
 # --- SC 参道下の隧道 (옆길): 참배 돌계단 · 茶屋 관통(+17 → 계단 → 돌계단 중간으로 나감) · 돌계단 밑 隧道 + 지하 계단 · 석축 틈 기어오르기
-VNODE["SC:mid"] = (141.0, 148.0, 18.0)
-VNODE["SC:2f"] = (145.3, 150.8, 19.9)
-VNODE["SC:east"] = (152.0, 152.2, 17.0)
+VNODE["SC:mid"] = SCp(141.0, 148.0, 18.0)
+VNODE["SC:2f"] = SCp(145.3, 150.8, 19.9)
+VNODE["SC:east"] = SCp(152.0, 152.2, 17.0)
 y17c = Y("L17", 140)
-c, w_, d_ = rect(135.5, y17c + 1.2, 145.6, 152.3)
-bld("T10", "参道茶屋 甘味処 (돌계단에 붙은 2층 찻집)", c, w_, d_, 17.0, 2)
-xp("SC_tea1", "indoor", "茶屋 1F: +17 골목 문 → 가게 → 계단참(隧道 갈림)", [(140, y17c + 1.2, 17.0), (140, 145.5, 17.0), VNODE["SC:mid"]], ("L17", 140), ("@SC:mid", 0), "SC", host="T10")
-xp("SC_tea2", "indoor", "茶屋 계단 → 2F 다다미방(발코니 쪽)", [VNODE["SC:mid"], (141, 150.8, 19.9), VNODE["SC:2f"]], ("@SC:mid", 0), ("@SC:2f", 0), "SC", host="T10")
-xp("SC_tea3", "indoor", "茶屋 2F 복도 → 뒷문 → +22 골목", [VNODE["SC:2f"], (143.0, 151.8, 19.9), (143.0, Y("L22", 143) - 2.5, 22.0), (143.0, Y("L22", 143) - 1.2, 22.0)],
+bld_between("T10", "参道茶屋 甘味処 (돌계단에 붙은 2층 찻집)", 135.5, 145.6, "L17", None, 1.2, 0, 17.0, 2, depth=152.3 + SC_D - Y("L17", 140.5) - 1.2)
+xp("SC_tea1", "indoor", "茶屋 1F: +17 골목 문 → 가게 → 계단참(隧道 갈림)", [(140, y17c + 1.2, 17.0), SCp(140, 145.5, 17.0), VNODE["SC:mid"]], ("L17", 140), ("@SC:mid", 0), "SC", host="T10")
+xp("SC_tea2", "indoor", "茶屋 계단 → 2F 다다미방(발코니 쪽)", [VNODE["SC:mid"], SCp(141, 150.8, 19.9), VNODE["SC:2f"]], ("@SC:mid", 0), ("@SC:2f", 0), "SC", host="T10")
+xp("SC_tea3", "indoor", "茶屋 2F 복도 → 뒷문 → +22 골목", [VNODE["SC:2f"], SCp(143.0, 151.8, 19.9), (143.0, Y("L22", 143) - 2.5, 22.0), (143.0, Y("L22", 143) - 1.2, 22.0)],
    ("@SC:2f", 0), ("L22", 143), "SC", host="T10")
-xp("SC_tunnel", "ustair", "参道下の隧道: 茶屋 계단참 → 계단 내려가 → 돌계단 밑 아치 굴", [VNODE["SC:mid"], (142.3, 149.6, 17.0), (144.0, 151.6, 17.0), VNODE["SC:east"]],
+xp("SC_tunnel", "ustair", "参道下の隧道: 茶屋 계단참 → 계단 내려가 → 돌계단 밑 아치 굴", [VNODE["SC:mid"], SCp(142.3, 149.6, 17.0), SCp(144.0, 151.6, 17.0), VNODE["SC:east"]],
    ("@SC:mid", 0), ("@SC:east", 0), "SC", w=1.4, host="T10")
-xp("SC_ust", "ustair", "隧道 동쪽 → 흙 속 계단 → +22 골목", [VNODE["SC:east"], (158, 153.6, 20.0), (161, Y("L22", 161) - 1.2, 22.0)], ("@SC:east", 0), ("L22", 161), "SC", w=1.3)
-xp("SC_climb", "shortcut", "홈통·석축 타고 茶屋 2F 발코니로 (+17 → 2F)", [(148.5, Y("L17", 148.5) + 1.2, 17.0), (147.2, 147.5, 18.6), (146.2, 150.8, 19.9), VNODE["SC:2f"]],
+xp("SC_ust", "ustair", "隧道 동쪽 → 흙 속 계단 → +22 골목", [VNODE["SC:east"], SCp(158, 153.6, 20.0), (161, Y("L22", 161) - 1.2, 22.0)], ("@SC:east", 0), ("L22", 161), "SC", w=1.3)
+xp("SC_climb", "shortcut", "홈통·석축 타고 茶屋 2F 발코니로 (+17 → 2F)", [(148.5, Y("L17", 148.5) + 1.2, 17.0), SCp(147.2, 147.5, 18.6), SCp(146.2, 150.8, 19.9), VNODE["SC:2f"]],
    ("L17", 148.5), ("@SC:2f", 0), "SC", w=0.8, how="drainpipe_balcony", host="T10")
 
 # --- SD 写真館裏の下宿 (옆길): 旧街道 · 돌계단 · 下宿屋 관통 · 지하 뚜껑문 → 학교 보일러실 굴 · 펜스 틈 → 보건실 창
@@ -265,9 +290,8 @@ xp("SD_window", "shortcut", "펜스 틈 → 뒤뜰 → 보건실 창 넘어 特1
 
 # 관통 CN 건물(일반)
 def _tb(cid, name, x, la, lb, w=9.0, floors=None):
-    ya, yb = Y(la, x) + LN[la]["w"] / 2 + 0.3, Y(lb, x) - LN[lb]["w"] / 2 - 0.3
-    c, w_, d_ = rect(x - w / 2, ya, x + w / 2, yb); za = LN[la]["z"]
-    bld(cid, name, c, w_, d_, za, floors or max(2, round((LN[lb]["z"] - za) / 2.9) + 1))
+    za = LN[la]["z"]
+    bld_between(cid, name, x - w / 2, x + w / 2, la, lb, LN[la]["w"] / 2 + 0.3, LN[lb]["w"] / 2 + 0.3, za, floors or max(2, round((LN[lb]["z"] - za) / 2.9) + 1))
 _tb("T2", "坂の上アパート (3층, 共用階段)", 198, "L12", "L17", 9.0, 3)
 _tb("T3", "旧旅館 (はなれ廊下)", 195, "L17", "L22", 10.0, 2)
 _tb("T4", "古書と珈琲 二階", 160, "L22", "L26", 8.5, 2)
@@ -279,8 +303,7 @@ for _i, _n, _x, _y, _w, _d, _z, _f in [("SCH_TOKU", "特別教室棟 (1962, 3F)"
     _c, _ww, _dd = rect(_x, _y, _x + _w, _y + _d); bld(_i, _n, _c, _ww, _dd, _z - 3.4 if _i == "SCH_TOKU" else _z, _f + (1 if _i == "SCH_TOKU" else 0), role="school", fh=3.4)
 # 지붕 타기(스팟 밖 지름길): +22 골목 끝 → 평지붕 창고 지붕 → 사다리 → +17
 _y17, _y22 = Y("L17", 216), Y("L22", 216)
-c, w_, d_ = rect(212.5, _y17 + 1.5, 219.5, _y22 - 1.6)
-bld("H_ROOF", "평지붕 창고 (지붕 = +22 골목 0.8 m 아래)", c, w_, d_, 17.0, 1, role="roofwalk", top=21.2)
+bld_between("H_ROOF", "평지붕 창고 (지붕 = +22 골목 0.8 m 아래)", 212.5, 219.5, "L17", "L22", 1.5, 1.6, 17.0, 1, role="roofwalk", top=21.2)
 xp("R_roof", "shortcut", "R 지붕 타기: +22 골목 끝 → 창고 평지붕 → 녹슨 사다리 → +17",
    [(214, Y("L22", 214) - 1.2, 22.0), (214.8, _y22 - 2.4, 21.2), (216.5, _y17 + 3.0, 21.2), (217.5, _y17 + 1.4, 17.0), (219, Y("L17", 219) + 1.2, 17.0)],
    ("L22", 214), ("L17", 219), None, w=0.9, how="roof_walk", host="H_ROOF")

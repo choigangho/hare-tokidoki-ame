@@ -17,7 +17,10 @@ python3 world.py ../../docs/design/v10/world_v10.json   # 3D 검사 + 빈 땅 �
 python3 draw_zone.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/zone_v10.png ../../docs/design/v10/spots_v10.png
 python3 draw_finish.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/finish_v10.png ../../docs/design/v10/roji_v10.png
 python3 school_elev.py
+python3 draw_grade.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/grade_v10.png   # 조성(단·옹벽) 그림
 ```
+
+> 2026-12-09: 지형에 능선·골짜기가 들어가고 조성 단계(`grade.py`)가 생김 → 집 수·路地 수 등 아래 숫자 일부가 바뀜. 최신 숫자는 `TERRAIN_FIT_v10.md` 0-1절과 `world_v10.json` 의 `checks`.
 
 - `zone.py` = 손으로 정한 설계(길 `LN`, 잇는 것 `CN`, 스팟 3D 길 `XP`, 특별 건물 `BLD`, 스팟 `SPOTS`, 메인 동선 `MAIN_WAY`, 막다른 길 `ENDS`) + 집 배치.
 - `world.py` = 평평한 목록으로 펴기(paths / buildings / walls / fills / nodes / edges) + 3D 검사.
