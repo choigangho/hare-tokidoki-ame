@@ -320,6 +320,72 @@ def make_walls():
                 elif not free: run = []
     return out
 
+# ------------------------------------------------------------ 4c. 복합 스팟 시선 열기
+def _spot_samples(sid):
+    s = Z.SPOTS[sid]; c = np.asarray(s["c"]); out = []
+    PWm = {p["id"]: p for p in PATHS}
+    for m in dict.fromkeys(s["members"] + [p["id"] for p in PATHS if p.get("spot") == sid]):
+        P_ = PWm.get(m)
+        if not P_ or P_["kind"] in ("tunnel", "ustair", "indoor", "through"): continue
+        for a, b in zip(P_["pts"], P_["pts"][1:]):
+            a = np.asarray(a, float); b = np.asarray(b, float); n = max(1, int(np.hypot(*(b[:2] - a[:2])) / 2.0))
+            for k in range(n):
+                q = a + (b - a) * k / n
+                if np.hypot(*(q[:2] - c)) <= s["r"]: out.append((m, q))
+    return out
+
+
+def _blockers(samples, eye=1.5):
+    """다른 층 길끼리(2.5 m 넘게 높이 차, 14 m 안) 서로 보이는 쌍과 3D 로 가리는 집."""
+    from collections import Counter
+    vis, tot, who = 0, 0, Counter()
+    polys = [(b, Path(b["poly"])) for b in BUILD]
+    for i, (m, q) in enumerate(samples):
+        for m2, q2 in samples[i + 1:]:
+            if m2 == m or abs(q2[2] - q[2]) < 2.5 or math.dist(q[:2], q2[:2]) > 14: continue
+            tot += 1; hit = []
+            n = int(math.dist(q[:2], q2[:2]) / 0.5) + 1
+            for t in range(1, n):
+                x = q + (q2 - q) * t / n; zl = x[2] + eye
+                for b, pb in polys:
+                    if b["top"] > zl and pb.contains_point(x[:2]) and b not in hit: hit.append(b)
+            if not hit: vis += 1
+            elif len(hit) == 1: who[hit[0]["id"]] += 1
+    return vis, tot, who
+
+
+AKICHI = []
+def open_spot_views(per_spot=2):
+    """복합 스팟: 서로 다른 층 길이 서로 보여야 '겹침'이 읽힘(위 골목에서 아래 굴 입구·관통 건물 뒷문이 보이고, 아래에서 위 난간이 보임).
+    혼자서 시선을 가장 많이 막는 일반 집을 ① 단층(平屋)으로 낮춰 보고, 모자라면 ② 헐린 빈집 자리 空き地(텃밭·빨래터·평상)로.
+    효과(보이는 쌍 +2 이상)가 없으면 되돌림. 스팟마다 최대 per_spot 채."""
+    BW = {b["id"]: b for b in BUILD}; log = {}
+    for sid in Z.SPOTS:
+        S_ = _spot_samples(sid)
+        v0, t0, who = _blockers(S_)
+        done = []; vcur = v0
+        for bid, cnt in who.most_common(4):
+            b = BW.get(bid)
+            if b is None or len(done) >= per_spot or cnt < 3: continue
+            if b["src"] != "LOT" or (b.get("role") or "").startswith("hang") or b not in BUILD: continue
+            keep = dict(floors=b["floors"], top=b["top"])
+            if b["floors"] > 1:
+                b["floors"] = 1; b["top"] = R(b["z0"] + 2.9 + 0.8)
+                v1, _, _ = _blockers(S_)
+                if v1 - vcur >= 2: b["spot_view"] = f"平屋로 낮춤({sid})"; done.append((bid, v1 - vcur, "平屋")); vcur = v1; continue
+                b.update(keep)
+            BUILD.remove(b)
+            v1, _, _ = _blockers(S_)
+            if v1 - vcur >= 2:
+                AKICHI.append(dict(id=bid, spot=sid, poly=[RP(p) for p in b["poly"]], z=R(b["z0"]),
+                                   what=("텃밭과 빨래 장대", "평상과 화분", "헐린 집 기초만 남은 빈터")[len(AKICHI) % 3]))
+                done.append((bid, v1 - vcur, "空き地")); vcur = v1
+            else:
+                BUILD.append(b)
+        log[sid] = dict(views_before=f"{v0}/{t0}", views_after=f"{vcur}/{t0}", changed=done)
+    return log
+
+
 # ------------------------------------------------------------ 5. 모으기
 def build_all():
     for q in Z.LOTS:
@@ -330,6 +396,7 @@ def build_all():
     n_pocket = place_pockets()
     grade.pads(BUILD, PATHS)             # 조성: 필지 단 높이(집이 비탈에 묻히지 않게) — TERRAIN_FIT_v10.md
     capped, dropped = apply_sightline_cap()
+    spot_open = open_spot_views()
     for n, p in [*Z.VNODE.items(), *Z.SCHOOL.items()]: NODES_ALL[n] = RP(p)
     for lane, xs in Z.JX.items():
         for x in xs: NODES_ALL[Z.node(lane, x)] = RP(Z.lane_pt(lane, x))
@@ -370,7 +437,7 @@ def build_all():
     checks = dict(informal=inf_stats, sightline_blockers=sight, sightline_capped=capped, sightline_dropped=dropped, detour=det, route_share_top=share, route_pairs=npair, V=rep["V"], E=rep["E"], comps=rep["comps"], loops=rep["loops"], uncovered_ends=rep["uncovered"],
                   cross_conflicts=cb, cross_ok_overpass=len(cok), building_conflicts=bb, slope_flags=sl, under_cover=cov,
                   inside_m2=inside_n, free_m2_before_fill=free_after, pockets_added=n_pocket,
-                  fit=FIT, houses_play=sum(1 for b in BUILD if b["play"] and b["src"] == "LOT"), houses_back=sum(1 for b in BUILD if not b["play"]))
+                  fit=FIT, spot_views=spot_open, houses_play=sum(1 for b in BUILD if b["play"] and b["src"] == "LOT"), houses_back=sum(1 for b in BUILD if not b["play"]))
     def path_out(P_):
         d = {k: v for k, v in P_.items() if k not in ("pts",)}
         d["pts"] = [RP(p) for p in P_["pts"]]
@@ -388,7 +455,7 @@ def build_all():
         buildings=[dict(id=b["id"], src=b["src"], name=b["name"], poly=[RP(p) for p in b["poly"]], z0=R(b["z0"]), top=R(b["top"]), floors=b["floors"],
                         role=b["role"], play=bool(b["play"]), access=b.get("access"), **({"pad": b["pad"]} if b.get("pad") else {}),
                         **({"contact": b["contact"]} if b.get("contact") else {})) for b in BUILD],
-        walls=walls, fills=fills, retaining=RET, approaches=APP, foundations=GR.foundations, drains=GR.drains, outfalls=GR.outfalls, guards=GR.guards, spots=spots,
+        walls=walls, fills=fills, akichi=AKICHI, retaining=RET, approaches=APP, foundations=GR.foundations, drains=GR.drains, outfalls=GR.outfalls, guards=GR.guards, tunnels=GR.tunnels, climbs=GR.climbs, spots=spots,
         main_route=dict(waypoints=Z.MAIN_WAY, steps=[[u, v, e] for u, v, k, n, e in rep["main_path"]], length_m=rep["main_len"]),
         ends={f"{a}:{b}": v for (a, b), v in Z.ENDS.items()}, blocks=[dict(at=list(p), what=w) for p, w in Z.EXTRA_BLOCK],
         finish=FIN, checks=checks)
