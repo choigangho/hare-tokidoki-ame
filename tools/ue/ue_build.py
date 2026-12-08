@@ -9,7 +9,7 @@ PROJ = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 IMP = os.path.join(PROJ, "Import")
 DEST = "/Game/Blockout"
 MAP = "/Game/Maps/L_Blockout"
-MESHES = ["SM_Terrain", "SM_Paths", "SM_Buildings", "SM_Walls"]
+MESHES = ["SM_Terrain", "SM_Paths", "SM_Buildings", "SM_Walls", "SM_Houses"]
 log = lambda *a: unreal.log("[blockout] " + " ".join(str(x) for x in a))
 
 EAL = unreal.EditorAssetLibrary
@@ -41,8 +41,8 @@ for m in MESHES:
     if not a: log("IMPORT FAIL", m); continue
     bs = a.get_editor_property("body_setup")
     if bs: bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-    if m == "SM_Terrain":   # 50만 삼각형: Nanite 로
-        ns = a.get_editor_property("nanite_settings"); ns.enabled = True; a.set_editor_property("nanite_settings", ns)
+    ns = a.get_editor_property("nanite_settings")   # 포워드 렌더링에선 나니트가 대체 메시(단순화)로만 보임 → 지형만 나니트
+    ns.enabled = (m == "SM_Terrain"); a.set_editor_property("nanite_settings", ns)
     EAL.save_loaded_asset(a)
     bb = a.get_bounding_box()
     log("mesh", m, "bounds min", bb.min, "max", bb.max)

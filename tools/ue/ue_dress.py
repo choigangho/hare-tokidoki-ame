@@ -8,8 +8,9 @@
 import os, unreal
 
 H = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(H, "ue_import_fab.py")).read().split("# ---------------------------------------------------------------- 3.")[0]
-exec(compile(src, "ue_import_fab.py", "exec"), {"__file__": os.path.join(H, "ue_import_fab.py"), "__name__": "__main__"})
+if not os.environ.get("DRESS_SKIP_IMPORT"):    # 라이브 수정 때는 Fab 다시 가져오기 생략
+    src = open(os.path.join(H, "ue_import_fab.py")).read().split("# ---------------------------------------------------------------- 3.")[0]
+    exec(compile(src, "ue_import_fab.py", "exec"), {"__file__": os.path.join(H, "ue_import_fab.py"), "__name__": "__main__"})
 
 EAL = unreal.EditorAssetLibrary
 log = lambda *a: unreal.log("[dress] " + " ".join(str(x) for x in a))
@@ -23,6 +24,7 @@ DRESS = {
     "ishidan_moss": "Japanese_Mossy_Stone_Wall",
     "W_block_wall": "Concrete_Block_Wall", "W_low_wall": "Concrete_Block_Wall", "W_ishigaki": "Japanese_Mossy_Stone_Wall",
     "W_itabei": "Wood_Planks", "roji": "Concrete_Floor", "school_bridge": "Concrete_Floor",
+    "H_wall_mortar": "Cracked_Wall_Plaster", "H_wall_wood": "Wood_Planks", "H_found": "Concrete_Floor", "H_parapet": "Concrete_Floor",
     "B_house": "Cracked_Wall_Plaster", "B_small": "Wood_Planks", "B_special": "Cracked_Wall_Plaster", "B_school": "Cracked_Wall_Plaster",
 }
 MI = {}
@@ -31,7 +33,7 @@ for p in EAL.list_assets("/Game/Fab", recursive=True, include_folder=False):
     if isinstance(a, unreal.MaterialInterface): MI[p.split("/")[3]] = a
 log("fab materials", sorted(MI))
 
-for m in ("SM_Terrain", "SM_Paths", "SM_Buildings", "SM_Walls"):
+for m in os.environ.get("DRESS_MESHES", "SM_Terrain,SM_Paths,SM_Buildings,SM_Walls,SM_Houses").split(","):
     mesh = None
     for p in EAL.list_assets("/Game/Blockout/" + m, recursive=True):
         a = EAL.load_asset(p)
