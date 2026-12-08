@@ -142,7 +142,7 @@ class Grid:
         if gx.size == 0: return
         m = Path(P).contains_points(np.stack([gx.ravel(), gy.ravel()], 1)).reshape(gx.shape)
         s.H[sl][m] = z; s.kind[sl][m] = kind
-    def path_set(s, pts, w, pad=0.0, kind=3, owner=-1, blend=True):
+    def path_set(s, pts, w, pad=0.0, kind=3, owner=-1, blend=True, skip_bld=False):
         pts = np.asarray(pts, float); hw = w / 2 + pad
         for a, b in zip(pts, pts[1:]):
             sl = s.win(np.minimum(a[:2], b[:2]), np.maximum(a[:2], b[:2]), hw + S)
@@ -158,12 +158,21 @@ class Grid:
                 f = ((dist - hw) / BLEND)[mb]; f = f * f * (3 - 2 * f)
                 s.H[sl][mb] = zp[mb] + (s.H[sl][mb] - zp[mb]) * f
             m = dist <= hw
+            if skip_bld: m &= ~s.bmask[sl]          # 지붕 위를 지나는 비공식 길: 집 안 땅은 건드리지 않음
             s.H[sl][m] = zp[m]; s.kind[sl][m] = kind; s.owner[sl][m] = owner
     def disc(s, c, r, z, kind=4):
         sl = s.win((c[0], c[1]), (c[0], c[1]), r + S)
         px, py = s.GX[sl], s.GY[sl]
         m = np.hypot(px - c[0], py - c[1]) <= r
         s.H[sl][m] = z; s.kind[sl][m] = kind
+    def sample(s, X, Y, arr=None):
+        """배열 X, Y 위치의 가장 가까운 격자 값(기본 H)."""
+        A = s.H if arr is None else arr
+        i = np.clip(np.round((np.asarray(X) - s.x0) / S).astype(int), 0, len(s.xs) - 1)
+        j = np.clip(np.round((np.asarray(Y) - s.y0) / S).astype(int), 0, len(s.ys) - 1)
+        return A[j, i]
+    def in_bld(s, x, y):
+        return bool(s.sample(x, y, s.bmask))
     def at(s, x, y):
         i = int(round((x - s.x0) / S)); j = int(round((y - s.y0) / S))
         i = min(max(i, 0), len(s.xs) - 1); j = min(max(j, 0), len(s.ys) - 1)
@@ -189,6 +198,11 @@ def build_grid(boundary, buildings, paths, fills):
     """자연 → 채움 → 단 → 길 → 갈림길 평판 순으로 덮어쓴 높이 격자(벽 띠 낮추기 전)."""
     G = Grid(*_bbox(boundary))
     G.fill_z = []
+    G.bmask = np.zeros(G.H.shape, bool)          # 건물 바닥(지붕 길 판정·비공식 길 찍기용)
+    for b in buildings:
+        Pb = np.asarray(b["poly"], float); sl = G.win(Pb.min(0), Pb.max(0))
+        px, py = G.GX[sl], G.GY[sl]
+        if px.size: G.bmask[sl] |= Path(Pb).contains_points(np.stack([px.ravel(), py.ravel()], 1)).reshape(px.shape)
     pads_ = [b for b in buildings if b.get("pad") and b["pad"]["type"] != "F"]
     cents = np.array([np.mean(b["poly"], 0) for b in pads_]) if pads_ else np.zeros((0, 2))
     for f in fills:
@@ -213,13 +227,39 @@ def build_grid(boundary, buildings, paths, fills):
     order = sorted([P for P in paths if on_ground(P)], key=lambda P: (P["src"] != "INF", P["w"]))
     G.order = {P["id"]: k for k, P in enumerate(order)}
     for k, P in enumerate(order):
-        G.path_set(P["pts"], P["w"], 0.0 if P["src"] == "INF" else 0.15, owner=k, blend=P["kind"] not in STAIRS)
+        G.path_set(P["pts"], P["w"], 0.0 if P["src"] == "INF" else 0.15, owner=k, blend=P["kind"] not in STAIRS, skip_bld=P["src"] == "INF")
     # 갈림길 평판: 공식 길 끝점(노드) 둘레를 그 높이로 → 두 길이 같은 판에서 갈라짐
     for P in order:
         if P["src"] == "INF": continue
         for e in (P["pts"][0], P["pts"][-1]):
             G.disc(e, min(P["w"] / 2 + 0.3, 1.6), e[2])
+    # _snap_strips(G)   # 시험: 집 앞 좁은 띠를 길 높이로 → 맨땅은 줄지만 벽 없는 단차가 늘어 꺼 둠(2026-12-09)
     return G
+
+
+def _shift(A, dj, di, fill):
+    out = np.full_like(A, fill)
+    H, W = A.shape
+    out[max(dj, 0):H + min(dj, 0), max(di, 0):W + min(di, 0)] = A[max(-dj, 0):H + min(-dj, 0), max(-di, 0):W + min(-di, 0)]
+    return out
+
+
+def _snap_strips(G, r=2):
+    """집 벽과 길 사이 0.75 m 안 좁은 띠(단 둘레·채움 조각)는 길 높이로 → 길에서 집 기초가 바로 서는 꼴(감천마을 골목).
+    그 띠를 단 높이로 두면 0.5 m 격자에 45° 넘는 맨흙 비탈 줄이 생김."""
+    path = (G.kind >= 3) & ~G.bmask
+    zp = np.where(path, G.H, np.nan)
+    near_p = np.zeros_like(path); near_b = np.zeros_like(path); zbest = np.full(G.H.shape, np.nan)
+    for dj in range(-r, r + 1):
+        for di in range(-r, r + 1):
+            if dj * dj + di * di > r * r + 1: continue
+            sp = _shift(path, dj, di, False); near_p |= sp
+            near_b |= _shift(G.bmask, dj, di, False)
+            z = _shift(zp, dj, di, np.nan)
+            zbest = np.where(np.isnan(zbest), z, np.where(np.isnan(z), zbest, np.fmax(zbest, z)))
+    m = near_p & near_b & ~G.bmask & (G.kind > 0) & (G.kind < 3) & ~np.isnan(zbest) & (G.H - zbest >= WALL_MIN)   # 길이 낮을 때만(높으면 집을 묻음)
+    G.H[m] = zbest[m]; G.kind[m] = 3
+    G.snapped = int(m.sum())
 
 
 # ---------------------------------------------------------------- 3. 옹벽
@@ -302,6 +342,7 @@ def retaining(G, buildings, paths, inside):
                 walls.append(dict(src=src, bld=bid, pts=[[R(p[0]), R(p[1])] for p in run],
                                   top=[R(max(p[2], p[3])) for p in run], bot=[R(min(p[2], p[3])) for p in run],
                                   hi=None, cut=bool(up)))
+    walls = tidy(G, walls)
     # 높은 쪽 방향(법선)과 종류
     for w in walls:
         P = np.asarray(w["pts"], float); d = P[-1] - P[0]; L = np.linalg.norm(d) or 1
@@ -315,6 +356,76 @@ def retaining(G, buildings, paths, inside):
         w["cap"] = "fence" if (not w["cut"] and w["h"] >= 1.0) else ("block" if w["h"] < 1.0 else "none")
         w["drain_holes"] = int(sum(np.linalg.norm(P[k + 1] - P[k]) for k in range(len(P) - 1)) * w["h"] / 3.0) if w["h"] >= 1.0 else 0
     return walls
+
+
+def _hi_side(G, a, b):
+    """선분 a→b 의 높은 쪽: +1 = 왼쪽."""
+    d = np.asarray(b, float) - np.asarray(a, float); L = np.linalg.norm(d)
+    if L < 1e-6: return 0
+    nl = np.array([-d[1], d[0]]) / L; m = (np.asarray(a, float) + np.asarray(b, float)) / 2
+    return 1 if G.at(*(m + nl * 0.9)) >= G.at(*(m - nl * 0.9)) else -1
+
+
+def tidy(G, walls, JOIN=1.2, MIN_KEEP=1.5):
+    """옹벽 토막 정리: 끝이 맞닿고(JOIN m 안) 같은 쪽이 높은 토막끼리 한 줄로 잇고, 1 m 안 되는 낮은 토막은 이웃에 흡수.
+    (채움 사각형·단 둘레가 잘게 쪼개 만든 1~2 m 토막이 줄지어 생기는 것 → 실제 동네처럼 길게 이어진 석축)"""
+    W = [dict(w, pts=[list(p) for p in w["pts"]], top=list(w["top"]), bot=list(w["bot"])) for w in walls]
+    def side_ok(pts):
+        s0 = None
+        for a, b in zip(pts, pts[1:]):
+            h = _hi_side(G, a, b)
+            if h == 0: continue
+            if s0 is None: s0 = h
+            elif h != s0: return False
+        return True
+    def cat(A, B):
+        # A 끝에 B 를 이음(B 는 이미 방향 맞춤). 겹친 점은 하나로
+        if math.dist(A["pts"][-1], B["pts"][0]) < 0.25:
+            return A["pts"] + B["pts"][1:], A["top"] + B["top"][1:], A["bot"] + B["bot"][1:]
+        return A["pts"] + B["pts"], A["top"] + B["top"], A["bot"] + B["bot"]
+    def rev(w): return dict(w, pts=w["pts"][::-1], top=w["top"][::-1], bot=w["bot"][::-1])
+    changed = True
+    while changed:
+        changed = False
+        ends = {}
+        for k, w in enumerate(W):
+            for e in (0, -1):
+                key = (round(w["pts"][e][0] / JOIN), round(w["pts"][e][1] / JOIN))
+                ends.setdefault(key, []).append(k)
+        dead = set()
+        for k, A in enumerate(W):
+            if k in dead: continue
+            for tries in range(2):
+                tail = A["pts"][-1]
+                best = None
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for j in ends.get((round(tail[0] / JOIN) + dx, round(tail[1] / JOIN) + dy), []):
+                            if j == k or j in dead: continue
+                            B = W[j]
+                            for Bo in (B, rev(B)):
+                                d = math.dist(tail, Bo["pts"][0])
+                                if d > JOIN: continue
+                                # 꺾임이 너무 크면(되돌아감) 안 이음
+                                if len(A["pts"]) >= 2 and len(Bo["pts"]) >= 2:
+                                    u = np.subtract(A["pts"][-1], A["pts"][-2]); v = np.subtract(Bo["pts"][1], Bo["pts"][0])
+                                    if np.dot(u, v) < -0.2 * np.linalg.norm(u) * np.linalg.norm(v): continue
+                                pts, top, bot = cat(A, Bo)
+                                if not side_ok(pts): continue
+                                if best is None or d < best[0]: best = (d, j, pts, top, bot)
+                if best is None:
+                    A = rev(A); W[k] = A
+                    continue
+                _, j, pts, top, bot = best
+                A = dict(A, pts=pts, top=top, bot=bot, cut=bool(sum(t > b for t, b in zip(top, bot)) and A["cut"] or W[j]["cut"])); W[k] = A; dead.add(j); changed = True
+        W = [w for k, w in enumerate(W) if k not in dead]
+    out = []
+    for w in W:
+        P = np.asarray(w["pts"], float); L = float(np.sum(np.hypot(*np.diff(P, axis=0).T))) if len(P) > 1 else 0.0
+        h = max(t - b for t, b in zip(w["top"], w["bot"]))
+        if L < MIN_KEEP and h < 0.6: continue          # 1 m 안 되는 낮은 토막 = 법면(비탈)로 둠
+        out.append(w)
+    return out
 
 
 def carve(G, walls):
@@ -412,7 +523,7 @@ def fit_checks(G, buildings, paths, walls, apps, inside):
                 d = b - a; L2 = float(d @ d) or 1e-9; t = min(1, max(0, float((p - a) @ d) / L2))
                 if np.hypot(*(p - (a + d * t))) < 1.0: return True
         return False
-    open_m = 0.0; G.open_pts = []
+    open_m = 0.0; G.open_pts = []; G.open_info = []
     for P in paths:
         if not on_ground(P) or P["src"] == "INF": continue
         pts = np.asarray(P["pts"], float); hw = P["w"] / 2 + 0.15
@@ -428,6 +539,8 @@ def fit_checks(G, buildings, paths, walls, apps, inside):
                     if abs(G.at(*e) - q[2]) < 0.6: continue
                     if near_wall(q[:2] + nrm * sd * hw) or any(bp.contains_point(q[:2] + nrm * sd * (hw + 0.5)) for bp in bpaths): continue
                     open_m += L / max(1, int(L)); G.open_pts.append((float(q[0]), float(q[1])))
+                    ee = q[:2] + nrm * sd * hw
+                    G.open_info.append(dict(path=P["id"], x=float(ee[0]), y=float(ee[1]), z=float(q[2]), dz=float(G.at(*e) - q[2]), n=(float(nrm[0] * sd), float(nrm[1] * sd))))
     # 45° 넘는 맨땅(벽 몸통·건물 밑 제외)
     gy, gx = np.gradient(G.H, S)
     steep = np.degrees(np.arctan(np.hypot(gx, gy))) > 45
@@ -462,6 +575,127 @@ def fit_checks(G, buildings, paths, walls, apps, inside):
                 wall_count=len(walls), approaches=len(apps))
 
 
+def contacts(G, buildings, inside):
+    """집·건물 벽과 땅이 만나는 모양(면마다). make_houses 가 창·문을 뺄 면, make_meshes 가 기초 치마벽을 그릴 곳.
+    b['contact'] = [{e: 변 번호, lo/hi: 바깥 땅 높이 - z0 (최소·최대), earth: 땅이 바닥 위 0.3 m 넘게 덮은 길이,
+                      skirt: 땅이 z0 아래로 0.15 m 넘게 떨어진 길이, buried_to: 그 면에서 땅이 덮은 최고 높이(절대)}]
+    돌려줌: 기초 치마벽(foundation) 목록 = 건물 바닥(z0)과 낮은 바깥 땅 사이를 막는 콘크리트 띠(떠 보이는 집 없앰)."""
+    fnd = []
+    for b in buildings:
+        P = np.asarray(b["poly"], float); n = len(P); c = P.mean(0)
+        if not b.get("play") and not inside(tuple(c)): continue
+        z0 = float(b["z0"]); res = []
+        for k in range(n):
+            a, bb = P[k], P[(k + 1) % n]; d = bb - a; L = float(np.linalg.norm(d))
+            if L < 0.2: continue
+            nrm = np.array([d[1], -d[0]]) / L
+            if (a - c) @ nrm < 0: nrm = -nrm
+            m = max(2, int(L / 0.5) + 1)
+            hs = []; run = []
+            for t in np.linspace(0.02, 0.98, m):
+                q = a + d * t
+                g = float(G.sample(*(q + nrm * 0.35), G.Hpre))         # 벽 띠 낮추기 전(벽 몸통 윗면 = 이 높이)
+                hs.append(g - z0)
+                run.append((float(q[0]), float(q[1]), g))
+            hs = np.asarray(hs); seg = L / m
+            res.append(dict(e=k, lo=R(hs.min()), hi=R(hs.max()), earth=R(float((hs > 0.3).sum()) * seg), skirt=R(float((hs < -0.15).sum()) * seg),
+                            buried_to=R(z0 + max(0.0, float(hs.max())))))
+            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 연속 구간
+            cur = []
+            for it in run + [None]:
+                if it is not None and it[2] < z0 - 0.15: cur.append(it); continue
+                if len(cur) >= 2:
+                    hh = z0 - min(p[2] for p in cur); mx, my = cur[len(cur) // 2][:2]
+                    fnd.append(dict(bld=b["id"], pts=[[R(p[0]), R(p[1])] for p in cur], top=R(z0), bot=[R(p[2] - 0.15) for p in cur],
+                                    out=[R(nrm[0]), R(nrm[1])], h=R(hh),
+                                    kind="kiso" if hh < 0.9 else _era(mx, my, "new" if b["src"] == "LOT" and hh > 1.8 else "")))
+                cur = []
+        b["contact"] = res
+    return fnd
+
+
+DRAIN_KINDS = {"lane", "stair", "plaza", "shop", "road", "sando", "shortcut"}
+
+
+def drains(G, paths, inside, walls):
+    """배수(側溝): 공식 길마다 한쪽(산 쪽 = 바깥 땅이 높은 쪽, 절토 옹벽 밑) 가장자리에 U자 측구.
+    폭 1.8 m 안 좁은 골목은 가운데 덮개 배수로(センター側溝), 계단 길은 옆 물길(階段側溝, 디딤판 옆 경사 홈).
+    물은 길 따라 내려가 낮은 끝에서 다음 길 측구나 개울(朝霧川)로 → outfalls.
+    돌려줌: (drains[], outfalls[])"""
+    out, falls = [], []
+    for P in paths:
+        if not on_ground(P) or P["src"] == "INF" or P["kind"] not in DRAIN_KINDS: continue
+        pts = np.asarray(P["pts"], float)
+        if len(pts) < 2: continue
+        L = float(np.sum(np.hypot(*np.diff(pts[:, :2], axis=0).T)))
+        if L < 3.0: continue
+        hw = P["w"] / 2
+        # 어느 쪽이 높은가(길이 전체 평균)
+        score = 0.0
+        for a, b in zip(pts, pts[1:]):
+            d = b[:2] - a[:2]; Ls = np.linalg.norm(d)
+            if Ls < 1e-3: continue
+            nl = np.array([-d[1], d[0]]) / Ls
+            for t in np.linspace(0.1, 0.9, max(2, int(Ls / 2))):
+                q = a[:2] + d * t
+                score += (G.at(*(q + nl * (hw + 1.0))) - G.at(*(q - nl * (hw + 1.0))))
+        side = 1 if score >= 0 else -1
+        if P["kind"] in ("stair", "sando"): typ, w, off = "stair_channel", 0.22, hw - 0.14
+        elif P["w"] <= 1.8: typ, w, off = "center_lid", 0.25, 0.0
+        elif P["kind"] in ("plaza",): typ, w, off = "grating", 0.3, hw - 0.25
+        else: typ, w, off = "u_ditch", 0.3, hw - 0.2
+        line = []
+        for a, b in zip(pts, pts[1:]):
+            d = b[:2] - a[:2]; Ls = np.linalg.norm(d)
+            if Ls < 1e-3: continue
+            nl = np.array([-d[1], d[0]]) / Ls * side
+            for t in np.linspace(0, 1, max(2, int(Ls / 1.0) + 1)):
+                q = a + (b - a) * t
+                e = q[:2] + nl * off
+                line.append((float(e[0]), float(e[1]), float(q[2])))
+        line = [p for k, p in enumerate(line) if k == 0 or math.dist(p[:2], line[k - 1][:2]) > 0.3]
+        line = [p for p in line if inside(p[:2])]
+        if len(line) < 2: continue
+        lo = min((line[0], line[-1]), key=lambda p: p[2])
+        out.append(dict(path=P["id"], type=typ, w=w, side=side, pts=[[R(v) for v in p] for p in line],
+                        lid="grating" if typ in ("grating",) or P["kind"] == "shop" else ("concrete" if typ != "stair_channel" else "open"),
+                        down=[R(v) for v in lo], len=R(L)))
+    # 물이 빠지는 곳: 측구 낮은 끝이 다른 측구 위가 아니면 집수정(桝) → 개울 쪽 관로
+    ends = [(d["down"], d["path"]) for d in out]
+    allp = [(np.asarray(d["pts"], float), d["path"]) for d in out]
+    for (p, pid) in ends:
+        best = 9.0
+        for A, qid in allp:
+            if qid == pid: continue
+            best = min(best, float(np.min(np.hypot(A[:, 0] - p[0], A[:, 1] - p[1]))))
+        river = abs(p[1] - geo.yc(p[0])) < 12.0
+        falls.append(dict(at=p, path=pid, to="river" if river else ("ditch" if best < 2.5 else "pipe"), masu=True))
+    return out, falls
+
+
+def guards(info):
+    """벽도 집도 없는데 길 옆이 0.6 m 넘게 떨어지거나 솟은 곳(벽을 세우기엔 짧거나 다른 길·문과 겹치는 자리).
+    떨어지는 쪽 = 転落防止 파이프 난간, 솟는 쪽 = 낮은 흙막이(土留め) 블록 두 켜 + 법면. 같은 길에서 1.5 m 안 이웃 점끼리 한 줄."""
+    out = []
+    by = {}
+    for o in info: by.setdefault((o["path"], o["n"][0] > 0, o["n"][1] > 0, o["dz"] < 0), []).append(o)
+    for (pid, _, _, drop), lst in by.items():
+        lst.sort(key=lambda o: (o["x"], o["y"]))
+        runs, cur = [], []
+        for o in lst:
+            if cur and math.hypot(o["x"] - cur[-1]["x"], o["y"] - cur[-1]["y"]) > 1.6: runs.append(cur); cur = []
+            cur.append(o)
+        if cur: runs.append(cur)
+        for r in runs:
+            pts = [[R(o["x"]), R(o["y"]), R(o["z"])] for o in r]
+            if len(pts) == 1:          # 점 하나 = 길이 1 m 짜리 토막
+                n = r[0]["n"]; t = (-n[1], n[0])
+                pts = [[R(r[0]["x"] - t[0] * 0.5), R(r[0]["y"] - t[1] * 0.5), R(r[0]["z"])], [R(r[0]["x"] + t[0] * 0.5), R(r[0]["y"] + t[1] * 0.5), R(r[0]["z"])]]
+            out.append(dict(path=pid, kind="rail" if drop else "dodome", pts=pts, out=[R(v) for v in r[0]["n"]],
+                            h=R(max(abs(o["dz"]) for o in r))))
+    return out
+
+
 def finish_grade(boundary, buildings, paths, fills, inside):
     G = build_grid(boundary, buildings, paths, fills)
     G.boundary = boundary
@@ -470,6 +704,13 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     carve(G, walls)
     apps = approaches(buildings, paths)
     fit = fit_checks(G, buildings, paths, walls, apps, inside)
+    G.foundations = contacts(G, buildings, inside)
+    G.drains, G.outfalls = drains(G, paths, inside, walls)
+    G.guards = guards(G.open_info)
+    fit["guard_m"] = R(sum(math.dist(g["pts"][0][:2], g["pts"][-1][:2]) + 1.0 for g in G.guards))
+    fit["drain_m"] = R(sum(d["len"] for d in G.drains)); fit["masu"] = len(G.outfalls)
+    fit["foundation_m"] = R(sum(math.dist(f["pts"][0], f["pts"][-1]) for f in G.foundations))
+    fit["earth_faces"] = sum(1 for b in buildings for e in b.get("contact", []) if e["earth"] > 0.5)
     return G, walls, apps, fit
 
 

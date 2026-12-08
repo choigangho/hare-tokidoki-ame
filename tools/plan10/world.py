@@ -334,6 +334,8 @@ def build_all():
     for lane, xs in Z.JX.items():
         for x in xs: NODES_ALL[Z.node(lane, x)] = RP(Z.lane_pt(lane, x))
     import informal
+    global PREG
+    PREG = grade.build_grid(Z.P, BUILD, PATHS, [])   # 조성 미리보기(단·길 높이) → 비공식 길·지붕 길이 실제 조성 높이를 봄
     infs, inf_nodes, inf_stats = informal.run(sys.modules[__name__], Z)
     PATHS.extend(infs)
     fills, free_after, inside_n = make_fills()
@@ -384,8 +386,9 @@ def build_all():
         informal_edges=[[p["a"], p["b"], p["id"], "a→b" if p["oneway"] else "both"] for p in PATHS if p["src"] == "INF"],
         paths=[path_out(p) for p in PATHS],
         buildings=[dict(id=b["id"], src=b["src"], name=b["name"], poly=[RP(p) for p in b["poly"]], z0=R(b["z0"]), top=R(b["top"]), floors=b["floors"],
-                        role=b["role"], play=bool(b["play"]), access=b.get("access"), **({"pad": b["pad"]} if b.get("pad") else {})) for b in BUILD],
-        walls=walls, fills=fills, retaining=RET, approaches=APP, spots=spots,
+                        role=b["role"], play=bool(b["play"]), access=b.get("access"), **({"pad": b["pad"]} if b.get("pad") else {}),
+                        **({"contact": b["contact"]} if b.get("contact") else {})) for b in BUILD],
+        walls=walls, fills=fills, retaining=RET, approaches=APP, foundations=GR.foundations, drains=GR.drains, outfalls=GR.outfalls, guards=GR.guards, spots=spots,
         main_route=dict(waypoints=Z.MAIN_WAY, steps=[[u, v, e] for u, v, k, n, e in rep["main_path"]], length_m=rep["main_len"]),
         ends={f"{a}:{b}": v for (a, b), v in Z.ENDS.items()}, blocks=[dict(at=list(p), what=w) for p, w in Z.EXTRA_BLOCK],
         finish=FIN, checks=checks)

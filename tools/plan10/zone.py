@@ -353,8 +353,11 @@ def _roji_geom(lo, hi, x, sgn, off=7.0):
     wl, wh = LN[lo]["w"] / 2, LN[hi]["w"] / 2; zl, zh = LN[lo]["z"], LN[hi]["z"]
     xh = x + sgn * off
     yl = lane_y(lo, x) + wl; yh = lane_y(hi, xh) - wh
-    if yh - yl < 10.5: return None
-    M = (x, yl + 0.1); A = (x, yl + 5.0); B = (x + sgn * 3.8, yl + 5.4); D = (xh, yh - 3.2); E = (xh, yh - 0.1)
+    gap = yh - yl
+    if gap < 7.5: return None
+    k = 1.0 if gap >= 10.5 else 0.7          # 골목 사이가 좁은 비탈(능선·골짜기로 휜 곳)은 꺾기 전 직선을 짧게
+    M = (x, yl + 0.1); A = (x, yl + 5.0 * k); B = (x + sgn * 3.8, yl + 5.4 * k); D = (xh, yh - 3.2 * k); E = (xh, yh - 0.1)
+    if D[1] - B[1] < 1.0: return None
     C = (xh - sgn * 2.2, (B[1] + D[1]) / 2)
     pts2 = [M, A, B, C, D, E]
     L = [0.0]

@@ -73,7 +73,10 @@ from matplotlib.path import Path as MPath
 cp = np.stack([(GX[:-1, :-1] + S / 2).ravel(), (GY[:-1, :-1] + S / 2).ravel()], 1)
 inside = MPath(B).contains_points(cp).reshape(cell_chg.shape)
 keep = near_play(cp[:, 0], cp[:, 1]).reshape(cell_chg.shape)      # 범위 밖 먼 땅은 버림
-for name, m in (("T_ground", inside & ~cell_chg), ("T_terrace", inside & cell_chg), ("T_outside", ~inside & keep)):
+# 45° 넘는 칸 = 법면(法面: 모르타르 뿜칠·풀 덮개). 벽 몸통 밑에 숨는 칸도 있지만 보이는 곳은 맨흙이 아니게.
+dzc = np.maximum.reduce([np.abs(H[:-1, :-1] - H[1:, 1:]), np.abs(H[:-1, 1:] - H[1:, :-1])]) / (S * 1.414)
+steep = (dzc > 1.0) & inside
+for name, m in (("T_ground", inside & ~cell_chg & ~steep), ("T_terrace", inside & cell_chg & ~steep), ("T_norimen", steep), ("T_outside", ~inside & keep)):
     q = np.stack([a[m], b[m], c[m], d[m]], 1)
     I = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     terr.grid(name, V, I)
@@ -82,7 +85,7 @@ for name, (Vl, Il) in list(terr.parts.items()):
     Iv = np.asarray(Il); u, inv = np.unique(Iv, return_inverse=True)
     terr.parts[name] = (np.asarray(Vl)[u].tolist(), inv.tolist())
 write_glb(os.path.join(OUT, "SM_Terrain.glb"), terr,
-          {"T_ground": hexc("#7d8b5a"), "T_terrace": hexc("#a39b86"), "T_outside": hexc("#55603f")})
+          {"T_ground": hexc("#7d8b5a"), "T_terrace": hexc("#a39b86"), "T_norimen": hexc("#8f8b80"), "T_outside": hexc("#55603f")})
 np.save(os.path.join(OUT, "height.npy"), H.astype(np.float32))
 json.dump(dict(x0=X0, y0=Y0, step=S, nx=nx, ny=ny), open(os.path.join(OUT, "height.json"), "w"))
 
@@ -294,6 +297,24 @@ def retaining_wall(m, w):
         wall(m, "W_block_wall", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 0.4, t=0.15, base=None)
 for w in D.get("retaining", []):
     retaining_wall(wm, w)
+# 기초 치마벽(foundations): 집·건물 바닥(z0)과 그보다 낮은 바깥 땅 사이(떠 보이는 집 없앰). 바깥을 보는 면 + 두께 0.25 m.
+for f in D.get("foundations", []):
+    P = np.asarray(f["pts"], float); o2 = np.asarray(f["out"], float); mat = "W_" + f["kind"]
+    if len(P) < 2 or not near_play(P[:, 0], P[:, 1]).any(): continue
+    a, b = P[0] - (P[1] - P[0]) / max(np.linalg.norm(P[1] - P[0]), 1e-6) * 0.25, P[-1] + (P[-1] - P[-2]) / max(np.linalg.norm(P[-1] - P[-2]), 1e-6) * 0.25
+    bot = min(f["bot"]) - 0.3
+    box_q(wm, mat, a - o2 * 0.11, b - o2 * 0.11, 0.25, f["top"] + 0.05, bot)
+# 측구(drains): 길 가장자리(좁은 골목은 가운데) 덮개 띠 + 낮은 끝 집수정(桝) 뚜껑
+for dr in D.get("drains", []):
+    mat = {"grating": "W_grating", "concrete": "W_ditch_lid", "open": "W_ditch_open"}[dr["lid"]]
+    ribbon(wm, mat, dr["pts"], dr["w"], lift=0.045, mode="path")
+for o in D.get("outfalls", []):
+    p = np.asarray(o["at"], float)
+    if near_play([p[0]], [p[1]])[0]: box_q(wm, "W_grating", p[:2] - [0.25, 0], p[:2] + [0.25, 0], 0.5, p[2] + 0.05, p[2] - 0.6)
+# 벽도 집도 없는 단차(guards): 떨어지는 쪽 転落防止 파이프 난간 / 솟는 쪽 土留め 블록
+for g in D.get("guards", []):
+    if g["kind"] == "rail": pipe_rail(wm, "X_pipe_rail", g["pts"], 1.1)
+    else: wall(wm, "W_block_wall", g["pts"], min(g["h"], 0.8), t=0.15, base=None)
 # 현관 계단(approaches): 길 가장자리 → 단 끝. F(매달린 집)는 길 높이 판 하나.
 for ap in D.get("approaches", []):
     a, b = np.asarray(ap["a"], float), np.asarray(ap["b"], float)
@@ -305,7 +326,7 @@ for ap in D.get("approaches", []):
         p = a + (b - a) * (i / n); q = a + (b - a) * ((i + 1) / n)
         top = max(p[2], q[2]) if b[2] > a[2] else min(p[2], q[2]) + (abs(b[2] - a[2]) / n)
         box_q(wm, "W_steps", p, q, ap["w"], top, min(a[2], b[2]) - 0.3)
-wc = {"W_ishizumi": hexc("#7a6a58"), "W_kenchi": hexc("#9aa0a2"), "W_rc": hexc("#c4c2bc"), "W_steps": hexc("#d8d2c4"),
+wc = {"W_kiso": hexc("#b9b5ab"), "W_grating": hexc("#3a3a3a"), "W_ditch_lid": hexc("#a9a59b"), "W_ditch_open": hexc("#6d6a62"), "W_ishizumi": hexc("#7a6a58"), "W_kenchi": hexc("#9aa0a2"), "W_rc": hexc("#c4c2bc"), "W_steps": hexc("#d8d2c4"),
       "W_ishigaki": hexc("#8a8170"), "W_block_wall": hexc("#b5b5ad"), "W_low_wall": hexc("#a7a79a"), "W_itabei": hexc("#5b4433"), "W_plant_box": hexc("#6f9a4a")}
 wc.update({"X_" + k: hexc(v) for k, v in RAILC.items()})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
