@@ -36,6 +36,7 @@ class Mesh:
         n = len(v); v.extend(map(tuple, V)); i.extend((np.asarray(I) + n).ravel().tolist())
 
 COL = {}
+UV_TILE = 2.0                          # 메가스캔 표면 한 장 ≈ 2 m
 def write_glb(path, mesh, colors):
     bufs, views, accs, prims, mats = [], [], [], [], []
     off = 0
@@ -57,13 +58,20 @@ def write_glb(path, mesh, colors):
         fn = np.cross(G[t[:, 1]] - G[t[:, 0]], G[t[:, 2]] - G[t[:, 0]])
         for k in range(3): np.add.at(N, t[:, k], fn)
         N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-        vp = add(G.tobytes(), 34962); vn = add(N.astype(np.float32).tobytes(), 34962); vi = add(idx.tobytes(), 34963)
+        # 월드 기준 상자 투영 UV(타일 UV_TILE m 한 장): 위를 보면 (x, y), 벽은 (가로 방향, z)
+        nd = np.stack([N[:, 0], -N[:, 2], N[:, 1]], 1)                     # glTF 법선 → 설계 좌표
+        ax, ay, az = np.abs(nd).T
+        UV = np.where((az >= 0.6)[:, None], P[:, [0, 1]],
+                      np.where((ax > ay)[:, None], P[:, [1, 2]], P[:, [0, 2]]))
+        UV = (UV * np.array([1.0, -1.0]) / UV_TILE).astype(np.float32)
+        vp = add(G.tobytes(), 34962); vn = add(N.astype(np.float32).tobytes(), 34962); vt = add(UV.tobytes(), 34962); vi = add(idx.tobytes(), 34963)
         accs.append(dict(bufferView=vp, componentType=5126, count=len(G), type="VEC3", min=G.min(0).tolist(), max=G.max(0).tolist()))
         accs.append(dict(bufferView=vn, componentType=5126, count=len(G), type="VEC3"))
+        accs.append(dict(bufferView=vt, componentType=5126, count=len(G), type="VEC2"))
         accs.append(dict(bufferView=vi, componentType=5125, count=len(idx), type="SCALAR"))
         c = colors.get(mname, (0.6, 0.6, 0.6))
         mats.append(dict(name=mname, pbrMetallicRoughness=dict(baseColorFactor=[*c, 1.0], metallicFactor=0.0, roughnessFactor=0.9)))
-        prims.append(dict(attributes=dict(POSITION=len(accs) - 3, NORMAL=len(accs) - 2), indices=len(accs) - 1, material=len(mats) - 1))
+        prims.append(dict(attributes=dict(POSITION=len(accs) - 4, NORMAL=len(accs) - 3, TEXCOORD_0=len(accs) - 2), indices=len(accs) - 1, material=len(mats) - 1))
     name = os.path.splitext(os.path.basename(path))[0]
     gj = dict(asset=dict(version="2.0", generator="hare-tokidoki-ame tools/ue/make_meshes.py"), scene=0, scenes=[dict(nodes=[0])],
               nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=prims)], materials=mats,
