@@ -185,7 +185,8 @@ for s in FIN["surfaces"]:
            mode="flat" if k in ("bridge", "station") else "path", me=me)
 for P in D["paths"]:
     if P["src"] == "INF":
-        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04, mode="drape")
+        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04,
+               mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
     elif P["kind"] in ("bridge",) and P["src"] == "SCH":
         ribbon(roads, "R_school_bridge", P["pts"], P["w"], lift=0.0, thick=0.35, mode="flat")
 rc = {"R_" + k: hexc(v) for k, v in MC.items()}
@@ -274,26 +275,45 @@ for e in FIN["edges"]:
         pts = [(p[0], p[1], (p[2] if len(p) > 2 else hz(p[0], p[1]))) for p in e["pts"]]
         wall(wm, "W_plant_box", pts, 0.6, t=0.5)
 # 조성 옹벽(world_v10.json retaining): 벽면 선에서 높은 쪽으로 BODY 두께, 윗면 = 높은 쪽 높이(격자 비탈 삼각형을 덮음).
+def miter_offsets(P, side=1.0):
+    """꺾은선 점마다 이음 법선(양 옆 변 법선의 평균, 1/cos 로 늘림, 최대 2배) → 휜 벽이 끊김·겹침 없이 한 덩어리."""
+    n = len(P); out = np.zeros((n, 2))
+    segn = []
+    for k in range(n - 1):
+        d = P[k + 1] - P[k]; L = np.linalg.norm(d) or 1e-9
+        segn.append(np.array([-d[1], d[0]]) / L * side)
+    for k in range(n):
+        if k == 0: v = segn[0]
+        elif k == n - 1: v = segn[-1]
+        else:
+            v = segn[k - 1] + segn[k]; nv = np.linalg.norm(v)
+            if nv < 1e-6: v = segn[k]
+            else:
+                v = v / nv; c = float(v @ segn[k]); v = v / max(c, 0.5)
+        out[k] = v
+    return out
+
 def retaining_wall(m, w):
-    P = np.asarray(w["pts"], float); top = w["top"]; bot = min(w["bot"]) - 0.3
+    """옹벽: 벽면(낮은 쪽을 봄)·갓돌 윗면·양 끝 마구리를 이음매 없는 띠로. 휜 벽(curved)은 grade.smooth_line 으로 이미 곡선."""
+    P = np.asarray(w["pts"], float); top = np.asarray(w["top"], float); botv = np.asarray(w["bot"], float) - 0.3
+    if len(P) < 2 or not near_play(P[:, 0], P[:, 1]).any(): return
     mat = "W_" + w["kind"]
+    O = miter_offsets(P, w["hi"])                      # 높은 쪽(몸통 쪽)
+    t0 = (P[1] - P[0]) / (np.linalg.norm(P[1] - P[0]) or 1); t1 = (P[-1] - P[-2]) / (np.linalg.norm(P[-1] - P[-2]) or 1)
+    F = P.copy(); F[0] -= t0 * 0.05; F[-1] += t1 * 0.05   # 이웃 벽과 틈 없게 양끝 5 cm
+    Bk = F + O * grade.BODY
+    Q = lambda p, z: (float(p[0]), float(p[1]), float(z))
+    up = np.array([0, 0, 1.0])
     for k in range(len(P) - 1):
-        a, b = P[k], P[k + 1]; d = b - a; L = np.linalg.norm(d)
-        if L < 1e-4 or not near_play([a[0], b[0]], [a[1], b[1]]).any(): continue
-        nl = np.array([-d[1], d[0]]) / L * w["hi"]          # 높은 쪽(벽 몸통 쪽)
-        t = d / L; A, B_ = a - t * 0.05, b + t * 0.05        # 이음매가 벌어지지 않게 양끝을 조금 늘림
-        C, Dd = B_ + nl * grade.BODY, A + nl * grade.BODY
-        ta, tb = top[k], top[k + 1]
-        Q = lambda p, z: (float(p[0]), float(p[1]), float(z))
-        o = np.array([-nl[0], -nl[1], 0.0]); up = np.array([0, 0, 1.0]); tt = np.array([t[0], t[1], 0.0])
-        qo(m, mat, Q(A, bot), Q(B_, bot), Q(B_, tb), Q(A, ta), o)                 # 벽면(낮은 쪽을 봄)
-        qo(m, mat, Q(A, ta), Q(B_, tb), Q(C, tb), Q(Dd, ta), up)                  # 윗면(갓돌)
-        if k == 0: qo(m, mat, Q(A, bot), Q(Dd, bot), Q(Dd, ta), Q(A, ta), -tt)    # 마구리
-        if k == len(P) - 2: qo(m, mat, Q(B_, bot), Q(C, bot), Q(C, tb), Q(B_, tb), tt)
+        d = F[k + 1] - F[k]; o = np.array([-d[1], d[0], 0.0]) * -w["hi"]
+        qo(m, mat, Q(F[k], botv[k]), Q(F[k + 1], botv[k + 1]), Q(F[k + 1], top[k + 1]), Q(F[k], top[k]), o)   # 벽면
+        qo(m, mat, Q(F[k], top[k]), Q(F[k + 1], top[k + 1]), Q(Bk[k + 1], top[k + 1]), Q(Bk[k], top[k]), up)  # 갓돌
+    for k, tt in ((0, -t0), (len(P) - 1, t1)):                                                                 # 마구리
+        qo(m, mat, Q(F[k], botv[k]), Q(Bk[k], botv[k]), Q(Bk[k], top[k]), Q(F[k], top[k]), np.array([tt[0], tt[1], 0.0]))
     # 벽 위: 떨어지는 쪽(성토)·1 m 넘으면 난간, 낮으면 블록 한 켜
     if w["cap"] == "fence":
         pipe_rail(m, "X_pipe_rail", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 1.1)
-    elif w["cap"] == "block" and not w["cut"]:
+    elif w["cap"] == "block":
         wall(m, "W_block_wall", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 0.4, t=0.15, base=None)
 for w in D.get("retaining", []):
     retaining_wall(wm, w)
@@ -330,6 +350,26 @@ wc = {"W_kiso": hexc("#b9b5ab"), "W_grating": hexc("#3a3a3a"), "W_ditch_lid": he
       "W_ishigaki": hexc("#8a8170"), "W_block_wall": hexc("#b5b5ad"), "W_low_wall": hexc("#a7a79a"), "W_itabei": hexc("#5b4433"), "W_plant_box": hexc("#6f9a4a")}
 wc.update({"X_" + k: hexc(v) for k, v in RAILC.items()})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
+
+# ------------------------------------------------------------------ 4b. 언리얼 스플라인용 곡선(splines.json)
+# 휜 벽·난간·측구를 언리얼에서 Fab 모듈(돌담 조각·난간 토막·U자 측구 토막)로 바꿔 깔 때 쓰는 선.
+# 좌표는 언리얼 cm(X = x·100, Y = -y·100, Z = z·100). 직선 토막 메시(지금 glb)는 블록아웃용 대체물.
+def ue(p, z): return [round(p[0] * 100, 1), round(-p[1] * 100, 1), round(z * 100, 1)]
+SPL = []
+for w in D.get("retaining", []):
+    P = w["pts"]
+    if not near_play([q[0] for q in P], [q[1] for q in P]).any(): continue
+    SPL.append(dict(kind="wall_" + w["kind"], curved=bool(w.get("curved")), face_hi=w["hi"], h_cm=round(w["h"] * 100),
+                    pts=[ue(q, b_) for q, b_ in zip(P, w["bot"])], top=[round(t * 100, 1) for t in w["top"]]))
+    if w["cap"] == "fence": SPL.append(dict(kind="rail_pipe", curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
+    elif w["cap"] == "block": SPL.append(dict(kind="block_fence", curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
+for g in D.get("guards", []):
+    SPL.append(dict(kind="rail_pipe" if g["kind"] == "rail" else "dodome_block", curved=False, pts=[ue(q, q[2]) for q in g["pts"]]))
+for dr in D.get("drains", []):
+    SPL.append(dict(kind="drain_" + dr["type"], lid=dr["lid"], w_cm=round(dr["w"] * 100), curved=True, pts=[ue(q, q[2]) for q in dr["pts"]]))
+json.dump(dict(note="UE cm. wall_*: pts = 벽면 아래 선(bot), top = 점마다 윗높이 cm, face_hi = 높은 쪽(+1 선 왼쪽, 설계 좌표 기준). rail/fence/drain: pts = 바닥 선.",
+               curves=SPL), open(os.path.join(OUT, "splines.json"), "w"), ensure_ascii=False)
+print("splines", len(SPL), "curved", sum(c["curved"] for c in SPL))
 
 # ------------------------------------------------------------------ 5. 표식(노드·스팟) → 언리얼 쪽에서 쓰는 점 목록
 marks = dict(nodes=D["nodes"], spots={k: dict(c=v.get("c") or v.get("center"), r=v.get("r")) for k, v in D["spots"].items()},
