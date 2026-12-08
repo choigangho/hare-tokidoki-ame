@@ -1,0 +1,29 @@
+{
+  "_": "Fab 3D 흩뿌리기 종류(kit). make_scatter.py(자리)·live/foliage_prep.py(손질)·live/scatter.py(배치)가 같이 씀. type: plant=마스크 잎 재질+LOD 붙임, rock/prop=원래 재질. max_tri 넘는 변형은 안 씀. cull=숨기는 거리(cm, 0=안 숨김). r=길·건물에서 띄울 반지름(m).",
+  "kits": {
+    "fern":         {"folder": "Fern",             "type": "plant", "r": 0.5},
+    "fern_beech":   {"folder": "Beech_Fern",       "type": "plant", "r": 0.4},
+    "fern_lady":    {"folder": "Lady_Fern",        "type": "plant", "r": 0.5},
+    "grass_clump":  {"folder": "Grass_Clumps",     "type": "plant"},
+    "grass_tundra": {"folder": "Tundra_Grass",     "type": "plant"},
+    "grass_wild":   {"folder": "Wild_Grass",       "type": "plant"},
+    "weeds_curb":   {"folder": "Curbside_Weeds",   "type": "plant"},
+    "weeds":        {"folder": "Weeds",            "type": "plant"},
+    "plantain":     {"folder": "Ribwort_Plantain", "type": "plant"},
+    "bilberry":     {"folder": "Bilberry",         "type": "plant", "cull": 6000, "shadow": true},
+    "shrub_dead":   {"folder": "Dead_Shrubs",      "type": "plant", "cull": 6000, "shadow": true},
+    "ivy":          {"folder": "English_Ivy",      "type": "plant"},
+    "boxwood":      {"folder": "Boxwood",          "type": "plant", "max_tri": 10000, "cull": 8000, "shadow": true, "r": 0.5},
+    "elder":        {"folder": "Elderberry",       "type": "plant", "max_tri": 10000, "cull": 10000, "shadow": true, "r": 0.9},
+    "hydrangea":    {"folder": "Bigleaf_Hydrangea","type": "plant", "max_tri": 10000, "cull": 8000, "shadow": true, "r": 0.7},
+    "boulder":      {"folder": "Japanese_Mossy_Boulder", "type": "rock", "cull": 0, "shadow": true, "collide": true, "sink": 3, "r": 0.6},
+    "rock_moss":    {"folder": "Mossy_Rocks",      "type": "rock", "cull": 0, "shadow": true, "sink": 4, "r": 1.0},
+    "rock_cluster": {"folder": "Nordic_Forest_Cluster_Rock_Small", "type": "rock", "cull": 0, "shadow": true, "collide": true, "sink": 4, "r": 0.9},
+    "stump":        {"folder": "Broken_Stump",     "type": "rock", "cull": 10000, "shadow": true, "collide": true, "sink": 2, "r": 0.5},
+    "mailbox":      {"folder": "Japanese_Wooden_Mailbox", "type": "prop", "cull": 6000, "shadow": true, "collide": true, "sink": 0, "r": 0.3},
+    "pot":          {"folder": "Concrete_Plant_Pot", "type": "prop", "cull": 6000, "shadow": true, "collide": true, "sink": 0, "r": 0.4},
+    "stool":        {"folder": "Wooden_Stool",     "type": "prop", "cull": 5000, "shadow": true, "collide": true, "sink": 0, "r": 0.3},
+    "tank":         {"folder": "Rusty_Tank",       "type": "prop", "cull": 8000, "shadow": true, "collide": true, "sink": 0, "r": 0.3},
+    "bench":        {"folder": "Wooden_Bench",     "type": "prop", "cull": 8000, "shadow": true, "collide": true, "sink": 0, "r": 0.4}
+  }
+}
