@@ -17,6 +17,8 @@ JSON 구조(모든 좌표 m, x 동 / y 북 / z 위. UE: X = x*100, Y = -y*100, Z
   buildings[].pad : 조성 단(grade.py). z(단 높이 = z0)·type(A 평지/B 석축+오르는 계단/C 차고층/C2/D 내려가는 현관/E/F 매달린 집/奥)·path_z·d·entry_floor·front·z_back
   retaining[] : 옹벽·석축(grade.py). pts(벽면 선)·top/bot(점마다)·hi(높은 쪽: +1 = 선의 왼쪽)·cut(절토)·kind(ishizumi/kenchi/rc)·cap(fence/block/none)·h·drain_holes
   approaches[]: 현관 계단. a(길 가장자리)·b(단 끝)·w·steps·garage(C 유형)
+  features[]  : 길이 꺾이는 이유물(reasons.py). id·type(big_tree/kaki/hokora/well/rock)·at[x,y,z]·r(발밑)·h·why·path — 언리얼에선 Fab 나무·바위·사당으로
+  checks.clash: 시설물 간섭 검사(clash.py). count·by(종류별)·list
   checks.fit  : 땅·길·집 맞물림 검사(묻힌 집·계단 없는 현관·길 띠 어긋남·빈 가장자리·맨 절벽·단 유형·옹벽 길이)
 """
 import sys, math, json
@@ -414,6 +416,11 @@ def build_all():
     import finish
     FIN = finish.run(sys.modules[__name__], Z)
     GR, RET, APP, FIT = grade.finish_grade(Z.P, BUILD, PATHS, fills, Z.inside)
+    # 길 난간(finish)이 현관 길·계단을 막는 곳 = 그 폭만큼 틈(2026-12-09 간섭 정리)
+    _rails = [e for e in FIN["edges"] if e["cls"] == "rail" and len(e["pts"]) >= 2 and all(len(p) > 2 for p in e["pts"])]
+    _cut, _, _nr = grade.openings(_rails, [], APP, lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + 1.1)
+    FIN["edges"] = [e for e in FIN["edges"] if not any(e is r for r in _rails)] + _cut
+    FIT["rail_openings_for_approaches"] = _nr
     NODE_XY[:] = [p[:2] for p in [*inf_nodes.values(), *Z.VNODE.values(), *[Z.lane_pt(l, x) for l, xs in Z.JX.items() for x in xs], *[Z.sando_pt(y) for y in Z.SANDO_YS]]]
     cb, cok = check_crossings(); bb = check_buildings(); sl = check_slopes(); cov = check_cover()
     nodes = {}
@@ -459,6 +466,10 @@ def build_all():
         main_route=dict(waypoints=Z.MAIN_WAY, steps=[[u, v, e] for u, v, k, n, e in rep["main_path"]], length_m=rep["main_len"]),
         ends={f"{a}:{b}": v for (a, b), v in Z.ENDS.items()}, blocks=[dict(at=list(p), what=w) for p, w in Z.EXTRA_BLOCK],
         finish=FIN, checks=checks)
+    import reasons            # 길이 꺾이는 이유물(큰 나무·사당·우물·바위·감나무) — 조성 땅 높이에 세움
+    W_["features"] = reasons.place(W_, lambda x, y: GR.bil(x, y))
+    import clash
+    W_["checks"]["clash"] = clash.check(W_)
     return W_
 
 if __name__ == "__main__":
@@ -497,4 +508,6 @@ if __name__ == "__main__":
     from collections import Counter
     print("fills", Counter(f["kind"] for f in W_["fills"]), "walls", len(W_["walls"]))
     print("FIT", c["fit"])
+    print("CLASH", c["clash"]["count"], c["clash"]["by"])
+    print("FEATURES", len(W_["features"]), [(f["id"], f["type"], f["path"]) for f in W_["features"]])
     for sid, s in W_["spots"].items(): print(sid, s["cats"], "main" if s["main"] else "side", "main_uses", s["main_uses"])

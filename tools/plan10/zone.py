@@ -30,7 +30,7 @@ def contour(i, name, z, play, full=(0, W), w=2.2, north=True):
     xs = [full[0] + k * 3 for k in range(int((full[1] - full[0]) / 3) + 1)]
     f = y_at if north else y_at_s
     LN[i] = dict(name=name, kind="lane", w=w, z=z, north=north, play=play,
-                 pts=[(x, f(x, z) + (wob(x, z) if north else 0.4 * wob(x, z)), z) for x in xs])
+                 pts=[(x, f(x, z), z) for x in xs])   # 등고선 그대로(휨의 이유 = 땅의 능선·골짜기·잔주름). 예전 wob(손 흔들림 ±1.4 m)은 이유 없는 꿈틀거림이라 뺌(2026-12-09)
 def poly_lane(i, name, kind, w, pts, play=None):
     LN[i] = dict(name=name, kind=kind, w=w, pts=pts, play=play or (min(p[0] for p in pts), max(p[0] for p in pts)))
 
