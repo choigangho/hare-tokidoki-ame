@@ -1,0 +1,10 @@
+[
+ {"name": "u01_overview_from_south", "eye": [190, -40, 70], "at": [180, 120, 15], "fov": 70},
+ {"name": "u02_overview_from_east", "eye": [330, 140, 60], "at": [170, 130, 15], "fov": 70},
+ {"name": "u03_roof_to_torii", "eye": [200, 56, 20.8], "at": [113, 187, 32.3], "fov": 60},
+ {"name": "u04_seimon_street", "eye": [214, 68, 9.6], "at": [214, 110, 10], "fov": 80},
+ {"name": "u05_plaza_M1", "eye": [236, 80, 7.0], "at": [218, 96, 6], "fov": 80},
+ {"name": "u06_shrine_down", "eye": [113, 208, 33.0], "at": [140, 120, 10], "fov": 75},
+ {"name": "u07_SB_lanes", "eye": [128, 140, 20], "at": [108, 158, 18], "fov": 80},
+ {"name": "u08_top", "eye": [185, 120, 260], "at": [185, 121, 0], "fov": 60}
+]

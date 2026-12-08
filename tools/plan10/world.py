@@ -1,0 +1,422 @@
+"""zone.py 설계 → 언리얼 블록아웃용 평평한 데이터(world_v10.json) + 3D 검사 + 빈 땅 채우기.
+
+내가(에이전트) 블록아웃 때 바로 쓰는 것이 목적. 그림은 draw_zone.py.
+    python3 world.py [출력.json]      # 검사 결과를 출력하고 JSON 저장
+
+JSON 구조(모든 좌표 m, x 동 / y 북 / z 위. UE: X = x*100, Y = -y*100, Z = z*100)
+  paths[]     : 걷는 길 전부. id·src(LN/CN/XP)·kind·w(폭)·clear(천장 높이, 지하·실내만)·pts[[x,y,z]..]·a/b(이어지는 노드)·spot·host(건물 id)·how(지름길 방식)
+  nodes{}     : 그래프 노드 이름 -> [x,y,z]
+  edges[]     : [노드a, 노드b, 요소 id] (이어짐 그래프. 경로 찾기·NPC 동선용)
+  buildings[] : 집·특별 건물. poly(4점)·z0(바닥)·top(지붕)·floors·role·play(범위 안)·access(면한 길 id)
+  walls[]     : 석축·낮은 담(길 가장자리 중 집이 없는 곳). pts·h·kind
+  fills[]     : 빈 땅 채움 사각형. kind(yard 마당 / terrace 석축 단 / sando_green 참도 숲 / riverbank 河原 / rail_slope 선로 법면)·rect·z
+  spots{}     : 중첩 스팟. 중심·반지름·구성 요소·갖춘 종류·메인 동선 여부
+  main_route  : 경유점·요소 id 차례·길이
+  ends / blocks: 막다른 길 보상·경계 막는 법
+  checks      : 3D 검사 결과(겹침·경사·흙 덮개·빈 땅 비율)
+"""
+import sys, math, json
+import numpy as np
+from matplotlib.path import Path
+import zone as Z
+from geo import yc, ground, RAIL_Y, STAIRS_END, seg_dist, obb, in_poly
+TORII = Z.TORII
+
+FLOOR = 2.9
+R = lambda v: round(float(v), 2)
+def RP(p): return [R(v) for v in p]
+
+# ------------------------------------------------------------ 1. 건물 높이
+def lot_heights(q):
+    zg = min(ground(*p) for p in q["poly"]) - 0.5
+    if q["lane"] in ("L12", "L17", "L22", "L26", "L6") and q["side"] == -1:   # 골목 아래로 매달린 집(골목 = 위층 입구)
+        z0 = min(zg, q["z"] - FLOOR * 2); top = q["z"] + q["floors"] * FLOOR
+    else:
+        z0 = zg; top = max(zg + q["floors"] * FLOOR + 0.8, q["z"] + q["floors"] * FLOOR)
+    return z0, top
+BUILD = []
+for b in Z.BLD:
+    BUILD.append(dict(id=b["id"], src="BLD", name=b["name"], poly=b["poly"], z0=b["z0"], top=b["top"], floors=b["floors"], role=b["role"],
+                      play=Z.inside(b["c"]), access=None))
+
+# ------------------------------------------------------------ 2. 길 목록(3D)
+PATHS = []
+def _sando_pieces():
+    """돌계단을 걸을 수 있는 토막(sando)과 보이기만 하는 토막(sando_ruin)으로 나눔."""
+    ys = sorted({*[p[1] for p in Z.LN["SANDO"]["pts"]], *[y for ab in Z.SANDO_WALK for y in ab]}, reverse=True)
+    out, cur, curk = [], [], None
+    for y0, y1 in zip(ys, ys[1:]):
+        k = "sando" if Z.sando_walkable(y0, y1) else "sando_ruin"
+        if k != curk and cur: out.append((curk, cur)); cur = []
+        if not cur: cur = [Z.sando_pt(y0)]
+        cur.append(Z.sando_pt(y1)); curk = k
+    out.append((curk, cur))
+    names = {"sando": "参道 石段 (걸을 수 있음)", "sando_ruin": "参道 石段 (보이기만: 崩れた旧参道 / 修理中)"}
+    res, n = [], {"sando": 0, "sando_ruin": 0}
+    for k, pts in out:
+        pid = "SANDO" if (k == "sando" and max(pts[0][1], pts[-1][1]) >= Z.TORII[1] - 0.1) else (f"SANDO_MID" if k == "sando" else f"SANDO_RUIN{n[k]}")
+        n[k] += 1
+        res.append(dict(id=pid, src="LN", kind=k, name=names[k], w=3.6, clear=None, pts=pts, play=None, host=None, how=None, spot=None))
+    return res
+for i, l in Z.LN.items():
+    if i == "SANDO":
+        PATHS.extend(_sando_pieces()); continue
+    a, b = l["play"]
+    pts = ([Z.lane_pt(i, a)] + [p for p in l["pts"] if a < p[0] < b] + [Z.lane_pt(i, b)]) if "z" in l else l["pts"]
+    PATHS.append(dict(id=i, src="LN", kind=l["kind"], name=l["name"], w=l["w"], clear=None, pts=pts, play=list(l["play"]), host=None, how=None, spot=None))
+for c in Z.CN:
+    pts = c["pts"]
+    if c["kind"] == "through":   # 관통 건물 안: 아랫문 → 계단 → 윗문
+        pa, pb = c["pa"], c["pb"]; s = 1 if pb[1] > pa[1] else -1
+        pts = [pa, (pa[0], pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pb[1] - s * 1.5, pb[2]), (pb[0], pb[1] - s * 1.5, pb[2]), pb]
+    PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=c["w"], pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
+                      clear={"tunnel": 1.9 if c["id"] != "X4" else 1.5, "through": 2.4}.get(c["kind"]), how=None, spot=None, a=c["a"], b=c["b"]))
+for x in Z.XP:
+    PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=x["w"], clear=x["clear"], pts=x["pts"], host=x["host"], how=x["how"],
+                      spot=x["spot"], a=x["a"], b=x["b"]))
+for a, b, k, n in Z.SCH_E:
+    PATHS.append(dict(id=f"SCH:{a}-{b}", src="SCH", kind="bridge" if k == "bridge" else "indoor", name=n, w=2.4, clear=2.6,
+                      pts=[Z.SCHOOL[a], Z.SCHOOL[b]], host="SCHOOL", how=None, spot=None))
+UNDER = ("tunnel", "ustair")
+INNER = ("indoor", "through")
+
+# ------------------------------------------------------------ 3. 3D 검사
+def seg_x(p1, p2, q1, q2):
+    """2D 선분 교차 -> (t, u) 또는 None."""
+    d = (p2[0] - p1[0]) * (q2[1] - q1[1]) - (p2[1] - p1[1]) * (q2[0] - q1[0])
+    if abs(d) < 1e-9: return None
+    t = ((q1[0] - p1[0]) * (q2[1] - q1[1]) - (q1[1] - p1[1]) * (q2[0] - q1[0])) / d
+    u = ((q1[0] - p1[0]) * (p2[1] - p1[1]) - (q1[1] - p1[1]) * (p2[0] - p1[0])) / d
+    return (t, u) if 0 <= t <= 1 and 0 <= u <= 1 else None
+NODE_XY = []
+def check_crossings():
+    """다른 길끼리 평면에서 겹치는데 높이 차가 2.4 m 미만이면 문제(이어지는 곳 = 끝점 2.5 m 안은 제외)."""
+    segs = []
+    for P_ in PATHS:
+        if P_["src"] == "SCH": continue
+        for a, b in zip(P_["pts"], P_["pts"][1:]):
+            segs.append((P_["id"], a, b, (min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])), P_["pts"][0], P_["pts"][-1]))
+    bad, ok = [], []
+    for i in range(len(segs)):
+        ia, a1, a2, ba, s0, s1 = segs[i]
+        for j in range(i + 1, len(segs)):
+            ib, b1, b2, bb, t0, t1 = segs[j]
+            if ia[:3] in ("INF", "HID", "ROJ") and ib[:3] in ("INF", "HID", "ROJ"): continue   # 비공식끼리 만남 = 갈림목
+            if ia == ib or ba[1] < bb[0] or bb[1] < ba[0] or ba[3] < bb[2] or bb[3] < ba[2]: continue
+            r = seg_x(a1, a2, b1, b2)
+            if not r: continue
+            t, u = r; pa = [a1[k] + (a2[k] - a1[k]) * t for k in range(3)]; pb = [b1[k] + (b2[k] - b1[k]) * u for k in range(3)]
+            near_end = min(math.dist(pa[:2], e[:2]) for e in (s0, s1, t0, t1)) < 2.5 or any(math.dist(pa[:2], q) < 2.5 for q in NODE_XY)
+            if near_end: continue
+            dz = abs(pa[2] - pb[2])
+            rec = (ia, ib, RP(pa[:2]), R(dz))
+            (ok if dz >= 2.4 else bad).append(rec)
+    return bad, ok
+def check_buildings():
+    """길이 건물 덩어리를 뚫는지: 주인 건물 안(실내·관통)·지붕 위·바닥 밑이면 통과."""
+    bl = [(b["id"], Path(b["poly"]), b["z0"], b["top"], b) for b in BUILD]
+    bad = []
+    for P_ in PATHS:
+        if P_["src"] == "SCH": continue
+        hit = {}
+        for a, b in zip(P_["pts"], P_["pts"][1:]):
+            n = max(1, int(math.dist(a[:2], b[:2]) / 0.75)) if P_["src"] != "INF" else 1   # 비공식: 꼭짓점(빈 부분칸 가운데)만 검사
+            for k in range(n + 1):
+                t = k / n; p = [a[m] + (b[m] - a[m]) * t for m in range(3)]
+                for bid, path, z0, top, B in bl:
+                    if not path.contains_point(p[:2]): continue
+                    if P_["host"] == bid: continue
+                    if bid.startswith("SCH_") and min(math.dist(p[:2], P_["pts"][0][:2]), math.dist(p[:2], P_["pts"][-1][:2])) < 6: continue   # 학교 출입구
+                    if p[2] >= top - 0.4: continue
+                    clr = P_["clear"] or 2.2
+                    if p[2] + clr <= z0 + 0.3: continue
+                    hit.setdefault(bid, p)
+        for bid, p in hit.items(): bad.append((P_["id"], bid, RP(p)))
+    return bad
+def check_slopes():
+    lim = {"stair": 38, "ustair": 40, "indoor": 42, "through": 42, "sando": 36, "tunnel": 38, "lane": 14, "plaza": 6, "shop": 14, "road": 12, "bridge": 38, "station": 40}
+    bad = []
+    for P_ in PATHS:
+        if P_["kind"] in ("shortcut", "informal") or P_["src"] == "SCH": continue
+        for a, b in zip(P_["pts"], P_["pts"][1:]):
+            h = math.dist(a[:2], b[:2]); dz = abs(b[2] - a[2])
+            if h < 0.05 and dz < 0.05: continue
+            deg = math.degrees(math.atan2(dz, h))
+            if deg > lim.get(P_["kind"], 40) + 0.5: bad.append((P_["id"], RP(a), RP(b), round(deg, 1)))
+    return bad
+def check_cover():
+    """지하 길 위 흙 두께(땅 - 천장). 음수 = 땅 위로 튀어나옴 → 덮개·반지하 처리 필요."""
+    out = {}
+    for P_ in PATHS:
+        if P_["kind"] not in UNDER: continue
+        clr = P_["clear"] or 2.0; m = 99
+        e0, e1 = P_["pts"][0], P_["pts"][-1]
+        for a, b in zip(P_["pts"], P_["pts"][1:]):
+            for k in range(6):
+                t = k / 5; p = [a[j] + (b[j] - a[j]) * t for j in range(3)]
+                if min(math.dist(p[:2], e0[:2]), math.dist(p[:2], e1[:2])) < 3.0: continue
+                if P_["host"] and any(B["id"] == P_["host"] and in_poly(p[:2], B["poly"]) for B in BUILD): continue
+                m = min(m, ground(p[0], p[1]) - (p[2] + clr))
+        out[P_["id"]] = R(m)
+    return out
+
+# ------------------------------------------------------------ 4. 빈 땅 → 작은 집(포켓) → 채움
+X0, X1 = min(p[0] for p in Z.P) - 2, max(p[0] for p in Z.P) + 2
+Y0, Y1 = min(p[1] for p in Z.P) - 2, max(p[1] for p in Z.P) + 2
+gx = np.arange(X0, X1, 1.0) + 0.5; gy = np.arange(Y0, Y1, 1.0) + 0.5
+GX, GY = np.meshgrid(gx, gy); PTS = np.c_[GX.ravel(), GY.ravel()]
+def poly_mask(poly): return Path(poly).contains_points(PTS).reshape(GX.shape)
+INSIDE = poly_mask(Z.P)
+def dist_to_paths(paths):
+    D = np.full(GX.shape, 1e9)
+    for pts, hw in paths:
+        for a, b in zip(pts, pts[1:]):
+            ax, ay = a[0], a[1]; bx, by = b[0], b[1]; vx, vy = bx - ax, by - ay; L2 = vx * vx + vy * vy or 1e-9
+            t = np.clip(((GX - ax) * vx + (GY - ay) * vy) / L2, 0, 1)
+            d = np.hypot(GX - (ax + t * vx), GY - (ay + t * vy)) - hw
+            np.minimum(D, d, out=D)
+    return D
+SURF2 = [(pts, hw) for _, pts, hw in Z.SURF]
+DPATH = dist_to_paths(SURF2)
+DSANDO = dist_to_paths([([TORII, Z.SANDO_L26], 0)])
+YC = np.vectorize(yc)(GX); RY = np.vectorize(RAIL_Y)(GX)
+STATIC = (np.abs(GY - YC) < 3.0) | (np.abs(GY - RY) < 3.0)
+for bx in Z.SCHOOL_BOXES + [Z.SHRINE_BOX, Z.STATION_BOX]: STATIC |= poly_mask(bx)
+def occ_mask():
+    M = STATIC | (DPATH < 0.3)
+    for b in BUILD: M |= poly_mask(b["poly"])
+    return M
+
+POCKET_SIZES = ((10, 7, "倉庫·町工場"), (9, 6, "長屋"), (7, 6, "pocket"), (6, 5, "pocket"), (5, 4, "pocket"), (4, 5, "pocket"), (4, 4, "物置·離れ"),
+                (6, 3, "物置·離れ"), (3, 6, "物置·離れ"), (3, 3, "物置·離れ"))
+def place_pockets():
+    """빈 땅을 집·작은 건물로 빽빽하게: 큰 것(창고·長屋)부터 작은 것(物置)까지. 건물 사이는 1 m 이상(= 비공식 틈길).
+    길에서 4 m 넘게 떨어진 것은 '奥の家'(안쪽 집: 비공식 길·사유 통로로만 닿음)."""
+    occ = occ_mask(); added = 0
+    for lane, xg, side, gw, dep in Z.ROJI_GAPS:   # 일부러 둔 路地口 뒤로 깊이 + 3 m 는 비워 둠(꺾일 자리)
+        yg = Z.lane_y(lane, xg)
+        occ |= (np.abs(GX - xg) < gw / 2 + 1.5) & ((GY - yg) * side > 0) & ((GY - yg) * side < Z.LN[lane]["w"] / 2 + dep + 3.0)
+    for (w, d, role) in POCKET_SIZES:
+        H_, W_ = occ.shape
+        for j in range(0, H_ - d):
+            for i in range(0, W_ - w):
+                if not INSIDE[j:j + d, i:i + w].all(): continue
+                if occ[max(0, j - 1):j + d + 1, max(0, i - 1):i + w + 1].any(): continue
+                if DSANDO[j:j + d, i:i + w].min() < 3.2: continue
+                dmin = DPATH[j:j + d, i:i + w].min()
+                if dmin > 14.0: continue
+                x0, y0 = gx[i] - 0.5, gy[j] - 0.5
+                poly = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + d), (x0, y0 + d)]
+                c = (x0 + w / 2, y0 + d / 2)
+                acc = min(Z.SURF, key=lambda s: min(seg_dist(c, a, b) for a, b in zip(s[1], s[1][1:])))[0]
+                zg = min(ground(*p) for p in poly) - 0.5
+                fl = 1 if role in ("物置·離れ", "倉庫·町工場") else 2
+                BUILD.append(dict(id=f"P{added:03d}", src="LOT", name=None, poly=poly, z0=R(zg), top=R(zg + fl * FLOOR + 0.8), floors=fl,
+                                  role=role if dmin <= 4.0 else role + "+奥の家", play=True, access=acc if dmin <= 4.0 else None))
+                occ[j:j + d, i:i + w] = True; added += 1
+    return added
+
+# ------------------------------------------------------------ 4b. 학교 창 → 도리이 시선
+EYE3 = (Z.SCHOOL["特屋上"][0], Z.SCHOOL["特屋上"][1], Z.SCHOOL["特屋上"][2] + 1.6)   # 特別棟 옥상 철망 앞 눈높이 (교실 창은 가려도 됨 → 옥상에 갈 이유)
+TGT3 = (TORII[0], TORII[1], Z.SANDO_TOP[2] + 3.0)                                                   # 도리이 가운데(높이 3 m)
+def ray_samples(step=1.0):
+    L = math.dist(EYE3[:2], TGT3[:2]); n = int(L / step)
+    return [tuple(EYE3[k] + (TGT3[k] - EYE3[k]) * i / n for k in range(3)) for i in range(n + 1)]
+RAY = ray_samples()
+def ray_cap(poly):
+    """건물 평면 위를 지나는 시선의 가장 낮은 높이(없으면 None)."""
+    pth = Path(poly); zs = [p[2] for p in RAY if pth.contains_point(p[:2])]
+    if not zs:   # 1 m 옆을 스치는 것도 잡음
+        zs = [p[2] for p in RAY if min(seg_dist(p[:2], a, b) for a, b in zip(poly, poly[1:] + poly[:1])) < 1.0]
+    return min(zs) if zs else None
+def apply_sightline_cap():
+    """시선 밑 집은 지붕을 시선 - 0.6 m 아래로(층수 줄임). 1층도 안 되면 집을 빼고 마당으로."""
+    capped, dropped = [], []
+    for b in list(BUILD):
+        if b["id"] == "SCH_TOKU": continue   # 창이 있는 건물 자신
+        cap = ray_cap(b["poly"])
+        if cap is None or b["top"] <= cap - 0.6: continue
+        if b["src"] != "LOT": capped.append((b["id"], "특별 건물 — 손으로 고칠 것", R(b["top"]), R(cap))); continue
+        lim = cap - 0.6; fl = b["floors"]
+        while fl > 1 and b["z0"] + fl * FLOOR + 0.8 > lim: fl -= 1
+        if b["z0"] + fl * FLOOR + 0.8 > lim:
+            if lim - b["z0"] >= 2.4: b["top"] = R(lim); b["floors"] = 1; b["role"] += "+flatroof"; capped.append((b["id"], 1, R(lim), R(cap)))
+            else: BUILD.remove(b); dropped.append(b["id"])
+        else:
+            b["floors"] = fl; b["top"] = R(b["z0"] + fl * FLOOR + 0.8); capped.append((b["id"], fl, b["top"], R(cap)))
+    return capped, dropped
+def check_sightline():
+    bad = []
+    for p in RAY[3:-3]:
+        if ground(p[0], p[1]) > p[2] - 0.3: bad.append(("땅", RP(p)))
+        for b in BUILD:
+            if b["id"] == "SCH_TOKU": continue
+            if b["top"] > p[2] - 0.3 and Path(b["poly"]).contains_point(p[:2]): bad.append((b["id"], RP(p)))
+    return sorted(set((a, tuple(q)) for a, q in bad))
+def detours():
+    """직선(3D) 대비 실제 걸어야 하는 길 비율. 1에 가까우면 '시원하게 뚫린 길'."""
+    out = []
+    for s, t in (("正門", "KEI"), ("K@205", "KEI"), ("PLAZA@220", "KEI"), ("K@146", "L26@160"), ("LC@130", "L22@186"), ("PLAZA@235", "L26@116")):
+        if s not in Z.G or t not in Z.G: out.append((s, t, None)); continue
+        D, _ = Z.dijkstra(s); ps, pt = NODES_ALL[s], NODES_ALL[t]
+        out.append((s, t, round(D[t] / math.dist(ps, pt), 2), round(D[t])))
+    return out
+NODES_ALL = {}
+
+def rects(mask):
+    """참인 칸을 사각형으로 덮기(가로 줄 → 세로로 합침)."""
+    m = mask.copy(); out = []
+    H_, W_ = m.shape
+    for j in range(H_):
+        i = 0
+        while i < W_:
+            if not m[j, i]: i += 1; continue
+            k = i
+            while k < W_ and m[j, k]: k += 1
+            jj = j + 1
+            while jj < H_ and m[jj, i:k].all() and (k == W_ or not m[jj, k] or True): jj += 1
+            m[j:jj, i:k] = False
+            out.append((gx[i] - 0.5, gy[j] - 0.5, gx[k - 1] + 0.5, gy[jj - 1] + 0.5)); i = k
+    return out
+def make_fills():
+    free = INSIDE & ~occ_mask()
+    kind = np.full(GX.shape, "", dtype=object)
+    kind[free & (DPATH <= 3.5)] = "yard"
+    kind[free & (DPATH > 3.5)] = "terrace"
+    kind[free & (np.abs(GY - RY) < 7.5)] = "rail_slope"
+    kind[free & (np.abs(GY - YC) < 6.5)] = "riverbank"
+    kind[free & (DSANDO < 6.0)] = "sando_green"
+    out = []
+    for k in ("yard", "terrace", "rail_slope", "riverbank", "sando_green"):
+        for r in rects(kind == k):
+            cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
+            out.append(dict(kind=k, rect=[R(v) for v in r], z=R(ground(cx, cy))))
+    return out, int(free.sum()), int(INSIDE.sum())
+
+def make_walls():
+    """등고선 골목 가장자리 중 집이 안 붙은 곳 = 위쪽 석축(높이 = 땅 차) / 아래쪽 낮은 담·난간."""
+    bl = [Path(b["poly"]) for b in BUILD]
+    out = []
+    for lid in ("L12", "L17", "L22", "L26", "L6", "LC"):
+        l = Z.LN[lid]; a, b = l["play"]; z = l["z"]
+        for side, kind in ((+1, "ishigaki"), (-1, "low_wall")):
+            run = []
+            for x in np.arange(a, b + 0.01, 1.5):
+                y = Z.lane_y(lid, x) + side * (l["w"] / 2 + 0.2)
+                free = not any(p.contains_point((x, y + side * 0.6)) for p in bl) and Z.inside((x, y))
+                if side > 0:
+                    h = ground(x, y + 2.0) - z
+                    free = free and h > 0.6; h = min(max(h, 0.6), 4.5)
+                else:
+                    h = 1.0 if z - ground(x, y - 2.0) > 1.0 else 0.6
+                if free: run.append((x, y, z, h))
+                if (not free or x + 1.5 > b) and len(run) >= 2:
+                    out.append(dict(lane=lid, kind=kind, pts=[RP(p[:3]) for p in run], h=R(max(p[3] for p in run)))); run = []
+                elif not free: run = []
+    return out
+
+# ------------------------------------------------------------ 5. 모으기
+def build_all():
+    for q in Z.LOTS:
+        z0, top = lot_heights(q)
+        BUILD.append(dict(id=None, src="LOT", name=None, poly=q["poly"], z0=R(z0), top=R(top), floors=q["floors"], role=q["tag"],
+                          play=q["play"], access=q["lane"], front=RP(q["front"])))
+    for k, b in enumerate(B for B in BUILD if B["id"] is None): b["id"] = f"H{k:03d}"
+    n_pocket = place_pockets()
+    capped, dropped = apply_sightline_cap()
+    for n, p in [*Z.VNODE.items(), *Z.SCHOOL.items()]: NODES_ALL[n] = RP(p)
+    for lane, xs in Z.JX.items():
+        for x in xs: NODES_ALL[Z.node(lane, x)] = RP(Z.lane_pt(lane, x))
+    import informal
+    infs, inf_nodes, inf_stats = informal.run(sys.modules[__name__], Z)
+    PATHS.extend(infs)
+    fills, free_after, inside_n = make_fills()
+    walls = make_walls()
+    for fz in Z.ROJI_FENCES:
+        walls.append(dict(lane=fz["roji"], kind=fz["kind"], pts=[RP(p) for p in fz["pts"]], h=fz["h"],
+                          note="路地 입구 옆 가림 판자 담(꺾인 뒤가 안 보이게)" if fz["kind"] == "itabei" else "路地 양옆·정면 블록 담(입구에선 막다른 골목처럼)"))
+    rep = Z.report()
+    import finish
+    FIN = finish.run(sys.modules[__name__], Z)
+    NODE_XY[:] = [p[:2] for p in [*inf_nodes.values(), *Z.VNODE.values(), *[Z.lane_pt(l, x) for l, xs in Z.JX.items() for x in xs], *[Z.sando_pt(y) for y in Z.SANDO_YS]]]
+    cb, cok = check_crossings(); bb = check_buildings(); sl = check_slopes(); cov = check_cover()
+    nodes = {}
+    for n, p in Z.VNODE.items(): nodes[n] = RP(p)
+    for n, p in Z.SCHOOL.items(): nodes[n] = RP(p)
+    for lane, xs in Z.JX.items():
+        for x in xs: nodes[Z.node(lane, x)] = RP(Z.lane_pt(lane, x))
+    for y in Z.SANDO_YS: nodes[Z.sando_node(y)] = RP(Z.sando_pt(y))
+    nodes.update({k: RP(v) for k, v in inf_nodes.items()})
+    edges = sorted({(min(a, v), max(a, v), e) for a, lst in Z.G.items() for v, w, k, n, e in lst})
+    spots = {}
+    used = {e for *_, e in rep["main_path"]}
+    for sid, s in Z.SPOTS.items():
+        r = rep["spots"][sid]
+        own = [p["id"] for p in PATHS if p.get("spot") == sid]
+        spots[sid] = dict(name=s["name"], c=list(s["c"]), r=s["r"], members=s["members"], own=own, cats=r["cats"], missing=r["missing"],
+                          main=s["main"], main_uses=list(dict.fromkeys(m for m in s["members"] + own if m not in Z.LN and m in used)))
+    share, npair = Z.route_share(8)
+    NODES_ALL.update(nodes)
+    sight = check_sightline(); det = detours()
+    checks = dict(informal=inf_stats, sightline_blockers=sight, sightline_capped=capped, sightline_dropped=dropped, detour=det, route_share_top=share, route_pairs=npair, V=rep["V"], E=rep["E"], comps=rep["comps"], loops=rep["loops"], uncovered_ends=rep["uncovered"],
+                  cross_conflicts=cb, cross_ok_overpass=len(cok), building_conflicts=bb, slope_flags=sl, under_cover=cov,
+                  inside_m2=inside_n, free_m2_before_fill=free_after, pockets_added=n_pocket,
+                  houses_play=sum(1 for b in BUILD if b["play"] and b["src"] == "LOT"), houses_back=sum(1 for b in BUILD if not b["play"]))
+    def path_out(P_):
+        d = {k: v for k, v in P_.items() if k not in ("pts",)}
+        d["pts"] = [RP(p) for p in P_["pts"]]
+        for k in ("a", "b"):
+            if k in d and P_["src"] != "INF": d[k] = Z.ept(d[k])[0]
+        d.pop("hows", None)
+        return d
+    W_ = dict(
+        meta=dict(units="m", axes="x 동, y 북, z 위", ue="X = x*100, Y = -y*100, Z = z*100 (cm, 왼손 좌표)", gen="tools/plan10/world.py", date="2026-12-08",
+                  walk_rule="걸을 수 있는 곳은 paths 뿐(공식 + src=INF 비공식). fills 는 못 걷는 땅(담·생울타리·석축·난간), 건물 벽 = 막힘. 비공식 길은 그 선만 몸이 지나갈 틈(0.6~1 m)·발판을 만들고 나머지는 막음. oneway 는 뛰어내리기(a→b 만).",
+                  sightline=dict(eye=RP(EYE3), target=RP(TGT3))),
+        boundary=[RP(p) for p in Z.P], nodes=nodes, edges=[list(e) for e in edges],
+        informal_edges=[[p["a"], p["b"], p["id"], "a→b" if p["oneway"] else "both"] for p in PATHS if p["src"] == "INF"],
+        paths=[path_out(p) for p in PATHS],
+        buildings=[dict(id=b["id"], src=b["src"], name=b["name"], poly=[RP(p) for p in b["poly"]], z0=R(b["z0"]), top=R(b["top"]), floors=b["floors"],
+                        role=b["role"], play=bool(b["play"]), access=b.get("access")) for b in BUILD],
+        walls=walls, fills=fills, spots=spots,
+        main_route=dict(waypoints=Z.MAIN_WAY, steps=[[u, v, e] for u, v, k, n, e in rep["main_path"]], length_m=rep["main_len"]),
+        ends={f"{a}:{b}": v for (a, b), v in Z.ENDS.items()}, blocks=[dict(at=list(p), what=w) for p, w in Z.EXTRA_BLOCK],
+        finish=FIN, checks=checks)
+    return W_
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else "../../docs/design/v10/world_v10.json"
+    W_ = build_all(); c = W_["checks"]
+    json.dump(W_, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("wrote", out)
+    for k in ("V", "E", "comps", "loops", "houses_play", "houses_back", "pockets_added", "inside_m2", "free_m2_before_fill", "cross_ok_overpass"):
+        print(k, c[k])
+    print("uncovered_ends", c["uncovered_ends"])
+    print("route share", c["route_share_top"])
+    print("detour", c["detour"])
+    print("sightline blockers", c["sightline_blockers"][:12], "capped", len(c["sightline_capped"]), "dropped", c["sightline_dropped"])
+    print("  special over cap", [x for x in c["sightline_capped"] if x[1] == "특별 건물 — 손으로 고칠 것"])
+    print("CROSS conflicts", len(c["cross_conflicts"])); [print("  ", x) for x in c["cross_conflicts"]]
+    print("BUILDING conflicts", len(c["building_conflicts"])); [print("  ", x) for x in c["building_conflicts"]]
+    print("SLOPE flags", len(c["slope_flags"])); [print("  ", x) for x in c["slope_flags"]]
+    print("under cover", c["under_cover"])
+    I = c["informal"]
+    print("INFORMAL cand", I["candidates"], "picked", I["picked"], "kept", I["kept"], "hideouts", I["hideouts"], "roofs", I["roof_walkable"])
+    print("  dropped(highway)", I["dropped_highway"])
+    print("  ROJI kept", I["roji_kept"], "of", len(I["roji_gaps"]))
+    for g in I["roji_gaps"]: print("    ", g["id"], g["lane"], g["x"], g["status"], "숨김(아래에서)", g.get("hidden"), "(위에서)", g.get("hidden_from_top"))
+    print("  explorer share", I["explorer_share_top"])
+    print("  explorer detour", I["explorer_detour"])
+    for p in W_["paths"]:
+        if p["src"] == "INF": print("  ", p["id"], p["on_a"], "→", p["on_b"] or p.get("reward"), p["how"], "cost", p["cost"], "offi", p["offi"], "share", p["share"], "oneway" if p["oneway"] else "")
+    F = W_["finish"]["stats"]
+    print("FINISH surface m", {k: v for k, v in F["surface_len"].items() if v})
+    print("  rails m", {k: v for k, v in F["rail_len"].items() if v})
+    print("  edges", F["edge_cls"], "transitions", F["transitions"], "node 3+ mats", F["node_mix_warn"], "joins", F["joins"])
+    print("  CONFLICTS", F["conflicts"])
+    print("  GAPS", F["gaps"])
+    for k, v in W_["finish"]["conflicts"].items():
+        for x in v[:20]: print("    ", k, x)
+    from collections import Counter
+    print("fills", Counter(f["kind"] for f in W_["fills"]), "walls", len(W_["walls"]))
+    for sid, s in W_["spots"].items(): print(sid, s["cats"], "main" if s["main"] else "side", "main_uses", s["main_uses"])
