@@ -7,9 +7,11 @@
 왜 이렇게: PVE 의 '일반 메시로 내보내기'는 잎을 전부 한 메시로 합치다 8 GB 맥에서 메모리가 넘쳐 에디터가 두 번 죽음.
       미리 만들어 온 줄기(스켈레탈)는 잘 보이고, 잎은 나니트 어셈블리라 이 프로젝트에선 안 보임.
       → 잔가지·가지 메시를 복제해 나니트 끄고 줄인 뒤(잎 카드가 따로따로라 3천 삼각형 아래로는 안 줄어듦),
-        줄기 뼈의 끝(423곳)마다 그 뼈 방향으로 폴리지 인스턴스로 붙임. 끝마다 2개 = 774개, 약 230만 삼각형(무거움).
+        줄기 뼈의 끝(423곳)마다 그 뼈 방향으로 폴리지 인스턴스로 붙임. 진짜 잔가지는 끝마다 2개면 약 230만 삼각형이라 무거움
+        → 기본(TREE_MODE=cards)은 bake_cards.py 로 구운 그림 판 2장(+자)을 대신 붙임: 약 2,400 삼각형.
+        TREE_MODE=mesh 면 진짜 잔가지를 끝의 TREE_KEEP(기본 0.8) 비율에 1개씩(약 90만).
 """
-import unreal, random
+import os, json, unreal, random
 EAL = unreal.EditorAssetLibrary
 SMS = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -17,6 +19,12 @@ AT = unreal.AssetToolsHelpers.get_asset_tools()
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 DST = "/Game/Fab/_Trees/Yoshino_Cherry/"
 CAP = 800
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+FLIP = float(os.environ.get("TREE_FLIP", "90"))                    # 판 세우는 roll(그림이 거꾸로면 -90)
+KEEP = float(__import__("os").environ.get("TREE_KEEP", "0.8"))   # 뼈 끝 중 잔가지를 붙일 비율
+CARDS = os.environ.get("TREE_MODE", "cards") == "cards"            # cards: 잔가지 대신 구운 그림 판 2장(+자), mesh: 진짜 잔가지
+PER = 2 if CARDS else 1                                            # 끝마다 붙일 개수
+BR = 0.35                                                         # 그중 가지(크고 삼각형 대비 덮는 부피 큼) 비율
 fts = []
 for p in sorted(EAL.list_assets(DST, recursive=False, include_folder=False)):
     m = EAL.load_asset(p)
@@ -33,6 +41,7 @@ for p in sorted(EAL.list_assets(DST, recursive=False, include_folder=False)):
     name = "FT_" + m.get_name()
     ft = EAL.load_asset(DST + name) if EAL.does_asset_exist(DST + name) else AT.create_asset(name, DST[:-1], unreal.FoliageType_InstancedStaticMesh, unreal.FoliageType_InstancedStaticMeshFactory())
     ft.set_editor_property("mesh", m); ft.set_editor_property("cast_shadow", True)
+    ft.set_editor_property("cull_distance", unreal.Int32Interval(min=0, max=20000))
     ft.set_editor_property("collision_with_world", False)
     bi = ft.get_editor_property("body_instance"); bi.set_editor_property("collision_enabled", unreal.CollisionEnabled.NO_COLLISION); ft.set_editor_property("body_instance", bi)
     EAL.save_loaded_asset(ft); fts.append(ft)
@@ -56,12 +65,39 @@ for b in par:
     if d.length() < 1: continue
     rot = unreal.MathLibrary.make_rot_from_z(d.normal())
     rot = unreal.Rotator(rot.roll, rot.pitch, rot.yaw)
-    for k in range(2):
-        f = rng.choice(br if rng.random() < 0.35 else tw)
+    if rng.random() > KEEP: continue
+    for k in range(PER):
+        f = rng.choice(br if rng.random() < BR else tw)
         jit = unreal.Rotator(rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 360))
         r = unreal.MathLibrary.compose_rotators(jit, rot)
         s = rng.uniform(0.9, 1.3)
         B.setdefault(f.get_name(), (f, []))[1].append(unreal.Transform(pp + d * rng.uniform(0.4, 1.0), r, unreal.Vector(s, s, s)))
         n += 1
-for name, (f, tr) in B.items(): unreal.InstancedFoliageActor.add_instances(world, f, tr)
-print("crown instances", n)
+if CARDS:
+    # 잔가지 하나 = 엔진 기본 판(100x100, 법선 +Z) 두 장. 판을 세워(roll 90: 판 Y → 잔가지 Z) 찍은 그림 크기 S 로 키우고
+    # 그림 가운데(cx,cz)에 둠. 두 번째 장은 잔가지 Z 축으로 90도 돌림. 결과 = 판 local → 잔가지 transform.
+    CJ = json.load(open(os.path.join(ROOT, "ue/Asagiri/Saved/cards", DST.strip("/").replace("/", "_") + ".json")))
+    plane = EAL.load_asset("/Engine/BasicShapes/Plane")
+    CB = {}
+    for name, (f, tr) in B.items():
+        mn = f.get_editor_property("mesh").get_name(); cj = CJ[mn]
+        cft_name = "FT_Card_" + mn
+        cft = EAL.load_asset(DST + cft_name) if EAL.does_asset_exist(DST + cft_name) else AT.create_asset(cft_name, DST[:-1], unreal.FoliageType_InstancedStaticMesh, unreal.FoliageType_InstancedStaticMeshFactory())
+        cft.set_editor_property("mesh", plane)
+        cft.set_editor_property("override_materials", [EAL.load_asset(cj["mi"])])
+        cft.set_editor_property("cast_shadow", True)
+        cft.set_editor_property("cull_distance", unreal.Int32Interval(min=0, max=30000))
+        cft.set_editor_property("collision_with_world", False)
+        bi = cft.get_editor_property("body_instance"); bi.set_editor_property("collision_enabled", unreal.CollisionEnabled.NO_COLLISION); cft.set_editor_property("body_instance", bi)
+        EAL.save_loaded_asset(cft)
+        unreal.InstancedFoliageActor.remove_all_instances(world, f)
+        unreal.InstancedFoliageActor.remove_all_instances(world, cft)
+        S = cj["S"] / 100.0
+        locs = [unreal.Transform(unreal.Vector(cj["cx"], cj["cy"], cj["cz"]), unreal.Rotator(FLIP, 0, 0), unreal.Vector(S, S, 1)),
+                unreal.Transform(unreal.Vector(-cj["cy"], cj["cx"], cj["cz"]), unreal.Rotator(FLIP, 0, 90), unreal.Vector(S, S, 1))]
+        CB[cft_name] = (cft, [unreal.MathLibrary.compose_transforms(L, t) for t in tr for L in locs])
+    for name, (f, tr) in CB.items(): unreal.InstancedFoliageActor.add_instances(world, f, tr)
+    print("crown cards", sum(len(v[1]) for v in CB.values()), "planes =", 2 * sum(len(v[1]) for v in CB.values()), "tris")
+else:
+    for name, (f, tr) in B.items(): unreal.InstancedFoliageActor.add_instances(world, f, tr)
+    print("crown instances", n)
