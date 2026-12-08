@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 비 — 넓은 바탕(약·중·강 3단) | 바깥 전체 | 고리 | 🔍 [rain ambience CC0](https://freesound.org/search/?q=rain+ambience&f=license:%22Creative+Commons+0%22) · ✅ [일본 시골 빗소리·새·벌레(Ina, Nagano)](https://freesound.org/s/361865) |
 | 비 — 투명 우산 위 | 우산 펼친 구간(#4~#12) | 고리 | ✅ [우산 위 중간 비(Honolulu)](https://freesound.org/people/YouMightLikeThis/sounds/787954/) · 🔍 [rain umbrella CC0](https://freesound.org/search/?q=rain+umbrella&f=license:%22Creative+Commons+0%22) |
-| 비 — 함석·폴리카보 지붕 | 아케이드·물건 말리는 곳(#7) | 고리 | 🔍 [rain tin roof CC0](https://freesound.org/search/?q=rain+tin+roof&f=license:%22Creative+Commons+0%22) |
+| 비 — 가게 차양(천막·함석) | 번화가 처마·차양 밑, 물건 말리는 곳(#7) | 고리 | 🔍 [rain tin roof CC0](https://freesound.org/search/?q=rain+tin+roof&f=license:%22Creative+Commons+0%22) |
 | 비 — 대나무 잎 | 竹林の石段(#4) | 고리 | 🔍 [rain leaves forest CC0](https://freesound.org/search/?q=rain+leaves+forest&f=license:%22Creative+Commons+0%22) |
 | 비 — 유리창 안에서 | 地学室(#1) | 고리 | 🔍 [rain window inside CC0](https://freesound.org/search/?q=rain+window+inside&f=license:%22Creative+Commons+0%22) |
 | 빗물받이·배수구 콸콸 | 골목 곳곳, 측구 | 점 소리(고리) | 🔍 [gutter drain rain CC0](https://freesound.org/search/?q=gutter+drain+rain&f=license:%22Creative+Commons+0%22) |
@@ -62,7 +62,7 @@
 | 가을벌레 | 다른 챕터(밤) | ✅ [일본 벌레 소리(Kashiwa, Chiba)](https://freesound.org/people/RutgerMuller/sounds/365257) |
 | 까마귀 | 빈집·텃밭(#11) | 🔍 [crow CC0](https://freesound.org/search/?q=crow+caw&f=license:%22Creative+Commons+0%22) (itch.io "Noisy Crows" 는 CC BY 4.0 → 표기 필요) |
 | 먼 관악기 연습 | 本館 복도(#2) | 🛠 직접 연주 녹음 또는 합성(곡은 오리지널) |
-| 아케이드 스피커 방송 | 아케이드(#7) | 🛠 오리지널 짧은 음악 + 저역·고역 자른 스피커 효과 |
+| 상점가 스피커 방송 | 번화가 전봇대 스피커(#7) | 🛠 오리지널 짧은 음악 + 저역·고역 자른 스피커 효과 |
 | 라디오·커피 그라인더·문 종 | 霧屋(#6) | 🔍 [coffee grinder CC0](https://freesound.org/search/?q=coffee+grinder&f=license:%22Creative+Commons+0%22) · 🔍 [shop door bell CC0](https://freesound.org/search/?q=shop+door+bell&f=license:%22Creative+Commons+0%22) |
 | 집 안 TV 새는 소리 | 아파트 외복도(#9) | 🛠 말소리 없는 웅얼거림 합성(실제 방송 녹음 금지) |
 | 축제 가마 행렬 함성 | 다른 챕터(신사 축제) | ✅ [浅草 가마 행렬(Tokyo)](https://freesound.org/people/manuke/sounds/315903) |
@@ -89,7 +89,7 @@
 
 ## 7. 언리얼 쪽 메모
 
-- 바탕 소리는 구간마다 **Audio Volume + 리버브**(暗渠·防空壕·아케이드·교실 4종)로 바뀌게.
+- 바탕 소리는 구간마다 **Audio Volume + 리버브**(暗渠·防空壕·번화가 처마 밑·교실 4종)로 바뀌게.
 - 비 세기 = 한 변수(0~1)로 바탕·우산·지붕·낙숫물 볼륨을 같이 움직임(MetaSound 하나) → 스토리의 "비 그치기 전에" 연출을 한 줄로 조절.
 - 발소리 표면은 피지컬 머티리얼로 판정(Godot 판 `surface` 메타와 같은 이름 쓰기).
 
