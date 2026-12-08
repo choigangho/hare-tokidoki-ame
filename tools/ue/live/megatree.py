@@ -22,6 +22,10 @@ AT_XY = [float(v) for v in os.environ.get("TREE_AT", "168,132.1").split(",")]
 # 잎색 맞춤(색 빼기 정도, 곱할 색). 메가플랜트 잎 재질이 PVE 값 없이 찍히면 허옇게 나오는 나무만.
 TINT = {"Japanese_Cypress": (1.0, (0.30, 0.42, 0.20)), "Ginkgo": (0.8, (0.55, 0.75, 0.30)),
         "Giant_Bamboo": (0.8, (0.50, 0.68, 0.30)), "Japanese_Medlar": (0.9, (0.35, 0.50, 0.22))}
+# 키 맞춤(줄기 배율). 일본 주택가 흔한 크기: 마당 나무 3~5 m, 공원·학교 벚나무 7~9 m, 편백 8~10 m.
+# 메가플랜트 원본 키: 벚나무 약 7 m, 편백 약 28 m → 0.32 로 약 9 m. TREE_SCALE 로 덮어씀.
+SCALE = {"Japanese_Cypress": 0.32}
+SC = float(os.environ.get("TREE_SCALE", SCALE.get(TREE, 1.0)))
 PER = int(os.environ.get("TREE_PER", "2"))              # 뼈 끝마다 카드 잔가지 개수
 SRC = "/Game/Megaplant_Library/Tree_%s/" % TREE
 DST = "/Game/Fab/_Trees/%s/" % TREE
@@ -81,6 +85,7 @@ act = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, loc, unreal.Rotator(0
 act.set_actor_label(label)
 c = act.skeletal_mesh_component
 c.set_skinned_asset_and_update(sk)
+act.set_actor_scale3d(unreal.Vector(SC, SC, SC))
 
 # 4) 뼈 끝마다 카드
 names = [c.get_bone_name(i) for i in range(c.get_num_bones())]
@@ -113,7 +118,7 @@ for b in par:
     if leaf_only and b in haskid: continue
     if par[b] is None or str(par[b]) == "None": continue
     pos = c.get_socket_location(b); pp = c.get_socket_location(par[b])
-    if pos.z - base.z < 200: continue
+    if pos.z - base.z < 200 * min(1.0, SC * 1.5): continue
     d = pos - pp
     if d.length() < 1: continue
     tips += 1
@@ -121,7 +126,7 @@ for b in par:
     for k in range(PER):
         nm = rng.choice(keys); cj = CJ[nm]
         jit = unreal.Rotator(rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 360))
-        s = rng.uniform(0.9, 1.3)
+        s = rng.uniform(0.9, 1.3) * SC ** 0.6        # 작게 줄인 나무는 카드를 덜 줄여 잎이 듬성해지지 않게
         T = unreal.Transform(pp + d * rng.uniform(0.4, 1.0), unreal.MathLibrary.compose_rotators(jit, rot), unreal.Vector(s, s, s))
         S = cj["S"] / 100.0
         for L in (unreal.Transform(unreal.Vector(cj["cx"], cj["cy"], cj["cz"]), unreal.Rotator(90, 0, 0), unreal.Vector(S, S, 1)),
