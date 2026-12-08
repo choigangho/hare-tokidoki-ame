@@ -40,8 +40,18 @@ for w in D.get("retaining", []):
     p = np.asarray(w["pts"]); ax.plot(p[:, 0], p[:, 1], color=WALLC[w["kind"]], lw=1.2 + min(w["h"], 4) * 0.6)
 for a in D.get("approaches", []):
     ax.annotate("", xy=a["b"][:2], xytext=a["a"][:2], arrowprops=dict(arrowstyle="-|>", color="#00e5ff", lw=1.0))
+for f in D.get("foundations", []):
+    p = np.asarray(f["pts"]); ax.plot(p[:, 0], p[:, 1], color="#000000", lw=1.6, alpha=0.8)
+for dr in D.get("drains", []):
+    p = np.asarray(dr["pts"]); ax.plot(p[:, 0], p[:, 1], color="#1e88e5", lw=0.7, alpha=0.9)
+for o in D.get("outfalls", []):
+    ax.scatter([o["at"][0]], [o["at"][1]], s=10, c="#0d47a1", marker="s", zorder=5)
+for g in D.get("guards", []):
+    p = np.asarray(g["pts"]); ax.plot(p[:, 0], p[:, 1], color="#ff6d00" if g["kind"] == "rail" else "#795548", lw=2.2)
+guarded = [(g["pts"][0][0], g["pts"][0][1]) for g in D.get("guards", [])]
 if G.open_pts:
-    op = np.asarray(G.open_pts); ax.scatter(op[:, 0], op[:, 1], s=14, c="red", marker="x", zorder=5)
+    op = np.asarray([p for p in G.open_pts if not guarded or min((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 for q in guarded) > 9]).reshape(-1, 2)
+    if len(op): ax.scatter(op[:, 0], op[:, 1], s=14, c="red", marker="x", zorder=5)
 by, bx = np.nonzero(G.bare)
 ax.scatter(G.xs[bx], G.ys[by], s=1, c="#ff1744", alpha=0.5, zorder=4)
 ax.plot(*np.asarray(D["boundary"] + [D["boundary"][0]]).T, color="#c62828", lw=1.5)
@@ -52,6 +62,9 @@ ax.set_title(f"造成 v10 — pads {sum(fit['pad_types'].values())} · retaining
 from matplotlib.lines import Line2D
 hs = [Polygon([[0, 0]], fc=TYPEC[k], ec="k", label=f"{TYPEN[k]} ({fit['pad_types'].get(k, 0)})") for k in TYPEC]
 hs += [Line2D([0], [0], color=WALLC[k], lw=3, label=f"{WALLN[k]} {fit['wall_len'].get(k, 0):.0f} m") for k in WALLC]
+hs += [Line2D([0], [0], color="#000000", lw=2, label="foundation skirt 基礎 (house floor → lower ground)"),
+       Line2D([0], [0], color="#1e88e5", lw=1, label="側溝 drains (U-ditch / center lid / stair channel), ■ 桝"),
+       Line2D([0], [0], color="#ff6d00", lw=2, label="転落防止柵 rail / 土留め where no wall")]
 hs += [Line2D([0], [0], color="#00e5ff", lw=1.5, label="approach stairs (path → pad)"), Line2D([0], [0], color="#d84315", ls="--", label="natural contours (尾根・沢)")]
 ax.legend(handles=hs, loc="lower right", fontsize=8, framealpha=0.9)
 

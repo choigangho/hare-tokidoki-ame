@@ -66,12 +66,28 @@ def run(Wm, Z):
     # 빈 땅은 매끈한 비탈이 아니라 석축으로 쌓은 단(段). 단 높이는 곳마다 다름: 보통 1.5 m(손 짚고 오름), 군데군데 2.4 m(못 오름 → 뛰어내리기만).
     STEPH = np.where(np.sin(GX / 11.0 + GY / 7.0) > 0.55, 2.4, 1.5)
     ground = np.round(ground0 / STEPH) * STEPH
+    PG = getattr(Wm, "PREG", None)
+    if PG is not None:                      # 조성 미리보기: 단(pad)·길 칸은 실제 조성 높이
+        gk = PG.sample(GX, GY, PG.kind); gz = PG.sample(GX, GY)
+        ground = np.where(gk >= 2, gz, ground)
 
     # ---- 1. 건물: 4 부분칸으로 막힘 정도 / 낮은 지붕(걸을 수 있음)
     roof_ok = {}
     for b in Wm.BUILD:
         if b["src"] != "LOT" or b["floors"] > 2: continue
         zmax = max(Wm.ground(*p) for p in b["poly"])
+        if PG is not None:
+            # 지붕에 오를 수 있나 = 집 둘레 0.6~2.5 m 안 단·길(걸을 수 있는 조성면) 중 가장 높은 곳에서 1.6 m 안
+            # (비탈 아래 집 지붕이 위 골목 높이와 비슷해지는 감천마을 꼴)
+            from matplotlib.path import Path as _P
+            import grade as _g
+            Pin, Pout = _P(_g._expand(b["poly"], 0.6)), _P(_g._expand(b["poly"], 2.5))
+            P0 = np.asarray(b["poly"], float); lo, hi = P0.min(0) - 2.6, P0.max(0) + 2.6
+            m = (PG.GX >= lo[0]) & (PG.GX <= hi[0]) & (PG.GY >= lo[1]) & (PG.GY <= hi[1])
+            js, is_ = np.nonzero(m)
+            pts = np.c_[PG.GX[js, is_], PG.GY[js, is_]]
+            ring = Pout.contains_points(pts) & ~Pin.contains_points(pts) & (PG.kind[js, is_] >= 2) & ~PG.bmask[js, is_]
+            if ring.any(): zmax = max(zmax, float(PG.H[js, is_][ring].max()))
         if b["top"] <= zmax + 1.6: roof_ok[b["id"]] = b["top"]
     nblk = np.zeros(GX.shape, int); fx = np.zeros(GX.shape); fy = np.zeros(GX.shape)
     roofz = np.full(GX.shape, np.nan)
@@ -188,8 +204,10 @@ def run(Wm, Z):
             cells = cells[::-1]
             if len(cells) < 4: continue
             cands.append(dict(src=src, dst=dst, cost=cost, offi=o, cells=cells))
+    roof_cands = sum(1 for c in cands if any(onroof[j, i] for j, i in c["cells"]))
     # 오르는 쪽과 내려가는 쪽 둘 다 같은 길이면 하나로(가역성은 아래에서)
-    cands.sort(key=lambda c: (-(c["offi"] - c["cost"]), c["cost"], c["src"]))
+    # 지붕 타기는 이 동네(비탈 골목)의 얼굴이라 같은 값이면 먼저(절약 거리 +8 m 로 셈)
+    cands.sort(key=lambda c: (-(c["offi"] - c["cost"] + (8.0 if any(onroof[j, i] for j, i in c["cells"]) else 0.0)), c["cost"], c["src"]))
 
     # ---- 5. 고르기: 서로 겹치지 않게, 같은 (길, 길) 쌍은 하나
     # ---- 4b. 路地奥の山道 (zone.ROJI: 손설계) — 입구에서 꺾인 뒤가 안 보이는지 검사
@@ -415,5 +433,5 @@ def run(Wm, Z):
         if g.get("trail") and g["trail"] not in kept_roji: g["status"] = "막다른 틈(보상 자리) — 산길이 고속도로가 돼서 뺌"; g.pop("trail")
     stats = dict(roji_gaps=roji_gaps, roji_kept=len(kept_roji), candidates=len(cands), picked=len(chosen), kept=len(sel) - len(hides), hideouts=len(hides), dropped_highway=[(ren.get(a, a), s) for a, s, _ in dropped],
                  explorer_share_top=[(ren.get(e, e), round(v, 1)) for e, v in top], explorer_pairs=npair, explorer_detour=det,
-                 roof_walkable=len(roof_ok))
+                 roof_walkable=len(roof_ok), roof_cands=roof_cands)
     return sel, nodes, stats
