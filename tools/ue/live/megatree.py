@@ -76,21 +76,24 @@ def ground_z(x, y):
     return z
 
 
-label = "TEST_" + TREE
+# 자리: TREE_SITES='[[x, y, 배율, "이름"], ...]'(여러 그루, live/features.py 가 씀) 또는 TREE_AT 한 그루(TEST_<나무>)
+SITES = json.loads(os.environ["TREE_SITES"]) if os.environ.get("TREE_SITES") else [[AT_XY[0], AT_XY[1], SC, "TEST_" + TREE]]
+labels = {s_[3] for s_ in SITES}
 for a in eas.get_all_level_actors():
-    if a.get_actor_label() == label: eas.destroy_actor(a)
+    l = a.get_actor_label()
+    if l in labels or l.startswith("TREE_" + TREE + "_") or l == "TEST_" + TREE: eas.destroy_actor(a)
 sk = EAL.load_asset(SRC + "Tree_%s_01/Tree_%s_01_%s" % (TREE, TREE, VAR))
-loc = unreal.Vector(AT_XY[0] * 100, -AT_XY[1] * 100, ground_z(*AT_XY) - 5)
-act = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, loc, unreal.Rotator(0, 0, random.Random(TREE).uniform(0, 360)))
-act.set_actor_label(label)
-c = act.skeletal_mesh_component
-c.set_skinned_asset_and_update(sk)
-act.set_actor_scale3d(unreal.Vector(SC, SC, SC))
+ACTS = []
+for x, y, sc, label in SITES:
+    loc = unreal.Vector(x * 100, -y * 100, ground_z(x, y) - 5)
+    act = eas.spawn_actor_from_class(unreal.SkeletalMeshActor, loc, unreal.Rotator(0, 0, random.Random(label).uniform(0, 360)))
+    act.set_actor_label(label); act.set_folder_path("Trees")
+    c = act.skeletal_mesh_component
+    c.set_skinned_asset_and_update(sk)
+    act.set_actor_scale3d(unreal.Vector(sc, sc, sc))
+    ACTS.append((act, sc))
 
 # 4) 뼈 끝마다 카드
-names = [c.get_bone_name(i) for i in range(c.get_num_bones())]
-par = {str(b): c.get_parent_bone(b) for b in names}
-haskid = set(str(p) for p in par.values())
 rng = random.Random(7)
 plane = EAL.load_asset("/Engine/BasicShapes/Plane")
 FT = {}
@@ -110,29 +113,34 @@ for m in parts:
     FT[nm] = ft
 keys = sorted(FT)
 B = {}
-base = act.get_actor_location()
 tips = 0
-# 뼈 끝이 적은 나무(은행·대나무·비파: 뼈가 굵은 가지까지만)는 중간 뼈에도 붙여 잎 덩어리를 채움
-leaf_only = sum(1 for b in par if b not in haskid) >= 250
-for b in par:
-    if leaf_only and b in haskid: continue
-    if par[b] is None or str(par[b]) == "None": continue
-    pos = c.get_socket_location(b); pp = c.get_socket_location(par[b])
-    if pos.z - base.z < 200 * min(1.0, SC * 1.5): continue
-    d = pos - pp
-    if d.length() < 1: continue
-    tips += 1
-    rot = unreal.MathLibrary.make_rot_from_z(d.normal())
-    for k in range(PER):
-        nm = rng.choice(keys); cj = CJ[nm]
-        jit = unreal.Rotator(rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 360))
-        s = rng.uniform(0.9, 1.3) * SC ** 0.6        # 작게 줄인 나무는 카드를 덜 줄여 잎이 듬성해지지 않게
-        T = unreal.Transform(pp + d * rng.uniform(0.4, 1.0), unreal.MathLibrary.compose_rotators(jit, rot), unreal.Vector(s, s, s))
-        S = cj["S"] / 100.0
-        for L in (unreal.Transform(unreal.Vector(cj["cx"], cj["cy"], cj["cz"]), unreal.Rotator(90, 0, 0), unreal.Vector(S, S, 1)),
-                  unreal.Transform(unreal.Vector(-cj["cy"], cj["cx"], cj["cz"]), unreal.Rotator(90, 0, 90), unreal.Vector(S, S, 1))):
-            B.setdefault(nm, []).append(unreal.MathLibrary.compose_transforms(L, T))
+for act, SC in ACTS:
+    c = act.skeletal_mesh_component
+    names = [c.get_bone_name(i) for i in range(c.get_num_bones())]
+    par = {str(b): c.get_parent_bone(b) for b in names}
+    haskid = set(str(p) for p in par.values())
+    base = act.get_actor_location()
+    # 뼈 끝이 적은 나무(은행·대나무·비파: 뼈가 굵은 가지까지만)는 중간 뼈에도 붙여 잎 덩어리를 채움
+    leaf_only = sum(1 for b in par if b not in haskid) >= 250
+    for b in par:
+        if leaf_only and b in haskid: continue
+        if par[b] is None or str(par[b]) == "None": continue
+        pos = c.get_socket_location(b); pp = c.get_socket_location(par[b])
+        if pos.z - base.z < 200 * min(1.0, SC * 1.5): continue
+        d = pos - pp
+        if d.length() < 1: continue
+        tips += 1
+        rot = unreal.MathLibrary.make_rot_from_z(d.normal())
+        for k in range(PER):
+            nm = rng.choice(keys); cj = CJ[nm]
+            jit = unreal.Rotator(rng.uniform(-25, 25), rng.uniform(-25, 25), rng.uniform(0, 360))
+            s = rng.uniform(0.9, 1.3) * SC ** 0.6        # 작게 줄인 나무는 카드를 덜 줄여 잎이 듬성해지지 않게
+            T = unreal.Transform(pp + d * rng.uniform(0.4, 1.0), unreal.MathLibrary.compose_rotators(jit, rot), unreal.Vector(s, s, s))
+            S = cj["S"] / 100.0
+            for L in (unreal.Transform(unreal.Vector(cj["cx"], cj["cy"], cj["cz"]), unreal.Rotator(90, 0, 0), unreal.Vector(S, S, 1)),
+                      unreal.Transform(unreal.Vector(-cj["cy"], cj["cx"], cj["cz"]), unreal.Rotator(90, 0, 90), unreal.Vector(S, S, 1))):
+                B.setdefault(nm, []).append(unreal.MathLibrary.compose_transforms(L, T))
 n = 0
 for nm, tr in B.items():
     unreal.InstancedFoliageActor.add_instances(world, FT[nm], tr); n += len(tr)
-print("[tree]", TREE, VAR, "bones", len(names), "tips", tips, "cards", n, "≈ tris", n * 2, "at", [round(v / 100, 1) for v in (loc.x, -loc.y, loc.z)])
+print("[tree]", TREE, VAR, "trees", len(ACTS), "tips", tips, "cards", n, "≈ tris", n * 2, "at", [(s_[0], s_[1], s_[2]) for s_ in SITES])

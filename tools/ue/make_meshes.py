@@ -603,6 +603,8 @@ for f in D.get("features", []):
     c = f["at"][:2]; z = f["at"][2]; t = f["type"]
     if not near_play([c[0]], [c[1]]).any(): continue
     if t in ("big_tree", "kaki"):
+        # 언리얼에선 live/features.py 가 카드 나무(megatree.py)로 세움 → 블록아웃 나무는 BLOCKOUT_TREES=1 일 때만
+        if not os.environ.get("BLOCKOUT_TREES"): continue
         big = t == "big_tree"
         prism(wm, "F_trunk", _ngon(c, 0.45 if big else 0.18), z - 0.3, z + (4.5 if big else 2.2))
         R0 = 4.2 if big else 2.0; z1 = z + (4.0 if big else 2.0); z2 = z + f["h"]

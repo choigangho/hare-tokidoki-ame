@@ -27,6 +27,16 @@ for n in NAMES:
     else:
         acts[n].get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(mesh)
     print("reimported", n, mesh.get_num_triangles(0) if hasattr(mesh, "get_num_triangles") else "")
+# 다시 가져오면 블록아웃 단색 재질이 예전 색으로 남음(replace_existing 이 재질은 안 덮음) → glb 의 색(BaseColorFactor)으로 다시 칠함
+import json, struct
+MEL = unreal.MaterialEditingLibrary
+for n in NAMES:
+    b = open(os.path.join(ROOT, "ue/Asagiri/Import", n + ".glb"), "rb").read(); L = struct.unpack("<I", b[12:16])[0]
+    col = {m["name"]: m.get("pbrMetallicRoughness", {}).get("baseColorFactor") for m in json.loads(b[20:20 + L]).get("materials", [])}
+    for p in EAL.list_assets("/Game/Blockout/" + n, recursive=True, include_folder=False):
+        a = EAL.load_asset(p)
+        if isinstance(a, unreal.MaterialInstanceConstant) and col.get(a.get_name()):
+            MEL.set_material_instance_vector_parameter_value(a, "BaseColorFactor", unreal.LinearColor(*col[a.get_name()])); EAL.save_loaded_asset(a)
 os.environ["DRESS_SKIP_IMPORT"] = "1"; os.environ.setdefault("DRESS_MESHES", ",".join(NAMES))
 H = os.path.join(ROOT, "tools/ue")
 exec(compile(open(os.path.join(H, "ue_dress.py")).read(), "ue_dress.py", "exec"), {"__file__": os.path.join(H, "ue_dress.py"), "__name__": "__main__"})
