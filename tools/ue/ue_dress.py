@@ -21,7 +21,7 @@ DRESS = {
     "T_ground": "Grass", "T_outside": "Forest_Moss", "T_terrace": "Concrete_Floor",
     "asphalt": "Asphalt_Road", "asphalt_patch": "Dried_Asphalt", "asphalt_old": "Cracked_Asphalt", "color_asphalt": "Asphalt_Road",
     "conc_plain": "Concrete_Floor", "conc_ring": "Concrete_Floor", "conc_stair": "Stone_Surface", "conc_wet": "Concrete_Floor",
-    "conc_stair_wet": "Stone_Surface", "ishidan": "Stone_Surface", "ishidatami": "Mossy_Stone_Walkway", "interlocking": "Concrete_Floor",
+    "conc_stair_wet": "Stone_Surface", "manhole": "Rusty_Metal", "ishidan": "Stone_Surface", "ishidatami": "Mossy_Stone_Walkway", "interlocking": "Concrete_Floor",
     "ishidan_moss": "Mossy_Stone_Walkway", "dirt_trail": "Moist_Fallen_Leaves", "dirt_steps": "Ground_Gravel",
     "roji": "Gravel", "school_bridge": "Concrete_Floor", "roof_sheet": "Corrugated_Metal_Sheet", "steel_deck": "Rusty_Metal",
     # 담·석축
@@ -36,7 +36,7 @@ DRESS = {
     "H_wall_wood_c": "Flaked_Wood_Planks", "H_wall_tin": "Corrugated_Metal_Sheet",
     "H_roof_kawara_a": "Roof_Tiles", "H_roof_kawara_b": "Red_Roof_Tiles", "H_roof_slate_a": "Slate_Roof", "H_roof_slate_b": "Slate_Roof_2",
     "H_roof_metal_brown": "Rusty_Corrugated_Metal", "H_roof_metal_blue": "Corrugated_Metal_Sheet", "H_roof_tin": "Rusty_Corrugated_Metal",
-    "H_found": "Concrete_Floor", "H_parapet": "Concrete_Wall",
+    "H_found": "Concrete_Floor", "H_parapet": "Concrete_Wall", "H_door": "Wood_Planks",
     # 조성(TERRAIN_FIT_v10 0-1·0-2·0-4): 법면·옹벽 3종·기초·측구·현관·굴
     "T_norimen": "Concrete_Wall",
     "W_ishizumi": "Mossy_Stone_Wall_2", "W_kenchi": "Stone_Wall", "W_rc": "Concrete_Wall", "W_kiso": "Concrete_Wall",
@@ -50,7 +50,7 @@ DRESS = {
     # 특수 건물 모양표(0-5 SPECIAL_STYLE)
     "B_bath": "Tokyo_Wall_Tiles", "B_rc": "Concrete_Wall", "B_wood": "Wood_Planks", "B_wood_old": "Flaked_Wood_Planks",
     "B_mortar": "Stucco_Wall", "B_station": "Plastered_Concrete_Wall", "B_parapet": "Concrete_Wall", "B_roof": "Roof_Tiles",
-    "B_chimney": "Concrete_Wall",
+    "B_chimney": "Concrete_Wall", "B_kiso": "Concrete_Wall", "B_shutter": "Corrugated_Metal_Sheet",
 }
 # 재질 손보기: 쇠붙이 스캔은 금속도 1 이라 포워드+하늘빛만으로는 새까맣게 보임 → 금속도를 낮춤
 TUNE = {k: {"MetallicFactor": 0.2} for k in ("Rusty_Corrugated_Metal", "Corrugated_Metal_Sheet", "Rusty_Metal", "Rusty_Metal_Sheet")}

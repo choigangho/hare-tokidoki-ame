@@ -22,6 +22,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "ue/Asagiri/Impor
 D = json.load(open(WJ))
 PATHS = {p["id"]: np.asarray(p["pts"], float)[:, :2] for p in D["paths"]}
 ALLPTS = np.concatenate(list(PATHS.values()))
+APPR = {a["bld"]: a for a in D.get("approaches", []) if a.get("door")}      # 조성 단계가 정한 현관 자리(TERRAIN_FIT 0-4)
 
 FLOOR_H = 2.8          # 층 높이
 BASE_H = 0.45          # 기초 위 1층 바닥
@@ -45,7 +46,7 @@ COLORS = {
     "H_roof_metal_blue": "#3f5a6e", "H_roof_slate_a": "#3b3d40", "H_roof_slate_b": "#4d4640", "H_roof_tin": "#7a6a5a", "H_soffit": "#cfc8b8", "H_glass": "#2a3238",
     "H_frame": "#a7a9a8", "H_door": "#5b4636", "H_canopy": "#8a8d8f", "H_shutter": "#7d7b72", "H_rail": "#9da1a3",
     "H_ac": "#e4e2dc", "H_parapet": "#9c9890", "H_gutter": "#b8b4a8", "H_fascia": "#4a4340", "H_grille": "#8c8f90",
-    "H_meter": "#c9c6bc", "H_pole": "#c0c3c4",
+    "H_meter": "#c9c6bc", "H_pole": "#c0c3c4", "H_lamp": "#f1ead2", "H_plate": "#d8d2c4",
 }
 
 
@@ -259,12 +260,42 @@ def build_house(m, b, stats, design):
              Wall(F, (A, 0), (0, 1), B, (1, 0)),         # 오른쪽
              Wall(F, (0, B), (0, -1), B, (-1, 0))]       # 왼쪽
 
-    # 현관
-    front = walls[0]
+    # 땅에 묻힌 면(grade.contacts: earth > 0.5 m) → 그 면은 창 없음, buried_to 까지 RC 벽(흙막이 겸)
+    edge_of = [i, (i + 2) % 4, (i + 1) % 4, (i + 3) % 4]        # walls 순서(앞·뒤·오른쪽·왼쪽) → poly 변 번호
+    CT = {ct["e"]: ct for ct in b.get("contact") or []}
+    buried = [CT.get(edge_of[k], {}).get("earth", 0) > 0.5 for k in range(4)]
+    for k in range(4):
+        bt = CT.get(edge_of[k], {}).get("buried_to", 0)
+        if bt and bt > 0.3: walls[k].panel(m, "H_found", -0.03, walls[k].L + 0.03, zf, min(zt, zf + bt), 0.0, 0.04)
+
+    # 현관: 조성 단계 approaches[].door 가 있으면 그 자리(가장 가까운 벽·높이), 없으면 묶음 난수
     door_w = 0.9 if not small else 0.8
-    door_c = A * (0.25 if drng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
-    door_c = min(max(door_c, door_w / 2 + 0.3), A - door_w / 2 - 0.3)
-    front.door(m, door_c, zf, w=door_w, canopy=not small)
+    door_wi, door_z = 0, zf
+    ap = APPR.get(b["id"])
+    if ap and not small:
+        dp = np.asarray(ap["door"][:2], float)
+        best = None
+        for k, W_ in enumerate(walls):
+            o = F.o + W_.p0[0] * F.u + W_.p0[1] * F.v; tt = W_.t[0] * F.u + W_.t[1] * F.v
+            uu = float(np.clip((dp - o) @ tt, 0, W_.L)); dd = float(np.linalg.norm(o + tt * uu - dp))
+            if best is None or dd < best[0]: best = (dd, k, uu)
+        if best[0] < 2.0:
+            door_wi, door_c = best[1], best[2]
+            door_z = zf if ap["door"][2] > zf - 0.5 else max(z0, float(ap["door"][2]))   # 길 높이 현관(土間) + 집 안 계단
+        else: ap = None
+    if not (ap and not small):
+        door_c = A * (0.25 if drng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
+    front = walls[door_wi]
+    door_c = min(max(door_c, door_w / 2 + 0.3), front.L - door_w / 2 - 0.3)
+    front.door(m, door_c, door_z, w=door_w, canopy=not small)
+    if not small:                                               # 현관등·문패·초인종
+        side = 1 if door_c < front.L / 2 else -1
+        lc = door_c + side * (door_w / 2 + 0.25)
+        front.panel(m, "H_lamp", lc - 0.08, lc + 0.08, door_z + 1.85, door_z + 2.1, 0.0, 0.12)
+        front.panel(m, "H_plate", lc - 0.1, lc + 0.1, door_z + 1.35, door_z + 1.5, 0.0, 0.025)
+        front.panel(m, "H_frame", lc - 0.04, lc + 0.04, door_z + 1.15, door_z + 1.25, 0.0, 0.03)
+    walls_front = walls[0]
+    front = walls_front
 
     # 베란다(2층, 앞면)
     balcony = floors >= 2 and A > 4.5 and drng.random() < 0.55
@@ -302,7 +333,8 @@ def build_house(m, b, stats, design):
             if wi > 0 and rng.random() < 0.3: n = max(1, n - 1)
             slots = [(k + 0.5) * W_.L / n for k in range(n)]
             for wc in slots:
-                if wi == 0 and f == 0 and abs(wc - door_c) < (door_w + ww) / 2 + 0.3: continue
+                if buried[wi] and f == 0: continue                                  # 흙에 묻힌 면 1층
+                if wi == door_wi and f == 0 and abs(wc - door_c) < (door_w + ww) / 2 + 0.3: continue
                 if wi == 0 and f == 1 and balcony and bw0 - ww / 2 - 0.2 < wc < bw1 + ww / 2 + 0.2: continue
                 if zs + wh > zt - 0.25: continue
                 if rng.random() < 0.15: continue
@@ -318,10 +350,17 @@ def build_house(m, b, stats, design):
             front.panel(m, "H_gutter", wcp - 0.04, wcp + 0.04, z0, zt + 0.2, 0.02, 0.1)
     # 계량기 상자·우편함(현관 옆)
     if not small:
-        mside = door_c + (door_w / 2 + 0.45) * (1 if door_c < A / 2 else -1)
-        if 0.3 < mside < A - 0.3:
-            front.panel(m, "H_meter", mside - 0.15, mside + 0.15, zf + 0.9, zf + 1.35, 0.0, 0.12)        # 전기 계량기
-            front.panel(m, "H_frame", mside - 0.17, mside + 0.17, zf + 0.25, zf + 0.6, 0.0, 0.18)       # 우편함
+        DW = walls[door_wi]
+        mside = door_c - (door_w / 2 + 0.45) * (1 if door_c < DW.L / 2 else -1)
+        if 0.3 < mside < DW.L - 0.3:
+            DW.panel(m, "H_meter", mside - 0.15, mside + 0.15, door_z + 0.9, door_z + 1.35, 0.0, 0.12)        # 전기 계량기
+            DW.panel(m, "H_frame", mside - 0.17, mside + 0.17, door_z + 0.25, door_z + 0.6, 0.0, 0.18)       # 우편함
+        # 가스 급탕기(給湯器) + 배관: 옆벽 1층
+        W_ = walls[2] if walls[2].L > 2.0 else walls[3]
+        if W_.L > 2.0 and rng.random() < 0.75:
+            wc = W_.L * (0.25 + 0.5 * rng.random())
+            W_.panel(m, "H_ac", wc - 0.25, wc + 0.25, zf + 0.9, zf + 1.6, 0.0, 0.22)
+            for dx in (-0.12, 0.0, 0.12): W_.panel(m, "H_gutter", wc + dx - 0.015, wc + dx + 0.015, zf + 0.1, zf + 0.9, 0.05, 0.08)
     # 환기 후드(옆벽 2층·1층 하나씩)
     for W_ in walls[2:]:
         if W_.L > 2.5 and rng.random() < 0.6:
@@ -354,6 +393,15 @@ def build_house(m, b, stats, design):
         if drng.random() < 0.2: along_u = not along_u     # 가끔 박공이 길 쪽(妻入り)
         top = roof_gable(m, F, A, B, along_u, zt, pitch, roofmat, hip=(kind == "hip"))
     stats["roof_" + kind] = stats.get("roof_" + kind, 0) + 1
+    # TV 안테나(八木): 지붕 위 기둥 + 가로대 3, 집 60 % (옛 동네일수록 많음)
+    if not small and rng.random() < (0.8 if old else 0.55):
+        ax, ay = A * (0.3 + 0.4 * rng.random()), B * 0.5
+        za = top if isinstance(top, (int, float)) else zt + 1.5
+        lbox(m, F, "H_pole", ax - 0.025, ax + 0.025, ay - 0.025, ay + 0.025, za - 0.3, za + 1.9)
+        for k_, hh in enumerate((1.3, 1.6, 1.85)):
+            ln = 0.9 - k_ * 0.2
+            lbox(m, F, "H_pole", ax - ln / 2, ax + ln / 2, ay - 0.01, ay + 0.01, za + hh, za + hh + 0.02)
+            for e in np.linspace(-ln / 2, ln / 2, 5): lbox(m, F, "H_pole", ax + e - 0.008, ax + e + 0.008, ay - 0.2, ay + 0.2, za + hh, za + hh + 0.015)
     return top
 
 
