@@ -12,11 +12,17 @@ EAL = unreal.EditorAssetLibrary
 log = lambda *a: unreal.log("[fab] " + " ".join(str(x) for x in a))
 
 # ---------------------------------------------------------------- 1. 가져오기
-tasks = []
+# 같은 이름(예: Slate Roof 두 개)은 받은 폴더 이름순으로 _2, _3 을 붙임(결정적).
+# 이미 가져온 폴더는 건너뜀(FAB_FORCE=1 이면 지우고 다시).
+tasks, seen = [], {}
 for g in sorted(glob.glob(os.path.join(FAB, "*", "*", "*.gltf"))):
     name = re.sub(r"[^A-Za-z0-9]+", "_", os.path.basename(os.path.dirname(os.path.dirname(g))).rsplit("-", 1)[0]).strip("_")
+    seen[name] = seen.get(name, 0) + 1
+    if seen[name] > 1: name += "_%d" % seen[name]
     dest = "/Game/Fab/" + name
-    if EAL.does_directory_exist(dest): EAL.delete_directory(dest)
+    if EAL.does_directory_exist(dest):
+        if not os.environ.get("FAB_FORCE"): continue
+        EAL.delete_directory(dest)
     t = unreal.AssetImportTask(); t.filename = g; t.destination_path = dest
     t.automated = True; t.replace_existing = True; t.save = True
     tasks.append(t); log("import", name, g)

@@ -72,6 +72,8 @@ skc.set_editor_property("source_type", unreal.SkyLightSourceType.SLS_SPECIFIED_C
 skc.set_editor_property("cubemap", unreal.load_asset("/Engine/MapTemplates/Sky/DaylightAmbientCubemap"))
 skc.set_editor_property("intensity", 1.5)
 skc.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)   # 정적 조명 끔 → 스테이셔너리 하늘빛은 안 먹음(그늘 새까만 원인)
+skc.set_editor_property("lower_hemisphere_is_black", False)        # 처마·베란다 밑면이 새까맣지 않게(땅 반사광 흉내)
+skc.set_editor_property("lower_hemisphere_color", unreal.LinearColor(0.32, 0.31, 0.28, 1.0))
 skc.recapture_sky()
 bp = unreal.EditorAssetLibrary.load_blueprint_class("/Engine/EngineSky/BP_Sky_Sphere")
 if bp:

@@ -17,21 +17,39 @@ log = lambda *a: unreal.log("[dress] " + " ".join(str(x) for x in a))
 
 # 칸 이름(make_meshes.py 의 재질 이름) → /Game/Fab/<폴더>
 DRESS = {
-    "T_ground": "Grass", "T_outside": "Grass", "T_terrace": "Concrete_Floor",
-    "asphalt": "Asphalt_Road", "asphalt_patch": "Asphalt_Road", "asphalt_old": "Asphalt_Road", "color_asphalt": "Asphalt_Road",
-    "conc_plain": "Concrete_Floor", "conc_ring": "Concrete_Floor", "conc_stair": "Concrete_Floor", "conc_wet": "Concrete_Floor",
-    "conc_stair_wet": "Concrete_Floor", "ishidan": "Concrete_Floor", "ishidatami": "Concrete_Floor", "interlocking": "Concrete_Floor",
-    "ishidan_moss": "Japanese_Mossy_Stone_Wall",
-    "W_block_wall": "Concrete_Block_Wall", "W_low_wall": "Concrete_Block_Wall", "W_ishigaki": "Japanese_Mossy_Stone_Wall",
-    "W_itabei": "Wood_Planks", "roji": "Concrete_Floor", "school_bridge": "Concrete_Floor",
-    "H_wall_mortar": "Cracked_Wall_Plaster", "H_wall_wood": "Wood_Planks", "H_found": "Concrete_Floor", "H_parapet": "Concrete_Floor",
-    "B_house": "Cracked_Wall_Plaster", "B_small": "Wood_Planks", "B_special": "Cracked_Wall_Plaster", "B_school": "Cracked_Wall_Plaster",
+    # 땅·길
+    "T_ground": "Grass", "T_outside": "Forest_Moss", "T_terrace": "Concrete_Floor",
+    "asphalt": "Asphalt_Road", "asphalt_patch": "Dried_Asphalt", "asphalt_old": "Cracked_Asphalt", "color_asphalt": "Asphalt_Road",
+    "conc_plain": "Concrete_Floor", "conc_ring": "Concrete_Floor", "conc_stair": "Stone_Surface", "conc_wet": "Concrete_Floor",
+    "conc_stair_wet": "Stone_Surface", "ishidan": "Stone_Surface", "ishidatami": "Mossy_Stone_Walkway", "interlocking": "Concrete_Floor",
+    "ishidan_moss": "Mossy_Stone_Walkway", "dirt_trail": "Moist_Fallen_Leaves", "dirt_steps": "Ground_Gravel",
+    "roji": "Gravel", "school_bridge": "Concrete_Floor", "roof_sheet": "Corrugated_Metal_Sheet", "steel_deck": "Rusty_Metal",
+    # 담·석축
+    "W_block_wall": "Concrete_Block_Wall", "W_low_wall": "Concrete_Block_Wall", "W_ishigaki": "Mossy_Stone_Wall",
+    "W_itabei": "Wooden_Planks",
+    # 특수 건물(블록아웃 상자)
+    "B_house": "Plastered_Concrete_Wall", "B_small": "Wood_Planks", "B_special": "Concrete_Wall", "B_school": "Plastered_Concrete_Wall",
+    # 집(make_houses.py): 묶음마다 다른 칸 → 칸마다 다른 메가스캔 재질
+    "H_wall_siding_a": "Painted_Wooden_Planks", "H_wall_siding_b": "Painted_Planks", "H_wall_siding_c": "Plastered_Concrete_Wall",
+    "H_wall_siding_d": "Concrete_Wall", "H_wall_mortar_a": "Cracked_Wall_Plaster", "H_wall_mortar_b": "Stucco_Wall",
+    "H_wall_mortar_c": "Stucco", "H_wall_tile": "Tokyo_Wall_Tiles", "H_wall_wood_a": "Wood_Planks", "H_wall_wood_b": "Wooden_Planks",
+    "H_wall_wood_c": "Flaked_Wood_Planks", "H_wall_tin": "Corrugated_Metal_Sheet",
+    "H_roof_kawara_a": "Roof_Tiles", "H_roof_kawara_b": "Red_Roof_Tiles", "H_roof_slate_a": "Slate_Roof", "H_roof_slate_b": "Slate_Roof_2",
+    "H_roof_metal_brown": "Rusty_Corrugated_Metal", "H_roof_metal_blue": "Corrugated_Metal_Sheet", "H_roof_tin": "Rusty_Corrugated_Metal",
+    "H_found": "Concrete_Floor", "H_parapet": "Concrete_Wall",
 }
+# 재질 손보기: 쇠붙이 스캔은 금속도 1 이라 포워드+하늘빛만으로는 새까맣게 보임 → 금속도를 낮춤
+TUNE = {k: {"MetallicFactor": 0.2} for k in ("Rusty_Corrugated_Metal", "Corrugated_Metal_Sheet", "Rusty_Metal", "Rusty_Metal_Sheet")}
 MI = {}
 for p in EAL.list_assets("/Game/Fab", recursive=True, include_folder=False):
     a = EAL.load_asset(p)
     if isinstance(a, unreal.MaterialInterface): MI[p.split("/")[3]] = a
 log("fab materials", sorted(MI))
+MEL = unreal.MaterialEditingLibrary
+for k, params in TUNE.items():
+    if isinstance(MI.get(k), unreal.MaterialInstanceConstant):
+        for pn, v in params.items(): MEL.set_material_instance_scalar_parameter_value(MI[k], pn, v)
+        EAL.save_loaded_asset(MI[k]); log("tuned", k, params)
 
 for m in os.environ.get("DRESS_MESHES", "SM_Terrain,SM_Paths,SM_Buildings,SM_Walls,SM_Houses").split(","):
     mesh = None
@@ -46,5 +64,8 @@ for m in os.environ.get("DRESS_MESHES", "SM_Terrain,SM_Paths,SM_Buildings,SM_Wal
         fab = DRESS.get(key) or DRESS.get(key[2:] if key.startswith("R_") else "")
         if fab and fab in MI:
             mesh.set_material(i, MI[fab]); done.append(f"{key}->{fab}")
+        else:   # 표에서 빠진 칸은 가져올 때 만든 단색 재질로 되돌림
+            own = [p for p in EAL.list_assets("/Game/Blockout/" + m, recursive=True, include_folder=False) if p.split(".")[-1] == key]
+            if own: mesh.set_material(i, EAL.load_asset(own[0]))
     EAL.save_loaded_asset(mesh)
     log(m, "slots", [str(s.get_editor_property("material_slot_name")) for s in slots], "dressed", done)
