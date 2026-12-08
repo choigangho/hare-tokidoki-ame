@@ -9,7 +9,7 @@ SCHOOL_Z = 12.0
 def yc(x):               # 개울 중심선
     return 92 + 6 * math.sin(x / 50) - 0.02 * (x - 160)
 
-def ground(x, y):
+def _ground0(x, y):      # 매끈한 원래 비탈(수식 한 줄). 아래 shift 로 능선·골짜기를 덧씌움
     c = yc(x)
     if y >= c:           # 북쪽 비탈(신사)
         t = (y - c) / (200 - c)
@@ -19,9 +19,89 @@ def ground(x, y):
     if t <= 1: return SCHOOL_Z * (3 * t * t - 2 * t ** 3)
     return SCHOOL_Z + max(0, (12 - y)) * 0.5
 
-def y_at(x, z):          # 북쪽 비탈에서 높이 z 인 y
+def _y_at0(x, z):
     c = yc(x); t = 1 - (1 - z / SHRINE_Z) ** (1 / 1.4)
     return c + t * (200 - c)
+
+# ---------------------------------------------------------------- 능선(尾根)·골짜기(沢) — 2026-12-09
+# 북쪽 비탈의 등고선을 옆으로 밀어(같은 높이의 y 를 shift 만큼 북(+)/남(-)으로) 굴곡을 만든다.
+#   골짜기(+): 등고선이 위로 V 자로 파고듦 → 계단 골목·물길이 이 안으로 내려옴
+#   능선(-): 등고선이 아래로 둥글게 튀어나옴 → 참배 돌계단·관통 아파트가 그 등을 탐
+# 높이 9 m(철도 선반) 아래와 29 m(경내) 위는 그대로 → 개울·광장·역·철도·신사 마당은 안 움직임.
+RIDGES = [  # (x 중심, 밀기 m(+골짜기 / -능선), 왼쪽 폭, 오른쪽 폭, 골짜기 머리 높이(이 위로는 사라짐), 이름)
+    (97.0, 3.5, 4.0, 7.0, 27.0, "西の沢 (裏参道 아래)"),
+    (113.0, -6.0, 9.0, 13.0, 40.0, "参道の尾根 (돌계단이 등을 탐)"),
+    (130.0, 6.5, 4.0, 6.5, 24.0, "S1 の沢"),
+    (151.0, -3.0, 12.0, 6.0, 40.0, "茶屋の尾根 (넓고 낮음)"),
+    (168.5, 7.5, 5.5, 4.0, 27.5, "S4 の沢 (물길, 깊음)"),
+    (187.5, 4.0, 3.0, 4.5, 21.0, "S7 の小沢 (짧음)"),
+    (200.0, -6.0, 6.0, 10.0, 40.0, "アパートの尾根 (T2·T3, 가파른 코)"),
+    (230.0, 5.5, 8.0, 4.0, 25.0, "S3 の沢 (비스듬)"),
+    (262.0, -3.5, 14.0, 14.0, 40.0, "駅裏の尾根 (완만)"),
+]
+BENCHES = [  # (x0, x1, z0, z1, 밀기 m) — 옛 산사태 자리 같은 완만한 선반(등고선이 벌어짐), 그 위는 가팔라짐
+    (150.0, 215.0, 18.0, 22.5, 4.5),
+    (95.0, 125.0, 11.0, 14.0, 2.5),
+]
+def _ss(a, b, v):
+    t = min(1.0, max(0.0, (v - a) / (b - a))); return t * t * (3 - 2 * t)
+def _taper(z):
+    return _ss(9.0, 15.0, z) * (1.0 - _ss(26.5, 30.5, z))
+
+def shift(x, z):
+    """높이 z 등고선이 x 에서 북(+)/남(-)으로 밀린 양(m). 남쪽 비탈·개울·철도 아래는 0."""
+    tp = _taper(z)
+    if tp <= 0: return 0.0
+    s = 0.0
+    for xc, a, sl, sr, zh, _ in RIDGES:
+        d = (x - xc) / (sl if x < xc else sr)
+        if abs(d) < 4:
+            head = 1.0 - _ss(zh - 5.0, zh, z) if a > 0 else 1.0
+            s += a * math.exp(-0.5 * d * d) * head
+    for x0, x1, z0, z1, a in BENCHES:
+        s += a * _ss(z0, z1, z) * _ss(x0 - 8, x0 + 4, x) * (1 - _ss(x1 - 4, x1 + 8, x))
+    s += 0.9 * math.sin(x / 13.0 + z * 0.35) + 0.6 * math.sin(x / 5.3 - z * 0.6) + 0.4 * math.sin(x / 2.9 + z * 1.1)   # 잔주름
+    return s * tp
+
+def ground(x, y):
+    c = yc(x)
+    if y < c: return _ground0(x, y)
+    z = _ground0(x, y)
+    for _ in range(8):                      # y - shift(x, z) = 원래 등고선 → 고정점 반복(수렴함: |∂shift/∂z| 작음)
+        z = _ground0(x, max(c, y - shift(x, z)))
+    return z
+
+def ground_np(X, Y):
+    """ground 의 배열판(격자 한 번에). 결과는 ground 와 같음."""
+    X = np.asarray(X, float); Y = np.asarray(Y, float)
+    C = 92 + 6 * np.sin(X / 50) - 0.02 * (X - 160)
+    def g0(Yv):
+        t = (Yv - C) / (200 - C)
+        n = np.where(t <= 1, SHRINE_Z * (1 - np.clip(1 - t, 0, None) ** 1.4), SHRINE_Z + (t - 1) * 60)
+        ts = np.clip((C - Yv) / (C - 42), 0, None)
+        s_ = np.where(ts <= 1, SCHOOL_Z * (3 * ts * ts - 2 * ts ** 3), SCHOOL_Z + np.maximum(0, 12 - Yv) * 0.5)
+        return np.where(Yv >= C, n, s_)
+    def sh(Xv, Z):
+        tp = _ss_np(9.0, 15.0, Z) * (1 - _ss_np(26.5, 30.5, Z))
+        s_ = np.zeros_like(Xv)
+        for xc, a, sl, sr, zh, _ in RIDGES:
+            d = (Xv - xc) / np.where(Xv < xc, sl, sr)
+            head = (1 - _ss_np(zh - 5.0, zh, Z)) if a > 0 else 1.0
+            s_ += np.where(np.abs(d) < 4, a * np.exp(-0.5 * d * d), 0.0) * head
+        for x0, x1, z0, z1, a in BENCHES:
+            s_ += a * _ss_np(z0, z1, Z) * _ss_np(x0 - 8, x0 + 4, Xv) * (1 - _ss_np(x1 - 4, x1 + 8, Xv))
+        s_ += 0.9 * np.sin(Xv / 13.0 + Z * 0.35) + 0.6 * np.sin(Xv / 5.3 - Z * 0.6) + 0.4 * np.sin(Xv / 2.9 + Z * 1.1)
+        return s_ * tp
+    north = Y >= C
+    Zg = g0(Y)
+    for _ in range(8):
+        Zg = np.where(north, g0(np.maximum(C, Y - sh(X, Zg))), Zg)
+    return Zg
+def _ss_np(a, b, v):
+    t = np.clip((np.asarray(v, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+def y_at(x, z):          # 북쪽 비탈에서 높이 z 인 y
+    return _y_at0(x, z) + shift(x, z)
 
 def y_at_s(x, z):        # 남쪽 비탈
     c = yc(x); lo, hi = 0.0, 1.0
