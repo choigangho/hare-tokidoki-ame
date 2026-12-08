@@ -37,6 +37,20 @@ DRESS = {
     "H_roof_kawara_a": "Roof_Tiles", "H_roof_kawara_b": "Red_Roof_Tiles", "H_roof_slate_a": "Slate_Roof", "H_roof_slate_b": "Slate_Roof_2",
     "H_roof_metal_brown": "Rusty_Corrugated_Metal", "H_roof_metal_blue": "Corrugated_Metal_Sheet", "H_roof_tin": "Rusty_Corrugated_Metal",
     "H_found": "Concrete_Floor", "H_parapet": "Concrete_Wall",
+    # 조성(TERRAIN_FIT_v10 0-1·0-2·0-4): 법면·옹벽 3종·기초·측구·현관·굴
+    "T_norimen": "Concrete_Wall",
+    "W_ishizumi": "Mossy_Stone_Wall_2", "W_kenchi": "Stone_Wall", "W_rc": "Concrete_Wall", "W_kiso": "Concrete_Wall",
+    "W_steps": "Stone_Surface", "W_porch": "Concrete_Floor", "W_doma": "Concrete_Floor", "W_gatepost": "Concrete_Wall",
+    "W_garage": "Concrete_Wall", "W_shutter": "Corrugated_Metal_Sheet", "W_bridge_plank": "Wood_Planks", "W_plant_box": "Concrete_Wall",
+    "W_tunnel": "Concrete_Wall", "W_portal": "Concrete_Wall", "W_tunnel_floor": "Concrete_Floor",
+    "W_ditch_lid": "Concrete_Floor", "W_ditch_open": "Concrete_Floor", "W_grating": "Rusty_Metal",
+    "X_ladder": "Rusty_Metal", "X_wood_rail": "Wood_Planks", "X_ishi_saku": "Stone_Surface",
+    # 이유물(reasons.py features): 큰 나무는 언리얼에서 카드 나무로 바꾸고 블록아웃은 숨김(live/features.py)
+    "F_stone": "Stone_Surface", "F_hokora": "Wooden_Planks", "F_roof": "Roof_Tiles", "F_rock": "Stone_Surface",
+    # 특수 건물 모양표(0-5 SPECIAL_STYLE)
+    "B_bath": "Tokyo_Wall_Tiles", "B_rc": "Concrete_Wall", "B_wood": "Wood_Planks", "B_wood_old": "Flaked_Wood_Planks",
+    "B_mortar": "Stucco_Wall", "B_station": "Plastered_Concrete_Wall", "B_parapet": "Concrete_Wall", "B_roof": "Roof_Tiles",
+    "B_chimney": "Concrete_Wall",
 }
 # 재질 손보기: 쇠붙이 스캔은 금속도 1 이라 포워드+하늘빛만으로는 새까맣게 보임 → 금속도를 낮춤
 TUNE = {k: {"MetallicFactor": 0.2} for k in ("Rusty_Corrugated_Metal", "Corrugated_Metal_Sheet", "Rusty_Metal", "Rusty_Metal_Sheet")}
