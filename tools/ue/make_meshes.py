@@ -10,6 +10,7 @@
 - 길: 마감 재질(finish.surfaces) 색으로 지형 위 2 cm 띠. 다리·실내는 두께 0.3 m 판.
 - 집: 바닥 다각형을 z0..top 으로 세운 각기둥(학교·특별 건물은 색 다름).
 - 담: walls 선을 높이 h, 두께 0.3 m 로.
+- 플레이 범위(boundary) + CUT_MARGIN(기본 8 m) 밖의 지형·길·담·배경 건물은 만들지 않음(CUT_MARGIN=-1 이면 전부).
 """
 import sys, os, json, math, struct
 import numpy as np
@@ -32,6 +33,24 @@ B = np.array(D["boundary"])
 X0, Y0 = math.floor(B[:, 0].min()) - 14, math.floor(B[:, 1].min()) - 14
 X1, Y1 = math.ceil(B[:, 0].max()) + 14, math.ceil(B[:, 1].max()) + 14
 S = 0.5
+
+# 플레이 범위 밖 자르기(2026-12-09 사용자 결정): 경계 + CUT_MARGIN m 밖의 지형·길·담·배경 건물은 만들지 않음.
+# 원경(겉껍데기 집·실루엣 산·파노라마)은 나중에 따로 → docs/design/v10/BACKDROP_v10.md. CUT_MARGIN=-1 이면 예전처럼 전부.
+CUT = float(os.environ.get("CUT_MARGIN", "8"))
+def near_play(px, py):
+    """점(배열 가능)이 경계 안이거나 경계에서 CUT m 안이면 True."""
+    px = np.asarray(px, float); py = np.asarray(py, float)
+    if CUT < 0: return np.ones(np.broadcast(px, py).shape, bool)
+    ins = np.zeros(np.broadcast(px, py).shape, bool); d2 = np.full(ins.shape, np.inf)
+    for (ax, ay), (bx, by) in zip(B, np.roll(B, -1, 0)):
+        cr = (ay > py) != (by > py)
+        xi = ax + (py - ay) * (bx - ax) / (by - ay if by != ay else 1e-12)
+        ins ^= cr & (px < xi)
+        dx, dy = bx - ax, by - ay; L2 = max(dx * dx + dy * dy, 1e-12)
+        t = np.clip(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1)
+        d2 = np.minimum(d2, (px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2)
+    return ins | (d2 <= CUT * CUT)
+
 xs = np.arange(X0, X1 + S / 2, S); ys = np.arange(Y0, Y1 + S / 2, S)
 GX, GY = np.meshgrid(xs, ys)               # [iy, ix]
 H = np.vectorize(geo.ground)(GX, GY).astype(np.float64)
@@ -78,7 +97,8 @@ inside = np.zeros_like(cell_chg)
 from matplotlib.path import Path as MPath
 cp = np.stack([(GX[:-1, :-1] + S / 2).ravel(), (GY[:-1, :-1] + S / 2).ravel()], 1)
 inside = MPath(B).contains_points(cp).reshape(cell_chg.shape)
-for name, m in (("T_ground", inside & ~cell_chg), ("T_terrace", inside & cell_chg), ("T_outside", ~inside)):
+keep = near_play(cp[:, 0], cp[:, 1]).reshape(cell_chg.shape)      # 범위 밖 먼 땅은 버림
+for name, m in (("T_ground", inside & ~cell_chg), ("T_terrace", inside & cell_chg), ("T_outside", ~inside & keep)):
     q = np.stack([a[m], b[m], c[m], d[m]], 1)
     I = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     terr.grid(name, V, I)
@@ -121,7 +141,9 @@ def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, follow=True):
         l = seg[k][:2] + n * w / 2; r = seg[k][:2] - n * w / 2
         zl = (max(z, hz(*l)) if follow else z) + lift; zr = (max(z, hz(*r)) if follow else z) + lift
         L.append((l[0], l[1], zl)); R.append((r[0], r[1], zr))
+    nk = near_play(seg[:, 0], seg[:, 1])
     for k in range(len(seg) - 1):
+        if not (nk[k] or nk[k + 1]): continue          # 범위 밖 토막
         m.quad(mat, R[k], R[k + 1], L[k + 1], L[k])
         if thick:
             lo = lambda p: (p[0], p[1], p[2] - thick)
@@ -167,6 +189,7 @@ def bmat(b):
     return "B_house"
 for b in D["buildings"]:
     if b["src"] == "LOT": continue          # 일반 집은 make_houses.py(SM_Houses)
+    if not b["play"] and CUT >= 0: continue   # 범위 밖 배경 건물은 안 지음(원경은 나중에)
     prism(bm, bmat(b) if b["play"] else "B_outside", b["poly"], b["z0"], b["top"])
 write_glb(os.path.join(OUT, "SM_Buildings.glb"), bm,
           {"B_house": hexc("#d9d4c7"), "B_small": hexc("#c8b79a"), "B_hang": hexc("#bfc6cf"), "B_special": hexc("#e8a07a"),
@@ -179,6 +202,7 @@ def wall(m, mat, pts, h, t=0.3, base=None):
         p = np.asarray(p, float); q = np.asarray(q, float)
         d = q[:2] - p[:2]; L = np.hypot(*d)
         if L < 1e-3: continue
+        if not near_play([p[0], q[0]], [p[1], q[1]]).any(): continue   # 범위 밖 토막
         n = np.array([-d[1], d[0]]) / L * t / 2
         zp = p[2] if len(p) > 2 else hz(*p[:2]); zq = q[2] if len(q) > 2 else hz(*q[:2])
         bp = min(zp, hz(*p[:2])) - 0.3 if base is None else base; bq = min(zq, hz(*q[:2])) - 0.3 if base is None else base
