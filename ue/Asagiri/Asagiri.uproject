@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.9",
 	"Category": "",
-	"Description": "맑음, 때때로 비 — v10 블록아웃",
+	"Description": "\ub9d1\uc74c, \ub54c\ub54c\ub85c \ube44 \u2014 v10 \ube14\ub85d\uc544\uc6c3",
 	"Plugins": [
 		{
 			"Name": "PythonScriptPlugin",
@@ -346,10 +346,6 @@
 		},
 		{
 			"Name": "AndroidFileServer",
-			"Enabled": false
-		},
-		{
-			"Name": "EOSShared",
 			"Enabled": false
 		},
 		{
