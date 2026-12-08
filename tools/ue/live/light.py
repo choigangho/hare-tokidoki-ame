@@ -6,6 +6,8 @@ sun.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
 sky = acts["SkyLight"].get_component_by_class(unreal.SkyLightComponent)
 sky.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)   # 스테이셔너리는 정적 조명 꺼서 안 먹음 → 그늘 새까맸던 원인
 sky.set_editor_property("intensity", 1.5)
+sky.set_editor_property("lower_hemisphere_is_black", False)
+sky.set_editor_property("lower_hemisphere_color", unreal.LinearColor(0.32, 0.31, 0.28, 1.0))
 sky.recapture_sky()
 for k in ("FillSky", "SkyAtmosphere"):
     if k in acts: unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(acts[k]); print("removed", k)

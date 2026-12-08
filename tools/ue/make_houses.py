@@ -25,16 +25,27 @@ ALLPTS = np.concatenate(list(PATHS.values()))
 
 FLOOR_H = 2.8          # 층 높이
 BASE_H = 0.45          # 기초 위 1층 바닥
-EAVE = 0.45            # 처마 내밀기
-GABLE_OV = 0.3         # 박공 쪽 내밀기
+EAVE = 0.6             # 처마 내밀기(일본 주택은 깊음)
+GABLE_OV = 0.4         # 박공 쪽 내밀기
 ROOF_T = 0.12          # 지붕 두께
 
+# 벽·지붕 재질 칸(ue_dress.py 가 칸마다 다른 Fab 재질을 입힘). 묶음(建売) 단위로 고름.
+WALLS_NEW = ["H_wall_siding_a", "H_wall_siding_b", "H_wall_siding_c", "H_wall_siding_d", "H_wall_mortar_a", "H_wall_mortar_b", "H_wall_tile"]
+WALLS_OLD = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_mortar_c"]           # 옛 집 2층(1층은 나무)
+WOOD_OLD = ["H_wall_wood_a", "H_wall_wood_b"]
+WALLS_SMALL = ["H_wall_wood_a", "H_wall_wood_b", "H_wall_wood_c", "H_wall_tin"]
+ROOFS_NEW = ["H_roof_metal_brown", "H_roof_metal_blue", "H_roof_slate_a", "H_roof_slate_b", "H_roof_kawara_b"]
+ROOFS_OLD = ["H_roof_kawara_a", "H_roof_kawara_b"]
+ROOFS_SMALL = ["H_roof_tin", "H_roof_metal_brown"]
 COLORS = {
-    "H_wall_mortar": "#d8d2c4", "H_wall_siding_a": "#b9bcb8", "H_wall_siding_b": "#cbb99a", "H_wall_wood": "#6a5440",
-    "H_found": "#8f8c86", "H_trim": "#5d5a55", "H_roof_kawara": "#4a5058", "H_roof_metal_brown": "#6b4a3a",
-    "H_roof_metal_blue": "#3f5a6e", "H_roof_slate": "#3b3d40", "H_soffit": "#cfc8b8", "H_glass": "#2a3238",
+    "H_wall_mortar_a": "#d8d2c4", "H_wall_mortar_b": "#c9c0ae", "H_wall_mortar_c": "#bdb7aa",
+    "H_wall_siding_a": "#b9bcb8", "H_wall_siding_b": "#cbb99a", "H_wall_siding_c": "#e2ded4", "H_wall_siding_d": "#8e8a80",
+    "H_wall_tile": "#b7a58a", "H_wall_wood_a": "#6a5440", "H_wall_wood_b": "#3c342e", "H_wall_wood_c": "#7a4a38", "H_wall_tin": "#7f8486",
+    "H_found": "#8f8c86", "H_trim": "#5d5a55", "H_roof_kawara_a": "#4a5058", "H_roof_kawara_b": "#5c5a55", "H_roof_metal_brown": "#6b4a3a",
+    "H_roof_metal_blue": "#3f5a6e", "H_roof_slate_a": "#3b3d40", "H_roof_slate_b": "#4d4640", "H_roof_tin": "#7a6a5a", "H_soffit": "#cfc8b8", "H_glass": "#2a3238",
     "H_frame": "#a7a9a8", "H_door": "#5b4636", "H_canopy": "#8a8d8f", "H_shutter": "#7d7b72", "H_rail": "#9da1a3",
-    "H_ac": "#e4e2dc", "H_parapet": "#9c9890",
+    "H_ac": "#e4e2dc", "H_parapet": "#9c9890", "H_gutter": "#b8b4a8", "H_fascia": "#4a4340", "H_grille": "#8c8f90",
+    "H_meter": "#c9c6bc", "H_pole": "#c0c3c4",
 }
 
 
@@ -90,8 +101,17 @@ class Wall:
         quad_out(m, mat, A(w0, z0, o0), A(w1, z0, o0), A(w1, z0, o1), A(w0, z0, o1), np.array([0, 0, -1.0]))
         if back: quad_out(m, mat, A(w0, z0, o0), A(w1, z0, o0), A(w1, z1, o0), A(w0, z1, o0), -n_out)
 
-    def window(s, m, wc, z_sill, w, h, rng, shutter=False):
+    def window(s, m, wc, z_sill, w, h, rng, shutter=False, hood=False, grille=False):
         f, d = 0.06, 0.07
+        if hood:      # 霧除け庇: 창 위 작은 차양
+            s.panel(m, "H_canopy", wc - w / 2 - 0.15, wc + w / 2 + 0.15, z_sill + h + 0.15, z_sill + h + 0.2, 0.0, 0.35, back=True)
+        if grille:    # 面格子: 세로 살 + 가로 띠
+            n = max(3, int(w / 0.12))
+            for k in range(n + 1):
+                x = wc - w / 2 + k * w / n
+                s.panel(m, "H_grille", x - 0.012, x + 0.012, z_sill - 0.02, z_sill + h + 0.02, 0.06, 0.085)
+            for zz in (z_sill - 0.02, z_sill + h - 0.01):
+                s.panel(m, "H_grille", wc - w / 2 - 0.03, wc + w / 2 + 0.03, zz, zz + 0.03, 0.05, 0.09)
         s.panel(m, "H_glass", wc - w / 2, wc + w / 2, z_sill, z_sill + h, 0.0, 0.015)
         s.panel(m, "H_frame", wc - w / 2 - f, wc + w / 2 + f, z_sill - f, z_sill, 0.0, d)          # 아래
         s.panel(m, "H_frame", wc - w / 2 - f, wc + w / 2 + f, z_sill + h, z_sill + h + f, 0.0, d)  # 위
@@ -140,6 +160,7 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False):
         for ae, rr in ((a0, r0), (a1, r1)):   # 끝 삼각면
             tri_out(m, mat, Q(ae, -EAVE, ze), Q(ae, W + EAVE, ze), Q(rr, half, zr), up)
             tri_out(m, "H_soffit", Q(ae, -EAVE, ze - ROOF_T), Q(ae, W + EAVE, ze - ROOF_T), Q(rr, half, zr - ROOF_T), -up)
+        gutters(m, Q, a0, a1, W, ze)
         return zr
     for bs in (-1, 1):
         be = half + bs * (half + EAVE)
@@ -147,7 +168,8 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False):
         quad_out(m, "H_soffit", Q(a0, be, ze - ROOF_T), Q(a1, be, ze - ROOF_T), Q(a1, half, zr - ROOF_T), Q(a0, half, zr - ROOF_T), -up)
         # 처마 끝 두께
         quad_out(m, mat, Q(a0, be, ze - ROOF_T), Q(a1, be, ze - ROOF_T), Q(a1, be, ze), Q(a0, be, ze), (Q(0, be, 0)[0] - Q(0, half, 0)[0], Q(0, be, 0)[1] - Q(0, half, 0)[1], 0))
-    # 박공 벽(삼각) + 박공 끝 지붕 두께
+    gutters(m, Q, a0, a1, W, ze)
+    # 박공 벽(삼각) + 박공 끝 지붕 두께 + 파풍판(破風板)
     for ae, sgn in ((0.0, -1), (L, 1)):
         outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
         tri_out(m, WALLMAT[0], Q(ae, 0, z), Q(ae, W, z), Q(ae, half, zr - ROOF_T - (EAVE * pitch) * 0 - 0.0), outv)
@@ -155,7 +177,22 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False):
         for bs in (-1, 1):
             be = half + bs * (half + EAVE)
             quad_out(m, mat, Q(aa, be, ze - ROOF_T), Q(aa, half, zr - ROOF_T), Q(aa, half, zr), Q(aa, be, ze), outv)
+            # 파풍판: 지붕 끝을 따라 내려오는 두꺼운 판(바깥 3 cm, 높이 22 cm)
+            ao = aa + sgn * 0.03
+            quad_out(m, "H_fascia", Q(ao, be, ze - 0.22), Q(ao, half, zr - 0.22), Q(ao, half, zr + 0.02), Q(ao, be, ze + 0.02), outv)
+            quad_out(m, "H_fascia", Q(aa, be, ze - 0.22), Q(aa, half, zr - 0.22), Q(ao, half, zr - 0.22), Q(ao, be, ze - 0.22), (0, 0, -1))
     return zr
+
+
+def gutters(m, Q, a0, a1, W, ze):
+    """처마 끝 물받이(半丸 대신 각진 상자 10 cm)."""
+    for be, sg in ((-EAVE, -1), (W + EAVE, 1)):
+        b0, b1 = sorted((be, be + sg * 0.11))
+        for zz0, zz1 in ((ze - ROOF_T - 0.1, ze - ROOF_T + 0.02),):
+            P = lambda a, b, z: Q(a, b, z)
+            quad_out(m, "H_gutter", P(a0, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz1), P(a0, b1 if sg > 0 else b0, zz1),
+                     np.subtract(P(0, be + sg, 0), P(0, be, 0)))
+            quad_out(m, "H_gutter", P(a0, b0, zz0), P(a1, b0, zz0), P(a1, b1, zz0), P(a0, b1, zz0), (0, 0, -1))
 
 
 def roof_shed(m, F, A, B, z, pitch, mat):
@@ -180,8 +217,9 @@ def flat_parapet(m, F, A, B, z):
 
 WALLMAT = ["H_wall_mortar"]
 
-def build_house(m, b, stats):
+def build_house(m, b, stats, design):
     rng = random.Random(zlib.crc32(b["id"].encode()))
+    drng = random.Random(design["seed"])          # 묶음(建売)이 같은 모양을 갖게 하는 난수
     P = np.asarray(b["poly"], float)
     c = P.mean(0)
     # 앞면 = 접근 길에 가장 가까운 변
@@ -198,25 +236,20 @@ def build_house(m, b, stats):
     F = Frame(p0, u, v)
 
     floors = max(1, int(b["floors"]))
-    small = min(A, B) < 3.6 or (b["role"] or "").startswith(("物置", "pocket"))
+    small = min(A, B) < 3.2 or (b["role"] or "").startswith("物置")
     if small: floors = 1
     z0 = float(b["z0"])
     zf = z0 + BASE_H
     zt = zf + floors * FLOOR_H - (0.3 if small else 0.0)
-    old = rng.random() < 0.35
-    style = rng.random()
-    if small: WALLMAT[0] = "H_wall_wood" if rng.random() < 0.6 else "H_wall_siding_a"
-    elif old: WALLMAT[0] = "H_wall_mortar"
-    elif style < 0.45: WALLMAT[0] = "H_wall_siding_a"
-    elif style < 0.75: WALLMAT[0] = "H_wall_siding_b"
-    else: WALLMAT[0] = "H_wall_mortar"
+    old = design["old"]
+    WALLMAT[0] = design["small_wall"] if small else design["wall"]
     stats[WALLMAT[0]] = stats.get(WALLMAT[0], 0) + 1
 
     # 기초 + 벽 몸통
     lbox(m, F, "H_found", -0.03, A + 0.03, -0.03, B + 0.03, z0 - 1.2, zf, faces=("-v", "+v", "-u", "+u", "+z"))
     for f in range(floors):
         mat = WALLMAT[0]
-        if old and f == 0 and not small: mat = "H_wall_wood"      # 옛 집: 1층 판벽 + 2층 회벽
+        if old and f == 0 and not small: mat = design["wood"]      # 옛 집: 1층 판벽 + 2층 회벽
         za, zb = zf + f * FLOOR_H, min(zt, zf + (f + 1) * FLOOR_H)
         lbox(m, F, mat, 0, A, 0, B, za, zb, faces=("-v", "+v", "-u", "+u"))
         if f > 0: lbox(m, F, "H_trim", -0.04, A + 0.04, -0.04, B + 0.04, za - 0.06, za + 0.06, faces=("-v", "+v", "-u", "+u", "+z", "-z"))
@@ -229,12 +262,12 @@ def build_house(m, b, stats):
     # 현관
     front = walls[0]
     door_w = 0.9 if not small else 0.8
-    door_c = A * (0.25 if rng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
+    door_c = A * (0.25 if drng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
     door_c = min(max(door_c, door_w / 2 + 0.3), A - door_w / 2 - 0.3)
     front.door(m, door_c, zf, w=door_w, canopy=not small)
 
     # 베란다(2층, 앞면)
-    balcony = floors >= 2 and A > 4.5 and rng.random() < 0.55
+    balcony = floors >= 2 and A > 4.5 and drng.random() < 0.55
     bw0 = bw1 = None
     if balcony:
         bw = min(A - 0.8, 3.6 + rng.random() * 1.2)
@@ -250,6 +283,11 @@ def build_house(m, b, stats):
         front.panel(m, "H_frame", (bw0 + bw1) / 2 - 0.025, (bw0 + bw1) / 2 + 0.025, zb + 0.05, zb + 2.0, 0.0, 0.05)
         if rng.random() < 0.6:   # 베란다 위 실외기
             front.panel(m, "H_ac", bw1 - 1.0, bw1 - 0.2, zb, zb + 0.6, 0.25, 0.55, back=True)
+
+    # 지붕 종류는 창보다 먼저 정함(평지붕 집은 창 차양 없음)
+    if small: kind_pre = "shed"
+    elif floors >= 3 and drng.random() < 0.7: kind_pre = "flat"
+    else: kind_pre = "hip" if drng.random() < 0.25 else "gable"
 
     # 창
     nwin = 0
@@ -268,9 +306,33 @@ def build_house(m, b, stats):
                 if wi == 0 and f == 1 and balcony and bw0 - ww / 2 - 0.2 < wc < bw1 + ww / 2 + 0.2: continue
                 if zs + wh > zt - 0.25: continue
                 if rng.random() < 0.15: continue
-                W_.window(m, wc, zs, ww, wh, rng, shutter=old and f >= 0 and ww >= 1.2 and rng.random() < 0.7)
+                W_.window(m, wc, zs, ww, wh, rng, shutter=old and f >= 0 and ww >= 1.2 and rng.random() < 0.7,
+                          hood=(old or design["hood"]) and not (kind_pre == "flat"),
+                          grille=(f == 0 and ww < 1.0 and not small and rng.random() < 0.8))
                 nwin += 1
     stats["windows"] = stats.get("windows", 0) + nwin
+
+    # 선홈통(縦樋): 앞면 양 끝 모서리, 지붕 처마에서 땅까지
+    if not small:
+        for wcp in (0.12, A - 0.12):
+            front.panel(m, "H_gutter", wcp - 0.04, wcp + 0.04, z0, zt + 0.2, 0.02, 0.1)
+    # 계량기 상자·우편함(현관 옆)
+    if not small:
+        mside = door_c + (door_w / 2 + 0.45) * (1 if door_c < A / 2 else -1)
+        if 0.3 < mside < A - 0.3:
+            front.panel(m, "H_meter", mside - 0.15, mside + 0.15, zf + 0.9, zf + 1.35, 0.0, 0.12)        # 전기 계량기
+            front.panel(m, "H_frame", mside - 0.17, mside + 0.17, zf + 0.25, zf + 0.6, 0.0, 0.18)       # 우편함
+    # 환기 후드(옆벽 2층·1층 하나씩)
+    for W_ in walls[2:]:
+        if W_.L > 2.5 and rng.random() < 0.6:
+            wc = W_.L * (0.2 + 0.6 * rng.random()); zz = zf + (FLOOR_H if floors >= 2 and rng.random() < 0.5 else 0) + 2.1
+            W_.panel(m, "H_frame", wc - 0.1, wc + 0.1, zz, zz + 0.18, 0.0, 0.14)
+    # 베란다 빨래 장대(物干し竿)
+    if balcony and rng.random() < 0.7:
+        zb = zf + FLOOR_H
+        for x in (bw0 + 0.2, bw1 - 0.2):
+            front.panel(m, "H_pole", x - 0.02, x + 0.02, zb + 1.0, zb + 1.5, 0.75, 0.79)
+        front.panel(m, "H_pole", bw0 + 0.15, bw1 - 0.15, zb + 1.45, zb + 1.49, 0.6, 0.64, back=True)
 
     # 옆면 실외기(1층)
     if not small and rng.random() < 0.5:
@@ -280,33 +342,70 @@ def build_house(m, b, stats):
             W_.panel(m, "H_ac", wc - 0.4, wc + 0.4, zf - 0.3, zf + 0.3, 0.05, 0.35, back=True)
 
     # 지붕
-    if small:
-        kind = "shed"
-    elif floors >= 3 and rng.random() < 0.7:
-        kind = "flat"
-    else:
-        kind = "hip" if rng.random() < 0.25 else "gable"
-    roofmat = "H_roof_kawara" if old else rng.choice(["H_roof_kawara", "H_roof_metal_brown", "H_roof_metal_blue", "H_roof_slate", "H_roof_slate"])
-    pitch = 0.45 if roofmat == "H_roof_kawara" else 0.35
+    kind = kind_pre
+    roofmat = design["roof"]
+    pitch = 0.45 if "kawara" in roofmat else 0.35
     if kind == "flat":
         top = flat_parapet(m, F, A, B, zt)
     elif kind == "shed":
-        top = roof_shed(m, F, A, B, zt, 0.2, "H_roof_metal_brown" if rng.random() < 0.5 else "H_roof_metal_blue")
+        top = roof_shed(m, F, A, B, zt, 0.2, design["small_roof"])
     else:
         along_u = A >= B
-        if rng.random() < 0.2: along_u = not along_u     # 가끔 박공이 길 쪽(妻入り)
+        if drng.random() < 0.2: along_u = not along_u     # 가끔 박공이 길 쪽(妻入り)
         top = roof_gable(m, F, A, B, along_u, zt, pitch, roofmat, hip=(kind == "hip"))
     stats["roof_" + kind] = stats.get("roof_" + kind, 0) + 1
     return top
 
 
+def make_groups(houses):
+    """같은 길가에 붙어 있고 크기·층수가 비슷한 집 3~5채를 묶음(建売住宅)으로. 나머지는 한 채씩.
+    묶음마다 재질·지붕·현관 쪽 등 '디자인'을 하나 정하고, 길을 따라 바로 앞 묶음과 벽 재질이 겹치지 않게 함."""
+    by_path = {}
+    for b in houses:
+        by_path.setdefault(b["access"], []).append(b)
+    design, ngroup, sizes = {}, 0, []
+    for pid in sorted(by_path, key=str):
+        hs = by_path[pid]
+        pts = PATHS.get(pid, ALLPTS)
+        def along(b):
+            c = np.asarray(b["poly"], float).mean(0)
+            k = int(np.argmin(np.hypot(*(pts - c).T))); return k
+        hs.sort(key=along)
+        rng = random.Random(zlib.crc32(str(pid).encode()))
+        i, prev_wall = 0, None
+        while i < len(hs):
+            g = [hs[i]]
+            if rng.random() < 0.6 and not (hs[i]["role"] or "").startswith("物置"):          # 묶음 시작 시도
+                want = rng.randint(3, 5)
+                def area(b):
+                    q = np.asarray(b["poly"], float); a_, c_ = q[1] - q[0], q[3] - q[0]; return abs(a_[0] * c_[1] - a_[1] * c_[0]) or 1
+                while len(g) < want and i + len(g) < len(hs):
+                    nb, last = hs[i + len(g)], g[-1]
+                    cl = np.asarray(last["poly"], float).mean(0); cn = np.asarray(nb["poly"], float).mean(0)
+                    if ((nb["role"] or "").startswith("物置") or abs(nb["floors"] - g[0]["floors"]) > 1
+                            or max(area(nb), area(g[0])) / min(area(nb), area(g[0])) > 2.0 or np.hypot(*(cl - cn)) > 16): break
+                    g.append(nb)
+            gr = random.Random(zlib.crc32((g[0]["id"] + "grp").encode()))
+            old = gr.random() < (0.15 if len(g) >= 3 else 0.4)      # 建売은 대부분 새 집
+            pool = [w for w in (WALLS_OLD if old else WALLS_NEW) if w != prev_wall]
+            d = dict(seed=zlib.crc32(g[0]["id"].encode()), old=old, wall=gr.choice(pool), wood=gr.choice(WOOD_OLD),
+                     roof=gr.choice(ROOFS_OLD if old else ROOFS_NEW), hood=gr.random() < 0.4, small_wall=gr.choice(WALLS_SMALL), small_roof=gr.choice(ROOFS_SMALL), group=ngroup)
+            prev_wall = d["wall"]
+            for b in g: design[b["id"]] = d
+            ngroup += 1; sizes.append(len(g)); i += len(g)
+    return design, sizes
+
+
 def main():
     m = Mesh(); stats = {}; tops = {}
-    for b in D["buildings"]:
-        if b["src"] != "LOT": continue
-        tops[b["id"]] = round(build_house(m, b, stats), 2)
+    houses = [b for b in D["buildings"] if b["src"] == "LOT" and b["play"]]     # 플레이 범위(ZONE_v10 경계) 밖은 안 지음
+    design, sizes = make_groups(houses)
+    for b in houses:
+        tops[b["id"]] = round(build_house(m, b, stats, design[b["id"]]), 2)
     write_glb(os.path.join(OUT, "SM_Houses.glb"), m, {k: hexc(v) for k, v in COLORS.items()})
-    print("houses", len(tops), {k: stats[k] for k in sorted(stats)})
+    import collections
+    print("houses", len(tops), "groups", len(sizes), "group sizes", dict(collections.Counter(sizes)))
+    print({k: stats[k] for k in sorted(stats)})
 
 if __name__ == "__main__":
     main()

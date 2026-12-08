@@ -1,5 +1,6 @@
 """켜져 있는 에디터에서 Import/*.glb 몇 개만 다시 가져와 맵에 반영(맵은 그대로). 기본: SM_Houses, SM_Buildings.
     REIMPORT="SM_Houses,SM_Buildings" python3 tools/ue/uemcp.py py tools/ue/live/reimport.py
+    DRESS_MESHES="SM_Terrain,SM_Paths,SM_Buildings,SM_Walls,SM_Houses" … 로 다른 메시 재질도 다시 입힘(uemcp 가 환경변수를 넘김)
 """
 import os, unreal
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -26,7 +27,7 @@ for n in NAMES:
     else:
         acts[n].get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(mesh)
     print("reimported", n, mesh.get_num_triangles(0) if hasattr(mesh, "get_num_triangles") else "")
-os.environ["DRESS_SKIP_IMPORT"] = "1"; os.environ["DRESS_MESHES"] = ",".join(NAMES)
+os.environ["DRESS_SKIP_IMPORT"] = "1"; os.environ.setdefault("DRESS_MESHES", ",".join(NAMES))
 H = os.path.join(ROOT, "tools/ue")
 exec(compile(open(os.path.join(H, "ue_dress.py")).read(), "ue_dress.py", "exec"), {"__file__": os.path.join(H, "ue_dress.py"), "__name__": "__main__"})
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
