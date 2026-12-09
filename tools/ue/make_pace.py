@@ -1,4 +1,4 @@
-"""2036 '같은 길'(연출 D1_pace) 목록 → ue/Asagiri/Story/pace_paths.json
+"""2036 '같은 길'(연출 D1_pace) 목록 → game10/data/story/pace_paths.json
 
     python3 tools/ue/make_pace.py
 
@@ -40,7 +40,8 @@ if cur: roads.append({"id": "main:%d" % len(roads), "name": "%s → %s" % (name0
 for pid in ("X1", "SANDO"):
     roads.append({"id": pid, "name": pid, "pts": [ue(q) for q in P[pid]]})
 
-dst = os.path.join(ROOT, "ue/Asagiri/Story/pace_paths.json")
+dst = os.path.join(ROOT, "game10/data/story/pace_paths.json")
+os.makedirs(os.path.dirname(dst), exist_ok=True)
 json.dump({"version": 1, "src": "world_v10.json main_route + X1 + SANDO", "roads": roads}, open(dst, "w"), ensure_ascii=False, indent=1)
 for r in roads:
     L = sum(math.dist(p, q) for p, q in zip(r["pts"], r["pts"][1:])) / 100

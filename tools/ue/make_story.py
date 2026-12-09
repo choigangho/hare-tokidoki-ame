@@ -1,4 +1,4 @@
-"""스토리 원고(docs/story/CHAPTERS_v10.md·STORY_v10.md) → 게임이 읽는 장면 데이터 ue/Asagiri/Story/story.json.
+"""스토리 원고(docs/story/CHAPTERS_v10.md·STORY_v10.md) → 게임이 읽는 장면 데이터 game10/data/story/story.json.
 
     python3 tools/ue/make_story.py
 
@@ -596,7 +596,7 @@ out = {"version": 1, "sky": SKY, "chapters": chapters, "era_props": ERA_PROPS,
        "figures": {"shiori": {"h": 158, "skirt": [0.13, 0.16, 0.3], "top": [0.92, 0.92, 0.9], "vest": [0.12, 0.14, 0.26], "hair": [0.06, 0.05, 0.05]},
                    "soma": {"h": 172, "skirt": [0.2, 0.2, 0.22], "top": [0.35, 0.42, 0.36], "vest": [0.35, 0.42, 0.36], "hair": [0.08, 0.07, 0.06]},
                    "takano": {"h": 168, "skirt": [0.3, 0.28, 0.25], "top": [0.6, 0.58, 0.52], "vest": [0.45, 0.42, 0.38], "hair": [0.6, 0.6, 0.58]}}}
-dst = os.path.join(ROOT, "ue/Asagiri/Story/story.json")
+dst = os.path.join(ROOT, "game10/data/story/story.json")   # 생성물(git 제외). 원본 = docs/story/scenes_v10.json
 os.makedirs(os.path.dirname(dst), exist_ok=True)
 json.dump(out, open(dst, "w"), ensure_ascii=False, indent=1)
 for c in chapters:

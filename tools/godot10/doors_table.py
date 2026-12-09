@@ -1,6 +1,6 @@
 """장면에서 여닫는 문(AAsaDoor) 놓기 — 게임 코드(AsaDoor.cpp)를 빌드한 뒤 한 번.
 
-    python3 tools/ue/uemcp.py py tools/ue/live/doors.py
+    python3 tools/ue/uemcp.py py tools/godot10/doors_table.py
 
 - 문은 길(world_v10.json paths) 첫 두 점의 방향에 직각으로, 길 가운데에 걸리게 놓음(경첩 = 왼쪽 끝).
 - 이미 있는 같은 이름(라벨 Door_<태그>) 문은 지우고 다시 놓음.
