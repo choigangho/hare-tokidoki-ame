@@ -7,6 +7,7 @@
   - 길 = world_v10.json paths 중 걷는 길(lane·stair·sando·shortcut·bridge·shop), 플레이 범위(boundary) 안.
   - 비워 둘 통로 = 길 가운데에서 (폭/2 − 0.25 m) 안, 바닥 + 0.12 m ~ + 1.95 m(계단은 + 0.30 m 부터: 단 높이만큼 위아래).
   - 이 통로에 들어온 삼각형은 지움(그 물건이 반쯤 잘리면 나중에 모델을 다시 만듦 — 사용자 2026-12-09 "치우는 게 먼저").
+    작은 조각(대각선 4 m 미만: 기둥·가로대·상자)은 걸리면 통째로 지움(토막 난 채 뜨지 않게), 큰 담 덩어리만 잘린 만큼.
   - 예외: 풀·덩굴(이름에 grass·weed·ivy·vine), 길 자신(SM_Paths 의 R_*), 땅(SM_Terrain), 머리 위(통로 위 끝보다 높은 것).
   - 장면 소품(props_v10.json: 전봇대·반사경·자전거 등)은 지우지 않고 길 가장자리 쪽으로 밀어냄(이야기에 쓰는 물건).
   - 신사(SM_Shrine)·나무(SM_PlayTrees_preview)는 표에만 적음(도리이 기둥은 일부러, 나무는 줄기만 자르면 잎이 뜸).
@@ -109,6 +110,65 @@ def tri_points(V, T):
     return np.vstack(pts), np.concatenate(idx)
 
 
+class Solid:
+    """소품을 옮길 자리가 담·집·건물 속이 아닌지: 그 메시 표면 점을 0.1 m 칸 × 0.25 m 높이 칸에 찍어 둠 + 건물 바닥 윤곽(속 빈 집 안쪽)."""
+
+    def __init__(s, W, names=("SM_Walls", "SM_Houses", "SM_Buildings")):
+        import struct
+        keys = []
+        for nm in names:
+            p = os.path.join(DATA, "mesh", nm + ".glb")
+            if not os.path.exists(p): continue
+            def grab(V, T, mname=""):
+                if not mname.startswith(("R_", "T_")):
+                    X, _ = tri_points(V, T)
+                    keys.append(s._key(X))
+                return np.zeros(len(T), bool)
+            kit.cut_glb(p, grab, tri=True, dry=True)
+        s.K = np.unique(np.concatenate(keys)) if keys else np.zeros(0, np.int64)
+        s.polys = [np.asarray(b["poly"], float) for b in W.get("buildings", []) if b.get("poly")]
+
+    @staticmethod
+    def _key(X):
+        i = np.floor(X[:, 0] / CELL).astype(np.int64); j = np.floor(X[:, 1] / CELL).astype(np.int64); k = np.floor(X[:, 2] / 0.25).astype(np.int64)
+        return (i * 1000003 + j) * 4096 + (k + 2048)
+
+    def hit(s, X):
+        if len(s.K):
+            q = s._key(X); i = np.clip(np.searchsorted(s.K, q), 0, len(s.K) - 1)
+            if (s.K[i] == q).any(): return True
+        for P in s.polys:
+            x0, y0 = P.min(0) - 0.15; x1, y1 = P.max(0) + 0.15
+            m = (X[:, 0] > x0) & (X[:, 0] < x1) & (X[:, 1] > y0) & (X[:, 1] < y1)
+            if m.any() and any(in_poly(x, y, [tuple(v) for v in P]) for x, y in X[m][:, :2]): return True
+        return False
+
+
+def whole_parts(V, T, out, small=4.0):
+    """잘린 삼각형이 속한 '조각'(꼭짓점을 1 mm 로 공유하는 삼각형 덩어리: 기둥 하나·가로대 하나·상자 하나)이
+    대각선 small m 보다 작으면 통째로 지움 — 가로대·기둥이 칼로 자른 듯 토막 나 떠 있지 않게. 큰 담 덩어리는 잘린 만큼만."""
+    q = np.round(V * 1000).astype(np.int64)
+    _, vid = np.unique(q, axis=0, return_inverse=True); vid = vid.ravel()
+    par = np.arange(vid.max() + 1)
+    def find(a):
+        r = a
+        while par[r] != r: r = par[r]
+        while par[a] != r: par[a], a = r, par[a]
+        return r
+    tv = vid[T]
+    for a, b, c in tv:
+        ra, rb, rc = find(a), find(b), find(c)
+        par[rb] = ra; par[find(rc)] = ra
+    root = np.array([find(v) for v in tv[:, 0]])
+    hit_roots = np.unique(root[out])
+    res = out.copy()
+    for r in hit_roots:
+        k = root == r
+        P = V[T[k]].reshape(-1, 3)
+        if np.linalg.norm(P.max(0) - P.min(0)) < small: res |= k
+    return res
+
+
 def scan(cor, path, report, dry):
     """glb 하나: 통로 안 삼각형 찾고(dry 가 아니면) 지움."""
     name = os.path.basename(path)[:-4]
@@ -120,6 +180,7 @@ def scan(cor, path, report, dry):
         h = cor.hit(X)
         m = h != None
         out = np.zeros(len(T), bool); out[I[m]] = True
+        if out.any(): out = whole_parts(V, T, out)
         for t, pid in zip(I[m], h[m]):
             if not out[t]: continue
             out_c = V[T[t]].mean(0)
@@ -153,6 +214,7 @@ def props_move(W, cor, dry):
                     X.append([x + dx * math.cos(yaw) - dy * math.sin(yaw), y + dx * math.sin(yaw) + dy * math.cos(yaw), z + c * min(sz[2], 1.9)])
         return np.asarray(X)
     moved = []
+    solid = Solid(W)                                   # 담·집 속으로 밀어 넣지 않게(자르고 난 뒤 메시로)
     for pl in pj["place"]:
         x, y, z = pl["xyz_m"]
         sz = sizes.get(pl["prop"]) or [0.5, 0.5, 1.0]
@@ -162,12 +224,13 @@ def props_move(W, cor, dry):
         if not (h != None).any(): continue
         pid = str(h[h != None][0])
         best = None                                       # 가까운 빈자리: 0.2 m 간격 고리(최대 3 m) × 24 방향, 가장 덜 옮기는 곳
-        for rad in np.arange(0.2, 3.01, 0.2):
+        for rad in np.r_[np.arange(0.2, 3.01, 0.2), np.arange(3.4, 6.01, 0.4)]:      # 3 m 안이 막히면 6 m 까지
             for k in range(24):
                 ang = 2 * math.pi * k / 24
                 nx, ny = x + rad * math.cos(ang), y + rad * math.sin(ang)
                 nz = z + (g(nx, ny) - g(x, y))
-                if not (cor.hit(foot(nx, ny, nz, sz, yaw)) != None).any(): best = (nx, ny, nz, rad); break
+                F = foot(nx, ny, nz, sz, yaw)
+                if not (cor.hit(F) != None).any() and not solid.hit(F[F[:, 2] > nz + 0.25]): best = (nx, ny, nz, rad); break
             if best: break
         rec = dict(prop=pl["prop"], scene=pl.get("scene"), path=pid, frm=[round(x, 2), round(y, 2)])
         if best is None:
