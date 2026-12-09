@@ -1,30 +1,48 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
-<style>body{background-image:url(../_bg/game_2036.png)}
-.vf{position:absolute;inset:0;background:radial-gradient(ellipse 62% 60% at 50% 50%,rgba(0,0,0,0) 70%,rgba(6,7,8,.96) 100%)}
-.bf{position:absolute;left:330px;top:170px;width:1260px;height:740px;border:2px solid rgba(255,244,222,.82);box-sizing:border-box}
-.bf.ok{border-color:#E8A85C;box-shadow:0 0 0 1px rgba(232,168,92,.3)}
-.ov{position:absolute;left:330px;top:170px;width:1260px;height:740px;opacity:.5}
-.off .ov{transform:translate(46px,-22px) rotate(-1.6deg) scale(1.04);opacity:.42}
-.patch{position:absolute;left:50%;top:50%;width:120px;height:78px;transform:translate(-50%,-50%);border:1.5px solid rgba(255,244,222,.55);background:rgba(255,240,200,.08)}
-.cnt{position:absolute;right:330px;top:112px;color:#FFF4DE;font-size:20px;letter-spacing:.1em;display:flex;align-items:center;gap:10px;opacity:.9}
-.cnt b{display:inline-flex;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,244,222,.6);align-items:center;justify-content:center;font-weight:500}
-.big{display:none;position:absolute;right:120px;top:170px;color:#FFF4DE;text-align:right;opacity:.92}
-.big b{font-size:120px;font-weight:300;letter-spacing:.02em;line-height:1}
-.big span{display:block;font-size:16px;letter-spacing:.3em;opacity:.7;margin-top:6px}
-.first .big{display:block}.first .cnt{opacity:.0}
+<style>
+/* 수동 SLR 파인더(시안). 게임에선 후처리 재질 finder_pp.hlsl 이 같은 걸 그림. 글자·숫자 없음.
+   ?focus = 눈에 댄 직후(초점 안 맞음: 분할 원 어긋남·마이크로프리즘 부서짐, 연필 구도 어긋남) */
+body{background:#030303}
+.scene{position:absolute;inset:0;background:url(../_bg/game_2036.png) calc(50% + 92px) 50%/1920px 1080px fixed}
+.win{position:absolute;left:263px;top:75px;width:1394px;height:930px;border-radius:18px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 0 18px 6px rgba(0,0,0,.9) inset}
+.win .scene{filter:saturate(.92) brightness(1.02) sepia(.06)}
+.win .blur{position:absolute;inset:0;backdrop-filter:blur(0px)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 75% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%)}
+.grain{position:absolute;inset:0;background:url(../_bg/grain.png);mix-blend-mode:soft-light;opacity:.25}
+.fres{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 5px)}
+.ring{position:absolute;left:50%;top:50%;width:147px;height:147px;margin:-73.5px;border-radius:50%;border:1.2px solid rgba(0,0,0,.32);overflow:hidden}
+.ring .scene{filter:none}
+.prism{position:absolute;inset:0;opacity:0;background:
+  repeating-linear-gradient(60deg, rgba(255,255,255,.22) 0 2px, rgba(0,0,0,.25) 2px 4px),
+  repeating-linear-gradient(-60deg, rgba(255,255,255,.18) 0 2px, rgba(0,0,0,.2) 2px 4px);mix-blend-mode:overlay}
+.split{position:absolute;left:50%;top:50%;width:73px;height:73px;margin:-36.5px;border-radius:50%;box-shadow:0 0 0 1.2px rgba(0,0,0,.4)}
+.half{position:absolute;left:0;width:100%;height:50%;overflow:hidden}
+.half.t{top:0}.half.b{bottom:0}
+.half .scene{position:absolute;left:0;top:0;width:1920px;height:1080px;background-attachment:scroll}
+.ov{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.16}
+.dip{position:absolute;inset:0;background:#000;opacity:0}
+body.focus .ov{transform:translate(38px,-18px) rotate(-1.4deg) scale(1.03);opacity:.42}
+body.focus .prism{opacity:1}
+body.focus .split .line{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.55)}
 </style></head><body>
-<!-- 필름 카메라 파인더(2026·2036 같음). 겹침 = 시오리 노트의 연필 구도 스케치(tools/ui/sketch_overlay.py).
-     맞으면 테가 주황. ?first = 새 필름 넣고 처음 들었을 때만 큰 숫자(2.5초 뒤 오른쪽 위 작은 숫자로). -->
-<div class="vf"></div>
-<img class="ov" src="../_bg/overlay_24.png">
-<div class="bf"></div>
-<div class="patch"></div>
-<div class="sans" style="position:absolute;left:330px;top:930px;color:#FFF4DE;font-size:18px;letter-spacing:.14em;opacity:.85">노트 24 · 「위 말고 아래.」</div>
-<div class="sans cnt"><span style="font-size:14px;opacity:.7">남은 컷</span><b>18</b></div>
-<div class="sans big"><b>36</b><span>남은 컷</span></div>
-<div class="hint" style="right:330px;top:930px;color:#FFF4DE"><span><span class="key">클릭</span>셔터</span><span><span class="key">F</span>내리기</span></div>
+<div class="win"><div class="scene"></div>
+  <canvas class="split" id="sp" width="73" height="73"></canvas>
+  <div class="ring"><div class="prism"></div></div>
+  <img class="ov" src="../_bg/overlay_24.png" style="left:92px"><div class="vig"></div><div class="fres"></div><div class="grain"></div>
+</div>
 <script>
-const q=location.search; const b=document.body;
-if(q.includes('first')){b.classList.add('first','off')} else {document.querySelector('.bf').classList.add('ok')}
+const f = location.search.includes('focus'); if (f) document.body.classList.add('focus');
+// 분할 원: 화면과 같은 자리(그림 좌표 = 화면 좌표 - 92)를 위·아래 반씩, 초점이 안 맞으면 서로 반대로 밀어 그림
+const off = f ? 11 : 0, X0 = 960 - 36.5 - 92, Y0 = 540 - 36.5;
+const cv = document.getElementById('sp'), g = cv.getContext('2d'), im = new Image();
+im.onload = () => {
+  g.save(); g.beginPath(); g.rect(0, 0, 73, 36.5); g.clip(); g.drawImage(im, -X0 + off, -Y0); g.restore();
+  g.save(); g.beginPath(); g.rect(0, 36.5, 73, 36.5); g.clip(); g.drawImage(im, -X0 - off, -Y0); g.restore();
+  g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, 0, 73, 73);
+  if (f) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 36, 73, 1); }
+  document.body.dataset.ok = 1;
+};
+im.src = '../_bg/game_2036.png';
 </script>
 </body></html>
