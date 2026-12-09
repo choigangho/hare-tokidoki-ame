@@ -146,3 +146,69 @@
 - 「진짜 같은 비」의 대부분은 **에셋이 아니라 빛·반사·재질** 문제다. 퀵셀만 더 받으면 기대만큼 안 좋아짐 → MF_Wet + 반사 캡처가 먼저.
 - 평면 반사는 장면을 한 번 더 그려서 8 GB 맥·포워드에서 fps 가 크게 떨어질 수 있음 → 한 줄 길의 정해진 한두 곳만.
 - 남의 유료 비 팩(MultiMat Rain 등)을 쓰면 빠르겠지만 돈이 들고 방침(퀵셀 위주)과 다름 → 넣지 않음. 원하면 따로 물어볼 것.
+
+## 9. 흩뿌리기 검수 뒤 추가 — 식물·정원수 (2026-12-09, 검수 7·8·11·12번)
+
+검수(`마을 전체 검수 v10`)에서 나온 것: 풀·화분 16%가 지붕에 걸려 사라짐, 85개가 난간 위, 559개가 옹벽 위로 튐, 흔한 풀 4종이 65%(정원수 0), 신사 뒷산 1,100 m² 맨땅.
+배치 규칙은 코드로 고쳤고(9-3), 여기는 **그 규칙이 기다리는 에셋** 목록. 아직 안 받은 종류는 `tools/ue/fab_kits.json` 의 `fallback`(이미 있는 비슷한 것)으로 대신 깔려서, 받기 전에도 자리는 다 채워짐.
+
+### 9-1. 받을 것 — 퀵셀(무료, 판매자 Quixel Megascans)
+
+1~4절에 이미 적었지만 **아직 안 받은 것**만 다시 모음. 받으면 폴더 이름만 `fab_kits.json` 에 맞추면 바로 깔림.
+
+| kit | 이름 | 링크 | 대신 쓰는 것(fallback) | 깔리는 곳 |
+|---|---|---|---|---|
+| fern_common | Common Fern (P3) | [Fab](https://www.fab.com/listings/082e031b-c83b-47d6-b099-fcacc7792878) | fern | 돌담 발치·숲 바닥 |
+| nettle | Common Hemp Nettle (P7) | [Fab](https://www.fab.com/listings/e52ee219-ce21-4e6e-a539-22362ecf73c1) | weeds | 길가·개울 둑·선로 둑 |
+| grass_wild2 | Wild Grass 변형 (P8) | [Fab](https://www.fab.com/listings/50d9a417-73ed-4132-9421-6be3d4f7432e) · [변형2](https://www.fab.com/listings/5848d16a-f6ab-45a7-b69f-fe21dcbe4669) | grass_wild | 비탈·옹벽 윗가장자리 |
+| sorrel | Wood Sorrel(괭이밥 계열) | 퀵셀 검색 `quixel wood sorrel` | plantain | 집 둘레·처마 밖 띠·숲 바닥 |
+| pebbles | Stones and Pebbles Pack (R3) | [Fab](https://www.fab.com/listings/c156acca-c95e-4554-a561-83e428656806) | (없음 = 건너뜀) | 길가·처마 밑 자갈 띠·개울가 |
+| moss_rock·granite | Mossy Granite Rocks (R1) | [Fab](https://www.fab.com/listings/b67b7c85-0417-4af4-bf80-aef39727367c) | rock_moss·boulder | 돌담 발치·숲 |
+| pine_stump | Pine Tree Stump (R4) | [Fab](https://www.fab.com/listings/51fa7260-70a8-4f2d-9968-2cfe274341fb) | stump | 신사 뒷산 |
+| debris | Wood Debris Pack (R5) | [Fab](https://www.fab.com/listings/132439cb-f493-43ca-bca9-d6f8c49c8259) | (건너뜀) | 숲 바닥 잔가지 |
+| firewood | Firewood (R6) | [Fab](https://www.fab.com/listings/cf628645-d4fd-491b-879f-2ffb48de861c) | (건너뜀) | 집 뒤 장작 **더미**(낱개 말고 쌓은 것만) |
+| rubble_s | Concrete Rubble (H7) | [Fab](https://www.fab.com/listings/8574362d-5fa0-4de7-a02b-b178c8ad5374) | (건너뜀) | 블록담 밑·선로 둑 |
+| planter_s | Small Concrete Planter (H5) | [Fab](https://www.fab.com/listings/bb529537-326b-491e-b6a6-9b6f1840f878) | pot | 鉢植え 무리 |
+
+퀵셀에서 더 찾아봤지만 **일본 정원수(소나무·나한송·동백·감·철쭉)는 퀵셀 일반 3D 에 없음**. Clover·Mossy Ground 같은 것은 3D 가 아니라 표면 재질이라 흩뿌리기엔 안 씀(바닥 재질 섞기용으로는 좋음).
+
+### 9-2. 받을 것 — Megaplants(무료, 나무·큰 풀) → `live/megatree.py` 로 그림 카드 굽기
+
+Megaplants 는 통째로 쓰면 8 GB 맥에서 에디터가 꺼짐(2026-12-09). 그래서 **잔가지를 그림 카드로 구운 가벼운 한 덩어리 메시**로 만들어 `/Game/Fab/_Trees/<이름>/` 에 두면 흩뿌리기가 그걸 씀.
+
+| kit | 이름 | 링크 | 대신 쓰는 것 | 깔리는 곳 |
+|---|---|---|---|---|
+| hinoki | Megaplants: Japanese Cypress(편백 檜) | [Fab](https://www.fab.com/listings/0843f3cf-41c1-4980-b46a-3df5742ddaef) | elder | **신사 뒷산 社叢**(검수 12번, 44그루) |
+| knotweed | Megaplants: Japanese Knotweed(호장근 イタドリ) | [Fab](https://www.fab.com/listings/0e591865-17f2-419d-8cd6-589809eed5df) | grass_wild | 비탈·선로 둑·개울 둑(일본 길가 잡초의 대표) |
+| bracken | Megaplants: Bracken Fern(고사리 ワラビ) | [Fab](https://www.fab.com/listings/4d60e635-7a49-4f19-818c-d018046be39f) | fern_lady | 산자락 숲·비탈 |
+| (나중) | Megaplants: Ginkgo(은행 イチョウ) | [Fab](https://www.fab.com/listings/53f033c3-00ec-425b-b44e-65c04fdbd2b0) | — | 학교·신사 큰 나무 1~2그루(이유물 features 와 같이) |
+| (나중) | Megaplants: Japanese Medlar(비파)·Giant Bamboo | 5절 | — | 마당 큰 나무·竹林 |
+
+### 9-3. 직접 만들 것(퀵셀·Megaplants 에 없음) — 정원수 4종 + 화초 화분
+
+| kit | 무엇 | 대신 쓰는 것 | 만드는 법 제안 |
+|---|---|---|---|
+| niwaki_pine | 다듬은 소나무(仕立て松, 2.5~3.5 m, 구름 모양 잎 덩어리 3~5개) | elder | 줄기·가지는 쓸기 메시, 잎 덩어리는 반구 껍데기에 솔잎 그림 카드 — 클라우드 numpy 로 glb 생성 가능 |
+| niwaki_maki | 나한송(槙, 2~4 m 기둥꼴 생울타리 나무) | boxwood | 세로 타원 잎 덩어리 + 카드 |
+| kaki | 감나무(4~5 m, 가을이면 주황 열매) | elder | 屋敷 뒤뜰. 이유물 features 의 kaki 2그루와 같은 모델 |
+| tsubaki | 동백(2~3 m, 짙은 윤나는 잎·붉은 꽃) | hydrangea | 둥근 잎 덩어리 + 카드 |
+| pot_plant | 화초 심은 화분(제라늄·알로에·국화 느낌, 0.3~0.5 m) | (건너뜀) | 작은 화분 + 잎 카드 묶음. 路地 화분 줄의 핵심 |
+| hedge | 생울타리(生垣) | — | 지금 있는 Boxwood 를 줄로 깜(같은 메시, 크기 0.85~1.0) |
+
+### 9-4. 바뀐 배치 규칙(`tools/ue/make_scatter.py` + `scatter_ground.py`)
+
+- **땅 검사**: 굽힌 glb 5개를 읽어 점마다 위아래 면을 봄. 지붕·처마·굴 밑(식물), 난간 X_* 밑·위, 담·옹벽 몸통, 반지름 안 땅 높이 차 0.3 m↑(옹벽 끝)이면 0.15~1.2 m 옆으로 밀어 보고 안 되면 뺌.
+  집 둘레 풀은 벽 바깥 쪽으로 먼저 밀어 **처마 밑(비 안 맞는 마른 띠)은 비움**. 화분·우편함 같은 살림살이는 머리 위 2.2 m 넘게 비면 처마 밑 OK.
+- **z_hint = 실제 땅 높이** → `live/scatter.py` 는 그 둘레(+0.5 ~ −1 m)만 선을 쏨. 위에 지붕·난간이 있어도 땅에 놓임.
+- **종류**: 45종(그중 21종 새로, fallback 있음). 흔한 풀 4종 비중 65% → 18%.
+- **새 자리**: 돌담 발치(이끼 바위·고사리·담쟁이)·윗가장자리(늘어진 풀), 마당 정원수(庭木 48)·생울타리, 집 앞 鉢植え 무리(폭 2.4 m 넘는 길은 가장자리 0.6 m 까지 내놓음, 측구 뚜껑 위도 OK), 비탈 25°↑(억새·호장근·고사리),
+  길·집에서 4 m 넘게 떨어진 비탈 = 산자락 숲 바닥 + 편백 4.5 m 간격(선로 둑·마당 둘레는 뺌), 학교 터 빈 곳 = 손질된 잔디·회양목.
+- 확인(클라우드, 에디터 흉내 선 쏘기 trimesh): 5,421개 중 지붕·건물에 맞음 0, 난간 0, 땅에서 0.3 m↑ 튐 0, 위에 지붕·난간 있는 식물 0.
+- **난간(검수 8번)**: `rail_geo.fit_type` — 1.2 m 안 되는 토막은 안 그림, 4 m(물결판 한 장) 안 되는 가드레일은 파이프 난간(転落防止柵)으로. splines.json 도 같게.
+
+### 9-5. 반대 의견
+
+- 새 21종 중 **12종은 아직 대신 쓰는 것으로 깔림** → 받기 전 사진은 지금과 크게 달라 보이지 않을 수 있음. 특히 편백 44그루를 딱총나무로 대신하면 숲이 아니라 덤불처럼 보임 → 신사 뒷산은 편백 카드 굽기 전까진 `SCATTER_ONLY` 로 빼고 까는 게 나을 수도.
+- 개수가 3,953 → 5,421 로 늘었음(숲·돌담 발치·비탈). 대부분 작은 풀이라 인스턴스로 가볍지만, 맥 fps 를 보고 숲 바닥 밀도(`FOREST`·`SLOPE` 표, 0.7 확률)를 줄일 수 있게 해 둠.
+- 퀵셀 들풀은 여전히 유럽 들판 스캔 → 일본스러움은 결국 **호장근·편백·정원수·화분**(9-2·9-3)이 만듦. 정원수 4종을 직접 만드는 게 다음으로 효과가 큼.
+- 학교 터 범위(`SCHOOL`)와 「4 m 떨어진 비탈 = 숲」은 손으로 정한 값 → 지도가 바뀌면 다시 봐야 함.
