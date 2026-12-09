@@ -58,7 +58,7 @@ void UAsaPace::FireStep(AActor* Who, const FVector& At, float Speed)
 	if (!FAsaSteps::OnStep.IsBound()) return;
 	FHitResult H;
 	FCollisionQueryParams Q(TEXT("AsaStep"), false, Who);
-	Q.bReturnPhysicalMaterial = true;
+	Q.bReturnPhysicalMaterial = true; Q.bTraceComplex = true; Q.bReturnFaceIndex = true;   // 바닥 재질 칸(발소리)
 	if (GetWorld()->LineTraceSingleByChannel(H, At + FVector(0, 0, 40.f), At - FVector(0, 0, 120.f), ECC_Visibility, Q))
 		FAsaSteps::OnStep.Broadcast(Who, H, Speed);
 }
