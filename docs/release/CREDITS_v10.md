@@ -9,20 +9,25 @@
 |---|---|---|
 | Fab(퀵셀 메가스캔) 재질·3D | 게임에 넣어 팔아도 됨. 표기 의무 없음. 에셋만 따로 나눠 주는 건 금지 | 크레딧에 고마움으로 한 줄(선택) |
 | 메가플랜트 큰 나무 | 같은 Fab/Epic 표준 라이선스로 보임. 그림 카드로 구워 써도 됨 | 출시 전 Fab 목록 페이지에서 라이선스 칸 한 번 더 확인 |
-| 언리얼 엔진 | 크레딧 화면이 있으면 아래 2-1 문구를 넣어야 함 | 크레딧 화면에 넣기. 매출 100만 달러까지 로열티 없음 |
+| Godot 엔진 | MIT 라이선스. 게임 어딘가(크레딧·설정 화면 등)에 저작권·라이선스 문구를 넣어야 함(2-1) | 크레딧 화면에 넣기. 로열티 없음 |
+| GodotSteam | MIT 라이선스(업적·클라우드 저장용) | 같은 크레딧 화면에 문구 한 줄 |
 | 글꼴 | 지금은 엔진 기본(DroidSansFallback, Apache 2.0). 바꿀 글꼴 후보 Noto 계열은 OFL(게임에 넣어 팔아도 됨) | 글꼴 바꾸면 OFL 전문을 게임 폴더에 같이 넣기 |
-| 소리 | 지금 저장소 효과음은 CC0(Kenney 등) + 직접 합성 | 언리얼로 옮긴 소리만 3절 표에 남기기. CC BY-NC 금지(프로젝트 규칙) |
+| 소리 | 지금 저장소 효과음은 CC0(Kenney 등) + 직접 합성 | Godot 판에 넣은 소리만 3절 표에 남기기. CC BY-NC 금지(프로젝트 규칙) |
 | AI 사용 공개 | 스팀 설문에 "게임 안에 들어가는 내용을 AI로 만들었나"를 적어야 함. 이야기 초안과 AI가 짠 코드로 만든 3D·텍스처·소리가 해당 | 4절 문구로 공개 |
 | 게임 이름 | 웹 검색으로는 스팀에 「晴れ時々雨」·「Sunny, Sometimes Rain」 같은 이름이 안 보임(비슷한 「Rainy」 2020, 「Rainy Day」는 있음) | 스팀 페이지 만들 때 스팀 검색으로 한 번 더 |
 
 ## 2. 크레딧 화면에 넣을 것
 
-### 2-1. 언리얼 엔진(필수, 크레딧이 있을 때)
+### 2-1. Godot 엔진·GodotSteam(필수)
 
-> 晴れ時々雨 uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
-> Unreal® Engine, Copyright 1998 – 2027, Epic Games, Inc. All rights reserved.
+> This game uses Godot Engine, available under the following license:
+> Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+> (MIT 라이선스 전문)
 
-연도는 출시 해로. 문구는 출시 직전에 언리얼 EULA 원문으로 다시 맞출 것.
+- Godot 안의 서드파티(FreeType, ENet, mbedTLS 등) 문구도 같이 넣음. Godot 의 `Engine.get_license_text()`·`Engine.get_copyright_info()` 로 게임 안에서 뽑아 보여 주면 빠짐이 없음.
+- GodotSteam: 저작권 줄 + MIT 전문 한 번 더.
+- 엔진은 2026-12-09 언리얼에서 Godot 으로 바꿈. 언리얼 문구는 더 이상 필요 없음.
+- 공식 안내: https://godotengine.org/license/
 
 ### 2-2. 고마움 표기(의무 아님)
 
@@ -69,9 +74,9 @@ English:
 ## 5. 남은 확인
 
 - [ ] 메가플랜트 Fab 목록의 라이선스 칸(출시 전)
-- [ ] 언리얼 EULA 크레딧 문구 원문 대조(출시 전)
+- [ ] Godot·GodotSteam 라이선스 문구를 크레딧 화면에 넣었는지(출시 전)
 - [ ] 글꼴 교체 후 OFL 파일 동봉
-- [ ] 언리얼로 옮긴 소리 목록 + 출처
+- [ ] Godot 판에 넣은 소리 목록 + 출처
 - [ ] 스팀 검색으로 이름 겹침 확인(페이지 만들 때)
 - [ ] 개인정보: 아무것도 안 모으면 "수집 없음" 한 줄(스팀 페이지·게임 안)
 
@@ -80,5 +85,5 @@ English:
 - Fab 라이선스 요약: https://www.fab.com/eula — "Commercially distribute your Projects with the Fab assets incorporated", "not required to give credit", "usage is not limited to Unreal Engine"
 - 메가스캔 무료화(2026-11): https://cgchannel.com/2026/11/epic-has-made-megascans-free-again-for-good-this-time
 - 스팀 AI 공개 기준 개정(2026-01): https://www.videogameschronicle.com/news/valve-has-significantly-rewritten-steams-rules-for-how-developers-much-disclose-ai-use
-- 언리얼 크레딧 조항: https://www.unrealengine.com/en-US/eula/unreal (요약: https://conductatlas.com/platform/unreal-engine/unreal-engine-eula/required-product-credits-attribution-to-unreal-engine/)
+- Godot 라이선스 안내: https://godotengine.org/license/
 - 효과음 출처: `assets/audio/sfx/CREDITS.md`
