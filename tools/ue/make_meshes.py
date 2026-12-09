@@ -502,21 +502,13 @@ def wall(m, mat, pts, h, t=0.3, base=None):
         poly = [p[:2] + n, q[:2] + n, q[:2] - n, p[:2] - n]
         z0 = min(bp, bq); z1 = max(zp, zq) + h
         prism(m, mat, poly, z0, z1)
+import rail_geo
 def pipe_rail(m, mat, pts, h=1.1, gap=2.0, r=0.03):
-    """파이프 난간: 기둥(gap 간격) + 가로대 2줄. pts = [(x, y, 바닥 z)]. 판자 벽보다 가볍게 보임."""
-    pts = [np.asarray(p, float) for p in pts]
-    for p, q in zip(pts, pts[1:]):
-        L = np.hypot(*(q[:2] - p[:2]))
-        if L < 1e-3 or not near_play([p[0], q[0]], [p[1], q[1]]).any(): continue
-        for zz in (h * 0.5, h):
-            box_q(m, mat, (p[0], p[1]), (q[0], q[1]), r * 2, max(p[2], q[2]) + zz + r, max(p[2], q[2]) + zz - r) if abs(p[2] - q[2]) < 0.05 else \
-                _sloped_bar(m, mat, p, q, zz, r)
-        n = max(1, int(L / gap))
-        for k in range(n + 1):
-            c = p + (q - p) * (k / n); t = (q[:2] - p[:2]) / L
-            box_q(m, mat, c[:2] - t * r, c[:2] + t * r, r * 2, c[2] + h, c[2] - 0.05)
-            box_q(m, mat, c[:2] - t * r * 1.5, c[:2] + t * r * 1.5, r * 3, c[2] + h + 0.02, c[2] + h)     # 기둥 마개
-            box_q(m, mat, c[:2] - t * r * 2.5, c[:2] + t * r * 2.5, r * 5, c[2] + 0.015, c[2])           # 바닥 고정판
+    """파이프 난간: 둥근 관 2줄(이음매 없이 꺾은선 따라) + 호 길이 gap 간격 둥근 기둥(rail_geo). 플레이 범위 밖 토막은 뺌."""
+    P = np.asarray([p if len(p) > 2 else (p[0], p[1], hz(p[0], p[1])) for p in pts], float)
+    if len(P) < 2: return
+    for run in rail_geo.runs(P, near_play(P[:, 0], P[:, 1])):
+        rail_geo.pipe_rail(m, mat, run, h, gap, r)
 
 def _sloped_bar(m, mat, p, q, zz, r):
     t = (q[:2] - p[:2]); t = t / (np.linalg.norm(t) or 1); n = np.array([-t[1], t[0]]) * r
@@ -561,19 +553,17 @@ def lattice(m, mat, pts, h, post_gap=2.0, wire_gap=0.3):
         for t in np.arange(wire_gap / 2, L, wire_gap) / max(L, 1e-6):
             c = p + (q - p) * t
             box_q(m, mat, c[:2] - (q[:2] - p[:2]) / L * 0.006, c[:2] + (q[:2] - p[:2]) / L * 0.006, 0.012, c[2] + h, c[2] + 0.1)
-def draw_rail(m, typ, pts):
+def draw_rail(m, typ, pts, road=1):
     """난간 종류별 모양(블록아웃): 파이프 2단 / 가드레일 판 / 철망 / 격자 판 / 통나무 / 돌기둥 / 손잡이."""
     mat = "X_" + typ
     if typ in ("pipe_galv", "pipe_green", "pipe_cream", "kawa_rail"):
         pipe_rail(m, mat, pts, 1.1 if typ != "kawa_rail" else 1.2, gap=2.0)
     elif typ == "handrail":
         pipe_rail(m, mat, pts, 0.85, gap=1.5, r=0.025)
-    elif typ == "guardrail":
-        posts(m, mat, pts, 2.0, 0.8, 0.12)
-        for p, q in zip(pts, pts[1:]):   # 波形 판(높이 0.55~0.9)
-            p = np.asarray(p, float); q = np.asarray(q, float)
-            if not near_play([p[0], q[0]], [p[1], q[1]]).any(): continue
-            box_q(m, mat, p, q, 0.08, max(p[2], q[2]) + 0.9, min(p[2], q[2]) + 0.55)
+    elif typ == "guardrail":         # 흰 W 물결판·둥근 기둥 4 m·받침·袖ビーム·視線誘導標(rail_geo.guardrail)
+        P = np.asarray(pts, float)
+        for run in rail_geo.runs(P, near_play(P[:, 0], P[:, 1])):
+            rail_geo.guardrail(m, mat, run, road, h=0.8, mat_ref="X_reflector")
     elif typ == "mesh_fence":
         lattice(m, mat, pts, 1.8)
     elif typ == "alu_lattice":
@@ -648,7 +638,7 @@ def retaining_wall(m, w):
         qo(m, mat, Q(F[k], botv[k]), Q(Bk[k], botv[k]), Q(Bk[k], top[k]), Q(F[k], top[k]), np.array([tt[0], tt[1], 0.0]))
     # 벽 위: 떨어지는 쪽(성토)·1 m 넘으면 난간, 낮으면 블록 한 켜
     if w["cap"] == "fence":
-        draw_rail(m, w.get("rail") or "pipe_galv", [(p[0], p[1], t_) for p, t_ in zip(P, top)])
+        draw_rail(m, w.get("rail") or "pipe_galv", [(p[0], p[1], t_) for p, t_ in zip(P, top)], road=w["hi"])
     elif w["cap"] == "block":
         wall(m, "W_block_wall", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 0.4, t=0.15, base=None)
 for rr in ROOF_RAILS: pipe_rail(wm, "X_pipe_galv", rr, 1.0, gap=1.5)
@@ -692,7 +682,9 @@ for o in D.get("outfalls", []):
     if near_play([p[0]], [p[1]])[0]: box_q(wm, "W_grating", p[:2] - [0.25, 0], p[:2] + [0.25, 0], 0.5, p[2] + 0.05, p[2] - 0.6)
 # 벽도 집도 없는 단차(guards): 떨어지는 쪽 転落防止 파이프 난간 / 솟는 쪽 土留め 블록
 for g in D.get("guards", []):
-    if g["kind"] == "rail": draw_rail(wm, g.get("rail") or "pipe_galv", g["pts"])
+    if g["kind"] == "rail":
+        P_ = np.asarray(g["pts"], float); d_ = P_[-1, :2] - P_[0, :2]; o_ = np.asarray(g.get("out", (0, 0)), float)
+        draw_rail(wm, g.get("rail") or "pipe_galv", g["pts"], road=-1 if (-d_[1] * o_[0] + d_[0] * o_[1]) > 0 else 1)   # 길 = 떨어지는 쪽(out) 반대
     else: wall(wm, "W_block_wall", g["pts"], min(g["h"], 0.8), t=0.15, base=None)
 # 현관 접근(approaches): 계단·층계참·土間コン 길·F 다리판 + 포치 + 門柱·우편함 + 掘込車庫/物置 + 손잡이
 def flight(m, mat, a, b, w, n):
@@ -760,6 +752,7 @@ wc = {"W_doma": hexc("#c9c5bb"), "W_porch": hexc("#b7a99a"), "W_gatepost": hexc(
       "W_tunnel": hexc("#8d8a83"), "W_tunnel_floor": hexc("#5f5c56"), "W_portal": hexc("#a8a196"), "W_kiso": hexc("#b9b5ab"), "W_grating": hexc("#3a3a3a"), "W_ditch_lid": hexc("#a9a59b"), "W_ditch_open": hexc("#6d6a62"), "W_ishizumi": hexc("#7a6a58"), "W_kenchi": hexc("#9aa0a2"), "W_rc": hexc("#c4c2bc"), "W_steps": hexc("#d8d2c4"),
       "W_ishigaki": hexc("#8a8170"), "W_block_wall": hexc("#b5b5ad"), "W_low_wall": hexc("#a7a79a"), "W_itabei": hexc("#5b4433"), "W_plant_box": hexc("#6f9a4a")}
 wc.update({"X_" + k: hexc(v) for k, v in RAILC.items()})
+wc["X_reflector"] = hexc("#f08a1c")          # 가드레일 視線誘導標(주황 반사판)
 # 기어오르는 곳(climbs): 높이 1 m 넘으면 쇠 사다리(두 기둥 + 30 cm 가로대), 낮으면 디딤돌 두 개.
 for cl in D.get("climbs", []):
     x, y, z = cl["at"]; h = cl["h"]
