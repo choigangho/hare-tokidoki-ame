@@ -1,6 +1,7 @@
 #include "AsaDirector.h"
 #include "AsaCharacter.h"
 #include "AsaFigure.h"
+#include "AsaActs.h"
 #include "AsaLog.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -261,8 +262,10 @@ APlayerController* AAsaDirector::PC() const { return UGameplayStatics::GetPlayer
 bool AAsaDirector::LoadStory()
 {
 	FString Txt;
-	const FString Path = FPaths::ProjectDir() / TEXT("Story/story.json");
-	if (!FFileHelper::LoadFileToString(Txt, *Path)) { UE_LOG(LogAsa, Error, TEXT("story.json 없음: %s"), *Path); return false; }
+	// 에디터: 프로젝트 폴더 Story/story.json. 내보낸 게임(샌드박스): pak 안 Content/Story/story.json(package_play.sh 가 복사)
+	FString Path = FPaths::ProjectDir() / TEXT("Story/story.json");
+	if (!FFileHelper::LoadFileToString(Txt, *Path)) Path = FPaths::ProjectContentDir() / TEXT("Story/story.json");
+	if (Txt.IsEmpty() && !FFileHelper::LoadFileToString(Txt, *Path)) { UE_LOG(LogAsa, Error, TEXT("story.json 없음: %s"), *Path); return false; }
 	TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(Txt);
 	if (!FJsonSerializer::Deserialize(R, Story) || !Story.IsValid()) { UE_LOG(LogAsa, Error, TEXT("story.json 읽기 실패")); return false; }
 	Chapters = Story->GetArrayField(TEXT("chapters"));
@@ -392,7 +395,39 @@ void AAsaDirector::BeginPlay()
 	if (GEngine && GEngine->GameViewport)
 		GEngine->GameViewport->AddViewportWidgetContent(SAssignNew(Hud, SAsaHud).Director(this), 10);
 
-	if (LoadStory()) StartChapter(0);
+	// 내보낸 게임 시험용 명령줄: -chapter=N -auto -quality=0..2 -tour="x,y,z,yaw,pitch;..." (자리마다 6초, 4초에 스크린샷, 끝나면 종료)
+	const TCHAR* Cmd = FCommandLine::Get();
+	int32 StartC = 0; FParse::Value(Cmd, TEXT("-chapter="), StartC);
+	if (LoadStory()) StartChapter(FMath::Clamp(StartC, 0, FMath::Max(0, Chapters.Num() - 1)));
+	if (FParse::Param(Cmd, TEXT("auto"))) SetAuto(true, 1.f);
+	int32 Q = -1; if (FParse::Value(Cmd, TEXT("-quality="), Q) && Q >= 0) ApplyQuality(FMath::Clamp(Q, 0, 2), false);
+	FString TourS;
+	if (FParse::Value(Cmd, TEXT("-tour="), TourS, false))
+	{
+		TArray<FString> Ps; TourS.TrimQuotes().ParseIntoArray(Ps, TEXT(";"));
+		for (const FString& PS : Ps)
+		{
+			TArray<FString> V; PS.ParseIntoArray(V, TEXT(","));
+			if (V.Num() >= 5) Tour.Add({ FVector(FCString::Atof(*V[0]), FCString::Atof(*V[1]), FCString::Atof(*V[2])), FRotator(FCString::Atof(*V[4]), FCString::Atof(*V[3]), 0) });
+		}
+		TourT = -8.f;   // 첫 자리 전 8초(셰이더·스트리밍)
+	}
+}
+
+void AAsaDirector::UpdateTour(float Dt)
+{
+	if (!Tour.Num()) return;
+	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
+	if (!Pl || !P) return;
+	TourT += Dt;
+	if (TourT < 0.f) return;
+	const int32 I = FMath::FloorToInt(TourT / 6.f);
+	if (I >= Tour.Num()) { if (!bTourQuit) { bTourQuit = true; P->ConsoleCommand(TEXT("quit")); } return; }
+	Pl->bLockMove = true;
+	Pl->SetActorLocation(Tour[I].Key, false, nullptr, ETeleportType::TeleportPhysics);
+	P->SetControlRotation(Tour[I].Value);
+	const float L = TourT - I * 6.f;
+	if (L >= 4.f && TourShot <= I) { TourShot = I + 1; P->ConsoleCommand(TEXT("shot")); }
 }
 
 void AAsaDirector::EndPlay(const EEndPlayReason::Type R)
@@ -436,6 +471,7 @@ AAsaFigure* AAsaDirector::Fig(const FString& Id)
 	F->Build(Num(X, TEXT("h"), 160), C3(X, TEXT("skirt"), FLinearColor(0.15f, 0.15f, 0.3f)), C3(X, TEXT("top"), FLinearColor(0.9f, 0.9f, 0.9f)),
 		C3(X, TEXT("vest"), FLinearColor(0.12f, 0.14f, 0.26f)), C3(X, TEXT("hair"), FLinearColor(0.06f, 0.05f, 0.05f)), Id == TEXT("shiori"));
 	F->SetActorHiddenInGame(true);
+	F->Tags.Add(FName(*Id));                                   // 동작 부품(AsaActs)이 이름으로 찾음
 	Figs.Add(Id, F); FigMode.Add(Id, EMode::Hidden);
 	return F;
 }
@@ -526,6 +562,7 @@ void AAsaDirector::StartChapter(int32 I)
 	const FVector Look = V3F(St, TEXT("look"));
 	Teleport(V3F(St, TEXT("at")), &Look);
 	if (AAsaCharacter* Pl = Player()) { Pl->bLockMove = Bool(C, TEXT("lock"), false); Pl->bRunning = false; }
+	AsaActs::OnChapter(GetWorld(), (int32)Num(C, TEXT("era"), 2026));   // 소매(2026 셔츠·2036 코트), 손·몸·동작 초기화
 	PlayerI = 0; PlayerS = 0; ShioriS = 0; LastProgressT = Clock; LastProgressI = 0;
 	UpdateProgress();
 
@@ -865,6 +902,7 @@ bool AAsaDirector::UpdateStep(float Dt)
 		StartChapter(Chap + 1);
 		return false;                                 // StartChapter 가 단계를 처음으로 돌림
 	}
+	{ bool bDone = false; if (AsaActs::HandleStep(GetWorld(), Step, StepT, Dt, bDone)) return bDone; }   // act·companion·hands·body·door
 	UE_LOG(LogAsa, Warning, TEXT("[asa] 모르는 단계 %s"), *T);
 	return true;
 }
@@ -1094,6 +1132,7 @@ void AAsaDirector::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Clock += Dt;
+	UpdateTour(Dt);
 	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
 	if (!Pl || !P || Chap < 0) { UpdateHud(Dt); return; }
 
