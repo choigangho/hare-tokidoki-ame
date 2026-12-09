@@ -29,3 +29,8 @@ open(os.path.join(BG, 'redcircle.svg'), 'w').write(f'''<svg xmlns="http://www.w3
 <path d="{d}" fill="none" stroke="#E0503C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".9"/></svg>''')
 print('ok')
 
+
+# 필름 퍼포레이션 줄(360×14, 둥근 네모 구멍 24개): 준비 중 진행 줄(perf.svg 흰색 → Content/UI/perf_strip.png, perf_amber.svg 시안용)
+for _name, _col in (('perf.svg', '#fff'), ('perf_amber.svg', '#C98B45')):
+    _r = ''.join(f'<rect x="{3 + i * 15:.1f}" y="2" width="9" height="10" rx="2" fill="{_col}"/>' for i in range(24))
+    open(os.path.join(BG, _name), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="360" height="14" viewBox="0 0 360 14">{_r}</svg>')
