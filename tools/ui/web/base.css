@@ -1,0 +1,27 @@
+/* 맑음, 때때로 비 — UI 공통(시안·캡슐 그림용). 색·글꼴 값은 docs/ui/UI_v10.md 와 같게 유지 */
+@font-face { font-family: 'Gowun Batang'; src: url('../../../ue/Asagiri/Content/Fonts/GowunBatang-Regular.ttf'); }
+@font-face { font-family: 'Shippori Mincho'; src: url('../../../ue/Asagiri/Content/Fonts/ShipporiMincho-Regular-JIS.ttf'); }
+@font-face { font-family: 'Pretendard JP'; src: url('../../../ue/Asagiri/Content/Fonts/PretendardJP-Regular.otf'); font-weight: 400; }
+@font-face { font-family: 'Pretendard JP'; src: url('../../../ue/Asagiri/Content/Fonts/PretendardJP-Medium.otf'); font-weight: 500; }
+@font-face { font-family: 'Nanum Pen'; src: url('../../../ue/Asagiri/Content/Fonts/NanumPenScript-Regular.ttf'); }
+:root {
+  --paper: #EEEAE1;   /* 인화지 흰색(2026) */
+  --ink: #22282D;     /* 먹 */
+  --rain: #7D8C95;    /* 빗빛 회청 */
+  --wet: #2A3036;     /* 젖은 아스팔트 */
+  --amber: #C98B45;   /* 필름 가장자리 주황(번호) */
+  --safe: #F4F6F7;    /* 2036 깨끗한 흰색 */
+  --serif: 'Gowun Batang', 'Shippori Mincho', serif;
+  --jp: 'Shippori Mincho', 'Gowun Batang', serif;
+  --sans: 'Pretendard JP', sans-serif;
+  --hand: 'Nanum Pen', 'Gowun Batang', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { overflow: hidden; }
+body { font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.logo { position: absolute; display: flex; flex-direction: column; }
+.logo .ko { font-family: var(--serif); letter-spacing: 0.06em; line-height: 1; white-space: nowrap; }
+.logo .ko .c { letter-spacing: 0; margin-right: 0.12em; }  /* 쉼표 뒤 숨 */
+.logo .jp { font-family: var(--jp); letter-spacing: 0.42em; line-height: 1; white-space: nowrap; opacity: .78; }
+.logo.ink { color: var(--ink); }
+.logo.white { color: #F6F4EF; text-shadow: 0 0 0.6em rgba(20,26,30,.35); }
