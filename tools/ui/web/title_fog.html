@@ -1,0 +1,216 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:cover;cursor:none}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 시작 화면 A 「김 서린 창」 움직이는 시안(언리얼 구현 전 확인용). docs/ui/UI_v10.md 3-1b.
+//  · 바깥: 비 오는 마을(rain_town.jpg) — 마우스 따라 아주 조금 시차(±14 px)
+//  · 유리 바깥면: 빗방울(작은 건 붙어 있고, 큰 건 지그재그로 흘러내리며 길을 냄 — 그 길엔 작은 방울이 없음). 방울 속엔 바깥이 거꾸로 비침
+//  · 유리 안쪽: 김(흐린 밝은 막). 마우스를 움직이면 손바닥으로 쓴 듯 옅게 닦이고 몇 초 뒤 다시 서림
+//  · 메뉴 = 손가락 글씨(finger_strokes.json: 고운바탕 뼈대 → 한 줄 획). 처음 켜면 제목부터 한 획씩 써짐
+//  · 고르기: 고른 줄은 손가락으로 한 번 더 덧써서 또렷, 글자 밑에 물이 고여 한 줄 주르륵. 누르면 손끝 자국 + 그 줄이 번짐
+const C = document.getElementById('c'), x = C.getContext('2d');
+const W = 1920, H = 1080, Q = new URLSearchParams(location.search);
+const LESS = Q.has('less');                  // 움직임 줄이기
+const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const town = new Image(); town.src = '_bg/rain_town.jpg';
+let S = null;   // 획 데이터
+const MENU = ['이어 걷기', '처음부터', '장 고르기', '설정', '만든 사람들', '끝내기'];
+const L = { title: { t: '맑음, 때때로 비', x: 150, y: 96, s: 156 }, sub: { t: '晴れ、ときどき雨', x: 160, y: 280, s: 46 } };
+MENU.forEach((t, i) => L['m' + i] = { t, x: 166, y: 430 + i * 86, s: 68 });
+let sel = 0, mouse = { x: W * 0.7, y: H * 0.5, px: W * 0.7, py: H * 0.5 }, par = { x: 0, y: 0 };
+const fogImg = mk(), mask = mk(), fogL = mk(), sharp = mk();
+const REC = Q.has('rec');                   // 녹화용: 가짜 시계(한 번에 1/30초), __step 으로 넘김
+let vt = 0; const t0 = performance.now(); const now = () => REC ? vt : (performance.now() - t0) / 1000;
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : 1 - Math.pow(1 - t, 2.2);
+// 글씨 쓰는 순서: 제목(1.6초) → 일본어(0.9초) → 메뉴(줄마다 0.55초, 0.18초 간격)
+const plan = [['title', 0.3, 1.6], ['sub', 1.8, 0.9]].concat(MENU.map((_, i) => ['m' + i, 2.6 + i * 0.18, 0.55]));
+let retrace = { key: null, t: -9 }, press = null;
+const drips = [], drops = [], runs = [];
+const dropL = mk(), dropF = mk(); let dirty = true, fno = 0;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+Promise.all([new Promise(r => town.onload = r), fetch("../../../game10/ui/strokes/finger_strokes.json").then(r => r.json()).then(j => S = j)]).then(init);
+
+let shade;
+function init() {
+  shade = x.createLinearGradient(0, 0, W * 0.62, H * 0.35); shade.addColorStop(0, 'rgba(18,26,34,.55)'); shade.addColorStop(1, 'rgba(18,26,34,0)');
+  // 김: 흐리고 밝은 마을(유리에 맺힌 물안개) + 알갱이
+  const f = fogImg.getContext('2d');
+  f.filter = 'blur(18px) brightness(1.14) saturate(.7)'; f.drawImage(town, -60, -60, W + 120, H + 120); f.filter = 'none';
+  f.fillStyle = 'rgba(228,234,240,.40)'; f.fillRect(0, 0, W, H);
+  for (let i = 0; i < 30000; i++) { f.fillStyle = `rgba(255,255,255,${Math.random() * .09})`; f.beginPath(); f.arc(Math.random() * W, Math.random() * H, Math.random() * 1.5 + .3, 0, 7); f.fill(); }
+  const g = mask.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) drops.push({ x: rnd(0, W), y: rnd(0, H), r: Math.pow(Math.random(), 2.2) * 7 + 1.4 });
+  if (REC) window.__ready = true; else requestAnimationFrame(frame);
+}
+
+// 획 그리기(마스크에서 김을 지움). k = 0..1 까지 쓴 만큼, a = 세기, wmul = 굵기 배
+function strokes(ctx, key, k, a, wmul = 1) {
+  if (k >= 1) return ctx.drawImage(baked(key, a, wmul), 0, 0);   // 다 쓴 줄은 구워 둔 그림
+  drawStrokes(ctx, key, k, a, wmul);
+}
+function drawStrokes(ctx, key, k, a, wmul) {
+  const o = L[key], d = S[o.t]; if (!d) return;
+  const total = d.strokes.reduce((n, s) => n + s.length, 0); let budget = k * total;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(0,0,0,${a})`;
+  for (const st of d.strokes) {
+    if (budget <= 0) break;
+    const n = Math.min(st.length, Math.ceil(budget)); budget -= st.length;
+    // 손가락 압력: 획 처음은 굵고 끝으로 갈수록 가늘게(세 토막)
+    for (let c = 0; c < 3; c++) {
+      const i0 = Math.floor(st.length * c / 3), i1 = Math.min(n, Math.floor(st.length * (c + 1) / 3) + 1); if (i1 - i0 < 2) continue;
+      ctx.lineWidth = o.s * 0.078 * wmul * (1.06 - 0.12 * c);
+      ctx.beginPath(); ctx.moveTo(o.x + st[i0][0] * o.s, o.y + st[i0][1] * o.s);
+      for (let i = i0 + 1; i < i1; i++) ctx.lineTo(o.x + st[i][0] * o.s, o.y + st[i][1] * o.s);
+      ctx.stroke();
+    }
+  }
+}
+const bakes = {}, rims = {};
+// 다 쓴 뒤: 글씨 전체·테 전체를 고른 줄마다 한 장으로 구워 둠(매 프레임 한 번만 그림)
+const allT = {}, allR = {};
+function textAll() { if (allT[sel]) return allT[sel]; const c = mk(), g = c.getContext('2d');
+  for (const [key] of plan) { const isSel = key === 'm' + sel; drawStrokes(g, key, 1, key.startsWith('m') ? (isSel ? 1 : 0.5) : 0.95, 1); if (isSel) drawStrokes(g, key, 1, 0.9, 1.35); }
+  return allT[sel] = c; }
+function rimAll() { if (allR[sel]) return allR[sel]; const c = mk(), g = c.getContext('2d');
+  for (const [key] of plan) g.drawImage(rim(key, key === 'm' + sel ? 1.35 : 1), 0, 0); return allR[sel] = c; }
+function rim(key, wmul) {
+  const id = key + wmul; if (rims[id]) return rims[id];
+  const c = mk(), g = c.getContext('2d');
+  g.filter = 'blur(1.2px)'; drawStrokes(g, key, 1, 1, wmul * 1.22); g.filter = 'none';
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(250,252,255,.30)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'destination-out'; drawStrokes(g, key, 1, 1, wmul * 1.0);
+  return rims[id] = c;
+}
+function baked(key, a, wmul) {
+  const id = key + a + wmul; if (bakes[id]) return bakes[id];
+  const c = mk(); drawStrokes(c.getContext('2d'), key, 1, a, wmul); return bakes[id] = c;
+}
+
+// 방울 하나: 속 = 바깥이 거꾸로(렌즈), 위쪽 밝은 점·아래 어두운 테
+function dropOn(s, px, py, rr) {
+  s.save(); s.beginPath(); s.ellipse(px, py, rr, rr * 1.08, 0, 0, 7); s.clip();
+  s.translate(px, py); s.scale(-0.22, -0.22); s.drawImage(town, -W / 2 - (px - W / 2) * 0.9, -H / 2 - (py - H / 2) * 0.9, W, H); s.restore();
+  const g = s.createRadialGradient(px, py, rr * 0.55, px, py, rr * 1.1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(20,28,34,.45)');
+  s.fillStyle = g; s.beginPath(); s.ellipse(px, py, rr, rr * 1.08, 0, 0, 7); s.fill();
+  s.fillStyle = 'rgba(255,255,255,.7)'; s.beginPath(); s.arc(px - rr * 0.32, py - rr * 0.38, rr * 0.22, 0, 7); s.fill();
+}
+// 붙어 있는 방울은 바뀔 때만 다시 굽기(또렷한 층 + 김 너머로 비치는 흐린 층)
+function bakeDrops() {
+  const a = dropL.getContext('2d'); a.clearRect(0, 0, W, H); for (const d of drops) dropOn(a, d.x, d.y, d.r);
+  const b = dropF.getContext('2d'); b.clearRect(0, 0, W, H); b.filter = 'blur(3px)';
+  b.fillStyle = 'rgba(70,82,92,.16)'; b.beginPath(); for (const d of drops) { b.moveTo(d.x + d.r * 1.1, d.y + d.r * 0.3); b.arc(d.x, d.y + d.r * 0.3, d.r * 1.1, 0, 7); } b.fill();
+  b.fillStyle = 'rgba(255,255,255,.22)'; b.beginPath(); for (const d of drops) { b.moveTo(d.x - d.r * 0.3 + d.r * 0.5, d.y - d.r * 0.4); b.arc(d.x - d.r * 0.3, d.y - d.r * 0.4, d.r * 0.5, 0, 7); } b.fill();
+  b.filter = 'none';
+}
+
+function bbox(key) { const o = L[key], d = S[o.t]; return { x: o.x, y: o.y, w: d.w * o.s, h: o.s }; }
+
+function frame() {
+  const T = now(), dt = 1 / 60;
+  // 시차: 마우스 쪽으로 바깥 마을이 아주 조금
+  const tx = LESS ? 0 : (mouse.x / W - 0.5) * -28, ty = LESS ? 0 : (mouse.y / H - 0.5) * -16;
+  par.x += (tx - par.x) * 0.05; par.y += (ty - par.y) * 0.05;
+
+  // ── 바깥 + 빗방울(유리 바깥면) ──
+  const s = sharp.getContext('2d');
+  s.drawImage(town, -30 + par.x, -20 + par.y, W + 60, H + 40);
+  s.fillStyle = shade; s.fillRect(0, 0, W, H);   // 글씨 쪽(왼쪽 위)은 바깥을 조금 어둡게 → 닦인 글자가 읽힘
+  // 흘러내리는 큰 방울: 가끔 생김, 지그재그로 내려오며 길의 작은 방울을 쓸어 감
+  if (!LESS && Math.random() < 0.025 && runs.length < 6) runs.push({ x: rnd(80, W - 80), y: rnd(-40, H * 0.4), r: rnd(5, 8.5), v: 0, trail: [] });
+  for (const r of runs) {
+    r.v = Math.min(r.v + rnd(-1, 3) * 0.12, 5.5); if (Math.random() < 0.04) r.v = 0.2;      // 멈칫멈칫
+    r.y += r.v; r.x += Math.sin(r.y * 0.045) * 0.5 + rnd(-.3, .3);
+    r.trail.push([r.x, r.y]); if (r.trail.length > 240) r.trail.shift();
+    for (const d of drops) if (Math.abs(d.x - r.x) < r.r + d.r && Math.abs(d.y - r.y) < r.r + d.r) { d.x = rnd(0, W); d.y = rnd(0, H); dirty = true; r.r = Math.min(r.r + 0.08, 10); }
+  }
+  for (let i = runs.length - 1; i >= 0; i--) if (runs[i].y > H + 40) runs.splice(i, 1);
+  // 방울 길(물 자국): 아주 옅게 어두운 줄 + 띄엄띄엄 남은 작은 방울
+  s.lineCap = 'round';
+  for (const r of runs) { s.strokeStyle = 'rgba(30,40,50,.10)'; s.lineWidth = r.r * 0.9; s.beginPath(); r.trail.forEach(([a, b], i) => i ? s.lineTo(a, b) : s.moveTo(a, b)); s.stroke(); }
+  const drop = (px, py, rr) => dropOn(s, px, py, rr);
+  if (dirty && fno % 6 === 0) { bakeDrops(); dirty = false; }
+  s.drawImage(dropL, 0, 0);
+  for (const r of runs) drop(r.x, r.y, r.r);
+
+  // ── 김 마스크(흰 = 김) ──
+  const m = mask.getContext('2d');
+  m.globalCompositeOperation = 'source-over'; m.fillStyle = 'rgba(255,255,255,0.012)'; m.fillRect(0, 0, W, H);   // 다시 서림(약 4초)
+  m.globalCompositeOperation = 'destination-out';
+  // 마우스: 손바닥으로 문지른 듯 옅고 넓게(움직일 때만)
+  const mv = Math.hypot(mouse.x - mouse.px, mouse.y - mouse.py);
+  if (mv > 0.5) {
+    const steps = Math.ceil(mv / 6);
+    for (let i = 0; i < steps; i++) {
+      const px = mouse.px + (mouse.x - mouse.px) * i / steps, py = mouse.py + (mouse.y - mouse.py) * i / steps;
+      const g = m.createRadialGradient(px, py, 0, px, py, 95); g.addColorStop(0, 'rgba(0,0,0,.035)'); g.addColorStop(.6, 'rgba(0,0,0,.018)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      m.fillStyle = g; m.beginPath(); m.arc(px, py, 95, 0, 7); m.fill();
+    }
+  }
+  mouse.px = mouse.x; mouse.py = mouse.y;
+  // 손가락 글씨(매 프레임 다시 닦음 = 글자는 안 서림)
+  const allDone = LESS || T > plan[plan.length - 1][1] + plan[plan.length - 1][2];
+  if (allDone && (retrace.key == null || T > retrace.t + 0.5)) m.drawImage(textAll(), 0, 0);
+  else for (const [key, st, du] of plan) {
+    const k = LESS ? 1 : ease((T - st) / du); if (k <= 0) continue;
+    const isSel = key === 'm' + sel;
+    const a = key.startsWith('m') ? (isSel ? 1 : 0.5) : 0.95;
+    strokes(m, key, k, a);
+    if (isSel) { // 고른 줄: 덧쓰기(조금 굵게) — 고른 순간부터 0.5초에 걸쳐
+      const rk = retrace.key === key ? ease((T - retrace.t) / 0.5) : 1; strokes(m, key, rk, 0.9, 1.35);
+    }
+  }
+  // 누른 자국: 손끝 하나(둥글게) — 0.6초 동안 커짐
+  if (press) { const u = ease((T - press.t) / 0.35); const r = 16 * u + 4; const g = m.createRadialGradient(press.x, press.y, 0, press.x, press.y, r);
+    g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(.7, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = g; m.beginPath(); m.arc(press.x, press.y, r, 0, 7); m.fill(); }
+  // 물줄기(고른 줄 밑에서 흘러내린 길) — 닦인 길이라 바깥이 보임
+  // 새로 흐른 만큼만 닦음 → 지난 물길은 몇 초 뒤 다시 김이 덮음
+  m.lineCap = 'round'; m.strokeStyle = '#000';
+  for (const d of drips) {
+    if (d.y >= d.end) continue;
+    const ox = d.x, oy = d.y;
+    d.v = Math.min(d.v + 0.12, 2.6); if (Math.random() < 0.05) d.v *= 0.2; d.y += d.v; d.x += rnd(-.15, .15);
+    m.lineWidth = d.w * (1 - 0.35 * (d.y - d.y0) / (d.end - d.y0)); m.beginPath(); m.moveTo(ox, oy); m.lineTo(d.x, d.y); m.stroke();
+  }
+  m.globalCompositeOperation = 'source-over';
+
+  // ── 합치기 ──
+  const fl = fogL.getContext('2d'); fl.globalCompositeOperation = 'source-over'; fl.clearRect(0, 0, W, H);
+  fl.drawImage(fogImg, par.x * 0.6, par.y * 0.6); fl.globalCompositeOperation = 'destination-in'; fl.drawImage(mask, 0, 0);
+  // 김 너머로도 바깥 빗방울·물길이 흐릿하게 비침(어두운 점·줄)
+  fl.globalCompositeOperation = 'source-atop';
+  fl.drawImage(dropF, 0, 0);
+  fl.lineCap = 'round';
+  for (const r of runs) { fl.fillStyle = 'rgba(60,72,82,.16)'; fl.beginPath(); fl.arc(r.x, r.y, r.r * 1.2, 0, 7); fl.fill(); }
+  x.drawImage(sharp, 0, 0);
+  x.drawImage(fogL, 0, 0);
+  // 닦인 획 가장자리: 밀려난 물기가 가는 밝은 테로 맺힘(다 쓴 줄만, 구워 둠)
+  if (allDone) x.drawImage(rimAll(), 0, 0);
+  // 물줄기 끝 방울 반짝
+  for (const d of drips) if (d.y < d.end) { x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(d.x - 1.5, d.y - 1.5, d.w * 0.35, 0, 7); x.fill(); }
+  // 키 안내
+  x.font = '500 17px "Pretendard JP", sans-serif'; x.fillStyle = 'rgba(40,48,56,.55)'; x.fillText('↑↓  고르기      Enter  정하기', W - 330, H - 46);
+  // 손끝 표시(커서 대신): 작고 흐린 원
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5; x.beginPath(); x.arc(mouse.x, mouse.y, 9, 0, 7); x.stroke();
+  fno++; if (!REC) requestAnimationFrame(frame);
+}
+
+function choose(i) {
+  if (i === sel) return; sel = i; retrace = { key: 'm' + i, t: now() };
+  if (LESS) return;
+  const b = bbox('m' + i);   // 덧쓴 글자 밑에서 물이 모여 한두 줄 흘러내림
+  const n = 1 + (Math.random() < 0.5);
+  for (let k = 0; k < n; k++) drips.push({ x: b.x + rnd(0.15, 0.85) * b.w, y: b.y + b.h * 0.92, v: 0, w: rnd(2.4, 3.4), y0: b.y + b.h * 0.92, end: b.y + b.h * 0.92 + rnd(26, 58) });
+  if (drips.length > 14) drips.splice(0, drips.length - 14);
+}
+function canvasXY(e) { const r = C.getBoundingClientRect(); const sc = Math.max(r.width / W, r.height / H); return [(e.clientX - r.left - (r.width - W * sc) / 2) / sc, (e.clientY - r.top - (r.height - H * sc) / 2) / sc]; }
+function hover(px, py) { mouse.x = px; mouse.y = py; if (!S) return;
+  MENU.forEach((_, i) => { const b = bbox('m' + i); if (mouse.x > b.x - 20 && mouse.x < b.x + b.w + 20 && mouse.y > b.y && mouse.y < b.y + b.h) choose(i); }); }
+addEventListener('mousemove', e => hover(...canvasXY(e)));
+addEventListener('mousedown', e => { const [px, py] = canvasXY(e); press = { x: px, y: py, t: now() }; });
+addEventListener('keydown', e => { if (!S) return; if (e.key === 'ArrowDown') choose((sel + 1) % MENU.length); if (e.key === 'ArrowUp') choose((sel + MENU.length - 1) % MENU.length);
+  if (e.key === 'Enter') { const b = bbox('m' + sel); press = { x: b.x + b.w + 30, y: b.y + b.h * 0.5, t: now() }; } });
+window.__hover = hover; window.__press = (a, b) => press = { x: a, y: b, t: now() };
+window.__key = k => dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+window.__step = () => { for (let i = 0; i < 2; i++) { vt += 1 / 60; frame(); } };   // 화면 프레임 하나 = 물리 두 번(60 Hz 기준)
+</script></body></html>
