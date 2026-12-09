@@ -1,0 +1,36 @@
+diff --git a/tools/ue/make_houses.py b/tools/ue/make_houses.py
+index 35f5cd4..610ec12 100644
+--- a/tools/ue/make_houses.py
++++ b/tools/ue/make_houses.py
+@@ -35,6 +35,21 @@ WALLS_NEW = ["H_wall_siding_a", "H_wall_siding_b", "H_wall_siding_c", "H_wall_si
+ WALLS_OLD = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_mortar_c"]           # 옛 집 2층(1층은 나무)
+ WOOD_OLD = ["H_wall_wood_a", "H_wall_wood_b"]
+ WALLS_SMALL = ["H_wall_wood_a", "H_wall_wood_b", "H_wall_wood_c", "H_wall_tin"]
++# 벽 비율(MATERIAL_PLAN_v10 6절): 고르게 뽑으면 미색·베이지 모르타르가 반을 넘어 창에서 내려다볼 때 다 비슷함
++# → 새 집은 흰·옅은 회색 サイディング을 많이, 짙은 회색은 가끔. 옛 집은 4채 중 1채쯤 위아래 다 판자·トタン(짙은 집).
++WALLS_NEW_W = {"H_wall_siding_c": 3.5, "H_wall_siding_a": 2.0, "H_wall_siding_b": 1.8, "H_wall_siding_d": 0.8,
++               "H_wall_mortar_a": 1.5, "H_wall_tile": 1.0, "H_wall_mortar_b": 0.7}
++WALLS_OLD_W = {"H_wall_mortar_a": 2.0, "H_wall_mortar_c": 1.5, "H_wall_mortar_b": 1.0, "H_wall_wood_b": 1.2, "H_wall_wood_c": 0.6, "H_wall_tin": 0.7}
++
++
++def wchoice(r, table, ban=None):
++    """가중치 표에서 하나(ban 은 빼고). r = random.Random."""
++    items = [(k, w) for k, w in table.items() if k != ban]
++    x = r.random() * sum(w for _, w in items)
++    for k, w in items:
++        x -= w
++        if x <= 0: return k
++    return items[-1][0]
+ ROOFS_NEW = ["H_roof_metal_brown", "H_roof_metal_blue", "H_roof_slate_a", "H_roof_slate_b", "H_roof_kawara_b"]
+ ROOFS_OLD = ["H_roof_kawara_a", "H_roof_kawara_b"]
+ ROOFS_SMALL = ["H_roof_tin", "H_roof_metal_brown"]
+@@ -435,8 +450,7 @@ def make_groups(houses):
+                     g.append(nb)
+             gr = random.Random(zlib.crc32((g[0]["id"] + "grp").encode()))
+             old = gr.random() < (0.15 if len(g) >= 3 else 0.4)      # 建売은 대부분 새 집
+-            pool = [w for w in (WALLS_OLD if old else WALLS_NEW) if w != prev_wall]
+-            d = dict(seed=zlib.crc32(g[0]["id"].encode()), old=old, wall=gr.choice(pool), wood=gr.choice(WOOD_OLD),
++            d = dict(seed=zlib.crc32(g[0]["id"].encode()), old=old, wall=wchoice(gr, WALLS_OLD_W if old else WALLS_NEW_W, prev_wall), wood=gr.choice(WOOD_OLD),
+                      roof=gr.choice(ROOFS_OLD if old else ROOFS_NEW), hood=gr.random() < 0.4, small_wall=gr.choice(WALLS_SMALL), small_roof=gr.choice(ROOFS_SMALL), group=ngroup)
+             prev_wall = d["wall"]
+             for b in g: design[b["id"]] = d
