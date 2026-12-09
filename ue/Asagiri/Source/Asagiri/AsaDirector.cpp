@@ -3,9 +3,12 @@
 #include "AsaFigure.h"
 #include "AsaActs.h"
 #include "AsaLog.h"
+#include "RHI.h"
+#include "HAL/PlatformMemory.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -304,9 +307,9 @@ void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
 	Set(TEXT("r.ScreenPercentage"), Quality == 0 ? 60.f : Quality == 1 ? 85.f : 100.f);
 	Set(TEXT("r.Streaming.MipBias"), Quality == 0 ? 1.f : 0.f);          // 1K 텍스처를 제 크기로
 	Set(TEXT("r.Streaming.PoolSize"), Quality == 0 ? 400.f : Quality == 1 ? 600.f : 800.f);
-	Set(TEXT("r.Shadow.MaxCSMResolution"), Quality == 0 ? 1024.f : Quality == 1 ? 2048.f : 4096.f);   // 해 그림자 선명도
+	Set(TEXT("r.Shadow.MaxCSMResolution"), Quality == 0 ? 1024.f : 2048.f);   // 해 그림자 선명도(4096 은 그림자만 6 ms → 2048)
 	Set(TEXT("r.Shadow.DistanceScale"), 1.f + Hi);                     // 그림자가 멀리까지
-	Set(TEXT("r.Shadow.CSM.MaxCascades"), Quality == 0 ? 2.f : 4.f);
+	Set(TEXT("r.Shadow.CSM.MaxCascades"), Quality == 0 ? 2.f : 3.f);
 	Set(TEXT("r.ContactShadows"), Quality == 0 ? 0.f : 1.f);           // 처마·난간 밑 작은 그늘
 	Set(TEXT("r.ViewDistanceScale"), 1.f + Hi);
 	Set(TEXT("r.MSAACount"), Quality == 2 ? 4.f : 2.f);
@@ -316,6 +319,8 @@ void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
 	RainDensity = Quality == 0 ? 0.45f : Quality == 1 ? 0.75f : 1.f;   // 빗줄기 수
 	// 내보낸 게임(디퍼드, tools/ue/play/engine_play.ini)에서만: 루멘 전역 조명·반사, 화면 반사, 그늘(AO)
 	static const IConsoleVariable* Fwd = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ForwardShading"));
+	// 포워드: 안티에일리어싱은 MSAA(맥에서 TSR 이 혼자 10 ms 먹음)
+	if (Fwd && Fwd->GetInt() != 0) Set(TEXT("r.AntiAliasingMethod"), 3.f);
 	if (Fwd && Fwd->GetInt() == 0)
 	{
 		Set(TEXT("r.DynamicGlobalIlluminationMethod"), Quality == 0 ? 0.f : 1.f);   // 가벼움: 루멘 끔
@@ -325,6 +330,21 @@ void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
 		Set(TEXT("r.AmbientOcclusionLevels"), Quality == 0 ? 0.f : -1.f);
 		Set(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"), Quality == 2 ? 16.f : 32.f);
 		Set(TEXT("r.AntiAliasingMethod"), Quality == 0 ? 1.f : 2.f);
+	}
+	// 실내 세트 등(interiors.py, 태그 set:*)은 포워드(반사광 없음) 기준 세기 → 루멘이 켜지면 벽·천장 반사광이 더해져 하얗게 날아감 → 그만큼 줄임
+	if (UWorld* W = GetWorld())
+	{
+		const bool bGI = Fwd && Fwd->GetInt() == 0 && Quality > 0;
+		for (TActorIterator<AActor> It(W); It; ++It)
+		{
+			bool bSet = false; for (const FName& T : It->Tags) if (T.ToString().StartsWith(TEXT("set:"))) { bSet = true; break; }
+			if (!bSet) continue;
+			if (UPointLightComponent* L = It->FindComponentByClass<UPointLightComponent>())
+			{
+				float& Base = SetLightBase.FindOrAdd(L, L->Intensity);
+				L->SetIntensity(Base * (bGI ? 0.3f : 1.f));
+			}
+		}
 	}
 	UE_LOG(LogAsa, Display, TEXT("[asa] 화질 %d"), Quality);
 }
@@ -401,6 +421,7 @@ void AAsaDirector::BeginPlay()
 	if (LoadStory()) StartChapter(FMath::Clamp(StartC, 0, FMath::Max(0, Chapters.Num() - 1)));
 	if (FParse::Param(Cmd, TEXT("auto"))) SetAuto(true, 1.f);
 	int32 Q = -1; if (FParse::Value(Cmd, TEXT("-quality="), Q) && Q >= 0) ApplyQuality(FMath::Clamp(Q, 0, 2), false);
+	if (FParse::Param(Cmd, TEXT("uncap"))) if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) C->Set(0.f, ECVF_SetByCode);   // 측정용: fps 상한 없음
 	FString TourS;
 	if (FParse::Value(Cmd, TEXT("-tour="), TourS, false))
 	{
@@ -427,7 +448,17 @@ void AAsaDirector::UpdateTour(float Dt)
 	Pl->SetActorLocation(Tour[I].Key, false, nullptr, ETeleportType::TeleportPhysics);
 	P->SetControlRotation(Tour[I].Value);
 	const float L = TourT - I * 6.f;
-	if (L >= 4.f && TourShot <= I) { TourShot = I + 1; P->ConsoleCommand(TEXT("shot")); }
+	if (L >= 1.5f && L < 4.f) { TourAcc += Dt; TourN++; TourGpu += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()); TourWorst = FMath::Max(TourWorst, Dt); }
+	if (L >= 4.f && TourShot <= I)
+	{
+		TourShot = I + 1;
+		const FPlatformMemoryStats M = FPlatformMemory::GetStats();
+		UE_LOG(LogAsa, Display, TEXT("[asa] 측정 %d fps=%.1f 최저=%.1f gpu=%.1fms 메모리=%lluMB"), I, TourN / FMath::Max(TourAcc, 1e-3f), 1.f / FMath::Max(TourWorst, 1e-3f),
+			TourGpu / FMath::Max(TourN, 1), (unsigned long long)(M.UsedPhysical >> 20));
+		TourAcc = 0; TourN = 0; TourGpu = 0; TourWorst = 0;
+		if (!FParse::Param(FCommandLine::Get(), TEXT("noshot"))) P->ConsoleCommand(TEXT("shot"));
+		if (FParse::Param(FCommandLine::Get(), TEXT("profile"))) P->ConsoleCommand(TEXT("profilegpu"));   // GPU 단계별 시간 → 로그
+	}
 }
 
 void AAsaDirector::EndPlay(const EEndPlayReason::Type R)
