@@ -12,7 +12,7 @@
 | 언리얼 엔진 | 크레딧 화면이 있으면 아래 2-1 문구를 넣어야 함 | 크레딧 화면에 넣기. 매출 100만 달러까지 로열티 없음 |
 | 글꼴 | 지금은 엔진 기본(DroidSansFallback, Apache 2.0). 바꿀 글꼴 후보 Noto 계열은 OFL(게임에 넣어 팔아도 됨) | 글꼴 바꾸면 OFL 전문을 게임 폴더에 같이 넣기 |
 | 소리 | 지금 저장소 효과음은 CC0(Kenney 등) + 직접 합성 | 언리얼로 옮긴 소리만 3절 표에 남기기. CC BY-NC 금지(프로젝트 규칙) |
-| AI 사용 공개 | 스팀 설문에 "게임 안에 들어가는 내용을 AI로 만들었나"를 적어야 함. 코드 도우미는 대상 아님 | 4절 문구로 공개 |
+| AI 사용 공개 | 스팀 설문에 "게임 안에 들어가는 내용을 AI로 만들었나"를 적어야 함. 이야기 초안과 AI가 짠 코드로 만든 3D·텍스처·소리가 해당 | 4절 문구로 공개 |
 | 게임 이름 | 웹 검색으로는 스팀에 「晴れ時々雨」·「Sunny, Sometimes Rain」 같은 이름이 안 보임(비슷한 「Rainy」 2020, 「Rainy Day」는 있음) | 스팀 페이지 만들 때 스팀 검색으로 한 번 더 |
 
 ## 2. 크레딧 화면에 넣을 것
@@ -44,16 +44,27 @@
 ## 4. 스팀 AI 사용 공개 문구(초안)
 
 스팀은 2026년 1월에 공개 기준을 바꿨음: **게임 안·스토어 페이지·홍보물에 들어가는 내용을 AI로 만들었으면 공개**, 개발을 돕는 도구(코드 도우미 등)는 대상 아님.
-이 게임은 이야기 초안을 AI와 함께 썼으므로 공개 대상으로 봄. 그림·3D·소리는 AI로 만들지 않았음(스캔 에셋·직접 모델링·CC0·합성).
+
+이 게임에서 AI가 관여한 것(2026-12-09 기준, 늘면 같이 고침):
+
+| 무엇 | 어떻게 | 공개 대상 |
+|---|---|---|
+| 이야기·대사 초안 | Claude·Gemini 가 초안, 개발자가 고르고 고침 | 예 |
+| 장면 소품 3D(glb 76종 안팎), 집·지형·옹벽·가드레일 메시 | Claude 가 짠 스크립트(Blender·파이썬)로 절차 생성 | 예(플레이어가 보는 결과물) |
+| 비 텍스처, 간판 글씨, 일부 효과음 | Claude 가 짠 코드로 생성·합성 | 예 |
+| UI·스팀 캡슐 그림(예정) | 코드·게임 화면으로 만들 예정 | 예(만들면) |
+| 게임 코드(C++·에디터 스크립트) | Claude 가 작성 | 아니오(개발 도구), 그래도 문구에 한 줄 |
+| 표면 재질·식물·돌(메가스캔) | 사람이 찍은 스캔 에셋 | 아니오 |
+| 이미지 생성 모델(그림을 그려 주는 AI) | 안 씀 | — |
 
 한국어:
-> 이야기와 대사 초안을 쓸 때 생성형 AI를 도구로 썼습니다. 게임에 나오는 모든 문장은 개발자가 직접 고치고 확정했습니다. 그림, 3D, 소리는 AI로 만들지 않았습니다.
+> 이 게임은 개발 전반에 AI 도구를 썼습니다. 이야기와 대사 초안, 일부 3D 소품·건물·지형 구조물, 텍스처·간판 글씨·효과음 일부는 AI가 작성한 초안이나 AI가 작성한 프로그램 코드로 만들었고, 게임 코드도 AI의 도움으로 작성했습니다. 이미지 생성 AI는 쓰지 않았습니다. 모든 결과물은 개발자가 직접 보고 고르고 고쳤습니다. 지형 재질과 식물 등은 실제 사물을 스캔한 에셋(Quixel Megascans)입니다.
 
 English:
-> Generative AI was used as a drafting tool for parts of the story and dialogue. Every line in the game was rewritten and finalized by the developer. No visuals, 3D assets, or audio were generated with AI.
+> AI tools were used throughout development. Drafts of the story and dialogue, some 3D props, buildings and terrain structures, and some textures, sign lettering and sound effects were created from AI-written drafts or by program code written with AI, and the game code was also written with AI assistance. No image-generation AI was used. All results were reviewed, selected and edited by the developer. Ground materials and plants are photogrammetry scans of real objects (Quixel Megascans).
 
-- 번역에 AI를 쓰면 문구에 "번역 초안"을 더함.
-- 스토어 그림(캡슐·스크린샷)은 실제 게임 화면만. AI 그림을 쓰면 공개 문구를 바꿔야 함.
+- 번역에 AI를 쓰면 "번역 초안"을 더함.
+- 스토어 그림(캡슐·스크린샷)에 이미지 생성 AI를 쓰게 되면 "이미지 생성 AI는 쓰지 않았습니다"를 지움.
 
 ## 5. 남은 확인
 
