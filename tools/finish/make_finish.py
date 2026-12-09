@@ -60,6 +60,17 @@ ZONES = {
         sharp=("SK",),                                         # 꺾은선 그대로(계단 모서리 둥글리지 않음)
         yard=True,                                             # 자갈 마당 가장자리 돌띠·이끼, SM_Shrine 참도 판(S_pave) 지움
     ),
+    "K_TAKE": dict(
+        note="하굣길(2장): 竹林の石段(TAKE, 꺾인 이끼 돌계단 3토막 + 꺾이는 곳 층계참) + 旧街道 K x146~200(아스팔트·U자 측구)",
+        poly="auto", auto_r=3.2,
+        paths={"TAKE": (0.0, 99.0), "K": (30.0, 88.0)},
+        style={"TAKE": "sando"},                               # 계단 모양 덮어쓰기(stair → 화강석 앞돌 + 이끼 敷石)
+    ),
+    "PLAZA_L5": dict(
+        note="하굣길(2장): 暗渠の広場(PLAZA) + 상점길 아래 끝(SP·SHOP x220~228) + 横丁 L5 + 등고선 골목 L12 x198~213",
+        poly="auto", auto_r=3.2,
+        paths={"PLAZA": (0.0, 99.0), "SP": (0.0, 99.0), "SHOP": (0.0, 8.7), "L5S": (0.0, 99.0), "L5": (0.0, 99.0), "L12": (93.0, 110.0)},
+    ),
 }
 
 SINK = 0.25            # 돌·연석 박는 깊이
@@ -427,6 +438,24 @@ class Zone:
         k = str(node).split("@")[0]
         return k if k in s.paths and s.paths[k]["kind"] == "lane" else None
 
+    def split_stair(s, pid):
+        """꺾인 계단 길(점 3개 넘음) → 곧은 토막 #k 로 나눔(가운데 끝은 붙는 골목 없음) + 꺾이는 곳 층계참(화강석 판, 땅 밑까지)."""
+        P = s.paths[pid]
+        pts = [q for i, q in enumerate(P["pts"]) if i == 0 or np.hypot(q[0] - P["pts"][i - 1][0], q[1] - P["pts"][i - 1][1]) > 1e-3]
+        if len(pts) <= 2: return [pid]
+        out = []
+        for k, (a, b) in enumerate(zip(pts, pts[1:])):
+            sid = "%s#%d" % (pid, k)
+            s.paths[sid] = dict(P, id=sid, pts=[a, b], a=P.get("a") if k == 0 else None, b=P.get("b") if k == len(pts) - 2 else None)
+            out.append(sid)
+        rg = s.rng("landing", pid)
+        for q in pts[1:-1]:                                     # 층계참: 길 폭 정사각, 윗면 = 꺾이는 점 높이 + 3 cm
+            q = np.asarray(q, float); z = q[2] + 0.03; gz = min(s.g(q[0], q[1]), q[2]) - 0.4
+            bbox(s.m, "F_granite~v", np.array([q[0], q[1], (z + gz) / 2]), frame(np.array([1.0, 0.0])), (P["w"] / 2 + 0.05, P["w"] / 2 + 0.05, (z - gz) / 2),
+                 0.02, tint(rg, 0.97, 0.05, green=0.4), s.g)
+            s.weeds.append(dict(at=[q[0] + P["w"] / 2, q[1], z], k="moss", s=0.7))
+        return out
+
     def sando(s, pid, s0, s1):
         """계단 길 하나.
         sando(参道): 앞돌(蹴上石, 화강석 0.30 깊이, 2~3 조각) + 뒤 敷石 판 + 양옆 袖石.
@@ -434,7 +463,8 @@ class Zone:
         둘 다: 물길(drains 의 stair_channel 쪽), 단 몸통은 땅 밑까지, 단 끝 이끼·풀.
         아래 끝은 붙는 골목 가장자리에서 시작. 위 끝은 위 골목이 있으면 그 가장자리, 없으면 블록아웃 계단 격자 높이로 이어짐."""
         P = s.paths[pid]; w = P["w"]; hw = w / 2
-        style = "sando" if P["kind"] == "sando" else "stair"
+        bid = pid.split("#")[0]                                    # 꺾인 계단은 토막(#k)으로 나눠 부름
+        style = s.spec.get("style", {}).get(bid) or ("sando" if P["kind"] == "sando" else "stair")
         pts = [np.asarray(q, float) for q in P["pts"]]
         lo_node, hi_node = P.get("a"), P.get("b")
         if pts[0][2] > pts[-1][2]: pts = pts[::-1]; lo_node, hi_node = hi_node, lo_node
@@ -457,7 +487,7 @@ class Zone:
         ax = frame(Ln.tan(1.0))
         chan_w = 0.22
         # 물길 쪽: drains 의 stair_channel 가운데 점이 Line 의 어느 쪽(off 부호)인가. 없으면 물길 없음
-        ch = [d for d in s.W["drains"] if d["path"] == pid and d["type"] == "stair_channel"]
+        ch = [d for d in s.W["drains"] if d["path"] == bid and d["type"] == "stair_channel"]
         if ch:
             q = np.asarray(ch[0]["pts"][len(ch[0]["pts"]) // 2], float)
             csd = 1 if Ln.project(q[:2])[1] > 0 else -1
@@ -556,7 +586,7 @@ class Zone:
                 if rg.random() < 0.5: s.weeds.append(dict(at=list(Ln.uv(y, o_ch, zl(y) + 0.005)), k="moss", s=0.6))
         # 손잡이(finish.edges 의 rail): 袖石 위 기둥 1.5 m 마다 + 계단 코 선 위 0.85 m 관 하나, 아래 끝은 꺾어 내림
         for e in s.W["finish"]["edges"]:
-            if e["path"] != pid or e["cls"] != "rail": continue
+            if e["path"] != bid or e["cls"] != "rail": continue
             sd = 1 if e["side"] == "L" else -1
             if P["pts"][0][2] < P["pts"][-1][2]: sd = -sd     # edges L·R 은 길 pts 순서 기준(아래→위면 Ln 과 같은 방향)
             o_r = -sd * (hw + 0.1)                  # SANDO: edges 의 L·R 은 위→아래 순서 기준, Ln 은 아래→위라 반대
@@ -1190,7 +1220,8 @@ def main():
     for name, spec in ZONES.items():
         z = Zone(name, spec, W, gnd)
         for pid, (s0, s1) in spec["paths"].items():
-            if z.paths[pid]["kind"] in ("sando", "stair"): z.sando(pid, s0, s1)
+            if z.paths[pid]["kind"] in ("sando", "stair"):
+                for sub in z.split_stair(pid): z.sando(sub, s0, s1)
             else: z.lane(pid, s0, s1)
         wl = z.walls(walls_done)
         nap = z.approaches(aps_done)
