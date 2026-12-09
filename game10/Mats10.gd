@@ -49,6 +49,7 @@ func folder_of(slot: String) -> String:
 func get_mat(name: String) -> Material:
 	if _cache.has(name): return _cache[name]
 	var slot := slot_of(name)
+	if name.ends_with("~v") and plan.has(slot + "~v"): slot += "~v"     # 마감 조각만 따로 쓰는 칸(낱돌은 줄눈 없는 표면 등)
 	var e: Dictionary = plan.get(slot, {})
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
