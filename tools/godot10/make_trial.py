@@ -107,7 +107,24 @@ def at_x(route, x):
 # 장면은 아직 없음. t2a(첫 아침 첫 만남)·t2b(맑은 날 미행)는 시험해 보고 뺐음(2026-12-10, 사용자:
 # "빗속에 혼자 서 있는 건 이상하고, 미행은 비정상 행동 → 없애는 게 맞다"). git 기록(PR 30)에 남아 있음.
 # 3장 경주부터 이 파일에 장면을 더함. 쓸 수 있는 단계: walk(조용한 걷기), tail·crowd·girl(Trial10.gd), trial_report.
-out = {"version": 1, "chapters": []}
+# ── 장면 t1b: 2036 방공호(트라우마 시퀀스) ──
+R3 = route_of(["L17@126", "L17@112"])
+t1b = {
+    "id": "t1b", "title": "", "sub": "", "era": 2036, "film": False,
+    "sky": "overcast", "rain": 0.0, "lock": False,
+    "start": {"at": ue(R3[0]), "look": ue(R3[-1])},
+    "route": [ue(p) + [0] for p in R3],
+    "steps": [
+        {"t": "weather", "rain": 0.0, "sec": 0.2},
+        {"t": "hands", "pose": "none", "sec": 0.0},
+        {"t": "walk", "at": ue(R3[-1]), "r": 250},
+        {"t": "bunker"},
+        {"t": "trial_report"},
+        {"t": "end"},
+    ],
+}
+
+out = {"version": 1, "chapters": [t1b]}
 dst = os.path.join(ROOT, "game10/trial/trial.json")
 json.dump(out, open(dst, "w"), ensure_ascii=False, indent=1)
 for c in out["chapters"]:
