@@ -78,9 +78,33 @@
 
 ### 2-3. 퀵셀에서 아직 못 찾은 것(직접 만들거나 유료로)
 
-일본식 **U자 측구(본체)**, 전봇대·커브미러·자판기(상표 문제로 원래 직접 만들기로 함), **일본 주택 외벽 모듈**(퀵셀 Urban Modular Building 은 유럽 도시풍 — 상점가 RC 건물 장식 정도만), 블록담 완성 모듈.
+일본식 **U자 측구(본체)**, 전봇대·커브미러·자판기(상표 문제로 원래 직접 만들기로 함), **일본 주택 외벽 모듈**(블록담은 2-4 Cinder Blocks Wall 로 일부 해결)(퀵셀 Urban Modular Building 은 유럽 도시풍 — 상점가 RC 건물 장식 정도만), 블록담 완성 모듈.
 ※ 웹 검색은 Fab 이 검색 페이지를 막아 두어 목록이 다 안 잡힘. **맥에서 런처로 한 번 더 훑을 키워드**(퀵셀 판매자로 거르기):
 `japanese park`, `japanese`, `stairs`, `steps`, `embankment`, `retaining`, `curb`, `drain`, `gutter`, `guardrail`, `railing`, `fence`, `wall kit`, `concrete barrier`, `pipe`, `manhole`, `utility`.
+
+### 2-4. 더 찾은 퀵셀(2차 검색, 2026-12-09)
+
+퀵셀 사이트 ID(`assetId=`)만 잡힌 건 런처에서 이름으로 찾으면 됨. 모두 Quixel Megascans 무료.
+
+| 자리 | 퀵셀 3D | 크기·메모 |
+|---|---|---|
+| 블록담(コンクリートブロック塀) 완성 모듈 | Cinder Blocks Wall ([퀵셀](https://quixel.com/megascans/home?assetId=tbzqcdsr)) | 2-3 의 "블록담 완성 모듈" 후보. 높이 맞으면 `W_block` 곧은 구간을 이걸로, 위에 우리 갓돌 |
+| 대문 기둥(門柱) | Modular Brick Pillar ([퀵셀](https://quixel.com/megascans/home?assetId=xeflcdjdw)) | approaches 의 gate 양옆 |
+| 건물 입구 계단(RC·상점가) | [Urban Modular Building Stair Entrance](https://www.fab.com/listings/5fd7cc47-b97d-4e4d-b887-65d919091d6c) | 3.1×4.28×2.1 m. 특수 건물(학교·역) 현관 계단 |
+| 縦樋(물받이 세로관)·배수관 | Modular Plastic Pipe Kit ([퀵셀](https://quixel.com/megascans/home?assetId=vghoacydw)) + 45 Bend ([퀵셀](https://quixel.com/megascans/home?assetId=vghifgqdw)) | make_houses 의 물받이 세로관 대신(맥 스레드) |
+| 콘크리트 흄관(옹벽 물빼기·굴 입구) | [Concrete Pipe](https://www.fab.com/listings/e0991087-ff11-466d-a01c-0fde7998a36c) | 판매자 아직 확인 못 함(퀵셀인지 런처에서 확인) |
+| 판담·나무 울타리 | Modular Wooden Fence ([Fab](https://www.fab.com/listings/117eb23f-f678-4419-8752-7bc15ebe9620)) · Modular Fence Post ([퀵셀](https://quixel.com/megascans/home?assetId=xh0rah1iy)) | 2-1 Wooden Wall Kit 보다 낮은 판담·밭 울타리 |
+| 쇠 울타리(학교·공원) | Modular Iron Fence ([퀵셀](https://quixel.com/megascans/home?assetId=xdiiajjdw)) · Chain Link 재질([퀵셀](https://quixel.com/megascans/home?assetId=udejbeyiw)) | 학교 운동장 철망, 선로 옆 |
+| 車止め·공사 자리 | Concrete Barrier ([퀵셀](https://quixel.com/megascans/home?assetId=tlwtahufa)) · Traffic Cone ([퀵셀](https://quixel.com/megascans/home?assetId=uhcgdgufa)) | 막다른 길·空き地 입구 |
+| 측구 뚜껑(3D) | Stone Manhole Cover ([퀵셀](https://quixel.com/megascans/home?assetId=veqhed3)) · Storm Drain Cover ([퀵셀](https://quixel.com/megascans/home?assetId=ukfmdgucw)) | 2-2 데칼보다 입체. 문장 확인 필수 |
+| 신사·공원 바닥돌 | Japanese Park Stone Floor ([퀵셀](https://quixel.com/megascans/home?assetId=uljcfd0)) | 참도 깔돌 |
+| 옹벽 면(무늬 콘크리트) | Japanese Patterned Concrete Wall ([퀵셀](https://quixel.com/megascans/home?assetId=uh4kccco)) · [Patterned Concrete Wall](https://fab.com/listings/bae5a0d7-3e6a-40eb-8005-c84453a12461) | 재질(맥 dress) — `W_kenchi`·`W_rc` 변주 |
+| 석등 | Japanese Stone Lantern ([퀵셀](https://quixel.com/megascans/home?assetId=ufnscjdga)) | 신사 참도 |
+| 신사 석물·이끼 바위 | [Japanese Statue](https://www.fab.com/listings/12c62d21-ebaa-4cb2-9d37-54f67661dd98)(0.32×0.21×0.5 m) · [Japanese Mossy Boulder](https://www.fab.com/listings/73f4d998-00e7-4356-85ea-c8c1e9be1c4f)(0.6×0.8×0.7 m) | 경내·뒷산 길가 |
+| 공사 잔해·잔가지 | Rubble Pack ([퀵셀](https://quixel.com/megascans/home?assetId=tj4mcccla)) · Tree Debris Pack ([퀵셀](https://quixel.com/megascans/home?assetId=vdqjfjhiw)) | 空き地·숲 바닥(fab_kits 에 보탤 것) |
+
+안 쓰기로 한 것: Urban Modular Building Wall/Trim/Gable(네오 르네상스 유럽풍 — 일본 동네와 안 맞음).
+퀵셀 밖 참고: BOOTH 「道路側溝セット(20種)」(Unity·VRChat 용, U자 측구 본체) — 퀵셀에 U자 측구가 끝내 없으면 라이선스 보고 사용자에게 물을 후보.
 
 ## 3. 유료 Fab 보충 후보 — 사용자가 고름
 
