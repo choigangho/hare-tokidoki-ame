@@ -1,0 +1,172 @@
+class_name Finish10
+extends Node3D
+## 마감 구역(tools/finish/make_finish.py 결과, game10/data/finish/): 모서리 깎은 돌·블록 메시 + 데칼 + 풀 포기.
+## Town10.build() 가 걷는 메시 다음에 부름. 블록아웃 쪽 겹치는 삼각형은 make_finish 가 glb 에서 이미 지움.
+##   - 메시: 재질 칸 이름 끝 "~v" = 정점 색 씀(Mats10). 충돌은 작은 장식(자갈·실금·구멍) 빼고 재질 칸마다 하나.
+##   - 데칼(Forward+·Mobile 만 보임): moss_band 벽 밑 이끼·흙, stain 물빼기 물때, dirt_edge 연석 밖 흙때.
+##   - 풀 포기: 종류마다 MultiMesh 하나(엇갈린 카드 2장, 바람 없음 — 가벼움 우선). 그림자 안 드리움, 25 m 밖 안 그림.
+
+const DIR := U.DATA + "finish/"
+const TEX := "res://game10/finish/tex/"
+const NO_COLLIDE := ["F_pebble", "F_crack", "F_hole", "X_pvc"]
+const DECAL_FADE := 22.0
+const WEED_RANGE := 25.0
+
+var report := {}
+var _decal_tex := {}
+
+
+func build(mats: Mats10) -> Dictionary:
+	if not DirAccess.dir_exists_absolute(DIR):
+		return {"finish": "없음"}
+	var zones := 0
+	for f: String in DirAccess.get_files_at(DIR):
+		if not (f.begins_with("finish_") and f.ends_with(".json")): continue
+		var zone := f.trim_prefix("finish_").trim_suffix(".json")
+		var tab = U.json(DIR + f)
+		if not tab is Dictionary: continue
+		var glb := DIR + "SM_Finish_%s.glb" % zone
+		if ResourceLoader.exists(glb):
+			var root := (load(glb) as PackedScene).instantiate() as Node3D
+			root.name = "Finish_" + zone
+			add_child(root)
+			mats.dress_tree(root)
+			_collide(root, mats)
+		_decals(tab.get("decals", []))
+		_weeds(tab.get("weeds", []), zone)
+		zones += 1
+	report["zones"] = zones
+	return report
+
+
+func _collide(root: Node3D, mats: Mats10) -> void:
+	var body := StaticBody3D.new()
+	body.name = root.name + "_Body"
+	add_child(body)
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := root.global_transform.affine_inverse() * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(s)
+			var slot := mats.slot_of(sm.resource_name if sm else "")
+			if slot in NO_COLLIDE: continue
+			var arr := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var faces := PackedVector3Array()
+			if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
+				faces.resize(idx.size())
+				for i in idx.size(): faces[i] = xf * v[idx[i]]
+			else:
+				faces.resize(v.size())
+				for i in v.size(): faces[i] = xf * v[i]
+			var sh := ConcavePolygonShape3D.new()
+			sh.backface_collision = true
+			sh.set_faces(faces)
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			cs.name = slot
+			cs.set_meta("surface", slot)
+			body.add_child(cs)
+
+
+func _tex(k: String) -> Texture2D:
+	if not _decal_tex.has(k):
+		var p := TEX + k + ".png"
+		_decal_tex[k] = load(p) if ResourceLoader.exists(p) else null
+	return _decal_tex[k]
+
+
+## 설계 m → Godot
+static func g(v: Array) -> Vector3:
+	return Vector3(float(v[0]), float(v[2]), -float(v[1]))
+
+
+func _decals(list: Array) -> void:
+	var n := 0
+	for d: Dictionary in list:
+		var k: String = d["k"]
+		var tx := _tex(k)
+		if tx == null: continue
+		var dc := Decal.new()
+		dc.texture_albedo = tx
+		var sz: Array = d["size"]
+		var up := g(d["up"]).normalized()                 # 데칼은 −Y 쪽으로 투영 → Y = 면 법선(바깥)
+		var along := g(d["along"]).normalized()
+		var side := along.cross(up).normalized()
+		along = up.cross(side).normalized()
+		# Decal 크기: x = along, y = 투영 깊이, z = side(벽이면 높이)
+		dc.size = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
+		dc.transform = Transform3D(Basis(along, up, side), g(d["at"]))
+		if k == "moss_band" or k == "stain":
+			dc.albedo_mix = 0.85
+		else:
+			dc.albedo_mix = 0.7
+		dc.normal_fade = 0.3 if k != "dirt_edge" else 0.0
+		dc.upper_fade = 0.15
+		dc.lower_fade = 0.25
+		dc.distance_fade_enabled = true
+		dc.distance_fade_begin = DECAL_FADE
+		dc.distance_fade_length = 6.0
+		dc.cull_mask = 1
+		add_child(dc)
+		n += 1
+	report["decals"] = report.get("decals", 0) + n
+
+
+func _tuft_mesh(k: String) -> Mesh:
+	var tx := _tex("tuft_" + k)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tx
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.albedo_color = Color(0.92, 0.95, 0.9)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hgt := 0.32 if k == "grass" else (0.38 if k == "fern" else 0.07)
+	var wdt := 0.34 if k != "moss" else 0.3
+	var cards := 2 if k != "moss" else 2
+	for c in cards:
+		var a := PI * c / cards
+		var dx := Vector3(cos(a), 0, sin(a)) * wdt * 0.5
+		var up := Vector3(0, hgt, 0)
+		if k == "moss": up = Vector3(0, hgt, 0) + Vector3(sin(a), 0, -cos(a)) * 0.12
+		var base := Vector3(0, -0.02, 0)
+		var q := [base - dx, base + dx, base + dx + up, base - dx + up]
+		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		st.set_normal(Vector3.UP)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(uv[i]); st.add_vertex(q[i])
+	st.set_material(m)
+	return st.commit()
+
+
+func _weeds(list: Array, zone: String) -> void:
+	var by := {}
+	for w: Dictionary in list:
+		var k: String = w["k"]
+		if not by.has(k): by[k] = []
+		by[k].append(w)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(zone)
+	for k: String in by:
+		if _tex("tuft_" + k) == null: continue
+		var arr: Array = by[k]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _tuft_mesh(k)
+		mm.instance_count = arr.size()
+		for i in arr.size():
+			var w: Dictionary = arr[i]
+			var s := float(w["s"]) * rng.randf_range(0.8, 1.2)
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
+			mm.set_instance_transform(i, Transform3D(b, g(w["at"])))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Weeds_%s_%s" % [zone, k]
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = WEED_RANGE
+		add_child(mi)
+		report["weeds"] = report.get("weeds", 0) + arr.size()
