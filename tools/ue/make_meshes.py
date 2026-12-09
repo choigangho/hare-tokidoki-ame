@@ -102,6 +102,7 @@ MC = {"asphalt": "#5a5a5c", "asphalt_patch": "#6c6c6c", "asphalt_old": "#7a766e"
       "ishidan_moss": "#7f8a66", "ishidatami": "#9c9484", "interlocking": "#a88f7c", "station_tile": "#9aa3a6", "steel_deck": "#6f7a84",
       "steel_ladder": "#4e565e", "roof_sheet": "#7f6a5c", "indoor": "#c2b8a8", "dirt_trail": "#8a7a5e", "dirt_steps": "#76674e"}
 PW = {P["id"]: P for P in D["paths"]}
+_ORDER_INV = {k: PW.get(pid, {}) for pid, k in G.order.items()}
 roads = Mesh()
 
 def _dense(pts, step=0.5):
@@ -111,6 +112,13 @@ def _dense(pts, step=0.5):
         for k in range(n): seg.append(p + (q - p) * k / n)
     seg.append(pts[-1]); return np.asarray(seg)
 
+_NOFLOOR = ("tunnel", "ustair", "indoor", "through")
+def _owner_ok(mid, me):
+    """이 칸을 다른 길이 차지했으면 안 그림 — 단, 그 길이 땅 띠를 안 그리는 굴·실내 길이면 그림(걷기 검사 2026-12-09: L26 이 T4 위에서 구멍)."""
+    o = G.owner_at(mid[0], mid[1])
+    if o in (me, -1): return True
+    P_ = _ORDER_INV.get(o)
+    return P_ is not None and P_.get("kind") in _NOFLOOR
 def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, mode="path", me=None):
     """길 띠. mode: path = 길 높이 그대로(조성 격자가 길 밑을 길 높이로 맞춰 둠) / drape = 땅을 따라 덮음(비공식 길) / flat = 다리·역(두께).
     me = 조성 격자에서 이 길의 번호: 다른 길이 덮은 칸(갈림·겹침)에서는 이 띠를 그리지 않음(띠끼리 떠서 겹치지 않게)."""
@@ -131,7 +139,7 @@ def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, mode="path", me=None):
         if not (nk[k] or nk[k + 1]): continue          # 범위 밖 토막
         if me is not None:
             mid = (seg[k] + seg[k + 1]) / 2
-            if G.owner_at(mid[0], mid[1]) not in (me, -1): continue
+            if not _owner_ok(mid, me): continue
         if mode == "drape":                            # 땅 절벽을 타고 세로로 선 띠(벽처럼 보임) → 그 토막은 안 그림(사다리·손잡이는 climbs 에서)
             run = np.hypot(*(seg[k + 1][:2] - seg[k][:2])); rise = abs((L[k + 1][2] + R[k + 1][2]) - (L[k][2] + R[k][2])) / 2
             if rise > max(run, 1e-6) * 1.0: continue
@@ -175,7 +183,7 @@ def stairs(m, mat, pts, w, rise=0.165, me=None):
             a = p + (q - p) * (i / n); b = p + (q - p) * ((i + 1) / n)
             mid = (a + b) / 2
             if not near_play([mid[0]], [mid[1]])[0]: continue
-            if me is not None and G.owner_at(mid[0], mid[1]) not in (me, -1): continue
+            if me is not None and not _owner_ok(mid, me): continue
             top = max(a[2], b[2])      # 디딤판 윗면 = 그 단의 높은 끝
             box_q(m, mat, a, b, w, top + 0.02, min(a[2], b[2]) - 0.25)
             if mat in ("R_conc_stair", "R_conc_stair_wet", "R_station_tile") and w >= 1.0:   # 미끄럼 방지 줄(낮은 쪽 끝)
@@ -672,10 +680,39 @@ def miter_offsets(P, side=1.0):
         out[k] = v
     return out
 
+_TUNQ = [(np.asarray([q[:3] for q in t["pts"]], float), t["w"] / 2 + 0.2, t["clear"]) for t in D.get("tunnels", [])]
+def _tun_ceiling(xy):
+    """xy 가 굴 띠 안이면 그 자리 굴 천장 윗면 높이, 아니면 None."""
+    for Q, hw, clr in _TUNQ:
+        for a, b in zip(Q, Q[1:]):
+            ab = b[:2] - a[:2]; L2 = float(ab @ ab)
+            t = 0.0 if L2 < 1e-9 else min(1.0, max(0.0, float((xy - a[:2]) @ ab) / L2))
+            c = a + (b - a) * t
+            if np.hypot(*(xy - c[:2])) < hw: return max(a[2], b[2]) + clr + 0.3
+    return None
+def _wall_over_tunnels(P, top, botv):
+    """굴이 옹벽을 뚫고 지나가는 자리(걷기 검사 2026-12-09: X4 출구에서 옹벽 몸통이 굴 안을 막았음):
+    벽 밑을 굴 천장 위로 올려 벽면에 坑口 구멍이 나게(벽은 굴 위로 이어짐)."""
+    if not _TUNQ: return P, top, botv
+    lo, hi = P.min(0) - 3, P.max(0) + 3
+    if not any(((Q[:, :2] >= lo) & (Q[:, :2] <= hi)).all(1).any() for Q, _, _ in _TUNQ): return P, top, botv
+    Pn, Tn, Bn = [P[0]], [top[0]], [botv[0]]
+    for k in range(len(P) - 1):
+        n = max(1, int(np.linalg.norm(P[k + 1] - P[k]) / 0.25))
+        for i in range(1, n + 1):
+            f = i / n; Pn.append(P[k] + (P[k + 1] - P[k]) * f); Tn.append(top[k] + (top[k + 1] - top[k]) * f); Bn.append(botv[k] + (botv[k + 1] - botv[k]) * f)
+    Pn, Tn, Bn = np.asarray(Pn), np.asarray(Tn), np.asarray(Bn)
+    hit = False
+    for i in range(len(Pn)):
+        c = _tun_ceiling(Pn[i])
+        if c is not None and c > Bn[i]:
+            Bn[i] = min(c, Tn[i] - 0.05); hit = True
+    return (Pn, Tn, Bn) if hit else (P, top, botv)
 def retaining_wall(m, w):
     """옹벽: 벽면(낮은 쪽을 봄)·갓돌 윗면·양 끝 마구리를 이음매 없는 띠로. 휜 벽(curved)은 grade.smooth_line 으로 이미 곡선."""
     P = np.asarray(w["pts"], float); top = np.asarray(w["top"], float); botv = np.asarray(w["bot"], float) - 0.3
     if len(P) < 2 or not near_play(P[:, 0], P[:, 1]).any(): return
+    P, top, botv = _wall_over_tunnels(P, top, botv)
     mat = "W_" + w["kind"]
     O = miter_offsets(P, w["hi"])                      # 높은 쪽(몸통 쪽)
     t0 = (P[1] - P[0]) / (np.linalg.norm(P[1] - P[0]) or 1); t1 = (P[-1] - P[-2]) / (np.linalg.norm(P[-1] - P[-2]) or 1)
