@@ -196,7 +196,7 @@ def _(p): umbrella(p, "black", True)
 def _(p): umbrella(p, "black", False)
 
 
-@prop("postbox_round", ["c1_02", "c5_02", "c7_07"], why="약국 앞 빨간 둥근 우체통(쇼와 풍 丸ポスト, 로고·마크 없음). 5장에서 시오리가 투입구를 두 번 톡톡, 끝 장 사진에도 나옴.")
+@prop("postbox_round", ["c1_02", "c5_02", "c7_07"], why="상점길 모퉁이 빨간 둥근 우체통(쇼와 풍 丸ポスト, 로고·마크 없음). 5장에서 시오리가 투입구를 두 번 톡톡, 끝 장 사진에도 나옴.")
 def _(p):
     red = p.mat("P_post_red", "#b8231c", rough=0.45, metal=0.05)
     dark = p.mat("P_post_slot", "#1a1a1a", rough=0.8)
@@ -868,11 +868,11 @@ def yaw_ue(face_dir):
 
 
 def ue(xyz):
-    return [round(xyz[0] * 100, 1), round(-xyz[1] * 100, 1), round(xyz[2] * 100, 1)]
+    return [round(float(xyz[0]) * 100, 1), round(-float(xyz[1]) * 100, 1), round(float(xyz[2]) * 100, 1)]
 
 
 def place(name, scene, xyz, face, note=""):
-    return dict(prop=name, scene=scene, ue_cm=ue(xyz), yaw_ue=yaw_ue(face), xyz_m=[round(v, 2) for v in xyz], note=note)
+    return dict(prop=name, scene=scene, ue_cm=ue(xyz), yaw_ue=yaw_ue(face), xyz_m=[round(float(v), 2) for v in xyz], note=note)
 
 
 def roadside(pid, t, need, extra=0.6):
@@ -927,13 +927,13 @@ def placements():
     # 역 앞 시간표
     p_, dd = path_at("SHOP", 0.95); xy, face, c = roadside("SHOP", 0.95, 0.5, extra=-0.4)
     out.append(place("busstop_sign_eki", "c1_01", xy, face, "역 처마 밑 길가. 역 건물에 너무 붙으면 옆으로"))
-    # 약국 앞 우체통: SHOP 중간, 가게 쪽 길 가장자리
-    p_, d = path_at("SHOP", 0.5); w = P_BY["SHOP"]["w"]; best = None
-    for sgn in (1, -1):
-        n = np.array([-d[1], d[0]]) * sgn; c = clearance(p_[:2] + n * (w / 2 + 0.5))
-        if best is None or c < best[0]: best = (c, n)
-    n = best[1]
-    out.append(place("postbox_round", "c1_02", np.r_[p_[:2] + n * (w / 2 - 0.35), p_[2]], -n, "가게(약국) 앞 길 가장자리, 투입구가 길 쪽. 5장 c5_02(투입구 톡톡)·끝 장 사진에서 다시 씀"))
+    # 우체통: 상점길(SHOP)과 横丁(L5)이 만나는 모퉁이(사용자 결정 2026-12-09) — L5 입구 바로 역 쪽, 상점길 가장자리
+    l5 = np.array(P_BY["L5"]["pts"][0][:2]); t0 = path_near("SHOP", l5)
+    p0, d = path_at("SHOP", t0); w = P_BY["SHOP"]["w"]; n = np.array([-d[1], d[0]])
+    if np.dot(np.array(P_BY["L5"]["pts"][1][:2]) - l5, n) < 0: n = -n          # L5 가 나가는 쪽
+    xy = p0[:2] + d * (P_BY["L5"]["w"] / 2 + 0.45) + n * (w / 2 - 0.3)
+    out.append(place("postbox_round", "c1_02", np.r_[xy, p0[2]], -(n - d * 0.4) / np.linalg.norm(n - d * 0.4),
+                     "상점길·横丁(L5) 모퉁이 가장자리, 투입구가 모퉁이 쪽(두 길에서 보임). 5장 c5_02(투입구 톡톡)·끝 장 사진에서 다시 씀"))
     # 새 배수구 뚜껑: K@222 길 가운데, 긴 쪽이 길을 가로지름
     t = path_near("K", np.array([222.0, 73.84])); p_, d = path_at("K", t)
     out.append(place("drain_grate_new", "c1_03", p_, np.array([-d[1], d[0]]), "길 가운데 평평하게(윗면 = 길 높이). 긴 쪽이 길을 가로지름"))
