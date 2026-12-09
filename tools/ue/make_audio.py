@@ -6,7 +6,7 @@
 - 발소리: steps/<바닥>_<n>.ogg  (바닥 = concrete·wood·gravel·grass·metal·water·tile)
   concrete·wood 는 Kenney(CC0) + OGA(CC BY 3.0) 섞음, 나머지는 OGA. 시오리 발소리는 같은 파일을 게임에서 음높이만 올려 씀.
 - 하나짜리 소리: Freesound 원본(<소리>/orig/, 보관만)에서 필요한 만큼 잘라 48 kHz·16-bit wav. 셔터 0.7초·감기 2초(스테레오), 자판기·보일러 15초 모노 고리.
-- 빗소리(받은 것 없음 → 합성, 나중에 녹음으로 바꿀 자리): rain_wide(바깥 넓은 비), rain_umbrella(우산 위 톡톡), 30초 고리.
+- 빗소리: Freesound CC0 녹음 4개(rain/) → rain_light·rain_heavy(비 세기로 섞음)·rain_umbrella·rain_roof, 20초 고리.
 """
 import os, io, zipfile, subprocess, wave, glob, shutil
 import numpy as np
@@ -71,42 +71,23 @@ def singles():
     print("fx", sorted(os.listdir(d)))
 
 
-def lowpass(x, a):
-    y = np.empty_like(x); acc = 0.0
-    # 한 극 저역 통과(numpy 만): 덩어리로 나눠 누적
-    for i in range(len(x)):
-        acc += a * (x[i] - acc); y[i] = acc
-    return y
-
-
-def write(path, x):
-    x = np.clip(x / (np.abs(x).max() + 1e-9) * 0.8, -1, 1)
-    w = wave.open(path, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes((x * 32767).astype("<i2").tobytes()); w.close()
-
-
-def rain(name, sec, hiss, drops, drop_tone, seed):
-    rng = np.random.default_rng(seed); N = int(sec * SR)
-    out = np.zeros((N, 2))
-    for ch in range(2):
-        w = rng.standard_normal(N)
-        b = np.cumsum(w); b -= np.convolve(b, np.ones(2048) / 2048, "same")   # 갈색 잡음(저역) → 멀리서 쏴아
-        h = w - np.concatenate([[0], w[:-1]]) * 0.6                            # 고역 쉬익
-        x = hiss[0] * b / (np.abs(b).max() + 1e-9) + hiss[1] * h / (np.abs(h).max() + 1e-9)
-        # 빗방울: 짧게 감쇠하는 딸깍(높이 무작위)
-        t = np.arange(int(0.025 * SR)) / SR
-        for _ in range(int(drops * sec)):
-            at = rng.integers(0, N - len(t)); f = drop_tone * rng.uniform(0.6, 1.6)
-            x[at:at + len(t)] += rng.uniform(0.1, 1.0) * np.sin(2 * np.pi * f * t) * np.exp(-t * rng.uniform(150, 400))
-        out[:, ch] = x
-    fade = int(2 * SR); r = np.linspace(0, 1, fade)[:, None]                     # 고리: 끝 2초를 앞에 겹침
-    out[:fade] = out[:fade] * r + out[-fade:] * (1 - r); out = out[:-fade]
-    write(os.path.join(OUT, "fx", name + ".wav"), out)
+def rains():
+    """빗소리 녹음(rain/, Freesound CC0 미리듣기 mp3)을 스테레오 고리로: 가운데 20초 + 끝 1.5초를 앞에 겹침, 크기(RMS) 맞춤.
+    rain_light(약한 비)·rain_heavy(센 비) → 게임에서 비 세기로 섞음, rain_umbrella(우산 위), rain_roof(처마·지붕 밑)."""
+    d = os.path.join(OUT, "fx"); R = 48000
+    for k, g, sec, rms in (("rain_light", "rain/56306_*", 20, 0.08), ("rain_heavy", "rain/630424_*", 20, 0.12),
+                           ("rain_umbrella", "rain/787951_*", 20, 0.10), ("rain_roof", "rain/663947_*", 18, 0.09)):
+        x = _read(glob.glob(os.path.join(RAW, g))[0]); m = len(x) // 2; n = int(sec * R); f = int(1.5 * R)
+        o = max(0, min(m - n // 2, len(x) - n - f)); y = x[o:o + n + f].copy(); r = np.linspace(0, 1, f)[:, None]
+        y[:f] = y[:f] * r + y[-f:] * (1 - r); y = y[:-f]
+        y *= rms / (np.sqrt((y ** 2).mean()) + 1e-9); _write(os.path.join(d, k + ".wav"), np.clip(y, -0.98, 0.98))
+    for old in ("rain_wide.wav",):
+        p = os.path.join(d, old)
+        if os.path.exists(p): os.remove(p)
+    print("rain", sorted(f for f in os.listdir(d) if f.startswith("rain")))
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     steps(); singles()
-    rain("rain_wide", 32, (0.5, 0.35), 260, 2600, 1)
-    rain("rain_umbrella", 32, (0.15, 0.2), 700, 1500, 2)
-    print("rain wide/umbrella")
+    rains()
