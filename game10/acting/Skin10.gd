@@ -78,6 +78,7 @@ func _try_apply() -> void:
 	model.scale = Vector3.ONE * height_scale
 	add_child(model)
 	_hide_primitives()
+	_chest_cam_to_bone()
 	_setup_anim()
 	print("[asa] %s 진짜 몸 입힘" % id)
 
@@ -91,12 +92,29 @@ func _hide_primitives() -> void:
 		(n as MeshInstance3D).visible = false
 
 func _keep(n: Node) -> bool:
+	if n == fig.get("chest_cam"):
+		return true
 	var p := n
 	while p != null and p != fig:
 		if p.is_in_group("prop") or String(p.name).containsn("umbrella"):
 			return true
 		p = p.get_parent()
 	return false
+
+## 가슴 카메라(Figure10.chest_cam)를 모델 가슴 뼈에 붙임(휴머노이드 이름 UpperChest → Chest)
+func _chest_cam_to_bone() -> void:
+	var cam := fig.get("chest_cam") as Node3D
+	var sk := model.find_children("*", "Skeleton3D", true, false)
+	if cam == null or sk.is_empty():
+		return
+	var skel := sk[0] as Skeleton3D
+	for b in ["UpperChest", "Chest", "J_Bip_C_UpperChest", "J_Bip_C_Chest"]:
+		if skel.find_bone(b) >= 0:
+			var ba := BoneAttachment3D.new()
+			ba.bone_name = b
+			skel.add_child(ba)
+			cam.reparent(ba, true)
+			return
 
 func _setup_anim() -> void:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer

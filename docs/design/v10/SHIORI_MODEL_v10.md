@@ -53,7 +53,8 @@ VRoid Studio 로 만드는 동안엔 Godot 을 끄고(메모리), 넣을 때 God
 
 ## 4. 코드
 
-- `game10/acting/Skin10.gd`: Figure10 의 자식. 에셋이 있으면 모델을 붙이고 도형 몸을 숨김(우산·`prop` 그룹 소품은 남김).
+- `game10/acting/Skin10.gd`: Figure10.build() 가 자식으로 붙임. 에셋이 있으면 모델을 붙이고 도형 몸을 숨김(Umbrella 밑·`prop` 그룹 소품은 남김),
+  가슴 카메라는 모델 가슴 뼈(UpperChest)로 옮김.
   Acting10 의 지금 동작(`cur`)·섞임(`w`)을 따라 같은 이름 애니를 Blend2 로 섞음. 없는 동작은 걷기·서기.
 - `game10/chars/vrm_post_import.gd`: 위 2번.
 - (언리얼 판 `AsaSkin` 은 참고용으로만 남음.)
