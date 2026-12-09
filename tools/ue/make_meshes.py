@@ -702,17 +702,37 @@ def _wall_over_tunnels(P, top, botv):
         for i in range(1, n + 1):
             f = i / n; Pn.append(P[k] + (P[k + 1] - P[k]) * f); Tn.append(top[k] + (top[k + 1] - top[k]) * f); Bn.append(botv[k] + (botv[k + 1] - botv[k]) * f)
     Pn, Tn, Bn = np.asarray(Pn), np.asarray(Tn), np.asarray(Bn)
-    hit = False
+    hit = False; Bo = Bn.copy()
     for i in range(len(Pn)):
         c = _tun_ceiling(Pn[i])
         if c is not None and c > Bn[i]:
             Bn[i] = min(c, Tn[i] - 0.05); hit = True
+    if hit: _PORTAL_RUNS.append((Pn, Tn, Bo, Bn))
     return (Pn, Tn, Bn) if hit else (P, top, botv)
+_PORTAL_RUNS = []
+def _wall_portals(m, hi):
+    """옹벽에 낸 굴 구멍 테두리(坑門): 양옆 기둥 + 위 상인방(콘크리트, 벽면에서 15 cm 나옴)."""
+    while _PORTAL_RUNS:
+        Pn, Tn, Bo, Bn = _PORTAL_RUNS.pop()
+        raised = Bn > Bo + 0.05
+        i = 0
+        while i < len(Pn):
+            if not raised[i]: i += 1; continue
+            j = i
+            while j + 1 < len(Pn) and raised[j + 1]: j += 1
+            a, b = Pn[max(i - 1, 0)], Pn[min(j + 1, len(Pn) - 1)]
+            d = b - a; L = float(np.linalg.norm(d)) or 1e-6; t = d / L; o = np.array([t[1], -t[0]]) * hi * 0.15   # 낮은 쪽(벽면 앞)
+            ceil = float(Bn[i:j + 1].min()); floor_ = float(Bo[i:j + 1].min()) + 0.3
+            for e in (a, b):          # 기둥
+                box_q(m, "W_portal", e - t * 0.2 + o, e + t * 0.2 + o, 0.3, ceil + 0.35, floor_ - 0.2)
+            box_q(m, "W_portal", a - t * 0.2 + o, b + t * 0.2 + o, 0.3, ceil + 0.35, ceil - 0.05)   # 상인방
+            i = j + 1
 def retaining_wall(m, w):
     """옹벽: 벽면(낮은 쪽을 봄)·갓돌 윗면·양 끝 마구리를 이음매 없는 띠로. 휜 벽(curved)은 grade.smooth_line 으로 이미 곡선."""
     P = np.asarray(w["pts"], float); top = np.asarray(w["top"], float); botv = np.asarray(w["bot"], float) - 0.3
     if len(P) < 2 or not near_play(P[:, 0], P[:, 1]).any(): return
     P, top, botv = _wall_over_tunnels(P, top, botv)
+    _wall_portals(m, w["hi"])
     mat = "W_" + w["kind"]
     O = miter_offsets(P, w["hi"])                      # 높은 쪽(몸통 쪽)
     t0 = (P[1] - P[0]) / (np.linalg.norm(P[1] - P[0]) or 1); t1 = (P[-1] - P[-2]) / (np.linalg.norm(P[-1] - P[-2]) or 1)

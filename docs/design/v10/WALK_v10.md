@@ -56,3 +56,5 @@ cd tools/plan10 && python3 walk.py <glb 폴더> [world.json] [--json 결과.json
 - 새 재질 칸: `SM_Paths` 안 `X_ladder`(사다리, 이미 SM_Walls 에 있는 것과 같은 재질), `X_ac_step`(실외기 받침), 흙계단은 기존 `R_dirt_steps`.
 - 메시 5개 다시 굽기(SM_Paths·SM_Walls 바뀜).
 - 걸어서 확인할 곳: INF04(집 사이 틈 → 흙계단), X4 굴 안 계단, 지붕 위 자리 ROOF00~04.
+
+- 옹벽에 낸 굴 구멍에는 콘크리트 테두리(坑門: 양옆 기둥 + 상인방, 재질 칸 `W_portal`)를 붙임.
