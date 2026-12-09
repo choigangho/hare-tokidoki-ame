@@ -51,7 +51,7 @@ def items(D):
             n_ = max(1, int(np.linalg.norm(B_[:2] - A_[:2]) / 0.6))
             for k in range(n_):      # 계단은 0.6 m 토막마다 제 높이(벽 윗면과 같은 높이로 맞닿는 꼭대기는 간섭 아님)
                 p0 = A_ + (B_ - A_) * k / n_; p1 = A_ + (B_ - A_) * (k + 1) / n_
-                out.append(("step" if sg["kind"] == "stairs" else "walk", a["bld"], rect(p0, p1, sg["w"]), min(p0[2], p1[2]) + 0.3, max(p0[2], p1[2]) + 2.0, dict(kind=sg["kind"])))
+                out.append(("step" if sg["kind"] == "stairs" else "walk", a["bld"], rect(p0, p1, sg["w"]), min(p0[2], p1[2]) + 0.4, max(p0[2], p1[2]) + 2.0, dict(kind=sg["kind"])))
         g = a.get("gate")
         if g:
             for p in (g["a"], g["b"]): out.append(("gatepost", a["bld"], sq(p, 0.3), g["a"][2], g["a"][2] + g["h"], {}))
@@ -144,8 +144,65 @@ def check(D, max_list=400):
     return dict(count=len(found), by=dict(Counter(f["what"] for f in found)), list=found[:max_list])
 
 
+def crossings(D, min_run=0.6, edge=0.3):
+    """옹벽·난간·담 선이 다른 길 띠 안으로 들어와 걷는 높이를 막는 곳(길 가장자리에서 edge m 넘게 안쪽, 이어진 길이 min_run m 넘게).
+    돌려줌 [{what, line, path, at, run}] — line = W12(옹벽)·G3(난간)·R:L5:L(길 난간)·F:ROJI03(路地 담)."""
+    ribs = []
+    for P in D["paths"]:
+        if P["kind"] in ("indoor", "tunnel", "ustair", "through") or P.get("host"): continue
+        if any(h in ("石垣", "飛び降り") for h in str(P.get("how") or "").split("·")) or P.get("how") in ("climb_wall", "ladder_down", "drainpipe_balcony", "roof_walk"):
+            continue      # 일부러 벽을 기어오르거나 뛰어내리는 샛길(climbs[] 자리)
+        q = np.asarray(P["pts"], float)
+        ribs.append((P["id"], q, P["w"] / 2, q[:, :2].min(0) - P["w"], q[:, :2].max(0) + P["w"]))
+    lines = []   # (이름, 종류, pts3(z = 윗면), 바닥 z 함수 없음 → bot 목록, 주인 길)
+    for i, w in enumerate(D.get("retaining", [])):
+        top = [t + (1.1 if w.get("cap") == "fence" else 0.0) for t in w["top"]]
+        lines.append((f"W{i}", "옹벽" + ("+난간" if w.get("cap") == "fence" else ""), [(*p[:2], t) for p, t in zip(w["pts"], top)], w["bot"], w.get("path")))
+    for i, g in enumerate(D.get("guards", [])):
+        lines.append((f"G{i}", "난간", [(p[0], p[1], p[2] + 1.0) for p in g["pts"]], [p[2] for p in g["pts"]], g.get("path")))
+    for e in D["finish"]["edges"]:
+        if e["cls"] == "rail" and len(e["pts"]) >= 2 and all(len(p) > 2 for p in e["pts"]):
+            lines.append((f"R:{e['path']}:{e['side']}", "길 난간", [(p[0], p[1], p[2] + 1.0) for p in e["pts"]], [p[2] for p in e["pts"]], e["path"]))
+    for w in D.get("walls", []):
+        if len(w["pts"]) >= 2:
+            lines.append((f"F:{w.get('lane')}", "담(" + str(w.get("kind")) + ")", [(p[0], p[1], (p[2] if len(p) > 2 else 0) + w["h"]) for p in w["pts"]],
+                          [(p[2] if len(p) > 2 else 0) for p in w["pts"]], w.get("lane")))
+    out = []
+    for name, what, pts, bot, own in lines:
+        P = np.asarray(pts, float); B = np.asarray(bot, float)
+        lo = P[:, :2].min(0); hi = P[:, :2].max(0)
+        for pid, q, hw, qlo, qhi in ribs:
+            if pid == own or (own and str(own).split(":")[0] == pid): continue
+            if (lo > qhi).any() or (hi < qlo).any(): continue
+            run = 0.0; best = None; cur = None
+            for k in range(len(P) - 1):
+                a, b = P[k], P[k + 1]; L = float(np.linalg.norm(b[:2] - a[:2]))
+                n = max(1, int(L / 0.25))
+                for t in (np.arange(n) + 0.5) / n:
+                    c = a + (b - a) * t; zb = B[k] + (B[k + 1] - B[k]) * t
+                    # 길 띠 안쪽 깊이 + 그 자리 길 높이
+                    dmin = 1e9; pz = None
+                    for j in range(len(q) - 1):
+                        d_ = q[j + 1, :2] - q[j, :2]; L2 = float(d_ @ d_) or 1e-9
+                        u = min(1, max(0, float((c[:2] - q[j, :2]) @ d_) / L2)); dd = float(np.linalg.norm(c[:2] - q[j, :2] - d_ * u))
+                        if dd < dmin: dmin, pz = dd, q[j, 2] + (q[j + 1, 2] - q[j, 2]) * u
+                    block = dmin < hw - edge and c[2] > pz + 0.3 and zb < pz + 1.8
+                    if block:
+                        run += L / n; cur = c if cur is None else cur
+                        if best is None or run > best[0]: best = (run, cur)
+                    else:
+                        run = 0.0; cur = None
+            if best and best[0] >= min_run:
+                out.append(dict(what=what + "이 길을 가로지름", line=name, path=pid, at=[round(float(best[1][0]), 1), round(float(best[1][1]), 1)], run=round(best[0], 2)))
+    return out
+
+
 if __name__ == "__main__":
     src = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "../../docs/design/v10/world_v10.json"
-    R = check(json.load(open(src)))
+    D = json.load(open(src)); R = check(D)
+    R["crossings"] = crossings(D)
     print("CLASH", R["count"], R["by"])
+    from collections import Counter
+    print("CROSS", len(R["crossings"]), dict(Counter(c["what"] for c in R["crossings"])))
+    for c in sorted(R["crossings"], key=lambda c: -c["run"])[:40]: print("  ", c)
     if "--json" in sys.argv: json.dump(R, open(sys.argv[sys.argv.index("--json") + 1], "w"), ensure_ascii=False, indent=1)
