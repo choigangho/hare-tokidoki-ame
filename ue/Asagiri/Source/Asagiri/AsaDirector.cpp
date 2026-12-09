@@ -3,6 +3,7 @@
 #include "AsaFigure.h"
 #include "AsaActs.h"
 #include "AsaUI.h"
+#include "AsaSound.h"
 #include "Camera/CameraComponent.h"
 #include "Framework/Application/SlateApplication.h"
 #include "AsaLog.h"
@@ -413,6 +414,7 @@ void AAsaDirector::BeginPlay()
 	// 내보낸 게임 시험용 명령줄: -chapter=N -auto -quality=0..2 -tour="x,y,z,yaw,pitch;..." (자리마다 6초, 4초에 스크린샷, 끝나면 종료)
 	const TCHAR* Cmd = FCommandLine::Get();
 	int32 StartC = 0; FParse::Value(Cmd, TEXT("-chapter="), StartC);
+	if (AAsaCharacter* SPl = Player()) if (!SPl->FindComponentByClass<UAsaSound>()) { UAsaSound* Snd = NewObject<UAsaSound>(SPl, TEXT("AsaSound")); Snd->RegisterComponent(); }
 	if (LoadStory()) StartChapter(FMath::Clamp(StartC, 0, FMath::Max(0, Chapters.Num() - 1)));
 	const bool bTest = FParse::Value(Cmd, TEXT("-chapter="), StartC) || FParse::Param(Cmd, TEXT("auto")) || FCString::Strfind(Cmd, TEXT("-tour=")) || FParse::Param(Cmd, TEXT("notitle"));
 	if (!GIsEditor && !bTest) ShowTitle();
@@ -590,6 +592,7 @@ void AAsaDirector::StartChapter(int32 I)
 	const FVector Look = V3F(St, TEXT("look"));
 	Teleport(V3F(St, TEXT("at")), &Look);
 	if (AAsaCharacter* Pl = Player()) { Pl->bLockMove = Bool(C, TEXT("lock"), false); Pl->bRunning = false; }
+	CurEra = (int32)Num(C, TEXT("era"), 2026);
 	AsaActs::OnChapter(GetWorld(), (int32)Num(C, TEXT("era"), 2026));   // 소매(2026 셔츠·2036 코트), 손·몸·동작 초기화
 	PlayerI = 0; PlayerS = 0; ShioriS = 0; LastProgressT = Clock; LastProgressI = 0;
 	UpdateProgress();
