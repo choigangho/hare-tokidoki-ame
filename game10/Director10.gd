@@ -915,6 +915,7 @@ func photo_taken(img: Image = null) -> void:
 	if step_type != "photo":
 		return
 	var n := U.ST(step, "note")
+	Input10.rumble(get_tree(), 0.35, 0.1, 0.1)      # 셔터 손맛(설정 「패드 진동」 끄면 안 함)
 	_save_photo(img)
 	flash_a = 0.9
 	if note_todo.has(n): note_todo.remove_at(note_todo.find(n))
