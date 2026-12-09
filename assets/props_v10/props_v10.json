@@ -1199,12 +1199,12 @@
   },
   "club_camera": {
    "file": "assets/props_v10/SM_P_club_camera.glb",
-   "tris": 960,
-   "kb": 103.2,
+   "tris": 1168,
+   "kb": 113.5,
    "size_m": [
-    0.167,
-    0.127,
-    0.096
+    0.165,
+    0.135,
+    0.102
    ],
    "scenes": [
     "c1_09"
