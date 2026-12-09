@@ -86,6 +86,8 @@ const FLinearColor AsaUI::Rain  = FLinearColor(FColor(0x7D, 0x8C, 0x95));
 const FLinearColor AsaUI::Amber = FLinearColor(FColor(0xC9, 0x8B, 0x45));
 const FLinearColor AsaUI::Clean = FLinearColor(FColor(0xF4, 0xF6, 0xF7));
 const FLinearColor AsaUI::Light = FLinearColor(FColor(0xF3, 0xF1, 0xEC));
+const FLinearColor AsaUI::Blue  = FLinearColor(FColor(0x2F, 0x4E, 0x9C));
+const FLinearColor AsaUI::Red   = FLinearColor(FColor(0xE0, 0x50, 0x3C));
 
 // ───────────────────────── 설정 저장·적용 ─────────────────────────
 static const TCHAR* SEC = TEXT("Asagiri.Settings");
@@ -164,29 +166,36 @@ void SAsaMenu::Construct(const FArguments& Args)
 {
 	OnPick = Args._OnPick; OnBack = Args._OnBack; Off = Args._Disabled;
 	Off.SetNum(Args._Items.Num());
-	const FLinearColor Fg = Args._Dark ? AsaUI::Light : AsaUI::Ink;
+	const bool bPaper = Args._Paper && !Args._Dark;
+	const FLinearColor Fg = Args._Dark ? AsaUI::Light : bPaper ? AsaUI::Blue : AsaUI::Ink;
+	const float LineH = Args._LineHeight > 0.f ? Args._LineHeight : Args._FontSize * 1.75f;
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	const FSlateBrush* Circle = AsaUI::Image(TEXT("red_circle.png"), FVector2D(128, 48));
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	for (int32 i = 0; i < Args._Items.Num(); ++i)
 	{
-		Box->AddSlot().AutoHeight().Padding(0, 0, 0, Args._FontSize * 0.6f)
+		TSharedRef<SWidget> Mark = bPaper
+			// 종이: 글자 뒤 빨간 연필 동그라미(글자보다 조금 크게)
+			? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Circle).Visibility(EVisibility::HitTestInvisible)
+				.ColorAndOpacity_Lambda([this, i] { return FSlateColor(FLinearColor(1, 1, 1, Sel == i ? 1.f : 0.f)); }))
+			// 어두운 바탕: 앞 빨간 선
+			: StaticCastSharedRef<SWidget>(SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(-38, 0, 0, 0))
+				[ SNew(SBox).WidthOverride(22).HeightOverride(3)[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this, i] { return FSlateColor(AsaUI::Red.CopyWithNewOpacity(Sel == i ? 1.f : 0.f)); }) ] ]);
+		Box->AddSlot().AutoHeight()
 		[
-			SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(0)
-			.IsFocusable(false)
-			.OnHovered_Lambda([this, i] { if (!Off[i]) Sel = i; })
-			.OnClicked_Lambda([this, i] { if (!Off[i]) { Sel = i; OnPick.ExecuteIfBound(i); } return FReply::Handled(); })
+			SNew(SBox).HeightOverride(LineH).VAlign(VAlign_Center)
 			[
-				SNew(SHorizontalBox)
-				// 고른 줄 앞 주황 선(필름 번호 색)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 16, 0)
+				SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(0).IsFocusable(false)
+				.OnHovered_Lambda([this, i] { if (!Off[i]) Sel = i; })
+				.OnClicked_Lambda([this, i] { if (!Off[i]) { Sel = i; OnPick.ExecuteIfBound(i); } return FReply::Handled(); })
 				[
-					SNew(SBox).WidthOverride(22).HeightOverride(2)
-					[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this, i] { return FSlateColor(AsaUI::Amber.CopyWithNewOpacity(Sel == i ? 1.f : 0.f)); }) ]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(STextBlock).Text(Args._Items[i]).Font(AsaUI::Serif(Args._FontSize))
-					.ColorAndOpacity_Lambda([this, i, Fg] { return FSlateColor(Fg.CopyWithNewOpacity(Off[i] ? 0.32f : Sel == i ? 1.f : 0.72f)); })
+					SNew(SOverlay)
+					+ SOverlay::Slot().Padding(FMargin(-26, -14, -34, -14))[ Mark ]
+					+ SOverlay::Slot()
+					[
+						SNew(STextBlock).Text(Args._Items[i]).Font(AsaUI::Serif(Args._FontSize))
+						.ColorAndOpacity_Lambda([this, i, Fg] { return FSlateColor(Fg.CopyWithNewOpacity(Off[i] ? 0.38f : 0.92f)); })
+					]
 				]
 			]
 		];
@@ -228,69 +237,77 @@ static TSharedRef<SWidget> KeyHint(const FText& Key, const FText& What, FLinearC
 // ───────────────────────── 시작 화면 ─────────────────────────
 void SAsaTitle::Construct(const FArguments& Args)
 {
-	const FLinearColor Fg = AsaUI::Ink;
+	// 위치는 시안 docs/ui/mock/title.jpg 와 같음(1080p 기준). 종이는 -1.1° 기울어 붙어 있어 메뉴도 같이 기울임.
+	const FSlateRenderTransform Tilt(FQuat2D(FMath::DegreesToRadians(-1.1f)));
 	ChildSlot
 	[
 		SNew(SOverlay)
-		// 왼쪽 김 서린 유리(글자 읽히게): 가로 그라데이션 PNG 를 늘림
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill)
-		[ SNew(SBox).WidthOverride(1000)[ SNew(SImage).Image(AsaUI::Image(TEXT("title_mist.png"), FVector2D(1000, 8))) ] ]
-		// 로고(그림 — 글꼴 자간을 맞춘 PNG)
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(150, 170, 0, 0)
-		[ SNew(SImage).Image(AsaUI::Image(TEXT("logo_ko_ink.png"), FVector2D(787, 230))) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(150, 560, 0, 0)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(60, 30, 0, 0)
+		[ SNew(SImage).Image(AsaUI::Image(TEXT("title_sheet.png"), FVector2D(820, 1020))) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(228, 556, 0, 0)
 		[
-			SAssignNew(Menu, SAsaMenu).FontSize(29).OnPick(Args._OnPick)
-			.Items(TArray<FText>{ LOCTEXT("Continue", "이어 걷기"), LOCTEXT("New", "처음부터"), LOCTEXT("Chapters", "장 고르기"),
-			         LOCTEXT("Settings", "설정"), LOCTEXT("Credits", "만든 사람들"), LOCTEXT("Quit", "끝내기") })
-			.Disabled(TArray<bool>{ !Args._bHasSave, false, !Args._bHasSave, false, false, false })
+			SNew(SBox).RenderTransform(Tilt).RenderTransformPivot(FVector2D(0.f, 0.f))
+			[
+				SAssignNew(Menu, SAsaMenu).FontSize(29).LineHeight(51.f).OnPick(Args._OnPick)
+				.Items(TArray<FText>{ LOCTEXT("Continue", "이어 걷기"), LOCTEXT("New", "처음부터"), LOCTEXT("Chapters", "장 고르기"),
+				         LOCTEXT("Settings", "설정"), LOCTEXT("Credits", "만든 사람들"), LOCTEXT("Quit", "끝내기") })
+				.Disabled(TArray<bool>{ !Args._bHasSave, false, !Args._bHasSave, false, false, false })
+			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(150, 0, 0, 64)
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 80, 56)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter", "Enter"), LOCTEXT("Pick", "고르기"), Fg) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc", "Esc"), LOCTEXT("Back", "뒤로"), Fg) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter", "Enter"), LOCTEXT("Pick", "고르기"), AsaUI::Ink) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc", "Esc"), LOCTEXT("Back", "뒤로"), AsaUI::Ink) ]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 72, 64)
-		[ SNew(STextBlock).Text(LOCTEXT("Ver", "v0.1")).Font(AsaUI::Sans(15)).ColorAndOpacity(Fg.CopyWithNewOpacity(0.5f)) ]
 	];
 }
 
 // ───────────────────────── 일시정지 ─────────────────────────
 void SAsaPause::Construct(const FArguments& Args)
 {
-	const FLinearColor Fg = AsaUI::Light;
+	// 사진부 일지 한 장(pause_page.png: 「写真部 日誌」, 날씨 칸 晴·曇·雨, 줄). 장 이름·날짜·컷 수·메뉴만 Slate 글자.
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	const FSlateRenderTransform Tilt(FQuat2D(FMath::DegreesToRadians(-0.6f)));
 	const int32 Frame = Args._Frame;
 	ChildSlot
 	[
 		SNew(SOverlay)
-		// 화면 어둡게(흐림·채도 빼기는 포스트 프로세스 쪽: UI_v10.md 4-1)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.07f, 0.085f, 0.1f, 0.45f)) ]
-		+ SOverlay::Slot().HAlign(HAlign_Left)[ SNew(SBox).WidthOverride(640)[ SNew(SImage).Image(AsaUI::Image(TEXT("pause_panel.png"), FVector2D(640, 8))) ] ]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(120, 150, 0, 0)
+		// 화면 어둡게(흐림·채도 빼기는 포스트 프로세스 쪽: UI_v10.md 3-2)
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.35f)) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(70, 0, 0, 0)
+		[ SNew(SImage).Image(AsaUI::Image(TEXT("pause_page.png"), FVector2D(780, 1080))) ]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(166, 112, 0, 0)
 		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(Args._Era).Font(AsaUI::Sans(17)).ColorAndOpacity(Fg.CopyWithNewOpacity(0.62f)) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)[ SNew(STextBlock).Text(Args._Chapter).Font(AsaUI::Serif(46)).ColorAndOpacity(Fg) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 0)
+			SNew(SBox).RenderTransform(Tilt)
 			[
-				SNew(STextBlock).Visibility(Frame > 0 ? EVisibility::Visible : EVisibility::Collapsed)
-				.Text(FText::FromString(FString::Printf(TEXT("▸ %d  / 36"), Frame))).Font(AsaUI::Sans(17, true)).ColorAndOpacity(AsaUI::Amber)
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[ SNew(STextBlock).Text(Args._Chapter).Font(AsaUI::Serif(44)).ColorAndOpacity(AsaUI::Blue) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 0)[ SNew(STextBlock).Text(Args._Era).Font(AsaUI::Sans(17)).ColorAndOpacity(AsaUI::Blue) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 30, 90, 0)
+				[
+					// 컷 수 도장(빨간 테두리)
+					SNew(SBorder).Visibility(Frame > 0 ? EVisibility::Visible : EVisibility::Collapsed)
+					.BorderImage(AsaUI::Image(TEXT("key_frame.png"), FVector2D(32, 32), 0.4f)).BorderBackgroundColor(AsaUI::Red).Padding(FMargin(12, 4))
+					[ SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("▸ %d / 36"), Frame))).Font(AsaUI::Sans(18, true)).ColorAndOpacity(AsaUI::Red) ]
+				]
 			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(120, 360, 0, 0)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(206, 388, 0, 0)
 		[
-			SAssignNew(Menu, SAsaMenu).Dark(true).FontSize(30).OnPick(Args._OnPick)
-			.OnBack(FSimpleDelegate::CreateLambda([P = Args._OnPick] { P.ExecuteIfBound(SAsaPause::Resume); }))
-			.Items(TArray<FText>{ LOCTEXT("Resume", "계속 걷기"), LOCTEXT("Note", "노트 보기"), LOCTEXT("Film", "필름 보기"),
-			         LOCTEXT("PSettings", "설정"), LOCTEXT("Restart", "이 장 처음부터"), LOCTEXT("ToTitle", "시작 화면으로") })
+			SNew(SBox).RenderTransform(Tilt)
+			[
+				SAssignNew(Menu, SAsaMenu).FontSize(31).LineHeight(64.5f).OnPick(Args._OnPick)
+				.OnBack(FSimpleDelegate::CreateLambda([P = Args._OnPick] { P.ExecuteIfBound(SAsaPause::Resume); }))
+				.Items(TArray<FText>{ LOCTEXT("Resume", "계속 걷기"), LOCTEXT("Note", "노트 보기"), LOCTEXT("Photos", "사진 보기"),
+				         LOCTEXT("PSettings", "설정"), LOCTEXT("Restart", "이 장 처음부터"), LOCTEXT("ToTitle", "시작 화면으로") })
+			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(120, 0, 0, 64)
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 80, 56)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc2", "Esc"), LOCTEXT("Resume2", "계속 걷기"), Fg) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter2", "Enter"), LOCTEXT("Pick2", "고르기"), Fg) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc2", "Esc"), LOCTEXT("Resume2", "계속 걷기"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter2", "Enter"), LOCTEXT("Pick2", "고르기"), AsaUI::Light) ]
 		]
 	];
 }
@@ -360,12 +377,23 @@ FText SAsaSettings::ValueText(const FRow& R) const
 	return FText();
 }
 
+static const FSlateBrush* PaperTile()
+{
+	static FSlateBrush* B = nullptr;
+	if (!B)
+	{
+		B = const_cast<FSlateBrush*>(AsaUI::Image(TEXT("paper.png"), FVector2D(1024, 1024)));
+		B->Tiling = ESlateBrushTileType::Both;
+	}
+	return B;
+}
+
 void SAsaSettings::Construct(const FArguments& Args)
 {
 	OnClose = Args._OnClose;
 	BuildRows();
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
-	const FLinearColor Fg = AsaUI::Light;
+	const FLinearColor Fg = AsaUI::Blue;   // 종이 위 파랑 잉크
 
 	TSharedRef<SHorizontalBox> TabBox = SNew(SHorizontalBox);
 	for (int32 t = 0; t < TabNames.Num(); ++t)
@@ -376,15 +404,18 @@ void SAsaSettings::Construct(const FArguments& Args)
 			+ SVerticalBox::Slot().AutoHeight()
 			[ SNew(STextBlock).Text(TabNames[t]).Font(AsaUI::Serif(26)).ColorAndOpacity_Lambda([this, t, Fg] { return FSlateColor(Fg.CopyWithNewOpacity(Tab == t ? 1.f : 0.5f)); }) ]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 18, 0, 0)
-			[ SNew(SBox).HeightOverride(2)[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this, t] { return FSlateColor(AsaUI::Amber.CopyWithNewOpacity(Tab == t ? 1.f : 0.f)); }) ] ]
+			[ SNew(SBox).HeightOverride(2)[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this, t] { return FSlateColor(AsaUI::Red.CopyWithNewOpacity(Tab == t ? 1.f : 0.f)); }) ] ]
 		];
 	}
 
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.063f, 0.075f, 0.086f, 0.74f)) ]
-		+ SOverlay::Slot().Padding(120, 110, 120, 110)
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.4f)) ]
+		// 학교 프린트 같은 갱지(바둑판으로 깖)
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Top).Padding(110, 110, 110, 0)
+		[ SNew(SBox).HeightOverride(770)[ SNew(SImage).Image(PaperTile()) ] ]
+		+ SOverlay::Slot().Padding(190, 130, 190, 200)
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[ TabBox ]
@@ -396,18 +427,18 @@ void SAsaSettings::Construct(const FArguments& Args)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(80, 40, 0, 0)
 				[
 					SNew(SBox).WidthOverride(420)
-					[ SNew(STextBlock).Font(AsaUI::Sans(17)).AutoWrapText(true).LineHeightPercentage(1.5f).ColorAndOpacity(Fg.CopyWithNewOpacity(0.72f))
+					[ SNew(STextBlock).Font(AsaUI::Hand(31)).AutoWrapText(true).LineHeightPercentage(1.3f).ColorAndOpacity(AsaUI::Ink.CopyWithNewOpacity(0.85f))   // 연필 메모
 						.Text_Lambda([this] { return Tabs[Tab].IsValidIndex(Row) ? Tabs[Tab][Row].Note : FText(); }) ]
 				]
 			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(120, 0, 0, 56)
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 120, 40)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("Q  E")), LOCTEXT("HTab", "탭"), Fg) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("←  →")), LOCTEXT("HChange", "바꾸기"), Fg) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc3", "Esc"), LOCTEXT("HBack", "뒤로"), Fg) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("R")), LOCTEXT("HReset", "기본값"), Fg) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("Q  E")), LOCTEXT("HTab", "탭"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("←  →")), LOCTEXT("HChange", "바꾸기"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc3", "Esc"), LOCTEXT("HBack", "뒤로"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("R")), LOCTEXT("HReset", "기본값"), AsaUI::Light) ]
 		]
 	];
 	Rebuild();
@@ -416,7 +447,7 @@ void SAsaSettings::Construct(const FArguments& Args)
 void SAsaSettings::Rebuild()
 {
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
-	const FLinearColor Fg = AsaUI::Light;
+	const FLinearColor Fg = AsaUI::Blue;
 	RowBox->ClearChildren();
 	for (int32 i = 0; i < Tabs[Tab].Num(); ++i)
 	{
@@ -439,7 +470,7 @@ void SAsaSettings::Rebuild()
 						SNew(SOverlay)
 						+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(Fg.CopyWithNewOpacity(0.22f)) ]
 						+ SOverlay::Slot().HAlign(HAlign_Left)
-						[ SNew(SBox).WidthOverride_Lambda([R] { return FOptionalSize(280.f * FMath::Clamp(R->GetF(), 0.f, 1.f)); })[ SNew(SImage).Image(White).ColorAndOpacity(Fg) ] ]
+						[ SNew(SBox).WidthOverride_Lambda([R] { return FOptionalSize(280.f * FMath::Clamp(R->GetF(), 0.f, 1.f)); })[ SNew(SImage).Image(White).ColorAndOpacity(AsaUI::Red) ] ]
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(22, 0, 0, 0)
@@ -448,7 +479,7 @@ void SAsaSettings::Rebuild()
 		RowBox->AddSlot().AutoHeight()
 		[
 			SNew(SBorder).BorderImage(White).Padding(FMargin(22, 0))
-			.BorderBackgroundColor_Lambda([this, i] { return FSlateColor(AsaUI::Light.CopyWithNewOpacity(Row == i ? 0.08f : 0.f)); })
+			.BorderBackgroundColor_Lambda([this, i] { return FSlateColor(AsaUI::Red.CopyWithNewOpacity(Row == i ? 0.07f : 0.f)); })   // 고른 줄: 아주 옅은 빨강
 			[
 				SNew(SBox).HeightOverride(66)
 				[

@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="riso.css">
+<style>html,body{margin:0;background:transparent;width:1024px;height:1024px}
+#ic{position:relative;width:1024px;height:1024px;overflow:hidden;border-radius:224px}
+.l{position:absolute;inset:0}
+</style></head><body>
+<!-- 아이콘 2: 일기예보 「맑음 때때로 비」 — 해(빨강)와 우산(파랑)을 등사로 겹쳐 찍음. 겹친 곳은 잉크가 섞여 짙어짐. ?square = 모서리 안 둥글게 -->
+<div id="ic" class="paper">
+  <svg class="l multiply" viewBox="0 0 1024 1024" style="filter:url(#risoBig)">
+    <circle cx="400" cy="400" r="250" fill="#E8603C"/>
+  </svg>
+  <svg class="l multiply" viewBox="0 0 1024 1024" style="filter:url(#risoBig);transform:translate(5px,-4px)">
+    <path d="M250 620 C 262 450, 410 330, 600 326 C 790 330, 938 450, 950 620 Q 905 596 858 612 Q 800 588 742 610 Q 672 586 600 608 Q 528 586 458 610 Q 400 588 342 612 Q 295 596 250 620 Z"
+          fill="#2F4E9C" fill-opacity=".38" stroke="#2F4E9C" stroke-width="22" stroke-linejoin="round"/>
+    <g fill="none" stroke="#2F4E9C" stroke-width="13" stroke-linecap="round">
+      <path d="M600 326 C 470 380, 380 470, 342 612"/><path d="M600 326 C 540 400, 470 500, 458 610"/>
+      <path d="M600 326 L 600 608"/><path d="M600 326 C 660 400, 730 500, 742 610"/><path d="M600 326 C 730 380, 820 470, 858 612"/>
+    </g>
+    <path d="M600 608 L 600 836 C 600 900, 520 904, 514 850" fill="none" stroke="#2F4E9C" stroke-width="30" stroke-linecap="round"/>
+    <rect x="590" y="286" width="20" height="44" rx="6" fill="#2F4E9C"/>
+    <g stroke="#2F4E9C" stroke-width="16" stroke-linecap="round">
+      <line x1="170" y1="700" x2="150" y2="780"/><line x1="250" y1="780" x2="232" y2="850"/><line x1="140" y1="870" x2="124" y2="930"/>
+      <line x1="880" y1="180" x2="862" y2="250"/><line x1="800" y1="120" x2="786" y2="176"/>
+    </g>
+  </svg>
+</div>
+<script src="riso.js"></script>
+<script>if(location.search.includes('square'))document.getElementById('ic').style.borderRadius='0'</script>
+</body></html>

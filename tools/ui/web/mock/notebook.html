@@ -8,9 +8,9 @@
 .pg::before{content:'';position:absolute;left:62px;top:0;bottom:0;width:1px;background:rgba(170,80,70,.28)}
 .hw{font-family:var(--hand);font-size:37px;line-height:48px;color:#2C3440}
 .hw .n{color:#7A6C5A;margin-right:14px}
-.done{opacity:.5}.done::after{content:" ✓";font-family:var(--sans);font-size:22px;color:var(--amber);opacity:.9}
+.done{opacity:.55;position:relative}.done .n{position:relative}.done .n::after{content:"";position:absolute;left:-12px;right:-14px;top:2px;bottom:4px;background:url(../_bg/redcircle.svg) center/100% 100% no-repeat}
 .cur{position:relative}
-.cur::after{content:'';position:absolute;left:-30px;top:22px;width:16px;height:2px;background:var(--amber)}
+.cur::after{content:'';position:absolute;left:-34px;top:24px;width:20px;height:3px;background:#E0503C;transform:rotate(-4deg)}
 .print{position:absolute;right:56px;bottom:70px;width:280px;height:200px;background:#f6f3ec;padding:10px 10px 30px;transform:rotate(3deg);box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .print div{width:100%;height:100%;background:url(../_bg/game_2026.png) 40% 50%/cover;filter:sepia(.25) contrast(.95)}
 .tape{position:absolute;left:96px;top:-12px;width:90px;height:26px;background:rgba(240,232,200,.75);transform:rotate(-4deg)}

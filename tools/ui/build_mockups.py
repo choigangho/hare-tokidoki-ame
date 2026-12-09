@@ -19,7 +19,8 @@ t = keyart.render(1920, 1080, seed=7, horizon=0.52, sun=(0.66, 0.17), clear=(0.0
 cv2.imwrite(f'{BG}/title_bg.png', (t[..., ::-1] * 255 + .5).astype(np.uint8))
 gr = (np.random.default_rng(2).normal(0.5, 0.12, (540, 960)) * 255).clip(0, 255).astype(np.uint8)
 cv2.imwrite(f'{BG}/grain.png', cv2.resize(gr, (1920, 1080), interpolation=cv2.INTER_NEAREST) // 6)
-for name in ['title', 'pause', 'settings', 'hud_2026', 'chapter_2026', 'chapter_2036', 'viewfinder_2026', 'phone_2036', 'notebook', 'contact_sheet', 'yt_thumb']:
+subprocess.run([sys.executable, os.path.join(HERE, 'textures.py')], check=True)
+for name in ['title', 'pause', 'settings', 'hud_2026', 'chapter_2026', 'chapter_2036', 'viewfinder', 'phone_2036', 'notebook', 'contact_sheet', 'yt_thumb']:
     W, H = (1280, 720) if name == 'yt_thumb' else (1920, 1080)
     png = f'/tmp/_mock_{name}.png'
     subprocess.run(['node', os.path.join(HERE, 'render.js'), os.path.join(HERE, 'web', 'mock', name + '.html'), str(W), str(H), png], check=True, capture_output=True)

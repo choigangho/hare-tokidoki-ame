@@ -27,6 +27,8 @@ namespace AsaUI
 	extern const FLinearColor Amber;   // #C98B45 필름 번호 주황(선택 표시)
 	extern const FLinearColor Clean;   // #F4F6F7 2036 깨끗한 흰색
 	extern const FLinearColor Light;   // #F3F1EC 어두운 바탕 위 글자
+	extern const FLinearColor Blue;    // #2F4E9C 등사 파랑 잉크(2026 종이 화면 글자)
+	extern const FLinearColor Red;     // #E0503C 등사 빨강(해·도장·고른 표시)
 }
 
 // ───────────────────────── 설정 값(저장: GameUserSettings.ini [Asagiri.Settings]) ─────────────────────────
@@ -72,11 +74,13 @@ DECLARE_DELEGATE_OneParam(FAsaOnPick, int32);
 class SAsaMenu : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SAsaMenu) : _Dark(false), _FontSize(30) {}
+	SLATE_BEGIN_ARGS(SAsaMenu) : _Dark(false), _Paper(true), _FontSize(30), _LineHeight(0) {}
 		SLATE_ARGUMENT(TArray<FText>, Items)
 		SLATE_ARGUMENT(TArray<bool>, Disabled)
 		SLATE_ARGUMENT(bool, Dark)            // true = 어두운 바탕 위 밝은 글자
+		SLATE_ARGUMENT(bool, Paper)           // true = 종이 위 파랑 잉크 + 고른 줄 빨간 연필 동그라미(2026 화면 기본)
 		SLATE_ARGUMENT(int32, FontSize)
+		SLATE_ARGUMENT(float, LineHeight)     // 0 이면 글자 크기 × 1.75 (일지 줄 간격 64.5 에 맞출 때 지정)
 		SLATE_EVENT(FAsaOnPick, OnPick)
 		SLATE_EVENT(FSimpleDelegate, OnBack)
 	SLATE_END_ARGS()
@@ -93,7 +97,8 @@ private:
 };
 
 // ───────────────────────── 시작 화면 ─────────────────────────
-/** 바탕은 위젯이 아니라 실제 맵: 지학실 창 안쪽 카메라 + 유리 빗방울 재질(UI_v10.md 3-1). 이 위젯은 글자만. */
+/** 바탕은 위젯이 아니라 실제 맵: 지학실 창 안쪽 카메라 + 유리 빗방울 재질(UI_v10.md 3-1).
+ *  그 창에 테이프로 붙인 등사 종이(title_sheet.png) + 그 위 메뉴 글자. */
 class SAsaTitle : public SCompoundWidget
 {
 public:
