@@ -83,15 +83,15 @@ bool FAsaFilmCamera::Shutter()
 {
 	if (!bRaised || BlackT >= 0.f) return false;
 	// 필름 없음·다 씀·구도 틀림: 셔터가 잠긴 소리만(글자 안내 없음)
-	if (!bLoaded || Left <= 0 || !Spec || !Match.bAligned || Taken.Contains(Spec->N)) { Play(TEXT("shutter_dry")); return false; }
-	Play(TEXT("shutter_film"));
-	BlackT = 0.f; AdvanceAt = 0.42f;
+	if (!bLoaded || Left <= 0 || !Spec || !Match.bAligned || Taken.Contains(Spec->N)) { if (!bRigDriven) Play(TEXT("shutter_dry")); return false; }
+	if (!bRigDriven) { Play(TEXT("shutter_film")); BlackT = 0.f; AdvanceAt = 0.42f; }   // 리그가 있으면 소리·암전은 리그(UAsaCameraRig::Shutter)
 	--Left; Taken.Add(Spec->N);
 	return true;
 }
 
 void FAsaFilmCamera::Tick(float Dt)
 {
+	if (bRigDriven) return;   // UAsaCameraRig 가 RaiseA(=FinderA)·BlackA 를 매 프레임 넣어 줌
 	RaiseA = FMath::FInterpConstantTo(RaiseA, bRaised ? 1.f : 0.f, Dt, 1.f / 0.18f);
 	if (BlackT >= 0.f)
 	{
@@ -122,93 +122,38 @@ void FAsaFilmCamera::Read(const UAsaSave* S)
 }
 
 // ───────────────────────── 파인더 화면 ─────────────────────────
-// 1080p 기준 자리(시안 viewfinder.html): 밝은 테 330,170 1260×740 / 초점 창 120×78 가운데 / 아래 글 930 / 남은 컷 오른쪽 위
-static const FLinearColor VfLine(1.f, 0.957f, 0.871f, 0.82f);     // #FFF4DE
-static const FLinearColor VfOk(0.91f, 0.66f, 0.36f, 1.f);          // #E8A85C
-
+// 수동 SLR: 파인더 안에는 글자·숫자가 없음(노출계도 없는 기계식). 창 모양·분할 원·매트 결은 후처리 재질 M_PP_Finder(finder_pp.hlsl).
+// Slate 는 셋만: ① 접안부가 눈에 닿는 순간 잠깐 어두워짐 ② 노트 연필 구도(파인더 창 3:2 안) ③ 미러 암전.
+// 남은 컷은 카메라 윗판 카운터 창(모델)과 일시정지 일지 도장으로만 봄.
 const FSlateBrush* SAsaViewfinder::OverlayBrush() const
 {
 	if (!Cam || !Cam->Spec || Cam->Spec->Overlay.IsEmpty()) return nullptr;
-	return AsaUI::Image(Cam->Spec->Overlay, FVector2D(1260, 740));
+	return AsaUI::Image(Cam->Spec->Overlay, FVector2D(1393, 929));
 }
 
 void SAsaViewfinder::Construct(const FArguments& Args)
 {
 	Cam = Args._Camera;
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
-	const FSlateBrush* Line = AsaUI::Image(TEXT("key_frame.png"), FVector2D(32, 32), 0.4f);   // 가는 테두리 9칸 그림 재사용
-	auto A = [this] { return Cam ? Cam->RaiseA : 0.f; };
+	auto A = [this] { return Cam ? Cam->RaiseA : 0.f; };     // = UAsaCameraRig::FinderA
 
 	ChildSlot
 	[
 		SNew(SOverlay)
-		.Visibility_Lambda([A] { return A() > 0.01f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-		// 주변 어둡게
-		+ SOverlay::Slot()[ SNew(SImage).Image(AsaUI::Image(TEXT("viewfinder_mask.png"), FVector2D(1920, 1080)))
-			.ColorAndOpacity_Lambda([A] { return FLinearColor(1, 1, 1, A()); }) ]
-		// 노트 연필 구도(겹침): 맞을수록 조금 옅어짐(겹치면 선이 장면에 녹아듦)
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(330, 170, 0, 0)
+		.Visibility_Lambda([this] { return Cam && (Cam->RaiseA > 0.01f || Cam->BlackA > 0.01f) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		// 노트 연필 구도: 파인더 창(화면 높이 86 %, 3:2) 가운데. 맞을수록 옅어지며 장면에 녹아듦
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(1260).HeightOverride(740)
+			SNew(SBox).WidthOverride(1393).HeightOverride(929)
 			[
 				SNew(SImage).Image_Lambda([this] { return OverlayBrush(); })
 				.Visibility_Lambda([this] { return OverlayBrush() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-				.ColorAndOpacity_Lambda([this, A] { const float S = Cam ? Cam->Match.Score : 0.f; return FLinearColor(1, 1, 1, A() * FMath::Lerp(0.5f, 0.32f, S)); })
+				.ColorAndOpacity_Lambda([this, A] { const float S = Cam ? Cam->Match.Score : 0.f; return FLinearColor(1, 1, 1, A() * FMath::Lerp(0.45f, 0.12f, S * S)); })
 			]
 		]
-		// 밝은 테
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(330, 170, 0, 0)
-		[
-			SNew(SBox).WidthOverride(1260).HeightOverride(740)
-			[
-				SNew(SBorder).BorderImage(Line).Padding(0)
-				.BorderBackgroundColor_Lambda([this, A] { const bool bOk = Cam && Cam->Match.bAligned; FLinearColor C = bOk ? VfOk : VfLine; C.A *= A(); return C; })
-			]
-		]
-		// 초점 창
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(120).HeightOverride(78)
-			[
-				SNew(SBorder).BorderImage(Line).Padding(0).BorderBackgroundColor_Lambda([A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.55f * A()); })
-				[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([A] { return FLinearColor(1.f, 0.94f, 0.78f, 0.08f * A()); }) ]
-			]
-		]
-		// 노트 한 줄
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(330, 930, 0, 0)
-		[
-			SNew(STextBlock).Font(AsaUI::Sans(18))
-			.Text_Lambda([this] { return Cam && Cam->Spec && !Cam->Spec->Note.IsEmpty()
-				? FText::Format(LOCTEXT("NoteLine", "노트 {0} · 「{1}」"), FText::AsNumber(Cam->Spec->N), FText::FromString(Cam->Spec->Note)) : FText::GetEmpty(); })
-			.ColorAndOpacity_Lambda([A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.85f * A()); })
-		]
-		// 남은 컷(작게, 오른쪽 위) — 필름이 들어 있을 때만
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0, 112, 330, 0)
-		[
-			SNew(SHorizontalBox)
-			.Visibility_Lambda([this] { return Cam && Cam->bLoaded ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)
-			[ SNew(STextBlock).Font(AsaUI::Sans(14)).Text(LOCTEXT("Left", "남은 컷"))
-				.ColorAndOpacity_Lambda([this, A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.63f * A() * (1.f - Cam->BigCounterA)); }) ]
-			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				SNew(SBox).WidthOverride(44).HeightOverride(44).HAlign(HAlign_Center).VAlign(VAlign_Center)
-				[ SNew(STextBlock).Font(AsaUI::Sans(20, true)).Text_Lambda([this] { return FText::AsNumber(Cam->Left); })
-					.ColorAndOpacity_Lambda([this, A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.9f * A() * (1.f - Cam->BigCounterA)); }) ]
-			]
-		]
-		// 남은 컷(처음 한 번만 크게, 테 바깥 오른쪽)
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0, 170, 120, 0)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[ SNew(STextBlock).Font(AsaUI::Sans(120)).Text_Lambda([this] { return FText::AsNumber(Cam->Left); })
-				.ColorAndOpacity_Lambda([this, A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.92f * A() * Cam->BigCounterA); }) ]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[ SNew(STextBlock).Font(AsaUI::Sans(16)).Text(LOCTEXT("Left2", "남은 컷"))
-				.ColorAndOpacity_Lambda([this, A] { return FLinearColor(1.f, 0.957f, 0.871f, 0.7f * A() * Cam->BigCounterA); }) ]
-		]
-		// 셔터 암전(파인더보다 위, 화면 전체)
+		// 접안부에 눈을 대는 순간: 0.5 에서 가장 어둡게(약 60 %)
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([A] { return FLinearColor(0, 0, 0, 0.6f * FMath::Sin(PI * A())); }) ]
+		// 미러 암전(셔터 순간)
 		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this] { return FLinearColor(0, 0, 0, Cam ? Cam->BlackA : 0.f); }) ]
 	];
 }

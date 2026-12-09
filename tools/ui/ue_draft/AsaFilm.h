@@ -52,7 +52,8 @@ public:
 	bool bCounterIntroDone = false; // 처음 한 번만 컷 숫자 크게
 
 	// 화면 상태(SAsaViewfinder 가 읽음)
-	bool bRaised = false;  float RaiseA = 0.f;     // 파인더 들기(0.18초)
+	bool bRaised = false;  float RaiseA = 0.f;     // 파인더 섞기(리그가 있으면 UAsaCameraRig::FinderA)
+	bool bRigDriven = false;                       // UAsaCameraRig 가 화면 값을 넣음(동작·소리도 리그가 냄)
 	float BlackA = 0.f;                            // 셔터 암전
 	float BigCounterA = 0.f;                       // 처음 한 번 큰 숫자
 	FAsaMatch Match; const FAsaShotSpec* Spec = nullptr;
@@ -83,8 +84,8 @@ private:
 };
 
 // ───────────────────────── 파인더 화면(Slate) ─────────────────────────
-/** 레인지파인더 밝은 테 + 가운데 초점 창 + 주변 어둡게(viewfinder_mask.png) + 노트 구도 스케치 겹침 + 남은 컷.
- *  위치·크기는 시안 docs/ui/mock/viewfinder.jpg(1080p) 그대로. */
+/** 수동 SLR 파인더의 Slate 층: 눈 대는 순간 어두워짐 + 노트 연필 구도(파인더 창 안) + 미러 암전.
+ *  파인더 창·분할 원·마이크로프리즘·매트 결은 후처리 재질 M_PP_Finder(finder_pp.hlsl). 시안 docs/ui/mock/viewfinder.jpg. */
 class SAsaViewfinder : public SCompoundWidget
 {
 public:
