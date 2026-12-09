@@ -438,9 +438,12 @@ def special(m, b):
                 for k_ in range(int((u1_ - u0_) / 1.2) + 1):
                     uu = u0_ + min(u1_ - u0_, k_ * 1.2); fbox(m, "B_frame", p_, t, nrm, uu - 0.025, uu + 0.025, 0, 0.06, sz, z0 + 2.3)
                 fbox(m, "B_frame", p_, t, nrm, u0_, u1_, 0, 0.06, z0 + 2.3, z0 + 2.36)
-            fbox(m, "B_shutter", p_, t, nrm, 0.2, L - 0.2, 0, 0.25, z0 + 2.4, z0 + 2.65)
-            fbox(m, "B_canopy", p_, t, nrm, 0.1, L - 0.1, 0.25, 1.1, z0 + 2.62, z0 + 2.7)
-            fbox(m, "B_sign", p_, t, nrm, 0.5, L - 0.5, 0, 0.08, z0 + 2.75, z0 + 3.35)
+            # 셔터 통·차양·간판은 벽 꼭대기(zr) 안에서만: 낮은 반지하 가게(霧屋 등)는 간판이 지붕 위(광장 바닥)로 튀어나와 토막처럼 보였음
+            if z0 + 2.7 <= zr + 0.02:
+                fbox(m, "B_shutter", p_, t, nrm, 0.2, L - 0.2, 0, 0.25, z0 + 2.4, z0 + 2.65)
+                fbox(m, "B_canopy", p_, t, nrm, 0.1, L - 0.1, 0.25, 1.1, z0 + 2.62, z0 + 2.7)
+            if z0 + 3.35 <= zr + 0.02:
+                fbox(m, "B_sign", p_, t, nrm, 0.5, L - 0.5, 0, 0.08, z0 + 2.75, z0 + 3.35)
         for f in range(nf):                                        # 층 띠 + 창
             zf = z0 + f * fh
             if f: fbox(m, "B_band", p_, t, nrm, -0.03, L + 0.03, 0, 0.08, zf - 0.08, zf + 0.06)
