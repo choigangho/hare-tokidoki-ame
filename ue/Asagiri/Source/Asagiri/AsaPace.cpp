@@ -4,6 +4,7 @@
 #include "AsaCharacter.h"
 #include "AsaFigure.h"
 #include "AsaLog.h"
+#include "AsaSkin.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -84,6 +85,7 @@ void UAsaPace::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickF
 	for (TActorIterator<AAsaFigure> It(GetWorld()); It; ++It)
 	{
 		AAsaFigure* F = *It;
+		if (!F->FindComponentByClass<UAsaSkin>()) { UAsaSkin* K = NewObject<UAsaSkin>(F, TEXT("SkinCheck")); K->RegisterComponent(); }   // 진짜 몸 에셋 있으면 입힘
 		if (F->IsHidden()) { LastCos.Remove(F); continue; }
 		const float Cs = FMath::Cos(F->Phase);
 		if (const float* Prev = LastCos.Find(F))
