@@ -44,6 +44,61 @@ def lane(pid, x_from, x_to):
     return out
 
 
+def shortest(a, b):
+    import heapq
+    G = {}
+    for x, y, pid in D["edges"]:
+        w = math.dist(N[x], N[y])
+        G.setdefault(x, []).append((y, pid, w)); G.setdefault(y, []).append((x, pid, w))
+    dist, prev, q = {a: 0}, {}, [(0, a)]
+    while q:
+        c, u = heapq.heappop(q)
+        if u == b: break
+        if c > dist[u]: continue
+        for v, pid, w in G.get(u, []):
+            if c + w < dist.get(v, 1e18):
+                dist[v] = c + w; prev[v] = (u, pid); heapq.heappush(q, (c + w, v))
+    legs, v = [], b
+    while v != a:
+        u, pid = prev[v]; legs.append((u, v, pid)); v = u
+    return legs[::-1]
+
+
+def slice_path(pid, a, b):
+    A, B = N[a], N[b]
+    pts = P[pid]["pts"]
+    def proj(Q):
+        best = (1e18, 0.0)
+        for k in range(len(pts) - 1):
+            p, q = pts[k], pts[k + 1]
+            dx, dy = q[0] - p[0], q[1] - p[1]; L2 = dx * dx + dy * dy or 1e-9
+            t = max(0.0, min(1.0, ((Q[0] - p[0]) * dx + (Q[1] - p[1]) * dy) / L2))
+            d = (p[0] + dx * t - Q[0]) ** 2 + (p[1] + dy * t - Q[1]) ** 2
+            if d < best[0]: best = (d, k + t)
+        return best[1]
+    ua, ub = proj(A), proj(B)
+    if ua <= ub: mid = [pts[k] for k in range(len(pts)) if ua < k < ub]
+    else: mid = [pts[k] for k in range(len(pts) - 1, -1, -1) if ub < k < ua]
+    return [A] + mid + [B]
+
+
+def route_of(names):
+    """노드 이름들을 차례로 잇는 길(설계 m), 1.5 m 간격"""
+    pts = []
+    for a, b in zip(names, names[1:]):
+        for x, y, pid in shortest(a, b):
+            seg = slice_path(pid, x, y)
+            if pts: seg = seg[1:]
+            pts += seg
+    out = [pts[0]]
+    for p, q in zip(pts, pts[1:]):
+        n = max(1, int(math.dist(p, q) / 1.5 + 0.999))
+        for k in range(1, n + 1):
+            t = k / n
+            out.append([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t])
+    return out
+
+
 def at_x(route, x):
     """route(설계 m) 에서 x 에 가장 가까운 점 → UE cm"""
     return ue(min(route, key=lambda p: abs(p[0] - x)))
@@ -77,7 +132,28 @@ t2a = {
     ],
 }
 
-out = {"version": 1, "chapters": [t2a]}
+# ── 장면 t2b: 맑은 날 미행 ──
+R2 = route_of(["TAKE@149", "K@146", "K@189"])
+n2 = len(R2)
+mirror = R2[int(n2 * 0.55)]          # 커브미러 자리(길 55% 지점, 길가)
+t2b = {
+    "id": "t2b", "title": "2장  맑은 날", "sub": "2026년 6월. 맑음. 방과 후", "era": 2026,
+    "sky": "clear", "rain": 0.0, "lock": False,
+    "start": {"at": ue(R2[0]), "look": ue(R2[6])},
+    "route": [ue(p) + [0] for p in R2],
+    "steps": [
+        {"t": "weather", "rain": 0.0, "sec": 0.2},
+        {"t": "hands", "pose": "none", "sec": 0.0},
+        # 먼저 걸어가는 부장을 멀리서 따라간다. 너무 붙으면 그녀가 멈칫하지만 끝내 돌아보지 않는다.
+        {"t": "tail", "lead_m": 11.0, "speed": 0.8, "goal": ue(R2[-1]), "mirror_at": ue(mirror), "mirror_side": 1.0, "end_wait": 7.0, "key": "tail"},
+        {"t": "fade", "sec": 1.6, "hold": True},
+        {"t": "card", "lines": ["(시험판) 맑은 날 미행 — 끝", "", "다음 장면: 3장 비 그치기 전에(경주)"], "sec": 5.0},
+        {"t": "trial_report"},
+        {"t": "end"},
+    ],
+}
+
+out = {"version": 1, "chapters": [t2a, t2b]}
 dst = os.path.join(ROOT, "game10/trial/trial.json")
 json.dump(out, open(dst, "w"), ensure_ascii=False, indent=1)
 for c in out["chapters"]:
