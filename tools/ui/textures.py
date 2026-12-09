@@ -18,6 +18,10 @@ base += cv2.GaussianBlur(fib, (0, 0), 0.6) * 0.03
 col = np.array([0xE1, 0xED, 0xF2], np.float32) / 255   # BGR of #F2EDE1
 img = np.clip(col[None, None, :] * (1 + base[..., None]), 0, 1)
 cv2.imwrite(os.path.join(BG, 'paper.png'), (img * 255 + .5).astype(np.uint8))
+# 비치는 갱지(paper_a.png): 뒤 장면이 조금 비침(사용자 2026-12-09 「배경이 좀 더 보이게」). 알파 0.86 ± 0.03(섬유 결만큼)
+PAPER_A = float(os.environ.get('PAPER_A', '0.86'))
+alpha = np.clip(PAPER_A + base * 0.5, PAPER_A - 0.03, PAPER_A + 0.03)   # 얼룩지지 않게 아주 조금만 흔들림
+cv2.imwrite(os.path.join(BG, 'paper_a.png'), np.dstack([(img * 255 + .5).astype(np.uint8), (alpha * 255 + .5).astype(np.uint8)]))
 # 빨간 연필 동그라미: 시작과 끝이 겹쳐 지나가는 타원 두 바퀴 조금
 t = np.linspace(0, 2 * np.pi * 1.12, 140)
 pts = []

@@ -34,7 +34,7 @@ const { chromium } = require('playwright'); const path = require('path');
   for (const [a, f] of [['open', 'album_card.png'], ['w', 'album_card_2036.png'], ['corners', 'album_corners.png']])
     await shot('tools/ui/web/mock/chapters.html', '?asset=' + a, { x: 0, y: 0, width: 260, height: 300 }, f);
   // 갱지 결(설정 종이 바탕, 늘이지 않고 바둑판으로 깖)
-  require('fs').copyFileSync('tools/ui/web/_bg/paper.png', out + 'paper.png');
+  require('fs').copyFileSync('tools/ui/web/_bg/paper_a.png', out + 'paper.png')   // 비치는 갱지;
   // 빨간 연필 동그라미(고른 줄 뒤)
   await small('<img src="file://' + path.resolve('tools/ui/web/_bg/redcircle.svg') + '" style="width:256px;height:96px;display:block">', 256, 96, 'red_circle.png');
   // 패드·마우스 버튼 그림(흰색 64 — 코드에서 색 입힘): glyphs/<이름>.png

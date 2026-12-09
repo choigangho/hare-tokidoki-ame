@@ -74,6 +74,13 @@
 | 자막·언어 | 언어(한/日/En), 자막 크기(28/34/42), 자막 뒤 띠 | 〃 | HUD |
 | 걷기 영상 | 걷기 영상 모드(목표·키 안내·저장 표시 숨김), 자막 켬/끔 | 〃 | HUD |
 
+### 3-3b. 비치는 종이·실물 다듬기(2026-12-09 사용자 「배경이 좀 더 보이게, 더 고퀄」)
+
+- 종이(갱지)는 알파 0.86(± 섬유 결 0.03) — 뒤 장면(창 밖 마을·걷던 길)이 살짝 비침. `textures.py` 의 `PAPER_A` 로 조절, `paper_a.png` → Content/UI 의 종이 그림 전부.
+- 뒤 어둡게: 일시정지 0.35→0.18, 설정 0.4→0.2, 확인 쪽지 0.45→0.28. 흐림(시안 backdrop)도 14→6 px.
+- 시작 화면 종이: 가운데 접힌 자국 + 오른쪽 아래 모서리 들림 + 테이프 끝 찢김(riso.css `.folded`·`.curl`·`.tape`).
+- 아이콘 3차(`web/icon4.html`): 파랑 판 바탕 + 빨간 해 + 종이색 비닐우산(해 위는 분홍으로 비침). 선 그림 → 면, 32 px 에서도 읽힘.
+
 ### 3-4. 출시용 화면 — `AsaScreens.{h,cpp}`, 시안 `mock/confirm.jpg`·`chapters.jpg`·`loading.jpg`·`credits.jpg`
 
 - **키 안내는 장치 따라 바뀜**(`FAsaInput`): 마지막으로 만진 게 패드면 패드 그림(`Content/UI/glyphs/*.png`, 흰색 64 px 28개, 상표 로고 없이 글자·도형만), 키보드·마우스면 글자 키캡. 모든 화면의 `AsaKeyHint(EAsaAction, 설명, 색)` 하나로. 패드 모양은 설정에서 A·B·X·Y(덱 포함) / ✕·○·□·△.
@@ -115,6 +122,8 @@
 - **근평면**: 눈앞 1~9 cm 에 메시가 오므로 `r.SetNearClipPlane 2`(DefaultEngine.ini `[/Script/Engine.Engine] NearClipPlane=2.0`) 권함. 리그는 파인더가 다 덮이면(FinderA > 0.98) 메시를 숨김.
 
 `Content/UI/` 그림(다시 만들기: `node tools/ui/render_ui_png.js`): `logo_ko_ink.png`·`logo_ko_white.png`(Slate 787×230), `title_sheet.png`(820×1020), `pause_page.png`(780×1080), `paper.png`(타일), `red_circle.png`(256×96, 9칸 아님 — 글자 폭에 맞춰 늘임), `key_frame.png`, `save_umbrella.png`, `viewfinder_mask.png`(textures.py), `shots/overlay_<칸>.png`(구도 스케치, 맥에서 정답 장면 찍은 뒤). (1차의 `title_mist.png`·`pause_panel.png` 는 지움.)
+
+- **카메라 3차(고퀄)**: 노멀·거칠기 맵(가죽 알갱이·칠 벗겨진 턱·긁힘·은색 헤어라인), 렌즈 앞 이름 고리 글자(「1:1.8 f=50mm Ø52 No.418067」, 지어낸 렌즈 이름)와 렌즈 속(안쪽 알 테·육각 조리개)이 반투명 코팅 너머로 보임, 나사 9개, 이름판 자리에 검은 천 테이프(상표를 가린 학교 비품), 뒷뚜껑에 라벨 「写真部 備品 No.2」. `docs/ui/camera/model.jpg`.
 
 ### 4-2. 퀵셀(Fab)로 실물감 올리기 — 받을 목록(사용자 2026-12-09 「퀵셀을 적극적으로」)
 

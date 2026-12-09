@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="riso.css">
+<style>html,body{margin:0;background:transparent;width:1024px;height:1024px}
+#ic{position:relative;width:1024px;height:1024px;overflow:hidden;border-radius:224px;background:#EFE8D8}
+.l{position:absolute;inset:0}
+#ic::after{content:'';position:absolute;inset:0;background:url(_bg/paper.png) 0 0/1024px;mix-blend-mode:multiply;opacity:.55;pointer-events:none}
+</style></head><body>
+<!-- 아이콘 4: 파랑 판을 통째로 깔고(비 오는 하늘) 해는 빨강, 투명 비닐우산은 종이색으로 파냄.
+     우산이 해를 지나는 곳은 비닐 너머로 해가 비쳐 옅은 분홍. 32 px 에서도 파랑 네모 + 빨간 해 + 흰 우산으로 읽힘. ?square -->
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- 큰 면용 잔 잉크 결: 아주 잔 반점(잉크 안 묻은 점)만 + 넓은 농도 흔들림 ±5 % -->
+  <filter id="ink" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="7" result="f"/>
+    <feColorMatrix in="f" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -10 6.9" result="speck"/>
+    <feComposite in="SourceGraphic" in2="speck" operator="in" result="a"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="2" seed="3" result="lo"/>
+    <feColorMatrix in="lo" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .22 .82" result="dens"/>
+    <feComposite in="a" in2="dens" operator="in"/>
+  </filter>
+</defs></svg>
+<div id="ic">
+  <svg class="l" viewBox="0 0 1024 1024">
+    <defs>
+      <path id="can" d="M170 610 C 186 420, 356 292, 572 288 C 788 292, 958 420, 974 610 Q 928 584 876 600 Q 820 576 758 598 Q 694 574 628 596 Q 572 578 516 596 Q 450 574 386 598 Q 324 576 268 600 Q 216 584 170 610 Z"/>
+      <clipPath id="canC"><use href="#can"/></clipPath>
+      <clipPath id="sunC"><circle cx="372" cy="418" r="232"/></clipPath>
+    </defs>
+    <g style="filter:url(#ink)"><rect width="1024" height="1024" fill="#2F4E9C"/></g>
+    <g style="filter:url(#ink)"><circle cx="372" cy="418" r="232" fill="#E0503C"/></g>
+    <!-- 비닐: 바탕(파랑) 위는 옅은 종이색, 해 위는 분홍 -->
+    <g clip-path="url(#canC)" style="filter:url(#ink)">
+      <rect x="0" y="0" width="1024" height="1024" fill="#EFE8D8" opacity=".30"/>
+      <g clip-path="url(#sunC)"><rect x="0" y="0" width="1024" height="1024" fill="#F6C9B8" opacity=".55"/></g>
+      <g fill="none" stroke="#EFE8D8" stroke-width="10" stroke-linecap="round" opacity=".9">
+        <path d="M572 288 C 430 352, 310 466, 268 600"/><path d="M572 288 C 488 372, 414 482, 386 598"/>
+        <path d="M572 288 C 552 392, 526 500, 516 596"/><path d="M572 288 C 596 392, 618 500, 628 596"/>
+        <path d="M572 288 C 658 372, 730 482, 758 598"/><path d="M572 288 C 716 352, 834 466, 876 600"/>
+      </g>
+    </g>
+    <g style="filter:url(#ink)" fill="none" stroke="#EFE8D8" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#can" stroke-width="15"/>
+      <path d="M572 598 L 572 826 C 572 898, 484 902, 478 842" stroke-width="34"/>
+      <line x1="572" y1="246" x2="572" y2="292" stroke-width="22"/>
+    </g>
+    <!-- 빗금 -->
+    <g style="filter:url(#ink)" stroke="#EFE8D8" stroke-width="22" stroke-linecap="round" opacity=".85">
+      <line x1="176" y1="738" x2="152" y2="826"/><line x1="282" y1="824" x2="262" y2="896"/><line x1="856" y1="142" x2="836" y2="214"/>
+      <line x1="800" y1="760" x2="784" y2="820"/>
+    </g>
+  </svg>
+</div>
+<script src="riso.js"></script>
+<script>if(location.search.includes('square'))document.getElementById('ic').style.borderRadius='0'</script>
+</body></html>

@@ -82,7 +82,9 @@ def tex_leather(n=512):
     a = 0.055 + 0.05 * bump + 0.015 * noise(n, n, 2, 3)
     # 손때(가운데 아래쪽이 더 반질하고 옅음)
     rgb = np.stack([a, a * 0.98, a * 0.95], -1)
-    return Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+    im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+    im.info["h"] = bump + 0.15 * noise(n, n, 1, 5)      # 알갱이 높이(노멀 맵)
+    return im
 
 
 def worn(w, h, seed, base=(0.035, 0.035, 0.037), edge=0.10, amount=1.0, scratches=30, u_edges=None):
@@ -103,10 +105,20 @@ def worn(w, h, seed, base=(0.035, 0.035, 0.037), edge=0.10, amount=1.0, scratche
     rgb = rgb + thin[..., None] * np.array([0.05, 0.04, 0.03], np.float32)
     rgb = np.where(wear[..., None], brass, rgb)
     im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
-    dr = ImageDraw.Draw(im); rng = np.random.default_rng(seed + 9)
-    for _ in range(scratches):   # 가는 긁힘(밝은 회색)
+    hm = Image.new("L", (w, h), 128)
+    dr = ImageDraw.Draw(im); dh = ImageDraw.Draw(hm); rng = np.random.default_rng(seed + 9)
+    for _ in range(scratches):   # 가는 긁힘(밝은 회색 + 살짝 파임)
         x, y = rng.random() * w, rng.random() * h; L = 8 + rng.random() * 40; a = rng.random() * math.pi
-        dr.line([(x, y), (x + L * math.cos(a), y + L * math.sin(a) * 0.3)], fill=(70, 68, 64), width=1)
+        seg = [(x, y), (x + L * math.cos(a), y + L * math.sin(a) * 0.3)]
+        dr.line(seg, fill=(70, 68, 64), width=1); dh.line(seg, fill=96, width=1)
+    # 높이: 칠 벗겨진 자리는 칠 두께만큼 낮음(가장자리가 또렷), 칠 면은 아주 잔 귤껍질
+    hgt = np.asarray(hm, np.float32) / 255 - 0.5
+    hgt += -0.9 * np.asarray(Image.fromarray((wear * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    hgt += 0.08 * noise(h, w, 1.5, seed + 4)
+    im.info["h"] = hgt
+    # 거칠기(곱): 손이 닿아 닳은 칠은 반질(0.7), 드러난 놋쇠는 조금 거침(1.1)
+    rm = 1.0 - 0.3 * np.clip(thin, 0, 1) + 0.1 * wear
+    im.info["r"] = rm
     return im
 
 
@@ -200,6 +212,115 @@ def tex_chamber(w=512, h=256):
     return im
 
 
+
+# ───────────────────────── 노멀·거칠기 맵(glb 에 덧붙임) ─────────────────────────
+NMAP, RMAP = {}, {}      # 재질 이름 → (노멀 그림, 세기) / 거칠기 그림(G 채널 = 곱)
+
+
+def h2n(hgt, strength):
+    """높이(타일) → 접선 공간 노멀(glTF: +X 오른쪽, +Y 위 = 그림 위쪽)."""
+    dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.5 * strength
+    dup = (np.roll(hgt, 1, 0) - np.roll(hgt, -1, 0)) * 0.5 * strength
+    n = np.stack([-dx, -dup, np.ones_like(hgt)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8))
+
+
+def reg_maps(name, tex, strength, scale=1.0):
+    """tex.info 에 있는 높이·거칠기로 그 재질 맵을 등록(한 번만)."""
+    if name in NMAP or tex is None: return
+    if "h" in tex.info: NMAP[name] = (h2n(tex.info["h"], strength), scale)
+    if "r" in tex.info:
+        r = np.clip(tex.info["r"], 0, 1); g = (r * 255 + 0.5).astype(np.uint8)
+        RMAP[name] = Image.fromarray(np.stack([np.full_like(g, 255), g, np.zeros_like(g)], -1))
+
+
+def add_maps(path):
+    """props_lib 이 쓴 glb 에 normalTexture·metallicRoughnessTexture 를 덧붙임(props_lib 은 소품 스레드 것이라 안 고침)."""
+    import io, struct
+    raw = open(path, "rb").read()
+    jl = struct.unpack_from("<I", raw, 12)[0]; J = json.loads(raw[20:20 + jl]); bin_ = bytearray(raw[20 + jl + 8:])
+    hit = [m for m in J.get("materials", []) if m["name"] in NMAP or m["name"] in RMAP]
+    if not hit: return
+    J.setdefault("images", []); J.setdefault("textures", [])
+    J.setdefault("samplers", [dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)])
+
+    def push(img, nm):
+        b = io.BytesIO(); img.save(b, "PNG"); d = b.getvalue()
+        while len(bin_) % 4: bin_.append(0)
+        J["bufferViews"].append(dict(buffer=0, byteOffset=len(bin_), byteLength=len(d))); bin_.extend(d)
+        J["images"].append(dict(bufferView=len(J["bufferViews"]) - 1, mimeType="image/png", name=nm))
+        J["textures"].append(dict(source=len(J["images"]) - 1, sampler=0)); return len(J["textures"]) - 1
+    for m in hit:
+        if m["name"] in NMAP:
+            img, sc = NMAP[m["name"]]; m["normalTexture"] = dict(index=push(img, m["name"] + "_N"), scale=sc)
+        if m["name"] in RMAP:
+            m["pbrMetallicRoughness"]["metallicRoughnessTexture"] = dict(index=push(RMAP[m["name"]], m["name"] + "_R"))
+    while len(bin_) % 4: bin_.append(0)
+    J["buffers"][0]["byteLength"] = len(bin_)
+    js = json.dumps(J, ensure_ascii=False).encode("utf8"); js += b" " * ((-len(js)) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
+        f.write(struct.pack("<II", len(bin_), 0x004E4942)); f.write(bytes(bin_))
+
+
+def tex_brushed(w=512, h=512, seed=21):
+    """헤어라인(가는 가로 결) — 은색 쇠 노멀용 높이만."""
+    rng = np.random.default_rng(seed)
+    a = rng.normal(0, 1, (h, 1)).astype(np.float32) * np.ones((1, w), np.float32)
+    a += 0.3 * rng.normal(0, 1, (h, w)).astype(np.float32)
+    im = Image.new("RGB", (8, 8), (255, 255, 255)); im.info["h"] = np.asarray(Image.fromarray(((a - a.min()) / (np.ptp(a) + 1e-6) * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(1)), np.float32) / 255
+    return im
+
+
+def tex_ring_text(text, n=1024, r_txt=0.89, size=34, seed=3):
+    """렌즈 앞 이름 고리(평면 원판 UV): 가운데는 렌즈 속(검정 + 안쪽 알 테 + 육각 조리개), 바깥 띠에 새긴 글자."""
+    im = Image.new("RGB", (n, n), (8, 8, 9)); dr = ImageDraw.Draw(im); c = n / 2
+    for k in range(60):                                            # 렌즈 속: 가운데로 갈수록 깊고 검게, 안쪽 알 테(호박색 반사)
+        r = c * 0.78 * (1 - k / 60); v = int(6 + 10 * (k / 60) ** 3)
+        dr.ellipse([c - r, c - r, c + r, c + r], fill=(v, v, v + 2))
+    for r, col in ((0.62, (70, 52, 26)), (0.60, (24, 20, 14)), (0.45, (40, 46, 60))):
+        rr = c * r; dr.ellipse([c - rr, c - rr, c + rr, c + rr], outline=col, width=3)
+    hexr = c * 0.30; pts = [(c + hexr * math.cos(math.radians(30 + 60 * k)), c + hexr * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+    dr.polygon(pts, fill=(4, 4, 5), outline=(46, 46, 50))
+    rr = c * 0.80; dr.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(120, 120, 118), width=2)     # 앞알 누름 고리
+    f = font(size); ang = -150.0
+    for ch in text:                                                # 글자를 원 따라 한 자씩(위쪽에서 시계 방향)
+        if ch == " ": ang += 3.2; continue
+        g = Image.new("L", (size * 2, size * 2), 0); ImageDraw.Draw(g).text((size * 0.5, size * 0.3), ch, font=f, fill=255)
+        bb = g.getbbox() or (0, 0, 1, 1); g = g.crop(bb); cw = g.size[0]
+        step = math.degrees(cw / (c * r_txt)) + 1.0; a = math.radians(ang + step / 2)
+        g = g.rotate(-(ang + step / 2) - 90, expand=True, resample=Image.BICUBIC)
+        x = c + c * r_txt * math.cos(a) - g.size[0] / 2; y = c + c * r_txt * math.sin(a) - g.size[1] / 2
+        im.paste((222, 220, 212), (int(x), int(y)), g); ang += step
+    return im
+
+
+def tex_tape(w=512, h=128, seed=8):
+    """이름판 자리에 붙인 검은 천 테이프(상표 가림): 무광 + 천 결 + 찢은 양끝 + 한 귀퉁이 들뜸(밝게)."""
+    rng = np.random.default_rng(seed)
+    a = 0.055 + 0.012 * noise(h, w, 0.6, seed)
+    yy, xx = np.mgrid[0:h, 0:w]
+    a += 0.008 * ((xx % 6 < 3) ^ (yy % 6 < 3))                    # 천 결
+    a[(xx > w - 70) & (yy < 40)] += 0.05 * np.clip((xx[(xx > w - 70) & (yy < 40)] - (w - 70)) / 70, 0, 1)   # 들뜬 귀퉁이
+    rgba = np.zeros((h, w, 4), np.uint8); rgba[..., :3] = (np.clip(a, 0, 1) * 255)[..., None]; rgba[..., 3] = 255
+    for side in (0, 1):                                            # 찢은 끝
+        e = (np.cumsum(rng.normal(0, 1.4, h)) % 10 + 2).astype(int)
+        for y in range(h):
+            if side == 0: rgba[y, :e[y], 3] = 0
+            else: rgba[y, w - e[y]:, 3] = 0
+    im = Image.fromarray(rgba, "RGBA"); im.info["h"] = noise(h, w, 0.7, seed + 1) * 0.6
+    return im
+
+
+def tex_label(w=512, h=128):
+    """뒷뚜껑 이름표(라벨 프린터 흰 테이프): 「写真部 備品 No.2」 — 학교 비품이라는 표시."""
+    im = Image.new("RGB", (w, h), (236, 234, 226)); dr = ImageDraw.Draw(im)
+    dr.text((26, 26), "写真部  備品  No.2", font=font(62, True), fill=(26, 26, 28))
+    a = np.asarray(im, np.float32); a *= (0.94 + 0.06 * noise(h, w, 8, 12))[..., None]
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); out.info["h"] = noise(h, w, 1, 13) * 0.2
+    return out
+
 # ───────────────────────── 모양 도구 ─────────────────────────
 def rrect_ring(w, d, r, n=6, cx=0.0, cy=0.0):
     """둥근 모서리 사각형 둘레 점(반시계, 위에서 봄)."""
@@ -273,20 +394,44 @@ def loft(p, mat, a, b, cap_b=None):
         p.add(cap_b, Vc, Fc, UVc)
 
 
+def screw(p, M, x, y, z, up=True, r=0.0013):
+    """일자 홈 나사 머리(지름 2.6 mm 안팎): 은색 납작 원통 + 검은 홈."""
+    s = 1 if up else -1
+    p.cyl(M["chrome_dull"], x, y, z, z + s * 0.00035, r, n=14, cap0=not up, cap1=up)
+    with p.at(x, y, z + s * 0.00036, yaw=(x * 9000 + y * 7000) % 180):
+        p.box(M["black_in"], -r * 0.85, r * 0.85, -0.00018, 0.00018, -0.00002, 0.00002)
+
+
 # ───────────────────────── 재질 ─────────────────────────
+_BRUSH = None
+_TEX = {}
+
+
+def _once(k, f):
+    if k not in _TEX: _TEX[k] = f()
+    return _TEX[k]
+
+
 def mats(p):
+    global _BRUSH
+    if _BRUSH is None: _BRUSH = tex_brushed()
     M = {}
-    M["paint"] = p.mat("CAM_paint_worn", "#ffffff", rough=0.45, metal=0.0, tex=worn(1024, 128, 3, edge=0.22, amount=0.9,
-                                                                                    u_edges=(0.0, 0.014, 0.106, 0.514, 0.606, 1.0)))   # 몸통 네 모서리(둘레 비율)
-    M["paint_top"] = p.mat("CAM_paint_top", "#ffffff", rough=0.42, metal=0.0, tex=tex_top())
+    M["paint"] = p.mat("CAM_paint_worn", "#ffffff", rough=0.45, metal=0.0, tex=_once("worn", lambda: worn(1024, 128, 3, edge=0.22, amount=0.9,
+                                                                                    u_edges=(0.0, 0.014, 0.106, 0.514, 0.606, 1.0))))   # 몸통 네 모서리(둘레 비율)
+    M["paint_top"] = p.mat("CAM_paint_top", "#ffffff", rough=0.42, metal=0.0, tex=_once("top", tex_top))
     M["paint_plain"] = p.mat("CAM_paint", "#0b0b0c", rough=0.5)
-    M["leather"] = p.mat("CAM_leatherette", "#ffffff", rough=0.75, tex=tex_leather())
+    M["leather"] = p.mat("CAM_leatherette", "#ffffff", rough=0.75, tex=_once("leather", tex_leather))
     M["chrome"] = p.mat("CAM_chrome", "#c9c9c6", rough=0.22, metal=0.85)
     M["chrome_dull"] = p.mat("CAM_chrome_satin", "#a9a9a5", rough=0.38, metal=0.8)
     M["rubber"] = p.mat("CAM_rubber", "#111112", rough=0.85)
     M["glass"] = p.mat("CAM_lens_coat", "#151321", rough=0.03, metal=0.75)
     M["glass_vf"] = p.mat("CAM_eyepiece_glass", "#0d1214", rough=0.04, metal=0.3)
     M["black_in"] = p.mat("CAM_inner_black", "#050506", rough=0.9)
+    # 노멀·거칠기(한 번만 만듦)
+    reg_maps("CAM_leatherette", p.mats["CAM_leatherette"]["tex"], 2.5)
+    reg_maps("CAM_paint_worn", p.mats["CAM_paint_worn"]["tex"], 1.2)
+    reg_maps("CAM_paint_top", p.mats["CAM_paint_top"]["tex"], 1.2)
+    reg_maps("CAM_chrome_satin", _BRUSH, 1.2)
     return M
 
 
@@ -353,6 +498,18 @@ def body(p):
     # 필름실(뒷면, 뒷뚜껑 아래 — 뚜껑 열면 보임)
     ch = p.mat("CAM_film_chamber", "#ffffff", rough=0.7, tex=tex_chamber())
     p.face(ch, (0.062, Y1 + 0.0009, ZL0 + 0.001), (-1, 0, 0), (0, 0, 1), 0.124, ZL1 - ZL0 - 0.002, fit=True)
+    # 나사(일자 홈): 윗판·바닥 — 작은 은점이 「만든 물건」 느낌을 줌
+    for (x, y) in ((0.031, -0.012), (0.031, 0.012), (-0.034, 0.013), (0.060, -0.012)):
+        screw(p, M, x, y, ZT, up=True, r=0.0013)
+    for (x, y) in ((-0.064, -0.010), (-0.064, 0.010), (0.064, -0.010), (0.064, 0.010), (0.030, 0.0)):
+        screw(p, M, x, y, ZB, up=False, r=0.0014)
+    # 이름판 자리에 붙인 검은 천 테이프(사진부가 상표를 가림) — 프리즘 앞 비탈면
+    sl = np.array([0.0, 0.007, 0.020]); sl /= np.linalg.norm(sl); nrm = np.array([0.0, -sl[2], sl[1]])
+    o = np.array([-0.0165, -0.0170, ZT + 0.0125]) + nrm * 0.0003 + sl * 0.0035
+    tape = p.mat("CAM_tape", "#ffffff", rough=0.9, tex=_once("tape", tex_tape), mask=True)
+    reg_maps("CAM_tape", tape and p.mats["CAM_tape"]["tex"], 4.0)
+    with p.at(0, 0, 0, yaw=0):
+        p.face(tape, tuple(o), (1, 0, 0), tuple(sl), 0.033, 0.0095, fit=True)
     # 렌즈(마운트에 고정된 부분: 조리개 링·피사계 심도 눈금·앞 경통·유리) — 초점 링은 따로
     lens(p, M)
     return p
@@ -371,8 +528,13 @@ def lens(p, M):
         p.lathe(dof, [(0.0262, 0.0105), (0.0262, 0.0140)], n=48, cap0=False, cap1=False)                   # 피사계 심도 눈금(은색)
         # 초점 링 자리 0.0140 ~ 0.0330 (SM_Cam_Focus)
         p.lathe(M["paint_plain"], [(0.0255, 0.0330), (0.0255, 0.0400), (0.0262, 0.0405), (0.0262, 0.0430), (0.0240, 0.0432)], n=48, cap0=False, cap1=False)
-        p.lathe(M["black_in"], [(0.0240, 0.0432), (0.0205, 0.0420), (0.0190, 0.0400)], n=48, cap0=False, cap1=False)   # 안쪽 홈(필터 나사)
-        p.lathe(M["glass"], [(0.0190, 0.0400), (0.0120, 0.0412), (0.0, 0.0416)], n=48, cap0=False, cap1=False)          # 앞알(볼록, 보라 코팅)
+        p.lathe(M["black_in"], [(0.0240, 0.0410), (0.0240, 0.0432)], n=48, cap0=False, cap1=False)                       # 필터 나사 안벽
+        ring = p.mat("CAM_lens_name_ring", "#ffffff", rough=0.55,
+                     tex=_once("ring", lambda: tex_ring_text("1:1.8   f=50mm   Ø52   No. 418067   KIRIGAOKA   ")))
+        p.disc(ring, 0, 0, 0.0410, 0.0240, n=64)                                                                           # 이름 고리 + 렌즈 속(그림)
+        p.lathe(M["chrome_dull"], [(0.0197, 0.0410), (0.0197, 0.0413), (0.0190, 0.0414)], n=48, cap0=False, cap1=False)   # 앞알 누름 고리
+        coat = p.mat("CAM_lens_coat", "#1b2a26", rough=0.02, metal=0.85, alpha=0.62)                                       # 앞알: 반투명 코팅(속이 비침)
+        p.lathe(coat, [(0.0190, 0.0413), (0.0150, 0.0422), (0.0090, 0.0428), (0.0, 0.0430)], n=48, cap0=False, cap1=False)
     return p
 
 
@@ -443,6 +605,11 @@ def part_door(p):
     p.box(M["chrome_dull"], -0.106, -0.064, 0.0016, 0.0022, 0.018, 0.044)
     memo = p.mat("CAM_memo_card", "#ffffff", rough=0.6, tex=tex_memo())
     p.face(memo, (-0.067, 0.00225, 0.020), (-1, 0, 0), (0, 0, 1), 0.036, 0.022, fit=True)   # 법선 (-1,0,0)×(0,0,1) = +y(밖)
+    # 비품 이름표(라벨 프린터 흰 테이프) — 경첩 쪽 위, 조금 비뚤게
+    lab = p.mat("CAM_label", "#ffffff", rough=0.5, tex=_once("label", tex_label))
+    reg_maps("CAM_label", p.mats["CAM_label"]["tex"], 2.0)
+    with p.at(-0.026, 0.00175, 0.041, roll=-2.5):
+        p.face(lab, (0.016, 0, -0.0042), (-1, 0, 0), (0, 0, 1), 0.032, 0.0080, fit=True)
     return p
 
 
@@ -478,7 +645,7 @@ def main():
     for name, (fn, at) in PARTS.items():
         p = Prop("SM_Cam_" + name); fn(p)
         path = os.path.join(OUT, "SM_Cam_%s.glb" % name)
-        nb = p.write_glb(path)
+        nb = p.write_glb(path); add_maps(path); nb = os.path.getsize(path)
         lo, hi = p.bounds()
         info[name] = dict(file=os.path.relpath(path, ROOT), at_m=[round(v, 5) for v in at], tris=int(p.tris()), kb=round(nb / 1024, 1),
                           size_m=[round(float(v), 4) for v in hi - lo])
