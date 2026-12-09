@@ -39,6 +39,8 @@
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 
 // ───────────────────────── 글꼴(한글·일본어: 엔진에 든 DroidSansFallback) ─────────────────────────
 static FSlateFontInfo AsaFont(int32 Size)
@@ -309,6 +311,18 @@ void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
 	Set(TEXT("r.Tonemapper.Quality"), Quality == 0 ? 1.f : 5.f);
 	Set(TEXT("r.Fog.InscatteringQuality"), Quality == 0 ? 0.f : 1.f);
 	RainDensity = Quality == 0 ? 0.45f : Quality == 1 ? 0.75f : 1.f;   // 빗줄기 수
+	// 내보낸 게임(디퍼드, tools/ue/play/engine_play.ini)에서만: 루멘 전역 조명·반사, 화면 반사, 그늘(AO)
+	static const IConsoleVariable* Fwd = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ForwardShading"));
+	if (Fwd && Fwd->GetInt() == 0)
+	{
+		Set(TEXT("r.DynamicGlobalIlluminationMethod"), Quality == 0 ? 0.f : 1.f);   // 가벼움: 루멘 끔
+		Set(TEXT("r.ReflectionMethod"), Quality == 2 ? 1.f : 2.f);                  // 높음: 루멘 반사(유리·물웅덩이), 보통: 화면 반사
+		Set(TEXT("r.Lumen.Reflections.Allow"), Quality == 2 ? 1.f : 0.f);
+		Set(TEXT("r.SSR.Quality"), Quality == 0 ? 1.f : 3.f);
+		Set(TEXT("r.AmbientOcclusionLevels"), Quality == 0 ? 0.f : -1.f);
+		Set(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"), Quality == 2 ? 16.f : 32.f);
+		Set(TEXT("r.AntiAliasingMethod"), Quality == 0 ? 1.f : 2.f);
+	}
 	UE_LOG(LogAsa, Display, TEXT("[asa] 화질 %d"), Quality);
 }
 
@@ -439,6 +453,7 @@ void AAsaDirector::StartChapter(int32 I)
 	TSharedPtr<FJsonObject> C = Chapters[I]->AsObject();
 	UE_LOG(LogAsa, Display, TEXT("[asa] 장 시작 %d %s"), I, *Str(C, TEXT("id")));
 	for (auto& KV : Figs) { KV.Value->SetActorHiddenInGame(true); FigMode[KV.Key] = EMode::Hidden; KV.Value->SetUmbrella(false); }
+	if (AAsaCharacter* Pl0 = Player()) Pl0->ShowHand(false);
 	bShioriRun = false; LeadStopI = -1; bGoto = false; GotoI = -1; bPendingStand = false;
 	Objective.Empty(); Prompt.Empty(); Hint.Empty(); bViewfinder = false; bNotebookOpen = false; bNotebookBack = false;
 	SubLeft = 0; PhoneLeft = 0; WarpPhase = 0;
@@ -487,11 +502,15 @@ void AAsaDirector::StartChapter(int32 I)
 				}
 	}
 
+	// 장 해가 2026(과거)면 필름 화면, 2036(현재)면 디지털. 장면표가 장/장면별로 "film" 을 주면 그걸 따름.
+	FilmAmt = Bool(C, TEXT("film"), (int32)Num(C, TEXT("era"), 2026) < 2030) ? 1.f : 0.f;
+
 	// 하늘·비
 	const FString SkyName = Str(C, TEXT("sky"));
 	if (const FAsaSky* S = Skies.Find(SkyName)) { SkyCur = SkyFrom = SkyTo = *S; SkyT = 1.f; LastWet = -1.f; }
 	ApplySky(SkyCur);
 	Rain = RainTo = RainFrom = Num(C, TEXT("rain"), 0.f); RainT = 1.f; bMute = false;
+	GroundWet = Rain > 0.05f ? 1.f : 0.f; Puddle = Rain > 0.05f ? FMath::Clamp(Rain * 1.2f, 0.f, 0.85f) : 0.f;      // 비 오는 장은 이미 젖은 채로 시작
 
 	// 노트(6장): 찍을 자리 목록
 	NoteTodo.Reset();
@@ -537,10 +556,18 @@ void AAsaDirector::ApplySky(const FAsaSky& S)
 	if (PPV)
 	{
 		FPostProcessSettings& P = PPV->Settings;
-		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(S.Sat, S.Sat, S.Sat, 1);
-		P.bOverride_ColorGain = true; P.ColorGain = FVector4(S.Tint.R, S.Tint.G, S.Tint.B, 1);
+		// 과거(2026) = 필름: 살짝 바랜 색·따뜻한 쪽·그레인·비네트·가장자리 색 번짐 / 현재(2036) = 깨끗한 디지털
+		const float Fm = FilmAmt;
+		const float Sat = S.Sat * (1.f - 0.18f * Fm);
+		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(Sat, Sat, Sat * (1.f - 0.08f * Fm), 1);
+		P.bOverride_ColorGain = true; P.ColorGain = FVector4(S.Tint.R * (1.f + 0.05f * Fm), S.Tint.G * (1.f + 0.015f * Fm), S.Tint.B * (1.f - 0.06f * Fm), 1);
+		P.bOverride_ColorOffset = true; P.ColorOffset = FVector4(0.012f * Fm, 0.010f * Fm, 0.006f * Fm, 0);        // 검정이 조금 뜸(바램)
+		P.bOverride_ColorContrast = true; { const float C = 1.f - 0.08f * Fm; P.ColorContrast = FVector4(C, C, C, 1); }
 		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -1.6f * S.Night;
-		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.35f;
+		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.25f + 0.35f * Fm;
+		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.38f * Fm;
+		P.bOverride_FilmGrainIntensityShadows = true; P.FilmGrainIntensityShadows = 0.6f * Fm;
+		P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = 0.9f * Fm;
 	}
 }
 
@@ -788,6 +815,16 @@ bool AAsaDirector::UpdateStep(float Dt)
 		}
 		return DevelopT >= DevelopSec;
 	}
+	if (T == TEXT("hand"))                 // 1인칭 손(교복 소매) 보이기/감추기
+	{
+		Pl->ShowHand(Bool(Step, TEXT("on"), true));
+		return StepT > Num(Step, TEXT("sec"), 0.f);
+	}
+	if (T == TEXT("film"))                 // 장 안에서 필름 ↔ 디지털(기억 장면 등)
+	{
+		FilmAmt = Bool(Step, TEXT("on"), true) ? 1.f : 0.f; LastWet = -1.f; ApplySky(SkyCur);
+		return true;
+	}
 	if (T == TEXT("cut"))
 	{
 		// 장면 자리 옮김: 암전 → 옮기고 → (굴이면 어둡게 둔 채) 돌아옴. 자리 이름을 잠깐 띄움.
@@ -937,6 +974,16 @@ void AAsaDirector::UpdateWeather(float Dt)
 	if (RainT < 1.f) { RainT = FMath::Min(1.f, RainT + Dt / RainSec); Rain = FMath::Lerp(RainFrom, RainTo, FMath::SmoothStep(0.f, 1.f, RainT)); }
 	const bool bSkyMove = SkyT < 1.f;
 	if (bSkyMove) { SkyT = FMath::Min(1.f, SkyT + Dt / SkySec); SkyCur = FAsaSky::Lerp(SkyFrom, SkyTo, FMath::SmoothStep(0.f, 1.f, SkyT)); }
+	// 땅 젖음(MPC_Weather → M_Wet): 빨리 젖고 천천히 마름, 웅덩이는 더 느리게(WET_v10.md 3절)
+	GroundWet = FMath::Clamp(GroundWet + (Rain > 0.05f ? Dt / 20.f : -Dt / 180.f), 0.f, 1.f);
+	Puddle = FMath::Clamp(Puddle + (Rain > 0.05f ? Dt / 60.f * Rain : -Dt / 400.f), 0.f, 0.85f);
+	if (!WeatherMPC) WeatherMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Asa/Rain/MPC_Weather.MPC_Weather"));
+	if (WeatherMPC)
+	{
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Rain"), bMute ? 0.f : Rain);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Wet"), GroundWet);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Puddle"), Puddle);
+	}
 	// 비가 오면 그만큼 하늘도 흐리게(장 하늘 → 비 하늘 쪽으로 섞음)
 	const float Wet = FMath::Clamp(Rain, 0.f, 1.f) * 0.6f;
 	if (bSkyMove || !FMath::IsNearlyEqual(Wet, LastWet, 0.002f))
