@@ -80,7 +80,7 @@
 
 일본식 **U자 측구(본체)**, 전봇대·커브미러·자판기(상표 문제로 원래 직접 만들기로 함), **일본 주택 외벽 모듈**(블록담은 2-4 Cinder Blocks Wall 로 일부 해결)(퀵셀 Urban Modular Building 은 유럽 도시풍 — 상점가 RC 건물 장식 정도만), 블록담 완성 모듈.
 ※ 웹 검색은 Fab 이 검색 페이지를 막아 두어 목록이 다 안 잡힘. **맥에서 런처로 한 번 더 훑을 키워드**(퀵셀 판매자로 거르기):
-`japanese park`, `japanese`, `stairs`, `steps`, `embankment`, `retaining`, `curb`, `drain`, `gutter`, `guardrail`, `railing`, `fence`, `wall kit`, `concrete barrier`, `pipe`, `manhole`, `utility`.
+`japanese park`, `sado`(퀵셀 일본 신사 스캔 묶음), `japanese`, `stairs`, `steps`, `embankment`, `retaining`, `curb`, `drain`, `gutter`, `guardrail`, `railing`, `fence`, `wall kit`, `concrete barrier`, `pipe`, `manhole`, `utility`.
 
 ### 2-4. 더 찾은 퀵셀(2차 검색, 2026-12-09)
 
@@ -104,6 +104,11 @@
 | 집 앞 우편함(郵便受け) | [Japanese Wooden Mailbox](https://www.fab.com/listings/db69621d-02cd-4b02-ad5a-46acd8c583ca)(0.2×0.47×0.61 m) · [다른 판](https://www.fab.com/listings/5eeffa0a-d5c4-4d03-a369-192a0455a135)(0.56 m) | 문기둥·현관 옆, 두 판 섞기 |
 | 처마 등·가게 앞 등 | [Japanese Wooden Lamp](https://www.fab.com/listings/24a4bf0f-e0ce-4481-ae62-3e2b226b8fff)(0.7×0.75×0.75 m) | 茶屋·옛 가게 앞 |
 | 벽 배전함·분전반 | [Electric Box](https://www.fab.com/listings/ba988202-afd9-4a98-94d0-4c4b7644b51f)(0.24×1.02×0.98 m) | 상점가 RC 건물 벽·학교 뒤. 글씨·로고 있으면 지움 |
+| 신사 참도·경내 깔돌(3D 판) | [Japanese Shrine Stone Floor](https://www.fab.com/listings/a79ac890-8596-4a0d-aaf7-e3152b836b59)(1.52×3.0×0.11 m) · [다른 판](https://www.fab.com/listings/a6f15499-d1c7-403a-9a6a-d71264b0ff26) · 퀵셀 [tmgnacudy](https://quixel.com/megascans/home?search=sado&assetId=tmgnacudy) | 퀵셀 사이트 `sado` 검색에 묶여 나옴(일본 신사 스캔 묶음). 참도 `ishidatami` 띠 대신 |
+| 돌기둥·문기둥(石柱·門柱) | [Japanese Stone Pillar](https://www.fab.com/listings/6a79d74d-61ea-4fec-aa5f-b67581d28ed2)(0.54×0.54×2.39 m) | 신사 경내 기둥, 옛집 돌 문기둥(낮춰서) |
+| 고마이누(狛犬) | Japanese Komainu Statue ([퀵셀](https://quixel.com/megascans/home?search=japan&assetId=ubrpddmfa)) | 신사 二の鳥居 앞 한 쌍 |
+| 돌담(다른 판) | Japanese Stone Wall ([퀵셀](https://quixel.com/megascans/home?search=sado&assetId=ubnnaghfa)) | 2-1 석축과 섞어 반복 줄이기 |
+| 옛 가게·집 나무 겉벽 | Traditional Japanese Wooden Facade ([퀵셀](https://quixel.com/megascans/home?search=sado&assetId=tmdmcgody)) · [Wooden Cladding](https://www.fab.com/listings/177c5524-5225-4389-884f-3fcb7a478840)(재질 2×2 m) | 3D 인지 재질인지 페이지에 안 나옴 → 런처에서 확인. 下見板 벽 재질 후보(맥 dress) |
 | 공사 잔해·잔가지 | Rubble Pack ([퀵셀](https://quixel.com/megascans/home?assetId=tj4mcccla)) · Tree Debris Pack ([퀵셀](https://quixel.com/megascans/home?assetId=vdqjfjhiw)) | 空き地·숲 바닥(fab_kits 에 보탤 것) |
 
 안 쓰기로 한 것: Urban Modular Building Wall/Trim/Gable(네오 르네상스 유럽풍 — 일본 동네와 안 맞음).
@@ -127,6 +132,7 @@
 | [Japanese Neighborhoods](https://www.fab.com/listings/f9195c50-b566-4a28-92e2-6427e302d87c)(KitBash3D) | 모델 161·재질 84 | **1,130만 삼각형**, 영화용 | ✕ 너무 무거움 | ○ | ![](https://media.fab.com/image_previews/gallery_images/acd1b76b-5e47-4a8d-9f74-d0efa9baecdb/19843e4c-10bf-4294-9fb4-68d34475a5bf.jpg) |
 | [MJH Modular Japanese Town House](https://www.fab.com/listings/71027e2a-1b95-41db-ba28-317b34c1e3cb)(Inu Games) | 町家(마치야) 모듈 10 cm 격자, 19채 예시 | 안 밝힘 | ○ | △ 에도~메이지 풍(우리는 쇼와) | ![](https://media.fab.com/image_previews/gallery_images/f206615b-d29e-4116-97d2-1a0d0a1d81c6/bd745521-390f-4f0e-a7cd-6048d4e64ec6.jpg) |
 | [Japan Street Modular Pack Lite: Narrow Alley](https://www.fab.com/listings/69d48703-ee8a-4d42-b873-5153708040c4)(AlleyBits) | **무료**, 좁은 골목 건물 22채 + 모듈 372 | 10.6만 삼각형 전체 | ◎ | ○ | ![](https://media.fab.com/image_previews/gallery_images/315904fb-d5a9-4477-bcfd-48ade6eca46e/aa198426-5e88-4847-a66f-a47b7db7f50e.jpg) |
+| [Japanese Building](https://www.fab.com/listings/4192074d-62af-423d-8ce7-5582bbaecb84)(Turtle) | 야나카(谷中) 실제 옛 목조 가게집 한 채 스캔풍, 4K 구운 텍스처 | 안 밝힘 | ○(한 채) | ○ 옛 상점길 모퉁이 한 채 | — |
 
 뺀 것: 스타일라이즈(만화풍) 팩 — SYNTHORA Japanese Street Props·House Collection, Low Poly Japanese Village Pack, Stylized Japanese Street. 에도 시대 마을 — Edo Factory Japanese Town, Feudal Japanese Houses.
 AlleyBits 무료 팩은 **유니티용**(UE 표시 없음) → 받은 뒤 FBX 를 꺼내 쓸 수 있는지 확인 필요.
