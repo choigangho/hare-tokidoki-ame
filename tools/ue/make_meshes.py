@@ -253,7 +253,7 @@ for s in FIN["surfaces"]:
 for P in D["paths"]:
     if P["src"] == "INF":
         ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04,
-               thick=0.0 if P.get("host") else 0.3, mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
+               thick=0.0 if P.get("host") else 0.6, mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
     elif P["kind"] in ("bridge",) and P["src"] == "SCH":
         ribbon(roads, "R_school_bridge", P["pts"], P["w"], lift=0.0, thick=0.35, mode="flat")
 # 비공식 길 오르막 발판(걷기 검사 2026-12-09): 땅을 덮은 띠가 35°보다 가파른 곳은 게임 캐릭터(오를 수 있는 비탈 50°·턱 0.48 m·
@@ -723,10 +723,45 @@ def _wall_portals(m, hi):
             a, b = Pn[max(i - 1, 0)], Pn[min(j + 1, len(Pn) - 1)]
             d = b - a; L = float(np.linalg.norm(d)) or 1e-6; t = d / L; o = np.array([t[1], -t[0]]) * hi * 0.15   # 낮은 쪽(벽면 앞)
             ceil = float(Bn[i:j + 1].min()); floor_ = float(Bo[i:j + 1].min()) + 0.3
-            for e in (a, b):          # 기둥
-                box_q(m, "W_portal", e - t * 0.2 + o, e + t * 0.2 + o, 0.3, ceil + 0.35, floor_ - 0.2)
+            mid = (a + b) / 2
+            if any(np.hypot(*(np.asarray(pt["at"], float) - mid)) < 2.5 for tn in D.get("tunnels", []) for pt in tn["portals"]):
+                i = j + 1; continue    # 굴 자체 坑門(grade 의 portals)이 이미 있음
+            td = None; bd = 1e9
+            for Q, _, _ in _TUNQ:
+                for qa, qb in zip(Q, Q[1:]):
+                    q = _cp(mid, qa[:2], qb[:2]); dd = float(np.hypot(*(mid - q)))
+                    if dd < bd: bd = dd; td = (qb[:2] - qa[:2]) / (np.linalg.norm(qb[:2] - qa[:2]) or 1)
+            if td is None or abs(float(td @ t)) > 0.6:
+                i = j + 1; continue    # 벽이 굴과 나란히 달림 = 벽면 구멍이 아님 → 테두리 없음
+            for e, sg in ((a, -1), (b, 1)):          # 기둥(구멍 바깥쪽으로 0.2 m 물림)
+                box_q(m, "W_portal", e + t * sg * 0.0 + o, e + t * sg * 0.4 + o, 0.3, ceil + 0.35, floor_ - 0.2)
             box_q(m, "W_portal", a - t * 0.2 + o, b + t * 0.2 + o, 0.3, ceil + 0.35, ceil - 0.05)   # 상인방
             i = j + 1
+def _fence_pieces(P, top, half=0.45):
+    """옹벽 위 난간을 기어오르는 자리(climbs) ±half 에서 끊은 조각들(3D)."""
+    pts = [(float(p[0]), float(p[1]), float(t_)) for p, t_ in zip(P, top)]
+    cuts = [c for c in CL_AT if min(float(np.hypot(*(c - _cp(c, P[k], P[k + 1])))) for k in range(len(P) - 1)) < 0.6]
+    if not cuts: return [pts]
+    Pp = np.asarray(pts, float); arc = [0.0]
+    for a, b in zip(Pp, Pp[1:]): arc.append(arc[-1] + float(np.hypot(*(b[:2] - a[:2]))))
+    def proj(c):
+        best = (1e9, 0.0)
+        for k in range(len(Pp) - 1):
+            q = _cp(c, Pp[k, :2], Pp[k + 1, :2]); d = float(np.hypot(*(c - q)))
+            if d < best[0]: best = (d, arc[k] + float(np.hypot(*(q - Pp[k, :2]))))
+        return best[1]
+    def at(s_):
+        k = max(0, min(len(Pp) - 2, int(np.searchsorted(arc, s_)) - 1)); f = (s_ - arc[k]) / max(arc[k + 1] - arc[k], 1e-9)
+        return tuple(float(v) for v in Pp[k] + (Pp[k + 1] - Pp[k]) * min(1.0, max(0.0, f)))
+    gaps = sorted((proj(c) - half, proj(c) + half) for c in cuts)
+    out, cur = [], 0.0
+    for g0, g1 in gaps + [(arc[-1], arc[-1])]:
+        if g0 > cur + 0.6:
+            out.append([at(cur)] + [tuple(Pp[k]) for k in range(len(Pp)) if cur < arc[k] < g0] + [at(g0)])
+        cur = max(cur, g1)
+    return out
+def _cp(c, a, b):
+    ab = b - a; L2 = float(ab @ ab) or 1e-9; t = min(1.0, max(0.0, float((c - a) @ ab) / L2)); return a + ab * t
 def retaining_wall(m, w):
     """옹벽: 벽면(낮은 쪽을 봄)·갓돌 윗면·양 끝 마구리를 이음매 없는 띠로. 휜 벽(curved)은 grade.smooth_line 으로 이미 곡선."""
     P = np.asarray(w["pts"], float); top = np.asarray(w["top"], float); botv = np.asarray(w["bot"], float) - 0.3
@@ -748,7 +783,9 @@ def retaining_wall(m, w):
         qo(m, mat, Q(F[k], botv[k]), Q(Bk[k], botv[k]), Q(Bk[k], top[k]), Q(F[k], top[k]), np.array([tt[0], tt[1], 0.0]))
     # 벽 위: 떨어지는 쪽(성토)·1 m 넘으면 난간, 낮으면 블록 한 켜
     if w["cap"] == "fence":
-        RAILQ.append(["draw", w.get("rail") or "pipe_galv", [(p[0], p[1], t_) for p, t_ in zip(P, top)], None, w["hi"]])
+        # 기어오르는 자리(climbs: 사다리·디딤돌)는 난간을 0.9 m 끊음 — 사다리가 난간을 뚫고 올라가지 않게
+        for piece in _fence_pieces(P, top):
+            RAILQ.append(["draw", w.get("rail") or "pipe_galv", piece, None, w["hi"]])
     # 물빼기 구멍(水抜き穴): 벽면 아래쪽에 고르게, 구멍 밑으로 물때 자국
     nh = int(w.get("drain_holes") or 0)
     if nh > 0:
@@ -764,7 +801,8 @@ def retaining_wall(m, w):
             box_q(m, "W_weep", c - t * 0.045 - o * 0.02, c + t * 0.045 - o * 0.02, 0.09, zh + 0.045, zh - 0.045)       # 관 끝(조금 나옴)
             box_q(m, "W_stain", c - t * 0.07 - o * 0.004, c + t * 0.07 - o * 0.004, 0.006, zh - 0.04, zb)            # 물때
     elif w["cap"] == "block":
-        wall(m, "W_block_wall", [(p[0], p[1], t_) for p, t_ in zip(P, top)], 0.4, t=0.15, base=None)
+        for piece in _fence_pieces(P, top):        # 기어오르는 자리는 블록 한 켜도 끊음
+            wall(m, "W_block_wall", piece, 0.4, t=0.15, base=None)
 for rr in ROOF_RAILS: pipe_rail(wm, "X_pipe_galv", rr, 1.0, gap=1.5)
 for i, w in enumerate(D.get("retaining", [])):
     if i in G.dissolved: continue          # 짧은 잔여 토막 → 비탈로 풂(grade.dissolve_wall)
@@ -804,7 +842,7 @@ for tn in D.get("tunnels", []):
             for i_ in range(nseg):
                 p0 = a + (b - a) * i_ / nseg; p1 = a + (b - a) * (i_ + 1) / nseg; mid = (p0 + p1) / 2
                 if _tn_open(mid[:2] + o, mid[2], tn): continue
-                box_q(wm, "W_tunnel", p0[:2] + o, p1[:2] + o, 0.3, max(p0[2], p1[2]) + clr, min(p0[2], p1[2]) - 0.2)
+                box_q(wm, "W_tunnel", p0[:2] + o, p1[:2] + o, 0.3, z1 + clr, z0 - 0.2)          # 천장 판(z1+clr)까지 틈 없이
         box_q(wm, "W_tunnel", a[:2], b[:2], w + 0.6, z1 + clr + 0.3, z1 + clr)             # 천장 판
         # 바닥: 기울면 계단(한 단 16.5 cm)·완만하면 경사판. (걷기 검사 2026-12-09: 높은 끝 높이의 평판이라 낮은 쪽에 0.7 m 턱이 생겼음)
         if z1 - z0 < 0.25: ribbon(wm, "W_tunnel_floor", [a, b], w, lift=0.02, thick=0.2)
@@ -1065,7 +1103,9 @@ for i, w in enumerate(D.get("retaining", [])):
     if not near_play([q[0] for q in P], [q[1] for q in P]).any(): continue
     SPL.append(dict(kind="wall_" + w["kind"], curved=bool(w.get("curved")), face_hi=w["hi"], h_cm=round(w["h"] * 100),
                     pts=[ue(q, b_) for q, b_ in zip(P, w["bot"])], top=[round(t * 100, 1) for t in w["top"]]))
-    if w["cap"] == "fence": SPL.append(dict(kind="rail_" + (w.get("rail") or "pipe_galv"), curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
+    if w["cap"] == "fence":
+        for piece in _fence_pieces(np.asarray(P, float), np.asarray(w["top"], float)):
+            SPL.append(dict(kind="rail_" + (w.get("rail") or "pipe_galv"), curved=bool(w.get("curved")), pts=[ue(q, q[2]) for q in piece]))
     elif w["cap"] == "block": SPL.append(dict(kind="block_fence", curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
 for g in D.get("guards", []):
     SPL.append(dict(kind="rail_" + (g.get("rail") or "pipe_galv") if g["kind"] == "rail" else "dodome_block", curved=False, pts=[ue(q, q[2]) for q in g["pts"]]))
