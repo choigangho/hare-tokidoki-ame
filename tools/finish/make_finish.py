@@ -71,6 +71,11 @@ ZONES = {
         poly="auto", auto_r=3.2,
         paths={"PLAZA": (0.0, 99.0), "SP": (0.0, 99.0), "SHOP": (0.0, 8.7), "L5S": (0.0, 99.0), "L5": (0.0, 99.0), "L12": (93.0, 110.0)},
     ),
+    "SA": dict(
+        note="2장 c2_08 목욕탕(朝霧湯) 뒷계단: 동쪽 벽 따라 바깥 콘크리트 계단(꺾이는 곳 층계참) + 개울길 LC x134~150 + 擁壁 위 +6 골목 L6 입구",
+        poly="auto", auto_r=2.6,
+        paths={"SA_ura": (0.0, 99.0), "LC": (22.0, 38.5), "L6": (0.0, 13.0)},
+    ),
 }
 
 SINK = 0.25            # 돌·연석 박는 깊이
@@ -591,6 +596,15 @@ class Zone:
             if P["pts"][0][2] < P["pts"][-1][2]: sd = -sd     # edges L·R 은 길 pts 순서 기준(아래→위면 Ln 과 같은 방향)
             o_r = -sd * (hw + 0.1)                  # SANDO: edges 의 L·R 은 위→아래 순서 기준, Ln 은 아래→위라 반대
             ya_, yb_ = y0 + 0.25, y_end - 0.05
+            lo3 = np.asarray(Ln.uv(y0, 0.0, z0), float)      # 아래 끝에 옆에서 붙는 길(옆문 등)이 있으면 손잡이를 그 폭만큼 늦게 시작
+            t_lo = np.asarray(Ln.uv(y0 + 0.5, 0.0, z0), float)[:2] - lo3[:2]; t_lo /= max(np.linalg.norm(t_lo), 1e-6)
+            for Q in s.W["paths"]:
+                if Q["id"].split("#")[0] == bid: continue
+                for qe, qn in ((Q["pts"][0], Q["pts"][1]), (Q["pts"][-1], Q["pts"][-2])):
+                    qe = np.asarray(qe, float); dq = qe[:2] - np.asarray(qn, float)[:2]
+                    if np.linalg.norm(qe[:2] - lo3[:2]) < 1.0 and abs(qe[2] - z0) < 0.6 and np.linalg.norm(dq) > 1e-6 \
+                            and abs(dq @ t_lo) / np.linalg.norm(dq) < 0.5:
+                        ya_ = max(ya_, y0 + float(Q["w"]) / 2 + 0.35)
             nose = lambda y: z0 + (y - y0) / (y_end - y0) * (z_end - z0) + rise * 0.5
             ys_ = np.linspace(ya_, yb_, max(2, int((yb_ - ya_) / 1.5) + 1))
             for y in ys_:
