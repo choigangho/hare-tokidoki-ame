@@ -1,32 +1,39 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css"><link rel="stylesheet" href="../riso.css">
 <style>body{background-image:url(../_bg/game_2026.png)}
-.sheet{position:absolute;left:120px;right:120px;top:110px;bottom:110px;color:#F3F1EC}
-.tabs{display:flex;gap:46px;font-size:26px;letter-spacing:.08em;border-bottom:1px solid rgba(243,241,236,.18);padding-bottom:20px}
-.tabs .t{opacity:.5;position:relative}.tabs .t.on{opacity:1}
-.tabs .t.on::after{content:'';position:absolute;left:0;right:0;bottom:-21px;height:2px;background:var(--amber)}
-.rows{margin-top:40px;width:1060px;display:flex;flex-direction:column}
-.row{display:flex;justify-content:space-between;align-items:center;height:66px;font-family:var(--sans);font-size:21px;letter-spacing:.04em;padding:0 22px;border-radius:4px}
-.row.on{background:rgba(243,241,236,.08)}
-.row .v{display:flex;align-items:center;gap:22px;font-weight:500}
-.row .v .a{opacity:.45;font-size:16px}
-.bar{width:280px;height:3px;background:rgba(243,241,236,.22);position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;background:#F3F1EC}
-.bar b{position:absolute;top:-6px;width:3px;height:15px;background:#F3F1EC}
-.note{position:absolute;left:1260px;top:150px;width:420px;font-family:var(--sans);font-size:17px;line-height:1.75;opacity:.72}
+.form{position:absolute;left:110px;right:110px;top:110px;height:770px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.tabs{position:absolute;left:0;top:-46px;display:flex;gap:6px}
+.tab{padding:12px 30px 16px;font-family:var(--serif);font-size:24px;color:var(--blue);background:#E4DDCC;border-radius:10px 10px 0 0;letter-spacing:.06em}
+.tab.on{background:var(--paper2);background-image:url(../_bg/paper.png)}
+.tab span{filter:url(#riso);display:inline-block}
+.rows{position:absolute;left:80px;top:70px;width:1040px;display:flex;flex-direction:column}
+.row{display:flex;align-items:baseline;height:76px;font-family:var(--serif);font-size:25px;color:var(--blue)}
+.row .k{filter:url(#riso)}
+.row .dots{flex:1;margin:0 18px;border-bottom:2.5px dotted rgba(47,78,156,.5);transform:translateY(-6px)}
+.row .v{font-family:var(--sans);font-weight:500;font-size:22px;position:relative;filter:url(#riso)}
+.row .ch{display:flex;gap:26px;font-family:var(--sans);font-size:21px}
+.row .ch span{position:relative;opacity:.6}.row .ch span.sel{opacity:1}
+.slider{width:300px;height:3px;background:rgba(47,78,156,.35);position:relative;top:-6px}
+.slider i{position:absolute;top:-12px;width:4px;height:27px;background:var(--red);transform:rotate(8deg);mix-blend-mode:multiply}
+.note{position:absolute;left:1220px;top:90px;width:420px;font-family:var(--hand);font-size:31px;line-height:1.45;color:var(--pencil);transform:rotate(-1.5deg)}
+.sel-row{position:relative}
+.sel-row::before{content:'';position:absolute;left:-46px;top:30px;width:26px;height:4px;background:var(--red);mix-blend-mode:multiply;transform:rotate(-4deg)}
 </style></head><body>
-<div class="layer blurdim" style="background:rgba(16,19,22,.74)"></div>
-<div class="sheet">
-  <div class="tabs"><div class="t on">화면</div><div class="t">소리</div><div class="t">조작</div><div class="t">자막·언어</div><div class="t">걷기 영상</div></div>
+<div class="layer blurdim" style="background:rgba(20,24,28,.4)"></div>
+<!-- 설정 2: 학교 프린트(신청서) 같은 종이. 탭 = 색인 띠, 항목은 점선, 고른 값엔 빨간 동그라미, 옆에 연필 메모 -->
+<div class="form paper">
+  <div class="tabs"><div class="tab on"><span class="ink">화면</span></div><div class="tab"><span class="ink">소리</span></div><div class="tab"><span class="ink">조작</span></div><div class="tab"><span class="ink">자막·언어</span></div><div class="tab"><span class="ink">걷기 영상</span></div></div>
   <div class="rows">
-    <div class="row on"><span>화질</span><span class="v"><span class="a">◀</span>높음<span class="a">▶</span></span></div>
-    <div class="row"><span>해상도</span><span class="v"><span class="a">◀</span>1920 × 1080<span class="a">▶</span></span></div>
-    <div class="row"><span>화면 모드</span><span class="v"><span class="a">◀</span>전체 화면(창)<span class="a">▶</span></span></div>
-    <div class="row"><span>프레임 제한</span><span class="v"><span class="a">◀</span>60<span class="a">▶</span></span></div>
-    <div class="row"><span>수직 동기화</span><span class="v"><span class="a">◀</span>켬<span class="a">▶</span></span></div>
-    <div class="row"><span>밝기</span><span class="v"><span class="bar"><i style="width:52%"></i></span></span></div>
-    <div class="row"><span>시야각</span><span class="v"><span class="bar"><i style="width:40%"></i></span>80°</span></div>
-    <div class="row"><span>걸을 때 화면 흔들림</span><span class="v"><span class="a">◀</span>약하게<span class="a">▶</span></span></div>
+    <div class="row sel-row"><span class="k">화질</span><span class="dots"></span><span class="ch ink"><span>가벼움</span><span>보통</span><span class="sel circled">높음</span></span></div>
+    <div class="row"><span class="k">해상도</span><span class="dots"></span><span class="v ink">1920 × 1080</span></div>
+    <div class="row"><span class="k">화면 모드</span><span class="dots"></span><span class="ch ink"><span>전체 화면</span><span class="sel circled">전체(창)</span><span>창</span></span></div>
+    <div class="row"><span class="k">프레임 제한</span><span class="dots"></span><span class="ch ink"><span>30</span><span class="sel circled">60</span><span>120</span><span>없음</span></span></div>
+    <div class="row"><span class="k">수직 동기화</span><span class="dots"></span><span class="ch ink"><span>끔</span><span class="sel circled">켬</span></span></div>
+    <div class="row"><span class="k">밝기</span><span class="dots"></span><span class="slider"><i style="left:52%"></i></span></div>
+    <div class="row"><span class="k">시야각</span><span class="dots"></span><span class="slider" style="margin-right:22px"><i style="left:40%"></i></span><span class="v ink">80°</span></div>
+    <div class="row"><span class="k">걸을 때 화면 흔들림</span><span class="dots"></span><span class="ch ink"><span>끔</span><span class="sel circled">약하게</span><span>보통</span></span></div>
   </div>
-  <div class="note">화질 「높음」은 비 반사와 먼 그림자를 켭니다.<br>느리면 「보통」으로 내려 주세요.</div>
+  <div class="note">「높음」은 비 반사랑<br>먼 그림자까지 켜요.<br>느리면 「보통」으로.</div>
 </div>
-<div class="hint white" style="left:120px;bottom:56px"><span><span class="key">Q</span><span class="key">E</span>탭</span><span><span class="key">←</span><span class="key">→</span>바꾸기</span><span><span class="key">Esc</span>뒤로</span><span><span class="key">R</span>기본값</span></div>
+<div class="hint white" style="right:120px;bottom:22px"><span><span class="key">Q</span><span class="key">E</span>탭</span><span><span class="key">←</span><span class="key">→</span>바꾸기</span><span><span class="key">Esc</span>뒤로</span><span><span class="key">R</span>기본값</span></div>
+<script src="../riso.js"></script>
 </body></html>

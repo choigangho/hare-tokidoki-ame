@@ -1,19 +1,43 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
-<style>body{background-image:url(../_bg/title_bg.png)}</style></head><body>
-<div class="layer" style="background:linear-gradient(90deg,rgba(234,231,224,.80) 0%,rgba(234,231,224,.62) 26%,rgba(234,231,224,0) 52%);backdrop-filter:blur(0px)"></div>
-<!-- 시작 화면: 지학실 창 안쪽에서 본 여우비. 언리얼에선 실제 맵 카메라 + 유리 빗방울 재질(살아 움직임) -->
-<div class="logo ink" style="left:150px;top:170px">
-  <div class="ko" style="font-size:112px">맑음<span class="c">,</span> 때때로 비</div>
-  <div class="jp" style="font-size:33px;margin-top:38px;padding-left:7px">晴れ、ときどき雨</div>
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css"><link rel="stylesheet" href="../riso.css">
+<style>body{background-image:url(../_bg/title_bg.png)}
+.sheet{position:absolute;left:132px;top:84px;width:660px;height:916px;transform:rotate(-1.1deg);box-shadow:0 2px 3px rgba(0,0,0,.08),0 18px 40px rgba(30,40,50,.18)}
+.sheet::before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,252,240,.25),rgba(0,0,0,0) 40%,rgba(60,70,80,.06))}
+.tape{position:absolute;width:150px;height:44px;background:rgba(236,226,196,.78);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.mark{position:absolute;left:64px;top:70px;width:132px;height:60px}
+.rule{position:absolute;left:64px;right:64px;height:2px;background:var(--blue);filter:url(#riso);opacity:.85}
+.menu2{position:absolute;left:96px;top:484px;display:flex;flex-direction:column;gap:16px;font-family:var(--serif);font-size:29px;letter-spacing:.08em;color:var(--blue)}
+.menu2 .it{position:relative;width:max-content}.menu2 .it span{filter:url(#riso);display:inline-block}
+.menu2 .off{opacity:.38}
+.foot{position:absolute;left:64px;right:64px;bottom:52px;display:flex;justify-content:space-between;font-family:var(--sans);font-size:15px;letter-spacing:.14em;color:var(--blue);opacity:.7}
+</style></head><body>
+<!-- 시작 화면 2: 지학실 창(실제 맵, 빗방울 유리) 안쪽에 사진부가 붙여 둔 등사 인쇄 종이. 메뉴는 그 종이에 찍힘, 고른 줄은 빨간 연필 동그라미 -->
+<div class="sheet paper">
+  <div class="tape" style="left:-36px;top:-8px;transform:rotate(-38deg)"></div>
+  <div class="tape" style="right:-38px;top:-6px;transform:rotate(36deg)"></div>
+  <svg class="mark multiply" viewBox="0 0 132 60">
+    <circle cx="28" cy="30" r="22" fill="#E8603C" style="filter:url(#riso)"/>
+    <line x1="66" y1="6" x2="66" y2="54" stroke="#2F4E9C" stroke-width="3" style="filter:url(#riso)"/>
+    <g style="filter:url(#riso)" fill="none" stroke="#2F4E9C" stroke-width="4" stroke-linecap="round">
+      <path d="M84 34 C 86 18, 98 10, 106 10 C 114 10, 126 18, 128 34 Z" fill="#2F4E9C" fill-opacity=".35"/>
+      <path d="M106 34 L106 50 C106 56 99 56 98 51"/>
+    </g>
+  </svg>
+  <div class="ink big" style="position:absolute;left:64px;top:168px;font-family:var(--serif);font-size:96px;letter-spacing:.04em;line-height:1.12">맑음<span style="margin-right:.08em">,</span><br>때때로 비</div>
+  <div class="ink red mis" style="position:absolute;left:68px;top:404px;font-family:var(--jp);font-size:27px;letter-spacing:.42em">晴れ、ときどき雨</div>
+  <div class="rule" style="top:448px"></div>
+  <div class="menu2">
+    <div class="it circled"><span>이어 걷기</span></div>
+    <div class="it"><span>처음부터</span></div>
+    <div class="it"><span>장 고르기</span></div>
+    <div class="it"><span>설정</span></div>
+    <div class="it"><span>만든 사람들</span></div>
+    <div class="it"><span>끝내기</span></div>
+  </div>
+  <div class="foot"><span class="ink">県立朝霧高校 写真部</span><span class="ink">v0.1</span></div>
+  <div class="stamp" style="position:absolute;right:58px;top:66px;transform:rotate(8deg);font-size:19px">2026. 6. 16 · 雨</div>
 </div>
-<div class="menu" style="left:150px;top:560px;color:var(--ink);gap:18px;font-size:29px">
-  <div class="it on">이어 걷기</div>
-  <div class="it">처음부터</div>
-  <div class="it">장 고르기</div>
-  <div class="it">설정</div>
-  <div class="it">만든 사람들</div>
-  <div class="it">끝내기</div>
-</div>
-<div class="hint" style="left:150px;bottom:64px;color:var(--ink)"><span><span class="key">Enter</span>고르기</span><span><span class="key">Esc</span>뒤로</span></div>
-<div class="sans" style="position:absolute;right:72px;bottom:64px;font-size:15px;letter-spacing:.12em;color:var(--ink);opacity:.5">v0.1 · 2026</div>
+<div class="hint" style="right:80px;bottom:56px;color:#22282D"><span><span class="key">Enter</span>고르기</span><span><span class="key">Esc</span>뒤로</span></div>
+<script src="../riso.js"></script>
+<script>/* ?sheet: 게임용 그림 — 종이만(메뉴는 Slate 글자로 얹음) */
+if(location.search.includes('sheet')){document.body.style.background='transparent';document.querySelector('.menu2').style.visibility='hidden';document.querySelector('.hint').remove();}</script>
 </body></html>
