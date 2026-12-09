@@ -49,7 +49,7 @@
   바람에 날린 비(처마 끝 안쪽 30~50 cm 는 젖음)는 표본을 바람 쪽으로 밀어 한 번 더: `UV2 = UV − Wind.xy × (Occ − Z) × 0.3 / OccSize` 후 `dry = min(dry, dry2)`. 두 번째 단계.
 - **알려진 한계**: 한 칸(25 cm)보다 작은 처마 끝은 거침(쌍선형으로 조금 부드러워짐). 옹벽 위 길 바로 밑(벽 발치) 한 칸 폭이 마를 수 있음(70 cm 넘는 단차) — 벽 밑은 실제로도 덜 젖어서 둠.
   세로 벽면은 MF_Wet 이 원래 윗면 위주로 적셔서 영향 적음. 실내 바닥(집 안)은 당연히 마름.
-- 확인 그림: `python3 tools/ue/make_rain_mask.py --sheet` → `/tmp/rain_occ_sheet.png`(주황 = 지형보다 40 cm 넘게 높은 가림, 플레이 범위의 약 17 %).
+- 확인 그림: `python3 tools/ue/make_rain_mask.py --sheet` → `/tmp/rain_occ_sheet.png`(주황 = 지형보다 40 cm 넘게 높은 가림, 플레이 범위의 약 40 %, 대부분 집 지붕 밑 = 실내).
 
 ## 2. 유리창(집·가게·학교 창)
 
