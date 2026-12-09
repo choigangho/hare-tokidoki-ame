@@ -177,6 +177,7 @@ func begin() -> void:
 			apply_quality(clampi(int(a.substr(10)), 0, 2), false)
 		elif a == "--uncap":
 			Engine.max_fps = 0
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)   # 수직 동기도 꺼야 60 위로 잼
 		elif a == "--notitle":
 			test = true
 		elif a.begins_with("--tour="):
@@ -190,6 +191,9 @@ func begin() -> void:
 			tour_out = a.substr(11)
 	if chapters.size():
 		start_chapter(clampi(start_c, 0, chapters.size() - 1))
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--step="):          # 시험: 장의 N 번째 단계부터(그 앞 마지막 자리로 옮김)
+				_skip_to_step(int(a.substr(7)))
 	var menus := get_tree().get_first_node_in_group("ui_menus")
 	if not test and menus and menus.has_method("show_title"):
 		menus.show_title()
@@ -386,6 +390,29 @@ func ground(at: Vector3, up := 1.5, down := 6.0) -> Vector3:
 	return U.ground(get_world_3d(), at, up, down, ex)
 
 
+## 컷에 look 이 없으면(null) 가까운 인물(10 m 안, 시오리 빼고), 없으면 길의 앞쪽을 봄 — 예전엔 원점(0,0,0)을 봤음.
+func _cut_look(at: Vector3) -> Variant:
+	var best: Variant = null
+	var bd := 100.0
+	for id in figs:
+		var f: Figure10 = figs[id]
+		if id == LEAD_ID or not f.visible:
+			continue
+		var d := at.distance_squared_to(f.global_position)
+		if d < bd:
+			bd = d; best = f.global_position + Vector3(0, 1.5, 0)
+	if best != null or route_p.is_empty():
+		return best
+	var bi := 0
+	var bdr := 1e18
+	for i in route_p.size():
+		var d2 := route_p[i].distance_squared_to(at)
+		if d2 < bdr:
+			bdr = d2; bi = i
+	var ahead := route_p[mini(bi + 3, route_p.size() - 1)]
+	return null if U.dist2d(ahead, at) < 0.5 else ahead + Vector3(0, 1.5, 0)
+
+
 func teleport(at: Vector3, look = null) -> void:
 	var pl := player()
 	if pl == null:
@@ -472,6 +499,22 @@ func get_status() -> String:
 
 
 # ------------------------------------------------------------------ 장
+func _skip_to_step(n: int) -> void:
+	var steps: Array = chapters[chap].get("steps", [])
+	n = clampi(n, 0, steps.size() - 1)
+	var at: Variant = null
+	var look: Variant = null
+	for k in n:
+		var s: Dictionary = steps[k]
+		if U.has_p(s, "at") and str(s.get("t", "")) in ["goto", "cut", "photo", "interact"]:
+			at = U.p(s["at"]); look = U.p(s["look"]) if U.has_p(s, "look") else null
+	step_i = n
+	step_started_ = false
+	if at is Vector3:
+		teleport(at, look if look is Vector3 and U.dist2d(look, at) > 0.5 else _cut_look(at))
+	print("[asa] 시험: %d 단계부터" % n)
+
+
 func start_chapter(i: int) -> void:
 	if i < 0 or i >= chapters.size():
 		ended = true
@@ -905,7 +948,7 @@ func _cut(dt: float) -> bool:
 	if step_t <= dt + 0.0001:
 		fade_to = 1.0; fade_spd = 2.5; cut_done = false
 	if not cut_done and fade_a >= 0.99:
-		teleport(U.p(step.get("at")), U.p(step.get("look")) if step.has("look") else null)
+		teleport(U.p(step.get("at")), U.p(step.get("look")) if U.has_p(step, "look") else _cut_look(U.p(step.get("at"))))
 		if route_p.size():
 			var fe := pl.global_position
 			var best := player_i
