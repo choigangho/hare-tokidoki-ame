@@ -114,7 +114,11 @@ private:
 	void UpdateHud(float Dt);
 	void ApplySky(const FAsaSky& S);
 	void ApplyQuality(int32 Q, bool bSave);
-	int32 Quality = 0; float RainDensity = 0.45f; float QualityMsgT = 0.f;
+	int32 Quality = 0; float FilmAmt = 0.f;
+	TArray<TPair<FVector, FRotator>> Tour; float TourT = 0.f; int32 TourShot = 0; bool bTourQuit = false;
+	void UpdateTour(float Dt);
+	float GroundWet = 0.f, Puddle = 0.f;
+	UPROPERTY() class UMaterialParameterCollection* WeatherMPC = nullptr; float RainDensity = 0.45f; float QualityMsgT = 0.f;
 	void Say(const FString& Who, const FString& Text, float Sec);
 	AAsaFigure* Fig(const FString& Id);
 	FVector Ground(const FVector& P, float Up = 250.f, float Down = 1200.f) const;
