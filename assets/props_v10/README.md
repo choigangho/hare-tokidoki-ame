@@ -344,3 +344,19 @@
 | 벽 이끼 손자국·유리 손자국 | 데칼 재질(언리얼, Fab 이끼 표면 재질로) | c2_08, c6_03, c4_07 |
 | 빗물 고인 길·젖은 셰이더·인화지 번짐 | 언리얼 재질·셰이더 | c5_08, c7_05 |
 | NPC(다카노·소마·주인·할머니 등) | 인물 — 이 작업 범위 밖 | - |
+
+## 블렌더로 다듬은 것(2026-12-09)
+
+`make_props.py` 를 다시 돌리면 아래 파일은 저폴리로 돌아가므로, 그 뒤 블렌더 단계를 꼭 다시 돌림(블렌더 MCP 로 띄운 창에서 execute_code 로 돌려도 됨).
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/props/blender/yatai_stall.py    # SM_P_yatai_stall(다시 지음)
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/props/blender/poles_detail.py   # 전봇대 묶음(제자리 다듬기, 이미 한 파일은 건너뜀)
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/props/blender/props_street.py   # 자판기·둥근 우체통·커브미러(다시 지음)
+```
+
+- 노점: 파이프 틀·이음쇠, 처진 차양 + 물결 드림, 紅白幕, 테 있는 철판·뒤집개·볶음면, 도시락 팩, 초롱 둘, LPG 통·호스, 아이스박스(약 1.4만 삼각형)
+- 전봇대(denchu·_lamp·_trans): 28각 기둥·둥근 꼭대기, 발판 볼트(너트·머리), アームバンド, 상자 조각 모서리 깎기(약 3.4~3.9천 삼각형). 支線·端子函·開閉器는 모서리만. 먼 거리는 Godot 가져오기 LOD 에 맡김.
+- 자판기: 진열 칸(선반 셋, 캔·페트·보틀 캔 24개, 값·온도 띠, 유리), 조작판(돈·지폐·거스름·LED), 꺼내는 곳 가림판, 통풍 줄(약 8천)
+- 둥근 우체통: 48각 몸통·모자 챙·띠, 둘레를 따라 휜 투입구 둘과 차양, 꺼내는 문 홈·열쇠·손잡이, 휜 수거 시간표(약 3천)
+- 커브미러: 볼록 거울·뒷덮개·고무 테·빗물 차양, 받침 팔·고정 띠·볼트, 기둥 마개(약 2천). 거울은 금속 0.8·거칠기 0.1(하늘 반사 없는 곳에서 새까매지지 않게)
