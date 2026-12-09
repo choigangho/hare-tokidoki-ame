@@ -33,7 +33,7 @@
 | `Rot90` | 판자·기와 방향이 스캔과 반대일 때 | 0 |
 | 금속도 | 0 고정(쇠 스캔 새까매짐 — ue_dress.TUNE 과 같은 이유) | |
 
-- 건너뛰는 칸: `X_*`·`W_grating`(칠한 쇠 = paint_metal.py), 젖는 바닥 4폴더(Asphalt_Road·Dried_Asphalt·Cracked_Asphalt·Concrete_Floor = wet_mats.py). **콘크리트 바닥 칸 다수가 여기 걸림** → 4절 ③.
+- 건너뛰는 칸: `X_*`·`W_grating`(칠한 쇠 = paint_metal.py), 젖는 바닥 4폴더(Asphalt_Road·Dried_Asphalt·Cracked_Asphalt·Concrete_Floor) — 이 칸들은 `wet_mats.py` 가 같은 계획 값으로 입힘(4절 ③).
 - fab 이 없는 칸(문틀·유리·실외기·신사 주홍 등 60여 칸)은 블록아웃 단색 재질의 `BaseColorFactor`·`RoughnessFactor` 만 계획 색으로.
 - 결과표: `Saved/surface_mats.txt`(칸·폴더·TileM 출처·색).
 
@@ -254,7 +254,7 @@ DRESS 와 다르게 제안한 것: `T_terrace` Concrete_Floor → Ground_Gravel(
 
 1. (PR 13 은 main 에 합쳐짐) 메시 다시 굽고 `reimport.py`(Full Precision UVs) → `ue_dress.py`(지금 그대로).
 2. `python3 tools/ue/uemcp.py py tools/ue/live/surface_mats.py` — 처음엔 셰이더 컴파일로 몇 분. `Saved/surface_mats.txt` 의 `TileM(default)` 칸은 스캔 크기를 못 찾은 것 → 런처 스캔 페이지의 크기를 `mat_plan.json` 의 `scan_m` 에 `{"Concrete_Wall": 2.0}` 처럼 적고 다시.
-3. **젖는 바닥 합치기**: `M_Wet`(wet_mats.py) 에 `TileM`·`Target`·`Balance` 세 매개변수를 같은 식으로 더하면 콘크리트·아스팔트 칸도 계획 색·크기를 따름. wet_mats 는 비 스레드 파일이라 이 PR 에서는 안 고침.
+3. **젖는 바닥**: 같은 PR 에서 `wet_mats.py` 의 `M_Wet` 에도 `TileM`·`Target`·`Balance`·`WorldProj`·큰 얼룩을 넣음. 계획표에 있는 칸은 칸마다 `MI_Wet_<칸>`(예: `asphalt` 와 `asphalt_old` 가 다른 색), 없는 칸은 예전 `MI_Wet_<폴더>`(Balance 0 = 스캔 그대로). **그래프가 바뀌어 처음 한 번 `WET_REBUILD=1 python3 tools/ue/uemcp.py py tools/ue/live/wet_mats.py`.** 순서: `surface_mats.py` → `wet_mats.py`(어느 쪽을 먼저 해도 칸이 겹치지 않음).
 4. 확인 사진은 3곳만: 상점길 올려다보기(m02), +6 옹벽 뒷골목(m03), 지학실 창(m01). 셋 다 `tools/view10/shots_mats.json` 과 같은 자리 → 미리보기와 나란히 비교.
 5. 몇 칸만 고칠 땐 `SURF_ONLY=H_wall_mortar_a,W_rc` + 색은 json 만 고치고 다시 실행(그래프 안 다시 만듦).
 
@@ -269,5 +269,17 @@ MATS_DIR=/tmp/mats/tex node tools/view10/render.js <glb 폴더> tools/view10/sho
 - **스캔 평균을 목표색으로 끌어오는 방식**은 스캔의 원래 색 느낌(이끼의 초록, 녹의 주황)을 약하게 함. Balance 0.85 라 15 % 는 남지만, 이끼 석축처럼 색 얼룩이 매력인 칸은 0.5~0.6 으로 낮추는 게 나을 수 있음(json 에 `"balance": 0.6`).
 - 가장 작은 밉 = 평균색은 텍스처가 1K 전부 스트리밍됐다는 가정. slim(512) 해도 밉 끝은 같아 문제없지만, sRGB 평균이라 실제 평균보다 약간 어둡게 잡힘 → 결과가 계획보다 살짝 밝을 수 있음.
 - 목표색은 **실제 일본 동네 사진 감각 + 규칙**으로 정한 것이지 측정값이 아님. 맥에서 처음 보면 전체가 칙칙하다고 느낄 수 있음 → 색 하나하나보다 노출·하늘빛(light.py)을 먼저 맞추는 게 순서.
-- 창에서 내려다본 그림(m01)은 여전히 벽 색이 비슷비슷함. 벽 칸 12종이 다 미색~회색 계열이라서인데, 집 묶음별 벽 칸 배정은 make_houses 몫(맥 스레드 파일) — 밝은 흰 집·짙은 판자 집 비율을 늘리는 쪽이 효과가 큼.
-- 콘크리트 바닥 칸이 wet 재질에 묶여 있어 3단계 전에는 계획 색이 안 먹음.
+- 창에서 내려다본 그림(m01)은 벽 비율 패치(6절) 뒤에도 차이가 크지 않음. 창에서 보이는 큰 면 상당수가 기초(H_found)·특수 건물 벽이라서 — 효과는 길 눈높이에서 더 큼.
+- `wet_mats.py` 는 비 작업(PR 3·13) 파일인데 이번에 같이 고침. 맥에서 비 스레드가 같은 파일을 동시에 고치지 않게 PR 14 를 먼저 반영할 것.
+- 벽 비율 패치(6절)는 뽑기 순서가 바뀌어 지붕·현관 차양 등 다른 무작위 선택도 함께 바뀜(결정적이라 매번 같음).
+
+## 6. 집 벽 종류 비율(제안 — make_houses.py 는 맥 스레드 파일이라 패치로만)
+
+지금 `make_houses.py` 는 묶음마다 벽 칸을 **고르게** 뽑음 → 121채 중 모르타르 59채(그중 베이지 `mortar_b` 30채), 흰 サイディング 5채. 밝은 미색~베이지가 반을 넘어 마을이 한 톤으로 보임.
+
+패치 `docs/design/v10/patches/make_houses_wall_ratio.patch`(`git apply` 로 바로 적용, 16줄):
+- 새 집(建売): 흰 サイディング 3.5 · 옅은 회색 2 · 베이지 1.8 · 미색 모르타르 1.5 · 갈색 타일 1 · 짙은 회색 0.8 · 베이지 모르타르 0.7.
+- 옛 집: 미색 모르타르 2 · 회색 모르타르 1.5 · 베이지 1 · **위아래 다 검은 판자 1.2 · 바랜 판자 0.6 · トタン 0.7**(4채 중 1채쯤 짙은 집 — 밝은 집 사이 어두운 점이 리듬을 만듦).
+- 결과(같은 지도, 묶음 90개): 새 집 묶음 = 흰 12·옅은 회색 10·베이지 13·짙은 회색 9·타일 4·모르타르 5, 옛 집 묶음 = 모르타르 25·검은 판자 6·바랜 판자 2·トタン 4.
+
+적용(맥): `git apply docs/design/v10/patches/make_houses_wall_ratio.patch && python3 tools/ue/make_houses.py && REIMPORT=SM_Houses python3 tools/ue/uemcp.py py tools/ue/live/reimport.py`.
