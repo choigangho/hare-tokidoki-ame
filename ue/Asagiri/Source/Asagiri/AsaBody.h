@@ -40,6 +40,10 @@ public:
 	/** 지금 눈높이(발 기준 cm) — 구도 판정(F_frame_match)이 높이 허용치를 볼 때. */
 	float GetEyeHeight() const { return Eye; }
 	float SoftDrop = 10.f;
+	/** 카메라를 눈에 대는 정도 0~1(AsaActs::OnCameraRaise). 들수록 걸음이 느려지고(최고 110) 뛰기 없음, 걸음 흔들림 반으로.
+	 *  0.25초 동안 안 오면 저절로 0. */
+	void SetCameraRaise(float A);
+	float CamCap = 110.f;
 	/** 자동 웅크리기·틈 끄기(컷신 등). */
 	void SetAutoPosture(bool b) { bAutoPosture = b; }
 
@@ -61,4 +65,5 @@ private:
 	// 미끄러짐·꾸벅
 	float SlipT = -1.f, NodT = -1.f, NodDeg = 12.f, PitchApplied = 0.f;
 	bool bLockedByMe = false, bPrevLock = false;
+	float Raise = 0.f, RaiseIn = 0.f, RaiseStamp = -1.f;
 };

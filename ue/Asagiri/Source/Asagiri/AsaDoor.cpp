@@ -1,4 +1,6 @@
 #include "AsaDoor.h"
+#include "AsaActs.h"
+#include "AsaHands.h"
 #include "AsaFigure.h"
 #include "AsaLog.h"
 #include "Components/StaticMeshComponent.h"
@@ -72,6 +74,7 @@ void AAsaDoor::Tick(float Dt)
 			{
 				bWantOpen = !bWantOpen; HoldT = bWantOpen ? 1e9f : 0.f;
 				OnDoor.Broadcast(this, bWantOpen);
+				if (UAsaHands* H = AsaActs::Hands(GetWorld())) H->PlayAction(TEXT("reach"));   // 손 뻗어 미는 동작
 			}
 	if (HoldT < 1e8f && HoldT > 0.f) { HoldT -= Dt; if (HoldT <= 0.f) { bWantOpen = false; OnDoor.Broadcast(this, false); } }
 	// 녹슨 문: 20% 에서 0.35초 덜컥
