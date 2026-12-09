@@ -149,7 +149,8 @@ def main(mdir, wj):
     for P in D["paths"]:
         q = np.asarray(P["pts"], float)
         jump = "飛び降り" in (P.get("how") or "")
-        band = max(0.0, P["w"] / 2 - 0.2)
+        # 비공식 길은 띠가 아니라 '이쯤으로 지나감' 표시 → 사람처럼 0.6 m 안에서 비켜 감
+        band = max(0.0, P["w"] / 2 - 0.2) if P["kind"] != "informal" else 0.6
         offs = sorted(set(np.round(np.arange(-band, band + 1e-6, 0.1), 2)), key=abs) if band > 0 else [0.0]
         seg = []
         for a, b in zip(q, q[1:]):
@@ -178,18 +179,21 @@ def main(mdir, wj):
                 f, up = pr.floor(x, y, z)
                 st = None
                 if f is None:
-                    if up is not None and up - z <= MANTLE: f = up; st = "mantle"
+                    if up is not None and up - z <= MANTLE and up <= c[2] + 1.5: f = up; st = "mantle"
                     elif lad and up is not None: f = up; st = "ladder"
                     else: worst = worst or ("step", f"턱 {up - z:.2f} m" if up is not None else "바닥 없음", x, y); continue
                 fall = z - f
                 if fall > (2.5 if jump else FALL_OK):
                     worst = worst or ("drop", f"낙차 {fall:.1f} m", x, y); continue
                 hb = pr.body(x, y, f, R_NARROW, H_CROUCH)
-                if hb and not (lad and "X_ladder" in hb):
+                if hb and lad and up is not None:       # 사다리 앞: 벽에 붙어 사다리로 오름
+                    f = up; st = "ladder"; hb = None
+                if hb:
                     # 앞이 벽·턱이면 그 위로 턱오르기(1.28 m)·사다리를 해 봄
                     tops = pr.tops(x, y, f)
                     got = None
                     for u in tops:
+                        if u > c[2] + 1.5: break                     # 길 높이보다 한참 위(남의 지붕·담 위)로는 안 올라감
                         if (u - f <= MANTLE or lad) and not pr.body(x, y, u, R_NARROW, H_CROUCH): got = u; break
                     if got is None:
                         worst = worst or ("blocked", "막힘: " + ",".join(hb[:3]), x, y); continue
