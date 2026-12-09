@@ -28,6 +28,8 @@ class AAsaDirector : public AActor
 {
 	GENERATED_BODY()
 public:
+	float GetRain() const { return bMute ? 0.f : Rain; }
+	int32 CurEra = 2026;   // 지금 장의 해(소리·연출이 읽음)
 	AAsaDirector();
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type R) override;
