@@ -1096,9 +1096,11 @@ def denchu(p, kind):
     p.box(p.mat("P_pole_plate2", "#fff", rough=0.5, tex=t2), -0.06, 0.06, -0.2, -0.186, 2.3, 2.5, fit=("-y",))  # 위 = 통신사 札, 아래 = 소유자(관동식)
     if kind == "trans":
         gray = p.mat("P_transformer", "#8f9598", rough=0.5, metal=0.3)
-        p.box(st, -0.05, 0.05, 0.12, 0.75, 7.0, 7.08)
+        p.box(st, -0.05, 0.05, 0.12, 0.75, 7.95, 8.03)                                    # 변압기는 고압 腕金 와 저압선 사이(8 m)
         for x in (-0.25, 0.25):
-            with p.at(x, 0.48, 7.08): p.lathe(gray, [(0.2, 0.0), (0.2, 0.75), (0.15, 0.82)], n=12)
+            with p.at(x, 0.48, 8.03): p.lathe(gray, [(0.2, 0.0), (0.2, 0.7), (0.15, 0.77)], n=12)
+            p.seg(p.mat("P_wire_hv", "#2a2a2a", rough=0.6), (x, 0.48, 8.8), (x * 2.4, 0.0, 9.4), 0.008, n=4)   # 고압 → 변압기 리드선
+            p.seg(p.mat("P_wire_lv", "#1c1c1c", rough=0.7), (x, 0.3, 8.1), (-0.16, 0.3 * np.sign(x), 7.66), 0.01, n=4)  # 변압기 → 저압선
     if kind == "lamp":
         p.seg(st, (0.12, 0, 5.2), (1.0, 0, 5.55), 0.025, n=6)
         p.box(p.mat("P_lamp_head", "#d8d8d4", rough=0.4), 0.9, 1.3, -0.08, 0.08, 5.45, 5.58)
@@ -1301,7 +1303,7 @@ def street_placements():
                             kind = ("denchu_trans" if len(poles) % 4 == 2 else "denchu_lamp" if len(poles) % 3 == 0 else "denchu")
                             face = (math.sin(math.radians(th)), -math.cos(math.radians(th)))
                             out.append(place(kind, "street", np.r_[xy, p_[2]], face, "%s 전봇대(전선은 SM_P_street_wires)" % q["id"]))
-                            poles.append(xy); pole_rec.append(dict(lane=q["id"], s=ss, xyz=np.r_[xy, p_[2]], th=th, out_i=len(out) - 1))
+                            poles.append(xy); pole_rec.append(dict(lane=q["id"], s=ss, xyz=np.r_[xy, p_[2]], th=th, out_i=len(out) - 1, kind=kind))
                             placed = True; s = ss; last = xy; last_s = ss; break
                     if placed: break
                 if placed: break
@@ -1400,7 +1402,7 @@ def street_placements():
     for lane_id, ids in sorted(by_lane.items()):
         idl = [i for i, r_ in enumerate(pole_rec) if r_["lane"] == lane_id]
         for n_, i in enumerate(idl):
-            if len(idl) >= 3 and n_ % 3 == 1 and deg_[i] >= 2:
+            if len(idl) >= 3 and n_ % 3 == 1 and deg_[i] >= 2 and pole_rec[i]["kind"] != "denchu_trans":       # 開閉器와 변압기는 한 전봇대에 같이 안 둠
                 out.append(place("pole_switch", "street", pole_rec[i]["xyz"], _face_of(pole_rec[i]["th"]), lane_id + " 柱上開閉器")); nsw += 1
     ntel = 0
     for i, r_ in enumerate(pole_rec):
