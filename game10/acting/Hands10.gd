@@ -92,6 +92,7 @@ var lamp: OmniLight3D
 func _ready() -> void:
 	_tables()
 	add_to_group("hide_in_photo")
+	add_to_group("hands")              # UI FilmCamera 가 그룹 「hands」 로 set_camera_raise 를 부름(눈에 대면 우산을 어깨로)
 	rig_l = U.pivot(self); rig_r = U.pivot(self)
 	wrist_l = U.pivot(rig_l); wrist_r = U.pivot(rig_r)
 	sleeve_mat = StandardMaterial3D.new(); sleeve_mat.albedo_color = SHIRT
@@ -313,6 +314,7 @@ func _process(dt: float) -> void:
 	for id: int in props:
 		var n: Node3D = props[id]
 		var on_right := n.get_parent() == rig_r
-		n.visible = w > 0.01 and (cur == "umbrella_shoulder" or low < 40.0) and (int(p["props"]) & id) != 0 and not (acting and on_right and id != H_UMB and id != H_UMB_SH)
+		n.visible = w > 0.01 and (cur == "umbrella_shoulder" or low < 40.0) and (int(p["props"]) & id) != 0 and not (acting and on_right and id != H_UMB and id != H_UMB_SH) \
+			and not (id == H_UMB_SH and raise > 0.8)    # 파인더를 눈에 대면 어깨 우산대가 화면을 가로지름 → 숨김
 	lamp.visible = props[H_LANTERN].visible
 	for k: String in act_props: act_props[k].visible = show_r and k == show_act
