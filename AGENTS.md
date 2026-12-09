@@ -35,6 +35,7 @@
 | `game10/data/` | **git 제외**. sync.py 결과(glb·json·소리·Fab) | 만들어 씀 |
 | `game10/Overrides.tscn` | 손으로 옮긴 자리(에디터에서). 생성물을 덮어도 안 지워짐 | 맥 |
 | `tools/plan10/` `tools/ue/make_*.py` | 설계·메시 생성기 | 클라우드 |
+| `tools/finish/` `game10/finish/` | 마감 구역(9절): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀로 바꿔 끼움, 근접 사진기 `Look10` | 마감 스레드 |
 | `ue/` `world/` `player/` `autoload/` | 언리얼판·옛 v9z(참고용, 지우지 않음) | — |
 
 **같은 파일을 두 스레드가 동시에 고치지 않음.** 특히 `make_houses.py`·`make_meshes.py`·`Director10.gd`.
@@ -85,7 +86,18 @@
 4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
 5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
 
-## 9. 함정(겪은 것)
+## 9. 마감 규칙(가까이서 봐도 되는 조각, `tools/finish/make_finish.py`)
+
+시범: +26 골목 x104~123 + 참배 돌계단 아래 11단(`ZONES["L26_sando"]`). 구역을 늘릴 땐 `ZONES` 에 다각형·길 범위만 더함(sync.py 가 마지막에 돌림).
+- **모서리 깎기**: 바닥 돌 1.2 cm, 계단 앞돌·袖石 2 cm, 블록 0.8 cm, 덮개 0.6 cm, 막돌은 7~9각 윤곽(상자 금지).
+- **땅에 박기**: 돌·연석·계단 앞돌 25 cm, 옹벽 돌은 바닥 밑 30 cm 부터. 계단은 단마다 몸통을 땅 밑까지(옆에서 판이 뜨지 않게).
+- **땅 누르기**: 길·계단 폭 + 15 cm 안 땅 격자 정점은 마감 윗면 − 6 cm 아래로(지형이 길을 덮지 않게, 구멍 없이).
+- **이음매**: 재질이 바뀌면 見切り 돌띠(폭 24 cm), 길↔풀은 연석(2 cm 높게), 돌 사이는 어두운 줄눈 바닥(1.2 cm 틈).
+- **접지**: 정점 색 a = 땅에서 18 cm 안 아래쪽 어둡게(윗면 제외) + 벽 밑 이끼 데칼·물빼기 물때 데칼 + 풀 포기·잔자갈. 데칼은 Forward+·Mobile 만.
+- **검사**: `Look10`(아래)으로 바닥 0.3 m 높이 4방향 사진을 곳마다 찍어 뜸·관통·칼같은 경계를 먼저 고친 뒤 보여 줌. 검사 하늘은 `--sky=overcast`(비·필름색 끔).
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-method forward_plus res://game10/finish/Look10.tscn -- --notitle --sky=overcast --look="x,y,h,방향,숙임,이름;..." --look-out=/tmp/look`(2~4분)
+
+## 10. 함정(겪은 것)
 
 - Godot 4.7 은 형 추론 실패를 **오류**로 냄(`for x in 배열` 의 x 를 쓰면 `for x: String in`).
 - `CanvasLayer` 밑 Control 은 `set_anchors_and_offsets_preset(FULL_RECT)` 로(그냥 anchors 만 하면 크기 0).

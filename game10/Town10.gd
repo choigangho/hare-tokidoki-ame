@@ -44,6 +44,10 @@ func build() -> void:
 				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
 		if not back: _collide(root, n)
 	report["tris"] = tris
+	var fin := Finish10.new()          # 마감 구역(tools/finish): 블록아웃을 지운 자리에 모서리 깎은 돌·데칼·풀
+	fin.name = "Finish"
+	add_child(fin)
+	report["finish"] = fin.build(mats)
 	await get_tree().physics_frame      # 충돌 모양이 공간에 들어간 뒤 땅 찾기
 	await get_tree().physics_frame
 	_scatter()
