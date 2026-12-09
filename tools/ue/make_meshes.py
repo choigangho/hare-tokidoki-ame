@@ -767,8 +767,12 @@ def _end_fix(ri, at_end):
 for ri in range(len(RAILQ)):
     if not near_play([p[0] for p in RAILQ[ri][2]], [p[1] for p in RAILQ[ri][2]]).any(): continue
     _end_fix(ri, False); _end_fix(ri, True)
+RAIL_FIT = {"short": 0, "to_pipe": 0}
 for how, typ, pts, h, road in RAILQ:
     if pts is None or len(pts) < 2: continue
+    t2 = rail_geo.fit_type(typ, pts)                       # 1.2 m 안 되는 토막은 빼고, 4 m 안 되는 가드레일은 파이프 난간으로
+    if t2 is None: RAIL_FIT["short"] += 1; continue
+    if t2 != typ: RAIL_FIT["to_pipe"] += 1; typ = t2
     if how == "pipe": pipe_rail(wm, typ, pts, h)
     elif how == "lattice": lattice(wm, typ, pts, h)
     else: draw_rail(wm, typ, pts, road=road)
@@ -937,14 +941,18 @@ for i, w in enumerate(D.get("retaining", [])):
     if not near_play([q[0] for q in P], [q[1] for q in P]).any(): continue
     SPL.append(dict(kind="wall_" + w["kind"], curved=bool(w.get("curved")), face_hi=w["hi"], h_cm=round(w["h"] * 100),
                     pts=[ue(q, b_) for q, b_ in zip(P, w["bot"])], top=[round(t * 100, 1) for t in w["top"]]))
-    if w["cap"] == "fence": SPL.append(dict(kind="rail_" + (w.get("rail") or "pipe_galv"), curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
+    if w["cap"] == "fence" and rail_geo.fit_type(w.get("rail") or "pipe_galv", P):
+        SPL.append(dict(kind="rail_" + rail_geo.fit_type(w.get("rail") or "pipe_galv", P), curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
     elif w["cap"] == "block": SPL.append(dict(kind="block_fence", curved=bool(w.get("curved")), pts=[ue(q, t) for q, t in zip(P, w["top"])]))
 for g in D.get("guards", []):
-    SPL.append(dict(kind="rail_" + (g.get("rail") or "pipe_galv") if g["kind"] == "rail" else "dodome_block", curved=False, pts=[ue(q, q[2]) for q in g["pts"]]))
+    rt = rail_geo.fit_type(g.get("rail") or "pipe_galv", g["pts"]) if g["kind"] == "rail" else "dodome"
+    if rt is None: continue
+    SPL.append(dict(kind="rail_" + rt if g["kind"] == "rail" else "dodome_block", curved=False, pts=[ue(q, q[2]) for q in g["pts"]]))
 for dr in D.get("drains", []):
     SPL.append(dict(kind="drain_" + dr["type"], lid=dr["lid"], w_cm=round(dr["w"] * 100), curved=True, pts=[ue(q, q[2]) for q in dr["pts"]]))
 json.dump(dict(note="UE cm. wall_*: pts = 벽면 아래 선(bot), top = 점마다 윗높이 cm, face_hi = 높은 쪽(+1 선 왼쪽, 설계 좌표 기준). rail/fence/drain: pts = 바닥 선.",
                curves=SPL), open(os.path.join(OUT, "splines.json"), "w"), ensure_ascii=False)
+print("rails fit", RAIL_FIT)
 print("splines", len(SPL), "curved", sum(c["curved"] for c in SPL))
 
 # ------------------------------------------------------------------ 5. 표식(노드·스팟) → 언리얼 쪽에서 쓰는 점 목록

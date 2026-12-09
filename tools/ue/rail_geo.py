@@ -8,6 +8,22 @@
 """
 import numpy as np
 
+GUARD_MIN = 4.0     # 가드레일은 물결판 한 장(4 m)보다 짧으면 안 씀 → 파이프 난간(転落防止柵)으로 바꿈
+RAIL_MIN = 1.2      # 그 밖의 난간: 기둥 두 개짜리 한 칸도 안 되는 토막(끝 정리로 깎인 조각)은 안 그림(검수 8번: 0.7~1.1 m 10개)
+
+
+def length(P):
+    P = np.asarray(P, float)
+    return float(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1).sum()) if len(P) > 1 else 0.0
+
+
+def fit_type(typ, P):
+    """난간 종류를 길이에 맞게: 짧은 가드레일 → pipe_galv, 너무 짧은 토막 → None(안 그림). typ 은 'X_' 붙어도 됨."""
+    L = length(P); x = typ.startswith("X_"); t = typ[2:] if x else typ
+    if L < RAIL_MIN: return None
+    if t == "guardrail" and L < GUARD_MIN: t = "pipe_galv"
+    return ("X_" + t) if x else t
+
 
 def _miter(P2):
     """꺾은선 점마다 왼쪽 수평 이음 법선(길이 1/cos, 최대 2)."""

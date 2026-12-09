@@ -226,10 +226,11 @@ def place_pockets():
 # ------------------------------------------------------------ 4b. 학교 창 → 도리이 시선
 EYE3 = (Z.SCHOOL["特屋上"][0], Z.SCHOOL["特屋上"][1], Z.SCHOOL["特屋上"][2] + 1.6)   # 特別棟 옥상 철망 앞 눈높이 (교실 창은 가려도 됨 → 옥상에 갈 이유)
 TGT3 = (TORII[0], TORII[1], Z.SANDO_TOP[2] + 3.0)                                                   # 도리이 가운데(높이 3 m)
-def ray_samples(step=1.0):
-    L = math.dist(EYE3[:2], TGT3[:2]); n = int(L / step)
-    return [tuple(EYE3[k] + (TGT3[k] - EYE3[k]) * i / n for k in range(3)) for i in range(n + 1)]
-RAY = ray_samples()
+EYE_WIN = (208.5, 62.4, 17.3)   # 3층 지학실 창가 눈높이(tools/ue/interiors.json jigaku) — 창에서도 도리이 윗부분은 보이게(캡슐 그림 시점, 2026-12-09)
+def ray_samples(eye=EYE3, step=1.0):
+    L = math.dist(eye[:2], TGT3[:2]); n = int(L / step)
+    return [tuple(eye[k] + (TGT3[k] - eye[k]) * i / n for k in range(3)) for i in range(n + 1)]
+RAY = ray_samples() + ray_samples(EYE_WIN)[4:]
 def ray_cap(poly):
     """건물 평면 위를 지나는 시선의 가장 낮은 높이(없으면 None)."""
     pth = Path(poly); zs = [p[2] for p in RAY if pth.contains_point(p[:2])]
@@ -409,6 +410,10 @@ def build_all():
     PATHS.extend(infs)
     fills, free_after, inside_n = make_fills()
     walls = []                           # 골목 가장자리 석축·담은 grade.retaining 이 땅 높이 차로 만듦(옛 make_walls 대신)
+    # 路地 가림 담이 다른 길(골목·샛길) 띠로 나오면 그만큼 잘라 냄(검수 2026-12-09: wall_blocks_path 9건)
+    _fz = [dict(fz, pts=[list(p) for p in fz["pts"]], path=fz["roji"]) for fz in Z.ROJI_FENCES]
+    _fz, _, _ = grade.openings(_fz, PATHS, [], lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + it["h"], edge=-0.15)   # 담은 길 띠 0.15 m 밖에서 멈춤(필지 경계)
+    Z.ROJI_FENCES[:] = [fz for fz in _fz if grade._len2(fz["pts"]) >= 0.8]
     for fz in Z.ROJI_FENCES:
         walls.append(dict(lane=fz["roji"], kind=fz["kind"], pts=[RP(p) for p in fz["pts"]], h=fz["h"],
                           note="路地 입구 옆 가림 판자 담(꺾인 뒤가 안 보이게)" if fz["kind"] == "itabei" else "路地 양옆·정면 블록 담(입구에선 막다른 골목처럼)"))
@@ -418,7 +423,10 @@ def build_all():
     GR, RET, APP, FIT = grade.finish_grade(Z.P, BUILD, PATHS, fills, Z.inside)
     # 길 난간(finish)이 현관 길·계단을 막는 곳 = 그 폭만큼 틈(2026-12-09 간섭 정리)
     _rails = [e for e in FIN["edges"] if e["cls"] == "rail" and len(e["pts"]) >= 2 and all(len(p) > 2 for p in e["pts"])]
-    _cut, _, _nr = grade.openings(_rails, [], APP, lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + 1.1)
+    _cut, _, _nr = grade.openings(_rails, PATHS, APP, lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + 1.1, cut_kinds=("bridge",))
+    _cut = [e for e in _cut if grade._len2(e["pts"]) >= 1.5]      # 자투리 난간 지움
+    for e in _cut:
+        if e.get("type") == "guardrail" and grade._len2(e["pts"]) < 4.0: e["type"] = "pipe_rail"   # 가드레일 보 한 장(4 m) 안 되면 파이프
     FIN["edges"] = [e for e in FIN["edges"] if not any(e is r for r in _rails)] + _cut
     FIT["rail_openings_for_approaches"] = _nr
     NODE_XY[:] = [p[:2] for p in [*inf_nodes.values(), *Z.VNODE.values(), *[Z.lane_pt(l, x) for l, xs in Z.JX.items() for x in xs], *[Z.sando_pt(y) for y in Z.SANDO_YS]]]

@@ -51,6 +51,10 @@ DRESS = {
     "B_bath": "Tokyo_Wall_Tiles", "B_rc": "Concrete_Wall", "B_wood": "Wood_Planks", "B_wood_old": "Flaked_Wood_Planks",
     "B_mortar": "Stucco_Wall", "B_station": "Plastered_Concrete_Wall", "B_parapet": "Concrete_Wall", "B_roof": "Roof_Tiles",
     "B_chimney": "Concrete_Wall", "B_kiso": "Concrete_Wall", "B_shutter": "Corrugated_Metal_Sheet",
+    # 신사(make_scenery.py SM_Shrine, 걸어 들어가는 곳). 주홍 칠·동판·종이·금줄은 단색 그대로
+    "S_gravel": "Gravel", "S_pave": "Stone_Surface", "S_ishigaki": "Mossy_Stone_Wall", "S_stone": "Stone_Surface", "S_stone_dark": "Stone_Wall",
+    "S_wood_old": "Flaked_Wood_Planks", "S_wood": "Wood_Planks", "S_kawara": "Roof_Tiles",
+    # 먼 땅·배경 집·배경 나무·랜드마크(SM_FarLand·BgShells·BgTrees·Landmarks)는 안개 속이라 블록아웃 단색 그대로(가볍게)
 }
 # 재질 손보기: 쇠붙이 스캔은 금속도 1 이라 포워드+하늘빛만으로는 새까맣게 보임 → 금속도를 낮춤
 TUNE = {k: {"MetallicFactor": 0.2} for k in ("Rusty_Corrugated_Metal", "Corrugated_Metal_Sheet", "Rusty_Metal", "Rusty_Metal_Sheet")}
