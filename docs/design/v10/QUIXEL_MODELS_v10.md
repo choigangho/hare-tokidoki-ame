@@ -101,10 +101,13 @@
 | 옹벽 면(무늬 콘크리트) | Japanese Patterned Concrete Wall ([퀵셀](https://quixel.com/megascans/home?assetId=uh4kccco)) · [Patterned Concrete Wall](https://fab.com/listings/bae5a0d7-3e6a-40eb-8005-c84453a12461) | 재질(맥 dress) — `W_kenchi`·`W_rc` 변주 |
 | 석등 | Japanese Stone Lantern ([퀵셀](https://quixel.com/megascans/home?assetId=ufnscjdga)) | 신사 참도 |
 | 신사 석물·이끼 바위 | [Japanese Statue](https://www.fab.com/listings/12c62d21-ebaa-4cb2-9d37-54f67661dd98)(0.32×0.21×0.5 m) · [Japanese Mossy Boulder](https://www.fab.com/listings/73f4d998-00e7-4356-85ea-c8c1e9be1c4f)(0.6×0.8×0.7 m) | 경내·뒷산 길가 |
+| 집 앞 우편함(郵便受け) | [Japanese Wooden Mailbox](https://www.fab.com/listings/db69621d-02cd-4b02-ad5a-46acd8c583ca)(0.2×0.47×0.61 m) · [다른 판](https://www.fab.com/listings/5eeffa0a-d5c4-4d03-a369-192a0455a135)(0.56 m) | 문기둥·현관 옆, 두 판 섞기 |
+| 처마 등·가게 앞 등 | [Japanese Wooden Lamp](https://www.fab.com/listings/24a4bf0f-e0ce-4481-ae62-3e2b226b8fff)(0.7×0.75×0.75 m) | 茶屋·옛 가게 앞 |
+| 벽 배전함·분전반 | [Electric Box](https://www.fab.com/listings/ba988202-afd9-4a98-94d0-4c4b7644b51f)(0.24×1.02×0.98 m) | 상점가 RC 건물 벽·학교 뒤. 글씨·로고 있으면 지움 |
 | 공사 잔해·잔가지 | Rubble Pack ([퀵셀](https://quixel.com/megascans/home?assetId=tj4mcccla)) · Tree Debris Pack ([퀵셀](https://quixel.com/megascans/home?assetId=vdqjfjhiw)) | 空き地·숲 바닥(fab_kits 에 보탤 것) |
 
 안 쓰기로 한 것: Urban Modular Building Wall/Trim/Gable(네오 르네상스 유럽풍 — 일본 동네와 안 맞음).
-퀵셀 밖 참고: BOOTH 「道路側溝セット(20種)」(Unity·VRChat 용, U자 측구 본체) — 퀵셀에 U자 측구가 끝내 없으면 라이선스 보고 사용자에게 물을 후보.
+퀵셀 밖 참고: BOOTH [「道路側溝セット(20種)」](https://booth.pm/ja/items/7744855)(ATStudio 3D Creation, ¥500, FBX·Unity). 라이선스 확인 결과: 데이터 재배포·판매 금지, 개조·방송 등 상업 활동은 허용이라고만 적혀 있고 **게임에 넣어 파는 것·언리얼 사용은 명시 안 됨**(용도로 Unity·VRChat 만 적음) → 쓰려면 판매자에게 먼저 물어야 함. 게다가 U자 측구 본체 3종은 120~280 폴리곤짜리 단순한 모양이라 **직접 만드는 게 낫다**(뚜껑 그레이팅만 이 세트가 자세함, 일부는 1.6만~3만 폴리곤으로 무거움).
 
 ## 3. 유료 Fab 보충 후보 — 사용자가 고름
 
