@@ -187,7 +187,7 @@ def crossings(b, P, D, z0, zr):
         out.append(dict(k=best[1], u=best[2], z=float(z), w=float(w), path="spec"))
     # 같은 자리(1.2 m·1 m 안) 하나로
     keep = []
-    for d in out:
+    for d in sorted(out, key=lambda d: d["path"] != "spec"):   # 표에 손으로 적은 문이 먼저(길이 만든 문과 겹치면 표 쪽을 남김)
         if any(d["k"] == e["k"] and abs(d["u"] - e["u"]) < 1.2 and abs(d["z"] - e["z"]) < 1.0 for e in keep): continue
         keep.append(d)
     lv = None
