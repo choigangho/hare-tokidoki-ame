@@ -319,6 +319,13 @@ def _tunnels(G, paths):
             return False
         open_a, open_b = is_open(P["pts"][0]), is_open(P["pts"][-1])
         cov = cov | (((arc > 2.5) | ~open_a) & ((arc < arc[-1] - 2.5) | ~open_b))
+        # 붙는 땅 위 길 폭 + 0.3 m 안은 늘 열림(입구 면벽이 길 위에 서지 않게 — 예: U1 이 K 길 한가운데서 시작).
+        # 굴 바닥이 그 길과 같은 높이(±0.15 m)인 곳만 — 비탈로 내려가는 굴(X2·X4)은 그대로(길 띠를 파 내려 낙차가 생김)
+        for k, q in enumerate(samp):
+            if not ((open_a and arc[k] < 6.0) or (open_b and arc[k] > arc[-1] - 6.0)): continue
+            for Q in ground:
+                d, qq = _seg_near(q, Q["pts"])
+                if d <= Q["w"] / 2 + 0.3 and abs(qq[2] - q[2]) < 0.15: cov[k] = False; break
         exposed = 0.0
         for k, q in enumerate(samp):
             crown = q[2] + clear + 0.3
@@ -1300,11 +1307,12 @@ def openings(items, paths, apps, ztop, extra=(), cut_kinds=(), mark=None, edge=0
         # = 걷는 높이를 막으면 그만큼 잘라 냄(2026-12-09 검수: 상점길 입구·T2 계단·다리 입구 등)
         own = str(it.get("path") or it.get("lane") or "")
         for pid, pts, w, climb in lines:
-            if pid.startswith(("app", "garage", "portal")) or pid == own: continue
+            if pid.startswith(("app", "garage", "portal:")) or pid == own: continue
             inf_climb = climb and pid.startswith(("INF", "HID", "ROJI"))
             if climb and not inf_climb: continue
             # 비공식 石垣·飛び降り 길: 가로지르는 벽은 남기고(기어오름), 길 띠로 끝이 삐져 들어온 벽 끝 토막만 자름(걷기 검사 2026-12-09)
             Q = np.asarray([q[:3] for q in pts], float); hw = w / 2
+            if pid.startswith("portalin:"): hw += 0.4     # 굴 입구 안쪽(덮인 쪽)에 바짝 붙은 옹벽 = 돌 경사가 입구 안으로 기울어 머리에 걸림 → 자름
             if inf_climb:
                 ends = (P[0], P[-1])
                 crossk = {k for k in range(len(P) - 1) for j in range(len(Q) - 1) if _xseg(Q[j, :2], Q[j + 1, :2], P[k], P[k + 1])}
@@ -1389,6 +1397,8 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     # 굴 입구 앞을 가로막는 옹벽도 자름(입구 폭 + 0.4 m, 입구 앞뒤 1.5 m)
     portal_lines = [("portal:" + t["path"], [[*(np.asarray(p_["at"]) - np.asarray(p_["dir"]) * 1.5), p_["z"]], [*(np.asarray(p_["at"]) + np.asarray(p_["dir"]) * 3.0), p_["z"]]], t["w"] + 0.4)
                     for t in G.tunnels for p_ in t["portals"]]
+    portal_lines += [("portalin:" + t["path"], [[*(np.asarray(p_["at"]) - np.asarray(p_["dir"]) * 0.3), p_["z"]], [*(np.asarray(p_["at"]) + np.asarray(p_["dir"]) * 3.0), p_["z"]]], t["w"] + 0.4)
+                     for t in G.tunnels for p_ in t["portals"]]
     walls, cl1, n1 = openings(walls, paths, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u, extra=portal_lines, cut_kinds=("bridge",))
     # 옹벽 몸은 길 높이 밑이라 남지만, 그 위 난간(cap=fence)이 길·다리 입구를 막는 곳 → 그 구간만 난간 끊기(끝 기둥 마감은 메시 쪽)
     def _nocap(it): it = dict(it); it["cap"] = "none"; it.pop("rail", None); it["note"] = "길·다리 입구라 난간 끊음"; return it
