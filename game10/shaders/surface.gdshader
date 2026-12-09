@@ -20,6 +20,7 @@ uniform sampler2D tex_b : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D tex_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_orm : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform bool has_tex = false;
+uniform bool use_vcol = false;   // 마감 조각(tools/finish): 정점 색 rgb×2 = 돌마다 색, a = 접지 어둡게
 uniform vec3 target : source_color = vec3(0.35, 0.35, 0.33);
 uniform float tile_m = 2.0;
 uniform float rot90 = 0.0;
@@ -31,6 +32,7 @@ uniform float macro_m = 9.0;
 uniform float macro_amt = 0.08;
 uniform float porosity = 0.0;
 uniform float emission = 0.0;
+uniform float win_glow = 0.0;    // 유리: 창 칸(약 1.6 m)마다 셋에 하나꼴로 안쪽 불빛(흐린 날·저녁에도 사는 집 느낌)
 
 varying vec3 v_wpos;
 varying vec3 v_wn;
@@ -65,6 +67,11 @@ void fragment() {
 		r = clamp(o.g * mix(1.0, rough_target / max(ra, 0.05), balance), 0.0, 1.0);
 		ao = o.r;
 		nm = texture(tex_n, u).rgb;
+	}
+	if (use_vcol) {
+		c = clamp(c * COLOR.rgb * 2.0, 0.0, 1.0);
+		c *= mix(1.0, COLOR.a, 0.65);
+		ao *= COLOR.a;
 	}
 	// 큰 얼룩
 	vec2 mp = v_wpos.xz / max(macro_m, 1.0);
@@ -102,4 +109,15 @@ void fragment() {
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = normal_str;
 	EMISSION = c * emission;
+	if (win_glow > 0.0) {
+		vec3 wp = v_wpos + v_wn * 0.05;
+		vec2 cell = floor(vec2(dot(wp.xz, vec2(0.62, 0.78)), wp.y) / vec2(1.6, 2.6));
+		float h = hash(cell + floor(wp.xz / 9.0));
+		if (h < 0.36) {
+			float k = hash(cell * 1.7 + 3.1);
+			vec3 warm = mix(vec3(1.0, 0.70, 0.42), vec3(0.95, 0.92, 0.85), step(0.75, k));   // 백열 주황 / 형광 흰빛
+			ALBEDO = mix(ALBEDO, warm * 0.35, 0.6);
+			EMISSION += warm * win_glow * (0.55 + 0.45 * k);
+		}
+	}
 }
