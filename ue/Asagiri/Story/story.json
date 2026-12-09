@@ -161,6 +161,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "wipe_hands",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "어, 비 온다.",
@@ -179,6 +185,12 @@
     {
      "t": "wait",
      "sec": 1.5
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "chin_point",
+     "wait": false
     },
     {
      "t": "say",
@@ -922,6 +934,12 @@
      "caption": "본관 현관"
     },
     {
+     "t": "act",
+     "id": "soma",
+     "anim": "phone_look",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "소마",
      "text": "야! 전학생!",
@@ -936,8 +954,14 @@
     {
      "t": "say",
      "who": "소마",
-     "text": "와, 진짜 온 거야? 엽서 받았지? 그거 나야. 주소 찾느라 죽는 줄 알았어. 너네 아빠 회사에 전화까지 했잖아. 개인정보라 안 된대. 울 뻔했다, 진짜.",
-     "sec": 11.120000000000001
+     "text": "와, 진짜 온 거야? 엽서 받았지? 그거 나야. 주소 찾느라 죽는 줄 알았어. 너네 아빠 회사에 전화까지 했잖아. 개인정보라 안 된대서 세 번 했어. 울 뻔했다, 진짜.",
+     "sec": 12.08
+    },
+    {
+     "t": "act",
+     "id": "soma",
+     "anim": "phone_look",
+     "wait": false
     },
     {
      "t": "say",
@@ -1016,6 +1040,18 @@
      "sec": 1.0
     },
     {
+     "t": "act",
+     "id": "soma",
+     "anim": "give",
+     "wait": false
+    },
+    {
+     "t": "hands",
+     "pose": "key",
+     "sec": 4,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "소마",
      "text": "어, 지금 가요!",
@@ -1064,6 +1100,11 @@
      "r": 400,
      "prompt": "E  방공호, 상자",
      "obj": "방공호, 상자"
+    },
+    {
+     "t": "door",
+     "tag": "sb_iron",
+     "open": true
     },
     {
      "t": "say",
@@ -2977,6 +3018,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "sit_window",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "……왔네.",
@@ -2995,6 +3042,12 @@
     {
      "t": "wait",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_then_write",
+     "wait": true
     },
     {
      "t": "say",
@@ -3057,6 +3110,12 @@
      "sec": 2.24
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "raise_hand",
+     "wait": false
+    },
+    {
      "t": "fx",
      "kind": "shutter",
      "sec": 0.4
@@ -3110,7 +3169,7 @@
     {
      "t": "say",
      "who": "일지",
-     "text": "6/20 비. 부장 옴. 동네 나감. 5컷.",
+     "text": "6/20 비. 부장 옴. 동네 나감. 7컷.",
      "sec": 3.84
     },
     {
@@ -3155,10 +3214,22 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "walk_slow_head_down",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "부장!",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "raise_hand",
+     "wait": false
     },
     {
      "t": "weather",
@@ -3201,6 +3272,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "desk_sleep_then_up",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "안 나가?",
@@ -3235,6 +3312,12 @@
      "who": "시오리",
      "text": "집에 가느라.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "stand_up",
+     "wait": true
     },
     {
      "t": "say",
@@ -3277,6 +3360,12 @@
      "id": "shiori",
      "umbrella": true,
      "mode": "lead"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "duck",
+     "wait": false
     },
     {
      "t": "say",
@@ -3344,6 +3433,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "palm_wall_pass",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "이런 건 어떻게 알아?",
@@ -3407,6 +3502,12 @@
      "t": "fig",
      "id": "shiori",
      "mode": "lead"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_then_write",
+     "wait": false
     },
     {
      "t": "say",
@@ -3491,6 +3592,12 @@
      "tol": 30
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "look_up_lower_camera",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "오늘은 끝.",
@@ -3556,6 +3663,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "turn_stop",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "여기까지.",
@@ -3572,6 +3685,22 @@
      "who": "시오리",
      "text": "응.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "stop": true
+    },
+    {
+     "t": "body",
+     "do": "stop_near",
+     "at": [
+      18280.0,
+      -7351.0,
+      240.0
+     ],
+     "r": 120,
+     "ramp": 300
     },
     {
      "t": "weather",
@@ -3637,7 +3766,7 @@
     {
      "t": "say",
      "who": "",
-     "text": "(그날 밤 주간 예보. 목요일에 우산 그림.)",
+     "text": "(그날 밤 주간 예보. 금요일에 우산 그림.)",
      "sec": 3.8
     },
     {
@@ -6298,6 +6427,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "run",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "해 나 있는데.",
@@ -6306,8 +6441,8 @@
     {
      "t": "say",
      "who": "시오리",
-     "text": "그러니까 빨리 가야 돼. 이런 건 금방 그쳐.",
-     "sec": 3.8
+     "text": "그러니까. 금방 그쳐.",
+     "sec": 2.24
     },
     {
      "t": "say",
@@ -6342,6 +6477,12 @@
       1580.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_down",
+     "wait": false
     },
     {
      "t": "say",
@@ -6389,6 +6530,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "umbrella_open_run",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "우산은?",
@@ -6405,6 +6552,12 @@
      "who": "시오리",
      "text": "우산 하나밖에 없는데.",
      "sec": 2.24
+    },
+    {
+     "t": "hands",
+     "pose": "bag_head",
+     "sec": 0,
+     "wait": false
     },
     {
      "t": "cut",
@@ -6437,6 +6590,16 @@
      "mode": "lead"
     },
     {
+     "t": "body",
+     "do": "slip"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_back",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "야!",
@@ -6445,7 +6608,7 @@
     {
      "t": "say",
      "who": "시오리",
-     "text": "이건 셀게.",
+     "text": "이건 번호 붙일게.",
      "sec": 2.0
     },
     {
@@ -6473,6 +6636,12 @@
      "t": "fig",
      "id": "shiori",
      "mode": "lead"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "wave",
+     "wait": false
     },
     {
      "t": "say",
@@ -6519,6 +6688,18 @@
      "mode": "stand"
     },
     {
+     "t": "hands",
+     "pose": "none",
+     "sec": 0,
+     "wait": false
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "duck_enter",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "여기로?",
@@ -6539,6 +6720,12 @@
       180.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "point_up",
+     "wait": false
     },
     {
      "t": "say",
@@ -6587,10 +6774,52 @@
      "mode": "stand"
     },
     {
+     "t": "companion",
+     "id": "shiori",
+     "on": true,
+     "side": "front",
+     "face_player": false,
+     "dist": 70
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "grab_wrist_pull",
+     "wait": false
+    },
+    {
+     "t": "hands",
+     "pose": "wrist_held",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "머리 숙여. 지금!",
      "sec": 2.0
+    },
+    {
+     "t": "wait",
+     "sec": 4.0
+    },
+    {
+     "t": "companion",
+     "id": "shiori",
+     "on": false,
+     "side": "right",
+     "face_player": false
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "stop": true
+    },
+    {
+     "t": "hands",
+     "pose": "rub_wrist",
+     "sec": 2.5,
+     "wait": false
     },
     {
      "t": "cut",
@@ -6612,6 +6841,17 @@
       180.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "door",
+     "tag": "kiri_back",
+     "open": true
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "door_push",
+     "wait": false
     },
     {
      "t": "say",
@@ -6636,6 +6876,16 @@
      "who": "시오리",
      "text": "외상이요!",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "catch",
+     "wait": false
+    },
+    {
+     "t": "body",
+     "do": "nod"
     },
     {
      "t": "say",
@@ -6689,6 +6939,12 @@
      "id": "shiori",
      "umbrella": false,
      "mode": "lead"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "face_up_rain",
+     "wait": false
     },
     {
      "t": "say",
@@ -6745,6 +7001,17 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "squeeze",
+     "wait": false
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "stop": true
+    },
+    {
      "t": "cut",
      "at": [
       11150.0,
@@ -6770,6 +7037,22 @@
      "mode": "stand"
     },
     {
+     "t": "door",
+     "tag": "sb_iron",
+     "open": true
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "stop": true
+    },
+    {
+     "t": "hands",
+     "pose": "lantern",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "잠깐 있어 봐.",
@@ -6788,6 +7071,12 @@
      "sec": 2.0
     },
     {
+     "t": "hands",
+     "pose": "none",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "야.",
@@ -6804,6 +7093,12 @@
      "who": "시오리",
      "text": "응.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "lantern_off_on",
+     "wait": false
     },
     {
      "t": "say",
@@ -6857,6 +7152,12 @@
      "t": "fig",
      "id": "shiori",
      "mode": "lead"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "nod",
+     "wait": false
     },
     {
      "t": "say",
@@ -6954,6 +7255,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "turn_shoot_school_kick",
+     "wait": true
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "빨리! 그치겠다. 뛰어!",
@@ -6994,6 +7301,27 @@
      "who": "시오리",
      "text": "세지 말라고.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "sit_side_by_side",
+     "wait": false
+    },
+    {
+     "t": "body",
+     "do": "sit",
+     "at": [
+      11360.0,
+      -18760.0,
+      2928.0
+     ],
+     "face": [
+      21000.0,
+      -5800.0,
+      1580.0
+     ],
+     "eye": 70
     },
     {
      "t": "fx",
@@ -7706,6 +8034,12 @@
      "mode": "lead"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "umbrella_spin",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "거 봐. 온다니까.",
@@ -7745,6 +8079,12 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "stop_still",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "뭔데?",
@@ -7769,6 +8109,12 @@
     {
      "t": "wait",
      "sec": 3.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_glass",
+     "wait": false
     },
     {
      "t": "say",
@@ -7805,6 +8151,12 @@
      "who": "시오리",
      "text": "그럼 찍어 가야지.",
      "sec": 2.0
+    },
+    {
+     "t": "hands",
+     "pose": "cans",
+     "sec": 3,
+     "wait": false
     },
     {
      "t": "fx",
@@ -7871,6 +8223,31 @@
      "mode": "stand"
     },
     {
+     "t": "body",
+     "do": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "sit_steps",
+     "wait": false
+    },
+    {
+     "t": "body",
+     "do": "sit",
+     "at": [
+      11370.0,
+      -18030.0,
+      2764.0
+     ],
+     "face": [
+      11300.0,
+      -16000.0,
+      2000.0
+     ],
+     "eye": 72
+    },
+    {
      "t": "say",
      "who": "소마",
      "text": "어, 부장! 전학생도 있네? 뭐야, 둘이 데이트야?",
@@ -7925,6 +8302,12 @@
     {
      "t": "wait",
      "sec": 1.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "write_card",
+     "wait": false
     },
     {
      "t": "say",
@@ -7988,6 +8371,18 @@
     },
     {
      "t": "say",
+     "who": "소마",
+     "text": "카드는 부장이 갖고 있어. 나 잃어버리잖아.",
+     "sec": 3.6799999999999997
+    },
+    {
+     "t": "hands",
+     "pose": "card",
+     "sec": 4,
+     "wait": true
+    },
+    {
+     "t": "say",
      "who": "",
      "text": "[ 세키네 카드 쓰기(7월 27일 → 줄 긋고 8월 12일) — 플레이어가 직접 고치는 작은 입력 ]",
      "sec": 5.279999999999999
@@ -8007,6 +8402,12 @@
      "sec": 2.0
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "shoot_down_crowd",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "야, 불꽃은 위에 있거든?",
@@ -8023,6 +8424,10 @@
      "who": "이삿짐 센터",
      "text": "31일 오전 7시 30분 방문, 사다리차 필요 여부 회신 바랍니다.",
      "sec": 4.95
+    },
+    {
+     "t": "body",
+     "do": "stand"
     },
     {
      "t": "fx",
@@ -8087,6 +8492,35 @@
       200.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "palm_glass_then_hold_two_fingers",
+     "wait": false
+    },
+    {
+     "t": "wait",
+     "sec": 3.6
+    },
+    {
+     "t": "companion",
+     "id": "shiori",
+     "on": true,
+     "side": "right",
+     "face_player": false,
+     "dist": 42
+    },
+    {
+     "t": "hands",
+     "pose": "hold_fingers",
+     "sec": 0,
+     "wait": false
+    },
+    {
+     "t": "body",
+     "do": "cap",
+     "speed": 120
     },
     {
      "t": "say",
@@ -8154,6 +8588,29 @@
       240.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "let_go_walk",
+     "wait": false
+    },
+    {
+     "t": "companion",
+     "id": "shiori",
+     "on": false,
+     "side": "right",
+     "face_player": false
+    },
+    {
+     "t": "hands",
+     "pose": "pocket",
+     "sec": 1.6,
+     "wait": false
+    },
+    {
+     "t": "body",
+     "do": "free"
     },
     {
      "t": "say",
@@ -9405,6 +9862,20 @@
      "mode": "lead"
     },
     {
+     "t": "companion",
+     "id": "shiori",
+     "on": true,
+     "side": "right",
+     "face_player": false,
+     "dist": 40
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "share_umbrella",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "나 내일 가.",
@@ -9439,6 +9910,12 @@
      "who": "시오리",
      "text": "아침이네.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "tap_mailbox",
+     "wait": false
     },
     {
      "t": "fx",
@@ -9492,6 +9969,24 @@
       180.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "companion",
+     "id": "shiori",
+     "on": false,
+     "side": "right",
+     "face_player": false
+    },
+    {
+     "t": "door",
+     "tag": "kiri_back",
+     "open": true
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "catch",
+     "wait": false
     },
     {
      "t": "say",
@@ -9564,6 +10059,18 @@
      "mode": "stand"
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "umbrella_close",
+     "wait": true
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "palm_wall_talk",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "잠깐만.",
@@ -9620,6 +10127,12 @@
      "sec": 2.0
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "phone_look",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "오 분 있으면 반대쪽 거 와. 너도 해 봐.",
@@ -9660,6 +10173,12 @@
      "who": "시오리",
      "text": "따라 하지 마.",
      "sec": 2.0
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "laugh",
+     "wait": false
     },
     {
      "t": "fx",
@@ -9709,6 +10228,20 @@
      "mode": "lead"
     },
     {
+     "t": "companion",
+     "id": "shiori",
+     "on": true,
+     "side": "right",
+     "face_player": false,
+     "dist": 40
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "share_umbrella",
+     "wait": false
+    },
+    {
      "t": "goto",
      "at": [
       11120.0,
@@ -9727,6 +10260,12 @@
       1095.0
      ],
      "mode": "stand"
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "look_up_rail_kiss",
+     "wait": false
     },
     {
      "t": "say",
@@ -9753,6 +10292,12 @@
      "sec": 4.52
     },
     {
+     "t": "act",
+     "id": "shiori",
+     "anim": "kiss",
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "시오리",
      "text": "간다.",
@@ -9772,6 +10317,19 @@
     {
      "t": "wait",
      "sec": 0.5
+    },
+    {
+     "t": "companion",
+     "id": "shiori",
+     "on": false,
+     "side": "right",
+     "face_player": false
+    },
+    {
+     "t": "act",
+     "id": "shiori",
+     "anim": "walk_away_bridge",
+     "wait": false
     },
     {
      "t": "weather",
@@ -13683,6 +14241,12 @@
      "sec": 4.76
     },
     {
+     "t": "hands",
+     "pose": "umbrella",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "",
      "text": "[ 분실물 통 검정 장우산(「분실물. 마음대로 쓰세요.」) ]",
@@ -13756,6 +14320,18 @@
      "look": null,
      "dark": 0.0,
      "caption": "목욕탕(朝霧湯) 안 → 뒷계단"
+    },
+    {
+     "t": "hands",
+     "pose": "palm_wall_stop",
+     "sec": 3,
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "pose": "umbrella",
+     "sec": 0,
+     "wait": false
     },
     {
      "t": "say",
@@ -13862,6 +14438,18 @@
      "obj": "신사 돌계단(24번)"
     },
     {
+     "t": "hands",
+     "pose": "phone_low",
+     "sec": 3,
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "pose": "umbrella",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "노트",
      "text": "24. 7/27 맑음. 신사 돌계단. 위 말고 아래.",
@@ -13910,6 +14498,16 @@
      "r": 450,
      "prompt": "E  霧屋 앞문",
      "obj": "霧屋 앞문"
+    },
+    {
+     "t": "door",
+     "tag": "kiri_back",
+     "locked": true
+    },
+    {
+     "t": "door",
+     "tag": "kiri_front",
+     "open": true
     },
     {
      "t": "say",
@@ -13995,6 +14593,18 @@
      "who": "노트",
      "text": "27. 8/30 가랑비. 선로 밑 굴다리. 안 들렸겠지. 다행.",
      "sec": 5.05
+    },
+    {
+     "t": "hands",
+     "pose": "palm_wall",
+     "sec": 6,
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "pose": "umbrella",
+     "sec": 0,
+     "wait": false
     },
     {
      "t": "photo",
@@ -14149,6 +14759,18 @@
      "obj": "사진관, 그리고 왼쪽 길"
     },
     {
+     "t": "hands",
+     "pose": "phone_low",
+     "sec": 2,
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "pose": "umbrella",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "이번엔 섰다.",
@@ -14181,10 +14803,25 @@
      "tol": 30
     },
     {
+     "t": "body",
+     "do": "stop_near",
+     "at": [
+      16268.0,
+      -7241.0,
+      212.0
+     ],
+     "r": 600,
+     "ramp": 500
+    },
+    {
      "t": "say",
      "who": "세키네",
      "text": "더 들어가지 않았다.",
      "sec": 2.12
+    },
+    {
+     "t": "body",
+     "do": "free"
     },
     {
      "t": "fade",
@@ -14475,6 +15112,12 @@
      "caption": "특별동 3층, 지학실"
     },
     {
+     "t": "hands",
+     "pose": "none",
+     "sec": 0,
+     "wait": false
+    },
+    {
      "t": "wait",
      "sec": 5.0
     },
@@ -14512,6 +15155,11 @@
      "who": "노트",
      "text": "혼자 현상하지 말 것.",
      "sec": 3.0
+    },
+    {
+     "t": "door",
+     "tag": "junbishitsu",
+     "open": true
     },
     {
      "t": "cut",

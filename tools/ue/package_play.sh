@@ -4,7 +4,7 @@
 # - 내보내는 동안만 Config/DefaultEngine.ini 에 tools/ue/play/engine_play.ini(디퍼드·루멘·반사)를 덮고, 끝나면 원래대로 되돌림.
 # - 결과: ~/Games/Asagiri/Mac/Asagiri.app  (실행: open ~/Games/Asagiri/Mac/Asagiri.app)
 set -u
-R=$PWD; UE="/Users/Shared/Epic Games/UE_5.9"; CFG="$R/ue/Asagiri/Config/DefaultEngine.ini"; OUT="$HOME/Games/Asagiri"
+R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"; UE="/Users/Shared/Epic Games/UE_5.9"; CFG="$R/ue/Asagiri/Config/DefaultEngine.ini"; OUT="$HOME/Games/Asagiri"
 if lsof -i :8000 >/dev/null 2>&1; then
   printf 'import unreal\nunreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)\nunreal.SystemLibrary.quit_editor()\n' > /tmp/_asa_quit.py
   python3 tools/ue/uemcp.py py /tmp/_asa_quit.py >/dev/null 2>&1
@@ -34,6 +34,10 @@ for sec_, kv in want.items():
     if rest: out += ["", sec_] + rest
 open(cfg, "w").write("\n".join(out) + "\n")
 P
+# 이야기 표는 pak 안으로(내보낸 맥 게임은 샌드박스라 .app 밖 파일을 못 읽음). DefaultGame.ini 의 DirectoriesToAlwaysStageAsUFS=Story
+mkdir -p "$R/ue/Asagiri/Content/Story" && cp "$R/ue/Asagiri/Story/story.json" "$R/ue/Asagiri/Content/Story/story.json"
 "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$R/ue/Asagiri/Asagiri.uproject" -platform=Mac -clientconfig=Development \
   -build -cook -stage -pak -iostore -archive -archivedirectory="$OUT" -noP4 -utf8output -nocompileeditor -unattended 2>&1 | tee /tmp/_asa_package.log | grep -E "Error|error:|BUILD SUCCESSFUL|AutomationTool exiting" 
-echo "결과: $OUT/Mac"
+# 맥 archive 는 .app 만 옮기고 콘텐츠(Paks)를 빠뜨림 → 단계 폴더(StagedBuilds/Mac: .app + Asagiri/Content/Paks + Engine)를 통째로 옮김
+rm -rf "$OUT/Mac" && mkdir -p "$OUT" && cp -R "$R/ue/Asagiri/Saved/StagedBuilds/Mac" "$OUT/Mac"
+echo "결과: $OUT/Mac/Asagiri.app  (실행: open $OUT/Mac/Asagiri.app)"
