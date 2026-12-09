@@ -764,6 +764,46 @@
    "col": "#e9e3d0",
    "rough": 0.4
   },
+  "H_sill": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#9a9c9a",
+   "rough": 0.4,
+   "note": "창턱 물끊기(水切り) 알루미늄"
+  },
+  "H_sash": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#8f918f",
+   "rough": 0.35,
+   "note": "미닫이 창 두 짝 세로 틀(引き違い 새시)"
+  },
+  "H_glass_frost": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#b9bfbd",
+   "rough": 0.55,
+   "note": "젖빛 유리(磨りガラス) — 욕실·화장실 작은 창"
+  },
+  "H_ridge": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#3a3b3d",
+   "rough": 0.6,
+   "note": "용마루(棟瓦·棟包み)"
+  },
+  "H_rafter": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#5a4a3c",
+   "rough": 0.85,
+   "note": "옛 집 처마 밑 서까래(垂木)"
+  },
   "H_glass": {
    "group": "집 부재",
    "fab": null,
@@ -1314,6 +1354,14 @@
    "col": "#808080",
    "rough": 0.62,
    "note": "바깥 철골 계단·복도·철문(칠 색·녹은 정점 색으로, steel_stairs.py)"
+  },
+  "F_moss~v": {
+   "group": "마감",
+   "fab": null,
+   "fam": "grass",
+   "col": "#5e6e38",
+   "rough": 0.97,
+   "note": "이끼 방석(이끼 투성이 계단 디딤·코 위 덩어리, make_finish _moss_pad). 색은 정점 색"
   },
   "W_oya~v": {
    "group": "담·옹벽",

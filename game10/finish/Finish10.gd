@@ -134,14 +134,28 @@ func _tuft_mesh(k: String) -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if k == "ivy":
-		# 담쟁이 커튼: 판 한 장(폭 1 × 높이 1, 위 끝이 원점, 아래로 늘어짐, +Z 를 봄) — 놓을 때 벽 법선에 맞춰 늘림
+		# 담쟁이(입체): 잎 판 3겹(벽에서 2·6·11 cm), 겹마다 그림을 옮겨 붙이고 세로 4칸으로 나눠 가운데·아래를 불룩하게
+		# (벽에서 떨어져 늘어진 덩굴 느낌). 폭 1 × 높이 1, 위 끝이 원점, +Z 를 봄 — 놓을 때 벽 법선에 맞춰 늘림
 		m.albedo_color = Color(1, 1, 1)
 		m.roughness = 0.75
-		var qv := [Vector3(-0.5, -1, 0), Vector3(0.5, -1, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0)]
-		var uvv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
-		st.set_normal(Vector3.BACK)
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(uvv[i]); st.add_vertex(qv[i])
+		for layer in 3:
+			var zo := 0.02 + 0.045 * layer
+			var ushift := 0.37 * layer
+			var shrink := 1.0 - 0.18 * layer                      # 바깥 겹은 조금 짧고 좁게
+			var rows := 4
+			for r in rows:
+				var y0 := -float(r) / rows * shrink
+				var y1 := -float(r + 1) / rows * shrink
+				var b0 := zo + 0.05 * sin(PI * float(r) / rows)
+				var b1 := zo + 0.05 * sin(PI * float(r + 1) / rows)
+				var xw := 0.5 * shrink
+				var qv := [Vector3(-xw, y1, b1), Vector3(xw, y1, b1), Vector3(xw, y0, b0), Vector3(-xw, y0, b0)]
+				var v0 := float(r) / rows * shrink
+				var v1 := float(r + 1) / rows * shrink
+				var uvv := [Vector2(ushift, v1), Vector2(ushift + shrink, v1), Vector2(ushift + shrink, v0), Vector2(ushift, v0)]
+				st.set_normal(Vector3.BACK)
+				for i: int in [0, 1, 2, 0, 2, 3]:
+					st.set_uv(uvv[i]); st.add_vertex(qv[i])
 		st.set_material(m)
 		return st.commit()
 	var hgt := 0.32 if k == "grass" else (0.38 if k == "fern" else 0.07)
