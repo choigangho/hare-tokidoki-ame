@@ -1,0 +1,1575 @@
+{
+ "_": "장면 소품 배치표 — tools/ue/make_props.py 가 만듦. 좌표는 지도(world_v10.json)에서 계산한 대략값: 맥에서 보고 조금씩 옮길 것. ue_cm = 언리얼 위치(cm), yaw_ue = 소품 앞면(로컬 -y = 언리얼 +Y)이 향하는 yaw. year: 2026/2036 장면에 따라 켜고 끔.",
+ "props": {
+  "busstop_sign_kawa": {
+   "file": "assets/props_v10/SM_P_busstop_sign_kawa.glb",
+   "tris": 224,
+   "kb": 179.6,
+   "size_m": [
+    0.5,
+    0.48,
+    2.2
+   ],
+   "scenes": [
+    "c2_09",
+    "c2_10"
+   ],
+   "fab": null,
+   "why": "일본 시골 버스 정류장 표지(둥근 판+시간표). 지어낸 町営バス.",
+   "note": ""
+  },
+  "busstop_sign_eki": {
+   "file": "assets/props_v10/SM_P_busstop_sign_eki.glb",
+   "tris": 224,
+   "kb": 186.2,
+   "size_m": [
+    0.5,
+    0.48,
+    2.2
+   ],
+   "scenes": [
+    "c1_01"
+   ],
+   "fab": null,
+   "why": "역 앞 시간표 판(c1_01 '한 시간에 한 대').",
+   "note": ""
+  },
+  "busstop_shelter": {
+   "file": "assets/props_v10/SM_P_busstop_shelter.glb",
+   "tris": 170,
+   "kb": 51.2,
+   "size_m": [
+    2.7,
+    1.733,
+    2.178
+   ],
+   "scenes": [
+    "c2_09",
+    "c2_10"
+   ],
+   "fab": null,
+   "why": "정류장 待合所(골함석 3면 + 나무 의자). 비 장면용.",
+   "note": ""
+  },
+  "busstop_bench": {
+   "file": "assets/props_v10/SM_P_busstop_bench.glb",
+   "tris": 96,
+   "kb": 12.4,
+   "size_m": [
+    1.6,
+    0.43,
+    0.82
+   ],
+   "scenes": [
+    "c2_09"
+   ],
+   "fab": "quixel wooden bench",
+   "why": "정류장 의자만 따로(待合所 없이 놓을 때).",
+   "note": ""
+  },
+  "umbrella_vinyl_open": {
+   "file": "assets/props_v10/SM_P_umbrella_vinyl_open.glb",
+   "tris": 448,
+   "kb": 33.6,
+   "size_m": [
+    0.835,
+    0.835,
+    0.881
+   ],
+   "scenes": [
+    "c5_09",
+    "c2_09"
+   ],
+   "fab": null,
+   "why": "투명 비닐우산(펼침). c5_09 육교 위에 펼쳐 둔 것.",
+   "note": ""
+  },
+  "umbrella_vinyl_closed": {
+   "file": "assets/props_v10/SM_P_umbrella_vinyl_closed.glb",
+   "tris": 332,
+   "kb": 32.9,
+   "size_m": [
+    0.134,
+    0.08,
+    0.891
+   ],
+   "scenes": [
+    "c2_09",
+    "c7_02"
+   ],
+   "fab": null,
+   "why": "투명 비닐우산(접힘). 정류장 의자에 두고 간 것, 끝 장 실험대에 기대 세움(손잡이 누런 테이프).",
+   "note": ""
+  },
+  "umbrella_black_open": {
+   "file": "assets/props_v10/SM_P_umbrella_black_open.glb",
+   "tris": 448,
+   "kb": 33.6,
+   "size_m": [
+    0.964,
+    0.964,
+    0.951
+   ],
+   "scenes": [
+    "c6_01",
+    "c6_02",
+    "c6_10"
+   ],
+   "fab": null,
+   "why": "검정 장우산(6장 내내).",
+   "note": ""
+  },
+  "umbrella_black_closed": {
+   "file": "assets/props_v10/SM_P_umbrella_black_closed.glb",
+   "tris": 300,
+   "kb": 29.5,
+   "size_m": [
+    0.134,
+    0.08,
+    0.961
+   ],
+   "scenes": [
+    "c6_01"
+   ],
+   "fab": null,
+   "why": "검정 장우산(접힘).",
+   "note": ""
+  },
+  "scale_coin": {
+   "file": "assets/props_v10/SM_P_scale_coin.glb",
+   "tris": 240,
+   "kb": 156.5,
+   "size_m": [
+    0.42,
+    0.57,
+    1.46
+   ],
+   "scenes": [
+    "c1_02",
+    "c5_02",
+    "c7_07"
+   ],
+   "fab": null,
+   "why": "약국 앞 동전 체중계(쇼와 풍, 일본 특유). 필름 칸 사진에도 나옴.",
+   "note": ""
+  },
+  "drain_grate_new": {
+   "file": "assets/props_v10/SM_P_drain_grate_new.glb",
+   "tris": 408,
+   "kb": 45.2,
+   "size_m": [
+    0.5,
+    1.0,
+    0.35
+   ],
+   "scenes": [
+    "c1_03"
+   ],
+   "fab": null,
+   "why": "旧街道 가운데 새 배수구 덮개(グレーチング). 밟는 소리가 달라지는 곳. 윗면이 원점(길 높이에 맞춤).",
+   "note": ""
+  },
+  "manhole_hero": {
+   "file": "assets/props_v10/SM_P_manhole_hero.glb",
+   "tris": 72,
+   "kb": 34.5,
+   "size_m": [
+    0.6,
+    0.6,
+    0.035
+   ],
+   "scenes": [
+    "c2_07",
+    "c6_02"
+   ],
+   "fab": "quixel manhole cover",
+   "why": "맨홀(필름 2번). 마을 문장(우산·빗방울, 지어냄). 지도에 깔린 맨홀보다 가까이서 찍힘. 윗면 원점.",
+   "note": ""
+  },
+  "water_puddle": {
+   "file": "assets/props_v10/SM_P_water_puddle.glb",
+   "tris": 24,
+   "kb": 3.9,
+   "size_m": [
+    1.642,
+    1.2,
+    0.0
+   ],
+   "scenes": [
+    "c2_07",
+    "c6_02",
+    "c1_02",
+    "c5_02"
+   ],
+   "fab": null,
+   "why": "빗물 웅덩이(반투명, 맨홀·길 어디든). 윗면 원점.",
+   "note": ""
+  },
+  "fence_mesh_kasen": {
+   "file": "assets/props_v10/SM_P_fence_mesh_kasen.glb",
+   "tris": 198,
+   "kb": 58.2,
+   "size_m": [
+    1.76,
+    0.5,
+    1.818
+   ],
+   "scenes": [
+    "c6_06"
+   ],
+   "fab": null,
+   "why": "2036 물길(U1) 입구 철망 + 「危険 立入禁止 朝霧市 河川課」 표지. 폭 1.6 m(U1 1.4 m).",
+   "note": ""
+  },
+  "paper_kyugyo": {
+   "file": "assets/props_v10/SM_P_paper_kyugyo.glb",
+   "tris": 52,
+   "kb": 107.4,
+   "size_m": [
+    0.24,
+    0.002,
+    0.307
+   ],
+   "scenes": [
+    "c1_04",
+    "c6_12"
+   ],
+   "fab": null,
+   "why": "사진관 셔터의 「休業中」 종이(A4).",
+   "note": ""
+  },
+  "paper_urimono": {
+   "file": "assets/props_v10/SM_P_paper_urimono.glb",
+   "tris": 52,
+   "kb": 107.2,
+   "size_m": [
+    0.327,
+    0.002,
+    0.43
+   ],
+   "scenes": [
+    "c1_04",
+    "c6_12"
+   ],
+   "fab": null,
+   "why": "사진관 셔터의 「売物件」 종이(A3, 지어낸 부동산).",
+   "note": ""
+  },
+  "paper_tenant": {
+   "file": "assets/props_v10/SM_P_paper_tenant.glb",
+   "tris": 52,
+   "kb": 113.0,
+   "size_m": [
+    0.327,
+    0.002,
+    0.43
+   ],
+   "scenes": [
+    "c6_04"
+   ],
+   "fab": null,
+   "why": "2036 찻집 빙수 깃발 자리의 「テナント募集」 종이(A3).",
+   "note": ""
+  },
+  "paper_lostfound": {
+   "file": "assets/props_v10/SM_P_paper_lostfound.glb",
+   "tris": 52,
+   "kb": 63.3,
+   "size_m": [
+    0.24,
+    0.002,
+    0.158
+   ],
+   "scenes": [
+    "c6_01"
+   ],
+   "fab": null,
+   "why": "분실물 우산 통 종이 「落とし物です ご自由にお使いください」.",
+   "note": ""
+  },
+  "sign_darkroom_door": {
+   "file": "assets/props_v10/SM_P_sign_darkroom_door.glb",
+   "tris": 44,
+   "kb": 50.8,
+   "size_m": [
+    0.3,
+    0.006,
+    0.201
+   ],
+   "scenes": [
+    "c2_02",
+    "c7_03"
+   ],
+   "fab": null,
+   "why": "준비실 문 「暗室 使用中は開けないこと 写真部」(문에 거는 판).",
+   "note": ""
+  },
+  "wedding_frame_easel": {
+   "file": "assets/props_v10/SM_P_wedding_frame_easel.glb",
+   "tris": 86,
+   "kb": 127.3,
+   "size_m": [
+    0.44,
+    0.25,
+    0.544
+   ],
+   "scenes": [
+    "c4_07"
+   ],
+   "fab": null,
+   "why": "사진관 쇼윈도 안 빛바랜 결혼사진 액자(받침대 포함). 2036(c6_12)엔 치움.",
+   "note": ""
+  },
+  "board_window_inner": {
+   "file": "assets/props_v10/SM_P_board_window_inner.glb",
+   "tris": 12,
+   "kb": 234.0,
+   "size_m": [
+    1.8,
+    0.012,
+    1.9
+   ],
+   "scenes": [
+    "c6_12"
+   ],
+   "fab": "quixel plywood",
+   "why": "2036 사진관 쇼윈도 안쪽 판자(1.8×1.9 m, 합판).",
+   "note": ""
+  },
+  "board_kaitai": {
+   "file": "assets/props_v10/SM_P_board_kaitai.glb",
+   "tris": 12,
+   "kb": 239.9,
+   "size_m": [
+    0.95,
+    0.012,
+    1.25
+   ],
+   "scenes": [
+    "c6_08"
+   ],
+   "fab": null,
+   "why": "2036 坂の上アパート(T2) 창마다 합판, 마커 「解体予定」. 창 하나 크기 0.95×1.25 m.",
+   "note": ""
+  },
+  "board_plain": {
+   "file": "assets/props_v10/SM_P_board_plain.glb",
+   "tris": 12,
+   "kb": 234.1,
+   "size_m": [
+    0.95,
+    0.012,
+    1.25
+   ],
+   "scenes": [
+    "c6_08"
+   ],
+   "fab": "quixel plywood",
+   "why": "글 없는 같은 합판(창마다 섞어 씀).",
+   "note": ""
+  },
+  "notice_kaitai": {
+   "file": "assets/props_v10/SM_P_notice_kaitai.glb",
+   "tris": 36,
+   "kb": 86.7,
+   "size_m": [
+    0.9,
+    0.055,
+    1.5
+   ],
+   "scenes": [
+    "c6_08"
+   ],
+   "fab": null,
+   "why": "T2 입구 「解体工事のお知らせ」 안내판(말뚝 둘, 지어낸 시공사).",
+   "note": ""
+  },
+  "umbrella_stand_lost": {
+   "file": "assets/props_v10/SM_P_umbrella_stand_lost.glb",
+   "tris": 1312,
+   "kb": 178.4,
+   "size_m": [
+    0.34,
+    0.344,
+    0.976
+   ],
+   "scenes": [
+    "c6_01"
+   ],
+   "fab": null,
+   "why": "체육관 접수대 옆 분실물 우산 통(검정 장우산 셋 + 비닐 하나 + 종이).",
+   "note": ""
+  },
+  "reception_table": {
+   "file": "assets/props_v10/SM_P_reception_table.glb",
+   "tris": 322,
+   "kb": 50.1,
+   "size_m": [
+    1.84,
+    0.475,
+    0.953
+   ],
+   "scenes": [
+    "c1_05",
+    "c1_06",
+    "c6_01"
+   ],
+   "fab": "quixel folding table",
+   "why": "체육관 앞 접이식 長机 + 흰 천 + 방명록·펜 + 종이컵 꽃 한 송이.",
+   "note": ""
+  },
+  "banner_school": {
+   "file": "assets/props_v10/SM_P_banner_school.glb",
+   "tris": 122,
+   "kb": 105.5,
+   "size_m": [
+    6.0,
+    0.005,
+    0.9
+   ],
+   "scenes": [
+    "c1_05"
+   ],
+   "fab": null,
+   "why": "교문 현수막 「ありがとう 朝霧高等学校 1951–2036」(6×0.9 m, 끈 구멍).",
+   "note": ""
+  },
+  "kakigori_flag": {
+   "file": "assets/props_v10/SM_P_kakigori_flag.glb",
+   "tris": 26,
+   "kb": 80.0,
+   "size_m": [
+    0.72,
+    0.014,
+    0.568
+   ],
+   "scenes": [
+    "c4_03"
+   ],
+   "fab": null,
+   "why": "찻집 처마 「氷」 깃발(딸기 그림 반쯤 바램). 처마 밑에 거는 막대 포함, 막대 높이 원점.",
+   "note": ""
+  },
+  "vending_machine": {
+   "file": "assets/props_v10/SM_P_vending_machine.glb",
+   "tris": 362,
+   "kb": 56.7,
+   "size_m": [
+    1.0,
+    0.745,
+    1.83
+   ],
+   "scenes": [
+    "c4_03"
+   ],
+   "fab": null,
+   "why": "자판기(직접 모델링 방침, 지어낸 상표 없음). 진열창 빛남.",
+   "note": ""
+  },
+  "padlock_new": {
+   "file": "assets/props_v10/SM_P_padlock_new.glb",
+   "tris": 204,
+   "kb": 18.2,
+   "size_m": [
+    0.05,
+    0.024,
+    0.093
+   ],
+   "scenes": [
+    "c6_07"
+   ],
+   "fab": "quixel padlock",
+   "why": "2036 霧屋 뒷문 새 자물쇠.",
+   "note": ""
+  },
+  "door_bell": {
+   "file": "assets/props_v10/SM_P_door_bell.glb",
+   "tris": 128,
+   "kb": 9.7,
+   "size_m": [
+    0.07,
+    0.155,
+    0.129
+   ],
+   "scenes": [
+    "c6_07"
+   ],
+   "fab": null,
+   "why": "霧屋 앞문 위 종(문 열면 울림 — 게임에서 처음 듣는 소리). 원점 = 문틀에 붙는 자리.",
+   "note": ""
+  },
+  "kiriya_counter": {
+   "file": "assets/props_v10/SM_P_kiriya_counter.glb",
+   "tris": 1008,
+   "kb": 81.4,
+   "size_m": [
+    2.06,
+    0.6,
+    0.96
+   ],
+   "scenes": [
+    "c3_09",
+    "c5_03",
+    "c6_07"
+   ],
+   "fab": null,
+   "why": "霧屋 카운터(나무 + 유리 진열장 속 중고 카메라 셋). 장부·종은 따로.",
+   "note": ""
+  },
+  "kiriya_ledger": {
+   "file": "assets/props_v10/SM_P_kiriya_ledger.glb",
+   "tris": 48,
+   "kb": 25.1,
+   "size_m": [
+    0.44,
+    0.312,
+    0.023
+   ],
+   "scenes": [
+    "c3_09",
+    "c5_03",
+    "c6_07",
+    "c7_05"
+   ],
+   "fab": null,
+   "why": "霧屋 외상 장부(펼침, 표지 테이프). 맨 위 「시오리」 줄은 화면 글로 — 그림엔 읽히지 않는 연필 줄만.",
+   "note": ""
+  },
+  "storage_shed": {
+   "file": "assets/props_v10/SM_P_storage_shed.glb",
+   "tris": 300,
+   "kb": 35.8,
+   "size_m": [
+    2.2,
+    1.02,
+    1.926
+   ],
+   "scenes": [
+    "c6_08"
+   ],
+   "fab": null,
+   "why": "2036 X4 ねずみ穴 앞을 막는 철제 물치(상표 없음). 2.1×0.9×1.9 m.",
+   "note": ""
+  },
+  "yatai_stall": {
+   "file": "assets/props_v10/SM_P_yatai_stall.glb",
+   "tris": 178,
+   "kb": 33.5,
+   "size_m": [
+    2.0,
+    1.178,
+    2.355
+   ],
+   "scenes": [
+    "c4_04",
+    "c4_07"
+   ],
+   "fab": null,
+   "why": "불꽃 날 계단 아래 노점(SC 쪽). 지어낸 글 「やきそば」.",
+   "note": ""
+  },
+  "amado_fallen": {
+   "file": "assets/props_v10/SM_P_amado_fallen.glb",
+   "tris": 12,
+   "kb": 117.4,
+   "size_m": [
+    0.9,
+    1.76,
+    0.077
+   ],
+   "scenes": [
+    "c3_13"
+   ],
+   "fab": "quixel wooden panel",
+   "why": "빈집(T9) 마당에 떨어진 덧문(雨戸). 눕혀 둔 상태.",
+   "note": ""
+  },
+  "darkroom_bench": {
+   "file": "assets/props_v10/SM_P_darkroom_bench.glb",
+   "tris": 388,
+   "kb": 43.3,
+   "size_m": [
+    2.44,
+    0.73,
+    1.2
+   ],
+   "scenes": [
+    "c7_04",
+    "c2_04"
+   ],
+   "fab": null,
+   "why": "준비실(암실) 작업대 + 스테인리스 싱크 + 수도(녹물 연출은 언리얼 쪽). 2.4×0.7 m.",
+   "note": ""
+  },
+  "safelight": {
+   "file": "assets/props_v10/SM_P_safelight.glb",
+   "tris": 40,
+   "kb": 7.0,
+   "size_m": [
+    0.2,
+    0.102,
+    0.35
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": null,
+   "why": "암실 안전등(붉게 빛남). 원점 = 벽 붙는 뒷면 바닥 가운데.",
+   "note": ""
+  },
+  "dev_tank": {
+   "file": "assets/props_v10/SM_P_dev_tank.glb",
+   "tris": 256,
+   "kb": 15.5,
+   "size_m": [
+    0.116,
+    0.116,
+    0.185
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": null,
+   "why": "현상 탱크(뚜껑 + 깔때기 마개). 뒤집기 입력용.",
+   "note": ""
+  },
+  "bottle_developer": {
+   "file": "assets/props_v10/SM_P_bottle_developer.glb",
+   "tris": 240,
+   "kb": 23.3,
+   "size_m": [
+    0.092,
+    0.092,
+    0.235
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": "quixel glass bottle",
+   "why": "약품 병 넷(새 라벨, 지어낸 글 「現像液 写真部」).",
+   "note": ""
+  },
+  "bottle_stop": {
+   "file": "assets/props_v10/SM_P_bottle_stop.glb",
+   "tris": 240,
+   "kb": 21.2,
+   "size_m": [
+    0.092,
+    0.092,
+    0.235
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": "quixel glass bottle",
+   "why": "약품 병 넷(새 라벨, 지어낸 글 「停止液 写真部」).",
+   "note": ""
+  },
+  "bottle_fixer": {
+   "file": "assets/props_v10/SM_P_bottle_fixer.glb",
+   "tris": 240,
+   "kb": 22.0,
+   "size_m": [
+    0.092,
+    0.092,
+    0.235
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": "quixel glass bottle",
+   "why": "약품 병 넷(새 라벨, 지어낸 글 「定着液 写真部」).",
+   "note": ""
+  },
+  "bottle_hypo": {
+   "file": "assets/props_v10/SM_P_bottle_hypo.glb",
+   "tris": 240,
+   "kb": 24.2,
+   "size_m": [
+    0.092,
+    0.092,
+    0.235
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": "quixel glass bottle",
+   "why": "약품 병 넷(새 라벨, 지어낸 글 「水洗促進剤 写真部」).",
+   "note": ""
+  },
+  "bottle_fixer_old": {
+   "file": "assets/props_v10/SM_P_bottle_fixer_old.glb",
+   "tris": 240,
+   "kb": 44.8,
+   "size_m": [
+    0.092,
+    0.092,
+    0.235
+   ],
+   "scenes": [
+    "c2_04",
+    "c7_04"
+   ],
+   "fab": null,
+   "why": "빈 병, 누렇게 바랜 「定着液 26.6.18」 라벨(2026년 세키네가 붙인 것).",
+   "note": ""
+  },
+  "print_trays": {
+   "file": "assets/props_v10/SM_P_print_trays.glb",
+   "tris": 216,
+   "kb": 27.0,
+   "size_m": [
+    1.2,
+    0.29,
+    0.06
+   ],
+   "scenes": [
+    "c7_04",
+    "c7_05"
+   ],
+   "fab": null,
+   "why": "인화 트레이 셋(흰·회·빨강), 나란히. 인화지 셰이더는 언리얼 쪽.",
+   "note": ""
+  },
+  "clothesline_pins": {
+   "file": "assets/props_v10/SM_P_clothesline_pins.glb",
+   "tris": 464,
+   "kb": 52.7,
+   "size_m": [
+    2.215,
+    0.026,
+    0.09
+   ],
+   "scenes": [
+    "c7_04",
+    "c7_06",
+    "c7_07"
+   ],
+   "fab": null,
+   "why": "암실 빨래집게 줄 2.2 m + 집게 12개. 원점 = 줄 가운데(걸 높이에 놓음).",
+   "note": ""
+  },
+  "print_paper": {
+   "file": "assets/props_v10/SM_P_print_paper.glb",
+   "tris": 4,
+   "kb": 2.6,
+   "size_m": [
+    0.127,
+    0.0,
+    0.178
+   ],
+   "scenes": [
+    "c7_05",
+    "c7_06",
+    "c7_07"
+   ],
+   "fab": null,
+   "why": "인화지 한 장(12.7×17.8 cm, 흰색). 언리얼에서 번지는 셰이더 재질로 바꿔 끼움. 원점 = 위 가운데(집게에 거는 자리).",
+   "note": ""
+  },
+  "lab_bench": {
+   "file": "assets/props_v10/SM_P_lab_bench.glb",
+   "tris": 84,
+   "kb": 11.6,
+   "size_m": [
+    1.8,
+    1.2,
+    0.86
+   ],
+   "scenes": [
+    "c0_01",
+    "c7_02",
+    "c7_08"
+   ],
+   "fab": null,
+   "why": "지학실 실험대(검은 상판, 1.8×1.2 m). 끝 장에서 투명 우산을 모서리에 기대 세움.",
+   "note": ""
+  },
+  "lab_stool": {
+   "file": "assets/props_v10/SM_P_lab_stool.glb",
+   "tris": 216,
+   "kb": 18.9,
+   "size_m": [
+    0.3,
+    0.292,
+    0.601
+   ],
+   "scenes": [
+    "c0_01",
+    "c7_01"
+   ],
+   "fab": "quixel wooden stool",
+   "why": "실험대 둥근 나무 의자.",
+   "note": ""
+  },
+  "school_desk_set": {
+   "file": "assets/props_v10/SM_P_school_desk_set.glb",
+   "tris": 192,
+   "kb": 22.5,
+   "size_m": [
+    0.65,
+    0.865,
+    0.8
+   ],
+   "scenes": [
+    "c7_01",
+    "c2_12"
+   ],
+   "fab": null,
+   "why": "교실 책상+의자(나무 판 + 쇠 다리). 지학실 뒤쪽 책상 두 개.",
+   "note": ""
+  },
+  "steel_shelf": {
+   "file": "assets/props_v10/SM_P_steel_shelf.glb",
+   "tris": 96,
+   "kb": 11.4,
+   "size_m": [
+    1.54,
+    0.49,
+    1.8
+   ],
+   "scenes": [
+    "c1_09",
+    "c3_12"
+   ],
+   "fab": "quixel metal shelf",
+   "why": "방공호 창고 스틸 앵글 선반(1.5×0.45×1.8 m, 4단).",
+   "note": ""
+  },
+  "hurricane_lantern": {
+   "file": "assets/props_v10/SM_P_hurricane_lantern.glb",
+   "tris": 376,
+   "kb": 26.9,
+   "size_m": [
+    0.154,
+    0.15,
+    0.312
+   ],
+   "scenes": [
+    "c1_09"
+   ],
+   "fab": "quixel lantern",
+   "why": "방공호 문 옆 못에 걸린 랜턴.",
+   "note": ""
+  },
+  "box_shashinbu": {
+   "file": "assets/props_v10/SM_P_box_shashinbu.glb",
+   "tris": 24,
+   "kb": 29.1,
+   "size_m": [
+    0.34,
+    0.23,
+    0.125
+   ],
+   "scenes": [
+    "c1_09"
+   ],
+   "fab": "quixel cardboard box",
+   "why": "뚜껑에 시오리 글씨 「写真部」 상자(신발 상자 크기).",
+   "note": ""
+  },
+  "astro_items": {
+   "file": "assets/props_v10/SM_P_astro_items.glb",
+   "tris": 162,
+   "kb": 41.9,
+   "size_m": [
+    1.293,
+    0.461,
+    1.023
+   ],
+   "scenes": [
+    "c1_09"
+   ],
+   "fab": null,
+   "why": "천문부 선반 물건: 별자리 판(돌리는 원판) + 다리 하나 짧은 삼각대 + 천체 사진 액자.",
+   "note": ""
+  },
+  "camera_old": {
+   "file": "assets/props_v10/SM_P_camera_old.glb",
+   "tris": 328,
+   "kb": 28.4,
+   "size_m": [
+    0.14,
+    0.072,
+    0.096
+   ],
+   "scenes": [
+    "c0_02",
+    "c2_03",
+    "c3_14"
+   ],
+   "fab": null,
+   "why": "시오리의 낡은 필름 카메라(상표 없는 레인지파인더 꼴). 손·책상용.",
+   "note": ""
+  },
+  "film_canister": {
+   "file": "assets/props_v10/SM_P_film_canister.glb",
+   "tris": 184,
+   "kb": 19.5,
+   "size_m": [
+    0.025,
+    0.024,
+    0.06
+   ],
+   "scenes": [
+    "c1_09",
+    "c3_09",
+    "c7_01"
+   ],
+   "fab": null,
+   "why": "필름 통(35 mm, 지어낸 라벨 「FILM 36」).",
+   "note": ""
+  },
+  "notebook_shiori": {
+   "file": "assets/props_v10/SM_P_notebook_shiori.glb",
+   "tris": 12,
+   "kb": 30.3,
+   "size_m": [
+    0.148,
+    0.21,
+    0.008
+   ],
+   "scenes": [
+    "c1_09",
+    "c6_10",
+    "c7_01",
+    "c7_03"
+   ],
+   "fab": null,
+   "why": "시오리 노트(A5, 귀퉁이 닳음, 바랜 하늘색). 덮인 상태.",
+   "note": ""
+  },
+  "logbook_club": {
+   "file": "assets/props_v10/SM_P_logbook_club.glb",
+   "tris": 12,
+   "kb": 19.8,
+   "size_m": [
+    0.182,
+    0.256,
+    0.007
+   ],
+   "scenes": [
+    "c2_03",
+    "c2_04",
+    "c2_12",
+    "c5_01"
+   ],
+   "fab": null,
+   "why": "사진부 일지(B5, 초록 표지 「写真部 日誌」).",
+   "note": ""
+  },
+  "key_yellow_tag": {
+   "file": "assets/props_v10/SM_P_key_yellow_tag.glb",
+   "tris": 104,
+   "kb": 29.6,
+   "size_m": [
+    0.15,
+    0.035,
+    0.003
+   ],
+   "scenes": [
+    "c1_08",
+    "c1_09",
+    "c7_02"
+   ],
+   "fab": null,
+   "why": "노란 꼬리표 열쇠 「防空壕倉庫(写真・天文)」.",
+   "note": ""
+  },
+  "promise_cards": {
+   "file": "assets/props_v10/SM_P_promise_cards.glb",
+   "tris": 36,
+   "kb": 11.8,
+   "size_m": [
+    0.124,
+    0.085,
+    0.002
+   ],
+   "scenes": [
+    "c1_09",
+    "c4_05"
+   ],
+   "fab": null,
+   "why": "약속 카드 셋(명함 크기, 부채꼴). 글은 화면 글로.",
+   "note": ""
+  }
+ },
+ "place": [
+  {
+   "prop": "busstop_shelter",
+   "scene": "c2_09",
+   "ue_cm": [
+    15029.1,
+    -9895.1,
+    150.0
+   ],
+   "yaw_ue": 7.6,
+   "xyz_m": [
+    150.29,
+    98.95,
+    1.5
+   ],
+   "note": "LC@0.44 길가(건물까지 4.5 m). 앞이 길."
+  },
+  {
+   "prop": "busstop_sign_kawa",
+   "scene": "c2_09",
+   "ue_cm": [
+    15182.5,
+    -9834.3,
+    150.0
+   ],
+   "yaw_ue": 7.6,
+   "xyz_m": [
+    151.82,
+    98.34,
+    1.5
+   ],
+   "note": "待合所 옆, 길 쪽"
+  },
+  {
+   "prop": "umbrella_vinyl_closed",
+   "scene": "c2_09",
+   "ue_cm": [
+    15080.7,
+    -9903.3,
+    195.0
+   ],
+   "yaw_ue": 7.6,
+   "xyz_m": [
+    150.81,
+    99.03,
+    1.95
+   ],
+   "note": "의자 위에 눕혀(pitch 80~85°) 둠 — 두고 간 우산"
+  },
+  {
+   "prop": "busstop_sign_eki",
+   "scene": "c1_01",
+   "ue_cm": [
+    24352.1,
+    -9857.8,
+    578.7
+   ],
+   "yaw_ue": 159.4,
+   "xyz_m": [
+    243.52,
+    98.58,
+    5.79
+   ],
+   "note": "역 처마 밑 길가. 역 건물에 너무 붙으면 옆으로"
+  },
+  {
+   "prop": "scale_coin",
+   "scene": "c1_02",
+   "ue_cm": [
+    23106.8,
+    -9818.9,
+    388.8
+   ],
+   "yaw_ue": -23.6,
+   "xyz_m": [
+    231.07,
+    98.19,
+    3.89
+   ],
+   "note": "가게(약국) 앞 길 가장자리, 앞이 길 쪽. 5장 c5_02·필름 칸에서 다시 씀"
+  },
+  {
+   "prop": "drain_grate_new",
+   "scene": "c1_03",
+   "ue_cm": [
+    22200.0,
+    -7384.0,
+    200.0
+   ],
+   "yaw_ue": -177.9,
+   "xyz_m": [
+    222.0,
+    73.84,
+    2.0
+   ],
+   "note": "길 가운데 평평하게(윗면 = 길 높이). 긴 쪽이 길을 가로지름"
+  },
+  {
+   "prop": "manhole_hero",
+   "scene": "c2_07",
+   "ue_cm": [
+    21677.7,
+    -9860.3,
+    453.4
+   ],
+   "yaw_ue": 104.2,
+   "xyz_m": [
+    216.78,
+    98.6,
+    4.53
+   ],
+   "note": "横丁 가운데(윗면 = 길 높이). 근처 블록아웃 맨홀과 겹치면 그걸 지움"
+  },
+  {
+   "prop": "water_puddle",
+   "scene": "c2_07",
+   "ue_cm": [
+    21658.3,
+    -9865.2,
+    453.4
+   ],
+   "yaw_ue": 104.2,
+   "xyz_m": [
+    216.58,
+    98.65,
+    4.53
+   ],
+   "note": "맨홀 위에 겹쳐 빗물 고인 것"
+  },
+  {
+   "prop": "fence_mesh_kasen",
+   "scene": "c6_06",
+   "ue_cm": [
+    20000.0,
+    -7549.0,
+    200.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    200.0,
+    75.49,
+    2.0
+   ],
+   "note": "U1 입구 0.4 m 안, 앞(표지)이 바깥 쪽. 2036(6장)에만 켬"
+  },
+  {
+   "prop": "paper_kyugyo",
+   "scene": "c1_04",
+   "ue_cm": [
+    19465.0,
+    -7791.0,
+    325.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    194.65,
+    77.91,
+    3.25
+   ],
+   "note": "셔터 면(설계 셔터 위치에 맞춰 바깥 0.06 m). 1장·6장"
+  },
+  {
+   "prop": "paper_urimono",
+   "scene": "c1_04",
+   "ue_cm": [
+    19530.0,
+    -7791.0,
+    315.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    195.3,
+    77.91,
+    3.15
+   ],
+   "note": "休業中 옆"
+  },
+  {
+   "prop": "wedding_frame_easel",
+   "scene": "c4_07",
+   "ue_cm": [
+    19660.0,
+    -7847.0,
+    260.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    196.6,
+    78.47,
+    2.6
+   ],
+   "note": "쇼윈도 안 진열대 위(높이는 진열대에 맞춤). 2026(4장)만"
+  },
+  {
+   "prop": "board_window_inner",
+   "scene": "c6_12",
+   "ue_cm": [
+    19660.0,
+    -7827.0,
+    220.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    196.6,
+    78.27,
+    2.2
+   ],
+   "note": "2036(6장)만. 쇼윈도 유리 바로 안"
+  },
+  {
+   "prop": "board_kaitai",
+   "scene": "c6_08",
+   "ue_cm": [
+    19485.7,
+    -12070.3,
+    1285.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    194.86,
+    120.7,
+    12.85
+   ],
+   "note": "T2 1층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19739.8,
+    -12015.0,
+    1285.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    197.4,
+    120.15,
+    12.85
+   ],
+   "note": "T2 1층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19993.8,
+    -11959.7,
+    1285.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    199.94,
+    119.6,
+    12.85
+   ],
+   "note": "T2 1층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_kaitai",
+   "scene": "c6_08",
+   "ue_cm": [
+    19485.7,
+    -12070.3,
+    1595.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    194.86,
+    120.7,
+    15.95
+   ],
+   "note": "T2 2층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19739.8,
+    -12015.0,
+    1595.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    197.4,
+    120.15,
+    15.95
+   ],
+   "note": "T2 2층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19993.8,
+    -11959.7,
+    1595.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    199.94,
+    119.6,
+    15.95
+   ],
+   "note": "T2 2층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_kaitai",
+   "scene": "c6_08",
+   "ue_cm": [
+    19485.7,
+    -12070.3,
+    1905.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    194.86,
+    120.7,
+    19.05
+   ],
+   "note": "T2 3층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19739.8,
+    -12015.0,
+    1905.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    197.4,
+    120.15,
+    19.05
+   ],
+   "note": "T2 3층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "board_plain",
+   "scene": "c6_08",
+   "ue_cm": [
+    19993.8,
+    -11959.7,
+    1905.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    199.94,
+    119.6,
+    19.05
+   ],
+   "note": "T2 3층 창(블록아웃 창 자리에 맞춰 옮길 것)"
+  },
+  {
+   "prop": "notice_kaitai",
+   "scene": "c6_08",
+   "ue_cm": [
+    19774.5,
+    -11889.7,
+    1200.0
+   ],
+   "yaw_ue": 12.3,
+   "xyz_m": [
+    197.74,
+    118.9,
+    12.0
+   ],
+   "note": "T2 입구 앞"
+  },
+  {
+   "prop": "storage_shed",
+   "scene": "c6_08",
+   "ue_cm": [
+    20300.0,
+    -10100.0,
+    500.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    203.0,
+    101.0,
+    5.0
+   ],
+   "note": "X4 들머리 0.6 m 안(앞이 바깥). 2036만. 틈이 다 막히는지 확인"
+  },
+  {
+   "prop": "kakigori_flag",
+   "scene": "c4_03",
+   "ue_cm": [
+    14193.8,
+    -15014.7,
+    1950.0
+   ],
+   "yaw_ue": -147.0,
+   "xyz_m": [
+    141.94,
+    150.15,
+    19.5
+   ],
+   "note": "처마 밑(가까운 길 SC_tea1). 2026(4장)만"
+  },
+  {
+   "prop": "paper_tenant",
+   "scene": "c6_04",
+   "ue_cm": [
+    14157.2,
+    -14958.6,
+    1820.0
+   ],
+   "yaw_ue": -147.0,
+   "xyz_m": [
+    141.57,
+    149.59,
+    18.2
+   ],
+   "note": "2036(6장): 깃발 자리 유리문에"
+  },
+  {
+   "prop": "vending_machine",
+   "scene": "c4_03",
+   "ue_cm": [
+    13641.6,
+    -15344.1,
+    1700.0
+   ],
+   "yaw_ue": -147.0,
+   "xyz_m": [
+    136.42,
+    153.44,
+    17.0
+   ],
+   "note": "찻집 옆 처마 밑. 바닥 높이 맞출 것"
+  },
+  {
+   "prop": "reception_table",
+   "scene": "c1_05",
+   "ue_cm": [
+    23800.0,
+    -2700.0,
+    1200.0
+   ],
+   "yaw_ue": 90.0,
+   "xyz_m": [
+    238.0,
+    27.0,
+    12.0
+   ],
+   "note": "체육관 입구 앞, 천 늘어진 앞면이 바깥(손님 쪽). 6장 c6_01 에도"
+  },
+  {
+   "prop": "umbrella_stand_lost",
+   "scene": "c6_01",
+   "ue_cm": [
+    23800.0,
+    -2570.0,
+    1200.0
+   ],
+   "yaw_ue": 90.0,
+   "xyz_m": [
+    238.0,
+    25.7,
+    12.0
+   ],
+   "note": "접수대 옆. 6장만"
+  },
+  {
+   "prop": "banner_school",
+   "scene": "c1_05",
+   "ue_cm": [
+    21400.0,
+    -6450.0,
+    960.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    214.0,
+    64.5,
+    9.6
+   ],
+   "note": "교문 위·담에 묶어 맴(방향은 교문 바깥 쪽으로 돌릴 것)"
+  },
+  {
+   "prop": "yatai_stall",
+   "scene": "c4_04",
+   "ue_cm": [
+    11540.0,
+    -16789.1,
+    2610.2
+   ],
+   "yaw_ue": 90.0,
+   "xyz_m": [
+    115.4,
+    167.89,
+    26.1
+   ],
+   "note": "계단 아래 길가. 4장 불꽃 날만"
+  },
+  {
+   "prop": "amado_fallen",
+   "scene": "c3_13",
+   "ue_cm": [
+    11382.2,
+    -15490.3,
+    2200.0
+   ],
+   "yaw_ue": 8.5,
+   "xyz_m": [
+    113.82,
+    154.9,
+    22.0
+   ],
+   "note": "빈집 마당 풀 속에 눕혀"
+  },
+  {
+   "prop": "padlock_new",
+   "scene": "c6_07",
+   "ue_cm": [
+    22750.0,
+    -8563.0,
+    20.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    227.5,
+    85.63,
+    0.2
+   ],
+   "note": "뒷문 고리에. 2036만"
+  },
+  {
+   "prop": "door_bell",
+   "scene": "c6_07",
+   "ue_cm": [
+    23100.0,
+    -8649.0,
+    90.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    231.0,
+    86.49,
+    0.9
+   ],
+   "note": "앞문 안쪽 위(문짝 열리면 닿는 자리). 霧屋 앞문 자리 확정 뒤 옮김"
+  },
+  {
+   "prop": "kiriya_counter",
+   "scene": "c3_09",
+   "ue_cm": [
+    23100.0,
+    -8844.0,
+    -120.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    231.0,
+    88.44,
+    -1.2
+   ],
+   "note": "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"
+  },
+  {
+   "prop": "kiriya_ledger",
+   "scene": "c5_03",
+   "ue_cm": [
+    23050.0,
+    -8844.0,
+    -24.0
+   ],
+   "yaw_ue": -0.0,
+   "xyz_m": [
+    230.5,
+    88.44,
+    -0.24
+   ],
+   "note": "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"
+  }
+ ]
+}
