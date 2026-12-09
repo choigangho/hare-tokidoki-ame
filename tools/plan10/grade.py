@@ -1406,6 +1406,9 @@ def height_grid(D):
     kept = [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]
     carve(G, kept)
     relax_natural(G, D, kept)
+    import shrine                                  # 朝霧神社 경내 단 2개 깎기(shrine.py) — 집·길 없는 곳이라 다른 것 안 바뀜
+    shrine.carve(G)
+    G.dissolved |= shrine.walls_inside(D)          # 깎은 단 안에 남은 길 옆 옹벽은 지움
     return G
 
 
