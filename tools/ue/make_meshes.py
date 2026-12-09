@@ -123,7 +123,8 @@ def ribbon(m, mat, pts, w, lift=0.03, thick=0.0, mode="path", me=None):
         t = p1[:2] - p0[:2]; t /= max(np.hypot(*t), 1e-9); n = np.array([-t[1], t[0]])
         z = seg[k][2]
         l = seg[k][:2] + n * w / 2; r = seg[k][:2] - n * w / 2
-        zl, zr = (hz(*l), hz(*r)) if mode == "drape" else (z, z)
+        # drape: 가운데 땅 높이로 가로는 평평하게(옆 비탈을 가로지르는 샛길은 비탈을 깎아 만든 평평한 발판 — 기운 띠는 50° 넘으면 못 걸음)
+        zl = zr = (hz(*seg[k][:2]) if mode == "drape" else z)
         L.append((l[0], l[1], zl + lift)); R.append((r[0], r[1], zr + lift))
     nk = near_play(seg[:, 0], seg[:, 1])
     for k in range(len(seg) - 1):
@@ -244,11 +245,62 @@ for s in FIN["surfaces"]:
 for P in D["paths"]:
     if P["src"] == "INF":
         ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04,
-               mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
+               thick=0.0 if P.get("host") else 0.3, mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
     elif P["kind"] in ("bridge",) and P["src"] == "SCH":
         ribbon(roads, "R_school_bridge", P["pts"], P["w"], lift=0.0, thick=0.35, mode="flat")
+# 비공식 길 오르막 발판(걷기 검사 2026-12-09): 땅을 덮은 띠가 35°보다 가파른 곳은 게임 캐릭터(오를 수 있는 비탈 50°·턱 0.48 m·
+# 턱오르기 1.28 m)로 못 오름 → 일본 뒷산 샛길처럼 枕木·말뚝 흙계단(土留め階段, 한 단 약 22 cm)을 놓고,
+# 계단이 설 수 없을 만큼 선 곳(기울기 60° 넘음)은 높이 1.28 m 넘으면 쇠 사다리. 벽 틈의 climbs 가 이미 있으면 건너뜀.
+AIDS = dict(steps=0, ladders=0)
+CL_AT = [np.asarray(c["at"][:2], float) for c in D.get("climbs", [])]
+def _ladder(m, c, t, z, h):
+    n = np.array([-t[1], t[0]])
+    for sgn in (-1, 1):
+        q = c + n * 0.22 * sgn
+        box_q(m, "X_ladder", q - t * 0.02, q + t * 0.02, 0.04, z + h + 0.9, z)
+    for zz in np.arange(z + 0.3, z + h + 0.6, 0.3):
+        box_q(m, "X_ladder", c - n * 0.22, c + n * 0.22, 0.03, zz + 0.03, zz)
+for P in D["paths"]:
+    if P["src"] != "INF" or P.get("host"): continue
+    seg = _dense(np.asarray(P["pts"], float), 0.25)
+    if not near_play(seg[:, 0], seg[:, 1]).any(): continue
+    zs = np.array([hz(q[0], q[1]) for q in seg])
+    run = np.hypot(*(np.diff(seg[:, :2], axis=0).T)); rise = np.diff(zs)
+    steep = np.abs(rise) > np.maximum(run, 1e-6) * 0.7
+    k = 0
+    while k < len(steep):
+        if not steep[k]: k += 1; continue
+        k1 = k
+        while k1 + 1 < len(steep) and steep[k1 + 1]: k1 += 1
+        a, b = seg[k].copy(), seg[k1 + 1].copy(); a[2], b[2] = zs[k], zs[k1 + 1]
+        lo, hi = (a, b) if a[2] < b[2] else (b, a)
+        H_ = hi[2] - lo[2]; L_ = float(np.hypot(*(hi[:2] - lo[:2])))
+        k = k1 + 1
+        if H_ < 0.45 or any(np.linalg.norm(cp - (a[:2] + b[:2]) / 2) < 1.5 for cp in CL_AT): continue
+        if H_ <= L_ * 1.7:              # 흙계단: 위·아래로 0.3 m 씩 늘려 땅에 묻음
+            t = (hi[:2] - lo[:2]) / max(L_, 1e-6)
+            lo2 = np.r_[lo[:2] - t * 0.3, lo[2]]; hi2 = np.r_[hi[:2] + t * 0.3, hi[2]]
+            stairs(roads, "R_dirt_steps", [lo2, hi2], max(P["w"], 0.8), rise=0.22); AIDS["steps"] += 1
+        elif H_ > 1.28:
+            t = (hi[:2] - lo[:2]) / max(L_, 1e-6) if L_ > 1e-3 else np.array([1.0, 0.0])
+            _ladder(roads, lo[:2] - t * 0.15, t, lo[2], H_); AIDS["ladders"] += 1
+# 지붕 위 자리(ROOF): 골목에서 처마까지 오르는 발판 — 벽에 붙은 에어컨 실외기·블록 받침(높이 = 오를 높이의 절반, 0.45 m 까지)
+BP = {b["id"]: b for b in D["buildings"]}
+for P in D["paths"]:
+    if P["src"] != "INF" or not P.get("host") or P["host"] not in BP: continue
+    a, b = np.asarray(P["pts"][0], float), np.asarray(P["pts"][-1], float)
+    if not near_play([a[0]], [a[1]])[0]: continue
+    poly = np.asarray(BP[P["host"]]["poly"], float); t = (b[:2] - a[:2]) / max(np.linalg.norm(b[:2] - a[:2]), 1e-6)
+    s_ = 0.0
+    from matplotlib.path import Path as _MP
+    _pp = _MP(poly)
+    while s_ < np.linalg.norm(b[:2] - a[:2]) and not _pp.contains_point(tuple(a[:2] + t * s_)): s_ += 0.05
+    c = a[:2] + t * (s_ - 0.75)                       # 벽에서 0.75 m 앞(처마 끝 밑)
+    h = min(0.45, max(0.2, (b[2] - a[2]) / 2))
+    box_q(roads, "X_ac_step", c - t * 0.3, c + t * 0.3, 0.8, a[2] + h, a[2] - 0.1); AIDS["roof_steps"] = AIDS.get("roof_steps", 0) + 1
+print("비공식 오르막 발판", AIDS)
 rc = {"R_" + k: hexc(v) for k, v in MC.items()}
-rc.update({"R_nosing": hexc("#d9b44a"), "R_line_white": hexc("#e8e6df"), "R_manhole": hexc("#3e3f40"), "R_tar": hexc("#1e1e1f"), "R_informal": hexc("#9a8a70"), "R_roji": hexc("#8f877a"), "R_school_bridge": hexc("#b0b8c4")})
+rc.update({"X_ladder": hexc("#5b6168"), "X_ac_step": hexc("#d6d4cc"), "R_nosing": hexc("#d9b44a"), "R_line_white": hexc("#e8e6df"), "R_manhole": hexc("#3e3f40"), "R_tar": hexc("#1e1e1f"), "R_informal": hexc("#9a8a70"), "R_roji": hexc("#8f877a"), "R_school_bridge": hexc("#b0b8c4")})
 write_glb(os.path.join(OUT, "SM_Paths.glb"), roads, rc)
 
 # ------------------------------------------------------------------ 3. 집
@@ -668,6 +720,18 @@ for f in D.get("foundations", []):
     bot = min(f["bot"]) - 0.3
     box_q(wm, mat, a - o2 * 0.11, b - o2 * 0.11, 0.25, f["top"] + 0.05, bot)
 # 굴(tunnels): 콘크리트 상자(옆벽·천장·바닥) + 입구 면벽(坑門: 기둥 둘 + 상인방)
+_TN_PATHS = [(np.asarray([q[:3] for q in P["pts"]], float), P["w"] / 2 + 0.1, P["id"]) for P in D["paths"]
+             if P["kind"] in ("tunnel", "ustair", "indoor", "through") and len(P["pts"]) > 1]
+def _tn_open(xy, z, tn):
+    """옆벽 조각 자리가 (이 굴이 아닌) 다른 지하 길 띠 안이고 높이가 맞으면 True."""
+    for Q, hw, pid in _TN_PATHS:
+        if pid == tn.get("path") or pid == tn.get("id"): continue
+        for p_, q_ in zip(Q, Q[1:]):
+            ab = q_[:2] - p_[:2]; L2 = float(ab @ ab)
+            t_ = 0.0 if L2 < 1e-9 else min(1.0, max(0.0, float((xy - p_[:2]) @ ab) / L2))
+            c_ = p_ + (q_ - p_) * t_
+            if np.hypot(*(xy - c_[:2])) < hw and abs(c_[2] - z) < 1.6: return True
+    return False
 for tn in D.get("tunnels", []):
     Q = np.asarray([p[:3] for p in tn["pts"]], float); w, clr = tn["w"], tn["clear"]
     if len(Q) < 2 or not near_play(Q[:, 0], Q[:, 1]).any(): continue
@@ -678,9 +742,16 @@ for tn in D.get("tunnels", []):
         z0, z1 = min(a[2], b[2]), max(a[2], b[2])
         for sd in (1, -1):
             o = n * sd * (w / 2 + 0.15)
-            box_q(wm, "W_tunnel", a[:2] + o, b[:2] + o, 0.3, z1 + clr, z0 - 0.2)
+            # 옆벽은 0.5 m 조각으로: 다른 굴·지하 계단·실내 길이 옆으로 들어오는 자리(갈림)는 비움(걷기 검사: 굴끼리 만나는 곳을 벽이 막았음)
+            nseg = max(1, int(L / 0.5))
+            for i_ in range(nseg):
+                p0 = a + (b - a) * i_ / nseg; p1 = a + (b - a) * (i_ + 1) / nseg; mid = (p0 + p1) / 2
+                if _tn_open(mid[:2] + o, mid[2], tn): continue
+                box_q(wm, "W_tunnel", p0[:2] + o, p1[:2] + o, 0.3, max(p0[2], p1[2]) + clr, min(p0[2], p1[2]) - 0.2)
         box_q(wm, "W_tunnel", a[:2], b[:2], w + 0.6, z1 + clr + 0.3, z1 + clr)             # 천장 판
-        box_q(wm, "W_tunnel_floor", a[:2], b[:2], w, z1 + 0.02, z0 - 0.2)                   # 바닥
+        # 바닥: 기울면 계단(한 단 16.5 cm)·완만하면 경사판. (걷기 검사 2026-12-09: 높은 끝 높이의 평판이라 낮은 쪽에 0.7 m 턱이 생겼음)
+        if z1 - z0 < 0.25: ribbon(wm, "W_tunnel_floor", [a, b], w, lift=0.02, thick=0.2)
+        else: stairs(wm, "W_tunnel_floor", [a, b], w)
     for pt in tn["portals"]:
         c = np.asarray(pt["at"], float); dv = np.asarray(pt["dir"], float); n = np.array([-dv[1], dv[0]])
         z = pt["z"]; top = pt["top"]; half = w / 2 + 1.2
