@@ -454,6 +454,7 @@ func start_chapter(i: int) -> void:
 		card_left = 1e9
 		card_dim = 0.0
 		print("[asa] 끝까지 옴")
+		Steam10.on_chapter(chapters.size(), chapters.size())
 		return
 	chap = i
 	step_i = 0
@@ -535,6 +536,8 @@ func start_chapter(i: int) -> void:
 		intro_left = 4.2
 	else:
 		intro_left = 0.6
+	Steam10.on_chapter(i, chapters.size())
+	Save10.save(0, self)                       # 자동 저장(슬롯 0)
 	chapter_started.emit(i)
 
 
@@ -832,9 +835,10 @@ func photo_taken(img: Image = null) -> void:
 	var n := U.str_(step, "note")
 	_save_photo(img)
 	flash_a = 0.9
-	note_todo.remove_at(note_todo.find(n)) if note_todo.has(n) else null
+	if note_todo.has(n): note_todo.remove_at(note_todo.find(n))
 	if not note_done.has(n): note_done.append(n)
-	say("", "노트  " + n, 3.6)
+	if note_todo.is_empty() and note_done.size() > 0: Steam10.unlock("ACH_NOTEBOOK")
+	say("", U.L("노트") + "  " + U.L(n), 3.6)
 	viewfinder = false; aligned = false
 	prompt = ""; objective = ""; hint = ""; goto_on = false
 	if film_cam and is_instance_valid(film_cam) and film_cam.has_method("end_shot"):
@@ -1188,7 +1192,7 @@ func _process(dt: float) -> void:
 			apply_quality(q, true); quality_msg_t = 2.5
 	if quality_msg_t > 0.0:
 		quality_msg_t -= dt
-		hint = "화질: %s   (F5 가벼움 · F6 보통 · F7 높음)" % ["가벼움", "보통", "높음"][quality]
+		hint = U.L("화질: %s   (F5 가벼움 · F6 보통 · F7 높음)") % U.L(["가벼움", "보통", "높음"][quality])
 		if quality_msg_t <= 0.0: hint = ""
 	# Tab 노트, Enter 대사 넘김, R 길 찾기
 	if Input.is_action_just_pressed("notebook") and step_type != "notebook" and (note_done.size() or note_todo.size()):
