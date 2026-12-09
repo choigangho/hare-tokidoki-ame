@@ -1,0 +1,28 @@
+diff --git a/tools/ue/make_story.py b/tools/ue/make_story.py
+index 008ef34..589e27f 100644
+--- a/tools/ue/make_story.py
++++ b/tools/ue/make_story.py
+@@ -8,6 +8,7 @@
+ - 시오리가 세상에 없다는 사실은 어디에도 글자로 쓰지 않음(CHAPTERS 0절).
+ """
+ import json, math, os, heapq
++import story_acts
+ 
+ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
+@@ -495,8 +496,14 @@ def convert(scenes):
+             # 화면(필름/디지털)·1인칭 손: 장면표가 "film": true/false, "hand": true/false 를 주면 그 장면 대사 앞에서 바꿈
+             if sc.get("film") is not None: steps.append({"t": "film", "on": bool(sc["film"])})
+             if sc.get("hand") is not None: steps.append({"t": "hand", "on": bool(sc["hand"]), "sec": 1.0 if sc["hand"] else 0.0})
++            # 동작(tools/ue/story_acts.py): 대사 앞·사이·뒤
++            pre, mid, post = story_acts.acts(sc["id"], at)
++            steps += pre
+             # 대사
+-            steps += line_steps(sc.get("lines", []))
++            for li, ln in enumerate(sc.get("lines", [])):
++                steps += line_steps([ln])
++                steps += mid.get(li, [])
++            steps += post
+             # 얻은 것
+             for g in sc.get("gain", []):
+                 if g.get("type") == "photo" and g.get("by") == "시오리":

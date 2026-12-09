@@ -1,0 +1,107 @@
+[
+ {
+  "name": "cam_front34",
+  "env": "tools/ui/web/_bg/game_2036.png",
+  "bgBlur": 6,
+  "bgDim": 0.55,
+  "fov": 30,
+  "eye": [
+   0.17,
+   -0.3,
+   0.16
+  ],
+  "at": [
+   0.0,
+   -0.01,
+   0.045
+  ],
+  "pose": {}
+ },
+ {
+  "name": "cam_back34",
+  "env": "tools/ui/web/_bg/game_2036.png",
+  "bgBlur": 6,
+  "bgDim": 0.55,
+  "fov": 30,
+  "eye": [
+   -0.16,
+   0.27,
+   0.2
+  ],
+  "at": [
+   0.0,
+   0.0,
+   0.05
+  ],
+  "pose": {
+   "counter": 12
+  }
+ },
+ {
+  "name": "cam_top",
+  "env": "tools/ui/web/_bg/game_2036.png",
+  "bgBlur": 6,
+  "bgDim": 0.55,
+  "fov": 30,
+  "eye": [
+   -0.03,
+   0.1,
+   0.34
+  ],
+  "at": [
+   -0.02,
+   0.0,
+   0.06
+  ],
+  "pose": {
+   "counter": 12
+  }
+ },
+ {
+  "name": "cam_wind",
+  "env": "tools/ui/web/_bg/game_2036.png",
+  "bgBlur": 6,
+  "bgDim": 0.55,
+  "fov": 30,
+  "eye": [
+   -0.16,
+   0.27,
+   0.2
+  ],
+  "at": [
+   0.0,
+   0.0,
+   0.05
+  ],
+  "pose": {
+   "counter": 12.5,
+   "lever": 110
+  }
+ },
+ {
+  "name": "cam_door",
+  "env": "tools/ui/web/_bg/game_2036.png",
+  "bgBlur": 6,
+  "bgDim": 0.55,
+  "fov": 32,
+  "eye": [
+   -0.1,
+   0.3,
+   0.16
+  ],
+  "at": [
+   0.0,
+   0.0,
+   0.035
+  ],
+  "pose": {
+   "door": 100,
+   "rewind": 0.01,
+   "cartridge": [
+    0.048,
+    0.03,
+    0.012
+   ]
+  }
+ }
+]

@@ -53,9 +53,12 @@ def run_py(files, timeout=900):
         name = time.strftime("%H%M%S_") + os.path.basename(f)
         tmp = os.path.join(QUEUE, name + ".tmp"); shutil.copy(f, tmp)
         src = open(f).read()
-        # 이 셸의 환경변수 중 스크립트 설정용(REIMPORT·DRESS_*·FAB_*·SLIM_*·SHOT*)은 에디터 쪽으로 넘김
-        env = {k: v for k, v in os.environ.items() if k == "REIMPORT" or k.startswith(("DRESS_", "FAB_", "SLIM_", "SHOT"))}
-        open(tmp, "w").write(f"__file__ = {os.path.abspath(f)!r}\nimport os as _os; _os.environ.update({env!r})\n" + src)
+        # 이 셸의 환경변수 중 스크립트 설정용(REIMPORT·DRESS_*·FAB_*·SLIM_*·SHOT*·SCATTER_*)은 에디터 쪽으로 넘김
+        # 에디터 프로세스는 계속 살아 있어서 지난번에 넘긴 값이 남음 → 같은 이름표의 옛 값은 먼저 지우고 넘김
+        PRE = ("DRESS_", "FAB_", "SLIM_", "SHOT", "SCATTER_", "TREE_", "PLAY_", "PROPS_")
+        env = {k: v for k, v in os.environ.items() if k == "REIMPORT" or k.startswith(PRE)}
+        clr = f"[_os.environ.pop(_k) for _k in list(_os.environ) if _k == 'REIMPORT' or _k.startswith({PRE!r})]; "
+        open(tmp, "w").write(f"__file__ = {os.path.abspath(f)!r}\nimport os as _os; {clr}_os.environ.update({env!r})\n" + src)
         job = os.path.join(QUEUE, name); os.replace(tmp, job)
         out = job[:-3] + ".out"; t0 = time.time()
         while not os.path.exists(out):
