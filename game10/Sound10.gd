@@ -141,7 +141,21 @@ func _set_vol(k: String, v: float) -> void:
 		(loops[k] as AudioStreamPlayer).volume_db = linear_to_db(maxf(0.001, v))
 
 
+var film_hooked: Node = null
+
+
+## UI 스레드 FilmCamera 의 signal sound(name) → 효과음(fx/<이름>.wav|ogg, 없으면 조용히)
+func _hook_film() -> void:
+	var f := get_tree().get_first_node_in_group("film_camera")
+	if f == null or f == film_hooked or not f.has_signal("sound"):
+		return
+	film_hooked = f
+	f.connect("sound", func(n: StringName) -> void: play_fx("cam_" + String(n) if _wave("cam_" + String(n)) != null else String(n)))
+
+
 func _process(dt: float) -> void:
+	if film_hooked == null or not is_instance_valid(film_hooked):
+		_hook_film()
 	var d := Director10.shared
 	var rain := (0.0 if d.mute else d.rain) if d else 0.0
 	var pl := Player10.shared

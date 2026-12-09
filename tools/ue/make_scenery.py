@@ -930,6 +930,42 @@ for f in D["fills"]:
     _, x, y, k, h = best
     used.append((x, y)); add_tree(k, x, y, h=h, zone="play", tag=kind)
 
+# 길 막음 금지(AGENTS.md 9절): 범위 안 나무가 걷는 길 통로(폭/2−25 cm, 바닥+12 cm~+1.95 m)에 줄기·가지를 내밀면
+# 3 m 안에서 길과 집을 피하는 가장 가까운 자리로 옮기고, 없으면 키를 줄여 보고(관목), 그래도 걸리면 뺌.
+sys.path.insert(0, os.path.join(ROOT, "tools/finish"))
+import clear_paths as _cp
+_COR = _cp.Corridor(json.load(open(WJ, encoding="utf-8")))
+def _tree_hits(kind, x, y, z, h, seed):
+    tm = Mesh(); tree(tm, kind, x, y, z, h, seed, lod=1)
+    pts = []
+    for vs, is_ in tm.parts.values():
+        V = np.asarray(vs, float); I = np.asarray(is_, int).reshape(-1, 3)
+        if len(V): pts.append(_cp.tri_points(V, I)[0])       # 꼭짓점·변 가운데·큰 면은 15 cm 격자(clear_paths 와 같은 판정)
+    if not pts: return False
+    C = np.vstack(pts)
+    return bool((_COR.hit(C) != None).any())
+TREE_MOVES = []
+for t in list(TREES):
+    if t["zone"] != "play" or t["tag"] == "御神木": continue
+    seed = zlib.crc32(t["id"].encode())
+    if not _tree_hits(t["kind"], t["x"], t["y"], t["z"], t["h"], seed): continue
+    best = None
+    for rad in np.arange(0.4, 3.01, 0.3):
+        for k in range(16):
+            a = 2 * math.pi * k / 16
+            nx, ny = t["x"] + rad * math.cos(a), t["y"] + rad * math.sin(a)
+            if not bld_clear(nx, ny, 0.6): continue
+            nz = float(farz(np.array([nx]), np.array([ny]))[0])
+            if not _tree_hits(t["kind"], nx, ny, nz, t["h"], seed): best = (nx, ny, nz); break
+        if best: break
+    if best is None and t["kind"] != "shrub":
+        h2 = min(t["h"], 2.2)
+        if not _tree_hits("shrub", t["x"], t["y"], t["z"], h2, seed): t.update(kind="shrub", h=h2); TREE_MOVES.append((t["id"], "관목으로")); continue
+    if best is None: TREES.remove(t); TREE_MOVES.append((t["id"], "뺌")); continue
+    TREE_MOVES.append((t["id"], "%.1f m" % math.hypot(best[0] - t["x"], best[1] - t["y"])))
+    t.update(x=round(best[0], 2), y=round(best[1], 2), z=round(best[2], 2))
+print("[scenery] 길 통로에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
+
 bgt, pvt = Mesh(), Mesh()
 for t in TREES:
     seed = zlib.crc32(t["id"].encode())
