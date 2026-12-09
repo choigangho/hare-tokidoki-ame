@@ -88,12 +88,12 @@
 | 자막 | `hud_2026.jpg` | 아래 가운데, 화자 이름(고딕 18) + 대사(고운바탕 34, 그림자). 두 줄·한 줄 24자 안팎 |
 | 장 카드 2026 | `chapter_2026.jpg` | 종이 한 면: 晴|雨 기호 / 「第 三 章」 / 장 이름(파랑 64) / 빨간 날짜 도장 `2026. 7. 3 (金) 晴 | 雨` |
 | 장 카드 2036 | `chapter_2036.jpg` | 밝은 회색, 고딕, 그레인 없음, `2036.03.09 SUN · 흐림` |
-| 뷰파인더(F) | `viewfinder.jpg` | **필름 카메라 하나로 통일**(2036 포함). 레인지파인더 밝은 테 + 가운데 초점 창, 주변 어둡게. 노트 구도와 맞으면 테가 주황. 오른쪽 위 「남은 컷 18」, 아래 노트 한 줄. 셔터·필름 감는 소리. 노출계 같은 전문 표시 없음 |
+| 뷰파인더(F) | `viewfinder.jpg`, `viewfinder_first.jpg` | **필름 카메라 하나로 통일**(2026·2036 같음). F 들기/내리기, 클릭(패드 RT) 셔터. 레인지파인더 밝은 테 + 초점 창 + 주변 어둡게. **겹침 = 시오리 노트의 연필 구도 스케치**(2026 필름은 끝 장까지 현상 안 돼서 겹칠 옛 사진이 없음 → 그녀가 그 자리에서 그린 연필 구도, `tools/ui/sketch_overlay.py`로 정답 장면에서 뽑음). 위치·방향·눈높이가 맞으면 테가 주황. 셔터 → 한 박자 암전 + 셔터·감기 소리, 남은 컷만 줄어듦, **미리보기 없음**. 틀린 구도·필름 없음 = 셔터 잠긴 소리만(글자 안내 없음). 새 필름 넣고 처음 들 때만 남은 컷 크게(2.5초). 노출계 같은 전문 표시 없음 |
 | 문자 알림 2036 | `phone_2036.jpg` | 오른쪽 위 둥근 상자 하나(보낸 사람·시간·한 줄), 5초 뒤 사라짐. 휴대폰 화면·카메라 없음 |
 | 노트(Tab) | `notebook.jpg` | 줄 노트 펼침, 손글씨. 찍은 칸 번호에 빨간 동그라미, 지금 칸 앞 빨간 줄. 사진은 현상 안 하므로 **2026 시오리 사진만** 테이프로 |
 | 사진 보기 | `contact_sheet.jpg` | 필름 띠 위 컷, 안 찍은 칸은 빈 검정. 게임 안에선 현상 안 함 → 2036 컷은 「찍음」 칸 번호만 |
 
-`Content/UI/` 그림(다시 만들기: `node tools/ui/render_ui_png.js`): `logo_ko_ink.png`·`logo_ko_white.png`(Slate 787×230), `title_sheet.png`(820×1020), `pause_page.png`(780×1080), `paper.png`(타일), `red_circle.png`(256×96, 9칸 아님 — 글자 폭에 맞춰 늘임), `key_frame.png`, `save_umbrella.png`. (1차의 `title_mist.png`·`pause_panel.png` 는 지움.)
+`Content/UI/` 그림(다시 만들기: `node tools/ui/render_ui_png.js`): `logo_ko_ink.png`·`logo_ko_white.png`(Slate 787×230), `title_sheet.png`(820×1020), `pause_page.png`(780×1080), `paper.png`(타일), `red_circle.png`(256×96, 9칸 아님 — 글자 폭에 맞춰 늘임), `key_frame.png`, `save_umbrella.png`, `viewfinder_mask.png`(textures.py), `shots/overlay_<칸>.png`(구도 스케치, 맥에서 정답 장면 찍은 뒤). (1차의 `title_mist.png`·`pause_panel.png` 는 지움.)
 
 ## 5. 아이콘·스팀·홍보 그림
 
@@ -146,6 +146,17 @@ node tools/ui/render_ui_png.js                          # Content/UI/*.png
 5. **설정 적용**: 시작할 때 `FAsaSettings::Get()`(불러옴) → `ApplyEngine()`. `FAsaSettings::OnChanged()` 에 묶기: Quality→`ApplyQuality`, FOV→`Cam->SetFieldOfView`, HeadBob→`Bob` 세기, MouseSens/InvertY→`AddYaw/PitchInput` 곱, SubSize/SubBack→HUD 자막, bWalkVideo→`Objective/Prompt/Hint` 숨김. F5~F7 키는 남겨도 됨(값을 FAsaSettings 에 같이 저장).
 6. **시작 화면 빗방울 유리**: 실내 세트 지학실(`interiors.json`, 창 너머 마을)의 창 유리에 재질 — 이미 있는 `assets/rain_v10/T_GlassDrops_M/N.png` 를 써서 방울 + 흘러내림 UV, 굴절은 화면 UV 를 방울 노멀만큼 밀기. 2026 필름 화면(`film`) 그대로 켜 둠. 포워드 렌더링이라 반투명 굴절 비용 확인. 안 되면 화면 위 Slate 그림으로 방울 PNG(투명)를 얹어도 됨 — 필요하면 클라우드에서 `keyart.rain_glass` 로 투명 방울 판을 뽑아 줌.
 
+7. **필름 카메라·장 전환·저장·시작 화면 무대**(`tools/ui/ue_draft/AsaFilm.{h,cpp}`, 장면표 0-1절 D0·D2·D5·D6). Source 로 옮기고 Director 에 붙이는 곳:
+   - Director 에 `FAsaFilmCamera Film; FAsaChapterFlow Flow; FAsaShotSpec Shot; TSharedPtr<SAsaViewfinder> Vf;`. `Film.PlaySound`·`Flow.PlaySound` 를 소리 표(shutter_film·film_advance·shutter_dry·raise·lower — SOUND_v10.md, 고르기 전엔 비워 둬도 됨)에 묶음.
+   - HUD 맨 위 층에 `SNew(SAsaViewfinder).Camera(&Film)`. 지금 HUD 의 `bViewfinder`·`FlashA` 셔터 그림은 지움.
+   - `photo` 단계(AsaDirector.cpp 「T == photo」 블록)를 바꿈: 단계 시작 때 `Shot = FAsaShotSpec::FromJson(Step); Film.Spec = &Shot;` → 매 프레임 `Film.Match = Film.Evaluate(Pl->EyeLoc(), P->GetControlRotation(), &Shot)` → F 로 `Film.Raise(!Film.bRaised)`(Match.bIn 이 아니어도 들 수는 있음), 클릭/RT 로 `if (Film.Shutter()) { 노트 칸 처리; return true; }`. `TakePhoto`·`Photos.Add`·「노트의 구도와 다르다」 글자는 뺌(미리보기 없음). 단계 끝나면 `Film.Spec = nullptr`. 매 프레임 `Film.Tick(Dt)`.
+   - 높이(D2 그녀 눈높이): story.json photo 단계에 `eye_z`(cm) 를 넣으면 봄. 값 = 맥에서 얕게 숙인 자세로 정답 구도를 잡고 `GetStatus` 로 읽은 눈 높이. 얕은 웅크림은 동작 PR #9 몫.
+   - 카메라 얻기·필름 넣기: c1_09 끝에 `Film.GetCamera()`, 6장 시작(c6_01 뒤)에 `Film.LoadFilm(36)`. 2026 장에선 파인더를 못 듦(bHasCamera 를 장 era 로 막음 — 2026 은 시오리가 찍음, 셔터 소리만 fx).
+   - 장 전환: `StartChapter(Chap + 1)` 를 부르는 곳(「다음 장」·단계 끝)을 `Flow.Begin(FAsaChapterFlow::CutAfter(Chapters[Chap]->AsObject()), [this]{ StartChapter(Chap + 1); })` 로. 매 프레임 `FadeA = FMath::Max(FadeA, Flow.Tick(Dt))`, `Flow.IsBusy()` 동안 `bFrozen`. 끝 장 암실(c7_04)에서 감기 소리는 fx 단계 `"kind": "film_advance"` 로 한 번.
+   - 저장: 장 시작·셔터 성공 때 `UAsaSave` 채워 `SavePlay`(Chap·StepI·NoteDone·`Film.Write`). 이어 걷기 = `LoadPlay` → `JumpChapter` + `Film.Read`. 처음부터 = `ClearPlay`. 크레딧 시작 때 `UAsaSave::MarkEnding()`(메타 칸은 처음부터 해도 안 지워짐).
+8. **시작 화면 무대**: 에디터에서 `python3 tools/ue/uemcp.py py tools/ue/live/title_stage.py`(지학실 방 기준 카메라·투명 우산·무대 액터, 태그 title_cam·title_umbrella). 게임 시작 때 GameMode 가 `AAsaTitleStage::Enter(PC)` → `SAsaTitle` 띄움 → 고르면 `Leave(PC)` 후 Director. 우산은 엔딩 봤을 때만 보임(말·글 없음).
+9. **구도 스케치 뽑기**: 장소마다 정답 자세로 `DebugShot("shot_<칸>")` → `python3 tools/ui/sketch_overlay.py Saved/Shots/shot_24.png ue/Asagiri/Content/UI/shots/overlay_24.png --seed 24` → story.json photo 단계에 `"overlay": "shots/overlay_24.png"`, `"n": 24`. (make_story.py 의 `photo()` 에 키 추가는 맥 스레드)
+
 ## 7. 아직 없는 것(사용자가 말 안 한 것 포함)
 
 | 무엇 | 왜 필요 | 누가 |
@@ -165,7 +176,8 @@ node tools/ui/render_ui_png.js                          # Content/UI/*.png
 
 ## 8. 반대 의견
 
-- **뷰파인더에 옛 사진 겹쳐 보기는 넣지 않았음.** 장면표(c6_02)에 「억지 장치 금지」로 빼 둔 것과 맞춤 — 구도가 맞으면 테 색만 바뀜. 겹침이 꼭 필요하면 노트 사진을 반투명으로 0.5초만 비추는 정도로 줄이길 권함.
+- **파인더 겹침은 「옛 사진」이 아니라 「노트의 연필 구도 스케치」.** 2026 필름은 끝 장 암실에서 처음 현상되므로 6장에 겹칠 옛 사진이 없음(겹치면 끝 장 현상의 놀람이 깨짐). 그래서 그녀가 노트 칸마다 그린 연필 구도를 겹치게 함. 노트(Tab) 화면에도 같은 스케치가 칸마다 그려져 있어야 앞뒤가 맞음.
+- **틀린 구도에선 셔터가 안 눌림**(잠긴 소리). 필름을 헛되이 못 쓰게 한 것인데, 아무 데서나 찍고 싶어 하는 사람에겐 답답할 수 있음. 자유롭게 찍게 하면 끝 장 「반도 안 찼다」가 흔들림.
 - **등사 잉크는 작은 글씨에서 흐려짐.** 그래서 글자에는 약한 필터만 걸고 큰 제목·기호에만 번짐을 줌. 덱(1280×800)에서 설정 표 글씨는 실제로 읽어 볼 것.
 - **캡슐 바탕 마을은 여전히 임시**(단순 면 흐림). 예쁜 마을 장면이 나오면 `--bg` 로 다시 뽑아야 진짜 얼굴이 됨. 캡슐에 사람이 없는 점도 그대로.
 - **2026과 2036이 메뉴에선 같은 종이**를 씀. 2036 장에서도 일시정지가 종이인 게 어색하면 2036 전용 깨끗한 판을 하나 더 만들 수 있음.
