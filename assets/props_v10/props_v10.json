@@ -884,6 +884,301 @@
    "why": "천문부 선반 물건: 별자리 판(돌리는 원판) + 다리 하나 짧은 삼각대 + 천체 사진 액자.",
    "note": ""
   },
+  "school_window_open": {
+   "file": "assets/props_v10/SM_P_school_window_open.glb",
+   "tris": 208,
+   "kb": 61.4,
+   "size_m": [
+    1.9,
+    0.34,
+    1.69
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_02",
+    "c2_12",
+    "c7_08"
+   ],
+   "fab": null,
+   "why": "지학실 창(반쯤 열림). 창턱 깊이 0.28 m·높이 0.8 m — 시오리가 걸터앉는 자리, 칠 벗겨짐. 원점 = 창 벽 바닥 가운데, 앞 = 방 안.",
+   "note": ""
+  },
+  "school_window": {
+   "file": "assets/props_v10/SM_P_school_window.glb",
+   "tris": 208,
+   "kb": 61.4,
+   "size_m": [
+    1.9,
+    0.34,
+    1.69
+   ],
+   "scenes": [
+    "c0_01",
+    "c3_01",
+    "c7_08"
+   ],
+   "fab": null,
+   "why": "같은 창(닫힘). 창마다 섞어 씀.",
+   "note": ""
+  },
+  "blackboard": {
+   "file": "assets/props_v10/SM_P_blackboard.glb",
+   "tris": 74,
+   "kb": 53.0,
+   "size_m": [
+    3.7,
+    0.12,
+    1.3
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_02",
+    "c7_01"
+   ],
+   "fab": null,
+   "why": "지학실 칠판(3.6×1.2 m, 분필받이). 흐린 분필 자국(지층 그림 + 「地層のでき方」).",
+   "note": ""
+  },
+  "teacher_lectern": {
+   "file": "assets/props_v10/SM_P_teacher_lectern.glb",
+   "tris": 24,
+   "kb": 4.7,
+   "size_m": [
+    0.94,
+    0.54,
+    1.008
+   ],
+   "scenes": [
+    "c2_01",
+    "c7_02"
+   ],
+   "fab": null,
+   "why": "교탁(0.9×0.5×1.0 m). 끝 장 다카노가 열쇠를 놓는 쪽 근처.",
+   "note": ""
+  },
+  "specimen_cabinet": {
+   "file": "assets/props_v10/SM_P_specimen_cabinet.glb",
+   "tris": 876,
+   "kb": 108.4,
+   "size_m": [
+    1.2,
+    0.46,
+    1.84
+   ],
+   "scenes": [
+    "c0_01",
+    "c7_01"
+   ],
+   "fab": null,
+   "why": "지학실 암석 표본장(나무, 위 유리문 3단에 돌 + 이름표, 아래 막힌 문). 1.2×0.45×1.8 m.",
+   "note": ""
+  },
+  "rock_specimen_box": {
+   "file": "assets/props_v10/SM_P_rock_specimen_box.glb",
+   "tris": 516,
+   "kb": 123.8,
+   "size_m": [
+    0.41,
+    0.387,
+    0.296
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_04"
+   ],
+   "fab": null,
+   "why": "책상 위 암석 표본 상자(나무 칸 12개, 뚜껑 안쪽 이름표 — 지어낸 「朝霧の岩石」).",
+   "note": ""
+  },
+  "globe": {
+   "file": "assets/props_v10/SM_P_globe.glb",
+   "tris": 440,
+   "kb": 32.0,
+   "size_m": [
+    0.306,
+    0.3,
+    0.49
+   ],
+   "scenes": [
+    "c0_01"
+   ],
+   "fab": "quixel globe",
+   "why": "지구의(받침 + 반원 고리). 바다·땅은 흐린 두 색(실제 지도 아님).",
+   "note": ""
+  },
+  "wall_clock": {
+   "file": "assets/props_v10/SM_P_wall_clock.glb",
+   "tris": 80,
+   "kb": 33.6,
+   "size_m": [
+    0.32,
+    0.05,
+    0.32
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_12"
+   ],
+   "fab": null,
+   "why": "교실 벽시계(4:20, 여는 장면 16:20). 원점 = 벽 붙는 뒷면 가운데.",
+   "note": ""
+  },
+  "fluorescent_light": {
+   "file": "assets/props_v10/SM_P_fluorescent_light.glb",
+   "tris": 76,
+   "kb": 8.4,
+   "size_m": [
+    1.26,
+    0.18,
+    0.093
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_02",
+    "c7_01"
+   ],
+   "fab": null,
+   "why": "천장 형광등(1.25 m, 관 둘 발광). 원점 = 천장 붙는 윗면 가운데.",
+   "note": ""
+  },
+  "curtain_school": {
+   "file": "assets/props_v10/SM_P_curtain_school.glb",
+   "tris": 48,
+   "kb": 6.7,
+   "size_m": [
+    0.6,
+    0.14,
+    2.33
+   ],
+   "scenes": [
+    "c0_01",
+    "c2_02"
+   ],
+   "fab": "quixel curtain",
+   "why": "교실 창 커튼(묶어 모은 것, 바랜 베이지). 원점 = 커튼레일 높이 가운데.",
+   "note": ""
+  },
+  "blackout_curtain": {
+   "file": "assets/props_v10/SM_P_blackout_curtain.glb",
+   "tris": 52,
+   "kb": 5.3,
+   "size_m": [
+    1.3,
+    0.1,
+    2.13
+   ],
+   "scenes": [
+    "c7_04"
+   ],
+   "fab": null,
+   "why": "암실 문 안쪽 암막 커튼(1.2×2.1 m, 주름). 원점 = 레일 높이 가운데.",
+   "note": ""
+  },
+  "prep_door": {
+   "file": "assets/props_v10/SM_P_prep_door.glb",
+   "tris": 84,
+   "kb": 33.1,
+   "size_m": [
+    1.0,
+    0.1,
+    2.05
+   ],
+   "scenes": [
+    "c2_02",
+    "c7_03",
+    "c7_08"
+   ],
+   "fab": null,
+   "why": "지학실 → 준비실 미닫이 나무 문(0.9×1.9 m, 젖빛 창, 「暗室」 판 거는 고리). 원점 = 문 바닥 가운데, 앞 = 지학실 쪽.",
+   "note": ""
+  },
+  "darkroom_shelf": {
+   "file": "assets/props_v10/SM_P_darkroom_shelf.glb",
+   "tris": 1172,
+   "kb": 118.4,
+   "size_m": [
+    1.2,
+    0.3,
+    0.775
+   ],
+   "scenes": [
+    "c2_04",
+    "c7_04"
+   ],
+   "fab": null,
+   "why": "준비실 벽 선반(1.2 m, 2단): 인화지 상자(지어낸 「印画紙」)·눈금 실린더·깔때기·라벨 묶음. 원점 = 벽 붙는 뒷면 바닥 가운데(선반 아래가 1.2 m).",
+   "note": ""
+  },
+  "bunker_iron_door": {
+   "file": "assets/props_v10/SM_P_bunker_iron_door.glb",
+   "tris": 188,
+   "kb": 41.1,
+   "size_m": [
+    1.144,
+    0.181,
+    1.92
+   ],
+   "scenes": [
+    "c1_09",
+    "c3_12",
+    "c6_08"
+   ],
+   "fab": null,
+   "why": "방공호(학교 창고) 석축 철문(0.9×1.8 m, 녹·칠 벗겨짐, 걸쇠 + 랜턴 거는 못). 원점 = 문 바닥 가운데, 앞 = 바깥(골목).",
+   "note": ""
+  },
+  "cardboard_stack": {
+   "file": "assets/props_v10/SM_P_cardboard_stack.glb",
+   "tris": 72,
+   "kb": 55.1,
+   "size_m": [
+    1.062,
+    0.419,
+    0.651
+   ],
+   "scenes": [
+    "c1_09",
+    "c3_12"
+   ],
+   "fab": "quixel cardboard box",
+   "why": "방공호 짐 상자 셋 쌓음(마커 「天文部」「写真部 旧」「備品」).",
+   "note": ""
+  },
+  "wooden_crate": {
+   "file": "assets/props_v10/SM_P_wooden_crate.glb",
+   "tris": 60,
+   "kb": 7.6,
+   "size_m": [
+    0.6,
+    0.42,
+    0.35
+   ],
+   "scenes": [
+    "c1_09",
+    "c3_12"
+   ],
+   "fab": "quixel wooden crate",
+   "why": "방공호 나무 궤짝(0.6×0.4×0.35 m).",
+   "note": ""
+  },
+  "school_chair": {
+   "file": "assets/props_v10/SM_P_school_chair.glb",
+   "tris": 96,
+   "kb": 12.4,
+   "size_m": [
+    0.4,
+    0.38,
+    0.8
+   ],
+   "scenes": [
+    "c0_02",
+    "c2_12",
+    "c7_01"
+   ],
+   "fab": null,
+   "why": "교실 의자 하나(여는 장면에서 플레이어가 밀고 일어남 — 움직일 수 있게 따로).",
+   "note": ""
+  },
   "camera_old": {
    "file": "assets/props_v10/SM_P_camera_old.glb",
    "tris": 328,
@@ -1571,5 +1866,499 @@
    ],
    "note": "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"
   }
- ]
+ ],
+ "rooms": {
+  "jigaku": {
+   "name": "지학실(特3F 地学室)",
+   "node": "特3F 地学室",
+   "size": [
+    9.0,
+    7.5,
+    3.0
+   ],
+   "frame": "창(운동장·신사 숲 쪽) = +y 벽, 칠판 = -x 벽(앞), 복도 = -y 벽, 교실 뒤 = +x 벽. 준비실 문은 칠판 벽 복도 쪽 끝.",
+   "items": [
+    {
+     "prop": "school_window",
+     "x": -3.0,
+     "y": 3.75,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "school_window_open",
+     "x": -1.0,
+     "y": 3.75,
+     "z": 0,
+     "yaw": 0,
+     "note": "시오리 자리(창틀에 걸터앉음, c2_02·c2_12)"
+    },
+    {
+     "prop": "school_window",
+     "x": 1.0,
+     "y": 3.75,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "school_window",
+     "x": 3.0,
+     "y": 3.75,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "curtain_school",
+     "x": -4.15,
+     "y": 3.6,
+     "z": 2.5,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "curtain_school",
+     "x": 4.15,
+     "y": 3.6,
+     "z": 2.5,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "blackboard",
+     "x": -4.47,
+     "y": 0.3,
+     "z": 0.85,
+     "yaw": 90,
+     "note": ""
+    },
+    {
+     "prop": "wall_clock",
+     "x": -4.47,
+     "y": 0.3,
+     "z": 2.45,
+     "yaw": 90,
+     "note": "칠판 위"
+    },
+    {
+     "prop": "teacher_lectern",
+     "x": -3.7,
+     "y": 0.3,
+     "z": 0,
+     "yaw": 90,
+     "note": ""
+    },
+    {
+     "prop": "lab_bench",
+     "x": -1.6,
+     "y": -1.0,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_bench",
+     "x": -1.6,
+     "y": 1.6,
+     "z": 0,
+     "yaw": 0,
+     "note": "창 쪽 앞 실험대 — 끝 장 투명 우산을 이 모서리에(c7_02)"
+    },
+    {
+     "prop": "lab_bench",
+     "x": 1.4,
+     "y": -1.0,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_bench",
+     "x": 1.4,
+     "y": 1.6,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": -2.1,
+     "y": -1.85,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": -1.1,
+     "y": -1.85,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": -2.1,
+     "y": 0.75,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": 0.9,
+     "y": -1.85,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": 1.9,
+     "y": -1.85,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "lab_stool",
+     "x": 0.9,
+     "y": 0.75,
+     "z": 0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "school_chair",
+     "x": -1.1,
+     "y": 0.75,
+     "z": 0,
+     "yaw": 0,
+     "note": "여는 장면 c0_02 플레이어가 밀고 일어나는 의자"
+    },
+    {
+     "prop": "camera_old",
+     "x": -1.3,
+     "y": 1.5,
+     "z": 0.8,
+     "yaw": 20,
+     "note": "c0_02 책상 위 낡은 카메라(시오리가 턱으로 가리킴)"
+    },
+    {
+     "prop": "rock_specimen_box",
+     "x": 1.4,
+     "y": -1.0,
+     "z": 0.8,
+     "yaw": 0,
+     "note": "암석 표본 상자"
+    },
+    {
+     "prop": "school_desk_set",
+     "x": 3.6,
+     "y": 0.2,
+     "z": 0,
+     "yaw": -90,
+     "note": "뒤쪽 책상 둘(c7_01: 노트·필름 통·쪽지 놓는 곳)"
+    },
+    {
+     "prop": "school_desk_set",
+     "x": 3.6,
+     "y": 1.3,
+     "z": 0,
+     "yaw": -90,
+     "note": ""
+    },
+    {
+     "prop": "school_desk_set",
+     "x": 0.4,
+     "y": 2.95,
+     "z": 0,
+     "yaw": -90,
+     "note": "창가 책상 — 일지(c2_04·c2_12·c5_01)"
+    },
+    {
+     "prop": "logbook_club",
+     "x": 0.4,
+     "y": 2.95,
+     "z": 0.72,
+     "yaw": -90,
+     "note": "창가 책상 위 일지"
+    },
+    {
+     "prop": "specimen_cabinet",
+     "x": 2.2,
+     "y": -3.5,
+     "z": 0,
+     "yaw": 180,
+     "note": "복도 벽 암석 표본장"
+    },
+    {
+     "prop": "globe",
+     "x": 2.2,
+     "y": -3.5,
+     "z": 1.84,
+     "yaw": 180,
+     "note": "표본장 위"
+    },
+    {
+     "prop": "prep_door",
+     "x": -4.5,
+     "y": -2.6,
+     "z": 0,
+     "yaw": 90,
+     "note": "준비실(암실) 문"
+    },
+    {
+     "prop": "sign_darkroom_door",
+     "x": -4.465,
+     "y": -2.6,
+     "z": 1.58,
+     "yaw": 90,
+     "note": "문 고리에 거는 「暗室」 판(c2_02)"
+    },
+    {
+     "prop": "umbrella_vinyl_closed",
+     "x": -0.75,
+     "y": 2.25,
+     "z": 0,
+     "yaw": 0,
+     "note": "끝 장(c7_02)만: 실험대 모서리에 기대 세움(언리얼에서 10~15° 기울임)"
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": -2.5,
+     "y": -1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": 0.0,
+     "y": -1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": 2.5,
+     "y": -1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": -2.5,
+     "y": 1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": 0.0,
+     "y": 1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": 2.5,
+     "y": 1.5,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    }
+   ]
+  },
+  "junbi": {
+   "name": "준비실 = 암실(写真部)",
+   "node": "特3F 地学室 옆",
+   "size": [
+    3.6,
+    4.5,
+    3.0
+   ],
+   "frame": "지학실에서 들어오는 문 = -y 벽 가운데, 작업대·싱크 = +y 벽, 약품 선반 = -x 벽.",
+   "items": [
+    {
+     "prop": "darkroom_bench",
+     "x": 0.0,
+     "y": 1.9,
+     "z": 0,
+     "yaw": 0,
+     "note": "작업대 + 싱크(녹물 연출 c7_04)"
+    },
+    {
+     "prop": "safelight",
+     "x": 0.0,
+     "y": 2.25,
+     "z": 2.0,
+     "yaw": 0,
+     "note": "안전등(붉은 빛 — 언리얼에서 빨간 점광원 하나 더)"
+    },
+    {
+     "prop": "print_trays",
+     "x": -0.55,
+     "y": 1.85,
+     "z": 0.9,
+     "yaw": 0,
+     "note": "인화 트레이 셋(c7_05)"
+    },
+    {
+     "prop": "dev_tank",
+     "x": 0.2,
+     "y": 1.75,
+     "z": 0.9,
+     "yaw": 0,
+     "note": "현상 탱크(뒤집기 입력)"
+    },
+    {
+     "prop": "bottle_fixer_old",
+     "x": 0.35,
+     "y": 1.98,
+     "z": 0.9,
+     "yaw": 0,
+     "note": "빈 병, 「定着液 26.6.18」"
+    },
+    {
+     "prop": "darkroom_shelf",
+     "x": -1.8,
+     "y": 0.4,
+     "z": 0,
+     "yaw": 90,
+     "note": "약품 병 넷(새 라벨)·인화지 상자"
+    },
+    {
+     "prop": "clothesline_pins",
+     "x": 0.0,
+     "y": 0.5,
+     "z": 2.0,
+     "yaw": 0,
+     "note": "빨래집게 줄(c7_06·c7_07)"
+    },
+    {
+     "prop": "print_paper",
+     "x": -0.6,
+     "y": 0.5,
+     "z": 1.93,
+     "yaw": 0,
+     "note": "줄에 건 인화지(셰이더로 바꿔 끼움)"
+    },
+    {
+     "prop": "print_paper",
+     "x": -0.25,
+     "y": 0.5,
+     "z": 1.93,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "print_paper",
+     "x": 0.1,
+     "y": 0.5,
+     "z": 1.93,
+     "yaw": 0,
+     "note": ""
+    },
+    {
+     "prop": "blackout_curtain",
+     "x": 0.0,
+     "y": -2.1,
+     "z": 2.15,
+     "yaw": 180,
+     "note": "문 안쪽 암막"
+    },
+    {
+     "prop": "fluorescent_light",
+     "x": 0.0,
+     "y": 0.0,
+     "z": 3.0,
+     "yaw": 0,
+     "note": ""
+    }
+   ]
+  },
+  "bunker": {
+   "name": "방공호 창고(SB:kura, 사진·천문)",
+   "node": "SB:kura",
+   "size": [
+    3.0,
+    5.0,
+    2.2
+   ],
+   "frame": "철문 = -y 벽 가운데(앞면이 바깥 골목), 안쪽 끝 = +y. 천문부 선반 = -x 벽, 사진부 선반 = +x 벽.",
+   "items": [
+    {
+     "prop": "bunker_iron_door",
+     "x": 0.0,
+     "y": -2.5,
+     "z": 0,
+     "yaw": 0,
+     "note": "철문(c1_09 열쇠 두 번째에 돎, c6_08 잠근 그대로)"
+    },
+    {
+     "prop": "hurricane_lantern",
+     "x": 0.8,
+     "y": -2.35,
+     "z": 1.2,
+     "yaw": 0,
+     "note": "문 옆 못에 건 랜턴(안쪽 벽)"
+    },
+    {
+     "prop": "steel_shelf",
+     "x": -1.2,
+     "y": 0.5,
+     "z": 0,
+     "yaw": 90,
+     "note": "천문부 선반"
+    },
+    {
+     "prop": "steel_shelf",
+     "x": 1.2,
+     "y": 0.5,
+     "z": 0,
+     "yaw": -90,
+     "note": "사진부 선반(거의 빔)"
+    },
+    {
+     "prop": "box_shashinbu",
+     "x": 1.2,
+     "y": 0.5,
+     "z": 0.092,
+     "yaw": -90,
+     "note": "사진부 선반 맨 아래 「写真部」 상자(c1_09)"
+    },
+    {
+     "prop": "astro_items",
+     "x": -0.95,
+     "y": 1.9,
+     "z": 0,
+     "yaw": 90,
+     "note": "별자리 판·다리 짧은 삼각대·천체 사진 액자"
+    },
+    {
+     "prop": "cardboard_stack",
+     "x": 0.2,
+     "y": 2.1,
+     "z": 0,
+     "yaw": 0,
+     "note": "짐 상자(오늘 다 빼야 하는 옛 짐)"
+    },
+    {
+     "prop": "wooden_crate",
+     "x": 0.95,
+     "y": 1.55,
+     "z": 0,
+     "yaw": 10,
+     "note": ""
+    }
+   ]
+  }
+ }
 }
