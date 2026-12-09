@@ -107,6 +107,7 @@ private:
 	bool bMontage = false;
 	FAsaCompanion Comp; float CompBlend = 0.f; float CompYaw = 0.f; FVector CompPos = FVector::ZeroVector; bool bCompInit = false;
 	float UmbSpin = 0.f, UmbOpen = 1.f;
+	float IdleT = 0.f, IdleW = 0.f, IdlePhase = FMath::FRand() * 6.28f;   // 서 있을 때 무게 옮기기
 
 	// 인형 부품(찾아 둠)
 	UPROPERTY() USceneComponent* ArmLPv = nullptr;

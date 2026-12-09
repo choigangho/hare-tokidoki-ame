@@ -11,7 +11,7 @@
 namespace
 {
 	const float CrouchHalf = 42.f;     // 웅크린 캡슐 반높이(전체 84 cm) — 暗渠 허리~가슴 높이에 맞춤
-	const float NarrowR = 19.f;        // 틈에서 캡슐 반지름(원래 30)
+	const float NarrowR = 19.f;        // 틈에서 캡슐 반지름(원래 24)
 	const float NarrowGap = 72.f;      // 양옆 벽 사이가 이보다 좁으면 옆으로 걷기
 }
 
@@ -37,6 +37,7 @@ void UAsaBody::BeginPlay()
 	M->MaxWalkSpeedCrouched = 120.f;
 	M->bCanWalkOffLedgesWhenCrouching = true;
 	EyeStand = C->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() + 68.f;
+	StandRadius = C->GetCapsuleComponent()->GetUnscaledCapsuleRadius();   // 캐릭터 기본(지금 24)
 	Eye = EyeWant = EyeStand;
 }
 
@@ -75,6 +76,12 @@ void UAsaBody::Slip()
 }
 void UAsaBody::Nod(float Deg) { NodT = 0.f; NodDeg = Deg; }
 
+void UAsaBody::SetCameraRaise(float A)
+{
+	RaiseIn = FMath::Clamp(A, 0.f, 1.f);
+	RaiseStamp = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+}
+
 void UAsaBody::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(Dt, TickType, ThisTickFunction);
@@ -93,7 +100,8 @@ void UAsaBody::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickF
 
 	// ── 자동 웅크리기: 지금 자리와 반걸음 앞 천장 중 낮은 것 ──
 	EyeWant = EyeStand;
-	if (bAutoPosture && !bSit)
+	const bool bMantle = C->MantleT >= 0.f;                  // 턱오르기 중엔 자세 판단 쉼(캐릭터가 위치를 직접 옮김)
+	if (bAutoPosture && !bSit && !bMantle)
 	{
 		const float Ceil = FMath::Min(CeilingAbove(Feet, 230.f), CeilingAbove(Feet + MoveDir * 55.f, 230.f));
 		const bool bLow = Ceil < 178.f;
@@ -105,8 +113,12 @@ void UAsaBody::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickF
 		const float GapHere = GapWidth(Chest, Rt), GapAhead = GapWidth(Chest + MoveDir * 45.f, FRotationMatrix(MoveDir.Rotation()).GetUnitAxis(EAxis::Y));
 		const bool bWantNarrow = FMath::Min(GapHere, GapAhead) < NarrowGap;
 		if (bWantNarrow && !bNarrow) { Cap->SetCapsuleRadius(NarrowR); bNarrow = true; }
-		else if (!bWantNarrow && bNarrow && GapHere > NarrowGap + 8.f) { Cap->SetCapsuleRadius(30.f); bNarrow = false; }
+		else if (!bWantNarrow && bNarrow && GapHere > NarrowGap + 8.f) { Cap->SetCapsuleRadius(StandRadius); bNarrow = false; }
 	}
+	// ── 얕은 웅크림: C / 왼쪽 Ctrl 누르는 동안 약 10 cm ──
+	const bool bSoftKey = !C->bFrozen && (PC->IsInputKeyDown(EKeys::C) || PC->IsInputKeyDown(EKeys::LeftControl));
+	Soft = FMath::FInterpConstantTo(Soft, bSoftKey ? 1.f : 0.f, Dt, 5.f);
+	EyeWant -= SoftDrop * FMath::SmoothStep(0.f, 1.f, Soft);
 	// ── 앉기 ──
 	if (bSit)
 	{
@@ -135,11 +147,23 @@ void UAsaBody::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickF
 	// ── 눈높이: 내려갈 땐 빨리, 올라갈 땐 천천히 ──
 	const float Rate = EyeWant < Eye ? (SlipT >= 0.f && SlipT < 0.3f ? 30.f : 7.f) : 3.5f;
 	Eye = FMath::FInterpTo(Eye, EyeWant, Dt, Rate);
+	// ── 카메라 들기: 0.25초 안 오면 내려놓은 것 ──
+	{
+		const float In = (RaiseStamp >= 0.f && GetWorld()->GetTimeSeconds() - RaiseStamp < 0.25f) ? RaiseIn : 0.f;
+		Raise = FMath::FInterpConstantTo(Raise, In, Dt, 1.f / 0.18f);
+	}
 	// 캐릭터가 이번 프레임에 카메라를 (0, 흔들림, 68+흔들림) 으로 놓았음 → 높이만 덧붙임
 	const float Base = Cap->GetUnscaledCapsuleHalfHeight() + 68.f;   // 이 캡슐 높이에서 카메라가 있는 눈높이
 	FVector J = FVector::ZeroVector;
 	if (Jolt > 0.f) J = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Jolt;
-	C->Cam->AddRelativeLocation(FVector(0, 0, Eye - Base) + J);
+	// 카메라를 대고 있으면 걸음 흔들림을 반으로(캐릭터가 놓은 흔들림 = 지금 위치 - (0,0,68))
+	FVector BobOff = FVector::ZeroVector;
+	if (Raise > 0.01f)
+	{
+		const FVector Now = C->Cam->GetRelativeLocation();
+		BobOff = -FVector(0, Now.Y, Now.Z - 68.f) * 0.5f * Raise;
+	}
+	C->Cam->AddRelativeLocation(FVector(0, 0, Eye - Base) + J + BobOff);
 
 	// ── 화면 기울임(틈) · 꾸벅 ──
 	if (PC)
@@ -157,6 +181,9 @@ void UAsaBody::TickComponent(float Dt, ELevelTick TickType, FActorComponentTickF
 	float Cap2 = M->MaxWalkSpeed;
 	if (bNarrow) Cap2 = FMath::Min(Cap2, 95.f);
 	if (SpeedCap > 0.f) Cap2 = FMath::Min(Cap2, SpeedCap);
+	if (PaceCap > 0.f) Cap2 = FMath::Min(Cap2, PaceCap);
+	if (Soft > 0.5f) Cap2 = FMath::Min(Cap2, 150.f);
+	if (Raise > 0.01f) Cap2 = FMath::Min(Cap2, FMath::Lerp(C->WalkSpeed, CamCap, Raise));   // 카메라 대고는 뛰지 않음
 	if (StopR > 0.f)
 	{
 		const FVector To = StopAt - Feet;

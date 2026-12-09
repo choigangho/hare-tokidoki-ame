@@ -6,6 +6,7 @@
 #include "AsaFigure.h"
 #include "AsaHands.h"
 #include "AsaLog.h"
+#include "AsaPace.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -63,9 +64,20 @@ UAsaBody* AsaActs::Body(UWorld* W)
 	return B;
 }
 
+UAsaPace* AsaActs::Pace(UWorld* W)
+{
+	AAsaCharacter* P = Player(W);
+	if (!P) return nullptr;
+	if (UAsaPace* X = P->FindComponentByClass<UAsaPace>()) return X;
+	UAsaPace* X = NewObject<UAsaPace>(P, TEXT("Pace"));
+	X->RegisterComponent();
+	return X;
+}
+
 void AsaActs::OnChapter(UWorld* W, int32 Era)
 {
 	Body(W);                                                   // 자동 웅크리기·틈은 처음부터 켬
+	if (UAsaPace* X = Pace(W)) X->SetEra(Era);                 // 걸음 맞추기(2026 시오리 옆 / 2036 같은 길) + 발 디딤
 	if (UAsaHands* H = Hands(W))
 	{
 		H->SetSleeve(Era >= 2036 ? TEXT("coat") : TEXT("shirt"));
@@ -77,12 +89,18 @@ void AsaActs::OnChapter(UWorld* W, int32 Era)
 		if (UAsaActing* A = It->FindComponentByClass<UAsaActing>()) { A->Stop(0.1f); A->SetCompanion(FAsaCompanion()); }
 }
 
+void AsaActs::OnCameraRaise(UWorld* W, float A)
+{
+	if (UAsaBody* B = Body(W)) B->SetCameraRaise(A);
+	if (UAsaHands* H = Hands(W)) H->SetCameraRaise(A);
+}
+
 bool AsaActs::HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float StepT, float Dt, bool& bDone)
 {
 	if (!W || !Step.IsValid()) return false;
 	const FString T = S(Step, TEXT("t"));
 	const bool bFirst = StepT <= Dt + KINDA_SMALL_NUMBER;
-	if (T == TEXT("act") || T == TEXT("companion") || T == TEXT("hands") || T == TEXT("body") || T == TEXT("door")) Body(W);   // 몸 부품은 처음 한 번 붙음
+	if (T == TEXT("act") || T == TEXT("companion") || T == TEXT("hands") || T == TEXT("body") || T == TEXT("door")) { Body(W); Pace(W); }   // 몸·걸음 부품은 처음 한 번 붙음
 
 	if (T == TEXT("act"))
 	{
@@ -126,6 +144,13 @@ bool AsaActs::HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float S
 	{
 		if (UAsaHands* H = Hands(W))
 		{
+			const FString Act = S(Step, TEXT("act"));
+			if (!Act.IsEmpty())
+			{
+				if (bFirst) H->PlayAction(FName(*Act));
+				bDone = !B(Step, TEXT("wait"), false) || (!bFirst && !H->IsActing());
+				return true;
+			}
 			if (bFirst)
 			{
 				const FString Sl = S(Step, TEXT("sleeve"));
@@ -151,6 +176,7 @@ bool AsaActs::HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float S
 			else if (Do == TEXT("cap")) Bd->SetSpeedCap(N(Step, TEXT("speed"), 0.0));
 			else if (Do == TEXT("stop_near") && bAt) Bd->SetStopNear(At, N(Step, TEXT("r"), 150.0), N(Step, TEXT("ramp"), 600.0));
 			else if (Do == TEXT("free")) { Bd->SetSpeedCap(0.f); Bd->SetStopNear(FVector::ZeroVector, 0.f); }
+			else if (Do == TEXT("pace_echo")) { if (UAsaPace* X = Pace(W)) X->Echo(N(Step, TEXT("hold"), 4.0), N(Step, TEXT("fade"), 3.0)); }
 			else if (Do == TEXT("posture")) Bd->SetAutoPosture(B(Step, TEXT("on"), true));
 			else UE_LOG(LogAsa, Warning, TEXT("[asa] 모르는 몸 동작 %s"), *Do);
 		}
