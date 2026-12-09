@@ -1228,7 +1228,7 @@ func _update_hud(dt: float) -> void:
 		var d := (goto_at if near else route_p[tgt]) - pl.global_position
 		arrow_angle = angle_difference(pl.yaw, atan2(-d.x, -d.z))
 		arrow_dist = U.dist2d(pl.global_position, goto_at)
-		arrow = arrow_dist > 2.5 and not (step_type in ["walk", "girl"])
+		arrow = arrow_dist > 2.5 and not (step_type in ["walk", "girl", "tail"])
 
 
 # ------------------------------------------------------------------ 측정(같은 자리 fps·메모리): --tour="x,y,z,yaw,pitch;..."(언리얼 cm·도)

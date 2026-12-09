@@ -16,6 +16,21 @@ static var seed_i := 0
 static var shot_dir := ""            # --trial-shot=폴더: 장면 순간마다 사진(클라우드 확인용)
 static var shot_t := {}
 static var crowd_t := -1.0
+# 미행(tail)
+static var tail_on := false
+static var tail_s := 0.0
+static var tail_goal_s := 0.0
+static var tail_stall := 0.0
+static var tail_cool := 0.0
+static var tail_wait := 0.0
+static var tail_close := 0
+static var tail_min_gap := 99.0
+static var mirror_s := 0.0
+static var mirror_look := 0.0
+static var mirror_sprite: Sprite3D = null
+static var mirror_base: Image = null
+static var mirror_node: Node3D = null
+static var mirror_tick := 0.0
 
 
 static func wanted() -> bool:
@@ -55,6 +70,10 @@ static func on_chapter(dir: Director10) -> void:
 	girl_hide = false
 	seed_i = 0
 	crowd_t = -1.0
+	tail_on = false
+	if is_instance_valid(mirror_node):
+		mirror_node.queue_free()
+	mirror_node = null; mirror_sprite = null
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--trial-shot="):
 			shot_dir = a.substr(13)
@@ -72,6 +91,8 @@ static func handle_step(dir: Director10, step: Dictionary, t: float, dt: float) 
 			return 2
 		"girl":
 			return _girl(dir, step, t, first, dt)
+		"tail":
+			return _tail(dir, step, t, first, dt)
 		"trial_report":
 			if first:
 				DirAccess.make_dir_recursive_absolute("user://")
@@ -246,8 +267,23 @@ static func _shots(dir: Director10, pl: Player10, dt: float) -> void:
 				_snap(dir, "a_runner")
 				break
 		if crowd_t > 8.0: _snap(dir, "b_crowd_8s")
+	if tail_on and mirror_node != null:
+		var dm := tail_s - mirror_s
+		if absf(dm) < 0.6 and mirror_sprite and not shot_t.has("mirror_tex"):
+			shot_t["mirror_tex"] = true
+			mirror_sprite.texture.get_image().save_png("%s/mirror_tex.png" % shot_dir)
+		var gp := dir.fig("shiori").global_position
+		if absf(dm) < 2.5 and not shot_t.has("m_mirror"):
+			if not shot_t.has("_m0"):
+				shot_t["_m0"] = 0.0
+				dir.teleport(dir._route_at(mirror_s - 3.0)[0], mirror_node.global_position + Vector3(0, 2.2, 0))
+			shot_t["_m0"] += dt
+			pl.look_at_point(mirror_node.global_position + Vector3(0, 2.0, 0), 70.0)
+			if shot_t["_m0"] > 0.8: _snap(dir, "m_mirror")
+		if U.dist2d(gp, pl.global_position) < 8.0 and dm > 4.0:
+			_snap(dir, "n_tail_back")
 	var g := dir.fig("shiori")
-	if g.visible and not girl_hide:
+	if g.visible and not girl_hide and not tail_on:
 		var d := U.dist2d(g.global_position, pl.global_position)
 		if d < 12.0 and not shot_t.has("c_girl_closeup"):
 			var back: Vector3 = dir._route_at(girl_s - 5.0)[0]
@@ -258,3 +294,151 @@ static func _shots(dir: Director10, pl: Player10, dt: float) -> void:
 			pl.look_at_point(g.global_position + Vector3(0, 1.3, 0), 60.0)
 			if shot_t["_wait"] > 0.7: _snap(dir, "c_girl_closeup")
 		if d < 3.5: _snap(dir, "d_pass")
+
+
+# ------------------------------------------------------------------ 맑은 날 미행
+## 부장이 앞서 느리게 걷고 플레이어가 멀리서 따라감. 너무 붙으면 멈칫(돌아보지 않음). 목표: 사진관 옆 돌계단.
+static func _tail(dir: Director10, step: Dictionary, t: float, first: bool, dt: float) -> int:
+	var f := dir.fig("shiori")
+	var pl := dir.player()
+	if first:
+		tail_s = dir.player_s + U.num(step, "lead_m", 11.0)
+		tail_goal_s = _route_s_of(dir, U.p(step.get("goal")))
+		tail_stall = 0.0; tail_cool = 2.0; tail_wait = 0.0; tail_close = 0; tail_min_gap = 99.0
+		mirror_look = 0.0; mirror_tick = 0.0
+		f.visible = true
+		f.set_umbrella(false)
+		dir._set_mode("shiori", Director10.Mode.HIDDEN)      # 감독의 서기·앞장서기 손을 떼고 여기서 직접 움직임(보이는 채로)
+		f.global_position = dir.ground(_lane_pt(dir, tail_s, 0.35), 3.0, 8.0)
+		tail_on = true
+		_build_mirror(dir, step)
+		dir.goto_at = U.p(step.get("goal")); dir.goto_r = 3.0; dir.goto_on = true; dir.goto_i = -1
+		print("[trial] 미행 시작: 길 %.0f m 중 %.0f 지점, 거울 %.0f m" % [tail_goal_s, tail_s, mirror_s])
+	var gap := tail_s - dir.player_s
+	if gap > 0.0:
+		tail_min_gap = minf(tail_min_gap, gap)
+	var arrived := tail_s >= tail_goal_s - 0.3
+	var sp := 0.0
+	tail_cool = maxf(0.0, tail_cool - dt)
+	if tail_stall > 0.0:
+		tail_stall -= dt                                         # 멈칫: 서 있지만 돌아보지 않음
+	elif not arrived:
+		if gap > 0.0 and gap < 3.2 and tail_cool <= 0.0:
+			tail_stall = 1.3; tail_cool = 4.5; tail_close += 1
+			print("[trial] 들킬 뻔함(간격 %.1f m)" % gap)
+		elif gap < 22.0:
+			sp = U.num(step, "speed", 0.8) * (1.0 + 0.25 * clampf((gap - 8.0) / 8.0, 0.0, 1.0))    # 멀어지면 조금 빨리
+		tail_s = minf(tail_goal_s, tail_s + sp * dt)
+	var pos := dir.ground(_lane_pt(dir, tail_s, 0.35), 3.0, 8.0)
+	var ahead: Vector3 = _lane_pt(dir, tail_s + 1.5, 0.35)
+	f.place_at(pos, sp, dt)
+	f.face_dir(ahead - pos, dt, 4.0)
+	# 거울에 비친 모습을 봤는가
+	if mirror_sprite != null and absf(tail_s - mirror_s) < 6.0 and mirror_node != null:
+		var to := (mirror_node.global_position + Vector3(0, 2.2, 0)) - pl.eye_pos()
+		if to.length() < 10.0 and rad_to_deg(acos(clampf(pl.eye_dir().dot(to.normalized()), -1.0, 1.0))) < 22.0:
+			mirror_look += dt
+	if arrived:
+		tail_wait += dt if (dir.player_s > tail_goal_s - 16.0) else 0.0
+		if tail_wait >= U.num(step, "end_wait", 7.0):      # 계단 앞에 서 있다가 올라가 사라짐
+			f.visible = false
+			tail_on = false
+			log[str(step.get("key", "tail"))] = {"close_calls": tail_close, "min_gap": snappedf(tail_min_gap, 0.1),
+				"mirror_seen_s": snappedf(mirror_look, 0.1), "mirror_seen": mirror_look >= 0.8}
+			print("[trial] 미행 끝: 들킬 뻔 %d번, 거울 본 시간 %.1f초" % [tail_close, mirror_look])
+			return 2
+	if t > 400.0:
+		tail_on = false
+		return 2
+	if mirror_sprite != null:
+		mirror_tick -= dt
+		if mirror_tick <= 0.0:
+			mirror_tick = 0.1
+			_draw_mirror()
+	return 1
+
+
+static func _build_mirror(dir: Director10, step: Dictionary) -> void:
+	var at: Vector3 = dir.ground(U.p(step.get("mirror_at")), 3.0, 8.0)
+	mirror_s = _route_s_of(dir, at)
+	var side := U.num(step, "mirror_side", 1.0)
+	var lane_c := _lane_pt(dir, mirror_s, 0.0)
+	var side_v := (_lane_pt(dir, mirror_s, 1.0) - lane_c)
+	var base_pos := dir.ground(lane_c + side_v * side * 2.0, 3.0, 8.0)
+	mirror_node = Node3D.new()
+	mirror_node.name = "CurveMirror"
+	dir.add_child(mirror_node)
+	mirror_node.global_position = base_pos
+	var to_lane := U.flat(lane_c - base_pos)
+	mirror_node.rotation.y = U.yaw_of(to_lane) + PI          # 거울면(+Z)이 길을 봄
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new(); pm.top_radius = 0.04; pm.bottom_radius = 0.045; pm.height = 2.7
+	pole.mesh = pm; pole.position = Vector3(0, 1.35, -0.06)
+	var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.2, 0.2, 0.2)
+	pole.material_override = mat
+	mirror_node.add_child(pole)
+	var rim := MeshInstance3D.new()
+	var rm := CylinderMesh.new(); rm.top_radius = 0.4; rm.bottom_radius = 0.4; rm.height = 0.04
+	rim.mesh = rm; rim.rotation.x = PI / 2.0; rim.position = Vector3(0, 2.2, -0.03)
+	var rmat := StandardMaterial3D.new(); rmat.albedo_color = Color(0.85, 0.38, 0.1)
+	rim.material_override = rmat
+	mirror_node.add_child(rim)
+	mirror_sprite = Sprite3D.new()
+	mirror_sprite.pixel_size = 0.0062
+	mirror_sprite.shaded = false
+	mirror_sprite.double_sided = false
+	mirror_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	mirror_sprite.position = Vector3(0, 2.2, 0.0)
+	mirror_node.add_child(mirror_sprite)
+	mirror_base = Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var dx := (x - 63.5) / 62.0
+			var dy := (y - 63.5) / 62.0
+			var r := sqrt(dx * dx + dy * dy)
+			if r > 1.0:
+				mirror_base.set_pixel(x, y, Color(0, 0, 0, 0)); continue
+			# 어안: 위는 하늘, 아래는 길, 좌우는 벽(휘어 보임)
+			var c := Color(0.72, 0.78, 0.84).lerp(Color(0.4, 0.4, 0.42), smoothstep(-0.2, 0.5, dy))
+			var wall := smoothstep(0.38, 0.72, absf(dx))
+			c = c.lerp(Color(0.55, 0.5, 0.45) * (0.8 + 0.2 * (1.0 - absf(dy))), wall * 0.85)
+			c = c.darkened(0.25 * smoothstep(0.7, 1.0, r))
+			mirror_base.set_pixel(x, y, c)
+	_draw_mirror()
+
+
+## 거울 그림: 길 위를 지나가는 그녀의 옆모습 — 고개를 숙여 얼굴은 머리카락에 가려지고 앞을 보지 않음(정면 응시 없음)
+static func _draw_mirror() -> void:
+	if mirror_sprite == null or mirror_base == null:
+		return
+	var img := mirror_base.duplicate() as Image
+	var d := tail_s - mirror_s
+	if tail_on and absf(d) < 7.0:
+		var k := 1.0 - absf(d) / 9.0
+		var cx := 64.0 + clampf(d / 7.0, -1.0, 1.0) * 30.0
+		var hgt := 66.0 * k
+		var base_y := 108.0
+		var navy := Color(0.12, 0.14, 0.26)
+		var white := Color(0.9, 0.9, 0.88)
+		var hair := Color(0.05, 0.045, 0.045)
+		for y in range(int(base_y - hgt), int(base_y)):
+			var v := (y - (base_y - hgt)) / hgt            # 0 머리 … 1 발
+			var half := 3.0 * k
+			var col := hair
+			if v < 0.16:
+				half = 7.0 * k
+				col = hair
+			elif v < 0.42:
+				half = 9.5 * k
+				col = white
+			elif v < 0.62:
+				half = 11.0 * k
+				col = navy
+			else:
+				half = 5.5 * k
+				col = navy.lerp(Color(0.85, 0.85, 0.85), 0.35)
+			var off := 2.5 * k * (1.0 - v)                 # 고개가 앞으로 숙음
+			for x in range(int(cx - half + off), int(cx + half + off)):
+				if x >= 0 and x < 128 and y >= 0 and y < 128 and img.get_pixel(x, y).a > 0.5:
+					img.set_pixel(x, y, col)
+	mirror_sprite.texture = ImageTexture.create_from_image(img)
