@@ -88,10 +88,26 @@
 | 자막 | `hud_2026.jpg` | 아래 가운데, 화자 이름(고딕 18) + 대사(고운바탕 34, 그림자). 두 줄·한 줄 24자 안팎 |
 | 장 카드 2026 | `chapter_2026.jpg` | 종이 한 면: 晴|雨 기호 / 「第 三 章」 / 장 이름(파랑 64) / 빨간 날짜 도장 `2026. 7. 3 (金) 晴 | 雨` |
 | 장 카드 2036 | `chapter_2036.jpg` | 밝은 회색, 고딕, 그레인 없음, `2036.03.09 SUN · 흐림` |
-| 뷰파인더(F) | `viewfinder.jpg`, `viewfinder_first.jpg` | **필름 카메라 하나로 통일**(2026·2036 같음). F 들기/내리기, 클릭(패드 RT) 셔터. 레인지파인더 밝은 테 + 초점 창 + 주변 어둡게. **겹침 = 시오리 노트의 연필 구도 스케치**(2026 필름은 끝 장까지 현상 안 돼서 겹칠 옛 사진이 없음 → 그녀가 그 자리에서 그린 연필 구도, `tools/ui/sketch_overlay.py`로 정답 장면에서 뽑음). 위치·방향·눈높이가 맞으면 테가 주황. 셔터 → 한 박자 암전 + 셔터·감기 소리, 남은 컷만 줄어듦, **미리보기 없음**. 틀린 구도·필름 없음 = 셔터 잠긴 소리만(글자 안내 없음). 새 필름 넣고 처음 들 때만 남은 컷 크게(2.5초). 노출계 같은 전문 표시 없음 |
+| 뷰파인더(F) | `viewfinder.jpg`, `viewfinder_focus.jpg` | **수동 SLR 파인더**(2026·2036 같은 카메라). 글자·숫자 없음. 3:2 창(화면 높이 86 %) + 가운데 분할 원·마이크로프리즘 고리 + 매트 결·프레넬 동심원(후처리 `finder_pp.hlsl`). 겹침 = 노트 연필 구도(맞을수록 옅어짐). 자세한 건 4-1절 |
 | 문자 알림 2036 | `phone_2036.jpg` | 오른쪽 위 둥근 상자 하나(보낸 사람·시간·한 줄), 5초 뒤 사라짐. 휴대폰 화면·카메라 없음 |
 | 노트(Tab) | `notebook.jpg` | 줄 노트 펼침, 손글씨. 찍은 칸 번호에 빨간 동그라미, 지금 칸 앞 빨간 줄. 사진은 현상 안 하므로 **2026 시오리 사진만** 테이프로 |
 | 사진 보기 | `contact_sheet.jpg` | 필름 띠 위 컷, 안 찍은 칸은 빈 검정. 게임 안에선 현상 안 함 → 2036 컷은 「찍음」 칸 번호만 |
+
+### 4-1. 필름 카메라 — 진짜 카메라처럼(2차, `docs/ui/camera/storyboard.jpg`·`model.jpg`)
+
+- **모델**: 1970년대풍 수동 35 mm 일안 반사식(SLR), 노출계 없음. 검은 칠이 모서리·레버 지나는 자리만 닳아 놋쇠가 비침, 인조 가죽, 뒷뚜껑 메모 꽂이에 찢은 필름 상자 귀퉁이. 상표 없음(숫자만 새김). `tools/ui/camera/make_camera.py` → `assets/camera_v10/SM_Cam_*.glb`(부품 8개, 3.6천 삼각형, 1.1 MB) + `camera_parts.json`(부품 자리·축).
+- **동작**(`tools/ui/ue_draft/AsaCameraRig.{h,cpp}`, 애니 에셋 없이 곡선):
+  1. 가슴 앞에 듦(윗판·카운터 창이 보이게 30° 숙임, 숨 쉬듯 0.25 cm).
+  2. F → 0.42초 호를 그리며 눈으로. 접안부가 닿는 마지막 18 %에 화면이 잠깐 어두워졌다 파인더로.
+  3. 왼손이 초점 링을 돌려 분할 원이 맞음(0.35초). 보는 거리가 35 % 넘게 바뀌면 다시 어긋났다 맞춤.
+  4. 클릭 → 검지가 단추 1.2 mm → 미러가 올라가 파인더 70 ms 검정 → 몸이 0.35° 튐(미러 반동).
+  5. 0.35초 뒤 엄지가 감기 레버를 135° 밀었다 놓음(0.46초), 카운터 한 칸(9°). 36번째 뒤엔 레버가 50°에서 걸림.
+  6. 필름 없음·구도 틀림 → 단추가 0.4 mm 만 들어가고 잠김(글자 없음).
+  7. 6장 필름 넣기(6.5초): 되감기 손잡이 뽑기 → 뒷뚜껑 탁 → 필름 통 → 혀 → 닫기 → 빈 셔터 둘(카운터 S → · → 1). 처음 한 번 「컷 숫자 크게」는 이 장면의 카운터 클로즈업으로 대신함.
+- **남은 컷**은 파인더 안에 없음(기계식 카메라라 없음). 카메라 윗판 카운터 창(모델)과 일시정지 일지 도장으로만.
+- **소리 이름**(SOUND_v10.md 에서 고를 것): raise, lower, focus, shutter_film, mirror_return, shutter_dry, film_advance, lever_return, lever_stuck, rewind_pull, door_open, cartridge_in, film_leader, door_close.
+- **손**: 카메라 쥔 두 손은 이 리그가 따로 가짐(동작 스레드 AsaHands 와 안 겹침). 리그를 보이는 동안 감독은 AsaHands 자세를 none 으로, 매 프레임 `AsaActs::OnCameraRaise(GetWorld(), Rig->RaiseA)`(걸음 110·흔들림 반·우산 어깨). 사진 캡처엔 안 찍히게 `Capture->HideComponent`.
+- **근평면**: 눈앞 1~9 cm 에 메시가 오므로 `r.SetNearClipPlane 2`(DefaultEngine.ini `[/Script/Engine.Engine] NearClipPlane=2.0`) 권함. 리그는 파인더가 다 덮이면(FinderA > 0.98) 메시를 숨김.
 
 `Content/UI/` 그림(다시 만들기: `node tools/ui/render_ui_png.js`): `logo_ko_ink.png`·`logo_ko_white.png`(Slate 787×230), `title_sheet.png`(820×1020), `pause_page.png`(780×1080), `paper.png`(타일), `red_circle.png`(256×96, 9칸 아님 — 글자 폭에 맞춰 늘임), `key_frame.png`, `save_umbrella.png`, `viewfinder_mask.png`(textures.py), `shots/overlay_<칸>.png`(구도 스케치, 맥에서 정답 장면 찍은 뒤). (1차의 `title_mist.png`·`pause_panel.png` 는 지움.)
 
@@ -155,7 +171,8 @@ node tools/ui/render_ui_png.js                          # Content/UI/*.png
    - 장 전환: `StartChapter(Chap + 1)` 를 부르는 곳(「다음 장」·단계 끝)을 `Flow.Begin(FAsaChapterFlow::CutAfter(Chapters[Chap]->AsObject()), [this]{ StartChapter(Chap + 1); })` 로. 매 프레임 `FadeA = FMath::Max(FadeA, Flow.Tick(Dt))`, `Flow.IsBusy()` 동안 `bFrozen`. 끝 장 암실(c7_04)에서 감기 소리는 fx 단계 `"kind": "film_advance"` 로 한 번.
    - 저장: 장 시작·셔터 성공 때 `UAsaSave` 채워 `SavePlay`(Chap·StepI·NoteDone·`Film.Write`). 이어 걷기 = `LoadPlay` → `JumpChapter` + `Film.Read`. 처음부터 = `ClearPlay`. 크레딧 시작 때 `UAsaSave::MarkEnding()`(메타 칸은 처음부터 해도 안 지워짐).
 8. **시작 화면 무대**: 에디터에서 `python3 tools/ue/uemcp.py py tools/ue/live/title_stage.py`(지학실 방 기준 카메라·투명 우산·무대 액터, 태그 title_cam·title_umbrella). 게임 시작 때 GameMode 가 `AAsaTitleStage::Enter(PC)` → `SAsaTitle` 띄움 → 고르면 `Leave(PC)` 후 Director. 우산은 엔딩 봤을 때만 보임(말·글 없음).
-9. **구도 스케치 뽑기**: 장소마다 정답 자세로 `DebugShot("shot_<칸>")` → `python3 tools/ui/sketch_overlay.py Saved/Shots/shot_24.png ue/Asagiri/Content/UI/shots/overlay_24.png --seed 24` → story.json photo 단계에 `"overlay": "shots/overlay_24.png"`, `"n": 24`. (make_story.py 의 `photo()` 에 키 추가는 맥 스레드)
+9. **카메라 모델·파인더 재질**: `python3 tools/ue/uemcp.py py tools/ue/live/camera_import.py`(/Game/Camera) → `tools/ue/live/finder_material.py`(/Game/UI/M_PP_Finder). 캐릭터 Cam 에 `UAsaCameraRig` 붙임 → 감독: `Film.bRigDriven = true`, 매 프레임 `Film.RaiseA = Rig->FinderA; Film.BlackA = Rig->BlackA; Film.bRaised = Rig->IsAtEye();`, F → `Rig->Raise(!Rig->IsAtEye())`, 클릭 → `const bool b = Film.Shutter(); Rig->Shutter(b, Film.Left == 0); if (b) Rig->SetCounter(Film.Taken.Num() + 1);`, 6장 → `Rig->PlayLoadFilm()` + `OnLoaded = [&]{ Film.LoadFilm(36); }`. 후처리 MID 에 Split(=Rig->SplitPx)·FinderA. 화면 가운데로 선을 쏴 `Rig->SetFocusDistance(cm)`. 캐릭터 카메라 회전에 `Rig->ViewKick` 더함. 파인더 들었을 때 장면 DOF(초점 거리 = 그 선, F 1.8)를 켜면 SLR 처럼 앞뒤가 흐려짐(선택).
+10. **구도 스케치 뽑기**: 장소마다 정답 자세로 `DebugShot("shot_<칸>")` → `python3 tools/ui/sketch_overlay.py Saved/Shots/shot_24.png ue/Asagiri/Content/UI/shots/overlay_24.png --seed 24` → story.json photo 단계에 `"overlay": "shots/overlay_24.png"`, `"n": 24`. (make_story.py 의 `photo()` 에 키 추가는 맥 스레드)
 
 ## 7. 아직 없는 것(사용자가 말 안 한 것 포함)
 

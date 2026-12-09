@@ -16,12 +16,13 @@ import cv2
 import numpy as np
 
 
-def sketch(img_bgr, seed=0, keep=0.16, W=1260, H=740):
+def sketch(img_bgr, seed=0, keep=0.16, W=1393, H=929):
     rng = np.random.default_rng(seed)
     h, w = img_bgr.shape[:2]
-    # 파인더 밝은 테 안쪽만(1080p 기준 330,170 – 1590,910) → 화면 크기 비율로
-    x0, y0 = int(w * 330 / 1920), int(h * 170 / 1080)
-    x1, y1 = int(w * 1590 / 1920), int(h * 910 / 1080)
+    # SLR 파인더 창(화면 높이 86 %, 3:2, 가운데 — finder_pp.hlsl 과 같음) 안쪽만
+    fh = 0.86 * h; fw = fh * 1.5
+    x0, y0 = int((w - fw) / 2), int((h - fh) / 2)
+    x1, y1 = int((w + fw) / 2), int((h + fh) / 2)
     crop = cv2.resize(img_bgr[y0:y1, x0:x1], (W, H), interpolation=cv2.INTER_AREA)
     g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     g = cv2.bilateralFilter(g, 9, 60, 9)
