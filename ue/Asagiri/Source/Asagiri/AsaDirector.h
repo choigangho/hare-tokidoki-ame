@@ -117,6 +117,13 @@ private:
 	int32 Quality = 0; float FilmAmt = 0.f;
 	TArray<TPair<FVector, FRotator>> Tour; float TourT = 0.f; int32 TourShot = 0; bool bTourQuit = false; float TourAcc = 0, TourGpu = 0, TourWorst = 0; int32 TourN = 0;
 	void UpdateTour(float Dt);
+	// 시작 화면·일시정지·설정(AsaUI)
+	TSharedPtr<class SWidget> TitleW, PauseW, SettingsW;
+	void ShowTitle(); void OnTitlePick(int32 Item);
+	void ShowPause(); void OnPausePick(int32 Item);
+	void ShowSettings(TSharedPtr<class SWidget> Back);
+	void MenuMode(bool bOn, TSharedPtr<class SWidget> Focus);
+	void OnSettingsChanged();
 	TMap<TWeakObjectPtr<class UPointLightComponent>, float> SetLightBase;
 	float GroundWet = 0.f, Puddle = 0.f;
 	UPROPERTY() class UMaterialParameterCollection* WeatherMPC = nullptr; float RainDensity = 0.45f; float QualityMsgT = 0.f;
