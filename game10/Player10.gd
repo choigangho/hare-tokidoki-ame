@@ -171,6 +171,19 @@ func set_stop_near(at: Vector3, r: float, ramp := 6.0) -> void:
 	stop_at = at; stop_r = r; stop_ramp = ramp
 
 
+var film: Node = null
+
+
+## UI 스레드 FilmCamera(그룹 film_camera)의 view_kick(도: x 숙임, y 돌기, z 기울기)
+func _film_kick() -> Vector3:
+	if film == null or not is_instance_valid(film):
+		film = get_tree().get_first_node_in_group("film_camera")
+		if film == null:
+			return Vector3.ZERO
+	var v: Variant = film.get("view_kick")
+	return v if v is Vector3 else Vector3.ZERO
+
+
 func set_camera_raise(a: float) -> void:
 	raise_in = clampf(a, 0.0, 1.0)
 	raise_stamp = _clock
@@ -353,7 +366,8 @@ func _camera(dt: float) -> void:
 		nodp = -deg_to_rad(nod_deg) * sin(clampf(nod_t / 0.7, 0.0, 1.0) * PI)
 		if nod_t > 0.7: nod_t = -1.0
 	rotation.y = yaw
-	head.rotation = Vector3(pitch + nodp, 0, roll + roll_extra)
+	var kick := _film_kick()                  # UI 필름 카메라 손동작 흔들림(도)
+	head.rotation = Vector3(pitch + nodp + deg_to_rad(kick.x), deg_to_rad(kick.y), roll + roll_extra + deg_to_rad(kick.z))
 
 
 ## 다단계 턱 오르기(옛 player/Player.gd 그대로)

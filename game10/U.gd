@@ -180,11 +180,19 @@ static func ground(w: World3D, at: Vector3, up := 2.5, down := 12.0, exclude: Ar
 	return h["position"] if not h.is_empty() else at
 
 
-## 번역: 한국어 원문 → 지금 언어. 키 = "S_" + md5(원문) 앞 8자(game10/i18n/strings.csv, tools/godot10/make_strings.py).
-## 번역이 없거나 비었으면 원문 그대로. 화면에 그리기 직전에 부름(Hud10).
-static func L(ko: String) -> String:
-	if ko == "":
+## 번역: 고정 키 → 지금 언어(game10/i18n/strings.csv, tools/godot10/make_strings.py 가 만듦).
+## 키 규칙: 장면표 단계 STORY_<k>_<칸>(k = make_story 가 붙인 "<장면 id>_L<줄>" 등), 장 STORY_<장 id>_title/_sub,
+## 말하는 이 WHO_<id>(make_story WHO_IDS → 단계 "wk"), 코드 글 HUD_*/UI_*. 번역이 없거나 비었으면 ko(원문) 그대로.
+static func T(key: String, ko: String) -> String:
+	if ko == "" or key == "":
 		return ko
-	var k := "S_" + ko.md5_text().left(8)
-	var t := String(TranslationServer.translate(k))
-	return ko if (t == k or t == "") else t
+	var t := String(TranslationServer.translate(key))
+	return ko if (t == key or t == "") else t
+
+
+## 장면표 단계의 글 칸(대사·목표·안내 …)을 번역해서 꺼냄
+static func ST(step: Dictionary, field: String) -> String:
+	var ko := str_(step, field)
+	if field == "who":
+		return T("WHO_" + str_(step, "wk"), ko) if step.has("wk") else ko
+	return T("STORY_%s_%s" % [str_(step, "k"), field], ko) if step.has("k") else ko

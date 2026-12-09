@@ -19,7 +19,7 @@ C++ 감독·동작·소리는 GDScript 로 옮김(`game10/`). 이 문서는 **�
 ## 2. 놀기
 
 - 에디터에서 **F5**(시작 장면 `game10/Main.tscn`). 또는 명령줄 `godot --path .`
-- 시험용(명령줄 끝 `--` 뒤): `--chapter=2`(그 장부터) `--auto`(자동 걷기) `--quality=0..2` `--notitle` `--uncap`(fps 상한 끔)
+- 시험용(명령줄 끝 `--` 뒤): `--chapter=2`(그 장부터) `--step=9`(그 장의 N 번째 단계부터, 앞 마지막 자리로 옮김) `--auto`(자동 걷기) `--quality=0..2` `--notitle` `--uncap`(fps 상한·수직 동기 끔)
 - 키: WASD 걷기, Shift 달리기, Space 턱 오르기, C 살짝 웅크림, E 상호작용, F·왼클릭 셔터, 오른클릭 카메라 들기, Tab 노트,
   Enter 대사 넘김, R 막혔을 때 길 앞으로, Esc 멈춤, **F5 가벼움 · F6 보통 · F7 높음**. 게임패드(스팀덱) 같은 자리에 붙음(`game10/Input10.gd`).
 - 손으로 자리 고치기: 에디터에서 `game10/Overrides.tscn` 을 새로 만들어 그 안에 노드를 놓으면 Town10 이 마지막에 얹음.
@@ -39,7 +39,12 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
 ```
 자리(언리얼 cm·도)마다 6초: 1.5~4초 fps 평균·최저, draw call, 삼각형, 메모리를 `/tmp/tour/tour.txt` 에, 4초에 `tour_NN.png`. 끝나면 꺼짐.
 **렌더러 비교**: 같은 명령에 `--rendering-method mobile` 을 붙여 한 번 더 → 두 tour.txt 를 비교. Mobile 이 확실히(20%↑) 빠르고
-그림 차이(그림자·안개·SSAO)가 견딜 만하면 `project.godot` 의 `config/features` 를 Mobile 로 바꿈. 지금은 Forward+.
+그림 차이(그림자·안개·SSAO)가 견딜 만하면 `project.godot` 의 `config/features` 를 Mobile 로 바꿈.
+**2026-12-09 맥(M2 8 GB) 첫 측정 → Mobile 로 바꿈**: 같은 세 자리, 화질 1, 삼각형 600만. Forward+ 38~41 fps(draw 1800~2450),
+Mobile 56~64 fps(draw 400~700), 메모리 270 MB·영상 메모리 0.9 GB 비슷. 그림은 거의 같음(Mobile 은 SSAO 없음).
+Forward+ 로 되돌릴 땐 `config/features` 와 `[rendering] renderer/rendering_method` 둘 다.
+- 퀵셀 원본: Unreal 을 지워 `FabLibrary` 가 없으면 구글 드라이브 `hare-backup/Quixel_FabLibrary_20261209.zip` 을 풀어
+  `FAB_DIR=~/hare-cache/FabLibrary python3 tools/godot10/sync.py` (zip 1.5 GB, 풀면 1.8 GB, game10/data/fab 은 320 MB).
 
 ## 5. 윈도우판 내보내기(맥에서)
 
@@ -68,10 +73,14 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
   넣을 때: 에셋 라이브러리 "GodotSteam GDExtension 4.4+" → `addons/godotsteam`, app_id 적기, 스팀웍스에 업적 이름(`Steam10.ACH`) 등록.
   업적은 장 마침·끝까지·노트 사진 다 찍음. 스팀덱 = 게임패드 입력 + 1280×800 + 화질 0.
 - **저장**(`game10/Save10.gd`): 장이 시작될 때 슬롯 0 자동 저장, 1~3 은 UI 가 `Save10.save(n, Director10.shared)`·`Save10.load_into(n, …)`.
+  장 시작 때 UI 자동 로드 `UiMeta.mark_chapter_seen(id)`·`notify_saved()` 도 부름. 「이어 걷기」 = 감독 `continue_game()`(슬롯 0).
   `user://save_<n>.json` + 스팀 클라우드에 같은 이름. 사진은 `user://photos/`.
 - **번역**(`game10/i18n/strings.csv`, 열 keys·ko·ja·en, `_` 로 시작하는 열은 게임이 무시): `python3 tools/godot10/make_strings.py` 가
-  장면표 대사·안내와 코드의 한글 글을 모아 갱신(번역은 지우지 않음). 키 = `S_` + md5(원문) 앞 8자, 게임은 `U.L(원문)`.
-  화면 글씨 짧은 것 13줄만 ja·en 을 채워 둠, 대사 ~400줄은 번역 대기. 시험: `godot --path . -- --lang=ja`. 언어 설정은 `settings.cfg [game] lang`.
+  장면표와 코드의 글을 모아 갱신(번역은 지우지 않음). 키는 **고정 id**라 원문을 고쳐도 번역이 남음:
+  대사 `STORY_<장면 id>_L<줄>_text`, 그 밖 단계 `STORY_<장면 id>_<종류><순번>_<칸>`(make_story.py 가 단계에 `"k"` 로 붙임),
+  장 `STORY_<장 id>_title/_sub/_date`, 말하는 이 `WHO_<id>`(make_story.py `WHO_IDS`), 코드 `U.T("HUD_…", "한국어")`.
+  원문이 바뀌어 번역을 다시 볼 줄은 `_changed=1`, 안 쓰는 키는 `_unused=1`. UI 글(UI_*)은 `ui_strings.csv`(UI 스레드).
+  화면 글씨 짧은 것 13줄만 ja·en 을 채워 둠, 대사 ~430줄은 번역 대기. 시험: `godot --path . -- --lang=ja`. 언어 설정은 `settings.cfg [game] lang`.
 - **입력 바꾸기**(`Input10.rebind/save_bindings/load_bindings/reset_bindings/label`): `settings.cfg [input]` 에 저장. 설정 화면은 UI 스레드.
 - **에셋 출처·라이선스 표**: `docs/release/CREDITS_v10.md`(이미 있음)에 이어 씀(Fab/퀵셀, Kenney CC0, OGA CC BY 3.0 = 크레딧 필요, Freesound CC0, 글꼴 OFL).
   소리 출처는 `assets/audio/raw_v10/CREDITS.md`.
