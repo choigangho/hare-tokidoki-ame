@@ -52,6 +52,14 @@ ZONES = {
         poly="auto", auto_r=3.2,                                  # 길 선을 3.2 m 넓힌 띠(앞 구역과 겹치는 곳은 뺌)
         paths={"L17": (42.0, 111.0), "S4": (0.0, 99.0)},
     ),
+    "KEI": dict(
+        note="신사 경내 下の段: 二の鳥居 뒤 돌계단 8단 + 참도(가운데 화강석 판·양옆 玉砂利), 裏参道 쪽문 길, 자갈 마당 가장자리 돌띠",
+        poly=[(90.5, 188.0), (135.5, 188.0), (135.5, 212.6), (90.5, 212.6)],
+        paths={"SK": (0.0, 99.0), "UK": (0.0, 99.0)},
+        surf={"SK": "shiki"},                                  # 길 재질 덮어쓰기(finish.surfaces 대신)
+        sharp=("SK",),                                         # 꺾은선 그대로(계단 모서리 둥글리지 않음)
+        yard=True,                                             # 자갈 마당 가장자리 돌띠·이끼, SM_Shrine 참도 판(S_pave) 지움
+    ),
 }
 
 SINK = 0.25            # 돌·연석 박는 깊이
@@ -126,8 +134,15 @@ class Zone:
     # ---------------------------------------------------------- 길 바닥
     def lane(s, pid, s0, s1):
         P = s.paths[pid]; w = P["w"]; hw = w / 2
-        Ln = Line(kit.smooth(P["pts"], 2))
+        Ln = Line(P["pts"] if pid in s.spec.get("sharp", ()) else kit.smooth(P["pts"], 2))
+        s1 = min(s1, Ln.L)
         surf = [e for e in s.W["finish"]["surfaces"] if e["path"] == pid]
+        if pid in s.spec.get("surf", {}): surf = [dict(path=pid, mat=s.spec["surf"][pid], s0=0.0, s1=Ln.L)]
+        # 가파른 토막(기울기 12 % 넘음) → 돌계단(단 높이 약 0.2 m)
+        steep = []
+        for k in range(len(Ln.P) - 1):
+            run = Ln.S[k + 1] - Ln.S[k]; dz = Ln.P[k + 1, 2] - Ln.P[k, 2]
+            if run > 0.3 and abs(dz) / run > 0.12: steep.append((float(Ln.S[k]), float(Ln.S[k + 1]), float(Ln.P[k, 2]), float(Ln.P[k + 1, 2])))
         drains = [d for d in s.W["drains"] if d["path"] == pid and d["type"] == "center_lid"]
         lid_w = drains[0]["w"] + 0.02 if drains else 0.0
         # 가장자리 U자 측구(u_ditch): 길 폭 안 한쪽 → 그만큼 포장을 줄이고 측구를 따로 만듦
@@ -151,7 +166,13 @@ class Zone:
             if e0["mat"] != e1["mat"]:
                 c = (e0["s1"] + e1["s0"]) / 2
                 if s0 < c < s1: bands.append(c)
-        top = lambda x: float(Ln.at(x)[2]) + 0.03
+        def top(x):
+            for (sa, sb, za, zb) in steep:
+                if sa <= x <= sb:                               # 계단: 그 단 윗면
+                    n = max(1, int(round(abs(zb - za) / 0.2))); f = (x - sa) / (sb - sa)
+                    k_ = min(n - 1, int(f * n)) if zb > za else min(n - 1, int(f * n))
+                    return (za + (zb - za) * (k_ + 1) / n if zb > za else za + (zb - za) * k_ / n) + 0.03
+            return float(Ln.at(x)[2]) + 0.03
         s.ztop[pid] = top
         rg = s.rng("lane", pid)
         # 줄눈 바닥(어두운 흙·모르타르): 길 전체 밑에 깔아 돌 틈이 '구멍'이 아니라 '흙'으로 보이게
@@ -178,10 +199,23 @@ class Zone:
         segs = []
         for b in bands: segs += [b - 0.13, b + 0.13]
         bounds = [s0] + segs + [s1]
-        for a, b in zip(bounds[::2], bounds[1::2]):
+        pieces = []
+        for a, b in zip(bounds[::2], bounds[1::2]):            # 계단 토막은 빼고 포장
+            cur = [(a, b)]
+            for (sa, sb, _, _) in steep:
+                nxt = []
+                for (u0, u1) in cur:
+                    if u1 <= sa or u0 >= sb: nxt.append((u0, u1)); continue
+                    if u0 < sa: nxt.append((u0, sa - 0.005))
+                    if u1 > sb: nxt.append((sb + 0.005, u1))
+                cur = nxt
+            pieces += [q for q in cur if q[1] - q[0] > 0.05]
+        for a, b in pieces:
             mt = mat_at((a + b) / 2) or "asphalt_patch"
             if mt == "ishidatami": s._ishidatami(Ln, a, b, hw, lid_w, top, rg)
+            elif mt == "shiki": s._shiki(Ln, a, b, hw, top, rg)
             else: s._asphalt(Ln, a, b, hw, lid_w, top, rg, mt, lim)
+        for (sa, sb, za, zb) in steep: s._lane_steps(Ln, sa, sb, za, zb, hw, rg)
         for (oc, dw, sd_, lid) in uds_: s._u_ditch(Ln, s0, s1, oc, dw, sd_, lid, top, rg)
         for c in bands: s._mikiri(Ln, c, hw, lid_w, top, rg)
         # 길 가장자리 연석(finish.edges 의 curb)
@@ -194,6 +228,66 @@ class Zone:
             s._kerb(Ln, a, b, sd * (hw + 0.06), top, rg)
         # 블록아웃 자를 띠(길 폭 + 0.4)
         s.cuts.append(dict(kind="lane", pid=pid, s0=s0, s1=s1, line=Ln, hw=hw))
+
+    def _shiki(s, Ln, a, b, hw, top, rg, cw=0.8):
+        """参道 敷石: 가운데 폭 2·cw 화강석 판(길이 0.7~1.0, 두 쪽으로 엇갈려 나눔, 길보다 4 cm 높게) + 見切り 돌띠 + 양옆 玉砂利(흰 자갈)."""
+        x = a + 0.006; j = 0
+        while x < b - 0.1:
+            L_ = min(rg.uniform(0.7, 1.0), b - 0.006 - x)
+            if L_ < 0.2: break
+            sp = -cw + 2 * cw * (0.42 if j % 2 else 0.58)
+            for p0, p1 in ((-cw, sp), (sp, cw)):
+                xm = x + L_ / 2
+                c = Ln.uv(xm, (p0 + p1) / 2, top(xm) + 0.04 - 0.07 + rg.normal(0, 0.002))
+                bbox(s.m, "F_granite~v", c, frame(Ln.tan(xm)), (L_ / 2 - 0.006, (p1 - p0) / 2 - 0.006, 0.07), 0.015,
+                     tint(rg, 1.0, 0.05, green=rg.random() * 0.25), s.g, rg, 0.002, 0.004)
+            x += L_ + 0.012; j += 1
+        xs = np.arange(a, b + 1e-6, 0.25)
+        for sd in (-1, 1):
+            o_in, o_out = sd * (cw + 0.07), sd * (hw - 0.02)
+            s._kerb_line(Ln, a, b, sd * (cw + 0.035), top, rg, h=0.035)          # 판과 자갈 사이 돌띠(폭 7 cm)
+            Lp = [Ln.uv(x_, o_out if sd > 0 else o_in, top(x_) + 0.012) for x_ in xs]
+            Rp = [Ln.uv(x_, o_in if sd > 0 else o_out, top(x_) + 0.012) for x_ in xs]
+            strip(s.m, "S_gravel~v", Lp, Rp, (0.9, 0.9, 0.88, 1.0))
+            for _ in range(int((b - a) * (hw - cw) * 10)):                       # 자갈 알(겉에 몇 알)
+                xx = rg.uniform(a, b); oo = sd * rg.uniform(cw + 0.1, hw - 0.05)
+                q = Ln.uv(xx, oo, top(xx) + 0.012); r = rg.uniform(0.012, 0.024)
+                hull(s.m, "F_pebble~v", kit.pebble((q[0], q[1], q[2]), r, rg), tint(rg, 1.35, 0.06), None)
+
+    def _kerb_line(s, Ln, a, b, off, top, rg, h=0.02, wid=0.07):
+        """가는 화강석 見切り 띠(길이 0.6, 윗면 = 길 + h)."""
+        x = a
+        while x < b - 0.08:
+            L_ = min(0.6, b - x); xm = x + L_ / 2; zt = top(xm) + h
+            c = Ln.uv(xm, off, (zt + zt - 0.2) / 2)
+            bbox(s.m, "F_kerb~v", c, frame(Ln.tan(xm)), (L_ / 2 - 0.003, wid / 2, 0.1), 0.008, tint(rg, 1.05, 0.03), s.g)
+            x += L_ + 0.004
+
+    def _lane_steps(s, Ln, sa, sb, za, zb, hw, rg):
+        """길 안 가파른 토막 → 화강석 돌계단(단마다 한 덩이, 코 2 cm 깎음, 몸통 땅 밑까지) + 양옆 경사 袖石."""
+        n = max(1, int(round(abs(zb - za) / 0.2)))
+        run = (sb - sa) / n; up = zb > za
+        for k in range(n):
+            x0 = sa + run * k; x1 = x0 + run
+            zt = (za + (zb - za) * (k + 1) / n if up else za + (zb - za) * k / n) + 0.03
+            xm = (x0 + x1) / 2
+            gz = min(s.g(*Ln.at(xm)[:2]), za, zb) - SINK
+            ext = 0.12 if (up and k < n - 1) or (not up and k > 0) else 0.0     # 다음 단 밑으로 겹침(틈 없게)
+            c = Ln.uv(xm + (ext / 2 if up else -ext / 2), 0, (zt + gz) / 2)
+            bbox(s.m, "F_granite~v", c, frame(Ln.tan(xm)), (run / 2 + ext / 2 + 0.005, hw - 0.02, (zt - gz) / 2), 0.02,
+                 tint(rg, 1.0, 0.05, green=rg.random() * 0.3), s.g, rg, 0.002, 0.004)
+            if rg.random() < 0.3:
+                q = Ln.uv(x1 if up else x0, rg.choice([-1, 1]) * (hw - 0.15), zt)
+                s.weeds.append(dict(at=list(q), k="moss", s=0.5))
+        for sd in (-1, 1):                                                       # 袖石: 코 선 + 12 cm, 기울어진 한 덩이
+            A = Ln.uv(sa, sd * (hw + 0.12), za + 0.15); B = Ln.uv(sb, sd * (hw + 0.12), zb + 0.15)
+            pts = []
+            for P_, zt in ((A, za + 0.18), (B, zb + 0.18)):
+                gz = min(s.g(P_[0], P_[1]), za, zb) - SINK
+                for oo in (-0.12, 0.12):
+                    q = P_[:2] + Ln.nor((sa + sb) / 2) * oo
+                    pts += [(q[0], q[1], zt), (q[0], q[1], gz)]
+            hull(s.m, "F_granite~v", np.array(pts), tint(rg, 0.95, 0.04), s.g)
 
     def _ishidatami(s, Ln, a, b, hw, lid_w, top, rg):
         """石畳: 화강석 판(길이 0.35~0.6, 두께 10 cm, 모서리 1.2 cm, 줄눈 1.2 cm). 덮개 양옆에 한 줄씩(가끔 둘로 쪼갬)."""
@@ -485,9 +579,12 @@ class Zone:
         """구역 다각형 안에 반 이상 든 옹벽을 다시 쌓음. claimed = 앞 구역이 이미 가져간 옹벽(두 번 쌓지 않게)."""
         R = s.W["retaining"]
         out = []
+        sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
+        import shrine
+        gone = shrine.walls_inside(s.W)                  # 신사 단 안에서 녹은 옹벽(make_meshes 도 안 만듦, grade.dissolved)
         for i, w in enumerate(R):
             P = np.asarray(w["pts"], float)
-            if len(P) < 2 or i in claimed: continue
+            if len(P) < 2 or i in claimed or i in gone: continue
             inside = np.mean([in_poly(p, s.poly) for p in P[:, :2]])
             if inside < 0.5: continue
             claimed.add(i)
@@ -881,6 +978,41 @@ class Zone:
             tube(s.m, "X_handrail~v", q - np.array([0, 0, 0.95]), q, 0.018, 8, rust)
         return 1
 
+    # ---------------------------------------------------------- 신사 마당(下の段) 가장자리
+    def yard(s):
+        """玉砂利 마당(SM_Shrine S_gravel 판) 가장자리에 화강석 見切り 띠 + 바깥쪽 흙때·이끼·풀. 참도·쪽문 길이 지나는 곳은 비움."""
+        sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
+        import shrine
+        rg = s.rng("yard")
+        n = 0
+        for name, x0, x1, y0, y1, h in shrine.TERR:
+            gx0, gx1, gy0, gy1 = x0 + 1.5, x1 - 1.5, y0 + 0.8, y1 - 0.6
+            ring = [(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1), (gx0, gy0)]
+            for (ax_, ay_), (bx_, by_) in zip(ring, ring[1:]):
+                Ln = Line([(ax_, ay_, h), (bx_, by_, h)])
+                top = lambda x: h + 0.03
+                x = 0.0
+                while x < Ln.L - 0.05:
+                    L_ = min(0.6, Ln.L - x); q = Ln.at(x + L_ / 2)
+                    if not in_poly(q[:2], s.poly): x += L_; continue
+                    busy = False
+                    for pid in ("SK", "UK"):
+                        P = s.paths.get(pid)
+                        if P is None: continue
+                        PL = Line(P["pts"]); sx, off = PL.project(q[:2])
+                        if abs(off) < P["w"] / 2 + 0.25 and 0 <= sx <= PL.L: busy = True
+                    if not busy:
+                        s._kerb_line(Ln, x, x + L_, 0.0, top, rg, h=0.02, wid=0.12)
+                        o = Ln.uv(x + L_ / 2, -0.25, h)                       # 바깥(ring 이 시계 반대 → 오른쪽이 바깥)
+                        t = Ln.tan(x + L_ / 2)
+                        if rg.random() < 0.5:
+                            s.decals.append(dict(k="dirt_edge", at=[o[0], o[1], s.g(o[0], o[1])], up=[0, 0, 1], along=[t[0], t[1], 0], size=[0.9, 0.6, 0.5]))
+                        if rg.random() < 0.55:
+                            s.weeds.append(dict(at=[o[0], o[1], s.g(o[0], o[1])], k=rg.choice(["grass", "grass", "moss"]), s=rg.uniform(0.6, 1.1)))
+                        n += 1
+                    x += L_
+        return n
+
     # ---------------------------------------------------------- 자갈(벽 밑·연석 밖)
     def pebbles(s):
         rg = s.rng("pebbles")
@@ -1004,7 +1136,10 @@ class Zone:
         p = os.path.join(mesh_dir, "SM_Terrain.glb")
         done = []
         if os.path.exists(p): st["SM_Terrain(눌림)"] = kit.clamp_glb(p, press)
-        for nm, fn in (("SM_Paths", drop_paths), ("SM_Walls", drop_walls)):
+        def drop_shrine(D, mname=""):                     # 신사 참도 판(S_pave)은 구역 안이면 지움(마감 敷石로 바뀜)
+            if not s.spec.get("yard") or mname != "S_pave": return np.zeros(len(D), bool)
+            return np.array([in_poly(p[:2], s.poly) or (abs(p[0] - 113) < 2 and 186.5 < p[1] < 188.5) for p in D])
+        for nm, fn in (("SM_Paths", drop_paths), ("SM_Walls", drop_walls), ("SM_Shrine", drop_shrine)):
             p = os.path.join(mesh_dir, nm + ".glb")
             if os.path.exists(p): st[nm] = kit.cut_glb(p, fn)
         return st
@@ -1049,7 +1184,7 @@ def main():
     W = json.load(open(WJ, encoding="utf-8"))
     gnd = Ground()
     out = os.path.join(DATA, "finish"); os.makedirs(out, exist_ok=True)
-    meshes = [os.path.join(DATA, "mesh", nm + ".glb") for nm in ("SM_Terrain", "SM_Paths", "SM_Walls")]
+    meshes = [os.path.join(DATA, "mesh", nm + ".glb") for nm in ("SM_Terrain", "SM_Paths", "SM_Walls", "SM_Shrine")]
     for p in meshes: fresh(p)
     walls_done, aps_done = set(), set()
     for name, spec in ZONES.items():
@@ -1060,6 +1195,7 @@ def main():
         wl = z.walls(walls_done)
         nap = z.approaches(aps_done)
         nmi = z.minor()
+        if spec.get("yard"): nmi += z.yard()
         npb = z.pebbles()
         kit.write_glb(os.path.join(out, "SM_Finish_%s.glb" % name), z.m)
         json.dump(z.table(), open(os.path.join(out, "finish_%s.json" % name), "w"), ensure_ascii=False, indent=0)
