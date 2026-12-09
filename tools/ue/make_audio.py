@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "assets/audio/raw_v10")
-OUT = os.path.join(ROOT, "ue/Asagiri/Import/audio")
+OUT = os.environ.get("ASA_AUDIO_OUT") or os.path.join(ROOT, "ue/Asagiri/Import/audio")   # Godot: tools/godot10/sync.py 가 game10/data/audio 로
 SR = 48000
 
 
