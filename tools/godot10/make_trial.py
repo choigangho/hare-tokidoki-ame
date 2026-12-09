@@ -104,56 +104,10 @@ def at_x(route, x):
     return ue(min(route, key=lambda p: abs(p[0] - x)))
 
 
-# ── 장면 t2a ──
-R = lane("K", 256, 146)
-route = [ue(p) + [0] for p in R]
-X_RAIN, X_GIRL, X_PASS, X_END = 236, 196, 172, 148
-
-t2a = {
-    "id": "t2a", "title": "2장  첫 아침", "sub": "2026년 6월. 전학 첫날", "era": 2026,
-    "sky": "clear", "rain": 0.0, "lock": False,
-    "start": {"at": at_x(R, 254), "look": at_x(R, 230)},
-    "route": route,
-    "steps": [
-        {"t": "weather", "rain": 0.0, "sec": 0.2},
-        {"t": "hands", "pose": "none", "sec": 0.0},
-        # 맑은 아침. 아직 아무 일도 없음 — 동네 소리만 들으며 걷는다
-        {"t": "walk", "at": at_x(R, X_RAIN), "r": 450},
-        # 여우비가 시작됨: 해는 그대로, 비만 내림. 마을이 처마로 뛴다
-        {"t": "weather", "rain": 0.55, "sec": 5.0, "sky": "fox"},
-        {"t": "crowd", "behind": 4, "doors": 2, "to_s": [7.0, 17.0]},
-        {"t": "girl", "at": at_x(R, X_GIRL), "face_to_player": False, "pass_m": 5.0, "look_up": True, "key": "umbrella_girl"},
-        {"t": "weather", "rain": 0.0, "sec": 14.0, "sky": "clear"},
-        {"t": "walk", "at": at_x(R, X_END), "r": 450},
-        {"t": "fade", "sec": 1.6, "hold": True},
-        {"t": "card", "lines": ["(시험판) 2장 첫 아침 — 끝", "", "다음 장면: 맑은 날 미행"], "sec": 5.0},
-        {"t": "trial_report"},
-        {"t": "end"},
-    ],
-}
-
-# ── 장면 t2b: 맑은 날 미행 ──
-R2 = route_of(["TAKE@149", "K@146", "K@189"])
-n2 = len(R2)
-mirror = R2[int(n2 * 0.55)]          # 커브미러 자리(길 55% 지점, 길가)
-t2b = {
-    "id": "t2b", "title": "2장  맑은 날", "sub": "2026년 6월. 맑음. 방과 후", "era": 2026,
-    "sky": "clear", "rain": 0.0, "lock": False,
-    "start": {"at": ue(R2[0]), "look": ue(R2[6])},
-    "route": [ue(p) + [0] for p in R2],
-    "steps": [
-        {"t": "weather", "rain": 0.0, "sec": 0.2},
-        {"t": "hands", "pose": "none", "sec": 0.0},
-        # 먼저 걸어가는 부장을 멀리서 따라간다. 너무 붙으면 그녀가 멈칫하지만 끝내 돌아보지 않는다.
-        {"t": "tail", "lead_m": 11.0, "speed": 0.8, "goal": ue(R2[-1]), "mirror_at": ue(mirror), "mirror_side": 1.0, "end_wait": 7.0, "key": "tail"},
-        {"t": "fade", "sec": 1.6, "hold": True},
-        {"t": "card", "lines": ["(시험판) 맑은 날 미행 — 끝", "", "다음 장면: 3장 비 그치기 전에(경주)"], "sec": 5.0},
-        {"t": "trial_report"},
-        {"t": "end"},
-    ],
-}
-
-out = {"version": 1, "chapters": [t2a, t2b]}
+# 장면은 아직 없음. t2a(첫 아침 첫 만남)·t2b(맑은 날 미행)는 시험해 보고 뺐음(2026-12-10, 사용자:
+# "빗속에 혼자 서 있는 건 이상하고, 미행은 비정상 행동 → 없애는 게 맞다"). git 기록(PR 30)에 남아 있음.
+# 3장 경주부터 이 파일에 장면을 더함. 쓸 수 있는 단계: walk(조용한 걷기), tail·crowd·girl(Trial10.gd), trial_report.
+out = {"version": 1, "chapters": []}
 dst = os.path.join(ROOT, "game10/trial/trial.json")
 json.dump(out, open(dst, "w"), ensure_ascii=False, indent=1)
 for c in out["chapters"]:
