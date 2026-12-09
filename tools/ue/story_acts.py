@@ -19,6 +19,7 @@ def comp(on=True, side="right", dist=None, face_player=False, id="shiori"):
     if dist is not None: d["dist"] = dist
     return d
 def hands(pose, sec=0, wait=False, **kw): return dict({"t": "hands", "pose": pose, "sec": sec, "wait": wait}, **kw)
+def hact(name, wait=True): return {"t": "hands", "act": name, "wait": wait}   # 한 번 하는 손동작(AsaHands 손동작 표)
 def body(do, **kw): return dict({"t": "body", "do": do}, **kw)
 def door(tag, **kw): return dict({"t": "door", "tag": tag}, **kw)
 def wait(sec): return {"t": "wait", "sec": sec}
@@ -31,12 +32,14 @@ def table(at):
         "c0_01": ([act("wipe_hands")], {}, []),
         "c0_02": ([act("chin_point")], {}, []),
         # ── 1장(2036) ──
+        "c1_01": ([], {}, [hact("take")]),                                                        # 엽서 받기
         "c1_07": ([act("phone_look", id="soma")], {2: [act("phone_look", id="soma")]}, []),      # 딸 사진 두 번
         "c1_08": ([act("give", id="soma"), hands("key", sec=4)], {}, []),                        # 열쇠를 손바닥에, 잠깐 안 뗌
-        "c1_09": ([door("sb_iron", open=True)], {}, []),                                          # 두 번째에 돎(문 쪽 bSticky)
+        "c1_09": ([hact("key_turn"), door("sb_iron", open=True)], {}, [hact("open_box"), hact("take")]),   # 열쇠 두 번째에 돎(문 쪽 bSticky) → 상자 뚜껑 → 카메라·필름
         # ── 2장 ──
         "c2_02": ([act("sit_window")], {}, []),                                                   # 창틀 자리 맥에서 확인(at 은 fig 단계)
-        "c2_03": ([act("shoot_then_write", wait=True)], {}, [act("raise_hand")]),
+        "c2_03": ([act("shoot_then_write", wait=True)], {}, [hact("take", wait=False), act("raise_hand")]),   # 일지 넘겨받음
+        "c2_04": ([hands("notebook"), hact("flip")], {1: [hact("flip")]}, [hact("label"), hands("none")]),   # 일지 넘기기 → 「정착액」 라벨
         "c2_05": ([act("walk_slow_head_down")], {}, [act("raise_hand")]),
         "c2_06": ([act("desk_sleep_then_up")], {5: [act("stand_up", wait=True)]}, []),           # '가자' 앞에서 벌떡
         "c2_07": ([act("duck")], {}, []),
@@ -64,6 +67,7 @@ def table(at):
         "c3_14": ([act("turn_shoot_school_kick", wait=True)], {},
                   [act("sit_side_by_side"), body("sit", at=at([113.6, 187.6, 29.28]), face=at([210.0, 58.0, 15.8]), eye=70)]),   # 도리이 밑 돌, 학교 쪽(맥에서 확인)
         # ── 4장 ──
+        "c5_01": ([], {}, [hact("take")]),                                                        # 방학 열쇠
         "c4_01": ([act("umbrella_spin")], {}, []),
         "c4_02": ([act("stop_still")], {}, []),
         "c4_03": ([act("shoot_glass")], {}, [hands("cans", sec=3)]),
@@ -81,7 +85,7 @@ def table(at):
         "c5_07": ([act("look_up_rail_kiss")], {3: [act("kiss")]}, []),                            # '잃어버리기만 해 봐' 바로 뒤, 0.6초
         "c5_08": ([comp(on=False), act("walk_away_bridge")], {}, []),
         # ── 6장(2036): 손만 ──
-        "c6_01": ([], {}, [hands("umbrella")]),                                                   # 6장 내내 검정 우산
+        "c6_01": ([], {}, [hact("take"), hands("umbrella")]),                                     # 분실물 통에서 집어 폄 → 6장 내내 검정 우산
         "c6_03": ([hands("palm_wall_stop", sec=3, wait=True), hands("umbrella")], {}, []),         # 대려 해도 벽 앞에서 멈춤
         "c6_05": ([hands("camera_low", sec=3, wait=True), hands("umbrella")], {}, []),            # 카메라를 가슴 아래로(D2_eye)
         "c6_07": ([door("kiri_back", locked=True), door("kiri_front", open=True)], {}, []),
@@ -89,8 +93,10 @@ def table(at):
         "c6_12": ([hands("camera_low", sec=2, wait=True), hands("umbrella")], {}, []),            # 카메라를 들면 저절로 내려감
         "c6_13": ([body("stop_near", at=at([162.68, 72.41, 2.12]), r=600, ramp=500)], {}, [body("free")]),   # 골목 입구에서 발이 멈춤(거리 맥에서 확인)
         # ── 끝 장 ──
-        "c7_01": ([hands("none")], {}, []),
-        "c7_03": ([], {}, [door("junbishitsu", open=True)]),                                       # 쪽지를 뒤집어 놓으면 준비실 문
+        "c7_01": ([hands("none"), hact("place"), hact("place"), hact("place")], {}, []),          # 노트·카메라·필름을 책상 위에 하나씩
+        "c7_03": ([], {}, [hact("place"), door("junbishitsu", open=True)]),                        # 쪽지를 뒤집어 놓으면 준비실 문
+        "c7_04": ([hact("faucet"), hact("pour"), hact("tank_invert")], {}, []),                    # 암실: 물 → 약품 → 탱크 뒤집기
+        "c7_06": ([hact("clip_print")], {}, []),                                                   # 23번을 줄에 집게로
     }
 
 

@@ -89,6 +89,12 @@ void AsaActs::OnChapter(UWorld* W, int32 Era)
 		if (UAsaActing* A = It->FindComponentByClass<UAsaActing>()) { A->Stop(0.1f); A->SetCompanion(FAsaCompanion()); }
 }
 
+void AsaActs::OnCameraRaise(UWorld* W, float A)
+{
+	if (UAsaBody* B = Body(W)) B->SetCameraRaise(A);
+	if (UAsaHands* H = Hands(W)) H->SetCameraRaise(A);
+}
+
 bool AsaActs::HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float StepT, float Dt, bool& bDone)
 {
 	if (!W || !Step.IsValid()) return false;
@@ -138,6 +144,13 @@ bool AsaActs::HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float S
 	{
 		if (UAsaHands* H = Hands(W))
 		{
+			const FString Act = S(Step, TEXT("act"));
+			if (!Act.IsEmpty())
+			{
+				if (bFirst) H->PlayAction(FName(*Act));
+				bDone = !B(Step, TEXT("wait"), false) || (!bFirst && !H->IsActing());
+				return true;
+			}
 			if (bFirst)
 			{
 				const FString Sl = S(Step, TEXT("sleeve"));
