@@ -14,8 +14,11 @@ const H := 1080.0
 const ITEMS := [
 	["UI_TITLE_CONTINUE", "이어 걷기"], ["UI_TITLE_NEW", "처음부터"], ["UI_TITLE_CHAPTERS", "장 고르기"],
 	["UI_TITLE_SETTINGS", "설정"], ["UI_TITLE_CREDITS", "만든 사람들"], ["UI_TITLE_QUIT", "끝내기"]]
-const FOG_BACK := 0.012          # 다시 서림(60 fps 기준 한 프레임에 1.2 %)
-const PALM_R := 95.0
+const FOG_BACK := 0.0025         # 다시 서림(60 fps 기준 한 프레임에 0.25 % — 닦은 풍경을 다 볼 만큼: 약 4.6초에 절반, 15초에 거의 다)
+const PALM_R := 105.0
+const PALM_A := 0.12             # 손바닥 한 번 지나가면 가운데는 거의 다 닦임(메뉴 글씨 세기는 따로, UNSEL_V)
+const N_DROPS := 720             # 유리 바깥 빗방울(작은 것 많이, 큰 것 조금)
+const IMPACTS := 7.0             # 1초에 새로 떨어져 붙는 방울
 const UNSEL_V := 0.42            # 안 고른 줄은 덜 닦임(김 0.42)
 const OFF_V := 0.78              # 못 고르는 줄(저장 없음)은 거의 서림
 
@@ -45,9 +48,20 @@ var _par := Vector2.ZERO
 var _retrace := {"i": -1, "t": -9.0}
 var _layout: Dictionary = {}             # key → {text, pos, size, start, dur}
 var _first_frame := true
+var _fill_frames := 0             # 처음 몇 프레임은 김을 꽉 채움(SubViewport 첫 그리기가 빠질 수 있음)
 var _accepting := -1.0
 var _rng := RandomNumberGenerator.new()
 var town3d: TitleTown
+# ── 소리(game10/ui/audio, tools/ui/make_title_audio.py) ──
+const AUD := "res://game10/ui/audio/"
+var _rain: AudioStreamPlayer
+var _wipe: AudioStreamPlayer
+var _sfx: AudioStreamPlayer
+var _wipe_v := 0.0
+var _squeaks: Array[AudioStream] = []
+var _drip_s: Array[AudioStream] = []
+var _tap_s: AudioStream
+var _write_next := {}                    # 글씨 줄 → 다음 뽀득 시각
 var _live_k := 0.0
 
 
@@ -67,6 +81,7 @@ func _ready() -> void:
 ## 다시 보여 줄 때(일시정지 → 시작 화면으로): 김을 새로 채우고 글씨를 처음부터 씀.
 func restart() -> void:
 	_t = 0.0
+	_write_next.clear()
 	_first_frame = true
 	_accepting = -1.0
 	_drips.clear()
@@ -91,6 +106,7 @@ func _build() -> void:
 	_mask.disable_3d = true
 	_mask.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_mask.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+	_mask.use_hdr_2d = true          # 반정밀 실수 — 8비트면 느린 다시 서림(한 프레임 0.35 %)이 반올림에 묻혀 멈춤
 	add_child(_mask)
 	_painter = Node2D.new()
 	_painter.draw.connect(_paint_mask)
@@ -132,6 +148,7 @@ func _build() -> void:
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(_paint_over)
 	add_child(_over)
+	_build_audio()
 
 
 ## 김 흐림에 밉맵이 필요 — 가져온 텍스처를 그림으로 꺼내 밉맵을 만들어 다시 씌움.
@@ -145,6 +162,90 @@ func _with_mips(t: Texture2D) -> Texture2D:
 		img.decompress()
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+func _build_audio() -> void:
+	var amb := "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
+	_rain = _player(AUD + "title_rain.ogg", amb, true)
+	_wipe = _player(AUD + "wipe_loop.ogg", "Master", true)
+	_sfx = _player("", "Master", false)
+	_sfx.max_polyphony = 6
+	for i in 4:
+		_squeaks.append(_load_audio(AUD + "squeak_%d.wav" % i))
+	for i in 3:
+		_drip_s.append(_load_audio(AUD + "drip_%d.wav" % i))
+	_tap_s = _load_audio(AUD + "tap.wav")
+	visibility_changed.connect(_sound_on)
+	_sound_on()
+
+
+func _load_audio(path: String) -> AudioStream:
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+func _player(path: String, bus: String, loop: bool) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	if path != "":
+		var st := _load_audio(path)
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		p.stream = st
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
+
+## 보이면 빗소리·문지르기 켬(빗소리는 2초에 걸쳐 커짐), 숨으면 끔(게임 안 비는 Sound10 이 맡음)
+func _sound_on() -> void:
+	var on := is_visible_in_tree()
+	for p: AudioStreamPlayer in [_rain, _wipe]:
+		if p.stream == null:
+			continue
+		if on and not p.playing:
+			p.play(_rng.randf() * 20.0 if p == _rain else 0.0)
+		elif not on:
+			p.stop()
+
+
+func _play(st: AudioStream, db: float, pitch := 1.0) -> void:
+	if st == null or _sfx == null:
+		return
+	_sfx.stream = st
+	_sfx.volume_db = db
+	_sfx.pitch_scale = pitch
+	_sfx.play()
+
+
+func _squeak(db: float) -> void:
+	if _squeaks.is_empty():
+		return
+	_play(_squeaks[_rng.randi() % _squeaks.size()], db, _rng.randf_range(0.88, 1.15))
+
+
+func _tick_audio(dt: float, palm_speed: float) -> void:
+	if _rain == null:
+		return
+	_rain.volume_db = linear_to_db(clampf(_t / 2.0, 0.0001, 1.0) * 0.9)
+	# 손바닥 문지르기: 빠를수록 크게(멈추면 0.15초에 사라짐)
+	var want := clampf(palm_speed / 1400.0, 0.0, 1.0)
+	_wipe_v = lerpf(_wipe_v, want, 1.0 - pow(0.001, dt))
+	_wipe.volume_db = linear_to_db(maxf(_wipe_v * 0.55, 0.0001))
+	_wipe.pitch_scale = 0.9 + _wipe_v * 0.25
+	# 손가락 글씨 쓰는 동안: 줄마다 짧은 뽀득 몇 번
+	if _less:
+		return
+	for key: String in _layout:
+		var o: Dictionary = _layout[key]
+		var st: float = o.start
+		var du: float = o.dur
+		if _t < st or _t > st + du:
+			continue
+		var nxt: float = _write_next.get(key, st)
+		if _t >= nxt:
+			_squeak(-16.0 if key.begins_with("m") else -12.0)
+			_write_next[key] = _t + _rng.randf_range(0.16, 0.3)
 
 
 func _layout_texts() -> void:
@@ -178,25 +279,47 @@ func _item_rect(i: int) -> Rect2:
 func _init_drops() -> void:
 	_rng.seed = 418067
 	_drops.clear()
-	for i in 260:
-		_drops.append(Vector3(_rng.randf() * W, _rng.randf() * H, pow(_rng.randf(), 2.2) * 7.0 + 1.4))
+	for i in N_DROPS:
+		_drops.append(Vector3(_rng.randf() * W, _rng.randf() * H, _drop_r()))
 	_drops_img = Image.create(int(W / 2), int(H / 2), false, Image.FORMAT_RGBAH)
 	_bake_drops()
 
 
-## 붙어 있는 방울을 반 크기 그림에 구움(R,G = 가운데 uv, B = 자리, A = 반지름/16). 방울이 바뀔 때만.
+## 방울 크기: 안개처럼 작은 것이 대부분, 가끔 굵은 것(px, 1080p 기준)
+func _drop_r() -> float:
+	return 0.9 + pow(_rng.randf(), 3.2) * 7.2
+
+
+## 붙어 있는 방울을 반 크기 그림에 구움(R,G = 가운데 uv, B = 자리, A = 반지름/16). 처음 한 번 전부.
 func _bake_drops() -> void:
 	_drops_img.fill(Color(0, 0, 0, 0))
+	for d in _drops:
+		_stamp(d, false)
+	_upload_drops()
+
+
+## 방울 하나 칠하기/지우기(바뀐 것만 — 매번 전부 굽지 않음)
+func _stamp(d: Vector3, erase: bool) -> void:
 	var sw := _drops_img.get_width()
 	var sh := _drops_img.get_height()
-	for d in _drops:
-		var cx := d.x / 2.0
-		var cy := d.y / 2.0
-		var r := d.z / 2.0 * 1.15 + 1.0
-		for y in range(maxi(0, int(cy - r)), mini(sh, int(cy + r) + 1)):
-			for x in range(maxi(0, int(cx - r)), mini(sw, int(cx + r) + 1)):
-				if Vector2(x + 0.5 - cx, y + 0.5 - cy).length() <= r:
-					_drops_img.set_pixel(x, y, Color(d.x / W, d.y / H, 1.0, d.z / 16.0))
+	var cx := d.x / 2.0
+	var cy := d.y / 2.0
+	var r := d.z / 2.0 * 1.15 + 1.0
+	var c := Color(0, 0, 0, 0) if erase else Color(d.x / W, d.y / H, 1.0, d.z / 16.0)
+	for y in range(maxi(0, int(cy - r)), mini(sh, int(cy + r) + 1)):
+		for x in range(maxi(0, int(cx - r)), mini(sw, int(cx + r) + 1)):
+			if Vector2(x + 0.5 - cx, y + 0.5 - cy).length() <= r:
+				_drops_img.set_pixel(x, y, c)
+	_drops_dirty = true
+
+
+func _move_drop(k: int, to: Vector3) -> void:
+	_stamp(_drops[k], true)
+	_drops[k] = to
+	_stamp(to, false)
+
+
+func _upload_drops() -> void:
 	_drops_img.generate_mipmaps()
 	if _drops_tex == null:
 		_drops_tex = ImageTexture.create_from_image(_drops_img)
@@ -210,6 +333,12 @@ func _tick_rain(dt: float) -> void:
 	var f := dt * 60.0
 	if not _less and _rng.randf() < 0.025 * f and _runs.size() < 6:
 		_runs.append({"x": _rng.randf_range(80, W - 80), "y": _rng.randf_range(-40, H * 0.4), "r": _rng.randf_range(5, 8.5), "v": 0.0})
+	# 새로 떨어져 붙는 방울: 작은 방울 하나를 새 자리·새 크기로(유리에 톡 맺힘)
+	if not _less:
+		var n := int(IMPACTS * dt + _rng.randf())
+		for i in n:
+			var k := _rng.randi() % _drops.size()
+			_move_drop(k, Vector3(_rng.randf() * W, _rng.randf() * H, _drop_r()))
 	for r in _runs:
 		r.v = minf(r.v + _rng.randf_range(-1, 3) * 0.12 * f, 5.5)
 		if _rng.randf() < 0.04 * f:
@@ -219,9 +348,10 @@ func _tick_rain(dt: float) -> void:
 		for k in _drops.size():
 			var d := _drops[k]
 			if absf(d.x - r.x) < r.r + d.z and absf(d.y - r.y) < r.r + d.z:
-				_drops[k] = Vector3(_rng.randf() * W, _rng.randf() * H, d.z)
+				# 큰 방울이 먹고 지나간 길엔 아주 작은 방울이 줄지어 남음(물길 자국)
+				var trail := Vector3(r.x + _rng.randf_range(-2.5, 2.5), r.y - _rng.randf_range(8, 40), _rng.randf_range(0.8, 1.6))
+				_move_drop(k, trail if _rng.randf() < 0.7 else Vector3(_rng.randf() * W, _rng.randf() * H, _drop_r()))
 				r.r = minf(r.r + 0.08, 10.0)
-				_drops_dirty = true
 	_runs = _runs.filter(func(r: Dictionary) -> bool: return r.y < H + 40)
 	var arr: Array[Vector4] = []
 	for i in 6:
@@ -230,8 +360,8 @@ func _tick_rain(dt: float) -> void:
 		else:
 			arr.append(Vector4.ZERO)
 	_mat.set_shader_parameter("runs", arr)
-	if _drops_dirty and Engine.get_process_frames() % 6 == 0:
-		_bake_drops()
+	if _drops_dirty and Engine.get_process_frames() % 3 == 0:
+		_upload_drops()
 
 
 # ───────────────────────── 매 프레임 ─────────────────────────
@@ -256,6 +386,8 @@ func _process(dt: float) -> void:
 		town3d.tick(dt, look, _less)
 	_mat.set_shader_parameter("live_k", _ease(_live_k))
 	_tick_rain(dt)
+	_mat.set_shader_parameter("streak_k", 0.4 if _less else 1.0)
+	_tick_audio(dt, _mouse.distance_to(_mouse_prev) / maxf(dt, 0.001))
 	if _accepting >= 0.0 and _t >= _accepting:
 		_accepting = -1.0
 		picked.emit(sel)
@@ -272,8 +404,11 @@ func _paint_mask() -> void:
 	var ci := _painter
 	var dt := get_process_delta_time()
 	if _first_frame:
-		ci.draw_rect(Rect2(0, 0, W, H), Color.WHITE)
+		_fill_frames = 4
 		_first_frame = false
+	if _fill_frames > 0:
+		ci.draw_rect(Rect2(0, 0, W, H), Color.WHITE)
+		_fill_frames -= 1
 	else:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, 1.0 - pow(1.0 - FOG_BACK, dt * 60.0)))
 	# 손바닥: 움직일 때만, 아주 옅게 넓게
@@ -282,7 +417,7 @@ func _paint_mask() -> void:
 		var steps := int(ceil(mv / 6.0))
 		for i in steps:
 			var p := _mouse_prev.lerp(_mouse, float(i) / steps)
-			ci.draw_texture_rect(_palm_tex, Rect2(p - Vector2.ONE * PALM_R, Vector2.ONE * PALM_R * 2), false, Color(0, 0, 0, 0.035))
+			ci.draw_texture_rect(_palm_tex, Rect2(p - Vector2.ONE * PALM_R, Vector2.ONE * PALM_R * 2), false, Color(0, 0, 0, PALM_A))
 	_mouse_prev = _mouse
 	# 손가락 글씨(매 프레임 다시 칠함 = 글자는 안 서림). 회색 값 = 그 자리 김 진하기
 	for key: String in _layout:
@@ -344,12 +479,15 @@ func _choose(i: int) -> void:
 		return
 	sel = i
 	_retrace = {"i": i, "t": _t}
+	_squeak(-8.0)
 	if _less:
 		return
 	var b := _item_rect(i)
 	var n := 1 + int(_rng.randf() < 0.5)        # 덧쓴 글자 밑에서 물이 모여 한두 줄
 	for k in n:
 		var y0 := b.position.y + b.size.y * 0.92
+		if _drips.size() < 2 or _rng.randf() < 0.3:
+			_play(_drip_s[_rng.randi() % _drip_s.size()] if not _drip_s.is_empty() else null, -20.0, _rng.randf_range(0.9, 1.2))
 		_drips.append({"x": b.position.x + _rng.randf_range(0.15, 0.85) * b.size.x, "y": y0, "y0": y0, "v": 0.0,
 			"w": _rng.randf_range(2.4, 3.4), "end": y0 + _rng.randf_range(26, 58)})
 	while _drips.size() > 14:
@@ -371,6 +509,7 @@ func _accept() -> void:
 	var b := _item_rect(sel)
 	_press = {"x": b.end.x + 30.0, "y": b.position.y + b.size.y * 0.5, "t": _t}
 	_accepting = _t + 0.35
+	_play(_tap_s, -6.0, _rng.randf_range(0.95, 1.05))
 
 
 func _to_design(p: Vector2) -> Vector2:
