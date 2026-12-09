@@ -11,7 +11,8 @@ uniform sampler2D mask : filter_linear, repeat_disable;
 uniform sampler2D drops : filter_linear_mipmap, repeat_disable;   // R,G = 방울 가운데(uv) · B = 방울 자리 · A = 반지름(px/16)
 uniform vec2 res = vec2(1920.0, 1080.0);
 uniform vec2 par = vec2(0.0);           // 바깥 시차(uv)
-uniform vec4 runs[6];                   // 흘러내리는 큰 방울: x,y(uv), r(px), 켜짐
+uniform vec4 runs[24];                  // 흘러내리는 큰 방울: x,y(uv), r(px), w = 세로 늘임(0 = 꺼짐)
+uniform float sharpen = 0.28;           // 닦인 자리 바깥 또렷하게(3D 바깥일 때)
 uniform float fog_bright = 1.14;
 uniform float fog_white = 0.40;
 uniform float rim_k = 0.30;             // 닦인 획 가장자리 물기 테
@@ -49,7 +50,12 @@ float streaks(vec2 uv) {
 vec3 outside(vec2 uv) {
 	vec2 t = (uv - 0.5) * 0.97 + 0.5 + par;
 	vec3 c = texture(town, t).rgb;
-	if (live_k > 0.0) c = mix(c, texture(live, uv).rgb, live_k);
+	if (live_k > 0.0) {
+		vec3 l = texture(live, uv).rgb;
+		vec3 lb = texture(live_blur, uv).rgb;
+		l = clamp(l + (l - lb) * sharpen, 0.0, 1.0);
+		c = mix(c, l, live_k);
+	}
 	return c;
 }
 
@@ -71,8 +77,10 @@ vec3 outside_blur(vec2 fu, vec2 uv) {
 }
 
 // 방울 하나: 속 = 바깥이 거꾸로(렌즈), 아래 어두운 테, 위 왼쪽 밝은 점
-vec3 drop_col(vec3 base, vec2 uv, vec2 c, float r_px) {
+vec3 drop_col(vec3 base, vec2 uv, vec2 c, float r_px, float stretch) {
 	vec2 lp = (uv - c) * res / r_px;            // -1..1
+	if (lp.y < 0.0) lp.y /= stretch * stretch;  // 흐르는 방울은 위로 꼬리(머리는 둥글게)
+	lp.x *= 1.0 + (stretch - 1.0) * 0.25;
 	float L = length(lp * vec2(1.0, 1.0 / 1.08));
 	if (L > 1.0) return base;
 	vec2 iu = 0.5 + (c - 0.5) * 0.9 - (uv - c) / 0.22;
@@ -97,11 +105,13 @@ void fragment() {
 	float t = clamp(dot(uv * res, d) / dot(d, d), 0.0, 1.0);
 	sharp = mix(sharp, vec3(0.07, 0.10, 0.133), shade_k * (1.0 - t));
 	// ── 빗방울(유리 바깥면) ──
+	vec3 bare = sharp;
 	vec4 dr = texture(drops, uv);
-	if (dr.b > 0.5) sharp = drop_col(sharp, uv, dr.rg, dr.a * 16.0);
-	for (int i = 0; i < 6; i++) {
-		if (runs[i].w > 0.5) sharp = drop_col(sharp, uv, runs[i].xy, runs[i].z);
+	if (dr.b > 0.5) sharp = drop_col(sharp, uv, dr.rg, dr.a * 16.0, 1.0);
+	for (int i = 0; i < 24; i++) {
+		if (runs[i].w > 0.5) sharp = drop_col(sharp, uv, runs[i].xy, runs[i].z, runs[i].w);
 	}
+	float dmark = clamp(length(sharp - bare) * 3.0, 0.0, 1.0);   // 방울이 있는 자리
 	// ── 김: 흐리고 밝은 막 + 알갱이 + 김 너머로 비치는 방울 그림자 ──
 	vec2 fu = (uv - 0.5) * 0.97 + 0.5 + par * 0.6;
 	vec3 fog = outside_blur(fu, uv);
@@ -109,7 +119,10 @@ void fragment() {
 	fog = mix(vec3(gray), fog, 0.7) * fog_bright;
 	fog = mix(fog, vec3(0.894, 0.918, 0.941), fog_white);
 	fog += (hash(floor(uv * res * 0.5)) - 0.5) * 0.035;
-	fog *= 1.0 - 0.10 * textureLod(drops, uv, 3.0).b;
+	// 바깥 방울은 김 너머로 흐린 얼룩으로 비침(어두운 테 + 옅은 속)
+	float soft = textureLod(drops, uv, 1.5).b;
+	fog = mix(fog, fog * 0.90, 0.45 * soft);
+	fog = mix(fog, mix(fog, sharp, 0.6) + 0.03, 0.40 * dmark);
 	// ── 섞기 ──
 	vec2 px = 1.2 / res;
 	float m = texture(mask, uv).r;
