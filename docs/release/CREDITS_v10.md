@@ -1,0 +1,73 @@
+# 맑음, 때때로 비 — 크레딧·라이선스·AI 공개 (출시 준비)
+
+상태: 초안(2026-12-09). 출시 전에 실제로 게임에 들어간 것만 남기고 다시 확인.
+짝 문서: 스팀 출시·바이럴 계획(Claude 문서) 「출시까지 할 일」의 「권리·서류」.
+
+## 1. 한눈에
+
+| 무엇 | 결론 | 할 일 |
+|---|---|---|
+| Fab(퀵셀 메가스캔) 재질·3D | 게임에 넣어 팔아도 됨. 표기 의무 없음. 에셋만 따로 나눠 주는 건 금지 | 크레딧에 고마움으로 한 줄(선택) |
+| 메가플랜트 큰 나무 | 같은 Fab/Epic 표준 라이선스로 보임. 그림 카드로 구워 써도 됨 | 출시 전 Fab 목록 페이지에서 라이선스 칸 한 번 더 확인 |
+| 언리얼 엔진 | 크레딧 화면이 있으면 아래 2-1 문구를 넣어야 함 | 크레딧 화면에 넣기. 매출 100만 달러까지 로열티 없음 |
+| 글꼴 | 지금은 엔진 기본(DroidSansFallback, Apache 2.0). 바꿀 글꼴 후보 Noto 계열은 OFL(게임에 넣어 팔아도 됨) | 글꼴 바꾸면 OFL 전문을 게임 폴더에 같이 넣기 |
+| 소리 | 지금 저장소 효과음은 CC0(Kenney 등) + 직접 합성 | 언리얼로 옮긴 소리만 3절 표에 남기기. CC BY-NC 금지(프로젝트 규칙) |
+| AI 사용 공개 | 스팀 설문에 "게임 안에 들어가는 내용을 AI로 만들었나"를 적어야 함. 코드 도우미는 대상 아님 | 4절 문구로 공개 |
+| 게임 이름 | 웹 검색으로는 스팀에 「晴れ時々雨」·「Sunny, Sometimes Rain」 같은 이름이 안 보임(비슷한 「Rainy」 2020, 「Rainy Day」는 있음) | 스팀 페이지 만들 때 스팀 검색으로 한 번 더 |
+
+## 2. 크레딧 화면에 넣을 것
+
+### 2-1. 언리얼 엔진(필수, 크레딧이 있을 때)
+
+> 晴れ時々雨 uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+> Unreal® Engine, Copyright 1998 – 2027, Epic Games, Inc. All rights reserved.
+
+연도는 출시 해로. 문구는 출시 직전에 언리얼 EULA 원문으로 다시 맞출 것.
+
+### 2-2. 고마움 표기(의무 아님)
+
+- 3D 스캔 재질·식물·소품: Quixel Megascans (Fab)
+- 효과음 일부: Kenney (CC0), Luka Aleksic (CC0)
+- 글꼴: (바꾼 뒤 이름과 OFL)
+
+## 3. 게임에 들어간 외부 에셋 목록(2026-12-09 main 기준)
+
+이름은 Fab 폴더 이름. 표기 의무는 없지만, 나중에 라이선스 문의가 오면 바로 답하려고 적어 둠.
+
+- 표면 재질(`tools/ue/ue_dress.py` 의 `DRESS`): Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Metal_Sheet, Cracked_Asphalt, Cracked_Wall_Plaster, Dried_Asphalt, Flaked_Wood_Planks, Forest_Moss, Grass, Gravel, Ground_Gravel, Moist_Fallen_Leaves, Mossy_Stone_Walkway, Mossy_Stone_Wall, Mossy_Stone_Wall_2, Painted_Planks, Painted_Wooden_Planks, Plastered_Concrete_Wall, Red_Roof_Tiles, Roof_Tiles, Rusty_Corrugated_Metal, Rusty_Metal, Slate_Roof, Slate_Roof_2, Stone_Surface, Stone_Wall, Stucco, Stucco_Wall, Tokyo_Wall_Tiles, Wood_Planks, Wooden_Planks
+- 3D 흩뿌리기(`tools/ue/fab_kits.json`): Beech_Fern, Bigleaf_Hydrangea, Bilberry, Boxwood, Broken_Stump, Concrete_Plant_Pot, Curbside_Weeds, Dead_Shrubs, Elderberry, English_Ivy, Fern, Grass_Clumps, Japanese_Mossy_Boulder, Japanese_Wooden_Mailbox, Lady_Fern, Mossy_Rocks, Nordic_Forest_Cluster_Rock_Small, Ribwort_Plantain, Rusty_Tank, Tundra_Grass, Weeds, Wild_Grass, Wooden_Bench, Wooden_Stool
+- 큰 나무: Megaplants(`tools/ue/live/megatree.py`, 그림 카드로 구움)
+- 직접 만든 것: 집·지형·길·옹벽·간판 글씨(스크립트 생성), 스토리 소품 glb(Blender 코드), 일본 특유 물건(전봇대·블록담·자판기 등)
+
+새로 받은 Fab 에셋이 늘면 이 목록을 같이 늘림(받을 때 라이선스가 Standard 인지, CC-BY 면 표기 필요).
+
+## 4. 스팀 AI 사용 공개 문구(초안)
+
+스팀은 2026년 1월에 공개 기준을 바꿨음: **게임 안·스토어 페이지·홍보물에 들어가는 내용을 AI로 만들었으면 공개**, 개발을 돕는 도구(코드 도우미 등)는 대상 아님.
+이 게임은 이야기 초안을 AI와 함께 썼으므로 공개 대상으로 봄. 그림·3D·소리는 AI로 만들지 않았음(스캔 에셋·직접 모델링·CC0·합성).
+
+한국어:
+> 이야기와 대사 초안을 쓸 때 생성형 AI를 도구로 썼습니다. 게임에 나오는 모든 문장은 개발자가 직접 고치고 확정했습니다. 그림, 3D, 소리는 AI로 만들지 않았습니다.
+
+English:
+> Generative AI was used as a drafting tool for parts of the story and dialogue. Every line in the game was rewritten and finalized by the developer. No visuals, 3D assets, or audio were generated with AI.
+
+- 번역에 AI를 쓰면 문구에 "번역 초안"을 더함.
+- 스토어 그림(캡슐·스크린샷)은 실제 게임 화면만. AI 그림을 쓰면 공개 문구를 바꿔야 함.
+
+## 5. 남은 확인
+
+- [ ] 메가플랜트 Fab 목록의 라이선스 칸(출시 전)
+- [ ] 언리얼 EULA 크레딧 문구 원문 대조(출시 전)
+- [ ] 글꼴 교체 후 OFL 파일 동봉
+- [ ] 언리얼로 옮긴 소리 목록 + 출처
+- [ ] 스팀 검색으로 이름 겹침 확인(페이지 만들 때)
+- [ ] 개인정보: 아무것도 안 모으면 "수집 없음" 한 줄(스팀 페이지·게임 안)
+
+## 출처(2026-12-09 확인)
+
+- Fab 라이선스 요약: https://www.fab.com/eula — "Commercially distribute your Projects with the Fab assets incorporated", "not required to give credit", "usage is not limited to Unreal Engine"
+- 메가스캔 무료화(2026-11): https://cgchannel.com/2026/11/epic-has-made-megascans-free-again-for-good-this-time
+- 스팀 AI 공개 기준 개정(2026-01): https://www.videogameschronicle.com/news/valve-has-significantly-rewritten-steams-rules-for-how-developers-much-disclose-ai-use
+- 언리얼 크레딧 조항: https://www.unrealengine.com/en-US/eula/unreal (요약: https://conductatlas.com/platform/unreal-engine/unreal-engine-eula/required-product-credits-attribution-to-unreal-engine/)
+- 효과음 출처: `assets/audio/sfx/CREDITS.md`
