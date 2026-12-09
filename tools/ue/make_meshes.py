@@ -706,12 +706,25 @@ for tn in D.get("tunnels", []):
 # drain_geo: U자 본체 벽 윗면 + 콘크리트 뚜껑(0.5 m, 손잡이 홈, 10장마다 그레이팅) / 전부 그레이팅 / 계단 옆 열린 홈 / 집수정
 import drain_geo
 _keep = lambda x, y: bool(near_play([x], [y])[0])
-DRAIN_STAT = dict(lids=0, chan_m=0.0, masu=0)
+DRAIN_STAT = dict(lids=0, chan_m=0.0, masu=0, bridges=0)
+def _bridges(dr):
+    """집 진입(approaches 의 a·segs 끝)이 이 측구 위(폭+0.1 m 안)에 걸친 자리 → (점, 반경 = 진입 폭/2 + 0.25)."""
+    P = np.asarray(dr["pts"], float)[:, :2]; out = []
+    for ap in D.get("approaches", []):
+        pts = [ap["a"], ap["b"]] + [q for sg in (ap.get("segs") or []) for q in (sg["a"], sg["b"])]
+        for q in pts:
+            if q is None: continue
+            q = np.asarray(q[:2], float)
+            d_ = min(drain_geo.seg_dist(q, P[k], P[k + 1]) for k in range(len(P) - 1))
+            if d_ < dr["w"] / 2 + 0.11:
+                out.append((q, max(ap.get("w") or 1.0, 1.0) / 2 + 0.25)); break
+    return out
 for i_, dr in enumerate(D.get("drains", [])):
+    br = _bridges(dr); DRAIN_STAT["bridges"] += len(br)
     if dr["type"] == "stair_channel":
-        drain_geo.stair_channel(wm, dr["pts"], dr["w"], keep=_keep); DRAIN_STAT["chan_m"] += dr["len"]
+        drain_geo.stair_channel(wm, dr["pts"], dr["w"], keep=_keep, bridges=br); DRAIN_STAT["chan_m"] += dr["len"]
     else:
-        DRAIN_STAT["lids"] += drain_geo.ditch(wm, dr["pts"], dr["w"], dr["lid"], keep=_keep, seed=i_ * 3)
+        DRAIN_STAT["lids"] += drain_geo.ditch(wm, dr["pts"], dr["w"], dr["lid"], keep=_keep, seed=i_ * 3, bridges=br)
 for o in D.get("outfalls", []):
     p = np.asarray(o["at"], float)
     if near_play([p[0]], [p[1]])[0]: drain_geo.masu(wm, p); DRAIN_STAT["masu"] += 1
