@@ -55,3 +55,14 @@
 4. 1280×800 으로 시작 화면·설정·HUD·노트 사진 찍어 글자 잘림·크기 확인.
 5. Steam Input 배치 파일 + 스팀 클라우드 설정.
 6. 자이로·터치 화면은 쓰지 않음(덱 인증과 무관).
+
+## 키 설정 화면 (설정 → 「키 설정」 탭)
+
+- 장치 줄(키보드·마우스 / 패드)을 바꾸면 그 장치의 동작 목록이 나옴. 줄을 고르고 확정 → 「누르세요…」 → 바꿀 키(마우스 버튼·패드 버튼도) → 끝. 5초 지나거나 Esc(패드는 Menu 버튼)면 취소.
+- 이미 다른 동작이 쓰는 키를 고르면 **서로 맞바꿈**(`Input10.assign`). 검사 묶음은 게임 안 동작끼리, 메뉴 탭 키(`tab_prev`·`tab_next`)끼리 따로 — 메뉴 Q·E 가 게임 안 E 와 겹쳐도 됨.
+- 고정: 이동·시선 스틱, 트리거(셔터·카메라 들기), 메뉴 키 Esc/Menu, 메뉴 이동(`ui_*`: 방향키·십자·A·B). 그래서 패드만으로도 설정 화면을 끝까지 조작 가능. 메뉴 탭 키는 `ui_*` 키로 못 바꿈.
+- 「모든 키를 처음대로」 줄 또는 R(패드 X, 동작 `ui_reset`)로 처음 키로. 저장은 `user://settings.cfg` 의 `[input]`.
+- 설정 화면의 Q/E/R·LB/RB/X 하드코딩은 `tab_prev`·`tab_next`·`ui_reset` 동작으로 바꿈. 키 안내 그림 글자도 현재 키를 따라감.
+- 한 키 바꾸면 그 종류(키보드/마우스/패드) 별칭은 모두 새 키 하나로 바뀜(예: 앞으로 W·↑ → 새 키 하나).
+- 고친 것: `Input10.reset_bindings`·`save_bindings` 가 `ui_*`(엔진 기본 방향키·Enter)를 건드려 지우던 것 / `UiSettings.save_settings` 가 `[input]` 칸을 덮어쓰던 것.
+- 시험: `godot --headless --path . -s tools/godot10/check_rebind.gd`(맞바꿈·저장·불러오기), 사진 `xvfb-run -a godot --path . --rendering-method gl_compatibility --resolution 1280x800 -s tools/godot10/shot_keys.gd -- /tmp/keys`.
