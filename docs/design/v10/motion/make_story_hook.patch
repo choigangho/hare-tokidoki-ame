@@ -1,5 +1,5 @@
 diff --git a/tools/ue/make_story.py b/tools/ue/make_story.py
-index bbcec49..97be35a 100644
+index 008ef34..589e27f 100644
 --- a/tools/ue/make_story.py
 +++ b/tools/ue/make_story.py
 @@ -8,6 +8,7 @@
@@ -10,10 +10,10 @@ index bbcec49..97be35a 100644
  
  ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
  D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
-@@ -478,8 +479,14 @@ def convert(scenes):
-             sek = [g for g in sc.get("gain", []) if g.get("type") == "photo" and g.get("by") == "세키네"]
-             if typ == "look" and not sek:
-                 steps.append(look(tr["target"]["xyz"], sc["title"], 30))
+@@ -495,8 +496,14 @@ def convert(scenes):
+             # 화면(필름/디지털)·1인칭 손: 장면표가 "film": true/false, "hand": true/false 를 주면 그 장면 대사 앞에서 바꿈
+             if sc.get("film") is not None: steps.append({"t": "film", "on": bool(sc["film"])})
+             if sc.get("hand") is not None: steps.append({"t": "hand", "on": bool(sc["hand"]), "sec": 1.0 if sc["hand"] else 0.0})
 +            # 동작(tools/ue/story_acts.py): 대사 앞·사이·뒤
 +            pre, mid, post = story_acts.acts(sc["id"], at)
 +            steps += pre

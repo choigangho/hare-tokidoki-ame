@@ -134,11 +134,22 @@ namespace
 			MASK_ARMS | MASK_BODY, true, {}, 2);
 		Add(TEXT("kiss"), { K(0, Z), K(0.45f, Body(Z, -5.f, 0.f)), K(1.05f, Body(Z, -5.f, 0.f)), K(1.4f, Z) }, MASK_BODY);   // 다가서기·물러서기는 동반 거리(AsaActs 가 함께 움직임)
 		Add(TEXT("walk_away_bridge"), { K(0, Umb(P(Down, FRotator(55, 0, -8)), 24.f)) }, MASK_ARMS, true, {}, 2);
-		Add(TEXT("umbrella_close"), { K(0, P(Down, FRotator(55, 0, -8))), K(0.6f, P(Down, FRotator(30, 0, -8))), K(0.8f, Z) }, MASK_ARMS, false, {}, -1);
+		Add(TEXT("umbrella_close"), { K(0, P(Down, FRotator(55, 0, -8))), K(0.6f, P(Down, FRotator(30, 0, -8))), K(1.25f, P(Down, FRotator(30, 0, -8))), K(1.5f, Z) },
+			MASK_ARMS, false, { Osc(1, 9, 5.f, 0.65f, 1.2f) }, -1);   // 접고 두어 번 털기
 
 		// ── 1장(2036): 소마·다카노 ──
 		Add(TEXT("give"), { K(0, Z), K(0.4f, P(Down, FRotator(70, 0, -6), PROP_KEY)), K(2.2f, P(Down, FRotator(70, 0, -6), PROP_KEY)), K(2.4f, P(Down, FRotator(70, 0, -6))), K(2.8f, Z) });
 		Add(TEXT("idle"), { K(0, Z) }, MASK_ARMS, true);
+
+		// 찍은 뒤 필름 감기: 오른손 엄지로 레버를 한 번 젖힘(팔 Roll 한 번 까딱, 0.33초)
+		auto Lever = [&](const TCHAR* N, float T0) { if (FAsaActDef* D = M.Find(FName(N))) D->Osc.Add(Osc(0, -7, 3.f, T0, T0 + 0.33f)); };
+		Lever(TEXT("shoot_then_write"), 1.0f);
+		Lever(TEXT("look_up_lower_camera"), 0.6f);
+		Lever(TEXT("shoot_down"), 1.6f);
+		Lever(TEXT("shoot_back"), 1.4f);
+		Lever(TEXT("turn_shoot_school_kick"), 1.2f);
+		Lever(TEXT("shoot_glass"), 1.6f);
+		Lever(TEXT("shoot_down_crowd"), 2.5f);
 		return M;
 	}
 
@@ -348,6 +359,24 @@ void UAsaActing::ApplyPrimitive(float Dt)
 			const FVector L = F->Body->GetRelativeLocation();
 			F->Body->SetRelativeLocation(FMath::Lerp(L, FVector(Pose.Fwd, 0, Pose.Drop * F->Scale), Wt));
 			Blend(F->Body, FRotator(Pose.Pitch, Pose.Yaw, Pose.Roll));
+		}
+	}
+	// 서 있고 동작이 없으면: 몇 초마다 무게를 한쪽 다리로 옮김(몸 Roll·옆 밀기) + 숨
+	{
+		IdleT = (Wt < 0.05f && F->CurSpeed < 12.f) ? IdleT + Dt : 0.f;
+		IdleW = FMath::FInterpConstantTo(IdleW, IdleT > 0.6f ? 1.f : 0.f, Dt, 1.5f);
+		if (IdleW > 0.f)
+		{
+			const float Shift = FMath::Sin(IdleT * 2.f * PI / 7.f + IdlePhase);           // 7초 주기
+			FRotator R = F->Body->GetRelativeRotation();
+			R.Roll += 1.6f * Shift * IdleW; R.Pitch += FMath::Sin(IdleT * 1.6f) * 0.5f * IdleW;
+			F->Body->SetRelativeRotation(R);
+			F->Body->AddRelativeLocation(FVector(0, 1.8f * Shift * IdleW * F->Scale, 0));
+			if (LegLPv && LegRPv)                                                          // 무게 실린 쪽 반대 무릎이 살짝 앞으로
+			{
+				LegLPv->SetRelativeRotation(FRotator(FMath::Max(0.f, -Shift) * 6.f * IdleW, 0, 0));
+				LegRPv->SetRelativeRotation(FRotator(FMath::Max(0.f, Shift) * 6.f * IdleW, 0, 0));
+			}
 		}
 	}
 	// 우산: 펴기/접기 크기, 돌리기, 기울기

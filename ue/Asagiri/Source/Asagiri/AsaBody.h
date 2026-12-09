@@ -33,6 +33,17 @@ public:
 	void SetSpeedCap(float Cap) { SpeedCap = Cap; }
 	/** At 에 가까워질수록 느려져 R 안에선 그쪽으로 못 감(돌아서면 걸을 수 있음). R <= 0 = 풂. */
 	void SetStopNear(const FVector& At, float R, float Ramp = 600.f) { StopAt = At; StopR = R; StopRamp = Ramp; }
+	/** 걸음 맞추기(AsaPace)가 거는 상한. 0 이하 = 풂. 장면 상한(SetSpeedCap)과 둘 중 낮은 것. */
+	void SetPaceCap(float Cap) { PaceCap = Cap; }
+	/** 얕은 웅크림(C 또는 왼쪽 Ctrl 을 누르는 동안 눈높이 약 10 cm 낮춤, 연출 D2_eye — 2036 구도 맞추기). */
+	bool IsSoftCrouch() const { return Soft > 0.8f; }
+	/** 지금 눈높이(발 기준 cm) — 구도 판정(F_frame_match)이 높이 허용치를 볼 때. */
+	float GetEyeHeight() const { return Eye; }
+	float SoftDrop = 10.f;
+	/** 카메라를 눈에 대는 정도 0~1(AsaActs::OnCameraRaise). 들수록 걸음이 느려지고(최고 110) 뛰기 없음, 걸음 흔들림 반으로.
+	 *  0.25초 동안 안 오면 저절로 0. */
+	void SetCameraRaise(float A);
+	float CamCap = 110.f;
 	/** 자동 웅크리기·틈 끄기(컷신 등). */
 	void SetAutoPosture(bool b) { bAutoPosture = b; }
 
@@ -47,11 +58,12 @@ private:
 	float Eye = 156.f;           // 지금 눈높이(발 기준)
 	float EyeWant = 156.f;
 	bool bNarrow = false; float Roll = 0.f, RollApplied = 0.f;
-	float SpeedCap = 0.f;
+	float SpeedCap = 0.f, PaceCap = 0.f, Soft = 0.f, StandRadius = 24.f;
 	FVector StopAt = FVector::ZeroVector; float StopR = 0.f, StopRamp = 600.f;
 	// 앉기
 	bool bSit = false; FVector SitSeat, SitFace; float SitEye = 78.f, SitT = 0.f, SitMin = 1.5f;
 	// 미끄러짐·꾸벅
 	float SlipT = -1.f, NodT = -1.f, NodDeg = 12.f, PitchApplied = 0.f;
 	bool bLockedByMe = false, bPrevLock = false;
+	float Raise = 0.f, RaiseIn = 0.f, RaiseStamp = -1.f;
 };
