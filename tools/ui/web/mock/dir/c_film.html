@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../base.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
+.bg{position:absolute;inset:0;background:url(../../_bg/rain_town.jpg) center/cover;filter:brightness(.9)}
+.t{position:absolute;left:110px;top:120px;color:#F4F2EC;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.t .k{font-family:var(--serif);font-size:76px;letter-spacing:.03em}.t .j{font-family:var(--jp);font-size:20px;letter-spacing:.55em;opacity:.75;margin-top:10px}
+/* 필름 띠: 아래를 가로지르는 35mm 네거티브. 칸마다 메뉴 하나. 고른 칸만 양화(밝게), 나머지는 주황 베이스 음화 */
+.strip{position:absolute;left:-60px;right:-60px;bottom:120px;height:250px;background:#2a1a10;transform:rotate(-2.2deg);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.strip::before,.strip::after{content:'';position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,transparent 0 14px,#e9d3b8 14px 30px,transparent 30px 42px);opacity:.85}
+.strip::before{top:12px}.strip::after{bottom:12px}
+.ed{position:absolute;left:0;right:0;font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:.3em;color:#E8A35A;opacity:.9}
+.fr{position:absolute;top:42px;width:330px;height:166px;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.fr .im{position:absolute;inset:0;background:url(../../_bg/rain_town.jpg) center/1000px auto;filter:invert(1) sepia(.9) saturate(2.2) hue-rotate(-12deg) brightness(.55) contrast(1.2)}
+.fr span{position:relative;font-family:var(--serif);font-size:30px;color:#F6E3C8;letter-spacing:.08em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.fr.on .im{filter:none}.fr.on span{color:#fff}.fr.on{outline:3px solid #E0503C;outline-offset:-3px}
+.foot{position:absolute;right:110px;bottom:40px;font-family:var(--sans);font-size:15px;letter-spacing:.2em;color:#fff;opacity:.55}
+</style></head><body>
+<!-- 방향 C 「필름 한 줄」: 메뉴가 사진부 네거티브 필름 한 줄. 칸마다 같은 마을이 다른 자리로 찍혀 있고, 고른 칸만 양화로 뒤집혀 밝아짐.
+     ←→ 로 필름이 한 칸씩 감김(감기 소리). 게임의 필름 카메라와 바로 이어짐. 2036 판은 띠 없이 B 처럼. -->
+<div class="bg"></div>
+<div class="t"><div class="k">맑음, 때때로 비</div><div class="j">晴れ、ときどき雨</div></div>
+<div class="strip">
+  <div class="ed" style="top:30px;left:80px">▸ 1　　　　　　　　▸ 2　　　　　　　　▸ 3　　　　　　　　▸ 4　　　　　　　　▸ 5　　　　　　　 ASAGIRI 400</div>
+  <div class="fr on" style="left:120px"><div class="im" style="background-position:20% 40%"></div><span>이어 걷기</span></div>
+  <div class="fr" style="left:470px"><div class="im" style="background-position:45% 60%"></div><span>처음부터</span></div>
+  <div class="fr" style="left:820px"><div class="im" style="background-position:70% 30%"></div><span>장 고르기</span></div>
+  <div class="fr" style="left:1170px"><div class="im" style="background-position:90% 70%"></div><span>설정</span></div>
+  <div class="fr" style="left:1520px"><div class="im" style="background-position:10% 80%"></div><span>끝내기</span></div>
+</div>
+<div class="foot">← → 감기　ENTER 정하기</div>
+</body></html>

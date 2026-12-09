@@ -1,4 +1,5 @@
 #include "AsaUI.h"
+#include "AsaScreens.h"
 #include "Fonts/CompositeFont.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateBrush.h"
@@ -121,6 +122,12 @@ void FAsaSettings::Load()
 	GConfig->GetBool(SEC, TEXT("SubBack"), bSubBack, Ini);
 	GConfig->GetBool(SEC, TEXT("WalkVideo"), bWalkVideo, Ini);
 	GConfig->GetBool(SEC, TEXT("WalkVideoSubs"), bWalkVideoSubs, Ini);
+	GConfig->GetBool(SEC, TEXT("LessMotion"), bLessMotion, Ini);
+	GConfig->GetBool(SEC, TEXT("LessFlash"), bLessFlash, Ini);
+	GConfig->GetFloat(SEC, TEXT("PadSens"), PadSens, Ini);
+	GConfig->GetBool(SEC, TEXT("FinderHold"), bFinderHold, Ini);
+	GConfig->GetBool(SEC, TEXT("Rumble"), bRumble, Ini);
+	GConfig->GetInt(SEC, TEXT("PadGlyphs"), PadGlyphs, Ini);
 	if (UGameUserSettings* GS = GEngine ? GEngine->GetGameUserSettings() : nullptr)
 	{
 		Resolution = GS->GetScreenResolution();
@@ -147,6 +154,12 @@ void FAsaSettings::Save() const
 	GConfig->SetBool(SEC, TEXT("SubBack"), bSubBack, Ini);
 	GConfig->SetBool(SEC, TEXT("WalkVideo"), bWalkVideo, Ini);
 	GConfig->SetBool(SEC, TEXT("WalkVideoSubs"), bWalkVideoSubs, Ini);
+	GConfig->SetBool(SEC, TEXT("LessMotion"), bLessMotion, Ini);
+	GConfig->SetBool(SEC, TEXT("LessFlash"), bLessFlash, Ini);
+	GConfig->SetFloat(SEC, TEXT("PadSens"), PadSens, Ini);
+	GConfig->SetBool(SEC, TEXT("FinderHold"), bFinderHold, Ini);
+	GConfig->SetBool(SEC, TEXT("Rumble"), bRumble, Ini);
+	GConfig->SetInt(SEC, TEXT("PadGlyphs"), PadGlyphs, Ini);
 	GConfig->Flush(false, Ini);
 }
 
@@ -176,8 +189,15 @@ void SAsaMenu::Construct(const FArguments& Args)
 	{
 		TSharedRef<SWidget> Mark = bPaper
 			// 종이: 글자 뒤 빨간 연필 동그라미(글자보다 조금 크게)
+			// 고를 때마다 연필로 새로 그리는 느낌: 0.14초에 커지며 진해지고, 기울기는 그때그때 조금 다름(움직임 줄이기면 바로)
 			? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Circle).Visibility(EVisibility::HitTestInvisible)
-				.ColorAndOpacity_Lambda([this, i] { return FSlateColor(FLinearColor(1, 1, 1, Sel == i ? 1.f : 0.f)); }))
+				.ColorAndOpacity_Lambda([this, i] { return FSlateColor(FLinearColor(1, 1, 1, Sel == i ? DrawA() : 0.f)); })
+				.RenderTransformPivot(FVector2D(0.5f, 0.5f))
+				.RenderTransform_Lambda([this, i]
+				{
+					const float a = Sel == i ? DrawA() : 1.f;
+					return FSlateRenderTransform(FScale2D(0.9f + 0.1f * a), FVector2D::ZeroVector).Concatenate(FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(SelTilt))));
+				}))
 			// 어두운 바탕: 앞 빨간 선
 			: StaticCastSharedRef<SWidget>(SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(-38, 0, 0, 0))
 				[ SNew(SBox).WidthOverride(22).HeightOverride(3)[ SNew(SImage).Image(White).ColorAndOpacity_Lambda([this, i] { return FSlateColor(AsaUI::Red.CopyWithNewOpacity(Sel == i ? 1.f : 0.f)); }) ] ]);
@@ -186,8 +206,8 @@ void SAsaMenu::Construct(const FArguments& Args)
 			SNew(SBox).HeightOverride(LineH).VAlign(VAlign_Center)
 			[
 				SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder")).ContentPadding(0).IsFocusable(false)
-				.OnHovered_Lambda([this, i] { if (!Off[i]) Sel = i; })
-				.OnClicked_Lambda([this, i] { if (!Off[i]) { Sel = i; OnPick.ExecuteIfBound(i); } return FReply::Handled(); })
+				.OnHovered_Lambda([this, i] { if (!Off[i]) SetSel(i); })
+				.OnClicked_Lambda([this, i] { if (!Off[i]) { SetSel(i); OnPick.ExecuteIfBound(i); } return FReply::Handled(); })
 				[
 					SNew(SOverlay)
 					+ SOverlay::Slot().Padding(FMargin(-26, -14, -34, -14))[ Mark ]
@@ -204,10 +224,27 @@ void SAsaMenu::Construct(const FArguments& Args)
 	while (Sel < Off.Num() && Off[Sel]) ++Sel;
 }
 
+void SAsaMenu::SetSel(int32 i)
+{
+	if (i == Sel) return;
+	Sel = i;
+	SelT = FSlateApplication::Get().GetCurrentTime();
+	SelTilt = FMath::Lerp(-4.f, 3.f, FMath::Frac(FMath::Sin(float(++SelSeed) * 12.9898f) * 43758.547f));
+}
+
+float SAsaMenu::DrawA() const
+{
+	if (FAsaSettings::Get().bLessMotion) return 1.f;
+	const float t = FMath::Clamp(float(FSlateApplication::Get().GetCurrentTime() - SelT) / 0.14f, 0.f, 1.f);
+	return 1.f - (1.f - t) * (1.f - t);
+}
+
 void SAsaMenu::Move(int32 D)
 {
 	const int32 N = Off.Num(); if (!N) return;
-	for (int32 k = 0; k < N; ++k) { Sel = (Sel + D + N) % N; if (!Off[Sel]) break; }
+	int32 S = Sel;
+	for (int32 k = 0; k < N; ++k) { S = (S + D + N) % N; if (!Off[S]) break; }
+	SetSel(S);
 }
 
 FReply SAsaMenu::OnKeyDown(const FGeometry& G, const FKeyEvent& E)
@@ -220,19 +257,7 @@ FReply SAsaMenu::OnKeyDown(const FGeometry& G, const FKeyEvent& E)
 	return FReply::Unhandled();
 }
 
-// 키 모양 + 설명(「[Enter] 고르기」)
-static TSharedRef<SWidget> KeyHint(const FText& Key, const FText& What, FLinearColor Fg)
-{
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)
-		[
-			SNew(SBorder).BorderImage(AsaUI::Image(TEXT("key_frame.png"), FVector2D(32, 32), 0.4f)).BorderBackgroundColor(Fg)
-			.Padding(FMargin(8, 3)).HAlign(HAlign_Center)
-			[ SNew(STextBlock).Text(Key).Font(AsaUI::Sans(15, true)).ColorAndOpacity(Fg) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 26, 0)
-		[ SNew(STextBlock).Text(What).Font(AsaUI::Sans(17)).ColorAndOpacity(Fg.CopyWithNewOpacity(0.7f)) ];
-}
+// 키 안내는 AsaScreens 의 AsaKeyHint(입력 장치 따라 키캡 ↔ 패드 그림)
 
 // ───────────────────────── 시작 화면 ─────────────────────────
 void SAsaTitle::Construct(const FArguments& Args)
@@ -257,8 +282,8 @@ void SAsaTitle::Construct(const FArguments& Args)
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 80, 56)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter", "Enter"), LOCTEXT("Pick", "고르기"), AsaUI::Ink) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc", "Esc"), LOCTEXT("Back", "뒤로"), AsaUI::Ink) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Confirm, LOCTEXT("Pick", "고르기"), AsaUI::Ink) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Back, LOCTEXT("Back", "뒤로"), AsaUI::Ink) ]
 		]
 	];
 }
@@ -274,7 +299,7 @@ void SAsaPause::Construct(const FArguments& Args)
 	[
 		SNew(SOverlay)
 		// 화면 어둡게(흐림·채도 빼기는 포스트 프로세스 쪽: UI_v10.md 3-2)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.35f)) ]
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.18f)) ]   // 배경이 더 보이게(2026-12-09)
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(70, 0, 0, 0)
 		[ SNew(SImage).Image(AsaUI::Image(TEXT("pause_page.png"), FVector2D(780, 1080))) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(166, 112, 0, 0)
@@ -306,8 +331,8 @@ void SAsaPause::Construct(const FArguments& Args)
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 80, 56)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc2", "Esc"), LOCTEXT("Resume2", "계속 걷기"), AsaUI::Light) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEnter2", "Enter"), LOCTEXT("Pick2", "고르기"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Pause, LOCTEXT("Resume2", "계속 걷기"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Confirm, LOCTEXT("Pick2", "고르기"), AsaUI::Light) ]
 		]
 	];
 }
@@ -344,6 +369,10 @@ void SAsaSettings::BuildRows()
 		Slider(LOCTEXT("Fov", "시야각"), [S] { return (S->FOV - 60.f) / 40.f; }, [S](float v) { S->FOV = FMath::RoundToFloat(60.f + v * 40.f); }),
 		Choice(LOCTEXT("Bob", "걸을 때 화면 흔들림"), { LOCTEXT("B0", "끔"), LOCTEXT("B1", "약하게"), LOCTEXT("B2", "보통") },
 			[S] { return S->HeadBob; }, [S](int32 v) { S->HeadBob = v; }),
+		Choice(LOCTEXT("LessMotion", "움직임 줄이기"), OnOff, [S] { return S->bLessMotion ? 1 : 0; }, [S](int32 v) { S->bLessMotion = v == 1; },
+			LOCTEXT("LessMotionNote", "카메라 반동, 레버 흔들림,\n메뉴 움직임을 끕니다.")),
+		Choice(LOCTEXT("LessFlash", "번쩍임 줄이기"), OnOff, [S] { return S->bLessFlash ? 1 : 0; }, [S](int32 v) { S->bLessFlash = v == 1; },
+			LOCTEXT("LessFlashNote", "불꽃놀이와 전철 불빛을\n부드럽게 합니다.")),
 	};
 	Tabs[1] = {
 		Slider(LOCTEXT("VMaster", "전체 소리"), [S] { return S->VolMaster; }, [S](float v) { S->VolMaster = v; }),
@@ -352,7 +381,13 @@ void SAsaSettings::BuildRows()
 	};
 	Tabs[2] = {
 		Slider(LOCTEXT("Sens", "마우스 감도"), [S] { return S->MouseSens; }, [S](float v) { S->MouseSens = v; }),
+		Slider(LOCTEXT("PadSens", "패드 감도"), [S] { return S->PadSens; }, [S](float v) { S->PadSens = v; }),
 		Choice(LOCTEXT("InvY", "위아래 뒤집기"), OnOff, [S] { return S->bInvertY ? 1 : 0; }, [S](int32 v) { S->bInvertY = v == 1; }),
+		Choice(LOCTEXT("FinderHold", "파인더 들기"), { LOCTEXT("FH0", "누를 때마다"), LOCTEXT("FH1", "누르고 있는 동안") },
+			[S] { return S->bFinderHold ? 1 : 0; }, [S](int32 v) { S->bFinderHold = v == 1; }),
+		Choice(LOCTEXT("Rumble", "패드 진동"), OnOff, [S] { return S->bRumble ? 1 : 0; }, [S](int32 v) { S->bRumble = v == 1; }),
+		Choice(LOCTEXT("Glyphs", "패드 버튼 모양"), { FText::FromString(TEXT("A · B · X · Y")), FText::FromString(TEXT("✕ · ○ · □ · △")) },
+			[S] { return S->PadGlyphs; }, [S](int32 v) { S->PadGlyphs = v; }, LOCTEXT("GlyphsNote", "키 안내 그림만 바뀝니다.\n스팀 덱은 A·B·X·Y.")),
 	};
 	Tabs[3] = {
 		Choice(LOCTEXT("Lang", "언어"), { FText::FromString(TEXT("한국어")), FText::FromString(TEXT("日本語")), FText::FromString(TEXT("English")) },
@@ -411,7 +446,7 @@ void SAsaSettings::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.4f)) ]
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.2f)) ]
 		// 학교 프린트 같은 갱지(바둑판으로 깖)
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Top).Padding(110, 110, 110, 0)
 		[ SNew(SBox).HeightOverride(770)[ SNew(SImage).Image(PaperTile()) ] ]
@@ -435,10 +470,11 @@ void SAsaSettings::Construct(const FArguments& Args)
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0, 0, 120, 40)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("Q  E")), LOCTEXT("HTab", "탭"), AsaUI::Light) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("←  →")), LOCTEXT("HChange", "바꾸기"), AsaUI::Light) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(LOCTEXT("KEsc3", "Esc"), LOCTEXT("HBack", "뒤로"), AsaUI::Light) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ KeyHint(FText::FromString(TEXT("R")), LOCTEXT("HReset", "기본값"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::TabPrev, FText::GetEmpty(), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(-22, 0, 0, 0)[ AsaKeyHint(EAsaAction::TabNext, LOCTEXT("HTab", "탭"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::LeftRight, LOCTEXT("HChange", "바꾸기"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Back, LOCTEXT("HBack", "뒤로"), AsaUI::Light) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ AsaKeyHint(EAsaAction::Reset, LOCTEXT("HReset", "기본값"), AsaUI::Light) ]
 		]
 	];
 	Rebuild();
