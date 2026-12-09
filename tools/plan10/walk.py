@@ -71,7 +71,7 @@ class Bins:
 
 def load(mdir, D):
     floor_T, floor_m, solid_T, solid_m = [], [], [], []
-    for f in ("SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses"):
+    for f in ("SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Interiors"):
         try: parts = read_glb(f"{mdir}/{f}.glb")
         except FileNotFoundError: continue
         for name, T in parts:
@@ -146,7 +146,15 @@ def main(mdir, wj):
     FB, SB, LB, sm = load(mdir, D)
     pr = Probe(FB, SB, LB, sm)
     issues = []
-    for P in D["paths"]:
+    paths = list(D["paths"])
+    try:                                      # 실내(interior_geo): 학교 SCH 노드 직선(층을 수직으로 잇는 선) 대신 계단실을 지나는 실내 길
+        IO = json.load(open(f"{mdir}/interiors_out.json"))
+        paths = [P for P in paths if not (P["src"] == "SCH" and P["kind"] == "indoor")]
+        have = {P["id"] for P in paths}
+        paths += [dict(id=p["id"], kind="indoor", src="INT", w=p["w"], pts=p["pts"]) for p in IO["paths"] if p["id"] not in have]
+    except FileNotFoundError:
+        pass
+    for P in paths:
         q = np.asarray(P["pts"], float)
         jump = "飛び降り" in (P.get("how") or "")
         # 비공식 길은 띠가 아니라 '이쯤으로 지나감' 표시 → 사람처럼 0.6 m 안에서 비켜 감
