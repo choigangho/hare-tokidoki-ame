@@ -75,6 +75,11 @@ UI_SET_VMUSIC,음악,音楽,Music
 UI_SET_VAMB,빗소리·동네 소리,雨音・町の音,Rain · town
 UI_SET_SENS,마우스 감도,マウス感度,Mouse sensitivity
 UI_SET_PADSENS,패드 감도,パッド感度,Pad sensitivity
+UI_SET_PADDZ,스틱 데드존,スティックのデッドゾーン,Stick dead zone
+UI_SET_PADDZ_NOTE,"스틱을 가만히 둬도 화면이
+흘러가면 올리세요.","スティックを離しても視点が
+流れるときは上げてください。","If the view drifts with the
+stick at rest, raise this."
 UI_SET_INVY,위아래 뒤집기,上下反転,Invert Y
 UI_SET_FINDER,파인더 들기,ファインダー,Viewfinder
 UI_SET_FH0,누를 때마다,押すたびに,Toggle
