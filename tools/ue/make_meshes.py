@@ -279,8 +279,14 @@ SPECIAL_STYLE = {   # id → (벽 재질, 지붕: flat/gable/hip, 층 높이)
     "T11": ("B_wood", "gable", 2.9), "H_M2": ("B_mortar", "flat", 2.9), "H_ROOF": ("B_rc", "flat", 3.0), "H_PHOTO": ("B_mortar", "gable", 3.0),
     "STATION": ("B_station", "flat", 4.0), "SCH_GYM": ("B_school", "gable", 6.0)}
 SHOPS = {"T7", "T8", "T4", "T10", "H_PHOTO"}          # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
+CUR_BLD = [None]
+SIGNS = []                                                 # 간판 판 자리(글씨는 언리얼에서 그림으로 붙임: tools/ue/live/signs.py)
 def fbox(m, mat, p_, t, nrm, u0, u1, o0, o1, z0, z1):
     """벽면 기준 상자: 가로 u0..u1, 바깥으로 o0..o1, 높이 z0..z1."""
+    if mat == "B_sign":
+        cc = p_ + t * (u0 + u1) / 2 + nrm * o1
+        SIGNS.append({"bld": CUR_BLD[0], "c": [round(float(cc[0]), 3), round(float(cc[1]), 3), round((z0 + z1) / 2, 3)],
+                      "n": [round(float(nrm[0]), 4), round(float(nrm[1]), 4)], "w": round(u1 - u0, 3), "h": round(z1 - z0, 3)})
     o = (o0 + o1) / 2
     box_q(m, mat, p_ + t * u0 + nrm * o, p_ + t * u1 + nrm * o, o1 - o0, z1, z0)
 def window(m, p_, t, nrm, u, ww, wz0, wz1, mull=True):
@@ -312,6 +318,7 @@ def _gaps(a, b, cuts):
     return out
 ROOF_RAILS = []
 def special(m, b):
+    CUR_BLD[0] = b["id"]
     P = [np.asarray(v, float) for v in _ccw([tuple(v) for v in b["poly"]])]; n = len(P); c = np.mean(P, 0)
     mat, roof, fh = SPECIAL_STYLE.get(b["id"], ("B_school", "flat", 3.4) if b["role"] == "school" else ("B_special", "flat", 3.0))
     z0, top = float(b["z0"]), float(b["top"])
@@ -803,6 +810,7 @@ for f in D.get("features", []):
 wc.update({"F_trunk": hexc("#5a4636"), "F_crown": hexc("#4f6b3a"), "F_stone": hexc("#9a958a"), "F_hokora": hexc("#8a5a3a"),
            "F_roof": hexc("#4a4a4a"), "F_rock": hexc("#7f7a70")})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
+json.dump(SIGNS, open(os.path.join(OUT, "signs.json"), "w"), ensure_ascii=False, indent=1)
 
 # ------------------------------------------------------------------ 4b. 언리얼 스플라인용 곡선(splines.json)
 # 휜 벽·난간·측구를 언리얼에서 Fab 모듈(돌담 조각·난간 토막·U자 측구 토막)로 바꿔 깔 때 쓰는 선.
