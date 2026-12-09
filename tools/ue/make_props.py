@@ -1182,6 +1182,16 @@ def _(p):
     p.plate(p.mat("P_tomare_back", "#b8bcbf", metal=0.2, rough=0.5), 0, 0.012, 2.3, 0.2, 0.3)
 
 
+def chord_ok(a, b, pts, w):
+    """전봇대 a→b 줄이 길 위(중심선에서 w/2 + 1.0 m, 처마 끝 정도까지)를 지나는지. 지붕 위로 넘기지 않음."""
+    for t in np.linspace(0.1, 0.9, 9):
+        q2 = a + (b - a) * t
+        dmin = min(np.linalg.norm(pts[i, :2] + np.clip(np.dot(q2 - pts[i, :2], pts[i + 1, :2] - pts[i, :2]) / max(np.dot(pts[i + 1, :2] - pts[i, :2], pts[i + 1, :2] - pts[i, :2]), 1e-9), 0, 1)
+                                   * (pts[i + 1, :2] - pts[i, :2]) - q2) for i in range(len(pts) - 1))
+        if dmin > w / 2 + 1.0: return False
+    return True
+
+
 def street_placements():
     """길(lane) 따라 전봇대·커브미러·소화전·집하장·자전거·멈춤 표지 자리. 결정적."""
     B = np.array(WORLD["boundary"], float)
@@ -1193,44 +1203,129 @@ def street_placements():
             if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]: ins = not ins
         return ins
 
-    out, poles, kept = [], [], []
+    # 전봇대: 일본 주택가 배전 경간(径間) 약 30 m — 곧은 길은 27~33 m, 굽은 길은 줄이 길 위를 지나도록 앞 전봇대에 가깝게(8 m 까지)
+    out, poles, pole_rec = [], [], []
     lanes = [q for q in WORLD["paths"] if q["kind"] in ("lane", "shop")]
     rr = np.random.default_rng(2026)
     for q in lanes:
         pts = np.array(q["pts"], float); seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1); L = seg.sum()
-        if L < 20: continue
-        s, k, side = 8.0 + rr.uniform(0, 6), 0, 1
-        row = []
-        while s < L - 4:
-            p_, d = path_at(q["id"], s / L); best = None
-            for sg in (side, -side):
-                n = np.array([-d[1], d[0]]) * sg; xy = p_[:2] + n * (q["w"] / 2 + 0.22)
-                c = clearance(xy)
-                if c > 0.25 and inside_play(xy) and abs(xy[1] - river_y(xy[0])) > 3.0 and all(np.linalg.norm(xy - o) > 14 for o in poles):
-                    best = (xy, n); break
-            if best:
-                xy, n = best; th = math.degrees(math.atan2(-n[1], -n[0]))          # 로컬 +x(가로등 팔) = 길 가운데 쪽
-                kind = ("denchu_trans" if len(poles) % 4 == 2 else "denchu_lamp" if len(poles) % 3 == 0 else "denchu")
-                face = (math.sin(math.radians(th)), -math.cos(math.radians(th)))
-                out.append(place(kind, "street", np.r_[xy, p_[2]], face, "%s 전봇대(전선은 SM_P_street_wires)" % q["id"]))
-                poles.append(xy); row.append((np.r_[xy, p_[2]], th)); k += 1; side = -side if rr.random() < 0.25 else side
-            s += rr.uniform(24, 32)
-        kept.append(row)
-    # 커브미러: 길 꺾임 35° 이상(폭 1.8 m↑), 바깥쪽
-    mirrors = []
+        if L < 12: continue
+        s, side, last, last_s = 5.0 + rr.uniform(0, 3), 1, None, -99.0
+        while s < L - 2:
+            placed = False
+            # 굽은 길은 경간을 줄임(실제처럼 굽이마다): 목표 자리에서 앞 전봇대 쪽으로 1.5 m 씩 당겨 보고, 그다음 조금 앞으로
+            cands = [s] + [x for x in np.arange(s - 1.5, last_s + 9.0, -1.5)] + [s + 2.0, s + 4.0, s + 6.0]
+            for need_chord in (True, False):                                   # 어떻게 해도 줄이 길 위로 못 가면 새 줄을 시작(비탈 건너 잇기로 연결)
+                for ss in cands:
+                    if ss > L - 1 or ss < 0: continue
+                    if last is not None and np.linalg.norm(path_at(q["id"], ss / L)[0][:2] - last) < 8: continue
+                    p_, d = path_at(q["id"], ss / L)
+                    for sg in (side, -side):
+                        n = np.array([-d[1], d[0]]) * sg; xy = p_[:2] + n * (q["w"] / 2 + 0.22)
+                        if clearance(xy) > 0.25 and inside_play(xy) and abs(xy[1] - river_y(xy[0])) > 3.0 and all(np.linalg.norm(xy - o) > 8 for o in poles) \
+                                and (last is None or not need_chord or chord_ok(last, xy, pts, q["w"])):
+                            th = math.degrees(math.atan2(-n[1], -n[0]))               # 로컬 +x(가로등 팔) = 길 가운데 쪽
+                            kind = ("denchu_trans" if len(poles) % 4 == 2 else "denchu_lamp" if len(poles) % 3 == 0 else "denchu")
+                            face = (math.sin(math.radians(th)), -math.cos(math.radians(th)))
+                            out.append(place(kind, "street", np.r_[xy, p_[2]], face, "%s 전봇대(전선은 SM_P_street_wires)" % q["id"]))
+                            poles.append(xy); pole_rec.append(dict(lane=q["id"], s=ss, xyz=np.r_[xy, p_[2]], th=th, out_i=len(out) - 1))
+                            placed = True; s = ss; last = xy; last_s = ss; break
+                    if placed: break
+                if placed: break
+            if placed and rr.random() < 0.25: side = -side
+            s += rr.uniform(27, 33)
+    # 전선이 집 지붕을 지나는지(지붕 + 1 m 보다 낮으면 안 됨)
+    def wire_clear(a3, b3, sag=0.4):
+        for t in np.linspace(0.05, 0.95, 19):
+            q3 = a3 + (b3 - a3) * t; z = q3[2] - sag * 4 * t * (1 - t)
+            for bd in WORLD["buildings"]:
+                if bd.get("top") is not None and _poly_dist(q3[:2], bd["poly"]) < 0 and z < bd["top"] + 1.0: return False
+        return True
+    # 전선 잇기: 같은 길 이웃끼리 + 갈림길(골목 끝이 다른 길에 닿는 곳)에서 분기선
+    links = []
+    by_lane = {}
+    for i, r_ in enumerate(pole_rec): by_lane.setdefault(r_["lane"], []).append(i)
+    for ids in by_lane.values():
+        ids.sort(key=lambda i: pole_rec[i]["s"])
+        for i, j in zip(ids, ids[1:]):
+            if np.linalg.norm(pole_rec[i]["xyz"][:2] - pole_rec[j]["xyz"][:2]) <= 42 and wire_clear(pole_rec[i]["xyz"] + [0, 0, 9.5], pole_rec[j]["xyz"] + [0, 0, 9.5]):
+                links.append((i, j, "main"))
+    lane_pts = {q["id"]: np.array(q["pts"], float)[:, :2] for q in lanes}
     for q in lanes:
+        if q["id"] not in by_lane: continue
+        pts = lane_pts[q["id"]]
+        for end, first in ((pts[0], by_lane[q["id"]][0]), (pts[-1], by_lane[q["id"]][-1])):
+            for o, op in lane_pts.items():
+                if o == q["id"] or o not in by_lane or np.min(np.linalg.norm(op - end, axis=1)) > 3.5: continue
+                j = min(by_lane[o], key=lambda k: np.linalg.norm(pole_rec[k]["xyz"][:2] - end))
+                dd = np.linalg.norm(pole_rec[j]["xyz"][:2] - pole_rec[first]["xyz"][:2])
+                if dd <= 42 and wire_clear(pole_rec[first]["xyz"] + [0, 0, 9.5], pole_rec[j]["xyz"] + [0, 0, 9.5]) and (first, j, "branch") not in links and (j, first, "branch") not in links: links.append((j, first, "branch"))
+    # 비탈 마을: 골목 끝 전봇대가 갈림길에서 못 이어졌으면 다른 단(段) 길의 가장 가까운 전봇대로 비탈을 건너 이음(32 m 안)
+    linked = {i for i, j, _ in links if _ == "branch"} | {j for i, j, _ in links if _ == "branch"}
+    for lane_id, ids in by_lane.items():
+        for e in {ids[0], ids[-1]}:
+            if e in linked: continue
+            cand = [k for k in range(len(pole_rec)) if pole_rec[k]["lane"] != lane_id]
+            if not cand: continue
+            j = min(cand, key=lambda k: np.linalg.norm(pole_rec[k]["xyz"][:2] - pole_rec[e]["xyz"][:2]))
+            if np.linalg.norm(pole_rec[j]["xyz"][:2] - pole_rec[e]["xyz"][:2]) <= 32 and wire_clear(pole_rec[j]["xyz"] + [0, 0, 9.5], pole_rec[e]["xyz"] + [0, 0, 9.5]) and not any({a_, b_} == {e, j} for a_, b_, _ in links):
+                links.append((j, e, "branch")); linked |= {e, j}
+    # 전선이 하나도 안 닿는 전봇대는 뺌(실제로 그런 전봇대는 없음)
+    deg = {}
+    for i, j, _ in links: deg[i] = deg.get(i, 0) + 1; deg[j] = deg.get(j, 0) + 1
+    keep = [i for i in range(len(pole_rec)) if deg.get(i)]
+    drop_out = {pole_rec[i]["out_i"] for i in range(len(pole_rec)) if not deg.get(i)}
+    remap = {o: n for n, o in enumerate(keep)}
+    pole_rec = [pole_rec[i] for i in keep]; links = [(remap[i], remap[j], k) for i, j, k in links]
+    out = [e for k, e in enumerate(out) if k not in drop_out]
+    poles = [r_["xyz"][:2] for r_ in pole_rec]
+    # 인입선(引込線): 집 현관마다 25 m 안 가장 가까운 전봇대에서 집 벽(현관 위 3 m, 東電 기준 최소 2.5 m) 으로
+    drops = []
+    for ap in WORLD.get("approaches", []):
+        dp = np.array(ap["door"], float)
+        if not inside_play(dp[:2]) or not pole_rec: continue
+        j = min(range(len(pole_rec)), key=lambda k: np.linalg.norm(pole_rec[k]["xyz"][:2] - dp[:2]))
+        if np.linalg.norm(pole_rec[j]["xyz"][:2] - dp[:2]) <= 25 and wire_clear(pole_rec[j]["xyz"] + [0, 0, 7.2], dp + [0, 0, 3.0], 0.25):
+            drops.append((j, dp + np.array([0, 0, 3.0])))
+    globals()["STREET_NET"] = (pole_rec, links, drops)
+    kept = None
+    # 커브미러(大阪市 등 설치 기준: 담·집으로 시야가 막힌 교차로·T자로·급커브, 隅切り 로 보이면 안 둠)
+    mirrors = []
+
+    def add_mirror(xy, z, face, why):
+        if clearance(xy) > 0.3 and inside_play(xy) and all(np.linalg.norm(xy - o) > 8 for o in mirrors) and all(np.linalg.norm(xy - o) > 1.0 for o in poles):
+            mirrors.append(xy); out.append(place("curve_mirror", "street", np.r_[xy, z], face, why)); return True
+        return False
+    # ① T자·十자 교차: 골목 끝이 다른 길에 닿고, 모퉁이 양쪽이 건물로 막힌(2.5 m 안) 곳 → 큰길 건너편에서 골목 쪽을 봄
+    for q in lanes:
+        if q["w"] < 1.6: continue
         pts = np.array(q["pts"], float)
-        if q["w"] < 1.8: continue
-        for i in range(1, len(pts) - 1):
-            a = pts[i, :2] - pts[i - 1, :2]; b = pts[i + 1, :2] - pts[i, :2]
-            if np.linalg.norm(a) < 1e-6 or np.linalg.norm(b) < 1e-6: continue
-            a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
-            ang = math.degrees(math.acos(np.clip(np.dot(a, b), -1, 1)))
-            if ang < 35: continue
-            bis = b - a; bis = bis / max(np.linalg.norm(bis), 1e-9)             # 안쪽 방향
-            xy = pts[i, :2] - bis * (q["w"] / 2 + 0.3)
-            if clearance(xy) > 0.3 and inside_play(xy) and all(np.linalg.norm(xy - o) > 8 for o in mirrors):
-                mirrors.append(xy); out.append(place("curve_mirror", "street", np.r_[xy, pts[i, 2]], bis, "%s 꺾임 %.0f°" % (q["id"], ang)))
+        for end, nxt in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+            for o in lanes:
+                if o["id"] == q["id"]: continue
+                op = np.array(o["pts"], float)
+                k = int(np.argmin(np.linalg.norm(op[:, :2] - end[:2], axis=1)))
+                if np.linalg.norm(op[k, :2] - end[:2]) > 3.5: continue
+                m = end[:2] - nxt[:2]; m = m / max(np.linalg.norm(m), 1e-9)           # 골목 → 큰길 방향
+                nrm = np.array([-m[1], m[0]])
+                c1 = clearance(end[:2] - m * 1.5 + nrm * (q["w"] / 2 + 0.8)); c2 = clearance(end[:2] - m * 1.5 - nrm * (q["w"] / 2 + 0.8))
+                if min(c1, c2) > 2.5: continue                                          # 모퉁이가 트여 보이면 안 둠
+                xy = op[k, :2] + m * (o["w"] / 2 + 0.35)
+                add_mirror(xy, op[k, 2], -m, "%s→%s 교차(모퉁이 막힘 %.1f/%.1f m)" % (q["id"], o["id"], c1, c2))
+    # ② 급커브: 10 m 사이에 45° 이상 돌고 안쪽이 집·담으로 막힌 곳, 바깥쪽에서 안쪽을 봄
+    for q in lanes:
+        if q["w"] < 1.6: continue
+        pts = np.array(q["pts"], float); L = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1).sum()
+        best = []
+        for s0 in np.arange(6, L - 6, 2.0):
+            _, da = path_at(q["id"], (s0 - 5) / L); pm, _ = path_at(q["id"], s0 / L); _, db = path_at(q["id"], (s0 + 5) / L)
+            ang = math.degrees(math.acos(np.clip(np.dot(da, db), -1, 1)))
+            if ang >= 45: best.append((ang, s0, pm, da, db))
+        best.sort(key=lambda t: -t[0])
+        for ang, s0, pm, da, db in best:
+            bis = db - da; bis = bis / max(np.linalg.norm(bis), 1e-9)
+            if clearance(pm[:2] + bis * (q["w"] / 2 + 1.0)) > 2.0: continue                # 안쪽이 트여 있으면 안 둠
+            add_mirror(pm[:2] - bis * (q["w"] / 2 + 0.3), pm[2], bis, "%s 급커브 %.0f°/10 m" % (q["id"], ang))
     # 소화전(표지 + 뚜껑): 큰 길 따라 약 90 m
     for pid in ("K", "LC", "L12", "L17", "S6L"):
         q = P_BY[pid]; pts = np.array(q["pts"], float); L = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1).sum()
@@ -1268,24 +1363,31 @@ def street_placements():
             xy = end[:2] - d * 2.5 + n * (q["w"] / 2 + 0.2)
             if clearance(xy) > 0.2 and inside_play(xy) and all(np.linalg.norm(xy - o) > 10 for o in signs):
                 signs.append(xy); out.append(place("sign_tomare", "street", np.r_[xy, end[2]], -d, q["id"] + " 旧街道 앞 멈춤"))
-    return out, kept
+    return out, None
 
 
-def street_wires(rows):
-    """전봇대 줄마다 이웃 전봇대끼리 전선(고압 셋 + 통신 하나, 처짐). 지도 좌표 그대로(원점 = 지도 원점)."""
+def street_wires(net):
+    """전선: 같은 길 이웃 전봇대(고압 셋 + 통신) + 갈림길 분기선 + 집마다 인입선. 지도 좌표 그대로(원점 = 지도 원점)."""
+    pole_rec, links, drops = net
     p = Prop("SM_P_street_wires")
-    hv = p.mat("P_wire_hv", "#2a2a2a", rough=0.6); tel = p.mat("P_wire_tel", "#151515", rough=0.7)
-    for row in rows:
-        for (a, ta), (b, tb) in zip(row, row[1:]):
-            if np.linalg.norm(a[:2] - b[:2]) > 42: continue
-            for (lx, lz, mat, r, sag) in ((-0.8, 9.52, hv, 0.009, 0.35), (0.0, 9.52, hv, 0.009, 0.35), (0.8, 9.52, hv, 0.009, 0.35), (0.2, 6.5, tel, 0.02, 0.5)):
-                pa = a + np.array([lx * math.cos(math.radians(ta)), lx * math.sin(math.radians(ta)), lz])
-                pb = b + np.array([lx * math.cos(math.radians(tb)), lx * math.sin(math.radians(tb)), lz])
-                prev = None
-                for t in np.linspace(0, 1, 9):
-                    q = pa + (pb - pa) * t; q = q - np.array([0, 0, sag * 4 * t * (1 - t)])
-                    if prev is not None: p.seg(mat, prev, q, r, n=4, caps=False)
-                    prev = q
+    hv = p.mat("P_wire_hv", "#2a2a2a", rough=0.6); tel = p.mat("P_wire_tel", "#151515", rough=0.7); svc = p.mat("P_wire_svc", "#202020", rough=0.7)
+
+    def at_pole(r_, lx, lz):
+        t = math.radians(r_["th"]); return r_["xyz"] + np.array([lx * math.cos(t), lx * math.sin(t), lz])
+
+    def span(pa, pb, mat, r, sag, n=9):
+        prev = None
+        for t in np.linspace(0, 1, n):
+            q = pa + (pb - pa) * t - np.array([0, 0, sag * 4 * t * (1 - t)])
+            if prev is not None: p.seg(mat, prev, q, r, n=4, caps=False)
+            prev = q
+    for i, j, kind in links:
+        a, b = pole_rec[i], pole_rec[j]
+        wires = ((-0.8, 9.52, hv, 0.009, 0.35), (0.0, 9.52, hv, 0.009, 0.35), (0.8, 9.52, hv, 0.009, 0.35), (0.2, 6.5, tel, 0.02, 0.5))
+        if kind == "branch": wires = wires[:2] + wires[3:]                       # 분기는 고압 둘 + 통신
+        for (lx, lz, mat, r, sag) in wires: span(at_pole(a, lx, lz), at_pole(b, lx, lz), mat, r, sag)
+    for j, house in drops:
+        span(at_pole(pole_rec[j], 0.0, 7.2), house, svc, 0.006, 0.25, n=6)
     return p
 
 
@@ -1510,7 +1612,6 @@ def placements():
     out.append(place("door_bell", "c6_07", np.r_[m - n * 0.05, B_BY["T7"]["z0"] + 2.1], n, "앞문 안쪽 위(문짝 열리면 닿는 자리). 霧屋 앞문 자리 확정 뒤 옮김"))
     out.append(place("kiriya_counter", "c3_09", np.r_[m - n * 2.0, B_BY["T7"]["z0"]], n, "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"))
     st, rows = street_placements(); out += st
-    globals()["STREET_ROWS"] = rows
     out.append(place("kiriya_ledger", "c5_03", np.r_[m - n * 2.0 - e * 0.5, B_BY["T7"]["z0"] + 0.96], n, "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"))
     return out
 
@@ -1625,9 +1726,9 @@ def main():
                  "ue_cm = 언리얼 위치(cm), yaw_ue = 소품 앞면(로컬 -y = 언리얼 +Y)이 향하는 yaw. year: 2026/2036 장면에 따라 켜고 끔.",
                props=info, place=placements(),
                rooms={k: dict(v, items=[dict(prop=a, x=b, y=c, z=d, yaw=e, note=f) for (a, b, c, d, e, f) in v["items"]]) for k, v in ROOMS.items()})
-    w = street_wires(STREET_ROWS); nb = w.write_glb(os.path.join(OUT, "SM_P_street_wires.glb"))
+    w = street_wires(STREET_NET); nb = w.write_glb(os.path.join(OUT, "SM_P_street_wires.glb"))
     man["props"]["street_wires"] = dict(file="assets/props_v10/SM_P_street_wires.glb", tris=int(w.tris()), kb=round(nb / 1024, 1), size_m=[0, 0, 0],
-                                        scenes=["street"], fab=None, why="전봇대 사이 전선(지도 좌표 그대로 — 원점 [0,0,0]·yaw 0 에 하나만 놓음). 전봇대를 옮기면 다시 만들 것.", note="")
+                                        scenes=["street"], fab=None, why="전봇대 사이 전선 + 갈림길 분기선 + 집 인입선(지도 좌표 그대로 — 원점 [0,0,0]·yaw 0 에 하나만 놓음). 전봇대를 옮기면 다시 만들 것.", note="")
     man["place"].append(place("street_wires", "street", [0.0, 0.0, 0.0], (0, -1), "지도 원점에 하나(땅 높이 맞춤 안 함)"))
     print("street_wires tris", w.tris())
     bad = [i["prop"] for r in man["rooms"].values() for i in r["items"] if i["prop"] not in info]
