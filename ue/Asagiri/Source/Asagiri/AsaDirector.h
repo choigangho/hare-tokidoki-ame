@@ -113,6 +113,8 @@ private:
 	void UpdateFx(float Dt);
 	void UpdateHud(float Dt);
 	void ApplySky(const FAsaSky& S);
+	void ApplyQuality(int32 Q, bool bSave);
+	int32 Quality = 0; float RainDensity = 0.45f; float QualityMsgT = 0.f;
 	void Say(const FString& Who, const FString& Text, float Sec);
 	AAsaFigure* Fig(const FString& Id);
 	FVector Ground(const FVector& P, float Up = 250.f, float Down = 1200.f) const;
@@ -122,6 +124,6 @@ private:
 	void Teleport(const FVector& At, const FVector* LookAt);
 	float SubLeft = 0.f, CardLeft = 0.f, PhoneLeft = 0.f, NoteLeft = 0.f;
 	float FadeTo = 0.f, FadeSpd = 1.f, IntroLeft = 0.f, ShakeAmt = 0.f;
-	int32 LeadStopI = -1; bool bEnded = false; bool bPendingStand = false; bool CutDone = false;
+	int32 LeadStopI = -1; bool bEnded = false; bool bPendingStand = false; bool CutDone = false; float LastWet = -1.f;
 	FString StepType;
 };
