@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """필름 카메라를 쥔 두 손·팔·소매(1인칭) — FilmCamera.gd 가 카메라 모델 옆에 붙임. UI_v10.md 4-1.
 
-손가락이 있는 매끈한 손을 거리장(SDF: 뼈마디 캡슐을 부드럽게 합침) → 표면 그물(surface nets)로 만듦. 블렌더 없이 numpy 만.
+손가락이 있는 손을 거리장(SDF: 뼈마디 캡슐을 부드럽게 합침) → 표면 그물(surface nets)로 만듦. 블렌더 없이 numpy 만.
+손가락은 납작한 타원 단면·마디 사이 잘록·손등 쪽 마디뼈 혹·손끝 바닥 살·손톱 판(둥근 상자), 격자 1.3mm(좁은 띠로 잼).
 결정적(같은 코드 → 같은 파일). 뼈대 애니메이션 없음 — 움직이는 건 따로 낸 부품을 코드가 돌림:
 
   SM_Hand_R        오른손(손바닥 + 가운데·약지·새끼, 몸통 오른쪽 끝을 감싸 앞면을 쥠) + 손목·아래팔(소매 속까지)
@@ -40,7 +41,9 @@ LEVER_TIP = C(-0.047 + 0.045 * math.cos(math.radians(18)), 0.002 + 0.045 * math.
 THUMB_REST = np.array([0.040, 0.054, 0.027])     # 뒤판(z = 0.017) + 엄지 두께
 SKIN = np.array([0.80, 0.62, 0.52])
 SKIN_DARK = np.array([0.74, 0.52, 0.45])        # 마디·손끝 붉은 기
-NAIL = np.array([0.88, 0.74, 0.70])
+NAIL = np.array([0.86, 0.64, 0.60])           # 손톱(분홍 기)
+NAIL_TIP = np.array([0.95, 0.90, 0.86])       # 손톱 끝 흰 테·반달
+CREASE = np.array([0.60, 0.42, 0.37])          # 마디 주름 줄
 
 
 # ───────────────────────── 거리장 도구 ─────────────────────────
@@ -115,27 +118,48 @@ class Hand:
     def __init__(s):
         s.caps = []      # (a, b, ra, rb, k)
         s.ells = []
-        s.nails = []     # (중심, 손등 방향, 손가락 방향, 반지름)
-        s.knuck = []
+        s.nails = []     # (중심, 손등 방향, 손가락 방향, 옆 방향, 반 크기)
+        s.knuck = []     # (마디 점, 손등 방향, 손가락 방향, 반지름)
+        s.boxes = []
         s.cut = None     # (점, 법선) — 이 평면 바깥(법선 쪽)은 자름(소매 속 끝)
 
     def cap(s, a, b, ra, rb=None, k=0.006):
         s.caps.append((np.asarray(a, float), np.asarray(b, float), ra, ra if rb is None else rb, k))
 
-    def finger(s, base, tip, bulge, lens, radii, k=0.004, nail=True):
+    def box(s, c, ax, half, rr, k=0.0006):
+        """둥근 상자(손톱 판). ax: 3×3 행 = (손가락 방향, 옆, 손등)."""
+        s.boxes.append((np.asarray(c, float), np.asarray(ax, float), np.asarray(half, float), rr, k))
+
+    def finger(s, base, tip, bulge, lens, radii, k=0.0022, nail=True):
+        """마디 셋. 단면은 납작한 타원(옆으로 넓음), 마디 사이는 잘록, 손등 쪽 마디뼈 혹, 손끝 바닥 살, 손톱 판."""
         pts = finger_chain(np.asarray(base, float), np.asarray(tip, float), np.asarray(bulge, float), lens)
+        bulge = np.asarray(bulge, float)
         for i in range(3):
+            a = pts[i]
             r0, r1 = radii[i], radii[i + 1]
-            # 끝마디는 손끝 둥글게: 끝점을 반지름만큼 당김
-            b = pts[i + 1] if i < 2 else pts[3] - norm(pts[3] - pts[2]) * r1 * 0.6
-            s.cap(pts[i], b, r0, r1, k)
-            s.knuck.append(pts[i])
-        if nail:
-            d = norm(pts[3] - pts[2])
-            up = np.asarray(bulge, float) - (np.asarray(bulge, float) @ d) * d
-            up = norm(up)
-            c = pts[2] + (pts[3] - pts[2]) * 0.55 + up * radii[3] * 0.9
-            s.nails.append((c, up, d, radii[3] * 0.85))
+            d = norm(pts[i + 1] - a)
+            up = norm(bulge - (bulge @ d) * d)
+            sd = np.cross(d, up)
+            b = pts[i + 1] if i < 2 else pts[3] - d * r1 * 0.55
+            m = a + (b - a) * (0.5 if i < 2 else 0.4)
+            rm = min(r0, r1) * (0.86 if i < 2 else 0.94)          # 마디 사이 잘록
+            w, e = 0.24, 0.80                                     # 옆으로 벌린 두 캡슐 = 납작 타원
+            for sg in (-1.0, 1.0):
+                s.cap(a + sd * sg * w * r0, m + sd * sg * w * rm, r0 * e, rm * e, k * 0.6)
+                s.cap(m + sd * sg * w * rm, b + sd * sg * w * r1, rm * e, r1 * e, k * 0.6)
+            if i > 0:                                             # 손등 쪽 마디(PIP·DIP) 혹
+                s.cap(a + up * r0 * 0.30 - d * r0 * 0.15, a + up * r0 * 0.30 + d * r0 * 0.15, r0 * 0.70, r0 * 0.66, 0.0016)
+            s.knuck.append((a, up, d, r0))
+            if i == 2:
+                # 손끝 바닥 살(지문 쪽 볼록)
+                s.cap(a + d * lens[2] * 0.35 - up * r1 * 0.22, b - up * r1 * 0.18, r1 * 0.78, r1 * 0.82, 0.002)
+                if nail:
+                    L = np.linalg.norm(b - a) + r1 * 0.55
+                    top = r1 * e                                  # 손등 쪽 겉면 높이
+                    c = a + d * L * 0.66 + up * (top - 0.0002)
+                    half = (L * 0.27, r1 * 0.60, 0.0008)
+                    s.box(c, np.array([d, sd, up]), half, 0.0007, k=0.0009)
+                    s.nails.append((c, up, d, sd, half))
         return pts
 
     def sdf(s, P):
@@ -144,6 +168,10 @@ class Hand:
             d = smin(d, seg_dist(P, a, b, ra, rb), k)
         for c, ax, rr, k in s.ells:
             d = smin(d, ell_dist(P, c, ax, rr), k)
+        for c, ax, half, rr, k in s.boxes:
+            q = np.abs((P - c) @ ax.T) - (half - rr)
+            bd = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - rr
+            d = smin(d, bd, k)
         if s.cut is not None:
             p0, n = s.cut
             d = np.maximum(d, (P - p0) @ n)
@@ -151,17 +179,32 @@ class Hand:
 
     def color(s, P, N):
         col = np.tile(SKIN, (len(P), 1))
-        for q in s.knuck:
-            w = np.clip(1.0 - np.linalg.norm(P - q, axis=1) / 0.011, 0, 1) ** 2
-            col = col * (1 - 0.6 * w[:, None]) + SKIN_DARK * 0.6 * w[:, None]
-        for c, up, d, r in s.nails:
-            rel = P - c
+        for q, up, d, r in s.knuck:
+            rel = P - q
             along = rel @ d
-            side = np.linalg.norm(rel - np.outer(along, d) - np.outer(rel @ up, up), axis=1)
-            facing = N @ up
-            m = (np.abs(along) < r * 1.05) & (side < r * 0.75) & (facing > 0.35) & (rel @ up > -r * 0.5)
-            soft = np.clip((r * 0.75 - side) / (r * 0.2), 0, 1) * np.clip((r * 1.05 - np.abs(along)) / (r * 0.2), 0, 1)
-            col[m] = col[m] * (1 - soft[m, None]) + NAIL * soft[m, None]
+            dors = rel @ up
+            # 마디 둘레 붉은 기(넓게) + 손등 쪽 주름 줄 두세 개(좁게)
+            w = np.clip(1.0 - np.linalg.norm(rel, axis=1) / (r * 1.4), 0, 1) ** 2
+            col = col * (1 - 0.45 * w[:, None]) + SKIN_DARK * 0.45 * w[:, None]
+            rad = np.linalg.norm(rel - np.outer(along, d), axis=1)
+            band = (np.abs(along) < r * 0.55) & (dors > r * 0.2) & (rad < r * 1.35)
+            wr = 0.5 + 0.5 * np.cos(along / (r * 0.55) * math.pi * 2.5)
+            ww = np.where(band, wr * np.clip((dors - r * 0.2) / (r * 0.4), 0, 1), 0) * 0.35
+            col = col * (1 - ww[:, None]) + CREASE * ww[:, None]
+        for c, up, d, sd, half in s.nails:
+            rel = P - c
+            a = rel @ d; b = rel @ sd; h = rel @ up
+            inside = ((np.abs(a) / half[0]) ** 3 + (np.abs(b) / half[1]) ** 3 < 1.0) & (h > -0.0012) & (h < 0.0025) & (N @ up > 0.2)
+            t = (a / half[0] + 1) / 2                          # 0 = 뿌리(큐티클), 1 = 끝
+            nc = NAIL * (1 - 0.25 * np.clip(1 - t * 6, 0, 1))[:, None] * 1.0
+            nc = nc + (NAIL_TIP - nc) * (np.clip((t - 0.88) / 0.08, 0, 1) * 0.8)[:, None]   # 끝 흰 테
+            # 반달(뿌리 쪽 희게)
+            lun = np.clip(1 - np.hypot((t - 0.05) / 0.15, b / half[1] * 1.3), 0, 1) * 0.35
+            nc = nc + (NAIL_TIP - nc) * lun[:, None]
+            col[inside] = nc[inside]
+            # 큐티클·옆 고랑(손톱 둘레 살짝 진하게)
+            ring = (~inside) & (np.abs(a) < half[0] * 1.25) & (np.abs(b) < half[1] * 1.25) & (h > -0.0015) & (h < 0.0025) & (N @ up > 0.1)
+            col[ring] = col[ring] * 0.88 + SKIN_DARK * 0.12
         return col
 
 
@@ -171,11 +214,17 @@ def surface_nets(f, lo, hi, h):
     xs = lo[0] + np.arange(nx) * h
     ys = lo[1] + np.arange(ny) * h
     zs = lo[2] + np.arange(nz) * h
-    G = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3)
-    F = np.empty(len(G))
-    for i in range(0, len(G), 400000):
-        F[i:i + 400000] = f(G[i:i + 400000])
-    F = F.reshape(nx, ny, nz)
+    # 거친 격자(4칸마다)로 먼저 재고, 겉면 가까운 점만 촘촘히 잼(좁은 띠)
+    c = 4
+    cx, cy, cz = (np.arange(0, n + c - 1, c).clip(max=n - 1) for n in (nx, ny, nz))
+    Gc = np.stack(np.meshgrid(xs[cx], ys[cy], zs[cz], indexing="ij"), -1).reshape(-1, 3)
+    Fc = np.concatenate([f(Gc[i:i + 400000]) for i in range(0, len(Gc), 400000)]).reshape(len(cx), len(cy), len(cz))
+    ix, iy, iz = (np.minimum(np.round(np.arange(n) / c).astype(int), m - 1) for n, m in ((nx, len(cx)), (ny, len(cy)), (nz, len(cz))))
+    F = Fc[ix[:, None, None], iy[None, :, None], iz[None, None, :]].astype(np.float64)
+    near = np.argwhere(np.abs(F) < c * h * 2.5)
+    for i in range(0, len(near), 400000):
+        q = near[i:i + 400000]
+        F[q[:, 0], q[:, 1], q[:, 2]] = f(np.stack([xs[q[:, 0]], ys[q[:, 1]], zs[q[:, 2]]], 1))
     inside = F < 0
     # 칸(cell)마다 모서리 12개 중 부호 바뀌는 곳의 0 점 평균
     c = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 1)]
@@ -288,14 +337,14 @@ def write_glb(path, m, name, rough=0.6):
 
 # ───────────────────────── 손 자세 ─────────────────────────
 FL = dict(index=(0.040, 0.025, 0.019), middle=(0.044, 0.028, 0.020), ring=(0.041, 0.026, 0.019), little=(0.033, 0.019, 0.017))
-FR = dict(index=(0.0082, 0.0076, 0.0068, 0.0062), middle=(0.0084, 0.0078, 0.0070, 0.0064),
-          ring=(0.0080, 0.0074, 0.0066, 0.0060), little=(0.0071, 0.0066, 0.0059, 0.0054))
+FR = dict(index=(0.0072, 0.0064, 0.0056, 0.0050), middle=(0.0074, 0.0066, 0.0058, 0.0052),
+          ring=(0.0070, 0.0062, 0.0054, 0.0048), little=(0.0062, 0.0055, 0.0048, 0.0043))
 TL = (0.040, 0.032, 0.027)
-TR = (0.0120, 0.0098, 0.0090, 0.0084)
-H = 0.0024          # 손 격자(m)
+TR = (0.0102, 0.0080, 0.0068, 0.0060)
+H = 0.0013          # 손 격자(m) — 손톱·마디가 보이게 촘촘히(좁은 띠로 잼)
 
 
-def palm(hd, wrist, mcps, cmc, back, side, w_wrist=0.022, r_meta=0.0105):
+def palm(hd, wrist, mcps, cmc, back, side, w_wrist=0.021, r_meta=0.0092):
     """손바닥: 손목 쪽 → 손가락 뿌리마다 손허리뼈 캡슐 + 손목 덩어리 + 엄지 두덩."""
     wrist = np.asarray(wrist, float)
     for i, m in enumerate(mcps):
@@ -351,18 +400,18 @@ def right_hand():
     cmc = np.array([0.094, -0.016, 0.040])
     palm(hd, wrist, mcps, cmc, back, side)
     bulge = norm([1.0, 0.0, -0.9])
-    hd.finger(mcps[1], [0.046, 0.041, -0.0255], bulge, FL["middle"], FR["middle"], k=0.003)
-    hd.finger(mcps[2], [0.048, 0.025, -0.0252], bulge, FL["ring"], FR["ring"], k=0.003)
-    hd.finger(mcps[3], [0.055, 0.009, -0.0248], bulge, FL["little"], FR["little"], k=0.003)
+    hd.finger(mcps[1], [0.046, 0.041, -0.0255], bulge, FL["middle"], FR["middle"])
+    hd.finger(mcps[2], [0.048, 0.025, -0.0252], bulge, FL["ring"], FR["ring"])
+    hd.finger(mcps[3], [0.055, 0.009, -0.0248], bulge, FL["little"], FR["little"])
     forearm(hd, wrist, elbow)
     # 검지(따로): 뿌리 = mcps[0], 끝 = 셔터 단추 위
     ix = Hand()
     ix.finger(mcps[0], HUB + np.array([0.005, 0.004, 0.0]), norm([0.35, 0.45, -1.0]), FL["index"], FR["index"])
-    ix.cap(mcps[0] - norm(mcps[0] - wrist) * 0.012, mcps[0], 0.0098, 0.0095, k=0.006)   # 뿌리 마디 덮개(손바닥과 겹침)
+    ix.cap(mcps[0] - norm(mcps[0] - wrist) * 0.012, mcps[0], 0.0082, 0.0080, k=0.005)   # 뿌리 마디 덮개(손바닥과 겹침)
     # 엄지(따로): 뿌리 = cmc, 쉴 때 끝 = 뒤판 오른쪽 위(레버 밑). 감을 땐 코드가 레버 끝 쪽으로 돌림
     th = Hand()
     tip = THUMB_REST
-    th.finger(cmc, tip, norm([0.6, 0.2, 1.0]), TL, TR, k=0.005)
+    th.finger(cmc, tip, norm([0.6, 0.2, 1.0]), TL, TR, k=0.003)
     return hd, ix, th, wrist, elbow, mcps[0], cmc, tip
 
 
@@ -381,7 +430,7 @@ def left_hand():
     for n, m, t in zip(("index", "middle", "ring", "little"), mcps, tips):
         hd.finger(m, t, bulge, FL[n], FR[n])
     # 엄지: 초점 링 왼쪽 옆
-    hd.finger(cmc, [-0.040, 0.030, -0.050], norm([-1.0, -0.6, 0.0]), TL, TR, k=0.005)
+    hd.finger(cmc, [-0.040, 0.030, -0.050], norm([-1.0, -0.6, 0.0]), TL, TR, k=0.003)
     forearm(hd, wrist, elbow)
     return hd, wrist, elbow
 
@@ -407,8 +456,8 @@ def main():
     lo, hi = bounds(hd)
     meshes = {}
     meshes["SM_Hand_R"] = build(hd, lo, hi, H)
-    lo, hi = bounds(ix); meshes["SM_Hand_R_Index"] = build(ix, lo, hi, H * 0.75, origin=ixo)
-    lo, hi = bounds(th); meshes["SM_Hand_R_Thumb"] = build(th, lo, hi, H * 0.8, origin=tho)
+    lo, hi = bounds(ix); meshes["SM_Hand_R_Index"] = build(ix, lo, hi, H * 0.7, origin=ixo)
+    lo, hi = bounds(th); meshes["SM_Hand_R_Thumb"] = build(th, lo, hi, H * 0.7, origin=tho)
     f, a, b = sleeve_sdf(wr, el)
     lo = np.minimum(a, b) - 0.07; hi = np.maximum(a, b) + 0.07
     meshes["SM_Sleeve_R"] = build(f, lo, hi, 0.0042, colorer=sleeve_color)
