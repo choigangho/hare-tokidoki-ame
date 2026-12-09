@@ -9,7 +9,7 @@ const KEYS := {
 	"run": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C, KEY_CTRL],
 	"interact": [KEY_E], "shutter": [KEY_F], "notebook": [KEY_TAB],
 	"skip_line": [KEY_ENTER], "unstuck": [KEY_R], "menu": [KEY_ESCAPE],
-	"tab_prev": [KEY_Q], "tab_next": [KEY_E],
+	"tab_prev": [KEY_Q], "tab_next": [KEY_E], "ui_reset": [KEY_R],
 	"quality_0": [KEY_F5], "quality_1": [KEY_F6], "quality_2": [KEY_F7],
 }
 const MOUSE := {"shutter": MOUSE_BUTTON_LEFT, "camera_raise": MOUSE_BUTTON_RIGHT}
@@ -24,7 +24,7 @@ const PAD_BTN_EXTRA := {
 	"move_forward": [JOY_BUTTON_DPAD_UP], "move_back": [JOY_BUTTON_DPAD_DOWN],
 	"move_left": [JOY_BUTTON_DPAD_LEFT], "move_right": [JOY_BUTTON_DPAD_RIGHT],
 	"run": [JOY_BUTTON_LEFT_SHOULDER], "crouch": [JOY_BUTTON_RIGHT_SHOULDER],
-	"ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B],
+	"ui_reset": [JOY_BUTTON_X], "ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B],
 	"ui_up": [JOY_BUTTON_DPAD_UP], "ui_down": [JOY_BUTTON_DPAD_DOWN],
 	"ui_left": [JOY_BUTTON_DPAD_LEFT], "ui_right": [JOY_BUTTON_DPAD_RIGHT],
 }
@@ -110,7 +110,7 @@ static func save_bindings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(CFG)
 	for a: String in _BOUND():
-		if InputMap.has_action(a):
+		if InputMap.has_action(a) and not a.begins_with("ui_"):    # ui_* 는 메뉴 이동용이라 바꾸지 않음
 			cfg.set_value("input", a, InputMap.action_get_events(a))
 	cfg.save(CFG)
 
@@ -120,6 +120,8 @@ static func load_bindings() -> void:
 	if cfg.load(CFG) != OK or not cfg.has_section("input"):
 		return
 	for a: String in cfg.get_section_keys("input"):
+		if a.begins_with("ui_"):
+			continue
 		var evs = cfg.get_value("input", a, [])
 		if not (evs is Array) or evs.is_empty():
 			continue
@@ -132,7 +134,7 @@ static func load_bindings() -> void:
 
 static func reset_bindings() -> void:
 	for a: String in _BOUND():
-		if InputMap.has_action(a):
+		if InputMap.has_action(a) and not a.begins_with("ui_"):   # 엔진 기본 ui_* 키는 지우면 안 돌아옴
 			InputMap.action_erase_events(a)
 	setup()
 	var cfg := ConfigFile.new()
@@ -153,6 +155,115 @@ static func label(action: String, pad := false) -> String:
 		if not pad and e is InputEventMouseButton:
 			return e.as_text()
 	return ""
+
+
+## 설정 「키 설정」 탭에 나오는 동작(위에서 아래 순서). 이동 스틱·시선 스틱·트리거(셔터·카메라 들기)·메뉴는 고정.
+const REBIND_KB := ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "run", "jump",
+	"crouch", "interact", "shutter", "camera_raise", "notebook", "skip_line", "unstuck"]
+const REBIND_PAD := ["jump", "interact", "notebook", "skip_line", "run", "crouch", "unstuck"]
+## 같은 화면에서 동시에 쓰는 동작끼리만 겹침을 검사(메뉴 탭 이동 Q·E 는 게임 안의 E 와 겹쳐도 됨).
+const MENU_ACTIONS := ["tab_prev", "tab_next"]
+
+
+static func rebind_actions(pad: bool) -> Array:
+	return (REBIND_PAD if pad else REBIND_KB) + MENU_ACTIONS
+
+
+## 한 동작에 새 사건을 정함. 같은 묶음의 다른 동작이 이미 그 키면 서로 맞바꿈(그 동작에는 이 동작이 쓰던 키가 감).
+## 맞바꾼 동작 이름(없으면 "")을 돌려줌. 저장까지 함.
+static func assign(action: String, ev: InputEvent) -> String:
+	var group: Array = MENU_ACTIONS if action in MENU_ACTIONS else REBIND_KB + REBIND_PAD
+	var old: InputEvent = null
+	for e in InputMap.action_get_events(action):
+		if _same_kind(e, ev):
+			if _same(e, ev):
+				return ""
+			if old == null:
+				old = e
+	var other := ""
+	for b: String in group:
+		if b == action or not InputMap.has_action(b) or (b in MENU_ACTIONS) != (action in MENU_ACTIONS):
+			continue
+		for e in InputMap.action_get_events(b):
+			if _same_kind(e, ev) and _same(e, ev):
+				InputMap.action_erase_event(b, e)
+				if old != null:
+					InputMap.action_add_event(b, old)
+				other = b
+	rebind(action, ev, false)
+	save_bindings()
+	return other
+
+
+static func _same(a: InputEvent, b: InputEvent) -> bool:
+	if a is InputEventKey:
+		return (a as InputEventKey).physical_keycode == (b as InputEventKey).physical_keycode
+	if a is InputEventMouseButton or a is InputEventJoypadButton:
+		return a.button_index == b.button_index
+	return false
+
+
+## 동작의 사건 중 종류가 맞는 첫 번째(키보드 칸이면 키·마우스 버튼, 패드 칸이면 패드 버튼).
+static func first_event(action: String, pad: bool) -> InputEvent:
+	if not InputMap.has_action(action):
+		return null
+	var best: InputEvent = null
+	for e in InputMap.action_get_events(action):
+		if pad and e is InputEventJoypadButton:
+			return e
+		if not pad and e is InputEventKey:
+			return e
+		if not pad and e is InputEventMouseButton and best == null:
+			best = e
+	return best
+
+
+## 이 동작의 키보드 칸에 들어갈 수 있는 사건(키·마우스 버튼 2개 이상이면 둘 다 표시).
+static func events_text(action: String, pad: bool, ps := false) -> String:
+	var out: Array[String] = []
+	if not InputMap.has_action(action):
+		return ""
+	for e in InputMap.action_get_events(action):
+		if pad == (e is InputEventJoypadButton) and (pad or e is InputEventKey or e is InputEventMouseButton):
+			var t := event_text(e, ps)
+			if t != "" and not out.has(t):
+				out.append(t)
+	return " · ".join(out)
+
+
+static func event_text(e: InputEvent, ps := false) -> String:
+	if e is InputEventKey:
+		var kk := e as InputEventKey
+		return OS.get_keycode_string(kk.physical_keycode if kk.physical_keycode != 0 else kk.keycode)
+	if e is InputEventMouseButton:
+		match (e as InputEventMouseButton).button_index:
+			MOUSE_BUTTON_LEFT: return UiKit.t("UI_KEYS_MOUSE_L", "마우스 왼쪽")
+			MOUSE_BUTTON_RIGHT: return UiKit.t("UI_KEYS_MOUSE_R", "마우스 오른쪽")
+			MOUSE_BUTTON_MIDDLE: return UiKit.t("UI_KEYS_MOUSE_M", "마우스 가운데")
+		return UiKit.t("UI_KEYS_MOUSE_X", "마우스 옆 버튼")
+	if e is InputEventJoypadButton:
+		return pad_name((e as InputEventJoypadButton).button_index, ps)
+	return ""
+
+
+## 패드 버튼 이름. ps = true 면 ✕○□△·L1·R1·Options 식.
+static func pad_name(b: int, ps := false) -> String:
+	match b:
+		JOY_BUTTON_A: return "✕" if ps else "A"
+		JOY_BUTTON_B: return "○" if ps else "B"
+		JOY_BUTTON_X: return "□" if ps else "X"
+		JOY_BUTTON_Y: return "△" if ps else "Y"
+		JOY_BUTTON_LEFT_SHOULDER: return "L1" if ps else "LB"
+		JOY_BUTTON_RIGHT_SHOULDER: return "R1" if ps else "RB"
+		JOY_BUTTON_LEFT_STICK: return "L3"
+		JOY_BUTTON_RIGHT_STICK: return "R3"
+		JOY_BUTTON_START: return "Options" if ps else "Menu"
+		JOY_BUTTON_BACK: return "Share" if ps else "View"
+		JOY_BUTTON_DPAD_UP: return "↑"
+		JOY_BUTTON_DPAD_DOWN: return "↓"
+		JOY_BUTTON_DPAD_LEFT: return "←"
+		JOY_BUTTON_DPAD_RIGHT: return "→"
+	return "#%d" % b
 
 
 static func _BOUND() -> Array:
