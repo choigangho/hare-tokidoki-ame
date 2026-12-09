@@ -1,0 +1,44 @@
+@logo
+
+# Made by
+(name)
+
+# Story
+(name)
+
+# Place
+A hillside town somewhere in Japan, made up
+
+# Materials, plants, rocks
+Quixel Megascans (Fab)
+Poly Haven (CC0)
+
+# Sound effects
+Rain, shutter, machine hum: Freesound -
+  Q.K., KaleidacousticsAudio, YouMightLikeThis, deadrobotmusic, mrmccormack, jgrzinich, unfa, gchase (CC0)
+Kenney, Ali_6868 (CC0)
+Footsteps: "Footsteps on different surfaces" by congusbongus (OpenGameArt, CC BY 3.0)
+  Recordings by swuing, ceberation, EminYILDIRIM, Eelke (Freesound, CC BY 3.0)
+Other sounds synthesized in-house
+
+# Fonts (SIL Open Font License)
+Pretendard JP, Gowun Batang, Nanum Pen Script, Shippori Mincho
+Glass Fingerwriting (drawn in-house from Gowun Batang and Shippori Mincho) — SIL Open Font License
+
+# Made with
+Godot Engine (MIT)
+Blender
+
+# Use of AI
+Drafts of the story and dialogue, some 3D props, buildings and terrain,
+and some textures, sign lettering and sound effects were made from
+AI-written drafts or AI-written program code.
+No image-generation AI was used.
+Every result was looked at, chosen and fixed by hand.
+
+Godot Engine — © 2014-present Godot Engine contributors,
+© 2007-2014 Juan Linietsky, Ariel Manzur. MIT License.
+
+
+
+Thank you for walking.
