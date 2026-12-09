@@ -162,7 +162,10 @@ class Ground:
 # 정도가 돌 색(초록 기운)·벽면 이끼 얼룩·담쟁이 커튼·디딤 이끼·풀 수를 함께 정함. 구역 spec 의 moss 가 덮어씀.
 MOSS = {
     # 이끼 많음: 신사 쪽 위 골목·돌계단, 대숲, 裏参道
-    "L26": 0.85, "SANDO": 0.85, "URA": 0.95, "S6": 0.9, "TAKE": 0.95, "SK": 0.8, "UK": 0.85, "S7": 0.7,
+    "L26": 0.85, "SANDO": 0.85, "SK": 0.8, "UK": 0.85, "S7": 0.7,
+    # 이끼 투성이(1 넘음, 사용자 2026-12-10 "몇몇은 이끼 찐하게 퀵셀 계단처럼"): 디딤마다 두툼한 이끼 방석 + 코를 덮어 늘어짐,
+    # 챌판·벽면 이끼 얼룩, 돌은 초록. 裏参道·S6(野面石)·竹林の石段, 그 옆 벽
+    "URA": 1.3, "S6": 1.3, "TAKE": 1.3,
     # 중간: 아랫마을 골목·개울길(습함)
     "L22": 0.5, "L17": 0.45, "S1": 0.55, "S4": 0.5, "SA_ura": 0.4, "LC": 0.6, "LCP": 0.4, "S8": 0.65, "L6": 0.5,
     "S6L": 0.45, "SD_stair": 0.6,
@@ -181,6 +184,7 @@ def tint(rng, base, var=0.06, green=0.0):
     M = MOSS_NOW[0]
     green = green * (0.45 + 1.3 * M)
     if M > 0.55 and rng.random() < (M - 0.4): green += rng.uniform(0.4, 1.4) * (M - 0.3)
+    if M > 1.05: green += rng.uniform(0.8, 1.6)                       # 이끼 투성이: 돌마다 초록
     green = min(green, 2.2)
     if green:                                            # 이끼 색(밝기 비슷한 누런 초록) 쪽으로 섞음 — 어둡게만 하면 검은 판처럼 보임
         f = min(green * 0.25, 0.6)
@@ -637,6 +641,50 @@ class Zone:
                  0.02, tint(rg, 0.97, 0.05, green=0.4), s.g)
         return out
 
+    def _moss_pad(s, Ln, ya, yb, oa, ob, z, rg, h=0.025):
+        """이끼 방석(苔のマット): 칸 안에 작은 덩이(반지름 5~14 cm, 높이 1.5~4 cm) 여러 개를 겹쳐 울퉁불퉁하게.
+        한 덩이짜리 원판은 연잎처럼 보였음 → 겹친 덩이 + 진한 초록·누런 초록 섞기."""
+        if yb < ya: ya, yb = yb, ya
+        if ob < oa: oa, ob = ob, oa
+        ry, ro = (yb - ya) / 2, (ob - oa) / 2
+        if ry < 0.03 or ro < 0.03: return
+        nl = int(np.clip(ry * ro / 0.0035, 4, 14))
+        for _ in range(nl):
+            r1 = rg.uniform(0.05, 0.14); r2 = r1 * rg.uniform(0.6, 1.3)
+            U_ = lambda lo, hi: (lo + hi) / 2 if hi <= lo else rg.uniform(lo, hi)
+            cy = U_(ya + min(r1, ry), yb - min(r1, ry)); co = U_(oa + min(r2, ro), ob - min(r2, ro))
+            hh = h * rg.uniform(0.55, 1.4); P = []
+            a0 = rg.uniform(0, 2 * np.pi)
+            for k in range(9):
+                a = a0 + 2 * np.pi * k / 9; r = rg.uniform(0.75, 1.0)
+                P.append(Ln.uv(cy + r1 * r * np.cos(a), co + r2 * r * np.sin(a), z + 0.002))
+                P.append(Ln.uv(cy + r1 * r * 0.6 * np.cos(a), co + r2 * r * 0.6 * np.sin(a), z + hh * rg.uniform(0.7, 1.0)))
+            dry = rg.random() < 0.25                                     # 마른 누런 이끼 가끔
+            col = (rg.uniform(0.36, 0.42), rg.uniform(0.42, 0.47), rg.uniform(0.18, 0.22), 1.0) if dry else \
+                  (rg.uniform(0.27, 0.33), rg.uniform(0.38, 0.45), rg.uniform(0.15, 0.2), 1.0)
+            hull(s.m, "F_moss~v", np.array(P), col, None)
+
+    def _moss_deep_step(s, Ln, ya, yb, o_in, o_out, T, rise, rg):
+        """이끼 투성이 계단 한 단: 양옆 방석(폭의 30~45 %) + 가끔 가운데, 코를 덮고 챌판으로 늘어지는 띠, 챌판 이끼 얼룩."""
+        W_ = o_out - o_in; run = yb - ya
+        pads = [(o_in - 0.03, o_in + W_ * rg.uniform(0.32, 0.48)), (o_out - W_ * rg.uniform(0.32, 0.48), o_out + 0.03)]
+        if rg.random() < 0.55:                                          # 가운데도(덜 밟힌 계단)
+            c = rg.uniform(o_in + W_ * 0.35, o_out - W_ * 0.35); pads.append((c - W_ * 0.18, c + W_ * 0.18))
+        for oa, ob in pads:
+            s._moss_pad(Ln, ya - 0.015, yb - rg.uniform(0.0, 0.05), oa, ob, T, rg, h=rg.uniform(0.018, 0.035))
+            if rg.random() < 0.8:                                       # 코 넘어 챌판으로 늘어짐(앞 3 cm, 아래 4~9 cm)
+                dn = rg.uniform(0.04, 0.09); o0, o1 = oa + 0.03, ob - 0.03
+                if o1 - o0 > 0.06:
+                    P = [Ln.uv(ya - 0.025, o0, T + 0.01), Ln.uv(ya - 0.025, o1, T + 0.01), Ln.uv(ya - 0.03, o0, T - dn), Ln.uv(ya - 0.03, o1, T - dn),
+                         Ln.uv(ya + 0.02, o0, T + 0.004), Ln.uv(ya + 0.02, o1, T + 0.004), Ln.uv(ya + 0.004, o0 + 0.02, T - dn), Ln.uv(ya + 0.004, o1 - 0.02, T - dn)]
+                    hull(s.m, "F_moss~v", np.array(P), (0.3, 0.41, 0.17, 1.0), None)
+        t2 = list(Ln.tan(1.0)[:2]) + [0]                                # 챌판 이끼 얼룩(앞을 보고 찍음)
+        c = Ln.uv(ya - 0.01, (o_in + o_out) / 2, T - rise / 2)
+        s.decals.append(dict(k="moss_wall", at=list(c), up=[-t2[0], -t2[1], 0], along=[-t2[1], t2[0], 0], size=[W_ * rg.uniform(0.7, 1.0), 0.25, rise + 0.06]))
+        for _ in range(2):
+            q = Ln.uv(ya + rg.uniform(0.05, max(run - 0.05, 0.06)), rg.uniform(o_in + 0.1, o_out - 0.1), T + 0.02)
+            s.weeds.append(dict(at=list(q), k="moss", s=rg.uniform(0.7, 1.1)))
+
     def sando(s, pid, s0, s1):
         """계단 길 하나.
         sando(参道): 앞돌(蹴上石, 화강석 0.30 깊이, 2~3 조각) + 뒤 敷石 판 + 양옆 袖石.
@@ -771,6 +819,8 @@ class Zone:
                 if rg.random() < 0.55:                               # 단 안쪽 모서리 이끼
                     q = Ln.uv(ya + 0.02, rg.choice([o_in + rg.uniform(0.03, 0.15), o_out - rg.uniform(0.03, 0.15), rg.uniform(o_in + 0.2, o_out - 0.2)]), T - rise)
                     s.weeds.append(dict(at=list(q), k="moss", s=0.7))
+            if M > 1.05:                                             # 이끼 투성이 계단(퀵셀 이끼 돌계단 느낌)
+                s._moss_deep_step(Ln, ya, yb, o_in, o_out, T, rise, rg)
             # 이끼 많은 계단 라인: 디딤 가장자리·뒤 모서리에 이끼 얼룩(발이 덜 닿는 양옆 위주, 위에서 내려 찍음)
             if M > 0.45:
                 for sg in (-1, 1):
@@ -877,7 +927,7 @@ class Zone:
         batter = 0.08 if kind == "kenchi" else 0.12     # 높이 1 m 당 뒤로 눕는 양(法勾配)
         # 이끼 정도: 붙은 길(없으면 가장 가까운 길) + 벽마다 조금씩. 중간 골목 벽 몇 개는 이끼 벽으로
         M = s.moss(w["path"]) if w.get("path") else s.moss_near(Ln.at(L / 2))
-        M = float(np.clip(M + rg.uniform(-0.12, 0.12) + (0.35 if 0.3 < M < 0.65 and rg.random() < 0.22 else 0.0), 0, 1))
+        M = float(np.clip(M + rg.uniform(-0.12, 0.12) + (0.35 if 0.3 < M < 0.65 and rg.random() < 0.22 else 0.0), 0, 1.35))
         MOSS_NOW[0] = M
         # 大谷石 담(세 번째 돌담, 사용자 2026-12-09 "돌담 하나 더"): 2.4 m 이하 막돌 벽 셋 중 하나쯤, 동네 집 앞 낮은 옹벽
         oya = (kind == "ishizumi" and float(np.max(top - bot)) <= 2.4 + WALL_SINK
@@ -951,6 +1001,7 @@ class Zone:
                 zb = botf(x) + WALL_SINK; zt = topf(x); H_ = zt - zb
                 if H_ > 0.6 and rg.random() < (M - 0.25) * 1.2:
                     wd = rg.uniform(0.9, 1.8) * (0.7 + M * 0.5); ht = min(H_ * rg.uniform(0.35, 0.8), 1.8)
+                    if M > 1.05: ht = min(H_ * rg.uniform(0.7, 1.0), 2.4)       # 이끼 투성이 벽: 벽면 거의 다
                     zc = zb + ht / 2 + rg.uniform(0, max(0.0, H_ - ht)) * (0.4 if rg.random() < 0.6 else 1.0)
                     if rg.random() < 0.35: zc = zt - 0.12 - ht / 2     # 갓 밑에서 흘러내린 자국
                     f = face(x); c = fp(x, zc, 0.02)

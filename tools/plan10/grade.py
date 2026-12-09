@@ -343,6 +343,9 @@ def _tunnels(G, paths):
                 want = crown + COVER_MIN
                 m = near & (dist <= hw + 1.0) & (G.kind[sl] < 2) & (G.H[sl] < want)
                 G.H[sl][m] = want
+                # 단·법면(kind ≥ 2)은 높이를 못 바꿈 → 굴 안(바닥 ~ 천장)을 지나는 칸은 지형에서 뺌(X4·SC_ust 안에 法面이 튀어나왔음)
+                m2 = near & (dist <= hw + 0.2) & (G.H[sl] > q[2] + 0.15) & (G.H[sl] < crown + 1.2)   # 칸 꼭짓점 하나가 천장 위여도 칸은 굴을 지남
+                G.holes[sl] |= m2
                 if G.at(q[0], q[1]) < want - 0.05: exposed += 0.5
         # 입구(열림 → 덮임 바뀌는 곳). 열린 끝인데 처음부터 덮였으면 끝 자체가 입구
         portals = []
