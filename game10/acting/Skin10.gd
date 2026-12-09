@@ -12,7 +12,7 @@ const CHAR_DIR := "res://game10/chars/%s/%s.vrm"
 const UAL_LIB := "res://game10/anim/ual.res"
 const ACTS_LIB := "res://game10/anim/acts.res"
 ## UAL 애니 이름(받은 판에 따라 다를 수 있음 → 맥에서 이 표만 고침). 속도 m/s 기준점.
-const MOVE := [[0.0, &"ual/Idle_Loop"], [1.25, &"ual/Walk_Loop"], [3.2, &"ual/Jog_Fwd_Loop"], [5.2, &"ual/Sprint_Loop"]]
+const MOVE := [[0.0, &"ual/Idle_Loop"], [0.95, &"ual/Walk_Loop"], [3.2, &"ual/Jog_Fwd_Loop"], [5.2, &"ual/Sprint_Loop"]]
 ## VRM 1.0 은 +Z 를 봄, Godot 인형 앞은 -Z → 반 바퀴. 맥에서 확인.
 @export var mesh_yaw_deg := 180.0
 ## 도형 인형 키(Figure10 기준 1.58 m)와 모델 키가 다르면 맞춤(1 = 그대로)
@@ -41,6 +41,11 @@ func _process(_dt: float) -> void:
 		return
 	var spd: float = fig.get("cur_speed") if fig.get("cur_speed") != null else 0.0
 	tree.set("parameters/move/blend_position", spd)
+	# 걷기 애니(0.95 m/s)보다 빠르거나 느리게 걸으면 발이 미끄러지므로 재생 속도를 맞춤(걷기 구간만)
+	var ts := 1.0
+	if spd > 0.2 and spd < 2.2:
+		ts = clampf(spd / 0.95, 0.75, 1.45)
+	tree.set("parameters/move_ts/scale", ts)
 	# 동작: Acting10 의 지금 동작·섞임 정도를 따라감
 	var acting: Node = fig.get("acting")
 	var act: StringName = &""
@@ -149,12 +154,14 @@ func _setup_anim() -> void:
 			a.animation = m[1]
 			bs.add_blend_point(a, m[0])
 	bt.add_node(&"move", bs)
+	bt.add_node(&"move_ts", AnimationNodeTimeScale.new())
+	bt.connect_node(&"move_ts", 0, &"move")
 	_act_node = AnimationNodeAnimation.new()
 	bt.add_node(&"act_anim", _act_node)
 	bt.add_node(&"seek", AnimationNodeTimeSeek.new())
 	bt.add_node(&"act", AnimationNodeBlend2.new())
 	bt.connect_node(&"seek", 0, &"act_anim")
-	bt.connect_node(&"act", 0, &"move")
+	bt.connect_node(&"act", 0, &"move_ts")
 	bt.connect_node(&"act", 1, &"seek")
 	bt.connect_node(&"output", 0, &"act")
 	tree = AnimationTree.new()

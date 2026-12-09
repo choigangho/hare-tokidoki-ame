@@ -16,6 +16,22 @@ func _post_import(scene: Node) -> Object:
 				m.set_surface_override_material(s, _lit(src as ShaderMaterial))
 				n += 1
 	print("[vrm] 툰 재질 %d 칸 → 빛 받는 재질" % n)
+	# 가슴 흔들림 뼈(J_Sec_*_Bust)는 빼서 가슴이 처지거나 출렁이지 않게. 머리카락·치마 흔들림은 남김
+	var sec: Node = scene.get_node_or_null("secondary")
+	var sb = sec.get("spring_bones") if sec != null else null
+	if sb is Array:
+		var keep: Array = []
+		for b in sb:
+			var joints := ",".join(PackedStringArray(b.get("joint_nodes"))) if b != null else ""
+			if b != null and (joints.containsn("bust") or String(b.get("comment")).containsn("bust")):
+				continue
+			keep.append(b)
+		if keep.size() != sb.size():
+			print("[vrm] 가슴 흔들림 뼈 %d 묶음 뺌" % (sb.size() - keep.size()))
+			var typed: Array = sb.duplicate()
+			typed.clear()
+			typed.append_array(keep)
+			sec.set("spring_bones", typed)
 	return scene
 
 func _lit(src: ShaderMaterial) -> StandardMaterial3D:
@@ -40,6 +56,7 @@ func _lit(src: ShaderMaterial) -> StandardMaterial3D:
 	if String(src.resource_name).containsn("face") or String(src.resource_name).containsn("skin") or String(src.resource_name).containsn("body"):
 		d.subsurf_scatter_enabled = false                           # 피부 산란은 맥에서 fps 보고 결정
 		d.roughness = 0.7
+	# 피부색은 VRoid 에서 따뜻한 살색(#EECBB3)으로 정함: 빛 받는 재질은 MToon 그림자색(분홍)이 빠져 흰 피부가 하얗게 뜸
 	d.cull_mode = BaseMaterial3D.CULL_BACK
 	d.resource_name = String(src.resource_name)
 	return d

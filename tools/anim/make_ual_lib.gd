@@ -8,7 +8,7 @@ const ALIAS := {"Jog_Fwd": "Jog_Fwd_Loop", "Sprint": "Sprint_Loop"}
 ## UAL 서기·걷기는 몸을 숙인 운동 자세(주먹 쥠) → 시오리용 차분한 판을 따로 만듦.
 ## 값 = 쉬는 자세(rest)에서 벗어난 정도를 얼마나 남길지(0 = 곧게, 1 = 그대로). 손가락은 살짝만 굽힘.
 const CALM := {
-	"Idle": ["Idle_Calm", {"Spine": 0.25, "Chest": 0.25, "UpperChest": 0.25, "Neck": 0.2, "Head": 0.2, "Shoulder": 0.4, "LowerArm": 0.5, "Finger": 0.35}],
+	"Idle": ["Idle_Calm", {"Spine": 0.25, "Chest": 0.25, "UpperChest": 0.25, "Neck": 0.2, "Head": 0.2, "Shoulder": 0.4, "LowerArm": 0.5, "Finger": 0.35, "UpperLeg": 0.35, "LowerLeg": 0.35, "Foot": 0.35, "Hips": 0.5, "HipsPos": 0.35}],
 	"Walk_Formal": ["Walk_Calm", {"Spine": 0.4, "Chest": 0.4, "UpperChest": 0.4, "Neck": 0.3, "Head": 0.3, "Shoulder": 0.5, "Finger": 0.35}],
 }
 const CALM_ALIAS := {"Idle_Calm": "Idle_Loop", "Walk_Calm": "Walk_Loop"}
@@ -41,12 +41,20 @@ func _init() -> void:
 		var c := (lib.get_animation(StringName(src)).duplicate(true)) as Animation
 		var k: Dictionary = CALM[src][1]
 		for t in c.get_track_count():
+			var bone := String(c.track_get_path(t)).get_slice(":", 1)
+			if c.track_get_type(t) == Animation.TYPE_POSITION_3D and bone == "Hips" and k.has("HipsPos"):
+				# 다리를 펴면 엉덩이도 덜 내려가야 발이 땅에 박히지 않음(높이만 쉬는 자세 쪽으로)
+				var ry: float = sk.get_bone_rest(sk.find_bone("Hips")).origin.y / sk.motion_scale
+				for j in c.track_get_key_count(t):
+					var p: Vector3 = c.track_get_key_value(t, j)
+					p.y = lerpf(ry, p.y, float(k["HipsPos"]))
+					c.track_set_key_value(t, j, p)
+				continue
 			if c.track_get_type(t) != Animation.TYPE_ROTATION_3D:
 				continue
-			var bone := String(c.track_get_path(t)).get_slice(":", 1)
 			var f := 1.0
 			for key: String in k:
-				var hit := bone.ends_with(key) or (key == "Shoulder" and bone.ends_with("Shoulder"))
+				var hit := bone.ends_with(key) or bone == key
 				if key == "Finger":
 					hit = FINGERS.any(func(x: String) -> bool: return bone.contains(x))
 				if hit and not (key == "Chest" and bone.ends_with("UpperChest")):
