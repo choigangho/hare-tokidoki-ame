@@ -1462,6 +1462,22 @@ except ImportError:
 SHRINE_SANDO = (110.0, 116.0, 166.0, 192.5)          # 一の鳥居 → 二の鳥居 → 경내 참도 띠
 
 
+DRAINS = [(np.array(d_["pts"], float)[:, :2], d_.get("w", 0.3) / 2 + 0.11, d_.get("path")) for d_ in WORLD.get("drains", []) if len(d_.get("pts", [])) > 1]
+
+
+def drain_dist(xy):
+    """측구 몸통 가장자리까지 거리(안이면 음수) — PR 13 drain_geo 와 같은 폭(w + 0.22)."""
+    xy = np.asarray(xy, float)[:2]; best = 1e9
+    for P_, half, _ in DRAINS:
+        a_, b_ = P_[:-1], P_[1:]; ab = b_ - a_; L2 = np.maximum((ab ** 2).sum(1), 1e-9)
+        tt = np.clip(((xy - a_) * ab).sum(1) / L2, 0, 1); best = min(best, float(np.min(np.linalg.norm(a_ + ab * tt[:, None] - xy, axis=1))) - half)
+    return best
+
+
+def drain_clear(xy, rad):
+    return drain_dist(xy) > rad
+
+
 def in_shrine(xy, m=2.0):
     x, y = float(xy[0]), float(xy[1])
     if any(x0 - m <= x <= x1 + m and y0 - m <= y <= y1 + m for x0, x1, y0, y1 in SHRINE_TERR): return True
@@ -1504,9 +1520,10 @@ def street_placements():
     def near_line(xy, d=0.35):
         return any(_segd(xy, P_) < d for P_ in LINES)
 
-    def site_ok(xy, z, skip=None, margin=0.1, line=0.35, tol=0.25):
-        """길가 소품 자리: 놀이 범위 안, 집 밖, 다른 길 위 아님, 옹벽·난간 선에서 띄움, 땅이 길 높이와 같음(옹벽 끝 아래·위 아님)."""
+    def site_ok(xy, z, skip=None, margin=0.1, line=0.35, tol=0.25, rad=0.2):
+        """길가 소품 자리: 놀이 범위 안, 집 밖, 다른 길 위 아님, 옹벽·난간 선에서 띄움, 측구(U자·뚜껑) 띠 밖, 땅이 길 높이와 같음(옹벽 끝 아래·위 아님)."""
         if in_shrine(xy): return False                                         # 신사 경내·참도·도리이 옆 금지
+        if not drain_clear(xy, rad): return False                              # 측구 위에 세우지 않음(PR 13 U자 측구, 반폭 w/2 + 0.11)
         if skip is not None:                                                    # 제 길 가장자리 안쪽(길 바닥 = 길 높이, 옹벽·담 앞에 붙여 섬)
             return inside_play(xy) and clearance(xy) > 0.2 and not on_road(xy, margin, skip) and not near_line(xy, line)
         return (inside_play(xy) and clearance(xy) > 0.2 and not on_road(xy, margin, skip) and not near_line(xy, line)
@@ -1514,7 +1531,9 @@ def street_placements():
 
     def edge_spots(p0, n, q, out_off, in_off, in_line):
         """길가 자리 후보: 길 밖(땅이 길 높이일 때) → 길 가장자리 안쪽(옹벽·난간·담 앞에 붙임, 실제 좁은 골목 방식)."""
-        return [(p0 + n * (q["w"] / 2 + out_off), None, 0.35), (p0 + n * (q["w"] / 2 - in_off), q["id"], in_line)]
+        c_ = [(p0 + n * (q["w"] / 2 + out_off), None, 0.35), (p0 + n * (q["w"] / 2 - in_off), q["id"], in_line)]
+        if q["w"] >= 2.4: c_.append((p0 + n * (q["w"] / 2 - 0.55 - in_off), q["id"], in_line))   # 측구가 있는 쪽: 측구 안쪽(길 쪽) 가장자리에
+        return c_
 
     # 전봇대: 일본 주택가 배전 경간(径間) 약 30 m — 곧은 길은 27~33 m, 굽은 길은 줄이 길 위를 지나도록 앞 전봇대에 가깝게(8 m 까지)
     out, poles, pole_rec = [], [], []
@@ -1635,7 +1654,7 @@ def street_placements():
 
     def ground_ok(xy, z, lane=None):
         """支線 땅: 길 밖 땅(높이 차 0.6 m 안) 또는 제 길 가장자리 띠(가장자리에서 0.3 m 안 — 일본 골목에 흔한 길가 支線)."""
-        if in_shrine(xy) or not inside_play(xy) or clearance(xy) <= 0.2 or near_line(xy, 0.15) or abs(xy[1] - river_y(xy[0])) <= 2.0: return False
+        if in_shrine(xy) or not inside_play(xy) or clearance(xy) <= 0.2 or near_line(xy, 0.15) or abs(xy[1] - river_y(xy[0])) <= 2.0 or not drain_clear(xy, 0.15): return False
         if lane is not None:
             P_, w = LANE_P[lane]
             if w / 2 - 0.3 <= _segd(xy, P_) <= w / 2 and not on_road(xy, 0.1, lane): return True
@@ -1677,7 +1696,7 @@ def street_placements():
 
     def add_mirror(cands, z, face, why):
         for xy, sk, ln in cands:
-            if clearance(xy) > 0.3 and site_ok(xy, z, skip=sk, line=ln) and all(np.linalg.norm(xy - o) > 8 for o in mirrors) and all(np.linalg.norm(xy - o) > 1.0 for o in poles):
+            if clearance(xy) > 0.3 and site_ok(xy, z, skip=sk, line=ln, rad=0.06) and all(np.linalg.norm(xy - o) > 8 for o in mirrors) and all(np.linalg.norm(xy - o) > 1.0 for o in poles):
                 mirrors.append(xy); out.append(place("curve_mirror", "street", np.r_[xy, z], face, why)); return True
         return False
     # ① T자·十자 교차: 골목 끝이 다른 길에 닿고, 모퉁이 양쪽이 건물로 막힌(2.5 m 안) 곳 → 큰길 건너편에서 골목 쪽을 봄
@@ -1716,11 +1735,11 @@ def street_placements():
             p_, d = path_at(pid, s / L)
             for sg in (1, -1):
                 n = np.array([-d[1], d[0]]) * sg
-                ok_ = [xy for xy, sk, ln in edge_spots(p_[:2], n, q, 0.2, 0.12, 0.1) if clearance(xy) > 0.25 and site_ok(xy, p_[2], skip=sk, line=ln)]
+                ok_ = [xy for xy, sk, ln in edge_spots(p_[:2], n, q, 0.2, 0.12, 0.1) if clearance(xy) > 0.25 and site_ok(xy, p_[2], skip=sk, line=ln, rad=0.06)]
                 if ok_ and abs(ok_[0][1] - river_y(ok_[0][0])) > 3.0 and all(np.linalg.norm(ok_[0] - o) > 1.0 for o in poles):
                     xy = ok_[0]
                     out.append(place("hydrant_sign", "street", np.r_[xy, p_[2]], -n, pid + " 소화전 표지"))
-                    out.append(place("hydrant_lid", "street", np.r_[p_[:2] + n * (q["w"] / 2 - 0.4) + d * 0.8, p_[2]], d, pid + " 길바닥 뚜껑(윗면 = 길)"))
+                    out.append(place("hydrant_lid", "street", np.r_[p_[:2] + n * max(q["w"] / 2 - 0.9, 0.0) + d * 0.8, p_[2]], d, pid + " 길바닥 뚜껑(윗면 = 길)"))
                     break
     # 쓰레기 집하장·자전거: 길가 넓은 곳
     gomi, bikes = [], []
@@ -1737,11 +1756,11 @@ def street_placements():
                 done_ = False
                 if len(gomi) < 6 and all(np.linalg.norm(p_[:2] - o) > 45 for o in gomi):
                     for xy, sk, ln, mg in c_g:
-                        if abs(xy[1] - river_y(xy[0])) > 3.5 and clearance(xy) > 0.9 and site_ok(xy, p_[2], skip=sk, margin=mg, line=ln):
+                        if abs(xy[1] - river_y(xy[0])) > 3.5 and clearance(xy) > 0.9 and site_ok(xy, p_[2], skip=sk, margin=mg, line=ln, rad=0.8):
                             gomi.append(xy); out.append(place("gomi_station", "street", np.r_[xy, p_[2]], -n, q["id"] + " 쓰레기 집하장")); done_ = True; break
                 if not done_ and len(bikes) < 8 and all(np.linalg.norm(p_[:2] - o) > 28 for o in bikes + gomi):
                     for xy, sk, ln, mg in c_b:
-                        if abs(xy[1] - river_y(xy[0])) > 3.5 and clearance(xy) > 0.5 and site_ok(xy, p_[2], skip=sk, margin=mg, line=ln) \
+                        if abs(xy[1] - river_y(xy[0])) > 3.5 and clearance(xy) > 0.5 and site_ok(xy, p_[2], skip=sk, margin=mg, line=ln, rad=0.3) \
                                 and site_ok(xy + d * 0.8, p_[2], skip=sk, margin=mg, line=ln) and site_ok(xy - d * 0.8, p_[2], skip=sk, margin=mg, line=ln):
                             bikes.append(xy); th = math.degrees(math.atan2(d[1], d[0]))
                             out.append(place("bicycle", "street", np.r_[xy, p_[2]], (math.sin(math.radians(th)), -math.cos(math.radians(th))), q["id"] + " 길가에 세운 자전거")); done_ = True; break
@@ -1754,7 +1773,7 @@ def street_placements():
         for end, nxt in ((pts[0], pts[1]), (pts[-1], pts[-2])):
             if np.min(np.linalg.norm(Kp - end[:2], axis=1)) > 3.5: continue
             d = (end[:2] - nxt[:2]); d = d / max(np.linalg.norm(d), 1e-9); n = np.array([-d[1], d[0]])
-            ok_ = [xy for xy, sk, ln in edge_spots(end[:2] - d * 2.5, n, q, 0.2, 0.12, 0.1) if clearance(xy) > 0.2 and site_ok(xy, end[2], skip=sk, line=ln)]
+            ok_ = [xy for xy, sk, ln in edge_spots(end[:2] - d * 2.5, n, q, 0.2, 0.12, 0.1) if clearance(xy) > 0.2 and site_ok(xy, end[2], skip=sk, line=ln, rad=0.06)]
             xy = ok_[0] if ok_ else None
             if xy is not None and all(np.linalg.norm(xy - o) > 10 for o in signs):
                 signs.append(xy); out.append(place("sign_tomare", "street", np.r_[xy, end[2]], -d, q["id"] + " 旧街道 앞 멈춤"))
@@ -1944,6 +1963,15 @@ def near_pt(pid, xy):
     t = path_near(pid, np.asarray(xy, float)); return path_at(pid, t)[0][:2]
 
 
+PROP_RAD = {"postbox_round": 0.25, "notice_kaitai": 0.12, "storage_shed": 0.5, "yatai_stall": 0.9, "busstop_shelter": 0.8, "busstop_bench": 0.3,
+            "vending_machine": 0.6, "umbrella_stand_lost": 0.2, "reception_table": 0.5, "kakigori_flag": 0.1, "board_kaitai": 0.1}
+
+
+def _segdist(xy, P_):
+    a_, b_ = P_[:-1], P_[1:]; ab = b_ - a_; L2 = np.maximum((ab ** 2).sum(1), 1e-9)
+    tt = np.clip(((xy - a_) * ab).sum(1) / L2, 0, 1); return float(np.min(np.linalg.norm(a_ + ab * tt[:, None] - xy, axis=1)))
+
+
 def placements():
     out = []
     # 버스 정류장(川沿いの道 / 旧街道): 후보 중 건물에서 가장 먼 길가
@@ -2029,6 +2057,21 @@ def placements():
     m, n, L, e = facade("T7", near_pt("PLAZA", np.array(B_BY["T7"]["poly"]).mean(0)))
     out.append(place("door_bell", "c6_07", np.r_[m - n * 0.05, B_BY["T7"]["z0"] + 2.1], n, "앞문 안쪽 위(문짝 열리면 닿는 자리). 霧屋 앞문 자리 확정 뒤 옮김"))
     out.append(place("kiriya_counter", "c3_09", np.r_[m - n * 2.0, B_BY["T7"]["z0"]], n, "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"))
+    # 측구 위 장면 소품은 측구 밖으로 밀어냄(가장 가까운 측구 중심선에서 멀어지는 쪽으로)
+    for it in out:
+        r_ = PROP_RAD.get(it["prop"])
+        if r_ is None: continue
+        xy = np.array(it["xyz_m"][:2], float)
+        for _k in range(40):
+            dd = drain_dist(xy)
+            if dd > r_: break
+            P_, half, _ = min(DRAINS, key=lambda D_: _segdist(xy, D_[0]) - D_[1])
+            a_, b_ = P_[:-1], P_[1:]; ab = b_ - a_; L2 = np.maximum((ab ** 2).sum(1), 1e-9)
+            tt = np.clip(((xy - a_) * ab).sum(1) / L2, 0, 1); C = a_ + ab * tt[:, None]; i = int(np.argmin(np.linalg.norm(C - xy, axis=1)))
+            nv = xy - C[i]; nv = nv / max(np.linalg.norm(nv), 1e-9)
+            xy = xy + nv * (r_ - dd + 0.02)
+        if not np.allclose(xy, it["xyz_m"][:2]):
+            z = it["xyz_m"][2]; it.update(place(it["prop"], it["scene"], np.r_[xy, z], (0, 0), it["note"] + " (측구 피해 옮김)"), yaw_ue=it["yaw_ue"])
     st, rows = street_placements(); out += st
     out.append(place("kiriya_ledger", "c5_03", np.r_[m - n * 2.0 - e * 0.5, B_BY["T7"]["z0"] + 0.96], n, "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"))
     return out
