@@ -80,10 +80,10 @@ python3 tools/ue/draw_interiors.py                 # 층별 평면 단면 시트
 
 ## 7. 남은 것
 
-- 걷기 검사 문제 68 → 29. 실내·학교 길은 0. 남은 건 땅속 길(SB_cellar·SC_ust·SC_tunnel·U3b·SB_kura 끝)과
+- 걷기 검사 문제 68 → 28. 실내·학교 길은 0. 남은 건 땅속 길(SB_cellar·SC_ust·SC_tunnel·U3b·SB_kura 끝)과
   비공식 지름길(INF·HID·ROJI·ROOF·M2_roof·R_roof·SC_climb·X4·L26)로, 실내 작업 전 main 에도 있던 것.
 - `SD_window`(펜스 틈 → 학교로 넘어 들어가기): 1F 창은 뒤뜰에서 3 m 넘게 높아 못 넘음 → 特別棟 반지하 **보일러실 띠창 한 칸**을 열어 둠
-  (창턱 6.55, 뒤뜰 땅 6.0, 안쪽 창 밑 작업대 → 바닥 5.6 → 中央階段). 설계 `tools/plan10/zone.py` 에서 바깥 `SD_window` + 실내 `SD_window_in` 으로 나눔.
+  (창턱 6.35 = 뒤뜰 땅 6.0 + 한 걸음, 안쪽 창 밑 작업대 → 바닥 5.6 → 中央階段). 설계 `tools/plan10/zone.py` 에서 바깥 `SD_window` + 실내 `SD_window_in` 으로 나눔.
   표에 높이를 적은 문(`doors` 의 5번째 값)이 "넘어 들어가는 창"이 됨.
 - 학교 띠창이 문(다리 입구) 위를 가로지르던 것: 문 자리에서 띠창·창턱·굽도리·층 띠를 끊음(구름다리① 본관 입구).
 - 구름다리①의 설계 길은 学校 도식 점(美術室 안)에서 시작 → 실내 걷기 길 `SCH_walk_bridge1`(replaces)로 대신 검사.
