@@ -29,6 +29,16 @@ public:
 	float WalkSpeed = 210.f, RunSpeed = 520.f;
 	float Bob = 0.f;
 	float ShakeAmt = 0.f;
+	// 턱오르기: 앞이 막혔고 위에 디딜 곳(0.5~1.25 m)이 있으면 손 짚고 올라감(사다리·높은 턱·길 이음매)
+	float MantleT = -1.f; FVector MantleFrom, MantleTo;
+	float BlockedT = 0.f;
+	bool TryMantle(const FVector& Dir);
+	// 1인칭 손(끝 장 기억 장면: 교복 소매 + 손이 문손잡이로 뻗음)
+	UPROPERTY() class UStaticMeshComponent* Sleeve = nullptr;
+	UPROPERTY() class UStaticMeshComponent* Cuff = nullptr;
+	UPROPERTY() class UStaticMeshComponent* Hand = nullptr;
+	float HandT = 0.f, HandTo = 0.f;
+	void ShowHand(bool bOn) { HandTo = bOn ? 1.f : 0.f; }
 
 	/** 지금 카메라로 한 장 찍어 렌더 타깃으로 돌려줌(끝 장면 현상에 씀). */
 	UTextureRenderTarget2D* TakePhoto(int32 W, int32 H);
