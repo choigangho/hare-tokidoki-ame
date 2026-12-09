@@ -1061,6 +1061,234 @@ def _(p):
             p.box(p.mat("P_card_edge", "#efe8d6"), -0.0455, 0.0455, -0.0275, 0.0275, 0, 0.0005, mats={"+z": m}, fit=("+z",))
 
 
+# ===================================================================== 동네 길 소품 묶음(전봇대·전선·커브미러·소화전·쓰레기 집하장·자전거·멈춤 표지)
+# 일본 특유라 직접 만듦(AGENTS.md). 자리는 street_placements() 가 길(lane)을 따라 자동으로 정함 → 배치표 scene "street".
+def stripes_tex(w=128, h=256, a="#e8c020", b="#1a1a1a", step=32):
+    im = Image.new("RGB", (w, h), a); d = ImageDraw.Draw(im)
+    for k in range(-h, w + h, step * 2): d.polygon([(k, h), (k + step, h), (k + step + h, 0), (k + h, 0)], fill=b)
+    return grime(im, 0.2, 5)
+
+
+def denchu(p, kind):
+    con = p.mat("P_pole_concrete", "#a9a79f", rough=0.85)
+    p.lathe(con, [(0.19, 0.0), (0.12, 10.0)], n=12)
+    p.lathe(p.mat("P_pole_guard", "#fff", rough=0.6, tex=stripes_tex()), [(0.2, 0.15), (0.195, 1.8)], n=12, cap0=False, cap1=False)
+    t = sign(128, 256, "#f2f0e8", [("あさぎり", 0.13, "#1a1a1a", 0.2, 0.5, False), ("幹", 0.2, "#1a1a1a", 0.45), ("12", 0.2, "#1a1a1a", 0.72)], border="#333")
+    p.box(p.mat("P_pole_plate", "#fff", rough=0.5, tex=t), -0.07, 0.07, -0.205, -0.19, 1.95, 2.25, fit=("-y",))
+    st = p.mat("P_pole_steel", "#7d8186", rough=0.5, metal=0.3)
+    for k, z in enumerate(np.arange(2.6, 8.6, 0.45)):                                   # 발판 볼트
+        r = 0.19 - 0.07 * z / 10; a = math.pi / 2 if k % 2 else -math.pi / 2
+        p.seg(st, (r * math.cos(a) * 0.9, r * math.sin(a) * 0.9, z), ((r + 0.18) * math.cos(a), (r + 0.18) * math.sin(a), z), 0.012, n=4)
+    p.box(st, -0.95, 0.95, -0.05, 0.05, 9.3, 9.4)                                         # 腕金
+    p.bar(st, (-0.6, 0, 9.3), (0, 0, 8.9), 0.04); p.bar(st, (0.6, 0, 9.3), (0, 0, 8.9), 0.04)
+    ins = p.mat("P_insulator", "#e8e6dc", rough=0.3)
+    for x in (-0.8, 0.0, 0.8):
+        with p.at(x, 0, 9.4): p.lathe(ins, [(0.03, 0.0), (0.05, 0.04), (0.035, 0.08), (0.045, 0.11), (0.02, 0.14)], n=8)
+    p.box(st, 0.1, 0.3, -0.04, 0.04, 6.45, 6.55)                                          # 통신선 걸이
+    if kind == "trans":
+        gray = p.mat("P_transformer", "#8f9598", rough=0.5, metal=0.3)
+        p.box(st, -0.05, 0.05, 0.12, 0.75, 7.0, 7.08)
+        for x in (-0.25, 0.25):
+            with p.at(x, 0.48, 7.08): p.lathe(gray, [(0.2, 0.0), (0.2, 0.75), (0.15, 0.82)], n=12)
+    if kind == "lamp":
+        p.seg(st, (0.12, 0, 5.2), (1.0, 0, 5.55), 0.025, n=6)
+        p.box(p.mat("P_lamp_head", "#d8d8d4", rough=0.4), 0.9, 1.3, -0.08, 0.08, 5.45, 5.58)
+        p.box(p.mat("P_lamp_led", "#fff8e8", emit="#fff0d0"), 0.93, 1.27, -0.06, 0.06, 5.44, 5.45)
+
+
+@prop("denchu", ["street"], why="콘크리트 전봇대(10 m, 腕金·애자·발판 볼트·노랑검정 보호대·지어낸 번호판). 腕金은 로컬 x(길과 직각).")
+def _(p): denchu(p, "plain")
+
+
+@prop("denchu_trans", ["street"], why="전봇대 + 주상 변압기 둘.")
+def _(p): denchu(p, "trans")
+
+
+@prop("denchu_lamp", ["street"], why="전봇대 + 가로등 팔(로컬 +x 쪽으로 1 m, 아래 발광).")
+def _(p): denchu(p, "lamp")
+
+
+@prop("curve_mirror", ["street"], why="커브미러(주황 기둥 2.8 m + 둥근 거울 Ø0.8). 거울 면이 앞(-y).")
+def _(p):
+    org = p.mat("P_mirror_orange", "#e0661c", rough=0.5)
+    p.cyl(org, 0, 0, 0.0, 2.85, 0.038, n=8)
+    with p.at(0, -0.06, 2.55, pitch=90 - 6):
+        p.lathe(org, [(0.42, -0.04), (0.42, 0.02)], n=20, cap0=True, cap1=False)
+        p.disc(p.mat("P_mirror_face", "#dfe4e8", rough=0.04, metal=0.9), 0, 0, 0.021, 0.4, n=20)
+    p.box(org, -0.04, 0.04, -0.08, 0.0, 2.5, 2.6)
+
+
+@prop("hydrant_sign", ["street"], why="「消火栓」 표지(빨간 판 + 기둥 2.8 m).")
+def _(p):
+    p.cyl(p.mat("P_sign_pole", "#9aa0a4", rough=0.5, metal=0.3), 0, 0.03, 0.0, 2.8, 0.03, n=8)
+    t = sign(160, 320, "#c81e1e", [("消火栓", 0.24, "#ffffff", 0.5, 0.5, True)], border="#ffffff", border_w=0.05)
+    p.plate(p.mat("P_hydrant_plate", "#fff", rough=0.4, tex=grime(t, 0.1, 7)), 0, 0, 2.0, 0.3, 0.6, t=0.008, back_mat=p.mat("P_sign_back", "#b8bcbf", metal=0.2, rough=0.5))
+
+
+@prop("hydrant_lid", ["street"], why="길바닥 소화전 뚜껑(노랑 칠, 「消火栓」). 윗면 원점.")
+def _(p):
+    im = Image.new("RGB", (256, 256), "#3a3a38"); d = ImageDraw.Draw(im)
+    d.ellipse([6, 6, 250, 250], fill="#d8b020"); d.ellipse([30, 30, 226, 226], fill="#5a5850")
+    d.text((128, 128), "消火栓", font=font(52), fill="#d8b020", anchor="mm")
+    p.lathe(p.mat("P_iron", "#3a3a38", rough=0.6, metal=0.2), [(0.3, -0.03), (0.3, 0.004)], n=20, cap0=False,
+            cap_mat=p.mat("P_hydrant_lid", "#fff", rough=0.6, tex=grime(im, 0.3, 8)))
+
+
+@prop("gomi_station", ["street"], why="쓰레기 집하장: 초록 까마귀 그물 + 안내판(지어낸 町内会 요일표). 1.6×1.0 m.")
+def _(p):
+    net = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); d = ImageDraw.Draw(net)
+    for k in range(0, 64, 8): d.line([(k, 0), (k, 64)], fill=(40, 110, 60, 255), width=2); d.line([(0, k), (64, k)], fill=(40, 110, 60, 255), width=2)
+    m = p.mat("P_crow_net", "#fff", rough=0.8, tex=net, mask=True)
+    with p.at(0.2, 0.1, 0.0, yaw=8):
+        p.face(m, (-0.8, -0.5, 0.02), (1, 0, 0), (0, 1, 0), 1.6, 1.0, tile=0.15)
+        p.box(p.mat("P_net_weight", "#2f6a3a"), -0.8, 0.8, -0.52, -0.48, 0.0, 0.03)
+    t = sign(300, 400, "#ffffff", [("ごみ集積所", 0.1, "#1f6a30", 0.1), ("燃えるごみ  月・木", 0.07, "#222", 0.32), ("資源ごみ  水", 0.07, "#222", 0.44),
+                                   ("不燃ごみ  第2土", 0.07, "#222", 0.56), ("朝8時30分までに", 0.07, "#c02020", 0.72), ("朝霧町内会", 0.07, "#222", 0.88)], border="#1f6a30")
+    p.plate(p.mat("P_gomi_sign", "#fff", rough=0.5, tex=grime(t, 0.15, 9)), -0.6, 0.55, 0.7, 0.36, 0.48, t=0.01, back_mat=p.mat("P_sign_back", "#b8bcbf", metal=0.2, rough=0.5))
+    p.cbox(p.mat("P_stake", "#8c7a60", rough=0.9), -0.6, 0.57, 0.0, 0.04, 0.04, 1.2)
+
+
+@prop("bicycle", ["street"], why="동네 자전거(앞 바구니 장보기 자전거, 세워 둠). 길이 방향 = 로컬 x.")
+def _(p):
+    fr = p.mat("P_bike_frame", "#b8c4c8", rough=0.4, metal=0.3); tire = p.mat("P_tire", "#1c1c1c", rough=0.8)
+    st = p.mat("P_chrome", "#b9bcbf", rough=0.3, metal=0.4)
+    for cx in (-0.55, 0.55):
+        pts = [(cx + 0.33 * math.cos(a), 0, 0.33 + 0.33 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+        for a, b in zip(pts, pts[1:]): p.seg(tire, a, b, 0.018, n=4, caps=False)
+        for a in np.linspace(0, math.pi, 5)[:-1]:
+            p.seg(st, (cx + 0.31 * math.cos(a), 0, 0.33 + 0.31 * math.sin(a)), (cx - 0.31 * math.cos(a), 0, 0.33 - 0.31 * math.sin(a)), 0.003, n=3, caps=False)
+    bb, seat, head = (-0.08, 0, 0.3), (-0.18, 0, 0.82), (0.4, 0, 0.85)
+    for a, b in ((bb, seat), (bb, (0.38, 0, 0.6)), ((-0.55, 0, 0.33), bb), ((-0.55, 0, 0.33), (-0.16, 0, 0.75)), ((0.55, 0, 0.33), head)):
+        p.seg(fr, a, b, 0.018, n=6)
+    p.box(p.mat("P_saddle", "#2a2220", rough=0.7), -0.3, -0.06, -0.07, 0.07, 0.83, 0.88)
+    p.seg(st, head, (0.32, 0, 1.0), 0.015, n=6); p.seg(st, (0.32, -0.28, 1.0), (0.32, 0.28, 1.0), 0.013, n=6)
+    for y in (-0.28, 0.28): p.seg(p.mat("P_grip", "#2a2a2a"), (0.32, y, 1.0), (0.26, y * 1.05, 1.0), 0.017, n=6)
+    bk = p.mat("P_basket", "#a8acae", rough=0.4, metal=0.4)
+    p.box(bk, 0.5, 0.82, -0.17, 0.17, 0.75, 0.77)
+    for (x0, x1, y0, y1) in ((0.5, 0.82, -0.17, -0.16), (0.5, 0.82, 0.16, 0.17), (0.81, 0.82, -0.17, 0.17), (0.5, 0.51, -0.17, 0.17)):
+        p.box(bk, x0, x1, y0, y1, 0.77, 0.98)
+    p.box(p.mat("P_rack", "#3a3a3a", metal=0.3), -0.75, -0.3, -0.1, 0.1, 0.72, 0.74)
+    p.box(p.mat("P_fender", "#b8c4c8", metal=0.3), -0.85, -0.35, -0.04, 0.04, 0.66, 0.68)
+    p.seg(st, (-0.1, 0.03, 0.3), (-0.25, 0.12, 0.0), 0.008, n=4)                         # 받침대
+
+
+@prop("sign_tomare", ["street"], why="「止まれ」 표지(빨간 역삼각형 한 변 0.8 m, 기둥 2.2 m).")
+def _(p):
+    p.cyl(p.mat("P_sign_pole", "#9aa0a4", rough=0.5, metal=0.3), 0, 0.03, 0.0, 2.6, 0.03, n=8)
+    im = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.polygon([(8, 20), (248, 20), (128, 236)], fill="#ffffff"); d.polygon([(26, 30), (230, 30), (128, 214)], fill="#c81e1e")
+    d.text((128, 82), "止まれ", font=font(46), fill="#ffffff", anchor="mm")
+    p.plate(p.mat("P_tomare", "#fff", rough=0.4, tex=grime(im, 0.08, 10), mask=True), 0, 0, 1.85, 0.8, 0.8)
+    p.plate(p.mat("P_tomare_back", "#b8bcbf", metal=0.2, rough=0.5), 0, 0.012, 2.3, 0.2, 0.3)
+
+
+def street_placements():
+    """길(lane) 따라 전봇대·커브미러·소화전·집하장·자전거·멈춤 표지 자리. 결정적."""
+    B = np.array(WORLD["boundary"], float)
+
+    def inside_play(xy):
+        x, y = xy; ins = False
+        for i in range(len(B)):
+            a, b = B[i], B[(i + 1) % len(B)]
+            if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]: ins = not ins
+        return ins
+
+    out, poles, kept = [], [], []
+    lanes = [q for q in WORLD["paths"] if q["kind"] in ("lane", "shop")]
+    rr = np.random.default_rng(2026)
+    for q in lanes:
+        pts = np.array(q["pts"], float); seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1); L = seg.sum()
+        if L < 20: continue
+        s, k, side = 8.0 + rr.uniform(0, 6), 0, 1
+        row = []
+        while s < L - 4:
+            p_, d = path_at(q["id"], s / L); best = None
+            for sg in (side, -side):
+                n = np.array([-d[1], d[0]]) * sg; xy = p_[:2] + n * (q["w"] / 2 + 0.22)
+                c = clearance(xy)
+                if c > 0.25 and inside_play(xy) and abs(xy[1] - river_y(xy[0])) > 3.0 and all(np.linalg.norm(xy - o) > 14 for o in poles):
+                    best = (xy, n); break
+            if best:
+                xy, n = best; th = math.degrees(math.atan2(-n[1], -n[0]))          # 로컬 +x(가로등 팔) = 길 가운데 쪽
+                kind = ("denchu_trans" if len(poles) % 4 == 2 else "denchu_lamp" if len(poles) % 3 == 0 else "denchu")
+                face = (math.sin(math.radians(th)), -math.cos(math.radians(th)))
+                out.append(place(kind, "street", np.r_[xy, p_[2]], face, "%s 전봇대(전선은 SM_P_street_wires)" % q["id"]))
+                poles.append(xy); row.append((np.r_[xy, p_[2]], th)); k += 1; side = -side if rr.random() < 0.25 else side
+            s += rr.uniform(24, 32)
+        kept.append(row)
+    # 커브미러: 길 꺾임 35° 이상(폭 1.8 m↑), 바깥쪽
+    mirrors = []
+    for q in lanes:
+        pts = np.array(q["pts"], float)
+        if q["w"] < 1.8: continue
+        for i in range(1, len(pts) - 1):
+            a = pts[i, :2] - pts[i - 1, :2]; b = pts[i + 1, :2] - pts[i, :2]
+            if np.linalg.norm(a) < 1e-6 or np.linalg.norm(b) < 1e-6: continue
+            a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+            ang = math.degrees(math.acos(np.clip(np.dot(a, b), -1, 1)))
+            if ang < 35: continue
+            bis = b - a; bis = bis / max(np.linalg.norm(bis), 1e-9)             # 안쪽 방향
+            xy = pts[i, :2] - bis * (q["w"] / 2 + 0.3)
+            if clearance(xy) > 0.3 and inside_play(xy) and all(np.linalg.norm(xy - o) > 8 for o in mirrors):
+                mirrors.append(xy); out.append(place("curve_mirror", "street", np.r_[xy, pts[i, 2]], bis, "%s 꺾임 %.0f°" % (q["id"], ang)))
+    # 소화전(표지 + 뚜껑): 큰 길 따라 약 90 m
+    for pid in ("K", "LC", "L12", "L17", "S6L"):
+        q = P_BY[pid]; pts = np.array(q["pts"], float); L = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1).sum()
+        for s in np.arange(30, L - 10, 90):
+            p_, d = path_at(pid, s / L)
+            for sg in (1, -1):
+                n = np.array([-d[1], d[0]]) * sg; xy = p_[:2] + n * (q["w"] / 2 + 0.2)
+                if clearance(xy) > 0.25 and inside_play(xy) and abs(xy[1] - river_y(xy[0])) > 3.0 and all(np.linalg.norm(xy - o) > 1.0 for o in poles):
+                    out.append(place("hydrant_sign", "street", np.r_[xy, p_[2]], -n, pid + " 소화전 표지"))
+                    out.append(place("hydrant_lid", "street", np.r_[p_[:2] + n * (q["w"] / 2 - 0.4) + d * 0.8, p_[2]], d, pid + " 길바닥 뚜껑(윗면 = 길)"))
+                    break
+    # 쓰레기 집하장·자전거: 길가 넓은 곳
+    gomi, bikes = [], []
+    for q in lanes:
+        pts = np.array(q["pts"], float); L = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1).sum()
+        for s in np.arange(15, L - 5, 6.0):
+            p_, d = path_at(q["id"], s / L)
+            for sg in (1, -1):
+                n = np.array([-d[1], d[0]]) * sg; xy = p_[:2] + n * (q["w"] / 2 + 0.7)
+                if not inside_play(xy) or abs(xy[1] - river_y(xy[0])) < 3.5 or clearance(xy) < 0.9: continue
+                if any(np.linalg.norm(xy - o) < 2.5 for o in poles): continue
+                if len(gomi) < 6 and all(np.linalg.norm(xy - o) > 45 for o in gomi):
+                    gomi.append(xy); out.append(place("gomi_station", "street", np.r_[xy, p_[2]], -n, q["id"] + " 쓰레기 집하장")); break
+                if len(bikes) < 8 and all(np.linalg.norm(xy - o) > 28 for o in bikes + gomi):
+                    bikes.append(xy); th = math.degrees(math.atan2(d[1], d[0]))
+                    out.append(place("bicycle", "street", np.r_[xy - n * 0.2, p_[2]], (math.sin(math.radians(th)), -math.cos(math.radians(th))), q["id"] + " 길가에 세운 자전거")); break
+    # 止まれ: 골목(폭 1.6 m↑) 끝이 旧街道(K)에 닿는 곳 하나씩(10 m 안 겹침 없음)
+    Kp = np.array(P_BY["K"]["pts"])[:, :2]; signs = []
+    for q in lanes:
+        if q["id"] in ("K", "SHOP"): continue
+        pts = np.array(q["pts"], float)
+        for end, nxt in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+            if np.min(np.linalg.norm(Kp - end[:2], axis=1)) > 3.5: continue
+            d = (end[:2] - nxt[:2]); d = d / max(np.linalg.norm(d), 1e-9); n = np.array([-d[1], d[0]])
+            xy = end[:2] - d * 2.5 + n * (q["w"] / 2 + 0.2)
+            if clearance(xy) > 0.2 and inside_play(xy) and all(np.linalg.norm(xy - o) > 10 for o in signs):
+                signs.append(xy); out.append(place("sign_tomare", "street", np.r_[xy, end[2]], -d, q["id"] + " 旧街道 앞 멈춤"))
+    return out, kept
+
+
+def street_wires(rows):
+    """전봇대 줄마다 이웃 전봇대끼리 전선(고압 셋 + 통신 하나, 처짐). 지도 좌표 그대로(원점 = 지도 원점)."""
+    p = Prop("SM_P_street_wires")
+    hv = p.mat("P_wire_hv", "#2a2a2a", rough=0.6); tel = p.mat("P_wire_tel", "#151515", rough=0.7)
+    for row in rows:
+        for (a, ta), (b, tb) in zip(row, row[1:]):
+            if np.linalg.norm(a[:2] - b[:2]) > 42: continue
+            for (lx, lz, mat, r, sag) in ((-0.8, 9.52, hv, 0.009, 0.35), (0.0, 9.52, hv, 0.009, 0.35), (0.8, 9.52, hv, 0.009, 0.35), (0.2, 6.5, tel, 0.02, 0.5)):
+                pa = a + np.array([lx * math.cos(math.radians(ta)), lx * math.sin(math.radians(ta)), lz])
+                pb = b + np.array([lx * math.cos(math.radians(tb)), lx * math.sin(math.radians(tb)), lz])
+                prev = None
+                for t in np.linspace(0, 1, 9):
+                    q = pa + (pb - pa) * t; q = q - np.array([0, 0, sag * 4 * t * (1 - t)])
+                    if prev is not None: p.seg(mat, prev, q, r, n=4, caps=False)
+                    prev = q
+    return p
+
+
 # ===================================================================== 방 기준 배치(실내 세트)
 # 방 좌표(m): 원점 = 방 바닥 가운데, +y = 창 쪽 벽(방공호는 안쪽 끝 벽), x = 창을 보고 섰을 때 오른쪽.
 # yaw = 소품 앞면이 보는 방향을 위에서 반시계로 돌린 각(0 = 앞면이 -y, 90 = +x, 180 = +y, -90 = -x).
@@ -1281,6 +1509,8 @@ def placements():
     m, n, L, e = facade("T7", near_pt("PLAZA", np.array(B_BY["T7"]["poly"]).mean(0)))
     out.append(place("door_bell", "c6_07", np.r_[m - n * 0.05, B_BY["T7"]["z0"] + 2.1], n, "앞문 안쪽 위(문짝 열리면 닿는 자리). 霧屋 앞문 자리 확정 뒤 옮김"))
     out.append(place("kiriya_counter", "c3_09", np.r_[m - n * 2.0, B_BY["T7"]["z0"]], n, "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"))
+    st, rows = street_placements(); out += st
+    globals()["STREET_ROWS"] = rows
     out.append(place("kiriya_ledger", "c5_03", np.r_[m - n * 2.0 - e * 0.5, B_BY["T7"]["z0"] + 0.96], n, "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"))
     return out
 
@@ -1395,6 +1625,11 @@ def main():
                  "ue_cm = 언리얼 위치(cm), yaw_ue = 소품 앞면(로컬 -y = 언리얼 +Y)이 향하는 yaw. year: 2026/2036 장면에 따라 켜고 끔.",
                props=info, place=placements(),
                rooms={k: dict(v, items=[dict(prop=a, x=b, y=c, z=d, yaw=e, note=f) for (a, b, c, d, e, f) in v["items"]]) for k, v in ROOMS.items()})
+    w = street_wires(STREET_ROWS); nb = w.write_glb(os.path.join(OUT, "SM_P_street_wires.glb"))
+    man["props"]["street_wires"] = dict(file="assets/props_v10/SM_P_street_wires.glb", tris=int(w.tris()), kb=round(nb / 1024, 1), size_m=[0, 0, 0],
+                                        scenes=["street"], fab=None, why="전봇대 사이 전선(지도 좌표 그대로 — 원점 [0,0,0]·yaw 0 에 하나만 놓음). 전봇대를 옮기면 다시 만들 것.", note="")
+    man["place"].append(place("street_wires", "street", [0.0, 0.0, 0.0], (0, -1), "지도 원점에 하나(땅 높이 맞춤 안 함)"))
+    print("street_wires tris", w.tris())
     bad = [i["prop"] for r in man["rooms"].values() for i in r["items"] if i["prop"] not in info]
     assert not bad, bad
     json.dump(man, open(os.path.join(OUT, "props_v10.json"), "w"), ensure_ascii=False, indent=1)

@@ -1287,6 +1287,166 @@
    "fab": null,
    "why": "약속 카드 셋(명함 크기, 부채꼴). 글은 화면 글로.",
    "note": ""
+  },
+  "denchu": {
+   "file": "assets/props_v10/SM_P_denchu.glb",
+   "tris": 596,
+   "kb": 63.7,
+   "size_m": [
+    1.9,
+    0.7,
+    10.0
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "콘크리트 전봇대(10 m, 腕金·애자·발판 볼트·노랑검정 보호대·지어낸 번호판). 腕金은 로컬 x(길과 직각).",
+   "note": ""
+  },
+  "denchu_trans": {
+   "file": "assets/props_v10/SM_P_denchu_trans.glb",
+   "tris": 752,
+   "kb": 74.6,
+   "size_m": [
+    1.9,
+    1.102,
+    10.0
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "전봇대 + 주상 변압기 둘.",
+   "note": ""
+  },
+  "denchu_lamp": {
+   "file": "assets/props_v10/SM_P_denchu_lamp.glb",
+   "tris": 644,
+   "kb": 70.1,
+   "size_m": [
+    2.25,
+    0.7,
+    10.0
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "전봇대 + 가로등 팔(로컬 +x 쪽으로 1 m, 아래 발광).",
+   "note": ""
+  },
+  "curve_mirror": {
+   "file": "assets/props_v10/SM_P_curve_mirror.glb",
+   "tris": 124,
+   "kb": 11.9,
+   "size_m": [
+    0.84,
+    0.162,
+    2.97
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "커브미러(주황 기둥 2.8 m + 둥근 거울 Ø0.8). 거울 면이 앞(-y).",
+   "note": ""
+  },
+  "hydrant_sign": {
+   "file": "assets/props_v10/SM_P_hydrant_sign.glb",
+   "tris": 44,
+   "kb": 23.8,
+   "size_m": [
+    0.3,
+    0.06,
+    2.8
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "「消火栓」 표지(빨간 판 + 기둥 2.8 m).",
+   "note": ""
+  },
+  "hydrant_lid": {
+   "file": "assets/props_v10/SM_P_hydrant_lid.glb",
+   "tris": 60,
+   "kb": 26.3,
+   "size_m": [
+    0.6,
+    0.6,
+    0.034
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "길바닥 소화전 뚜껑(노랑 칠, 「消火栓」). 윗면 원점.",
+   "note": ""
+  },
+  "gomi_station": {
+   "file": "assets/props_v10/SM_P_gomi_station.glb",
+   "tris": 38,
+   "kb": 75.7,
+   "size_m": [
+    1.845,
+    1.233,
+    1.2
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "쓰레기 집하장: 초록 까마귀 그물 + 안내판(지어낸 町内会 요일표). 1.6×1.0 m.",
+   "note": ""
+  },
+  "bicycle": {
+   "file": "assets/props_v10/SM_P_bicycle.glb",
+   "tris": 632,
+   "kb": 51.6,
+   "size_m": [
+    1.795,
+    0.617,
+    1.035
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "동네 자전거(앞 바구니 장보기 자전거, 세워 둠). 길이 방향 = 로컬 x.",
+   "note": ""
+  },
+  "sign_tomare": {
+   "file": "assets/props_v10/SM_P_sign_tomare.glb",
+   "tris": 36,
+   "kb": 23.6,
+   "size_m": [
+    0.8,
+    0.06,
+    2.65
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "「止まれ」 표지(빨간 역삼각형 한 변 0.8 m, 기둥 2.2 m).",
+   "note": ""
+  },
+  "street_wires": {
+   "file": "assets/props_v10/SM_P_street_wires.glb",
+   "tris": 4608,
+   "kb": 236.3,
+   "size_m": [
+    0,
+    0,
+    0
+   ],
+   "scenes": [
+    "street"
+   ],
+   "fab": null,
+   "why": "전봇대 사이 전선(지도 좌표 그대로 — 원점 [0,0,0]·yaw 0 에 하나만 놓음). 전봇대를 옮기면 다시 만들 것.",
+   "note": ""
   }
  },
  "place": [
@@ -1851,6 +2011,966 @@
    "note": "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"
   },
   {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    10583.7,
+    -17066.5,
+    2600.0
+   ],
+   "yaw_ue": 118.7,
+   "xyz_m": [
+    105.84,
+    170.66,
+    26.0
+   ],
+   "note": "L26 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    13176.8,
+    -16777.3,
+    2600.0
+   ],
+   "yaw_ue": -81.5,
+   "xyz_m": [
+    131.77,
+    167.77,
+    26.0
+   ],
+   "note": "L26 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    15703.9,
+    -17616.0,
+    2600.0
+   ],
+   "yaw_ue": 71.2,
+   "xyz_m": [
+    157.04,
+    176.16,
+    26.0
+   ],
+   "note": "L26 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    18833.8,
+    -17352.0,
+    2600.0
+   ],
+   "yaw_ue": 97.8,
+   "xyz_m": [
+    188.34,
+    173.52,
+    26.0
+   ],
+   "note": "L26 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    10727.1,
+    -15517.2,
+    2200.0
+   ],
+   "yaw_ue": -55.4,
+   "xyz_m": [
+    107.27,
+    155.17,
+    22.0
+   ],
+   "note": "L22 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    13856.8,
+    -15352.5,
+    2200.0
+   ],
+   "yaw_ue": -76.7,
+   "xyz_m": [
+    138.57,
+    153.52,
+    22.0
+   ],
+   "note": "L22 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    16601.8,
+    -16472.7,
+    2200.0
+   ],
+   "yaw_ue": -123.2,
+   "xyz_m": [
+    166.02,
+    164.73,
+    22.0
+   ],
+   "note": "L22 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    19230.0,
+    -15585.4,
+    2200.0
+   ],
+   "yaw_ue": 124.6,
+   "xyz_m": [
+    192.3,
+    155.85,
+    22.0
+   ],
+   "note": "L22 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    11252.3,
+    -14060.0,
+    1700.0
+   ],
+   "yaw_ue": 98.3,
+   "xyz_m": [
+    112.52,
+    140.6,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    13642.1,
+    -13967.0,
+    1700.0
+   ],
+   "yaw_ue": -46.8,
+   "xyz_m": [
+    136.42,
+    139.67,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    16366.3,
+    -14146.3,
+    1700.0
+   ],
+   "yaw_ue": -135.2,
+   "xyz_m": [
+    163.66,
+    141.46,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    18419.8,
+    -14072.6,
+    1700.0
+   ],
+   "yaw_ue": 54.2,
+   "xyz_m": [
+    184.2,
+    140.73,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    20637.8,
+    -13208.8,
+    1700.0
+   ],
+   "yaw_ue": 85.8,
+   "xyz_m": [
+    206.38,
+    132.09,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    23091.4,
+    -13742.3,
+    1700.0
+   ],
+   "yaw_ue": -51.7,
+   "xyz_m": [
+    230.91,
+    137.42,
+    17.0
+   ],
+   "note": "L17 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    12142.3,
+    -12405.8,
+    1200.0
+   ],
+   "yaw_ue": -100.0,
+   "xyz_m": [
+    121.42,
+    124.06,
+    12.0
+   ],
+   "note": "L12 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    14851.1,
+    -12222.2,
+    1200.0
+   ],
+   "yaw_ue": -79.4,
+   "xyz_m": [
+    148.51,
+    122.22,
+    12.0
+   ],
+   "note": "L12 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    17869.5,
+    -12039.5,
+    1200.0
+   ],
+   "yaw_ue": -84.7,
+   "xyz_m": [
+    178.69,
+    120.4,
+    12.0
+   ],
+   "note": "L12 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    20502.4,
+    -11621.1,
+    1200.0
+   ],
+   "yaw_ue": -96.1,
+   "xyz_m": [
+    205.02,
+    116.21,
+    12.0
+   ],
+   "note": "L12 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    23159.9,
+    -12207.2,
+    1200.0
+   ],
+   "yaw_ue": 108.8,
+   "xyz_m": [
+    231.6,
+    122.07,
+    12.0
+   ],
+   "note": "L12 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    15662.3,
+    -10851.3,
+    600.0
+   ],
+   "yaw_ue": 96.8,
+   "xyz_m": [
+    156.62,
+    108.51,
+    6.0
+   ],
+   "note": "L6 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    17680.8,
+    -9473.8,
+    150.0
+   ],
+   "yaw_ue": 97.4,
+   "xyz_m": [
+    176.81,
+    94.74,
+    1.5
+   ],
+   "note": "LC 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    12588.3,
+    -8436.8,
+    200.0
+   ],
+   "yaw_ue": 95.0,
+   "xyz_m": [
+    125.88,
+    84.37,
+    2.0
+   ],
+   "note": "K 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    15269.6,
+    -7731.0,
+    200.0
+   ],
+   "yaw_ue": -84.1,
+   "xyz_m": [
+    152.7,
+    77.31,
+    2.0
+   ],
+   "note": "K 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    18033.7,
+    -7451.9,
+    200.0
+   ],
+   "yaw_ue": -84.7,
+   "xyz_m": [
+    180.34,
+    74.52,
+    2.0
+   ],
+   "note": "K 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_lamp",
+   "scene": "street",
+   "ue_cm": [
+    20893.9,
+    -7227.0,
+    200.0
+   ],
+   "yaw_ue": -86.6,
+   "xyz_m": [
+    208.94,
+    72.27,
+    2.0
+   ],
+   "note": "K 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu",
+   "scene": "street",
+   "ue_cm": [
+    22680.9,
+    -9694.9,
+    317.8
+   ],
+   "yaw_ue": 66.9,
+   "xyz_m": [
+    226.81,
+    96.95,
+    3.18
+   ],
+   "note": "SHOP 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "denchu_trans",
+   "scene": "street",
+   "ue_cm": [
+    9582.3,
+    -20500.5,
+    3100.0
+   ],
+   "yaw_ue": 79.4,
+   "xyz_m": [
+    95.82,
+    205.0,
+    31.0
+   ],
+   "note": "UK 전봇대(전선은 SM_P_street_wires)"
+  },
+  {
+   "prop": "curve_mirror",
+   "scene": "street",
+   "ue_cm": [
+    16783.4,
+    -16854.8,
+    2200.0
+   ],
+   "yaw_ue": -8.0,
+   "xyz_m": [
+    167.83,
+    168.55,
+    22.0
+   ],
+   "note": "L22 꺾임 50°"
+  },
+  {
+   "prop": "curve_mirror",
+   "scene": "street",
+   "ue_cm": [
+    16802.7,
+    -14736.0,
+    1700.0
+   ],
+   "yaw_ue": 1.2,
+   "xyz_m": [
+    168.03,
+    147.36,
+    17.0
+   ],
+   "note": "L17 꺾임 56°"
+  },
+  {
+   "prop": "curve_mirror",
+   "scene": "street",
+   "ue_cm": [
+    18568.4,
+    -14178.1,
+    1700.0
+   ],
+   "yaw_ue": -14.1,
+   "xyz_m": [
+    185.68,
+    141.78,
+    17.0
+   ],
+   "note": "L17 꺾임 43°"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    14410.0,
+    -8263.1,
+    200.0
+   ],
+   "yaw_ue": 5.7,
+   "xyz_m": [
+    144.1,
+    82.63,
+    2.0
+   ],
+   "note": "K 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    14483.6,
+    -8195.4,
+    200.0
+   ],
+   "yaw_ue": -84.3,
+   "xyz_m": [
+    144.84,
+    81.95,
+    2.0
+   ],
+   "note": "K 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    14200.1,
+    -9934.2,
+    150.0
+   ],
+   "yaw_ue": 7.4,
+   "xyz_m": [
+    142.0,
+    99.34,
+    1.5
+   ],
+   "note": "LC 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    14271.7,
+    -9864.4,
+    150.0
+   ],
+   "yaw_ue": -82.6,
+   "xyz_m": [
+    142.72,
+    98.64,
+    1.5
+   ],
+   "note": "LC 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    13760.9,
+    -12791.2,
+    1200.0
+   ],
+   "yaw_ue": 21.8,
+   "xyz_m": [
+    137.61,
+    127.91,
+    12.0
+   ],
+   "note": "L12 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    13812.9,
+    -12705.8,
+    1200.0
+   ],
+   "yaw_ue": -68.2,
+   "xyz_m": [
+    138.13,
+    127.06,
+    12.0
+   ],
+   "note": "L12 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    22332.1,
+    -12235.0,
+    1200.0
+   ],
+   "yaw_ue": -4.6,
+   "xyz_m": [
+    223.32,
+    122.35,
+    12.0
+   ],
+   "note": "L12 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    22416.6,
+    -12181.6,
+    1200.0
+   ],
+   "yaw_ue": -94.6,
+   "xyz_m": [
+    224.17,
+    121.82,
+    12.0
+   ],
+   "note": "L12 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    13100.9,
+    -14600.2,
+    1700.0
+   ],
+   "yaw_ue": 9.5,
+   "xyz_m": [
+    131.01,
+    146.0,
+    17.0
+   ],
+   "note": "L17 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    13169.9,
+    -14527.8,
+    1700.0
+   ],
+   "yaw_ue": -80.5,
+   "xyz_m": [
+    131.7,
+    145.28,
+    17.0
+   ],
+   "note": "L17 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    20623.1,
+    -12965.0,
+    1700.0
+   ],
+   "yaw_ue": 175.8,
+   "xyz_m": [
+    206.23,
+    129.65,
+    17.0
+   ],
+   "note": "L17 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    20698.5,
+    -13030.7,
+    1700.0
+   ],
+   "yaw_ue": -94.2,
+   "xyz_m": [
+    206.99,
+    130.31,
+    17.0
+   ],
+   "note": "L17 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "hydrant_sign",
+   "scene": "street",
+   "ue_cm": [
+    17000.9,
+    -6733.9,
+    600.0
+   ],
+   "yaw_ue": 3.8,
+   "xyz_m": [
+    170.01,
+    67.34,
+    6.0
+   ],
+   "note": "S6L 소화전 표지"
+  },
+  {
+   "prop": "hydrant_lid",
+   "scene": "street",
+   "ue_cm": [
+    17076.7,
+    -6668.7,
+    600.0
+   ],
+   "yaw_ue": -86.2,
+   "xyz_m": [
+    170.77,
+    66.69,
+    6.0
+   ],
+   "note": "S6L 길바닥 뚜껑(윗면 = 길)"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    11123.6,
+    -16877.7,
+    2600.0
+   ],
+   "yaw_ue": 19.3,
+   "xyz_m": [
+    111.24,
+    168.78,
+    26.0
+   ],
+   "note": "L26 쓰레기 집하장"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    14005.3,
+    -16788.5,
+    2600.0
+   ],
+   "yaw_ue": 1.5,
+   "xyz_m": [
+    140.05,
+    167.88,
+    26.0
+   ],
+   "note": "L26 길가에 세운 자전거"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    16828.3,
+    -17408.9,
+    2600.0
+   ],
+   "yaw_ue": -169.2,
+   "xyz_m": [
+    168.28,
+    174.09,
+    26.0
+   ],
+   "note": "L26 쓰레기 집하장"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    19941.1,
+    -15162.6,
+    2200.0
+   ],
+   "yaw_ue": 2.7,
+   "xyz_m": [
+    199.41,
+    151.63,
+    22.0
+   ],
+   "note": "L22 길가에 세운 자전거"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    12425.0,
+    -13962.4,
+    1700.0
+   ],
+   "yaw_ue": -39.2,
+   "xyz_m": [
+    124.25,
+    139.62,
+    17.0
+   ],
+   "note": "L17 길가에 세운 자전거"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    15518.6,
+    -13491.2,
+    1700.0
+   ],
+   "yaw_ue": -18.3,
+   "xyz_m": [
+    155.19,
+    134.91,
+    17.0
+   ],
+   "note": "L17 길가에 세운 자전거"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    20310.4,
+    -13236.7,
+    1700.0
+   ],
+   "yaw_ue": -1.5,
+   "xyz_m": [
+    203.1,
+    132.37,
+    17.0
+   ],
+   "note": "L17 쓰레기 집하장"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    13484.4,
+    -12948.5,
+    1200.0
+   ],
+   "yaw_ue": 17.4,
+   "xyz_m": [
+    134.84,
+    129.48,
+    12.0
+   ],
+   "note": "L12 쓰레기 집하장"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    16800.2,
+    -10743.9,
+    600.0
+   ],
+   "yaw_ue": 6.7,
+   "xyz_m": [
+    168.0,
+    107.44,
+    6.0
+   ],
+   "note": "L6 길가에 세운 자전거"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    19258.4,
+    -9316.8,
+    150.0
+   ],
+   "yaw_ue": 6.1,
+   "xyz_m": [
+    192.58,
+    93.17,
+    1.5
+   ],
+   "note": "LC 길가에 세운 자전거"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    12918.3,
+    -8456.4,
+    200.0
+   ],
+   "yaw_ue": 5.0,
+   "xyz_m": [
+    129.18,
+    84.56,
+    2.0
+   ],
+   "note": "K 쓰레기 집하장"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    15854.6,
+    -7642.4,
+    200.0
+   ],
+   "yaw_ue": 5.9,
+   "xyz_m": [
+    158.55,
+    76.42,
+    2.0
+   ],
+   "note": "K 길가에 세운 자전거"
+  },
+  {
+   "prop": "gomi_station",
+   "scene": "street",
+   "ue_cm": [
+    17645.1,
+    -7441.0,
+    200.0
+   ],
+   "yaw_ue": -174.5,
+   "xyz_m": [
+    176.45,
+    74.41,
+    2.0
+   ],
+   "note": "K 쓰레기 집하장"
+  },
+  {
+   "prop": "bicycle",
+   "scene": "street",
+   "ue_cm": [
+    21245.7,
+    -7178.7,
+    200.0
+   ],
+   "yaw_ue": 3.2,
+   "xyz_m": [
+    212.46,
+    71.79,
+    2.0
+   ],
+   "note": "K 길가에 세운 자전거"
+  },
+  {
+   "prop": "sign_tomare",
+   "scene": "street",
+   "ue_cm": [
+    14600.0,
+    -8023.0,
+    200.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    146.0,
+    80.23,
+    2.0
+   ],
+   "note": "TK 旧街道 앞 멈춤"
+  },
+  {
+   "prop": "sign_tomare",
+   "scene": "street",
+   "ue_cm": [
+    20720.0,
+    -7524.0,
+    200.0
+   ],
+   "yaw_ue": 180.0,
+   "xyz_m": [
+    207.2,
+    75.24,
+    2.0
+   ],
+   "note": "GK 旧街道 앞 멈춤"
+  },
+  {
    "prop": "kiriya_ledger",
    "scene": "c5_03",
    "ue_cm": [
@@ -1865,6 +2985,22 @@
     -0.24
    ],
    "note": "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"
+  },
+  {
+   "prop": "street_wires",
+   "scene": "street",
+   "ue_cm": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw_ue": 0.0,
+   "xyz_m": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "note": "지도 원점에 하나(땅 높이 맞춤 안 함)"
   }
  ],
  "rooms": {
