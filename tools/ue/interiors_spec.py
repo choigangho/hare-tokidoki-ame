@@ -242,9 +242,10 @@ tw += [dict(lv=0, a=[186.0, YW], b=[226.0, YW], mat="I_wall_conc", t=0.15), dict
        dict(lv=0, x=214.0, **{"from": YW}, doors=[[214.0, 59.0, 0.9]], mat="I_wall_conc")]
 tr += [room("ボイラー室", 0, [186.1, 55.3, 203.9, 62.8], "I_floor_conc", light=[1.0, 0.62, 0.3, 150], note="SD_cellar 굴이 북쪽 벽으로 들어옴"),
        room("配管通路", 0, [204.1, 55.3, 213.9, 62.8], "I_floor_conc"), room("旧校史資料倉庫", 0, [214.1, 55.3, 225.9, 62.8], "I_floor_conc")]
-tf += [dict(lv=0, box=[187.0, 58.5, 190.5, 61.5, 0, 2.6], mat="I_boiler", what="보일러")]
+tf += [dict(lv=0, box=[187.0, 58.5, 190.5, 61.5, 0, 2.6], mat="I_boiler", what="보일러"),
+       dict(lv=0, box=[200.0, 61.8, 201.4, 62.55, 0, 0.6], mat="I_fixture", what="창 밑 낡은 작업대(SD_window 디딤)")]
 B["SCH_TOKU"] = dict(levels=TL, roof_z=19.2, inner=SCHOOL_IN, floor="I_floor_school", stair="I_stair_school", tower=True,
-    skip_paths=["SCH:特2F-管理棟", "SD_window"], doors=[[240.0, 52.0, 12.4, 2.4]],
+    skip_paths=["SCH:特2F-管理棟", "SD_window", "SD_window_in"], doors=[[240.0, 52.0, 12.4, 2.4], [200.7, 63.0, 6.55, 1.6, 1.9]],   # 둘째 = 보일러실 반지하 띠창 한 칸(세로살 사이 1.6 m)을 열어 둠(SD_window 넘어 들어감)
     stairs=[core(191.9, 193.6, 57.4, 61.0, 61.75, L, 3.4) for L in TL],
     walls=tw, rooms=tr, fixtures=tf,
     extras=[dict(type="tower", rect=[190.8, 55.1, 194.7, 63.0], z=19.2, h=2.7, door=[193.6, 55.1, 1.2])])
@@ -342,7 +343,9 @@ WALK += [dict(id="SCH_walk_toku", bld="SCH_TOKU", w=1.2, pts=[[214.0, 64.5, 8.0]
               + core(191.9, 193.6, 57.4, 61.0, 61.75, 9.0, 3.4)["pts"] + [[193.6, 53.0, 12.4], [200.0, 52.0, 12.4], [200.0, 50.5, 12.4]]),
          dict(id="SCH_walk_jigaku", bld="SCH_TOKU", w=1.0, pts=[[193.6, 56.5, 15.8], [193.6, 53.0, 15.8], [211.9, 53.0, 15.8], [211.9, 57.5, 15.8],
                                                                [205.0, 56.45, 15.8], [202.6, 56.45, 15.8]]),
-         dict(id="SCH_walk_bridge2", bld="SCH_TOKU", w=1.2, pts=[[207.24, 53.0, 15.8], [207.24, 50.0, 15.8], [202.4, 36.0, 15.6], [202.4, 34.0, 15.6]])]
+         dict(id="SCH_walk_bridge1", bld="SCH_TOKU", w=1.2, replaces="SCH:特2F-本1F",   # 구름다리①: 설계 길 시작점(特2F 노드)이 美術室 안 → 복도에서 나가는 실제 길
+              pts=[[200.0, 53.0, 12.4], [200.0, 50.0, 12.4], [200.0, 36.5, 12.0], [200.0, 33.5, 12.0]]),
+         dict(id="SCH_walk_bridge2", bld="SCH_TOKU", w=1.2, pts=[[207.24, 53.0, 15.8], [207.24, 50.0, 15.8], [202.7, 37.0, 15.6], [202.4, 34.0, 15.6]])]
 
 SPEC = {"_": __doc__.strip().split("\n")[0] + " (자동 생성: interiors_spec.py — 이 파일을 고치지 말고 스크립트를 고칠 것)",
         "buildings": B, "underground": U, "walk": WALK, "quixel": Q,

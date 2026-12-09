@@ -436,6 +436,10 @@ def special(m, b):
             dh = min(2.05, zr - z - 0.12)
             if hollow:
                 dh = min(IG.door_h(b["id"], k, u, z), zr - z - 0.12)
+                win = IG.win_h(b["id"], k, u)                      # 넘어 들어가는 창(표에 높이를 적은 문): 창 구멍만, 문틀·차양 없음
+                if win:
+                    OPN.setdefault(k, []).append((u - w / 2, u + w / 2, z, z + win, "door"))
+                    continue
                 if dh < 1.5: dh = zr - z + 0.3                    # 지붕(파라펫) 높이 문: 위까지 틈
                                              # 열린 문(구멍) — 땅에 묻힌 쪽(굴로 이어짐)은 겉 문틀·차양 없음
                 dw = max(dw, min(w + 0.2, 2.6)) if b["role"] in ("school", "landmark") else max(dw, min(w, 1.6))
@@ -449,7 +453,9 @@ def special(m, b):
         nf = max(1, int((zr - z0) / fh))
         school = b["role"] == "school"
         gz = max(hz(*(p_ + nrm * 0.5)), hz(*(q_ + nrm * 0.5)))     # 이 면 앞 땅 높이(기초가 드러나는 만큼 굽도리)
-        fbox(m, "B_kiso", p_, t, nrm, -0.03, L + 0.03, 0, 0.05, min(gz, z0) - 0.3, z0 + 0.35)
+        kcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and abs(o[2] - z0) < 0.5] if hollow else []   # 1층 문(다리 입구 등) 문턱엔 굽도리 없음
+        for g0, g1 in _gaps(-0.03, L + 0.03, kcut):
+            if g1 - g0 > 0.05: fbox(m, "B_kiso", p_, t, nrm, g0, g1, 0, 0.05, min(gz, z0) - 0.3, z0 + 0.35)
         shopfront = b["id"] in SHOPS and any(abs(z - z0) < 1.0 for _, z, _ in mydoors) and L > 3.0
         if shopfront:                                              # 가게 앞: 통유리 + 차양 + 간판 판 + 셔터 통
             sz = z0 + 0.35
@@ -469,18 +475,28 @@ def special(m, b):
             if hollow:
                 FH0 = fh if FH0 is None else FH0
                 fh = (LV[f + 1] if f + 1 < len(LV) else (IG.roof_z(b, zr) if roof == "flat" else zr)) - zf
-            if f: fbox(m, "B_band", p_, t, nrm, -0.03, L + 0.03, 0, 0.08, zf - 0.08, zf + 0.06)
+            if f:                                                  # 층 띠: 그 층 문(다리 입구 등) 문턱 자리는 끊음
+                dcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and abs(o[2] - zf) < 0.5] if hollow else []
+                for g0, g1 in _gaps(-0.03, L + 0.03, dcut):
+                    if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.08, zf - 0.08, zf + 0.06)
             if f == 0 and shopfront: continue
             if school:                                             # 학교: 띠창(가로로 이어진 창 + 1.8 m 세로살 + 아래 허리벽)
                 if L < 4 or f == 0 and any(abs(z - zf) < 1.0 for _, z, _ in mydoors) and L < 12: continue
                 wz0, wz1 = zf + 0.95, zf + fh - 0.45
                 if hz(*(p_ + t * L / 2 + nrm * 0.5)) > wz0 - 0.2: continue
-                facepanel(m, "B_glass", p_, q_, nrm, 0.6, L - 0.6, wz0, wz1, 0.005)
-                if hollow: OPN.setdefault(k, []).append((0.6, L - 0.6, wz0, wz1, "window"))
+                wins = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and o[2] < wz1 and o[3] > wz0 - 0.1] if hollow else []   # 문·열린 창과 겹친 칸은 띠창을 끊음
+                for g0, g1 in _gaps(0.6, L - 0.6, wins):           # 열린 창(넘어 들어가는 칸)은 유리 없음
+                    if g1 - g0 > 0.05: facepanel(m, "B_glass", p_, q_, nrm, g0, g1, wz0, wz1, 0.005)
+                if hollow:
+                    for g0, g1 in _gaps(0.6, L - 0.6, wins):
+                        if g1 - g0 > 0.05: OPN.setdefault(k, []).append((g0, g1, wz0, wz1, "window"))
                 for k_ in range(int((L - 1.2) / 1.8) + 1):
-                    uu = 0.6 + min(L - 1.2, k_ * 1.8); fbox(m, "B_frame", p_, t, nrm, uu - 0.04, uu + 0.04, 0, 0.08, wz0, wz1)
+                    uu = 0.6 + min(L - 1.2, k_ * 1.8)
+                    if any(a_ < uu < b_ for a_, b_ in wins): continue
+                    fbox(m, "B_frame", p_, t, nrm, uu - 0.04, uu + 0.04, 0, 0.08, wz0, wz1)
                 fbox(m, "B_frame", p_, t, nrm, 0.6, L - 0.6, 0, 0.08, wz1, wz1 + 0.06)
-                fbox(m, "B_band", p_, t, nrm, 0.5, L - 0.5, 0, 0.2, wz0 - 0.08, wz0)       # 창턱(물끊기)
+                for g0, g1 in _gaps(0.5, L - 0.5, wins):
+                    if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.2, wz0 - 0.08, wz0)       # 창턱(물끊기)
                 continue
             ww = 1.1; gap = 2.4
             nw = max(1, int((L - 0.8) / gap))
