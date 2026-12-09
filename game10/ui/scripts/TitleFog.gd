@@ -1,6 +1,6 @@
 extends Control
 ## 시작 화면 「김 서린 창」 — docs/ui/UI_v10.md 3-1b, 움직이는 시안 tools/ui/web/title_fog.html.
-##  · 바깥: 비 오는 마을(town_texture). 나중에 지학실 창 카메라의 ViewportTexture 로 바꿔 끼우면 진짜 3D 바깥.
+##  · 바깥: 마을이 서 있으면 지학실 3층 창 눈의 진짜 3D 마을(TitleTown), 아직이면 정지 그림(town_texture)에서 1초에 걸쳐 넘어감.
 ##  · 유리 바깥면 빗방울: 작은 방울 260 + 가끔 흘러내리는 큰 방울(길의 작은 방울을 쓸어 먹음).
 ##  · 유리 안쪽 김: SubViewport(mask) 에 손바닥(마우스·오른쪽 스틱)·손가락 글씨·물줄기를 검게 칠해 지움, 매 프레임 조금씩 다시 서림(약 4초).
 ##  · 메뉴 = 손가락 글씨(FingerText). 고르면 덧쓰고 글자 밑에서 물이 주르륵, 누르면 손끝 자국.
@@ -47,6 +47,8 @@ var _layout: Dictionary = {}             # key → {text, pos, size, start, dur}
 var _first_frame := true
 var _accepting := -1.0
 var _rng := RandomNumberGenerator.new()
+var town3d: TitleTown
+var _live_k := 0.0
 
 
 func _ready() -> void:
@@ -116,6 +118,14 @@ func _build() -> void:
 	_mat.set_shader_parameter("mask", _mask.get_texture())
 	_glass.material = _mat
 	add_child(_glass)
+
+	town3d = TitleTown.new()
+	town3d.name = "TitleTown"
+	add_child(town3d)
+	_mat.set_shader_parameter("live", town3d.sharp_texture())
+	_mat.set_shader_parameter("live_blur", town3d.blur_texture())
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree(): town3d.set_active(false))
 
 	_over = Control.new()
 	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -237,6 +247,14 @@ func _process(dt: float) -> void:
 	var target := Vector2.ZERO if _less else Vector2((_mouse.x / W - 0.5) * -28.0, (_mouse.y / H - 0.5) * -16.0)
 	_par = _par.lerp(target, 1.0 - pow(0.95, dt * 60.0))
 	_mat.set_shader_parameter("par", _par / Vector2(W, H))
+	# 3D 바깥: 마을이 서면 켜고 정지 그림에서 넘어감
+	var live := town3d.ready_live()
+	town3d.set_active(live)
+	if live:
+		_live_k = minf(_live_k + dt, 1.0)
+		var look := Vector2(_mouse.x / W - 0.5, _mouse.y / H - 0.5) * 2.0
+		town3d.tick(dt, look, _less)
+	_mat.set_shader_parameter("live_k", _ease(_live_k))
 	_tick_rain(dt)
 	if _accepting >= 0.0 and _t >= _accepting:
 		_accepting = -1.0
