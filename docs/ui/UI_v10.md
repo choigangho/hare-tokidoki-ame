@@ -174,7 +174,7 @@
 
 - **통째 카메라 스캔은 안 씀**: 한 덩어리라 레버·카운터·뒷문이 안 움직이고, 실물 스캔은 상표가 찍혀 있을 수 있음(0절). 모양은 우리 모델, 표면만 스캔.
 - 닳은 검은 칠(CAM_paint_worn·paint_top)은 모서리 닳음이 모델에 맞춰 구워져 있어 스캔으로 안 바꿈.
-- **손**: 퀵셀엔 손이 없음. 동작 스레드가 쓰는 마네킹(Quinn) 팔을 1인칭으로 잘라 쓰는 게 몸과 맞음(받을 것 없음) → `UAsaCameraRig` 임시 상자 손 대신 Quinn 팔 + 손가락 포즈 몽타주(들기·셔터 검지·레버 엄지).
+- **손**(Godot 판, 2026-12-09): `tools/ui/camera/make_hands.py` 가 손가락·손톱·마디가 있는 두 손과 아래팔·소매를 만듦(뼈마디 캡슐 거리장 → 표면 그물, numpy 만, 결정적) → `assets/camera_v10/SM_Hand_R·_R_Index·_R_Thumb·_L·SM_Sleeve_R·_L.glb`(약 9만 삼각형). 오른손은 몸통 오른쪽 끝을 감싸 앞면을 쥐고, 검지는 셔터 단추 위(누르면 뿌리 마디 둘레로 굽음), 엄지는 뒤판 오른쪽 위에서 쉬다 감을 때 레버 끝을 따라 돎. 왼손은 손바닥으로 렌즈 밑을 받치고 손가락은 오른쪽, 엄지는 왼쪽 옆(초점 돌릴 때 렌즈 축 둘레로 조금 돎). 소매 색은 코드(교복 흰색 / 2036 코트). glb 가 없으면 예전 상자 손. 옛 언리얼 안(Quinn 팔)은 참고.
 
 ## 5. 아이콘·스팀·홍보 그림
 
@@ -221,15 +221,16 @@ node tools/ui/render_ui_png.js                          # Content/UI/*.png
 | `scripts/PauseScreen.gd`·`PaperMenu.gd` | 일시정지 일지 + 빨간 연필 동그라미 메뉴 |
 | `scripts/SettingsScreen.gd`·`UiSettings.gd` | 설정(탭 다섯) · autoload `UiSettings`(user://settings.cfg [settings], 화질은 [video] quality 에도 씀) |
 | `scripts/ConfirmSlip.gd`·`ChapterAlbum.gd`·`LoadingScreen.gd`·`CreditsRoll.gd` | 출시용 화면(3-4) |
-| `scripts/Save10.gd` | autoload `Save10`: play(이어 걷기)·meta(엔딩·본 장) 두 칸 JSON |
-| `scripts/FilmCamera.gd`·`shaders/finder.gdshader` | 필름 카메라 모델·손동작·구도 판정·파인더(4-1) |
+| `scripts/UiMeta.gd` | autoload `UiMeta`: 카메라 상태(play.json)·meta(엔딩·본 장). 장 저장 슬롯은 뼈대 `game10/Save10.gd`(이어 걷기 = 슬롯 0) |
+| `scripts/FilmCamera.gd`·`shaders/finder.gdshader` | 필름 카메라 모델·손동작·구도 판정·파인더(4-1). 손 glb 는 `make_hands.py` |
+| `scripts/TitleTown.gd`·`shaders/title_blur.gdshader` | 시작 화면 창 밖 3D 마을: 지학실 3층 창 눈(`shots_scenery.json` s01) SubViewport + 1/8 흐림. 마을(Town10)이 서면 정지 그림에서 1초에 넘어감, 숨 쉬듯 흔들림·마우스 쪽 고개(움직임 줄이기면 30 %). 떠 있는 동안 본 화면 3D 는 끔(두 번 안 그림). 화질 0~3 → 960~1920 폭 |
 | `scripts/UiKit.gd`·`UiScreen.gd` | 글꼴·색·번역 글자·감독 찾기 / 1920×1080 설계 좌표 화면 바탕·키 안내 그림 |
 | `textures/`·`fonts/` | UI 그림(`node tools/ui/render_ui_png.js` 로 다시 뽑음)·글꼴 5개(OFL 표기 포함) |
 
 연결(뼈대 `game10/Director10.gd` 와 이름 맞춤):
 
-1. **autoload 두 줄**(project.godot): `UiSettings="*res://game10/ui/scripts/UiSettings.gd"`, `Save10="*res://game10/ui/scripts/Save10.gd"`. 뼈대 스레드가 넣음.
-2. **시작 화면**: 감독은 장을 먼저 시작해 두고 `show_title()` → 고르면 시작 화면이 닫히고 `get_tree().paused = false`. 「이어 걷기」= `continue_game()`(없으면 그냥 닫음), 「처음부터」= 저장 지우고 `jump_chapter(0)`, 「장 고르기」= 앨범 → `jump_chapter(i)`(본 장만 열림: `Save10.meta.chapters_seen` 에 장 id — 감독이 장 시작 때 `Save10.mark_chapter_seen(id)` 를 불러야 함).
+1. **autoload 두 줄**(project.godot): `UiSettings="*res://game10/ui/scripts/UiSettings.gd"`, `UiMeta="*res://game10/ui/scripts/UiMeta.gd"`(뼈대 `class_name Save10` 과 이름이 겹치지 않게). 뼈대 스레드가 넣음.
+2. **시작 화면**: 감독은 장을 먼저 시작해 두고 `show_title()` → 고르면 시작 화면이 닫히고 `get_tree().paused = false`. 「이어 걷기」= `continue_game()`(없으면 `Save10.load_into(0, 감독)`), 「처음부터」= 저장 지우고 `jump_chapter(0)`, 「장 고르기」= 앨범 → `jump_chapter(i)`(본 장만 열림: `UiMeta.meta.chapters_seen` 에 장 id — 감독이 장 시작 때 `UiMeta.mark_chapter_seen(id)` 를, `Save10.save()` 뒤엔 `UiMeta.notify_saved()` 를 불러야 함).
 3. **일시정지**: 감독이 `menu`(Esc·Start) 에 `show_pause()`. 일지 글자는 감독의 `pause_info()`(있으면) 또는 `chap`·`chapter_title`·`chapters[i].era/date` 로 채움. 「노트 보기」= `open_notebook()`.
 4. **필름 카메라**: 그룹 `film_camera`. 감독이 사진 단계에 `begin_shot({at_m, look_m, r_m, tol, note, obj})` / `end_shot()`. `handles_shutter()` 가 true 면 셔터는 카메라가 맡고, 구도가 맞을 때만 찍혀 `Director10.shared.photo_taken(img)`. 매 프레임 `Player10.shared.set_camera_raise(a)`·그룹 `hands` 의 `set_camera_raise(a)`. 소리는 `sound(name)` 신호(감독이 Sound10 에 이음). 반동 `view_kick`(도)은 플레이어가 카메라 회전에 더함. 카메라 얻기·필름 넣기 장면이 아직 없어서 `begin_shot` 이 오면 카메라·필름을 저절로 채움(장면이 생기면 `get_camera()`·`play_load_film()` 을 부르고 그 줄은 지움).
 5. **입력 이름**: `camera_raise`(오른클릭·LT), `shutter`(F·왼클릭·RT), `menu`, 메뉴 안은 Godot 기본 `ui_*`. 설정 「파인더 들기 = 누르고 있는 동안」이면 `camera_raise` 를 떼면 내림.

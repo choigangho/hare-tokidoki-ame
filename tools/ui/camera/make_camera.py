@@ -31,8 +31,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "ue"))
 from props_lib import Prop  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets", "camera_v10")
-FNT = os.path.join(ROOT, "ue", "Asagiri", "Content", "Fonts", "PretendardJP-Regular.otf")   # 저장소 안 글꼴(OFL) — 어느 기계든 같은 그림
-FNTB = os.path.join(ROOT, "ue", "Asagiri", "Content", "Fonts", "PretendardJP-Medium.otf")
+FNT = os.path.join(ROOT, "game10", "ui", "fonts", "PretendardJP-Regular.otf")   # 저장소 안 글꼴(OFL) — 어느 기계든 같은 그림
+FNTB = os.path.join(ROOT, "game10", "ui", "fonts", "PretendardJP-Medium.otf")
 RNG = np.random.default_rng(1974)
 
 # ───────────────────────── 치수(m) ─────────────────────────

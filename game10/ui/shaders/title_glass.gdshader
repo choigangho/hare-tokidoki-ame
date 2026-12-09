@@ -4,6 +4,9 @@ shader_type canvas_item;
 // mask 는 TitleFog.gd 의 SubViewport(손바닥·손가락 글씨·물줄기가 지우고, 매 프레임 조금씩 다시 서림).
 
 uniform sampler2D town : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D live : source_color, filter_linear, repeat_disable;       // TitleTown 3D 바깥(있을 때)
+uniform sampler2D live_blur : source_color, filter_linear, repeat_disable;  // 그 1/8 흐린 판
+uniform float live_k = 0.0;             // 0 = 정지 그림, 1 = 3D 바깥(마을이 서면 TitleFog 가 1초에 걸쳐 올림)
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform sampler2D drops : filter_linear_mipmap, repeat_disable;   // R,G = 방울 가운데(uv) · B = 방울 자리 · A = 반지름(px/16)
 uniform vec2 res = vec2(1920.0, 1080.0);
@@ -18,7 +21,26 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 
 vec3 outside(vec2 uv) {
 	vec2 t = (uv - 0.5) * 0.97 + 0.5 + par;
-	return texture(town, t).rgb;
+	vec3 c = texture(town, t).rgb;
+	if (live_k > 0.0) c = mix(c, texture(live, uv).rgb, live_k);
+	return c;
+}
+
+vec3 outside_any(vec2 iu) {
+	vec3 c = texture(town, iu).rgb;
+	if (live_k > 0.0) c = mix(c, texture(live, iu).rgb, live_k);
+	return c;
+}
+
+vec3 outside_blur(vec2 fu, vec2 uv) {
+	vec3 a = vec3(0.0);
+	vec3 b = vec3(0.0);
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+		vec2 o = vec2(float(i), float(j)) * 0.012;
+		a += textureLod(town, fu + o, 4.0).rgb;
+		if (live_k > 0.0) b += texture(live_blur, uv + o).rgb;
+	}
+	return mix(a, b, live_k) / 9.0;
 }
 
 // 방울 하나: 속 = 바깥이 거꾸로(렌즈), 아래 어두운 테, 위 왼쪽 밝은 점
@@ -27,7 +49,7 @@ vec3 drop_col(vec3 base, vec2 uv, vec2 c, float r_px) {
 	float L = length(lp * vec2(1.0, 1.0 / 1.08));
 	if (L > 1.0) return base;
 	vec2 iu = 0.5 + (c - 0.5) * 0.9 - (uv - c) / 0.22;
-	vec3 col = texture(town, clamp(iu, 0.0, 1.0)).rgb;
+	vec3 col = outside_any(clamp(iu, 0.0, 1.0));
 	col = mix(col, vec3(0.078, 0.11, 0.133), 0.45 * smoothstep(0.55, 1.1, L));
 	float hl = 1.0 - smoothstep(0.12, 0.24, length(lp - vec2(-0.32, -0.38)));
 	col = mix(col, vec3(1.0), 0.7 * hl);
@@ -50,10 +72,7 @@ void fragment() {
 	}
 	// ── 김: 흐리고 밝은 막 + 알갱이 + 김 너머로 비치는 방울 그림자 ──
 	vec2 fu = (uv - 0.5) * 0.97 + 0.5 + par * 0.6;
-	vec3 fog = vec3(0.0);
-	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++)
-		fog += textureLod(town, fu + vec2(float(i), float(j)) * 0.012, 4.0).rgb;
-	fog /= 9.0;
+	vec3 fog = outside_blur(fu, uv);
 	float gray = dot(fog, vec3(0.299, 0.587, 0.114));
 	fog = mix(vec3(gray), fog, 0.7) * fog_bright;
 	fog = mix(fog, vec3(0.894, 0.918, 0.941), fog_white);
