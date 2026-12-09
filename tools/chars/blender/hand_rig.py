@@ -113,7 +113,14 @@ def build_hand():
     t1 = bones["RightThumbProximal"]
     hd.cap(t1[0] + (t1[1] - t1[0]) * 0.15, MCP["index"] + [-0.004, -0.010, -0.003], 0.0085, 0.0085, k=0.010)
     hd.cap(CMC + (t1[0] - CMC) * 0.5 - back * 0.002, MCP["index"] + [0.000, -0.022, -0.005], 0.0085, 0.0085, k=0.012)
-    mh.palm(hd, WRIST, [MCP[f] for f in ("index", "middle", "ring", "little")], CMC, back, np.array([-1.0, 0, 0]), w_wrist=0.024, r_meta=0.0098)
+    # 손바닥: 손목 → 손가락 뿌리마다 손허리뼈 + 손목 덩어리 + 엄지 두덩(손바닥 쪽으로 낮게 — 손등에서 혹처럼 안 보이게)
+    side = np.array([-1.0, 0, 0])
+    for i, f in enumerate(("index", "middle", "ring", "little")):
+        a = WRIST + side * ((i - 1.5) / 1.5) * 0.024 * 0.55 + back * 0.002
+        hd.cap(a, MCP[f], 0.0108, 0.0098, k=0.011)
+    hd.cap(WRIST - side * 0.008, WRIST + side * 0.010, 0.017, 0.016, k=0.010)
+    th = WRIST + ((MCP["index"] + MCP["middle"]) / 2 - WRIST) * 0.33 + side * 0.017 - back * 0.009
+    hd.cap(CMC - back * 0.003, th, 0.0110, 0.0115, k=0.012)
     # 손바닥 살: 새끼 두덩(손목 바깥 → 새끼 뿌리), 손가락 뿌리 밑 굳은살 띠, 손바닥 가운데 살짝
     hd.cap([0.017, 0.012, -0.006], [0.026, 0.066, -0.007], 0.0105, 0.0092, k=0.010)
     hd.cap(MCP["index"] + [0.002, -0.006, -0.007], MCP["little"] + [-0.002, -0.006, -0.006], 0.0082, 0.0078, k=0.010)
