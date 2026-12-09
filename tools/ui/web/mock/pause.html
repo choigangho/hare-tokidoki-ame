@@ -1,23 +1,35 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css"><link rel="stylesheet" href="../riso.css">
 <style>body{background-image:url(../_bg/game_2026.png)}
-.panel{position:absolute;left:0;top:0;bottom:0;width:640px;background:linear-gradient(90deg,rgba(16,19,22,.86) 0%,rgba(16,19,22,.72) 70%,rgba(16,19,22,0) 100%)}
-.frames{position:absolute;right:120px;top:50%;transform:translateY(-50%);text-align:right;color:#F3F1EC}
+.page{position:absolute;left:96px;top:-20px;width:720px;height:1120px;transform:rotate(-0.6deg);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.lines{position:absolute;left:0;right:0;top:250px;bottom:0;background:repeating-linear-gradient(0deg,transparent 0 63px,rgba(47,78,156,.22) 63px 64.5px)}
+.hd{position:absolute;left:70px;right:70px;top:84px;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--sans);color:var(--blue)}
+.wx{display:flex;gap:18px;font-family:var(--jp);font-size:24px}
+.wx span{position:relative;width:max-content}
+.m{position:absolute;left:110px;top:388px;display:flex;flex-direction:column;gap:0;line-height:64.5px;font-family:var(--serif);font-size:31px;letter-spacing:.06em;color:var(--blue)}
+.m .it{position:relative;width:max-content}.m .it span{filter:url(#riso);display:inline-block}
 </style></head><body>
-<div class="layer blurdim"></div>
-<div class="panel"></div>
-<div class="white" style="position:absolute;left:120px;top:150px">
-  <div class="sans track muted" style="font-size:17px">2026 · 7월 · 3장</div>
-  <div style="font-size:46px;margin-top:16px;letter-spacing:.06em">비 그치기 전에</div>
-  <div style="margin-top:18px;font-size:17px" class="sans"><span class="edge">▸ 12</span><span class="muted" style="letter-spacing:.12em;margin-left:12px">/ 36</span></div>
+<div class="layer blurdim" style="background:rgba(20,24,28,.35)"></div>
+<!-- 일시정지 2: 사진부 일지 한 장. 머리에 날짜·날씨 칸(오늘 날씨에 빨간 동그라미), 장 이름, 필름 칸 수. 메뉴는 줄 위에 -->
+<div class="page paper">
+  <div class="lines"></div>
+  <div class="hd">
+    <div><div class="ink" style="font-size:16px;letter-spacing:.3em">写真部 日誌</div>
+         <div class="ink big dyn" style="font-family:var(--serif);font-size:44px;margin-top:14px;letter-spacing:.06em">비 그치기 전에</div></div>
+    <div class="wx ink"><span>晴</span><span>曇</span><span class="circled">雨</span></div>
+  </div>
+  <div class="ink dyn" style="position:absolute;left:70px;top:196px;font-family:var(--sans);font-size:17px;letter-spacing:.16em">2026 · 7월 · 3장</div>
+  <div class="stamp dyn" style="position:absolute;right:80px;top:262px;transform:rotate(-6deg);font-size:18px">▸ 12 / 36</div>
+  <div class="m">
+    <div class="it circled"><span>계속 걷기</span></div>
+    <div class="it"><span>노트 보기</span></div>
+    <div class="it"><span>사진 보기</span></div>
+    <div class="it"><span>설정</span></div>
+    <div class="it"><span>이 장 처음부터</span></div>
+    <div class="it"><span>시작 화면으로</span></div>
+  </div>
 </div>
-<div class="menu white" style="left:120px;top:360px">
-  <div class="it on">계속 걷기</div>
-  <div class="it">노트 보기</div>
-  <div class="it">필름 보기</div>
-  <div class="it">설정</div>
-  <div class="it">이 장 처음부터</div>
-  <div class="it">시작 화면으로</div>
-</div>
-
-<div class="hint white" style="left:120px;bottom:64px"><span><span class="key">Esc</span>계속 걷기</span><span><span class="key">Enter</span>고르기</span></div>
+<div class="hint white" style="right:80px;bottom:56px"><span><span class="key">Esc</span>계속 걷기</span><span><span class="key">Enter</span>고르기</span></div>
+<script src="../riso.js"></script>
+<script>/* ?page: 게임용 그림 — 일지 종이만(장 이름·날짜·컷 수·메뉴는 Slate 로) */
+if(location.search.includes('page')){document.body.style.background='transparent';document.querySelectorAll('.dyn,.m,.hint,.layer').forEach(e=>e.style.visibility='hidden');document.querySelector('.page').style.boxShadow='none';}</script>
 </body></html>

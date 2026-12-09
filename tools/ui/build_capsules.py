@@ -17,15 +17,15 @@ TITLE = {
 }
 # name: (W, H, horizon, sun, clear-box(글자 자리), logo={left/top/size...} or None, color)
 ASSETS = {
-    'header_capsule':        (920, 430, 0.56, (0.62, 0.16), (0.03, 0.10, 0.62, 0.62), dict(x=0.065, y=0.20, ko=0.085, align='left'), 'ink'),
-    'small_capsule':         (462, 174, 0.52, (0.80, 0.10), (0.0, 0.0, 1.0, 1.0),     dict(x=0.07, y=0.20, ko=0.105, align='left'), 'ink'),
-    'main_capsule':          (1232, 706, 0.52, (0.68, 0.17), (0.03, 0.10, 0.62, 0.55), dict(x=0.075, y=0.20, ko=0.072, align='left'), 'ink'),
-    'vertical_capsule':      (748, 896, 0.48, (0.58, 0.12), (0.05, 0.05, 0.95, 0.38), dict(x=0.5, y=0.11, ko=0.098, align='center'), 'ink'),
-    'library_capsule':       (600, 900, 0.48, (0.58, 0.11), (0.05, 0.05, 0.95, 0.40), dict(x=0.5, y=0.10, ko=0.115, align='center', stack=True), 'ink'),
-    'library_header':        (920, 430, 0.56, (0.62, 0.16), (0.03, 0.10, 0.62, 0.62), dict(x=0.065, y=0.20, ko=0.085, align='left'), 'ink'),
+    'header_capsule':        (920, 430, 0.56, (0.62, 0.16), (0.03, 0.10, 0.62, 0.62), dict(x=0.05, y=0.12, ko=0.068, align='left'), 'ink'),
+    'small_capsule':         (462, 174, 0.52, (0.80, 0.10), (0.0, 0.0, 1.0, 1.0),     dict(x=0.04, y=0.08, ko=0.082, align='left'), 'ink'),
+    'main_capsule':          (1232, 706, 0.52, (0.68, 0.17), (0.03, 0.10, 0.62, 0.55), dict(x=0.06, y=0.11, ko=0.060, align='left'), 'ink'),
+    'vertical_capsule':      (748, 896, 0.48, (0.58, 0.12), (0.05, 0.05, 0.95, 0.38), dict(x=0.5, y=0.07, ko=0.085, align='center'), 'ink'),
+    'library_capsule':       (600, 900, 0.48, (0.58, 0.11), (0.05, 0.05, 0.95, 0.40), dict(x=0.5, y=0.07, ko=0.11, align='center', stack=True), 'ink'),
+    'library_header':        (920, 430, 0.56, (0.62, 0.16), (0.03, 0.10, 0.62, 0.62), dict(x=0.05, y=0.12, ko=0.068, align='left'), 'ink'),
     # 홍보 계정 배너: 유튜브 2560×1440(어느 기기에서나 보이는 가운데 1546×423 안에 로고), X 1500×500(왼쪽 아래는 프로필 사진이 가림)
-    'yt_banner':             (2560, 1440, 0.50, (0.30, 0.30), (0.25, 0.38, 0.75, 0.62), dict(x=0.5, y=0.418, ko=0.0586, align='center'), 'ink'),
-    'x_banner':              (1500, 500, 0.62, (0.25, 0.20), (0.25, 0.10, 0.85, 0.65), dict(x=0.5, y=0.24, ko=0.052, align='center'), 'ink'),
+    'yt_banner':             (2560, 1440, 0.50, (0.30, 0.30), (0.25, 0.38, 0.75, 0.62), dict(x=0.5, y=0.33, ko=0.044, align='center'), 'ink'),
+    'x_banner':              (1500, 500, 0.62, (0.25, 0.20), (0.25, 0.10, 0.85, 0.65), dict(x=0.5, y=0.08, ko=0.042, align='center'), 'ink'),
     'library_hero':          (3840, 1240, 0.42, (0.30, 0.22), None, None, None),
     'page_background':       (1438, 810, 0.55, (0.25, 0.15), None, None, None),
 }
@@ -35,27 +35,42 @@ CY = {'yt_banner': (0.5, 0.8), 'x_banner': (0.3, 0.8), 'header_capsule': (0.25, 
 
 HILL = {'yt_banner': 0.95, 'x_banner': 0.97}   # 신사 숲 언덕 위치(가운데 로고 뒤를 비움)
 
+MARK = """<svg class="multiply" width="{w}" height="{h}" viewBox="0 0 132 60" style="display:block">
+<circle cx="28" cy="30" r="22" fill="#E8603C" style="filter:url(#riso)"/>
+<line x1="66" y1="6" x2="66" y2="54" stroke="#2F4E9C" stroke-width="3" style="filter:url(#riso)"/>
+<g style="filter:url(#riso)" fill="none" stroke="#2F4E9C" stroke-width="4" stroke-linecap="round">
+<path d="M84 34 C 86 18, 98 10, 106 10 C 114 10, 126 18, 128 34 Z" fill="#2F4E9C" fill-opacity=".35"/><path d="M106 34 L106 50 C106 56 99 56 98 51"/></g></svg>"""
+
 def logo_html(lang, L, W, H, color):
+    """로고 = 창에 테이프로 붙인 등사 인쇄 종이(시작 화면과 같은 말투). color='white' 는 종이 없이 흰 글씨(라이브러리 로고)."""
     ko, jp = TITLE[lang]
-    fs = L['ko'] * W * (0.84 if lang == 'ja' and L['align'] == 'center' else 1.0)   # 일본어 제목은 한 줄이라 세로 그림에선 조금 작게
+    fs = L['ko'] * W * (0.84 if lang == 'ja' and L['align'] == 'center' else 1.0)
     if L.get('stack') and lang == 'ko':
         ko = '맑음<span class="c">,</span><br>때때로 비'
-    if L['align'] == 'center':
-        pos = f"left:0;right:0;top:{L['y']*H}px;align-items:center;text-align:center"
-    else:
-        pos = f"left:{L['x']*W}px;top:{L['y']*H}px;align-items:flex-start"
-    lh = 1.25 if L.get('stack') else 1
-    stroke = max(0.0, 0.9 - fs / 120)   # 작은 크기에서 획을 조금 두껍게
-    return f'''<div class="logo {color}" style="{pos}">
-  <div class="ko" style="font-size:{fs}px;line-height:{lh};-webkit-text-stroke:{stroke:.2f}px currentColor">{ko}</div>
-  <div class="jp" style="font-size:{fs*0.30}px;margin-top:{fs*0.34}px;padding-left:{0 if L['align']=='center' else fs*0.06}px">{jp}</div>
-</div>'''
+    lh = 1.14 if L.get('stack') else 1
+    if color == 'white':
+        return (f'<div class="logo white" style="left:0;right:0;top:{L["y"]*H}px;align-items:center;text-align:center">'
+                f'<div class="ko" style="font-size:{fs}px">{ko}</div><div class="jp" style="font-size:{fs*0.30}px;margin-top:{fs*0.34}px">{jp}</div></div>')
+    mark = MARK.format(w=fs * 0.95, h=fs * 0.43)
+    center = L['align'] == 'center'
+    inner = (f'<div style="margin-bottom:{fs*0.30}px">{mark}</div>'
+             f'<div class="ko ink big" style="font-size:{fs}px;line-height:{lh}">{ko}</div>'
+             f'<div class="jp ink red mis" style="font-size:{fs*0.28}px;margin-top:{fs*0.36}px;opacity:1">{jp}</div>')
+    pad = fs * 0.42
+    pos = (f"left:50%;transform:translateX(-50%) rotate(-1deg);top:{L['y']*H}px" if center
+           else f"left:{L['x']*W}px;top:{L['y']*H}px;transform:rotate(-1deg)")
+    tape = f"position:absolute;width:{fs*1.3}px;height:{fs*0.38}px;background:rgba(236,226,196,.8);box-shadow:0 1px 2px rgba(0,0,0,.1)"
+    return (f'<div class="paper" style="position:absolute;{pos};padding:{pad}px {pad*1.25}px {pad*1.1}px;'
+            f'box-shadow:0 {fs*0.02}px {fs*0.03}px rgba(0,0,0,.08),0 {fs*0.15}px {fs*0.35}px rgba(30,40,50,.2)">'
+            f'<div style="{tape};left:{-fs*0.35}px;top:{-fs*0.08}px;transform:rotate(-36deg)"></div>'
+            f'<div style="{tape};right:{-fs*0.35}px;top:{-fs*0.06}px;transform:rotate(34deg)"></div>'
+            f'<div class="logo" style="position:relative;align-items:{"center" if center else "flex-start"};text-align:{"center" if center else "left"}">{inner}</div></div>')
 
 def render_html(body, W, H, out, transparent=False, bg=None):
     page = os.path.join(HERE, 'web', '_page.html')
     bgcss = f"background:url('file://{bg}') center/100% 100%;" if bg else 'background:transparent;'
-    open(page, 'w').write(f'''<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
-<style>body{{width:{W}px;height:{H}px;position:relative;{bgcss}}}</style></head><body>{body}</body></html>''')
+    open(page, 'w').write(f'''<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="riso.css">
+<style>body{{width:{W}px;height:{H}px;position:relative;{bgcss}}}</style></head><body>{body}<script src="riso.js"></script></body></html>''')
     subprocess.run(['node', os.path.join(HERE, 'render.js'), page, str(W), str(H), out] + (['t'] if transparent else []), check=True, capture_output=True)
     os.remove(page)
 
