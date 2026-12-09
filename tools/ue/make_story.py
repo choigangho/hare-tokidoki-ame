@@ -432,6 +432,25 @@ def line_steps(lines):
     return out
 
 
+TEXT_FIELDS = ("who", "text", "obj", "prompt", "caption", "note", "lines")
+# 말하는 사람 이름의 고정 번역 키(WHO_<id>). 없는 이름은 키 없이 원문 그대로 나옴 → 여기에 더할 것
+WHO_IDS = {"시오리": "shiori", "세키네": "sekine", "소마": "soma", "다카노": "takano", "노트": "note", "일지": "log",
+           "주인": "owner", "팀장": "chief", "할머니": "grandma", "이삿짐 센터": "movers", "세키네 → 소마": "sekine_soma"}
+
+
+def _tag_keys(steps, sid):
+    """글이 있는 단계에 고정 번역 키 "k" 를 붙임(Godot game10/i18n, tools/godot10/make_strings.py).
+    대사는 위에서 "<장면>_L<줄>", 나머지는 "<장면>_<종류><그 장면 안 순번>"(goto0·cut0·say0 …). 원문을 고쳐도 키는 그대로."""
+    n = {}
+    for s in steps:
+        if s.get("who") in WHO_IDS:
+            s["wk"] = WHO_IDS[s["who"]]
+        if "k" in s or not any(isinstance(s.get(f), (str, list)) and s.get(f) for f in TEXT_FIELDS if f != "who"):
+            continue
+        i = n.get(s["t"], 0); n[s["t"]] = i + 1
+        s["k"] = "%s_%s%d" % (sid, s["t"], i)
+
+
 def convert(scenes):
     chapters, prev_rain = [], None
     for ch in scenes["chapters"]:
@@ -444,6 +463,7 @@ def convert(scenes):
         anchors.append(start_pt if first[0] == "walk" else first[1])
         for k, sc in enumerate(ch["scenes"]):
             if sc["title"].startswith("(가 본 경우)"): continue           # 골라서 가 보는 곁 장면은 아직 안 씀(한 줄로 진행)
+            n_scene = len(steps)                                          # 번역 키(_tag_keys)용: 이 장면 단계 시작
             tr = sc["trigger"]; typ = tr["type"]; place = classify(sc)
             if sc.get("rain") not in (None, ""):
                 r = float(sc["rain"]) / 3.0
@@ -501,7 +521,7 @@ def convert(scenes):
             steps += pre
             # 대사
             for li, ln in enumerate(sc.get("lines", [])):
-                steps += line_steps([ln])
+                steps += [dict(s_, k="%s_L%02d" % (sc["id"], li)) for s_ in line_steps([ln])]   # 대사 번역 키 = 장면 id + 줄 번호
                 steps += mid.get(li, [])
             steps += post
             # 얻은 것
@@ -519,8 +539,9 @@ def convert(scenes):
                     steps.append(say("", "[ %s ]" % g["desc"], max(2.4, 0.6 + 0.09 * len(g["desc"]))))
             if ch["id"] == "c7" and sc["id"] == "c7_05": steps.append({"t": "develop", "sec": 14.0})
             if ch["id"] == "c5" and sc["id"] == "c5_09": steps.append(fx("shutter", 0.4)); steps.append(say("", "( 다음 날 아침, 열차 창밖 — 육교 위에 투명 우산 하나 )", 4.5))
+            _tag_keys(steps[n_scene:], sc["id"])
         steps += [{"t": "fade", "sec": 1.5, "hold": True}]
-        if ch["id"] == "c7": steps += [card(["맑음, 때때로 비"], 6.0)]
+        if ch["id"] == "c7": steps += [dict(card(["맑음, 때때로 비"], 6.0), k="c7_end")]
         steps += [{"t": "end"}]
         # 길: 닻(anchor)들을 최단 경로로 잇고, 멀거나 컷이면 넘김
         legs_pts = []
@@ -542,7 +563,7 @@ def convert(scenes):
         title = ch["title"] if ch["id"] not in ("c0", "c7") else ""
         sub = "%s  %s" % (ch.get("date", ""), ch.get("time", "")) if title else ""
         lock = ch.get("mode") in ("cutscene", "interior")
-        chapters.append({"id": ch["id"], "title": title, "sub": sub, "era": year, **({"film": bool(ch["film"])} if ch.get("film") is not None else {}), "sky": chapter_sky(ch),
+        chapters.append({"id": ch["id"], "title": title, "sub": sub, "date": ch.get("date", ""), "era": year, **({"film": bool(ch["film"])} if ch.get("film") is not None else {}), "sky": chapter_sky(ch),
                          "rain": 0.0, "start": {"at": at(start_pt), "look": at(SHRINE_EYE if first[0] == "cut" and "地学室" in ch["scenes"][0]["at"]["ref"] else (anchors[1] if len(anchors) > 1 else st))},
                          "lock": lock, "route": legs_pts or None, "steps": steps,
                          "notebook": ch["id"] == "c6"})

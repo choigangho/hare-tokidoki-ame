@@ -15,7 +15,7 @@
 
 ## 1. 결정된 것(다시 묻지 말 것)
 
-- **엔진 Godot 4.7.2**, 렌더러 **Forward+**(맥에서 Mobile 과 fps 비교는 GODOT_v10.md 4절), 물리 Jolt.
+- **엔진 Godot 4.7.2**, 렌더러 **Mobile**(2026-12-09 맥 측정: Forward+ 보다 약 55% 빠르고 그림 거의 같음, GODOT_v10.md 4절), 물리 Jolt.
 - **지도 v10**: 설계 `docs/design/v10/PLAN_v10.md`·`ZONE_v10.md`, 데이터 `world_v10.json`, 생성기 `tools/plan10/`(결정적).
   플레이 범위 = `world_v10.json` 의 `boundary`. 범위 밖은 가벼운 배경(겉껍데기 집·그림)만.
 - **메시·표는 파이썬 생성기**(`tools/ue/make_*.py`, 이름만 ue, 엔진과 무관한 glb·json)가 만들고 `tools/godot10/sync.py` 가 `game10/data/` 로 모음.
