@@ -29,6 +29,7 @@ BASE_H = 0.45          # 기초 위 1층 바닥
 EAVE = 0.6             # 처마 내밀기(일본 주택은 깊음)
 GABLE_OV = 0.4         # 박공 쪽 내밀기
 ROOF_T = 0.12          # 지붕 두께
+FLASH_MIN = 0.15       # 처마가 이보다 짧아지면 처마 없이 벽에 물막이(雨押え)로 끝냄
 
 # 벽·지붕 재질 칸(ue_dress.py 가 칸마다 다른 Fab 재질을 입힘). 묶음(建売) 단위로 고름.
 WALLS_NEW = ["H_wall_siding_a", "H_wall_siding_b", "H_wall_siding_c", "H_wall_siding_d", "H_wall_mortar_a", "H_wall_mortar_b", "H_wall_tile"]
@@ -153,75 +154,106 @@ class Wall:
             s.panel(m, "H_canopy", wc - w / 2 - 0.35, wc + w / 2 + 0.35, z0 + h + 0.25, z0 + h + 0.33, 0.0, 0.9, back=True)
 
 
-def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False):
-    """사각 A(u 길이) × B(v 길이). along_u=True 면 용마루가 u 방향. 처마 EAVE, 박공 내밀기 GABLE_OV."""
-    if along_u: L, W = A, B
-    else: L, W = B, A
+def _flash(m, pts, out):
+    """물막이(雨押え): 지붕이 이웃 벽에 닿는 선을 따라 얇은 판(높이 12 cm, 벽 쪽 2 cm 밖)."""
+    o = np.asarray(out, float); o = o / max(np.linalg.norm(o), 1e-9) * 0.02
+    for p, q in zip(pts[:-1], pts[1:]):
+        p0 = (p[0] + o[0], p[1] + o[1], p[2] - 0.02); q0 = (q[0] + o[0], q[1] + o[1], q[2] - 0.02)
+        quad_out(m, "H_fascia", p0, q0, (q0[0], q0[1], q0[2] + 0.14), (p0[0], p0[1], p0[2] + 0.14), out)
+
+
+def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
+    """사각 A(u 길이) × B(v 길이). along_u=True 면 용마루가 u 방향. 처마는 변마다 E[변]=(길이, 물막이) (없으면 EAVE),
+    박공 내밀기는 GABLE_OV 와 그 변 처마 중 작은 것."""
+    E = E or {k: (EAVE, False) for k in ("v0", "v1", "u0", "u1")}
+    if along_u: L, W = A, B; kb0, kb1, ka0, ka1 = "v0", "v1", "u0", "u1"
+    else: L, W = B, A; kb0, kb1, ka0, ka1 = "u0", "u1", "v0", "v1"
+    eb = {-1: E[kb0][0], 1: E[kb1][0]}
     # 용마루 축 좌표계 (a 용마루 방향, b 가로) → 로컬 (u, v)
     def Q(a, b, zz):
         return F.P(a, b, zz) if along_u else F.P(b, a, zz)
     half = W / 2
-    rise = (half + EAVE) * pitch
-    ze = z - EAVE * pitch                         # 처마 끝 높이
-    zr = ze + rise                                # 용마루 높이
-    a0, a1 = -GABLE_OV, L + GABLE_OV
-    if hip: a0, a1 = -EAVE, L + EAVE
+    zr = z + half * pitch                         # 용마루 높이(처마 길이와 무관)
+    ze = {k: z - e * pitch for k, e in eb.items()}  # 변마다 처마 끝 높이
+    bE = {-1: -eb[-1], 1: W + eb[1]}
+    if hip: a0, a1 = -E[ka0][0], L + E[ka1][0]
+    else: a0, a1 = -min(GABLE_OV, E[ka0][0]), L + min(GABLE_OV, E[ka1][0])
     up = np.array([0, 0, 1.0])
     if hip:
         r0, r1 = min(half + EAVE, (L + 2 * EAVE) / 2) - EAVE, L - (min(half + EAVE, (L + 2 * EAVE) / 2) - EAVE)
         for bs in (-1, 1):   # 긴 두 면(사다리꼴)
-            be = half + bs * (half + EAVE)
-            quad_out(m, mat, Q(a0, be, ze), Q(a1, be, ze), Q(r1, half, zr), Q(r0, half, zr), up)
-            quad_out(m, "H_soffit", Q(a0, be, ze - ROOF_T), Q(a1, be, ze - ROOF_T), Q(r1, half, zr - ROOF_T), Q(r0, half, zr - ROOF_T), -up)
+            be = bE[bs]
+            quad_out(m, mat, Q(a0, be, ze[bs]), Q(a1, be, ze[bs]), Q(r1, half, zr), Q(r0, half, zr), up)
+            quad_out(m, "H_soffit", Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(r1, half, zr - ROOF_T), Q(r0, half, zr - ROOF_T), -up)
         for ae, rr in ((a0, r0), (a1, r1)):   # 끝 삼각면
-            tri_out(m, mat, Q(ae, -EAVE, ze), Q(ae, W + EAVE, ze), Q(rr, half, zr), up)
-            tri_out(m, "H_soffit", Q(ae, -EAVE, ze - ROOF_T), Q(ae, W + EAVE, ze - ROOF_T), Q(rr, half, zr - ROOF_T), -up)
-        gutters(m, Q, a0, a1, W, ze)
-        return zr
-    for bs in (-1, 1):
-        be = half + bs * (half + EAVE)
-        quad_out(m, mat, Q(a0, be, ze), Q(a1, be, ze), Q(a1, half, zr), Q(a0, half, zr), up)
-        quad_out(m, "H_soffit", Q(a0, be, ze - ROOF_T), Q(a1, be, ze - ROOF_T), Q(a1, half, zr - ROOF_T), Q(a0, half, zr - ROOF_T), -up)
-        # 처마 끝 두께
-        quad_out(m, mat, Q(a0, be, ze - ROOF_T), Q(a1, be, ze - ROOF_T), Q(a1, be, ze), Q(a0, be, ze), (Q(0, be, 0)[0] - Q(0, half, 0)[0], Q(0, be, 0)[1] - Q(0, half, 0)[1], 0))
-    gutters(m, Q, a0, a1, W, ze)
-    # 박공 벽(삼각) + 박공 끝 지붕 두께 + 파풍판(破風板)
-    for ae, sgn in ((0.0, -1), (L, 1)):
-        outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
-        tri_out(m, WALLMAT[0], Q(ae, 0, z), Q(ae, W, z), Q(ae, half, zr - ROOF_T - (EAVE * pitch) * 0 - 0.0), outv)
-        aa = a0 if sgn < 0 else a1
+            tri_out(m, mat, Q(ae, bE[-1], ze[-1]), Q(ae, bE[1], ze[1]), Q(rr, half, zr), up)
+            tri_out(m, "H_soffit", Q(ae, bE[-1], ze[-1] - ROOF_T), Q(ae, bE[1], ze[1] - ROOF_T), Q(rr, half, zr - ROOF_T), -up)
+        gutters(m, Q, a0, a1, bE, ze, W)
+    else:
         for bs in (-1, 1):
-            be = half + bs * (half + EAVE)
-            quad_out(m, mat, Q(aa, be, ze - ROOF_T), Q(aa, half, zr - ROOF_T), Q(aa, half, zr), Q(aa, be, ze), outv)
-            # 파풍판: 지붕 끝을 따라 내려오는 두꺼운 판(바깥 3 cm, 높이 22 cm)
-            ao = aa + sgn * 0.03
-            quad_out(m, "H_fascia", Q(ao, be, ze - 0.22), Q(ao, half, zr - 0.22), Q(ao, half, zr + 0.02), Q(ao, be, ze + 0.02), outv)
-            quad_out(m, "H_fascia", Q(aa, be, ze - 0.22), Q(aa, half, zr - 0.22), Q(ao, half, zr - 0.22), Q(ao, be, ze - 0.22), (0, 0, -1))
+            be = bE[bs]
+            quad_out(m, mat, Q(a0, be, ze[bs]), Q(a1, be, ze[bs]), Q(a1, half, zr), Q(a0, half, zr), up)
+            quad_out(m, "H_soffit", Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(a1, half, zr - ROOF_T), Q(a0, half, zr - ROOF_T), -up)
+            # 처마 끝 두께
+            quad_out(m, mat, Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs]), Q(a0, be, ze[bs]), (Q(0, be, 0)[0] - Q(0, half, 0)[0], Q(0, be, 0)[1] - Q(0, half, 0)[1], 0))
+        gutters(m, Q, a0, a1, bE, ze, W)
+        # 박공 벽(삼각) + 박공 끝 지붕 두께 + 파풍판(破風板)
+        for ae, sgn in ((0.0, -1), (L, 1)):
+            outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
+            tri_out(m, WALLMAT[0], Q(ae, 0, z), Q(ae, W, z), Q(ae, half, zr - ROOF_T), outv)
+            aa = a0 if sgn < 0 else a1
+            for bs in (-1, 1):
+                be = bE[bs]
+                quad_out(m, mat, Q(aa, be, ze[bs] - ROOF_T), Q(aa, half, zr - ROOF_T), Q(aa, half, zr), Q(aa, be, ze[bs]), outv)
+                # 파풍판: 지붕 끝을 따라 내려오는 두꺼운 판(바깥 3 cm, 높이 22 cm)
+                ao = aa + sgn * 0.03
+                quad_out(m, "H_fascia", Q(ao, be, ze[bs] - 0.22), Q(ao, half, zr - 0.22), Q(ao, half, zr + 0.02), Q(ao, be, ze[bs] + 0.02), outv)
+                quad_out(m, "H_fascia", Q(aa, be, ze[bs] - 0.22), Q(aa, half, zr - 0.22), Q(ao, half, zr - 0.22), Q(ao, be, ze[bs] - 0.22), (0, 0, -1))
+    # 물막이: 처마를 없앤 변(이웃 벽에 닿음)
+    for bs, k in ((-1, kb0), (1, kb1)):
+        if E[k][1]:
+            outv = np.subtract(Q(0, bE[bs] + bs, 0), Q(0, bE[bs], 0))
+            _flash(m, [Q(a0, bE[bs], ze[bs]), Q(a1, bE[bs], ze[bs])], outv)
+    for ae, sgn, k in ((a0, -1, ka0), (a1, 1, ka1)):
+        if E[k][1]:
+            outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
+            _flash(m, [Q(ae, bE[-1], ze[-1]), Q(ae, half, zr), Q(ae, bE[1], ze[1])], outv)
     return zr
 
 
-def gutters(m, Q, a0, a1, W, ze):
-    """처마 끝 물받이(半丸 대신 각진 상자 10 cm)."""
-    for be, sg in ((-EAVE, -1), (W + EAVE, 1)):
+def gutters(m, Q, a0, a1, bE, ze, W):
+    """처마 끝 물받이(半丸 대신 각진 상자 10 cm). 처마가 짧은(20 cm 미만) 변은 물받이 없음."""
+    for sg in (-1, 1):
+        be = bE[sg]
+        if (-be if sg < 0 else be - W) < 0.2: continue
         b0, b1 = sorted((be, be + sg * 0.11))
-        for zz0, zz1 in ((ze - ROOF_T - 0.1, ze - ROOF_T + 0.02),):
-            P = lambda a, b, z: Q(a, b, z)
-            quad_out(m, "H_gutter", P(a0, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz1), P(a0, b1 if sg > 0 else b0, zz1),
-                     np.subtract(P(0, be + sg, 0), P(0, be, 0)))
-            quad_out(m, "H_gutter", P(a0, b0, zz0), P(a1, b0, zz0), P(a1, b1, zz0), P(a0, b1, zz0), (0, 0, -1))
+        zz0, zz1 = ze[sg] - ROOF_T - 0.1, ze[sg] - ROOF_T + 0.02
+        P = lambda a, b, z: Q(a, b, z)
+        quad_out(m, "H_gutter", P(a0, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz1), P(a0, b1 if sg > 0 else b0, zz1),
+                 np.subtract(P(0, be + sg, 0), P(0, be, 0)))
+        quad_out(m, "H_gutter", P(a0, b0, zz0), P(a1, b0, zz0), P(a1, b1, zz0), P(a0, b1, zz0), (0, 0, -1))
 
 
-def roof_shed(m, F, A, B, z, pitch, mat):
-    """외쪽(片流れ): 앞(v=0)이 높고 뒤로 내려감."""
+def roof_shed(m, F, A, B, z, pitch, mat, E=None):
+    """외쪽(片流れ): 앞(v=0)이 높고 뒤로 내려감. 처마는 변마다 E[변]."""
+    E = E or {k: (EAVE, False) for k in ("v0", "v1", "u0", "u1")}
     up = np.array([0, 0, 1.0])
-    zf = z + (B + EAVE) * pitch * 0.5; zb = zf - (B + 2 * EAVE) * pitch
-    q = [F.P(-GABLE_OV, -EAVE, zf), F.P(A + GABLE_OV, -EAVE, zf), F.P(A + GABLE_OV, B + EAVE, zb), F.P(-GABLE_OV, B + EAVE, zb)]
+    zf = z + (B + EAVE) * pitch * 0.5
+    zpl = lambda v: zf - (v + EAVE) * pitch                # 지붕 면 높이(처마 길이와 무관)
+    ua, ub = -min(GABLE_OV, E["u0"][0]), A + min(GABLE_OV, E["u1"][0])
+    va, vb = -E["v0"][0], B + E["v1"][0]
+    q = [F.P(ua, va, zpl(va)), F.P(ub, va, zpl(va)), F.P(ub, vb, zpl(vb)), F.P(ua, vb, zpl(vb))]
     quad_out(m, mat, *q, up)
     quad_out(m, "H_soffit", *[(x, y, zz - ROOF_T) for x, y, zz in q], -up)
     for u, sg in ((0.0, -1), (A, 1)):   # 옆 삼각 벽
-        zfa, zba = zf - EAVE * pitch, zb + EAVE * pitch
+        zfa, zba = zpl(0.0), zpl(B)
         quad_out(m, WALLMAT[0], F.P(u, 0, z), F.P(u, B, z), F.P(u, B, max(z, zba - ROOF_T)), F.P(u, 0, zfa - ROOF_T), F.dirw(sg, 0, 0))
-    return zf
+    for k, pts, out in (("v0", [F.P(ua, va, zpl(va)), F.P(ub, va, zpl(va))], F.dirw(0, -1, 0)),
+                        ("v1", [F.P(ua, vb, zpl(vb)), F.P(ub, vb, zpl(vb))], F.dirw(0, 1, 0)),
+                        ("u0", [F.P(ua, va, zpl(va)), F.P(ua, vb, zpl(vb))], F.dirw(-1, 0, 0)),
+                        ("u1", [F.P(ub, va, zpl(va)), F.P(ub, vb, zpl(vb))], F.dirw(1, 0, 0))):
+        if E[k][1]: _flash(m, pts, out)
+    return zpl(va)
 
 
 def flat_parapet(m, F, A, B, z):
@@ -229,6 +261,52 @@ def flat_parapet(m, F, A, B, z):
     for (u0, u1, v0, v1) in ((-0.05, A + 0.05, -0.05, 0.15), (-0.05, A + 0.05, B - 0.15, B + 0.05), (-0.05, 0.15, -0.05, B + 0.05), (A - 0.15, A + 0.05, -0.05, B + 0.05)):
         lbox(m, F, "H_parapet", u0, u1, v0, v1, z + 0.15, z + 0.75)
     return z + 0.75
+
+
+# ------------------------------------------------------------------ 이웃과의 처마(검수 v10 10번)
+# 일본 주택가: 집은 경계에서 띄우고 처마도 자기 땅 안(민법 234조 50 cm 관례). 이웃 벽이 가까우면 그쪽 처마만 줄이고,
+# 거의 붙은 집이면 처마 없이 지붕 끝을 이웃 벽에 대고 물막이(雨押え) 판으로 마감. 이웃이 처마 높이보다 낮으면 그대로.
+NB_ALL = [(b["id"], np.asarray(b["poly"], float), float(b["z0"]), float(b["top"]), b["src"] == "LOT")
+          for b in D["buildings"] if b.get("poly") and b.get("top") is not None and b.get("z0") is not None]
+NB_TOP = {}            # 실제 지붕 꼭대기(main 이 한 번 미리 지어 채움). world 의 top 은 용마루보다 낮을 수 있음
+
+
+def _ray_poly(o, d, Q):
+    """o 에서 d 방향 반직선이 다각형 Q 변과 처음 만나는 거리(없으면 inf)."""
+    best = np.inf
+    for k in range(len(Q)):
+        a, b = Q[k], Q[(k + 1) % len(Q)]; e = b - a
+        den = d[0] * (-e[1]) + d[1] * e[0]
+        if abs(den) < 1e-9: continue
+        w = a - o
+        t = (w[0] * (-e[1]) + w[1] * e[0]) / den; s_ = (d[0] * w[1] - d[1] * w[0]) / den
+        if t >= -0.02 and 0 <= s_ <= 1: best = min(best, max(t, 0.0))
+    return best
+
+
+def side_eaves(bid, F, A, B, ze_guess):
+    """집 로컬 네 변(v0 앞, v1 뒤, u0 왼, u1 오른)마다 내밀 수 있는 처마 길이와, 처마를 없애고 물막이할지."""
+    sides = {"v0": ((0, 0), (A, 0), (0, -1)), "v1": ((0, B), (A, B), (0, 1)),
+             "u0": ((0, 0), (0, B), (-1, 0)), "u1": ((A, 0), (A, B), (1, 0))}
+    c = F.o + (A / 2) * F.u + (B / 2) * F.v
+    near = [n for n in NB_ALL if n[0] != bid and np.min(np.hypot(*(n[1] - c).T)) < max(A, B) + 3]
+    out = {}
+    for k, ((u0, v0), (u1, v1), (du, dv)) in sides.items():
+        a = F.o + u0 * F.u + v0 * F.v; b = F.o + u1 * F.u + v1 * F.v
+        d = du * F.u + dv * F.v; L = float(np.linalg.norm(b - a))
+        lim, flash = EAVE + 1.0, False
+        for nid, Q, nz0, ntop, nlot in near:
+            ntop = max(ntop, NB_TOP.get(nid, ntop))
+            if ntop < ze_guess - 0.25 or nz0 > ze_guess + 0.6: continue       # 이웃이 처마보다 낮거나 높이 안 겹침
+            g = min(_ray_poly(a + (b - a) * t, d, Q) for t in np.linspace(0.04, 0.96, max(3, int(L / 0.3))))
+            if not np.isfinite(g) or g > 2 * EAVE + 0.2: continue
+            # 같은 높이 이웃 집이면 틈을 반씩, 아니면(이웃이 더 높은 벽) 틈에서 5 cm 남기고
+            ok = g / 2 - 0.03 if (nlot and abs(ntop - ze_guess) < 3.5) else g - 0.05
+            if ok < lim: lim, flash = ok, (g < 0.35 and ntop > ze_guess + 0.3)
+        e = float(min(EAVE, max(0.0, lim)))
+        if e < FLASH_MIN: e = 0.0
+        out[k] = (e, flash and e == 0.0)
+    return out
 
 
 WALLMAT = ["H_wall_mortar"]
@@ -399,14 +477,19 @@ def build_house(m, b, stats, design):
     kind = kind_pre
     roofmat = design["roof"]
     pitch = 0.45 if "kawara" in roofmat else 0.35
+    E = side_eaves(b["id"], F, A, B, zt) if kind != "flat" else None
+    if E:
+        for k_, (e_, fl_) in E.items():
+            if e_ < EAVE - 1e-6: stats["eave_cut"] = stats.get("eave_cut", 0) + 1
+            if fl_: stats["eave_flash"] = stats.get("eave_flash", 0) + 1
     if kind == "flat":
         top = flat_parapet(m, F, A, B, zt)
     elif kind == "shed":
-        top = roof_shed(m, F, A, B, zt, 0.2, design["small_roof"])
+        top = roof_shed(m, F, A, B, zt, 0.2, design["small_roof"], E)
     else:
         along_u = A >= B
         if drng.random() < 0.2: along_u = not along_u     # 가끔 박공이 길 쪽(妻入り)
-        top = roof_gable(m, F, A, B, along_u, zt, pitch, roofmat, hip=(kind == "hip"))
+        top = roof_gable(m, F, A, B, along_u, zt, pitch, roofmat, hip=(kind == "hip"), E=E)
     stats["roof_" + kind] = stats.get("roof_" + kind, 0) + 1
     # TV 안테나(八木): 지붕 위 기둥 + 가로대 3, 집 60 % (옛 동네일수록 많음)
     if not small and rng.random() < (0.8 if old else 0.55):
@@ -462,6 +545,9 @@ def main():
     m = Mesh(); stats = {}; tops = {}
     houses = [b for b in D["buildings"] if b["src"] == "LOT" and b["play"]]     # 플레이 범위(ZONE_v10 경계) 밖은 안 지음
     design, sizes = make_groups(houses)
+    for b in houses:                       # 1차: 이웃 처마 판단에 쓸 실제 지붕 높이
+        top_ = build_house(Mesh(), b, {}, design[b["id"]])
+        if isinstance(top_, (int, float)): NB_TOP[b["id"]] = float(top_)
     for b in houses:
         tops[b["id"]] = round(build_house(m, b, stats, design[b["id"]]), 2)
     write_glb(os.path.join(OUT, "SM_Houses.glb"), m, {k: hexc(v) for k, v in COLORS.items()})
