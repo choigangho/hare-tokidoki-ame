@@ -28,7 +28,7 @@
 
 | 폴더 | 내용 | 맡는 곳 |
 |---|---|---|
-| `game10/` | 시작 장면 `Main.tscn`, 감독 `Director10`, 마을 `Town10`, 플레이어 `Player10`, 소리 `Sound10`, 화면 글씨 `Hud10`, 입력 `Input10`, 좌표 `U` | 뼈대 스레드 |
+| `game10/` | 시작 장면 `Main.tscn`, 감독 `Director10`, 마을 `Town10`, 플레이어 `Player10`, 소리 `Sound10`, 화면 글씨 `Hud10`, 입력 `Input10`, 저장 `Save10`, 스팀 `Steam10`, 좌표·번역 `U`, 번역 표 `i18n/strings.csv` | 뼈대 스레드 |
 | `game10/acting/` | 인물 `Figure10`·동작 `Acting10`·1인칭 손 `Hands10`·장면표 동작 `Acts10`·걸음 `Pace10`·문 `Door10`·VRM `Skin10` | 동작 스레드 |
 | `game10/ui/` | 시작·멈춤·설정·카메라(FilmCamera)·글꼴·그림 | UI 스레드 |
 | `game10/shaders/` | `surface`(표면+젖음), `rain`, `post`(필름 색) | 뼈대 |

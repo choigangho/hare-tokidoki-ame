@@ -34,6 +34,7 @@ func _process(dt: float) -> void:
 func _text(s: String, at: Vector2, fs: int, col: Color, f: Font = null, align := HORIZONTAL_ALIGNMENT_CENTER, width := -1.0) -> void:
 	if s == "":
 		return
+	s = U.L(s)
 	f = f if f else font
 	var w: float = width if width > 0 else get_viewport_rect().size.x
 	var x: float = at.x - w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else at.x
@@ -61,7 +62,7 @@ func _draw() -> void:
 
 	# 목표·안내
 	if d.objective != "" and d.fade_a < 0.5:
-		_text("· " + d.objective, Vector2(40 * u, 54 * u), int(20 * u), Color(1, 1, 1, 0.8), font, HORIZONTAL_ALIGNMENT_LEFT, sz.x * 0.6)
+		_text("· " + U.L(d.objective), Vector2(40 * u, 54 * u), int(20 * u), Color(1, 1, 1, 0.8), font, HORIZONTAL_ALIGNMENT_LEFT, sz.x * 0.6)
 	if d.hint != "":
 		_text(d.hint, Vector2(cx, sz.y - 150 * u), int(18 * u), Color(1, 0.95, 0.8, 0.9))
 	if d.prompt != "":
@@ -93,16 +94,16 @@ func _draw() -> void:
 		_text("노트", Vector2(cx, y), int(24 * u), Color(0.2, 0.18, 0.15), serif)
 		y += 44 * u
 		for n in d.note_done:
-			_text("✓  " + n, Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.35, 0.33, 0.3), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
+			_text("✓  " + U.L(n), Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.35, 0.33, 0.3), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
 			y += 32 * u
 		for n in d.note_todo:
-			_text("○  " + n, Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.15, 0.13, 0.1), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
+			_text("○  " + U.L(n), Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.15, 0.13, 0.1), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
 			y += 32 * u
 		_text("Tab  닫기", Vector2(cx, r3.end.y - 24 * u), int(14 * u), Color(0.4, 0.38, 0.34), font)
 
 	# 자막
 	if d.sub_a > 0.01 and d.sub_text != "":
-		var line := (d.sub_who + "  " if d.sub_who != "" else "") + d.sub_text
+		var line := (U.L(d.sub_who) + "  " if d.sub_who != "" else "") + U.L(d.sub_text)
 		_text(line, Vector2(cx, sz.y - 96 * u), int(24 * u), Color(1, 1, 1, d.sub_a), serif)
 
 	# 현상(암실): 붉은 빛 + 사진이 천천히 떠오름

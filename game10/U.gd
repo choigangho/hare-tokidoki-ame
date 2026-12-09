@@ -178,3 +178,13 @@ static func ground(w: World3D, at: Vector3, up := 2.5, down := 12.0, exclude: Ar
 	q.exclude = exclude
 	var h := w.direct_space_state.intersect_ray(q)
 	return h["position"] if not h.is_empty() else at
+
+
+## 번역: 한국어 원문 → 지금 언어. 키 = "S_" + md5(원문) 앞 8자(game10/i18n/strings.csv, tools/godot10/make_strings.py).
+## 번역이 없거나 비었으면 원문 그대로. 화면에 그리기 직전에 부름(Hud10).
+static func L(ko: String) -> String:
+	if ko == "":
+		return ko
+	var k := "S_" + ko.md5_text().left(8)
+	var t := String(TranslationServer.translate(k))
+	return ko if (t == k or t == "") else t
