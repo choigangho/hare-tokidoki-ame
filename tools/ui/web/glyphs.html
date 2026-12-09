@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+/* 패드 버튼 그림(흰색 한 색 — Slate 에서 색을 입힘). 상표 로고 없음: 글자·도형만. render_ui_png.js 가 한 칸씩 잘라 Content/UI/glyphs/ 로. */
+body{margin:0;background:transparent;font-family:'Pretendard JP';}
+.g{position:absolute;width:128px;height:128px;display:flex;align-items:center;justify-content:center;color:#fff}
+.c{width:104px;height:104px;border-radius:50%;border:7px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:58px}
+.p{width:112px;height:76px;border-radius:30px;border:7px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:40px}
+.t{width:96px;height:112px;border-radius:40px 40px 22px 22px;border:7px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:40px}
+svg{width:104px;height:104px}
+</style></head><body>
+<script>
+const S = 'stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const ring = inner => `<svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="47" ${S}/>${inner}</svg>`;
+const G = {
+  xb_a: '<div class="c">A</div>', xb_b: '<div class="c">B</div>', xb_x: '<div class="c">X</div>', xb_y: '<div class="c">Y</div>',
+  xb_lb: '<div class="p">LB</div>', xb_rb: '<div class="p">RB</div>', xb_lt: '<div class="t">LT</div>', xb_rt: '<div class="t">RT</div>',
+  xb_menu: ring(`<path d="M34 40h36M34 52h36M34 64h36" ${S}/>`), xb_view: ring(`<rect x="32" y="36" width="26" height="20" rx="3" ${S}/><rect x="46" y="48" width="26" height="20" rx="3" ${S}/>`),
+  ps_cross: ring(`<path d="M36 36l32 32M68 36L36 68" ${S}/>`), ps_circle: ring(`<circle cx="52" cy="52" r="19" ${S}/>`),
+  ps_square: ring(`<rect x="35" y="35" width="34" height="34" ${S}/>`), ps_triangle: ring(`<path d="M52 32l21 36H31z" ${S}/>`),
+  ps_l1: '<div class="p">L1</div>', ps_r1: '<div class="p">R1</div>', ps_l2: '<div class="t">L2</div>', ps_r2: '<div class="t">R2</div>',
+  ps_options: ring(`<path d="M36 42h32M36 52h32M36 62h32" ${S}/>`), ps_touch: `<svg viewBox="0 0 104 104"><rect x="6" y="24" width="92" height="56" rx="14" ${S}/></svg>`,
+  dpad: `<svg viewBox="0 0 104 104"><path d="M40 8h24v32h32v24H64v32H40V64H8V40h32z" ${S}/></svg>`,
+  dpad_ud: `<svg viewBox="0 0 104 104"><path d="M40 8h24v32h32v24H64v32H40V64H8V40h32z" ${S} opacity=".35"/><path d="M52 18l-8 12h16zM52 86l-8-12h16z" fill="#fff"/></svg>`,
+  dpad_lr: `<svg viewBox="0 0 104 104"><path d="M40 8h24v32h32v24H64v32H40V64H8V40h32z" ${S} opacity=".35"/><path d="M18 52l12-8v16zM86 52l-12-8v16z" fill="#fff"/></svg>`,
+  ls: ring(`<circle cx="52" cy="52" r="26" ${S}/><text x="52" y="61" text-anchor="middle" font-size="26" font-weight="500" fill="#fff" font-family="Pretendard JP">L</text>`),
+  rs: ring(`<circle cx="52" cy="52" r="26" ${S}/><text x="52" y="61" text-anchor="middle" font-size="26" font-weight="500" fill="#fff" font-family="Pretendard JP">R</text>`),
+  mouse_l: `<svg viewBox="0 0 104 104"><rect x="26" y="8" width="52" height="88" rx="26" ${S}/><path d="M52 8v34M26 42h52" ${S}/><path d="M30 38V34a22 22 0 0 1 20-24v28z" fill="#fff"/></svg>`,
+  mouse_r: `<svg viewBox="0 0 104 104"><rect x="26" y="8" width="52" height="88" rx="26" ${S}/><path d="M52 8v34M26 42h52" ${S}/><path d="M74 38V34a22 22 0 0 0-20-24v28z" fill="#fff"/></svg>`,
+  mouse_wheel: `<svg viewBox="0 0 104 104"><rect x="26" y="8" width="52" height="88" rx="26" ${S}/><path d="M26 42h52" ${S}/><rect x="46" y="16" width="12" height="20" rx="6" fill="#fff"/></svg>`,
+};
+let i = 0; window.NAMES = Object.keys(G);
+for (const [k, v] of Object.entries(G)) { const d = document.createElement('div'); d.className = 'g'; d.style.left = (i % 8) * 128 + 'px'; d.style.top = Math.floor(i / 8) * 128 + 'px'; d.innerHTML = v; d.id = k; document.body.appendChild(d); i++; }
+</script></body></html>
