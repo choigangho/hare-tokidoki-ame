@@ -9,20 +9,21 @@
 # 장소
 일본 어느 비탈 마을, 지어낸 곳
 
-# 글꼴
-고운바탕 — SIL Open Font License
-유리 손글씨(고운바탕·시포리 명조 바탕, 직접 그림) — SIL Open Font License
-시포리 명조 — SIL Open Font License
-프리텐다드 JP — SIL Open Font License
-나눔손글씨 펜 — SIL Open Font License
-
 # 재질·식물·돌
 Quixel Megascans (Fab)
+Poly Haven (CC0)
 
 # 효과음
-Kenney (CC0)
-Luka Aleksic (CC0)
-그 밖의 소리는 직접 녹음하거나 합성
+빗소리·셔터·기계 소리: Freesound —
+  Q.K., KaleidacousticsAudio, YouMightLikeThis, deadrobotmusic, mrmccormack, jgrzinich, unfa, gchase (CC0)
+Kenney, Ali_6868 (CC0)
+발소리: "Footsteps on different surfaces" — congusbongus (OpenGameArt, CC BY 3.0)
+  녹음: swuing, ceberation, EminYILDIRIM, Eelke (Freesound, CC BY 3.0)
+그 밖의 소리는 직접 합성
+
+# 글꼴 (SIL Open Font License)
+Pretendard JP, Gowun Batang (고운바탕), Nanum Pen Script (나눔손글씨 펜), Shippori Mincho (시포리 명조)
+유리 손글씨(고운바탕·시포리 명조 바탕, 직접 그림) — SIL Open Font License
 
 # 만드는 데 쓴 것
 Godot Engine (MIT)
