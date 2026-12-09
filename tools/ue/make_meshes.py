@@ -170,9 +170,11 @@ def box_q(m, mat, a, b, w, z_top, z_bot):
     qo(m, mat, Bo(A), Bo(B_), T(B_), T(A), n3)
     qo(m, mat, Bo(Dd), Bo(C), T(C), T(Dd), -n3)
 
-def stairs(m, mat, pts, w, rise=0.165, me=None):
-    """계단 길: 경사로 대신 디딤판(한 단 약 16.5 cm). 디딤판 밑은 경사면 아래까지 채움."""
+def stairs(m, mat, pts, w, rise=0.165, me=None, chan=None):
+    """계단 길: 경사로 대신 디딤판(한 단 약 16.5 cm). 디딤판 밑은 경사면 아래까지 채움.
+    chan = 계단 옆 물길(階段側溝) 선 → 그쪽 디딤판을 STAIR_CUT 만큼 줄여 홈 자리를 비움(drain_geo.stair_channel)."""
     pts = np.asarray(pts, float)
+    C = np.asarray(chan, float)[:, :2] if chan is not None and len(chan) else None
     for p, q in zip(pts, pts[1:]):
         dz = q[2] - p[2]; Lh = np.hypot(*(q[:2] - p[:2]))
         if Lh < 1e-3: continue
@@ -185,13 +187,25 @@ def stairs(m, mat, pts, w, rise=0.165, me=None):
             if not near_play([mid[0]], [mid[1]])[0]: continue
             if me is not None and not _owner_ok(mid, me): continue
             top = max(a[2], b[2])      # 디딤판 윗면 = 그 단의 높은 끝
-            box_q(m, mat, a, b, w, top + 0.02, min(a[2], b[2]) - 0.25)
+            ww, sh = w, np.zeros(2)
+            if C is not None:                                   # 물길 쪽으로 STAIR_CUT 줄임
+                k_ = int(np.argmin(np.hypot(C[:, 0] - mid[0], C[:, 1] - mid[1])))
+                if np.hypot(*(C[k_] - mid[:2])) < w / 2 + 0.3:
+                    t_ = (q - p)[:2] / Lh; n_ = np.array([-t_[1], t_[0]])
+                    sd = 1.0 if np.dot(C[k_] - mid[:2], n_) > 0 else -1.0
+                    ww = w - STAIR_CUT; sh = -n_ * sd * STAIR_CUT / 2
+            a_, b_ = a[:2] + sh, b[:2] + sh
+            box_q(m, mat, a_, b_, ww, top + 0.02, min(a[2], b[2]) - 0.25)
             if mat in ("R_conc_stair", "R_conc_stair_wet", "R_station_tile") and w >= 1.0:   # 미끄럼 방지 줄(낮은 쪽 끝)
-                lo, hi = (a, b) if a[2] < b[2] else (b, a); d_ = hi[:2] - lo[:2]; d_ = d_ / (np.linalg.norm(d_) or 1)
-                e0 = (lo[:2] + hi[:2]) / 2 - d_ * (np.linalg.norm(hi[:2] - lo[:2]) / 2 - 0.05)
-                box_q(m, "R_nosing", e0 - d_ * 0.03, e0 + d_ * 0.03, w - 0.1, top + 0.026, top + 0.02)
+                lo, hi = (a_, b_) if a[2] < b[2] else (b_, a_); d_ = hi - lo; d_ = d_ / (np.linalg.norm(d_) or 1)
+                e0 = (lo + hi) / 2 - d_ * (np.linalg.norm(hi - lo) / 2 - 0.05)
+                box_q(m, "R_nosing", e0 - d_ * 0.03, e0 + d_ * 0.03, ww - 0.1, top + 0.026, top + 0.02)
 
 STAIR_KINDS = {"stair", "sando"}
+STAIR_CUT = 0.31                     # 계단 옆 물길 자리(홈 0.22 + 벽)
+CHAN = {}
+for _d in D.get("drains", []):
+    if _d["type"] == "stair_channel": CHAN.setdefault(_d["path"], []).extend(_d["pts"])
 for s in FIN["surfaces"]:
     P = PW.get(s.get("path") or s.get("id")) or {}
     w = P.get("w", 2.0)
@@ -199,7 +213,7 @@ for s in FIN["surfaces"]:
     if k in ("tunnel", "ustair", "indoor", "through"): continue
     if P.get("host"): ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, mode="flat"); continue   # 지붕 위·건물에 걸친 길
     me = G.order.get(P.get("id"))
-    if k in STAIR_KINDS: stairs(roads, "R_" + s["mat"], s["pts"], w, me=me); continue
+    if k in STAIR_KINDS: stairs(roads, "R_" + s["mat"], s["pts"], w, me=me, chan=CHAN.get(P.get("id"))); continue
     ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, thick=(0.35 if k in ("bridge", "station") else 0.0),
            mode="flat" if k in ("bridge", "station") else "path", me=me)
 # 길바닥 디테일(아스팔트 길): 바깥 흰 선(外側線, 가장자리 0.45 m 안), 넓은 길 가운데 선, 맨홀(약 24 m 마다),
@@ -855,12 +869,32 @@ for tn in D.get("tunnels", []):
             box_q(wm, "W_portal", p0 - dv * 0.3, p0 + dv * 0.3, 1.2, top, z - 0.3)           # 기둥
         box_q(wm, "W_portal", c - dv * 0.3, c + dv * 0.3, 2 * half, top, z + clr)             # 상인방
 # 측구(drains): 길 가장자리(좁은 골목은 가운데) 덮개 띠 + 낮은 끝 집수정(桝) 뚜껑
-for dr in D.get("drains", []):
-    mat = {"grating": "W_grating", "concrete": "W_ditch_lid", "open": "W_ditch_open"}[dr["lid"]]
-    ribbon(wm, mat, dr["pts"], dr["w"], lift=0.045, mode="path")
+# drain_geo: U자 본체 벽 윗면 + 콘크리트 뚜껑(0.5 m, 손잡이 홈, 10장마다 그레이팅) / 전부 그레이팅 / 계단 옆 열린 홈 / 집수정
+import drain_geo
+_keep = lambda x, y: bool(near_play([x], [y])[0])
+DRAIN_STAT = dict(lids=0, chan_m=0.0, masu=0, bridges=0)
+def _bridges(dr):
+    """집 진입(approaches 의 a·segs 끝)이 이 측구 위(폭+0.1 m 안)에 걸친 자리 → (점, 반경 = 진입 폭/2 + 0.25)."""
+    P = np.asarray(dr["pts"], float)[:, :2]; out = []
+    for ap in D.get("approaches", []):
+        pts = [ap["a"], ap["b"]] + [q for sg in (ap.get("segs") or []) for q in (sg["a"], sg["b"])]
+        for q in pts:
+            if q is None: continue
+            q = np.asarray(q[:2], float)
+            d_ = min(drain_geo.seg_dist(q, P[k], P[k + 1]) for k in range(len(P) - 1))
+            if d_ < dr["w"] / 2 + 0.11:
+                out.append((q, max(ap.get("w") or 1.0, 1.0) / 2 + 0.25)); break
+    return out
+for i_, dr in enumerate(D.get("drains", [])):
+    br = _bridges(dr); DRAIN_STAT["bridges"] += len(br)
+    if dr["type"] == "stair_channel":
+        drain_geo.stair_channel(wm, dr["pts"], dr["w"], keep=_keep, bridges=br); DRAIN_STAT["chan_m"] += dr["len"]
+    else:
+        DRAIN_STAT["lids"] += drain_geo.ditch(wm, dr["pts"], dr["w"], dr["lid"], keep=_keep, seed=i_ * 3, bridges=br)
 for o in D.get("outfalls", []):
     p = np.asarray(o["at"], float)
-    if near_play([p[0]], [p[1]])[0]: box_q(wm, "W_grating", p[:2] - [0.25, 0], p[:2] + [0.25, 0], 0.5, p[2] + 0.05, p[2] - 0.6)
+    if near_play([p[0]], [p[1]])[0]: drain_geo.masu(wm, p); DRAIN_STAT["masu"] += 1
+print("drains:", DRAIN_STAT)
 # 벽도 집도 없는 단차(guards): 떨어지는 쪽 転落防止 파이프 난간 / 솟는 쪽 土留め 블록
 for g in D.get("guards", []):
     if g["kind"] == "rail":

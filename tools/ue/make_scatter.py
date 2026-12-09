@@ -112,7 +112,22 @@ def inside(p):
     return in_poly(p, BND)
 
 
+# 측구(drains) 자리: 뚜껑·그레이팅 위엔 아무것도 안 둠(drain_geo 의 본체 폭 = w + 0.22)
+DR_A, DR_B, DR_W = [], [], []
+for _d in D.get("drains", []):
+    _P = np.asarray(_d["pts"], float)[:, :2]
+    for _a, _b in zip(_P, _P[1:]): DR_A.append(_a); DR_B.append(_b); DR_W.append(_d["w"] / 2 + 0.11)
+DR_A, DR_B, DR_W = np.asarray(DR_A), np.asarray(DR_B), np.asarray(DR_W)
+
+
+def on_drain(q, r):
+    if not len(DR_A): return False
+    d = DR_B - DR_A; t = np.clip(((q - DR_A) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+    return bool((np.hypot(*(q - (DR_A + d * t[:, None])).T) < DR_W + r * 0.5).any())
+
+
 OUTL = []
+POT_SCALE = {"pot": (0.4, 0.55), "pot_clay": (1.4, 2.2), "pot_metal": (0.8, 1.0)}   # Clay_Pot 스캔은 10 cm → 15~22 cm 화분으로
 def put(kit, p, z, why, scale=(0.8, 1.25), yaw=None, prefer=None, reach=0.8, eat=0.0, step=0.3):
     """자리 p 에 kit 하나. 땅 검사에 걸리면 prefer(밀 방향) 먼저, 그다음 8방향으로 reach 까지 옆으로 밀어 봄."""
     p = np.asarray(p, float); r = KR.get(kit, 0.1)
@@ -122,6 +137,7 @@ def put(kit, p, z, why, scale=(0.8, 1.25), yaw=None, prefer=None, reach=0.8, eat
 
     def ok(q):
         if not inside(q) or on_path(q, r, eat) or in_bld(q, max(0.15, r * 0.6)): return None, "path"
+        if on_drain(q, r): return None, "drain"
         if COL is None: return z, None
         return COL.check(q[0], q[1], rc, step=step, roof_ok=roof_ok)
     zz, bad = ok(p)
@@ -216,17 +232,17 @@ for w in D["retaining"]:
         if rng.random() < 0.3: put(pick(TOPE), q + high * rng.uniform(0.35, 0.7), zt, "walltop", (0.7, 1.1), prefer=high, reach=0.6)
 
 # 4. 채움 땅
-ROCKY = {"boulder", "rock_moss", "rock_cluster", "stump", "pine_stump", "moss_rock", "rubble_s", "granite"}
+ROCKY = {"boulder", "rock_moss", "moss_mound", "rock_cluster", "stump", "pine_stump", "moss_rock", "rubble_s", "granite"}
 FILL = {
     "yard": ([("bilberry", 2), ("grass_clump", 1.5), ("grass_wild", 1.5), ("grass_wild2", 1), ("fern_lady", 1), ("fern_common", 1), ("weeds", 1),
               ("sorrel", 1.5), ("plantain", 0.7), ("nettle", 0.7), ("pebbles", 0.6),
               ("elder", 0.4), ("boxwood", 0.6), ("hydrangea", 0.5), ("shrub_dead", 0.4), ("boulder", 0.2), ("rock_cluster", 0.15), ("stump", 0.1)], 0.55),
     "riverbank": ([("grass_tundra", 2), ("grass_wild", 2), ("grass_wild2", 2), ("nettle", 1.5), ("knotweed", 1), ("weeds", 1), ("plantain", 0.6),
-                   ("elder", 0.3), ("pebbles", 1.5), ("boulder", 0.3), ("rock_moss", 0.3), ("granite", 0.3)], 0.8),
+                   ("elder", 0.3), ("pebbles", 1.5), ("boulder", 0.3), ("rock_moss", 0.3), ("granite", 0.3), ("moss_mound", 0.3)], 0.8),
     "rail_slope": ([("grass_tundra", 2), ("grass_wild", 2), ("grass_wild2", 2), ("knotweed", 1.2), ("nettle", 1), ("weeds_curb", 1), ("elder", 0.3),
                     ("shrub_dead", 0.5), ("rubble_s", 0.3)], 0.7),
     "sando_green": ([("fern_lady", 2), ("fern_beech", 2), ("fern_common", 2), ("bracken", 1), ("bilberry", 2), ("ivy", 2), ("hydrangea", 0.5),
-                     ("sorrel", 1), ("debris", 1), ("boulder", 0.4), ("rock_moss", 0.4), ("pine_stump", 0.3), ("stump", 0.2)], 0.9),
+                     ("sorrel", 1), ("debris", 1), ("boulder", 0.4), ("rock_moss", 0.4), ("moss_mound", 0.5), ("pine_stump", 0.3), ("stump", 0.2)], 0.9),
     "terrace": ([("weeds", 1.5), ("grass_clump", 1), ("sorrel", 1), ("plantain", 0.7), ("fern", 0.5), ("pebbles", 0.7)], 0.25),
 }
 for f in D["fills"]:
@@ -289,15 +305,15 @@ for b in D["buildings"]:
             t0 = rng.uniform(0.5, L - 1.1)
             for j in range(rng.choice((2, 3, 3, 4))):
                 q = a + u * (t0 + j * rng.uniform(0.3, 0.42)) + nrm * rng.uniform(0.3, 0.55)
-                k = pick([("pot", 3), ("planter_s", 2), ("pot_plant", 2)])
-                put(k, q, z, "pots", (0.4, 0.55) if k == "pot" else (0.8, 1.2), prefer=nrm, reach=0.45, eat=0.6)
+                k = pick([("pot", 3), ("planter_s", 2), ("pot_plant", 2), ("pot_clay", 2), ("pot_metal", 1)])
+                put(k, q, z, "pots", POT_SCALE.get(k, (0.8, 1.2)), prefer=nrm, reach=0.45, eat=0.6)
         if rng.random() < 0.3:
             put(pick([("hydrangea", 2), ("boxwood", 2)]), a + u * rng.uniform(0.6, L - 0.6) + nrm * 0.7, z, "front", (0.7, 1.0))
     back = E[-1]
     if len(E) > 1 and rng.random() < 0.5:
         _, a, u, L, nrm = back
-        k = pick([("stool", 2), ("tank", 1), ("pot", 2), ("firewood", 1)])   # firewood = 장작 '더미'(낱개 아님, fab_kits 참고)
-        put(k, a + u * rng.uniform(0.4, L - 0.4) + nrm * 0.35, z, "back", (0.4, 0.55) if k == "pot" else (0.9, 1.05), prefer=nrm, reach=0.45)
+        k = pick([("stool", 2), ("tank", 1), ("pot", 2), ("firewood", 1), ("crate_metal", 0.7), ("pot_metal", 0.7)])   # firewood = 장작 '더미'(낱개 아님, fab_kits 참고)
+        put(k, a + u * rng.uniform(0.4, L - 0.4) + nrm * 0.35, z, "back", POT_SCALE.get(k, (0.9, 1.05)), prefer=nrm, reach=0.45)
 
 # 6. 의자: 광장·참도 옆 몇 개
 for pa in D["paths"]:
