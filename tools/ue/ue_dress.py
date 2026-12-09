@@ -44,7 +44,7 @@ DRESS = {
     "W_garage": "Concrete_Wall", "W_shutter": "Corrugated_Metal_Sheet", "W_bridge_plank": "Wood_Planks", "W_plant_box": "Concrete_Wall",
     "W_tunnel": "Concrete_Wall", "W_portal": "Concrete_Wall", "W_tunnel_floor": "Concrete_Floor",
     "W_ditch_lid": "Concrete_Floor", "W_ditch_open": "Concrete_Floor", "W_grating": "Rusty_Metal",
-    "X_ladder": "Rusty_Metal", "X_wood_rail": "Wood_Planks", "X_ishi_saku": "Stone_Surface",
+    "X_ladder": "Rusty_Metal", "X_ac_step": "Rusty_Metal", "X_wood_rail": "Wood_Planks", "X_ishi_saku": "Stone_Surface",
     # 이유물(reasons.py features): 큰 나무는 언리얼에서 카드 나무로 바꾸고 블록아웃은 숨김(live/features.py)
     "F_stone": "Stone_Surface", "F_hokora": "Wooden_Planks", "F_roof": "Roof_Tiles", "F_rock": "Stone_Surface",
     # 특수 건물 모양표(0-5 SPECIAL_STYLE)
