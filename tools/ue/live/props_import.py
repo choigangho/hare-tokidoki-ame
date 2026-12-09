@@ -1,7 +1,7 @@
 """장면 소품(assets/props_v10/*.glb, make_props.py 가 만듦)을 켜 둔 에디터로 가져와 배치표대로 놓기.
 
     python3 tools/ue/uemcp.py py tools/ue/live/props_import.py                      # 전부 가져오기 + 배치
-    PROPS_ONLY="scale_coin,vending_machine" python3 tools/ue/uemcp.py py tools/ue/live/props_import.py
+    PROPS_ONLY="postbox_round,vending_machine" python3 tools/ue/uemcp.py py tools/ue/live/props_import.py
     PROPS_PLACE=0 …   # 가져오기만(배치 안 함)
 
 - /Game/Props/SM_P_<이름>/ 에 메시·재질·그림. 나니트 끔(포워드 렌더링, LOWSPEC.md).
