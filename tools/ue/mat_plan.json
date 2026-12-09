@@ -1306,6 +1306,22 @@
    "col": "#8e8c85",
    "rough": 0.9,
    "note": "마감 구역(~v) 낱돌: 줄눈 없는 풍화 돌 표면(Poly Haven lichen_rock, CC0, ~/hare-cache/FabLibrary/Lichen_Rock-ph). 돌 모양은 메시가 냄"
+  },
+  "X_steel~v": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#808080",
+   "rough": 0.62,
+   "note": "바깥 철골 계단·복도·철문(칠 색·녹은 정점 색으로, steel_stairs.py)"
+  },
+  "W_oya~v": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": "oya",
+   "col": "#9c967c",
+   "rough": 0.93,
+   "note": "마감 구역 大谷石 블록담(90×30 cm 돌, 막쌓기 布積み): 무른 응회암, 구멍(ミソ)·이끼. 표면은 make_tex 대체 그림(oya_B/N/ORM)"
   }
  }
 }

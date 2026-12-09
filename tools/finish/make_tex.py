@@ -1,5 +1,6 @@
 """마감용 작은 그림(game10/finish/tex/, 커밋함, 합쳐 수 MB 안):
-  데칼  moss_band(벽 밑 이끼·흙 띠) · stain(물빼기 구멍 밑 물때) · dirt_edge(연석·벽 밑 흙때)
+  데칼  moss_band(벽 밑 이끼·흙 띠) · stain(물빼기 구멍 밑 물때) · dirt_edge(연석·벽 밑 흙때) · moss_wall(이끼 얼룩, 벽면·계단 위)
+  덩굴  tuft_ivy(담쟁이 커튼, 벽 위에서 늘어지는 카드)
   풀    grass·fern·moss 포기(알파 카드, 한 장 = 아틀라스 아님)
   대체 표면(클라우드처럼 Fab 이 없을 때만 Mats10 이 씀): <fam>_B/N/ORM.png — 화강석·아스팔트·막돌·콘크리트·흙·풀
     python3 tools/finish/make_tex.py
@@ -53,6 +54,7 @@ def surfaces():
         "gravel": ((0.52, 0.50, 0.46), 0.25, 0.10, 3.0),
         "dirt": ((0.42, 0.37, 0.30), 0.2, 0.08, 1.0),
         "grass": ((0.36, 0.40, 0.25), 0.25, 0.12, 2.0),
+        "oya": ((0.60, 0.58, 0.47), 0.16, 0.07, 2.6),          # 大谷石: 누런 회녹색, 갈색 구멍(ミソ) 박힘
     }
     for k, (fam, (col, var, mac, grain)) in enumerate(specs.items()):
         lo = pnoise(n, (4, 8, 16), 0.6, seed=k * 7 + 1)
@@ -64,7 +66,7 @@ def surfaces():
         if fam == "grass":
             blades = pnoise(n, (128, 256), 0.8, seed=99)
             v *= 0.85 + 0.3 * blades
-        if fam in ("pave", "kenchi", "ishizumi", "asphalt", "gravel"):
+        if fam in ("pave", "kenchi", "ishizumi", "asphalt", "gravel", "oya"):
             # 알갱이(화강석 결정·골재): 밝고 어두운 점
             g = R.random((n, n))
             dots = np.where(g < 0.06, -0.22, np.where(g > 0.95, 0.18, 0.0))
@@ -104,6 +106,39 @@ def decals():
     r = np.hypot((u - 0.5) * 1.0, (v - 0.5) * 2.2)
     a = np.clip((0.5 - r) / 0.25, 0, 1) * (0.35 + 0.65 * nz) * np.clip(np.minimum(u, 1 - u) / 0.1, 0, 1)
     save("dirt_edge", np.dstack([np.full((n, n), 0.30), np.full((n, n), 0.26), np.full((n, n), 0.20), np.clip(a, 0, 0.75)]), "RGBA")
+    # 이끼 얼룩(벽면·디딤돌 위): 가장자리 흐린 덩어리 여럿, 진한 초록 + 마른 노란 이끼 섞임
+    n2 = 512
+    u2 = np.linspace(0, 1, n2)[None, :].repeat(n2, 0); v2 = np.linspace(0, 1, n2)[:, None].repeat(n2, 1)
+    big = pnoise(n2, (3, 6, 12), 0.6, seed=21); fine = pnoise(n2, (32, 64, 128), 0.7, seed=22)
+    edge = np.clip(np.minimum(np.minimum(u2, 1 - u2), np.minimum(v2, 1 - v2)) / 0.18, 0, 1) ** 0.8
+    a = np.clip((big * 0.75 + fine * 0.45 - 0.52) * 3.2, 0, 1) * edge
+    mix = np.clip(pnoise(n2, (5, 10, 20), 0.6, seed=23) * 1.8 - 0.5, 0, 1)[..., None]
+    dark = np.array([0.27, 0.34, 0.14]); dry = np.array([0.42, 0.44, 0.22])
+    col = dark * mix + dry * (1 - mix)
+    col = col * (0.8 + 0.4 * fine[..., None])
+    save("moss_wall", np.dstack([col, np.clip(a, 0, 0.92)]), "RGBA")
+
+
+def ivy():
+    """담쟁이 커튼(알파 카드, 위 = 매달린 곳): 덩굴 줄기 여러 가닥이 위에서 아래로, 잎(오각 하트꼴)이 줄기 따라, 아래 끝 들쭉날쭉."""
+    W, H = 512, 512
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    rg = np.random.default_rng(77)
+    cols = [(52, 74, 30), (66, 88, 36), (44, 62, 26), (78, 96, 42), (58, 70, 30)]
+    for _ in range(26):
+        x = rg.uniform(10, W - 10); L = rg.uniform(0.35, 1.0) * H; sway = rg.normal(0, 30)
+        pts = [(x + sway * np.sin(t * 3.0 + rg.random()) * t, 4 + L * t) for t in np.linspace(0, 1, 24)]
+        d.line(pts, fill=(60, 52, 34, 255), width=2)
+        for k, (px, py) in enumerate(pts):
+            for _j in range(3):
+                r = rg.uniform(7, 15) * (1 - 0.35 * k / 24)
+                cx, cy = px + rg.normal(0, 9), py + rg.normal(0, 6)
+                ang = rg.uniform(0, 2 * np.pi)
+                poly = [(cx + r * (0.6 + 0.4 * abs(np.cos(2.5 * t_))) * np.cos(t_ + ang), cy + r * (0.6 + 0.4 * abs(np.cos(2.5 * t_))) * np.sin(t_ + ang))
+                        for t_ in np.linspace(0, 2 * np.pi, 11)[:-1]]
+                c = cols[rg.integers(len(cols))]; sh = rg.uniform(0.8, 1.15)
+                d.polygon(poly, fill=(int(c[0] * sh), int(c[1] * sh), int(c[2] * sh), 255))
+    im.save(os.path.join(OUT, "tuft_ivy.png"), optimize=True)
 
 
 def tufts():
@@ -143,5 +178,5 @@ def tufts():
 
 
 if __name__ == "__main__":
-    surfaces(); decals(); tufts()
+    surfaces(); decals(); tufts(); ivy()
     print("[tex]", sorted(os.listdir(OUT)))
