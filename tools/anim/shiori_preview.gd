@@ -61,8 +61,7 @@ func _process(dt: float) -> void:
 	var s := 0 if t < 3.5 else (1 if t < 9.5 else 2)
 	if s != stage:
 		stage = s
-		print("stage ", s, " t ", t)
-		ap.play(&"ual/Idle_Calm" if s != 1 else &"ual/Walk_Calm", 0.35)
+		ap.play(&"ual/Idle_Loop_F" if s != 1 else &"ual/Walk_Loop_F", 0.35)
 	var x := clampf(t - 3.5, 0.0, 6.0) * 0.91
 	if s == 0:
 		model.rotation.y = 0.0
@@ -77,7 +76,6 @@ func _process(dt: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, 0.0, minf(1.0, dt * 2.5))
 		var k := clampf((t - 9.5) / 2.0, 0.0, 1.0)
 		_look(Vector3(5.46 - 0.6, 0.95, 5.0).lerp(Vector3(5.46 + 2.4, 1.1, 3.6), k), Vector3(5.46, 0.82, 0))
-	if Engine.get_process_frames() % 30 == 0: print("t ", t, " pos ", ap.current_animation, " ", ap.current_animation_position)
 	if t >= LEN:
 		get_tree().quit()
 
