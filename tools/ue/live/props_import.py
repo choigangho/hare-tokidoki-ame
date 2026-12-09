@@ -19,7 +19,8 @@ ONLY = [s for s in os.environ.get("PROPS_ONLY", "").split(",") if s]
 PLACE = os.environ.get("PROPS_PLACE", "1") != "0"
 SNAP = os.environ.get("PROPS_SNAP", "1") != "0"
 NOSNAP = {"kiriya_counter", "kiriya_ledger", "door_bell", "padlock_new", "paper_kyugyo", "paper_urimono", "paper_tenant",
-          "wedding_frame_easel", "board_window_inner", "board_kaitai", "board_plain", "kakigori_flag", "banner_school", "umbrella_vinyl_closed"}
+          "wedding_frame_easel", "board_window_inner", "board_kaitai", "board_plain", "kakigori_flag", "banner_school", "umbrella_vinyl_closed",
+          "denchu", "denchu_trans", "denchu_lamp", "street_wires", "hydrant_lid"}   # 전봇대는 전선 높이와 맞춰야 해서 길 높이 그대로
 EAL = unreal.EditorAssetLibrary
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 ROOM = os.environ.get("PROPS_ROOM", "")
