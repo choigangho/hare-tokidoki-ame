@@ -49,6 +49,8 @@ def copy(src, dst):
 
 def gen(out):
     py = sys.executable
+    if os.path.exists(os.path.join(ROOT, "tools/ue/interiors_spec.py")):
+        run([py, "tools/ue/interiors_spec.py"])          # 실내 표(PR 15) → make_meshes 가 SM_Interiors.glb
     run([py, "tools/ue/make_meshes.py", WJ, out])
     run([py, "tools/ue/make_houses.py", WJ, out])
     run([py, "tools/ue/make_scenery.py", WJ, out])
