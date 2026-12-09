@@ -207,6 +207,8 @@ def main():
     extras()
     audio(a.audio)
     if not a.no_fab: fab()
+    # 마감 구역(tools/finish): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀 표를 data/finish/ 에
+    run([sys.executable, "tools/finish/make_finish.py"])
     say("끝 → %s" % os.path.relpath(DATA, ROOT))
 
 
