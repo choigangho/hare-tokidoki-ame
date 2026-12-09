@@ -28,6 +28,7 @@ WALK = {"lane", "stair", "sando", "shortcut", "bridge", "shop", "tunnel", "ustai
 STAIRY = {"stair", "sando"}
 CELL = 0.1
 LO, HI, LO_STAIR = 0.12, 1.95, 0.30
+CAVE = {"tunnel", "ustair"}
 MARGIN = 0.25           # 가장자리 25 cm 는 담·난간·연석 몫(살짝 기운 것까지 지우면 담이 토막 남)
 MESHES = ("SM_Walls", "SM_Houses", "SM_Buildings", "SM_Shrine", "SM_Landmarks", "SM_PlayTrees_preview", "SM_Paths")
 # SM_Houses·SM_Buildings·SM_Landmarks·SM_Shrine·SM_PlayTrees_preview 는 make_finish 의 fresh/mark 가 안 지키므로 여기서 지킴
@@ -46,17 +47,19 @@ def in_poly(x, y, P):
 class Corridor:
     """길 통로를 0.1 m 격자에 그려 둠: 칸 → [(z 아래, z 위, 길 id)]."""
 
-    def __init__(s, W, skip_paths=()):
+    def __init__(s, W, skip_paths=(), only=None):
         s.cells = {}
         s._paths = {P["id"]: P for P in W["paths"]}
         bnd = [tuple(p[:2]) for p in W["boundary"]]
         for P in W["paths"]:
             if P["kind"] not in WALK or P["id"] in skip_paths or P.get("host"): continue
+            if only is not None and P["kind"] not in only: continue
             pts = np.asarray(P["pts"], float)
             if len(pts) < 2: continue
-            hw = P["w"] / 2 - MARGIN
+            hw = s._hw(P)
             if hw <= 0.1: continue
             lo = LO_STAIR if P["kind"] in STAIRY else LO
+            hi = min(HI, float(P.get("clear") or HI)) if P["kind"] in CAVE else HI
             seg = kit.smooth(pts, 1) if P["kind"] not in STAIRY and len(pts) > 2 else pts
             for a, b in zip(seg, seg[1:]):
                 L = float(np.hypot(*(b[:2] - a[:2])))
@@ -68,7 +71,7 @@ class Corridor:
                     for v in np.arange(-hw, hw + 1e-6, CELL / 2):
                         q = c[:2] + n * v
                         k = (int(math.floor(q[0] / CELL)), int(math.floor(q[1] / CELL)))
-                        band = (c[2] + lo, c[2] + HI, P["id"])
+                        band = (c[2] + lo, c[2] + hi, P["id"])
                         L_ = s.cells.setdefault(k, [])
                         for i, (z0, z1, pid) in enumerate(L_):
                             if pid == P["id"] or abs(z0 - band[0]) < 0.5:
@@ -82,8 +85,13 @@ class Corridor:
             s._lines[pid] = kit.Line(kit.smooth(pts, 1) if P["kind"] not in STAIRY and len(pts) > 2 else pts)
         return s._lines[pid]
 
+    @staticmethod
+    def _hw(P):
+        # 굴·지하 계단: 굴 벽 안쪽 전부(가장자리 몫 없음 — 굴 벽은 TUNNEL 재질이라 안 지움). 높이는 굴 천장(clear)까지
+        return P["w"] / 2 + 0.02 if P["kind"] in CAVE else P["w"] / 2 - MARGIN
+
     def hw(s, pid):
-        return s._paths[pid]["w"] / 2 - MARGIN
+        return s._hw(s._paths[pid])
 
     def _pack(s):
         """칸 사전 → 정렬된 열쇠 배열 + 띠 2개까지(빠른 찾기)."""
@@ -299,6 +307,12 @@ def main(dry=False, skip_paths=()):
         p = os.path.join(DATA, "mesh", nm + ".glb")
         if nm not in ("SM_Terrain", "SM_Paths", "SM_Walls") and not dry and nm not in REPORT_ONLY: mf.fresh(p)
         if os.path.exists(p): st[nm] = scan(cor, p, report, dry or nm in REPORT_ONLY)
+    # 마감 조각도 굴 안만(골목 마감 길판이 굴 출구 계단 위로 덮이는 것 — X4 → L12). 마감 glb 는 make_finish 가 매번 새로 씀
+    cave = Corridor(W, skip_paths, only=CAVE)
+    import glob
+    for p in sorted(glob.glob(os.path.join(DATA, "finish", "SM_Finish_*.glb"))):
+        r_ = scan(cave, p, report, dry)
+        if r_: st[os.path.basename(p)[:-4]] = r_
     props = props_move(W, cor, dry)
     items = []
     for r in report.values():

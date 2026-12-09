@@ -65,6 +65,7 @@ COLORS = {
     "H_meter": "#c9c6bc", "H_pole": "#c0c3c4", "H_lamp": "#f1ead2", "H_plate": "#d8d2c4",
     "H_sill": "#9a9c9a", "H_sash": "#8f918f", "H_glass_frost": "#b9bfbd", "H_ridge": "#3a3b3d", "H_rafter": "#5a4a3c",
 }
+GUT = {"z0": None, "rng": None}                  # build_house 가 집마다: 선홈통이 내려갈 땅 높이(None = 홈통 없음)·난수
 ROOFOPT = {"rafters": False, "kawara": False}   # build_house 가 집마다 정함(옛 집 = 서까래 드러남, 기와 = 용마루 기와)
 
 
@@ -215,7 +216,7 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
         for ae, rr in ((a0, r0), (a1, r1)):   # 끝 삼각면
             tri_out(m, mat, Q(ae, bE[-1], ze[-1]), Q(ae, bE[1], ze[1]), Q(rr, half, zr), up)
             tri_out(m, "H_soffit", Q(ae, bE[-1], ze[-1] - ROOF_T), Q(ae, bE[1], ze[1] - ROOF_T), Q(rr, half, zr - ROOF_T), -up)
-        gutters(m, Q, a0, a1, bE, ze, W)
+        gutters(m, Q, a0, a1, bE, ze, W, wa=(0.0, L))
         eave_detail(m, Q, a0 + EAVE * 0.8, a1 - EAVE * 0.8, bE, ze, W, half, zr, 0.0, L, ridge=(r0, r1))
     else:
         for bs in (-1, 1):
@@ -224,7 +225,7 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
             quad_out(m, "H_soffit", Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(a1, half, zr - ROOF_T), Q(a0, half, zr - ROOF_T), -up)
             # 처마 끝 두께
             quad_out(m, mat, Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs]), Q(a0, be, ze[bs]), (Q(0, be, 0)[0] - Q(0, half, 0)[0], Q(0, be, 0)[1] - Q(0, half, 0)[1], 0))
-        gutters(m, Q, a0, a1, bE, ze, W)
+        gutters(m, Q, a0, a1, bE, ze, W, wa=(0.0, L))
         eave_detail(m, Q, a0, a1, bE, ze, W, half, zr, 0.0, L)
         # 박공 벽(삼각) + 박공 끝 지붕 두께 + 파풍판(破風板)
         for ae, sgn in ((0.0, -1), (L, 1)):
@@ -277,8 +278,43 @@ def eave_detail(m, Q, a0, a1, bE, ze, W, half, zr, wa0, wa1, ridge=None):
             beam(m, "H_ridge", Q(r0, half, zr + hh - 0.02), Q(r1, half, zr + hh - 0.02), sidev, ww, hh, ends=True)
 
 
-def gutters(m, Q, a0, a1, bE, ze, W):
-    """처마 끝 물받이(半丸 대신 각진 상자 10 cm). 처마가 짧은(20 cm 미만) 변은 물받이 없음."""
+def pipe(m, mat, A, B, r, ends=True):
+    """A→B 네모 관(반폭 r). 축이 어느 쪽이든 됨."""
+    A = np.asarray(A, float); B = np.asarray(B, float); d = B - A
+    d /= max(np.linalg.norm(d), 1e-9)
+    e1 = np.cross(d, (0, 0, 1.0)) if abs(d[2]) < 0.9 else np.cross(d, (1.0, 0, 0))
+    e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1)
+    C = [(e1 * sa + e2 * sb) * r for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for k in range(4):
+        c0, c1 = C[k], C[(k + 1) % 4]
+        quad_out(m, mat, tuple(A + c0), tuple(B + c0), tuple(B + c1), tuple(A + c1), c0 + c1)
+    if ends:
+        quad_out(m, mat, *[tuple(A + c) for c in C], -d)
+        quad_out(m, mat, *[tuple(B + c) for c in C], d)
+
+
+def downpipe(m, Q, a, sg, be, wall_b, ztop):
+    """물받이 끝 → 鮟鱇(깔때기) → 꺾인 관(呼び樋)으로 벽까지 → 벽 따라 땅까지 선홈통(縦樋), 받침쇠 1.5 m 마다."""
+    z0 = GUT["z0"]
+    if z0 is None or ztop - z0 < 1.5: return
+    bo = be - sg * 0.055                                  # 물받이 가운데
+    bw = wall_b + sg * 0.06                               # 벽에서 6 cm 바깥
+    pipe(m, "H_gutter", Q(a, bo, ztop - 0.02), Q(a, bo, ztop - 0.14), 0.045)          # 깔때기
+    zk = ztop - 0.14 - 0.12
+    pipe(m, "H_gutter", Q(a, bo, ztop - 0.14), Q(a, bo, zk), 0.03, ends=False)
+    zw = zk - max(0.15, abs(bo - bw) * 0.7)
+    pipe(m, "H_gutter", Q(a, bo, zk), Q(a, bw, zw), 0.03)                              # 呼び樋(비스듬히 벽 쪽)
+    pipe(m, "H_gutter", Q(a, bw, zw + 0.02), Q(a, bw, z0 + 0.12), 0.03, ends=False)    # 선홈통
+    pipe(m, "H_gutter", Q(a, bw, z0 + 0.12), Q(a, bw + sg * 0.1, z0 + 0.04), 0.03)     # 아래 끝 꺾임(엘보)
+    zz = z0 + 0.8
+    while zz < zw - 0.3:                                                               # 받침쇠(벽까지)
+        pipe(m, "H_frame", Q(a, wall_b, zz), Q(a, bw + sg * 0.035, zz), 0.012)
+        zz += 1.5
+
+
+def gutters(m, Q, a0, a1, bE, ze, W, wa=None):
+    """처마 끝 물받이(半丸 대신 각진 상자 10 cm). 처마가 짧은(20 cm 미만) 변은 물받이 없음.
+    wa = (벽 시작, 끝) 지붕 축 범위 → 물받이 한쪽(긴 집은 양쪽) 끝 모서리에 선홈통."""
     for sg in (-1, 1):
         be = bE[sg]
         if (-be if sg < 0 else be - W) < 0.2: continue
@@ -288,6 +324,11 @@ def gutters(m, Q, a0, a1, bE, ze, W):
         quad_out(m, "H_gutter", P(a0, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz0), P(a1, b1 if sg > 0 else b0, zz1), P(a0, b1 if sg > 0 else b0, zz1),
                  np.subtract(P(0, be + sg, 0), P(0, be, 0)))
         quad_out(m, "H_gutter", P(a0, b0, zz0), P(a1, b0, zz0), P(a1, b1, zz0), P(a0, b1, zz0), (0, 0, -1))
+        if wa is not None and GUT["rng"] is not None:
+            wall_b = 0.0 if sg < 0 else W
+            ends = (wa[0] + 0.15, wa[1] - 0.15)
+            pick = ends if wa[1] - wa[0] > 9.0 else (ends[GUT["rng"].random() < 0.5],)
+            for a in pick: downpipe(m, Q, a, sg, be + sg * 0.11, wall_b, zz0)
 
 
 def roof_shed(m, F, A, B, z, pitch, mat, E=None):
@@ -504,8 +545,8 @@ def build_house(m, b, stats, design):
                 nwin += 1
     stats["windows"] = stats.get("windows", 0) + nwin
 
-    # 선홈통(縦樋): 앞면 양 끝 모서리, 지붕 처마에서 땅까지
-    if not small:
+    # 선홈통(縦樋): 평지붕(물받이 없음)만 앞면 양 끝. 박공·우진각은 gutters() 가 물받이 끝에서 내림
+    if not small and kind_pre == "flat":
         for wcp in (0.12, A - 0.12):
             front.panel(m, "H_gutter", wcp - 0.04, wcp + 0.04, z0, zt + 0.2, 0.02, 0.1)
     # 계량기 상자·우편함(현관 옆)
@@ -545,6 +586,7 @@ def build_house(m, b, stats, design):
     roofmat = design["roof"]
     ROOFOPT["rafters"] = bool(old) and "kawara" in roofmat
     ROOFOPT["kawara"] = "kawara" in roofmat
+    GUT["z0"] = None if small else z0; GUT["rng"] = random.Random(zlib.crc32((b["id"] + "gut").encode()))
     pitch = 0.45 if "kawara" in roofmat else 0.35
     E = side_eaves(b["id"], F, A, B, zt) if kind != "flat" else None
     if E:
