@@ -50,6 +50,11 @@ def tbox(m, mat, a, b, w, top, bot, off=0.0, sides=True, ends=True):
     _q(m, mat, a2, b2, B2, A2, -n3)
 
 
+def seg_dist(p, a, b):
+    d = b - a; t = np.clip(np.dot(p - a, d) / max(np.dot(d, d), 1e-9), 0, 1)
+    return float(np.hypot(*(p - (a + d * t))))
+
+
 def resample(pts, step):
     """꺾은선을 호 길이 step 간격 점으로(3D, z 도 보간). 마지막 토막은 남은 길이."""
     P = np.asarray(pts, float)
@@ -87,9 +92,15 @@ def _grating(m, a, b, w, top=0.05):
         tbox(m, "W_grating", c - t * 0.0025, c + t * 0.0025, W - 0.04, top - 0.002, top - 0.03, ends=False)
 
 
-def ditch(m, pts, w, lid, keep=None, seed=0):
+def _on_bridge(c, bridges):
+    return any(np.hypot(*(np.asarray(c[:2]) - b[:2])) < r for b, r in bridges)
+
+
+def ditch(m, pts, w, lid, keep=None, seed=0, bridges=()):
     """길 가장자리·가운데 U자 측구. lid = concrete(콘크리트 뚜껑, 10장마다 그레이팅) / grating(전부 그레이팅).
-    keep(x, y) → False 면 그 토막은 안 그림(플레이 범위 밖)."""
+    keep(x, y) → False 면 그 토막은 안 그림(플레이 범위 밖).
+    bridges = [(점, 반경)] 집 현관·차고 진입이 측구를 건너는 자리 → 그 뚜껑은 그레이팅(일본 동네: 乗り入れ部 = 차도용 그레이팅)."""
+    bridges = [(np.asarray(b, float), r) for b, r in bridges]
     pitch = GR_L + GAP if lid == "grating" else LID_L + GAP
     Q = resample(pts, pitch)
     if len(Q) < 2: return 0
@@ -104,7 +115,7 @@ def ditch(m, pts, w, lid, keep=None, seed=0):
         if keep is not None and not keep(*((a[:2] + b[:2]) / 2)): continue
         d = b - a; L = np.linalg.norm(d[:2]); u = d / L
         a2, b2 = a + u * (GAP / 2), b - u * (GAP / 2)                  # 이음 틈
-        if lid == "grating" or (k + seed) % GR_EVERY == GR_EVERY - 1 and L > 0.3:
+        if lid == "grating" or (k + seed) % GR_EVERY == GR_EVERY - 1 and L > 0.3 or _on_bridge((a + b) / 2, bridges):
             _grating(m, a2, b2, w)
         else:
             _lid_concrete(m, a2, b2, w)
@@ -112,12 +123,16 @@ def ditch(m, pts, w, lid, keep=None, seed=0):
     return cnt
 
 
-def stair_channel(m, pts, w, keep=None):
-    """계단 옆 뚜껑 없는 물길: 양쪽 벽(계단 기울기선 위로 0.12) + 바닥. 디딤판은 이 폭만큼 줄여 둠."""
+def stair_channel(m, pts, w, keep=None, bridges=()):
+    """계단 옆 뚜껑 없는 물길: 양쪽 벽(계단 기울기선 위로 0.12) + 바닥. 디딤판은 이 폭만큼 줄여 둠.
+    bridges 자리(옆집 현관이 계단 쪽으로 나는 곳)는 홈 위에 그레이팅을 덮음."""
+    bridges = [(np.asarray(b, float), r) for b, r in bridges]
     Q = resample(pts, 1.0)
     for k in range(len(Q) - 1):
         a, b = Q[k], Q[k + 1]
         if keep is not None and not keep(*((a[:2] + b[:2]) / 2)): continue
+        if _on_bridge((a + b) / 2, bridges):
+            _grating(m, a, b, w - 0.10, top=0.13)
         tbox(m, "W_ditch_open", a, b, w, 0.01, -0.05, sides=False)                 # 홈 바닥
         for s in (1, -1):
             tbox(m, "W_ditch_lid", a, b, WALL, 0.13, -0.05, off=s * (w / 2 + WALL / 2), ends=False)
