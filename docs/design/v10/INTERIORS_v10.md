@@ -79,6 +79,10 @@ python3 tools/ue/draw_interiors.py                 # 층별 평면 단면 시트
 
 ## 7. 남은 것
 
-- 걷기 검사 문제 68 → 32. 남은 건 대부분 실내 밖(골목 비공식 길, SC_ust, SB_kura 끝, SD_window).
+- 걷기 검사 문제 68 → 31. 실내 탓인 건 없음. 남은 것:
+  - 땅속 길(SB_cellar·SC_ust·SC_tunnel·U3b·SB_kura 끝): 굴·지하 계단 자체 높이 문제, main 에도 있던 것.
+  - 비공식 지름길(INF·HID·ROJI·ROOF·M2_roof·R_roof·SC_climb·S4·X4): 실내와 무관, main 에도 있던 것.
+  - `SD_window`(보건실 창 넘기): 설계 길이 창 높이·층과 안 맞음 → 창 자리를 다시 정해야(설계 결정).
+  - `SCH:特2F-本1F`: 설계 길 시작점이 美術室 안 0.75 m(학교 도식 점). 실제로는 복도에서 다리로 나감.
 - 알고 둔 것: `SCH:特2F-本1F` 길 시작점이 美術室 안 / 역 계단 띠가 서쪽 벽에 살짝 겹침.
 - 미리보기: `/mnt/project-files/interiors/interiors_preview.jpg`(실내 빛 없이 찍어 천장이 어두움).
