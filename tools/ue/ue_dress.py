@@ -44,7 +44,7 @@ DRESS = {
     "W_garage": "Concrete_Wall", "W_shutter": "Corrugated_Metal_Sheet", "W_bridge_plank": "Wood_Planks", "W_plant_box": "Concrete_Wall",
     "W_tunnel": "Concrete_Wall", "W_portal": "Concrete_Wall", "W_tunnel_floor": "Concrete_Floor",
     "W_ditch_lid": "Concrete_Floor", "W_ditch_open": "Concrete_Floor", "W_grating": "Rusty_Metal",
-    "X_ladder": "Rusty_Metal", "X_wood_rail": "Wood_Planks", "X_ishi_saku": "Stone_Surface",
+    "X_ladder": "Rusty_Metal", "X_ac_step": "Rusty_Metal", "X_wood_rail": "Wood_Planks", "X_ishi_saku": "Stone_Surface",
     # 이유물(reasons.py features): 큰 나무는 언리얼에서 카드 나무로 바꾸고 블록아웃은 숨김(live/features.py)
     "F_stone": "Stone_Surface", "F_hokora": "Wooden_Planks", "F_roof": "Roof_Tiles", "F_rock": "Stone_Surface",
     # 특수 건물 모양표(0-5 SPECIAL_STYLE)
@@ -58,6 +58,14 @@ DRESS = {
 }
 # 재질 손보기: 쇠붙이 스캔은 금속도 1 이라 포워드+하늘빛만으로는 새까맣게 보임 → 금속도를 낮춤
 TUNE = {k: {"MetallicFactor": 0.2} for k in ("Rusty_Corrugated_Metal", "Corrugated_Metal_Sheet", "Rusty_Metal", "Rusty_Metal_Sheet")}
+# 타일 크기(QUIXEL_MODELS_v10 1-3): 메시 UV 는 월드 2 m 한 장 → 스캔 실제 크기(가로×세로 m, Fab 메타 physicalSize/scanArea)에 맞춰 2/크기 배.
+# 표에 없는 폴더는 2×2(그대로). glTF 부모의 <텍스처>_OffsetScale = (오프셋 x, y, 배율 x, y).
+SCAN = {"Concrete_Wall": (1, 0.5), "Corrugated_Metal_Sheet": (2, 1), "Grass": (0.42, 0.42), "Gravel": (0.83, 0.83),
+        "Moist_Fallen_Leaves": (0.36, 0.36), "Mossy_Forest_Floor": (3, 3), "Mossy_Stone_Walkway": (2, 4), "Red_Roof_Tiles": (4, 2),
+        "Roof_Tiles": (1, 1), "Rusty_Metal": (1.5, 1.5), "Rusty_Metal_Sheet": (1, 1), "Stone_Surface": (0.4, 0.4),
+        "Stucco": (0.42, 0.42), "Stucco_Wall": (0.42, 0.42)}
+# 너무 잘게 반복되면 걷는 눈높이에서 격자가 보임 → 한 장 최소 0.8 m(풀·자갈·낙엽·회벽은 조금 크게 보이는 쪽을 고름)
+TILE = {k: (2.0 / max(w, 0.8), 2.0 / max(h, 0.8)) for k, (w, h) in SCAN.items()}
 MI = {}
 for p in EAL.list_assets("/Game/Fab", recursive=True, include_folder=False):
     a = EAL.load_asset(p)
@@ -68,6 +76,13 @@ for k, params in TUNE.items():
     if isinstance(MI.get(k), unreal.MaterialInstanceConstant):
         for pn, v in params.items(): MEL.set_material_instance_scalar_parameter_value(MI[k], pn, v)
         EAL.save_loaded_asset(MI[k]); log("tuned", k, params)
+
+for k in MI:
+    if not isinstance(MI[k], unreal.MaterialInstanceConstant): continue
+    sx, sy = TILE.get(k, (1.0, 1.0))
+    for t in ("BaseColor", "Normal", "MetallicRoughness", "Occlusion"):
+        MEL.set_material_instance_vector_parameter_value(MI[k], t + "Texture_OffsetScale", unreal.LinearColor(0, 0, sx, sy))
+    if k in TILE: EAL.save_loaded_asset(MI[k]); log("tiled", k, round(sx, 2), round(sy, 2))
 
 for m in os.environ.get("DRESS_MESHES", "SM_Terrain,SM_Paths,SM_Buildings,SM_Walls,SM_Houses").split(","):
     mesh = None

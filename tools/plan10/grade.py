@@ -1059,7 +1059,11 @@ def contacts(G, buildings, inside):
             hs = np.asarray(hs); seg = L / m
             res.append(dict(e=k, lo=R(hs.min()), hi=R(hs.max()), earth=R(float((hs > 0.3).sum()) * seg), skirt=R(float((hs < -0.15).sum()) * seg),
                             buried_to=R(z0 + max(0.0, float(hs.max())))))
-            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 연속 구간
+            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 곳이 한 군데라도 있으면 그 변 전체(일본 집 기초는 둘레가 한 줄로 이어짐 —
+            # 토막으로 끊으면 사이가 떠 보임: 검수 H013). 땅이 높은 자리는 기초가 땅에 묻힘.
+            if any(it[2] < z0 - 0.15 for it in run):
+                ext = [(float(a[0]), float(a[1]), run[0][2])] + run + [(float(bb[0]), float(bb[1]), run[-1][2])]
+                run = [(x, y, min(g, z0 - 0.16)) for x, y, g in ext]
             cur = []
             for it in run + [None]:
                 if it is not None and it[2] < z0 - 0.15: cur.append(it); continue
@@ -1292,8 +1296,14 @@ def openings(items, paths, apps, ztop, extra=(), cut_kinds=(), mark=None, edge=0
         # = 걷는 높이를 막으면 그만큼 잘라 냄(2026-12-09 검수: 상점길 입구·T2 계단·다리 입구 등)
         own = str(it.get("path") or it.get("lane") or "")
         for pid, pts, w, climb in lines:
-            if climb or pid.startswith(("app", "garage", "portal")) or pid == own: continue
+            if pid.startswith(("app", "garage", "portal")) or pid == own: continue
+            inf_climb = climb and pid.startswith(("INF", "HID", "ROJI"))
+            if climb and not inf_climb: continue
+            # 비공식 石垣·飛び降り 길: 가로지르는 벽은 남기고(기어오름), 길 띠로 끝이 삐져 들어온 벽 끝 토막만 자름(걷기 검사 2026-12-09)
             Q = np.asarray([q[:3] for q in pts], float); hw = w / 2
+            if inf_climb:
+                ends = (P[0], P[-1])
+                crossk = {k for k in range(len(P) - 1) for j in range(len(Q) - 1) if _xseg(Q[j, :2], Q[j + 1, :2], P[k], P[k + 1])}
             lo_, hi_ = Q[:, :2].min(0) - hw - 1, Q[:, :2].max(0) + hw + 1
             if not any((lo_ <= p_).all() and (p_ <= hi_).all() for p_ in P): 
                 if not any(_seg_box(P[k], P[k + 1], lo_, hi_) for k in range(len(P) - 1)): continue
@@ -1306,6 +1316,7 @@ def openings(items, paths, apps, ztop, extra=(), cut_kinds=(), mark=None, edge=0
                         d_ = Q[j + 1, :2] - Q[j, :2]; L2 = float(d_ @ d_) or 1e-9
                         t_ = min(1, max(0, float((c_ - Q[j, :2]) @ d_) / L2)); dd = float(np.linalg.norm(c_ - Q[j, :2] - d_ * t_))
                         if dd < best[0]: best = (dd, Q[j, 2] + (Q[j + 1, 2] - Q[j, 2]) * t_)
+                    if inf_climb and (k in crossk or min(np.linalg.norm(c_ - e_) for e_ in ends) > 0.8): continue
                     if best[0] < hw - edge and ztop(it, k, u) > best[1] + 0.25:
                         s_ = arc[k] + Lk * u
                         cuts.append((s_ - 0.2, s_ + 0.2))
