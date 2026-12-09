@@ -4,7 +4,10 @@
     python3 tools/ue/uemcp.py py tools/ue/live/scatter.py
 환경변수: SCATTER_ONLY="fern,boulder"(그 종류만), SCATTER_MAX=200(앞에서 N개만, 시험용), SCATTER_CLEAR=1(지우기만)
 - 종류(kit)마다 변형 메시(VarA…)별 폴리지 타입 FT_<메시>(/Game/Fab/_Foliage)을 만들고, 다시 돌리면 그 타입 인스턴스를 다 지우고 새로 깜.
-- 높이: 위(z_hint+4 m)에서 아래(-6 m)로 선을 쏴 처음 맞은 곳이 땅(SM_Terrain·SM_Paths·SM_Walls)일 때만. 집·건물 지붕에 맞으면 버림.
+- 높이: scatter.json 의 "ground" 가 참이면(make_scatter 가 굽힌 glb 로 땅 높이를 이미 잼) z_hint+0.5 m → -1 m 짧은 선만 쏨
+  → 위에 처마·난간이 있어도 그 밑 땅에 놓임(검수 7번: 예전엔 지붕에 맞아 16% 사라짐). 거짓이면 예전처럼 +4 m → -6 m,
+  처음 맞은 곳이 땅(SM_Terrain·SM_Paths·SM_Walls)일 때만.
+- 아직 안 받은 새 종류는 fab_kits.json 의 fallback 종류로 대신 깜(fallback 이 null 이면 건너뜀).
 - 종류별 설정(무거운 변형 기준 max_tri, 숨기는 거리 cull, 그림자, 충돌, 묻는 깊이 sink)은 tools/ue/fab_kits.json.
 """
 import os, json, math, unreal
@@ -22,6 +25,7 @@ FT_DIR = "/Game/Fab/_Foliage"
 def variants(kit, folder):
     mx = SPEC[kit].get("max_tri", 5000)
     out = []
+    if not EAL.does_directory_exist("/Game/Fab/" + folder): return out
     for p in EAL.list_assets("/Game/Fab/" + folder, recursive=True, include_folder=False):
         a = EAL.load_asset(p)
         if isinstance(a, unreal.StaticMesh) and "_LOD" not in a.get_name() and "_Ivy" not in a.get_name() \
@@ -47,7 +51,8 @@ def ftype(kit, mesh):
 
 
 def ground_z(x, y, zh):
-    a = unreal.Vector(x * 100, -y * 100, (zh + 4) * 100); b = unreal.Vector(x * 100, -y * 100, (zh - 6) * 100)
+    up, dn = (0.5, 1.0) if NEAR else (4, 6)
+    a = unreal.Vector(x * 100, -y * 100, (zh + up) * 100); b = unreal.Vector(x * 100, -y * 100, (zh - dn) * 100)
     hit = unreal.SystemLibrary.line_trace_single(world, a, b, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [],
                                                  unreal.DrawDebugTrace.NONE, True)
     if not hit: return None
@@ -58,15 +63,27 @@ def ground_z(x, y, zh):
 
 
 only = [k for k in os.environ.get("SCATTER_ONLY", "").split(",") if k]
-items = json.load(open(os.path.join(ROOT, "ue/Asagiri/Import/scatter.json")))["items"]
+SJ = json.load(open(os.path.join(ROOT, "ue/Asagiri/Import/scatter.json")))
+items, NEAR = SJ["items"], bool(SJ.get("ground"))
 if only: items = [r for r in items if r[0] in only]
 if os.environ.get("SCATTER_MAX"): items = items[:int(os.environ["SCATTER_MAX"])]
 
-FT = {}
+FT, BYNAME = {}, {}
 for kit, folder in KITS.items():
     if only and kit not in only: continue
-    FT[kit] = [ftype(kit, m) for m in variants(kit, folder)]
-    for ft in FT[kit]: unreal.InstancedFoliageActor.remove_all_instances(world, ft)
+    FT[kit] = []
+    for m in variants(kit, folder):
+        if m.get_name() not in BYNAME:                   # 같은 메시를 두 종류가 쓰면(hedge·boxwood) 타입 하나
+            BYNAME[m.get_name()] = ftype(kit, m)
+            unreal.InstancedFoliageActor.remove_all_instances(world, BYNAME[m.get_name()])
+        FT[kit].append(BYNAME[m.get_name()])
+for kit in list(FT):                                     # 아직 안 받은 종류 → fallback
+    fb = SPEC[kit].get("fallback")
+    if not FT[kit] and fb:
+        if fb not in FT:
+            FT[fb] = [ftype(fb, m) for m in variants(fb, KITS[fb])]
+            for ft in FT[fb]: unreal.InstancedFoliageActor.remove_all_instances(world, ft)
+        FT[kit] = FT[fb]; print("[scatter] %s → %s 로 대신" % (kit, fb))
 if os.environ.get("SCATTER_CLEAR"):
     print("[scatter] cleared", list(FT))
 else:

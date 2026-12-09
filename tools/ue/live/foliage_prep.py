@@ -86,7 +86,11 @@ def reduce(m, cap):
 
 
 M = master()
+SEEN = set()
 for kit, folder in KITS.items():
+    if folder in SEEN: continue                          # 같은 폴더를 두 종류가 씀(hedge = Boxwood 등) → 한 번만 손질
+    SEEN.add(folder)
+    if not EAL.does_directory_exist("/Game/Fab/" + folder): print("not yet", kit, folder); continue   # 아직 안 받은 새 종류
     meshes = {}
     for p in EAL.list_assets("/Game/Fab/" + folder, recursive=True, include_folder=False):
         a = EAL.load_asset(p)

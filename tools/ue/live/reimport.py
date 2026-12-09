@@ -26,6 +26,10 @@ for n in NAMES:
         a = eas.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0)); a.set_actor_label(n); a.set_folder_path("Blockout")
     else:
         acts[n].get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(mesh)
+    if n in ("SM_FarLand", "SM_BgShells", "SM_BgTrees", "SM_Landmarks"):   # 멀고 못 걸음 → 충돌·그림자 끔(SCENERY_v10.md 2절)
+        a = next(x for x in eas.get_all_level_actors() if x.get_actor_label() == n)
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("cast_shadow", False)
     print("reimported", n, mesh.get_num_triangles(0) if hasattr(mesh, "get_num_triangles") else "")
 # 다시 가져오면 블록아웃 단색 재질이 예전 색으로 남음(replace_existing 이 재질은 안 덮음) → glb 의 색(BaseColorFactor)으로 다시 칠함
 import json, struct

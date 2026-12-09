@@ -1,10 +1,11 @@
 #!/bin/zsh
 # 내보낸 맥 게임 만들기(에디터 없이 도는 .app). 저장소 루트에서: tools/ue/package_play.sh
 # - 에디터가 켜져 있으면 저장하고 닫음(8 GB 맥: 내보내기 중엔 에디터 못 씀). 처음엔 셰이더를 새로 구워서 오래 걸림(1시간 안팎).
-# - 내보내는 동안만 Config/DefaultEngine.ini 에 tools/ue/play/engine_play.ini(디퍼드·루멘·반사)를 덮고, 끝나면 원래대로 되돌림.
-# - 결과: ~/Games/Asagiri/Mac/Asagiri.app  (실행: open ~/Games/Asagiri/Mac/Asagiri.app)
+# - 기본(플레이판): 에디터와 같은 가벼운 설정(포워드 렌더링·루멘 끔) 그대로 → 8 GB 맥에서 부드럽게. 결과 ~/Games/Asagiri/Mac
+# - PLAY_PROFILE=movie: 내보내는 동안만 Config/DefaultEngine.ini 에 tools/ue/play/engine_play.ini(디퍼드·루멘·반사)를 덮음 → 영상 녹화용.
+#   결과 ~/Games/AsagiriMovie/Mac. 끝나면 설정을 원래대로 되돌림.
 set -u
-R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"; UE="/Users/Shared/Epic Games/UE_5.9"; CFG="$R/ue/Asagiri/Config/DefaultEngine.ini"; OUT="$HOME/Games/Asagiri"
+R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R"; UE="/Users/Shared/Epic Games/UE_5.9"; CFG="$R/ue/Asagiri/Config/DefaultEngine.ini"; PROFILE=${PLAY_PROFILE:-play}; OUT="$HOME/Games/Asagiri"; [ "$PROFILE" = movie ] && OUT="$HOME/Games/AsagiriMovie"
 if lsof -i :8000 >/dev/null 2>&1; then
   printf 'import unreal\nunreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)\nunreal.SystemLibrary.quit_editor()\n' > /tmp/_asa_quit.py
   python3 tools/ue/uemcp.py py /tmp/_asa_quit.py >/dev/null 2>&1
@@ -12,7 +13,7 @@ fi
 for i in $(seq 1 60); do pgrep -x UnrealEditor >/dev/null || break; sleep 3; done
 cp "$CFG" "$CFG.editor_backup"
 trap 'mv -f "$CFG.editor_backup" "$CFG"; echo "설정 되돌림"' EXIT
-python3 - "$CFG" "$R/tools/ue/play/engine_play.ini" <<'P'
+[ "$PROFILE" = movie ] && python3 - "$CFG" "$R/tools/ue/play/engine_play.ini" <<'P'
 import sys, re
 cfg, ov = sys.argv[1], sys.argv[2]
 lines = open(cfg).read().splitlines(); sec = None; want = {}
