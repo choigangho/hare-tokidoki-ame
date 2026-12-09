@@ -83,10 +83,10 @@ def table(at):
         # ── 6장(2036): 손만 ──
         "c6_01": ([], {}, [hands("umbrella")]),                                                   # 6장 내내 검정 우산
         "c6_03": ([hands("palm_wall_stop", sec=3, wait=True), hands("umbrella")], {}, []),         # 대려 해도 벽 앞에서 멈춤
-        "c6_05": ([hands("phone_low", sec=3, wait=True), hands("umbrella")], {}, []),
+        "c6_05": ([hands("camera_low", sec=3, wait=True), hands("umbrella")], {}, []),            # 카메라를 가슴 아래로(D2_eye)
         "c6_07": ([door("kiri_back", locked=True), door("kiri_front", open=True)], {}, []),
         "c6_09": ([], {}, [hands("palm_wall", sec=6, wait=True), hands("umbrella")]),            # 전철 오면 손이 저절로 벽에
-        "c6_12": ([hands("phone_low", sec=2, wait=True), hands("umbrella")], {}, []),
+        "c6_12": ([hands("camera_low", sec=2, wait=True), hands("umbrella")], {}, []),            # 카메라를 들면 저절로 내려감
         "c6_13": ([body("stop_near", at=at([162.68, 72.41, 2.12]), r=600, ramp=500)], {}, [body("free")]),   # 골목 입구에서 발이 멈춤(거리 맥에서 확인)
         # ── 끝 장 ──
         "c7_01": ([hands("none")], {}, []),

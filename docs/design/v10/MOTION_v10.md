@@ -12,6 +12,7 @@
 | 1인칭 손 | `AsaHands.h/.cpp` | 카메라에 붙은 손·소매 17자세(우산·가방 머리에·카메라·휴대폰·랜턴·손목 잡힘·벽에 손바닥·손가락 잡힘·주머니·열쇠·카드…). 2026 흰 셔츠 소매 걷음 / 2036 어두운 코트. 노트 사진에는 안 찍힘. |
 | 플레이어 몸 | `AsaBody.h/.cpp` | 버튼 없이 저절로: 천장 낮으면 웅크림(暗渠·방공호), 양옆 좁으면 옆으로 걷기(ねずみ穴·마당 틈). 연출: 앉기(돌계단·도리이 밑), 엉덩방아, 고개 꾸벅, 손잡은 동안 느리게, 골목 입구에서 발이 멈춤. |
 | 문 | `AsaDoor.h/.cpp` + `tools/ue/live/doors.py` | 경첩 문. 인물이 다가오면 저절로 열림, 플레이어는 E. 잠금·녹슨 문(한 번 덜컥). 진짜 문 메시가 생기면 태그만 달면 같이 돎. |
+| 걸음 맞추기·발 디딤 | `AsaPace.h/.cpp` + `tools/ue/make_pace.py` → `Story/pace_paths.json` | 연출 D1: 2026 시오리 3 m 안이면 그녀 걸음(걷기 × 0.88, 달리기 막힘)으로 묶음, 2036 같은 길에 들어서면 4초 묶고 3초에 풂. 연출 D3 훅: 플레이어·인형 발 디딤마다 `FAsaSteps::OnStep(누구, 바닥 FHitResult, 속도)` — 맥의 재질별 발소리가 구독. |
 | 감독 연결 | `AsaActs.h/.cpp` + `motion/director_hook.patch` | 새 단계 `act`·`companion`·`hands`·`body`·`door` 를 처리. 감독 파일은 4줄만 바뀜(패치). |
 | 장면 → 단계 | `tools/ue/story_acts.py` + `motion/make_story_hook.patch` | 장면 id 마다 대사 앞·사이·뒤에 넣을 동작 표. `make_story.py` 는 9줄만 바뀜(패치). 시험: story.json 에 동작 단계 103개(act 56·hands 21·body 11·companion 8·door 7) 들어감 확인. |
 
@@ -73,9 +74,17 @@
 | 느리게 | c4_07 손잡은 동안 | 최고 속도 120 |
 | 발이 멈춤 | c2_11 写真館 옆 돌계단(2장 동안), c6_13 시오리 집 골목 | 그쪽을 향할 때만 가까울수록 느려져 멈춤(돌아서면 걸음). 보이지 않는 벽 아님 |
 
+### 1-2b. 연출 기반(장면표 0-1절 D1·D2·D3)
+
+| 연출 | 여기서 만든 것 | 나머지(다른 곳) |
+|---|---|---|
+| D1_pace 걸음 맞추기 | **동행 AI**(앞서 걷기·멈춤·기다리기)는 감독 `UpdateLead` 에 이미 있음: 길 따라 플레이어보다 4.5 m 앞, 플레이어가 멈추면 그 자리에 서서 0.8초 뒤 돌아봄, 뒤처지면 빨리 따라옴, 암전 넘김 앞에서 기다림. 이번에 더한 것: `UAsaPace` — 시오리가 3 m 안이면 최고 속도를 그녀 걸음(걷기 210 × 0.88 ≈ 185 cm/s, 달리기도 막힘)으로 1초에 걸쳐 묶고 1.5초에 걸쳐 풂. 2036 은 `pace_paths.json`(3장 길 20구간 + X1 + SANDO)에 다른 데 6초 이상 있다 들어서면 4초 묶고 3초에 풂(구간마다 한 번, 길 따라 쭉 걸으면 처음 한 번). 장면에서 직접: `{"t":"body","do":"pace_echo"}`. 안내 글 없음. | — |
+| D2_eye 그녀 눈높이 | `UAsaBody` 얕은 웅크림: **C 또는 왼쪽 Ctrl** 을 누르는 동안 눈높이 10 cm 낮춤(0.2초, 걷기 150 으로). `IsSoftCrouch()`·`GetEyeHeight()` 로 구도 판정이 높이를 봄. c6_05·c6_12 '카메라를 가슴 아래로'는 손 자세 `camera_low`. | 구도 판정 F_frame_match(위치·방향·높이 허용치)·파인더는 UI(PR 10) |
+| D3_steps 발소리 | 발 디딤 이벤트 `FAsaSteps::OnStep` — 플레이어는 카메라 흔들림 바닥마다, 인형은 다리 흔들기 끝마다(속도 30 cm/s 넘을 때). 바닥은 아래로 쏜 `FHitResult`(PhysMaterial 포함). 2036 엔 시오리가 없으니 저절로 소리도 없음. | 재질 표·발소리 재생은 맥(소리) |
+
 ### 1-3. 1인칭 손 — `AsaHands`
 
-`umbrella`(6장 내내 검정 우산), `bag_head`(c3_03 가방 머리에), `camera`, `phone`·`phone_low`(c6_05·c6_12 휴대폰 가슴 아래로), `notebook`, `lantern`(c3_12), `wrist_held`→`rub_wrist`(c3_08, 글 없이 손목 문지르기만), `palm_wall`(c6_09 전철 올 때 저절로)·`palm_wall_stop`(c6_03 벽 앞에서 멈춤), `hold_fingers`(c4_07), `pocket`(c4_08 빈손 주머니), `key`(c1_08), `card`(c4_05 날짜 고치기), `cans`(c4_03 자판기 음료 둘).
+`umbrella`(6장 내내 검정 우산), `bag_head`(c3_03 가방 머리에), `camera`·`camera_low`(c6_05·c6_12 필름 카메라를 가슴 아래로 — 2036 도 필름 카메라, 휴대폰은 문자 알림 전용), `phone`·`phone_low`, `notebook`, `lantern`(c3_12), `wrist_held`→`rub_wrist`(c3_08, 글 없이 손목 문지르기만), `palm_wall`(c6_09 전철 올 때 저절로)·`palm_wall_stop`(c6_03 벽 앞에서 멈춤), `hold_fingers`(c4_07), `pocket`(c4_08 빈손 주머니), `key`(c1_08), `card`(c4_05 날짜 고치기), `cans`(c4_03 자판기 음료 둘).
 자세가 바뀔 땐 손을 화면 아래로 내렸다 올림(0.25초씩).
 
 ### 1-4. 상호작용(물건)
@@ -153,10 +162,11 @@ AsaActs ─▶ UAsaActing(인형마다, TG_PostUpdateWork: 걸음 흔들기·감
 
 에디터는 하나만, 맥 스레드가 지금 게임 코드를 고치는 중이니 **그 스레드가 한가한 때** 한 번에.
 
-1. 이 PR 가지를 main 에 합침(새 파일만이라 충돌 없음).
+1. 이 PR 가지를 main 에 합침(새 파일만이라 충돌 없음). main 37de9c7(캡슐 반지름 24·턱오르기·끝 장 손) 위에 올려 둠 — 턱오르기 중엔 자동 자세 판단을 쉬고, 좁은 틈 뒤엔 캐릭터 원래 반지름으로 되돌림. 캐릭터의 끝 장 문손잡이 손(`ShowHand`)과 `AsaHands` 는 따로 놂(겹치는 장면 없음).
 2. `git apply docs/design/v10/motion/director_hook.patch` (감독 4줄) → 빌드. 컴파일 오류가 나면 거의 엔진 함수 이름 차이(예: `SetCrouchedHalfHeight`) — 그 줄만 고침.
 3. **먼저 동작 없이** 한 판: 자동 웅크리기·틈만 켜진 상태로 3장 暗渠(U1)·ねずみ穴(X4)·방공호를 걸어 봄 — 끼거나 천장 뚫리면 `AsaBody.cpp` 위 `CrouchHalf`·`NarrowGap`.
-4. `git apply docs/design/v10/motion/make_story_hook.patch` → `python3 tools/ue/make_story.py` (story.json 에 동작 단계 들어감).
+4. `git apply docs/design/v10/motion/make_story_hook.patch` → `python3 tools/ue/make_story.py` (story.json 에 동작 단계 들어감). `Story/pace_paths.json` 은 이 PR 에 들어 있음(다시 만들 땐 `python3 tools/ue/make_pace.py`).
+   걸음 맞추기 확인: 3장 시오리 뒤를 Shift 로 달려 봄 → 3 m 안에선 그녀 걸음으로 느려져야. 6장 3장 길에 들어서면 몇 초 느려졌다 풀려야.
 5. 엔진 다시 켜고 `tools/ue/live/doors.py` 로 문 셋 놓기 → 준비실 문 자리 넣기(JUNBI).
 6. 확인 샷(핵심만 4장): c2_02 창틀 시오리(문간 시점) · c3_08 손목 잡힘(1인칭 손) · c4_07 손가락 잡고 걷기 · c5_07 우산·육교. 자동 시험(`play.py`)으로 처음~끝 한 판 돌려 막힘 없는지.
 7. 어색한 곳은 표 숫자만 고침(`AsaActing.cpp` 동작 표, `AsaHands.cpp` 손 자세 표).
