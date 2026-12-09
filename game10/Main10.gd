@@ -10,6 +10,13 @@ var director: Director10
 
 func _ready() -> void:
 	Input10.setup()
+	Input10.load_bindings()
+	var cfg := ConfigFile.new()                     # 언어: settings.cfg [game] lang(UI 설정 화면), 없으면 한국어
+	cfg.load("user://settings.cfg")
+	TranslationServer.set_locale(String(cfg.get_value("game", "lang", "ko")))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="): TranslationServer.set_locale(a.substr(7))     # 시험: --lang=ja
+	Steam10.init()
 	director = Director10.new()      # 하늘·빛·비가 먼저 있어야 마을 그림자가 맞음
 	director.name = "Director"
 	add_child(director)

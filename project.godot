@@ -84,3 +84,12 @@ rain_ripple={
 "type": "sampler2D",
 "value": "res://assets/rain_v10/T_RainRipple_N.png"
 }
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://game10/i18n/strings.ko.translation", "res://game10/i18n/strings.ja.translation", "res://game10/i18n/strings.en.translation")
+locale/fallback="ko"
+
+[steam]
+
+app_id=0

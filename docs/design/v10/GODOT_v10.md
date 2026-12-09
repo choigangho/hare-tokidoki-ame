@@ -64,8 +64,15 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
 
 - **GitHub Actions**(`.github/workflows/godot.yml`): PR 마다 Godot 4.7.2 받아 가져오기 + `game10/tools/check_scripts.gd`(GDScript 오류).
   손으로 돌리면(workflow_dispatch) 윈도우·맥 빈 판도 만듦(데이터 없는 판, 내보내기 설정 검사용).
-- **스팀**: GodotSteam 으로 업적·클라우드 저장(`user://` 저장 슬롯). 스팀덱 = 게임패드 입력 + 1280×800 화면 + 화질 0.
-- **번역**: 대사·화면 글씨를 `game10/i18n/strings.csv`(keys, ko, ja, en)로 — UI 스레드가 키 규칙(`UI_TITLE_CONTINUE`, `STORY_C2_S14`)을 정함.
+- **스팀**(`game10/Steam10.gd`): GodotSteam 이 없거나 `project.godot` 의 `steam/app_id` 가 0 이면 조용히 꺼짐.
+  넣을 때: 에셋 라이브러리 "GodotSteam GDExtension 4.4+" → `addons/godotsteam`, app_id 적기, 스팀웍스에 업적 이름(`Steam10.ACH`) 등록.
+  업적은 장 마침·끝까지·노트 사진 다 찍음. 스팀덱 = 게임패드 입력 + 1280×800 + 화질 0.
+- **저장**(`game10/Save10.gd`): 장이 시작될 때 슬롯 0 자동 저장, 1~3 은 UI 가 `Save10.save(n, Director10.shared)`·`Save10.load_into(n, …)`.
+  `user://save_<n>.json` + 스팀 클라우드에 같은 이름. 사진은 `user://photos/`.
+- **번역**(`game10/i18n/strings.csv`, 열 keys·ko·ja·en, `_` 로 시작하는 열은 게임이 무시): `python3 tools/godot10/make_strings.py` 가
+  장면표 대사·안내와 코드의 한글 글을 모아 갱신(번역은 지우지 않음). 키 = `S_` + md5(원문) 앞 8자, 게임은 `U.L(원문)`.
+  화면 글씨 짧은 것 13줄만 ja·en 을 채워 둠, 대사 ~400줄은 번역 대기. 시험: `godot --path . -- --lang=ja`. 언어 설정은 `settings.cfg [game] lang`.
+- **입력 바꾸기**(`Input10.rebind/save_bindings/load_bindings/reset_bindings/label`): `settings.cfg [input]` 에 저장. 설정 화면은 UI 스레드.
 - **에셋 출처·라이선스 표**: `docs/release/CREDITS_v10.md`(이미 있음)에 이어 씀(Fab/퀵셀, Kenney CC0, OGA CC BY 3.0 = 크레딧 필요, Freesound CC0, 글꼴 OFL).
   소리 출처는 `assets/audio/raw_v10/CREDITS.md`.
 - **같은 자리 측정**: 4절 `--tour` 를 큰 묶음마다(5분 이내).
