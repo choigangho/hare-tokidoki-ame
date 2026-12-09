@@ -196,34 +196,27 @@ def _(p): umbrella(p, "black", True)
 def _(p): umbrella(p, "black", False)
 
 
-@prop("scale_coin", ["c1_02", "c5_02", "c7_07"], why="약국 앞 동전 체중계(쇼와 풍, 일본 특유). 필름 칸 사진에도 나옴.")
+@prop("postbox_round", ["c1_02", "c5_02", "c7_07"], why="약국 앞 빨간 둥근 우체통(쇼와 풍 丸ポスト, 로고·마크 없음). 5장에서 시오리가 투입구를 두 번 톡톡, 끝 장 사진에도 나옴.")
 def _(p):
-    body = p.mat("P_enamel_mint", "#9cc7b6", rough=0.45, metal=0.05)
-    rub = p.mat("P_rubber", "#2b2b2b", rough=0.9)
-    chrome = p.mat("P_chrome", "#b9bcbf", rough=0.3, metal=0.4)
-    p.box(body, -0.2, 0.2, -0.26, 0.24, 0.0, 0.09)
-    p.box(rub, -0.17, 0.17, -0.23, 0.12, 0.09, 0.1)
-    p.box(body, -0.07, 0.07, 0.13, 0.23, 0.09, 1.08)
-    dial = Image.new("RGB", (512, 512), "#9cc7b6"); d = ImageDraw.Draw(dial)
-    d.ellipse([30, 30, 482, 482], fill="#f5f2e8", outline="#555", width=4)
-    for k in range(0, 151, 5):                      # 0~150 kg 눈금
-        a = math.radians(-225 + 270 * k / 150 + 90)
-        r0 = 200 if k % 10 else 180
-        d.line([(256 + r0 * math.cos(a), 256 - r0 * math.sin(a)), (256 + 215 * math.cos(a), 256 - 215 * math.sin(a))], fill="#222", width=3 if k % 10 == 0 else 1)
-        if k % 20 == 0:
-            d.text((256 + 150 * math.cos(a), 256 - 150 * math.sin(a)), str(k), font=font(28), fill="#222", anchor="mm")
-    d.text((256, 330), "体重計", font=font(46), fill="#a03028", anchor="mm")
-    d.text((256, 380), "kg", font=font(26), fill="#222", anchor="mm")
-    a = math.radians(-225 + 90 + 4)
-    d.line([(256, 256), (256 + 190 * math.cos(a), 256 - 190 * math.sin(a))], fill="#b02020", width=5)
-    d.ellipse([244, 244, 268, 268], fill="#333")
-    dial = grime(dial, 0.25, 11)
-    m_dial = p.mat("P_scale_dial", "#ffffff", rough=0.2, tex=dial)
-    with p.at(0, 0.17, 1.25, pitch=90):
-        p.lathe(body, [(0.2, -0.06), (0.21, -0.03), (0.2, 0.06)], n=24, cap1=True, cap_mat=m_dial, cap0=True)
-    p.cyl(chrome, 0, 0.17 - 0.065, 1.25, 1.25 + 0.0001, 0.205, n=24, cap0=False, cap1=False)
-    plate = sign(256, 128, "#f2eee2", [("10円", 0.36, "#a03028", 0.38), ("ここに入れてください", 0.13, "#333", 0.78)], border="#555")
-    p.box(chrome, -0.06, 0.06, 0.11, 0.13, 0.82, 0.9, mats={"-y": p.mat("P_scale_coin", "#fff", tex=grime(plate, 0.2, 2))}, fit=("-y",))
+    red = p.mat("P_post_red", "#b8231c", rough=0.45, metal=0.05)
+    dark = p.mat("P_post_slot", "#1a1a1a", rough=0.8)
+    con = p.mat("P_concrete", "#9a9893", rough=0.95)
+    p.cbox(con, 0, 0, 0, 0.5, 0.5, 0.08)
+    p.lathe(red, [(0.17, 0.08), (0.2, 0.12), (0.2, 1.18), (0.215, 1.2), (0.215, 1.24), (0.17, 1.3), (0.09, 1.35), (0.0, 1.37)], n=20, cap0=False)
+    p.lathe(red, [(0.205, 0.5), (0.205, 0.53)], n=20, cap0=False, cap1=False)                   # 띠
+    # 투입구 두 개(앞) + 차양
+    for x in (-0.075, 0.075):
+        p.box(dark, x - 0.06, x + 0.06, -0.205, -0.19, 1.02, 1.045)
+        p.box(red, x - 0.07, x + 0.07, -0.235, -0.19, 1.05, 1.065)
+    # 앞 흰 안내판(수거 시간표 — 글자는 흐릿한 줄만)
+    t = Image.new("RGB", (160, 220), "#f2efe6"); d = ImageDraw.Draw(t)
+    d.text((80, 26), "取集時刻", font=font(26), fill="#333", anchor="mm")
+    for k in range(4): d.line([(25, 70 + k * 36), (135, 70 + k * 36)], fill="#888", width=4)
+    m = p.mat("P_post_plate", "#ffffff", rough=0.5, tex=grime(t, 0.25, 12))
+    with p.at(0, -0.2, 0.0):
+        p.plate(m, 0, -0.004, 0.72, 0.16, 0.22)
+    # 아래 꺼내는 문(옆선만)
+    p.box(dark, -0.11, 0.11, -0.203, -0.2, 0.2, 0.205); p.box(dark, -0.11, 0.11, -0.203, -0.2, 0.47, 0.475)
 
 
 @prop("drain_grate_new", ["c1_03"], why="旧街道 가운데 새 배수구 덮개(グレーチング). 밟는 소리가 달라지는 곳. 윗면이 원점(길 높이에 맞춤).")
@@ -934,13 +927,13 @@ def placements():
     # 역 앞 시간표
     p_, dd = path_at("SHOP", 0.95); xy, face, c = roadside("SHOP", 0.95, 0.5, extra=-0.4)
     out.append(place("busstop_sign_eki", "c1_01", xy, face, "역 처마 밑 길가. 역 건물에 너무 붙으면 옆으로"))
-    # 약국 앞 체중계: SHOP 중간, 가게 쪽 길 가장자리
+    # 약국 앞 우체통: SHOP 중간, 가게 쪽 길 가장자리
     p_, d = path_at("SHOP", 0.5); w = P_BY["SHOP"]["w"]; best = None
     for sgn in (1, -1):
         n = np.array([-d[1], d[0]]) * sgn; c = clearance(p_[:2] + n * (w / 2 + 0.5))
         if best is None or c < best[0]: best = (c, n)
     n = best[1]
-    out.append(place("scale_coin", "c1_02", np.r_[p_[:2] + n * (w / 2 - 0.35), p_[2]], -n, "가게(약국) 앞 길 가장자리, 앞이 길 쪽. 5장 c5_02·필름 칸에서 다시 씀"))
+    out.append(place("postbox_round", "c1_02", np.r_[p_[:2] + n * (w / 2 - 0.35), p_[2]], -n, "가게(약국) 앞 길 가장자리, 투입구가 길 쪽. 5장 c5_02(투입구 톡톡)·끝 장 사진에서 다시 씀"))
     # 새 배수구 뚜껑: K@222 길 가운데, 긴 쪽이 길을 가로지름
     t = path_near("K", np.array([222.0, 73.84])); p_, d = path_at("K", t)
     out.append(place("drain_grate_new", "c1_03", p_, np.array([-d[1], d[0]]), "길 가운데 평평하게(윗면 = 길 높이). 긴 쪽이 길을 가로지름"))
