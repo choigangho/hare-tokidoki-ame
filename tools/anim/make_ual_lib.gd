@@ -68,8 +68,103 @@ func _init() -> void:
 		c.loop_mode = Animation.LOOP_LINEAR
 		lib.add_animation(StringName(CALM[src][0]), c)
 		lib.add_animation(StringName(CALM_ALIAS[CALM[src][0]]), c)
+	# 인물 결(Skin10.STYLE): _F = 여자(팔을 몸 가까이·작게 흔듦), _Old = 나이 든 사람(등을 조금 굽히고 팔 적게)
+	_style(lib, "Walk_Calm", "Idle_Calm", "Walk_Loop_F", {"Shoulder": 0.5, "UpperArm": 0.5, "LowerArm": 0.45, "Hand": 0.5}, {})
+	_style(lib, "Idle_Calm", "Idle_Calm", "Idle_Loop_F", {}, {})
+	_lookaround(lib, "Idle_Loop_F", 14.0)
+	_style(lib, "Walk_Calm", "Idle_Calm", "Walk_Loop_Old", {"Shoulder": 0.6, "UpperArm": 0.6, "LowerArm": 0.6, "Hand": 0.6}, {"Spine": 0.85, "Chest": 0.8, "Neck": 0.6, "Head": 0.5})
+	_style(lib, "Idle_Calm", "Idle_Calm", "Idle_Loop_Old", {}, {"Spine": 0.6, "Chest": 0.6, "UpperChest": 0.5, "Neck": 0.4, "Head": 0.3})
 	print("[anim] ual.res 애니 %d 개, 저장 %d" % [lib.get_animation_list().size(), ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)])
 	var w := lib.get_animation(&"Walk")
 	print("[anim] Walk 길이 %.2f, 트랙 %d, 예: %s" % [w.length, w.get_track_count(), w.track_get_path(0)])
 	s.free()
 	quit()
+
+
+## src 를 복사해 name 으로: arms 의 뼈는 pose(애니 첫 자세) 쪽으로 당김(값 = src 를 얼마나 남길지),
+## keep 의 뼈는 원본 UAL(숙인 자세) 쪽으로 값만큼 되돌림
+func _style(lib: AnimationLibrary, src: String, pose: String, name: String, arms: Dictionary, keep: Dictionary) -> void:
+	var a := (lib.get_animation(StringName(src)).duplicate(true)) as Animation
+	var p := lib.get_animation(StringName(pose))
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := String(a.track_get_path(t)).get_slice(":", 1)
+		var f := 1.0
+		var hit := false
+		for key: String in arms:
+			if _match(bone, key):
+				f = float(arms[key]); hit = true
+		if hit:
+			var pt := p.find_track(a.track_get_path(t), Animation.TYPE_ROTATION_3D)
+			if pt < 0:
+				continue
+			var q0: Quaternion = p.rotation_track_interpolate(pt, 0.0)
+			for j in a.track_get_key_count(t):
+				a.track_set_key_value(t, j, q0.slerp(a.track_get_key_value(t, j), f))
+			continue
+		for key: String in keep:
+			if _match(bone, key):
+				# Calm(곧게) → 원본(숙인 운동 자세) 쪽으로 값만큼 되돌림: 나이 든 사람의 굽은 등
+				var o := lib.get_animation(&"Walk_Formal" if src.begins_with("Walk") else &"Idle")
+				var ot := o.find_track(a.track_get_path(t), Animation.TYPE_ROTATION_3D)
+				if ot < 0:
+					continue
+				for j in a.track_get_key_count(t):
+					var tm := a.track_get_key_time(t, j)
+					a.track_set_key_value(t, j, (a.track_get_key_value(t, j) as Quaternion).slerp(o.rotation_track_interpolate(ot, tm), float(keep[key])))
+	a.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation(StringName(name), a)
+
+func _match(bone: String, key: String) -> bool:
+	if key == "Finger":
+		return FINGERS.any(func(x: String) -> bool: return bone.contains(x))
+	if key == "Chest" and bone.ends_with("UpperChest"):
+		return false
+	if key == "Hand" and FINGERS.any(func(x: String) -> bool: return bone.contains(x)):
+		return false
+	return bone == key or bone.ends_with(key)
+
+
+## 서 있을 때 가끔 둘러봄: src 를 dur 초 동안 되풀이하며 목·머리를 천천히 좌우·위로 돌리고 몸무게를 옮김
+## 키: (초, 좌우 도(+왼쪽), 위아래 도(+숙임))
+const LOOK := [[0.0, 0, 0], [2.5, 0, 0], [3.6, 28, -4], [5.6, 30, -6], [6.8, 0, 2], [8.6, 0, 3], [9.8, -22, 6], [11.6, -18, 4], [12.8, 0, 0], [14.0, 0, 0]]
+func _lookaround(lib: AnimationLibrary, src: String, dur: float) -> void:
+	var s := lib.get_animation(StringName(src))
+	var a := Animation.new()
+	a.length = dur
+	a.loop_mode = Animation.LOOP_LINEAR
+	var step := 1.0 / 15.0
+	for t in s.get_track_count():
+		var path := s.track_get_path(t)
+		var ty := s.track_get_type(t)
+		if ty != Animation.TYPE_ROTATION_3D and ty != Animation.TYPE_POSITION_3D:
+			continue
+		var bone := String(path).get_slice(":", 1)
+		var nt := a.add_track(ty)
+		a.track_set_path(nt, path)
+		var share := 0.4 if bone == "Neck" else (0.6 if bone == "Head" else (0.15 if bone == "UpperChest" else 0.0))
+		var tm := 0.0
+		while tm <= dur + 0.001:
+			var st := fmod(tm, s.length)
+			if ty == Animation.TYPE_POSITION_3D:
+				var v: Vector3 = s.position_track_interpolate(t, st)
+				v.x += sin(tm / dur * TAU) * 0.012          # 몸무게를 천천히 좌우로
+				a.position_track_insert_key(nt, tm, v)
+			else:
+				var q: Quaternion = s.rotation_track_interpolate(t, st)
+				if share > 0.0:
+					var lk := _look_at(tm)
+					q = q * Quaternion(Vector3.UP, deg_to_rad(lk.x * share)) * Quaternion(Vector3.RIGHT, deg_to_rad(lk.y * share))
+				a.rotation_track_insert_key(nt, tm, q)
+			tm += step
+	lib.add_animation(StringName(src), a)
+
+func _look_at(tm: float) -> Vector2:
+	for i in range(LOOK.size() - 1):
+		var k0: Array = LOOK[i]
+		var k1: Array = LOOK[i + 1]
+		if tm <= float(k1[0]):
+			var u := smoothstep(float(k0[0]), float(k1[0]), tm)
+			return Vector2(lerpf(float(k0[1]), float(k1[1]), u), lerpf(float(k0[2]), float(k1[2]), u))
+	return Vector2.ZERO
