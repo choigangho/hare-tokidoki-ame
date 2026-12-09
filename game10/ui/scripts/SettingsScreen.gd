@@ -47,6 +47,8 @@ func _build() -> void:
 		[T.call("UI_SET_TAB_CONTROL", "조작"), [
 			{"label": T.call("UI_SET_SENS", "마우스 감도"), "key": "mouse_sens", "slider": true},
 			{"label": T.call("UI_SET_PADSENS", "패드 감도"), "key": "pad_sens", "slider": true},
+			{"label": T.call("UI_SET_PADDZ", "스틱 데드존"), "key": "pad_deadzone", "slider": true, "lo": 0.05, "hi": 0.4,
+				"note": T.call("UI_SET_PADDZ_NOTE", "스틱을 가만히 둬도 화면이\n흘러가면 올리세요.")},
 			{"label": T.call("UI_SET_INVY", "위아래 뒤집기"), "key": "invert_y", "choices": onoff, "bool": true},
 			{"label": T.call("UI_SET_FINDER", "파인더 들기"), "key": "finder_hold", "bool": true,
 				"choices": [T.call("UI_SET_FH0", "누를 때마다"), T.call("UI_SET_FH1", "누르고 있는 동안")]},
