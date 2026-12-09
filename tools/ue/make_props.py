@@ -1,0 +1,1121 @@
+"""장면 소품(장면표 docs/story/scenes_v10.json 에 나오는데 지도에 없는 것) → 저폴리 glb + 배치표.
+
+    python3 tools/ue/make_props.py            # → assets/props_v10/SM_P_*.glb, assets/props_v10/props_v10.json
+    python3 tools/ue/make_props.py --sheet /tmp/props_sheet.png   # 스스로 확인용 렌더 시트(소프트웨어 렌더)
+
+- 블렌더 없이 numpy·PIL 로 만듦(props_lib.py). 결정적(같은 코드 → 같은 파일).
+- 8 GB 맥 고려: 소품 하나 수십~수천 삼각형, 그림은 256~1024 px 한두 장(glb 안에 박음).
+- 이름·간판 글은 전부 지어낸 것(朝霧 = 게임 속 마을 이름). 실존 상표·로고 없음.
+- 소품 로컬 좌표: 바닥 가운데 원점, **앞면 = 설계 -y = 언리얼 +Y**. 배치표의 yaw_ue 는 그 앞면이 보는 쪽을 맞춘 값.
+- 언리얼로: tools/ue/live/props_import.py(가져오기 + 나니트 끔 + 배치표대로 놓기).
+"""
+import os, sys, json, math
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from props_lib import Prop, sign, grime, lined_paper, font, hexc
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "assets/props_v10")
+WORLD = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
+PROPS = {}          # 이름 → (만드는 함수, 정보)
+
+
+def prop(name, scenes, fab=None, why="", note=""):
+    """fab: Fab(퀵셀)로 바꿔도 되는 경우 검색어. None = 일본 특유·글자·이야기 소품이라 직접 만든 것만 씀."""
+    def deco(fn):
+        PROPS[name] = (fn, dict(scenes=scenes, fab=fab, why=why, note=note))
+        return fn
+    return deco
+
+
+rng = np.random.default_rng(7)
+
+# ===================================================================== 공용 조각
+def umbrella(p, kind="vinyl", open_=True, tape=False):
+    """우산(손잡이 끝 z=0, 세움). vinyl = 투명 비닐(흰 손잡이), black = 검정 장우산."""
+    if kind == "vinyl":
+        cv = p.mat("P_vinyl", "#e6eef0", rough=0.15, alpha=0.32)
+        rib = p.mat("P_rib_steel", "#c9cccf", rough=0.35, metal=0.3)
+        hd = p.mat("P_handle_white", "#ece9e0", rough=0.5)
+        R, L = 0.45, 0.86
+    else:
+        cv = p.mat("P_cloth_black", "#141416", rough=0.85, double=True)
+        rib = p.mat("P_rib_black", "#2a2a2c", rough=0.5, metal=0.3)
+        hd = p.mat("P_handle_black", "#1b1b1c", rough=0.4)
+        R, L = 0.52, 0.93
+    # 손잡이: 곧은 자루 + 아래 J 고리
+    p.seg(hd, (0, 0, 0.06), (0, 0, 0.2), 0.013, n=8)
+    pts = [(-0.04 + 0.04 * math.cos(t), 0, 0.06 - 0.04 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
+    for a, b in zip(pts, pts[1:]): p.seg(hd, a, b, 0.011, n=6)
+    if tape:
+        p.cyl(p.mat("P_tape_yellowed", "#d4bf78", rough=0.6), 0, 0, 0.09, 0.15, 0.0145, n=8)
+    p.seg(rib, (0, 0, 0.2), (0, 0, L), 0.006 if kind == "vinyl" else 0.008, n=6)
+    if open_:
+        top = L - 0.02
+        prof = [(0.012, top), (R * 0.55, top - 0.06), (R, top - 0.22)]
+        with p.at(yaw=22.5):
+            p.lathe(cv, prof, n=8, smooth=False, cap0=False, cap1=False)
+        for k in range(8):
+            a = math.radians(22.5 + 45 * k)
+            e = (R * math.cos(a), R * math.sin(a), top - 0.22)
+            m = (R * 0.55 * math.cos(a), R * 0.55 * math.sin(a), top - 0.065)
+            p.seg(rib, (0, 0, top), m, 0.0025, n=4, caps=False); p.seg(rib, m, e, 0.0025, n=4, caps=False)
+            p.seg(rib, (0, 0, top - 0.33), (m[0] * 0.8, m[1] * 0.8, top - 0.08), 0.002, n=4, caps=False)   # 살 받침
+        p.cyl(rib, 0, 0, top, top + 0.05, 0.008, n=6)
+    else:
+        prof = [(0.012, 0.24), (0.04, 0.34), (0.035, L - 0.12), (0.006, L - 0.02)]
+        p.lathe(cv if kind != "vinyl" else p.mat("P_vinyl_folded", "#d9e2e4", rough=0.2, alpha=0.55), prof, n=8, smooth=False)
+        p.cyl(rib, 0, 0, L - 0.02, L + 0.04, 0.004, n=6)
+        p.cbox(p.mat("P_strap", "#d8dde0" if kind == "vinyl" else "#202022", rough=0.6), 0.03, 0, 0.5, 0.03, 0.012, 0.025)
+
+
+def paper_sheet(p, tex, w, h, tape=True):
+    pap = p.mat("P_paper_%d" % sum(1 for k in p.mats if k.startswith("P_paper_") and k != "P_paper_back"), "#ffffff", rough=0.9, tex=tex)
+    back = p.mat("P_paper_back", "#e8e4d8", rough=0.9)
+    p.plate(pap, 0, 0, 0, w, h, back_mat=back)
+    if tape:
+        tp = p.mat("P_tape", "#e9e2c8", rough=0.4, alpha=0.7)
+        for cx in (-w / 2 + 0.01, w / 2 - 0.01):
+            for cz in (h - 0.02, 0.0):
+                p.box(tp, cx - 0.025, cx + 0.025, -0.002, -0.001, cz - 0.005, cz + 0.025)
+
+
+def plywood_tex(w=512, h=512, seed=0, text=None):
+    r = np.random.default_rng(seed)
+    y = np.linspace(0, 1, h)[:, None]; x = np.linspace(0, 1, w)[None, :]
+    g = 0.5 + 0.25 * np.sin((x * 9 + 0.6 * np.sin(y * 7 + seed)) * 6.28) + 0.1 * r.random((h, w))
+    base = np.array(hexc("#c8a978")) * 255
+    a = base[None, None, :] * (0.82 + 0.18 * g[..., None])
+    im = Image.fromarray(a.clip(0, 255).astype(np.uint8))
+    im = grime(im, 0.35, seed, tint=(90, 80, 70))
+    if text:
+        d = ImageDraw.Draw(im)
+        f = font(h * 0.2)
+        for i, ch in enumerate(text):              # 마커 세로쓰기 느낌
+            d.text((w * 0.36 + r.uniform(-6, 6), h * 0.08 + i * h * 0.21), ch, font=f, fill=(25, 25, 28))
+    return im
+
+
+# ===================================================================== 길·바깥
+@prop("busstop_sign_kawa", ["c2_09", "c2_10"], why="일본 시골 버스 정류장 표지(둥근 판+시간표). 지어낸 町営バス.")
+def _(p): busstop_sign(p, "朝霧川", "あさぎりがわ", 1)
+
+
+@prop("busstop_sign_eki", ["c1_01"], why="역 앞 시간표 판(c1_01 '한 시간에 한 대').")
+def _(p): busstop_sign(p, "朝霧駅前", "あさぎりえきまえ", 2)
+
+
+def busstop_sign(p, name, kana, seed):
+    con = p.mat("P_concrete", "#9a9893", rough=0.95)
+    pole = p.mat("P_pole_paint", "#d9d7cf", rough=0.6, metal=0.1)
+    p.lathe(con, [(0.24, 0), (0.24, 0.1), (0.18, 0.14)], n=12)
+    p.cyl(pole, 0, 0, 0.12, 2.2, 0.03, n=8)
+    disc = Image.new("RGB", (512, 512), "#2f6aa8"); d = ImageDraw.Draw(disc)
+    d.ellipse([18, 18, 494, 494], fill="#f4f2ea")
+    d.rectangle([18, 120, 494, 200], fill="#2f6aa8")
+    d.text((256, 160), "朝霧町営バス", font=font(54), fill="#ffffff", anchor="mm")
+    d.text((256, 290), name, font=font(110 if len(name) <= 3 else 86), fill="#1d2b3a", anchor="mm")
+    d.text((256, 390), kana, font=font(40), fill="#1d2b3a", anchor="mm")
+    disc = grime(disc, 0.18, seed)
+    m_disc = p.mat("P_bus_disc_" + str(seed), "#ffffff", rough=0.5, tex=disc)
+    m_back = p.mat("P_bus_disc_back", "#2f6aa8", rough=0.5)
+    with p.at(0, 0, 1.95, pitch=90):
+        p.lathe(m_back, [(0.25, -0.01), (0.25, 0.01)], n=24, cap1=True, cap_mat=m_disc)
+    # 시간표 상자
+    tt = Image.new("RGB", (256, 384), "#f6f4ee"); d = ImageDraw.Draw(tt)
+    d.rectangle([0, 0, 256, 46], fill="#2f6aa8"); d.text((128, 23), "時刻表  " + name + " 発", font=font(22), fill="white", anchor="mm")
+    hours = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    for i, hh in enumerate(hours):
+        y = 60 + i * 21
+        d.line([(0, y + 19), (256, y + 19)], fill="#c8c8c0")
+        d.text((26, y + 9), str(hh), font=font(17), fill="#222", anchor="mm")
+        r = np.random.default_rng(seed * 100 + i)
+        mins = sorted(r.choice(range(0, 60, 5), size=2 if hh in (7, 8, 17) else 1, replace=False))
+        d.text((60, y + 9), "   ".join("%02d" % m for m in mins), font=font(17), fill="#222", anchor="lm")
+    tt = grime(tt, 0.22, seed + 5)
+    m_tt = p.mat("P_timetable_" + str(seed), "#ffffff", rough=0.4, tex=tt)
+    frame = p.mat("P_tt_frame", "#5b6670", rough=0.5, metal=0.2)
+    p.box(frame, -0.2, 0.2, -0.06, -0.03, 1.15, 1.7, mats={"-y": m_tt}, fit=("-y",))
+    p.box(frame, -0.02, 0.02, -0.03, 0.0, 1.3, 1.6)
+
+
+@prop("busstop_shelter", ["c2_09", "c2_10"], why="정류장 待合所(골함석 3면 + 나무 의자). 비 장면용.")
+def _(p):
+    w, dp, h = 2.4, 1.3, 2.25
+    stripes = Image.new("RGB", (64, 64), "#9fb0a0"); d = ImageDraw.Draw(stripes)
+    for x in range(0, 64, 8): d.line([(x, 0), (x, 64)], fill="#7f8f80", width=3)
+    stripes = grime(stripes, 0.3, 3, tint=(110, 80, 50))
+    tin = p.mat("P_corrugated", "#ffffff", rough=0.6, metal=0.15, tex=stripes, double=True)
+    post = p.mat("P_steel_post", "#6d7468", rough=0.6, metal=0.2)
+    roof = p.mat("P_roof_tin", "#7e8678", rough=0.55, metal=0.2, double=True)
+    wood = p.mat("P_bench_wood", "#8a6a48", rough=0.8)
+    for x in (-w / 2, w / 2):
+        for y in (-dp / 2, dp / 2):
+            p.cbox(post, x, y, 0, 0.06, 0.06, h - (0.15 if y < 0 else 0.35))
+    p.box(tin, -w / 2, w / 2, dp / 2 - 0.02, dp / 2, 0.1, h - 0.35, tile=0.5)             # 뒤
+    for x in (-w / 2, w / 2):
+        p.box(tin, x - 0.01, x + 0.01, -dp / 2 + 0.25, dp / 2, 0.1, h - 0.4, tile=0.5)   # 옆
+    # 비스듬한 지붕(앞이 높음)
+    with p.at(0, 0, h - 0.25, pitch=-9):
+        p.box(roof, -w / 2 - 0.15, w / 2 + 0.15, -dp / 2 - 0.3, dp / 2 + 0.15, 0.0, 0.03)
+    # 의자
+    for k in range(3):
+        p.box(wood, -w / 2 + 0.15, w / 2 - 0.15, dp / 2 - 0.5 + k * 0.12, dp / 2 - 0.4 + k * 0.12, 0.42, 0.45)
+    for x in (-0.9, 0.0, 0.9):
+        p.cbox(post, x, dp / 2 - 0.3, 0, 0.04, 0.3, 0.42)
+    # 벽에 붙은 바랜 종이(노선도)
+    m = p.mat("P_route_map", "#ffffff", rough=0.9, tex=grime(sign(256, 180, "#f2efe6", [("朝霧町営バス 路線図", 0.12, "#2f6aa8", 0.14),
+                                                                                    ("駅前 ― 本陣前 ― 朝霧川 ― 東町", 0.1, "#333", 0.55)], border="#2f6aa8"), 0.3, 9))
+    p.plate(m, 0.6, dp / 2 - 0.025, 1.2, 0.5, 0.35)
+
+
+@prop("busstop_bench", ["c2_09"], fab="quixel wooden bench", why="정류장 의자만 따로(待合所 없이 놓을 때).")
+def _(p):
+    wood = p.mat("P_bench_wood", "#8a6a48", rough=0.8); st = p.mat("P_steel_post", "#6d7468", rough=0.6, metal=0.2)
+    for k in range(3): p.box(wood, -0.8, 0.8, -0.18 + k * 0.12, -0.08 + k * 0.12, 0.42, 0.45)
+    p.box(wood, -0.8, 0.8, 0.2, 0.23, 0.55, 0.8)
+    for x in (-0.65, 0.65):
+        p.cbox(st, x, 0, 0, 0.04, 0.4, 0.42); p.cbox(st, x, 0.21, 0.42, 0.04, 0.03, 0.4)
+
+
+@prop("umbrella_vinyl_open", ["c5_09", "c2_09"], why="투명 비닐우산(펼침). c5_09 육교 위에 펼쳐 둔 것.")
+def _(p): umbrella(p, "vinyl", True)
+
+
+@prop("umbrella_vinyl_closed", ["c2_09", "c7_02"], why="투명 비닐우산(접힘). 정류장 의자에 두고 간 것, 끝 장 실험대에 기대 세움(손잡이 누런 테이프).")
+def _(p): umbrella(p, "vinyl", False, tape=True)
+
+
+@prop("umbrella_black_open", ["c6_01", "c6_02", "c6_10"], why="검정 장우산(6장 내내).")
+def _(p): umbrella(p, "black", True)
+
+
+@prop("umbrella_black_closed", ["c6_01"], why="검정 장우산(접힘).")
+def _(p): umbrella(p, "black", False)
+
+
+@prop("scale_coin", ["c1_02", "c5_02", "c7_07"], why="약국 앞 동전 체중계(쇼와 풍, 일본 특유). 필름 칸 사진에도 나옴.")
+def _(p):
+    body = p.mat("P_enamel_mint", "#9cc7b6", rough=0.45, metal=0.05)
+    rub = p.mat("P_rubber", "#2b2b2b", rough=0.9)
+    chrome = p.mat("P_chrome", "#b9bcbf", rough=0.3, metal=0.4)
+    p.box(body, -0.2, 0.2, -0.26, 0.24, 0.0, 0.09)
+    p.box(rub, -0.17, 0.17, -0.23, 0.12, 0.09, 0.1)
+    p.box(body, -0.07, 0.07, 0.13, 0.23, 0.09, 1.08)
+    dial = Image.new("RGB", (512, 512), "#9cc7b6"); d = ImageDraw.Draw(dial)
+    d.ellipse([30, 30, 482, 482], fill="#f5f2e8", outline="#555", width=4)
+    for k in range(0, 151, 5):                      # 0~150 kg 눈금
+        a = math.radians(-225 + 270 * k / 150 + 90)
+        r0 = 200 if k % 10 else 180
+        d.line([(256 + r0 * math.cos(a), 256 - r0 * math.sin(a)), (256 + 215 * math.cos(a), 256 - 215 * math.sin(a))], fill="#222", width=3 if k % 10 == 0 else 1)
+        if k % 20 == 0:
+            d.text((256 + 150 * math.cos(a), 256 - 150 * math.sin(a)), str(k), font=font(28), fill="#222", anchor="mm")
+    d.text((256, 330), "体重計", font=font(46), fill="#a03028", anchor="mm")
+    d.text((256, 380), "kg", font=font(26), fill="#222", anchor="mm")
+    a = math.radians(-225 + 90 + 4)
+    d.line([(256, 256), (256 + 190 * math.cos(a), 256 - 190 * math.sin(a))], fill="#b02020", width=5)
+    d.ellipse([244, 244, 268, 268], fill="#333")
+    dial = grime(dial, 0.25, 11)
+    m_dial = p.mat("P_scale_dial", "#ffffff", rough=0.2, tex=dial)
+    with p.at(0, 0.17, 1.25, pitch=90):
+        p.lathe(body, [(0.2, -0.06), (0.21, -0.03), (0.2, 0.06)], n=24, cap1=True, cap_mat=m_dial, cap0=True)
+    p.cyl(chrome, 0, 0.17 - 0.065, 1.25, 1.25 + 0.0001, 0.205, n=24, cap0=False, cap1=False)
+    plate = sign(256, 128, "#f2eee2", [("10円", 0.36, "#a03028", 0.38), ("ここに入れてください", 0.13, "#333", 0.78)], border="#555")
+    p.box(chrome, -0.06, 0.06, 0.11, 0.13, 0.82, 0.9, mats={"-y": p.mat("P_scale_coin", "#fff", tex=grime(plate, 0.2, 2))}, fit=("-y",))
+
+
+@prop("drain_grate_new", ["c1_03"], why="旧街道 가운데 새 배수구 덮개(グレーチング). 밟는 소리가 달라지는 곳. 윗면이 원점(길 높이에 맞춤).")
+def _(p):
+    st = p.mat("P_galv_new", "#c4c8ca", rough=0.35, metal=0.3)
+    pit = p.mat("P_pit_dark", "#151515", rough=1.0)
+    W, L = 0.5, 1.0
+    p.box(pit, -W / 2, W / 2, -L / 2, L / 2, -0.35, -0.3)
+    p.box(st, -W / 2, -W / 2 + 0.03, -L / 2, L / 2, -0.04, 0.0); p.box(st, W / 2 - 0.03, W / 2, -L / 2, L / 2, -0.04, 0.0)
+    p.box(st, -W / 2, W / 2, -L / 2, -L / 2 + 0.03, -0.04, 0.0); p.box(st, -W / 2, W / 2, L / 2 - 0.03, L / 2, -0.04, 0.0)
+    for y in np.arange(-L / 2 + 0.06, L / 2 - 0.04, 0.033):
+        p.box(st, -W / 2 + 0.03, W / 2 - 0.03, y - 0.0025, y + 0.0025, -0.035, 0.0)
+    p.box(st, -0.003, 0.003, -L / 2, L / 2, -0.035, -0.003)
+
+
+@prop("manhole_hero", ["c2_07", "c6_02"], fab="quixel manhole cover", why="맨홀(필름 2번). 마을 문장(우산·빗방울, 지어냄). 지도에 깔린 맨홀보다 가까이서 찍힘. 윗면 원점.")
+def _(p):
+    im = Image.new("RGB", (512, 512), "#2c2c2c"); d = ImageDraw.Draw(im)
+    lite = "#5d5d5a"
+    d.ellipse([8, 8, 504, 504], fill="#3a3a38"); d.ellipse([40, 40, 472, 472], outline=lite, width=8)
+    for k in range(36):                                  # 바깥 띠 미끄럼 방지 무늬
+        a = 2 * math.pi * k / 36
+        d.line([(256 + 205 * math.cos(a), 256 + 205 * math.sin(a)), (256 + 240 * math.cos(a), 256 + 240 * math.sin(a))], fill=lite, width=6)
+    d.pieslice([136, 150, 376, 390], 180, 360, fill=lite)          # 우산
+    for k in range(5): d.pieslice([136 + k * 48, 254, 184 + k * 48, 290], 180, 360, fill="#3a3a38")
+    d.line([(256, 150), (256, 340)], fill=lite, width=9); d.arc([226, 320, 256, 350], 0, 180, fill=lite, width=9)
+    for (x, y) in [(170, 120), (330, 110), (380, 200), (130, 220), (300, 370), (200, 380)]:
+        d.ellipse([x - 9, y - 14, x + 9, y + 8], fill=lite)
+    d.text((256, 420), "あさぎり  おすい", font=font(34), fill=lite, anchor="mm")
+    im = im.filter(ImageFilter.GaussianBlur(0.8))
+    m = p.mat("P_manhole_hero", "#ffffff", rough=0.55, metal=0.2, tex=im)
+    p.lathe(p.mat("P_iron", "#3a3a38", rough=0.6, metal=0.2), [(0.3, -0.03), (0.3, 0.005)], n=24, cap0=False, cap_mat=m)
+
+
+@prop("water_puddle", ["c2_07", "c6_02", "c1_02", "c5_02"], why="빗물 웅덩이(반투명, 맨홀·길 어디든). 윗면 원점.")
+def _(p):
+    w = p.mat("P_puddle", "#2a3036", rough=0.02, alpha=0.55)
+    ang = np.linspace(0, 2 * math.pi, 25)
+    r = 0.55 + 0.12 * np.sin(ang * 3 + 1) + 0.06 * np.sin(ang * 5)
+    V = [(0, 0, 0.004)] + [(1.3 * rr * math.cos(a), rr * math.sin(a), 0.004) for rr, a in zip(r, ang)]
+    F = []
+    for k in range(24): F += [0, k + 1, k + 2]
+    p.add(w, V, F, [(0.5, 0.5)] * len(V))
+
+
+@prop("fence_mesh_kasen", ["c6_06"], why="2036 물길(U1) 입구 철망 + 「危険 立入禁止 朝霧市 河川課」 표지. 폭 1.6 m(U1 1.4 m).")
+def _(p):
+    pipe = p.mat("P_galv", "#a9adb0", rough=0.45, metal=0.3)
+    con = p.mat("P_concrete", "#9a9893", rough=0.95)
+    W, H = 1.6, 1.8
+    chain = Image.new("RGBA", (128, 128), (0, 0, 0, 0)); d = ImageDraw.Draw(chain)
+    for k in range(-2, 3):
+        d.line([(k * 64, 0), (k * 64 + 128, 128)], fill=(170, 174, 176, 255), width=5)
+        d.line([(k * 64 + 128, 0), (k * 64, 128)], fill=(170, 174, 176, 255), width=5)
+    m_chain = p.mat("P_chainlink", "#ffffff", rough=0.45, metal=0.3, tex=chain, mask=True)
+    p.face(m_chain, (-W / 2, 0, 0.1), (1, 0, 0), (0, 0, 1), W, H - 0.1, tile=0.12)
+    for x in (-W / 2, W / 2): p.seg(pipe, (x, 0, 0.0), (x, 0, H), 0.022, n=8)
+    for z in (0.1, H): p.seg(pipe, (-W / 2, 0, z), (W / 2, 0, z), 0.018, n=8)
+    for x in (-W / 2, W / 2): p.cbox(con, x, 0, 0, 0.16, 0.5, 0.12)
+    sg = sign(360, 260, "#ffffff", [("危険", 0.3, "#c0201c", 0.24), ("立入禁止", 0.2, "#c0201c", 0.55), ("朝霧市 河川課", 0.11, "#222", 0.85)], border="#c0201c")
+    m_s = p.mat("P_sign_kasen", "#ffffff", rough=0.4, tex=grime(sg, 0.08, 4))
+    p.plate(m_s, 0, -0.03, 0.95, 0.45, 0.32, t=0.01, back_mat=p.mat("P_sign_back", "#b8bcbf", metal=0.2, rough=0.5))
+    for x in (-0.2, 0.2): p.seg(p.mat("P_wire", "#888", rough=0.5, metal=0.3), (x, -0.02, 1.26), (x, 0.0, 1.3), 0.003, n=4)
+
+
+@prop("paper_kyugyo", ["c1_04", "c6_12"], why="사진관 셔터의 「休業中」 종이(A4).")
+def _(p):
+    t = sign(420, 594, "#faf8f0", [("休業中", 0.14, "#1c1c1c", 0.28), ("都合により", 0.05, "#333", 0.5), ("しばらく休ませて", 0.05, "#333", 0.58),
+                                   ("いただきます", 0.05, "#333", 0.66), ("柳瀬写真館", 0.05, "#333", 0.84)])
+    paper_sheet(p, grime(t, 0.12, 21), 0.21, 0.297)
+
+
+@prop("paper_urimono", ["c1_04", "c6_12"], why="사진관 셔터의 「売物件」 종이(A3, 지어낸 부동산).")
+def _(p):
+    t = sign(420, 594, "#ffffff", [("売物件", 0.17, "#c0201c", 0.2), ("土地・建物", 0.07, "#222", 0.42), ("店舗付住宅", 0.07, "#222", 0.52),
+                                   ("お問い合わせ", 0.05, "#222", 0.7), ("朝霧不動産", 0.08, "#1f4f8f", 0.8), ("☎ 0000-00-0000", 0.05, "#222", 0.9)],
+             border="#c0201c")
+    paper_sheet(p, grime(t, 0.1, 22), 0.297, 0.42)
+
+
+@prop("paper_tenant", ["c6_04"], why="2036 찻집 빙수 깃발 자리의 「テナント募集」 종이(A3).")
+def _(p):
+    t = sign(420, 594, "#ffffff", [("テナント", 0.15, "#1f4f8f", 0.2), ("募集", 0.17, "#1f4f8f", 0.38), ("1階 約10坪", 0.06, "#222", 0.58),
+                                   ("お問い合わせ", 0.05, "#222", 0.72), ("朝霧不動産", 0.08, "#1f4f8f", 0.82), ("☎ 0000-00-0000", 0.05, "#222", 0.92)],
+             border="#1f4f8f")
+    paper_sheet(p, grime(t, 0.12, 23), 0.297, 0.42)
+
+
+@prop("paper_lostfound", ["c6_01"], why="분실물 우산 통 종이 「落とし物です ご自由にお使いください」.")
+def _(p):
+    t = sign(420, 297, "#fbfaf4", [("落とし物です", 0.16, "#222", 0.33), ("ご自由にお使いください", 0.1, "#222", 0.66), ("事務室", 0.08, "#555", 0.88, 0.8)])
+    paper_sheet(p, grime(t, 0.15, 24), 0.21, 0.148)
+
+
+@prop("sign_darkroom_door", ["c2_02", "c7_03"], why="준비실 문 「暗室 使用中は開けないこと 写真部」(문에 거는 판).")
+def _(p):
+    t = sign(480, 180, "#f2ede0", [("暗室", 0.36, "#a02020", 0.3), ("使用中は開けないこと", 0.16, "#222", 0.68), ("写真部", 0.12, "#444", 0.88, 0.86)], border="#333")
+    m = p.mat("P_sign_darkroom", "#ffffff", rough=0.6, tex=grime(t, 0.3, 25))
+    p.plate(m, 0, 0, 0, 0.3, 0.11, t=0.006, back_mat=p.mat("P_board_back", "#a98c62"))
+    p.seg(p.mat("P_string", "#d8cfb8"), (-0.12, 0.003, 0.11), (0, 0.003, 0.2), 0.0015, n=4); p.seg(p.mat("P_string", "#d8cfb8"), (0, 0.003, 0.2), (0.12, 0.003, 0.11), 0.0015, n=4)
+
+
+@prop("wedding_frame_easel", ["c4_07"], why="사진관 쇼윈도 안 빛바랜 결혼사진 액자(받침대 포함). 2036(c6_12)엔 치움.")
+def _(p):
+    W, H = 512, 640
+    y, x = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    a = 0.75 - 0.25 * y
+    for (cx, cy, rx, ry) in [(0.38, 0.62, 0.13, 0.38), (0.62, 0.6, 0.11, 0.4), (0.38, 0.27, 0.06, 0.06), (0.62, 0.25, 0.055, 0.055)]:
+        a = a - 0.35 * np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) * 2.5)
+    a = a + 0.25 * np.exp(-(((x - 0.38) / 0.16) ** 2 + ((y - 0.75) / 0.3) ** 2) * 2.5)     # 흰 드레스
+    sep = np.stack([a * 1.0, a * 0.86, a * 0.66], -1) * 255
+    ph = grime(Image.fromarray(sep.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), 0.3, 26)
+    m_ph = p.mat("P_photo_wedding", "#ffffff", rough=0.3, tex=ph)
+    fr = p.mat("P_frame_gold", "#8a6f3a", rough=0.4, metal=0.3)
+    with p.at(0, 0, 0.0, pitch=-12):
+        p.box(fr, -0.2, 0.2, 0.0, 0.02, 0.05, 0.55, mats={"-y": p.mat("P_mat_board", "#e8e0cc", rough=0.9)})
+        p.plate(m_ph, 0, -0.002, 0.11, 0.3, 0.38)
+        for (x0, x1, z0, z1) in [(-0.2, 0.2, 0.05, 0.08), (-0.2, 0.2, 0.52, 0.55), (-0.2, -0.17, 0.05, 0.55), (0.17, 0.2, 0.05, 0.55)]:
+            p.box(fr, x0, x1, -0.012, 0.0, z0, z1)
+    wd = p.mat("P_easel_wood", "#5a4030", rough=0.7)
+    p.bar(wd, (0, 0.2, 0.0), (0, 0.04, 0.5), 0.02)
+    p.box(wd, -0.22, 0.22, -0.04, 0.0, 0.0, 0.03)
+
+
+@prop("board_window_inner", ["c6_12"], fab="quixel plywood", why="2036 사진관 쇼윈도 안쪽 판자(1.8×1.9 m, 합판).")
+def _(p):
+    m = p.mat("P_plywood_a", "#ffffff", rough=0.85, tex=plywood_tex(seed=1))
+    p.box(m, -0.9, 0.9, 0, 0.012, 0, 1.9, fit=("-y", "+y"))
+
+
+@prop("board_kaitai", ["c6_08"], why="2036 坂の上アパート(T2) 창마다 합판, 마커 「解体予定」. 창 하나 크기 0.95×1.25 m.")
+def _(p):
+    m = p.mat("P_plywood_k", "#ffffff", rough=0.85, tex=plywood_tex(seed=2, text="解体予定"))
+    p.box(m, -0.475, 0.475, 0, 0.012, 0, 1.25, fit=("-y",))
+
+
+@prop("board_plain", ["c6_08"], fab="quixel plywood", why="글 없는 같은 합판(창마다 섞어 씀).")
+def _(p):
+    m = p.mat("P_plywood_b", "#ffffff", rough=0.85, tex=plywood_tex(seed=3))
+    p.box(m, -0.475, 0.475, 0, 0.012, 0, 1.25, fit=("-y",))
+
+
+@prop("notice_kaitai", ["c6_08"], why="T2 입구 「解体工事のお知らせ」 안내판(말뚝 둘, 지어낸 시공사).")
+def _(p):
+    t = sign(600, 400, "#ffffff", [("解体工事のお知らせ", 0.1, "#1a1a1a", 0.12), ("建物名  坂の上アパート", 0.07, "#222", 0.34, 0.45),
+                                   ("工  期  2036年4月1日 〜 6月30日", 0.07, "#222", 0.48, 0.48), ("施  工  朝霧建設", 0.07, "#222", 0.62, 0.38),
+                                   ("ご迷惑をおかけします", 0.07, "#222", 0.84)], border="#1f4f8f")
+    m = p.mat("P_notice_kaitai", "#ffffff", rough=0.5, tex=grime(t, 0.06, 27))
+    p.plate(m, 0, -0.02, 0.9, 0.9, 0.6, t=0.015, back_mat=p.mat("P_sign_back", "#b8bcbf", metal=0.2, rough=0.5))
+    st = p.mat("P_stake", "#8c7a60", rough=0.9)
+    for x in (-0.4, 0.4): p.cbox(st, x, 0.01, 0.0, 0.05, 0.05, 1.5)
+
+
+@prop("umbrella_stand_lost", ["c6_01"], why="체육관 접수대 옆 분실물 우산 통(검정 장우산 셋 + 비닐 하나 + 종이).")
+def _(p):
+    gal = p.mat("P_galv", "#a9adb0", rough=0.45, metal=0.3)
+    s = 0.17
+    p.box(gal, -s, s, -s, s, 0, 0.02)
+    for (x0, x1, y0, y1) in [(-s, s, -s, -s + 0.01), (-s, s, s - 0.01, s), (-s, -s + 0.01, -s, s), (s - 0.01, s, -s, s)]:
+        p.box(gal, x0, x1, y0, y1, 0, 0.5)
+    for (x, y, k, tilt) in [(-0.08, -0.06, "black", (8, -6)), (0.08, -0.05, "black", (-7, -9)), (-0.05, 0.08, "black", (5, 9)), (0.08, 0.08, "vinyl", (-9, 6))]:
+        with p.at(x, y, 0.02, pitch=tilt[1], roll=tilt[0]):
+            umbrella(p, k, False)
+    t = sign(420, 297, "#fbfaf4", [("落とし物です", 0.16, "#222", 0.33), ("ご自由にお使いください", 0.1, "#222", 0.66), ("事務室", 0.08, "#555", 0.88, 0.8)])
+    with p.at(0, -s - 0.002, 0.25):
+        paper_sheet(p, grime(t, 0.15, 24), 0.21, 0.148)
+
+
+@prop("reception_table", ["c1_05", "c1_06", "c6_01"], fab="quixel folding table", why="체육관 앞 접이식 長机 + 흰 천 + 방명록·펜 + 종이컵 꽃 한 송이.")
+def _(p):
+    top = p.mat("P_table_top", "#c9b58e", rough=0.6); leg = p.mat("P_steel_leg", "#8c8f92", rough=0.4, metal=0.3)
+    cloth = p.mat("P_cloth_white", "#efefea", rough=0.95, double=True)
+    p.box(top, -0.9, 0.9, -0.225, 0.225, 0.68, 0.70)
+    for x in (-0.82, 0.82):
+        p.bar(leg, (x, -0.2, 0.0), (x, -0.2, 0.68), 0.025); p.bar(leg, (x, 0.2, 0.0), (x, 0.2, 0.68), 0.025)
+        p.bar(leg, (x, -0.2, 0.05), (x, 0.2, 0.05), 0.02)
+    p.box(cloth, -0.92, 0.92, -0.235, 0.235, 0.70, 0.705)
+    p.box(cloth, -0.92, 0.92, -0.24, -0.235, 0.35, 0.705)                 # 앞으로 늘어진 천
+    # 방명록(펼침, 졸업 연도 칸)
+    pg = lined_paper(512, 360, step=0.08, scribble=0.45, seed=31)
+    d = ImageDraw.Draw(pg)
+    d.text((256, 18), "ご芳名  (卒業年度)", font=font(22), fill="#333", anchor="mm")
+    for xx in (180, 300): d.line([(xx, 40), (xx, 360)], fill="#9fb3c8", width=1)
+    m_pg = p.mat("P_guestbook", "#ffffff", rough=0.9, tex=pg)
+    p.box(p.mat("P_book_cover", "#3d4a5c", rough=0.7), -0.3, 0.06, -0.16, 0.06, 0.705, 0.712)
+    with p.at(-0.12, -0.05, 0.712):
+        p.face(m_pg, (-0.17, -0.105, 0.0), (1, 0, 0), (0, 1, 0), 0.34, 0.21, fit=True)
+    p.bar(p.mat("P_pen", "#2244aa", rough=0.3), (0.1, -0.12, 0.716), (0.24, -0.06, 0.716), 0.008)
+    # 종이컵 꽃
+    cup = p.mat("P_papercup", "#f6f5f0", rough=0.8)
+    with p.at(0.5, 0.0, 0.705):
+        p.lathe(cup, [(0.028, 0), (0.038, 0.09)], n=10, cap1=False)
+        p.lathe(p.mat("P_water", "#9fb4c0", rough=0.05, alpha=0.6), [(0.035, 0.0), (0.035, 0.07)], n=10, cap0=False)
+        stem = p.mat("P_stem", "#4f7a3a", rough=0.8)
+        p.seg(stem, (0, 0, 0.01), (0.01, 0.005, 0.24), 0.0025, n=4)
+        p.seg(stem, (0.005, 0, 0.12), (0.04, -0.01, 0.15), 0.002, n=4)
+        fl = p.mat("P_flower", "#f3e7a0", rough=0.7)
+        with p.at(0.01, 0.005, 0.24):
+            for k in range(6):
+                with p.at(yaw=60 * k):
+                    p.box(fl, 0.0, 0.03, -0.008, 0.008, 0.0, 0.004)
+            p.cyl(p.mat("P_flower_c", "#d9a030"), 0, 0, 0.0, 0.008, 0.008, n=6)
+
+
+@prop("banner_school", ["c1_05"], why="교문 현수막 「ありがとう 朝霧高等学校 1951–2036」(6×0.9 m, 끈 구멍).")
+def _(p):
+    t = sign(1536, 230, "#f7f6f0", [("ありがとう  朝霧高等学校  1951 – 2036", 0.52, "#2a3f80", 0.52)], border="#2a3f80", border_w=0.06)
+    m = p.mat("P_banner_school", "#ffffff", rough=0.9, tex=grime(t, 0.05, 28), double=True)
+    p.plate(m, 0, 0, 0, 6.0, 0.9)
+    gm = p.mat("P_grommet", "#b5b5b0", rough=0.3, metal=0.4)
+    for x in (-2.95, -1.5, 0, 1.5, 2.95):
+        for z in (0.04, 0.86): p.cbox(gm, x, -0.003, z - 0.012, 0.024, 0.004, 0.024)
+
+
+@prop("kakigori_flag", ["c4_03"], why="찻집 처마 「氷」 깃발(딸기 그림 반쯤 바램). 처마 밑에 거는 막대 포함, 막대 높이 원점.")
+def _(p):
+    W, H = 384, 420
+    im = Image.new("RGB", (W, H), "#ffffff"); d = ImageDraw.Draw(im)
+    for k in range(4):                               # 아래 물결
+        y = 330 + k * 18
+        d.line([(x, y + 8 * math.sin(x / 22 + k)) for x in range(0, W, 6)], fill="#2a63b8", width=7)
+    d.text((W / 2, 140), "氷", font=font(230), fill="#d0201c", anchor="mm")
+    d.polygon([(250, 250), (340, 250), (322, 300), (268, 300)], fill="#e8eef2")          # 그릇
+    d.ellipse([255, 205, 335, 265], fill="#e04060")                                       # 딸기 시럽
+    for (x, y) in [(60, 60), (90, 40)]: d.arc([x, y, x + 30, y + 20], 200, 340, fill="#2a63b8", width=4)   # 물떼새
+    im = grime(im, 0.55, 29, tint=(200, 190, 170))
+    arr = np.asarray(im).astype(float); arr[:, W // 2:, 0] = arr[:, W // 2:, 0] * 0.6 + 255 * 0.4     # 오른쪽 반 더 바램
+    arr[:, W // 2:, 1:] = arr[:, W // 2:, 1:] * 0.75 + 230 * 0.25
+    m = p.mat("P_flag_kori", "#ffffff", rough=0.95, tex=Image.fromarray(arr.clip(0, 255).astype(np.uint8)), double=True)
+    p.seg(p.mat("P_rod_bamboo", "#b59a62", rough=0.6), (-0.36, 0, 0), (0.36, 0, 0), 0.008, n=6)
+    p.plate(m, 0, 0, -0.56, 0.5, 0.55)
+
+
+@prop("vending_machine", ["c4_03"], why="자판기(직접 모델링 방침, 지어낸 상표 없음). 진열창 빛남.")
+def _(p):
+    body = p.mat("P_vm_body", "#e9e6df", rough=0.4, metal=0.05); side = p.mat("P_vm_side", "#3d6aa8", rough=0.4)
+    dark = p.mat("P_vm_dark", "#202224", rough=0.5)
+    W, D, H = 1.0, 0.72, 1.83
+    p.box(side, -W / 2, W / 2, -D / 2, D / 2, 0.05, H, mats={"-y": body}, tile=0.5)
+    p.box(dark, -W / 2 + 0.02, W / 2 - 0.02, -D / 2 + 0.02, D / 2 - 0.02, 0, 0.05)
+    im = Image.new("RGB", (512, 420), "#f4f4f2"); d = ImageDraw.Draw(im)
+    cols = ["#c03a2b", "#2c6fb6", "#2f8f4e", "#e0a020", "#6b4a2b", "#d8d8d8", "#8a2c7a", "#e06030"]
+    r = np.random.default_rng(5)
+    for row in range(3):
+        y0 = 20 + row * 135
+        d.rectangle([0, y0 + 98, 512, y0 + 132], fill="#1d4f9a" if row < 2 else "#b8302a")
+        d.text((256, y0 + 115), "つめた〜い" if row < 2 else "あったか〜い", font=font(22), fill="white", anchor="mm")
+        for k in range(8):
+            x = 14 + k * 62; c = cols[r.integers(len(cols))]
+            if r.random() < 0.5: d.rounded_rectangle([x + 10, y0 + 8, x + 42, y0 + 92], 10, fill=c)
+            else: d.rounded_rectangle([x + 6, y0 + 30, x + 46, y0 + 92], 6, fill=c)
+            d.text((x + 26, y0 + 98 - 9), "", font=font(14))
+    m_disp = p.mat("P_vm_display", "#ffffff", rough=0.15, tex=im, emit="#3a3a38", emit_tex=True)
+    p.face(m_disp, (-0.44, -D / 2 - 0.005, 0.98), (1, 0, 0), (0, 0, 1), 0.72, 0.78, fit=True)
+    for row in range(3):                      # 버튼 줄
+        for k in range(8):
+            p.cbox(p.mat("P_vm_btn", "#e0e0e0", emit="#202020"), -0.4 + k * 0.09, -D / 2 - 0.008, 1.0 + row * 0.26 + 0.02, 0.03, 0.01, 0.015)
+    p.box(dark, -0.44, 0.28, -D / 2 - 0.01, -D / 2, 0.12, 0.32)               # 꺼내는 곳
+    p.box(p.mat("P_vm_flap", "#4a4d50", rough=0.3), -0.42, 0.26, -D / 2 - 0.02, -D / 2 - 0.01, 0.14, 0.3)
+    p.box(dark, 0.3, 0.44, -D / 2 - 0.02, -D / 2, 0.8, 1.0)                    # 돈 넣는 곳
+    p.box(p.mat("P_vm_coin", "#b0b4b8", metal=0.4, rough=0.3), 0.33, 0.41, -D / 2 - 0.025, -D / 2 - 0.02, 0.9, 0.97)
+
+
+@prop("padlock_new", ["c6_07"], fab="quixel padlock", why="2036 霧屋 뒷문 새 자물쇠.")
+def _(p):
+    p.box(p.mat("P_brass", "#c9a54a", rough=0.3, metal=0.5), -0.025, 0.025, -0.012, 0.012, 0, 0.045)
+    st = p.mat("P_chrome", "#b9bcbf", rough=0.3, metal=0.4)
+    pts = [(0.017 * math.cos(t), 0, 0.045 + 0.022 + 0.022 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
+    p.seg(st, (0.017, 0, 0.045), pts[0], 0.004, n=6)
+    for a, b in zip(pts, pts[1:]): p.seg(st, a, b, 0.004, n=6)
+    p.seg(st, pts[-1], (-0.017, 0, 0.045), 0.004, n=6)
+
+
+@prop("door_bell", ["c6_07"], why="霧屋 앞문 위 종(문 열면 울림 — 게임에서 처음 듣는 소리). 원점 = 문틀에 붙는 자리.")
+def _(p):
+    br = p.mat("P_brass", "#c9a54a", rough=0.3, metal=0.5)
+    p.bar(p.mat("P_bracket", "#2f2f2f", rough=0.5, metal=0.3), (0, 0, 0), (0, -0.12, 0), 0.008)
+    p.seg(br, (0, -0.12, 0), (0, -0.12, -0.05), 0.0015, n=4)
+    with p.at(0, -0.12, -0.11):
+        p.lathe(br, [(0.035, 0.0), (0.03, 0.02), (0.018, 0.05), (0.004, 0.06)], n=12, cap0=False)
+        p.seg(br, (0, 0, 0.0), (0, 0, -0.015), 0.004, n=4)
+
+
+@prop("kiriya_counter", ["c3_09", "c5_03", "c6_07"], why="霧屋 카운터(나무 + 유리 진열장 속 중고 카메라 셋). 장부·종은 따로.")
+def _(p):
+    wd = p.mat("P_counter_wood", "#6a4a30", rough=0.6); top = p.mat("P_counter_top", "#4a3322", rough=0.4)
+    gl = p.mat("P_glass", "#cfe0e6", rough=0.05, alpha=0.18)
+    p.box(wd, -1.0, 0.2, -0.28, 0.28, 0, 0.92); p.box(top, -1.03, 1.03, -0.3, 0.3, 0.92, 0.96)
+    p.box(wd, 0.2, 1.0, -0.28, 0.28, 0, 0.35)
+    p.box(gl, 0.2, 1.0, -0.28, -0.27, 0.35, 0.92); p.box(gl, 0.99, 1.0, -0.28, 0.28, 0.35, 0.92)
+    p.box(p.mat("P_felt", "#3a2a2a", rough=1.0), 0.22, 0.98, -0.26, 0.26, 0.35, 0.37)
+    for k, x in enumerate((0.35, 0.6, 0.85)):
+        with p.at(x, 0, 0.37, yaw=(-12, 5, 20)[k], scale=1.0):
+            camera(p)
+
+
+def camera(p):
+    blk = p.mat("P_leather", "#1c1c1c", rough=0.8); chrome = p.mat("P_chrome", "#b9bcbf", rough=0.3, metal=0.4)
+    p.box(blk, -0.068, 0.068, -0.018, 0.018, 0.0, 0.055); p.box(chrome, -0.068, 0.068, -0.019, 0.019, 0.055, 0.078)
+    p.box(chrome, -0.068, 0.068, -0.019, 0.019, -0.004, 0.0)
+    with p.at(0.0, -0.018, 0.04, pitch=90):
+        p.lathe(blk, [(0.026, 0), (0.026, 0.012), (0.022, 0.012), (0.022, 0.035)], n=14, cap1=True,
+                cap_mat=p.mat("P_lens_glass", "#203040", rough=0.05, metal=0.2))
+        p.lathe(chrome, [(0.0265, 0.012), (0.0265, 0.016)], n=14, cap0=False, cap1=False)
+    p.box(p.mat("P_vf_glass", "#405060", rough=0.05), -0.055, -0.035, -0.0195, -0.019, 0.06, 0.072)
+    p.box(p.mat("P_vf_glass", "#405060", rough=0.05), 0.035, 0.05, -0.0195, -0.019, 0.06, 0.072)
+    p.cyl(chrome, 0.045, 0.0, 0.078, 0.088, 0.008, n=10); p.cyl(chrome, -0.05, 0.0, 0.078, 0.092, 0.01, n=10)
+    p.cyl(chrome, 0.025, 0.0, 0.078, 0.086, 0.005, n=8)
+
+
+@prop("kiriya_ledger", ["c3_09", "c5_03", "c6_07", "c7_05"], why="霧屋 외상 장부(펼침, 표지 테이프). 맨 위 「시오리」 줄은 화면 글로 — 그림엔 읽히지 않는 연필 줄만.")
+def _(p):
+    pgL = lined_paper(400, 560, "#efe8d6", "#b3a68e", step=0.045, scribble=0.9, seed=41)
+    pgR = lined_paper(400, 560, "#efe8d6", "#b3a68e", step=0.045, scribble=0.3, seed=42)
+    for im in (pgL, pgR):
+        d = ImageDraw.Draw(im)
+        for x in (80, 190, 300): d.line([(x, 40), (x, 560)], fill="#b3a68e")
+    cov = p.mat("P_ledger_cover", "#2e4a3a", rough=0.8); tape = p.mat("P_tape_cloth", "#c9bf9c", rough=0.8)
+    p.box(cov, -0.22, 0.22, -0.155, 0.155, 0, 0.006)
+    p.box(tape, -0.012, 0.012, -0.156, 0.156, 0, 0.007)
+    pg = p.mat("P_ledger_edge", "#e6dcc4", rough=0.9)
+    for sgn, im, k in ((-1, pgL, "L"), (1, pgR, "R")):
+        with p.at(sgn * 0.105, 0, 0.006, roll=sgn * 3):
+            p.box(pg, -0.1, 0.1, -0.148, 0.148, 0, 0.012, mats={"+z": p.mat("P_ledger_page" + k, "#ffffff", rough=0.9, tex=im)}, fit=("+z",))
+
+
+@prop("storage_shed", ["c6_08"], fab=None, why="2036 X4 ねずみ穴 앞을 막는 철제 물치(상표 없음). 2.1×0.9×1.9 m.")
+def _(p):
+    body = p.mat("P_shed_body", "#d8d3c2", rough=0.5, metal=0.1); door = p.mat("P_shed_door", "#cfc9b6", rough=0.5, metal=0.1)
+    roof = p.mat("P_shed_roof", "#5d6a5a", rough=0.5, metal=0.2); base = p.mat("P_shed_base", "#3a3c3d", rough=0.6, metal=0.2)
+    p.box(base, -1.05, 1.05, -0.45, 0.45, 0, 0.08)
+    p.box(body, -1.05, 1.05, -0.45, 0.45, 0.08, 1.85)
+    with p.at(0, 0, 1.85, pitch=-4):
+        p.box(roof, -1.1, 1.1, -0.52, 0.5, 0, 0.04)
+    for k, x0 in enumerate((-1.0, -0.02)):
+        p.box(door, x0, x0 + 1.02, -0.47 - 0.01 * k, -0.45 - 0.01 * k, 0.12, 1.78)
+        for z in np.arange(0.25, 1.7, 0.18): p.box(door, x0 + 0.04, x0 + 0.98, -0.475 - 0.01 * k, -0.47 - 0.01 * k, z, z + 0.012)
+        p.box(base, x0 + (0.9 if k == 0 else 0.06), x0 + (0.95 if k == 0 else 0.11), -0.49 - 0.01 * k, -0.47 - 0.01 * k, 0.85, 1.05)
+
+
+@prop("yatai_stall", ["c4_04", "c4_07"], fab=None, why="불꽃 날 계단 아래 노점(SC 쪽). 지어낸 글 「やきそば」.")
+def _(p):
+    wd = p.mat("P_yatai_wood", "#9a7a52", rough=0.7); cl = p.mat("P_yatai_cloth", "#c8302a", rough=0.9, double=True)
+    post = p.mat("P_steel_post", "#6d7468", rough=0.6, metal=0.2)
+    p.box(wd, -0.9, 0.9, -0.45, 0.45, 0, 0.9)
+    p.box(p.mat("P_yatai_top", "#c0c4c6", metal=0.3, rough=0.4), -0.9, 0.9, -0.45, 0.45, 0.9, 0.93)
+    for x in (-0.9, 0.9):
+        for y in (-0.45, 0.45): p.cbox(post, x, y, 0.9, 0.04, 0.04, 1.3)
+    with p.at(0, 0, 2.2, pitch=-12):
+        p.box(cl, -1.0, 1.0, -0.65, 0.55, 0, 0.02)
+    t = sign(768, 160, "#f6f3ea", [("やきそば", 0.55, "#c8302a", 0.5)])
+    p.plate(p.mat("P_yatai_sign", "#ffffff", tex=t, rough=0.9, double=True), 0, -0.48, 1.88, 1.9, 0.4)
+    p.box(p.mat("P_iron_plate", "#2a2a2a", metal=0.3, rough=0.5), -0.6, 0.2, -0.2, 0.3, 0.93, 0.95)
+    with p.at(0.55, 0.0, 0.93):
+        p.lathe(p.mat("P_lantern_paper", "#f4e3b0", emit="#6a4a20", rough=0.8), [(0.06, 0.0), (0.11, 0.1), (0.11, 0.2), (0.06, 0.3)], n=10)
+
+
+@prop("amado_fallen", ["c3_13"], fab="quixel wooden panel", why="빈집(T9) 마당에 떨어진 덧문(雨戸). 눕혀 둔 상태.")
+def _(p):
+    m = p.mat("P_amado", "#ffffff", rough=0.9, tex=grime(plywood_tex(256, 512, seed=6), 0.4, 6, tint=(110, 110, 110)))
+    with p.at(0, 0, 0.0, roll=3):
+        p.box(m, -0.45, 0.45, -0.88, 0.88, 0.0, 0.03, fit=("+z",))
+
+
+# ===================================================================== 안(학교·암실·방공호)
+@prop("darkroom_bench", ["c7_04", "c2_04"], why="준비실(암실) 작업대 + 스테인리스 싱크 + 수도(녹물 연출은 언리얼 쪽). 2.4×0.7 m.")
+def _(p):
+    lam = p.mat("P_lam_top", "#8d9196", rough=0.5); cab = p.mat("P_cabinet", "#c8c4b8", rough=0.7)
+    ss = p.mat("P_stainless", "#b8bbbe", rough=0.3, metal=0.4)
+    p.box(cab, -1.2, 1.2, -0.33, 0.35, 0.0, 0.86)
+    p.box(lam, -1.22, 0.45, -0.36, 0.37, 0.86, 0.9); p.box(lam, 1.15, 1.22, -0.36, 0.37, 0.86, 0.9)
+    p.box(lam, 0.45, 1.15, 0.27, 0.37, 0.86, 0.9); p.box(lam, 0.45, 1.15, -0.36, -0.3, 0.86, 0.9)
+    p.box(ss, 0.47, 1.13, -0.28, 0.25, 0.62, 0.64)
+    for (x0, x1, y0, y1) in [(0.47, 1.13, -0.3, -0.28), (0.47, 1.13, 0.25, 0.27), (0.45, 0.47, -0.3, 0.27), (1.13, 1.15, -0.3, 0.27)]:
+        p.box(ss, x0, x1, y0, y1, 0.62, 0.9)
+    p.box(lam, -1.22, 1.22, 0.35, 0.37, 0.9, 1.2)                          # 등판
+    p.seg(ss, (0.8, 0.3, 0.9), (0.8, 0.3, 1.15), 0.012, n=8)
+    p.seg(ss, (0.8, 0.3, 1.15), (0.8, 0.12, 1.15), 0.01, n=8); p.seg(ss, (0.8, 0.12, 1.15), (0.8, 0.1, 1.08), 0.009, n=8)
+    for x in (0.72, 0.88): p.cyl(p.mat("P_knob_red", "#a83a2a") if x < 0.8 else p.mat("P_knob_blue", "#2a5aa8"), x, 0.3, 1.0, 1.03, 0.018, n=8)
+    for x in (-1.15, -0.55, 0.05, 0.65):
+        p.box(p.mat("P_cab_door_line", "#9e9a90"), x, x + 0.005, -0.335, -0.33, 0.05, 0.8)
+        p.box(p.mat("P_handle", "#555", metal=0.3), x + 0.25, x + 0.33, -0.345, -0.335, 0.72, 0.74)
+
+
+@prop("safelight", ["c7_04"], why="암실 안전등(붉게 빛남). 원점 = 벽 붙는 뒷면 바닥 가운데.")
+def _(p):
+    p.box(p.mat("P_safelight_body", "#2a2a2a", rough=0.6, metal=0.2), -0.1, 0.1, -0.1, 0.0, 0.0, 0.15)
+    p.box(p.mat("P_safelight_glass", "#ff3018", rough=0.2, emit="#ff2a10"), -0.08, 0.08, -0.102, -0.1, 0.02, 0.13)
+    p.seg(p.mat("P_cord", "#111"), (0.0, -0.05, 0.15), (0.0, -0.05, 0.35), 0.003, n=4)
+
+
+@prop("dev_tank", ["c7_04"], why="현상 탱크(뚜껑 + 깔때기 마개). 뒤집기 입력용.")
+def _(p):
+    ss = p.mat("P_stainless", "#b8bbbe", rough=0.3, metal=0.4); blk = p.mat("P_tank_cap", "#1d1d1d", rough=0.5)
+    p.lathe(ss, [(0.052, 0.0), (0.055, 0.005), (0.055, 0.14), (0.058, 0.15)], n=16)
+    p.lathe(blk, [(0.058, 0.15), (0.058, 0.165), (0.03, 0.17), (0.022, 0.185)], n=16)
+
+
+def bottle(p, label_img, seed):
+    gl = p.mat("P_brown_glass", "#4a2a12", rough=0.1, metal=0.0)
+    p.lathe(gl, [(0.0, 0.0), (0.045, 0.002), (0.046, 0.15), (0.04, 0.17), (0.016, 0.19), (0.016, 0.215)], n=16)
+    p.cyl(p.mat("P_cap_black", "#151515", rough=0.5), 0, 0, 0.21, 0.235, 0.018, n=12)
+    m = p.mat("P_label_" + str(seed), "#ffffff", rough=0.8, tex=label_img)
+    p.lathe(m, [(0.0465, 0.04), (0.0465, 0.13)], n=8, a0=-140, a1=-40, cap0=False, cap1=False, smooth=True)
+
+
+for _i, (_nm, _txt) in enumerate([("bottle_developer", "現像液"), ("bottle_stop", "停止液"), ("bottle_fixer", "定着液"), ("bottle_hypo", "水洗促進剤")]):
+    def _mk(name=_nm, txt=_txt, i=_i):
+        @prop(name, ["c7_04"], fab="quixel glass bottle", why="약품 병 넷(새 라벨, 지어낸 글 「%s 写真部」)." % txt)
+        def _(p):
+            bottle(p, sign(256, 200, "#fbfaf4", [(txt, 0.24, "#1a1a1a", 0.38), ("写真部 2036", 0.12, "#444", 0.75)], border="#333"), 50 + i)
+    _mk()
+
+
+@prop("bottle_fixer_old", ["c2_04", "c7_04"], why="빈 병, 누렇게 바랜 「定着液 26.6.18」 라벨(2026년 세키네가 붙인 것).")
+def _(p):
+    t = sign(256, 200, "#f1ead2", [("定着液", 0.28, "#2a2a6a", 0.4), ("26.6.18", 0.13, "#2a2a6a", 0.78, 0.62)])
+    bottle(p, grime(t, 0.6, 61), 60)
+
+
+@prop("print_trays", ["c7_04", "c7_05"], fab=None, why="인화 트레이 셋(흰·회·빨강), 나란히. 인화지 셰이더는 언리얼 쪽.")
+def _(p):
+    for k, (c, x) in enumerate((("#ececec", -0.42), ("#8a8d90", 0.0), ("#c0392b", 0.42))):
+        m = p.mat("P_tray_%d" % k, c, rough=0.5)
+        p.box(m, x - 0.18, x + 0.18, -0.145, 0.145, 0.0, 0.006)
+        for (x0, x1, y0, y1) in [(-0.18, 0.18, -0.145, -0.137), (-0.18, 0.18, 0.137, 0.145), (-0.18, -0.172, -0.145, 0.145), (0.172, 0.18, -0.145, 0.145)]:
+            p.box(m, x + x0, x + x1, y0, y1, 0.0, 0.06)
+        p.box(p.mat("P_chem_liquid", "#6a6450", rough=0.02, alpha=0.6), x - 0.172, x + 0.172, -0.137, 0.137, 0.006, 0.03)
+
+
+@prop("clothesline_pins", ["c7_04", "c7_06", "c7_07"], why="암실 빨래집게 줄 2.2 m + 집게 12개. 원점 = 줄 가운데(걸 높이에 놓음).")
+def _(p):
+    p.seg(p.mat("P_line_nylon", "#e0ddd0", rough=0.7), (-1.1, 0, 0), (1.1, 0, 0), 0.0015, n=4, caps=False)
+    for x in (-1.1, 1.1): p.cbox(p.mat("P_hook", "#777", metal=0.3, rough=0.4), x, 0.01, -0.02, 0.015, 0.02, 0.04)
+    wd = p.mat("P_pin_wood", "#d8c39a", rough=0.8); spring = p.mat("P_spring", "#9a9a9a", metal=0.4, rough=0.4)
+    for x in np.linspace(-0.95, 0.95, 12):
+        for y in (-0.003, 0.003): p.box(wd, x - 0.005, x + 0.005, y - 0.002, y + 0.002, -0.07, 0.0)
+        p.cbox(spring, x, 0, -0.035, 0.012, 0.012, 0.006)
+
+
+@prop("print_paper", ["c7_05", "c7_06", "c7_07"], why="인화지 한 장(12.7×17.8 cm, 흰색). 언리얼에서 번지는 셰이더 재질로 바꿔 끼움. 원점 = 위 가운데(집게에 거는 자리).")
+def _(p):
+    p.plate(p.mat("P_print_paper", "#f4f4f0", rough=0.6), 0, 0, -0.178, 0.127, 0.178, back_mat=p.mat("P_paper_back", "#e8e4d8"))
+
+
+@prop("lab_bench", ["c0_01", "c7_02", "c7_08"], fab=None, why="지학실 실험대(검은 상판, 1.8×1.2 m). 끝 장에서 투명 우산을 모서리에 기대 세움.")
+def _(p):
+    p.box(p.mat("P_lab_top", "#1e2022", rough=0.35), -0.9, 0.9, -0.6, 0.6, 0.76, 0.8)
+    body = p.mat("P_lab_body", "#a8a090", rough=0.7)
+    p.box(body, -0.85, 0.85, -0.5, 0.5, 0.0, 0.76)
+    p.box(p.mat("P_lab_kick", "#3a3a3a"), -0.85, 0.85, -0.5, 0.5, 0.0, 0.08)
+    for x in (-0.6, 0.6):
+        p.cyl(p.mat("P_gas_valve", "#c8b040", metal=0.4, rough=0.3), x, 0.0, 0.8, 0.86, 0.012, n=6)
+
+
+@prop("lab_stool", ["c0_01", "c7_01"], fab="quixel wooden stool", why="실험대 둥근 나무 의자.")
+def _(p):
+    wd = p.mat("P_stool_wood", "#b08a5a", rough=0.6); st = p.mat("P_steel_leg", "#8c8f92", rough=0.4, metal=0.3)
+    p.cyl(wd, 0, 0, 0.56, 0.6, 0.15, n=14)
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        p.seg(st, (0.16 * math.cos(a), 0.16 * math.sin(a), 0.0), (0.1 * math.cos(a), 0.1 * math.sin(a), 0.56), 0.011, n=6)
+    for k in range(4):
+        a0, a1 = math.radians(45 + 90 * k), math.radians(135 + 90 * k)
+        p.seg(st, (0.14 * math.cos(a0), 0.14 * math.sin(a0), 0.2), (0.14 * math.cos(a1), 0.14 * math.sin(a1), 0.2), 0.007, n=4)
+
+
+@prop("school_desk_set", ["c7_01", "c2_12"], fab=None, why="교실 책상+의자(나무 판 + 쇠 다리). 지학실 뒤쪽 책상 두 개.")
+def _(p):
+    wd = p.mat("P_desk_wood", "#c9a878", rough=0.6); st = p.mat("P_desk_frame", "#6c7a6a", rough=0.5, metal=0.2)
+    p.box(wd, -0.325, 0.325, -0.225, 0.225, 0.70, 0.72)
+    p.box(st, -0.3, 0.3, -0.2, 0.2, 0.6, 0.62)
+    for x in (-0.3, 0.3):
+        for y in (-0.19, 0.19): p.bar(st, (x, y, 0.0), (x, y, 0.7), 0.022)
+        p.bar(st, (x, -0.19, 0.1), (x, 0.19, 0.1), 0.016)
+    with p.at(0, 0.45, 0):
+        p.box(wd, -0.2, 0.2, -0.19, 0.19, 0.42, 0.44)
+        p.box(wd, -0.2, 0.2, 0.17, 0.19, 0.62, 0.8)
+        for x in (-0.18, 0.18):
+            for y in (-0.17, 0.17): p.bar(st, (x, y, 0.0), (x, y, 0.42), 0.018)
+            p.bar(st, (x, 0.17, 0.42), (x, 0.18, 0.8), 0.016)
+
+
+@prop("steel_shelf", ["c1_09", "c3_12"], fab="quixel metal shelf", why="방공호 창고 스틸 앵글 선반(1.5×0.45×1.8 m, 4단).")
+def _(p):
+    st = p.mat("P_shelf_steel", "#8a9488", rough=0.55, metal=0.2)
+    for x in (-0.75, 0.75):
+        for y in (-0.225, 0.225): p.box(st, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 1.8)
+    for z in (0.08, 0.6, 1.12, 1.64):
+        p.box(st, -0.75, 0.75, -0.225, 0.225, z, z + 0.012)
+
+
+@prop("hurricane_lantern", ["c1_09"], fab="quixel lantern", why="방공호 문 옆 못에 걸린 랜턴.")
+def _(p):
+    tin = p.mat("P_lantern_tin", "#6a1f1a", rough=0.5, metal=0.3)
+    p.lathe(tin, [(0.07, 0.0), (0.075, 0.02), (0.07, 0.06), (0.04, 0.075)], n=12)
+    p.lathe(p.mat("P_lantern_glass", "#e8e0c8", rough=0.05, alpha=0.35), [(0.04, 0.075), (0.06, 0.13), (0.04, 0.2)], n=12, cap0=False, cap1=False)
+    p.lathe(tin, [(0.045, 0.2), (0.05, 0.215), (0.02, 0.25)], n=12)
+    for k in range(4):
+        a = math.radians(90 * k + 45)
+        p.seg(tin, (0.07 * math.cos(a), 0.07 * math.sin(a), 0.07), (0.05 * math.cos(a), 0.05 * math.sin(a), 0.21), 0.003, n=4)
+    pts = [(0.075 * math.cos(t), 0, 0.25 + 0.06 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
+    for a, b in zip(pts, pts[1:]): p.seg(p.mat("P_wire", "#888", rough=0.5, metal=0.3), a, b, 0.002, n=4)
+
+
+@prop("box_shashinbu", ["c1_09"], fab="quixel cardboard box", why="뚜껑에 시오리 글씨 「写真部」 상자(신발 상자 크기).")
+def _(p):
+    kr = p.mat("P_cardboard", "#b8946a", rough=0.9)
+    p.box(kr, -0.165, 0.165, -0.11, 0.11, 0, 0.11)
+    t = Image.new("RGB", (330, 220), "#c09c70"); d = ImageDraw.Draw(t)
+    d.text((165, 110), "写真部", font=font(80), fill="#1b1b1b", anchor="mm")
+    lid = p.mat("P_box_lid", "#ffffff", rough=0.9, tex=grime(t, 0.3, 71))
+    p.box(kr, -0.17, 0.17, -0.115, 0.115, 0.095, 0.125, mats={"+z": lid}, fit=("+z",))
+
+
+@prop("astro_items", ["c1_09"], why="천문부 선반 물건: 별자리 판(돌리는 원판) + 다리 하나 짧은 삼각대 + 천체 사진 액자.")
+def _(p):
+    im = Image.new("RGB", (512, 512), "#0e1a33"); d = ImageDraw.Draw(im)
+    r = np.random.default_rng(81)
+    for _ in range(240):
+        x, y = r.integers(60, 452, 2); s = r.choice([1, 1, 1, 2, 3]); d.ellipse([x - s, y - s, x + s, y + s], fill="#f4f0d8")
+    d.ellipse([20, 20, 492, 492], outline="#d8c070", width=24)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        d.text((256 + 232 * math.cos(a), 256 + 232 * math.sin(a)), str(k + 1), font=font(18), fill="#0e1a33", anchor="mm")
+    p.box(p.mat("P_card_navy", "#203050", rough=0.8), -0.17, 0.17, -0.17, 0.17, 0, 0.004)
+    p.disc(p.mat("P_planisphere", "#ffffff", rough=0.6, tex=im), 0, 0, 0.005, 0.15, n=32)
+    # 삼각대(다리 하나 짧음)
+    blk = p.mat("P_tripod", "#2a2a2a", rough=0.5, metal=0.3)
+    with p.at(0.5, 0.0, 0.0):
+        for k, L in enumerate((1.0, 1.0, 0.55)):
+            a = math.radians(90 + 120 * k); top = (0, 0, 0.95); foot = (0.28 * math.cos(a), 0.28 * math.sin(a), 0.0)
+            q = tuple(t + (f - t) * L for t, f in zip(top, foot)); p.seg(blk, top, q, 0.011, n=6)
+        p.cyl(blk, 0, 0, 0.95, 1.02, 0.03, n=8)
+    # 천체 사진 액자
+    ph = Image.new("RGB", (300, 240), "#05070c"); d = ImageDraw.Draw(ph)
+    for _ in range(300):
+        x, y = r.integers(0, 300), r.integers(0, 240); d.point((x, y), fill="#e8e8f0")
+    ph = Image.blend(ph, Image.fromarray((np.exp(-((np.mgrid[0:240, 0:300][0] - 0.6 * np.mgrid[0:240, 0:300][1] - 30) / 40.0) ** 2)[..., None] * np.array([80, 70, 90])).astype(np.uint8)), 0.5)
+    with p.at(-0.5, 0.0, 0.0, pitch=-10):
+        p.box(p.mat("P_frame_black", "#1a1a1a", rough=0.5), -0.15, 0.15, 0.0, 0.015, 0, 0.25)
+        p.plate(p.mat("P_photo_astro", "#ffffff", rough=0.3, tex=ph), 0, -0.001, 0.02, 0.26, 0.21)
+
+
+# ===================================================================== 손에 드는 것
+@prop("camera_old", ["c0_02", "c2_03", "c3_14"], fab=None, why="시오리의 낡은 필름 카메라(상표 없는 레인지파인더 꼴). 손·책상용.")
+def _(p):
+    camera(p)
+    p.seg(p.mat("P_strap_cam", "#3a2a1e", rough=0.8), (-0.07, 0, 0.06), (0.07, 0, 0.06), 0.003, n=4)
+
+
+@prop("film_canister", ["c1_09", "c3_09", "c7_01"], why="필름 통(35 mm, 지어낸 라벨 「FILM 36」).")
+def _(p):
+    t = Image.new("RGB", (256, 128), "#e8b030"); d = ImageDraw.Draw(t)
+    d.rectangle([0, 40, 256, 88], fill="#1a1a1a"); d.text((128, 64), "FILM  400  36", font=font(26), fill="#e8b030", anchor="mm")
+    m = p.mat("P_film_label", "#ffffff", rough=0.4, tex=t)
+    p.lathe(m, [(0.0125, 0.0), (0.0125, 0.048)], n=14, cap0=False, cap1=False)
+    p.cyl(p.mat("P_film_cap", "#2a2a2a", metal=0.4, rough=0.3), 0, 0, -0.002, 0.0, 0.0125, n=14)
+    p.cyl(p.mat("P_film_cap", "#2a2a2a", metal=0.4, rough=0.3), 0, 0, 0.048, 0.05, 0.0125, n=14)
+    p.cyl(p.mat("P_film_cap", "#2a2a2a", metal=0.4, rough=0.3), 0, 0, 0.05, 0.058, 0.004, n=8)
+    p.box(p.mat("P_film_leader", "#3a2a1a", rough=0.3), 0.0115, 0.0125, -0.012, 0.012, 0.008, 0.04)
+
+
+@prop("notebook_shiori", ["c1_09", "c6_10", "c7_01", "c7_03"], why="시오리 노트(A5, 귀퉁이 닳음, 바랜 하늘색). 덮인 상태.")
+def _(p):
+    cov = Image.new("RGB", (256, 360), "#8fb0c4"); cov = grime(cov, 0.45, 91, tint=(220, 210, 180))
+    d = ImageDraw.Draw(cov); d.rectangle([40, 60, 216, 110], fill="#f0ece0")
+    m = p.mat("P_note_cover", "#ffffff", rough=0.8, tex=cov)
+    p.box(p.mat("P_note_edge", "#ece6d6", rough=0.9), -0.074, 0.074, -0.105, 0.105, 0, 0.008, mats={"+z": m}, fit=("+z",))
+
+
+@prop("logbook_club", ["c2_03", "c2_04", "c2_12", "c5_01"], why="사진부 일지(B5, 초록 표지 「写真部 日誌」).")
+def _(p):
+    cov = sign(256, 364, "#3f6a4a", [("写真部", 0.07, "#1a1a1a", 0.18), ("日誌", 0.1, "#1a1a1a", 0.3)])
+    d = ImageDraw.Draw(cov); d.rectangle([60, 40, 196, 140], outline="#e8e2d0", width=3)
+    m = p.mat("P_log_cover", "#ffffff", rough=0.8, tex=grime(cov, 0.25, 92))
+    p.box(p.mat("P_note_edge", "#ece6d6", rough=0.9), -0.091, 0.091, -0.128, 0.128, 0, 0.007, mats={"+z": m}, fit=("+z",))
+
+
+@prop("key_yellow_tag", ["c1_08", "c1_09", "c7_02"], why="노란 꼬리표 열쇠 「防空壕倉庫(写真・天文)」.")
+def _(p):
+    st = p.mat("P_key_brass", "#bfa35a", rough=0.35, metal=0.5)
+    p.cyl(st, 0, 0, 0, 0.003, 0.012, n=10)
+    p.box(st, 0.01, 0.055, -0.003, 0.003, 0.0, 0.003)
+    for x in (0.035, 0.045): p.box(st, x, x + 0.005, -0.006, -0.003, 0, 0.003)
+    t = sign(256, 128, "#f2d23a", [("防空壕倉庫", 0.3, "#1a1a1a", 0.35), ("(写真・天文)", 0.22, "#1a1a1a", 0.72)])
+    m = p.mat("P_key_tag", "#ffffff", rough=0.6, tex=grime(t, 0.2, 93))
+    with p.at(-0.06, 0, 0):
+        p.box(p.mat("P_tag_edge", "#e0c030"), -0.035, 0.035, -0.0175, 0.0175, 0, 0.002, mats={"+z": m}, fit=("+z",))
+    p.seg(p.mat("P_ring", "#999", metal=0.4, rough=0.3), (-0.012, 0, 0.0015), (-0.025, 0, 0.0015), 0.0012, n=4)
+
+
+@prop("promise_cards", ["c1_09", "c4_05"], why="약속 카드 셋(명함 크기, 부채꼴). 글은 화면 글로.")
+def _(p):
+    for k in range(3):
+        im = lined_paper(182, 110, "#f6f1e2", "#c0b8a8", step=0.2, margin=0.25, scribble=0.7, seed=100 + k)
+        m = p.mat("P_card_%d" % k, "#ffffff", rough=0.9, tex=im)
+        with p.at(k * 0.012, k * 0.006, k * 0.0006, yaw=-12 + 12 * k):
+            p.box(p.mat("P_card_edge", "#efe8d6"), -0.0455, 0.0455, -0.0275, 0.0275, 0, 0.0005, mats={"+z": m}, fit=("+z",))
+
+
+# ===================================================================== 배치(장면 자리 → 언리얼 cm)
+P_BY = {p_["id"]: p_ for p_ in WORLD["paths"]}
+B_BY = {b["id"]: b for b in WORLD["buildings"]}
+NODES = WORLD["nodes"]
+
+
+def path_at(pid, t):
+    pts = np.array(P_BY[pid]["pts"], float)
+    seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1); cum = np.r_[0, np.cumsum(seg)]
+    s = t * cum[-1]; i = min(int(np.searchsorted(cum, s, side="right")) - 1, len(seg) - 1)
+    f = (s - cum[i]) / max(seg[i], 1e-9); p_ = pts[i] + (pts[i + 1] - pts[i]) * f
+    j = i
+    while j < len(seg) - 1 and seg[j] < 1e-6: j += 1          # 같은 점 겹침 건너뜀
+    while j > 0 and seg[j] < 1e-6: j -= 1
+    d = pts[j + 1, :2] - pts[j, :2]; d = d / max(np.linalg.norm(d), 1e-9)
+    return p_, d
+
+
+def path_near(pid, xy):
+    pts = np.array(P_BY[pid]["pts"], float); best = None
+    seg = np.linalg.norm(np.diff(pts[:, :2], axis=0), axis=1); cum = np.r_[0, np.cumsum(seg)]
+    for i in range(len(pts) - 1):
+        a, b = pts[i, :2], pts[i + 1, :2]; ab = b - a
+        f = float(np.clip(np.dot(np.asarray(xy) - a, ab) / max(np.dot(ab, ab), 1e-9), 0, 1))
+        dd = np.linalg.norm(a + ab * f - xy)
+        if best is None or dd < best[0]: best = (dd, (cum[i] + f * seg[i]) / cum[-1])
+    return best[1]
+
+
+def _poly_dist(xy, poly):
+    P = np.array(poly, float); n = len(P); inside = False; dmin = 1e9
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]
+        if (a[1] > xy[1]) != (b[1] > xy[1]) and xy[0] < (b[0] - a[0]) * (xy[1] - a[1]) / (b[1] - a[1]) + a[0]: inside = not inside
+        ab = b - a; f = np.clip(np.dot(xy - a, ab) / np.dot(ab, ab), 0, 1); dmin = min(dmin, np.linalg.norm(a + ab * f - xy))
+    return -dmin if inside else dmin
+
+
+def clearance(xy):
+    """가장 가까운 건물까지 거리(m, 안이면 음수)."""
+    return min(_poly_dist(np.asarray(xy, float), b["poly"]) for b in WORLD["buildings"])
+
+
+def yaw_ue(face_dir):
+    """앞면(로컬 -y = 언리얼 +Y)이 설계 방향 face_dir 을 보게 하는 언리얼 yaw(도)."""
+    dx, dy = face_dir
+    return round(math.degrees(math.atan2(-dx, -dy)), 1)
+
+
+def ue(xyz):
+    return [round(xyz[0] * 100, 1), round(-xyz[1] * 100, 1), round(xyz[2] * 100, 1)]
+
+
+def place(name, scene, xyz, face, note=""):
+    return dict(prop=name, scene=scene, ue_cm=ue(xyz), yaw_ue=yaw_ue(face), xyz_m=[round(v, 2) for v in xyz], note=note)
+
+
+def roadside(pid, t, need, extra=0.6):
+    """길 pid 의 t(0~1) 자리 양옆 중 건물에서 더 먼 쪽 가장자리(길 밖 extra m). (자리, 길을 보는 방향, 여유)."""
+    p_, d = path_at(pid, t); w = P_BY[pid]["w"]; best = None
+    for sgn in (1, -1):
+        n = np.array([-d[1], d[0]]) * sgn
+        xy = p_[:2] + n * (w / 2 + extra)
+        c = clearance(xy)
+        if best is None or c > best[2]: best = (np.r_[xy, p_[2]], -n, c)
+    return best
+
+
+def facade(bid, toward):
+    """건물 bid 의 변 중 toward(xy) 를 가장 잘 보는 변: (가운데, 바깥 법선, 길이, 방향)."""
+    P = np.array(B_BY[bid]["poly"], float); c0 = P.mean(0); best = None
+    for i in range(len(P)):
+        a, b = P[i], P[(i + 1) % len(P)]; m = (a + b) / 2; e = (b - a) / np.linalg.norm(b - a)
+        n = np.array([e[1], -e[0]])
+        if np.dot(n, m - c0) < 0: n = -n
+        sc = np.dot(n, (np.asarray(toward) - m) / max(np.linalg.norm(np.asarray(toward) - m), 1e-9))
+        if best is None or sc > best[0]: best = (sc, m, n, float(np.linalg.norm(b - a)), e)
+    return best[1:]
+
+
+def river_y(x):          # tools/plan10/geo.py 의 yc(개울 중심선)와 같은 식
+    return 92 + 6 * math.sin(x / 50) - 0.02 * (x - 160)
+
+
+def near_pt(pid, xy):
+    t = path_near(pid, np.asarray(xy, float)); return path_at(pid, t)[0][:2]
+
+
+def placements():
+    out = []
+    # 버스 정류장(川沿いの道 / 旧街道): 후보 중 건물에서 가장 먼 길가
+    cands = []
+    for pid, x0, x1 in (("LC", 128, 152), ("K", 150, 172)):
+        for t in np.linspace(0, 1, 121):
+            p_, _ = path_at(pid, t)
+            if x0 <= p_[0] <= x1:
+                d0 = path_at(pid, t)[1]; w = P_BY[pid]["w"]
+                for sg in (1, -1):
+                    n = np.array([-d0[1], d0[0]]) * sg; xy = np.r_[p_[:2] + n * (w / 2 + 0.9), p_[2]]
+                    if xy[1] > river_y(xy[0]) + 4.0:      # 개울 쪽(남)은 안 됨
+                        cands.append((clearance(xy[:2]), pid, t, xy, -n))
+    c, pid, t, xy, face = max(cands, key=lambda k: (min(k[0], 4.0), -abs(k[3][0] - 145)))
+    d = np.array([-face[1], face[0]])
+    out.append(place("busstop_shelter", "c2_09", xy, face, f"{pid}@{t:.2f} 길가(건물까지 {c:.1f} m). 앞이 길."))
+    out.append(place("busstop_sign_kawa", "c2_09", np.r_[xy[:2] + d * 1.6 + face * 0.4, xy[2]], face, "待合所 옆, 길 쪽"))
+    out.append(place("umbrella_vinyl_closed", "c2_09", np.r_[xy[:2] - face * 0.15 + d * 0.5, xy[2] + 0.45], face, "의자 위에 눕혀(pitch 80~85°) 둠 — 두고 간 우산"))
+    # 역 앞 시간표
+    p_, dd = path_at("SHOP", 0.95); xy, face, c = roadside("SHOP", 0.95, 0.5, extra=-0.4)
+    out.append(place("busstop_sign_eki", "c1_01", xy, face, "역 처마 밑 길가. 역 건물에 너무 붙으면 옆으로"))
+    # 약국 앞 체중계: SHOP 중간, 가게 쪽 길 가장자리
+    p_, d = path_at("SHOP", 0.5); w = P_BY["SHOP"]["w"]; best = None
+    for sgn in (1, -1):
+        n = np.array([-d[1], d[0]]) * sgn; c = clearance(p_[:2] + n * (w / 2 + 0.5))
+        if best is None or c < best[0]: best = (c, n)
+    n = best[1]
+    out.append(place("scale_coin", "c1_02", np.r_[p_[:2] + n * (w / 2 - 0.35), p_[2]], -n, "가게(약국) 앞 길 가장자리, 앞이 길 쪽. 5장 c5_02·필름 칸에서 다시 씀"))
+    # 새 배수구 뚜껑: K@222 길 가운데, 긴 쪽이 길을 가로지름
+    t = path_near("K", np.array([222.0, 73.84])); p_, d = path_at("K", t)
+    out.append(place("drain_grate_new", "c1_03", p_, np.array([-d[1], d[0]]), "길 가운데 평평하게(윗면 = 길 높이). 긴 쪽이 길을 가로지름"))
+    # 맨홀 + 웅덩이: L5@0.4
+    p_, d = path_at("L5", 0.4)
+    out.append(place("manhole_hero", "c2_07", p_, d, "横丁 가운데(윗면 = 길 높이). 근처 블록아웃 맨홀과 겹치면 그걸 지움"))
+    out.append(place("water_puddle", "c2_07", np.r_[p_[:2] + d * 0.2, p_[2]], d, "맨홀 위에 겹쳐 빗물 고인 것"))
+    # 물길 철망(2036): U1 입구
+    p_, d = path_at("U1", 0.0)
+    out.append(place("fence_mesh_kasen", "c6_06", np.r_[p_[:2] + d * 0.4, p_[2]], -d, "U1 입구 0.4 m 안, 앞(표지)이 바깥 쪽. 2036(6장)에만 켬"))
+    # 사진관 셔터 종이·쇼윈도
+    k = near_pt("K", np.array(B_BY["H_PHOTO"]["poly"]).mean(0))
+    m, n, L, e = facade("H_PHOTO", k); z0 = B_BY["H_PHOTO"]["z0"]
+    out.append(place("paper_kyugyo", "c1_04", np.r_[m + n * 0.06 - e * 0.35, z0 + 1.25], n, "셔터 면(설계 셔터 위치에 맞춰 바깥 0.06 m). 1장·6장"))
+    out.append(place("paper_urimono", "c1_04", np.r_[m + n * 0.06 + e * 0.3, z0 + 1.15], n, "休業中 옆"))
+    out.append(place("wedding_frame_easel", "c4_07", np.r_[m - n * 0.5 + e * 1.6, z0 + 0.6], n, "쇼윈도 안 진열대 위(높이는 진열대에 맞춤). 2026(4장)만"))
+    out.append(place("board_window_inner", "c6_12", np.r_[m - n * 0.3 + e * 1.6, z0 + 0.2], n, "2036(6장)만. 쇼윈도 유리 바로 안"))
+    # 2036 아파트 T2: 길 쪽 면 창마다 합판(층마다)
+    near = np.array(P_BY["L12"]["pts"])[:, :2]; T2c = np.array(B_BY["T2"]["poly"]).mean(0)
+    tgt = near[np.argmin(np.linalg.norm(near - T2c, axis=1))]
+    m, n, L, e = facade("T2", tgt); b = B_BY["T2"]; fh = (b["top"] - b["z0"]) / max(b["floors"], 1)
+    k = 0
+    for f in range(b["floors"]):
+        for u in np.arange(-L / 2 + 1.4, L / 2 - 1.0, 2.6):
+            nm = "board_kaitai" if (k % 3 == 0) else "board_plain"; k += 1
+            out.append(place(nm, "c6_08", np.r_[m + e * u + n * 0.05, b["z0"] + f * fh + 0.85], n, f"T2 {f + 1}층 창(블록아웃 창 자리에 맞춰 옮길 것)"))
+    out.append(place("notice_kaitai", "c6_08", np.r_[m + n * 1.2, b["z0"]], n, "T2 입구 앞"))
+    # X4 를 막는 물치(2036)
+    p_, d = path_at("X4", 0.0)
+    out.append(place("storage_shed", "c6_08", np.r_[p_[:2] + d * 0.6, p_[2]], -d, "X4 들머리 0.6 m 안(앞이 바깥). 2036만. 틈이 다 막히는지 확인"))
+    # 찻집 T10: 길(SANDO 쪽 계단길) 면
+    tc = np.array(B_BY["T10"]["poly"]).mean(0); best = None
+    for pid in P_BY:
+        pts = np.array(P_BY[pid]["pts"])[:, :2]; dd = np.min(np.linalg.norm(pts - tc, axis=1))
+        if best is None or dd < best[0]: best = (dd, pid, pts[np.argmin(np.linalg.norm(pts - tc, axis=1))])
+    m, n, L, e = facade("T10", best[2]); z0 = B_BY["T10"]["z0"]
+    out.append(place("kakigori_flag", "c4_03", np.r_[m + n * 0.7 - e * 1.2, z0 + 2.5], n, f"처마 밑(가까운 길 {best[1]}). 2026(4장)만"))
+    out.append(place("paper_tenant", "c6_04", np.r_[m + n * 0.03 - e * 1.2, z0 + 1.2], n, "2036(6장): 깃발 자리 유리문에"))
+    out.append(place("vending_machine", "c4_03", np.r_[m + n * 0.45 + e * (L / 2 - 0.8), z0], n, "찻집 옆 처마 밑. 바닥 높이 맞출 것"))
+    # 체육관 접수대·현수막
+    gym = B_BY["SCH_GYM"]; gc = np.array(gym["poly"]).mean(0); gate = np.array(NODES["正門"][:2])
+    m, n, L, e = facade("SCH_GYM", gate)
+    out.append(place("reception_table", "c1_05", np.r_[m + n * 2.0, gym["z0"]], n, "체육관 입구 앞, 천 늘어진 앞면이 바깥(손님 쪽). 6장 c6_01 에도"))
+    out.append(place("umbrella_stand_lost", "c6_01", np.r_[m + n * 2.0 + e * 1.3, gym["z0"]], n, "접수대 옆. 6장만"))
+    out.append(place("banner_school", "c1_05", np.r_[gate[0], gate[1], NODES["正門"][2] + 1.6], (0, -1), "교문 위·담에 묶어 맴(방향은 교문 바깥 쪽으로 돌릴 것)"))
+    # 노점: 참배 계단 아래(SC 쪽)
+    p_, d = path_at("SANDO", 1.0); xy, face, c = roadside("SANDO", 0.97, 1.0, extra=0.6)
+    out.append(place("yatai_stall", "c4_04", xy, face, "계단 아래 길가. 4장 불꽃 날만"))
+    # 덧문: 빈집 T9 마당
+    m, n, L, e = facade("T9", np.array(NODES.get("SB:t9_1f", [114, 160])[:2]) + np.array([0, -8]))
+    out.append(place("amado_fallen", "c3_13", np.r_[m + n * 1.2, B_BY["T9"]["z0"]], n, "빈집 마당 풀 속에 눕혀"))
+    # 霧屋: 뒷문 자물쇠, 앞문 종
+    km = NODES["M1:kiri_back"]
+    out.append(place("padlock_new", "c6_07", [km[0], km[1] - 0.1, km[2] + 1.0], (0, -1), "뒷문 고리에. 2036만"))
+    m, n, L, e = facade("T7", near_pt("PLAZA", np.array(B_BY["T7"]["poly"]).mean(0)))
+    out.append(place("door_bell", "c6_07", np.r_[m - n * 0.05, B_BY["T7"]["z0"] + 2.1], n, "앞문 안쪽 위(문짝 열리면 닿는 자리). 霧屋 앞문 자리 확정 뒤 옮김"))
+    out.append(place("kiriya_counter", "c3_09", np.r_[m - n * 2.0, B_BY["T7"]["z0"]], n, "霧屋 안(반지하) — 안 꾸밈 자리 정하면 옮김"))
+    out.append(place("kiriya_ledger", "c5_03", np.r_[m - n * 2.0 - e * 0.5, B_BY["T7"]["z0"] + 0.96], n, "카운터 위(펼친 채, 덮지 않음). 2036 에도 같은 페이지"))
+    return out
+
+
+# ===================================================================== 확인용 렌더(소프트웨어)
+def render(prop_, size=256, yaw=-35, pitch=22):
+    A = prop_.arrays()
+    lo, hi = prop_.bounds(); ctr = (lo + hi) / 2; ext = float(np.max(hi - lo)) or 1.0
+    a, b = math.radians(yaw), math.radians(pitch)
+    R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    Rx = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
+    M = Rx @ R
+    img = np.full((size, size, 3), 236.0); zb = np.full((size, size), -1e9)
+    L = np.array([0.4, -0.6, 0.7]); L /= np.linalg.norm(L)
+    order = sorted(A.items(), key=lambda kv: prop_.mats.get(kv[0], {}).get("alpha", 1.0) < 1.0)
+    for mname, (P, N, UV, F) in order:
+        Md = prop_.mats.get(mname, dict(color=(0.6, 0.6, 0.6), tex=None, alpha=1.0, emit=None, mask=False))
+        Q = (M @ (P - ctr).T).T                     # x 오른쪽, y 깊이(+ = 멀리), z 위
+        sx = (Q[:, 0] / ext * 0.85 + 0.5) * size; sy = (0.5 - Q[:, 2] / ext * 0.85) * size; dep = -Q[:, 1]
+        tex = np.asarray(Md["tex"].convert("RGBA"), float) / 255 if Md["tex"] is not None else None
+        col = np.array(Md["color"]); al = Md["alpha"]
+        for f in F:
+            x0, y0 = sx[f], sy[f]
+            xmin, xmax = int(max(0, np.floor(x0.min()))), int(min(size - 1, np.ceil(x0.max())))
+            ymin, ymax = int(max(0, np.floor(y0.min()))), int(min(size - 1, np.ceil(y0.max())))
+            if xmin > xmax or ymin > ymax: continue
+            den = (y0[1] - y0[2]) * (x0[0] - x0[2]) + (x0[2] - x0[1]) * (y0[0] - y0[2])
+            if abs(den) < 1e-9: continue
+            gx, gy = np.meshgrid(np.arange(xmin, xmax + 1) + 0.5, np.arange(ymin, ymax + 1) + 0.5)
+            w0 = ((y0[1] - y0[2]) * (gx - x0[2]) + (x0[2] - x0[1]) * (gy - y0[2])) / den
+            w1 = ((y0[2] - y0[0]) * (gx - x0[2]) + (x0[0] - x0[2]) * (gy - y0[2])) / den
+            w2 = 1 - w0 - w1
+            ins = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
+            if not ins.any(): continue
+            z = w0 * dep[f[0]] + w1 * dep[f[1]] + w2 * dep[f[2]]
+            sub = zb[ymin:ymax + 1, xmin:xmax + 1]
+            ok = ins & (z > sub)
+            if not ok.any(): continue
+            n = N[f].mean(0); n = M @ n; sh = 0.35 + 0.65 * abs(float(np.dot(n, M @ L)))
+            if tex is not None:
+                u = w0 * UV[f[0], 0] + w1 * UV[f[1], 0] + w2 * UV[f[2], 0]; v = w0 * UV[f[0], 1] + w1 * UV[f[1], 1] + w2 * UV[f[2], 1]
+                th, tw = tex.shape[:2]
+                tx = (np.mod(u, 1.0) * (tw - 1)).astype(int); ty = (np.mod(v, 1.0) * (th - 1)).astype(int)
+                c = tex[ty, tx, :3] * col; ta = tex[ty, tx, 3]
+                if Md["mask"]: ok = ok & (ta > 0.5)
+            else:
+                c = np.broadcast_to(col, ok.shape + (3,))
+            c = c * (1.0 if Md["emit"] else sh)
+            reg = img[ymin:ymax + 1, xmin:xmax + 1]
+            if al < 1.0:
+                reg[ok] = reg[ok] * (1 - al) + c[ok] * 255 * al
+            else:
+                reg[ok] = c[ok] * 255; sub[ok] = z[ok]
+    return Image.fromarray(img.clip(0, 255).astype(np.uint8))
+
+
+FAB_ONLY = [  # 장면표에 나오지만 여기서 안 만든 것: Fab(퀵셀)으로 충분하거나 언리얼 쪽 일
+    ("화분 여럿(c2_07 마당 틈)", "Fab: quixel flower pot / plant pot + 기존 식물 kit", "c2_07, c6_06"),
+    ("골판지 상자·나무 상자(방공호 짐)", "Fab: quixel cardboard box / wooden crate", "c1_09, c3_12"),
+    ("텃밭 비닐·지주(c3_13)", "Fab: quixel plastic sheet + 기존 식물 kit", "c3_13"),
+    ("벽 이끼 손자국·유리 손자국", "데칼 재질(언리얼, Fab 이끼 표면 재질로)", "c2_08, c6_03, c4_07"),
+    ("빗물 고인 길·젖은 셰이더·인화지 번짐", "언리얼 재질·셰이더", "c5_08, c7_05"),
+    ("NPC(다카노·소마·주인·할머니 등)", "인물 — 이 작업 범위 밖", "-"),
+]
+
+
+def write_readme(man):
+    L = ["# 장면 소품 v10 (자동 생성 — `python3 tools/ue/make_props.py`)", "",
+         "장면표(`docs/story/scenes_v10.json`)에 나오는데 지도에 없던 소품. 블렌더 없이 코드로 만든 저폴리 glb(그림은 glb 안에).",
+         "간판·종이 글은 전부 지어낸 것(朝霧 = 게임 속 마을). 실존 상표·로고 없음.", "",
+         "- 언리얼로: `python3 tools/ue/uemcp.py py tools/ue/live/props_import.py` → `/Game/Props/`, 나니트 끔, 배치표대로 놓고 태그 `scene:<id>`.",
+         "- 원점 = 바닥 가운데, 앞면 = 언리얼 +Y(배치표 yaw_ue 가 그 앞면 방향). 예외는 설명에 적음(종이·맨홀은 윗면/뒷면 원점 등).",
+         "- 좌표는 지도에서 계산한 **대략값** — 맥에서 보고 옮길 것. 2026/2036 한쪽에만 나오는 건 설명에 적음.", "",
+         "| 소품 | 장면 | 삼각형 | KB | 크기(m) | Fab 로 바꿔도 되나 | 설명 |", "|---|---|---|---|---|---|---|"]
+    for n, v in man["props"].items():
+        fab = ("되면 바꿈: `%s`" % v["fab"]) if v["fab"] else "직접 만든 것만(일본 특유·글자·이야기)"
+        L.append("| `%s` | %s | %d | %.0f | %s | %s | %s |" % (n, " ".join(v["scenes"]), v["tris"], v["kb"], "×".join("%.2f" % x for x in v["size_m"]), fab, v["why"]))
+    L += ["", "## 배치(장면 id → 소품)", "", "| 장면 | 소품 | 설계 좌표(m) | 언리얼 cm | yaw | 메모 |", "|---|---|---|---|---|---|"]
+    for p_ in sorted(man["place"], key=lambda q: q["scene"]):
+        L.append("| %s | `%s` | %s | %s | %s | %s |" % (p_["scene"], p_["prop"], p_["xyz_m"], p_["ue_cm"], p_["yaw_ue"], p_["note"]))
+    L += ["", "배치표에 없는 실내 소품(지학실·준비실 암실·방공호 안): 방 안 꾸밈 자리가 아직 없어서 맥에서 직접 놓음 — "
+          "`darkroom_bench`·`safelight`·`dev_tank`·`bottle_*`·`print_trays`·`clothesline_pins`·`print_paper`·`sign_darkroom_door`(준비실), "
+          "`lab_bench`·`lab_stool`·`school_desk_set`(지학실, node `特3F 地学室`), `steel_shelf`·`hurricane_lantern`·`box_shashinbu`·`astro_items`(방공호 `SB:kura`), "
+          "손에 드는 것 `camera_old`·`film_canister`·`notebook_shiori`·`logbook_club`·`key_yellow_tag`·`promise_cards`·우산 넷.", "",
+          "## 여기서 안 만든 것", "", "| 무엇 | 어떻게 | 장면 |", "|---|---|---|"]
+    L += ["| %s | %s | %s |" % r for r in FAB_ONLY]
+    open(os.path.join(OUT, "README.md"), "w").write("\n".join(L) + "\n")
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    sheet = "--sheet" in sys.argv and sys.argv[sys.argv.index("--sheet") + 1]
+    only = os.environ.get("PROPS_ONLY", "").split(",") if os.environ.get("PROPS_ONLY") else None
+    info, tiles = {}, []
+    for name, (fn, meta) in PROPS.items():
+        if only and name not in only: continue
+        p = Prop("SM_P_" + name); fn(p)
+        path = os.path.join(OUT, "SM_P_%s.glb" % name)
+        nbytes = p.write_glb(path)
+        lo, hi = p.bounds()
+        info[name] = dict(file="assets/props_v10/SM_P_%s.glb" % name, tris=int(p.tris()), kb=round(nbytes / 1024, 1),
+                          size_m=[round(float(v), 3) for v in hi - lo], **meta)
+        print(f"{name:24s} tris {p.tris():6d}  {nbytes / 1024:7.1f} KB  size {np.round(hi - lo, 2)}")
+        if sheet:
+            t = render(p); ImageDraw.Draw(t).text((4, 4), name, font=font(13), fill=(20, 20, 20)); tiles.append(t)
+    if only: return
+    man = dict(_="장면 소품 배치표 — tools/ue/make_props.py 가 만듦. 좌표는 지도(world_v10.json)에서 계산한 대략값: 맥에서 보고 조금씩 옮길 것. "
+                 "ue_cm = 언리얼 위치(cm), yaw_ue = 소품 앞면(로컬 -y = 언리얼 +Y)이 향하는 yaw. year: 2026/2036 장면에 따라 켜고 끔.",
+               props=info, place=placements())
+    json.dump(man, open(os.path.join(OUT, "props_v10.json"), "w"), ensure_ascii=False, indent=1)
+    write_readme(man)
+    print("props", len(info), "places", len(man["place"]), "total KB", round(sum(v["kb"] for v in info.values()), 1))
+    if sheet and tiles:
+        cols = 7; rows = (len(tiles) + cols - 1) // cols
+        S = Image.new("RGB", (cols * 256, rows * 256), "white")
+        for i, t in enumerate(tiles): S.paste(t, ((i % cols) * 256, (i // cols) * 256))
+        S.save(sheet); print("sheet", sheet)
+
+
+if __name__ == "__main__":
+    main()
