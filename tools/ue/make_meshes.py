@@ -902,33 +902,90 @@ def _tn_open(xy, z, tn):
     return False
 for tn in D.get("tunnels", []):
     Q = np.asarray([p[:3] for p in tn["pts"]], float); w, clr = tn["w"], tn["clear"]
+    cv = [int(p[3]) if len(p) > 3 else 1 for p in tn["pts"]]                           # 4번째 = 덮임(1)·열림(0, 바깥 길 위)
+    if 1 in cv:                                                                          # 바깥 길 위(열린 토막)에는 굴 상자를 만들지 않음(굴이 길을 침범 — 사용자)
+        k0 = max(0, cv.index(1) - 1); k1 = min(len(cv), len(cv) - cv[::-1].index(1) + 1)
+        Q = Q[k0:k1]
+    Qf = Q.copy()                                                                        # 바닥은 입구 밖 한 점까지(바깥 길과 이음), 벽·천장만 입구에서 자름
+    if len(Q) >= 2 and tn.get("portals"):                                                # 입구(portal) 밖으로는 굴 상자 없음: 입구 자리에서 자름(X4 출구 상자가 L12 를 막았음)
+        S_ = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))]
+        def _proj(c):
+            best = (1e9, 0.0)
+            for i in range(len(Q) - 1):
+                ab = Q[i + 1, :2] - Q[i, :2]; L2 = float(ab @ ab)
+                t_ = 0.0 if L2 < 1e-9 else min(1.0, max(0.0, float((c - Q[i, :2]) @ ab) / L2))
+                d_ = float(np.hypot(*(Q[i, :2] + ab * t_ - c)))
+                if d_ < best[0]: best = (d_, S_[i] + t_ * (S_[i + 1] - S_[i]))
+            return best
+        sp = [_proj(np.asarray(pt["at"], float)) for pt in tn["portals"]]
+        sp = sorted(s_ for d_, s_ in sp if d_ < 1.0)
+        lo, hi = 0.0, S_[-1]
+        if len(sp) >= 2: lo, hi = sp[0], sp[-1]
+        elif len(sp) == 1:
+            if sp[0] < S_[-1] / 2: lo = sp[0]
+            else: hi = sp[0]
+        def _at(s_):
+            i = int(np.clip(np.searchsorted(S_, s_) - 1, 0, len(Q) - 2)); f_ = (s_ - S_[i]) / max(S_[i + 1] - S_[i], 1e-9)
+            return Q[i] + (Q[i + 1] - Q[i]) * f_
+        if hi - lo > 0.5:
+            Q = np.array([_at(lo)] + [Q[i] for i in range(len(Q)) if lo + 0.05 < S_[i] < hi - 0.05] + [_at(hi)])
     if len(Q) < 2 or not near_play(Q[:, 0], Q[:, 1]).any(): continue
-    for a, b in zip(Q, Q[1:]):
+    def _dir(i):
+        if i < 0 or i >= len(Q) - 1: return None
+        d_ = Q[i + 1][:2] - Q[i][:2]; L_ = np.linalg.norm(d_)
+        return d_ / L_ if L_ > 1e-3 else None
+    for ka, (a, b) in enumerate(zip(Q, Q[1:])):
         d = b[:2] - a[:2]; L = np.linalg.norm(d)
         if L < 1e-3: continue
         t = d / L; n = np.array([-t[1], t[0]])
         z0, z1 = min(a[2], b[2]), max(a[2], b[2])
+        tp, tq = _dir(ka - 1), _dir(ka + 1)                                                    # 앞·뒤 토막 방향(꺾임 안쪽 판정)
+        turn_a = 0.0 if tp is None else float(tp[0] * t[1] - tp[1] * t[0])                    # +: 왼쪽으로 꺾임
+        turn_b = 0.0 if tq is None else float(t[0] * tq[1] - t[1] * tq[0])
         for sd in (1, -1):
             o = n * sd * (w / 2 + 0.15)
             # 옆벽은 0.5 m 조각으로: 다른 굴·지하 계단·실내 길이 옆으로 들어오는 자리(갈림)는 비움(걷기 검사: 굴끼리 만나는 곳을 벽이 막았음)
             nseg = max(1, int(L / 0.5))
             for i_ in range(nseg):
                 p0 = a + (b - a) * i_ / nseg; p1 = a + (b - a) * (i_ + 1) / nseg; mid = (p0 + p1) / 2
+                for end_, sg_ in ((0, -1), (nseg - 1, 1)):                                        # 꺾이는 곳 바깥 모서리 틈 막기(2026-12-09 사용자: 굴 안 빛 새는 틈)
+                    if i_ != end_: continue
+                    if (sg_ < 0 and np.allclose(a, Q[0])) or (sg_ > 0 and np.allclose(b, Q[-1])): continue   # 굴 양 끝(입구)은 그대로
+                    if sd * (turn_a if sg_ < 0 else turn_b) > 0.02: continue                    # 꺾임 안쪽 벽은 늘리지 않음(늘리면 다음 토막 통로를 막음 — 걷기 검사 X4)
+                    pe = (p0 if sg_ < 0 else p1) + np.r_[t, 0] * sg_ * 0.3
+                    if _tn_open(pe[:2] + o, pe[2], tn) or IG.tn_open(pe[:2] + o, pe[2]): continue   # 갈림(옆 굴 입구) 쪽으로는 늘리지 않음
+                    if sg_ < 0: p0 = pe
+                    else: p1 = pe
                 if _tn_open(mid[:2] + o, mid[2], tn) or IG.tn_open(mid[:2] + o, mid[2]): continue
                 cap = IG.tn_cap(D, *(mid[:2] + o))                                            # 실내 건물 안: 1층 판 밑까지만
                 if min(z1 + clr, cap) - (z0 - 0.2) < 0.3: continue
                 box_q(wm, "W_tunnel", p0[:2] + o, p1[:2] + o, 0.3, min(z1 + clr, cap), z0 - 0.2)          # 천장 판(z1+clr)까지 틈 없이
         if z1 + clr + 0.3 < min(IG.tn_cap(D, *a[:2]), IG.tn_cap(D, *b[:2])) + 0.01:
-            box_q(wm, "W_tunnel", a[:2], b[:2], w + 0.6, z1 + clr + 0.3, z1 + clr)             # 천장 판
+            ext = w / 2 + 0.3                                                                   # 천장 판을 꺾이는 곳 쪽으로 늘려 쐐기 틈을 덮음(입구 쪽은 그대로)
+            ea_ = 0.0 if np.allclose(a, Q[0]) else ext; eb_ = 0.0 if np.allclose(b, Q[-1]) else ext
+            if ka > 0 and Q[ka - 1][2] > z1 + 0.05: ea_ = 0.0                                   # 이웃 토막이 더 높으면 그쪽으로 안 늘림(오르막 굴에서 낮은 천장이 다음 토막 머리를 막았음)
+            if ka + 2 < len(Q) and Q[ka + 2][2] > z1 + 0.05: eb_ = 0.0
+            thick = 0.3 + (0.6 if z1 - z0 > 0.05 else 0.0)                                    # 비탈 토막 천장은 두껍게: 토막마다 한 단씩 내려가는 천장 사이 틈(하늘이 보임)을 막음
+            box_q(wm, "W_tunnel", a[:2] - t * ea_, b[:2] + t * eb_, w + 0.6, z1 + clr + thick, z1 + clr)             # 천장 판
+    for a, b in zip(Qf, Qf[1:]):
+        d = b[:2] - a[:2]; L = np.linalg.norm(d)
+        if L < 1e-3: continue
+        t = d / L; z0, z1 = min(a[2], b[2]), max(a[2], b[2])
         # 바닥: 기울면 계단(한 단 16.5 cm)·완만하면 경사판. (걷기 검사 2026-12-09: 높은 끝 높이의 평판이라 낮은 쪽에 0.7 m 턱이 생겼음)
-        if z1 - z0 < 0.25: ribbon(wm, "W_tunnel_floor", [a, b], w, lift=0.02, thick=0.2)
-        else: stairs(wm, "W_tunnel_floor", [a, b], w)
+        if z1 - z0 < 0.25:
+            ea = np.r_[a[:2] - t * w / 2, a[2]]; eb = np.r_[b[:2] + t * w / 2, b[2]]                # 꺾이는 곳 바닥 틈(맵 밑이 보이던 곳) 덮기
+            ribbon(wm, "W_tunnel_floor", [ea, eb], w, lift=0.02, thick=0.2)
+        else:
+            stairs(wm, "W_tunnel_floor", [a, b], w)
+            for e_, sg in ((a, -1), (b, 1)):                                                   # 계단 양 끝 바닥 판(평판과 계단 사이 틈)
+                q = np.r_[e_[:2] + t * sg * 0.35, e_[2]]
+                ribbon(wm, "W_tunnel_floor", [np.r_[e_[:2], e_[2]], q], w, lift=0.02, thick=0.4)
     for pt in tn["portals"]:
         c = np.asarray(pt["at"], float); dv = np.asarray(pt["dir"], float); n = np.array([-dv[1], dv[0]])
         z = pt["z"]; top = pt["top"]; half = w / 2 + 1.2
         for sd in (1, -1):
             p0 = c + n * sd * (w / 2 + 0.6)
-            box_q(wm, "W_portal", p0 - dv * 0.3, p0 + dv * 0.3, 1.2, top, z - 0.3)           # 기둥
+            box_q(wm, "W_portal", p0 - dv * 0.3, p0 + dv * 0.3, 1.2, top, z - 1.2)           # 기둥(밑은 땅 속 깊이: 둘레 땅이 낮아도 뜨지 않게)
         box_q(wm, "W_portal", c - dv * 0.3, c + dv * 0.3, 2 * half, top, z + clr)             # 상인방
 # 측구(drains): 길 가장자리(좁은 골목은 가운데) 덮개 띠 + 낮은 끝 집수정(桝) 뚜껑
 # drain_geo: U자 본체 벽 윗면 + 콘크리트 뚜껑(0.5 m, 손잡이 홈, 10장마다 그레이팅) / 전부 그레이팅 / 계단 옆 열린 홈 / 집수정

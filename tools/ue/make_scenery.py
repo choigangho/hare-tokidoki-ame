@@ -656,6 +656,13 @@ def torii(m, x, y, z, span, h, kind):
     box(m, "S_gold", (x, y - 0.18), 0.5, 0.02, 0.75, 0, z0=z + h * 0.81)
 
 def lantern(m, x, y, z, s=1.0):
+    # 비탈·계단 모서리에 걸치지 않게: 받침 네 귀퉁이 중 가장 높은 땅에 앉히고, 가장 낮은 땅 밑까지 기단석(基壇)을 채움(2026-12-09 사용자)
+    cx = np.array([x - 0.4 * s, x + 0.4 * s, x - 0.4 * s, x + 0.4 * s, x]); cy = np.array([y - 0.4 * s, y - 0.4 * s, y + 0.4 * s, y + 0.4 * s, y])
+    hz = hnear(cx, cy)
+    if np.isfinite(hz).any():
+        lo, hi = float(np.nanmin(hz)), float(np.nanmax(hz))
+        if hi > z: z = hi
+        if z - lo > 0.03: box(m, "S_stone", (x, y), 0.86 * s, 0.86 * s, z - lo + 0.25, 0, z0=lo - 0.25)
     box(m, "S_stone", (x, y), 0.7 * s, 0.7 * s, 0.25 * s, 0, z0=z)
     cyl(m, "S_stone", (x, y), 0.13 * s, z + 0.25 * s, z + 1.1 * s, n=8)
     box(m, "S_stone", (x, y), 0.55 * s, 0.55 * s, 0.16 * s, 0, z0=z + 1.1 * s)

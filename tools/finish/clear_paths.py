@@ -197,7 +197,7 @@ def push_out(cor, V, T, sel):
         d = (lim + 0.01) - abs(off)
         if d <= 0: continue
         sh = n * (1 if off >= 0 else -1) * d
-        same = np.all(q == q[v], axis=1)                    # 같은 자리 정점 전부
+        same = np.all(q[:, :2] == q[v, :2], axis=1)         # 같은 평면 자리(위아래 전부): 벽 밑 정점도 같이 옮겨 벽이 기울지 않게(벽 밑 삼각 틈 — 사용자 2차 지적)
         Vn[same, 0] = V[v, 0] + sh[0]; Vn[same, 1] = V[v, 1] + sh[1]
     return Vn
 
