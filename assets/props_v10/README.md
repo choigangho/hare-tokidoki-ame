@@ -344,3 +344,15 @@
 | 벽 이끼 손자국·유리 손자국 | 데칼 재질(언리얼, Fab 이끼 표면 재질로) | c2_08, c6_03, c4_07 |
 | 빗물 고인 길·젖은 셰이더·인화지 번짐 | 언리얼 재질·셰이더 | c5_08, c7_05 |
 | NPC(다카노·소마·주인·할머니 등) | 인물 — 이 작업 범위 밖 | - |
+
+## 블렌더로 다듬은 것(2026-12-09)
+
+`make_props.py` 를 다시 돌리면 아래 파일은 저폴리로 돌아가므로, 그 뒤 블렌더 단계를 꼭 다시 돌림(블렌더 MCP 로 띄운 창에서 execute_code 로 돌려도 됨).
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/props/blender/yatai_stall.py    # SM_P_yatai_stall(다시 지음)
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/props/blender/poles_detail.py   # 전봇대 묶음(제자리 다듬기, 이미 한 파일은 건너뜀)
+```
+
+- 노점: 파이프 틀·이음쇠, 처진 차양 + 물결 드림, 紅白幕, 테 있는 철판·뒤집개·볶음면, 도시락 팩, 초롱 둘, LPG 통·호스, 아이스박스(약 1.4만 삼각형)
+- 전봇대(denchu·_lamp·_trans): 40각 기둥·둥근 꼭대기, 발판 볼트(너트·머리), アームバンド, 상자 조각 모서리 깎기(약 4.5~5천 삼각형). 支線·端子函·開閉器는 모서리만.
