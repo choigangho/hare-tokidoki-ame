@@ -19,7 +19,7 @@ C++ 감독·동작·소리는 GDScript 로 옮김(`game10/`). 이 문서는 **�
 ## 2. 놀기
 
 - 에디터에서 **F5**(시작 장면 `game10/Main.tscn`). 또는 명령줄 `godot --path .`
-- 시험용(명령줄 끝 `--` 뒤): `--chapter=2`(그 장부터) `--auto`(자동 걷기) `--quality=0..2` `--notitle` `--uncap`(fps 상한 끔)
+- 시험용(명령줄 끝 `--` 뒤): `--chapter=2`(그 장부터) `--step=9`(그 장의 N 번째 단계부터, 앞 마지막 자리로 옮김) `--auto`(자동 걷기) `--quality=0..2` `--notitle` `--uncap`(fps 상한·수직 동기 끔)
 - 키: WASD 걷기, Shift 달리기, Space 턱 오르기, C 살짝 웅크림, E 상호작용, F·왼클릭 셔터, 오른클릭 카메라 들기, Tab 노트,
   Enter 대사 넘김, R 막혔을 때 길 앞으로, Esc 멈춤, **F5 가벼움 · F6 보통 · F7 높음**. 게임패드(스팀덱) 같은 자리에 붙음(`game10/Input10.gd`).
 - 손으로 자리 고치기: 에디터에서 `game10/Overrides.tscn` 을 새로 만들어 그 안에 노드를 놓으면 Town10 이 마지막에 얹음.
@@ -39,7 +39,12 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
 ```
 자리(언리얼 cm·도)마다 6초: 1.5~4초 fps 평균·최저, draw call, 삼각형, 메모리를 `/tmp/tour/tour.txt` 에, 4초에 `tour_NN.png`. 끝나면 꺼짐.
 **렌더러 비교**: 같은 명령에 `--rendering-method mobile` 을 붙여 한 번 더 → 두 tour.txt 를 비교. Mobile 이 확실히(20%↑) 빠르고
-그림 차이(그림자·안개·SSAO)가 견딜 만하면 `project.godot` 의 `config/features` 를 Mobile 로 바꿈. 지금은 Forward+.
+그림 차이(그림자·안개·SSAO)가 견딜 만하면 `project.godot` 의 `config/features` 를 Mobile 로 바꿈.
+**2026-12-09 맥(M2 8 GB) 첫 측정 → Mobile 로 바꿈**: 같은 세 자리, 화질 1, 삼각형 600만. Forward+ 38~41 fps(draw 1800~2450),
+Mobile 56~64 fps(draw 400~700), 메모리 270 MB·영상 메모리 0.9 GB 비슷. 그림은 거의 같음(Mobile 은 SSAO 없음).
+Forward+ 로 되돌릴 땐 `config/features` 와 `[rendering] renderer/rendering_method` 둘 다.
+- 퀵셀 원본: Unreal 을 지워 `FabLibrary` 가 없으면 구글 드라이브 `hare-backup/Quixel_FabLibrary_20261209.zip` 을 풀어
+  `FAB_DIR=~/hare-cache/FabLibrary python3 tools/godot10/sync.py` (zip 1.5 GB, 풀면 1.8 GB, game10/data/fab 은 320 MB).
 
 ## 5. 윈도우판 내보내기(맥에서)
 
