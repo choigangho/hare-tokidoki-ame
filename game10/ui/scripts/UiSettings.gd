@@ -65,6 +65,7 @@ func load_settings() -> void:
 
 func save_settings() -> void:
 	var c := ConfigFile.new()
+	c.load(PATH)          # [input](키 설정) 같은 다른 칸은 그대로 둠
 	for k: String in KEYS:
 		c.set_value("settings", k, get(k))
 	c.set_value("video", "quality", quality)     # 뼈대(Director10) 가 읽는 자리
