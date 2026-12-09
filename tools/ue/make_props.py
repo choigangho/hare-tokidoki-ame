@@ -1011,6 +1011,82 @@ def _(p):
     p.seg(p.mat("P_strap_cam", "#3a2a1e", rough=0.8), (-0.07, 0, 0.06), (0.07, 0, 0.06), 0.003, n=4)
 
 
+@prop("club_camera", ["c1_09"], why="옛 사진부 필름 카메라(상표 없는 1980년대식 수동 一眼レフ: 펜타프리즘 혹, 50 mm 렌즈, 감기 레버·셔터 다이얼·되감기 크랭크, "
+      "목끈에 「写真部 備品 3」 꼬리표). 1장 방공호 상자에서 나옴. 원점 = 바닥 가운데, 렌즈 = 로컬 -y(언리얼 +Y). 1인칭: 찍는 사람 기준 오른손 = 로컬 -x 끝(셔터·레버 쪽), "
+      "왼손은 렌즈 밑을 받침. 손 소켓 자리는 note 참고.", note="1인칭 손 소켓(로컬 m): 오른손 그립 (-0.058, 0.0, 0.035), 왼손 렌즈 받침 (0.0, -0.06, 0.02), 눈(접안) (0.0, 0.03, 0.082)")
+def _(p):
+    lt = Image.new("RGB", (128, 128), "#1b1b1b"); px = lt.load(); rr_ = np.random.default_rng(33)
+    for _i in range(2200):
+        x, y = rr_.integers(0, 128, 2); v = int(rr_.integers(14, 42)); px[int(x), int(y)] = (v, v, v)
+    leather = p.mat("P_cam_leather", "#ffffff", rough=0.85, tex=grime(lt, 0.15, 34))
+    chrome = p.mat("P_cam_chrome", "#c3c5c7", rough=0.28, metal=0.5); blk = p.mat("P_cam_black", "#151515", rough=0.45, metal=0.2)
+    glass = p.mat("P_lens_glass", "#1c2a38", rough=0.04, metal=0.3)
+    # 몸통: 아래 가죽 띠 + 위 크롬 덮개(모서리 깎은 모양은 상자 두 겹으로)
+    p.box(leather, -0.069, 0.069, -0.019, 0.019, 0.006, 0.062, fit=("-y", "+y"))
+    p.box(blk, -0.07, 0.07, -0.02, 0.02, 0.0, 0.006)
+    p.box(chrome, -0.069, 0.069, -0.019, 0.019, 0.062, 0.074)
+    p.box(chrome, -0.071, -0.069, -0.017, 0.017, 0.004, 0.072); p.box(chrome, 0.069, 0.071, -0.017, 0.017, 0.004, 0.072)
+    # 펜타프리즘 혹(사다리꼴 → 상자 셋 쌓기)
+    for k, (w, d, z0, z1) in enumerate(((0.022, 0.017, 0.074, 0.082), (0.018, 0.014, 0.082, 0.089), (0.013, 0.01, 0.089, 0.094))):
+        p.box(chrome if k < 2 else blk, -w, w, -d, d, z0, z1)
+    p.box(blk, -0.01, 0.01, 0.018, 0.024, 0.07, 0.086)                                   # 접안부
+    p.box(p.mat("P_vf_glass", "#2a3440", rough=0.05), -0.007, 0.007, 0.024, 0.0245, 0.073, 0.083)
+    # 렌즈(50 mm): 마운트 크롬 고리 → 초점 고무 링 → 조리개 링 → 앞 유리
+    with p.at(0.0, -0.019, 0.036, pitch=90):
+        p.lathe(chrome, [(0.024, 0.0), (0.024, 0.005)], n=20, cap0=False, cap1=False)
+        p.lathe(blk, [(0.026, 0.005), (0.026, 0.014)], n=20, cap0=False, cap1=False)
+        p.lathe(p.mat("P_focus_ring", "#222", rough=0.9), [(0.028, 0.014), (0.028, 0.03)], n=24, cap0=True, cap1=False)
+        p.lathe(blk, [(0.027, 0.03), (0.027, 0.042), (0.024, 0.044)], n=20, cap0=False, cap1=True, cap_mat=glass)
+        p.lathe(chrome, [(0.0272, 0.012), (0.0272, 0.013)], n=20, cap0=False, cap1=False)
+    # 위 조작부: 찍는 사람 오른쪽 = -x (셔터 다이얼·버튼·감기 레버), 왼쪽 = +x (되감기 크랭크)
+    p.cyl(chrome, -0.045, 0.002, 0.074, 0.081, 0.011, n=14)                               # 셔터 속도 다이얼
+    p.cyl(blk, -0.045, 0.002, 0.081, 0.0815, 0.009, n=14)
+    p.cyl(chrome, -0.03, -0.006, 0.074, 0.082, 0.0045, n=10)                              # 셔터 버튼
+    p.cyl(chrome, -0.058, 0.006, 0.074, 0.078, 0.004, n=8)
+    p.box(chrome, -0.064, -0.03, 0.006, 0.012, 0.0785, 0.081)                              # 감기 레버(접힘)
+    p.box(blk, -0.034, -0.026, 0.004, 0.014, 0.0785, 0.0825)
+    p.cyl(chrome, 0.048, 0.0, 0.074, 0.084, 0.009, n=14)                                   # 되감기 노브
+    p.box(chrome, 0.044, 0.06, -0.002, 0.002, 0.084, 0.086)                                # 크랭크
+    p.box(blk, 0.03, 0.04, -0.003, 0.003, 0.074, 0.079)                                    # 핫슈 자리
+    p.box(chrome, -0.01, 0.01, -0.006, 0.006, 0.094, 0.096)
+    p.box(chrome, -0.063, -0.055, -0.0205, -0.019, 0.036, 0.052)                           # 셀프타이머 레버(앞)
+    p.box(p.mat("P_cam_window", "#3a4048", rough=0.1), 0.012, 0.018, -0.0205, -0.019, 0.066, 0.07)  # 노출계 창(장식)
+    p.box(blk, 0.065, 0.07, 0.008, 0.019, 0.02, 0.05)                                      # 뒤판 걸쇠
+    # 끈 고리 + 목끈(어깨 쪽으로 늘어짐) + 꼬리표
+    strap = p.mat("P_strap_cam", "#2e2a26", rough=0.85)
+    for sx in (-1, 1):
+        p.cyl(chrome, sx * 0.0715, 0.0, 0.058, 0.064, 0.003, n=6)
+        pts = [(sx * 0.074, 0.0, 0.061), (sx * 0.08, 0.012, 0.045), (sx * 0.075, 0.035, 0.03), (sx * 0.05, 0.06, 0.026)]
+        for a_, b_ in zip(pts, pts[1:]): p.seg(strap, a_, b_, 0.004, n=5)
+    p.seg(strap, (-0.05, 0.06, 0.026), (0.05, 0.06, 0.026), 0.004, n=5)
+    tag = sign(128, 96, "#f2eee2", [("写真部 備品", 0.24, "#1a1a1a", 0.35), ("No.3", 0.3, "#1a1a1a", 0.72)], border="#333")
+    p.plate(p.mat("P_cam_tag", "#fff", rough=0.7, tex=grime(tag, 0.3, 35)), 0.062, 0.03, 0.0, 0.028, 0.021, t=0.001,
+            back_mat=p.mat("P_tag_back", "#e8e2d2", rough=0.8))
+    p.seg(p.mat("P_tag_string", "#c8b898", rough=0.9), (0.065, 0.03, 0.021), (0.076, 0.034, 0.033), 0.0008, n=3)
+
+
+@prop("film_new", ["c1_09"], why="포장 안 뜯은 35 mm 필름 한 통(종이 상자 3.6×3.4×6.2 cm, 지어낸 「KIRIBA 400 · 135-36」, 위 접힘 뚜껑 봉인 그대로).")
+def _(p):
+    def face_img(w, h, side):
+        im = Image.new("RGB", (w, h), "#2f6fb0"); d = ImageDraw.Draw(im)
+        d.rectangle([0, int(h * 0.62), w, int(h * 0.8)], fill="#f2c230")
+        if side == "front":
+            d.text((w / 2, h * 0.2), "KIRIBA", font=font(int(w * 0.2)), fill="#ffffff", anchor="mm")
+            d.text((w / 2, h * 0.42), "400", font=font(int(w * 0.34)), fill="#ffffff", anchor="mm")
+            d.text((w / 2, h * 0.71), "135-36", font=font(int(w * 0.15)), fill="#1a1a1a", anchor="mm")
+            d.text((w / 2, h * 0.9), "COLOR NEGATIVE", font=font(int(w * 0.09)), fill="#ffffff", anchor="mm")
+        else:
+            d.text((w / 2, h * 0.3), "ISO 400", font=font(int(w * 0.16)), fill="#ffffff", anchor="mm")
+            d.text((w / 2, h * 0.71), "36枚撮", font=font(int(w * 0.15)), fill="#1a1a1a", anchor="mm")
+            d.text((w / 2, h * 0.9), "DX  135", font=font(int(w * 0.11)), fill="#ffffff", anchor="mm")
+        return grime(im, 0.12, 36 if side == "front" else 37)
+    fr = p.mat("P_film_box_front", "#fff", rough=0.6, tex=face_img(180, 310, "front"))
+    sd = p.mat("P_film_box_side", "#fff", rough=0.6, tex=face_img(170, 310, "side"))
+    pl = p.mat("P_film_box", "#2f6fb0", rough=0.6)
+    p.box(pl, -0.018, 0.018, -0.017, 0.017, 0.0, 0.062, mats={"-y": fr, "+y": fr, "-x": sd, "+x": sd}, fit=("-y", "+y", "-x", "+x"))
+    p.box(p.mat("P_film_seal", "#e8e4d8", rough=0.5), -0.006, 0.006, -0.0172, 0.0172, 0.055, 0.0625)   # 봉인 띠(안 뜯음)
+
+
 @prop("film_canister", ["c1_09", "c3_09", "c7_01"], why="필름 통(35 mm, 지어낸 라벨 「FILM 36」).")
 def _(p):
     t = Image.new("RGB", (256, 128), "#e8b030"); d = ImageDraw.Draw(t)
@@ -1556,6 +1632,8 @@ ROOMS = {
                           ("hurricane_lantern", 0.8, -2.35, 1.2, 0, "문 옆 못에 건 랜턴(안쪽 벽)"),
                           ("steel_shelf", -1.2, 0.5, 0, 90, "천문부 선반"), ("steel_shelf", 1.2, 0.5, 0, -90, "사진부 선반(거의 빔)"),
                           ("box_shashinbu", 1.2, 0.5, 0.092, -90, "사진부 선반 맨 아래 「写真部」 상자(c1_09)"),
+                          ("club_camera", 1.18, 0.42, 0.1, -90, "상자 안(뚜껑 닫힌 동안 안 보임) — c1_09 에서 꺼내 손에 듦"),
+                          ("film_new", 1.2, 0.62, 0.1, -90, "상자 안, 카메라 옆 새 필름 한 통"),
                           ("astro_items", -0.95, 1.9, 0, 90, "별자리 판·다리 짧은 삼각대·천체 사진 액자"),
                           ("cardboard_stack", 0.2, 2.1, 0, 0, "짐 상자(오늘 다 빼야 하는 옛 짐)"), ("wooden_crate", 0.95, 1.55, 0, 10, "")]),
 }
