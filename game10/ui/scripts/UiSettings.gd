@@ -21,6 +21,7 @@ var less_flash: bool = false      # 번쩍임 줄이기
 # 조작
 var mouse_sens: float = 0.5
 var pad_sens: float = 0.5
+var pad_deadzone: float = 0.15    # 오른쪽 스틱 데드존 0.05~0.4
 var invert_y: bool = false
 var finder_hold: bool = false     # 파인더: 누를 때마다 들고 내림(끔) / 누르는 동안만(켬)
 var rumble: bool = true
@@ -38,7 +39,7 @@ var walk_video: bool = false
 var walk_video_subs: bool = true
 
 const KEYS := ["quality", "resolution", "window_mode", "frame_limit", "vsync", "brightness", "fov", "head_bob",
-	"less_motion", "less_flash", "mouse_sens", "pad_sens", "invert_y", "finder_hold", "rumble", "pad_glyphs",
+	"less_motion", "less_flash", "mouse_sens", "pad_sens", "pad_deadzone", "invert_y", "finder_hold", "rumble", "pad_glyphs",
 	"vol_master", "vol_music", "vol_ambient", "language", "sub_size", "sub_back", "walk_video", "walk_video_subs"]
 
 
@@ -64,6 +65,7 @@ func load_settings() -> void:
 
 func save_settings() -> void:
 	var c := ConfigFile.new()
+	c.load(PATH)          # [input](키 설정) 같은 다른 칸은 그대로 둠
 	for k: String in KEYS:
 		c.set_value("settings", k, get(k))
 	c.set_value("video", "quality", quality)     # 뼈대(Director10) 가 읽는 자리
