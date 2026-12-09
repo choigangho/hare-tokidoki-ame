@@ -28,3 +28,15 @@ d = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts)
 open(os.path.join(BG, 'redcircle.svg'), 'w').write(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -6 108 110" preserveAspectRatio="none">
 <path d="{d}" fill="none" stroke="#E0503C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".9"/></svg>''')
 print('ok')
+
+
+def viewfinder_mask(path, W=960, H=540):
+    """파인더 주변 어둡게(시안 viewfinder.html 의 .vf 와 같은 타원 그라디언트). Slate 에서 화면 크기로 늘여 씀."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.sqrt(((x - W / 2) / (W * 0.62)) ** 2 + ((y - H / 2) / (H * 0.60)) ** 2)
+    a = np.clip((r - 0.70) / 0.30, 0, 1) * 0.96
+    bgra = np.zeros((H, W, 4), np.uint8); bgra[..., 0:3] = (6, 7, 8); bgra[..., 3] = (a * 255).astype(np.uint8)
+    cv2.imwrite(path, bgra)
+
+
+viewfinder_mask(os.path.join(HERE, '..', '..', 'ue', 'Asagiri', 'Content', 'UI', 'viewfinder_mask.png'))
