@@ -169,3 +169,8 @@ Esc is fixed for the menu."
 UI_HINT_REBIND,키 정하기,キーを決める,Rebind
 UI_HINT_CANCEL,취소,取消,Cancel
 UI_KEYS_HINT_RESET,키 기본값,キー初期値,Reset keys
+UI_MAP_MINE,세키네의 지도 — 걸은 길,セキネの地図 — 歩いた道,Sekine's map — roads walked
+UI_MAP_OVERLAY,겹쳐 보기,重ねてみる,Laid over
+UI_MAP_DIFF,내 지도에 없는 선,わたしの地図にない線,Lines not on my map
+UI_MAP_SLIDE,밀기,ずらす,Slide
+UI_MAP_CLOSE,닫기,とじる,Close
