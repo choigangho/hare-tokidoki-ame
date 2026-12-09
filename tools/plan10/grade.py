@@ -789,6 +789,17 @@ def _door_u(bid, A):
     return 0.25 if (sum(map(ord, bid)) % 2 == 0) else 0.75
 
 
+def _kirikomi(E, v, tl, side, run, nst, zp, zpad, P0):
+    """切り込み階段(길과 나란히, 옹벽 안쪽 0.55 m): 문에서 먼 쪽에서 시작해 '문 쪽으로' 올라옴 →
+    문 바로 밑 층계참(1.1 m) → 포치. (2026-12-09 사용자: 문을 지나쳐 올라갔다 되돌아오는 Z 꺾임은 '의미 없이 삥 돎')"""
+    T0 = E + v * 0.55                                       # 문 축 위, 옹벽 안쪽 선
+    S1 = T0 - tl * side * 0.55; S0 = S1 - tl * side * run    # 위 끝은 문 축 0.55 m 앞에서 멈춤
+    L1 = T0 + tl * side * 0.55
+    return [dict(kind="stairs", a=[R(S0[0]), R(S0[1]), R(zp)], b=[R(S1[0]), R(S1[1]), R(zpad)], w=0.9, steps=nst, along_wall=True),
+            dict(kind="landing", a=[R(S1[0]), R(S1[1]), R(zpad)], b=[R(L1[0]), R(L1[1]), R(zpad)], w=1.1, steps=0),
+            dict(kind="walk", a=[R(T0[0]), R(T0[1]), R(zpad)], b=[R(P0[0]), R(P0[1]), R(zpad)], w=1.0, steps=0)]
+
+
 def approaches(buildings, paths):
     """현관 접근(アプローチ) 고증. 집마다:
       door  = 앞변 위 현관 자리(make_houses 가 이 자리를 읽어 문을 둘 것) · porch = 문 앞 포치 판(한 단 아래)
@@ -886,21 +897,14 @@ def approaches(buildings, paths):
             else:
                 # 切り込み階段: 길과 나란히(옹벽 안쪽 0.55 m), 문 쪽에서 멀어지는 방향으로 올라 → 층계참 → 포치로
                 tl = np.array([-v[1], v[0]])
-                side = 1.0 if (D - E) @ tl < 0 else -1.0            # 문 반대쪽으로 올라가서 되돌아옴(Z 꺾임)
-                S0 = E + v * 0.55; S1 = S0 + tl * side * run
-                L1 = S1 + tl * side * 1.0
-                segs += [dict(kind="stairs", a=[R(S0[0]), R(S0[1]), R(zp)], b=[R(S1[0]), R(S1[1]), R(zpad)], w=0.9, steps=nst, along_wall=True),
-                         dict(kind="landing", a=[R(S1[0]), R(S1[1]), R(zpad)], b=[R(L1[0]), R(L1[1]), R(zpad)], w=1.1, steps=0),
-                         dict(kind="walk", a=[R(L1[0]), R(L1[1]), R(zpad)], b=[R(P0[0]), R(P0[1]), R(zpad)], w=1.0, steps=0)]
+                side = 1.0 if (D - E) @ tl < 0 else -1.0
+                segs += _kirikomi(E, v, tl, side, run, nst, zp, zpad, P0)
         if nst > 1 and not clear(segs[:-1] if segs and segs[-1]["kind"] == "walk" else segs):
             # 다른 쪽으로 꺾어 봄
             alt = None
             if any(sg.get("along_wall") for sg in segs):
                 tl = np.array([-v[1], v[0]]); side = -1.0 if (D - E) @ tl < 0 else 1.0
-                S0 = E + v * 0.55; S1 = S0 + tl * side * nst * TREAD; L1 = S1 + tl * side * 1.0
-                alt = [dict(kind="stairs", a=[R(S0[0]), R(S0[1]), R(zp)], b=[R(S1[0]), R(S1[1]), R(zpad)], w=0.9, steps=nst, along_wall=True),
-                       dict(kind="landing", a=[R(S1[0]), R(S1[1]), R(zpad)], b=[R(L1[0]), R(L1[1]), R(zpad)], w=1.1, steps=0),
-                       dict(kind="walk", a=[R(L1[0]), R(L1[1]), R(zpad)], b=[R(P0[0]), R(P0[1]), R(zpad)], w=1.0, steps=0)]
+                alt = _kirikomi(E, v, tl, side, nst * TREAD, nst, zp, zpad, P0)
             if alt and clear(alt[:2]): segs = alt
             else:
                 # 밖에 계단 놓을 자리가 없음 = 길 높이 현관(土間) → 집 안 계단(감천·오노미치 비탈 집에 흔함). 문은 기초 벽에 남.

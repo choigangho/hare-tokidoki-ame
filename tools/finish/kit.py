@@ -118,6 +118,14 @@ def rubble(c, ax, half, rng, k=14, bev=0.03):
     return np.asarray(c, float) + P @ np.asarray(ax, float).T
 
 
+def pebble(c, r, rng):
+    """잔자갈 한 알: 납작한 7점 볼록 껍질(삼각형 10개 안팎)."""
+    a = rng.uniform(0, 2 * np.pi, 5)
+    P = [(math.cos(t) * r * rng.uniform(0.7, 1.0), math.sin(t) * r * rng.uniform(0.7, 1.0), 0.0) for t in a]
+    P += [(0, 0, r * 0.55), (rng.uniform(-0.3, 0.3) * r, rng.uniform(-0.3, 0.3) * r, -r * 0.2)]
+    return np.asarray(c, float) + np.asarray(P)
+
+
 def fieldstone(c, ax, half, rng, n=8, bev=0.014):
     """野面石(막돌) 한 개: 타원 둘레를 반지름 0.78~1.0 으로 흔든 n 각 윤곽 → 앞면(모서리 깎은 고리 둘) + 뒤로 좁아지는 몸통.
     볼록 껍질이라 면이 평평하고 윤곽이 들쭉날쭉 → 돌 사이 틈이 고르지 않게 보임(상자 더미 느낌 없앰)."""
@@ -132,7 +140,8 @@ def fieldstone(c, ax, half, rng, n=8, bev=0.014):
     for k in range(n):
         P.append((ox[k] * (hx - bev), -hy - rng.uniform(0, 0.006), oz[k] * (hz - bev)))   # 앞면
         P.append((ox[k] * hx, -hy + bev, oz[k] * hz))                                     # 깎은 모서리 바깥 고리
-        P.append((ox[k] * hx * 0.85, hy, oz[k] * hz * 0.85))                              # 뒤(좁아짐)
+    for bx, bz in ((-0.8, -0.8), (0.8, -0.8), (0.8, 0.8), (-0.8, 0.8)):                     # 뒤(좁아짐, 벽 속이라 4점이면 됨)
+        P.append((bx * hx, hy, bz * hz))
     P = np.asarray(P)
     return np.asarray(c, float) + P @ np.asarray(ax, float).T
 
@@ -223,8 +232,9 @@ def smooth(pts, it=2):
 
 
 # ------------------------------------------------------------------ glb 쓰기(정점 색 포함)
-def write_glb(path, m, colors=None):
-    bufs, views, accs, prims, mats = [], [], [], [], []
+def write_glb(path, m, colors=None, chunk=12.0):
+    """FMesh → glb. chunk m 칸(설계 x·y, 삼각형 무게중심)마다 노드를 나눔 → 엔진이 칸별로 시야 밖을 버림(구역이 길어도 가벼움)."""
+    bufs, views, accs, mats, meshes, nodes = [], [], [], [], [], []
     off = 0
 
     def add(data, target):
@@ -235,26 +245,37 @@ def write_glb(path, m, colors=None):
         off += len(data) + pad
         return len(views) - 1
 
+    cells = {}                                   # (i, j) → [(재질 번호, V, N, UV, C)]
     for mname, (Vs, Ns, UVs, Cs) in m.parts.items():
         if not Vs: continue
         V = np.concatenate(Vs); N = np.concatenate(Ns); UV = np.concatenate(UVs); C = np.concatenate(Cs)
-        G = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1).astype(np.float32)
-        GN = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1).astype(np.float32)
-        idx = np.arange(len(G), dtype=np.uint32)
-        a = []
-        for arr, typ, tgt, extra in ((G, "VEC3", 34962, dict(min=G.min(0).tolist(), max=G.max(0).tolist())),
-                                     (GN, "VEC3", 34962, {}), (UV.astype(np.float32), "VEC2", 34962, {}),
-                                     (np.clip(C, 0, 1).astype(np.float32), "VEC4", 34962, {})):
-            v = add(arr.tobytes(), tgt)
-            accs.append(dict(bufferView=v, componentType=5126, count=len(arr), type=typ, **extra)); a.append(len(accs) - 1)
-        v = add(idx.tobytes(), 34963)
-        accs.append(dict(bufferView=v, componentType=5125, count=len(idx), type="SCALAR"))
         col = (colors or {}).get(mname, (0.6, 0.6, 0.6))
         mats.append(dict(name=mname, pbrMetallicRoughness=dict(baseColorFactor=[*col, 1.0], metallicFactor=0.0, roughnessFactor=0.9)))
-        prims.append(dict(attributes=dict(POSITION=a[0], NORMAL=a[1], TEXCOORD_0=a[2], COLOR_0=a[3]), indices=len(accs) - 1, material=len(mats) - 1))
-    js = dict(asset=dict(version="2.0", generator="tools/finish/kit.py"), scene=0, scenes=[dict(nodes=[0])],
-              nodes=[dict(mesh=0, name="Finish")], meshes=[dict(primitives=prims, name="Finish")],
-              materials=mats, accessors=accs, bufferViews=views, buffers=[dict(byteLength=off)])
+        mi = len(mats) - 1
+        cen = V.reshape(-1, 3, 3).mean(1)
+        key = np.floor(cen[:, :2] / chunk).astype(int)
+        for k in {tuple(r) for r in key}:
+            sel = np.repeat(np.all(key == k, axis=1), 3)
+            cells.setdefault(k, []).append((mi, V[sel], N[sel], UV[sel], C[sel]))
+    for k in sorted(cells):
+        prims = []
+        for mi, V, N, UV, C in cells[k]:
+            G = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1).astype(np.float32)
+            GN = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1).astype(np.float32)
+            idx = np.arange(len(G), dtype=np.uint32)
+            a = []
+            for arr, typ, tgt, extra in ((G, "VEC3", 34962, dict(min=G.min(0).tolist(), max=G.max(0).tolist())),
+                                         (GN, "VEC3", 34962, {}), (UV.astype(np.float32), "VEC2", 34962, {}),
+                                         (np.clip(C, 0, 1).astype(np.float32), "VEC4", 34962, {})):
+                v = add(arr.tobytes(), tgt)
+                accs.append(dict(bufferView=v, componentType=5126, count=len(arr), type=typ, **extra)); a.append(len(accs) - 1)
+            v = add(idx.tobytes(), 34963)
+            accs.append(dict(bufferView=v, componentType=5125, count=len(idx), type="SCALAR"))
+            prims.append(dict(attributes=dict(POSITION=a[0], NORMAL=a[1], TEXCOORD_0=a[2], COLOR_0=a[3]), indices=len(accs) - 1, material=mi))
+        meshes.append(dict(primitives=prims, name="Finish_%d_%d" % k))
+        nodes.append(dict(mesh=len(meshes) - 1, name="Finish_%d_%d" % k))
+    js = dict(asset=dict(version="2.0", generator="tools/finish/kit.py"), scene=0, scenes=[dict(nodes=list(range(len(nodes))))],
+              nodes=nodes, meshes=meshes, materials=mats, accessors=accs, bufferViews=views, buffers=[dict(byteLength=off)])
     _glb_out(path, js, b"".join(bufs))
 
 
@@ -312,7 +333,11 @@ def cut_glb(path, drop, tri=False, dry=False):
             mname = js["materials"][pr["material"]]["name"] if "material" in pr else ""
             if tri:
                 Vd = np.stack([G[:, 0], -G[:, 2], G[:, 1]], 1).astype(float)
-                keep = ~drop(Vd, idx, mname) & (area > 1e-7)
+                r_ = drop(Vd, idx, mname)
+                if isinstance(r_, tuple):                       # (지울 삼각형, 옮긴 정점) — 정점을 밀어낸 경우
+                    r_, Vn = r_
+                    arrs["POSITION"] = np.stack([Vn[:, 0], Vn[:, 2], -Vn[:, 1]], 1).astype(np.float32)
+                keep = ~r_ & (area > 1e-7)
             else:
                 keep = ~drop(D, mname) & (area > 1e-7)
             removed += int((~keep).sum())

@@ -40,10 +40,15 @@ func build(mats: Mats10) -> Dictionary:
 
 
 func _collide(root: Node3D, mats: Mats10) -> void:
+	## glb 는 12 m 칸마다 노드가 나뉨(시야 밖 버리기용) → 충돌은 재질 칸마다 하나로 모음(Jolt 모양 512개 한도)
 	var body := StaticBody3D.new()
 	body.name = root.name + "_Body"
 	add_child(body)
+	var by_slot := {}
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		mi.visibility_range_end = 90.0                     # 마감 조각은 가까이서 보는 것 — 먼 데선 블록아웃 그림자 정도로 충분
+		mi.visibility_range_end_margin = 8.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		var xf := root.global_transform.affine_inverse() * mi.global_transform
 		for s in mi.mesh.get_surface_count():
 			var sm := mi.mesh.surface_get_material(s)
@@ -52,21 +57,21 @@ func _collide(root: Node3D, mats: Mats10) -> void:
 			var arr := mi.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var idx = arr[Mesh.ARRAY_INDEX]
-			var faces := PackedVector3Array()
+			var faces: PackedVector3Array = by_slot.get(slot, PackedVector3Array())
 			if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
-				faces.resize(idx.size())
-				for i in idx.size(): faces[i] = xf * v[idx[i]]
+				for i in (idx as PackedInt32Array).size(): faces.append(xf * v[idx[i]])
 			else:
-				faces.resize(v.size())
-				for i in v.size(): faces[i] = xf * v[i]
-			var sh := ConcavePolygonShape3D.new()
-			sh.backface_collision = true
-			sh.set_faces(faces)
-			var cs := CollisionShape3D.new()
-			cs.shape = sh
-			cs.name = slot
-			cs.set_meta("surface", slot)
-			body.add_child(cs)
+				for i in v.size(): faces.append(xf * v[i])
+			by_slot[slot] = faces
+	for slot: String in by_slot:
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(by_slot[slot])
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		cs.name = slot
+		cs.set_meta("surface", slot)
+		body.add_child(cs)
 
 
 func _tex(k: String) -> Texture2D:
