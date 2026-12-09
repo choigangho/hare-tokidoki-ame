@@ -272,8 +272,9 @@ _CT = {5126: ("f", 4), 5125: ("I", 4), 5123: ("H", 2), 5121: ("B", 1)}
 _NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 
-def cut_glb(path, drop):
-    """glb.py 가 쓴 glb 에서 drop(중심점 (k,3) 설계 m, 재질 이름 → bool) 이 참인 삼각형을 지우고 다시 씀. 지운 수를 돌려줌."""
+def cut_glb(path, drop, tri=False, dry=False):
+    """glb.py 가 쓴 glb 에서 drop(중심점 (k,3) 설계 m, 재질 이름 → bool) 이 참인 삼각형을 지우고 다시 씀. 지운 수를 돌려줌.
+    tri=True 면 drop(정점 (n,3) 설계 m, 삼각형 (k,3), 재질 이름) 으로 삼각형 전체를 보고 판정. dry=True 면 세기만 하고 안 씀."""
     raw = open(path, "rb").read()
     jl, _ = struct.unpack("<II", raw[12:20]); js = json.loads(raw[20:20 + jl])
     bo = 20 + jl + 8; binb = raw[bo:]
@@ -309,7 +310,11 @@ def cut_glb(path, drop):
             T3 = G[idx]
             area = np.linalg.norm(np.cross(T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0]), axis=1)
             mname = js["materials"][pr["material"]]["name"] if "material" in pr else ""
-            keep = ~drop(D, mname) & (area > 1e-7)
+            if tri:
+                Vd = np.stack([G[:, 0], -G[:, 2], G[:, 1]], 1).astype(float)
+                keep = ~drop(Vd, idx, mname) & (area > 1e-7)
+            else:
+                keep = ~drop(D, mname) & (area > 1e-7)
             removed += int((~keep).sum())
             idx = idx[keep]
             if len(idx) == 0: continue                         # 다 지워진 재질 칸은 통째로 뺌
@@ -326,7 +331,7 @@ def cut_glb(path, drop):
             keep_pr.append(pr)
         me["primitives"] = keep_pr
     js["accessors"] = accs; js["bufferViews"] = views; js["buffers"] = [dict(byteLength=off)]
-    _glb_out(path, js, b"".join(newb))
+    if not dry: _glb_out(path, js, b"".join(newb))
     return removed
 
 
