@@ -43,6 +43,10 @@ for m in MESHES:
     if bs: bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     ns = a.get_editor_property("nanite_settings")   # 포워드 렌더링에선 나니트가 대체 메시(단순화)로만 보임 → 지형만 나니트
     ns.enabled = (m == "SM_Terrain"); a.set_editor_property("nanite_settings", ns)
+    try:   # UV 32비트(기본 16비트는 큰 UV 를 뭉갬 → 재질 깨짐. glb.py UV 고침과 짝)
+        SMS = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        b_ = SMS.get_lod_build_settings(a, 0); b_.set_editor_property("use_full_precision_u_vs", True); SMS.set_lod_build_settings(a, 0, b_)
+    except Exception as e: log("full precision UV 실패", m, e)
     EAL.save_loaded_asset(a)
     bb = a.get_bounding_box()
     log("mesh", m, "bounds min", bb.min, "max", bb.max)

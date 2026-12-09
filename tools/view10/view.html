@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// v10 경치 미리보기(헤드리스 크로미움 + three.js). render.js 가 띄움. 좌표: 설계 (x 동, y 북, z 위) → three (x, z, -y).
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const Q = new URLSearchParams(location.search);
+const W = +Q.get('w') || 1920, H = +Q.get('h') || 1080;
+const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+R.setSize(W, H); R.setPixelRatio(1);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+R.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(60, W / H, 0.3, 6000);
+const g2t = (x, y, z) => new THREE.Vector3(x, z, -y);
+// 하늘: 큰 구 안쪽 그라데이션(맑음 때때로 비: 비 갠 흐린 하늘)
+const skyU = {top: {value: new THREE.Color(Q.get('skytop') || '#8aa0b4')}, mid: {value: new THREE.Color(Q.get('skymid') || '#d3d9da')}, bot: {value: new THREE.Color('#d3d9da')}};
+const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  vertexShader: 'varying vec3 p; void main(){p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 p; void main(){float h=p.y; vec3 c = h>0.? mix(mid,top,smoothstep(0.,.5,h)) : bot; gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'}));
+S.add(sky);
+S.fog = new THREE.Fog(Q.get('fogc') || '#c6ced2', 30, +(Q.get('fogfar') || 2200));   // 공기 원근: 300 m 13 %, 1 km 45 %
+const hemi = new THREE.HemisphereLight('#dfe6ea', '#6d6355', 1.25); S.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1dc', 2.2); S.add(sun); S.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
+const sc = sun.shadow.camera; sc.left = -170; sc.right = 170; sc.top = 170; sc.bottom = -170; sc.near = 10; sc.far = 900;
+function setSun(az, el, cx, cy) {   // az: 북=0 시계, el: 고도(도)
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const d = g2t(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e));
+  const c = g2t(cx, cy, 10); sun.target.position.copy(c); sun.position.copy(c.clone().addScaledVector(d, 400));
+}
+setSun(200, 38, 185, 120);
+const ROOF = {H_roof_kawara_a:'#3b4048', H_roof_kawara_b:'#585c62', H_roof_metal_brown:'#5b3b2e', H_roof_metal_blue:'#33506b',
+  H_roof_slate_a:'#34373b', H_roof_slate_b:'#4a423c', H_roof_tin:'#7a4433'};
+// 재질 계획 미리보기(?mats=1): tools/ue/mat_plan.json 의 칸별 목표색 + 대역 무늬(mat_tex.py, 실제 크기만 맞춘 흉내).
+// 무늬는 평균 0.5(선형)로 저장돼 있어 색 × 2 를 곱하면 평균 = 목표색. glb UV 1 = 2 m(glb.UV_TILE) → 반복 = 2 / 한 장 크기.
+let PLAN = null, FAMM = {}; const TEX = {}; let texPending = 0;
+const TL = new THREE.TextureLoader();
+function famTex(fam) {
+  if (!TEX[fam]) { texPending++; const t = TL.load('/mats/' + fam + '.png', () => texPending--, undefined, () => texPending--); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8; const r = 2 / ((FAMM[fam] || {}).m || 2); t.repeat.set(r, r); TEX[fam] = t; }
+  return TEX[fam];
+}
+function worldProj(m, tm) {   // 땅: 픽셀마다 가장 센 법선 축으로 월드 투영(언리얼 M_Surface 의 WorldProj 와 같음)
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vWP; varying vec3 vWN;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying vec3 vWP; varying vec3 vWN;\nvoid main() {')
+      .replace('#include <map_fragment>', 'vec3 an = abs(vWN); vec2 wu = an.y >= max(an.x, an.z) ? vWP.xz : (an.x > an.z ? vWP.zy : vWP.xy);\n diffuseColor *= texture2D(map, wu / ' + tm.toFixed(2) + ');');
+  };
+}
+function applyPlan(o) {
+  const m = o.material, nm = (m.name || '').replace(/^R_/, ''), e = PLAN && PLAN.slots[nm];
+  if (!e) return;
+  const c = new THREE.Color(e.col);          // sRGB 문자열 → 선형
+  if (e.fam && FAMM[e.fam]) { m.map = famTex(e.fam); c.multiplyScalar(2); if (e.world) worldProj(m, FAMM[e.fam].m); }
+  m.color.copy(c); m.roughness = e.rough; if (!/glass/i.test(nm)) m.metalness = 0; m.needsUpdate = true;
+}
+const L = new GLTFLoader();
+const files = (Q.get('glb') || '').split(',').filter(Boolean);
+let loaded = 0;
+const planReady = Q.get('mats') ? Promise.all([fetch('/plan/mat_plan.json').then(r => r.json()), fetch('/mats/fam.json').then(r => r.json())])
+  .then(([p, f]) => { PLAN = p; FAMM = f; }).catch(e => console.log('ERR plan ' + e)) : Promise.resolve();
+await planReady;
+for (const f of files) L.load(f, g => {
+  g.scene.traverse(o => { if (o.isMesh) {
+    const m = o.material; const nm = (m.name || ''); m.side = THREE.DoubleSide;
+    o.castShadow = !/^(T_|sky|bg_|BG_)/.test(nm) && !nm.startsWith('BG');
+    o.receiveShadow = true;
+    if (/glass/i.test(nm)) { m.roughness = 0.15; m.metalness = 0.3; }
+    if (!PLAN && Q.get('roofs') !== '0' && ROOF[nm]) m.color.set(ROOF[nm]);
+    if (/^BG/.test(nm)) { o.castShadow = false; }
+    if (/^BG_range/.test(nm)) { m.fog = false; m.color.set('#000'); m.emissive.set(nm.endsWith('1') ? '#9eabb3' : '#b4bfc5'); o.receiveShadow = false; }  // 먼 능선: 안개 대신 미리 푸르게(빛 안 받음)
+    if (/^LEAF|^BG_forest|^BG_tree/.test(nm)) { m.flatShading = false; }
+    if (PLAN) applyPlan(o);
+  }});
+  S.add(g.scene); loaded++;
+}, undefined, e => { console.log('ERR ' + f + ' ' + e); loaded++; });
+let need = files.length;
+if (Q.get('props')) { need++;   // 길 소품(PR 6 배치표): 같은 glb 는 한 번만 받아 복제
+  fetch('/props/props_v10.json').then(r => r.json()).then(J => {
+    const pl = J.place.filter(p => p.scene === 'street'); const by = {};
+    for (const p of pl) (by[p.prop] = by[p.prop] || []).push(p);
+    const kinds = Object.keys(by); need += kinds.length; loaded++;
+    for (const k of kinds) L.load('/props/SM_P_' + k + '.glb', g => {
+      g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material.side = THREE.DoubleSide; } });
+      for (const p of by[k]) { const c = g.scene.clone(); c.position.copy(g2t(...p.xyz_m)); c.rotation.y = -p.yaw_ue * Math.PI / 180; S.add(c); }
+      loaded++;
+    }, undefined, e => { console.log('ERR prop ' + k); loaded++; });
+  }).catch(e => { console.log('ERR props ' + e); loaded++; });
+}
+window.ready = () => loaded >= need && texPending === 0;
+window.shot = (s) => {
+  cam.fov = s.fov || 60; cam.aspect = W / H; cam.updateProjectionMatrix();
+  cam.position.copy(g2t(...s.eye)); cam.up.set(0, 1, 0); cam.lookAt(g2t(...s.at));
+  if (s.sun) setSun(s.sun[0], s.sun[1], s.eye[0] * .5 + s.at[0] * .5, s.eye[1] * .5 + s.at[1] * .5);
+  else setSun(200, 38, (s.eye[0] + s.at[0]) / 2, (s.eye[1] + s.at[1]) / 2);
+  if (s.fog) S.fog.far = s.fog;
+  R.render(S, cam); return true;
+};
+</script></body></html>
