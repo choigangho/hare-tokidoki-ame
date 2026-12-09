@@ -412,7 +412,9 @@ def build_all():
     walls = []                           # 골목 가장자리 석축·담은 grade.retaining 이 땅 높이 차로 만듦(옛 make_walls 대신)
     # 路地 가림 담이 다른 길(골목·샛길) 띠로 나오면 그만큼 잘라 냄(검수 2026-12-09: wall_blocks_path 9건)
     _fz = [dict(fz, pts=[list(p) for p in fz["pts"]], path=fz["roji"]) for fz in Z.ROJI_FENCES]
-    _fz, _, _ = grade.openings(_fz, PATHS, [], lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + it["h"], edge=-0.15)   # 담은 길 띠 0.15 m 밖에서 멈춤(필지 경계)
+    # 路地 자기 산길이 담을 가로지르는 자리도 자름(石垣 표시 때문에 '기어오름'으로 남던 것 — 걷기 검사 2026-12-09)
+    _rp = [dict(P_, how="", hows=[]) if P_["id"].startswith("ROJI") else P_ for P_ in PATHS]
+    _fz, _, _ = grade.openings(_fz, _rp, [], lambda it, k, u: it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u + it["h"], edge=-0.15)   # 담은 길 띠 0.15 m 밖에서 멈춤(필지 경계)
     Z.ROJI_FENCES[:] = [fz for fz in _fz if grade._len2(fz["pts"]) >= 0.8]
     for fz in Z.ROJI_FENCES:
         walls.append(dict(lane=fz["roji"], kind=fz["kind"], pts=[RP(p) for p in fz["pts"]], h=fz["h"],
@@ -498,6 +500,7 @@ if __name__ == "__main__":
     print("under cover", c["under_cover"])
     I = c["informal"]
     print("INFORMAL cand", I["candidates"], "picked", I["picked"], "kept", I["kept"], "hideouts", I["hideouts"], "roofs", I["roof_walkable"])
+    print("INF clear", I.get("house_clear"))
     print("  dropped(highway)", I["dropped_highway"])
     print("  ROJI kept", I["roji_kept"], "of", len(I["roji_gaps"]))
     for g in I["roji_gaps"]: print("    ", g["id"], g["lane"], g["x"], g["status"], "숨김(아래에서)", g.get("hidden"), "(위에서)", g.get("hidden_from_top"))
