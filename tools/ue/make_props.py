@@ -33,6 +33,68 @@ def prop(name, scenes, fab=None, why="", note=""):
 rng = np.random.default_rng(7)
 
 # ===================================================================== 공용 조각
+def vinyl_umbrella(p, open_=True, tape=False):
+    """일본 편의점 투명 비닐우산(65 cm 살 8개, 흰 J 손잡이·흰 테두리·흰 露先, 상표 없음). 손잡이 끝 z=0, 세움, 길이 약 0.9 m."""
+    L = 0.86
+    cv = p.mat("P_vinyl", "#e8f0f2", rough=0.12, alpha=0.28, double=True)
+    rib = p.mat("P_rib_steel", "#c9cccf", rough=0.35, metal=0.3)
+    wh = p.mat("P_handle_white", "#efece4", rough=0.45)
+    # 손잡이: 곧은 자루 + 아래 J 고리
+    p.seg(wh, (0, 0, 0.06), (0, 0, 0.21), 0.0135, n=10)
+    pts = [(-0.042 + 0.042 * math.cos(a), 0, 0.06 - 0.042 * math.sin(a)) for a in np.linspace(0, math.pi, 9)]
+    for a, b in zip(pts, pts[1:]): p.seg(wh, a, b, 0.0115, n=8)
+    p.cyl(wh, -0.084, 0, 0.055, 0.065, 0.012, n=8)
+    if tape: p.cyl(p.mat("P_tape_yellowed", "#d4bf78", rough=0.6), 0, 0, 0.1, 0.16, 0.0148, n=10)
+    p.seg(rib, (0, 0, 0.21), (0, 0, L), 0.0055, n=8)
+    top = L - 0.02
+    if open_:
+        prof = [(0.012, 0.0), (0.12, -0.025), (0.24, -0.07), (0.34, -0.125), (0.42, -0.185), (0.48, -0.25)]
+        m = len(prof); ang = [math.radians(22.5 + 45 * k) for k in range(9)]
+        rim = []
+        for k in range(8):                                                     # 살 사이 판: 평평하게 당겨지고 가장자리만 살짝 들림(스캘럽)
+            V, UV, F = [], [], []; nu = 6
+            for i, (r, z) in enumerate(prof):
+                for j in range(nu + 1):
+                    u = j / nu; a0_, a1_ = ang[k], ang[k + 1]
+                    P0 = np.array([r * math.cos(a0_), r * math.sin(a0_)]); P1 = np.array([r * math.cos(a1_), r * math.sin(a1_)])
+                    q = P0 + (P1 - P0) * u; lift = 0.022 * math.sin(math.pi * u) * (i / (m - 1)) ** 2
+                    V.append((q[0], q[1], top + z + lift)); UV.append((u, i / (m - 1)))
+            for i in range(m - 1):
+                for j in range(nu):
+                    a_, b_ = i * (nu + 1) + j, i * (nu + 1) + j + 1; c_, d_ = a_ + nu + 1, b_ + nu + 1
+                    F += [a_, c_, d_, a_, d_, b_]
+            p.add(cv, V, F, UV, smooth=True)
+            rim += [V[(m - 1) * (nu + 1) + j] for j in range(nu + 1)]
+        for a_, b_ in zip(rim, rim[1:]):
+            if np.linalg.norm(np.subtract(a_, b_)) > 1e-6: p.seg(wh, a_, b_, 0.0028, n=4, caps=False)   # 흰 테두리(縁)
+        for k in range(8):
+            a = ang[k]; R3 = [(r * math.cos(a), r * math.sin(a), top + z) for r, z in prof]
+            for a_, b_ in zip(R3, R3[1:]): p.seg(rib, a_, b_, 0.0022, n=4, caps=False)
+            e = np.array(R3[-1]); dv = e - np.array(R3[-2]); dv /= np.linalg.norm(dv)
+            p.seg(wh, e - dv * 0.005, e + dv * 0.018, 0.004, n=6)                             # 露先(흰 살 끝)
+            p.seg(rib, (0, 0, top - 0.3), (0.24 * math.cos(a) * 0.95, 0.24 * math.sin(a) * 0.95, top - 0.072), 0.0018, n=4, caps=False)  # 살 받침
+        p.cyl(wh, 0, 0, top - 0.33, top - 0.29, 0.012, n=10)                                   # ろくろ(밀어 올린 자리)
+        p.cyl(wh, 0, 0, top - 0.005, top + 0.022, 0.015, n=10)                                 # 위 덮개
+        p.cyl(wh, 0, 0, top + 0.022, top + 0.06, 0.0055, n=8)                                  # 石突
+    else:
+        fold = p.mat("P_vinyl_folded", "#dde6e8", rough=0.18, alpha=0.5, double=True)
+        lv = [(0.25, 0.026), (0.29, 0.04), (0.42, 0.043), (0.56, 0.038), (0.68, 0.03), (top - 0.05, 0.016), (top, 0.0065)]
+
+        def star(r_):                                                          # 살 8개 사이로 접힌 주름(16점 별 모양)
+            return [((r_ if q % 2 == 0 else r_ * 0.62) * math.cos(math.radians(22.5 * q + 11.25)),
+                     (r_ if q % 2 == 0 else r_ * 0.62) * math.sin(math.radians(22.5 * q + 11.25))) for q in range(16)]
+        for (z0, r0), (z1, r1) in zip(lv, lv[1:]):
+            loft(p, fold, star(r0), star(r1), z0, z1, caps=(False, False), tile=0.1)
+        for k in range(8):                                                     # 아래로 모인 露先
+            a = math.radians(22.5 + 45 * k)
+            p.seg(wh, (0.02 * math.cos(a), 0.02 * math.sin(a), 0.262), (0.018 * math.cos(a), 0.018 * math.sin(a), 0.24), 0.0035, n=5)
+        p.cyl(wh, 0, 0, 0.215, 0.245, 0.012, n=10)                                             # ろくろ(내린 자리)
+        band = p.mat("P_strap", "#f0f2f2", rough=0.55)
+        p.lathe(band, [(0.0445, 0.5), (0.0445, 0.522)], n=16, cap0=False, cap1=False)          # 흰 여밈 띠(벨크로)
+        p.box(band, 0.042, 0.05, -0.008, 0.008, 0.49, 0.53)
+        p.cyl(wh, 0, 0, top - 0.005, top + 0.022, 0.012, n=10); p.cyl(wh, 0, 0, top + 0.022, top + 0.06, 0.0055, n=8)
+
+
 def umbrella(p, kind="vinyl", open_=True, tape=False):
     """우산(손잡이 끝 z=0, 세움). vinyl = 투명 비닐(흰 손잡이), black = 검정 장우산."""
     if kind == "vinyl":
@@ -180,12 +242,19 @@ def _(p):
         p.cbox(st, x, 0, 0, 0.04, 0.4, 0.42); p.cbox(st, x, 0.21, 0.42, 0.04, 0.03, 0.4)
 
 
-@prop("umbrella_vinyl_open", ["c5_09", "c2_09"], why="투명 비닐우산(펼침). c5_09 육교 위에 펼쳐 둔 것.")
-def _(p): umbrella(p, "vinyl", True)
+@prop("umbrella_vinyl_open", ["c5_09", "c2_09"], why="투명 비닐우산(펼침, 편의점식 65 cm 살 8개, 흰 테두리·露先). 손잡이 끝 원점. 손에 들 땐 자루(0.13 m)를 쥠.")
+def _(p): vinyl_umbrella(p, True)
 
 
 @prop("umbrella_vinyl_closed", ["c2_09", "c7_02"], why="투명 비닐우산(접힘). 정류장 의자에 두고 간 것, 끝 장 실험대에 기대 세움(손잡이 누런 테이프).")
-def _(p): umbrella(p, "vinyl", False, tape=True)
+def _(p): vinyl_umbrella(p, False, tape=True)
+
+
+@prop("umbrella_vinyl_lean", ["c7_02", "title"], why="접은 투명 비닐우산을 기대 세운 모양(石突 = 원점·바닥, 손잡이가 로컬 -y 쪽으로 20.6° 기울어 높이 0.8 m 모서리에 닿음). 끝 장·엔딩 뒤 시작 화면 지학실 실험대.")
+def _(p):
+    with p.at(pitch=20.6):
+        with p.at(0, 0, 0.92, pitch=180):
+            with p.at(yaw=-90): vinyl_umbrella(p, False, tape=True)                # J 고리가 실험대 쪽(-y)으로 걸리게
 
 
 @prop("umbrella_black_open", ["c6_01", "c6_02", "c6_10"], why="검정 장우산(6장 내내).")
@@ -1643,7 +1712,7 @@ ROOMS = {
                           ("logbook_club", 0.4, 2.95, 0.72, -90, "창가 책상 위 일지"),
                           ("specimen_cabinet", 2.2, -3.5, 0, 180, "복도 벽 암석 표본장"), ("globe", 2.2, -3.5, 1.84, 180, "표본장 위"),
                           ("prep_door", -4.5, -2.6, 0, 90, "준비실(암실) 문"), ("sign_darkroom_door", -4.465, -2.6, 1.58, 90, "문 고리에 거는 「暗室」 판(c2_02)"),
-                          ("umbrella_vinyl_closed", -0.75, 2.25, 0, 0, "끝 장(c7_02)만: 실험대 모서리에 기대 세움(언리얼에서 10~15° 기울임)"),
+                          ("umbrella_vinyl_lean", -0.75, 2.5, 0, 0, "끝 장(c7_02)·엔딩 뒤 시작 화면: 창 쪽 실험대 모서리(상판 끝 y 2.2, 높이 0.8)에 손잡이를 걸쳐 기대 세움"),
                           ("fluorescent_light", -2.5, -1.5, 3.0, 0, ""), ("fluorescent_light", 0.0, -1.5, 3.0, 0, ""), ("fluorescent_light", 2.5, -1.5, 3.0, 0, ""),
                           ("fluorescent_light", -2.5, 1.5, 3.0, 0, ""), ("fluorescent_light", 0.0, 1.5, 3.0, 0, ""), ("fluorescent_light", 2.5, 1.5, 3.0, 0, "")]),
     "junbi": dict(name="준비실 = 암실(写真部)", node="特3F 地学室 옆", size=[3.6, 4.5, 3.0],
