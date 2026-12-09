@@ -21,6 +21,10 @@ for n in NAMES:
     if bs: bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     if n != "SM_Terrain":   # 포워드 렌더링에선 나니트가 안 그려지고 단순화된 대체 메시가 보임 → 집 창 등이 사라짐
         ns = mesh.get_editor_property("nanite_settings"); ns.enabled = False; mesh.set_editor_property("nanite_settings", ns)
+    try:   # UV 32비트로(기본 16비트는 큰 UV 를 25 cm 칸으로 뭉갬 — glb.py 가 UV 를 0 근처로 옮겼지만 관·땅처럼 큰 덩어리 대비)
+        SMS = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        bs_ = SMS.get_lod_build_settings(mesh, 0); bs_.set_editor_property("use_full_precision_u_vs", True); SMS.set_lod_build_settings(mesh, 0, bs_)
+    except Exception as e: print("full precision UV 설정 실패", n, e)
     EAL.save_loaded_asset(mesh)
     if n not in acts:
         a = eas.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0)); a.set_actor_label(n); a.set_folder_path("Blockout")
