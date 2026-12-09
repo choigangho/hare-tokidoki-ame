@@ -62,7 +62,10 @@ def slim_mesh(m):
     else:
         if DRY: say(f"mesh {name} lods {m.get_num_lods()} -> min LOD 1"); return
         if m.get_num_lods() > 1:
-            ml = m.get_editor_property("min_lod"); ml.default = 1; m.set_editor_property("min_lod", ml)
+            try:        # 5.9 엔 StaticMesh.min_lod 속성이 파이썬에 안 열려 있음 → 없으면 건너뜀(LOD 그대로)
+                ml = m.get_editor_property("min_lod"); ml.default = 1; m.set_editor_property("min_lod", ml)
+            except Exception:
+                say(f"mesh {name} lods {m.get_num_lods()} (min LOD 못 바꿈, 그대로)"); return
         say(f"mesh {name} lods {m.get_num_lods()} min LOD 1")
     return True
 

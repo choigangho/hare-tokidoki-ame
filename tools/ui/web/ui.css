@@ -1,0 +1,30 @@
+/* 게임 안 화면 시안 공통. 1920×1080 기준 px(언리얼 Slate 도 1080p 기준 DPI 스케일로 같은 숫자). */
+body { width: 1920px; height: 1080px; position: relative; background: #111 center/cover no-repeat; }
+.layer { position: absolute; inset: 0; }
+.dim { background: rgba(18, 22, 26, .55); }
+.blurdim { backdrop-filter: blur(6px) saturate(.75); background: rgba(20, 24, 28, .3); }   /* 배경이 더 보이게(2026-12-09) */
+.sans { font-family: var(--sans); }
+.muted { opacity: .62; }
+.track { letter-spacing: .28em; }
+.white { color: #F3F1EC; }
+.shadow { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 18px rgba(0,0,0,.35); }
+
+/* 메뉴 줄 */
+.menu { position: absolute; display: flex; flex-direction: column; gap: 22px; font-family: var(--serif); font-size: 30px; letter-spacing: .08em; }
+.menu .it { position: relative; padding-left: 38px; opacity: .72; }
+.menu .it.on { opacity: 1; }
+.menu .it.on::before { content: ''; position: absolute; left: 0; top: 50%; width: 22px; height: 2px; background: var(--amber); }
+.menu .it.off { opacity: .32; }
+.hint { position: absolute; font-family: var(--sans); font-size: 17px; letter-spacing: .06em; opacity: .7; display: flex; gap: 26px; align-items: center; }
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; margin-right: 8px;
+       border: 1.5px solid currentColor; border-radius: 6px; font-family: var(--sans); font-size: 15px; font-weight: 500; opacity: .95; }
+
+/* 자막 */
+.sub { position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; color: #F5F3EE; }
+.sub .who { font-family: var(--sans); font-size: 18px; letter-spacing: .2em; color: #C9D3D8; margin-bottom: 10px; }
+.sub .line { display: inline-block; font-family: var(--serif); font-size: 34px; line-height: 1.5; letter-spacing: .02em; padding: 6px 22px;
+             text-shadow: 0 1px 2px rgba(0,0,0,.7), 0 0 20px rgba(0,0,0,.45); }
+.sub.box .line { background: rgba(14,16,18,.55); border-radius: 4px; text-shadow: none; }
+
+/* 필름 가장자리 글자(지어낸 표시, 상표 없음) */
+.edge { font-family: var(--sans); font-weight: 500; color: var(--amber); letter-spacing: .12em; }

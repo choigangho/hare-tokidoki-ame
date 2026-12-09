@@ -59,6 +59,114 @@ def _proj_s(pts, p):
         s0 += L
     return best[1]
 
+CLR = 0.45        # 비공식 길 가운데 선 ↔ 집 벽 최소 거리(걷기 검사 2026-12-09: 몸 0.19~0.3 + 기초·물받이 0.15)
+CLR_MIN = 0.32    # 두 집 사이 틈이 이보다 좁으면(틈 < 0.64 m) 옆걸음으로도 못 지나감 → 보고
+
+
+def _poly_near(p, P):
+    """점 p 에서 다각형 P 둘레의 가장 가까운 점, 부호 있는 거리(안 = 음수)."""
+    best = (1e9, None)
+    for k in range(len(P)):
+        a, b = P[k], P[(k + 1) % len(P)]; ab = b - a; t = np.clip(((p - a) @ ab) / (ab @ ab + 1e-12), 0, 1); q = a + ab * t
+        d = float(np.hypot(*(p - q)))
+        if d < best[0]: best = (d, q)
+    inside = Path(P).contains_point(tuple(p))
+    return (-best[0] if inside else best[0]), best[1]
+
+
+def clear_houses(paths, BUILD):
+    """비공식 길(1 m 격자에서 찾은 선)이 집 벽에 0.1 m 로 붙어 지나가던 것을 벽에서 CLR 만큼 띄움.
+    두 집 사이 틈이면 틈 가운데로. 끝점(공식 길 위 항구)은 집 안이 아니면 그대로."""
+    polys = [(b["id"], np.asarray(b["poly"], float)) for b in BUILD]
+    boxes = [(bid, P, P.min(0) - 2, P.max(0) + 2) for bid, P in polys]
+    tight = []
+    for inf in paths:
+        host = inf.get("host") if inf.get("purpose") == "roof" else None
+        pts = [np.asarray(p, float) for p in inf["pts"]]
+        dense = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            n = max(1, int(math.dist(a[:2], b[:2]) / 0.4))
+            dense += [a + (b - a) * t / n for t in range(1, n + 1)]
+        out = []; worst = 9.0
+        last = len(dense) - 1
+        for k, p in enumerate(dense):
+            xy = p[:2].copy()
+            if host is not None and k == last: out.append(p); continue
+            for _ in range(6):
+                near = []
+                for bid, P, lo, hi in boxes:
+                    if bid == host or not (lo[0] <= xy[0] <= hi[0] and lo[1] <= xy[1] <= hi[1]): continue
+                    d, q = _poly_near(xy, P)
+                    if d < CLR: near.append((d, q, bid))
+                if not near: break
+                near.sort(key=lambda t: t[0])
+                d, q, bid = near[0]
+                v = xy - q; L = float(np.hypot(*v))
+                nrm = (v / L if L > 1e-6 else np.zeros(2)) * (1 if d >= 0 else -1)
+                if L < 1e-6:   # 정확히 벽 위: 다각형 가운데 반대쪽으로
+                    P = dict((i, P) for i, P in polys)[bid]; c = P.mean(0); nrm = (xy - c) / (np.hypot(*(xy - c)) + 1e-9)
+                other = [t for t in near[1:] if t[2] != bid]
+                if other:   # 두 집 사이: 두 벽의 가운데
+                    d2, q2, _ = other[0]
+                    xy = (q + q2) / 2; worst = min(worst, float(np.hypot(*(q - q2))) / 2); break
+                xy = q + nrm * CLR
+            if (k == 0 or k == last) and host is None:
+                inb = any(Path(P).contains_point(tuple(p[:2])) for _, P in polys)
+                if not inb: xy = p[:2]
+            out.append(np.array([xy[0], xy[1], p[2]]))
+        def ok_line(a, b):
+            n = max(1, int(math.dist(a[:2], b[:2]) / 0.1))
+            for t in range(n + 1):
+                x = a[:2] + (b[:2] - a[:2]) * t / n
+                for bid, P, lo, hi in boxes:
+                    if bid == host or not (lo[0] <= x[0] <= hi[0] and lo[1] <= x[1] <= hi[1]): continue
+                    if _poly_near(x, P)[0] < min(CLR, worst) - 0.06: return False
+            return True
+        def push(xy):
+            for _ in range(6):
+                near = []
+                for bid, P, lo, hi in boxes:
+                    if bid == host or not (lo[0] <= xy[0] <= hi[0] and lo[1] <= xy[1] <= hi[1]): continue
+                    d, q = _poly_near(xy, P)
+                    if d < CLR: near.append((d, q, bid))
+                if not near: return xy
+                near.sort(key=lambda t: t[0]); d, q, bid = near[0]
+                if len(near) > 1 and near[1][2] != bid: return (q + near[1][1]) / 2
+                v = xy - q; L = float(np.hypot(*v))
+                if L < 1e-6: return xy
+                xy = q + v / L * (1 if d >= 0 else -1) * CLR
+            return xy
+        # 모퉁이 돌기: 두 점 사이 선이 집 모서리를 자르면 가운데 점을 밀어 넣음
+        for _ in range(5):
+            new = [out[0]]; ch = False
+            for a, b in zip(out, out[1:]):
+                if not ok_line(a, b) and math.dist(a[:2], b[:2]) > 0.1:
+                    m = (a + b) / 2; m[:2] = push(m[:2].copy()); new.append(m); ch = True
+                new.append(b)
+            out = new
+            if not ch: break
+        # 다시 줄이기(벽 거리 지키며)
+        simp = [out[0]]; i = 0
+        while i < len(out) - 1:
+            j = len(out) - 1
+            while j > i + 1 and not (ok_line(out[i], out[j]) and _flat(out, i, j)): j -= 1
+            simp.append(out[j]); i = j
+        inf["pts"] = [tuple(round(float(v), 2) for v in p) for p in simp]
+        if worst < CLR: inf["min_clear"] = round(worst, 2)
+        if worst < CLR_MIN: tight.append((inf["id"], round(worst * 2, 2)))
+    return dict(dist=CLR, too_tight=tight)
+
+
+def _flat(out, i, j):
+    """i~j 를 한 줄로 줄여도 높이(오르기·뛰어내리기 자리)가 0.3 m 넘게 안 바뀌나 + 0.3 m 넘게 안 벗어나나."""
+    a, b = out[i], out[j]; L = max(math.dist(a[:2], b[:2]), 1e-6)
+    for k in range(i + 1, j):
+        p = out[k]; t = np.clip(((p[:2] - a[:2]) @ (b[:2] - a[:2])) / (L * L), 0, 1)
+        if abs(p[2] - (a[2] + (b[2] - a[2]) * t)) > 0.3: return False
+        if np.hypot(*(p[:2] - (a[:2] + (b[:2] - a[:2]) * t))) > 0.3: return False
+    return True
+
+
 def run(Wm, Z):
     GX, GY, gx, gy = Wm.GX, Wm.GY, Wm.gx, Wm.gy
     H_, W_ = GX.shape
@@ -66,13 +174,29 @@ def run(Wm, Z):
     # 빈 땅은 매끈한 비탈이 아니라 석축으로 쌓은 단(段). 단 높이는 곳마다 다름: 보통 1.5 m(손 짚고 오름), 군데군데 2.4 m(못 오름 → 뛰어내리기만).
     STEPH = np.where(np.sin(GX / 11.0 + GY / 7.0) > 0.55, 2.4, 1.5)
     ground = np.round(ground0 / STEPH) * STEPH
+    PG = getattr(Wm, "PREG", None)
+    if PG is not None:                      # 조성 미리보기: 단(pad)·길 칸은 실제 조성 높이
+        gk = PG.sample(GX, GY, PG.kind); gz = PG.sample(GX, GY)
+        ground = np.where(gk >= 2, gz, ground)
 
     # ---- 1. 건물: 4 부분칸으로 막힘 정도 / 낮은 지붕(걸을 수 있음)
     roof_ok = {}
     for b in Wm.BUILD:
         if b["src"] != "LOT" or b["floors"] > 2: continue
         zmax = max(Wm.ground(*p) for p in b["poly"])
-        if b["top"] <= zmax + 1.6: roof_ok[b["id"]] = b["top"]
+        if PG is not None:
+            # 지붕에 오를 수 있나 = 집 둘레 0.6~2.5 m 안 단·길(걸을 수 있는 조성면) 중 가장 높은 곳에서 1.6 m 안
+            # (비탈 아래 집 지붕이 위 골목 높이와 비슷해지는 감천마을 꼴)
+            from matplotlib.path import Path as _P
+            import grade as _g
+            Pin, Pout = _P(_g._expand(b["poly"], 0.6)), _P(_g._expand(b["poly"], 2.5))
+            P0 = np.asarray(b["poly"], float); lo, hi = P0.min(0) - 2.6, P0.max(0) + 2.6
+            m = (PG.GX >= lo[0]) & (PG.GX <= hi[0]) & (PG.GY >= lo[1]) & (PG.GY <= hi[1])
+            js, is_ = np.nonzero(m)
+            pts = np.c_[PG.GX[js, is_], PG.GY[js, is_]]
+            ring = Pout.contains_points(pts) & ~Pin.contains_points(pts) & (PG.kind[js, is_] >= 2) & ~PG.bmask[js, is_]
+            if ring.any(): zmax = max(zmax, float(PG.H[js, is_][ring].max()))
+        if b["top"] <= zmax + 1.9: roof_ok[b["id"]] = b["top"]          # 손 짚고 오를 수 있는 높이(CLIMB_UP)
     nblk = np.zeros(GX.shape, int); fx = np.zeros(GX.shape); fy = np.zeros(GX.shape)
     roofz = np.full(GX.shape, np.nan)
     for ox, oy in ((-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)):
@@ -188,8 +312,10 @@ def run(Wm, Z):
             cells = cells[::-1]
             if len(cells) < 4: continue
             cands.append(dict(src=src, dst=dst, cost=cost, offi=o, cells=cells))
+    roof_cands = sum(1 for c in cands if any(onroof[j, i] for j, i in c["cells"]))
     # 오르는 쪽과 내려가는 쪽 둘 다 같은 길이면 하나로(가역성은 아래에서)
-    cands.sort(key=lambda c: (-(c["offi"] - c["cost"]), c["cost"], c["src"]))
+    # 지붕 타기는 이 동네(비탈 골목)의 얼굴이라 먼저(절약 거리 +14 m 로 셈)
+    cands.sort(key=lambda c: (-(c["offi"] - c["cost"] + (14.0 if any(onroof[j, i] for j, i in c["cells"]) else 0.0)), c["cost"], c["src"]))
 
     # ---- 5. 고르기: 서로 겹치지 않게, 같은 (길, 길) 쌍은 하나
     # ---- 4b. 路地奥の山道 (zone.ROJI: 손설계) — 입구에서 꺾인 뒤가 안 보이는지 검사
@@ -352,6 +478,32 @@ def run(Wm, Z):
                  area_m2=h["area"], on_b=None, offi=None, saves=None, share=0.0)
         hides.append(d)
 
+    # ---- 5c. 지붕 위 자리(屋根の上): 골목에서 손 짚고 오를 수 있는 낮은 지붕(roof_ok) → 짧은 막다른 길(지붕 = 보상 자리)
+    #   감천마을처럼 위 골목 높이에 아래 집 지붕이 붙은 곳. 지름길이 못 된 지붕도 '올라가 보는 곳'으로 씀.
+    ROOF_RW = ["지붕 위 물건 말리는 대(物干し台) — 바다 쪽 지붕들이 내려다보임", "기와 사이 고양이 일광욕 자리", "실외기 위 작은 화분 정원",
+               "지붕 위 TV 안테나 옆 — 기차가 보이는 자리", "옥상 물탱크 그늘", "함석지붕 위 떨어진 배드민턴 공"]
+    roofs_used = []
+    bpoly = {b["id"]: b for b in Wm.BUILD}
+    for bid, top in sorted(roof_ok.items()):
+        b = bpoly[bid]; P0 = np.asarray(b["poly"], float); c = P0.mean(0)
+        if any(math.dist(c, r) < 14 for r in roofs_used): continue
+        best = None
+        for (j, i), (e, s_, pz) in port.items():
+            if e is None: continue
+            p = (gx[i], gy[j]); d = min(Z.seg_dist(p, P0[k], P0[(k + 1) % len(P0)]) for k in range(len(P0)))
+            if d > 2.2 or not (-0.3 <= top - pz <= CLIMB_UP): continue
+            if best is None or d < best[0]: best = (d, (j, i), e, s_, pz)
+        if best is None: continue
+        d, (j, i), e, s_, pz = best
+        k = len(roofs_used); rw = ROOF_RW[k % len(ROOF_RW)]
+        a3 = (float(gx[i]), float(gy[j]), float(pz)); b3 = (float(c[0]), float(c[1]), float(top))
+        hides.append(dict(id=f"ROOF{k:02d}", src="INF", kind="informal", name="지붕 위 자리 → " + rw, w=0.8, clear=None, pts=[a3, b3], host=bid,
+                          how="屋根伝い", hows=["屋根伝い"], spot=None, a=f"ROOF{k:02d}:a", b=f"ROOF{k:02d}:b", oneway=False,
+                          on_a=[e, round(float(s_), 1)], on_b=None, cost=round(math.dist(a3, b3) + 2.5 * abs(top - pz), 1), offi=None, saves=None,
+                          purpose="roof", reward=rw, share=0.0, cue=CUE["屋根伝い"], min_gap=False, climb=round(top - pz, 2)))
+        roofs_used.append(c)
+        if len(roofs_used) >= 8: break
+
     # ---- 6. 탐험가 그래프: 공식 + 비공식. 한 비공식 길이 너무 많이 쓰이면 뺌(고속도로 방지)
     G0 = copy.deepcopy(Z.G)
     def build_graph(sel):
@@ -407,6 +559,7 @@ def run(Wm, Z):
         old = inf["id"]; new = f"INF{k:02d}"; ren[old] = new
         inf["id"] = new; inf["a"] = f"{new}:a"; inf["b"] = f"{new}:b"
     sel = sel + hides
+    clr_stats = clear_houses(sel, Wm.BUILD)
     nodes = {}
     for inf in sel:
         nodes[inf["a"]] = list(inf["pts"][0]); nodes[inf["b"]] = list(inf["pts"][-1])
@@ -415,5 +568,5 @@ def run(Wm, Z):
         if g.get("trail") and g["trail"] not in kept_roji: g["status"] = "막다른 틈(보상 자리) — 산길이 고속도로가 돼서 뺌"; g.pop("trail")
     stats = dict(roji_gaps=roji_gaps, roji_kept=len(kept_roji), candidates=len(cands), picked=len(chosen), kept=len(sel) - len(hides), hideouts=len(hides), dropped_highway=[(ren.get(a, a), s) for a, s, _ in dropped],
                  explorer_share_top=[(ren.get(e, e), round(v, 1)) for e, v in top], explorer_pairs=npair, explorer_detour=det,
-                 roof_walkable=len(roof_ok))
+                 roof_walkable=len(roof_ok), roof_cands=roof_cands, house_clear=clr_stats)
     return sel, nodes, stats
