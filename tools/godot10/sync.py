@@ -107,7 +107,7 @@ def doors():
 def extras():
     """다른 가지(PR 6 소품·PR 15 실내·간판)가 ue/Asagiri/Import 에 둔 것이 있으면 가져옴."""
     for f in ("interiors_out.json", "props_v10.json"):
-        for p in (os.path.join(IMP, f), os.path.join(ROOT, "tools/ue", f), os.path.join(ROOT, "docs/design/v10", f)):
+        for p in (os.path.join(IMP, f), os.path.join(ROOT, "assets/props_v10", f), os.path.join(ROOT, "tools/ue", f), os.path.join(ROOT, "docs/design/v10", f)):
             if os.path.exists(p): copy(p, os.path.join(DATA, f)); break
     sp = os.path.join(IMP, "signs_plan.json")
     if os.path.exists(sp):

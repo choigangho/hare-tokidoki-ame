@@ -66,7 +66,7 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
   손으로 돌리면(workflow_dispatch) 윈도우·맥 빈 판도 만듦(데이터 없는 판, 내보내기 설정 검사용).
 - **스팀**: GodotSteam 으로 업적·클라우드 저장(`user://` 저장 슬롯). 스팀덱 = 게임패드 입력 + 1280×800 화면 + 화질 0.
 - **번역**: 대사·화면 글씨를 `game10/i18n/strings.csv`(keys, ko, ja, en)로 — UI 스레드가 키 규칙(`UI_TITLE_CONTINUE`, `STORY_C2_S14`)을 정함.
-- **에셋 출처·라이선스 표**: `docs/LICENSES.md` 로 모음(Fab/퀵셀, Kenney CC0, OGA CC BY 3.0 = 크레딧 필요, Freesound CC0, 글꼴 OFL).
+- **에셋 출처·라이선스 표**: `docs/release/CREDITS_v10.md`(이미 있음)에 이어 씀(Fab/퀵셀, Kenney CC0, OGA CC BY 3.0 = 크레딧 필요, Freesound CC0, 글꼴 OFL).
   소리 출처는 `assets/audio/raw_v10/CREDITS.md`.
 - **같은 자리 측정**: 4절 `--tour` 를 큰 묶음마다(5분 이내).
 
