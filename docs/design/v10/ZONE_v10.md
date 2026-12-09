@@ -17,7 +17,10 @@ python3 world.py ../../docs/design/v10/world_v10.json   # 3D 검사 + 빈 땅 �
 python3 draw_zone.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/zone_v10.png ../../docs/design/v10/spots_v10.png
 python3 draw_finish.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/finish_v10.png ../../docs/design/v10/roji_v10.png
 python3 school_elev.py
+python3 draw_grade.py ../../docs/design/v10/world_v10.json ../../docs/design/v10/grade_v10.png   # 조성(단·옹벽) 그림
 ```
+
+> 2026-12-09: 지형에 능선·골짜기가 들어가고 조성 단계(`grade.py`)가 생김 → 집 수·路地 수 등 아래 숫자 일부가 바뀜. 최신 숫자는 `TERRAIN_FIT_v10.md` 0-1절과 `world_v10.json` 의 `checks`.
 
 - `zone.py` = 손으로 정한 설계(길 `LN`, 잇는 것 `CN`, 스팟 3D 길 `XP`, 특별 건물 `BLD`, 스팟 `SPOTS`, 메인 동선 `MAIN_WAY`, 막다른 길 `ENDS`) + 집 배치.
 - `world.py` = 평평한 목록으로 펴기(paths / buildings / walls / fills / nodes / edges) + 3D 검사.
@@ -34,7 +37,7 @@ python3 school_elev.py
 | **SB 防空壕の家** | 서쪽 비탈 | 메인 | 석축 철문 → 防空壕 → 갈림방(가지굴 끝 天文部·写真部 옛 창고) → 흙 속 계단 → +22 · **空き家 지하 뚜껑문 ↔ 防空壕** · 空き家 관통 → 뒤뜰 텃밭 돌계단 → +26 · 工事中 옆 무너진 석축 기어오르기 |
 | **SA 銭湯裏** | 개울가 서쪽 | 옆길 | 개울길 · **朝霧湯: 포렴 → 番台 → 보일러실 → 뒷계단 → 擁壁 위 +6 뒷골목** · ガード下 굴 → 흙 속 계단 → +12 · S8 계단 · 비상 사다리로 개울길 |
 | **SC 参道下の隧道** | 참배 돌계단 중간 | 옆길 | 돌계단 · **参道茶屋: +17 문 → 계단 → 2F → 옆문으로 돌계단 중간에 나옴** · 茶屋 계단참에서 내려가 **돌계단 밑 아치 굴** → 흙 속 계단 → +22 · 茶屋와 돌계단 사이 석축 틈 기어오르기 |
-| **SD 写真館裏の下宿** | 旧街道 남쪽 | 옆길 | 旧街道 · 돌계단 · **下宿屋: 旧街道 1F → 2F 뒷문 = +6 골목** · 1F 창고 뚜껑문 → 지하 → **학교 보일러실** · 펜스 틈 → 보건실 창 넘어 학교 안 |
+| **SD 写真館裏の下宿** | 旧街道 남쪽 | 옆길 | 旧街道 · 돌계단 · **下宿屋: 旧街道 1F → 2F 뒷문 = +6 골목** · 1F 창고 뚜껑문 → 지하 → **학교 보일러실** · 펜스 틈 → 보일러실 반지하 창 넘어 학교 안 |
 
 ## 2. 메인 동선(버티컬 슬라이스) 526 m
 

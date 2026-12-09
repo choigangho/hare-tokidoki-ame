@@ -1,9 +1,0 @@
-# 언리얼 생성물 — tools/ue/ 스크립트로 다시 만듦
-Asagiri/Binaries/
-Asagiri/Intermediate/
-Asagiri/Saved/
-Asagiri/DerivedDataCache/
-Asagiri/Content/*
-!Asagiri/Content/Python/
-Asagiri/Import/
-Asagiri/.vscode/

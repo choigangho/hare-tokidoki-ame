@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
+<style>body{background-image:url(../_bg/game_2026.png)}
+.book{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-1.2deg);width:1240px;height:820px;display:flex;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.pg{flex:1;background:#EDE7D8;position:relative;padding:78px 70px 60px 86px;
+    background-image:repeating-linear-gradient(0deg,transparent 0 47px,rgba(70,90,110,.18) 47px 48px);background-position:0 40px}
+.pg.l{border-right:1px solid rgba(0,0,0,.12);box-shadow:inset -24px 0 30px -20px rgba(0,0,0,.25)}
+.pg.r{box-shadow:inset 24px 0 30px -20px rgba(0,0,0,.25)}
+.pg::before{content:'';position:absolute;left:62px;top:0;bottom:0;width:1px;background:rgba(170,80,70,.28)}
+.hw{font-family:var(--hand);font-size:37px;line-height:48px;color:#2C3440}
+.hw .n{color:#7A6C5A;margin-right:14px}
+.done{opacity:.55;position:relative}.done .n{position:relative}.done .n::after{content:"";position:absolute;left:-12px;right:-14px;top:2px;bottom:4px;background:url(../_bg/redcircle.svg) center/100% 100% no-repeat}
+.cur{position:relative}
+.cur::after{content:'';position:absolute;left:-34px;top:24px;width:20px;height:3px;background:#E0503C;transform:rotate(-4deg)}
+.sk{position:absolute;left:70px;top:90px;width:380px;height:223px;border:1.6px solid rgba(70,66,60,.55);transform:rotate(-1.2deg)}
+.sk img{width:100%;height:100%;filter:invert(1) brightness(.35) contrast(1.4);opacity:.75;mix-blend-mode:multiply}
+.skn{position:absolute;left:72px;top:326px;font-family:var(--hand);font-size:34px;color:#3A3530;transform:rotate(-1.2deg)}
+</style></head><body>
+<div class="layer blurdim"></div>
+<!-- 노트(Tab): 시오리의 촬영 노트. 손글씨 = 나눔손글씨 펜(일본어판은 Klee One). 찍은 칸 번호에 빨간 동그라미, 칸마다 연필 구도 스케치(파인더 겹침과 같은 그림 — 필름은 현상 전이라 사진 없음) -->
+<div class="book">
+  <div class="pg l"><div class="hw">
+    <div class="done"><span class="n">9.</span>7/3 비. 지학실 창. 왔네.</div>
+    <div class="done"><span class="n">10.</span>7/3 비. 구름다리. 뛰지 말 것</div>
+    <div class="done"><span class="n">11.</span>7/3 비. 대숲 계단, 우산 하나</div>
+    <div class="cur"><span class="n">12.</span>7/3 비. 돌계단 아래.</div>
+    <div style="padding-left:52px">위 말고 아래.</div>
+    <div style="opacity:.0">.</div>
+  </div></div>
+  <div class="pg r"><div class="hw" style="opacity:.0">.</div>
+    <div class="sk"><img src="../_bg/overlay_24.png"></div><div class="skn">12.</div>
+  </div>
+</div>
+<div class="hint white" style="left:50%;transform:translateX(-50%);bottom:40px"><span><span class="key">A</span><span class="key">D</span>넘기기</span><span><span class="key">Tab</span>닫기</span></div>
+</body></html>

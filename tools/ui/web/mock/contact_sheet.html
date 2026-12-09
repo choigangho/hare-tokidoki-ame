@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
+<style>body{background:#151719}
+.strip{position:absolute;left:150px;right:150px;height:206px;background:#0B0C0D;display:flex;align-items:center;gap:22px;padding:0 30px}
+.strip::before,.strip::after{content:'';position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,transparent 0 14px,#2B2E31 14px 30px,transparent 30px 44px)}
+.strip::before{top:10px}.strip::after{bottom:10px}
+.fr{width:222px;height:148px;background:url(../_bg/game_2026.png) center/cover;position:relative;flex:none}
+.fr.blank{background:#1A1C1E}
+.fr.sel{outline:3px solid var(--amber);outline-offset:6px}
+.fr .no{position:absolute;left:4px;bottom:-30px;font-size:15px}
+</style></head><body>
+<!-- 필름 보기: 현상한 컷을 필름 띠로. 아직 안 찍은 칸은 빈 검은 칸. 띠 번호는 지어낸 표시 -->
+<div class="sans track" style="position:absolute;left:150px;top:110px;color:#ECE8DF;font-size:17px;opacity:.6">필름 · 3장 비 그치기 전에</div>
+<div class="strip" style="top:220px">
+  <div class="fr" style="background-position:10% 50%"><span class="edge no">▸ 9</span></div>
+  <div class="fr" style="background-position:30% 40%"><span class="edge no">10</span></div>
+  <div class="fr" style="background-position:50% 60%"><span class="edge no">11</span></div>
+  <div class="fr sel" style="background-position:70% 50%"><span class="edge no">12</span></div>
+  <div class="fr blank"><span class="edge no">13</span></div>
+  <div class="fr blank"><span class="edge no">14</span></div>
+</div>
+<div style="position:absolute;left:150px;top:560px;width:900px;color:#ECE8DF">
+  <div class="edge" style="font-size:18px">12</div>
+  <div style="font-size:34px;margin-top:16px;letter-spacing:.04em">돌계단 아래</div>
+  <div class="sans" style="font-size:19px;margin-top:22px;line-height:1.8;opacity:.68">세키네 — 위를 보라는 줄 알았는데, 시오리는 계단 밑 물웅덩이를 찍었다.</div>
+</div>
+<div class="hint" style="left:150px;bottom:64px;color:#ECE8DF"><span><span class="key">←</span><span class="key">→</span>넘기기</span><span><span class="key">Esc</span>닫기</span></div>
+</body></html>

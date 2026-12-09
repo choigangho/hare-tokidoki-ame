@@ -1,13 +1,21 @@
 """손으로 쓰는 glb(glTF 바이너리) — make_meshes.py·make_houses.py 공용.
 
-설계 좌표(x 동, y 북, z 위, m) → glTF (x, z, -y). 정점 법선은 면 법선 평균, UV 는 월드 기준 상자 투영(UV_TILE m 한 장).
+설계 좌표(x 동, y 북, z 위, m) → glTF (x, z, -y). 정점 법선은 면 법선 평균.
+
+UV(2026-12-09 고침 — 재질이 늘어나고 깨지던 원인 두 가지):
+1) 언리얼은 정적 메시 UV 를 기본으로 16비트(반정밀도)로 저장함(Use Full Precision UVs 꺼짐). 예전 UV 는 월드 좌표 ÷ 2 m 라
+   마을 끝에서 140 넘게 커져 0.125 칸(= 25 cm)으로 뭉개짐 → 벽·집 삼각형의 3분의 1이 선으로 쪼그라들어 텍스처가 줄무늬·얼룩으로 깨짐.
+   → 붙어 있는 정점 덩어리마다 정수만큼 빼서 UV 를 0 근처로(타일 재질은 정수만큼 옮겨도 모양이 같음).
+2) 월드 기준 상자 투영은 집이 비스듬하면 판자·기와 줄이 벽·처마와 안 맞고, 45° 근처 벽은 1.4배 늘어남.
+   → 면 맞춤 투영(uv="aligned", 기본): 가로 = 면 안의 수평 방향(벽 따라·처마 따라), 세로 = 면 안의 위쪽(벽은 높이, 지붕은 경사 따라).
+   거의 평평한 면(기울기 10° 미만)은 예전처럼 (x, y). 땅(SM_Terrain)처럼 매끈한 격자는 uv="world"(예전 방식)로.
 """
 import os, json, struct
 import numpy as np
 
 # ------------------------------------------------------------------ glb 쓰기
 class Mesh:
-    def __init__(s): s.parts = {}          # 재질 이름 -> (verts list, idx list)
+    def __init__(s, uv="aligned"): s.parts = {}; s.uv = uv   # 재질 이름 -> (verts list, idx list)
     def tri(s, mat, a, b, c):
         v, i = s.parts.setdefault(mat, ([], []))
         n = len(v); v.extend([a, b, c]); i.extend([n, n + 1, n + 2])
@@ -18,7 +26,42 @@ class Mesh:
         n = len(v); v.extend(map(tuple, V)); i.extend((np.asarray(I) + n).ravel().tolist())
 
 COL = {}
-UV_TILE = 2.0                          # 메가스캔 표면 한 장 ≈ 2 m
+UV_TILE = 2.0                          # 메가스캔 표면 한 장 ≈ 2 m(재질마다 실제 크기는 언리얼 재질의 Tiling 으로 맞춤)
+FLAT = 0.985                           # 법선 z 가 이보다 크면(기울기 10° 미만) 평평한 면 → (x, y)
+
+
+def uv_of(P, nd, mode="aligned", shared=None):
+    """정점 위치 P(설계, m)·법선 nd → UV(타일 UV_TILE m 한 장). shared = 여러 삼각형이 나눠 쓰는 정점(매끈한 격자)
+    → 정점마다 방향이 달라 면 맞춤 투영을 하면 한 삼각형 안에서 UV 가 뒤틀림 → 그 정점은 예전 월드 투영."""
+    ax, ay, az = np.abs(nd).T
+    W = np.where((az >= 0.6)[:, None], P[:, [0, 1]], np.where((ax > ay)[:, None], P[:, [1, 2]], P[:, [0, 2]]))
+    W = W * np.array([1.0, -1.0]) / UV_TILE
+    if mode == "world": return W                          # 예전: 월드 기준 상자 투영
+    h = np.hypot(nd[:, 0], nd[:, 1])
+    t = np.stack([-nd[:, 1], nd[:, 0], np.zeros(len(nd))], 1) / np.maximum(h, 1e-9)[:, None]   # 면 안 수평 방향
+    b = np.cross(nd, t)                                                                       # 면 안 위쪽(벽 = z, 지붕 = 경사)
+    b *= np.where(b[:, 2:3] < 0, -1, 1)
+    u = (P * t).sum(1); v = (P * b).sum(1)
+    flat = az >= FLAT
+    UV = np.where(flat[:, None], P[:, [0, 1]], np.stack([u, v], 1)) * np.array([1.0, -1.0]) / UV_TILE
+    return UV if shared is None else np.where(shared[:, None], W, UV)
+
+
+def uv_recenter(UV, idx):
+    """붙어 있는 정점 덩어리마다 UV 를 정수만큼 옮겨 0 근처로(언리얼 16비트 UV 정밀도 지키기). 타일 재질 모양은 그대로."""
+    n = len(UV); lab = np.arange(n)
+    T = idx.reshape(-1, 3)
+    for _ in range(200):                                  # 최솟값 이웃 퍼뜨리기 + 포인터 점프
+        m = lab[T].min(1)
+        new = lab.copy()
+        for k in range(3): np.minimum.at(new, T[:, k], m)
+        new = new[new]
+        if np.array_equal(new, lab): break
+        lab = new
+    _, comp = np.unique(lab, return_inverse=True)
+    cnt = np.bincount(comp)
+    off = np.stack([np.bincount(comp, UV[:, 0]), np.bincount(comp, UV[:, 1])], 1) / cnt[:, None]
+    return UV - np.floor(off)[comp]
 def write_glb(path, mesh, colors):
     bufs, views, accs, prims, mats = [], [], [], [], []
     off = 0
@@ -42,10 +85,9 @@ def write_glb(path, mesh, colors):
         N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
         # 월드 기준 상자 투영 UV(타일 UV_TILE m 한 장): 위를 보면 (x, y), 벽은 (가로 방향, z)
         nd = np.stack([N[:, 0], -N[:, 2], N[:, 1]], 1)                     # glTF 법선 → 설계 좌표
-        ax, ay, az = np.abs(nd).T
-        UV = np.where((az >= 0.6)[:, None], P[:, [0, 1]],
-                      np.where((ax > ay)[:, None], P[:, [1, 2]], P[:, [0, 2]]))
-        UV = (UV * np.array([1.0, -1.0]) / UV_TILE).astype(np.float32)
+        shared = np.bincount(idx, minlength=len(P)) > 1                       # grid() 로 넣은 매끈한 면(관·곡면)
+        UV = uv_of(P.astype(np.float64), nd, getattr(mesh, "uv", "aligned"), shared)
+        UV = uv_recenter(UV, idx).astype(np.float32)
         vp = add(G.tobytes(), 34962); vn = add(N.astype(np.float32).tobytes(), 34962); vt = add(UV.tobytes(), 34962); vi = add(idx.tobytes(), 34963)
         accs.append(dict(bufferView=vp, componentType=5126, count=len(G), type="VEC3", min=G.min(0).tolist(), max=G.max(0).tolist()))
         accs.append(dict(bufferView=vn, componentType=5126, count=len(G), type="VEC3"))
