@@ -45,6 +45,10 @@
     "niwaki_maki":  {"folder": "_Garden/Niwaki_Maki", "type": "tree", "max_tri": 20000, "cull": 15000, "shadow": true, "collide": true, "r": 0.8, "fallback": "boxwood"},
     "kaki":         {"folder": "_Garden/Kaki", "type": "tree", "max_tri": 20000, "cull": 15000, "shadow": true, "collide": true, "r": 1.2, "fallback": "elder"},
     "tsubaki":      {"folder": "_Garden/Tsubaki", "type": "tree", "max_tri": 20000, "cull": 15000, "shadow": true, "collide": true, "r": 0.8, "fallback": "hydrangea"},
-    "hinoki":       {"folder": "_Trees/Japanese_Cypress", "type": "tree", "max_tri": 30000, "cull": 20000, "shadow": true, "collide": true, "r": 1.5, "fallback": "elder"}
+    "hinoki":       {"folder": "_Trees/Japanese_Cypress", "type": "tree", "max_tri": 30000, "cull": 20000, "shadow": true, "collide": true, "r": 1.5, "fallback": "elder"},
+    "pot_clay":     {"folder": "Clay_Pot", "type": "prop", "cull": 4000, "shadow": true, "sink": 0, "r": 0.12, "fallback": "pot"},
+    "pot_metal":    {"folder": "Metal_Pot", "type": "prop", "cull": 5000, "shadow": true, "collide": true, "sink": 0, "r": 0.25, "fallback": "pot"},
+    "crate_metal":  {"folder": "Industrial_Junkyard_Crate_Metal", "type": "prop", "cull": 8000, "shadow": true, "collide": true, "sink": 0, "r": 0.6, "fallback": "tank"},
+    "moss_mound":   {"folder": "Mossy_Mounds", "type": "rock", "cull": 0, "shadow": true, "sink": 4, "r": 0.7, "fallback": "rock_moss"}
   }
 }

@@ -116,6 +116,23 @@
 
 **→ 직접 만듦(2026-12-09, `tools/ue/drain_geo.py`)**: U자 본체 벽 윗면 + 콘크리트 뚜껑(0.5 m, 손잡이 홈, 10장마다 그레이팅) / 전부 그레이팅(막대 4 cm 간격, 밑 어두운 물길) / 계단 옆 열린 홈(디딤판을 0.31 m 줄여 자리 냄) / 집수정 테+그레이팅. 뚜껑 1,980장·홈 232 m·집수정 35곳, SM_Walls 삼각형 +6.7만(24.5만 → 31.2만). 재질 칸은 있던 W_ditch_lid·W_grating·W_ditch_open·W_weep 만 씀(맥 새 dress 필요 없음). 그림 `drains_v10.jpg`.
 
+### 2-5. 소품·식물(흩뿌리기) 더 찾은 퀵셀 (2026-12-09)
+
+`FAB_ASSETS_v10.md` 1~4·9절에 이미 있는 것(고사리 4·풀 6·담쟁이·수국·회양목·이끼 바위·우편함·의자 등 45종)은 빼고 새로 찾은 것만.
+★ = `fab_kits.json` 에 이미 넣음(폴더가 없으면 fallback 종류로 대신 깔림 → 받으면 바로 바뀜).
+
+| 자리 | 퀵셀 | 크기 | 메모 |
+|---|---|---|---|
+| ★ 현관 앞 화분 무리 | [Clay Pot](https://www.fab.com/listings/8546a7d9-c529-4052-9b68-0a8e392aaaf5)(`pot_clay`) | 0.1×0.1×0.08 m | 작은 토분, 1.4~2.2배로 키워 씀 |
+| ★ 현관 앞·뒤꼍 | [Metal Pot](https://www.fab.com/listings/703d6b2b-786b-4716-81ab-545b797fc1a7)(`pot_metal`) | 0.37×0.44×0.34 m | 함석 대야·통 느낌 |
+| ★ 뒤꼍·空き地 | [Industrial Junkyard Crate Metal](https://www.fab.com/ko/listings/3e83258c-676f-48b0-860c-10f16e917684)(`crate_metal`) | 0.89×1.23×0.76 m | 쇠 상자(창고 뒤) |
+| ★ 참도 숲·개울가 | Mossy Mounds([Fab](https://fab.com/listings/c519643b-c8d3-4d77-b05d-2bcc7ef4c064), `moss_mound`) | 1.22×1.36×0.34 m | 이끼 둔덕 |
+| 화분 | [Concrete Pot](https://www.fab.com/listings/a697cb94-d712-4712-8891-ad5a997fe663) · [Cactus Pot](https://www.fab.com/listings/6179e2b8-8712-441c-ba65-59ccd01abdbe) | 0.11 m · 0.35 m | 창턱·계단 단 위(작아서 흩뿌리기보다 손 배치) |
+| 신사 방울 | [Japanese Bell](https://www.fab.com/listings/fea26452-e449-4b05-992d-d511caabd212) | 0.12×0.15 m | 本殿 앞 鈴(줄은 직접) |
+| 땅 바닥 풀 | [Clover](https://www.fab.com/listings/85f9bb9b-e583-4e5c-9cfa-347b74ea73ca)(1.5 m 스캔) · [Mossy Grass](https://www.fab.com/listings/5852414d-455f-4c73-ac58-5c571769fd12) · Assorted Plants([A](https://fab.com/listings/3d20eff5-25e3-4a1a-972e-3c17566fc4a5) [B](https://fab.com/listings/020c18af-a7e2-4af9-a386-b2e15ce217ff)) | — | 3D 인지 재질인지 런처에서 확인. 재질이면 빈터·참도 가 땅 재질 섞기(맥 dress) |
+| 바닥 데칼 | [Wooden Trash](https://www.fab.com/listings/a87a8106-61d1-4f47-b68a-7f550f148b95) | 0.5 m 스캔 | 空き地·뒷골목 나뭇조각 |
+| 큰 풀·대나무 | Megaplants Giant Bamboo · Common Dandelion · Rowan Tree | — | Megaplants(PVE·나니트) → 9-2절처럼 `megatree.py` 그림 카드 굽기. **대나무 숲(뒷산·신사 뒤)** 이 1순위 |
+
 ## 3. 유료 Fab 보충 후보 — 사용자가 고름
 
 가격은 Fab 페이지가 그림처럼 늦게 띄워 클라우드에서 못 읽음 → 런처에서 확인(KitBash3D 만 자기 사이트 값). 유료 라이선스는 Fab 표준(게임 안 사용 OK, 에셋 재배포 금지).
