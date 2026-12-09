@@ -791,6 +791,11 @@
      "sec": 3.2
     },
     {
+     "t": "hands",
+     "act": "take",
+     "wait": true
+    },
+    {
      "t": "say",
      "who": "",
      "text": "[ 마지막 개방일 안내 엽서(3월 9일(일) 10~16시) ]",
@@ -1102,6 +1107,11 @@
      "obj": "방공호, 상자"
     },
     {
+     "t": "hands",
+     "act": "key_turn",
+     "wait": true
+    },
+    {
      "t": "door",
      "tag": "sb_iron",
      "open": true
@@ -1131,10 +1141,32 @@
      "sec": 3.51
     },
     {
+     "t": "hands",
+     "act": "open_box",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "act": "take",
+     "wait": true
+    },
+    {
+     "t": "say",
+     "who": "",
+     "text": "[ 사진부 카메라(시오리가 쓰던 낡은 필름 카메라, 비어 있음) — 6장부터 플레이어 카메라 ]",
+     "sec": 5.01
+    },
+    {
      "t": "say",
      "who": "",
      "text": "[ 현상 안 한 필름 한 통(36컷, 끝까지 감김) ]",
      "sec": 2.94
+    },
+    {
+     "t": "say",
+     "who": "",
+     "text": "[ 포장도 안 뜯은 새 필름 한 통(5장 8/30 霧屋 외상분) — 6장에서 카메라에 넣음 ]",
+     "sec": 4.92
     },
     {
      "t": "say",
@@ -3110,6 +3142,11 @@
      "sec": 2.24
     },
     {
+     "t": "hands",
+     "act": "take",
+     "wait": false
+    },
+    {
      "t": "act",
      "id": "shiori",
      "anim": "raise_hand",
@@ -3149,6 +3186,17 @@
      "obj": "일지 6/17~6/20"
     },
     {
+     "t": "hands",
+     "pose": "notebook",
+     "sec": 0,
+     "wait": false
+    },
+    {
+     "t": "hands",
+     "act": "flip",
+     "wait": true
+    },
+    {
      "t": "say",
      "who": "일지",
      "text": "6/17 맑음. 부장 안 옴.",
@@ -3161,6 +3209,11 @@
      "sec": 7.25
     },
     {
+     "t": "hands",
+     "act": "flip",
+     "wait": true
+    },
+    {
      "t": "say",
      "who": "일지",
      "text": "6/19 흐림. 부장 안 옴.",
@@ -3171,6 +3224,17 @@
      "who": "일지",
      "text": "6/20 비. 부장 옴. 동네 나감. 7컷.",
      "sec": 3.84
+    },
+    {
+     "t": "hands",
+     "act": "label",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "pose": "none",
+     "sec": 0,
+     "wait": false
     },
     {
      "t": "say",
@@ -9819,6 +9883,11 @@
      "sec": 4.28
     },
     {
+     "t": "hands",
+     "act": "take",
+     "wait": true
+    },
+    {
      "t": "say",
      "who": "",
      "text": "[ 지학실 방학 열쇠 ]",
@@ -14242,6 +14311,11 @@
     },
     {
      "t": "hands",
+     "act": "take",
+     "wait": true
+    },
+    {
+     "t": "hands",
      "pose": "umbrella",
      "sec": 0,
      "wait": false
@@ -14297,7 +14371,7 @@
      ],
      "r": 550,
      "obj": "2번 — 맨홀(2번)",
-     "note": "2. 같은 맨홀, 휴대폰",
+     "note": "2. 같은 맨홀",
      "tol": 16
     },
     {
@@ -14439,7 +14513,7 @@
     },
     {
      "t": "hands",
-     "pose": "phone_low",
+     "pose": "camera_low",
      "sec": 3,
      "wait": true
     },
@@ -14760,7 +14834,7 @@
     },
     {
      "t": "hands",
-     "pose": "phone_low",
+     "pose": "camera_low",
      "sec": 2,
      "wait": true
     },
@@ -15118,6 +15192,21 @@
      "wait": false
     },
     {
+     "t": "hands",
+     "act": "place",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "act": "place",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "act": "place",
+     "wait": true
+    },
+    {
      "t": "wait",
      "sec": 5.0
     },
@@ -15157,6 +15246,11 @@
      "sec": 3.0
     },
     {
+     "t": "hands",
+     "act": "place",
+     "wait": true
+    },
+    {
      "t": "door",
      "tag": "junbishitsu",
      "open": true
@@ -15186,6 +15280,21 @@
      "r": 400,
      "prompt": "E  암실",
      "obj": "암실"
+    },
+    {
+     "t": "hands",
+     "act": "faucet",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "act": "pour",
+     "wait": true
+    },
+    {
+     "t": "hands",
+     "act": "tank_invert",
+     "wait": true
     },
     {
      "t": "say",
@@ -15292,6 +15401,11 @@
     {
      "t": "wait",
      "sec": 2.0
+    },
+    {
+     "t": "hands",
+     "act": "clip_print",
+     "wait": true
     },
     {
      "t": "fx",
