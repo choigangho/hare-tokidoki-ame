@@ -443,6 +443,17 @@ def build_house(m, b, stats, design):
         front.panel(m, "H_lamp", lc - 0.08, lc + 0.08, door_z + 1.85, door_z + 2.1, 0.0, 0.12)
         front.panel(m, "H_plate", lc - 0.1, lc + 0.1, door_z + 1.35, door_z + 1.5, 0.0, 0.025)
         front.panel(m, "H_frame", lc - 0.04, lc + 0.04, door_z + 1.15, door_z + 1.25, 0.0, 0.03)
+    # 土台水切り(기초 위 금속 띠) + 床下換気口(기초 환기구, 2.7 m 마다) — 눈높이에서 보이는 집 밑동
+    for k in range(4):
+        if buried[k]: continue
+        W_ = walls[k]
+        W_.panel(m, "H_sill", -0.03, W_.L + 0.03, zf - 0.005, zf + 0.03, 0.0, 0.05)
+        if small or zf - z0 < 0.3: continue
+        nv = int(W_.L // 2.7)
+        for j in range(nv):
+            vc = (j + 0.5) * W_.L / nv
+            if k == door_wi and abs(vc - door_c) < door_w / 2 + 0.5: continue
+            W_.panel(m, "H_grille", vc - 0.15, vc + 0.15, zf - 0.24, zf - 0.12, 0.03, 0.042)
     walls_front = walls[0]
     front = walls_front
 

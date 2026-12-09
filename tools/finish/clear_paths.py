@@ -24,7 +24,7 @@ import kit
 
 WJ = os.path.join(ROOT, "docs/design/v10/world_v10.json")
 DATA = os.path.join(ROOT, "game10/data")
-WALK = {"lane", "stair", "sando", "shortcut", "bridge", "shop"}
+WALK = {"lane", "stair", "sando", "shortcut", "bridge", "shop", "tunnel", "ustair"}   # 굴·지하 계단도(굴 안으로 들어온 옹벽 돌 — X4 출구)
 STAIRY = {"stair", "sando"}
 CELL = 0.1
 LO, HI, LO_STAIR = 0.12, 1.95, 0.30
