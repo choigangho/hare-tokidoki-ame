@@ -39,7 +39,7 @@ public:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float Dt, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** 자세 이름: none, umbrella, bag_head, camera, phone, phone_low, notebook, lantern, wrist_held, rub_wrist,
+	/** 자세 이름: none, umbrella, bag_head, camera, camera_low, phone, phone_low, notebook, lantern, wrist_held, rub_wrist,
 	 *  palm_wall, palm_wall_stop, hold_fingers, pocket, key, card, cans. Sec > 0 이면 그만큼 뒤 none 으로. */
 	bool SetPose(FName Pose, float Sec = 0.f);
 	FName GetPose() const { return Target; }

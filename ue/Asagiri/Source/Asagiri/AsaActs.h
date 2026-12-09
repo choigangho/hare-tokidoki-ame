@@ -7,6 +7,7 @@ class AAsaFigure;
 class UAsaActing;
 class UAsaHands;
 class UAsaBody;
+class UAsaPace;
 
 /**
  * 감독(AAsaDirector)과 동작 부품을 잇는 얇은 층. 감독 파일은 거의 안 건드리게:
@@ -23,6 +24,7 @@ class UAsaBody;
  *   {"t":"hands","pose":"umbrella","sec":0,"sleeve":"coat"}             1인칭 손
  *   {"t":"body","do":"sit","at":[x,y,z],"face":[x,y,z],"eye":78}        앉기(stand·slip·nod·cap·stop_near·free·posture)
  *   {"t":"door","tag":"kiri_back","open":true,"locked":false}           문
+ *   {"t":"body","do":"pace_echo","hold":4,"fade":3}                    2036 같은 길 걸음 묶음을 지금 바로(보통은 자리로 저절로)
  */
 namespace AsaActs
 {
@@ -33,4 +35,5 @@ namespace AsaActs
 	UAsaActing* Acting(AAsaFigure* F);
 	UAsaHands* Hands(UWorld* W);
 	UAsaBody* Body(UWorld* W);
+	UAsaPace* Pace(UWorld* W);
 }

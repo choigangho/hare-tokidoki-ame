@@ -13,7 +13,7 @@ namespace
 	enum : uint32
 	{
 		H_UMB = 1 << 0, H_BAG = 1 << 1, H_CAM = 1 << 2, H_PHONE = 1 << 3, H_NOTE = 1 << 4, H_LANTERN = 1 << 5,
-		H_KEY = 1 << 6, H_CARD = 1 << 7, H_PENCIL = 1 << 8, H_CANS = 1 << 9, H_HER_WRIST = 1 << 10, H_HER_FINGERS = 1 << 11,
+		H_KEY = 1 << 6, H_CARD = 1 << 7, H_PENCIL = 1 << 8, H_CANS = 1 << 9, H_HER_WRIST = 1 << 10, H_HER_FINGERS = 1 << 11, H_CAM_LOW = 1 << 12,
 	};
 	const FLinearColor Skin(0.86f, 0.69f, 0.58f), HerSkin(0.88f, 0.72f, 0.62f), Shirt(0.9f, 0.9f, 0.88f), Coat(0.11f, 0.11f, 0.13f);
 
@@ -30,6 +30,7 @@ namespace
 		Add(TEXT("umbrella"), Off, A(FVector(32, 12, -13), FRotator(35, -10, 0)), H_UMB);                                   // 2036 검정 우산(6장 내내)
 		Add(TEXT("bag_head"), A(FVector(26, -18, 17), FRotator(70, 15, 0)), A(FVector(26, 18, 17), FRotator(70, -15, 0)), H_BAG);   // c3_03 가방을 머리에
 		Add(TEXT("camera"), A(FVector(26, -9, -13), FRotator(20, 25, 0)), A(FVector(26, 9, -13), FRotator(20, -25, 0)), H_CAM);     // 찍기 전 내려 든 필름 카메라
+		Add(TEXT("camera_low"), A(FVector(26, -9, -31), FRotator(5, 25, 0)), A(FVector(26, 9, -31), FRotator(5, -25, 0)), H_CAM_LOW);   // c6_05 가슴 아래로 내려 찍기·c6_12 들었다 내림(2036 도 필름 카메라)
 		Add(TEXT("phone"), Off, A(FVector(30, 6, -17), FRotator(25, -15, 0)), H_PHONE);
 		Add(TEXT("phone_low"), Off, A(FVector(28, 9, -30), FRotator(10, -10, 0)), H_PHONE);                                   // c6_05·c6_12 휴대폰을 가슴 아래로
 		Add(TEXT("notebook"), A(FVector(28, -12, -17), FRotator(25, 20, 0)), A(FVector(28, 12, -17), FRotator(25, -20, 0)), H_NOTE);
@@ -115,6 +116,11 @@ void UAsaHands::Build()
 		Mk(C, TEXT("Cube"), FVector(30, 0, -8), FVector(7, 14, 8.5f), FLinearColor(0.06f, 0.06f, 0.06f));
 		Mk(C, TEXT("Cylinder"), FVector(35, 0, -8), FVector(5, 5, 4), FLinearColor(0.12f, 0.12f, 0.12f), FRotator(90, 0, 0));
 		Mk(C, TEXT("Cube"), FVector(30, 0, -3.3f), FVector(5, 12.6f, 1), FLinearColor(0.65f, 0.65f, 0.63f));          // 윗판 은색
+	}
+	{
+		USceneComponent* C = Prop(H_CAM_LOW, RigR);                                                                    // 같은 카메라를 가슴 아래에
+		Mk(C, TEXT("Cube"), FVector(29, 0, -27), FVector(7, 14, 8.5f), FLinearColor(0.06f, 0.06f, 0.06f), FRotator(-25, 0, 0));
+		Mk(C, TEXT("Cylinder"), FVector(33, 0, -25), FVector(5, 5, 4), FLinearColor(0.12f, 0.12f, 0.12f), FRotator(65, 0, 0));
 	}
 	{
 		USceneComponent* P = Prop(H_PHONE, RigR);
