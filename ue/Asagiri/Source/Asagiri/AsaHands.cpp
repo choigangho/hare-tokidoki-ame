@@ -293,7 +293,7 @@ FName UAsaHands::AutoPose()
 	FName Want = Target;
 	if (bAutoPoses)
 	{
-		if (!Dir.IsValid()) for (TActorIterator<AAsaDirector> It(GetWorld()); It; ++It) { Dir = *It; break; }
+		if (!Dir.IsValid()) { TActorIterator<AAsaDirector> It(GetWorld()); if (It) Dir = *It; }
 		if (AAsaDirector* D = Dir.Get(); D && Target != TEXT("umbrella"))   // 2036 우산 든 동안엔 우산을 안 놓음(화면 글만)
 		{
 			if (D->bNotebookOpen) Want = TEXT("notebook");                         // 노트 화면이 떠 있는 동안 손에 노트
