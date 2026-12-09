@@ -1,0 +1,102 @@
+name: godot
+# PR·main 마다: Godot 4.7.2 로 가져오기 + GDScript 오류 검사 + 데이터 만들어 장마다 잠깐 돌려 보기(헤드리스, 자동 진행).
+# 손으로 돌리거나(export 켬) v* 태그를 달면 윈도우·맥 판도 만들어 artifact 로 올림(퀵셀 재질 없음 = 단색, 소리 일부 없음).
+on:
+  pull_request:
+    paths: ["game10/**", "project.godot", "tools/**", "ue/Asagiri/Story/**", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["game10/**", "project.godot", "tools/**", "ue/Asagiri/Story/**", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
+  workflow_dispatch:
+    inputs:
+      export:
+        description: "윈도우·맥 판도 만들기"
+        type: boolean
+        default: false
+
+concurrency:
+  group: godot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VER: 4.7.2-stable
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot 캐시
+        id: gcache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VER }}
+      - name: Godot 받기
+        if: steps.gcache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          B=Godot_v${GODOT_VER}_linux.x86_64
+          curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/${GODOT_VER}/$B.zip
+          unzip -q g.zip && mv $B godot && rm g.zip
+      - name: Godot 연결
+        run: sudo ln -sf ~/godot/godot /usr/local/bin/godot && godot --version
+
+      - name: 가져오기 + 스크립트 검사
+        run: |
+          timeout 900 godot --headless --path . --import > import.log 2>&1 || true
+          godot --headless --path . --script res://game10/tools/check_scripts.gd 2>&1 | tee check.log
+          ! grep -E "SCRIPT ERROR|Parse Error" check.log
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 데이터 만들기(생성기 → game10/data, 퀵셀 없이)
+        run: |
+          pip install -q numpy matplotlib pillow
+          python3 tools/godot10/sync.py --gen --no-fab 2>&1 | tail -20
+          test -f game10/data/doors.json
+          timeout 1500 godot --headless --path . --import > import2.log 2>&1 || true
+
+      - name: 장마다 잠깐 돌려 보기(자동 진행)
+        run: |
+          fail=0
+          for c in 0 1 2 3 4 5 6 7; do
+            timeout 300 godot --headless --path . --quit-after 1500 -- --chapter=$c --auto --notitle > run_$c.log 2>&1 || true
+            n=$(grep -cE "SCRIPT ERROR|Parse Error" run_$c.log || true)
+            echo "장 $c: 스크립트 오류 $n"
+            if [ "$n" != "0" ]; then grep -E -A3 "SCRIPT ERROR|Parse Error" run_$c.log | head -40; fail=1; fi
+          done
+          exit $fail
+
+      - name: 내보내기 템플릿
+        if: ${{ inputs.export || startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          curl -sSL -o t.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VER}/Godot_v${GODOT_VER}_export_templates.tpz
+          D=~/.local/share/godot/export_templates/${GODOT_VER/-/.}
+          mkdir -p $D
+          unzip -q -j t.tpz 'templates/version.txt' 'templates/windows_*x86_64*' 'templates/macos.zip' -d $D
+          rm t.tpz
+      - name: 윈도우·맥 내보내기
+        if: ${{ inputs.export || startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          mkdir -p export/windows export/mac
+          godot --headless --path . --export-release "Windows Desktop" export/windows/Hare.exe 2>&1 | tail -5
+          godot --headless --path . --export-release "macOS" export/mac/Hare.zip 2>&1 | tail -5
+          ls -la export/windows export/mac
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.export || startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          name: builds-${{ github.sha }}
+          path: export/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: "*.log"
+          retention-days: 7
