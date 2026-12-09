@@ -83,3 +83,11 @@ for m in os.environ.get("DRESS_MESHES", "SM_Terrain,SM_Paths,SM_Buildings,SM_Wal
             if own: mesh.set_material(i, EAL.load_asset(own[0]))
     EAL.save_loaded_asset(mesh)
     log(m, "slots", [str(s.get_editor_property("material_slot_name")) for s in slots], "dressed", done)
+# 칠한 쇠(가드레일·파이프 난간 등 X_* 칸): 퀵셀 녹슨 쇠판 위에 칠 → live/paint_metal.py
+if "SM_Walls" in os.environ.get("DRESS_MESHES", "SM_Walls"):
+    _pm = os.path.join(H, "live", "paint_metal.py")
+    exec(compile(open(_pm).read(), "paint_metal.py", "exec"), {"__file__": _pm, "__name__": "__main__"})
+# 젖는 바닥(아스팔트·콘크리트부터): live/wet_mats.py — MPC_Weather 가 있어야(live/wet_import.py 먼저)
+if unreal.EditorAssetLibrary.does_asset_exist("/Game/Asa/Rain/MPC_Weather"):
+    _wm = os.path.join(H, "live", "wet_mats.py")
+    exec(compile(_wm and open(_wm).read(), "wet_mats.py", "exec"), {"__file__": _wm, "__name__": "__main__"})
