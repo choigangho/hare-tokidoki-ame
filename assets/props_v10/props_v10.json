@@ -69,29 +69,29 @@
   },
   "umbrella_vinyl_open": {
    "file": "assets/props_v10/SM_P_umbrella_vinyl_open.glb",
-   "tris": 448,
-   "kb": 33.6,
+   "tris": 1912,
+   "kb": 109.1,
    "size_m": [
-    0.835,
-    0.835,
-    0.881
+    0.915,
+    0.916,
+    0.893
    ],
    "scenes": [
     "c5_09",
     "c2_09"
    ],
    "fab": null,
-   "why": "투명 비닐우산(펼침). c5_09 육교 위에 펼쳐 둔 것.",
+   "why": "투명 비닐우산(펼침, 편의점식 65 cm 살 8개, 흰 테두리·露先). 손잡이 끝 원점. 손에 들 땐 자루(0.13 m)를 쥠.",
    "note": ""
   },
   "umbrella_vinyl_closed": {
    "file": "assets/props_v10/SM_P_umbrella_vinyl_closed.glb",
-   "tris": 332,
-   "kb": 32.9,
+   "tris": 908,
+   "kb": 79.5,
    "size_m": [
-    0.134,
-    0.08,
-    0.891
+    0.146,
+    0.089,
+    0.893
    ],
    "scenes": [
     "c2_09",
@@ -99,6 +99,23 @@
    ],
    "fab": null,
    "why": "투명 비닐우산(접힘). 정류장 의자에 두고 간 것, 끝 장 실험대에 기대 세움(손잡이 누런 테이프).",
+   "note": ""
+  },
+  "umbrella_vinyl_lean": {
+   "file": "assets/props_v10/SM_P_umbrella_vinyl_lean.glb",
+   "tris": 908,
+   "kb": 79.5,
+   "size_m": [
+    0.089,
+    0.393,
+    0.827
+   ],
+   "scenes": [
+    "c7_02",
+    "title"
+   ],
+   "fab": null,
+   "why": "접은 투명 비닐우산을 기대 세운 모양(石突 = 원점·바닥, 손잡이가 로컬 -y 쪽으로 20.6° 기울어 높이 0.8 m 모서리에 닿음). 끝 장·엔딩 뒤 시작 화면 지학실 실험대.",
    "note": ""
   },
   "umbrella_black_open": {
@@ -4391,12 +4408,12 @@
      "note": "문 고리에 거는 「暗室」 판(c2_02)"
     },
     {
-     "prop": "umbrella_vinyl_closed",
+     "prop": "umbrella_vinyl_lean",
      "x": -0.75,
-     "y": 2.25,
+     "y": 2.5,
      "z": 0,
      "yaw": 0,
-     "note": "끝 장(c7_02)만: 실험대 모서리에 기대 세움(언리얼에서 10~15° 기울임)"
+     "note": "끝 장(c7_02)·엔딩 뒤 시작 화면: 창 쪽 실험대 모서리(상판 끝 y 2.2, 높이 0.8)에 손잡이를 걸쳐 기대 세움"
     },
     {
      "prop": "fluorescent_light",
