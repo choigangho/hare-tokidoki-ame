@@ -1363,7 +1363,7 @@ def street_placements():
         if np.linalg.norm(pole_rec[j]["xyz"][:2] - dp[:2]) <= 25 and wire_clear(pole_rec[j]["xyz"] + [0, 0, 7.6], dp + [0, 0, 3.0], 0.25):
             drops.append((j, dp + np.array([0, 0, 3.0])))
     globals()["STREET_NET"] = (pole_rec, links, drops)
-    # 전봇대 부품: 줄이 한쪽으로 당기는 전봇대(끝 引留柱 · 30° 넘게 꺾인 角度柱)는 반대쪽 땅에 支線, 땅이 없으면 줄 쪽에 支柱
+    # 전봇대 부품: 줄이 한쪽으로 당기는 전봇대(끝 引留柱 · 30° 넘게 꺾인 角度柱)는 반대쪽 땅에 支線, 땅이 없으면 자립
     all_paths = [(np.array(q["pts"], float)[:, :2], q.get("w", 1.0)) for q in WORLD["paths"] if len(q["pts"]) > 1]
 
     def on_road(xy):
@@ -1393,10 +1393,7 @@ def street_placements():
                 if all(ground_ok(base[:2] + v * f_) for f_ in (D, D * 0.6)):
                     out.append(place(name, "street", base, v, "%s 전봇대 支線(%s)" % (r_["lane"], "引留" if deg_[k] == 1 else "角度"))); nguy += 1; done = True; break
             if done: break
-        if not done:
-            v = -u
-            if ground_ok(base[:2] + v * 2.0):
-                out.append(place("pole_strut", "street", base, v, "%s 전봇대 支柱(支線 땅 없음)" % r_["lane"])); nstrut += 1
+        # 支線 땅이 없으면 실제 주택가에선 대개 더 굵은 자립 전봇대로 버팀 → 아무것도 안 붙임(支柱는 드물어 배치 안 함, 모델만 남김)
     # 柱上開閉器: 줄기(main) 4개 넘게 이어진 길의 2번째마다 하나 정도 / 통신 端子函·クロージャ: 인입선 둘 이상 받는 전봇대
     nsw = 0
     for lane_id, ids in sorted(by_lane.items()):
