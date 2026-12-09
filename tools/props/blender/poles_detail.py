@@ -20,7 +20,7 @@ exec(open(os.path.join(HERE, "blib.py")).read())
 
 POLES = ["denchu", "denchu_lamp", "denchu_trans"]
 OTHERS = ["pole_telecom", "pole_guy", "pole_guy_short", "pole_switch", "pole_strut"]
-STAMP = "hare_detail_v1"
+STAMP = "hare_detail_v2"
 
 
 def pole_r(z):
@@ -97,18 +97,16 @@ def do_pole(name):
     for x in old:                                                                          # 원래 기둥·보호대 지움
         bpy.data.objects.remove(x, do_unlink=True)
     # 기둥: 40각, 바닥 테 + 꼭대기 둥근 덮개
-    prof = [(0.0, 0.0), (0.196, 0.0), (0.196, 0.06), (pole_r(0.12), 0.12)]
-    for z in (1.0, 3.0, 5.0, 7.0, 9.0):
-        prof.append((pole_r(z), z))
+    prof = [(0.0, 0.0), (0.196, 0.0), (0.196, 0.06), (pole_r(0.12), 0.12), (pole_r(5.0), 5.0)]
     top = 10.0
     prof += [(pole_r(top - 0.02), top - 0.02), (0.112, top + 0.02), (0.09, top + 0.05), (0.05, top + 0.07), (0.0, top + 0.075)]
-    lathe(con, prof, n=40)
+    lathe(con, prof, n=28)
     # 보호대: 원래와 같은 UV(u = 각/360°, v = 아래 0 → 위 1)
-    lathe(guard, [(0.2, 0.15), (0.2 - 0.005 * 0.5, 0.975), (0.195, 1.8)], n=40, cap0=False, cap1=False)
+    lathe(guard, [(0.2, 0.15), (0.195, 1.8)], n=28, cap0=False, cap1=False)
     # 보호대 위·아래 테(검정 고무 테두리)
     blk = bpy.data.materials.get("P_pole_black") or mat("P_pole_black", "#26282a", 0.6)
     for z0 in (0.13, 1.79):
-        lathe(blk, [(0.199, z0), (0.206, z0 + 0.004), (0.206, z0 + 0.016), (0.199, z0 + 0.02)], n=40, cap0=False, cap1=False)
+        lathe(blk, [(0.199, z0), (0.206, z0 + 0.004), (0.206, z0 + 0.016), (0.199, z0 + 0.02)], n=28, cap0=False, cap1=False)
 
     steel = parts.pop("P_pole_steel", [])
     st_mat = used_mat(steel[0]) if steel else mat("P_pole_steel", "#7d8186", 0.5, 0.3)
@@ -123,15 +121,15 @@ def do_pole(name):
                 side = 1 if (lo.y + hi.y) / 2 > 0 else -1
                 r = pole_r(z)
                 a = Vector((0, side * r * 0.9, z)); b = Vector((0, side * (r + 0.18), z))
-                tube(st_mat, a, b, 0.011, 8)
+                tube(st_mat, a, b, 0.011, 6)
                 tube(st_mat, a + (b - a).normalized() * 0.035, a + (b - a).normalized() * 0.06, 0.02, 6)        # 너트
-                tube(st_mat, b - (b - a).normalized() * 0.012, b + (b - a).normalized() * 0.006, 0.018, 8)     # 끝 머리
+                tube(st_mat, b - (b - a).normalized() * 0.012, b + (b - a).normalized() * 0.006, 0.017, 6)     # 끝 머리
             else:
                 bevel(lp, 0.004 if min(d) > 0.02 else 0.0015)
     # 腕金 アームバンド(9.25~9.45 m) + 볼트 머리 둘
     for zc in (9.35, 9.05):
         r = pole_r(zc)
-        lathe(st_mat, [(r + 0.002, zc - 0.05), (r + 0.012, zc - 0.045), (r + 0.012, zc + 0.045), (r + 0.002, zc + 0.05)], n=32, cap0=False, cap1=False)
+        lathe(st_mat, [(r + 0.002, zc - 0.05), (r + 0.012, zc - 0.045), (r + 0.012, zc + 0.045), (r + 0.002, zc + 0.05)], n=24, cap0=False, cap1=False)
         for yy in (-1, 1):
             tube(st_mat, (0.0, yy * (r + 0.01), zc), (0.0, yy * (r + 0.045), zc), 0.014, 6)
     for nm, objs in parts.items():
