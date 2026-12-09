@@ -43,10 +43,10 @@ void UAsaSound::BeginPlay()
 		if (C) { C->bAutoDestroy = false; C->Play(); }
 		return C;
 	};
-	RainWide = Loop(TEXT("rain_wide")); RainUmb = Loop(TEXT("rain_umbrella"));
+	RainLight = Loop(TEXT("rain_light")); RainHeavy = Loop(TEXT("rain_heavy")); RainRoof = Loop(TEXT("rain_roof")); RainUmb = Loop(TEXT("rain_umbrella"));
 	StepH = FAsaSteps::OnStep.AddUObject(this, &UAsaSound::OnStep);
 	int32 N = 0; for (auto& KV : Steps) N += KV.Value.Num();
-	UE_LOG(LogAsa, Display, TEXT("[asa] 소리: 발소리 %d, 비 %d/%d"), N, RainWide != nullptr, RainUmb != nullptr);
+	UE_LOG(LogAsa, Display, TEXT("[asa] 소리: 발소리 %d, 비 %d/%d"), N, RainLight && RainHeavy, RainRoof && RainUmb);
 }
 
 void UAsaSound::EndPlay(const EEndPlayReason::Type R)
@@ -121,6 +121,11 @@ void UAsaSound::TickComponent(float Dt, ELevelTick TickType, FActorComponentTick
 	const bool bUmb = Hd && Hd->GetPose() == TEXT("umbrella");
 	UmbA = FMath::FInterpTo(UmbA, (bUmb && Cover < 0.5f) ? 1.f : 0.f, Dt, 3.f);
 	static float CoverS = 0.f; CoverS = FMath::FInterpTo(CoverS, Cover, Dt, 2.f);
-	if (RainWide) RainWide->SetVolumeMultiplier(FMath::Max(0.001f, Rain * FMath::Lerp(0.8f, 0.3f, CoverS)));
+	// 비 세기 0~0.5 는 약한 비, 0.5 넘으면 센 비가 올라옴. 지붕 밑이면 바깥 비는 줄고 처마·지붕 두드리는 소리가 남
+	const float Out = FMath::Lerp(1.f, 0.35f, CoverS);
+	const float Hv = FMath::SmoothStep(0.35f, 0.9f, Rain);
+	if (RainLight) RainLight->SetVolumeMultiplier(FMath::Max(0.001f, FMath::Min(Rain * 2.f, 1.f) * (1.f - 0.6f * Hv) * Out * 0.9f));
+	if (RainHeavy) RainHeavy->SetVolumeMultiplier(FMath::Max(0.001f, Hv * Out));
+	if (RainRoof) RainRoof->SetVolumeMultiplier(FMath::Max(0.001f, Rain * CoverS * 0.8f));
 	if (RainUmb) RainUmb->SetVolumeMultiplier(FMath::Max(0.001f, Rain * UmbA * 0.7f));
 }
