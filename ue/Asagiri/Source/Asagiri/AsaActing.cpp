@@ -191,7 +191,7 @@ void UAsaActing::EnsureRig()
 	if (F->LegL) LegLPv = F->LegL->GetAttachParent();
 	if (F->LegR) LegRPv = F->LegR->GetAttachParent();
 	for (UStaticMeshComponent* Pt : F->Parts)                   // 가슴 카메라 = 몸통에 바로 붙은 상자
-		if (Pt && Pt->GetAttachParent() == F->Body && Pt->GetStaticMesh() && Pt->GetStaticMesh()->GetName() == TEXT("Cube")) ChestCam = Pt;
+		if (Pt && Pt->GetAttachParent() && (Pt->GetAttachParent() == F->Body || Pt->GetAttachParent()->IsA<USkeletalMeshComponent>()) && Pt->GetStaticMesh() && Pt->GetStaticMesh()->GetName() == TEXT("Cube")) ChestCam = Pt;
 	if (!ArmLPv || !ArmRPv) return;
 	BuildProps();
 	bRig = true;
@@ -290,12 +290,7 @@ void UAsaActing::TickComponent(float Dt, ELevelTick TickType, FActorComponentTic
 	Super::TickComponent(Dt, TickType, ThisTickFunction);
 	EnsureRig();
 	UpdateCompanion(Dt);
-	if (!bMontage) ApplyPrimitive(Dt);
-	else if (const FAsaActDef* D = FindAct(Cur))
-	{
-		T += Dt;
-		if (!D->bLoop && T >= D->Len()) { if (D->Next != NAME_None) Play(D->Next); else Cur = NAME_None; }
-	}
+	ApplyPrimitive(Dt);   // 몽타주가 돌 때도: 도형 몸은 숨어 있고, 손 소품·우산·시간 진행은 여기서
 }
 
 void UAsaActing::ApplyPrimitive(float Dt)
