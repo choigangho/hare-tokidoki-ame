@@ -1,7 +1,7 @@
 extends SceneTree
 ## 헤드리스 검사: 장·단계마다 켜지는 장면 소품이 규칙(PropSet10)과 맞는지, 장별로 목록을 찍음.
 ##   godot --headless --path . --script res://game10/tools/check_props.gd [-- --strict] [-- --list]
-## 데이터: game10/data/ 가 있으면 그것, 없으면 저장소 원본(ue/Asagiri/Story/story.json, assets/props_v10/props_v10.json).
+## 데이터: game10/data/ 가 있으면 그것, props 는 없으면 저장소 원본(assets/props_v10/props_v10.json). story.json 은 먼저 `python3 tools/ue/make_story.py`.
 ## 실패(종료 1): 거리 소품이 꺼짐 / 장면 밖·다른 해에 켜짐 / 구간 안인데 꺼짐 / 장면표 단계에 장면 id 없음.
 ## 경고(--strict 면 실패): 배치표 장면이 장면표에 없음, 배치된 소품이 어느 장에도 안 나옴.
 
@@ -24,7 +24,7 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--strict": strict = true
 		if a == "--list": list = true
-	var story = _first(["res://game10/data/story/story.json", "res://ue/Asagiri/Story/story.json"])
+	var story = _first(["res://game10/data/story/story.json"])
 	var pj = _first(["res://game10/data/props_v10.json", "res://assets/props_v10/props_v10.json"])
 	if not (story is Dictionary and pj is Dictionary):
 		printerr("check_props: story.json / props_v10.json 못 읽음")

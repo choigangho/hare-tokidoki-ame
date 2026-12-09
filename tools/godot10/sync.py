@@ -9,7 +9,7 @@
   features.json scenery.json scatter.json splines.json marks.json   생성기 표
   mat_plan.json dress.json fab_kits.json   재질·흩뿌리기 계획(tools/ue 에서)
   fab_index.json fab/<폴더>/...             Fab 메가스캔(gltf + 텍스처, 1K 로 줄임)
-  story/story.json story/pace_paths.json   장면표
+  story/story.json story/pace_paths.json   장면표(make_story.py·make_pace.py 가 만듦)
   audio/steps/*.ogg audio/fx/*.wav          소리(make_audio.py)
   doors.json signs/ interiors_out.json props_v10.json   문·간판·실내 불빛·장면 소품(있으면)
 좌표는 그대로(설계 m·언리얼 cm). 바꾸는 건 Godot 쪽 U.gd.
@@ -55,7 +55,6 @@ def gen(out):
     run([py, "tools/ue/make_houses.py", WJ, out])
     run([py, "tools/ue/make_scenery.py", WJ, out])
     run([py, "tools/ue/make_scatter.py", WJ, out])
-    run([py, "tools/ue/make_pace.py"])
 
 
 def meshes(src_dir):
@@ -78,16 +77,15 @@ def tables():
     i = src.index("DRESS = {")
     dress = ast.literal_eval(src[i + 8: src.index("\n}\n", i) + 2])
     json.dump(dress, open(os.path.join(DATA, "dress.json"), "w"), ensure_ascii=False, indent=0)
-    for f in ("story.json", "pace_paths.json"):
-        p = os.path.join(ROOT, "ue/Asagiri/Story", f)
-        if os.path.exists(p): copy(p, os.path.join(DATA, "story", f))
-        else: say("없음:", p)
+    # 장면표: 원본 docs/story/scenes_v10.json → game10/data/story/story.json, 같은 길 목록 → pace_paths.json
+    run([sys.executable, "tools/ue/make_story.py"])
+    run([sys.executable, "tools/ue/make_pace.py"])
     say("표: mat_plan·fab_kits·dress(%d)·story" % len(dress))
 
 
 def doors():
-    """tools/ue/live/doors.py 의 DOORS 를 Godot 자리로(경첩 = 길 가운데에서 왼쪽으로 폭의 반)."""
-    src = open(os.path.join(ROOT, "tools/ue/live/doors.py"), encoding="utf-8").read()
+    """tools/godot10/doors_table.py 의 DOORS 를 Godot 자리로(경첩 = 길 가운데에서 왼쪽으로 폭의 반)."""
+    src = open(os.path.join(ROOT, "tools/godot10/doors_table.py"), encoding="utf-8").read()
     i = src.index("DOORS = {")
     D = ast.literal_eval(src[i + 8: src.index("\n}\n", i) + 2])
     W = json.load(open(WJ, encoding="utf-8"))
