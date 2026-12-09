@@ -11,6 +11,8 @@ var director: Director10
 func _ready() -> void:
 	Input10.setup()
 	Input10.load_bindings()
+	Input10.auto_glyphs(get_tree())
+	Input.joy_connection_changed.connect(func(_id: int, _on: bool) -> void: Input10.auto_glyphs(get_tree()))
 	var cfg := ConfigFile.new()                     # 언어: settings.cfg [game] lang(UI 설정 화면), 없으면 한국어
 	cfg.load("user://settings.cfg")
 	TranslationServer.set_locale(String(cfg.get_value("game", "lang", "ko")))
