@@ -43,9 +43,15 @@ struct FAsaSettings
 	float Brightness = 0.5f;        // 0~1 → 포스트 프로세스 노출 보정(맥에서 연결)
 	float FOV = 80.f;
 	int32 HeadBob = 1;              // 0 끔 · 1 약하게 · 2 보통
+	bool bLessMotion = false;       // 움직임 줄이기: 걸음 흔들림 끔 + 셔터 반동·감기 흔들림 끔 + 메뉴 움직임 없앰(멀미)
+	bool bLessFlash = false;        // 번쩍임 줄이기: 불꽃·전철 불빛·번개를 약하게(경고문 대신 설정 한 줄)
 	// 조작
 	float MouseSens = 0.5f;         // 0~1
+	float PadSens = 0.5f;           // 0~1
 	bool bInvertY = false;
+	bool bFinderHold = false;       // 파인더: 누를 때마다 들고 내림(끔) / 누르고 있는 동안만(켬)
+	bool bRumble = true;            // 패드 진동(셔터·감기 레버에 아주 짧게)
+	int32 PadGlyphs = 0;            // 패드 버튼 모양: 0 A·B·X·Y(덱 포함) · 1 ✕·○·□·△
 	// 소리(0~1) — 사운드 클래스는 SOUND_v10 작업 때 연결
 	float VolMaster = 0.9f, VolMusic = 0.7f, VolAmbient = 0.9f;
 	// 자막·언어
@@ -93,6 +99,11 @@ public:
 private:
 	TArray<bool> Off;
 	FAsaOnPick OnPick; FSimpleDelegate OnBack;
+	double SelT = -10.0;            // 고른 줄이 바뀐 때 — 동그라미가 0.14초에 쓱 그려짐
+	float SelTilt = 0.f;            // 동그라미를 그릴 때마다 손 기울기 조금씩 다르게(-4°~3°)
+	int32 SelSeed = 0;
+	void SetSel(int32 i);
+	float DrawA() const;
 	void Move(int32 D);
 };
 

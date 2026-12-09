@@ -26,9 +26,25 @@ const { chromium } = require('playwright'); const path = require('path');
   };
   await shot('tools/ui/web/mock/title.html', '?sheet', { x: 60, y: 30, width: 820, height: 1020 }, 'title_sheet.png');
   await shot('tools/ui/web/mock/pause.html', '?page', { x: 70, y: 0, width: 780, height: 1080 }, 'pause_page.png');
+  // 준비 중 진행 줄(필름 구멍, 흰색 → 코드에서 색)
+  await small('<img src="file://' + path.resolve('tools/ui/web/_bg/perf.svg') + '" style="width:360px;height:14px;display:block">', 360, 14, 'perf_strip.png');
+  // 출시 화면(AsaScreens): 확인 쪽지·앨범 두 쪽·앨범 카드 셋
+  await shot('tools/ui/web/mock/confirm.html', '?asset', { x: 640, y: 360, width: 640, height: 360 }, 'confirm_slip.png');
+  await shot('tools/ui/web/mock/chapters.html', '?asset=spread', { x: 0, y: 0, width: 1920, height: 1080 }, 'album_spread.png');
+  for (const [a, f] of [['open', 'album_card.png'], ['w', 'album_card_2036.png'], ['corners', 'album_corners.png']])
+    await shot('tools/ui/web/mock/chapters.html', '?asset=' + a, { x: 0, y: 0, width: 260, height: 300 }, f);
   // 갱지 결(설정 종이 바탕, 늘이지 않고 바둑판으로 깖)
   require('fs').copyFileSync('tools/ui/web/_bg/paper.png', out + 'paper.png');
   // 빨간 연필 동그라미(고른 줄 뒤)
   await small('<img src="file://' + path.resolve('tools/ui/web/_bg/redcircle.svg') + '" style="width:256px;height:96px;display:block">', 256, 96, 'red_circle.png');
+  // 패드·마우스 버튼 그림(흰색 64 — 코드에서 색 입힘): glyphs/<이름>.png
+  {
+    const fs = require('fs'); fs.mkdirSync(out + 'glyphs', { recursive: true });
+    const p = await b.newPage({ viewport: { width: 1024, height: 512 }, deviceScaleFactor: 0.5 });
+    await p.goto('file://' + path.resolve('tools/ui/web/glyphs.html')); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(100);
+    const names = await p.evaluate(() => window.NAMES);
+    for (const n of names) await p.locator('#' + n).screenshot({ path: out + 'glyphs/' + n + '.png', omitBackground: true });
+    console.log('glyphs', names.length);
+  }
   await b.close(); console.log('ok');
 })();
