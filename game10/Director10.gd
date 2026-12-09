@@ -422,6 +422,37 @@ func _set_mode(id: String, m: int) -> void:
 	fig_mode[id] = ["hidden", "stand", "lead", "leave"][m]
 
 
+## UI 「이어 걷기」: 슬롯 0 에서 이어 감(장 처음부터, 노트는 저장된 대로)
+func continue_game() -> void:
+	if not Save10.load_into(0, self):
+		jump_chapter(maxi(chap, 0))
+
+
+## UI 일시정지 「노트」
+func open_notebook() -> void:
+	notebook_open = true
+
+
+## UI 일시정지 일지: {index, chapter(id), title, era(글), date, frame}. 장 번호는 장 id(c1 → 1장)로 셈(c0 머리말은 0)
+func pause_info() -> Dictionary:
+	var out := {"index": maxi(chap, 0), "chapter": "", "title": chapter_title, "era": "", "date": "", "frame": 0}
+	if chap < 0 or chap >= chapters.size():
+		return out
+	var c: Dictionary = chapters[chap]
+	var cid := U.str_(c, "id")
+	out["chapter"] = cid
+	out["date"] = U.T("STORY_%s_date" % cid, U.str_(c, "date"))
+	var era := int(U.num(c, "era", 2026))
+	var n := cid.substr(1).to_int() if cid.begins_with("c") else chap
+	out["era"] = "%d · %s" % [era, U.T("UI_PAUSE_CH", "%d장") % n] if n > 0 else str(era)
+	if out["date"] != "":
+		out["era"] = "%s · %s" % [out["date"], out["era"]]
+	var fc := get_tree().get_first_node_in_group("film_camera")
+	if fc and era < 2030 and bool(fc.get("film_loaded")):
+		out["frame"] = 37 - int(fc.get("left"))
+	return out
+
+
 func jump_chapter(i: int) -> void:
 	develop_t = -1.0
 	ended = false
@@ -449,7 +480,7 @@ func start_chapter(i: int) -> void:
 		objective = ""
 		prompt = ""
 		chapter_title = ""
-		card_lines = PackedStringArray(["— 끝 —", "", "Esc  나가기"])
+		card_lines = PackedStringArray([U.T("HUD_END", "— 끝 —"), "", U.T("HUD_END_QUIT", "Esc  나가기")])
 		card_a = 1.0
 		card_left = 1e9
 		card_dim = 0.0
@@ -515,7 +546,7 @@ func start_chapter(i: int) -> void:
 		note_done.clear(); photos.clear()
 		for s in c.get("steps", []):
 			if str(s.get("t", "")) == "photo":
-				note_todo.append(str(s.get("note", "")))
+				note_todo.append(U.ST(s, "note"))
 	# 자리
 	var st: Dictionary = c.get("start", {})
 	teleport(U.p(st.get("at")), U.p(st.get("look")) if st.has("look") else null)
@@ -528,16 +559,20 @@ func start_chapter(i: int) -> void:
 	player_i = 0; player_s = 0.0; shiori_s = 0.0
 	last_progress_t = clock; last_progress_i = 0
 	_update_progress()
-	chapter_title = U.str_(c, "title")
+	chapter_title = U.T("STORY_%s_title" % U.str_(c, "id"), U.str_(c, "title"))
 	fade_a = 1.0; fade_to = 1.0
 	if chapter_title != "":
-		card_lines = PackedStringArray([chapter_title, "", U.str_(c, "sub")])
+		card_lines = PackedStringArray([chapter_title, "", U.T("STORY_%s_sub" % U.str_(c, "id"), U.str_(c, "sub"))])
 		card_a = 1.0; card_dim = 0.0; card_left = 0.0
 		intro_left = 4.2
 	else:
 		intro_left = 0.6
 	Steam10.on_chapter(i, chapters.size())
 	Save10.save(0, self)                       # 자동 저장(슬롯 0)
+	var meta := get_node_or_null("/root/UiMeta")   # UI 스레드: 본 장 기록·저장 우산 표시
+	if meta:
+		if meta.has_method("mark_chapter_seen"): meta.mark_chapter_seen(U.str_(c, "id"))
+		if meta.has_method("notify_saved"): meta.notify_saved()
 	chapter_started.emit(i)
 
 
@@ -619,7 +654,7 @@ func _start_step() -> void:
 		goto_at = U.p(step.get("at"))
 		goto_r = U.num(step, "r", 400.0) / 100.0
 		goto_on = true
-		objective = U.str_(step, "obj")
+		objective = U.ST(step, "obj")
 		goto_i = -1
 		var bd := 1e18
 		for i in range(player_i, route_p.size()):
@@ -633,9 +668,9 @@ func _start_step() -> void:
 			film_cam = get_tree().get_first_node_in_group("film_camera")
 			if film_cam and film_cam.has_method("begin_shot"):
 				film_cam.begin_shot({"at_m": goto_at, "look_m": U.p(step.get("look")), "r_m": goto_r,
-					"tol": U.num(step, "tol", 14.0), "note": U.str_(step, "note"), "obj": objective})
+					"tol": U.num(step, "tol", 14.0), "note": U.ST(step, "note"), "obj": objective})
 	elif step_type == "look":
-		objective = U.str_(step, "obj")
+		objective = U.ST(step, "obj")
 	step_started.emit(step)
 
 
@@ -660,13 +695,17 @@ func _update_step(dt: float) -> bool:
 	match t:
 		"card":
 			if first:
-				card_lines = PackedStringArray(step.get("lines", []))
+				card_lines = PackedStringArray()
+				var li := 0
+				for ln in step.get("lines", []):
+					card_lines.append(U.T("STORY_%s_lines_%d" % [U.str_(step, "k"), li], str(ln)) if step.has("k") else str(ln))
+					li += 1
 				card_left = U.num(step, "sec", 4.0)
 				card_dim = 0.78
 			return card_left <= 0.0 and card_a < 0.05
 		"say":
 			if first:
-				say(U.str_(step, "who"), U.str_(step, "text"), U.num(step, "sec", 3.0))
+				say(U.ST(step, "who"), U.ST(step, "text"), U.num(step, "sec", 3.0))
 			return sub_left <= 0.0
 		"wait":
 			return step_t >= U.num(step, "sec", 1.0)
@@ -726,7 +765,7 @@ func _update_step(dt: float) -> bool:
 			return false
 		"interact":
 			var inside := _in_goto(feet)
-			prompt = U.str_(step, "prompt") if inside else ""
+			prompt = U.ST(step, "prompt") if inside else ""
 			if inside and (Input.is_action_just_pressed("interact") or (auto and step_t > 1.0)):
 				prompt = ""; objective = ""; goto_on = false
 				return true
@@ -735,11 +774,11 @@ func _update_step(dt: float) -> bool:
 			return _photo_look(t == "photo", feet, dt)
 		"text":
 			if first:
-				phone_who = U.str_(step, "who"); phone_text = U.str_(step, "text"); phone_left = U.num(step, "sec", 6.0)
+				phone_who = U.ST(step, "who"); phone_text = U.ST(step, "text"); phone_left = U.num(step, "sec", 6.0)
 				print("[asa] 문자 %s: %s" % [phone_who, phone_text])
 			return phone_left <= 0.0
 		"note":
-			var nt := U.str_(step, "text")
+			var nt := U.ST(step, "text")
 			if not note_done.has(nt): note_done.append(nt)
 			return true
 		"fx":
@@ -814,14 +853,14 @@ func _photo_look(is_photo: bool, feet: Vector3, dt: float) -> bool:
 		return false
 	viewfinder = inside
 	aligned = inside and ok
-	prompt = ("F  찍기" if ok else "노트의 구도를 찾아 보기") if inside else ""
+	prompt = (U.T("HUD_SHOOT", "F  찍기") if ok else U.T("HUD_FIND_FRAME", "노트의 구도를 찾아 보기")) if inside else ""
 	align_hold = align_hold + dt if aligned else 0.0
 	if film_cam and is_instance_valid(film_cam) and film_cam.has_method("handles_shutter") and film_cam.handles_shutter():
 		return false                    # 셔터는 UI 스레드 카메라가 맡음 → photo_taken() 이 끝냄
 	var shoot := Input.is_action_just_pressed("shutter") or (auto and align_hold > 0.4)
 	if inside and shoot:
 		if not ok:
-			hint = "노트의 구도와 다르다"
+			hint = U.T("HUD_WRONG_FRAME", "노트의 구도와 다르다")
 			return false
 		photo_taken()
 		return true
@@ -832,13 +871,13 @@ func _photo_look(is_photo: bool, feet: Vector3, dt: float) -> bool:
 func photo_taken(img: Image = null) -> void:
 	if step_type != "photo":
 		return
-	var n := U.str_(step, "note")
+	var n := U.ST(step, "note")
 	_save_photo(img)
 	flash_a = 0.9
 	if note_todo.has(n): note_todo.remove_at(note_todo.find(n))
 	if not note_done.has(n): note_done.append(n)
 	if note_todo.is_empty() and note_done.size() > 0: Steam10.unlock("ACH_NOTEBOOK")
-	say("", U.L("노트") + "  " + U.L(n), 3.6)
+	say("", U.T("HUD_NOTE", "노트") + "  " + n, 3.6)
 	viewfinder = false; aligned = false
 	prompt = ""; objective = ""; hint = ""; goto_on = false
 	if film_cam and is_instance_valid(film_cam) and film_cam.has_method("end_shot"):
@@ -886,7 +925,7 @@ func _cut(dt: float) -> bool:
 			s.global_position = np
 			fig_at[LEAD_ID] = np
 			fig_face[LEAD_ID] = pl.global_position
-		var cap := U.str_(step, "caption")
+		var cap := U.ST(step, "caption")
 		if cap != "":
 			card_lines = PackedStringArray([cap]); card_left = 2.2; card_dim = 0.0
 		fade_to = dark; fade_spd = 1.3; cut_done = true
@@ -1192,7 +1231,7 @@ func _process(dt: float) -> void:
 			apply_quality(q, true); quality_msg_t = 2.5
 	if quality_msg_t > 0.0:
 		quality_msg_t -= dt
-		hint = U.L("화질: %s   (F5 가벼움 · F6 보통 · F7 높음)") % U.L(["가벼움", "보통", "높음"][quality])
+		hint = U.T("HUD_QUALITY", "화질: %s   (F5 가벼움 · F6 보통 · F7 높음)") % [U.T("HUD_Q_LOW", "가벼움"), U.T("HUD_Q_MID", "보통"), U.T("HUD_Q_HIGH", "높음")][quality]
 		if quality_msg_t <= 0.0: hint = ""
 	# Tab 노트, Enter 대사 넘김, R 길 찾기
 	if Input.is_action_just_pressed("notebook") and step_type != "notebook" and (note_done.size() or note_todo.size()):
@@ -1200,8 +1239,9 @@ func _process(dt: float) -> void:
 	if Input.is_action_just_pressed("skip_line") and sub_left > 0.3:
 		sub_left = 0.3
 	var stuck := goto_on and route_p.size() and warp_phase == 0 and clock - last_progress_t > 12.0
-	if stuck and not auto: hint = "R  막혔으면 길 앞으로 건너뛰기"
-	elif hint.begins_with("R "): hint = ""
+	var stuck_msg := U.T("HUD_STUCK", "R  막혔으면 길 앞으로 건너뛰기")
+	if stuck and not auto: hint = stuck_msg
+	elif hint == stuck_msg: hint = ""
 	if goto_on and route_p.size() and warp_phase == 0 and (Input.is_action_just_pressed("unstuck") or (auto and clock - last_progress_t > 6.0)):
 		var w := _next_warp_after(player_i)
 		var hi := w - 1 if w > 0 else route_p.size() - 1
