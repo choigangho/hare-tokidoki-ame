@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css"><link rel="stylesheet" href="../riso.css">
+<style>body{background:#1b1d1f}
+.stage{position:absolute;left:50%;top:0;width:1920px;height:1080px;margin-left:-960px}
+/* 장 고르기: 사진부 앨범(검은 대지 黒台紙) 펼친 두 쪽. 왼쪽 = 2026 손글씨(흰 연필), 오른쪽 = 2036 라벨 스티커.
+   사진은 현상 안 됐으니 자리(모서리)만 있음 — 다 걸은 장은 자리에 장 번호를 흰 연필로 */
+.book{position:absolute;left:70px;top:44px;width:1780px;height:960px;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6))}
+.pg{position:absolute;top:0;bottom:0;width:890px;background:#222326;overflow:hidden}
+.pg::before{content:'';position:absolute;inset:0;background:url(../_bg/grain.png);opacity:.16;mix-blend-mode:screen}
+.pg.l{left:0;border-radius:6px 0 0 6px;box-shadow:inset -60px 0 60px -30px rgba(0,0,0,.75)}
+.pg.r{right:0;border-radius:0 6px 6px 0;box-shadow:inset 60px 0 60px -30px rgba(0,0,0,.75)}
+.ring{position:absolute;left:878px;width:24px;height:960px;background:repeating-linear-gradient(180deg,transparent 0 30px,#8b8678 30px 34px,transparent 34px 64px)}
+.pen{font-family:var(--hand);color:#E9E4D8;opacity:.86}
+.head{position:absolute;top:60px;font-size:44px;letter-spacing:.06em}
+.lab{position:absolute;top:60px;background:#F4F6F7;color:#22282D;font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:.2em;padding:6px 14px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.card{position:absolute;width:260px;height:300px}
+.fr{position:absolute;left:20px;top:20px;width:220px;height:147px}
+.fr.open{border:1.6px dashed rgba(233,228,216,.32)}
+.cn{position:absolute;width:22px;height:22px;background:linear-gradient(135deg,#d8d1bf,#b9b19c)}
+.cn.tl{left:-5px;top:-5px;clip-path:polygon(0 0,100% 0,0 100%)}.cn.tr{right:-5px;top:-5px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.cn.bl{left:-5px;bottom:-5px;clip-path:polygon(0 0,0 100%,100% 100%)}.cn.br{right:-5px;bottom:-5px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.num{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:96px;line-height:1}
+.tt{position:absolute;left:20px;right:20px;bottom:22px}
+.tt .t{font-family:var(--hand);font-size:32px;color:#E9E4D8;opacity:.9;line-height:1.1}
+.tt .d{font-family:var(--sans);font-size:15px;letter-spacing:.12em;color:#E0503C;margin-top:6px}
+.tt.w{background:#F4F6F7;padding:10px 12px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.tt.w .t{font-family:var(--sans);font-weight:500;font-size:20px;color:#22282D;opacity:1}
+.tt.w .d{color:#7D8C95}
+.sel::after{content:'';position:absolute;left:-14px;right:-14px;bottom:-8px;height:104px;background:url(../_bg/redcircle.svg) center/100% 100% no-repeat}
+.memo{position:absolute;font-size:30px;line-height:1.4;transform:rotate(-2deg)}
+</style></head><body>
+<div class="stage"><div class="book">
+  <div class="pg l"><div class="pen head" style="left:90px">写真部 · 2026</div>
+    <div class="pen memo" style="left:560px;top:880px;font-size:24px;opacity:.5">현상하면 붙일 것</div></div>
+  <div class="pg r"><div class="lab" style="right:90px">2036</div></div>
+  <div class="ring"></div>
+</div>
+<div id="cards"></div></div>
+<div class="hint white" style="right:80px;bottom:30px"><span><span class="key">Enter</span>이 장 걷기</span><span><span class="key">Esc</span>뒤로</span></div>
+<script>
+// Slate 와 같은 자리(AsaScreens.cpp At[]): 0=1장(2036) 1~4=2~5장(2026) 5=6장(2036) 6=끝
+const C=[{n:'1',t:'마지막 개방일',d:'2036. 3. 9',w:1,o:1},{n:'2',t:'맑은 날 일지',d:'2026. 6',o:1},{n:'3',t:'비 그치기 전에',d:'2026. 7. 3',o:1,s:1},{n:'4',t:'돌계단의 불꽃',d:'2026. 7. 27',o:1},
+ {n:'5',t:'霧屋의 외상',d:'2026. 8. 30',o:0},{n:'6',t:'노트',d:'2036. 3. 9',w:1,o:0},{n:'끝',t:'',d:'',w:1,o:0}];
+const AT=[[1140,234],[330,234],[660,234],[330,604],[660,604],[1470,234],[1305,604]],TL=[0.6,-1.6,0.9,1.2,-1.0,-0.5,0.4];
+const asset=location.search.match(/asset=(\w+)/);
+let h='';C.forEach((c,i)=>{const [x,y]=AT[i];
+ h+=`<div class="card" style="left:${x}px;top:${y}px;transform:rotate(${TL[i]}deg)"><div class="fr ${c.o?'open':''}"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>`+
+ (c.o?`<div class="pen num">${c.n}</div><div class="tt ${c.w?'w':''} ${c.s?'sel':''}"><div class="t">${c.t}</div><div class="d">${c.d}</div></div>`:'')+`</div>`;});
+document.getElementById('cards').innerHTML=h;
+if(asset){document.querySelector('.hint').style.display='none';const a=asset[1];
+ if(a==='spread'){document.getElementById('cards').style.display='none';}
+ else{document.body.style.background='transparent';document.querySelector('.book').style.display='none';
+  // 카드 그림 하나만 0,0 에: open / w / corners
+  const c={open:{o:1},w:{o:1,w:1},corners:{o:0}}[a];
+  document.getElementById('cards').innerHTML=`<div class="card" style="left:0;top:0"><div class="fr ${c.o?'open':''}"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>${c.w?'<div class="tt w" style="height:66px"></div>':''}</div>`;}}
+</script>
+</body></html>

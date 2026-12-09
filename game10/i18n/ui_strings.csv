@@ -1,0 +1,104 @@
+keys,ko,ja,en
+UI_TITLE_CONTINUE,이어 걷기,つづきから,Continue
+UI_TITLE_NEW,처음부터,はじめから,New walk
+UI_TITLE_CHAPTERS,장 고르기,章をえらぶ,Chapters
+UI_TITLE_SETTINGS,설정,設定,Settings
+UI_TITLE_CREDITS,만든 사람들,つくった人,Credits
+UI_TITLE_QUIT,끝내기,おわる,Quit
+UI_HINT_TITLE,↑↓  고르기      Enter  정하기,↑↓  えらぶ      Enter  決める,↑↓  Choose      Enter  Select
+UI_PAUSE_RESUME,계속 걷기,つづける,Keep walking
+UI_PAUSE_NOTE,노트 보기,ノート,Notebook
+UI_PAUSE_PHOTOS,사진 보기,写真,Photos
+UI_PAUSE_SETTINGS,설정,設定,Settings
+UI_PAUSE_RESTART,이 장 처음부터,この章をはじめから,Restart chapter
+UI_PAUSE_TITLE,시작 화면으로,タイトルへ,Title screen
+UI_PAUSE_CH,%d장,第%d章,Ch. %d
+UI_HINT_PICK,고르기,えらぶ,Choose
+UI_HINT_BACK,뒤로,もどる,Back
+UI_HINT_TAB,탭,タブ,Tab
+UI_HINT_CHANGE,바꾸기,かえる,Change
+UI_HINT_RESET,기본값,初期値,Default
+UI_KEY_ANY,아무 키,どのキーでも,Any key
+UI_YES,예,はい,Yes
+UI_NO,아니오,いいえ,No
+UI_ON,켬,オン,On
+UI_OFF,끔,オフ,Off
+UI_CONFIRM_NEW,처음부터 걸을까요?,はじめから歩きますか？,Start a new walk?
+UI_CONFIRM_NEW_D,이어 걷던 자리는 지워집니다.,つづきの場所は消えます。,Your current place will be erased.
+UI_CONFIRM_QUIT,끝낼까요?,おわりますか？,Quit the game?
+UI_CONFIRM_RESTART,이 장을 처음부터 걸을까요?,この章をはじめから歩きますか？,Restart this chapter?
+UI_CONFIRM_TITLE,시작 화면으로 갈까요?,タイトルに戻りますか？,Return to the title screen?
+UI_CONFIRM_TITLE_D,마지막으로 저장한 자리부터 이어 걸을 수 있어요.,最後に保存した場所からつづけられます。,You can continue from the last saved place.
+UI_CH_WALK,이 장 걷기,この章を歩く,Walk this chapter
+UI_LOAD_FIRST,"처음 한 번만, 그림을 준비하고 있어요.",最初の一度だけ、絵を準備しています。,"Preparing the pictures, just this once."
+UI_LOAD_FIRST2,몇 분 걸릴 수 있습니다.,数分かかることがあります。,It may take a few minutes.
+UI_CR_FAST,누르고 있으면 빨리,押しつづけると早く,Hold to speed up
+UI_CR_CLOSE,닫기,閉じる,Close
+UI_SET_TAB_SCREEN,화면,画面,Display
+UI_SET_TAB_SOUND,소리,音,Sound
+UI_SET_TAB_CONTROL,조작,操作,Controls
+UI_SET_TAB_SUB,자막·언어,字幕・言語,Subtitles · Language
+UI_SET_TAB_WALK,걷기 영상,散歩動画,Walk video
+UI_SET_QUALITY,화질,画質,Quality
+UI_SET_Q0,가벼움,軽い,Light
+UI_SET_Q1,보통,ふつう,Normal
+UI_SET_Q2,높음,高い,High
+UI_SET_Q_NOTE,"화질 「높음」은 비 반사와 먼 그림자를 켭니다.
+느리면 「보통」으로 내려 주세요.","「高い」は雨の反射と遠くの影をつけます。
+重いときは「ふつう」に。","High turns on rain reflections and far shadows.
+If it runs slow, use Normal."
+UI_SET_RES,해상도,解像度,Resolution
+UI_SET_MODE,화면 모드,画面モード,Window mode
+UI_SET_M0,전체 화면,フルスクリーン,Fullscreen
+UI_SET_M1,전체 화면(창),フルスクリーン（ウィンドウ）,Borderless
+UI_SET_M2,창,ウィンドウ,Windowed
+UI_SET_FPS,프레임 제한,フレーム制限,Frame limit
+UI_SET_NOLIMIT,없음,なし,None
+UI_SET_VSYNC,수직 동기화,垂直同期,V-Sync
+UI_SET_BRIGHT,밝기,明るさ,Brightness
+UI_SET_FOV,시야각,視野角,Field of view
+UI_SET_BOB,걸을 때 화면 흔들림,歩くときの揺れ,Head bob
+UI_SET_B1,약하게,弱め,Low
+UI_SET_B2,보통,ふつう,Normal
+UI_SET_LESSMOTION,움직임 줄이기,動きを減らす,Reduce motion
+UI_SET_LESSMOTION_NOTE,"카메라 반동, 레버 흔들림,
+메뉴 움직임을 끕니다.","カメラの反動、レバーの揺れ、
+メニューの動きを止めます。","Turns off camera kick, lever shake
+and menu motion."
+UI_SET_LESSFLASH,번쩍임 줄이기,点滅を減らす,Reduce flashing
+UI_SET_LESSFLASH_NOTE,"불꽃놀이와 전철 불빛을
+부드럽게 합니다.","花火と電車の光を
+やわらげます。","Softens fireworks
+and train lights."
+UI_SET_VMASTER,전체 소리,全体の音量,Master volume
+UI_SET_VMUSIC,음악,音楽,Music
+UI_SET_VAMB,빗소리·동네 소리,雨音・町の音,Rain · town
+UI_SET_SENS,마우스 감도,マウス感度,Mouse sensitivity
+UI_SET_PADSENS,패드 감도,パッド感度,Pad sensitivity
+UI_SET_PADDZ,스틱 데드존,スティックのデッドゾーン,Stick dead zone
+UI_SET_PADDZ_NOTE,"스틱을 가만히 둬도 화면이
+흘러가면 올리세요.","スティックを離しても視点が
+流れるときは上げてください。","If the view drifts with the
+stick at rest, raise this."
+UI_SET_INVY,위아래 뒤집기,上下反転,Invert Y
+UI_SET_FINDER,파인더 들기,ファインダー,Viewfinder
+UI_SET_FH0,누를 때마다,押すたびに,Toggle
+UI_SET_FH1,누르고 있는 동안,押している間,Hold
+UI_SET_RUMBLE,패드 진동,振動,Vibration
+UI_SET_GLYPHS,패드 버튼 모양,ボタン表示,Button icons
+UI_SET_GLYPHS_NOTE,"키 안내 그림만 바뀝니다.
+스팀 덱은 A·B·X·Y.","操作ガイドの絵だけ変わります。
+Steam Deck は A・B・X・Y。","Only changes the hint icons.
+Steam Deck uses A · B · X · Y."
+UI_SET_LANG,언어,言語,Language
+UI_SET_LANG_NOTE,일본어·영어는 번역 중입니다.,日本語・英語は翻訳中です。,Japanese and English are in progress.
+UI_SET_SUBSIZE,자막 크기,字幕の大きさ,Subtitle size
+UI_SET_S0,작게,小さく,Small
+UI_SET_S2,크게,大きく,Large
+UI_SET_SUBBACK,자막 뒤 띠,字幕の背景,Subtitle backing
+UI_SET_WALK,걷기 영상 모드,散歩動画モード,Walk video mode
+UI_SET_WALK_NOTE,"목표·키 안내·저장 표시를 숨깁니다.
+녹화·방송할 때 쓰세요.","目標・操作ガイド・保存表示を隠します。
+録画・配信のときに。","Hides objectives, hints and the save icon.
+For recording or streaming."
+UI_SET_WALKSUBS,걷기 영상 모드에서 자막,散歩動画モードの字幕,Subtitles in walk video mode
