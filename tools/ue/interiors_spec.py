@@ -245,7 +245,7 @@ tr += [room("ボイラー室", 0, [186.1, 55.3, 203.9, 62.8], "I_floor_conc", li
 tf += [dict(lv=0, box=[187.0, 58.5, 190.5, 61.5, 0, 2.6], mat="I_boiler", what="보일러"),
        dict(lv=0, box=[200.0, 61.8, 201.4, 62.55, 0, 0.6], mat="I_fixture", what="창 밑 낡은 작업대(SD_window 디딤)")]
 B["SCH_TOKU"] = dict(levels=TL, roof_z=19.2, inner=SCHOOL_IN, floor="I_floor_school", stair="I_stair_school", tower=True,
-    skip_paths=["SCH:特2F-管理棟", "SD_window", "SD_window_in"], doors=[[240.0, 52.0, 12.4, 2.4], [200.7, 63.0, 6.55, 1.6, 1.9]],   # 둘째 = 보일러실 반지하 띠창 한 칸(세로살 사이 1.6 m)을 열어 둠(SD_window 넘어 들어감)
+    skip_paths=["SCH:特2F-管理棟", "SD_window", "SD_window_in"], doors=[[240.0, 52.0, 12.4, 2.4], [200.7, 63.0, 6.35, 1.6, 2.1]],   # 둘째 = 보일러실 반지하 띠창 한 칸(세로살 사이 1.6 m)을 열어 둠, 창턱 = 뒤뜰 땅 +0.35(한 걸음)(SD_window 넘어 들어감)
     stairs=[core(191.9, 193.6, 57.4, 61.0, 61.75, L, 3.4) for L in TL],
     walls=tw, rooms=tr, fixtures=tf,
     extras=[dict(type="tower", rect=[190.8, 55.1, 194.7, 63.0], z=19.2, h=2.7, door=[193.6, 55.1, 1.2])])
