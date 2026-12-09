@@ -164,7 +164,7 @@ func _ready() -> void:
 	_load_story()
 
 
-## Main10 이 마을을 다 지은 뒤 부름. 명령줄: -- --chapter=N --auto --quality=Q --tour="x,y,z,yaw,pitch;..." --notitle
+## Main10 이 마을을 다 지은 뒤 부름. 명령줄: -- --chapter=N --auto --quality=Q --tour="x,y,z,yaw,pitch;..." --notitle --bench[=자리표]
 func begin() -> void:
 	var start_c := 0
 	var test := false
@@ -189,6 +189,8 @@ func begin() -> void:
 			tour_t = -8.0
 		elif a.begins_with("--tour-out="):
 			tour_out = a.substr(11)
+	if Bench10.attach(self) != null:
+		test = true          # --bench: 성능 기준선 측정(game10/Bench10.gd)
 	if chapters.size():
 		start_chapter(clampi(start_c, 0, chapters.size() - 1))
 		for a in OS.get_cmdline_user_args():
