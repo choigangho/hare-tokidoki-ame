@@ -99,3 +99,9 @@ Forward+ 로 되돌릴 땐 `config/features` 와 `[rendering] renderer/rendering
 | PostProcess(필름) | Environment(채도·대비·노출) + `shaders/post.gdshader`(이득·바램·비네트·그레인·번짐) |
 | AsaFigure·Acting·Hands·Acts·Pace·Door | `game10/acting/*10.gd` |
 | AsaFilm·CameraRig·AsaUI | UI 스레드 `game10/ui/` |
+
+## 장면 소품 켜고 끄기(PropSet10)
+- 소품 노드는 그룹 `scene_prop`(+`prop:<이름>`, `scene:<장면>`)에 들어 있고, 감독(Director10)이 **단계가 바뀔 때마다** 장면(`c3_09` 꼴)을 구해 `_sync_props()` 로 켬/끔.
+- 단계의 장면 = 단계 `scene` 키 → 없으면 `k`(예 `c3_01_cut0`)의 앞 부분 → 없으면 앞 단계 이어받음(장 첫머리는 그 장 첫 장면).
+- 규칙: 거리 소품(`street`)은 항상. 그 외는 배치표 `place[].scene` + `props[이름].scenes` 를 장마다 묶어 **가장 앞~가장 뒤 장면 사이**에서만 보임(노점 c4_04·c4_07 → c4_04~c4_07 내내). `story.era_props` 에 있으면 그 해의 장에서만.
+- 검사: `godot --headless --path . --script res://game10/tools/check_props.gd -- --list [--strict]` (장·장면마다 켜지는 소품 목록, 규칙 어긋나면 종료 1; CI 에 들어 있음). 소품 목록(`props_v10.json`)·장면표 내용은 바꾸지 않고 규칙만 다룸.
