@@ -1,6 +1,7 @@
 #include "AsaDirector.h"
 #include "AsaCharacter.h"
 #include "AsaFigure.h"
+#include "AsaActs.h"
 #include "AsaLog.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -39,6 +40,8 @@
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 
 // ───────────────────────── 글꼴(한글·일본어: 엔진에 든 DroidSansFallback) ─────────────────────────
 static FSlateFontInfo AsaFont(int32 Size)
@@ -259,8 +262,10 @@ APlayerController* AAsaDirector::PC() const { return UGameplayStatics::GetPlayer
 bool AAsaDirector::LoadStory()
 {
 	FString Txt;
-	const FString Path = FPaths::ProjectDir() / TEXT("Story/story.json");
-	if (!FFileHelper::LoadFileToString(Txt, *Path)) { UE_LOG(LogAsa, Error, TEXT("story.json 없음: %s"), *Path); return false; }
+	// 에디터: 프로젝트 폴더 Story/story.json. 내보낸 게임(샌드박스): pak 안 Content/Story/story.json(package_play.sh 가 복사)
+	FString Path = FPaths::ProjectDir() / TEXT("Story/story.json");
+	if (!FFileHelper::LoadFileToString(Txt, *Path)) Path = FPaths::ProjectContentDir() / TEXT("Story/story.json");
+	if (Txt.IsEmpty() && !FFileHelper::LoadFileToString(Txt, *Path)) { UE_LOG(LogAsa, Error, TEXT("story.json 없음: %s"), *Path); return false; }
 	TSharedRef<TJsonReader<>> R = TJsonReaderFactory<>::Create(Txt);
 	if (!FJsonSerializer::Deserialize(R, Story) || !Story.IsValid()) { UE_LOG(LogAsa, Error, TEXT("story.json 읽기 실패")); return false; }
 	Chapters = Story->GetArrayField(TEXT("chapters"));
@@ -309,6 +314,18 @@ void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
 	Set(TEXT("r.Tonemapper.Quality"), Quality == 0 ? 1.f : 5.f);
 	Set(TEXT("r.Fog.InscatteringQuality"), Quality == 0 ? 0.f : 1.f);
 	RainDensity = Quality == 0 ? 0.45f : Quality == 1 ? 0.75f : 1.f;   // 빗줄기 수
+	// 내보낸 게임(디퍼드, tools/ue/play/engine_play.ini)에서만: 루멘 전역 조명·반사, 화면 반사, 그늘(AO)
+	static const IConsoleVariable* Fwd = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ForwardShading"));
+	if (Fwd && Fwd->GetInt() == 0)
+	{
+		Set(TEXT("r.DynamicGlobalIlluminationMethod"), Quality == 0 ? 0.f : 1.f);   // 가벼움: 루멘 끔
+		Set(TEXT("r.ReflectionMethod"), Quality == 2 ? 1.f : 2.f);                  // 높음: 루멘 반사(유리·물웅덩이), 보통: 화면 반사
+		Set(TEXT("r.Lumen.Reflections.Allow"), Quality == 2 ? 1.f : 0.f);
+		Set(TEXT("r.SSR.Quality"), Quality == 0 ? 1.f : 3.f);
+		Set(TEXT("r.AmbientOcclusionLevels"), Quality == 0 ? 0.f : -1.f);
+		Set(TEXT("r.Lumen.ScreenProbeGather.DownsampleFactor"), Quality == 2 ? 16.f : 32.f);
+		Set(TEXT("r.AntiAliasingMethod"), Quality == 0 ? 1.f : 2.f);
+	}
 	UE_LOG(LogAsa, Display, TEXT("[asa] 화질 %d"), Quality);
 }
 
@@ -378,7 +395,39 @@ void AAsaDirector::BeginPlay()
 	if (GEngine && GEngine->GameViewport)
 		GEngine->GameViewport->AddViewportWidgetContent(SAssignNew(Hud, SAsaHud).Director(this), 10);
 
-	if (LoadStory()) StartChapter(0);
+	// 내보낸 게임 시험용 명령줄: -chapter=N -auto -quality=0..2 -tour="x,y,z,yaw,pitch;..." (자리마다 6초, 4초에 스크린샷, 끝나면 종료)
+	const TCHAR* Cmd = FCommandLine::Get();
+	int32 StartC = 0; FParse::Value(Cmd, TEXT("-chapter="), StartC);
+	if (LoadStory()) StartChapter(FMath::Clamp(StartC, 0, FMath::Max(0, Chapters.Num() - 1)));
+	if (FParse::Param(Cmd, TEXT("auto"))) SetAuto(true, 1.f);
+	int32 Q = -1; if (FParse::Value(Cmd, TEXT("-quality="), Q) && Q >= 0) ApplyQuality(FMath::Clamp(Q, 0, 2), false);
+	FString TourS;
+	if (FParse::Value(Cmd, TEXT("-tour="), TourS, false))
+	{
+		TArray<FString> Ps; TourS.TrimQuotes().ParseIntoArray(Ps, TEXT(";"));
+		for (const FString& PS : Ps)
+		{
+			TArray<FString> V; PS.ParseIntoArray(V, TEXT(","));
+			if (V.Num() >= 5) Tour.Add({ FVector(FCString::Atof(*V[0]), FCString::Atof(*V[1]), FCString::Atof(*V[2])), FRotator(FCString::Atof(*V[4]), FCString::Atof(*V[3]), 0) });
+		}
+		TourT = -8.f;   // 첫 자리 전 8초(셰이더·스트리밍)
+	}
+}
+
+void AAsaDirector::UpdateTour(float Dt)
+{
+	if (!Tour.Num()) return;
+	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
+	if (!Pl || !P) return;
+	TourT += Dt;
+	if (TourT < 0.f) return;
+	const int32 I = FMath::FloorToInt(TourT / 6.f);
+	if (I >= Tour.Num()) { if (!bTourQuit) { bTourQuit = true; P->ConsoleCommand(TEXT("quit")); } return; }
+	Pl->bLockMove = true;
+	Pl->SetActorLocation(Tour[I].Key, false, nullptr, ETeleportType::TeleportPhysics);
+	P->SetControlRotation(Tour[I].Value);
+	const float L = TourT - I * 6.f;
+	if (L >= 4.f && TourShot <= I) { TourShot = I + 1; P->ConsoleCommand(TEXT("shot")); }
 }
 
 void AAsaDirector::EndPlay(const EEndPlayReason::Type R)
@@ -422,6 +471,7 @@ AAsaFigure* AAsaDirector::Fig(const FString& Id)
 	F->Build(Num(X, TEXT("h"), 160), C3(X, TEXT("skirt"), FLinearColor(0.15f, 0.15f, 0.3f)), C3(X, TEXT("top"), FLinearColor(0.9f, 0.9f, 0.9f)),
 		C3(X, TEXT("vest"), FLinearColor(0.12f, 0.14f, 0.26f)), C3(X, TEXT("hair"), FLinearColor(0.06f, 0.05f, 0.05f)), Id == TEXT("shiori"));
 	F->SetActorHiddenInGame(true);
+	F->Tags.Add(FName(*Id));                                   // 동작 부품(AsaActs)이 이름으로 찾음
 	Figs.Add(Id, F); FigMode.Add(Id, EMode::Hidden);
 	return F;
 }
@@ -439,6 +489,7 @@ void AAsaDirector::StartChapter(int32 I)
 	TSharedPtr<FJsonObject> C = Chapters[I]->AsObject();
 	UE_LOG(LogAsa, Display, TEXT("[asa] 장 시작 %d %s"), I, *Str(C, TEXT("id")));
 	for (auto& KV : Figs) { KV.Value->SetActorHiddenInGame(true); FigMode[KV.Key] = EMode::Hidden; KV.Value->SetUmbrella(false); }
+	if (AAsaCharacter* Pl0 = Player()) Pl0->ShowHand(false);
 	bShioriRun = false; LeadStopI = -1; bGoto = false; GotoI = -1; bPendingStand = false;
 	Objective.Empty(); Prompt.Empty(); Hint.Empty(); bViewfinder = false; bNotebookOpen = false; bNotebookBack = false;
 	SubLeft = 0; PhoneLeft = 0; WarpPhase = 0;
@@ -487,11 +538,15 @@ void AAsaDirector::StartChapter(int32 I)
 				}
 	}
 
+	// 장 해가 2026(과거)면 필름 화면, 2036(현재)면 디지털. 장면표가 장/장면별로 "film" 을 주면 그걸 따름.
+	FilmAmt = Bool(C, TEXT("film"), (int32)Num(C, TEXT("era"), 2026) < 2030) ? 1.f : 0.f;
+
 	// 하늘·비
 	const FString SkyName = Str(C, TEXT("sky"));
 	if (const FAsaSky* S = Skies.Find(SkyName)) { SkyCur = SkyFrom = SkyTo = *S; SkyT = 1.f; LastWet = -1.f; }
 	ApplySky(SkyCur);
 	Rain = RainTo = RainFrom = Num(C, TEXT("rain"), 0.f); RainT = 1.f; bMute = false;
+	GroundWet = Rain > 0.05f ? 1.f : 0.f; Puddle = Rain > 0.05f ? FMath::Clamp(Rain * 1.2f, 0.f, 0.85f) : 0.f;      // 비 오는 장은 이미 젖은 채로 시작
 
 	// 노트(6장): 찍을 자리 목록
 	NoteTodo.Reset();
@@ -507,6 +562,7 @@ void AAsaDirector::StartChapter(int32 I)
 	const FVector Look = V3F(St, TEXT("look"));
 	Teleport(V3F(St, TEXT("at")), &Look);
 	if (AAsaCharacter* Pl = Player()) { Pl->bLockMove = Bool(C, TEXT("lock"), false); Pl->bRunning = false; }
+	AsaActs::OnChapter(GetWorld(), (int32)Num(C, TEXT("era"), 2026));   // 소매(2026 셔츠·2036 코트), 손·몸·동작 초기화
 	PlayerI = 0; PlayerS = 0; ShioriS = 0; LastProgressT = Clock; LastProgressI = 0;
 	UpdateProgress();
 
@@ -537,10 +593,18 @@ void AAsaDirector::ApplySky(const FAsaSky& S)
 	if (PPV)
 	{
 		FPostProcessSettings& P = PPV->Settings;
-		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(S.Sat, S.Sat, S.Sat, 1);
-		P.bOverride_ColorGain = true; P.ColorGain = FVector4(S.Tint.R, S.Tint.G, S.Tint.B, 1);
+		// 과거(2026) = 필름: 살짝 바랜 색·따뜻한 쪽·그레인·비네트·가장자리 색 번짐 / 현재(2036) = 깨끗한 디지털
+		const float Fm = FilmAmt;
+		const float Sat = S.Sat * (1.f - 0.18f * Fm);
+		P.bOverride_ColorSaturation = true; P.ColorSaturation = FVector4(Sat, Sat, Sat * (1.f - 0.08f * Fm), 1);
+		P.bOverride_ColorGain = true; P.ColorGain = FVector4(S.Tint.R * (1.f + 0.05f * Fm), S.Tint.G * (1.f + 0.015f * Fm), S.Tint.B * (1.f - 0.06f * Fm), 1);
+		P.bOverride_ColorOffset = true; P.ColorOffset = FVector4(0.012f * Fm, 0.010f * Fm, 0.006f * Fm, 0);        // 검정이 조금 뜸(바램)
+		P.bOverride_ColorContrast = true; { const float C = 1.f - 0.08f * Fm; P.ColorContrast = FVector4(C, C, C, 1); }
 		P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -1.6f * S.Night;
-		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.35f;
+		P.bOverride_VignetteIntensity = true; P.VignetteIntensity = 0.25f + 0.35f * Fm;
+		P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = 0.38f * Fm;
+		P.bOverride_FilmGrainIntensityShadows = true; P.FilmGrainIntensityShadows = 0.6f * Fm;
+		P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = 0.9f * Fm;
 	}
 }
 
@@ -788,6 +852,16 @@ bool AAsaDirector::UpdateStep(float Dt)
 		}
 		return DevelopT >= DevelopSec;
 	}
+	if (T == TEXT("hand"))                 // 1인칭 손(교복 소매) 보이기/감추기
+	{
+		Pl->ShowHand(Bool(Step, TEXT("on"), true));
+		return StepT > Num(Step, TEXT("sec"), 0.f);
+	}
+	if (T == TEXT("film"))                 // 장 안에서 필름 ↔ 디지털(기억 장면 등)
+	{
+		FilmAmt = Bool(Step, TEXT("on"), true) ? 1.f : 0.f; LastWet = -1.f; ApplySky(SkyCur);
+		return true;
+	}
 	if (T == TEXT("cut"))
 	{
 		// 장면 자리 옮김: 암전 → 옮기고 → (굴이면 어둡게 둔 채) 돌아옴. 자리 이름을 잠깐 띄움.
@@ -828,6 +902,7 @@ bool AAsaDirector::UpdateStep(float Dt)
 		StartChapter(Chap + 1);
 		return false;                                 // StartChapter 가 단계를 처음으로 돌림
 	}
+	{ bool bDone = false; if (AsaActs::HandleStep(GetWorld(), Step, StepT, Dt, bDone)) return bDone; }   // act·companion·hands·body·door
 	UE_LOG(LogAsa, Warning, TEXT("[asa] 모르는 단계 %s"), *T);
 	return true;
 }
@@ -937,6 +1012,16 @@ void AAsaDirector::UpdateWeather(float Dt)
 	if (RainT < 1.f) { RainT = FMath::Min(1.f, RainT + Dt / RainSec); Rain = FMath::Lerp(RainFrom, RainTo, FMath::SmoothStep(0.f, 1.f, RainT)); }
 	const bool bSkyMove = SkyT < 1.f;
 	if (bSkyMove) { SkyT = FMath::Min(1.f, SkyT + Dt / SkySec); SkyCur = FAsaSky::Lerp(SkyFrom, SkyTo, FMath::SmoothStep(0.f, 1.f, SkyT)); }
+	// 땅 젖음(MPC_Weather → M_Wet): 빨리 젖고 천천히 마름, 웅덩이는 더 느리게(WET_v10.md 3절)
+	GroundWet = FMath::Clamp(GroundWet + (Rain > 0.05f ? Dt / 20.f : -Dt / 180.f), 0.f, 1.f);
+	Puddle = FMath::Clamp(Puddle + (Rain > 0.05f ? Dt / 60.f * Rain : -Dt / 400.f), 0.f, 0.85f);
+	if (!WeatherMPC) WeatherMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Asa/Rain/MPC_Weather.MPC_Weather"));
+	if (WeatherMPC)
+	{
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Rain"), bMute ? 0.f : Rain);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Wet"), GroundWet);
+		UKismetMaterialLibrary::SetScalarParameterValue(this, WeatherMPC, TEXT("Puddle"), Puddle);
+	}
 	// 비가 오면 그만큼 하늘도 흐리게(장 하늘 → 비 하늘 쪽으로 섞음)
 	const float Wet = FMath::Clamp(Rain, 0.f, 1.f) * 0.6f;
 	if (bSkyMove || !FMath::IsNearlyEqual(Wet, LastWet, 0.002f))
@@ -1047,6 +1132,7 @@ void AAsaDirector::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	Clock += Dt;
+	UpdateTour(Dt);
 	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
 	if (!Pl || !P || Chap < 0) { UpdateHud(Dt); return; }
 

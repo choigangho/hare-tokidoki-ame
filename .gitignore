@@ -1,7 +1,7 @@
 .godot/
 export/
 .DS_Store
-# 설계도 생성 결과물: 버전마다 수 MB라 최신 버전(v9y)·사진만 올림. 다시 만들려면 tools/plan/town_v9.py
+# 설계도 생성 결과물: 버전마다 수 MB라 최신 버전(v9z)·사진만 올림. 다시 만들려면 tools/plan/town_v9.py
 docs/design/plan/*
 !docs/design/plan/shots/
 !docs/design/plan/*_v9z.*

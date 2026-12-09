@@ -8,6 +8,7 @@
 - 시오리가 세상에 없다는 사실은 어디에도 글자로 쓰지 않음(CHAPTERS 0절).
 """
 import json, math, os, heapq
+import story_acts
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
@@ -380,10 +381,23 @@ def nearest_node(xyz):
     return min(GNODES, key=lambda n: (N[n][0] - xyz[0]) ** 2 + (N[n][1] - xyz[1]) ** 2 + 0.3 * (N[n][2] - xyz[2]) ** 2)
 
 
+INTER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "interiors.json")))
+SPOT = INTER["spots"]
+DARKROOM_SCENES = ("c7_04", "c7_05", "c7_06", "c7_07")      # 지학실 옆 암실에서 현상·인화
+DOOR = {}                                                     # 실내 자리 → 걸어서 닿는 문 앞(goto 용)
+
+
 def classify(sc):
-    """→ ('walk', 점) 또는 ('cut', 들어갈 점, 어둡게?, 자리 이름)."""
+    """→ ('walk', 점) 또는 ('cut', 들어갈 점, 어둡게?, 자리 이름, 볼 점)."""
     ref = sc["at"]["ref"]; xyz = sc["at"]["xyz"]
     key = ref.split(":", 1)[1].split("@")[0] if ":" in ref else ref
+    room = None
+    if "地学室" in ref: room = "darkroom" if sc["id"] in DARKROOM_SCENES else ("jigaku_desk" if sc["id"] in ("c7_01", "c7_03") else "jigaku")
+    elif key in ("SB:hall", "SB_kura") or key.startswith("SB_kura@"): room = "shelter"
+    if room:                                                  # 실내 세트(tools/ue/interiors.json, live/interiors.py)
+        s = SPOT[room]; DOOR[tuple(s["at"])] = snap(xyz)
+        name = {"jigaku": CUT_NAMES["特3F 地学室"], "jigaku_desk": CUT_NAMES["特3F 地学室"], "darkroom": "지학실 옆, 암실", "shelter": CUT_NAMES["SB:hall"]}[room]
+        return ("cut", s["at"], False, name, s["look"])
     if ref.startswith("path:SCH") or key in ("特3F 地学室", "本1F", "本2F", "部室棟", "体育館"):
         name = CUT_NAMES.get(key, CUT_NAMES["SCH"])
         if "地学室" in ref: return ("cut", ROOF, False, name, SHRINE_EYE)
@@ -440,7 +454,7 @@ def convert(scenes):
             if place[0] == "cut":
                 _, p, dark, name, lk = place
                 if typ in ("enter", "any_of_done", "look") and last_cut is None:
-                    steps.append(goto(p, "%s" % sc["title"], 450))
+                    steps.append(goto(DOOR.get(tuple(p), p), "%s" % sc["title"], 450))
                 if last_cut != name:
                     steps.append({"t": "cut", "at": at(p), "look": at(lk) if lk else None, "dark": 0.82 if dark else 0.0, "caption": name})
                     last_cut = name; anchors.append(p)
@@ -466,7 +480,8 @@ def convert(scenes):
                     kw["mode"] = "lead"
                 else:
                     base = place[1]
-                    kw["at"] = at([base[0] + 1.2, base[1] + 0.8, base[2]]); kw["mode"] = "stand"
+                    sp = next((v for v in SPOT.values() if v["at"] == list(base)), None)
+                    kw["at"] = at(sp["shiori"] if sp and "shiori" in sp else [base[0] + 1.2, base[1] + 0.8, base[2]]); kw["mode"] = "stand"
                 steps.append(fig("shiori", **kw))
             elif year == 2026 and shiori_on and not sh and place[0] == "walk" and typ == "start":
                 pass
@@ -478,8 +493,17 @@ def convert(scenes):
             sek = [g for g in sc.get("gain", []) if g.get("type") == "photo" and g.get("by") == "세키네"]
             if typ == "look" and not sek:
                 steps.append(look(tr["target"]["xyz"], sc["title"], 30))
+            # 화면(필름/디지털)·1인칭 손: 장면표가 "film": true/false, "hand": true/false 를 주면 그 장면 대사 앞에서 바꿈
+            if sc.get("film") is not None: steps.append({"t": "film", "on": bool(sc["film"])})
+            if sc.get("hand") is not None: steps.append({"t": "hand", "on": bool(sc["hand"]), "sec": 1.0 if sc["hand"] else 0.0})
+            # 동작(tools/ue/story_acts.py): 대사 앞·사이·뒤
+            pre, mid, post = story_acts.acts(sc["id"], at)
+            steps += pre
             # 대사
-            steps += line_steps(sc.get("lines", []))
+            for li, ln in enumerate(sc.get("lines", [])):
+                steps += line_steps([ln])
+                steps += mid.get(li, [])
+            steps += post
             # 얻은 것
             for g in sc.get("gain", []):
                 if g.get("type") == "photo" and g.get("by") == "시오리":
@@ -518,7 +542,7 @@ def convert(scenes):
         title = ch["title"] if ch["id"] not in ("c0", "c7") else ""
         sub = "%s  %s" % (ch.get("date", ""), ch.get("time", "")) if title else ""
         lock = ch.get("mode") in ("cutscene", "interior")
-        chapters.append({"id": ch["id"], "title": title, "sub": sub, "era": year, "sky": chapter_sky(ch),
+        chapters.append({"id": ch["id"], "title": title, "sub": sub, "era": year, **({"film": bool(ch["film"])} if ch.get("film") is not None else {}), "sky": chapter_sky(ch),
                          "rain": 0.0, "start": {"at": at(start_pt), "look": at(SHRINE_EYE if first[0] == "cut" and "地学室" in ch["scenes"][0]["at"]["ref"] else (anchors[1] if len(anchors) > 1 else st))},
                          "lock": lock, "route": legs_pts or None, "steps": steps,
                          "notebook": ch["id"] == "c6"})
@@ -546,7 +570,7 @@ else:
 # 장면 소품(PR 6, /Game/Props, 태그 prop:<이름>) 중 한 해에만 있는 것 → 장의 해(era)가 다르면 감춤
 ERA_PROPS = {"2026": ["wedding_frame_easel", "kakigori_flag", "yatai_stall", "busstop_shelter", "busstop_sign_kawa", "umbrella_vinyl_closed"],
              "2036": ["board_window_inner", "board_kaitai", "board_plain", "notice_kaitai", "storage_shed", "paper_tenant",
-                      "fence_mesh_kasen", "padlock_new", "umbrella_stand_lost", "reception_table", "banner_school", "paper_urimono", "paper_kyugyo"]}
+                      "fence_mesh_kasen", "padlock_new", "umbrella_stand_lost", "reception_table", "banner_school", "paper_urimono", "paper_kyugyo", "umbrella_c7"]}
 out = {"version": 1, "sky": SKY, "chapters": chapters, "era_props": ERA_PROPS,
        "figures": {"shiori": {"h": 158, "skirt": [0.13, 0.16, 0.3], "top": [0.92, 0.92, 0.9], "vest": [0.12, 0.14, 0.26], "hair": [0.06, 0.05, 0.05]},
                    "soma": {"h": 172, "skirt": [0.2, 0.2, 0.22], "top": [0.35, 0.42, 0.36], "vest": [0.35, 0.42, 0.36], "hair": [0.08, 0.07, 0.06]},

@@ -47,7 +47,7 @@ occ = json.load(open(os.path.join(SRC, "rain_occ.json")))      # 비 가림 지�
 want = {"Rain": 0.0, "Wet": 0.0, "Puddle": 0.0, "RippleFps": 16.0,
         "OccX0": occ["X0"], "OccY0": occ["Y0"], "OccSize": occ["Size"], "OccZ0": occ["Z0"], "OccZRange": occ["ZRange"]}
 FORCE = {k for k in want if k.startswith("Occ")}                # 지도를 다시 구우면 값도 바뀜 → 늘 덮어씀
-have = {s.parameter_name: s for s in mpc.get_editor_property("scalar_parameters")}
+have = {str(s.get_editor_property("parameter_name")): s for s in mpc.get_editor_property("scalar_parameters")}
 params = []
 for k, v in want.items():
     s = have.get(k) or unreal.CollectionScalarParameter()
@@ -56,4 +56,4 @@ for k, v in want.items():
     params.append(s)
 params += [s for k, s in have.items() if k not in want]
 mpc.set_editor_property("scalar_parameters", params)
-EAL.save_loaded_asset(mpc); print("[wet] MPC_Weather", [s.parameter_name for s in params])
+EAL.save_loaded_asset(mpc); print("[wet] MPC_Weather", [str(s.get_editor_property("parameter_name")) for s in params])
