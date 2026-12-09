@@ -11,12 +11,12 @@
 .done{opacity:.55;position:relative}.done .n{position:relative}.done .n::after{content:"";position:absolute;left:-12px;right:-14px;top:2px;bottom:4px;background:url(../_bg/redcircle.svg) center/100% 100% no-repeat}
 .cur{position:relative}
 .cur::after{content:'';position:absolute;left:-34px;top:24px;width:20px;height:3px;background:#E0503C;transform:rotate(-4deg)}
-.print{position:absolute;right:56px;bottom:70px;width:280px;height:200px;background:#f6f3ec;padding:10px 10px 30px;transform:rotate(3deg);box-shadow:0 6px 16px rgba(0,0,0,.25)}
-.print div{width:100%;height:100%;background:url(../_bg/game_2026.png) 40% 50%/cover;filter:sepia(.25) contrast(.95)}
-.tape{position:absolute;left:96px;top:-12px;width:90px;height:26px;background:rgba(240,232,200,.75);transform:rotate(-4deg)}
+.sk{position:absolute;left:70px;top:90px;width:380px;height:223px;border:1.6px solid rgba(70,66,60,.55);transform:rotate(-1.2deg)}
+.sk img{width:100%;height:100%;filter:invert(1) brightness(.35) contrast(1.4);opacity:.75;mix-blend-mode:multiply}
+.skn{position:absolute;left:72px;top:326px;font-family:var(--hand);font-size:34px;color:#3A3530;transform:rotate(-1.2deg)}
 </style></head><body>
 <div class="layer blurdim"></div>
-<!-- 노트(Tab): 시오리의 촬영 노트. 손글씨 = 나눔손글씨 펜(일본어판은 Klee One). 찍은 칸은 줄 긋기 + 작은 인화 사진 -->
+<!-- 노트(Tab): 시오리의 촬영 노트. 손글씨 = 나눔손글씨 펜(일본어판은 Klee One). 찍은 칸 번호에 빨간 동그라미, 칸마다 연필 구도 스케치(파인더 겹침과 같은 그림 — 필름은 현상 전이라 사진 없음) -->
 <div class="book">
   <div class="pg l"><div class="hw">
     <div class="done"><span class="n">9.</span>7/3 비. 지학실 창. 왔네.</div>
@@ -27,7 +27,7 @@
     <div style="opacity:.0">.</div>
   </div></div>
   <div class="pg r"><div class="hw" style="opacity:.0">.</div>
-    <div class="print"><div></div><span class="tape"></span></div>
+    <div class="sk"><img src="../_bg/overlay_24.png"></div><div class="skn">12.</div>
   </div>
 </div>
 <div class="hint white" style="left:50%;transform:translateX(-50%);bottom:40px"><span><span class="key">A</span><span class="key">D</span>넘기기</span><span><span class="key">Tab</span>닫기</span></div>

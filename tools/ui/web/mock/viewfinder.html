@@ -1,18 +1,30 @@
 <!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../ui.css">
 <style>body{background-image:url(../_bg/game_2036.png)}
 .vf{position:absolute;inset:0;background:radial-gradient(ellipse 62% 60% at 50% 50%,rgba(0,0,0,0) 70%,rgba(6,7,8,.96) 100%)}
-.bf{position:absolute;left:330px;top:170px;width:1260px;height:740px;border:2px solid rgba(255,244,222,.82)}
+.bf{position:absolute;left:330px;top:170px;width:1260px;height:740px;border:2px solid rgba(255,244,222,.82);box-sizing:border-box}
 .bf.ok{border-color:#E8A85C;box-shadow:0 0 0 1px rgba(232,168,92,.3)}
-.corner{position:absolute;width:28px;height:28px;border-color:rgba(255,244,222,.82);border-style:solid}
+.ov{position:absolute;left:330px;top:170px;width:1260px;height:740px;opacity:.5}
+.off .ov{transform:translate(46px,-22px) rotate(-1.6deg) scale(1.04);opacity:.42}
 .patch{position:absolute;left:50%;top:50%;width:120px;height:78px;transform:translate(-50%,-50%);border:1.5px solid rgba(255,244,222,.55);background:rgba(255,240,200,.08)}
+.cnt{position:absolute;right:330px;top:112px;color:#FFF4DE;font-size:20px;letter-spacing:.1em;display:flex;align-items:center;gap:10px;opacity:.9}
+.cnt b{display:inline-flex;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,244,222,.6);align-items:center;justify-content:center;font-weight:500}
+.big{display:none;position:absolute;right:120px;top:170px;color:#FFF4DE;text-align:right;opacity:.92}
+.big b{font-size:120px;font-weight:300;letter-spacing:.02em;line-height:1}
+.big span{display:block;font-size:16px;letter-spacing:.3em;opacity:.7;margin-top:6px}
+.first .big{display:block}.first .cnt{opacity:.0}
 </style></head><body>
-<!-- 필름 카메라 뷰파인더(플레이어가 찍는 유일한 화면, 2036 포함). 레인지파인더 밝은 테 + 가운데 초점 창. 노트 구도와 맞으면 테가 주황, 오른쪽 위 작은 창에 남은 컷 수 -->
+<!-- 필름 카메라 파인더(2026·2036 같음). 겹침 = 시오리 노트의 연필 구도 스케치(tools/ui/sketch_overlay.py).
+     맞으면 테가 주황. ?first = 새 필름 넣고 처음 들었을 때만 큰 숫자(2.5초 뒤 오른쪽 위 작은 숫자로). -->
 <div class="vf"></div>
-<div class="bf ok"></div>
+<img class="ov" src="../_bg/overlay_24.png">
+<div class="bf"></div>
 <div class="patch"></div>
-<div class="sans" style="position:absolute;left:330px;top:930px;color:#FFF4DE;font-size:18px;letter-spacing:.14em;opacity:.85;display:flex;gap:34px">
-  <span>노트 24 · 「위 말고 아래.」</span>
-</div>
-<div class="sans" style="position:absolute;right:330px;top:120px;color:#FFF4DE;font-size:20px;letter-spacing:.1em;display:flex;align-items:center;gap:10px;opacity:.9"><span style="font-size:14px;opacity:.7">남은 컷</span><span style="display:inline-flex;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,244,222,.6);align-items:center;justify-content:center;font-weight:500">18</span></div>
-<div class="hint" style="right:330px;top:930px;color:#FFF4DE"><span><span class="key">F</span>찍기</span><span><span class="key">마우스 오른쪽</span>내리기</span></div>
+<div class="sans" style="position:absolute;left:330px;top:930px;color:#FFF4DE;font-size:18px;letter-spacing:.14em;opacity:.85">노트 24 · 「위 말고 아래.」</div>
+<div class="sans cnt"><span style="font-size:14px;opacity:.7">남은 컷</span><b>18</b></div>
+<div class="sans big"><b>36</b><span>남은 컷</span></div>
+<div class="hint" style="right:330px;top:930px;color:#FFF4DE"><span><span class="key">클릭</span>셔터</span><span><span class="key">F</span>내리기</span></div>
+<script>
+const q=location.search; const b=document.body;
+if(q.includes('first')){b.classList.add('first','off')} else {document.querySelector('.bf').classList.add('ok')}
+</script>
 </body></html>
