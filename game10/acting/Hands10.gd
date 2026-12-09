@@ -10,6 +10,8 @@ const SHIRT := Color(0.9, 0.9, 0.88)
 const COAT := Color(0.11, 0.11, 0.13)
 enum { H_UMB = 1, H_BAG = 2, H_CAM = 4, H_PHONE = 8, H_NOTE = 16, H_LANTERN = 32, H_KEY = 64, H_CARD = 128, H_PENCIL = 256, H_CANS = 512, H_HER_WRIST = 1024, H_HER_FINGERS = 2048, H_CAM_LOW = 4096, H_UMB_SH = 8192 }
 
+const RIG := "res://assets/chars_v10/hands/SM_HandRig_%s.glb"     # 뼈대 있는 손(tools/chars/blender/hand_rig.py). 없으면 도형 손
+
 static var POSES := {}
 static var ACTS := {}
 
@@ -24,7 +26,7 @@ static func _tables() -> void:
 	var add := func(n: String, l: Dictionary, r: Dictionary, props := 0, wob := 0) -> void:
 		POSES[n] = {"L": l, "R": r, "props": props, "wob": wob}
 	add.call("none", off, off)
-	add.call("umbrella", off, _arm(Vector3(32, 12, -13), Vector3(35, -10, 0)), H_UMB)
+	add.call("umbrella", off, _arm(Vector3(26, 16, -16), Vector3(5, -10, -90)), H_UMB)     # 손바닥이 왼쪽, 손가락이 손잡이를 감쌈(뼈대 손 기준)
 	add.call("bag_head", _arm(Vector3(26, -18, 17), Vector3(70, 15, 0)), _arm(Vector3(26, 18, 17), Vector3(70, -15, 0)), H_BAG)
 	add.call("camera", _arm(Vector3(26, -9, -13), Vector3(20, 25, 0)), _arm(Vector3(26, 9, -13), Vector3(20, -25, 0)), H_CAM)
 	add.call("camera_low", _arm(Vector3(26, -9, -31), Vector3(5, 25, 0)), _arm(Vector3(26, 9, -31), Vector3(5, -25, 0)), H_CAM_LOW)
@@ -85,6 +87,8 @@ var props := {}        # 비트 → Node3D
 var act_props := {}    # 이름 → Node3D
 var umb_mats: Array[StandardMaterial3D] = []
 var sleeve_mat: StandardMaterial3D
+var anims: Array[AnimationPlayer] = []     # [왼, 오른] 손가락 자세(open·relaxed·grip·fist·point)
+var finger := ["", ""]
 var canopy: MeshInstance3D
 var lamp: OmniLight3D
 
@@ -92,11 +96,12 @@ var lamp: OmniLight3D
 func _ready() -> void:
 	_tables()
 	add_to_group("hide_in_photo")
+	add_to_group("hands")              # UI FilmCamera 가 그룹 「hands」 로 set_camera_raise 를 부름(눈에 대면 우산을 어깨로)
 	rig_l = U.pivot(self); rig_r = U.pivot(self)
 	wrist_l = U.pivot(rig_l); wrist_r = U.pivot(rig_r)
 	sleeve_mat = StandardMaterial3D.new(); sleeve_mat.albedo_color = SHIRT
-	hand_l = _arm_parts(wrist_l)
-	hand_r = _arm_parts(wrist_r)
+	hand_l = _arm_parts(wrist_l, "L")
+	hand_r = _arm_parts(wrist_r, "R")
 	var u := _prop(H_UMB, rig_r)
 	U.part(u, "Cylinder", Vector3(33, 12, 14), Vector3(1.6, 1.6, 62), Color(0.15, 0.15, 0.15), Vector3.ZERO, false)
 	canopy = U.part(u, "Cone", Vector3(33, 12, 46), Vector3(112, 112, 24), COAT, Vector3.ZERO, false)
@@ -146,8 +151,8 @@ func _ready() -> void:
 	visible_parts(false)
 
 
-func _arm_parts(wr: Node3D) -> MeshInstance3D:
-	U.part(wr, "Cylinder", Vector3(-20, 0, 0), Vector3(6.5, 6.5, 40), SKIN, Vector3(90, 0, 0), false)
+func _arm_parts(wr: Node3D, side: String) -> MeshInstance3D:
+	var arm := U.part(wr, "Cylinder", Vector3(-20, 0, 0), Vector3(6.5, 6.5, 40), SKIN, Vector3(90, 0, 0), false)
 	var s := U.part(wr, "Cylinder", Vector3(-34, 0, 0), Vector3(8.5, 8.5, 26), SHIRT, Vector3(90, 0, 0), false)
 	var cf := U.part(wr, "Cylinder", Vector3(-21, 0, 0), Vector3(9.2, 9.2, 3), SHIRT, Vector3(90, 0, 0), false)
 	s.material_override = sleeve_mat; cf.material_override = sleeve_mat
@@ -155,6 +160,21 @@ func _arm_parts(wr: Node3D) -> MeshInstance3D:
 	var h := U.part(wr, "Cube", Vector3(5, 0, 0), Vector3(9, 8, 6), SKIN, Vector3.ZERO, false)
 	var thumb := U.part(h, "Cube", Vector3.ZERO, Vector3(45, 25, 30), SKIN, Vector3.ZERO, false)
 	thumb.position = Vector3(0.55, 0.1, 0.1)       # 손 비율 기준(언리얼 (-10, 55, 10) / 100)
+	# 뼈대 손이 있으면 도형 손·팔은 숨기고 그걸 씀(원점 = 손목, 손가락 앞 -Z, 손등 위 +Y)
+	if ResourceLoader.exists(RIG % side):
+		var rig: Node3D = (load(RIG % side) as PackedScene).instantiate()
+		wr.add_child(rig)
+		for mi in rig.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var sm := StandardMaterial3D.new()
+			sm.vertex_color_use_as_albedo = true
+			sm.roughness = 0.55
+			m.material_override = sm
+		var ap := rig.find_children("*", "AnimationPlayer", true, false)
+		if ap.size():
+			anims.append(ap[0] as AnimationPlayer)
+		arm.visible = false; h.visible = false
 	return h
 
 
@@ -238,6 +258,17 @@ func _apply(right: bool, p: Dictionary, dt: float, snap: bool) -> void:
 	wr.rotation = to_r if snap else wr.rotation.lerp(to_r, clampf(dt * 10.0, 0, 1))
 	var sz := Vector3(10, 8.5, 2.6) if p["flat"] else Vector3(9, 8, 6)
 	h.scale = Vector3(sz.y, sz.z, sz.x) / 100.0
+	_fingers(right, "open" if p["flat"] else ("grip" if int(POSES[cur]["props"]) != 0 else "relaxed"))
+
+
+## 손가락 자세(뼈대 손일 때만). 같은 자세면 그대로, 바뀌면 0.15 초 섞어 넘어감
+func _fingers(right: bool, pose: String) -> void:
+	var i := 1 if right else 0
+	if anims.size() < 2 or finger[i] == pose: return
+	var ap := anims[i]
+	if not ap.has_animation(pose): return
+	finger[i] = pose
+	ap.play(pose, 0.15)
 
 
 func _process(dt: float) -> void:
@@ -301,6 +332,7 @@ func _process(dt: float) -> void:
 			var fl: bool = k0[3] if uu < 0.5 else k1[3]
 			var sz := Vector3(10, 8.5, 2.6) if fl else Vector3(9, 8, 6)
 			hand_r.scale = Vector3(sz.y, sz.z, sz.x) / 100.0
+			_fingers(true, "open" if fl else ("grip" if (k0[4] if uu < 0.5 else k1[4]) else "relaxed"))
 			rig_off_r = sway
 			show_r = true
 			if (k0[4] if uu < 0.5 else k1[4]): show_act = String(ac["prop"])
@@ -313,6 +345,7 @@ func _process(dt: float) -> void:
 	for id: int in props:
 		var n: Node3D = props[id]
 		var on_right := n.get_parent() == rig_r
-		n.visible = w > 0.01 and (cur == "umbrella_shoulder" or low < 40.0) and (int(p["props"]) & id) != 0 and not (acting and on_right and id != H_UMB and id != H_UMB_SH)
+		n.visible = w > 0.01 and (cur == "umbrella_shoulder" or low < 40.0) and (int(p["props"]) & id) != 0 and not (acting and on_right and id != H_UMB and id != H_UMB_SH) \
+			and not (id == H_UMB_SH and raise > 0.8)    # 파인더를 눈에 대면 어깨 우산대가 화면을 가로지름 → 숨김
 	lamp.visible = props[H_LANTERN].visible
 	for k: String in act_props: act_props[k].visible = show_r and k == show_act

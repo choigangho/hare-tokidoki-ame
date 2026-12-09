@@ -1218,6 +1218,94 @@
    "col": "#7f7b73",
    "rough": 0.9,
    "note": "이유물 바위"
+  },
+  "F_joint": {
+   "group": "마감",
+   "fab": "Brown_Mud_Rocks",
+   "fam": null,
+   "col": "#34332f",
+   "rough": 0.95,
+   "note": "돌 틈 밑 어두운 흙·모르타르(tools/finish) · 질감 Poly Haven brown_mud_rocks_01(CC0)"
+  },
+  "F_hole": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#1c1c1b",
+   "rough": 0.9,
+   "note": "덮개 홈·관 속 그늘"
+  },
+  "F_crack": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#1f1f20",
+   "rough": 0.6,
+   "note": "아스팔트 실금 메움(실런트)"
+  },
+  "F_granite": {
+   "group": "마감",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#9a968d",
+   "rough": 0.85,
+   "note": "見切り 돌띠·계단 앞돌·袖石(화강석)"
+  },
+  "F_kerb": {
+   "group": "마감",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#9b988f",
+   "rough": 0.9,
+   "note": "地先境界ブロック"
+  },
+  "F_pebble": {
+   "group": "마감",
+   "fab": "Gravel",
+   "fam": "gravel",
+   "col": "#8d877b",
+   "rough": 0.9,
+   "note": "벽 밑·연석 밖 잔자갈"
+  },
+  "X_pvc": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#a9a8a2",
+   "rough": 0.6,
+   "note": "물빼기 염화비닐 관"
+  },
+  "X_handrail": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#9aa0a3",
+   "rough": 0.45,
+   "note": "계단 鋼管 손잡이(아연 도금)"
+  },
+  "X_pipe_green": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#4f6e52",
+   "rough": 0.5,
+   "note": "녹색 칠 파이프 난간(바램)"
+  },
+  "W_ishizumi~v": {
+   "group": "담·옹벽",
+   "fab": "Lichen_Rock",
+   "fam": "ishizumi",
+   "col": "#7b766c",
+   "rough": 0.9,
+   "note": "마감 구역(~v) 낱돌: 줄눈 없는 풍화 돌 표면(Poly Haven lichen_rock, CC0, ~/hare-cache/FabLibrary/Lichen_Rock-ph). 돌 모양은 메시가 냄"
+  },
+  "W_kenchi~v": {
+   "group": "담·옹벽",
+   "fab": "Lichen_Rock",
+   "fam": "kenchi",
+   "col": "#8e8c85",
+   "rough": 0.9,
+   "note": "마감 구역(~v) 낱돌: 줄눈 없는 풍화 돌 표면(Poly Haven lichen_rock, CC0, ~/hare-cache/FabLibrary/Lichen_Rock-ph). 돌 모양은 메시가 냄"
   }
  }
 }

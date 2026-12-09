@@ -3,11 +3,11 @@ name: godot
 # 손으로 돌리거나(export 켬) v* 태그를 달면 윈도우·맥 판도 만들어 artifact 로 올림(퀵셀 재질 없음 = 단색, 소리 일부 없음).
 on:
   pull_request:
-    paths: ["game10/**", "project.godot", "tools/**", "ue/Asagiri/Story/**", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
+    paths: ["game10/**", "project.godot", "tools/**", "docs/story/scenes_v10.json", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
   push:
     branches: [main]
     tags: ["v*"]
-    paths: ["game10/**", "project.godot", "tools/**", "ue/Asagiri/Story/**", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
+    paths: ["game10/**", "project.godot", "tools/**", "docs/story/scenes_v10.json", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
   workflow_dispatch:
     inputs:
       export:
@@ -50,6 +50,12 @@ jobs:
           timeout 900 godot --headless --path . --import > import.log 2>&1 || true
           godot --headless --path . --script res://game10/tools/check_scripts.gd 2>&1 | tee check.log
           ! grep -E "SCRIPT ERROR|Parse Error" check.log
+
+      - name: 장면 소품 켜고 끄기 검사(장·단계마다)
+        run: |
+          python3 tools/ue/make_story.py | tail -3     # 장면표 원본 docs/story/scenes_v10.json → game10/data/story/story.json
+          godot --headless --path . --script res://game10/tools/check_props.gd -- --list 2>&1 | tee props.log | grep -v "^ERROR\|^   at" | tail -100
+          ! grep -E "^FAIL|SCRIPT ERROR|Parse Error|check_props: FAILED" props.log
 
       - uses: actions/setup-python@v5
         with:

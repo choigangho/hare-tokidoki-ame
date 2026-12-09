@@ -9,6 +9,8 @@ const SHADER := preload("res://game10/shaders/surface.gdshader")
 const WET := {"Asphalt_Road": 0.7, "Dried_Asphalt": 0.75, "Cracked_Asphalt": 0.75, "Concrete_Floor": 0.9}
 ## 계획표에 fab 이 없을 때 쓰는 옛 표(ue_dress.py DRESS 중 계획표와 다른 것만 sync 가 data/dress.json 으로 뽑음)
 const LAMPS := ["W_lamp", "H_lamp", "B_clock"]
+## Fab 텍스처가 없을 때 쓰는 대체 표면(fam 별, tools/finish/make_tex.py)
+const FALLBACK := "res://game10/finish/tex/%s_%s.png"
 
 var plan := {}
 var rules := {}
@@ -30,6 +32,7 @@ func _init() -> void:
 
 
 func slot_of(name: String) -> String:
+	if name.ends_with("~v"): name = name.trim_suffix("~v")       # 마감 조각(정점 색 씀)
 	if name.begins_with("R_") and not plan.has(name): return name.substr(2)
 	return name
 
@@ -46,6 +49,7 @@ func folder_of(slot: String) -> String:
 func get_mat(name: String) -> Material:
 	if _cache.has(name): return _cache[name]
 	var slot := slot_of(name)
+	if name.ends_with("~v") and plan.has(slot + "~v"): slot += "~v"     # 마감 조각만 따로 쓰는 칸(낱돌은 줄눈 없는 표면 등)
 	var e: Dictionary = plan.get(slot, {})
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
@@ -71,9 +75,21 @@ func get_mat(name: String) -> Material:
 			m.set_shader_parameter("has_tex", true)
 			m.set_shader_parameter("tile_m", float(t.get("size_m", 2.0)) * float(e.get("scale", 1.0)))
 		if WET.has(folder): m.set_shader_parameter("porosity", WET[folder])
+	elif e.get("fam") is String and ResourceLoader.exists(FALLBACK % [e["fam"], "B"]):
+		# Fab 이 없는 곳(클라우드): tools/finish/make_tex.py 대체 표면(계획 색으로 맞춤)
+		var fam: String = e["fam"]
+		m.set_shader_parameter("tex_b", load(FALLBACK % [fam, "B"]))
+		m.set_shader_parameter("tex_n", load(FALLBACK % [fam, "N"]))
+		m.set_shader_parameter("tex_orm", load(FALLBACK % [fam, "ORM"]))
+		m.set_shader_parameter("has_tex", true)
+		m.set_shader_parameter("balance", 1.0)
+		m.set_shader_parameter("tile_m", 2.0 if fam in ["grass", "dirt", "gravel"] else 1.2)
+		if e.get("group") in ["길", "땅"] and fam in ["asphalt", "concrete", "pave", "gravel", "dirt"]: m.set_shader_parameter("porosity", 0.6)
 	elif e.get("fam") in ["asphalt", "concrete", "mortar", "stone", "gravel"] and e.get("group") in ["길", "땅"]:
 		m.set_shader_parameter("porosity", 0.6)     # 텍스처 없는 길·땅도 젖게(단색 블록아웃)
 	if slot in LAMPS: m.set_shader_parameter("emission", 0.6)
+	if name.ends_with("~v"): m.set_shader_parameter("use_vcol", true)
+	if slot in ["H_glass", "B_glass"]: m.set_shader_parameter("win_glow", 0.9)
 	if e.is_empty(): _fallback += 1
 	_cache[name] = m
 	return m
