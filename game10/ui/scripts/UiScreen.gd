@@ -119,8 +119,8 @@ func _keytext(act: String) -> String:
 	match act:
 		"confirm": return "Enter"
 		"back", "pause": return "Esc"
-		"reset": return "R"
-		"tab": return "Q · E"
+		"reset": return Input10.label("ui_reset") if InputMap.has_action("ui_reset") else "R"
+		"tab": return "%s · %s" % [Input10.label("tab_prev"), Input10.label("tab_next")] if InputMap.has_action("tab_prev") else "Q · E"
 		"lr": return "← →"
 		"ud": return "↑ ↓"
 		"notebook": return "Tab"
