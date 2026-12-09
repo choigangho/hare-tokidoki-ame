@@ -170,9 +170,10 @@ def fab():
             used[adir] = name
         sdir = os.path.dirname(g)
         ddir = os.path.join(DATA, "fab", name, os.path.basename(sdir))
-        for f in glob.glob(os.path.join(sdir, "*")):
-            if os.path.isfile(f) and copy(f, os.path.join(ddir, os.path.basename(f))) and f.lower().endswith((".png", ".jpg", ".jpeg")):
-                _shrink(os.path.join(ddir, os.path.basename(f)))
+        for f in glob.glob(os.path.join(sdir, "**", "*"), recursive=True):   # 텍스처는 Textures/ 밑에 있음
+            rel = os.path.relpath(f, sdir)
+            if os.path.isfile(f) and copy(f, os.path.join(ddir, rel)) and f.lower().endswith((".png", ".jpg", ".jpeg")):
+                _shrink(os.path.join(ddir, rel))
         e = idx.setdefault(name, {"size_m": _scan_size(adir), "scenes": []})
         res = "res://" + os.path.relpath(os.path.join(ddir, os.path.basename(g)), ROOT)
         e["scenes"].append(res)
