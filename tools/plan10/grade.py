@@ -1059,7 +1059,11 @@ def contacts(G, buildings, inside):
             hs = np.asarray(hs); seg = L / m
             res.append(dict(e=k, lo=R(hs.min()), hi=R(hs.max()), earth=R(float((hs > 0.3).sum()) * seg), skirt=R(float((hs < -0.15).sum()) * seg),
                             buried_to=R(z0 + max(0.0, float(hs.max())))))
-            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 연속 구간
+            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 곳이 한 군데라도 있으면 그 변 전체(일본 집 기초는 둘레가 한 줄로 이어짐 —
+            # 토막으로 끊으면 사이가 떠 보임: 검수 H013). 땅이 높은 자리는 기초가 땅에 묻힘.
+            if any(it[2] < z0 - 0.15 for it in run):
+                ext = [(float(a[0]), float(a[1]), run[0][2])] + run + [(float(bb[0]), float(bb[1]), run[-1][2])]
+                run = [(x, y, min(g, z0 - 0.16)) for x, y, g in ext]
             cur = []
             for it in run + [None]:
                 if it is not None and it[2] < z0 - 0.15: cur.append(it); continue
