@@ -149,7 +149,8 @@ def main(mdir, wj):
     paths = list(D["paths"])
     try:                                      # 실내(interior_geo): 학교 SCH 노드 직선(층을 수직으로 잇는 선) 대신 계단실을 지나는 실내 길
         IO = json.load(open(f"{mdir}/interiors_out.json"))
-        paths = [P for P in paths if not (P["src"] == "SCH" and P["kind"] == "indoor")]
+        rep = {p["replaces"] for p in IO["paths"] if p.get("replaces")}     # 실내 길이 대신하는 설계 길(학교 도식 점에서 시작하는 다리 등)
+        paths = [P for P in paths if not (P["src"] == "SCH" and P["kind"] == "indoor") and P["id"] not in rep]
         have = {P["id"] for P in paths}
         paths += [dict(id=p["id"], kind="indoor", src="INT", w=p["w"], pts=p["pts"]) for p in IO["paths"] if p["id"] not in have]
     except FileNotFoundError:

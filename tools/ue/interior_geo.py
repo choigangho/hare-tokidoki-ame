@@ -29,7 +29,11 @@ OUT = dict(rooms=[], paths=[], doors=[], stats={})
 DOORH = {}                        # (건물, 변, u) → 길이 벽을 지나는 높이(계단 중간이면 문 높이를 그만큼 더)
 
 
+WINH = {}                         # 표에 높이를 적은 문 = 넘어 들어가는 창: (건물, 변, u) -> 높이
+def win_h(bid, k, u):
+    return WINH.get((bid, k, round(u, 2)))
 def door_h(bid, k, u, z):
+    if win_h(bid, k, u): return win_h(bid, k, u)
     zc = [v for v in DOORH.get((bid, k, round(u, 2)), [z]) if z - 0.5 < v < z + 1.6] or [z]
     return max(2.05, max(zc) - z + 2.15)
 IM = None                         # glb.Mesh (make_meshes 가 넣어 줌)
@@ -177,7 +181,7 @@ def crossings(b, P, D, z0, zr):
                 u = float(np.clip((e[:2] - p_) @ d / (L * L), 0.0, 1.0))
                 if np.linalg.norm(p_ + d * u - e[:2]) < 0.6 and z0 - 1.0 <= e[2] <= zr - 0.5:
                     out.append(dict(k=k, u=float(np.clip(u * L, 0.7, L - 0.7)), z=float(e[2]), w=float(Q["w"]), path=Q["id"]))
-    for dd in s.get("doors", []):                          # 표의 문: [x, y, z, 폭]
+    for dd in s.get("doors", []):                          # 표의 문: [x, y, z, 폭(, 높이 = 창)]
         x, y, z, w = dd[:4]
         best = None
         for k in range(n):
@@ -185,6 +189,7 @@ def crossings(b, P, D, z0, zr):
             u = float(np.clip((np.array([x, y]) - p_) @ d / (L * L), 0, 1)); dist = float(np.linalg.norm(p_ + d * u - [x, y]))
             if best is None or dist < best[0]: best = (dist, k, u * L)
         out.append(dict(k=best[1], u=best[2], z=float(z), w=float(w), path="spec"))
+        if len(dd) > 4: WINH[(b["id"], best[1], round(best[2], 2))] = float(dd[4])
     # 같은 자리(1.2 m·1 m 안) 하나로
     keep = []
     for d in sorted(out, key=lambda d: d["path"] != "spec"):   # 표에 손으로 적은 문이 먼저(길이 만든 문과 겹치면 표 쪽을 남김)
@@ -302,7 +307,12 @@ def wall_holes(mo, mi, mat_out, mat_in, p, q, nin, t, zb, zt, holes, reveal="I_r
         if z1 < zt - 1e-3: quad_out(mi, reveal, X(u0, 0, z1), X(u1, 0, z1), X(u1, t, z1), X(u0, t, z1), (0, 0, -1))
         if z0 > zb + 1e-3: quad_out(mi, "I_sill" if kind == "window" else reveal, X(u0, 0, z0), X(u1, 0, z0), X(u1, t, z0), X(u0, t, z0), (0, 0, 1))
         if kind in ("window", "shop") and glass:                # 안에서 보이는 유리(바깥 유리는 special 이 바깥쪽으로만 그림)
-            quad_out(mi, glass, X(u0, 0.02, z0), X(u1, 0.02, z0), X(u1, 0.02, z1), X(u0, 0.02, z1), in3)
+            cuts = sorted((d[0], d[1]) for d in H_ if d[4] == "door" and d[2] < z1 and d[3] > z0)   # 열린 창(문 구멍)과 겹친 칸은 유리 없음
+            a_ = u0
+            for c0, c1 in cuts + [(u1, u1)]:
+                b_ = min(max(c0, a_), u1)
+                if b_ - a_ > 0.05: quad_out(mi, glass, X(a_, 0.02, z0), X(b_, 0.02, z0), X(b_, 0.02, z1), X(a_, 0.02, z1), in3)
+                a_ = max(a_, c1)
 
 
 def partition(m, a, b, z0, z1, doors, mat, mat2=None, t=PART):
@@ -555,7 +565,7 @@ def build(b, P, bm, mat_out, zr, roof, openings, D, z0, fh):
 
 def write(OUT_DIR, write_glb, hexc):
     underground(None)
-    for wp in SPEC.get("walk", []): OUT["paths"].append(dict(id=wp["id"], bld=wp.get("bld", "-"), w=wp.get("w", 1.2), pts=wp["pts"]))
+    for wp in SPEC.get("walk", []): OUT["paths"].append(dict(id=wp["id"], bld=wp.get("bld", "-"), w=wp.get("w", 1.2), pts=wp["pts"], **({"replaces": wp["replaces"]} if wp.get("replaces") else {})))
     cols = {"I_wall_plaster": "#e6e1d6", "I_wall_school": "#e9e7df", "I_wall_wood": "#9a7652", "I_wall_tile": "#dfe6e4", "I_wall_conc": "#9a9894",
             "I_wall_dark": "#1a1a1c", "I_wall_shop": "#d8cbb4", "I_floor_wood": "#9b7550", "I_floor_school": "#b9b2a0", "I_floor_tatami": "#b8b07a",
             "I_floor_tile": "#c9d3d1", "I_floor_conc": "#8f8d88", "I_floor_terrazzo": "#bdb8ae", "I_floor_dark": "#2a2a2a", "I_ceil": "#efede6",
