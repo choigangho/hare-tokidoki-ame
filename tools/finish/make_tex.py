@@ -3,6 +3,7 @@
   덩굴  tuft_ivy(담쟁이 커튼, 벽 위에서 늘어지는 카드)
   풀    grass·fern·moss 포기(알파 카드, 한 장 = 아틀라스 아님)
   대체 표면(클라우드처럼 Fab 이 없을 때만 Mats10 이 씀): <fam>_B/N/ORM.png — 화강석·아스팔트·막돌·콘크리트·흙·풀
+                                                    + 집 벽(siding·planks·corrugated·tile·mortar)
     python3 tools/finish/make_tex.py
 결정적(씨앗 고정). 이어지는 무늬(주기 잡음)라 타일해도 이음매 없음.
 """
@@ -177,6 +178,70 @@ def tufts():
         im.save(os.path.join(OUT, "tuft_%s.png" % name), optimize=True)
 
 
+def walls():
+    """집 벽 대체 표면(타일 한 장 = 1.2 m, 위쪽 = 그림 위). 씨앗이 따로라 다른 그림에 영향 없음.
+    siding  窯業系サイディング: 가로 이음 줄눈 30 cm + 얕은 돌결 무늬
+    planks  押縁下見板: 판 15 cm 겹침(아래 끝 그림자) + 세로 누름대 60 cm + 나뭇결
+    corrugated  トタン 골판: 세로 골 7.5 cm + 녹물 줄
+    tile    二丁掛 타일 24×7 cm 엇갈려 쌓기 + 밝은 줄눈
+    mortar  모르타르 흙손 자국(옅게)"""
+    n = 512; rg = np.random.default_rng(777)
+    y = np.arange(n)[:, None] / n * np.ones((1, n)); x = np.ones((n, 1)) * np.arange(n)[None, :] / n
+    fine = pnoise(n, (64, 128, 256), 0.7, seed=701); lo = pnoise(n, (4, 8), 0.6, seed=702); mid = pnoise(n, (16, 32), 0.6, seed=703)
+
+    def out(fam, B, h, k, rough, ao):
+        save(fam + "_B", np.clip(B, 0, 1)); save(fam + "_N", normal_from(h, k))
+        save(fam + "_ORM", np.dstack([np.clip(ao, 0, 1), np.clip(rough, 0, 1), np.zeros_like(ao)]))
+
+    # siding: 4 줄(30 cm), 줄 아래 끝 6 px 홈(어둡게·안쪽)
+    f = (y * 4) % 1.0
+    groove = np.clip(1 - np.abs(f - 0.985) / 0.015, 0, 1) + np.clip(1 - f / 0.012, 0, 1)
+    h = 0.5 + (fine - 0.5) * 0.15 + (mid - 0.5) * 0.1 - groove * 0.6
+    v = 0.62 * (1 + (lo - 0.5) * 0.12 + (fine - 0.5) * 0.08) * (1 - groove * 0.45)
+    out("siding", np.dstack([v, v, v * 0.98]), h, 6.0, 0.8 - groove * 0.1, 1 - groove * 0.4)
+
+    # planks: 8 판(15 cm). 판마다 위 얇고 아래 두꺼움(겹침), 아래 끝 바로 밑 그림자. 세로 누름대 2개(60 cm)
+    f = (y * 8) % 1.0; row = np.floor(y * 8).astype(int)
+    g0 = pnoise(n, (64, 128, 256), 0.7, seed=704)
+    gx = sum(np.roll(g0, k, 1) for k in range(-24, 25)) / 49.0                             # 가로로 번진 잡음 = 나뭇결
+    gx = np.clip((gx - gx.mean()) / (gx.std() * 3 + 1e-9) + 0.5, 0, 1)
+    shade = np.clip(1 - f / 0.08, 0, 1)                                                    # 윗판 아래 끝 그림자
+    tone = rg.uniform(0.85, 1.15, 8)[row]
+    bat = np.clip(1 - np.abs(((x * 2) % 1.0) - 0.5) / 0.028, 0, 1) > 0                    # 누름대 3.4 cm
+    h = f * 0.6 + gx * 0.08 + (fine - 0.5) * 0.1
+    h = np.where(bat, 1.2 + (fine - 0.5) * 0.05, h)
+    v = 0.55 * tone * (0.9 + gx * 0.15 + (fine - 0.5) * 0.15) * (1 - shade * 0.55)
+    v = np.where(bat, 0.5 * (0.95 + (fine - 0.5) * 0.2), v)
+    out("planks", np.dstack([v, v * 0.97, v * 0.93]), h, 5.0, 0.82 + (fine - 0.5) * 0.1, 1 - shade * 0.5)
+
+    # corrugated: 16 골(7.5 cm), 녹물(세로로 흘러내린 줄)
+    c = np.sin(x * 16 * 2 * np.pi) * 0.5 + 0.5
+    streak = pnoise(n, (32, 64), 0.6, seed=705)
+    streak = np.repeat(streak[:1, :], n, 0) * 0.7 + streak * 0.3
+    rust = np.clip((streak - 0.62) * 4, 0, 1) * (0.4 + 0.6 * (1 - y))
+    v = 0.6 * (0.85 + c * 0.25) * (1 + (lo - 0.5) * 0.15)
+    B = np.dstack([v * (1 + rust * 0.25), v * (1 - rust * 0.05), v * (1 - rust * 0.3)])
+    out("corrugated", B, c, 9.0, 0.55 + rust * 0.3 + (fine - 0.5) * 0.1, 0.8 + c * 0.2)
+
+    # tile: 5 장 × 17 줄, 줄마다 반 장 엇갈림, 줄눈 9 mm(≈ 4 px)
+    rows = 17; cols = 5
+    ry = y * rows; r_i = np.floor(ry).astype(int); fy = ry % 1.0
+    xx = x * cols + (r_i % 2) * 0.5; c_i = np.floor(xx).astype(int) % cols; fx = xx % 1.0
+    jy = 4.0 / (n / rows); jx = 4.0 / (n / cols)
+    joint = (fy < jy) | (fx < jx)
+    tone = rg.uniform(0.9, 1.1, (rows, cols))[r_i % rows, c_i]
+    h = np.where(joint, 0.0, 0.8 + (fine - 0.5) * 0.2)
+    v = np.where(joint, 0.66, 0.58 * tone * (1 + (fine - 0.5) * 0.25))
+    out("tile", np.dstack([v, v * 0.96, v * 0.9]), h, 4.0, np.where(joint, 0.95, 0.6), np.where(joint, 0.8, 1.0))
+
+    # mortar: 흙손 자국(부채꼴 얼룩) + 실금 조금
+    trowel = pnoise(n, (6, 12, 24), 0.7, seed=706)
+    arcs = np.sin((x * 3 + trowel * 2.0) * 2 * np.pi * 2 + y * 6) * 0.5 + 0.5
+    h = trowel * 0.6 + arcs * 0.15 + (fine - 0.5) * 0.2
+    v = 0.62 * (1 + (trowel - 0.5) * 0.07 + (arcs - 0.5) * 0.015 + (fine - 0.5) * 0.06)
+    out("mortar", np.dstack([v, v * 0.99, v * 0.96]), h, 3.0, 0.9 + (fine - 0.5) * 0.08, 0.9 + trowel * 0.1)
+
+
 if __name__ == "__main__":
-    surfaces(); decals(); tufts(); ivy()
+    surfaces(); decals(); tufts(); ivy(); walls()
     print("[tex]", sorted(os.listdir(OUT)))
