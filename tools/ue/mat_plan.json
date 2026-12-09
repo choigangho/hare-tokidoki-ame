@@ -1221,11 +1221,11 @@
   },
   "F_joint": {
    "group": "마감",
-   "fab": null,
+   "fab": "Brown_Mud_Rocks",
    "fam": null,
    "col": "#34332f",
    "rough": 0.95,
-   "note": "돌 틈 밑 어두운 흙·모르타르(tools/finish)"
+   "note": "돌 틈 밑 어두운 흙·모르타르(tools/finish) · 질감 Poly Haven brown_mud_rocks_01(CC0)"
   },
   "F_hole": {
    "group": "마감",
@@ -1290,6 +1290,22 @@
    "col": "#4f6e52",
    "rough": 0.5,
    "note": "녹색 칠 파이프 난간(바램)"
+  },
+  "W_ishizumi~v": {
+   "group": "담·옹벽",
+   "fab": "Lichen_Rock",
+   "fam": "ishizumi",
+   "col": "#7b766c",
+   "rough": 0.9,
+   "note": "마감 구역(~v) 낱돌: 줄눈 없는 풍화 돌 표면(Poly Haven lichen_rock, CC0, ~/hare-cache/FabLibrary/Lichen_Rock-ph). 돌 모양은 메시가 냄"
+  },
+  "W_kenchi~v": {
+   "group": "담·옹벽",
+   "fab": "Lichen_Rock",
+   "fam": "kenchi",
+   "col": "#8e8c85",
+   "rough": 0.9,
+   "note": "마감 구역(~v) 낱돌: 줄눈 없는 풍화 돌 표면(Poly Haven lichen_rock, CC0, ~/hare-cache/FabLibrary/Lichen_Rock-ph). 돌 모양은 메시가 냄"
   }
  }
 }
