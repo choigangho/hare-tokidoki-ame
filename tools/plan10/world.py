@@ -497,6 +497,7 @@ if __name__ == "__main__":
     print("under cover", c["under_cover"])
     I = c["informal"]
     print("INFORMAL cand", I["candidates"], "picked", I["picked"], "kept", I["kept"], "hideouts", I["hideouts"], "roofs", I["roof_walkable"])
+    print("INF clear", I.get("house_clear"))
     print("  dropped(highway)", I["dropped_highway"])
     print("  ROJI kept", I["roji_kept"], "of", len(I["roji_gaps"]))
     for g in I["roji_gaps"]: print("    ", g["id"], g["lane"], g["x"], g["status"], "숨김(아래에서)", g.get("hidden"), "(위에서)", g.get("hidden_from_top"))
