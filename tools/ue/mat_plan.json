@@ -1,0 +1,1223 @@
+{
+ "_doc": "재질 칸별 계획(docs/design/v10/MATERIAL_PLAN_v10.md). col = 목표 평균색(sRGB, 마른 상태·흐린 날 기준), rough = 평균 거칠기, fab = /Game/Fab 폴더(ue_dress.DRESS 와 다르면 제안), fam = 미리보기 대역 무늬(tools/view10/mat_tex.py), scan_m = 스캔 한 장 실제 크기(m, 모르면 맥에서 메타데이터로 채움). world = 1 이면 메시 UV 대신 픽셀마다 월드 투영(땅: 매끈한 격자라 메시 UV 가 비탈에서 줄무늬로 늘어남).",
+ "rules": {
+  "value_min": 0.15,
+  "value_max": 0.86,
+  "sat_max": 0.35,
+  "accent": [
+   "S_shu",
+   "S_copper",
+   "H_roof_metal_blue",
+   "H_roof_tin",
+   "color_asphalt",
+   "nosing",
+   "LM_steel_red",
+   "BG_roof_blue",
+   "BG_roof_red",
+   "S_gold",
+   "S_rope",
+   "LM_bell",
+   "B_chimney"
+  ],
+  "bright": [
+   "W_lamp",
+   "H_lamp",
+   "S_paper",
+   "B_clock",
+   "B_sign"
+  ],
+  "macro_m": 9.0,
+  "macro_amt": 0.08,
+  "balance": 0.85,
+  "_doc": "value = HSV 밝기(sRGB 최댓값), sat = HSV 채도. accent 는 채도 예외, bright 는 밝기 예외(종이·등·간판)."
+ },
+ "scan_m": {},
+ "slots": {
+  "T_ground": {
+   "group": "땅",
+   "fab": "Grass",
+   "fam": "grass",
+   "col": "#69704f",
+   "rough": 0.95,
+   "note": "비 갠 흐린 날 풀밭은 생각보다 어둡고 누렇다",
+   "world": 1
+  },
+  "T_outside": {
+   "group": "땅",
+   "fab": "Forest_Moss",
+   "fam": "grass",
+   "col": "#525c40",
+   "rough": 0.95,
+   "world": 1
+  },
+  "T_terrace": {
+   "group": "땅",
+   "fab": "Ground_Gravel",
+   "fam": "gravel",
+   "col": "#8b867c",
+   "rough": 0.9,
+   "note": "필지 단 위 = 마사토·자갈(지금 DRESS 는 Concrete_Floor)",
+   "world": 1
+  },
+  "T_norimen": {
+   "group": "땅",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#8a897f",
+   "rough": 0.9,
+   "note": "法面 모르타르 뿜칠(吹付)",
+   "world": 1
+  },
+  "asphalt": {
+   "group": "길",
+   "fab": "Asphalt_Road",
+   "fam": "asphalt",
+   "col": "#58585a",
+   "rough": 0.85,
+   "note": "마른 아스팔트 = 짙은 회색. 젖으면 MF_Wet 가 더 어둡게"
+  },
+  "asphalt_patch": {
+   "group": "길",
+   "fab": "Dried_Asphalt",
+   "fam": "asphalt",
+   "col": "#4a4a4b",
+   "rough": 0.8,
+   "note": "새로 덧씌운 곳은 더 검다"
+  },
+  "asphalt_old": {
+   "group": "길",
+   "fab": "Cracked_Asphalt",
+   "fam": "asphalt",
+   "col": "#6a6862",
+   "rough": 0.9,
+   "note": "오래돼 바랜 골목"
+  },
+  "color_asphalt": {
+   "group": "길",
+   "fab": "Asphalt_Road",
+   "fam": "asphalt",
+   "col": "#66574f",
+   "rough": 0.85,
+   "note": "상점길 전체 カラー舗装(finish.py). 새 빨강이 아니라 바랜 적갈색으로 — 마을에서 가장 넓은 색면이라 채도를 낮게"
+  },
+  "conc_plain": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#9b988f",
+   "rough": 0.9
+  },
+  "conc_ring": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#928f86",
+   "rough": 0.9,
+   "note": "비탈 콘크리트 동그라미 미끄럼막이"
+  },
+  "conc_stair": {
+   "group": "길",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#9c998f",
+   "rough": 0.9
+  },
+  "conc_wet": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#8a877e",
+   "rough": 0.85
+  },
+  "conc_stair_wet": {
+   "group": "길",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8c897f",
+   "rough": 0.85
+  },
+  "ishidan": {
+   "group": "길",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8b877e",
+   "rough": 0.85
+  },
+  "ishidan_moss": {
+   "group": "길",
+   "fab": "Mossy_Stone_Walkway",
+   "fam": "pave",
+   "col": "#747762",
+   "rough": 0.9
+  },
+  "ishidatami": {
+   "group": "길",
+   "fab": "Mossy_Stone_Walkway",
+   "fam": "pave",
+   "col": "#8a867c",
+   "rough": 0.85
+  },
+  "interlocking": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "block",
+   "col": "#8e7f72",
+   "rough": 0.9,
+   "note": "인터로킹 블록(역 앞)"
+  },
+  "dirt_steps": {
+   "group": "길",
+   "fab": "Ground_Gravel",
+   "fam": "dirt",
+   "col": "#7a6e5e",
+   "rough": 0.95
+  },
+  "dirt_trail": {
+   "group": "길",
+   "fab": "Moist_Fallen_Leaves",
+   "fam": "dirt",
+   "col": "#6c604f",
+   "rough": 0.95
+  },
+  "roji": {
+   "group": "길",
+   "fab": "Gravel",
+   "fam": "gravel",
+   "col": "#8b867b",
+   "rough": 0.9
+  },
+  "informal": {
+   "group": "길",
+   "fab": "Ground_Gravel",
+   "fam": "dirt",
+   "col": "#837968",
+   "rough": 0.95
+  },
+  "school_bridge": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#a4a5a2",
+   "rough": 0.85
+  },
+  "station_tile": {
+   "group": "길",
+   "fab": "Concrete_Floor",
+   "fam": "pave",
+   "col": "#aeb0ac",
+   "rough": 0.7
+  },
+  "roof_sheet": {
+   "group": "길",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#6a5a50",
+   "rough": 0.6
+  },
+  "steel_deck": {
+   "group": "길",
+   "fab": "Rusty_Metal",
+   "fam": "concrete",
+   "col": "#5a5d60",
+   "rough": 0.6
+  },
+  "steel_ladder": {
+   "group": "길",
+   "fab": "Rusty_Metal",
+   "fam": null,
+   "col": "#55595d",
+   "rough": 0.6
+  },
+  "manhole": {
+   "group": "길",
+   "fab": "Rusty_Metal",
+   "fam": null,
+   "col": "#4b4a48",
+   "rough": 0.6,
+   "note": "데칼로 바꿀 자리(PR 13 2-2)"
+  },
+  "tar": {
+   "group": "길",
+   "fab": null,
+   "fam": null,
+   "col": "#38383a",
+   "rough": 0.6,
+   "note": "아스팔트 실링 줄"
+  },
+  "line_white": {
+   "group": "길",
+   "fab": null,
+   "fam": null,
+   "col": "#d6d4cc",
+   "rough": 0.7,
+   "note": "흰 선은 순백 금지(바랜 흰색)"
+  },
+  "nosing": {
+   "group": "길",
+   "fab": null,
+   "fam": null,
+   "col": "#c2a14c",
+   "rough": 0.7,
+   "note": "계단 노란 논슬립"
+  },
+  "W_block_wall": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Block_Wall",
+   "fam": "block",
+   "col": "#a29f96",
+   "rough": 0.9,
+   "note": "블록담: 0.4×0.2 m 줄눈이 보여야 함"
+  },
+  "W_low_wall": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Block_Wall",
+   "fam": "block",
+   "col": "#a29f96",
+   "rough": 0.9
+  },
+  "W_ishigaki": {
+   "group": "담·옹벽",
+   "fab": "Mossy_Stone_Wall",
+   "fam": "ishizumi",
+   "col": "#7d786e",
+   "rough": 0.9
+  },
+  "W_ishizumi": {
+   "group": "담·옹벽",
+   "fab": "Mossy_Stone_Wall_2",
+   "fam": "ishizumi",
+   "col": "#7b766c",
+   "rough": 0.9,
+   "note": "막돌 0.3~0.6 m. 퀵셀 3D 로 바뀌면 이 칸은 꺾인 곳만(PR 13 2-1)"
+  },
+  "W_kenchi": {
+   "group": "담·옹벽",
+   "fab": "Stone_Wall",
+   "fam": "kenchi",
+   "col": "#8e8c85",
+   "rough": 0.9,
+   "note": "間知石 谷積 — 마름모 돌 0.35 m"
+  },
+  "W_rc": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#a4a29b",
+   "rough": 0.9,
+   "note": "打放し: 0.9×1.8 m 판·세퍼 구멍"
+  },
+  "W_kiso": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#9a9890",
+   "rough": 0.9
+  },
+  "W_itabei": {
+   "group": "담·옹벽",
+   "fab": "Wooden_Planks",
+   "fam": "boards_v",
+   "col": "#3f342c",
+   "rough": 0.8,
+   "note": "板塀 = 焼杉 짙은 갈색"
+  },
+  "W_plant_box": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#99968e",
+   "rough": 0.9
+  },
+  "W_tunnel": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#8a8882",
+   "rough": 0.9
+  },
+  "W_tunnel_floor": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#696760",
+   "rough": 0.85
+  },
+  "W_portal": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#9a978f",
+   "rough": 0.9
+  },
+  "W_ditch_lid": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#8e8b83",
+   "rough": 0.9
+  },
+  "W_ditch_open": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#74726b",
+   "rough": 0.85
+  },
+  "W_doma": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#a09d96",
+   "rough": 0.85
+  },
+  "W_garage": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#a3a19a",
+   "rough": 0.9
+  },
+  "W_porch": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Floor",
+   "fam": "pave",
+   "col": "#a6a29a",
+   "rough": 0.85
+  },
+  "W_steps": {
+   "group": "담·옹벽",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#a29e96",
+   "rough": 0.85
+  },
+  "W_gatepost": {
+   "group": "담·옹벽",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#8e8982",
+   "rough": 0.9
+  },
+  "W_shutter": {
+   "group": "담·옹벽",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#999b9b",
+   "rough": 0.55
+  },
+  "W_bridge_plank": {
+   "group": "담·옹벽",
+   "fab": "Wood_Planks",
+   "fam": "planks",
+   "col": "#6e6152",
+   "rough": 0.85
+  },
+  "W_frame": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#6b6d6f",
+   "rough": 0.5
+  },
+  "W_plate": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#cfccc4",
+   "rough": 0.6
+  },
+  "W_mailbox": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#7d7a75",
+   "rough": 0.5
+  },
+  "W_lamp": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#e6e0cf",
+   "rough": 0.5
+  },
+  "W_weep": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#494845",
+   "rough": 0.8,
+   "note": "물빼기 구멍"
+  },
+  "W_stain": {
+   "group": "담·옹벽",
+   "fab": null,
+   "fam": null,
+   "col": "#6d6b65",
+   "rough": 0.9
+  },
+  "X_ishi_saku": {
+   "group": "담·옹벽",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8e8a83",
+   "rough": 0.85
+  },
+  "X_wood_rail": {
+   "group": "담·옹벽",
+   "fab": "Wood_Planks",
+   "fam": "planks",
+   "col": "#6a5948",
+   "rough": 0.8
+  },
+  "F_stone": {
+   "group": "담·옹벽",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8b877f",
+   "rough": 0.85
+  },
+  "F_hokora": {
+   "group": "담·옹벽",
+   "fab": "Wooden_Planks",
+   "fam": "boards_v",
+   "col": "#6a5746",
+   "rough": 0.8
+  },
+  "F_roof": {
+   "group": "담·옹벽",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#4f545b",
+   "rough": 0.6
+  },
+  "H_wall_mortar_a": {
+   "group": "집 벽",
+   "fab": "Cracked_Wall_Plaster",
+   "fam": "mortar",
+   "col": "#cdc6b6",
+   "rough": 0.9,
+   "note": "밝은 미색 모르타르(가장 흔함)"
+  },
+  "H_wall_mortar_b": {
+   "group": "집 벽",
+   "fab": "Stucco_Wall",
+   "fam": "mortar",
+   "col": "#bcab92",
+   "rough": 0.9,
+   "note": "베이지"
+  },
+  "H_wall_mortar_c": {
+   "group": "집 벽",
+   "fab": "Stucco",
+   "fam": "mortar",
+   "col": "#a9a8a2",
+   "rough": 0.9,
+   "note": "회색 모르타르"
+  },
+  "H_wall_siding_a": {
+   "group": "집 벽",
+   "fab": "Painted_Wooden_Planks",
+   "fam": "siding",
+   "col": "#b6babb",
+   "rough": 0.85,
+   "note": "옅은 회색 サイディング"
+  },
+  "H_wall_siding_b": {
+   "group": "집 벽",
+   "fab": "Painted_Planks",
+   "fam": "siding",
+   "col": "#c9b99c",
+   "rough": 0.85,
+   "note": "베이지 サイディング"
+  },
+  "H_wall_siding_c": {
+   "group": "집 벽",
+   "fab": "Plastered_Concrete_Wall",
+   "fam": "siding",
+   "col": "#d4d1c8",
+   "rough": 0.85,
+   "note": "흰 サイディング — 가장 밝은 벽(이보다 밝게 X)"
+  },
+  "H_wall_siding_d": {
+   "group": "집 벽",
+   "fab": "Concrete_Wall",
+   "fam": "siding",
+   "col": "#7c7a75",
+   "rough": 0.85,
+   "note": "짙은 회색(새 집)"
+  },
+  "H_wall_tile": {
+   "group": "집 벽",
+   "fab": "Tokyo_Wall_Tiles",
+   "fam": "tile",
+   "col": "#a8957a",
+   "rough": 0.7,
+   "note": "二丁掛 갈색 타일"
+  },
+  "H_wall_wood_a": {
+   "group": "집 벽",
+   "fab": "Wood_Planks",
+   "fam": "planks",
+   "col": "#5d4c3e",
+   "rough": 0.8,
+   "note": "下見板"
+  },
+  "H_wall_wood_b": {
+   "group": "집 벽",
+   "fab": "Wooden_Planks",
+   "fam": "planks",
+   "col": "#4c4138",
+   "rough": 0.8,
+   "note": "오래된 검은 판자"
+  },
+  "H_wall_wood_c": {
+   "group": "집 벽",
+   "fab": "Flaked_Wood_Planks",
+   "fam": "planks",
+   "col": "#665343",
+   "rough": 0.85
+  },
+  "H_wall_tin": {
+   "group": "집 벽",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#7a7d7b",
+   "rough": 0.6,
+   "note": "トタン 벽(칠 바랜 회색)"
+  },
+  "H_roof_kawara_a": {
+   "group": "집 지붕",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#4b5058",
+   "rough": 0.55,
+   "note": "いぶし銀 기와"
+  },
+  "H_roof_kawara_b": {
+   "group": "집 지붕",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#63666a",
+   "rough": 0.6,
+   "note": "지금 DRESS 의 Red_Roof_Tiles(유럽 붉은 기와)는 일본과 안 맞음 → Roof_Tiles 를 다른 색으로"
+  },
+  "H_roof_slate_a": {
+   "group": "집 지붕",
+   "fab": "Slate_Roof",
+   "fam": "slate",
+   "col": "#3a3c40",
+   "rough": 0.7,
+   "note": "コロニアル 검정"
+  },
+  "H_roof_slate_b": {
+   "group": "집 지붕",
+   "fab": "Slate_Roof_2",
+   "fam": "slate",
+   "col": "#4b443e",
+   "rough": 0.7,
+   "note": "コロニアル 갈색"
+  },
+  "H_roof_metal_brown": {
+   "group": "집 지붕",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#574339",
+   "rough": 0.5,
+   "note": "칠한 함석(갈색). 녹 스캔(Rusty_)은 tin 만"
+  },
+  "H_roof_metal_blue": {
+   "group": "집 지붕",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#3d5670",
+   "rough": 0.5,
+   "note": "파란 함석 — 지붕 5% 이하"
+  },
+  "H_roof_tin": {
+   "group": "집 지붕",
+   "fab": "Rusty_Corrugated_Metal",
+   "fam": "corrugated",
+   "col": "#664e44",
+   "rough": 0.6,
+   "note": "녹슨 トタン"
+  },
+  "H_found": {
+   "group": "집 부재",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#a3a19a",
+   "rough": 0.9,
+   "note": "基礎 = 모르타르 刷毛引き(打放し 무늬 X). 비탈 집은 이 면이 벽보다 넓음(면적 1위) → 무늬 약하게, 밝게"
+  },
+  "H_parapet": {
+   "group": "집 부재",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#a7a49d",
+   "rough": 0.9
+  },
+  "H_door": {
+   "group": "집 부재",
+   "fab": "Wood_Planks",
+   "fam": "boards_v",
+   "col": "#5b4c3f",
+   "rough": 0.7
+  },
+  "H_trim": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#85827d",
+   "rough": 0.7
+  },
+  "H_frame": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#b5b6b4",
+   "rough": 0.45,
+   "note": "알루미늄 새시(은색)"
+  },
+  "H_canopy": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#a8aaa9",
+   "rough": 0.5
+  },
+  "H_soffit": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#c6c2b8",
+   "rough": 0.9
+  },
+  "H_fascia": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#4f4c49",
+   "rough": 0.7
+  },
+  "H_gutter": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#b8b5ac",
+   "rough": 0.5,
+   "note": "베이지 PVC 물받이"
+  },
+  "H_shutter": {
+   "group": "집 부재",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#9c9d99",
+   "rough": 0.55
+  },
+  "H_rail": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#a3a5a5",
+   "rough": 0.5
+  },
+  "H_grille": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#a8aaaa",
+   "rough": 0.5
+  },
+  "H_plate": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#c8c3b7",
+   "rough": 0.7
+  },
+  "H_meter": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#cdcbc4",
+   "rough": 0.5
+  },
+  "H_ac": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#d9d8d2",
+   "rough": 0.5,
+   "note": "실외기: 순백 금지"
+  },
+  "H_pole": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#c2c4c2",
+   "rough": 0.5
+  },
+  "H_lamp": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#e9e3d0",
+   "rough": 0.4
+  },
+  "H_glass": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#3f474d",
+   "rough": 0.08,
+   "note": "유리는 어둡게 + 매끈(반사는 캡처)"
+  },
+  "B_rc": {
+   "group": "특수 건물",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#a7a59e",
+   "rough": 0.9
+  },
+  "B_mortar": {
+   "group": "특수 건물",
+   "fab": "Stucco_Wall",
+   "fam": "mortar",
+   "col": "#c2bdb1",
+   "rough": 0.9
+  },
+  "B_wood": {
+   "group": "특수 건물",
+   "fab": "Wood_Planks",
+   "fam": "planks",
+   "col": "#5d4c3e",
+   "rough": 0.8
+  },
+  "B_wood_old": {
+   "group": "특수 건물",
+   "fab": "Flaked_Wood_Planks",
+   "fam": "planks",
+   "col": "#6a5747",
+   "rough": 0.85
+  },
+  "B_bath": {
+   "group": "특수 건물",
+   "fab": "Tokyo_Wall_Tiles",
+   "fam": "tile",
+   "col": "#b8ac97",
+   "rough": 0.7
+  },
+  "B_station": {
+   "group": "특수 건물",
+   "fab": "Plastered_Concrete_Wall",
+   "fam": "mortar",
+   "col": "#b8b9b4",
+   "rough": 0.85
+  },
+  "B_school": {
+   "group": "특수 건물",
+   "fab": "Plastered_Concrete_Wall",
+   "fam": "mortar",
+   "col": "#cdc8bb",
+   "rough": 0.85,
+   "note": "학교 = 옅은 미색 콘크리트"
+  },
+  "B_roof": {
+   "group": "특수 건물",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#4f545b",
+   "rough": 0.55
+  },
+  "B_parapet": {
+   "group": "특수 건물",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#aaa79f",
+   "rough": 0.9
+  },
+  "B_chimney": {
+   "group": "특수 건물",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#86695a",
+   "rough": 0.9,
+   "note": "목욕탕 굴뚝(벽돌빛)"
+  },
+  "B_kiso": {
+   "group": "특수 건물",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#9a9890",
+   "rough": 0.9
+  },
+  "B_shutter": {
+   "group": "특수 건물",
+   "fab": "Corrugated_Metal_Sheet",
+   "fam": "corrugated",
+   "col": "#999b9b",
+   "rough": 0.55
+  },
+  "B_house": {
+   "group": "특수 건물",
+   "fab": "Plastered_Concrete_Wall",
+   "fam": "mortar",
+   "col": "#bfbab0",
+   "rough": 0.9
+  },
+  "B_small": {
+   "group": "특수 건물",
+   "fab": "Wood_Planks",
+   "fam": "planks",
+   "col": "#6b5847",
+   "rough": 0.85
+  },
+  "B_special": {
+   "group": "특수 건물",
+   "fab": "Concrete_Wall",
+   "fam": "rc",
+   "col": "#a5a39c",
+   "rough": 0.9
+  },
+  "B_door": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#5b4c3f",
+   "rough": 0.7
+  },
+  "B_frame": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#8f9192",
+   "rough": 0.45
+  },
+  "B_canopy": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#a3a5a5",
+   "rough": 0.5
+  },
+  "B_glass": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#3f474d",
+   "rough": 0.08
+  },
+  "B_sign": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#dcd8ce",
+   "rough": 0.7
+  },
+  "B_pipe": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#9c9e9e",
+   "rough": 0.5
+  },
+  "B_band": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#b3afa6",
+   "rough": 0.85
+  },
+  "B_tank": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#cdccc6",
+   "rough": 0.5
+  },
+  "B_ac": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#d9d8d2",
+   "rough": 0.5
+  },
+  "B_clock": {
+   "group": "특수 건물",
+   "fab": null,
+   "fam": null,
+   "col": "#e4e1d8",
+   "rough": 0.5
+  },
+  "S_gravel": {
+   "group": "신사",
+   "fab": "Gravel",
+   "fam": "gravel",
+   "col": "#a5a096",
+   "rough": 0.9,
+   "note": "경내 흰 자갈도 순백 X"
+  },
+  "S_pave": {
+   "group": "신사",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8e8a82",
+   "rough": 0.85
+  },
+  "S_ishigaki": {
+   "group": "신사",
+   "fab": "Mossy_Stone_Wall",
+   "fam": "ishizumi",
+   "col": "#79746a",
+   "rough": 0.9
+  },
+  "S_stone": {
+   "group": "신사",
+   "fab": "Stone_Surface",
+   "fam": "pave",
+   "col": "#8b877f",
+   "rough": 0.85
+  },
+  "S_stone_dark": {
+   "group": "신사",
+   "fab": "Stone_Wall",
+   "fam": "pave",
+   "col": "#6b6862",
+   "rough": 0.85
+  },
+  "S_wood_old": {
+   "group": "신사",
+   "fab": "Flaked_Wood_Planks",
+   "fam": "boards_v",
+   "col": "#5e5042",
+   "rough": 0.85
+  },
+  "S_wood": {
+   "group": "신사",
+   "fab": "Wood_Planks",
+   "fam": "boards_v",
+   "col": "#6f5e4b",
+   "rough": 0.8
+  },
+  "S_kawara": {
+   "group": "신사",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#4c5158",
+   "rough": 0.55
+  },
+  "S_shu": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#b0432e",
+   "rough": 0.7,
+   "note": "朱(주홍) — 마을에서 가장 센 색은 이것 하나"
+  },
+  "S_copper": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#5e897b",
+   "rough": 0.6,
+   "note": "녹청 동판"
+  },
+  "S_white": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#dad6cb",
+   "rough": 0.8
+  },
+  "S_gold": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#a68848",
+   "rough": 0.4
+  },
+  "S_rope": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#c7bb93",
+   "rough": 0.9
+  },
+  "S_black": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#2f2d2c",
+   "rough": 0.6
+  },
+  "S_paper": {
+   "group": "신사",
+   "fab": null,
+   "fam": null,
+   "col": "#eae7dd",
+   "rough": 0.9
+  },
+  "BG_wall_a": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#c3beb2",
+   "rough": 0.9
+  },
+  "BG_wall_b": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#bab0a0",
+   "rough": 0.9
+  },
+  "BG_wall_c": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#adaaa1",
+   "rough": 0.9
+  },
+  "BG_wall_d": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#8c7e6f",
+   "rough": 0.9
+  },
+  "BG_wall_e": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#9a9a94",
+   "rough": 0.9
+  },
+  "BG_band": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#a09c94",
+   "rough": 0.9
+  },
+  "BG_win": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#41494f",
+   "rough": 0.3
+  },
+  "BG_road": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#5c5b58",
+   "rough": 0.9
+  },
+  "BG_ishigaki": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#7e796f",
+   "rough": 0.9
+  },
+  "BG_roof_kawara": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#545960",
+   "rough": 0.6
+  },
+  "BG_roof_gin": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#686c71",
+   "rough": 0.6
+  },
+  "BG_roof_blue": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#4a6178",
+   "rough": 0.5
+  },
+  "BG_roof_red": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#6e4a40",
+   "rough": 0.6
+  },
+  "BG_roof_brown": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#5a473b",
+   "rough": 0.6
+  },
+  "BG_roof_green": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#4f6157",
+   "rough": 0.6
+  },
+  "LM_steel_red": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#9e412f",
+   "rough": 0.6
+  },
+  "LM_steel_white": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#c7c5bf",
+   "rough": 0.6
+  },
+  "LM_steel": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#7c7e7f",
+   "rough": 0.6
+  },
+  "LM_concrete": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#a5a39c",
+   "rough": 0.9
+  },
+  "LM_roof": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#4f545b",
+   "rough": 0.6
+  },
+  "LM_bell": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#6c5a3a",
+   "rough": 0.5
+  },
+  "LM_wire": {
+   "group": "배경(안개 속·단색)",
+   "fab": null,
+   "fam": null,
+   "col": "#2a2a2a",
+   "rough": 0.6
+  },
+  "F_rock": {
+   "group": "담·옹벽",
+   "fab": "Stone_Surface",
+   "fam": "ishizumi",
+   "col": "#7f7b73",
+   "rough": 0.9,
+   "note": "이유물 바위"
+  }
+ }
+}
