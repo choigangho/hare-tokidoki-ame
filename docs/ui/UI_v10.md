@@ -1,7 +1,8 @@
 # 맑음, 때때로 비 — UI·그림 설계 v10 (2026-12-09)
 
 시안 그림: `docs/ui/mock/*.jpg`(1920×1080), 스팀 그림 한 장 모음: `docs/ui/steam_sheet.jpg`, 아이콘: `docs/ui/icon/`.
-스팀·홍보 원본 PNG(17 MB, 저장소 밖): 프로젝트 파일 `ui/steam/`. 코드 초안: `tools/ui/ue_draft/AsaUI.{h,cpp}`(맥 빌드를 깨지 않게 Source 밖에 둠 — 넣을 때 `ue/Asagiri/Source/Asagiri/` 로 옮김).
+스팀·홍보 원본 PNG(17 MB, 저장소 밖): 프로젝트 파일 `ui/steam/`.
+**엔진은 Godot 4.7.2 로 바뀜(2026-12-09).** 게임 코드 = `game10/ui/`(scripts·shaders·textures·fonts·strokes, 6절). 옛 언리얼 초안 `tools/ui/ue_draft/` 는 참고용(수치·순서의 원본).
 만드는 스크립트: `tools/ui/`(결정적 — 같은 입력이면 같은 그림). 전부 클라우드에서 에디터 없이 만듦.
 
 ## 0. 지킬 것
@@ -25,7 +26,7 @@
 
 | 이름 | 값 | 쓰임 |
 |---|---|---|
-| 종이 Paper | `#F2EDE1` + 결(`Content/UI/paper.png`) | 2026 메뉴·일지·장 카드 바탕 |
+| 종이 Paper | `#F2EDE1` + 결(`game10/ui/textures/paper.png`) | 2026 메뉴·일지·장 카드 바탕 |
 | 등사 파랑 Blue | `#2F4E9C` | 2026 종이 위 모든 글자·줄 |
 | 등사 빨강 Red | `#E0503C` | 해 기호, 고른 줄 동그라미, 날짜 도장, 슬라이더 눈금 — **딱 이 넷에만** |
 | 먹 Ink | `#22282D` | 키 안내(밝은 바탕) |
@@ -79,13 +80,14 @@
 - 원본이 OFL 이라 이름을 바꿔 「유리 손글씨」로 부르고 크레딧에 「고운바탕·시포리 명조(OFL) 바탕」 표기.
 - 새 글자(자막 등)는 `TEXTS` 에 넣고 다시 돌림. 메뉴·제목만 이 글씨, 설정 화면 같은 긴 글은 지금 글꼴(2절).
 
-#### 언리얼로 옮기는 법(맥 스레드 몫, 에디터 한 번에)
+#### Godot 판(`game10/ui/scripts/TitleFog.gd` + `shaders/title_glass.gdshader`) — 클라우드에서 Godot 4.7.2 로 띄워 확인함
 
-1. **김 마스크** = 렌더 타깃 `RT_FogMask`(1920×1080, R8). 매 프레임 `UCanvas` 로: 흰색 1.2 % 사각형(다시 서림) → 마우스 자취 원(부드러운 텍스처, 감산 블렌드) → 글씨 획(선분 목록, 감산) → 물줄기. 글씨는 다 써진 뒤엔 `RT_Text` 한 장에 구워 두고 그것만 뺌(브라우저에서도 이렇게 해서 0.3 → 19 fps).
-2. **유리 재질** `M_TitleGlass`(UI 재질 또는 카메라 앞 평면): 바깥 장면 = 씬 캡처(지학실 창 카메라) 또는 미리 구운 그림. 김 = 같은 그림 흐림(밉맵 4단) + 밝게 1.14 + 흰 40 %. `lerp(바깥, 김, RT_FogMask)`. 빗방울은 이미 있는 `T_GlassDrops`(PR 3) 노멀로 굴절 + 흐르는 방울은 파티클 아닌 같은 캔버스에 점으로.
-3. **글씨 데이터** = `finger_strokes.json` 을 `Content/UI/finger_strokes.json` 으로 복사, `FJsonSerializer` 로 읽어 선분으로 그림(획마다 세 토막 굵기).
-4. 소리: 처음 써질 때 유리 문지르는 「끽」 아주 작게(획마다 아님, 줄마다 한 번), 고를 때 덧쓰는 소리, 누를 때 톡. 후보는 SOUND_v10.md 에 따로.
-5. 패드: ↑↓ 고르기 그대로, 오른쪽 스틱 = 손바닥(마우스 대신). 스팀 덱 터치 화면이면 손가락이 곧 손바닥 — 진짜 김 닦는 느낌.
+1. **김 마스크** = `SubViewport`(1920×1080, 지우지 않음 `CLEAR_MODE_NEVER`) 안 `Node2D` 의 `_draw`: 흰색 1.2 %(다시 서림, 프레임 속도와 무관하게 환산) → 손바닥(부드러운 원 텍스처, 검정 3.5 %) → 손가락 글씨(회색 값 = 그 자리 김 진하기: 고른 줄 0, 다른 줄 0.42, 못 고르는 줄 0.78) → 손끝 자국 → 물줄기(새로 흐른 만큼만).
+2. **유리 셰이더**: 바깥 = `town_texture`(지금은 `textures/title_town.jpg`, 나중에 지학실 창 카메라 `ViewportTexture` 로 바꿔 끼움), 김 = 같은 그림 밉맵 4단 9탭 흐림 + 밝게 1.14 + 흰 40 % + 알갱이, `mix(바깥, 김, 마스크)`. 왼쪽 위 그늘(글씨 읽힘). 닦인 획 가장자리 물기 테 = 마스크 기울기로(손바닥 닦은 곳은 기울기가 작아 테 없음).
+3. **빗방울**: 붙은 방울 260개는 반 크기 float 그림(R,G 가운데 · B 자리 · A 반지름)에 구워 두고 바뀔 때만 다시 구움, 흐르는 큰 방울 6개는 셰이더 배열. 방울 속은 마을을 거꾸로 0.22 배.
+4. **글씨** = `FingerText.gd` 가 `strokes/finger_strokes.json` 을 `draw_polyline`(세 토막 굵기 + 둥근 끝). 데이터에 없는 글자(영어 등)는 고운바탕 글꼴로 대신 씀.
+5. 입력: 마우스 = 손바닥(줄 띠 전체가 고르기 영역), ↑↓·Enter, 패드 오른쪽 스틱 = 손바닥. 커서는 숨기고 손끝 동그라미.
+6. 소리(소리 스레드): 처음 써질 때 유리 문지르는 「끽」 아주 작게(줄마다 한 번), 고를 때 덧쓰는 소리, 누를 때 톡.
 
 ### 3-2. 일시정지(Esc) — `mock/pause.jpg`
 
@@ -207,37 +209,33 @@ python3 tools/ui/build_mockups.py [게임장면.png]          # docs/ui/mock/*.j
 node tools/ui/render_ui_png.js                          # Content/UI/*.png
 ```
 
-## 6. 맥 스레드가 넣는 법(에디터 작업 — 한 번에)
+## 6. Godot 에서의 구조와 연결(2026-12-09, 뼈대 PR 18 과 맞춤)
 
-`tools/ui/ue_draft/AsaUI.{h,cpp}` 는 **컴파일 안 해 본 초안** — `ue/Asagiri/Source/Asagiri/` 로 옮겨 빌드하며 고침. 모듈 의존성은 지금 Build.cs(Slate·SlateCore·Engine·InputCore)로 충분할 것.
+폴더 `game10/ui/`(UI 스레드 몫):
 
-1. **글꼴 바꾸기**: `AsaDirector.cpp` 맨 위 `AsaFont(Size)` 본문을 `return AsaUI::Serif(Size);` 로(그리고 `#include "AsaUI.h"`). 노트 글은 `AsaUI::Hand`, 키 안내·2036 은 `AsaUI::Sans`.
-2. **패키징에 글꼴·UI 그림 넣기**: `Config/DefaultGame.ini` 에
-   ```
-   [/Script/UnrealEd.ProjectPackagingSettings]
-   +DirectoriesToAlwaysStageAsUFS=(Path="Fonts")
-   +DirectoriesToAlwaysStageAsUFS=(Path="UI")
-   [/Script/EngineSettings.GeneralProjectSettings]
-   ProjectDisplayedTitle=NSLOCTEXT("[/Script/EngineSettings]", "Title", "맑음, 때때로 비")
-   ```
-3. **시작 화면**: `AsaGameMode::StartPlay` 에서 바로 Director 를 띄우지 말고, 지학실 창 카메라로 뷰를 옮긴 뒤 `SAsaTitle` 을 뷰포트에 올림(`AddViewportWidgetContent`, Z 20) + `SetInputMode(FInputModeUIOnly)` + 포커스. `OnPick`: NewGame → 위젯 내리고 Director 띄움, Settings → `SAsaSettings`(닫히면 다시 타이틀 포커스), Quit → `UKismetSystemLibrary::QuitGame`.
-4. **일시정지**: Director `Tick` 에서 Esc(게임패드 Start) → `SetGamePaused(true)` + `SAsaPause`(Era·Chapter·Frame 채움). Resume → 내리고 풀기. 「노트 보기」는 지금 `bNotebookOpen` 재사용.
-5. **설정 적용**: 시작할 때 `FAsaSettings::Get()`(불러옴) → `ApplyEngine()`. `FAsaSettings::OnChanged()` 에 묶기: Quality→`ApplyQuality`, FOV→`Cam->SetFieldOfView`, HeadBob→`Bob` 세기, MouseSens/InvertY→`AddYaw/PitchInput` 곱, SubSize/SubBack→HUD 자막, bWalkVideo→`Objective/Prompt/Hint` 숨김. F5~F7 키는 남겨도 됨(값을 FAsaSettings 에 같이 저장).
-6. **시작 화면 빗방울 유리**: 실내 세트 지학실(`interiors.json`, 창 너머 마을)의 창 유리에 재질 — 이미 있는 `assets/rain_v10/T_GlassDrops_M/N.png` 를 써서 방울 + 흘러내림 UV, 굴절은 화면 UV 를 방울 노멀만큼 밀기. 2026 필름 화면(`film`) 그대로 켜 둠. 포워드 렌더링이라 반투명 굴절 비용 확인. 안 되면 화면 위 Slate 그림으로 방울 PNG(투명)를 얹어도 됨 — 필요하면 클라우드에서 `keyart.rain_glass` 로 투명 방울 판을 뽑아 줌.
+| 파일 | 하는 일 |
+|---|---|
+| `Ui10.tscn` → `scripts/Menus.gd` | 메뉴 묶음(그룹 `ui_menus`). 감독이 `show_title()`·`show_pause()` 를 부름. 플레이어가 생기면 `FilmCamera` 를 플레이어 카메라 밑에 붙임. 저장 표시 우산 |
+| `scripts/TitleFog.gd`·`shaders/title_glass.gdshader` | 시작 화면 「김 서린 창」(3-1b) |
+| `scripts/FingerText.gd`·`strokes/finger_strokes.json` | 유리 손글씨(만들기: `python3 tools/ui/finger_font.py`) |
+| `scripts/PauseScreen.gd`·`PaperMenu.gd` | 일시정지 일지 + 빨간 연필 동그라미 메뉴 |
+| `scripts/SettingsScreen.gd`·`UiSettings.gd` | 설정(탭 다섯) · autoload `UiSettings`(user://settings.cfg [settings], 화질은 [video] quality 에도 씀) |
+| `scripts/ConfirmSlip.gd`·`ChapterAlbum.gd`·`LoadingScreen.gd`·`CreditsRoll.gd` | 출시용 화면(3-4) |
+| `scripts/Save10.gd` | autoload `Save10`: play(이어 걷기)·meta(엔딩·본 장) 두 칸 JSON |
+| `scripts/FilmCamera.gd`·`shaders/finder.gdshader` | 필름 카메라 모델·손동작·구도 판정·파인더(4-1) |
+| `scripts/UiKit.gd`·`UiScreen.gd` | 글꼴·색·번역 글자·감독 찾기 / 1920×1080 설계 좌표 화면 바탕·키 안내 그림 |
+| `textures/`·`fonts/` | UI 그림(`node tools/ui/render_ui_png.js` 로 다시 뽑음)·글꼴 5개(OFL 표기 포함) |
 
-7. **필름 카메라·장 전환·저장·시작 화면 무대**(`tools/ui/ue_draft/AsaFilm.{h,cpp}`, 장면표 0-1절 D0·D2·D5·D6). Source 로 옮기고 Director 에 붙이는 곳:
-   - Director 에 `FAsaFilmCamera Film; FAsaChapterFlow Flow; FAsaShotSpec Shot; TSharedPtr<SAsaViewfinder> Vf;`. `Film.PlaySound`·`Flow.PlaySound` 를 소리 표(shutter_film·film_advance·shutter_dry·raise·lower — SOUND_v10.md, 고르기 전엔 비워 둬도 됨)에 묶음.
-   - HUD 맨 위 층에 `SNew(SAsaViewfinder).Camera(&Film)`. 지금 HUD 의 `bViewfinder`·`FlashA` 셔터 그림은 지움.
-   - `photo` 단계(AsaDirector.cpp 「T == photo」 블록)를 바꿈: 단계 시작 때 `Shot = FAsaShotSpec::FromJson(Step); Film.Spec = &Shot;` → 매 프레임 `Film.Match = Film.Evaluate(Pl->EyeLoc(), P->GetControlRotation(), &Shot)` → F 로 `Film.Raise(!Film.bRaised)`(Match.bIn 이 아니어도 들 수는 있음), 클릭/RT 로 `if (Film.Shutter()) { 노트 칸 처리; return true; }`. `TakePhoto`·`Photos.Add`·「노트의 구도와 다르다」 글자는 뺌(미리보기 없음). 단계 끝나면 `Film.Spec = nullptr`. 매 프레임 `Film.Tick(Dt)`.
-   - 높이(D2 그녀 눈높이): story.json photo 단계에 `eye_z`(cm) 를 넣으면 봄. 값 = 맥에서 얕게 숙인 자세로 정답 구도를 잡고 `GetStatus` 로 읽은 눈 높이. 얕은 웅크림은 동작 PR #9 몫.
-   - 카메라 얻기·필름 넣기: c1_09 끝에 `Film.GetCamera()`, 6장 시작(c6_01 뒤)에 `Film.LoadFilm(36)`. 2026 장에선 파인더를 못 듦(bHasCamera 를 장 era 로 막음 — 2026 은 시오리가 찍음, 셔터 소리만 fx).
-   - 장 전환: `StartChapter(Chap + 1)` 를 부르는 곳(「다음 장」·단계 끝)을 `Flow.Begin(FAsaChapterFlow::CutAfter(Chapters[Chap]->AsObject()), [this]{ StartChapter(Chap + 1); })` 로. 매 프레임 `FadeA = FMath::Max(FadeA, Flow.Tick(Dt))`, `Flow.IsBusy()` 동안 `bFrozen`. 끝 장 암실(c7_04)에서 감기 소리는 fx 단계 `"kind": "film_advance"` 로 한 번.
-   - 저장: 장 시작·셔터 성공 때 `UAsaSave` 채워 `SavePlay`(Chap·StepI·NoteDone·`Film.Write`). 이어 걷기 = `LoadPlay` → `JumpChapter` + `Film.Read`. 처음부터 = `ClearPlay`. 크레딧 시작 때 `UAsaSave::MarkEnding()`(메타 칸은 처음부터 해도 안 지워짐).
-8. **시작 화면 무대**: 에디터에서 `python3 tools/ue/uemcp.py py tools/ue/live/title_stage.py`(지학실 방 기준 카메라·투명 우산·무대 액터, 태그 title_cam·title_umbrella). 게임 시작 때 GameMode 가 `AAsaTitleStage::Enter(PC)` → `SAsaTitle` 띄움 → 고르면 `Leave(PC)` 후 Director. 우산은 엔딩 봤을 때만 보임(말·글 없음).
-9. **카메라 모델·파인더 재질**: `python3 tools/ue/uemcp.py py tools/ue/live/camera_import.py`(/Game/Camera) → (퀵셀 받았으면) `camera_dress.py`(4-2절) → `tools/ue/live/finder_material.py`(/Game/UI/M_PP_Finder). 캐릭터 Cam 에 `UAsaCameraRig` 붙임 → 감독: `Film.bRigDriven = true`, 매 프레임 `Film.RaiseA = Rig->FinderA; Film.BlackA = Rig->BlackA; Film.bRaised = Rig->IsAtEye();`, F → `Rig->Raise(!Rig->IsAtEye())`, 클릭 → `const bool b = Film.Shutter(); Rig->Shutter(b, Film.Left == 0); if (b) Rig->SetCounter(Film.Taken.Num() + 1);`, 6장 → `Rig->PlayLoadFilm()` + `OnLoaded = [&]{ Film.LoadFilm(36); }`. 후처리 MID 에 Split(=Rig->SplitPx)·FinderA. 화면 가운데로 선을 쏴 `Rig->SetFocusDistance(cm)`. 캐릭터 카메라 회전에 `Rig->ViewKick` 더함. 파인더 들었을 때 장면 DOF(초점 거리 = 그 선, F 1.8)를 켜면 SLR 처럼 앞뒤가 흐려짐(선택).
-10. **구도 스케치 뽑기**: 장소마다 정답 자세로 `DebugShot("shot_<칸>")` → `python3 tools/ui/sketch_overlay.py Saved/Shots/shot_24.png ue/Asagiri/Content/UI/shots/overlay_24.png --seed 24` → story.json photo 단계에 `"overlay": "shots/overlay_24.png"`, `"n": 24`. (make_story.py 의 `photo()` 에 키 추가는 맥 스레드)
+연결(뼈대 `game10/Director10.gd` 와 이름 맞춤):
 
-11. **출시용 화면**(`AsaScreens.{h,cpp}` 도 Source 로): GameMode `StartPlay` 에서 `FAsaInput::Init()`. 시작 화면 「장 고르기」 → `SAsaChapters`(Cards = 장 7개, `bOpen` = 메타 저장 ChaptersSeen, `b2036` = era), 「처음부터」(이어 걷기 있을 때)·일시정지 「이 장 처음부터」 → `SAsaConfirm`(예 → 진행). 셰이더 준비(`FShaderPipelineCache` 남은 수 / 처음 수 → Progress)·맵 불러오기 때 `SAsaLoading`(첫 실행 = 메타 저장에 표시 없음). 「만든 사람들」·엔딩 끝 → `SAsaCredits`(엔딩 땐 OnDone 에 MarkEnding 뒤 시작 화면). 진동: `bRumble` 이면 셔터 `PlayDynamicForceFeedback(0.25, 0.06)`, 감기 레버 끝에 0.15/0.05. 패드 감도 `PadSens` 는 `AddYawInput` 패드 축에만 곱함. `bFinderHold` 면 F/LT 를 뗄 때 `Rig->Raise(false)`. `bLessMotion` 이면 `Rig->ViewKick` 0·HeadBob 0. `bLessFlash` 면 불꽃·전철 불빛 세기 ×0.35.
+1. **autoload 두 줄**(project.godot): `UiSettings="*res://game10/ui/scripts/UiSettings.gd"`, `Save10="*res://game10/ui/scripts/Save10.gd"`. 뼈대 스레드가 넣음.
+2. **시작 화면**: 감독은 장을 먼저 시작해 두고 `show_title()` → 고르면 시작 화면이 닫히고 `get_tree().paused = false`. 「이어 걷기」= `continue_game()`(없으면 그냥 닫음), 「처음부터」= 저장 지우고 `jump_chapter(0)`, 「장 고르기」= 앨범 → `jump_chapter(i)`(본 장만 열림: `Save10.meta.chapters_seen` 에 장 id — 감독이 장 시작 때 `Save10.mark_chapter_seen(id)` 를 불러야 함).
+3. **일시정지**: 감독이 `menu`(Esc·Start) 에 `show_pause()`. 일지 글자는 감독의 `pause_info()`(있으면) 또는 `chap`·`chapter_title`·`chapters[i].era/date` 로 채움. 「노트 보기」= `open_notebook()`.
+4. **필름 카메라**: 그룹 `film_camera`. 감독이 사진 단계에 `begin_shot({at_m, look_m, r_m, tol, note, obj})` / `end_shot()`. `handles_shutter()` 가 true 면 셔터는 카메라가 맡고, 구도가 맞을 때만 찍혀 `Director10.shared.photo_taken(img)`. 매 프레임 `Player10.shared.set_camera_raise(a)`·그룹 `hands` 의 `set_camera_raise(a)`. 소리는 `sound(name)` 신호(감독이 Sound10 에 이음). 반동 `view_kick`(도)은 플레이어가 카메라 회전에 더함. 카메라 얻기·필름 넣기 장면이 아직 없어서 `begin_shot` 이 오면 카메라·필름을 저절로 채움(장면이 생기면 `get_camera()`·`play_load_film()` 을 부르고 그 줄은 지움).
+5. **입력 이름**: `camera_raise`(오른클릭·LT), `shutter`(F·왼클릭·RT), `menu`, 메뉴 안은 Godot 기본 `ui_*`. 설정 「파인더 들기 = 누르고 있는 동안」이면 `camera_raise` 를 떼면 내림.
+6. **번역**: 글자는 `UiKit.t("UI_…", "한국어")`(번역표에 없으면 한국어). 키 목록은 `game10/i18n/ui_strings.csv`.
+7. **확인 방법(클라우드)**: Godot 4.7.2 리눅스판 + `xvfb-run ... --rendering-driver opengl3`. 저장소 통째 불러오기는 몇 분 걸려서 `game10/ui` 와 `assets/camera_v10` 만 담은 작은 시험 프로젝트로 띄움. 주의: 그림을 `_draw` 안에서 처음 `load` 하면 호환 렌더러에서 흰 판으로 남음 → `UiKit.preload_all()` 로 미리 부름.
+8. **맥에서 볼 것**: 카메라 부품 회전 방향(레버·카운터·뒷뚜껑 부호), 손 상자 위치, 1인칭 손 레이어(20)를 그림자에서 빼기, 시작 화면 fps(8 GB 맥), 지학실 창 카메라로 바깥 바꿔 끼우기.
 
 ## 7. 아직 없는 것(사용자가 말 안 한 것 포함)
 

@@ -29,7 +29,7 @@ const drips = [], drops = [], runs = [];
 const dropL = mk(), dropF = mk(); let dirty = true, fno = 0;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-Promise.all([new Promise(r => town.onload = r), fetch('finger_strokes.json').then(r => r.json()).then(j => S = j)]).then(init);
+Promise.all([new Promise(r => town.onload = r), fetch("../../../game10/ui/strokes/finger_strokes.json").then(r => r.json()).then(j => S = j)]).then(init);
 
 let shade;
 function init() {
