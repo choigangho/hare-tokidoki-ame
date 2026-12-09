@@ -112,8 +112,8 @@ def rng_for(*a):
 COLORS = {
     # 먼 땅
     "BG_paddy_a": "#7d8f56", "BG_paddy_b": "#8d9a6c", "BG_paddy_w": "#8f9b94", "BG_field": "#8a7a5c", "BG_grass": "#7b8650",
-    "BG_ground": "#7c7458", "BG_sugi": "#27331f", "BG_broad_a": "#3d5230", "BG_broad_b": "#4b5f35", "BG_bamboo": "#6c7d44",
-    "BG_range_1": "#4d5d58", "BG_range_2": "#6f8088", "BG_road": "#77736b", "BG_river": "#5d6b66",
+    "BG_ground": "#867d66", "BG_sugi": "#27331f", "BG_broad_a": "#3d5230", "BG_broad_b": "#4b5f35", "BG_bamboo": "#6c7d44",
+    "BG_range_1": "#4d5d58", "BG_range_2": "#6f8088", "BG_road": "#77736b", "BG_ishigaki": "#8a8577", "BG_river": "#5d6b66",
     # 겉껍데기 집
     "BG_wall_a": "#d6d0c2", "BG_wall_b": "#c3b9a6", "BG_wall_c": "#a8a296", "BG_wall_d": "#6e5a48", "BG_wall_e": "#8c8f8c",
     "BG_roof_kawara": "#454b52", "BG_roof_gin": "#6b7077", "BG_roof_brown": "#5e4537", "BG_roof_blue": "#3e5670",
@@ -297,7 +297,7 @@ def tree(m, kind, x, y, z, h, seed, lod=1, leafmat=None):
 
 # ------------------------------------------------------------------ 막힌 곳(나무가 피할 것)
 PATHS = [(np.asarray(p["pts"], float), p.get("w", 2.0)) for p in D["paths"]]
-BLD_POLYS = [np.asarray(b["poly"], float) for b in D["buildings"]]
+BLD_POLYS = [np.asarray(b["poly"], float) for b in D["buildings"] if b.get("play")]   # 배경(play:false) 집은 make_scenery 가 다시 뿌림
 BLD_PATHS = [MPath(p) for p in BLD_POLYS]
 BLD_BB = np.array([[p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()] for p in BLD_POLYS])
 
@@ -331,12 +331,96 @@ def shrine_flat(x, y, pad=0.0):
 
 
 TREES = []           # dict(id, kind, x, y, z, h, zone)
+# 학교 → 二の鳥居 시선 축(옥상·3층 창, world.py 와 같은 눈): 이 축을 가리는 나무는 안 심음
+SIGHT = [((200.0, 56.0, 20.8), (113.0, 187.0, 32.39)), ((208.5, 62.4, 17.3), (113.0, 187.0, 32.39))]
+def blocks_sight(x, y, z, h, cr):
+    for e, t in SIGHT:
+        d = np.array(t[:2]) - np.array(e[:2]); L2 = float(d @ d)
+        s_ = min(1, max(0, ((x - e[0]) * d[0] + (y - e[1]) * d[1]) / L2))
+        if s_ > 0.97: continue
+        if math.hypot(x - e[0] - s_ * d[0], y - e[1] - s_ * d[1]) < cr + 1.5 and z + h > e[2] + s_ * (t[2] - e[2]) - 0.5: return True
+    return False
 def add_tree(kind, x, y, h=None, zone="bg", tag=""):
     r = rng_for("tree", round(x, 1), round(y, 1))
     lo, hi = TREE_KINDS[kind][1]
     h = h or float(r.uniform(lo, hi))
     z = float(farz(np.array([x]), np.array([y]))[0])
+    if tag != "御神木" and blocks_sight(x, y, z, h, h * TREE_KINDS[kind][2]): return
     TREES.append(dict(id="TR%04d" % len(TREES), kind=kind, x=round(x, 2), y=round(y, 2), z=round(z, 2), h=round(h, 2), zone=zone, tag=tag))
+
+
+# 배경 집 자리: world_v10 의 play:false 집(옛 계획의 반듯한 줄 배치)은 쓰지 않고, 범위 밖 땅의 등고선 골목을 따라 다시 뿌림.
+#   일본 비탈 동네처럼 등고선 길 양옆에 집이 붙고(위쪽 집은 석축 단 위), 군데군데 빈 터·밭. 범위에서 멀수록 성기게(250 m 밖은 없음 → 먼 땅만).
+def contour_y(x, z, south=False):
+    """x 에서 높이 z 인 y(북쪽 비탈은 개울에서 위로, 남쪽은 아래로 찾음). 없으면 None."""
+    c = geo.yc(x)
+    ys_ = np.arange(c, c + 200, 0.5) if not south else np.arange(c, c - 160, -0.5)
+    zz = farz_nat(np.full(ys_.shape, x), ys_)
+    k = np.nonzero(zz >= z)[0]
+    return float(ys_[k[0]]) if len(k) else None
+
+BG_HOUSES = []        # (cx, cy, u(앞면 방향), w, d, z0, zmin, lane_z)
+BG_LANES = []         # 배경 골목 띠(점 목록)
+def _poly(cx, cy, u, w, d):
+    v = np.array([-u[1], u[0]])
+    return np.array([np.array([cx, cy]) + u * a * w / 2 + v * b_ * d / 2 for a, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+def _free(P, pad=1.0):
+    c = P.mean(0)
+    for (hx, hy, *_r) in BG_HOUSES:
+        if math.hypot(hx - c[0], hy - c[1]) < 6.5: return False
+    return bld_clear(c[0], c[1], 4.5) and all(bld_clear(q[0], q[1], pad) for q in P)
+rs = np.random.default_rng(2026)
+LEVELS = [(z, False) for z in (2.5, 6.0, 9.5, 13.0, 16.5, 20.0, 23.5, 27.0)] + [(z, True) for z in (2.5, 5.5, 8.5)]
+for zl, south in LEVELS:
+    pts = []
+    for x in np.arange(-120, 470, 3.0):
+        y = contour_y(x, zl, south)
+        if y is None: pts.append(None); continue
+        pts.append((x, y))
+    # 골목 조각: 범위 밖에서만, 끊김 있음(막다른 길)
+    run = []
+    for i, q in enumerate(pts):
+        ok = q is not None and bdist(np.array([q[0]]), np.array([q[1]]))[0] > 6 and abs(q[1] - geo.yc(q[0])) > 7
+        if south and q is not None and 140 < q[0] < 310: ok = False                  # 학교·운동장
+        if ok and run and math.hypot(q[0] - run[-1][0], q[1] - run[-1][1]) > 6: ok = False
+        if ok: run.append(q)
+        if (not ok or i == len(pts) - 1) and len(run) >= 4:
+            BG_LANES.append((zl, south, run)); run = []
+        elif not ok: run = []
+for zl, south, run in BG_LANES:
+    P = np.array(run)
+    for i in range(1, len(P) - 1, 2):
+        x, y = P[i]
+        dist_b = bdist(np.array([x]), np.array([y]))[0]
+        dens = 0.42 if dist_b < 60 else (0.22 if dist_b < 150 else (0.07 if dist_b < 250 else 0.0))
+        clus = hsh("hamlet", int((x + 0.5 * y) // 38), int(zl)) * 1.8          # 작은 마을(集落) 덩어리 ↔ 밭·숲 빈터
+        dens *= 0 if clus < 0.45 else clus
+        t = P[i + 1] - P[i - 1]; u = t / np.linalg.norm(t)
+        n_up = np.array([-u[1], u[0]]) * (-1 if south else 1)
+        if n_up[1] * (-1 if south else 1) < 0: n_up = -n_up
+        for side in (1, -1):                                 # 길 위쪽(석축 단)·아래쪽
+            if rs.uniform() > dens: continue
+            w, d = rs.uniform(6.5, 11.0), rs.uniform(5.0, 8.0)
+            off = 1.4 + d / 2 + rs.uniform(0, 1.2)
+            c = np.array([x, y]) + n_up * side * off + u * rs.uniform(-1.5, 1.5)
+            ang = rs.normal(0, 0.12); uu = np.array([u[0] * math.cos(ang) - u[1] * math.sin(ang), u[0] * math.sin(ang) + u[1] * math.cos(ang)])
+            if rs.uniform() < 0.2: uu = np.array([-uu[1], uu[0]]); w, d = d + 1.0, w - 1.0     # 길에 박공 쪽을 내민 집
+            Pq = _poly(c[0], c[1], uu, w, d)
+            if bdist(Pq[:, 0], Pq[:, 1]).min() < 3.0: continue
+            if np.abs(Pq[:, 1] - np.array([geo.yc(q) for q in Pq[:, 0]])).min() < 6: continue
+            if not _free(Pq): continue
+            zc = farz(Pq[:, 0], Pq[:, 1])
+            if zc.max() - zc.min() > 4.5: continue                                # 절벽 위는 안 지음
+            z0 = float(zl + (0.6 if side > 0 else 0.0)) if side > 0 else float(min(zl - 0.2, zc.max()))
+            if side < 0: z0 = float(max(zc.min() + 0.3, zl - 3.0))
+            BG_HOUSES.append((float(c[0]), float(c[1]), uu, w, d, z0, float(zc.min()), zl))
+# 새 배경 집을 막힌 곳에 넣음(나무가 피하게) — 옛 play:false 집은 처음부터 뺌
+for (cx, cy, u, w, d, *_r) in BG_HOUSES:
+    P = _poly(cx, cy, u, w + 1.0, d + 1.0)
+    BLD_POLYS.append(P); BLD_PATHS.append(MPath(P))
+BLD_BB = np.array([[p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()] for p in BLD_POLYS])
+HC = np.array([[h[0], h[1]] for h in BG_HOUSES]) if BG_HOUSES else np.zeros((0, 2))
+print("bg houses", len(BG_HOUSES), "lanes", len(BG_LANES))
 
 
 # ------------------------------------------------------------------ 1. 먼 땅
@@ -360,7 +444,11 @@ slope = np.zeros_like(GZ)
 gy_, gx_ = np.gradient(GZ, ys, xs)
 slope = np.hypot(gx_, gy_)
 cls = np.full(GZ.shape, "", object)
-village = (GX > -10) & (GX < 330) & (GY > 50) & (GY < 192) & (BD > 0)       # 배경 집이 있는 띠
+def _near_houses(X, Y, r=16.0):
+    out = np.zeros(X.shape, bool)
+    for hx, hy in HC: out |= (np.abs(X - hx) < r) & (np.abs(Y - hy) < r)
+    return out
+village = _near_houses(GX, GY) & (BD > 0)                                     # 배경 집 둘레(숲 수관을 올리지 않음)
 paddy = (GZ < 4.5) & (slope < 0.12) & ~village
 def patch(x, y, sx, sy, salt):
     return np.vectorize(lambda a, b: hsh(salt, int(math.floor(a / sx)), int(math.floor(b / sy))))(x, y)
@@ -368,7 +456,9 @@ P1 = patch(GX + 0.3 * GY, GY - 0.2 * GX, 70, 45, "forest")
 P2 = patch(GX, GY, 28, 18, "paddy")
 forest = ~paddy & ~village & ((GZ > 9) | (slope > 0.3))
 cls[:] = "BG_grass"
-cls[village] = "BG_ground"
+vil_core = _near_houses(GX, GY, 7.0) & (BD > 0)
+cls[village] = np.where(P2[village] < 0.35, "BG_field", np.where(P2[village] < 0.6, "BG_grass", np.where(P2[village] < 0.8, "BG_paddy_b", "BG_grass")))
+cls[vil_core] = "BG_ground"
 cls[paddy] = np.where(P2[paddy] < 0.5, "BG_paddy_a", np.where(P2[paddy] < 0.8, "BG_paddy_b", "BG_paddy_w"))
 cls[~paddy & ~forest & ~village & (P2 > 0.75)] = "BG_field"
 fz = np.where(P1 < 0.38, "BG_sugi", np.where(P1 < 0.7, "BG_broad_a", np.where(P1 < 0.9, "BG_broad_b", "BG_bamboo")))
@@ -435,21 +525,28 @@ def _oriented(P):
     k = int(np.argmax(L)); u = e[k] / L[k]; v = np.array([-u[1], u[0]])
     pu = (P - c) @ u; pv = (P - c) @ v
     return c, u, v, pu.max() - pu.min(), pv.max() - pv.min()
+# 골목 띠(흙·아스팔트 섞인 좁은 길) — 집이 붙은 곳만
+for zl, south, run in BG_LANES:
+    P = np.array(run)
+    for p0, p1 in zip(P, P[1:]):
+        t = p1 - p0; L = np.linalg.norm(t)
+        if L < 1e-6: continue
+        n = np.array([-t[1], t[0]]) / L * 1.2
+        z0_, z1_ = float(farz(np.array([p0[0]]), np.array([p0[1]]))[0]) + 0.12, float(farz(np.array([p1[0]]), np.array([p1[1]]))[0]) + 0.12
+        shell.quad("BG_road", (*(p0 - n), z0_), (*(p1 - n), z1_), (*(p1 + n), z1_), (*(p0 + n), z0_))
 n_shell = 0
-for bld in D["buildings"]:
-    if bld.get("play"): continue
-    P = np.asarray(bld["poly"], float)
-    c, u, v, Lu, Lv = _oriented(P)
-    if bdist(np.array([c[0]]), np.array([c[1]]))[0] < 1.0: continue
-    r = rng_for("shell", bld["id"])
-    if r.uniform() < 0.1: continue                         # 열에 한 칸쯤 빈 터(텃밭·주차) → 줄 맞춘 느낌 줄이기
-    z0 = float(bld["z0"]); fl = max(1, int(bld.get("floors") or round((bld["top"] - z0 - 1.5) / 2.9)))
-    fl = int(min(3, max(1, fl + (1 if r.uniform() < 0.15 else 0) - (1 if (fl > 1 and r.uniform() < 0.2) else 0))))
+for i_h, (cx, cy, u, Lu, Lv, z0, zmin, zl) in enumerate(BG_HOUSES):
+    c = np.array([cx, cy]); v = np.array([-u[1], u[0]])
+    r = rng_for("shell", i_h)
+    fl = 1 if r.uniform() < 0.25 else (3 if r.uniform() < 0.08 else 2)
     eave = z0 + 0.45 + fl * 2.8
     wall = WALLS[int(r.uniform() * len(WALLS))]; roof = ROOFS[int(r.uniform() * len(ROOFS))]
+    if zl < 10 and r.uniform() < 0.5: roof = r.choice(["BG_roof_kawara", "BG_roof_red", "BG_roof_gin"])      # 아래 동네 = 옛 기와·함석
     yaw = math.atan2(u[1], u[0])
-    sx, sy = Lu * r.uniform(0.86, 1.0), Lv * r.uniform(0.86, 1.0)
-    box(shell, wall, (c[0], c[1]), sx, sy, eave - (z0 - 2.5), yaw, z0=z0 - 2.5)
+    sx, sy = Lu, Lv
+    if z0 - zmin > 0.6:                                         # 비탈 집: 석축·콘크리트 기초 단
+        box(shell, "BG_ishigaki", (cx, cy), sx + 1.2, sy + 1.2, z0 - zmin + 0.4, yaw, z0=zmin - 0.4)
+    box(shell, wall, (cx, cy), sx, sy, eave - (z0 - 0.3), yaw, z0=z0 - 0.3)
     for k in range(fl):                                     # 층마다 창 줄(어두운 띠)·층 띠
         zz = z0 + 0.45 + k * 2.8
         for side in (-1, 1):
@@ -782,11 +879,12 @@ for gx_ in np.arange(-10, 340, 9.0):
         if y > 12 and 140 < x < 310: continue                              # 학교 운동장 쪽
         add_tree(r.choice(["zouki", "zouki", "keyaki", "sugi", "kusu"]), x, y, zone="bg", tag="minami")
 # 5d. 배경 마을(겉껍데기 집 사이) 뜰 나무·밭 가 나무
-for gx_ in np.arange(-10, 330, 6.0):
-    for gy_ in np.arange(55, 192, 6.0):
+for gx_ in np.arange(-120, 470, 6.0):
+    for gy_ in np.arange(-10, 200, 6.0):
         x, y = gx_ + r.uniform(-2.5, 2.5), gy_ + r.uniform(-2.5, 2.5)
         bd = bdist(np.array([x]), np.array([y]))[0]
-        if bd < 4 or r.uniform() > 0.4: continue
+        if bd < 4 or r.uniform() > 0.45: continue
+        if not len(HC) or np.hypot(HC[:, 0] - x, HC[:, 1] - y).min() > 14: continue   # 집 둘레 뜰만
         if abs(y - geo.yc(x)) < 5: k = "yanagi" if r.uniform() < 0.5 else "bamboo"
         elif not bld_clear(x, y, 1.6): continue
         else: k = r.choice(["kaki", "kaki", "ume", "matsu", "zouki", "sakura", "momiji", "shrub", "shrub", "bamboo"])
