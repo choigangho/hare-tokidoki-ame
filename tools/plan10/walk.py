@@ -71,7 +71,9 @@ class Bins:
 
 def load(mdir, D):
     floor_T, floor_m, solid_T, solid_m = [], [], [], []
-    for f in ("SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Interiors"):
+    import glob as _g, os as _o
+    fin = sorted(_g.glob(_o.path.join(mdir, "..", "finish", "SM_Finish_*.glb")))     # 마감 구역 조각도(블록아웃은 그 자리에서 잘려 있음)
+    for f in ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Interiors"] + [_o.path.relpath(q, mdir)[:-4] for q in fin]:
         try: parts = read_glb(f"{mdir}/{f}.glb")
         except FileNotFoundError: continue
         for name, T in parts:
