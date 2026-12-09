@@ -2,6 +2,10 @@
 #include "AsaCharacter.h"
 #include "AsaFigure.h"
 #include "AsaActs.h"
+#include "AsaUI.h"
+#include "AsaSound.h"
+#include "Camera/CameraComponent.h"
+#include "Framework/Application/SlateApplication.h"
 #include "AsaLog.h"
 #include "RHI.h"
 #include "HAL/PlatformMemory.h"
@@ -47,16 +51,7 @@
 #include "Materials/MaterialParameterCollection.h"
 
 // ───────────────────────── 글꼴(한글·일본어: 엔진에 든 DroidSansFallback) ─────────────────────────
-static FSlateFontInfo AsaFont(int32 Size)
-{
-	static TSharedPtr<const FCompositeFont> CF;
-	if (!CF.IsValid())
-	{
-		const FString Path = FPaths::EngineContentDir() / TEXT("Slate/Fonts/DroidSansFallback.ttf");
-		CF = MakeShared<FStandaloneCompositeFont>(NAME_None, Path, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
-	}
-	return FSlateFontInfo(CF, Size);
-}
+static FSlateFontInfo AsaFont(int32 Size) { return AsaUI::Serif(Size); }   // UI_v10.md 2절: 본문 명조(고운바탕·しっぽり明朝)
 
 static FVector V3(const TArray<TSharedPtr<FJsonValue>>& A)
 {
@@ -355,8 +350,9 @@ void AAsaDirector::BeginPlay()
 	// 에디터 안 시험(PIE)은 가벼운 작업 설정 그대로, 따로 켠 게임은 높음(또는 지난번 고른 단계)
 	if (!GIsEditor)
 	{
-		int32 Q = 2; GConfig->GetInt(TEXT("Asagiri"), TEXT("Quality"), Q, GGameUserSettingsIni);
-		ApplyQuality(Q, false);
+		FAsaSettings& St = FAsaSettings::Get(); St.Load(); St.ApplyEngine();
+		ApplyQuality(St.Quality, false);
+		FAsaSettings::OnChanged().AddUObject(this, &AAsaDirector::OnSettingsChanged);
 	}
 	// 맵의 빛·안개(장면마다 이 값에 배수)
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
@@ -418,7 +414,10 @@ void AAsaDirector::BeginPlay()
 	// 내보낸 게임 시험용 명령줄: -chapter=N -auto -quality=0..2 -tour="x,y,z,yaw,pitch;..." (자리마다 6초, 4초에 스크린샷, 끝나면 종료)
 	const TCHAR* Cmd = FCommandLine::Get();
 	int32 StartC = 0; FParse::Value(Cmd, TEXT("-chapter="), StartC);
+	if (AAsaCharacter* SPl = Player()) if (!SPl->FindComponentByClass<UAsaSound>()) { UAsaSound* Snd = NewObject<UAsaSound>(SPl, TEXT("AsaSound")); Snd->RegisterComponent(); }
 	if (LoadStory()) StartChapter(FMath::Clamp(StartC, 0, FMath::Max(0, Chapters.Num() - 1)));
+	const bool bTest = FParse::Value(Cmd, TEXT("-chapter="), StartC) || FParse::Param(Cmd, TEXT("auto")) || FCString::Strfind(Cmd, TEXT("-tour=")) || FParse::Param(Cmd, TEXT("notitle"));
+	if (!GIsEditor && !bTest) ShowTitle();
 	if (FParse::Param(Cmd, TEXT("auto"))) SetAuto(true, 1.f);
 	int32 Q = -1; if (FParse::Value(Cmd, TEXT("-quality="), Q) && Q >= 0) ApplyQuality(FMath::Clamp(Q, 0, 2), false);
 	if (FParse::Param(Cmd, TEXT("uncap"))) if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) C->Set(0.f, ECVF_SetByCode);   // 측정용: fps 상한 없음
@@ -593,6 +592,7 @@ void AAsaDirector::StartChapter(int32 I)
 	const FVector Look = V3F(St, TEXT("look"));
 	Teleport(V3F(St, TEXT("at")), &Look);
 	if (AAsaCharacter* Pl = Player()) { Pl->bLockMove = Bool(C, TEXT("lock"), false); Pl->bRunning = false; }
+	CurEra = (int32)Num(C, TEXT("era"), 2026);
 	AsaActs::OnChapter(GetWorld(), (int32)Num(C, TEXT("era"), 2026));   // 소매(2026 셔츠·2036 코트), 손·몸·동작 초기화
 	PlayerI = 0; PlayerS = 0; ShioriS = 0; LastProgressT = Clock; LastProgressI = 0;
 	UpdateProgress();
@@ -1164,6 +1164,7 @@ void AAsaDirector::Tick(float Dt)
 	Super::Tick(Dt);
 	Clock += Dt;
 	UpdateTour(Dt);
+	if (APlayerController* EP = PC()) if (!TitleW.IsValid() && !PauseW.IsValid() && EP->WasInputKeyJustPressed(EKeys::Escape)) ShowPause();
 	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
 	if (!Pl || !P || Chap < 0) { UpdateHud(Dt); return; }
 
@@ -1257,4 +1258,87 @@ void AAsaDirector::DebugShot(const FString& Name)
 		UTextureRenderTarget2D* RT = Pl->TakePhoto(1280, 720);
 		UKismetRenderingLibrary::ExportRenderTarget(this, RT, FPaths::ProjectSavedDir() / TEXT("Shots"), Name + TEXT(".png"));
 	}
+}
+
+// ───────────────────────── 시작 화면·일시정지·설정(UI_v10.md 6절, AsaUI) ─────────────────────────
+void AAsaDirector::OnSettingsChanged()
+{
+	const FAsaSettings& St = FAsaSettings::Get();
+	ApplyQuality(St.Quality, false);
+	if (AAsaCharacter* Pl = Player()) if (Pl->Cam) Pl->Cam->SetFieldOfView(St.FOV);
+}
+
+void AAsaDirector::MenuMode(bool bOn, TSharedPtr<SWidget> Focus)
+{
+	APlayerController* P = PC(); if (!P) return;
+	if (bOn)
+	{
+		P->SetShowMouseCursor(false);
+		FInputModeUIOnly M; if (Focus.IsValid()) M.SetWidgetToFocus(Focus); P->SetInputMode(M);
+		if (Focus.IsValid()) FSlateApplication::Get().SetAllUserFocus(Focus, EFocusCause::SetDirectly);
+	}
+	else { P->SetInputMode(FInputModeGameOnly()); FSlateApplication::Get().SetAllUserFocusToGameViewport(); }
+}
+
+void AAsaDirector::ShowTitle()
+{
+	if (!GEngine || !GEngine->GameViewport) return;
+	if (AAsaCharacter* Pl = Player()) Pl->bFrozen = true;
+	UGameplayStatics::SetGamePaused(this, true);
+	TSharedPtr<SAsaTitle> T;
+	GEngine->GameViewport->AddViewportWidgetContent(SAssignNew(T, SAsaTitle).bHasSave(false).OnPick(FAsaOnPick::CreateUObject(this, &AAsaDirector::OnTitlePick)), 20);
+	TitleW = T; MenuMode(true, T->Menu);
+}
+
+void AAsaDirector::OnTitlePick(int32 Item)
+{
+	switch (Item)
+	{
+	case SAsaTitle::Settings: ShowSettings(TitleW.IsValid() ? StaticCastSharedPtr<SAsaTitle>(TitleW)->Menu : nullptr); return;
+	case SAsaTitle::Quit: if (APlayerController* P = PC()) P->ConsoleCommand(TEXT("quit")); return;
+	default: break;   // 이어 하기·장 고르기·크레딧은 저장 붙인 뒤 → 지금은 처음부터
+	}
+	if (GEngine && GEngine->GameViewport && TitleW.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(TitleW.ToSharedRef());
+	TitleW.Reset(); MenuMode(false, nullptr);
+	UGameplayStatics::SetGamePaused(this, false);
+	if (AAsaCharacter* Pl = Player()) Pl->bFrozen = false;
+	StartChapter(0);
+}
+
+void AAsaDirector::ShowPause()
+{
+	if (!GEngine || !GEngine->GameViewport) return;
+	UGameplayStatics::SetGamePaused(this, true);
+	const int32 Era = Chapters.IsValidIndex(Chap) ? (int32)Num(Chapters[Chap]->AsObject(), TEXT("era"), 2026) : 2026;
+	const FString Title = Chapters.IsValidIndex(Chap) ? Chapters[Chap]->AsObject()->GetStringField(TEXT("title")) : FString();
+	TSharedPtr<SAsaPause> W;
+	GEngine->GameViewport->AddViewportWidgetContent(SAssignNew(W, SAsaPause)
+		.Era(FText::FromString(FString::Printf(TEXT("%d · %d장"), Era, Chap)))
+		.Chapter(FText::FromString(Title)).Frame(0)
+		.OnPick(FAsaOnPick::CreateUObject(this, &AAsaDirector::OnPausePick)), 20);
+	PauseW = W; MenuMode(true, W->Menu);
+}
+
+void AAsaDirector::OnPausePick(int32 Item)
+{
+	if (Item == SAsaPause::Settings) { ShowSettings(PauseW.IsValid() ? StaticCastSharedPtr<SAsaPause>(PauseW)->Menu : nullptr); return; }
+	if (GEngine && GEngine->GameViewport && PauseW.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(PauseW.ToSharedRef());
+	PauseW.Reset(); MenuMode(false, nullptr);
+	UGameplayStatics::SetGamePaused(this, false);
+	if (Item == SAsaPause::Notebook) bNotebookOpen = true;
+	else if (Item == SAsaPause::RestartChapter) StartChapter(Chap);
+	else if (Item == SAsaPause::ToTitle) UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+}
+
+void AAsaDirector::ShowSettings(TSharedPtr<SWidget> Back)
+{
+	if (!GEngine || !GEngine->GameViewport) return;
+	TSharedPtr<SAsaSettings> W;
+	GEngine->GameViewport->AddViewportWidgetContent(SAssignNew(W, SAsaSettings).OnClose(FSimpleDelegate::CreateLambda([this, Back]
+	{
+		if (GEngine && GEngine->GameViewport && SettingsW.IsValid()) GEngine->GameViewport->RemoveViewportWidgetContent(SettingsW.ToSharedRef());
+		SettingsW.Reset(); FAsaSettings::Get().Save();
+		MenuMode(true, Back);
+	})), 30);
+	SettingsW = W; MenuMode(true, W);
 }

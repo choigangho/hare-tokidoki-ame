@@ -29,7 +29,7 @@ void UAsaBody::BeginPlay()
 	AAsaCharacter* C = Ch();
 	if (!C) return;
 	// 순서: 캐릭터 Tick(키·속도·카메라 흔들림) → 이 부품(덮어쓰기) → 이동 계산
-	AddTickPrerequisiteActor(C);
+	if (C->PrimaryActorTick.bCanEverTick && C->PrimaryActorTick.IsTickFunctionRegistered()) AddTickPrerequisiteActor(C);   // 캐릭터가 Tick 안 하면 걸지 않음(경고 줄줄이)
 	UCharacterMovementComponent* M = C->GetCharacterMovement();
 	M->PrimaryComponentTick.AddPrerequisite(this, PrimaryComponentTick);
 	M->GetNavAgentPropertiesRef().bCanCrouch = true;

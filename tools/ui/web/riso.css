@@ -1,0 +1,20 @@
+/* 사진부 일지 · 등사 인쇄 · 일기예보 마크. 잉크 두 색(파랑·빨강) + 종이. 2026 화면에만 씀(2036 은 ui.css 깨끗한 디지털) */
+:root {
+  --paper2: #F2EDE1;      /* 갱지 */
+  --blue: #2F4E9C;        /* 등사 파랑 잉크 */
+  --red: #E0503C;         /* 등사 빨강(해·도장·고른 표시) */
+  --pencil: #3A3F46;
+}
+.paper { background-color: var(--paper2); background-image: url(_bg/paper.png); background-size: 1024px; }
+.ink { color: var(--blue); filter: url(#riso); }
+.ink.red { color: var(--red); }
+.big { filter: url(#risoBig); }
+.mis { transform: translate(1.6px, -1.2px); }       /* 판 어긋남 */
+.multiply { mix-blend-mode: multiply; }
+.stamp { color: var(--red); border: 3px solid var(--red); border-radius: 6px; padding: 4px 12px; filter: url(#stamp);
+         font-family: var(--sans); font-weight: 500; letter-spacing: .08em; display: inline-block; mix-blend-mode: multiply; }
+.stamp.round { border-radius: 50%; width: 92px; height: 92px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+/* 고른 줄: 빨간 연필 동그라미(손으로 그린 타원) */
+.circled { position: relative; }
+.circled::after { content: ''; position: absolute; left: -26px; right: -34px; top: -14px; bottom: -14px;
+  background: url(_bg/redcircle.svg) center/100% 100% no-repeat; mix-blend-mode: multiply; }
