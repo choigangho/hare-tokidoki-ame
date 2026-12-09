@@ -12,8 +12,8 @@ config_version=5
 
 config/name="맑음, 때때로 비"
 config/description="An original, quiet first-person story about a photo club, a small town and ten years."
-run/main_scene="res://world/test/StationView.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+run/main_scene="res://game10/Main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 
@@ -23,6 +23,8 @@ Game="*res://autoload/Game.gd"
 UI="*res://autoload/UI.gd"
 Story="*res://autoload/Story.gd"
 Album="*res://autoload/Album.gd"
+UiSettings="*res://game10/ui/scripts/UiSettings.gd"
+UiMeta="*res://game10/ui/scripts/UiMeta.gd"
 
 [display]
 
@@ -38,6 +40,8 @@ window/stretch/aspect="expand"
 
 [rendering]
 
+renderer/rendering_method="mobile"
+
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 scaling_3d/mode=1
 scaling_3d/scale=0.85
@@ -45,3 +49,51 @@ environment/defaults/default_clear_color=Color(0.6, 0.66, 0.72, 1)
 anti_aliasing/quality/screen_space_aa=1
 environment/ssao/quality=1
 occlusion_culling/use_occlusion_culling=true
+
+[shader_globals]
+
+rain_amount={
+"type": "float",
+"value": 0.0
+}
+rain_wet={
+"type": "float",
+"value": 0.0
+}
+rain_puddle={
+"type": "float",
+"value": 0.0
+}
+rain_ripple_fps={
+"type": "float",
+"value": 24.0
+}
+rain_occ={
+"type": "sampler2D",
+"value": "res://assets/rain_v10/T_RainOcc.png"
+}
+rain_occ_rect={
+"type": "vec4",
+"value": Vector4(58.8, -250.25, 256, 0)
+}
+rain_occ_z={
+"type": "vec2",
+"value": Vector2(-1, 57)
+}
+rain_puddle_mask={
+"type": "sampler2D",
+"value": "res://assets/rain_v10/T_PuddleMask.png"
+}
+rain_ripple={
+"type": "sampler2D",
+"value": "res://assets/rain_v10/T_RainRipple_N.png"
+}
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://game10/i18n/strings.ko.translation", "res://game10/i18n/strings.ja.translation", "res://game10/i18n/strings.en.translation", "res://game10/i18n/ui_strings.ko.translation", "res://game10/i18n/ui_strings.ja.translation", "res://game10/i18n/ui_strings.en.translation")
+locale/fallback="ko"
+
+[steam]
+
+app_id=0
