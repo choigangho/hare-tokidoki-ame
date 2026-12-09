@@ -21,7 +21,7 @@ gr = (np.random.default_rng(2).normal(0.5, 0.12, (540, 960)) * 255).clip(0, 255)
 cv2.imwrite(f'{BG}/grain.png', cv2.resize(gr, (1920, 1080), interpolation=cv2.INTER_NEAREST) // 6)
 subprocess.run([sys.executable, os.path.join(HERE, 'textures.py')], check=True)
 subprocess.run([sys.executable, os.path.join(HERE, 'sketch_overlay.py'), f'{BG}/game_2036.png', f'{BG}/overlay_24.png', '--seed', '24'], check=True)
-MOCKS = ['title', 'pause', 'settings', 'hud_2026', 'chapter_2026', 'chapter_2036', 'viewfinder', ('viewfinder_focus', 'viewfinder.html?focus'),
+MOCKS = ['title', 'pause', 'settings', 'confirm', 'chapters', 'loading', 'credits', 'hud_2026', 'chapter_2026', 'chapter_2036', 'viewfinder', ('viewfinder_focus', 'viewfinder.html?focus'),
          'phone_2036', 'notebook', 'contact_sheet', 'yt_thumb']
 for m in MOCKS:
     name, page = (m, m + '.html') if isinstance(m, str) else m

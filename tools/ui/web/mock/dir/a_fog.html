@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../base.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}canvas{display:block}
+.hint{position:absolute;right:70px;bottom:44px;font-family:var(--sans);font-size:16px;color:#fff;opacity:.55;letter-spacing:.08em}</style></head><body>
+<!-- 방향 A 「김 서린 창」: 종이 없음. 지학실 창에 김이 서려 있고, 메뉴는 손가락으로 쓴 글씨 — 글자 자리만 김이 닦여 바깥 마을이 또렷하게 보임.
+     고르면 그 글자 밑에서 물방울이 주르륵. 실제 게임에선 유리 재질(김 마스크 렌더 타깃에 글자를 그림). -->
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="hint">↑↓ 고르기 · Enter 정하기</div>
+<script>
+const C=document.getElementById('c'),x=C.getContext('2d');
+const img=new Image(); img.src='../../_bg/rain_town.jpg';
+Promise.all([new Promise(r=>img.onload=r), document.fonts.load('120px "Nanum Pen"')]).then(()=>{
+  // 1) 김 서린 유리: 흐리고 밝게
+  x.filter='blur(22px) brightness(1.18) saturate(.7)'; x.drawImage(img,-40,-40,2000,1160); x.filter='none';
+  x.fillStyle='rgba(226,232,238,.55)'; x.fillRect(0,0,1920,1080);
+  // 김 알갱이
+  for(let i=0;i<26000;i++){const px=Math.random()*1920,py=Math.random()*1080,r=Math.random()*1.6+.3;x.fillStyle=`rgba(255,255,255,${Math.random()*.10})`;x.beginPath();x.arc(px,py,r,0,7);x.fill();}
+  // 2) 손가락 글씨: 글자 모양으로 김을 닦아 냄(속은 또렷한 바깥)
+  const L=[['맑음, 때때로 비',150,260,170,1],['이어 걷기',160,570,86,1],['처음부터',160,675,86,.8],['장 고르기',160,780,86,.8],['설정',160,885,86,.8],['끝내기',160,990,86,.8]];
+  const wipe=(t,px,py,sz,a)=>{ const o=document.createElement('canvas');o.width=1920;o.height=1080;const q=o.getContext('2d');
+    q.font=`${sz}px "Nanum Pen"`; q.lineJoin='round'; q.lineCap='round'; q.strokeStyle='#000'; q.lineWidth=sz*.05; q.strokeText(t,px,py); q.fillText(t,px,py);
+    q.globalCompositeOperation='source-in'; q.filter='brightness(.62) contrast(1.15)'; q.drawImage(img,0,0,1920,1080); q.filter='none';
+    x.globalAlpha=a; x.drawImage(o,0,0); x.globalAlpha=1; };
+  L.forEach(([t,px,py,sz,on])=>wipe(t,px,py,sz,on));
+  // 3) 고른 줄: 글자 밑에서 흘러내린 물줄기 세 개(닦인 길) + 끝 물방울
+  const drip=(px,py,len)=>{ x.save(); x.beginPath(); x.moveTo(px,py); for(let k=1;k<=20;k++) x.lineTo(px+Math.sin(k*.9)*2.5,py+len*k/20);
+    x.lineWidth=7; x.strokeStyle='rgba(0,0,0,1)'; x.clip(new Path2D()); x.restore();
+    const o=document.createElement('canvas');o.width=1920;o.height=1080;const q=o.getContext('2d'); q.beginPath(); q.moveTo(px,py);
+    for(let k=1;k<=20;k++) q.lineTo(px+Math.sin(k*.9)*2.5,py+len*k/20); q.lineWidth=6; q.lineCap='round'; q.stroke();
+    q.beginPath(); q.arc(px+Math.sin(20*.9)*2.5,py+len,7,0,7); q.fill(); q.globalCompositeOperation='source-in'; q.filter='brightness(.62)'; q.drawImage(img,0,0,1920,1080); q.filter='none'; x.drawImage(o,0,0);
+    x.fillStyle='rgba(255,255,255,.5)'; x.beginPath(); x.arc(px+Math.sin(20*.9)*2.5-2,py+len-2,2.2,0,7); x.fill(); };
+  drip(206,584,80); drip(322,588,130); drip(430,582,54);
+  // 위 제목 옆 작은 일본어(손가락으로 작게)
+  wipe('晴れ、ときどき雨',166,350,44,.9);
+  // 빗방울(창 바깥쪽 면) 몇 개
+  for(let i=0;i<160;i++){const px=Math.random()*1920,py=Math.random()*1080,r=Math.random()*5+1.5;const g=x.createRadialGradient(px-r*.3,py-r*.3,0,px,py,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.7,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(40,50,60,.25)');x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();}
+  document.body.dataset.ready=1;
+});
+</script></body></html>

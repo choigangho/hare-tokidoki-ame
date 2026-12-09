@@ -29,3 +29,6 @@ assets/textures/cc0/*
 !assets/textures/cc0/RoofingTiles013A
 !assets/textures/cc0/Wood098
 !assets/textures/cc0/WoodSiding009
+
+# Godot v10: tools/godot10/sync.py 가 만드는 것(glb·json·소리·Fab 텍스처). 다시 만들 수 있음
+game10/data/
