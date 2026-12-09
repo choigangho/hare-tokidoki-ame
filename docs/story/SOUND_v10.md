@@ -79,6 +79,21 @@
 | 철문·뚜껑문·랜턴 | 防空壕(#10), 빈집 | ♻ `metal_open/close`, `lid_open/close` + 🔍 [heavy metal door CC0](https://freesound.org/search/?q=heavy+metal+door+creak&f=license:%22Creative+Commons+0%22) |
 | 암실: 현상 탱크 흔들기·안전등 스위치 | 地学室 준비실 | ♻ `switch.wav` + 🔍 [liquid tank shake CC0](https://freesound.org/search/?q=liquid+shake+container&f=license:%22Creative+Commons+0%22) |
 
+## 5-1. 연출 규칙(D0~D6)용 후보 — 페이지에서 라이선스 직접 확인함(2026-12-09), 아직 안 받음
+
+장면표 SCENES_v10.md 0-1절의 연출에 걸린 소리. **받기 전 사용자 허락.** CC BY 는 표기만 하면 되지만 CC0 를 먼저 씀, BY-NC 는 제외.
+
+| 소리 id | 쓰는 연출 | 1순위 | 2순위 / 대안 |
+|---|---|---|---|
+| `shutter_film` + `film_advance` | D0 셔터·D5 장 전환 | [analog camera wind and shutter click #2](https://freesound.org/s/170139) — jgrzinich, **CC0**, 19.6초, 수동 필름 카메라 4대(감기 레버+셔터) → 잘라서 셔터·감기 따로 | [MrM_OldShutter_Nikon2020](https://freesound.org/people/mrmccormack/sounds/116609) — **CC0**, 옛 니콘 셔터 / [nikonf4](https://freesound.org/people/Heigh-hoo/sounds/16071) — **CC0**(모터 감기라 레버 소리는 아님, 셔터만 씀) |
+| `vending_hum` | D4 찻집 앞 자판기(2026 켜짐·2036 꺼짐) | [Insides of a Fridge 1](https://freesound.org/people/unfa/sounds/162322/) — unfa, **CC0**, 69초, 오래된 가게 냉장고 압축기(안에서 녹음 → 저역만 남겨 바깥 소리로) | 합성(저음 웅 + 가끔 압축기 딸깍) |
+| `boiler_room_hum` | D4 목욕탕 뒤(2026만) | [Room Tone Medium Control Low Hum](https://freesound.org/people/gchase/sounds/144046) — **CC0**, 2분 14초, 기계 랙 웅웅(보일러 아님 → 저역 강조·창살 너머 필터) | [Furnace Room 1](https://freesound.org/s/379741)·[4](https://freesound.org/people/magnus589/sounds/379738) — magnus589, **CC BY 4.0**, 학교 지하 보일러실(진짜 보일러, 표기 필요). ✗ [furnace_winter](https://freesound.org/people/sanus_excipio/sounds/333667/) 는 BY-NC 라 제외 |
+| `radio_low` | D4 霧屋(2026만) | **합성**: AM 잡음 + 우리가 만든 짧은 멜로디·알아듣기 힘든 낮은 말소리(실제 방송·곡은 권리 문제) | — |
+| 발소리 묶음(돌·콘크리트·철계단·자갈·복도·물) | D3 발소리 두 벌 | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) — **CC0**(위 6절, 콘크리트·나무 등 일부만, 젖은 판·철계단 부족) | [Footsteps on different surfaces](https://opengameart.org/content/footsteps-on-different-surfaces) — congusbongus, **CC BY 3.0**, 콘크리트·자갈·철·타일·물·나무 / 부족분은 맥에서 직접 녹음(폰 녹음 + 신발 두 켤레 = 세키네·시오리 구분) |
+
+- 시오리 발소리는 같은 묶음을 **음높이 +2~3반음·볼륨 0.7·로퍼 느낌 굽 소리**로 따로 만들어 구분(D3). 2036 엔 그 채널을 아예 안 틂.
+- 받으면 `assets/audio/CREDITS.md` 에 번호·작성자·라이선스 한 줄씩(CC0 도 적어 둠).
+
 ## 6. 묶음으로 한 번에 받을 곳(받기 전 허락)
 
 | 이름 | 라이선스 | 메모 |
