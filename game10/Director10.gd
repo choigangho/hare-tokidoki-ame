@@ -19,6 +19,9 @@ var phone_a := 0.0
 var viewfinder := false
 var aligned := false
 var cur_era := 2026
+var chap_scenes := PackedStringArray()   # 단계 → 장면 id(PropSet10)
+var cur_scene := ""
+var _props_dirty := false
 var rain := 0.0
 var fig_mode := {}            # id → "hidden"/"stand"/"lead"/"leave"
 var chapters: Array = []
@@ -164,7 +167,7 @@ func _ready() -> void:
 	_load_story()
 
 
-## Main10 이 마을을 다 지은 뒤 부름. 명령줄: -- --chapter=N --auto --quality=Q --tour="x,y,z,yaw,pitch;..." --notitle
+## Main10 이 마을을 다 지은 뒤 부름. 명령줄: -- --chapter=N --auto --quality=Q --tour="x,y,z,yaw,pitch;..." --notitle --bench[=자리표]
 func begin() -> void:
 	var start_c := 0
 	var test := false
@@ -189,6 +192,8 @@ func begin() -> void:
 			tour_t = -8.0
 		elif a.begins_with("--tour-out="):
 			tour_out = a.substr(11)
+	if Bench10.attach(self) != null:
+		test = true          # --bench: 성능 기준선 측정(game10/Bench10.gd)
 	if chapters.size():
 		start_chapter(clampi(start_c, 0, chapters.size() - 1))
 		for a in OS.get_cmdline_user_args():
@@ -510,6 +515,7 @@ func _skip_to_step(n: int) -> void:
 			at = U.p(s["at"]); look = U.p(s["look"]) if U.has_p(s, "look") else null
 	step_i = n
 	step_started_ = false
+	_sync_props()
 	if at is Vector3:
 		teleport(at, look if look is Vector3 and U.dist2d(look, at) > 0.5 else _cut_look(at))
 	print("[asa] 시험: %d 단계부터" % n)
@@ -565,14 +571,13 @@ func start_chapter(i: int) -> void:
 		warp_lines[k] = lines
 		if o.has("fx"): warp_fx[k] = str(o["fx"])
 		if bool(o.get("mute", false)): warp_mute[k] = true
-	# 한 해에만 있는 장면 소품(그룹 prop:<이름>)
+	# 장면 소품: 장·단계(장면)에 맞는 것만 보임(규칙은 PropSet10.gd)
 	var era := int(U.num(c, "era", 2026))
-	var eprops: Dictionary = story.get("era_props", {})
-	for y in eprops:
-		for pname in eprops[y]:
-			var show := int(y) == era
-			for n in get_tree().get_nodes_in_group("prop:" + str(pname)):
-				_show_prop(n, show)
+	chap_scenes = PropSet10.scenes_of_steps(c.get("steps", []))
+	cur_scene = ""
+	cur_era = era
+	_props_dirty = true
+	_sync_props()
 	# 과거(2026) = 필름, 현재(2036) = 디지털
 	film_amt = 1.0 if U.bool_(c, "film", era < 2030) else 0.0
 	# 하늘·비
@@ -617,6 +622,27 @@ func start_chapter(i: int) -> void:
 		if meta.has_method("mark_chapter_seen"): meta.mark_chapter_seen(U.str_(c, "id"))
 		if meta.has_method("notify_saved"): meta.notify_saved()
 	chapter_started.emit(i)
+
+
+## 지금 단계의 장면(step_i 기준). 바뀌었을 때만 소품을 다시 켜고 끔.
+func _sync_props() -> void:
+	var sc := ""
+	if step_i < chap_scenes.size():
+		sc = chap_scenes[step_i]
+	elif chap_scenes.size() > 0:
+		sc = chap_scenes[chap_scenes.size() - 1]
+	if sc == cur_scene and not _props_dirty:
+		return
+	cur_scene = sc
+	_props_dirty = false
+	var era_props: Dictionary = story.get("era_props", {})
+	var shown := 0
+	for n in get_tree().get_nodes_in_group("scene_prop"):
+		var name: String = n.get_meta("prop_name", "")
+		var show := PropSet10.should_show(name, n.get_meta("prop_def", {}), n.get_meta("place_scenes", []), era_props, cur_scene, cur_era)
+		if show: shown += 1
+		_show_prop(n, show)
+	print("[asa] 장면 %s 소품 %d개 켬" % [cur_scene, shown])
 
 
 func _show_prop(n: Node, show: bool) -> void:
@@ -688,6 +714,7 @@ func _start_step() -> void:
 		start_chapter(chap + 1)
 		return
 	step = steps[step_i]
+	_sync_props()
 	step_t = 0.0
 	step_started_ = true
 	step_type = U.str_(step, "t")
@@ -915,6 +942,7 @@ func photo_taken(img: Image = null) -> void:
 	if step_type != "photo":
 		return
 	var n := U.ST(step, "note")
+	Input10.rumble(get_tree(), 0.35, 0.1, 0.1)      # 셔터 손맛(설정 「패드 진동」 끄면 안 함)
 	_save_photo(img)
 	flash_a = 0.9
 	if note_todo.has(n): note_todo.remove_at(note_todo.find(n))

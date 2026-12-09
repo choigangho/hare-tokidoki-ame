@@ -1,7 +1,7 @@
 class_name Figure10
 extends Node3D
 ## 사람 자리표시(시오리·소마·다카노): 기본 도형 몸 + 걸음 흔들기(언리얼 AsaFigure 이식). 원점 = 발.
-## 몸 기준 좌표는 언리얼 cm 그대로(U.part). VRM 시오리가 들어오면 동작 스레드가 이 파일을 바꿈.
+## 몸 기준 좌표는 언리얼 cm 그대로(U.part). VRM 몸은 자식 Skin10 이 입힘(에셋 없으면 도형 그대로).
 
 var id := ""
 var body: Node3D
@@ -55,12 +55,16 @@ func build(fid: String, d: Dictionary) -> void:
 	if fid == "shiori": U.part(body, "Sphere", Vector3(-12, 0, 139) * S, Vector3(8, 8, 14) * S, hair)
 	chest_cam = U.part(body, "Cube", Vector3(13, 6, 112) * S, Vector3(5, 11, 7) * S, Color(0.05, 0.05, 0.05))
 	umbrella_root = U.pivot(body, Vector3(4, 6, 0) * S)
+	umbrella_root.name = "Umbrella"                                     # Skin10 이 이 밑은 안 숨김
 	U.part(umbrella_root, "Cone", Vector3(0, 0, 196) * S, Vector3(108, 108, 26) * S, Color(0.78, 0.84, 0.88, 0.55))
 	U.part(umbrella_root, "Cylinder", Vector3(0, 0, 150) * S, Vector3(2, 2, 92) * S, Color(0.2, 0.2, 0.2))
 	set_umbrella(false)
 	acting = Acting10.new()
 	acting.name = "Acting"
 	add_child(acting)
+	var sk := Skin10.new()                                             # res://game10/chars/<id>/<id>.vrm 있으면 진짜 몸
+	sk.name = "Skin"
+	add_child(sk)
 
 
 func set_umbrella(b: bool) -> void:
