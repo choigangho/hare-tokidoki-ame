@@ -3,7 +3,8 @@ extends Node3D
 ## 마감 구역(tools/finish/make_finish.py 결과, game10/data/finish/): 모서리 깎은 돌·블록 메시 + 데칼 + 풀 포기.
 ## Town10.build() 가 걷는 메시 다음에 부름. 블록아웃 쪽 겹치는 삼각형은 make_finish 가 glb 에서 이미 지움.
 ##   - 메시: 재질 칸 이름 끝 "~v" = 정점 색 씀(Mats10). 충돌은 작은 장식(자갈·실금·구멍) 빼고 재질 칸마다 하나.
-##   - 데칼(Forward+·Mobile 만 보임): moss_band 벽 밑 이끼·흙, stain 물빼기 물때, dirt_edge 연석 밖 흙때.
+##   - 데칼(Forward+·Mobile 만 보임): moss_band 벽 밑 이끼·흙, stain 물빼기 물때, dirt_edge 연석 밖 흙때, moss_wall 이끼 얼룩(이끼 많은 골목).
+##   - 담쟁이(ivy): 벽 위에서 늘어지는 알파 카드, 풀과 같은 MultiMesh(항목에 n·w·h).
 ##   - 풀 포기: 종류마다 MultiMesh 하나(엇갈린 카드 2장, 바람 없음 — 가벼움 우선). 그림자 안 드리움, 25 m 밖 안 그림.
 
 const DIR := U.DATA + "finish/"
@@ -102,7 +103,9 @@ func _decals(list: Array) -> void:
 		# Decal 크기: x = along, y = 투영 깊이, z = side(벽이면 높이)
 		dc.size = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
 		dc.transform = Transform3D(Basis(along, up, side), g(d["at"]))
-		if k == "moss_band" or k == "stain":
+		if k == "moss_wall":
+			dc.albedo_mix = 0.92
+		elif k == "moss_band" or k == "stain":
 			dc.albedo_mix = 0.85
 		else:
 			dc.albedo_mix = 0.7
@@ -130,6 +133,17 @@ func _tuft_mesh(k: String) -> Mesh:
 	m.albedo_color = Color(0.92, 0.95, 0.9)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if k == "ivy":
+		# 담쟁이 커튼: 판 한 장(폭 1 × 높이 1, 위 끝이 원점, 아래로 늘어짐, +Z 를 봄) — 놓을 때 벽 법선에 맞춰 늘림
+		m.albedo_color = Color(1, 1, 1)
+		m.roughness = 0.75
+		var qv := [Vector3(-0.5, -1, 0), Vector3(0.5, -1, 0), Vector3(0.5, 0, 0), Vector3(-0.5, 0, 0)]
+		var uvv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		st.set_normal(Vector3.BACK)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(uvv[i]); st.add_vertex(qv[i])
+		st.set_material(m)
+		return st.commit()
 	var hgt := 0.32 if k == "grass" else (0.38 if k == "fern" else 0.07)
 	var wdt := 0.34 if k != "moss" else 0.3
 	var cards := 2 if k != "moss" else 2
@@ -167,11 +181,17 @@ func _weeds(list: Array, zone: String) -> void:
 			var w: Dictionary = arr[i]
 			var s := float(w["s"]) * rng.randf_range(0.8, 1.2)
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
+			if w.has("n"):                                   # 벽에 붙는 카드(담쟁이): Z = 벽 법선, 폭 w·높이 h
+				var zn := g(w["n"]).normalized()
+				var xn := Vector3.UP.cross(zn).normalized()
+				var yn := Vector3.UP
+				if w.has("u"): yn = g(w["u"]).normalized()          # 벽 기울기 따라 눕힘(아래로 갈수록 앞으로)
+				b = Basis(xn * float(w.get("w", 1.0)), yn * float(w.get("h", 1.0)), zn)
 			mm.set_instance_transform(i, Transform3D(b, g(w["at"])))
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Weeds_%s_%s" % [zone, k]
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = WEED_RANGE
+		mi.visibility_range_end = WEED_RANGE if k != "ivy" else 60.0
 		add_child(mi)
 		report["weeds"] = report.get("weeds", 0) + arr.size()

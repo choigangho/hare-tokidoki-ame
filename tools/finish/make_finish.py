@@ -41,6 +41,8 @@ ZONES = {
         poly=[(99.6, 164.6), (103.0, 164.6), (103.0, 165.0), (109.8, 165.0), (109.8, 157.6), (126.4, 156.6),
               (126.4, 151.8), (112.6, 151.8), (107.8, 152.6), (99.6, 158.2)],
         paths={"L22": (0.4, 27.4), "S6": (0.0, 99.0)},          # S6 은 끝까지(위 끝 = +26 골목 가장자리)
+        style={"S6": "noishi"},                                # 이끼 돌계단 = 막돌(野面石) 계단
+        moss={"L22": 0.75},                                    # 中の段 서쪽(빈집·방공호 쪽)은 이끼 많게
     ),
     "L17": dict(
         note="+17 골목(下の段) x104~140 아스팔트 + 북쪽 U자 측구(콘크리트 뚜껑), 방공호 굴 입구(U3a)·ROJI 입구 앞, S1 계단(+17→+12)",
@@ -69,12 +71,62 @@ ZONES = {
     "PLAZA_L5": dict(
         note="하굣길(2장): 暗渠の広場(PLAZA) + 상점길 아래 끝(SP·SHOP x220~228) + 横丁 L5 + 등고선 골목 L12 x198~213",
         poly="auto", auto_r=3.2,
-        paths={"PLAZA": (0.0, 99.0), "SP": (0.0, 99.0), "SHOP": (0.0, 8.7), "L5S": (0.0, 99.0), "L5": (0.0, 99.0), "L12": (93.0, 110.0)},
+        paths={"PLAZA": (0.0, 99.0), "SP": (0.0, 99.0), "SHOP": (0.0, 8.7), "L5S": (0.0, 99.0), "L5": (0.0, 99.0), "L12": (93.0, 110.0), "LP": (0.0, 99.0)},
     ),
     "SA": dict(
         note="2장 c2_08 목욕탕(朝霧湯) 뒷계단: 동쪽 벽 따라 바깥 콘크리트 계단(꺾이는 곳 층계참) + 개울길 LC x134~150 + 擁壁 위 +6 골목 L6 입구",
         poly="auto", auto_r=2.6,
         paths={"SA_ura": (0.0, 99.0), "LC": (22.0, 38.5), "L6": (0.0, 13.0)},
+    ),
+    # ---- 나머지 동선 전부(2026-12-09 밤: 길 정리 → 건물 → 실내 순서). 이어진 덩어리마다 구역 하나(auto 는 가장 큰 덩어리만 씀)
+    "MID_E": dict(
+        note="+22 골목 x126~214 + +26 골목 x123~198 + S7 빨간 난간 계단(+22→+26)",
+        poly="auto", auto_r=3.2,
+        paths={"L22": (27.4, 999.0), "S7": (0.0, 99.0), "L26": (29.6, 999.0)},
+    ),
+    "URA": dict(
+        note="裏参道(서쪽 흙길 돌계단) + +26 골목 서쪽 끝 x97~104",
+        poly="auto", auto_r=3.0,
+        paths={"URA": (0.0, 99.0), "L26": (0.0, 6.4)},
+        stair_lo={"URA": "L26"},
+        style={"URA": "noishi"},                               # 裏参道 = 이끼 낀 막돌(野面石) 돌계단
+    ),
+    "L17_S23": dict(
+        note="+17 골목 동쪽 끝 x198~236 + +12 골목 x213~240 + 고양이 계단 S2·틈새 계단 S3(+12→+17)",
+        poly="auto", auto_r=3.2,
+        paths={"L17": (111.0, 999.0), "S2": (0.0, 99.0), "S3": (0.0, 99.0), "L12": (110.0, 999.0)},
+    ),
+    "L12_W": dict(
+        note="+12 골목(線路上の道) x108~198",
+        poly="auto", auto_r=3.2,
+        paths={"L12": (0.0, 93.0)},
+    ),
+    "LC_E": dict(
+        note="개울길 x150~198 + 광장 입구 LCP + S8(개울 → 擁壁 위) + +6 뒷골목 x155~175",
+        poly="auto", auto_r=3.2,
+        paths={"LC": (38.5, 999.0), "LCP": (0.0, 99.0), "S8": (0.0, 99.0), "L6": (13.0, 999.0)},
+    ),
+    "LC_W": dict(
+        note="개울길 서쪽 x112~134",
+        poly="auto", auto_r=3.2,
+        paths={"LC": (0.0, 22.0)},
+    ),
+    "SOUTH": dict(
+        note="남쪽 비탈: +6 골목 S6L 전부 + 学校坂(GAKKO·GK·GS) + 写真館 옆 돌계단 SD + 旧街道 K x200~256 + 광장 남쪽 계단 PK",
+        poly="auto", auto_r=3.2,
+        paths={"S6L": (0.0, 999.0), "GAKKO": (0.0, 99.0), "GK": (0.0, 99.0), "GS": (0.0, 99.0), "SD_stair": (0.0, 99.0),
+               "K": (88.0, 999.0), "PK": (0.0, 99.0)},
+        stair_lo={"GAKKO": "K"},
+    ),
+    "K_W": dict(
+        note="旧街道 서쪽 x114~146",
+        poly="auto", auto_r=3.4,
+        paths={"K": (0.0, 30.0)},
+    ),
+    "SQ": dict(
+        note="駅前広場 + 상점길 위 끝",
+        poly="auto", auto_r=2.0,
+        paths={"SQ": (0.0, 99.0), "SSQ": (0.0, 99.0)},
     ),
 }
 
@@ -105,21 +157,59 @@ class Ground:
         return float((h[i, j] * (1 - u) + h[i, j + 1] * u) * (1 - v) + (h[i + 1, j] * (1 - u) + h[i + 1, j + 1] * u) * v)
 
 
+# 골목별 이끼 정도(0 = 깨끗 ~ 1 = 이끼·담쟁이 투성이). 사용자 2026-12-09: "이끼나 덩굴이 많은 돌담·옹벽도 있고,
+# 이끼 많은 계단 라인도 있고, 깨끗한 골목도 있는" 식으로 골목마다 다르게. 표에 없는 길은 0.35.
+# 정도가 돌 색(초록 기운)·벽면 이끼 얼룩·담쟁이 커튼·디딤 이끼·풀 수를 함께 정함. 구역 spec 의 moss 가 덮어씀.
+MOSS = {
+    # 이끼 많음: 신사 쪽 위 골목·돌계단, 대숲, 裏参道
+    "L26": 0.85, "SANDO": 0.85, "URA": 0.95, "S6": 0.9, "TAKE": 0.95, "SK": 0.8, "UK": 0.85, "S7": 0.7,
+    # 중간: 아랫마을 골목·개울길(습함)
+    "L22": 0.5, "L17": 0.45, "S1": 0.55, "S4": 0.5, "SA_ura": 0.4, "LC": 0.6, "LCP": 0.4, "S8": 0.65, "L6": 0.5,
+    "S6L": 0.45, "SD_stair": 0.6,
+    # 깨끗함: 광장·상점길·학교길·큰길(사람 많이 다니고 손질됨)
+    "PLAZA": 0.05, "SHOP": 0.0, "SP": 0.05, "LP": 0.05, "K": 0.15, "L12": 0.15, "L5": 0.1, "L5S": 0.1,
+    "GAKKO": 0.1, "GK": 0.1, "GS": 0.15, "S2": 0.2, "S3": 0.3, "SQ": 0.05, "SSQ": 0.05, "PK": 0.15,
+}
+MOSS_NOW = [0.35]          # 지금 만드는 길·벽의 이끼 정도(tint·풀이 읽음)
+
+
 def tint(rng, base, var=0.06, green=0.0):
-    """돌 한 개 색(0.5 = 계획 색 그대로). green > 0 이면 이끼 낀 쪽으로."""
+    """돌 한 개 색(0.5 = 계획 색 그대로). green > 0 이면 이끼 낀 쪽으로. 이끼 많은 골목(MOSS_NOW)일수록 더 초록, 몇 개는 통째로 이끼."""
     k = rng.normal(0, var)
     r, g, b = 0.5 + k, 0.5 + k, 0.5 + k
     r += rng.normal(0, var * 0.25); b += rng.normal(0, var * 0.25)
-    if green: r -= green * 0.08; b -= green * 0.10; g += green * 0.01
+    M = MOSS_NOW[0]
+    green = green * (0.45 + 1.3 * M)
+    if M > 0.55 and rng.random() < (M - 0.4): green += rng.uniform(0.4, 1.4) * (M - 0.3)
+    green = min(green, 2.2)
+    if green:                                            # 이끼 색(밝기 비슷한 누런 초록) 쪽으로 섞음 — 어둡게만 하면 검은 판처럼 보임
+        f = min(green * 0.25, 0.6)
+        r = r * (1 - f) + 0.40 * f; g = g * (1 - f) + 0.50 * f; b = b * (1 - f) + 0.30 * f
     return (r * base, g * base, b * base, 1.0)
 
 
 # ------------------------------------------------------------------ 구역 하나
+class Weeds(list):
+    """풀 목록: 깨끗한 골목(MOSS_NOW 낮음)은 풀·이끼를 솎고, 이끼 많은 골목은 이끼 포기를 곁에 하나 더."""
+    def __init__(s, seed):
+        super().__init__(); s.rg = np.random.default_rng(seed)
+
+    def append(s, d):
+        M = MOSS_NOW[0]; k = d.get("k")
+        if k == "ivy": return super().append(d)
+        if M < 0.3 and s.rg.random() < (0.3 - M) * 2.2: return     # 깨끗한 골목: 최대 65% 솎음
+        super().append(d)
+        if M > 0.6 and s.rg.random() < (M - 0.55) * 1.6:
+            a = d["at"]; t = s.rg.uniform(0, 2 * np.pi); r = s.rg.uniform(0.08, 0.25)
+            super().append(dict(at=[a[0] + r * np.cos(t), a[1] + r * np.sin(t), a[2]], k="moss", s=float(s.rg.uniform(0.6, 1.1))))
+
+
 class Zone:
     def __init__(s, name, spec, W, gnd):
         s.name, s.spec, s.W, s.g = name, spec, W, gnd
         s.m = FMesh()
-        s.decals, s.weeds, s.cuts = [], [], []
+        s.decals, s.cuts = [], []
+        s.weeds = Weeds(int(hashlib.md5(name.encode()).hexdigest()[:8], 16))
         s.paths = {P["id"]: P for P in W["paths"]}
         if spec["poly"] == "auto": spec["poly"] = s._auto_poly(spec)
         s.poly = [tuple(p) for p in spec["poly"]]
@@ -143,6 +233,27 @@ class Zone:
         if g.geom_type != "Polygon": g = max(g.geoms, key=lambda q: q.area)
         return [[round(x, 2), round(y, 2)] for x, y in list(g.simplify(0.2).exterior.coords)[:-1]]
 
+    def moss(s, pid):
+        """길 id(토막 #k 떼고) → 이끼 정도. 구역 spec 의 moss 가 먼저."""
+        b = (pid or "").split("#")[0].split("@")[0]
+        return float(s.spec.get("moss", {}).get(b, MOSS.get(b, 0.35)))
+
+    def moss_near(s, q, r=9.0):
+        """점 q 에서 가장 가까운 걷는 길(지름길·숨은 길 빼고)의 이끼 정도."""
+        best, bd = None, r
+        for P in s.W["paths"]:
+            if P["kind"] in ("shortcut", "tunnel", "ustair", "indoor", "station"): continue
+            A = np.asarray(P["pts"], float)[:, :2]
+            if len(A) < 2: continue
+            d = np.min(np.linalg.norm(A - q[:2], axis=1))
+            if d < bd + 6:
+                # 선분까지 정확히
+                for a, b in zip(A[:-1], A[1:]):
+                    ab = b - a; t = np.clip(np.dot(q[:2] - a, ab) / max(np.dot(ab, ab), 1e-9), 0, 1)
+                    dd = np.linalg.norm(a + ab * t - q[:2])
+                    if dd < bd: bd, best = dd, P["id"]
+        return s.moss(best) if best else 0.35
+
     def rng(s, *key):
         h = hashlib.md5("|".join(map(str, (s.name,) + key)).encode()).digest()
         return np.random.default_rng(int.from_bytes(h[:4], "little"))
@@ -150,6 +261,7 @@ class Zone:
     # ---------------------------------------------------------- 길 바닥
     def lane(s, pid, s0, s1):
         P = s.paths[pid]; w = P["w"]; hw = w / 2
+        MOSS_NOW[0] = s.moss(pid)
         Ln = Line(P["pts"] if pid in s.spec.get("sharp", ()) else kit.smooth(P["pts"], 2))
         s1 = min(s1, Ln.L)
         surf = [e for e in s.W["finish"]["surfaces"] if e["path"] == pid]
@@ -192,14 +304,28 @@ class Zone:
         s.ztop[pid] = top
         rg = s.rng("lane", pid)
         # 줄눈 바닥(어두운 흙·모르타르): 길 전체 밑에 깔아 돌 틈이 '구멍'이 아니라 '흙'으로 보이게
+        def flat_runs(a, b):
+            """[a, b] 에서 계단 토막을 뺀 구간들(측구·덮개·줄눈·연석은 계단 위로 올라가지 않음)."""
+            cur = [(a, b)]
+            for (sa, sb, _, _) in steep:
+                nxt = []
+                for (u0, u1) in cur:
+                    if u1 <= sa or u0 >= sb: nxt.append((u0, u1)); continue
+                    if u0 < sa: nxt.append((u0, sa - 0.005))
+                    if u1 > sb: nxt.append((sb + 0.005, u1))
+                cur = nxt
+            return [q for q in cur if q[1] - q[0] > 0.05]
+        for fa, fb in flat_runs(s0, s1):
+            xs = np.arange(fa, fb + 0.01, 0.25)
+            Lp = [Ln.uv(x, hw + 0.02, top(x) - 0.018) for x in xs]; Rp = [Ln.uv(x, -hw - 0.02, top(x) - 0.018) for x in xs]
+            strip(s.m, "F_joint~v", Lp, Rp, (0.5, 0.5, 0.5, 1.0))
         xs = np.arange(s0, s1 + 0.01, 0.25)
-        Lp = [Ln.uv(x, hw + 0.02, top(x) - 0.018) for x in xs]; Rp = [Ln.uv(x, -hw - 0.02, top(x) - 0.018) for x in xs]
-        strip(s.m, "F_joint~v", Lp, Rp, (0.5, 0.5, 0.5, 1.0))
         # 가운데 덮개 배수로(センター側溝): 덮개 0.5 m, 손가락 홈 둘, 덮개 사이 8 mm
         if drains:
             x = s0
             while x < s1 - 0.1:
                 L_ = min(0.5, s1 - x)
+                if any(sa - 0.3 <= x + L_ / 2 <= sb + 0.3 for (sa, sb, _, _) in steep): x += L_; continue
                 c = Ln.uv(x + L_ / 2, 0, top(x + L_ / 2) - 0.045)
                 ax = frame(Ln.tan(x + L_ / 2))
                 bbox(s.m, "W_ditch_lid~v", c, ax, (L_ / 2 - 0.004, lid_w / 2 - 0.004, 0.045), 0.006, tint(rg, 0.9, 0.03), s.g)
@@ -207,8 +333,10 @@ class Zone:
                     s._flat(Ln, x + L_ / 2 + f * L_ / 0.5, 0, top(x + L_ / 2) + 0.0015, 0.035, 0.012, "F_hole~v")
                 x += L_
             # 덮개 밑 어두운 물길(틈으로 보임)
-            Lp = [Ln.uv(x, lid_w / 2, top(x) - 0.13) for x in xs]; Rp = [Ln.uv(x, -lid_w / 2, top(x) - 0.13) for x in xs]
-            strip(s.m, "F_hole~v", Lp, Rp, (0.25, 0.25, 0.25, 1))
+            for fa, fb in flat_runs(s0, s1):
+                xs_ = np.arange(fa, fb + 0.01, 0.25)
+                Lp = [Ln.uv(x, lid_w / 2, top(x) - 0.13) for x in xs_]; Rp = [Ln.uv(x, -lid_w / 2, top(x) - 0.13) for x in xs_]
+                strip(s.m, "F_hole~v", Lp, Rp, (0.25, 0.25, 0.25, 1))
         # 토막마다
         x = s0
         edges = [s0] + [b - 0.13 for b in bands] + [s1]
@@ -231,8 +359,20 @@ class Zone:
             if mt == "ishidatami": s._ishidatami(Ln, a, b, hw, lid_w, top, rg)
             elif mt == "shiki": s._shiki(Ln, a, b, hw, top, rg)
             else: s._asphalt(Ln, a, b, hw, lid_w, top, rg, mt, lim)
-        for (sa, sb, za, zb) in steep: s._lane_steps(Ln, sa, sb, za, zb, hw, rg)
-        for (oc, dw, sd_, lid) in uds_: s._u_ditch(Ln, s0, s1, oc, dw, sd_, lid, top, rg)
+        for (sa, sb, za, zb) in steep:
+            junc = None
+            if sa < 0.05:                                        # 길 첫머리부터 계단 + 다른 길 끝이 비스듬히 붙음 → 첫 단을 그 길 끝선까지 채움(부채꼴, 삐죽한 바닥 삼각형 없앰)
+                p0 = np.asarray(P["pts"][0], float)
+                for Q in s.W["paths"]:
+                    if Q["id"] == pid or Q["kind"] not in ("lane", "plaza") or len(Q["pts"]) < 2: continue
+                    for e_, e2 in ((Q["pts"][-1], Q["pts"][-2]), (Q["pts"][0], Q["pts"][1])):
+                        e_ = np.asarray(e_, float); e2 = np.asarray(e2, float)
+                        if np.linalg.norm(e_[:2] - p0[:2]) < 0.5 and abs(e_[2] - p0[2]) < 0.3:
+                            dq = e_[:2] - e2[:2]; dq /= max(np.linalg.norm(dq), 1e-6)
+                            if abs(dq @ Ln.tan(0.1)[:2]) < 0.97: junc = (p0[:2], dq)
+            s._lane_steps(Ln, sa, sb, za, zb, hw, rg, junc)
+        for (oc, dw, sd_, lid) in uds_:
+            for fa, fb in flat_runs(s0, s1): s._u_ditch(Ln, fa, fb, oc, dw, sd_, lid, top, rg)
         for c in bands: s._mikiri(Ln, c, hw, lid_w, top, rg)
         # 길 가장자리 연석(finish.edges 의 curb)
         for e in s.W["finish"]["edges"]:
@@ -240,8 +380,8 @@ class Zone:
             sd = 1 if e["side"] == "L" else -1
             ss = [Ln.project(np.asarray(q[:2]))[0] for q in e["pts"]]
             a, b = max(min(ss), s0), min(max(ss), s1)
-            if b - a < 0.3: continue
-            s._kerb(Ln, a, b, sd * (hw + 0.06), top, rg)
+            for fa, fb in flat_runs(a, b):
+                if fb - fa >= 0.3: s._kerb(Ln, fa, fb, sd * (hw + 0.06), top, rg)
         # 블록아웃 자를 띠(길 폭 + 0.4)
         s.cuts.append(dict(kind="lane", pid=pid, s0=s0, s1=s1, line=Ln, hw=hw))
 
@@ -279,10 +419,24 @@ class Zone:
             bbox(s.m, "F_kerb~v", c, frame(Ln.tan(xm)), (L_ / 2 - 0.003, wid / 2, 0.1), 0.008, tint(rg, 1.05, 0.03), s.g)
             x += L_ + 0.004
 
-    def _lane_steps(s, Ln, sa, sb, za, zb, hw, rg):
-        """길 안 가파른 토막 → 화강석 돌계단(단마다 한 덩이, 코 2 cm 깎음, 몸통 땅 밑까지) + 양옆 경사 袖石."""
+    def _lane_steps(s, Ln, sa, sb, za, zb, hw, rg, junc=None):
+        """길 안 가파른 토막 → 화강석 돌계단(단마다 한 덩이, 코 2 cm 깎음, 몸통 땅 밑까지) + 양옆 경사 袖石.
+        junc = (점, 방향): 첫머리에 비스듬히 붙는 길 끝선 → 첫 단 앞을 그 선까지 채운 부채꼴 단."""
         n = max(1, int(round(abs(zb - za) / 0.2)))
         run = (sb - sa) / n; up = zb > za
+        if junc is not None and up:
+            c0, dq = junc; t2 = np.asarray(Ln.tan(sa + 0.01)[:2], float); t2 /= np.linalg.norm(t2)
+            zt = za + (zb - za) / n + 0.03; gz = min(s.g(*Ln.at(sa)[:2]), za) - SINK
+            pts = []
+            for o_ in (-hw, hw):
+                q = np.asarray(Ln.uv(sa, o_, 0)[:2], float)              # 길 끝 옆 가장자리 → 붙는 길 끝선(dq 에 수직인 선)까지 길 방향으로 되돌아감
+                den = float(t2 @ dq)
+                back = float((q - c0) @ dq) / den if abs(den) > 1e-3 else 0.0
+                qb = q - t2 * max(0.0, back)
+                qf = np.asarray(Ln.uv(sa + run, o_, 0)[:2], float)
+                for qq in (qb, qf):
+                    pts += [(qq[0], qq[1], zt), (qq[0], qq[1], gz)]
+            hull(s.m, "F_granite~v", np.array(pts), tint(rg, 1.0, 0.05), s.g)
         for k in range(n):
             x0 = sa + run * k; x1 = x0 + run
             zt = (za + (zb - za) * (k + 1) / n if up else za + (zb - za) * k / n) + 0.03
@@ -298,7 +452,8 @@ class Zone:
         for sd in (-1, 1):                                                       # 袖石: 코 선 + 12 cm, 기울어진 한 덩이
             A = Ln.uv(sa, sd * (hw + 0.12), za + 0.15); B = Ln.uv(sb, sd * (hw + 0.12), zb + 0.15)
             pts = []
-            for P_, zt in ((A, za + 0.18), (B, zb + 0.18)):
+            hi_a = za > zb                                                        # 위 끝은 마당·길 높이에 맞춤(18 cm 튀어나온 돌덩이가 안 되게)
+            for P_, zt in ((A, za + (0.04 if hi_a else 0.18)), (B, zb + (0.18 if hi_a else 0.04))):
                 gz = min(s.g(P_[0], P_[1]), za, zb) - SINK
                 for oo in (-0.12, 0.12):
                     q = P_[:2] + Ln.nor((sa + sb) / 2) * oo
@@ -449,16 +604,37 @@ class Zone:
         pts = [q for i, q in enumerate(P["pts"]) if i == 0 or np.hypot(q[0] - P["pts"][i - 1][0], q[1] - P["pts"][i - 1][1]) > 1e-3]
         if len(pts) <= 2: return [pid]
         out = []
+        flat = []
+        def lane_at(q):
+            """꺾이는 점이 골목 위면 그 골목 'id@x'(계단은 골목 가장자리에서 끝나고 층계참 판은 안 놓음 — 竹林 돌계단 겹친 판)."""
+            for L_ in s.paths.values():
+                if L_["kind"] != "lane" or "#" in L_["id"] or len(L_["pts"]) < 2: continue
+                Lq = Line(kit.smooth(L_["pts"], 2)); sx, off = Lq.project(np.asarray(q[:2], float))
+                if abs(off) < L_["w"] / 2 + 0.1 and 0 < sx < Lq.L and abs(float(Lq.at(sx)[2]) - q[2]) < 0.4:
+                    return "%s@%.1f" % (L_["id"], q[0])
+            return None
+        corner_lane = [lane_at(q) for q in pts]
         for k, (a, b) in enumerate(zip(pts, pts[1:])):
+            if abs(b[2] - a[2]) < 0.05:                         # 평평한 토막 = 긴 층계참(판 하나, 계단 안 만듦)
+                flat.append((a, b)); continue
             sid = "%s#%d" % (pid, k)
-            s.paths[sid] = dict(P, id=sid, pts=[a, b], a=P.get("a") if k == 0 else None, b=P.get("b") if k == len(pts) - 2 else None)
+            s.paths[sid] = dict(P, id=sid, pts=[a, b], a=P.get("a") if k == 0 else corner_lane[k], b=P.get("b") if k == len(pts) - 2 else corner_lane[k + 1])
             out.append(sid)
         rg = s.rng("landing", pid)
-        for q in pts[1:-1]:                                     # 층계참: 길 폭 정사각, 윗면 = 꺾이는 점 높이 + 3 cm
+        for i_q, q in enumerate(pts[1:-1], 1):                  # 층계참: 길 폭 정사각(두 토막 방향의 가운데로 돌림), 윗면 = 꺾이는 점 높이 + 3 cm
+            if corner_lane[i_q]: continue
+            d1 = np.asarray(pts[i_q][:2], float) - np.asarray(pts[i_q - 1][:2], float); d2 = np.asarray(pts[i_q + 1][:2], float) - np.asarray(pts[i_q][:2], float)
+            dd = d1 / max(np.linalg.norm(d1), 1e-6) + d2 / max(np.linalg.norm(d2), 1e-6)
+            if np.linalg.norm(dd) < 1e-6: dd = d2
             q = np.asarray(q, float); z = q[2] + 0.03; gz = min(s.g(q[0], q[1]), q[2]) - 0.4
-            bbox(s.m, "F_granite~v", np.array([q[0], q[1], (z + gz) / 2]), frame(np.array([1.0, 0.0])), (P["w"] / 2 + 0.05, P["w"] / 2 + 0.05, (z - gz) / 2),
+            bbox(s.m, "F_granite~v", np.array([q[0], q[1], (z + gz) / 2]), frame(dd), (P["w"] / 2 + 0.05, P["w"] / 2 + 0.05, (z - gz) / 2),
                  0.02, tint(rg, 0.97, 0.05, green=0.4), s.g)
             s.weeds.append(dict(at=[q[0] + P["w"] / 2, q[1], z], k="moss", s=0.7))
+        for a, b in flat:
+            a = np.asarray(a, float); b = np.asarray(b, float); d = b[:2] - a[:2]; L = float(np.linalg.norm(d))
+            c = (a + b) / 2; z = max(a[2], b[2]) + 0.03; gz = min(s.g(c[0], c[1]), z) - 0.4
+            bbox(s.m, "F_granite~v", np.array([c[0], c[1], (z + gz) / 2]), frame(d), (L / 2 + 0.05, P["w"] / 2 + 0.05, (z - gz) / 2),
+                 0.02, tint(rg, 0.97, 0.05, green=0.4), s.g)
         return out
 
     def sando(s, pid, s0, s1):
@@ -469,6 +645,7 @@ class Zone:
         아래 끝은 붙는 골목 가장자리에서 시작. 위 끝은 위 골목이 있으면 그 가장자리, 없으면 블록아웃 계단 격자 높이로 이어짐."""
         P = s.paths[pid]; w = P["w"]; hw = w / 2
         bid = pid.split("#")[0]                                    # 꺾인 계단은 토막(#k)으로 나눠 부름
+        MOSS_NOW[0] = M = s.moss(bid)
         style = s.spec.get("style", {}).get(bid) or ("sando" if P["kind"] == "sando" else "stair")
         pts = [np.asarray(q, float) for q in P["pts"]]
         lo_node, hi_node = P.get("a"), P.get("b")
@@ -516,7 +693,7 @@ class Zone:
                          tint(rg, 1.0, 0.05, green=rg.random() * 0.3), s.g, rg, 0.003, 0.004)
                 # 디딤 敷石: 앞돌 뒤 ~ 다음 앞돌까지, 판 2~4 장
                 d0, d1 = ya + 0.30 + 0.008, yb - 0.004
-                if d1 - d0 > 0.1:
+                if d1 - d0 > 0.02:
                     xs = [o_in]
                     while xs[-1] < o_out - 0.5: xs.append(min(o_out, xs[-1] + rg.uniform(0.6, 1.1)))
                     xs[-1] = o_out
@@ -529,6 +706,28 @@ class Zone:
                 # 단 몸통(디딤 밑 채움, 땅 밑까지) — 옆에서 봐도 얇은 판이 뜨지 않게
                 c = Ln.uv((ya + yb) / 2, (o_in + o_out) / 2, (T - 0.06 + zb_) / 2)
                 bbox(s.m, "W_kiso~v", c, ax, (run / 2, (o_out - o_in) / 2, (T - 0.06 - zb_) / 2), 0.0, (0.45, 0.45, 0.44, 0.7))
+            elif style == "noishi":
+                # 野面石 돌계단(네 번째 계단, 사용자 2026-12-09 "계단 하나 더"): 단마다 윗면 평평한 막돌 2~4 개(윤곽 들쭉날쭉),
+                # 앞 끝이 곧 단 코(높이 = 돌 두께), 돌 사이는 흙·이끼 줄눈. 단 높이·위치는 고르게(걷기), 돌 윗면만 ±1 cm
+                cuts = [o_in - 0.06, o_out + 0.06]
+                for _ in range(rg.integers(1, 4)): cuts.append(rg.uniform(o_in + 0.35, o_out - 0.35))
+                cuts = sorted(cuts)
+                up3 = np.array([0, 0, 1.0]); t3_ = np.array([ax[0, 0], ax[1, 0], 0.0]); sd3 = np.array([ax[0, 1], ax[1, 1], 0.0])
+                for p0, p1 in zip(cuts, cuts[1:]):
+                    if p1 - p0 < 0.2: continue
+                    th = (rise + 0.18) / 2
+                    ztop = T + rg.uniform(-0.008, 0.012)
+                    c = Ln.uv(ya + run / 2 + rg.uniform(-0.015, 0.02), (p0 + p1) / 2, ztop - th)
+                    P = fieldstone(c, np.stack([t3_, -up3, sd3], 1), (run / 2 + 0.035, th, (p1 - p0) / 2 + 0.02), rg, n=int(rg.integers(8, 11)), bev=0.025)
+                    hull(s.m, "W_ishizumi~v", P, tint(rg, 1.0, 0.07, green=0.3 + rg.random() * 0.6), s.g)
+                # 줄눈 흙(돌 사이로 보이는 바닥) + 몸통(땅 밑까지)
+                c = Ln.uv((ya + yb) / 2, (o_in + o_out) / 2, T - 0.05)
+                bbox(s.m, "dirt_steps~v", c, ax, (run / 2 + 0.01, (o_out - o_in) / 2 + 0.06, 0.02), 0.0, (0.42, 0.4, 0.36, 0.8))
+                c = Ln.uv((ya + yb) / 2, (o_in + o_out) / 2, (T - 0.08 + zb_) / 2)
+                bbox(s.m, "W_kiso~v", c, ax, (run / 2, (o_out - o_in) / 2, (T - 0.08 - zb_) / 2), 0.0, (0.4, 0.4, 0.38, 0.6))
+                if rg.random() < 0.7:                                # 돌 틈 이끼·풀
+                    q = Ln.uv(ya + rg.uniform(0.05, run - 0.05), rg.choice(cuts[1:-1] or [o_in + 0.1]), T - 0.03)
+                    s.weeds.append(dict(at=list(q), k="moss" if rg.random() < 0.6 else "grass", s=rg.uniform(0.5, 0.8)))
             else:
                 # 콘크리트 한 단(디딤 + 몸통 한 덩이, 땅 밑까지). 단 사이 6 mm 줄눈, 오래돼 색이 단마다 조금씩 다름
                 c = Ln.uv((ya + yb) / 2, (o_in + o_out) / 2, (T + zb_) / 2)
@@ -547,27 +746,44 @@ class Zone:
                 ge = min(s.g(*Ln.uv(ya, o_c, 0)[:2]), s.g(*Ln.uv(yb, o_c, 0)[:2]))
                 zb2 = min(T - rise, ge) - SINK
                 c = Ln.uv((ya + yb) / 2, o_c, (T + 0.06 + zb2) / 2)
-                if style == "sando":
-                    bbox(s.m, "F_granite~v", c, ax, (run / 2 - 0.004, 0.1, (T + 0.06 - zb2) / 2), 0.02, tint(rg, 0.95, 0.05, green=0.4), s.g, rg, 0.003)
-                else:
-                    # 袖壁: 계단 기울기 따라 비스듬한 콘크리트 벽(윗면 = 코 선 + 12 cm), 밑은 땅·단 밑까지 → 옆에서 톱니(단 옆모양)가 안 보임
+                if True:
+                    # 袖壁·袖石(2026-12-09 사용자: 단마다 따로 놓은 袖石은 깨지고 떠 보임 → 참도도 기울기 따라 한 줄로): 계단 기울기 따라 비스듬한 콘크리트 벽(윗면 = 코 선 + 12 cm), 밑은 땅·단 밑까지 → 옆에서 톱니(단 옆모양)가 안 보임
                     nl = lambda y_: z0 + (y_ - y0) / (y_end - y0) * (z_end - z0) + rise * 0.5
-                    pa = Ln.uv(ya, o_c, nl(ya) + 0.12); pb = Ln.uv(yb, o_c, nl(yb) + 0.12)
+                    pa = Ln.uv(ya, o_c, (z0 + rise + 0.02) if k == 0 else nl(ya) + 0.12)      # 양 끝은 붙는 골목 높이로 내려 끝이 튀어나오지 않게(사용자 2차 지적)
+                    pb = Ln.uv(yb, o_c, (z_end + 0.04) if k == n - 1 else nl(yb) + 0.12)
                     t3 = pb - pa; Lt = np.linalg.norm(t3); t3 /= Lt
                     side = np.array([ax[0, 1], ax[1, 1], 0.0]); up = np.cross(t3, side); up /= np.linalg.norm(up)
                     if up[2] < 0: up = -up
                     depth = max(nl(ya) + 0.12 - zb2, nl(yb) + 0.12 - zb2, 0.4)
                     cc = (pa + pb) / 2 - up * depth / 2
-                    bbox(s.m, "F_kerb~v", cc, np.stack([t3, side, up], 1), (Lt / 2 + 0.006, 0.07, depth / 2), 0.01, tint(rg, 0.95, 0.04, green=0.5), s.g)
+                    if style == "sando":
+                        bbox(s.m, "F_granite~v", cc, np.stack([t3, side, up], 1), (Lt / 2 + 0.006, 0.1, depth / 2), 0.02, tint(rg, 0.95, 0.04, green=0.4), s.g)
+                    elif style == "noishi":                          # 막돌 계단 옆: 낮은 막돌 줄(코 선 + 5 cm), 모서리 둥글게
+                        bbox(s.m, "W_ishizumi~v", cc - up * 0.07, np.stack([t3, side, up], 1), (Lt / 2 + 0.01, 0.12, depth / 2), 0.04, tint(rg, 0.9, 0.06, green=0.6), s.g, rg, 0.006, 0.01)
+                    else:
+                        bbox(s.m, "F_kerb~v", cc, np.stack([t3, side, up], 1), (Lt / 2 + 0.006, 0.07, depth / 2), 0.01, tint(rg, 0.95, 0.04, green=0.5), s.g)
             # 단 끝 이끼·풀(계단 골목은 더 많이 — '이끼 돌계단')
             for sdd in (-hw - 0.26, hw + 0.26):
                 if rg.random() < (0.7 if style == "sando" else 0.85):
-                    q = Ln.uv(ya + rg.uniform(0.1, run - 0.1), sdd, T)
+                    q = Ln.uv(ya + rg.uniform(0.1, max(run - 0.1, 0.11)), sdd, T)
                     s.weeds.append(dict(at=[q[0], q[1], max(s.g(q[0], q[1]), T - rise)], k="grass" if rg.random() < 0.6 else "fern", s=rg.uniform(0.6, 1.2)))
             for _ in range(1 if style == "sando" else 2):
                 if rg.random() < 0.55:                               # 단 안쪽 모서리 이끼
                     q = Ln.uv(ya + 0.02, rg.choice([o_in + rg.uniform(0.03, 0.15), o_out - rg.uniform(0.03, 0.15), rg.uniform(o_in + 0.2, o_out - 0.2)]), T - rise)
                     s.weeds.append(dict(at=list(q), k="moss", s=0.7))
+            # 이끼 많은 계단 라인: 디딤 가장자리·뒤 모서리에 이끼 얼룩(발이 덜 닿는 양옆 위주, 위에서 내려 찍음)
+            if M > 0.45:
+                for sg in (-1, 1):
+                    if rg.random() < (M - 0.3) * 1.1:
+                        wd = rg.uniform(0.3, 0.55) + (M - 0.45) * 0.6
+                        o_ = sg * (hw - wd / 2 + rg.uniform(-0.05, 0.12))
+                        c = Ln.uv(ya + run * rg.uniform(0.45, 0.7), o_, T)
+                        s.decals.append(dict(k="moss_wall", at=list(c), up=[0, 0, 1], along=list(Ln.tan(1.0)[:2]) + [0],
+                                             size=[run * rg.uniform(0.7, 1.05), 0.3, wd]))
+                if M > 0.75 and rg.random() < 0.35:                  # 가운데도 가끔(덜 밟힌 계단)
+                    c = Ln.uv(ya + run * 0.75, rg.uniform(-hw * 0.4, hw * 0.4), T)
+                    s.decals.append(dict(k="moss_wall", at=list(c), up=[0, 0, 1], along=list(Ln.tan(1.0)[:2]) + [0],
+                                         size=[run * 0.5, 0.3, rg.uniform(0.3, 0.6)]))
         # 물길: 바닥(경사) + 바깥 벽(콘크리트 8 cm). 안쪽 벽 = 앞돌·敷石 옆면
         if csd:
             ys = np.linspace(y0 - 0.1, y_end, max(8, int((y_end - y0) / 0.5)))
@@ -576,7 +792,7 @@ class Zone:
             strip(s.m, "W_ditch_lid~v", Lp, Rp, (0.33, 0.35, 0.31, 0.6))
             k = 0
             while k < len(ys) - 1:
-                ya, yb = ys[k], ys[min(k + 3, len(ys) - 1)]
+                ya, yb = ys[k], ys[-1]                                  # 물길 바깥 벽은 한 덩이(3단마다 끊으면 조각 줄로 보임 — 사용자 2차 지적)
                 ym = (ya + yb) / 2
                 wo = o_ch + csd * (chan_w / 2 + 0.02)
                 c = Ln.uv(ym, wo, (zl(ym) + 0.16 + zl(ym) - 0.25) / 2)
@@ -585,16 +801,20 @@ class Zone:
                 side = np.array([ax[0, 1], ax[1, 1], 0.0]); up = np.cross(t3, side); up /= np.linalg.norm(up)
                 if up[2] < 0: up = -up
                 bbox(s.m, "W_ditch_lid~v", c, np.stack([t3, side, up], 1), ((yb - ya) / 2 + 0.002, 0.04, hh), 0.01, (0.47, 0.47, 0.46, 1), s.g)
-                k += 3
+                k = len(ys)
             # 물길 바닥 이끼(젖은 쪽)
             for y in np.arange(y0 + 0.3, y_end, 0.9):
                 if rg.random() < 0.5: s.weeds.append(dict(at=list(Ln.uv(y, o_ch, zl(y) + 0.005)), k="moss", s=0.6))
         # 손잡이(finish.edges 의 rail): 袖石 위 기둥 1.5 m 마다 + 계단 코 선 위 0.85 m 관 하나, 아래 끝은 꺾어 내림
-        for e in s.W["finish"]["edges"]:
-            if e["path"] != bid or e["cls"] != "rail": continue
-            sd = 1 if e["side"] == "L" else -1
+        rails = [e["side"] for e in s.W["finish"]["edges"] if e["path"] == bid and e["cls"] == "rail"]
+        if rails and (style == "sando" or w >= 1.8):              # 넓은 계단·참도는 양쪽 다(사용자: 같은 조건인데 한쪽만은 이상함)
+            rails = ["L", "R"]
+        rtype = {e["side"]: e.get("type") for e in s.W["finish"]["edges"] if e["path"] == bid and e["cls"] == "rail"}
+        for side_ in sorted(set(rails)):
+            sd = 1 if side_ == "L" else -1
             if P["pts"][0][2] < P["pts"][-1][2]: sd = -sd     # edges L·R 은 길 pts 순서 기준(아래→위면 Ln 과 같은 방향)
-            o_r = -sd * (hw + 0.1)                  # SANDO: edges 의 L·R 은 위→아래 순서 기준, Ln 은 아래→위라 반대
+            on_wall = rtype.get(side_) == "wall_handrail"
+            o_r = -sd * ((hw - 0.07) if on_wall else (hw + 0.1))   # 벽 손잡이는 벽 앞 7 cm 안쪽(벽을 뚫지 않게 — 사용자 2차 지적)
             ya_, yb_ = y0 + 0.25, y_end - 0.05
             lo3 = np.asarray(Ln.uv(y0, 0.0, z0), float)      # 아래 끝에 옆에서 붙는 길(옆문 등)이 있으면 손잡이를 그 폭만큼 늦게 시작
             t_lo = np.asarray(Ln.uv(y0 + 0.5, 0.0, z0), float)[:2] - lo3[:2]; t_lo /= max(np.linalg.norm(t_lo), 1e-6)
@@ -609,9 +829,13 @@ class Zone:
             ys_ = np.linspace(ya_, yb_, max(2, int((yb_ - ya_) / 1.5) + 1))
             for y in ys_:
                 k_ = min(n - 1, max(0, int((y - y0) / run)))
+                if on_wall:                                     # 벽 받침쇠(브래킷): 손잡이 → 벽면
+                    tube(s.m, "X_handrail~v", Ln.uv(y, o_r, nose(y) + 0.82), Ln.uv(y, -sd * (hw + 0.12), nose(y) + 0.82), 0.012, 6, (0.5, 0.5, 0.5, 1))
+                    continue
                 base = Ln.uv(y, o_r, z0 + (k_ + 1) * rise + 0.06)
                 tube(s.m, "X_handrail~v", base - np.array([0, 0, 0.05]), Ln.uv(y, o_r, nose(y) + 0.85), 0.021, 8, (0.5, 0.5, 0.5, 1))
-            A_ = Ln.uv(ya_ - 0.15, o_r, nose(ya_) + 0.85); B_ = Ln.uv(yb_ + (0.4 if not hi_lane else 0.1), o_r, nose(yb_ + 0.4) + 0.85)
+            ext_hi = 0.1 if (hi_lane or on_wall) else 0.4
+            A_ = Ln.uv(ya_ - 0.15, o_r, nose(ya_) + 0.85); B_ = Ln.uv(yb_ + ext_hi, o_r, nose(yb_ + ext_hi) + 0.85)
             tube(s.m, "X_handrail~v", A_, B_, 0.024, 10, (0.5, 0.5, 0.5, 1))
             tube(s.m, "X_handrail~v", A_ + np.array([0, 0, 0.012]), A_ - np.array([0, 0, 0.25]), 0.024, 10, (0.5, 0.5, 0.5, 1))
         s.ztop[pid] = lambda y: z0 + max(0, min(n, math.ceil((y - y0) / run))) * rise if y > y0 else z0
@@ -631,6 +855,7 @@ class Zone:
             if len(P) < 2 or i in claimed or i in gone: continue
             inside = np.mean([in_poly(p, s.poly) for p in P[:, :2]])
             if inside < 0.5: continue
+            if s.paths.get(w.get("path"), {}).get("kind") == "shortcut": continue   # 사다리 지름길이 붙는 벽은 블록아웃 그대로(돌이 불룩하면 사다리를 막음)
             claimed.add(i)
             out.append(i)
             s._wall(i, w)
@@ -650,6 +875,14 @@ class Zone:
         face = lambda x: -hi * Ln.nor(x)                # 벽면이 보는 쪽(낮은 쪽)
         kind = w["kind"]
         batter = 0.08 if kind == "kenchi" else 0.12     # 높이 1 m 당 뒤로 눕는 양(法勾配)
+        # 이끼 정도: 붙은 길(없으면 가장 가까운 길) + 벽마다 조금씩. 중간 골목 벽 몇 개는 이끼 벽으로
+        M = s.moss(w["path"]) if w.get("path") else s.moss_near(Ln.at(L / 2))
+        M = float(np.clip(M + rg.uniform(-0.12, 0.12) + (0.35 if 0.3 < M < 0.65 and rg.random() < 0.22 else 0.0), 0, 1))
+        MOSS_NOW[0] = M
+        # 大谷石 담(세 번째 돌담, 사용자 2026-12-09 "돌담 하나 더"): 2.4 m 이하 막돌 벽 셋 중 하나쯤, 동네 집 앞 낮은 옹벽
+        oya = (kind == "ishizumi" and float(np.max(top - bot)) <= 2.4 + WALL_SINK
+               and int(hashlib.md5(("oya%d" % i).encode()).hexdigest()[:4], 16) % 100 < 35)
+        if oya: batter = 0.02                           # 大谷石은 거의 수직으로 쌓음
 
         def fp(x, z, out=0.0):
             """벽면 위 점: 호 x, 높이 z, 앞으로 out."""
@@ -675,35 +908,69 @@ class Zone:
         green = lambda z, x: float(np.clip(1.0 - (z - botf(x) - WALL_SINK) / 0.9, 0, 1))
         if kind == "kenchi":
             s._kenchi(fp, L, topf, botf, rg, green, face)
+        elif oya:
+            s._oya(fp, L, topf, botf, rg, green, face, Ln)
         else:
             s._ishizumi(fp, L, topf, botf, rg, green, face, Ln)
         # 갓·윗단
         cap = w.get("cap")
-        if cap == "block":
+        if cap == "block" and L >= 1.5:                  # 1.5 m 안 되는 블록담 토막은 정체불명 조각처럼 보임 → 갓만
             s._blocks(Ln, fp, L, topf, rg, face)
-        elif kind == "kenchi" or cap == "none":
+        elif cap == "block":
+            s._coping(Ln, fp, L, topf, rg, face)
+        else:                                            # 間知石·野面積み 모두 天端 콘크리트(비탈 따라 한 줄; 계단식은 블록담만) — 2026-12-09 사용자 질문·조사
             s._coping(Ln, fp, L, topf, rg, face)
         if cap == "fence" and w.get("rail"):
             s._rail(w["rail"], Ln, fp, L, topf, rg, face)
         # 물빼기 구멍(水抜き穴): 염화비닐 관 + 물때 데칼
-        nh = int(w.get("drain_holes") or 0)
+        nh = min(int(w.get("drain_holes") or 0), int(L / 2.0))          # 2 m 에 하나 이상 촘촘히 박지 않음(줄지어 박힌 조각처럼 보였음)
         for j in range(nh):
             x = L * (j + 0.5) / nh
             zb = botf(x) + WALL_SINK; zt = topf(x)
-            zh = min(zb + 0.35, zt - 0.25)
-            if zh < zb + 0.12: continue
+            if zt - zb < 1.0: continue                                   # 낮은 벽엔 물빼기 관 없음
+            zh = min(zb + 0.45, zt - 0.3)
+            if zh < zb + 0.3: continue
             A_ = fp(x, zh, -0.05); B_ = fp(x, zh - 0.02, 0.05)
             tube(s.m, "X_pvc~v", A_, B_, 0.045, 10, (0.55, 0.55, 0.53, 1), caps=False)
             tube(s.m, "F_hole~v", fp(x, zh, -0.02), fp(x, zh - 0.004, 0.02), 0.036, 10, (0.2, 0.2, 0.2, 1))
             c = fp(x, (zh + zb) / 2 - 0.05, 0.0); f = face(x)
             s.decals.append(dict(k="stain", at=list(c), up=[f[0], f[1], 0], along=list(Ln.tan(x)) + [0], size=[0.32, 0.4, zh - zb + 0.35]))
-        # 벽 밑 이끼 띠 + 풀 포기 + 자갈
+        # 벽 밑 이끼 띠 + 풀 포기 + 자갈 (깨끗한 골목은 띠를 듬성듬성, 이끼 골목은 더 높게)
         x = 0.0
         while x < L - 0.2:
             L_ = min(2.2, L - x); xm = x + L_ / 2; f = face(xm)
-            c = fp(xm, botf(xm) + WALL_SINK + 0.25, 0.02)
-            s.decals.append(dict(k="moss_band", at=list(c), up=[f[0], f[1], 0], along=list(Ln.tan(xm)) + [0], size=[L_ + 0.2, 0.5, 0.9]))
+            if M >= 0.2 or rg.random() < 0.45:
+                hb = 0.9 + max(0.0, M - 0.5) * 1.6
+                c = fp(xm, botf(xm) + WALL_SINK + 0.25 + (hb - 0.9) * 0.3, 0.02)
+                s.decals.append(dict(k="moss_band", at=list(c), up=[f[0], f[1], 0], along=list(Ln.tan(xm)) + [0], size=[L_ + 0.2, 0.5, hb]))
             x += L_
+        # 이끼 얼룩(벽면): 이끼 골목일수록 많고 크게. 물이 흐르는 갓 밑·벽 아래쪽 위주
+        if M > 0.4:
+            x = rg.uniform(0.2, 1.2)
+            while x < L - 0.3:
+                zb = botf(x) + WALL_SINK; zt = topf(x); H_ = zt - zb
+                if H_ > 0.6 and rg.random() < (M - 0.25) * 1.2:
+                    wd = rg.uniform(0.9, 1.8) * (0.7 + M * 0.5); ht = min(H_ * rg.uniform(0.35, 0.8), 1.8)
+                    zc = zb + ht / 2 + rg.uniform(0, max(0.0, H_ - ht)) * (0.4 if rg.random() < 0.6 else 1.0)
+                    if rg.random() < 0.35: zc = zt - 0.12 - ht / 2     # 갓 밑에서 흘러내린 자국
+                    f = face(x); c = fp(x, zc, 0.02)
+                    s.decals.append(dict(k="moss_wall", at=list(c), up=[f[0], f[1], 0], along=list(Ln.tan(x)) + [0], size=[wd, 0.5, ht]))
+                x += rg.uniform(1.0, 2.4) / (0.5 + M)
+        # 담쟁이(蔦): 이끼 많은 골목의 높은 벽 몇 개, 갓 위에서 늘어짐. 판은 벽 기울기(法勾配) 따라 눕힘
+        if M > 0.55 and rg.random() < (M - 0.35) * 1.1:
+            x = rg.uniform(0.3, 1.5)
+            while x < L - 0.4:
+                zb = botf(x) + WALL_SINK; zt = topf(x); H_ = zt - zb
+                if H_ > 1.0 and rg.random() < 0.55 + (M - 0.6):
+                    wd = rg.uniform(0.9, 2.0); hh = min(H_ - 0.25, rg.uniform(0.7, 2.2) * (0.6 + M * 0.5))
+                    if hh > 0.5:
+                        f = face(x); q = fp(x, zt + 0.03, 0.04)
+                        uvec = np.array([-f[0] * batter, -f[1] * batter, 1.0])        # 아래로 갈수록 벽 앞으로(눕은 벽면 따라)
+                        s.weeds.append(dict(at=list(q), k="ivy", s=1.0, n=[f[0], f[1], 0.0], w=float(wd), h=float(hh), u=list(uvec)))
+                        if rg.random() < 0.5:                                      # 겹쳐서 두툼하게
+                            q2 = fp(x + rg.uniform(-0.4, 0.4), zt + 0.02, 0.06)
+                            s.weeds.append(dict(at=list(q2), k="ivy", s=1.0, n=[f[0], f[1], 0.0], w=float(wd * 0.7), h=float(hh * rg.uniform(0.5, 0.8)), u=list(uvec)))
+                x += rg.uniform(1.4, 3.5)
         x = rg.uniform(0.1, 0.5)
         while x < L - 0.1:
             f = face(x); q = fp(x, 0, 0.0)[:2] + f * rg.uniform(0.04, 0.16)
@@ -732,7 +999,7 @@ class Zone:
                 if x1 - x0 < 0.06: x += ls; continue
                 xm = (x0 + x1) / 2
                 zt = topf(xm); zbb = botf(xm)
-                z0_, z1_ = max(z, zbb - 0.02), min(z + hc, zt - 0.015)
+                z0_, z1_ = max(z, zbb - 0.02), min(z + hc, zt - 0.13)          # 맨 윗켜는 天端 갓 밑까지(돌이 갓 위로 튀지 않게)
                 if z1_ - z0_ > 0.05:
                     out = rg.uniform(0.0, 0.012)
                     c = fp(xm, (z0_ + z1_) / 2, out - 0.06)
@@ -744,6 +1011,36 @@ class Zone:
                 x += ls + 0.008
             z += hc + 0.008
             row += 1
+
+    def _oya(s, fp, L, topf, botf, rg, green, face, Ln):
+        """大谷石 布積み: 길이 0.9 × 높이 0.3 돌, 켜마다 반 장 엇갈림, 줄눈 1 cm(얕은 모르타르).
+        무른 돌이라 모서리가 둥글게 닳음(2.2 cm), 돌마다 색·앞으로 나온 정도가 조금씩 다르고, 아래 켜일수록 검게 젖은 때.
+        맨 윗켜는 天端 갓 밑까지 잘라 맞춤(갓이 비탈을 따라감)."""
+        hc, lc = 0.30, 0.90
+        zb_min = min(botf(x) for x in np.linspace(0, L, 12)); zt_max = max(topf(x) for x in np.linspace(0, L, 12))
+        z = zb_min; row = 0
+        while z < zt_max - 0.06:
+            x = -lc / 2 if row % 2 else 0.0
+            while x < L:
+                x0, x1 = max(0.0, x), min(L, x + lc)
+                xm = (x0 + x1) / 2
+                zt = topf(xm) - 0.13; zbb = botf(xm)
+                z0_, z1_ = max(z, zbb - 0.02), min(z + hc, zt)
+                if x1 - x0 > 0.08 and z1_ - z0_ > 0.05:
+                    f = face(xm); t = Ln.tan(xm)
+                    ax = np.stack([np.array([t[0], t[1], 0]), np.array([-f[0], -f[1], 0]), np.array([0, 0, 1.0])], 1)
+                    out = rg.uniform(-0.006, 0.01)
+                    c = fp(xm, (z0_ + z1_) / 2, out - 0.1)
+                    gr = green((z0_ + z1_) / 2, xm)
+                    col = tint(rg, 1.0, 0.07, green=gr * 0.7 + rg.random() * 0.2)
+                    dk = 0.55 + 0.45 * min(1.0, (z0_ - zb_min) / 0.9)      # 아래 켜 젖은 때
+                    col = (col[0] * dk ** 0.5, col[1] * dk ** 0.5, col[2] * dk ** 0.5, 1.0)
+                    bbox(s.m, "W_oya~v", c, ax, ((x1 - x0) / 2 - 0.005, 0.1, (z1_ - z0_) / 2 - 0.005), 0.022, col, s.g, rg, 0.003, 0.0)
+                    if rg.random() < 0.05:                                  # 닳아 파인 자리(ミソ가 빠진 구멍) — 드물게, 얕고 흐리게
+                        q = fp(xm + rg.uniform(-0.3, 0.3) * (x1 - x0), rg.uniform(z0_ + 0.08, max(z0_ + 0.09, z1_ - 0.08)), out + 0.002)
+                        bbox(s.m, "F_hole~v", q, ax, (rg.uniform(0.015, 0.035), 0.004, rg.uniform(0.012, 0.025)), 0.006, (0.42, 0.39, 0.33, 1))
+                x += lc + 0.01
+            z += hc + 0.01; row += 1
 
     def _kenchi(s, fp, L, topf, botf, rg, green, face):
         """間知石 谷積: 마름모(45°) 돌 한 변 0.33, 앞면은 평평(가운데를 볼록하게 하면 낮은 해에 피라미드처럼 보임), 줄눈 깊이 12 cm."""
@@ -778,10 +1075,15 @@ class Zone:
         """天端 콘크리트 갓(폭 0.3, 두께 0.12, 1.5 m 마다 줄눈)."""
         x = 0.0
         while x < L - 0.05:
-            L_ = min(1.5, L - x); xm = x + L_ / 2; f = face(xm); t = Ln.tan(xm)
-            c = fp(xm, topf(xm) - 0.04, -0.13)
-            ax = np.stack([np.array([t[0], t[1], 0]), np.array([-f[0], -f[1], 0]), np.array([0, 0, 1.0])], 1)
-            bbox(s.m, "W_kiso~v", c, ax, (L_ / 2 - 0.004, 0.16, 0.07), 0.012, tint(rg, 1.0, 0.03), None)
+            L_ = min(1.5, L - x); xm = x + L_ / 2; f = face(xm)
+            pa = fp(x, topf(x) - 0.04, -0.13); pb = fp(x + L_, topf(x + L_) - 0.04, -0.13)   # 비탈 따라 기운 갓(층층이 끊지 않음)
+            t3 = pb - pa; Lt = float(np.linalg.norm(t3))
+            if Lt < 1e-3: x += L_; continue
+            t3 = t3 / Lt
+            side = np.array([-f[0], -f[1], 0.0]); side -= t3 * (side @ t3); side /= max(np.linalg.norm(side), 1e-9)
+            up = np.cross(t3, side); up = up if up[2] > 0 else -up
+            c = (pa + pb) / 2
+            bbox(s.m, "W_kiso~v", c, np.stack([t3, side, up], 1), (Lt / 2 - 0.004, 0.17, 0.07), 0.012, tint(rg, 1.0, 0.03), None)
             x += L_
 
     def _blocks(s, Ln, fp, L, topf, rg, face):
@@ -932,6 +1234,10 @@ class Zone:
             for L_ in np.unique(lab):
                 TT = T[lab == L_]; C = V[TT].mean(1)
                 s.minor_keys.setdefault(mname, []).append(C)
+                cm = C.mean(0)
+                if any(c_["kind"] == "lane" and "line" in c_ and c_["pid"] in s.stairs and (lambda pr: abs(pr[1]) < c_["hw"] + 0.3 and -0.3 <= pr[0] <= c_["line"].L + 0.3)(c_["line"].project(cm[:2]))
+                       for c_ in s.cuts):
+                    continue                                   # 이미 마감한 계단·길 위의 블록아웃 흙계단(裏参道 등): 지우기만, 겹쳐 만들지 않음
                 n += s._steel(V, TT, n) if mname == "R_steel_ladder" else s._dirt_steps(V, TT, n)
         return n
 
@@ -1247,6 +1553,14 @@ def main():
         st = {} if a.no_cut else z.cut_blockout()
         print("[finish] %s: 삼각형 %d, 재질 %d, 옹벽 %d(%s), 현관 %d, 작은 길 %d, 데칼 %d, 풀 %d, 자갈 %d, 블록아웃 지움 %s" % (
             name, z.m.tris(), len(z.m.parts), len(wl), wl, nap, nmi, len(z.decals), len(z.weeds), npb, st))
+    # 바깥 철골 계단(집 벽에 붙임, 걷는 길 밖) — steel_stairs.py
+    import steel_stairs
+    sm, placed = steel_stairs.build(W, gnd, in_poly)
+    kit.write_glb(os.path.join(out, "SM_Finish_STEEL.glb"), sm)
+    json.dump(dict(zone="STEEL", note="바깥 철골 계단 %d곳" % len(placed), poly=[], decals=[], weeds=[], cuts=[],
+                   placed=[dict(kind=p[0], bid=p[1], at=p[2], z=p[3]) for p in placed]),
+              open(os.path.join(out, "finish_STEEL.json"), "w"), ensure_ascii=False, indent=0)
+    print("[finish] STEEL: 삼각형 %d, %d곳" % (sm.tris(), len(placed)))
     if not a.no_cut and not a.no_clear:
         import clear_paths                                  # 마을 전체: 길 통로에 들어온 것 치우기(AGENTS.md 9절)
         clear_paths.main()
