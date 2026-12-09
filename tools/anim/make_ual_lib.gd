@@ -12,6 +12,15 @@ const CALM := {
 	"Walk_Formal": ["Walk_Calm", {"Spine": 0.4, "Chest": 0.4, "UpperChest": 0.4, "Neck": 0.3, "Head": 0.3, "Shoulder": 0.5, "Finger": 0.35}],
 }
 const CALM_ALIAS := {"Idle_Calm": "Idle_Loop", "Walk_Calm": "Walk_Loop"}
+## Mixamo(여자 동작, game10/anim/mixamo/*.fbx, mixamo_import.py 로 리타깃) 가 있으면 UAL 로 만든 _F 판을 대신함.
+## 파일 이름 → [라이브러리 이름, 되풀이]
+const MIXAMO := {
+	"F_Walk": ["Walk_Loop_F", true], "F_WalkStart": ["Mx_WalkStart", false], "F_WalkStop": ["Mx_WalkStop", false],
+	"F_Idle": ["Mx_F_Idle", true], "F_StandIdle": ["Mx_F_StandIdle", true], "BreathIdle": ["Mx_BreathIdle", true],
+	"LookAround": ["Mx_LookAround", true], "StandLookAround": ["Mx_StandLookAround", true],
+}
+## 서기(Idle_Loop_F)는 이 순서로 처음 있는 것
+const MIXAMO_IDLE := ["StandLookAround", "F_StandIdle", "F_Idle", "BreathIdle"]
 const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Little"]
 
 func _init() -> void:
@@ -74,6 +83,7 @@ func _init() -> void:
 	_lookaround(lib, "Idle_Loop_F", 14.0)
 	_style(lib, "Walk_Calm", "Idle_Calm", "Walk_Loop_Old", {"Shoulder": 0.6, "UpperArm": 0.6, "LowerArm": 0.6, "Hand": 0.6}, {"Spine": 0.85, "Chest": 0.8, "Neck": 0.6, "Head": 0.5})
 	_style(lib, "Idle_Calm", "Idle_Calm", "Idle_Loop_Old", {}, {"Spine": 0.6, "Chest": 0.6, "UpperChest": 0.5, "Neck": 0.4, "Head": 0.3})
+	_mixamo(lib)
 	print("[anim] ual.res 애니 %d 개, 저장 %d" % [lib.get_animation_list().size(), ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)])
 	var w := lib.get_animation(&"Walk")
 	print("[anim] Walk 길이 %.2f, 트랙 %d, 예: %s" % [w.length, w.get_track_count(), w.track_get_path(0)])
@@ -168,3 +178,34 @@ func _look_at(tm: float) -> Vector2:
 			var u := smoothstep(float(k0[0]), float(k1[0]), tm)
 			return Vector2(lerpf(float(k0[1]), float(k1[1]), u), lerpf(float(k0[2]), float(k1[2]), u))
 	return Vector2.ZERO
+
+
+func _mixamo(lib: AnimationLibrary) -> void:
+	var got := {}
+	for f: String in MIXAMO:
+		var path := "res://game10/anim/mixamo/%s.fbx" % f
+		if not ResourceLoader.exists(path):
+			continue
+		var sc: Node = (load(path) as PackedScene).instantiate()
+		var ap := sc.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		var a := (ap.get_animation(ap.get_animation_list()[0]).duplicate(true)) as Animation
+		for t in range(a.get_track_count() - 1, -1, -1):
+			var p := String(a.track_get_path(t))
+			var i := p.find(":")
+			var bone := p.substr(i + 1) if i >= 0 else ""
+			var ty := a.track_get_type(t)
+			if i < 0 or bone.contains("_") or ty == Animation.TYPE_SCALE_3D or (ty == Animation.TYPE_POSITION_3D and bone != "Hips"):
+				a.remove_track(t)
+				continue
+			a.track_set_path(t, NodePath("GeneralSkeleton:" + bone))
+		var e: Array = MIXAMO[f]
+		a.loop_mode = Animation.LOOP_LINEAR if e[1] else Animation.LOOP_NONE
+		lib.add_animation(StringName(e[0]), a)
+		got[f] = a
+		print("[anim] Mixamo %s → %s (%.2f 초, 트랙 %d)" % [f, e[0], a.length, a.get_track_count()])
+		sc.free()
+	for f: String in MIXAMO_IDLE:
+		if got.has(f):
+			lib.add_animation(&"Idle_Loop_F", got[f])
+			print("[anim] Idle_Loop_F ← Mixamo ", f)
+			break
