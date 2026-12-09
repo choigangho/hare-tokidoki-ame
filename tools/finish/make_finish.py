@@ -42,6 +42,13 @@ ZONES = {
               (126.4, 151.8), (112.6, 151.8), (107.8, 152.6), (99.6, 158.2)],
         paths={"L22": (0.4, 27.4), "S6": (0.0, 99.0)},          # S6 은 끝까지(위 끝 = +26 골목 가장자리)
     ),
+    "L17": dict(
+        note="+17 골목(下の段) x104~140 아스팔트 + 북쪽 U자 측구(콘크리트 뚜껑), 방공호 굴 입구(U3a)·S1 계단·ROJI 입구 앞",
+        poly=[(103.0, 146.6), (110.0, 143.6), (116.0, 141.9), (122.0, 143.0), (126.5, 146.4), (130.0, 148.0), (136.5, 145.6),
+              (141.5, 139.6), (141.5, 135.4), (137.0, 137.6), (133.0, 141.0), (129.5, 142.6), (125.0, 139.0), (120.0, 136.8),
+              (114.0, 136.6), (108.0, 138.0), (103.0, 141.6)],
+        paths={"L17": (0.3, 42.0)},
+    ),
 }
 
 SINK = 0.25            # 돌·연석 박는 깊이
@@ -102,6 +109,15 @@ class Zone:
         surf = [e for e in s.W["finish"]["surfaces"] if e["path"] == pid]
         drains = [d for d in s.W["drains"] if d["path"] == pid and d["type"] == "center_lid"]
         lid_w = drains[0]["w"] + 0.02 if drains else 0.0
+        # 가장자리 U자 측구(u_ditch): 길 폭 안 한쪽 → 그만큼 포장을 줄이고 측구를 따로 만듦
+        uds = [d for d in s.W["drains"] if d["path"] == pid and d["type"] == "u_ditch"]
+        lim = (-hw, hw); uds_ = []
+        for d in uds:
+            offs = [Ln.project(np.asarray(q[:2], float))[1] for q in d["pts"][::4]]
+            oc = float(np.median(offs)); sd_ = 1 if oc > 0 else -1
+            inner = oc - sd_ * (d["w"] / 2 + 0.06)                 # 측구 안쪽 벽 바깥면
+            lim = (inner + 0.006, lim[1]) if sd_ < 0 else (lim[0], inner - 0.006)
+            uds_.append((oc, d["w"], sd_, d.get("lid", "concrete")))
 
         def mat_at(x):
             for e in surf:
@@ -145,7 +161,8 @@ class Zone:
         for a, b in zip(bounds[::2], bounds[1::2]):
             mt = mat_at((a + b) / 2) or "asphalt_patch"
             if mt == "ishidatami": s._ishidatami(Ln, a, b, hw, lid_w, top, rg)
-            else: s._asphalt(Ln, a, b, hw, lid_w, top, rg, mt)
+            else: s._asphalt(Ln, a, b, hw, lid_w, top, rg, mt, lim)
+        for (oc, dw, sd_, lid) in uds_: s._u_ditch(Ln, s0, s1, oc, dw, sd_, lid, top, rg)
         for c in bands: s._mikiri(Ln, c, hw, lid_w, top, rg)
         # 길 가장자리 연석(finish.edges 의 curb)
         for e in s.W["finish"]["edges"]:
@@ -178,12 +195,12 @@ class Zone:
                         s.weeds.append(dict(at=list(Ln.uv(x, om, top(x) - 0.02)), k="moss", s=0.5))
                 x += L_ + 0.012
 
-    def _asphalt(s, Ln, a, b, hw, lid_w, top, rg, mt):
+    def _asphalt(s, Ln, a, b, hw, lid_w, top, rg, mt, lim=None):
         """아스팔트: 두께 4 cm 판 + 가장자리 둥글게 내려앉음(굴린 끝) + 실금 메움 줄 + 덧씌운 땜질 조각."""
         xs = np.arange(a, b + 1e-6, 0.25)
         if xs[-1] < b - 1e-3: xs = np.append(xs, b)
-        for o0, o1 in ([(lid_w / 2 + 0.004, hw), (-hw, -lid_w / 2 - 0.004)] if lid_w else [(-hw, hw)]):
-            ao_edge = lambda o: 0.75 if abs(abs(o) - hw) < 0.05 else 1.0
+        lo_, hi_ = lim or (-hw, hw)
+        for o0, o1 in ([(lid_w / 2 + 0.004, hi_), (lo_, -lid_w / 2 - 0.004)] if lid_w else [(lo_, hi_)]):
             prof = [o0, o0 + 0.03, o1 - 0.03, o1]
             dz = [-0.012, 0.0, 0.0, -0.012]
             for (pa, za), (pb, zb) in zip(zip(prof, dz), list(zip(prof, dz))[1:]):
@@ -197,24 +214,61 @@ class Zone:
             if rg.random() < 0.35: continue
             xm = rg.uniform(a + 0.6, max(a + 0.7, b - 0.6)); L_ = rg.uniform(0.5, 1.4)
             side = rg.choice([-1, 1]); o = side * (lid_w / 2 + 0.04 + rg.uniform(0.08, 0.2))
-            wdt = rg.uniform(0.3, hw - lid_w / 2 - 0.1)
+            room = (hi_ if side > 0 else -lo_) - abs(o) - 0.06
+            if room < 0.25: continue
+            wdt = rg.uniform(0.25, room)
             c = Ln.uv(xm, o + side * wdt / 2, top(xm) - 0.017)
             bbox(s.m, "R_%s~v" % mt, c, frame(Ln.tan(xm)), (L_ / 2, wdt / 2, 0.022), 0.008, (0.5, 0.5, 0.51, 1.0))
         # 실금 메움(검은 실런트 줄, 2 mm 위)
         for _ in range(int((b - a) / 1.2)):
-            xm = rg.uniform(a + 0.2, b - 0.2); o = rg.uniform(-hw + 0.1, hw - 0.1)
+            xm = rg.uniform(a + 0.2, b - 0.2); o = rg.uniform(lo_ + 0.1, hi_ - 0.1)
             if lid_w and abs(o) < lid_w / 2 + 0.03: continue
             pts = [Ln.uv(xm, o, top(xm) + 0.002)]
             ang = rg.uniform(0, 2 * np.pi)
             for k in range(rg.integers(3, 7)):
                 ang += rg.normal(0, 0.6); q = pts[-1][:2] + 0.12 * np.array([math.cos(ang), math.sin(ang)])
                 sx, so = Ln.project(q)
-                if abs(so) > hw - 0.05 or (lid_w and abs(so) < lid_w / 2 + 0.02) or not (a < sx < b): break
+                if not (lo_ + 0.05 < so < hi_ - 0.05) or (lid_w and abs(so) < lid_w / 2 + 0.02) or not (a < sx < b): break
                 pts.append(np.array([q[0], q[1], top(sx) + 0.002]))
             for p, q in zip(pts, pts[1:]):
                 d = (q - p)[:2]; n = np.array([-d[1], d[0]]) / (np.linalg.norm(d) or 1) * 0.006
                 P4 = np.array([[*(p[:2] + n), p[2]], [*(q[:2] + n), q[2]], [*(q[:2] - n), q[2]], [*(p[:2] - n), p[2]]])
                 s.m.add("F_crack~v", P4, [[0, 2, 1], [0, 3, 2]], (0.15, 0.15, 0.15, 1))
+
+    def _u_ditch(s, Ln, a, b, oc, w, sd, lid, top, rg):
+        """U자 측구(U字溝 + 콘크리트 뚜껑): 벽 6 cm 두 줄(윗면 길보다 5 mm 높음) + 바닥(뚜껑 밑 30 cm, 어두운 물) +
+        뚜껑 0.6 m(모서리 6 mm, 손가락 홈 둘, 틈 8 mm), 10장마다 그레이팅(어두운 살 9개). 뚜껑 사이·벽 밑에 이끼."""
+        xs = np.arange(a, b + 1e-6, 0.25)
+        if xs[-1] < b - 1e-3: xs = np.append(xs, b)
+        for o_w in (oc - w / 2 - 0.03, oc + w / 2 + 0.03):                      # 벽(위 6 cm 폭 띠 + 안쪽 면)
+            xw = np.linspace(a, b, max(2, int((b - a) / 1.0) + 1))               # 1 m 토막(U字溝 한 개 길이 2 m 의 반)
+            for x0, x1 in zip(xw[:-1], xw[1:]):
+                xm = (x0 + x1) / 2; ax = frame(Ln.tan(xm))
+                c = Ln.uv(xm, o_w, top(xm) + 0.005 - 0.2)
+                bbox(s.m, "W_ditch_lid~v", c, ax, ((x1 - x0) / 2 + 0.001, 0.03, 0.2), 0.004, tint(rg, 0.95, 0.02, green=0.3), None)
+        Lp = [Ln.uv(x, oc + w / 2, top(x) - 0.3) for x in xs]; Rp = [Ln.uv(x, oc - w / 2, top(x) - 0.3) for x in xs]
+        strip(s.m, "F_hole~v", Lp, Rp, (0.3, 0.32, 0.3, 1))                    # 바닥(물때)
+        x = a + 0.004; k = int(rg.integers(0, 10))
+        while x < b - 0.1:
+            L_ = min(0.6, b - x); xm = x + L_ / 2; ax = frame(Ln.tan(xm))
+            if (k % 10 == 9 or lid == "grating") and L_ > 0.3:
+                c = Ln.uv(xm, oc, top(xm) - 0.012)
+                for j in range(9):                                            # 그레이팅 살
+                    cc = Ln.uv(x + (j + 0.5) * L_ / 9, oc, top(xm) - 0.012)
+                    bbox(s.m, "X_handrail~v", cc, ax, (0.006, w / 2 + 0.004, 0.012), 0.0, (0.3, 0.3, 0.3, 1))
+                for e in (-1, 1):
+                    bbox(s.m, "X_handrail~v", Ln.uv(xm, oc + e * (w / 2 + 0.002), top(xm) - 0.012), ax, (L_ / 2 - 0.004, 0.004, 0.012), 0.0, (0.3, 0.3, 0.3, 1))
+            else:
+                c = Ln.uv(xm, oc, top(xm) + 0.003 - 0.04)
+                bbox(s.m, "W_ditch_lid~v", c, ax, (L_ / 2 - 0.004, w / 2 + 0.025, 0.04), 0.006, tint(rg, 0.92, 0.035, green=rg.random() * 0.4), None)
+                for f in (-0.3, 0.3):
+                    cc = Ln.uv(xm + f * L_ / 2 * 0.8, oc, top(xm) + 0.004)
+                    bbox(s.m, "F_hole~v", cc, ax, (0.012, 0.04, 0.004), 0.002, (0.2, 0.2, 0.2, 1))
+                if rg.random() < 0.3:
+                    s.weeds.append(dict(at=list(Ln.uv(x - 0.002, oc + rg.uniform(-w / 2, w / 2), top(x) + 0.002)), k="moss", s=0.45))
+            x += L_ + 0.008; k += 1
+        # 바깥 벽 밖(담·집 쪽) 흙때·풀
+        s._edge_decal(Ln, a, b, oc + sd * (w / 2 + 0.15), top)
 
     def _mikiri(s, Ln, c, hw, lid_w, top, rg):
         """見切り: 재질 바뀌는 곳에 화강석 띠(폭 0.24, 덮개 양옆 두 조각)."""
