@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>body{width:1900px;height:460px;background:transparent;position:relative}</style></head><body>
+<!-- 게임 안 로고 그림(2배 크기 1520×460 → Slate 에선 760×230). ?white 이면 흰 글씨 -->
+<div class="logo" id="L" style="left:0;top:20px">
+  <div class="ko" style="font-size:224px">맑음<span class="c">,</span> 때때로 비</div>
+  <div class="jp" style="font-size:66px;margin-top:76px;padding-left:14px">晴れ、ときどき雨</div>
+</div>
+<script>document.getElementById('L').classList.add(location.search.includes('white')?'white':'ink')</script>
+</body></html>
