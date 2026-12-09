@@ -178,7 +178,7 @@ func begin() -> void:
 		elif a == "--uncap":
 			Engine.max_fps = 0
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)   # 수직 동기도 꺼야 60 위로 잼
-		elif a == "--notitle":
+		elif a == "--notitle" or a == "--trial" or a.begins_with("--trial="):
 			test = true
 		elif a.begins_with("--tour="):
 			test = true
@@ -211,6 +211,9 @@ func _load_story() -> bool:
 		return false
 	story = o
 	chapters = story.get("chapters", [])
+	var trial := Trial10.load_chapters()         # --trial: 대사 없는 시험판 장면만(game10/trial/)
+	if trial.size():
+		chapters = trial
 	for k in story.get("sky", {}):
 		var s: Dictionary = story["sky"][k]
 		skies[k] = {
@@ -601,6 +604,7 @@ func start_chapter(i: int) -> void:
 		pl.running = false
 	cur_era = era
 	Acts10.on_chapter(era)
+	Trial10.on_chapter(self)
 	player_i = 0; player_s = 0.0; shiori_s = 0.0
 	last_progress_t = clock; last_progress_i = 0
 	_update_progress()
@@ -695,7 +699,7 @@ func _start_step() -> void:
 	step_type = U.str_(step, "t")
 	print("[asa] 단계 %d.%d %s %s" % [chap, step_i, step_type, U.str_(step, "obj")])
 	align_hold = 0.0
-	if step_type in ["goto", "photo", "interact"]:
+	if step_type in ["goto", "photo", "interact", "walk"]:      # walk = 시험판의 조용한 걷기(표시·화살표 없음)
 		goto_at = U.p(step.get("at"))
 		goto_r = U.num(step, "r", 400.0) / 100.0
 		goto_on = true
@@ -802,7 +806,7 @@ func _update_step(dt: float) -> bool:
 			if step.has("stop") and route_p.size():
 				lead_stop_i = _nearest_route(U.p(step["stop"]), 0)
 			return true
-		"goto":
+		"goto", "walk":
 			var passed := route_p.size() > 0 and goto_i >= 0 and player_i >= goto_i
 			if _in_goto(feet) or passed:
 				goto_on = false; objective = ""
@@ -867,6 +871,9 @@ func _update_step(dt: float) -> bool:
 			develop_t = -1.0
 			start_chapter(chap + 1)
 			return false
+	var tr := Trial10.handle_step(self, step, step_t, dt)       # 시험판 단계(crowd·girl·…)
+	if tr != 0:
+		return tr == 2
 	var r := Acts10.handle_step(step, step_t, dt)       # act·companion·hands·body·door
 	if r == 0:
 		push_warning("[asa] 모르는 단계 %s" % t)
@@ -1195,7 +1202,7 @@ func _update_hud(dt: float) -> void:
 		var d := (goto_at if near else route_p[tgt]) - pl.global_position
 		arrow_angle = angle_difference(pl.yaw, atan2(-d.x, -d.z))
 		arrow_dist = U.dist2d(pl.global_position, goto_at)
-		arrow = arrow_dist > 2.5
+		arrow = arrow_dist > 2.5 and not (step_type in ["walk", "girl"])
 
 
 # ------------------------------------------------------------------ 측정(같은 자리 fps·메모리): --tour="x,y,z,yaw,pitch;..."(언리얼 cm·도)
@@ -1267,6 +1274,7 @@ func _process(dt: float) -> void:
 		if step_started_ and _update_step(dt): _next_step()
 	_update_warp(dt)
 	_update_lead(dt)
+	Trial10.update(self, dt)
 	_update_weather(dt)
 	_update_rain(dt)
 	_update_fx(dt)
