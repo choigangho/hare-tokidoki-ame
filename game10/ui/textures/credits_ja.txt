@@ -1,0 +1,44 @@
+@logo
+
+# つくった人
+(名前)
+
+# ものがたり
+(名前)
+
+# 場所
+日本のどこかの坂の町(架空)
+
+# 素材・植物・岩
+Quixel Megascans (Fab)
+Poly Haven (CC0)
+
+# 効果音
+雨音・シャッター・機械音: Freesound —
+  Q.K., KaleidacousticsAudio, YouMightLikeThis, deadrobotmusic, mrmccormack, jgrzinich, unfa, gchase (CC0)
+Kenney, Ali_6868 (CC0)
+足音: "Footsteps on different surfaces" — congusbongus (OpenGameArt, CC BY 3.0)
+  録音: swuing, ceberation, EminYILDIRIM, Eelke (Freesound, CC BY 3.0)
+その他の音は自作・合成
+
+# フォント (SIL Open Font License)
+Pretendard JP, Gowun Batang, Nanum Pen Script, Shippori Mincho
+ガラスの指文字(Gowun Batang・Shippori Mincho をもとに自作) — SIL Open Font License
+
+# 制作に使ったもの
+Godot Engine (MIT)
+Blender
+
+# AIの使用
+ものがたり・せりふの下書き、一部の3D小物・建物・地形、
+テクスチャ・看板の文字・効果音の一部は、AIによる下書きや
+AIが書いたプログラムで作りました。
+画像生成AIは使っていません。
+すべての結果は自分の目で見て、選び、直しました。
+
+Godot Engine — © 2014-present Godot Engine contributors,
+© 2007-2014 Juan Linietsky, Ariel Manzur. MIT License.
+
+
+
+歩いてくれて、ありがとう。
