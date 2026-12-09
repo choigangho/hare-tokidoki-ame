@@ -1011,6 +1011,30 @@ def _(p):
     p.seg(p.mat("P_strap_cam", "#3a2a1e", rough=0.8), (-0.07, 0, 0.06), (0.07, 0, 0.06), 0.003, n=4)
 
 
+def loft(p, mat, A, B, z0, z1, caps=(True, True), cap_mats=(None, None), tile=0.05):
+    """볼록 다각형 A(z0) → B(z1) 로 이은 몸통(점 수 같음, 반시계). 옆면 UV = (둘레, 높이)/tile, 뚜껑은 평면 투영."""
+    A = np.asarray(A, float); B = np.asarray(B, float); n = len(A)
+    per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[A, A[:1]], axis=0), axis=1))]
+    for i in range(n):
+        j = (i + 1) % n
+        V = [(*A[i], z0), (*A[j], z0), (*B[j], z1), (*B[i], z1)]
+        UV = [(per[i] / tile, 1), (per[i + 1] / tile, 1), (per[i + 1] / tile, 1 - (z1 - z0) / tile), (per[i] / tile, 1 - (z1 - z0) / tile)]
+        p.add(mat, V, [0, 1, 2, 0, 2, 3], UV)
+    for on, P_, z, up, cm in ((caps[0], A, z0, False, cap_mats[0]), (caps[1], B, z1, True, cap_mats[1])):
+        if not on: continue
+        V = [(*q, z) for q in P_]; UV = [(q[0] / tile, q[1] / tile) for q in P_]
+        F = []
+        for k in range(1, n - 1): F += ([0, k, k + 1] if up else [0, k + 1, k])
+        p.add(cm or mat, V, F, UV)
+
+
+def stadium(hw, r, seg=8):
+    """가로 ±hw, 앞뒤 ±r 인 둥근 끝 몸통 단면(반시계)."""
+    pts = [(hw + r * math.cos(a), r * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, seg + 1)]
+    pts += [(-hw + r * math.cos(a), r * math.sin(a)) for a in np.linspace(math.pi / 2, 3 * math.pi / 2, seg + 1)]
+    return pts
+
+
 @prop("club_camera", ["c1_09"], why="옛 사진부 필름 카메라(상표 없는 1980년대식 수동 一眼レフ: 펜타프리즘 혹, 50 mm 렌즈, 감기 레버·셔터 다이얼·되감기 크랭크, "
       "목끈에 「写真部 備品 3」 꼬리표). 1장 방공호 상자에서 나옴. 원점 = 바닥 가운데, 렌즈 = 로컬 -y(언리얼 +Y). 1인칭: 찍는 사람 기준 오른손 = 로컬 -x 끝(셔터·레버 쪽), "
       "왼손은 렌즈 밑을 받침. 손 소켓 자리는 note 참고.", note="1인칭 손 소켓(로컬 m): 오른손 그립 (-0.058, 0.0, 0.035), 왼손 렌즈 받침 (0.0, -0.06, 0.02), 눈(접안) (0.0, 0.03, 0.082)")
@@ -1021,22 +1045,26 @@ def _(p):
     leather = p.mat("P_cam_leather", "#ffffff", rough=0.85, tex=grime(lt, 0.15, 34))
     chrome = p.mat("P_cam_chrome", "#c3c5c7", rough=0.28, metal=0.5); blk = p.mat("P_cam_black", "#151515", rough=0.45, metal=0.2)
     glass = p.mat("P_lens_glass", "#1c2a38", rough=0.04, metal=0.3)
-    # 몸통: 아래 가죽 띠 + 위 크롬 덮개(모서리 깎은 모양은 상자 두 겹으로)
-    p.box(leather, -0.069, 0.069, -0.019, 0.019, 0.006, 0.062, fit=("-y", "+y"))
-    p.box(blk, -0.07, 0.07, -0.02, 0.02, 0.0, 0.006)
-    p.box(chrome, -0.069, 0.069, -0.019, 0.019, 0.062, 0.074)
-    p.box(chrome, -0.071, -0.069, -0.017, 0.017, 0.004, 0.072); p.box(chrome, 0.069, 0.071, -0.017, 0.017, 0.004, 0.072)
-    # 펜타프리즘 혹(사다리꼴 → 상자 셋 쌓기)
-    for k, (w, d, z0, z1) in enumerate(((0.022, 0.017, 0.074, 0.082), (0.018, 0.014, 0.082, 0.089), (0.013, 0.01, 0.089, 0.094))):
-        p.box(chrome if k < 2 else blk, -w, w, -d, d, z0, z1)
-    p.box(blk, -0.01, 0.01, 0.018, 0.024, 0.07, 0.086)                                   # 접안부
-    p.box(p.mat("P_vf_glass", "#2a3440", rough=0.05), -0.007, 0.007, 0.024, 0.0245, 0.073, 0.083)
+    # 몸통: 양 끝이 둥근(stadium) 단면 — 아래 검은 판 / 가죽 띠 / 위 크롬 덮개
+    loft(p, blk, stadium(0.051, 0.0195), stadium(0.051, 0.0195), 0.0, 0.006)
+    loft(p, leather, stadium(0.051, 0.019), stadium(0.051, 0.019), 0.006, 0.062, caps=(False, False), tile=0.06)
+    loft(p, chrome, stadium(0.051, 0.0195), stadium(0.051, 0.0195), 0.062, 0.074)
+    # 펜타프리즘: 앞이 많이 눕고 뒤는 거의 선 사다리꼴 몸통 + 위 납작 판
+    pb = [(-0.023, -0.018), (0.023, -0.018), (0.023, 0.016), (-0.023, 0.016)]
+    pt = [(-0.0125, -0.005), (0.0125, -0.005), (0.0125, 0.013), (-0.0125, 0.013)]
+    loft(p, chrome, pb, pt, 0.074, 0.095)
+    loft(p, blk, [(-0.0125, -0.005), (0.0125, -0.005), (0.0125, 0.013), (-0.0125, 0.013)], [(-0.012, -0.004), (0.012, -0.004), (0.012, 0.012), (-0.012, 0.012)], 0.095, 0.0965)
+    p.box(chrome, -0.009, 0.009, -0.002, 0.01, 0.0965, 0.0985)                             # 핫슈
+    p.box(blk, -0.007, 0.007, -0.001, 0.009, 0.0985, 0.0995)
+    p.box(blk, -0.011, 0.011, 0.014, 0.023, 0.071, 0.088)                                  # 접안부(뒤로 튀어나옴)
+    p.box(p.mat("P_vf_glass", "#2a3440", rough=0.05), -0.007, 0.007, 0.023, 0.0235, 0.074, 0.085)
     # 렌즈(50 mm): 마운트 크롬 고리 → 초점 고무 링 → 조리개 링 → 앞 유리
     with p.at(0.0, -0.019, 0.036, pitch=90):
         p.lathe(chrome, [(0.024, 0.0), (0.024, 0.005)], n=20, cap0=False, cap1=False)
         p.lathe(blk, [(0.026, 0.005), (0.026, 0.014)], n=20, cap0=False, cap1=False)
         p.lathe(p.mat("P_focus_ring", "#222", rough=0.9), [(0.028, 0.014), (0.028, 0.03)], n=24, cap0=True, cap1=False)
-        p.lathe(blk, [(0.027, 0.03), (0.027, 0.042), (0.024, 0.044)], n=20, cap0=False, cap1=True, cap_mat=glass)
+        p.lathe(blk, [(0.027, 0.03), (0.027, 0.043), (0.0235, 0.044), (0.021, 0.04)], n=20, cap0=False, cap1=True, cap_mat=glass)   # 앞 유리는 안으로 들어감
+        p.lathe(chrome, [(0.0272, 0.04), (0.0272, 0.0425)], n=20, cap0=False, cap1=False)
         p.lathe(chrome, [(0.0272, 0.012), (0.0272, 0.013)], n=20, cap0=False, cap1=False)
     # 위 조작부: 찍는 사람 오른쪽 = -x (셔터 다이얼·버튼·감기 레버), 왼쪽 = +x (되감기 크랭크)
     p.cyl(chrome, -0.045, 0.002, 0.074, 0.081, 0.011, n=14)                               # 셔터 속도 다이얼
@@ -1047,22 +1075,23 @@ def _(p):
     p.box(blk, -0.034, -0.026, 0.004, 0.014, 0.0785, 0.0825)
     p.cyl(chrome, 0.048, 0.0, 0.074, 0.084, 0.009, n=14)                                   # 되감기 노브
     p.box(chrome, 0.044, 0.06, -0.002, 0.002, 0.084, 0.086)                                # 크랭크
-    p.box(blk, 0.03, 0.04, -0.003, 0.003, 0.074, 0.079)                                    # 핫슈 자리
-    p.box(chrome, -0.01, 0.01, -0.006, 0.006, 0.094, 0.096)
-    p.box(chrome, -0.063, -0.055, -0.0205, -0.019, 0.036, 0.052)                           # 셀프타이머 레버(앞)
+    p.box(chrome, -0.047, -0.039, -0.0215, -0.019, 0.04, 0.054)                           # 셀프타이머 레버(앞)
     p.box(p.mat("P_cam_window", "#3a4048", rough=0.1), 0.012, 0.018, -0.0205, -0.019, 0.066, 0.07)  # 노출계 창(장식)
-    p.box(blk, 0.065, 0.07, 0.008, 0.019, 0.02, 0.05)                                      # 뒤판 걸쇠
-    # 끈 고리 + 목끈(어깨 쪽으로 늘어짐) + 꼬리표
+    # 끈 고리 + 목끈: 양 고리에서 뒤(찍는 사람 쪽)로 휘어 나가는 두 끝(목에 걸린 나머지는 화면 밖) + 꼬리표
     strap = p.mat("P_strap_cam", "#2e2a26", rough=0.85)
     for sx in (-1, 1):
-        p.cyl(chrome, sx * 0.0715, 0.0, 0.058, 0.064, 0.003, n=6)
-        pts = [(sx * 0.074, 0.0, 0.061), (sx * 0.08, 0.012, 0.045), (sx * 0.075, 0.035, 0.03), (sx * 0.05, 0.06, 0.026)]
-        for a_, b_ in zip(pts, pts[1:]): p.seg(strap, a_, b_, 0.004, n=5)
-    p.seg(strap, (-0.05, 0.06, 0.026), (0.05, 0.06, 0.026), 0.004, n=5)
+        p.seg(chrome, (sx * 0.068, 0.0, 0.061), (sx * 0.0725, 0.0, 0.061), 0.003, n=6)
+        ctrl = np.array([(sx * 0.0725, 0.0, 0.061), (sx * 0.082, 0.004, 0.05), (sx * 0.082, 0.03, 0.02), (sx * 0.07, 0.07, 0.0)])
+        prev = None
+        for u in np.linspace(0, 1, 10):                                                    # 3차 베지어로 부드럽게
+            q = ((1 - u) ** 3) * ctrl[0] + 3 * ((1 - u) ** 2) * u * ctrl[1] + 3 * (1 - u) * u * u * ctrl[2] + u ** 3 * ctrl[3]
+            if prev is not None: p.seg(strap, prev, q, 0.0035, n=5, caps=False)
+            prev = q
     tag = sign(128, 96, "#f2eee2", [("写真部 備品", 0.24, "#1a1a1a", 0.35), ("No.3", 0.3, "#1a1a1a", 0.72)], border="#333")
-    p.plate(p.mat("P_cam_tag", "#fff", rough=0.7, tex=grime(tag, 0.3, 35)), 0.062, 0.03, 0.0, 0.028, 0.021, t=0.001,
-            back_mat=p.mat("P_tag_back", "#e8e2d2", rough=0.8))
-    p.seg(p.mat("P_tag_string", "#c8b898", rough=0.9), (0.065, 0.03, 0.021), (0.076, 0.034, 0.033), 0.0008, n=3)
+    with p.at(0.0748, 0.004, 0.0, yaw=90):                                                # 오른쪽(+x) 고리에 매달려 몸통 옆에 붙은 꼬리표
+        p.plate(p.mat("P_cam_tag", "#fff", rough=0.7, tex=grime(tag, 0.3, 35)), 0.0, 0.0, 0.026, 0.028, 0.021, t=0.001,
+                back_mat=p.mat("P_tag_back", "#e8e2d2", rough=0.8))
+    p.seg(p.mat("P_tag_string", "#c8b898", rough=0.9), (0.0725, 0.0, 0.0595), (0.0745, 0.004, 0.047), 0.0008, n=3)
 
 
 @prop("film_new", ["c1_09"], why="포장 안 뜯은 35 mm 필름 한 통(종이 상자 3.6×3.4×6.2 cm, 지어낸 「KIRIBA 400 · 135-36」, 위 접힘 뚜껑 봉인 그대로).")
