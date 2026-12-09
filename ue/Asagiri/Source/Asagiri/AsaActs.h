@@ -22,6 +22,7 @@ class UAsaPace;
  *   {"t":"act","id":"shiori","stop":true}                               동작 풀기
  *   {"t":"companion","id":"shiori","on":true,"side":"right","dist":45,"face_player":false}   옆에 붙어 걷기
  *   {"t":"hands","pose":"umbrella","sec":0,"sleeve":"coat"}             1인칭 손
+ *   {"t":"hands","act":"key_turn","wait":true}                          한 번 하는 손동작(자세는 그대로)
  *   {"t":"body","do":"sit","at":[x,y,z],"face":[x,y,z],"eye":78}        앉기(stand·slip·nod·cap·stop_near·free·posture)
  *   {"t":"door","tag":"kiri_back","open":true,"locked":false}           문
  *   {"t":"body","do":"pace_echo","hold":4,"fade":3}                    2036 같은 길 걸음 묶음을 지금 바로(보통은 자리로 저절로)
@@ -30,6 +31,9 @@ namespace AsaActs
 {
 	bool HandleStep(UWorld* W, const TSharedPtr<FJsonObject>& Step, float StepT, float Dt, bool& bDone);
 	void OnChapter(UWorld* W, int32 Era);
+	/** 카메라 부품(UI 스레드 AsaFilm)이 매 프레임 부름. A = 눈에 댄 정도 0~1.
+	 *  몸: 걸음 느려짐(최고 110)·뛰기 없음·흔들림 반. 손: 내 손은 비킴, 2036 우산은 어깨에. */
+	void OnCameraRaise(UWorld* W, float A);
 
 	AAsaFigure* FindFigure(UWorld* W, const FString& Id);
 	UAsaActing* Acting(AAsaFigure* F);
