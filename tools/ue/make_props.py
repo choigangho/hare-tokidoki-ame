@@ -1084,7 +1084,16 @@ def denchu(p, kind):
     ins = p.mat("P_insulator", "#e8e6dc", rough=0.3)
     for x in (-0.8, 0.0, 0.8):
         with p.at(x, 0, 9.4): p.lathe(ins, [(0.03, 0.0), (0.05, 0.04), (0.035, 0.08), (0.045, 0.11), (0.02, 0.14)], n=8)
-    p.box(st, 0.1, 0.3, -0.04, 0.04, 6.45, 6.55)                                          # 통신선 걸이
+    # 높이는 NTT東日本 「電柱の見分け方」: 전력 7 m 이상, CATV 6 m 안팎, 전화·광 5 m 안팎
+    blk = p.mat("P_pole_black", "#26282a", rough=0.6)
+    p.box(st, -0.05, 0.05, -0.42, 0.42, 7.55, 7.63)                                       # 저압선(低圧) 랙: 腕金 아래, 줄 방향(로컬 y)으로
+    for y in (-0.3, 0.3):
+        with p.at(-0.16, y, 7.63): p.lathe(ins, [(0.025, 0.0), (0.035, 0.03), (0.02, 0.07)], n=6)
+    p.box(st, 0.1, 0.3, -0.04, 0.04, 5.95, 6.05)                                          # CATV 걸이(6 m)
+    p.box(st, 0.1, 0.3, -0.04, 0.04, 4.95, 5.05)                                          # 통신(전화·광) 걸이(5 m)
+    p.box(blk, -0.02, 0.02, -0.21, -0.17, 4.6, 5.0)                                       # 통신 케이블 내림 덮개 조각
+    t2 = sign(128, 200, "#f4f4f0", [("あさぎり", 0.15, "#1a1a1a", 0.22, 0.5, False), ("通信", 0.22, "#1a1a1a", 0.52), ("7", 0.2, "#1a1a1a", 0.8)], border="#333")
+    p.box(p.mat("P_pole_plate2", "#fff", rough=0.5, tex=t2), -0.06, 0.06, -0.2, -0.186, 2.3, 2.5, fit=("-y",))  # 위 = 통신사 札, 아래 = 소유자(관동식)
     if kind == "trans":
         gray = p.mat("P_transformer", "#8f9598", rough=0.5, metal=0.3)
         p.box(st, -0.05, 0.05, 0.12, 0.75, 7.0, 7.08)
@@ -1106,6 +1115,65 @@ def _(p): denchu(p, "trans")
 
 @prop("denchu_lamp", ["street"], why="전봇대 + 가로등 팔(로컬 +x 쪽으로 1 m, 아래 발광).")
 def _(p): denchu(p, "lamp")
+
+
+def guy(p, D):
+    """支線: 전봇대 9.0 m(전력 쪽 支線 = 약 10 m 높이 기준)에서 로컬 -y 로 D m 떨어진 땅에. 玉碍子 2.5 m 이상, 아래 2 m 는 노란 支線ガード."""
+    st = p.mat("P_guy_steel", "#5d6166", rough=0.5, metal=0.4)
+    A = np.array([0, -0.15, 9.0]); G = np.array([0, -D, 0.0]); u = (A - G) / np.linalg.norm(A - G)
+    p.lathe(st, [(0.2, 8.9), (0.2, 9.1)], n=12, cap0=True, cap1=True)                    # 支線バンド
+    gi = G + u * (3.2 / u[2])                                                              # 玉碍子 높이 3.2 m
+    p.seg(st, A, gi + u * 0.09, 0.008, n=4, caps=False); p.seg(st, gi - u * 0.09, G - u * 0.1, 0.008, n=4, caps=False)
+    with p.at(*gi): p.lathe(p.mat("P_guy_insulator", "#d9d5c8", rough=0.3), [(0.0, -0.09), (0.07, -0.05), (0.075, 0.0), (0.07, 0.05), (0.0, 0.09)], n=8)
+    p.seg(p.mat("P_guy_guard", "#f0c419", rough=0.55), G + u * 0.05, G + u * (2.0 / u[2]), 0.045, n=8)   # 支線ガード(노랑)
+    p.seg(p.mat("P_guy_guard_b", "#1e1e1e", rough=0.6), G + u * (1.75 / u[2]), G + u * (1.9 / u[2]), 0.047, n=8)
+    p.seg(st, G - u * 0.6, G + u * 0.12, 0.016, n=6)                                       # 支線棒(땅속까지)
+    p.box(p.mat("P_guy_base", "#8d8a82", rough=0.9), -0.15, 0.15, -D - 0.15, -D + 0.15, -0.3, 0.02)
+
+
+@prop("pole_guy", ["street"], why="支線(전봇대 9 m → 땅 4 m 앞, 玉碍子·노란 支線ガード). 원점 = 전봇대 밑, 로컬 -y = 줄이 당기는 반대쪽. 끝·꺾인 전봇대에만.")
+def _(p): guy(p, 4.0)
+
+
+@prop("pole_guy_short", ["street"], why="좁은 골목용 짧은 支線(땅 2.6 m 앞). 원점 = 전봇대 밑.")
+def _(p): guy(p, 2.6)
+
+
+@prop("pole_strut", ["street"], why="支柱(支線 땅이 없을 때 줄 쪽에서 미는 콘크리트 기둥, 7 m 에 맞댐). 원점 = 전봇대 밑, 로컬 -y = 기둥 발.")
+def _(p):
+    con = p.mat("P_pole_concrete", "#a9a79f", rough=0.85)
+    F = np.array([0, -2.0, -0.4]); A = np.array([0, -0.2, 7.0])
+    p.seg(con, F, A, 0.11, n=10)
+    p.lathe(p.mat("P_guy_steel", "#5d6166", rough=0.5, metal=0.4), [(0.2, 6.9), (0.2, 7.1)], n=12, cap0=True, cap1=True)
+    u = (A - F) / np.linalg.norm(A - F)
+    p.seg(p.mat("P_guy_guard", "#f0c419", rough=0.55), F + u * (0.4 / u[2]), F + u * (2.0 / u[2]), 0.125, n=10)
+
+
+@prop("pole_switch", ["street"], why="柱上開閉器(회색 상자 + 조작 손잡이 줄, 8.2 m). 원점 = 전봇대 밑, 로컬 -x(집 쪽)에 붙음. 줄기 길 몇 개 전봇대에만.")
+def _(p):
+    g = p.mat("P_switch_gray", "#9ea3a6", rough=0.45, metal=0.3); st = p.mat("P_pole_steel", "#7d8186", rough=0.5, metal=0.3)
+    p.box(st, -0.3, -0.12, -0.05, 0.05, 8.45, 8.52)
+    p.box(st, -0.3, -0.12, -0.05, 0.05, 8.05, 8.12)
+    p.box(g, -0.62, -0.3, -0.24, 0.24, 7.95, 8.5)
+    ins = p.mat("P_insulator", "#e8e6dc", rough=0.3)
+    for y in (-0.15, 0.0, 0.15):
+        with p.at(-0.46, y, 8.5): p.lathe(ins, [(0.03, 0.0), (0.04, 0.05), (0.02, 0.12)], n=6)
+    p.box(p.mat("P_switch_red", "#b02a20", rough=0.5), -0.64, -0.62, -0.06, 0.06, 8.1, 8.22)   # 入/切 표시 창
+    p.seg(st, (-0.62, 0.18, 8.0), (-0.22, 0.2, 2.6), 0.006, n=4)                         # 조작 줄(아래 고리까지)
+    p.box(st, -0.24, -0.19, 0.17, 0.23, 2.5, 2.62)
+
+
+@prop("pole_telecom", ["street"], why="통신 설비: 端子函(4.3 m, 집으로 가는 통신 인입선이 여기서) + 광 クロージャ(5 m 케이블에 매단 검은 통). 원점 = 전봇대 밑.")
+def _(p):
+    bx = p.mat("P_term_box", "#c9c6bb", rough=0.6); blk = p.mat("P_closure", "#2b2d2f", rough=0.55)
+    st = p.mat("P_pole_steel", "#7d8186", rough=0.5, metal=0.3)
+    p.lathe(st, [(0.2, 4.55), (0.2, 4.6)], n=12, cap0=True, cap1=True)
+    p.box(bx, -0.42, -0.2, -0.14, 0.14, 4.15, 4.55); p.box(st, -0.43, -0.42, -0.1, 0.1, 4.2, 4.5)
+    for k in range(4): p.seg(blk, (-0.31 + 0.03 * k, 0.0, 4.15), (-0.31 + 0.03 * k, 0.05 * k - 0.07, 3.95), 0.006, n=4, caps=False)
+    p.seg(blk, (-0.22, -0.18, 4.55), (-0.17, -0.19, 4.98), 0.012, n=4)
+    with p.at(0.25, 0.65, 4.84, pitch=90):                                                  # 줄 방향(로컬 y)으로 누운 통
+        p.lathe(blk, [(0.0, -0.38), (0.09, -0.36), (0.095, -0.3), (0.095, 0.3), (0.09, 0.36), (0.0, 0.38)], n=10)
+    p.seg(st, (0.25, 0.4, 4.93), (0.25, 0.4, 5.0), 0.006, n=4); p.seg(st, (0.25, 0.9, 4.93), (0.25, 0.9, 5.0), 0.006, n=4)
 
 
 @prop("curve_mirror", ["street"], why="커브미러(주황 기둥 2.8 m + 둥근 거울 Ø0.8). 거울 면이 앞(-y).")
@@ -1180,6 +1248,11 @@ def _(p):
     d.text((128, 82), "止まれ", font=font(46), fill="#ffffff", anchor="mm")
     p.plate(p.mat("P_tomare", "#fff", rough=0.4, tex=grime(im, 0.08, 10), mask=True), 0, 0, 1.85, 0.8, 0.8)
     p.plate(p.mat("P_tomare_back", "#b8bcbf", metal=0.2, rough=0.5), 0, 0.012, 2.3, 0.2, 0.3)
+
+
+def _face_of(th):
+    """전봇대 th(로컬 +x 가 보는 설계 각) → place() 에 줄 앞면 방향(로컬 -y)."""
+    return (math.sin(math.radians(th)), -math.cos(math.radians(th)))
 
 
 def chord_ok(a, b, pts, w):
@@ -1285,9 +1358,55 @@ def street_placements():
         dp = np.array(ap["door"], float)
         if not inside_play(dp[:2]) or not pole_rec: continue
         j = min(range(len(pole_rec)), key=lambda k: np.linalg.norm(pole_rec[k]["xyz"][:2] - dp[:2]))
-        if np.linalg.norm(pole_rec[j]["xyz"][:2] - dp[:2]) <= 25 and wire_clear(pole_rec[j]["xyz"] + [0, 0, 7.2], dp + [0, 0, 3.0], 0.25):
+        if np.linalg.norm(pole_rec[j]["xyz"][:2] - dp[:2]) <= 25 and wire_clear(pole_rec[j]["xyz"] + [0, 0, 7.6], dp + [0, 0, 3.0], 0.25):
             drops.append((j, dp + np.array([0, 0, 3.0])))
     globals()["STREET_NET"] = (pole_rec, links, drops)
+    # 전봇대 부품: 줄이 한쪽으로 당기는 전봇대(끝 引留柱 · 30° 넘게 꺾인 角度柱)는 반대쪽 땅에 支線, 땅이 없으면 줄 쪽에 支柱
+    all_paths = [(np.array(q["pts"], float)[:, :2], q.get("w", 1.0)) for q in WORLD["paths"] if len(q["pts"]) > 1]
+
+    def on_road(xy):
+        for P_, w in all_paths:
+            a_, b_ = P_[:-1], P_[1:]; ab = b_ - a_; L2 = np.maximum((ab ** 2).sum(1), 1e-9)
+            tt = np.clip(((xy - a_) * ab).sum(1) / L2, 0, 1); dmin = np.min(np.linalg.norm(a_ + ab * tt[:, None] - xy, axis=1))
+            if dmin < w / 2 + 0.15: return True
+        return False
+
+    def ground_ok(xy):
+        return clearance(xy) > 0.2 and inside_play(xy) and not on_road(xy) and abs(xy[1] - river_y(xy[0])) > 2.0
+
+    pull = [np.zeros(2) for _ in pole_rec]; deg_ = [0] * len(pole_rec)
+    for i, j, _k in links:
+        d_ = pole_rec[j]["xyz"][:2] - pole_rec[i]["xyz"][:2]; d_ = d_ / max(np.linalg.norm(d_), 1e-9)
+        pull[i] += d_; pull[j] -= d_; deg_[i] += 1; deg_[j] += 1
+    ndrop = [0] * len(pole_rec)
+    for j, _h in drops: ndrop[j] += 1
+    nguy = nstrut = 0
+    for k, r_ in enumerate(pole_rec):
+        m = np.linalg.norm(pull[k])
+        if m < 2 * math.sin(math.radians(15)) - 1e-6: continue                           # 거의 곧게 지나는 전봇대는 자립
+        u = -pull[k] / m; base = r_["xyz"]; done = False
+        for name, D in (("pole_guy", 4.0), ("pole_guy_short", 2.6)):
+            for rot in (0, 15, -15, 30, -30):                                                 # 실제로도 땅 사정에 따라 조금 비틀어 잡음
+                c_, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot)); v = np.array([c_ * u[0] - s_ * u[1], s_ * u[0] + c_ * u[1]])
+                if all(ground_ok(base[:2] + v * f_) for f_ in (D, D * 0.6)):
+                    out.append(place(name, "street", base, v, "%s 전봇대 支線(%s)" % (r_["lane"], "引留" if deg_[k] == 1 else "角度"))); nguy += 1; done = True; break
+            if done: break
+        if not done:
+            v = -u
+            if ground_ok(base[:2] + v * 2.0):
+                out.append(place("pole_strut", "street", base, v, "%s 전봇대 支柱(支線 땅 없음)" % r_["lane"])); nstrut += 1
+    # 柱上開閉器: 줄기(main) 4개 넘게 이어진 길의 2번째마다 하나 정도 / 통신 端子函·クロージャ: 인입선 둘 이상 받는 전봇대
+    nsw = 0
+    for lane_id, ids in sorted(by_lane.items()):
+        idl = [i for i, r_ in enumerate(pole_rec) if r_["lane"] == lane_id]
+        for n_, i in enumerate(idl):
+            if len(idl) >= 3 and n_ % 3 == 1 and deg_[i] >= 2:
+                out.append(place("pole_switch", "street", pole_rec[i]["xyz"], _face_of(pole_rec[i]["th"]), lane_id + " 柱上開閉器")); nsw += 1
+    ntel = 0
+    for i, r_ in enumerate(pole_rec):
+        if ndrop[i] >= 2:
+            out.append(place("pole_telecom", "street", r_["xyz"], _face_of(r_["th"]), r_["lane"] + " 통신 端子函·クロージャ")); ntel += 1
+    print("pole parts: guy %d strut %d switch %d telecom %d" % (nguy, nstrut, nsw, ntel))
     kept = None
     # 커브미러(大阪市 등 설치 기준: 담·집으로 시야가 막힌 교차로·T자로·급커브, 隅切り 로 보이면 안 둠)
     mirrors = []
@@ -1371,6 +1490,7 @@ def street_wires(net):
     pole_rec, links, drops = net
     p = Prop("SM_P_street_wires")
     hv = p.mat("P_wire_hv", "#2a2a2a", rough=0.6); tel = p.mat("P_wire_tel", "#151515", rough=0.7); svc = p.mat("P_wire_svc", "#202020", rough=0.7)
+    lv = p.mat("P_wire_lv", "#1c1c1c", rough=0.7)
 
     def at_pole(r_, lx, lz):
         t = math.radians(r_["th"]); return r_["xyz"] + np.array([lx * math.cos(t), lx * math.sin(t), lz])
@@ -1383,11 +1503,15 @@ def street_wires(net):
             prev = q
     for i, j, kind in links:
         a, b = pole_rec[i], pole_rec[j]
-        wires = ((-0.8, 9.52, hv, 0.009, 0.35), (0.0, 9.52, hv, 0.009, 0.35), (0.8, 9.52, hv, 0.009, 0.35), (0.2, 6.5, tel, 0.02, 0.5))
-        if kind == "branch": wires = wires[:2] + wires[3:]                       # 분기는 고압 둘 + 통신
-        for (lx, lz, mat, r, sag) in wires: span(at_pole(a, lx, lz), at_pole(b, lx, lz), mat, r, sag)
+        hvw = [(-0.8, 9.52, 0.0), (0.0, 9.52, 0.0), (0.8, 9.52, 0.0)]
+        if kind == "branch": hvw = hvw[:2]                                        # 분기는 고압 둘
+        for lx, lz, ly in hvw: span(at_pole(a, lx, lz), at_pole(b, lx, lz), hv, 0.009, 0.35)
+        span(at_pole(a, -0.16, 7.66), at_pole(b, -0.16, 7.66), lv, 0.014, 0.45)     # 저압(低圧, 집으로 가는 줄)
+        span(at_pole(a, 0.25, 6.0), at_pole(b, 0.25, 6.0), tel, 0.012, 0.5)       # CATV
+        span(at_pole(a, 0.25, 5.0), at_pole(b, 0.25, 5.0), tel, 0.022, 0.55)      # 전화·광(가장 굵음, 가장 아래)
     for j, house in drops:
-        span(at_pole(pole_rec[j], 0.0, 7.2), house, svc, 0.006, 0.25, n=6)
+        span(at_pole(pole_rec[j], -0.16, 7.6), house, svc, 0.006, 0.25, n=6)          # 전력 인입선(저압에서)
+        span(at_pole(pole_rec[j], -0.2, 4.45), house + np.array([0.25, 0, -0.4]), tel, 0.004, 0.2, n=5)  # 통신 인입선(단자함에서)
     return p
 
 
