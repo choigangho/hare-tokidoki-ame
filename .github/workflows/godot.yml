@@ -51,6 +51,11 @@ jobs:
           godot --headless --path . --script res://game10/tools/check_scripts.gd 2>&1 | tee check.log
           ! grep -E "SCRIPT ERROR|Parse Error" check.log
 
+      - name: 장면 소품 켜고 끄기 검사(장·단계마다)
+        run: |
+          godot --headless --path . --script res://game10/tools/check_props.gd -- --list 2>&1 | tee props.log | grep -v "^ERROR\|^   at" | tail -100
+          ! grep -E "^FAIL|SCRIPT ERROR|Parse Error|check_props: FAILED" props.log
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
