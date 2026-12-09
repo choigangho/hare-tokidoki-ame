@@ -1,0 +1,10 @@
+{
+ "note": "UE cm. UV = ((X - X0) / Size, (Y - Y0) / Size). Occ = Z0 + tex * ZRange. \ud589 = +Y(\ub0a8).",
+ "X0": 5880.0,
+ "Y0": -25025.0,
+ "Size": 25600.0,
+ "Z0": -100.0,
+ "ZRange": 5700.0,
+ "cell_cm": 25.0,
+ "px": 1024
+}
