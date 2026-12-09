@@ -1,0 +1,84 @@
+# 특별 건물 실내 v10 (엔진 상관없음)
+
+회색 상자였던 특별 건물 16채를 **속이 빈 건물**(벽 두께·문 구멍·창·층 바닥·계단)로 바꾸고,
+실내만 따로 `SM_Interiors.glb` 로 뽑는다. 유니티·언리얼 어디든 glb 그대로 넣으면 된다.
+
+## 1. 다시 만들기(저장소 루트)
+
+```sh
+python3 tools/ue/interiors_spec.py                 # 방·칸막이·붙박이 표 → tools/ue/interiors_v10.json (JSON 은 손으로 고치지 말 것)
+python3 tools/ue/make_meshes.py docs/design/v10/world_v10.json <출력 폴더>
+#   → SM_Buildings.glb(겉 = 구멍 난 벽) + SM_Interiors.glb(실내) + interiors_out.json, 땅·길도 실내 자리를 비움
+python3 tools/plan10/walk.py                       # 걷기 검사(실내 길 포함)
+python3 tools/ue/draw_interiors.py                 # 층별 평면 단면 시트
+```
+
+결정적(같은 입력 → 같은 출력). 코드: `tools/ue/interior_geo.py`(만드는 쪽), `interiors_spec.py`(건물별 표).
+
+## 2. 좌표·축
+
+- 설계 m: x 동, y 북, z 위. glb 축은 glTF 표준(Y 위) — gx = x, gy = z, gz = −y.
+- 유니티는 glTF 를 오른손→왼손으로 바꿀 때 x 를 뒤집는 임포터가 많다. 마을 다른 glb(SM_Terrain 등)와 **같은 임포터·같은 설정**으로 넣으면 서로 맞는다.
+
+## 3. 무엇이 들어 있나
+
+| 건물 | 방 | 비고 |
+|---|---|---|
+| T7 霧屋 | 2 | 반지하 중고 카메라·커피, 뒷문 = 暗渠 |
+| T8 喫茶 夕凪 | 2 | 광장 1F → 안 계단 → 横丁 2F 뒷문 |
+| T9 시오리 집(임시) | 4 | 土間 뚜껑문 = 지하 계단 |
+| T1 朝霧湯 | 4 | 番台·욕실·뒤 복도·釜場 |
+| T10 甘味処 | 3 | 2F 座敷, 2F 계단은 서쪽으로 비켜 굴과 안 겹침 |
+| T11 下宿 | 6 | 物置 뚜껑문 → 학교 보일러실 |
+| T2 아파트 | 2 | 공용 계단(관통) |
+| T3 旅館 | 4 | 3층, 3F 잠김 |
+| T4 古書·珈琲 | 2 | |
+| H_PHOTO 사진관 | 3 | 가게·촬영실·2F 住居 |
+| STATION 역 | 3 | 계단홀·자유통로·역무실(잠김) |
+| 학교 特別棟·本館·管理棟·体育館·部室棟 | 70 | 계단 코어, 연결 다리 ①②③, 지하 보일러실 |
+| 방공호(땅속) | 1 | 3×5 m, 철문 = 남쪽 벽 |
+
+합계 방 106·칸막이 144, 실내 약 4.3만 삼각형(4.7 MB). 잠긴 방은 닫힌 문 판만 있다.
+
+## 4. interiors_out.json (엔진에서 읽을 것)
+
+- `rooms[]`: `bld, name, lv, z(바닥), rect[x0,y0,x1,y1], floor(재질 칸), quixel(검색어), light[r,g,b,루멘 정도], note`
+  - `props` + `frame{center, theta, size}` = **소품 기준틀**. `assets/props_v10/props_v10.json` 의 `rooms`(jigaku 9×7.5, junbi 3.6×4.5, bunker 3×5)와 같은 뜻:
+    원점 = 바닥 가운데, +y = 창 쪽, theta = 도. 소품을 이 틀에 놓으면 방에 딱 맞음.
+    - 地学室: 가운데 (208.5, 59.05, 15.8), theta 0
+    - 準備室(暗室): (201.6, 56.45, 15.8), theta 90, 지학실 서쪽 벽 문으로만 들어감, 벽 검정
+    - 防空壕: (111.5, 148.7, 17.4), theta 0, 굴(SB_kura) 옆벽 철문
+- `paths[]`: 실내 걷기 길(검사·길찾기용).
+- `hatches[]`: 지하 계단 위 **뚜껑문**(T9·T10·T11·학교). glb 에서는 닫힌 판(`I_hatch`) → 엔진에서 여닫는 물체로 바꿈.
+- `stats{}`: 건물별 층 높이·지붕·계단 수·벽 두께.
+
+## 5. 재질 칸(glb 재질 이름) → 퀵셀(Megascans) 후보
+
+| 칸 | 후보 |
+|---|---|
+| I_floor_wood / I_stair_wood | wooden floor, old wood planks |
+| I_floor_school | linoleum / vinyl tile(Pタイル, 회녹색) |
+| I_floor_tatami | tatami(없으면 straw mat + 초록 띠) |
+| I_floor_tile / I_wall_tile / I_bath | small square ceramic tiles, blue mosaic(욕조) |
+| I_floor_conc / I_wall_conc / I_stair_conc | concrete floor / wall / stairs |
+| I_floor_terrazzo / I_stair_school | terrazzo |
+| I_wall_plaster / I_wall_school | plaster, painted plaster(크림색) |
+| I_wall_wood | wooden wall panels(板壁) |
+| I_wall_dark / I_floor_dark | 단색 검정 무광(암실) |
+| I_ceil | ceiling tiles, gypsum board |
+| I_door / I_door_frame / I_hatch | 소품(문 모델)으로 교체 |
+| I_shelf / I_counter / I_locker / I_boiler / I_stage / I_fixture | 블록아웃 상자 → 퀵셀 모델·소품으로 교체 |
+| I_rail / I_reveal / I_sill / I_slab_edge / I_glass | 칠한 쇠, 벽 두께 면, 창턱, 바닥 판 끝, 유리 |
+
+재질 이름만 맞추면 엔진 쪽 표 하나로 바꿔 끼울 수 있다. 바깥 면은 원래 건물 재질(B_*)을 그대로 쓴다.
+
+## 6. 가볍게(8 GB 맥)
+
+- 실내 전체가 4.3만 삼각형. 방마다 따로 켜고 끌 필요는 아직 없지만, 엔진에서 **건물 단위로 나눠 거리 따라 끄기**(오클루전·LOD)를 권함.
+- 실내 빛은 `light` 값(방 하나에 하나)만. 그림자 끄는 걸 기본으로.
+
+## 7. 남은 것
+
+- 걷기 검사 문제 68 → 32. 남은 건 대부분 실내 밖(골목 비공식 길, SC_ust, SB_kura 끝, SD_window).
+- 알고 둔 것: `SCH:特2F-本1F` 길 시작점이 美術室 안 / 역 계단 띠가 서쪽 벽에 살짝 겹침.
+- 미리보기: `/mnt/project-files/interiors/interiors_preview.jpg`(실내 빛 없이 찍어 천장이 어두움).
