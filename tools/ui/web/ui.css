@@ -2,7 +2,7 @@
 body { width: 1920px; height: 1080px; position: relative; background: #111 center/cover no-repeat; }
 .layer { position: absolute; inset: 0; }
 .dim { background: rgba(18, 22, 26, .55); }
-.blurdim { backdrop-filter: blur(14px) saturate(.6); background: rgba(20, 24, 28, .45); }
+.blurdim { backdrop-filter: blur(6px) saturate(.75); background: rgba(20, 24, 28, .3); }   /* 배경이 더 보이게(2026-12-09) */
 .sans { font-family: var(--sans); }
 .muted { opacity: .62; }
 .track { letter-spacing: .28em; }

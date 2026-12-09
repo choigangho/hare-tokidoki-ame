@@ -299,7 +299,7 @@ void SAsaPause::Construct(const FArguments& Args)
 	[
 		SNew(SOverlay)
 		// 화면 어둡게(흐림·채도 빼기는 포스트 프로세스 쪽: UI_v10.md 3-2)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.35f)) ]
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.18f)) ]   // 배경이 더 보이게(2026-12-09)
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(70, 0, 0, 0)
 		[ SNew(SImage).Image(AsaUI::Image(TEXT("pause_page.png"), FVector2D(780, 1080))) ]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(166, 112, 0, 0)
@@ -446,7 +446,7 @@ void SAsaSettings::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.4f)) ]
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.08f, 0.095f, 0.11f, 0.2f)) ]
 		// 학교 프린트 같은 갱지(바둑판으로 깖)
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Top).Padding(110, 110, 110, 0)
 		[ SNew(SBox).HeightOverride(770)[ SNew(SImage).Image(PaperTile()) ] ]

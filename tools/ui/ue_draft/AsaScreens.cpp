@@ -142,7 +142,7 @@ void SAsaConfirm::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.05f, 0.06f, 0.07f, 0.45f)) ]
+		+ SOverlay::Slot()[ SNew(SImage).Image(White).ColorAndOpacity(FLinearColor(0.05f, 0.06f, 0.07f, 0.28f)) ]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			// 쪽지: 찢은 공책 한 장(confirm_slip.png 640×360), 1.4° 기울고 위에서 살짝 내려앉음

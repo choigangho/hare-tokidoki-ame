@@ -52,6 +52,8 @@ async function main() {
   const pg = await br.newPage({viewport: {width: 1920, height: 1080}});
   pg.on('console', m => console.log('[page]', m.text())); pg.on('pageerror', e => console.log('[page error]', e.message));
   await pg.goto(`http://127.0.0.1:${port}/view.html`); await pg.waitForFunction('window.ready');
+  // 첫 장은 텍스처 단위가 덜 묶인 채 그려져 색이 틀어짐 → 한 번 버리고 시작
+  if (shots.length) { const s = shots[0]; await pg.evaluate(S => window.draw(S), Object.assign({w: 1600, h: 900}, s, {env: '/repo/' + s.env, parts: partsFor(s.pose || {}), eye: G(s.eye), at: G(s.at)})); }
   for (const s of shots) {
     const S = Object.assign({w: 1600, h: 900}, s, {env: '/repo/' + s.env, parts: partsFor(s.pose || {}), eye: G(s.eye), at: G(s.at)});
     await pg.setViewportSize({width: S.w, height: S.h});

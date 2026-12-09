@@ -8,7 +8,7 @@ in vec3 P; in vec3 N; in vec2 T; uniform mat4 VP, M; out vec3 wp; out vec3 wn; o
 void main(){ vec4 w = M*vec4(P,1.); wp=w.xyz; wn=normalize(mat3(M)*N); uv=T; gl_Position=VP*w; }`;
 const FS = `#version 300 es
 precision highp float; in vec3 wp; in vec3 wn; in vec2 uv; out vec4 o;
-uniform vec4 base; uniform float metal, rough; uniform bool hasTex; uniform sampler2D tex, env; uniform vec3 eye, sunD, sunC, skyC, gndC; uniform float envAmt;
+uniform vec4 base; uniform float metal, rough; uniform bool hasTex, hasN, hasR; uniform float nScale; uniform sampler2D tex, env, ntex, rtex; uniform vec3 eye, sunD, sunC, skyC, gndC; uniform float envAmt;
 vec3 envS(vec3 r, float ro){ // 배경 그림을 위쪽 반구 파노라마처럼(대충) — 거칠수록 흐림 대신 하늘색 섞기
   vec2 e = vec2(atan(r.x, -r.z)/6.2832+.5, clamp(.5-r.y*.55, .02,.98));
   vec3 c = textureLod(env, e, ro*7.).rgb; c = pow(c, vec3(2.2));
@@ -18,7 +18,16 @@ vec3 envS(vec3 r, float ro){ // 배경 그림을 위쪽 반구 파노라마처�
 void main(){
   vec4 b = base; if(hasTex){ vec4 t = texture(tex, uv); b *= vec4(pow(t.rgb, vec3(2.2)), t.a); }
   vec3 n = normalize(wn); vec3 v = normalize(eye-wp); if(dot(n,v)<0.) n=-n;
-  float r = max(rough,.04), a = r*r; vec3 F0 = mix(vec3(.04), b.rgb, metal);
+  if(hasN){ // 노멀 맵: 화면 미분으로 접선 틀(cotangent frame)
+    vec3 dp1 = dFdx(wp), dp2 = dFdy(wp); vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+    vec3 dp2p = cross(dp2, n), dp1p = cross(n, dp1);
+    vec3 Tt = dp2p*du1.x + dp1p*du2.x, Bt = dp2p*du1.y + dp1p*du2.y;
+    float im = inversesqrt(max(dot(Tt,Tt), dot(Bt,Bt)) + 1e-12);
+    vec3 tn = texture(ntex, uv).rgb*2.-1.; tn.xy *= nScale;
+    n = normalize(mat3(Tt*im, -Bt*im, n)*tn);   // glTF 노멀(+Y 위) ↔ v 아래로 자람 → B 뒤집음
+  }
+  float rr = rough; if(hasR) rr *= texture(rtex, uv).g;   // glTF metallicRoughness: G = 거칠기
+  float r = max(rr,.04), a = r*r; vec3 F0 = mix(vec3(.04), b.rgb, metal);
   vec3 h = normalize(sunD+v); float nl = max(dot(n,sunD),0.), nh = max(dot(n,h),0.), nv = max(dot(n,v),.001);
   float d = a*a/(3.1416*pow(nh*nh*(a*a-1.)+1.,2.)); float k=(r+1.)*(r+1.)/8.; float g = nl/(nl*(1.-k)+k)*nv/(nv*(1.-k)+k);
   vec3 F = F0+(1.-F0)*pow(1.-max(dot(h,v),0.),5.);
@@ -60,7 +69,7 @@ async function loadGlb(url){
   const jl = dv.getUint32(12, true); const J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
   const binOff = 20 + jl + 8; const view = i => { const v = J.bufferViews[i]; return new Uint8Array(buf, binOff + (v.byteOffset||0), v.byteLength); };
   const texs = [];
-  for (const im of (J.images||[])) { const b = new Blob([view(im.bufferView)], {type: im.mimeType}); const i = await createImageBitmap(b); texs.push(texFrom(i)); }
+  for (const im of (J.images||[])) { const b = new Blob([view(im.bufferView)], {type: im.mimeType}); const i = await createImageBitmap(b, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'}); texs.push(texFrom(i)); }
   const prims = [];
   for (const pr of J.meshes[0].primitives){
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -68,7 +77,7 @@ async function loadGlb(url){
     at('POSITION', gl.getAttribLocation(PR,'P'), 3); at('NORMAL', gl.getAttribLocation(PR,'N'), 3); at('TEXCOORD_0', gl.getAttribLocation(PR,'T'), 2);
     const ia = J.accessors[pr.indices]; const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, view(ia.bufferView), gl.STATIC_DRAW);
     const m = J.materials[pr.material]; const p = m.pbrMetallicRoughness;
-    prims.push({vao, n: ia.count, base: p.baseColorFactor, metal: p.metallicFactor, rough: p.roughnessFactor, tex: p.baseColorTexture ? texs[J.textures[p.baseColorTexture.index].source] : null, blend: m.alphaMode === 'BLEND'});
+    prims.push({vao, n: ia.count, base: p.baseColorFactor, metal: p.metallicFactor, rough: p.roughnessFactor, tex: p.baseColorTexture ? texs[J.textures[p.baseColorTexture.index].source] : null, ntex: m.normalTexture ? texs[J.textures[m.normalTexture.index].source] : null, nScale: m.normalTexture ? (m.normalTexture.scale ?? 1) : 1, rtex: p.metallicRoughnessTexture ? texs[J.textures[p.metallicRoughnessTexture.index].source] : null, blend: m.alphaMode === 'BLEND'});
   }
   return cache[url] = prims;
 }
@@ -105,7 +114,7 @@ window.draw = async (S) => {
   gl.uniformMatrix4fv(U(PR,'VP'), false, VP); gl.uniform3fv(U(PR,'eye'), S.eye);
   gl.uniform3fv(U(PR,'sunD'), norm(S.sun || [-.4,.8,.5])); gl.uniform3fv(U(PR,'sunC'), S.sunC || [2.4,2.3,2.1]);
   gl.uniform3fv(U(PR,'skyC'), S.sky || [.55,.6,.68]); gl.uniform3fv(U(PR,'gndC'), S.gnd || [.16,.15,.14]); gl.uniform1f(U(PR,'envAmt'), S.envAmt ?? 1.);
-  gl.uniform1i(U(PR,'tex'), 0); gl.uniform1i(U(PR,'env'), 1);
+  gl.uniform1i(U(PR,'tex'), 0); gl.uniform1i(U(PR,'env'), 1); gl.uniform1i(U(PR,'ntex'), 3); gl.uniform1i(U(PR,'rtex'), 4);
   const later = [];
   for (const part of S.parts) {
     const prims = await loadGlb(part.file);
@@ -117,6 +126,8 @@ window.draw = async (S) => {
   gl.disable(gl.BLEND); gl.depthMask(true);
   function dp(p, m){ gl.uniformMatrix4fv(U(PR,'M'), false, new Float32Array(m)); gl.uniform4fv(U(PR,'base'), p.base); gl.uniform1f(U(PR,'metal'), p.metal); gl.uniform1f(U(PR,'rough'), p.rough);
     gl.uniform1i(U(PR,'hasTex'), p.tex ? 1 : 0); gl.activeTexture(gl.TEXTURE0); if (p.tex) gl.bindTexture(gl.TEXTURE_2D, p.tex);
+    gl.uniform1i(U(PR,'hasN'), p.ntex ? 1 : 0); gl.uniform1f(U(PR,'nScale'), p.nScale); gl.activeTexture(gl.TEXTURE3); if (p.ntex) gl.bindTexture(gl.TEXTURE_2D, p.ntex);
+    gl.uniform1i(U(PR,'hasR'), p.rtex ? 1 : 0); gl.activeTexture(gl.TEXTURE4); if (p.rtex) gl.bindTexture(gl.TEXTURE_2D, p.rtex);
     gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); }
   // 톤·그레인
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.useProgram(PT);
