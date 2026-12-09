@@ -449,10 +449,11 @@ def convert(scenes):
                 if last_cut is not None:
                     steps.append({"t": "cut", "at": at(snap(p)) if math.dist(snap(p)[:2], anchors[-1][:2]) > 140 else at(anchors[-1]), "look": at(p), "dark": 0.0, "caption": ""})
                     last_cut = None
-                if typ in ("enter", "any_of_done", "look"):
+                if typ in ("enter", "any_of_done", "look", "interact"):
                     if math.dist(p[:2], anchors[-1][:2]) > 140:         # 멀면 시간 건너뛰기(암전)
                         q = snap(p); steps.append({"t": "cut", "at": at(q), "look": at(p), "dark": 0.0, "caption": ""}); anchors.append(q)
-                    steps.append(goto(p, sc["title"], int(max(float(tr.get("r") or 3), 3.0) * 100 + 80)))
+                    if typ != "interact":                               # 말 걸기는 그 단계가 다가가기까지 맡음(길만 이음)
+                        steps.append(goto(p, sc["title"], int(max(float(tr.get("r") or 3), 3.0) * 100 + 80)))
                     anchors.append(p)
             # 시오리
             sh = sc.get("shiori") or None
@@ -542,7 +543,11 @@ if SC and os.environ.get("STORY_HAND") != "1":
 else:
     chapters = hand_chapters(); print("손으로 쓴 첫 판")
 
-out = {"version": 1, "sky": SKY, "chapters": chapters,
+# 장면 소품(PR 6, /Game/Props, 태그 prop:<이름>) 중 한 해에만 있는 것 → 장의 해(era)가 다르면 감춤
+ERA_PROPS = {"2026": ["wedding_frame_easel", "kakigori_flag", "yatai_stall", "busstop_shelter", "busstop_sign_kawa", "umbrella_vinyl_closed"],
+             "2036": ["board_window_inner", "board_kaitai", "board_plain", "notice_kaitai", "storage_shed", "paper_tenant",
+                      "fence_mesh_kasen", "padlock_new", "umbrella_stand_lost", "reception_table", "banner_school", "paper_urimono", "paper_kyugyo"]}
+out = {"version": 1, "sky": SKY, "chapters": chapters, "era_props": ERA_PROPS,
        "figures": {"shiori": {"h": 158, "skirt": [0.13, 0.16, 0.3], "top": [0.92, 0.92, 0.9], "vest": [0.12, 0.14, 0.26], "hair": [0.06, 0.05, 0.05]},
                    "soma": {"h": 172, "skirt": [0.2, 0.2, 0.22], "top": [0.35, 0.42, 0.36], "vest": [0.35, 0.42, 0.36], "hair": [0.08, 0.07, 0.06]},
                    "takano": {"h": 168, "skirt": [0.3, 0.28, 0.25], "top": [0.6, 0.58, 0.52], "vest": [0.45, 0.42, 0.38], "hair": [0.6, 0.6, 0.58]}}}
