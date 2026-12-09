@@ -68,10 +68,14 @@ godot --path . -- --chapter=1 --quality=1 --uncap \
   넣을 때: 에셋 라이브러리 "GodotSteam GDExtension 4.4+" → `addons/godotsteam`, app_id 적기, 스팀웍스에 업적 이름(`Steam10.ACH`) 등록.
   업적은 장 마침·끝까지·노트 사진 다 찍음. 스팀덱 = 게임패드 입력 + 1280×800 + 화질 0.
 - **저장**(`game10/Save10.gd`): 장이 시작될 때 슬롯 0 자동 저장, 1~3 은 UI 가 `Save10.save(n, Director10.shared)`·`Save10.load_into(n, …)`.
+  장 시작 때 UI 자동 로드 `UiMeta.mark_chapter_seen(id)`·`notify_saved()` 도 부름. 「이어 걷기」 = 감독 `continue_game()`(슬롯 0).
   `user://save_<n>.json` + 스팀 클라우드에 같은 이름. 사진은 `user://photos/`.
 - **번역**(`game10/i18n/strings.csv`, 열 keys·ko·ja·en, `_` 로 시작하는 열은 게임이 무시): `python3 tools/godot10/make_strings.py` 가
-  장면표 대사·안내와 코드의 한글 글을 모아 갱신(번역은 지우지 않음). 키 = `S_` + md5(원문) 앞 8자, 게임은 `U.L(원문)`.
-  화면 글씨 짧은 것 13줄만 ja·en 을 채워 둠, 대사 ~400줄은 번역 대기. 시험: `godot --path . -- --lang=ja`. 언어 설정은 `settings.cfg [game] lang`.
+  장면표와 코드의 글을 모아 갱신(번역은 지우지 않음). 키는 **고정 id**라 원문을 고쳐도 번역이 남음:
+  대사 `STORY_<장면 id>_L<줄>_text`, 그 밖 단계 `STORY_<장면 id>_<종류><순번>_<칸>`(make_story.py 가 단계에 `"k"` 로 붙임),
+  장 `STORY_<장 id>_title/_sub/_date`, 말하는 이 `WHO_<id>`(make_story.py `WHO_IDS`), 코드 `U.T("HUD_…", "한국어")`.
+  원문이 바뀌어 번역을 다시 볼 줄은 `_changed=1`, 안 쓰는 키는 `_unused=1`. UI 글(UI_*)은 `ui_strings.csv`(UI 스레드).
+  화면 글씨 짧은 것 13줄만 ja·en 을 채워 둠, 대사 ~430줄은 번역 대기. 시험: `godot --path . -- --lang=ja`. 언어 설정은 `settings.cfg [game] lang`.
 - **입력 바꾸기**(`Input10.rebind/save_bindings/load_bindings/reset_bindings/label`): `settings.cfg [input]` 에 저장. 설정 화면은 UI 스레드.
 - **에셋 출처·라이선스 표**: `docs/release/CREDITS_v10.md`(이미 있음)에 이어 씀(Fab/퀵셀, Kenney CC0, OGA CC BY 3.0 = 크레딧 필요, Freesound CC0, 글꼴 OFL).
   소리 출처는 `assets/audio/raw_v10/CREDITS.md`.
