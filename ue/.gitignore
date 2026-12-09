@@ -5,5 +5,7 @@ Asagiri/Saved/
 Asagiri/DerivedDataCache/
 Asagiri/Content/*
 !Asagiri/Content/Python/
+!Asagiri/Content/Fonts/
+!Asagiri/Content/UI/
 Asagiri/Import/
 Asagiri/.vscode/
