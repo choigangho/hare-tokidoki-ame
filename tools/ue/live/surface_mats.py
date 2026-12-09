@@ -10,7 +10,7 @@
   ③ 거칠기: 스캔 평균 거칠기를 rough 로(같은 Balance).  ④ 큰 얼룩: 월드 MacroM m 크기 값 잡음으로 밝기 ±MacroAmt(넓은 옹벽·땅의 반복 줄임).
   ⑤ 금속도 0(스캔 쇠붙이 새까매짐 방지 — ue_dress.TUNE 과 같은 이유). AO 는 스캔 R.
 - 칸마다 MI_Surf_<칸> 을 /Game/Asa/Surface 에 만들어 /Game/Blockout 아래 모든 정적 메시의 같은 이름 칸(R_ 앞붙임 포함)에 입힘.
-- 건너뜀: X_*·W_grating(칠한 쇠 = live/paint_metal.py), 젖는 바닥 폴더(live/wet_mats.py 의 WET) — 그 칸은 wet 쪽 재질에 TileM·Target 을 더할 때까지 그대로(문서 4절).
+- 건너뜀: X_*·W_grating(칠한 쇠 = live/paint_metal.py), 젖는 바닥 폴더(live/wet_mats.py 의 WET) — 그 칸은 wet_mats.py 가 같은 계획 값으로 MI_Wet_<칸> 을 입힘(문서 4절 ③).
 - fab 이 없는 칸(문틀·유리·신사 주홍 등)은 가져올 때 만든 단색 재질의 BaseColorFactor·RoughnessFactor 만 계획 색으로(SURF_FLAT=0 이면 안 함).
 """
 import os, re, json, glob, unreal
