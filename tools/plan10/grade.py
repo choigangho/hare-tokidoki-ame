@@ -521,6 +521,8 @@ RAIL_TYPES = {   # 난간 종류(고증): 높이·모양 — make_meshes 가 모
 def rail_type(x, y, path=None, on="path"):
     """자리·길에 맞는 난간 종류(결정적). 같은 25 m 동네 칸은 같은 칠 → 이웃끼리 어울리고 동네마다 다름."""
     P = _PW.get(path) if path else None
+    if P is not None and P["kind"] in ("stair",): return "handrail"                 # 계단엔 가드레일 말고 손잡이 난간
+    if P is not None and P["kind"] in ("plaza", "shop"): return "pipe_cream"        # 광장·상점길 = 보행자 방호책(크림색 파이프), 차도 가드레일 아님
     if P is not None and P["kind"] in ("road",) or (P is not None and P["w"] >= 4.0): return "guardrail"
     if abs(y - geo.RAIL_Y(x)) < 9: return "mesh_fence"
     if abs(y - geo.yc(x)) < 9: return "kawa_rail"
@@ -548,7 +550,8 @@ def _wall_attrs(G, walls):
         hint = "sando" if str(w.get("path", "")).startswith("SANDO") else ("new" if w["src"] == "pad" and w["h"] > 1.8 else "")
         w["kind"] = _era(mid[0], mid[1], hint)
         # 위에 서는 곳: 길이면 파이프 난간(0.6 m↑), 집 단이면 블록 담 한 켜(경계), 흙이면 없음
-        w["cap"] = "fence" if (hk >= 3 and w["h"] >= 0.6) else ("block" if hk == 2 else "none")
+        # (검수 2026-12-09) 길 쪽 난간은 떨어지는 높이 1 m 넘을 때만 — 그 아래(0.6~1 m)는 블록 한 켜(縁石·腰壁)로. 광장·상점길에 난간이 겹겹이 서던 것
+        w["cap"] = "fence" if (hk >= 3 and w["h"] >= 1.0) else ("block" if hk == 2 or (hk >= 3 and w["h"] >= 0.6) else "none")
         if w["cap"] == "fence": w["rail"] = rail_type(mid[0], mid[1], w.get("path"), "path")
         elif w["cap"] == "block" and w["h"] >= 1.5 and not w["cut"]: w["cap"] = "fence"; w["rail"] = rail_type(mid[0], mid[1], None, "pad")   # 높은 단 끝 = 집 울타리
         w["drain_holes"] = int(sum(np.linalg.norm(P[k + 1] - P[k]) for k in range(len(P) - 1)) * w["h"] / 3.0) if w["h"] >= 1.0 else 0
@@ -1050,16 +1053,22 @@ def contacts(G, buildings, inside):
             hs = []; run = []
             for t in np.linspace(0.02, 0.98, m):
                 q = a + d * t
-                g = float(G.sample(*(q + nrm * 0.35), G.Hpre))         # 벽 띠 낮추기 전(벽 몸통 윗면 = 이 높이)
+                g = min(float(G.sample(*(q + nrm * 0.35), G.Hpre)), float(G.bil(*(q + nrm * 0.35))))   # 벽 띠 낮춘 뒤가 더 낮으면 그 높이까지(검수: 뜬 집)
                 hs.append(g - z0)
                 run.append((float(q[0]), float(q[1]), g))
             hs = np.asarray(hs); seg = L / m
             res.append(dict(e=k, lo=R(hs.min()), hi=R(hs.max()), earth=R(float((hs > 0.3).sum()) * seg), skirt=R(float((hs < -0.15).sum()) * seg),
                             buried_to=R(z0 + max(0.0, float(hs.max())))))
-            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 연속 구간
+            # 치마벽: 땅이 바닥보다 0.15 m 넘게 낮은 곳이 한 군데라도 있으면 그 변 전체(일본 집 기초는 둘레가 한 줄로 이어짐 —
+            # 토막으로 끊으면 사이가 떠 보임: 검수 H013). 땅이 높은 자리는 기초가 땅에 묻힘.
+            if any(it[2] < z0 - 0.15 for it in run):
+                ext = [(float(a[0]), float(a[1]), run[0][2])] + run + [(float(bb[0]), float(bb[1]), run[-1][2])]
+                run = [(x, y, min(g, z0 - 0.16)) for x, y, g in ext]
             cur = []
             for it in run + [None]:
                 if it is not None and it[2] < z0 - 0.15: cur.append(it); continue
+                if len(cur) == 1:                                       # 한 점짜리도 0.5 m 띠로
+                    cur = [(cur[0][0] - d[0] / L * 0.25, cur[0][1] - d[1] / L * 0.25, cur[0][2]), (cur[0][0] + d[0] / L * 0.25, cur[0][1] + d[1] / L * 0.25, cur[0][2])]
                 if len(cur) >= 2:
                     hh = z0 - min(p[2] for p in cur); mx, my = cur[len(cur) // 2][:2]
                     fnd.append(dict(bld=b["id"], pts=[[R(p[0]), R(p[1])] for p in cur], top=R(z0), bot=[R(p[2] - 0.15) for p in cur],
@@ -1217,13 +1226,33 @@ def _xseg(p1, p2, q1, q2):
     return (t, u) if 0 <= t <= 1 and 0 <= u <= 1 else None
 
 
-def openings(items, paths, apps, ztop, extra=()):
+def _len2(P):
+    P = np.asarray([p[:2] for p in P], float)
+    return float(np.linalg.norm(np.diff(P, axis=0), axis=1).sum()) if len(P) > 1 else 0.0
+
+
+def _rail_min(walls):
+    """옹벽 위 난간 최소 길이(일본 마감): 1.5 m 안 되는 자투리 난간은 없앰(벽만 남김), 가드레일은 보 한 장 4 m 안 되면 파이프 난간으로."""
+    for w in walls:
+        if w.get("cap") != "fence": continue
+        L = _len2(w["pts"])
+        if L < 1.5: w["cap"] = "none"; w.pop("rail", None)
+        elif w.get("rail") == "guardrail" and L < 4.0: w["rail"] = "pipe_galv"
+    return walls
+
+
+def _seg_box(a, b, lo, hi):
+    """토막 a-b 가 상자(lo, hi)와 대충 겹치나(양 끝 상자의 겹침)."""
+    return not ((max(a[0], b[0]) < lo[0]) or (min(a[0], b[0]) > hi[0]) or (max(a[1], b[1]) < lo[1]) or (min(a[1], b[1]) > hi[1]))
+
+
+def openings(items, paths, apps, ztop, extra=(), cut_kinds=(), mark=None, edge=0.15):
     """벽·난간이 걷는 길(공식·비공식·현관 계단)을 가로막는 곳 = 그 길 폭 + 0.2 m 만큼 잘라 틈(입구)을 냄.
     단 기어오르기·사다리 지름길(climb)과 비공식 石垣·飛び降り 는 벽을 남기고 climb 표시(손잡이 쇠말뚝·발판 자리).
     items: [{pts(2D/3D), ...}], ztop(item, k, u) = 그 자리 벽 윗높이. 돌려줌: (잘린 items, climbs[], 자른 수)."""
     lines = []
     for P in paths:
-        if P["kind"] in NO_CUT_KINDS or P.get("host"): continue
+        if (P["kind"] in NO_CUT_KINDS and P["kind"] not in cut_kinds) or P.get("host"): continue
         climb = P.get("how") in CLIMB_HOW or (P["src"] == "INF" and any(h in ("石垣", "飛び降り") for h in P.get("hows", P.get("how", "").split("·"))))
         lines.append((P["id"], P["pts"], P["w"], climb))
     for a in apps:
@@ -1237,12 +1266,12 @@ def openings(items, paths, apps, ztop, extra=()):
                     c_ = A_ + d_ * tt
                     zs_ = sg["a"][2] + (sg["b"][2] - sg["a"][2]) * tt
                     lines.append(("app_along:" + a["bld"], [[*(c_ - nn * 1.2), zs_], [*(c_ + nn * 1.2), zs_]], 0.6, False))
-    for pid, pts, w in extra:
-        lines.append((pid, pts, w, False))
         g = a.get("garage")
         if g:      # 차고·물치 입구 = 옹벽을 그 폭만큼 뚫음
             c_ = np.asarray(g["c"]); d_ = np.asarray(g["dir"])
             lines.append(("garage:" + a["bld"], [[*(c_ - d_ * 0.8), g["z"]], [*(c_ + d_ * 1.5), g["z"]]], g["w"], False))
+    for pid, pts, w in extra:
+        lines.append((pid, pts, w, False))
     out, climbs, ncut = [], [], 0
     for it in items:
         P = [np.asarray(p[:2], float) for p in it["pts"]]
@@ -1263,6 +1292,34 @@ def openings(items, paths, apps, ztop, extra=()):
                         climbs.append(dict(path=pid, at=[R(q[0]), R(q[1]), R(zp)], h=R(ztop(it, k, r[1]) - zp)))
                     else:
                         cuts.append((s_ - w / 2 - 0.1, s_ + w / 2 + 0.1))
+        # 길 띠 안쪽으로 들어온 벽·난간(가운데 선과 안 만나도: 길과 나란히 띠 안에 들어온 토막, 띠 안에서 끝나는 토막)
+        # = 걷는 높이를 막으면 그만큼 잘라 냄(2026-12-09 검수: 상점길 입구·T2 계단·다리 입구 등)
+        own = str(it.get("path") or it.get("lane") or "")
+        for pid, pts, w, climb in lines:
+            if pid.startswith(("app", "garage", "portal")) or pid == own: continue
+            inf_climb = climb and pid.startswith(("INF", "HID", "ROJI"))
+            if climb and not inf_climb: continue
+            # 비공식 石垣·飛び降り 길: 가로지르는 벽은 남기고(기어오름), 길 띠로 끝이 삐져 들어온 벽 끝 토막만 자름(걷기 검사 2026-12-09)
+            Q = np.asarray([q[:3] for q in pts], float); hw = w / 2
+            if inf_climb:
+                ends = (P[0], P[-1])
+                crossk = {k for k in range(len(P) - 1) for j in range(len(Q) - 1) if _xseg(Q[j, :2], Q[j + 1, :2], P[k], P[k + 1])}
+            lo_, hi_ = Q[:, :2].min(0) - hw - 1, Q[:, :2].max(0) + hw + 1
+            if not any((lo_ <= p_).all() and (p_ <= hi_).all() for p_ in P): 
+                if not any(_seg_box(P[k], P[k + 1], lo_, hi_) for k in range(len(P) - 1)): continue
+            for k in range(len(P) - 1):
+                Lk = arc[k + 1] - arc[k]; n_ = max(1, int(Lk / 0.2))
+                for u in (np.arange(n_) + 0.5) / n_:
+                    c_ = P[k] + (P[k + 1] - P[k]) * u
+                    best = (1e9, 0.0)
+                    for j in range(len(Q) - 1):
+                        d_ = Q[j + 1, :2] - Q[j, :2]; L2 = float(d_ @ d_) or 1e-9
+                        t_ = min(1, max(0, float((c_ - Q[j, :2]) @ d_) / L2)); dd = float(np.linalg.norm(c_ - Q[j, :2] - d_ * t_))
+                        if dd < best[0]: best = (dd, Q[j, 2] + (Q[j + 1, 2] - Q[j, 2]) * t_)
+                    if inf_climb and (k in crossk or min(np.linalg.norm(c_ - e_) for e_ in ends) > 0.8): continue
+                    if best[0] < hw - edge and ztop(it, k, u) > best[1] + 0.25:
+                        s_ = arc[k] + Lk * u
+                        cuts.append((s_ - 0.2, s_ + 0.2))
         if not cuts: out.append(it); continue
         ncut += len(cuts)
         cuts.sort(); keep = []; cur = 0.0
@@ -1270,6 +1327,19 @@ def openings(items, paths, apps, ztop, extra=()):
             if c0 > cur: keep.append((cur, c0))
             cur = max(cur, c1)
         if cur < arc[-1]: keep.append((cur, arc[-1]))
+        if mark:            # 자르지 않고 막는 구간만 mark(조각) 로 바꿈(예: 옹벽 몸은 두고 위 난간만 끊기)
+            merged = []
+            for c0, c1 in sorted(cuts):
+                c0, c1 = max(0.0, c0), min(arc[-1], c1)
+                if merged and c0 <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], c1)
+                else: merged.append([c0, c1])
+            pos = 0.0
+            for c0, c1 in merged:
+                if c0 - pos >= 0.05: out.append(_sub_line(it, arc, pos, c0))
+                if c1 - c0 >= 0.05: out.append(mark(_sub_line(it, arc, c0, c1)))
+                pos = c1
+            if arc[-1] - pos >= 0.05: out.append(_sub_line(it, arc, pos, arc[-1]))
+            continue
         for s0, s1 in keep:
             if s1 - s0 < 0.4: continue
             out.append(_sub_line(it, arc, s0, s1))
@@ -1315,14 +1385,21 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     # 굴 입구 앞을 가로막는 옹벽도 자름(입구 폭 + 0.4 m, 입구 앞뒤 1.5 m)
     portal_lines = [("portal:" + t["path"], [[*(np.asarray(p_["at"]) - np.asarray(p_["dir"]) * 1.5), p_["z"]], [*(np.asarray(p_["at"]) + np.asarray(p_["dir"]) * 3.0), p_["z"]]], t["w"] + 0.4)
                     for t in G.tunnels for p_ in t["portals"]]
-    walls, cl1, n1 = openings(walls, paths, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u, extra=portal_lines)
+    walls, cl1, n1 = openings(walls, paths, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u, extra=portal_lines, cut_kinds=("bridge",))
+    # 옹벽 몸은 길 높이 밑이라 남지만, 그 위 난간(cap=fence)이 길·다리 입구를 막는 곳 → 그 구간만 난간 끊기(끝 기둥 마감은 메시 쪽)
+    def _nocap(it): it = dict(it); it["cap"] = "none"; it.pop("rail", None); it["note"] = "길·다리 입구라 난간 끊음"; return it
+    _cw = [w for w in walls if w.get("cap") == "fence"]; _ow = [w for w in walls if w.get("cap") != "fence"]
+    _cw, _, n1b = openings(_cw, paths, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u + 1.1, cut_kinds=("bridge",), mark=_nocap)
+    walls = _ow + _cw
+    walls = _rail_min(walls)
     G.climbs = cl1; fit["wall_openings"] = n1
     fit["walls_after_openings"] = len(walls)
     G.foundations = contacts(G, buildings, inside)
     fit["tunnel_portals"] = sum(len(t["portals"]) for t in G.tunnels); fit["tunnel_exposed_m"] = R(sum(t["exposed_m"] for t in G.tunnels))
     G.drains, G.outfalls = drains(G, paths, inside, walls)
     G.guards = guards(G.open_info)
-    G.guards, cl2, n2 = openings(G.guards, paths, apps, lambda it, k, u: (it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u) + (1.1 if it["kind"] == "rail" else min(it["h"], 0.8)))
+    G.guards, cl2, n2 = openings(G.guards, paths, apps, lambda it, k, u: (it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u) + (1.1 if it["kind"] == "rail" else min(it["h"], 0.8)), cut_kinds=("bridge",))
+    G.guards = [g for g in G.guards if _len2(g["pts"]) >= 1.5]          # 틈 내고 남은 1.5 m 안 되는 난간 자투리는 지움
     G.climbs += cl2; fit["guard_openings"] = n2; fit["climb_points"] = len(G.climbs)
     fit["guard_m"] = R(sum(math.dist(g["pts"][0][:2], g["pts"][-1][:2]) + 1.0 for g in G.guards))
     fit["drain_m"] = R(sum(d["len"] for d in G.drains)); fit["masu"] = len(G.outfalls)
@@ -1340,6 +1417,9 @@ def height_grid(D):
     kept = [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]
     carve(G, kept)
     relax_natural(G, D, kept)
+    import shrine                                  # 朝霧神社 경내 단 2개 깎기(shrine.py) — 집·길 없는 곳이라 다른 것 안 바뀜
+    shrine.carve(G)
+    G.dissolved |= shrine.walls_inside(D)          # 깎은 단 안에 남은 길 옆 옹벽은 지움
     return G
 
 
@@ -1375,8 +1455,8 @@ def relax_natural(G, D, walls, it=40, keep=1.2):
             t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / (L * L), 0, 1)
             near = np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]) <= keep
             free[sl] &= ~near
-    for b in D["buildings"]:                       # 집 밑 땅도 고정(기초 높이 맞물림)
-        P = np.asarray(b["poly"], float); sl = G.win(P.min(0), P.max(0), S)
+    for b in D["buildings"]:                       # 집 밑 + 둘레 1 m 땅도 고정(기초 치마벽 높이와 맞물림 — 검수 2026-12-09 뜬 집)
+        P = np.asarray(_expand(b["poly"], 1.0), float); sl = G.win(P.min(0), P.max(0), S)
         px, py = G.GX[sl], G.GY[sl]
         if px.size == 0: continue
         m = Path(P).contains_points(np.stack([px.ravel(), py.ravel()], 1)).reshape(px.shape)

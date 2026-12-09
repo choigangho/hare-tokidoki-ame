@@ -21,11 +21,19 @@ for n in NAMES:
     if bs: bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     if n != "SM_Terrain":   # 포워드 렌더링에선 나니트가 안 그려지고 단순화된 대체 메시가 보임 → 집 창 등이 사라짐
         ns = mesh.get_editor_property("nanite_settings"); ns.enabled = False; mesh.set_editor_property("nanite_settings", ns)
+    try:   # UV 32비트로(기본 16비트는 큰 UV 를 25 cm 칸으로 뭉갬 — glb.py 가 UV 를 0 근처로 옮겼지만 관·땅처럼 큰 덩어리 대비)
+        SMS = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        bs_ = SMS.get_lod_build_settings(mesh, 0); bs_.set_editor_property("use_full_precision_u_vs", True); SMS.set_lod_build_settings(mesh, 0, bs_)
+    except Exception as e: print("full precision UV 설정 실패", n, e)
     EAL.save_loaded_asset(mesh)
     if n not in acts:
         a = eas.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0)); a.set_actor_label(n); a.set_folder_path("Blockout")
     else:
         acts[n].get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(mesh)
+    if n in ("SM_FarLand", "SM_BgShells", "SM_BgTrees", "SM_Landmarks"):   # 멀고 못 걸음 → 충돌·그림자 끔(SCENERY_v10.md 2절)
+        a = next(x for x in eas.get_all_level_actors() if x.get_actor_label() == n)
+        c = a.get_component_by_class(unreal.StaticMeshComponent)
+        c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION); c.set_editor_property("cast_shadow", False)
     print("reimported", n, mesh.get_num_triangles(0) if hasattr(mesh, "get_num_triangles") else "")
 # 다시 가져오면 블록아웃 단색 재질이 예전 색으로 남음(replace_existing 이 재질은 안 덮음) → glb 의 색(BaseColorFactor)으로 다시 칠함
 import json, struct
