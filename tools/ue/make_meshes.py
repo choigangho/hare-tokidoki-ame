@@ -60,7 +60,7 @@ xs, ys, GX, GY = G.xs, G.ys, G.GX, G.GY
 H, H0 = G.H, G.H0
 NO_GROUND = grade.NO_GROUND
 
-terr = Mesh()
+terr = Mesh(uv="world")           # 매끈한 땅 격자: 예전 월드 투영(정점 공유라 면 맞춤 투영은 휘어짐)
 ny, nx = H.shape
 V = np.stack([GX.ravel(), GY.ravel(), H.ravel()], 1)
 ii = np.arange(ny * nx).reshape(ny, nx)
