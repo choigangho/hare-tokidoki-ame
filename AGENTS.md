@@ -15,7 +15,7 @@
 
 ## 1. 결정된 것(다시 묻지 말 것)
 
-- **엔진 Godot 4.7.2**, 렌더러 **Forward+**(맥에서 Mobile 과 fps 비교는 GODOT_v10.md 4절), 물리 Jolt.
+- **엔진 Godot 4.7.2**, 렌더러 **Mobile**(2026-12-09 맥 측정: Forward+ 보다 약 55% 빠르고 그림 거의 같음, GODOT_v10.md 4절), 물리 Jolt.
 - **지도 v10**: 설계 `docs/design/v10/PLAN_v10.md`·`ZONE_v10.md`, 데이터 `world_v10.json`, 생성기 `tools/plan10/`(결정적).
   플레이 범위 = `world_v10.json` 의 `boundary`. 범위 밖은 가벼운 배경(겉껍데기 집·그림)만.
 - **메시·표는 파이썬 생성기**(`tools/ue/make_*.py`, 이름만 ue, 엔진과 무관한 glb·json)가 만들고 `tools/godot10/sync.py` 가 `game10/data/` 로 모음.
@@ -28,13 +28,14 @@
 
 | 폴더 | 내용 | 맡는 곳 |
 |---|---|---|
-| `game10/` | 시작 장면 `Main.tscn`, 감독 `Director10`, 마을 `Town10`, 플레이어 `Player10`, 소리 `Sound10`, 화면 글씨 `Hud10`, 입력 `Input10`, 좌표 `U` | 뼈대 스레드 |
+| `game10/` | 시작 장면 `Main.tscn`, 감독 `Director10`, 마을 `Town10`, 플레이어 `Player10`, 소리 `Sound10`, 화면 글씨 `Hud10`, 입력 `Input10`, 저장 `Save10`, 스팀 `Steam10`, 좌표·번역 `U`, 번역 표 `i18n/strings.csv` | 뼈대 스레드 |
 | `game10/acting/` | 인물 `Figure10`·동작 `Acting10`·1인칭 손 `Hands10`·장면표 동작 `Acts10`·걸음 `Pace10`·문 `Door10`·VRM `Skin10` | 동작 스레드 |
 | `game10/ui/` | 시작·멈춤·설정·카메라(FilmCamera)·글꼴·그림 | UI 스레드 |
 | `game10/shaders/` | `surface`(표면+젖음), `rain`, `post`(필름 색) | 뼈대 |
 | `game10/data/` | **git 제외**. sync.py 결과(glb·json·소리·Fab) | 만들어 씀 |
 | `game10/Overrides.tscn` | 손으로 옮긴 자리(에디터에서). 생성물을 덮어도 안 지워짐 | 맥 |
 | `tools/plan10/` `tools/ue/make_*.py` | 설계·메시 생성기 | 클라우드 |
+| `tools/finish/` `game10/finish/` | 마감 구역(9절): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀로 바꿔 끼움, 근접 사진기 `Look10` | 마감 스레드 |
 | `ue/` `world/` `player/` `autoload/` | 언리얼판·옛 v9z(참고용, 지우지 않음) | — |
 
 **같은 파일을 두 스레드가 동시에 고치지 않음.** 특히 `make_houses.py`·`make_meshes.py`·`Director10.gd`.
@@ -58,6 +59,7 @@
 
 - **Godot 필요하면 `tools/setup_godot.sh` 먼저**(공유 폴더 `/mnt/project-files/tools/godot/` 에서 3초 복사). 프로젝트 환경 "hare-tokidoki-ame" 를 고르면 새 스레드는 자동으로 깔림.
 - 검사 한 줄: `tools/setup_godot.sh --check`(가져오기 + 모든 .gd 불러 보기). 처음엔 `godot --headless --path . --import` 가 몇 분.
+- **성능 기준선**(맥에서, 에셋 넣기 전·후): `godot --path . -- --chapter=1 --bench --bench-label=이름 --bench-out=$HOME/bench` → 이전 것과 `python3 tools/bench/compare.py 이전.json 새.json`. 자세히 `docs/design/v10/BENCH_v10.md`.
 - 화면 보기(소프트웨어 렌더, 느림): `xvfb-run -a godot --path . --rendering-method gl_compatibility -- --chapter=1 --tour="X,Y,Z,yaw,pitch;..." --tour-out=/tmp/tour`
   (자리마다 6초, 4초에 `tour_NN.png`·fps·메모리를 `tour.txt` 로). 클라우드 fps 는 의미 없음 — 맥에서 잼.
 - 클라우드엔 FabLibrary·한글 글꼴·일부 원본 소리가 없음 → `sync.py --no-fab`, 단색 재질로 확인.
@@ -85,11 +87,27 @@
 4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
 5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
 
-## 9. 함정(겪은 것)
+## 9. 마감 규칙(가까이서 봐도 되는 조각, `tools/finish/make_finish.py`)
+
+구역: `L26_sando`(+26 골목 x104~123 + 참배 돌계단 21단 전부), `L22_S6`(+22 골목 x100~126 + 이끼 돌계단 S6), `L17`(+17 골목 x104~140 + U자 측구). 구역을 늘릴 땐 `ZONES` 에 다각형·길 범위만 더함(sync.py 가 마지막에 돌림).
+- **모서리 깎기**: 바닥 돌 1.2 cm, 계단 앞돌·袖石 2 cm, 블록 0.8 cm, 덮개 0.6 cm, 막돌은 7~9각 윤곽(상자 금지).
+- **땅에 박기**: 돌·연석·계단 앞돌 25 cm, 옹벽 돌은 바닥 밑 30 cm 부터. 계단은 단마다 몸통을 땅 밑까지(옆에서 판이 뜨지 않게).
+- **땅 누르기**: 길·계단 폭 + 15 cm 안 땅 격자 정점은 마감 윗면 − 6 cm 아래로(지형이 길을 덮지 않게, 구멍 없이).
+- **이음매**: 재질이 바뀌면 見切り 돌띠(폭 24 cm), 길↔풀은 연석(2 cm 높게), 돌 사이는 어두운 줄눈 바닥(1.2 cm 틈).
+- **접지**: 정점 색 a = 땅에서 18 cm 안 아래쪽 어둡게(윗면 제외) + 벽 밑 이끼 데칼·물빼기 물때 데칼 + 풀 포기·잔자갈. 데칼은 Forward+·Mobile 만.
+- **길 막음 금지(마을 전체, `tools/finish/clear_paths.py`)**: 걷는 길 폭/2 − 25 cm 안, 바닥 + 12 cm(계단 30 cm) ~ + 1.95 m 에는 풀 말고 아무것도 없음.
+  담·난간·집·건물 조각이 들어오면 삼각형을 지움(반쯤 잘린 모델은 나중에 다시 만듦), 장면 소품(전봇대·반사경 등)은 6 m 안 가장 가까운 빈자리(담·집 속 제외)로 밀어냄, 기둥·가로대 같은 작은 조각은 걸리면 통째로 지움,
+  나무는 make_scenery 가 심을 때 비켜 심음(안 되면 관목·뺌), 신사(도리이 기둥)는 표에만. 결과 `game10/data/finish/clear_report.json`. make_finish 가 끝에 돌림(원본은 `_orig/` 에서 매번 다시).
+- **계단 골목**(`kind: stair`): 단마다 콘크리트 한 덩이(모서리 1.2 cm) + 코 미끄럼 홈 3줄 + 양옆 경계석, 위·아래 끝은 붙는 골목 가장자리에 맞춤. 参道(`sando`)는 화강석 앞돌 + 敷石.
+- **검사**: `Look10`(아래)으로 바닥 0.3 m 높이 4방향 사진을 곳마다 찍어 뜸·관통·칼같은 경계를 먼저 고친 뒤 보여 줌. 검사 하늘은 `--sky=overcast`(비·필름색 끔).
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-method forward_plus res://game10/finish/Look10.tscn -- --notitle --sky=overcast --look="x,y,h,방향,숙임,이름;..." --look-out=/tmp/look`(2~4분)
+
+## 10. 함정(겪은 것)
 
 - Godot 4.7 은 형 추론 실패를 **오류**로 냄(`for x in 배열` 의 x 를 쓰면 `for x: String in`).
 - `CanvasLayer` 밑 Control 은 `set_anchors_and_offsets_preset(FULL_RECT)` 로(그냥 anchors 만 하면 크기 0).
 - `class_name` 은 `--import` 를 한 번 돌려야 잡힘(헤드리스 검사 전에).
 - 공유 폴더 `/mnt/project-files` 는 파일 하나 500 MB 까지.
 - 옛 autoload(`Game` 등)는 v9z 용. `Game` 의 자동 해상도는 v10 에서 감독이 끔(화질은 F5·F6·F7).
+- 생성물(glb)을 바꾼 뒤 화면을 찍기 전엔 `godot --headless --path . --import` 를 다시(안 하면 **옛 모델로 찍힘**, 전후가 똑같이 나옴).
 - Jolt: StaticBody 하나에 모양 512개 넘으면 실패 → 나눠 붙임(Town10 은 재질 칸마다 하나).

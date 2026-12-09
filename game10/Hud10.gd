@@ -90,7 +90,7 @@ func _draw() -> void:
 		var r3 := Rect2(cx - 300 * u, 110 * u, 600 * u, sz.y - 220 * u)
 		draw_rect(r3, Color(0.93, 0.9, 0.82, 0.96))
 		var y := r3.position.y + 56 * u
-		_text("노트", Vector2(cx, y), int(24 * u), Color(0.2, 0.18, 0.15), serif)
+		_text(U.T("HUD_NOTE", "노트"), Vector2(cx, y), int(24 * u), Color(0.2, 0.18, 0.15), serif)
 		y += 44 * u
 		for n in d.note_done:
 			_text("✓  " + n, Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.35, 0.33, 0.3), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
@@ -98,7 +98,7 @@ func _draw() -> void:
 		for n in d.note_todo:
 			_text("○  " + n, Vector2(r3.position.x + 40 * u, y), int(18 * u), Color(0.15, 0.13, 0.1), serif, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 80 * u)
 			y += 32 * u
-		_text("Tab  닫기", Vector2(cx, r3.end.y - 24 * u), int(14 * u), Color(0.4, 0.38, 0.34), font)
+		_text(U.T("HUD_NOTE_CLOSE", "Tab  닫기"), Vector2(cx, r3.end.y - 24 * u), int(14 * u), Color(0.4, 0.38, 0.34), font)
 
 	# 자막
 	if d.sub_a > 0.01 and d.sub_text != "":
@@ -122,7 +122,7 @@ func _draw() -> void:
 				var rr := Rect2(x0 + (i % 4) * (pw + 16 * u), y0 + (i / 4) * (ph + 16 * u), pw, ph)
 				draw_texture_rect(d.photos[i], rr, false, Color(1, 0.55, 0.5, a2))
 		else:
-			_text("현상 중", Vector2(cx, sz.y * 0.5), int(22 * u), Color(1, 0.4, 0.35, 0.6 + 0.3 * sin(t * 2.0)), serif)
+			_text(U.T("HUD_DEVELOPING", "현상 중"), Vector2(cx, sz.y * 0.5), int(22 * u), Color(1, 0.4, 0.35, 0.6 + 0.3 * sin(t * 2.0)), serif)
 
 	# 암전
 	if d.fade_a > 0.001:

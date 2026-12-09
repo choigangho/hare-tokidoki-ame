@@ -44,6 +44,10 @@ func build() -> void:
 				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
 		if not back: _collide(root, n)
 	report["tris"] = tris
+	var fin := Finish10.new()          # 마감 구역(tools/finish): 블록아웃을 지운 자리에 모서리 깎은 돌·데칼·풀
+	fin.name = "Finish"
+	add_child(fin)
+	report["finish"] = fin.build(mats)
 	await get_tree().physics_frame      # 충돌 모양이 공간에 들어간 뒤 땅 찾기
 	await get_tree().physics_frame
 	_scatter()
@@ -272,6 +276,11 @@ func _props() -> void:
 	if not pj is Dictionary: return
 	var props: Dictionary = pj.get("props", {})
 	var k := 0
+	var all_scenes := {}                        # 이름 → 배치된 장면들(소품 보이는 구간 계산용)
+	for p: Dictionary in pj.get("place", []):
+		var l: Array = all_scenes.get(String(p["prop"]), [])
+		if not l.has(String(p.get("scene", ""))): l.append(String(p.get("scene", "")))
+		all_scenes[String(p["prop"])] = l
 	for p: Dictionary in pj.get("place", []):
 		var name := String(p["prop"])
 		var file := "res://" + String(props.get(name, {}).get("file", ""))
@@ -282,6 +291,10 @@ func _props() -> void:
 		n.rotation.y = -deg_to_rad(float(p.get("yaw_ue", 0)))
 		n.add_to_group("prop:" + name)
 		n.add_to_group("scene:" + String(p.get("scene", "")))
+		n.add_to_group("scene_prop")               # 장면 소품 켜고 끄기(Director10._sync_props)
+		n.set_meta("prop_name", name)
+		n.set_meta("prop_def", props.get(name, {}))
+		n.set_meta("place_scenes", all_scenes[name])
 		add_child(n)
 		k += 1
 	report["props"] = k
