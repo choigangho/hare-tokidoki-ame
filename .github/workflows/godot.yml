@@ -1,0 +1,46 @@
+name: godot
+# PR 마다: Godot 4.7.2 로 가져오기 + GDScript 오류 검사. 손으로 돌리면 윈도우·맥 빈 판(데이터 없음)도.
+on:
+  pull_request:
+    paths: ["game10/**", "project.godot", "tools/setup_godot.sh", ".github/workflows/godot.yml"]
+  workflow_dispatch:
+    inputs:
+      export:
+        description: "윈도우·맥 빈 판도 만들기"
+        type: boolean
+        default: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot 받기
+        run: |
+          B=Godot_v4.7.2-stable_linux.x86_64
+          curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/$B.zip
+          unzip -q g.zip && sudo mv $B /usr/local/bin/godot && rm g.zip
+          godot --version
+      - name: 가져오기 + 스크립트 검사
+        run: |
+          timeout 900 godot --headless --path . --import > import.log 2>&1 || true
+          godot --headless --path . --script res://game10/tools/check_scripts.gd 2>&1 | tee check.log
+          ! grep -E "SCRIPT ERROR|Parse Error" check.log
+      - name: 내보내기 템플릿
+        if: ${{ inputs.export }}
+        run: |
+          curl -sSL -o t.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+          unzip -q -j t.tpz 'templates/version.txt' 'templates/windows_*x86_64*' 'templates/macos.zip' -d ~/.local/share/godot/export_templates/4.7.2.stable
+      - name: 빈 판 내보내기
+        if: ${{ inputs.export }}
+        run: |
+          mkdir -p export/windows export/mac
+          godot --headless --path . --export-release "Windows Desktop" export/windows/Hare.exe
+          godot --headless --path . --export-release "macOS" export/mac/Hare.zip
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.export }}
+        with:
+          name: builds
+          path: export/
