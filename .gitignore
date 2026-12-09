@@ -29,3 +29,6 @@ assets/textures/cc0/*
 !assets/textures/cc0/RoofingTiles013A
 !assets/textures/cc0/Wood098
 !assets/textures/cc0/WoodSiding009
+
+# 받은 소리 원본 묶음(크레딧은 docs/story/SOUND_CREDITS_raw_v10.md)
+assets/audio/raw_v10/
