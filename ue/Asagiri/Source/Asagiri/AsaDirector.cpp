@@ -36,6 +36,9 @@
 #include "Fonts/CompositeFont.h"
 #include "Styling/CoreStyle.h"
 #include "InputCoreTypes.h"
+#include "GameFramework/GameUserSettings.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/ConfigCacheIni.h"
 
 // ───────────────────────── 글꼴(한글·일본어: 엔진에 든 DroidSansFallback) ─────────────────────────
 static FSlateFontInfo AsaFont(int32 Size)
@@ -124,7 +127,7 @@ public:
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
 				SNew(STextBlock).Font(AsaFont(26)).Justification(ETextJustify::Center).LineHeightPercentage(1.35f)
-				.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(Shadow)
+				.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity_Lambda([W] { return FLinearColor(0, 0, 0, W.IsValid() ? 0.6f * W->CardA * W->CardA : 0.f); })
 				.ColorAndOpacity_Lambda([W] { return W.IsValid() ? Col(0.93f, 0.92f, 0.88f, W->CardA) : Col(0, 0, 0, 0); })
 				.Text_Lambda([W] { return W.IsValid() ? FText::FromString(FString::Join(W->CardLines, TEXT("\n"))) : FText::GetEmpty(); })
 			]
@@ -162,7 +165,7 @@ public:
 				[
 					SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("FocusRectangle")).Padding(0)
 					.BorderBackgroundColor_Lambda([W] { return W.IsValid() && W->bViewfinder ? (W->bAligned ? Col(0.6f, 1, 0.6f, 0.9f) : Col(1, 1, 1, 0.55f)) : Col(0, 0, 0, 0); })
-					.Visibility(EVisibility::HitTestInvisible)
+					.Visibility_Lambda([W] { return W.IsValid() && W->bViewfinder ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				]
 			]
 			// 노트
@@ -276,9 +279,48 @@ bool AAsaDirector::LoadStory()
 	return true;
 }
 
+void AAsaDirector::ApplyQuality(int32 Q, bool bSave)
+{
+	// 작업(에디터)은 가볍게 두고, 플레이는 8 GB 맥에서 돌아가는 선까지 올림(포워드 렌더링·루멘 끔은 프로젝트 설정이라 그대로).
+	Quality = FMath::Clamp(Q, 0, 2);
+	UGameUserSettings* GS = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	const int32 SG = Quality == 0 ? 0 : Quality == 1 ? 2 : 3;
+	if (GS)
+	{
+		GS->SetOverallScalabilityLevel(SG);
+		GS->SetResolutionScaleNormalized(Quality == 0 ? 0.6f : Quality == 1 ? 0.85f : 1.f);
+		GS->SetFrameRateLimit(Quality == 2 ? 60.f : 30.f);
+		GS->ApplyNonResolutionSettings();
+		if (bSave) { GConfig->SetInt(TEXT("Asagiri"), TEXT("Quality"), Quality, GGameUserSettingsIni); GS->SaveSettings(); }
+	}
+	auto Set = [](const TCHAR* N, float V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(N)) C->Set(V, ECVF_SetByCode); };
+	const float Hi = Quality / 2.f;                                   // 0, 0.5, 1
+	Set(TEXT("t.MaxFPS"), Quality == 2 ? 60.f : 30.f);
+	Set(TEXT("r.ScreenPercentage"), Quality == 0 ? 60.f : Quality == 1 ? 85.f : 100.f);
+	Set(TEXT("r.Streaming.MipBias"), Quality == 0 ? 1.f : 0.f);          // 1K 텍스처를 제 크기로
+	Set(TEXT("r.Streaming.PoolSize"), Quality == 0 ? 400.f : Quality == 1 ? 600.f : 800.f);
+	Set(TEXT("r.Shadow.MaxCSMResolution"), Quality == 0 ? 1024.f : Quality == 1 ? 2048.f : 4096.f);   // 해 그림자 선명도
+	Set(TEXT("r.Shadow.DistanceScale"), 1.f + Hi);                     // 그림자가 멀리까지
+	Set(TEXT("r.Shadow.CSM.MaxCascades"), Quality == 0 ? 2.f : 4.f);
+	Set(TEXT("r.ContactShadows"), Quality == 0 ? 0.f : 1.f);           // 처마·난간 밑 작은 그늘
+	Set(TEXT("r.ViewDistanceScale"), 1.f + Hi);
+	Set(TEXT("r.MSAACount"), Quality == 2 ? 4.f : 2.f);
+	Set(TEXT("r.BloomQuality"), Quality == 0 ? 2.f : 5.f);
+	Set(TEXT("r.Tonemapper.Quality"), Quality == 0 ? 1.f : 5.f);
+	Set(TEXT("r.Fog.InscatteringQuality"), Quality == 0 ? 0.f : 1.f);
+	RainDensity = Quality == 0 ? 0.45f : Quality == 1 ? 0.75f : 1.f;   // 빗줄기 수
+	UE_LOG(LogAsa, Display, TEXT("[asa] 화질 %d"), Quality);
+}
+
 void AAsaDirector::BeginPlay()
 {
 	Super::BeginPlay();
+	// 에디터 안 시험(PIE)은 가벼운 작업 설정 그대로, 따로 켠 게임은 높음(또는 지난번 고른 단계)
+	if (!GIsEditor)
+	{
+		int32 Q = 2; GConfig->GetInt(TEXT("Asagiri"), TEXT("Quality"), Q, GGameUserSettingsIni);
+		ApplyQuality(Q, false);
+	}
 	// 맵의 빛·안개(장면마다 이 값에 배수)
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -292,7 +334,7 @@ void AAsaDirector::BeginPlay()
 	PPV = GetWorld()->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FTransform::Identity, SP);
 	if (PPV) { PPV->bUnbound = true; PPV->Priority = 50.f; }
 
-	// 비: 가는 막대 1400개(카메라 둘레 30 m 상자에서 돌림)
+	// 비: 가는 막대 3200개(카메라 둘레 30 m 상자에서 돌림, 화질 단계에 따라 일부만 씀)
 	RainISM = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Rain"));
 	RainISM->SetupAttachment(GetRootComponent());
 	RainISM->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
@@ -308,7 +350,7 @@ void AAsaDirector::BeginPlay()
 	}
 	RainISM->SetMaterial(0, RM);
 	TArray<FTransform> T;
-	for (int32 i = 0; i < 1400; ++i)
+	for (int32 i = 0; i < 3200; ++i)
 	{
 		Drops.Add(FVector(FMath::FRandRange(0.f, 3000.f), FMath::FRandRange(0.f, 3000.f), FMath::FRandRange(0.f, 1400.f)));
 		T.Add(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector));
@@ -428,9 +470,26 @@ void AAsaDirector::StartChapter(int32 I)
 			if (Bool(O, TEXT("mute"), false)) WarpMute.Add(k);
 		}
 
+	// 한 해에만 있는 장면 소품 켜고 끄기(tag prop:<이름>)
+	{
+		const int32 Era = (int32)Num(C, TEXT("era"), 2026);
+		const TSharedPtr<FJsonObject>* EP;
+		TMap<FName, int32> Only;
+		if (Story->TryGetObjectField(TEXT("era_props"), EP))
+			for (auto& KV : (*EP)->Values)
+				for (const TSharedPtr<FJsonValue>& V : KV.Value->AsArray()) Only.Add(FName(TEXT("prop:") + V->AsString()), FCString::Atoi(*KV.Key));
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			for (const FName& Tg : It->Tags)
+				if (const int32* Y = Only.Find(Tg))
+				{
+					const bool bShow = *Y == Era;
+					It->SetActorHiddenInGame(!bShow); It->SetActorEnableCollision(bShow);
+				}
+	}
+
 	// 하늘·비
 	const FString SkyName = Str(C, TEXT("sky"));
-	if (const FAsaSky* S = Skies.Find(SkyName)) { SkyCur = SkyFrom = SkyTo = *S; SkyT = 1.f; }
+	if (const FAsaSky* S = Skies.Find(SkyName)) { SkyCur = SkyFrom = SkyTo = *S; SkyT = 1.f; LastWet = -1.f; }
 	ApplySky(SkyCur);
 	Rain = RainTo = RainFrom = Num(C, TEXT("rain"), 0.f); RainT = 1.f; bMute = false;
 
@@ -876,7 +935,16 @@ void AAsaDirector::UpdateLead(float Dt)
 void AAsaDirector::UpdateWeather(float Dt)
 {
 	if (RainT < 1.f) { RainT = FMath::Min(1.f, RainT + Dt / RainSec); Rain = FMath::Lerp(RainFrom, RainTo, FMath::SmoothStep(0.f, 1.f, RainT)); }
-	if (SkyT < 1.f) { SkyT = FMath::Min(1.f, SkyT + Dt / SkySec); SkyCur = FAsaSky::Lerp(SkyFrom, SkyTo, FMath::SmoothStep(0.f, 1.f, SkyT)); ApplySky(SkyCur); }
+	const bool bSkyMove = SkyT < 1.f;
+	if (bSkyMove) { SkyT = FMath::Min(1.f, SkyT + Dt / SkySec); SkyCur = FAsaSky::Lerp(SkyFrom, SkyTo, FMath::SmoothStep(0.f, 1.f, SkyT)); }
+	// 비가 오면 그만큼 하늘도 흐리게(장 하늘 → 비 하늘 쪽으로 섞음)
+	const float Wet = FMath::Clamp(Rain, 0.f, 1.f) * 0.6f;
+	if (bSkyMove || !FMath::IsNearlyEqual(Wet, LastWet, 0.002f))
+	{
+		LastWet = Wet;
+		const FAsaSky* RS = Skies.Find(TEXT("rain36"));
+		ApplySky(RS && Wet > 0.f && SkyCur.Night < 0.5f ? FAsaSky::Lerp(SkyCur, *RS, Wet) : SkyCur);
+	}
 }
 
 void AAsaDirector::UpdateRain(float Dt)
@@ -884,7 +952,7 @@ void AAsaDirector::UpdateRain(float Dt)
 	AAsaCharacter* Pl = Player(); if (!Pl || !RainISM) return;
 	const FVector Eye = Pl->EyeLoc();
 	const float R = bMute ? 0.f : Rain;
-	const int32 Vis = FMath::RoundToInt(R * Drops.Num());
+	const int32 Vis = FMath::RoundToInt(R * Drops.Num() * RainDensity);
 	static TArray<FTransform> T; T.SetNum(Drops.Num());
 	const float W = 3000.f, H = 1400.f, Fall = 1100.f * Dt;
 	const FRotator Tilt(0, 0, 0);
@@ -982,7 +1050,8 @@ void AAsaDirector::Tick(float Dt)
 	AAsaCharacter* Pl = Player(); APlayerController* P = PC();
 	if (!Pl || !P || Chap < 0) { UpdateHud(Dt); return; }
 
-	if (IntroLeft > 0.f) { IntroLeft -= Dt; if (IntroLeft <= 0.f) { FadeTo = 0.f; FadeSpd = 0.8f; } }
+	if (IntroLeft > 0.f) { IntroLeft -= Dt; LastProgressT = Clock; if (IntroLeft <= 0.f) { FadeTo = 0.f; FadeSpd = 0.8f; } }
+	if (CardLeft > 0.f || WarpPhase > 0 || FadeA > 0.5f || SubLeft > 0.f) LastProgressT = FMath::Max(LastProgressT, Clock - 5.f);   // 보는 중엔 '막힘' 안내 안 띄움
 	UpdateProgress();
 	if (!bEnded && WarpPhase == 0 && IntroLeft <= 0.f)
 	{
@@ -994,6 +1063,11 @@ void AAsaDirector::Tick(float Dt)
 	UpdateWeather(Dt);
 	UpdateRain(Dt);
 	UpdateFx(Dt);
+
+	// 화질: F5 작업용(가벼움) · F6 보통 · F7 높음
+	for (int32 q = 0; q < 3; ++q)
+		if (P->WasInputKeyJustPressed(q == 0 ? EKeys::F5 : q == 1 ? EKeys::F6 : EKeys::F7)) { ApplyQuality(q, true); QualityMsgT = 2.5f; }
+	if (QualityMsgT > 0.f) { QualityMsgT -= Dt; Hint = FString::Printf(TEXT("화질: %s   (F5 가벼움 · F6 보통 · F7 높음)"), Quality == 0 ? TEXT("가벼움") : Quality == 1 ? TEXT("보통") : TEXT("높음")); if (QualityMsgT <= 0.f) Hint.Empty(); }
 
 	// 키: Tab 노트, Enter 대사 넘김, R 길 찾기
 	if (P->WasInputKeyJustPressed(EKeys::Tab) && StepType != TEXT("notebook") && (NoteDone.Num() || NoteTodo.Num())) bNotebookOpen = !bNotebookOpen;
