@@ -5,7 +5,7 @@
 
 class USoundWave; class UAudioComponent;
 
-/** 소리(SOUND_v10.md): 바닥별 발소리(FAsaSteps::OnStep 구독) + 빗소리 고리(비 세기·우산·지붕 밑) + 하나짜리 소리.
+/** 소리(SOUND_v10.md): 바닥별 발소리(FAsaSteps::OnStep 구독) + 빗소리 고리(약한 비·센 비를 비 세기로 섞음, 우산 위, 지붕 밑은 처마 소리) + 하나짜리 소리.
  *  소리 파일: tools/ue/make_audio.py → live/audio_import.py → /Game/Audio/Steps/<바닥>_<n>, /Game/Audio/Fx/<이름>.
  *  감독이 플레이어에 붙임. */
 UCLASS()
@@ -26,7 +26,9 @@ private:
 	USoundWave* Wave(const FString& Path);
 	TMap<FName, TArray<USoundWave*>> Steps;
 	TMap<FString, USoundWave*> Cache;
-	UPROPERTY() UAudioComponent* RainWide = nullptr;
+	UPROPERTY() UAudioComponent* RainLight = nullptr;
+	UPROPERTY() UAudioComponent* RainHeavy = nullptr;
+	UPROPERTY() UAudioComponent* RainRoof = nullptr;
 	UPROPERTY() UAudioComponent* RainUmb = nullptr;
 	FDelegateHandle StepH;
 	float Cover = 0.f, UmbA = 0.f, CoverT = 0.f;
