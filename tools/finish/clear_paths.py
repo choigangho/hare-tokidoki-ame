@@ -32,6 +32,7 @@ MARGIN = 0.25           # 가장자리 25 cm 는 담·난간·연석 몫(살짝 
 MESHES = ("SM_Walls", "SM_Houses", "SM_Buildings", "SM_Shrine", "SM_Landmarks", "SM_PlayTrees_preview", "SM_Paths")
 # SM_Houses·SM_Buildings·SM_Landmarks·SM_Shrine·SM_PlayTrees_preview 는 make_finish 의 fresh/mark 가 안 지키므로 여기서 지킴
 REPORT_ONLY = ("SM_Shrine", "SM_PlayTrees_preview")   # 신사(도리이 기둥·금줄은 일부러 길 위)·나무(줄기만 자르면 잎이 뜸) → 표에만, 자리는 손으로
+TUNNEL = ("W_tunnel", "W_portal")       # 굴 입구(동선 U1 등): 길 끝에 일부러 붙은 것 → 표에만(자르면 입구가 없어짐)
 KEEP = ("grass", "weed", "ivy", "vine", "moss")
 
 
@@ -47,6 +48,7 @@ class Corridor:
 
     def __init__(s, W, skip_paths=()):
         s.cells = {}
+        s._paths = {P["id"]: P for P in W["paths"]}
         bnd = [tuple(p[:2]) for p in W["boundary"]]
         for P in W["paths"]:
             if P["kind"] not in WALK or P["id"] in skip_paths or P.get("host"): continue
@@ -72,6 +74,16 @@ class Corridor:
                             if pid == P["id"] or abs(z0 - band[0]) < 0.5:
                                 L_[i] = (min(z0, band[0]), max(z1, band[1]), pid); break
                         else: L_.append(band)
+
+    def line(s, pid):
+        if not hasattr(s, "_lines"): s._lines = {}
+        if pid not in s._lines:
+            P = s._paths[pid]; pts = np.asarray(P["pts"], float)
+            s._lines[pid] = kit.Line(kit.smooth(pts, 1) if P["kind"] not in STAIRY and len(pts) > 2 else pts)
+        return s._lines[pid]
+
+    def hw(s, pid):
+        return s._paths[pid]["w"] / 2 - MARGIN
 
     def _pack(s):
         """칸 사전 → 정렬된 열쇠 배열 + 띠 2개까지(빠른 찾기)."""
@@ -161,12 +173,33 @@ def whole_parts(V, T, out, small=4.0):
         par[rb] = ra; par[find(rc)] = ra
     root = np.array([find(v) for v in tv[:, 0]])
     hit_roots = np.unique(root[out])
-    res = out.copy()
+    res = out.copy(); big = np.zeros(len(T), bool)
     for r in hit_roots:
         k = root == r
         P = V[T[k]].reshape(-1, 3)
         if np.linalg.norm(P.max(0) - P.min(0)) < small: res |= k
-    return res
+        else: big |= (k & out)
+    return res, big
+
+
+def push_out(cor, V, T, sel):
+    """sel 삼각형의 정점 중 통로 안에 든 것을 길과 직각으로 통로 가장자리 밖(+1 cm)으로 옮김.
+    같은 자리 정점(이웃 삼각형과 공유)은 같이 옮겨 틈이 안 생김. 벽면이 길 쪽으로 기울어 있던 것이 통로 끝선에 맞춰 섬."""
+    Vn = V.copy()
+    vi = np.unique(T[sel].ravel())
+    h = cor.hit(V[vi])
+    q = np.round(V * 1000).astype(np.int64)
+    for v, pid in zip(vi, h):
+        if pid is None: continue
+        Ln = cor.line(pid)
+        sx, off = Ln.project(V[v, :2]); n = Ln.nor(sx)[:2]
+        lim = cor.hw(pid)
+        d = (lim + 0.01) - abs(off)
+        if d <= 0: continue
+        sh = n * (1 if off >= 0 else -1) * d
+        same = np.all(q == q[v], axis=1)                    # 같은 자리 정점 전부
+        Vn[same, 0] = V[v, 0] + sh[0]; Vn[same, 1] = V[v, 1] + sh[1]
+    return Vn
 
 
 def scan(cor, path, report, dry):
@@ -176,11 +209,17 @@ def scan(cor, path, report, dry):
     def tri_drop(V, T, mname=""):
         if name == "SM_Paths" and mname.startswith("R_"): return np.zeros(len(T), bool)
         if any(k in mname.lower() for k in KEEP): return np.zeros(len(T), bool)
+        tun = mname.startswith(TUNNEL)
         X, I = tri_points(V, T)
         h = cor.hit(X)
         m = h != None
         out = np.zeros(len(T), bool); out[I[m]] = True
-        if out.any(): out = whole_parts(V, T, out)
+        Vn = None
+        if out.any():
+            out, big = whole_parts(V, T, out)
+            if big.any():                                   # 큰 덩어리(담·집 벽): 자르면 톱니가 남음 → 걸린 정점을 통로 밖으로 밀어냄
+                Vn = push_out(cor, V, T, big)
+                out &= ~big
         for t, pid in zip(I[m], h[m]):
             if not out[t]: continue
             out_c = V[T[t]].mean(0)
@@ -188,7 +227,8 @@ def scan(cor, path, report, dry):
             r = report.setdefault(key, dict(mesh=name, mat=mname, path=str(pid), at=[0.0, 0.0, 0.0], n=0, _seen=set()))
             if t in r["_seen"]: continue
             r["_seen"].add(t); r["n"] += 1; r["at"] = [r["at"][i] + float(out_c[i]) for i in range(3)]
-        return out
+        if tun: return np.zeros(len(T), bool)
+        return (out, Vn) if Vn is not None else out
     return kit.cut_glb(path, tri_drop, tri=True, dry=dry)
 
 
