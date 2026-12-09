@@ -63,7 +63,9 @@ COLORS = {
     "H_frame": "#a7a9a8", "H_door": "#5b4636", "H_canopy": "#8a8d8f", "H_shutter": "#7d7b72", "H_rail": "#9da1a3",
     "H_ac": "#e4e2dc", "H_parapet": "#9c9890", "H_gutter": "#b8b4a8", "H_fascia": "#4a4340", "H_grille": "#8c8f90",
     "H_meter": "#c9c6bc", "H_pole": "#c0c3c4", "H_lamp": "#f1ead2", "H_plate": "#d8d2c4",
+    "H_sill": "#9a9c9a", "H_sash": "#8f918f", "H_glass_frost": "#b9bfbd", "H_ridge": "#3a3b3d", "H_rafter": "#5a4a3c",
 }
+ROOFOPT = {"rafters": False, "kawara": False}   # build_house 가 집마다 정함(옛 집 = 서까래 드러남, 기와 = 용마루 기와)
 
 
 class Frame:
@@ -84,6 +86,22 @@ def tri_out(m, mat, a, b, c, out):
     n = np.cross(np.subtract(b, a), np.subtract(c, a))
     if np.dot(n, out) < 0: b, c = c, b
     m.tri(mat, a, b, c)
+
+def beam(m, mat, A, B, side, w, h, up=(0, 0, 1.0), ends=False):
+    """A→B 각재(서까래·용마루): 폭 w(side 방향), 높이 h(up 방향, A·B 가 윗면 가운데). 아래·옆·위 4면(+ 끝)."""
+    A = np.asarray(A, float); B = np.asarray(B, float)
+    sd = np.asarray(side, float); sd = sd / max(np.linalg.norm(sd), 1e-9) * w / 2
+    u = np.asarray(up, float); u = u / max(np.linalg.norm(u), 1e-9) * h
+    c = lambda P, ss, uu: tuple(P + sd * ss - u * uu)
+    quad_out(m, mat, c(A, -1, 0), c(B, -1, 0), c(B, 1, 0), c(A, 1, 0), u)            # 위
+    quad_out(m, mat, c(A, -1, 1), c(B, -1, 1), c(B, 1, 1), c(A, 1, 1), -u)           # 아래
+    quad_out(m, mat, c(A, -1, 0), c(B, -1, 0), c(B, -1, 1), c(A, -1, 1), -sd)
+    quad_out(m, mat, c(A, 1, 0), c(B, 1, 0), c(B, 1, 1), c(A, 1, 1), sd)
+    if ends:
+        d = B - A
+        quad_out(m, mat, c(A, -1, 0), c(A, 1, 0), c(A, 1, 1), c(A, -1, 1), -d)
+        quad_out(m, mat, c(B, -1, 0), c(B, 1, 0), c(B, 1, 1), c(B, -1, 1), d)
+
 
 def lbox(m, F, mat, u0, u1, v0, v1, z0, z1, faces="all"):
     """로컬 축 정렬 상자. faces 로 안 보이는 면 생략 가능(예: 벽에 붙은 뒷면)."""
@@ -119,7 +137,7 @@ class Wall:
         if back: quad_out(m, mat, A(w0, z0, o0), A(w1, z0, o0), A(w1, z1, o0), A(w0, z1, o0), -n_out)
 
     def window(s, m, wc, z_sill, w, h, rng, shutter=False, hood=False, grille=False):
-        f, d = 0.06, 0.07
+        f, d = 0.05, 0.065
         if hood:      # 霧除け庇: 창 위 작은 차양
             s.panel(m, "H_canopy", wc - w / 2 - 0.15, wc + w / 2 + 0.15, z_sill + h + 0.15, z_sill + h + 0.2, 0.0, 0.35, back=True)
         if grille:    # 面格子: 세로 살 + 가로 띠
@@ -129,12 +147,21 @@ class Wall:
                 s.panel(m, "H_grille", x - 0.012, x + 0.012, z_sill - 0.02, z_sill + h + 0.02, 0.06, 0.085)
             for zz in (z_sill - 0.02, z_sill + h - 0.01):
                 s.panel(m, "H_grille", wc - w / 2 - 0.03, wc + w / 2 + 0.03, zz, zz + 0.03, 0.05, 0.09)
-        s.panel(m, "H_glass", wc - w / 2, wc + w / 2, z_sill, z_sill + h, 0.0, 0.015)
+        # 유리(작은 창은 반쯤 磨りガラス — 욕실·화장실 창) + 바깥 새시 틀 + 창턱 물끊기(水切り)
+        frost = w < 0.9 and rng.random() < 0.6
+        s.panel(m, "H_glass_frost" if frost else "H_glass", wc - w / 2, wc + w / 2, z_sill, z_sill + h, 0.0, 0.012)
         s.panel(m, "H_frame", wc - w / 2 - f, wc + w / 2 + f, z_sill - f, z_sill, 0.0, d)          # 아래
         s.panel(m, "H_frame", wc - w / 2 - f, wc + w / 2 + f, z_sill + h, z_sill + h + f, 0.0, d)  # 위
         s.panel(m, "H_frame", wc - w / 2 - f, wc - w / 2, z_sill, z_sill + h, 0.0, d)
         s.panel(m, "H_frame", wc + w / 2, wc + w / 2 + f, z_sill, z_sill + h, 0.0, d)
-        if w > 1.0: s.panel(m, "H_frame", wc - 0.025, wc + 0.025, z_sill, z_sill + h, 0.0, 0.04)   # 미닫이 가운데 틀
+        s.panel(m, "H_sill", wc - w / 2 - f - 0.04, wc + w / 2 + f + 0.04, z_sill - f - 0.025, z_sill - f, 0.0, d + 0.045)
+        # 미닫이 두 짝(引き違い): 안짝·바깥짝이 깊이가 달라 가운데서 겹침 — 세로 틀만(위·아래는 바깥 틀이 가림)
+        if w >= 0.9:
+            for (a, b), (o0, o1) in (((wc - w / 2, wc + 0.02), (0.012, 0.03)), ((wc - 0.02, wc + w / 2), (0.03, 0.048))):
+                s.panel(m, "H_sash", a, a + 0.035, z_sill, z_sill + h, o0, o1)
+                s.panel(m, "H_sash", b - 0.035, b, z_sill, z_sill + h, o0, o1)
+        else:
+            s.panel(m, "H_sash", wc - 0.015, wc + 0.015, z_sill, z_sill + h, 0.012, 0.03) if rng.random() < 0.5 else None
         if shutter:   # 덧문 레일 상자(위) + 덧문 집(옆, 戸袋)
             s.panel(m, "H_shutter", wc - w / 2 - f, wc + w / 2 + f, z_sill + h + f, z_sill + h + f + 0.12, 0.0, 0.14)
             side = 1 if rng.random() < 0.5 else -1
@@ -189,6 +216,7 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
             tri_out(m, mat, Q(ae, bE[-1], ze[-1]), Q(ae, bE[1], ze[1]), Q(rr, half, zr), up)
             tri_out(m, "H_soffit", Q(ae, bE[-1], ze[-1] - ROOF_T), Q(ae, bE[1], ze[1] - ROOF_T), Q(rr, half, zr - ROOF_T), -up)
         gutters(m, Q, a0, a1, bE, ze, W)
+        eave_detail(m, Q, a0 + EAVE * 0.8, a1 - EAVE * 0.8, bE, ze, W, half, zr, 0.0, L, ridge=(r0, r1))
     else:
         for bs in (-1, 1):
             be = bE[bs]
@@ -197,6 +225,7 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
             # 처마 끝 두께
             quad_out(m, mat, Q(a0, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs] - ROOF_T), Q(a1, be, ze[bs]), Q(a0, be, ze[bs]), (Q(0, be, 0)[0] - Q(0, half, 0)[0], Q(0, be, 0)[1] - Q(0, half, 0)[1], 0))
         gutters(m, Q, a0, a1, bE, ze, W)
+        eave_detail(m, Q, a0, a1, bE, ze, W, half, zr, 0.0, L)
         # 박공 벽(삼각) + 박공 끝 지붕 두께 + 파풍판(破風板)
         for ae, sgn in ((0.0, -1), (L, 1)):
             outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
@@ -219,6 +248,33 @@ def roof_gable(m, F, A, B, along_u, z, pitch, mat, hip=False, E=None):
             outv = np.subtract(Q(ae + sgn, half, 0), Q(ae, half, 0))
             _flash(m, [Q(ae, bE[-1], ze[-1]), Q(ae, half, zr), Q(ae, bE[1], ze[1])], outv)
     return zr
+
+
+def eave_detail(m, Q, a0, a1, bE, ze, W, half, zr, wa0, wa1, ridge=None):
+    """처마 끝 鼻隠し(처마 끝을 덮는 판, 높이 16 cm) + 옛 집은 처마 밑 서까래(垂木, 45 cm 간격) + 용마루(棟).
+    Q(a, b, z) = 지붕 축 좌표 → 설계 점. b: 0 ~ W 가 벽, bE[±1] 이 처마 끝."""
+    for sg in (-1, 1):
+        be = bE[sg]; wall_b = 0.0 if sg < 0 else W
+        if abs(be - wall_b) < 0.2: continue                       # 처마 없는 변(이웃 벽에 붙음)
+        outv = np.subtract(Q(0, be + sg, 0), Q(0, be, 0))
+        bo = be + sg * 0.025
+        quad_out(m, "H_fascia", Q(a0, bo, ze[sg] - ROOF_T - 0.06), Q(a1, bo, ze[sg] - ROOF_T - 0.06), Q(a1, bo, ze[sg] + 0.03), Q(a0, bo, ze[sg] + 0.03), outv)
+        quad_out(m, "H_fascia", Q(a0, be, ze[sg] - ROOF_T - 0.06), Q(a1, be, ze[sg] - ROOF_T - 0.06), Q(a1, bo, ze[sg] - ROOF_T - 0.06), Q(a0, bo, ze[sg] - ROOF_T - 0.06), (0, 0, -1))
+        if ROOFOPT["rafters"]:
+            # 처마 밑면(soffit) 높이: 벽 위(b = wall_b) ~ 처마 끝(be) 사이 직선
+            zs = lambda b: (ze[sg] - ROOF_T) + (zr - ze[sg]) * (abs(b - be) / max(abs(half - be), 1e-6))
+            a = wa0 + 0.2
+            while a < wa1 - 0.1:
+                P0 = Q(a, wall_b, zs(wall_b)); P1 = Q(a, be + sg * 0.01, zs(be) )
+                side = np.subtract(Q(a + 1, 0, 0), Q(a, 0, 0))
+                beam(m, "H_rafter", P0, P1, side, 0.045, 0.055)
+                a += 0.45
+    if True:                                                       # 용마루: 기와 = 굵은 棟瓦, 금속 = 얇은 棟包み
+        r0, r1 = ridge if ridge is not None else (a0, a1)
+        if r1 - r0 > 0.2:
+            sidev = np.subtract(Q(0, 1, 0), Q(0, 0, 0))
+            hh = 0.16 if ROOFOPT["kawara"] else 0.07; ww = 0.24 if ROOFOPT["kawara"] else 0.16
+            beam(m, "H_ridge", Q(r0, half, zr + hh - 0.02), Q(r1, half, zr + hh - 0.02), sidev, ww, hh, ends=True)
 
 
 def gutters(m, Q, a0, a1, bE, ze, W):
@@ -476,6 +532,8 @@ def build_house(m, b, stats, design):
     # 지붕
     kind = kind_pre
     roofmat = design["roof"]
+    ROOFOPT["rafters"] = bool(old) and "kawara" in roofmat
+    ROOFOPT["kawara"] = "kawara" in roofmat
     pitch = 0.45 if "kawara" in roofmat else 0.35
     E = side_eaves(b["id"], F, A, B, zt) if kind != "flat" else None
     if E:
