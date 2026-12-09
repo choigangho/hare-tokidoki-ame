@@ -16,17 +16,30 @@ const NO_COLLIDE := ["W_stain", "W_weep", "R_line_white", "LM_wire", "BG_river"]
 static var shared: Town10
 var mats: Mats10
 var report := {}
+var progress := 0.0        # 0~1, UI 로딩 막대(PR 32)가 읽음
+var _steps_done := 0
+var _steps_all := 1
 
 
 func _init() -> void:
 	shared = self
 
 
+## 한 단계 끝: 진행 값을 올리고 한 프레임 넘김(로딩 막대가 움직이게)
+func _tick() -> void:
+	_steps_done += 1
+	progress = clampf(float(_steps_done) / float(_steps_all), 0.0, 0.99)
+	await get_tree().process_frame
+
+
 func build() -> void:
 	var t0 := Time.get_ticks_msec()
 	mats = Mats10.new()
 	var tris := 0
+	progress = 0.0; _steps_done = 0
+	_steps_all = (WALK + BACK).size() + 8
 	for n: String in WALK + BACK:
+		await _tick()
 		var path := MESH + n + ".glb"
 		if not ResourceLoader.exists(path):
 			if n != "SM_Interiors": push_warning("[town10] %s 없음 — tools/godot10/sync.py 먼저" % path)
@@ -44,20 +57,22 @@ func build() -> void:
 				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
 		if not back: _collide(root, n)
 	report["tris"] = tris
+	await _tick()
 	var fin := Finish10.new()          # 마감 구역(tools/finish): 블록아웃을 지운 자리에 모서리 깎은 돌·데칼·풀
 	fin.name = "Finish"
 	add_child(fin)
 	report["finish"] = fin.build(mats)
 	await get_tree().physics_frame      # 충돌 모양이 공간에 들어간 뒤 땅 찾기
 	await get_tree().physics_frame
-	_scatter()
-	_trees()
-	_signs()
-	_doors()
-	_interiors()
-	_props()
+	_scatter(); await _tick()
+	_trees(); await _tick()
+	_signs(); await _tick()
+	_doors(); await _tick()
+	_interiors(); await _tick()
+	_props(); await _tick()
 	var ov := "res://game10/Overrides.tscn"
 	if ResourceLoader.exists(ov): add_child((load(ov) as PackedScene).instantiate())
+	progress = 1.0
 	report["ms"] = Time.get_ticks_msec() - t0
 	print("[town10] 조립 %d ms, 삼각형 %d, 재질 칸 %d(계획표에 없는 칸 %d), %s" % [report["ms"], tris, mats._cache.size(), mats._fallback, report])
 
