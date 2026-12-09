@@ -67,6 +67,7 @@ func save_settings() -> void:
 	for k: String in KEYS:
 		c.set_value("settings", k, get(k))
 	c.set_value("video", "quality", quality)     # 뼈대(Director10) 가 읽는 자리
+	c.set_value("game", "lang", language)        # 뼈대(Main10) 가 시작할 때 읽는 자리
 	c.save(PATH)
 
 
