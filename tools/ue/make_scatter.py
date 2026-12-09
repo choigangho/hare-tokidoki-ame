@@ -112,6 +112,20 @@ def inside(p):
     return in_poly(p, BND)
 
 
+# 측구(drains) 자리: 뚜껑·그레이팅 위엔 아무것도 안 둠(drain_geo 의 본체 폭 = w + 0.22)
+DR_A, DR_B, DR_W = [], [], []
+for _d in D.get("drains", []):
+    _P = np.asarray(_d["pts"], float)[:, :2]
+    for _a, _b in zip(_P, _P[1:]): DR_A.append(_a); DR_B.append(_b); DR_W.append(_d["w"] / 2 + 0.11)
+DR_A, DR_B, DR_W = np.asarray(DR_A), np.asarray(DR_B), np.asarray(DR_W)
+
+
+def on_drain(q, r):
+    if not len(DR_A): return False
+    d = DR_B - DR_A; t = np.clip(((q - DR_A) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+    return bool((np.hypot(*(q - (DR_A + d * t[:, None])).T) < DR_W + r * 0.5).any())
+
+
 OUTL = []
 POT_SCALE = {"pot": (0.4, 0.55), "pot_clay": (1.4, 2.2), "pot_metal": (0.8, 1.0)}   # Clay_Pot 스캔은 10 cm → 15~22 cm 화분으로
 def put(kit, p, z, why, scale=(0.8, 1.25), yaw=None, prefer=None, reach=0.8, eat=0.0, step=0.3):
@@ -123,6 +137,7 @@ def put(kit, p, z, why, scale=(0.8, 1.25), yaw=None, prefer=None, reach=0.8, eat
 
     def ok(q):
         if not inside(q) or on_path(q, r, eat) or in_bld(q, max(0.15, r * 0.6)): return None, "path"
+        if on_drain(q, r): return None, "drain"
         if COL is None: return z, None
         return COL.check(q[0], q[1], rc, step=step, roof_ok=roof_ok)
     zz, bad = ok(p)
