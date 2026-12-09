@@ -3,7 +3,7 @@
     python3 tools/godot10/make_strings.py
 
 - 키는 **고정 id**(원문을 고쳐도 번역이 안 날아감):
-  - 장면표(ue/Asagiri/Story/story.json, make_story.py 가 붙인 "k"): STORY_<k>_<칸>(text·obj·prompt·caption·note),
+  - 장면표(game10/data/story/story.json = tools/ue/make_story.py 가 docs/story/scenes_v10.json 에서 만듦, make_story.py 가 붙인 "k"): STORY_<k>_<칸>(text·obj·prompt·caption·note),
     카드 줄 STORY_<k>_lines_<n>, 장 STORY_<장 id>_title/_sub/_date, 말하는 이 WHO_<wk>.
   - 코드: game10/ 아래 .gd 의 U.T("HUD_…", "한국어") 를 그대로 읽음.
 - 이미 있는 표의 ja·en 은 키로 이어 받음. 원문(ko)이 바뀐 줄은 _changed=1(번역 다시 볼 것), 안 쓰는 키는 _unused=1(지우지 않음).
@@ -14,7 +14,7 @@ import csv, io, json, os, re, glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "game10/i18n/strings.csv")
-STORY = os.path.join(ROOT, "ue/Asagiri/Story/story.json")
+STORY = os.path.join(ROOT, "game10/data/story/story.json")
 FIELDS = ("text", "obj", "prompt", "caption", "note")
 
 CODE_TR = {

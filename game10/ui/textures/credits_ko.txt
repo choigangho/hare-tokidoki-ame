@@ -1,0 +1,44 @@
+@logo
+
+# 만든 사람
+(이름)
+
+# 이야기
+(이름)
+
+# 장소
+일본 어느 비탈 마을, 지어낸 곳
+
+# 재질·식물·돌
+Quixel Megascans (Fab)
+Poly Haven (CC0)
+
+# 효과음
+빗소리·셔터·기계 소리: Freesound —
+  Q.K., KaleidacousticsAudio, YouMightLikeThis, deadrobotmusic, mrmccormack, jgrzinich, unfa, gchase (CC0)
+Kenney, Ali_6868 (CC0)
+발소리: "Footsteps on different surfaces" — congusbongus (OpenGameArt, CC BY 3.0)
+  녹음: swuing, ceberation, EminYILDIRIM, Eelke (Freesound, CC BY 3.0)
+그 밖의 소리는 직접 합성
+
+# 글꼴 (SIL Open Font License)
+Pretendard JP, Gowun Batang (고운바탕), Nanum Pen Script (나눔손글씨 펜), Shippori Mincho (시포리 명조)
+유리 손글씨(고운바탕·시포리 명조 바탕, 직접 그림) — SIL Open Font License
+
+# 만드는 데 쓴 것
+Godot Engine (MIT)
+Blender
+
+# AI 사용
+이야기·대사 초안, 일부 3D 소품·건물·지형,
+텍스처·간판 글씨·효과음 일부는 AI가 쓴 초안이나
+AI가 짠 프로그램 코드로 만들었습니다.
+이미지 생성 AI는 쓰지 않았습니다.
+모든 결과물은 직접 보고 고르고 고쳤습니다.
+
+Godot Engine — © 2014-present Godot Engine contributors,
+© 2007-2014 Juan Linietsky, Ariel Manzur. MIT License.
+
+
+
+걸어 줘서 고마워요.
