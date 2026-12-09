@@ -58,6 +58,7 @@
 
 - **Godot 필요하면 `tools/setup_godot.sh` 먼저**(공유 폴더 `/mnt/project-files/tools/godot/` 에서 3초 복사). 프로젝트 환경 "hare-tokidoki-ame" 를 고르면 새 스레드는 자동으로 깔림.
 - 검사 한 줄: `tools/setup_godot.sh --check`(가져오기 + 모든 .gd 불러 보기). 처음엔 `godot --headless --path . --import` 가 몇 분.
+- **성능 기준선**(맥에서, 에셋 넣기 전·후): `godot --path . -- --chapter=1 --bench --bench-label=이름 --bench-out=$HOME/bench` → 이전 것과 `python3 tools/bench/compare.py 이전.json 새.json`. 자세히 `docs/design/v10/BENCH_v10.md`.
 - 화면 보기(소프트웨어 렌더, 느림): `xvfb-run -a godot --path . --rendering-method gl_compatibility -- --chapter=1 --tour="X,Y,Z,yaw,pitch;..." --tour-out=/tmp/tour`
   (자리마다 6초, 4초에 `tour_NN.png`·fps·메모리를 `tour.txt` 로). 클라우드 fps 는 의미 없음 — 맥에서 잼.
 - 클라우드엔 FabLibrary·한글 글꼴·일부 원본 소리가 없음 → `sync.py --no-fab`, 단색 재질로 확인.
