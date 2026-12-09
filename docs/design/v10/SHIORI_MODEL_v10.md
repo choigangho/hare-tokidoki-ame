@@ -43,7 +43,9 @@ VRoid Studio 로 만드는 동안엔 Godot 을 끄고(메모리), 넣을 때 God
 3. 걷기 애니: Quaternius UAL Standard(CC0, 받기 허락 받아 둠)의 glb 를 `res://game10/anim/ual/` 에 →
    가져오기 설정에서 Skeleton3D 에 **BoneMap(SkeletonProfileHumanoid)** 붙여 리타깃 → 애니만 AnimationLibrary 로 `res://game10/anim/ual.res` 에 저장.
    VRM 쪽도 플러그인이 휴머노이드 뼈 이름으로 맞춰 줌 → 둘이 같은 뼈 이름이라 그대로 틂.
-4. 동작 애니: 같은 방법으로 `res://game10/anim/acts.res`(애니 이름 = `Acting10` 동작 표 이름). 우선 12개:
+4. 동작 애니(있으면 더 좋음, 없어도 됨): 같은 방법으로 `res://game10/anim/acts.res`(애니 이름 = `Acting10` 동작 표 이름).
+   **없는 동작은 `SkinPose10` 이 도형 인형 팔·다리·몸 방향을 뼈에 옮겨서 48개 모두 진짜 몸에서 바로 보임**(팔꿈치·무릎은 어림으로 굽힘).
+   손 모양·손가락까지 자연스럽게 하고 싶은 것부터 진짜 애니로 바꿈. 우선 12개:
    `sit_window`·`shoot_then_write`·`shoot_down`·`umbrella_open_run`·`share_umbrella`·`hold_fingers`·`grab_wrist_pull`·`wave`·`raise_hand`·`sit_steps`·`write_card`·`kiss`.
    카메라를 눈에 대는 자세·우산 드는 손은 UAL 에 없으니 서기 위에 팔 키 몇 개로 직접(Godot 애니 편집기).
 5. 이름이 맞으면 끝: `Skin10` 이 인형마다 `res://game10/chars/<id>/<id>.vrm` 을 찾아 입히고 AnimationTree(속도로 서기·걷기·뛰기 + 동작 섞기)를 코드로 만듦.
@@ -55,13 +57,15 @@ VRoid Studio 로 만드는 동안엔 Godot 을 끄고(메모리), 넣을 때 God
 
 - `game10/acting/Skin10.gd`: Figure10.build() 가 자식으로 붙임. 에셋이 있으면 모델을 붙이고 도형 몸을 숨김(Umbrella 밑·`prop` 그룹 소품은 남김),
   가슴 카메라는 모델 가슴 뼈(UpperChest)로 옮김.
+- `game10/acting/SkinPose10.gd`(SkeletonModifier3D): 애니 없는 동작·우산 든 오른팔을 도형 자세에서 뼈로. "뼈 → 자식 뼈" 방향 맞추기라 모델 축에 안 기댐.
+  가짜 휴머노이드 뼈로 헤드리스 시험: sit_window 에서 발이 0.45 m 들리고 손이 앞으로, wave 에서 손이 1.8 m 높이.
   Acting10 의 지금 동작(`cur`)·섞임(`w`)을 따라 같은 이름 애니를 Blend2 로 섞음. 없는 동작은 걷기·서기.
 - `game10/chars/vrm_post_import.gd`: 위 2번.
 - (언리얼 판 `AsaSkin` 은 참고용으로만 남음.)
 
 ## 5. 반대 의견
 
-- **몽타주를 다 만들기 전엔 오히려 어색함**: 도형 인형은 48 동작이 다 되지만, 진짜 몸은 몽타주 없는 동작에서 그냥 서 있음. 12개부터 하고, 나머지는 장면 순서대로 채움.
+- **진짜 애니 전엔 손짓이 뻣뻣함**: SkinPose10 이 방향만 맞추므로 손가락·손목은 그대로고 팔꿈치는 어림. 클라우드는 Quaternius 사이트가 막혀 UAL 을 못 받음 → 맥에서 받아 12개부터 바꿈.
 - **손 소품이 손에 딱 안 붙음**: 지금 소품은 도형 팔 끝 기준이라 진짜 손과 몇 cm 어긋남. 거슬리면 소품을 `J_Bip_R_Hand` 뼈 소켓으로 옮기는 작업을 따로 함.
 - 애니풍 얼굴 + 실사풍 배경이 섞임. 무표정·작은 눈·차분한 색으로 줄이지만 완전히 없앨 순 없음. 썸네일은 여전히 뒷모습 위주가 안전.
 - VRM 플러그인이 4.7 과 안 맞으면 → 블렌더(VRM 애드온)로 .vrm → glb 로 바꿔 넣는 길(플러그인 없이, 재질 뒤처리는 같은 스크립트).
