@@ -156,6 +156,7 @@ func _build_props() -> void:
 	var mk := func(id: int, hand: Node3D, kind: String, loc: Vector3, size: Vector3, c: Color, rot := Vector3.ZERO) -> MeshInstance3D:
 		var m := U.part(hand, kind, loc * S, size * S, c, rot)
 		m.visible = false
+		m.add_to_group("prop")                                           # Skin10 이 진짜 몸을 입혀도 소품은 남김
 		prop_mesh[id] = m
 		return m
 	mk.call(PROP_CAM, fig.arm_r, "Cube", hr + Vector3(2, -7, 0), Vector3(6, 13, 8), Color(0.05, 0.05, 0.05))

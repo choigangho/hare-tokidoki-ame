@@ -137,7 +137,17 @@ func look_at_point(p: Vector3, clamp_deg := 80.0) -> void:
 	pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), deg_to_rad(-clamp_deg), deg_to_rad(clamp_deg))
 
 
+func _pull_settings() -> Dictionary:
+	var st := get_node_or_null("/root/UiSettings")
+	if st:
+		mouse_sens = st.mouse_sens
+		invert_y = st.invert_y
+		return {"pad": st.pad_sens, "dz": st.pad_deadzone}
+	return {"pad": 0.5, "dz": 0.15}
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	_pull_settings()
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not frozen and not auto:
 		var k := 0.0006 + 0.0034 * mouse_sens
 		yaw -= e.relative.x * k
@@ -229,10 +239,11 @@ func _physics_process(dt: float) -> void:
 	if not frozen and not auto:
 		if Input.is_physical_key_pressed(KEY_LEFT): yaw += deg_to_rad(90) * dt
 		if Input.is_physical_key_pressed(KEY_RIGHT): yaw -= deg_to_rad(90) * dt
-		var jx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
-		var jy := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-		if absf(jx) > 0.15: yaw -= jx * deg_to_rad(140) * dt
-		if absf(jy) > 0.15: pitch = clampf(pitch - jy * deg_to_rad(100) * dt * (-1.0 if invert_y else 1.0), deg_to_rad(-85), deg_to_rad(85))
+		var cfgv := _pull_settings()
+		var lv := Input10.look_vector(cfgv.dz)
+		var spd := deg_to_rad(70.0 + 220.0 * cfgv.pad)     # 감도 0.5 → 180°/s(예전 140° 보다 약간 빠름), 0 → 70, 1 → 290
+		yaw -= lv.x * spd * dt
+		pitch = clampf(pitch - lv.y * spd * 0.7 * dt * (-1.0 if invert_y else 1.0), deg_to_rad(-85), deg_to_rad(85))
 	var move := Vector3.ZERO
 	if not frozen and not lock_move:
 		if auto:
