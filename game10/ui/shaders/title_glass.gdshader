@@ -15,9 +15,36 @@ uniform vec4 runs[6];                   // 흘러내리는 큰 방울: x,y(uv), 
 uniform float fog_bright = 1.14;
 uniform float fog_white = 0.40;
 uniform float rim_k = 0.30;             // 닦인 획 가장자리 물기 테
-uniform float shade_k = 0.55;           // 글씨 쪽(왼쪽 위) 바깥 어둡게 → 닦인 글자가 읽힘
+uniform float shade_k = 0.55;
+uniform float streak_k = 1.0;           // 창 밖 빗줄기 세기(움직임 줄이기면 0.4)           // 글씨 쪽(왼쪽 위) 바깥 어둡게 → 닦인 글자가 읽힘
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+
+// 창 밖 빗줄기: 깊이 세 겹(먼 것은 가늘고 촘촘·느림, 가까운 것은 굵고 드묾·빠름), 살짝 비스듬, 바람에 세기 출렁
+float streaks(vec2 uv) {
+	float a = 0.0;
+	float gust = 0.75 + 0.25 * sin(TIME * 0.37) * sin(TIME * 0.11 + 1.7);
+	for (int i = 0; i < 3; i++) {
+		float fi = float(i);
+		float cols = 220.0 - fi * 70.0;                 // 가로 칸 수
+		float len = 0.06 + fi * 0.05;                    // 줄 길이(화면 높이 비)
+		float spd = 1.1 + fi * 0.9;                      // 1초에 화면 높이 몇 배
+		vec2 p = uv;
+		p.x += p.y * (0.06 + fi * 0.015);                // 비스듬
+		p.x *= cols;
+		float col = floor(p.x);
+		float h = hash(vec2(col, fi * 13.0));
+		float y = p.y / len + TIME * spd / len + h * 17.0;
+		float cell = floor(y);
+		float h2 = hash(vec2(col, cell + fi * 7.0));
+		float fy = fract(y);
+		float fx = fract(p.x) - 0.5 - (h - 0.5) * 0.5;
+		float w = 0.08 + fi * 0.05;
+		float line = smoothstep(w, 0.0, abs(fx)) * smoothstep(0.0, 0.25, fy) * smoothstep(1.0, 0.55, fy);
+		a += line * step(0.55 + fi * 0.08, h2) * (0.35 + fi * 0.3);
+	}
+	return a * gust;
+}
 
 vec3 outside(vec2 uv) {
 	vec2 t = (uv - 0.5) * 0.97 + 0.5 + par;
@@ -49,11 +76,15 @@ vec3 drop_col(vec3 base, vec2 uv, vec2 c, float r_px) {
 	float L = length(lp * vec2(1.0, 1.0 / 1.08));
 	if (L > 1.0) return base;
 	vec2 iu = 0.5 + (c - 0.5) * 0.9 - (uv - c) / 0.22;
-	vec3 col = outside_any(clamp(iu, 0.0, 1.0));
-	col = mix(col, vec3(0.078, 0.11, 0.133), 0.45 * smoothstep(0.55, 1.1, L));
-	float hl = 1.0 - smoothstep(0.12, 0.24, length(lp - vec2(-0.32, -0.38)));
-	col = mix(col, vec3(1.0), 0.7 * hl);
-	float edge = 1.0 - smoothstep(0.85, 1.0, L);
+	vec3 col = outside_any(clamp(iu, 0.0, 1.0)) * 1.06;
+	// 아래쪽 두꺼운 가장자리가 더 어둡고(빛이 꺾여 빠짐), 위쪽 가장자리는 가늘게
+	float rimd = smoothstep(0.55, 1.05, L) * (0.55 + 0.45 * smoothstep(-0.6, 0.8, lp.y));
+	col = mix(col, vec3(0.06, 0.08, 0.10), 0.55 * rimd);
+	float hl = 1.0 - smoothstep(0.10, 0.22, length(lp - vec2(-0.30, -0.40)));
+	col = mix(col, vec3(1.0), 0.75 * hl * smoothstep(1.2, 3.0, r_px));
+	float under = (1.0 - smoothstep(0.0, 0.35, abs(L - 0.72))) * smoothstep(0.2, 0.9, lp.y) * 0.18;   // 밑에 맺힌 빛(초점된 밝은 반달)
+	col += under;
+	float edge = 1.0 - smoothstep(0.82, 1.0, L);
 	return mix(base, col, edge);
 }
 
@@ -61,6 +92,7 @@ void fragment() {
 	vec2 uv = UV;
 	// ── 바깥 + 왼쪽 위 그늘 ──
 	vec3 sharp = outside(uv);
+	sharp = mix(sharp, vec3(0.86, 0.89, 0.92), clamp(streaks(uv) * 0.10 * streak_k, 0.0, 0.25));
 	vec2 d = vec2(0.62, 0.35) * res;
 	float t = clamp(dot(uv * res, d) / dot(d, d), 0.0, 1.0);
 	sharp = mix(sharp, vec3(0.07, 0.10, 0.133), shade_k * (1.0 - t));

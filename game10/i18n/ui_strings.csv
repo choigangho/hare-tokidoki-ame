@@ -31,6 +31,7 @@ UI_CONFIRM_TITLE,시작 화면으로 갈까요?,タイトルに戻りますか�
 UI_CONFIRM_TITLE_D,마지막으로 저장한 자리부터 이어 걸을 수 있어요.,最後に保存した場所からつづけられます。,You can continue from the last saved place.
 UI_CH_WALK,이 장 걷기,この章を歩く,Walk this chapter
 UI_LOAD_FIRST,"처음 한 번만, 그림을 준비하고 있어요.",最初の一度だけ、絵を準備しています。,"Preparing the pictures, just this once."
+UI_LOAD_BOOT,마을을 불러오는 중,町を読み込んでいます,Loading the town
 UI_LOAD_FIRST2,몇 분 걸릴 수 있습니다.,数分かかることがあります。,It may take a few minutes.
 UI_CR_FAST,누르고 있으면 빨리,押しつづけると早く,Hold to speed up
 UI_CR_CLOSE,닫기,閉じる,Close
