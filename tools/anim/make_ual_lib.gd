@@ -20,7 +20,7 @@ const MIXAMO := {
 	"LookAround": ["Mx_LookAround", true], "StandLookAround": ["Mx_StandLookAround", true],
 }
 ## 서기(Idle_Loop_F)는 이 순서로 처음 있는 것
-const MIXAMO_IDLE := ["StandLookAround", "F_StandIdle", "F_Idle", "BreathIdle"]
+const MIXAMO_IDLE := ["F_StandIdle", "F_Idle", "BreathIdle"]   # StandLookAround 는 팔을 휘둘러 뺌
 const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Little"]
 
 func _init() -> void:
