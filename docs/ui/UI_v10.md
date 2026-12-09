@@ -116,6 +116,22 @@
 
 `Content/UI/` 그림(다시 만들기: `node tools/ui/render_ui_png.js`): `logo_ko_ink.png`·`logo_ko_white.png`(Slate 787×230), `title_sheet.png`(820×1020), `pause_page.png`(780×1080), `paper.png`(타일), `red_circle.png`(256×96, 9칸 아님 — 글자 폭에 맞춰 늘임), `key_frame.png`, `save_umbrella.png`, `viewfinder_mask.png`(textures.py), `shots/overlay_<칸>.png`(구도 스케치, 맥에서 정답 장면 찍은 뒤). (1차의 `title_mist.png`·`pause_panel.png` 는 지움.)
 
+### 4-2. 퀵셀(Fab)로 실물감 올리기 — 받을 목록(사용자 2026-12-09 「퀵셀을 적극적으로」)
+
+맥 에디터 스레드가 Fab 받는 법(AGENTS 3절, GLTF·Low)으로 한 번에 받고 `fab_import.py` → 아래 스크립트.
+
+| 어디 | 검색어(`quixel …`) | 몇 개 | 넣는 법 |
+|---|---|---|---|
+| 카메라 가죽 | leather, leatherette, black leather | 1~2 | `tools/ue/live/camera_dress.py`(칸 CAM_leatherette, 결 ×18) |
+| 카메라 쇠 | brushed metal, stainless steel, polished metal/chrome | 2~3 | 〃 CAM_chrome·CAM_chrome_satin(금속도 0.55~0.6) |
+| 카메라 고무·칠 | black rubber, black plastic, black painted metal | 2 | 〃 CAM_rubber·CAM_paint |
+| 시작 화면 지학실 실험대 위 | old wooden table/desk, books, paper stack, notebook, pencil | 4~6 | `title_stage.py` 둘레에 놓기(방 자리 = props_v10 rooms.jigaku) |
+| 1장 방공호 상자 | cardboard box, old wooden crate, tin can | 2~3 | 소품 PR 6 의 상자 대신(소품 스레드와 맞춤) |
+
+- **통째 카메라 스캔은 안 씀**: 한 덩어리라 레버·카운터·뒷문이 안 움직이고, 실물 스캔은 상표가 찍혀 있을 수 있음(0절). 모양은 우리 모델, 표면만 스캔.
+- 닳은 검은 칠(CAM_paint_worn·paint_top)은 모서리 닳음이 모델에 맞춰 구워져 있어 스캔으로 안 바꿈.
+- **손**: 퀵셀엔 손이 없음. 동작 스레드가 쓰는 마네킹(Quinn) 팔을 1인칭으로 잘라 쓰는 게 몸과 맞음(받을 것 없음) → `UAsaCameraRig` 임시 상자 손 대신 Quinn 팔 + 손가락 포즈 몽타주(들기·셔터 검지·레버 엄지).
+
 ## 5. 아이콘·스팀·홍보 그림
 
 | 그림 | 크기 | 파일(프로젝트 파일 `ui/steam/`) |
@@ -176,7 +192,7 @@ node tools/ui/render_ui_png.js                          # Content/UI/*.png
    - 장 전환: `StartChapter(Chap + 1)` 를 부르는 곳(「다음 장」·단계 끝)을 `Flow.Begin(FAsaChapterFlow::CutAfter(Chapters[Chap]->AsObject()), [this]{ StartChapter(Chap + 1); })` 로. 매 프레임 `FadeA = FMath::Max(FadeA, Flow.Tick(Dt))`, `Flow.IsBusy()` 동안 `bFrozen`. 끝 장 암실(c7_04)에서 감기 소리는 fx 단계 `"kind": "film_advance"` 로 한 번.
    - 저장: 장 시작·셔터 성공 때 `UAsaSave` 채워 `SavePlay`(Chap·StepI·NoteDone·`Film.Write`). 이어 걷기 = `LoadPlay` → `JumpChapter` + `Film.Read`. 처음부터 = `ClearPlay`. 크레딧 시작 때 `UAsaSave::MarkEnding()`(메타 칸은 처음부터 해도 안 지워짐).
 8. **시작 화면 무대**: 에디터에서 `python3 tools/ue/uemcp.py py tools/ue/live/title_stage.py`(지학실 방 기준 카메라·투명 우산·무대 액터, 태그 title_cam·title_umbrella). 게임 시작 때 GameMode 가 `AAsaTitleStage::Enter(PC)` → `SAsaTitle` 띄움 → 고르면 `Leave(PC)` 후 Director. 우산은 엔딩 봤을 때만 보임(말·글 없음).
-9. **카메라 모델·파인더 재질**: `python3 tools/ue/uemcp.py py tools/ue/live/camera_import.py`(/Game/Camera) → `tools/ue/live/finder_material.py`(/Game/UI/M_PP_Finder). 캐릭터 Cam 에 `UAsaCameraRig` 붙임 → 감독: `Film.bRigDriven = true`, 매 프레임 `Film.RaiseA = Rig->FinderA; Film.BlackA = Rig->BlackA; Film.bRaised = Rig->IsAtEye();`, F → `Rig->Raise(!Rig->IsAtEye())`, 클릭 → `const bool b = Film.Shutter(); Rig->Shutter(b, Film.Left == 0); if (b) Rig->SetCounter(Film.Taken.Num() + 1);`, 6장 → `Rig->PlayLoadFilm()` + `OnLoaded = [&]{ Film.LoadFilm(36); }`. 후처리 MID 에 Split(=Rig->SplitPx)·FinderA. 화면 가운데로 선을 쏴 `Rig->SetFocusDistance(cm)`. 캐릭터 카메라 회전에 `Rig->ViewKick` 더함. 파인더 들었을 때 장면 DOF(초점 거리 = 그 선, F 1.8)를 켜면 SLR 처럼 앞뒤가 흐려짐(선택).
+9. **카메라 모델·파인더 재질**: `python3 tools/ue/uemcp.py py tools/ue/live/camera_import.py`(/Game/Camera) → (퀵셀 받았으면) `camera_dress.py`(4-2절) → `tools/ue/live/finder_material.py`(/Game/UI/M_PP_Finder). 캐릭터 Cam 에 `UAsaCameraRig` 붙임 → 감독: `Film.bRigDriven = true`, 매 프레임 `Film.RaiseA = Rig->FinderA; Film.BlackA = Rig->BlackA; Film.bRaised = Rig->IsAtEye();`, F → `Rig->Raise(!Rig->IsAtEye())`, 클릭 → `const bool b = Film.Shutter(); Rig->Shutter(b, Film.Left == 0); if (b) Rig->SetCounter(Film.Taken.Num() + 1);`, 6장 → `Rig->PlayLoadFilm()` + `OnLoaded = [&]{ Film.LoadFilm(36); }`. 후처리 MID 에 Split(=Rig->SplitPx)·FinderA. 화면 가운데로 선을 쏴 `Rig->SetFocusDistance(cm)`. 캐릭터 카메라 회전에 `Rig->ViewKick` 더함. 파인더 들었을 때 장면 DOF(초점 거리 = 그 선, F 1.8)를 켜면 SLR 처럼 앞뒤가 흐려짐(선택).
 10. **구도 스케치 뽑기**: 장소마다 정답 자세로 `DebugShot("shot_<칸>")` → `python3 tools/ui/sketch_overlay.py Saved/Shots/shot_24.png ue/Asagiri/Content/UI/shots/overlay_24.png --seed 24` → story.json photo 단계에 `"overlay": "shots/overlay_24.png"`, `"n": 24`. (make_story.py 의 `photo()` 에 키 추가는 맥 스레드)
 
 11. **출시용 화면**(`AsaScreens.{h,cpp}` 도 Source 로): GameMode `StartPlay` 에서 `FAsaInput::Init()`. 시작 화면 「장 고르기」 → `SAsaChapters`(Cards = 장 7개, `bOpen` = 메타 저장 ChaptersSeen, `b2036` = era), 「처음부터」(이어 걷기 있을 때)·일시정지 「이 장 처음부터」 → `SAsaConfirm`(예 → 진행). 셰이더 준비(`FShaderPipelineCache` 남은 수 / 처음 수 → Progress)·맵 불러오기 때 `SAsaLoading`(첫 실행 = 메타 저장에 표시 없음). 「만든 사람들」·엔딩 끝 → `SAsaCredits`(엔딩 땐 OnDone 에 MarkEnding 뒤 시작 화면). 진동: `bRumble` 이면 셔터 `PlayDynamicForceFeedback(0.25, 0.06)`, 감기 레버 끝에 0.15/0.05. 패드 감도 `PadSens` 는 `AddYawInput` 패드 축에만 곱함. `bFinderHold` 면 F/LT 를 뗄 때 `Rig->Raise(false)`. `bLessMotion` 이면 `Rig->ViewKick` 0·HeadBob 0. `bLessFlash` 면 불꽃·전철 불빛 세기 ×0.35.
