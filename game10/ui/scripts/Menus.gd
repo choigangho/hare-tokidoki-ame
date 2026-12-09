@@ -27,7 +27,7 @@ func _ready() -> void:
 	_ind.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ind.draw.connect(_draw_indicator)
 	add_child(_ind)
-	var sv := get_node_or_null("/root/Save10")
+	var sv := get_node_or_null("/root/UiMeta")
 	if sv:
 		sv.saved.connect(func() -> void: _save_t = 0.0)
 
@@ -83,7 +83,7 @@ func show_title() -> void:
 	else:
 		_title.show()
 		_title.restart()
-	var sv := get_node_or_null("/root/Save10")
+	var sv := get_node_or_null("/root/UiMeta")
 	var has_play: bool = sv != null and sv.has_play()
 	var has_ch: bool = sv != null and not (sv.meta.chapters_seen as Array).is_empty()
 	_title.set_save_state(has_play, has_ch)
@@ -101,9 +101,14 @@ func _on_title(item: int) -> void:
 	match item:
 		0:   # 이어 걷기
 			_hide_title()
-			_call("continue_game")
+			var d := _director()
+			if d and d.has_method("continue_game"):
+				d.continue_game()
+			else:
+				var sv := get_node_or_null("/root/UiMeta")
+				if sv: sv.load_play(d)
 		1:   # 처음부터
-			var sv := get_node_or_null("/root/Save10")
+			var sv := get_node_or_null("/root/UiMeta")
 			if sv and sv.has_play():
 				_confirm(UiKit.t("UI_CONFIRM_NEW", "처음부터 걸을까요?"), UiKit.t("UI_CONFIRM_NEW_D", "이어 걷던 자리는 지워집니다."), func(yes: bool) -> void:
 					if yes: _start_new())
@@ -117,7 +122,7 @@ func _on_title(item: int) -> void:
 
 
 func _start_new() -> void:
-	var sv := get_node_or_null("/root/Save10")
+	var sv := get_node_or_null("/root/UiMeta")
 	if sv: sv.clear_play()
 	_hide_title()
 	_call("jump_chapter", [0])
@@ -181,7 +186,9 @@ func _pause_info() -> Dictionary:
 		if list is Array and i >= 0 and i < (list as Array).size() and list[i] is Dictionary:
 			var c: Dictionary = list[i]
 			var era := int(c.get("era", 2026))
-			out.era = "%d · %s" % [era, UiKit.t("UI_PAUSE_CH", "%d장") % (i + 1)]
+			var cid := str(c.get("id", ""))
+			var n := cid.substr(1).to_int() if cid.begins_with("c") else i
+			out.era = "%d · %s" % [era, UiKit.t("UI_PAUSE_CH", "%d장") % n] if n > 0 else str(era)
 			if c.has("date"):
 				out.era = "%s · %s" % [str(c.date), out.era]
 			var fc := get_tree().get_first_node_in_group("film_camera")
@@ -238,20 +245,28 @@ func _open_credits() -> void:
 
 func _open_chapters() -> void:
 	var c: Control = load(S + "ChapterAlbum.gd").new()
-	var sv := get_node_or_null("/root/Save10")
+	var sv := get_node_or_null("/root/UiMeta")
 	var seen: Array = sv.meta.chapters_seen if sv else []
 	var list: Variant = _director().get("chapters") if _director() else null
 	var cards: Array = []
+	var jump: Array[int] = []          # 카드 → 감독 chapters 번호(머리말 c0 은 앨범에 없음 — 「처음부터」로만)
 	if list is Array:
-		for i in mini((list as Array).size(), 7):
+		for i in (list as Array).size():
 			var ch: Dictionary = list[i] if list[i] is Dictionary else {}
-			var id: String = str(ch.get("id", i))
-			var era := int(ch.get("era", 2026))
-			cards.append({"number": "終" if i == 6 else str(i + 1), "title": str(ch.get("title", "")), "date": str(ch.get("date", "")),
+			var id: String = str(ch.get("id", "c%d" % (i + 1)))
+			var n := id.substr(1).to_int() if id.begins_with("c") else i + 1
+			if n <= 0 or cards.size() >= 7:
+				continue
+			var era := int(ch.get("era", 2036 if str(ch.get("date", "")).begins_with("2036") else 2026))
+			var title := str(ch.get("title", ""))
+			var rx := RegEx.create_from_string("^\\d+장\\s*")       # 장면표 제목 「1장 마지막 개방일」 → 번호는 카드 숫자로
+			title = rx.sub(title, "")
+			cards.append({"number": "終" if n >= 7 else str(n), "title": title, "date": str(ch.get("date", "")),
 				"is2036": era >= 2030, "open": seen.has(id)})
+			jump.append(i)
 	c.cards = cards
-	c.picked.connect(func(i: int) -> void:
+	c.picked.connect(func(k: int) -> void:
 		_close_all()
 		_hide_title()
-		_call("jump_chapter", [i]))
+		_call("jump_chapter", [jump[k] if k < jump.size() else k]))
 	_push(c)

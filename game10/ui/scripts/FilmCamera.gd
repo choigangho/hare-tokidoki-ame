@@ -22,6 +22,14 @@ enum St { HIDDEN, HOLD, RAISING, EYE, LOWERING, LOADING }
 enum Act { NONE, FIRE, DRY, WIND, WIND_STUCK }
 
 const PARTS := "res://assets/camera_v10/SM_Cam_%s.glb"
+const HANDS := "res://assets/camera_v10/SM_%s.glb"
+# make_hands.py 가 쓴 부품 원점(카메라 공간 m, hands.json 과 같게)
+const INDEX_PIVOT := Vector3(0.092, 0.045, -0.012)
+const THUMB_PIVOT := Vector3(0.094, -0.016, 0.040)
+const THUMB_REST := Vector3(0.040, 0.054, 0.027)       # 쉴 때 엄지 끝(뒤판 오른쪽 위)
+const THUMB_ON_LEVER := Vector3(0.0, 0.004, 0.009)     # 감을 때 엄지 끝 = 레버 끝 + 이만큼(뒤·위)
+const INDEX_TIP := Vector3(0.052, 0.0759, 0.002)       # 검지 끝(단추 위)
+const LENS_AXIS := Vector3(0.0, 0.034, 0.0)
 # make_camera.py 치수(바꾸면 같이) — 모델 좌표 m: x 오른쪽(앞에서 봄), y 뒤, z 위
 const ZT := 0.062
 const Y0 := -0.017
@@ -75,6 +83,7 @@ var _index_r: Node3D
 var _thumb_r: Node3D
 var _hand_l: Node3D
 var _sleeve_mat: StandardMaterial3D
+var _hands_mesh := false
 var _layer: CanvasLayer
 var _finder: ColorRect
 var _sketch: TextureRect
@@ -152,9 +161,61 @@ func _build() -> void:
 	_part("Focus", G(0.0, Y0 - 0.004, 0.034))
 	_part("Door", G(0.066, -Y0, 0.0))
 	_part("Cartridge", G(0.048, 0.0215, 0.012)).visible = false
-	# 손(자리표시 상자 — 나중에 팔 메시로). 카메라 공간 cm: x 오른쪽, y 위, z 뒤
+	_build_hands()
+	_set_layer(_model)
+
+
+## 손·팔·소매: tools/ui/camera/make_hands.py 가 만든 glb(카메라 공간, 원점 = 몸통 바닥 가운데). 없으면 예전 자리표시 상자.
+func _build_hands() -> void:
 	_sleeve_mat = StandardMaterial3D.new()
 	_sleeve_mat.albedo_color = SHIRT
+	_sleeve_mat.roughness = 0.9
+	if not ResourceLoader.exists(HANDS % "Hand_R"):
+		_build_hand_boxes()
+		return
+	var skin := StandardMaterial3D.new()
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1, 1, 1)
+	skin.roughness = 0.55
+	skin.rim_enabled = true          # 살갗 가장자리 빛(값싼 피부 느낌)
+	skin.rim = 0.25
+	skin.rim_tint = 0.6
+	_hand_r = Node3D.new()
+	_model.add_child(_hand_r)
+	_hand_part("Hand_R", _hand_r, skin)
+	_hand_part("Sleeve_R", _hand_r, _sleeve_mat)
+	_index_r = Node3D.new()
+	_index_r.position = INDEX_PIVOT
+	_model.add_child(_index_r)
+	_hand_part("Hand_R_Index", _index_r, skin)
+	_thumb_r = Node3D.new()
+	_thumb_r.position = THUMB_PIVOT
+	_model.add_child(_thumb_r)
+	_hand_part("Hand_R_Thumb", _thumb_r, skin)
+	_hand_l = Node3D.new()                     # 초점 돌릴 때 렌즈 축 둘레로 조금 돎
+	_hand_l.position = LENS_AXIS
+	_model.add_child(_hand_l)
+	var l := Node3D.new()
+	l.position = -LENS_AXIS
+	_hand_l.add_child(l)
+	_hand_part("Hand_L", l, skin)
+	_hand_part("Sleeve_L", l, _sleeve_mat)
+	_hands_mesh = true
+
+
+func _hand_part(n: String, parent: Node3D, mat: Material) -> void:
+	var inst := (load(HANDS % n) as PackedScene).instantiate()
+	parent.add_child(inst)
+	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if inst is MeshInstance3D:
+		(inst as MeshInstance3D).material_override = mat
+		(inst as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _build_hand_boxes() -> void:
+	# 손(자리표시 상자). 카메라 공간 cm: x 오른쪽, y 위, z 뒤
 	_hand_r = Node3D.new()
 	_hand_r.position = C(-0.064, 0.004, 0.030)
 	_model.add_child(_hand_r)
@@ -176,7 +237,6 @@ func _build() -> void:
 	_box(_hand_l, Vector3(-3.6, 2.4, -0.5), Vector3(1.8, 5.0, 5.0), SKIN)
 	var sl := _box(_hand_l, Vector3(-3, -6, 9), Vector3(7.5, 24, 7.5), SHIRT, Vector3(-70, -15, 0))
 	sl.material_override = _sleeve_mat
-	_set_layer(_model)
 
 
 ## 1인칭 손 물건은 다른 레이어(20)에 둬서 그림자·반사에서 빼고 싶을 때 플레이어 카메라 cull_mask 로 거름.
@@ -563,10 +623,22 @@ func _apply_parts() -> void:
 	_p["Door"].rotation.y = deg_to_rad(-_door)
 	_p["Focus"].rotation.z = deg_to_rad(_focus_deg)
 	# 손가락: 검지는 단추를 따라, 엄지는 레버 끝을 따라
-	_index_r.position = C(HUB.x, HUB.y, ZT + 0.0105) + Vector3(0, _button * 1.2, 0)
 	var la := deg_to_rad(18.0 + _lever)
 	var tip := HUB + 0.045 * Vector2(cos(la), sin(la))
-	_thumb_r.position = C(tip.x, tip.y + 0.004, ZT + 0.004)
+	if _hands_mesh:
+		# 검지: 뿌리 마디 둘레로 굽혀 끝이 단추를 따라 내려감
+		var to_tip := INDEX_TIP - INDEX_PIVOT
+		var ax := to_tip.cross(Vector3.DOWN).normalized()
+		_index_r.basis = Basis(ax, -_button * 1.2 / to_tip.length())
+		# 엄지: 뿌리(CMC) 둘레로 돌려 끝이 레버 끝(+쉼 간격)을 바라봄
+		var rest := THUMB_REST - THUMB_PIVOT
+		var on := C(tip.x, tip.y, ZT + 0.004) + THUMB_ON_LEVER
+		var want := THUMB_REST.lerp(on, smoothstep(0.0, 12.0, _lever)) - THUMB_PIVOT
+		var q := Quaternion(rest.normalized(), want.normalized())
+		_thumb_r.basis = Basis(q)
+	else:
+		_index_r.position = C(HUB.x, HUB.y, ZT + 0.0105) + Vector3(0, _button * 1.2, 0)
+		_thumb_r.position = C(tip.x, tip.y + 0.004, ZT + 0.004)
 	_hand_l.rotation.z = deg_to_rad(clampf(split_px * 0.6, -8.0, 8.0))
 
 
