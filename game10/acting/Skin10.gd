@@ -4,7 +4,7 @@ extends Node3D
 ## 에셋이 없으면 아무것도 안 함(도형 그대로) → 파일만 넣으면 코드 안 바꾸고 바뀜.
 ##   몸:   res://game10/chars/<id>/<id>.vrm         (가져오기 뒤처리 = chars/vrm_post_import.gd: 툰 재질 → 빛 받는 재질)
 ##   걷기: res://game10/anim/ual.res              (Quaternius UAL, 휴머노이드 BoneMap 으로 리타깃한 AnimationLibrary)
-##   동작: res://game10/anim/acts.res             (애니 이름 = Acting10 동작 표 이름. 없는 동작은 걷기·서기만)
+##   동작: res://game10/anim/acts.res             (애니 이름 = Acting10 동작 표 이름. 없는 동작은 SkinPose10 이 도형 자세를 뼈로 옮김)
 ## 도형 몸은 숨기되 우산·손 소품(Acting10 이 만든 것)은 그대로 둠.
 ## 위치·방향·속도는 지금처럼 감독·Figure10 이 정하고, 이 노드는 겉만 바꿈.
 
@@ -25,6 +25,7 @@ var tree: AnimationTree
 var _act_node: AnimationNodeAnimation
 var _cur_act: StringName = &""
 var _tried := false
+var pose_mod: SkinPose10
 
 func _ready() -> void:
 	fig = get_parent() as Node3D
@@ -57,6 +58,16 @@ func _process(_dt: float) -> void:
 	if not has:
 		_cur_act = &""
 	tree.set("parameters/act/blend_amount", smoothstep(0.0, 1.0, w) if has else 0.0)
+	# 애니가 없는 동작은 도형 자세를 뼈로(SkinPose10). 우산 든 오른팔은 동작 없이도.
+	if pose_mod:
+		var mask := 7
+		if act != &"" and Acting10.TABLE.has(String(act)):
+			mask = int(Acting10.TABLE[String(act)].get("mask", 7))
+		var pw := 0.0 if has else smoothstep(0.0, 1.0, w)
+		pose_mod.w_arm_l = pw if mask & 1 else 0.0
+		pose_mod.w_arm_r = maxf(pw if mask & 1 else 0.0, 1.0 if (fig.get("umbrella") and not has) else 0.0)
+		pose_mod.w_legs = pw if mask & 2 else 0.0
+		pose_mod.w_body = pw if mask & 4 else 0.0
 
 func _try_apply() -> void:
 	_tried = true
@@ -152,3 +163,9 @@ func _setup_anim() -> void:
 	tree.anim_player = tree.get_path_to(anim)
 	tree.tree_root = bt
 	tree.active = true
+	var sks := model.find_children("*", "Skeleton3D", true, false)
+	if not sks.is_empty():
+		pose_mod = SkinPose10.new()
+		pose_mod.name = "ActPose"
+		pose_mod.fig = fig as Figure10
+		(sks[0] as Skeleton3D).add_child(pose_mod)                 # 애니 뒤에 돎(SkeletonModifier3D)
