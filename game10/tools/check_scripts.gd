@@ -7,7 +7,6 @@ var bad := 0
 
 func _init() -> void:
 	_walk("res://game10")
-	_walk("res://autoload")
 	print("check_scripts: %s" % ("OK" if bad == 0 else "%d FAILED" % bad))
 	quit(1 if bad else 0)
 

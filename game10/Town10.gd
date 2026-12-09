@@ -1,0 +1,287 @@
+class_name Town10
+extends Node3D
+## v10 마을: tools/godot10/sync.py 가 game10/data/ 에 넣은 glb·json 으로 시작할 때 조립.
+## 배치는 전부 생성기(tools/plan10·tools/ue/make_*.py)에서 오고, 여기는 읽기만 함(손으로 고친 건 Overrides.tscn 에).
+##   - 걷는 메시(땅·길·담·건물·집·신사·실내): 재질 칸마다 충돌 모양 하나(meta "surface" = 칸 이름 → 발소리)
+##   - 배경(먼 땅·배경 집·배경 나무·랜드마크·플레이 나무 미리보기): 보이기만, 그림자 안 드리움
+##   - Fab 흩뿌리기(scatter.json): 종류·변형마다 MultiMesh 하나
+##   - 간판 글씨(signs_plan.json), 문(doors.json), 실내 불빛(interiors_out.json), 장면 소품(props_v10.json)
+
+const MESH := U.DATA + "mesh/"
+const WALK := ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Shrine", "SM_Interiors"]
+const BACK := ["SM_FarLand", "SM_BgShells", "SM_BgTrees", "SM_Landmarks", "SM_PlayTrees_preview"]
+## 걸을 때 안 부딪혀도 되는 칸(얇은 얼룩·선·전선)
+const NO_COLLIDE := ["W_stain", "W_weep", "R_line_white", "LM_wire", "BG_river"]
+
+static var shared: Town10
+var mats: Mats10
+var report := {}
+
+
+func _init() -> void:
+	shared = self
+
+
+func build() -> void:
+	var t0 := Time.get_ticks_msec()
+	mats = Mats10.new()
+	var tris := 0
+	for n: String in WALK + BACK:
+		var path := MESH + n + ".glb"
+		if not ResourceLoader.exists(path):
+			if n != "SM_Interiors": push_warning("[town10] %s 없음 — tools/godot10/sync.py 먼저" % path)
+			continue
+		var ps: PackedScene = load(path)
+		var root := ps.instantiate() as Node3D
+		root.name = n
+		add_child(root)
+		mats.dress_tree(root)
+		var back := n in BACK
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			if back:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for s in mi.mesh.get_surface_count():
+				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
+		if not back: _collide(root, n)
+	report["tris"] = tris
+	await get_tree().physics_frame      # 충돌 모양이 공간에 들어간 뒤 땅 찾기
+	await get_tree().physics_frame
+	_scatter()
+	_trees()
+	_signs()
+	_doors()
+	_interiors()
+	_props()
+	var ov := "res://game10/Overrides.tscn"
+	if ResourceLoader.exists(ov): add_child((load(ov) as PackedScene).instantiate())
+	report["ms"] = Time.get_ticks_msec() - t0
+	print("[town10] 조립 %d ms, 삼각형 %d, 재질 칸 %d(계획표에 없는 칸 %d), %s" % [report["ms"], tris, mats._cache.size(), mats._fallback, report])
+
+
+## 재질 칸마다 충돌 모양(ConcavePolygonShape3D) 하나. 몸체는 glb 하나에 하나.
+func _collide(root: Node3D, n: String) -> void:
+	var body := StaticBody3D.new()
+	body.name = n + "_Body"
+	add_child(body)
+	var shapes := 0
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var xf := root.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else mi.transform
+		for s in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(s)
+			var slot := sm.resource_name if sm else ""
+			if slot in NO_COLLIDE or slot.begins_with("T_trunk"): continue
+			var arr := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var faces := PackedVector3Array()
+			if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
+				faces.resize(idx.size())
+				for i in idx.size(): faces[i] = xf * v[idx[i]]
+			else:
+				faces.resize(v.size())
+				for i in v.size(): faces[i] = xf * v[i]
+			if faces.size() < 3: continue
+			var sh := ConcavePolygonShape3D.new()
+			sh.backface_collision = true
+			sh.set_faces(faces)
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			cs.name = slot if slot != "" else "s%d" % s
+			cs.set_meta("surface", mats.slot_of(slot))
+			body.add_child(cs)
+			shapes += 1
+	report[n] = shapes
+
+
+# ------------------------------------------------------------------ Fab 흩뿌리기
+func _scatter() -> void:
+	var sj = U.json(U.DATA + "scatter.json")
+	var kj = U.json(U.DATA + "fab_kits.json")
+	var fab = U.json(U.DATA + "fab_index.json")
+	if not (sj is Dictionary and kj is Dictionary and fab is Dictionary):
+		report["scatter"] = "없음"
+		return
+	var kits: Dictionary = kj["kits"]
+	var variants := {}         # 종류 → [[mesh, xf], ...]
+	for kit: String in kits:
+		var spec: Dictionary = kits[kit]
+		variants[kit] = _kit_meshes(String(spec.get("folder", "")), fab, int(spec.get("max_tri", 60000)))
+	for kit: String in kits:                       # 아직 안 받은 종류 → fallback
+		var fb = kits[kit].get("fallback")
+		if (variants[kit] as Array).is_empty() and fb is String and variants.has(fb): variants[kit] = variants[fb]
+	var buckets := {}          # "kit/변형" → [Transform3D...]
+	var skipped := 0
+	var space := get_world_3d().direct_space_state
+	for row: Array in sj["items"]:
+		var kit := String(row[0])
+		var vs: Array = variants.get(kit, [])
+		if vs.is_empty(): skipped += 1; continue
+		var x := float(row[1]); var y := float(row[2]); var zh := float(row[3])
+		var at := Vector3(x, zh, -y)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.5, 0), at - Vector3(0, 1.0, 0))
+		var h := space.intersect_ray(q)
+		if not h.is_empty(): at = h["position"]
+		var spec: Dictionary = kits[kit]
+		at.y -= float(spec.get("sink", 1)) / 100.0
+		var vi := int(row[6]) % vs.size()
+		var sc := float(row[5])
+		var xf := Transform3D(Basis(Vector3.UP, -deg_to_rad(float(row[4]))).scaled(Vector3(sc, sc, sc)), at)
+		var key := "%s/%d" % [kit, vi]
+		if not buckets.has(key): buckets[key] = []
+		buckets[key].append(xf)
+	var n := 0
+	for key: String in buckets:
+		var kit := key.get_slice("/", 0)
+		var spec: Dictionary = kits[kit]
+		var v: Array = variants[kit][int(key.get_slice("/", 1))]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = v[0]
+		var list: Array = buckets[key]
+		mm.instance_count = list.size()
+		for i in list.size(): mm.set_instance_transform(i, list[i] * v[1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Scatter_" + key.replace("/", "_")
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if spec.get("shadow", spec.get("type") != "plant") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cull := float(spec.get("cull", 0))
+		if cull > 0: mmi.visibility_range_end = cull / 100.0
+		add_child(mmi)
+		n += list.size()
+	report["scatter"] = "%d개(종류 %d, 건너뜀 %d)" % [n, buckets.size(), skipped]
+
+
+func _kit_meshes(folder: String, fab: Dictionary, max_tri: int) -> Array:
+	var out := []
+	if folder == "" or not fab.has(folder): return out
+	for path: String in fab[folder].get("scenes", []):
+		if not ResourceLoader.exists(path): continue
+		var inst := (load(path) as PackedScene).instantiate() as Node3D
+		for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null: continue
+			var tri := 0
+			for s in mi.mesh.get_surface_count(): tri += mi.mesh.surface_get_array_index_len(s) / 3
+			if tri > max_tri: continue
+			var xf := Transform3D.IDENTITY
+			var p: Node = mi
+			while p != inst and p is Node3D:
+				xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			out.append([mi.mesh, xf])
+		inst.free()
+	return out
+
+
+# ------------------------------------------------------------------ 나무 줄기 충돌(모양은 SM_PlayTrees_preview)
+func _trees() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Trunks"
+	add_child(body)
+	var k := 0
+	var add := func(at: Vector3, r: float, h: float) -> void:
+		var cs := CollisionShape3D.new()
+		var c := CylinderShape3D.new()
+		c.radius = r; c.height = h
+		cs.shape = c
+		cs.position = at + Vector3(0, h * 0.5, 0)
+		cs.set_meta("surface", "wood")
+		body.add_child(cs)
+	var f = U.json(U.DATA + "features.json")
+	if f is Array:
+		for e: Dictionary in f:
+			if String(e.get("type", "")) in ["big_tree", "kaki"]:
+				add.call(U.p(e["at_cm"]), float(e.get("r_cm", 40)) / 100.0, 3.0); k += 1
+	var sc = U.json(U.DATA + "scenery.json")
+	if sc is Dictionary:
+		for t: Dictionary in sc.get("trees", []):
+			if String(t.get("zone", "")) != "play": continue
+			var h := float(t.get("h_cm", 600)) / 100.0
+			add.call(U.p(t["at_cm"]), clampf(0.12 + h * 0.018, 0.12, 0.6), 3.0); k += 1
+	report["trunks"] = k
+
+
+# ------------------------------------------------------------------ 간판 글씨(make_signs.py)
+func _signs() -> void:
+	var plan = U.json(U.DATA + "signs/signs_plan.json")
+	if not plan is Array: return
+	for s: Dictionary in plan:
+		var tex := U.DATA + "signs/%s.png" % s["tex"]
+		if not ResourceLoader.exists(tex): continue
+		var c: Array = s["c"]; var nn: Array = s["n"]
+		var nrm := Vector3(float(nn[0]), 0, -float(nn[1]))
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(float(s["w"]) * 0.98, float(s["h"]) * 0.9)
+		mi.mesh = qm
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(tex)
+		m.roughness = 0.7
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		mi.global_position = Vector3(float(c[0]), float(c[2]), -float(c[1])) + nrm * 0.015
+		mi.look_at(mi.global_position - nrm, Vector3.UP)
+
+
+# ------------------------------------------------------------------ 문(언리얼 live/doors.py 와 같은 자리, sync 가 doors.json 으로)
+func _doors() -> void:
+	var dj = U.json(U.DATA + "doors.json")
+	if not dj is Array: return
+	for d: Dictionary in dj:
+		var door := Door10.new()
+		door.tag = String(d["tag"])
+		door.width = float(d["w"]); door.height = float(d["h"])
+		door.open_deg = float(d["open"]); door.sticky = bool(d["sticky"])
+		var c: Array = d["color"]
+		door.color = Color(c[0], c[1], c[2])
+		door.name = "Door_" + door.tag
+		add_child(door)
+		var at := Vector3(d["at"][0], d["at"][1], d["at"][2])
+		door.global_position = U.ground(get_world_3d(), at, 2.5, 4.0)
+		door.rotation.y = float(d["yaw"])
+
+
+# ------------------------------------------------------------------ 실내 불빛(interiors_out.json, PR 15)
+func _interiors() -> void:
+	var ij = U.json(U.DATA + "interiors_out.json")
+	if not ij is Dictionary: return
+	var k := 0
+	for r: Dictionary in ij.get("rooms", []):
+		var l = r.get("light")
+		if not (l is Array and l.size() >= 4): continue
+		var rc: Array = r["rect"]
+		var z := float(r.get("z", 0))
+		var ol := OmniLight3D.new()
+		ol.light_color = Color(float(l[0]), float(l[1]), float(l[2]))
+		ol.light_energy = clampf(float(l[3]) / 800.0, 0.2, 2.0)
+		ol.omni_range = clampf(maxf(absf(rc[2] - rc[0]), absf(rc[3] - rc[1])) * 0.8, 3.0, 9.0)
+		ol.shadow_enabled = false
+		ol.distance_fade_enabled = true
+		ol.distance_fade_begin = 30.0
+		ol.distance_fade_length = 8.0
+		ol.position = Vector3((rc[0] + rc[2]) * 0.5, z + 2.3, -(rc[1] + rc[3]) * 0.5)
+		ol.add_to_group("set_light")
+		add_child(ol)
+		k += 1
+	report["interior_lights"] = k
+
+
+# ------------------------------------------------------------------ 장면 소품(props_v10.json, PR 6). 그룹 prop:<이름>·scene:<장면>
+func _props() -> void:
+	var pj = U.json(U.DATA + "props_v10.json")
+	if not pj is Dictionary: return
+	var props: Dictionary = pj.get("props", {})
+	var k := 0
+	for p: Dictionary in pj.get("place", []):
+		var name := String(p["prop"])
+		var file := "res://" + String(props.get(name, {}).get("file", ""))
+		if not ResourceLoader.exists(file): continue
+		var n := (load(file) as PackedScene).instantiate() as Node3D
+		n.name = "P_%s_%d" % [name, k]
+		n.position = U.p(p["ue_cm"])
+		n.rotation.y = -deg_to_rad(float(p.get("yaw_ue", 0)))
+		n.add_to_group("prop:" + name)
+		n.add_to_group("scene:" + String(p.get("scene", "")))
+		add_child(n)
+		k += 1
+	report["props"] = k

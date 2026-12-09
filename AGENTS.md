@@ -1,175 +1,95 @@
 # 맑음, 때때로 비 — 작업 규칙(에이전트 인계용)
 
-이 게임(일본 비탈 골목 마을을 걷는 게임)을 이어받는 에이전트(agy·Claude 등)가 **먼저 읽는 문서**.
-**지금 주 작업은 언리얼 5.9**(`ue/Asagiri`)로 새 지도 v10 을 짓는 일. Godot 판(v9z)은 사실상 완성된 참고용이고, 그 기록은 맨 아래 부록에 있음.
-지금까지 한 일은 `git log`(커밋 메시지가 자세함)로 확인.
+일본 비탈 골목 마을을 1인칭으로 걷는 조용한 이야기 게임. 이 문서를 **먼저** 읽음(Claude·Gemini·agy 공통).
+**엔진은 Godot 4.7.2**(2026-12-09 언리얼 → Godot 로 돌아옴). 언리얼 시절 규칙은 `docs/history/AGENTS_unreal_2026-12-09.md`.
+한 일은 `git log`(커밋 메시지가 자세함), 맥에서 하는 순서는 `docs/design/v10/GODOT_v10.md`.
 
 ## 0. 꼭 지킬 것
 
-- **원작 IP·실존 브랜드 금지**: 간판·회사 이름·로고는 지어내거나 비움. 특정 작품의 건물·인물을 그대로 본뜨지 않음(감각만 참고).
+- **원작 IP·실존 브랜드 금지**: 간판·회사 이름·로고는 지어내거나 비움. 특정 작품을 그대로 본뜨지 않음.
 - **보안 설정 약화 금지.** 비밀값(키·토큰)은 커밋하지 않음.
-- **다운로드·새 외부 계정·유료 결제는 사용자에게 먼저 물어봄.** (Fab 무료 에셋은 사용자가 "적극적으로 받아도 된다"고 허락해 둠 — 3절)
-- 사용자 이메일 등 **개인 정보는 외부로 보내지 않음.**
-- 사용자에게는 **짧고 쉬운 한국어**로 보고. 일본어 용어는 괄호 안에(예: 대합소(待合所)). 보고 끝에 **반대 의견**(위험·아쉬운 점·대안)을 꼭 넣고, **질문 + 고를 것**으로 마무리(사용자는 원격으로 폰에서 따라옴).
-- 날짜 되돌리기(backdate) 금지. 커밋·푸시 규칙은 7절.
+- **다운로드·새 외부 계정·유료 결제는 사용자에게 먼저 물어봄.** (Fab/퀵셀 무료 에셋은 허락됨)
+- 사용자 개인 정보(이메일 등)는 외부로 보내지 않음.
+- 보고는 **짧고 쉬운 한국어**, 일본어 용어는 괄호 안에. 끝에 **반대 의견**(위험·대안)과 **질문 + 고를 것**.
+- 날짜 되돌리기 금지. `git add -A`·`git add .` 금지(파일을 하나하나). `docs/shots/` 는 사용자 것.
 
 ## 1. 결정된 것(다시 묻지 말 것)
 
-- **엔진은 언리얼 5.9**(프로젝트 `ue/Asagiri`, 맵 `L_Blockout`). Godot 은 참고용.
-- **지도는 v10**: 설계 `docs/design/v10/PLAN_v10.md`(큰 줄기·한 줄 길), `ZONE_v10.md`(플레이 구역 손설계·스팟), 데이터 `world_v10.json`, 생성기 `tools/plan10/`(결정적, 같은 입력 → 같은 출력).
-- **플레이 범위 = `world_v10.json` 의 `boundary`**(사용자가 직접 그린 고리 모양 경계). 건물마다 `play` 표시(`true` = 범위 안).
-- **범위 밖은 배경**: 집·소품 에셋을 깔지 않음. 겉만 있는 상자·배경 벽 그림·숲 그림 등으로 **가볍게** 처리.
-- **에셋 방침**: Fab(퀵셀 메가스캔, 전부 무료)을 **아끼지 말고** 씀 — 표면 재질뿐 아니라 3D 소품·식물·꺾이는 돌담 모듈·일본 세트까지.
-  재질 30벌 제한 같은 걱정은 접음(텍스처 풀 400 MB + 1K 로 충분). **몇 종만 반복해서 까는 건 싫어함** → 종류를 넉넉히 받아 한 번에 섞어 배치.
-  일본 특유·상표가 문제 되는 물건(전봇대·블록담·커브미러·자판기 등)은 직접 모델링.
-- **지형과 어울림 중시**: 건물·길이 비탈에 맞춰 자라난 듯 붙어야 함(평평한 판 위에 얹은 느낌 금지).
-- **골목은 좁을수록 좋음**(비탈 시골 골목 느낌). **아케이드(지붕 덮인 상점가)는 넣지 않음** → 열린 번화가로(2026-12-09).
-- **큰 나무는 꼭 필요.** 메가플랜트를 통째로 쓰면 8 GB 맥에서 에디터가 꺼짐 → 잔가지를 그림 카드로 구워 가볍게(`tools/ue/live/megatree.py`). 크기는 일본 주택가 흔한 정도(9 m 안팎).
-- **작업 흐름(2026-12-09 합의)**: 뼈대(땅·골목·집 자리·높이·옹벽·계단·배수)는 **클라우드에서 스크립트 + 브라우저 3D(glb)** 로 최대한 자세히 만들고,
-  큰 단계마다 맥 언리얼에 메시를 묶어 다시 넣어 재질·빛·Fab·fps·걷기만 확인. 재질·빛은 클라우드에서 건드리지 않음.
-- **작업 속도**: 작업 단위를 너무 잘게 끊지 말 것. 사진은 **핵심 시점에만**. 결과를 보여 주기 전에 **스스로 먼저 보고** 눈에 띄는 문제는 고친 뒤 보여 줌.
+- **엔진 Godot 4.7.2**, 렌더러 **Forward+**(맥에서 Mobile 과 fps 비교는 GODOT_v10.md 4절), 물리 Jolt.
+- **지도 v10**: 설계 `docs/design/v10/PLAN_v10.md`·`ZONE_v10.md`, 데이터 `world_v10.json`, 생성기 `tools/plan10/`(결정적).
+  플레이 범위 = `world_v10.json` 의 `boundary`. 범위 밖은 가벼운 배경(겉껍데기 집·그림)만.
+- **메시·표는 파이썬 생성기**(`tools/ue/make_*.py`, 이름만 ue, 엔진과 무관한 glb·json)가 만들고 `tools/godot10/sync.py` 가 `game10/data/` 로 모음.
+- **에셋**: Fab(퀵셀 메가스캔, 무료)을 넉넉히. 몇 종만 반복은 싫어함. 일본 특유·상표 문제 물건(전봇대·자판기 등)은 직접 모델링. 목록 `QUIXEL_MODELS_v10.md`·`FAB_ASSETS_v10.md`.
+- **지형과 어울림**: 건물·길이 비탈에 붙어 자란 느낌. 골목은 좁을수록 좋음. 아케이드 없음(열린 번화가). 큰 나무 꼭 필요.
+- **플레이판은 8 GB 맥에서 부드럽게**가 먼저, 고화질은 홍보 영상에만.
+- 시오리 모델 = VRoid(덜 애니풍, `SHIORI_MODEL_v10.md`).
 
-## 2. 맥과 에디터 규칙(8 GB 맥 — 꼭 지킬 것)
+## 2. 폴더(누가 고치나)
 
-- 사용자 맥은 **메모리 8 GB**. 언리얼 에디터는 **한 번에 하나만** 켬. MCP 서버(127.0.0.1:**8000**)도 하나뿐.
-- **에디터가 필요한 일은 한 번에 한 스레드(세션)만** 함. 맥에서 원격 제어(Remote Control)로 돌림.
-  다른 스레드·클라우드 세션은 **에디터 없이 되는 일**만: 모델 생성 코드(Blender·파이썬), 설계도(`tools/plan10`), 스토리·문서.
-- **같은 파일을 두 스레드가 동시에 고치지 않음.** 특히 `tools/ue/make_houses.py`, `tools/ue/ue_dress.py` 는 한 번에 한 스레드만.
-- 에디터를 다시 켤 땐 앞 에디터가 완전히 꺼져 **포트 8000 이 빈 뒤에**. 켜진 동안 다른 큰 앱(브라우저 탭 여러 개 등)은 줄임.
-- 언리얼 작업 중엔 **에디터를 화면 앞에** 띄워 사용자가 볼 수 있게(전체 화면 제어 OK). 멈춘 듯 조용히 있지 말고 진행을 증명.
-- **느리고 비싼 반복 금지**: 맵 통째 재생성(`ue_all.py`, 7분)은 설계가 바뀔 때만. 돌릴 땐 **감시**(로그에 `Traceback`·시간 초과가 보이면 바로 중단)를 반드시 붙임.
-- 저사양 설정(루멘 끔·포워드 렌더링·텍스처 1K 등)과 잰 메모리 값은 `tools/ue/LOWSPEC.md`. 이 설정은 낮추지 말고 유지.
-
-## 3. 작업 방식 — 에디터 켜 둔 채 0.5초에 고치기
-
-자세한 건 **`tools/ue/README.md` 필독**. 요약(저장소 루트에서):
-
-| 하려는 것 | 명령 |
-|---|---|
-| 파이썬 바로 실행 | `python3 tools/ue/uemcp.py py <파일.py>` |
-| 집 바꾸기 | `python3 tools/ue/make_houses.py` → `REIMPORT=SM_Houses python3 tools/ue/uemcp.py py tools/ue/live/reimport.py`(10초) |
-| 재질만 다시 입히기 | `tools/ue/live/dress.py`(표는 `ue_dress.py` 의 `DRESS`) |
-| 새 Fab 에셋 가져오기 | `tools/ue/live/fab_import.py`(이미 있는 폴더는 건너뜀, 19초에 29종) → `ue_slim_assets.py` 로 줄이기 |
-| Fab 식물·바위·살림살이 흩뿌리기 | `python3 tools/ue/make_scatter.py` → `tools/ue/live/scatter.py`(종류 설정 `tools/ue/fab_kits.json`) |
-| 큰 나무(메가플랜트 → 그림 카드) | `TREE_NAME=<이름> TREE_AT="x,y" python3 tools/ue/uemcp.py py tools/ue/live/megatree.py` |
-| 해·하늘빛 | `tools/ue/live/light.py` |
-| 확인 | `uemcp.py cam <tools/ue/shots.json 의 샷 이름>` + `uemcp.py shot <png>` → 뷰포트 부분 잘라 2×2 시트로 보고 판단 |
-| 맵 통째 재생성(느림) | `python3 tools/ue/make_meshes.py` → 에디터에서 `ue_all.py`(ue_build → ue_dress → ue_shots) |
-
-- **사진을 직접 보고** 판단. 바꾼 뒤엔 사진·fps 를 남겨 보고.
-- `ue/Asagiri/Content/` 는 **git 밖**(용량). 스크립트로 다시 만들 수 있게 하고, 백업은 `tools/ue/backup_content.sh`(구글 드라이브).
-- 로그: `~/Library/Logs/Unreal Engine/AsagiriEditor/Asagiri.log`.
-
-### Fab 받는 법
-
-- 에픽 런처 → 개발 → 팹(톱니 설정: 포맷 **GLTF**, 퀄리티 **Low**). 카테고리를 「머티리얼 및 텍스처」나 「3D」로 거른 뒤 검색 `quixel <단어>`.
-- 카드 한 번 클릭은 강조만 → 두 번째에 열림 → 패널 스크롤 → 「내 라이브러리에 추가」 → 스크롤 → 「다운로드 전용」.
-  받은 곳 `~/Library/Application Support/com.epicgames.eglv2/FabLibrary/`.
-- 런처는 백그라운드 캡처가 안 돼서 **전체 화면 제어 승인**이 세션마다 필요. **입력 전에 런처가 맨 앞인지 꼭 확인**(언리얼 뷰포트에 검색어를 쳐 넣은 사고 있음).
-- 가져올 땐 **나니트 끔**(5절).
-
-## 4. 지금 상태와 다음(2026-12-09)
-
-된 것: 지형·길·석축·특수 건물 상자(블록아웃), 해·하늘(포워드 렌더링용), 일반 집 141채 자동 생성(`make_houses.py`:
-같은 길가 3~5채 建売 묶음은 같은 디자인, 벽 12·지붕 7 재질 칸, 처마·파풍판·물받이·창 차양·면격자·계량기·빨래 장대), Fab 표면 재질 36종.
-
-다음(사용자와 합의한 순서):
-1. Fab **3D 에셋 넓게 받기**(식물·소품·꺾이는 돌담·일본 신사/공원 세트) → 가져오기(나니트 끄기) → 집 주변·길가에 배치 → 사진·fps → 커밋.
-2. 특수 건물 18채(학교·역·신사 등, 지금 회색 상자)를 진짜 건물로.
-3. 플레이어 걷기 시험.
-4. 한 줄 길(지학실 → 二の鳥居, `PLAN_v10.md` 5절) 완성 품질, 그 뒤 스토리·인물·오디오.
-
-## 5. 언리얼 함정(겪은 것)
-
-- 포워드 렌더링은 해(방향광) **1개만**. SkyAtmosphere 는 하늘이 까맣게 됨 → `BP_Sky_Sphere` + 큐브맵 하늘빛(MOVABLE, 아래 반구 회갈색).
-- 나니트 메시는 포워드에서 거친 대체 메시만 보임 → **지형 빼고 나니트 끔**.
-- 쇠붙이 스캔 재질은 금속도 1 이라 새까맣게 보임 → `ue_dress.py` 의 `TUNE` 로 0.2.
-- 새 텍스처가 체크무늬에서 안 바뀌면 메모리 부족으로 텍스처 빌드가 멈춘 것 → 저장 후 에디터 재시작(포트 8000 빈 뒤에).
-- MCP 콘솔 도구는 `py` 명령을 막아 둠 → 파이썬은 runner(`uemcp.py py`)로만.
-- 첫 실행·설정 변경 직후엔 셰이더 재컴파일로 15분 걸릴 수 있음(한 번만).
-
-## 6. 클라우드 세션(에디터 없음)에서 할 때
-
-- 맥 폴더·에디터에 닿지 않음. 할 수 있는 일: `tools/plan10` 설계도·검사, `make_houses.py`·`make_meshes.py` 같은 생성 코드(단, 2절의 동시 수정 금지), Blender 소품 코드, 문서·스토리.
-- 결과를 눈으로 봐야 하면 matplotlib 평면도(한글·일본어 글꼴: `plt.rcParams['font.family'] = ['AppleGothic', 'Hiragino Sans']`, 리눅스엔 없을 수 있음)나 Blender 렌더로 대신 확인하고, 언리얼 확인은 에디터 스레드에 넘김.
-
-## 7. 커밋·푸시
-
-1. 임시 파일(`tools/specs/_n.json` 등) 지우기. `git status` 로 확인.
-2. 바꾼 파일만 **하나하나 지정해서** `git add -- 파일들`. **`git add -A`·`git add .` 금지.** `docs/shots/` 는 사용자 것이라 건드리지 않음.
-3. 비밀값과 큰 파일(수십 MB↑, 특히 `*.glb`, `ue/Asagiri/Content/`)이 없는지 확인.
-4. `git fetch origin` 후 `git rev-list --left-right --count HEAD...origin/main` 이 `0 0` 또는 `N 0` 이 아니면(main 이 갈라졌으면) **멈추고 사용자에게 물어봄**.
-5. 커밋 메시지는 한국어로 자세히(무엇을 어디에, 샷 이름). `git log -3` 참고.
-6. 푸시:
-   - **맥(에디터) 작업**: 한 단계 끝날 때마다 검사 → 커밋 → `git push origin HEAD:main && git push origin HEAD`(작업 가지 `town-v9-godot`). 사용자가 매번 푸시해도 된다고 허락해 둠.
-   - **클라우드·병렬 스레드**: 자기 가지(`claude/...`)에 푸시하고 **PR** 로 올림(여러 스레드가 동시에 main 을 건드리지 않게).
-
----
-
-# 부록: Godot 판(v9z) 기록 — 참고용
-
-언리얼로 옮길 때 참고할 것만 남김. Godot 4.7, 지도 v9z(약 470채). 걷기 설계는 `world/DESIGN_WALK.md`·`world/LAYOUT.md`, 큰 계획은 `PLAN.md`.
-
-## A1. 상태(2026-12-04, 사실상 완성)
-
-전 구역(역 앞 로터리·아케이드·상점가·사진관·옛 국도(旧街道)·주택가·고가 아래·학교 100% 내부·신사·사찰·뒷산·동굴·지하 방수로·수도고 하부·틈새 골목)과
-플레이어 1인칭 몸·턱오르기·전철 운행까지 완료. 남은 것은 스토리·인물·오디오였음(언리얼에서 하게 됨).
-구역별 자세한 내용(좌표·이름·소품 목록)은 `git log` 와 2026-12-08 이전 판 AGENTS.md(`git show a2a68c2:AGENTS.md`)에 있음.
-
-당시 작업 순서: 구역 하나씩 만들거나 고치고 → 샷·걷기 경로를 `tools/specs/town9_views.json` 에 추가 → `tools/check.sh` → 시트 그림 확인 → 커밋·푸시.
-
-남은 아쉬운 점: 코인 주차(역 북쪽)는 통로를 땅 밖으로 3 m 넓힘 / 샷 v66 은 옆 가게 검은 유리가 화면을 가림 / 東通り 꺾인 곳 필지 하나가 길에 0.22 m 걸침.
-
-## A2. 파이프라인과 명령(저장소 루트에서, 셸은 zsh)
-
-| 단계 | 명령 | 결과 |
+| 폴더 | 내용 | 맡는 곳 |
 |---|---|---|
-| 설계도(길·필지) | `python3 tools/plan/town_v9.py docs/design/plan v9z` | `docs/design/plan/plan_v9z.json` 등 |
-| Godot 데이터로 | `python3 tools/plan/export_godot.py docs/design/plan v9z` | `world/town9/data/{town,detail,height}_v9z.*` |
-| 손으로 짓는 소품·집(Blender) | `blender -b -P tools/style/build_town9_detail.py -- "$PWD/world/town9/data" v9z "$PWD/assets/town9/town9_detail.glb" < /dev/null > /tmp/build.log 2>&1` (약 1분) | `assets/town9/town9_detail.glb`(커밋 안 함, 337 MB), `world/town9/data/hero_v9z.json` |
-| 간판 그림판 | `python3 tools/style/bake_hero.py hero_signs` | `assets/textures/gen/p_atlas_hero_Color.png` |
-| 검사 | `tools/check.sh world/town9/Town9View.tscn tools/specs/town9_views.json <출력폴더>` | `<출력폴더>/sheet.png`, `report.txt`, 줄마다 `PASS/FAIL` |
-| 검사(넓은 샷) | `tools/check.sh world/town9/Town9View.tscn tools/specs/town9.json <출력폴더>` | 같음 |
+| `game10/` | 시작 장면 `Main.tscn`, 감독 `Director10`, 마을 `Town10`, 플레이어 `Player10`, 소리 `Sound10`, 화면 글씨 `Hud10`, 입력 `Input10`, 좌표 `U` | 뼈대 스레드 |
+| `game10/acting/` | 인물 `Figure10`·동작 `Acting10`·1인칭 손 `Hands10`·장면표 동작 `Acts10`·걸음 `Pace10`·문 `Door10`·VRM `Skin10` | 동작 스레드 |
+| `game10/ui/` | 시작·멈춤·설정·카메라(FilmCamera)·글꼴·그림 | UI 스레드 |
+| `game10/shaders/` | `surface`(표면+젖음), `rain`, `post`(필름 색) | 뼈대 |
+| `game10/data/` | **git 제외**. sync.py 결과(glb·json·소리·Fab) | 만들어 씀 |
+| `game10/Overrides.tscn` | 손으로 옮긴 자리(에디터에서). 생성물을 덮어도 안 지워짐 | 맥 |
+| `tools/plan10/` `tools/ue/make_*.py` | 설계·메시 생성기 | 클라우드 |
+| `ue/` `world/` `player/` `autoload/` | 언리얼판·옛 v9z(참고용, 지우지 않음) | — |
 
-- 빌드 뒤 `grep -c WROTE /tmp/build.log` 가 1 이어야 하고, `Traceback` 이 없어야 함. 소품 함수는 `[transit]` 같은 꼬리표로 print 함(자리 건너뜀도 여기 나옴).
-- 설계도는 **결정적**(같은 입력 → 같은 출력). 길을 바꾸면 그 근처 필지만 바뀜.
-- 잠깐 쓰는 검사 스펙은 `tools/specs/_n.json` 에 쓰고 **커밋 전에 지움**.
-- 출력 폴더는 저장소 밖(예: `/tmp/chk_xxx`)에.
+**같은 파일을 두 스레드가 동시에 고치지 않음.** 특히 `make_houses.py`·`make_meshes.py`·`Director10.gd`.
 
-### 샷·걷기 경로 형식(`town9_views.json`)
+## 3. 좌표(틀리기 쉬움)
 
-- 샷: `{"name": "v77_이름", "pos": [x, y, z], "yaw": 도, "pitch": 도}`. y = 땅높이 + 1.6 정도. `yaw = degrees(atan2(-(tx-x), -(tz-z)))` (목표점 (tx,tz)를 봄).
-- 걷기: `{"name", "start": [x,y,z], "points": [[x,y,z],...], "tol": 0.6, "timeout": 25, "run": false}`. y = 땅높이 + 1.0.
-- 땅높이: `world/town9/data/height_v9z.npy`(1 m 격자, 원점은 `detail_v9z.json` 의 `x0`,`z0`) 쌍선형 보간.
-- 이름 번호는 마지막(v236) 다음부터. 좌표계: x 동(+), z 남(+), 위에서 내려다본 샷은 `pitch -89, yaw 0`(화면 위 = 북).
-- **카메라가 벽 안에 들어가기 쉬움**(길 폭 6 m 안팎). 시트를 보고 벽만 보이면 옮길 것.
+- 설계 m `(x, y 남+, z 위)` → Godot `(x, z, −y)`. 언리얼 cm `(X, Y, Z)` → Godot `(X, Z, Y)/100` = `U.p()`.
+- 언리얼 yaw ψ(도) → 몸 `rotation.y = U.yaw_ue(ψ)` = −(ψ+90)°. 메시 yaw → `rotation.y = −yaw`.
+- 장면표(`story.json`)·`pace_paths.json`·`props_v10.json` 좌표는 **언리얼 cm 그대로** 두고 읽을 때 `U.p()`.
 
-### fps 판정
+## 4. GDScript 규칙
 
-`min_fps` 30 은 이 맥에서 부하에 따라 크게 흔들림(같은 장면이 8↔24, 18↔31). FAIL 이 나면 그 샷만 `_n.json` 으로 두 번 다시 돌려 보고, 바꾼 곳과 먼 샷도 같이 떨어지면 소음으로 판단. 진짜 느려졌는지는 tris·draws 숫자를 비교.
+- **형을 적음**: `var a := 1.0`, `func f(x: float) -> Vector3`. 배열·사전에서 꺼낸 값은 `var n: String = d["k"]` 처럼 형을 밝힘(4.7 은 추론 못 하면 오류).
+- 멤버 이름과 겹치는 매개변수 금지(Control 의 `size`, Node3D 의 `position` 등).
+- 클래스는 `class_name X10`, 한 파일 한 클래스. 공유 상태는 `static var shared`.
+- 다른 스레드 노드는 **그룹·메서드 있으면 부르기**로 느슨하게(`get_first_node_in_group("film_camera")`, `has_method`).
+- 주석·로그는 한국어. 로그 머리 `[asa]`·`[town10]`.
+- `.import`·`.uid` 파일은 **커밋**(`.godot/` 만 제외). `docs/` 는 `.gdignore` 로 가져오기 안 함.
 
-## A3. 코드 구조
+## 5. 클라우드에서 Godot 쓰기
 
-- `tools/style/build_town9_detail.py`: 집·석축·전봇대 등 전체 생성. 맨 앞에서 `hero_shops.py` 를 exec 하고, 그것이 차례로 `hero_mansion.py`, `hero_city.py`, `hero_studio.py`, `hero_transit.py`, `hero_school.py`, `hero_shrine.py`, `hero_town.py`, `hero_station.py`, `hero_mountain.py`, `hero_roads.py`, `hero_alleys.py` 를 exec(**전역 공유**, import 아님).
-- 공통 도구는 `tools/style/vlib.py`(`from vlib import *`): `prim`, `box`, `cyl`, `blob`, `decal`, `roof_gable`, `window`, `rot`, `ATLAS`, `BOXF`, `G`(게임 → 블렌더 좌표).
-- 면(Face): `mkface((cx, cz), (nx, nz), L)` → `F.P(u, y, o)` = 면 가운데에서 가로 u, **절대 높이 y**, 바깥(법선 쪽) o. `fb(F, 재질, u, y, o, 가로, 높이, 두께, 색)` = 면 기준 상자. `hcol(F, u0, u1, o0, o1, y0, y1)` = 걷기 충돌 상자.
-- **HERO(손으로 지은 집)**: `hero_shops.py` 의 `HERO = {(필지 중심 x, z): 함수}`. 필지 중심이 **1.5 m 안**이어야 붙음 → 설계도를 다시 뽑아 필지가 움직이면 키를 고칠 것. `HERO_POLY` = Godot 설계도 덩어리(bld_*)를 지울 땅, `HERO_COL` = 충돌, `HERO_LIGHTS` = 불빛, `HERO_USE` = 여닫는 문. Godot 쪽 자르기는 `world/town9/Town9.gd` 의 `_hero_cut`.
-- 틈새 골목은 `hero_city.py` 의 `gap_trim` 이 **자동으로** 이웃 필지 쌍을 찾음 → 필지가 움직이면 틈 위치도 움직임(걷기 경로 `틈새_*` 를 새 자리로 옮겨야 할 수 있음).
-- 잡소품(전봇대 등)이 자리를 피하게 하려면 `hero_transit.py` 의 `_block(네 점)` (in_bldg 에 넣음).
-- 간판 그림판 `decal("hero", 중심, 폭, 높이, rot(yaw), 칸번호)`, 아틀라스는 **2열 × 36줄(512×128 칸)**:
-  0 松尾茶舗, 1 御茶, 2 차림표, 3 品書き, 4 달력, 5 柳瀬写真館, 6 記念撮影, 7 세피아 사진, 8 버스 둥근 판 넷(駅前·駅入口·本陣前·東町), 9 정사각 넷(時刻表·P·TAXI·空車), 10 タクシーのりば, 11 月極駐車場, 12 코인 주차 요금, 13 駐輪場, 14 自転車置場, 15 버스 행선판, 16 정사각 넷(1年·2年·3年·職員), 17 一般車 乗降場, 18 バスのりば, 19 公衆電話, 20 県立 朝霧高等学校, 21 정사각 넷(朝霧高校 동판·昇降口·体育館·写真部), 22 교실명 넷(地学室·準備室·標本室·職員室), 23 지학실 칠판, 24 복도 게시판(写真部 部員募集 등), 25 사진부 흑백 핀보드, 26 정사각 넷(暗室中·1F·2F·3F), 27 정사각 넷(시계 3:40·校章 朝·屋上·消火栓), 28 朝霧神社 현판, 29 정사각 넷(朝霧神社 세로비·奉納·おみくじ·手水舎), 30 朝霧神社 유래·참배안내, 31 정사각 넷(授与所·絵馬·水神·朝霧寺), 32 朝霧湯 간판, 33 정사각 넷(ゆ·防火水槽·あさぎり軒·高架下倉庫), 34 朝霧町内会 동네 게시판, 35 정사각 넷(あさぎり公園·가상 자판기 진열창·消火栓·頭上注意), 36 朝霧駅 정면 간판, 37 あさぎり 승강장 역명표(駅名標), 38 정사각 넷(1番線·2番線·きっぷうりば·改札口), 39 LED 발차표(発車標), 40 정사각 넷(止まれ·押しボタン信号·通学路注意·バス専用), 41 朝霧駅東口 교차로 지명판, 42 정사각 넷(1-1·2-1·3-1·図書室), 43 정사각 넷(音楽室·保健室·使用中は開けない·職員駐車場), 44 암실 현상 공정표, 45 祝 陸上部 県大会出場 현수막, 46 地下珈琲・中古カメラ 霧屋, 47 古書と珈琲 あさぎり二階, 48 정사각 넷(立入禁止·危険 落石注意·第3観測室·朝霧山 遊歩道), 49 朝霧トンネル 延長 840m, 50 정사각 넷(関係者以外立入禁止·朝霧無線中継所·山林監視所·旧朝霧配水池 明治41年), 51 정사각 넷(1-2·2-2·美術室·食堂), 52 정사각 넷(朝霧線 P-4·高さ制限 4.2m·防災倉庫 朝霧町·高架下 管理区), 53 朝霧高架橋 ASAGIRI VIADUCT, 54 정사각 넷(家庭科室·化学室·生物室·視聴覚室), 55 정사각 넷(生徒会室·書道室·会議室·放送室), 56 정사각 넷(地下ボイラー室·旧校史資料倉庫·進路資料室·火気厳禁), 57 あさぎり売店 KIOSK, 58 朝霧線 運賃表 FARE MAP, 59 정사각 넷(乗車位置 1両目·乗車位置 2両目·時刻表 朝霧線·駅務室), 60 朝霧駅前商店街 아치 정문, 61 いらっしゃいませ あさぎり一番街, 62~64 돌출 발광 간판 12업종(喫茶珈琲·くすり薬局·書籍古本·鮮魚青果·和菓子甘味·洋品呉服·時計眼鏡·定食食堂·電器家電·金物雑貨·理容カット·たばこ宝くじ), 65 천장 현수막 4종(朝霧商店街·大売出し·夏祭り開催·歓迎一番街), 66 商店街ご案内マップ, 67 동네 축제 포스터 3연작(花火大会·夕凪JAZZ祭·写真部展), 68 카페 칠판 메뉴판, 69 정사각 넷(쇼와 아케이드 시계·すずらん通り 문장·防犯カメラ·自転車は押して通行), 70 朝霧せせらぎ遊歩道·通学路 안내도, 71 정사각 넷(通学路スクールゾーン·明治三十二年朝霧石橋·増水注意·보행 이정표).
-  정사각 칸 일부는 `dsub(..., 칸, k)`, 둥근 판은 `ddisc`(hero_transit.py). 칸을 늘리면 `bake_hero.py` 의 rows 와 `vlib.py` 의 `ATLAS["hero"]` 를 같이 바꿈.
-- 재질 이름은 Godot `world/common/StyleC.gd` 에 있어야 함(`BASE` 색 + `_make` 의 `match`, 또는 `PBR` 표). 새 재질은 거기 추가.
+- **Godot 필요하면 `tools/setup_godot.sh` 먼저**(공유 폴더 `/mnt/project-files/tools/godot/` 에서 3초 복사). 프로젝트 환경 "hare-tokidoki-ame" 를 고르면 새 스레드는 자동으로 깔림.
+- 검사 한 줄: `tools/setup_godot.sh --check`(가져오기 + 모든 .gd 불러 보기). 처음엔 `godot --headless --path . --import` 가 몇 분.
+- 화면 보기(소프트웨어 렌더, 느림): `xvfb-run -a godot --path . --rendering-method gl_compatibility -- --chapter=1 --tour="X,Y,Z,yaw,pitch;..." --tour-out=/tmp/tour`
+  (자리마다 6초, 4초에 `tour_NN.png`·fps·메모리를 `tour.txt` 로). 클라우드 fps 는 의미 없음 — 맥에서 잼.
+- 클라우드엔 FabLibrary·한글 글꼴·일부 원본 소리가 없음 → `sync.py --no-fab`, 단색 재질로 확인.
 
-## A4. 함정(겪은 것)
+## 6. 맥(8 GB)
 
-- zsh 는 `$FILES` 를 낱말로 안 나눔 → 파일 목록은 배열 `FILES=(a b c)` 로.
-- `hero_city.py` 안에서 `D` 는 지역 변수(깊이)와 겹침 → 전역 데이터는 `globals()["D"]`.
-- `interior` 재질은 아주 어두움(0.07) → 열린 가게 안은 plaster·선반·불빛으로.
-- `paint_metal` 은 녹 얼룩 무늬 → 매끈한 칠(차 등)은 `car_paint`.
-- `concrete_pole` 은 녹슨 쇠처럼 보임.
-- 그림판 색 지정은 0~1 실수(bake_signs.fit_text).
-- matplotlib 로 지도 그릴 때 한글·일본어 글꼴: `plt.rcParams['font.family'] = ['AppleGothic', 'Hiragino Sans']`.
-- 위에서 내려다본 샷은 읽기 어려움 → 설계도 JSON(`plan_v9z.json` 의 roads/buildings/fills/reserved)으로 평면도를 그려 자리를 정하는 게 빠름.
-- Jolt 물리 엔진은 `StaticBody3D` 하나에 충돌 모양이 너무 많으면(512 초과) 복합 모양 생성에 실패함 → `Town9._hero_bodies` 는 64개씩 `HeroBody_0..N` 으로 나눠 붙임.
+- 에디터는 **한 번에 하나**, 에디터가 필요한 일은 **한 스레드만**(Remote Control). 다른 스레드는 에디터 없이.
+- 순서·명령은 `docs/design/v10/GODOT_v10.md`(sync → 에디터 열기 → F5 → fps 재기 → 윈도우 내보내기).
+- Godot MCP(에디터 조작): `claude mcp add godot -- npx @coding-solo/godot-mcp`(GODOT_v10.md 3절).
 
+## 7. 작업 방식(사용자 합의)
+
+- **작업 단위는 크게**, 사진은 **핵심 시점에만**. 보여 주기 전에 **스스로 먼저 보고** 눈에 띄는 문제는 고침.
+- 구조(땅·길·집 자리·옹벽·계단·배수)는 클라우드에서 스크립트 + 3D(glb) 로 자세히, 엔진에선 가져오기·재질·빛·fps·걷기 확인.
+- **스레드 재사용**: 같은 구역 후속 + 1시간 안이면 그 스레드, 아니면 새 스레드(메모리에 구역 메모). PR 머지되면 스레드 닫기.
+- 서로 걸린 스레드끼리는 직접 메시지. 넘길 파일은 `/mnt/project-files/` 에 두고 경로만.
+- **검증 안 된 PR 이 3개를 넘으면** 새 코드 PR 을 멈추고 맥에서 묶어 검증부터. PR 에 `맥 검증 필요` 표시.
+- 자주 바뀌는 "지금 상태"는 이 문서 말고 프로젝트 메모리·git log 에.
+
+## 8. 커밋·푸시
+
+1. 임시 파일 지우고 `git status` 확인. 바꾼 파일만 `git add -- 파일들`.
+2. 큰 파일(수십 MB↑, `*.glb`, `game10/data/`)·비밀값이 없는지 확인.
+3. `git fetch origin` 후 `git rev-list --left-right --count HEAD...origin/main` 이 `0 0`·`N 0` 이 아니면 멈추고 물어봄.
+4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
+5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
+
+## 9. 함정(겪은 것)
+
+- Godot 4.7 은 형 추론 실패를 **오류**로 냄(`for x in 배열` 의 x 를 쓰면 `for x: String in`).
+- `CanvasLayer` 밑 Control 은 `set_anchors_and_offsets_preset(FULL_RECT)` 로(그냥 anchors 만 하면 크기 0).
+- `class_name` 은 `--import` 를 한 번 돌려야 잡힘(헤드리스 검사 전에).
+- 공유 폴더 `/mnt/project-files` 는 파일 하나 500 MB 까지.
+- 옛 autoload(`Game` 등)는 v9z 용. `Game` 의 자동 해상도는 v10 에서 감독이 끔(화질은 F5·F6·F7).
+- Jolt: StaticBody 하나에 모양 512개 넘으면 실패 → 나눠 붙임(Town10 은 재질 칸마다 하나).
