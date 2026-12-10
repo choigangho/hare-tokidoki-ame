@@ -786,6 +786,23 @@ class Zone:
             k_end = min(n_c, int(round(s1 / run_c)))                 # 블록아웃 계단과 만나는 경계(단 번호)
             y_end = k_end * run_c; z_end = A[2] + k_end * rise_c + 0.02
         y0 = max(0.0, s.paths[lo_lane]["w"] / 2 + 0.14 - _gap(lo_lane, A, -t_ab)) if lo_lane else 0.0  # 아래 골목 가장자리
+        # 비스듬히 붙는 넓은 계단: 가운데선만 길 가장자리에 맞추면 한쪽 옆벽 모서리가 차도 안에 남음(학교 앞 GAKKO, 사용자 2026-12-10
+        #   "차가 못 다님, 침범 아예 안 하게") → 양 옆 모서리(옆벽 바깥까지)가 근처 모든 길 띠 밖에 나올 때까지 아래 끝을 올림
+        near_l = []
+        for q_id, Pq in s.paths.items():
+            if Pq.get("kind") not in ("lane", "road", "shop", "plaza") or q_id == pid: continue
+            Q_ = np.asarray([p_[:2] for p_ in Pq["pts"]], float)
+            if len(Q_) < 2 or np.min(np.hypot(*(Q_ - A[:2]).T)) > 25: continue
+            L_ = Line(np.c_[Q_, np.zeros(len(Q_))])
+            if abs(L_.project(A[:2])[1]) < Pq["w"] / 2 + hw + 1.0: near_l.append((L_, Pq["w"] / 2))
+        def _inside(y_):
+            for o_ in (-hw - 0.12, hw + 0.12):
+                q_ = Ln.uv(y_, o_, 0)[:2]
+                for L_, h_ in near_l:
+                    sx_, off_ = L_.project(q_)
+                    if 0.0 < sx_ < L_.L and abs(off_) < h_ + 0.05: return True
+            return False
+        while near_l and y0 < Ln.L * 0.4 and _inside(y0): y0 += 0.05
         z0 = A[2] + 0.03
         n = max(1, int(round((z_end - z0) / 0.165)))
         rise = (z_end - z0) / n; run = (y_end - y0) / n
@@ -990,6 +1007,8 @@ class Zone:
         sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
         import shrine
         gone = shrine.walls_inside(s.W)                  # 신사 단 안에서 녹은 옹벽(make_meshes 도 안 만듦, grade.dissolved)
+        import grade as _grd
+        gone = set(gone) | _grd.stub_walls(s.W)          # 외톨이 짧은 벽(비탈로 풂, make_meshes 와 같게)
         for i, w in enumerate(R):
             P = np.asarray(w["pts"], float)
             if len(P) < 2 or i in claimed or i in gone: continue
@@ -1057,9 +1076,9 @@ class Zone:
         if cap == "block" and L >= 1.5:                  # 1.5 m 안 되는 블록담 토막은 정체불명 조각처럼 보임 → 갓만
             s._blocks(Ln, fp, L, topf, rg, face)
         elif cap == "block":
-            s._coping(Ln, fp, L, topf, rg, face)
+            s._coping(Ln, fp, L, topf, rg, face, narrow=s.paths.get(w.get("path"), {}).get("w", 9) < 2.2)
         else:                                            # 間知石·野面積み 모두 天端 콘크리트(비탈 따라 한 줄; 계단식은 블록담만) — 2026-12-09 사용자 질문·조사
-            s._coping(Ln, fp, L, topf, rg, face)
+            s._coping(Ln, fp, L, topf, rg, face, narrow=s.paths.get(w.get("path"), {}).get("w", 9) < 2.2)
         if cap == "fence" and w.get("rail"):
             s._rail(w["rail"], Ln, fp, L, topf, rg, face)
         # 물빼기 구멍(水抜き穴): 염화비닐 관 + 물때 데칼
@@ -1216,19 +1235,20 @@ class Zone:
             z += d / 2
             r += 1
 
-    def _coping(s, Ln, fp, L, topf, rg, face):
-        """天端 콘크리트 갓(폭 0.3, 두께 0.12, 1.5 m 마다 줄눈)."""
+    def _coping(s, Ln, fp, L, topf, rg, face, narrow=False):
+        """天端 콘크리트 갓(폭 0.3, 두께 0.12, 1.5 m 마다 줄눈). 좁은 골목(2.2 m 안) 옆 벽은 폭 0.2·벽 선 쪽으로(길을 덜 먹게, 사용자 2026-12-10 L26)."""
+        off, hy = (-0.08, 0.1) if narrow else (-0.13, 0.17)
         x = 0.0
         while x < L - 0.05:
             L_ = min(1.5, L - x); xm = x + L_ / 2; f = face(xm)
-            pa = fp(x, topf(x) - 0.04, -0.13); pb = fp(x + L_, topf(x + L_) - 0.04, -0.13)   # 비탈 따라 기운 갓(층층이 끊지 않음)
+            pa = fp(x, topf(x) - 0.04, off); pb = fp(x + L_, topf(x + L_) - 0.04, off)   # 비탈 따라 기운 갓(층층이 끊지 않음)
             t3 = pb - pa; Lt = float(np.linalg.norm(t3))
             if Lt < 1e-3: x += L_; continue
             t3 = t3 / Lt
             side = np.array([-f[0], -f[1], 0.0]); side -= t3 * (side @ t3); side /= max(np.linalg.norm(side), 1e-9)
             up = np.cross(t3, side); up = up if up[2] > 0 else -up
             c = (pa + pb) / 2
-            bbox(s.m, "W_kiso~v", c, np.stack([t3, side, up], 1), (Lt / 2 - 0.004, 0.17, 0.07), 0.012, tint(rg, 1.0, 0.03), None)
+            bbox(s.m, "W_kiso~v", c, np.stack([t3, side, up], 1), (Lt / 2 - 0.004, hy, 0.07), 0.012, tint(rg, 1.0, 0.03), None)
             x += L_
 
     def _blocks(s, Ln, fp, L, topf, rg, face):

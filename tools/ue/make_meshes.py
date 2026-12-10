@@ -354,11 +354,14 @@ def bmat(b):
     return "B_house"
 # 특별 건물(관통·반지하·지붕 길·학교·역·사진관) 블록아웃: 층마다 벽·층 띠·창·지붕 + **길이 닿는 자리마다 문**(관통 건물은 아래 골목 1F 문 + 위 골목 윗층 문)
 SPECIAL_STYLE = {   # id → (벽 재질, 지붕: flat/gable/hip, 층 높이)
-    "T1": ("B_bath", "gable", 3.2), "T2": ("B_rc", "flat", 2.9), "T3": ("B_wood", "hip", 2.9), "T4": ("B_mortar", "gable", 2.9),
+    "T1": ("B_bath", "gable", 3.2), "T2": ("B_rc", "flat", 2.9), "T3": ("B_wood_old", "gable", 2.8), "T4": ("B_mortar", "gable", 2.8),
     "T7": ("B_rc", "flat", 2.7), "T8": ("B_mortar", "gable", 2.9), "T9": ("B_wood_old", "gable", 2.9), "T10": ("B_wood", "gable", 2.9),
     "T11": ("B_wood", "gable", 2.9), "H_M2": ("B_mortar", "flat", 2.9), "H_ROOF": ("B_rc", "flat", 3.0), "H_PHOTO": ("B_mortar", "gable", 3.0),
     "STATION": ("B_station", "flat", 4.0), "SCH_GYM": ("B_school", "gable", 6.0)}
-SHOPS = {"T7", "T8", "T4", "T10", "H_PHOTO"}          # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
+SHOPS = {"T7", "T8", "T10", "H_PHOTO"}                # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
+# 관통 アパート(사용자 2026-12-10: 한국 빌라 같은 작은 2~3층 アパート/コーポ): T2 철근 3층, T3 木造 2층(文化住宅), T4 철골 コーポ 2층
+APARTS = {"T2", "T3", "T4", "T8"}                  # T8 = 1층 가게 + 2층 셋집
+APART_DOORS = []                                     # 세대 문 자리(실내 스레드가 세대 칸막이를 맞춤) → apart_doors.json
 CUR_BLD = [None]
 SIGNS = []                                                 # 간판 판 자리(글씨는 언리얼에서 그림으로 붙임: tools/ue/live/signs.py)
 def fbox(m, mat, p_, t, nrm, u0, u1, o0, o1, z0, z1):
@@ -507,6 +510,37 @@ def special(m, b):
                 for g0, g1 in _gaps(0.5, L - 0.5, wins):
                     if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.2, wz0 - 0.08, wz0)       # 창턱(물끊기)
                 continue
+            if b["id"] in APARTS and b["id"] != "T2" and L > 5.0:
+                gzf = hz(*(p_ + t * L / 2 + nrm * 0.8))
+                if abs(gzf - zf) < 0.7:
+                    # 땅 높이에 닿는 층 = 세대 현관 줄(3 m 칸마다 문 + 높은 젖빛 작은 창 + 문패·우편함). 비탈 アパート:
+                    #   1층은 아랫길에서, 2층은 윗길에서 들어감(사용자 2026-12-10 겹친 길: 빌라 같은 작은 アパート)
+                    nb = max(1, int((L - 0.6) / 3.0))
+                    for i in range(nb):
+                        u = 0.3 + (L - 0.6) * (i + 0.5) / nb
+                        if any(abs(u - du) < 1.6 and abs(dz - zf) < 1.0 for du, dz, _ in mydoors): continue
+                        ud = u - 0.45
+                        facepanel(m, "B_door", p_, q_, nrm, ud - 0.42, ud + 0.42, zf + 0.02, zf + 1.97, 0.03)
+                        fbox(m, "B_frame", p_, t, nrm, ud - 0.48, ud + 0.48, 0, 0.06, zf + 1.97, zf + 2.04)
+                        fbox(m, "B_frame", p_, t, nrm, ud + 0.5, ud + 0.62, 0, 0.03, zf + 1.45, zf + 1.55)       # 문패
+                        fbox(m, "B_pipe", p_, t, nrm, ud + 0.5, ud + 0.8, 0, 0.12, zf + 0.95, zf + 1.25)        # 우편함
+                        fbox(m, "B_canopy", p_, t, nrm, ud - 0.55, ud + 0.55, 0, 0.6, zf + 2.2, zf + 2.26)      # 작은 차양
+                        window(m, p_, t, nrm, u + 0.85, 0.6, zf + 1.25, zf + 1.9, mull=False)
+                        if hollow: OPN.setdefault(k, []).append((u + 0.55, u + 1.15, zf + 1.25, zf + 1.9, "window"))
+                        APART_DOORS.append(dict(bld=b["id"], at=[round(float(v), 2) for v in (p_ + t * ud)] + [round(zf, 2)],
+                                                out=[round(float(nrm[0]), 3), round(float(nrm[1]), 3)], w=0.84, h=1.95))
+                    continue
+                if f and gzf < zf - 1.5 and L > 6.0:
+                    # 땅에서 뜬 윗층: 창마다 얕은 ベランダ(판 + 낮은 난간 판 + 윗대) — 빨래 너는 アパート 얼굴
+                    nb = max(1, int((L - 0.8) / 2.4))
+                    for i in range(nb):
+                        u = (i + 0.5) * L / nb
+                        if any(abs(u - du) < 1.4 and -0.5 < dz - zf < fh - 0.3 for du, dz, _ in mydoors): continue
+                        fbox(m, "B_rc", p_, t, nrm, u - 1.0, u + 1.0, 0, 0.8, zf - 0.12, zf + 0.02)
+                        fbox(m, "B_frame", p_, t, nrm, u - 1.0, u + 1.0, 0.76, 0.8, zf + 0.15, zf + 0.95)
+                        fbox(m, "B_pipe", p_, t, nrm, u - 1.0, u + 1.0, 0.74, 0.82, zf + 0.95, zf + 1.0)
+                        for sg in (-1, 1): fbox(m, "B_frame", p_, t, nrm, u + sg * 1.0 - 0.02, u + sg * 1.0 + 0.02, 0, 0.8, zf + 0.02, zf + 1.0)
+                        fbox(m, "B_pipe", p_, t, nrm, u - 0.9, u + 0.9, 0.6, 0.63, zf + 1.65, zf + 1.68)       # 빨래 장대
             ww = 1.1; gap = 2.4
             nw = max(1, int((L - 0.8) / gap))
             for i in range(nw):
@@ -1272,6 +1306,7 @@ wc.update({"F_trunk": hexc("#5a4636"), "F_crown": hexc("#4f6b3a"), "F_stone": he
            "F_roof": hexc("#4a4a4a"), "F_rock": hexc("#7f7a70")})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
 json.dump(SIGNS, open(os.path.join(OUT, "signs.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(APART_DOORS, open(os.path.join(OUT, "apart_doors.json"), "w"), ensure_ascii=False, indent=1)
 
 # ------------------------------------------------------------------ 4b. 언리얼 스플라인용 곡선(splines.json)
 # 휜 벽·난간·측구를 언리얼에서 Fab 모듈(돌담 조각·난간 토막·U자 측구 토막)로 바꿔 깔 때 쓰는 선.

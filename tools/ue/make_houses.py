@@ -595,7 +595,8 @@ def build_house(m, b, stats, design):
     front = walls[door_wi]
     door_c = min(max(door_c, door_w / 2 + 0.3), front.L - door_w / 2 - 0.3)
     front.door(m, door_c, door_z, w=door_w, canopy=not small, old=bool(old) and not small, rng=rng)
-    if not small: front.stoop(m, door_c, door_z - BASE_H if door_z >= zf - 0.01 else door_z, door_w, rng)
+    sunk = bool(ap) and float(ap["door"][2]) < door_z - 0.3      # 길이 문턱보다 30 cm 넘게 낮음 = 문 앞에 땅이 없을 수 있음 → 화분 안 둠(H083 뜬 화분)
+    if not small and not sunk: front.stoop(m, door_c, door_z - BASE_H if door_z >= zf - 0.01 else door_z, door_w, rng)
     if not small:                                               # 현관등·문패·초인종
         side = 1 if door_c < front.L / 2 else -1
         lc = door_c + side * (door_w / 2 + 0.25)

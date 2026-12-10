@@ -1517,6 +1517,27 @@ def bridge_walls(D, G=None, gap_max=6.0, bank_min=0.3):
     return len(extra)
 
 
+def stub_walls(D):
+    """혼자 덩그러니 선 짧은 벽 → 비탈로 풂(make_meshes·make_finish 둘 다 안 쌓음). 사용자 2026-12-10:
+    ① 1.6 m 안 되는 잔여 모서리 돌(H083 "덩그러니") ② 길가 낮은(0.9 m 안) 6 m 안 되는 외톨이 돌담(L26 "시공자라면 저렇게 조금만 안 쌓음").
+    외톨이 = 양 끝 1 m 안에 다른 옹벽 끝이 없음."""
+    R = D.get("retaining", [])
+    ends = [(np.asarray(w["pts"], float)[0, :2], np.asarray(w["pts"], float)[-1, :2]) for w in R]
+    out = set()
+    for i, w in enumerate(R):
+        P_ = np.asarray(w["pts"], float)[:, :2]
+        if len(P_) < 2: continue
+        L = float(np.linalg.norm(np.diff(P_, axis=0), axis=1).sum())
+        if w.get("src") == "residual" and L < 1.6: out.add(i); continue
+        if w.get("src") == "path" and L < 6.0 and float(w.get("h", 9)) < 0.9:
+            lone = True
+            for j, (a, b) in enumerate(ends):
+                if j == i: continue
+                if min(np.linalg.norm(q - e) for q in (P_[0], P_[-1]) for e in (a, b)) < 1.0: lone = False; break
+            if lone: out.add(i)
+    return out
+
+
 def height_grid(D):
     """world_v10.json(D) → 최종 높이 격자(Grid). make_meshes.py 용. world.py 가 쓴 retaining 을 그대로 써서 벽 띠를 낮춤."""
     bridge_walls(D)
@@ -1524,9 +1545,7 @@ def height_grid(D):
     G.boundary = D["boundary"]
     G.Hpre = G.H.copy()
     G.dissolved = {i for i, w in enumerate(D.get("retaining", [])) if dissolve_wall(G, w)}
-    for i, w in enumerate(D.get("retaining", [])):     # 혼자 선 1.6 m 안 되는 잔여 모서리 돌(사용자 2026-12-10 H083 "덩그러니") → 비탈로(dejag_pads 가 곧게)
-        P_ = np.asarray(w["pts"], float)[:, :2]
-        if w.get("src") == "residual" and np.linalg.norm(np.diff(P_, axis=0), axis=1).sum() < 1.6: G.dissolved.add(i)
+    G.dissolved |= stub_walls(D)
     kept = [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]
     carve(G, kept)
     relax_natural(G, D, kept)
