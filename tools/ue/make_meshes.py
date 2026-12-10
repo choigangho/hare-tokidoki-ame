@@ -448,8 +448,14 @@ def special(m, b):
             else:
                 facepanel(m, "B_door", p_, q_, nrm, u - dw / 2, u + dw / 2, z, z + 2.05, 0.03)
             if z + dh < zr: facepanel(m, "B_frame", p_, q_, nrm, u - dw / 2 - 0.08, u + dw / 2 + 0.08, z + dh, z + dh + 0.1, 0.05)
-            a_ = p_ + t * (u - dw / 2 - 0.3); b_ = p_ + t * (u + dw / 2 + 0.3)
-            box_q(m, "B_canopy", a_ + nrm * 0.45, b_ + nrm * 0.45, 0.9, z + 2.45, z + 2.38)
+            # 문 차양: 벽 모서리 밖으로 안 나가게 자르고(모서리에 판만 떠 보이던 것, 사용자 2026-12-10 09_L26),
+            #   앞 물끊기 턱 + 양 끝 받침판(삼각 받침 대신 얇은 판 두 장)
+            cu0, cu1 = max(0.08, u - dw / 2 - 0.3), min(L - 0.08, u + dw / 2 + 0.3)
+            if cu1 - cu0 > 0.5:
+                fbox(m, "B_canopy", p_, t, nrm, cu0, cu1, 0.0, 0.9, z + 2.38, z + 2.45)
+                fbox(m, "B_frame", p_, t, nrm, cu0, cu1, 0.87, 0.93, z + 2.33, z + 2.47)
+                for ub in (cu0 + 0.03, cu1 - 0.07):
+                    fbox(m, "B_frame", p_, t, nrm, ub, ub + 0.04, 0.0, 0.55, z + 2.12, z + 2.38)
         nf = max(1, int((zr - z0) / fh))
         school = b["role"] == "school"
         gz = max(hz(*(p_ + nrm * 0.5)), hz(*(q_ + nrm * 0.5)))     # 이 면 앞 땅 높이(기초가 드러나는 만큼 굽도리)
