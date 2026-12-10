@@ -361,7 +361,10 @@ SPECIAL_STYLE = {   # id → (벽 재질, 지붕: flat/gable/hip, 층 높이)
 SHOPS = {"T7", "T8", "T10", "H_PHOTO"}                # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
 # 관통 アパート(사용자 2026-12-10: 한국 빌라 같은 작은 2~3층 アパート/コーポ): T2 철근 3층, T3 木造 2층(文化住宅), T4 철골 コーポ 2층
 APARTS = {"T2", "T3", "T4", "T8"}                  # T8 = 1층 가게 + 2층 셋집
-APART_DOORS = []                                     # 세대 문 자리(실내 스레드가 세대 칸막이를 맞춤) → apart_doors.json
+APART_DOORS = []
+# 세대 문 자리 표(실내 스레드 2026-12-10, 직사각형 바닥 기준): 이 건물들은 자동 줄 대신 표대로, 가장 가까운 벽 면에 붙임
+APART_DOOR_TABLE = {"T3": [(191.4, 140.46, 17.0), (194.55, 140.46, 17.0), (190.0, 142.8, 19.9), (190.0, 145.99, 19.9)],
+                    "T4": [(157.6, 165.87, 22.0), (158.47, 173.52, 26.0)]}                                     # 세대 문 자리(실내 스레드가 세대 칸막이를 맞춤) → apart_doors.json
 CUR_BLD = [None]
 SIGNS = []                                                 # 간판 판 자리(글씨는 언리얼에서 그림으로 붙임: tools/ue/live/signs.py)
 def fbox(m, mat, p_, t, nrm, u0, u1, o0, o1, z0, z1):
@@ -483,12 +486,13 @@ def special(m, b):
                 fbox(m, "B_sign", p_, t, nrm, 0.5, L - 0.5, 0, 0.08, z0 + 2.75, z0 + 3.35)
         if hollow: nf = len(LV)
         for f in range(nf):                                        # 층 띠 + 창
+            TDOORS = []
             zf = LV[f] if hollow else z0 + f * fh
             if hollow:
                 FH0 = fh if FH0 is None else FH0
                 fh = (LV[f + 1] if f + 1 < len(LV) else (IG.roof_z(b, zr) if roof == "flat" else zr)) - zf
             if f:                                                  # 층 띠: 그 층 문(다리 입구 등) 문턱 자리는 끊음
-                dcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and abs(o[2] - zf) < 0.5] if hollow else []
+                dcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and (abs(o[2] - zf) < 0.5 or o[2] < zf - 0.1 < o[3] + 0.3)] if hollow else []   # 관통 문 위로 지나는 띠도 비움(머리 막힘)
                 for g0, g1 in _gaps(-0.03, L + 0.03, dcut):
                     if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.08, zf - 0.08, zf + 0.06)
             if f == 0 and shopfront: continue
@@ -512,7 +516,27 @@ def special(m, b):
                 continue
             if b["id"] in APARTS and b["id"] != "T2" and L > 5.0:
                 gzf = hz(*(p_ + t * L / 2 + nrm * 0.8))
-                if abs(gzf - zf) < 0.7 and f < int(b.get("floors", 9)):   # 층 수 넘는 판(T3 22.0 = 복도 계단 끝)엔 세대 문 없음(실내 스레드)
+                tab = APART_DOOR_TABLE.get(b["id"])
+                if tab is not None:
+                    tdoors = []
+                    for (tx, ty, tz) in tab:
+                        if abs(tz - zf) > 0.3: continue
+                        q = np.array([tx, ty]); best = None
+                        for kk in range(n):
+                            a_, c_ = P[kk], P[(kk + 1) % n]; ab = c_ - a_; tt_ = float(np.clip((q - a_) @ ab / (ab @ ab), 0, 1))
+                            dd = float(np.linalg.norm(q - (a_ + tt_ * ab)))
+                            if best is None or dd < best[0]: best = (dd, kk, tt_ * float(np.linalg.norm(ab)))
+                        if best[1] == k: tdoors.append(min(max(best[2], 0.6), L - 0.6))
+                    for ud in tdoors:
+                        facepanel(m, "B_door", p_, q_, nrm, ud - 0.42, ud + 0.42, zf + 0.02, zf + 1.97, 0.03)
+                        fbox(m, "B_frame", p_, t, nrm, ud - 0.48, ud + 0.48, 0, 0.06, zf + 1.97, zf + 2.04)
+                        fbox(m, "B_frame", p_, t, nrm, ud + 0.5, ud + 0.62, 0, 0.03, zf + 1.45, zf + 1.55)
+                        fbox(m, "B_pipe", p_, t, nrm, ud + 0.5, ud + 0.8, 0, 0.12, zf + 0.95, zf + 1.25)
+                        fbox(m, "B_canopy", p_, t, nrm, ud - 0.55, ud + 0.55, 0, 0.6, zf + 2.2, zf + 2.26)
+                        APART_DOORS.append(dict(bld=b["id"], at=[round(float(v), 2) for v in (p_ + t * ud)] + [round(zf, 2)],
+                                                out=[round(float(nrm[0]), 3), round(float(nrm[1]), 3)], w=0.84, h=1.95))
+                    TDOORS = [(k, f, ud) for ud in tdoors]
+                elif abs(gzf - zf) < 0.7 and f < int(b.get("floors", 9)):   # 층 수 넘는 판(T3 22.0 = 복도 계단 끝)엔 세대 문 없음(실내 스레드)
                     # 땅 높이에 닿는 층 = 세대 현관 줄(3 m 칸마다 문 + 높은 젖빛 작은 창 + 문패·우편함). 비탈 アパート:
                     #   1층은 아랫길에서, 2층은 윗길에서 들어감(사용자 2026-12-10 겹친 길: 빌라 같은 작은 アパート)
                     nb = max(1, int((L - 0.6) / 3.0))
@@ -541,12 +565,14 @@ def special(m, b):
                         fbox(m, "B_pipe", p_, t, nrm, u - 1.0, u + 1.0, 0.74, 0.82, zf + 0.95, zf + 1.0)
                         for sg in (-1, 1): fbox(m, "B_frame", p_, t, nrm, u + sg * 1.0 - 0.02, u + sg * 1.0 + 0.02, 0, 0.8, zf + 0.02, zf + 1.0)
                         fbox(m, "B_pipe", p_, t, nrm, u - 0.9, u + 0.9, 0.6, 0.63, zf + 1.65, zf + 1.68)       # 빨래 장대
+            tdoors_here = [ud for (kk_, ff_, ud) in TDOORS if kk_ == k and ff_ == f] if b["id"] in APART_DOOR_TABLE else []
             ww = 1.1; gap = 2.4
             nw = max(1, int((L - 0.8) / gap))
             for i in range(nw):
                 u = (i + 0.5) * L / nw
                 wz0, wz1 = zf + 0.9, zf + min(fh - 0.5, 2.1)
                 if hollow and any(abs(u - du) < 1.4 and -0.5 < dz - zf < fh - 0.3 for du, dz, _ in mydoors): continue
+                if b["id"] in APART_DOOR_TABLE and any(abs(u - ud) < 1.2 for ud in tdoors_here): continue
                 if not hollow and any(abs(u - du) < 1.4 and abs(zf - (dz - (dz - z0) % fh)) < 0.5 for du, dz, _ in mydoors): continue
                 wp = p_ + t * u + nrm * 0.5
                 if hz(*wp) > wz0 - 0.2: continue                   # 땅에 묻힌 창 없음
