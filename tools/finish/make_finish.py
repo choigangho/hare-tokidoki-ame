@@ -845,7 +845,6 @@ class Zone:
             if Pq.get("kind") not in ("lane", "road", "shop", "plaza") or q_id == pid: continue
             Q_ = np.asarray([p_[:2] for p_ in Pq["pts"]], float)
             if len(Q_) < 2 or np.min(np.hypot(*(Q_ - A[:2]).T)) > 25: continue
-            if min(np.hypot(*(Q_[0] - A[:2])), np.hypot(*(Q_[-1] - A[:2]))) < 1.0: continue   # 계단 끝에 붙는 연결 토막(GK)은 길 띠로 안 셈
             L_ = Line(np.c_[Q_, np.zeros(len(Q_))])
             if abs(L_.project(A[:2])[1]) < Pq["w"] / 2 + hw + 1.0: near_l.append((L_, Pq["w"] / 2))
         def _inside(y_):
@@ -1069,7 +1068,16 @@ class Zone:
                 s.wrails.setdefault(bid, {})[(side_, int(pid.split("#")[1]))] = (np.asarray(A_, float), np.asarray(B_, float))
             else:
                 tube(s.m, "X_handrail~v", A_ + np.array([0, 0, 0.012]), A_ - np.array([0, 0, 0.25]), 0.024, 10, (0.5, 0.5, 0.5, 1))
-        if near_l: s._push_off_lanes(_snap, near_l, A[:2], A[2])
+        push_l = []                                                   # 밀어내기는 계단 아래 끝과 같은 높이의 길만(위·아래 다른 단 골목 말고)
+        for L_, h_ in near_l:
+            sx_, off_ = L_.project(np.asarray(A[:2], float))
+            if sx_ < 1.0 or sx_ > L_.L - 1.0: continue                 # 계단 끝에 붙는 연결 토막(GK)은 밀지 않음
+            if abs(off_) < h_ + hw + 0.6: push_l.append((L_, h_))
+        push_l = [(L_, h_) for (L_, h_) in push_l if any(abs(q_[2] - A[2]) < 0.6 and np.hypot(q_[0] - A[0], q_[1] - A[1]) < 15
+                                                          for P_ in s.paths.values() if len(P_["pts"]) > 1 and P_["w"] / 2 == h_
+                                                          for q_ in P_["pts"] if abs(L_.project(np.asarray(q_[:2], float))[1]) < 0.05)]
+        if push_l and y0 > 0.3 and _inside(y0):                     # 물려도 모서리가 길 띠에 남는(물림 한도에 걸린) 계단만
+            s._push_off_lanes(_snap, push_l, A[:2], A[2])
         s.ztop[pid] = lambda y: z0 + max(0, min(n, math.ceil((y - y0) / run))) * rise if y > y0 else z0
         s.cuts.append(dict(kind="lane", pid=pid, s0=0.0, s1=(Ln.L if hi_lane and s1 >= Ln.L - 0.05 else y_end), line=Ln, hw=hw))
         s.stairs[pid] = dict(y0=y0, run=run, rise=rise, n=n)
