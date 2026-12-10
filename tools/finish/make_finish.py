@@ -680,6 +680,13 @@ class Zone:
             if corner_lane[i_q]: continue
             d1 = np.asarray(pts[i_q][:2], float) - np.asarray(pts[i_q - 1][:2], float); d2 = np.asarray(pts[i_q + 1][:2], float) - np.asarray(pts[i_q][:2], float)
             c_ = float(np.clip(d1 @ d2 / max(np.linalg.norm(d1) * np.linalg.norm(d2), 1e-9), -1, 1)); th = math.acos(c_)
+            # 꺾이는 점에서 다른 길이 갈라지면(학교 앞 GAKKO ↔ GS 골목) 그 길 폭만큼 층계참(갈림 마당)
+            qb = np.asarray(pts[i_q][:2], float); br = 0.0
+            for Q_ in s.paths.values():
+                if Q_["id"].split("#")[0] == pid or len(Q_["pts"]) < 2: continue
+                for qe in (Q_["pts"][0], Q_["pts"][-1]):
+                    if np.hypot(qe[0] - qb[0], qe[1] - qb[1]) < 0.8 and abs(qe[2] - pts[i_q][2]) < 0.4: br = max(br, Q_["w"] / 2 + 0.15)
+            if br > 0: half_d[i_q] = min(P["w"] / 2 + 0.05, max(0.6, br)); continue
             if th < math.radians(25): half_d[i_q] = 0.0; continue   # 살짝 꺾임(학교 앞 GAKKO 9°): 층계참 없이 두 토막이 꺾이는 점에서 바로 이어짐
             half_d[i_q] = min(P["w"] / 2 + 0.05, 0.6 + (P["w"] / 2 + 0.05) * math.sin(th))
         def _trim(q, toward, i_q):
@@ -826,9 +833,29 @@ class Zone:
                 q_ = Ln.uv(y_, o_, 0)[:2]
                 for L_, h_ in near_l:
                     sx_, off_ = L_.project(q_)
-                    if 0.0 < sx_ < L_.L and abs(off_) < h_ + 0.05: return True
+                    if 0.0 < sx_ < L_.L and abs(off_) < h_ + 0.45: return True   # 길 띠 + 옆 측구(U字溝 0.3 + 턱)까지 비움(사용자 "배수로 침범")
             return False
         while near_l and y0 < Ln.L * 0.4 and _inside(y0): y0 += 0.05
+        if y0 > 0.3 and near_l:
+            # 물린 아래 끝 ~ 길(측구) 가장자리 사이 = 맨땅(진흙처럼 보였음, 사용자 2026-12-10) → 콘크리트 앞마당(土間コン) 판, 길 띠는 비움
+            from shapely.geometry import Polygon as _Pg, LineString as _LS2
+            from shapely.ops import triangulate as _tri
+            ow = hw + 0.12
+            rect = _Pg([tuple(Ln.uv(0.0, -ow, 0)[:2]), tuple(Ln.uv(0.0, ow, 0)[:2]), tuple(Ln.uv(y0, ow, 0)[:2]), tuple(Ln.uv(y0, -ow, 0)[:2])])
+            for L_, h_ in near_l:
+                rect = rect.difference(_LS2([tuple(L_.at(x_)[:2]) for x_ in np.linspace(0, L_.L, max(2, int(L_.L / 0.5) + 1))]).buffer(h_ + 0.45, cap_style=2))
+            za = A[2] + 0.02
+            for g_ in getattr(rect, "geoms", [rect]):
+                if g_.area < 0.05: continue
+                for t_ in _tri(g_):
+                    if not g_.buffer(1e-6).contains(t_.centroid): continue
+                    P3 = np.array([[x_, y_, za] for x_, y_ in list(t_.exterior.coords)[:3]])
+                    T_ = [[0, 1, 2]] if np.cross(P3[1] - P3[0], P3[2] - P3[0])[2] > 0 else [[0, 2, 1]]
+                    s.m.add("W_steps~v", P3, T_, (0.55, 0.55, 0.53, 1))
+                ex = np.asarray(g_.exterior.coords)
+                for a_, b_ in zip(ex[:-1], ex[1:]):                     # 가장자리 옆면(땅 밑 0.2 까지)
+                    Q4 = np.array([[a_[0], a_[1], za], [b_[0], b_[1], za], [b_[0], b_[1], za - 0.2], [a_[0], a_[1], za - 0.2]])
+                    s.m.add("W_steps~v", Q4, [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], (0.5, 0.5, 0.48, 1))
         z0 = A[2] + 0.03
         n = max(1, int(round((z_end - z0) / 0.165)))
         rise = (z_end - z0) / n; run = (y_end - y0) / n
