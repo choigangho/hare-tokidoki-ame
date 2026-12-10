@@ -576,7 +576,8 @@ def write(OUT_DIR, write_glb, hexc):
             "I_desk": "#b89668", "I_metal": "#7a8086", "I_sunoko": "#a8895f", "I_porcelain": "#ecebe6", "I_toilet_part": "#c9b79a",
             "I_toilet_door": "#b9a588", "I_cork": "#a87a4e", "I_kyodan": "#8a6a48", "I_bed": "#e4e8ea", "I_curtain": "#dfe8ec", "I_piano": "#151515",
             "I_chair": "#3d4a5a", "I_sofa": "#5a3a32", "I_frame": "#3a2e22", "I_machine": "#9ea3a6",
-            "I_mural": "#6f9fc4", "I_noren_m": "#2a3f6a", "I_noren_f": "#8a2b2b", "I_stool": "#d9d3c4", "I_basin": "#e0b83a"}
+            "I_mural": "#6f9fc4", "I_noren_m": "#2a3f6a", "I_noren_f": "#8a2b2b", "I_stool": "#d9d3c4", "I_basin": "#e0b83a",
+            "I_phone": "#e48aa0", "I_fusuma": "#e8dcc0", "I_futon": "#8a3d3a"}
     write_glb(os.path.join(OUT_DIR, "SM_Interiors.glb"), IM, {k: hexc(v) for k, v in cols.items()})
     json.dump(OUT, open(os.path.join(OUT_DIR, "interiors_out.json"), "w"), ensure_ascii=False, indent=1)
     print("interiors", {k: (len(v[1]) // 3) for k, v in IM.parts.items()} if False else sum(len(v[1]) for v in IM.parts.values()) // 3, "tris |",

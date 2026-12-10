@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
 from walk import read_glb
 for f in ("Noto Sans CJK JP", "Noto Sans CJK KR", "AppleGothic", "Hiragino Sans"):
     pass
-plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "IPAGothic", "DejaVu Sans"]   # 클라우드엔 IPAGothic(한글 없음 → 제목은 F 표기)
+plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "WenQuanYi Zen Hei", "IPAGothic", "DejaVu Sans"]   # 클라우드엔 WenQuanYi(한글·일본어 다 됨)
 
 G = sys.argv[1]; OUTP = sys.argv[2]; ONLY = sys.argv[3:]
 D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
