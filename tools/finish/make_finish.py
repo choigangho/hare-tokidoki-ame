@@ -739,6 +739,24 @@ class Zone:
             bbox(s.m, "F_granite~v", np.array([q[0], q[1], (z + gz) / 2]), frame(dd), (hd_, hh_, (z - gz) / 2),
                  0.02, tint(rg, 0.97, 0.05, green=0.4), s.g)
             s.weeds.append(dict(at=[q[0] + P["w"] / 2, q[1], z], k="moss", s=0.7))
+            # 층계참 옆이 1 m 넘게 낮으면 그 면에 間知石 옹벽(맨 콘크리트 덩어리 면이 비어 보였음, 사용자 2026-12-11 학교 앞)
+            for j_ in (-1, 1):
+                ends = [q[:2] + ax_[:2, 1] * j_ * (hh_ + 0.03) + ax_[:2, 0] * i_ * (hd_ - 0.02) for i_ in (-1, 1)]
+                xs_ = np.linspace(0, 1, 6)
+                pts_ = [list(ends[0] + (ends[1] - ends[0]) * t_) for t_ in xs_]
+                gb = [min(float(s.g(*(np.asarray(p_) + ax_[:2, 1] * j_ * 0.3))), float(s.g(*p_))) for p_ in pts_]
+                if z - min(gb) < 1.0: continue
+                gb = [min(g_, z - 0.3) for g_ in gb]
+                push = 0.08 * (z - min(gb)) + 0.06                       # 法勾配만큼 앞으로(안 그러면 돌이 판 속에 묻힘)
+                pts_ = [list(np.asarray(p_) + ax_[:2, 1] * j_ * push) for p_ in pts_]
+                from shapely.geometry import LineString as _LSw
+                wl_ = _LSw([p_[:2] for p_ in pts_]).buffer(0.25)
+                if any(_LSw([q_[:2] for q_ in Q_["pts"]]).buffer(Q_["w"] / 2).intersects(wl_) for Q_ in s.paths.values()
+                       if Q_["id"].split("#")[0] != pid and len(Q_["pts"]) >= 2 and abs(float(np.mean([q_[2] for q_ in Q_["pts"]])) - z) < 6):
+                    continue                                             # 옆 길(샛길·숨은 길 포함)을 막으면 안 쌓음
+                if os.environ.get("FIN_DEBUG"): print("[landing wall]", pid, i_q, j_, [round(v, 1) for v in pts_[0]], round(z - min(gb), 2))
+                s._wall(int(hashlib.md5(("land%s_%d_%d" % (pid, i_q, j_)).encode()).hexdigest()[:6], 16) + 7000000, dict(pts=[p_ + [z] for p_ in pts_], top=[z - 0.02] * len(pts_), bot=gb,
+                                                           hi=-j_, kind="kenchi", cap="none", drain_holes=0, path=None))
         for a, b in flat:
             a = np.asarray(a, float); b = np.asarray(b, float); d = b[:2] - a[:2]; L = float(np.linalg.norm(d))
             c = (a + b) / 2; z = max(a[2], b[2]) + 0.03
