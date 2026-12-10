@@ -71,17 +71,17 @@ for i, l in Z.LN.items():
     a, b = l["play"]
     pts = ([Z.lane_pt(i, a)] + [p for p in l["pts"] if a < p[0] < b] + [Z.lane_pt(i, b)]) if "z" in l else l["pts"]
     PATHS.append(dict(id=i, src="LN", kind=l["kind"], name=l["name"], w=l["w"], clear=None, pts=pts, play=list(l["play"]), host=None, how=None, spot=None))
+import school_routes as SR     # 학교 길·역 자유통로 = 복도·계단실 따라 꺾인 실제 걷는 길(없으면 설계 점 그대로)
 for c in Z.CN:
-    pts = c["pts"]
+    pts = SR.ROUTES.get(c["id"], c["pts"])
     if c["kind"] == "through":   # 관통 건물 안: 아랫문 → 계단 → 윗문
         pa, pb = c["pa"], c["pb"]; s = 1 if pb[1] > pa[1] else -1
         pts = [pa, (pa[0], pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pb[1] - s * 1.5, pb[2]), (pb[0], pb[1] - s * 1.5, pb[2]), pb]
-    PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=c["w"], pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
+    PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=SR.W.get(c["id"], c["w"]), pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
                       clear={"tunnel": 1.9 if c["id"] != "X4" else 1.5, "through": 2.4}.get(c["kind"]), how=None, spot=None, a=c["a"], b=c["b"]))
 for x in Z.XP:
     PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=x["w"], clear=x["clear"], pts=x["pts"], host=x["host"], how=x["how"],
                       spot=x["spot"], a=x["a"], b=x["b"]))
-import school_routes as SR     # 학교 길 = 복도·계단실·구름다리 따라 꺾인 실제 걷는 길(없으면 노드 직선)
 for a, b, k, n in Z.SCH_E:
     sid = f"SCH:{a}-{b}"
     PATHS.append(dict(id=sid, src="SCH", kind="bridge" if k == "bridge" else "indoor", name=n, w=SR.W.get(sid, 2.4), clear=2.6,
