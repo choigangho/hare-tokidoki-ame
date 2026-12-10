@@ -512,7 +512,7 @@ def special(m, b):
                 if hz(*wp) > wz0 - 0.2: continue                   # 땅에 묻힌 창 없음
                 window(m, p_, t, nrm, u, ww, wz0, wz1)
                 if hollow: OPN.setdefault(k, []).append((u - ww / 2, u + ww / 2, wz0, wz1, "window"))
-        if not school and L > 3.0 and k % 2 == 0:                  # 모서리 빗물 홈통
+        if not school and L > 3.0 and k % 2 == 0 and roof == "flat":   # 모서리 빗물 홈통(평지붕만 — 박공·우진각은 물받이 끝에서 내림)
             fbox(m, "B_pipe", p_, t, nrm, 0.12, 0.22, 0.04, 0.14, min(gz, z0), zr)
     if hollow and FH0 is not None: fh = FH0
     # 지붕
@@ -556,11 +556,31 @@ def special(m, b):
         ins = 0.0 if roof == "gable" else (w1 - w0) / 2
         qo(m, "B_roof", X(l0, w0, zr), X(l1, w0, zr), X(l1 - ins, mid, ridge), X(l0 + ins, mid, ridge), np.array([*(-nrm), 1.0]))
         qo(m, "B_roof", X(l1, w1, zr), X(l0, w1, zr), X(l0 + ins, mid, ridge), X(l1 - ins, mid, ridge), np.array([*nrm, 1.0]))
+        RT = 0.14                                                   # 지붕 두께(처마 밑에서 하늘이 비치지 않게 밑면 + 처마 끝 판)
+        qo(m, "B_band", X(l0, w0, zr - RT), X(l1, w0, zr - RT), X(l1 - ins, mid, ridge - RT), X(l0 + ins, mid, ridge - RT), np.array([*nrm, -1.0]))
+        qo(m, "B_band", X(l1, w1, zr - RT), X(l0, w1, zr - RT), X(l0 + ins, mid, ridge - RT), X(l1 - ins, mid, ridge - RT), np.array([*(-nrm), -1.0]))
+        for ww_, sg_ in ((w0, -1), (w1, 1)):                        # 처마 끝 鼻隠し(높이 22 cm) + 물받이(12 cm 상자)
+            qo(m, "B_frame", X(l0, ww_, zr - RT - 0.08), X(l1, ww_, zr - RT - 0.08), X(l1, ww_, zr + 0.02), X(l0, ww_, zr + 0.02), np.array([*(nrm * sg_), 0.0]))
+            box_q(m, "B_pipe", np.array(X(l0, ww_ + sg_ * 0.07, 0)[:2]), np.array(X(l1, ww_ + sg_ * 0.07, 0)[:2]), 0.12, zr - RT - 0.02, zr - RT - 0.14)
+            # 선홈통: 물받이 한쪽 끝(긴 건물은 양 끝) → 꺾인 관으로 벽까지 → 벽 따라 땅까지
+            wall_w = ww_ - sg_ * e
+            for l_ in ((l0 + e + 0.25, l1 - e - 0.25) if l1 - l0 > 12 else ((l0 + e + 0.25) if sg_ < 0 else (l1 - e - 0.25),)):
+                g_ = np.array(X(l_, ww_ + sg_ * 0.07, 0)[:2]); wpt = np.array(X(l_, wall_w + sg_ * 0.09, 0)[:2])
+                zk = zr - RT - 0.45
+                box_q(m, "B_pipe", g_ - t * 0.04, g_ + t * 0.04, 0.08, zr - RT - 0.1, zk)
+                box_q(m, "B_pipe", g_, wpt, 0.08, zk + 0.04, zk - 0.04)
+                box_q(m, "B_pipe", wpt - t * 0.04, wpt + t * 0.04, 0.08, zk, min(hz(*(wpt + nrm * sg_ * 0.3)), z0) - 0.05)
         if roof == "gable":
-            for l in (l0, l1):
-                m.tri("B_roof", X(l, w0, zr), X(l, w1, zr), X(l, mid, ridge)); m.tri("B_roof", X(l, w1, zr), X(l, w0, zr), X(l, mid, ridge))
+            for l, wl in ((l0, l0 + e), (l1, l1 - e)):             # 박공 벽(벽 재질, 벽 면에) + 파풍판(지붕 끝을 따라)
+                m.tri(mat, X(wl, w0 + e, zr), X(wl, w1 - e, zr), X(wl, mid, ridge - RT))
+                m.tri(mat, X(wl, w1 - e, zr), X(wl, w0 + e, zr), X(wl, mid, ridge - RT))
+                for ww_ in (w0, w1):
+                    qo(m, "B_frame", X(l, ww_, zr - RT - 0.08), X(l, mid, ridge - RT - 0.08), X(l, mid, ridge + 0.02), X(l, ww_, zr + 0.02), np.array([*(t * (1 if l == l1 else -1)), 0.0]))
+                    qo(m, "B_frame", X(l, mid, ridge + 0.02), X(l, mid, ridge - RT - 0.08), X(l, ww_, zr - RT - 0.08), X(l, ww_, zr + 0.02), np.array([*(-t * (1 if l == l1 else -1)), 0.0]))
         else:
             m.tri("B_roof", X(l0, w1, zr), X(l0, w0, zr), X(l0 + ins, mid, ridge)); m.tri("B_roof", X(l1, w0, zr), X(l1, w1, zr), X(l1 - ins, mid, ridge))
+            m.tri("B_band", X(l0, w0, zr - RT), X(l0, w1, zr - RT), X(l0 + ins, mid, ridge - RT)); m.tri("B_band", X(l1, w1, zr - RT), X(l1, w0, zr - RT), X(l1 - ins, mid, ridge - RT))
+        box_q(m, "B_frame", np.array(X(l0 + ins, mid, 0)[:2]), np.array(X(l1 - ins, mid, 0)[:2]), 0.22, ridge + 0.12, ridge - 0.02)   # 용마루(棟)
     if b["id"] == "T1":                                            # 銭湯 굴뚝 16 m
         cc = c + (P[1] - P[0]) / np.linalg.norm(P[1] - P[0]) * 1.5
         box_q(m, "B_chimney", cc - [0.6, 0], cc + [0.6, 0], 1.2, z0 + 16.0, zr)

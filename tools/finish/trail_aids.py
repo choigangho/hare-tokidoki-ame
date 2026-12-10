@@ -3,7 +3,7 @@
 make_finish 가 맨 끝(clear_paths 다음)에 부름. 순서:
   1) tools/plan10/walk.py 로 지금 메시(블록아웃 + 마감)를 걸어 봄 → 비공식(informal)·지름길(shortcut) 길의 blocked·drop 만.
   2) 그 자리에서 길 방향으로 0.2 m 씩 앞을 더듬어 '올라설 바닥'(막힘) 또는 '내려설 바닥'(낙차)을 찾음
-     (길 설계 높이에서 1 m 안, 몸이 들어가는 곳).
+     (길 설계 높이에서 1 m 안 — 샛길은 2 m 안: 石垣 샛길은 돌담 위를 타고 가는 게 오히려 숨은 길답다, 몸이 들어가는 곳).
   3) 높이 차 h: 1.28 m 넘음 → 녹슨 쇠 사다리(ladders.py 와 같은 모양, ladders.json 에 더함 = 게임에서 오르내림),
      그 밖(1.28 m 안 낙차 = 뛰어내림, 몸이 걸리는 막힘 등)은 표에만. (막돌 디딤돌은 돌 옆면이 길을 막아 껐음)
 결과: SM_Finish_AIDS.glb + finish_AIDS.json(표: aids) — Finish10 이 다른 구역과 똑같이 읽음.
@@ -61,14 +61,14 @@ def build(W, mdir, out, log=print):
         if len(Q) < 2: continue
         _, s0, zd, dir_at, Ltot = _line_at(Q, x, y)
         found = None
-        for ds in np.arange(0.2, 2.61, 0.2):
+        for ds in np.arange(0.2, 3.01, 0.2):
             s = min(s0 + ds, Ltot); t = dir_at(s)
             c = np.array([x, y]) + t * ds
             zs, _ = FB.at(c[0], c[1], 0.12)
             if not len(zs): continue
             want = zd(s)
             if it["kind"] == "blocked":
-                cand = [f for f in np.unique(np.round(zs, 2)) if z0 + 0.3 < f < z0 + 4.5 and abs(f - want) < 1.0 and not pr.body(c[0], c[1], f, walk.R_NARROW, walk.H_CROUCH)]
+                cand = [f for f in np.unique(np.round(zs, 2)) if z0 + 0.3 < f < z0 + 4.5 and abs(f - want) < (2.0 if P['kind'] == 'informal' else 1.0) and not pr.body(c[0], c[1], f, walk.R_NARROW, walk.H_CROUCH)]
             else:
                 cand = [f for f in np.unique(np.round(zs, 2)) if f < z0 - 0.48 and abs(f - want) < 1.0 and not pr.body(c[0], c[1], f, walk.R_NARROW, walk.H_CROUCH)]
             if cand:
@@ -79,7 +79,7 @@ def build(W, mdir, out, log=print):
         if it["kind"] == "blocked": lo, hi, d = z0, f, t; E = np.array([x, y]) + t * min(0.25, ds * 0.5)
         else: lo, hi, d = f, z0, -t; E = np.array([x, y]) + t * min(0.15, ds * 0.5)
         h = hi - lo
-        if h > walk.MANTLE - 0.05: E = ladders.dodge(E, d, lo)
+        if h > walk.MANTLE - 0.05: E = ladders.dodge(E, d, lo, hi)
         seen.append((x, y))
         rg = ladders._rng(it["path"], round(x, 1), round(y, 1))
         if h > walk.MANTLE - 0.05:
