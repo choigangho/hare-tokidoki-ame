@@ -12,13 +12,13 @@ def base(dur,thick):
 def db(x): return 10**(x/20)
 # 1) 1단계 고리 20초(끝·처음 2초 겹침)
 x=base(22,0.12); n=2*SR; f=np.linspace(0,1,n); y=x[n:].copy(); y[-n:]=y[-n:]*np.cos(f*np.pi/2)+x[:n]*np.sin(f*np.pi/2)
-y*=db(-40)/np.sqrt((y**2).mean()); sf.write('/tmp/p_loop.wav',y.astype(np.float32),SR,subtype='PCM_16')
+y*=db(-36)/np.sqrt((y**2).mean()); sf.write('/tmp/p_loop.wav',y.astype(np.float32),SR,subtype='PCM_16')
 os.system('ffmpeg -v quiet -y -i /tmp/p_loop.wav -c:a libvorbis -q:a 6 /tmp/out/beds_film/bunker_pressure.ogg')
 # 2) 장면판 19초: 0~4초 1단계, 4초에 흐느낌 시작, 9초부터 아주 서서히(+8 dB), 18.6초 최고치에서 30 ms 만에 사라짐
 D=19.0; T0=4.0; RISE=T0+5.0; CUT=T0+14.6
 t=np.arange(int(D*SR))/SR
 k=np.clip((t-RISE)/(CUT-RISE),0,1); k=k**2.2                       # 처음엔 거의 안 오름 → 끝으로 갈수록
-g=db(-40)*db(8*k)
+g=db(-36)*db(8*k)
 x=base(D,0.12)+base(D,1.0)*0.25*k                                  # 오를수록 두께도 살짝
 x=x/np.sqrt((base(4,0.12)**2).mean())                             # 1단계 기준 RMS 1
 y=x*g; c=int(CUT*SR); fo=int(.03*SR); y[c:c+fo]*=np.linspace(1,0,fo); y[c+fo:]=0

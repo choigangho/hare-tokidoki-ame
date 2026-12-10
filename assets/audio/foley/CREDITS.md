@@ -116,16 +116,8 @@
 | beds/film_drone_low.ogg | Sonniss · low drone 001 | 10–42 |
 | beds/film_drone_hollow.ogg | Sonniss · hollow drone 001 | 5–35 |
 | beds/film_drone_rumble.ogg | Sonniss · DungeonRumble 01 | 5–35 |
-| film_riser_0.wav | Sonniss · Bluezone-BC0224-rise-001 | 1.1–14.12 |
-| film_riser_1.wav | Sonniss · sick6 stinger entropic swell M 13 | 1.6–9.3 |
-| film_boom_0.wav | Sonniss · Federico Soler Fernández - Effective Tra  Boom 005.wav | 0–3.5 |
-| film_boom_1.wav | Sonniss · Federico Soler Fernández - Effective Tra  Boom 091.wav | 0–3.6 |
-| film_boom_2.wav | Sonniss · Baxter Audio - IMPACT  10 Hit Deep Thud.wav | 0.04–4.7 |
-| film_boom_3.wav | Sonniss · 344 Audio - Trailer Instruments Designed  Sub Drop 2.wav | 0–끝 |
-| film_stinger_breath.wav | Sonniss · Sir Bedlam Productions Bedlam Stingers  Stinger-Breath2.wav | 0.05–6.0 |
 | heart_beat.wav | Sonniss · Airborne Heartbeat | 0–0.75 |
 | beds/heart_loop.ogg | Sonniss · Airborne Heartbeat 한 박 반복(70 bpm) |  |
-| heart_rise.wav | Sonniss · Airborne Heartbeat 한 박, 60→124 bpm 15초 |  |
 | beds/breath_calm.ogg | Freesound [260164](https://freesound.org/people/klankbeeld/sounds/260164/) man breathing 140804_0339.wav — klankbeeld (CC BY 4.0 — 크레딧 필요) | 0.1–22.4 |
 | breath_shaky.wav | Sonniss · JC Audio - Breathing In Hell  scared breath 12.wav | 0–끝 |
 | breath_gasp_0.wav | Freesound [800974](https://freesound.org/people/Sadiquecat/sounds/800974/) Noises - Unhealthy deep breath — Sadiquecat (CC0) | 0–끝 |
