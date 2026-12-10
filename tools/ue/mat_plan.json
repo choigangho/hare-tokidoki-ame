@@ -1394,6 +1394,38 @@
    "col": "#9c967c",
    "rough": 0.93,
    "note": "마감 구역 大谷石 블록담(90×30 cm 돌, 막쌓기 布積み): 무른 응회암, 구멍(ミソ)·이끼. 표면은 make_tex 대체 그림(oya_B/N/ORM)"
+  },
+  "H_fan": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#2b2d2e",
+   "rough": 0.6,
+   "note": "실외기 팬 구멍(어두운 안쪽)"
+  },
+  "H_lpg": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#cfccc2",
+   "rough": 0.45,
+   "note": "プロパン 통(칠한 쇠, 살짝 녹물)"
+  },
+  "H_copper": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#8a5a3a",
+   "rough": 0.4,
+   "note": "구리 가스관"
+  },
+  "H_rail_bar": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#7f8386",
+   "rough": 0.5,
+   "note": "옛 베란다 세로 살"
   }
  }
 }
