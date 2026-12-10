@@ -141,7 +141,7 @@ class Probe:
         u = np.unique(np.round(zs[zs > f + STEP_UP], 1))
         return [float(v) for v in u[:6]]
     def ladder(s, x, y):
-        zs, _ = s.LB.at(x, y, 1.5)          # 문을 비켜 벽 따라 1.3 m 옮긴 사다리까지(옆으로 걸어가 탐)
+        zs, _ = s.LB.at(x, y, 2.6)          # 문·창을 비켜 벽 따라 옮긴 사다리까지(지붕 위를 옆으로 걸어가 탐)
         return len(zs) > 0
 
 
