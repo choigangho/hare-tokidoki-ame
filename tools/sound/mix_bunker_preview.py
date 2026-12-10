@@ -26,10 +26,8 @@ put(F + 'bunker_pressure_scene.wav', 15.0)
 put(V + 'shiori/sob/shiori_sob_shelter.wav', 19.0, -6)
 t = 15.0 + 18.6 + 3.2                               # 뚝 끊긴 뒤 정적 3.2초
 t = put(V + 'shelter/31_shiori_sekine_kata_a_echo_m4db.wav', t, 1) + 0.9
-t = put(V + 'shelter/pick/shiori_mushi_2_alt.wav', t, -9) + 0.6
-t = put(V + 'shelter/06_sekine_e_a.wav', t, 3.5) + 2.6
-t = put(V + 'shelter/07_sekine_shiori_shout_a.wav', t, -8)
-t = put(V + 'shelter/12_sekine_breath_run.wav', t + 0.2, -7)
-out = out[:int((t + 1.5) * SR)]
+t = put(V + 'shelter/pick/shiori_mushi_2_alt.wav', t, -9)
+# 「え……」「しおり！」는 뺌(사용자 2026-12-11) — 대사 뒤 정적으로 끝
+out = out[:int((t + 3.0) * SR)]
 pk = np.abs(out).max(); print('끝', round(t, 1), '초, 최대', round(20 * np.log10(pk), 1), 'dBFS')
 sf.write(sys.argv[1], out.astype(np.float32), SR, subtype='PCM_16')
