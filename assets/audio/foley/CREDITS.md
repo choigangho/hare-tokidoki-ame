@@ -64,3 +64,47 @@
 | cam_cartridge_in.wav | Freesound [693870](https://freesound.org/people/Fission9/sounds/693870/) Loading 35mm Film Camera — Fission9 (CC0) | 1.3–1.62 |
 | cam_film_leader.wav | Freesound [693870](https://freesound.org/people/Fission9/sounds/693870/) Loading 35mm Film Camera — Fission9 (CC0) | 2.85–3.65 |
 | cam_door_close.wav | Freesound [693870](https://freesound.org/people/Fission9/sounds/693870/) Loading 35mm Film Camera — Fission9 (CC0) | 8.15–끝 |
+
+## 방공호(2026-12-11 둘째 묶음)
+
+| 파일 | 출처 | 원본에서 자른 곳(초) |
+|---|---|---|
+| fluo_switch_0.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 0.03–0.35 |
+| fluo_switch_1.wav | Freesound [531063](https://freesound.org/people/ImpendingOfficial/sounds/531063/) FluorescentLight.m4a — ImpendingOfficial (CC0) | 1.52–1.85 |
+| fluo_switch_2.wav | Sonniss · 3maze - Buttons and Switches — `light switch 019.wav` | 0–끝 |
+| fluo_start_0.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 0.45–4.0 |
+| fluo_start_1.wav | Freesound [232447](https://freesound.org/people/mmaruska/sounds/232447/) Lights Flicker On.wav — mmaruska (CC0) | 1.5–5.0 |
+| fluo_flicker_0.wav | Freesound [232446](https://freesound.org/people/mmaruska/sounds/232446/) Lights Flicker on and some electrical Noises.wav — mmaruska (CC0) | 17.9–18.95 |
+| fluo_flicker_1.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 10.6–12.2 |
+| fluo_flicker_2.wav | Freesound [232447](https://freesound.org/people/mmaruska/sounds/232447/) Lights Flicker On.wav — mmaruska (CC0) | 2.1–2.95 |
+| fluo_off.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 8.12–8.7 |
+| beds/fluo_hum.ogg | Freesound [638895](https://freesound.org/people/Developer_Jake/sounds/638895/) Fluorescent lightbulb hum buzz (Extended) — Developer_Jake (CC0) | 8.0–21.0 |
+| step_bunker_0.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 0.46–0.8400000000000001 |
+| step_bunker_1.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 1.13–1.51 |
+| step_bunker_2.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 1.78–2.16 |
+| step_bunker_3.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 2.5–2.88 |
+| step_bunker_4.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 3.15–3.53 |
+| step_bunker_5.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 3.87–4.25 |
+| step_bunker_6.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 4.5–4.88 |
+| step_bunker_7.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 5.19–5.57 |
+| step_bunker_8.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 5.89–6.27 |
+| drip_0.wav | Sonniss · cave drips 05 30 loop | 5.44–5.76 |
+| drip_1.wav | Sonniss · cave drips 05 30 loop | 8.23–8.55 |
+| drip_2.wav | Sonniss · cave drips 05 30 loop | 10.52–10.84 |
+| drip_3.wav | Sonniss · cave drips 05 30 loop | 17.26–17.58 |
+| wall_rub.wav | Freesound [554561](https://freesound.org/people/dynamique/sounds/554561/) fabric rubbing — dynamique (CC0) 4토막 + Sonniss · Eiravaein Sound Grit `Grit,ultrafine,hardsurface,palms,smearing` 옅게, 0.4초 겹쳐 고리 |  |
+| fluo_fail_0.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 0.45–2.35 |
+| fluo_fail_1.wav | Freesound [232447](https://freesound.org/people/mmaruska/sounds/232447/) Lights Flicker On.wav — mmaruska (CC0) | 1.5–2.95 |
+| torch_click_0.wav | Freesound [383659](https://freesound.org/people/deleted_user_7146007/sounds/383659/) Flashlight Clicking On and Off — deleted_user_7146007 (CC0) | 0.5–0.66 |
+| torch_click_1.wav | Freesound [383659](https://freesound.org/people/deleted_user_7146007/sounds/383659/) Flashlight Clicking On and Off — deleted_user_7146007 (CC0) | 3.0–3.15 |
+| torch_click_2.wav | Freesound [580780](https://freesound.org/people/StrikeWhistler/sounds/580780/) Flashlight clicking sound — StrikeWhistler (CC0) | 0.45–0.6 |
+| torch_click_3.wav | Freesound [410359](https://freesound.org/people/BenjaminNelan/sounds/410359/) Torch Click 1 — BenjaminNelan (CC0) | 0–0.2 |
+| torch_dead.wav | Freesound [383659](https://freesound.org/people/deleted_user_7146007/sounds/383659/) Flashlight Clicking On and Off — deleted_user_7146007 (CC0) —  딸깍 4번 엮음 | 6.5–6.8 |
+| rummage_0.wav | Sonniss · SoundBits - Rummage — `Medical Box 01.wav` | 0.1–2.4 |
+| rummage_1.wav | Sonniss · SoundBits - Rummage — `Box-Lego-B 02.wav` | 0.05–1.95 |
+| rummage_2.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 3.85–5.1 |
+| rummage_3.wav | Sonniss · SoundBits - Rummage — `Backpack 02.wav` | 1.2–3.05 |
+| rummage_4.wav | Sonniss · Double Trouble Audio - Junk and Debris — `Cans and Small Containers - Aluminum Cans, Rustle, Drop 03.wav` | 0.1–1.0 |
+| rummage_5.wav | Sonniss · 3maze - Box Abuse II — `box handling 005.wav` | 0–끝 |
+| (고침) cam_mirror_return_* | 같은 원본, 2.6 kHz 저역통과·0.11초·6 dB 작게(셔터 꼬리처럼) | |
+| (고침) cam_focus_* | 같은 원본, 4.5 kHz 저역통과·60 ms 페이드·더 작게 | 5.0–5.32, 2.9–3.22 |
