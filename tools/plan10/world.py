@@ -44,7 +44,7 @@ def lot_heights(q):
 BUILD = []
 for b in Z.BLD:
     BUILD.append(dict(id=b["id"], src="BLD", name=b["name"], poly=b["poly"], z0=b["z0"], top=b["top"], floors=b["floors"], role=b["role"],
-                      play=Z.inside(b["c"]), access=None))
+                      play=Z.inside(b["c"]), access=None, **({"lot": b["lot"]} if b.get("lot") else {}), **({"yards": b["yards"]} if b.get("yards") else {})))
 
 # ------------------------------------------------------------ 2. 길 목록(3D)
 PATHS = []
@@ -74,7 +74,7 @@ for i, l in Z.LN.items():
 import school_routes as SR     # 학교 길·역 자유통로 = 복도·계단실 따라 꺾인 실제 걷는 길(없으면 설계 점 그대로)
 for c in Z.CN:
     pts = SR.ROUTES.get(c["id"], c["pts"])
-    if c["kind"] == "through":   # 관통 건물 안: 아랫문 → 계단 → 윗문
+    if c["kind"] == "through" and c["id"] not in SR.ROUTES:   # 관통 건물 안: 아랫문 → 계단 → 윗문(표에 있으면 표 길)
         pa, pb = c["pa"], c["pb"]; s = 1 if pb[1] > pa[1] else -1
         pts = [pa, (pa[0], pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pb[1] - s * 1.5, pb[2]), (pb[0], pb[1] - s * 1.5, pb[2]), pb]
     PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=SR.W.get(c["id"], c["w"]), pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
@@ -193,7 +193,7 @@ STATIC = (np.abs(GY - YC) < 3.0) | (np.abs(GY - RY) < 3.0)
 for bx in Z.SCHOOL_BOXES + [Z.SHRINE_BOX, Z.STATION_BOX]: STATIC |= poly_mask(bx)
 def occ_mask():
     M = STATIC | (DPATH < 0.3)
-    for b in BUILD: M |= poly_mask(b["poly"])
+    for b in BUILD: M |= poly_mask(b.get("lot", b["poly"]))   # 직사각형 アパート 는 필지(앞·뒤 마당 포함)로
     return M
 
 POCKET_SIZES = ((10, 7, "倉庫·町工場"), (9, 6, "長屋"), (7, 6, "pocket"), (6, 5, "pocket"), (5, 4, "pocket"), (4, 5, "pocket"), (4, 4, "物置·離れ"),

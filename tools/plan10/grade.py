@@ -257,6 +257,9 @@ def build_grid(boundary, buildings, paths, fills):
     for b in buildings:
         if b.get("src") != "BLD" or b.get("role") not in ("school", "landmark") or not b.get("play"): continue
         E = _expand(b["poly"], 1.2); G.poly_set(E, float(b["z0"]), 2); G.bld_pads.append((b["id"], E, float(b["z0"])))
+    for b in buildings:  # 직사각형 アパート 앞·뒤 마당 단(zone yards, 2026-12-10)
+        for ypoly, yz in b.get("yards", []):
+            G.poly_set(ypoly, float(yz), 2); G.bld_pads.append((b["id"] + ":yard", ypoly, float(yz)))
     for b in pads_:      # 집 바닥 자체는 이웃 단 둘레(margin)에 안 덮이게 다시 찍음
         if not b["pad"].get("z_back"): G.poly_set(b["poly"], b["pad"]["z"], 2)
     order = sorted([P for P in paths if on_ground(P)], key=lambda P: (P["src"] != "INF", P["w"]))
