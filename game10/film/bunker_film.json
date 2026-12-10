@@ -194,5 +194,9 @@
   "pressure_scene": "res://assets/audio/foley/bunker_pressure_scene.wav",
   "pressure_pre": 4.0,
   "pressure_door": 0.45,
-  "torch_aim_low": 0.25
+  "torch_aim_low": 0.25,
+  "voice_db": {
+    "sob": -5.0,
+    "line": -5.0
+  }
 }

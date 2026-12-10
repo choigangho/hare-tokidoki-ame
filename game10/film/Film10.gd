@@ -283,6 +283,7 @@ func _voice(key: String, at = null, vol := 1.0) -> Node:
 	if st == null:
 		push_warning("[film] 목소리 없음: " + n)
 		return null
+	vol *= dB_to(float((cfg.get("voice_db", {}) as Dictionary).get(key, 0.0)))   # 장면 믹스(키마다 dB)
 	var node: Node
 	if at is Vector3:
 		var p3 := AudioStreamPlayer3D.new()
@@ -298,6 +299,10 @@ func _voice(key: String, at = null, vol := 1.0) -> Node:
 	node.call("play")
 	node.connect("finished", node.queue_free)
 	return node
+
+
+func dB_to(db: float) -> float:
+	return db_to_linear(db)
 
 
 func _voice_len(key: String) -> float:
