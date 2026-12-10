@@ -657,6 +657,25 @@ class Zone:
                 A = R[(side_, ks[0])][0]; B = R[(side_, ks[-1])][1]
                 tube(s.m, "X_handrail~v", A + np.array([0, 0, 0.012]), A - np.array([0, 0, 0.25]), 0.024, 10, col)
 
+    def _push_off_lanes(s, snap, near_l, a2, za):
+        """계단을 다 쌓은 뒤, 아래쪽 길 띠(폭/2 + 측구 0.45) 안에 들어온 정점을 길 가장자리선으로 밀어냄 →
+        비스듬히 만나는 넓은 계단의 첫 단·옆벽 끝이 길과 나란히 비스듬히 잘린 모양(斜め切り)이 됨(사용자 2026-12-10 "아직 침범, 구조를 바꾸면")."""
+        for mat, lst in s.m.parts.items():
+            for i_ in range(snap.get(mat, 0), len(lst[0])):
+                V = lst[0][i_]; ch = False
+                for L_, h_ in near_l:
+                    lim = h_ + 0.45
+                    sg = 1.0 if L_.project(np.asarray(a2, float))[1] >= 0 else -1.0
+                    for j_ in range(len(V)):
+                        if V[j_, 2] > za + 3.0: continue
+                        sx_, off_ = L_.project(V[j_, :2])
+                        if 0.0 < sx_ < L_.L and off_ * sg < lim:
+                            V[j_, :2] = np.asarray(L_.at(sx_)[:2], float) + np.asarray(L_.nor(sx_)[:2], float) * sg * lim; ch = True
+                if ch:
+                    W = V.reshape(-1, 3, 3); N = np.cross(W[:, 1] - W[:, 0], W[:, 2] - W[:, 0])
+                    Ln_ = np.linalg.norm(N, axis=1, keepdims=True); N = np.where(Ln_ > 1e-12, N / np.maximum(Ln_, 1e-12), 0)
+                    lst[1][i_] = np.repeat(N, 3, 0)
+
     def split_stair(s, pid):
         """꺾인 계단 길(점 3개 넘음) → 곧은 토막 #k 로 나눔(가운데 끝은 붙는 골목 없음) + 꺾이는 곳 층계참(화강석 판, 땅 밑까지)."""
         P = s.paths[pid]
@@ -826,6 +845,7 @@ class Zone:
             if Pq.get("kind") not in ("lane", "road", "shop", "plaza") or q_id == pid: continue
             Q_ = np.asarray([p_[:2] for p_ in Pq["pts"]], float)
             if len(Q_) < 2 or np.min(np.hypot(*(Q_ - A[:2]).T)) > 25: continue
+            if min(np.hypot(*(Q_[0] - A[:2])), np.hypot(*(Q_[-1] - A[:2]))) < 1.0: continue   # 계단 끝에 붙는 연결 토막(GK)은 길 띠로 안 셈
             L_ = Line(np.c_[Q_, np.zeros(len(Q_))])
             if abs(L_.project(A[:2])[1]) < Pq["w"] / 2 + hw + 1.0: near_l.append((L_, Pq["w"] / 2))
         def _inside(y_):
@@ -836,6 +856,7 @@ class Zone:
                     if 0.0 < sx_ < L_.L and abs(off_) < h_ + 0.45: return True   # 길 띠 + 옆 측구(U字溝 0.3 + 턱)까지 비움(사용자 "배수로 침범")
             return False
         while near_l and y0 < Ln.L * 0.4 and _inside(y0): y0 += 0.05
+        _snap = {k_: len(v_[0]) for k_, v_ in s.m.parts.items()}     # 아래 끝 길 띠 밀어내기(맨 끝 _push_off_lanes)
         if y0 > 0.3 and near_l:
             # 물린 아래 끝 ~ 길(측구) 가장자리 사이 = 맨땅(진흙처럼 보였음, 사용자 2026-12-10) → 콘크리트 앞마당(土間コン) 판, 길 띠는 비움
             from shapely.geometry import Polygon as _Pg, LineString as _LS2
@@ -1048,6 +1069,7 @@ class Zone:
                 s.wrails.setdefault(bid, {})[(side_, int(pid.split("#")[1]))] = (np.asarray(A_, float), np.asarray(B_, float))
             else:
                 tube(s.m, "X_handrail~v", A_ + np.array([0, 0, 0.012]), A_ - np.array([0, 0, 0.25]), 0.024, 10, (0.5, 0.5, 0.5, 1))
+        if near_l: s._push_off_lanes(_snap, near_l, A[:2], A[2])
         s.ztop[pid] = lambda y: z0 + max(0, min(n, math.ceil((y - y0) / run))) * rise if y > y0 else z0
         s.cuts.append(dict(kind="lane", pid=pid, s0=0.0, s1=(Ln.L if hi_lane and s1 >= Ln.L - 0.05 else y_end), line=Ln, hw=hw))
         s.stairs[pid] = dict(y0=y0, run=run, rise=rise, n=n)
