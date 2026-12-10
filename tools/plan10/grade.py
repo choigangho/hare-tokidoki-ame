@@ -1425,12 +1425,108 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     return G, walls, apps, fit
 
 
+def _dpl(q, A):
+    best = 1e9
+    for k in range(len(A) - 1):
+        ab = A[k + 1] - A[k]; t = float(np.clip((q - A[k]) @ ab / max(ab @ ab, 1e-9), 0, 1))
+        best = min(best, float(np.linalg.norm(A[k] + ab * t - q)))
+    return best
+
+
+def _crossed(D, pid, p0, p1, pad=0.3):
+    """p0–p1 선분(벽 틈)을 가로지르는 다른 길·현관 진입로·오르기 자리 → 막으면 안 되는 구간 [(u0, u1)](0~1, 선분 위)."""
+    m = (p0 + p1) / 2; L = float(np.linalg.norm(p1 - p0))
+    us = np.linspace(0, 1, max(3, int(L / 0.1) + 1))
+    Q = p0[None, :] + (p1 - p0)[None, :] * us[:, None]
+    block = np.zeros(len(us), bool)
+    def mark(B, r):
+        B = np.asarray(B, float)[:, :2]
+        if len(B) == 1:
+            block[:] |= np.hypot(*(Q - B[0]).T) < r; return
+        for k in range(len(B) - 1):
+            ab = B[k + 1] - B[k]; t = np.clip(((Q - B[k]) @ ab) / max(ab @ ab, 1e-9), 0, 1)
+            block[:] |= np.hypot(*(Q - (B[k] + t[:, None] * ab)).T) < r
+    for P in D["paths"]:
+        if P["id"] == pid or P["id"].split("#")[0] == pid or len(P["pts"]) < 1: continue
+        if np.min(np.hypot(*(np.asarray(P["pts"], float)[:, :2] - m).T)) > L + 30: continue
+        mark(P["pts"], P.get("w", 1.0) / 2 + pad)
+    for ap in D.get("approaches", []):
+        for sg in ap.get("segs") or [dict(a=ap["a"], b=ap["b"])]:
+            if sg.get("a"): mark([sg["a"], sg["b"]], 0.8)
+    for c in D.get("climbs", []):
+        q = c.get("at")
+        if q is not None: mark([q], 1.0)
+    out, cur = [], None
+    for u, b in zip(us, block):
+        if b and cur is None: cur = u
+        if not b and cur is not None: out.append((cur, u)); cur = None
+    if cur is not None: out.append((cur, 1.0))
+    return out
+
+
+def bridge_walls(D, G=None, gap_max=6.0, bank_min=0.3):
+    """같은 길 같은 쪽 옹벽(src=path) 토막 사이 6 m 안 빈틈을 벽으로 이음(world 는 안 바뀜, make_meshes·make_finish 가 같은 결과).
+    돌담이 있다가 뚝 끊기고 비탈이 이어지던 것(사용자 2026-12-10 L26 "있다가 말면 부자연"). 한 번만(표시 _bridged)."""
+    R = D.get("retaining", [])
+    if D.get("_bridged") is not None: return D["_bridged"]
+    PW = {P["id"]: P for P in D["paths"]}
+    groups = {}
+    for i, w in enumerate(R):
+        if w.get("src") == "path" and w.get("path") in PW and PW[w["path"]]["kind"] in ("lane", "road", "shop") and len(w["pts"]) >= 2: groups.setdefault((w["path"], w.get("hi", 1)), []).append(i)
+    extra = []
+    for (pid, hi), idx in groups.items():
+        A = np.asarray(PW[pid]["pts"], float)[:, :2]
+        if len(A) < 2: continue
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]
+        def proj(q):
+            best = (1e9, 0.0)
+            for k in range(len(A) - 1):
+                ab = A[k + 1] - A[k]; t = float(np.clip((q - A[k]) @ ab / max(ab @ ab, 1e-9), 0, 1))
+                d = float(np.linalg.norm(A[k] + ab * t - q))
+                if d < best[0]: best = (d, L[k] + t * float(np.linalg.norm(ab)))
+            return best[1]
+        segs = []
+        for i in idx:
+            w = R[i]; P = np.asarray(w["pts"], float)[:, :2]
+            s0, s1 = proj(P[0]), proj(P[-1])
+            if s0 <= s1: segs.append((s0, s1, P[0], P[-1], w["top"][0], w["top"][-1], w["bot"][0], w["bot"][-1], w))
+            else: segs.append((s1, s0, P[-1], P[0], w["top"][-1], w["top"][0], w["bot"][-1], w["bot"][0], w))
+        segs.sort(key=lambda t: t[0])
+        for a, b in zip(segs, segs[1:]):
+            gap = b[0] - a[1]
+            if not (0.3 < gap <= gap_max): continue
+            p0, p1 = a[3], b[2]
+            if np.linalg.norm(p1 - p0) > gap_max + 0.5: continue
+            t0, t1, b0, b1 = a[5], b[4], a[7], b[6]
+            if min(t0 - b0, t1 - b1) < bank_min: continue
+            if abs(_dpl(p0, A) - _dpl(p1, A)) > 0.6: continue                      # 길과 나란한 틈만
+            holes = _crossed(D, pid, p0, p1)       # 계단·옆길·현관이 들어오는 입구는 그 폭만 비우고 나머지를 이음
+            Lg = float(np.linalg.norm(p1 - p0)); spans, u = [], 0.0
+            for h0, h1 in holes: spans.append((u, h0)); u = h1
+            spans.append((u, 1.0))
+            for ua, ub in spans:
+                if (ub - ua) * Lg < 0.4: continue
+                n = max(2, int((ub - ua) * Lg / 0.5) + 1)
+                us = np.linspace(ua, ub, n)
+                extra.append(dict(src="bridge", path=pid, hi=hi, pts=[[round(float(x), 2) for x in p0 + (p1 - p0) * u_] for u_ in us],
+                                  top=[round(float(t0 + (t1 - t0) * u_), 2) for u_ in us], bot=[round(float(b0 + (b1 - b0) * u_), 2) for u_ in us],
+                                  h=round(float(max(t0 - b0, t1 - b1)), 2), kind=a[8]["kind"], cap="none", cut=a[8].get("cut", False),
+                                  curved=False, drain_holes=0, note="빈틈 이음(grade.bridge_walls)"))
+    R.extend(extra)
+    D["_bridged"] = len(extra)
+    return len(extra)
+
+
 def height_grid(D):
     """world_v10.json(D) → 최종 높이 격자(Grid). make_meshes.py 용. world.py 가 쓴 retaining 을 그대로 써서 벽 띠를 낮춤."""
+    bridge_walls(D)
     G = build_grid(D["boundary"], D["buildings"], D["paths"], D["fills"])
     G.boundary = D["boundary"]
     G.Hpre = G.H.copy()
     G.dissolved = {i for i, w in enumerate(D.get("retaining", [])) if dissolve_wall(G, w)}
+    for i, w in enumerate(D.get("retaining", [])):     # 혼자 선 1.6 m 안 되는 잔여 모서리 돌(사용자 2026-12-10 H083 "덩그러니") → 비탈로(dejag_pads 가 곧게)
+        P_ = np.asarray(w["pts"], float)[:, :2]
+        if w.get("src") == "residual" and np.linalg.norm(np.diff(P_, axis=0), axis=1).sum() < 1.6: G.dissolved.add(i)
     kept = [w for i, w in enumerate(D.get("retaining", [])) if i not in G.dissolved]
     carve(G, kept)
     relax_natural(G, D, kept)

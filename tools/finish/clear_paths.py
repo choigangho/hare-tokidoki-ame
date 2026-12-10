@@ -277,6 +277,8 @@ def props_move(W, cor, dry):
                 ang = 2 * math.pi * k / 24
                 nx, ny = x + rad * math.cos(ang), y + rad * math.sin(ang)
                 nz = z + (g(nx, ny) - g(x, y))
+                gs = [g(nx + dx, ny + dy) for dx in (-0.6, 0.0, 0.6) for dy in (-0.6, 0.0, 0.6)]
+                if max(gs) - min(gs) > 0.35: continue      # 벼랑·옹벽 끝은 안 됨(전봇대가 돌담 위에 떠 있었음, 사용자 2026-12-10 竹林)
                 F = foot(nx, ny, nz, sz, yaw)
                 if not (cor.hit(F) != None).any() and not solid.hit(F[F[:, 2] > nz + 0.25]): best = (nx, ny, nz, rad); break
             if best: break
