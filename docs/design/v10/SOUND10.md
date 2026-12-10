@@ -1,0 +1,48 @@
+# 소리 이름표(Godot 판, `game10/Sound10.gd`)
+
+소리 파일은 **이름만 맞춰 두면** 코드를 안 고쳐도 남. 없는 이름은 조용히 넘어감.
+찾는 순서: `game10/data/audio/fx/` → `assets/audio/foley/` → `assets/audio/sfx/`. 같은 소리 여러 벌은 `<이름>_0`, `_1` …(번갈아, 같은 것 두 번 연속 안 남, 음높이 ±3 %).
+
+## 버스(`default_bus_layout.tres`)
+
+| 버스 | 무엇 | 효과 |
+|---|---|---|
+| Ambient | 비 4겹, 바탕 고리(`assets/audio/beds/`) | 저역 통과: 실내면 1.4 kHz 로(바깥 비가 벽 너머로 먹먹하게) |
+| SFX | 발소리, 효과음, 손·문 | 울림(방마다) |
+| Voice | 목소리(`play_voice`) | 울림(방마다) |
+| Music | 음악 | — |
+
+설정 화면(UiSettings)의 Master·Music·Ambient 볼륨이 이 버스에 먹음.
+
+## 방 울림
+
+`interiors_out.json` 방 106개를 바닥·쓰임으로 나눔: 마루(wood)·다다미·학교·콘크리트·타일(목욕탕)·방공호. 플레이어가 들어가면 SFX·Voice 울림과 Ambient 저역 통과가 0.4초쯤에 걸쳐 바뀜.
+방공호에 들어가면 바탕 `bunker_room`(합성, `tools/audio/make_beds.py`)이 저절로 깔림.
+
+## 다른 코드에서 부르기
+
+```gdscript
+Sound10.shared.play_fx("door_stuck", 0.9, 자리)                      # 자리 없으면 2D
+var sob := Sound10.shared.play_voice("shiori_sob", 자리, 0.9)         # Voice 버스, 방 울림 받음
+Sound10.shared.set_bed("bunker_room", 0.5, 3.0)                      # 바탕 볼륨을 3초에 걸쳐. -1 이면 다시 저절로
+```
+
+## 필요한 소리 이름(✓ = 파일 있음)
+
+| 이름 | 언제 | 상태 |
+|---|---|---|
+| grab_small / put_small | 손동작 take / place (손 닿는 순간) | |
+| touch_surface | reach(문 손잡이·벽) | |
+| key_in, key_turn | key_turn | |
+| lid_open | open_box | ✓ |
+| page_flip | flip | |
+| tap_turn | faucet | ✓ |
+| pour, tank_slosh, clip_snap | pour, tank_invert, clip_print(암실) | |
+| tape_peel, tape_press | label(떼고 붙이기) | |
+| umbrella_open / umbrella_close | 손 자세가 우산으로 / 우산에서 | |
+| notebook_open / notebook_close | 노트 자세 | |
+| bag_pick | 가방 자세 | ✓ |
+| keys_jingle, lantern_pick | 열쇠·랜턴 자세 | |
+| wood_open/close, metal_open/close, slide_open/close | 문(Door10 tag 로 나눔: metal·iron·bunker·hatch → metal, slide·glass·kiri → slide) | ✓ |
+| door_stuck | 녹슨 문 덜컥 | |
+| cam_raise, cam_lower, cam_focus, shutter_film, cam_mirror_return, cam_shutter_dry, film_advance, cam_lever_return, cam_lever_stuck, cam_rewind_pull, cam_door_open, cam_cartridge_in, cam_film_leader, cam_door_close | 필름 카메라(FilmCamera `sound` 신호, `cam_` 붙은 것 먼저) | shutter_film·film_advance 만(맥 raw_v10) |
