@@ -37,6 +37,7 @@ func build(mats: Mats10) -> Dictionary:
 		_weeds(tab.get("weeds", []), zone)
 		zones += 1
 	report["zones"] = zones
+	report["ladders"] = Ladder10.load_table(DIR + "ladders.json")    # 지름길 사다리(Player10 이 오르내림)
 	return report
 
 

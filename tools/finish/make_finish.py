@@ -1580,6 +1580,7 @@ def main():
     """모든 구역을 차례로. 블록아웃 자르기는 원본에서 한 번 되돌린 뒤 구역마다 누적(구역 하나만 따로 돌리면 다른 구역 자른 게 풀리므로 늘 전부)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-cut", action="store_true")
+    ap.add_argument("--no-aids", action="store_true", help="샛길 사다리·디딤돌(trail_aids, 걷기 검사 2분) 건너뜀")
     ap.add_argument("--no-clear", action="store_true", help="길 걸림 치우기(clear_paths) 건너뜀 — 전후 비교용")
     a = ap.parse_args()
     W = json.load(open(WJ, encoding="utf-8"))
@@ -1607,6 +1608,30 @@ def main():
     # 바깥 철골 계단(집 벽에 붙임, 걷는 길 밖) — steel_stairs.py
     import steel_stairs
     sm, placed = steel_stairs.build(W, gnd, in_poly)
+    # 지름길 흙길이 땅(테라스 비탈 法面) 밑으로 묻힌 곳: 길 폭 + 15 cm 안 땅을 길 − 6 cm 로, 그 밖 0.6 m 는 50° 비탈로 이어 붙임
+    #   (1.2 m 넘게 묻힌 곳은 손대지 않음 — 그건 설계가 틀린 것)
+    def press_trails(D):
+        z = np.full(len(D), np.nan)
+        for P in W["paths"]:
+            if P["kind"] != "shortcut": continue
+            Q = np.asarray([q[:3] for q in P["pts"]], float)
+            if len(Q) < 2: continue
+            Ln = kit.Line(Q); hw = P["w"] / 2
+            lo, hi = Q[:, :2].min(0) - 2, Q[:, :2].max(0) + 2
+            idx = np.where((D[:, 0] > lo[0]) & (D[:, 0] < hi[0]) & (D[:, 1] > lo[1]) & (D[:, 1] < hi[1]))[0]
+            for i in idx:
+                sx, off = Ln.project(D[i, :2])
+                if not (0.0 < sx < Ln.L) or abs(off) > hw + 0.75: continue
+                zp = Ln.at(sx)[2]
+                if D[i, 2] - zp > 1.2 or D[i, 2] < zp - 0.06: continue
+                lim = zp - 0.06 + max(0.0, abs(off) - hw - 0.15) * 1.2
+                if D[i, 2] > lim: z[i] = lim if np.isnan(z[i]) else min(z[i], lim)
+        return z
+    print("[finish] 지름길 밑 땅 누름 %d" % kit.clamp_glb(os.path.join(DATA, "mesh", "SM_Terrain.glb"), press_trails))
+    import ladders                                       # 지름길 지붕 끝 녹슨 사다리 + 게임 오르내리기 자리표
+    ladders.doors(os.path.join(DATA, "mesh"))
+    lad = ladders.build(W, sm)
+    json.dump(lad, open(os.path.join(out, "ladders.json"), "w"), ensure_ascii=False, indent=0)
     kit.write_glb(os.path.join(out, "SM_Finish_STEEL.glb"), sm)
     json.dump(dict(zone="STEEL", note="바깥 철골 계단 %d곳" % len(placed), poly=[], decals=[], weeds=[], cuts=[],
                    placed=[dict(kind=p[0], bid=p[1], at=p[2], z=p[3]) for p in placed]),
@@ -1615,6 +1640,9 @@ def main():
     if not a.no_cut and not a.no_clear:
         import clear_paths                                  # 마을 전체: 길 통로에 들어온 것 치우기(AGENTS.md 9절)
         clear_paths.main()
+    if not a.no_cut and not a.no_aids:
+        import trail_aids                                   # 걷기 검사로 샛길·지름길 높은 턱·낙차 찾아 사다리·디딤돌(2분)
+        trail_aids.build(W, os.path.join(DATA, "mesh"), out)
     for p in meshes: mark(p)
 
 
