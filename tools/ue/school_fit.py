@@ -211,3 +211,43 @@ def steel_lockers(lv, x0, x1, y0, y1, n, h=1.8, mat="I_locker"):
         else:
             y = y0 + (y1 - y0) * i / n; out.append(B(lv, x0 - 0.006, y - 0.006, x1 + 0.006, y + 0.006, 0.05, h - 0.03, "I_metal"))
     return out
+
+
+def sento_side(sgn, x_out, x_mid, y_dz0, y_dz1, y_ba0, y_ba1, door_x):
+    """銭湯 한쪽(남탕 sgn=+1 = 동쪽 / 여탕 sgn=-1 = 서쪽). 일본 동네 목욕탕 관행:
+    脱衣所 = 바깥 벽 따라 나무 열쇠 사물함(칸 33 cm × 3단) + 앞벽 쪽 사물함 + 가운데 긴 의자 + 칸막이 쪽 洗面台,
+    浴室 = 바깥 벽·칸막이 벽 따라 カラン(수도·거울·작은 의자) + 가운데 등 맞댄 섬 カラン + 뒤 벽 따라 湯船(큰 탕 + 작은 탕)."""
+    out = []; lo, hi = min(x_out, x_mid), max(x_out, x_mid)
+    xin = x_out - sgn * 0.47                                                                       # 바깥 벽 사물함 앞면
+    out += lockers(0, min(x_out, xin) + 0.02, max(x_out, xin) - 0.02, (y_dz0 + y_dz1) / 2 + 0.1, 1.98, tiers=3, w=0.33, h=0.55)
+    a_, b_ = (x_mid + 0.65, door_x - 0.6) if sgn > 0 else (door_x + 0.6, x_mid - 0.65)
+    if b_ - a_ > 0.6:                                                                                # 앞벽(로비 쪽) 사물함: 문과 番台 사이
+        for i in range(int((b_ - a_) / 0.33)):
+            x = a_ + i * 0.33
+            out.append(B(0, x + 0.005, y_dz0 + 0.02, x + 0.325, y_dz0 + 0.47, 0.05, 1.7, "I_shelf"))
+    cx = (lo + hi) / 2
+    out.append(B(0, cx - 0.75, (y_dz0 + y_dz1) / 2 - 0.2, cx + 0.75, (y_dz0 + y_dz1) / 2 + 0.2, 0.0, 0.42, "I_desk", "긴 의자"))
+    xm = x_mid + sgn * 0.02
+    out.append(B(0, xm, y_dz1 - 1.2, xm + sgn * 0.5, y_dz1 - 0.1, 0.72, 0.85, "I_porcelain", "洗面台"))
+    out.append(B(0, xm, y_dz1 - 1.15, xm + sgn * 0.03, y_dz1 - 0.15, 1.0, 1.7, "I_glass", "거울"))
+    # 浴室
+    tub0 = y_ba1 - 1.05
+    out.append(B(0, lo + 0.05, tub0, hi - 0.05, y_ba1 - 0.02, 0.0, 0.6, "I_bath", "湯船(큰 탕·작은 탕)"))
+    xs = lo + (hi - lo) * 0.62 if sgn > 0 else lo + (hi - lo) * 0.38
+    out.append(B(0, xs - 0.06, tub0, xs + 0.06, y_ba1 - 0.02, 0.0, 0.66, "I_wall_tile", "탕 칸막이"))
+
+    def karan(xw, face, y):
+        o = [B(0, xw, y - 0.42, xw + face * 0.38, y + 0.42, 0.0, 0.55, "I_wall_tile", "カラン 받침")]
+        o.append(B(0, xw, y - 0.3, xw + face * 0.03, y + 0.3, 0.9, 1.5, "I_glass", "거울"))
+        for dy in (-0.15, 0.15): o.append(B(0, xw + face * 0.03, y + dy - 0.03, xw + face * 0.12, y + dy + 0.03, 0.6, 0.66, "I_metal"))
+        sx = xw + face * 0.75
+        o.append(B(0, sx - 0.14, y - 0.14, sx + 0.14, y + 0.14, 0.0, 0.22, "I_stool", "목욕 의자"))
+        o.append(B(0, xw + face * 0.42, y + 0.18, xw + face * 0.6, y + 0.36, 0.55, 0.65, "I_basin", "대야"))
+        return o
+    ys = [y_ba0 + 0.55 + i * 0.9 for i in range(int((tub0 - 0.35 - y_ba0 - 0.55) / 0.9) + 1)]
+    for y in ys:
+        out += karan(x_out - sgn * 0.02, -sgn, y) + karan(x_mid + sgn * 0.02, sgn, y)
+    ci = (lo + hi) / 2                                                                             # 가운데 섬(등 맞댄 カラン)
+    out.append(B(0, ci - 0.4, ys[-1] - 0.42, ci + 0.4, ys[-1] + 0.42, 0.0, 0.55, "I_wall_tile", "가운데 カラン 섬(문 앞은 비움)"))
+    out.append(B(0, ci - 0.03, ys[-1] - 0.42, ci + 0.03, ys[-1] + 0.42, 0.55, 1.55, "I_wall_tile"))
+    return out
