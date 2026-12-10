@@ -680,9 +680,10 @@ class Zone:
             if corner_lane[i_q]: continue
             d1 = np.asarray(pts[i_q][:2], float) - np.asarray(pts[i_q - 1][:2], float); d2 = np.asarray(pts[i_q + 1][:2], float) - np.asarray(pts[i_q][:2], float)
             c_ = float(np.clip(d1 @ d2 / max(np.linalg.norm(d1) * np.linalg.norm(d2), 1e-9), -1, 1)); th = math.acos(c_)
+            if th < math.radians(25): half_d[i_q] = 0.0; continue   # 살짝 꺾임(학교 앞 GAKKO 9°): 층계참 없이 두 토막이 꺾이는 점에서 바로 이어짐
             half_d[i_q] = min(P["w"] / 2 + 0.05, 0.6 + (P["w"] / 2 + 0.05) * math.sin(th))
         def _trim(q, toward, i_q):
-            if i_q not in half_d: return q
+            if not half_d.get(i_q): return q
             q = list(q); v = np.asarray(toward[:2], float) - np.asarray(q[:2], float); Lv = float(np.linalg.norm(v))
             if Lv < 1e-6: return q
             cut = min(half_d[i_q], Lv * 0.4)
@@ -696,8 +697,10 @@ class Zone:
             s.paths[sid] = dict(P, id=sid, pts=[a, b], a=P.get("a") if k == 0 else corner_lane[k], b=P.get("b") if k == len(pts) - 2 else corner_lane[k + 1])
             out.append(sid)
         rg = s.rng("landing", pid)
+        Lfull = Line(np.asarray([list(q[:3]) for q in pts], float))   # 블록아웃 계단은 원래 길 전체를 지움(토막을 물린 틈에 옛 돌계단이 드러났음)
+        s.cuts.append(dict(kind="lane", pid=pid, s0=0.0, s1=Lfull.L, line=Lfull, hw=P["w"] / 2))
         for i_q, q in enumerate(pts[1:-1], 1):                  # 층계참: 길 폭 정사각(두 토막 방향의 가운데로 돌림), 윗면 = 꺾이는 점 높이 + 3 cm
-            if corner_lane[i_q]: continue
+            if corner_lane[i_q] or half_d.get(i_q) == 0.0: continue
             d1 = np.asarray(pts[i_q][:2], float) - np.asarray(pts[i_q - 1][:2], float); d2 = np.asarray(pts[i_q + 1][:2], float) - np.asarray(pts[i_q][:2], float)
             dd = d1 / max(np.linalg.norm(d1), 1e-6) + d2 / max(np.linalg.norm(d2), 1e-6)
             if np.linalg.norm(dd) < 1e-6: dd = d2
@@ -1003,7 +1006,7 @@ class Zone:
             if ya_ - y0 > 1.0 and len(set(rails)) > 1:
                 continue        # 옆길 때문에 1 m 넘게 늦게 시작하는 쪽 난간은 뺌(계단 중간에 혼자 덩그러니, 사용자 2026-12-10 竹林)
             nose = lambda y: z0 + (y - y0) / (y_end - y0) * (z_end - z0) + rise * 0.5
-            ys_ = np.linspace(ya_, yb_, max(2, int((yb_ - ya_) / 1.5) + 1))
+            ys_ = np.linspace(ya_, yb_, max(2, int(math.ceil((yb_ - ya_) / 1.2)) + 1))   # 기둥 1.2 m 안(사용자 "난간 중간중간 다리 없음")
             for y in ys_:
                 k_ = min(n - 1, max(0, int((y - y0) / run)))
                 if on_wall:                                     # 벽 받침쇠(브래킷): 손잡이 → 벽면
@@ -1691,6 +1694,13 @@ class Zone:
                 out[m] = np.array([in_poly(p[:2], s.poly) for p in D[m]])
             else:
                 out[m] = in_lane(D[m], 0.10, (0.6, 0.35)) | in_wall(D[m])
+                if mname.startswith("W_") and getattr(s, "_stair_polys", None):   # 계단 자리에 들어온 블록아웃 옹벽(_clip_stairs 와 같은 자리)
+                    from shapely.geometry import Point as _Pt
+                    idx = np.where(m & ~out)[0]
+                    for sp in s._stair_polys:
+                        x0_, y0_, x1_, y1_ = sp.bounds
+                        for i_ in idx[(D[idx, 0] > x0_) & (D[idx, 0] < x1_) & (D[idx, 1] > y0_) & (D[idx, 1] < y1_)]:
+                            if sp.contains(_Pt(D[i_, 0], D[i_, 1])): out[i_] = True
             return out
 
         def press(D):
