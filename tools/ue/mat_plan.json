@@ -764,6 +764,22 @@
    "col": "#e9e3d0",
    "rough": 0.4
   },
+  "H_pot": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#9a5a3c",
+   "rough": 0.85,
+   "note": "문 앞 테라코타 화분(make_houses stoop)"
+  },
+  "H_plant": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": "grass",
+   "col": "#4f6a34",
+   "rough": 0.8,
+   "note": "화분 풀 덩이(뾰족한 덩이, 가까이선 풀 카드가 아님 — 가벼움 우선)"
+  },
   "H_sill": {
    "group": "집 부재",
    "fab": null,
