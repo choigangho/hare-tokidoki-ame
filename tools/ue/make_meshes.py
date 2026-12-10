@@ -512,7 +512,7 @@ def special(m, b):
                 continue
             if b["id"] in APARTS and b["id"] != "T2" and L > 5.0:
                 gzf = hz(*(p_ + t * L / 2 + nrm * 0.8))
-                if abs(gzf - zf) < 0.7:
+                if abs(gzf - zf) < 0.7 and f < int(b.get("floors", 9)):   # 층 수 넘는 판(T3 22.0 = 복도 계단 끝)엔 세대 문 없음(실내 스레드)
                     # 땅 높이에 닿는 층 = 세대 현관 줄(3 m 칸마다 문 + 높은 젖빛 작은 창 + 문패·우편함). 비탈 アパート:
                     #   1층은 아랫길에서, 2층은 윗길에서 들어감(사용자 2026-12-10 겹친 길: 빌라 같은 작은 アパート)
                     nb = max(1, int((L - 0.6) / 3.0))
