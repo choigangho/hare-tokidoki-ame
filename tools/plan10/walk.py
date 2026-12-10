@@ -16,6 +16,8 @@ R_WALK, R_NARROW = 0.30, 0.19   # 보통 반지름 30, 틈에서 옆걸음 19
 H_STAND, H_CROUCH = 1.78, 0.84  # 서기(그 아래면 자동 웅크림), 웅크린 높이
 FALL_OK = 1.0             # 이보다 높이 떨어지면 '낙차'(飛び降り 길은 2.5 m 까지 허용)
 FLOOR_NZ = math.cos(math.radians(50))   # WalkableFloorAngle 50
+import os as _os
+TRACE = _os.environ.get("WALK_TRACE")      # 길 id: 그 길 걸음마다 자리·높이 출력(디버그)
 
 
 def read_glb(p):
@@ -36,16 +38,24 @@ def read_glb(p):
     return out
 
 
-def sample_tris(T, spacing):
+def sample_tris(T, spacing, edge=None):
     """삼각형마다 넓이에 맞춰 점 뿌리기(꼭짓점·가운데 포함)."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
-    n = np.clip((area / (spacing * spacing)).astype(int), 0, 4000) + 1
+    n = np.clip((area / (spacing * spacing)).astype(int), 0, 60000) + 1     # 큰 판(복도 바닥 한 장 90 m²)도 빈틈없이 — 4000 에서 잘리면 검사기가 바닥에 구멍을 봄
     idx = np.repeat(np.arange(len(T)), n)
     r1 = np.random.default_rng(1).random(len(idx)); r2 = np.random.default_rng(2).random(len(idx))
     s = np.sqrt(r1); u = 1 - s; v = s * (1 - r2); w = s * r2
     pts = a[idx] * u[:, None] + b[idx] * v[:, None] + c[idx] * w[:, None]
-    return np.concatenate([pts, a, b, c, (a + b + c) / 3]), np.concatenate([idx, np.arange(len(T)), np.arange(len(T)), np.arange(len(T)), np.arange(len(T))])
+    P_ = [pts, a, b, c, (a + b + c) / 3]; I_ = [idx] + [np.arange(len(T))] * 4
+    if edge:                                  # 가는 삼각형(바닥 판 띠 0.25 m × 9 m 등)은 넓이로 뿌린 점이 성겨 구멍처럼 보임 → 변을 따라 edge m 마다
+        for p0, p1 in ((a, b), (b, c), (c, a)):
+            L = np.linalg.norm(p1 - p0, axis=1); n_ = np.clip((L / edge).astype(int), 0, 400)
+            k = np.repeat(np.arange(len(T)), n_)
+            if not len(k): continue
+            t = (np.concatenate([np.arange(1, m + 1) for m in n_]) / np.repeat(n_ + 1, n_))[:, None]
+            P_.append(p0[k] + (p1[k] - p0[k]) * t); I_.append(k)
+    return np.concatenate(P_), np.concatenate(I_)
 
 
 class Bins:
@@ -71,7 +81,9 @@ class Bins:
 
 def load(mdir, D):
     floor_T, floor_m, solid_T, solid_m = [], [], [], []
-    for f in ("SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Interiors"):
+    import glob as _g, os as _o
+    fin = sorted(_g.glob(_o.path.join(mdir, "..", "finish", "SM_Finish_*.glb")))     # 마감 구역 조각도(블록아웃은 그 자리에서 잘려 있음)
+    for f in ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Buildings", "SM_Houses", "SM_Interiors"] + [_o.path.relpath(q, mdir)[:-4] for q in fin]:
         try: parts = read_glb(f"{mdir}/{f}.glb")
         except FileNotFoundError: continue
         for name, T in parts:
@@ -81,11 +93,15 @@ def load(mdir, D):
             solid_T.append(T); solid_m += [f + ":" + name] * len(T)
     floor_T = np.concatenate(floor_T); solid_T = np.concatenate(solid_T)
     floor_m = np.array(floor_m); solid_m = np.array(solid_m)
-    pts_all = np.concatenate([np.asarray(P["pts"], float)[:, :2] for P in D["paths"]])
+    NP = list(D["paths"])
+    for q_ in (_o.path.join(mdir, "interiors_out.json"), _o.path.join(mdir, "..", "interiors_out.json")):   # 실내 계단(표 stairs)도 '가까운 곳'에(빠지면 계단 삼각형이 버려져 가짜 낙차)
+        if _o.path.exists(q_):
+            NP += [P for P in json.load(open(q_)).get("paths", []) if P.get("pts")]; break
+    pts_all = np.concatenate([np.asarray(P["pts"], float)[:, :2] for P in NP])
     x0, y0 = pts_all.min(0) - 5; x1, y1 = pts_all.max(0) + 5
     nx, ny = int((x1 - x0) / CELL) + 1, int((y1 - y0) / CELL) + 1
     near = np.zeros((nx, ny), bool)
-    for P in D["paths"]:
+    for P in NP:
         q = np.asarray(P["pts"], float)
         for a, b in zip(q, q[1:]):
             n = max(1, int(np.linalg.norm(b[:2] - a[:2]) / 0.5))
@@ -101,9 +117,9 @@ def load(mdir, D):
         return near[ic, jc] | near[i0, j0] | near[i1, j1] | near[i0, j1] | near[i1, j0] | ((i1 - i0) > 10) | ((j1 - j0) > 10)
     k = keep_near(floor_T); floor_T, floor_m = floor_T[k], floor_m[k]
     k = keep_near(solid_T); solid_T, solid_m = solid_T[k], solid_m[k]
-    fp, fi = sample_tris(floor_T, 0.12); sp, si = sample_tris(solid_T, 0.08)
+    fp, fi = sample_tris(floor_T, 0.12, edge=0.1); sp, si = sample_tris(solid_T, 0.08)
     FB = Bins(fp, x0, y0, nx, ny, fi); SB = Bins(sp, x0, y0, nx, ny, si)
-    lad = np.char.endswith(solid_m.astype(str), ":X_ladder")
+    lad = np.char.find(solid_m.astype(str), ":X_ladder") >= 0     # X_ladder·X_ladder~v(마감 사다리)
     LB = Bins(sp[np.isin(si, np.where(lad)[0])], x0, y0, nx, ny)
     print("floor tris", len(floor_T), "pts", len(fp), "| solid tris", len(solid_T), "pts", len(sp), flush=True)
     return FB, SB, LB, solid_m
@@ -130,30 +146,34 @@ class Probe:
         if not len(zs): return None
         hit = (zs > f + STEP_UP) & (zs < f + h)
         if not hit.any(): return None
-        return sorted(set(m.split(":")[1] for m in s.sm[ex[hit]]))
+        ms = sorted(set(m.split(":")[1] for m in s.sm[ex[hit]]))
+        ms = [m for m in ms if not m.startswith("X_ladder")]     # 사다리 기둥은 막힘 아님(사다리로 타고 넘음)
+        return ms or None
     def tops(s, x, y, f):
         """f 위에 있는 바닥 높이들(낮은 것부터, 턱오르기 후보)."""
         zs, _ = s.FB.at(x, y, 0.1)
         u = np.unique(np.round(zs[zs > f + STEP_UP], 1))
         return [float(v) for v in u[:6]]
     def ladder(s, x, y):
-        zs, _ = s.LB.at(x, y, 0.8)
+        zs, _ = s.LB.at(x, y, 2.6)          # 문·창을 비켜 벽 따라 옮긴 사다리까지(지붕 위를 옆으로 걸어가 탐)
         return len(zs) > 0
 
 
-def main(mdir, wj):
+def main(mdir, wj, pre=None):
     D = json.load(open(wj))
-    FB, SB, LB, sm = load(mdir, D)
+    FB, SB, LB, sm = pre or load(mdir, D)
     pr = Probe(FB, SB, LB, sm)
     issues = []
     paths = list(D["paths"])
-    try:                                      # 실내(interior_geo): 학교 SCH 노드 직선(층을 수직으로 잇는 선) 대신 계단실을 지나는 실내 길
-        IO = json.load(open(f"{mdir}/interiors_out.json"))
+    try:                                      # 실내(interior_geo): 표에 적은 실내 길(방 안 동선)을 더 걸음
+        import os as _o
+        io_p = next(q for q in (f"{mdir}/interiors_out.json", f"{mdir}/../interiors_out.json") if _o.path.exists(q))   # game10/data/mesh 면 한 칸 위(sync 가 둠)
+        IO = json.load(open(io_p))
         rep = {p["replaces"] for p in IO["paths"] if p.get("replaces")}     # 실내 길이 대신하는 설계 길(학교 도식 점에서 시작하는 다리 등)
-        paths = [P for P in paths if not (P["src"] == "SCH" and P["kind"] == "indoor") and P["id"] not in rep]
+        paths = [P for P in paths if P["id"] not in rep]      # 학교 SCH 길은 2026-12-10 부터 복도·계단 따라 꺾인 진짜 길(school_routes.py) → 그대로 걸음
         have = {P["id"] for P in paths}
         paths += [dict(id=p["id"], kind="indoor", src="INT", w=p["w"], pts=p["pts"]) for p in IO["paths"] if p["id"] not in have]
-    except FileNotFoundError:
+    except (FileNotFoundError, StopIteration):
         pass
     for P in paths:
         q = np.asarray(P["pts"], float)
@@ -192,7 +212,8 @@ def main(mdir, wj):
                     elif lad and up is not None: f = up; st = "ladder"
                     else: worst = worst or ("step", f"턱 {up - z:.2f} m" if up is not None else "바닥 없음", x, y); continue
                 fall = z - f
-                if fall > (2.5 if jump else FALL_OK):
+                if fall > (2.5 if jump else FALL_OK) and lad: st = "ladder"         # 사다리로 내려감(Player10 사다리)
+                elif fall > (2.5 if jump else FALL_OK):
                     worst = worst or ("drop", f"낙차 {fall:.1f} m", x, y); continue
                 hb = pr.body(x, y, f, R_NARROW, H_CROUCH)
                 if hb and lad and up is not None:       # 사다리 앞: 벽에 붙어 사다리로 오름
@@ -214,6 +235,7 @@ def main(mdir, wj):
                 best = (o, f, tag, x, y); break
             if best:
                 off, z, tag = best[0], best[1], best[2]
+                if TRACE and P["id"] == TRACE: print(f"  {i:4d} ({best[3]:.2f},{best[4]:.2f}) z {z:.2f} want {c[2]:.2f} {tag or ''}")
                 if tag: note(tag, {"mantle": "턱오르기", "ladder": "사다리", "crouch": "웅크려야", "narrow": "옆걸음"}[tag], c, z)
             else:
                 k, why, x, y = worst
