@@ -133,6 +133,10 @@ func _on_step(who: Node3D, pos: Vector3, surface: String, speed: float) -> void:
 	if wet > 0.3 and s == "concrete" and randf() < 0.35:
 		s = "water"               # 비 오면 가끔 물 밟는 소리
 	var a: Array = steps.get(s, [])
+	if room_cur == "bunker" and is_player:
+		var bk := _waves("step_bunker")   # 모래 낀 콘크리트(신발 끌림)
+		if not bk.is_empty():
+			a = bk
 	if a.is_empty():
 		a = steps.get("concrete", [])
 	if a.is_empty():
@@ -224,6 +228,8 @@ func _process(dt: float) -> void:
 	_beds_tick(dt)
 	_hands_tick(dt)
 	_doors_tick(dt)
+	_wall_tick(dt)
+	_bunker_tick(dt)
 
 
 # ------------------------------------------------------------------ 방 울림(interiors_out.json rooms)
@@ -514,3 +520,110 @@ func _doors_tick(dt: float) -> void:
 		if bool(d.get("jammed")) and float(d.get("jam_t")) > 0.3 and not d.has_meta("snd_jam"):
 			d.set_meta("snd_jam", true)
 			play_fx("door_stuck", 0.9, at)
+
+
+# ------------------------------------------------------------------ 벽 쓸림(벽에 붙어 걸으면 옷이 벽에 끌림)
+## 어깨 높이에서 좌우로 짧은 선 2개. 벽이 RADIUS+7 cm 안이고 걷고 있으면 wall_rub 고리를 그 자리에서.
+var rub: AudioStreamPlayer3D
+var rub_vol := 0.0
+var rub_t := 0.0
+var rub_hit := false
+var rub_at := Vector3.ZERO
+
+
+func _wall_tick(dt: float) -> void:
+	var pl := Player10.shared
+	if pl == null:
+		return
+	if rub == null:
+		var st := _wave("wall_rub")
+		if st == null:
+			return
+		if st is AudioStreamWAV:
+			(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+			(st as AudioStreamWAV).loop_end = int((st as AudioStreamWAV).get_length() * (st as AudioStreamWAV).mix_rate)
+		rub = AudioStreamPlayer3D.new()
+		rub.stream = st
+		rub.bus = BUS_SFX
+		rub.unit_size = 2.0
+		rub.volume_db = -80.0
+		add_child(rub)
+	rub_t -= dt
+	if rub_t <= 0.0:
+		rub_t = 0.08
+		rub_hit = false
+		var b := pl.global_transform.basis
+		var o := pl.global_position + Vector3.UP * 1.3
+		for side: float in [-1.0, 1.0]:
+			var q := PhysicsRayQueryParameters3D.create(o, o + b.x * side * (Player10.RADIUS + 0.07))
+			q.exclude = [pl.get_rid()]
+			var h := get_world_3d().direct_space_state.intersect_ray(q)
+			if not h.is_empty():
+				rub_hit = true
+				rub_at = h["position"]
+				break
+	var sp := Vector2(pl.velocity.x, pl.velocity.z).length()
+	var to := smoothstep(0.3, 1.6, sp) * 0.7 if rub_hit else 0.0
+	rub_vol = U.approach(rub_vol, to, dt, 4.0)
+	if rub_hit:
+		rub.global_position = rub_at
+	rub.volume_db = linear_to_db(maxf(0.0001, rub_vol))
+	rub.pitch_scale = lerpf(0.9, 1.1, clampf(sp / 2.5, 0.0, 1.0))
+	if rub_vol > 0.002 and not rub.playing:
+		rub.play(randf() * 1.5)
+	elif rub_vol <= 0.002 and rub.playing:
+		rub.stop()
+
+
+# ------------------------------------------------------------------ 방공호: 형광등·손전등·물방울
+## 장면에서 부름: light_switch(자리, 켜짐?) — 켜짐이면 점등관 깜빡 → 웅 소리 고리, 아니면 깜빡이다 죽음.
+## light_off(자리), light_flicker(자리), torch(켜기?, 헛딸깍?). 방공호 안에선 가끔 물방울(멀리서).
+var light_lit := false
+var light_at := Vector3.ZERO
+var flick_t := 12.0
+var drip_t := 6.0
+
+
+func light_switch(at: Vector3, works := true) -> void:
+	play_fx("fluo_switch", 0.8, at)
+	light_at = at + Vector3.UP * 0.4
+	if works:
+		play_fx("fluo_start", 0.7, light_at)
+		light_lit = true
+		set_bed("fluo_hum", 0.35, 2.5)
+	else:
+		play_fx("fluo_fail", 0.7, light_at)
+
+
+func light_off(at: Vector3) -> void:
+	play_fx("fluo_switch", 0.8, at)
+	if light_lit:
+		play_fx("fluo_off", 0.6, light_at)
+	light_lit = false
+	set_bed("fluo_hum", 0.0, 0.15)
+
+
+func light_flicker(at = null) -> void:
+	play_fx("fluo_flicker", 0.6, at if at is Vector3 else light_at)
+
+
+func torch(on := true, dead := false) -> void:
+	play_fx("torch_dead" if dead else "torch_click", 0.7 if on else 0.55)
+
+
+func _bunker_tick(dt: float) -> void:
+	if light_lit:
+		flick_t -= dt
+		if flick_t <= 0.0:
+			flick_t = randf_range(10.0, 30.0)
+			if randf() < 0.4:
+				light_flicker()
+	if room_cur != "bunker":
+		return
+	drip_t -= dt
+	if drip_t <= 0.0:
+		drip_t = randf_range(4.0, 11.0)
+		var pl := Player10.shared
+		if pl:
+			var a := randf() * TAU
+			play_fx("drip", randf_range(0.25, 0.5), pl.global_position + Vector3(cos(a) * 3.0, 1.8, sin(a) * 3.0))

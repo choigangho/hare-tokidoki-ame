@@ -48,3 +48,16 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 | cam_raise, cam_lower, cam_focus, shutter_film, cam_mirror_return, cam_shutter_dry, film_advance, cam_lever_return, cam_lever_stuck, cam_rewind_pull, cam_door_open, cam_cartridge_in, cam_film_leader, cam_door_close | 필름 카메라(FilmCamera `sound` 신호, `cam_` 붙은 것 먼저) | ✓ 14개 모두 `cam_` 이름으로(맥 data 의 옛 shutter_film·film_advance 보다 먼저 찾아짐) |
 
 손·카메라 소리 파일은 `assets/audio/foley/`(출처·자른 곳 `CREDITS.md`). 미리 듣기 판: https://claude.ai/artifact/SGGG6Y9HikkfVvXiW6fqhU
+
+## 방공호(2036 흐름: 삐걱 철문 → 불 안 켜짐 → 물자 뒤지기 → 뒤에서 흐느낌)
+
+| 이름 | 언제·부르는 법 |
+|---|---|
+| fluo_switch(3), fluo_start(2), fluo_fail(2), fluo_flicker(3), fluo_off, 바탕 beds/fluo_hum | `Sound10.shared.light_switch(자리, 켜짐?)` — 켜짐이면 점등관 깜빡 → 웅 소리 고리, false 면 깜빡이다 죽음. `light_off(자리)`, `light_flicker()`. 켜져 있으면 10~30초마다 40 % 로 깜빡 |
+| torch_click(4), torch_dead | `torch(켜기?, 헛딸깍?)` — 손전등 |
+| rummage(6) | `play_fx("rummage", 0.8, 자리)` — 상자·통·가방·깡통 뒤지기 |
+| step_bunker(9) | 방공호 방 안에선 플레이어 발소리를 모래 낀 콘크리트(신발 끌림)로 저절로 |
+| drip(4) | 방공호 방 안에서 4~11초마다 멀리(3 m) 한 방울, 저절로 |
+| wall_rub(고리) | 어디서나: 어깨 높이 좌우 0.31 m 안에 벽 + 걷는 중이면 옷 쓸림이 그 벽 자리에서(속도 따라 볼륨·음높이) |
+
+흐느낌(`shiori_sob_shelter`)엔 여전히 울림·바탕을 더하지 않음. 불이 안 켜지는 흐름이면 웅 소리도 안 남 → 흐느낌 뒤 정적이 그대로 삶.
