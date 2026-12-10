@@ -79,15 +79,6 @@
 | fluo_flicker_2.wav | Freesound [232447](https://freesound.org/people/mmaruska/sounds/232447/) Lights Flicker On.wav — mmaruska (CC0) | 2.1–2.95 |
 | fluo_off.wav | Freesound [457438](https://freesound.org/people/samwd/sounds/457438/) flourescent light — samwd (CC0) | 8.12–8.7 |
 | beds/fluo_hum.ogg | Freesound [638895](https://freesound.org/people/Developer_Jake/sounds/638895/) Fluorescent lightbulb hum buzz (Extended) — Developer_Jake (CC0) | 8.0–21.0 |
-| step_bunker_0.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 0.46–0.8400000000000001 |
-| step_bunker_1.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 1.13–1.51 |
-| step_bunker_2.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 1.78–2.16 |
-| step_bunker_3.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 2.5–2.88 |
-| step_bunker_4.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 3.15–3.53 |
-| step_bunker_5.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 3.87–4.25 |
-| step_bunker_6.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 4.5–4.88 |
-| step_bunker_7.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 5.19–5.57 |
-| step_bunker_8.wav | Freesound [329514](https://freesound.org/people/LPA134/sounds/329514/) Shoes scrapes on concrete — LPA134 (CC0) | 5.89–6.27 |
 | drip_0.wav | Sonniss · cave drips 05 30 loop | 5.44–5.76 |
 | drip_1.wav | Sonniss · cave drips 05 30 loop | 8.23–8.55 |
 | drip_2.wav | Sonniss · cave drips 05 30 loop | 10.52–10.84 |
@@ -100,12 +91,6 @@
 | torch_click_2.wav | Freesound [580780](https://freesound.org/people/StrikeWhistler/sounds/580780/) Flashlight clicking sound — StrikeWhistler (CC0) | 0.45–0.6 |
 | torch_click_3.wav | Freesound [410359](https://freesound.org/people/BenjaminNelan/sounds/410359/) Torch Click 1 — BenjaminNelan (CC0) | 0–0.2 |
 | torch_dead.wav | Freesound [383659](https://freesound.org/people/deleted_user_7146007/sounds/383659/) Flashlight Clicking On and Off — deleted_user_7146007 (CC0) —  딸깍 4번 엮음 | 6.5–6.8 |
-| rummage_0.wav | Sonniss · SoundBits - Rummage — `Medical Box 01.wav` | 0.1–2.4 |
-| rummage_1.wav | Sonniss · SoundBits - Rummage — `Box-Lego-B 02.wav` | 0.05–1.95 |
-| rummage_2.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 3.85–5.1 |
-| rummage_3.wav | Sonniss · SoundBits - Rummage — `Backpack 02.wav` | 1.2–3.05 |
-| rummage_4.wav | Sonniss · Double Trouble Audio - Junk and Debris — `Cans and Small Containers - Aluminum Cans, Rustle, Drop 03.wav` | 0.1–1.0 |
-| rummage_5.wav | Sonniss · 3maze - Box Abuse II — `box handling 005.wav` | 0–끝 |
 | (고침) cam_mirror_return_* | 같은 원본, 2.6 kHz 저역통과·0.11초·6 dB 작게(셔터 꼬리처럼) | |
 | (고침) cam_focus_* | 같은 원본, 4.5 kHz 저역통과·60 ms 페이드·더 작게 | 5.0–5.32, 2.9–3.22 |
 
@@ -132,3 +117,37 @@
 | cloth_move_3.wav | Freesound [555307](https://freesound.org/people/Nox_Sound/sounds/555307/) Foley_Cloth_Movement_Jacket_96khz.wav — Nox_Sound (CC0) | 4.62–5.05 |
 
 **CC BY 크레딧(게임 크레딧에 꼭 넣을 것)**: "man breathing 140804_0339.wav" by klankbeeld (freesound.org/s/260164, CC BY 4.0) → beds/breath_calm.ogg · "deep breath-in male 01.wav" by klankbeeld (freesound.org/s/149111, CC BY 4.0) → breath_gasp_1.wav
+
+## 방공호 다시(2026-12-11 넷째 묶음, 사용자 "구두 소리+울림, 상자 끌림·종이상자+울림")
+
+모두 합성 콘크리트 방 울림(RT60 약 0.95초, 이른 반사 6장, 꼬리 어둡게)을 파일에 구움. 만든 스크립트 /mnt/project-files/audio/foley_src/make_bunker2.py.
+
+| 파일 | 원본 | 자른 곳(초) |
+|---|---|---|
+| step_bunker_0.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 0.89–1.42 |
+| step_bunker_1.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 1.63–2.16 |
+| step_bunker_2.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 2.37–2.9 |
+| step_bunker_3.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 3.17–3.7 |
+| step_bunker_4.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 3.98–4.51 |
+| step_bunker_5.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 4.74–5.27 |
+| step_bunker_6.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 6.28–6.81 |
+| step_bunker_7.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 7.04–7.57 |
+| step_bunker_8.wav | Freesound [205748](https://freesound.org/people/Yuval/sounds/205748/) footsteps concrete — Yuval (CC0) | 7.87–8.4 |
+| turn_scuff_0.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 86.58–87.55 |
+| turn_scuff_1.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 32.15–33.1 |
+| turn_scuff_2.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 91.18–92.2 |
+| rummage_0.wav | Sonniss · 3maze - Box Abuse — `scratch box 002.wav` | 0–1.28 |
+| rummage_1.wav | Sonniss · SoundBits - Drag & Slide — `LargeWoodenObject Sliding 01 04.wav` | 0.25–2 |
+| rummage_2.wav | Sonniss · 3maze - Box Abuse II — `box handling 005.wav` | 0–1 |
+| rummage_3.wav | Sonniss · Sound Ex Machina - PAPER & CARDBOARD — `Opening a large cardboard package 04.wav` | 0–2.3 |
+| rummage_4.wav | Sonniss · Sound Ex Machina - PAPER & CARDBOARD — `Opening a large cardboard package 04.wav` | 2.4–4.6 |
+| rummage_5.wav | Sonniss · Sound Ex Machina - PAPER & CARDBOARD — `Opening a large cardboard package 04.wav` | 6.05–7.7 |
+| rummage_6.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 0.95–2.6 |
+| rummage_7.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 4.2–6.4 |
+| rummage_8.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 13–14.3 |
+| rummage_9.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 15.5–18.4 |
+| rummage_10.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 22.7–24.3 |
+| can_drop_0.wav | Sonniss · Sound Ex Machina Rolling Objects Aluminum can | 0–0.78 |
+| can_drop_1.wav | Sonniss · Sound Ex Machina Rolling Objects Aluminum can | 0–1.7 |
+| stand_up_0.wav | Sonniss · Levan Concrete Crouch N02 + cloth_move_0 | 0–0.78 |
+| stand_up_1.wav | Sonniss · Levan Concrete Crouch N05 + cloth_move_1 | 0–0.78 |
