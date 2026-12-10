@@ -22,6 +22,7 @@ var title_to := 0.0
 
 func _ready() -> void:
 	layer = 30
+	process_mode = Node.PROCESS_MODE_ALWAYS      # 일시정지 중에도 P 를 받음
 	black = ColorRect.new()
 	black.color = Color.BLACK
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,3 +103,19 @@ func _process(dt: float) -> void:
 	phone.modulate.a = move_toward(phone.modulate.a, 1.0 if phone_left > 0.0 else 0.0, dt * 3.0)
 	title_a = move_toward(title_a, title_to, dt * 0.6)
 	title.modulate.a = title_a
+
+
+# ------------------------------------------------------------------ 일시정지(P)
+var pause_lbl: Label
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo and (e as InputEventKey).physical_keycode == KEY_P:
+		get_tree().paused = not get_tree().paused
+		if pause_lbl == null:
+			pause_lbl = _label(FONT_KO, 26)
+			pause_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+			pause_lbl.offset_top = 40; pause_lbl.offset_bottom = 90
+			pause_lbl.offset_left = -300; pause_lbl.offset_right = 300
+			pause_lbl.text = "일시정지 — P 로 이어서"
+		pause_lbl.visible = get_tree().paused
+		get_viewport().set_input_as_handled()

@@ -74,7 +74,7 @@ func _start() -> void:
 		var d := main.get("director") as Director10
 		if d != null and d.chap >= 0: break
 		await get_tree().process_frame
-		waited += get_process_delta_time()
+		waited += _dt()
 	_take_over()
 	await _run()
 
@@ -243,11 +243,16 @@ func _build_props() -> void:
 
 
 # ------------------------------------------------------------------ 작은 도구
+## 일시정지(P) 중엔 0 → 기다림·흐름이 멈춤
+func _dt() -> float:
+	return 0.0 if get_tree().paused else get_process_delta_time()
+
+
 func _wait(sec: float) -> void:
 	var t := 0.0
 	while t < sec:
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		t += _dt()
 
 
 func _press() -> String:
@@ -365,7 +370,7 @@ func _walk(pts: Array, run := false, stop_r := 0.7) -> void:
 		var r := stop_r if i == pts.size() - 1 else 0.9
 		if U.dist2d(player.global_position, tgt) < r: i += 1
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		t += _dt()
 	player.auto_target = null
 	player.auto = false
 	look_follow_path = false
@@ -517,7 +522,7 @@ func _part_door() -> void:
 		var tw := 0.0
 		while U.dist2d(player.global_position, door) > 1.0 and tw < 120.0:
 			await get_tree().process_frame
-			tw += get_process_delta_time()
+			tw += _dt()
 	# 문이 뒤에서 닫히며 빗소리 뚝(안은 임시 세트)
 	overlay.fade(1.0, 0.25)
 	await _wait(0.3)
@@ -689,8 +694,8 @@ func _part_sob() -> void:
 			look_at_point(her, 1.0 / maxf(0.5, float(sc.get("turn_sec", 1.8))) * 2.2)   # 5~6초에 빛이 그녀에게
 		if t > 7.0 and randf() < 0.008 + 0.02 * a: torch.flicker(randf_range(0.05, 0.1 + 0.15 * a))
 		await get_tree().process_frame
-		t += get_process_delta_time()
-		if t > 11.0 and t - get_process_delta_time() <= 11.0: await _shot("06_sob_found")
+		t += _dt()
+		if t > 11.0 and t - _dt() <= 11.0: await _shot("06_sob_found")
 	# 2-6 울음 끝 → 압박이 뚝, 모든 바탕 0 = 완전한 정적(물방울·울림까지)
 	sob_t = -1.0
 	_bus("Ambient", -80.0); _bus("SFX", -80.0)
@@ -716,25 +721,21 @@ func _part_sob() -> void:
 	var rs := float(cfg.get("raise_sec", 0.9))
 	var r := 0.0
 	while r < rs:
-		r += get_process_delta_time()
+		r += _dt()
 		var k := clampf(r / rs, 0.0, 1.0)
 		shiori.set_raise(1.0 - pow(1.0 - k, 3.0), player.cam.global_position)
 		await get_tree().process_frame
 	await _shot("07_raise")
 	await _wait(maxf(0.0, _voice_len("line") - rs) + float(cfg.get("after_line_e", 0.6)))
-	# 2-9 「え……」 그 뒤 정적
-	_voice("e")
-	overlay.say(String(cfg.get("sub", {}).get("e", "어……")), _voice_len("e"))
-	await _wait(_voice_len("e") + float(cfg.get("after_e_shout", 2.6)))
+	# 2-9 (「え……」는 뺌, 사용자 2026-12-11) 말 없이 정적
+	await _wait(float(cfg.get("after_line_hold", 2.4)))
 	if nm and is_instance_valid(nm): nm.queue_free()
 
 
 func _part_vanish() -> void:
 	# 2-10 「しおり！」 뛰어감 → 닿기 직전 손전등 꺼짐 → 빈 구석
 	_bus("SFX", 0.0)
-	_voice("shout")
-	overlay.say(String(cfg.get("sub", {}).get("shout", "시오리!")), 1.2)
-	await _wait(0.25)
+	# (「しおり！」는 뺌, 사용자 2026-12-11) 말 없이 다가감
 	var her := shiori.global_position
 	var to := her + U.flat(player.global_position - her).normalized() * 0.6
 	if film:
@@ -745,7 +746,7 @@ func _part_vanish() -> void:
 	var t := 0.0
 	while U.dist2d(player.global_position, her) > float(cfg.get("vanish_dist", 1.35)) and t < 6.0:
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		t += _dt()
 		shiori.set_raise(1.0, player.cam.global_position)
 	var cut := float(cfg.get("vanish_cut", 0.45))
 	torch.cut(cut)
