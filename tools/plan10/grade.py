@@ -1583,11 +1583,15 @@ def dejag_pads(G, D, walls, r=0.75, wall_keep=0.7):
             if math.dist(sg["a"][:2], sg["b"][:2]) > 0.05:
                 lows.append(LineString([sg["a"][:2], sg["b"][:2]]).buffer(sg["w"] / 2, cap_style=2))
     n = 0
+    items = []
     for b in D["buildings"]:
         pd = b.get("pad")
         if b.get("src") != "LOT" or not pd or pd["type"] == "F" or pd.get("z_back"): continue
-        pz = float(pd["z"])
-        U = unary_union([Polygon(_expand(b["poly"], PAD_MARGIN)).buffer(0)] + [Polygon(q).buffer(0) for q in aprons.get(b["id"], [])])
+        items.append((float(pd["z"]), unary_union([Polygon(_expand(b["poly"], PAD_MARGIN)).buffer(0)] + [Polygon(q).buffer(0) for q in aprons.get(b["id"], [])])))
+    for b in D["buildings"]:      # 직사각형 アパート 마당 단(zone yards): 단마다 따로(건물 몸통 포함 — 몸통 칸은 bmask 로 안 건드림)
+        for ypoly, yz in b.get("yards", []):
+            items.append((float(yz), Polygon(ypoly).buffer(0)))
+    for pz, U in items:
         if U.is_empty: continue
         near = [L for L in lows if L.distance(U) < 0.1]
         if near: U = U.difference(unary_union(near))
