@@ -572,7 +572,9 @@ def write(OUT_DIR, write_glb, hexc):
             "I_stair_wood": "#7a5a3c", "I_stair_conc": "#a7a49c", "I_stair_school": "#b3b0a4", "I_reveal": "#dcd6ca", "I_sill": "#cfc9bb",
             "I_rail": "#5c6166", "I_door": "#6b5238", "I_door_frame": "#4a4a4a", "I_glass": "#9fb7c4", "I_fixture": "#a08868",
             "I_counter": "#7d5f40", "I_bath": "#8fb5c0", "I_boiler": "#5a524a", "I_slab_edge": "#c8c3b8", "I_board": "#1f3a2c",
-            "I_locker": "#8d9aa3", "I_hatch": "#6e5a44", "R_conc_stair": "#b4b0a6", "I_shelf": "#6e5a44", "I_stage": "#a8865c"}
+            "I_locker": "#8d9aa3", "I_hatch": "#6e5a44", "R_conc_stair": "#b4b0a6", "I_shelf": "#6e5a44", "I_stage": "#a8865c",
+            "I_desk": "#b89668", "I_metal": "#7a8086", "I_sunoko": "#a8895f", "I_porcelain": "#ecebe6", "I_toilet_part": "#c9b79a",
+            "I_toilet_door": "#b9a588", "I_cork": "#a87a4e", "I_kyodan": "#8a6a48", "I_bed": "#e4e8ea", "I_curtain": "#dfe8ec", "I_piano": "#151515"}
     write_glb(os.path.join(OUT_DIR, "SM_Interiors.glb"), IM, {k: hexc(v) for k, v in cols.items()})
     json.dump(OUT, open(os.path.join(OUT_DIR, "interiors_out.json"), "w"), ensure_ascii=False, indent=1)
     print("interiors", {k: (len(v[1]) // 3) for k, v in IM.parts.items()} if False else sum(len(v[1]) for v in IM.parts.values()) // 3, "tris |",

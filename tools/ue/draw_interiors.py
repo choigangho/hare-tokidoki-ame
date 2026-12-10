@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
 from walk import read_glb
 for f in ("Noto Sans CJK JP", "Noto Sans CJK KR", "AppleGothic", "Hiragino Sans"):
     pass
-plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "Hiragino Sans", "DejaVu Sans"]
+plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "IPAGothic", "DejaVu Sans"]   # 클라우드엔 IPAGothic(한글 없음 → 제목은 F 표기)
 
 G = sys.argv[1]; OUTP = sys.argv[2]; ONLY = sys.argv[3:]
 D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
@@ -45,8 +45,9 @@ for bid in ids:
     st = IO["stats"].get(bid)
     if not st: continue
     for li, L in enumerate(st["levels"]): rows.append((bid, li, L))
-nc = 4; nr = (len(rows) + nc - 1) // nc
-fig, axs = plt.subplots(nr, nc, figsize=(5.2 * nc, 4.6 * nr), dpi=110)
+nc = int(os.environ.get("DRAW_COLS", 4)); nr = (len(rows) + nc - 1) // nc
+fw, fh = (float(v) for v in os.environ.get("DRAW_CELL", "5.2,4.6").split(","))     # 긴 건물(학교)은 DRAW_COLS=1 DRAW_CELL=16,3.6
+fig, axs = plt.subplots(nr, nc, figsize=(fw * nc, fh * nr), dpi=110)
 axs = np.atleast_2d(axs)
 for ax in axs.ravel(): ax.axis("off")
 for (bid, li, L), ax in zip(rows, axs.ravel()):
@@ -75,5 +76,5 @@ for (bid, li, L), ax in zip(rows, axs.ravel()):
         if r["bld"] == bid and r["lv"] == li and r.get("rect"):
             rx0, ry0, rx1, ry1 = r["rect"]; ax.text((rx0 + rx1) / 2, (ry0 + ry1) / 2, r["name"], fontsize=6.5, ha="center", va="center", color="#225")
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1); ax.set_aspect("equal"); ax.tick_params(labelsize=6)
-    ax.set_title(f"{bid}  {li + 1}층 바닥 {L:g} m", fontsize=9)
+    ax.set_title(f"{bid}  lv{li}  z {L:g} m", fontsize=9)
 fig.tight_layout(); fig.savefig(OUTP); print("wrote", OUTP, len(rows))

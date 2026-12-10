@@ -6,7 +6,9 @@
 칸막이(walls): lv = 층 번호, a/b 끝점 또는 x/y 한 값(안쪽 벽까지 자동, from/to 로 자름), doors = [[x, y, 폭(, 높이)]], closed = 닫힌 문 판.
 붙박이(fixtures): box = [x0, y0, x1, y1, 바닥에서 아래, 위] — 블록아웃 상자(엔진에서 퀵셀 모델·소품으로 바꿈).
 """
-import json, os
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import school_fit as SF
 H = os.path.dirname(os.path.abspath(__file__))
 
 Q = {   # 재질 칸 → 퀵셀(Fab Megascans, 무료) 검색어 후보. 엔진에서 칸(재질) 이름으로 바꿔 끼움.
@@ -194,90 +196,131 @@ def core(x_a, x_b, y_start, y_turn, y_land, L, dz, w=1.6, flip=False):
                      [x_b, y_turn, L + dz / 2], [x_b, y_start, L + dz], [x_b, y_start + e, L + dz]], w=w, mat="I_stair_school", rail=True)
 
 
-# 特別教室棟: 남쪽 복도(y 50.4~55.15, 손 씻는 곳·사물함 줄), 북쪽 방(깊이 7.5 = 지학실 소품 틀), 가운데 계단실 x 194.55~198.05
+# 特別教室棟(1962): 남쪽 복도 폭 2.7 m(y 50.4~53.1, 1962년 한쪽 복도 관행), 북쪽 방(깊이 9.55), 가운데 계단실 x 191~194.5 + 양 끝 계단(西·東階段).
+# 방 배치는 「朝霧高校 규모 고증」(2026-12-10): 이과 4실(化学·物理·生物·地学 + 準備室)·音楽·美術·家庭科·図書室, 층마다 화장실(x 230~236, 배관 한 줄).
+# 地学室·暗室 자리는 소품 기준틀 때문에 그대로(지학실은 복도 쪽으로 1.9 m 더 깊어짐 = 뒤 선반 자리).
 TL = [5.6, 9.0, 12.4, 15.8]
 tw, tr, tf = [], [], []
-YW = 55.225
+YW = 53.175
 rows = {
-    1: [("書庫(西階段 자리)", 178.2, 182.0, 181.0, "I_floor_school", True), ("図書室", 182.0, 191.0, 190.0, "I_floor_wood", False),
-        ("-core", 191.0, 194.5, None, "", False), ("司書室", 194.5, 206.0, 195.4, "I_floor_school", False),
+    1: [("-stairW", 178.2, 182.0, None, "", False), ("書庫·司書室", 182.0, 191.0, 190.0, "I_floor_school", False),
+        ("-core", 191.0, 194.5, None, "", False), ("図書室", 194.5, 206.0, 195.4, "I_floor_wood", False),
         ("-昇降口", 206.0, 222.0, None, "", False), ("購買", 222.0, 230.0, 223.0, "I_floor_school", False),
-        ("WC", 230.0, 236.0, 231.0, "I_floor_tile", False), ("倉庫(東階段 자리)", 236.0, 239.8, 237.0, "I_floor_school", True)],
-    2: [("倉庫", 178.2, 182.0, 181.0, "I_floor_school", True), ("音楽室", 182.0, 191.0, 190.0, "I_floor_wood", False),
-        ("-core", 191.0, 194.5, None, "", False), ("美術室", 194.5, 214.0, 195.4, "I_floor_wood", False),
-        ("美術準備室", 214.0, 220.0, 215.0, "I_floor_school", True), ("家庭科室", 220.0, 236.0, 221.0, "I_floor_school", False),
-        ("倉庫", 236.0, 239.8, 237.0, "I_floor_school", True)],
-    3: [("倉庫", 178.2, 182.0, 181.0, "I_floor_school", True), ("化学室", 182.0, 191.0, 190.0, "I_floor_school", False),
+        ("WC 男", 230.0, 233.0, 231.0, "I_floor_tile", False), ("WC 女", 233.0, 236.0, 235.0, "I_floor_tile", False),
+        ("-stairE", 236.0, 239.8, None, "", False)],
+    2: [("-stairW", 178.2, 182.0, None, "", False), ("音楽室", 182.0, 191.0, 190.0, "I_floor_wood", False),
+        ("-core", 191.0, 194.5, None, "", False), ("美術室", 194.5, 206.0, 195.4, "I_floor_wood", False),
+        ("美術準備室", 206.0, 210.0, 207.0, "I_floor_school", True), ("物理室", 210.0, 220.0, 211.0, "I_floor_school", False),
+        ("家庭科室", 220.0, 230.0, 221.0, "I_floor_school", False),
+        ("WC 男", 230.0, 233.0, 231.0, "I_floor_tile", False), ("WC 女", 233.0, 236.0, 235.0, "I_floor_tile", False),
+        ("-stairE", 236.0, 239.8, None, "", False)],
+    3: [("-stairW", 178.2, 182.0, None, "", False), ("化学室", 182.0, 191.0, 190.0, "I_floor_school", False),
         ("-core", 191.0, 194.5, None, "", False), ("化学準備室", 194.5, 199.2, 195.4, "I_floor_school", True), ("-junbi", 199.2, 204.0, None, "", False),
-        ("-地学室", 204.0, 213.075, None, "", False), ("標本室", 213.075, 224.0, 214.0, "I_floor_school", True),
-        ("生物室", 224.0, 236.0, 225.0, "I_floor_school", False), ("倉庫", 236.0, 239.8, 237.0, "I_floor_school", True)]}
+        ("-地学室", 204.0, 213.075, None, "", False), ("生物室", 213.075, 224.0, 214.0, "I_floor_school", False),
+        ("生物準備室", 224.0, 230.0, 225.0, "I_floor_school", True),
+        ("WC 男", 230.0, 233.0, 231.0, "I_floor_tile", False), ("WC 女", 233.0, 236.0, 235.0, "I_floor_tile", False),
+        ("-stairE", 236.0, 239.8, None, "", False)]}
 for lv, rx in rows.items():
     w_, r_ = school_rows(lv, YW, rx, 178.2, 239.8, skip=(204.0, 213.075, 199.2) if lv == 3 else (206.0, 222.0) if lv == 1 else ())
     tw += w_
     for name, a, b, fl in r_: tr.append(room(name, lv, [a + 0.08, YW + 0.075, b - 0.08, 62.8], fl))
     tr.append(room("복도(特%dF)" % lv, lv, [178.2, 50.4, 239.8, YW - 0.075], "I_floor_school", light=[0.95, 1.0, 1.0, 300]))
-    tf += [dict(lv=lv, box=[x, 50.42, x + 1.8, 51.0, 0, 0.85], mat="I_wall_tile", what="손 씻는 곳(手洗い場)") for x in (186.0, 216.0, 230.0)]
-    tf += [dict(lv=lv, box=[x, 50.42, x + 0.4, 50.82, 0, 3.4], mat=SCHOOL_IN, what="벽기둥") for x in (184.0, 190.0, 202.0, 214.0, 226.0, 232.0)]
-tr.append(room("昇降口(正門)", 1, [206.0, 50.4, 222.0, 62.8], "I_floor_terrazzo", light=[0.95, 1.0, 1.0, 400], note="신발장 줄은 소품(Fab 'locker'·'shoe rack')"))
-tf += [dict(lv=1, box=[208.0 + i * 2.2, 57.0, 208.5 + i * 2.2, 61.5, 0, 1.6], mat="I_locker", what="下駄箱") for i in range(6)]
+    tf += [dict(lv=lv, box=[x, 50.42, x + 1.8, 50.95, 0, 0.85], mat="I_wall_tile", what="손 씻는 곳(手洗い場)") for x in (186.0, 216.0)]
+    tf += [dict(lv=lv, box=[x, 50.42, x + 0.4, 50.72, 0, 3.4], mat=SCHOOL_IN, what="벽기둥") for x in (184.0, 190.0, 202.0, 214.0, 226.0, 232.0)]
+    tf += SF.toilet(lv, 230.08, 232.92, YW + 0.075, 62.72, YW, "M", stalls=2, urinals=4) + SF.toilet(lv, 233.08, 235.92, YW + 0.075, 62.72, YW, "F", stalls=5)
+# 昇降口(正門 쪽 북문 x 217.3): 문 → 土間(테라조) → 下足箱 양면 줄 4개(통로 1.6 m, 줄마다 4 m = 칸 16열 × 6단 × 양면 = 192칸, 합 768칸:
+# 1988년 정점 540명 + 손님) → 簀の子 → 복도. 2026년엔 앞쪽 300칸쯤만 이름표. 문 옆 긴 우산꽂이 3개.
+tr.append(room("昇降口(正門)", 1, [206.0, 50.4, 222.0, 62.8], "I_floor_terrazzo", light=[0.95, 1.0, 1.0, 400],
+               note="下足箱 4줄 × 4 m(768칸, 2026년엔 약 300칸 사용), 簀の子 = 남쪽(복도 쪽), 우산꽂이 = 북문 옆"))
+for xc in (207.25, 209.55, 211.85, 214.15):
+    tf += SF.getabako(1, xc, 55.6, 59.6)
+tf += SF.sunoko(1, 206.6, 215.0, 54.0, 55.25)
+tf += SF.kasatate(1, 218.6, 61.9, 221.4, 62.25) + SF.kasatate(1, 218.6, 59.2, 221.4, 59.55) + SF.kasatate(1, 206.3, 61.9, 209.1, 62.25)
+tf += [dict(lv=1, box=[219.2, 53.6, 221.6, 54.0, 0, 1.2], mat="I_shelf", what="손님 슬리퍼 선반"),
+       dict(lv=1, box=[220.2, 56.0, 221.8, 56.5, 0, 0.8], mat="I_shelf", what="분실물 상자(우산)")]
 tw += [dict(lv=1, x=206.0, **{"from": YW}, mat=SCHOOL_IN, t=0.15), dict(lv=1, x=222.0, **{"from": YW}, mat=SCHOOL_IN, t=0.15)]
+# 1F 図書室·書庫, 2F 美術·音楽·物理, 3F 化学·生物 — 붙박이
+tf += SF.shelves(1, 194.6, 205.9, 62.25, 62.72, h=2.1) + SF.shelves(1, 182.1, 190.9, 62.25, 62.72, h=2.1)
+tf += [b_ for x in (184.0, 186.2, 188.4) for b_ in SF.shelves(1, x, x + 0.45, 55.0, 60.5, h=2.1)]
+tf += [dict(lv=1, box=[x, y, x + 1.8, y + 0.9, 0, 0.72], mat="I_desk", what="열람 책상") for x in (197.0, 200.0, 203.0) for y in (56.0, 58.4)]
+tf += [dict(lv=1, box=[195.0, 53.4, 197.4, 54.0, 0, 1.0], mat="I_counter", what="대출 카운터")]
+for lv_, a_, b_ in ((2, 210.0, 220.0), (3, 182.0, 191.0), (3, 213.075, 224.0)):                 # 실험대(6인용 × 4~6)
+    xs_ = [a_ + 1.6 + i * 2.4 for i in range(int((b_ - a_ - 2.4) / 2.4) + 1)]
+    tf += [dict(lv=lv_, box=[x - 0.6, y - 0.75, x + 0.6, y + 0.75, 0, 0.82], mat="I_counter", what="실험대") for x in xs_ for y in (56.4, 59.6)]
+    tf += [dict(lv=lv_, box=[a_ + 0.1, 57.0, a_ + 0.14, 61.5, 0.85, 2.05], mat="I_board", what="칠판")]
+tf += [dict(lv=2, box=[x - 0.9, y - 0.45, x + 0.9, y + 0.45, 0, 0.75], mat="I_desk", what="미술 책상") for x in (197.5, 200.5, 203.5) for y in (56.5, 59.5)]
+tf += [dict(lv=2, box=[183.0, 60.4, 185.6, 62.0, 0, 1.0], mat="I_piano", what="그랜드 피아노"),
+       dict(lv=2, box=[182.1, 53.4, 182.5, 58.0, 0, 1.9], mat="I_shelf", what="악기장")]
+tf += [dict(lv=2, box=[x - 0.6, y - 0.6, x + 0.6, y + 0.6, 0, 0.85], mat="I_counter", what="조리대") for x in (222.2, 225.0, 227.8) for y in (56.4, 59.6)]
 # 3F: 준비실 = 암실(소품 틀 3.6×4.5, theta 90), 지학실(9×7.5) — 맥 스레드 interiors.json·PR 6 rooms 와 같은 자리
-tw += [dict(lv=3, a=[204.0, 54.5], b=[204.0, 62.8], doors=[[204.0, 56.45, 0.9]], mat=SCHOOL_IN, t=0.15),
-       dict(lv=3, a=[199.275, 54.5], b=[199.275, 62.8], doors=[[199.275, 60.6, 0.8]], mat=SCHOOL_IN, t=0.15, closed=True),
+tw += [dict(lv=3, a=[204.0, YW], b=[204.0, 62.8], doors=[[204.0, 56.45, 0.9]], mat=SCHOOL_IN, t=0.15),
+       dict(lv=3, a=[199.275, YW], b=[199.275, 62.8], doors=[[199.275, 60.6, 0.8]], mat=SCHOOL_IN, t=0.15, closed=True),
+       dict(lv=3, a=[199.2, YW], b=[204.075, YW], mat=SCHOOL_IN, t=0.15),
        dict(lv=3, a=[199.2, 54.575], b=[204.075, 54.575], mat=SCHOOL_IN, t=0.15),
        dict(lv=3, a=[199.2, 58.325], b=[204.0, 58.325], mat="I_wall_dark", t=0.15),
        dict(lv=3, a=[204.075, YW], b=[213.15, YW], doors=[[211.9, YW, 1.0], [205.2, YW, 1.0]], mat=SCHOOL_IN, t=0.15),
        dict(lv=3, a=[213.075, YW], b=[213.075, 62.8], mat=SCHOOL_IN, t=0.15)]
-tr += [room("地学室 ★(지학실)", 3, [204.075, 55.3, 213.0, 62.8], "I_floor_wood", props="jigaku",
+tf += SF.shelves(3, 206.0, 211.1, 53.3, 53.75, h=1.8)                                          # 지학실 뒤(복도 쪽) 표본·암석 선반
+tr += [room("地学室 ★(지학실)", 3, [204.075, YW + 0.075, 213.0, 62.8], "I_floor_wood", props="jigaku",
             frame=dict(center=[208.5, 59.05, 15.8], theta=0, size=[9.0, 7.5, 3.0]), light=[0.92, 0.96, 1.0, 700],
-            note="창 = 북쪽(+y) 벽, 칠판 = 서쪽(-x). 문: 복도 쪽 x 211.9(소품 틀 y0 3.4) + 앞문 x 205.2, 준비실 문 = 서쪽 벽 y 56.45"),
+            note="창 = 북쪽(+y) 벽, 칠판 = 서쪽(-x). 문: 복도 쪽 x 211.9 + 앞문 x 205.2, 준비실 문 = 서쪽 벽 y 56.45. 소품 틀(y 55.3~62.8) 뒤 1.9 m = 표본 선반 자리"),
        room("準備室 = 暗室(写真部)", 3, [199.35, 54.65, 203.85, 58.25], "I_floor_dark", props="junbi",
             frame=dict(center=[201.6, 56.45, 15.8], theta=90, size=[3.6, 4.5, 3.0]), light=[1.0, 0.08, 0.04, 300],
             note="지학실에서만 들어감(문 = 소품 틀 -y 벽 가운데 = x 203.85). 벽은 검은 칠(I_wall_dark) — 실내 벽 재질은 표 walls.mat"),
        room("写真部 倉庫(잠김)", 3, [199.35, 58.4, 203.85, 62.8], "I_floor_school"),
-       room("中央階段", 0, [191.0, 55.3, 194.5, 62.8], "I_floor_school", note="B1 보일러실 ~ 옥상 塔屋")]
+       room("中央階段", 0, [191.0, YW + 0.075, 194.5, 62.8], "I_floor_school", note="B1 보일러실 ~ 옥상 塔屋")]
 # B1(반지하): 보일러실·배관 통로·옛 기록 창고. 문 = 계단실, 북쪽 굴(SD_cellar: 下宿 지하 → 보일러실)
 tw += [dict(lv=0, a=[186.0, YW], b=[226.0, YW], mat="I_wall_conc", t=0.15), dict(lv=0, x=186.0, **{"from": YW}, mat="I_wall_conc"),
        dict(lv=0, x=226.0, **{"from": YW}, mat="I_wall_conc"), dict(lv=0, x=204.0, **{"from": YW}, doors=[[204.0, 59.0, 0.9]], mat="I_wall_conc"),
        dict(lv=0, x=214.0, **{"from": YW}, doors=[[214.0, 59.0, 0.9]], mat="I_wall_conc")]
-tr += [room("ボイラー室", 0, [186.1, 55.3, 203.9, 62.8], "I_floor_conc", light=[1.0, 0.62, 0.3, 150], note="SD_cellar 굴이 북쪽 벽으로 들어옴"),
-       room("配管通路", 0, [204.1, 55.3, 213.9, 62.8], "I_floor_conc"), room("旧校史資料倉庫", 0, [214.1, 55.3, 225.9, 62.8], "I_floor_conc")]
+tr += [room("ボイラー室", 0, [186.1, YW + 0.075, 203.9, 62.8], "I_floor_conc", light=[1.0, 0.62, 0.3, 150], note="SD_cellar 굴이 북쪽 벽으로 들어옴"),
+       room("配管通路", 0, [204.1, YW + 0.075, 213.9, 62.8], "I_floor_conc"), room("旧校史資料倉庫", 0, [214.1, YW + 0.075, 225.9, 62.8], "I_floor_conc")]
 tf += [dict(lv=0, box=[187.0, 58.5, 190.5, 61.5, 0, 2.6], mat="I_boiler", what="보일러"),
        dict(lv=0, box=[200.0, 61.8, 201.4, 62.55, 0, 0.6], mat="I_fixture", what="창 밑 낡은 작업대(SD_window 디딤)")]
 B["SCH_TOKU"] = dict(levels=TL, roof_z=19.2, inner=SCHOOL_IN, floor="I_floor_school", stair="I_stair_school", tower=True,
     skip_paths=["SCH:特2F-管理棟", "SD_window", "SD_window_in"], doors=[[240.0, 52.0, 12.4, 2.4], [200.7, 63.0, 6.35, 1.6, 2.1]],   # 둘째 = 보일러실 반지하 띠창 한 칸(세로살 사이 1.6 m)을 열어 둠, 창턱 = 뒤뜰 땅 +0.35(한 걸음)(SD_window 넘어 들어감)
-    stairs=[core(191.9, 193.6, 57.4, 61.0, 61.75, L, 3.4) for L in TL],
+    stairs=[core(191.9, 193.6, 57.4, 61.0, 61.75, L, 3.4) for L in TL]
+           + [core(179.0, 181.0, 57.4, 61.0, 61.75, L, 3.4) for L in TL[1:3]] + [core(236.95, 238.95, 57.4, 61.0, 61.75, L, 3.4) for L in TL[1:3]],
     walls=tw, rooms=tr, fixtures=tf,
     extras=[dict(type="tower", rect=[190.8, 55.1, 194.7, 63.0], z=19.2, h=2.7, door=[193.6, 55.1, 1.2]),
             # 반지하 띠창 앞 콘크리트 디딤(뒤뜰 땅 6.0 → 창턱 6.35): 벽과 땅 사이 틈(지형 구멍 칸)에 발이 빠지지 않게
             dict(type="box", box=[199.8, 62.95, 201.6, 63.75, 5.3, 6.12], mat="R_conc_stair", outside=True)])
 
-# 本館: 북쪽 복도(y 32.8~35.8), 남쪽 교실, 가운데 계단실 x 196.15~199.85
+# 本館(1988): 건물 y 24.4~36(zone.py), 북쪽 복도 폭 2.7 m(y 33.1~35.8), 남쪽 교실 깊이 8.35(y 24.6~32.95) + 바깥 남쪽 발코니 1.5 m(2F~4F).
+# 층마다: 西階段 | 교실 A(7.5 m) | WC 男 2.0·女 2.6 m | 中央階段 | 교실 B·C(8 m) | 教材室(4 m) | 東階段. 교실 3 × 4층 = 12(1988년 정점 학년 4반),
+# 2026년엔 9반 + 保健室·視聴覚室·빈 교실. 칠판 = 서쪽 벽(남쪽 창이 학생 왼쪽), 사물함 = 동쪽 벽.
 HL = [12.0, 15.6, 19.2, 22.8]
-hw, hr = [], []
-YH = 32.725
-hrows = {0: [("倉庫", 180.2, 184.0, 183.0, True), ("保健室", 184.0, 196.075, 195.0, False), ("-core", 196.075, 199.925, None, False),
-             ("1-1", 199.925, 212.0, 211.0, False), ("1-2", 212.0, 220.0, 219.0, False), ("倉庫", 220.0, 223.8, 221.0, True)],
-         1: [("倉庫", 180.2, 184.0, 183.0, True), ("1-3", 184.0, 196.075, 195.0, False), ("-core", 196.075, 199.925, None, False),
-             ("2-1", 199.925, 212.0, 211.0, False), ("2-2", 212.0, 220.0, 219.0, False), ("倉庫", 220.0, 223.8, 221.0, True)],
-         2: [("倉庫", 180.2, 184.0, 183.0, True), ("2-3", 184.0, 196.075, 195.0, False), ("-core", 196.075, 199.925, None, False),
-             ("3-1", 199.925, 212.0, 211.0, False), ("3-2", 212.0, 220.0, 219.0, False), ("倉庫", 220.0, 223.8, 221.0, True)],
-         3: [("倉庫", 180.2, 184.0, 183.0, True), ("視聴覚室", 184.0, 196.075, 195.0, False), ("-core", 196.075, 199.925, None, False),
-             ("3-3", 199.925, 214.0, 213.0, False), ("空き教室(신사 정면 창)", 214.0, 220.0, 219.0, False), ("倉庫", 220.0, 223.8, 221.0, True)]}
-for lv, rx in hrows.items():
-    for name, a, b, door, closed in rx:
-        if name.startswith("-"): continue
-        hw.append(dict(lv=lv, a=[a, YH], b=[b, YH], doors=[[door, YH, 1.0], [a + 1.0, YH, 1.0]] if b - a > 7 else [[door, YH, 1.0]],
-                       mat=SCHOOL_IN, t=0.15, closed=closed))
-        hr.append(room(name, lv, [a + 0.08, 22.2, b - 0.08, YH - 0.075], "I_floor_wood" if "-" in name or "室" not in name else "I_floor_school",
-                       light=[0.95, 1.0, 1.0, 400]))
-    for x in sorted({v for _, a, b, _, _ in rx for v in (a, b)}):
-        if 180.5 < x < 223.5: hw.append(dict(lv=lv, x=x, to=YH, mat=SCHOOL_IN, t=0.15))
+hw, hr, hf = [], [], []
+YH = 33.025
+HY0, HY1 = 24.6, YH - 0.075
+hrows = {0: ["保健室", "1-1", "1-2"], 1: ["1-3", "2-1", "2-2"], 2: ["2-3", "3-1", "3-2"], 3: ["視聴覚室", "3-3", "空き教室(신사 정면 창)"]}
+for lv, (nA, nB, nC) in hrows.items():
+    bays = [(nA, 184.0, 191.5), ("WC 男", 191.5, 193.5), ("WC 女", 193.5, 196.075), (nB, 199.925, 207.925), (nC, 207.925, 215.925), ("教材室", 215.925, 220.0)]
+    for name, a, b in bays:
+        cls = b - a > 7
+        doors = [[a + 1.0, YH, 1.0], [b - 1.0, YH, 1.0]] if cls else [[(a + b) / 2, YH, 0.8]]
+        hw.append(dict(lv=lv, a=[a, YH], b=[b, YH], doors=doors, mat=SCHOOL_IN, t=0.15, closed=(name == "教材室")))
+        fl = "I_floor_tile" if name.startswith("WC") else "I_floor_school" if ("室" in name and "教室" not in name) else "I_floor_wood"
+        hr.append(room(name, lv, [a + 0.08, HY0, b - 0.08, HY1], fl, light=[0.95, 1.0, 1.0, 400]))
+        if name == "保健室": hf.extend(SF.hoken(lv, a + 0.08, b - 0.08, HY0, HY1))
+        elif name.startswith("空き"): hf.extend(SF.classroom(lv, a + 0.08, b - 0.08, HY0, HY1, stacked=True))
+        elif cls: hf.extend(SF.classroom(lv, a + 0.08, b - 0.08, HY0, HY1, seats=36 if name == "視聴覚室" else 34 if lv < 3 else 30))
+        elif name == "WC 男": hf.extend(SF.toilet(lv, a + 0.08, b - 0.08, HY0, HY1, YH, "M", stalls=2, urinals=4))
+        elif name == "WC 女": hf.extend(SF.toilet(lv, a + 0.08, b - 0.08, HY0, HY1, YH, "F", stalls=5))
+        elif name == "教材室": hf.extend(SF.shelves(lv, a + 0.1, b - 0.1, HY0 + 0.05, HY0 + 0.5) + SF.shelves(lv, a + 0.1, a + 0.55, HY0 + 0.8, HY1 - 1.0))
+    for x in (184.0, 191.5, 193.5, 196.075, 199.925, 207.925, 215.925, 220.0):
+        hw.append(dict(lv=lv, x=x, to=YH, mat=SCHOOL_IN, t=0.15))
     hw.append(dict(lv=lv, a=[196.075, 25.3], b=[199.925, 25.3], mat=SCHOOL_IN, t=0.15))
     hr.append(room("복도(本%dF)" % (lv + 1), lv, [180.2, YH + 0.075, 223.8, 35.8], "I_floor_school", light=[0.95, 1.0, 1.0, 300]))
 hr[0]["note"] = "c1_07·c1_08 본관 1층(현관 홀 = 계단실 앞 복도)"
+hf += [dict(lv=lv, box=[x, 35.25, x + 1.8, 35.78, 0, 0.85], mat="I_wall_tile", what="손 씻는 곳") for lv in range(4) for x in (201.0, 210.0)]
 B["SCH_HON"] = dict(levels=HL, inner=SCHOOL_IN, floor="I_floor_school", stair="I_stair_school",
-    stairs=[core(197.05, 198.95, 30.6, 26.95, 26.2, L, 3.6) for L in HL[:-1]], walls=hw, rooms=hr)
+    stairs=[core(197.05, 198.95, 30.6, 26.95, 26.2, L, 3.6) for L in HL[:-1]]
+           + [core(181.0, 183.0, 30.6, 26.95, 26.2, L, 3.6) for L in HL[:-1]] + [core(220.95, 222.95, 30.6, 26.95, 26.2, L, 3.6) for L in HL[:-1]],
+    walls=hw, rooms=hr, fixtures=hf,
+    extras=[e for z in HL[1:] for e in (dict(type="box", box=[180.0, 22.9, 224.0, 24.45, z - 0.18, z], mat="R_conc_stair", outside=True),
+                                         dict(type="box", box=[180.0, 22.9, 224.0, 23.02, z, z + 1.05], mat="R_conc_stair", outside=True))]
+           + [dict(type="box", box=[x, 22.9, x + 0.12, 24.45, z, z + 1.05], mat="R_conc_stair", outside=True) for z in HL[1:] for x in (180.0, 223.88)])
 
 # 管理棟: 남쪽 복도, 서쪽 끝 계단실 x 248.2~251.9, 特2F 과 2층에서 渡り
 KL = [9.0, 12.4, 15.8]
@@ -303,10 +346,24 @@ B["SCH_KAN"] = dict(levels=KL, roof_z=19.2, inner=SCHOOL_IN, floor="I_floor_scho
 # 体育館: 아레나(바닥 12, 지붕 높임), 동쪽 무대, 북쪽 2층 관람석(16.5) + 동쪽 벽 계단
 B["SCH_GYM"] = dict(levels=[12.0], top=23.0, inner="I_wall_wood", floor="I_floor_wood",
     stairs=[dict(pts=[[282.9, 25.6, 12.0], [282.9, 33.0, 16.5], [282.9, 34.8, 16.5]], w=1.4, mat="I_stair_wood", rail=True)],
-    rooms=[room("アリーナ", 0, [240.4, 18.4, 283.6, 35.6], "I_floor_wood", light=[1.0, 0.98, 0.92, 900], note="c6_01 분실물 우산은 무대 옆 상자"),
-           room("観覧席(2F 16.5)", 0, [242.0, 33.8, 283.6, 35.6], "I_floor_wood", note="운동장·불꽃 방향 창")],
+    # 작고 낡은 체육관(사용자 2026-12-10): 농구 코트 한 면(28×15, 가운데 x 258.4). 동쪽 끝 무대 옆에 男·女 更衣室(높이 2.8 단층, 천장 판).
+    walls=[dict(lv=0, a=[276.5, 25.15], b=[276.5, 33.65], doors=[[276.5, 27.3, 0.9], [276.5, 31.5, 0.9]], mat="I_wall_wood", t=0.12, h=2.8),
+           dict(lv=0, a=[276.44, 25.15], b=[282.1, 25.15], mat="I_wall_wood", t=0.12, h=2.8),
+           dict(lv=0, a=[276.5, 29.4], b=[282.1, 29.4], mat="I_wall_wood", t=0.12, h=2.8),
+           dict(lv=0, a=[276.44, 33.65], b=[282.1, 33.65], mat="I_wall_wood", t=0.12, h=2.8),
+           dict(lv=0, a=[282.1, 25.09], b=[282.1, 33.71], mat="I_wall_wood", t=0.12, h=2.8)],
+    rooms=[room("アリーナ", 0, [240.4, 18.4, 276.4, 35.6], "I_floor_wood", light=[1.0, 0.98, 0.92, 900], note="c6_01 분실물 우산은 무대 옆 상자. 농구 코트 한 면"),
+           room("観覧席(2F 16.5)", 0, [242.0, 33.8, 283.6, 35.6], "I_floor_wood", note="운동장·불꽃 방향 창"),
+           room("男子更衣室", 0, [276.56, 25.21, 282.04, 29.34], "I_floor_wood", light=[1.0, 0.98, 0.92, 200]),
+           room("女子更衣室", 0, [276.56, 29.46, 282.04, 33.59], "I_floor_wood", light=[1.0, 0.98, 0.92, 200])],
     fixtures=[dict(lv=0, box=[277.0, 18.4, 283.6, 25.0, 0, 1.0], mat="I_stage", what="무대"),
-              dict(lv=0, box=[242.0, 33.8, 282.2, 35.6, 4.3, 4.5], mat="I_floor_wood", what="관람석 바닥")],
+              dict(lv=0, box=[242.0, 33.8, 282.2, 35.6, 4.3, 4.5], mat="I_floor_wood", what="관람석 바닥"),
+              dict(lv=0, box=[276.44, 25.09, 282.16, 33.71, 2.8, 2.9], mat="I_ceil", what="更衣室 천장")]
+             + [b_ for y0_, y1_ in ((25.25, 29.3), (29.5, 33.55)) for b_ in SF.shelves(0, 281.5, 282.0, y0_ + 0.2, y1_ - 0.2, h=1.8, tiers=3, mat="I_locker")]
+             + [dict(lv=0, box=[x, 26.1, x + 0.4, 27.9, 0.0, 0.42], mat="I_desk", what="긴 의자") for x in (278.6,)]
+             + [dict(lv=0, box=[x, 30.3, x + 0.4, 32.1, 0.0, 0.42], mat="I_desk", what="긴 의자") for x in (278.6,)]
+             + [b_ for x_, d_ in ((244.6, 1), (272.2, -1)) for b_ in (dict(lv=0, box=[x_ - 0.03, 26.1, x_ + 0.03, 27.9, 2.9, 3.95], mat="I_glass", what="농구 백보드"),
+                                                                         dict(lv=0, box=[x_ - d_ * 1.6 - 0.05, 26.95, x_ + 0.05, 27.05, 3.9, 3.98], mat="I_metal"))],
     extras=[dict(type="rail_box", rect=[242.0, 33.8, 282.2, 35.7, 16.5], open=[[282.2, 33.8, 282.2, 35.7], [242.0, 35.7, 242.0, 33.8],
                                                                                   [282.2, 35.7, 242.0, 35.7]])])
 
@@ -329,7 +386,7 @@ EXTRA_SCHOOL = [
     dict(type="walkway", pts=[[207.24, 50.0, 15.8], [202.4, 36.0, 15.6]], w=2.4, roof=2.7, sides="glass"),            # ② 실내 구름다리(c3_02)
     dict(type="walkway", pts=[[200.0, 50.0, 19.2], [200.0, 36.0, 19.2]], w=2.4, roof=2.6, sides="fence"),            # ③ 옥상 철망
     dict(type="walkway", pts=[[240.0, 52.0, 12.4], [248.0, 51.8, 12.4]], w=2.4, roof=2.6, sides="glass", floor=True),  # 管理棟 연결(2층)
-    dict(type="walkway", pts=[[224.0, 34.3, 12.0], [240.0, 34.3, 12.0]], w=2.4, roof=2.6, sides="posts", floor=True, floor_mat="I_floor_conc"),
+    dict(type="walkway", pts=[[224.0, 34.4, 12.0], [240.0, 34.4, 12.0]], w=2.4, roof=2.6, sides="posts", floor=True, floor_mat="I_floor_conc"),
     dict(type="walkway", pts=[[180.0, 35.0, 12.0], [176.0, 37.05, 12.0]], w=1.6, roof=2.6, sides="posts"),
     dict(type="walkway", pts=[[213.85, 65.15, 7.6], [214.3, 64.8, 7.6], [217.3, 63.9, 9.0], [217.3, 63.0, 9.0]], w=2.2, roof=2.8, sides="posts", floor=True, floor_mat="R_conc_stair")]
 B["SCH_TOKU"]["extras"] += EXTRA_SCHOOL
