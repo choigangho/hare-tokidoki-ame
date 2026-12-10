@@ -31,18 +31,20 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 
 | 이름 | 언제 | 상태 |
 |---|---|---|
-| grab_small / put_small | 손동작 take / place (손 닿는 순간) | |
-| touch_surface | reach(문 손잡이·벽) | |
-| key_in, key_turn | key_turn | |
+| grab_small / put_small | 손동작 take / place (손 닿는 순간) | ✓ 3벌씩 |
+| touch_surface | reach(문 손잡이·벽) | ✓ |
+| key_in, key_turn | key_turn | ✓ 2·3벌 |
 | lid_open | open_box | ✓ |
-| page_flip | flip | |
+| page_flip | flip | ✓ 3벌 |
 | tap_turn | faucet | ✓ |
-| pour, tank_slosh, clip_snap | pour, tank_invert, clip_print(암실) | |
-| tape_peel, tape_press | label(떼고 붙이기) | |
-| umbrella_open / umbrella_close | 손 자세가 우산으로 / 우산에서 | |
-| notebook_open / notebook_close | 노트 자세 | |
+| pour, tank_slosh, clip_snap | pour, tank_invert, clip_print(암실) | ✓ |
+| tape_peel, tape_press | label(떼고 붙이기) | ✓ |
+| umbrella_open / umbrella_close | 손 자세가 우산으로 / 우산에서 | ✓(자동 버튼 우산) |
+| notebook_open / notebook_close | 노트 자세 | ✓ |
 | bag_pick | 가방 자세 | ✓ |
-| keys_jingle, lantern_pick | 열쇠·랜턴 자세 | |
+| keys_jingle, lantern_pick | 열쇠·랜턴 자세 | ✓ |
 | wood_open/close, metal_open/close, slide_open/close | 문(Door10 tag 로 나눔: metal·iron·bunker·hatch → metal, slide·glass·kiri → slide) | ✓ |
-| door_stuck | 녹슨 문 덜컥 | |
-| cam_raise, cam_lower, cam_focus, shutter_film, cam_mirror_return, cam_shutter_dry, film_advance, cam_lever_return, cam_lever_stuck, cam_rewind_pull, cam_door_open, cam_cartridge_in, cam_film_leader, cam_door_close | 필름 카메라(FilmCamera `sound` 신호, `cam_` 붙은 것 먼저) | shutter_film·film_advance 만(맥 raw_v10) |
+| door_stuck | 녹슨 문 덜컥 | ✓ 2벌 |
+| cam_raise, cam_lower, cam_focus, shutter_film, cam_mirror_return, cam_shutter_dry, film_advance, cam_lever_return, cam_lever_stuck, cam_rewind_pull, cam_door_open, cam_cartridge_in, cam_film_leader, cam_door_close | 필름 카메라(FilmCamera `sound` 신호, `cam_` 붙은 것 먼저) | ✓ 14개 모두 `cam_` 이름으로(맥 data 의 옛 shutter_film·film_advance 보다 먼저 찾아짐) |
+
+손·카메라 소리 파일은 `assets/audio/foley/`(출처·자른 곳 `CREDITS.md`). 미리 듣기 판: https://claude.ai/artifact/SGGG6Y9HikkfVvXiW6fqhU
