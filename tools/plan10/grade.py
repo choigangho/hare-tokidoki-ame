@@ -1439,7 +1439,96 @@ def height_grid(D):
     import shrine                                  # 朝霧神社 경내 단 2개 깎기(shrine.py) — 집·길 없는 곳이라 다른 것 안 바뀜
     shrine.carve(G)
     G.dissolved |= shrine.walls_inside(D)          # 깎은 단 안에 남은 길 옆 옹벽은 지움
+    dejag_pads(G, D, kept)
     return G
+
+
+def dejag_pads(G, D, walls, r=0.75, wall_keep=0.7):
+    """비스듬한 집 단(pad) 가장자리 톱니 없애기(make_meshes 땅만, world 는 안 바뀜).
+    단은 0.5 m 격자로 찍혀서 기운 변(단 둘레·옆 길 가장자리·현관 진입로)을 따라 단차가 계단 톱니(法面 삼각형이 삐죽삐죽)로 보임
+    (2026-12-10 H083 현관 옆). 옹벽이 없는 곳에서 단 안쪽 r m 띠 정점을 '낮은 쪽 높이 → 단 높이' 로 경계선까지 거리에 비례해
+    기울임 → 단차 선이 실제 변을 따라 곧은 비탈. 집 몸통·길·평판 칸, 옹벽 wall_keep m 안은 그대로."""
+    from shapely.geometry import Polygon, Point, LineString
+    from shapely.ops import unary_union
+    segs = []
+    for w in walls:
+        P = np.asarray(w["pts"], float)[:, :2]; segs += [(a, b) for a, b in zip(P, P[1:])]
+    aprons = {}
+    for bid, poly, z in getattr(G, "aprons", []): aprons.setdefault(bid, []).append(poly)
+    lows = []          # 단을 깎고 들어오는 낮은 띠: 땅 위 길(찍힌 폭) + 현관 진입로
+    for P in D["paths"]:
+        if not on_ground(P) or len(P["pts"]) < 2: continue
+        hw = P["w"] / 2 + (0.0 if P["src"] == "INF" else 0.15)
+        lows.append(LineString([q[:2] for q in P["pts"]]).buffer(hw, cap_style=2))
+    for ap in D.get("approaches", []):
+        for sg in ap.get("segs", []):
+            if math.dist(sg["a"][:2], sg["b"][:2]) > 0.05:
+                lows.append(LineString([sg["a"][:2], sg["b"][:2]]).buffer(sg["w"] / 2, cap_style=2))
+    n = 0
+    for b in D["buildings"]:
+        pd = b.get("pad")
+        if b.get("src") != "LOT" or not pd or pd["type"] == "F" or pd.get("z_back"): continue
+        pz = float(pd["z"])
+        U = unary_union([Polygon(_expand(b["poly"], PAD_MARGIN)).buffer(0)] + [Polygon(q).buffer(0) for q in aprons.get(b["id"], [])])
+        if U.is_empty: continue
+        near = [L for L in lows if L.distance(U) < 0.1]
+        if near: U = U.difference(unary_union(near))
+        if U.is_empty: continue
+        edge = U.boundary
+        x0, y0, x1, y1 = U.bounds
+        sl = G.win((x0, y0), (x1, y1), 2 * S)
+        px, py = G.GX[sl], G.GY[sl]
+        if px.size == 0: continue
+        Hs, Ks, Bs = G.H[sl], G.kind[sl], G.bmask[sl]
+        high = (Ks == 2) & ~Bs & (np.abs(Hs - pz) < 0.05)
+        new = Hs.copy()
+        for j, i in zip(*np.where(high)):
+            q = (float(px[j, i]), float(py[j, i])); Q = Point(q)
+            if not U.covers(Q): continue
+            d_in = edge.distance(Q)
+            if d_in >= r: continue
+            qa = np.array(q)
+            if any(_d_seg(qa, a, c) < wall_keep for a, c in segs if abs(a[0] - q[0]) < 6 and abs(a[1] - q[1]) < 6): continue
+            ring = [Hs[jj, ii] for jj in range(j - 2, j + 3) for ii in range(i - 2, i + 3)
+                    if 0 <= jj < px.shape[0] and 0 <= ii < px.shape[1] and not high[jj, ii] and not Bs[jj, ii]]
+            if not ring: continue
+            lo = float(np.median(ring))
+            if abs(pz - lo) < 0.3: continue
+            new[j, i] = lo + (pz - lo) * (d_in / r)
+            n += 1
+        G.H[sl] = new
+    # 집 몸통 바로 안쪽 정점: 바깥 땅이 낮으면 기초 치마벽 밑(z0 + contact lo)까지 내림 → 집 앞 法面 삼각형이 기초 벽을 뚫고
+    # 톱니로 삐져나오지 않음(안쪽은 기초 벽에 가려 안 보임)
+    for b in D["buildings"]:
+        C = b.get("contact"); P = np.asarray(b["poly"], float)
+        if not C or len(P) < 3: continue
+        z0 = float(b["z0"]); sl = G.win(P.min(0), P.max(0), S)
+        px, py = G.GX[sl], G.GY[sl]
+        if px.size == 0: continue
+        Hs = G.H[sl]
+        inb = Path(P).contains_points(np.stack([px.ravel(), py.ravel()], 1)).reshape(px.shape)
+        new = Hs.copy()
+        for j, i in zip(*np.where(inb)):
+            q = np.array([px[j, i], py[j, i]])
+            dd = [_d_seg(q, P[k], P[(k + 1) % len(P)]) for k in range(len(P))]
+            k = int(np.argmin(dd))
+            if dd[k] >= r: continue
+            ce = next((c for c in C if c["e"] == k), None)
+            if ce is None: continue
+            ring = [Hs[jj, ii] for jj in range(j - 1, j + 2) for ii in range(i - 1, i + 2)
+                    if 0 <= jj < px.shape[0] and 0 <= ii < px.shape[1] and not inb[jj, ii]]
+            if not ring: continue
+            z = max(min(ring), z0 + float(ce["lo"]))
+            if z < Hs[j, i] - 0.05: new[j, i] = z; n += 1
+        G.H[sl] = new
+    G.dejag_n = n
+    return n
+
+
+def _d_seg(q, a, b):
+    d = b - a; L2 = float(d @ d)
+    t = 0.0 if L2 < 1e-12 else min(1.0, max(0.0, float((q - a) @ d) / L2))
+    return float(np.hypot(*(q - a - t * d)))
 
 
 def dissolve_wall(G, w, off=0.9):
