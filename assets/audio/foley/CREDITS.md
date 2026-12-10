@@ -108,3 +108,35 @@
 | rummage_5.wav | Sonniss · 3maze - Box Abuse II — `box handling 005.wav` | 0–끝 |
 | (고침) cam_mirror_return_* | 같은 원본, 2.6 kHz 저역통과·0.11초·6 dB 작게(셔터 꼬리처럼) | |
 | (고침) cam_focus_* | 같은 원본, 4.5 kHz 저역통과·60 ms 페이드·더 작게 | 5.0–5.32, 2.9–3.22 |
+
+## 방공호 단편 영화(주인공·심리, 2026-12-11 셋째 묶음)
+
+| 파일 | 출처 | 원본에서 자른 곳(초) |
+|---|---|---|
+| beds/film_drone_low.ogg | Sonniss · low drone 001 | 10–42 |
+| beds/film_drone_hollow.ogg | Sonniss · hollow drone 001 | 5–35 |
+| beds/film_drone_rumble.ogg | Sonniss · DungeonRumble 01 | 5–35 |
+| film_riser_0.wav | Sonniss · Bluezone-BC0224-rise-001 | 1.1–14.12 |
+| film_riser_1.wav | Sonniss · sick6 stinger entropic swell M 13 | 1.6–9.3 |
+| film_boom_0.wav | Sonniss · Federico Soler Fernández - Effective Tra  Boom 005.wav | 0–3.5 |
+| film_boom_1.wav | Sonniss · Federico Soler Fernández - Effective Tra  Boom 091.wav | 0–3.6 |
+| film_boom_2.wav | Sonniss · Baxter Audio - IMPACT  10 Hit Deep Thud.wav | 0.04–4.7 |
+| film_boom_3.wav | Sonniss · 344 Audio - Trailer Instruments Designed  Sub Drop 2.wav | 0–끝 |
+| film_stinger_breath.wav | Sonniss · Sir Bedlam Productions Bedlam Stingers  Stinger-Breath2.wav | 0.05–6.0 |
+| heart_beat.wav | Sonniss · Airborne Heartbeat | 0–0.75 |
+| beds/heart_loop.ogg | Sonniss · Airborne Heartbeat 한 박 반복(70 bpm) |  |
+| heart_rise.wav | Sonniss · Airborne Heartbeat 한 박, 60→124 bpm 15초 |  |
+| beds/breath_calm.ogg | Freesound [260164](https://freesound.org/people/klankbeeld/sounds/260164/) man breathing 140804_0339.wav — klankbeeld (CC BY 4.0 — 크레딧 필요) | 0.1–22.4 |
+| breath_shaky.wav | Sonniss · JC Audio - Breathing In Hell  scared breath 12.wav | 0–끝 |
+| breath_gasp_0.wav | Freesound [800974](https://freesound.org/people/Sadiquecat/sounds/800974/) Noises - Unhealthy deep breath — Sadiquecat (CC0) | 0–끝 |
+| breath_gasp_1.wav | Freesound [149111](https://freesound.org/people/klankbeeld/sounds/149111/) deep breath-in male 01.wav — klankbeeld (CC BY 4.0 — 크레딧 필요) | 0–끝 |
+| torch_rattle.wav | Sonniss · SCREWS Box shake | 0.05–4.2 |
+| bunker_door_creak_0.wav | Freesound [319324](https://freesound.org/people/forseti1121/sounds/319324/) open the iron door.wav — forseti1121 (CC0) | 1.1–4.2 |
+| bunker_door_creak_1.wav | Freesound [637583](https://freesound.org/people/kyles/sounds/637583/) gate big rusty metal door garage open heavy creak rattle.flac — kyles (CC0) | 0.5–3.9 |
+| bunker_door_creak_2.wav | Sonniss · SoundBits - Unsettling Creaks and Squeak  Metal Door Squeak Creak 03.wav | 0.85–2.6 |
+| cloth_move_0.wav | Freesound [555307](https://freesound.org/people/Nox_Sound/sounds/555307/) Foley_Cloth_Movement_Jacket_96khz.wav — Nox_Sound (CC0) | 0.2–0.75 |
+| cloth_move_1.wav | Freesound [555307](https://freesound.org/people/Nox_Sound/sounds/555307/) Foley_Cloth_Movement_Jacket_96khz.wav — Nox_Sound (CC0) | 1.85–2.4 |
+| cloth_move_2.wav | Freesound [555307](https://freesound.org/people/Nox_Sound/sounds/555307/) Foley_Cloth_Movement_Jacket_96khz.wav — Nox_Sound (CC0) | 3.5–3.9 |
+| cloth_move_3.wav | Freesound [555307](https://freesound.org/people/Nox_Sound/sounds/555307/) Foley_Cloth_Movement_Jacket_96khz.wav — Nox_Sound (CC0) | 4.62–5.05 |
+
+**CC BY 크레딧(게임 크레딧에 꼭 넣을 것)**: "man breathing 140804_0339.wav" by klankbeeld (freesound.org/s/260164, CC BY 4.0) → beds/breath_calm.ogg · "deep breath-in male 01.wav" by klankbeeld (freesound.org/s/149111, CC BY 4.0) → breath_gasp_1.wav
