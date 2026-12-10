@@ -270,7 +270,7 @@ def build_grid(boundary, buildings, paths, fills):
             G.disc(e, min(P["w"] / 2 + 0.3, 1.6), e[2])
     _soften_edges(G)
     _limit_slope(G)
-    G.tunnels = _tunnels(G, paths)
+    G.tunnels = _tunnels(G, paths, buildings)
     for k, P in enumerate(order):
         if P["src"] != "INF" and P["kind"] in STAIRS | {"shop", "lane", "road", "shortcut"}:
             G.path_set(P["pts"], P["w"], 0.15, owner=k, restamp=True)
@@ -282,7 +282,7 @@ TUNNEL_KINDS = ("tunnel", "ustair")
 COVER_MIN = 0.6      # 굴 천장 위 흙 최소 두께(이보다 얇으면 흙을 덮어 둔덕, 덮을 수 없으면 콘크리트 상자가 드러남)
 
 
-def _tunnels(G, paths):
+def _tunnels(G, paths, buildings=()):
     """지하 길(굴·흙 속 계단) 구조: 콘크리트 상자(벽·천장·바닥) + 입구 면벽(坑門) + 입구 앞 파낸 길(切通し).
     격자: 입구 앞(땅이 천장보다 낮은 열린 구간)은 길 높이로 파고, 덮인 구간 위 흙이 얇으면 빈 땅(자연·채움)만 둔덕으로 덮음.
     G.holes: 굴 입구에서 지형 삼각형이 굴 안을 막는 칸 → make_meshes 가 지형에서 뺌.
@@ -295,6 +295,7 @@ def _tunnels(G, paths):
         if P["kind"] in TUNNEL_KINDS or P["kind"] in ("indoor", "through"):
             for e in (P["pts"][0], P["pts"][-1]): ends[(round(e[0], 1), round(e[1], 1))] = ends.get((round(e[0], 1), round(e[1], 1)), 0) + 1
     ground = [Q for Q in paths if on_ground(Q) and Q["src"] != "INF"]
+    BP = [b["poly"] for b in buildings if b.get("play", True)]
     for P in paths:
         if P["kind"] not in TUNNEL_KINDS: continue
         w = float(P["w"]); clear = float(P.get("clear") or 2.0); hw = w / 2 + 0.3
@@ -313,6 +314,7 @@ def _tunnels(G, paths):
         arc = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(samp[:, :2], axis=0).T))])
         def is_open(e):      # 땅 위 길에 닿는 끝만 입구(갈림방·막다른 방·건물 안 뚜껑문은 아님)
             if ends.get((round(e[0], 1), round(e[1], 1)), 0) > 1: return False
+            if any(Path(bp).contains_point(e[:2]) for bp in BP): return False   # 건물 안 끝(뚜껑문·지하실 계단) — 바깥 땅을 파서 열린 도랑을 만들지 않게(SD_cellar)
             for Q in ground:
                 d, q = _seg_near(e, Q["pts"])
                 if d <= Q["w"] / 2 + 1.5 and abs(q[2] - e[2]) < 1.0: return True
@@ -344,7 +346,7 @@ def _tunnels(G, paths):
                 m = near & (dist <= hw + 1.0) & (G.kind[sl] < 2) & (G.H[sl] < want)
                 G.H[sl][m] = want
                 # 단·법면(kind ≥ 2)은 높이를 못 바꿈 → 굴 안(바닥 ~ 천장)을 지나는 칸은 지형에서 뺌(X4·SC_ust 안에 法面이 튀어나왔음)
-                m2 = near & (dist <= hw + 0.2) & (G.H[sl] > q[2] + 0.15) & (G.H[sl] < crown + 1.2)   # 칸 꼭짓점 하나가 천장 위여도 칸은 굴을 지남
+                m2 = (np.hypot(px - q[0], py - q[1]) <= hw + 0.2) & (G.H[sl] > q[2] + 0.15) & (G.H[sl] < crown + 1.2)   # 칸 꼭짓점 하나가 천장 위여도 칸은 굴을 지남. 원판(0.5 m 마다)이라 꺾이는 곳 바깥도 덮음(SD_cellar 187.5,65.5)
                 G.holes[sl] |= m2
                 if G.at(q[0], q[1]) < want - 0.05: exposed += 0.5
         # 입구(열림 → 덮임 바뀌는 곳). 열린 끝인데 처음부터 덮였으면 끝 자체가 입구
