@@ -63,7 +63,7 @@ COLORS = {
     "H_frame": "#a7a9a8", "H_door": "#5b4636", "H_canopy": "#8a8d8f", "H_shutter": "#7d7b72", "H_rail": "#9da1a3",
     "H_ac": "#e4e2dc", "H_parapet": "#9c9890", "H_gutter": "#b8b4a8", "H_fascia": "#4a4340", "H_grille": "#8c8f90",
     "H_meter": "#c9c6bc", "H_pole": "#c0c3c4", "H_lamp": "#f1ead2", "H_plate": "#d8d2c4",
-    "H_sill": "#9a9c9a", "H_sash": "#8f918f", "H_glass_frost": "#b9bfbd", "H_ridge": "#3a3b3d", "H_rafter": "#5a4a3c",
+    "H_sill": "#9a9c9a", "H_pot": "#9a5a3c", "H_plant": "#4f6a34", "H_sash": "#8f918f", "H_glass_frost": "#b9bfbd", "H_ridge": "#3a3b3d", "H_rafter": "#5a4a3c",
 }
 GUT = {"z0": None, "rng": None}                  # build_house 가 집마다: 선홈통이 내려갈 땅 높이(None = 홈통 없음)·난수
 ROOFOPT = {"rafters": False, "kawara": False}   # build_house 가 집마다 정함(옛 집 = 서까래 드러남, 기와 = 용마루 기와)
@@ -171,15 +171,70 @@ class Wall:
                 a, b = sorted((x0, x0 + side * w * 0.55))
                 s.panel(m, "H_shutter", a, b, z_sill - f, z_sill + h + f, 0.0, 0.16)
 
-    def door(s, m, wc, z0, w=0.9, h=2.0, canopy=True):
+    def door(s, m, wc, z0, w=0.9, h=2.0, canopy=True, old=False, rng=None):
+        """현관(2026-12-10 집 겉 3차): 옛 집 = 알루미늄 미닫이(引き戸) 두 짝 + 젖빛 유리 + 가로살,
+        새 집 = 여닫이(開き戸) + 세로 손잡이 + 옆 좁은 젖빛 유리(袖). 차양(庇)은 앞으로 기운 판 + 받침 두 개."""
         f = 0.06
-        s.panel(m, "H_door", wc - w / 2, wc + w / 2, z0, z0 + h, 0.0, 0.03)
+        if old:
+            w = max(w, 1.5); h = min(h, 1.95)
+            s.panel(m, "H_door", wc - w / 2, wc + w / 2, z0, z0 + h, 0.0, 0.015)                    # 뒤판(어두운 土間)
+            for k_, (a, b, o0) in enumerate(((wc - w / 2, wc + 0.02, 0.03), (wc - 0.02, wc + w / 2, 0.06))):
+                s.panel(m, "H_glass_frost", a + 0.05, b - 0.05, z0 + 0.35, z0 + h - 0.08, o0 - 0.01, o0)
+                for zz0, zz1 in ((z0, z0 + 0.35), (z0 + h - 0.08, z0 + h)):
+                    s.panel(m, "H_sash", a, b, zz0, zz1, o0 - 0.02, o0 + 0.01)
+                for xx in (a, b - 0.05): s.panel(m, "H_sash", xx, xx + 0.05, z0, z0 + h, o0 - 0.02, o0 + 0.01)
+                for zz in np.linspace(z0 + 0.35, z0 + h - 0.08, 5)[1:-1]:                          # 가로살(格子)
+                    s.panel(m, "H_sash", a + 0.05, b - 0.05, zz - 0.012, zz + 0.012, o0, o0 + 0.012)
+            s.panel(m, "H_sill", wc - w / 2 - 0.02, wc + w / 2 + 0.02, z0 - 0.005, z0 + 0.012, 0.0, 0.1)   # 레일 문턱
+        else:
+            s.panel(m, "H_door", wc - w / 2, wc + w / 2, z0, z0 + h, 0.0, 0.03)
+            hx = wc + (w / 2 - 0.12) * (1 if (rng.random() < 0.5 if rng else True) else -1)
+            s.panel(m, "H_sash", hx - 0.015, hx + 0.015, z0 + 0.75, z0 + 1.35, 0.03, 0.075)       # 세로 손잡이
+            s.panel(m, "H_frame", wc - w / 2 + 0.08, wc + w / 2 - 0.08, z0 + 0.12, z0 + 0.15, 0.03, 0.036)   # 아래 줄 장식
+            sx = wc - w / 2 - f - 0.3 if hx > wc else wc + w / 2 + f                               # 袖 유리(손잡이 반대쪽)
+            if 0.1 < sx and sx + 0.3 < s.L - 0.1:
+                s.panel(m, "H_glass_frost", sx, sx + 0.3, z0 + 0.1, z0 + h, 0.0, 0.012)
+                s.panel(m, "H_frame", sx - 0.03, sx, z0, z0 + h + f, 0.0, 0.08) if hx > wc else s.panel(m, "H_frame", sx + 0.3, sx + 0.33, z0, z0 + h + f, 0.0, 0.08)
         s.panel(m, "H_frame", wc - w / 2 - f, wc - w / 2, z0, z0 + h + f, 0.0, 0.08)
         s.panel(m, "H_frame", wc + w / 2, wc + w / 2 + f, z0, z0 + h + f, 0.0, 0.08)
         s.panel(m, "H_frame", wc - w / 2 - f, wc + w / 2 + f, z0 + h, z0 + h + f, 0.0, 0.08)
         s.panel(m, "H_found", wc - w / 2 - 0.25, wc + w / 2 + 0.25, z0 - BASE_H, z0 - 0.02, 0.0, 0.7)   # 현관 계단
-        if canopy:
-            s.panel(m, "H_canopy", wc - w / 2 - 0.35, wc + w / 2 + 0.35, z0 + h + 0.25, z0 + h + 0.33, 0.0, 0.9, back=True)
+        if canopy:                                                  # 庇: 벽 쪽 높고 앞으로 6 cm 내려간 판(두께 5 cm) + 받침 두 개
+            zc = z0 + h + 0.3; a, b = wc - w / 2 - 0.35, wc + w / 2 + 0.35
+            P_ = lambda u, z, o: s.at(u, z, o)
+            dn = np.array([0, 0, -1.0]); n_out = s.out()
+            for zz, sgn in ((zc, 1), (zc - 0.05, -1)):
+                quad_out(m, "H_canopy", P_(a, zz, 0.0), P_(b, zz, 0.0), P_(b, zz - 0.06, 0.9), P_(a, zz - 0.06, 0.9), -dn * sgn)
+            quad_out(m, "H_canopy", P_(a, zc - 0.11, 0.9), P_(b, zc - 0.11, 0.9), P_(b, zc - 0.06, 0.9), P_(a, zc - 0.06, 0.9), n_out)
+            for u in (a, b):
+                quad_out(m, "H_canopy", P_(u, zc - 0.05, 0.0), P_(u, zc - 0.11, 0.9), P_(u, zc - 0.06, 0.9), P_(u, zc, 0.0), s.F.dirw(s.t[0], s.t[1], 0) * (1 if u == b else -1))
+            for u in (a + 0.12, b - 0.12):                         # 받침(方杖): 벽에서 비스듬히
+                for o_ in (0.0,):
+                    tri_out(m, "H_frame", P_(u, zc - 0.05, o_), P_(u, zc - 0.08, 0.55), P_(u, zc - 0.45, o_), s.F.dirw(s.t[0], s.t[1], 0))
+                    tri_out(m, "H_frame", P_(u + 0.03, zc - 0.05, o_), P_(u + 0.03, zc - 0.08, 0.55), P_(u + 0.03, zc - 0.45, o_), -s.F.dirw(s.t[0], s.t[1], 0))
+
+    def stoop(s, m, wc, zg, w, rng):
+        """zg = 문 앞 땅 높이. 문 앞 화분 2~4 개(둥근 테라코타·네모 플라스틱) + 비 오는 마을이라 우산꽂이(가끔). 계단 옆 벽에 붙임."""
+        side = 1 if rng.random() < 0.5 else -1
+        u = wc + side * (w / 2 + 0.45)
+        for k in range(rng.randint(2, 4)):
+            if not (0.25 < u < s.L - 0.25): break
+            r = rng.uniform(0.11, 0.17); hh = rng.uniform(0.18, 0.3); o = r + 0.04 + rng.uniform(0, 0.05)
+            sq = rng.random() < 0.35; ph = rng.uniform(0.1, 0.2)
+            for j in range(8 if not sq else 4):                     # 화분: 8각(둥근) 또는 4각, 위가 넓음
+                a0 = 2 * math.pi * j / (8 if not sq else 4) + (math.pi / 4 if sq else 0); a1 = a0 + 2 * math.pi / (8 if not sq else 4)
+                p = lambda a, rr, z: s.at(u + math.cos(a) * rr, z, o + math.sin(a) * rr)
+                quad_out(m, "H_pot" if not sq else "H_meter", p(a0, r * 0.8, zg), p(a1, r * 0.8, zg), p(a1, r, zg + hh), p(a0, r, zg + hh),
+                         s.F.dirw(math.cos((a0 + a1) / 2) * s.t[0] + math.sin((a0 + a1) / 2) * s.n[0], math.cos((a0 + a1) / 2) * s.t[1] + math.sin((a0 + a1) / 2) * s.n[1], 0))
+                tri_out(m, "H_plant", p(a0, r * 1.15, zg + hh + 0.03), p(a1, r * 1.15, zg + hh + 0.03), s.at(u, zg + hh + ph, o), np.array([0, 0, 1.0]))   # 둥근 풀 덩이(낮은 고깔)
+            u += side * (2 * r + 0.06)
+        if rng.random() < 0.45:                                     # 우산꽂이(傘立て): 문 반대쪽
+            uu = wc - side * (w / 2 + 0.3)
+            if 0.2 < uu < s.L - 0.2:
+                s.panel(m, "H_frame", uu - 0.1, uu + 0.1, zg, zg + 0.45, 0.02, 0.2)
+                for k in range(rng.randint(1, 3)):                  # 꽂힌 우산(접힌 막대)
+                    du = rng.uniform(-0.05, 0.05)
+                    s.panel(m, "H_lamp" if k == 0 else "H_door", uu + du - 0.015, uu + du + 0.015, zg + 0.3, zg + 0.85, 0.08, 0.11)
 
 
 def _flash(m, pts, out):
@@ -460,6 +515,7 @@ def build_house(m, b, stats, design):
 
     # 현관: 조성 단계 approaches[].door 가 있으면 그 자리(가장 가까운 벽·높이), 없으면 묶음 난수
     door_w = 0.9 if not small else 0.8
+    if old and not small: door_w = 1.5                          # 옛 집 = 미닫이 두 짝
     door_wi, door_z = 0, zf
     ap = APPR.get(b["id"])
     if ap and not small:
@@ -477,7 +533,8 @@ def build_house(m, b, stats, design):
         door_c = A * (0.25 if drng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
     front = walls[door_wi]
     door_c = min(max(door_c, door_w / 2 + 0.3), front.L - door_w / 2 - 0.3)
-    front.door(m, door_c, door_z, w=door_w, canopy=not small)
+    front.door(m, door_c, door_z, w=door_w, canopy=not small, old=bool(old) and not small, rng=rng)
+    if not small: front.stoop(m, door_c, door_z - BASE_H if door_z >= zf - 0.01 else door_z, door_w, rng)
     if not small:                                               # 현관등·문패·초인종
         side = 1 if door_c < front.L / 2 else -1
         lc = door_c + side * (door_w / 2 + 0.25)
