@@ -11,7 +11,10 @@ extends Node3D
 const CFG := "res://game10/film/bunker_film.json"
 
 var cfg: Dictionary = {}
-var film := false              # true = 시선·걸음 자동(영상)
+var film := true               # true = 시선·걸음 자동(기본). --free 면 직접 걷기
+const EYE_STAND_F := 1.56
+var eye_film := -1.0          # >0 이면 눈높이를 이 값으로(쪼그림·일어남)
+var eye_cur := 1.56
 var from := ""
 var quit_end := false
 var shots_dir := ""
@@ -54,6 +57,7 @@ func _ready() -> void:
 	cfg = j if j is Dictionary else {}
 	for a in OS.get_cmdline_user_args():
 		if a == "--film": film = true
+		elif a == "--free": film = false
 		elif a.begins_with("--from="): from = a.substr(7)
 		elif a == "--quit-end": quit_end = true
 		elif a.begins_with("--shots="): shots_dir = a.substr(8)
@@ -165,11 +169,13 @@ func _build_props() -> void:
 	var sw: Vector3 = mk.get("switch", Vector3.ZERO)
 	fluo = OmniLight3D.new()
 	fluo.light_color = Color(0.85, 0.95, 1.0)
-	fluo.omni_range = 7.0
+	fluo.omni_range = float(cfg.get("fluo_range", 3.3))
+	fluo.omni_attenuation = 1.3
+	fluo.shadow_enabled = true
 	fluo.light_energy = 0.0
 	add_child(fluo)
 	var shelf: Vector3 = mk.get("shelf", sw)
-	fluo.global_position = (sw + shelf) * 0.5 + Vector3.UP * 0.6
+	fluo.global_position = (mk["fluo"] as Vector3) + Vector3.DOWN * 0.15 if mk.has("fluo") else shelf + Vector3(0, 2.0, 0)      # 선반 쪽 천장 등 하나: 입구 쪽 구석(시오리 자리)은 어둡게
 	for n in get_tree().root.find_children("*", "OmniLight3D", true, false):
 		var ol := n as OmniLight3D
 		if ol == fluo or ol.get_parent() is Hands10 or ol.is_ancestor_of(self): continue
@@ -428,7 +434,6 @@ func _run() -> void:
 		await _part_dark()
 	await _part_sob()
 	await _part_vanish()
-	await _part_end()
 
 
 func _part_key() -> void:
@@ -569,134 +574,186 @@ func _door_node(at: Vector3) -> Door10:
 
 
 func _part_dark() -> void:
-	# 2-1 스위치: 딸깍, 딸깍. 형광등 한 번 희미하게 떴다 꺼짐
+	# 2-1 스위치: 딸깍 → 형광등 켜짐(#1). 창고 안쪽(선반 쪽)만 밝고 입구 쪽 구석은 어두움
 	var sw: Vector3 = mk.get("switch", Vector3.ZERO)
 	look_at_point(sw, 3.0)
-	await _wait(1.4)
+	await _wait(1.2)
 	_act("reach")
 	await _wait(0.45)
-	if sound: sound.light_switch(sw, false)
-	_fluo_blink()
-	await _wait(1.3)
-	_act("reach")
-	await _wait(0.45)
-	if sound: sound.light_switch(sw, false)
-	await _wait(1.8)
-	# 2-2 고리의 손전등
+	if sound: sound.light_switch(sw, true)
+	_fluo_on()
+	await _wait(1.6)
+	# 2-2 고리의 손전등 → 켜고 굴로
 	var hook: Vector3 = mk.get("torch_hook", sw)
 	_torch_to(hook, hook + Vector3.DOWN)
 	torch.set_on(false)
 	look_at_point(hook, 3.0)
-	await _wait(1.6)
+	await _wait(1.4)
 	_act("take")
 	await _wait(0.5)
 	_torch_to_hand()
-	await _wait(0.8)
-	if sound: sound.torch(true, true)            # 헛딸깍
-	await _wait(0.7)
+	await _wait(0.6)
 	if sound: sound.torch(true)
 	torch.set_on(true)
 	await _shot("04_torch")
-	# 2-3 굴 따라 창고로
+	# 2-3 굴 따라 창고로(콘크리트 구두 발소리 + 울림)
 	var ins: Array = mk.get("inside", [])
 	var pts: Array = []
 	for i in range(1, ins.size()): pts.append(_ground(ins[i] as Vector3, 0.6))
 	var shelf: Vector3 = mk.get("shelf", Vector3.ZERO)
 	pts.append(_ground(shelf, 0.6))
 	await _walk(pts, false, 0.35)
-	# 2-4 선반 앞: 손전등을 선반에 세워 두고 두 손으로 뒤적임
+	# 2-4 창고는 형광등으로 충분 → 손전등 끄고 주머니에. 압박감이 슬슬 깔리기 시작
 	var face: Vector3 = mk.get("shelf_face", shelf + Vector3(0, 1, -1))
 	look_at_point(face, 2.5)
-	await _wait(1.2)
-	_act("place")
-	await _wait(0.5)
-	var put := player.cam.global_position + (face - player.cam.global_position).normalized() * 0.55 + Vector3.DOWN * 0.35
-	_torch_to(put, face + Vector3.UP * 0.2)
+	await _wait(0.8)
+	if sound: sound.torch(false)
+	torch.set_on(false)
+	torch.visible = false
+	torch.reparent(self, false)
 	_hands("none")
-	var acts := ["take", "place", "open_box", "reach", "take", "place"]
-	var t := 0.0
-	var k := 0
-	var rs := float(cfg.get("rummage_sec", 9.0))
-	if from == "sob": rs = 2.0
-	while t < rs:
-		_act(acts[k % acts.size()])
-		_fx("rummage", float(cfg.get("rummage_vol", 1.0)), put)
-		var w := randf_range(1.2, 1.9)
-		look_at_point(face + Vector3(randf_range(-0.5, 0.5), randf_range(-0.35, 0.1), 0), 1.6)
-		await _wait(w)
-		t += w; k += 1
+	if sound: sound.set_bed(_press(), 1.0, float(cfg.get("pressure_in_sec", 8.0)))
+	# 2-5 쪼그려 아래 칸 물자 뒤지기 → 일어나 옆으로 옮겨 또 쪼그림
+	var low := face + Vector3.DOWN * 0.6
+	await _crouch_rummage(low, float(cfg.get("rummage_a", 4.5)))
+	eye_film = EYE_STAND_F
+	_fx("stand_up", 0.8, player.global_position)
+	await _wait(0.7)
+	var side := shelf + Vector3(float(cfg.get("rummage_step", 0.7)), 0, 0)
+	await _walk([_ground(side, 0.6)], false, 0.45)
+	look_at_point(low + Vector3(0.7, 0, 0), 3.0)
+	await _crouch_rummage(low + Vector3(0.7, 0, 0), float(cfg.get("rummage_b", 3.0)))
 	await _shot("05_rummage")
 
 
-func _fluo_blink() -> void:
-	for e in [[0.25, 0.6], [0.06, 0.0], [0.05, 0.9], [0.12, 0.0], [0.4, 0.35], [0.0, 0.0]]:
+## 쪼그려 앉아 sec 초 동안 뒤적임(상자 끌림·종이 상자 열림)
+func _crouch_rummage(at: Vector3, sec: float) -> void:
+	eye_film = float(cfg.get("crouch_eye", 0.92))
+	_fx("stand_up", 0.8, player.global_position)
+	look_at_point(at, 3.0)
+	await _wait(0.6)
+	var t := 0.0
+	var k := 0
+	while t < sec:
+		_rummage_once(at, k)
+		var w := minf(randf_range(1.1, 1.7), sec - t + 0.05)
+		await _wait(w)
+		t += w; k += 1
+
+
+func _rummage_once(at: Vector3, k: int) -> void:
+	var acts := ["take", "place", "open_box", "reach"]
+	_act(acts[k % acts.size()])
+	var names: Array = cfg.get("rummage_fx", ["box_drag", "box_open", "rummage"])
+	var n := String(names[k % names.size()])
+	if not _has_fx(n): n = "rummage"      # 효과음 판: 0~2 끌림, 3~5 종이 상자 열기, 6~10 만지작
+	_fx(n, float(cfg.get("rummage_vol", 1.0)), at)
+	look_at_point(at + Vector3(randf_range(-0.4, 0.4), randf_range(-0.15, 0.1), 0), 2.0)
+
+
+func _has_fx(n: String) -> bool:
+	return sound != null and sound.has_method("_wave") and sound.call("_wave", n) != null
+
+
+func _fluo_on() -> void:
+	for e in [[0.3, 0.5], [0.08, 0.0], [0.1, 0.8], [0.06, 0.1], [0.25, 0.9]]:
 		await _wait(float(e[0]))
-		fluo.light_energy = float(e[1])
-	if sound: sound.light_flicker(fluo.global_position)
+		fluo.light_energy = float(e[1]) * float(cfg.get("fluo_energy", 1.4))
 
 
 func _part_sob() -> void:
 	if from == "sob":
-		# 시험: 선반 앞에서 바로
+		# 시험: 선반 앞에 쪼그린 채 바로
 		_enter_set()
 		player.place((mk["shelf"] as Vector3) + Vector3.UP * 0.05)
 		var face0: Vector3 = mk.get("shelf_face", Vector3.ZERO)
 		var fd := U.flat(face0 - player.global_position)
 		player.yaw = atan2(-fd.x, -fd.z)
 		look_yaw = player.yaw
-		var put0 := player.global_position + Vector3.UP * 1.2 + fd.normalized() * 0.55
-		_torch_to(put0, face0)
-		torch.set_on(true)
+		fluo.light_energy = 0.9 * float(cfg.get("fluo_energy", 1.4))
+		if sound:
+			sound.light_switch(mk["switch"] as Vector3, true)
+			sound.set_bed(_press(), 1.0, 0.5)
+		eye_film = float(cfg.get("crouch_eye", 0.92))
 		overlay.fade(0.0, 0.5)
 		await _wait(1.0)
 	var sc: Dictionary = cfg.get("sob", {})
-	var her := shiori.global_position + Vector3.UP * 0.75
-	# 압박 장면판(19초): 흐느낌이 파일 4초에 오게 먼저 틂. 이 판에 1단계가 들어 있어 고리 바탕은 끔
+	var her := shiori.global_position + Vector3.UP * 0.55
+	var low := (mk.get("shelf_face", her) as Vector3) + Vector3.DOWN * 0.6 + Vector3(0.7 if from != "sob" else 0.0, 0, 0)
+	# 압박 장면판(19초): 흐느낌이 파일 4초에 오게 먼저 틂(고리 바탕은 끔). 그동안도 뒤적임
 	var pre := float(cfg.get("pressure_pre", 4.0))
 	if press_scene.stream:
 		press_scene.play()
 		if sound: sound.set_bed(_press(), 0.0, 0.4)
-		var face: Vector3 = mk.get("shelf_face", her)
-		var tp := 0.0
-		while tp < pre - 0.05:          # 그동안은 계속 뒤적임
-			_act("take" if int(tp) % 2 == 0 else "place")
-			_fx("rummage", float(cfg.get("rummage_vol", 1.0)), torch.global_position)
-			look_at_point(face + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.05), 0), 1.6)
-			var w := minf(1.3, pre - tp)
-			await _wait(w); tp += w
+	var tp := 0.0
+	var k := 0
+	while tp < pre - 0.05:
+		_rummage_once(low, k)
+		var w := minf(1.3, pre - tp)
+		await _wait(w); tp += w; k += 1
 	shiori.visible = true
-	# 2-5 흐느낌 시작(15초, 한 번, 가공 없음)
-	_voice("sob", shiori.global_position + Vector3.UP * 0.7)
+	# 2-6 흐느낌 시작(15초, 한 번, 가공 없음). 2초간은 모르고 계속 뒤적임
+	_voice("sob", shiori.global_position + Vector3.UP * 0.6)
 	sob_t = 0.0
 	if sound: sound.drip_t = 2.0
-	rattle.play()
-	var cut_at := float(sc.get("cut", 14.6))   # 울음 그친 순간 = 압박 최고치에서 뚝
+	var turn_at := float(sc.get("turn", 2.0))
+	var drop_at := turn_at + float(sc.get("drop_after", 3.0))
+	var rise_at := float(sc.get("rise", 6.0))
+	var rise_sec := float(sc.get("rise_sec", 3.0))
+	var torch_at := float(sc.get("torch", 9.0))
+	var walk_at := float(sc.get("walk", 10.0))
+	var cut_at := float(sc.get("cut", 14.6))
+	var stop_d := float(sc.get("stop_dist", 1.6))
+	var crouch_eye := float(cfg.get("crouch_eye", 0.92))
 	var t := 0.0
+	var next_rm := 0.6
 	var turned := false
-	var grabbed := false
-	var stopped := false
+	var dropped := false
+	var lit := false
+	var walking := false
 	while t < cut_at:
-		# 떨림: 5초까진 거의 없고 압박처럼 끝으로 갈수록(크지 않게)
-		var a := clampf((t - 4.0) / (cut_at - 4.0), 0.0, 1.0)
-		tremor = float(cfg.get("tremor_max", 0.7)) * (0.08 + 0.92 * a * a)
-		if not stopped and t >= float(sc.get("stop_hands", 2.0)):
-			stopped = true
-			_hands("none")
-			look_at_point(player.cam.global_position + player.eye_dir() * 3.0 + Vector3.UP * 0.1, 6.0)   # 그대로 굳음
-			_voice("breath_shallow", null, 0.8)
-		if not grabbed and t >= float(sc.get("grab_torch", 3.0)):
-			grabbed = true
-			_act("take")
-			await _wait(0.45); t += 0.45
+		if not turned:
+			if t >= next_rm:
+				_rummage_once(low, k); k += 1
+				next_rm += randf_range(0.7, 1.0)
+			if t >= turn_at:
+				# 깨닫고 뒤돌아봄: 구두가 콘크리트에 스윽 + 시선 빠르게 뒤로
+				turned = true
+				_fx(String(sc.get("turn_fx", "shoe_pivot")), 0.9, player.global_position)
+				look_at_point(her, float(sc.get("turn_rate", 10.0)))
+				rattle.play()
+		else:
+			var a := clampf((t - turn_at) / (cut_at - turn_at), 0.0, 1.0)
+			tremor = float(cfg.get("tremor_max", 0.7)) * (0.1 + 0.9 * a * a)
+			look_at_point(her, 10.0 if t < turn_at + 0.6 else 4.0)
+		if not dropped and t >= drop_at:
+			# 쥐고 있던 물자가 손에서 떨어짐(고독하게 한 번)
+			dropped = true
+			_drop_item()
+		if t >= rise_at and t - _dt() < rise_at: _fx("stand_up", 0.7, player.global_position)
+		if t >= rise_at and t < rise_at + rise_sec + 0.1:
+			var q := clampf((t - rise_at) / rise_sec, 0.0, 1.0)
+			eye_film = lerpf(crouch_eye, EYE_STAND_F, q * q * (3.0 - 2.0 * q))   # 천천히 일어남
+		if not lit and t >= torch_at:
+			lit = true
 			_torch_to_hand()
-		if film and not turned and t >= float(sc.get("turn_start", 3.8)):
-			turned = true
-			look_at_point(her, 1.0 / maxf(0.5, float(sc.get("turn_sec", 1.8))) * 2.2)   # 5~6초에 빛이 그녀에게
-		if t > 7.0 and randf() < 0.008 + 0.02 * a: torch.flicker(randf_range(0.05, 0.1 + 0.15 * a))
+			if sound: sound.torch(true)
+			torch.set_on(true)
+		if not walking and t >= walk_at:
+			# 일정 거리까지 천천히 걸어감(흐느낌 끝날 즈음 도착)
+			walking = true
+			var to := shiori.global_position + U.flat(player.global_position - shiori.global_position).normalized() * stop_d
+			var dist := U.dist2d(player.global_position, to)
+			player.walk_speed = clampf(dist / maxf(1.0, cut_at - walk_at - 0.8), 0.25, 1.2)
+			player.auto = true
+			player.auto_target = _ground(to, 0.6)
 		await get_tree().process_frame
 		t += _dt()
-		if t > 11.0 and t - _dt() <= 11.0: await _shot("06_sob_found")
-	# 2-6 울음 끝 → 압박이 뚝, 모든 바탕 0 = 완전한 정적(물방울·울림까지)
+		if t > 11.5 and t - _dt() <= 11.5: await _shot("06_sob_found")
+	player.auto = false
+	player.auto_target = null
+	player.walk_speed = float(cfg.get("walk_speed", 1.25))
+	# 2-7 울음 끝 → 압박이 뚝, 모든 바탕 0 = 완전한 정적
 	sob_t = -1.0
 	_bus("Ambient", -80.0); _bus("SFX", -80.0)
 	if sound:
@@ -704,90 +761,74 @@ func _part_sob() -> void:
 		sound.set_bed(_press(), 0.0, 0.03)
 	rattle.stop()
 	torch.flick_left = 0.0
-	await _wait(float(cfg.get("silence_sec", 3.2)))
-	if not film:        # 플레이판: 그녀가 화면 안에 들어올 때까지(끝까지 안 돌아보면 정적 속에서 등 뒤를 봐야 함)
-		while player.eye_dir().dot((her - player.cam.global_position).normalized()) < 0.8:
-			await get_tree().process_frame
-		await _wait(0.6)
-	# 2-7 「……せきね。」 얼굴 묻은 채
-	var nm := _voice("sekine_name", her)
+	look_at_point(her, 3.0)
+	await _wait(float(cfg.get("silence_sec", 2.0)))
+	# 2-8 「……セキネ」 얼굴 묻은 채
+	_voice("sekine_name", her)
 	overlay.say(String(cfg.get("sub", {}).get("sekine_name", "……세키네.")), _voice_len("sekine_name") + 0.4)
 	await _wait(_voice_len("sekine_name") + float(cfg.get("after_sekine_name", 0.9)))
-	# 2-8 「なんで無視したの。」와 동시에 고개를 확 듦. 떨림 뚝.
+	# 2-9 「なんで無視したの。」와 동시에 고개를 확 듦. 떨림 뚝.
 	_voice("line", her)
 	await _wait(float(cfg.get("line_onset", 0.15)))
-	overlay.say(String(cfg.get("sub", {}).get("line", "왜 무시했어?")), _voice_len("line") + 0.6)
+	overlay.say(String(cfg.get("sub", {}).get("line", "왜 무시했어?")), _voice_len("line") + 0.3)
 	tremor = 0.0
 	var rs := float(cfg.get("raise_sec", 0.9))
 	var r := 0.0
 	while r < rs:
 		r += _dt()
-		var k := clampf(r / rs, 0.0, 1.0)
-		shiori.set_raise(1.0 - pow(1.0 - k, 3.0), player.cam.global_position)
+		var kk := clampf(r / rs, 0.0, 1.0)
+		shiori.set_raise(1.0 - pow(1.0 - kk, 3.0), player.cam.global_position)
 		await get_tree().process_frame
 	await _shot("07_raise")
-	await _wait(maxf(0.0, _voice_len("line") - rs) + float(cfg.get("after_line_e", 0.6)))
-	# 2-9 (「え……」는 뺌, 사용자 2026-12-11) 말 없이 정적
-	await _wait(float(cfg.get("after_line_hold", 2.4)))
-	if nm and is_instance_valid(nm): nm.queue_free()
+	await _wait(maxf(0.0, _voice_len("line") - rs) + float(cfg.get("before_vanish", 0.5)))
+
+
+## 떨어지는 물자(비상식 깡통)
+func _drop_item() -> void:
+	var b := RigidBody3D.new()
+	b.mass = 0.6
+	var cs := CollisionShape3D.new()
+	var bs := CylinderShape3D.new()
+	bs.radius = 0.04; bs.height = 0.11
+	cs.shape = bs
+	b.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.04; bm.bottom_radius = 0.04; bm.height = 0.11
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.62, 0.6, 0.52)
+	m.metallic = 0.6; m.roughness = 0.45
+	bm.material = m
+	mi.mesh = bm
+	b.add_child(mi)
+	add_child(b)
+	var c := player.cam.global_position
+	b.global_position = c + U.flat(player.eye_dir()).normalized() * 0.35 + Vector3.DOWN * 0.45
+	b.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-1, 1), randf_range(-2, 2))
+	await _wait(0.28)
+	_fx(String(cfg.get("drop_fx", "item_drop")), 0.9, b.global_position)
 
 
 func _part_vanish() -> void:
-	# 2-10 「しおり！」 뛰어감 → 닿기 직전 손전등 꺼짐 → 빈 구석
-	_bus("SFX", 0.0)
-	# (「しおり！」는 뺌, 사용자 2026-12-11) 말 없이 다가감
-	var her := shiori.global_position
-	var to := her + U.flat(player.global_position - her).normalized() * 0.6
-	if film:
-		player.auto = true
-		player.running = true
-		player.auto_target = to
-		look_at_point(her + Vector3.UP * 0.6, 5.0)
-	var t := 0.0
-	while U.dist2d(player.global_position, her) > float(cfg.get("vanish_dist", 1.35)) and t < 6.0:
-		await get_tree().process_frame
-		t += _dt()
-		shiori.set_raise(1.0, player.cam.global_position)
-	var cut := float(cfg.get("vanish_cut", 0.45))
-	torch.cut(cut)
-	await _wait(cut * 0.5)
+	# 2-10 눈 깜짝할 새 사라짐 → 빈 구석 → 끝
+	overlay.fade(1.0, 0.0)
 	shiori.visible = false
-	spot_mark.visible = bool(cfg.get("wet_spot", true))
-	player.auto_target = null
-	player.auto = false
-	player.running = false
-	await _wait(cut * 0.5 + 0.2)
-	_voice("breath_run", null, 0.9)
+	spot_mark.visible = bool(cfg.get("wet_spot", false))
+	await _wait(float(cfg.get("vanish_blink", 0.08)))
+	overlay.fade(0.0, 0.0)
 	await _shot("08_gone")
+	await _wait(float(cfg.get("end_hold", 3.0)))
+	overlay.fade(1.0, 2.5)
+	await _wait(3.0)
+	var tt := String(cfg.get("title", ""))
+	if tt != "":
+		overlay.show_title(tt, true)
+		await _wait(4.0)
+	if quit_end:
+		print("[film] 끝 t=", snappedf(clock, 0.1))
+		get_tree().quit()
 
 
-func _part_end() -> void:
-	# 2-11 빛이 상자에 멈춤. 쭈그려 앉아 뚜껑에 손
-	_bus("Ambient", 0.0)
-	if sound:
-		sound.drip_t = 3.5
-	look_at_point(box.global_position + Vector3.UP * 0.2, 1.2)
-	await _wait(2.5)
-	player.eye_want = 0.95
-	await _wait(1.5)
-	_act("open_box")
-	_voice("breath_hold", null, 0.8)
-	await _shot("09_box")
-	await _wait(float(cfg.get("end_hold", 9.0)) - 4.0)
-	# 2-12 암전, 검은 화면 위로 빗소리, 제목
-	overlay.fade(1.0, 3.0)
-	if director:
-		director.rain = 0.45; director.rain_to = 0.45; director.rain_t = 1.0
-	await _wait(3.5)
-	overlay.show_title(String(cfg.get("title", "防空壕")), true)
-	await _wait(5.0)
-	overlay.show_title("", false)
-	await _wait(2.0)
-	print("[film] 끝 t=", snappedf(clock, 0.1))
-	if quit_end: get_tree().quit()
-
-
-## Tab = 핵심 대사 후보 바꾸기(사용자가 직접 들어 보고 고름). 다음에 그 대사가 나올 때부터 적용.
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo and (e as InputEventKey).physical_keycode == KEY_TAB:
 		var vs: Array = cfg.get("line_variants", [])
@@ -828,6 +869,9 @@ func _physics_process(dt: float) -> void:
 	player.cam.rotation_degrees = Vector3(_tn.get_noise_2d(_tt * (2.0 + 9.0 * s), 0.0) * amp, _tn.get_noise_2d(_tt * (2.0 + 9.0 * s), 40.0) * amp, _tn.get_noise_2d(_tt * 3.0, 80.0) * amp * 0.6)
 	if player.hands:
 		player.hands.position = Vector3(_tn.get_noise_2d(_tt * 17.0, 120.0), _tn.get_noise_2d(_tt * 19.0, 160.0), 0) * 0.006 * s
+	if eye_film > 0.0:
+		eye_cur = U.interp(eye_cur, eye_film, dt, 4.0)
+		player.head.position.y += eye_cur - player.eye
 	if not (film and look_on): return
 	var want_yaw := look_yaw
 	var want_pitch := look_pitch
