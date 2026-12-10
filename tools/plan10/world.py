@@ -80,7 +80,7 @@ for c in Z.CN:
     PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=SR.W.get(c["id"], c["w"]), pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
                       clear={"tunnel": 1.9 if c["id"] != "X4" else 1.5, "through": 2.4}.get(c["kind"]), how=None, spot=None, a=c["a"], b=c["b"]))
 for x in Z.XP:
-    PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=x["w"], clear=x["clear"], pts=x["pts"], host=x["host"], how=x["how"],
+    PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=SR.W.get(x["id"], x["w"]), clear=x["clear"], pts=SR.ROUTES.get(x["id"], x["pts"]), host=x["host"], how=x["how"],
                       spot=x["spot"], a=x["a"], b=x["b"]))
 for a, b, k, n in Z.SCH_E:
     sid = f"SCH:{a}-{b}"
