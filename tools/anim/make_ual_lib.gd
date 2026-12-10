@@ -15,7 +15,7 @@ const CALM_ALIAS := {"Idle_Calm": "Idle_Loop", "Walk_Calm": "Walk_Loop"}
 ## Mixamo(여자 동작, game10/anim/mixamo/*.fbx, mixamo_import.py 로 리타깃) 가 있으면 UAL 로 만든 _F 판을 대신함.
 ## 파일 이름 → [라이브러리 이름, 되풀이]
 const MIXAMO := {
-	"F_Walk": ["Walk_Loop_F", true], "F_WalkStart": ["Mx_WalkStart", false], "F_WalkStop": ["Mx_WalkStop", false],
+	"F_Walk": ["Mx_Walk", true], "F_WalkStart": ["Mx_WalkStart", false], "F_WalkStop": ["Mx_WalkStop", false],
 	"F_Idle": ["Mx_F_Idle", true], "F_StandIdle": ["Mx_F_StandIdle", true], "BreathIdle": ["Mx_BreathIdle", true],
 	"LookAround": ["Mx_LookAround", true], "StandLookAround": ["Mx_StandLookAround", true],
 }
@@ -204,6 +204,10 @@ func _mixamo(lib: AnimationLibrary) -> void:
 		got[f] = a
 		print("[anim] Mixamo %s → %s (%.2f 초, 트랙 %d)" % [f, e[0], a.length, a.get_track_count()])
 		sc.free()
+	# 걷기: 원본(Mx_Walk)에 걸음 다듬기 값(WalkTuner 에서 정함)을 구움
+	if got.has("F_Walk"):
+		lib.add_animation(&"Walk_Loop_F", WalkTune.apply(got["F_Walk"], WalkTune.load_values()))
+		print("[anim] Walk_Loop_F ← Mx_Walk + ", WalkTune.load_values())
 	# 서기: 여자 서기 → 둘러보기를 이어 붙인 한 바퀴(이음매는 0.5 초 사이 보간)
 	var parts: Array[Animation] = []
 	for f: String in MIXAMO_IDLE:
