@@ -93,11 +93,15 @@ def load(mdir, D):
             solid_T.append(T); solid_m += [f + ":" + name] * len(T)
     floor_T = np.concatenate(floor_T); solid_T = np.concatenate(solid_T)
     floor_m = np.array(floor_m); solid_m = np.array(solid_m)
-    pts_all = np.concatenate([np.asarray(P["pts"], float)[:, :2] for P in D["paths"]])
+    NP = list(D["paths"])
+    for q_ in (_o.path.join(mdir, "interiors_out.json"), _o.path.join(mdir, "..", "interiors_out.json")):   # 실내 계단(표 stairs)도 '가까운 곳'에(빠지면 계단 삼각형이 버려져 가짜 낙차)
+        if _o.path.exists(q_):
+            NP += [P for P in json.load(open(q_)).get("paths", []) if P.get("pts")]; break
+    pts_all = np.concatenate([np.asarray(P["pts"], float)[:, :2] for P in NP])
     x0, y0 = pts_all.min(0) - 5; x1, y1 = pts_all.max(0) + 5
     nx, ny = int((x1 - x0) / CELL) + 1, int((y1 - y0) / CELL) + 1
     near = np.zeros((nx, ny), bool)
-    for P in D["paths"]:
+    for P in NP:
         q = np.asarray(P["pts"], float)
         for a, b in zip(q, q[1:]):
             n = max(1, int(np.linalg.norm(b[:2] - a[:2]) / 0.5))
