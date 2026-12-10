@@ -21,6 +21,19 @@ WJ = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs/design/v10/w
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "ue/Asagiri/Import")
 D = json.load(open(WJ))
 PATHS = {p["id"]: np.asarray(p["pts"], float)[:, :2] for p in D["paths"]}
+PATH3 = [(np.asarray(p["pts"], float)[:, :3], p["w"]) for p in D["paths"] if p["kind"] not in ("indoor", "tunnel", "ustair") and len(p["pts"]) > 1]
+
+
+def _path_hits(q, zlo, zhi, extra=0.3):
+    """설계 점 q 가 걷는 길 통로(폭/2 + extra) 안이고 그 길 높이가 zlo~zhi 사이면 True(베란다·실외기가 길로 튀어나오는지)."""
+    for A, w in PATH3:
+        d = A[1:, :2] - A[:-1, :2]; L2 = np.maximum((d * d).sum(1), 1e-9)
+        t = np.clip(((q[:2] - A[:-1, :2]) * d).sum(1) / L2, 0, 1)
+        P = A[:-1] + (A[1:] - A[:-1]) * t[:, None]
+        k = np.hypot(*(P[:, :2] - q[:2]).T)
+        j = int(np.argmin(k))
+        if k[j] < w / 2 + extra and zlo < P[j, 2] < zhi: return True
+    return False
 ALLPTS = np.concatenate(list(PATHS.values()))
 APPR = {a["bld"]: a for a in D.get("approaches", []) if a.get("door")}      # 조성 단계가 정한 현관 자리(TERRAIN_FIT 0-4)
 
@@ -64,6 +77,7 @@ COLORS = {
     "H_ac": "#e4e2dc", "H_parapet": "#9c9890", "H_gutter": "#b8b4a8", "H_fascia": "#4a4340", "H_grille": "#8c8f90",
     "H_meter": "#c9c6bc", "H_pole": "#c0c3c4", "H_lamp": "#f1ead2", "H_plate": "#d8d2c4",
     "H_sill": "#9a9c9a", "H_pot": "#9a5a3c", "H_plant": "#4f6a34", "H_sash": "#8f918f", "H_glass_frost": "#b9bfbd", "H_ridge": "#3a3b3d", "H_rafter": "#5a4a3c",
+    "H_fan": "#2b2d2e", "H_lpg": "#cfccc2", "H_copper": "#8a5a3a", "H_rail_bar": "#7f8386",
 }
 GUT = {"z0": None, "rng": None}                  # build_house 가 집마다: 선홈통이 내려갈 땅 높이(None = 홈통 없음)·난수
 ROOFOPT = {"rafters": False, "kawara": False}   # build_house 가 집마다 정함(옛 집 = 서까래 드러남, 기와 = 용마루 기와)
@@ -235,6 +249,53 @@ class Wall:
                 for k in range(rng.randint(1, 3)):                  # 꽂힌 우산(접힌 막대)
                     du = rng.uniform(-0.05, 0.05)
                     s.panel(m, "H_lamp" if k == 0 else "H_door", uu + du - 0.015, uu + du + 0.015, zg + 0.3, zg + 0.85, 0.08, 0.11)
+
+
+    def disc(s, m, mat, wc, zc, r, o, n=10):
+        """벽과 나란한 납작한 원판(바깥 o m 자리, n각)."""
+        c = s.at(wc, zc, o)
+        for j in range(n):
+            a0, a1 = 2 * math.pi * j / n, 2 * math.pi * (j + 1) / n
+            tri_out(m, mat, c, s.at(wc + math.cos(a0) * r, zc + math.sin(a0) * r, o), s.at(wc + math.cos(a1) * r, zc + math.sin(a1) * r, o), s.out())
+
+    def ac_unit(s, m, wc, zg, rng, sleeve_z, stand=True, back=False):
+        """에어컨 실외기(室外機): 몸통 + 둥근 팬 구멍(어두운 원판 + 가로살 2) + 받침 + 배관 커버(配管化粧カバー)를 벽 따라 슬리브까지.
+        zg = 놓이는 바닥 높이, sleeve_z = 배관이 벽으로 들어가는 높이(방 안 실내기 자리)."""
+        W, H, D = 0.8, 0.6, 0.28
+        z0 = zg + (0.12 if stand else 0.0)
+        if stand:                                                     # 플라스틱 받침(두 다리)
+            for du in (-W / 2 + 0.06, W / 2 - 0.12):
+                s.panel(m, "H_meter", wc + du, wc + du + 0.06, zg, z0, 0.04, D + 0.06)
+        s.panel(m, "H_ac", wc - W / 2, wc + W / 2, z0, z0 + H, 0.06, 0.06 + D, back=back)
+        fc = wc - 0.08
+        s.disc(m, "H_fan", fc, z0 + H / 2, 0.22, 0.06 + D + 0.004)
+        for dz in (-0.07, 0.07):
+            s.panel(m, "H_grille", fc - 0.23, fc + 0.23, z0 + H / 2 + dz - 0.006, z0 + H / 2 + dz + 0.006, 0.06 + D, 0.06 + D + 0.012)
+        s.panel(m, "H_grille", wc + 0.2, wc + 0.36, z0 + 0.12, z0 + H - 0.08, 0.06 + D, 0.06 + D + 0.008)   # 옆 열교환기 살
+        # 배관 커버: 실외기 옆(벽 쪽 모서리)에서 벽에 붙어 슬리브 높이까지, 끝은 벽으로 꺾여 들어감(캡)
+        pu = wc + W / 2 + 0.08 if wc + W / 2 + 0.2 < s.L else wc - W / 2 - 0.08
+        if not (0.1 < pu < s.L - 0.1): return
+        s.panel(m, "H_ac", min(pu, wc + W / 2) if pu > wc else pu - 0.04, max(pu, wc - W / 2) if pu < wc else pu + 0.04,
+                z0 + 0.25, z0 + 0.33, 0.0, 0.1)                       # 실외기에서 벽 쪽으로
+        if sleeve_z > z0 + 0.5:
+            s.panel(m, "H_ac", pu - 0.04, pu + 0.04, z0 + 0.25, sleeve_z + 0.04, 0.0, 0.08)
+            s.panel(m, "H_ac", pu - 0.06, pu + 0.06, sleeve_z - 0.02, sleeve_z + 0.1, 0.0, 0.1)     # 벽 슬리브 캡
+
+    def lpg(s, m, wc, zg, rng):
+        """プロパンガス 통 두 개(옛 동네): 8각 몸통 + 어깨 + 위 보호캡, 벽에 쇠사슬(띠), 조정기 상자 + 구리관."""
+        for k, du in enumerate((-0.2, 0.2)):
+            c = wc + du; r = 0.17; h = 1.2; o = r + 0.05
+            P_ = lambda a, rr, z: s.at(c + math.cos(a) * rr, z, o + math.sin(a) * rr)
+            for j in range(8):
+                a0, a1 = 2 * math.pi * j / 8, 2 * math.pi * (j + 1) / 8
+                nrm = s.F.dirw(math.cos((a0 + a1) / 2) * s.t[0] + math.sin((a0 + a1) / 2) * s.n[0], math.cos((a0 + a1) / 2) * s.t[1] + math.sin((a0 + a1) / 2) * s.n[1], 0)
+                quad_out(m, "H_lpg", P_(a0, r, zg), P_(a1, r, zg), P_(a1, r, zg + h), P_(a0, r, zg + h), nrm)
+                quad_out(m, "H_lpg", P_(a0, r, zg + h), P_(a1, r, zg + h), P_(a1, r * 0.55, zg + h + 0.1), P_(a0, r * 0.55, zg + h + 0.1), nrm + np.array([0, 0, 0.8]))
+                quad_out(m, "H_frame", P_(a0, r * 0.6, zg + h + 0.1), P_(a1, r * 0.6, zg + h + 0.1), P_(a1, r * 0.6, zg + h + 0.22), P_(a0, r * 0.6, zg + h + 0.22), nrm)
+                tri_out(m, "H_frame", P_(a0, r * 0.6, zg + h + 0.22), P_(a1, r * 0.6, zg + h + 0.22), s.at(c, zg + h + 0.22, o), np.array([0, 0, 1.0]))
+            s.panel(m, "H_pole", c - r - 0.01, c + r + 0.01, zg + 0.86, zg + 0.88, 0.0, 2 * r + 0.07)   # 쇠사슬(벽 고리에 걸침)
+        s.panel(m, "H_meter", wc - 0.12, wc + 0.12, zg + 1.55, zg + 1.75, 0.0, 0.1)                     # 조정기·계량기
+        s.panel(m, "H_copper", wc - 0.012, wc + 0.012, zg + 1.75, zg + 2.3, 0.03, 0.054)                 # 구리관 → 벽 안
 
 
 def _flash(m, pts, out):
@@ -557,6 +618,9 @@ def build_house(m, b, stats, design):
 
     # 베란다(2층, 앞면)
     balcony = floors >= 2 and A > 4.5 and drng.random() < 0.55
+    if balcony:   # 길보다 낮은 집: 2층 베란다가 길 높이로 튀어나와 길을 침범(사용자 2026-12-10 T11) → 앞 1 m 안 길이 베란다 바닥 − 2.3 m 보다 높으면 뺌
+        zb_ = zf + FLOOR_H
+        if any(_path_hits(np.array(F.P(u_, -0.9, 0)[:2]), zb_ - 2.3, zb_ + 3.0) for u_ in np.linspace(0.5, A - 0.5, 6)): balcony = False
     bw0 = bw1 = None
     if balcony:
         bw = min(A - 0.8, 3.6 + rng.random() * 1.2)
@@ -564,14 +628,26 @@ def build_house(m, b, stats, design):
         bw1 = bw0 + bw
         zb = zf + FLOOR_H
         front.panel(m, "H_found", bw0, bw1, zb - 0.15, zb, 0.0, 0.9, back=True)
-        front.panel(m, "H_rail", bw0, bw1, zb, zb + 1.0, 0.85, 0.9, back=True)
-        front.panel(m, "H_rail", bw0, bw0 + 0.05, zb, zb + 1.0, 0.0, 0.85)
-        front.panel(m, "H_rail", bw1 - 0.05, bw1, zb, zb + 1.0, 0.0, 0.85)
+        front.panel(m, "H_rail", bw0, bw1, zb + 0.95, zb + 1.0, 0.82, 0.92, back=True)          # 손스침(笠木)
+        front.panel(m, "H_rail", bw0, bw1, zb, zb + 0.08, 0.84, 0.9, back=True)                  # 아래 막대
+        for x0_, x1_ in ((bw0, bw0 + 0.05), (bw1 - 0.05, bw1)):
+            front.panel(m, "H_rail", x0_, x1_, zb, zb + 1.0, 0.0, 0.92)                           # 양 끝 기둥(벽까지)
+        if old:                                                                                   # 옛 집: 세로 살(간격 11 cm)
+            nb = int((bw1 - bw0 - 0.1) / 0.11)
+            for k_ in range(1, nb):
+                x_ = bw0 + 0.05 + k_ * (bw1 - bw0 - 0.1) / nb
+                front.panel(m, "H_rail_bar", x_ - 0.012, x_ + 0.012, zb + 0.08, zb + 0.95, 0.855, 0.885)
+        else:                                                                                     # 새 집: 젖빛 판(ポリカ) + 가운데 기둥
+            front.panel(m, "H_glass_frost", bw0 + 0.05, bw1 - 0.05, zb + 0.1, zb + 0.9, 0.865, 0.875, back=True)
+            nm = max(1, int((bw1 - bw0) / 1.8))
+            for k_ in range(1, nm):
+                x_ = bw0 + k_ * (bw1 - bw0) / nm
+                front.panel(m, "H_rail", x_ - 0.02, x_ + 0.02, zb + 0.08, zb + 0.95, 0.84, 0.9)
         front.panel(m, "H_glass", (bw0 + bw1) / 2 - 0.9, (bw0 + bw1) / 2 + 0.9, zb + 0.05, zb + 2.0, 0.0, 0.015)
         front.panel(m, "H_frame", (bw0 + bw1) / 2 - 0.96, (bw0 + bw1) / 2 + 0.96, zb + 2.0, zb + 2.06, 0.0, 0.07)
         front.panel(m, "H_frame", (bw0 + bw1) / 2 - 0.025, (bw0 + bw1) / 2 + 0.025, zb + 0.05, zb + 2.0, 0.0, 0.05)
-        if rng.random() < 0.6:   # 베란다 위 실외기
-            front.panel(m, "H_ac", bw1 - 1.0, bw1 - 0.2, zb, zb + 0.6, 0.25, 0.55, back=True)
+        if rng.random() < 0.6:   # 베란다 위 실외기(배관은 방 안으로 바로)
+            front.ac_unit(m, bw1 - 0.6, zb, rng, sleeve_z=zb + 0.5, stand=False, back=True)
 
     # 지붕 종류는 창보다 먼저 정함(평지붕 집은 창 차양 없음)
     if small: kind_pre = "shed"
@@ -619,6 +695,12 @@ def build_house(m, b, stats, design):
             wc = W_.L * (0.25 + 0.5 * rng.random())
             W_.panel(m, "H_ac", wc - 0.25, wc + 0.25, zf + 0.9, zf + 1.6, 0.0, 0.22)
             for dx in (-0.12, 0.0, 0.12): W_.panel(m, "H_gutter", wc + dx - 0.015, wc + dx + 0.015, zf + 0.1, zf + 0.9, 0.05, 0.08)
+    # プロパン 통(옛 집 절반): 옆벽이나 뒷벽, 흙에 안 묻힌 면
+    if old and not small and rng.random() < 0.55:
+        cand = [k for k in (2, 3, 1) if not buried[k] and walls[k].L > 1.6]
+        if cand:
+            W_ = walls[cand[0]]; wc = min(max(W_.L * (0.2 + 0.2 * rng.random()), 0.5), W_.L - 0.5)
+            W_.lpg(m, wc, z0, rng)
     # 환기 후드(옆벽 2층·1층 하나씩)
     for W_ in walls[2:]:
         if W_.L > 2.5 and rng.random() < 0.6:
@@ -636,7 +718,7 @@ def build_house(m, b, stats, design):
         W_ = walls[2 if rng.random() < 0.5 else 3]
         if W_.L > 2.0:
             wc = W_.L * (0.3 + 0.4 * rng.random())
-            W_.panel(m, "H_ac", wc - 0.4, wc + 0.4, zf - 0.3, zf + 0.3, 0.05, 0.35, back=True)
+            W_.ac_unit(m, wc, z0, rng, sleeve_z=zf + (FLOOR_H if floors >= 2 and rng.random() < 0.4 else 0.0) + 2.15, back=True)
 
     # 지붕
     kind = kind_pre

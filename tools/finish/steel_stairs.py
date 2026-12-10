@@ -85,6 +85,64 @@ def _edges(b):
     return out
 
 
+OBST_GLB = []          # make_finish 가 채움: 머리 위 검사에 쓸 집·건물 glb(SM_Houses·SM_Buildings)
+_OB = {}
+
+
+def _obst():
+    """집·건물 삼각형(설계 좌표) 배열 + 1 m 칸 색인. 없으면 None. (rtree 없이 numpy 로)"""
+    if "r" in _OB: return _OB["r"]
+    import trimesh
+    T_ = []
+    for f in OBST_GLB:
+        try:
+            sc = trimesh.load(f, force="scene")
+        except Exception:
+            continue
+        for node in sc.graph.nodes_geometry:
+            T, g = sc.graph[node]; mm = sc.geometry[g]
+            if not hasattr(mm, "faces"): continue
+            V = trimesh.transform_points(mm.vertices, T); V = np.c_[V[:, 0], -V[:, 2], V[:, 1]]
+            T_.append(V[mm.faces])
+    if not T_: _OB["r"] = None; return None
+    TR = np.concatenate(T_)
+    lo = np.floor(TR[:, :, :2].min(1)).astype(int); hi = np.floor(TR[:, :, :2].max(1)).astype(int)
+    cell = {}
+    for i in np.where(((hi - lo) <= 6).all(1))[0]:
+        for x in range(lo[i, 0], hi[i, 0] + 1):
+            for y in range(lo[i, 1], hi[i, 1] + 1): cell.setdefault((x, y), []).append(i)
+    _OB["r"] = (TR, {k: np.array(v) for k, v in cell.items()})
+    return _OB["r"]
+
+
+def _hit_up(o, clear):
+    """점 o(설계 x,y,z) 위로 clear m 안에 삼각형이 있나."""
+    TR, cell = _OB["r"]
+    ids = cell.get((int(np.floor(o[0])), int(np.floor(o[1]))))
+    if ids is None: return False
+    T = TR[ids]; a, b, c = T[:, 0], T[:, 1], T[:, 2]
+    v0 = c[:, :2] - a[:, :2]; v1 = b[:, :2] - a[:, :2]; v2 = o[None, :2] - a[:, :2]
+    d00 = (v0 * v0).sum(1); d01 = (v0 * v1).sum(1); d11 = (v1 * v1).sum(1); d02 = (v0 * v2).sum(1); d12 = (v1 * v2).sum(1)
+    den = d00 * d11 - d01 * d01; ok = np.abs(den) > 1e-12
+    den = np.where(ok, den, 1.0)
+    u = (d11 * d02 - d01 * d12) / den; v = (d00 * d12 - d01 * d02) / den
+    inside = ok & (u >= 0) & (v >= 0) & (u + v <= 1)
+    if not inside.any(): return False
+    z = a[:, 2] + u * (c[:, 2] - a[:, 2]) + v * (b[:, 2] - a[:, 2])
+    return bool((inside & (z > o[2]) & (z < o[2] + clear)).any())
+
+
+def head_clear(p0, tt, n, need, z0, z1, vs=(0.15, 0.45, 0.75), clear=2.05):
+    """계단 디딤 위 머리 높이(clear m) 안에 집·건물(차양·처마·실외기 등)이 없는지(사용자 2026-12-10 "올라가는 사람 머리에 닿을 듯")."""
+    if _obst() is None: return True
+    for u in np.arange(0.0, need + 1e-6, 0.24):
+        z = z0 + (z1 - z0) * min(1.0, u / max(need - 1.0, 0.5))
+        for v in vs:
+            q = p0 + tt * u + n * v
+            if _hit_up(np.array([q[0], q[1], z + 0.05]), clear): return False
+    return True
+
+
 def _try_edge(site, b, e, need, z_lo, z_hi, sense, vmax=1.15, pre=0.0):
     """변 e 에서 길이 need 짜리 띠(벽 바깥 0~1.1 m)가 비었는지. sense=+1 이면 a→b 로 오름. 비면 (시작점, 방향 t, 바깥 n, 땅높이)."""
     k, a, bb, t, n, L = e
@@ -104,7 +162,7 @@ def _try_edge(site, b, e, need, z_lo, z_hi, sense, vmax=1.15, pre=0.0):
                 zu = zf + (z_hi - zf) * min(1.0, max(u, 0.0) / max(need - 1.0, 0.5)) - 0.25   # 계단 밑면(대략)
                 if zg > max(zu, zf + 0.15) or zg < zf - 1.6: ok = False; break
             if not ok: break
-        if ok and z_lo - 0.6 <= zf <= z_lo + 1.0:
+        if ok and z_lo - 0.6 <= zf <= z_lo + 1.0 and head_clear(p0, tt, n, need, zf, z_hi):
             best = (p0, tt, n, zf); break
     return best
 

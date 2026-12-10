@@ -360,7 +360,12 @@ def cut_glb(path, drop, tri=False, dry=False):
     return removed
 
 
-def clamp_glb(path, fn):
+def lift_glb(path, fn):
+    """clamp_glb 의 반대: fn 이 준 높이가 정점보다 높을 때만 올림(길 띠 밑 땅이 꺼져 띠가 떠 보이는 곳)."""
+    return clamp_glb(path, fn, up=True)
+
+
+def clamp_glb(path, fn, up=False):
     """glb 정점 높이 고치기: fn(설계 점 (n,3)) → 새 높이(n,), 바꾸지 않을 곳은 nan. 바꾼 정점 수를 돌려줌.
     (땅 격자를 길 밑으로 눌러 마감 돌이 땅에 덮이지 않게 — 정점을 옮기므로 구멍·틈이 안 생김)"""
     raw = bytearray(open(path, "rb").read())
@@ -374,7 +379,7 @@ def clamp_glb(path, fn):
             G = np.frombuffer(bytes(raw[st:st + a["count"] * 12]), "<f4").reshape(-1, 3).copy()
             D = np.stack([G[:, 0], -G[:, 2], G[:, 1]], 1)
             z = fn(D)
-            ok = ~np.isnan(z) & (z < D[:, 2])
+            ok = ~np.isnan(z) & ((z > D[:, 2]) if up else (z < D[:, 2]))
             if ok.any():
                 G[ok, 1] = z[ok]; n += int(ok.sum())
                 raw[st:st + a["count"] * 12] = G.astype("<f4").tobytes()
