@@ -880,8 +880,17 @@ class Zone:
                     if up[2] < 0: up = -up
                     depth = max(nl(ya) + 0.12 - zb2, nl(yb) + 0.12 - zb2, 0.4)
                     cc = (pa + pb) / 2 - up * depth / 2
-                    if style == "sando":
-                        bbox(s.m, "F_granite~v", cc, np.stack([t3, side, up], 1), (Lt / 2 + 0.006, 0.1, depth / 2), 0.02, tint(rg, 0.95, 0.04, green=0.4), s.g)
+                    if style in ("sando", "stair"):
+                        # 옆 벽 = 윗변만 기울고 양 끝은 수직, 밑은 땅 밑(zb2)까지 수평(기운 상자는 밑 모서리가 깊이 × sinθ 만큼
+                        #   계단 앞 길로 튀어나와 비스듬한 쐐기가 됐음 — 학교 앞 넓은 계단, 사용자 2026-12-10 9번)
+                        hwk, bv = (0.1, 0.02) if style == "sando" else (0.07, 0.01)
+                        sd2 = side[:2]; pts = []
+                        for P_ in (pa, pb):
+                            for o2 in (-1, 1):
+                                xy = P_[:2] + sd2 * o2 * hwk; xyi = P_[:2] + sd2 * o2 * (hwk - bv)
+                                pts += [[xyi[0], xyi[1], P_[2]], [xy[0], xy[1], P_[2] - bv], [xy[0], xy[1], zb2]]
+                        kit.hull(s.m, "F_granite~v" if style == "sando" else "F_kerb~v", np.array(pts),
+                                 tint(rg, 0.95, 0.04, green=0.4 if style == "sando" else 0.5), s.g)
                     elif style == "noishi":                          # 막돌 계단 옆: 낮은 막돌 줄(코 선 + 5 cm), 모서리 둥글게
                         bbox(s.m, "W_ishizumi~v", cc - up * 0.07, np.stack([t3, side, up], 1), (Lt / 2 + 0.01, 0.12, depth / 2), 0.04, tint(rg, 0.9, 0.06, green=0.6), s.g, rg, 0.006, 0.01)
                     else:
@@ -1601,9 +1610,13 @@ class Zone:
                 Ln = c["line"]; f = s.ztop.get(c["pid"])
                 for i in np.where(m)[0]:
                     sx, off = Ln.project(D[i, :2])
-                    if abs(off) > c["hw"] + 0.15 or not (c["s0"] - 0.3 <= sx <= c["s1"] + 0.05): continue
+                    if abs(off) > c["hw"] + 0.8 or not (c["s0"] - 0.3 <= sx <= c["s1"] + 0.05): continue
                     lim = (f(sx) if f else Ln.at(sx)[2]) - 0.06
                     if c["pid"] in s.stairs: lim -= s.stairs[c["pid"]]["rise"]
+                    if abs(off) > c["hw"] + 0.15:
+                        # 길 가장자리 0.65 m 어깨: 길보다 조금(0.45 m 안) 높은 땅 혹은 길 쪽으로 기운 비탈로 눌러 길을 덮지 않게(H083 앞, 사용자 2026-12-10)
+                        if c["pid"] in s.stairs or not (lim < D[i, 2] < lim + 0.45): continue
+                        lim += (abs(off) - c["hw"] - 0.15) * 0.7
                     z[i] = lim if np.isnan(z[i]) else min(z[i], lim)
             # 집 밑동: 구역 안 집 바닥 윤곽 0.8 m 안 땅이 집 바닥(z0)보다 높으면 z0 − 4 cm 로(집 밑에 땅 이빨이 서지 않게)
             from matplotlib.path import Path as _MP
