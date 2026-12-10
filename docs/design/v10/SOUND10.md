@@ -67,10 +67,7 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 | 이름 | 무엇 |
 |---|---|
 | beds/film_drone_low · film_drone_hollow · film_drone_rumble | 낮은 진동 고리(30·28·28초). `set_bed("film_drone_low", 0~1, 초)` 로 서서히 |
-| film_riser_0(13초) · _1(7.7초) | 크레센도. 끝이 정점에서 4 ms 만에 끊김 → 대사 순간에 맞춰 끝나게 시작 시각을 당겨 놓을 것 |
-| film_boom_0~3 | 영화식 낮은 쿵(트레일러 붐·깊은 쿵·서브 드롭) |
-| film_stinger_breath | 숨소리 모양 공포 스팅어(6초) |
-| heart_beat · beds/heart_loop(70 bpm) · heart_rise(15초 60→124 bpm) | 심장 |
+| heart_beat · beds/heart_loop(70 bpm) | 심장 |
 | beds/breath_calm · breath_shaky · breath_gasp_0~1 | 주인공 숨(차분 고리·떨림·헉). **임시** — 세키네 목소리와 맞추려면 목소리 스레드에서 녹음 권장 |
 | torch_rattle | 손전등 쥔 손 떨림(작은 부품 달그락 고리, 떨림 세기에 볼륨을 묶을 것) |
 | bunker_door_creak_0~2 | 철문 길게 삐걱(3.1·3.4·1.8초) |
@@ -78,7 +75,7 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 
 ### 방공호 압박감(사용자 2026-12-11 확정 방향)
 
-소리라기보다 귀 막은 듯한 압력(30~50 Hz + 옅은 70~130 Hz, 합성 `tools/sound/make_pressure.py`). **크레센도·쿵 같은 큰 소리는 이 장면에 안 씀.**
-- `beds/bunker_pressure.ogg` — 1단계 고리(RMS −40 dBFS). 방에 있을 때부터 `set_bed("bunker_pressure", 1.0, 3.0)`.
+소리라기보다 귀 막은 듯한 압력(30~50 Hz + 옅은 70~130 Hz, 합성 `tools/sound/make_pressure.py`). **절정(크레센도·쿵·스팅어·빨라지는 심장)은 사용자 결정으로 아예 뺌(2026-12-11).**
+- `beds/bunker_pressure.ogg` — 1단계 고리(RMS −36 dBFS). 방에 있을 때부터 `set_bed("bunker_pressure", 1.0, 3.0)`.
 - `bunker_pressure_scene.wav`(19초) — 흐느낌 시작 = 4초. 0~9초 1단계 → 흐느낌 5초째부터 아주 서서히 +8 dB(처음엔 거의 안 오르고 끝으로 갈수록) → 18.6초(흐느낌 14.6초, 울음 그친 직후 = 고개 드는 순간) 최고치에서 30 ms 만에 0. 이걸 쓸 땐 고리 바탕은 끄고, 끊기는 순간 다른 바탕도 전부 0 으로(완전한 정적).
 - 작은 스피커로는 거의 안 들림 — 헤드폰으로 확인.
