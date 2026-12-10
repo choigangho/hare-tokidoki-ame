@@ -1769,7 +1769,7 @@ class Zone:
                 out[m] = np.array([in_poly(p[:2], s.poly) for p in D[m]])
             else:
                 out[m] = in_lane(D[m], 0.10, (0.6, 0.35)) | in_wall(D[m])
-                if mname.startswith("W_") and getattr(s, "_stair_polys", None):   # 계단 자리에 들어온 블록아웃 옹벽(_clip_stairs 와 같은 자리)
+                if mname in ("W_kenchi", "W_ishizumi", "W_rc", "W_block_wall", "W_steps", "W_stain", "W_weep") and getattr(s, "_stair_polys", None):   # 계단 자리에 들어온 블록아웃 옹벽(_clip_stairs 와 같은 자리). 문기둥·우편함 같은 작은 것은 반쯤 잘리면 쐐기가 됨 → 빼고
                     from shapely.geometry import Point as _Pt
                     idx = np.where(m & ~out)[0]
                     for sp in s._stair_polys:
