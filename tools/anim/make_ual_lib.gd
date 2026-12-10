@@ -20,7 +20,7 @@ const MIXAMO := {
 	"LookAround": ["Mx_LookAround", true], "StandLookAround": ["Mx_StandLookAround", true],
 }
 ## 서기(Idle_Loop_F)는 이 순서로 처음 있는 것
-const MIXAMO_IDLE := ["F_StandIdle", "F_Idle", "BreathIdle"]   # StandLookAround 는 팔을 휘둘러 뺌
+const MIXAMO_IDLE := ["LookAround", "F_StandIdle"]   # StandLookAround 는 팔을 휘둘러 뺌
 const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Little"]
 
 func _init() -> void:
@@ -204,8 +204,38 @@ func _mixamo(lib: AnimationLibrary) -> void:
 		got[f] = a
 		print("[anim] Mixamo %s → %s (%.2f 초, 트랙 %d)" % [f, e[0], a.length, a.get_track_count()])
 		sc.free()
+	# 서기: 여자 서기 → 둘러보기를 이어 붙인 한 바퀴(이음매는 0.5 초 사이 보간)
+	var parts: Array[Animation] = []
 	for f: String in MIXAMO_IDLE:
 		if got.has(f):
-			lib.add_animation(&"Idle_Loop_F", got[f])
-			print("[anim] Idle_Loop_F ← Mixamo ", f)
-			break
+			parts.append(got[f])
+	if not parts.is_empty():
+		lib.add_animation(&"Idle_Loop_F", _chain(parts, 0.5))
+		print("[anim] Idle_Loop_F ← Mixamo ", MIXAMO_IDLE.filter(func(f): return got.has(f)), " (%.1f 초)" % lib.get_animation(&"Idle_Loop_F").length)
+
+
+## 여러 동작을 차례로 잇는다. 엉덩이는 각 조각 첫 자리를 기준(xz)으로 맞춰 미끄러지지 않게.
+func _chain(parts: Array[Animation], gap: float) -> Animation:
+	var out := Animation.new()
+	out.loop_mode = Animation.LOOP_LINEAR
+	var t0 := 0.0
+	for a in parts:
+		for t in a.get_track_count():
+			var path := a.track_get_path(t)
+			var ty := a.track_get_type(t)
+			var o := out.find_track(path, ty)
+			if o < 0:
+				o = out.add_track(ty)
+				out.track_set_path(o, path)
+			var base := Vector3.ZERO
+			if ty == Animation.TYPE_POSITION_3D and a.track_get_key_count(t) > 0:
+				var v0: Vector3 = a.track_get_key_value(t, 0)
+				base = Vector3(v0.x, 0, v0.z)
+			for k in a.track_get_key_count(t):
+				var v: Variant = a.track_get_key_value(t, k)
+				if ty == Animation.TYPE_POSITION_3D:
+					v = (v as Vector3) - base
+				out.track_insert_key(o, t0 + a.track_get_key_time(t, k), v)
+		t0 += a.length + gap
+	out.length = t0
+	return out
