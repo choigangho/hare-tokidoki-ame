@@ -248,7 +248,9 @@ B["SCH_TOKU"] = dict(levels=TL, roof_z=19.2, inner=SCHOOL_IN, floor="I_floor_sch
     skip_paths=["SCH:特2F-管理棟", "SD_window", "SD_window_in"], doors=[[240.0, 52.0, 12.4, 2.4], [200.7, 63.0, 6.35, 1.6, 2.1]],   # 둘째 = 보일러실 반지하 띠창 한 칸(세로살 사이 1.6 m)을 열어 둠, 창턱 = 뒤뜰 땅 +0.35(한 걸음)(SD_window 넘어 들어감)
     stairs=[core(191.9, 193.6, 57.4, 61.0, 61.75, L, 3.4) for L in TL],
     walls=tw, rooms=tr, fixtures=tf,
-    extras=[dict(type="tower", rect=[190.8, 55.1, 194.7, 63.0], z=19.2, h=2.7, door=[193.6, 55.1, 1.2])])
+    extras=[dict(type="tower", rect=[190.8, 55.1, 194.7, 63.0], z=19.2, h=2.7, door=[193.6, 55.1, 1.2]),
+            # 반지하 띠창 앞 콘크리트 디딤(뒤뜰 땅 6.0 → 창턱 6.35): 벽과 땅 사이 틈(지형 구멍 칸)에 발이 빠지지 않게
+            dict(type="box", box=[199.8, 62.95, 201.6, 63.75, 5.3, 6.12], mat="R_conc_stair", outside=True)])
 
 # 本館: 북쪽 복도(y 32.8~35.8), 남쪽 교실, 가운데 계단실 x 196.15~199.85
 HL = [12.0, 15.6, 19.2, 22.8]
@@ -327,9 +329,9 @@ EXTRA_SCHOOL = [
     dict(type="walkway", pts=[[207.24, 50.0, 15.8], [202.4, 36.0, 15.6]], w=2.4, roof=2.7, sides="glass"),            # ② 실내 구름다리(c3_02)
     dict(type="walkway", pts=[[200.0, 50.0, 19.2], [200.0, 36.0, 19.2]], w=2.4, roof=2.6, sides="fence"),            # ③ 옥상 철망
     dict(type="walkway", pts=[[240.0, 52.0, 12.4], [248.0, 51.8, 12.4]], w=2.4, roof=2.6, sides="glass", floor=True),  # 管理棟 연결(2층)
-    dict(type="walkway", pts=[[224.0, 28.17, 12.0], [240.0, 27.66, 12.0]], w=2.4, roof=2.6, sides="posts", floor=True, floor_mat="I_floor_conc"),
-    dict(type="walkway", pts=[[180.95, 36.0, 12.0], [176.0, 38.0, 12.0]], w=2.4, roof=2.6, sides="posts"),
-    dict(type="walkway", pts=[[214.0, 64.5, 8.0], [211.55, 63.0, 9.0]], w=2.4, roof=2.8, sides="posts", floor=True, floor_mat="R_conc_stair")]
+    dict(type="walkway", pts=[[224.0, 34.3, 12.0], [240.0, 34.3, 12.0]], w=2.4, roof=2.6, sides="posts", floor=True, floor_mat="I_floor_conc"),
+    dict(type="walkway", pts=[[180.0, 35.0, 12.0], [176.0, 37.05, 12.0]], w=1.6, roof=2.6, sides="posts"),
+    dict(type="walkway", pts=[[213.85, 65.15, 7.6], [214.3, 64.8, 7.6], [216.3, 63.75, 9.0], [216.3, 63.0, 9.0]], w=2.2, roof=2.8, sides="posts", floor=True, floor_mat="R_conc_stair")]
 B["SCH_TOKU"]["extras"] += EXTRA_SCHOOL
 
 # ---------------------------------------------------------------- 땅속: 방공호 창고(SB:kura) — PR 6 소품 bunker 틀 3×5
@@ -338,14 +340,9 @@ U.append(dict(name="防空壕 倉庫(天文部·写真部)", rect=[110.0, 146.2,
               light=[1.0, 0.62, 0.3, 140], quixel=Q["I_wall_conc"], note="철문 = 남쪽 벽 가운데(SB_kura 굴 옆벽에 문), c1_09·c3_12·c6_08",
               walk=[[[111.5, 145.0, 17.4], [111.5, 147.5, 17.4], [111.5, 150.4, 17.4]]]))
 
-# 학교 걷기 검사 길(계단실 오르내림)
-WALK += [dict(id="SCH_walk_toku", bld="SCH_TOKU", w=1.2, pts=[[214.0, 64.5, 8.0], [211.5, 62.5, 9.0], [211.0, 53.0, 9.0], [191.9, 53.0, 9.0]]
-              + core(191.9, 193.6, 57.4, 61.0, 61.75, 9.0, 3.4)["pts"] + [[193.6, 53.0, 12.4], [200.0, 52.0, 12.4], [200.0, 50.5, 12.4]]),
-         dict(id="SCH_walk_jigaku", bld="SCH_TOKU", w=1.0, pts=[[193.6, 56.5, 15.8], [193.6, 53.0, 15.8], [211.9, 53.0, 15.8], [211.9, 57.5, 15.8],
-                                                               [205.0, 56.45, 15.8], [202.6, 56.45, 15.8]]),
-         dict(id="SCH_walk_bridge1", bld="SCH_TOKU", w=1.2, replaces="SCH:特2F-本1F",   # 구름다리①: 설계 길 시작점(特2F 노드)이 美術室 안 → 복도에서 나가는 실제 길
-              pts=[[200.0, 53.0, 12.4], [200.0, 50.0, 12.4], [200.0, 36.5, 12.0], [200.0, 33.5, 12.0]]),
-         dict(id="SCH_walk_bridge2", bld="SCH_TOKU", w=1.2, pts=[[207.24, 53.0, 15.8], [207.24, 50.0, 15.8], [202.7, 37.0, 15.6], [202.4, 34.0, 15.6]])]
+# 학교 걷기 검사 길: 층·건물 사이는 world 의 SCH 길(tools/plan10/school_routes.py, 복도·계단실·구름다리)이 맡음. 여기는 방 안 동선만
+WALK += [dict(id="SCH_walk_jigaku", bld="SCH_TOKU", w=1.0, pts=[[193.6, 56.5, 15.8], [193.6, 53.0, 15.8], [211.9, 53.0, 15.8], [211.9, 57.5, 15.8],
+                                                               [205.0, 56.45, 15.8], [202.6, 56.45, 15.8]])]
 
 SPEC = {"_": __doc__.strip().split("\n")[0] + " (자동 생성: interiors_spec.py — 이 파일을 고치지 말고 스크립트를 고칠 것)",
         "buildings": B, "underground": U, "walk": WALK, "quixel": Q,
