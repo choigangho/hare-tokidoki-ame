@@ -61,3 +61,17 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 | wall_rub(고리) | 어디서나: 어깨 높이 좌우 0.31 m 안에 벽 + 걷는 중이면 옷 쓸림이 그 벽 자리에서(속도 따라 볼륨·음높이) |
 
 흐느낌(`shiori_sob_shelter`)엔 여전히 울림·바탕을 더하지 않음. 불이 안 켜지는 흐름이면 웅 소리도 안 남 → 흐느낌 뒤 정적이 그대로 삶.
+
+## 방공호 단편 영화(주인공·심리 소리, 조립은 「방공호 단편 영화 만들기」 스레드)
+
+| 이름 | 무엇 |
+|---|---|
+| beds/film_drone_low · film_drone_hollow · film_drone_rumble | 낮은 진동 고리(30·28·28초). `set_bed("film_drone_low", 0~1, 초)` 로 서서히 |
+| film_riser_0(13초) · _1(7.7초) | 크레센도. 끝이 정점에서 4 ms 만에 끊김 → 대사 순간에 맞춰 끝나게 시작 시각을 당겨 놓을 것 |
+| film_boom_0~3 | 영화식 낮은 쿵(트레일러 붐·깊은 쿵·서브 드롭) |
+| film_stinger_breath | 숨소리 모양 공포 스팅어(6초) |
+| heart_beat · beds/heart_loop(70 bpm) · heart_rise(15초 60→124 bpm) | 심장 |
+| beds/breath_calm · breath_shaky · breath_gasp_0~1 | 주인공 숨(차분 고리·떨림·헉). **임시** — 세키네 목소리와 맞추려면 목소리 스레드에서 녹음 권장 |
+| torch_rattle | 손전등 쥔 손 떨림(작은 부품 달그락 고리, 떨림 세기에 볼륨을 묶을 것) |
+| bunker_door_creak_0~2 | 철문 길게 삐걱(3.1·3.4·1.8초) |
+| cloth_move_0~3 | 주인공 옷 스침 |
