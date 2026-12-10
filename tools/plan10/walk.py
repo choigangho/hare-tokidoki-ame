@@ -38,7 +38,7 @@ def read_glb(p):
     return out
 
 
-def sample_tris(T, spacing):
+def sample_tris(T, spacing, edge=None):
     """삼각형마다 넓이에 맞춰 점 뿌리기(꼭짓점·가운데 포함)."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
@@ -47,7 +47,15 @@ def sample_tris(T, spacing):
     r1 = np.random.default_rng(1).random(len(idx)); r2 = np.random.default_rng(2).random(len(idx))
     s = np.sqrt(r1); u = 1 - s; v = s * (1 - r2); w = s * r2
     pts = a[idx] * u[:, None] + b[idx] * v[:, None] + c[idx] * w[:, None]
-    return np.concatenate([pts, a, b, c, (a + b + c) / 3]), np.concatenate([idx, np.arange(len(T)), np.arange(len(T)), np.arange(len(T)), np.arange(len(T))])
+    P_ = [pts, a, b, c, (a + b + c) / 3]; I_ = [idx] + [np.arange(len(T))] * 4
+    if edge:                                  # 가는 삼각형(바닥 판 띠 0.25 m × 9 m 등)은 넓이로 뿌린 점이 성겨 구멍처럼 보임 → 변을 따라 edge m 마다
+        for p0, p1 in ((a, b), (b, c), (c, a)):
+            L = np.linalg.norm(p1 - p0, axis=1); n_ = np.clip((L / edge).astype(int), 0, 400)
+            k = np.repeat(np.arange(len(T)), n_)
+            if not len(k): continue
+            t = (np.concatenate([np.arange(1, m + 1) for m in n_]) / np.repeat(n_ + 1, n_))[:, None]
+            P_.append(p0[k] + (p1[k] - p0[k]) * t); I_.append(k)
+    return np.concatenate(P_), np.concatenate(I_)
 
 
 class Bins:
@@ -105,7 +113,7 @@ def load(mdir, D):
         return near[ic, jc] | near[i0, j0] | near[i1, j1] | near[i0, j1] | near[i1, j0] | ((i1 - i0) > 10) | ((j1 - j0) > 10)
     k = keep_near(floor_T); floor_T, floor_m = floor_T[k], floor_m[k]
     k = keep_near(solid_T); solid_T, solid_m = solid_T[k], solid_m[k]
-    fp, fi = sample_tris(floor_T, 0.12); sp, si = sample_tris(solid_T, 0.08)
+    fp, fi = sample_tris(floor_T, 0.12, edge=0.1); sp, si = sample_tris(solid_T, 0.08)
     FB = Bins(fp, x0, y0, nx, ny, fi); SB = Bins(sp, x0, y0, nx, ny, si)
     lad = np.char.find(solid_m.astype(str), ":X_ladder") >= 0     # X_ladder·X_ladder~v(마감 사다리)
     LB = Bins(sp[np.isin(si, np.where(lad)[0])], x0, y0, nx, ny)
