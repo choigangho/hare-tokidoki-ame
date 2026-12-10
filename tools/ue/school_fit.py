@@ -181,3 +181,33 @@ def hoken(lv, a, b, y0, y1):
     out.append(B(lv, a + 0.02, y0 + 0.3, a + 0.45, y0 + 1.5, 0.0, 1.8, "I_shelf", "약장"))
     out.append(B(lv, a + 0.02, y0 + 2.0, a + 0.5, y0 + 2.6, 0.72, 0.85, "I_porcelain", "세면대"))
     return out
+
+
+def staff_island(lv, x0, ym, n=4, face="y"):
+    """職員室 島型 책상: 2줄 × n 개(마주 봄), 책상 1.0 × 0.7, 의자는 바깥쪽. x0 = 섬 서쪽 끝, ym = 섬 가운데 y."""
+    out = []
+    for i in range(n):
+        x = x0 + i * 1.0
+        for s in (-1, 1):
+            y0 = ym + (0 if s > 0 else -0.7); y1 = y0 + 0.7
+            out.append(B(lv, x + 0.01, y0, x + 0.99, y1, 0.70, 0.73, "I_desk", "교사 책상" if i == 0 and s > 0 else None))
+            out.append(B(lv, x + 0.55, y0 + 0.05, x + 0.97, y1 - 0.05, 0.0, 0.68, "I_metal"))                 # 서랍 칸
+            out.append(B(lv, x + 0.03, y0 + 0.05, x + 0.06, y1 - 0.05, 0.0, 0.70, "I_metal"))
+            cy = ym + s * 0.95
+            out.append(B(lv, x + 0.3, cy - 0.22, x + 0.7, cy + 0.22, 0.42, 0.47, "I_chair"))
+            out.append(B(lv, x + 0.3, cy + s * 0.22 - 0.02, x + 0.7, cy + s * 0.22 + 0.02, 0.47, 0.95, "I_chair"))
+            out.append(B(lv, x + 0.47, cy - 0.04, x + 0.53, cy + 0.04, 0.0, 0.42, "I_metal"))
+        out.append(B(lv, x + 0.05, ym - 0.02, x + 0.95, ym + 0.02, 0.73, 1.05, "I_cork"))                 # 섬 가운데 칸막이
+    return out
+
+
+def steel_lockers(lv, x0, x1, y0, y1, n, h=1.8, mat="I_locker"):
+    """회색 철 사물함(운동부·교직원 탈의): 긴 쪽 따라 n 칸, 문 줄."""
+    out = [B(lv, x0, y0, x1, y1, 0.0, h, mat, "철 사물함")]
+    along_x = (x1 - x0) > (y1 - y0)
+    for i in range(1, n):
+        if along_x:
+            x = x0 + (x1 - x0) * i / n; out.append(B(lv, x - 0.006, y0 - 0.006, x + 0.006, y1 + 0.006, 0.05, h - 0.03, "I_metal"))
+        else:
+            y = y0 + (y1 - y0) * i / n; out.append(B(lv, x0 - 0.006, y - 0.006, x1 + 0.006, y + 0.006, 0.05, h - 0.03, "I_metal"))
+    return out
