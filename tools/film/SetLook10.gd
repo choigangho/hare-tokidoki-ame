@@ -65,6 +65,9 @@ func _ready() -> void:
 		["09_from_window", (m["window"] as Vector3) + Vector3(-0.6, 1.0, -0.8), m["door"] + Vector3.UP * 1.0, true],
 		["10_boiler", set_.to_global(set_.M(193.5, 54.6, 1.6)), set_.to_global(set_.M(187.5, 59.5, 1.2)), true],
 		["11_cellar", set_.to_global(set_.M(190.5, 58.0, 1.6)), (m["cellar"] as Vector3) + Vector3.UP * 0.9, true],
+		["13_header", set_.to_global(set_.M(189.6, 55.0, 1.6)), set_.to_global(set_.M(186.4, 57.6, 1.6)), true],
+		["14_pumps", set_.to_global(set_.M(190.3, 56.2, 1.5)), set_.to_global(set_.M(187.6, 59.2, 0.5)), true],
+		["15_corner_up", set_.to_global(set_.M(196.6, 61.2, 1.9)), set_.to_global(set_.M(194.8, 62.7, 2.9)), true],
 		["12_east", set_.to_global(set_.M(196.0, 55.0, 1.6)), set_.to_global(set_.M(203.5, 59.0, 1.0)), true],
 	]
 	for s: Array in shots:

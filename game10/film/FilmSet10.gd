@@ -63,6 +63,8 @@ func _ready() -> void:
 	_corner()
 	_wet()
 	_signs()
+	_plant()
+	_worn()
 	_commit()
 	_set_markers()
 
@@ -693,8 +695,10 @@ func _wet() -> void:
 	_puddle(200.6, 60.75, 0.4, 0.22)
 	_puddle(195.3, 55.9, 0.32, 0.25)
 	_puddle(193.2, 56.0, 0.45, 0.3)
-	_mbox("frame", 190.65, 57.2, 191.05, 57.6, 0.0, 0.004)
-	_flat("black", 190.67, 57.22, 191.03, 57.58, 0.002, true)
+	_mbox("frame", 190.4, 56.2, 190.8, 56.6, 0.0, 0.004)
+	_flat("black", 190.42, 56.22, 190.78, 56.58, 0.002, true)
+	for i in 4:
+		_mbox("frame", 190.42 + i * 0.09 + 0.03, 56.22, 190.42 + i * 0.09 + 0.05, 56.58, 0.0, 0.005)
 	# 바닥 페인트 선(옛 보일러실 통행선, 노란색 바램)
 	var yl := _plain(Color(0.45, 0.38, 0.12), 0.9)
 	_mats["yellow"] = yl
@@ -761,6 +765,302 @@ func _sign_text(text: String, at: Vector3, nrm: Vector3, col: Color, px: float) 
 	add_child(lb)
 
 
+# ------------------------------------------------------------------ 배관(보일러 둘레)
+## 꺾인 관: 지도 점들 [x, y, h], 꺾이는 곳 이음(굵은 토막), every m 마다 플랜지
+func _run(key: String, pts: Array, r: float, every := 0.0) -> void:
+	for i in pts.size() - 1:
+		var a: Array = pts[i]
+		var b: Array = pts[i + 1]
+		var pa := M(float(a[0]), float(a[1]), float(a[2]))
+		var pb := M(float(b[0]), float(b[1]), float(b[2]))
+		_cyl(key, pa, pb, r, 10, false)
+		if every > 0.0:
+			var L := pa.distance_to(pb)
+			var dd := (pb - pa) / L
+			var t := every * 0.5
+			while t < L - 0.1:
+				_cyl("frame", pa + dd * (t - 0.012), pa + dd * (t + 0.012), r * 1.6, 12)
+				t += every
+	for i in range(1, pts.size() - 1):
+		var c: Array = pts[i]
+		var pc := M(float(c[0]), float(c[1]), float(c[2]))
+		_cube(key, Transform3D(Basis(), pc), Vector3.ONE * r * 2.3)
+
+
+## 바퀴 밸브(관 위 지도 점, 손잡이 방향 = 로컬 축 ax)
+func _valve(x: float, y: float, h: float, r: float, ax: Vector3, wheel := "red") -> void:
+	var c := M(x, y, h)
+	_cube("frame", Transform3D(Basis(), c), Vector3.ONE * r * 3.0)
+	_cyl("frame", c, c + ax * (r * 1.5 + 0.12), 0.012, 6)
+	_cyl(wheel, c + ax * (r * 1.5 + 0.12), c + ax * (r * 1.5 + 0.14), 0.09, 14)
+
+
+func _gauge(at: Vector3, nrm: Vector3) -> void:
+	_cyl("frame", at, at + nrm * 0.03, 0.06, 14)
+	_cyl("white", at + nrm * 0.03, at + nrm * 0.032, 0.052, 14)
+	_cube("cloth", Transform3D(Basis.looking_at(-nrm, Vector3.UP) * Basis(Vector3.BACK, 0.6), at + nrm * 0.034), Vector3(0.004, 0.04, 0.002))
+
+
+func _plant() -> void:
+	var up := Vector3.UP
+	var e := _dirx().normalized()
+	var n := _diry().normalized()
+	# 증기 헤더(서쪽 벽, 받침쇠 위 가로 원통) + 갈래 셋(밸브 달고 천장으로)
+	var hx := 186.5
+	_cyl("lag", M(hx, 55.7, 1.65), M(hx, 57.7, 1.65), 0.13, 16)
+	_cyl("frame", M(hx, 55.7, 1.65), M(hx, 55.66, 1.65), 0.15, 16)
+	_cyl("frame", M(hx, 57.7, 1.65), M(hx, 57.74, 1.65), 0.15, 16)
+	for y: float in [55.95, 57.45]:
+		_mbox("frame", X0, y - 0.03, hx + 0.02, y + 0.03, 1.48, 1.52)
+	for y: float in [56.1, 56.7, 57.3]:
+		_run("pipe", [[hx, y, 1.78], [hx, y, H]], 0.045, 0.6)
+		_valve(hx, y, 2.15, 0.045, e)
+	_gauge(M(hx, 56.4, 1.85), e)
+	_cyl("frame", M(hx, 56.4, 1.78), M(hx, 56.4, 1.85), 0.008, 6)
+	_gauge(M(hx + 0.05, 57.0, 1.9), e)
+	# 보일러 위 증기 나감 → 헤더
+	_run("lag", [[188.0, 60.0, 2.2], [188.0, 60.0, 2.5], [hx, 60.0, 2.5], [hx, 57.7, 2.5], [hx, 57.7, 1.78]], 0.08)
+	_valve(188.0, 60.0, 2.38, 0.06, n)
+	# 급수 탱크(북서 구석, 다리 위) → 펌프 둘 → 보일러 아래
+	_mbox("boiler", 186.2, 61.75, 187.0, 62.7, 0.55, 1.55, true)
+	for p: Vector2 in [Vector2(186.25, 61.8), Vector2(186.95, 61.8), Vector2(186.25, 62.65), Vector2(186.95, 62.65)]:
+		_mbox("frame", p.x - 0.025, p.y - 0.025, p.x + 0.025, p.y + 0.025, 0.0, 0.55)
+	_mbox("frame", 186.2, 61.73, 187.0, 61.75, 0.6, 1.5)
+	_cyl("cloth", M(186.6, 61.74, 0.7), M(186.6, 61.74, 1.45), 0.012, 6)        # 수위계 유리관(때 묻음)
+	_run("pipe", [[186.6, 61.75, 0.6], [186.6, 61.6, 0.2], [186.6, 57.75, 0.2], [187.6, 57.75, 0.2]], 0.04, 0.9)
+	for y: float in [57.4, 58.1]:
+		_run("pipe", [[187.6, 57.75, 0.2], [187.6, y, 0.2], [187.6, y, 0.35], [187.75, y, 0.35]], 0.035)
+		_run("pipe", [[188.5, y, 0.35], [188.75, y, 0.35], [188.75, y, 0.75], [188.75, 59.25, 0.75]], 0.035)
+		_valve(188.75, y, 0.58, 0.035, -e, "red")
+	_valve(186.6, 59.5, 0.2, 0.04, up)
+	# 기름관(가는 구리, 탱크 → 서쪽 벽 따라 → 버너)
+	_run("rust", [[186.85, 55.27, 0.55], [186.3, 55.27, 0.55], [186.3, 59.8, 0.55], [186.3, 59.8, 0.95], [186.75, 59.8, 0.95]], 0.012)
+	_valve(186.3, 57.9, 0.55, 0.012, e, "frame")
+	# 분출관(보일러 밑 → 배수구) + 밸브
+	_run("pipe", [[189.9, 60.0, 0.37], [189.9, 60.0, 0.15], [190.6, 60.0, 0.15], [190.6, 56.45, 0.15], [190.6, 56.45, 0.05]], 0.03)
+	_valve(190.2, 60.0, 0.15, 0.03, up)
+	# 공기빼기·팽창관(보일러 위 → 천장)
+	_run("pipe", [[189.0, 60.0, 2.05], [189.0, 60.0, H]], 0.03)
+	# 케이블 받침(ケーブルラック, 남쪽 벽 따라 천장 밑) + 굵은 전선 셋
+	var ry := Y0 + 0.35
+	_mbox("frame", 188.6, ry - 0.2, X1, ry - 0.18, 2.85, 2.9)
+	_mbox("frame", 188.6, ry + 0.18, X1, ry + 0.2, 2.85, 2.9)
+	var x := 188.8
+	while x < X1:
+		_mbox("frame", x - 0.015, ry - 0.2, x + 0.015, ry + 0.2, 2.85, 2.87)
+		if absf(x - 190.4) > 0.3 and absf(x - 195.2) > 0.3 and absf(x - 199.6) > 0.3 and int(x * 10) % 2 == 0:
+			_cyl("frame", M(x, ry - 0.19, 2.9), M(x, ry - 0.19, H), 0.006, 4, false)
+		x += 0.3
+	for k in 3:
+		_cyl("cloth", M(188.6, ry - 0.1 + k * 0.09, 2.9), M(X1, ry - 0.1 + k * 0.09, 2.9), 0.018, 6, false)
+	_run("cloth", [[188.62, ry, 2.9], [188.62, ry, 1.9], [188.62, Y0 + 0.42, 1.9]], 0.02)          # 제어반으로 내려감
+	# 동쪽으로 가는 물관(녹색 칠, 보온 관 아래)
+	_run("pipe", [[187.5, 56.6, 2.95], [X1, 56.6, 2.95]], 0.035, 3.0)
+	_run("pipe", [[187.5, 56.6, 2.95], [187.5, 58.3, 2.95], [187.5, 58.3, 2.0]], 0.035)
+
+
+# ------------------------------------------------------------------ 낡음(얼룩·물때·벗겨진 칠·거미줄·쓰레기)
+func _img_tex(kind: String, sd: int) -> ImageTexture:
+	var nz := FastNoiseLite.new()
+	nz.seed = sd; nz.frequency = 0.045; nz.fractal_octaves = 4
+	var sz := 128
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for py in sz:
+		for px in sz:
+			var u := (px + 0.5) / sz
+			var v := (py + 0.5) / sz
+			var nv := nz.get_noise_2d(px, py) * 0.5 + 0.5
+			var a := 0.0
+			var c := Color(0.07, 0.06, 0.045)
+			if kind == "blot":
+				var r := Vector2(u - 0.5, v - 0.5).length() * 2.0
+				a = clampf((nv * 1.35 - r * 0.95) * 2.2, 0.0, 1.0) * 0.55
+			elif kind == "streak":           # 위(v=0)에서 흘러내림
+				var w := 0.12 + 0.1 * nz.get_noise_1d(py * 0.6 + 40.0)
+				var dx := (u - 0.5 - 0.06 * nz.get_noise_1d(py * 0.3)) / maxf(w, 0.03)
+				a = exp(-dx * dx) * pow(1.0 - v, 0.6) * (0.55 + 0.45 * nv) * 0.6
+			elif kind == "efflo":
+				var w2 := 0.18 + 0.1 * nz.get_noise_1d(py * 0.5)
+				var dx2 := (u - 0.5) / w2
+				a = exp(-dx2 * dx2) * pow(1.0 - v, 1.4) * nv * 0.55
+				c = Color(0.86, 0.85, 0.8)
+			elif kind == "rust":
+				var dx3 := (u - 0.5) / (0.1 + 0.05 * nz.get_noise_1d(py * 0.5))
+				a = exp(-dx3 * dx3) * pow(1.0 - v, 1.2) * 0.65
+				c = Color(0.3, 0.13, 0.04)
+			elif kind == "peel":             # 벗겨진 칠 사이로 맨 콘크리트(가장자리 어둡게)
+				var r2 := Vector2(u - 0.5, v - 0.5).length() * 2.0
+				var f := nv * 1.4 - r2
+				if f > 0.42: a = 1.0; c = Color(0.56, 0.55, 0.51)
+				elif f > 0.36: a = 0.8; c = Color(0.2, 0.22, 0.2)
+			elif kind == "web":              # 구석(0,0)에서 퍼지는 거미줄
+				var r3 := Vector2(u, v).length()
+				var th := atan2(v, u) / (PI * 0.5)
+				var sp := absf(fposmod(th * 7.0 + 0.15 * nz.get_noise_1d(r3 * 50.0), 1.0) - 0.5)
+				var line := 1.0 - smoothstep(0.0, 0.05 / maxf(r3, 0.05), 0.5 - sp)
+				var rr := absf(fposmod(r3 * 9.0 + 0.25 * sin(th * 44.0), 1.0) - 0.5)
+				var ring := 1.0 - smoothstep(0.0, 0.06, 0.5 - rr)
+				a = maxf(line, ring * 0.7) * clampf(1.15 - r3 * 1.2, 0.0, 1.0) * (0.55 + 0.45 * nv)
+				c = Color(0.8, 0.79, 0.75)
+			img.set_pixel(px, py, Color(c.r, c.g, c.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _decal_mat(kind: String, sd: int, rough := 0.9) -> String:
+	var key := "d_%s_%d" % [kind, sd]
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _img_tex(kind, sd)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = rough
+		if kind == "web":
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	return key
+
+
+## 무늬 판(로컬 가운데 c, 반 크기 벡터 u·v, 앞 n). uv 0..1, v=0 이 c+v 쪽(위)
+func _patch(key: String, c: Vector3, u: Vector3, v: Vector3, n: Vector3) -> void:
+	var p := [c - u + v, c + u + v, c + u - v, c - u - v]
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	var ord := [0, 1, 2, 0, 2, 3]
+	if (p[1] - p[0]).cross(p[2] - p[0]).dot(n) > 0.0: ord = [0, 2, 1, 0, 3, 2]
+	var st := _s(key)
+	for i: int in ord:
+		st.set_normal(n); st.set_uv(uv[i]); st.add_vertex(p[i])
+
+
+## 벽 얼룩: 벽 = "S"(남)·"N"(북)·"W"(서)·"E"(동)·"SW"(계단실 동쪽 면), 가로 자리 s(지도 x 또는 y), 높이 h0..h1, 폭 w
+func _wall_mark(kind: String, wall: String, s: float, h0: float, h1: float, w: float, off := 0.008) -> void:
+	var key := _decal_mat(kind, _rng.randi_range(1, 3))
+	var c: Vector3
+	var n: Vector3
+	var along: Vector3
+	match wall:
+		"S": c = M(s, Y0 + off, (h0 + h1) * 0.5); n = _diry().normalized(); along = _dirx().normalized()
+		"N": c = M(s, Y1 - off, (h0 + h1) * 0.5); n = -_diry().normalized(); along = _dirx().normalized()
+		"W": c = M(X0 + off, s, (h0 + h1) * 0.5); n = _dirx().normalized(); along = _diry().normalized()
+		"E": c = M(X1 - off, s, (h0 + h1) * 0.5); n = -_dirx().normalized(); along = _diry().normalized()
+		_: c = M(SX1 + off, s, (h0 + h1) * 0.5); n = _dirx().normalized(); along = _diry().normalized()
+	_patch(key, c, along * w * 0.5, Vector3.UP * (h1 - h0) * 0.5, n)
+
+
+func _floor_mark(kind: String, x: float, y: float, rx: float, ry: float) -> void:
+	var key := _decal_mat(kind, _rng.randi_range(1, 3))
+	var rot := _rng.randf_range(0.0, TAU)
+	var u := (_dirx().normalized() * cos(rot) + _diry().normalized() * sin(rot)) * rx
+	var v := (_diry().normalized() * cos(rot) - _dirx().normalized() * sin(rot)) * ry
+	_patch(key, M(x, y, 0.004), u, v, Vector3.UP)
+
+
+func _ceil_mark(x: float, y: float, r: float) -> void:
+	var key := _decal_mat("blot", _rng.randi_range(1, 3))
+	_patch(key, M(x, y, H - 0.006), _dirx().normalized() * r, _diry().normalized() * r * 0.8, Vector3.DOWN)
+
+
+## 구석 거미줄: 구석 점(지도 x, y, h)에서 세 모서리 방향 d1·d2·d3(로컬 단위)의 점을 잇는 비스듬한 세모. 실은 d3 꼭짓점에서 퍼짐
+func _web(x: float, y: float, h: float, d1: Vector3, d2: Vector3, d3: Vector3, sz: float) -> void:
+	var key := _decal_mat("web", _rng.randi_range(1, 2), 1.0)
+	var o := M(x, y, h)
+	var p := [o + d3 * sz * _rng.randf_range(0.6, 1.0), o + d1 * sz, o + d2 * sz * _rng.randf_range(0.7, 1.1)]
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)]
+	var n: Vector3 = ((p[1] as Vector3) - (p[0] as Vector3)).cross((p[2] as Vector3) - (p[0] as Vector3)).normalized()
+	var st := _s(key)
+	for i: int in [0, 1, 2]:
+		st.set_normal(n); st.set_uv(uv[i]); st.add_vertex(p[i])
+
+
+func _worn() -> void:
+	var E := _dirx().normalized()
+	var Nn := _diry().normalized()
+	var D := Vector3.DOWN
+	# 천장에서 흘러내린 물때(남쪽 옹벽 쪽이 젖음 — 땅에 묻힌 벽)
+	for i in 14:
+		var x := _rng.randf_range(X0 + 0.4, X1 - 0.4)
+		_wall_mark("streak", "S", x, _rng.randf_range(0.3, 1.6), H - 0.02, _rng.randf_range(0.25, 0.9))
+	for i in 5:
+		_wall_mark("efflo", "S", _rng.randf_range(X0 + 0.5, X1 - 0.5), _rng.randf_range(1.2, 2.0), H - 0.6, _rng.randf_range(0.3, 0.7), 0.01)
+	for i in 4:
+		_wall_mark("streak", "W", _rng.randf_range(Y0 + 0.4, Y1 - 0.4), _rng.randf_range(0.4, 1.4), H - 0.02, _rng.randf_range(0.3, 0.8))
+		_wall_mark("streak", "E", _rng.randf_range(Y0 + 0.4, 58.3), _rng.randf_range(0.4, 1.4), H - 0.02, _rng.randf_range(0.3, 0.8))
+	# 띠창 위 물때(창틀 녹물 포함)
+	for w: Array in WIN:
+		_wall_mark("rust", "N", float(w[0]) + 0.08, WIN_H0 - 0.55, WIN_H0 - 0.02, 0.12, 0.009)
+		_wall_mark("streak", "N", (float(w[0]) + float(w[1])) * 0.5, WIN_H1 + 0.02, H - 0.02, 0.5, 0.009)
+	# 벽 아래쪽 때·손때(스위치·문 둘레는 손때로 거뭇)
+	for wall: String in ["S", "W", "E"]:
+		for i in 6:
+			var s := _rng.randf_range(X0 + 0.5, X1 - 0.5) if wall == "S" else _rng.randf_range(Y0 + 0.5, Y1 - 0.5)
+			_wall_mark("blot", wall, s, 0.0, _rng.randf_range(0.4, 0.9), _rng.randf_range(0.5, 1.4), 0.01)
+	_wall_mark("blot", "SW", DOOR.y - 0.75, 1.05, 1.45, 0.35, 0.012)
+	_wall_mark("blot", "SW", DOOR.y - 0.55, 0.85, 1.25, 0.3, 0.012)
+	_wall_mark("blot", "SW", DOOR.y + 0.8, 1.2, 1.7, 0.3, 0.012)
+	# 허리벽 칠 벗겨짐(맨 콘크리트가 드러남)
+	for i in 12:
+		var wall: String = ["S", "W", "E", "N", "SW"][i % 5]
+		var s := 0.0
+		if wall == "S" or wall == "N": s = _rng.randf_range(X0 + 0.3, X1 - 0.3)
+		elif wall == "SW": s = _rng.randf_range(SY0 + 0.3, DOOR.y - 0.6) if i % 2 == 0 else _rng.randf_range(DOOR.y + 1.0, Y1 - 0.8)
+		else: s = _rng.randf_range(Y0 + 0.3, Y1 - 0.3)
+		if wall == "N":
+			var bad := false
+			for w: Array in WIN:
+				if s > float(w[0]) - 0.3 and s < float(w[1]) + 0.3: bad = true
+			if bad or (s > float(CELLAR[0]) - 0.3 and s < float(CELLAR[1]) + 0.3) or (s > SX0 and s < SX1): continue
+		var hh := _rng.randf_range(0.15, 1.0)
+		var sz := _rng.randf_range(0.12, 0.35)
+		_wall_mark("peel", wall, s, hh, minf(hh + sz, 1.19), sz * 1.3, 0.006)
+	# 천장 얼룩(관 둘레·보 옆)
+	for i in 10:
+		_ceil_mark(_rng.randf_range(X0 + 0.5, X1 - 0.5), _rng.randf_range(Y0 + 0.4, Y1 - 0.4), _rng.randf_range(0.4, 1.1))
+	# 바닥: 벽 밑 먼지·물 마른 자국·기름 얼룩(보일러 둘레)
+	for i in 22:
+		var x := _rng.randf_range(X0 + 0.3, X1 - 0.3)
+		var y := _rng.randf_range(Y0 + 0.3, Y1 - 0.3)
+		if x > SX0 - 0.1 and x < SX1 + 0.1 and y > SY0 - 0.1: continue
+		_floor_mark("blot", x, y, _rng.randf_range(0.5, 1.4), _rng.randf_range(0.4, 1.0))
+	for p: Vector2 in [Vector2(187.0, 58.4), Vector2(188.3, 57.75), Vector2(186.9, 55.9), Vector2(189.6, 61.6)]:
+		_floor_mark("blot", p.x, p.y, 0.6, 0.45)
+		_floor_mark("blot", p.x + 0.2, p.y - 0.1, 0.35, 0.3)
+	# 거미줄: 방 네 구석(천장·바닥), 보와 벽이 만나는 곳, 시오리 구석 위, 굴 입구 위
+	var U := Vector3.UP
+	var C := [[X0 + 0.01, Y0 + 0.01, E, Nn], [X1 - 0.01, Y0 + 0.01, -E, Nn], [X0 + 0.01, Y1 - 0.01, E, -Nn], [X1 - 0.01, Y1 - 0.01, -E, -Nn],
+			[SX1 + 0.01, Y1 - 0.01, E, -Nn]]
+	for c: Array in C:
+		_web(float(c[0]), float(c[1]), H - 0.01, (c[2] as Vector3), (c[3] as Vector3), D, 0.6)
+		_web(float(c[0]), float(c[1]), 0.01, (c[2] as Vector3), (c[3] as Vector3), U, 0.28)
+	for x: float in [190.4, 195.2, 199.6]:
+		_web(x + 0.21, Y0 + 0.01, H - 0.01, E, Nn, D, 0.4)
+		_web(x - 0.21, Y0 + 0.01, H - 0.01, -E, Nn, D, 0.35)
+		if x > SX1:
+			_web(x + 0.21, Y1 - 0.01, H - 0.01, E, -Nn, D, 0.4)
+	_web(float(CELLAR[0]) + 0.01, Y1 + 0.02, float(CELLAR[2]) - 0.01, E, Nn, D, 0.3)
+	_web(float(CELLAR[1]) - 0.01, Y1 + 0.02, float(CELLAR[2]) - 0.01, -E, Nn, D, 0.3)
+	_web(SX1 + 0.01, SY0 + 0.01, H - 0.01, E, Nn, D, 0.4)
+	# 깨진 유리 조각·낙엽(SD_window 밑), 흩어진 종이, 납작해진 상자
+	for i in 9:
+		var gx := _rng.randf_range(200.0, 201.5)
+		var gy := _rng.randf_range(61.0, 62.5)
+		var t := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)), M(gx, gy, 0.004))
+		_cube("glass", t, Vector3(_rng.randf_range(0.03, 0.09), 0.004, _rng.randf_range(0.02, 0.07)))
+	var leaf := _plain(Color(0.3, 0.2, 0.1), 0.95)
+	_mats["leaf"] = leaf
+	for i in 26:
+		var lx := 200.7 + _rng.randf_range(-1.0, 1.0) * _rng.randf()
+		var ly := 62.4 - absf(_rng.randfn(0.0, 0.7))
+		var t2 := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.3, 0.3)), M(lx, ly, 0.006 + _rng.randf() * 0.01))
+		_cube("leaf", t2, Vector3(0.05, 0.003, 0.08))
+	for p: Vector3 in [Vector3(199.3, 57.0, 0.0), Vector3(196.9, 57.6, 0.0), Vector3(192.0, 55.2, 0.0), Vector3(202.6, 59.6, 0.0)]:
+		var t3 := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.08, 0.08)), M(p.x, p.y, 0.004))
+		_cube("white", t3, Vector3(0.21, 0.002, 0.297))
+	_cube("card", Transform3D(Basis(Vector3.UP, 0.4), M(202.4, 59.2, 0.006)), Vector3(0.9, 0.008, 0.6))
+	# 부서진 형광등 기구에서 늘어진 전선
+	_run("cloth", [[192.8 + 0.5, 55.4, H - 0.09], [192.8 + 0.55, 55.45, H - 0.45], [192.8 + 0.5, 55.42, H - 0.6]], 0.006)
+	# 쇠·관 녹 흘러내림(행거 밑 천장·관 밑 벽)
+	for x: float in [189.5, 191.9, 194.3, 196.7, 199.1, 201.5]:
+		_wall_mark("rust", "S", x, 0.0, 0.25, 0.08, 0.01)
+
+
 # ------------------------------------------------------------------ 마무리
 func _commit() -> void:
 	for key: String in _st:
@@ -769,7 +1069,7 @@ func _commit() -> void:
 		mi.name = "set_" + key
 		mi.mesh = st.commit()
 		mi.material_override = _mats.get(key, _plain(Color.MAGENTA))
-		if key in ["slit", "glass", "damp", "stain", "puddle", "yellow"]:
+		if key in ["slit", "glass", "damp", "stain", "puddle", "yellow"] or key.begins_with("d_"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif key in ["wall", "ceil", "floor", "koshi"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
