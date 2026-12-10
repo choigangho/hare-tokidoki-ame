@@ -124,7 +124,9 @@ func _take_over() -> void:
 	set_.position = SET_AT            # _ready 에서 표식을 전역으로 적으므로 먼저 자리부터
 	add_child(set_)
 	_markers()
-	for k: String in set_.markers: mk[k] = set_.markers[k]          # 안쪽 표식은 세트 것
+	for k: String in set_.markers:          # 안쪽 표식은 세트 것(문은 바깥 = 마을 쪽 표식을 그대로 씀)
+		if k in ["door", "door_out"]: mk["set_" + k] = set_.markers[k]
+		else: mk[k] = set_.markers[k]
 	_build_props()
 
 
@@ -658,7 +660,13 @@ func _has_fx(n: String) -> bool:
 func _fluo_on() -> void:
 	for e in [[0.3, 0.5], [0.08, 0.0], [0.1, 0.8], [0.06, 0.1], [0.25, 0.9]]:
 		await _wait(float(e[0]))
-		fluo.light_energy = float(e[1]) * float(cfg.get("fluo_energy", 1.4))
+		_fluo_set(float(e[1]))
+
+
+## 형광등 세기(0~1): 빛 + 세트의 관 발광
+func _fluo_set(e: float) -> void:
+	fluo.light_energy = e * float(cfg.get("fluo_energy", 1.4))
+	if set_ and set_.has_method("set_fluo"): set_.call("set_fluo", e)
 
 
 func _part_sob() -> void:
@@ -670,7 +678,7 @@ func _part_sob() -> void:
 		var fd := U.flat(face0 - player.global_position)
 		player.yaw = atan2(-fd.x, -fd.z)
 		look_yaw = player.yaw
-		fluo.light_energy = 0.9 * float(cfg.get("fluo_energy", 1.4))
+		_fluo_set(0.9)
 		if sound:
 			sound.light_switch(mk["switch"] as Vector3, true)
 			sound.set_bed(_press(), 1.0, 0.5)
