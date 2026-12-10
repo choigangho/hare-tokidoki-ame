@@ -599,7 +599,19 @@ def _span(inner, w):
 def walkway(bm, e):
     """pts(3D) 따라: roof = 지붕 높이(바닥에서), sides = glass(허리벽 1.0 + 유리 + 기둥) / fence(철망 난간) / posts(기둥만), floor = 바닥 판 그림."""
     pts = np.asarray(e["pts"], float); w = e.get("w", 2.4); h = e.get("roof", 2.6)
+    # 옆선(기둥·난간·허리벽)은 꺾이는 곳에서 맞물리게(miter) — 토막마다 따로 그으면 안쪽 난간이 다음 토막 길을 가로지름
+    NV = []
     for a, b in zip(pts, pts[1:]):
+        d = b[:2] - a[:2]; L = float(np.linalg.norm(d)) or 1.0; NV.append(np.array([-d[1], d[0]]) / L)
+    MIT = []
+    for k in range(len(pts)):
+        if k == 0: m_ = NV[0]
+        elif k == len(pts) - 1: m_ = NV[-1]
+        else:
+            s_ = NV[k - 1] + NV[k]; s_ = s_ / (np.linalg.norm(s_) or 1.0); m_ = s_ / max(0.5, float(s_ @ NV[k]))
+        MIT.append(m_)
+    side = lambda k, sd: pts[k][:2] + MIT[k] * sd * (w / 2 + 0.05)
+    for ki, (a, b) in enumerate(zip(pts, pts[1:])):
         d = b[:2] - a[:2]; L = float(np.linalg.norm(d))
         if L < 1e-3: continue
         t = d / L; nv = np.array([-t[1], t[0]])
@@ -612,14 +624,14 @@ def walkway(bm, e):
         if e.get("sides") in ("glass", "posts") or e.get("roof_on", True):
             for sd in (1, -1):                                       # 기둥(2.4 m 마다)
                 for f in np.arange(0, 1.0001, min(1.0, 2.4 / L)):
-                    c = a + (b - a) * f; cc = c[:2] + nv * sd * (w / 2 + 0.05)
+                    c = a + (b - a) * f; cc = side(ki, sd) + (side(ki + 1, sd) - side(ki, sd)) * f
                     if e.get("sides") != "fence": abox(bm, "B_frame", cc[0] - 0.06, cc[1] - 0.06, cc[0] + 0.06, cc[1] + 0.06, c[2], c[2] + h)
             if e.get("sides") != "fence":                             # 지붕 판(기운 판)
                 qa = a[:2] + nv * (w / 2 + 0.3); qb = b[:2] + nv * (w / 2 + 0.3); qc = b[:2] - nv * (w / 2 + 0.3); qd = a[:2] - nv * (w / 2 + 0.3)
                 quad_out(bm, "B_canopy", (*qa, zt0 + 0.15), (*qb, zt1 + 0.15), (*qc, zt1 + 0.15), (*qd, zt0 + 0.15), (0, 0, 1))
                 quad_out(bm, "I_ceil", (*qa, zt0), (*qb, zt1), (*qc, zt1), (*qd, zt0), (0, 0, -1))
         for sd in (1, -1):
-            pa = a[:2] + nv * sd * (w / 2 + 0.05); pb = b[:2] + nv * sd * (w / 2 + 0.05)
+            pa = side(ki, sd); pb = side(ki + 1, sd)
             if e.get("sides") == "glass":
                 n_ = max(1, int(L / 0.5))
                 for i in range(n_):

@@ -81,9 +81,11 @@ for c in Z.CN:
 for x in Z.XP:
     PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=x["w"], clear=x["clear"], pts=x["pts"], host=x["host"], how=x["how"],
                       spot=x["spot"], a=x["a"], b=x["b"]))
+import school_routes as SR     # 학교 길 = 복도·계단실·구름다리 따라 꺾인 실제 걷는 길(없으면 노드 직선)
 for a, b, k, n in Z.SCH_E:
-    PATHS.append(dict(id=f"SCH:{a}-{b}", src="SCH", kind="bridge" if k == "bridge" else "indoor", name=n, w=2.4, clear=2.6,
-                      pts=[Z.SCHOOL[a], Z.SCHOOL[b]], host="SCHOOL", how=None, spot=None))
+    sid = f"SCH:{a}-{b}"
+    PATHS.append(dict(id=sid, src="SCH", kind="bridge" if k == "bridge" else "indoor", name=n, w=SR.W.get(sid, 2.4), clear=2.6,
+                      pts=SR.ROUTES.get(sid, [Z.SCHOOL[a], Z.SCHOOL[b]]), host="SCHOOL", how=None, spot=None))
 UNDER = ("tunnel", "ustair")
 INNER = ("indoor", "through")
 

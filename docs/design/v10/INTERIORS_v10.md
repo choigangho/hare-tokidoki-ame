@@ -86,5 +86,5 @@ python3 tools/ue/draw_interiors.py                 # 층별 평면 단면 시트
   (창턱 6.35 = 뒤뜰 땅 6.0 + 한 걸음, 안쪽 창 밑 작업대 → 바닥 5.6 → 中央階段). 설계 `tools/plan10/zone.py` 에서 바깥 `SD_window` + 실내 `SD_window_in` 으로 나눔.
   표에 높이를 적은 문(`doors` 의 5번째 값)이 "넘어 들어가는 창"이 됨.
 - 학교 띠창이 문(다리 입구) 위를 가로지르던 것: 문 자리에서 띠창·창턱·굽도리·층 띠를 끊음(구름다리① 본관 입구).
-- 구름다리①의 설계 길은 学校 도식 점(美術室 안)에서 시작 → 실내 걷기 길 `SCH_walk_bridge1`(replaces)로 대신 검사.
+- (2026-12-10) 학교 `SCH:*` 길은 이제 world 자체가 복도·계단실·구름다리 따라 꺾인 길(`tools/plan10/school_routes.py`). 겉벽 문은 이 길이 지나는 자리에만 나고, 걷기 검사도 그대로 걸음(예전 `SCH_walk_toku`·`bridge1·2`(replaces) 는 뺌). 계단 자리·층 높이를 표에서 바꾸면 school_routes 도 같이.
 - 미리보기: `/mnt/project-files/interiors/interiors_preview.jpg`(실내 빛 없이 찍어 천장이 어두움).

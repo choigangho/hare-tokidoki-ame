@@ -16,6 +16,8 @@ R_WALK, R_NARROW = 0.30, 0.19   # 보통 반지름 30, 틈에서 옆걸음 19
 H_STAND, H_CROUCH = 1.78, 0.84  # 서기(그 아래면 자동 웅크림), 웅크린 높이
 FALL_OK = 1.0             # 이보다 높이 떨어지면 '낙차'(飛び降り 길은 2.5 m 까지 허용)
 FLOOR_NZ = math.cos(math.radians(50))   # WalkableFloorAngle 50
+import os as _os
+TRACE = _os.environ.get("WALK_TRACE")      # 길 id: 그 길 걸음마다 자리·높이 출력(디버그)
 
 
 def read_glb(p):
@@ -40,7 +42,7 @@ def sample_tris(T, spacing):
     """삼각형마다 넓이에 맞춰 점 뿌리기(꼭짓점·가운데 포함)."""
     a, b, c = T[:, 0], T[:, 1], T[:, 2]
     area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
-    n = np.clip((area / (spacing * spacing)).astype(int), 0, 4000) + 1
+    n = np.clip((area / (spacing * spacing)).astype(int), 0, 60000) + 1     # 큰 판(복도 바닥 한 장 90 m²)도 빈틈없이 — 4000 에서 잘리면 검사기가 바닥에 구멍을 봄
     idx = np.repeat(np.arange(len(T)), n)
     r1 = np.random.default_rng(1).random(len(idx)); r2 = np.random.default_rng(2).random(len(idx))
     s = np.sqrt(r1); u = 1 - s; v = s * (1 - r2); w = s * r2
@@ -149,13 +151,15 @@ def main(mdir, wj):
     pr = Probe(FB, SB, LB, sm)
     issues = []
     paths = list(D["paths"])
-    try:                                      # 실내(interior_geo): 학교 SCH 노드 직선(층을 수직으로 잇는 선) 대신 계단실을 지나는 실내 길
-        IO = json.load(open(f"{mdir}/interiors_out.json"))
+    try:                                      # 실내(interior_geo): 표에 적은 실내 길(방 안 동선)을 더 걸음
+        import os as _o
+        io_p = next(q for q in (f"{mdir}/interiors_out.json", f"{mdir}/../interiors_out.json") if _o.path.exists(q))   # game10/data/mesh 면 한 칸 위(sync 가 둠)
+        IO = json.load(open(io_p))
         rep = {p["replaces"] for p in IO["paths"] if p.get("replaces")}     # 실내 길이 대신하는 설계 길(학교 도식 점에서 시작하는 다리 등)
-        paths = [P for P in paths if not (P["src"] == "SCH" and P["kind"] == "indoor") and P["id"] not in rep]
+        paths = [P for P in paths if P["id"] not in rep]      # 학교 SCH 길은 2026-12-10 부터 복도·계단 따라 꺾인 진짜 길(school_routes.py) → 그대로 걸음
         have = {P["id"] for P in paths}
         paths += [dict(id=p["id"], kind="indoor", src="INT", w=p["w"], pts=p["pts"]) for p in IO["paths"] if p["id"] not in have]
-    except FileNotFoundError:
+    except (FileNotFoundError, StopIteration):
         pass
     for P in paths:
         q = np.asarray(P["pts"], float)
@@ -216,6 +220,7 @@ def main(mdir, wj):
                 best = (o, f, tag, x, y); break
             if best:
                 off, z, tag = best[0], best[1], best[2]
+                if TRACE and P["id"] == TRACE: print(f"  {i:4d} ({best[3]:.2f},{best[4]:.2f}) z {z:.2f} want {c[2]:.2f} {tag or ''}")
                 if tag: note(tag, {"mantle": "턱오르기", "ladder": "사다리", "crouch": "웅크려야", "narrow": "옆걸음"}[tag], c, z)
             else:
                 k, why, x, y = worst
