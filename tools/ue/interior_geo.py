@@ -331,7 +331,13 @@ def partition(m, a, b, z0, z1, doors, mat, mat2=None, t=PART):
 def stair_geo(m, pts, w, mat, floors_below, inside, mat_out="R_conc_stair", rail=False):
     """길 선 → 디딤판(한 단 16.5 cm 안팎, 밑은 아래층 판까지 채움) + 평평한 곳은 층참 판."""
     pts = np.asarray(pts, float); n_steps = 0
-    for p, q in zip(pts, pts[1:]):
+    flat = [abs(q[2] - p[2]) < 0.25 for p, q in zip(pts, pts[1:])]
+    lead = next((i for i, f in enumerate(flat) if not f), len(flat))             # 처음 기운 토막 앞 = 머리
+    tail = len(flat) - next((i for i, f in enumerate(reversed(flat)) if not f), len(flat))
+    mid_in = lambda i: 0 <= i < len(flat) and inside(((pts[i] + pts[i + 1]) / 2)[:2])
+    if not mid_in(lead): lead = 0                    # 머리 다음 계단이 바깥 계단이면 그 앞 판(층참)은 둠
+    if not mid_in(tail - 1): tail = len(flat)
+    for k, (p, q) in enumerate(zip(pts, pts[1:])):
         dz = q[2] - p[2]; Lh = float(np.hypot(*(q[:2] - p[:2])))
         if Lh < 1e-3: continue
         mid = (p + q) / 2
@@ -340,6 +346,7 @@ def stair_geo(m, pts, w, mat, floors_below, inside, mat_out="R_conc_stair", rail
             zz = max(p[2], q[2])
             fb = floors_below(mid[:2], zz)
             if fb is not None and abs(fb - zz) < 0.06: continue        # 층 판 위 → 판이 바닥
+            if not inside(mid[:2]) and (k < lead or k >= tail): continue  # 길 머리·꼬리의 건물 밖 평평한 토막은 골목·마당 몫(밖으로 튀어나온 판 금지)
             obox(m, mt, p, q, w, (fb if (fb is not None and zz - fb < 1.0) else zz - 0.3), zz + 0.01)
             continue
         nst = max(1, int(round(abs(dz) / 0.165)))
