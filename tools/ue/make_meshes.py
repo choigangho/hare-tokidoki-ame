@@ -81,6 +81,14 @@ inside &= ~hole; keep &= ~hole
 # 45° 넘는 칸 = 법면(法面: 모르타르 뿜칠·풀 덮개). 벽 몸통 밑에 숨는 칸도 있지만 보이는 곳은 맨흙이 아니게.
 dzc = np.maximum.reduce([np.abs(H[:-1, :-1] - H[1:, 1:]), np.abs(H[:-1, 1:] - H[1:, :-1])]) / (S * 1.414)
 steep = (dzc > 1.0) & inside
+# 외톨이 칸 솎기(사용자 핀 "혼자 풀"): 흙/석축단 칸이 둘레 8칸 중 같은 것 1칸 이하면 둘레 다수로 바꿈(두 번)
+for _ in range(2):
+    gr = (inside & ~cell_chg & ~steep).astype(np.int8); tr = (inside & cell_chg & ~steep).astype(np.int8)
+    def _n8(m):
+        p = np.pad(m, 1); return sum(p[1 + dy:p.shape[0] - 1 + dy, 1 + dx:p.shape[1] - 1 + dx]
+                                     for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    ng, nt = _n8(gr), _n8(tr)
+    cell_chg = (cell_chg & ~((tr == 1) & (nt <= 1) & (ng >= 4))) | ((gr == 1) & (ng <= 1) & (nt >= 4))
 for name, m in (("T_ground", inside & ~cell_chg & ~steep), ("T_terrace", inside & cell_chg & ~steep), ("T_norimen", steep), ("T_outside", ~inside & keep)):
     q = np.stack([a[m], b[m], c[m], d[m]], 1)
     I = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -457,7 +465,7 @@ def special(m, b):
             # 문 차양: 벽 모서리 밖으로 안 나가게 자르고(모서리에 판만 떠 보이던 것, 사용자 2026-12-10 09_L26),
             #   앞 물끊기 턱 + 양 끝 받침판(삼각 받침 대신 얇은 판 두 장)
             cu0, cu1 = max(0.08, u - dw / 2 - 0.3), min(L - 0.08, u + dw / 2 + 0.3)
-            if cu1 - cu0 > 0.5:
+            if cu1 - cu0 > 0.5 and cu0 == u - dw / 2 - 0.3 and cu1 == u + dw / 2 + 0.3 and z + 2.47 < zr - 0.3:   # 처마 바로 밑 문(T4 윗길 문)은 처마가 차양 몫   # 모서리에 걸려 잘리는 차양은 아예 안 둠(판 끝만 보여 '만들다 만' 것 같음)
                 fbox(m, "B_canopy", p_, t, nrm, cu0, cu1, 0.0, 0.9, z + 2.38, z + 2.45)
                 fbox(m, "B_frame", p_, t, nrm, cu0, cu1, 0.87, 0.93, z + 2.33, z + 2.47)
                 for ub in (cu0 + 0.03, cu1 - 0.07):
