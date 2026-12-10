@@ -17,14 +17,14 @@
 ## 방 울림
 
 `interiors_out.json` 방 106개를 바닥·쓰임으로 나눔: 마루(wood)·다다미·학교·콘크리트·타일(목욕탕)·방공호. 플레이어가 들어가면 SFX·Voice 울림과 Ambient 저역 통과가 0.4초쯤에 걸쳐 바뀜.
-방공호에 들어가면 바탕 `bunker_room`(합성, `tools/audio/make_beds.py`)이 저절로 깔림.
+방공호는 울림·바탕을 더하지 않음 — 흐느낌 원본(`sob_src_sfx2`, 15초)을 그대로 씀(사용자 2026-12-11: 가공판 별로). 방마다 바탕이 필요하면 `ROOM_BED` 에 이름만.
 
 ## 다른 코드에서 부르기
 
 ```gdscript
 Sound10.shared.play_fx("door_stuck", 0.9, 자리)                      # 자리 없으면 2D
 var sob := Sound10.shared.play_voice("shiori_sob", 자리, 0.9)         # Voice 버스, 방 울림 받음
-Sound10.shared.set_bed("bunker_room", 0.5, 3.0)                      # 바탕 볼륨을 3초에 걸쳐. -1 이면 다시 저절로
+Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨을 3초에 걸쳐. -1 이면 다시 저절로
 ```
 
 ## 필요한 소리 이름(✓ = 파일 있음)
