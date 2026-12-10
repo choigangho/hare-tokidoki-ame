@@ -1355,6 +1355,14 @@
    "rough": 0.62,
    "note": "바깥 철골 계단·복도·철문(칠 색·녹은 정점 색으로, steel_stairs.py)"
   },
+  "X_ladder~v": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#808080",
+   "rough": 0.7,
+   "note": "지름길 녹슨 쇠 사다리(ladders.py, 녹 색은 정점 색)"
+  },
   "F_moss~v": {
    "group": "마감",
    "fab": null,
