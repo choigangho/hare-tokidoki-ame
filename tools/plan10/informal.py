@@ -319,7 +319,7 @@ def run(Wm, Z):
 
     # ---- 5. 고르기: 서로 겹치지 않게, 같은 (길, 길) 쌍은 하나
     # ---- 4b. 路地奥の山道 (zone.ROJI: 손설계) — 입구에서 꺾인 뒤가 안 보이는지 검사
-    allb = [Path(b["poly"]) for b in Wm.BUILD]
+    allb = [Path(b.get("lot", b["poly"])) for b in Wm.BUILD]   # 직사각형 アパート 마당은 필지로(틈길이 마당을 가로지르지 않게)
     fences = [(p[:2], q[:2]) for fz in Z.ROJI_FENCES for p, q in zip(fz["pts"], fz["pts"][1:])]
     def _x(p1, p2, q1, q2):
         d = (p2[0] - p1[0]) * (q2[1] - q1[1]) - (p2[1] - p1[1]) * (q2[0] - q1[0])

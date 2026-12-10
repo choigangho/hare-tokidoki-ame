@@ -179,7 +179,7 @@ def edge_line(l, x0, x1, pad, up=True):
         dev = max(dev, d if up else -d)
     o = (dev + pad) * (1 if up else -1)
     return (x0, y0 + o), (x1, y1 + o)
-def bld_between(i, name, x0, x1, la, lb, pa, pb, z0, floors, role="through", top=None, fh=2.9, depth=None):
+def bld_between(i, name, x0, x1, la, lb, pa, pb, z0, floors, role="through", top=None, fh=2.9, depth=None, rect=None):
     """아래 골목 la 와 위 골목 lb 사이에 끼운 건물(pa·pb = 골목 중심선에서 벽까지).
     앞·뒷면이 각 골목과 나란한 사각형 → 능선·골짜기로 휜 골목에 맞춰 앉음. depth 가 있으면 앞면에서 그만큼만."""
     (ax, ay), (bx, by) = edge_line(la, x0, x1, pa, up=True)
@@ -189,9 +189,14 @@ def bld_between(i, name, x0, x1, la, lb, pa, pb, z0, floors, role="through", top
         cy0, cy1 = ay + depth, by + depth
     if depth: cy0, cy1 = min(cy0, ay + depth), min(cy1, by + depth)
     poly = [(x0, ay), (x1, by), (x1, cy1), (x0, cy0)]
+    lot = None
+    if rect is not None:   # 직사각형(사용자 2026-12-10: 평행사변형 アパート 부자연) — 비스듬한 땅의 세모는 앞·뒤 마당. rect = 뒤 마당 여유(m)
+        lot = [tuple(round(v, 2) for v in q) for q in poly]          # 땅(필지)은 그대로: 작은 집·틈길 배치가 안 바뀌게(world.occ_mask)
+        y0_, y1_ = max(ay, by), min(cy0, cy1) - rect
+        poly = [(x0, y0_), (x1, y0_), (x1, y1_), (x0, y1_)]
     c = (sum(q[0] for q in poly) / 4, sum(q[1] for q in poly) / 4)
     BLD.append(dict(id=i, name=name, poly=[tuple(round(v, 2) for v in q) for q in poly], c=c, z0=z0, floors=floors,
-                    top=top if top is not None else z0 + floors * fh + 0.6, role=role))
+                    top=top if top is not None else z0 + floors * fh + 0.6, role=role, **({"lot": lot} if lot else {})))
 def rect(x0, y0, x1, y1): return ((x0 + x1) / 2, (y0 + y1) / 2), x1 - x0, y1 - y0
 # 굽은 골목 사이에 끼운 건물: 구간 [x0,x1] 에서 아래 골목의 가장 북쪽 / 위 골목의 가장 남쪽을 씀(능선·골짜기로 골목이 휘어도 안 겹침)
 def ymax(l, x0, x1): return max(Y(l, x0 + (x1 - x0) * k / 8) for k in range(9))
@@ -297,12 +302,19 @@ xp("SD_window_in", "indoor", "반지하 창 넘어 → 작업대 → 보일러�
    ("@SD:win", 0), ("ボイラー室", 0), "SD", w=0.8, host="SCH_TOKU")
 
 # 관통 CN 건물(일반)
-def _tb(cid, name, x, la, lb, w=9.0, floors=None):
+def _tb(cid, name, x, la, lb, w=9.0, floors=None, rect=None):
     za = LN[la]["z"]
-    bld_between(cid, name, x - w / 2, x + w / 2, la, lb, LN[la]["w"] / 2 + 0.3, LN[lb]["w"] / 2 + 0.3, za, floors or max(2, round((LN[lb]["z"] - za) / 2.9) + 1))
+    bld_between(cid, name, x - w / 2, x + w / 2, la, lb, LN[la]["w"] / 2 + 0.3, LN[lb]["w"] / 2 + 0.3, za, floors or max(2, round((LN[lb]["z"] - za) / 2.9) + 1), rect=rect)
 _tb("T2", "坂の上アパート (3층, 共用階段)", 198, "L12", "L17", 9.0, 3)
-_tb("T3", "旧旅館 (はなれ廊下)", 195, "L17", "L22", 10.0, 2)
-_tb("T4", "古書と珈琲 二階", 160, "L22", "L26", 8.5, 2)
+_tb("T3", "木造アパート 朝霧荘 (옛 旅館, 앞마당 → 共用 계단 → 뒷마당 계단 → +22)", 195, "L17", "L22", 10.0, 2, rect=0.5)
+_tb("T4", "コーポ 坂上 (옛 古書と珈琲, 앞마당 → 共用 계단 → +26)", 160, "L22", "L26", 8.5, 2, rect=0.0)
+# 마당 단(grade 가 땅을 이 높이로 고름): 앞마당 = 1F 바닥 높이로 판 세모(切土, 옆은 옹벽), T3 뒷마당 = 2F 뒷문 높이 띠 + 계단 자리
+for _b in BLD:
+    if _b["id"] == "T3":
+        _b["yards"] = [([(190.0, 140.46), (200.0, 132.14), (200.0, 140.46)], 17.0),
+                       ([(190.0, 147.43), (198.6, 147.43), (198.6, 149.4), (193.9, 151.7), (190.0, 151.7)], 19.9)]
+    if _b["id"] == "T4":
+        _b["yards"] = [([(155.75, 159.93), (164.25, 165.87), (155.75, 165.87)], 22.0)]
 bld("H_PHOTO", "柳瀬写真館", (195, y_at_s(195, 2) + 6.0), 7.0, 7.0, 2.0, 2, role="landmark")
 bld("STATION", "朝霧駅 駅舎(橋上)", (247, 111.75), 16.0, 12.5, 6.0, 2, role="landmark", top=17.0)
 # 학교 건물(내부 평면은 school_v10.png). (id, 이름, x0, y0, 폭, 깊이, 바닥, 층, 층높이)
