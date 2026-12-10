@@ -55,8 +55,11 @@ Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨�
 |---|---|
 | fluo_switch(3), fluo_start(2), fluo_fail(2), fluo_flicker(3), fluo_off, 바탕 beds/fluo_hum | `Sound10.shared.light_switch(자리, 켜짐?)` — 켜짐이면 점등관 깜빡 → 웅 소리 고리, false 면 깜빡이다 죽음. `light_off(자리)`, `light_flicker()`. 켜져 있으면 10~30초마다 40 % 로 깜빡 |
 | torch_click(4), torch_dead | `torch(켜기?, 헛딸깍?)` — 손전등 |
-| rummage(6) | `play_fx("rummage", 0.8, 자리)` — 상자·통·가방·깡통 뒤지기 |
-| step_bunker(9) | 방공호 방 안에선 플레이어 발소리를 모래 낀 콘크리트(신발 끌림)로 저절로 |
+| rummage(11) | `play_fx("rummage", 1.0, 자리)` — 상자 끌림(0~2)·종이상자 열기(3~5)·상자 만지작(6~10), 방 울림 들어 있음 |
+| turn_scuff(3) | 구두가 콘크리트에서 스윽 도는 유턴(뒤돌아봄) |
+| can_drop(2) | 쥐던 캔이 떨어져 몇 번 튀고 멈춤(0 짧게, 1 조금 굴러감) |
+| stand_up(2) | 쪼그렸다 일어남·앉음(구두 무게 옮김 + 옷) |
+| step_bunker(9) | 방공호 방 안에선 플레이어 발소리를 콘크리트 위 가죽 구두 + 방 울림으로 저절로 |
 | drip(4) | 방공호 방 안에서 4~11초마다 멀리(3 m) 한 방울, 저절로 |
 | wall_rub(고리) | 어디서나: 어깨 높이 좌우 0.31 m 안에 벽 + 걷는 중이면 옷 쓸림이 그 벽 자리에서(속도 따라 볼륨·음높이) |
 
