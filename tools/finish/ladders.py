@@ -69,20 +69,22 @@ def doors(mesh_dir):
         p = os.path.join(mesh_dir, nm + ".glb")
         if not os.path.exists(p): continue
         for mat, T in walk.read_glb(p):
-            if "door" in mat.lower(): out.append(T.mean(1))
+            ml = mat.lower()
+            if "door" in ml or "glass" in ml or "sash" in ml: out.append(T.mean(1))     # 문·창(유리·새시)
     _DOORS[:] = [np.concatenate(out)] if out else []
     return _DOORS
 
 
-def dodge(E, d, lo):
-    """문이 사다리 자리(벽 따라 ±0.8 m, 땅에서 2.5 m 안)에 있으면 벽 따라 1.3 m 옮김(문 없는 쪽)."""
+def dodge(E, d, lo, hi=None):
+    """문·창이 사다리 자리(벽 따라 ±0.8 m, 땅 ~ 사다리 위 끝)에 있으면 벽 따라 옮김(0.6 m 씩 3 m 까지, 가까운 쪽 먼저)."""
     if not _DOORS: return E
     C = _DOORS[0]; t = np.array([-d[1], d[0]])
     def hit(e):
         v = C[:, :2] - e
-        return bool(((np.abs(v @ d) < 0.6) & (np.abs(v @ t) < 0.8) & (C[:, 2] > lo - 0.5) & (C[:, 2] < lo + 2.5)).any())
+        return bool(((np.abs(v @ d) < 0.6) & (np.abs(v @ t) < 0.75) & (C[:, 2] > lo - 0.5) & (C[:, 2] < top)).any())
+    top = (hi if hi is not None else lo + 2.0) + 0.5
     if not hit(E): return E
-    for k in (1.3, -1.3, 2.2, -2.2):
+    for k in (0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.0, -3.0):
         if not hit(E + t * k): return E + t * k
     return E
 
@@ -101,7 +103,7 @@ def build(W, m, log=print):
             d = (hi[:2] - lo[:2]) / L                                       # 아래 → 위(벽 쪽)
             host = B.get(P.get("host") or "")
             t_ = _cross(lo[:2], hi[:2], host["poly"]) if host else None
-            E = dodge(lo[:2] + (hi[:2] - lo[:2]) * (t_ if t_ is not None else 0.5), d, float(lo[2]))
+            E = dodge(lo[:2] + (hi[:2] - lo[:2]) * (t_ if t_ is not None else 0.5), d, float(lo[2]), float(hi[2]))
             at = E - d * 0.15
             _mesh(m, at, d, float(lo[2]), float(hi[2]), _rng(P["id"], k))
             out.append(dict(id="%s#%d" % (P["id"], k), foot=[*map(float, E - d * 0.6), float(lo[2])],
