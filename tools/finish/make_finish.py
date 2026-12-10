@@ -704,12 +704,18 @@ class Zone:
         hi_lane = s._lane_of(hi_node)
         n_c = max(1, int(round(abs(B[2] - A[2]) / 0.165)))
         run_c = Ln.L / n_c; rise_c = (B[2] - A[2]) / n_c
+        def _gap(lane, q, outward):                                  # 계단 끝점이 붙는 골목 가운데선 앞(계단 쪽)에 이미 떨어져 있는 거리(+), 넘어가 있으면(−)
+            Q_ = np.asarray([p_[:3] for p_ in s.paths[lane]["pts"]], float)
+            if len(Q_) < 2: return 0.0
+            L_ = Line(Q_); c_ = np.asarray(L_.at(L_.project(np.asarray(q[:2], float))[0])[:2], float)
+            return -float((np.asarray(q[:2], float) - c_) @ outward)
+        t_ab = (B[:2] - A[:2]) / max(np.hypot(*(B[:2] - A[:2])), 1e-9)
         if hi_lane and s1 >= Ln.L - 0.05:                            # 위 골목 가장자리까지(그 골목 마감 윗면 = 중심 + 3 cm)
-            y_end = Ln.L - (s.paths[hi_lane]["w"] / 2 + 0.14); z_end = B[2] + 0.03
+            y_end = Ln.L - max(0.0, s.paths[hi_lane]["w"] / 2 + 0.14 - _gap(hi_lane, B, t_ab)); z_end = B[2] + 0.03
         else:
             k_end = min(n_c, int(round(s1 / run_c)))                 # 블록아웃 계단과 만나는 경계(단 번호)
             y_end = k_end * run_c; z_end = A[2] + k_end * rise_c + 0.02
-        y0 = (s.paths[lo_lane]["w"] / 2 + 0.14) if lo_lane else 0.0  # 아래 골목 가장자리
+        y0 = max(0.0, s.paths[lo_lane]["w"] / 2 + 0.14 - _gap(lo_lane, A, -t_ab)) if lo_lane else 0.0  # 아래 골목 가장자리
         z0 = A[2] + 0.03
         n = max(1, int(round((z_end - z0) / 0.165)))
         rise = (z_end - z0) / n; run = (y_end - y0) / n
