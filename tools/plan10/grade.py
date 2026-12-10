@@ -1271,6 +1271,13 @@ def openings(items, paths, apps, ztop, extra=(), cut_kinds=(), mark=None, edge=0
     items: [{pts(2D/3D), ...}], ztop(item, k, u) = 그 자리 벽 윗높이. 돌려줌: (잘린 items, climbs[], 자른 수)."""
     lines = []
     for P in paths:
+        if P["kind"] == "indoor" and P.get("host") and len(P["pts"]) >= 2:
+            # 관통 건물 문 → 바깥 골목: 문 앞 끝 토막만 길 쪽으로 1 m 늘려 그 폭만큼 옹벽·난간을 틈(茶屋 뒷문 SC_tea3 앞 L22 난간, 걷기 검사 2026-12-11)
+            for a_, b_ in ((P["pts"][1], P["pts"][0]), (P["pts"][-2], P["pts"][-1])):
+                A_, B_ = np.asarray(a_[:2], float), np.asarray(b_[:2], float); d_ = B_ - A_; L_ = float(np.linalg.norm(d_))
+                if L_ < 0.3: continue
+                E_ = B_ + d_ / L_ * 1.0; zb_ = b_[2] if len(b_) > 2 else 0.0
+                lines.append(("door:" + P["id"], [[*B_, zb_], [*E_, zb_]], P["w"], False))
         if (P["kind"] in NO_CUT_KINDS and P["kind"] not in cut_kinds) or P.get("host"): continue
         climb = P.get("how") in CLIMB_HOW or (P["src"] == "INF" and any(h in ("石垣", "飛び降り") for h in P.get("hows", P.get("how", "").split("·"))))
         lines.append((P["id"], P["pts"], P["w"], climb))
