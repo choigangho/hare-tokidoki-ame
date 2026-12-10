@@ -235,7 +235,7 @@ const ROOM_KIND := {
 	"school": [0.5, 0.20, 0.45],     # 교실·복도(리놀륨·콘크리트 벽)
 	"conc": [0.55, 0.26, 0.35],      # 콘크리트 창고·계단실
 	"tile": [0.7, 0.34, 0.2],        # 목욕탕·타일
-	"bunker": [0.42, 0.30, 0.3],     # 방공호(흙벽·좁음, 낮은 울림)
+	"bunker": [0.0, 0.0, 0.5],       # 방공호: 원본 녹음(흐느낌 원본 2번) 그대로 — 울림·바탕 안 더함(사용자 2026-12-11)
 }
 var rooms: Array = []         # [{rect:Rect2(설계 m), z0, z1, kind, name}]
 var room_cur := "outdoor"
@@ -312,7 +312,7 @@ func _rooms_tick(dt: float) -> void:
 
 # ------------------------------------------------------------------ 바탕 고리(assets/audio/beds/<이름>.ogg)
 ## 방 종류 → 저절로 트는 바탕(볼륨). 장면이 set_bed 로 덮어쓸 수 있음.
-const ROOM_BED := {"bunker": ["bunker_room", 0.35]}
+const ROOM_BED := {}          # 예: {"bunker": ["이름", 0.35]}
 var beds := {}                # 이름 → {player, vol(지금), to(목표), spd}
 var bed_forced := {}          # 이름 → 목표 볼륨(set_bed 로 정한 것, -1 = 저절로)
 
