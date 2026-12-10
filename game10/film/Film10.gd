@@ -615,7 +615,7 @@ func _part_dark() -> void:
 	if from == "sob": rs = 2.0
 	while t < rs:
 		_act(acts[k % acts.size()])
-		_fx("rummage", 0.7, put)
+		_fx("rummage", float(cfg.get("rummage_vol", 1.0)), put)
 		var w := randf_range(1.2, 1.9)
 		look_at_point(face + Vector3(randf_range(-0.5, 0.5), randf_range(-0.35, 0.1), 0), 1.6)
 		await _wait(w)
@@ -655,7 +655,7 @@ func _part_sob() -> void:
 		var tp := 0.0
 		while tp < pre - 0.05:          # 그동안은 계속 뒤적임
 			_act("take" if int(tp) % 2 == 0 else "place")
-			_fx("rummage", 0.6, torch.global_position)
+			_fx("rummage", float(cfg.get("rummage_vol", 1.0)), torch.global_position)
 			look_at_point(face + Vector3(randf_range(-0.4, 0.4), randf_range(-0.3, 0.05), 0), 1.6)
 			var w := minf(1.3, pre - tp)
 			await _wait(w); tp += w

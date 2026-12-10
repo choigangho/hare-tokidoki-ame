@@ -197,6 +197,11 @@
   "torch_aim_low": 0.25,
   "voice_db": {
     "sob": -6.0,
-    "line": -6.0
-  }
+    "sekine_name": 1.0,
+    "line": -9.0,
+    "e": 3.5,
+    "shout": -8.0,
+    "breath_run": -7.0
+  },
+  "rummage_vol": 1.0
 }
