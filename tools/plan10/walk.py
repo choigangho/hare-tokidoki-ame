@@ -105,7 +105,7 @@ def load(mdir, D):
     k = keep_near(solid_T); solid_T, solid_m = solid_T[k], solid_m[k]
     fp, fi = sample_tris(floor_T, 0.12); sp, si = sample_tris(solid_T, 0.08)
     FB = Bins(fp, x0, y0, nx, ny, fi); SB = Bins(sp, x0, y0, nx, ny, si)
-    lad = np.char.endswith(solid_m.astype(str), ":X_ladder")
+    lad = np.char.find(solid_m.astype(str), ":X_ladder") >= 0     # X_ladder·X_ladder~v(마감 사다리)
     LB = Bins(sp[np.isin(si, np.where(lad)[0])], x0, y0, nx, ny)
     print("floor tris", len(floor_T), "pts", len(fp), "| solid tris", len(solid_T), "pts", len(sp), flush=True)
     return FB, SB, LB, solid_m
@@ -132,20 +132,22 @@ class Probe:
         if not len(zs): return None
         hit = (zs > f + STEP_UP) & (zs < f + h)
         if not hit.any(): return None
-        return sorted(set(m.split(":")[1] for m in s.sm[ex[hit]]))
+        ms = sorted(set(m.split(":")[1] for m in s.sm[ex[hit]]))
+        ms = [m for m in ms if not m.startswith("X_ladder")]     # 사다리 기둥은 막힘 아님(사다리로 타고 넘음)
+        return ms or None
     def tops(s, x, y, f):
         """f 위에 있는 바닥 높이들(낮은 것부터, 턱오르기 후보)."""
         zs, _ = s.FB.at(x, y, 0.1)
         u = np.unique(np.round(zs[zs > f + STEP_UP], 1))
         return [float(v) for v in u[:6]]
     def ladder(s, x, y):
-        zs, _ = s.LB.at(x, y, 0.8)
+        zs, _ = s.LB.at(x, y, 1.5)          # 문을 비켜 벽 따라 1.3 m 옮긴 사다리까지(옆으로 걸어가 탐)
         return len(zs) > 0
 
 
-def main(mdir, wj):
+def main(mdir, wj, pre=None):
     D = json.load(open(wj))
-    FB, SB, LB, sm = load(mdir, D)
+    FB, SB, LB, sm = pre or load(mdir, D)
     pr = Probe(FB, SB, LB, sm)
     issues = []
     paths = list(D["paths"])
@@ -194,7 +196,8 @@ def main(mdir, wj):
                     elif lad and up is not None: f = up; st = "ladder"
                     else: worst = worst or ("step", f"턱 {up - z:.2f} m" if up is not None else "바닥 없음", x, y); continue
                 fall = z - f
-                if fall > (2.5 if jump else FALL_OK):
+                if fall > (2.5 if jump else FALL_OK) and lad: st = "ladder"         # 사다리로 내려감(Player10 사다리)
+                elif fall > (2.5 if jump else FALL_OK):
                     worst = worst or ("drop", f"낙차 {fall:.1f} m", x, y); continue
                 hb = pr.body(x, y, f, R_NARROW, H_CROUCH)
                 if hb and lad and up is not None:       # 사다리 앞: 벽에 붙어 사다리로 오름

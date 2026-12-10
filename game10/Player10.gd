@@ -2,6 +2,7 @@ class_name Player10
 extends CharacterBody3D
 ## 세키네(플레이어), 1인칭. 언리얼 AsaCharacter + AsaBody 이식. 원점 = 발.
 ## 걷기 2.1 / 달리기 5.2 m/s, 턱 0.48 m(옛 Player.gd 의 다단계 step-up), 막히면 0.3~1.28 m 턱오르기(손 짚고 0.45초).
+## 사다리(지름길, Ladder10): 앞에서 벽 쪽으로 걸으면 오름·지붕 끝에서 사다리 쪽으로 걸으면 내려감, 점프 = 손 놓기.
 ## 몸(AsaBody): 낮은 천장 자동 웅크리기·좁은 틈 옆걸음(반지름 0.19, 화면 6° 기울임)·얕은 웅크림(C/Ctrl −10 cm)·
 ## 앉기·미끄러짐·꾸벅·속도 제한(틈·장면·걸음 맞추기·카메라 들기·멈출 자리 앞).
 
@@ -44,6 +45,11 @@ var mantle_t := -1.0
 var mantle_from := Vector3.ZERO
 var mantle_to := Vector3.ZERO
 var blocked_t := 0.0
+
+# 사다리(Ladder10 자리표): 사다리 앞에서 벽 쪽으로 걸으면 붙어 오름, 지붕 끝에서 사다리 쪽으로 걸으면 내려감. 점프 = 손 놓기
+const LADDER_SPEED := 1.1
+var lad := {}
+var lad_y := 0.0
 
 # 몸(AsaBody)
 var auto_posture := true
@@ -128,6 +134,7 @@ func place(p: Vector3, face_yaw := NAN) -> void:
 	_prev_y = p.y
 	_cam_off = 0.0
 	mantle_t = -1.0
+	lad = {}
 	if not is_nan(face_yaw): yaw = face_yaw
 
 
@@ -268,6 +275,7 @@ func _physics_process(dt: float) -> void:
 		if blocked_t > 0.25:
 			blocked_t = 0.0
 			_try_mantle(U.flat(move).normalized())
+	if _ladder(dt, move, fwd, right): return
 	if mantle_t >= 0.0:
 		mantle_t += dt / 0.45
 		var a := clampf(mantle_t, 0.0, 1.0)
@@ -405,6 +413,56 @@ func _step_up(dt: float, wish: Vector3) -> void:
 				if ny - xf.origin.y > 0.02 and ny - xf.origin.y <= step_h + 0.04:
 					global_position.y = ny + 0.015
 					return
+
+
+## 사다리 몸 자리: 사다리 면에서 0.3 m 앞, 높이 lad_y(발).
+func _lad_pos() -> Vector3:
+	var at: Vector3 = lad["at"]
+	var d: Vector3 = lad["d"]
+	return Vector3(at.x - d.x * 0.3, lad_y, at.z - d.z * 0.3)
+
+
+## 사다리 타기. 탔으면 true(이번 틱 이동 끝). 턱오르기 중엔 안 함(지붕 끝 → 사다리로 옮겨 가는 동안).
+func _ladder(dt: float, move: Vector3, fwd: Vector3, right: Vector3) -> bool:
+	if mantle_t >= 0.0 or Ladder10.list.is_empty(): return false
+	var m := U.flat(move)
+	if lad.is_empty():
+		if m.length() < 0.3 or frozen or lock_move: return false
+		var feet := global_position
+		var mn := m.normalized()
+		for L: Dictionary in Ladder10.list:
+			var foot: Vector3 = L["foot"]
+			var land: Vector3 = L["land"]
+			var d: Vector3 = L["d"]
+			if U.dist2d(feet, foot) < 0.7 and absf(feet.y - foot.y) < 0.6 and mn.dot(d) > 0.5:
+				lad = L
+				lad_y = feet.y
+				return false
+			if U.dist2d(feet, land) < 0.8 and absf(feet.y - land.y) < 0.6 and mn.dot(d) < -0.5:
+				lad = L
+				lad_y = land.y - 1.0
+				mantle_from = feet; mantle_to = _lad_pos(); mantle_t = 0.0     # 지붕 끝에서 돌아 사다리에 매달림
+				return false
+		return false
+	var foot2: Vector3 = lad["foot"]
+	var land2: Vector3 = lad["land"]
+	var d2: Vector3 = lad["d"]
+	if Input.is_action_just_pressed("jump"):
+		lad = {}
+		return false
+	var dir := 0.0
+	if m.length() > 0.2 and absf(m.normalized().dot(d2)) > 0.2: dir = signf(m.dot(d2))
+	lad_y = clampf(lad_y + dir * LADDER_SPEED * dt, foot2.y, land2.y)
+	velocity = Vector3.ZERO
+	global_position = _lad_pos()
+	if dir > 0.0 and lad_y >= land2.y - 0.9:            # 손이 지붕 끝에 닿음 → 올라섬
+		mantle_from = global_position; mantle_to = land2 + Vector3(0, 0.02, 0); mantle_t = 0.0
+		lad = {}
+	elif dir < 0.0 and lad_y <= foot2.y + 0.01:          # 땅에 닿음
+		lad = {}
+	_body(dt, fwd, right)
+	_camera(dt)
+	return true
 
 
 ## 턱오르기(언리얼 TryMantle): 앞 무릎 높이에 벽, 그 너머 0.3~1.28 m 위에 디딜 곳, 몸이 들어가면.
