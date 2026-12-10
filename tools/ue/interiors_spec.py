@@ -331,7 +331,7 @@ EXTRA_SCHOOL = [
     dict(type="walkway", pts=[[240.0, 52.0, 12.4], [248.0, 51.8, 12.4]], w=2.4, roof=2.6, sides="glass", floor=True),  # 管理棟 연결(2층)
     dict(type="walkway", pts=[[224.0, 34.3, 12.0], [240.0, 34.3, 12.0]], w=2.4, roof=2.6, sides="posts", floor=True, floor_mat="I_floor_conc"),
     dict(type="walkway", pts=[[180.0, 35.0, 12.0], [176.0, 37.05, 12.0]], w=1.6, roof=2.6, sides="posts"),
-    dict(type="walkway", pts=[[213.85, 65.15, 7.6], [214.3, 64.8, 7.6], [216.3, 63.75, 9.0], [216.3, 63.0, 9.0]], w=2.2, roof=2.8, sides="posts", floor=True, floor_mat="R_conc_stair")]
+    dict(type="walkway", pts=[[213.85, 65.15, 7.6], [214.3, 64.8, 7.6], [217.3, 63.9, 9.0], [217.3, 63.0, 9.0]], w=2.2, roof=2.8, sides="posts", floor=True, floor_mat="R_conc_stair")]
 B["SCH_TOKU"]["extras"] += EXTRA_SCHOOL
 
 # ---------------------------------------------------------------- 땅속: 방공호 창고(SB:kura) — PR 6 소품 bunker 틀 3×5
