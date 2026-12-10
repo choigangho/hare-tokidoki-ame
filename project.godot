@@ -89,6 +89,10 @@ rain_ripple={
 "value": "res://assets/rain_v10/T_RainRipple_N.png"
 }
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/vrm/plugin.cfg")
+
 [internationalization]
 
 locale/translations=PackedStringArray("res://game10/i18n/strings.ko.translation", "res://game10/i18n/strings.ja.translation", "res://game10/i18n/strings.en.translation", "res://game10/i18n/ui_strings.ko.translation", "res://game10/i18n/ui_strings.ja.translation", "res://game10/i18n/ui_strings.en.translation")

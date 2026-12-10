@@ -4,7 +4,20 @@ extends EditorScenePostImport
 ## 사용자 요청(2026-12-09): 얼굴이 너무 애니처럼 보이지 않게 → 툰(MToon) 재질을 빛 받는 StandardMaterial3D 로 바꾸고 외곽선은 뺌.
 ## 바탕 텍스처·색·투명(머리카락 끝 등)만 옮김. 8 GB 맥: 그림자 셰이딩 단계·림라이트 계산이 없어 오히려 가벼움.
 
+## 인물별 옷 색 곱하기(VRoid 기본 무늬를 살린 채 색만 바꿈). 키 = 파일 이름, 재질 이름 일부 → 곱할 색
+const TINT := {
+	"shiori": {"Bottoms": Color(0.26, 0.3, 0.5)},              # 베이지 체크 → 남색 체크 치마(설정표)
+}
+
+## 인물별 옷 텍스처 바꾸기: 재질 이름 일부 → 그림(tools/chars/make_vest.py 등이 만듦)
+const TEX := {
+	"shiori": {"Tops": "res://game10/chars/shiori/tops_vest.png"},   # 흰 셔츠 위 남색 니트 조끼(V넥)
+}
+
 func _post_import(scene: Node) -> Object:
+	var cid := get_source_file().get_file().get_basename()
+	var tint: Dictionary = TINT.get(cid, {})
+	var tex: Dictionary = TEX.get(cid, {})
 	var n := 0
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -13,9 +26,32 @@ func _post_import(scene: Node) -> Object:
 		for s in m.mesh.get_surface_count():
 			var src := m.get_active_material(s)
 			if src is ShaderMaterial:
-				m.set_surface_override_material(s, _lit(src as ShaderMaterial))
+				var d := _lit(src as ShaderMaterial)
+				for key: String in tint:
+					if d.resource_name.containsn(key):
+						d.albedo_color = d.albedo_color * (tint[key] as Color)
+				for key: String in tex:
+					if d.resource_name.containsn(key) and ResourceLoader.exists(String(tex[key])):
+						d.albedo_texture = load(String(tex[key]))
+				m.set_surface_override_material(s, d)
 				n += 1
 	print("[vrm] 툰 재질 %d 칸 → 빛 받는 재질" % n)
+	# 가슴 흔들림 뼈(J_Sec_*_Bust)는 빼서 가슴이 처지거나 출렁이지 않게. 머리카락·치마 흔들림은 남김
+	var sec: Node = scene.get_node_or_null("secondary")
+	var sb = sec.get("spring_bones") if sec != null else null
+	if sb is Array:
+		var keep: Array = []
+		for b in sb:
+			var joints := ",".join(PackedStringArray(b.get("joint_nodes"))) if b != null else ""
+			if b != null and (joints.containsn("bust") or String(b.get("comment")).containsn("bust")):
+				continue
+			keep.append(b)
+		if keep.size() != sb.size():
+			print("[vrm] 가슴 흔들림 뼈 %d 묶음 뺌" % (sb.size() - keep.size()))
+			var typed: Array = sb.duplicate()
+			typed.clear()
+			typed.append_array(keep)
+			sec.set("spring_bones", typed)
 	return scene
 
 func _lit(src: ShaderMaterial) -> StandardMaterial3D:
@@ -40,6 +76,7 @@ func _lit(src: ShaderMaterial) -> StandardMaterial3D:
 	if String(src.resource_name).containsn("face") or String(src.resource_name).containsn("skin") or String(src.resource_name).containsn("body"):
 		d.subsurf_scatter_enabled = false                           # 피부 산란은 맥에서 fps 보고 결정
 		d.roughness = 0.7
+	# 피부색은 VRoid 에서 따뜻한 살색(#EECBB3)으로 정함: 빛 받는 재질은 MToon 그림자색(분홍)이 빠져 흰 피부가 하얗게 뜸
 	d.cull_mode = BaseMaterial3D.CULL_BACK
 	d.resource_name = String(src.resource_name)
 	return d
