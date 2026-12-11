@@ -79,13 +79,16 @@ func build() -> Dictionary:
 			var zone := String(t.get("zone", ""))
 			if zone != "play" and zone != "bg_near": continue     # bg_near = 경계 가까운 배경(make_scenery 가 덩어리에서 뺌)
 			list.append([String(t["id"]), String(t["kind"]), String(t.get("tag", "")), U.p(t["at_cm"]), float(t.get("h_cm", 600)) / 100.0, zone == "bg_near"])
+	var fh := {}                     # make_scenery 가 길 위로 수관을 올리려 키운 이유물 나무 키
+	if sc is Dictionary:
+		for e: Dictionary in sc.get("feature_trees", []): fh[String(e["id"])] = float(e["h_cm"]) / 100.0
 	var f = U.json(U.DATA + "features.json")
 	if f is Array:
 		for e: Dictionary in f:
 			var ty := String(e.get("type", ""))
 			if ty in ["big_tree", "kaki"]:
-				var hh := float(e.get("h_cm", 1400 if ty == "big_tree" else 550)) / 100.0
 				var fid := String(e.get("id", ty))
+				var hh := float(fh.get(fid, float(e.get("h_cm", 1400 if ty == "big_tree" else 550)) / 100.0))
 				var fk := "old_kusu" if fid.to_lower().contains("kusu") else ty      # 이름에 kusu = 묵은 큰 녹나무(판뿌리)
 				list.append([fid, fk, "feature", U.p(e["at_cm"]), hh, false])
 	var space := get_world_3d().direct_space_state
