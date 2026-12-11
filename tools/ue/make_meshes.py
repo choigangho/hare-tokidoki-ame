@@ -239,8 +239,60 @@ for s in FIN["surfaces"]:
     if P.get("host"): ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, mode="flat"); continue   # 지붕 위·건물에 걸친 길
     me = G.order.get(P.get("id"))
     if k in STAIR_KINDS: stairs(roads, "R_" + s["mat"], s["pts"], w, me=me, chan=CHAN.get(P.get("id"))); continue
+    if P.get("id") == "X1": stairs(roads, "R_steel_deck", s["pts"], w, rise=0.19); continue      # 跨線橋: 철 디딤판(아래 X1_bridge 가 뼈대)
     ribbon(roads, "R_" + s["mat"], s["pts"], w, lift=0.03, thick=(0.35 if k in ("bridge", "station") else 0.0),
            mode="flat" if k in ("bridge", "station") else "path", me=me)
+# X1 跨線橋 뼈대(2026-12-11): 디딤판·층계참은 위 stairs. 여기선 층계참·상판 밑 철판(두께 0.25) + 보, 각 기둥(H형 대신 0.25 각관)을
+# 땅까지 4 m 안팎 간격, 계단 옆판(ささら桁), 선로 위 상판 양옆 가림판(높이 1.8 m, 투석 방지) — 나머지 난간은 finish 의 bridge_rail.
+def X1_bridge():
+    P = PW.get("X1")
+    if not P: return
+    pts = np.asarray(P["pts"], float); w = P["w"]; mat = "X_ladder"
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "plan10")); import rail as _rail
+        ry = lambda x: float(_rail.y_of(x)[0])
+    except Exception:
+        ry = lambda x: geo.RAIL_Y(x)
+    cols = []
+    for p, q in zip(pts, pts[1:]):
+        d = q[:2] - p[:2]; Lh = float(np.linalg.norm(d))
+        if Lh < 1e-3: continue
+        t = d / Lh; n = np.array([-t[1], t[0]])
+        if abs(q[2] - p[2]) < 0.25:              # 층계참·상판: 밑판 + 양옆 보
+            z = p[2]
+            if z < 2.0: continue
+            box_q(wm, mat, p[:2] - t * 0.1, q[:2] + t * 0.1, w + 0.1, z - 0.02, z - 0.27)
+            for sg in (-1, 1):
+                box_q(wm, mat, p[:2] + n * sg * (w / 2 + 0.05) - t * 0.1, q[:2] + n * sg * (w / 2 + 0.05) + t * 0.1, 0.1, z + 0.08, z - 0.45)
+            over = [s_ for s_ in np.arange(0, Lh, 0.5) if abs((p[1] + t[1] * s_) - ry(p[0] + t[0] * s_)) < 4.5]
+            if over:                              # 선로 위 가림판(양옆, 바닥 + 0.1 ~ 1.9)
+                a_ = p[:2] + t * max(0.0, over[0] - 0.5); b_ = p[:2] + t * min(Lh, over[-1] + 0.5)
+                for sg in (-1, 1):
+                    box_q(wm, mat, a_ + n * sg * (w / 2 + 0.08), b_ + n * sg * (w / 2 + 0.08), 0.04, z + 1.9, z + 0.1)
+            s_ = 0.0
+            while s_ <= Lh + 1e-6:
+                c = p[:2] + t * s_
+                if abs(c[1] - ry(c[0])) > 2.2: cols.append((c, z, n, t))      # 기둥(차량 한계 밖만)
+                s_ += 4.0 if Lh > 4.0 else Lh
+        else:                                     # 계단 옆판(두 장, 디딤판 따라 기움)
+            for sg in (-1, 1):
+                for f0 in np.arange(0, 1, 0.1):
+                    a = p + (q - p) * f0; b = p + (q - p) * (f0 + 0.1)
+                    box_q(wm, mat, a[:2] + n * sg * (w / 2 + 0.05), b[:2] + n * sg * (w / 2 + 0.05), 0.08, max(a[2], b[2]) + 0.12, min(a[2], b[2]) - 0.35)
+            hi = p if p[2] > q[2] else q
+            if hi[2] > 3.0: cols.append((hi[:2], hi[2], n, t))
+    seen = []
+    for c, z, n, t in cols:
+        if any(np.linalg.norm(c - o) < 1.5 for o in seen): continue
+        seen.append(c)
+        for sg in (-1, 1):
+            q = c + n * sg * (w / 2 + 0.12)
+            g = hz(*q)
+            if g > z - 0.6: continue
+            box_q(wm, mat, q - t * 0.12, q + t * 0.12, 0.24, z - 0.27, g - 0.6)              # 각관 기둥
+            box_q(wm, "W_portal", q - t * 0.3, q + t * 0.3, 0.6, g + 0.15, g - 0.6)          # 기초
+    # 기둥 사이 가새(층계참 밑 X 자 대신 가로 띠 한 줄, 블록아웃)
+# (X1_bridge() 는 wm 이 생긴 뒤 _secret_gates 옆에서 부름)
 # 길바닥 디테일(아스팔트 길): 바깥 흰 선(外側線, 가장자리 0.45 m 안), 넓은 길 가운데 선, 맨홀(약 24 m 마다),
 # 보수 자국(땜질 아스팔트 조각), 밟아 닳은 줄눈 대신 실금 메움(검은 줄). 결정적(길 id 로 씨앗).
 ASPH = {"asphalt", "asphalt_patch", "asphalt_old", "color_asphalt"}
@@ -1418,6 +1470,7 @@ def _secret_gates():
                 q = c + n * sg * 0.45
                 box_q(wm, "W_portal", q - d * 0.08, q + d * 0.08, 0.06, z + 0.035, z + 0.0)
 _secret_gates()
+X1_bridge()
 # 곁길 입구 가로 그레이팅: 길이 셋 이상 만나는 점에서 가장 넓은 길보다 0.8 m 넘게 좁은 골목 쪽
 OUTK = ("lane", "shortcut", "shop", "sando", "plaza")
 adj = {}
