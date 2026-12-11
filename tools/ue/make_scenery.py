@@ -942,22 +942,96 @@ for f in D["fills"]:
 sys.path.insert(0, os.path.join(ROOT, "tools/finish"))
 import clear_paths as _cp
 _COR = _cp.Corridor(json.load(open(WJ, encoding="utf-8")))
-def _tree_hits(kind, x, y, z, h, seed):
-    tm = Mesh(); tree(tm, kind, x, y, z, h, seed, lod=1)
-    pts = []
-    for vs, is_ in tm.parts.values():
-        V = np.asarray(vs, float); I = np.asarray(is_, int).reshape(-1, 3)
-        if len(V): pts.append(_cp.tri_points(V, I)[0])       # 꼭짓점·변 가운데·큰 면은 15 cm 격자(clear_paths 와 같은 판정)
-    if not pts: return False
-    C = np.vstack(pts)
-    return bool((_COR.hit(C) != None).any())
+sys.path.insert(0, os.path.join(ROOT, "tools/trees"))
+import make_trees as _MT                      # 진짜 나무(Trees10) 수관 크기 — 종 후보 중 가장 넓고 낮은 것으로 검사
+
+
+def _crown_of(kind):
+    """마을 나무 종류 → (수관 반지름/키, 수관 밑/키, 줄기 반지름/키) 중 가장 나쁜 값."""
+    R, base, tr = 0.0, 1.0, 0.0
+    for c in ([kind[3:]] if kind.startswith("sp:") else _MT.KIND_MAP.get(kind, ["shrub"])):
+        sp = _MT.SPECIES[c.split(":")[0]]
+        if sp.get("bamboo"): r_, b_ = 0.18 + 1.6 / 10, 0.45
+        elif sp.get("shrub"): r_, b_ = 0.62, 0.0
+        else: r_, b_ = sp["R"], sp["base"]
+        R = max(R, r_); base = min(base, b_); tr = max(tr, sp.get("r0", 0.05) / np.mean(sp["H"]))
+    return R, base, tr
+
+
+def _tree_pts(kind, x, y, z, h):
+    """줄기 원기둥 + 수관 아래쪽(늘어진 잎 0.5 m 포함) 점들 — 설계 좌표."""
+    R, base, tr = _crown_of(kind)
+    R = R * h * 1.1; yb = max(0.3, base * h - 0.5)
+    cr = _MT.Crown(dict(R=R / h, base=yb / h, crown="dome" if kind != "sakura" else "spread"), h, np.random.default_rng(0)); cr.harm = []
+    P = []
+    rt = max(0.06, tr * h) * 1.6
+    for zz in np.arange(0.1, yb + 0.01, 0.3):
+        for a in np.linspace(0, 2 * math.pi, 8, endpoint=False): P.append((x + math.cos(a) * rt, y + math.sin(a) * rt, z + zz))
+    for u in np.linspace(0, 0.5, 7):
+        rr = float(cr.env(u)) * R
+        for f in (0.35, 0.7, 1.0):
+            for a in np.linspace(0, 2 * math.pi, 20, endpoint=False):
+                P.append((x + math.cos(a) * rr * f, y + math.sin(a) * rr * f, z + yb + u * (h - yb)))
+    return np.array(P)
+
+
+def _tree_hits(kind, x, y, z, h, seed=0):
+    return bool((_COR.hit(_tree_pts(kind, x, y, z, h)) != None).any()) or _house_hits(kind, x, y, z, h)
+
+
+# 집 덩어리(바닥 다각형 + 처마 0.45 m, 기초 밑 ~ 용마루): 나무 줄기·큰 가지가 뚫으면 안 됨(잎 끝이 지붕에 닿는 건 괜찮음)
+def _grow(P, d):
+    c = P.mean(0); return c + (P - c) * (1 + d / max(1e-3, float(np.linalg.norm(P - c, axis=1).min())))
+HOUSE_VOL = []
+for b in D["buildings"]:
+    if not b.get("play"): continue            # play:false 는 make_meshes 가 안 지음(CUT_MARGIN) — 범위 밖은 아래 배경 집으로
+    P = np.asarray(b["poly"], float); w_ = min(np.ptp(P[:, 0]), np.ptp(P[:, 1]))
+    top = float(b.get("top", b.get("z0", 0) + 2.8 * b.get("floors", 1)))
+    HOUSE_VOL.append((MPath(_grow(P, 0.45)), float(b.get("z0", 0)) - 1.0, top + min(3.5, 0.3 * w_)))
+for (cx, cy, u, w, d, z0, *_r) in BG_HOUSES:
+    HOUSE_VOL.append((MPath(_poly(cx, cy, u, w + 0.9, d + 0.9)), z0 - 1.0, z0 + 5.6 + min(3.5, 0.3 * min(w, d))))
+HV_BB = np.array([[*hp.vertices.min(0), *hp.vertices.max(0)] for hp, _a, _b in HOUSE_VOL])
+
+
+def _solid_pts(kind, x, y, z, h):
+    """줄기 + 큰 가지 자리(수관 안쪽 55 %) 점들 — 잎 끝은 뺌."""
+    R, base, tr = _crown_of(kind)
+    R = R * h; yb = max(0.3, base * h)
+    cr = _MT.Crown(dict(R=R / h, base=yb / h, crown="dome"), h, np.random.default_rng(0)); cr.harm = []
+    rt = max(0.05, tr * h)
+    P = [(x + math.cos(a) * rt, y + math.sin(a) * rt, z + zz) for zz in np.arange(0.2, yb + 0.01, 0.4) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
+    for u in np.linspace(0.05, 0.8, 6):
+        rr = float(cr.env(u)) * R * 0.55
+        for a in np.linspace(0, 2 * math.pi, 12, endpoint=False):
+            P.append((x + math.cos(a) * rr, y + math.sin(a) * rr, z + yb + u * (h - yb)))
+    return np.array(P)
+
+
+def _house_hits(kind, x, y, z, h):
+    if kind == "shrub": h = min(h, 2.5)
+    P = _solid_pts(kind, x, y, z, h)
+    m = (HV_BB[:, 0] < P[:, 0].max()) & (HV_BB[:, 2] > P[:, 0].min()) & (HV_BB[:, 1] < P[:, 1].max()) & (HV_BB[:, 3] > P[:, 1].min())
+    for i in np.nonzero(m)[0]:
+        hp, zlo, zhi = HOUSE_VOL[i]
+        q = P[(P[:, 2] > zlo) & (P[:, 2] < zhi)]
+        if len(q) and hp.contains_points(q[:, :2]).any(): return True
+    return False
+
+
+_bgh = [t for t in TREES if t["zone"] == "bg" and _house_hits(t["kind"], t["x"], t["y"], t["z"], t["h"])]   # 배경 나무가 집을 뚫으면 그냥 뺌
+for t in _bgh: TREES.remove(t)
+print("[scenery] 집을 뚫어 뺀 배경 나무", len(_bgh))
+_HB = [t["id"] for t in TREES if t["zone"] == "play" and t["tag"] != "御神木" and _house_hits(t["kind"], t["x"], t["y"], t["z"], t["h"])]
+print("[scenery] 집을 뚫는 나무(고치기 전)", len(_HB), _HB[:10])
+
+
 TREE_MOVES = []
 for t in list(TREES):
     if t["zone"] != "play" or t["tag"] == "御神木": continue
     seed = zlib.crc32(t["id"].encode())
     if not _tree_hits(t["kind"], t["x"], t["y"], t["z"], t["h"], seed): continue
     best = None
-    for rad in np.arange(0.4, 3.01, 0.3):
+    for rad in np.arange(0.4, 4.51, 0.3):
         for k in range(16):
             a = 2 * math.pi * k / 16
             nx, ny = t["x"] + rad * math.cos(a), t["y"] + rad * math.sin(a)
@@ -971,13 +1045,57 @@ for t in list(TREES):
     if best is None: TREES.remove(t); TREE_MOVES.append((t["id"], "뺌")); continue
     TREE_MOVES.append((t["id"], "%.1f m" % math.hypot(best[0] - t["x"], best[1] - t["y"])))
     t.update(x=round(best[0], 2), y=round(best[1], 2), z=round(best[2], 2))
-print("[scenery] 길 통로에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
+print("[scenery] 길 통로·집에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
+_HB = [t["id"] for t in TREES if t["zone"] == "play" and t["tag"] != "御神木" and _house_hits(t["kind"], t["x"], t["y"], t["z"], t["h"])]
+print("[scenery] 집을 뚫는 나무(고친 뒤)", len(_HB), _HB)
+# 이유물 큰 나무(features) 줄기 바로 옆에 뿌려진 플레이 나무는 뺌 — 두 줄기가 한 수관 속에 겹쳐 보이던 것(F_SB_kusu 0.7 m 옆 소나무 등)
+_FT = [(f["at"][0], f["at"][1], float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5)) * (1.4 if "kusu" in f["id"].lower() else 1.0))
+       for f in D.get("features", []) if f["type"] in ("big_tree", "kaki")]
+_crowd = []
+for t in list(TREES):
+    if t["zone"] != "play" or t["tag"] == "御神木": continue
+    for fx, fy, fh in _FT:
+        d = math.hypot(t["x"] - fx, t["y"] - fy)
+        if d < (1.2 if t["kind"] == "shrub" else max(1.5, 0.25 * (fh + t["h"]))):
+            TREES.remove(t); _crowd.append(t["id"]); break
+print("[scenery] 이유물 나무 옆이라 뺀 나무", _crowd)
+# 이유물 큰 나무(features: 길이 돌아가는 까닭, 옮기면 안 됨) — 수관이 길 눈높이로 내려오면 키를 키워 수관 밑을 올림(枝打ち한 듯), 1.45 배까지
+FEATURE_TREES = []
+_FT_BAD = []
+# 이유물 나무 자리 고침(검수 스레드와 정함, 2026-12-11) — world 의 F 번호는 가지마다 달라 원래 좌표로 찾음(1 m 안)
+FEATURE_MOVE = [((230.07, 136.43), (231.5, 141.5))]      # L17 35° 꺾임 큰 나무: 길보다 2 m 낮던 자리 → 꺾임 바깥 둔덕(+18.4)
+for f in D.get("features", []):
+    if f["type"] not in ("big_tree", "kaki"): continue
+    k = "old_kusu" if "kusu" in f["id"].lower() else f["type"]
+    x, y, z = f["at"]; moved = None
+    for (ox, oy), (nx, ny) in FEATURE_MOVE:
+        if math.hypot(x - ox, y - oy) < 1.0:
+            x, y = nx, ny; z = float(farz(np.array([x]), np.array([y]))[0]); moved = [round(x * 100, 1), round(-y * 100, 1), round(z * 100, 1)]
+    h0 = float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5))
+    # 종 후보를 좁은 수관부터: 길 통로에 걸리면 키를 올리고(1.45 배까지), 집을 뚫으면 다음 종 — 다 안 되면 가장 좁은 종으로 두고 알림
+    cands = list(dict.fromkeys(c.split(":")[0] for c in _MT.KIND_MAP.get(k, [k])))
+    rot = zlib.crc32(f["id"].encode()) % len(cands); cands = cands[rot:] + cands[:rot]          # 이유물마다 다른 종부터(여러 종 섞이게)
+    pick = None
+    for c in cands:
+        h = h0
+        while h < h0 * 1.45 and _tree_hits("sp:" + c, x, y, z, h): h += h0 * 0.05
+        if not _tree_hits("sp:" + c, x, y, z, h): pick = (c, h); break
+    if pick is None:
+        c = min(cands, key=lambda c: _MT.SPECIES[c]["R"])
+        pick = (c, h0 * 1.45 if _tree_hits("sp:" + c, x, y, z, h0) else h0); _FT_BAD.append(f["id"])
+    FEATURE_TREES.append(dict(id=f["id"], h_cm=round(pick[1] * 100), lifted=round(pick[1] / h0, 2), sp=pick[0] if len(cands) > 1 else None, at_cm=moved))
+print("[scenery] 이유물 나무(종·키·옮김)", [(t["id"], t["sp"], t["lifted"], t["at_cm"]) for t in FEATURE_TREES if t["lifted"] > 1 or t["sp"] or t["at_cm"]])
+print("[scenery] 집·길에 여전히 걸리는 이유물 나무(지도 쪽에서 옮겨야)", _FT_BAD)
 
+# 범위 경계에서 REAL_NEAR m 안 배경 나무는 tools/trees 진짜 나무(Trees10, 가벼운 lod2)로 — 덩어리 옆에서 티 나지 않게. 0 이면 끔.
+REAL_NEAR = float(os.environ.get("TREES_REAL_NEAR", "35"))
 bgt, pvt = Mesh(), Mesh()
 for t in TREES:
     seed = zlib.crc32(t["id"].encode())
     lm_ = None
     if t["tag"] == "chinju": lm_ = {"sugi": "T_sugi_old", "kusu": "T_chinju", "hinoki": "T_sugi_old"}.get(t["kind"])
+    if t["zone"] == "bg" and REAL_NEAR and bdist(np.array([t["x"]]), np.array([t["y"]]))[0] <= REAL_NEAR:
+        t["zone"] = "bg_near"; continue      # 경계 가까운 배경 나무 = Godot Trees10 가 진짜 나무(lod2)로, 덩어리는 안 그림
     if t["zone"] == "bg":
         far_ = bdist(np.array([t["x"]]), np.array([t["y"]]))[0] > 22 and t["tag"] != "chinju"
         tree(bgt, t["kind"], t["x"], t["y"], t["z"], t["h"], seed, lod=0 if far_ else 1, leafmat=lm_)
@@ -990,9 +1108,10 @@ import collections
 cnt = collections.Counter((t["zone"], t["kind"]) for t in TREES)
 print("trees", len(TREES), dict(cnt))
 json.dump(dict(
-    _="make_scenery.py 결과. 좌표 UE cm(X = x*100, Y = -y*100, Z = z*100). zone=play 나무는 맥에서 카드 나무·Fab 로, bg 는 SM_BgTrees 덩어리로.",
+    _="make_scenery.py 결과. 좌표 UE cm(X = x*100, Y = -y*100, Z = z*100). zone=play 는 Trees10 진짜 나무(lod0/1), bg_near(경계 35 m 안 배경)는 Trees10 lod2, bg 는 SM_BgTrees 덩어리.",
     trees=[dict(id=t["id"], kind=t["kind"], at_cm=[round(t["x"] * 100, 1), round(-t["y"] * 100, 1), round(t["z"] * 100, 1)], h_cm=round(t["h"] * 100),
                 r_cm=round(t["h"] * TREE_KINDS[t["kind"]][2] * 100), zone=t["zone"], tag=t["tag"]) for t in TREES],
+    feature_trees=FEATURE_TREES,
     landmarks=[dict(l, at_cm=[round(l["at"][0] * 100, 1), round(-l["at"][1] * 100, 1), round(l["at"][2] * 100, 1)]) for l in LANDMARKS],
     shrine=dict(terraces=[dict(name=t[0], rect=t[1:5], z=t[5]) for t in shrine.TERR], buildings=[dict(kind=b[0], c=b[1:3], size=b[3:5], z=b[5]) for b in shrine.BLD]),
 ), open(os.path.join(OUT, "scenery.json"), "w"), ensure_ascii=False, indent=0)
