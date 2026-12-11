@@ -1,17 +1,25 @@
 # 에셋 출처·라이선스 표 (Godot v10)
 
-상태: 2026-12-09 작성. 기준 = 가지 `claude/alley-real-tex`(뼈대 PR 18 + 마감 시범 + Poly Haven)를 코드로 훑은 결과.
+상태: 2026-12-09 작성, **2026-12-11 갱신**. 기준 = main(PR 38 합침, d0aa8be) + 아직 안 합쳐진 가지(소리 `project-thread-wtznh0`·`mnterh`, 시오리 `shiori-vroid`)에서 읽은 것. 합쳐지기 전 항목은 「가지」로 표시.
+**위험 표시**: 🔴 출시 전 해결 필수(상업 불가·표기 의무 미이행) · 🟡 확인 필요(근거 못 찾음·조건 있음) · 🟢 문제 없음.
 짝 문서: `CREDITS_v10.md`(크레딧 화면 문구·AI 공개 문구). 이 표가 **목록의 원본**이고, 크레딧 문서는 이 표와 맞춤.
 **모르는 것은 추측하지 않고 「확인 필요」로 적음.** 새 에셋을 넣으면 이 표에 한 줄 더함.
 
 ## 0. 먼저 볼 것(출시 전에 사람이 해야 하는 것)
 
-1. **발소리에 표기 의무가 있는 소리(CC BY 3.0)가 들어감.** `tools/ue/make_audio.py` 가 OpenGameArt 「Footsteps on different surfaces」(congusbongus)에서
+**2026-12-11 새로 생긴 위험(맨 위)**
+- 🔴 **목소리(일레븐랩스)가 무료 플랜으로 뽑힘 = 상업 이용 불가.** 시오리·세키네 음성·감탄사·흐느낌(`/mnt/project-files/audio/voice/`)이 전부 해당. 출시 판에 넣으려면 유료 플랜에서 **다시 뽑거나** 결제 후 상업 이용 권리가 이미 뽑은 것에도 적용되는지 일레븐랩스 약관으로 확인해야 함(미해결, 사용자 결정 대기). 그 전엔 출시용 빌드에 음성 파일을 넣지 않음. 5-1절.
+- 🟡 **네코코야 이동 동작(BOOTH)**: 상업 게임 OK이나 「제3자가 동작 파일을 보통 방법으로 꺼낼 수 없게」 해야 함(Godot `.pck` 는 도구로 풀림 → 출시 때 pck 암호화 등 검토) + 크레딧에 상품명·서클명·BOOTH 링크. 무료판/유료판 중 어느 것인지 기록 없음. 5-3절.
+- 🟡 **Mixamo 동작(PR 35, 미머지)**: 상업 게임 OK, 단 동작 파일 자체를 소재로 재배포 금지 → 저장소가 공개되면 `game10/anim/mixamo/*.fbx` 는 올리지 않기. 5-2절.
+- 🟡 **Sonniss 원본 파일**이 프로젝트 공유 폴더에 있음(`audio/foley_src/sonniss/`). 게임에 넣는 건 OK, **원본 그대로의 재배포는 금지** → 저장소·공개 링크에 올리지 말 것. 3-5절.
+- 🟡 **시오리(VRoid) 모델·VRM 라이선스 칸**: 상업 게임 사용 조건을 VRoid 약관·VRM 메타 칸에서 한 번 확인 못 함. 5-5절.
+
+1. 🔴 **발소리에 표기 의무가 있는 소리(CC BY 3.0)가 들어감.** `tools/ue/make_audio.py` 가 OpenGameArt 「Footsteps on different surfaces」(congusbongus)에서
    콘크리트·나무·풀·금속·물·타일 발소리를 게임용으로 뽑음. 크레딧 화면에 3-4절의 이름을 **꼭** 적어야 함(예전 문서의 「소리는 전부 CC0」는 틀렸음, 고침).
    대안: 해당 바닥 소리를 Kenney(CC0)나 직접 녹음으로 바꾸면 표기 의무가 사라짐.
 2. 같은 폴더에 CC BY 4.0 소리(`magnus589 Furnace Room 1`)가 **받아만 두고 안 쓰는 상태**. 안 쓰면 폴더에서 지우는 게 안전(쓰게 되면 크레딧에 추가).
-3. 크레딧 화면에 Godot·GodotSteam MIT 문구, 글꼴 OFL 전문(5절)을 넣었는지는 아직 코드에서 못 찾음 → UI 스레드에 확인 부탁.
-4. 아직 저장소에 안 들어온 것(VRM 플러그인·Quaternius·VRoid·GodotSteam)은 6절에 「예정」으로만 적음. 넣을 때 라이선스를 그때 다시 확인.
+3. 크레딧 화면 코드(`game10/ui/scripts/CreditsRoll.gd`, 문구 `game10/ui/textures/credits_{ko,en,ja}.txt`)가 main 에 있음. **이 문구들이 이 표의 CC BY·MIT·OFL·BOOTH 표기를 다 담았는지는 아직 대조 안 함(🟡)** — 출시 전 대조.
+4. VRM 플러그인·Quaternius UAL·Mixamo·시오리 VRM 은 `shiori-vroid` 가지에 들어와 있고 아직 main 에 없음(5절). GodotSteam 은 아직 없음.
 
 ## 1. 한눈에
 
@@ -19,10 +27,17 @@
 |---|---|---|---|
 | 퀵셀 메가스캔 (Fab) | Fab 표준(에셋 파일만 따로 재배포 금지) | 없음 | 예 — 2절 |
 | Poly Haven | CC0 | 없음 | 예 — 2-3절(낱돌 시범 2종) |
-| ambientCG | CC0 | 없음 | **아니오**(v9z Godot 판 잔재, game10 코드가 안 읽음). 견본 10벌만 저장소에 있음 |
-| 소리 — Freesound/Kenney/Ali_6868 | CC0 | 없음 | 예 — 3절 |
+| ambientCG | CC0 | 없음 | **아니오**(2026-12-11 재확인: `game10`·`tools/godot10` 어디서도 안 읽음)(v9z Godot 판 잔재, game10 코드가 안 읽음). 견본 10벌만 저장소에 있음 |
+| 소리 — Freesound/Kenney/Ali_6868 | CC0 | 없음 | 예 — 3절(손동작·방공호 묶음은 가지 `wtznh0`, 69종 전부 CC0) |
+| 소리 — Sonniss GDC 묶음 | Sonniss 약관(상업 OK, 원본 재배포 금지) | 없음 | 가지 — 3-5절 |
+| 목소리 — 일레븐랩스(무료 플랜) | 🔴 **상업 불가** | — | 5-1절, 출시 전 결제·재생성 |
+| 동작 — Mixamo | Adobe 약관 | 없음 | 가지 `shiori-vroid` — 5-2절 |
+| 동작 — 네코코야 이동 세트 | 서클 약관(상업 OK, 추출 불가 조건) | 상품명·서클명·링크 | 시도 중 — 5-3절 |
+| 동작 — Quaternius UAL | CC0 | 없음 | 가지 — 5-4절 |
+| 시오리 모델 — VRoid | VRoid 약관 | 🟡 | 가지 — 5-5절 |
+| 애드온 — godot-vrm·MToon | MIT | 문구 동봉 | 가지 — 6절 |
 | 소리 — OGA 발소리 묶음 + 상류 녹음 | **CC BY 3.0** | **있음** | 예 — 3-4절 |
-| 글꼴 4종 | SIL OFL 1.1 | 저작권 문구 + 라이선스 전문을 같이 배포 | 예(UI) — 5절 |
+| 글꼴 4종 | SIL OFL 1.1 | 저작권 문구 + 라이선스 전문을 같이 배포 | 예(UI, main 에 `OFL_*.txt` 동봉) — 4절 |
 | Godot 엔진 | MIT | 있음(저작권·라이선스 문구) | 예 — 6절 |
 | 직접 만든 것(집·지형·소품 glb·카메라·비 텍스처·간판 글씨·UI·스팀 그림) | 우리 것 | — | 예 — 7절 |
 
@@ -102,16 +117,34 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 크레딧 문구 제안(출시 크레딧 화면에):
 > Footstep sounds: "Footsteps on different surfaces" by congusbongus (OpenGameArt, CC BY 3.0), including recordings by swuing, ceberation, EminYILDIRIM and Eelke (Freesound, CC BY 3.0). https://creativecommons.org/licenses/by/3.0/
 
-### 3-3. 안 쓰는데 저장소에 있는 것
+### 3-3. 손동작·카메라·방공호 소리 묶음 (가지 `wtznh0`·`mnterh`, 2026-12-11)
+
+`assets/audio/foley/`(56벌) 자른 곳 표는 그 폴더 `CREDITS.md`(가지에 있음). 출처는 세 갈래:
+- **Freesound CC0 1.0** — 69건, `/mnt/project-files/audio/foley_src/fs_meta.json` 의 `license` 칸을 전부 대조: **69건 전부 CC0**(🟢, 표기 불필요). 만든 이·id·주소도 거기 있음.
+- **Kenney RPG Audio** (OpenGameArt 「50 RPG sound effects」, CC0).
+- **Sonniss GDC Game Audio Bundle** — 3-5절.
+- 합성(`cam_lever_stuck.wav`, 압박 소리 `tools/sound/make_pressure.py` 등)은 위 출처를 가공한 것이거나 우리 것.
+- 일레븐랩스 방공호 흐느낌은 소리가 아니라 목소리 쪽(5-1절 🔴).
+
+### 3-4. 안 쓰는데 저장소에 있는 것
 
 - `assets/audio/raw_v10/` 의 `magnus589 Furnace Room 1`(CC BY 4.0) — 파일은 현재 저장소에 없고 CREDITS.md 줄만 있음. 쓰기로 하면 크레딧 추가, 안 쓰면 CREDITS.md 줄도 지우기.
 - `assets/audio/sfx/`(v9z Godot 판): Kenney RPG·Impact(CC0) + Luka Aleksic(CC0) + 직접 합성. v10 코드(`Sound10.gd`)는 `game10/data/audio/` 만 읽음 → 출시 판에선 미사용.
 - 직접 합성한 소리(`make_audio.py` 의 고리 처리·`bake_sfx.py`)는 우리 것(AI 공개 문구 4절의 「효과음 일부」).
 
+### 3-5. Sonniss GDC Game Audio Bundle 🟡(원본 재배포 금지)
+
+공식 미러 ftpmirror.your.org/pub/misc/sonniss20xx 에서 받음. 약관: 상업 게임 사용 가능·표기 불필요·**원본 파일을 그대로 다시 올리거나 나눠 주기 금지**(게임에 가공해 넣는 건 됨). 원본은 `/mnt/project-files/audio/foley_src/sonniss/`(공유 폴더, 저장소 아님 — 공개하지 말 것). 받은 팩(원본 파일 이름에서 읽음, 2026-12-11):
+
+2496SoundEffects Hollywood Cameras · 3maze (Books & Magazines, Box Abuse II, Buttons and Switches, Doors Locks and Drawers) · Alexander Ahura Locks & Keys · Antisample Shakes and Rattles · Articulated Sounds Essential Kitchen · Bart Kamski Clicks & Switches · CB Sounddesign Infographic SFX · Double Trouble Audio (Junk and Debris, Punchy Cardboard) · Effectsworks COINAGE · Eiravaein Sound (Grit, Latchlocker, Parched) · George Karagioules The Source Collection · Hear and Now Sound Tape Tape Tape · Olivier Girardot Underground Atmospheres · PMSFX Point and Shoot FUJI Cam · Sergey Eybog Automatic Umbrellas · SmartSoundFX Mavic Travel Filmmaker · SoundBits (Open & Close 2, Rummage, Unsettling Creaks and Squeaks) · SoundHolder Bunkers · SoundHolder Cameras · Sound Ex Machina SCRATCHES · Soundholder Old Cameras 192kHz · Soundrangers Hydrology · Soundreorganized Everyday Actions · Sounds Hunter Paper Sound Effects · The Soundcatcher Paperlife · West Wolf WATER · aXLsound Lamps.
+
+- 실제로 게임에 자른 것: `CREDITS.md` 표(Locks & Keys, Paperlife, 3maze Books/Switches, Eiravaein Latchlocker, Sound Ex Machina, Hear and Now, Sergey Eybog Umbrellas, Soundholder Old Cameras/Cameras, PMSFX FUJI). 나머지(Bunkers·Underground·Lamps·Hydrology·WATER 등 큰 환경음)는 **받아만 두었거나 방공호 바탕으로 시도 후 사용자가 뺌** — 쓰는지 가지의 `Sound10.gd`·`beds/` 로 최종 확인 🟡.
+- 크레딧에 고마움 차원으로 「Sonniss GDC Game Audio Bundle」 한 줄(의무 아님).
+
 ## 4. 글꼴 (`game10/ui/fonts/`, UI 가지 `claude/project-thread-o20oag`)
 
 전부 SIL OFL 1.1 — 게임에 넣어 팔아도 됨. **글꼴 파일을 같이 배포하면 각 OFL 저작권 문구와 라이선스 전문(`OFL_*.txt`)을 같이 두어야 함**(게임 폴더에 그대로 두면 충족).
-이 글꼴은 현재 맥 확인용 UI 가지에 있고 뼈대 가지(`alley-real-tex`)에는 UE 폴더(`ue/Asagiri/Content/Fonts/`)에만 있음 → UI PR 이 main 에 들어올 때 같이 들어와야 함.
+2026-12-11: 글꼴 파일과 `OFL_GowunBatang/NanumPenScript/Pretendard/ShipporiMincho.txt` 전부 main 에 있음 🟢(`game10/ui/fonts/`). 출시 판에 OFL 파일을 같이 넣는지는 내보내기 때 확인.
 
 | 글꼴 | 쓰임 | 저작권(OFL 파일 첫 줄) |
 |---|---|---|
@@ -122,19 +155,48 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 
 Pretendard 는 Reserved Font Name 이 있어 **글꼴을 수정해서 같은 이름으로 배포하면 안 됨**(그대로 쓰는 건 문제 없음). 번역 글자 추가 때 서브셋을 만들면 이름을 바꿀 것.
 
-## 5. 엔진·플러그인·도구
+## 5. 목소리·동작·시오리 모델(2026-12-11 새로 들어온 것)
+
+### 5-1. 목소리 — 일레븐랩스 🔴
+
+- 시오리(호노카 음성)·세키네(렌 음성) 일본어 대사·감탄사·방공호 흐느낌(일레븐 Sound Effects)·「セキネ……」「なんで無視したの」. 위치 `/mnt/project-files/audio/voice/`(각 폴더 `SOURCE.md`), 지시표 `tools/voice/`.
+- **무료 플랜(월 1만 크레딧)으로 뽑음 → 상업 이용 불가.** 출시 판엔 쓸 수 없음. 선택지: ① 유료 플랜 후 재생성 ② 구독 후 소급 적용되는지 약관 확인(**확인 필요, 추측 안 함**). 사용자 결정 대기(2026-12-11 기준 답 없음).
+- 「내 음성」의 호노카·렌이 일레븐 기본 라이브러리 음성인지 직접 만든 것인지 기록 없음 → 유료 전환 때 음성별 상업 허용 여부도 확인 🟡.
+- 수노(Suno): 유료 계정 있음. 방공호 시도(Extend)는 탈락해 게임에 안 들어감. 쓰게 되면 곡마다 유료 기간 중 생성인지 기록.
+- 스팀 AI 공개(CREDITS_v10.md 4절)에 「AI 합성 음성」 줄이 있는지 대조 필요 🟡(문구는 이미지 생성 AI 없음·코드 절차 생성 중심이라 음성 줄이 빠졌을 수 있음).
+
+### 5-2. Mixamo 동작 🟡 (가지 `shiori-vroid`, PR 35 미머지)
+
+- `game10/anim/mixamo/`: BreathIdle·F_Idle·F_StandIdle·F_Walk·F_WalkStart·F_WalkStop·LookAround(`.fbx`), 본 대응 `mixamo_bonemap.tres`.
+- Adobe Mixamo: 게임·상업 프로젝트에 로열티 없이 사용 가능(Adobe 계정 필요), 단 **동작·캐릭터 파일 자체의 재판매·재배포는 불가**로 알고 있음 → 게임에 넣어 파는 건 OK, 저장소를 공개하면 FBX 는 올리지 말 것. 약관 원문 대조는 안 함(확인 필요: https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html).
+- 사용자 평(12-10): 서양식 과장 걸음 → 네코코야로 바꾸는 중. 최종에 안 쓰면 이 줄과 FBX 삭제.
+
+### 5-3. 네코코야 「ロコモーション詰め合わせ」(BOOTH) 🟡 (시도 중, 저장소엔 아직 없음)
+
+- 파일 `/mnt/project-files/NCCY_Locomotion-Manual_v111.zip`(설명서 html 만 읽음, 애니 파일은 안 봄). 서클 「アンテナショップねここや」 https://necocoya.booth.pm/ .
+- 설명서 약관(`00_はじめに_readme`, 일본어 원문): 개인·**상업·기업 이용 가능**, 사용 보고 불필요, 개조·개변 가능. VRChat 밖 이용(게임 제작 등)은 「**제3자가 동작 파일 자체를 통상의 수단으로 꺼낼 수 없는 상태**」면 가능. 유료판 파일의 재배포·동봉 금지. 배포물 어딘가에 **상품명·서클명·BOOTH 링크** 기재(무료판 재배포 조건으로 적혀 있으나 크레딧에 넣어 두면 안전).
+- 할 일: ① 무료판/유료판 중 어느 것인지 기록 ② 내보낼 때 `.pck` 암호화 등으로 원본 애니 파일이 쉽게 꺼내지지 않게 ③ 크레딧에 위 링크 문구. 해석이 애매하면 서클에 문의(사용자 결정).
+
+### 5-4. Quaternius Universal Animation Library 🟢/🟡
+
+- 가지 `shiori-vroid` 의 `game10/anim/ual/UAL1_Standard.glb`·`ual.res`. Quaternius 무료판은 CC0 로 알려짐. 팩 안 라이선스 파일을 저장소에 같이 두지 않음 → 🟡 받은 팩의 `License.txt` 로 확인하고 동봉.
+
+### 5-5. 시오리 모델 — VRoid Studio 🟡
+
+- `game10/chars/shiori/shiori.vrm`(+ 직접 그린 `tops_vest.png`, 스크립트 `tools/chars/make_vest.py` = 우리 것). VRoid Studio 기본 부품 조합. 만든 모델의 상업 이용을 허용하는 걸로 알고 있으나 **약관 원문·VRM 안 「사용 허락」 칸은 확인 안 함(확인 필요)**. 샘플 캐릭터는 그대로 쓰지 않음(SHIORI_MODEL_v10.md).
+- 소마·다카노·세키네 등 다른 인물 모델은 아직 없음(만들 때 이 표에 추가).
+
+## 6. 엔진·플러그인·도구
 
 | 무엇 | 라이선스 | 상태 | 할 일 |
 |---|---|---|---|
 | Godot 4.7.2 | MIT(+서드파티 문구) | 사용 | 크레딧 화면에 `Engine.get_license_text()`·`get_copyright_info()` 로 보여 주기 |
 | GodotSteam(GDExtension) | MIT | **아직 안 넣음**(`Steam10.gd` 가 없으면 꺼짐) | 넣을 때 저작권 줄 + MIT 전문 |
-| V-Sekai godot-vrm(VRM 불러오기·MToon) | MIT로 알려짐 | **아직 저장소에 없음**(동작 스레드가 계획) | **확인 필요**: 넣을 때 LICENSE 파일 확인·동봉 |
-| Quaternius Universal Animation Library | CC0로 알려짐 | **아직 저장소에 없음** | **확인 필요**: 받는 팩의 라이선스 파일(CC0 인지, 어느 팩인지)을 받을 때 확인 |
-| VRoid Studio(시오리 모델 제작) | VRoid 이용 약관 | 맥 스레드가 제작 예정 | **확인 필요**: 만든 모델을 상업 게임에 쓰는 조건(약관)과 VRM 안 라이선스 칸 |
+| V-Sekai godot-vrm(`addons/vrm`) + Godot-MToon-Shader(`addons/Godot-MToon-Shader`) | MIT(LICENSE 파일을 읽어 확인: V-Sekai Contributors 2020-2022, Masataka SUMI 2018) 🟢 | 가지 `shiori-vroid` | 크레딧에 저작권·MIT 문구, 애드온 안 LICENSE 그대로 둠 |
 | Blender·Python·numpy·Pillow·matplotlib | 도구(결과물에 코드 안 들어감) | 제작에만 사용 | 표기 불필요 |
 | GitHub Actions용 Godot 실행 파일 | MIT | CI 에서만 받음 | 불필요 |
 
-## 6. 직접 만든 것(AI 사용 공개 대상은 CREDITS_v10.md 4절)
+## 7. 직접 만든 것(AI 사용 공개 대상은 CREDITS_v10.md 4절)
 
 - 집·지형·길·옹벽·난간·특수 건물·실내: 생성 스크립트(`tools/ue/make_*.py`).
 - 장면 소품 glb(`assets/props_v10/`)·카메라(`assets/camera_v10/`): 코드·Blender 로 직접. 간판·종이 글은 전부 지어냄(실존 상표 없음).
@@ -142,7 +204,7 @@ Pretendard 는 Reserved Font Name 이 있어 **글꼴을 수정해서 같은 이
 - UI 그림·스팀 캡슐·아이콘(`docs/ui/`, `tools/ui/`): 코드·게임 화면으로 생성(`ui/steam/*`).
 - 스토리·대사: Claude·Gemini 초안 + 사용자 선택(저작권은 사용자). 스팀 AI 공개는 CREDITS_v10.md 4절 문구를 그대로 둠.
 
-## 7. 새 에셋을 넣을 때 체크
+## 8. 새 에셋을 넣을 때 체크
 
 1. 출처 주소와 라이선스를 **받는 그 자리에서** 이 표에 한 줄.
 2. CC BY·OFL·MIT 는 표기 문구를 크레딧 화면 목록에 추가.
