@@ -7,17 +7,20 @@ extends EditorScenePostImport
 ## 인물별 옷 색 곱하기(VRoid 기본 무늬를 살린 채 색만 바꿈). 키 = 파일 이름, 재질 이름 일부 → 곱할 색
 const TINT := {
 	"shiori": {"Bottoms": Color(0.26, 0.3, 0.5)},              # 베이지 체크 → 남색 체크 치마(설정표)
+	"sekine": {"SKIN": Color(0.952, 0.864, 0.807)},            # VRoid 기본 흰 살 → 시오리와 같은 따뜻한 살색
 }
 
 ## 인물별 옷 텍스처 바꾸기: 재질 이름 일부 → 그림(tools/chars/make_vest.py 등이 만듦)
 const TEX := {
 	"shiori": {"Tops": "res://game10/chars/shiori/tops_vest.png",   # 흰 셔츠 위 남색 니트 조끼(V넥, 그림만. 옛 몸)
 		"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "SkirtPleat": UNI + "skirt.png", "ShirtCloth": UNI + "shirt.png"},   # 새 교복(tools/chars/make_uniform.py)
+	"sekine": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": UNI + "shirt.png", "SlacksCloth": "res://game10/chars/sekine/uniform/slacks.png"},   # tools/chars/make_uniform_m.py
 }
 const UNI := "res://game10/chars/shiori/uniform/"
 ## 올록볼록(노멀맵): 재질 이름 일부 → [그림, 세기]
 const NRM := {
 	"shiori": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SkirtPleat": [UNI + "skirt_n.png", 0.6], "ShirtCloth": [UNI + "shirt_n.png", 0.7]},
+	"sekine": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "ShirtCloth": [UNI + "shirt_n.png", 0.7], "SlacksCloth": ["res://game10/chars/sekine/uniform/slacks_n.png", 0.8]},
 }
 
 func _post_import(scene: Node) -> Object:
@@ -51,6 +54,8 @@ func _post_import(scene: Node) -> Object:
 						d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				if d.resource_name.containsn("SkirtPleat") or d.resource_name.containsn("VestRib") or d.resource_name.containsn("VestKnit"):
 					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # 치마·조끼 안쪽
+				if cid == "sekine" and (d.resource_name.containsn("FaceBrow") or d.resource_name.containsn("FaceEyeline")):
+					d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA        # 눈썹·쌍꺼풀 선은 그림이 반투명(안 그러면 까만 조각)
 				if d.resource_name.containsn("SafeShorts"):
 					d.albedo_texture = null
 					d.albedo_color = Color(0.035, 0.04, 0.07)
