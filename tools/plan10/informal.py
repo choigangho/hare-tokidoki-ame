@@ -24,7 +24,13 @@ N_MAX = 28
 SHARE_MAX = 10.0     # 탐험가 그래프에서 한 비공식 길이 지나는 경로 쌍 % 상한
 PORT_STEP = 3.0
 CLIMB_UP = 1.9       # 한 칸에서 오를 수 있는 높이(손 짚고)
-DROP_DOWN = 2.8      # 뛰어내릴 수 있는 높이
+DROP_DOWN = 2.4      # 뛰어내릴 수 있는 높이(walk 飛び降り 2.5 안, 예전 2.8)
+FALL_OK = 0.8        # 칸 사이 이보다 높이 떨어지면 飛び降り 길(walk FALL_OK 1.0 — 실제 조성 단은 격자보다 조금 더 높게 나옴)
+# 걷기 검사로 찾은 '격자로는 안 보이는 막힘'(실제 조성의 높은 옹벽 + 펜스, 집 기초) — 둘레 r m 는 안 지남(2026-12-11)
+#   (x, y, r, 무엇)
+INF_BAN = [(148.1, 101.5, 1.6, "SA 마당 RC 옹벽 3.9 m + 펜스"), (149.1, 60.6, 1.6, "학교 뒤 間知石 단 3.1 m + 펜스"),
+           (128.7, 166.5, 1.2, "L26 밑 집 계단·모서리 돌"), (125.3, 162.0, 1.2, "집 기초 틈"),
+           (188.5, 142.8, 1.2, "T3 서쪽 마당 담 위로 올라탐(3.6 m 낙차)"), (200.5, 164.6, 1.0, "L26 밑 담 갓 위")]
 PORT_KINDS_LN = ("lane", "plaza", "shop", "road", "stair")
 PORT_KINDS_CN = ("lane", "stair")
 
@@ -224,6 +230,15 @@ def run(Wm, Z):
     passable = Wm.INSIDE & ~Wm.STATIC & (nblk < 4) & (Wm.DPATH >= 0.3)
     # 시선·경내 쪽 참도 숲 옆으로는 안 감(돌계단 자체가 지름길 되지 않게)
     passable &= Wm.DSANDO >= 2.6
+    # 굴·지하 계단 입구(portal) 둘레는 안 지남: 입구 벽(W_portal)·옹벽이 가로막음(걷기 검사 INF04·INF05, 2026-12-11)
+    for bx_, by_, br_, _w in INF_BAN: passable &= np.hypot(GX - bx_, GY - by_) > br_
+    if PG is not None:
+        import grade as _gr
+        for t_ in _gr._tunnels(PG, Wm.PATHS, Wm.BUILD):
+            for p_ in t_["portals"]:       # 미리보기 입구는 실제보다 바깥에 잡힘(실제 조성에서 1.5 m 쯤 안으로) → 입구 뒤 2.5 m 까지 캡슐로 비움
+                ax_, ay_ = p_["at"]; dx_, dy_ = p_["dir"]
+                tt_ = np.clip((GX - ax_) * -dx_ + (GY - ay_) * -dy_, -0.5, 2.5)
+                passable &= np.hypot(GX - (ax_ - dx_ * tt_), GY - (ay_ - dy_ * tt_)) > t_["w"] / 2 + 1.5
     rail_near = np.abs(GY - Wm.RY) < 7.5; river_near = np.abs(GY - Wm.YC) < 6.5
     far_path = Wm.DPATH > 3.5
 
@@ -319,7 +334,7 @@ def run(Wm, Z):
 
     # ---- 5. 고르기: 서로 겹치지 않게, 같은 (길, 길) 쌍은 하나
     # ---- 4b. 路地奥の山道 (zone.ROJI: 손설계) — 입구에서 꺾인 뒤가 안 보이는지 검사
-    allb = [Path(b["poly"]) for b in Wm.BUILD]
+    allb = [Path(b.get("lot", b["poly"])) for b in Wm.BUILD]   # 직사각형 アパート 마당은 필지로(틈길이 마당을 가로지르지 않게)
     fences = [(p[:2], q[:2]) for fz in Z.ROJI_FENCES for p, q in zip(fz["pts"], fz["pts"][1:])]
     def _x(p1, p2, q1, q2):
         d = (p2[0] - p1[0]) * (q2[1] - q1[1]) - (p2[1] - p1[1]) * (q2[0] - q1[0])
@@ -384,7 +399,7 @@ def run(Wm, Z):
         oneway = False
         for (j, i), (jj, ii) in zip(cs, cs[1:]):
             dz = Z_[jj, ii] - Z_[j, i]
-            if -dz > CLIMB_UP: oneway = True
+            if -dz > CLIMB_UP: oneway = True          # 되돌아 못 오름
         def add(h):
             if h not in how: how.append(h)
         for n, (j, i) in enumerate(cs):
@@ -395,7 +410,11 @@ def run(Wm, Z):
         for (j, i), (jj, ii) in zip(cs, cs[1:]):
             dz = Z_[jj, ii] - Z_[j, i]
             if dz > 1.0: add("石垣")
-            if -dz > CLIMB_UP: add("飛び降り")
+            if -dz > FALL_OK: add("飛び降り")
+        for (j, i), (jj, ii) in zip(cs, cs[2:]):          # 두 칸에 걸쳐 떨어지는 단(격자 1 m 가 단 가장자리를 둘로 나눔, HID 河原 1.2 m)
+            if Z_[j, i] - Z_[jj, ii] > 1.0: add("飛び降り")
+        pa_, pb_ = port.get(c["src"]), port.get(c["dst"])     # 길 높이(항구) ↔ 첫·끝 칸 높이 사이 단도(HID 河原: 길 2.0 → 칸 0.8)
+        if (pa_ and len(cs) > 1 and pa_[2] - Z_[cs[1]] > FALL_OK) or (pb_ and len(cs) > 1 and Z_[cs[-2]] - pb_[2] > FALL_OK): add("飛び降り")
         near_house = sum(1 for j, i in cs if 0 < Wm.DPATH[j, i] <= 3.5 and (nblk[max(0, j - 2):j + 3, max(0, i - 2):i + 3] > 0).any())
         if near_house > 0.3 * len(cs): add("庭先")
         if sum(far_path[j, i] for j, i in cs) > 0.5 * len(cs) and not any(nblk[max(0, j - 2):j + 3, max(0, i - 2):i + 3].any() for j, i in cs[len(cs) // 3: 2 * len(cs) // 3]): add("藪")
