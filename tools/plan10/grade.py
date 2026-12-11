@@ -1429,6 +1429,7 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     walls, fit["walls_yield_house"] = yield_to_houses(walls, buildings, G.foundations)
     walls, fit["walls_dedup"] = dedup_walls(walls)
     walls, fit["walls_joined"] = join_ends(walls, paths)
+    walls, fit["walls_free_end_trim"] = trim_free_ends(G, walls)
     fit["tunnel_portals"] = sum(len(t["portals"]) for t in G.tunnels); fit["tunnel_exposed_m"] = R(sum(t["exposed_m"] for t in G.tunnels))
     G.drains, G.outfalls = drains(G, paths, inside, walls)
     G.guards = guards(G.open_info)
@@ -1563,6 +1564,38 @@ def dedup_walls(walls, near=0.45, step=0.5, min_keep=1.2):
             nw["note"] = (w.get("note", "") + " 겹친 벽 자리 비움").strip()
             kept.append((nw, np.asarray(nw["pts"], float))); res[i].append(nw)
     return [nw for i in range(len(W)) for nw in res.get(i, [])], n_fix
+
+
+def trim_free_ends(G, walls, over=0.6, step=0.25, min_keep=1.2):
+    """벽 끝이 막을 흙 없이 허공에 선 토막 자르기(검수 2026-12-11 URA 93.5,179: 옹벽 끝이 높은 쪽 땅보다 1 m 넘게 솟아 어두운 판처럼 보임).
+    끝에서 안쪽으로 0.25 m 마다 높은 쪽(몸통 뒤 BODY + 0.4 m) 땅을 재서, 벽 윗면이 그 땅보다 0.6 m 넘게 높은 동안은 잘라 냄.
+    벽 전체가 그러면(일부러 깎은 자리) 손대지 않음. 남는 길이가 1.2 m 안 되면 그대로."""
+    out, n = [], 0
+    for w in walls:
+        P = np.asarray([p[:2] for p in w["pts"]], float)
+        if len(P) < 2 or not isinstance(w.get("top"), list): out.append(w); continue
+        arc = [0.0]
+        for a, b in zip(P, P[1:]): arc.append(arc[-1] + float(np.linalg.norm(b - a)))
+        L = arc[-1]
+        if L < min_keep + step: out.append(w); continue
+        def free(s_):
+            k = max(0, min(len(P) - 2, int(np.searchsorted(arc, s_, side="right")) - 1)); f = (s_ - arc[k]) / max(arc[k + 1] - arc[k], 1e-9)
+            d = P[k + 1] - P[k]; d = d / (np.linalg.norm(d) or 1); nh = np.array([-d[1], d[0]]) * w["hi"]
+            q = P[k] + (P[k + 1] - P[k]) * f; top = w["top"][k] + (w["top"][k + 1] - w["top"][k]) * f
+            return top - float(G.bil(*(q + nh * (BODY + 0.4)))) > over
+        ss = np.arange(0.0, L + 1e-6, step)
+        fr = [free(min(s_, L)) for s_ in ss]
+        if all(fr) or not (fr[0] or fr[-1]): out.append(w); continue
+        i0 = 0
+        while i0 < len(fr) and fr[i0]: i0 += 1
+        i1 = len(fr) - 1
+        while i1 >= 0 and fr[i1]: i1 -= 1
+        s0 = max(0.0, ss[i0] - step / 2) if i0 > 0 else 0.0
+        s1 = min(L, ss[i1] + step / 2) if i1 < len(fr) - 1 else L
+        if s1 - s0 < min_keep: out.append(w); continue
+        o = _sub_line(w, arc, s0, s1); o["note"] = (w.get("note") or "") + " 끝 허공 토막 자름"
+        out.append(o); n += 1
+    return out, n
 
 
 def join_ends(walls, paths, gap=2.2, dtop=0.5):

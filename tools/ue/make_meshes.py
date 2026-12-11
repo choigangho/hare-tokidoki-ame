@@ -77,6 +77,19 @@ hole = G.holes[:-1, :-1] | G.holes[:-1, 1:] | G.holes[1:, 1:] | G.holes[1:, :-1]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import interior_geo as IG                                   # 특별 건물 실내(interiors_v10.json): 건물 안으로 들어온 땅 칸은 지움
 hole |= IG.terrain_holes(D, G, G.bil)
+# 숨은 지하 공간 입구 셋(비밀 지하 스레드 PR 44 secret.json "entrances" 와 같은 자리) — 땅 위 마감은 아래 SECRET_GATES.
+# (x, y, 바닥 z, 들어가는 방향, 구멍 폭, 구멍 길이, 굴 천장 높이)
+SECRET_ENT = [("②", 86.6, 187.4, 29.2, (0.24, 0.97), 1.3, 2.9, 2.3),      # 무너진 物置 마루 밑 돌계단(石出し口)
+              ("①", 130.0, 189.7, 29.4, (0.14, 0.99), 1.5, 3.2, 2.25),    # HID00 우물 옆 法面 철문(大正 배수지 점검구)
+              ("④", 96.5, 211.8, 30.9, (0.0, 1.0), 1.2, 1.2, 0.0)]       # 末社 뒤 돌뚜껑(縦坑)
+for _nm, _x, _y, _z, _d, _w, _L, _hc in SECRET_ENT:
+    _d = np.asarray(_d, float); _d /= np.linalg.norm(_d); _n = np.array([-_d[1], _d[0]])
+    _rel = cp - [_x, _y]; _al = _rel @ _d; _ac = _rel @ _n
+    _m = (np.abs(_ac) <= _w / 2) & (_al >= (-_L / 2 if _nm == "④" else -0.1)) & (_al <= (_L / 2 if _nm == "④" else _L))
+    if _nm == "①":     # 法面 굴: 땅이 굴 천장(+0.4)보다 낮은 칸만(그 뒤는 흙 지붕)
+        _idx = np.flatnonzero(_m.reshape(-1)); _zc = np.array([float(G.bil(*cp[i_])) for i_ in _idx]); _flr = _z - 0.41 * np.clip(_al.reshape(-1)[_idx], 0, None)
+        _keep = _zc < _flr + _hc + 0.4; _mm = np.zeros(_m.size, bool); _mm[_idx[_keep]] = True; _m = _mm
+    hole |= _m.reshape(hole.shape)
 inside &= ~hole; keep &= ~hole
 # 45° 넘는 칸 = 법면(法面: 모르타르 뿜칠·풀 덮개). 벽 몸통 밑에 숨는 칸도 있지만 보이는 곳은 맨흙이 아니게.
 dzc = np.maximum.reduce([np.abs(H[:-1, :-1] - H[1:, 1:]), np.abs(H[:-1, 1:] - H[1:, :-1])]) / (S * 1.414)
@@ -278,7 +291,7 @@ for s in FIN["surfaces"]:
         ribbon(roads, "R_tar", line, 0.05, lift=0.042, me=me)
 for P in D["paths"]:
     if P["src"] == "INF":
-        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04,
+        ribbon(roads, "R_informal" if P.get("purpose") != "roji" else "R_roji", P["pts"], max(P["w"], 0.8), lift=0.04 if P.get("purpose") != "roji" else 0.07,   # 路地 포장은 땅이 비집고 나오지 않게 조금 더 띄움
                thick=0.0 if P.get("host") else 0.6, mode="path" if P.get("host") else "drape")          # 지붕 위 자리는 지붕 높이 그대로
     elif P["kind"] in ("bridge",) and P["src"] == "SCH":
         for q in IG.clip_outside(D, P["pts"]):                       # 실내 건물 안 토막은 층 판이 바닥(겹쳐 깜빡이지 않게)
@@ -319,7 +332,8 @@ for P in D["paths"]:
         if H_ <= L_ * 1.7:              # 흙계단: 위·아래로 0.3 m 씩 늘려 땅에 묻음
             t = (hi[:2] - lo[:2]) / max(L_, 1e-6)
             lo2 = np.r_[lo[:2] - t * 0.3, lo[2]]; hi2 = np.r_[hi[:2] + t * 0.3, hi[2]]
-            stairs(roads, "R_dirt_steps", [lo2, hi2], max(P["w"], 0.8), rise=0.22); AIDS["steps"] += 1
+            # 路地(포장 골목)는 흙·통나무 계단이 어울리지 않음(검수 2026-12-11 ROJI00 "통나무 조각") → 콘크리트 단
+            stairs(roads, "R_conc_stair" if P.get("purpose") == "roji" else "R_dirt_steps", [lo2, hi2], max(P["w"], 0.8), rise=0.22); AIDS["steps"] += 1
         elif H_ > 1.28:                 # 거의 선 곳: 사다리 대신(사용자 2026-12-10 주거·공공 사다리 금지) 아래쪽으로 늘린 돌계단
             t = (hi[:2] - lo[:2]) / max(L_, 1e-6) if L_ > 1e-3 else np.array([1.0, 0.0])
             _climb_stair(roads, hi[:2], t, lo[2], H_, max(P["w"], 0.8)); AIDS["steps"] += 1
@@ -1187,11 +1201,17 @@ for ri in range(len(RAILQ)):
     if not near_play([p[0] for p in RAILQ[ri][2]], [p[1] for p in RAILQ[ri][2]]).any(): continue
     _end_fix(ri, False); _end_fix(ri, True)
 RAIL_FIT = {"short": 0, "to_pipe": 0}
+RAIL_ENDS = []          # 그려진 난간 끝(샛길이 난간을 끊은 자리에 쪽문 달기 — 아래 _gap_gates)
 for how, typ, pts, h, road in RAILQ:
     if pts is None or len(pts) < 2: continue
     t2 = rail_geo.fit_type(typ, pts)                       # 1.2 m 안 되는 토막은 빼고, 4 m 안 되는 가드레일은 파이프 난간으로
     if t2 is None: RAIL_FIT["short"] += 1; continue
     if t2 != typ: RAIL_FIT["to_pipe"] += 1; typ = t2
+    if typ != "guardrail":
+        hh_ = h if h is not None else FIN["rail_types"].get(typ, {}).get("h", 1.1)
+        for e_, nb_ in ((pts[0], pts[1]), (pts[-1], pts[-2])):
+            tt_ = np.asarray(e_[:2], float) - np.asarray(nb_[:2], float); tt_ = tt_ / (np.linalg.norm(tt_) or 1)
+            RAIL_ENDS.append((np.asarray(e_, float), tt_, typ, min(hh_, 1.2)))
     if how == "pipe": pipe_rail(wm, typ, pts, h)
     elif how == "lattice": lattice(wm, typ, pts, h)
     else: draw_rail(wm, typ, pts, road=road)
@@ -1205,6 +1225,199 @@ for how, typ, pts, h, road in RAILQ:
         box_q(wm, mat, e[:2] - t * 0.04, e[:2] + t * 0.04, 0.08, e[2] + hh + 0.03, e[2] - 0.05)
         box_q(wm, mat, e[:2] - t * 0.055, e[:2] + t * 0.055, 0.11, e[2] + hh + 0.05, e[2] + hh + 0.03)
         FIN_STAT["endpost"] += 1
+# 샛길이 끊은 난간 틈 = 쪽문(검수 2026-12-11 INF01: "난간 끊고 통로 열렸으니 끝? 성의 없음").
+# 일본 뒷골목 転落防止柵 에 흔한 管理用 片開き門扉 꼴: 틈 양쪽에 각기둥 + 한쪽 경첩에 매단 문짝(테 + 세로살)을
+# 높은 땅 쪽으로 150° 열어 난간 옆에 붙여 둠(늘 열려 있는 문 = 동네 사람이 지나다니는 틈이라는 표시), 반대 기둥엔 걸쇠 + 열린 자물쇠.
+GATES = 0; GATE_AT = []
+def _gap_gates():
+    global GATES
+    used = set()
+    for P in D["paths"]:
+        if P["src"] != "INF" or P.get("host") or len(P["pts"]) < 2: continue
+        Q = np.asarray([q[:2] for q in P["pts"]], float)
+        if not near_play(Q[:, 0], Q[:, 1]).any(): continue
+        def dline(q):
+            best = (1e9, 0.0)
+            for a, b in zip(Q, Q[1:]):
+                d = b - a; L2 = float(d @ d) or 1e-9; t = max(0.0, min(1.0, float((q - a) @ d) / L2)); c = a + d * t
+                cr = float(d[0] * (q[1] - a[1]) - d[1] * (q[0] - a[0]))
+                if np.linalg.norm(q - c) < best[0]: best = (float(np.linalg.norm(q - c)), cr)
+            return best
+        near = [(i, e) for i, e in enumerate(RAIL_ENDS) if i not in used and dline(e[0][:2])[0] < P["w"] / 2 + 0.9]
+        for ii, (i, (ea, ta, typ, hh)) in enumerate(near):
+            for j, (eb, tb, typ2, hh2) in near[ii + 1:]:
+                if i in used or j in used: continue
+                g = eb[:2] - ea[:2]; L = float(np.linalg.norm(g))
+                if not (0.5 < L < P["w"] + 1.6): continue
+                u = g / L
+                if float(ta @ u) < 0.6 or float(tb @ -u) < 0.6: continue        # 두 끝이 서로를 봄(같은 난간 선의 틈)
+                if dline(ea[:2])[1] * dline(eb[:2])[1] > 0: continue           # 샛길 선 양쪽에 하나씩
+                used.update((i, j))
+                mat = typ if typ.startswith("X_") else "X_" + typ
+                n = np.array([-u[1], u[0]])
+                side = 1.0 if hz(*((ea[:2] + eb[:2]) / 2 + n * 0.9)) >= hz(*((ea[:2] + eb[:2]) / 2 - n * 0.9)) else -1.0
+                for e in (ea, eb):                                              # 門柱(각 7 cm) + 마개
+                    box_q(wm, mat, e[:2] - u * 0.035, e[:2] + u * 0.035, 0.07, e[2] + hh + 0.06, e[2] - 0.25)
+                    box_q(wm, mat, e[:2] - u * 0.045, e[:2] + u * 0.045, 0.09, e[2] + hh + 0.08, e[2] + hh + 0.06)
+                W = L - 0.1; ang = math.radians(150.0) * side
+                v = np.array([u[0] * math.cos(ang) - u[1] * math.sin(ang), u[0] * math.sin(ang) + u[1] * math.cos(ang)])
+                h0 = ea[:2] + u * 0.05; h1 = h0 + v * W
+                zb = ea[2] + 0.1; zt = ea[2] + min(hh, 1.0)
+                box_q(wm, mat, h0, h1, 0.03, zt, zt - 0.03)                       # 위 테
+                box_q(wm, mat, h0, h1, 0.03, zb + 0.03, zb)                       # 아래 테
+                for f in np.arange(0.0, W + 1e-3, 0.12):                          # 세로살(양끝은 테 기둥)
+                    q = h0 + v * f; r = 0.015 if 0 < f < W - 0.05 else 0.025
+                    box_q(wm, mat, q - v * r, q + v * r, r * 2, zt, zb)
+                for zz in (zb + 0.15, zt - 0.15):                                 # 경첩
+                    box_q(wm, mat, h0 - u * 0.04, h0 + u * 0.01, 0.05, zz + 0.04, zz - 0.04)
+                c = eb[:2] - u * 0.05                                             # 걸쇠 받이 + 열린 자물쇠
+                box_q(wm, mat, c - u * 0.06, c, 0.04, eb[2] + hh * 0.75 + 0.03, eb[2] + hh * 0.75 - 0.03)
+                box_q(wm, "X_ladder", c - u * 0.05 - n * 0.02, c - u * 0.01 - n * 0.02, 0.025, eb[2] + hh * 0.75 - 0.04, eb[2] + hh * 0.75 - 0.1)
+                GATES += 1; GATE_AT.append((P["id"], round(float(ea[0]), 1), round(float(ea[1]), 1)))
+        # 짝 없는 끝: 난간 선을 그대로 늘려 w + 1.6 m 안에 집 벽이 있으면 그 벽에 기둥을 붙이고 문짝(庭先 쪽문 — INF01 H 모서리)
+        for i, (ea, ta, typ, hh) in near:
+            if i in used: continue
+            best = None
+            for src, poly in BPOLY:
+                if src not in ("LOT", "BLD"): continue
+                Pp = np.asarray(poly, float)
+                for k in range(len(Pp)):
+                    a_, b_ = Pp[k], Pp[(k + 1) % len(Pp)]; d_ = b_ - a_
+                    den = ta[0] * d_[1] - ta[1] * d_[0]
+                    if abs(den) < 1e-6: continue
+                    w_ = a_ - ea[:2]; s_ = (w_[0] * d_[1] - w_[1] * d_[0]) / den; r_ = (w_[0] * ta[1] - w_[1] * ta[0]) / den
+                    if 0 <= r_ <= 1 and 0.5 < s_ < P["w"] + 1.6 and (best is None or s_ < best): best = s_
+            if best is None: continue
+            hit = ea[:2] + ta * (best - 0.05)
+            if dline(ea[:2])[1] * dline(hit)[1] > 0: continue                   # 샛길이 그 사이를 지나야
+            used.add(i)
+            eb = np.array([hit[0], hit[1], hz(*hit)])
+            mat = typ if typ.startswith("X_") else "X_" + typ
+            u = ta; L = best - 0.05; n = np.array([-u[1], u[0]])
+            side = 1.0 if hz(*((ea[:2] + eb[:2]) / 2 + n * 0.9)) >= hz(*((ea[:2] + eb[:2]) / 2 - n * 0.9)) else -1.0
+            box_q(wm, mat, ea[:2] - u * 0.035, ea[:2] + u * 0.035, 0.07, ea[2] + hh + 0.06, ea[2] - 0.25)
+            box_q(wm, mat, ea[:2] - u * 0.045, ea[:2] + u * 0.045, 0.09, ea[2] + hh + 0.08, ea[2] + hh + 0.06)
+            box_q(wm, mat, eb[:2] - u * 0.06, eb[:2], 0.06, ea[2] + hh * 0.75 + 0.05, ea[2] + hh * 0.75 - 0.05)   # 벽에 박은 걸쇠 받이
+            W = L - 0.1; ang = math.radians(150.0) * side
+            v = np.array([u[0] * math.cos(ang) - u[1] * math.sin(ang), u[0] * math.sin(ang) + u[1] * math.cos(ang)])
+            h0 = ea[:2] + u * 0.05; h1 = h0 + v * W
+            zb = ea[2] + 0.1; zt = ea[2] + min(hh, 1.0)
+            box_q(wm, mat, h0, h1, 0.03, zt, zt - 0.03); box_q(wm, mat, h0, h1, 0.03, zb + 0.03, zb)
+            for f in np.arange(0.0, W + 1e-3, 0.12):
+                q = h0 + v * f; r = 0.015 if 0 < f < W - 0.05 else 0.025
+                box_q(wm, mat, q - v * r, q + v * r, r * 2, zt, zb)
+            GATES += 1; GATE_AT.append((P["id"] + "/벽", round(float(ea[0]), 1), round(float(ea[1]), 1)))
+_gap_gates()
+print("샛길 쪽문", GATE_AT)
+# 아무 길도 안 지나는 난간 틈은 메움(검수 2026-12-11 INF01 옆 L26: "끊겼으면 뭔가 있어야", L22 "끊기다 있다") — 두 끝이 한 줄로 마주 보고
+# 높이 차 0.4 m 안, 틈 0.3~3 m, 그 틈을 길(공식·샛길)·현관 계단·차고 입구가 안 지나면 같은 종류 난간으로 이어 그림.
+_GAPL = [(np.asarray([q[:2] for q in P["pts"]], float), np.asarray([q[2] if len(q) > 2 else 0.0 for q in P["pts"]], float), P["w"] / 2 + 0.3)
+         for P in D["paths"] if len(P["pts"]) >= 2 and P["kind"] not in ("tunnel", "ustair")]
+for a_ in D.get("approaches", []):
+    for sg in (a_.get("segs") or [dict(a=a_["a"], b=a_["b"], w=a_["w"])]):
+        _GAPL.append((np.asarray([sg["a"][:2], sg["b"][:2]], float), np.asarray([sg["a"][2], sg["b"][2]], float), max(sg["w"], 1.7) / 2 + 0.3))
+    if a_.get("garage"):
+        g_ = a_["garage"]; c_ = np.asarray(g_["c"], float); d_ = np.asarray(g_["dir"], float)
+        _GAPL.append((np.asarray([c_ - d_ * 0.8, c_ + d_ * 1.5]), np.array([g_["z"], g_["z"]]), g_["w"] / 2 + 0.3))
+def _crossed(a, b, za):
+    for Q, Z, hw in _GAPL:
+        for k in range(len(Q) - 1):
+            for t in np.linspace(0, 1, 7):
+                q = a + (b - a) * t; p0, p1 = Q[k], Q[k + 1]; d = p1 - p0; L2 = float(d @ d) or 1e-9
+                f = max(0.0, min(1.0, float((q - p0) @ d) / L2))
+                if np.linalg.norm(p0 + d * f - q) <= hw and abs(Z[k] + (Z[k + 1] - Z[k]) * f - za) < 2.5: return True
+    return False
+FILLED = 0; _usedf = set()
+for i, (ea, ta, typ, hh) in enumerate(RAIL_ENDS):
+    if i in _usedf: continue
+    best = None
+    for j, (eb, tb, typ2, hh2) in enumerate(RAIL_ENDS):
+        if j <= i or j in _usedf or abs(eb[2] - ea[2]) > 0.4: continue
+        g = eb[:2] - ea[:2]; L = float(np.linalg.norm(g))
+        if not (0.3 < L < 3.0): continue
+        u = g / L
+        if float(ta @ u) < 0.8 or float(tb @ -u) < 0.8: continue
+        if best is None or L < best[0]: best = (L, j)
+    if best is None: continue
+    j = best[1]; eb = RAIL_ENDS[j][0]
+    if _crossed(ea[:2], eb[:2], ea[2]) or not near_play([ea[0]], [ea[1]])[0]: continue
+    _usedf.update((i, j))
+    if typ.startswith("X_"): pipe_rail(wm, typ, [ea, eb], hh)
+    else: draw_rail(wm, typ, [ea, eb])
+    FILLED += 1
+FIN_STAT["rail_gap_filled"] = FILLED
+FIN_STAT["gap_gates"] = GATES
+# 숨은 지하 입구 땅 위 마감(비밀 지하 스레드 부탁 2026-12-11): 밖에서 봐선 그냥 동네 구석.
+def _secret_gates():
+    for nm, x, y, z, d, w, L, hc in SECRET_ENT:
+        d = np.asarray(d, float); d /= np.linalg.norm(d); n = np.array([-d[1], d[0]]); c = np.array([x, y])
+        if nm == "②":
+            # 무너진 物置(2.6 × 3.6 m, 판자벽): 들어가는 쪽(동 = −n) 판자문 하나 떨어져 기댐, 지붕 トタン 가운데가 꺼져 V 자,
+            # 마루(지면 + 0.12)는 계단 구멍 둘레만 깨져 판 두 장이 구멍 쪽으로 기움, 안쪽 벽에 짐(상자·통)이 쌓여 밖에서 구멍이 안 보임.
+            o = c + d * 1.2; A, B = 3.6, 2.6; zg = z
+            cor = [o - d * A / 2 - n * B / 2, o + d * A / 2 - n * B / 2, o + d * A / 2 + n * B / 2, o - d * A / 2 + n * B / 2]
+            for k in range(4):
+                a, b = cor[k], cor[(k + 1) % 4]
+                if k == 0:       # 동쪽 벽(−n 쪽) = 문 0.9 m 틈(가운데보다 앞쪽)
+                    g0 = 0.6; g1 = 1.5
+                    u = (b - a) / np.linalg.norm(b - a)
+                    box_q(wm, "W_itabei", a, a + u * g0, 0.04, zg + 2.0, zg - 0.1)
+                    box_q(wm, "W_itabei", a + u * g1, b, 0.04, zg + 2.05, zg - 0.1)
+                    box_q(wm, "W_itabei", a + u * g0, a + u * g1, 0.04, zg + 2.0, zg + 1.85)       # 문틀 위
+                    q = a + u * (g1 + 0.15) - n * 0.3                                            # 떨어진 문짝: 벽에 기댐(기울기 15°)
+                    for j in range(6):
+                        h0 = zg + 0.0 + j * 0.3
+                        box_q(wm, "W_itabei", q - u * 0.45 - n * (0.06 * j), q + u * 0.45 - n * (0.06 * j), 0.03, h0 + 0.3, h0)
+                else:
+                    box_q(wm, "W_itabei", a, b, 0.04, zg + (2.2 if k == 2 else 2.0), zg - 0.1)
+            # 기둥 넷
+            for q in cor: box_q(wm, "W_itabei", q - d * 0.05, q + d * 0.05, 0.1, zg + 2.15, zg - 0.2)
+            # 꺼진 トタン 지붕: 앞·뒤 끝 2.15 → 가운데 1.35 (두 장, 가운데에서 꺾임)
+            m0, m1 = o - d * A / 2, o + d * A / 2
+            for (p0, z0_), (p1, z1_) in (((m0, 2.15), (o, 1.35)), ((o, 1.35), (m1, 2.2))):
+                L_ = float(np.linalg.norm(p1 - p0)); u = (p1 - p0) / L_
+                for t0 in np.arange(0, L_, 0.3):
+                    t1 = min(L_, t0 + 0.3); za = z0_ + (z1_ - z0_) * t0 / L_; zb = z0_ + (z1_ - z0_) * t1 / L_
+                    box_q(wm, "X_ladder", p0 + u * t0, p0 + u * t1, B + 0.3, zg + max(za, zb) + 0.02, zg + min(za, zb))
+            # 마루: 구멍(c ~ c + d·2.9, 폭 1.3) 밖만 판, 구멍 가장자리 판 두 장은 구멍 쪽으로 기움
+            for t0 in np.arange(-A / 2, A / 2, 0.3):
+                for s0 in np.arange(-B / 2 + 0.05, B / 2 - 0.05, 0.3):
+                    q = o + d * (t0 + 0.15) + n * (s0 + 0.15); al = float((q - c) @ d); ac = float((q - c) @ n)
+                    if -0.2 < al < 2.9 and abs(ac) < 0.8: continue
+                    box_q(wm, "W_itabei", q - d * 0.15, q + d * 0.15, 0.29, zg + 0.12, zg + 0.08)
+            for sg in (-1, 1):
+                q = c + d * 0.9 + n * sg * 0.75
+                box_q(wm, "W_itabei", q - d * 0.6, q + d * 0.6, 0.25, zg + 0.1, zg - 0.25)
+            # 짐: 서쪽(+n) 벽 따라 상자·통 — 문에서 구멍을 가림
+            for j, (al, h_) in enumerate(((0.4, 0.9), (1.2, 1.3), (2.0, 0.7), (2.7, 1.1))):
+                q = c + d * al + n * 1.0
+                box_q(wm, "W_itabei" if j % 2 else "W_steps", q - d * 0.3, q + d * 0.3, 0.5, zg + 0.12 + h_, zg + 0.12)
+            q = c - d * 0.5 - n * 0.2
+            box_q(wm, "W_steps", q - n * 0.35, q + n * 0.35, 0.5, zg + 0.12 + 1.0, zg + 0.12)            # 문 들어서면 앞을 막는 짐(옆으로 비켜 들어감)
+        elif nm == "①":
+            # 大正 배수지 점검구: 法面에 박은 콘크리트 坑門(면벽 2.5 × 3.0, 두께 0.35) + 1.3 × 2.25 구멍 + 녹슨 철문(안쪽 경첩, 바깥으로 35° 열림)
+            fw, fh = w + 1.0, hc + 0.8
+            for sg in (-1, 1):
+                q0 = c + n * sg * (w / 2 - 0.1); q1 = c + n * sg * (fw / 2)
+                box_q(wm, "W_portal", (q0 + q1) / 2 - d * 0.1, (q0 + q1) / 2 + d * 0.25, float(np.linalg.norm(q1 - q0)) + 0.2, z + fh, z - 0.4)
+            box_q(wm, "W_portal", c - n * fw / 2 - d * 0.1, c + n * fw / 2 - d * 0.1, 0.35, z + fh, z + hc)            # 상인방(면벽 위)
+            box_q(wm, "W_portal", c - n * fw / 2 - d * 0.1, c + n * fw / 2 - d * 0.1, 0.45, z + fh + 0.08, z + fh)     # 갓
+            for sg in (-1, 1):                                                                                          # 날개벽(法面 따라 뒤로)
+                q = c + n * sg * (fw / 2 + 0.1)
+                box_q(wm, "W_portal", q - d * 0.1, q + d * 2.2, 0.25, z + fh, z - 0.4)
+            hinge = c - n * (w / 2 - 0.05) - d * 0.05; ang = math.radians(-35.0)
+            v = np.array([n[0] * math.cos(ang) - n[1] * math.sin(ang), n[0] * math.sin(ang) + n[1] * math.cos(ang)])
+            if float(v @ d) > 0: v = np.array([n[0] * math.cos(-ang) - n[1] * math.sin(-ang), n[0] * math.sin(-ang) + n[1] * math.cos(-ang)])
+            box_q(wm, "X_ladder", hinge, hinge + v * (w - 0.1), 0.05, z + hc - 0.05, z + 0.05)                            # 문짝(바깥 = −d 쪽으로 열림)
+            for zz in (z + 0.4, z + hc - 0.4): box_q(wm, "X_ladder", hinge - v * 0.02, hinge + v * 0.08, 0.09, zz + 0.06, zz - 0.06)
+            box_q(wm, "X_ladder", c - d * 0.1 - n * 0.01, c - d * 0.1 + n * 0.01, 0.02, z + hc + 0.35, z + hc + 0.12)    # 상인방 녹 자국 대신 작은 표찰 자리
+        else:
+            # 末社 뒤 돌뚜껑: 1.3 m 네모 화강석 판(두께 0.15, 땅 + 3 cm), 손가락 걸 홈 둘 — 밖에서는 그냥 돌판(안에서만 열림)
+            box_q(wm, "W_ishigaki", c - d * 0.65, c + d * 0.65, 1.3, z + 0.03, z - 0.12)
+            for sg in (-1, 1):
+                q = c + n * sg * 0.45
+                box_q(wm, "W_portal", q - d * 0.08, q + d * 0.08, 0.06, z + 0.035, z + 0.0)
+_secret_gates()
 # 곁길 입구 가로 그레이팅: 길이 셋 이상 만나는 점에서 가장 넓은 길보다 0.8 m 넘게 좁은 골목 쪽
 OUTK = ("lane", "shortcut", "shop", "sando", "plaza")
 adj = {}
