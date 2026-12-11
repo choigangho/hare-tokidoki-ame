@@ -202,6 +202,8 @@ def main():
     if a.gen:
         os.makedirs(IMP, exist_ok=True); gen(IMP)      # 언리얼과 같은 자리에 만들고 복사
     meshes(src)
+    if a.gen or not os.path.exists(os.path.join(DATA, "rail", "rail.json")):   # 朝霧線 선로·기차·건널목(tools/rail)
+        run([sys.executable, "tools/rail/make_rail.py", WJ, os.path.join(DATA, "rail")])
     tables()
     doors()
     extras()

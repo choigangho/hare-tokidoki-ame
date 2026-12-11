@@ -14,7 +14,7 @@ EXTRAS = [
     ("shower",   "SC_tunnel", "소나기: 참배길 찻집 처마"),
     ("heavy",    "SD_cellar", "큰비: 반지하 안쪽 작은 암실"),
     ("clear",    "ROJI05", "그침: 갈림길 왼쪽, 그녀 집 골목"),
-    ("tunnel",   "X2", "날씨 무관: 굴다리(늦은 전철 시각)"),
+    ("tunnel",   "X2", "날씨 무관: 굴다리(늦은 기차 시각)"),
     ("studio",   "INF07", "날씨 무관: 옛길 사진관 옆"),
 ]
 ex_ids = {e[1] for e in EXTRAS}
