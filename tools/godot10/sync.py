@@ -208,6 +208,8 @@ def main():
     if not a.no_fab: fab()
     # 마감 구역(tools/finish): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀 표를 data/finish/ 에
     run([sys.executable, "tools/finish/make_finish.py"])
+    # 숨은 지하 비밀 공간(tools/secret): 땅 높이만 읽고 data/secret/ 에 따로
+    run([sys.executable, "tools/secret/make_secret.py"])
     say("끝 → %s" % os.path.relpath(DATA, ROOT))
 
 
