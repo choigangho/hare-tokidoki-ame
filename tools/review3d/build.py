@@ -122,6 +122,9 @@ def _ghash(t):
     return h
 
 
+TREE_IDS = {}
+
+
 def bake_trees(out_glb):
     """진짜 나무(PR 45, Trees10.build 와 같은 고르기·변환)를 lod1 로 구워 한 glb. 배경(bg_near)은 뺌."""
     import numpy as np, trimesh
@@ -179,10 +182,71 @@ def bake_trees(out_glb):
             g.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
                 name=nm, baseColorFactor=[95, 128, 70, 255] if leaf else [92, 76, 62, 255], doubleSided=True))
             scene.add_geometry(g, node_name="T%d_%s" % (n, nd), transform=T @ tr)
+        TREE_IDS["T%d" % n] = "나무 %s (%s)" % (tid, sp)
         n += 1
     if not n: return False
     scene.export(out_glb); say("진짜 나무 %d그루(lod1) → %s" % (n, os.path.basename(out_glb)))
     return True
+
+
+def tag_glb(src, dst, name_of=None):
+    """물건 이름표를 정점 속성 _OBJ(uint16, 0 = 이름 없음)로 심은 glb 를 dst 에 씀 → (이름 목록 or None).
+    이름은 ① glb.py 가 옆에 쓴 <이름>.objs.json(재질별 [삼각형 시작, 이름]) ② name_of(노드 이름) → 이름(trimesh 로 구운 소품·나무·기차).
+    pack(join·weld·reorder)을 지나도 정점마다 붙어 다님 → 페이지가 고른 삼각형의 물건을 앎."""
+    import numpy as np
+    side = os.path.splitext(src)[0] + ".objs.json"
+    tags = json.load(open(side)) if os.path.exists(side) else None
+    if tags is None and name_of is None: return None
+    b = open(src, "rb").read(); L = struct.unpack("<I", b[12:16])[0]; J = json.loads(b[20:20 + L])
+    o = 20 + L; BL = struct.unpack("<I", b[o:o + 4])[0]; BIN = bytearray(b[o + 8:o + 8 + BL])
+    names, idx_of = [], {}
+    def nid(n):
+        if not n: return 0
+        if n not in idx_of:
+            if len(names) >= 65534: return 0
+            names.append(n); idx_of[n] = len(names)
+        return idx_of[n]
+    CT = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32}
+    def read_idx(ai):
+        a = J["accessors"][ai]; v = J["bufferViews"][a["bufferView"]]
+        st = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(bytes(BIN[st:st + a["count"] * np.dtype(CT[a["componentType"]]).itemsize]), CT[a["componentType"]])
+    mesh_owner = {}
+    for nd in J.get("nodes", []):
+        if "mesh" in nd: mesh_owner.setdefault(nd["mesh"], nd.get("name", ""))
+    done = set(); any_tag = False
+    for mi, m in enumerate(J["meshes"]):
+        for pr in m["primitives"]:
+            if id(pr) in done: continue
+            done.add(id(pr))
+            nv = J["accessors"][pr["attributes"]["POSITION"]]["count"]
+            ids = np.zeros(nv, np.uint16)
+            if tags is not None:
+                mat = J["materials"][pr["material"]]["name"] if "material" in pr else ""
+                runs = tags.get(mat)
+                if runs and "indices" in pr:
+                    I = read_idx(pr["indices"]).reshape(-1, 3); nt = len(I)
+                    per = np.zeros(nt, np.uint16)
+                    for k, (t0, n) in enumerate(runs):
+                        t1 = runs[k + 1][0] if k + 1 < len(runs) else nt
+                        per[t0:t1] = nid(n)
+                    for c in range(3): ids[I[:, c]] = per
+            elif name_of is not None:
+                ids[:] = nid(name_of(mesh_owner.get(mi, "")))
+            if ids.any(): any_tag = True
+            pad = (-len(BIN)) % 4; BIN.extend(b"\0" * pad)
+            J["bufferViews"].append({"buffer": 0, "byteOffset": len(BIN), "byteLength": ids.nbytes, "target": 34962})
+            BIN.extend(ids.tobytes())
+            J["accessors"].append({"bufferView": len(J["bufferViews"]) - 1, "componentType": 5123, "count": nv, "type": "SCALAR"})
+            pr["attributes"]["_OBJ"] = len(J["accessors"]) - 1
+    if not any_tag: return None
+    pad = (-len(BIN)) % 4; BIN.extend(b"\0" * pad); J["buffers"][0]["byteLength"] = len(BIN)
+    js = json.dumps(J, ensure_ascii=False).encode(); js += b" " * ((-len(js)) % 4)
+    with open(dst, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(BIN)))
+        f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
+        f.write(struct.pack("<II", len(BIN), 0x004E4942)); f.write(bytes(BIN))
+    return names
 
 
 def pack(src, dst):
@@ -338,11 +402,16 @@ def main():
     shutil.rmtree(tmp_out, ignore_errors=True); os.makedirs(os.path.join(tmp_out, "glb"))
     world = json.load(open(WJ))
     layers = []; mats_all = set()
-    def add(src, lid, label, group, near):
+    def add(src, lid, label, group, near, name_of=None):
         tris, mats = glb_info(src); mats_all.update(mats)
-        pack(src, os.path.join(tmp_out, "glb", lid + ".glb"))
+        objs = None
+        try:
+            objs = tag_glb(src, "/tmp/review3d_tag.glb", name_of)
+        except Exception as e:
+            say("이름표 실패:", lid, e)
+        pack("/tmp/review3d_tag.glb" if objs else src, os.path.join(tmp_out, "glb", lid + ".glb"))
         layers.append({"id": lid, "label": label, "group": group, "near": near, "tris": tris,
-                       "bytes": os.path.getsize(os.path.join(tmp_out, "glb", lid + ".glb"))})
+                       "bytes": os.path.getsize(os.path.join(tmp_out, "glb", lid + ".glb")), **({"objs": objs} if objs else {})})
     real_trees = os.path.exists(os.path.join(DATA, "trees/trees.json"))
     for lid, label, group, near in LAYERS:
         if lid == "SM_PlayTrees_preview" and real_trees: continue          # 게임도 진짜 나무가 있으면 미리보기 덩어리는 안 씀
@@ -352,13 +421,15 @@ def main():
         lid = os.path.basename(p)[:-4]; z = lid[len("SM_Finish_"):]
         add(p, lid, "마감 " + z, "finish", True)
     try:
-        if bake_trees("/tmp/review3d_trees.glb"): add("/tmp/review3d_trees.glb", "SM_Trees", "나무(게임과 같은 진짜 나무)", "trees", False)
+        if bake_trees("/tmp/review3d_trees.glb"): add("/tmp/review3d_trees.glb", "SM_Trees", "나무(게임과 같은 진짜 나무)", "trees", False,
+                                                          lambda n: TREE_IDS.get(n.split("_")[0]))
     except Exception as e:
         say("나무 굽기 실패:", e)
     rp = os.path.join(DATA, "rail/SM_Rail.glb")                              # 朝霧線 선로·역·건널목(PR 46)
     if os.path.exists(rp): add(rp, "SM_Rail", "선로·역·건널목", "buildings", True)
     try:
-        if bake_train("/tmp/review3d_train.glb"): add("/tmp/review3d_train.glb", "SM_Train", "기차(역에 선 두 량)", "props", True)
+        if bake_train("/tmp/review3d_train.glb"): add("/tmp/review3d_train.glb", "SM_Train", "기차(역에 선 두 량)", "props", True,
+                                                          lambda n: {"car0": "기차 앞 차", "car1": "기차 뒤 차"}.get(n[:4]))
     except Exception as e:
         say("기차 굽기 실패:", e)
     for p in sorted(glob.glob(os.path.join(DATA, "secret/*.glb"))):       # 숨은 지하 공간(PR 44)
@@ -366,7 +437,8 @@ def main():
     props = None
     try:
         props = bake_props("/tmp/review3d_props.glb")
-        if props: add("/tmp/review3d_props.glb", "SM_Props", "장면 소품", "props", True)
+        if props: add("/tmp/review3d_props.glb", "SM_Props", "장면 소품", "props", True,
+                         lambda n: (re.match(r"(P_.+?_\d+)_", n) or [None, None])[1])
     except Exception as e:
         say("소품 굽기 실패:", e)
     mp = json.load(open(os.path.join(ROOT, "tools/ue/mat_plan.json")))
