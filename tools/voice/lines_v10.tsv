@@ -1,0 +1,181 @@
+key	who	kind	ko	ja
+STORY_c0_01_L00	shiori	line	어, 비 온다.	え、雨。
+STORY_c0_02_L00	shiori	line	카메라 챙겨. 나가자.	カメラ持って。行こ。
+STORY_c1_01_L00	sekine	narr	한 시간에 한 대. 십 년 전엔 두 대였던 것 같은데.	一時間に一本。十年前は二本だった気がする。
+STORY_c1_01_L02	sekine	skip	(답장) 내일 오전까지 올리겠습니다.	-
+STORY_c1_02_L00	sekine	narr	약국도, 모퉁이 빨간 우체통도 그대로였다. 빵집 자리는 코인 세탁소.	薬局も、角の赤いポストもそのままだった。パン屋の跡はコインランドリー。
+STORY_c1_03_L00	sekine	narr	밟는 소리가 달랐다.	踏む音が違った。
+STORY_c1_04_L00	sekine	narr	사진관은 옛길 조금 더 가서였다. 셔터는 여전히 내려져 있었다.	写真館は旧道をもう少し行った先だった。シャッターは下りたままだった。
+STORY_c1_04b_L00	sekine	skip	……	-
+STORY_c1_05_L01	sekine	line	안녕하세요.	ご無沙汰してます。
+STORY_c1_05_L03	sekine	line	그렇게 멀진 않아요.	そんなに遠くないです。
+STORY_c1_05_L05	sekine	line	요즘은 안 찍어요.	最近は撮ってないです。
+STORY_c1_07_L01	sekine	line	소마.	相馬。
+STORY_c1_07_L03	sekine	line	……고마워.	……ありがとう。
+STORY_c1_07_L05	sekine	line	바빴어.	忙しかった。
+STORY_c1_07_L08	sekine	line	그 근처.	その辺。
+STORY_c1_07_L12	sekine	line	괜찮아.	いいよ。
+STORY_c1_07_L14	sekine	line	기억나.	覚えてる。
+STORY_c1_09_L00	sekine	narr	상자 뚜껑에 「사진부」. 시오리 글씨였다.	箱のふたに「写真部」。栞の字だった。
+STORY_c2_01_L01	sekine	line	석 달 있다 가요.	三か月でまた転校です。
+STORY_c2_01_L04	sekine	line	사진 안 찍는데요.	写真、撮らないですけど。
+STORY_c2_02_L00	shiori	line	……왔네.	……来たんだ。
+STORY_c2_03_L00	shiori	line	전학생이지. 다카노 쌤이 그러던데.	転校生でしょ。高野先生が言ってた。
+STORY_c2_03_L01	sekine	line	어.	うん。
+STORY_c2_03_L02	shiori	line	시오리. 부장.	栞。部長。
+STORY_c2_03_L03	sekine	line	세키네.	関根。
+STORY_c2_03_L04	shiori	line	알아.	知ってる。
+STORY_c2_03_L05	shiori	line	그거 네가 써.	それ、あんたが書いて。
+STORY_c2_03_L06	sekine	line	내가 왜.	なんで俺が。
+STORY_c2_03_L07	shiori	line	막내잖아.	新入りでしょ。
+STORY_c2_03_L08	sekine	line	둘인데 막내가 어딨어.	二人しかいないのに新入りも何も。
+STORY_c2_03_L09	shiori	line	둘이니까 막내가 있지.	二人だから新入りがいるんじゃん。
+STORY_c2_05_L00	sekine	line	부장!	部長！
+STORY_c2_06_L00	sekine	line	안 나가?	出ないの？
+STORY_c2_06_L01	shiori	line	졸려서.	眠いから。
+STORY_c2_06_L02	sekine	line	맑은 날엔 왜 안 와?	晴れの日はなんで来ないの？
+STORY_c2_06_L03	shiori	line	바빠서.	忙しいから。
+STORY_c2_06_L04	sekine	line	뭐가 바쁜데.	何が忙しいんだよ。
+STORY_c2_06_L05	shiori	line	집에 가느라.	家に帰るので。
+STORY_c2_06_L06	shiori	line	가자.	行こ。
+STORY_c2_07_L00	sekine	line	여기 지나가도 돼?	ここ、通っていいの？
+STORY_c2_07_L01	shiori	line	안 돼. 빨리 지나가.	だめ。早く通って。
+STORY_c2_08_L00	sekine	line	이런 건 어떻게 알아?	こういうの、なんで知ってんの？
+STORY_c2_08_L01	shiori	line	그냥 알아.	なんとなく。
+STORY_c2_08_L02	sekine	line	왜 꼭 비 올 때만 찍어?	なんで雨の日しか撮らないの？
+STORY_c2_08_L03	shiori	line	안 젖으면 다 똑같은 색이잖아.	濡れてないと、全部同じ色でしょ。
+STORY_c2_09_L01	sekine	line	그거 왜 적어?	それ、なんで書くの？
+STORY_c2_09_L02	shiori	line	까먹으니까. 어디서 찍었는지.	忘れるから。どこで撮ったか。
+STORY_c2_09_L03	sekine	line	사진 보면 알잖아.	写真見ればわかるじゃん。
+STORY_c2_09_L04	shiori	line	현상하기 전엔 모르지.	現像するまでわかんないでしょ。
+STORY_c2_10_L00	shiori	line	오늘은 끝.	今日はおしまい。
+STORY_c2_10_L01	sekine	line	아직 오는데.	まだ降ってるけど。
+STORY_c2_10_L02	shiori	line	이 정도는 안 와.	これくらいは降ってるうちに入らない。
+STORY_c2_11_L00	shiori	line	여기까지.	ここまで。
+STORY_c2_11_L01	sekine	line	집이 이쪽이야?	家、こっち？
+STORY_c2_11_L02	shiori	line	응.	うん。
+STORY_c2_12_L04	sekine	narr	4시 반까지 있었다고 왜 썼는지는 나도 몰랐다.	四時半までいたって、なんで書いたのかは自分でもわからなかった。
+STORY_c2_12_L05	sekine	skip	(그날 밤 주간 예보. 금요일에 우산 그림.)	-
+STORY_c3_01_L00	sekine	line	해 나 있는데.	晴れてるけど。
+STORY_c3_01_L01	shiori	line	그러니까. 금방 그쳐.	だから。すぐ止む。
+STORY_c3_01_L02	sekine	line	어디까지?	どこまで？
+STORY_c3_01_L03	shiori	line	신사.	神社。
+STORY_c3_01_L04	sekine	line	신사? 저 끝?	神社？あの奥の？
+STORY_c3_01_L05	shiori	line	그치기 전에.	止む前に。
+STORY_c3_02_L00	sekine	line	방금 거 흔들렸을걸.	今の、ブレたと思う。
+STORY_c3_02_L01	shiori	line	그럼 흔들린 걸 찍은 거지.	じゃあ、ブレたのを撮ったんだよ。
+STORY_c3_03_L00	shiori	line	우산은?	傘は？
+STORY_c3_03_L01	sekine	line	아까 맑았잖아.	さっき晴れてたじゃん。
+STORY_c3_03_L02	shiori	line	우산 하나밖에 없는데.	傘、一本しかないんだけど。
+STORY_c3_04_L00	sekine	line	야!	おい！
+STORY_c3_04_L01	shiori	line	이건 번호 붙일게.	これは番号つけとく。
+STORY_c3_05_L00	sekine	line	아는 사람이야?	知り合い？
+STORY_c3_05_L01	shiori	line	몰라.	知らない。
+STORY_c3_06_L00	sekine	line	여기로?	ここ通るの？
+STORY_c3_06_L01	shiori	line	응. 걸려도 난 모른다?	うん。見つかっても知らないよ？
+STORY_c3_07_L00	shiori	line	쉿. 여기 위가 광장이야.	しっ。この上、広場なの。
+STORY_c3_07_L01	shiori	line	들려? 발소리.	聞こえる？足音。
+STORY_c3_07_L02	sekine	line	어.	うん。
+STORY_c3_07_L03	shiori	line	재밌지.	面白いでしょ。
+STORY_c3_07_L04	sekine	line	이런 데 다니는 애, 너밖에 없을걸.	こんなとこ通るの、お前くらいだろ。
+STORY_c3_07_L05	shiori	line	이제 둘이잖아.	もう二人じゃん。
+STORY_c3_08_L00	shiori	line	머리 숙여. 지금!	頭下げて。今！
+STORY_c3_09_L01	shiori	line	앞문으로 가면 멀어요.	表から回ると遠いんです。
+STORY_c3_09_L03	shiori	line	외상이요!	ツケで！
+STORY_c3_10_L00	sekine	line	뭐 해?	何してんの？
+STORY_c3_10_L01	shiori	line	맞는 거.	濡れてる。
+STORY_c3_12_L00	shiori	line	잠깐 있어 봐.	ちょっと待ってて。
+STORY_c3_12_L01	sekine	line	뭐 하고 왔어?	何してたの？
+STORY_c3_12_L02	shiori	line	창고.	倉庫。
+STORY_c3_12_L03	sekine	line	야.	おい。
+STORY_c3_12_L04	sekine	line	시오리.	栞。
+STORY_c3_12_L05	shiori	line	응.	うん。
+STORY_c3_12_L06	shiori	line	여긴 빗소리가 안 들려서 싫어.	ここ、雨の音が聞こえないから嫌い。
+STORY_c3_12_L07	sekine	line	그럼 왜 왔어.	じゃあなんで来たんだよ。
+STORY_c3_12_L08	shiori	line	지름길이니까.	近道だから。
+STORY_c3_13_L01	shiori	line	다녀왔어요.	ただいま。
+STORY_c3_13_L02	sekine	line	할머니야?	おばあちゃん？
+STORY_c3_13_L03	shiori	line	아니.	ううん。
+STORY_c3_13_L04	sekine	line	근데 '다녀왔어요' 했잖아.	でも「ただいま」って言ったじゃん。
+STORY_c3_13_L05	shiori	line	그렇게 물어보시니까.	ああ言われるから。
+STORY_c3_13_L06	sekine	line	인사 안 하면?	言わなかったら？
+STORY_c3_13_L07	shiori	line	다음에 못 지나가지.	次から通れなくなるでしょ。
+STORY_c3_14_L00	shiori	line	빨리! 그치겠다. 뛰어!	早く！止んじゃう。走って！
+STORY_c3_14_L01	sekine	line	그쳤잖아.	止んだじゃん。
+STORY_c3_14_L02	shiori	line	방금 건 세지 마.	今のは数えないで。
+STORY_c3_14_L03	sekine	line	규칙 깬 거야?	ルール違反？
+STORY_c3_14_L04	shiori	line	도리이에서 물 떨어지잖아. 그것도 비야.	鳥居から水、落ちてるでしょ。あれも雨。
+STORY_c3_14_L05	sekine	line	그게 무슨 비야.	どこが雨だよ。
+STORY_c3_14_L06	shiori	line	세지 말라고.	数えないでってば。
+STORY_c4_01_L00	shiori	line	거 봐. 온다니까.	ほら。降るって言ったでしょ。
+STORY_c4_01_L01	sekine	line	예보엔 없었는데.	予報じゃ降らないって。
+STORY_c4_01_L02	shiori	line	그러니까.	だから。
+STORY_c4_02_L00	sekine	line	뭔데?	何？
+STORY_c4_02_L01	shiori	line	아무것도.	なんでもない。
+STORY_c4_03_L00	sekine	line	그걸 찍어?	それ撮るの？
+STORY_c4_03_L01	shiori	line	응.	うん。
+STORY_c4_03_L02	sekine	line	너 빙수 먹고 싶지.	かき氷、食べたいんだろ。
+STORY_c4_03_L03	shiori	line	사 줄 거야?	おごってくれるの？
+STORY_c4_03_L04	sekine	line	아니.	いや。
+STORY_c4_03_L05	shiori	line	그럼 찍어 가야지.	じゃあ撮って帰る。
+STORY_c4_04_L01	shiori	line	사진부 활동.	写真部の活動。
+STORY_c4_04_L04	shiori	line	거기 시원해.	あそこ、涼しいから。
+STORY_c4_04_L06	shiori	line	나는 안 물어.	私は刺されない。
+STORY_c4_05_L01	sekine	line	그때까지 학교 남아 있긴 해?	それまで学校、残ってんの？
+STORY_c4_05_L03	shiori	line	팔월 십이일 맞지?	八月十二日だよね？
+STORY_c4_05_L06	sekine	line	십 년 뒤라며. 오늘 아니야?	十年後って言ったじゃん。今日じゃないの？
+STORY_c4_05_L08	sekine	line	날짜가 정해져 있어?	日にち、決まってんの？
+STORY_c4_06_L00	sekine	line	야, 불꽃은 위에 있거든?	おい、花火は上だぞ。
+STORY_c4_06_L01	shiori	line	나도 눈 있어.	私にも目はあるよ。
+STORY_c4_07_L00	shiori	line	나 여기 차릴까.	ここ、私がやろっかな。
+STORY_c4_07_L01	sekine	line	사진관?	写真館？
+STORY_c4_07_L02	shiori	line	응.	うん。
+STORY_c4_07_L03	shiori	line	농담.	冗談。
+STORY_c4_07_L04	shiori	line	아까 소마, 솜사탕 다 쏟았더라.	さっき相馬、綿あめ全部こぼしてたね。
+STORY_c4_07_L05	sekine	line	응. 신발에.	うん。靴に。
+STORY_c4_08_L00	shiori	line	내일 비 오면 나와.	明日、雨だったら出てきて。
+STORY_c4_08_L01	sekine	line	안 오면?	降らなかったら？
+STORY_c4_08_L02	shiori	line	집에 있어.	家にいる。
+STORY_c5_01_L00	sekine	narr	방학이었지만 지학실은 열려 있었다. 다카노 쌤이 사진부 몫으로 열쇠를 하나 내줬다.	夏休みだったけど、地学室は開いていた。高野先生が写真部の分だと鍵を一本くれた。
+STORY_c5_02_L00	sekine	line	나 내일 가.	俺、明日行く。
+STORY_c5_02_L01	shiori	line	알아.	知ってる。
+STORY_c5_02_L02	sekine	line	몇 시냐고 안 물어봐?	何時か聞かないの？
+STORY_c5_02_L03	shiori	line	몇 신데.	何時。
+STORY_c5_02_L04	sekine	line	열 시 이십 분.	十時二十分。
+STORY_c5_02_L05	shiori	line	아침이네.	朝だね。
+STORY_c5_03_L01	shiori	line	앞문 멀어요.	表、遠いんです。
+STORY_c5_03_L02	shiori	line	외상이요!	ツケで！
+STORY_c5_03_L04	sekine	line	그걸 어떻게 아세요?	なんで知ってるんですか？
+STORY_c5_03_L07	shiori	line	네에.	はーい。
+STORY_c5_04_L00	shiori	line	잠깐만.	ちょっと待って。
+STORY_c5_04_L01	shiori	skip	(……전철 소리에 묻힘. 자막 없음)	-
+STORY_c5_04_L02	sekine	line	뭐 한 거야.	何したの。
+STORY_c5_04_L03	shiori	line	여기 원래 이렇게 쓰는 데야.	ここ、もともとこういうふうに使う場所なの。
+STORY_c5_04_L04	sekine	line	뭐라고 했는데.	なんて言ったの。
+STORY_c5_04_L05	shiori	line	안 들렸잖아.	聞こえなかったでしょ。
+STORY_c5_04_L06	sekine	line	그러니까 물어보는 거잖아.	だから聞いてんじゃん。
+STORY_c5_05_L00	shiori	line	오 분 있으면 반대쪽 거 와. 너도 해 봐.	五分したら反対のが来る。あんたもやってみな。
+STORY_c5_05_L01	sekine	line	싫어. 뭘 하라고.	やだよ。何をだよ。
+STORY_c5_05_L02	shiori	line	어차피 내일 가잖아.	どうせ明日行っちゃうんでしょ。
+STORY_c5_05_L03	sekine	line	라면 먹고 싶다!	ラーメン食いてえ！
+STORY_c5_05_L04	shiori	line	뭐라고 했는데.	なんて言ったの。
+STORY_c5_05_L05	sekine	line	안 들렸잖아.	聞こえなかっただろ。
+STORY_c5_05_L06	shiori	line	따라 하지 마.	真似しないで。
+STORY_c5_07_L00	sekine	line	사진은? 오늘까지 찍은 거. 언제 보여 줄 건데.	写真は？今日までのやつ。いつ見せてくれんの。
+STORY_c5_07_L01	shiori	line	현상하면 보여 줄게.	現像したら見せる。
+STORY_c5_07_L02	shiori	line	아마.	……たぶん。
+STORY_c5_07_L03	sekine	line	아마가 뭐야. 보내. 주소 줬잖아. 잃어버리기만 해 봐.	たぶんって何だよ。送れよ。住所渡しただろ。なくしたら許さないからな。
+STORY_c5_07_L04	shiori	line	간다.	行くね。
+STORY_c6_01_L00	sekine	narr	누가 「비 온다」 하자 다들 창 쪽을 봤다. 나는 안 봤다.	誰かが「雨だ」と言って、みんな窓のほうを見た。俺は見なかった。
+STORY_c6_06_L00	sekine	narr	화분 대신 자전거. 빨래 건조대도 없었다.	植木鉢の代わりに自転車。物干しもなかった。
+STORY_c6_07_L01	sekine	line	……안녕하세요.	……こんにちは。
+STORY_c6_07_L05	sekine	line	네.	はい。
+STORY_c6_08_L00	sekine	narr	노트에는 없는 길이었다.	ノートにない道だった。
+STORY_c6_10_L01	sekine	narr	36번 다음 장. 번호가 없었다.	三十六番の次のページ。番号がなかった。
+STORY_c6_10_L13	sekine	narr	그 뒤는 하얬다.	その先は白かった。
+STORY_c6_11_L01	sekine	skip	(「응」이라고 썼다가 지움. 「알았어」라고 썼다가 지움.)	-
+STORY_c6_12_L00	sekine	narr	이번엔 섰다.	今度は止まった。
+STORY_c6_12_L01	sekine	narr	찍을 게 없었다.	撮るものがなかった。
+STORY_c6_13_L00	sekine	narr	더 들어가지 않았다.	それ以上は入らなかった。
+STORY_c7_08_L00	sekine	skip	(팀장 메시지 하나 더. 열지 않음.)	-
+STORY_c7_08_L02	shiori	line	……왔네.	……来たんだ。
