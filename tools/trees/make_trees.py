@@ -195,12 +195,13 @@ def tube(part, br, sides, H, R, uv_w=0.7, uv_h=1.2, buttress=0.0, rng=None, wind
             p = pts[i] + nrm * rr
             P.append(p); N.append(nrm); UV.append((k / sides * urep, br.cum[i] / uv_h))
             ao = 0.55 + 0.45 * min(1.0, max(p[1], 0) / max(2.0, 0.25 * H))
+            if br.depth > 0: ao *= 0.72 + 0.28 * min(1.0, br.cum[i] / max(0.6, 6 * rad[0]))   # 갈라지는 자리 어둡게(부모와 이어 보이게)
             w = wind(p) if wind else 0.0
             C.append((ao, w, br.phase, 0.0))
     for i in range(n - 1):
         for k in range(sides):
             a0 = i * (sides + 1) + k; b0 = a0 + sides + 1
-            I += [a0, b0, a0 + 1, a0 + 1, b0, b0 + 1]
+            I += [a0, a0 + 1, b0, a0 + 1, b0 + 1, b0]          # 바깥에서 볼 때 반시계(glTF 앞면) — 거꾸로면 겉이 컬링돼 속이 비쳐 보임
     part.add(np.array(P), np.array(N), np.array(UV), np.array(C), np.array(I))
 
 
@@ -325,7 +326,15 @@ def grow_broad(sp, H, rng):
     for i in range(n - 1, -1, -1):
         area[i] = rmin ** e if not kids[i] else sum(area[k] for k in kids[i])
     rad = area ** (1 / e)
-    for i in range(ntrunk): rad[i] = max(rad[i], r0 * (1 - 0.35 * i / ntrunk))
+    # 파이프 모형 굵기는 줄기 밑동(r0)보다 훨씬 가늘어서, 줄기를 r0 로 억지로 굵히면 수관 밑에서 원뿔처럼 뚝 끊기고
+    # 가는 가지가 굵은 줄기 겉에 V자로 붙어 보임 → 수관이 시작하는 줄기 마디 굵기를 기준으로 굵은 가지일수록 더 키움
+    # (끝 가지 rmin 은 그대로, 기준 굵기는 ×k, 사이는 로그로 이어 감)
+    ref = can[0]; forced = r0 * (1 - 0.35 * ref / ntrunk)
+    k = max(1.0, forced / max(rad[ref], 1e-6))
+    if k > 1.0:
+        t_ = np.clip(np.log(np.maximum(rad, rmin) / rmin) / max(math.log(rad[ref] / rmin), 1e-6), 0, 1)
+        rad = rad * k ** t_
+    for i in range(ref + 1): rad[i] = max(rad[i], r0 * (1 - 0.35 * i / ntrunk))   # 수관 위로는 굵힌 파이프 굵기 그대로(뚝 끊김 없게)
     tipd = np.zeros(n, int)                       # 끝에서 몇 마디
     for i in range(n - 1, -1, -1):
         tipd[i] = 0 if not kids[i] else min(tipd[k] for k in kids[i]) + 1
@@ -350,7 +359,18 @@ def grow_broad(sp, H, rng):
                 if parent[s0] >= 0: rr[0] = rad[s0]                     # 갈라지는 자리는 아이 굵기로(혹 안 생기게)
                 rr[-1] *= 0.3                                            # 끝은 뾰족하게(잘린 원기둥 안 보이게)
                 pts = P[seq].copy()
-                if parent[s0] >= 0: pts[0] = P[parent[s0]] + (P[s0] - P[parent[s0]]) * 0.15
+                if parent[s0] >= 0:
+                    # 갈라지는 자리: 부모 축 위 점에서 가늘게 시작해 다음 마디에서 제 굵기 → 시작 고리가 부모 속에 숨어
+                    # 뚫린 끝·납작한 면·V자 금이 겉으로 안 나옴
+                    pp = parent[s0]; rp = rad[pp]
+                    v_ = P[s0] - P[pp]; lv = max(np.linalg.norm(v_), 1e-6)
+                    u_ = v_ / lv
+                    pts[0] = P[pp] + u_ * min(rp * 0.3, lv * 0.3)
+                    rr[0] = min(rr[1] if len(rr) > 1 else rr[0], rp * 0.6) * 0.75
+                    if rp < lv * 0.85 and rr[1] > 0.02:
+                        # 부모 겉을 뚫는 자리에 가지 밑 볼록(branch collar) 고리 하나 → 꽂힌 막대가 아니라 자라 나온 듯
+                        pts = np.vstack([pts[:1], [P[pp] + u_ * rp * 1.02], pts[1:]])
+                        rr = np.concatenate([rr[:1], [min(rr[1] * 1.45, rp * 0.95)], rr[1:]])
                 brs.append(Branch(pts, rr, dep, ph0 % 1.0))
     chain(0, 0, rng.uniform())
     twigs = [(P[i], nz(P[i] - P[parent[i]]), phase[i] % 1.0, tipd[i]) for i in range(ntrunk, n) if tipd[i] <= sp.get("leafd", 3)]
