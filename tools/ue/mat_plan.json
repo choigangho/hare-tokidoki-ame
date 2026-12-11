@@ -17,7 +17,10 @@
    "S_gold",
    "S_rope",
    "LM_bell",
-   "B_chimney"
+   "B_chimney",
+   "Q_egg",
+   "Q_bait",
+   "Q_guide"
   ],
   "bright": [
    "W_lamp",
@@ -1426,6 +1429,109 @@
    "col": "#7f8386",
    "rough": 0.5,
    "note": "옛 베란다 세로 살"
+  },
+  "Q_tuff": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "oya",
+   "col": "#9c9a86",
+   "rough": 0.95,
+   "note": "채석장(大谷石 같은 무른 응회암) 벽: 平場掘り 단·곡괭이 가로 자국. tools/secret"
+  },
+  "Q_tuff_cut": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "oya",
+   "col": "#a8a690",
+   "rough": 0.92,
+   "note": "本殿 밑 석실·좁은 돌계단: 반듯하게 다듬은 면"
+  },
+  "Q_tuff_floor": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "dirt",
+   "col": "#837f6f",
+   "rough": 0.97,
+   "note": "채석장 바닥: 돌가루·흙"
+  },
+  "Q_tuff_ceil": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "oya",
+   "col": "#77766a",
+   "rough": 0.95
+  },
+  "Q_mud": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "dirt",
+   "col": "#4f4536",
+   "rough": 0.6,
+   "note": "물에 잠긴 방 바닥 진흙"
+  },
+  "Q_water": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": null,
+   "col": "#1f2b2b",
+   "rough": 0.05,
+   "note": "고인 물 낯(충돌 없음, Secret10)"
+  },
+  "Q_brick": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "tile",
+   "col": "#874a37",
+   "rough": 0.9,
+   "note": "大正 배수지 붉은 벽돌(영국식 쌓기)"
+  },
+  "Q_brick_floor": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "concrete",
+   "col": "#6f6b62",
+   "rough": 0.85,
+   "note": "물칸 바닥 모르타르·침전 진흙 얼룩"
+  },
+  "Q_conc": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": "rc",
+   "col": "#8b8a84",
+   "rough": 0.9,
+   "note": "管廊·밸브실·입구① 굴 콘크리트"
+  },
+  "Q_iron": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": null,
+   "col": "#4d3a30",
+   "rough": 0.7,
+   "note": "녹슨 쇠 계단·난간·창살"
+  },
+  "Q_egg": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": null,
+   "col": "#e2b234",
+   "rough": 0.6,
+   "note": "블록아웃 표지: 보상·이스터에그 자리"
+  },
+  "Q_bait": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": null,
+   "col": "#d4683a",
+   "rough": 0.6,
+   "note": "블록아웃 표지: 후속작 떡밥 자리"
+  },
+  "Q_guide": {
+   "group": "비밀 지하",
+   "fab": null,
+   "fam": null,
+   "col": "#3fa2c4",
+   "rough": 0.6,
+   "note": "블록아웃 표지: 길잡이(석공 표시·물칸 번호판)"
   }
  }
 }
