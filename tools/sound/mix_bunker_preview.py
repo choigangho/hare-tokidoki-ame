@@ -1,7 +1,7 @@
-"""방공호 장면 소리 미리 듣기(사용자 2026-12-11 04:08 순서). 목소리 대사는 뺌(사용자 "이건 제외").
+"""방공호 장면 소리 미리 듣기(사용자 2026-12-11 04:08 순서). 「え……」「しおり！」만 뺌(사용자).
 철문 → 구두 발소리 → 스위치·안 켜짐 → 손전등 → 선반까지 걸음 → 쪼그려 물자 뒤지기(상자 끌림·종이상자, 중간에 옮겨 가며 걸음)
 + 압박감이 슬슬 시작 → 흐느낌 → 2초 더 뒤지다 멈춤 → 구두 스윽 유턴 → 약 3초 뒤 쥐던 캔 떨어짐 → 천천히 일어나 다가감
-→ 흐느낌 끝 = 압박 뚝 → 정적.
+→ 흐느낌 끝 = 압박 뚝 → 정적 → 「せきね」 → 「なんで無視したの」 → 사라짐(정적).
 python3 tools/sound/mix_bunker_preview.py 출력.wav"""
 import sys, numpy as np, soundfile as sf
 from scipy.signal import resample_poly
@@ -47,6 +47,9 @@ put(F + 'can_drop_1.wav', SOB + 5.3, -3)
 put(F + 'stand_up_0.wav', SOB + 7.2, -3)
 for j, t in enumerate([SOB + 8.8, SOB + 10.0, SOB + 11.2, SOB + 12.4, SOB + 13.5]): step(t, -7 - j * 0.3)
 end = t0 + 18.6
-out = out[:int((end + 4.0) * SR)]
+t = end + 3.2                                           # 정적 3.2초
+t = put(V + 'shelter/31_shiori_sekine_kata_a_echo_m4db.wav', t, 1) + 0.9
+t = put(V + 'shelter/pick/shiori_mushi_2_alt.wav', t, -9)   # 뒤엔 눈 깜짝할 새 사라짐(소리 없음)
+out = out[:int((t + 3.0) * SR)]
 pk = np.abs(out).max(); print('압박 끊김', round(end, 1), '초, 전체', round(len(out) / SR, 1), '초, 최대', round(20 * np.log10(pk), 1), 'dBFS')
 sf.write(sys.argv[1], out.astype(np.float32), SR, subtype='PCM_16')
