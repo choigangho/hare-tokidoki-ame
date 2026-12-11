@@ -11,13 +11,21 @@ const TINT := {
 
 ## 인물별 옷 텍스처 바꾸기: 재질 이름 일부 → 그림(tools/chars/make_vest.py 등이 만듦)
 const TEX := {
-	"shiori": {"Tops": "res://game10/chars/shiori/tops_vest.png"},   # 흰 셔츠 위 남색 니트 조끼(V넥)
+	"shiori": {"Tops": "res://game10/chars/shiori/tops_vest.png",   # 흰 셔츠 위 남색 니트 조끼(V넥, 그림만. 옛 몸)
+		"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "SkirtPleat": UNI + "skirt.png", "ShirtCloth": UNI + "shirt.png"},   # 새 교복(tools/chars/make_uniform.py)
+}
+const UNI := "res://game10/chars/shiori/uniform/"
+## 올록볼록(노멀맵): 재질 이름 일부 → [그림, 세기]
+const NRM := {
+	"shiori": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SkirtPleat": [UNI + "skirt_n.png", 0.6], "ShirtCloth": [UNI + "shirt_n.png", 0.7]},
 }
 
 func _post_import(scene: Node) -> Object:
 	var cid := get_source_file().get_file().get_basename()
+	var film := "/shiori_film/" in get_source_file()      # 단편판 몸(새 교복): 치마는 SkirtKeep 이 맡음. 본편 몸은 예전 그대로
 	var tint: Dictionary = TINT.get(cid, {})
 	var tex: Dictionary = TEX.get(cid, {})
+	var nrm: Dictionary = NRM.get(cid, {})
 	var n := 0
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -33,6 +41,23 @@ func _post_import(scene: Node) -> Object:
 				for key: String in tex:
 					if d.resource_name.containsn(key) and ResourceLoader.exists(String(tex[key])):
 						d.albedo_texture = load(String(tex[key]))
+				for key: String in nrm:
+					if d.resource_name.containsn(key) and ResourceLoader.exists(String(nrm[key][0])):
+						d.normal_enabled = true
+						d.normal_texture = load(String(nrm[key][0]))
+						d.normal_scale = nrm[key][1]
+						d.roughness = 0.95
+						d.metallic_specular = 0.25
+						d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				if d.resource_name.containsn("SkirtPleat") or d.resource_name.containsn("VestRib") or d.resource_name.containsn("VestKnit"):
+					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # 치마·조끼 안쪽
+				if d.resource_name.containsn("SafeShorts"):
+					d.albedo_texture = null
+					d.albedo_color = Color(0.035, 0.04, 0.07)
+				if d.resource_name.containsn("ShirtButton"):
+					d.albedo_texture = null
+					d.albedo_color = Color(0.82, 0.83, 0.86)
+					d.roughness = 0.35
 				m.set_surface_override_material(s, d)
 				n += 1
 	print("[vrm] 툰 재질 %d 칸 → 빛 받는 재질" % n)
@@ -45,6 +70,8 @@ func _post_import(scene: Node) -> Object:
 			var joints := ",".join(PackedStringArray(b.get("joint_nodes"))) if b != null else ""
 			if b != null and (joints.containsn("bust") or String(b.get("comment")).containsn("bust")):
 				continue
+			if film and b != null and joints.contains("_Skirt"):            # 치마는 SkirtKeep 이 맡음(양쪽 다리에 밀려 구겨지던 것)
+				continue
 			keep.append(b)
 		if keep.size() != sb.size():
 			print("[vrm] 가슴 흔들림 뼈 %d 묶음 뺌" % (sb.size() - keep.size()))
@@ -52,6 +79,13 @@ func _post_import(scene: Node) -> Object:
 			typed.clear()
 			typed.append_array(keep)
 			sec.set("spring_bones", typed)
+	for sk in scene.find_children("*", "Skeleton3D", true, false):
+		if film and (sk as Skeleton3D).find_bone("J_Sec_L_SkirtFront_01") >= 0:
+			var keep_skirt := SkeletonModifier3D.new()
+			keep_skirt.set_script(load("res://game10/SkirtKeep.gd"))
+			keep_skirt.name = "SkirtKeep"
+			sk.add_child(keep_skirt)
+			keep_skirt.owner = scene
 	return scene
 
 func _lit(src: ShaderMaterial) -> StandardMaterial3D:
