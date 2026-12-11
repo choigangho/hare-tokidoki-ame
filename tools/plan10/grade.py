@@ -1783,6 +1783,8 @@ def height_grid(D):
     import shrine                                  # 朝霧神社 경내 단 2개 깎기(shrine.py) — 집·길 없는 곳이라 다른 것 안 바뀜
     shrine.carve(G)
     G.dissolved |= shrine.walls_inside(D)          # 깎은 단 안에 남은 길 옆 옹벽은 지움
+    import rail                                    # 朝霧線 선로 띠 깎기(rail.py, make_rail 이 옹벽·자갈을 덮음)
+    rail.carve(G)
     dejag_pads(G, D, kept)
     despike(G)
     return G
