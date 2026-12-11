@@ -1418,7 +1418,9 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     # 옹벽 몸은 길 높이 밑이라 남지만, 그 위 난간(cap=fence)이 길·다리 입구를 막는 곳 → 그 구간만 난간 끊기(끝 기둥 마감은 메시 쪽)
     def _nocap(it): it = dict(it); it["cap"] = "none"; it.pop("rail", None); it["note"] = "길·다리 입구라 난간 끊음"; return it
     _cw = [w for w in walls if w.get("cap") == "fence"]; _ow = [w for w in walls if w.get("cap") != "fence"]
-    _cw, _, n1b = openings(_cw, paths, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u + 1.1, cut_kinds=("bridge",), mark=_nocap)
+    # 비공식 石垣 자리: 옹벽 몸은 남기고(앞에 돌계단, make_meshes _climb_stair) 그 위 난간·펜스는 끊음 — 계단 끝이 난간에 막히지 않게
+    _pnc = [dict(P_, how="", hows=[]) if P_.get("src") == "INF" else P_ for P_ in paths]
+    _cw, _, n1b = openings(_cw, _pnc, apps, lambda it, k, u: it["top"][k] + (it["top"][k + 1] - it["top"][k]) * u + 1.1, cut_kinds=("bridge",), mark=_nocap)
     walls = _ow + _cw
     walls = _rail_min(walls)
     G.climbs = cl1; fit["wall_openings"] = n1
@@ -1427,7 +1429,7 @@ def finish_grade(boundary, buildings, paths, fills, inside):
     fit["tunnel_portals"] = sum(len(t["portals"]) for t in G.tunnels); fit["tunnel_exposed_m"] = R(sum(t["exposed_m"] for t in G.tunnels))
     G.drains, G.outfalls = drains(G, paths, inside, walls)
     G.guards = guards(G.open_info)
-    G.guards, cl2, n2 = openings(G.guards, paths, apps, lambda it, k, u: (it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u) + (1.1 if it["kind"] == "rail" else min(it["h"], 0.8)), cut_kinds=("bridge",))
+    G.guards, cl2, n2 = openings(G.guards, _pnc, apps, lambda it, k, u: (it["pts"][k][2] + (it["pts"][k + 1][2] - it["pts"][k][2]) * u) + (1.1 if it["kind"] == "rail" else min(it["h"], 0.8)), cut_kinds=("bridge",))
     G.guards = [g for g in G.guards if _len2(g["pts"]) >= 1.5]          # 틈 내고 남은 1.5 m 안 되는 난간 자투리는 지움
     G.climbs += cl2; fit["guard_openings"] = n2; fit["climb_points"] = len(G.climbs)
     fit["guard_m"] = R(sum(math.dist(g["pts"][0][:2], g["pts"][-1][:2]) + 1.0 for g in G.guards))
