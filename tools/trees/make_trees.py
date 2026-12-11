@@ -39,8 +39,8 @@ SPECIES = {
                    bark="keyaki", l2=(1.6, 34), twig=0.8, card=0.85, spacing=0.3,
                    leaf=dict(B, col="#5a7a2c", size=0.13, aspect=0.36, serr=0.35, teeth=14, prof="lance", n=14, side=3)),
     # 銀杏(イチョウ): 곧은 원줄기 + 짧은 가지, 원뿔~기둥꼴. 부채꼴 잎이 짧은 가지에 모여 남.
-    "ichou": dict(pts=850, cpn=4, H=[14.0, 18.0], r0=0.38, trunk_top=0.18, leader=True, limbs=(9, 13), limb_up=(48, 62), crown="column", R=0.24, base=0.16,
-                  bark="ichou", l2=(1.6, 42), twig=0.7, card=0.8, spacing=0.28,
+    "ichou": dict(pts=1500, cpn=4, leafd=4, tro=0.22, D=0.03, H=[14.0, 18.0], r0=0.38, trunk_top=0.18, leader=True, limbs=(9, 13), limb_up=(48, 62), crown="column", R=0.28, base=0.14,
+                  bark="ichou", l2=(1.6, 42), twig=0.7, card=0.95, spacing=0.28,
                   leaf=dict(type="fan", col="#6a8a30", size=0.13)),
     # 榎(エノキ)·椋: 길가·塚의 넓게 퍼지는 낙엽 큰 나무(잡목 큰 것).
     "enoki": dict(pts=700, H=[11.0, 14.0], r0=0.3, trunk_top=0.26, limbs=(4, 6), limb_up=(45, 70), crown="spread", R=0.6, base=0.26, tro=-0.03,
@@ -501,7 +501,7 @@ def build(name, sp, vi, H, seed):
 
     cards = leaves(sp, cr, twigs, rng, None, wind, H)
     out = {}
-    for lod in (0, 1):
+    for lod in (0, 1, 2):
         bark, leaf = Part(), Part()
         for b in brs:
             if lod == 0:
@@ -513,15 +513,16 @@ def build(name, sp, vi, H, seed):
                 if sp.get("bamboo"): sides = 6
             else:
                 if b.depth >= 3 or (b.depth == 2 and b.radii[0] < 0.035): continue
-                sides = {0: 7, 1: 4, 2: 3}[b.depth]
+                if lod == 2 and (b.depth >= 2 or b.radii[0] < 0.06): continue      # 배경용: 줄기·큰 가지만
+                sides = {0: 7, 1: 4, 2: 3}[b.depth] if lod == 1 else {0: 5, 1: 3}[b.depth]
                 if sp.get("bamboo"): sides = 4
                 if len(b.pts) > 4:   # 마디 솎기
                     keep = list(range(0, len(b.pts), 2)) + ([len(b.pts) - 1] if (len(b.pts) - 1) % 2 else [])
                     b = Branch(b.pts[keep], b.radii[keep], b.depth, b.phase)
             uvh = 0.45 if sp.get("bamboo") else 1.2
             tube(bark, b, sides, H, R, uv_h=uvh, buttress=sp.get("buttress", 0.12 if b.depth == 0 and b.radii[0] > 0.3 else 0.0), rng=rng, wind=wind)
-        step = 1 if lod == 0 else 4
-        grow_s = 1.0 if lod == 0 else 1.7
+        step = (1, 4, 9)[lod]
+        grow_s = (1.0, 1.7, 2.5)[lod]
         for i, c in enumerate(cards):
             if i % step: continue
             anchor, upv, right, s, cell, flip, ph = c[:7]
@@ -531,7 +532,7 @@ def build(name, sp, vi, H, seed):
         out[lod] = (bark, leaf)
     tr = out[0][0].pts if False else None
     meta = dict(name="v%d" % vi, H=round(H, 2), R=round(R, 2), trunk_r=round(float(brs[0].at(min(1.0, 1.3 / max(brs[0].L, 1.3)))[2]) if not sp.get("shrub") else 0.0, 3),
-                tris=[out[0][0].tris() + out[0][1].tris(), out[1][0].tris() + out[1][1].tris()], bark_tris=out[0][0].tris(), cards=len(cards))
+                tris=[out[k][0].tris() + out[k][1].tris() for k in (0, 1, 2)], bark_tris=out[0][0].tris(), cards=len(cards))
     if sp.get("bamboo"): meta["trunk_r"] = 0.6       # 대 무더기: 하나로 막음
     return out, meta
 
@@ -605,7 +606,7 @@ def main():
             res, meta = build(name, sp, vi, H, seed + vi * 7919)
             li = 0
             if sp.get("leaf_by_v") and vi < len(sp["leaf_by_v"]) and sp["leaf_by_v"][vi]: li = vi if vi < len(leaf_sets) else 0
-            for lod in (0, 1):
+            for lod in (0, 1, 2):
                 bark, leaf = res[lod]
                 prims = []
                 if bark.arrays() is not None: prims.append((0, bark.arrays()))
@@ -615,7 +616,7 @@ def main():
         path = os.path.join(out, "TR_%s.glb" % name)
         write_glb(path, nodes, images, mats)
         man["species"][name] = dict(file="TR_%s.glb" % name, variants=metas, shadow=name not in ("shrub",))
-        print("[trees] %-10s %s  %.1f s  %d KB" % (name, " ".join("%gm:%d(%d)/%d" % (m["H"], m["tris"][0], m["tris"][0] - m["bark_tris"], m["tris"][1]) for m in metas),
+        print("[trees] %-10s %s  %.1f s  %d KB" % (name, " ".join("%gm:%d(%d)/%d/%d" % (m["H"], m["tris"][0], m["tris"][0] - m["bark_tris"], m["tris"][1], m["tris"][2]) for m in metas),
                                                     time.time() - t0, os.path.getsize(path) // 1024), flush=True)
     ej = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra.json")
     if os.path.exists(ej): man["extra"] = json.load(open(ej, encoding="utf-8"))["trees"]
