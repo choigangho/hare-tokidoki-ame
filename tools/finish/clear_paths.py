@@ -24,14 +24,16 @@ import kit
 
 WJ = os.path.join(ROOT, "docs/design/v10/world_v10.json")
 DATA = os.path.join(ROOT, "game10/data")
-WALK = {"lane", "stair", "sando", "shortcut", "bridge", "shop"}
+WALK = {"lane", "stair", "sando", "shortcut", "bridge", "shop", "tunnel", "ustair"}   # 굴·지하 계단도(굴 안으로 들어온 옹벽 돌 — X4 출구)
 STAIRY = {"stair", "sando"}
 CELL = 0.1
 LO, HI, LO_STAIR = 0.12, 1.95, 0.30
+CAVE = {"tunnel", "ustair"}
 MARGIN = 0.25           # 가장자리 25 cm 는 담·난간·연석 몫(살짝 기운 것까지 지우면 담이 토막 남)
 MESHES = ("SM_Walls", "SM_Houses", "SM_Buildings", "SM_Shrine", "SM_Landmarks", "SM_PlayTrees_preview", "SM_Paths")
 # SM_Houses·SM_Buildings·SM_Landmarks·SM_Shrine·SM_PlayTrees_preview 는 make_finish 의 fresh/mark 가 안 지키므로 여기서 지킴
 REPORT_ONLY = ("SM_Shrine", "SM_PlayTrees_preview")   # 신사(도리이 기둥·금줄은 일부러 길 위)·나무(줄기만 자르면 잎이 뜸) → 표에만, 자리는 손으로
+TUNNEL = ("W_tunnel", "W_portal")       # 굴 입구(동선 U1 등): 길 끝에 일부러 붙은 것 → 표에만(자르면 입구가 없어짐)
 KEEP = ("grass", "weed", "ivy", "vine", "moss")
 
 
@@ -45,16 +47,19 @@ def in_poly(x, y, P):
 class Corridor:
     """길 통로를 0.1 m 격자에 그려 둠: 칸 → [(z 아래, z 위, 길 id)]."""
 
-    def __init__(s, W, skip_paths=()):
+    def __init__(s, W, skip_paths=(), only=None):
         s.cells = {}
+        s._paths = {P["id"]: P for P in W["paths"]}
         bnd = [tuple(p[:2]) for p in W["boundary"]]
         for P in W["paths"]:
             if P["kind"] not in WALK or P["id"] in skip_paths or P.get("host"): continue
+            if only is not None and P["kind"] not in only: continue
             pts = np.asarray(P["pts"], float)
             if len(pts) < 2: continue
-            hw = P["w"] / 2 - MARGIN
+            hw = s._hw(P)
             if hw <= 0.1: continue
             lo = LO_STAIR if P["kind"] in STAIRY else LO
+            hi = min(HI, float(P.get("clear") or HI)) if P["kind"] in CAVE else HI
             seg = kit.smooth(pts, 1) if P["kind"] not in STAIRY and len(pts) > 2 else pts
             for a, b in zip(seg, seg[1:]):
                 L = float(np.hypot(*(b[:2] - a[:2])))
@@ -66,12 +71,27 @@ class Corridor:
                     for v in np.arange(-hw, hw + 1e-6, CELL / 2):
                         q = c[:2] + n * v
                         k = (int(math.floor(q[0] / CELL)), int(math.floor(q[1] / CELL)))
-                        band = (c[2] + lo, c[2] + HI, P["id"])
+                        band = (c[2] + lo, c[2] + hi, P["id"])
                         L_ = s.cells.setdefault(k, [])
                         for i, (z0, z1, pid) in enumerate(L_):
                             if pid == P["id"] or abs(z0 - band[0]) < 0.5:
                                 L_[i] = (min(z0, band[0]), max(z1, band[1]), pid); break
                         else: L_.append(band)
+
+    def line(s, pid):
+        if not hasattr(s, "_lines"): s._lines = {}
+        if pid not in s._lines:
+            P = s._paths[pid]; pts = np.asarray(P["pts"], float)
+            s._lines[pid] = kit.Line(kit.smooth(pts, 1) if P["kind"] not in STAIRY and len(pts) > 2 else pts)
+        return s._lines[pid]
+
+    @staticmethod
+    def _hw(P):
+        # 굴·지하 계단: 굴 벽 안쪽 전부(가장자리 몫 없음 — 굴 벽은 TUNNEL 재질이라 안 지움). 높이는 굴 천장(clear)까지
+        return P["w"] / 2 + 0.02 if P["kind"] in CAVE else P["w"] / 2 - MARGIN
+
+    def hw(s, pid):
+        return s._hw(s._paths[pid])
 
     def _pack(s):
         """칸 사전 → 정렬된 열쇠 배열 + 띠 2개까지(빠른 찾기)."""
@@ -161,12 +181,33 @@ def whole_parts(V, T, out, small=4.0):
         par[rb] = ra; par[find(rc)] = ra
     root = np.array([find(v) for v in tv[:, 0]])
     hit_roots = np.unique(root[out])
-    res = out.copy()
+    res = out.copy(); big = np.zeros(len(T), bool)
     for r in hit_roots:
         k = root == r
         P = V[T[k]].reshape(-1, 3)
         if np.linalg.norm(P.max(0) - P.min(0)) < small: res |= k
-    return res
+        else: big |= (k & out)
+    return res, big
+
+
+def push_out(cor, V, T, sel):
+    """sel 삼각형의 정점 중 통로 안에 든 것을 길과 직각으로 통로 가장자리 밖(+1 cm)으로 옮김.
+    같은 자리 정점(이웃 삼각형과 공유)은 같이 옮겨 틈이 안 생김. 벽면이 길 쪽으로 기울어 있던 것이 통로 끝선에 맞춰 섬."""
+    Vn = V.copy()
+    vi = np.unique(T[sel].ravel())
+    h = cor.hit(V[vi])
+    q = np.round(V * 1000).astype(np.int64)
+    for v, pid in zip(vi, h):
+        if pid is None: continue
+        Ln = cor.line(pid)
+        sx, off = Ln.project(V[v, :2]); n = Ln.nor(sx)[:2]
+        lim = cor.hw(pid)
+        d = (lim + 0.01) - abs(off)
+        if d <= 0: continue
+        sh = n * (1 if off >= 0 else -1) * d
+        same = np.all(q[:, :2] == q[v, :2], axis=1)         # 같은 평면 자리(위아래 전부): 벽 밑 정점도 같이 옮겨 벽이 기울지 않게(벽 밑 삼각 틈 — 사용자 2차 지적)
+        Vn[same, 0] = V[v, 0] + sh[0]; Vn[same, 1] = V[v, 1] + sh[1]
+    return Vn
 
 
 def scan(cor, path, report, dry):
@@ -176,11 +217,17 @@ def scan(cor, path, report, dry):
     def tri_drop(V, T, mname=""):
         if name == "SM_Paths" and mname.startswith("R_"): return np.zeros(len(T), bool)
         if any(k in mname.lower() for k in KEEP): return np.zeros(len(T), bool)
+        tun = mname.startswith(TUNNEL)
         X, I = tri_points(V, T)
         h = cor.hit(X)
         m = h != None
         out = np.zeros(len(T), bool); out[I[m]] = True
-        if out.any(): out = whole_parts(V, T, out)
+        Vn = None
+        if out.any():
+            out, big = whole_parts(V, T, out)
+            if big.any():                                   # 큰 덩어리(담·집 벽): 자르면 톱니가 남음 → 걸린 정점을 통로 밖으로 밀어냄
+                Vn = push_out(cor, V, T, big)
+                out &= ~big
         for t, pid in zip(I[m], h[m]):
             if not out[t]: continue
             out_c = V[T[t]].mean(0)
@@ -188,7 +235,8 @@ def scan(cor, path, report, dry):
             r = report.setdefault(key, dict(mesh=name, mat=mname, path=str(pid), at=[0.0, 0.0, 0.0], n=0, _seen=set()))
             if t in r["_seen"]: continue
             r["_seen"].add(t); r["n"] += 1; r["at"] = [r["at"][i] + float(out_c[i]) for i in range(3)]
-        return out
+        if tun: return np.zeros(len(T), bool)
+        return (out, Vn) if Vn is not None else out
     return kit.cut_glb(path, tri_drop, tri=True, dry=dry)
 
 
@@ -229,6 +277,8 @@ def props_move(W, cor, dry):
                 ang = 2 * math.pi * k / 24
                 nx, ny = x + rad * math.cos(ang), y + rad * math.sin(ang)
                 nz = z + (g(nx, ny) - g(x, y))
+                gs = [g(nx + dx, ny + dy) for dx in (-0.6, 0.0, 0.6) for dy in (-0.6, 0.0, 0.6)]
+                if max(gs) - min(gs) > 0.35: continue      # 벼랑·옹벽 끝은 안 됨(전봇대가 돌담 위에 떠 있었음, 사용자 2026-12-10 竹林)
                 F = foot(nx, ny, nz, sz, yaw)
                 if not (cor.hit(F) != None).any() and not solid.hit(F[F[:, 2] > nz + 0.25]): best = (nx, ny, nz, rad); break
             if best: break
@@ -259,6 +309,12 @@ def main(dry=False, skip_paths=()):
         p = os.path.join(DATA, "mesh", nm + ".glb")
         if nm not in ("SM_Terrain", "SM_Paths", "SM_Walls") and not dry and nm not in REPORT_ONLY: mf.fresh(p)
         if os.path.exists(p): st[nm] = scan(cor, p, report, dry or nm in REPORT_ONLY)
+    # 마감 조각도 굴 안만(골목 마감 길판이 굴 출구 계단 위로 덮이는 것 — X4 → L12). 마감 glb 는 make_finish 가 매번 새로 씀
+    cave = Corridor(W, skip_paths, only=CAVE)
+    import glob
+    for p in sorted(glob.glob(os.path.join(DATA, "finish", "SM_Finish_*.glb"))):
+        r_ = scan(cave, p, report, dry)
+        if r_: st[os.path.basename(p)[:-4]] = r_
     props = props_move(W, cor, dry)
     items = []
     for r in report.values():

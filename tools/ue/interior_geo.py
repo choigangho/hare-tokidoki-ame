@@ -331,7 +331,13 @@ def partition(m, a, b, z0, z1, doors, mat, mat2=None, t=PART):
 def stair_geo(m, pts, w, mat, floors_below, inside, mat_out="R_conc_stair", rail=False):
     """길 선 → 디딤판(한 단 16.5 cm 안팎, 밑은 아래층 판까지 채움) + 평평한 곳은 층참 판."""
     pts = np.asarray(pts, float); n_steps = 0
-    for p, q in zip(pts, pts[1:]):
+    flat = [abs(q[2] - p[2]) < 0.25 for p, q in zip(pts, pts[1:])]
+    lead = next((i for i, f in enumerate(flat) if not f), len(flat))             # 처음 기운 토막 앞 = 머리
+    tail = len(flat) - next((i for i, f in enumerate(reversed(flat)) if not f), len(flat))
+    mid_in = lambda i: 0 <= i < len(flat) and inside(((pts[i] + pts[i + 1]) / 2)[:2])
+    if not mid_in(lead): lead = 0                    # 머리 다음 계단이 바깥 계단이면 그 앞 판(층참)은 둠
+    if not mid_in(tail - 1): tail = len(flat)
+    for k, (p, q) in enumerate(zip(pts, pts[1:])):
         dz = q[2] - p[2]; Lh = float(np.hypot(*(q[:2] - p[:2])))
         if Lh < 1e-3: continue
         mid = (p + q) / 2
@@ -340,6 +346,7 @@ def stair_geo(m, pts, w, mat, floors_below, inside, mat_out="R_conc_stair", rail
             zz = max(p[2], q[2])
             fb = floors_below(mid[:2], zz)
             if fb is not None and abs(fb - zz) < 0.06: continue        # 층 판 위 → 판이 바닥
+            if not inside(mid[:2]) and (k < lead or k >= tail): continue  # 길 머리·꼬리의 건물 밖 평평한 토막은 골목·마당 몫(밖으로 튀어나온 판 금지)
             obox(m, mt, p, q, w, (fb if (fb is not None and zz - fb < 1.0) else zz - 0.3), zz + 0.01)
             continue
         nst = max(1, int(round(abs(dz) / 0.165)))
@@ -572,7 +579,12 @@ def write(OUT_DIR, write_glb, hexc):
             "I_stair_wood": "#7a5a3c", "I_stair_conc": "#a7a49c", "I_stair_school": "#b3b0a4", "I_reveal": "#dcd6ca", "I_sill": "#cfc9bb",
             "I_rail": "#5c6166", "I_door": "#6b5238", "I_door_frame": "#4a4a4a", "I_glass": "#9fb7c4", "I_fixture": "#a08868",
             "I_counter": "#7d5f40", "I_bath": "#8fb5c0", "I_boiler": "#5a524a", "I_slab_edge": "#c8c3b8", "I_board": "#1f3a2c",
-            "I_locker": "#8d9aa3", "I_hatch": "#6e5a44", "R_conc_stair": "#b4b0a6", "I_shelf": "#6e5a44", "I_stage": "#a8865c"}
+            "I_locker": "#8d9aa3", "I_hatch": "#6e5a44", "R_conc_stair": "#b4b0a6", "I_shelf": "#6e5a44", "I_stage": "#a8865c",
+            "I_desk": "#b89668", "I_metal": "#7a8086", "I_sunoko": "#a8895f", "I_porcelain": "#ecebe6", "I_toilet_part": "#c9b79a",
+            "I_toilet_door": "#b9a588", "I_cork": "#a87a4e", "I_kyodan": "#8a6a48", "I_bed": "#e4e8ea", "I_curtain": "#dfe8ec", "I_piano": "#151515",
+            "I_chair": "#3d4a5a", "I_sofa": "#5a3a32", "I_frame": "#3a2e22", "I_machine": "#9ea3a6",
+            "I_mural": "#6f9fc4", "I_noren_m": "#2a3f6a", "I_noren_f": "#8a2b2b", "I_stool": "#d9d3c4", "I_basin": "#e0b83a",
+            "I_phone": "#e48aa0", "I_fusuma": "#e8dcc0", "I_futon": "#8a3d3a"}
     write_glb(os.path.join(OUT_DIR, "SM_Interiors.glb"), IM, {k: hexc(v) for k, v in cols.items()})
     json.dump(OUT, open(os.path.join(OUT_DIR, "interiors_out.json"), "w"), ensure_ascii=False, indent=1)
     print("interiors", {k: (len(v[1]) // 3) for k, v in IM.parts.items()} if False else sum(len(v[1]) for v in IM.parts.values()) // 3, "tris |",
@@ -599,7 +611,19 @@ def _span(inner, w):
 def walkway(bm, e):
     """pts(3D) 따라: roof = 지붕 높이(바닥에서), sides = glass(허리벽 1.0 + 유리 + 기둥) / fence(철망 난간) / posts(기둥만), floor = 바닥 판 그림."""
     pts = np.asarray(e["pts"], float); w = e.get("w", 2.4); h = e.get("roof", 2.6)
+    # 옆선(기둥·난간·허리벽)은 꺾이는 곳에서 맞물리게(miter) — 토막마다 따로 그으면 안쪽 난간이 다음 토막 길을 가로지름
+    NV = []
     for a, b in zip(pts, pts[1:]):
+        d = b[:2] - a[:2]; L = float(np.linalg.norm(d)) or 1.0; NV.append(np.array([-d[1], d[0]]) / L)
+    MIT = []
+    for k in range(len(pts)):
+        if k == 0: m_ = NV[0]
+        elif k == len(pts) - 1: m_ = NV[-1]
+        else:
+            s_ = NV[k - 1] + NV[k]; s_ = s_ / (np.linalg.norm(s_) or 1.0); m_ = s_ / max(0.5, float(s_ @ NV[k]))
+        MIT.append(m_)
+    side = lambda k, sd: pts[k][:2] + MIT[k] * sd * (w / 2 + 0.05)
+    for ki, (a, b) in enumerate(zip(pts, pts[1:])):
         d = b[:2] - a[:2]; L = float(np.linalg.norm(d))
         if L < 1e-3: continue
         t = d / L; nv = np.array([-t[1], t[0]])
@@ -612,14 +636,14 @@ def walkway(bm, e):
         if e.get("sides") in ("glass", "posts") or e.get("roof_on", True):
             for sd in (1, -1):                                       # 기둥(2.4 m 마다)
                 for f in np.arange(0, 1.0001, min(1.0, 2.4 / L)):
-                    c = a + (b - a) * f; cc = c[:2] + nv * sd * (w / 2 + 0.05)
+                    c = a + (b - a) * f; cc = side(ki, sd) + (side(ki + 1, sd) - side(ki, sd)) * f
                     if e.get("sides") != "fence": abox(bm, "B_frame", cc[0] - 0.06, cc[1] - 0.06, cc[0] + 0.06, cc[1] + 0.06, c[2], c[2] + h)
             if e.get("sides") != "fence":                             # 지붕 판(기운 판)
                 qa = a[:2] + nv * (w / 2 + 0.3); qb = b[:2] + nv * (w / 2 + 0.3); qc = b[:2] - nv * (w / 2 + 0.3); qd = a[:2] - nv * (w / 2 + 0.3)
                 quad_out(bm, "B_canopy", (*qa, zt0 + 0.15), (*qb, zt1 + 0.15), (*qc, zt1 + 0.15), (*qd, zt0 + 0.15), (0, 0, 1))
                 quad_out(bm, "I_ceil", (*qa, zt0), (*qb, zt1), (*qc, zt1), (*qd, zt0), (0, 0, -1))
         for sd in (1, -1):
-            pa = a[:2] + nv * sd * (w / 2 + 0.05); pb = b[:2] + nv * sd * (w / 2 + 0.05)
+            pa = side(ki, sd); pb = side(ki + 1, sd)
             if e.get("sides") == "glass":
                 n_ = max(1, int(L / 0.5))
                 for i in range(n_):
