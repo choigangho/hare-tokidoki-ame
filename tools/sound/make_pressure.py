@@ -27,4 +27,11 @@ sf.write('/tmp/out/film/bunker_pressure_scene.wav',y.astype(np.float32),SR,subty
 sob,sr=sf.read('/mnt/project-files/audio/voice/shiori/sob/shiori_sob_shelter.wav'); sob=sob.mean(1) if sob.ndim>1 else sob
 m=y.copy(); i=int(T0*SR); m[i:i+len(sob)]+=sob[:len(m)-i]
 sf.write('/home/user/pv/pressure_with_sob.wav',m.astype(np.float32),SR,subtype='PCM_16')
+# 3) 유지판(단편 조립용, 사용자 12-11): 18.6초에 끊지 않고 최고치를 9초 더 이어 감(27.6초). 끊는 건 조립에서(「なんで無視」 0.6초 앞)
+DH=CUT+9.0; th=np.arange(int(DH*SR))/SR
+kh=np.clip((th-RISE)/(CUT-RISE),0,1)**2.2
+xh=base(DH,0.12)+base(DH,1.0)*0.25*kh; xh=xh/np.sqrt((base(4,0.12)**2).mean())
+yh=xh*db(-36)*db(8*kh); fo=int(.3*SR); yh[-fo:]*=np.linspace(1,0,fo)
+sf.write('/tmp/out/film/bunker_pressure_scene_hold.wav',yh.astype(np.float32),SR,subtype='PCM_16')
+print('hold', round(DH,1), 's, 최고치 구간 RMS', round(20*np.log10(np.sqrt((yh[int(CUT*SR):int((CUT+8)*SR)]**2).mean())),1))
 for nm,v in [('loop',np.sqrt((np.asarray(sf.read('/tmp/p_loop.wav')[0])**2).mean())),('peak',np.abs(y).max())]: print(nm,round(20*np.log10(v),1))
