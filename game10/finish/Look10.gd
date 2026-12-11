@@ -1,5 +1,6 @@
 extends Node3D
 ## 클라우드·맥 공용 근접 사진기: 마을(Main.tscn)을 띄운 뒤 정해 둔 자리마다 사진을 찍고 끝냄.
+## --env=exp:1.4,amb:1.5,ssao:1,vig:0 (vig = 비네트)
 ##   xvfb-run -a godot --path . --rendering-method gl_compatibility res://game10/finish/Look10.tscn -- \
 ##       --look="x,y,h,방향,숙임;..." --look-out=/tmp/look [--look-wait=10] [--look-size=1280x720]
 ## 좌표는 설계 m(x 동, y, 높이). h 는 땅에서 눈까지(0.3 = 바닥 근접), 방향은 설계 평면 각도(0 = +x, 90 = +y), 숙임은 아래 −.
@@ -101,6 +102,11 @@ func _env() -> void:
 	if env_set.has("white"): e.tonemap_white = env_set["white"]
 	if env_set.has("tm"): e.tonemap_mode = int(env_set["tm"]) as Environment.ToneMapper
 	if env_set.has("fog"): e.fog_density = env_set["fog"]
+	if env_set.has("vig"):            # 필름 비네트(post.gdshader) 세기 — 검수 사진은 0 으로 밝게
+		for n in get_tree().root.find_children("Director", "", true, false):
+			var gr = n.get("grade")
+			if gr is ColorRect and (gr as ColorRect).material is ShaderMaterial:
+				((gr as ColorRect).material as ShaderMaterial).set_shader_parameter("vignette", env_set["vig"])
 	if env_set.has("sun"):
 		for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false): (l as DirectionalLight3D).light_energy = env_set["sun"]
 	if i == 0: print("[look] env ", e.tonemap_mode, " exp=", e.tonemap_exposure, " amb=", e.ambient_light_energy, " ssao=", e.ssao_enabled, " fog=", e.fog_density)
