@@ -61,7 +61,7 @@ func _process(dt: float) -> void:
 		_env()
 		var s: Array = shots[k]
 		var x: float = s[0]; var y: float = s[1]; var h: float = s[2]
-		var gy := h if h > 20.0 else _ground(x, y) + h
+		var gy := h if h > 10.0 else (-h if h < 0.0 else _ground(x, y) + h)      # 10 넘거나 음수(−z)면 절대 높이(지붕 밑·실내용)
 		cam.global_position = Vector3(x, gy, -y)
 		var hd := deg_to_rad(float(s[3]))
 		cam.rotation = Vector3(deg_to_rad(float(s[4])), atan2(-cos(hd), -(-sin(hd))), 0)
