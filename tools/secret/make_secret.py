@@ -114,9 +114,12 @@ TUBES = [
 # 진흙 빼는 관(지름 0.9, 기어감): 管廊 진흙 구덩이 → 물에 잠긴 방 동벽(물 위 0.1 m)
 DRAIN = [(133.8, 191.2, 20.1), (129.0, 193.5, 19.6), (119.0, 198.5, 18.4), (108.0, 204.2, 17.2), (98.0, 207.0, 16.0), (90.0, 205.2, 14.9), (85.6, 203.6, 14.4), (83.6, 203.2, 14.4)]
 DRAIN_R = 0.45
+# 진흙 관 가운데 맨홀방(人孔, 벽돌 네모 2.2 m, 높이 2.1): 기어가다 한 번 일어설 곳. 위 縦坑은 콘크리트 마개로 막힘(경내 밑 +28.6)
+MANHOLE = (113.6, 201.35, 17.25, 2.2, 2.1)          # x, y, 바닥 z, 한 변, 높이
 # 縦坑·바닥 구멍: (이름, x, y, 아래 z, 위 z, 반폭)
 SHAFTS = [("j 縦坑", 59.9, 187.2, 13.5, 25.8, 0.75), ("k 바닥 구멍", 84.2, 200.6, 18.5, 24.4, 0.6), ("c 바닥 구멍", 70.0, 203.0, 13.0, 18.4, 0.7),
-          ("④ 縦坑", 96.5, 211.8, 16.6, 30.9, 0.6), ("슬롯 ① 밑동 이음", 96.6, 212.6, 16.4, 18.0, 0.6)]
+          ("④ 縦坑", 96.5, 211.8, 16.6, 30.9, 0.6), ("슬롯 ① 밑동 이음", 96.6, 212.6, 16.4, 18.0, 0.6),
+          ("맨홀 縦坑(막힘)", 113.6, 201.35, 19.0, 28.6, 0.45)]
 # 남긴 기둥(채석장, 2.0 m 네모)·물 위 돌 발판(지름 1.3)
 PILLARS = [(66.0, 190.5), (73.5, 189.6), (66.5, 203.5)] + [(x, y) for x in (81.0, 84.2, 87.4) for y in (196.2, 199.4, 202.6) if (x, y) != (84.2, 199.4)]
 STONES = [(70.0, 202.0), (72.8, 204.6), (75.8, 206.8), (79.0, 204.8), (82.2, 206.6), (84.4, 204.4)]
@@ -246,7 +249,12 @@ def build_sdf():
         def sf(X, Y, Z, x=x, y=y, za=za, zb=zb, r=r):
             return np.maximum(np.maximum(np.abs(X - x), np.abs(Y - y)) - r + g.noise(X, Y, Z, 0.05), np.maximum(za - Z, Z - zb))
         bb = (x - r - 1, x + r + 1, y - r - 1, y + r + 1, za - 1, zb + 1)
-        g.carve(bb, sf); labels.append((sf, bb, "tuff"))
+        g.carve(bb, sf); labels.append((sf, bb, "brick" if nm.startswith("맨홀") else "tuff"))
+    mx, my, mz, ms, mh = MANHOLE
+    def mh_f(X, Y, Z):
+        return np.maximum(np.maximum(np.abs(X - mx), np.abs(Y - my)) - ms / 2, np.maximum(mz - Z, Z - mz - mh))
+    bb = (mx - ms, mx + ms, my - ms, my + ms, mz - 1, mz + mh + 1)
+    g.carve(bb, mh_f); labels.append((mh_f, bb, "brick"))
     # 진흙 구덩이(管廊 바닥 밑)
     def pit(X, Y, Z):
         return np.maximum(np.maximum(np.abs(X - 133.8), np.abs(Y - 191.2)) - 0.6, np.maximum(19.9 - Z, Z - 21.6))
@@ -566,6 +574,7 @@ MARKS = [
     ("guide", "G2_mark", 90.4, 210.6, 14.6, "석공 표시 — 슬롯 ① 들머리"),
     ("guide", "G3_plateA", 136.0, 196.0, 22.2, "물칸 번호판 「第一號池」(벽돌 벽)"),
     ("guide", "G4_plateB", 150.0, 197.0, 22.2, "물칸 번호판 「第二號池」"),
+    ("guide", "G6_manhole", 113.6, 202.2, 17.25, "맨홀방 벽 「排泥管 第三人孔」 판 — 관이 어디로 가는지 알려 줌"),
     ("guide", "G5_valve", 133.4, 206.8, 24.0, "밸브실 제수 밸브 핸들(돌려지지 않음)·大正 銘板"),
 ]
 CLIMBS = [  # (id, 아래 발 자리, 위 올라선 자리, 벽 점, 한쪽만?)
@@ -660,7 +669,7 @@ def main():
         P = np.stack([g.xs[air_idx[0]], g.ys[air_idx[1]], g.zs[air_idx[2]]], 1)
         gz = gf(P[:, 0], P[:, 1]); c = gz - P[:, 2]
         bad = c < 1.2
-        ent = np.array([e["at"] for e in ENTRANCES])
+        ent = np.array([e["at"] for e in ENTRANCES] + [[MANHOLE[0], MANHOLE[1]]])
         near = np.min(np.hypot(P[:, None, 0] - ent[None, :, 0], P[:, None, 1] - ent[None, :, 1]), 1) < 7.0
         bad &= ~near
         cover = {"min_cover_m": round(float(c[~near].min()), 2), "thin_points": int(bad.sum())}
@@ -673,7 +682,8 @@ def main():
         print("[secret] 덮개", cover)
     write_glb(os.path.join(a.out, "SM_Secret.glb"), M, {k: hexc(v) for k, v in COLS.items()})
     tab = {"doc": "숨은 지하 비밀 공간(tools/secret/make_secret.py). 좌표 설계 m (x 동, y 북, z 위).",
-           "bounds": list(BOX), "water": {"room": WATER[0], "z": WATER[1]},
+           "bounds": list(BOX), "water": {"room": WATER[0], "z": WATER[1], "poly": [list(map(float, p)) for p in [r for r in ROOMS if r[0] == WATER[0]][0][1]]},
+           "manhole": {"at": list(MANHOLE[:3]), "note": "진흙 관 가운데 맨홀방, 위 縦坑은 마개로 막힘"},
            "marks": [{"kind": k, "id": i, "at": [x, y, z], "note": s} for (k, i, x, y, z, s) in MARKS],
            "climbs": [{"id": i, "foot": list(f), "land": list(l), "at": list(w), "oneway": o} for (i, f, l, w, o) in CLIMBS],
            "oneway_drops": [{"id": "e", "from": [146.8, 204.0, 23.5], "to": [146.8, 202.8, RF], "note": "물칸 B 북벽 금 → 2.5 m 뛰어내림(무너진 턱길 자리)"}],
