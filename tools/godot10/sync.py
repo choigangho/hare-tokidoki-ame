@@ -12,6 +12,7 @@
   story/story.json story/pace_paths.json   장면표(make_story.py·make_pace.py 가 만듦)
   audio/steps/*.ogg audio/fx/*.wav          소리(make_audio.py)
   doors.json signs/ interiors_out.json props_v10.json   문·간판·실내 불빛·장면 소품(있으면)
+  trees/TR_*.glb trees/trees.json          나무 종·변형(tools/trees/make_trees.py)
 좌표는 그대로(설계 m·언리얼 cm). 바꾸는 건 Godot 쪽 U.gd.
 """
 import argparse, ast, glob, json, math, os, re, shutil, subprocess, sys
@@ -208,6 +209,11 @@ def main():
     if not a.no_fab: fab()
     # 마감 구역(tools/finish): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀 표를 data/finish/ 에
     run([sys.executable, "tools/finish/make_finish.py"])
+    # 나무(tools/trees): 종·변형 glb + trees.json. 생성기가 바뀌었을 때만(약 1분)
+    tj = os.path.join(DATA, "trees/trees.json")
+    src_t = [os.path.join(ROOT, "tools/trees", f) for f in ("make_trees.py", "tex.py", "extra.json")]
+    if a.gen or not os.path.exists(tj) or max(os.path.getmtime(f) for f in src_t if os.path.exists(f)) > os.path.getmtime(tj):
+        run([sys.executable, "tools/trees/make_trees.py", os.path.join(DATA, "trees")])
     say("끝 → %s" % os.path.relpath(DATA, ROOT))
 
 

@@ -40,6 +40,7 @@ func build() -> void:
 	_steps_all = (WALK + BACK).size() + 8
 	for n: String in WALK + BACK:
 		await _tick()
+		if n == "SM_PlayTrees_preview" and Trees10.available(): continue     # 진짜 나무(Trees10)가 있으면 덩어리 미리보기는 안 씀
 		var path := MESH + n + ".glb"
 		if not ResourceLoader.exists(path):
 			if n != "SM_Interiors": push_warning("[town10] %s 없음 — tools/godot10/sync.py 먼저" % path)
@@ -193,6 +194,12 @@ func _kit_meshes(folder: String, fab: Dictionary, max_tri: int) -> Array:
 
 # ------------------------------------------------------------------ 나무 줄기 충돌(모양은 SM_PlayTrees_preview)
 func _trees() -> void:
+	if Trees10.available():           # tools/trees 나무: 종·변형 MultiMesh + 밑동 충돌(굵기 맞춤)
+		var tr := Trees10.new()
+		tr.name = "Trees"
+		add_child(tr)
+		report["trees"] = tr.build()
+		return
 	var body := StaticBody3D.new()
 	body.name = "Trunks"
 	add_child(body)
