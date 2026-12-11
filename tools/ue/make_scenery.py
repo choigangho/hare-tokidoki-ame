@@ -1000,6 +1000,17 @@ for t in list(TREES):
     TREE_MOVES.append((t["id"], "%.1f m" % math.hypot(best[0] - t["x"], best[1] - t["y"])))
     t.update(x=round(best[0], 2), y=round(best[1], 2), z=round(best[2], 2))
 print("[scenery] 길 통로에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
+# 이유물 큰 나무(features) 줄기 바로 옆에 뿌려진 플레이 나무는 뺌 — 두 줄기가 한 수관 속에 겹쳐 보이던 것(F_SB_kusu 0.7 m 옆 소나무 등)
+_FT = [(f["at"][0], f["at"][1], float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5)) * (1.4 if "kusu" in f["id"].lower() else 1.0))
+       for f in D.get("features", []) if f["type"] in ("big_tree", "kaki")]
+_crowd = []
+for t in list(TREES):
+    if t["zone"] != "play" or t["tag"] == "御神木": continue
+    for fx, fy, fh in _FT:
+        d = math.hypot(t["x"] - fx, t["y"] - fy)
+        if d < (1.2 if t["kind"] == "shrub" else max(1.5, 0.25 * (fh + t["h"]))):
+            TREES.remove(t); _crowd.append(t["id"]); break
+print("[scenery] 이유물 나무 옆이라 뺀 나무", _crowd)
 # 이유물 큰 나무(features: 길이 돌아가는 까닭, 옮기면 안 됨) — 수관이 길 눈높이로 내려오면 키를 키워 수관 밑을 올림(枝打ち한 듯), 1.45 배까지
 FEATURE_TREES = []
 for f in D.get("features", []):
