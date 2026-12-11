@@ -588,7 +588,7 @@ def build_house(m, b, stats, design):
             if best is None or dd < best[0]: best = (dd, k, uu)
         if best[0] < 2.0:
             door_wi, door_c = best[1], best[2]
-            door_z = zf if ap["door"][2] > zf - 0.5 else max(z0, float(ap["door"][2]))   # 길 높이 현관(土間) + 집 안 계단
+            door_z = zf if ap["door"][2] > zf - 0.5 else float(ap["door"][2])   # 길 높이 현관(土間) + 집 안 계단 — 단 밑 RC 기초 면에 문(검수 2026-12-11: 예전엔 z0 로 올라가 길에서 2 m 뜬 문)
         else: ap = None
     if not (ap and not small):
         door_c = A * (0.25 if drng.random() < 0.5 else 0.75) if A > 3.0 else A / 2
