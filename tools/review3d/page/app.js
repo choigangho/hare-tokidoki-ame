@@ -20,7 +20,7 @@ const CATS = ['뜸·틈', '관통', '길 막힘', '모양·비례', '고증', '�
 const GROUPS = [['ground', '땅·길'], ['walls', '담·옹벽'], ['finish', '마감 구역'], ['houses', '집'], ['buildings', '특수 건물·신사'], ['interiors', '실내'], ['props', '장면 소품'], ['trees', '나무'], ['far', '먼 경치']];
 const ROOF = /roof|ridge|rafter|fascia|soffit|gutter|kawara|slate|parapet|B_band|canopy/i;
 // 물렁한 것(잎·풀·덩굴·천) = 몸이 지나가도 되는 것(build.py SOFT 와 같게). 게임 충돌은 Town10 기준 그대로.
-const SOFT = /^(T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)/;
+const SOFT = /^(TRleaf|T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)/;
 const NO_COLLIDE = /^(W_stain|W_weep|R_line_white|LM_wire|BG_river|T_trunk)/;
 const PRCOL = ['#4ea1ff', '#c77dff', '#ffb347', '#3dd6c6', '#ff7eb6', '#a3d65c', '#f2d14b', '#8fa3ff'];
 const S = {
@@ -987,4 +987,5 @@ async function boot() {
   setInterval(async () => { const l = await findLive().catch(() => null); if (l && l.man.built > S.man.built) status('새 마을 빌드가 있어요 — 층·보기 탭 "최신 확인"', 8000); }, 10 * 60 * 1000);
 }
 boot().catch(e => { console.error(e); setLoad(0, '시작 못 함: ' + (e && e.message || e)); });
+window.r3d = { flyTo: (...a) => flyTo(...a), S };       // 검사·자동화용
 }
