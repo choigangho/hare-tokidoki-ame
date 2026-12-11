@@ -15,6 +15,10 @@ var _stack: Array[Control] = []
 var _pause: Control
 var _save_t := -10.0
 var _ind: Control
+var _boot: Control             # 켤 때 마을 불러오는 동안의 진행 화면(LoadingScreen.boot)
+var _boot_t := 0.0
+var _boot_p := 0.0
+var _boot_done := -1.0
 
 
 func _ready() -> void:
@@ -30,13 +34,61 @@ func _ready() -> void:
 	var sv := get_node_or_null("/root/UiMeta")
 	if sv:
 		sv.saved.connect(func() -> void: _save_t = 0.0)
+	if _town() != null and not _town_ready():
+		_boot = load(S + "LoadingScreen.gd").new()
+		_boot.boot = true
+		_boot.progress = 0.0
+		add_child(_boot)
 
 
 func _process(dt: float) -> void:
 	_attach_camera()
+	_tick_boot(dt)
 	if _save_t >= 0.0 and _save_t < 2.4:
 		_save_t += dt
 		_ind.queue_redraw()
+
+
+# ───────────────────────── 켤 때 진행 줄 ─────────────────────────
+
+func _town() -> Object:
+	if not ResourceLoader.exists("res://game10/Town10.gd"):
+		return null
+	var t: Variant = (load("res://game10/Town10.gd") as Script).get("shared")
+	return t if t != null and is_instance_valid(t) else null
+
+
+func _town_ready() -> bool:
+	var t := _town()
+	return t != null and (t.get("report") as Dictionary).has("ms")
+
+
+## 진행: 마을이 progress(0~1)를 알려 주면 그 값, 없으면 지난번 걸린 시간으로 어림(95 % 에서 멈춰 기다림). 줄은 뒤로 안 감.
+func _tick_boot(dt: float) -> void:
+	if _boot == null:
+		return
+	_boot_t += dt
+	var sv := get_node_or_null("/root/UiMeta")
+	var expect: float = float(sv.meta.get("load_s", 25.0)) if sv else 25.0
+	var want := 0.95 * (1.0 - exp(-_boot_t / maxf(expect * 0.45, 1.0)))
+	var t := _town()
+	var rp: Variant = t.get("progress") if t else null
+	if rp is float:
+		want = maxf(want * 0.3, float(rp) * 0.98)
+	if _town_ready():
+		want = 1.0
+		if _boot_done < 0.0:
+			_boot_done = _boot_t
+			if sv:
+				sv.meta["load_s"] = _boot_t
+				sv.call("_write", sv.META, sv.meta)
+	_boot_p = maxf(_boot_p, lerpf(_boot_p, want, 1.0 - pow(0.02, dt)))
+	_boot.progress = _boot_p
+	if _boot_done >= 0.0 and _boot_t > _boot_done + 0.3:
+		_boot.fade = clampf(1.0 - (_boot_t - _boot_done - 0.3) / 0.4, 0.0, 1.0)
+		if _boot.fade <= 0.0:
+			_boot.queue_free()
+			_boot = null
 
 
 ## 플레이어가 생기면 필름 카메라를 플레이어 카메라 밑에 붙임(감독은 그룹 film_camera 로 찾음).
