@@ -983,7 +983,8 @@ def _tree_hits(kind, x, y, z, h, seed=0):
 def _grow(P, d):
     c = P.mean(0); return c + (P - c) * (1 + d / max(1e-3, float(np.linalg.norm(P - c, axis=1).min())))
 HOUSE_VOL = []
-for b in D["buildings"]:                      # play:false 집도 넣음(다른 가지·검수 판에선 지어질 수 있어 넉넉히)
+for b in D["buildings"]:
+    if not b.get("play"): continue            # play:false 는 make_meshes 가 안 지음(CUT_MARGIN) — 범위 밖은 아래 배경 집으로
     P = np.asarray(b["poly"], float); w_ = min(np.ptp(P[:, 0]), np.ptp(P[:, 1]))
     top = float(b.get("top", b.get("z0", 0) + 2.8 * b.get("floors", 1)))
     HOUSE_VOL.append((MPath(_grow(P, 0.45)), float(b.get("z0", 0)) - 1.0, top + min(3.5, 0.3 * w_)))
@@ -1061,10 +1062,16 @@ print("[scenery] 이유물 나무 옆이라 뺀 나무", _crowd)
 # 이유물 큰 나무(features: 길이 돌아가는 까닭, 옮기면 안 됨) — 수관이 길 눈높이로 내려오면 키를 키워 수관 밑을 올림(枝打ち한 듯), 1.45 배까지
 FEATURE_TREES = []
 _FT_BAD = []
+# 이유물 나무 자리 고침(검수 스레드와 정함, 2026-12-11) — world 의 F 번호는 가지마다 달라 원래 좌표로 찾음(1 m 안)
+FEATURE_MOVE = [((230.07, 136.43), (231.5, 141.5))]      # L17 35° 꺾임 큰 나무: 길보다 2 m 낮던 자리 → 꺾임 바깥 둔덕(+18.4)
 for f in D.get("features", []):
     if f["type"] not in ("big_tree", "kaki"): continue
     k = "old_kusu" if "kusu" in f["id"].lower() else f["type"]
-    x, y, z = f["at"]; h0 = float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5))
+    x, y, z = f["at"]; moved = None
+    for (ox, oy), (nx, ny) in FEATURE_MOVE:
+        if math.hypot(x - ox, y - oy) < 1.0:
+            x, y = nx, ny; z = float(farz(np.array([x]), np.array([y]))[0]); moved = [round(x * 100, 1), round(-y * 100, 1), round(z * 100, 1)]
+    h0 = float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5))
     # 종 후보를 좁은 수관부터: 길 통로에 걸리면 키를 올리고(1.45 배까지), 집을 뚫으면 다음 종 — 다 안 되면 가장 좁은 종으로 두고 알림
     cands = list(dict.fromkeys(c.split(":")[0] for c in _MT.KIND_MAP.get(k, [k])))
     rot = zlib.crc32(f["id"].encode()) % len(cands); cands = cands[rot:] + cands[:rot]          # 이유물마다 다른 종부터(여러 종 섞이게)
@@ -1076,8 +1083,8 @@ for f in D.get("features", []):
     if pick is None:
         c = min(cands, key=lambda c: _MT.SPECIES[c]["R"])
         pick = (c, h0 * 1.45 if _tree_hits("sp:" + c, x, y, z, h0) else h0); _FT_BAD.append(f["id"])
-    FEATURE_TREES.append(dict(id=f["id"], h_cm=round(pick[1] * 100), lifted=round(pick[1] / h0, 2), sp=pick[0] if len(cands) > 1 else None))
-print("[scenery] 이유물 나무(종·키)", [(t["id"], t["sp"], t["lifted"]) for t in FEATURE_TREES if t["lifted"] > 1 or t["sp"]])
+    FEATURE_TREES.append(dict(id=f["id"], h_cm=round(pick[1] * 100), lifted=round(pick[1] / h0, 2), sp=pick[0] if len(cands) > 1 else None, at_cm=moved))
+print("[scenery] 이유물 나무(종·키·옮김)", [(t["id"], t["sp"], t["lifted"], t["at_cm"]) for t in FEATURE_TREES if t["lifted"] > 1 or t["sp"] or t["at_cm"]])
 print("[scenery] 집·길에 여전히 걸리는 이유물 나무(지도 쪽에서 옮겨야)", _FT_BAD)
 
 # 범위 경계에서 REAL_NEAR m 안 배경 나무는 tools/trees 진짜 나무(Trees10, 가벼운 lod2)로 — 덩어리 옆에서 티 나지 않게. 0 이면 끔.
