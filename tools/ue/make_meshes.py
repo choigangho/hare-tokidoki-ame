@@ -291,9 +291,14 @@ CL_AT = [np.asarray(c["at"][:2], float) for c in D.get("climbs", [])]
 def _climb_stair(m, top_xy, t, z_lo, h, w=0.8):
     """옹벽·단을 오르는 좁은 돌계단(사다리 대신): 윗단 가장자리(top_xy)에서 아래쪽(−t)으로 단 0.2 m·디딤 0.25 m 만큼 늘려 놓음.
     일본 뒷골목 擁壁 옆 階段 꼴. 맨 윗단은 윗단 땅에 0.35 m 걸침."""
-    run = h * 1.25
-    lo = np.r_[top_xy - t * run, z_lo]; hi = np.r_[top_xy + t * 0.35, z_lo + h]
-    stairs(m, "W_steps" if m is not roads else "R_dirt_steps", [lo, hi], w, rise=0.2)
+    # 2026-12-11 검수: 단마다 몸통이 0.45 m 만 내려가 옆에서 톱니 띠(쐐기)로 보였음 → 단마다 아래 땅(z_lo − 0.3)까지 채운 덩어리.
+    n = max(1, int(np.ceil(h / 0.2))); tread = 0.25
+    mat = "W_steps" if m is not roads else "R_dirt_steps"
+    t = np.asarray(t, float)
+    for i in range(n):
+        a = top_xy - t * (tread * (n - i)); b = a + t * tread
+        if i == n - 1: b = top_xy + t * 0.35                      # 맨 윗단은 윗단 땅에 걸침
+        box_q(m, mat, a, b, w, z_lo + h * (i + 1) / n + 0.02, z_lo - 0.3)
 for P in D["paths"]:
     if P["src"] != "INF" or P.get("host"): continue
     seg = _dense(np.asarray(P["pts"], float), 0.25)
@@ -1291,7 +1296,21 @@ wc = {"W_doma": hexc("#c9c5bb"), "W_porch": hexc("#b7a99a"), "W_gatepost": hexc(
 wc.update({"X_" + k: hexc(v) for k, v in RAILC.items()})
 wc["X_reflector"] = hexc("#f08a1c")          # 가드레일 視線誘導標(주황 반사판)
 # 기어오르는 곳(climbs): 높이 1 m 넘으면 쇠 사다리(두 기둥 + 30 cm 가로대), 낮으면 디딤돌 두 개.
-for cl in D.get("climbs", []):
+def _merge_climbs(cls):
+    """같은 길에서 1.5 m 안에 겹친 climbs(grade 가 한 벽을 두세 번 찍음)는 하나로: 가장 높은 윗끝, 가장 낮은 아랫끝.
+    2026-12-11 검수: INF05·INF14 에서 돌계단 두세 개가 겹쳐 쐐기 덩어리로 보였음."""
+    out = []
+    for c in cls:
+        x, y, z = c["at"]; top = z + c["h"]
+        for o in out:
+            if o["path"] == c["path"] and np.hypot(o["at"][0] - x, o["at"][1] - y) < 1.5:
+                if top > o["at"][2] + o["h"]: o["at"][0], o["at"][1] = x, y
+                lo = min(o["at"][2], z); o["h"] = max(o["at"][2] + o["h"], top) - lo; o["at"][2] = lo
+                break
+        else:
+            out.append(dict(path=c["path"], at=[x, y, z], h=c["h"]))
+    return out
+for cl in _merge_climbs(D.get("climbs", [])):
     x, y, z = cl["at"]; h = cl["h"]
     PP = next((np.asarray([q[:2] for q in P["pts"]], float) for P in D["paths"] if P["id"] == cl["path"]), None)
     t = np.array([1.0, 0.0])
