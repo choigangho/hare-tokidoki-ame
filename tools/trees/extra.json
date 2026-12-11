@@ -1,0 +1,7 @@
+{
+ "_": "scenery.json·features.json 에 없는 따로 세우는 나무(설계 m: x 동, y 북). z 를 빼면 Godot Trees10 이 땅에 내림. on=false 는 자리 확정 전.",
+ "trees": [
+  {"id": "X_bunker_kusu", "kind": "old_kusu", "x": 117.4, "y": 149.6, "h": 21.0, "tag": "extra", "on": false,
+   "why": "옛 방공호 자리 메우기 안(secret_space fig1): 헐린 집터 옆 큰 녹나무. 지금은 U3b 길이 1.7 m 옆 → 방공호 길 지운 뒤 켬"}
+ ]
+}
