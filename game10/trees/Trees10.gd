@@ -56,8 +56,11 @@ func _pick(man: Dictionary, kind: String, tag: String, id: String, h: float) -> 
 	var key := kind
 	if tag == "chinju" and kind == "kusu": key = "chinju_kusu"
 	if not kinds.has(key): key = "zouki" if kind != "" else "shrub"
-	var cands: Array = kinds[key]
-	var c := String(cands[_hash(id) % cands.size()])
+	var c := ""
+	if kind.begins_with("sp:") and man["species"].has(kind.substr(3)): c = kind.substr(3)     # make_scenery 가 집·길을 보고 고른 종
+	else:
+		var cands: Array = kinds[key]
+		c = String(cands[_hash(id) % cands.size()])
 	if c.contains(":"): return [c.get_slice(":", 0), int(c.get_slice(":", 1))]
 	var vs: Array = man["species"][c]["variants"]
 	var best := 0; var bd := 1e9
@@ -80,8 +83,11 @@ func build() -> Dictionary:
 			if zone != "play" and zone != "bg_near": continue     # bg_near = 경계 가까운 배경(make_scenery 가 덩어리에서 뺌)
 			list.append([String(t["id"]), String(t["kind"]), String(t.get("tag", "")), U.p(t["at_cm"]), float(t.get("h_cm", 600)) / 100.0, zone == "bg_near"])
 	var fh := {}                     # make_scenery 가 길 위로 수관을 올리려 키운 이유물 나무 키
+	var fs := {}                     # 〃 집을 안 뚫게 고른 종
 	if sc is Dictionary:
-		for e: Dictionary in sc.get("feature_trees", []): fh[String(e["id"])] = float(e["h_cm"]) / 100.0
+		for e: Dictionary in sc.get("feature_trees", []):
+			fh[String(e["id"])] = float(e["h_cm"]) / 100.0
+			if e.get("sp") != null: fs[String(e["id"])] = String(e["sp"])
 	var f = U.json(U.DATA + "features.json")
 	if f is Array:
 		for e: Dictionary in f:
@@ -90,6 +96,7 @@ func build() -> Dictionary:
 				var fid := String(e.get("id", ty))
 				var hh := float(fh.get(fid, float(e.get("h_cm", 1400 if ty == "big_tree" else 550)) / 100.0))
 				var fk := "old_kusu" if fid.to_lower().contains("kusu") else ty      # 이름에 kusu = 묵은 큰 녹나무(판뿌리)
+				if fs.has(fid): fk = "sp:" + String(fs[fid])
 				list.append([fid, fk, "feature", U.p(e["at_cm"]), hh, false])
 	var space := get_world_3d().direct_space_state
 	for e: Dictionary in man.get("extra", []):
