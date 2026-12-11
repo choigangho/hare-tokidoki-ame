@@ -10,7 +10,7 @@ extends Node
 const EYE_D := Vector3(208.5, 63.4, 17.3)
 const AT_D := Vector3(118.0, 180.0, 30.5)
 const FOV := 64.0
-const SIZES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]   # 화질 0~3
+const SCALES := [0.75, 1.0, 1.0, 1.0]    # 화질 0~3 → 창 크기에 곱함(바깥 마을은 화면 해상도 그대로 — 닦은 자리가 또렷하게)
 
 var view: SubViewport
 var blur: SubViewport
@@ -31,9 +31,14 @@ func _ready() -> void:
 	var q := clampi(int(_setting("quality", 1)), 0, 3)
 	view = SubViewport.new()
 	view.name = "TitleTownView"
-	view.size = SIZES[q]
+	var win := get_viewport().get_visible_rect().size
+	if win.x < 64.0:
+		win = Vector2(1920, 1080)
+	var k: float = minf(SCALES[q], 2560.0 / win.x)
+	view.size = Vector2i(int(win.x * k), int(win.y * k))
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	view.msaa_3d = Viewport.MSAA_2X if q >= 2 else Viewport.MSAA_DISABLED
+	view.msaa_3d = Viewport.MSAA_2X if q >= 1 else Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	add_child(view)
 	cam = Camera3D.new()
 	cam.fov = FOV
