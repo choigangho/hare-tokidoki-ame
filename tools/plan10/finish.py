@@ -50,7 +50,7 @@ RAIL = {  # 종류 → (이름, 높이)
     "pipe_rail":   ("2단 파이프 난간", 0.9),
     "mesh_fence":  ("네트 펜스", 1.2),
 }
-SKIP_KIND = ("indoor", "through", "tunnel", "ustair")
+SKIP_KIND = ("indoor", "through", "tunnel", "ustair", "station")   # station(역 자유통로 X5) = 역 건물 안 계단·통로(interior_geo) → 길바닥 띠·난간 안 그림(예전엔 홀을 비스듬히 지나는 경사 띠가 계단 위에 깔림)
 STEP = 1.0
 
 def _resample(pts, step):

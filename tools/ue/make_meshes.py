@@ -81,6 +81,14 @@ inside &= ~hole; keep &= ~hole
 # 45° 넘는 칸 = 법면(法面: 모르타르 뿜칠·풀 덮개). 벽 몸통 밑에 숨는 칸도 있지만 보이는 곳은 맨흙이 아니게.
 dzc = np.maximum.reduce([np.abs(H[:-1, :-1] - H[1:, 1:]), np.abs(H[:-1, 1:] - H[1:, :-1])]) / (S * 1.414)
 steep = (dzc > 1.0) & inside
+# 외톨이 칸 솎기(사용자 핀 "혼자 풀"): 흙/석축단 칸이 둘레 8칸 중 같은 것 1칸 이하면 둘레 다수로 바꿈(두 번)
+for _ in range(2):
+    gr = (inside & ~cell_chg & ~steep).astype(np.int8); tr = (inside & cell_chg & ~steep).astype(np.int8)
+    def _n8(m):
+        p = np.pad(m, 1); return sum(p[1 + dy:p.shape[0] - 1 + dy, 1 + dx:p.shape[1] - 1 + dx]
+                                     for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    ng, nt = _n8(gr), _n8(tr)
+    cell_chg = (cell_chg & ~((tr == 1) & (nt <= 1) & (ng >= 4))) | ((gr == 1) & (ng <= 1) & (nt >= 4))
 for name, m in (("T_ground", inside & ~cell_chg & ~steep), ("T_terrace", inside & cell_chg & ~steep), ("T_norimen", steep), ("T_outside", ~inside & keep)):
     q = np.stack([a[m], b[m], c[m], d[m]], 1)
     I = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
@@ -354,11 +362,19 @@ def bmat(b):
     return "B_house"
 # 특별 건물(관통·반지하·지붕 길·학교·역·사진관) 블록아웃: 층마다 벽·층 띠·창·지붕 + **길이 닿는 자리마다 문**(관통 건물은 아래 골목 1F 문 + 위 골목 윗층 문)
 SPECIAL_STYLE = {   # id → (벽 재질, 지붕: flat/gable/hip, 층 높이)
-    "T1": ("B_bath", "gable", 3.2), "T2": ("B_rc", "flat", 2.9), "T3": ("B_wood", "hip", 2.9), "T4": ("B_mortar", "gable", 2.9),
+    "T1": ("B_bath", "gable", 3.2), "T2": ("B_rc", "flat", 2.9), "T3": ("B_wood_old", "gable", 2.8), "T4": ("B_mortar", "gable", 2.8),
     "T7": ("B_rc", "flat", 2.7), "T8": ("B_mortar", "gable", 2.9), "T9": ("B_wood_old", "gable", 2.9), "T10": ("B_wood", "gable", 2.9),
-    "T11": ("B_wood", "gable", 2.9), "H_M2": ("B_mortar", "flat", 2.9), "H_ROOF": ("B_rc", "flat", 3.0), "H_PHOTO": ("B_mortar", "gable", 3.0),
+    "T11": ("B_wood", "gable", 2.9), "H_M2": ("B_mortar", "flat", 2.9), "H_HEIGHTS": ("B_mortar", "gable", 2.8), "H_PHOTO": ("B_mortar", "gable", 3.0),
     "STATION": ("B_station", "flat", 4.0), "SCH_GYM": ("B_school", "gable", 6.0)}
-SHOPS = {"T7", "T8", "T4", "T10", "H_PHOTO"}          # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
+SHOPS = {"T7", "T8", "T10", "H_PHOTO"}                # 1층(길 닿는 면)이 가게 앞: 통유리·차양·간판 판
+# 관통 アパート(사용자 2026-12-10: 한국 빌라 같은 작은 2~3층 アパート/コーポ): T2 철근 3층, T3 木造 2층(文化住宅), T4 철골 コーポ 2층
+APARTS = {"T2", "T3", "T4", "T8", "H_HEIGHTS"}     # T8 = 1층 가게 + 2층 셋집, H_HEIGHTS = 옛 창고 지붕 사다리 자리 ハイツ(1F +17 앞, 2F 옆 階段路地 쪽)
+APART_DOORS = []
+# 세대 문 자리 표(실내 스레드 2026-12-10, 직사각형 바닥 기준): 이 건물들은 자동 줄 대신 표대로, 가장 가까운 벽 면에 붙임
+APART_DOOR_TABLE = {"T3": [(191.4, 140.46, 17.0), (194.55, 140.46, 17.0), (190.0, 142.8, 19.9), (190.0, 145.99, 19.9)],
+                    "T4": [(157.6, 165.87, 22.0), (158.47, 173.52, 26.0)],
+                    "T8": [(216.75, 91.37, 1.8), (216.75, 97.95, 4.63)],
+                    "H_HEIGHTS": [(214.06, 134.05, 17.0), (216.14, 135.05, 17.0), (217.7, 145.25, 19.8)]}   # 1F 앞 두 집 + 2F 共用 현관(옆 階段路地 층계참)    # T8 셋방 전용 문(1F 남쪽)·2F 뒷문(横丁), 2026-12-10 계단실 분리                                     # 세대 문 자리(실내 스레드가 세대 칸막이를 맞춤) → apart_doors.json
 CUR_BLD = [None]
 SIGNS = []                                                 # 간판 판 자리(글씨는 언리얼에서 그림으로 붙임: tools/ue/live/signs.py)
 def fbox(m, mat, p_, t, nrm, u0, u1, o0, o1, z0, z1):
@@ -448,8 +464,14 @@ def special(m, b):
             else:
                 facepanel(m, "B_door", p_, q_, nrm, u - dw / 2, u + dw / 2, z, z + 2.05, 0.03)
             if z + dh < zr: facepanel(m, "B_frame", p_, q_, nrm, u - dw / 2 - 0.08, u + dw / 2 + 0.08, z + dh, z + dh + 0.1, 0.05)
-            a_ = p_ + t * (u - dw / 2 - 0.3); b_ = p_ + t * (u + dw / 2 + 0.3)
-            box_q(m, "B_canopy", a_ + nrm * 0.45, b_ + nrm * 0.45, 0.9, z + 2.45, z + 2.38)
+            # 문 차양: 벽 모서리 밖으로 안 나가게 자르고(모서리에 판만 떠 보이던 것, 사용자 2026-12-10 09_L26),
+            #   앞 물끊기 턱 + 양 끝 받침판(삼각 받침 대신 얇은 판 두 장)
+            cu0, cu1 = max(0.08, u - dw / 2 - 0.3), min(L - 0.08, u + dw / 2 + 0.3)
+            if cu1 - cu0 > 0.5 and cu0 == u - dw / 2 - 0.3 and cu1 == u + dw / 2 + 0.3 and z + 2.47 < zr - 0.3:   # 처마 바로 밑 문(T4 윗길 문)은 처마가 차양 몫   # 모서리에 걸려 잘리는 차양은 아예 안 둠(판 끝만 보여 '만들다 만' 것 같음)
+                fbox(m, "B_canopy", p_, t, nrm, cu0, cu1, 0.0, 0.9, z + 2.38, z + 2.45)
+                fbox(m, "B_frame", p_, t, nrm, cu0, cu1, 0.87, 0.93, z + 2.33, z + 2.47)
+                for ub in (cu0 + 0.03, cu1 - 0.07):
+                    fbox(m, "B_frame", p_, t, nrm, ub, ub + 0.04, 0.0, 0.55, z + 2.12, z + 2.38)
         nf = max(1, int((zr - z0) / fh))
         school = b["role"] == "school"
         gz = max(hz(*(p_ + nrm * 0.5)), hz(*(q_ + nrm * 0.5)))     # 이 면 앞 땅 높이(기초가 드러나는 만큼 굽도리)
@@ -474,12 +496,13 @@ def special(m, b):
                 fbox(m, "B_sign", p_, t, nrm, 0.5, L - 0.5, 0, 0.08, z0 + 2.75, z0 + 3.35)
         if hollow: nf = len(LV)
         for f in range(nf):                                        # 층 띠 + 창
+            TDOORS = []
             zf = LV[f] if hollow else z0 + f * fh
             if hollow:
                 FH0 = fh if FH0 is None else FH0
                 fh = (LV[f + 1] if f + 1 < len(LV) else (IG.roof_z(b, zr) if roof == "flat" else zr)) - zf
             if f:                                                  # 층 띠: 그 층 문(다리 입구 등) 문턱 자리는 끊음
-                dcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and abs(o[2] - zf) < 0.5] if hollow else []
+                dcut = [(o[0], o[1]) for o in OPN.get(k, []) if o[4] == "door" and (abs(o[2] - zf) < 0.5 or o[2] < zf - 0.1 < o[3] + 0.3)] if hollow else []   # 관통 문 위로 지나는 띠도 비움(머리 막힘)
                 for g0, g1 in _gaps(-0.03, L + 0.03, dcut):
                     if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.08, zf - 0.08, zf + 0.06)
             if f == 0 and shopfront: continue
@@ -501,18 +524,71 @@ def special(m, b):
                 for g0, g1 in _gaps(0.5, L - 0.5, wins):
                     if g1 - g0 > 0.05: fbox(m, "B_band", p_, t, nrm, g0, g1, 0, 0.2, wz0 - 0.08, wz0)       # 창턱(물끊기)
                 continue
+            if b["id"] in APARTS and b["id"] != "T2" and L > 5.0:
+                gzf = hz(*(p_ + t * L / 2 + nrm * 0.8))
+                tab = APART_DOOR_TABLE.get(b["id"])
+                if tab is not None:
+                    tdoors = []
+                    for (tx, ty, tz) in tab:
+                        if abs(tz - zf) > 0.3: continue
+                        q = np.array([tx, ty]); best = None
+                        for kk in range(n):
+                            a_, c_ = P[kk], P[(kk + 1) % n]; ab = c_ - a_; tt_ = float(np.clip((q - a_) @ ab / (ab @ ab), 0, 1))
+                            dd = float(np.linalg.norm(q - (a_ + tt_ * ab)))
+                            if best is None or dd < best[0]: best = (dd, kk, tt_ * float(np.linalg.norm(ab)))
+                        if best[1] == k: tdoors.append(min(max(best[2], 0.6), L - 0.6))
+                    for ud in tdoors:
+                        facepanel(m, "B_door", p_, q_, nrm, ud - 0.42, ud + 0.42, zf + 0.02, zf + 1.97, 0.03)
+                        fbox(m, "B_frame", p_, t, nrm, ud - 0.48, ud + 0.48, 0, 0.06, zf + 1.97, zf + 2.04)
+                        fbox(m, "B_frame", p_, t, nrm, ud + 0.5, ud + 0.62, 0, 0.03, zf + 1.45, zf + 1.55)
+                        fbox(m, "B_pipe", p_, t, nrm, ud + 0.5, ud + 0.8, 0, 0.12, zf + 0.95, zf + 1.25)
+                        fbox(m, "B_canopy", p_, t, nrm, ud - 0.55, ud + 0.55, 0, 0.6, zf + 2.2, zf + 2.26)
+                        APART_DOORS.append(dict(bld=b["id"], at=[round(float(v), 2) for v in (p_ + t * ud)] + [round(zf, 2)],
+                                                out=[round(float(nrm[0]), 3), round(float(nrm[1]), 3)], w=0.84, h=1.95))
+                    TDOORS = [(k, f, ud) for ud in tdoors]
+                elif abs(gzf - zf) < 0.7 and f < int(b.get("floors", 9)):   # 층 수 넘는 판(T3 22.0 = 복도 계단 끝)엔 세대 문 없음(실내 스레드)
+                    # 땅 높이에 닿는 층 = 세대 현관 줄(3 m 칸마다 문 + 높은 젖빛 작은 창 + 문패·우편함). 비탈 アパート:
+                    #   1층은 아랫길에서, 2층은 윗길에서 들어감(사용자 2026-12-10 겹친 길: 빌라 같은 작은 アパート)
+                    nb = max(1, int((L - 0.6) / 3.0))
+                    for i in range(nb):
+                        u = 0.3 + (L - 0.6) * (i + 0.5) / nb
+                        if any(abs(u - du) < 1.6 and abs(dz - zf) < 1.0 for du, dz, _ in mydoors): continue
+                        ud = u - 0.45
+                        facepanel(m, "B_door", p_, q_, nrm, ud - 0.42, ud + 0.42, zf + 0.02, zf + 1.97, 0.03)
+                        fbox(m, "B_frame", p_, t, nrm, ud - 0.48, ud + 0.48, 0, 0.06, zf + 1.97, zf + 2.04)
+                        fbox(m, "B_frame", p_, t, nrm, ud + 0.5, ud + 0.62, 0, 0.03, zf + 1.45, zf + 1.55)       # 문패
+                        fbox(m, "B_pipe", p_, t, nrm, ud + 0.5, ud + 0.8, 0, 0.12, zf + 0.95, zf + 1.25)        # 우편함
+                        fbox(m, "B_canopy", p_, t, nrm, ud - 0.55, ud + 0.55, 0, 0.6, zf + 2.2, zf + 2.26)      # 작은 차양
+                        window(m, p_, t, nrm, u + 0.85, 0.6, zf + 1.25, zf + 1.9, mull=False)
+                        if hollow: OPN.setdefault(k, []).append((u + 0.55, u + 1.15, zf + 1.25, zf + 1.9, "window"))
+                        APART_DOORS.append(dict(bld=b["id"], at=[round(float(v), 2) for v in (p_ + t * ud)] + [round(zf, 2)],
+                                                out=[round(float(nrm[0]), 3), round(float(nrm[1]), 3)], w=0.84, h=1.95))
+                    continue
+                if f and gzf < zf - 1.5 and L > 6.0:
+                    # 땅에서 뜬 윗층: 창마다 얕은 ベランダ(판 + 낮은 난간 판 + 윗대) — 빨래 너는 アパート 얼굴
+                    nb = max(1, int((L - 0.8) / 2.4))
+                    for i in range(nb):
+                        u = (i + 0.5) * L / nb
+                        if any(abs(u - du) < 1.4 and -0.5 < dz - zf < fh - 0.3 for du, dz, _ in mydoors): continue
+                        fbox(m, "B_rc", p_, t, nrm, u - 1.0, u + 1.0, 0, 0.8, zf - 0.12, zf + 0.02)
+                        fbox(m, "B_frame", p_, t, nrm, u - 1.0, u + 1.0, 0.76, 0.8, zf + 0.15, zf + 0.95)
+                        fbox(m, "B_pipe", p_, t, nrm, u - 1.0, u + 1.0, 0.74, 0.82, zf + 0.95, zf + 1.0)
+                        for sg in (-1, 1): fbox(m, "B_frame", p_, t, nrm, u + sg * 1.0 - 0.02, u + sg * 1.0 + 0.02, 0, 0.8, zf + 0.02, zf + 1.0)
+                        fbox(m, "B_pipe", p_, t, nrm, u - 0.9, u + 0.9, 0.6, 0.63, zf + 1.65, zf + 1.68)       # 빨래 장대
+            tdoors_here = [ud for (kk_, ff_, ud) in TDOORS if kk_ == k and ff_ == f] if b["id"] in APART_DOOR_TABLE else []
             ww = 1.1; gap = 2.4
             nw = max(1, int((L - 0.8) / gap))
             for i in range(nw):
                 u = (i + 0.5) * L / nw
                 wz0, wz1 = zf + 0.9, zf + min(fh - 0.5, 2.1)
                 if hollow and any(abs(u - du) < 1.4 and -0.5 < dz - zf < fh - 0.3 for du, dz, _ in mydoors): continue
+                if b["id"] in APART_DOOR_TABLE and any(abs(u - ud) < 1.2 for ud in tdoors_here): continue
                 if not hollow and any(abs(u - du) < 1.4 and abs(zf - (dz - (dz - z0) % fh)) < 0.5 for du, dz, _ in mydoors): continue
                 wp = p_ + t * u + nrm * 0.5
                 if hz(*wp) > wz0 - 0.2: continue                   # 땅에 묻힌 창 없음
                 window(m, p_, t, nrm, u, ww, wz0, wz1)
                 if hollow: OPN.setdefault(k, []).append((u - ww / 2, u + ww / 2, wz0, wz1, "window"))
-        if not school and L > 3.0 and k % 2 == 0:                  # 모서리 빗물 홈통
+        if not school and L > 3.0 and k % 2 == 0 and roof == "flat":   # 모서리 빗물 홈통(평지붕만 — 박공·우진각은 물받이 끝에서 내림)
             fbox(m, "B_pipe", p_, t, nrm, 0.12, 0.22, 0.04, 0.14, min(gz, z0), zr)
     if hollow and FH0 is not None: fh = FH0
     # 지붕
@@ -556,11 +632,31 @@ def special(m, b):
         ins = 0.0 if roof == "gable" else (w1 - w0) / 2
         qo(m, "B_roof", X(l0, w0, zr), X(l1, w0, zr), X(l1 - ins, mid, ridge), X(l0 + ins, mid, ridge), np.array([*(-nrm), 1.0]))
         qo(m, "B_roof", X(l1, w1, zr), X(l0, w1, zr), X(l0 + ins, mid, ridge), X(l1 - ins, mid, ridge), np.array([*nrm, 1.0]))
+        RT = 0.14                                                   # 지붕 두께(처마 밑에서 하늘이 비치지 않게 밑면 + 처마 끝 판)
+        qo(m, "B_band", X(l0, w0, zr - RT), X(l1, w0, zr - RT), X(l1 - ins, mid, ridge - RT), X(l0 + ins, mid, ridge - RT), np.array([*nrm, -1.0]))
+        qo(m, "B_band", X(l1, w1, zr - RT), X(l0, w1, zr - RT), X(l0 + ins, mid, ridge - RT), X(l1 - ins, mid, ridge - RT), np.array([*(-nrm), -1.0]))
+        for ww_, sg_ in ((w0, -1), (w1, 1)):                        # 처마 끝 鼻隠し(높이 22 cm) + 물받이(12 cm 상자)
+            qo(m, "B_frame", X(l0, ww_, zr - RT - 0.08), X(l1, ww_, zr - RT - 0.08), X(l1, ww_, zr + 0.02), X(l0, ww_, zr + 0.02), np.array([*(nrm * sg_), 0.0]))
+            box_q(m, "B_pipe", np.array(X(l0, ww_ + sg_ * 0.07, 0)[:2]), np.array(X(l1, ww_ + sg_ * 0.07, 0)[:2]), 0.12, zr - RT - 0.02, zr - RT - 0.14)
+            # 선홈통: 물받이 한쪽 끝(긴 건물은 양 끝) → 꺾인 관으로 벽까지 → 벽 따라 땅까지
+            wall_w = ww_ - sg_ * e
+            for l_ in ((l0 + e + 0.25, l1 - e - 0.25) if l1 - l0 > 12 else ((l0 + e + 0.25) if sg_ < 0 else (l1 - e - 0.25),)):
+                g_ = np.array(X(l_, ww_ + sg_ * 0.07, 0)[:2]); wpt = np.array(X(l_, wall_w + sg_ * 0.09, 0)[:2])
+                zk = zr - RT - 0.45
+                box_q(m, "B_pipe", g_ - t * 0.04, g_ + t * 0.04, 0.08, zr - RT - 0.1, zk)
+                box_q(m, "B_pipe", g_, wpt, 0.08, zk + 0.04, zk - 0.04)
+                box_q(m, "B_pipe", wpt - t * 0.04, wpt + t * 0.04, 0.08, zk, min(hz(*(wpt + nrm * sg_ * 0.3)), z0) - 0.05)
         if roof == "gable":
-            for l in (l0, l1):
-                m.tri("B_roof", X(l, w0, zr), X(l, w1, zr), X(l, mid, ridge)); m.tri("B_roof", X(l, w1, zr), X(l, w0, zr), X(l, mid, ridge))
+            for l, wl in ((l0, l0 + e), (l1, l1 - e)):             # 박공 벽(벽 재질, 벽 면에) + 파풍판(지붕 끝을 따라)
+                m.tri(mat, X(wl, w0 + e, zr), X(wl, w1 - e, zr), X(wl, mid, ridge - RT))
+                m.tri(mat, X(wl, w1 - e, zr), X(wl, w0 + e, zr), X(wl, mid, ridge - RT))
+                for ww_ in (w0, w1):
+                    qo(m, "B_frame", X(l, ww_, zr - RT - 0.08), X(l, mid, ridge - RT - 0.08), X(l, mid, ridge + 0.02), X(l, ww_, zr + 0.02), np.array([*(t * (1 if l == l1 else -1)), 0.0]))
+                    qo(m, "B_frame", X(l, mid, ridge + 0.02), X(l, mid, ridge - RT - 0.08), X(l, ww_, zr - RT - 0.08), X(l, ww_, zr + 0.02), np.array([*(-t * (1 if l == l1 else -1)), 0.0]))
         else:
             m.tri("B_roof", X(l0, w1, zr), X(l0, w0, zr), X(l0 + ins, mid, ridge)); m.tri("B_roof", X(l1, w0, zr), X(l1, w1, zr), X(l1 - ins, mid, ridge))
+            m.tri("B_band", X(l0, w0, zr - RT), X(l0, w1, zr - RT), X(l0 + ins, mid, ridge - RT)); m.tri("B_band", X(l1, w1, zr - RT), X(l1, w0, zr - RT), X(l1 - ins, mid, ridge - RT))
+        box_q(m, "B_frame", np.array(X(l0 + ins, mid, 0)[:2]), np.array(X(l1 - ins, mid, 0)[:2]), 0.22, ridge + 0.12, ridge - 0.02)   # 용마루(棟)
     if b["id"] == "T1":                                            # 銭湯 굴뚝 16 m
         cc = c + (P[1] - P[0]) / np.linalg.norm(P[1] - P[0]) * 1.5
         box_q(m, "B_chimney", cc - [0.6, 0], cc + [0.6, 0], 1.2, z0 + 16.0, zr)
@@ -573,7 +669,7 @@ def special(m, b):
             qo(m, "B_roof", X(u, 0, z + 3.6), X(u + 1.7, 0, z + 2.9), X(u + 1.7, 1.5, z + 2.9), X(u, 1.5, z + 3.6), np.array([0, 0, 1.0]))
             for uu in (u - 1.5, u + 1.5): fbox(m, "B_wood", p_, t, nrm, uu - 0.1, uu + 0.1, 1.3, 1.5, z, z + 3.0)
         for hh in (6, 10, 14): box_q(m, "B_frame", cc - [0.65, 0], cc + [0.65, 0], 1.3, z0 + hh + 0.15, z0 + hh)
-    if b["id"] == "T2":                                            # アパート: 긴 면에 共用廊下(층마다 판 + 난간) + 끝에 바깥 계단
+    if b["id"] == "T2" and False:                                  # (끔 2026-12-10: T2 = 실내 階段室型, 바깥 共用廊下·철골 계단 없음 — 실내 스레드) アパート: 긴 면에 共用廊下 + 끝에 바깥 계단
         k = max(range(n), key=lambda i: np.linalg.norm(P[(i + 1) % n] - P[i])); p_, q_ = P[k], P[(k + 1) % n]
         L = float(np.linalg.norm(q_ - p_)); t = (q_ - p_) / L; nrm = np.array([t[1], -t[0]])
         if (c - (p_ + q_) / 2) @ nrm > 0: nrm = -nrm
@@ -902,33 +998,90 @@ def _tn_open(xy, z, tn):
     return False
 for tn in D.get("tunnels", []):
     Q = np.asarray([p[:3] for p in tn["pts"]], float); w, clr = tn["w"], tn["clear"]
+    cv = [int(p[3]) if len(p) > 3 else 1 for p in tn["pts"]]                           # 4번째 = 덮임(1)·열림(0, 바깥 길 위)
+    if 1 in cv:                                                                          # 바깥 길 위(열린 토막)에는 굴 상자를 만들지 않음(굴이 길을 침범 — 사용자)
+        k0 = max(0, cv.index(1) - 1); k1 = min(len(cv), len(cv) - cv[::-1].index(1) + 1)
+        Q = Q[k0:k1]
+    Qf = Q.copy()                                                                        # 바닥은 입구 밖 한 점까지(바깥 길과 이음), 벽·천장만 입구에서 자름
+    if len(Q) >= 2 and tn.get("portals"):                                                # 입구(portal) 밖으로는 굴 상자 없음: 입구 자리에서 자름(X4 출구 상자가 L12 를 막았음)
+        S_ = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q[:, :2], axis=0), axis=1))]
+        def _proj(c):
+            best = (1e9, 0.0)
+            for i in range(len(Q) - 1):
+                ab = Q[i + 1, :2] - Q[i, :2]; L2 = float(ab @ ab)
+                t_ = 0.0 if L2 < 1e-9 else min(1.0, max(0.0, float((c - Q[i, :2]) @ ab) / L2))
+                d_ = float(np.hypot(*(Q[i, :2] + ab * t_ - c)))
+                if d_ < best[0]: best = (d_, S_[i] + t_ * (S_[i + 1] - S_[i]))
+            return best
+        sp = [_proj(np.asarray(pt["at"], float)) for pt in tn["portals"]]
+        sp = sorted(s_ for d_, s_ in sp if d_ < 1.0)
+        lo, hi = 0.0, S_[-1]
+        if len(sp) >= 2: lo, hi = sp[0], sp[-1]
+        elif len(sp) == 1:
+            if sp[0] < S_[-1] / 2: lo = sp[0]
+            else: hi = sp[0]
+        def _at(s_):
+            i = int(np.clip(np.searchsorted(S_, s_) - 1, 0, len(Q) - 2)); f_ = (s_ - S_[i]) / max(S_[i + 1] - S_[i], 1e-9)
+            return Q[i] + (Q[i + 1] - Q[i]) * f_
+        if hi - lo > 0.5:
+            Q = np.array([_at(lo)] + [Q[i] for i in range(len(Q)) if lo + 0.05 < S_[i] < hi - 0.05] + [_at(hi)])
     if len(Q) < 2 or not near_play(Q[:, 0], Q[:, 1]).any(): continue
-    for a, b in zip(Q, Q[1:]):
+    def _dir(i):
+        if i < 0 or i >= len(Q) - 1: return None
+        d_ = Q[i + 1][:2] - Q[i][:2]; L_ = np.linalg.norm(d_)
+        return d_ / L_ if L_ > 1e-3 else None
+    for ka, (a, b) in enumerate(zip(Q, Q[1:])):
         d = b[:2] - a[:2]; L = np.linalg.norm(d)
         if L < 1e-3: continue
         t = d / L; n = np.array([-t[1], t[0]])
         z0, z1 = min(a[2], b[2]), max(a[2], b[2])
+        tp, tq = _dir(ka - 1), _dir(ka + 1)                                                    # 앞·뒤 토막 방향(꺾임 안쪽 판정)
+        turn_a = 0.0 if tp is None else float(tp[0] * t[1] - tp[1] * t[0])                    # +: 왼쪽으로 꺾임
+        turn_b = 0.0 if tq is None else float(t[0] * tq[1] - t[1] * tq[0])
         for sd in (1, -1):
             o = n * sd * (w / 2 + 0.15)
             # 옆벽은 0.5 m 조각으로: 다른 굴·지하 계단·실내 길이 옆으로 들어오는 자리(갈림)는 비움(걷기 검사: 굴끼리 만나는 곳을 벽이 막았음)
             nseg = max(1, int(L / 0.5))
             for i_ in range(nseg):
                 p0 = a + (b - a) * i_ / nseg; p1 = a + (b - a) * (i_ + 1) / nseg; mid = (p0 + p1) / 2
+                for end_, sg_ in ((0, -1), (nseg - 1, 1)):                                        # 꺾이는 곳 바깥 모서리 틈 막기(2026-12-09 사용자: 굴 안 빛 새는 틈)
+                    if i_ != end_: continue
+                    if (sg_ < 0 and np.allclose(a, Q[0])) or (sg_ > 0 and np.allclose(b, Q[-1])): continue   # 굴 양 끝(입구)은 그대로
+                    if sd * (turn_a if sg_ < 0 else turn_b) > 0.02: continue                    # 꺾임 안쪽 벽은 늘리지 않음(늘리면 다음 토막 통로를 막음 — 걷기 검사 X4)
+                    pe = (p0 if sg_ < 0 else p1) + np.r_[t, 0] * sg_ * 0.3
+                    if _tn_open(pe[:2] + o, pe[2], tn) or IG.tn_open(pe[:2] + o, pe[2]): continue   # 갈림(옆 굴 입구) 쪽으로는 늘리지 않음
+                    if sg_ < 0: p0 = pe
+                    else: p1 = pe
                 if _tn_open(mid[:2] + o, mid[2], tn) or IG.tn_open(mid[:2] + o, mid[2]): continue
                 cap = IG.tn_cap(D, *(mid[:2] + o))                                            # 실내 건물 안: 1층 판 밑까지만
                 if min(z1 + clr, cap) - (z0 - 0.2) < 0.3: continue
                 box_q(wm, "W_tunnel", p0[:2] + o, p1[:2] + o, 0.3, min(z1 + clr, cap), z0 - 0.2)          # 천장 판(z1+clr)까지 틈 없이
         if z1 + clr + 0.3 < min(IG.tn_cap(D, *a[:2]), IG.tn_cap(D, *b[:2])) + 0.01:
-            box_q(wm, "W_tunnel", a[:2], b[:2], w + 0.6, z1 + clr + 0.3, z1 + clr)             # 천장 판
+            ext = w / 2 + 0.3                                                                   # 천장 판을 꺾이는 곳 쪽으로 늘려 쐐기 틈을 덮음(입구 쪽은 그대로)
+            ea_ = 0.0 if np.allclose(a, Q[0]) else ext; eb_ = 0.0 if np.allclose(b, Q[-1]) else ext
+            if ka > 0 and Q[ka - 1][2] > z1 + 0.05: ea_ = 0.0                                   # 이웃 토막이 더 높으면 그쪽으로 안 늘림(오르막 굴에서 낮은 천장이 다음 토막 머리를 막았음)
+            if ka + 2 < len(Q) and Q[ka + 2][2] > z1 + 0.05: eb_ = 0.0
+            thick = 0.3 + (0.6 if z1 - z0 > 0.05 else 0.0)                                    # 비탈 토막 천장은 두껍게: 토막마다 한 단씩 내려가는 천장 사이 틈(하늘이 보임)을 막음
+            box_q(wm, "W_tunnel", a[:2] - t * ea_, b[:2] + t * eb_, w + 0.6, z1 + clr + thick, z1 + clr)             # 천장 판
+    for a, b in zip(Qf, Qf[1:]):
+        d = b[:2] - a[:2]; L = np.linalg.norm(d)
+        if L < 1e-3: continue
+        t = d / L; z0, z1 = min(a[2], b[2]), max(a[2], b[2])
         # 바닥: 기울면 계단(한 단 16.5 cm)·완만하면 경사판. (걷기 검사 2026-12-09: 높은 끝 높이의 평판이라 낮은 쪽에 0.7 m 턱이 생겼음)
-        if z1 - z0 < 0.25: ribbon(wm, "W_tunnel_floor", [a, b], w, lift=0.02, thick=0.2)
-        else: stairs(wm, "W_tunnel_floor", [a, b], w)
+        if z1 - z0 < 0.25:
+            ea = np.r_[a[:2] - t * w / 2, a[2]]; eb = np.r_[b[:2] + t * w / 2, b[2]]                # 꺾이는 곳 바닥 틈(맵 밑이 보이던 곳) 덮기
+            ribbon(wm, "W_tunnel_floor", [ea, eb], w, lift=0.02, thick=0.2)
+        else:
+            stairs(wm, "W_tunnel_floor", [a, b], w)
+            for e_, sg in ((a, -1), (b, 1)):                                                   # 계단 양 끝 바닥 판(평판과 계단 사이 틈)
+                q = np.r_[e_[:2] + t * sg * 0.35, e_[2]]
+                ribbon(wm, "W_tunnel_floor", [np.r_[e_[:2], e_[2]], q], w, lift=0.02, thick=0.4)
     for pt in tn["portals"]:
         c = np.asarray(pt["at"], float); dv = np.asarray(pt["dir"], float); n = np.array([-dv[1], dv[0]])
         z = pt["z"]; top = pt["top"]; half = w / 2 + 1.2
         for sd in (1, -1):
             p0 = c + n * sd * (w / 2 + 0.6)
-            box_q(wm, "W_portal", p0 - dv * 0.3, p0 + dv * 0.3, 1.2, top, z - 0.3)           # 기둥
+            box_q(wm, "W_portal", p0 - dv * 0.3, p0 + dv * 0.3, 1.2, top, z - 1.2)           # 기둥(밑은 땅 속 깊이: 둘레 땅이 낮아도 뜨지 않게)
         box_q(wm, "W_portal", c - dv * 0.3, c + dv * 0.3, 2 * half, top, z + clr)             # 상인방
 # 측구(drains): 길 가장자리(좁은 골목은 가운데) 덮개 띠 + 낮은 끝 집수정(桝) 뚜껑
 # drain_geo: U자 본체 벽 윗면 + 콘크리트 뚜껑(0.5 m, 손잡이 홈, 10장마다 그레이팅) / 전부 그레이팅 / 계단 옆 열린 홈 / 집수정
@@ -1189,6 +1342,7 @@ wc.update({"F_trunk": hexc("#5a4636"), "F_crown": hexc("#4f6b3a"), "F_stone": he
            "F_roof": hexc("#4a4a4a"), "F_rock": hexc("#7f7a70")})
 write_glb(os.path.join(OUT, "SM_Walls.glb"), wm, wc)
 json.dump(SIGNS, open(os.path.join(OUT, "signs.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(APART_DOORS, open(os.path.join(OUT, "apart_doors.json"), "w"), ensure_ascii=False, indent=1)
 
 # ------------------------------------------------------------------ 4b. 언리얼 스플라인용 곡선(splines.json)
 # 휜 벽·난간·측구를 언리얼에서 Fab 모듈(돌담 조각·난간 토막·U자 측구 토막)로 바꿔 깔 때 쓰는 선.

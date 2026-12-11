@@ -1,7 +1,7 @@
 """실내 평면 확인(층마다 가로로 자른 단면): make_meshes.py 출력 glb 를 그대로 잘라 그림.
     python3 tools/ue/draw_interiors.py <glb 폴더> <출력.png> [건물 id ...]
 - 회색 칠 = 그 층 바닥(윗면이 층 높이 ±5 cm), 검은 선 = 층 높이 +1.2 m 에서 자른 벽, 파랑 = 계단(층 사이 높이 디딤판),
-  빨강 = 실내 길(interiors_out.json paths), 글자 = 방 이름.
+  빨강 = 실내 길(interiors_out.json paths), 초록 = 학교 SCH 길(그 층 토막), 글자 = 방 이름.
 """
 import sys, os, json
 import numpy as np
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools/plan10"))
 from walk import read_glb
 for f in ("Noto Sans CJK JP", "Noto Sans CJK KR", "AppleGothic", "Hiragino Sans"):
     pass
-plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "Hiragino Sans", "DejaVu Sans"]
+plt.rcParams["font.family"] = ["Noto Sans CJK JP", "AppleGothic", "WenQuanYi Zen Hei", "IPAGothic", "DejaVu Sans"]   # 클라우드엔 WenQuanYi(한글·일본어 다 됨)
 
 G = sys.argv[1]; OUTP = sys.argv[2]; ONLY = sys.argv[3:]
 D = json.load(open(os.path.join(ROOT, "docs/design/v10/world_v10.json")))
@@ -45,8 +45,9 @@ for bid in ids:
     st = IO["stats"].get(bid)
     if not st: continue
     for li, L in enumerate(st["levels"]): rows.append((bid, li, L))
-nc = 4; nr = (len(rows) + nc - 1) // nc
-fig, axs = plt.subplots(nr, nc, figsize=(5.2 * nc, 4.6 * nr), dpi=110)
+nc = int(os.environ.get("DRAW_COLS", 4)); nr = (len(rows) + nc - 1) // nc
+fw, fh = (float(v) for v in os.environ.get("DRAW_CELL", "5.2,4.6").split(","))     # 긴 건물(학교)은 DRAW_COLS=1 DRAW_CELL=16,3.6
+fig, axs = plt.subplots(nr, nc, figsize=(fw * nc, fh * nr), dpi=110)
 axs = np.atleast_2d(axs)
 for ax in axs.ravel(): ax.axis("off")
 for (bid, li, L), ax in zip(rows, axs.ravel()):
@@ -66,9 +67,14 @@ for (bid, li, L), ax in zip(rows, axs.ravel()):
     for p in IO["paths"]:
         if p["bld"] != bid: continue
         Q = np.asarray(p["pts"]); ax.plot(Q[:, 0], Q[:, 1], color="r", lw=0.8)
+    for p in D["paths"]:                                     # 학교 길(school_routes): 이 층(±1.8 m)을 지나는 토막만 초록
+        if p["src"] != "SCH" or not bid.startswith("SCH"): continue
+        Q = np.asarray(p["pts"], float)
+        for a, b in zip(Q, Q[1:]):
+            if min(a[2], b[2]) < L + 1.8 and max(a[2], b[2]) > L - 0.3: ax.plot([a[0], b[0]], [a[1], b[1]], color="#0a0", lw=1.2, alpha=0.7)
     for r in IO["rooms"]:
         if r["bld"] == bid and r["lv"] == li and r.get("rect"):
             rx0, ry0, rx1, ry1 = r["rect"]; ax.text((rx0 + rx1) / 2, (ry0 + ry1) / 2, r["name"], fontsize=6.5, ha="center", va="center", color="#225")
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1); ax.set_aspect("equal"); ax.tick_params(labelsize=6)
-    ax.set_title(f"{bid}  {li + 1}층 바닥 {L:g} m", fontsize=9)
+    ax.set_title(f"{bid}  lv{li}  z {L:g} m", fontsize=9)
 fig.tight_layout(); fig.savefig(OUTP); print("wrote", OUTP, len(rows))
