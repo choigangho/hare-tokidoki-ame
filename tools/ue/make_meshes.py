@@ -288,13 +288,12 @@ for P in D["paths"]:
 # 계단이 설 수 없을 만큼 선 곳(기울기 60° 넘음)은 높이 1.28 m 넘으면 쇠 사다리. 벽 틈의 climbs 가 이미 있으면 건너뜀.
 AIDS = dict(steps=0, ladders=0)
 CL_AT = [np.asarray(c["at"][:2], float) for c in D.get("climbs", [])]
-def _ladder(m, c, t, z, h):
-    n = np.array([-t[1], t[0]])
-    for sgn in (-1, 1):
-        q = c + n * 0.22 * sgn
-        box_q(m, "X_ladder", q - t * 0.02, q + t * 0.02, 0.04, z + h + 0.9, z)
-    for zz in np.arange(z + 0.3, z + h + 0.6, 0.3):
-        box_q(m, "X_ladder", c - n * 0.22, c + n * 0.22, 0.03, zz + 0.03, zz)
+def _climb_stair(m, top_xy, t, z_lo, h, w=0.8):
+    """옹벽·단을 오르는 좁은 돌계단(사다리 대신): 윗단 가장자리(top_xy)에서 아래쪽(−t)으로 단 0.2 m·디딤 0.25 m 만큼 늘려 놓음.
+    일본 뒷골목 擁壁 옆 階段 꼴. 맨 윗단은 윗단 땅에 0.35 m 걸침."""
+    run = h * 1.25
+    lo = np.r_[top_xy - t * run, z_lo]; hi = np.r_[top_xy + t * 0.35, z_lo + h]
+    stairs(m, "W_steps" if m is not roads else "R_dirt_steps", [lo, hi], w, rise=0.2)
 for P in D["paths"]:
     if P["src"] != "INF" or P.get("host"): continue
     seg = _dense(np.asarray(P["pts"], float), 0.25)
@@ -316,9 +315,9 @@ for P in D["paths"]:
             t = (hi[:2] - lo[:2]) / max(L_, 1e-6)
             lo2 = np.r_[lo[:2] - t * 0.3, lo[2]]; hi2 = np.r_[hi[:2] + t * 0.3, hi[2]]
             stairs(roads, "R_dirt_steps", [lo2, hi2], max(P["w"], 0.8), rise=0.22); AIDS["steps"] += 1
-        elif H_ > 1.28:
+        elif H_ > 1.28:                 # 거의 선 곳: 사다리 대신(사용자 2026-12-10 주거·공공 사다리 금지) 아래쪽으로 늘린 돌계단
             t = (hi[:2] - lo[:2]) / max(L_, 1e-6) if L_ > 1e-3 else np.array([1.0, 0.0])
-            _ladder(roads, lo[:2] - t * 0.15, t, lo[2], H_); AIDS["ladders"] += 1
+            _climb_stair(roads, hi[:2], t, lo[2], H_, max(P["w"], 0.8)); AIDS["steps"] += 1
 # 지붕 위 자리(ROOF): 골목에서 처마까지 오르는 발판 — 벽에 붙은 에어컨 실외기·블록 받침(높이 = 오를 높이의 절반, 0.45 m 까지)
 BP = {b["id"]: b for b in D["buildings"]}
 for P in D["paths"]:
@@ -1300,12 +1299,9 @@ for cl in D.get("climbs", []):
         k = int(np.argmin(np.linalg.norm(PP - [x, y], axis=1))); a, b = PP[max(k - 1, 0)], PP[min(k + 1, len(PP) - 1)]
         if np.linalg.norm(b - a) > 1e-6: t = (b - a) / np.linalg.norm(b - a)
     n = np.array([-t[1], t[0]]); c = np.array([x, y])
-    if h >= 1.0:
-        for sgn in (-1, 1):
-            q = c + n * 0.22 * sgn
-            box_q(wm, "X_ladder", q - t * 0.02, q + t * 0.02, 0.04, z + h + 0.9, z)
-        for zz in np.arange(z + 0.3, z + h + 0.6, 0.3):
-            box_q(wm, "X_ladder", c - n * 0.22, c + n * 0.22, 0.03, zz + 0.03, zz)
+    if h >= 1.0:   # 사다리 대신 벽 앞 좁은 돌계단(사용자 2026-12-10: 주거·공공 공간 사다리 금지): 낮은 쪽에서 벽으로 오름
+        if hz(*(c + t * 1.0)) < hz(*(c - t * 1.0)): t = -t
+        _climb_stair(wm, c, t, z, h, 0.8)
     else:
         for k2, f in enumerate((0.35, 0.7)):
             q = c - t * (0.6 - 0.3 * k2)
