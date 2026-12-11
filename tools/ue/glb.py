@@ -15,14 +15,23 @@ import numpy as np
 
 # ------------------------------------------------------------------ glb 쓰기
 class Mesh:
-    def __init__(s, uv="aligned"): s.parts = {}; s.uv = uv   # 재질 이름 -> (verts list, idx list)
+    def __init__(s, uv="aligned"): s.parts = {}; s.uv = uv; s.cur = None; s.tags = {}   # 재질 이름 -> (verts list, idx list)
+    def obj(s, oid):
+        """이름표(검수 페이지·관제실용): 이 뒤로 넣는 삼각형은 물건 oid(예: "H083", "pole_12") 것. None = 이름 없음.
+        게임 glb 는 그대로이고, 옆에 <이름>.objs.json(재질별 [삼각형 시작 번호, 이름]) 만 더 씀."""
+        s.cur = None if oid is None else str(oid)
+    def _tag(s, mat, i):
+        t = s.tags.setdefault(mat, [])
+        if (t[-1][1] if t else None) != s.cur: t.append([len(i) // 3, s.cur])
     def tri(s, mat, a, b, c):
         v, i = s.parts.setdefault(mat, ([], []))
+        if s.cur is not None or mat in s.tags: s._tag(mat, i)
         n = len(v); v.extend([a, b, c]); i.extend([n, n + 1, n + 2])
     def quad(s, mat, a, b, c, d):          # 반시계(위에서 볼 때) a b c d
         s.tri(mat, a, b, c); s.tri(mat, a, c, d)
     def grid(s, mat, V, I):                # 공유 정점 덩어리
         v, i = s.parts.setdefault(mat, ([], []))
+        if s.cur is not None or mat in s.tags: s._tag(mat, i)
         n = len(v); v.extend(map(tuple, V)); i.extend((np.asarray(I) + n).ravel().tolist())
 
 COL = {}
@@ -106,6 +115,11 @@ def write_glb(path, mesh, colors):
         f.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_)))
         f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
         f.write(struct.pack("<II", len(bin_), 0x004E4942)); f.write(bin_)
+    tags = {k: t for k, t in getattr(mesh, "tags", {}).items() if any(x[1] for x in t) and mesh.parts.get(k, ([], []))[1]}
+    side = os.path.splitext(path)[0] + ".objs.json"
+    if tags:                                   # 관제실이 물건 단위로 고르게(게임은 안 읽음)
+        with open(side, "w") as f: json.dump(tags, f, ensure_ascii=False, separators=(",", ":"))
+    elif os.path.exists(side): os.remove(side)
     nt = sum(len(i) // 3 for _, i in mesh.parts.values())
     print(f"wrote {path}  tris {nt}  mats {len(mats)}")
 
