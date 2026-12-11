@@ -987,7 +987,7 @@ func _process(dt: float) -> void:
 		fp.sway = Vector3(_tn.get_noise_2d(_tt * 17.0, 120.0), _tn.get_noise_2d(_tt * 19.0, 160.0), 0.0) * 0.004 * tremor
 	if torch and torch.aim is Vector3 and player:          # 손에 든 손전등은 보는 것을 비춤(조금 아래 = 가슴께, 얼굴은 반쯤 어둡게)
 		torch.aim = player.cam.global_position + player.eye_dir() * _aim_dist() + Vector3.DOWN * float(cfg.get("torch_aim_low", 0.25))
-	rattle.volume_db = linear_to_db(maxf(0.0001, tremor * 0.5))
+	if rattle: rattle.volume_db = linear_to_db(maxf(0.0001, tremor * 0.5))
 
 
 func _physics_process(dt: float) -> void:
