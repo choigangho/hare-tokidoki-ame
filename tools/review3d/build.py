@@ -135,6 +135,74 @@ def rules_state(world, mats_all):
     return R
 
 
+# 물렁한 것(잎·풀·덩굴·천): 몸이 지나가도 되는 것. 페이지와 같은 기준(app.js SOFT)
+SOFT = re.compile(r"^(T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)")
+
+
+SKIP_HARD = re.compile(r"^(R_|T_ground|T_terrace|T_norimen|T_outside|F_(crack|hole|joint|pebble)|W_stain|W_weep|R_line_white|LM_wire|I_)")
+
+
+def clashes(world):
+    """집 몸통 속에 든 다른 것 → [{kind: soft|hard, bld, mat, layer, n, at}]
+    soft = 잎·풀·천이 집 속(바닥 다각형 안, z0+0.2 ~ top).
+    hard = 단단한 조각(담·옹벽·다른 집·소품…)이 집 몸통 안쪽(벽에서 0.35 m 안으로, z0+0.3 ~ top-0.3)에 든 곳.
+    땅·길·실내·얼룩은 뺌(관통 길·묻힌 기초는 정상)."""
+    import numpy as np
+    from matplotlib.path import Path
+    from shapely.geometry import Polygon
+    sys.path.insert(0, HERE)
+    from preview import _glb_tris
+    blds = []
+    for b in world["buildings"]:
+        if not b.get("poly") or b.get("z0") is None or b.get("top") is None: continue
+        P = Path(b["poly"]); A = np.array(b["poly"])
+        try:
+            ins = Polygon(b["poly"]).buffer(-0.35)
+            Pi = Path(np.array(ins.exterior.coords)) if (not ins.is_empty and ins.geom_type == "Polygon") else None
+        except Exception:
+            Pi = None
+        blds.append((b, P, Pi, A.min(0), A.max(0)))
+    hits = {}
+    files = [p for p in glob.glob(os.path.join(DATA, "mesh/*.glb")) + glob.glob(os.path.join(DATA, "finish/SM_Finish_*.glb"))
+             + glob.glob(os.path.join(DATA, "secret/*.glb")) + ["/tmp/review3d_props.glb"]
+             if os.path.exists(p) and not os.path.basename(p).startswith(("SM_Far", "SM_Bg", "SM_Interiors", "SM_Landmarks", "SM_Terrain", "SM_Paths"))]
+    for f in files:
+        try:
+            c, mi, names = _glb_tris(f)
+        except Exception:
+            continue
+        lay = os.path.basename(f)[:-4].replace("review3d_props", "SM_Props")
+        soft = np.array([bool(SOFT.match(n)) for n in names] + [False])
+        skip = np.array([bool(SKIP_HARD.match(n)) for n in names] + [True])
+        for kind, keep in (("soft", soft[mi]), ("hard", ~soft[mi] & ~skip[mi])):
+            if not keep.any(): continue
+            C = c[keep]; M = mi[keep]
+            for b, P, Pi, lo, hi in blds:
+                z0, top = b["z0"], b["top"]
+                mh = re.match(r"hang(\d+)", str(b.get("role") or ""))
+                if mh: z0 = max(z0, float(mh.group(1)))          # 懸造り: 기둥 밑은 몸통 아님(골목 높이부터)
+                zlo, zhi = (z0 + 0.2, top) if kind == "soft" else (z0 + 0.3, top - 0.3)
+                m = (C[:, 0] > lo[0]) & (C[:, 0] < hi[0]) & (C[:, 1] > lo[1]) & (C[:, 1] < hi[1]) & (C[:, 2] > zlo) & (C[:, 2] < zhi)
+                if not m.any(): continue
+                idx = np.nonzero(m)[0]
+                PP = P if kind == "soft" else Pi
+                if PP is None: continue
+                idx = idx[PP.contains_points(C[idx, :2])]
+                if len(idx) < 3: continue
+                for mm in np.unique(M[idx]):
+                    j = idx[M[idx] == mm]
+                    if len(j) < 3: continue
+                    key = (kind, b["id"], names[mm], lay)
+                    at = C[j].mean(0)
+                    own = lay == ("SM_Houses" if b["id"][:1] in "HP" else "SM_Buildings") or lay == "SM_Shrine" or names[mm] == "W_garage"
+                    hits[key] = {"kind": kind, "sure": not (kind == "hard" and own), "bld": b["id"], "mat": names[mm], "layer": lay, "n": int(len(j)),
+                                 "at": [round(float(at[0]), 2), round(float(at[1]), 2), round(float(C[j, 2].max()), 2)]}
+    out = sorted(hits.values(), key=lambda h: (h["kind"], -h["n"]))
+    say("집 속에 든 것: 물렁 %d, 단단 %d(그중 같은 생성기 = 자기 집 조각일 수도 %d)" % (sum(h["kind"] == "soft" for h in out),
+        sum(h["kind"] == "hard" for h in out), sum(not h["sure"] for h in out)))
+    return out
+
+
 def make_site(live, site):
     """아티팩트 사본: 아티팩트 서버는 .glb 를 안 받아서 glb 를 base64 글로. 페이지는 공유 폴더(최신)를 먼저 보고 없으면 이걸 씀."""
     import base64
@@ -152,8 +220,14 @@ def main():
     ap.add_argument("--gen", action="store_true")
     ap.add_argument("--out", default="/mnt/project-files/review3d/live")
     ap.add_argument("--no-walk", action="store_true")
+    ap.add_argument("--root", help="다른 작업 폴더(합친 판 worktree)의 game10/data 를 씀")
+    ap.add_argument("--preview", help="preview.py 가 쓴 PR·칸 정보 json → manifest.preview")
     ap.add_argument("--site", help="아티팩트로 올릴 폴더도 만듦(page/ + manifest + glb 를 base64 .txt 로)")
     a = ap.parse_args()
+    if a.root:
+        global ROOT, DATA, WJ
+        ROOT = os.path.abspath(a.root); DATA = os.path.join(ROOT, "game10/data")
+        WJ = os.path.join(ROOT, "docs/design/v10/world_v10.json")
     if a.gen:
         sh([sys.executable, "tools/godot10/sync.py", "--gen", "--no-fab"])
     if not os.path.exists(os.path.join(DATA, "mesh/SM_Terrain.glb")):
@@ -175,6 +249,8 @@ def main():
     for p in sorted(glob.glob(os.path.join(DATA, "finish/SM_Finish_*.glb"))):
         lid = os.path.basename(p)[:-4]; z = lid[len("SM_Finish_"):]
         add(p, lid, "마감 " + z, "finish", True)
+    for p in sorted(glob.glob(os.path.join(DATA, "secret/*.glb"))):       # 숨은 지하 공간(PR 44)
+        add(p, os.path.basename(p)[:-4], "지하 비밀 공간", "interiors", True)
     props = None
     try:
         props = bake_props("/tmp/review3d_props.glb")
@@ -201,7 +277,10 @@ def main():
         "walk": issues,
         "props": props or [],
         "rules": rules_state(world, mats_all),
+        "clash": clashes(world),
     }
+    if a.preview:
+        man["preview"] = json.load(open(a.preview))
     json.dump(man, open(os.path.join(tmp_out, "manifest.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     # 바꿔 끼우기(페이지가 반쯤 쓴 폴더를 읽지 않게: glb 먼저, manifest 마지막)
     os.makedirs(a.out, exist_ok=True); os.makedirs(os.path.join(a.out, "glb"), exist_ok=True)
