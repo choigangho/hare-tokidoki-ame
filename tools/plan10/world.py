@@ -481,6 +481,11 @@ def build_all():
         finish=FIN, checks=checks)
     import reasons            # 길이 꺾이는 이유물(큰 나무·사당·우물·바위·감나무) — 조성 땅 높이에 세움
     W_["features"] = reasons.place(W_, lambda x, y: GR.bil(x, y))
+    # 뺀 방공호 자리의 큰 楠(2026-12-11, zone.SB_KUSU): 길 꺾임 이유물과 같은 표에(나무 스레드 glb 로 바꿔 낌)
+    if getattr(Z, "SB_KUSU", None):
+        kx, ky = Z.SB_KUSU
+        W_["features"].append(dict(id="F_SB_kusu", type="big_tree", at=[R(kx), R(ky), R(float(GR.bil(kx, ky)))], r=0.7, h=14.0,
+                                   why="옛 방공호 자리를 메운 집 사이 묵은 楠 — S9 돌계단 층계참 그늘", path="S9"))
     import clash
     W_["checks"]["clash"] = clash.check(W_)
     return W_

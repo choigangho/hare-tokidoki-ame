@@ -8235,7 +8235,7 @@
      ],
      "floor": "I_floor_wood",
      "quixel": "quixel wooden floor / old wood planks (복도·교실 나무 마루)",
-     "note": "복도 바닥 뚜껑문 = 방공호 계단(SB_cellar)"
+     "note": "복도 마루 뚜껑 = 床下収納(방공호 뺌 2026-12-11)"
     },
     {
      "name": "座敷(빈 방)",
@@ -67082,68 +67082,7 @@
    ]
   }
  },
- "underground": [
-  {
-   "name": "防空壕 倉庫(天文部·写真部)",
-   "rect": [
-    110.0,
-    146.2,
-    113.0,
-    151.2
-   ],
-   "z": 17.4,
-   "h": 2.2,
-   "door": [
-    111.5,
-    146.2,
-    1.1
-   ],
-   "door_depth": 0.45,
-   "floor": "I_floor_conc",
-   "wall": "I_wall_conc",
-   "props": "bunker",
-   "frame": {
-    "center": [
-     111.5,
-     148.7,
-     17.4
-    ],
-    "theta": 0,
-    "size": [
-     3.0,
-     5.0,
-     2.2
-    ]
-   },
-   "light": [
-    1.0,
-    0.62,
-    0.3,
-    140
-   ],
-   "quixel": "quixel concrete wall (방공호·보일러실)",
-   "note": "철문 = 남쪽 벽 가운데(SB_kura 굴 옆벽에 문), c1_09·c3_12·c6_08",
-   "walk": [
-    [
-     [
-      111.5,
-      145.0,
-      17.4
-     ],
-     [
-      111.5,
-      147.5,
-      17.4
-     ],
-     [
-      111.5,
-      150.4,
-      17.4
-     ]
-    ]
-   ]
-  }
- ],
+ "underground": [],
  "walk": [
   {
    "id": "SCH_walk_jigaku",
