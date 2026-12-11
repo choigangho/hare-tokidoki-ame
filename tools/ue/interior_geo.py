@@ -461,10 +461,12 @@ def slabs(m, b, inner, lvls, roof_top, paths, voids, rooms, holes_extra=()):
                     zb_ = L - (0.6 if li == 0 else SLAB)
                     quad_out(m, "I_slab_edge", (*a, zb_), (*c, zb_), (*c, L), (*a, L), (*nn, 0))
                     if li > 0 and not is_roof and not o3[i, j]:                       # 난간(구멍 가장자리, 걸어 내려가는 자리 빼고)
-                        abox(m, "I_rail", min(a[0], c[0]) - (0.02 if nn[0] == 0 else 0), min(a[1], c[1]) - (0.02 if nn[1] == 0 else 0),
-                             max(a[0], c[0]) + (0.02 if nn[0] == 0 else 0), max(a[1], c[1]) + (0.02 if nn[1] == 0 else 0), L + 0.9, L + 0.95)
-                        if (i + j) % 4 == 0:
-                            abox(m, "I_rail", cx - 0.015, cy - 0.015, cx + 0.015, cy + 0.015, L, L + 0.9)
+                        # 2026-12-11 검수: 가는 기둥 + 5 cm 띠만 있어 멀리서 기둥만 보였음 → 계단 구멍 둘레 腰壁(1.0 m, 두께 8 cm) + 위 손잡이
+                        p0 = np.array([cx, cy]) - np.array(nn) * 0.08                 # 판은 바닥 쪽(구멍 밖)으로 8 cm
+                        lo_ = np.minimum(np.minimum(a, c), np.minimum(p0 + ex, p0 - ex))
+                        hi_ = np.maximum(np.maximum(a, c), np.maximum(p0 + ex, p0 - ex))
+                        abox(m, "I_wall_plaster", lo_[0], lo_[1], hi_[0], hi_[1], L, L + 1.0)
+                        abox(m, "I_rail", lo_[0] - 0.02, lo_[1] - 0.02, hi_[0] + 0.02, hi_[1] + 0.02, L + 1.0, L + 1.05)
     return res
 
 

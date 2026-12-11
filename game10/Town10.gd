@@ -313,3 +313,45 @@ func _props() -> void:
 		add_child(n)
 		k += 1
 	report["props"] = k
+	report["room_props"] = _room_props(pj, props)
+
+
+# 방 세트(props_v10.json rooms: 지학실·준비실 암실·방공호 창고) — 2026-12-11 검수: 배치표 place 만 놓고 rooms 는 안 놓아서 지학실이 비어 있었음.
+# 방 좌표(m): 원점 = 방 바닥 가운데, +y = 창(방공호는 안쪽 끝) 벽, yaw = 앞면 방향(0 = −y). 옛 언리얼 props_import.py 와 같은 셈:
+# 방 안 언리얼 cm (x·100, −y·100) 을 방 yaw ψ 만큼 돌려 원점에 더함, 소품 yaw_ue = ψ − yaw.
+# 원점(설계 m)·ψ = interiors_out.json 방 사각형에 맞춤(지학실은 창 벽 y 62.8 에 맞춰 9.6 m 깊이 방 안 7.5 m 세트를 창 쪽으로).
+const ROOM_AT := {
+	"jigaku": [208.55, 59.05, 15.8, 0.0],
+	"junbi": [201.55, 56.4, 15.8, -90.0],
+}
+
+
+func _room_props(pj: Dictionary, props: Dictionary) -> int:
+	var rooms: Dictionary = pj.get("rooms", {})
+	var k := 0
+	for rk: String in rooms:
+		if not ROOM_AT.has(rk): continue
+		var at: Array = ROOM_AT[rk]
+		var psi := float(at[3])
+		var c := cos(deg_to_rad(psi))
+		var s := sin(deg_to_rad(psi))
+		var x0 := float(at[0]) * 100.0
+		var y0 := -float(at[1]) * 100.0
+		var z0 := float(at[2]) * 100.0
+		var r: Dictionary = rooms[rk]
+		for it: Dictionary in r.get("items", []):
+			var name := String(it["prop"])
+			var file := "res://" + String(props.get(name, {}).get("file", ""))
+			if not ResourceLoader.exists(file): continue
+			var lx := float(it["x"]) * 100.0
+			var ly := -float(it["y"]) * 100.0
+			var ue := [x0 + lx * c - ly * s, y0 + lx * s + ly * c, z0 + float(it["z"]) * 100.0]
+			var n := (load(file) as PackedScene).instantiate() as Node3D
+			n.name = "R_%s_%s_%d" % [rk, name, k]
+			n.position = U.p(ue)
+			n.rotation.y = -deg_to_rad(psi - float(it.get("yaw", 0.0)))
+			n.add_to_group("prop:" + name)
+			n.add_to_group("room:" + rk)
+			add_child(n)
+			k += 1
+	return k
