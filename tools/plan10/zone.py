@@ -119,8 +119,14 @@ def ept(e):
 # ------------------------------------------------------------ 3. 잇는 것(connector)
 # kind: stair 계단골목 / through 관통 건물 / tunnel 굴·지하 / bridge 다리·육교 / station 역 / roof 지붕 타기 / lane 이음
 CN = []
-def con(i, kind, a, b, name, w=1.4, mid=None, note="", oneway=False):
-    CN.append(dict(id=i, kind=kind, a=a, b=b, name=name, w=w, mid=mid or [], note=note, oneway=oneway))
+def con(i, kind, a, b, name, w=1.4, mid=None, note="", oneway=False, lay=None):
+    """lay = 집·路地 배치용 옛 선(길 모양을 바꿔도 둘레 집이 밀리지 않게, SURF_KEEP 와 같은 까닭). (끝 a, 끝 b, 가운데 점들)"""
+    CN.append(dict(id=i, kind=kind, a=a, b=b, name=name, w=w, mid=mid or [], note=note, oneway=oneway, lay=lay))
+def _lay(c):
+    """배치용 선(2D): lay 가 있으면 그것, 없으면 실제 길."""
+    if c.get("lay"):
+        a, b, mid = c["lay"][:3]; return [ept(a)[1][:2]] + [m[:2] for m in mid] + [ept(b)[1][:2]]
+    return [ept(c["a"])[1][:2]] + [m[:2] for m in c["mid"]] + [ept(c["b"])[1][:2]]
 con("S1", "stair", ("L12", 130), ("L17", 126), "階段路地 S1 (빨래 줄·화분) — X1 육교와 엇갈리게 동쪽으로", 1.4)
 con("S2", "stair", ("L12", 206), ("L17", 210), "階段路地 S2 (고양이 계단)", 1.6)
 con("S3", "stair", ("L12", 231), ("L17", 227), "階段路地 S3 (폭 1.2 m 틈새 계단)", 1.2)
@@ -132,9 +138,18 @@ con("T4", "through", ("L22", 160), ("L26", 160), "T4 古書と珈琲 二階 (1F 
 con("S7", "stair", ("L22", 186), ("L26", 190), "階段路地 S7 (빨간 난간)", 1.5)
 con("S8", "stair", ("LC", 160), ("L6", 163), "階段路地 S8 (개울 → 擁壁 위)", 1.4)
 # 철도 건너기
-con("X1", "bridge", ("LC", 113), ("L12", 111), "X1 跨線橋 (녹슨 철계단 육교)", 1.6)
-con("X2", "tunnel", ("L6", 154), ("L12", 154), "X2 ガード下 (높이 1.9 m 굴 → 흙 속 계단)", 2.0,
-    mid=[(154, 110.0, 6.0), (154, 116.0, 6.2), (156.5, 116.3, 7.6), (156.5, 122.2 + shift(156.5, 12), 11.0)])
+# X1 跨線橋(2026-12-11 기차 스레드 PR 46: 레일 +9.0, 디젤 기동차 → 상판 밑 13.4 이상): 개울길에서 H109·H110 사이 6.6 m 틈에
+# 접이 철계단 두 단(1.5 → 7.7 → 13.9, 단 0.19·디딤 0.31, 층계참 1.2 m) → 13.9 상판이 선로 위로 북쪽 → 차량 한계(중심 + 1.4) 밖에서 곧게 내려 +12 골목.
+# 시골 역 근처 跨線橋 꼴: 녹슨 철골 기둥·디딤판, 선로 위 구간은 키 높은 가림판(투석·감전 방지 판).
+con("X1", "bridge", ("LC", 113), ("L12", 111), "X1 跨線橋 (녹슨 철계단 육교: 접이 계단 → 선로 위 상판 → +12)", 1.2,
+    mid=[(113.0, 102.6, 1.5), (113.0, 103.2, 1.5), (113.0, 113.5, 7.7), (113.0, 114.7, 7.7), (111.6, 114.7, 7.7), (111.6, 113.5, 7.7),
+         (111.6, 103.2, 13.9), (111.6, 102.2, 13.9), (110.2, 102.2, 13.9), (110.2, 121.6, 13.9), (110.6, 124.8, 12.0)],
+    lay=(("LC", 113), ("L12", 111), [], 1.6))
+# X2(2026-12-11 기차 스레드: 레일 +9.0·노반 8.45 → 선로 띠(중심 ±3) 밑에선 굴이 평평해야 함 — 전엔 선로 밑에서 오르기 시작해 천장이 노반을 뚫음):
+# 선로 띠 북쪽(y 119.6)까지 +6.2 로 평평 → 동쪽으로 꺾어 둑 속 계단(P020 집 앞까지) → 북쪽으로 꺾어 +12 골목(x 162.4).
+con("X2", "tunnel", ("L6", 154), ("L12", 162), "X2 ガード下 (높이 1.9 m 굴 → 선로 둑 속 꺾인 계단)", 2.0,
+    mid=[(154, 110.0, 6.0), (154, 119.6, 6.2), (154.6, 120.6, 6.2), (162.0, 120.6, 10.3), (162.4, 121.2, 10.3), (162.4, 123.2, 11.6)],
+    lay=(("L6", 154), ("L12", 154), [(154, 110.0, 6.0), (154, 116.0, 6.2), (156.5, 116.3, 7.6), (156.5, 122.2 + shift(156.5, 12), 11.0)], 2.0))
 con("X4", "tunnel", ("L5", 203), ("L12", 213), "X4 ねずみ穴 (높이 1.5 m 굴 → 선로 둑 속 꺾인 계단)", 1.4,
     mid=[(203, 107.0, 5.0), (203, 113.5, 5.3), (205, 115.0, 6.4), (211, 115.6 + shift(211, 12), 10.4)])
 con("X5", "station", ("SQ", 246), ("L12", 240), "X5 朝霧駅 자유통로 (南口 → 선로 위 → 北口)", 3.0)
@@ -229,20 +244,16 @@ bld_between("H_M2", "物干し台の家 (지붕 = +17 골목 높이, 구경 자�
 # 지붕 사다리 지름길 M2_roof 는 뺌(사용자 2026-12-10 사다리 금지, 겹친 길 덩어리 계획): +12 ↔ +17 은 바로 옆 T2 アパート 階段室로
 
 # --- SB 防空壕の家 (메인): 防空壕(굴·지하 계단·막다른 창고) · 空き家 관통(지하 뚜껑문 → 防空壕) · 무너진 석축 기어오르기
-VNODE["SB:hall"] = SBp(114.0, 147.5, 17.4)
-VNODE["SB:kura"] = SBp(109.5, 148.6, 17.4)
+# 옛 방공호 자리 표시(장면표 c1_09·c3_12·c6_08 가 아직 가리킴 — 스토리 스레드가 옮길 때까지 점만 남김, 길·메시 없음)
+SB_OLD = {"SB:hall": SBp(114.0, 147.5, 17.4), "SB:kura": SBp(109.5, 148.6, 17.4)}
 y22b = Y("L22", 113); y26b = Y("L26", 116)
 VNODE["SB:t9_1f"] = R2((113.5, y22b + 5.0, 22.0))
 VNODE["SB:t9_2f"] = R2((116.0, y22b + 10.65, 24.9))
-xp("U3a", "tunnel", "防空壕 입구: +17 골목 석축의 철문 → 굴 → 갈림방",
-   [(112, Y("L17", 112) + 1.2, 17.0), SBp(112.5, 144.0, 17.0), VNODE["SB:hall"]], ("L17", 112), ("@SB:hall", 0), "SB", w=1.6)
-xp("U3b", "ustair", "防空壕 계단굴: 갈림방 → 흙 속 계단 → +22 골목 맨홀형 출구",
-   [VNODE["SB:hall"], SBp(117.5, 151.0, 19.4), (119.5, Y("L22", 119.5) - 3.0, 21.4), (120, Y("L22", 120) - 1.2, 22.0)], ("@SB:hall", 0), ("L22", 120), "SB", w=1.4)
-xp("SB_kura", "tunnel", "가지굴 끝 天文部·写真部 옛 창고 (막다른 방)", [VNODE["SB:hall"], VNODE["SB:kura"]], ("@SB:hall", 0), ("@SB:kura", 0), "SB", w=1.4)
+# 방공호(U3a·U3b·SB_kura·SB_cellar)는 뺌(사용자 2026-12-11: 고증상 개연성 없음). 그 자리는 새 집 둘·큰 楠·텃밭으로 메우고(LOTS 끝, world.py features)
+# +17 → +22 동선은 H034 서쪽 벽 옆 돌계단 S9 가 맡음(그림 /mnt/project-files/secret_space/fig1_sb.png). 깊은 지하 비밀 공간은 따로(비밀 공간 스레드).
+xp("S9", "stair", "H034 옆 돌계단: +17 → 텃밭 옆 층계참 → +22 (빈집 T9 현관 앞)",
+   [(114.3, Y("L17", 114.3) + 0.2, 17.0), (114.3, 147.0, 19.6), (114.3, Y("L22", 114.3) - 0.2, 22.0)], ("L17", 114), ("L22", 114), "SB", w=1.2)
 bld_between("T9", "空き家 (빈 2층집: 지하 뚜껑문이 防空壕로)", 109.4, 118.6, "L22", "L26", 1.3, 1.5, 22.0, 2, depth=9.15, rect=0.0)
-xp("SB_cellar", "ustair", "空き家 지하 뚜껑문 → 좁은 계단 → 防空壕 갈림방 (L22 밑을 지남)",
-   [VNODE["SB:t9_1f"], (117.0, y22b + 4.5, 19.4), (113.5, y22b - 1.0, 19.2), SBp(113.6, 151.0, 18.4), VNODE["SB:hall"]], ("@SB:t9_1f", 0), ("@SB:hall", 0), "SB",
-   w=0.9, host="T9")
 xp("SB_t9a", "indoor", "空き家: +22 현관 → 1F 복도", [(113, y22b + 1.2, 22.0), VNODE["SB:t9_1f"]], ("L22", 113), ("@SB:t9_1f", 0), "SB", host="T9")
 xp("SB_t9b", "indoor", "空き家: 1F 복도 → 계단 → 2F 뒷문", [VNODE["SB:t9_1f"], (116.0, y22b + 5.0, 22.0), (116.0, y22b + 9.6, 24.9), VNODE["SB:t9_2f"]], ("@SB:t9_1f", 0), ("@SB:t9_2f", 0), "SB", host="T9")
 xp("SB_terrace", "stair", "空き家 2F 뒷문 → 뒤뜰 텃밭 돌계단 → +26 골목", [VNODE["SB:t9_2f"], (116.0, y22b + 11.6, 24.9), (116.0, y26b - 1.2, 26.0)],
@@ -337,8 +348,8 @@ SPOTS = {  # id -> 이름, 중심, 반지름, 메인 동선 여부(선언; 검�
                members=["PLAZA", "SHOP", "L5", "U1", "M1_kiri", "M1_cafe", "M1_yard", "LP"]),
     "M2": dict(name="ねずみ穴 (선로 밑 굴 · 아파트 · 지붕)", c=(199, 121), r=16, main=True,
                members=["L12", "L17", "X4", "T2", "T3", "S2"]),
-    "SB": dict(name="防空壕の家 (방공호 · 빈집 · 무너진 석축)", c=(113, 153), r=20, main=True,
-               members=["L17", "L22", "L26", "U3a", "U3b", "SB_kura", "SB_cellar", "SB_t9a", "SB_t9b", "SB_terrace", "SB_scramble", "S6"]),
+    "SB": dict(name="空き家の坂 (돌계단 · 빈집 관통 · 무너진 석축)", c=(113, 153), r=20, main=True,
+               members=["L17", "L22", "L26", "S9", "SB_t9a", "SB_t9b", "SB_terrace", "SB_scramble", "S6"]),
     "SA": dict(name="銭湯裏 (銭湯 관통 · ガード下 · 擁壁 골목)", c=(156, 104), r=22, main=False,
                members=["LC", "L6", "SA_yu", "SA_ura", "X2", "S8", "SA_kanri"]),
     "SC": dict(name="旧参道の隧道 (茶屋 · 묻힌 옛 참도 밑 굴)", c=(147, 150), r=16, main=False,
@@ -348,7 +359,7 @@ SPOTS = {  # id -> 이름, 중심, 반지름, 메인 동선 여부(선언; 검�
 }
 # 메인 동선(버티컬 슬라이스): 이 경유점을 차례로 최단 경로로 이음
 MAIN_WAY = ["特3F 地学室", "本2F", "本1F", "部室棟", "K@146", "K@200", "M1:kiri_back", "PLAZA@235", "L5@229", "L5@203", "L12@213",
-            "L12@198", "L17@198", "L17@112", "SB:hall", "L22@120", "L22@113", "SB:t9_2f", "L26@116", f"SANDO@y{round(TORII[1])}", "KEI"]
+            "L12@198", "L17@198", "L17@114", "L22@114", "L22@113", "SB:t9_2f", "L26@116", f"SANDO@y{round(TORII[1])}", "KEI"]
 
 # 학교 안(층 어긋남·구름다리 3단·部室棟 渡り)
 SCH_E = [("正門", "特1F", "school", "昇降口"), ("特1F", "特2F", "school", "特別棟 계단"), ("特2F", "特3F 地学室", "school", "특별동 계단"),
@@ -367,7 +378,7 @@ EXT = [("部室棟", ("TAKE", 165)), ("正門", ("GAKKO", 214)), ("ボイラー�
 ROJI = []
 def _end_near(lane, x, r):
     for c in CN:
-        for e in (c["a"], c["b"]):
+        for e in ((c["lay"][0], c["lay"][1]) if c.get("lay") else (c["a"], c["b"])):
             if e[0] == lane and abs(e[1] - x) < r: return True
     for q in XP:
         for e in (q["a"], q["b"]):
@@ -395,7 +406,7 @@ def _roji_geom(lo, hi, x, sgn, off=7.0):
         out.append((round(p[0], 2), round(p[1], 2), round(z, 2)))
     return out, xh
 def plan_roji():
-    other = [(c["id"], [ept(c["a"])[1][:2]] + [m[:2] for m in c["mid"]] + [ept(c["b"])[1][:2]]) for c in CN] + [(q["id"], [p[:2] for p in q["pts"]]) for q in XP]
+    other = [(c["id"], _lay(c)) for c in CN] + [(q["id"], [p[:2] for p in q["pts"]]) for q in XP]
     for lo, hi in (("L12", "L17"), ("L17", "L22"), ("L22", "L26")):
         a = max(LN[lo]["play"][0], LN[hi]["play"][0]) + 5; b = min(LN[lo]["play"][1], LN[hi]["play"][1]) - 5
         x = a; placed = 0
@@ -436,7 +447,6 @@ ENDS = {  # (길, 'w'|'e') 또는 ('@', 가상 노드) 또는 ('SCH', 학교 노
     ("PLAZA", "e"): ("경계", "暗渠 입구 철책: 개울이 다시 드러나 역 밑 수로로 (물소리만)"),
     ("L6", "w"): ("이어짐", "銭湯 뒷문"),
     ("L6", "e"): ("이어짐", "비상 사다리"),
-    ("@", "SB:kura"): ("보상", "天文部·写真部 옛 창고: 망원경 상자·필름통·옛 부원 사진"),
     ("SCH", "体育館"): ("보상", "체육관 2F 관람석: 창으로 운동장·불꽃 방향"),
     ("SCH", "本4F"): ("보상", "本館 4F 끝 교실 창: 신사 도리이 정면"),
     ("SCH", "管理棟"): ("보상", "放送室: 교내 방송 이벤트"),
@@ -454,10 +464,10 @@ SEQ_FL = [2, 2, 3, 2, 1, 2, 2, 3, 2, 2, 1, 2, 3]
 RESERVED = {}
 def reserve(lane, x0, x1, why): RESERVED.setdefault(lane, []).append((x0, x1, why))
 for c in CN:
-    for end in ("a", "b"):
-        lane, x = c[end]
+    for k_, end in enumerate(("a", "b")):
+        lane, x = c["lay"][k_] if c.get("lay") else c[end]
         if lane in LN and LN[lane]["kind"] == "lane":
-            half = c["w"] / 2 + (4.5 if c["kind"] == "through" else 0.7)
+            half = (c["lay"][3] if c.get("lay") and len(c["lay"]) > 3 else c["w"]) / 2 + (4.5 if c["kind"] == "through" else 0.7)
             reserve(lane, x - half, x + half, c["id"])
 reserve("L26", SANDO_L26[0] - 3.0, SANDO_L26[0] + 3.0, "SANDO")
 
@@ -494,8 +504,7 @@ def surface_paths():
     for i, l in LN.items(): out.append((i, [p[:2] for p in l["pts"]], l["w"] / 2))
     for c in CN:
         if c["kind"] == "through": continue
-        A, B = ept(c["a"])[1], ept(c["b"])[1]
-        out.append((c["id"], [A[:2]] + [m[:2] for m in c["mid"]] + [B[:2]], c["w"] / 2))
+        out.append((c["id"], _lay(c), c["w"] / 2))
     for x in XP:
         if x["kind"] == "indoor" or x["how"] in ("roof_ladder", "roof_walk"): continue
         out.append((x["id"], [p[:2] for p in x["pts"]], x["w"] / 2))
@@ -505,7 +514,12 @@ def surface_paths():
 # 뺀·바꾼 지름길의 옛 자리(2026-12-11 지름길 정리): 집·틈길 배치가 통째로 밀리지 않게(장면 좌표 보호) 옛 선을 그대로 비워 둠.
 #   SC_climb 자리 = 茶屋 옆 석축 틈(위에서 아래가 보이는 틈), SA_kanri 는 옛 사다리 폭(0.7)으로 자리 계산
 SURF_KEEP = {"SC_climb": ([(148.5, Y("L17", 148.5) + 1.2), SCp(147.2, 147.5, 18.6)[:2], SCp(146.2, 150.8, 19.9)[:2], VNODE["SC:2f"][:2]], 0.4),
-             "SA_kanri": ([(175, Y("L6", 175)), (176.3, Y("L6", 175) - 1.2), (177, Y("LC", 177) + 1.4)], 0.35)}
+             "SA_kanri": ([(175, Y("L6", 175)), (176.3, Y("L6", 175) - 1.2), (177, Y("LC", 177) + 1.4)], 0.35),
+             # 뺀 방공호(2026-12-11) 옛 선: 둘레 집 배치가 안 밀리게 비워 둠 → 그 자리는 아래 SB_FILL 집 둘·텃밭·楠이 메움
+             "U3a": ([(112, Y("L17", 112) + 1.2), SBp(112.5, 144.0, 17.0)[:2], SB_OLD["SB:hall"][:2]], 0.8),
+             "U3b": ([SB_OLD["SB:hall"][:2], SBp(117.5, 151.0, 19.4)[:2], (119.5, Y("L22", 119.5) - 3.0), (120, Y("L22", 120) - 1.2)], 0.7),
+             "SB_kura": ([SB_OLD["SB:hall"][:2], SB_OLD["SB:kura"][:2]], 0.7),
+             "SB_cellar": ([R2((113.5, Y("L22", 113) + 5.0, 22.0))[:2], (117.0, Y("L22", 113) + 4.5), (113.5, Y("L22", 113) - 1.0), SBp(113.6, 151.0, 18.4)[:2], SB_OLD["SB:hall"][:2]], 0.45)}
 SURF = surface_paths()
 SURF_BB = [(min(p[0] for p in pts) - hw - 1, max(p[0] for p in pts) + hw + 1, min(p[1] for p in pts) - hw - 1, max(p[1] for p in pts) + hw + 1) for _, pts, hw in SURF]
 def _edge_samples(poly):
@@ -661,6 +675,19 @@ for x in XP:
     if x["kind"] == "stair": lay_along(x["id"], x["pts"], x["w"] / 2)
 for i in ("TAKE", "URA"): lay_along(i, LN[i]["pts"], LN[i]["w"] / 2)
 
+# 뺀 방공호 자리 메우기(2026-12-11, 그림 secret_space/fig1_sb.png): ① 2층 木造(현관 +22 쪽, 비탈에 매달림) ② 헐린 집터의 작은 平屋.
+# 텃밭·평상(x106.6~112.6 y143.4~146.8)은 빈 땅으로 남기고(SB_FILL_YARD → make_meshes 흙 판), 큰 楠(117.4, 149.6)은 world.py features.
+SB_FILL = [("①", [(106.6, 147.4), (112.8, 147.6), (112.8, 153.0), (106.6, 152.8)], 2),
+           ("②", [(119.6, 146.3), (124.3, 146.8), (124.1, 152.6), (119.4, 152.3)], 1)]
+SB_FILL_YARD = (106.6, 143.4, 112.6, 146.8)
+SB_KUSU = (117.4, 149.6)
+for _nm, _poly, _fl in SB_FILL:
+    _c = (sum(q[0] for q in _poly) / 4, sum(q[1] for q in _poly) / 4)
+    if any(sat(_poly, q["poly"]) for q in LOTS) or any(sat(_poly, b["poly"]) for b in BLD): continue
+    _fx = _c[0]
+    LOTS.append(dict(poly=[tuple(q) for q in _poly], c=_c, lane="L22", side=-1, z=22.0, floors=_fl, front=(_fx, Y("L22", _fx)), play=inside(_c),
+                     tag="hang22", w=round(math.dist(_poly[0], _poly[1]), 1), d=round(math.dist(_poly[1], _poly[2]), 1)))
+
 # ------------------------------------------------------------ 7. 그래프(이어짐 검사)
 G = {}
 def add_e(a, b, w, kind, name, eid):
@@ -674,7 +701,7 @@ def _reg(e):
     k, v = e
     if k == "SANDOY": SANDO_YS.add(v)
     elif k in LN and k != "SANDO": jx(k, v)
-for c in CN: _reg(c["a"]); _reg(c["b"])
+for c in CN: _reg(c["lay"][0] if c.get("lay") else c["a"]); _reg(c["lay"][1] if c.get("lay") else c["b"])
 for x in XP: _reg(x["a"]); _reg(x["b"])
 for s, e in EXT: _reg(e)
 jx("L26", SANDO_L26[0])
@@ -694,8 +721,12 @@ for i, l in LN.items():
     for x0, x1 in zip(xs, xs[1:]):
         add_e(node(i, x0), node(i, x1), plen([lane_pt(i, x0), lane_pt(i, x1)]) * 1.05, l["kind"], l["name"], i)
 for c in CN:
-    (A, pa), (B, pb) = ept(c["a"]), ept(c["b"])
-    path = [pa] + c["mid"] + [pb]
+    if c.get("lay"):         # 배치·그래프·샛길 찾기는 옛 선(lay), 실제 길 모양은 real_pts(world 가 샛길 뒤에 바꿔 끼움)
+        (A, pa), (B, pb) = ept(c["lay"][0]), ept(c["lay"][1]); path = [pa] + list(c["lay"][2]) + [pb]
+        c["real_pts"] = [ept(c["a"])[1]] + c["mid"] + [ept(c["b"])[1]]
+    else:
+        (A, pa), (B, pb) = ept(c["a"]), ept(c["b"])
+        path = [pa] + c["mid"] + [pb]
     c["len"] = plen(path); c["pa"], c["pb"] = pa, pb; c["pts"] = path
     if c["oneway"]: continue   # 한쪽 통행(잠긴 문)은 찾기 그래프에서 뺌 — 데이터에는 남음
     add_e(A, B, max(c["len"], 1.0), c["kind"], c["name"], c["id"])

@@ -263,6 +263,17 @@ def props_move(W, cor, dry):
         return np.asarray(X)
     moved = []
     solid = Solid(W)                                   # 담·집 속으로 밀어 넣지 않게(자르고 난 뒤 메시로)
+    # 샛길·숨은 길(informal, 지붕 위 자리 빼고)도 밀어 넣을 자리에서 뺌 — 2026-12-11 검수: L12 전봇대·開閉器가 ROJI00 입구 한가운데로 밀려 있었음
+    INF = [(np.asarray(P["pts"], float), P["w"] / 2 + 0.15) for P in W["paths"] if P["kind"] == "informal" and not P.get("host")]
+    def on_informal(F):
+        for Q, r in INF:
+            for a, b in zip(Q, Q[1:]):
+                d = b[:2] - a[:2]; L2 = float(d @ d) or 1e-9
+                t = np.clip(((F[:, :2] - a[:2]) @ d) / L2, 0, 1)
+                near = np.hypot(*(F[:, :2] - (a[:2] + t[:, None] * d)).T) < r
+                zq = a[2] + t * (b[2] - a[2])
+                if (near & (np.abs(F[:, 2] - zq) < 2.0)).any(): return True
+        return False
     for pl in pj["place"]:
         x, y, z = pl["xyz_m"]
         sz = sizes.get(pl["prop"]) or [0.5, 0.5, 1.0]
@@ -280,7 +291,7 @@ def props_move(W, cor, dry):
                 gs = [g(nx + dx, ny + dy) for dx in (-0.6, 0.0, 0.6) for dy in (-0.6, 0.0, 0.6)]
                 if max(gs) - min(gs) > 0.35: continue      # 벼랑·옹벽 끝은 안 됨(전봇대가 돌담 위에 떠 있었음, 사용자 2026-12-10 竹林)
                 F = foot(nx, ny, nz, sz, yaw)
-                if not (cor.hit(F) != None).any() and not solid.hit(F[F[:, 2] > nz + 0.25]): best = (nx, ny, nz, rad); break
+                if not (cor.hit(F) != None).any() and not solid.hit(F[F[:, 2] > nz + 0.25]) and not on_informal(F): best = (nx, ny, nz, rad); break
             if best: break
         rec = dict(prop=pl["prop"], scene=pl.get("scene"), path=pid, frm=[round(x, 2), round(y, 2)])
         if best is None:
