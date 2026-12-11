@@ -22,11 +22,11 @@ Poly Haven(CC0) 나무는 외국 종이고 한 그루 수백만 삼각형이라 
 - 활엽수: 공간 식민화(수관 껍데기 안 끌개 점 → 가지가 자람), 굵기는 파이프 모형. 침엽수: 원줄기 + 돌려나기 가지. 대숲·관목은 따로.
 - 잎 = 잔가지 카드(아틀라스 2×2, 직접 그린 잎 모양), 법선은 수관 바깥으로. 껍질 = FFT 잡음(이음매 없음) + 법선.
 - 정점 색: r 그늘, g 바람 세기, b 가지 위상, a 잎. 셰이더 `game10/trees/tree_*.gdshader`(바람·뒤비침·비 젖음 `rain_wet`).
-- 배치 `game10/trees/Trees10.gd`: scenery.json(zone=play)·features.json(big_tree/kaki)·`tools/trees/extra.json`. 24 m 칸마다 MultiMesh, 가까이 lod0(키×3, 22~60 m), 멀리 lod1. 밑동 원기둥 충돌 굵기 맞춤.
+- 배치 `game10/trees/Trees10.gd`: scenery.json(zone=play, 경계 35 m 안 배경 bg_near = lod2 만, make_scenery 가 덩어리에서 뺌 — TREES_REAL_NEAR=0 이면 끔)·features.json(big_tree/kaki)·`tools/trees/extra.json`. 24 m 칸마다 MultiMesh, 가까이 lod0(키×3, 22~60 m), 멀리 lod1. 밑동 원기둥 충돌 굵기 맞춤.
 - 견본 사진: `godot --path . res://game10/trees/TreeShow10.tscn -- --show-out=/tmp/ts [--only=kusu] [--lod=1] [--wet=1]`
 
 ## 부담(2026-12-11)
-- 큰 나무 lod0 5~9k, lod1 1.5~2.5k 삼각형. 작은 나무 1~5k / 0.4~1.3k. 관목 0.3~0.4k.
+- 큰 나무 lod0 5~9k, lod1 1.5~2.5k, lod2(경계 배경) 0.3~1k 삼각형. 작은 나무 1~5k / 0.4~1.3k. 관목 0.3~0.4k.
 - 범위 안 276그루 전부 lod0 이면 58만, 전부 lod1 이면 17.5만 삼각형. 실제는 가까운 몇십 그루만 lod0.
 - 텍스처: 종마다 잎 1024² + 껍질 512² 둘. Godot 가 3D 에 쓰임을 알아채면 VRAM 압축으로 다시 가져옴(맥 에디터에서 한 번).
 - **맥 검증 필요**: fps(BENCH_v10 의 --bench 전후 비교), 그림자 비용.
