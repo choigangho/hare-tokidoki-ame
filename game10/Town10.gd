@@ -70,6 +70,9 @@ func build() -> void:
 	_doors(); await _tick()
 	_interiors(); await _tick()
 	_props(); await _tick()
+	var rl := Rail10.new()            # 朝霧線 선로·건널목·기차(game10/rail, tools/rail/make_rail.py)
+	rl.name = "Rail"
+	add_child(rl)
 	var ov := "res://game10/Overrides.tscn"
 	if ResourceLoader.exists(ov): add_child((load(ov) as PackedScene).instantiate())
 	progress = 1.0
