@@ -1755,7 +1755,7 @@ def height_grid(D):
     return G
 
 
-def despike(G, dz=0.5, passes=2):
+def despike(G, dz=0.5, passes=3):
     """홀로 솟은 땅 정점(둘레 8칸보다 0.5 m 넘게 높음) → 둘레 가장 높은 값으로(검수 2026-12-11 ROJI00·URA: 길과 담 사이 좁은 틈에
     흰 뾰족이 法面). 집 바닥 칸(bmask)은 그대로. make_meshes 땅만(world 는 안 바뀜)."""
     n = 0
@@ -1767,6 +1767,12 @@ def despike(G, dz=0.5, passes=2):
                 mx = np.fmax(mx, _shift(H, dj, di, -np.inf))
         m = (H - mx > dz) & np.isfinite(mx) & ~G.bmask
         H[m] = mx[m]; n += int(m.sum())
+        # 한 칸 폭 능선(양옆 두 이웃이 모두 0.5 m 넘게 낮음): 지운 벽 자리에 남은 윗단 줄(URA 29.15 줄·ROJI00 14.36) → 양옆 높은 쪽으로
+        for (a1, b1) in (((0, 1), (0, -1)), ((1, 0), (-1, 0))):
+            A = _shift(H, a1[0], a1[1], np.nan); B = _shift(H, b1[0], b1[1], np.nan)
+            hi2 = np.fmax(A, B)
+            r = (H - A > dz) & (H - B > dz) & ~G.bmask & (G.kind < 3) & np.isfinite(hi2)
+            H[r] = hi2[r]; n += int(r.sum())
     G.despiked = n
     return n
 
