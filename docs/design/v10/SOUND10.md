@@ -27,6 +27,13 @@ var sob := Sound10.shared.play_voice("shiori_sob_shelter", 자리, 0.9)         
 Sound10.shared.set_bed("이름", 0.5, 3.0)                      # 바탕 볼륨을 3초에 걸쳐. -1 이면 다시 저절로
 ```
 
+## 구조(2026-12-11 정리)
+
+`Sound10`(파사드) 밑에 부품: `game10/sound/` 의 `SoundRooms10`(방 울림)·`SoundSteps10`(발소리)·`SoundRain10`(비)·`SoundBeds10`(바탕)·`SoundHands10`(손)·`SoundDoors10`(문)·`SoundWallRub10`(벽 쓸림)·`SoundBunker10`(형광등·손전등·물방울). 파일 찾기 `SoundLib10`, 표 읽기 `SoundTable10`.
+**숫자는 전부 `game10/sound/events.json`**(크기는 dB, 0 = 원본): 버스 이름·파일 찾는 곳·발소리·비 섞기·방 울림·손동작 시간표·문·형광등. 소리 크기를 바꾸려면 코드 말고 표만.
+새 소리 이름 하나만 더할 땐 `events.events.<이름>` 에 `db`·`pitch_jitter`·`bus`·`max_distance`(없으면 0 dB, ±3 %, SFX), 부르기는 `Sound10.shared.play_event("이름", 자리)`. 옛 `play_fx(이름, 선형볼륨, 자리)` 는 그대로 됨.
+**검사**: `python3 tools/sound/check_events.py`(표 모양·dB 범위·이름 오타 검사, CI 에서도 돎) — 표가 부르는 이름 중 파일이 없는 것·이 문서에 안 나온 것을 점검표로 보여 줌(`--report 파일.md`, `--strict` 면 빠진 파일도 실패).
+
 ## 필요한 소리 이름(✓ = 파일 있음)
 
 | 이름 | 언제 | 상태 |

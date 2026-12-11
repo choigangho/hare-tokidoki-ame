@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 소리 표 검사
+        run: python3 tools/sound/check_events.py
+
       - name: Godot 캐시
         id: gcache
         uses: actions/cache@v4
