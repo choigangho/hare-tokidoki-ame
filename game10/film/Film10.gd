@@ -109,10 +109,7 @@ func _take_over() -> void:
 				break
 		director.rain = 0.0; director.rain_from = 0.0; director.rain_to = 0.0; director.rain_t = 1.0
 		director.ground_wet = 0.0; director.puddle = 0.0
-	# 본 게임 화면 글씨·메뉴 숨김(필름 색 층 −1 은 둠)
-	for n in main.find_children("*", "CanvasLayer", true, false):
-		var cl := n as CanvasLayer
-		if cl.layer >= 0: cl.visible = false
+	_hide_ui()
 	for n in get_tree().get_nodes_in_group("figures"):
 		(n as Node3D).visible = false
 		n.process_mode = Node.PROCESS_MODE_DISABLED
@@ -893,6 +890,24 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 # ------------------------------------------------------------------ 매 프레임
+## 본 게임 화면 글씨·메뉴·조준점 숨김(필름 색 층 −1 과 이 단편 덮개는 둠). 늦게 생기는 UI 도 있어 0.5초마다
+var _hide_t := 0.0
+func _hide_ui() -> void:
+	if main == null: return
+	for n in main.find_children("*", "CanvasLayer", true, false):
+		var cl := n as CanvasLayer
+		if cl.layer >= 0 and cl.visible:
+			cl.visible = false
+			if OS.get_cmdline_user_args().has("--dump-ui"): print("[film] 숨김 ", cl.get_path())
+	for n in get_tree().root.get_children():      # 옛 v9z 자동 로드(UI·Album: 가운데 점 등)
+		if n is CanvasLayer and (n as CanvasLayer).visible:
+			(n as CanvasLayer).visible = false
+	for n in main.get_children():
+		if n is Control and (n as Control).visible:
+			(n as Control).visible = false
+			if OS.get_cmdline_user_args().has("--dump-ui"): print("[film] 숨김 ", n.get_path())
+
+
 func _process(dt: float) -> void:
 	clock += dt
 	if sound and film_room != "": sound.room_cur = film_room
@@ -906,7 +921,11 @@ func _process(dt: float) -> void:
 		shiori.set_sob(clampf(v * 1.2, 0.0, 1.0))
 	elif shiori:
 		shiori.set_sob(0.0)
-	torch.shake = tremor
+	if torch: torch.shake = tremor
+	_hide_t -= dt
+	if _hide_t <= 0.0:
+		_hide_t = 0.5
+		_hide_ui()
 	if fp and player:
 		fp.floor_y = player.global_position.y
 		fp.walk(Vector2(player.velocity.x, player.velocity.z).length())
