@@ -85,7 +85,14 @@ func _env() -> void:
 				if rm is Node3D: (rm as Node3D).visible = false
 		for g in ["rain_amount", "rain_wet", "rain_puddle"]: RenderingServer.global_shader_parameter_set(g, 0.0)
 	if env_set.is_empty(): return
-	var we := get_tree().root.find_children("*", "WorldEnvironment", true, false)
+	if env_set.has("vig"):           # --env=vig:0 → 필름 비네트·그레인·번짐 끔(검수 사진이 가장자리부터 어두웠음, 2026-12-11)
+		for cr in get_tree().root.find_children("*", "CanvasItem", true, false):
+			var mt := (cr as CanvasItem).material
+			if mt is ShaderMaterial and (mt as ShaderMaterial).shader != null and (mt as ShaderMaterial).shader.resource_path.ends_with("post.gdshader"):
+				(mt as ShaderMaterial).set_shader_parameter("vignette", env_set["vig"])
+				(mt as ShaderMaterial).set_shader_parameter("grain", 0.0)
+				(mt as ShaderMaterial).set_shader_parameter("fringe", 0.0)
+	var we :=get_tree().root.find_children("*", "WorldEnvironment", true, false)
 	if we.is_empty(): return
 	var e := (we[0] as WorldEnvironment).environment
 	if env_set.has("exp"): e.tonemap_exposure = env_set["exp"]
