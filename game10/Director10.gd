@@ -855,7 +855,9 @@ func _update_step(dt: float) -> bool:
 			var k := U.str_(step, "kind")
 			var s := U.num(step, "sec", 2.0)
 			if k == "shutter": flash_a = 0.55
-			elif k == "train": train_t = s
+			elif k == "train":
+				train_t = s
+				get_tree().call_group("rail10", "story_pass", s)     # 진짜 기차가 머리 위로(game10/rail)
 			elif k == "fireworks":
 				fire_t = s; next_burst = 0.0
 			if Sound10.shared: Sound10.shared.play_fx(k)
@@ -1027,7 +1029,9 @@ func _update_warp(dt: float) -> void:
 		if _mode(LEAD_ID) == Mode.LEAD:
 			shiori_s = maxf(shiori_s, route_s[j] + 2.6)
 		if warp_mute.has(j): mute = true
-		if warp_fx.get(j, "") == "train": train_t = 3.0
+		if warp_fx.get(j, "") == "train":
+			train_t = 3.0
+			get_tree().call_group("rail10", "story_pass", 3.0)
 		warp_phase = 2; warp_t = 0.0; warp_line_i = 0; sub_left = 0.0
 		return
 	if warp_phase == 2:

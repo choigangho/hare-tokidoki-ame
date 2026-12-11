@@ -202,6 +202,8 @@ def main():
     if a.gen:
         os.makedirs(IMP, exist_ok=True); gen(IMP)      # 언리얼과 같은 자리에 만들고 복사
     meshes(src)
+    if a.gen or not os.path.exists(os.path.join(DATA, "rail", "rail.json")):   # 朝霧線 선로·기차·건널목(tools/rail)
+        run([sys.executable, "tools/rail/make_rail.py", WJ, os.path.join(DATA, "rail")])
     tables()
     doors()
     extras()
@@ -214,6 +216,8 @@ def main():
     src_t = [os.path.join(ROOT, "tools/trees", f) for f in ("make_trees.py", "tex.py", "extra.json")]
     if a.gen or not os.path.exists(tj) or max(os.path.getmtime(f) for f in src_t if os.path.exists(f)) > os.path.getmtime(tj):
         run([sys.executable, "tools/trees/make_trees.py", os.path.join(DATA, "trees")])
+    # 숨은 지하 비밀 공간(tools/secret): 땅 높이만 읽고 data/secret/ 에 따로
+    run([sys.executable, "tools/secret/make_secret.py"])
     say("끝 → %s" % os.path.relpath(DATA, ROOT))
 
 

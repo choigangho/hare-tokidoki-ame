@@ -67,7 +67,7 @@ UI_SET_LESSMOTION_NOTE,"카메라 반동, 레버 흔들림,
 メニューの動きを止めます。","Turns off camera kick, lever shake
 and menu motion."
 UI_SET_LESSFLASH,번쩍임 줄이기,点滅を減らす,Reduce flashing
-UI_SET_LESSFLASH_NOTE,"불꽃놀이와 전철 불빛을
+UI_SET_LESSFLASH_NOTE,"불꽃놀이와 기차 불빛을
 부드럽게 합니다.","花火と電車の光を
 やわらげます。","Softens fireworks
 and train lights."
