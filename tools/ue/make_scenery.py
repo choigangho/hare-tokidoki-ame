@@ -942,15 +942,43 @@ for f in D["fills"]:
 sys.path.insert(0, os.path.join(ROOT, "tools/finish"))
 import clear_paths as _cp
 _COR = _cp.Corridor(json.load(open(WJ, encoding="utf-8")))
-def _tree_hits(kind, x, y, z, h, seed):
-    tm = Mesh(); tree(tm, kind, x, y, z, h, seed, lod=1)
-    pts = []
-    for vs, is_ in tm.parts.values():
-        V = np.asarray(vs, float); I = np.asarray(is_, int).reshape(-1, 3)
-        if len(V): pts.append(_cp.tri_points(V, I)[0])       # 꼭짓점·변 가운데·큰 면은 15 cm 격자(clear_paths 와 같은 판정)
-    if not pts: return False
-    C = np.vstack(pts)
-    return bool((_COR.hit(C) != None).any())
+sys.path.insert(0, os.path.join(ROOT, "tools/trees"))
+import make_trees as _MT                      # 진짜 나무(Trees10) 수관 크기 — 종 후보 중 가장 넓고 낮은 것으로 검사
+
+
+def _crown_of(kind):
+    """마을 나무 종류 → (수관 반지름/키, 수관 밑/키, 줄기 반지름/키) 중 가장 나쁜 값."""
+    R, base, tr = 0.0, 1.0, 0.0
+    for c in _MT.KIND_MAP.get(kind, ["shrub"]):
+        sp = _MT.SPECIES[c.split(":")[0]]
+        if sp.get("bamboo"): r_, b_ = 0.18 + 1.6 / 10, 0.45
+        elif sp.get("shrub"): r_, b_ = 0.62, 0.0
+        else: r_, b_ = sp["R"], sp["base"]
+        R = max(R, r_); base = min(base, b_); tr = max(tr, sp.get("r0", 0.05) / np.mean(sp["H"]))
+    return R, base, tr
+
+
+def _tree_pts(kind, x, y, z, h):
+    """줄기 원기둥 + 수관 아래쪽(늘어진 잎 0.5 m 포함) 점들 — 설계 좌표."""
+    R, base, tr = _crown_of(kind)
+    R = R * h * 1.1; yb = max(0.3, base * h - 0.5)
+    cr = _MT.Crown(dict(R=R / h, base=yb / h, crown="dome" if kind != "sakura" else "spread"), h, np.random.default_rng(0)); cr.harm = []
+    P = []
+    rt = max(0.06, tr * h) * 1.6
+    for zz in np.arange(0.1, yb + 0.01, 0.3):
+        for a in np.linspace(0, 2 * math.pi, 8, endpoint=False): P.append((x + math.cos(a) * rt, y + math.sin(a) * rt, z + zz))
+    for u in np.linspace(0, 0.5, 7):
+        rr = float(cr.env(u)) * R
+        for f in (0.35, 0.7, 1.0):
+            for a in np.linspace(0, 2 * math.pi, 20, endpoint=False):
+                P.append((x + math.cos(a) * rr * f, y + math.sin(a) * rr * f, z + yb + u * (h - yb)))
+    return np.array(P)
+
+
+def _tree_hits(kind, x, y, z, h, seed=0):
+    return bool((_COR.hit(_tree_pts(kind, x, y, z, h)) != None).any())
+
+
 TREE_MOVES = []
 for t in list(TREES):
     if t["zone"] != "play" or t["tag"] == "御神木": continue
@@ -972,6 +1000,15 @@ for t in list(TREES):
     TREE_MOVES.append((t["id"], "%.1f m" % math.hypot(best[0] - t["x"], best[1] - t["y"])))
     t.update(x=round(best[0], 2), y=round(best[1], 2), z=round(best[2], 2))
 print("[scenery] 길 통로에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
+# 이유물 큰 나무(features: 길이 돌아가는 까닭, 옮기면 안 됨) — 수관이 길 눈높이로 내려오면 키를 키워 수관 밑을 올림(枝打ち한 듯), 1.45 배까지
+FEATURE_TREES = []
+for f in D.get("features", []):
+    if f["type"] not in ("big_tree", "kaki"): continue
+    k = "old_kusu" if "kusu" in f["id"].lower() else f["type"]
+    x, y, z = f["at"]; h0 = float(f.get("h", 11.0 if f["type"] == "big_tree" else 5.5)); h = h0
+    while h < h0 * 1.45 and _tree_hits(k, x, y, z, h): h += h0 * 0.05
+    FEATURE_TREES.append(dict(id=f["id"], h_cm=round(h * 100), lifted=round(h / h0, 2)))
+print("[scenery] 이유물 나무 키", [(t["id"], t["lifted"]) for t in FEATURE_TREES if t["lifted"] > 1])
 
 # 범위 경계에서 REAL_NEAR m 안 배경 나무는 tools/trees 진짜 나무(Trees10, 가벼운 lod2)로 — 덩어리 옆에서 티 나지 않게. 0 이면 끔.
 REAL_NEAR = float(os.environ.get("TREES_REAL_NEAR", "35"))
@@ -997,6 +1034,7 @@ json.dump(dict(
     _="make_scenery.py 결과. 좌표 UE cm(X = x*100, Y = -y*100, Z = z*100). zone=play 는 Trees10 진짜 나무(lod0/1), bg_near(경계 35 m 안 배경)는 Trees10 lod2, bg 는 SM_BgTrees 덩어리.",
     trees=[dict(id=t["id"], kind=t["kind"], at_cm=[round(t["x"] * 100, 1), round(-t["y"] * 100, 1), round(t["z"] * 100, 1)], h_cm=round(t["h"] * 100),
                 r_cm=round(t["h"] * TREE_KINDS[t["kind"]][2] * 100), zone=t["zone"], tag=t["tag"]) for t in TREES],
+    feature_trees=FEATURE_TREES,
     landmarks=[dict(l, at_cm=[round(l["at"][0] * 100, 1), round(-l["at"][1] * 100, 1), round(l["at"][2] * 100, 1)]) for l in LANDMARKS],
     shrine=dict(terraces=[dict(name=t[0], rect=t[1:5], z=t[5]) for t in shrine.TERR], buildings=[dict(kind=b[0], c=b[1:3], size=b[3:5], z=b[5]) for b in shrine.BLD]),
 ), open(os.path.join(OUT, "scenery.json"), "w"), ensure_ascii=False, indent=0)
