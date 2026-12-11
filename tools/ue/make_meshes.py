@@ -375,8 +375,8 @@ SHOPS = {"T7", "T8", "T10", "H_PHOTO"}                # 1층(길 닿는 면)이 
 APARTS = {"T2", "T3", "T4", "T8", "H_HEIGHTS"}     # T8 = 1층 가게 + 2층 셋집, H_HEIGHTS = 옛 창고 지붕 사다리 자리 ハイツ(1F +17 앞, 2F 옆 階段路地 쪽)
 APART_DOORS = []
 # 세대 문 자리 표(실내 스레드 2026-12-10, 직사각형 바닥 기준): 이 건물들은 자동 줄 대신 표대로, 가장 가까운 벽 면에 붙임
-APART_DOOR_TABLE = {"T3": [(191.4, 140.46, 17.0), (194.55, 140.46, 17.0), (190.0, 142.8, 19.9), (190.0, 145.99, 19.9)],
-                    "T4": [(157.6, 165.87, 22.0), (158.47, 173.52, 26.0)],
+APART_DOOR_TABLE = {"T3": [],                                     # 2026-12-11 실내 스레드: T3 中廊下·T4 階段室 → 세대 문은 전부 안쪽(겉은 관통 길 문만)
+                    "T4": [],
                     "T8": [(216.75, 91.37, 1.8), (216.75, 97.95, 4.63)],
                     "H_HEIGHTS": [(214.06, 134.05, 17.0), (216.14, 135.05, 17.0), (217.7, 145.25, 19.8)]}   # 1F 앞 두 집 + 2F 共用 현관(옆 階段路地 층계참)    # T8 셋방 전용 문(1F 남쪽)·2F 뒷문(横丁), 2026-12-10 계단실 분리                                     # 세대 문 자리(실내 스레드가 세대 칸막이를 맞춤) → apart_doors.json
 CUR_BLD = [None]
@@ -441,6 +441,7 @@ def special(m, b):
                 if np.linalg.norm(fp - e[:2]) < 1.3: doors.append((k, u * L, float(e[2]), Q["w"])); break
     if hollow:                                             # 실내 건물: 길이 겉벽을 지나는 자리마다 문(층 높이에 맞춤)
         doors = [(d["k"], d["u"], IG.snap_door_z(b, d["z"], LV), d["w"]) for d in IG.crossings(b, P, D, LV[0], zr)]
+        for k_, u0_, u1_, za_, zb_ in IG.portals(b, P): OPN.setdefault(k_, []).append((u0_, u1_, za_, zb_, "door"))   # 표 portals(역 1F 선로 구멍 등): 벽 구멍, 띠·창 안 붙임
     doorz = {}
     for k, u, z, w in doors:
         if any(k == k2 and abs(u - u2) < 1.2 and abs(z - z2) < 1.0 for k2, u2, z2, _ in doorz.get("l", [])): continue
