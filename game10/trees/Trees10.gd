@@ -2,6 +2,7 @@ class_name Trees10
 extends Node3D
 ## 마을 나무(tools/trees/make_trees.py → game10/data/trees/): 범위 안 나무 자리(scenery.json zone=play)·이유물 큰 나무(features.json)·
 ## 따로 둔 나무(trees.json extra)를 종·변형별 MultiMesh 로 세움. 가까이 lod0, 멀리 lod1(삼각형 약 1/3).
+## 경계 가까운 배경 나무(zone bg_near)는 lod2(줄기·큰 가지 + 성긴 큰 카드) 하나, 그림자·충돌 없음.
 ## 공간을 CELL m 칸으로 나눠 칸마다 MultiMesh(보이는 거리 판정이 칸 단위라서). 밑동마다 원기둥 충돌.
 
 const DIR := U.DATA + "trees/"
@@ -71,19 +72,22 @@ func build() -> Dictionary:
 	if not man is Dictionary: report["trees"] = "없음"; return report
 	for sp: String in man["species"]:
 		_load_species(sp, String(man["species"][sp]["file"]))
-	var list: Array = []             # [id, kind, tag, 자리 Vector3, 키]
+	var list: Array = []             # [id, kind, tag, 자리 Vector3, 키, 배경(lod2 만)]
 	var sc = U.json(U.DATA + "scenery.json")
 	if sc is Dictionary:
 		for t: Dictionary in sc.get("trees", []):
-			if String(t.get("zone", "")) != "play": continue
-			list.append([String(t["id"]), String(t["kind"]), String(t.get("tag", "")), U.p(t["at_cm"]), float(t.get("h_cm", 600)) / 100.0])
+			var zone := String(t.get("zone", ""))
+			if zone != "play" and zone != "bg_near": continue     # bg_near = 경계 가까운 배경(make_scenery 가 덩어리에서 뺌)
+			list.append([String(t["id"]), String(t["kind"]), String(t.get("tag", "")), U.p(t["at_cm"]), float(t.get("h_cm", 600)) / 100.0, zone == "bg_near"])
 	var f = U.json(U.DATA + "features.json")
 	if f is Array:
 		for e: Dictionary in f:
 			var ty := String(e.get("type", ""))
 			if ty in ["big_tree", "kaki"]:
 				var hh := float(e.get("h_cm", 1400 if ty == "big_tree" else 550)) / 100.0
-				list.append([String(e.get("id", ty)), ty, "feature", U.p(e["at_cm"]), hh])
+				var fid := String(e.get("id", ty))
+				var fk := "old_kusu" if fid.to_lower().contains("kusu") else ty      # 이름에 kusu = 묵은 큰 녹나무(판뿌리)
+				list.append([fid, fk, "feature", U.p(e["at_cm"]), hh, false])
 	var space := get_world_3d().direct_space_state
 	for e: Dictionary in man.get("extra", []):
 		if not bool(e.get("on", true)): continue
@@ -92,7 +96,7 @@ func build() -> Dictionary:
 			var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 120, at.z), Vector3(at.x, -30, at.z))
 			var hit := space.intersect_ray(q)
 			at.y = float(hit["position"].y) if not hit.is_empty() else 0.0
-		list.append([String(e["id"]), String(e["kind"]), String(e.get("tag", "extra")), at, float(e["h"])])
+		list.append([String(e["id"]), String(e["kind"]), String(e.get("tag", "extra")), at, float(e["h"]), false])
 	var buckets := {}                # "종/v/lod/칸x/칸z" → [Transform3D]
 	var body := StaticBody3D.new(); body.name = "TreeTrunks"; add_child(body)
 	var count := {}
@@ -111,6 +115,12 @@ func build() -> Dictionary:
 		at.y -= 0.12
 		var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s * wide, s, s * wide)), at)
 		var cx := floori(at.x / CELL); var cz := floori(at.z / CELL)
+		if t[5]:                     # 배경: lod2 하나, 충돌 없음
+			var kb := "%s/%d/2/%d/%d" % [sp, vi, cx, cz]
+			if not buckets.has(kb): buckets[kb] = []
+			buckets[kb].append(xf)
+			count["bg_near"] = int(count.get("bg_near", 0)) + 1
+			continue
 		for lod in 2:
 			var key := "%s/%d/%d/%d/%d" % [sp, vi, lod, cx, cz]
 			if not buckets.has(key): buckets[key] = []
@@ -139,10 +149,11 @@ func build() -> Dictionary:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Tree_" + key.replace("/", "_")
 		mmi.multimesh = mm
-		var shadow := bool(man["species"][sp].get("shadow", true))
+		var shadow := bool(man["species"][sp].get("shadow", true)) and lod < 2
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var near := clampf(H * 3.0, 22.0, 60.0) + CELL * 0.5      # 칸 가운데 기준이라 칸 반만큼 더
-		if lod == 0:
+		if lod == 2: pass                 # 배경은 늘 같은 모양
+		elif lod == 0:
 			mmi.visibility_range_end = near
 			mmi.visibility_range_end_margin = 4.0
 		else:

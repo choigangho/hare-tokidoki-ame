@@ -973,11 +973,15 @@ for t in list(TREES):
     t.update(x=round(best[0], 2), y=round(best[1], 2), z=round(best[2], 2))
 print("[scenery] 길 통로에 걸린 나무", len(TREE_MOVES), TREE_MOVES[:12])
 
+# 범위 경계에서 REAL_NEAR m 안 배경 나무는 tools/trees 진짜 나무(Trees10, 가벼운 lod2)로 — 덩어리 옆에서 티 나지 않게. 0 이면 끔.
+REAL_NEAR = float(os.environ.get("TREES_REAL_NEAR", "35"))
 bgt, pvt = Mesh(), Mesh()
 for t in TREES:
     seed = zlib.crc32(t["id"].encode())
     lm_ = None
     if t["tag"] == "chinju": lm_ = {"sugi": "T_sugi_old", "kusu": "T_chinju", "hinoki": "T_sugi_old"}.get(t["kind"])
+    if t["zone"] == "bg" and REAL_NEAR and bdist(np.array([t["x"]]), np.array([t["y"]]))[0] <= REAL_NEAR:
+        t["zone"] = "bg_near"; continue      # 경계 가까운 배경 나무 = Godot Trees10 가 진짜 나무(lod2)로, 덩어리는 안 그림
     if t["zone"] == "bg":
         far_ = bdist(np.array([t["x"]]), np.array([t["y"]]))[0] > 22 and t["tag"] != "chinju"
         tree(bgt, t["kind"], t["x"], t["y"], t["z"], t["h"], seed, lod=0 if far_ else 1, leafmat=lm_)
@@ -990,7 +994,7 @@ import collections
 cnt = collections.Counter((t["zone"], t["kind"]) for t in TREES)
 print("trees", len(TREES), dict(cnt))
 json.dump(dict(
-    _="make_scenery.py 결과. 좌표 UE cm(X = x*100, Y = -y*100, Z = z*100). zone=play 나무는 맥에서 카드 나무·Fab 로, bg 는 SM_BgTrees 덩어리로.",
+    _="make_scenery.py 결과. 좌표 UE cm(X = x*100, Y = -y*100, Z = z*100). zone=play 는 Trees10 진짜 나무(lod0/1), bg_near(경계 35 m 안 배경)는 Trees10 lod2, bg 는 SM_BgTrees 덩어리.",
     trees=[dict(id=t["id"], kind=t["kind"], at_cm=[round(t["x"] * 100, 1), round(-t["y"] * 100, 1), round(t["z"] * 100, 1)], h_cm=round(t["h"] * 100),
                 r_cm=round(t["h"] * TREE_KINDS[t["kind"]][2] * 100), zone=t["zone"], tag=t["tag"]) for t in TREES],
     landmarks=[dict(l, at_cm=[round(l["at"][0] * 100, 1), round(-l["at"][1] * 100, 1), round(l["at"][2] * 100, 1)]) for l in LANDMARKS],
