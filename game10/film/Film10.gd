@@ -47,6 +47,7 @@ var box: Node3D
 var spot_mark: MeshInstance3D
 var rattle: AudioStreamPlayer
 var press_scene: AudioStreamPlayer
+var fp: SekineFP10               # 1인칭 몸(코트·손·손전등). 손전등을 처음 쥘 때부터 본편 손 대신 보임
 var set_: FilmSet10                # 임시 방공호 세트(방공호 건물이 정해질 때까지)
 const SET_AT := Vector3(111.0, -300.0, -150.0)
 var line_i := 0                # 핵심 대사 후보 번호(Tab 으로 바꿈, 기본 0)
@@ -340,7 +341,7 @@ func _shot(nm: String) -> void:
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	get_viewport().get_texture().get_image().save_png(shots_dir.path_join(nm + ".png"))
-	print("[film] 사진 ", nm, " t=", snappedf(clock, 0.1), " 몸=", player.global_position, " 세트=", set_.global_position if set_ else Vector3.ZERO, " 바닥=", player.is_on_floor())
+	print("[film] 사진 ", nm, " t=", snappedf(clock, 0.1), " 몸=", player.global_position, " 세트=", set_.global_position if set_ else Vector3.ZERO, " 바닥=", player.is_on_floor(), " 시오리까지=", snappedf(U.dist2d(player.global_position, shiori.global_position), 0.01), " fov=", player.cam.fov, " 눈=", player.cam.global_position.y - player.global_position.y)
 
 
 ## 시선: 점을 보게(영상판만)
@@ -394,8 +395,33 @@ func _act(a: String) -> void:
 	if player and player.hands: player.hands.play_action(a)
 
 
+## 1인칭 몸 손 자세: torch / rummage / down
+func _fp(pose: String) -> void:
+	if not bool(cfg.get("fp_body", true)) or not ResourceLoader.exists(SekineFP10.BODY): return
+	if fp == null:
+		fp = SekineFP10.new()
+		add_child(fp)
+		fp.floor_y = player.global_position.y
+		fp.setup(player.cam)
+		fp.switch_on(false)                 # 빛은 FilmTorch10 것을 씀
+	if player.hands: player.hands.visible = false
+	match pose:
+		"torch": fp.hold_torch()
+		"rummage": fp.rummage()
+		_: fp.hands_down()
+
+
 ## 손전등을 오른손에(손 자세 lantern 의 랜턴은 숨기고 손전등을 손목에)
 func _torch_to_hand() -> void:
+	_fp("torch")
+	if fp:
+		torch.reparent(fp.torch, false)
+		torch.position = Vector3.ZERO
+		torch.body.visible = false
+		torch.base_rot = Vector3.ZERO
+		torch.aim = Vector3.ZERO
+		torch.visible = true
+		return
 	var h := player.hands
 	h.set_pose("lantern")
 	if h.lamp:
@@ -547,6 +573,9 @@ func _part_door() -> void:
 
 ## 세트 안으로: 해·하늘빛을 끄고 깜깜하게
 func _enter_set() -> void:
+	var vp := get_viewport()             # 보일러실 안은 좁아서 가벼움: 시오리 눈이 뭉개지지 않게 화질을 올림
+	vp.scaling_3d_scale = float(cfg.get("set_scale_3d", 1.0))
+	vp.msaa_3d = Viewport.MSAA_4X
 	player.place((mk["start"] as Vector3) + Vector3.UP * 0.05)      # 세트 바닥 = 표식 높이(막 생긴 몸은 광선에 아직 안 잡힐 수 있음)
 	var ins: Array = mk.get("inside", [])
 	if ins.size() > 1:
@@ -618,10 +647,12 @@ func _part_dark() -> void:
 	torch.visible = false
 	torch.reparent(self, false)
 	_hands("none")
+	if fp: _fp("down")
 	if sound: sound.set_bed(_press(), 1.0, float(cfg.get("pressure_in_sec", 8.0)))
 	# 2-5 쪼그려 아래 칸 물자 뒤지기 → 일어나 옆으로 옮겨 또 쪼그림
 	var low := face + Vector3.DOWN * 0.6
 	await _crouch_rummage(low, float(cfg.get("rummage_a", 4.5)))
+	if fp: _fp("down")
 	eye_film = EYE_STAND_F
 	_fx("stand_up", 0.8, player.global_position)
 	await _wait(0.7)
@@ -634,6 +665,7 @@ func _part_dark() -> void:
 
 ## 쪼그려 앉아 sec 초 동안 뒤적임(상자 끌림·종이 상자 열림)
 func _crouch_rummage(at: Vector3, sec: float) -> void:
+	_fp("rummage")
 	eye_film = float(cfg.get("crouch_eye", 0.92))
 	_fx("stand_up", 0.8, player.global_position)
 	look_at_point(at, 3.0)
@@ -703,6 +735,7 @@ func _part_sob() -> void:
 		_rummage_once(low, k)
 		var w := minf(1.3, pre - tp)
 		await _wait(w); tp += w; k += 1
+	_fp("rummage")
 	shiori.visible = true
 	# 2-6 흐느낌 시작(15초, 한 번, 가공 없음). 2초간은 모르고 계속 뒤적임
 	_voice("sob", shiori.global_position + Vector3.UP * 0.6)
@@ -741,6 +774,7 @@ func _part_sob() -> void:
 		if not dropped and t >= drop_at:
 			# 쥐고 있던 물자가 손에서 떨어짐(고독하게 한 번)
 			dropped = true
+			if fp: _fp("down")
 			_drop_item()
 		if t >= rise_at and t - _dt() < rise_at: _fx("stand_up", 0.7, player.global_position)
 		if t >= rise_at and t < rise_at + rise_sec + 0.1:
@@ -782,6 +816,7 @@ func _part_sob() -> void:
 	# 2-9 「なんで無視したの。」와 동시에 고개를 확 듦. 떨림 뚝.
 	_voice("line", her)
 	await _wait(float(cfg.get("line_onset", 0.15)))
+	shiori.talk_for(_voice_len("line"))
 	overlay.say(String(cfg.get("sub", {}).get("line", "왜 무시했어?")), _voice_len("line") + 0.3)
 	tremor = 0.0
 	var rs := float(cfg.get("raise_sec", 0.9))
@@ -869,9 +904,13 @@ func _process(dt: float) -> void:
 		var i := int(sob_t * 20.0)
 		var v := float(sob_env[i]) if i < sob_env.size() else 0.0
 		shiori.set_sob(clampf(v * 1.2, 0.0, 1.0))
-	elif shiori and shiori.crouch:
+	elif shiori:
 		shiori.set_sob(0.0)
 	torch.shake = tremor
+	if fp and player:
+		fp.floor_y = player.global_position.y
+		fp.walk(Vector2(player.velocity.x, player.velocity.z).length())
+		fp.sway = Vector3(_tn.get_noise_2d(_tt * 17.0, 120.0), _tn.get_noise_2d(_tt * 19.0, 160.0), 0.0) * 0.004 * tremor
 	if torch.aim is Vector3 and player:          # 손에 든 손전등은 보는 것을 비춤(조금 아래 = 가슴께, 얼굴은 반쯤 어둡게)
 		torch.aim = player.cam.global_position + player.eye_dir() * _aim_dist() + Vector3.DOWN * float(cfg.get("torch_aim_low", 0.25))
 	rattle.volume_db = linear_to_db(maxf(0.0001, tremor * 0.5))

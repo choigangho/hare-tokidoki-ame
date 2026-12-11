@@ -185,7 +185,7 @@
     "torch": 9.0,
     "walk": 10.0,
     "cut": 14.6,
-    "stop_dist": 1.6
+    "stop_dist": 2.5
   },
   "silence_sec": 2.0,
   "after_sekine_name": 0.9,

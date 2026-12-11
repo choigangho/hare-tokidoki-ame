@@ -12,9 +12,22 @@ var skel: Skeleton3D
 var crouch: FilmCrouch10
 var anim: AnimationPlayer
 var wet := false
+var curl: ShioriCurl10         # 맥에서 다듬은 웅크림·고개 들기(사용자 확정판). 있으면 이걸 씀
+var _eye: Node3D
+var _up := false
+var _quiet := 9.0
+var _sobbing := false
+var _talk := 0.0
 
 
 func _ready() -> void:
+	if ResourceLoader.exists(ShioriCurl10.BODY) and ResourceLoader.exists(ShioriCurl10.LIB):
+		curl = ShioriCurl10.new()
+		add_child(curl)
+		curl.rotation_degrees.y = 180.0         # 앞(+Z) → 이 노드의 앞(-Z)
+		model = curl.model
+		_eye = Node3D.new(); _eye.top_level = true; add_child(_eye)
+		return
 	if ResourceLoader.exists(VRM):
 		model = (load(VRM) as PackedScene).instantiate() as Node3D
 		add_child(model)
@@ -59,6 +72,12 @@ func set_wet(b: bool) -> void:
 
 
 func set_raise(a: float, look_at: Vector3) -> void:
+	if curl:
+		_eye.global_position = look_at
+		if a > 0.0 and not _up:
+			_up = true
+			curl.raise(_eye)                    # 0.3초에 훅(속도는 동작이 정함)
+		return
 	if crouch:
 		crouch.raise = a
 		crouch.look_at = look_at
@@ -66,4 +85,25 @@ func set_raise(a: float, look_at: Vector3) -> void:
 
 
 func set_sob(a: float) -> void:
+	if curl:
+		if a > 0.02: _quiet = 0.0
+		return
 	if crouch: crouch.sob = a
+
+
+## 대사 sec 초 동안 입을 움직임
+func talk_for(sec: float) -> void:
+	_talk = sec
+
+
+func _process(dt: float) -> void:
+	if curl == null: return
+	_quiet += dt
+	var want := _quiet < 1.6 and not _up
+	if want != _sobbing:
+		_sobbing = want
+		if want: curl.sob()
+		elif not _up: curl.still()
+	if _talk > 0.0:
+		_talk -= dt
+		curl.talk(maxf(0.0, sin(_talk * 26.0)) * 0.4 if _talk > 0.0 else 0.0)
