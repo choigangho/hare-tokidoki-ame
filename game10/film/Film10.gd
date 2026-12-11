@@ -520,6 +520,9 @@ func _part_walk() -> void:
 func _part_door() -> void:
 	var door: Vector3 = mk.get("door", Vector3.ZERO)
 	var out: Vector3 = mk.get("door_out", door)
+	var dn := _door_node(door)
+	var fd: Node3D = null
+	if dn == null: fd = _make_door(door, out)          # 마을 쪽에 문이 없으면 단편용 철문+벽을 세움(문 없이 소리만 나지 않게)
 	if from == "bunker":
 		player.place(_ground(out + (out - door).normalized() * 1.5))
 		var dd := U.flat(door - player.global_position)
@@ -540,12 +543,9 @@ func _part_door() -> void:
 	await _wait(2.0)
 	_act("key_turn")
 	await _wait(1.8)
-	var dn := _door_node(door)
-	var fd: Node3D = null
-	if dn == null: fd = _make_door(door, out)          # 마을 쪽에 문이 없으면 단편용 철문을 세움(문 없이 소리만 나지 않게)
 	_fx("bunker_door_creak", 0.9, door + Vector3.UP)
 	if dn: dn.set_open(true)
-	if fd: create_tween().tween_property(fd, "rotation:y", fd.rotation.y + deg_to_rad(-95.0), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if fd: create_tween().tween_property(fd, "rotation:y", fd.rotation.y + float(fd.get_meta("open_rot", -1.66)), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await _wait(1.6)
 	var ins: Array = mk.get("inside", [])
 	var pts: Array = []
@@ -614,7 +614,11 @@ func _make_door(door: Vector3, out: Vector3) -> Node3D:
 	bm.material = m
 	pan.mesh = bm
 	hinge.add_child(pan)
-	pan.position = Vector3(-w * 0.5, 1.0, 0.0)          # 경첩에서 문 폭 쪽으로
+	pan.global_position = hinge.global_position - side * (w * 0.5) + Vector3.UP * 1.0   # 경첩에서 문 폭 쪽으로
+	# 안쪽(-n)으로 열리는 회전 방향
+	var arm := -side * (w * 0.5)
+	var sgn := 1.0 if arm.rotated(Vector3.UP, deg_to_rad(95.0)).dot(-n) > 0.0 else -1.0
+	hinge.set_meta("open_rot", sgn * deg_to_rad(95.0))
 	var fr := MeshInstance3D.new()                        # 문틀(위·양옆 띠)
 	var fm := BoxMesh.new()
 	fm.size = Vector3(w + 0.16, 0.08, 0.12)
@@ -623,6 +627,20 @@ func _make_door(door: Vector3, out: Vector3) -> Node3D:
 	add_child(fr)
 	fr.global_transform = hinge.global_transform
 	fr.global_position = hinge.global_position - side * (w * 0.5) + Vector3.UP * 2.04
+	# 문 둘레 콘크리트 벽(지도 B1 이 트여 있어 문만 덩그러니 서지 않게): 양옆 1.8 m·문 위 인방
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.5, 0.49, 0.46)
+	cm.roughness = 0.95
+	var mid := hinge.global_position - side * (w * 0.5)
+	for part in [[side * (w * 0.5 + 0.9), Vector3(1.8, 3.0, 0.2), 1.5], [-side * (w * 0.5 + 0.9), Vector3(1.8, 3.0, 0.2), 1.5], [Vector3.ZERO, Vector3(w, 0.92, 0.2), 2.54]]:
+		var wm := MeshInstance3D.new()
+		var b2 := BoxMesh.new()
+		b2.size = part[1]
+		b2.material = cm
+		wm.mesh = b2
+		add_child(wm)
+		wm.global_transform = hinge.global_transform
+		wm.global_position = mid + (part[0] as Vector3) + Vector3.UP * float(part[2]) + n * 0.12
 	return hinge
 
 
@@ -830,7 +848,7 @@ func _part_sob() -> void:
 	player.walk_speed = float(cfg.get("walk_speed", 1.25))
 	# 2-7 울음 끝. 압박은 최고치 그대로 이어감(장면판이 끊기는 자리부터 고리 바탕을 최고치로)
 	sob_t = -1.0
-	if sound: sound.set_bed(_press(), float(cfg.get("pressure_hold", 2.5)), 0.03)
+	if sound and float(cfg.get("pressure_hold", 0.0)) > 0.0: sound.set_bed(_press(), float(cfg.get("pressure_hold", 0.0)), 0.03)   # 유지판이 없을 때만 고리로 받침
 	look_at_point(her, 3.0)
 	await _wait(float(cfg.get("after_sob", 2.0)))
 	# 2-8 「……セキネ」 얼굴 묻은 채(압박 속에서)

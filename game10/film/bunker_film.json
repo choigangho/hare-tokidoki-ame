@@ -207,7 +207,7 @@
     "23a-1"
   ],
   "pressure_bed": "bunker_pressure",
-  "pressure_scene": "res://assets/audio/foley/bunker_pressure_scene.wav",
+  "pressure_scene": "res://assets/audio/foley/bunker_pressure_scene_hold.wav",
   "pressure_pre": 4.0,
   "pressure_door": 0.45,
   "torch_aim_low": 0.25,
@@ -221,8 +221,10 @@
   },
   "rummage_vol": 1.0,
   "rummage_fx": [
+    "rummage_0",
     "rummage_3",
     "rummage_7",
+    "rummage_1",
     "rummage_4",
     "rummage_8",
     "rummage_2",
@@ -241,7 +243,7 @@
   "before_vanish": 0.5,
   "vanish_blink": 0.08,
   "place": "特別棟 반지하 보일러실(동아리 짐 창고)",
-  "pressure_hold": 2.5,
+  "pressure_hold": 0.0,
   "after_sob": 2.0,
   "silence_before_line": 0.6
 }
