@@ -15,6 +15,7 @@ var film := true               # true = 시선·걸음 자동(기본). --free �
 const EYE_STAND_F := 1.56
 var eye_film := -1.0          # >0 이면 눈높이를 이 값으로(쪼그림·일어남)
 var eye_cur := 1.56
+var film_room := ""            # 비어 있지 않으면 Sound10.room_cur 를 매 프레임 이 값으로(세트는 지도 방 표 밖이라)
 var from := ""
 var quit_end := false
 var shots_dir := ""
@@ -53,6 +54,7 @@ var line_i := 0                # 핵심 대사 후보 번호(Tab 으로 바꿈, 
 
 func _ready() -> void:
 	process_physics_priority = 50        # 플레이어(0) 다음에 시선을 덮어씀
+	process_priority = 100               # Sound10 다음(방 종류를 덮어씀)
 	var j = U.json(CFG)
 	cfg = j if j is Dictionary else {}
 	for a in OS.get_cmdline_user_args():
@@ -476,6 +478,8 @@ func _part_walk() -> void:
 	look_yaw = player.yaw
 	overlay.fade(0.0, 2.0)
 	if sound: sound.set_bed(_press(), 0.0, 0.1)
+	# 원본 발소리 묶음이 없는 곳(클라우드)에선 콘크리트 구두 소리(step_bunker)로 대신
+	if sound and ((sound.steps as Dictionary).get("concrete", []) as Array).is_empty(): film_room = "bunker"
 	var g: Dictionary = cfg.get("glance", {})
 	var gi := int(g.get("at_point", -1))
 	if gi > 0 and gi < pts.size():
@@ -507,7 +511,7 @@ func _part_door() -> void:
 	await _wait(2.5)
 	await _shot("03_door")
 	# 1-4 첫 빗방울 → 열쇠 두 번 → 녹슨 문
-	if director:
+	if director and bool(cfg.get("rain_at_door", false)):   # 학교 안 계단실이라 기본은 끔(실내에 빗줄기가 보임)
 		director.rain_from = 0.0; director.rain_to = 0.22; director.rain_t = 0.0; director.rain_sec = 5.0
 	look_at_point(door + Vector3.UP * 1.0, 3.0)
 	await _wait(2.0)
@@ -561,7 +565,7 @@ func _enter_set() -> void:
 		director.env.fog_enabled = false
 	if sound:
 		sound.set_bed(_press(), 1.0, 3.0)        # 1단계 압박(귀 막은 듯), 처음부터 깔림
-		sound.room_cur = "bunker"
+		film_room = "bunker"
 
 
 func _door_node(at: Vector3) -> Door10:
@@ -828,6 +832,10 @@ func _part_vanish() -> void:
 	await _wait(float(cfg.get("end_hold", 3.0)))
 	overlay.fade(1.0, 2.5)
 	await _wait(3.0)
+	# 검은 화면 위로 빗소리가 천천히(바깥 소리 다시 켬)
+	_bus("Ambient", 0.0); _bus("SFX", 0.0)
+	if director:
+		director.rain_from = 0.0; director.rain_to = float(cfg.get("end_rain", 0.4)); director.rain_t = 0.0; director.rain_sec = 4.0
 	var tt := String(cfg.get("title", ""))
 	if tt != "":
 		overlay.show_title(tt, true)
@@ -852,6 +860,7 @@ func _unhandled_input(e: InputEvent) -> void:
 # ------------------------------------------------------------------ 매 프레임
 func _process(dt: float) -> void:
 	clock += dt
+	if sound and film_room != "": sound.room_cur = film_room
 	if director:
 		director._update_weather(dt)
 		director._update_rain(dt)
