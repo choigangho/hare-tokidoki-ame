@@ -39,6 +39,7 @@ func _ready() -> void:
 	hud_layer.layer = 5
 	add_child(hud_layer)
 	hud_layer.add_child(Hud10.new())
+	add_child(Mark10.new())             # 개발판: F9 = 걸으며 검수 표시(자리·사진 → review_marks/)
 	# UI 스레드 화면(시작·멈춤·설정·카메라)이 있으면 얹음
 	if ResourceLoader.exists("res://game10/ui/Ui10.tscn"):
 		add_child((load("res://game10/ui/Ui10.tscn") as PackedScene).instantiate())
