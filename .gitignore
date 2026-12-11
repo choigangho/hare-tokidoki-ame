@@ -35,3 +35,6 @@ assets/audio/raw_v10/
 
 # Godot v10: tools/godot10/sync.py 가 만드는 것(glb·json·소리·Fab 텍스처). 다시 만들 수 있음
 game10/data/
+
+# 걸으며 검수 표시(F9, game10/Mark10.gd) 결과
+review_marks/
