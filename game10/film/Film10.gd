@@ -541,8 +541,11 @@ func _part_door() -> void:
 	_act("key_turn")
 	await _wait(1.8)
 	var dn := _door_node(door)
+	var fd: Node3D = null
+	if dn == null: fd = _make_door(door, out)          # 마을 쪽에 문이 없으면 단편용 철문을 세움(문 없이 소리만 나지 않게)
 	_fx("bunker_door_creak", 0.9, door + Vector3.UP)
 	if dn: dn.set_open(true)
+	if fd: create_tween().tween_property(fd, "rotation:y", fd.rotation.y + deg_to_rad(-95.0), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await _wait(1.6)
 	var ins: Array = mk.get("inside", [])
 	var pts: Array = []
@@ -562,10 +565,9 @@ func _part_door() -> void:
 	await _wait(0.3)
 	if dn: dn.set_open(false)
 	_enter_set()
-	_fx("bunker_door_creak", 0.55)
+	_fx(String(cfg.get("door_close_fx", "bunker_door_creak")), 0.45)   # 뒤에서 닫히는 철문 한 번(세트 문은 닫힌 채 보임)
 	overlay.fade(0.0, 1.2)
 	await _wait(0.9)
-	_fx("door_stuck", 0.7)
 
 
 ## 세트 안으로: 해·하늘빛을 끄고 깜깜하게
@@ -592,6 +594,36 @@ func _enter_set() -> void:
 	if sound:
 		sound.set_bed(_press(), 1.0, 3.0)        # 1단계 압박(귀 막은 듯), 처음부터 깔림
 		film_room = "bunker"
+
+
+## 단편용 철문(경첩 축 노드 + 문짝). door = 문 면 가운데 바닥, out = 바깥쪽에 선 자리
+func _make_door(door: Vector3, out: Vector3) -> Node3D:
+	var n := U.flat(out - door).normalized()           # 문 면의 바깥 방향
+	var side := Vector3(-n.z, 0, n.x)                    # 문 폭 방향
+	var w := 0.9
+	var hinge := Node3D.new()
+	add_child(hinge)
+	hinge.global_position = _ground(door, 0.6) + side * (w * 0.5)
+	hinge.look_at(hinge.global_position - n, Vector3.UP)  # -Z = 안쪽
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.32, 0.3, 0.27)
+	m.metallic = 0.55; m.roughness = 0.75
+	var pan := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w, 2.0, 0.05)
+	bm.material = m
+	pan.mesh = bm
+	hinge.add_child(pan)
+	pan.position = Vector3(-w * 0.5, 1.0, 0.0)          # 경첩에서 문 폭 쪽으로
+	var fr := MeshInstance3D.new()                        # 문틀(위·양옆 띠)
+	var fm := BoxMesh.new()
+	fm.size = Vector3(w + 0.16, 0.08, 0.12)
+	fm.material = m
+	fr.mesh = fm
+	add_child(fr)
+	fr.global_transform = hinge.global_transform
+	fr.global_position = hinge.global_position - side * (w * 0.5) + Vector3.UP * 2.04
+	return hinge
 
 
 func _door_node(at: Vector3) -> Door10:
@@ -796,20 +828,25 @@ func _part_sob() -> void:
 	player.auto = false
 	player.auto_target = null
 	player.walk_speed = float(cfg.get("walk_speed", 1.25))
-	# 2-7 울음 끝 → 압박이 뚝, 모든 바탕 0 = 완전한 정적
+	# 2-7 울음 끝. 압박은 최고치 그대로 이어감(장면판이 끊기는 자리부터 고리 바탕을 최고치로)
 	sob_t = -1.0
+	if sound: sound.set_bed(_press(), float(cfg.get("pressure_hold", 2.5)), 0.03)
+	look_at_point(her, 3.0)
+	await _wait(float(cfg.get("after_sob", 2.0)))
+	# 2-8 「……セキネ」 얼굴 묻은 채(압박 속에서)
+	_voice("sekine_name", her)
+	overlay.say(String(cfg.get("sub", {}).get("sekine_name", "……세키네.")), _voice_len("sekine_name") + 0.4)
+	var lead := float(cfg.get("silence_before_line", 0.6))
+	await _wait(_voice_len("sekine_name") + maxf(0.0, float(cfg.get("after_sekine_name", 1.2)) - lead))
+	# 「なんで無視したの」 조금 앞에서 압박 뚝 → 모든 바탕 0 = 완전한 정적
 	_bus("Ambient", -80.0); _bus("SFX", -80.0)
 	if sound:
 		sound.drip_t = 9999.0
 		sound.set_bed(_press(), 0.0, 0.03)
+	press_scene.stop()
 	rattle.stop()
 	torch.flick_left = 0.0
-	look_at_point(her, 3.0)
-	await _wait(float(cfg.get("silence_sec", 2.0)))
-	# 2-8 「……セキネ」 얼굴 묻은 채
-	_voice("sekine_name", her)
-	overlay.say(String(cfg.get("sub", {}).get("sekine_name", "……세키네.")), _voice_len("sekine_name") + 0.4)
-	await _wait(_voice_len("sekine_name") + float(cfg.get("after_sekine_name", 0.9)))
+	await _wait(lead)
 	# 2-9 「なんで無視したの。」와 동시에 고개를 확 듦. 떨림 뚝.
 	_voice("line", her)
 	await _wait(float(cfg.get("line_onset", 0.15)))

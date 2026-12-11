@@ -187,8 +187,7 @@
     "cut": 14.6,
     "stop_dist": 2.5
   },
-  "silence_sec": 2.0,
-  "after_sekine_name": 0.9,
+  "after_sekine_name": 1.2,
   "raise_sec": 0.9,
   "after_line_e": 0.6,
   "after_e_shout": 2.6,
@@ -214,7 +213,7 @@
   "torch_aim_low": 0.25,
   "voice_db": {
     "sob": -6.0,
-    "sekine_name": 1.0,
+    "sekine_name": -8.5,
     "line": -9.0,
     "e": 3.5,
     "shout": -8.0,
@@ -222,10 +221,8 @@
   },
   "rummage_vol": 1.0,
   "rummage_fx": [
-    "rummage_0",
     "rummage_3",
     "rummage_7",
-    "rummage_1",
     "rummage_4",
     "rummage_8",
     "rummage_2",
@@ -243,5 +240,8 @@
   "fluo_energy": 1.4,
   "before_vanish": 0.5,
   "vanish_blink": 0.08,
-  "place": "特別棟 반지하 보일러실(동아리 짐 창고)"
+  "place": "特別棟 반지하 보일러실(동아리 짐 창고)",
+  "pressure_hold": 2.5,
+  "after_sob": 2.0,
+  "silence_before_line": 0.6
 }
