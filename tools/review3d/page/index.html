@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>마을 검수대</title>
+<title>마을 관제실</title>
 <meta name="claude:search" content="비탈 골목 마을 3D 모형을 브라우저에서 직접 둘러보고, 날고, 사람 눈높이로 걸으며 검수하는 작업대. 아무 데나 핀을 꽂아 말풍선으로 고칠 점을 적고, 구역마다 정한 원칙이 반영됐는지 점검표로 보고, 걷기 검사 막힌 곳과 층·지붕 숨김·단면 도구를 쓴다. 3D 뷰어, 레벨 리뷰 도구, 게임 맵 검수기와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -96,12 +96,12 @@ h5{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:500}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"}}</script>
 </head>
 <body>
-<div id="loadwrap"><b>마을 검수대</b><div>맑음, 때때로 비 — 마을을 불러오는 중</div><div id="loadbar"><i></i></div><div id="loadtxt">준비 중…</div></div>
+<div id="loadwrap"><b>마을 관제실</b><div>맑음, 때때로 비 — 마을을 불러오는 중</div><div id="loadbar"><i></i></div><div id="loadtxt">준비 중…</div></div>
 <canvas id="c" tabindex="0"></canvas>
 <div id="pins"></div>
 <div id="cross"></div>
 <div id="top">
- <div id="brand" class="pan"><b>마을 검수대</b><span id="ver"></span></div>
+ <div id="brand" class="pan"><b>마을 관제실</b><span id="ver"></span></div>
  <div id="modes" class="pan">
   <button data-mode="orbit" class="on" title="둘러보기(1)">둘러보기</button>
   <button data-mode="fly" title="날기(2)">날기</button>
@@ -110,7 +110,8 @@ h5{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:500}
 </div>
 <div id="side" class="pan">
  <div id="tabs">
-  <button data-tab="pins" class="on">핀</button>
+  <button data-tab="board" class="on">상황</button>
+  <button data-tab="pins">핀</button>
   <button data-tab="zones">구역·원칙</button>
   <button data-tab="walk">걷기 문제</button>
   <button data-tab="layers">층·보기</button>
@@ -131,6 +132,8 @@ h5{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:500}
  <button id="tRoof" title="지붕 숨김(H)">지붕</button>
  <button id="tXray" title="집 반투명(X)">투시</button>
  <button id="tCut" title="단면(C)">단면</button>
+ <button id="tWork" class="on" title="작업 중인 자리(O): PR 마다 색 판, 겹치면 빨강">작업</button>
+ <button id="tSoft" title="재질 구분(V): 잎·풀 반투명 + 집 속에 든 것 빨강">재질</button>
  <button id="tZone" class="on" title="구역 선(Z)">구역</button>
  <button id="tIssue" title="걷기 문제 표시(I)">막힘</button>
  <button id="tMap" title="큰 지도(M)">지도</button>

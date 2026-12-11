@@ -19,11 +19,15 @@ const PST = { new: '새 핀', sent: 'Claude에게 보냄', doing: '고치는 중
 const CATS = ['뜸·틈', '관통', '길 막힘', '모양·비례', '고증', '재질·색', '기타'];
 const GROUPS = [['ground', '땅·길'], ['walls', '담·옹벽'], ['finish', '마감 구역'], ['houses', '집'], ['buildings', '특수 건물·신사'], ['interiors', '실내'], ['props', '장면 소품'], ['trees', '나무'], ['far', '먼 경치']];
 const ROOF = /roof|ridge|rafter|fascia|soffit|gutter|kawara|slate|parapet|B_band|canopy/i;
+// 물렁한 것(잎·풀·덩굴·천) = 몸이 지나가도 되는 것(build.py SOFT 와 같게). 게임 충돌은 Town10 기준 그대로.
+const SOFT = /^(T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)/;
+const NO_COLLIDE = /^(W_stain|W_weep|R_line_white|LM_wire|BG_river|T_trunk)/;
+const PRCOL = ['#4ea1ff', '#c77dff', '#ffb347', '#3dd6c6', '#ff7eb6', '#a3d65c', '#f2d14b', '#8fa3ff'];
 const S = {
   man: null, src: '', base: '', files: null, db: null, comments: null, mode: 'orbit', tool: null,
   groups: new Map(), meshes: [], col: [], pins: new Map(), checks: new Map(), owners: new Map(), local: false,
   roof: false, xray: false, cut: false, cutH: 25, zonesOn: true, issuesOn: false, grid: 0, shadows: false,
-  hidden: new Set(['far_off']), touch: matchMedia('(pointer:coarse)').matches, ready: false, tab: 'pins', pinFilter: 'open',
+  hidden: new Set(['far_off']), touch: matchMedia('(pointer:coarse)').matches, ready: false, tab: 'board', pinFilter: 'open', threads: new Map(), answers: new Map(), workOn: true, softOn: false, prHide: new Set(), prFocus: null,
   look: { yaw: 0, pitch: -0.3 }, keys: new Set(), fly: 8, stick: { x: 0, y: 0 }, run: false, up: 0,
   feet: new THREE.Vector3(), vy: 0, ground: false, crouch: false, narrowT: 0, mantle: null, measure: [], sel: null, openZones: new Set(),
 };
@@ -85,7 +89,7 @@ function matFor(src, hasCol, far) {
   const m = patch(new THREE.MeshLambertMaterial({ color: col, vertexColors: hasCol, side: THREE.DoubleSide }));
   if (glass) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; m.color.set('#a9c2cc'); }
   if (lamp) m.emissive = new THREE.Color('#ffe9b0').multiplyScalar(0.25);
-  m.userData = { name, base, glass, far };
+  m.userData = { name, base, glass, far, soft: SOFT.test(base), c0: m.color.clone() };
   if (!far) m.clippingPlanes = [];
   MATS.set(key, m); return m;
 }
@@ -93,6 +97,10 @@ function applyMatState() {
   for (const m of MATS.values()) {
     if (m.userData.far) continue;
     m.clippingPlanes = S.cut ? [clipPlane] : [];
+    if (m.userData.soft && !m.userData.glass) {      // 재질 구분: 물렁한 것은 연두 반투명
+      if (S.softOn) { m.color.set('#8fe07a'); m.transparent = true; m.opacity = 0.38; m.depthWrite = false; }
+      else { m.color.copy(m.userData.c0); m.transparent = false; m.opacity = 1; m.depthWrite = true; }
+    }
     m.needsUpdate = true;
   }
   for (const me of S.meshes) {
@@ -194,7 +202,7 @@ async function buildBVH() {
     tris += m.geometry.index.count / 3;
     if (performance.now() - t0 > 40) { setLoad(0.8 + 0.18 * tris / all, '고르기·충돌 준비 ' + Math.round(100 * tris / all) + '%'); await sleep(0); t0 = performance.now(); }
   }
-  S.col = list.filter(m => m.userData.group !== 'trees');
+  S.col = list.filter(m => m.userData.group !== 'trees' && !NO_COLLIDE.test(m.userData.mat));
 }
 
 // ------------------------------------------------------------------ 고르기·땅
@@ -208,6 +216,7 @@ function pickAt(cx, cy) {
     if (S.cut && h.point.y > clipPlane.constant) continue;
     if (h.object.userData.xr) continue;
     if (h.object.material.userData.glass) continue;
+    if (S.softOn && h.object.material.userData && h.object.material.userData.soft && !S.tool) continue;
     return h;
   }
   return null;
@@ -250,10 +259,10 @@ function snapPath(x, y, z) {
 function bldAt(x, y) { for (const b of S.man.buildings) if (inPoly(x, y, b.poly)) return b; return null; }
 function describe(h) {
   const [x, y, z] = T2D(h.point); const zs = zonesAt(x, y); const p = nearPath(x, y, z); const b = bldAt(x, y);
-  return { at: [x, y, z], zones: zs, path: p && p.d < 6 ? p.id : null, pathName: p && p.d < 6 ? p.name : '', bld: b ? b.id : null, bldName: b ? b.name : '', layer: h.object.userData.layer, label: h.object.userData.label, mat: h.object.userData.mat };
+  return { at: [x, y, z], zones: zs, path: p && p.d < 6 ? p.id : null, pathName: p && p.d < 6 ? p.name : '', bld: b ? b.id : null, bldName: b ? b.name : '', layer: h.object.userData.layer, label: h.object.userData.label, mat: h.object.userData.mat, soft: SOFT.test(h.object.userData.mat || ''), work: workAt(x, y) };
 }
 function infoLine(d) {
-  return [d.label + ' · ' + d.mat, d.zones.length ? '구역 ' + d.zones.join(', ') : '', d.path ? '길 ' + d.path : '', d.bld ? '건물 ' + d.bld : '', `x ${d.at[0]} y ${d.at[1]} z ${d.at[2]}`].filter(Boolean).join(' · ');
+  return [d.label + ' · ' + d.mat + (d.soft ? ' (물렁함)' : ''), d.work && d.work.prs.length ? '작업 중 PR ' + d.work.prs.join('·') : '', d.zones.length ? '구역 ' + d.zones.join(', ') : '', d.path ? '길 ' + d.path : '', d.bld ? '건물 ' + d.bld : '', `x ${d.at[0]} y ${d.at[1]} z ${d.at[2]}`].filter(Boolean).join(' · ');
 }
 function lookString(name) {
   const f = new THREE.Vector3(); camera.getWorldDirection(f);
@@ -334,12 +343,14 @@ async function initDb() {
   }, e => { clearTimeout(t); status('저장소 오류: ' + (e && e.code), 6000); });
   sub('pins', S.pins, () => { renderPins(); if (S.tab === 'pins') renderTab(); drawMap(); });
   sub('checks', S.checks, () => { buildZoneLinesSoon(); if (S.tab === 'zones') { const y = body.scrollTop; renderTab(); body.scrollTop = y; } drawMap(); });
-  sub('owners', S.owners, () => { buildZoneLinesSoon(); if (S.tab === 'owners' || S.tab === 'zones') renderTab(); drawMap(); });
+  sub('owners', S.owners, () => { buildZoneLinesSoon(); if (S.tab === 'owners' || S.tab === 'zones' || S.tab === 'board') renderTab(); drawMap(); });
+  sub('threads', S.threads, () => { if (S.tab === 'board') { const y = body.scrollTop; renderTab(); body.scrollTop = y; } boardBadge(); });
+  sub('answers', S.answers, () => { if (S.tab === 'board') { const y = body.scrollTop; renderTab(); body.scrollTop = y; } boardBadge(); });
 }
 function buildZoneLinesSoon() { clearTimeout(buildZoneLinesSoon.t); buildZoneLinesSoon.t = setTimeout(() => { if (S.ready) buildZoneLines(); }, 200); }
 function refreshAll() { const y = body.scrollTop; renderPins(); renderTab(); body.scrollTop = y; drawMap(); if (S.ready) buildZoneLines(); }
 async function putDoc(col, id, data) {
-  if (S.local) { (col === 'pins' ? S.pins : S.checks).set(id, { ...data, id }); saveLocal(); refreshAll(); return; }
+  if (S.local) { ({ pins: S.pins, checks: S.checks, answers: S.answers }[col] || S.checks).set(id, { ...data, id }); saveLocal(); refreshAll(); return; }
   try { await S.db.doc(col + '/' + id).set(data); } catch (e) { status('저장 못 함: ' + (e && e.code || e), 6000); throw e; }
 }
 async function delDoc(col, id) {
@@ -397,7 +408,8 @@ function warnFor(zones) {
 }
 function composePin(h) {
   const d = describe(h); const look = lookString(''); const pose = camPose(); const img = thumb();
-  const s = sheet(`<h3>핀 #${pinNo()}</h3>${warnFor(d.zones)}<div class="meta">${esc(infoLine(d))}${d.pathName ? '<br>' + esc(d.pathName) : ''}${d.bldName ? '<br>' + esc(d.bldName) : ''}</div>
+  const route = routeFor(d);
+  const s = sheet(`<h3>핀 #${pinNo()}</h3>${routeHtml(route)}${warnFor(d.zones)}<div class="meta">${esc(infoLine(d))}${d.pathName ? '<br>' + esc(d.pathName) : ''}${d.bldName ? '<br>' + esc(d.bldName) : ''}</div>
   <div class="row" id="cats">${CATS.map((c, i) => `<span class="chip${i === 0 ? '' : ''}" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
   <textarea id="ptext" rows="4" style="width:100%" placeholder="무엇이 이상한지(말풍선)"></textarea>
   <div class="row"><button id="psave" class="on">저장</button><button id="pcancel">취소</button><span class="meta">${S.local ? '이 기기에만 저장됨' : ''}</span></div>`);
@@ -409,7 +421,7 @@ function composePin(h) {
     const text = ta.value.trim(); if (!text) { ta.focus(); return; }
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const now = new Date().toISOString();
-    const doc = { n: pinNo(), text, cat, status: 'new', at: d.at, zones: d.zones, path: d.path, bld: d.bld, layer: d.layer, mat: d.mat, cam: pose, look: look.replace(/,pin$/, ',pin' + pinNo()), commit: S.man.short, built: S.man.built, created: now, updated: now, thumb: img, log: [] };
+    const doc = { n: pinNo(), text, cat, status: 'new', route, at: d.at, zones: d.zones, path: d.path, bld: d.bld, layer: d.layer, mat: d.mat, cam: pose, look: look.replace(/,pin$/, ',pin' + pinNo()), commit: S.man.short, built: S.man.built, created: now, updated: now, thumb: img, log: [] };
     try { await putDoc('pins', id, doc); sheet(null); status('핀 #' + doc.n + ' 저장', 2500); } catch { }
   };
 }
@@ -435,13 +447,14 @@ function showPin(id) {
 async function copy(t) { try { await navigator.clipboard.writeText(t); status('복사함: ' + t.slice(0, 60), 2500); } catch { sheet(`<h3>복사</h3><textarea style="width:100%" rows="4">${esc(t)}</textarea><div class="row"><button onclick="this.closest('#sheet').style.display='none'">닫기</button></div>`); } }
 function pinsText(list) {
   return `[마을 검수 핀 ${list.length}개] 마을 커밋 ${S.man.short} (${S.man.built})\n` + list.map(p =>
-    `#${p.n} [${p.cat || '-'}] ${p.text}\n   구역 ${(p.zones || []).join(',') || '-'} · 길 ${p.path || '-'} · 건물 ${p.bld || '-'} · ${p.layer}/${p.mat} · 설계 xyz ${p.at.join(',')}\n   Look10: ${p.look}\n   db pins/${p.id}`).join('\n') +
+    `#${p.n} [${p.cat || '-'}] ${p.text}\n   → ${routeText(p.route)}\n   구역 ${(p.zones || []).join(',') || '-'} · 길 ${p.path || '-'} · 건물 ${p.bld || '-'} · ${p.layer}/${p.mat} · 설계 xyz ${p.at.join(',')}\n   Look10: ${p.look}\n   db pins/${p.id}`).join('\n') +
     `\n\n담당 스레드에 나눠 보내고, 고치면 db pins/<id> 의 status 를 fixed 로·log 에 한 줄(무엇을, 커밋) 남겨 주세요.`;
 }
 async function sendPins() {
   const list = [...S.pins.values()].filter(p => p.status === 'new').sort((a, b) => a.n - b.n);
-  if (!list.length) { status('보낼 새 핀이 없어요', 2500); return; }
-  const text = pinsText(list).slice(0, 3900);
+  const ans = [...S.answers.values()].filter(a => a.status === 'new');
+  if (!list.length && !ans.length) { status('보낼 새 핀·답이 없어요', 2500); return; }
+  const text = ((list.length ? pinsText(list) : '') + (ans.length ? '\n\n[스레드 질문에 대한 답 ' + ans.length + '개] 해당 스레드에 전해 주세요.\n' + ans.map(a => `- 「${a.title}」 Q: ${a.q}\n  A: ${a.text}  (db answers/${a.id})`).join('\n') : '')).slice(0, 3900);
   if (!S.comments) S.comments = await use('comments');
   let ok = false;
   if (S.comments) {
@@ -452,7 +465,8 @@ async function sendPins() {
   }
   if (ok) {
     for (const p of list) { const d = { ...p, status: 'sent', updated: new Date().toISOString() }; delete d.id; try { await putDoc('pins', p.id, d); } catch { } }
-    status(`핀 ${list.length}개를 Claude에게 보냈어요`, 4000);
+    for (const a of ans) { const d = { ...a, status: 'sent' }; delete d.id; try { await putDoc('answers', a.id, d); } catch { } }
+    status(`핀 ${list.length}개${ans.length ? '·답 ' + ans.length + '개' : ''}를 Claude에게 보냈어요`, 4000);
   } else {
     sheet(`<h3>직접 붙여 넣기</h3><div class="meta">이 화면에서 바로 못 보냈어요. 아래 글을 복사해 프로젝트 대화에 붙여 넣으면 같은 일이 돼요(핀은 저장돼 있어 Claude가 읽을 수 있어요).</div><textarea style="width:100%" rows="8">${esc(text)}</textarea><div class="row"><button id="cp">복사</button><button id="cx">닫기</button></div>`);
     $('#cp').onclick = async () => { await copy(text); for (const p of list) { const d = { ...p, status: 'sent' }; delete d.id; try { await putDoc('pins', p.id, d); } catch { } } };
@@ -466,7 +480,7 @@ function setTab(t) { S.tab = t; document.querySelectorAll('#tabs button').forEac
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 function renderTab() {
   if (!S.man) return;
-  const f = { pins: tabPins, zones: tabZones, walk: tabWalk, layers: tabLayers, owners: tabOwners, find: tabFind }[S.tab];
+  const f = { board: tabBoard, pins: tabPins, zones: tabZones, walk: tabWalk, layers: tabLayers, owners: tabOwners, find: tabFind }[S.tab];
   f && f();
 }
 function tabPins() {
@@ -567,6 +581,127 @@ function tabFind() {
   };
 }
 
+// ------------------------------------------------------------------ 관제실: 합친 판·작업 중인 칸·담당 배달·상황판
+// manifest.preview = preview.py 결과(PR 마다 바뀐 2 m 칸). db threads = 스레드 상태(Claude 가 적음), answers = 사용자가 쓴 답.
+const PV = () => S.man && S.man.preview;
+let workIdx = null;
+function prColor(n) { const P = PV(); const i = P ? P.prs.findIndex(p => p.n === n) : 0; return PRCOL[(i < 0 ? 0 : i) % PRCOL.length]; }
+function buildWorkIdx() {
+  workIdx = new Map(); const P = PV(); if (!P) return;
+  for (const p of P.prs) for (const c of p.cells || []) { const k = c[0] + ',' + c[1]; const v = workIdx.get(k) || { prs: [], layers: new Set() }; v.prs.push(p.n); for (const l of c[2] || []) v.layers.add(l); workIdx.set(k, v); }
+  for (const o of P.overlap || []) { const v = workIdx.get(o[0] + ',' + o[1]); if (v) v.clash = true; }
+  // 품긴 PR(42 가 39 를 품음)은 색을 품은 쪽으로
+  const inner = new Set(); for (const p of P.prs) for (const q of p.contains || []) inner.add(q);
+  for (const v of workIdx.values()) { const top = v.prs.filter(n => !inner.has(n) || !v.prs.some(m => (P.prs.find(p => p.n === m) || {}).contains?.includes(n))); v.main = top.length ? top[top.length - 1] : v.prs[0]; }
+}
+function workAt(x, y) {
+  const P = PV(); if (!P) return null; if (!workIdx) buildWorkIdx();
+  const cs = P.cell || 2; const prs = new Set();
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {      // 옆 칸까지(경계에 꽂아도 잡히게)
+    const v = workIdx.get((Math.floor(x / cs) + dx) + ',' + (Math.floor(y / cs) + dy)); if (v) for (const n of v.prs) prs.add(n);
+  }
+  return { prs: [...prs].sort((a, b) => a - b) };
+}
+function threadsForPr(n) { return [...S.owners.values(), ...S.threads.values()].filter(o => (o.prs || []).includes(n) && o.status !== 'done'); }
+function routeFor(d) {
+  const w = d.work || workAt(d.at[0], d.at[1]) || { prs: [] };
+  const seen = new Map(); const why = [];
+  for (const n of w.prs) { const ts = threadsForPr(n); for (const t of ts) seen.set(t.thread || t.id, { id: t.thread || t.id, title: t.title || t.id }); why.push('PR ' + n + '이 이 자리를 바꾸는 중'); }
+  if (!seen.size) for (const z of d.zones || []) for (const o of activeOwners(z)) { seen.set(o.thread || o.id, { id: o.thread || o.id, title: o.title || o.id }); why.push(z + ' 담당'); }
+  const threads = [...seen.values()];
+  return { prs: w.prs, threads, why: [...new Set(why)].join(', '), kind: threads.length > 1 ? 'many' : threads.length ? 'add' : 'new' };
+}
+function routeText(r) {
+  if (!r) return '담당 판정 없음';
+  if (r.kind === 'new') return '주인 없음 → 새 스레드 요청' + (r.prs && r.prs.length ? `(PR ${r.prs.join('·')} 이 바꾸는 중이지만 담당 스레드 모름)` : '');
+  return r.threads.map(t => `「${t.title}」`).join(' + ') + '에 덧붙임' + (r.why ? ` (${r.why})` : '') + (r.kind === 'many' ? ' — 여럿이 쥔 자리: 먼저 정리 필요' : '');
+}
+function routeHtml(r) {
+  const col = r.kind === 'many' ? 'var(--red)' : r.kind === 'add' ? 'var(--wip)' : 'var(--line)';
+  const head = r.kind === 'many' ? '여러 작업이 겹친 자리' : r.kind === 'add' ? '이미 고치는 중인 자리' : '지금 아무도 안 쥔 자리';
+  return `<div class="item" style="border-color:${col}"><b>${head}</b><div class="meta">이 핀은 → ${esc(routeText(r))}</div></div>`;
+}
+
+// 3D: 작업 중인 칸(PR 색 판) · 집 속에 든 것(빨강 점)
+let workMesh = null, workMesh2 = null, clashMesh = null;
+function buildWork() {
+  for (const w of [workMesh, workMesh2]) if (w) { overlay.remove(w); w.geometry.dispose(); }
+  workMesh = workMesh2 = null;
+  const P = PV(); if (!P) return; if (!workIdx) buildWorkIdx();
+  const cs = P.cell || 2; const soft = [], hard = [];
+  const top = new THREE.Raycaster(); const dn = new THREE.Vector3(0, -1, 0);
+  const vis = S.meshes.filter(m => !m.userData.far && m.geometry.boundsTree && m.userData.group !== 'trees');
+  for (const [k, v] of workIdx) {
+    const f = S.prFocus;
+    if (f != null && !v.prs.includes(f)) continue;
+    const [cx, cy] = k.split(',').map(Number); const x = (cx + 0.5) * cs, y = (cy + 0.5) * cs;
+    top.set(D2T(x, y, 120), dn); top.firstHitOnly = true; const h = top.intersectObjects(vis, false)[0];
+    const it = [x, y, h ? h.point.y : 0, v.clash ? '#ff3b30' : prColor(f != null ? f : v.main)];
+    (v.clash || f != null ? hard : soft).push(it);
+  }
+  const mk = (items, op) => {
+    if (!items.length) return null;
+    const g = new THREE.PlaneGeometry(cs * 0.9, cs * 0.9); g.rotateX(-Math.PI / 2);
+    const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    const im = new THREE.InstancedMesh(g, m, items.length); const M = new THREE.Matrix4(); const c = new THREE.Color();
+    items.forEach(([x, y, h, col], i) => { const p = D2T(x, y, 0); M.makeTranslation(p.x, h + 0.35, p.z); im.setMatrixAt(i, M); im.setColorAt(i, c.set(col)); });
+    im.visible = S.workOn; im.renderOrder = 6; overlay.add(im); return im;
+  };
+  workMesh = mk(soft, 0.16); workMesh2 = mk(hard, 0.5);
+}
+function buildClash() {
+  if (clashMesh) { overlay.remove(clashMesh); clashMesh.geometry.dispose(); clashMesh = null; }
+  const C = (S.man.clash || []); if (!C.length) return;
+  const g = new THREE.SphereGeometry(0.45, 12, 8); const m = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.92 });
+  clashMesh = new THREE.InstancedMesh(g, m, C.length); const M = new THREE.Matrix4(); const c = new THREE.Color();
+  C.forEach((h, i) => { const p = D2T(h.at[0], h.at[1], h.at[2] + 0.3); M.makeTranslation(p.x, p.y, p.z); if (!h.sure) M.scale(new THREE.Vector3(0.45, 0.45, 0.45)); clashMesh.setMatrixAt(i, M); clashMesh.setColorAt(i, c.set(h.sure ? '#ff3b30' : '#e8b441')); });
+  clashMesh.visible = S.softOn; clashMesh.renderOrder = 11; overlay.add(clashMesh);
+}
+
+// 걷기·날기 중 핀: F = 십자선 자리, G = 발밑
+function pinAtCross() { const r = canvas.getBoundingClientRect(); const h = pickAt(r.left + r.width / 2, r.top + r.height / 2); if (h) { if (document.pointerLockElement) document.exitPointerLock(); composePin(h); } else status('십자선 앞에 아무것도 없어요', 1500); }
+function pinAtFeet() {
+  const rc = new THREE.Raycaster(camera.position.clone(), new THREE.Vector3(0, -1, 0), 0, 30); rc.firstHitOnly = true;
+  const h = rc.intersectObjects(S.col, false)[0]; if (h) { if (document.pointerLockElement) document.exitPointerLock(); composePin(h); } else status('발밑에 바닥이 없어요', 1500);
+}
+
+// 상황판 탭
+const TST = { working: ['작업 중', 'var(--wip)'], blocked: ['사장님 답 대기', 'var(--red)'], mac: ['맥 확인 대기', '#7fa6c9'], review_ready: ['검토 대기', '#c77dff'], done: ['끝', 'var(--unk)'], stopped: ['멈춤', 'var(--unk)'], failed: ['실패', 'var(--red)'] };
+function waitingList() { const out = []; for (const t of S.threads.values()) for (const [i, q] of (t.waiting || []).entries()) { const done = [...S.answers.values()].some(a => a.thread === t.id && a.qi === i && a.q === q); if (!done) out.push({ t, q, i }); } return out; }
+function boardBadge() { const b = document.querySelector('#tabs [data-tab="board"]'); if (!b) return; const n = waitingList().length; b.textContent = n ? `상황 (${n})` : '상황'; }
+function tabBoard() {
+  const P = PV(); const W = waitingList();
+  const T = [...S.threads.values()].sort((a, b) => (a.state === 'done') - (b.state === 'done') || String(b.updated || '').localeCompare(String(a.updated || '')));
+  const prs = P ? [...P.prs].sort((a, b) => (b.geom - a.geom) || (a.n - b.n)) : [];
+  const ovl = P ? P.overlap || [] : [];
+  const C = S.man.clash || []; const red = C.filter(h => h.sure).length;
+  const mst = { ok: '합침', union: '자동 합침(양쪽 덧붙임)', fail: '못 합침 → 빠짐', '-': '' };
+  body.innerHTML = `
+  <div class="meta">${P ? `지금 보는 마을 = <b>main ${esc(S.man.short)}</b> + 열린 작업 ${prs.filter(p => p.merge === 'ok' || p.merge === 'union').length}개를 임시로 합친 판 · ${esc(fmtT(P.built))}` : `지금 보는 마을 = <b>main ${esc(S.man.short)}</b> 만(열린 작업은 안 보임)`}</div>
+  ${W.length ? `<h5>답할 것 ${W.length}</h5><div class="list">${W.map((w, k) => `<div class="item" style="border-color:var(--red)"><h4>${esc(w.t.title || w.t.id)}</h4>${esc(w.q)}<textarea data-a="${k}" rows="2" style="width:100%;margin-top:6px" placeholder="답(보내기 전까지 여기 저장)"></textarea><div class="row"><button data-as="${k}">답 저장</button></div></div>`).join('')}</div>` : ''}
+  <div class="row"><button id="bsend2">Claude에게 보내기 (새 핀 ${[...S.pins.values()].filter(p => p.status === 'new').length} · 새 답 ${[...S.answers.values()].filter(a => a.status === 'new').length})</button></div>
+  <h5>작업 묶음(PR) — 옅은 판 = 바꾸는 자리, 빨강 = 둘 이상이 같은 자리, 누르면 그 PR 만 ${S.workOn ? '' : '(O 로 켜기)'}</h5>
+  <div class="list">${prs.map(p => {
+    const th = threadsForPr(p.n); const cells = (p.cells || []).length; const ov = ovl.filter(o => o[2].includes(p.n)).length;
+    return `<div class="item click" data-pr="${p.n}" style="${S.prFocus === p.n ? 'border-color:' + prColor(p.n) + ';border-width:2px' : ''}"><h4><span class="dot" style="background:${prColor(p.n)}"></span>#${p.n} ${esc(p.title)}</h4>
+    <div class="meta">${th.length ? '담당 ' + th.map(t => '「' + esc(t.title || t.id) + '」').join(' ') : '<b style="color:var(--wip)">담당 스레드 모름</b>'} · ${p.geom ? `바꾸는 칸 ${cells}` : '마을 모양 안 바꿈(코드·문서)'}${ov ? ` · <b style="color:var(--red)">겹침 ${ov}칸</b>` : ''}${(p.contains || []).length ? ' · PR ' + p.contains.join('·') + ' 를 품음(그 위에서 시작)' : ''}${Object.keys(p.cascade || {}).length ? ' · 덩달아 바뀐 ' + Object.entries(p.cascade).map(([l, n]) => ({ SM_PlayTrees_preview: '나무', SM_Props: '소품', SM_Trees: '나무' }[l] || l) + ' ' + n + '칸').join(', ') : ''}${p.merge && p.merge !== 'ok' ? ' · <b style="color:' + (p.merge === 'fail' ? 'var(--red)' : 'var(--wip)') + '">' + esc(mst[p.merge] || p.merge) + '</b>' : ''}</div></div>`;
+  }).join('') || '<div class="meta">열린 작업 묶음 정보가 없어요(preview.py 로 만든 판이 아님).</div>'}</div>
+  ${P && Object.keys(P.shared_files || {}).length ? `<div class="meta">같은 파일을 둘 이상이 고침: ${Object.entries(P.shared_files).slice(0, 8).map(([f, v]) => esc(f.split('/').pop()) + '(' + v.join('·') + ')').join(', ')}</div>` : ''}
+  <h5>스레드</h5>
+  <div class="list">${T.map(t => { const st = TST[t.state] || [t.state || '?', 'var(--unk)']; return `<div class="item"><h4><span class="dot" style="background:${st[1]}"></span>${esc(t.title || t.id)}</h4><div class="meta">${esc(st[0])}${(t.prs || []).length ? ' · PR ' + t.prs.join('·') : ''}${(t.zones || []).length ? ' · ' + esc(t.zones.join(', ')) : ''}${t.note ? ' · ' + esc(t.note) : ''}${t.updated ? ' · ' + esc(fmtT(t.updated)) : ''}</div></div>`; }).join('') || '<div class="meta">아직 적힌 스레드 상태가 없어요.</div>'}</div>
+  <h5>집 속에 든 것 ${C.length ? `(빨강 ${red} · 노랑 ${C.length - red}, V 로 보기)` : ''}</h5>
+  <div class="list">${C.filter(h => h.sure).slice(0, 40).map((h, i) => `<div class="item click" data-cl="${S.man.clash.indexOf(h)}"><h4><span class="dot" style="background:#ff3b30"></span>${esc(h.bld)} 속에 ${esc(h.mat)}</h4><div class="meta">${h.kind === 'soft' ? '물렁한 것(잎·풀)' : '단단한 것'} · ${esc(h.layer)} · 삼각형 ${h.n}</div></div>`).join('') || '<div class="meta">없음</div>'}
+  ${C.length - red ? `<div class="meta">노랑 ${C.length - red}개 = 그 집을 만든 생성기의 조각이라 자기 집 일부(층 띠·처마)일 수도 있어요. 객체 이름표(2단계) 뒤에 가려 냄.</div>` : ''}</div>`;
+  body.querySelectorAll('[data-as]').forEach(b => b.onclick = async () => {
+    const k = +b.dataset.as; const w = W[k]; const text = body.querySelector(`[data-a="${k}"]`).value.trim(); if (!text) return;
+    const id = 'a' + Date.now().toString(36); await putDoc('answers', id, { thread: w.t.id, title: w.t.title || w.t.id, qi: w.i, q: w.q, text, status: 'new', created: new Date().toISOString() }); status('답 저장 — "Claude에게 보내기"로 전달', 3000);
+  });
+  $('#bsend2').onclick = sendPins;
+  body.querySelectorAll('[data-pr]').forEach(el => el.onclick = () => { const n = +el.dataset.pr; S.prFocus = S.prFocus === n ? null : n; if (!S.workOn) toggle('work');
+    if (S.prFocus != null) { const pr = PV().prs.find(p => p.n === n); const cs = PV().cell || 2; if (pr && pr.cells.length) { let x = 0, y = 0; for (const c of pr.cells) { x += c[0]; y += c[1]; } flyTo((x / pr.cells.length + 0.5) * cs, (y / pr.cells.length + 0.5) * cs, null, Math.min(160, 30 + Math.sqrt(pr.cells.length) * 3)); } } buildWork(); drawMap(); const y = body.scrollTop; tabBoard(); body.scrollTop = y; status(S.prFocus != null ? 'PR ' + n + ' 이 바꾸는 자리만 보기(다시 누르면 전체)' : '전체 작업 보기', 2500); });
+  body.querySelectorAll('[data-cl]').forEach(el => el.onclick = () => { const h = S.man.clash[+el.dataset.cl]; if (!S.softOn) toggle('soft'); flyTo(h.at[0], h.at[1], h.at[2], 12); });
+}
+
 // ------------------------------------------------------------------ 지도(평면)
 const mapc = $('#mapc'), mctx = mapc.getContext('2d'); let MB = null;
 function mapBounds() {
@@ -588,6 +723,8 @@ function drawMapBase() {
   for (const b of S.man.buildings) poly(b.poly, '#56606c', null);
   for (const p of S.man.paths) { g.beginPath(); p.pts.forEach(([x, y], i) => { const [a, b] = m2c(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); const [, , k] = m2c(0, 0); g.strokeStyle = p.kind === 'informal' || p.kind === 'shortcut' ? '#c9b98e' : p.kind === 'tunnel' || p.kind === 'ustair' || p.kind === 'indoor' ? '#7fa6c9' : '#e9e4d8'; g.lineWidth = Math.max(1, (p.w || 1.2) * k * 0.8); g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
   if (S.issuesOn) for (const w of S.man.walk || []) { const [a, b] = m2c(w.at[0], w.at[1]); g.fillStyle = BAD.has(w.kind) ? '#e2553e' : '#e8b441'; g.fillRect(a - 1.5 * dpr, b - 1.5 * dpr, 3 * dpr, 3 * dpr); }
+  if (S.workOn && PV()) { if (!workIdx) buildWorkIdx(); const cs = PV().cell || 2; for (const [k, v] of workIdx) { const f = S.prFocus; if (f != null && !v.prs.includes(f)) continue; const [cx, cy] = k.split(',').map(Number); const [a, b, s] = m2c(cx * cs, (cy + 1) * cs); g.fillStyle = (v.clash ? '#ff3b30' : prColor(f != null ? f : v.main)) + (v.clash || f != null ? 'cc' : '55'); g.fillRect(a, b, Math.max(1, cs * s), Math.max(1, cs * s)); } }
+  if (S.softOn) for (const h of S.man.clash || []) { const [a, b] = m2c(h.at[0], h.at[1]); g.fillStyle = h.sure ? '#ff3b30' : '#e8b441'; g.beginPath(); g.arc(a, b, 2.5 * dpr, 0, 6.283); g.fill(); }
   for (const p of S.pins.values()) { if (p.status === 'closed') continue; const [a, b] = m2c(p.at[0], p.at[1]); g.fillStyle = p.status === 'fixed' ? '#4fb39a' : '#e2553e'; g.beginPath(); g.arc(a, b, 3.5 * dpr, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = dpr; g.stroke(); }
   mapBase = c;
 }
@@ -628,6 +765,8 @@ function setMode(m) {
   $('#stick').style.display = touchMove ? 'block' : 'none'; $('#acts').style.display = touchMove ? 'flex' : 'none';
   $('#aUp').style.display = $('#aDown').style.display = m === 'fly' ? '' : 'none'; $('#aJump').style.display = $('#aRun').style.display = m === 'walk' ? '' : 'none';
   $('#cross').style.display = m === 'orbit' ? 'none' : 'block';
+  if (m === 'orbit' && document.pointerLockElement) document.exitPointerLock();
+  if (m !== 'orbit' && !S.touch) status((m === 'walk' ? '걷기' : '날기') + ': 화면을 한 번 클릭하면 마우스로 바로 둘러봄(Esc 풂) · F = 십자선 자리에 핀 · G = 발밑에 메모', 4500);
   if (S.touch && m !== 'orbit') $('#side').classList.add('hide'), $('#tPanel').classList.remove('on');
 }
 document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
@@ -657,6 +796,8 @@ addEventListener('keydown', e => {
   else if (k === 'p') setTool(S.tool === 'pin' ? null : 'pin'); else if (k === 'r') setTool(S.tool === 'measure' ? null : 'measure');
   else if (k === 'h') toggle('roof'); else if (k === 'x') toggle('xray'); else if (k === 'k') toggle('cut'); else if (k === 'z') toggle('zones'); else if (k === 'i') toggle('issues'); else if (k === 'm') toggle('map');
   else if (k === 'c' && S.mode === 'walk') S.crouch = !S.crouch; else if (k === 'c') toggle('cut');
+  else if (k === 'o') toggle('work'); else if (k === 'v') toggle('soft');
+  else if (k === 'f' && S.mode !== 'orbit') pinAtCross(); else if (k === 'g' && S.mode !== 'orbit') pinAtFeet();
   else if (e.key === 'Tab') { e.preventDefault(); toggle('panel'); }
   else if (e.key === 'Escape') { setTool(null); sheet(null); }
   if (e.code === 'Space' && S.mode === 'walk') { e.preventDefault(); jump(); }
@@ -668,10 +809,12 @@ const ptrs = new Map(); let tapStart = null, lastTap = 0;
 canvas.addEventListener('pointerdown', e => {
   canvas.focus(); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, n: ptrs.size };
+  if (S.mode !== 'orbit' && !S.touch && !S.tool && document.pointerLockElement !== canvas) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch { } }
   if (S.mode !== 'orbit') try { canvas.setPointerCapture(e.pointerId); } catch { }
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId);
+  if (!S.touch && S.mode !== 'orbit' && document.pointerLockElement === canvas) { S.look.yaw -= e.movementX * 0.0025; S.look.pitch = Math.max(-1.5, Math.min(1.5, S.look.pitch - e.movementY * 0.0025)); return; }
   if (p && S.mode !== 'orbit') { const k = S.touch ? 0.006 : 0.004; S.look.yaw -= (e.clientX - p.x) * k; S.look.pitch = Math.max(-1.5, Math.min(1.5, S.look.pitch - (e.clientY - p.y) * k)); }
   if (p) { p.x = e.clientX; p.y = e.clientY; }
   if (!S.touch && !p) hoverSoon(e.clientX, e.clientY);
@@ -724,11 +867,14 @@ function toggle(w) {
   else if (w === 'zones') { S.zonesOn = !S.zonesOn; $('#tZone').classList.toggle('on', S.zonesOn); if (zoneLines) zoneLines.visible = S.zonesOn; }
   else if (w === 'issues') { S.issuesOn = !S.issuesOn; $('#tIssue').classList.toggle('on', S.issuesOn); if (issueMesh) issueMesh.visible = S.issuesOn; drawMap(); }
   else if (w === 'map') { $('#map').classList.toggle('big'); $('#tMap').classList.toggle('on'); setTimeout(drawMap, 30); }
+  else if (w === 'work') { S.workOn = !S.workOn; $('#tWork').classList.toggle('on', S.workOn); if (workMesh) workMesh.visible = S.workOn; if (workMesh2) workMesh2.visible = S.workOn; drawMap(); }
+  else if (w === 'soft') { S.softOn = !S.softOn; $('#tSoft').classList.toggle('on', S.softOn); applyMatState(); if (clashMesh) clashMesh.visible = S.softOn; if (S.softOn) status('물렁한 것(잎·풀·천) = 연두 반투명, 빨간 점 = 물렁한 게 집 속에 든 곳 ' + (S.man.soft_clash || []).length + '곳', 4000); }
   else if (w === 'panel') { $('#side').classList.toggle('hide'); $('#tPanel').classList.toggle('on', !$('#side').classList.contains('hide')); }
 }
 $('#tPin').onclick = () => setTool(S.tool === 'pin' ? null : 'pin');
 $('#tMeasure').onclick = () => setTool(S.tool === 'measure' ? null : 'measure');
 $('#tRoof').onclick = () => toggle('roof'); $('#tXray').onclick = () => toggle('xray'); $('#tCut').onclick = () => toggle('cut');
+$('#tWork').onclick = () => toggle('work'); $('#tSoft').onclick = () => toggle('soft');
 $('#tZone').onclick = () => toggle('zones'); $('#tIssue').onclick = () => toggle('issues'); $('#tMap').onclick = () => toggle('map'); $('#tPanel').onclick = () => toggle('panel');
 
 // ------------------------------------------------------------------ 걷기(게임 캐릭터 값: Player10.gd·walk.py)
@@ -821,8 +967,9 @@ async function checkNewer() {
   } else status('이미 최신이에요 (' + S.man.short + ')', 2500);
 }
 function afterLoad() {
-  applyMatState(); S.ready = true; buildZoneLines(); buildIssues();
-  $('#ver').textContent = `${S.src === 'live' ? '최신' : '사본'} · ${S.man.short} · ${fmtT(S.man.built)}`;
+  applyMatState(); S.ready = true; buildZoneLines(); buildIssues(); workIdx = null; buildWork(); buildClash(); boardBadge();
+  const pvn = PV() ? PV().prs.filter(p => p.merge === 'ok' || p.merge === 'union').length : 0;
+  $('#ver').textContent = `${S.src === 'live' ? '최신' : '사본'} · main ${S.man.short}${pvn ? ' + 작업 ' + pvn : ''} · ${fmtT(S.man.built)}`;
   $('#loadwrap').style.display = 'none'; renderTab(); drawMap();
 }
 async function boot() {
