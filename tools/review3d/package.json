@@ -1,0 +1,12 @@
+{
+  "name": "review3d-pack",
+  "private": true,
+  "type": "module",
+  "description": "검수 3D 페이지용 glb 압축(build.py 가 부름)",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "meshoptimizer": "0.22.0"
+  }
+}
