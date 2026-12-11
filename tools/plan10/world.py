@@ -77,7 +77,7 @@ for c in Z.CN:
     if c["kind"] == "through" and c["id"] not in SR.ROUTES:   # 관통 건물 안: 아랫문 → 계단 → 윗문(표에 있으면 표 길)
         pa, pb = c["pa"], c["pb"]; s = 1 if pb[1] > pa[1] else -1
         pts = [pa, (pa[0], pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pa[1] + s * 1.5, pa[2]), (pa[0] + 2.0, pb[1] - s * 1.5, pb[2]), (pb[0], pb[1] - s * 1.5, pb[2]), pb]
-    PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=SR.W.get(c["id"], c["w"]), pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
+    PATHS.append(dict(id=c["id"], src="CN", kind=c["kind"], name=c["name"], w=SR.W.get(c["id"], c["lay"][3] if c.get("lay") and len(c["lay"]) > 3 else c["w"]), pts=pts, host=c["id"] if c["kind"] == "through" else ("STATION" if c["kind"] == "station" else None),
                       clear={"tunnel": 1.9 if c["id"] != "X4" else 1.5, "through": 2.4}.get(c["kind"]), how=None, spot=None, a=c["a"], b=c["b"]))
 for x in Z.XP:
     PATHS.append(dict(id=x["id"], src="XP", kind=x["kind"], name=x["name"], w=SR.W.get(x["id"], x["w"]), clear=x["clear"], pts=SR.ROUTES.get(x["id"], x["pts"]), host=x["host"], how=x["how"],
@@ -410,6 +410,11 @@ def build_all():
     PREG = grade.build_grid(Z.P, BUILD, PATHS, [])   # 조성 미리보기(단·길 높이) → 비공식 길·지붕 길이 실제 조성 높이를 봄
     infs, inf_nodes, inf_stats = informal.run(sys.modules[__name__], Z)
     PATHS.extend(infs)
+    # 모양을 바꾼 길(zone lay): 집 배치·샛길 찾기는 옛 선으로 끝났으니 이제 실제 모양으로(X1 跨線橋·X2 굴, 2026-12-11)
+    for c in Z.CN:
+        if c.get("real_pts"):
+            for P_ in PATHS:
+                if P_["id"] == c["id"]: P_["pts"] = [tuple(p) for p in c["real_pts"]]; P_["w"] = c["w"]; P_["a"], P_["b"] = c["a"], c["b"]
     fills, free_after, inside_n = make_fills()
     walls = []                           # 골목 가장자리 석축·담은 grade.retaining 이 땅 높이 차로 만듦(옛 make_walls 대신)
     # 路地 가림 담이 다른 길(골목·샛길) 띠로 나오면 그만큼 잘라 냄(검수 2026-12-09: wall_blocks_path 9건)
