@@ -136,8 +136,8 @@
 | turn_scuff_0.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 86.58–87.55 |
 | turn_scuff_1.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 32.15–33.1 |
 | turn_scuff_2.wav | Freesound [476697](https://freesound.org/people/EricsSoundschmiede/sounds/476697/) footstep_concrete_walking_running_scuff — EricsSoundschmiede (CC0) | 91.18–92.2 |
-| rummage_0.wav | Sonniss · 3maze - Box Abuse — `scratch box 002.wav` | 0–1.28 |
-| rummage_1.wav | Sonniss · SoundBits - Drag & Slide — `LargeWoodenObject Sliding 01 04.wav` | 0.25–2 |
+| rummage_0.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` (150 Hz 밑 깎음) | 15.5–17 |
+| rummage_1.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` (150 Hz 밑 깎음) | 17–18.4 |
 | rummage_2.wav | Sonniss · 3maze - Box Abuse II — `box handling 005.wav` | 0–1 |
 | rummage_3.wav | Sonniss · Sound Ex Machina - PAPER & CARDBOARD — `Opening a large cardboard package 04.wav` | 0–2.3 |
 | rummage_4.wav | Sonniss · Sound Ex Machina - PAPER & CARDBOARD — `Opening a large cardboard package 04.wav` | 2.4–4.6 |
@@ -145,9 +145,10 @@
 | rummage_6.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 0.95–2.6 |
 | rummage_7.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 4.2–6.4 |
 | rummage_8.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 13–14.3 |
-| rummage_9.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 15.5–18.4 |
+| rummage_9.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` (150 Hz 밑 깎음) | 19–20.4 |
 | rummage_10.wav | Sonniss · Articulated Sounds - Essential Kitchen — `KITCHEN cardboard box manipulating.wav` | 22.7–24.3 |
 | can_drop_0.wav | Sonniss · Sound Ex Machina Rolling Objects Aluminum can | 0–0.78 |
 | can_drop_1.wav | Sonniss · Sound Ex Machina Rolling Objects Aluminum can | 0–1.7 |
 | stand_up_0.wav | Sonniss · Levan Concrete Crouch N02 + cloth_move_0 | 0–0.78 |
 | stand_up_1.wav | Sonniss · Levan Concrete Crouch N05 + cloth_move_1 | 0–0.78 |
+| bunker_pressure_scene_hold.wav | 합성(tools/sound/make_pressure.py) — 장면판과 같고 18.6초에 끊지 않고 최고치를 9초 더(27.6초) | — |
