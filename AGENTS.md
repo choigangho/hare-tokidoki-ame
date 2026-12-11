@@ -36,6 +36,7 @@
 | `game10/Overrides.tscn` | 손으로 옮긴 자리(에디터에서). 생성물을 덮어도 안 지워짐 | 맥 |
 | `tools/plan10/` `tools/ue/make_*.py` | 설계·메시 생성기 | 클라우드 |
 | `tools/finish/` `game10/finish/` | 마감 구역(9절): 블록아웃을 지우고 모서리 깎은 돌·데칼·풀로 바꿔 끼움, 근접 사진기 `Look10` | 마감 스레드 |
+| `tools/secret/` `game10/secret/` | 숨은 지하 비밀 공간 블록아웃(채석장·本殿 밑·大正 배수지), `docs/design/v10/SECRET_v10.md` | 비밀 공간 스레드 |
 | `ue/` `world/` `player/` `autoload/` | 언리얼판·옛 v9z(참고용, 지우지 않음) | — |
 
 **같은 파일을 두 스레드가 동시에 고치지 않음.** 특히 `make_houses.py`·`make_meshes.py`·`Director10.gd`.

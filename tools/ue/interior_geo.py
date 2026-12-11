@@ -140,7 +140,8 @@ def host_paths(b, D):
     for P in D["paths"]:
         if P["id"] in skip or P["src"] == "SCH": continue
         if P.get("host") == b["id"] and P["kind"] in ("indoor", "through", "station", "ustair"):
-            out.append(dict(id=P["id"], pts=np.asarray(P["pts"], float), w=P["w"], draw=P["id"] not in tn, kind=P["kind"]))
+            out.append(dict(id=P["id"], pts=np.asarray(P["pts"], float), w=P["w"], draw=P["id"] not in tn, kind=P["kind"],
+                            rail=P["id"] in s.get("rail_paths", [])))      # 共用 계단은 손잡이(표 rail_paths)
     pp = MPath(np.asarray(b["poly"], float))
     for P in D["paths"]:                                    # 다른 건물에서 온 지하 계단·굴이 이 건물 안에서 올라오는 자리(뚜껑문)
         if P.get("host") == b["id"] or P["kind"] not in ("ustair", "tunnel") or P["id"] in skip: continue
@@ -197,6 +198,17 @@ def crossings(b, P, D, z0, zr):
         keep.append(d)
     lv = None
     return keep
+
+
+def portals(b, P):
+    """표 portals = [[x0, y0, x1, y1, z0, z1], ...] → 그 상자를 지나는 겉벽 변마다 (변 k, u0, u1, z0, z1) 큰 구멍(역 1F 선로 등)."""
+    out = []; n = len(P)
+    for x0, y0, x1, y1, za, zb in spec(b["id"]).get("portals", []):
+        for k in range(n):
+            p_, q_ = np.asarray(P[k], float), np.asarray(P[(k + 1) % n], float); d = q_ - p_; L = float(np.linalg.norm(d))
+            ts = [t for t in np.linspace(0, 1, 401) if x0 <= p_[0] + d[0] * t <= x1 and y0 <= p_[1] + d[1] * t <= y1]
+            if ts: out.append((k, float(min(ts) * L), float(max(ts) * L), float(za), float(zb)))
+    return out
 
 
 def snap_door_z(b, z, lvls):
@@ -360,6 +372,19 @@ def stair_geo(m, pts, w, mat, floors_below, inside, mat_out="R_conc_stair", rail
             # 디딤판은 높은 쪽 끝까지 덮게(챌판 면이 낮은 쪽)
             obox(m, mt, lo, hi, w, bot, top + 0.005, top=mt)
             n_steps += 1
+        # 떠 있는 계단(아래층 바닥에서 1 m 넘게 뜬 단)의 밑면이 톱니로 보이던 것(2026-12-11 검수) → 기운 밑판(段裏) + 양옆 側板
+        rise = abs(dz) / nst; nvv = np.array([-(q[1] - p[1]), q[0] - p[0]]) / Lh; ns = nst * 2; S_ = []
+        for j in range(ns + 1):
+            f_ = j / ns; xy = p[:2] + (q[:2] - p[:2]) * f_; zl = p[2] + dz * f_
+            fb = floors_below(xy, min(p[2], q[2]) - 0.01) if inside(xy) else None
+            S_.append((xy, zl, zl - 0.31 - rise, fb))
+        for (xa, la, sa, fa), (xb, lb, sb, fbb) in zip(S_, S_[1:]):
+            if fa is None or fbb is None or sa < fa + 0.05 or sb < fbb + 0.05: continue    # 바닥에 붙은 곳(밑을 채운 단)·건물 밖은 건너뜀
+            A_, B_, C_, D_ = xa + nvv * w / 2, xb + nvv * w / 2, xb - nvv * w / 2, xa - nvv * w / 2
+            quad_out(m, mt, (*A_, sa), (*B_, sb), (*C_, sb), (*D_, sa), (0, 0, -1))
+            for sd in (1, -1):
+                o_ = nvv * sd * (w / 2 + 0.015); P1, P2 = xa + o_, xb + o_
+                for ou in (1, -1): quad_out(m, mt, (*P1, sa), (*P2, sb), (*P2, lb + 0.05), (*P1, la + 0.05), (*(nvv * sd * ou), 0))
         if rail and abs(dz) > 0.6:                                      # 손잡이(한쪽)
             t = (q[:2] - p[:2]) / Lh; nv = np.array([-t[1], t[0]])
             for sd in (1,):

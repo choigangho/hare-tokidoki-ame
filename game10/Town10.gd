@@ -63,6 +63,10 @@ func build() -> void:
 	fin.name = "Finish"
 	add_child(fin)
 	report["finish"] = fin.build(mats)
+	var sec := Secret10.new()          # 숨은 지하 비밀 공간(tools/secret): 메시·충돌·縦坑 오르내림
+	sec.name = "Secret"
+	add_child(sec)
+	report["secret"] = sec.build(mats)
 	await get_tree().physics_frame      # 충돌 모양이 공간에 들어간 뒤 땅 찾기
 	await get_tree().physics_frame
 	_scatter(); await _tick()
@@ -71,6 +75,9 @@ func build() -> void:
 	_doors(); await _tick()
 	_interiors(); await _tick()
 	_props(); await _tick()
+	var rl := Rail10.new()            # 朝霧線 선로·건널목·기차(game10/rail, tools/rail/make_rail.py)
+	rl.name = "Rail"
+	add_child(rl)
 	var ov := "res://game10/Overrides.tscn"
 	if ResourceLoader.exists(ov): add_child((load(ov) as PackedScene).instantiate())
 	progress = 1.0
