@@ -51,6 +51,9 @@ for P in D["paths"]:
     if cur: runs.append(cur)
     for j, r in enumerate(runs):
         if len(r) >= 3: pathsP.append((dict(P, id=f"{P['id']}_out{j}", kind="lane"), np.asarray(r[::3] + [r[-1]], float)))
+PLAN = json.load(open(os.environ["LAND_PLAN"])) if os.environ.get("LAND_PLAN") else None   # shelves.py: 집 다시 앉힌 안(집 + 단 위 통로·같이 쓰는 계단)
+if PLAN:
+    for q in PLAN["paths"]: pathsP.append((dict(id=q["id"], kind=q["kind"], w=q["w"], src="PLAN", name=q.get("note", "")), np.asarray(q["pts"], float)))
 stairs = [(P["id"], pts, P["w"]) for P, pts in pathsP if P["kind"] == "stair"]
 lanes = [(P["id"], pts, P["w"]) for P, pts in pathsP if P["kind"] != "stair"]
 landings, newst = sockets.stair_landings(stairs, lanes)
@@ -59,6 +62,7 @@ import entrances
 # 현관·진입로를 땅 층에서 확정(사용자 12-12 12:24): 겹친 집 다듬기 → 현관 벽 고르기 → 진입로(평평/계단)
 H0 = [dict(id=b["id"], poly=POLY.get(b["id"], b["poly"]), z=b["pad"]["z"]) for b in D["buildings"]
       if b["play"] and b["src"] != "BLD" and b.get("pad") and b["id"] not in DROP and b["pad"]["type"] != "F" and inb(cen(POLY.get(b["id"], b["poly"])))]
+if PLAN: H0 = [dict(id=h["id"], poly=h["poly"], z=h["z"]) for h in PLAN["houses"]]
 OBST = json.loads(os.environ.get("LAND_OBST", "{}"))       # 2바퀴: 1바퀴에서 거절된 집이 비켜야 할 것
 HFIX, fixlog = entrances.fix_overlaps(H0, OBST)
 # 계단식 단 묶기: 같은 줄 이웃 집 단 → 한 단(옹벽 한 줄). 길 띠는 건너지 않음
@@ -127,6 +131,16 @@ for b in D["buildings"]:
     poly = HPOLY[b["id"]]
     G_house.append(Op(f"house:{b['id']}", "house", poly=grade._expand(poly, 0.6), z=t_["z"], max_band=3.0, owner="5층(시험)",
                     yield_to=pathkinds, note=f"유형 {pd['type']}"))
+if PLAN:                                                          # 새 집: world 에 없으니 HFIX 로 직접
+    _done = set()
+    for h in HFIX:
+        t_ = TERR_OF[h["id"]]
+        if t_["id"] in _done: continue
+        _done.add(t_["id"])
+        if len(t_["members"]) > 1:
+            G_house.append(Op(f"house:{t_['id']}", "house", poly=t_["poly"], z=t_["z"], max_band=3.0, owner="5층(시험)", yield_to=pathkinds, yield_frac=0.15, note=f"계단식 단 {len(t_['members'])}채"))
+        else:
+            G_house.append(Op(f"house:{h['id']}", "house", poly=grade._expand(h["poly"], 0.6), z=t_["z"], max_band=3.0, owner="5층(시험)", yield_to=pathkinds, note="새 자리"))
 G_big = big_ops.ops()
 for o in G_big:                                                   # 큰 판은 길·건물 자리를 비워 줌(넓이 절반까지)
     o.yield_to, o.yield_dz, o.yield_frac = pathkinds + ("building",), 0.35, 0.5
@@ -135,6 +149,10 @@ import reserve
 G_res, reslog = reserve.ops(D, inb)
 ALL = G_res + G_land + G_door + G_path + G_bld + G_big + G_appr + G_back + G_house
 
+if os.environ.get("LAND_DUMP_BASE"):                              # shelves.py 용 바탕: 길·건물·큰 판·자리 잡기만
+    L = natural.build(grade._bbox(D["boundary"])); EW.apply(L, G_res + G_land + G_path + G_bld + G_big)
+    np.savez_compressed(os.environ["LAND_DUMP_BASE"], H=L.H, Hn=L.Hnat, occ=(L.owner >= 0) | L.walls, lab=L.label, x0=L.x0, y0=L.y0, S=EW.S)
+    print("base", os.environ["LAND_DUMP_BASE"]); sys.exit(0)
 def run(ops):
     L = natural.build(grade._bbox(D["boundary"]))
     EW.apply(L, ops); return L
