@@ -17,10 +17,10 @@ from mathutils.kdtree import KDTree
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, JK, OUT_SHIRT, OUT_SKIRT = argv[:4]
 SHOT = argv[4] if len(argv) > 4 else ""
-DOWN = float(os.environ.get("ARM_DOWN", "80"))                    # 옷 마네킹 팔 각도(수평에서 아래로, 도)
+DOWN = float(os.environ.get("ARM_DOWN", "72"))                    # 옷 마네킹 팔 각도(수평에서 아래로, 도)
 DZ = float(os.environ.get("DZ", "-0.130")); DY = float(os.environ.get("DY", "-0.018"))
 SXY = float(os.environ.get("SXY", "1.0")); SZ = float(os.environ.get("SZ", "1.0"))
-EASE = float(os.environ.get("EASE_SHIRT", "0.005")); EASE_SK = float(os.environ.get("EASE_SKIRT", "0.008"))
+EASE = float(os.environ.get("EASE_SHIRT", "0.005")); EASE_SK = float(os.environ.get("EASE_SKIRT", "0.02"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 tmp = SRC if SRC.endswith(".glb") else SRC + ".glb"
@@ -140,8 +140,14 @@ def inner_of(m):
 # ── 2b. 앞판(인물 오른쪽) 세로 장식선 3 줄 펴기: 멜빵처럼 보여서(사용자 "멜빵은 안 해도") ──
 if os.environ.get("FLAT_TUCK", "1") == "1":
     m = shirt.data; P = verts_np(m); nb = neighbors(m)
+    bnd = np.zeros(len(P), bool); ec = {}
+    for p_ in m.polygons:
+        for k in p_.edge_keys: ec[k] = ec.get(k, 0) + 1
+    for (a_, b_), c in ec.items():
+        if c == 1: bnd[a_] = bnd[b_] = True
     def sm_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
     w = sm_(-0.135, -0.118, P[:, 0]) * (1 - sm_(-0.058, -0.045, P[:, 0])) * (1 - sm_(-0.035, -0.015, P[:, 1])) * sm_(0.92, 0.95, P[:, 2]) * (1 - sm_(1.42, 1.45, P[:, 2]))
+    w = np.where(bnd, 0.0, w)
     for _ in range(60):
         L = np.array([P[n].mean(0) if n else P[i] for i, n in enumerate(nb)])
         P = P + (0.5 * w)[:, None] * (L - P)
@@ -151,6 +157,8 @@ if os.environ.get("FLAT_TUCK", "1") == "1":
 for o in (shirt, skirt, bow, btn):
     P = verts_np(o.data); z0 = 1.107
     P[:, 0] *= SXY; P[:, 1] = (P[:, 1] + 0.015) * SXY - 0.015 + DY; P[:, 2] = z0 + (P[:, 2] - z0) * SZ + DZ
+    if o is skirt:                                                  # 시오리는 엉덩이가 마네킹보다 뒤로 나와 치마 뒤가 5 cm 밀렸음(4.2 cm 옮기면 앞뒤 고르게 1 cm 안쪽) → 허리띠 아래를 뒤로 옮김
+        t = np.clip((0.97 - P[:, 2]) / (0.97 - 0.84), 0, 1); P[:, 1] += float(os.environ.get("SK_BACK", "0.042")) * t * t * (3 - 2 * t)
     set_verts(o.data, P)
 
 # 셔츠 아랫단: 치마 허리띠 위 끝(옮긴 뒤 ≈ 1.00 m)에서 4 cm 아래로는 잘라냄(치마 속이라 안 보이고, 엉덩이로 비어져 나왔음)
@@ -223,6 +231,8 @@ def drape(o, bvh, ease, rounds=3):
         rad = P0[:, :2] / np.maximum(np.linalg.norm(P0[:, :2], axis=1, keepdims=True), 1e-4)
         P = P0.copy(); P[:, :2] += rad * off[:, None]
         print("  %s 걸쳐 밈 %d 회, 최대 %.1f mm" % (o.name, r + 1, off.max() * 1000))
+        if os.environ.get("DRAPE_DBG"):
+            for zk_ in range(0, NZ, 3): print("   z %.2f" % (z0 + zk_ * dz), " ".join("%2d" % int(tot[ai_, zk_] * 1000) for ai_ in range(0, NA, 6)))
     set_verts(m, P)
 # 치마 부딪힘은 몸통·다리만(내린 팔·손은 빼야 치마가 손에 걸려 튀어나오지 않음)
 ARMISH = ("Arm", "Hand", "Thumb", "Index", "Middle", "Ring", "Little", "Shoulder")
@@ -287,29 +297,34 @@ def unpose(o):
     set_verts(m, out)
 for o in (shirt, skirt, bow, btn): unpose(o)
 # 안 겹(안감)은 겉 겹과 1 mm 안팎으로 겹쳐 게임에서 회색 얼룩(깊이 싸움)이 생김 → 빼고, 게임 재질을 양면으로(vrm_post_import.gd)
-if os.environ.get("KEEP_INNER", "0") != "1":
-    for o in (shirt, skirt, bow):
-        IN = inner_of(o.data); bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if IN[v.index]], context="VERTS")
-        nf = len(bm.faces); bm.normal_update(); before = [f.normal.copy() for f in bm.faces]
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)              # 겉 겹 면 방향이 군데군데 뒤집혀 있어 게임에서 회색 얼룩
-        print("  %s 면 방향 바로잡음 %d / %d" % (o.name, sum(1 for f, n0 in zip(bm.faces, before) if f.normal.dot(n0) < 0), nf))
-        bm.normal_update(); seen = set(); nflip = 0                     # 조각마다 바깥(몸 축에서 먼 쪽)을 보게
-        for f0 in bm.faces:
-            if f0.index in seen: continue
-            isl = []; st = [f0]; seen.add(f0.index)
+# 면 방향: 겉 겹은 바깥, 안 겹(안감)은 안쪽을 보게 조각마다 맞춤(원본은 군데군데 뒤집혀 있어 게임에서 회색 얼룩).
+# 안 겹은 남김(소매·깃·단 끝에 천 두께가 보이게). KEEP_INNER=0 이면 뺌
+KEEP = os.environ.get("KEEP_INNER", "1") == "1"
+for o in (shirt, skirt, bow):
+    IN = inner_of(o.data); bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+    if not KEEP: bmesh.ops.delete(bm, geom=[v for v in bm.verts if IN[v.index]], context="VERTS")
+    bm.faces.ensure_lookup_table(); nflip = 0
+    for want_in in ((False, True) if KEEP else (False,)):
+        fs = [f for f in bm.faces if (IN[f.verts[0].index] if KEEP else False) == want_in]
+        if not fs: continue
+        bmesh.ops.recalc_face_normals(bm, faces=fs); bm.normal_update()
+        fset = set(fs); seen = set()
+        for f0 in fs:
+            if f0 in seen: continue
+            isl = []; st = [f0]; seen.add(f0)
             while st:
                 f = st.pop(); isl.append(f)
                 for e in f.edges:
                     for g in e.link_faces:
-                        if g.index not in seen: seen.add(g.index); st.append(g)
+                        if g in fset and g not in seen: seen.add(g); st.append(g)
             sc_ = 0.0
             for f in isl:
-                c = f.calc_center_median(); r = Vector((c.x, c.y - 0.0, 0)); sc_ += f.normal.dot(r.normalized() if r.length > 1e-6 else r) * f.calc_area()
-            if sc_ < 0:
+                c = f.calc_center_median(); r = Vector((c.x, c.y, 0))
+                sc_ += f.normal.dot(r.normalized() if r.length > 1e-6 else r) * f.calc_area()
+            if (sc_ < 0) != want_in:
                 bmesh.ops.reverse_faces(bm, faces=isl); nflip += 1
-        print("  %s 안쪽 보던 조각 뒤집음 %d" % (o.name, nflip))
-        bm.to_mesh(o.data); bm.free()
+    print("  %s 면 방향 맞춤(뒤집은 조각 %d, 안 겹 %s)" % (o.name, nflip, "남김" if KEEP else "뺌"))
+    bm.to_mesh(o.data); bm.free()
 # 단추는 점이 너무 많음(12 개에 1.7 만 점): 줄임
 dm = btn.modifiers.new("dec", "DECIMATE"); dm.ratio = float(os.environ.get("BTN_RATIO", "0.12"))
 bpy.context.view_layer.objects.active = btn

@@ -63,7 +63,7 @@ func _post_import(scene: Node) -> Object:
 						d.metallic_specular = 0.25
 						d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				if cid == "shiori" and not film and (d.resource_name.containsn("Tops") or d.resource_name.containsn("Bottoms")):
-					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # JK 교복은 겉 겹만 남겨서 안쪽도 그려야 함
+					d.cull_mode = BaseMaterial3D.CULL_BACK            # JK 교복은 겉 겹(바깥)·안 겹(안쪽)이 따로 있음
 					d.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED   # 교복 그림엔 투명 칸이 없음(잘라내기 계산 생략)
 				if d.resource_name.containsn("SkirtPleat") or d.resource_name.containsn("VestRib") or d.resource_name.containsn("VestKnit"):
 					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # 치마·조끼 안쪽
