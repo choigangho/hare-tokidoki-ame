@@ -390,6 +390,8 @@ def build(D, OUT):
     for k in M.parts:
         s = plan.get(k); cols[k] = hexc(EXTRA_COLS[k]) if k in EXTRA_COLS else (hexc(s["col"]) if s and "col" in s else (0.6, 0.6, 0.6))
     os.makedirs(OUT, exist_ok=True)
+    import chunk_clip                                                  # 열린 조각 밖 집은 안 냄(V11_ALL=1 이면 전체)
+    chunk_clip.clip(M, chunk_clip.load_area(D, json.load(open(os.path.join(D, "pads.json")))["houses"]))
     write_glb(os.path.join(OUT, "SM_Houses.glb"), M, cols)
     print("[house_roofs]", stats, "→", OUT)
 

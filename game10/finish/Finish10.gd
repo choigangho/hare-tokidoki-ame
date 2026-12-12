@@ -15,18 +15,19 @@ const WEED_RANGE := 25.0
 
 var report := {}
 var _decal_tex := {}
+var dir := DIR                 # v11 은 U.DATA + "v11/mesh/finish/"(Town10._build_v11 이 바꿈)
 
 
 func build(mats: Mats10) -> Dictionary:
-	if not DirAccess.dir_exists_absolute(DIR):
+	if not DirAccess.dir_exists_absolute(dir):
 		return {"finish": "없음"}
 	var zones := 0
-	for f: String in DirAccess.get_files_at(DIR):
+	for f: String in DirAccess.get_files_at(dir):
 		if not (f.begins_with("finish_") and f.ends_with(".json")): continue
 		var zone := f.trim_prefix("finish_").trim_suffix(".json")
-		var tab = U.json(DIR + f)
+		var tab = U.json(dir + f)
 		if not tab is Dictionary: continue
-		var glb := DIR + "SM_Finish_%s.glb" % zone
+		var glb := dir + "SM_Finish_%s.glb" % zone
 		if ResourceLoader.exists(glb):
 			var root := (load(glb) as PackedScene).instantiate() as Node3D
 			root.name = "Finish_" + zone
@@ -37,7 +38,7 @@ func build(mats: Mats10) -> Dictionary:
 		_weeds(tab.get("weeds", []), zone)
 		zones += 1
 	report["zones"] = zones
-	report["ladders"] = Ladder10.load_table(DIR + "ladders.json")    # 지름길 사다리(Player10 이 오르내림)
+	report["ladders"] = Ladder10.load_table(dir + "ladders.json")    # 지름길 사다리(Player10 이 오르내림)
 	return report
 
 
