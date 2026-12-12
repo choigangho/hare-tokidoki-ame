@@ -1,6 +1,6 @@
 """집 단·옹벽 확인 그림: 지도(옹벽 높이 색·문·단 높이) + 3D(0.5 m 격자로 찍은 땅 + 집 상자).
 python3 pads_view.py data/base.json data/lanes.json PADS.json OUT폴더 [THREE 패키지 폴더] [--views …]"""
-import sys, os, json, shutil, subprocess
+import os, sys, os, json, shutil, subprocess
 import numpy as np, matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.font_manager as fm
 from matplotlib.path import Path
@@ -13,8 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 font = os.path.join(HERE, "../../game10/ui/fonts/PretendardJP-Regular.otf"); fm.fontManager.addfont(font); plt.rcParams["font.family"] = fm.FontProperties(fname=font).get_name()
 args = [a for a in sys.argv[1:] if not a.startswith("--views=")]; VW = next((a[8:] for a in sys.argv if a.startswith("--views=")), "")
 bp, lp, pp, OUT = args[:4]; THREE = args[4] if len(args) > 4 else None; os.makedirs(OUT, exist_ok=True)
-J = json.load(open(bp)); Hd = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); d = J["dem"]; LJ = json.load(open(lp)); R = json.load(open(pp)); bx = R["box"]
-Hsm = ndimage.gaussian_filter(Hd, 2.5)
+J = json.load(open(bp)); Hd = np.load(bp.replace(".json", "_dem1.npz") if os.path.exists(bp.replace(".json", "_dem1.npz")) else bp.replace(".json", "_dem.npz"))["H"].astype(float); d = J["dem"]; LJ = json.load(open(lp)); R = json.load(open(pp)); bx = R["box"]
+Hsm = ndimage.gaussian_filter(Hd, 1.0 if 'ground' in R and '실측' in R['ground'] else 2.5)
 def zf(A, x, y): return ndimage.map_coordinates(A, [np.asarray(y, float) - d["y0"], np.asarray(x, float) - d["x0"]], order=1, mode="nearest")
 # ── 지도 ──
 fig, ax = plt.subplots(figsize=(22, 22 * (bx[3] - bx[2]) / (bx[1] - bx[0])))
