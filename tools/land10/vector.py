@@ -54,11 +54,12 @@ def build(L, box, max_area=0.5):
         for p in polys: shapes.append((k, p.simplify(0.01)))
     # 선 그물: 모든 경계 + 상자 테두리, 교점에서 끊음
     lines = unary_union([p.exterior for _, p in shapes] + [r for _, p in shapes for r in p.interiors] + [B.exterior])
-    segs_xy = []
+    segs_xy, chains = [], []
     for ln in getattr(lines, "geoms", [lines]):
-        c = np.round(np.asarray(ln.coords)[:, :2], 3)
+        c = np.round(np.asarray(ln.coords)[:, :2], 3); ch = []
         for a, b in zip(c, c[1:]):
-            if np.hypot(*(b - a)) > 1e-3: segs_xy.append((tuple(a), tuple(b)))
+            if np.hypot(*(b - a)) > 1e-3: segs_xy.append((tuple(a), tuple(b))); ch.append((tuple(a), tuple(b)))
+        if ch: chains.append(ch)
     vid = {}; V = []; S = []
     for a, b in segs_xy:
         for p in (a, b):
@@ -93,19 +94,38 @@ def build(L, box, max_area=0.5):
             if shapes[qi][1].contains(pt): return qi, _z_of(L.ops[shapes[qi][0]], x, y)
         return -1, float(bil(Hout, np.array([x]), np.array([y]))[0])
     walls, pins, seams = [], {}, []
-    for (a, b) in segs_xy:
-        a = np.array(a); b = np.array(b); d = b - a; Ls = np.hypot(*d)
-        if Ls < 1e-3: continue
-        n = np.array([-d[1], d[0]]) / Ls; m = (a + b) / 2
-        r1, z1 = side_z(*(m + n * 0.05)); r2, z2 = side_z(*(m - n * 0.05))
-        if r1 == r2: continue                             # 상자 테두리 등
-        if r1 < 0 and r2 < 0: continue
-        if r1 >= 0 and r2 >= 0:
-            iswall = abs(z1 - z2) > BLEND
-        else:
-            zin = z1 if r1 >= 0 else z2; zo = z2 if r1 >= 0 else z1
-            j, i = cell(*(m + (n if r1 < 0 else -n) * 0.35))
-            iswall = abs(zin - zo) > BLEND and bool(wall_grid[j, i])
+    cls = []                                              # (a, b, iswall, r1, r2) 줄(chain)마다
+    for ch in chains:
+        row = []
+        for (a, b) in ch:
+            a = np.array(a); b = np.array(b); d = b - a; Ls = np.hypot(*d)
+            n = np.array([-d[1], d[0]]) / Ls; m = (a + b) / 2
+            r1, z1 = side_z(*(m + n * 0.05)); r2, z2 = side_z(*(m - n * 0.05))
+            if r1 == r2 or (r1 < 0 and r2 < 0): row.append(None); continue
+            STEPK = ("doorpad", "approach", "landing")
+            if any(r >= 0 and L.ops[shapes[r][0]].kind in STEPK for r in (r1, r2)):
+                iswall = False                            # 문 앞 판·진입로·이음판 둘레 턱 = 계단 옆면·문턱(옹벽 아님, 2·5층 몫)
+            elif r1 >= 0 and r2 >= 0:
+                iswall = abs(z1 - z2) > BLEND
+            else:
+                zin = z1 if r1 >= 0 else z2; zo = z2 if r1 >= 0 else z1
+                j, i = cell(*(m + (n if r1 < 0 else -n) * 0.35))
+                iswall = abs(zin - zo) > BLEND and bool(wall_grid[j, i])
+            row.append([a, b, iswall, r1, r2, Ls])
+        # 한 줄 안에서 1 m 안 되는 옹벽/法面 토막이 반대 종류 사이에 끼면 이웃을 따름(격자 칸 판정의 잔떨림)
+        for _ in range(2):
+            i = 0
+            while i < len(row):
+                if row[i] is None: i += 1; continue
+                j = i
+                while j + 1 < len(row) and row[j + 1] is not None and row[j + 1][2] == row[i][2]: j += 1
+                Lrun = sum(row[k][5] for k in range(i, j + 1))
+                prev = row[i - 1] if i > 0 else None; nxt = row[j + 1] if j + 1 < len(row) else None
+                if Lrun < 1.0 and prev is not None and nxt is not None and prev[2] == nxt[2] != row[i][2]:
+                    for k in range(i, j + 1): row[k][2] = prev[2]
+                i = j + 1
+        cls += [r for r in row if r is not None]
+    for a, b, iswall, r1, r2, _L in cls:
         seams.append((tuple(a), tuple(b), iswall))
         if iswall:
             walls.append((tuple(a), tuple(b)))
@@ -145,5 +165,12 @@ def build(L, box, max_area=0.5):
     merged = unary_union(wl) if wl is not None else None
     from shapely.ops import linemerge
     runs = list(getattr(linemerge(merged), "geoms", [linemerge(merged)])) if merged is not None else []
-    return dict(tri=tri_xyz, region=region, ops=kinds, shapes=shapes, wall_quads=wall_quads, seam_quads=seam_quads,
+    meta = []
+    for r in runs:
+        c = np.asarray(r.coords)[:, :2]; seglen = np.hypot(*np.diff(c, axis=0).T); Lr = float(seglen.sum())
+        i = int(np.argmax(seglen)); a, b = c[i], c[i + 1]; d = b - a; n = np.array([-d[1], d[0]]) / max(np.hypot(*d), 1e-9); m = (a + b) / 2
+        r1, z1 = side_z(*(m + n * 0.05)); r2, z2 = side_z(*(m - n * 0.05))
+        k1 = L.ops[shapes[r1][0]].kind if r1 >= 0 else "바깥"; k2 = L.ops[shapes[r2][0]].kind if r2 >= 0 else "바깥"
+        meta.append(dict(L=round(Lr, 2), sides="/".join(sorted([k1, k2])), dz=round(abs(z1 - z2), 2), at=[round(float(m[0]), 1), round(float(m[1]), 1)]))
+    return dict(meta=meta, tri=tri_xyz, region=region, ops=kinds, shapes=shapes, wall_quads=wall_quads, seam_quads=seam_quads,
                 wall_runs=[np.asarray(r.coords).tolist() for r in runs], label_at=lambda x, y: L.label[cell(x, y)])

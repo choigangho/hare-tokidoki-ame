@@ -61,6 +61,11 @@ H0 = [dict(id=b["id"], poly=POLY.get(b["id"], b["poly"]), z=b["pad"]["z"]) for b
       if b["play"] and b["src"] != "BLD" and b.get("pad") and b["id"] not in DROP and b["pad"]["type"] != "F" and inb(cen(POLY.get(b["id"], b["poly"])))]
 OBST = json.loads(os.environ.get("LAND_OBST", "{}"))       # 2바퀴: 1바퀴에서 거절된 집이 비켜야 할 것
 HFIX, fixlog = entrances.fix_overlaps(H0, OBST)
+# 계단식 단 묶기: 같은 줄 이웃 집 단 → 한 단(옹벽 한 줄). 길 띠는 건너지 않음
+from shapely.geometry import LineString as _LS
+_roads = [_LS(np.asarray(pts, float)[:, :2]).buffer(P["w"] / 2 + 0.15, cap_style=2) for P, pts in pathsP]
+TERR = entrances.terraces(HFIX, _roads) if not os.environ.get("LAND_NO_TERRACE") else [dict(id=h["id"], members=[h["id"]], poly=None, z=h["z"]) for h in HFIX]
+TERR_OF = {m: t for t in TERR for m in t["members"]}
 HPOLY = {h["id"]: h["poly"] for h in HFIX}
 walks = [(P["id"], np.asarray(newst.get(P["id"], pts), float), P["w"]) for P, pts in pathsP]
 walks += [(P["id"], np.asarray([q[:3] for q in P["pts"]], float), P["w"]) for P in D["paths"] if P["src"] == "INF" and any(inb(q) for q in P["pts"])]
@@ -113,8 +118,14 @@ for b in D["buildings"]:
         continue
     pd = b.get("pad")
     if not pd or pd["type"] == "F" or b["id"] not in HPOLY: continue
+    t_ = TERR_OF[b["id"]]
+    if len(t_["members"]) > 1:
+        if t_["members"][0] != b["id"]: continue
+        G_house.append(Op(f"house:{t_['id']}", "house", poly=t_["poly"], z=t_["z"], max_band=3.0, owner="5층(시험)",
+                          yield_to=pathkinds, yield_frac=0.15, note=f"계단식 단 {len(t_['members'])}채"))
+        continue
     poly = HPOLY[b["id"]]
-    G_house.append(Op(f"house:{b['id']}", "house", poly=grade._expand(poly, 0.6), z=pd["z"], max_band=3.0, owner="5층(시험)",
+    G_house.append(Op(f"house:{b['id']}", "house", poly=grade._expand(poly, 0.6), z=t_["z"], max_band=3.0, owner="5층(시험)",
                     yield_to=pathkinds, note=f"유형 {pd['type']}"))
 G_big = big_ops.ops()
 for o in G_big:                                                   # 큰 판은 길·건물 자리를 비워 줌(넓이 절반까지)
@@ -149,7 +160,8 @@ if PASS < 5 and any(rj["id"].startswith("house:") for rj in L.rejected):
             else:
                 g = LineString(np.asarray(o.line, float)[:, :2]).buffer(o.hw, cap_style=2)
                 polys.append(np.asarray(g.exterior.coords)[:-1].tolist())
-        if polys: ob[hid] = ob.get(hid, []) + polys
+        if polys:
+            for hm in hid.split("+"): ob[hm] = ob.get(hm, []) + polys
     if ob:
         import subprocess
         env = dict(os.environ, LAND_OBST=json.dumps(ob), LAND_PASS=str(PASS + 1))
@@ -169,6 +181,7 @@ res["넣은 건"] = collections.Counter(o.kind if o.kind in ("house", "building"
 res["문 자리표"] = collections.Counter(d["kind"] for d in doors)
 res["현관 잇는 법"] = collections.Counter(d.get("how") for d in doors if d["kind"] == "玄関")
 res["집 부지 다듬기"] = fixlog
+res["계단식 단"] = dict(단=len(TERR), 묶인_단=sum(1 for t in TERR if len(t["members"]) > 1), 묶인_집=sum(len(t["members"]) for t in TERR if len(t["members"]) > 1))
 res["현관 못 정함"] = entlog
 res["땅 자리 잡기"] = reslog
 res["계단 층계참(문 높이)"] = [s_["id"] for s_ in stairpads]
@@ -286,8 +299,26 @@ if ARGS.vector:                                                  # 가장자리 
     json.dump(dict(tri=VM["tri"].round(3).reshape(-1).tolist(), tc=tc, walls=np.asarray(VM["wall_quads"]).round(3).reshape(-1).tolist(), seams=np.asarray(VM["seam_quads"]).round(3).reshape(-1).tolist(),
                    runs=VM["wall_runs"]), open(f"{OUT}/mesh.json", "w"))
     lens = sorted((sum(np.hypot(*np.diff(np.asarray(r)[:, :2], axis=0).T)) for r in VM["wall_runs"]), reverse=True)
+    # 문·계단 구멍(2 m 안)으로 끊긴 토막은 한 줄(구멍 있는 옹벽)로 셈 — 눈에는 문 달린 한 담
+    R_ = [np.asarray(r)[:, :2] for r in VM["wall_runs"]]; par_ = list(range(len(R_)))
+    def _f(i):
+        while par_[i] != i: par_[i] = par_[par_[i]]; i = par_[i]
+        return i
+    for i in range(len(R_)):
+        for j in range(i + 1, len(R_)):
+            dmin = min(np.hypot(*(p - q)) for p in (R_[i][0], R_[i][-1]) for q in (R_[j][0], R_[j][-1]))
+            if dmin <= 2.0: par_[_f(i)] = _f(j)
+    grp_ = collections.defaultdict(float)
+    for i, r in enumerate(R_): grp_[_f(i)] += float(np.hypot(*np.diff(r, axis=0).T).sum())
+    res["옹벽 줄(문·계단 구멍 2 m 안은 한 줄)"] = dict(줄=len(grp_), 줄_3m_안=sum(1 for v in grp_.values() if v < 3), 줄_평균_m=round(float(np.mean(list(grp_.values()))), 1))
     res["선으로: 삼각형·옹벽 줄"] = dict(삼각형=len(tc), 옹벽_줄_개수=len(lens), 옹벽_m=round(float(sum(lens)), 1),
                                     옹벽_3m_미만_줄=int(sum(1 for x in lens if x < 3)), 걸린_초=round(_t.time() - _t0, 1))
+    _sh = collections.Counter(); _all = collections.Counter()
+    for mt in VM["meta"]:
+        _all[mt["sides"]] += 1
+        if mt["L"] < 3: _sh[mt["sides"] + (" (1 m 안)" if mt["L"] < 1 else "")] += 1
+    res["옹벽 줄: 양쪽 종류별(전체)"] = dict(_all.most_common()); res["짧은 옹벽(3 m 안): 양쪽 종류별"] = dict(_sh.most_common())
+    json.dump(VM["meta"], open(f"{OUT}/wall_runs.json", "w"), ensure_ascii=False)
     json.dump(res, open(f"{OUT}/check.json", "w"), ensure_ascii=False, indent=1, default=str)
     print(res["선으로: 삼각형·옹벽 줄"])
 # ---- 그림: 지금 게임 땅 / 새 땅(이름표) / 새 땅 비탈

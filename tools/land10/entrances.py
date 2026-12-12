@@ -167,3 +167,36 @@ def plan(houses, walks, front_edge=None):
         bd = _back_door(P, k, p, nn, c, zc, h["id"])
         if bd: doors.append(bd)
     return doors, apprs, log
+
+
+def terraces(houses, path_shapes, dz=0.5, gap=3.0):
+    """계단식 단 묶기(사용자 12-12 13:31 설명 합의): 같은 높이(dz 안)·가까운(gap 안) 이웃 집 단을 한 단으로.
+    둘 사이에 길 띠가 지나면 안 묶음. 돌려줌: [dict(id, members, poly(단 모양), z)], houses 의 z 는 단 높이로 바꿈."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    n = len(houses); par = list(range(n))
+    def f(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    G = [Polygon(_grow(h["poly"], 0.6)).buffer(0) for h in houses]
+    roads = unary_union(path_shapes) if path_shapes else None
+    for i in range(n):
+        for j in range(i + 1, n):
+            if abs(houses[i]["z"] - houses[j]["z"]) > dz or G[i].distance(G[j]) > gap: continue
+            u = unary_union([G[i], G[j]]); bridge = u.convex_hull.difference(u)
+            if roads is not None and bridge.intersects(roads.buffer(-0.05)): continue
+            par[f(i)] = f(j)
+    groups = {}
+    for i in range(n): groups.setdefault(f(i), []).append(i)
+    out = []
+    for g in groups.values():
+        A = sum(G[i].area for i in g); z = round(sum(houses[i]["z"] * G[i].area for i in g) / A / 0.05) * 0.05
+        shp = unary_union([G[i] for i in g])
+        if len(g) > 1:
+            shp = shp.buffer(gap / 2 + 0.1, join_style=2).buffer(-(gap / 2 + 0.1), join_style=2)
+            if roads is not None: shp = shp.difference(roads)
+            shp = max(getattr(shp, "geoms", [shp]), key=lambda p: p.area)
+        for i in g: houses[i]["z"] = z
+        out.append(dict(id="+".join(houses[i]["id"] for i in g), members=[houses[i]["id"] for i in g],
+                        poly=np.asarray(shp.exterior.coords)[:-1].round(3).tolist(), z=z))
+    return out

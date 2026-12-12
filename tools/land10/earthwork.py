@@ -123,6 +123,15 @@ def apply(L, ops):
         wall_ring |= ring_k & (np.abs(dz_ring) > BLEND_DZ) & (too_far | hits)
     # 옹벽 고리를 조금 부풀려(1칸) 끊긴 점을 이음 — 옹벽 줄은 선으로 이어져야 함
     wall_ring = ndimage.binary_closing(wall_ring, iterations=1) & out_ring
+    # R16 최소 길이(사용자 12-11 "짧게 끊긴 담" 지적): 3 m(6칸) 안 되는 옹벽 토막은 法面 폭이 그 건 한도의 2배 안이면 法面으로
+    lab_, nlab_ = ndimage.label(wall_ring, structure=np.ones((3, 3)))
+    if nlab_:
+        sizes = ndimage.sum(wall_ring, lab_, index=np.arange(1, nlab_ + 1))
+        mb = np.array([ops[k].max_band for k in range(len(ops))] + [8.0])[np.where(near_k >= 0, near_k, -1)]
+        for li, sz in enumerate(sizes, start=1):
+            if sz >= 6: continue
+            cm = lab_ == li
+            if (band_need[cm] <= 2 * mb[cm]).all(): wall_ring[cm] = False
     # 4) 法面: 옹벽 아닌 쪽 바깥 칸에 法面 면을 깔고(깎음·쌓음), 옹벽 쪽은 자연 그대로
     #    밖 칸이 어느 고리 칸에서 왔는지 = 가장 가까운 '고리' 칸
     ring_any = out_ring
