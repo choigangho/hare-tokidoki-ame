@@ -158,6 +158,8 @@ def build(D, OUT):
     from dem import Ground
     GR = Ground(os.path.join(D, "base.json"))
     PD = {h["id"]: h for h in json.load(open(os.path.join(D, "pads.json")))["houses"]}
+    import passages
+    for p_ in passages.apply(PD, LK): print("[house_roofs] 통로: %s 깎음(이웃 %s)" % (p_["a"], p_["b"]))   # 집 사이 틈 → 통로
     M = Mesh(); stats = dict(houses=0, pieces=0, fill=0, win=0, door=0, stoop=0, ac=0, lpg=0, balcony=0, gutter=0)
     import random
     from layers_common import surface_fns

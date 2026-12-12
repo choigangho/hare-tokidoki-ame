@@ -89,7 +89,10 @@ class F11:
         s.side = unary_union([P_(p) for p in s.LJ["lane"] if p.get("kind") == "side"])
         s.road = unary_union([P_(p) for p in s.LJ["road"]]); s.rail = unary_union([P_(p) for p in s.LJ["rail"]])
         s.cross = unary_union([P_(p) for p in s.LJ.get("crossings", [])])
-        s.walk = unary_union([s.lane, s.side, s.road, s.cross])
+        import passages as PSG
+        s.passages = PSG.apply({h["id"]: h for h in s.R["houses"]})          # 집 사이 좁은 틈 → 통로(house_roofs 와 같은 깎기)
+        s.pass_poly = unary_union([p["poly"] for p in s.passages]) if s.passages else Polygon()
+        s.walk = unary_union([s.lane, s.side, s.road, s.cross, s.pass_poly])
         s.houses = [h for h in s.R["houses"] if len(h["poly"]) > 2]
         s.hpoly = {h["id"]: Polygon(h["poly"]).buffer(0) for h in s.houses}
         s.HU = unary_union(list(s.hpoly.values()))
@@ -933,6 +936,101 @@ class F11:
             tube(s.m, "X_paint~v", P(0.53, R, sd * 0.5), P(bc + 0.1, bz0, sd), 0.006, 4, mt)
         tube(s.m, "X_paint~v", P(0.37, 0.9), P(bc - 0.15, bz1 - 0.05), 0.008, 4, mt)   # 바구니 뒤 → 핸들 기둥
 
+    def passages_dress(s):
+        """집 사이 통로(passages.py): 바닥 = 다진 자갈 + 가운데 디딤돌(飛び石) 줄 + 한쪽 벽 밑 U자 도랑(뚜껑 격자 몇 칸),
+        벽 따라 살림: 실외기·파란 물통·화분 줄·양동이·호스 감개, 머리 위 빨래 장대(받침 둘 + 옷 몇 장). 몸통은 땅 밑까지(틈 없이)."""
+        npass = nst = nit = 0
+        for P in s.passages:
+            g = P["poly"]; z = P["z"]; t = np.asarray(P["t"], float); n = np.asarray(P["n"], float)
+            if g.is_empty or g.area < 2: continue
+            rg = rng("pass", P["a"], P["b"]); npass += 1
+            o = np.asarray(g.centroid.coords[0])
+            C_ = np.asarray(g.exterior.coords) - o
+            u0, u1 = (C_ @ t).min(), (C_ @ t).max(); v0, v1 = (C_ @ n).min(), (C_ @ n).max()   # v0 = 이웃(B) 쪽, v1 = 깎인 집(A) 쪽
+            Q = lambda u, v, h: np.array([o[0] + t[0] * u + n[0] * v, o[1] + t[1] * u + n[1] * v, z + h])
+            F = frame(np.array([t[0], t[1], 0.0]))
+            # 바닥: 다진 자갈 판(땅 밑 0.35 까지) — 다각형 그대로 세로 기둥 판으로
+            for q in (g if g.geom_type == "Polygon" else max(g.geoms, key=lambda x: x.area)),:
+                ring = np.asarray(q.buffer(0.03).exterior.coords)[:-1]
+                top = [np.r_[p_, z + 0.015] for p_ in ring]; bot = [np.r_[p_, z - 0.35] for p_ in ring]
+                hull(s.m, "F_ballast~v", top + bot, (0.42, 0.4, 0.37, 1))
+            # 자갈 알(겉에 몇 줌)
+            for k in range(int(g.area * 6)):
+                pt = Q(rg.uniform(u0, u1), rg.uniform(v0, v1), 0.0)
+                if not g.buffer(-0.05).contains(Point(*pt[:2])): continue
+                r_ = rg.uniform(0.015, 0.035)
+                hull(s.m, "F_pebble~v", [pt + np.array([math.cos(a_) * r_ * rg.uniform(0.7, 1.2), math.sin(a_) * r_ * rg.uniform(0.7, 1.2), rg.uniform(0.01, 0.03)]) for a_ in np.linspace(0, 6.28, 7)[:-1]] + [pt + np.array([0, 0, 0.012])],
+                     MF.tint(rg, 0.5, 0.08))
+            # 도랑(이웃 벽 밑, 폭 0.24): 양 옆 턱 + 어두운 바닥 + 격자 뚜껑 몇 칸
+            gv = v0 + 0.16
+            for uu in np.arange(u0 + 0.3, u1 - 0.3, 0.6):
+                if not g.buffer(-0.02).contains(Point(*Q(uu, gv, 0)[:2])): continue
+                for vv in (gv - 0.12, gv + 0.12):
+                    bbox(s.m, "W_kiso~v", Q(uu, vv, -0.1), F, (0.3, 0.025, 0.13), 0.008, (0.55, 0.54, 0.5, 1))
+                bbox(s.m, "W_kiso~v", Q(uu, gv, -0.2), F, (0.3, 0.1, 0.02), 0.0, (0.22, 0.22, 0.21, 1))
+                if int(uu * 10) % 3 == 0:
+                    for j in range(5): bbox(s.m, "X_steel~v", Q(uu - 0.2 + j * 0.1, gv, 0.012), F, (0.012, 0.1, 0.01), 0.0, (0.25, 0.24, 0.23, 1))
+                else:
+                    bbox(s.m, "W_kiso~v", Q(uu, gv, 0.0), F, (0.29, 0.1, 0.025), 0.006, MF.tint(rg, 0.52, 0.03))
+            # 디딤돌(가운데 줄, 걸음 0.55): 평평한 막돌
+            vm = (gv + 0.2 + v1) / 2
+            for uu in np.arange(u0 + 0.35, u1 - 0.2, 0.55):
+                c_ = Q(uu + rg.uniform(-0.05, 0.05), vm + rg.uniform(-0.08, 0.08), 0.0)
+                if not g.buffer(-0.12).contains(Point(*c_[:2])): continue
+                r_ = rg.uniform(0.17, 0.23); pts = []
+                for a_ in np.linspace(0, 2 * math.pi, int(rg.integers(7, 10)), endpoint=False):
+                    rr = r_ * rg.uniform(0.8, 1.1); d_ = np.array([math.cos(a_) * rr, math.sin(a_) * rr * 0.8])
+                    for hh in (0.04 + rg.uniform(-0.005, 0.005), -0.2): pts.append(c_ + np.array([d_[0], d_[1], hh]))
+                hull(s.m, "F_stone~v", pts, MF.tint(rg, 0.62, 0.05)); nst += 1
+            # 살림(깎인 집 A 쪽 벽 = v1 쪽, 통로 길이 따라 칸마다 하나)
+            items = ["ac", "drum", "pots", "bucket", "hose", "pots", "ac"]
+            rg.shuffle(items)
+            for k, uu in enumerate(np.arange(u0 + 0.8, u1 - 0.6, 1.5)):
+                it = items[k % len(items)]; vw = v1 - 0.02
+                if not g.buffer(0.05).contains(Point(*Q(uu, vw - 0.3, 0)[:2])): continue
+                nit += 1
+                if it == "ac":                                                   # 실외기(받침 + 몸통 + 둥근 팬 격자 + 관)
+                    bbox(s.m, "W_kiso~v", Q(uu, vw - 0.17, 0.04), F, (0.38, 0.14, 0.04), 0.006, (0.5, 0.5, 0.48, 1))
+                    bbox(s.m, "H_ac~v" if False else "X_paint~v", Q(uu, vw - 0.17, 0.36), F, (0.38, 0.13, 0.28), 0.015, (0.82, 0.82, 0.78, 1))
+                    tube(s.m, "X_paint~v", Q(uu - 0.08, vw - 0.31, 0.36), Q(uu - 0.08, vw - 0.32, 0.36), 0.2, 16, (0.2, 0.2, 0.2, 1))
+                    for j in range(5): bbox(s.m, "X_paint~v", Q(uu - 0.08, vw - 0.325, 0.2 + j * 0.08), F, (0.2, 0.004, 0.004), 0.0, (0.75, 0.75, 0.72, 1))
+                    tube(s.m, "X_paint~v", Q(uu + 0.3, vw - 0.05, 0.5), Q(uu + 0.3, vw - 0.05, 1.6), 0.035, 6, (0.85, 0.84, 0.8, 1))   # 배관 덮개
+                elif it == "drum":                                               # 파란 플라스틱 물통 + 뚜껑
+                    c_ = Q(uu, vw - 0.3, 0.0)
+                    tube(s.m, "X_paint~v", c_, c_ + np.array([0, 0, 0.85]), 0.27, 16, (0.12, 0.3, 0.6, 1))
+                    for hh in (0.25, 0.55): tube(s.m, "X_paint~v", c_ + np.array([0, 0, hh]), c_ + np.array([0, 0, hh + 0.03]), 0.285, 16, (0.1, 0.26, 0.52, 1))
+                    tube(s.m, "X_paint~v", c_ + np.array([0, 0, 0.85]), c_ + np.array([0, 0, 0.9]), 0.25, 16, (0.1, 0.26, 0.52, 1))
+                elif it == "pots":                                               # 화분 줄(3~4, 잎)
+                    for j in range(int(rg.integers(3, 5))):
+                        c_ = Q(uu - 0.5 + j * 0.33, vw - 0.18, 0.0); r_ = rg.uniform(0.1, 0.14)
+                        tube(s.m, "X_paint~v", c_, c_ + np.array([0, 0, r_ * 1.6]), r_, 10, [(0.55, 0.3, 0.2, 1), (0.3, 0.3, 0.3, 1), (0.75, 0.72, 0.66, 1)][j % 3])
+                        foliage(s.m, c_[:2], c_[2] + r_ * 1.6, r_ * 1.3, rg.uniform(0.2, 0.4), rg, (0.25, 0.42, 0.2))
+                elif it == "bucket":                                             # 양동이 + 솔
+                    c_ = Q(uu, vw - 0.25, 0.0)
+                    tube(s.m, "X_paint~v", c_, c_ + np.array([0, 0, 0.3]), 0.14, 12, (0.85, 0.6, 0.15, 1))
+                    tube(s.m, "X_paint~v", c_ + np.array([0, 0, 0.3]), c_ + np.array([0, 0, 0.32]), 0.16, 12, (0.8, 0.55, 0.12, 1))
+                    tube(s.m, "X_paint~v", c_ + np.array([0.05, 0, 0.2]), c_ + np.array([0.12, 0.05, 0.75]), 0.012, 5, (0.55, 0.42, 0.28, 1))
+                elif it == "hose":                                               # 호스 감개(바퀴 둘 + 감긴 호스 + 손잡이) — 벽에 수도꼭지
+                    c_ = Q(uu, vw - 0.2, 0.0)
+                    for sd in (-0.18, 0.18):
+                        tube(s.m, "X_paint~v", c_ + np.r_[t * sd, 0.18], c_ + np.r_[t * (sd + 0.02 * np.sign(sd)), 0.18], 0.18, 14, (0.85, 0.75, 0.1, 1))
+                    tube(s.m, "X_paint~v", c_ + np.r_[-t * 0.16, 0.18], c_ + np.r_[t * 0.16, 0.18], 0.13, 14, (0.2, 0.5, 0.25, 1))
+                    tube(s.m, "X_steel~v", Q(uu + 0.4, vw, 0.6), Q(uu + 0.4, vw - 0.08, 0.6), 0.015, 6, (0.6, 0.6, 0.6, 1))
+            # 빨래 장대(통로 길이 4 m 넘으면): 양 끝 벽 쇠붙이 + 장대 + 옷 몇 장
+            if u1 - u0 > 4.0:
+                hz = 2.15; vp = v1 - 0.28; a_ = Q(u0 + 0.6, vp, hz); b_ = Q(u1 - 0.6, vp, hz)   # 깎인 집 벽 곁(걷는 줄 밖)
+                for uu_ in (u0 + 0.6, u1 - 0.6):
+                    tube(s.m, "X_steel~v", Q(uu_, v1, hz + 0.1), Q(uu_, vp, hz), 0.012, 6, (0.6, 0.6, 0.6, 1))
+                tube(s.m, "X_paint~v", a_, b_, 0.016, 8, (0.75, 0.75, 0.72, 1))
+                L_ = np.linalg.norm(b_ - a_)
+                for j in range(int(rg.integers(2, 5))):
+                    x_ = rg.uniform(0.4, L_ - 0.4); p_ = a_ + (b_ - a_) / L_ * x_
+                    col = [(0.9, 0.9, 0.88, 1), (0.55, 0.65, 0.8, 1), (0.85, 0.75, 0.6, 1), (0.4, 0.45, 0.4, 1)][int(rg.integers(0, 4))]
+                    w_ = rg.uniform(0.18, 0.3); h_ = rg.uniform(0.45, 0.7)
+                    bbox(s.m, "X_paint~v", p_ - np.array([0, 0, h_ / 2 + 0.03]), F, (w_, 0.01, h_ / 2), 0.004, col)
+                    tube(s.m, "X_paint~v", p_ - np.array([0, 0, 0.03]), p_ + np.array([0, 0, 0.02]), 0.006, 4, (0.3, 0.3, 0.3, 1))
+        s.log["통로"] = npass; s.log["통로 디딤돌"] = nst; s.log["통로 살림"] = nit
+
     def umbrella(s, tip, top, col, rg):
         """접은 우산: 끝 쇠 + 대 + 접힌 천(가운데 불룩한 방추형, 주름 8) + 묶음 띠 + J자 손잡이."""
         tip = np.asarray(tip, float); top = np.asarray(top, float); d = top - tip; L = np.linalg.norm(d); d /= L
@@ -1184,7 +1282,7 @@ def main():
         Ac = Polygon(c["poly"]).buffer(0)
         F = F11(D, c["id"], Ac)
         F.fence_more = True                                             # 울타리는 finish11_more 가(둑 발끝 + 1.6 m)
-        F.mesh_dir = sys.argv[-1]; F.walls(); F.pad_faces(); F.lanes10(); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds()
+        F.mesh_dir = sys.argv[-1]; F.walls(); F.passages_dress(); F.pad_faces(); F.lanes10(); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds()
         import finish11_more; finish11_more.run(F)                      # C1 다듬기 3차: 도상·전차선·사진관 앞면·길 생활·간판
         kit.write_glb(os.path.join(fdir, "SM_Finish_%s.glb" % c["id"]), F.m)
         json.dump(F.table(), open(os.path.join(fdir, "finish_%s.json" % c["id"]), "w"), ensure_ascii=False)
