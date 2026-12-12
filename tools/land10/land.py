@@ -240,6 +240,29 @@ if ARGS.prev and os.path.exists(ARGS.prev):
     json.dump(ch, open(f"{OUT}/changes.json", "w"), ensure_ascii=False, indent=0)
 print(json.dumps(res, ensure_ascii=False, indent=1, default=str))
 json.dump(res, open(f"{OUT}/check.json", "w"), ensure_ascii=False, indent=1, default=str)
+# 3D 보기용(render3d.py): 상자 안 높이·칸 종류·집/건물 다각형
+_ix = (L.xs >= BOX[0] - 2) & (L.xs <= BOX[1] + 2); _iy = (L.ys >= BOX[2] - 2) & (L.ys <= BOX[3] + 2)
+KC = {"자연": 0, "法面": 1, "옹벽": 2, "길": 3, "계단": 4, "이음판": 5, "玄関": 6, "勝手口": 7, "집": 8, "건물": 9, "큰 판": 10, "진입로": 11}
+kc = np.zeros(L.H.shape, np.int8)
+kc[(L.label == EW.CUT) | (L.label == EW.FILL) | (L.label == EW.BERM)] = 1
+for k_, op in enumerate(L.ops):
+    m_ = L.owner == k_
+    if not m_.any(): continue
+    c_ = {"landing": 5, "house": 8, "building": 9, "approach": 11}.get(op.kind)
+    if op.kind == "doorpad": c_ = 7 if op.note == "勝手口" else 6
+    if c_ is None: c_ = 4 if op.kind in ("stair", "sando") else (10 if op.kind in ("school", "shrine", "rail", "plaza") else 3)
+    kc[m_] = c_
+kc[L.walls] = 2
+solids = []
+for op in L.ops:
+    if op.kind in ("house", "building") and op.poly is not None and (L.owner == L.ops.index(op)).any():
+        P_ = np.asarray(op.poly, float)
+        if op.kind == "house": P_ = np.asarray(grade._expand(P_.tolist(), -0.6), float)
+        solids.append(dict(id=op.id, kind=op.kind, poly=P_.round(2).tolist(), z=float(op.z)))
+np.savez_compressed(f"{OUT}/view3d.npz", H=L.H[np.ix_(_iy, _ix)].astype(np.float32), Hn=L.Hnat[np.ix_(_iy, _ix)].astype(np.float32),
+                    K=kc[np.ix_(_iy, _ix)], x0=L.xs[_ix][0], y0=L.ys[_iy][0], S=EW.S)
+json.dump(dict(solids=solids, doors=[dict(d, p=list(map(float, d["p"])), face=list(map(float, d["face"]))) for d in doors]),
+          open(f"{OUT}/view3d.json", "w"), ensure_ascii=False, default=float)
 # ---- 그림: 지금 게임 땅 / 새 땅(이름표) / 새 땅 비탈
 x0, x1, y0, y1 = BOX
 ext = [L.xs[0], L.xs[-1], L.ys[0], L.ys[-1]]
