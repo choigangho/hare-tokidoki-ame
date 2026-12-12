@@ -25,10 +25,14 @@ LABELS = {NAT: "자연", FLAT: "판", CUT: "法面(깎음)", FILL: "法面(쌓�
 
 class Op:
     def __init__(s, id, kind, poly=None, line=None, hw=None, z=None, edges="auto", max_band=8.0, owner="1-B", note="",
-                 cut=1 / 1.8, fill=1 / 1.8):
+                 cut=1 / 1.8, fill=1 / 1.8, yield_to=(), yield_dz=0.5, yield_frac=0.1):
         """cut·fill = 法面 기울기(높이/거리). 택지·학교 = 1:1.8(29°, がけ 아님), 선로·신사 숲 깎기 = 1:1.1(42°), 선로 쌓기 = 1:1.5."""
         s.id, s.kind, s.poly, s.line, s.hw, s.z, s.edges, s.max_band, s.owner, s.note = id, kind, poly, line, hw, z, edges, max_band, owner, note
         s.cut, s.fill = cut, fill
+        # 만나는 자리 규칙: yield_to 종류의 먼저 놓인 건과 겹치면, 겹친 칸만 비켜 줌(잘림) — 단
+        # 높이 차 ≤ yield_dz(길끼리 만나는 끝) 또는 겹친 넓이 ≤ 제 넓이의 yield_frac(집 단 모서리가 길 띠에 닿음).
+        # 그 밖은 거절(진짜 충돌).
+        s.yield_to, s.yield_dz, s.yield_frac = tuple(yield_to), yield_dz, yield_frac
 
 
 def _poly_mask(L, poly):
@@ -59,10 +63,18 @@ def apply(L, ops):
     Hn = L.H.copy()
     ny, nx = Hn.shape
     owner = np.full((ny, nx), -1, np.int16); zop = np.full((ny, nx), np.nan)
-    rejected, placed = [], []
+    rejected, placed, yielded = [], [], []
     for k, op in enumerate(ops):                       # 1) 놓기: 겹침 검사
         m, zf = footprint(L, op)
         clash = m & (owner >= 0) & (np.abs(zop - zf) > 0.02)
+        if clash.sum() > 4 and op.yield_to:
+            ks = np.unique(owner[clash])
+            if all(ops[i].kind in op.yield_to or ops[i].owner == op.owner and "path" in op.yield_to and ops[i].kind not in ("house", "building") for i in ks):
+                dzmax = float(np.abs(zop - zf)[clash].max()); frac = clash.sum() / max(m.sum(), 1)
+                if dzmax <= op.yield_dz or frac <= op.yield_frac:
+                    yielded.append(dict(id=op.id, to=sorted({ops[i].id for i in ks}), m2=round(float(clash.sum() * S * S), 1),
+                                        dz=round(dzmax, 2), how="높이 차 작음(끝 맞닿음)" if dzmax <= op.yield_dz else "모서리만 닿음(잘림)"))
+                    m = m & ~clash; clash = clash & False
         if clash.sum() > 4:
             others = sorted({ops[i].id for i in np.unique(owner[clash])})
             rejected.append(dict(id=op.id, why=f"높이 다른 조성 건과 겹침: {', '.join(others)} ({clash.sum() * S * S:.0f} m²)"))
@@ -142,6 +154,7 @@ def apply(L, ops):
     label[inter] = WALL_HI; label[wing & (label == NAT)] = WALL_HI
     L.wall_parts = dict(edge=int(wall_ring.sum()), between=int(inter.sum()), wing=int(wing.sum()))
     L.H, L.label, L.owner, L.walls, L.rejected, L.ops = H, label, owner, walls_all, rejected, ops
+    L.yielded = yielded
     L.Hnat = Hn
     return L
 
