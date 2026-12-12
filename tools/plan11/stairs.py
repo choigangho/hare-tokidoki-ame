@@ -68,6 +68,22 @@ def classify(s, g):
     return segs
 
 
+def step_edges(s, zz, t0, t1, z0, z1, n, tmin=0.24):
+    """단 끝 자리(가운데선 거리 t, n+1 개): 땅 모양(가운데선 높이)이 단 높이마다 닿는 곳, 디딤 최소 tmin.
+    make_world11 이 이 자리로 단을 놓고, 1층 면 높이(layers_common.cl_fn)도 같은 자리를 지나게 가운데선 높이를 고침 → 벽·문·검사가 실제 단과 같은 면을 봄."""
+    dz = (z1 - z0) / n
+    if len(ss := s) < 2: return np.linspace(t0, t1, n + 1)
+    zm = np.maximum.accumulate(zz) if dz > 0 else np.minimum.accumulate(zz)
+    lv = z0 + dz * np.arange(n + 1)
+    e = np.interp(lv, zm, ss) if dz > 0 else np.interp(lv[::-1], zm[::-1], ss[::-1])[::-1]
+    e[0], e[-1] = t0, t1
+    mt = min(tmin, (t1 - t0) / n)
+    for k in range(1, n + 1): e[k] = max(e[k], e[k - 1] + mt)
+    if e[-1] > t1 + 1e-6:
+        for k in range(n - 1, -1, -1): e[k] = min(e[k], e[k + 1] - mt)
+    return e
+
+
 def main():
     bp, lp, out = sys.argv[1:4]
     J = json.load(open(bp)); LJ = json.load(open(lp)); d = J["dem"]
@@ -110,6 +126,13 @@ def main():
             elif v == 1:
                 sg.update(kicks=max(1, int(L / 1.8)))
             segs.append(sg)
+        for sg in segs:                                       # 계단 토막: 가운데선 높이를 실제 단 코(끝) 자리를 지나는 선으로
+            if sg["kind"] != "계단": continue
+            t0, t1 = sg["t"]; m_ = (s >= t0 - 1e-6) & (s <= t1 + 1e-6)
+            if m_.sum() < 2: continue
+            et = step_edges(s[m_], z[m_].copy(), t0, t1, sg["z"][0], sg["z"][1], sg["steps"])
+            lv = sg["z"][0] + (sg["z"][1] - sg["z"][0]) / sg["steps"] * np.arange(sg["steps"] + 1)
+            z[m_] = np.interp(s[m_], et, lv); sg["edges_t"] = [round(float(v), 3) for v in et]
         E.append(dict(id="LN%03d" % len(E), pts=[[round(float(a), 2), round(float(b), 2), round(float(c), 2)] for (a, b), c in zip(Q, z)],
                       len=round(float(ls.length), 2), w_med=round(float(np.median(w)), 2), segs=segs))
     tot = lambda k: sum(sg["t"][1] - sg["t"][0] for e in E for sg in e["segs"] if sg["kind"] == k)

@@ -82,7 +82,7 @@ def add_skirt(M, mat, poly, zf, depth=SKIRT, step=1.0):
             M.quad(mat, (b[0], b[1], z[i + 1] - depth), (a[0], a[1], z[i] - depth), (a[0], a[1], z[i]), (b[0], b[1], z[i + 1]))
 
 
-def wall_strip(M, mat, L, top, bot, cap_mat=None, cap=CAP, t=WALL_T, sink=0.3):
+def wall_strip(M, mat, L, top, bot, cap_mat=None, cap=CAP, t=WALL_T, sink=0.3, avoid=None):
     """옹벽: 선 L(높은 쪽 = 왼쪽) 앞면 bot−sink ~ top, 윗면은 높은 쪽으로 cap 만큼 갓."""
     L = np.asarray(L, float); top = np.asarray(top, float); bot = np.asarray(bot, float)
     if len(L) < 2: return
@@ -91,6 +91,16 @@ def wall_strip(M, mat, L, top, bot, cap_mat=None, cap=CAP, t=WALL_T, sink=0.3):
     for i in range(len(L) - 1):
         a, b = L[i], L[i + 1]; ba, bb = B[i], B[i + 1]
         M.quad(mat, (a[0], a[1], bot[i] - sink), (b[0], b[1], bot[i + 1] - sink), (b[0], b[1], top[i + 1]), (a[0], a[1], top[i]))
+        q = Polygon([a, b, bb, ba])
+        if avoid is not None and q.is_valid and q.intersects(avoid):          # 갓(윗면 1 m)이 걷는 면 위로 나오면 그만큼 잘라 냄(높은 쪽에 길이 붙어 낮게 깎인 곳)
+            ab = b - a; L2 = max(float(ab @ ab), 1e-12)
+            for pp in polys(q.difference(avoid)):
+                for c in tris_of(pp, 50):
+                    w_ = np.clip(((c[:, 0] - a[0]) * ab[0] + (c[:, 1] - a[1]) * ab[1]) / L2, 0, 1); z_ = top[i] + (top[i + 1] - top[i]) * w_
+                    A_, B_, C_ = [(c[k, 0], c[k, 1], z_[k]) for k in range(3)]
+                    if cr2(c[1] - c[0], c[2] - c[0]) < 0: B_, C_ = C_, B_
+                    M.tri(cap_mat or mat, A_, B_, C_)
+            continue
         M.quad(cap_mat or mat, (a[0], a[1], top[i]), (b[0], b[1], top[i + 1]), (bb[0], bb[1], top[i + 1]), (ba[0], ba[1], top[i]))
     for k, s in ((0, 1), (-1, -1)):                                    # 끝 마구리
         a, ba = L[k], B[k]
@@ -143,8 +153,11 @@ def main():
     rail_kd, rail_z = cl_tree([c["pts"] for c in LJ["rail_cl"]])
     def idw(kd, Z, c, k=6):                                          # 가까운 표본 k 개 거리 가중(면이 골판처럼 안 보이게)
         d_, i_ = kd.query(np.asarray(c)[:, :2], k=k); w_ = 1.0 / np.maximum(d_, 0.05) ** 2; return (Z[i_] * w_).sum(1) / w_.sum(1)
-    def f_lane(c): return idw(lane_kd, lane_z, c)
-    def f_road(c): return idw(road_kd, road_z, c, 10)
+    from layers_common import cl_fn as _cl
+    import stairs as _stairs
+    _fl, _fr = _cl([e["pts"] for e in LN["edges"]]), _cl([c["pts"] for c in LJ["road_cl"]])
+    def f_lane(c): c = np.asarray(c); return _fl(c[:, 0], c[:, 1])        # 1층 면 = layers_common 하나(가장 가까운 가운데선에 수직)
+    def f_road(c): c = np.asarray(c); return _fr(c[:, 0], c[:, 1])
     def f_rail(c): return idw(rail_kd, rail_z, c) + 0.25
     def f_side(c): c = np.asarray(c); return zdem(Hs, c[:, 0], c[:, 1])
     lane = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") != "side"]); side = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") == "side"])
@@ -179,18 +192,11 @@ def main():
             if sg["kind"] != "계단": continue
             t0, t1 = sg["t"]; n = sg["steps"]; z0, z1 = sg["z"]; local = lane.intersection(ls.buffer(max(sg["w"], 1.0) / 2 + 2.0, cap_style=2)).intersection(region.get(ei, Polygon()))
             # 단 끝 자리 = 땅 모양(가운데선 높이)이 단 높이마다 닿는 곳(가파른 데는 디딤이 짧고 완만한 데는 길게) → 단이 땅에 안 묻히고 안 뜸
-            m_ = (s >= t0 - 1e-6) & (s <= t1 + 1e-6); ss, zz = s[m_], A[m_, 2]
             dz = (z1 - z0) / n
-            if len(ss) >= 2:
-                zm = np.maximum.accumulate(zz) if dz > 0 else np.minimum.accumulate(zz)
-                lv = z0 + dz * np.arange(n + 1)
-                edges_t = np.interp(lv, zm, ss) if dz > 0 else np.interp(lv[::-1], zm[::-1], ss[::-1])[::-1]
-                edges_t[0], edges_t[-1] = t0, t1
-                mt = min(0.24, (t1 - t0) / n)                                   # 디딤 최소 0.24 m(넘치면 고르게)
-                for k in range(1, n + 1): edges_t[k] = max(edges_t[k], edges_t[k - 1] + mt)
-                if edges_t[-1] > t1 + 1e-6:
-                    for k in range(n - 1, -1, -1): edges_t[k] = min(edges_t[k], edges_t[k + 1] - mt)
-            else: edges_t = np.linspace(t0, t1, n + 1)
+            if sg.get("edges_t"): edges_t = np.asarray(sg["edges_t"])          # stairs.py(1층)가 정한 단 끝 자리 — 면 높이 함수와 같은 자리
+            else:
+                m_ = (s >= t0 - 1e-6) & (s <= t1 + 1e-6)
+                edges_t = _stairs.step_edges(s[m_], A[m_, 2], t0, t1, z0, z1, n)
             def nrm_at(t):                                                    # 단 경계선 방향: 그 자리 가운데선 접선의 수직(앞뒤 단이 같은 선을 나눠 씀 → 쐐기 틈 없음)
                 q0, q1 = ls.interpolate(max(t - 0.3, 0)), ls.interpolate(min(t + 0.3, ls.length))
                 tv = np.array([q1.x - q0.x, q1.y - q0.y]); tv /= max(np.linalg.norm(tv), 1e-9); return np.array([-tv[1], tv[0]]) * 4
@@ -246,7 +252,7 @@ def main():
     lane, side, road, cross = [g.difference(HOLE) for g in (lane, side, road, cross)]
     # ── 길 면 ──
     for g, mat, f, cell in ((lane.difference(stair_u), "R_roji", f_lane, 0.8), (side.difference(stair_u), "R_informal", f_side, 0.8),
-                            (road, "R_asphalt", f_road, 2.0), (cross, "R_station_tile", f_rail, 1.0), (rail, "S_gravel", f_rail, 2.0)):
+                            (road, "R_asphalt", f_road, 1.0), (cross, "R_station_tile", f_rail, 1.0), (rail, "S_gravel", f_rail, 2.0)):
         for p in polys(g):
             add_top(MP, mat, p, f, cell); add_skirt(MP, mat, p, f)
     for c in LJ["rail_cl"]:                                             # 레일 두 줄
@@ -423,6 +429,7 @@ def main():
     print("[plan11] 바깥 땅 칸", n_ap, "· 바다 높이", SEA_Z)
     # ── 옹벽 ──
     MW = Mesh()
+    WAVOID = unary_union([walk, DCUT] + [Polygon(h["door"]["stair"]["landing"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("stair")]).buffer(0)
     for r in WV["runs"]:
         if r["family"] == "밑동": continue                               # 집 밑동은 집 몸이 땅까지 내려감
         mat = "W_rc" if r["family"] == "맞벽" or r["kind"] == "집 사이" else ("W_kenchi" if r["hmax"] > 2.0 else "W_ishizumi")
@@ -434,7 +441,7 @@ def main():
                 if not keep[i]: i += 1; continue
                 j = i
                 while j + 1 < len(Lt) and keep[j + 1]: j += 1
-                if j > i: wall_strip(MW, mat, Lt[i:j + 1], np.asarray(t["top"])[i:j + 1], np.asarray(t["bot"])[i:j + 1], cap_mat="W_kiso" if mat == "W_kenchi" else None)
+                if j > i: wall_strip(MW, mat, Lt[i:j + 1], np.asarray(t["top"])[i:j + 1], np.asarray(t["bot"])[i:j + 1], cap_mat="W_kiso" if mat == "W_kenchi" else None, avoid=WAVOID)
                 i = j + 1
     # ── 집 ──
     MH = Mesh(); WALLS = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_siding_a", "H_wall_siding_b", "H_wall_wood_a", "H_wall_tin"]

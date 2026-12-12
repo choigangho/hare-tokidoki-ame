@@ -64,6 +64,31 @@ def fill(a, w=15):
     return ndimage.median_filter(a, 5, mode="nearest")
 
 
+def join_nodes(CL, snap=1.0, blend=12.0):
+    """찻길 가운데선끼리 만나는 끝점 높이를 하나로(선마다 따로 고르게 해서 갈림목에서 0.5~1 m 어긋남 → 면이 솟거나 꺼짐, walk_check).
+    끝점이 다른 선 끝·몸통에 snap m 안이면 그 자리 높이(끝끼리는 평균, 몸통이면 그 선 높이)로 맞추고, 고친 양을 blend m 에 걸쳐 0 으로 녹임."""
+    A = [np.asarray(c["pts"], float) for c in CL]; Ls = [LineString(a[:, :2]) for a in A]
+    S = [np.r_[0, np.cumsum(np.hypot(*np.diff(a[:, :2], axis=0).T))] for a in A]
+    ends = [(i, e) for i in range(len(A)) for e in (0, -1)]
+    target = {}
+    for i, e in ends:
+        p = A[i][e]; zs = [p[2]]; body = None
+        for j, f in ends:
+            if (j, f) != (i, e) and np.hypot(*(A[j][f][:2] - p[:2])) < snap: zs.append(A[j][f][2])
+        if len(zs) == 1:
+            for j in range(len(A)):
+                if j != i and Ls[j].distance(Point(p[:2])) < snap:
+                    body = float(np.interp(Ls[j].project(Point(p[:2])), S[j], A[j][:, 2])); break
+        if body is not None: target[(i, e)] = body
+        elif len(zs) > 1: target[(i, e)] = float(np.mean(zs))
+    dmax = max([0.0] + [abs(z - A[i][e][2]) for (i, e), z in target.items()])
+    for (i, e), z in target.items():
+        d = z - A[i][e][2]; s = S[i] if e == 0 else S[i][-1] - S[i]
+        A[i][:, 2] += d * np.clip(1 - s / blend, 0, 1)
+    for c, a in zip(CL, A): c["pts"] = [[round(x, 2), round(y, 2), round(float(h), 2)] for x, y, h in a]
+    print("[roads] 갈림목 높이 맞춤", len(target), "끝점, 가장 큰 고침", round(dmax, 2), "m")
+
+
 def main():
     bp, gp, lp = sys.argv[1:4]
     J = json.load(open(bp)); G = json.load(open(gp)); LJ = json.load(open(lp)); D = DEM(bp)
@@ -88,6 +113,7 @@ def main():
         pieces.append(c.buffer(float(min(np.median(dl), np.median(dr))), cap_style=1))
         z = D.z(P[:, 0], P[:, 1]); z = ndimage.gaussian_filter1d(z, 3, mode="nearest")
         CL.append(dict(pts=[[round(a, 2), round(b, 2), round(float(h), 2)] for (a, b), h in zip(P, z)], w=round(float(np.median(dl + dr)), 2)))
+    join_nodes(CL)
     road = unary_union(pieces).buffer(1.0, join_style=1).buffer(-1.0, join_style=1).difference(BU.buffer(0.05))
     # ── 선로 ──
     tracks = [LineString(r["pts"]) for r in J["rails"] if len(r["pts"]) > 1]
