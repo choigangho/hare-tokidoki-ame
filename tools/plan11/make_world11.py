@@ -430,8 +430,11 @@ def main():
     # ── 옹벽 ──
     MW = Mesh()
     WAVOID = unary_union([walk, DCUT] + [Polygon(h["door"]["stair"]["landing"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("stair")]).buffer(0)
+    import finish11 as _f11
+    FA_, _ = _f11.finish_area(D)                                          # 마감 조각 안 돌 옹벽은 finish11 이 쌓음
     for r in WV["runs"]:
         if r["family"] == "밑동": continue                               # 집 밑동은 집 몸이 땅까지 내려감
+        if FA_ is not None and _f11.wall_eligible(r) and _f11.wall_in(r, FA_): continue
         mat = "W_rc" if r["family"] == "맞벽" or r["kind"] == "집 사이" else ("W_kenchi" if r["hmax"] > 2.0 else "W_ishizumi")
         tiers = r["tiers"] or [dict(line=r["line"], top=r["top"], bot=r["bot"])]
         for t in tiers:
@@ -500,6 +503,11 @@ def main():
             s = plan.get(k[2:] if k.startswith("R_") and k not in plan else k)
             cols[k] = hexc(s["col"]) if s and "col" in s else (0.6, 0.6, 0.6)
     cols["BG_river"] = hexc("#4f6a70")
+    import chunk_clip                                                  # 열린 조각 밖은 안 냄(V11_ALL=1 이면 전체)
+    A_ = chunk_clip.load_area(D); AH_ = chunk_clip.load_area(D, R["houses"])
+    if A_ is not None:
+        for Mx, a_ in ((MT, A_), (MP, A_), (MW, A_), (MB, A_), (MH, AH_), (MS, AH_)): chunk_clip.clip(Mx, a_)
+        print("[plan11] 열린 조각만 냄:", round(A_.area), "m²")
     write_glb(os.path.join(OUT, "SM_Terrain.glb"), MT, cols); write_glb(os.path.join(OUT, "SM_Paths.glb"), MP, cols)
     write_glb(os.path.join(OUT, "SM_Walls.glb"), MW, cols); write_glb(os.path.join(OUT, "SM_Houses.glb"), MH, cols); write_glb(os.path.join(OUT, "SM_Buildings.glb"), MB, cols)
     write_glb(os.path.join(OUT, "SM_Story.glb"), MS, cols)
@@ -510,7 +518,9 @@ def main():
              lanes=LN["edges"], roads=LJ["road_cl"], rails=LJ["rail_cl"], bridges=LJ.get("bridges", []), tunnels=LJ.get("tunnels", []),
              side_paths=LJ.get("side_paths", []), houses=R["houses"], canopies=HJ.get("canopies", []), retaining=WV["runs"], slopes=WV["slopes"],
              inner_steps=WV.get("inner_steps", []), channel=CH, story_buildings=story_out,
-             spawn=dict(at=[150.0, 30.0, float(f_road(np.array([[150.0, 30.0]]))[0]) + 0.1], note="선로 옆길(1장 시작 근처)"))
+             spawn=dict(at=[162.0, 56.0, float(f_road(np.array([[162.0, 56.0]]))[0]) + 0.1], note="선로 옆길(조각 C1 안, 1장 시작 근처)"))
+    cp = os.path.join(D, "chunks.json")
+    if os.path.exists(cp): W["chunks"] = json.load(open(cp))["chunks"]
     json.dump(W, open(os.path.join(OUT, "world_v11.json"), "w"), ensure_ascii=False)
     print("[plan11] world_v11 →", OUT)
 
