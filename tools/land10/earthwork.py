@@ -64,8 +64,18 @@ def apply(L, ops):
     ny, nx = Hn.shape
     owner = np.full((ny, nx), -1, np.int16); zop = np.full((ny, nx), np.nan)
     rejected, placed, yielded = [], [], []
+    keeps, warns = [], []                                         # 비움 자리(keepout): 땅을 안 바꾸고, blocks 종류는 거절·clip 종류는 그 칸만 잘라 냄
     for k, op in enumerate(ops):                       # 1) 놓기: 겹침 검사
         m, zf = footprint(L, op)
+        if op.kind == "keepout":
+            keeps.append((m, op)); continue
+        bad_keep = None
+        for km, ko in keeps:
+            if op.kind in getattr(ko, "warn", ()) and (m & km).sum() > 4: warns.append(dict(id=op.id, keep=ko.id, note=ko.note, z=op.z))
+            if op.kind in getattr(ko, "clip", ()): m = m & ~km
+            elif op.kind in getattr(ko, "blocks", ()) and (m & km).sum() > 4: bad_keep = ko; break
+        if bad_keep is not None:
+            rejected.append(dict(id=op.id, why=f"비움 자리 침범: {bad_keep.id} ({bad_keep.note})")); continue
         clash = m & (owner >= 0) & (np.abs(zop - zf) > 0.02)
         if clash.sum() > 4 and op.yield_to:
             ks = np.unique(owner[clash])
@@ -154,7 +164,7 @@ def apply(L, ops):
     label[inter] = WALL_HI; label[wing & (label == NAT)] = WALL_HI
     L.wall_parts = dict(edge=int(wall_ring.sum()), between=int(inter.sum()), wing=int(wing.sum()))
     L.H, L.label, L.owner, L.walls, L.rejected, L.ops = H, label, owner, walls_all, rejected, ops
-    L.yielded = yielded; L.zop = zop
+    L.yielded = yielded; L.zop = zop; L.keep_warns = warns
     L.Hnat = Hn
     return L
 

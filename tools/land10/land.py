@@ -99,7 +99,7 @@ for dp in dpads:
 for P, pts in pathsP:
     line = newst.get(P["id"], pts)
     G_path.append(Op(f"path:{P['id']}", P["kind"], line=np.asarray(line, float), hw=P["w"] / 2 + 0.15, max_band=2.5, owner="2층(시험)",
-                    yield_to=pathkinds, yield_dz=0.5 if P["kind"] == "stair" else (0.8 if "_out" in P["id"] else 0.35), yield_frac=0.0, note=P.get("name") or ""))
+                    yield_to=pathkinds, yield_dz=0.5 if P["kind"] in ("stair", "lane") else (0.8 if "_out" in P["id"] else 0.35), yield_frac=0.0, note=P.get("name") or ""))
 # 진입로(entrances.plan): 문 앞 판 → 길 가장자리, 평평 또는 바깥 계단. 계단 위 끝 이음(+)은 제 계단과 높이가 달라도 됨
 for j, ap in enumerate(happr):
     G_appr.append(Op(f"appr:{ap['bld']}" + ("+" if ap.get("sub") else ""), "approach", line=np.asarray(ap["line"], float), hw=ap["w"] / 2, max_band=1.5, owner="1층(진입로)",
@@ -120,7 +120,9 @@ G_big = big_ops.ops()
 for o in G_big:                                                   # 큰 판은 길·건물 자리를 비워 줌(넓이 절반까지)
     o.yield_to, o.yield_dz, o.yield_frac = pathkinds + ("building",), 0.35, 0.5
 pilot = G_land + G_door + G_path + G_bld + G_appr + G_back + G_house
-ALL = G_land + G_door + G_path + G_bld + G_big + G_appr + G_back + G_house
+import reserve
+G_res, reslog = reserve.ops(D, inb)
+ALL = G_res + G_land + G_door + G_path + G_bld + G_big + G_appr + G_back + G_house
 
 def run(ops):
     L = natural.build(grade._bbox(D["boundary"]))
@@ -168,6 +170,7 @@ res["문 자리표"] = collections.Counter(d["kind"] for d in doors)
 res["현관 잇는 법"] = collections.Counter(d.get("how") for d in doors if d["kind"] == "玄関")
 res["집 부지 다듬기"] = fixlog
 res["현관 못 정함"] = entlog
+res["땅 자리 잡기"] = reslog
 res["계단 층계참(문 높이)"] = [s_["id"] for s_ in stairpads]
 # 문 앞 판 잇기 검사: 판 둘레 1칸에 길·이음판이 높이 0.25 m 안으로 붙어 있나
 kind_of = np.array([o.kind for o in L.ops] + ["-"])
@@ -199,6 +202,7 @@ for k, op in enumerate(L.ops):
 res["문 앞 판 잇기"] = conn
 res["문 앞 판 문제"] = bad
 res["거절"] = L.rejected
+res["확인 필요(굴 위 집 등)"] = L.keep_warns
 res["비켜 줌(만나는 자리 규칙)"] = L.yielded
 res["평평(<5°) %: 자연 / 지금 게임 / 새 땅"] = [round(float((s < 5)[box].mean() * 100), 1) for s in (s_nat, s_now, s1)]
 res["45° 넘는 칸 %: 지금 게임 / 새 땅(이름 없는 것)"] = [round(float((s_now > 45)[box].mean() * 100), 1), round(float(((s1 > 45) & ~near_wall)[box].mean() * 100), 2)]

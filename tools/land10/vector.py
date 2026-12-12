@@ -41,8 +41,11 @@ def build(L, box, max_area=0.5):
     B = sbox(box[0], box[2], box[1], box[3])
     placed = [k for k, op in enumerate(L.ops) if (L.owner == k).any()]
     shapes, used = [], None
+    keeps = [(_shape(o), set(getattr(o, "clip", ()))) for o in L.ops if o.kind == "keepout" and getattr(o, "clip", ())]
     for k in placed:                                     # 놓인 순서대로, 앞 것이 이김
         g = _shape(L.ops[k]).intersection(B)
+        for kg, cl in keeps:
+            if L.ops[k].kind in cl: g = g.difference(kg)
         if used is not None: g = g.difference(used)
         if g.is_empty or g.area < 0.2: continue
         g = g.buffer(0)
