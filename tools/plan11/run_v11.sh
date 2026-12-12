@@ -21,5 +21,9 @@ python3 walls.py $D/pads.json $D/lanes_l2.json $D/walls_v11.json
 python3 audit_layers.py $D $D/ledger_audit.json
 python3 suspects.py $D/ $D/suspects.json
 python3 gaps.py $D                                   # 빈 곳: 문↔골목 이어짐·문 없는 집·상자 밖
-[ -n "$1" ] && python3 make_world11.py $D "$1"
+python3 house_look.py $D                             # 5층 집 겉 속성(항공사진 + 윤곽 → 지붕 모양·색·층수·벽) → data/house_look.json
+if [ -n "$1" ]; then
+  python3 make_world11.py $D "$1"
+  python3 house_roofs.py $D "$1"                     # 5층 집 메시(창·문·차양·홈통 등)로 SM_Houses.glb 덮어씀
+fi
 exit 0
