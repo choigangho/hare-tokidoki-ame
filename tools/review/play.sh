@@ -26,8 +26,21 @@ fi
 WANT=$(git log -1 --format=%H -- tools/plan11 tools/godot10/sync.py)
 HAVE=$(sed -n 1p "$STAMP" 2>/dev/null)
 if [ "$WANT" != "$HAVE" ] || [ ! -f game10/data/v11/world_v11.json ]; then
-  echo "[play] 마을이 바뀌어 메시를 구워요(2~3분)…"
-  "$PY" tools/godot10/sync.py --v11 --fast || { echo "[play] 굽기 실패"; exit 1; }
+  # 2-a) 클라우드가 구워 구글 드라이브(hare-v11-build 폴더, 7 MB 조각)에 올려 둔 판이 있으면 받기만
+  SHORT=$(git rev-parse --short=7 "$WANT")
+  DRV=$(ls -d "$HOME"/Library/CloudStorage/GoogleDrive-*/*/hare-v11-build 2>/dev/null | head -1)
+  GOT=""
+  if [ -n "$DRV" ] && ls "$DRV/v11_$SHORT.zip.part"* >/dev/null 2>&1; then
+    echo "[play] 드라이브에서 구운 판($SHORT)을 받아요…"
+    TMPZ=$(mktemp -t v11zip); cat "$DRV/v11_$SHORT.zip.part"* > "$TMPZ"
+    mkdir -p game10/data/v11/mesh && unzip -oq "$TMPZ" -d game10/data/v11/mesh && cp game10/data/v11/mesh/world_v11.json game10/data/v11/world_v11.json && GOT=1
+    rm -f "$TMPZ"
+  fi
+  # 2-b) 없으면 맥에서 메시만 굽기
+  if [ -z "$GOT" ]; then
+    echo "[play] 마을이 바뀌어 메시를 구워요(2~3분)…"
+    "$PY" tools/godot10/sync.py --v11 --fast || { echo "[play] 굽기 실패"; exit 1; }
+  fi
 fi
 
 # 3) 코드·메시가 바뀌었을 때만 가져오기(안 하면 옛 모델로 보임)
