@@ -31,8 +31,12 @@ def bone_z(name):
     b = arm.data.bones.get(name)
     return (arm.matrix_world @ b.head_local).z if b else None
 Z_NECK = bone_z("J_Bip_C_Neck"); Z_CHEST = bone_z("J_Bip_C_UpperChest"); Z_HIP = bone_z("J_Bip_C_Hips")
+_sl = [i for i, m in enumerate(body.data.materials) if m.name == "SlacksCloth"]
+_sv = {v for poly in body.data.polygons if poly.material_index in _sl for v in poly.vertices}
+Z_BELT = max((body.matrix_world @ body.data.vertices[v].co).z for v in _sv) if _sv else Z_HIP + 0.04
+TUCK = float(os.environ.get("TUCK", "1"))                         # 1 = 바지 안에 넣음(일본 교칙 シャツイン, 사용자 2026-12-12)
 X_ARM = abs((arm.matrix_world @ arm.data.bones["J_Bip_L_UpperArm"].head_local).x)
-print("뼈 높이 목 %.3f 가슴 %.3f 엉덩이 %.3f, 어깨 %.3f" % (Z_NECK, Z_CHEST, Z_HIP, X_ARM))
+print("뼈 높이 목 %.3f 가슴 %.3f 엉덩이 %.3f, 어깨 %.3f, 바지 허리 %.3f" % (Z_NECK, Z_CHEST, Z_HIP, X_ARM, Z_BELT))
 
 # ── 1. 셔츠 떼기 ──
 bpy.context.view_layer.objects.active = body; body.select_set(True)
@@ -76,10 +80,25 @@ Nf = N.copy(); Nf[:, 2] *= 0.35                                    # 아래·위
 Nf /= np.linalg.norm(Nf, axis=1, keepdims=True) + 1e-9
 P2 = P + Nf * ease[:, None]
 # 밑단: 아래로 갈수록 엉덩이 바깥으로 조금 더 퍼짐(바지 위로 내려온 여름 셔츠)
-hem = smooth(Z_HIP + 0.06, Z_HIP - 0.06, z) * (1 - sleeve)
+hem = smooth(Z_HIP + 0.06, Z_HIP - 0.06, z) * (1 - sleeve) * (1 - TUCK)
 r = np.sqrt(x ** 2 + (y - y[(1 - sleeve) > 0.5].mean()) ** 2) + 1e-9
 P2[:, 0] += x / r * 0.010 * hem; P2[:, 1] += (y - y[(1 - sleeve) > 0.5].mean()) / r * 0.010 * hem
+# 바지 안에 넣기: 허리띠 아래는 몸에 붙여 바지 속으로, 허리띠 위 5~6 cm 는 부풀어 살짝 처짐(블라우징)
+if TUCK > 0:
+    inside = smooth(Z_BELT + 0.006, Z_BELT - 0.004, z) * (1 - sleeve)
+    blouse = np.exp(-((z - (Z_BELT + 0.028)) / 0.022) ** 2) * (1 - sleeve) * (1 - inside)
+    Pin = P - Nf * 0.010                                            # VRoid 셔츠는 바지 밖 층이라 1 cm 안으로(바지가 덮음)
+    P2 = P2 * (1 - TUCK * inside[:, None]) + Pin * (TUCK * inside[:, None])
+    P2 += Nf * (0.008 * TUCK * blouse)[:, None]
+    P2[:, 2] -= 0.006 * TUCK * blouse
+    # 허리띠 위 끝(넣는 자리)은 바지 허리선에 맞춰 조여 줌
+    band = np.exp(-((z - Z_BELT) / 0.005) ** 2) * (1 - sleeve)
+    P2 = P2 * (1 - band[:, None]) + Pin * band[:, None]
 set_verts(me, P2)
+if TUCK > 0:                                                         # 바지 속 2 cm 아래는 지움(걸을 때 뚫고 나오지 않게)
+    bm = bmesh.new(); bm.from_mesh(me)
+    cut = [v for v in bm.verts if v.co.z < Z_BELT - 0.025]
+    bmesh.ops.delete(bm, geom=cut, context="VERTS"); bm.to_mesh(me); bm.free()
 
 # ── 3. 잘게 나누기(부드럽게 2 단계). 뼈 무게·UV 는 같이 나뉨 ──
 mod = shirt.modifiers.new("sub", "SUBSURF"); mod.levels = 2; mod.render_levels = 2; mod.quality = 3
@@ -105,6 +124,7 @@ def noise1(t, k, seed):
 d = np.zeros(len(P))
 # (가) 가슴 아래부터 밑단까지 세로로 늘어지는 주름: 둘레 8~11 줄, 아래로 깊어짐
 drape = smooth(Z_CHEST - 0.02, Z_HIP - 0.04, z) * torso
+if TUCK > 0: drape = smooth(Z_CHEST - 0.02, Z_BELT + 0.03, z) * smooth(Z_BELT - 0.002, Z_BELT + 0.015, z) * torso * 1.15   # 넣은 셔츠: 허리띠 위로 모이는 세로 주름
 d += 0.0042 * drape * (np.sin(th * 9 + 1.3 * noise1(th, 5, 1) + (z * 8)) * 0.6 + np.sin(th * 5.0 + 0.7) * 0.4)
 # (나) 옆구리·허리 가로 주름(팔 내린 자세에서 접히는 자리)
 side = np.exp(-((np.abs(th) - math.pi / 2) / 0.45) ** 2) * torso * smooth(Z_CHEST + 0.02, Z_CHEST - 0.08, z) * smooth(Z_HIP - 0.08, Z_HIP + 0.02, z)
@@ -126,8 +146,19 @@ d *= FOLD
 P2 = P + N * d[:, None]
 set_verts(me, P2)
 
+# 튀어나간 점 바로잡기(법선이 0 에 가까운 꼭짓점이 멀리 밀리던 것): 이웃 평균에서 1.2 cm 넘게 떨어지면 평균으로
+bm = bmesh.new(); bm.from_mesh(me)
+for _ in range(3):
+    fix = 0
+    for v in bm.verts:
+        if not v.link_edges: continue
+        avg = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+        if (v.co - avg).length > 0.012: v.co = avg; fix += 1
+print("튀어나간 점 고침", fix)
+bm.to_mesh(me); bm.free()
+
 # ── 5. 두께: 천 두께 2 mm(밑단·소매 끝 단면이 보이게) ──
-sol = shirt.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 0.0022; sol.offset = -1.0; sol.use_rim = True; sol.use_even_offset = True
+sol = shirt.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 0.0022; sol.offset = -1.0; sol.use_rim = True; sol.use_even_offset = False   # 고른 두께(even)는 뾰족한 점에서 가시가 튀어나와 끔
 bpy.ops.object.modifier_apply(modifier="thick")
 me = shirt.data
 
