@@ -1,0 +1,203 @@
+"""v11 집 단·옹벽: 집 목록(houses.json, 갈아 끼움) + 실제 골목 면 + 5 m 땅 → 집마다 단 높이, 단 둘레 옹벽 줄, 문·들어가는 계단.
+고정된 바탕은 땅과 길뿐. 집 목록은 실제 윤곽을 씨앗으로 시작하지만(houses.py) 모양·자리·개수를 바꿔도 그대로 다시 계산됨.
+규칙(P1~P7, docs/design/v11/PADS_v11.md):
+ P1 골목 면 높이 = 가운데선을 따라 읽은 땅(가로로는 평평).
+ P2 집 몫 = 이웃 집과 가운데서 가른 칸(보로노이). 집 단 = 집 윤곽 + 둘레 MARGIN, 제 몫·골목 밖으로 안 나감.
+ P3 단 높이 = 집 윤곽 밑 땅의 가운데값(실제 땅이 이미 그 집 단을 품고 있음). 문 쪽 골목과 SNAP 안이면 골목 높이로 맞춤.
+ P4 문 = 골목 면에 가장 가까운 집 변(REACH 안). 높이차는 바깥 계단(단 높이 0.18). 골목에 안 닿는 집은 이웃 틈으로 가는 통로.
+ P5 옹벽 = 단과 단·단과 골목·단과 맨땅 경계에서 높이차가 WALL_MIN 넘는 곳. 높은 쪽 집의 것(꼬리표). 그 밑은 그냥 섞음.
+ P6 같은 줄: 맞닿은 이웃 단이 ROW_DZ 안이면 한 높이(가중 평균)로 묶음.
+ P7 작은 딴채(SHED 밑)는 가장 가까운 집 단에 얹음.
+python3 pads.py data/base.json data/lanes.json OUT.json [x0,x1,y0,y1|-] [data/houses.json]
+"""
+import sys, json, math
+import numpy as np
+from scipy import ndimage
+from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, Point, box, MultiPoint, GeometryCollection
+from shapely.ops import unary_union, voronoi_diagram, linemerge, nearest_points
+from shapely.strtree import STRtree
+from shapely import set_precision
+
+MARGIN, GAPFILL, SNAP, REACH, WALL_MIN, ROW_DZ, SHED, RISER, SILL, APRON_DZ = 1.0, 1.8, 0.45, 6.0, 0.35, 0.3, 14.0, 0.18, 0.15, 1.5
+
+def polys(g):
+    if g.is_empty: return []
+    if isinstance(g, Polygon): return [g]
+    return [p for p in getattr(g, "geoms", []) if isinstance(p, Polygon) and p.area > 0.05]
+def lines(g):
+    if g.is_empty: return []
+    if isinstance(g, LineString): return [g]
+    out = []
+    for p in getattr(g, "geoms", []):
+        out += lines(p) if not isinstance(p, (Polygon, Point)) else []
+    return out
+
+class Land:
+    def __init__(s, bp):
+        s.J = json.load(open(bp)); s.H = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); s.d = s.J["dem"]
+        s.Hs = ndimage.gaussian_filter(s.H, 2.5)
+    def z(s, x, y, smooth=False):
+        A = s.Hs if smooth else s.H
+        return ndimage.map_coordinates(A, [np.atleast_1d(np.asarray(y, float) - s.d["y0"]), np.atleast_1d(np.asarray(x, float) - s.d["x0"])], order=1, mode="nearest")
+
+def build(bp, lp, bx=None, hp=None):
+    L = Land(bp); J = L.J; LJ = json.load(open(lp)); W, D = J["size"]
+    bx = bx or (-20, W + 20, -20, D + 20); BX = box(bx[0], bx[2], bx[1], bx[3])
+    lane = unary_union([Polygon(p["ext"], p["holes"]).buffer(0) for k in ("lane", "road") for p in LJ[k]]).intersection(BX.buffer(15))
+    cl = [LineString(P["pts"]) for P in J["paths"]]; cl = [c for c in cl if c.length > 1 and c.intersects(BX.buffer(15))]; ctree = STRtree(cl)
+    def lane_z(pt):                                         # P1
+        i = ctree.nearest(pt); c = cl[i]
+        if c.distance(pt) < 5.0:
+            q = c.interpolate(c.project(pt)); return float(L.z(q.x, q.y, True)[0])
+        return float(L.z(pt.x, pt.y, True)[0])
+    # 집(P7: 작은 딴채는 붙임)
+    raw = []
+    for b in (json.load(open(hp))["houses"] if hp else J["buildings"]):
+        if len(b["poly"]) < 4: continue
+        g = Polygon(b["poly"]).buffer(0)
+        if g.area > 3 and BX.contains(g.centroid): raw.append((b["id"], g, b.get("ft")))
+    main = [r for r in raw if r[1].area >= SHED]; sheds = [r for r in raw if r[1].area < SHED]
+    G = [r[1] for r in main]; tree = STRtree(G)
+    shed_of = {}
+    for sid, g, _ in sheds:
+        i = int(tree.nearest(g)); shed_of.setdefault(i, []).append((sid, g))
+    # P2 집 몫: 윤곽 둘레 점들의 보로노이를 집별로 합침
+    pts, own = [], []
+    for i, g in enumerate(G):
+        e = g.exterior; n = max(8, int(e.length / 0.6))
+        for t in np.linspace(0, e.length, n, endpoint=False):
+            p = e.interpolate(t); pts.append((p.x, p.y)); own.append(i)
+    V = voronoi_diagram(MultiPoint(pts), envelope=BX.buffer(40)); cells = [[] for _ in G]
+    ptree = STRtree([Point(p) for p in pts])
+    for c in V.geoms:
+        j = int(ptree.nearest(c.representative_point())); cells[own[j]].append(c)
+    H = []
+    bodies = [unary_union([g] + [s_[1] for s_ in shed_of.get(i, [])]) for i, g in enumerate(G)]; btree = STRtree(bodies)
+    def others_body(i):
+        js = [int(j) for j in btree.query(bodies[i].buffer(2 * GAPFILL + 0.1)) if int(j) != i]
+        return unary_union([bodies[j] for j in js]) if js else Polygon()
+    def others_buf(i):
+        js = [int(j) for j in btree.query(bodies[i].buffer(2 * GAPFILL + 0.1)) if int(j) != i]
+        return unary_union([bodies[j].buffer(GAPFILL, join_style=2) for j in js]) if js else Polygon()
+    for i, (hid, g, ft) in enumerate(main):
+        cell = unary_union([c.buffer(0.02) for c in cells[i]]).buffer(-0.02) if cells[i] else g; body = unary_union([g] + [s[1] for s in shed_of.get(i, [])])
+        near = body.buffer(GAPFILL, join_style=2).intersection(others_buf(i))                 # 이웃과 가까운 쪽은 가운데 금까지
+        reach = body.buffer(MARGIN, join_style=2).union(near).intersection(cell).difference(lane).difference(others_body(i))
+        # P3 높이
+        mnx, mny, mxx, mxy = g.bounds; xs = np.arange(mnx, mxx + .5, 1.0); ys = np.arange(mny, mxy + .5, 1.0); X, Y = np.meshgrid(xs, ys)
+        inside = np.array([g.contains(Point(a, b)) for a, b in zip(X.ravel(), Y.ravel())])
+        zz = L.z(X.ravel()[inside], Y.ravel()[inside]) if inside.sum() >= 3 else L.z([g.centroid.x], [g.centroid.y])
+        H.append(dict(id=hid, ft=ft, g=g, body=body, reach=reach, pad=g, z=float(np.median(zz)), z_nat=float(np.median(zz)), zr=[float(zz.min()), float(zz.max())], sheds=[s[0] for s in shed_of.get(i, [])]))
+    # P4 문 먼저: 집 둘레에서 골목 면이 REACH 안인 자리마다 (거리 + 2 × 못 맞추는 높이차) 가 가장 작은 곳
+    # P3 단 높이 = 그 골목 높이 + 문턱(SILL)에 가장 가까운, 집 밑 땅 범위 [zr] 안의 값. 골목에 안 닿으면 땅 가운데값.
+    lb = lane.boundary
+    for h in H:
+        dist = h["g"].distance(lane); h["lane_d"] = float(dist); h["door"] = None
+        if dist > REACH: continue
+        e = h["g"].exterior; best = None; lo, hi = h["zr"][0] - 0.2, h["zr"][1] + 0.2
+        for t in np.linspace(0, e.length, max(12, int(e.length / 1.0)), endpoint=False):
+            p = e.interpolate(t); dd = p.distance(lane)
+            if dd > REACH: continue
+            q = nearest_points(p, lane)[1]; zl = lane_z(q); zp = min(max(zl + SILL, lo), hi); c = dd + 2.0 * abs(zp - SILL - zl)
+            if best is None or c < best[0]: best = (c, p, q, zl, zp)
+        if best:
+            _, p, q, zl, zp = best; h["z"] = zp; h["door"] = dict(at=[round(p.x, 2), round(p.y, 2)], lane_at=[round(q.x, 2), round(q.y, 2)], lane_z=round(zl, 2), reach=round(p.distance(q), 2))
+    # P2-2 띠 확정: 닿을 수 있는 둘레(reach) 중 땅이 (단 − APRON_DZ) 보다 높은 곳만. 낮은 쪽은 집 벽이 땅까지 내려감(아랫층·높은 기초)
+    taken = []
+    for h in H:
+        r = h["reach"]; keep = []
+        if not r.is_empty:
+            mnx, mny, mxx, mxy = r.bounds; c = 0.5
+            for x in np.arange(mnx, mxx, c):
+                for y in np.arange(mny, mxy, c):
+                    if float(L.z(x + c / 2, y + c / 2)[0]) >= h["z"] - APRON_DZ: keep.append(box(x - 0.02, y - 0.02, x + c + 0.02, y + c + 0.02))
+        ap = unary_union(keep).intersection(r) if keep else Polygon()
+        pad = unary_union([h["body"].difference(lane), ap]).buffer(0.3, join_style=2).buffer(-0.3, join_style=2)
+        pp = polys(pad); pad = max(pp, key=lambda p: p.intersection(h["g"]).area) if pp else h["g"]
+        h["pad"] = pad
+    order = sorted(range(len(H)), key=lambda i: -H[i]["g"].area); ptmp = STRtree([h["pad"] for h in H])
+    for i in order:                                         # 단끼리 겹치지 않게(큰 집 먼저), 남의 집 윤곽은 안 먹음
+        cut = [H[int(j)]["pad"] for j in ptmp.query(H[i]["pad"]) if int(j) != i and int(j) in taken]
+        if cut:
+            pp = polys(H[i]["pad"].difference(unary_union(cut)).buffer(0))
+            if pp: H[i]["pad"] = max(pp, key=lambda p: p.intersection(H[i]["g"]).area)
+        H[i]["pad"] = Polygon(H[i]["pad"].exterior); taken.append(i)
+    # P6 같은 줄 묶기(맞닿은 단, 높이 ROW_DZ 안) → 연결 묶음의 넓이 가중 평균
+    ptree2 = STRtree([h["pad"] for h in H]); par = list(range(len(H)))
+    def root(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    for i, h in enumerate(H):
+        for j in ptree2.query(h["pad"].buffer(0.05)):
+            j = int(j)
+            if j > i and abs(H[j]["z"] - h["z"]) <= ROW_DZ and h["pad"].buffer(0.05).intersection(H[j]["pad"]).area > 0.05: par[root(j)] = root(i)
+    grp = {}
+    for i in range(len(H)): grp.setdefault(root(i), []).append(i)
+    for r, m in grp.items():
+        if len(m) > 1:
+            zc = sum(H[i]["z"] * H[i]["g"].area for i in m) / sum(H[i]["g"].area for i in m)
+            for i in m: H[i]["z"] = zc; H[i]["row"] = r
+    for h in H:
+        h["z"] = round(h["z"] * 20) / 20
+        if h["door"]:
+            dz = h["z"] - h["door"]["lane_z"]; n = int(round(max(abs(dz) - SILL, 0) / RISER)); h["door"].update(dz=round(dz, 2), steps=n, kind="평평" if n == 0 else ("오름 계단" if dz > 0 else "내림 계단"))
+    # P5 옹벽 줄
+    walls = []
+    def run_wall(bd, zpad, zfun, kind, hid, gline):                 # 경계를 0.5 m 로 걸으며 높이차가 WALL_MIN 넘는 토막만
+        for ls in lines(bd):
+            if ls.length < 0.5: continue
+            n = max(2, int(ls.length / 0.5) + 1); T = np.linspace(0, ls.length, n); P = [ls.interpolate(t) for t in T]
+            zo = np.array([zfun(p) for p in P]); dz = zpad - zo; on = np.abs(dz) > WALL_MIN; i = 0
+            while i < n:
+                if not on[i]: i += 1; continue
+                j = i
+                while j + 1 < n and on[j + 1] and (dz[j + 1] > 0) == (dz[i] > 0): j += 1
+                if j > i:
+                    seg = [[round(P[k].x, 2), round(P[k].y, 2)] for k in range(i, j + 1)]
+                    mid = LineString(seg).interpolate(0.5, normalized=True)
+                    k2 = "집 밑동" if (dz[i] > 0 and gline.distance(mid) < 0.25) else kind
+                    walls.append(dict(line=seg, kind=k2, owner=hid if dz[i] > 0 else None, pad=hid, top=[round(float(max(zpad, zo[k])), 2) for k in range(i, j + 1)], bot=[round(float(min(zpad, zo[k])), 2) for k in range(i, j + 1)]))
+                i = j + 1
+    lane_b = lane.buffer(0.03)
+    allpads = unary_union([h["pad"] for h in H])
+    for i, h in enumerate(H):
+        bd = h["pad"].exterior
+        on_lane = bd.intersection(lane_b); rest = bd.difference(lane_b)
+        run_wall(on_lane, h["z"], lane_z, "골목가", h["id"], h["g"].exterior)
+        nb = []
+        for j in ptree2.query(h["pad"].buffer(0.05)):
+            j = int(j)
+            if j == i: continue
+            sh = bd.intersection(H[j]["pad"].buffer(0.03))
+            if sh.is_empty or sh.length < 0.3: continue
+            nb.append(H[j]["pad"].buffer(0.03))
+            if j > i and abs(H[j]["z"] - h["z"]) > WALL_MIN:
+                hi, lo = (h, H[j]) if h["z"] > H[j]["z"] else (H[j], h)
+                for ls in lines(sh):
+                    k2 = "맞벽" if (h["g"].exterior.distance(ls.interpolate(0.5, normalized=True)) < 0.25 and H[j]["g"].exterior.distance(ls.interpolate(0.5, normalized=True)) < 0.25) else "집 사이"
+                    if ls.length >= 0.3: walls.append(dict(line=[[round(x, 2), round(y, 2)] for x, y in ls.coords], kind=k2, owner=hi["id"], pad=hi["id"], other=lo["id"], top=[hi["z"]] * len(ls.coords), bot=[lo["z"]] * len(ls.coords)))
+        free = rest.difference(unary_union(nb)) if nb else rest
+        run_wall(free, h["z"], lambda p: float(L.z(p.x, p.y)[0]), "맨땅", h["id"], h["g"].exterior)
+    out = dict(box=list(bx), params=dict(APRON_DZ=APRON_DZ, MARGIN=MARGIN, GAPFILL=GAPFILL, SILL=SILL, SNAP=SNAP, REACH=REACH, WALL_MIN=WALL_MIN, ROW_DZ=ROW_DZ, SHED=SHED, RISER=RISER),
+               houses=[dict(id=h["id"], ft=h["ft"], poly=[[round(x, 2), round(y, 2)] for x, y in h["g"].exterior.coords], pad=[[round(x, 2), round(y, 2)] for x, y in h["pad"].exterior.coords],
+                            z=h["z"], z_nat=round(h["z_nat"], 2), zr=[round(v, 2) for v in h["zr"]], lane_d=round(h["lane_d"], 2), door=h["door"], row=h.get("row"), sheds=h["sheds"]) for h in H],
+               walls=walls)
+    return out, L, lane, lane_z
+
+def stats(R):
+    H = R["houses"]; Wl = R["walls"]
+    def wl(w): return LineString(w["line"]).length
+    def wh(w): return float(np.max(np.asarray(w["top"]) - np.asarray(w["bot"])))
+    print("집", len(H), "| 골목에 닿는 문", sum(1 for h in H if h["door"]), "| 5 m 넘게 떨어짐 %", round(100 * np.mean([h["lane_d"] > 5 for h in H]), 1))
+    st = [abs(h["door"]["dz"]) for h in H if h["door"]]
+    print("문 높이차: 평평(0.2 밑)", round(100 * np.mean(np.asarray(st) < 0.2)), "% · 1 m 안", round(100 * np.mean(np.asarray(st) < 1.0)), "% · 2 m 넘음", round(100 * np.mean(np.asarray(st) > 2.0)), "% · 최대", round(max(st), 1))
+    for k in ("골목가", "집 사이", "맨땅", "집 밑동", "맞벽"):
+        ws = [w for w in Wl if w["kind"] == k]; Ls = np.array([wl(w) for w in ws]); Hs = np.array([wh(w) for w in ws])
+        if len(ws): print(f"옹벽 {k}: {len(ws)}줄 {Ls.sum():.0f} m, 높이 중간 {np.median(Hs):.1f} · 2 m 넘음 {100 * np.mean(Hs > 2):.0f}% · 최대 {Hs.max():.1f}, 3 m 안 되는 짧은 줄 {100 * np.mean(Ls < 3):.0f}%")
+    rows = {}
+    for h in H: rows.setdefault(h["row"] if h["row"] is not None else h["id"], []).append(h)
+    n = np.array([len(v) for v in rows.values()]); print("같은 높이 줄: 한 채", round(100 * np.mean(n == 1)), "% · 둘", round(100 * np.mean(n == 2)), "% · 셋 넘음", round(100 * np.mean(n >= 3)), "%")
+
+if __name__ == "__main__":
+    bx = tuple(float(v) for v in sys.argv[4].split(",")) if len(sys.argv) > 4 and sys.argv[4] != "-" else None
+    R, L, lane, lane_z = build(sys.argv[1], sys.argv[2], bx, sys.argv[5] if len(sys.argv) > 5 else None); json.dump(R, open(sys.argv[3], "w")); stats(R)
