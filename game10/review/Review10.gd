@@ -2,7 +2,7 @@ class_name Review10 extends CanvasLayer
 ## 지적 게임 — 마을을 걸으며 이상한 곳에 핀을 꽂는 검수 놀이. 시작: res://game10/review/Review.tscn (tools/review/play.sh)
 ##   G = 시야 지적(지금 화면 전체: 화면·눈 자리·보이는 것 목록이 같이 적힘).
 ##   1~6 = 보는 곳에 그 종류로 핀(왼쪽 클릭 = 이상함) → 글(안 써도 됨) → Enter. 화면·좌표·집 id·높이는 알아서 적힘.
-##   M 큰 지도(눌러서 순간이동) · Z 방금 것 취소 · P 조각 합격 도장 · B(또는 F9) 보내기 · H 도움말
+##   M 큰 지도(눌러서 순간이동) · L 보낸 지적 처리 상태 목록(눌러서 그 자리로) · Z 방금 것 취소 · P 조각 합격 도장 · B(또는 F9) 보내기 · H 도움말
 ## 뼈대(Main10·Director10·Town10·Player10)는 안 고침: 그룹·static shared 만 읽음. 파일 모양은 ReviewStore10 머리말.
 
 const LAYER_KO := {"SM_Terrain": "땅", "SM_Paths": "길", "SM_Walls": "옹벽·담", "SM_Houses": "집", "SM_Buildings": "시설", "SM_Story": "이야기 건물"}
@@ -21,7 +21,7 @@ var p_btns: Array[Button] = []
 var font: Font
 var u := 1.0
 
-var mode := "wait"               # wait(마을 짓는 중) · walk · edit(글 쓰는 중) · map(큰 지도)
+var mode := "wait"               # wait(마을 짓는 중) · walk · edit(글 쓰는 중) · map(큰 지도) · list(처리 상태 목록)
 var aim_tick := 0
 var aim := {}                    # 지금 보는 곳(광선이 닿은 데)
 var pending := {}
@@ -46,6 +46,9 @@ var cover := 0.0
 var chunk_seen := {}             # 조각 id → 걸은 칸 수
 var cur_chunk := ""
 var fence: StaticBody3D          # 조각 해금: 열린 조각 둘레의 안 보이는 벽
+var fresh := {}                  # 이번에 켜서 처음 본 답(id → true) — 목록에 "새 답"
+var list_rows: Array = []        # 목록 한 줄 = [Rect2, 핀]
+var list_scroll := 0
 var auto_test := ""              # 시험: --review-test=폴더 (스스로 핀 꽂고 화면 저장 뒤 끝)
 
 
@@ -231,6 +234,7 @@ func _process(dt: float) -> void:
 		if pl.frozen or Town10.shared == null or Town10.shared.progress < 1.0: return
 		mode = "walk"
 		_toast("지적 게임 시작!  이상한 데를 보고 1~6, 보이는 화면 전체는 G", Color(1, 1, 0.7), 4.0)
+		_announce_replies()
 		if auto_test != "": _run_test()
 	var p2 := Vector2(pl.global_position.x, pl.global_position.z)
 	if mode == "walk" and pl.is_on_floor(): _visit(ReviewWorld10.cell(p2), true)
@@ -345,10 +349,15 @@ func _input(e: InputEvent) -> void:
 			if k == KEY_M or k == KEY_ESCAPE:
 				_map_big(false); get_viewport().set_input_as_handled()
 			return
+		if mode == "list":
+			if k == KEY_L or k == KEY_ESCAPE:
+				_list(false); get_viewport().set_input_as_handled()
+			return
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return        # 멈춤 화면 등
 		if k >= KEY_1 and k <= KEY_6: _start_pin(k - KEY_1)
 		elif k == KEY_G: _start_pin(0, true)                           # 시야 지적: 지금 보이는 화면 전체에 대해(2026-12-13)
 		elif k == KEY_M: _map_big(true)
+		elif k == KEY_L: _list(true)
 		elif k == KEY_Z: _undo()
 		elif k == KEY_P: _stamp()
 		elif k == KEY_F9 or k == KEY_B: _send()                       # 맥북은 F9 가 안 먹어 B(보내기)도
@@ -358,9 +367,18 @@ func _input(e: InputEvent) -> void:
 		elif k == KEY_N and not focus.is_empty() and store.status_of(focus) == "fixed": _verify(focus, false)
 		else: return
 		get_viewport().set_input_as_handled()
+	elif e is InputEventMouseButton and e.pressed and mode == "list" and (e as InputEventMouseButton).button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		list_scroll = maxi(0, list_scroll + (1 if (e as InputEventMouseButton).button_index == MOUSE_BUTTON_WHEEL_DOWN else -1))
+		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		if mode == "walk" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			_start_pin(0)
+			get_viewport().set_input_as_handled()
+		elif mode == "list":
+			var mp := hud.get_local_mouse_position()
+			for r: Array in list_rows:
+				if (r[0] as Rect2).has_point(mp):
+					_goto_pin(r[1]); break
 			get_viewport().set_input_as_handled()
 		elif mode == "map":
 			var m := map.get_local_mouse_position()
@@ -616,6 +634,123 @@ func _warp(p2: Vector2) -> void:
 	_toast("순간이동!", Color(0.7, 0.9, 1))
 
 
+# ------------------------------------------------------------------ 처리 상태(스레드 답) 알림·목록
+const GROUPS := [
+	["fixed", "고쳤대요 — 가서 Y/N", Color(0.4, 1, 0.55), "고쳤대요"],
+	["doing", "하는 중", Color(1, 0.88, 0.45), "하는 중"],
+	["wait", "보냄 · 답 기다림", Color(0.75, 0.85, 1), "답 기다림"],
+	["unsent", "안 보냄 (B)", Color(1, 0.7, 0.4), "안 보냄"],
+	["closed", "끝남", Color(1, 1, 1, 0.45), "끝남"],
+]
+
+
+## 켤 때: 지난번 뒤로 새로 온 답을 알림(새 판을 받아 tools/review/fixed 가 늘었을 때)
+func _announce_replies() -> void:
+	var nr := store.new_replies()
+	if nr.is_empty(): return
+	var nf := 0
+	for p in nr:
+		fresh[p["id"]] = true
+		if store.status_of(p) == "fixed": nf += 1
+	var s := "새 답 %d개" % nr.size()
+	if nf > 0: s += " — 고쳤대요 %d" % nf
+	if nr.size() - nf > 0: s += " · 하는 중 %d" % (nr.size() - nf)
+	_toast(s + "   (L 목록)", Color(0.5, 1, 0.65), 6.0)
+	sfx.play("stamp")
+	store.mark_replies_seen()
+
+
+func _group_count() -> Dictionary:
+	var n := {}
+	for p in store.pins:
+		var g := store.group_of(p)
+		n[g] = int(n.get(g, 0)) + 1
+	return n
+
+
+func _list(on: bool) -> void:
+	mode = "list" if on else "walk"
+	list_scroll = 0
+	_hold_menu(on)
+	marker_root.visible = not on
+	map.visible = not on
+	var pl := Player10.shared
+	if pl: pl.frozen = on
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
+	sfx.play("tick")
+
+
+## 목록에서 고른 핀: 그때 서 있던 자리·보던 쪽으로(그래야 바로 Y/N)
+func _goto_pin(p: Dictionary) -> void:
+	var pl := Player10.shared
+	var e: Dictionary = p.get("eye", {})
+	var tp := String(e.get("tour", "")).split(",")
+	_list(false)                                       # 못 가도 알림이 보이게 먼저 닫음
+	if tp.size() < 3:
+		_toast("이 지적엔 자리 기록이 없어요", Color(1, 0.6, 0.5)); sfx.play("err"); return
+	var feet := U.p([float(tp[0]), float(tp[1]), float(tp[2])])        # tour = 언리얼 cm
+	if not world.allowed(Vector2(feet.x, feet.z)):
+		_toast("거긴 아직 잠긴 조각이에요", Color(1, 0.6, 0.5)); sfx.play("err"); return
+	pl.place(feet + Vector3(0, 0.15, 0))
+	pl.yaw = deg_to_rad(float(e.get("yaw", 0.0)))
+	pl.pitch = deg_to_rad(float(e.get("pitch", 0.0)))
+	sfx.play("warp")
+	_toast("그 자리로!", Color(0.7, 0.9, 1))
+
+
+func _draw_list(sz: Vector2) -> void:
+	list_rows = []
+	var box := Rect2(sz * 0.1, sz * 0.8)
+	hud.draw_rect(box, Color(0.07, 0.09, 0.11, 0.95))
+	hud.draw_rect(box, Color(1, 1, 1, 0.35), false, 2.0)
+	var x := box.position.x + 24 * u
+	var w := box.size.x - 48 * u
+	var y := box.position.y + 34 * u
+	var gc := _group_count()
+	var head := "보낸 지적 처리 상태"
+	for g: Array in GROUPS:
+		if int(gc.get(g[0], 0)) > 0: head += "   ·   %s %d" % [String(g[3]), int(gc[g[0]])]
+	_txt(head, Vector2(x, y), 20, Color(1, 1, 0.8), HORIZONTAL_ALIGNMENT_LEFT, w)
+	y += 16 * u
+	var rows: Array = []                       # ["h", 묶음] 또는 ["p", 핀, 번호]
+	for g: Array in GROUPS:
+		var any := false
+		for i in store.pins.size():
+			var p := store.pins[i]
+			if store.group_of(p) != g[0]: continue
+			if not any: rows.append(["h", g]); any = true
+			rows.append(["p", p, i + 1])
+	if rows.is_empty():
+		_txt("아직 지적이 없어요", Vector2(x, y + 40 * u), 18, Color(1, 1, 1, 0.6))
+	var line := 30.0 * u
+	var fit := int((box.end.y - 50 * u - y) / line)
+	list_scroll = clampi(list_scroll, 0, maxi(0, rows.size() - fit))
+	for j in range(list_scroll, mini(rows.size(), list_scroll + fit)):
+		var r: Array = rows[j]
+		y += line
+		if r[0] == "h":
+			var g2: Array = r[1]
+			_txt(String(g2[1]), Vector2(x, y), 17, g2[2], HORIZONTAL_ALIGNMENT_LEFT, w)
+			continue
+		var p2: Dictionary = r[1]
+		var rr := Rect2(x - 8 * u, y - line * 0.72, w + 16 * u, line)
+		if rr.has_point(hud.get_local_mouse_position()): hud.draw_rect(rr, Color(1, 1, 1, 0.08))
+		list_rows.append([rr, p2])
+		var kc: Color = ReviewStore10.KINDS[ReviewStore10.kind_i(String(p2.get("kind", "")))]["col"]
+		hud.draw_circle(Vector2(x + 30 * u, y - 6 * u), 5 * u, kc)
+		_txt("%d" % int(r[2]), Vector2(x, y), 15, Color(1, 1, 1, 0.6))
+		var t := String(p2.get("text", ""))
+		if t == "": t = String(p2.get("kind_name", ""))
+		var s := "%s   [%s]" % [t, String(p2.get("chunk", ""))]
+		var rp := store.reply_of(p2)
+		if rp != "": s += "   →  " + rp
+		if fresh.has(p2["id"]): s = "새 답!  " + s
+		var col := Color(1, 1, 1, 0.9) if store.group_of(p2) != "closed" else Color(1, 1, 1, 0.45)
+		_txt(s, Vector2(x + 44 * u, y), 16, col, HORIZONTAL_ALIGNMENT_LEFT, w - 44 * u)
+	var more := "   ·   휠로 더 보기" if rows.size() > fit else ""
+	_txt("줄을 누르면 그 지적을 꽂던 자리로   ·   L 닫기" + more, Vector2(sz.x * 0.5, box.end.y - 18 * u), 15, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
+
+
 # ------------------------------------------------------------------ 3D 핀
 func _marker(p: Dictionary) -> void:
 	var old: Node3D = markers.get(p["id"])
@@ -724,6 +859,9 @@ func _draw_hud() -> void:
 	if mode == "wait":
 		_txt("마을 짓는 중…", Vector2(c.x, sz.y * 0.9), 20, Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
 		return
+	if mode == "list":
+		_draw_list(sz)
+		return
 	# 조준점 + 보는 곳
 	if mode == "walk":
 		var ok := not aim.is_empty()
@@ -755,7 +893,7 @@ func _draw_hud() -> void:
 		var w := 250 * u
 		var y2 := 16 * u + 250 * u + 26 * u
 		var score := int(store.state["score"])
-		hud.draw_rect(Rect2(sz.x - 16 * u - w, 16 * u + 250 * u, w, 150 * u), Color(0.07, 0.09, 0.11, 0.7))
+		hud.draw_rect(Rect2(sz.x - 16 * u - w, 16 * u + 250 * u, w, 172 * u), Color(0.07, 0.09, 0.11, 0.7))
 		x1 -= 8 * u
 		_txt("「%s」" % ReviewStore10.rank_of(score), Vector2(x1, y2), 18, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, w)
 		y2 += 24 * u
@@ -772,6 +910,14 @@ func _draw_hud() -> void:
 			if store.stamps.has(cur_chunk): s += "   합격"
 			_txt(s, Vector2(x1, y2), 15, Color(0.6, 1, 0.7) if store.stamps.has(cur_chunk) else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, w)
 			y2 += 22 * u
+		var gc := _group_count()
+		if int(gc.get("fixed", 0)) + int(gc.get("doing", 0)) + int(gc.get("wait", 0)) > 0:
+			var parts: Array[String] = []
+			if int(gc.get("fixed", 0)) > 0: parts.append("고쳤대요 %d" % int(gc["fixed"]))
+			if int(gc.get("doing", 0)) > 0: parts.append("하는 중 %d" % int(gc["doing"]))
+			if int(gc.get("wait", 0)) > 0: parts.append("답 기다림 %d" % int(gc["wait"]))
+			_txt("  ·  ".join(parts) + "  (L)", Vector2(x1, y2), 15, Color(0.6, 1, 0.7) if int(gc.get("fixed", 0)) > 0 else Color(0.8, 0.88, 1), HORIZONTAL_ALIGNMENT_RIGHT, w)
+			y2 += 22 * u
 		var un := store.unsent()
 		if un > 0:
 			_txt("안 보낸 지적 %d개  →  B" % un, Vector2(x1, y2), 15, Color(1, 0.75, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, w)
@@ -783,7 +929,7 @@ func _draw_hud() -> void:
 		if help_on:
 			lines = ["1 이상함   2 뚫림·뜸   3 크기·비례   4 막힘   5 허전   6 좋음",
 				"왼쪽 클릭 = 이상함 핀   ·   Z 방금 것 취소",
-				"M 큰 지도(눌러서 순간이동)   ·   P 조각 합격 도장",
+				"M 큰 지도(눌러서 순간이동)   ·   L 처리 상태 목록   ·   P 조각 합격 도장",
 				"B 지적 보내기   ·   H 이 글 접기"]
 		for i in lines.size():
 			_txt(lines[i], Vector2(18 * u, sz.y - 18 * u - (lines.size() - 1 - i) * 22 * u), 15, Color(1, 1, 1, 0.75))
@@ -852,6 +998,19 @@ func _run_test() -> void:
 		while send_thread != null: await get_tree().process_frame
 	await get_tree().create_timer(0.5).timeout
 	await _shot("6_sent")
+	if store.pins.size() >= 2:                              # 처리 상태 목록: 가짜 답 둘(파일은 안 씀) → L 목록 → 첫 줄 눌러 그 자리로
+		store.fixed[store.pins[0]["id"]] = {"status": "fixed", "note": "시험 답: 벽을 내림", "_hash": "t1"}
+		store.fixed[store.pins[1]["id"]] = {"status": "doing", "note": "시험 답: 보는 중", "_hash": "t2"}
+		_announce_replies()
+		if mode == "map": _map_big(false)
+		_list(true)
+		await get_tree().create_timer(0.6).timeout
+		await _shot("7_list")
+		_goto_pin(store.pins[0])
+		await get_tree().create_timer(1.0).timeout
+		await _shot("8_goto")
+		store.fixed.erase(store.pins[0]["id"]); store.fixed.erase(store.pins[1]["id"])
+		store.state.erase("seen_replies")
 	_save_cells()
 	print("[review] 시험 끝: 지적 %d, 점수 %d" % [store.pins.size(), int(store.state["score"])])
 	get_tree().quit()

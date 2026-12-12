@@ -122,6 +122,34 @@ func status_of(p: Dictionary) -> String:
 	return "new"
 
 
+## 처리 상태 묶음(목록·점수판): unsent(안 보냄) · wait(보냄, 아직 답 없음) · doing · fixed · closed
+func group_of(p: Dictionary) -> String:
+	var st := status_of(p)
+	if st != "new": return st
+	return "wait" if (state["sent"] as Dictionary).has(p["id"]) else "unsent"
+
+
+## 지난번 켰을 때 뒤로 새로 온 답(고쳤대요·하는 중). 본 것은 state.seen_replies 에 id → 답 판 번호.
+func new_replies() -> Array[Dictionary]:
+	var r: Array[Dictionary] = []
+	var seen: Dictionary = state.get("seen_replies", {})
+	for p in pins:
+		var st := status_of(p)
+		if st != "fixed" and st != "doing": continue
+		var h := "%s:%s" % [st, String((fixed[p["id"]] as Dictionary)["_hash"])]
+		if String(seen.get(p["id"], "")) != h: r.append(p)
+	return r
+
+
+func mark_replies_seen() -> void:
+	var seen: Dictionary = state.get("seen_replies", {})
+	for p in pins:
+		var st := status_of(p)
+		if st == "fixed" or st == "doing": seen[p["id"]] = "%s:%s" % [st, String((fixed[p["id"]] as Dictionary)["_hash"])]
+	state["seen_replies"] = seen
+	save_state()
+
+
 func reply_of(p: Dictionary) -> String:
 	var f = fixed.get(String(p["id"]))
 	if f is Dictionary: return String((f as Dictionary).get("note", ""))

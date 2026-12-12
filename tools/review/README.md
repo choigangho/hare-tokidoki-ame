@@ -20,6 +20,7 @@ tools/review/play.sh            # = godot --path . res://game10/review/Review.ts
 | (글 상자) | 한 줄 쓰고 `Enter`(안 써도 됨) · `Esc` 취소 · `Tab` 종류 바꾸기 |
 | `Z` | 방금 꽂은 것 취소 |
 | `M` | 큰 지도(북쪽이 위). 누른 곳으로 순간이동 |
+| `L` | 처리 상태 목록: 고쳤대요 · 하는 중 · 답 기다림(보냄) · 안 보냄 · 끝남. 줄을 누르면 그 지적을 꽂던 자리·보던 쪽으로(바로 `Y`/`N`), 휠로 넘김 |
 | `P` | 지금 있는 조각에 합격 도장(다시 누르면 취소) |
 | 핀을 보고 `X` | 그 핀 지우기 |
 | 초록 핀을 보고 `Y` / `N` | 스레드가 고쳤다는 것: 맞음(닫힘) / 아직 이상(다시 열림) |
@@ -46,6 +47,7 @@ python3 tools/review/pins.py doing <id> "지붕 스레드가 보는 중"
 python3 tools/review/pins.py fix <id> "처마를 20 cm 내림"      # → tools/review/fixed/<id>.json, 고친 커밋에 같이 git add
 ```
 
+켤 때 지난번 뒤로 새로 온 답이 있으면 "새 답 N개 — 고쳤대요 a · 하는 중 b" 알림(본 답은 `user://review_state.json` 의 `seen_replies`), 점수판에도 한 줄.
 답 파일은 **고친 코드와 같은 커밋**으로 들어가므로, 사용자가 새 판을 받으면 그 핀이 초록("고쳤대요")으로 바뀌고 `Y`/`N` 으로 확인함.
 `N` 이면 `reopened` — 다시 고친 뒤 `fix` 를 한 번 더 적으면(시각이 바뀜) 다시 초록.
 화면은 Read 로 `…/shots/<id>.jpg`. 다시 보기: `godot --path . -- --world=v11 --tour="<eye.tour>" --tour-out=/tmp/t`.
