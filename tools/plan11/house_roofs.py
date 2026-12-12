@@ -82,6 +82,9 @@ def wall_quad(M, mat, a, b, za0, zb0, za1, zb1):
     M.quad(mat, A0, B0, B1, A1)                                            # 한 면: 바깥 = a→b 오른쪽(반시계 둘레면 바깥)
 
 
+CTX_REF = [None]
+
+
 class Piece:
     def __init__(s, poly, shape, ze, mat, u, main_c=None, z_top=None):
         s.poly = poly; s.shape = shape; s.ze = ze; s.mat = mat; s.u = np.asarray(u, float)
@@ -110,6 +113,14 @@ class Piece:
                 s.walls.append((a, b, n, 0.35 if shape == "gable" else 0.12))
         if not s.planes:                                                      # 박공인데 처마 변이 못 잡힘(정사각 조각) → 모임
             s.__init__(poly, "hip", ze, mat, u); return
+        # 처마가 걷는 통로(면 + 0.3 ~ + 1.95)에 걸리면 그 변 내밀기를 2 cm 로(골목 위로 낮게 나온 처마·물받이)
+        if CTX_REF[0] is not None:
+            def _hit(a, b, n, ov, zlo, zhi):
+                d_ = (b - a) / max(np.linalg.norm(b - a), 1e-9) * (ov + 0.1)
+                strip = Polygon([a - d_, b + d_, b + d_ - n * ov, a - d_ - n * ov]).buffer(0)       # 모서리(두 처마가 만나는 곳)까지
+                return CTX_REF[0].blocked(strip, zlo, zhi)
+            s.planes = [(pl, a, b, n, (0.02 if _hit(a, b, n, ov, ze - ov * tn - T_ROOF - 0.2, ze + 0.2) else ov)) for (pl, a, b, n, ov) in s.planes]
+            s.walls = [(a, b, n, (0.02 if _hit(a, b, n, ov, ze - T_ROOF - 0.2, ze + 3.0) else ov)) for (a, b, n, ov) in s.walls]
         R = box(-BIG, -BIG, BIG, BIG)
         for (pl, a, b, n, ov) in s.planes: R = R.intersection(halfplane(n, float(n @ a) - ov))
         for (a, b, n, ov) in s.walls: R = R.intersection(halfplane(n, float(n @ a) - ov))
@@ -144,10 +155,38 @@ class Piece:
 
 def build(D, OUT):
     LK = json.load(open(os.path.join(D, "house_look.json")))["houses"]
-    PD = {h["id"]: h for h in json.load(open(os.path.join(D, "pads.json")))["houses"]}
     from dem import Ground
     GR = Ground(os.path.join(D, "base.json"))
-    M = Mesh(); stats = dict(houses=0, pieces=0, fill=0)
+    PD = {h["id"]: h for h in json.load(open(os.path.join(D, "pads.json")))["houses"]}
+    M = Mesh(); stats = dict(houses=0, pieces=0, fill=0, win=0, door=0, stoop=0, ac=0, lpg=0, balcony=0, gutter=0)
+    import random
+    from layers_common import surface_fns
+    import house_dress
+    LJ = json.load(open(os.path.join(D, "lanes_l2.json" if os.path.exists(os.path.join(D, "lanes_l2.json")) else "lanes.json")))
+    HP = {}
+    for h_ in PD.values():
+        q_ = Polygon(h_["poly"]).buffer(0)
+        if not q_.is_empty: HP[h_["id"]] = q_
+    # 걷는 자리 조각(walk_check.py 와 같은 묶음)
+    from layers_common import P_ as LP_
+    import story_bld
+    fw = surface_fns(D, LJ)
+    zones = [(unary_union([LP_(p) for p in LJ["lane"] if p.get("kind") != "side"] + [LP_(p) for p in LJ["road"]] + [LP_(p) for p in LJ.get("crossings", [])]), lambda x, y: fw(x, y)),
+             (unary_union([LP_(p) for p in LJ["lane"] if p.get("kind") == "side"]), lambda x, y: float(GR.z(x, y)[0]))]
+    for h_ in PD.values():
+        d_ = h_.get("door")
+        if not d_: continue
+        if d_.get("stair"):
+            s_ = d_["stair"]; s0 = np.asarray(s_["s0"]); up = np.asarray(s_["up"]); run = s_["nst"] * s_["tread"]
+            zones.append((Polygon(s_["poly"]).buffer(0), lambda x, y, s0=s0, up=up, run=run, a=s_["z0"], b=s_["z1"]: a + (b - a) * float(np.clip(((x - s0[0]) * up[0] + (y - s0[1]) * up[1]) / run, 0, 1))))
+            zones.append((Polygon(s_["landing"]).buffer(0), lambda x, y, z_=h_["z"]: z_))
+        if d_.get("bridge"): zones.append((Polygon(d_["bridge"]).buffer(0), lambda x, y, z_=d_["z"]: z_))
+    for st in story_bld.SITES:
+        for e in st.get("extra", []):
+            if e["kind"] != "stair": continue
+            ls = LineString(e["pts"]); z0_, z1_ = e["z"]
+            zones.append((ls.buffer(e["w"] / 2, cap_style=2), lambda x, y, ls=ls, a=z0_, b=z1_: a + (b - a) * ls.project(Point(x, y)) / ls.length))
+    CTX = house_dress.Ctx(fw, lambda x, y: float(GR.z(x, y, smooth=False)[0]), HP, zones); CTX_REF[0] = CTX
     for o in LK:
         h = PD[o["id"]]; g = Polygon(h["poly"]).buffer(0)
         if g.geom_type != "Polygon": g = max(g.geoms, key=lambda q: q.area)
@@ -167,6 +206,12 @@ def build(D, OUT):
                 pg = Polygon(p["poly"]).buffer(0)
                 if pg.is_empty or pg.area < 1.0: continue
                 ze = zf + p["floors"] * FLOOR
+                outside = pg.difference(g.buffer(0.05, join_style=2))
+                if not outside.is_empty and outside.area > 0.05 and CTX.blocked(outside.buffer(0.7), ze - 1.0, ze + 3.0):
+                    # 조각(볼록 껍질)이 윤곽 밖 골목 쪽으로 나오고 그 골목이 처마 높이 → 윤곽대로 자른 평지붕으로
+                    for q in polys(pg.intersection(g)):
+                        if q.area > 0.6: PC.append(Piece(q, "flat", ze, "H_roof_flat", (1, 0), z_top=ze + 0.15))
+                    stats["clip_flat"] = stats.get("clip_flat", 0) + 1; continue
                 PC.append(Piece(pg, p["shape"], ze, mat if p["shape"] != "shed" or "kawara" not in mat else "H_roof_metal_brown", p["u"], main_c=mc))
             cov = unary_union([q.poly for q in PC]) if PC else Polygon()
             for lf in polys(g.difference(cov.buffer(0.05, join_style=2))):        # 자투리 = 한 층 평지붕 덧칸
@@ -176,6 +221,7 @@ def build(D, OUT):
                     PC.append(Piece(q, "flat", zf + FLOOR, "H_roof_flat", (1, 0))); stats["fill"] += 1
         stats["houses"] += 1; stats["pieces"] += len(PC)
         # 지붕 면: 위 껍질
+        npipe = [0]
         for i, P in enumerate(PC):
             for (F, pl) in P.facets():
                 V = F
@@ -204,6 +250,27 @@ def build(D, OUT):
                             za, zb = pl.z(a), pl.z(b)
                             M.quad("H_fascia", (a[0], a[1], za - T_ROOF - 0.06), (b[0], b[1], zb - T_ROOF - 0.06), (b[0], b[1], zb + 0.01), (a[0], a[1], za + 0.01))
                             M.quad("H_fascia", (b[0], b[1], zb - T_ROOF - 0.06), (a[0], a[1], za - T_ROOF - 0.06), (a[0], a[1], za + 0.01), (b[0], b[1], zb + 0.01))
+                            if abs(za - zb) < 0.02 and L > 0.8:                     # 처마 끝(수평) = 물받이(軒樋): 반원 대신 각진 홈
+                                o1, o2 = nn * 0.02, nn * 0.13; zg_ = za - T_ROOF - 0.04
+                                M.quad("H_gutter", (*(a + o2), zg_ - 0.1), (*(b + o2), zg_ - 0.1), (*(b + o2), zg_), (*(a + o2), zg_))
+                                M.quad("H_gutter", (*(a + o1), zg_ - 0.1), (*(b + o1), zg_ - 0.1), (*(b + o2), zg_ - 0.1), (*(a + o2), zg_ - 0.1))
+                                stats["gutter"] += 1
+                                # 선홈통(縦樋): 물받이 한쪽 끝 → 가장 가까운 집 모서리 벽 따라 땅까지(집마다 2 개까지)
+                                if npipe[0] < 2:
+                                    gr_ = np.asarray(g.exterior.coords)[:-1]; cc = gr_[np.argmin(np.hypot(*(gr_ - a).T))]
+                                    if np.linalg.norm(cc - a) < 1.3:
+                                        gcen = np.asarray(g.centroid.coords[0]); ob = (cc - gcen) / max(np.linalg.norm(cc - gcen), 1e-6)
+                                        pc_ = cc + ob * 0.09; zg0 = float(GR.z(pc_[0], pc_[1], smooth=False)[0]); fw_ = CTX.f_walk(pc_[0], pc_[1])
+                                        if fw_ is not None: zg0 = fw_
+                                        zt = zg_ - 0.45
+                                        if zt > zg0 + 1.0 and not CTX.blocked(Point(pc_).buffer(0.12), zg0, zt):
+                                            for (dx, dy) in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                                                e1 = np.array([dx, dy]) * 0.035; e2 = np.array([-dy, dx]) * 0.035
+                                                M.quad("H_gutter", (*(pc_ + e1 - e2), zg0), (*(pc_ + e1 + e2), zg0), (*(pc_ + e1 + e2), zt), (*(pc_ + e1 - e2), zt))
+                                            top_ = a + nn * 0.075
+                                            M.quad("H_gutter", (*(pc_ - [0.03, 0]), zt), (*(pc_ + [0.03, 0]), zt), (*(top_ + [0.03, 0]), zg_ - 0.1), (*(top_ - [0.03, 0]), zg_ - 0.1))
+                                            M.quad("H_gutter", (*(pc_ + [0, 0.03]), zt), (*(pc_ - [0, 0.03]), zt), (*(top_ - [0, 0.03]), zg_ - 0.1), (*(top_ + [0, 0.03]), zg_ - 0.1))
+                                            npipe[0] += 1; stats["pipe"] = stats.get("pipe", 0) + 1
         # 용마루(같은 조각 안 두 처마 평면이 만나는 선 = 마루·모임 마루): 두 평면이 같은 직선을, 둘이 다른 평면들보다 낮은 영역으로 자름
         for P in PC:
             if P.shape in ("flat", "shed"): continue
@@ -310,18 +377,14 @@ def build(D, OUT):
                 mid = (a + b) / 2
                 if not g.exterior.buffer(0.2).contains(Point(mid)): continue
                 if any(Q is not P and Q.shape != "flat" and Q.region.contains(Point(mid)) and Q.f(mid) > P.z_top + hpar for Q in PC): continue
+                if CTX.blocked(LineString([a, b]).buffer(0.2, cap_style=2), P.z_top - 0.2, P.z_top + hpar): continue   # 옆 골목이 지붕 높이면 난간벽 없음
                 wall_quad(M, "H_parapet", a, b, P.z_top - 0.2, P.z_top - 0.2, P.z_top + hpar, P.z_top + hpar)
                 d = b - a; L = np.linalg.norm(d)
                 if L < 0.02: continue
                 nn = np.array([-d[1], d[0]]) / L * 0.16
                 M.quad("H_parapet_cap", (*a, P.z_top + hpar), (*b, P.z_top + hpar), (*(b + nn), P.z_top + hpar), (*(a + nn), P.z_top + hpar))
-        # 문(블록아웃 판, 다음 단계에서 현관 부품으로)
-        d = h.get("door")
-        if d:
-            a = np.asarray(d["at"]); bq = np.asarray(d["lane_at"]); v = bq - a
-            if np.linalg.norm(v) > 0.05:
-                v /= np.linalg.norm(v); t = np.array([-v[1], v[0]]) * 0.45; p0 = a + v * 0.03; zd = d.get("z", z)
-                M.quad("H_door", (*(p0 - t), zd + 0.02), (*(p0 + t), zd + 0.02), (*(p0 + t), zd + 2.0), (*(p0 - t), zd + 2.0))
+        # 겉 부품(창·현관·실외기·프로판·발코니) — house_dress.py(v10 make_houses 부품)
+        house_dress.dress(M, CTX, o["id"], g, zf, z, None, eave_at, h.get("door"), old, flat, random.Random(hsh), stats)
     plan = json.load(open(os.path.join(HERE, "..", "ue", "mat_plan.json")))["slots"]
     cols = {}
     for k in M.parts:
