@@ -202,6 +202,18 @@ func begin() -> void:
 		if w is Dictionary and w.has("spawn"):
 			var sp: Array = w["spawn"]["at"]
 			at = Vector3(float(sp[0]), float(sp[2]), -float(sp[1]))      # 설계 m (x, y 북, z) → Godot (x, z, −y)
+		if w is Dictionary and w.has("chunks") and not OS.get_environment("V11_ALL"):   # 열린 조각 밖은 셰이더가 안 그림(모델은 경계 넘어도 됨)
+			var r := Rect2()
+			var first := true
+			for c: Dictionary in w["chunks"]:
+				if String(c.get("state", "")) != "open": continue
+				for p: Array in c["poly"]:
+					var v := Vector2(float(p[0]), -float(p[1]))
+					if first: r = Rect2(v, Vector2.ZERO); first = false
+					else: r = r.expand(v)
+			if not first:
+				r = r.grow(3.0)      # 걸친 집(가운데가 안이면 통째로 남김)이 반으로 잘려 보이지 않게 3 m 여유
+				RenderingServer.global_shader_parameter_set("chunk_clip", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
 		teleport(at)
 		if skies.has("clear"):          # 장을 안 거치므로 하늘을 여기서 정함(안 하면 Godot 기본 안개 0.01 그대로)
 			sky_cur = skies["clear"].duplicate(); sky_from = sky_cur; sky_to = sky_cur; sky_t = 1.0
