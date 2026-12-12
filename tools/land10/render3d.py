@@ -4,7 +4,7 @@ python3 render3d.py <land.py 결과 폴더> <three.js 패키지 폴더(three/bui
 import sys, os, json, shutil, subprocess, argparse
 import numpy as np
 
-COL = ["#8fa676", "#b59a68", "#d8d2c4", "#70737a", "#b4afa2", "#2f5ed8", "#f2b705", "#27a84a", "#d3a184", "#9d86bd", "#99a2ac", "#e2c27a"]
+COL = ["#8fa676", "#b59a68", "#d8d2c4", "#70737a", "#b4afa2", "#2f5ed8", "#f2b705", "#27a84a", "#d3a184", "#9d86bd", "#99a2ac", "#e2c27a", "#8a7350", "#6f8f4e"]   # 12 밭 단 윗면(흙), 13 밭 턱(풀)
 ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("three"); ap.add_argument("--out", default=None)
 ap.add_argument("--views", default="")
 A = ap.parse_args()
