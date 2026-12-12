@@ -30,13 +30,7 @@ def load_polys(L):
     return unary_union([Polygon(p["ext"], p["holes"]).buffer(0) for p in L]) if L else Polygon()
 
 
-class DEM:
-    def __init__(s, bp):
-        s.H = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); s.d = json.load(open(bp))["dem"]
-        s.Hs = ndimage.gaussian_filter(s.H, 2.5)
-    def z(s, x, y, smooth=True):
-        A = s.Hs if smooth else s.H
-        return ndimage.map_coordinates(A, [np.asarray(y, float) - s.d["y0"], np.asarray(x, float) - s.d["x0"]], order=1, mode="nearest")
+from dem import Ground as DEM
 
 
 def resample(ls, step=1.0):

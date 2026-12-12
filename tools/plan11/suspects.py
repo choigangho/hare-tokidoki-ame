@@ -78,6 +78,8 @@ def main():
         lo, hi = h["zr"]
         if h["z"] > hi + 1.5 or h["z"] < lo - 1.5:
             c = HP[h["id"]].centroid; add("단 높이", h["id"], (c.x, c.y), max(h["z"] - hi, lo - h["z"]) - 1, f"단 {h['z']} m, 집 밑 땅 {lo:.1f}~{hi:.1f}")
+    import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from roles import PLAY
+    PL = Polygon(PLAY).buffer(10); S = [s for s in S if PL.contains(Point(s["at"]))]          # 플레이 범위(+10 m) 밖은 뺌
     S.sort(key=lambda s: (s["why_ok"] is not None, -s["score"]))
     from collections import Counter
     cnt = Counter(s["kind"] for s in S if not s["why_ok"])

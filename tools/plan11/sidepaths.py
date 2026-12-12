@@ -3,7 +3,7 @@
 - 비용 = 거리 × (1 + SLOPE_K × 땅 기울기) — 가파른 비탈보다 평평한 틈을 고름. 모든 길 칸에서 한 번에 퍼뜨린 비용 지도를 집마다 거꾸로 따라감.
 - 길이 MAXLEN 넘게 걸리거나 못 가면(상점가 뒤채처럼 사방이 막힘) = 앞집에 붙임(attached: 그 집을 지나 들어감).
 - 사잇길 폭 W. 여러 집이 같은 틈을 쓰면 하나로 합쳐짐.
-python3 sidepaths.py data/base.json data/lanes.json data/houses.json   → lanes.json 에 side(면)·side_paths(선)·attached 추가
+python3 sidepaths.py data/base.json data/lanes.json data/houses.json [data/pads.json]   → lanes.json 에 side(면)·side_paths(선)·attached 추가
 """
 import sys, json
 import numpy as np
@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from skimage.graph import MCP_Geometric
 from skimage.draw import polygon as rpoly
 
-C, CLEAR, W, REACH, SLOPE_K, MAXLEN = 0.5, 0.42, 0.9, 6.0, 3.0, 60.0
+C, CLEAR, W, REACH, SLOPE_K, MAXLEN, CLIFF = 0.5, 0.42, 0.9, 6.0, 3.0, 60.0, 1.2
 
 
 def polys(g):
@@ -29,7 +29,8 @@ def dump(g):
 def main():
     bp, lp, hp = sys.argv[1:4]
     J = json.load(open(bp)); LJ = json.load(open(lp)); HS = json.load(open(hp))["houses"]
-    Hd = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); d = J["dem"]
+    from dem import Ground
+    GR = Ground(bp); Hd = GR.Hs; d = J["dem"]
     X0, Y0 = -30.0, -40.0; X1, Y1 = J["size"][0] + 30, J["size"][1] + 30
     nx, ny = int((X1 - X0) / C), int((Y1 - Y0) / C)
     def rast(geoms):
@@ -52,6 +53,7 @@ def main():
     gzy, gzx = np.gradient(Z, C); slope = np.hypot(gzx, gzy)
     cost = (1.0 + SLOPE_K * np.minimum(slope, 1.5)) * C
     cost[(clear < CLEAR) | mR] = np.inf
+    if GR.real: cost[slope > CLIFF] = np.inf                    # 실측 땅의 턱(옹벽·벼랑)은 못 넘음
     cost[mW] = C * 0.2
     m = MCP_Geometric(cost, fully_connected=True)
     starts = list(zip(*np.where(mW)))
@@ -59,6 +61,10 @@ def main():
     paths, attached, lines = [], {}, []
     HP = {h["id"]: Polygon(h["poly"]).buffer(0) for h in HS}
     need = [h for h in HS if HP[h["id"]].area >= 14.0 and HP[h["id"]].distance(WALK) > REACH]      # 14 m² 밑 딴채는 pads P7 이 집에 붙임
+    if len(sys.argv) > 4:                                       # pads.json 을 주면: 문 못 단 집(실측으로 높이가 안 맞는 골목만 가까운 집 포함)
+        PR = json.load(open(sys.argv[4]))["houses"]; has = {p["id"].split(".")[0] for p in PR if p["door"]}
+        nd = {p["id"].split(".")[0] for p in PR if not p["door"] and p["id"].split(".")[0] not in has}
+        need = [h for h in HS if HP[h["id"]].area >= 14.0 and h["id"] in nd]
     for h in need:
         g = HP[h["id"]]
         ring = g.buffer(CLEAR + 0.6).difference(g.buffer(CLEAR - 0.05))
