@@ -7,6 +7,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float rain_amount;
+global uniform vec4 chunk_clip;     // 열린 조각 네모(Godot x0, z0, x1, z1) — 밖은 그리지 않음(모델은 있어도 플레이어에겐 숨김). x1 <= x0 면 끔
 global uniform float rain_wet;
 global uniform float rain_puddle;
 global uniform float rain_ripple_fps;
@@ -45,6 +46,7 @@ void vertex() {
 float hash(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); }
 
 void fragment() {
+	if (chunk_clip.z > chunk_clip.x && (v_wpos.x < chunk_clip.x || v_wpos.x > chunk_clip.z || v_wpos.z < chunk_clip.y || v_wpos.z > chunk_clip.w)) discard;
 	vec2 u = UV;
 	if (world_proj > 0.5) {
 		vec3 a = abs(v_wn);
@@ -110,14 +112,28 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_str;
 	EMISSION = c * emission;
 	if (win_glow > 0.0) {
+		// 유리(2026-12-13): 낮에 판처럼 보이던 '불 켠 창'을 바꿈 — 어두운 실내 + 하늘 비침 + 칸마다 커튼(레이스·양옆 커튼·발) + 가끔 불빛
 		vec3 wp = v_wpos + v_wn * 0.05;
-		vec2 cell = floor(vec2(dot(wp.xz, vec2(0.62, 0.78)), wp.y) / vec2(1.6, 2.6));
+		float along = abs(v_wn.x) > abs(v_wn.z) ? wp.z : wp.x;
+		vec2 q = vec2(along, wp.y) / vec2(1.6, 2.6);
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
 		float h = hash(cell + floor(wp.xz / 9.0));
-		if (h < 0.36) {
-			float k = hash(cell * 1.7 + 3.1);
-			vec3 warm = mix(vec3(1.0, 0.70, 0.42), vec3(0.95, 0.92, 0.85), step(0.75, k));   // 백열 주황 / 형광 흰빛
-			ALBEDO = mix(ALBEDO, warm * 0.35, 0.6);
-			EMISSION += warm * win_glow * (0.55 + 0.45 * k);
-		}
+		float k = hash(cell * 1.7 + 3.1);
+		vec3 inside = vec3(0.03, 0.035, 0.04) * (0.7 + 0.8 * hash(cell * 2.3));
+		float folds = 0.5 + 0.5 * sin(along * 40.0 + k * 10.0);
+		vec3 cur = vec3(0.0);
+		float cov = 0.0;
+		if (h < 0.42) { cur = vec3(0.80, 0.79, 0.74) * (0.72 + 0.28 * folds); cov = 0.7; }                                  // 레이스
+		else if (h < 0.66) { cur = mix(vec3(0.50, 0.42, 0.32), vec3(0.34, 0.40, 0.44), step(0.5, k)) * (0.65 + 0.35 * folds);
+			cov = abs(f.x - 0.5) > 0.16 + 0.28 * k ? 0.95 : 0.0; }                                                              // 양옆 커튼
+		else if (h < 0.78) { cur = vec3(0.62, 0.55, 0.42) * (0.8 + 0.2 * step(0.5, fract(wp.y * 14.0)));
+			cov = (1.0 - f.y) < 0.35 + 0.45 * k ? 0.95 : 0.0; }                                                                 // 발(簾)·블라인드
+		ALBEDO = mix(inside, cur, cov);
+		ROUGHNESS = mix(0.05, 0.75, cov * 0.6);
+		SPECULAR = 0.7;
+		METALLIC = 0.0;
+		EMISSION = cur * cov * 0.06;
+		if (h > 0.9) EMISSION += mix(vec3(1.0, 0.72, 0.45), vec3(0.95, 0.93, 0.86), step(0.6, k)) * win_glow * 0.35;
 	}
 }

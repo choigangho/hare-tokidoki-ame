@@ -44,7 +44,7 @@ SITES = [
         dict(bld="B2373", use="1F 가게·촬영실·암실 / 2F 살림", floors=2, fh=3.3, roof="kanban", wall="H_wall_tile", roofm="H_roof_metal_brown", win="house", base=0.15,
              front=(168.0, 55.0),
              rooms={1: "쇼윈도(액자)·접수대·대기 의자·撮影室(4.5×6 m, 천장 3.3)·暗室(2×2.5 m)", 2: "살림(6畳 둘·부엌)"})],
-        extra=[dict(kind="showwin", at="front:B2373", w=4.0, h=1.8, z=0.5)]),
+        extra=[]),                                                              # 가게 앞면(진열창·유리문·차양·간판)은 finish11_more.photo_front
     dict(id="CHAYA", name="참배길 찻집(純喫茶)", parts=[
         dict(bld="B2503", use="1F 찻집 12석 / 2F 살림", floors=2, fh=2.9, roof="gable", wall="H_wall_wood_b", roofm="H_roof_kawara_a", win="house", base=0.3,
              rooms={1: "카운터 5석·탁자 둘(4+3)·부엌 6 m²·WC, 돌계단 쪽 유리문", 2: "살림(6畳·4.5畳)"})],
@@ -116,8 +116,9 @@ def cap(M, mat, poly, z):
             M.tri(mat, (c[0][0], c[0][1], z), (c[1][0], c[1][1], z), (c[2][0], c[2][1], z))
 
 
-def win_bands(M, poly, z0, floors, fh, kind):
-    """창 띠(블록아웃): 벽마다 바깥 2 cm 에 유리 띠. class = 교실 큰 창(0.8~2.7), house = 0.9~2.1, high = 높은 창."""
+def win_bands(M, poly, z0, floors, fh, kind, shop_u=None):
+    """창(블록아웃): class = 교실 큰 창 띠(0.8~2.7), high = 높은 창 띠, house = 낱창(2026-12-13: 긴 유리 띠가 판처럼 보여서) —
+    벽마다 引き違い 창(1.65 m, 가끔 작은 창 0.8 m) + 알루미늄 틀·가운데 새시·창턱. shop_u = 앞면 방향(看板建築) → 그 면 1층은 가게 앞면이라 비움."""
     if not kind: return
     lo, hi = {"class": (0.8, 2.7), "house": (0.9, 2.1), "high": (fh - 2.2, fh - 0.6)}[kind]
     for p in getattr(poly, "geoms", [poly]):
@@ -125,11 +126,33 @@ def win_bands(M, poly, z0, floors, fh, kind):
         for a, b in zip(ring, ring[1:] + ring[:1]):
             a, b = np.asarray(a), np.asarray(b); L = np.linalg.norm(b - a)
             if L < 2.2: continue
-            t = (b - a) / L; n = np.array([t[1], -t[0]]) * 0.03; m = 0.6
+            t = (b - a) / L; nn = np.array([t[1], -t[0]]); n = nn * 0.03; m = 0.6
             for f in range(floors):
                 za = z0 + f * fh + lo; zb = z0 + f * fh + hi
-                A, B = a + t * m + n, b - t * m + n
-                M.quad("B_glass", (A[0], A[1], za), (B[0], B[1], za), (B[0], B[1], zb), (A[0], A[1], zb))
+                if kind != "house":
+                    A, B = a + t * m + n, b - t * m + n
+                    M.quad("B_glass", (A[0], A[1], za), (B[0], B[1], za), (B[0], B[1], zb), (A[0], A[1], zb))
+                    continue
+                if shop_u is not None and f == 0 and float(nn @ shop_u) > 0.7: continue
+                k = max(1, int((L - 0.8) / 2.7))
+                for j in range(k):
+                    cu = L * (j + 0.5) / k
+                    small = (hash((round(a[0], 1), round(a[1], 1), f, j)) % 4 == 0)
+                    w = 0.8 if small else 1.65; zt = zb; zl = (zb - 0.7) if small else za
+                    def Q(mat, u0, u1, z_0, z_1, o):
+                        A = a + t * u0 + nn * o; B = a + t * u1 + nn * o
+                        M.quad(mat, (A[0], A[1], z_0), (B[0], B[1], z_0), (B[0], B[1], z_1), (A[0], A[1], z_1))
+                    u0, u1 = cu - w / 2, cu + w / 2
+                    Q("H_glass_frost" if small else "B_glass", u0, u1, zl, zt, 0.02)
+                    fw = 0.05
+                    Q("H_frame", u0 - fw, u0, zl - fw, zt + fw, 0.045); Q("H_frame", u1, u1 + fw, zl - fw, zt + fw, 0.045)
+                    Q("H_frame", u0, u1, zt, zt + fw, 0.045); Q("H_frame", u0, u1, zl - fw, zl, 0.045)
+                    if not small: Q("H_sash", cu - 0.025, cu + 0.025, zl, zt, 0.05)
+                    # 창턱 물끊기(밑에서 6 cm 나온 판, 윗면)
+                    A0 = a + t * (u0 - 0.08) + nn * 0.02; B0 = a + t * (u1 + 0.08) + nn * 0.02
+                    A1 = A0 + nn * 0.07; B1 = B0 + nn * 0.07; zs = zl - fw - 0.005
+                    M.quad("H_sill", (A0[0], A0[1], zs), (B0[0], B0[1], zs), (B1[0], B1[1], zs - 0.02), (A1[0], A1[1], zs - 0.02))
+                    M.quad("H_sill", (A1[0], A1[1], zs - 0.02), (B1[0], B1[1], zs - 0.02), (B1[0], B1[1], zs - 0.06), (A1[0], A1[1], zs - 0.06))
 
 
 def roof_rect(M, mat, c, u, v, Lu, Lv, z, kind, pitch=None, over=0.6):
@@ -160,11 +183,11 @@ def roof_rect(M, mat, c, u, v, Lu, Lv, z, kind, pitch=None, over=0.6):
         M.tri("S_wood", P(x, -bk, zk), P(x, bk, zk), P(s * r, 0, zr)); M.tri("S_wood", P(x, bk, zk), P(x, -bk, zk), P(s * r, 0, zr))
 
 
-def roof_poly(M, mat, g, z, kind):
+def roof_poly(M, mat, g, z, kind, over=0.6):
     if kind == "flat" or g.area / max(g.minimum_rotated_rectangle.area, 1e-6) < 0.72:
         cap(M, mat if kind != "flat" else "B_roof", g.buffer(0.15, join_style=2), z + 0.3); prism(M, "H_parapet", g.buffer(0.15, join_style=2), z, z + 0.6); return
     c, u, v, Lu, Lv = axes_of(g)
-    roof_rect(M, mat, c, u, v, Lu, Lv, z, kind)
+    roof_rect(M, mat, c, u, v, Lu, Lv, z, kind, over=over)
 
 
 def rect_poly(c, u, v, a0, a1, b0, b1):
@@ -254,12 +277,12 @@ def build(R, zfloor_low, door_of=None):
                 fl = max(fl, int(math.ceil((d["z"] + 2.4 - (z + base)) / fh)))
             top = z + base + fl * fh
             prism(M, "H_found", g, zb - 0.3, z + base); prism(M, p["wall"], g, z + base, top)
-            win_bands(M, g, z + base, fl, fh, p.get("win"))
             rk = p["roof"]
+            win_bands(M, g, z + base, fl, fh, p.get("win"), shop_u=(axes_of(g, p.get("front"))[1] if rk == "kanban" else None))
             if rk == "kanban":                                                     # 看板建築: 앞면만 판으로 높이 올리고 뒤는 박공
                 c, u, v, Lu, Lv = axes_of(g, p.get("front")); fr = c + u * (Lu / 2)
-                roof_poly(M, p.get("roofm", "H_roof_tin"), g, top, "gable")
-                q = rect_poly(fr, -u, v, 0.0, 0.25, -Lv / 2 - 0.05, Lv / 2 + 0.05)
+                roof_poly(M, p.get("roofm", "H_roof_tin"), g, top, "gable", over=0.15)           # 처마 짧게(앞 판 뒤로 숨음)
+                q = rect_poly(fr, -u, v, -0.2, 0.1, -Lv / 2 - 0.2, Lv / 2 + 0.2)
                 prism(M, p["wall"], q, top - 0.2, top + 2.2); cap(M, "H_parapet", q, top + 2.2)
             else:
                 roof_poly(M, p.get("roofm", "B_roof"), g, top, rk)

@@ -36,6 +36,7 @@ func build(mats: Mats10) -> Dictionary:
 			_collide(root, mats)
 		_decals(tab.get("decals", []))
 		_weeds(tab.get("weeds", []), zone)
+		_signs(tab.get("signs", []))
 		zones += 1
 	report["zones"] = zones
 	report["ladders"] = Ladder10.load_table(dir + "ladders.json")    # 지름길 사다리(Player10 이 오르내림)
@@ -211,3 +212,37 @@ func _weeds(list: Array, zone: String) -> void:
 		mi.visibility_range_end = WEED_RANGE if k != "ivy" else 60.0
 		add_child(mi)
 		report["weeds"] = report.get("weeds", 0) + arr.size()
+
+
+## 간판·노면 글씨(finish11_more signs): Label3D. at = 설계 m(x, y, z), n = 글씨 앞 방향(설계), flat = 땅에 눕힘(up = 글씨 위쪽).
+func _signs(list: Array) -> void:
+	var fonts := {"mincho": "res://game10/ui/fonts/ShipporiMincho-Regular-JIS.ttf", "": "res://game10/ui/fonts/PretendardJP-Medium.otf"}
+	var n := 0
+	for e: Dictionary in list:
+		var lb := Label3D.new()
+		lb.text = String(e.get("text", ""))
+		var fk := String(e.get("font", ""))
+		var fp: String = fonts.get(fk, fonts[""])
+		if ResourceLoader.exists(fp): lb.font = load(fp)
+		lb.font_size = int(e.get("size", 120))
+		lb.pixel_size = float(e.get("px", 0.002))
+		lb.modulate = Color(String(e.get("col", "#202020")))
+		lb.outline_size = int(e.get("outline", 0))
+		lb.shaded = true
+		lb.double_sided = false
+		lb.alpha_cut = Label3D.ALPHA_CUT_OPAQUE_PREPASS
+		lb.line_spacing = -float(lb.font_size) * 0.15
+		var a: Array = e["at"]
+		var nv: Array = e.get("n", [0, 1, 0])
+		var pos := Vector3(float(a[0]), float(a[2]), -float(a[1]))
+		var fwd := Vector3(float(nv[0]), float(nv[2]), -float(nv[1])).normalized()     # 글씨 앞(보는 사람 쪽)
+		add_child(lb)
+		if bool(e.get("flat", false)):
+			var up: Array = e.get("up", [0, 1, 0])
+			var u := Vector3(float(up[0]), 0.0, -float(up[1])).normalized()
+			lb.global_transform = Transform3D(Basis(u.cross(Vector3.UP).normalized(), u, Vector3.UP), pos)     # 눕힘: 글씨 위 = u, 앞 = 하늘
+		else:
+			var right := Vector3.UP.cross(fwd).normalized()
+			lb.global_transform = Transform3D(Basis(right, Vector3.UP, fwd), pos)
+		n += 1
+	report["signs"] = report.get("signs", 0) + n
