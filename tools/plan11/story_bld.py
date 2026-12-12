@@ -25,7 +25,9 @@ SITES = [
                     3: "2학년 교실 3·物理室·化学室(+準備室)·WC", 4: "3학년 교실 3·生物室·地学室(+準備室 = 사진부 암실)·音楽室·美術室·WC"}),
         dict(bld="B2481", use="체육관(작은 체육관, 무대 없음)", floors=1, fh=8.0, roof="gable_low", wall="B_school", roofm="H_roof_metal_blue", win="high", base=0.3,
              rooms={1: "코트(배구 1면·농구 1면)·器具庫·更衣室 둘(남·여)·WC"})],
-        extra=[dict(kind="canopy", at="door:B2000", w=6.0, d=3.0, h=3.0, mat="B_canopy")]),
+        extra=[dict(kind="canopy", at="door:B2000", w=6.0, d=3.0, h=3.0, mat="B_canopy"),
+               dict(kind="stair", name="체육관 渡り 계단(교사 동쪽 마당 → 교사 벽과 체육관 사이 → 체육관 서쪽 문)", pts=[(243.0, 186.5), (243.2, 179.0), (245.2, 176.0)],
+                    z=(23.1, 18.75), w=1.8, roof="H_roof_tin", landing=True)]),
     dict(id="JINJA", name="신사(마을 수호신, 옛 절 자리)", parts=[
         dict(bld="B2086", use="경내 윗단: 拝殿·幣殿·本殿 + 玉垣(윤곽 나머지는 자갈 마당)", front=(290.0, 190.0),
              sub=[dict(name="拝殿", d0=4.0, d1=13.0, w=15.0, o=0.0, floors=1, fh=4.2, roof="irimoya", wall="S_wood", roofm="S_kawara", base=0.75),
@@ -51,10 +53,11 @@ SITES = [
         dict(bld="B2381", use="銭湯: 앞(북, 학교 길) 玄関·番台, 男·女 탈의실·욕실, 뒤(남) 釜場·굴뚝 / 뒷문 → 벽 따라 내려가는 뒷계단 → 아래 골목",
              floors=1, fh=4.5, roof="irimoya", wall="H_wall_mortar_b", roofm="H_roof_kawara_b", win="high", base=0.3,
              rooms={1: "玄関(下足箱 40칸)·番台·脱衣所 男·女(각 30 m², 사물함 각 30)·浴室 男·女(각 40 m², カラン 각 8·湯船 하나씩)·釜場(25 m², 잠김)·뒷문"})],
-        extra=[dict(kind="chimney", at="far:B2381", h=18.0, w=1.2, mat="B_chimney")]),
+        extra=[dict(kind="chimney", at="far:B2381", h=18.0, w=1.2, mat="B_chimney"),
+               dict(kind="stair", name="목욕탕 뒷계단(釜場 옆 뒷문 → 두 집 사이 2 m 틈 → 아래 골목)", pts=[(178.3, 100.4), (179.9, 93.3)], z=(16.2, 10.4), w=1.0, landing=True)]),
     dict(id="RYOKAN", name="옛 여관(2019 문 닫음, 비탈에 다섯 채)", parts=[
-        dict(bld="B2352", use="玄関棟: 玄関·帳場·대기실(아래 골목)", floors=2, fh=2.9, roof="irimoya", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.45,
-             rooms={1: "玄関(土間·下足 선반)·帳場·ロビー", 2: "주인 가족 방"}),
+        dict(bld="B2352", use="玄関棟 3층: 1층 玄関·帳場(아래 골목), 3층이 本館 1층 높이 → 渡り廊下", floors=3, fh=2.9, roof="irimoya", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.45,
+             rooms={1: "玄関(土間·下足 선반)·帳場·ロビー·계단", 2: "주인 가족 방", 3: "복도·객실 하나 → 渡り廊下(本館)"}),
         dict(bld="B2348", use="부엌·종업원 방", floors=2, fh=2.9, roof="gable", wall="H_wall_wood_c", roofm="BG_roof_red", win="house", base=0.45,
              rooms={1: "부엌(板場)·食品庫", 2: "종업원 방 둘"}),
         dict(bld="B2347", use="本館: 大広間 + 2F 객실 넷", floors=2, fh=3.0, roof="irimoya", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.45,
@@ -63,8 +66,8 @@ SITES = [
              rooms={1: "객실 둘(6畳)·리넨실", 2: "객실 하나(10畳)"}),
         dict(bld="B2282", use="離れ: 위 골목 쪽 평屋 두 칸 + 縁側", floors=1, fh=3.0, roof="hip", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.6,
              rooms={1: "離れ 객실 둘(10畳 + 次の間)·縁側·裏木戸(위 골목)"})],
-        extra=[dict(kind="corridor", a="door:B2352", b="near:B2347", w=1.8, name="登り廊下(아래 玄関棟 → 本館, 지붕 있는 계단 복도)"),
-               dict(kind="corridor", a="near:B2347", b="near:B2282", w=1.6, name="渡り廊下(本館 → 離れ)")]),
+        extra=[dict(kind="corridor", a="door:B2352", b="near:B2347", w=1.8, name="渡り廊下 1(玄関棟 3층 → 本館 1층, 같은 높이)"),
+               dict(kind="corridor", a="near:B2347", b="near:B2282", w=1.6, name="渡り廊下 2(本館 → 離れ)")]),
     dict(id="APART", name="비탈 아파트(階段室型 4층) + 옆 목조 아파트", parts=[
         dict(bld="B2509", use="철근 4층 階段室型, 층마다 2세대(2DK 45 m²), 共用階段이 1F 아래 길 ↔ 3~4층 계단참 문 → 위 골목(건너는 판)", floors=4, fh=2.9, roof="flat", wall="B_rc", win="house", base=0.3,
              rooms={1: "共用玄関·우편함·세대 둘", 2: "세대 둘", 3: "세대 둘", 4: "세대 둘 (3~4층 사이 계단참에 위 골목 문)"}),
@@ -179,10 +182,35 @@ def torii(M, at, face, w, h):
         prism(M, mat, q, z + zz - th, z + zz); cap(M, mat, q, z + zz); cap(M, mat, q, z + zz - th)
 
 
+CUTS = []                                                                    # (단 네모, 높이): make_world11 이 땅을 그 밑으로 누름
+
+
+def stair_blocks(M, a, b, za, zb, w, mat="R_conc_stair", roof=None, rail=None, riser=0.2):
+    """a → b 곧은 계단(za → zb). 단마다 윗면 + 땅 밑까지 덩어리. roof = 지붕 재질(지붕 있는 계단 복도), rail = 양옆 낮은 벽 재질.
+    돌려줌: (단 수, 디딤 m)."""
+    a = np.asarray(a, float); b = np.asarray(b, float); v = b - a; L = float(np.linalg.norm(v))
+    if L < 0.3: return 0, 0.0
+    v /= L; sd = np.array([-v[1], v[0]]) * w / 2; n = max(1, int(math.ceil(abs(zb - za) / riser)), int(round(L / 0.32))); tr = L / n; dz = (zb - za) / n; zlow = min(za, zb) - 0.5
+    for k in range(n):
+        p0, p1 = a + v * tr * k, a + v * tr * (k + 1); zt = za + dz * (k + 1) if dz > 0 else za + dz * k
+        q = ccw([p0 - sd, p1 - sd, p1 + sd, p0 + sd])
+        M.quad(mat, *[(x, y, zt) for x, y in q]); CUTS.append((Polygon(q), zt))
+        for (x1, y1), (x2, y2) in zip(q, q[1:] + q[:1]): M.quad(mat, (x1, y1, zlow), (x2, y2, zlow), (x2, y2, zt), (x1, y1, zt))
+        if rail:
+            for k2 in (-1, 1):
+                e0, e1 = p0 + sd * k2 * 1.05, p1 + sd * k2 * 1.05
+                M.quad(rail, (*e0, zt), (*e1, zt), (*e1, zt + 0.9), (*e0, zt + 0.9)); M.quad(rail, (*e1, zt), (*e0, zt), (*e0, zt + 0.9), (*e1, zt + 0.9))
+        if roof:
+            zr = max(za, zb) + 2.6 if False else zt + 2.6
+            r0, r1 = p0 - sd * 1.35, p1 - sd * 1.35; r2, r3 = p1 + sd * 1.35, p0 + sd * 1.35
+            M.quad(roof, (*r0, zr), (*r3, zr), (*r2, zr), (*r1, zr)); M.quad(roof, (*r0, zr), (*r1, zr), (*r2, zr), (*r3, zr))
+    return n, round(tr, 3)
+
+
 # ─────────────────────────────── 짓기 ───────────────────────────────
 def build(R, zfloor_low, door_of=None):
     """R = pads.json, zfloor_low(poly) = 윤곽 밑 가장 낮은 땅(밑동 끝). → (Mesh, 요약 목록)"""
-    M = Mesh(); H = {h["id"]: h for h in R["houses"]}; out = []
+    M = Mesh(); H = {h["id"]: h for h in R["houses"]}; out = []; CUTS.clear()
     def G(bid): return Polygon(H[bid]["poly"]).buffer(0)
     def resolve(spec, bid_default=None):
         if isinstance(spec, (tuple, list)): return np.asarray(spec, float)
@@ -260,22 +288,33 @@ def build(R, zfloor_low, door_of=None):
                 pr = LineString([a, b]).project(Point(at)); m = a + t * pr + n * 0.04; z0 = h["z"] + 0.45 + e["z"]
                 A, B = m - t * e["w"] / 2, m + t * e["w"] / 2
                 M.quad("B_glass", (A[0], A[1], z0), (B[0], B[1], z0), (B[0], B[1], z0 + e["h"]), (A[0], A[1], z0 + e["h"]))
-            elif k == "corridor":                                                 # 지붕 있는 복도(오르내림은 바닥 기울기로 표시, 계단은 실내 스레드)
+            elif k == "corridor":                                                 # 지붕 있는 계단 복도: 두 채 사이 바깥 토막에 단을 고르게(채 안은 실내)
                 a = resolve(e["a"]); b = resolve(e["b"]); ba, bb = e["a"].split(":")[1], e["b"].split(":")[1]
-                za, zb_ = H[ba]["z"] + 0.45, H[bb]["z"] + 0.45; v = b - a; L = np.linalg.norm(v)
-                if L < 1: continue
-                v /= L; sd = np.array([-v[1], v[0]]) * e["w"] / 2
-                body = unary_union([G(ba), G(bb)])
-                n = max(2, int(L / 1.0))
-                for i in range(n):
-                    t0, t1 = i / n, (i + 1) / n; p0, p1 = a + v * L * t0, a + v * L * t1
-                    if body.contains(Point((p0 + p1) / 2)): continue
-                    z0, z1 = za + (zb_ - za) * t0, za + (zb_ - za) * t1
-                    M.quad("S_wood", (*(p0 - sd), z0), (*(p1 - sd), z1), (*(p1 + sd), z1), (*(p0 + sd), z0))
-                    M.quad("H_roof_tin", (*(p0 - sd * 1.3), z0 + 2.5), (*(p0 + sd * 1.3), z0 + 2.5), (*(p1 + sd * 1.3), z1 + 2.5), (*(p1 - sd * 1.3), z1 + 2.5))
-                    for k2 in (-1, 1):
-                        M.quad("H_wall_wood_a", (*(p0 + sd * k2), z0), (*(p1 + sd * k2), z1), (*(p1 + sd * k2), z1 + 0.9), (*(p0 + sd * k2), z0 + 0.9))
-                out.append(dict(site=s["id"], corridor=e["name"], a=[round(float(x), 2) for x in a], b=[round(float(x), 2) for x in b], dz=round(zb_ - za, 2)))
+                za, zb_ = H[ba]["z"] + 0.45, H[bb]["z"] + 0.45
+                seg = LineString([a, b]).difference(unary_union([G(ba), G(bb)]).buffer(0.05))
+                segs = [g_ for g_ in getattr(seg, "geoms", [seg]) if g_.length > 0.5]
+                if not segs: continue
+                ls = max(segs, key=lambda g_: g_.length); p0, p1 = np.asarray(ls.coords[0]), np.asarray(ls.coords[-1])
+                if np.linalg.norm(p0 - a) > np.linalg.norm(p1 - a): p0, p1 = p1, p0
+                need = abs(zb_ - za) / 0.18 * 0.25
+                if ls.length >= need:
+                    n, tr = stair_blocks(M, p0, p1, za, zb_, e["w"], mat="S_wood", roof="H_roof_tin", rail="H_wall_wood_a"); inner = None
+                else:                                                             # 틈이 짧음(채가 거의 붙음): 높은 채 바닥 높이로 건너는 다리, 오르내림은 낮은 채 안 계단
+                    lo, hi = (ba, bb) if za < zb_ else (bb, ba); zh = max(za, zb_)
+                    part = next(p for p in s["parts"] if p["bld"] == lo)
+                    fls = [H[lo]["z"] + part.get("base", 0.45) + k * part["fh"] for k in range(part["floors"])]; fl_top = max([f for f in fls if f <= zh + 0.15] or fls[:1])
+                    n, tr = stair_blocks(M, p0, p1, zh, zh, e["w"], mat="S_wood", roof="H_roof_tin", rail="H_wall_wood_a")
+                    inner = dict(bld=lo, from_z=round(fl_top, 2), to_z=round(zh, 2), steps=int(math.ceil((zh - fl_top) / 0.18)) if zh > fl_top else 0)
+                out.append(dict(site=s["id"], corridor=e["name"], a=[round(float(x), 2) for x in p0], b=[round(float(x), 2) for x in p1], dz=round(zb_ - za, 2), steps=n, tread=tr, inner_stair=inner))
+            elif k == "stair":                                                    # 바깥 계단(뒷계단·渡り 계단): 점을 이어 곧은 토막마다
+                P = [np.asarray(p, float) for p in e["pts"]]; Z = e["z"]; tot = sum(np.linalg.norm(P[i + 1] - P[i]) for i in range(len(P) - 1)); acc = 0.0; info = []
+                for i in range(len(P) - 1):
+                    Li = np.linalg.norm(P[i + 1] - P[i]); z0 = Z[0] + (Z[1] - Z[0]) * acc / tot; z1 = Z[0] + (Z[1] - Z[0]) * (acc + Li) / tot; acc += Li
+                    info.append(stair_blocks(M, P[i], P[i + 1], z0, z1, e["w"], roof=e.get("roof"), rail=e.get("rail", "X_handrail")))
+                if e.get("landing"):
+                    q = rect_poly(P[0], (P[0] - P[1]) / max(np.linalg.norm(P[0] - P[1]), 1e-9), np.array([0.0, 0.0]) + np.array([-(P[1] - P[0])[1], (P[1] - P[0])[0]]) / max(np.linalg.norm(P[1] - P[0]), 1e-9), 0.0, 1.2, -e["w"] / 2, e["w"] / 2)
+                    prism(M, "R_conc_stair", q, Z[0] - 1.0, Z[0]); cap(M, "R_conc_stair", q, Z[0])
+                out.append(dict(site=s["id"], stair=e["name"], pts=e["pts"], z=Z, flights=[dict(steps=n, tread=t) for n, t in info]))
     return M, out
 
 
