@@ -88,6 +88,7 @@ def main():
         if len(P) < 4: continue
         ls = LineString(P).simplify(0.3)
         if ls.length < 1.2: continue
+        if 2 * float(np.median(ndimage.map_coordinates(DT, [(P[:, 1] - y0) / C, (P[:, 0] - x0) / C], order=1))) < 0.6: continue   # 길 면 가장자리 자투리 뼈
         n = max(2, int(ls.length / 0.5) + 1); Q = np.array([ls.interpolate(t).coords[0] for t in np.linspace(0, ls.length, n)])
         s = np.linspace(0, ls.length, n)
         z = ndimage.map_coordinates(Hs, [Q[:, 1] - d["y0"], Q[:, 0] - d["x0"]], order=1, mode="nearest")

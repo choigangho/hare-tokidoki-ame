@@ -8,12 +8,14 @@ from shapely.geometry import Polygon, Point
 from roles import PLAY, ROLES
 J = json.load(open(sys.argv[1])); P = Polygon(PLAY).buffer(20)
 rp = [(r["id"], Polygon(r["poly"])) for r in ROLES if r.get("poly") and r.get("change") == "바꿔 끼움"]
-out = []
+out, canopies = [], []
 for b in J["buildings"]:
     if len(b["poly"]) < 4: continue
     g = Polygon(b["poly"]).buffer(0)
     if g.area < 3 or not P.contains(g.centroid): continue
     role = next((i for i, q in rp if q.contains(g.centroid)), None)
+    if str(b.get("ft")) == "3111":                     # 無壁舎(벽 없는 지붕: 승강장 지붕·차고·종루) = 집 단 없음, 따로
+        canopies.append(dict(id=b["id"], poly=b["poly"], ft=b.get("ft"), role=role)); continue
     out.append(dict(id=b["id"], poly=b["poly"], ft=b.get("ft"), src="seed", role=role))
-json.dump(dict(note="집 목록(갈아 끼움). 씨앗 = 국토지리원 1:2500 집 윤곽", houses=out), open(sys.argv[2], "w"))
-print("집", len(out), "| 바꿔 끼울 자리 안", sum(1 for h in out if h["role"]))
+json.dump(dict(note="집 목록(갈아 끼움). 씨앗 = 국토지리원 1:2500 집 윤곽", houses=out, canopies=canopies), open(sys.argv[2], "w"))
+print("집", len(out), "| 벽 없는 지붕", len(canopies), "| 바꿔 끼울 자리 안", sum(1 for h in out if h["role"]))
