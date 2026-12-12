@@ -27,7 +27,7 @@ def acc(J, B, i):
 
 
 J, BIN = load(src)
-S, SB = load(shirt_glb)
+S, SB = load(shirt_glb)   # 바지도 같은 방식: SHIRT_MAT=SlacksCloth (tools/chars/blender/pants_hq.py 결과)
 
 
 def put(x, ct, ty, target, mm=False):
@@ -51,7 +51,8 @@ SHIRT_MAT = os.environ.get("SHIRT_MAT", "ShirtCloth")              # 시오리: 
 shirt_mi = next(i for i, m in enumerate(J["materials"]) if SHIRT_MAT in m["name"])
 if "ShirtButton" not in mat_of:                                      # 단추 재질이 없는 몸(VRoid 기본 셔츠): 셔츠 재질을 베껴 이름만 바꿈(게임에서 단추색으로 칠함)
     import copy; nm = copy.deepcopy(J["materials"][shirt_mi]); nm["name"] = "ShirtButton"; J["materials"].append(nm); mat_of["ShirtButton"] = len(J["materials"]) - 1
-old = [q for q in body["primitives"] if SHIRT_MAT in J["materials"][q["material"]]["name"] or J["materials"][q["material"]]["name"] == "ShirtButton"]
+new_btn = any("Button" in S["materials"][q["material"]]["name"] for m in S["meshes"] for q in m["primitives"] if "material" in q)   # 바지(SHIRT_MAT=SlacksCloth)엔 단추 없음 → 셔츠 단추는 그대로
+old = [q for q in body["primitives"] if SHIRT_MAT in J["materials"][q["material"]]["name"] or (new_btn and J["materials"][q["material"]]["name"] == "ShirtButton")]
 for q in old: body["primitives"].remove(q)
 print("옛 셔츠 면 뺌:", len(old))
 

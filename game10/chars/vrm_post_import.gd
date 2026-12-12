@@ -19,15 +19,15 @@ const TEX := {
 	"shiori": {   # 본편 몸: 여름 교복(2026-12-12)이라 조끼 그림(tops_vest.png)은 빼고 VRoid 흰 셔츠 그대로
 		"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "SkirtPleat": UNI + "skirt.png", "ShirtCloth": UNI + "shirt.png"},   # 새 교복(tools/chars/make_uniform.py)
 	"sekine": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": "res://game10/chars/sekine/uniform/shirt_hq.png",   # 블렌더 셔츠 전용 UV 에 구운 그림(tools/chars/blender/shirt_hq.py BAKE)
-		 "SlacksCloth": "res://game10/chars/sekine/uniform/slacks.png"},   # tools/chars/make_uniform_m.py
-	"soma": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": "res://game10/chars/soma/uniform/shirt_hq.png", "SlacksCloth": "res://game10/chars/soma/uniform/slacks.png"},
+		 "SlacksCloth": "res://game10/chars/sekine/uniform/slacks_hq.png"},   # 블렌더 바지 전용 UV 에 구운 그림(tools/chars/blender/pants_hq.py BAKE)
+	"soma": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": "res://game10/chars/soma/uniform/shirt_hq.png", "SlacksCloth": "res://game10/chars/soma/uniform/slacks_hq.png"},
 }
 const UNI := "res://game10/chars/shiori/uniform/"
 ## 올록볼록(노멀맵): 재질 이름 일부 → [그림, 세기]
 const NRM := {
 	"shiori": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SkirtPleat": [UNI + "skirt_n.png", 0.6], "ShirtCloth": [UNI + "shirt_n.png", 0.7]},
-	"sekine": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SlacksCloth": ["res://game10/chars/sekine/uniform/slacks_n.png", 0.8]},
-	"soma": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SlacksCloth": ["res://game10/chars/soma/uniform/slacks_n.png", 0.8]},
+	"sekine": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SlacksCloth": ["res://game10/chars/sekine/uniform/slacks_hq_n.png", 1.0]},
+	"soma": {"VestKnit": [UNI + "knit_n.png", 1.0], "VestRib": [UNI + "rib_n.png", 1.0], "SlacksCloth": ["res://game10/chars/soma/uniform/slacks_hq_n.png", 1.0]},
 }
 
 func _post_import(scene: Node) -> Object:
