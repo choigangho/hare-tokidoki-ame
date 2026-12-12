@@ -76,6 +76,8 @@ neck = smooth(Z_NECK - 0.05, Z_NECK - 0.01, z) * (1 - sleeve)
 ease = 0.004 + 0.016 * smooth(Z_CHEST, Z_HIP - 0.02, z)          # 가슴 4 mm → 밑단 2 cm
 ease = ease * (1 - sleeve) + sleeve * (0.006 + 0.010 * smooth(X_ARM * 1.3, X_ARM * 1.9, np.abs(x)))   # 소매 끝으로 넓게
 ease *= (1 - 0.8 * neck)                                           # 깃은 목에 붙은 그대로
+if TUCK > 0:   # 넣은 셔츠는 허리띠 쪽으로 갈수록 천이 당겨져 여유가 줄어듦(남는 천이 둥근 테로 말리지 않게)
+    ease *= 1 - 0.65 * smooth(Z_BELT + 0.07, Z_BELT + 0.01, z) * (1 - sleeve)
 Nf = N.copy(); Nf[:, 2] *= 0.35                                    # 아래·위로 밀지 않고 옆으로
 Nf /= np.linalg.norm(Nf, axis=1, keepdims=True) + 1e-9
 P2 = P + Nf * ease[:, None]
@@ -87,10 +89,15 @@ P2[:, 0] += x / r * 0.010 * hem; P2[:, 1] += (y - y[(1 - sleeve) > 0.5].mean()) 
 if TUCK > 0:
     inside = smooth(Z_BELT + 0.006, Z_BELT - 0.004, z) * (1 - sleeve)
     blouse = np.exp(-((z - (Z_BELT + 0.028)) / 0.022) ** 2) * (1 - sleeve) * (1 - inside)
+    # 실제 넣은 셔츠: 앞은 거의 납작, 옆구리·등은 더 부풂(앉고 숙일 때 여유분이 뒤로 몰림). 둘레를 따라 고르지 않게
+    _cy = y[(1 - sleeve) > 0.5].mean(); _th = np.arctan2(x, -(y - _cy))
+    amt = 0.25 + 0.55 * np.abs(np.sin(_th)) + 0.45 * smooth(1.6, 3.0, np.abs(_th))
+    amt *= 1.0 + 0.35 * np.sin(_th * 3 + 0.8) * np.sin(_th * 5 + 2.1)
+    blouse *= amt
     Pin = P - Nf * 0.010                                            # VRoid 셔츠는 바지 밖 층이라 1 cm 안으로(바지가 덮음)
     P2 = P2 * (1 - TUCK * inside[:, None]) + Pin * (TUCK * inside[:, None])
-    P2 += Nf * (0.008 * TUCK * blouse)[:, None]
-    P2[:, 2] -= 0.006 * TUCK * blouse
+    P2 += Nf * (0.0045 * TUCK * blouse)[:, None]
+    P2[:, 2] -= 0.002 * TUCK * blouse
     # 허리띠 위 끝(넣는 자리)은 바지 허리선에 맞춰 조여 줌
     band = np.exp(-((z - Z_BELT) / 0.005) ** 2) * (1 - sleeve)
     P2 = P2 * (1 - band[:, None]) + Pin * band[:, None]
@@ -162,6 +169,18 @@ d = np.zeros(len(P))
 drape = smooth(Z_CHEST - 0.02, Z_HIP - 0.04, z) * torso
 if TUCK > 0: drape = smooth(Z_CHEST - 0.02, Z_BELT + 0.03, z) * smooth(Z_BELT - 0.002, Z_BELT + 0.015, z) * torso * 1.15   # 넣은 셔츠: 허리띠 위로 모이는 세로 주름
 d += 0.0042 * drape * (np.sin(th * 9 + 1.3 * noise1(th, 5, 1) + (z * 8)) * 0.6 + np.sin(th * 5.0 + 0.7) * 0.4)
+# (가') 바지에 넣은 자리: 허리띠가 천을 조여 생기는 짧은 세로 잔주름(둘레 ~26 줄, 깊이·간격 제각각, 위로 4 cm 안에 사라짐)
+#      + 앞 옆에서 가운데 아래로 비스듬히 당겨지는 큰 주름 2~3 줄(바지를 올려 입으면 생김)
+if TUCK > 0:
+    up = z - Z_BELT
+    pinch = smooth(-0.004, 0.002, up) * np.exp(-np.clip(up, 0, None) / 0.018) * torso
+    ph = th * 26 + 2.2 * noise1(th * 2, 6, 11)
+    depth = 0.6 + 0.4 * np.sin(th * 7 + 1.0) * np.sin(th * 3 + 0.3)
+    d += 0.0034 * pinch * depth * np.sign(np.sin(ph)) * np.abs(np.sin(ph)) ** 0.6
+    for c_, sg_ in ((0.55, 1), (-0.55, -1), (1.05, 1), (-1.05, -1)):   # 앞 양옆에서 배꼽 쪽 아래로
+        u_ = (th - c_) - sg_ * (up / 0.12) * 0.35
+        diag = np.exp(-(u_ / 0.07) ** 2) * smooth(0.0, 0.015, up) * smooth(0.13, 0.05, up) * torso
+        d -= 0.0028 * diag
 # (나) 옆구리·허리 가로 주름(팔 내린 자세에서 접히는 자리)
 side = np.exp(-((np.abs(th) - math.pi / 2) / 0.45) ** 2) * torso * smooth(Z_CHEST + 0.02, Z_CHEST - 0.08, z) * smooth(Z_HIP - 0.08, Z_HIP + 0.02, z)
 d += 0.0030 * side * np.sin(z * 95 + 2 * noise1(th * 3, 4, 2))
@@ -242,7 +261,7 @@ ring = [grid[0][i] for i in range(NU + 1)] + [grid[j][NU] for j in range(1, NV +
 ring = [c for c in ring if c is not None]
 base = []
 for c in ring:
-    bv = ebm.verts.new(c[4] - (c[0].co - c[4]) * 0.3); base.append(bv); ew.append(ew[0] if False else None)
+    bv = ebm.verts.new(c[4] + (c[0].co - c[4]) * 0.15); base.append(bv); ew.append(ew[0] if False else None)
 # 무게: 옆벽 아래 점은 위 점과 같게
 k0 = len(ew) - len(base)
 for n_, c in enumerate(ring):
@@ -333,8 +352,11 @@ if BAKE:
     A = np.array(ia.pixels[:]).reshape(R, R, 4); B = np.array(ib.pixels[:]).reshape(R, R, 4)[..., 0]
     Q = np.array(ic.pixels[:]).reshape(R, R, 4)[..., :3]
     ao = np.clip(B, 0, 1) ** 0.9
-    col = A[..., :3] * (0.50 + 0.50 * ao)[..., None]                 # 그늘을 너무 진하게 하면 게임 빛과 겹쳐 더러워 보임
     qx, qy, qz = Q[..., 0], Q[..., 1], Q[..., 2]
+    # 주머니 둘레(5 mm 안팎)는 그늘을 약하게: 얇은 천 한 겹이라 진한 테두리가 생기지 않음(사용자 2026-12-12)
+    near = (np.abs(qx - pcx) < pw / 2 + 0.006) & (qz < ptop + 0.006) & (qz > ptop - ph - 0.006) & (qy < cy)
+    k_ = np.where(near, 0.18, 0.50)
+    col = A[..., :3] * ((1 - k_) + k_ * ao)[..., None]                # 그늘을 너무 진하게 하면 게임 빛과 겹쳐 더러워 보임
     W = 0.0007                                                         # 선 반폭 0.7 mm
     def line(dist): return np.exp(-(dist / W) ** 2)
     fr = qy < cy; bk = qy > cy
