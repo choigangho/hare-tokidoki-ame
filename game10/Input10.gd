@@ -10,7 +10,7 @@ const KEYS := {
 	"interact": [KEY_E], "shutter": [KEY_F], "notebook": [KEY_TAB],
 	"skip_line": [KEY_ENTER], "unstuck": [KEY_R], "menu": [KEY_ESCAPE],
 	"tab_prev": [KEY_Q], "tab_next": [KEY_E], "ui_reset": [KEY_R],
-	"quality_0": [KEY_F5], "quality_1": [KEY_F6], "quality_2": [KEY_F7],
+	"quality_0": [KEY_F5, KEY_8], "quality_1": [KEY_F6, KEY_9], "quality_2": [KEY_F7, KEY_0],   # 맥북은 F 키가 밝기 등이라 숫자 8·9·0 도
 }
 const MOUSE := {"shutter": MOUSE_BUTTON_LEFT, "camera_raise": MOUSE_BUTTON_RIGHT}
 const PAD_BTN := {

@@ -1,7 +1,7 @@
 class_name Review10 extends CanvasLayer
 ## 지적 게임 — 마을을 걸으며 이상한 곳에 핀을 꽂는 검수 놀이. 시작: res://game10/review/Review.tscn (tools/review/play.sh)
 ##   1~6 = 보는 곳에 그 종류로 핀(왼쪽 클릭 = 이상함) → 글(안 써도 됨) → Enter. 화면·좌표·집 id·높이는 알아서 적힘.
-##   M 큰 지도(눌러서 순간이동) · Z 방금 것 취소 · P 조각 합격 도장 · F9 보내기 · H 도움말
+##   M 큰 지도(눌러서 순간이동) · Z 방금 것 취소 · P 조각 합격 도장 · B(또는 F9) 보내기 · H 도움말
 ## 뼈대(Main10·Director10·Town10·Player10)는 안 고침: 그룹·static shared 만 읽음. 파일 모양은 ReviewStore10 머리말.
 
 const LAYER_KO := {"SM_Terrain": "땅", "SM_Paths": "길", "SM_Walls": "옹벽·담", "SM_Houses": "집", "SM_Buildings": "시설", "SM_Story": "이야기 건물"}
@@ -349,7 +349,7 @@ func _input(e: InputEvent) -> void:
 		elif k == KEY_M: _map_big(true)
 		elif k == KEY_Z: _undo()
 		elif k == KEY_P: _stamp()
-		elif k == KEY_F9: _send()
+		elif k == KEY_F9 or k == KEY_B: _send()                       # 맥북은 F9 가 안 먹어 B(보내기)도
 		elif k == KEY_H: help_on = not help_on
 		elif k == KEY_X and not focus.is_empty(): _remove(focus)
 		elif k == KEY_Y and not focus.is_empty() and store.status_of(focus) == "fixed": _verify(focus, true)
@@ -763,7 +763,7 @@ func _draw_hud() -> void:
 			y2 += 22 * u
 		var un := store.unsent()
 		if un > 0:
-			_txt("안 보낸 지적 %d개  →  F9" % un, Vector2(x1, y2), 15, Color(1, 0.75, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, w)
+			_txt("안 보낸 지적 %d개  →  B" % un, Vector2(x1, y2), 15, Color(1, 0.75, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, w)
 		if combo >= 2 and clock - last_pin_t < 45.0:
 			_txt("연속 %d  (%.0f초 안에 또!)" % [combo, 45.0 - (clock - last_pin_t)], Vector2(x1, y2 + 22 * u), 15, Color(1, 0.6, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, w)
 	# 도움말
@@ -773,7 +773,7 @@ func _draw_hud() -> void:
 			lines = ["1 이상함   2 뚫림·뜸   3 크기·비례   4 막힘   5 허전   6 좋음",
 				"왼쪽 클릭 = 이상함 핀   ·   Z 방금 것 취소",
 				"M 큰 지도(눌러서 순간이동)   ·   P 조각 합격 도장",
-				"F9 지적 보내기   ·   H 이 글 접기"]
+				"B 지적 보내기   ·   H 이 글 접기"]
 		for i in lines.size():
 			_txt(lines[i], Vector2(18 * u, sz.y - 18 * u - (lines.size() - 1 - i) * 22 * u), 15, Color(1, 1, 1, 0.75))
 	elif mode == "map":
