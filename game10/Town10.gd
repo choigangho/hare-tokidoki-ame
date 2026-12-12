@@ -98,7 +98,7 @@ func _build_v11() -> void:
 	var t0 := Time.get_ticks_msec()
 	mats = Mats10.new()
 	var dir := U.DATA + "v11/mesh/"
-	var names := ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Houses", "SM_Buildings"]
+	var names := ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Houses", "SM_Buildings", "SM_Story"]
 	_steps_all = names.size() + 1
 	var tris := 0
 	for n: String in names:

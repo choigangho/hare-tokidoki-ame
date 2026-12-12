@@ -7,6 +7,7 @@
                    집 단 윗면(T_terrace), 가장자리마다 0.6 m 치마(공중에 뜬 판처럼 안 보이게).
   SM_Walls.glb     옹벽 줄(높이 2 m 넘으면 間知石 W_kenchi, 밑은 막돌 W_ishizumi, 집 사이·맞벽은 W_rc) 앞면 + 높은 쪽으로 1 m 갓(땅 격자 틈 덮음), 두 단은 단마다.
   SM_Houses.glb    집 블록아웃: 몸(벽 재질 해시로) 밑동(H_found)은 집 밑 가장 낮은 땅까지, 지붕은 박공(긴 축)/평지붕(堅ろう 3102).
+  SM_Story.glb     이야기 건물 8곳(story_bld.py: 학교·신사·사진관·찻집·목욕탕·여관·아파트·霧屋) — 일반 집에서 빠짐.
   SM_Buildings.glb 벽 없는 지붕(승강장 지붕 등) 판 + 물길 굴(W_tunnel·W_tunnel_floor) + 물길 옆벽(W_rc)·뚜껑(W_ditch_lid).
 좌표 m(x 동, y 북, z 위, 구간 남서 = 0,0) → glb 는 glb.py 가 Godot 축(x, z, −y)으로.
 python3 make_world11.py [data 폴더] OUT폴더
@@ -304,9 +305,10 @@ def main():
     # ── 집 ──
     MH = Mesh(); WALLS = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_siding_a", "H_wall_siding_b", "H_wall_wood_a", "H_wall_tin"]
     ROOFS = ["H_roof_kawara_a", "H_roof_kawara_b", "H_roof_metal_brown", "H_roof_slate_a", "H_roof_tin"]
+    import story_bld
     for h in R["houses"]:
         g = Polygon(h["poly"]).buffer(0)
-        if g.area < 3: continue
+        if g.area < 3 or h["id"] in story_bld.SITE_OF: continue          # 이야기 건물은 story_bld 가 따로(SM_Story)
         hsh = int(hashlib.md5(h["id"].split(".")[0].encode()).hexdigest()[:8], 16)
         rc = str(h.get("ft")) == "3102"; floors = 3 if rc else (2 if g.area > 35 else 1) + (hsh % 5 == 0 and g.area > 60)
         lo = float(np.min(zdem(H, *np.asarray(g.exterior.coords).T))) - 0.3
@@ -346,21 +348,25 @@ def main():
         else:
             mat = "W_ditch_lid" if k == "covered" else "W_ditch_open"; zz_a = ga + (0.02 if k == "covered" else -0.25); zz_b = gb + (0.02 if k == "covered" else -0.25)
             MB.quad(mat, P(a, -w, zz_a), P(b, -w, zz_b), P(b, w, zz_b), P(a, w, zz_a))
+    def zlow_(g):
+        q = np.asarray(g.exterior.coords); return float(np.min(zdem(H, q[:, 0], q[:, 1])))
+    MS, story_out = story_bld.build(R, zlow_)
     cols = {}
     plan = json.load(open(os.path.join(HERE, "..", "ue", "mat_plan.json")))["slots"]
-    for Mx in (MP, MT, MW, MH, MB):
+    for Mx in (MP, MT, MW, MH, MB, MS):
         for k in Mx.parts:
             s = plan.get(k[2:] if k.startswith("R_") and k not in plan else k)
             cols[k] = hexc(s["col"]) if s and "col" in s else (0.6, 0.6, 0.6)
     write_glb(os.path.join(OUT, "SM_Terrain.glb"), MT, cols); write_glb(os.path.join(OUT, "SM_Paths.glb"), MP, cols)
     write_glb(os.path.join(OUT, "SM_Walls.glb"), MW, cols); write_glb(os.path.join(OUT, "SM_Houses.glb"), MH, cols); write_glb(os.path.join(OUT, "SM_Buildings.glb"), MB, cols)
+    write_glb(os.path.join(OUT, "SM_Story.glb"), MS, cols)
     # ── world_v11.json 묶음 ──
     W = dict(meta=dict(version="v11", units="m", axes="x 동, y 북, z 위(구간 남서 = 0,0) → Godot (x, z, −y)", src="tools/plan11", date="2026-12-12",
                        credit="국토지리원 地理院タイル(DEM·건물·道路), © OpenStreetMap contributors (ODbL)"),
              boundary=[list(p) for p in PLAY], roles=ROLES,
              lanes=LN["edges"], roads=LJ["road_cl"], rails=LJ["rail_cl"], bridges=LJ.get("bridges", []), tunnels=LJ.get("tunnels", []),
              side_paths=LJ.get("side_paths", []), houses=R["houses"], canopies=HJ.get("canopies", []), retaining=WV["runs"], slopes=WV["slopes"],
-             inner_steps=WV.get("inner_steps", []), channel=CH,
+             inner_steps=WV.get("inner_steps", []), channel=CH, story_buildings=story_out,
              spawn=dict(at=[150.0, 30.0, float(f_road(np.array([[150.0, 30.0]]))[0]) + 0.1], note="선로 옆길(1장 시작 근처)"))
     json.dump(W, open(os.path.join(OUT, "world_v11.json"), "w"), ensure_ascii=False)
     print("[plan11] world_v11 →", OUT)
