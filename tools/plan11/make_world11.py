@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ue"))
 from glb import Mesh, write_glb, hexc  # noqa: E402
 from roles import PLAY, ROLES  # noqa: E402
+import story_bld  # noqa: E402
 
 FLOOR, BASE, SKIRT, CAP, WALL_T, GAUGE = 2.8, 0.45, 0.6, 1.0, 0.35, 1.067
 
@@ -253,6 +254,9 @@ def main():
             br = Polygon(d["bridge"]).buffer(0).difference(Polygon(h["poly"]).buffer(-0.02))
             for p in polys(br):
                 add_top(MP, "R_conc_plain", p, lambda c, z=d["z"]: np.full(len(c), z), cell=50); add_skirt(MP, "R_conc_plain", p, lambda c, z=d["z"]: np.full(len(c), z), depth=0.2, step=5)
+    def zlow_(g):
+        q = np.asarray(g.exterior.coords); return float(np.min(zdem(H, q[:, 0], q[:, 1])))
+    MS, story_out = story_bld.build(R, zlow_)
     # ── 땅 격자(1 m) ──
     x0, y0 = -40.0, -40.0; nx, ny = 421, 381
     gx, gy = np.meshgrid(x0 + np.arange(nx), y0 + np.arange(ny)); G = zdem(H, gx.ravel(), gy.ravel()).reshape(ny, nx)
@@ -272,6 +276,8 @@ def main():
     # 물길 구덩이·열린 물길·계단 자리: 땅을 바닥 밑으로, 둘레는 콘크리트 벽(땅 높이 → 바닥)
     for sp_, zb in dst_lo:
         m = rmask([sp_], 0.3).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.1)
+    for sp_, zt in story_bld.CUTS:                                       # 이야기 건물 바깥 계단(뒷계단·渡り) 밑 땅
+        m = rmask([sp_], 0.5).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zt - 0.1)
     for hp, zb in holes:
         m = rmask([hp], 0.7).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.15)
     for hp, zb in holes:
@@ -305,7 +311,6 @@ def main():
     # ── 집 ──
     MH = Mesh(); WALLS = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_siding_a", "H_wall_siding_b", "H_wall_wood_a", "H_wall_tin"]
     ROOFS = ["H_roof_kawara_a", "H_roof_kawara_b", "H_roof_metal_brown", "H_roof_slate_a", "H_roof_tin"]
-    import story_bld
     for h in R["houses"]:
         g = Polygon(h["poly"]).buffer(0)
         if g.area < 3 or h["id"] in story_bld.SITE_OF: continue          # 이야기 건물은 story_bld 가 따로(SM_Story)
@@ -348,9 +353,6 @@ def main():
         else:
             mat = "W_ditch_lid" if k == "covered" else "W_ditch_open"; zz_a = ga + (0.02 if k == "covered" else -0.25); zz_b = gb + (0.02 if k == "covered" else -0.25)
             MB.quad(mat, P(a, -w, zz_a), P(b, -w, zz_b), P(b, w, zz_b), P(a, w, zz_a))
-    def zlow_(g):
-        q = np.asarray(g.exterior.coords); return float(np.min(zdem(H, q[:, 0], q[:, 1])))
-    MS, story_out = story_bld.build(R, zlow_)
     cols = {}
     plan = json.load(open(os.path.join(HERE, "..", "ue", "mat_plan.json")))["slots"]
     for Mx in (MP, MT, MW, MH, MB, MS):
