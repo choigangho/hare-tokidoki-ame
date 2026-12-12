@@ -112,14 +112,44 @@ func _build_v11() -> void:
 		add_child(root)
 		mats.dress_tree(root)
 		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null: continue
 			for s in mi.mesh.get_surface_count():
 				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
 		_collide(root, n)
+	var fin := Finish10.new()          # 구역 마감(tools/plan11/finish11.py): 돌 옹벽·계단 코·손잡이·건널목·전봇대·데칼·풀
+	fin.name = "Finish"
+	fin.dir = dir + "finish/"
+	add_child(fin)
+	report["finish"] = fin.build(mats)
+	report["props"] = _props_v11(dir + "finish/")
 	report["world"] = "v11"
 	report["tris"] = tris
 	progress = 1.0
 	report["ms"] = Time.get_ticks_msec() - t0
 	print("[town10] v11 조립 %d ms, 삼각형 %d, %s" % [report["ms"], tris, report])
+
+
+## v11 구역 소품(finish11.py props_<조각>.json): assets/props_v10 glb 를 자리·방향대로. 큰 것(자판기·창고·쓰레기장)은 충돌.
+func _props_v11(fdir: String) -> int:
+	if not DirAccess.dir_exists_absolute(fdir): return 0
+	var k := 0
+	for f: String in DirAccess.get_files_at(fdir):
+		if not (f.begins_with("props_") and f.ends_with(".json")): continue
+		var pj = U.json(fdir + f)
+		if not pj is Dictionary: continue
+		for p: Dictionary in pj.get("props", []):
+			var name := String(p["asset"])
+			var file := "res://assets/props_v10/SM_P_%s.glb" % name
+			if not ResourceLoader.exists(file): continue
+			var n := (load(file) as PackedScene).instantiate() as Node3D
+			var a: Array = p["at"]
+			n.name = "P_%s_%d" % [name, k]
+			n.position = Vector3(float(a[0]), float(a[2]), -float(a[1]))      # 설계 m → Godot
+			n.rotation.y = float(p.get("yaw", 0.0))
+			add_child(n)
+			if name in ["vending_machine", "storage_shed", "gomi_station", "curve_mirror", "postbox_round"]: _collide(n, "P_%d" % k)
+			k += 1
+	return k
 
 
 ## 재질 칸마다 충돌 모양(ConcavePolygonShape3D) 하나. 몸체는 glb 하나에 하나.
@@ -129,6 +159,7 @@ func _collide(root: Node3D, n: String) -> void:
 	add_child(body)
 	var shapes := 0
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null: continue
 		var xf := root.global_transform.affine_inverse() * mi.global_transform if mi.is_inside_tree() else mi.transform
 		for s in mi.mesh.get_surface_count():
 			var sm := mi.mesh.surface_get_material(s)

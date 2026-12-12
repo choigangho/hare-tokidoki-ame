@@ -205,6 +205,7 @@ def main():
         if a.fast:
             run([sys.executable, "tools/plan11/make_world11.py", "tools/plan11/data", out])
             run([sys.executable, "tools/plan11/house_roofs.py", "tools/plan11/data", out])
+            run([sys.executable, "tools/plan11/finish11.py", "tools/plan11/data", out])
         else:
             run(["bash", "tools/plan11/run_v11.sh", out])
         copy(os.path.join(out, "world_v11.json"), os.path.join(DATA, "v11", "world_v11.json"))
