@@ -147,11 +147,14 @@ def shell(C, off, kind):
     _, ix, inv = np.unique(np.round(np.concatenate([pos * 1e5, n * 100, uv * 1e3], 1)).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
     return pos[ix], n[ix], uv[ix], w[ix], inv[tri]
 mt = top["material"]
-add_prim(*shell(knit, 0.0045, "knit"), new_mat(mt, "VestKnit"))
-add_prim(*shell(rib, 0.0060, "rib"), new_mat(mt, "VestRib"))
-# 조끼 밑에 가려지는 셔츠 면은 지움(뚫고 나오지 않게)
-pt = P[I[torso]]; hid = (np.minimum(f_neck(pt), f_arm(pt)) > 0.012).all(1) | (canon(pt)[..., 1] < 0.95).all(1)
-keep = np.ones(len(I), bool); keep[torso[hid]] = False
+NOVEST = os.environ.get("NOVEST") == "1"          # 여름 교복: 조끼 없이 흰 셔츠만(2026-12-12 사용자 "지금 버전 말고")
+keep = np.ones(len(I), bool)
+if not NOVEST:
+    add_prim(*shell(knit, 0.0045, "knit"), new_mat(mt, "VestKnit"))
+    add_prim(*shell(rib, 0.0060, "rib"), new_mat(mt, "VestRib"))
+    # 조끼 밑에 가려지는 셔츠 면은 지움(뚫고 나오지 않게)
+    pt = P[I[torso]]; hid = (np.minimum(f_neck(pt), f_arm(pt)) > 0.012).all(1) | (canon(pt)[..., 1] < 0.95).all(1)
+    keep[torso[hid]] = False
 top["indices"] = put(I[keep].reshape(-1, 1), 5125, "SCALAR", 34963); top["material"] = new_mat(mt, "ShirtCloth"); print("  셔츠 남긴 면", int(keep.sum()))
 # 앞단추: V 안에 보이는 자리
 bp, bn, bu, bw, bt = [], [], [], [], []
@@ -173,7 +176,7 @@ for y in np.interp([1.245, 1.205, 1.165], SY, MY):
     for q in range(len(prof) - 1):
         for k in range(sg):
             a, b = s0 + q * sg + k, s0 + q * sg + (k + 1) % sg; bt += [[a, a + sg, b + sg], [a, b + sg, b]]
-if "--buttons" in sys.argv: add_prim(np.array(bp), np.array(bn), np.array(bu), np.array(bw), np.array(bt), new_mat(mt, "ShirtButton"))
+if "--buttons" in sys.argv or NOVEST: add_prim(np.array(bp), np.array(bn), np.array(bu), np.array(bw), np.array(bt), new_mat(mt, "ShirtButton"))
 
 
 # ── 바지 ─────────────────────────────────────────
@@ -220,7 +223,8 @@ wr_ = kn * np.sin((v - .53) * 260 + np.abs(u - .5) * 18 + big * .6)
 hemst = np.exp(-((v - .965) / .0008) ** 2) * (np.sin(xx * .5) > -.2)
 belt = smooth(.031, .028, v); bedge = np.exp(-((v - .030) / .0010) ** 2)
 lum = .93 + .06 * tw + .025 * big + .22 * crease * smooth(.03, .10, v) - .10 * side_ - .02 * wr_ - .10 * hemst
-col = np.array([38, 43, 66.0]) * lum[..., None]
+SL = [float(c) for c in os.environ.get("SLACKS", "38,43,66").split(",")]   # 바지 색(기본 남색). 여름 교복은 회색 "74,76,80"
+col = np.array(SL) * lum[..., None]
 col = col * (1 - belt[..., None]) + np.array([22, 20, 19.0]) * (1 + .06 * big)[..., None] * belt[..., None]
 col *= (1 - .45 * bedge)[..., None]
 save("slacks.png", col)

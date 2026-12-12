@@ -6,9 +6,9 @@ extends EditorScenePostImport
 
 ## 인물별 옷 색 곱하기(VRoid 기본 무늬를 살린 채 색만 바꿈). 키 = 파일 이름, 재질 이름 일부 → 곱할 색
 const TINT := {
-	"shiori": {"Bottoms": Color(0.26, 0.3, 0.5)},              # 베이지 체크 → 남색 체크 치마(설정표)
-	"sekine": {"SKIN": Color(0.952, 0.864, 0.807)},            # VRoid 기본 흰 살 → 시오리와 같은 따뜻한 살색
-	"soma": {"SKIN": Color(0.952, 0.864, 0.807)},
+	"shiori": {"Bottoms": Color(0.40, 0.42, 0.48), "Shoes": Color(0.16, 0.14, 0.13)},   # 베이지 체크 → 회색 체크 치마, 검은 신발(여름 교복 2026-12-12. 옛 남색 0.26,0.3,0.5). 단편판 몸엔 안 씀
+	"sekine": {"SKIN": Color(0.952, 0.864, 0.807), "Shoes": Color(0.16, 0.14, 0.13)},   # VRoid 기본 흰 살 → 시오리와 같은 따뜻한 살색, 검은 신발
+	"soma": {"SKIN": Color(0.952, 0.864, 0.807), "Shoes": Color(0.16, 0.14, 0.13)},
 	"soma2036": {"SKIN": Color(0.952, 0.864, 0.807)},
 	"takano": {"SKIN": Color(0.952, 0.864, 0.807)},
 	"jiisan": {"SKIN": Color(0.952, 0.864, 0.807)},
@@ -16,7 +16,7 @@ const TINT := {
 
 ## 인물별 옷 텍스처 바꾸기: 재질 이름 일부 → 그림(tools/chars/make_vest.py 등이 만듦)
 const TEX := {
-	"shiori": {"Tops": "res://game10/chars/shiori/tops_vest.png",   # 흰 셔츠 위 남색 니트 조끼(V넥, 그림만. 옛 몸)
+	"shiori": {   # 본편 몸: 여름 교복(2026-12-12)이라 조끼 그림(tops_vest.png)은 빼고 VRoid 흰 셔츠 그대로
 		"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "SkirtPleat": UNI + "skirt.png", "ShirtCloth": UNI + "shirt.png"},   # 새 교복(tools/chars/make_uniform.py)
 	"sekine": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": UNI + "shirt.png", "SlacksCloth": "res://game10/chars/sekine/uniform/slacks.png"},   # tools/chars/make_uniform_m.py
 	"soma": {"VestKnit": UNI + "knit.png", "VestRib": UNI + "rib.png", "ShirtCloth": UNI + "shirt.png", "SlacksCloth": "res://game10/chars/soma/uniform/slacks.png"},
@@ -32,7 +32,7 @@ const NRM := {
 func _post_import(scene: Node) -> Object:
 	var cid := get_source_file().get_file().get_basename()
 	var film := "/shiori_film/" in get_source_file()      # 단편판 몸(새 교복): 치마는 SkirtKeep 이 맡음. 본편 몸은 예전 그대로
-	var tint: Dictionary = TINT.get(cid, {})
+	var tint: Dictionary = {} if film else TINT.get(cid, {})       # 단편판 몸은 제 색 그대로
 	var tex: Dictionary = TEX.get(cid, {})
 	var nrm: Dictionary = NRM.get(cid, {})
 	var n := 0
