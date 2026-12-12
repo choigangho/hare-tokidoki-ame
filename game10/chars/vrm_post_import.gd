@@ -34,7 +34,9 @@ func _post_import(scene: Node) -> Object:
 	var cid := get_source_file().get_file().get_basename()
 	var film := "/shiori_film/" in get_source_file()      # 단편판 몸(새 교복): 치마는 SkirtKeep 이 맡음. 본편 몸은 예전 그대로
 	var tint: Dictionary = {} if film else TINT.get(cid, {})       # 단편판 몸은 제 색 그대로
-	var tex: Dictionary = TEX.get(cid, {})
+	var tex: Dictionary = TEX.get(cid, {}).duplicate()
+	if cid == "shiori" and not film:          # 본편 몸 블라우스: 블렌더로 다시 만든 것(tools/chars/blender/shirt_hq.py SHIRT_MAT=Tops). 단편판 몸은 그대로
+		tex["Tops"] = "res://game10/chars/shiori/uniform/blouse_hq.png"
 	var nrm: Dictionary = NRM.get(cid, {})
 	var n := 0
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):

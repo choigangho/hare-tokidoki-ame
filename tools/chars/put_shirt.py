@@ -46,7 +46,12 @@ bnode = next(n for n in J["nodes"] if n.get("mesh") == bi)
 vjoints = J["skins"][bnode["skin"]]["joints"]
 vname = {J["nodes"][j]["name"]: k for k, j in enumerate(vjoints)}
 mat_of = {m["name"]: i for i, m in enumerate(J["materials"])}
-old = [q for q in body["primitives"] if J["materials"][q["material"]]["name"] in ("ShirtCloth", "ShirtButton")]
+import os
+SHIRT_MAT = os.environ.get("SHIRT_MAT", "ShirtCloth")              # 시오리: Tops
+shirt_mi = next(i for i, m in enumerate(J["materials"]) if SHIRT_MAT in m["name"])
+if "ShirtButton" not in mat_of:                                      # 단추 재질이 없는 몸(VRoid 기본 셔츠): 셔츠 재질을 베껴 이름만 바꿈(게임에서 단추색으로 칠함)
+    import copy; nm = copy.deepcopy(J["materials"][shirt_mi]); nm["name"] = "ShirtButton"; J["materials"].append(nm); mat_of["ShirtButton"] = len(J["materials"]) - 1
+old = [q for q in body["primitives"] if SHIRT_MAT in J["materials"][q["material"]]["name"] or J["materials"][q["material"]]["name"] == "ShirtButton"]
 for q in old: body["primitives"].remove(q)
 print("옛 셔츠 면 뺌:", len(old))
 
@@ -69,7 +74,7 @@ for ni, n in enumerate(S["nodes"]):
         prim = {"attributes": {"POSITION": put(pos, 5126, "VEC3", 34962, True), "NORMAL": put(nor, 5126, "VEC3", 34962),
                                "TEXCOORD_0": put(uv, 5126, "VEC2", 34962), "JOINTS_0": put(jt, 5123, "VEC4", 34962),
                                "WEIGHTS_0": put(wt, 5126, "VEC4", 34962)},
-                "indices": put(idx.reshape(-1, 1), 5125, "SCALAR", 34963), "material": mat_of.get(mname, mat_of.get("ShirtCloth")), "mode": 4}
+                "indices": put(idx.reshape(-1, 1), 5125, "SCALAR", 34963), "material": mat_of["ShirtButton"] if "Button" in mname else shirt_mi, "mode": 4}
         nt = len(body["primitives"][0].get("targets", [])) if body["primitives"] else 0
         if nt:                                                      # 같은 메시의 다른 면에 모양 키가 있으면 0 으로 맞춰 둠
             z = put(np.zeros_like(pos), 5126, "VEC3", 34962, True)

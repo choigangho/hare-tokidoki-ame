@@ -31,7 +31,8 @@ def bone_z(name):
     b = arm.data.bones.get(name)
     return (arm.matrix_world @ b.head_local).z if b else None
 Z_NECK = bone_z("J_Bip_C_Neck"); Z_CHEST = bone_z("J_Bip_C_UpperChest"); Z_HIP = bone_z("J_Bip_C_Hips")
-_sl = [i for i, m in enumerate(body.data.materials) if m.name == "SlacksCloth"]
+SHIRT_MAT = os.environ.get("SHIRT_MAT", "ShirtCloth"); BELT_MAT = os.environ.get("BELT_MAT", "SlacksCloth")   # 시오리: Tops / Bottoms(치마)
+_sl = [i for i, m in enumerate(body.data.materials) if m and BELT_MAT in m.name]
 _sv = {v for poly in body.data.polygons if poly.material_index in _sl for v in poly.vertices}
 Z_BELT = max((body.matrix_world @ body.data.vertices[v].co).z for v in _sv) if _sv else Z_HIP + 0.04
 TUCK = float(os.environ.get("TUCK", "1"))                         # 1 = 바지 안에 넣음(일본 교칙 シャツイン, 사용자 2026-12-12)
@@ -42,7 +43,7 @@ print("뼈 높이 목 %.3f 가슴 %.3f 엉덩이 %.3f, 어깨 %.3f, 바지 허�
 bpy.context.view_layer.objects.active = body; body.select_set(True)
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT")
 for i, m in enumerate(body.data.materials):
-    if m.name == "ShirtCloth":
+    if m and SHIRT_MAT in m.name:
         body.active_material_index = i; bpy.ops.object.material_slot_select()
 bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
 shirt = next(o for o in bpy.data.objects if o.type == "MESH" and o is not body)
@@ -55,7 +56,7 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
 bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = True
 # 쓰지 않는 재질 칸 정리: ShirtCloth 하나만
-mats = [m for m in me.materials if m and m.name == "ShirtCloth"]
+mats = [m for m in me.materials if m and SHIRT_MAT in m.name]
 me.materials.clear(); me.materials.append(mats[0])
 for p in me.polygons: p.material_index = 0
 
@@ -94,7 +95,7 @@ if TUCK > 0:
     amt = 0.25 + 0.55 * np.abs(np.sin(_th)) + 0.45 * smooth(1.6, 3.0, np.abs(_th))
     amt *= 1.0 + 0.35 * np.sin(_th * 3 + 0.8) * np.sin(_th * 5 + 2.1)
     blouse *= amt
-    Pin = P - Nf * 0.010                                            # VRoid 셔츠는 바지 밖 층이라 1 cm 안으로(바지가 덮음)
+    Pin = P - Nf * float(os.environ.get("TUCK_IN", "0.010"))      # VRoid 셔츠는 바지 밖 층이라 1 cm 안으로(바지가 덮음). 치마는 살에 붙어 있어 조금만(살 밑으로 들어가 살이 보이던 것)
     P2 = P2 * (1 - TUCK * inside[:, None]) + Pin * (TUCK * inside[:, None])
     P2 += Nf * (0.0045 * TUCK * blouse)[:, None]
     P2[:, 2] -= 0.002 * TUCK * blouse
@@ -104,7 +105,7 @@ if TUCK > 0:
 set_verts(me, P2)
 if TUCK > 0:                                                         # 바지 속 2 cm 아래는 지움(걸을 때 뚫고 나오지 않게)
     bm = bmesh.new(); bm.from_mesh(me)
-    cut = [v for v in bm.verts if v.co.z < Z_BELT - 0.025]
+    cut = [v for v in bm.verts if v.co.z < Z_BELT - float(os.environ.get("TUCK_CUT", "0.025"))]   # 치마는 게임에서 허리선이 더 내려와 보여 길게(시오리 0.09)
     bmesh.ops.delete(bm, geom=cut, context="VERTS"); bm.to_mesh(me); bm.free()
 
 # ── 3. 잘게 나누기(부드럽게 2 단계). 뼈 무게·UV 는 같이 나뉨 ──
@@ -127,11 +128,15 @@ if SIM:
     pin = np.maximum.reduce([smooth(Z_NECK - 0.07, Z_NECK - 0.04, z) * (1 - sl),     # 깃·목둘레
                      smooth(Z_BELT + 0.012, Z_BELT + 0.002, z) * (1 - sl),           # 바지에 넣은 띠
                      smooth(X_ARM * 0.9, X_ARM * 1.15, np.abs(x))])                  # 소매(T 자세라 매달면 무너짐: 게임에선 팔을 내림)
+    BUST = float(os.environ.get("BUST", "0"))                       # 여자 몸: 가슴 위는 살짝 고정(천이 가슴 끝에 걸려 매듭처럼 뭉치던 것)
+    if BUST > 0:
+        _cy0 = y[(1 - sl) > 0.5].mean()
+        pin = np.maximum(pin, BUST * smooth(Z_CHEST - 0.07, Z_CHEST - 0.02, z) * (1 - sl))
     # 몸에 남은 옛 단추(ShirtButton)가 천을 걸어 당기지 않게 지움(몸은 그늘 굽기·부딪힘에만 씀)
     bpy.context.view_layer.objects.active = body; bpy.ops.object.select_all(action="DESELECT"); body.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT")
     for i, m in enumerate(body.data.materials):
-        if m and m.name == "ShirtButton": body.active_material_index = i; bpy.ops.object.material_slot_select()
+        if m and ("ShirtButton" in m.name or "HAIR" in m.name.upper()): body.active_material_index = i; bpy.ops.object.material_slot_select()   # 뒷머리도(천이 걸림)
     bpy.ops.mesh.delete(type="FACE"); bpy.ops.object.mode_set(mode="OBJECT"); body.select_set(False)
     g = shirt.vertex_groups.new(name="pin")
     for i, w in enumerate(pin):
@@ -153,6 +158,18 @@ if SIM:
     sc_.frame_set(1)
     me = shirt.data
     print("천 흉내 끝:", NF, "장")
+
+# ── 3c. 넣은 자리 뼈 무게: 허리띠 아래위 4 cm 는 바지·치마처럼 엉덩이 뼈를 따라가게(허리를 펴거나 숙여도 셔츠가 들려 살이 보이지 않게)
+if TUCK > 0:
+    hg = shirt.vertex_groups.get("J_Bip_C_Hips") or shirt.vertex_groups.new(name="J_Bip_C_Hips")
+    gname = {g.index: g.name for g in shirt.vertex_groups}
+    for v in me.vertices:
+        t = float(smooth(Z_BELT + 0.045, Z_BELT - 0.005, v.co.z))
+        if t <= 0: continue
+        for g in list(v.groups):
+            if g.group != hg.index: shirt.vertex_groups[gname[g.group]].add([v.index], g.weight * (1 - t), "REPLACE")
+        cur = next((g.weight for g in v.groups if g.group == hg.index), 0.0)
+        hg.add([v.index], cur * (1 - t) + t, "REPLACE")
 
 # ── 4. 주름: 모양으로(몸통 아래 늘어진 세로 주름, 옆구리 가로 주름, 소매 밑 주름, 등 요크 솔기) ──
 P = verts_np(me); me.update(); N = normals_np(me)
@@ -316,6 +333,9 @@ BAKE = os.environ.get("BAKE", ""); TEXSRC = os.environ.get("TEXSRC", "")
 if BAKE:
     sc = bpy.context.scene; me = shirt.data
     old = me.uv_layers.active.name
+    if not TEXSRC:                                                   # 셔츠 재질 그림을 그대로 씀(VRoid 기본 셔츠)
+        _im = next((nd.image for m in me.materials if m and m.use_nodes for nd in m.node_tree.nodes if nd.type == "TEX_IMAGE" and nd.image), None)
+        TEXSRC = BAKE + ".src.png"; _im.filepath_raw = TEXSRC; _im.file_format = "PNG"; _im.save()
     nu = me.uv_layers.new(name="Bake"); me.uv_layers.active = nu
     bpy.ops.object.select_all(action="DESELECT"); shirt.select_set(True); bpy.context.view_layer.objects.active = shirt
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
