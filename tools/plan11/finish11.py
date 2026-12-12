@@ -688,33 +688,68 @@ class F11:
 
     # ---------------------------------------------------------- 전봇대·전선
     def _pole(s, B, face, rg, trans=False):
-        """콘크리트 전봇대: 밑동 지름 0.33 → 끝 0.19, 땅 위 10 m. 완목(8.6 m)·애자 3, 통신 완금(6.2 m). 몇 개는 변압기 통 둘."""
+        """콘크리트 전봇대(v10 make_props.denchu 를 부품으로 옮김): 밑동 지름 0.38 → 끝 0.24, 땅 위 10 m.
+        노랑·검 보호 띠(0.15~1.8 m), 번호판 둘(소유자 아래·통신 위, 글은 지어냄), 발판 볼트 엇갈림, 길 쪽으로만 내민 片腕金(9.3 m) + 버팀 둘 + 애자 셋,
+        저압선 걸이(7.6 m, 줄 방향) + 애자 둘, CATV(6 m)·통신(5 m) 걸이, 케이블 내림 덮개. trans = 주상 변압기 둘(8 m)."""
         B = np.asarray(B, float); f = np.array([face[0], face[1], 0.0]); f /= np.linalg.norm(f) or 1; sd = np.array([-f[1], f[0], 0.0])
+        up = np.array([0, 0, 1.0])
         if not hasattr(s, "pole_bases"): s.pole_bases = []
         s.pole_bases.append((B.copy(), f.copy()))                               # 방범등 자리(finish11_more)
-        H = 10.0
+        s.log.setdefault("전봇대 자리", []).append([round(float(B[0]), 1), round(float(B[1]), 1), round(float(f[0]), 2), round(float(f[1]), 2)])
+        H = 10.0; rr = lambda z_: 0.19 - 0.07 * max(z_, 0) / H
         for k in range(8):
-            r0 = 0.165 - 0.07 * k / 8; r1 = 0.165 - 0.07 * (k + 1) / 8
-            P0 = B + np.array([0, 0, -0.6 + (H + 0.6) * k / 8]); P1 = B + np.array([0, 0, -0.6 + (H + 0.6) * (k + 1) / 8])
-            tube(s.m, "X_conc_pole~v", P0, P1, (r0 + r1) / 2, 12, MF.tint(rg, 1.0, 0.02), caps=(k == 7))
-        for z in np.arange(2.2, 8.0, 0.45):                                  # 足場 볼트(엇갈림)
-            d = sd if int(z / 0.45) % 2 else -sd
-            tube(s.m, "X_steel~v", B + np.array([0, 0, z]), B + np.array([0, 0, z]) + d * 0.32, 0.012, 6, (0.35, 0.35, 0.35, 1))
-        arm = B + np.array([0, 0, 8.7])
-        bbox(s.m, "X_steel~v", arm, np.stack([sd, f, [0, 0, 1.0]], 1), (0.9, 0.04, 0.045), 0.01, (0.4, 0.4, 0.42, 1))
+            z0_ = -0.6 + (H + 0.6) * k / 8; z1_ = -0.6 + (H + 0.6) * (k + 1) / 8
+            tube(s.m, "X_conc_pole~v", B + up * z0_, B + up * z1_, (rr(z0_) + rr(z1_)) / 2, 12, MF.tint(rg, 1.0, 0.02), caps=(k == 7))
+        tube(s.m, "X_conc_pole~v", B + up * H, B + up * (H + 0.04), 0.1, 12, (0.5, 0.5, 0.48, 1))   # 머리 덮개
+        for k in range(11):                                                     # 보호 띠(노랑·검, 비스듬한 대신 좁은 고리)
+            z0_ = 0.15 + k * 0.15; col = (0.95, 0.78, 0.1, 1) if k % 2 == 0 else (0.07, 0.07, 0.07, 1)
+            tube(s.m, "X_paint~v", B + up * z0_, B + up * (z0_ + 0.15), rr(z0_) + 0.008, 12, col, caps=False)
+        ax = np.stack([f, sd, up], 1)
+        signs = getattr(s, "signs", None)
+        if signs is None: s.signs = signs = []
+        no = int(rg.integers(1, 60))
+        for zc, hz, txt in ((2.1, 0.15, ("あさぎり幹", str(no))), (2.42, 0.1, ("通信", str(int(rg.integers(1, 30)))))):
+            pc = B + up * zc + sd * -(rr(zc) + 0.008)
+            bbox(s.m, "X_plate~v", pc, np.stack([f, -sd, up], 1), (0.07, 0.006, hz), 0.003, (0.94, 0.93, 0.9, 1))
+            for j, t_ in enumerate(txt):
+                signs.append(dict(text=t_, at=[float(pc[0] - sd[0] * 0.008), float(pc[1] - sd[1] * 0.008), float(B[2] + zc + hz * (0.35 if j == 0 else -0.35))],
+                                  n=[float(-sd[0]), float(-sd[1]), 0.0], px=0.00024 if j == 0 else 0.0005, size=110, col="#1a1a1a", outline=0))
+        for k, z in enumerate(np.arange(2.6, 8.6, 0.45)):                     # 발판 볼트
+            d = sd if k % 2 else -sd
+            tube(s.m, "X_steel~v", B + up * z + d * rr(z) * 0.9, B + up * z + d * (rr(z) + 0.18), 0.012, 6, (0.35, 0.35, 0.35, 1))
+        st = (0.42, 0.43, 0.45, 1)
+        arm = B + up * 9.35
+        bbox(s.m, "X_steel~v", arm + f * 0.5, ax, (0.85, 0.05, 0.05), 0.01, st)                       # 片腕金(길 쪽 −0.35 ~ +1.35)
+        tube(s.m, "X_steel~v", arm + f * 0.95 - up * 0.05, B + up * 8.85 + f * rr(8.85), 0.03, 6, st)   # 버팀
+        tube(s.m, "X_steel~v", arm - f * 0.25 - up * 0.05, B + up * 9.05 - f * rr(9.05), 0.026, 6, st)
         tops = []
-        for x in (-0.75, 0.0, 0.75):
-            q = arm + sd * x + np.array([0, 0, 0.05])
-            tube(s.m, "X_porcelain~v", q, q + np.array([0, 0, 0.16]), 0.045, 10, (0.95, 0.95, 0.93, 1)); tops.append(q + np.array([0, 0, 0.16]))
-        tel = B + np.array([0, 0, 6.3])
-        bbox(s.m, "X_steel~v", tel - f * 0.2, np.stack([sd, f, [0, 0, 1.0]], 1), (0.04, 0.22, 0.03), 0.008, (0.4, 0.4, 0.42, 1))
+        for x in (-0.2, 0.5, 1.2):                                                  # 애자(층층 갓)
+            q = arm + f * x + up * 0.05
+            for (z0_, z1_, r_) in ((0.0, 0.04, 0.04), (0.04, 0.06, 0.055), (0.06, 0.09, 0.036), (0.09, 0.11, 0.048), (0.11, 0.15, 0.022)):
+                tube(s.m, "X_porcelain~v", q + up * z0_, q + up * z1_, r_, 10, (0.93, 0.92, 0.88, 1))
+            tops.append(q + up * 0.15)
+        lv = B + up * 7.6                                                           # 저압선 걸이(줄 방향)
+        bbox(s.m, "X_steel~v", lv, np.stack([sd, f, up], 1), (0.42, 0.04, 0.04), 0.006, st)
+        for y in (-0.3, 0.3):
+            q = lv + sd * y + f * 0.12 + up * 0.04
+            for (z0_, z1_, r_) in ((0.0, 0.03, 0.028), (0.03, 0.05, 0.036), (0.05, 0.08, 0.02)):
+                tube(s.m, "X_porcelain~v", q + up * z0_, q + up * z1_, r_, 8, (0.93, 0.92, 0.88, 1))
+        for z in (6.0, 5.0):                                                        # CATV·통신 걸이
+            bbox(s.m, "X_steel~v", B + up * z + f * (rr(z) + 0.1), ax, (0.1, 0.04, 0.05), 0.006, st)
+        bbox(s.m, "X_paint~v", B + up * 4.8 - f * (rr(4.8) + 0.02), np.stack([sd, f, up], 1), (0.02, 0.02, 0.2), 0.004, (0.15, 0.16, 0.16, 1))   # 케이블 내림 덮개(집 쪽 면)
+        tube(s.m, "X_cable~v", B + up * 5.0 - f * (rr(5.0) + 0.02), B + up * 2.8 - f * (rr(2.8) + 0.02), 0.012, 5, (0.1, 0.1, 0.1, 1))
+        tel = B + up * 5.05 + f * (rr(5.0) + 0.2)
         if trans:
-            for x in (-0.28, 0.28):
-                c = B + np.array([0, 0, 7.4]) - f * 0.42 + sd * x
-                tube(s.m, "X_transformer~v", c - np.array([0, 0, 0.42]), c + np.array([0, 0, 0.42]), 0.21, 14, (0.6, 0.62, 0.62, 1))
-                tube(s.m, "X_steel~v", c + np.array([0, 0, 0.2]) + f * 0.2, c + np.array([0, 0, 0.2]), 0.02, 6, (0.4, 0.4, 0.4, 1))
-        bbox(s.m, "X_plate~v", B + np.array([0, 0, 1.7]) - f * 0.17, np.stack([sd, f, [0, 0, 1.0]], 1), (0.1, 0.006, 0.17), 0.003, (0.85, 0.85, 0.82, 1))   # 번호판(글자 없음)
-        return tops, tel - f * 0.4
+            bbox(s.m, "X_steel~v", B + up * 8.0 + sd * 0.45, np.stack([sd, f, up], 1), (0.32, 0.04, 0.04), 0.006, st)
+            for x in (-0.25, 0.25):
+                c = B + up * 8.05 + sd * 0.48 + f * x
+                tube(s.m, "X_transformer~v", c, c + up * 0.7, 0.2, 14, (0.6, 0.62, 0.62, 1))
+                tube(s.m, "X_transformer~v", c + up * 0.7, c + up * 0.77, 0.15, 14, (0.55, 0.57, 0.57, 1))
+                for j in range(4):                                                  # 방열 주름
+                    tube(s.m, "X_transformer~v", c + up * (0.15 + 0.12 * j), c + up * (0.17 + 0.12 * j), 0.212, 14, (0.56, 0.58, 0.58, 1), caps=False)
+                s._sag(c + up * 0.8, tops[0 if x < 0 else 1] - up * 0.02, r=0.006, sag=0.05, n=4)      # 고압 → 변압기
+                s._sag(c + up * 0.1 - sd * 0.18, lv + sd * 0.3 * np.sign(x) + f * 0.12 + up * 0.08, r=0.008, sag=0.04, n=4)
+        return tops, tel
 
     def _sag(s, a, b, r=0.009, sag=None, n=10, mat="X_wire~v"):
         a = np.asarray(a, float); b = np.asarray(b, float); L = np.linalg.norm((b - a)[:2])
@@ -786,6 +821,8 @@ class F11:
             z = [s.g(*p) for p in foot.exterior.coords]
             if max(z) - min(z) > 0.25: continue
             front = Point(*(c + nv * (depth / 2 + 0.6)))
+            if s.HU.buffer(0.1).contains(front) or not s.walk.buffer(1.0).contains(front): continue   # 앞이 다른 집(틈 속)이면 안 보임 → 버림
+            if abs(s.g(*np.asarray(front.coords[0])) - min(s.g(*p) for p in foot.exterior.coords)) > 0.35: continue   # 앞이 턱·낭떠러지면(옹벽 위) 버림
             score = (2.0 if s.walk.contains(front) else 0.0) + rg.uniform(0, 1)
             if best is None or score > best[0]: best = (score, c, nv, float(min(z)))
         return best
@@ -844,6 +881,201 @@ class F11:
         tv = np.array([f[1], -f[0], 0.0])
         bbox(s.m, "X_paint~v", np.array([pc[0], pc[1], z + 2.1]), frame(tv), (0.16, 0.012, 0.1), 0.004, (0.9, 0.88, 0.8, 1))   # 아래 작은 판(글 없음)
 
+    def bicycle(s, c, nv, z, key):
+        """ママチャリ(동네 자전거): 바퀴 둘(테·바퀴살 대신 어두운 원판 + 타이어 고리 + 허브), 낮은 U자 몸통, 안장·안장대, 핸들(뒤로 굽음)·앞 바구니(철망 칸)·
+        뒤 짐받이, 흙받이 둘, 체인 덮개, 받침대(스탠드). 벽과 나란히(길이 방향 = 벽 방향)."""
+        rg = rng("bike", key); s.log.setdefault("자전거", []).append([round(float(c[0]), 1), round(float(c[1]), 1), round(float(nv[0]), 2), round(float(nv[1]), 2), round(float(z), 2)])
+        nvv = np.asarray(nv, float); tv = np.array([nvv[1], -nvv[0]])
+        col = [(0.85, 0.85, 0.82, 1), (0.6, 0.1, 0.1, 1), (0.15, 0.2, 0.4, 1), (0.25, 0.4, 0.3, 1), (0.1, 0.1, 0.1, 1)][int(rg.integers(0, 5))]
+        dk = (0.07, 0.07, 0.07, 1); mt = (0.6, 0.6, 0.62, 1)
+        o = np.asarray(c, float) + nvv * 0.05
+        P = lambda u, h, side=0.0: [float(o[0] + tv[0] * u + nvv[0] * side), float(o[1] + tv[1] * u + nvv[1] * side), float(z + h)]
+        R = 0.33
+        for uw in (-0.53, 0.53):                                              # 바퀴
+            n_ = 24
+            for k in range(n_):
+                a0, a1 = 2 * math.pi * k / n_, 2 * math.pi * (k + 1) / n_
+                tube(s.m, "X_paint~v", P(uw + math.cos(a0) * R, R + math.sin(a0) * R), P(uw + math.cos(a1) * R, R + math.sin(a1) * R), 0.022, 5, dk)
+            for k in range(8):                                                # 바퀴살(가는 선)
+                a = math.pi * k / 8
+                tube(s.m, "X_paint~v", P(uw + math.cos(a) * R * 0.95, R + math.sin(a) * R * 0.95), P(uw - math.cos(a) * R * 0.95, R - math.sin(a) * R * 0.95), 0.003, 3, mt)
+            tube(s.m, "X_paint~v", P(uw, R, -0.05), P(uw, R, 0.05), 0.03, 6, mt)   # 허브
+            fa = (math.radians(15), math.radians(150)) if uw > 0 else (math.radians(30), math.radians(185))   # 흙받이: 바퀴 위 얇은 호
+            for k in range(8):
+                a0 = fa[0] + (fa[1] - fa[0]) * k / 8; a1 = fa[0] + (fa[1] - fa[0]) * (k + 1) / 8
+                for sd in (-0.025, 0.025):
+                    tube(s.m, "X_paint~v", P(uw + math.cos(a0) * (R + 0.035), R + math.sin(a0) * (R + 0.035), sd), P(uw + math.cos(a1) * (R + 0.035), R + math.sin(a1) * (R + 0.035), sd), 0.012, 4, col)
+        tube(s.m, "X_paint~v", P(-0.53, R), P(-0.05, 0.3), 0.017, 6, col)        # 뒤 아래 갈래
+        tube(s.m, "X_paint~v", P(-0.05, 0.3), P(0.38, 0.8), 0.022, 6, col)       # 낮은 U자 몸통(앞으로 오름)
+        tube(s.m, "X_paint~v", P(-0.05, 0.3), P(-0.17, 0.78), 0.02, 6, col)      # 안장 기둥 관
+        tube(s.m, "X_paint~v", P(-0.53, R), P(-0.17, 0.74), 0.014, 6, col)      # 뒤 위 갈래
+        tube(s.m, "X_paint~v", P(0.38, 0.8), P(0.53, R), 0.016, 6, col)          # 앞 포크
+        tube(s.m, "X_paint~v", P(0.38, 0.8), P(0.36, 0.98), 0.016, 6, mt)        # 핸들 기둥
+        tube(s.m, "X_paint~v", P(0.36, 0.98, -0.28), P(0.36, 0.98, 0.28), 0.012, 6, mt)   # 핸들
+        for sd in (-0.28, 0.28):
+            tube(s.m, "X_paint~v", P(0.36, 0.98, sd), P(0.22, 0.97, sd * 1.05), 0.016, 6, dk)   # 손잡이(뒤로 굽음)
+        bbox(s.m, "X_paint~v", np.array(P(-0.19, 0.84)), frame(np.array([tv[0], tv[1], 0.0])), (0.13, 0.08, 0.035), 0.02, dk)   # 안장
+        tube(s.m, "X_paint~v", P(-0.17, 0.78), P(-0.19, 0.82), 0.012, 5, mt)
+        bbox(s.m, "X_paint~v", np.array(P(-0.5, 0.72)), frame(np.array([tv[0], tv[1], 0.0])), (0.18, 0.08, 0.01), 0.004, mt)   # 뒤 짐받이
+        bbox(s.m, "X_paint~v", np.array(P(-0.15, 0.3, 0.06)), frame(np.array([tv[0], tv[1], 0.0])), (0.18, 0.01, 0.07), 0.01, col)   # 체인 덮개
+        # 앞 바구니(철망): 테 + 세로살
+        bc = 0.55; bz0, bz1 = 0.7, 0.9
+        for hh_ in (bz0, bz1):
+            for (u0, s0), (u1, s1) in (((bc - 0.15, -0.17), (bc + 0.15, -0.17)), ((bc + 0.15, -0.17), (bc + 0.15, 0.17)), ((bc + 0.15, 0.17), (bc - 0.15, 0.17)), ((bc - 0.15, 0.17), (bc - 0.15, -0.17))):
+                tube(s.m, "X_paint~v", P(u0, hh_, s0), P(u1, hh_, s1), 0.006, 4, mt)
+        for k in range(6):
+            sd = -0.17 + 0.34 * k / 5
+            for uu in (bc - 0.15, bc + 0.15):
+                tube(s.m, "X_paint~v", P(uu, bz0, sd), P(uu, bz1, sd), 0.004, 3, mt)
+        bbox(s.m, "X_paint~v", np.array(P(bc, bz0, 0)), frame(np.array([tv[0], tv[1], 0.0])), (0.15, 0.17, 0.004), 0.0, mt)   # 바닥
+        tube(s.m, "X_paint~v", P(-0.45, 0.25), P(-0.42, 0.0, 0.12), 0.01, 4, mt)    # 받침대
+        for sd in (-0.1, 0.1):                                                # 바구니 받침 쇠(앞 바퀴 축 → 바구니 밑)
+            tube(s.m, "X_paint~v", P(0.53, R, sd * 0.5), P(bc + 0.1, bz0, sd), 0.006, 4, mt)
+        tube(s.m, "X_paint~v", P(0.37, 0.9), P(bc - 0.15, bz1 - 0.05), 0.008, 4, mt)   # 바구니 뒤 → 핸들 기둥
+
+    def umbrella(s, tip, top, col, rg):
+        """접은 우산: 끝 쇠 + 대 + 접힌 천(가운데 불룩한 방추형, 주름 8) + 묶음 띠 + J자 손잡이."""
+        tip = np.asarray(tip, float); top = np.asarray(top, float); d = top - tip; L = np.linalg.norm(d); d /= L
+        a = np.array([0, 0, 1.0]) if abs(d[2]) < 0.9 else np.array([1.0, 0, 0]); u = np.cross(d, a); u /= np.linalg.norm(u); v = np.cross(d, u)
+        tube(s.m, "X_paint~v", tip, tip + d * 0.08, 0.004, 4, (0.6, 0.6, 0.6, 1))
+        pts = []
+        for t_, r_ in ((0.08, 0.008), (0.2, 0.032), (0.42, 0.048), (0.62, 0.035), (0.72, 0.012)):
+            for k in range(8):
+                ang = 2 * math.pi * k / 8 + t_ * 3.0
+                rr = r_ * (1.0 if k % 2 == 0 else 0.72)                    # 주름
+                pts.append(tip + d * L * t_ + (u * math.cos(ang) + v * math.sin(ang)) * rr)
+        hull(s.m, "X_paint~v", pts, col)
+        tube(s.m, "X_paint~v", tip + d * L * 0.4, tip + d * L * 0.43, 0.05, 8, tuple(c_ * 0.7 for c_ in col[:3]) + (1,))   # 묶음 띠
+        tube(s.m, "X_paint~v", tip + d * L * 0.72, top, 0.007, 5, (0.5, 0.5, 0.5, 1))
+        hd = (0.2, 0.15, 0.1, 1) if rg.random() < 0.5 else (0.85, 0.85, 0.82, 1)
+        side = u * (1 if rg.random() < 0.5 else -1)
+        p0 = top
+        for k in range(1, 6):                                                  # J 손잡이(반 바퀴)
+            ang = math.pi * k / 5
+            p1 = top + d * (0.035 * math.sin(ang) + 0.0) + side * (0.035 - 0.035 * math.cos(ang))
+            tube(s.m, "X_paint~v", p0, p1, 0.011, 5, hd); p0 = p1
+        tube(s.m, "X_paint~v", top - d * 0.1, top, 0.012, 6, hd)
+
+    def small_prop(s, name, c, nv, z, key):
+        ok = s._small_prop(name, c, nv, z, key)
+        if ok: s.log.setdefault("코드 소품", []).append([name, round(float(c[0]), 1), round(float(c[1]), 1), round(float(nv[0]), 2), round(float(nv[1]), 2)])
+        return ok
+
+    def _small_prop(s, name, c, nv, z, key):
+        """블렌더 소품 대신 부품으로 짓는 작은 살림(쓰레기 모으는 곳·우산꽂이·기댄 우산·종이 상자·나무 상자·물置·둥근 우체통). 지었으면 True."""
+        rg = rng("sp" + name, key)
+        c = np.asarray(c, float); nv = np.asarray(nv, float); tv = np.array([nv[1], -nv[0]])
+        F = frame(np.array([tv[0], tv[1], 0.0]))
+        Q = lambda u, o, h: np.array([c[0] + tv[0] * u + nv[0] * o, c[1] + tv[1] * u + nv[1] * o, z + h])
+        def box(u, o, z0, z1, hu, ho, mat, col, bev=0.006, ax=None):
+            bbox(s.m, mat, Q(u, o, (z0 + z1) / 2), F if ax is None else ax, (hu, ho, (z1 - z0) / 2), bev, col, None, None, 0.0, 0.0)
+        gry = (0.45, 0.45, 0.44, 1)
+        if name == "gomi_station":
+            # 쓰레기 모으는 곳(ゴミ集積所): 봉투 4~7(반투명 흰·노랑) + 그 위 초록 그물(까마귀 막이) + 그물 끝 쇠사슬 추 + 벽에 흰 안내판(글 없음)
+            bags = []
+            for k in range(int(rg.integers(4, 8))):
+                bu = rg.uniform(-0.65, 0.65); bo = rg.uniform(-0.35, 0.3); r_ = rg.uniform(0.2, 0.27); hh = rg.uniform(0.35, 0.5)
+                col = (0.82, 0.83, 0.8, 1) if rg.random() < 0.7 else (0.85, 0.8, 0.45, 1)
+                pts = []
+                for j in range(14):
+                    a_ = 2 * math.pi * j / 14
+                    for t_, rr in ((0.0, 0.8), (0.25, 1.0), (0.6, 0.95), (0.85, 0.7), (0.97, 0.35)):
+                        q = Q(bu + math.cos(a_) * r_ * rr * rg.uniform(0.85, 1.1), bo + math.sin(a_) * r_ * rr * 0.8, hh * t_ + rg.uniform(-0.02, 0.02))
+                        pts.append(q)
+                for j in range(5):                                                         # 묶은 꼭지(작은 귀 둘)
+                    pts.append(Q(bu + rg.uniform(-0.05, 0.05), bo + rg.uniform(-0.04, 0.04), hh + 0.05))
+                hull(s.m, "X_paint~v", pts, col); bags.append((bu, bo, r_, hh))
+            ng = (0.1, 0.4, 0.18, 1)                                                        # 그물(까마귀 막이): 봉투마다 성긴 그물 줄(세로 8 + 가로 2) — 봉투 색이 비침
+            for bu, bo, r_, hh in bags:
+                for j in range(8):
+                    a_ = 2 * math.pi * j / 8; prev = None
+                    for t_, rr in ((0.05, 1.04), (0.35, 1.08), (0.65, 1.03), (0.88, 0.78), (1.02, 0.3)):
+                        q = Q(bu + math.cos(a_) * r_ * rr, bo + math.sin(a_) * r_ * rr * 0.8, hh * t_ + 0.02)
+                        if prev is not None: tube(s.m, "X_paint~v", prev, q, 0.006, 3, ng, caps=False)
+                        prev = q
+                for t_, rr in ((0.35, 1.08), (0.7, 0.93)):
+                    for j in range(12):
+                        a0, a1 = 2 * math.pi * j / 12, 2 * math.pi * (j + 1) / 12
+                        tube(s.m, "X_paint~v", Q(bu + math.cos(a0) * r_ * rr, bo + math.sin(a0) * r_ * rr * 0.8, hh * t_ + 0.02),
+                             Q(bu + math.cos(a1) * r_ * rr, bo + math.sin(a1) * r_ * rr * 0.8, hh * t_ + 0.02), 0.006, 3, ng, caps=False)
+            for oo in (-0.5, 0.44):                                                          # 그물 가장자리(땅에 늘어진 자락)
+                La = [Q(u_, oo - 0.06, 0.012) for u_ in np.linspace(-0.88, 0.88, 6)]; Ra = [Q(u_, oo + 0.06, 0.012) for u_ in np.linspace(-0.88, 0.88, 6)]
+                strip(s.m, "X_paint~v", La, Ra, ng); strip(s.m, "X_paint~v", Ra, La, ng)     # 어느 쪽이 위든 보이게
+            for oo in (-0.5, 0.44):
+                tube(s.m, "X_paint~v", Q(-0.88, oo, 0.03), Q(0.88, oo, 0.03), 0.018, 5, (0.25, 0.25, 0.25, 1))   # 쇠사슬 추
+            box(0.0, -0.6, 0.9, 1.25, 0.28, 0.008, "H_sf_sign~v", (0.9, 0.9, 0.86, 1), 0.003)   # 안내판
+            box(0.0, -0.595, 1.17, 1.24, 0.28, 0.008, "H_sf_sign~v", (0.15, 0.45, 0.25, 1), 0.002)
+            return True
+        if name == "umbrella_stand_lost":
+            # 우산꽂이(傘立て): 회색 통 + 위 테 + 우산 2~4
+            tube(s.m, "X_paint~v", Q(0, 0, 0.0), Q(0, 0, 0.42), 0.12, 14, (0.5, 0.52, 0.5, 1))
+            tube(s.m, "X_paint~v", Q(0, 0, 0.42), Q(0, 0, 0.45), 0.13, 14, (0.35, 0.36, 0.35, 1))
+            pal = [(0.9, 0.9, 0.9, 1), (0.1, 0.1, 0.12, 1), (0.15, 0.2, 0.45, 1), (0.5, 0.1, 0.15, 1), (0.7, 0.75, 0.8, 1)]
+            for k in range(int(rg.integers(2, 5))):
+                a_ = rg.uniform(0, 2 * math.pi); r_ = rg.uniform(0.02, 0.07)
+                tip = Q(math.cos(a_) * r_, math.sin(a_) * r_, 0.03)
+                top = tip + np.array([*(tv * math.cos(a_) + nv * math.sin(a_)) * 0.12 - nv * 0.05, 0.88])
+                s.umbrella(tip, top, pal[int(rg.integers(0, len(pal)))], rg)
+            return True
+        if name in ("umbrella_vinyl_lean", "umbrella_black_closed"):
+            col = (0.85, 0.88, 0.9, 1) if name == "umbrella_vinyl_lean" else (0.08, 0.08, 0.1, 1)
+            tip = Q(rg.uniform(-0.05, 0.05), 0.1, 0.0); top = Q(rg.uniform(-0.1, 0.1), -0.12, 0.86)
+            s.umbrella(tip, top, col, rg)
+            return True
+        if name == "cardboard_stack":
+            # 접어 묶은 종이 상자(段ボール) 3~5장, 벽에 기대 + 끈
+            n_ = int(rg.integers(3, 6)); lean = 0.18
+            up = np.array([*(nv * math.sin(lean)), math.cos(lean)])
+            ax = frame(np.array([tv[0], tv[1], 0.0]), up)
+            for k in range(n_):
+                w_ = rg.uniform(0.22, 0.32); h_ = rg.uniform(0.28, 0.38)
+                cc = Q(rg.uniform(-0.04, 0.04), -0.12 + k * 0.025 + h_ * math.sin(lean), 0.0) + up * h_
+                bbox(s.m, "X_paint~v", cc, ax, (w_, 0.008, h_), 0.003, (0.62, 0.48, 0.3, 1))
+            cc = Q(0, -0.12 + n_ * 0.0125 + 0.3 * math.sin(lean), 0.0) + up * 0.3
+            bbox(s.m, "X_paint~v", cc, ax, (0.006, n_ * 0.0125 + 0.008, 0.3), 0.0, (0.9, 0.9, 0.88, 1))   # 비닐 끈
+            return True
+        if name == "wooden_crate":
+            # 나무 상자(木箱): 옆 판 3장씩 + 귀퉁이 각재 + 안 바닥, 가끔 두 개 쌓음
+            wd = (0.55, 0.42, 0.28, 1)
+            for lv in range(1 if rg.random() < 0.6 else 2):
+                z0 = lv * 0.3; du = rg.uniform(-0.04, 0.04)
+                box(du, 0, z0 + 0.01, z0 + 0.03, 0.3, 0.2, "X_paint~v", tuple(v_ * 0.8 for v_ in wd[:3]) + (1,), 0.003)
+                for j in range(3):
+                    zz = z0 + 0.04 + j * 0.085
+                    for oo in (-0.2, 0.2): box(du, oo, zz, zz + 0.07, 0.3, 0.008, "X_paint~v", wd, 0.004)
+                    for uu in (-0.3, 0.3): box(du + uu, 0, zz, zz + 0.07, 0.008, 0.2, "X_paint~v", wd, 0.004)
+                for uu in (-0.29, 0.29):
+                    for oo in (-0.19, 0.19): box(du + uu, oo, z0 + 0.01, z0 + 0.29, 0.018, 0.018, "X_paint~v", tuple(v_ * 0.85 for v_ in wd[:3]) + (1,), 0.003)
+            return True
+        if name == "storage_shed":
+            # 쇠 물置(スチール物置): 받침 블록 + 몸통 + 미닫이 문 두 짝(세로 골·손잡이) + 앞으로 내민 기운 지붕
+            body = [(0.78, 0.76, 0.68, 1), (0.55, 0.62, 0.55, 1), (0.7, 0.7, 0.7, 1)][int(rg.integers(0, 3))]
+            for uu in (-1.0, 0.0, 1.0):
+                for oo in (-0.4, 0.4): box(uu, oo, -0.05, 0.1, 0.1, 0.1, "W_kiso~v", gry, 0.01)
+            box(0, 0, 0.1, 1.75, 1.08, 0.5, "X_paint~v", body, 0.01)
+            for k, uu in enumerate((-0.53, 0.53)):
+                oo = 0.51 + 0.012 * k
+                box(uu, oo, 0.14, 1.62, 0.54, 0.008, "X_paint~v", tuple(min(1, v_ * 1.03) for v_ in body[:3]) + (1,), 0.003)
+                for g_ in np.linspace(-0.45, 0.45, 7): box(uu + g_, oo + 0.008, 0.18, 1.58, 0.006, 0.004, "X_paint~v", tuple(v_ * 0.85 for v_ in body[:3]) + (1,), 0.001)
+                box(uu + (0.45 if k == 0 else -0.45), oo + 0.015, 0.85, 1.0, 0.015, 0.01, "X_paint~v", (0.2, 0.2, 0.2, 1), 0.003)
+            box(0, 0.5, 0.1, 0.14, 1.08, 0.03, "X_paint~v", (0.3, 0.3, 0.3, 1), 0.003)          # 아래 레일
+            box(0, 0.5, 1.62, 1.75, 1.08, 0.03, "X_paint~v", tuple(v_ * 0.9 for v_ in body[:3]) + (1,), 0.003)   # 위 틀
+            up = np.array([*(nv * math.sin(0.08)), math.cos(0.08)])
+            bbox(s.m, "X_paint~v", Q(0, 0.06, 1.8), frame(np.array([tv[0], tv[1], 0.0]), up), (1.15, 0.62, 0.025), 0.008, tuple(v_ * 0.8 for v_ in body[:3]) + (1,))
+            return True
+        if name == "postbox_round":
+            # 둥근 우체통(丸型ポスト, 글·표지 없음): 받침 + 빨간 원통 + 둥근 머리(층층) + 넣는 구멍 둘 + 앞 흰 판
+            red = (0.75, 0.08, 0.06, 1)
+            tube(s.m, "X_paint~v", Q(0, 0, -0.1), Q(0, 0, 0.12), 0.21, 18, (0.3, 0.3, 0.3, 1))
+            tube(s.m, "X_paint~v", Q(0, 0, 0.12), Q(0, 0, 1.0), 0.2, 18, red)
+            for k, (hh, rr) in enumerate(((1.0, 0.21), (1.04, 0.2), (1.08, 0.18), (1.12, 0.14), (1.15, 0.08))):
+                tube(s.m, "X_paint~v", Q(0, 0, hh), Q(0, 0, hh + 0.04), rr, 18, red)
+            for uu in (-0.08, 0.08): box(uu, 0.19, 0.86, 0.89, 0.06, 0.02, "H_door~v", (0.05, 0.05, 0.05, 1), 0.003)
+            box(0, 0.2, 0.45, 0.7, 0.09, 0.01, "H_sf_sign~v", (0.9, 0.9, 0.88, 1), 0.003)
+            box(0, 0.2, 0.3, 0.36, 0.05, 0.015, "H_frame~v", (0.25, 0.25, 0.25, 1), 0.003)    # 꺼내는 문 손잡이
+            return True
+        return False
+
     def place_props(s):
         rg = rng("props", s.name)
         hs = [h for h in s.houses if s.A.contains(s.hpoly[h["id"]].centroid)]
@@ -863,9 +1095,13 @@ class F11:
                 if name == "postbox_round" and not s.road.buffer(1.5).contains(Point(*c)): continue
                 yaw = math.atan2(nv[0], -nv[1])                     # 앞면(+Z 글 tf) = 설계 nv 쪽
                 if name == "bicycle": yaw += math.pi / 2             # 자전거는 벽과 나란히
+                if name == "bicycle":                                  # 자전거도 부품으로(블렌더 소품 대신)
+                    s.bicycle(c, np.asarray(nv, float) * 0 + np.asarray(nv, float), z, h["id"] + str(len(used))); used.add(h["id"]); break
                 if name == "vending_machine":                         # 자판기는 부품으로 직접 짓고 블렌더 소품은 안 씀
                     s.vending(c, np.asarray(nv, float), z, h["id"]); used.add(h["id"]); break
+                if s.small_prop(name, c, nv, z, h["id"]): used.add(h["id"]); break
                 s.props.append(dict(asset=name, at=[float(c[0]), float(c[1]), z], yaw=yaw, house=h["id"])); used.add(h["id"]); break
+        s.code_houses = set(used)                                   # finish11_more 가 같은 벽에 또 놓지 않게
         # 커브 거울: 골목이 찻길에 닿는 입구 — 입구끼리 15 m 안이면 하나로, 조각마다 많아야 2개, 입구 한쪽에만
         mouths = []
         for e in s.LN["edges"]:
