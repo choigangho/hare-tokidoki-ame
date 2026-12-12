@@ -344,6 +344,70 @@ class F11:
                 nedge += 1
         s.log["골목 끝 단"] = nstep; s.log["골목 옆 막이돌"] = nedge
 
+    def pad_faces(s):
+        """3차-1: 블록아웃에 '판 + 재질'로 남은 선 면(집 단 옆면 T_terrace, 땅 속 W_ishizumi)을 찾아 돌 하나하나 옹벽(v10 Zone._wall)으로 덮음.
+        집 벽 바로 밑(기초)·이미 마감된 옹벽 줄 0.3 m 안·0.3 m 안 되는 낮은 면은 뺌. 돌은 法勾配 만큼 앞으로 내 놓아 뒤 판이 안 비침."""
+        import trimesh
+        from shapely.ops import linemerge
+        segs = []
+        mesh_dir = s.mesh_dir
+        for fn, mats in (("SM_Paths.glb", ("T_terrace",)), ("SM_Terrain.glb", ("W_ishizumi",))):
+            sc = trimesh.load(os.path.join(mesh_dir, fn), force="scene")
+            for node in sc.graph.nodes_geometry:
+                T, gk = sc.graph[node]; m = sc.geometry[gk]
+                if getattr(m.visual.material, "name", "") not in mats: continue
+                v = trimesh.transform_points(m.vertices, T); P3 = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)[m.faces]
+                n = np.cross(P3[:, 1] - P3[:, 0], P3[:, 2] - P3[:, 0]); nl = np.linalg.norm(n, axis=1) + 1e-9
+                vert = np.abs(n[:, 2]) / nl < 0.3
+                for tri, nn in zip(P3[vert], n[vert]):
+                    c = tri.mean(0)
+                    if not s.A.buffer(-0.2).contains(Point(c[0], c[1])): continue
+                    nxy = nn[:2] / (np.linalg.norm(nn[:2]) or 1)
+                    t = np.array([-nxy[1], nxy[0]]); u = tri[:, :2] @ t
+                    a = tri[int(np.argmin(u)), :2]; b = tri[int(np.argmax(u)), :2]
+                    if np.linalg.norm(b - a) < 0.02: continue
+                    segs.append((a, b, float(tri[:, 2].max()), float(tri[:, 2].min()), nxy))
+        if not segs: s.log["판 옹벽"] = 0; return
+        # 5 cm 로 붙여 이어진 줄로
+        q = lambda p: (round(p[0] / 0.05) * 0.05, round(p[1] / 0.05) * 0.05)
+        lines = [LineString([q(a), q(b)]) for a, b, *_ in segs if q(a) != q(b)]
+        merged = linemerge(unary_union(lines))
+        from shapely.strtree import STRtree
+        mids = [Point(*((a + b) / 2)) for a, b, *_ in segs]; tree = STRtree(mids)
+        done_lines = unary_union([LineString(r["line"]) for r in s.WV["runs"] if wall_eligible(r) and len(r["line"]) > 1]) if s.WV["runs"] else None
+        HUi = s.HU.buffer(-0.05)
+        n_ok = 0
+        for k, ml in enumerate(getattr(merged, "geoms", [merged])):
+            if ml.length < 0.6: continue
+            ml = ml.simplify(0.04)
+            xs = np.arange(0, ml.length + 1e-6, 0.4) if ml.length > 0.8 else np.array([0, ml.length])
+            if xs[-1] < ml.length - 0.05: xs = np.r_[xs, ml.length]
+            pts, tops, bots, nors = [], [], [], []
+            for x in xs:
+                p = ml.interpolate(x); idx = tree.query(p.buffer(0.35))
+                if len(idx) == 0: continue
+                near = [segs[int(i)] for i in idx]
+                zt = max(sg[2] for sg in near); zb = min(sg[3] for sg in near)
+                nv = np.mean([sg[4] for sg in near], axis=0); nv /= np.linalg.norm(nv) or 1
+                pts.append((p.x, p.y)); tops.append(zt); bots.append(zb); nors.append(nv)
+            if len(pts) < 2: continue
+            P = np.asarray(pts); T_ = np.asarray(tops); B_ = np.asarray(bots); h = float(np.max(T_ - B_))
+            if h < 0.3: continue
+            mid = P[len(P) // 2]; nv = np.mean(nors, axis=0); nv /= np.linalg.norm(nv) or 1
+            if HUi.contains(Point(*(mid - nv * 0.3))) and HUi.distance(Point(*mid)) < 0.25: continue      # 집 벽 바로 밑 = 기초(집 몫)
+            if done_lines is not None and np.mean([done_lines.distance(Point(*p_)) < 0.3 for p_ in P]) > 0.6: continue      # 이미 돌로 쌓은 옹벽 줄
+            kind = "kenchi" if h > 2.0 else "ishizumi"
+            bat = 0.08 if kind == "kenchi" else 0.12
+            P = P + nv * (bat * h + 0.04)                                  # 기운 돌 윗단이 뒤 판보다 앞에 오게
+            Ln = Line(np.c_[P, T_]); hi = 1 if np.dot(-Ln.nor(Ln.L / 2), nv) > 0 else -1
+            w = dict(pts=[[float(x), float(y), float(z)] for (x, y), z in zip(P, T_)], top=list(map(float, T_ + 0.02)), bot=list(map(float, B_)),
+                     hi=hi, kind=kind, path=None, curved=len(P) > 3, cap=None, rail=None, drain_holes=int(Ln.L / 2.0) if h > 1.0 else 0)
+            try:
+                s.Z._wall(900000 + k, w); n_ok += 1
+            except Exception as ex:
+                print("[finish11] 판 옹벽 건너뜀", k, ex)
+        s.log["판 옹벽"] = n_ok
+
     # ---------------------------------------------------------- 손 디자인 층(구역마다 눈으로 보고 정한 것 + 빈자리 채우기)
     def design(s):
         """선로 옆 헌 레일 울타리, 큰 녹나무·벚나무·감나무·관목(빈 땅 넓이 보고), 집 문 옆 화분 무리, 집 밑 물통·호스."""
@@ -696,7 +760,10 @@ class F11:
         hs = [h for h in s.houses if s.A.contains(s.hpoly[h["id"]].centroid)]
         rg.shuffle(hs)
         plan = [("vending_machine", 0.8, 1.05), ("gomi_station", 1.3, 1.9), ("bicycle", 0.7, 1.9), ("umbrella_stand_lost", 0.4, 0.4),
-                ("storage_shed", 1.1, 2.3), ("bicycle", 0.7, 1.9), ("postbox_round", 0.55, 0.55), ("wooden_crate", 0.5, 0.7)]
+                ("storage_shed", 1.1, 2.3), ("bicycle", 0.7, 1.9), ("postbox_round", 0.55, 0.55), ("wooden_crate", 0.5, 0.7),
+                # 3차: 사는 흔적 더(골목 집 앞마다 하나쯤) — 자전거·우산꽂이·상자·접은 우산
+                ("bicycle", 0.7, 1.9), ("umbrella_vinyl_lean", 0.3, 0.3), ("cardboard_stack", 0.6, 0.8), ("wooden_crate", 0.5, 0.7),
+                ("bicycle", 0.7, 1.9), ("umbrella_black_closed", 0.3, 0.3), ("umbrella_stand_lost", 0.4, 0.4), ("cardboard_stack", 0.6, 0.8)]
         used = set()
         for name, dep, wid in plan:
             for h in hs:
@@ -790,7 +857,7 @@ def main():
         Ac = Polygon(c["poly"]).buffer(0)
         F = F11(D, c["id"], Ac)
         F.fence_more = True                                             # 울타리는 finish11_more 가(둑 발끝 + 1.6 m)
-        F.walls(); F.lanes10(); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds()
+        F.mesh_dir = sys.argv[-1]; F.walls(); F.pad_faces(); F.lanes10(); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds()
         import finish11_more; finish11_more.run(F)                      # C1 다듬기 3차: 도상·전차선·사진관 앞면·길 생활·간판
         kit.write_glb(os.path.join(fdir, "SM_Finish_%s.glb" % c["id"]), F.m)
         json.dump(F.table(), open(os.path.join(fdir, "finish_%s.json" % c["id"]), "w"), ensure_ascii=False)
