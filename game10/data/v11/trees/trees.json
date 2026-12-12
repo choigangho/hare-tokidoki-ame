@@ -1,0 +1,474 @@
+{
+"_": "tools/trees/make_trees.py 결과. glTF 좌표(y 위, m), 밑동 = 원점. 노드 v<번호>_lod0/lod1.",
+"kinds": {
+"kusu": [
+"kusu"
+],
+"sakura": [
+"sakura"
+],
+"kaki": [
+"kaki"
+],
+"shrub": [
+"shrub"
+],
+"big_tree": [
+"kusu"
+],
+"chinju_kusu": [
+"kusu",
+"kusu"
+]
+},
+"species": {
+"kusu": {
+"file": "TR_kusu.glb",
+"variants": [
+{
+"name": "v0",
+"H": 14.0,
+"R": 6.44,
+"trunk_r": 0.324,
+"tris": [
+5144,
+1576,
+580
+],
+"bark_tris": 2862,
+"cards": 1141
+},
+{
+"name": "v1",
+"H": 16.5,
+"R": 7.59,
+"trunk_r": 0.388,
+"tris": [
+5454,
+1682,
+674
+],
+"bark_tris": 2984,
+"cards": 1235
+},
+{
+"name": "v2",
+"H": 18.5,
+"R": 8.51,
+"trunk_r": 0.44,
+"tris": [
+5616,
+1920,
+618
+],
+"bark_tris": 2988,
+"cards": 1314
+}
+],
+"shadow": true
+},
+"sakura": {
+"file": "TR_sakura.glb",
+"variants": [
+{
+"name": "v0",
+"H": 6.0,
+"R": 4.68,
+"trunk_r": 0.144,
+"tris": [
+4796,
+1174,
+408
+],
+"bark_tris": 3122,
+"cards": 837
+},
+{
+"name": "v1",
+"H": 7.5,
+"R": 5.85,
+"trunk_r": 0.187,
+"tris": [
+6198,
+1596,
+626
+],
+"bark_tris": 3756,
+"cards": 1221
+},
+{
+"name": "v2",
+"H": 9.0,
+"R": 7.02,
+"trunk_r": 0.23,
+"tris": [
+7240,
+1738,
+666
+],
+"bark_tris": 4474,
+"cards": 1383
+}
+],
+"shadow": true
+},
+"kaki": {
+"file": "TR_kaki.glb",
+"variants": [
+{
+"name": "v0",
+"H": 4.5,
+"R": 2.07,
+"trunk_r": 0.097,
+"tris": [
+1926,
+576,
+148
+],
+"bark_tris": 1410,
+"cards": 258
+},
+{
+"name": "v1",
+"H": 6.0,
+"R": 2.76,
+"trunk_r": 0.133,
+"tris": [
+2416,
+602,
+228
+],
+"bark_tris": 1538,
+"cards": 439
+}
+],
+"shadow": true
+},
+"shrub": {
+"file": "TR_shrub.glb",
+"variants": [
+{
+"name": "v0",
+"H": 1.8,
+"R": 1.12,
+"trunk_r": 0.0,
+"tris": [
+350,
+156,
+16
+],
+"bark_tris": 210,
+"cards": 70
+},
+{
+"name": "v1",
+"H": 1.4,
+"R": 0.87,
+"trunk_r": 0.0,
+"tris": [
+302,
+144,
+12
+],
+"bark_tris": 210,
+"cards": 46
+},
+{
+"name": "v2",
+"H": 2.4,
+"R": 1.49,
+"trunk_r": 0.0,
+"tris": [
+430,
+176,
+26
+],
+"bark_tris": 210,
+"cards": 110
+}
+],
+"shadow": false
+}
+},
+"extra": [
+{
+"id": "C_sakura0",
+"kind": "sp:sakura",
+"x": 182.8,
+"y": 43.2,
+"z": 3.24,
+"h": 7.0,
+"chunk": "C1"
+},
+{
+"id": "C_sakura1",
+"kind": "sp:sakura",
+"x": 188.4,
+"y": 48.0,
+"z": 3.34,
+"h": 7.0,
+"chunk": "C1"
+},
+{
+"id": "C_kaki2",
+"kind": "sp:kaki",
+"x": 169.2,
+"y": 84.8,
+"z": 4.59,
+"h": 5.0,
+"chunk": "C1"
+},
+{
+"id": "C_kaki3",
+"kind": "sp:kaki",
+"x": 152.4,
+"y": 85.6,
+"z": 10.84,
+"h": 5.0,
+"chunk": "C1"
+},
+{
+"id": "C_kaki4",
+"kind": "sp:kaki",
+"x": 196.4,
+"y": 82.4,
+"z": 7.58,
+"h": 5.0,
+"chunk": "C1"
+},
+{
+"id": "C_kaki5",
+"kind": "sp:kaki",
+"x": 174.0,
+"y": 75.2,
+"z": 4.1,
+"h": 5.0,
+"chunk": "C1"
+},
+{
+"id": "C_shrub6",
+"kind": "sp:shrub",
+"x": 166.0,
+"y": 84.0,
+"z": 6.13,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub7",
+"kind": "sp:shrub",
+"x": 155.6,
+"y": 80.0,
+"z": 9.04,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub8",
+"kind": "sp:shrub",
+"x": 162.8,
+"y": 82.4,
+"z": 6.26,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub9",
+"kind": "sp:shrub",
+"x": 175.6,
+"y": 73.6,
+"z": 4.08,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub10",
+"kind": "sp:shrub",
+"x": 194.0,
+"y": 88.0,
+"z": 8.53,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub11",
+"kind": "sp:shrub",
+"x": 195.6,
+"y": 84.8,
+"z": 8.61,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub12",
+"kind": "sp:shrub",
+"x": 154.0,
+"y": 78.4,
+"z": 8.69,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub13",
+"kind": "sp:shrub",
+"x": 170.0,
+"y": 87.2,
+"z": 7.7,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub14",
+"kind": "sp:shrub",
+"x": 170.8,
+"y": 83.2,
+"z": 4.27,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub15",
+"kind": "sp:shrub",
+"x": 177.2,
+"y": 71.2,
+"z": 4.02,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub16",
+"kind": "sp:shrub",
+"x": 185.2,
+"y": 83.2,
+"z": 7.89,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub17",
+"kind": "sp:shrub",
+"x": 167.6,
+"y": 86.4,
+"z": 8.07,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub18",
+"kind": "sp:shrub",
+"x": 153.2,
+"y": 88.0,
+"z": 11.91,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub19",
+"kind": "sp:shrub",
+"x": 194.0,
+"y": 83.2,
+"z": 8.44,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub20",
+"kind": "sp:shrub",
+"x": 167.6,
+"y": 82.4,
+"z": 3.99,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub21",
+"kind": "sp:shrub",
+"x": 173.2,
+"y": 69.6,
+"z": 4.0,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub22",
+"kind": "sp:shrub",
+"x": 160.4,
+"y": 64.8,
+"z": 3.85,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub23",
+"kind": "sp:shrub",
+"x": 154.8,
+"y": 84.8,
+"z": 10.38,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub24",
+"kind": "sp:shrub",
+"x": 174.8,
+"y": 77.6,
+"z": 4.41,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub25",
+"kind": "sp:shrub",
+"x": 186.0,
+"y": 80.0,
+"z": 6.56,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub26",
+"kind": "sp:shrub",
+"x": 152.4,
+"y": 76.8,
+"z": 9.3,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub27",
+"kind": "sp:shrub",
+"x": 160.4,
+"y": 82.4,
+"z": 7.73,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub28",
+"kind": "sp:shrub",
+"x": 172.4,
+"y": 77.6,
+"z": 4.05,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub29",
+"kind": "sp:shrub",
+"x": 153.2,
+"y": 62.4,
+"z": 3.94,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub30",
+"kind": "sp:shrub",
+"x": 198.8,
+"y": 84.0,
+"z": 7.85,
+"h": 1.6,
+"chunk": "C1"
+}
+]
+}

@@ -6,6 +6,8 @@ extends Node3D
 ## 공간을 CELL m 칸으로 나눠 칸마다 MultiMesh(보이는 거리 판정이 칸 단위라서). 밑동마다 원기둥 충돌.
 
 const DIR := U.DATA + "trees/"
+var dir := DIR            # v11 은 game10/data/v11/trees/
+var extra_only := false   # v11: trees.json 의 extra 만 심음(v10 scenery·features 안 읽음)
 const CELL := 24.0
 
 var report := {}
@@ -23,7 +25,7 @@ func _hash(s: String) -> int:
 
 ## 종 하나 불러 노드 이름별 메시에 나무 셰이더 입힘
 func _load_species(sp: String, file: String) -> bool:
-	var path := DIR + file
+	var path := dir + file
 	if not ResourceLoader.exists(path): return false
 	var root := (load(path) as PackedScene).instantiate()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -71,12 +73,12 @@ func _pick(man: Dictionary, kind: String, tag: String, id: String, h: float) -> 
 
 
 func build() -> Dictionary:
-	var man = U.json(DIR + "trees.json")
+	var man = U.json(dir + "trees.json")
 	if not man is Dictionary: report["trees"] = "없음"; return report
 	for sp: String in man["species"]:
 		_load_species(sp, String(man["species"][sp]["file"]))
 	var list: Array = []             # [id, kind, tag, 자리 Vector3, 키, 배경(lod2 만)]
-	var sc = U.json(U.DATA + "scenery.json")
+	var sc = null if extra_only else U.json(U.DATA + "scenery.json")
 	if sc is Dictionary:
 		for t: Dictionary in sc.get("trees", []):
 			var zone := String(t.get("zone", ""))
@@ -90,7 +92,7 @@ func build() -> Dictionary:
 			fh[String(e["id"])] = float(e["h_cm"]) / 100.0
 			if e.get("sp") != null: fs[String(e["id"])] = String(e["sp"])
 			if e.get("at_cm") != null: fa[String(e["id"])] = e["at_cm"]
-	var f = U.json(U.DATA + "features.json")
+	var f = null if extra_only else U.json(U.DATA + "features.json")
 	if f is Array:
 		for e: Dictionary in f:
 			var ty := String(e.get("type", ""))
