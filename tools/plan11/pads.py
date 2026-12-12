@@ -20,7 +20,7 @@ from shapely.strtree import STRtree
 from shapely import set_precision
 
 MARGIN, GAPFILL, SNAP, REACH, WALL_MIN, ROW_DZ, SHED, RISER, SILL, APRON_DZ = 1.0, 1.8, 0.45, 6.0, 0.35, 0.3, 14.0, 0.18, 0.15, 1.5
-STOREY, PART_MIN = 3.0, 25.0                                # P8: 집 밑 땅이 한 층(STOREY) 넘게 기울면 층 단위로 나눠 앉힘
+STOREY, PART_MIN, AXIS_TOL = 3.0, 25.0, 40.0                # P8: 집 밑 땅이 한 층(STOREY) 넘게 기울면 층 단위로 나눠 앉힘, 자르는 금은 집 축(AXIS_TOL° 안)
 
 def polys(g):
     if g.is_empty: return []
@@ -77,7 +77,14 @@ def _split1(L, hid, g, ft):
     if n < 2: return [(hid, g, ft)]
     A = np.c_[x - x.mean(), y - y.mean(), np.ones(len(x))]; (a, b, c), *_ = np.linalg.lstsq(A, z, rcond=None); s = math.hypot(a, b)
     if s < 0.05: return [(hid, g, ft)]
-    ux, uy = a / s, b / s; t = (x - x.mean()) * ux + (y - y.mean()) * uy; t0, t1 = np.percentile(t, 1), np.percentile(t, 99); parts = [g]
+    ux, uy = a / s, b / s
+    # 자르는 금은 집 벽과 평행·직각(사용자 12-12 "대각선으로 쪼갠 건 무슨 규칙?"): 비탈 방향을 집 주축 중 가까운 쪽으로 물림.
+    # 비탈이 두 축의 가운데쯤(AXIS_TOL° 넘게 벗어남)이면 나누지 않고 한 높이 + 집 밑동으로 둠.
+    R4 = np.asarray(g.minimum_rotated_rectangle.exterior.coords)[:4]; ax_ = [R4[1] - R4[0], R4[2] - R4[1]]
+    ax_ = [v / max(np.linalg.norm(v), 1e-9) for v in ax_]; dots = [v[0] * ux + v[1] * uy for v in ax_]; k_ = int(np.argmax(np.abs(dots)))
+    if abs(dots[k_]) < math.cos(math.radians(AXIS_TOL)): return [(hid, g, ft)]
+    ux, uy = float(ax_[k_][0] * np.sign(dots[k_])), float(ax_[k_][1] * np.sign(dots[k_]))
+    t = (x - x.mean()) * ux + (y - y.mean()) * uy; t0, t1 = np.percentile(t, 1), np.percentile(t, 99); parts = [g]
     for k in range(1, n):
         tc = t0 + (t1 - t0) * k / n; px, py = x.mean() + ux * tc, y.mean() + uy * tc
         cut = LineString([(px - uy * 500, py + ux * 500), (px + uy * 500, py - ux * 500)]); nxt = []
