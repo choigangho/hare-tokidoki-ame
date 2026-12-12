@@ -97,7 +97,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         W = LaneWall(F0, a, t, L, n)
         mids = [a + t * L * f for f in (0.2, 0.5, 0.8)]
         top = min(top_of(p) for p in mids)
-        strip = Polygon([a, b, b + n * 0.8, a + n * 0.8])
+        strip = Polygon([a + t * 0.3, b - t * 0.3, b - t * 0.3 + n * 0.35, a + t * 0.3 + n * 0.35])   # 맞벽 = 35 cm 안에 다른 집(모서리 30 cm 빼고)
         party = ctx.other_near(hid, strip, 0.0)
         outs = [m_ + n * 0.7 for m_ in mids]
         gw = [ctx.f_walk(float(p[0]), float(p[1])) for p in outs]
@@ -105,6 +105,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         gout = max([v for v in gw if v is not None] + [float(ctx.gz(p[0], p[1])) for p in outs])
         lz = ctx.lane_z(Polygon([a, b, b + n * 0.3, a + n * 0.3]))
         if lz: W.clamp = (min(lz) - 0.5, max(lz) + 2.0); lane = True
+        if lane: party = False                                              # 골목에 면한 벽은 맞벽이어도 비우지 않음(골목에서 보임)
         walls.append(dict(a=a, b=b, t=t, n=n, L=L, W=W, top=top, party=party, lane=lane, gout=gout))
     # 현관 벽
     dw, dwc, dz = None, None, None
@@ -167,6 +168,62 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                 W.window(M, wc, zs, ww, hh, rng, shutter=free and old and big and rng.random() < 0.45, hood=free and old and rng.random() < 0.3,
                          grille=free and k == 0 and not big and rng.random() < 0.6)
                 stats["win"] += 1
+    # 옆벽 살림 흔적(골목에서 보이는 벽): 환기 후드·가스관+계량기·전선관·給湯器·골목 화분 줄
+    for w in walls:
+        if w["party"] or w["L"] < 1.6: continue
+        W, L, top = w["W"], w["L"], w["top"]
+        busy = [(dwc - 1.3, dwc + 1.3)] if (w is dw and dwc is not None) else []
+        if w.get("balc"): busy.append((w["balc"][0] - w["balc"][1] / 2 - 0.3, w["balc"][0] + w["balc"][1] / 2 + 0.3))
+        def free_u(u, half):
+            return 0.25 + half < u < L - 0.25 - half and all(not (a_ - half < u < b_ + half) for a_, b_ in busy)
+        g0 = w["gout"]
+        if rng.random() < 0.65 and top > zf + 2.6:                         # 환기 후드(換気フード): 부엌·욕실, 2.1~2.4 m
+            u = L * rng.uniform(0.2, 0.8); zh = zf + rng.uniform(2.1, 2.4)
+            if free_u(u, 0.2):
+                W.panel(M, "H_frame", u - 0.13, u + 0.13, zh, zh + 0.22, 0.0, 0.14)
+                W.panel(M, "H_fan", u - 0.1, u + 0.1, zh - 0.02, zh, 0.02, 0.12)
+                busy.append((u - 0.2, u + 0.2)); stats["vent"] = stats.get("vent", 0) + 1
+        if rng.random() < 0.5 and top > zf + 1.6:                          # 가스관 + 계량기(땅에서 올라옴)
+            u = L * rng.uniform(0.1, 0.9)
+            if free_u(u, 0.25):
+                zm = max(g0, zf) + 1.1
+                W.panel(M, "H_gutter", u - 0.015, u + 0.015, g0 - 0.05, zm, 0.02, 0.05)
+                W.panel(M, "H_meter", u - 0.12, u + 0.12, zm, zm + 0.28, 0.0, 0.1)
+                W.panel(M, "H_frame", u - 0.12, u + 0.12, zm + 0.28, zm + 0.31, 0.0, 0.12)
+                W.panel(M, "H_gutter", u + 0.05, u + 0.075, zm + 0.31, zm + 0.8, 0.02, 0.045)
+                busy.append((u - 0.25, u + 0.25)); stats["gas"] = stats.get("gas", 0) + 1
+        if rng.random() < 0.45:                                            # 전선관(처마 → 2 m): 벽 끝 가까이
+            u = rng.choice([0.35, L - 0.35])
+            if free_u(u, 0.05):
+                W.panel(M, "H_gutter", u - 0.015, u + 0.015, zf + 2.0, top - 0.2, 0.0, 0.03)
+        if not w["lane"] and rng.random() < 0.5 and zf - 1.0 < g0 < zf + 0.3:      # 給湯器(골목 아닌 쪽)
+            u = L * rng.uniform(0.25, 0.75)
+            if free_u(u, 0.35):
+                W.panel(M, "H_ac", u - 0.24, u + 0.24, g0 + 0.7, g0 + 1.35, 0.02, 0.25)
+                W.panel(M, "H_grille", u - 0.08, u + 0.08, g0 + 1.15, g0 + 1.25, 0.25, 0.27)
+                W.panel(M, "H_copper", u - 0.12, u - 0.09, g0, g0 + 0.7, 0.04, 0.07)
+                W.panel(M, "H_copper", u + 0.09, u + 0.12, g0, g0 + 0.7, 0.04, 0.07)
+                busy.append((u - 0.35, u + 0.35)); stats["heater"] = stats.get("heater", 0) + 1
+        if w["lane"] and rng.random() < 0.4:                               # 골목 화분 줄(路地園芸): 벽 밑, 25 cm 안
+            u0 = L * rng.uniform(0.15, 0.5)
+            pg = W.at(u0, 0, 0.3)[:2]; gz_ = ctx.f_walk(float(pg[0]), float(pg[1]))
+            if gz_ is not None and abs(gz_ - g0) < 0.4:
+                u = u0
+                for k in range(rng.randint(3, 6)):
+                    r = rng.uniform(0.08, 0.12)
+                    if not free_u(u, r): break
+                    pgk = W.at(u, 0, r + 0.03)[:2]; zk = ctx.f_walk(float(pgk[0]), float(pgk[1]))
+                    if zk is None or abs(zk - gz_) > 0.12: break
+                    hh = rng.uniform(0.14, 0.26); o = r + 0.03
+                    sq = rng.random() < 0.3; nn = 4 if sq else 8
+                    for j in range(nn):
+                        a0 = 2 * math.pi * j / nn + (math.pi / 4 if sq else 0); a1 = a0 + 2 * math.pi / nn
+                        pp = lambda a, rr, zz: W.at(u + math.cos(a) * rr, zz, o + math.sin(a) * rr)
+                        cm = (math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2))
+                        MH.quad_out(M, "H_meter" if sq else "H_pot", pp(a0, r * 0.8, zk), pp(a1, r * 0.8, zk), pp(a1, r, zk + hh), pp(a0, r, zk + hh),
+                                    np.array([cm[0] * W.t[0] + cm[1] * W.n[0], cm[0] * W.t[1] + cm[1] * W.n[1], 0.0]))
+                        MH.tri_out(M, "H_plant", pp(a0, r * 1.25, zk + hh + 0.02), pp(a1, r * 1.25, zk + hh + 0.02), W.at(u, zk + hh + rng.uniform(0.1, 0.3), o), np.array([0, 0, 1.0]))
+                    u += 2 * r + rng.uniform(0.03, 0.12); stats["lanepot"] = stats.get("lanepot", 0) + 1
     # 현관
     if dw is not None:
         W = dw["W"]
