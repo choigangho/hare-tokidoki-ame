@@ -11,7 +11,7 @@
  P8 비탈에 걸친 집(윤곽 밑 땅이 한 층 3 m 넘게 기움)은 비탈 방향으로 층마다 곧게 잘라 토막(id.1, id.2 … 아래부터)마다 바닥 높이를 따로.
 python3 pads.py data/base.json data/lanes.json OUT.json [x0,x1,y0,y1|-] [data/houses.json]
 """
-import sys, json, math
+import sys, os, json, math
 import numpy as np
 from scipy import ndimage
 from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, Point, box, MultiPoint, GeometryCollection
@@ -36,8 +36,9 @@ def lines(g):
 
 class Land:
     def __init__(s, bp):
-        s.J = json.load(open(bp)); s.H = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); s.d = s.J["dem"]
-        s.Hs = ndimage.gaussian_filter(s.H, 2.5)
+        s.J = json.load(open(bp)); s.d = s.J["dem"]; p1 = bp.replace(".json", "_dem1.npz"); s.real = os.path.exists(p1)   # 1 m 실측 땅이 있으면 그것을 읽음(추정 대신)
+        s.H = np.load(p1 if s.real else bp.replace(".json", "_dem.npz"))["H"].astype(float)
+        s.Hs = ndimage.gaussian_filter(s.H, 1.0 if s.real else 2.5)
     def z(s, x, y, smooth=False):
         A = s.Hs if smooth else s.H
         return ndimage.map_coordinates(A, [np.atleast_1d(np.asarray(y, float) - s.d["y0"]), np.atleast_1d(np.asarray(x, float) - s.d["x0"])], order=1, mode="nearest")
@@ -72,6 +73,10 @@ def _split1(L, hid, g, ft):
     m = np.array([g.contains(Point(a, b)) for a, b in zip(X.ravel(), Y.ravel())])
     if m.sum() < 12: return [(hid, g, ft)]
     x, y = X.ravel()[m], Y.ravel()[m]; z = L.z(x, y, True); rng = float(np.percentile(z, 97) - np.percentile(z, 3))
+    if L.real:                                               # 실측: 가장자리 1 m(옆 옹벽 턱)는 빼고 잼
+        gi = g.buffer(-1.0); mi = np.array([gi.contains(Point(a_, b_)) for a_, b_ in zip(x, y)]) if not gi.is_empty else np.zeros(len(x), bool)
+        if mi.sum() < 8: return [(hid, g, ft)]
+        rng = float(np.percentile(z[mi], 90) - np.percentile(z[mi], 10))
     n = int(rng // STOREY) + 1
     n = min(n, max(1, int(g.area // PART_MIN)))
     if n < 2: return [(hid, g, ft)]
@@ -97,7 +102,11 @@ def build(bp, lp, bx=None, hp=None):
     bx = bx or (-20, W + 20, -20, D + 20); BX = box(bx[0], bx[2], bx[1], bx[3])
     lane = unary_union([Polygon(p["ext"], p["holes"]).buffer(0) for k in ("lane", "road") for p in LJ[k]]).intersection(BX.buffer(15))
     cl = [LineString(P["pts"]) for P in J["paths"]]; cl = [c for c in cl if c.length > 1 and c.intersects(BX.buffer(15))]; ctree = STRtree(cl)
+    lane_in = lane.buffer(-0.45)
     def lane_z(pt):                                         # P1
+        if L.real:                                           # 실측: 골목 면 안쪽(가장자리 0.45 m 뺌) 가장 가까운 점의 땅을 그대로 읽음
+            q = nearest_points(pt, lane_in)[1] if not lane_in.is_empty else pt
+            return float(L.z(q.x, q.y)[0])
         i = ctree.nearest(pt); c = cl[i]
         if c.distance(pt) < 5.0:
             q = c.interpolate(c.project(pt)); return float(L.z(q.x, q.y, True)[0])
@@ -140,21 +149,26 @@ def build(bp, lp, bx=None, hp=None):
         mnx, mny, mxx, mxy = g.bounds; xs = np.arange(mnx, mxx + .5, 1.0); ys = np.arange(mny, mxy + .5, 1.0); X, Y = np.meshgrid(xs, ys)
         inside = np.array([g.contains(Point(a, b)) for a, b in zip(X.ravel(), Y.ravel())])
         zz = L.z(X.ravel()[inside], Y.ravel()[inside]) if inside.sum() >= 3 else L.z([g.centroid.x], [g.centroid.y])
-        H.append(dict(id=hid, ft=ft, g=g, body=body, reach=reach, pad=g, z=float(np.median(zz)), z_nat=float(np.median(zz)), zr=[float(zz.min()), float(zz.max())], sheds=[s[0] for s in shed_of.get(i, [])]))
+        if L.real:                                           # 실측: 집 바닥 = 윤곽 안쪽(가장자리 1 m 뺌) 땅의 가운데값 그대로. 문에 맞춰 고르지 않음
+            gi = g.buffer(-1.0); ins2 = np.array([gi.contains(Point(a_, b_)) for a_, b_ in zip(X.ravel(), Y.ravel())]) if not gi.is_empty else inside
+            z2 = L.z(X.ravel()[ins2], Y.ravel()[ins2]) if ins2.sum() >= 3 else zz; md = float(np.median(z2)); zz = np.array([md - 0.05, md, md + 0.05]); zsp = float(np.percentile(z2, 90) - np.percentile(z2, 10))
+        H.append(dict(id=hid, ft=ft, g=g, body=body, reach=reach, pad=g, z=float(np.median(zz)), z_nat=float(np.median(zz)), zr=[float(zz.min()), float(zz.max())], sheds=[s[0] for s in shed_of.get(i, [])], spread=round(zsp, 2) if L.real else None))
     # P4 문 먼저: 집 둘레에서 골목 면이 REACH 안인 자리마다 (거리 + 2 × 못 맞추는 높이차) 가 가장 작은 곳
     # P3 단 높이 = 그 골목 높이 + 문턱(SILL)에 가장 가까운, 집 밑 땅 범위 [zr] 안의 값. 골목에 안 닿으면 땅 가운데값.
     lb = lane.boundary
     for h in H:
         dist = h["g"].distance(lane); h["lane_d"] = float(dist); h["door"] = None
         if dist > REACH: continue
-        e = h["g"].exterior; best = None; lo, hi = h["zr"][0] - 0.2, h["zr"][1] + 0.2
+        e = h["g"].exterior; best = None; lo, hi = (h["zr"][0], h["zr"][1]) if L.real else (h["zr"][0] - 0.2, h["zr"][1] + 0.2)
         for t in np.linspace(0, e.length, max(12, int(e.length / 1.0)), endpoint=False):
             p = e.interpolate(t); dd = p.distance(lane)
             if dd > REACH: continue
             q = nearest_points(p, lane)[1]; zl = lane_z(q); zp = min(max(zl + SILL, lo), hi); c = dd + 2.0 * abs(zp - SILL - zl)
             if best is None or c < best[0]: best = (c, p, q, zl, zp)
         if best:
-            _, p, q, zl, zp = best; h["z"] = zp; h["door"] = dict(at=[round(p.x, 2), round(p.y, 2)], lane_at=[round(q.x, 2), round(q.y, 2)], lane_z=round(zl, 2), reach=round(p.distance(q), 2))
+            _, p, q, zl, zp = best
+            if L.real and abs(zp - zl) > STOREY: h["far_dz"] = round(zp - zl, 2); continue      # 실측으로 한 층 넘게 차이 = 그 골목은 이 집 입구가 아님(옹벽 위·아래 길). 사잇길 찾기로 넘김
+            h["z"] = zp; h["door"] = dict(at=[round(p.x, 2), round(p.y, 2)], lane_at=[round(q.x, 2), round(q.y, 2)], lane_z=round(zl, 2), reach=round(p.distance(q), 2))
     # P2-2 띠 확정: 닿을 수 있는 둘레(reach) 중 땅이 (단 − APRON_DZ) 보다 높은 곳만. 낮은 쪽은 집 벽이 땅까지 내려감(아랫층·높은 기초)
     taken = []
     for h in H:
@@ -231,9 +245,9 @@ def build(bp, lp, bx=None, hp=None):
                     if ls.length >= 0.3: walls.append(dict(line=[[round(x, 2), round(y, 2)] for x, y in ls.coords], kind=k2, owner=hi["id"], pad=hi["id"], other=lo["id"], top=[hi["z"]] * len(ls.coords), bot=[lo["z"]] * len(ls.coords)))
         free = rest.difference(unary_union(nb)) if nb else rest
         run_wall(free, h["z"], lambda p: float(L.z(p.x, p.y)[0]), "맨땅", h["id"], h["g"].exterior)
-    out = dict(box=list(bx), params=dict(APRON_DZ=APRON_DZ, MARGIN=MARGIN, GAPFILL=GAPFILL, SILL=SILL, SNAP=SNAP, REACH=REACH, WALL_MIN=WALL_MIN, ROW_DZ=ROW_DZ, SHED=SHED, RISER=RISER),
+    out = dict(box=list(bx), ground="1 m 실측(국토지리원 dem1a)" if L.real else "5 m 자료 추정", params=dict(APRON_DZ=APRON_DZ, MARGIN=MARGIN, GAPFILL=GAPFILL, SILL=SILL, SNAP=SNAP, REACH=REACH, WALL_MIN=WALL_MIN, ROW_DZ=ROW_DZ, SHED=SHED, RISER=RISER),
                houses=[dict(id=h["id"], ft=h["ft"], poly=[[round(x, 2), round(y, 2)] for x, y in h["g"].exterior.coords], pad=[[round(x, 2), round(y, 2)] for x, y in h["pad"].exterior.coords],
-                            z=h["z"], z_nat=round(h["z_nat"], 2), zr=[round(v, 2) for v in h["zr"]], lane_d=round(h["lane_d"], 2), door=h["door"], row=h.get("row"), sheds=h["sheds"]) for h in H],
+                            z=h["z"], z_nat=round(h["z_nat"], 2), zr=[round(v, 2) for v in h["zr"]], lane_d=round(h["lane_d"], 2), spread=h.get("spread"), far_dz=h.get("far_dz"), door=h["door"], row=h.get("row"), sheds=h["sheds"]) for h in H],
                walls=walls)
     return out, L, lane, lane_z
 
