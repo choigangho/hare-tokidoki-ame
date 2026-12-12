@@ -53,20 +53,21 @@ def necks(g):
             j = max(range(len(out)), key=lambda i: out[i].buffer(0.1).intersection(q.buffer(0.1)).area); u = polys(unary_union([out[j].buffer(0.01), q.buffer(0.01)]).buffer(-0.01)); out[j] = max(u, key=lambda p: p.area)
     return out
 
-def split_steps(L, hid, g, ft, depth=0):
+def split_steps(L, hid, g, ft, depth=0, axes=None):
+    if axes is None: axes = g                                   # 금 방향은 처음 건물 전체 윤곽의 축으로(목 가르기 뒤 토막 축 말고)
     if depth == 0:
         nk = necks(g)
         if len(nk) > 1:
-            res = [q for i, p in enumerate(nk) for q in split_steps(L, hid, p, ft, 1)]
+            res = [q for i, p in enumerate(nk) for q in split_steps(L, hid, p, ft, 1, axes)]
             res.sort(key=lambda r: float(L.z(r[1].representative_point().x, r[1].representative_point().y, True)[0]))
             return [(f"{hid.split('.')[0]}.{i + 1}", p, f) for i, (_, p, f) in enumerate(res)]
-    out = _split1(L, hid, g, ft)
+    out = _split1(L, hid, g, ft, axes)
     if len(out) < 2 or depth >= 2: return out
-    res = [q for (i, p, f) in out for q in split_steps(L, i, p, f, depth + 1)]              # 꺾인 큰 건물은 토막을 한 번 더 봄
+    res = [q for (i, p, f) in out for q in split_steps(L, i, p, f, depth + 1, axes)]              # 꺾인 큰 건물은 토막을 한 번 더 봄
     base = hid.split(".")[0]; res.sort(key=lambda r: float(L.z(r[1].representative_point().x, r[1].representative_point().y, True)[0]))
     return [(f"{base}.{i + 1}", p, f) for i, (_, p, f) in enumerate(res)]
 
-def _split1(L, hid, g, ft):
+def _split1(L, hid, g, ft, axes=None):
     """P8 비탈에 걸친 집: 윤곽 밑 땅(고른 땅)에 평면을 맞춰, 비탈 방향으로 STOREY 마다 곧은 금으로 자름 → 토막마다 제 바닥 높이."""
     mnx, mny, mxx, mxy = g.bounds; X, Y = np.meshgrid(np.arange(mnx, mxx + .5, 1.0), np.arange(mny, mxy + .5, 1.0))
     m = np.array([g.contains(Point(a, b)) for a, b in zip(X.ravel(), Y.ravel())])
@@ -80,7 +81,7 @@ def _split1(L, hid, g, ft):
     ux, uy = a / s, b / s
     # 자르는 금은 집 벽과 평행·직각(사용자 12-12 "대각선으로 쪼갠 건 무슨 규칙?"): 비탈 방향을 집 주축 중 가까운 쪽으로 물림.
     # 비탈이 두 축의 가운데쯤(AXIS_TOL° 넘게 벗어남)이면 나누지 않고 한 높이 + 집 밑동으로 둠.
-    R4 = np.asarray(g.minimum_rotated_rectangle.exterior.coords)[:4]; ax_ = [R4[1] - R4[0], R4[2] - R4[1]]
+    R4 = np.asarray((axes or g).minimum_rotated_rectangle.exterior.coords)[:4]; ax_ = [R4[1] - R4[0], R4[2] - R4[1]]
     ax_ = [v / max(np.linalg.norm(v), 1e-9) for v in ax_]; dots = [v[0] * ux + v[1] * uy for v in ax_]; k_ = int(np.argmax(np.abs(dots)))
     if abs(dots[k_]) < math.cos(math.radians(AXIS_TOL)): return [(hid, g, ft)]
     ux, uy = float(ax_[k_][0] * np.sign(dots[k_])), float(ax_[k_][1] * np.sign(dots[k_]))
