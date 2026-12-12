@@ -12,7 +12,9 @@ OUT = A.out or os.path.join(A.src, "r3d"); os.makedirs(OUT, exist_ok=True)
 Z = np.load(os.path.join(A.src, "view3d.npz")); V = json.load(open(os.path.join(A.src, "view3d.json")))
 H, K = Z["H"], Z["K"]; x0, y0, S = float(Z["x0"]), float(Z["y0"]), float(Z["S"])
 ny, nx = H.shape
-data = dict(nx=nx, ny=ny, x0=x0, y0=y0, S=S, H=H.round(3).ravel().tolist(), K=K.ravel().tolist(), col=COL, solids=V["solids"])
+MESH = os.path.join(A.src, "mesh.json")
+mesh = json.load(open(MESH)) if os.path.exists(MESH) else None
+data = dict(mesh=mesh, nx=nx, ny=ny, x0=x0, y0=y0, S=S, H=H.round(3).ravel().tolist(), K=K.ravel().tolist(), col=COL, solids=V["solids"])
 cx, cy = x0 + nx * S / 2, y0 + ny * S / 2; zc = float(np.median(H))
 views = A.views or (f"전경_아래에서:{cx},{y0 - 25},{zc + 32},{cx},{cy + 5},{zc};"
                     f"전경_동쪽:{x0 + nx * S + 25},{cy - 15},{zc + 28},{cx},{cy},{zc};"
@@ -30,6 +32,19 @@ const r = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}
 const sc = new THREE.Scene(); sc.background = new THREE.Color('#cfd8e0'); sc.fog = new THREE.Fog('#cfd8e0', 120, 320);
 sc.add(new THREE.HemisphereLight(0xffffff, 0x556655, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-60, 120, 80); sc.add(sun);
 const P = (x, y, z) => [x, z, -y];
+if (D.mesh) {                     // 선으로 자른 땅(vector.py)
+  const pos = [], col = []; const C = D.col.map(c => new THREE.Color(c)); const t = D.mesh.tri;
+  for (let i = 0; i < D.mesh.tc.length; i++) { const cc = C[D.mesh.tc[i]];
+    for (let c = 0; c < 3; c++) { const o = (i * 3 + c) * 3; pos.push(...P(t[o], t[o + 1], t[o + 2])); col.push(cc.r, cc.g, cc.b); } }
+  const w = D.mesh.walls, WC = new THREE.Color('#cbc6ba');
+  for (let i = 0; i < w.length; i += 12) { const q = [0, 1, 2, 0, 2, 3];
+    for (const k of q) { pos.push(...P(w[i + k * 3], w[i + k * 3 + 1], w[i + k * 3 + 2])); col.push(WC.r, WC.g, WC.b); } }
+  const sm = D.mesh.seams || [], SC = C[1];
+  for (let i = 0; i < sm.length; i += 12) { for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...P(sm[i + k * 3], sm[i + k * 3 + 1], sm[i + k * 3 + 2])); col.push(SC.r, SC.g, SC.b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  sc.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, flatShading: true})));
+  const lp = []; for (const r of D.mesh.runs) for (let i = 0; i + 1 < r.length; i++) { }
+} else {
 // 땅: 칸(네모)마다 두 삼각형, 색은 칸 종류로 평평하게. 가파른 면(옹벽·단 사이)은 옹벽/法面 색
 const g = new THREE.BufferGeometry(); const pos = [], col = [];
 const C = D.col.map(c => new THREE.Color(c)); const WALL = new THREE.Color('#cbc6ba'), CUT = C[1];
@@ -48,6 +63,7 @@ for (let j = 0; j < D.ny - 1; j++) for (let i = 0; i < D.nx - 1; i++) {
 }
 g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
 sc.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, flatShading: true})));
+}
 // 등고선 대신 1 m 마다 옅은 선: 생략(색 띠로 충분)
 for (const s of D.solids) {
   const sh = new THREE.Shape(s.poly.map(p => new THREE.Vector2(p[0], p[1])));

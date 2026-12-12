@@ -18,7 +18,7 @@ _f = os.path.join(HERE, "../../game10/ui/fonts/PretendardJP-Regular.otf")
 if os.path.exists(_f): _fm.fontManager.addfont(_f); plt.rcParams["font.family"] = _fm.FontProperties(fname=_f).get_name()
 import argparse
 ap_ = argparse.ArgumentParser(); ap_.add_argument("out", nargs="?", default="/tmp/land1c")
-ap_.add_argument("--box", default="150,200,105,180"); ap_.add_argument("--all", action="store_true"); ap_.add_argument("--prev", default="")
+ap_.add_argument("--box", default="150,200,105,180"); ap_.add_argument("--all", action="store_true"); ap_.add_argument("--prev", default=""); ap_.add_argument("--vector", action="store_true")
 ARGS = ap_.parse_args()
 OUT = ARGS.out; os.makedirs(OUT, exist_ok=True)
 D = json.load(open(os.path.join(HERE, "../../docs/design/v10/world_v10.json")))
@@ -263,6 +263,29 @@ np.savez_compressed(f"{OUT}/view3d.npz", H=L.H[np.ix_(_iy, _ix)].astype(np.float
                     K=kc[np.ix_(_iy, _ix)], x0=L.xs[_ix][0], y0=L.ys[_iy][0], S=EW.S)
 json.dump(dict(solids=solids, doors=[dict(d, p=list(map(float, d["p"])), face=list(map(float, d["face"]))) for d in doors]),
           open(f"{OUT}/view3d.json", "w"), ensure_ascii=False, default=float)
+if ARGS.vector:                                                  # 가장자리 = 정확한 선(vector.py)
+    import vector, time as _t
+    _t0 = _t.time(); VM = vector.build(L, BOX)
+    def _kc(op):
+        if op is None: return None
+        if op.kind == "doorpad": return 7 if op.note == "勝手口" else 6
+        c_ = {"landing": 5, "house": 8, "building": 9, "approach": 11}.get(op.kind)
+        if c_ is None: c_ = 4 if op.kind in ("stair", "sando") else (10 if op.kind in ("school", "shrine", "rail", "plaza") else 3)
+        return c_
+    tc = []
+    for t_, op in enumerate(VM["ops"]):
+        c_ = _kc(op)
+        if c_ is None:
+            cx_, cy_ = VM["tri"][t_, :, :2].mean(0); lb = VM["label_at"](cx_, cy_)
+            c_ = 1 if lb in (EW.CUT, EW.FILL, EW.BERM) else 0
+        tc.append(c_)
+    json.dump(dict(tri=VM["tri"].round(3).reshape(-1).tolist(), tc=tc, walls=np.asarray(VM["wall_quads"]).round(3).reshape(-1).tolist(), seams=np.asarray(VM["seam_quads"]).round(3).reshape(-1).tolist(),
+                   runs=VM["wall_runs"]), open(f"{OUT}/mesh.json", "w"))
+    lens = sorted((sum(np.hypot(*np.diff(np.asarray(r)[:, :2], axis=0).T)) for r in VM["wall_runs"]), reverse=True)
+    res["선으로: 삼각형·옹벽 줄"] = dict(삼각형=len(tc), 옹벽_줄_개수=len(lens), 옹벽_m=round(float(sum(lens)), 1),
+                                    옹벽_3m_미만_줄=int(sum(1 for x in lens if x < 3)), 걸린_초=round(_t.time() - _t0, 1))
+    json.dump(res, open(f"{OUT}/check.json", "w"), ensure_ascii=False, indent=1, default=str)
+    print(res["선으로: 삼각형·옹벽 줄"])
 # ---- 그림: 지금 게임 땅 / 새 땅(이름표) / 새 땅 비탈
 x0, x1, y0, y1 = BOX
 ext = [L.xs[0], L.xs[-1], L.ys[0], L.ys[-1]]
