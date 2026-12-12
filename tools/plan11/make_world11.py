@@ -159,11 +159,25 @@ def main():
     lane = lane.difference(DCUT); side = side.difference(DCUT)
     # ── 계단: 계단 토막마다 단 띠(디딤 폭)로 골목 면을 잘라 단마다 평평 + 챌판 ──
     MP = Mesh(); MB = Mesh(); stair_cut = []; stair_holes = []
-    for e in LN["edges"]:
+    # 골목 면 나눔: 골목 다각형의 칸마다 가장 가까운 골목 뼈(edge) 하나에만 속함(보로노이). 전엔 계단 토막이 둘레 버퍼 안의
+    #   다른 골목 면(갈림목·나란한 골목)까지 제 높이로 단을 깔아 → 단 위 1 m 에 또 단(막힘)·솟은 단이 생겼음.
+    import shapely as _shp
+    vp, vid, vseen = [], [], set()
+    for k, e in enumerate(LN["edges"]):
+        lse = LineString(np.asarray(e["pts"])[:, :2])
+        for t in np.arange(0, lse.length + 1e-6, 0.4):
+            q = lse.interpolate(t); key_ = (round(q.x, 3), round(q.y, 3))
+            if key_ in vseen: continue                                    # 갈림목에서 겹치는 점은 한 번만(보로노이는 같은 점 둘을 못 받음)
+            vseen.add(key_); vp.append(key_); vid.append(k)
+    vor = _shp.voronoi_polygons(_shp.MultiPoint(vp), extend_to=box(-200, -200, 600, 600), ordered=True)
+    vcells = {}
+    for cpoly, k in zip(vor.geoms, vid): vcells.setdefault(k, []).append(cpoly)
+    region = {k: unary_union(v).buffer(0.005) for k, v in vcells.items()}
+    for ei, e in enumerate(LN["edges"]):
         A = np.asarray(e["pts"]); ls = LineString(A[:, :2]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]
         for sg in e["segs"]:
             if sg["kind"] != "계단": continue
-            t0, t1 = sg["t"]; n = sg["steps"]; z0, z1 = sg["z"]; local = lane.intersection(ls.buffer(max(sg["w"], 1.0) / 2 + 0.6, cap_style=2))
+            t0, t1 = sg["t"]; n = sg["steps"]; z0, z1 = sg["z"]; local = lane.intersection(ls.buffer(max(sg["w"], 1.0) / 2 + 2.0, cap_style=2)).intersection(region.get(ei, Polygon()))
             # 단 끝 자리 = 땅 모양(가운데선 높이)이 단 높이마다 닿는 곳(가파른 데는 디딤이 짧고 완만한 데는 길게) → 단이 땅에 안 묻히고 안 뜸
             m_ = (s >= t0 - 1e-6) & (s <= t1 + 1e-6); ss, zz = s[m_], A[m_, 2]
             dz = (z1 - z0) / n
