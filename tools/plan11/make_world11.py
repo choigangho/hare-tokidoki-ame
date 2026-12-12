@@ -138,6 +138,11 @@ def main():
     def f_side(c): c = np.asarray(c); return zdem(Hs, c[:, 0], c[:, 1])
     lane = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") != "side"]); side = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") == "side"])
     road = unary_union([P_(p) for p in LJ["road"]]); rail = unary_union([P_(p) for p in LJ["rail"]]); cross = unary_union([P_(p) for p in LJ.get("crossings", [])])
+    # ── 문 가는 길(pads P9): 바깥 계단·층계참·위층 현관 판. 계단 자리는 골목·단 면에서 빼고 따로 단마다 덩어리로 ──
+    DSTAIR = [Polygon(h["door"]["stair"]["poly"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("stair")]
+    DCUT = unary_union(DSTAIR).buffer(0.01) if DSTAIR else Polygon()
+    DOPEN = unary_union(DSTAIR + [Polygon(h["door"]["bridge"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("bridge")]).buffer(0.15) if R["houses"] else Polygon()
+    lane = lane.difference(DCUT); side = side.difference(DCUT)
     # ── 계단: 계단 토막마다 단 띠(디딤 폭)로 골목 면을 잘라 단마다 평평 + 챌판 ──
     MP = Mesh(); MB = Mesh(); stair_cut = []
     for e in LN["edges"]:
@@ -221,10 +226,32 @@ def main():
     walk = unary_union([lane, side, road, rail, cross])
     pads_u = []
     for h in R["houses"]:
-        pad = Polygon(h["pad"]).buffer(0).difference(walk).difference(HOLE); body = Polygon(h["poly"]).buffer(0)
+        pad = Polygon(h["pad"]).buffer(0).difference(walk).difference(HOLE).difference(DCUT); body = Polygon(h["poly"]).buffer(0)
         for p in polys(pad.difference(body.buffer(-0.05))):
             add_top(MP, "T_terrace", p, lambda c, z=h["z"]: np.full(len(c), z), cell=3.0); add_skirt(MP, "T_terrace", p, lambda c, z=h["z"]: np.full(len(c), z), depth=0.5, step=2.0)
         pads_u.append(Polygon(h["pad"]).buffer(0))
+    dst_lo = []                                                      # (계단 다각형, 아래 끝 높이): 땅 누르기용
+    for h in R["houses"]:
+        d = h["door"]
+        if not d: continue
+        if d.get("stair"):
+            s = d["stair"]; s0 = np.asarray(s["s0"]); up = np.asarray(s["up"]); sd = np.asarray(s["side"]); n = s["nst"]; za, zb = s["z0"], s["z1"]; dz = (zb - za) / n
+            for k in range(n):                                       # 아래 끝(골목)에서 문 쪽으로: 단마다 윗면 + 땅까지 덩어리
+                a = s0 + up * k * s["tread"]; b = a + up * s["tread"]; zt = za + dz * (k + 1) if dz > 0 else za + dz * k
+                if dz < 0: a, b = s0 + up * k * s["tread"], s0 + up * (k + 1) * s["tread"]
+                q = [a - sd * s["w"] / 2, b - sd * s["w"] / 2, b + sd * s["w"] / 2, a + sd * s["w"] / 2]; g_ = Polygon(q)
+                if not g_.exterior.is_ccw: q = q[::-1]
+                MP.quad("R_conc_stair", *[(p[0], p[1], zt) for p in q])
+                zlow = min(za, zb) - 0.4
+                for p1, p2 in zip(q, q[1:] + q[:1]): MP.quad("R_conc_stair", (p1[0], p1[1], zlow), (p2[0], p2[1], zlow), (p2[0], p2[1], zt), (p1[0], p1[1], zt))
+            ld = Polygon(s["landing"]).buffer(0)
+            for p in polys(ld.difference(Polygon(h["poly"]).buffer(0))):
+                add_top(MP, "R_conc_stair", p, lambda c, z=h["z"]: np.full(len(c), z + 0.01), cell=50); add_skirt(MP, "R_conc_stair", p, lambda c, z=h["z"]: np.full(len(c), z + 0.01), depth=0.6, step=5)
+            dst_lo.append((Polygon(s["poly"]).buffer(0), min(za, zb)))
+        if d.get("bridge"):                                          # 위층 현관: 골목 높이 판(두께 0.2) — 밑은 비움(집과 옹벽 사이 틈)
+            br = Polygon(d["bridge"]).buffer(0).difference(Polygon(h["poly"]).buffer(-0.02))
+            for p in polys(br):
+                add_top(MP, "R_conc_plain", p, lambda c, z=d["z"]: np.full(len(c), z), cell=50); add_skirt(MP, "R_conc_plain", p, lambda c, z=d["z"]: np.full(len(c), z), depth=0.2, step=5)
     # ── 땅 격자(1 m) ──
     x0, y0 = -40.0, -40.0; nx, ny = 421, 381
     gx, gy = np.meshgrid(x0 + np.arange(nx), y0 + np.arange(ny)); G = zdem(H, gx.ravel(), gy.ravel()).reshape(ny, nx)
@@ -242,6 +269,8 @@ def main():
     for h in R["houses"]:
         m = rmask([Polygon(h["pad"]).buffer(0)], 0.3).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], h["z"] - 0.08)
     # 물길 구덩이·열린 물길·계단 자리: 땅을 바닥 밑으로, 둘레는 콘크리트 벽(땅 높이 → 바닥)
+    for sp_, zb in dst_lo:
+        m = rmask([sp_], 0.3).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.1)
     for hp, zb in holes:
         m = rmask([hp], 0.7).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.15)
     for hp, zb in holes:
@@ -264,7 +293,14 @@ def main():
         mat = "W_rc" if r["family"] == "맞벽" or r["kind"] == "집 사이" else ("W_kenchi" if r["hmax"] > 2.0 else "W_ishizumi")
         tiers = r["tiers"] or [dict(line=r["line"], top=r["top"], bot=r["bot"])]
         for t in tiers:
-            wall_strip(MW, mat, t["line"], t["top"], t["bot"], cap_mat="W_kiso" if mat == "W_kenchi" else None)
+            Lt = np.asarray(t["line"], float); keep = np.array([not DOPEN.contains(Point(p)) for p in Lt]) if not DOPEN.is_empty else np.ones(len(Lt), bool)
+            i = 0                                                    # 문 계단·건너는 판 자리는 벽을 끊음
+            while i < len(Lt):
+                if not keep[i]: i += 1; continue
+                j = i
+                while j + 1 < len(Lt) and keep[j + 1]: j += 1
+                if j > i: wall_strip(MW, mat, Lt[i:j + 1], np.asarray(t["top"])[i:j + 1], np.asarray(t["bot"])[i:j + 1], cap_mat="W_kiso" if mat == "W_kenchi" else None)
+                i = j + 1
     # ── 집 ──
     MH = Mesh(); WALLS = ["H_wall_mortar_a", "H_wall_mortar_b", "H_wall_siding_a", "H_wall_siding_b", "H_wall_wood_a", "H_wall_tin"]
     ROOFS = ["H_roof_kawara_a", "H_roof_kawara_b", "H_roof_metal_brown", "H_roof_slate_a", "H_roof_tin"]
@@ -274,7 +310,9 @@ def main():
         hsh = int(hashlib.md5(h["id"].split(".")[0].encode()).hexdigest()[:8], 16)
         rc = str(h.get("ft")) == "3102"; floors = 3 if rc else (2 if g.area > 35 else 1) + (hsh % 5 == 0 and g.area > 60)
         lo = float(np.min(zdem(H, *np.asarray(g.exterior.coords).T))) - 0.3
-        z = h["z"]; eave = z + BASE + floors * FLOOR
+        z = h["z"]; d = h["door"]
+        if d and d.get("kind") == "위층 현관": floors = max(floors, int(math.ceil((d["z"] + 2.4 - (z + BASE)) / FLOOR)))   # 골목 높이 문이 들어갈 만큼 층
+        eave = z + BASE + floors * FLOOR
         prism(MH, "H_found", g, min(lo, z), z + BASE)
         prism(MH, "B_rc" if rc else WALLS[hsh % len(WALLS)], g, z + BASE, eave)
         roof(MH, "B_roof" if rc else ROOFS[(hsh // 7) % len(ROOFS)], g, eave, flat=rc or (g.area / max(g.minimum_rotated_rectangle.area, 1e-6) < 0.72))
@@ -282,7 +320,8 @@ def main():
             a = np.asarray(h["door"]["at"]); b = np.asarray(h["door"]["lane_at"]); v = b - a
             if np.linalg.norm(v) > 0.05:
                 v /= np.linalg.norm(v); t = np.array([-v[1], v[0]]) * 0.45; p0 = a + v * 0.03
-                MH.quad("H_door", (*(p0 - t), z + 0.02), (*(p0 + t), z + 0.02), (*(p0 + t), z + 2.0), (*(p0 - t), z + 2.0))
+                zd = h["door"].get("z", z)
+                MH.quad("H_door", (*(p0 - t), zd + 0.02), (*(p0 + t), zd + 0.02), (*(p0 + t), zd + 2.0), (*(p0 - t), zd + 2.0))
     # ── 벽 없는 지붕·물길 구조 ──
     for c in HJ.get("canopies", []):
         g = Polygon(c["poly"]).buffer(0); zt = float(np.max(zdem(H, *np.asarray(g.exterior.coords).T))) + 3.0
