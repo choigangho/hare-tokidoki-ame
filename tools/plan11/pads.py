@@ -114,6 +114,7 @@ def build(bp, lp, bx=None, hp=None):
     def lane_z(pt):                                         # P1
         if L.real:                                           # 실측: 골목 면 안쪽(가장자리 0.45 m 뺌) 가장 가까운 점의 땅을 그대로 읽음
             q = nearest_points(pt, lane_in)[1] if not lane_in.is_empty else pt
+            if q.distance(pt) > 0.6 and lane.distance(pt) < 0.05: q = pt          # 0.9 m 밑 좁은 길(사잇길)은 안쪽 면이 없음 → 그 자리 땅
             return float(L.z(q.x, q.y)[0])
         i = ctree.nearest(pt); c = cl[i]
         if c.distance(pt) < 5.0:
@@ -216,6 +217,23 @@ def build(bp, lp, bx=None, hp=None):
         h["z"] = round(h["z"] * 20) / 20
         if h["door"]:
             dz = h["z"] - h["door"]["lane_z"]; n = int(round(max(abs(dz) - SILL, 0) / RISER)); h["door"].update(dz=round(dz, 2), steps=n, kind="평평" if n == 0 else ("오름 계단" if dz > 0 else "내림 계단"))
+    # P9 문 가는 길(실측): 문 높이 = 집 단(고정). 집 둘레마다 들어갈 방법을 재 보고 가장 자연스러운 것 하나.
+    #  평평(높이차 ≤ 0.5) / 위층 현관(골목이 단보다 2 m 넘게 높고 2.5 m 안: 골목 높이에 문 + 건너는 판) / 바깥 계단(곧게 또는 벽 따라, 자리가 실제로 비어 있어야)
+    if L.real:
+        bodies_all = [h["body"] for h in H]; bt = STRtree(bodies_all)
+        for i, h in enumerate(H):
+            h["door"] = plan_access(h, i, lane, lane_z, bodies_all, bt)
+            if h["door"] is None:
+                d0 = h["g"].distance(lane)
+                if d0 <= REACH: q = nearest_points(h["g"], lane)[1]; h["far_dz"] = round(h["z"] - lane_z(q), 2)
+        grp2 = {}                                                                     # 층 나눈 한 건물: 바깥 계단은 가장 짧은 토막 하나만(나머지 토막은 안 계단으로 이어짐)
+        for h in H:
+            if h["door"] and "." in h["id"]: grp2.setdefault(h["id"].split(".")[0], []).append(h)
+        for b, hs in grp2.items():
+            if len(hs) < 2: continue
+            keep = min(hs, key=lambda h: (h["door"]["steps"], h["door"]["reach"]))
+            for h in hs:
+                if h is not keep and h["door"].get("stair"): h["door"] = None
     # P5 옹벽 줄
     walls = []
     def run_wall(bd, zpad, zfun, kind, hid, gline):                 # 경계를 0.5 m 로 걸으며 높이차가 WALL_MIN 넘는 토막만
@@ -258,6 +276,99 @@ def build(bp, lp, bx=None, hp=None):
                             z=h["z"], z_nat=round(h["z_nat"], 2), zr=[round(v, 2) for v in h["zr"]], lane_d=round(h["lane_d"], 2), spread=h.get("spread"), far_dz=h.get("far_dz"), door=h["door"], row=h.get("row"), sheds=h["sheds"]) for h in H],
                walls=walls)
     return out, L, lane, lane_z
+
+
+TREAD, LAND_D, LAND_W, STAIR_W, UPPER_DZ, UPPER_GAP = 0.27, 0.9, 1.0, 0.9, 2.0, 2.5
+
+
+def _rect(a, t, n, l0, l1, o0, o1):
+    """a 에서 t 방향 l0~l1, n 방향 o0~o1 인 네모."""
+    a = np.asarray(a); return Polygon([a + t * l0 + n * o0, a + t * l1 + n * o0, a + t * l1 + n * o1, a + t * l0 + n * o1])
+
+
+def plan_access(h, i, lane, lane_z, bodies, bt):
+    """P9: 집 h 의 문과 문까지 가는 길. 둘레 0.5 m 마다 후보 → 자리가 비는 것만 → 값(계단 길이·틈·위층 현관 덤)이 가장 작은 것.
+    계단·층계참은 남의 집 몸·제 집 몸을 뚫지 않고, 골목 면은 끝 디딤만 살짝(0.3 m²) 걸칠 수 있음."""
+    g = h["g"]; z = h["z"]
+    if g.distance(lane) > REACH: return None
+    lane_in = lane.buffer(-0.05); near = lane.intersection(g.buffer(REACH + 12))
+    others = unary_union([bodies[int(j)] for j in bt.query(g.buffer(REACH + 12)) if int(j) != i]) if True else Polygon()
+    own = h["body"].buffer(-0.04)
+    def blocked(poly, allow_lane=0.3):
+        if poly.intersection(own).area > 0.05 or (not others.is_empty and poly.intersection(others).area > 0.3): return True
+        return poly.intersection(lane_in).area > allow_lane
+    best = None
+    e = g.exterior; ccw = Polygon(e).exterior.is_ccw
+    for t0 in np.arange(0, e.length, 0.5):
+        p = np.asarray(e.interpolate(t0).coords[0]); p2 = np.asarray(e.interpolate(min(t0 + 0.3, e.length)).coords[0]); p1 = np.asarray(e.interpolate(max(t0 - 0.3, 0)).coords[0])
+        tv = p2 - p1; nt = np.linalg.norm(tv)
+        if nt < 1e-6: continue
+        tv = tv / nt; nv = np.array([tv[1], -tv[0]]) if ccw else np.array([-tv[1], tv[0]])      # 바깥쪽
+        if g.contains(Point(p + nv * 0.2)): continue
+        P = Point(p); dd = P.distance(near) if not near.is_empty else 99
+        if dd > REACH: continue
+        q = nearest_points(P, near)[1]; zl = lane_z(q); dz = z - zl
+        land = _rect(p, tv, nv, -LAND_W / 2, LAND_W / 2, 0.02, LAND_D)
+        if abs(dz) <= 0.5:                                                             # 평평(문턱 1~2단은 문 안 土間에서)
+            walkw = land.union(LineString([p + nv * 0.6, (q.x, q.y)]).buffer(0.35)) if dd > 0.6 else land
+            if not blocked(walkw, 9): c = dd
+            else: continue
+            cand = (c, dict(kind="평평", at=p, lane_at=q, z=z, zl=zl))
+        else:
+            cand = None
+            if dz <= -UPPER_DZ and dd <= UPPER_GAP:                                    # 위층 현관: 골목 높이에 문
+                br = land.union(LineString([p + nv * 0.6, (q.x, q.y)]).buffer(LAND_W / 2)) if dd > 0.6 else land
+                if not blocked(br, 9):
+                    c = dd + 0.5 + 0.2 * abs(dz); cand = (c, dict(kind="위층 현관", at=p, lane_at=q, z=zl + 0.02, zl=zl, bridge=br))
+            if dd <= 0.8:                                                              # 골목 끝이 집에 닿음: 그 골목 끝을 계단으로(실측 골목이 집 문 앞에서 끝나는 곳)
+                piece = lane.intersection(Point(q).buffer(6.0)); pp_ = polys(piece); pc = [x for x in pp_ if x.distance(Point(q)) < 0.05]
+                if pc:
+                    R4 = np.asarray(pc[0].minimum_rotated_rectangle.exterior.coords)[:4]; e1, e2 = R4[1] - R4[0], R4[2] - R4[1]
+                    ax_ = e1 if np.linalg.norm(e1) >= np.linalg.norm(e2) else e2; wl = min(np.linalg.norm(e1), np.linalg.norm(e2))
+                    ax_ = ax_ / max(np.linalg.norm(ax_), 1e-9); qa = np.array([q.x, q.y])
+                    if ax_ @ (np.asarray(pc[0].centroid.coords[0]) - qa) < 0: ax_ = -ax_
+                    sw = float(min(1.2, max(0.7, wl - 0.1))); zl2 = zl; ok = False
+                    for _ in range(4):
+                        n = max(1, int(round((abs(z - zl2) - 0.02) / RISER))); run = n * TREAD
+                        st = _rect(qa, ax_, np.array([-ax_[1], ax_[0]]), 0.0, run, -sw / 2, sw / 2); bot = qa + ax_ * run
+                        qb = nearest_points(Point(bot), lane_in)[1] if not lane_in.is_empty else Point(bot); zl2n = lane_z(qb)
+                        if abs(zl2n - zl2) < 0.09: ok = True; break
+                        zl2 = zl2n
+                    if ok and st.intersection(lane.buffer(0.15)).area > 0.8 * st.area and not blocked(st, 1e9):
+                        c = run + dd + 0.2
+                        if cand is None or c < cand[0]:
+                            cand = (c, dict(kind="오름 계단" if z > zl2 else "내림 계단", at=p, lane_at=qb, z=z, zl=zl2, stair=dict(mode="골목 끝", s0=bot, up=-ax_, side=np.array([ax_[1], -ax_[0]]), nst=n, z0=zl2, z1=z, w=sw), st=st, land=land))
+            for mode in ("곧게", "벽 따라+", "벽 따라-"):
+                zl2 = zl; ok = False
+                for _ in range(4):                                                     # 계단 길이 ↔ 아래 끝 골목 높이가 맞을 때까지
+                    n = max(1, int(round((abs(z - zl2) - 0.02) / RISER))); run = n * TREAD
+                    if mode == "곧게":                                                   # 계단은 골목 쪽 끝에 붙이고, 문 ~ 계단 위는 단(마당)
+                        o = max(LAND_D, dd - run)
+                        st = _rect(p, nv, tv, o, o + run, -STAIR_W / 2, STAIR_W / 2); bot = p + nv * (o + run); up = -nv; s0 = bot
+                    else:
+                        s = 1 if mode.endswith("+") else -1
+                        st = _rect(p, tv * s, nv, LAND_W / 2, LAND_W / 2 + run, 0.02, 0.02 + STAIR_W); bot = p + tv * s * (LAND_W / 2 + run) + nv * (0.02 + STAIR_W / 2); up = -tv * s; s0 = bot
+                    B = Point(bot); qb = nearest_points(B, near)[1]
+                    zl2n = lane_z(qb)
+                    if abs(zl2n - zl2) < 0.09: ok = True; break
+                    zl2 = zl2n
+                if not ok or B.distance(near) > 0.6 or blocked(land, 9) or blocked(st, 0.3): continue
+                c = run + B.distance(near) + (0.3 if mode != "곧게" else 0.0) + 0.5 * dd
+                if cand is None or c < cand[0]:
+                    cand = (c, dict(kind="오름 계단" if z > zl2 else "내림 계단", at=p, lane_at=qb, z=z, zl=zl2, stair=dict(mode=mode, s0=s0, up=up, side=np.array([-up[1], up[0]]), nst=n, z0=zl2, z1=z, w=STAIR_W), st=st, land=land))
+        if cand and (best is None or cand[0] < best[0]): best = cand
+    if best is None: return None
+    _, d = best; P = Point(d["at"]); q = d["lane_at"]
+    out = dict(at=[round(float(d["at"][0]), 2), round(float(d["at"][1]), 2)], lane_at=[round(q.x, 2), round(q.y, 2)], lane_z=round(d["zl"], 2), reach=round(P.distance(q), 2),
+               dz=round(h["z"] - d["zl"], 2), z=round(d["z"], 2), kind=d["kind"], steps=d["stair"]["nst"] if "stair" in d else 0)
+    r2 = lambda a: [round(float(a[0]), 3), round(float(a[1]), 3)]
+    if "stair" in d:
+        s = d["stair"]; out["stair"] = dict(mode=s["mode"], s0=r2(s["s0"]), up=r2(s["up"]), side=r2(s["side"]), nst=s["nst"], z0=round(s["z0"], 2), z1=round(s["z1"], 2), w=s["w"], tread=TREAD,
+                                             poly=[r2(c) for c in d["st"].exterior.coords], landing=[r2(c) for c in d["land"].exterior.coords])
+    if "bridge" in d:
+        out["bridge"] = [r2(c) for c in d["bridge"].exterior.coords]
+    return out
+
 
 def stats(R):
     H = R["houses"]; Wl = R["walls"]

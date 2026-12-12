@@ -9,6 +9,8 @@ import numpy as np
 from shapely.geometry import Polygon, LineString, Point
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dem import Ground  # noqa: E402
 
 PHOTO = "/mnt/project-files/plan11/base/photo_B.jpg"; PHOTO_BOX = (-40.0, 380.0, -40.0, 340.0)
 
@@ -25,18 +27,32 @@ def main():
         S.append(dict(kind=kind, id=sid, at=[round(at[0], 1), round(at[1], 1)], score=round(float(score), 2), msg=msg, why_ok=ok.get(f"{kind}:{sid}")))
     H = R["houses"]; HP = {h["id"]: Polygon(h["poly"]).buffer(0) for h in H}
     attached = LJ.get("attached", {})
-    # 1 높은 옹벽(두 단도 못 한 것)
+    # 1 옹벽·집 밑동이 실측 땅의 턱보다 높음(높은 것 자체는 실제에 흔함 — 1 m 실측에 같은 턱이 있으면 그대로 둠)
+    G = Ground(os.path.join(D, "base.json"))
+    def real_drop(L, fam_=""):
+        L = np.asarray(L, float); ls = LineString(L); best = 0.0
+        for t in np.arange(0, ls.length + 1e-6, 0.5):
+            a = np.asarray(ls.interpolate(max(t - 1.5, 0)).coords[0]); b = np.asarray(ls.interpolate(min(t + 1.5, ls.length)).coords[0]); v = b - a
+            if np.linalg.norm(v) < 1e-6: continue
+            v /= np.linalg.norm(v); n = np.array([-v[1], v[0]]); p = np.asarray(ls.interpolate(t).coords[0])
+            for d in ((1.0, 2.0, 3.0, 5.0) if fam_ == "집" else (1.0, 2.0, 3.0)):                # 집 사이 벽은 두 집 바닥(각자 실측 가운데값) 차이라 조금 넓게
+                best = max(best, abs(float(G.z(*(p + n * d), smooth=False)[0] - G.z(*(p - n * d), smooth=False)[0])))
+        return best
     for r in WV["runs"]:
         c = LineString(r["line"]).interpolate(0.5, normalized=True)
-        if r["family"] == "땅" and r["hmax"] > 4.0 and not r["tiers"]:
-            add("높은 옹벽", r["id"], (c.x, c.y), r["hmax"] - 3, f"{r['kind']} {r['hmax']} m 한 단(물릴 자리에 집)")
-        if r["family"] == "밑동" and r["hmax"] > 3.0:
-            add("높은 집 밑동", r["id"], (c.x, c.y), (r["hmax"] - 3) * 0.8, f"집 밑동 {r['hmax']} m(한 층 넘음)")
-    # 2 문 높이차
+        lim = 4.0 if r["family"] == "땅" else (3.0 if r["family"] == "밑동" else None)
+        if lim and r["hmax"] > lim and not r["tiers"]:
+            rd = real_drop(r["line"], "집" if r["kind"] == "집 사이" else "")
+            if r["hmax"] - rd > 1.0:
+                add("높은 옹벽" if r["family"] == "땅" else "높은 집 밑동", r["id"], (c.x, c.y), r["hmax"] - rd, f"{r['kind']} {r['hmax']} m, 실측 턱 {rd:.1f} m")
+    # 2 문 가는 길: 높이차가 있는데 계단·위층 현관이 없음, 또는 아주 긴 바깥 계단(20단 넘음)
     for h in H:
         dr = h["door"]
-        if dr and abs(dr["dz"]) > 1.0:
-            add("문 높이차", h["id"], dr["at"], abs(dr["dz"]) - 0.5, f"문 ↔ 길 {dr['dz']:+.1f} m ({dr['steps']}단 바깥 계단)")
+        if not dr: continue
+        if abs(dr["dz"]) > 0.5 and not dr.get("stair") and dr.get("kind") != "위층 현관":
+            add("문 높이차", h["id"], dr["at"], abs(dr["dz"]) - 0.5, f"문 ↔ 길 {dr['dz']:+.1f} m, 계단 없음")
+        if dr.get("stair") and dr["stair"]["nst"] > 20:
+            add("긴 바깥 계단", h["id"], dr["at"], (dr["stair"]["nst"] - 20) / 8, f"{dr['stair']['nst']}단 {dr['stair']['mode']} (문 ↔ 길 {dr['dz']:+.1f} m)")
     # 3 길 안 닿는 집(한 건물의 토막은 한 토막만 닿으면 됨)
     reached = {h["id"].split(".")[0] for h in H if h["door"]}
     for h in H:
@@ -59,15 +75,16 @@ def main():
                 q = np.asarray(sh.minimum_rotated_rectangle.exterior.coords)[:4]; v1, v2 = q[1] - q[0], q[2] - q[1]; v = v1 if np.linalg.norm(v1) > np.linalg.norm(v2) else v2
                 v = v / max(np.linalg.norm(v), 1e-9); off = min(math.degrees(math.acos(min(1, abs(float(v @ x))))) for x in axes)
                 if off > 10 and max(np.linalg.norm(v1), np.linalg.norm(v2)) > 2: c = sh.centroid; add("비스듬한 금", f"{ids[a]}|{ids[k]}", (c.x, c.y), off / 15, f"토막 금이 벽과 {off:.0f}° 어긋남")
-    # 5 좁은 골목 토막(0.8 m 안, 3 m 넘게)
+    # 5 좁은 골목·가파른 계단: 폭·기울기는 실측(국토지리원 골목 가장자리·1 m 땅) 그대로라 실제에 있는 값은 두고,
+    #   놀이에서 못 지나가는 것만 — 폭 0.5 m 밑(플레이어 몸 지름 0.48 m), 디딤 0.19 m 밑(기울기 43° 넘음)
     for e in LN["edges"]:
         P = np.asarray(e["pts"])
         for sg in e["segs"]:
-            if sg["w"] < 0.8 and sg["t"][1] - sg["t"][0] > 3:
+            if sg["w"] < 0.5 and sg["t"][1] - sg["t"][0] > 3:
                 i = int(np.searchsorted(np.cumsum(np.r_[0, np.hypot(*np.diff(P[:, :2], axis=0).T)]), sum(sg["t"]) / 2)); i = min(i, len(P) - 1)
-                add("좁은 골목", f"{e['id']}@{sg['t'][0]}", P[i, :2], (0.8 - sg["w"]) * 4, f"폭 {sg['w']} m, {sg['t'][1] - sg['t'][0]:.0f} m")
-            if sg["kind"] == "계단" and sg.get("tread", 1) < 0.24:
-                i = min(len(P) - 1, int(sum(sg["t"]) / 2 / 0.5)); add("가파른 계단", f"{e['id']}@{sg['t'][0]}", P[i, :2], (0.26 - sg["tread"]) * 20, f"디딤 {sg['tread']} m, {sg['steps']}단")
+                add("좁은 골목", f"{e['id']}@{sg['t'][0]}", P[i, :2], (0.5 - sg["w"]) * 8, f"폭 {sg['w']} m, {sg['t'][1] - sg['t'][0]:.0f} m")
+            if sg["kind"] == "계단" and sg.get("tread", 1) < 0.19:
+                i = min(len(P) - 1, int(sum(sg["t"]) / 2 / 0.5)); add("가파른 계단", f"{e['id']}@{sg['t'][0]}", P[i, :2], (0.21 - sg["tread"]) * 20, f"디딤 {sg['tread']} m, {sg['steps']}단")
     # 6 길과 집이 겹침
     walk = [Polygon(p["ext"], p["holes"]).buffer(0) for k in ("lane", "road", "crossings") for p in LJ.get(k, [])]; T = STRtree(walk)
     for hid, g in HP.items():

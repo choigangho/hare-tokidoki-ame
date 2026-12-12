@@ -26,7 +26,7 @@ def main():
     pads = {h["id"]: Polygon(h["pad"]).buffer(0) for h in R["houses"]}
     bodies = [Polygon(h["poly"]).buffer(0) for h in R["houses"]]; btree = STRtree(bodies)
     walk = unary_union([Polygon(p["ext"], p["holes"]).buffer(0) for k in ("lane", "road", "crossings") for p in LJ.get(k, [])])
-    doors = [Point(h["door"][k]) for h in R["houses"] if h["door"] for k in ("at", "lane_at")]
+    doors = [Point(h["door"][k]) for h in R["houses"] if h["door"] for k in ("at", "lane_at")] + [Point(h["door"]["stair"]["s0"]) for h in R["houses"] if h["door"] and h["door"].get("stair")]
     dtree = STRtree(doors) if doors else None
     W, inner = [], []
     base = lambda i: (i or "").split(".")[0]
