@@ -154,7 +154,7 @@ def apply(L, ops):
     label[inter] = WALL_HI; label[wing & (label == NAT)] = WALL_HI
     L.wall_parts = dict(edge=int(wall_ring.sum()), between=int(inter.sum()), wing=int(wing.sum()))
     L.H, L.label, L.owner, L.walls, L.rejected, L.ops = H, label, owner, walls_all, rejected, ops
-    L.yielded = yielded
+    L.yielded = yielded; L.zop = zop
     L.Hnat = Hn
     return L
 
