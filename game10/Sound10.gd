@@ -1,11 +1,14 @@
 class_name Sound10 extends Node3D
 ## 발소리·빗소리 — 언리얼 UAsaSound 옮김.
 ## 소리 파일: game10/data/audio/steps/<바닥>_<n>.ogg, fx/<이름>.wav (tools/godot10/sync.py 가 make_audio.py 로 만듦)
+## 2026-12-13: 새 발소리·바탕(참새·바람·비)은 assets/audio/town10/ 을 먼저 씀(tools/sound/make_town10.py, git 에 있음 → 맥은 Pull 만).
 
 static var shared: Sound10
 
 const SURFS := ["concrete", "wood", "gravel", "grass", "metal", "water", "tile"]
 const AUDIO := U.DATA + "audio/"
+const TOWN := "res://assets/audio/town10/"
+const BEDS := ["air", "birds", "sparrows", "wind"]   # 늘 도는 바탕(크기만 바꿈)
 
 var steps := {}               # 바닥 → Array[AudioStream]
 var last_step := -1
@@ -16,6 +19,11 @@ var cover_t := 0.0
 var umb_a := 0.0
 var pool: Array[AudioStreamPlayer3D] = []
 var pool_i := 0
+var wet_steps: Array[AudioStream] = []   # 비 올 때 발소리에 얹는 물기
+var t_all := 0.0
+var spar_a := 0.0             # 참새 무리: 가끔 왔다 감
+var spar_t := 8.0
+var spar_on := false
 
 
 func _init() -> void:
@@ -25,19 +33,19 @@ func _init() -> void:
 func _ready() -> void:
 	var n := 0
 	for s: String in SURFS:
-		var a: Array[AudioStream] = []
-		for i in 30:
-			var p := AUDIO + "steps/%s_%d.ogg" % [s, i]
-			if not ResourceLoader.exists(p):
-				break
-			a.append(load(p))
+		var a: Array[AudioStream] = _list(TOWN + "steps/" + s + "_%d.ogg")
+		if a.is_empty():
+			a = _list(AUDIO + "steps/" + s + "_%d.ogg")   # 옛 발소리(맥 data)
 		steps[s] = a
 		n += a.size()
-	for k: String in ["rain_light", "rain_heavy", "rain_roof", "rain_umbrella"]:
-		var st := _wave(k)
+	wet_steps = _list(TOWN + "steps/wet_%d.ogg")
+	for k: String in ["rain_light", "rain_heavy", "rain_roof", "rain_umbrella"] + BEDS:
+		var st := _bed(k)
 		if st == null:
 			continue
-		if st is AudioStreamWAV:
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		elif st is AudioStreamWAV:
 			(st as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
 			(st as AudioStreamWAV).loop_end = (st as AudioStreamWAV).get_length() * (st as AudioStreamWAV).mix_rate
 		var pl := AudioStreamPlayer.new()
@@ -52,9 +60,27 @@ func _ready() -> void:
 		a3.max_distance = 30.0
 		add_child(a3)
 		pool.append(a3)
-	print("[asa] 소리: 발소리 %d, 비 고리 %d" % [n, loops.size()])
+	print("[asa] 소리: 발소리 %d(+물기 %d), 바탕 고리 %d" % [n, wet_steps.size(), loops.size()])
 	if Pace10.shared:
 		Pace10.shared.step.connect(_on_step)
+
+
+func _list(pat: String) -> Array[AudioStream]:
+	var a: Array[AudioStream] = []
+	for i in 80:
+		var p := pat % i
+		if not ResourceLoader.exists(p):
+			break
+		a.append(load(p))
+	return a
+
+
+## 바탕 고리: 새 것(assets/audio/town10/beds) 먼저, 없으면 옛 data/audio/fx
+func _bed(n: String) -> AudioStream:
+	var p := TOWN + "beds/" + n + ".ogg"
+	if ResourceLoader.exists(p):
+		return load(p)
+	return _wave(n)
 
 
 func _wave(n: String) -> AudioStream:
@@ -89,8 +115,9 @@ func _on_step(who: Node3D, pos: Vector3, surface: String, speed: float) -> void:
 		return                    # 2036: 그녀 발소리 없음(연출 D3)
 	var s := surface_of(surface)
 	var wet := d.rain if d else 0.0
-	if wet > 0.3 and s == "concrete" and randf() < 0.35:
-		s = "water"               # 비 오면 가끔 물 밟는 소리
+	if wet > 0.3 and s == "concrete" and randf() < 0.1 + 0.1 * wet:
+		s = "water"               # 비 오면 가끔 웅덩이를 밟음(예전 35% → 덜 자주)
+	var hard := s == "concrete" or s == "tile" or s == "metal" or s == "wood"
 	var a: Array = steps.get(s, [])
 	if a.is_empty():
 		a = steps.get("concrete", [])
@@ -101,14 +128,22 @@ func _on_step(who: Node3D, pos: Vector3, surface: String, speed: float) -> void:
 		i = (i + 1) % a.size()
 	last_step = i
 	var sp := clampf(speed / 3.0, 0.4, 1.3)
-	var vol := (0.3 if is_player else 0.3) * sp      # 발소리 약 5 dB 줄임(사용자 2026-12-13 "좀만 작게")
+	var vol := (0.34 if is_player else 0.3) * sp * randf_range(0.88, 1.0)   # 새 발소리(봉우리 −3 dBFS)는 옛것보다 작게 만들어져 있음
 	var p := pool[pool_i]
 	pool_i = (pool_i + 1) % pool.size()
 	p.stream = a[i]
 	p.global_position = pos
 	p.volume_db = linear_to_db(vol)
-	p.pitch_scale = (1.16 if is_shiori else 1.0) * randf_range(0.94, 1.06)   # 시오리: 같은 묶음을 2.5반음 위로
+	p.pitch_scale = (1.16 if is_shiori else 1.0) * randf_range(0.95, 1.05)   # 시오리: 같은 묶음을 2.5반음 위로
 	p.play()
+	if wet > 0.3 and hard and not wet_steps.is_empty():   # 젖은 바닥: 발밑 물기 얇게 얹음
+		var w := pool[pool_i]
+		pool_i = (pool_i + 1) % pool.size()
+		w.stream = wet_steps[randi() % wet_steps.size()]
+		w.global_position = pos
+		w.volume_db = linear_to_db(vol * 0.8 * clampf(wet, 0.0, 1.0))
+		w.pitch_scale = randf_range(0.92, 1.08)
+		w.play()
 
 
 const FX_ALIAS := {"shutter": "shutter_film"}
@@ -176,3 +211,27 @@ func _process(dt: float) -> void:
 	_set_vol("rain_heavy", hv * out)
 	_set_vol("rain_roof", rain * cover_s * 0.8)
 	_set_vol("rain_umbrella", rain * umb_a * 0.7)
+	_beds(dt, rain, d)
+
+
+## 늘 도는 바탕: 바깥 공기(air) · 새(birds, 맑을 때·낮) · 참새 무리(가끔) · 바람(천천히 일렁임)
+func _beds(dt: float, rain: float, d: Director10) -> void:
+	t_all += dt
+	var night := 0.0
+	if d and d.sky_cur.has("night"):
+		night = float(d.sky_cur["night"])
+	var quiet := 0.0 if (d and d.mute) else 1.0
+	var inside := lerpf(1.0, 0.45, cover_s)          # 지붕 밑·안이면 바깥 소리 줄임
+	var clear := clampf(1.0 - rain * 2.5, 0.0, 1.0)   # 비 오면 새는 숨음
+	var day := 1.0 - night
+	# 참새: 20~45초마다 무리가 와서 8~14초 지저귀다 감
+	spar_t -= dt
+	if spar_t <= 0.0:
+		spar_on = not spar_on
+		spar_t = randf_range(8.0, 14.0) if spar_on else randf_range(20.0, 45.0)
+	spar_a = U.interp(spar_a, 1.0 if spar_on else 0.0, dt, 0.8)
+	var gust := 0.5 + 0.3 * sin(t_all * 0.13) + 0.2 * sin(t_all * 0.31 + 1.7)   # 바람 일렁임(0~1)
+	_set_vol("air", 0.22 * quiet * inside)
+	_set_vol("birds", 0.16 * clear * day * quiet * inside)
+	_set_vol("sparrows", 0.22 * spar_a * clear * day * quiet * inside)
+	_set_vol("wind", (0.05 + 0.10 * gust + 0.12 * rain) * quiet * lerpf(1.0, 0.6, cover_s))
