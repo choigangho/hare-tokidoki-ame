@@ -52,7 +52,10 @@ shirt_mi = next(i for i, m in enumerate(J["materials"]) if SHIRT_MAT in m["name"
 if "ShirtButton" not in mat_of:                                      # 단추 재질이 없는 몸(VRoid 기본 셔츠): 셔츠 재질을 베껴 이름만 바꿈(게임에서 단추색으로 칠함)
     import copy; nm = copy.deepcopy(J["materials"][shirt_mi]); nm["name"] = "ShirtButton"; J["materials"].append(nm); mat_of["ShirtButton"] = len(J["materials"]) - 1
 new_btn = any("Button" in S["materials"][q["material"]]["name"] for m in S["meshes"] for q in m["primitives"] if "material" in q)   # 바지(SHIRT_MAT=SlacksCloth)엔 단추 없음 → 셔츠 단추는 그대로
-old = [q for q in body["primitives"] if SHIRT_MAT in J["materials"][q["material"]]["name"] or (new_btn and J["materials"][q["material"]]["name"] == "ShirtButton")]
+NEW_MAT = os.environ.get("NEW_MAT", "")                              # 덧붙이기만: 옛 면은 두고, SHIRT_MAT 재질을 베낀 새 재질(이 이름)로 넣음(시오리 JK 리본)
+if NEW_MAT:
+    import copy; nm = copy.deepcopy(J["materials"][shirt_mi]); nm["name"] = NEW_MAT; J["materials"].append(nm); shirt_mi = len(J["materials"]) - 1
+old = [] if NEW_MAT else [q for q in body["primitives"] if SHIRT_MAT in J["materials"][q["material"]]["name"] or (new_btn and J["materials"][q["material"]]["name"] == "ShirtButton")]
 for q in old: body["primitives"].remove(q)
 print("옛 셔츠 면 뺌:", len(old))
 

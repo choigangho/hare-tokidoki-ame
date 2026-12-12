@@ -42,7 +42,7 @@
 
 > Footstep sounds: "Footsteps on different surfaces" by congusbongus (OpenGameArt, CC BY 3.0), including recordings by swuing, ceberation, EminYILDIRIM and Eelke (Freesound, CC BY 3.0). https://creativecommons.org/licenses/by/3.0/
 
-> Shiori's school uniform: This work is based on "Jk School Uniform" (https://sketchfab.com/3d-models/jk-school-uniform-3eb53d4915ed49da94a4edd983e73d48) by Style3D CG (https://sketchfab.com/Style3DMeta) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changes: fitted to the character's body, suspender-like front tucks flattened, inner lining removed.
+> Shiori's school uniform: This work is based on "Jk School Uniform" (https://sketchfab.com/3d-models/jk-school-uniform-3eb53d4915ed49da94a4edd983e73d48) by Style3D CG (https://sketchfab.com/Style3DMeta) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changes: the bow is fitted to the character's blouse, and the plaid pattern is reused on the character's own skirt.
 
 - 글꼴 4종: 각 OFL 저작권 줄 + 라이선스 전문(파일 그대로).
 

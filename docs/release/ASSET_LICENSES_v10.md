@@ -23,7 +23,7 @@
 | 소리 — Freesound/Kenney/Ali_6868 | CC0 | 없음 | 예 — 3절 |
 | 소리 — OGA 발소리 묶음 + 상류 녹음 | **CC BY 3.0** | **있음** | 예 — 3-4절 |
 | 글꼴 4종 | SIL OFL 1.1 | 저작권 문구 + 라이선스 전문을 같이 배포 | 예(UI) — 5절 |
-| 3D 옷 — Sketchfab "Jk School Uniform"(Style3D CG) | **CC BY 4.0** | **있음**(CREDITS_v10.md 2-3절 문구) | 예 — 시오리 셔츠·리본·치마(`tools/chars/blender/fit_jk.py`, 그림 `game10/chars/shiori/uniform/jk.png`). 원본 파일은 저장소에 안 넣음(`~/hare-cache/jk_src`) |
+| 3D 옷 — Sketchfab "Jk School Uniform"(Style3D CG) | **CC BY 4.0** | **있음**(CREDITS_v10.md 2-3절 문구) | 예 — 시오리 리본(`tools/chars/blender/put_bow.py`, 그림 `game10/chars/shiori/uniform/jk.png`)과 치마 체크 무늬(`tools/chars/make_jk_skirt.py` → `skirt_jk.png`). 원본 파일은 저장소에 안 넣음(`~/hare-cache/jk_src`) |
 | Godot 엔진 | MIT | 있음(저작권·라이선스 문구) | 예 — 6절 |
 | 직접 만든 것(집·지형·소품 glb·카메라·비 텍스처·간판 글씨·UI·스팀 그림) | 우리 것 | — | 예 — 7절 |
 
