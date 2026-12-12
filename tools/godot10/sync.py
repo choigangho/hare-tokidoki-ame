@@ -3,6 +3,7 @@
     python3 tools/godot10/sync.py              # ue/Asagiri/Import 에 이미 있는 것 복사 + 표·소리·Fab
     python3 tools/godot10/sync.py --gen        # 생성기부터 다시(make_meshes·make_houses·make_scenery·make_scatter·make_pace·make_audio)
     python3 tools/godot10/sync.py --no-fab     # Fab 텍스처 건너뜀(클라우드 등 FabLibrary 없는 곳)
+    python3 tools/godot10/sync.py --v11        # v11 마을(tools/plan11, 실제 동네 바탕)만 game10/data/v11/ 에 → godot -- --world=v11
 
 만드는 것(game10/data/):
   mesh/SM_*.glb               지형·길·옹벽·건물·집·신사·실내·배경 (+ height.json 등)
@@ -196,7 +197,15 @@ def main():
     ap.add_argument("--gen", action="store_true", help="생성기부터 다시")
     ap.add_argument("--no-fab", action="store_true")
     ap.add_argument("--audio", action="store_true", help="소리 다시 만들기")
+    ap.add_argument("--v11", action="store_true", help="v11 마을만(tools/plan11/run_v11.sh → data/v11/)")
     a = ap.parse_args()
+    if a.v11:
+        out = os.path.join(DATA, "v11", "mesh"); os.makedirs(out, exist_ok=True)
+        run(["bash", "tools/plan11/run_v11.sh", out])
+        copy(os.path.join(out, "world_v11.json"), os.path.join(DATA, "v11", "world_v11.json"))
+        tables()
+        say("v11 끝 → game10/data/v11/ (실행: godot --path . -- --world=v11)")
+        return
     os.makedirs(DATA, exist_ok=True)
     src = IMP
     if a.gen:

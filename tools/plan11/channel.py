@@ -34,7 +34,8 @@ MIN_SLOPE = 0.005
 def main():
     bp, lp, pp, out = sys.argv[1:5]
     J = json.load(open(bp)); LJ = json.load(open(lp)); R = json.load(open(pp)); d = J["dem"]
-    Hd = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); Hs = ndimage.gaussian_filter(Hd, 2.5)
+    from dem import Ground
+    Hs = Ground(bp).Hs
     X0, Y0, X1, Y1 = 200.0, -45.0, 300.0, 160.0; nx, ny = int((X1 - X0) / C), int((Y1 - Y0) / C)
     def rast(geoms):
         m = np.zeros((ny, nx), bool)
