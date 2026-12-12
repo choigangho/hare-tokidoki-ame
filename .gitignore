@@ -34,4 +34,6 @@ assets/textures/cc0/*
 assets/audio/raw_v10/
 
 # Godot v10: tools/godot10/sync.py 가 만드는 것(glb·json·소리·Fab 텍스처). 다시 만들 수 있음
-game10/data/
+game10/data/*
+!game10/data/v11/
+game10/data/v11/.stamp
