@@ -168,6 +168,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
             if zl < top - 0.4 and not flat:
                 W.panel(M, "H_trim", 0.0, L, zl - 0.03, zl + 0.03, 0.0, 0.035)
         if w["party"]: continue
+        if not flat: W.panel(M, "H_trim", 0.0, L, zf - 0.03, zf + 0.01, 0.0, 0.035)   # 土台水切り(기초와 벽 사이 쇠 띠)
         if w.get("shop"):
             storefront.build(w["shop"], W, M, L, zf, top, rng)
             continue
@@ -189,9 +190,20 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                 if zs + hh > top - 0.3 or zs < w["gout"] + 0.3: continue
                 out_poly = Polygon([W.at(wc - ww / 2 - 0.4, 0, 0)[:2], W.at(wc + ww / 2 + 0.4, 0, 0)[:2], W.at(wc + ww / 2 + 0.4, 0, 0.4)[:2], W.at(wc - ww / 2 - 0.4, 0, 0.4)[:2]])
                 free = not ctx.blocked(out_poly, zs - 0.1, zs + hh + 0.3)
-                W.window(M, wc, zs, ww, hh, rng, shutter=free and old and big and rng.random() < 0.45, hood=free and old and rng.random() < 0.3,
-                         grille=free and k == 0 and not big and rng.random() < 0.6)
+                W.window(M, wc, zs, ww, hh, rng, shutter=free and big and rng.random() < (0.6 if old else 0.4), hood=free and rng.random() < (0.45 if old else 0.2),
+                         grille=free and k == 0 and not big and rng.random() < 0.75)
                 stats["win"] += 1
+                if free and k >= 1 and big and rng.random() < 0.35:              # 2층 큰 창 밑 물건 말리는 팔(物干し金物) + 장대
+                    for e in (wc - ww / 2 - 0.1, wc + ww / 2 + 0.1):
+                        W.panel(M, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs - 0.08, 0.0, 0.55)
+                        W.panel(M, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs + 0.25, 0.53, 0.56)
+                    W.panel(M, "H_pole", wc - ww / 2 - 0.3, wc + ww / 2 + 0.3, zs + 0.2, zs + 0.23, 0.5, 0.53); stats["hoshi"] = stats.get("hoshi", 0) + 1
+                if free and k == 0 and big and not w["lane"] and rng.random() < 0.2:   # 1층 창 밑 화분 받침(花台) + 화분 셋
+                    W.panel(M, "H_frame", wc - ww / 2, wc + ww / 2, zs - 0.3, zs - 0.27, 0.0, 0.3)
+                    for j in range(3):
+                        u_ = wc - ww / 2 + ww * (j + 0.5) / 3
+                        W.panel(M, "H_pot", u_ - 0.09, u_ + 0.09, zs - 0.27, zs - 0.1, 0.06, 0.24)
+                        W.panel(M, "H_plant", u_ - 0.12, u_ + 0.12, zs - 0.1, zs + 0.05, 0.04, 0.27)
     # 옆벽 살림 흔적(골목에서 보이는 벽): 환기 후드·가스관+계량기·전선관·給湯器·골목 화분 줄
     for w in walls:
         if w["party"] or w["L"] < 1.6 or w.get("shop"): continue
