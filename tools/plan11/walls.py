@@ -100,19 +100,60 @@ def main():
     from dem import Ground
     GR = Ground(os.path.join(os.path.dirname(os.path.abspath(pp)), "base.json"))
     padz = [(Polygon(h["pad"]).buffer(0), h["z"]) for h in R["houses"]]; ptree = STRtree([g for g, _ in padz])
+    from layers_common import surface_fns
+    f_walk = surface_fns(os.path.dirname(os.path.abspath(pp)), LJ)
     def surf(p):
         P = Point(p)
+        zw = f_walk(p[0], p[1])                                          # 걷는 면(골목·찻길)이 먼저 — 전엔 땅만 봐서 골목 쪽을 높은 쪽으로 잘못 봄
+        if zw is not None: return zw
         for j in ptree.query(P):
             g, z = padz[int(j)]
             if g.contains(P): return z
         return float(GR.z(p[0], p[1], smooth=False)[0])
+    # 줄 안에서 높은 쪽이 바뀌면(세 높이가 만나는 곳: 단 ↔ 단 ↔ 골목) 그 자리에서 줄을 나눠 토막마다 따로 돌림 — 전엔 줄 하나에 방향 하나라 갓이 골목 위로 나옴
+    split = []; n_yield = 0
     for r in runs:
         L = r["L"]
-        if len(L) < 2: continue
+        if len(L) < 2: split.append(r); continue
         T = np.gradient(L, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]; N = np.c_[-T[:, 1], T[:, 0]]
-        k = np.linspace(0, len(L) - 1, min(len(L), 6)).astype(int)
-        dl = sum(surf(L[i] + N[i] * 0.4) - surf(L[i] - N[i] * 0.4) for i in k)
-        if dl < 0: r["L"], r["top"], r["bot"] = L[::-1].copy(), r["top"][::-1].copy(), r["bot"][::-1].copy()
+        d = np.array([sum(surf(L[i] + N[i] * o) - surf(L[i] - N[i] * o) for o in (0.15, 0.4)) for i in range(len(L))])   # 0.15 = 벽 몸·갓 자리, 0.4 = 조금 떨어진 면
+        sg = np.sign(np.convolve(d, np.ones(3) / 3, mode="same")); sg[sg == 0] = 1
+        cuts = [0] + [i for i in range(1, len(L)) if sg[i] != sg[i - 1]] + [len(L)]
+        for a, b in zip(cuts[:-1], cuts[1:]):
+            if b - a < 2: continue
+            q = dict(r, L=L[a:b].copy(), top=r["top"][a:b].copy(), bot=r["bot"][a:b].copy())
+            if d[a:b].sum() < 0: q["L"], q["top"], q["bot"] = q["L"][::-1].copy(), q["top"][::-1].copy(), q["bot"][::-1].copy()
+            # 벽 몸(왼쪽 0.24 m)이 걷는 면에 들어가고 반대쪽은 안 들어가면 뒤집음(높이 판단이 1 m 땅 잡음에 흔들리는 짧은 토막)
+            ls_ = LineString(q["L"])
+            if ls_.length > 0.05:
+                bl, br = ls_.buffer(0.24, single_sided=True), ls_.buffer(-0.24, single_sided=True)
+                def clash(body, q=q):                                   # 벽 몸 자리에 걷는 면이나 남의 단(높이가 벽 몸 범위와 겹침)이 있나 = 놓기 담당 V2 와 같은 기준
+                    a = body.intersection(walk_in).area
+                    for j in ptree.query(body):
+                        g, z = padz[int(j)]; own = R["houses"][int(j)]["id"]
+                        if own.split(".")[0] in {o.split(".")[0] for o in q["owners"] if o}: continue
+                        if float(q["bot"].min()) - 0.15 < z < float(q["top"].max()) - 0.15: a += body.intersection(g).area
+                    return a
+                cl_, cr_ = clash(bl), clash(br)
+                if cl_ > 0.25 and cr_ < cl_ * 0.5:
+                    q["L"], q["top"], q["bot"] = q["L"][::-1].copy(), q["top"][::-1].copy(), q["bot"][::-1].copy()
+                elif cl_ > 0.25 and cr_ > 0.25: n_yield += 1; continue         # 양쪽 다 걷는 면·남의 단 = 벽 자리 없음 → 3층이 비켜 줌(V1)
+                # 토막 안에서도 벽 몸이 걷는 면·남의 단을 먹는 칸(점 사이)은 잘라 냄(놓기 담당 1 m 토막 검사와 같은 뜻)
+                Lq = q["L"]; bad = np.zeros(len(Lq), bool)
+                for i in range(len(Lq) - 1):
+                    sgl = LineString([Lq[i], Lq[i + 1]])
+                    if sgl.length > 1e-6 and clash(sgl.buffer(0.24, cap_style=2, single_sided=True)) > 0.3 * sgl.length * 0.24: bad[i] = bad[i + 1] = True
+                if bad.any():
+                    i = 0
+                    while i < len(Lq):
+                        if bad[i]: i += 1; continue
+                        j = i
+                        while j + 1 < len(Lq) and not bad[j + 1]: j += 1
+                        if j > i: split.append(dict(q, L=Lq[i:j + 1].copy(), top=q["top"][i:j + 1].copy(), bot=q["bot"][i:j + 1].copy()))
+                        i = j + 1
+                    n_yield += 1; continue
+            split.append(q)
+    runs = split; print("[plan11] 옹벽: 방향 토막 나눔 뒤 자리 없어 뺀 토막", n_yield)
     # W3 자투리 · W4 두 단
     out_runs, slopes = [], []
     for k, r in enumerate(runs):
