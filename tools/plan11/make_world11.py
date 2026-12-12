@@ -63,10 +63,19 @@ def add_top(M, mat, poly, zf, cell=1.0):
         M.tri(mat, a, b, d)
 
 
+def ring_pts(coords, step):
+    """고리 점: 꼭짓점은 꼭 지나고 변마다 step 으로 나눔(모서리를 깎아 먹지 않게)."""
+    R_ = np.asarray(coords)[:, :2]; Q = [R_[0]]
+    for a_, b_ in zip(R_[:-1], R_[1:]):
+        k_ = max(1, int(np.ceil(np.linalg.norm(b_ - a_) / step)))
+        Q += [a_ + (b_ - a_) * (j / k_) for j in range(1, k_ + 1)]
+    return np.asarray(Q)
+
+
 def add_skirt(M, mat, poly, zf, depth=SKIRT, step=1.0):
     for ring in [poly.exterior] + list(poly.interiors):
-        ls = LineString(ring.coords); n = max(2, int(ls.length / step) + 1)
-        Q = np.array([ls.interpolate(t).coords[0] for t in np.linspace(0, ls.length, n)]); z = zf(Q)
+        # 둘레 꼭짓점은 꼭 지나고 변마다 step 으로 나눔(전엔 둘레 길이를 step 으로 고르게 → 짧은 둘레(계단 단 띠)는 점 두 개가 한 자리 = 챌판 없음, 단 사이로 하늘)
+        Q = ring_pts(ring.coords, step); n = len(Q); z = zf(Q)
         for i in range(n - 1):
             a, b = Q[i], Q[i + 1]
             M.quad(mat, (a[0], a[1], z[i] - depth), (b[0], b[1], z[i + 1] - depth), (b[0], b[1], z[i + 1]), (a[0], a[1], z[i]))
@@ -140,13 +149,16 @@ def main():
     def f_side(c): c = np.asarray(c); return zdem(Hs, c[:, 0], c[:, 1])
     lane = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") != "side"]); side = unary_union([P_(p) for p in LJ["lane"] if p.get("kind") == "side"])
     road = unary_union([P_(p) for p in LJ["road"]]); rail = unary_union([P_(p) for p in LJ["rail"]]); cross = unary_union([P_(p) for p in LJ.get("crossings", [])])
+    # 실측 땅 상자(1 m DEM 이 있는 곳) 밖으로 나간 길은 자름 — 상자 밖은 땅이 없어 허공에 뜸(맥 사진). 상자 밖은 아래 '바깥 땅·바다'.
+    BOX = box(-39.5, -39.5, 379.5, 339.5)
+    lane, side, road, rail, cross = [g.intersection(BOX) for g in (lane, side, road, rail, cross)]
     # ── 문 가는 길(pads P9): 바깥 계단·층계참·위층 현관 판. 계단 자리는 골목·단 면에서 빼고 따로 단마다 덩어리로 ──
     DSTAIR = [Polygon(h["door"]["stair"]["poly"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("stair")]
     DCUT = unary_union(DSTAIR).buffer(0.01) if DSTAIR else Polygon()
     DOPEN = unary_union(DSTAIR + [Polygon(h["door"]["bridge"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("bridge")]).buffer(0.15) if R["houses"] else Polygon()
     lane = lane.difference(DCUT); side = side.difference(DCUT)
     # ── 계단: 계단 토막마다 단 띠(디딤 폭)로 골목 면을 잘라 단마다 평평 + 챌판 ──
-    MP = Mesh(); MB = Mesh(); stair_cut = []
+    MP = Mesh(); MB = Mesh(); stair_cut = []; stair_holes = []
     for e in LN["edges"]:
         A = np.asarray(e["pts"]); ls = LineString(A[:, :2]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]
         for sg in e["segs"]:
@@ -165,18 +177,30 @@ def main():
                 if edges_t[-1] > t1 + 1e-6:
                     for k in range(n - 1, -1, -1): edges_t[k] = min(edges_t[k], edges_t[k + 1] - mt)
             else: edges_t = np.linspace(t0, t1, n + 1)
+            def nrm_at(t):                                                    # 단 경계선 방향: 그 자리 가운데선 접선의 수직(앞뒤 단이 같은 선을 나눠 씀 → 쐐기 틈 없음)
+                q0, q1 = ls.interpolate(max(t - 0.3, 0)), ls.interpolate(min(t + 0.3, ls.length))
+                tv = np.array([q1.x - q0.x, q1.y - q0.y]); tv /= max(np.linalg.norm(tv), 1e-9); return np.array([-tv[1], tv[0]]) * 4
+            seg_strips = []
+            zfloor = min(z0, z1) - 0.3                                           # 단 덩어리 밑 = 토막 가장 낮은 곳 아래(땅을 빼 냈으니 틈으로 하늘이 안 보이게)
             for k in range(n):
                 ta, tb = edges_t[k], edges_t[k + 1]
-                pa, pb = ls.interpolate(ta), ls.interpolate(tb); q0, q1 = ls.interpolate(max(ta - 0.3, 0)), ls.interpolate(tb + 0.3)
-                tv = np.array([q1.x - q0.x, q1.y - q0.y]); tv /= max(np.linalg.norm(tv), 1e-9); nv = np.array([-tv[1], tv[0]]) * 4
-                strip = Polygon([np.array(pa.coords[0]) + nv, np.array(pb.coords[0]) + nv, np.array(pb.coords[0]) - nv, np.array(pa.coords[0]) - nv]).intersection(local)
+                pa, pb = np.array(ls.interpolate(ta).coords[0]), np.array(ls.interpolate(tb).coords[0]); na, nb = nrm_at(ta), nrm_at(tb)
+                strip = Polygon([pa + na, pb + nb, pb - nb, pa - na]).buffer(0).intersection(local)
                 if strip.is_empty: continue
                 zk = z0 + dz * (k + 1) if dz > 0 else z0 + dz * k                   # 오르면 단 끝 높이, 내리면 다음 단 높이
                 for p in polys(strip):
                     add_top(MP, "R_conc_stair", p, lambda c, zk=zk: np.full(len(c), zk), cell=50)
-                    add_skirt(MP, "R_conc_stair", p, lambda c, zk=zk: np.full(len(c), zk), depth=abs(dz) + 0.05, step=5)
-                stair_cut.append(strip)
+                    add_skirt(MP, "R_conc_stair", p, lambda c, zk=zk: np.full(len(c), zk), depth=zk - zfloor, step=5)
+                stair_cut.append(strip); seg_strips.append(strip)
+            # 검사: 이 토막 가운데선 t0~t1 사이 골목 면이 단으로 다 덮였나(덮이지 않은 곳 = 땅도 빠져 하늘이 보임)
+            cov_ = unary_union(seg_strips).buffer(0.02) if seg_strips else Polygon(); mnx, mny, mxx, mxy = local.bounds if not local.is_empty else (0, 0, 0, 0)
+            for X_ in np.arange(mnx, mxx, 0.2):
+                for Y_ in np.arange(mny, mxy, 0.2):
+                    P = Point(X_, Y_)
+                    if local.contains(P) and t0 + 0.05 < ls.project(P) < t1 - 0.05 and not cov_.contains(P): stair_holes.append((e["id"], round(X_, 1), round(Y_, 1)))
     stair_u = unary_union(stair_cut).buffer(0.01) if stair_cut else Polygon()
+    from collections import Counter
+    print("[plan11] 계단 덮개 빈 점(0.2 m)", len(stair_holes), Counter(h[0] for h in stair_holes).most_common(8), stair_holes[:5])
     # ── 물길이 땅 위로 열리는 곳: 굴 입구 구덩이(+ 내려가는 점검 계단), 열린 물길(ledge) + 끝 오름 계단 ──
     CP = np.asarray(CH["pts"]); CK = CH["kind"]; CI = np.asarray(CH["invert"]); CG = np.asarray(CH["ground"])
     ic = [i for i, k in enumerate(CK) if k == "culvert"]; il = [i for i, k in enumerate(CK) if k == "ledge"]
@@ -218,7 +242,7 @@ def main():
         for s_ in (-GAUGE / 2, GAUGE / 2):
             Q = A[:, :2] + N * s_; z = A[:, 2] + 0.25
             for i in range(len(Q) - 1):
-                if Point(Q[i]).within(cross.buffer(0.3)): continue
+                if Point(Q[i]).within(cross.buffer(0.3)) or not (BOX.contains(Point(Q[i])) and BOX.contains(Point(Q[i + 1]))): continue
                 a, b = Q[i], Q[i + 1]
                 MP.quad("H_rail", (a[0], a[1], z[i]), (b[0], b[1], z[i + 1]), (b[0], b[1], z[i + 1] + 0.16), (a[0], a[1], z[i] + 0.16))
                 MP.quad("H_rail", (b[0], b[1], z[i + 1]), (a[0], a[1], z[i]), (a[0], a[1], z[i] + 0.16), (b[0], b[1], z[i + 1] + 0.16))
@@ -230,7 +254,6 @@ def main():
         for p in polys(pad.difference(body.buffer(-0.05))):
             add_top(MP, "T_terrace", p, lambda c, z=h["z"]: np.full(len(c), z), cell=3.0); add_skirt(MP, "T_terrace", p, lambda c, z=h["z"]: np.full(len(c), z), depth=0.5, step=2.0)
         pads_u.append(Polygon(h["pad"]).buffer(0))
-    dst_lo = []                                                      # (계단 다각형, 아래 끝 높이): 땅 누르기용
     for h in R["houses"]:
         d = h["door"]
         if not d: continue
@@ -247,7 +270,6 @@ def main():
             ld = Polygon(s["landing"]).buffer(0)
             for p in polys(ld.difference(Polygon(h["poly"]).buffer(0))):
                 add_top(MP, "R_conc_stair", p, lambda c, z=h["z"]: np.full(len(c), z + 0.01), cell=50); add_skirt(MP, "R_conc_stair", p, lambda c, z=h["z"]: np.full(len(c), z + 0.01), depth=0.6, step=5)
-            dst_lo.append((Polygon(s["poly"]).buffer(0), min(za, zb)))
         if d.get("bridge"):                                          # 위층 현관: 골목 높이 판(두께 0.2) — 밑은 비움(집과 옹벽 사이 틈)
             br = Polygon(d["bridge"]).buffer(0).difference(Polygon(h["poly"]).buffer(-0.02))
             for p in polys(br):
@@ -255,42 +277,136 @@ def main():
     def zlow_(g):
         q = np.asarray(g.exterior.coords); return float(np.min(zdem(H, q[:, 0], q[:, 1])))
     MS, story_out = story_bld.build(R, zlow_)
-    # ── 땅 격자(1 m) ──
+    # ── 땅(1층) = 실측 땅 − 덮개(걷는 면·집 단·계단·구덩이) — 덮개 가장자리에서 정확히 끊음(1 m 격자로 누르지 않음) ──
+    #   전엔 길 둘레 0.6 m 격자 점을 길 밑으로 눌렀음 → 1 m 삼각형이 길 가장자리를 넘어 계단 사이로 풀이 솟음(맥 사진 b17·b20 …).
+    #   이제: 덮개 안 칸은 땅 없음, 걸친 칸은 덮개를 뺀 모양으로 잘라 삼각형, 덮개 가장자리는 면 ↔ 땅 높이 차만큼 세운 띠(아래 '가장자리 띠').
     x0, y0 = -40.0, -40.0; nx, ny = 421, 381
     gx, gy = np.meshgrid(x0 + np.arange(nx), y0 + np.arange(ny)); G = zdem(H, gx.ravel(), gy.ravel()).reshape(ny, nx)
-    def rmask(geoms, grow=0.0):
-        m = np.zeros((ny, nx), bool)
-        for g in geoms:
-            for p in polys(g.buffer(grow) if grow else g):
-                q = np.asarray(p.exterior.coords); r, c = rpoly(q[:, 1] - y0, q[:, 0] - x0, (ny, nx)); m[r, c] = True
-                for hh in p.interiors:
-                    q = np.asarray(hh.coords); r, c = rpoly(q[:, 1] - y0, q[:, 0] - x0, (ny, nx)); m[r, c] = False
-        return m
-    pts = np.c_[gx.ravel(), gy.ravel()]
-    for geoms, f, dz in (([lane, cross], f_lane, 0.12), ([side], f_side, 0.12), ([road], f_road, 0.12), ([rail], f_rail, 0.12)):
-        m = rmask(geoms, 0.6).ravel(); z = f(pts[m]) - dz; G.ravel()[m] = np.minimum(G.ravel()[m], z)
-    for h in R["houses"]:
-        m = rmask([Polygon(h["pad"]).buffer(0)], 0.3).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], h["z"] - 0.08)
-    # 물길 구덩이·열린 물길·계단 자리: 땅을 바닥 밑으로, 둘레는 콘크리트 벽(땅 높이 → 바닥)
-    for sp_, zb in dst_lo:
-        m = rmask([sp_], 0.3).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.1)
-    for sp_, zt in story_bld.CUTS:                                       # 이야기 건물 바깥 계단(뒷계단·渡り) 밑 땅
-        m = rmask([sp_], 0.5).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zt - 0.1)
-    for hp, zb in holes:
-        m = rmask([hp], 0.7).ravel(); G.ravel()[m] = np.minimum(G.ravel()[m], zb - 0.15)
-    for hp, zb in holes:
+    for hp, zb in holes:                                             # 물길 구덩이 둘레 콘크리트 벽(땅 → 바닥)
         for p in polys(hp):
-            ls = LineString(p.exterior.coords); n = max(2, int(ls.length / 0.5) + 1); Q = np.array([ls.interpolate(t).coords[0] for t in np.linspace(0, ls.length, n)])
+            Q = ring_pts(p.exterior.coords, 0.5); n = len(Q)
             zt = zdem(Hs, Q[:, 0], Q[:, 1]) + 0.1
             for i in range(n - 1):
                 if HOLE.buffer(-0.05).contains(Point((Q[i] + Q[i + 1]) / 2)): continue
                 a, b = Q[i], Q[i + 1]
                 MB.quad("W_rc", (a[0], a[1], zb - 0.2), (b[0], b[1], zb - 0.2), (b[0], b[1], zt[i + 1]), (a[0], a[1], zt[i])); MB.quad("W_rc", (b[0], b[1], zb - 0.2), (a[0], a[1], zb - 0.2), (a[0], a[1], zt[i]), (b[0], b[1], zt[i + 1]))
+    # 덮개 조각(가장자리 띠에 면 높이가 필요): (다각형, 면 높이 함수)
+    cov = [(g, f) for g, f in ((lane, f_lane), (cross, f_rail), (side, f_side), (road, f_road), (rail, f_rail))]
+    for h in R["houses"]:
+        cov.append((Polygon(h["pad"]).buffer(0).difference(walk), lambda c, z=h["z"]: np.full(len(c), z)))
+        d = h["door"]
+        if d and d.get("stair"):
+            s_ = d["stair"]; s0 = np.asarray(s_["s0"]); up = np.asarray(s_["up"]); run = s_["nst"] * s_["tread"]
+            cov.append((Polygon(s_["poly"]).buffer(0), lambda c, s0=s0, up=up, run=run, za=s_["z0"], zb=s_["z1"]: za + (zb - za) * np.clip(((np.asarray(c)[:, 0] - s0[0]) * up[0] + (np.asarray(c)[:, 1] - s0[1]) * up[1]) / run, 0, 1)))
+            cov.append((Polygon(s_["landing"]).buffer(0), lambda c, z=h["z"]: np.full(len(c), z)))
+    for sp_, zt in story_bld.CUTS: cov.append((sp_, lambda c, z=zt: np.full(len(c), z)))
+    for hp, zb in holes: cov.append((hp, None))                      # 구덩이 둘레는 위 콘크리트 벽
+    COVER = unary_union([g for g, _ in cov]).buffer(0)
     MT = Mesh(uv="world")
+    from shapely import contains_xy, intersects_xy
+    cx, cy = gx[:-1, :-1] + 0.5, gy[:-1, :-1] + 0.5
+    band = COVER.boundary.buffer(0.75)                               # 칸 대각 반(0.71) 안 = 덮개 가장자리가 지나는 칸
+    on_band = intersects_xy(band, cx.ravel(), cy.ravel()).reshape(cx.shape)
+    inside = contains_xy(COVER, cx.ravel(), cy.ravel()).reshape(cx.shape) & ~on_band
+    full = ~on_band & ~inside
     V = np.c_[gx.ravel(), gy.ravel(), G.ravel()]
-    ii = (np.arange(ny - 1)[:, None] * nx + np.arange(nx - 1)[None, :]).ravel()
+    jj, ii_ = np.nonzero(full); ii = (jj * nx + ii_)
     I = np.c_[ii, ii + 1, ii + nx + 1, ii, ii + nx + 1, ii + nx].reshape(-1, 3)
     MT.grid("T_ground", V, I)
+    for j, i in zip(*np.nonzero(on_band)):                           # 걸친 칸: 칸 − 덮개
+        cell = box(x0 + i, y0 + j, x0 + i + 1, y0 + j + 1)
+        for p in polys(cell.difference(COVER)):
+            for t in getattr(constrained_delaunay_triangles(p), "geoms", []):
+                c = np.asarray(t.exterior.coords)[:3]
+                if abs(cr2(c[1] - c[0], c[2] - c[0])) < 1e-6: continue
+                z = zdem(H, c[:, 0], c[:, 1]); a_, b_, d_ = [(c[k, 0], c[k, 1], z[k]) for k in range(3)]
+                if cr2(c[1] - c[0], c[2] - c[0]) < 0: b_, d_ = d_, b_
+                MT.tri("T_ground", a_, b_, d_)
+    # ── 가장자리 띠(3층 자동): 덮개 가장자리 중 바깥이 땅인 곳에 면 ↔ 땅 높이 차만큼 세운 띠. 옹벽(walls.py)·집 벽이 있는 자리는 그쪽이 막음 ──
+    closed = [LineString(r["line"]) for r in WV["runs"] if r["family"] != "밑동"] + [Polygon(h["poly"]).buffer(0).exterior for h in R["houses"]]
+    ctree = __import__("shapely.strtree", fromlist=["STRtree"]).STRtree(closed)
+    n_strip = 0; n_cc = 0
+    cov_polys = [(pp, ff) for g_, ff in cov for pp in polys(g_)]
+    cov_tree = __import__("shapely.strtree", fromlist=["STRtree"]).STRtree([pp for pp, _ in cov_polys])
+    for g, f in cov:
+        if f is None: continue
+        for p in polys(g):
+            for ring in [p.exterior] + list(p.interiors):
+                Q = ring_pts(ring.coords, 0.5); n = len(Q)
+                zs = f(Q); segs = []
+                for k in range(n - 1):
+                    a, b = Q[k], Q[k + 1]; m = (a + b) / 2; v = b - a; L_ = np.linalg.norm(v)
+                    if L_ < 1e-6: continue
+                    nrm = np.array([-v[1], v[0]]) / L_
+                    o1, o2 = m + nrm * 0.15, m - nrm * 0.15                  # 바깥 = 이 조각 밖 쪽
+                    out = o1 if not p.contains(Point(o1)) else (o2 if not p.contains(Point(o2)) else None)
+                    if out is None: continue
+                    if any(closed[int(q)].distance(Point(m)) < 0.2 for q in ctree.query(Point(m).buffer(0.2))): continue
+                    za_, zb_ = float(zs[k]), float(zs[k + 1])
+                    if COVER.contains(Point(out)):                            # 바깥이 다른 덮개(단 ↔ 골목 등): 높은 쪽만 아래 덮개 면까지 띠(전엔 없어서 단 끝 밑으로 하늘)
+                        oth = [cov_polys[int(q)] for q in cov_tree.query(Point(out)) if cov_polys[int(q)][0].contains(Point(out)) and cov_polys[int(q)][1] is not None]
+                        if not oth: continue
+                        zo = np.array([np.ravel(ff(np.array([a, b]) + (out - m)))[:2] for _, ff in oth]).min(0)
+                        ga_, gb_ = float(zo[0]), float(zo[1])
+                        if not (za_ > ga_ + 0.03 or zb_ > gb_ + 0.03): continue
+                        ga_, gb_ = min(ga_, za_), min(gb_, zb_); n_cc += 1
+                    else:
+                        ga_, gb_ = zdem(H, [a[0], b[0]], [a[1], b[1]])
+                    if max(abs(ga_ - za_), abs(gb_ - zb_)) < 0.03: continue
+                    segs.append((k, a, b, za_, zb_, float(ga_), float(gb_)))
+                # 이어진 띠 토막마다 재질 하나(토막 안 가장 높은 차이 0.45 m 넘으면 막돌, 아니면 흙) — 조각마다 바꾸면 얼룩
+                runs_, cur = [], []
+                for sg_ in segs:
+                    if cur and sg_[0] != cur[-1][0] + 1: runs_.append(cur); cur = []
+                    cur.append(sg_)
+                if cur: runs_.append(cur)
+                for run_ in runs_:
+                    mat = "W_ishizumi" if max(max(abs(q[5] - q[3]), abs(q[6] - q[4])) for q in run_) > 0.45 else "T_ground"
+                    for _, a, b, za_, zb_, ga_, gb_ in run_:
+                        MT.quad(mat, (a[0], a[1], min(za_, ga_)), (b[0], b[1], min(zb_, gb_)), (b[0], b[1], max(zb_, gb_)), (a[0], a[1], max(za_, ga_)))
+                        MT.quad(mat, (b[0], b[1], min(zb_, gb_)), (a[0], a[1], min(za_, ga_)), (a[0], a[1], max(za_, ga_)), (b[0], b[1], max(zb_, gb_)))
+                        n_strip += 1
+    print("[plan11] 땅: 통칸", int(full.sum()), "· 걸친 칸", int(on_band.sum()), "· 가장자리 띠", n_strip, "(덮개끼리", n_cc, ")")
+    # ── 바깥 땅·바다(1층 배경): 실측 상자 밖 10 m 격자. 높이 = 상자 가장자리 실측 높이에서 이어서
+    #   남쪽(바다 쪽)은 내려가 바다 밑으로, 북쪽(산)은 천천히 오름, 동서는 거의 그대로. 상자 가장자리 칸은 1 m 점을 다 써서 금 없이 잇기.
+    #   바다 = 높이 0.25 판(BG_river, 충돌 없음). 실측 땅 안 항구(동남쪽 0 m)도 이 판이 덮음.
+    BX0, BY0, BX1, BY1 = -40.0, -40.0, 380.0, 340.0; EX = 400.0; ST = 10.0
+    def z_out(x, y):
+        x = np.asarray(x, float); y = np.asarray(y, float)
+        cx_, cy_ = np.clip(x, BX0, BX1), np.clip(y, BY0, BY1)
+        w_ = np.clip(np.hypot(x - cx_, y - cy_) / 80.0, 0, 1)            # 멀어질수록 크게 뭉갠 땅(가장자리 높이를 줄무늬로 끌고 나가지 않게)
+        e = (1 - w_) * zdem(H, cx_, cy_) + w_ * zdem(HB, cx_, cy_)
+        ds, dn = np.maximum(BY0 - y, 0), np.maximum(y - BY1, 0)
+        return np.where(ds > 0, np.maximum(e - 0.12 * ds, -4.0), np.minimum(e + 0.15 * dn, e + 70.0))
+    HB = ndimage.gaussian_filter(H, 30, mode="nearest")
+    xs_ = np.arange(BX0 - EX, BX1 + EX + 1e-6, ST); ys_ = np.arange(BY0 - EX, BY1 + EX + 1e-6, ST); n_ap = 0
+    for j in range(len(ys_) - 1):
+        for i in range(len(xs_) - 1):
+            xa, xb, ya, yb = xs_[i], xs_[i + 1], ys_[j], ys_[j + 1]
+            if xa >= BX0 - 1e-6 and xb <= BX1 + 1e-6 and ya >= BY0 - 1e-6 and yb <= BY1 + 1e-6: continue   # 상자 안 = 실측 땅
+            def edge(p, q):                                               # 상자 가장자리 위 변이면 1 m 점
+                on = (abs(p[0] - q[0]) < 1e-6 and min(abs(p[0] - BX0), abs(p[0] - BX1)) < 1e-6 and BY0 - 1e-6 <= min(p[1], q[1]) and max(p[1], q[1]) <= BY1 + 1e-6) or \
+                     (abs(p[1] - q[1]) < 1e-6 and min(abs(p[1] - BY0), abs(p[1] - BY1)) < 1e-6 and BX0 - 1e-6 <= min(p[0], q[0]) and max(p[0], q[0]) <= BX1 + 1e-6)
+                k = int(round(max(abs(q[0] - p[0]), abs(q[1] - p[1])))) if on else 1
+                return [(p[0] + (q[0] - p[0]) * t / k, p[1] + (q[1] - p[1]) * t / k) for t in range(k)]
+            C = [(xa, ya), (xb, ya), (xb, yb), (xa, yb)]
+            ring = sum((edge(C[k], C[(k + 1) % 4]) for k in range(4)), [])
+            if len(ring) == 4:
+                z = z_out([c[0] for c in C], [c[1] for c in C]); a_, b_, c_, d_ = [(C[k][0], C[k][1], z[k]) for k in range(4)]
+                MT.quad("T_ground", a_, b_, c_, d_); n_ap += 1; continue
+            for t in getattr(constrained_delaunay_triangles(Polygon(ring)), "geoms", []):
+                c = np.asarray(t.exterior.coords)[:3]
+                if abs(cr2(c[1] - c[0], c[2] - c[0])) < 1e-9: continue
+                z = z_out(c[:, 0], c[:, 1]); a_, b_, d_ = [(c[k, 0], c[k, 1], z[k]) for k in range(3)]
+                if cr2(c[1] - c[0], c[2] - c[0]) < 0: b_, d_ = d_, b_
+                MT.tri("T_ground", a_, b_, d_)
+            n_ap += 1
+    SEA_Z = 0.25
+    FAR = 3000.0                                                     # 바다 판은 멀리까지(바깥 땅 끝 너머로 하늘이 안 비치게, 안개가 가림)
+    MT.quad("BG_river", (BX0 - FAR, BY0 - FAR, SEA_Z), (BX1 + FAR, BY0 - FAR, SEA_Z), (BX1 + FAR, BY0 + 60, SEA_Z), (BX0 - FAR, BY0 + 60, SEA_Z))
+    MT.quad("BG_river", (BX0 - FAR, BY0 + 60, SEA_Z - 0.5), (BX1 + FAR, BY0 + 60, SEA_Z - 0.5), (BX1 + FAR, BY1 + FAR, SEA_Z - 0.5), (BX0 - FAR, BY1 + FAR, SEA_Z - 0.5))
+    MT.quad("BG_river", (260.0, BY0 + 60, SEA_Z), (BX1 + EX, BY0 + 60, SEA_Z), (BX1 + EX, 40.0, SEA_Z), (260.0, 40.0, SEA_Z))
+    print("[plan11] 바깥 땅 칸", n_ap, "· 바다 높이", SEA_Z)
     # ── 옹벽 ──
     MW = Mesh()
     for r in WV["runs"]:
@@ -362,6 +478,7 @@ def main():
         for k in Mx.parts:
             s = plan.get(k[2:] if k.startswith("R_") and k not in plan else k)
             cols[k] = hexc(s["col"]) if s and "col" in s else (0.6, 0.6, 0.6)
+    cols["BG_river"] = hexc("#4f6a70")
     write_glb(os.path.join(OUT, "SM_Terrain.glb"), MT, cols); write_glb(os.path.join(OUT, "SM_Paths.glb"), MP, cols)
     write_glb(os.path.join(OUT, "SM_Walls.glb"), MW, cols); write_glb(os.path.join(OUT, "SM_Houses.glb"), MH, cols); write_glb(os.path.join(OUT, "SM_Buildings.glb"), MB, cols)
     write_glb(os.path.join(OUT, "SM_Story.glb"), MS, cols)
