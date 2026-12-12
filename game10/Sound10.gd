@@ -101,7 +101,7 @@ func _on_step(who: Node3D, pos: Vector3, surface: String, speed: float) -> void:
 		i = (i + 1) % a.size()
 	last_step = i
 	var sp := clampf(speed / 3.0, 0.4, 1.3)
-	var vol := (0.55 if is_player else 0.38) * sp
+	var vol := (0.3 if is_player else 0.3) * sp      # 발소리 약 5 dB 줄임(사용자 2026-12-13 "좀만 작게")
 	var p := pool[pool_i]
 	pool_i = (pool_i + 1) % pool.size()
 	p.stream = a[i]
