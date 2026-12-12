@@ -78,6 +78,22 @@ H = 0.038                                                            # 허리띠
 Z_KNEE = LEG[1][1][2]
 print("바지 위 %.3f 밑단 %.3f 밑위 %.3f 무릎 %.3f" % (Z_TOP, Z_HEM, Z_CR, Z_KNEE))
 
+# ── 1b. 여유(EASE 배수, 기본 1): VRoid 바지는 다리에 딱 붙음 → 허벅지 1.1 cm, 무릎~밑단 1.6~1.8 cm 넓혀 일자로 떨어지게.
+#        다리 안쪽(가랑이 쪽)은 반만(두 다리가 맞닿지 않게), 엉덩이 위는 조금, 허리띠 자리는 그대로. 사용자 2026-12-12 "너무 꽉끼는데"
+EASE = float(os.environ.get("EASE", "1"))
+for v in bm.verts:
+    x, y, z = v.co; sg = 1 if x >= 0 else -1; L = LEG[sg]; zs = [L[0][2], L[1][2], L[2][2]]
+    cx = float(np.interp(z, zs, [L[0][0], L[1][0], L[2][0]])); cy = float(np.interp(z, zs, [L[0][1], L[1][1], L[2][1]]))
+    dx, dy = x - cx, y - cy; r = math.hypot(dx, dy)
+    if r < 1e-5: continue
+    e = float(np.interp(z, [Z_HEM, Z_KNEE - 0.15, Z_KNEE, Z_CR - 0.06, Z_CR, HIP[2], Z_TOP - 0.06], [0.017, 0.018, 0.016, 0.011, 0.007, 0.003, 0.0]))
+    th = math.atan2(dx * sg, -dy)
+    if z < Z_CR + 0.03: e *= 1 - 0.5 * max(0.0, -math.sin(th))                # 안쪽은 반
+    e *= EASE
+    if abs(x) < 0.02 and z > Z_CR - 0.03: v.co.y += math.copysign(e, dy)       # 가운데 솔기는 앞뒤로만(좌우로 찢어지지 않게)
+    else: v.co.x += dx / r * e; v.co.y += dy / r * e
+bm.normal_update()
+
 # ── 2. 안쪽 접단: 밑단은 안으로 3 cm 접어 올리고, 허리 위 끝은 안으로 1.5 cm(두께가 보이게) ──
 dl = bm.verts.layers.deform.verify()
 bnd = [e for e in bm.edges if e.is_boundary]
