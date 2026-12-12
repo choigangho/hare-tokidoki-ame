@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## 세키네(플레이어), 1인칭. 언리얼 AsaCharacter + AsaBody 이식. 원점 = 발.
 ## 걷기 2.1 / 달리기 5.2 m/s, 턱 0.48 m(옛 Player.gd 의 다단계 step-up), 막히면 0.3~1.28 m 턱오르기(손 짚고 0.45초).
 ## 사다리(지름길, Ladder10): 앞에서 벽 쪽으로 걸으면 오름·지붕 끝에서 사다리 쪽으로 걸으면 내려감, 점프 = 손 놓기.
-## 몸(AsaBody): 낮은 천장 자동 웅크리기·좁은 틈 옆걸음(반지름 0.19, 화면 6° 기울임)·얕은 웅크림(C/Ctrl −10 cm)·
+## 몸(AsaBody): 좁은 틈은 반지름만 0.19 로(기울임·웅크리기 없음, 2026-12-13)·
 ## 앉기·미끄러짐·꾸벅·속도 제한(틈·장면·걸음 맞추기·카메라 들기·멈출 자리 앞).
 
 static var shared: Player10
@@ -334,7 +334,7 @@ func _physics_process(dt: float) -> void:
 func _speed_cap(base: float, fwd: Vector3) -> float:
 	var c := base
 	if crouched: c = minf(c, 1.2)
-	if narrow: c = minf(c, 0.95)
+	# 좁은 틈: 속도 줄임·화면 기울임 뺌(사용자 2026-12-13). 몸 반지름만 몰래 줄여 그냥 걸어서 지나감
 	if speed_cap > 0.0: c = minf(c, speed_cap)
 	if pace_cap > 0.0: c = minf(c, pace_cap)
 	if soft > 0.5: c = minf(c, 1.5)
@@ -352,18 +352,14 @@ func _body(dt: float, fwd: Vector3, right: Vector3) -> void:
 	var mdir := vel.normalized() if vel.length() > 0.2 else fwd
 	eye_want = EYE_STAND
 	if auto_posture and not sitting and mantle_t < 0.0:
-		var ceil := minf(_ceiling(feet, 2.3), _ceiling(feet + mdir * 0.55, 2.3))
-		var low := ceil < 1.78
-		if low and not crouched: crouched = true
-		elif not low and crouched and ceil > 1.9: crouched = false
-		if low: eye_want = clampf(ceil - 0.22, 0.7, EYE_STAND)
+		crouched = false          # 웅크리기 전부 뺌(사용자 2026-12-13 "웅크리기 자체를 없애"): 낮은 천장 밑은 못 지나감
 		var chest := feet + Vector3(0, 1.2, 0)
 		var mright := Vector3(-mdir.z, 0, mdir.x)
 		var g := minf(_gap(chest, right), _gap(chest + mdir * 0.45, mright))
 		if g < NARROW_GAP and not narrow: narrow = true
 		elif g > NARROW_GAP + 0.08 and narrow and _gap(chest, right) > NARROW_GAP + 0.08: narrow = false
 	_set_capsule(CROUCH_H if crouched else HEIGHT, NARROW_R if narrow else RADIUS)
-	var soft_key := false     # 손 웅크리기(C/Ctrl) 뺌(사용자 2026-12-13). 낮은 천장 자동 웅크리기만 남김
+	var soft_key := false     # 손 웅크리기(C/Ctrl)·자동 웅크리기 모두 뺌(사용자 2026-12-13)
 	soft = U.approach(soft, 1.0 if soft_key else 0.0, dt, 5.0)
 	eye_want -= 0.10 * U.smooth01(soft)
 	if sitting:
@@ -385,7 +381,7 @@ func _body(dt: float, fwd: Vector3, right: Vector3) -> void:
 	eye = U.interp(eye, eye_want, dt, rate)
 	var rin := raise_in if (raise_stamp >= 0.0 and _clock - raise_stamp < 0.25) else 0.0
 	raise = U.approach(raise, rin, dt, 1.0 / 0.18)
-	roll = U.interp(roll, deg_to_rad(6) if narrow else 0.0, dt, 4.0)
+	roll = U.interp(roll, 0.0, dt, 4.0)
 	if jolt > 0.0: _cam_off += randf_range(-1, 1) * jolt * 0.2
 
 

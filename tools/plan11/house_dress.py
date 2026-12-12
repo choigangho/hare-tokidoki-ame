@@ -70,9 +70,11 @@ class LaneWall(MH.Wall):
     """걷는 자리에 붙은 벽: 통로 높이(면 + 0.3 ~ + 1.95)에 걸치는 부품은 벽에서 6 cm 까지만 내밈(그보다 깊은 판은 자르거나 뺌)."""
     clamp = None                     # (zlo, zhi) 통로 높이
     def panel(s, m, mat, w0, w1, z0, z1, o0, o1, back=False):
+        if mat == "H_copper": mat = "H_gutter"                             # 실외기·給湯器 배관은 맨 구리관 말고 아이보리 배관 덮개(配管カバー) — 주황 줄처럼 튀었음
         if s.clamp is not None and z1 > s.clamp[0] and z0 < s.clamp[1] and o1 > 0.06:
-            if o0 >= 0.06: return
-            o1 = 0.06
+            if o0 >= 0.25: return                                          # 깊이 내미는 것(차양·실외기 등)은 통로 높이에서 뺌
+            f = lambda o: 0.06 * o / (o + 0.04) if o > 0 else o    # 얕은 겹(창틀·유리·새시)은 순서를 지킨 채 6 cm 안으로 눌러 담음 — 같은 면으로 잘라 붙이면 유리가 검게 깜빡였음
+            o0, o1 = f(o0), f(o1)
         if o1 - o0 <= 0.12 and not back and mat in ("H_frame", "H_sill", "H_trim", "H_sash", "H_grille", "H_meter", "H_plate"):   # 창틀·창턱 = 앞면 + 윗면
             MH.quad_out(m, mat, s.at(w0, z0, o1), s.at(w1, z0, o1), s.at(w1, z1, o1), s.at(w0, z1, o1), s.out())
             MH.quad_out(m, mat, s.at(w0, z1, o0), s.at(w1, z1, o0), s.at(w1, z1, o1), s.at(w0, z1, o1), np.array([0, 0, 1.0])); return

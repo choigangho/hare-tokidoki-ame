@@ -35,7 +35,9 @@ def rng(*key):
 
 
 def wall_eligible(r):
-    return r["family"] != "밑동" and r["family"] != "맞벽" and r["kind"] != "집 사이"
+    if r["family"] == "밑동":                                           # 집 밑 단이 0.6 m 넘게 서면 맨 판 대신 돌로 쌓음(시공자라면 기초 앞을 돌·블록으로)
+        return float(np.max(np.asarray(r["top"], float) - np.asarray(r["bot"], float))) > 0.6 and r["kind"] != "집 사이"
+    return r["family"] != "맞벽" and r["kind"] != "집 사이"
 
 
 def finish_area(D):
