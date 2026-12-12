@@ -42,11 +42,28 @@ class Land:
         A = s.Hs if smooth else s.H
         return ndimage.map_coordinates(A, [np.atleast_1d(np.asarray(y, float) - s.d["y0"]), np.atleast_1d(np.asarray(x, float) - s.d["x0"])], order=1, mode="nearest")
 
+def necks(g):
+    """P8-0 잘록한 목에서 나눔: 폭 4.4 m 안 되는 이음 복도로 이어진 덩어리(본채 + 오름 복도 + 윗채)는 덩어리마다 따로."""
+    fat = [p for p in polys(g.buffer(-2.2, join_style=2).buffer(2.25, join_style=2).intersection(g)) if p.area >= 40]
+    if len(fat) < 2: return [g]
+    rest = polys(g.difference(unary_union(fat)).buffer(0)); out = list(fat)
+    for q in rest:
+        if q.area >= PART_MIN: out.append(q)                 # 긴 복도는 제 토막
+        else:
+            j = max(range(len(out)), key=lambda i: out[i].buffer(0.1).intersection(q.buffer(0.1)).area); u = polys(unary_union([out[j].buffer(0.01), q.buffer(0.01)]).buffer(-0.01)); out[j] = max(u, key=lambda p: p.area)
+    return out
+
 def split_steps(L, hid, g, ft, depth=0):
+    if depth == 0:
+        nk = necks(g)
+        if len(nk) > 1:
+            res = [q for i, p in enumerate(nk) for q in split_steps(L, hid, p, ft, 1)]
+            res.sort(key=lambda r: float(L.z(r[1].representative_point().x, r[1].representative_point().y, True)[0]))
+            return [(f"{hid.split('.')[0]}.{i + 1}", p, f) for i, (_, p, f) in enumerate(res)]
     out = _split1(L, hid, g, ft)
     if len(out) < 2 or depth >= 2: return out
     res = [q for (i, p, f) in out for q in split_steps(L, i, p, f, depth + 1)]              # 꺾인 큰 건물은 토막을 한 번 더 봄
-    base = hid.split(".")[0]; res.sort(key=lambda r: float(np.median(L.z(*np.array(r[1].representative_point().coords[0])[:, None], True))))
+    base = hid.split(".")[0]; res.sort(key=lambda r: float(L.z(r[1].representative_point().x, r[1].representative_point().y, True)[0]))
     return [(f"{base}.{i + 1}", p, f) for i, (_, p, f) in enumerate(res)]
 
 def _split1(L, hid, g, ft):
