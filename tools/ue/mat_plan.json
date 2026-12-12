@@ -1548,6 +1548,46 @@
    "col": "#3a3a3c",
    "rough": 0.85,
    "note": "아스팔트 땜질·실금(정점 색)"
+  },
+  "H_ridge_kawara": {
+   "group": "집 부재",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#3d4147",
+   "rough": 0.55,
+   "note": "v11 기와 용마루(棟瓦)"
+  },
+  "H_roof_kawara_red": {
+   "group": "집 지붕",
+   "fab": "Roof_Tiles",
+   "fam": "kawara",
+   "col": "#6a4a3c",
+   "rough": 0.6,
+   "note": "v11 赤瓦(石州瓦 갈붉은)"
+  },
+  "H_roof_flat": {
+   "group": "집 지붕",
+   "fab": "Concrete_Floor",
+   "fam": "concrete",
+   "col": "#8f8d87",
+   "rough": 0.9,
+   "note": "v11 평지붕(옥상 방수 모르타르)"
+  },
+  "H_parapet_cap": {
+   "group": "집 부재",
+   "fab": "Concrete_Wall",
+   "fam": "mortar",
+   "col": "#a19e97",
+   "rough": 0.85,
+   "note": "v11 옥상 난간벽 갓"
+  },
+  "BG_river": {
+   "group": "배경",
+   "fab": null,
+   "fam": null,
+   "col": "#3e5560",
+   "rough": 0.15,
+   "note": "v11 남쪽 큰 물 배경"
   }
  }
 }
