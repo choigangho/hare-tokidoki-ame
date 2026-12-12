@@ -231,19 +231,25 @@ def weights_at(face_idx):
 
 extra = bpy.data.meshes.new("ShirtExtra"); eo = bpy.data.objects.new("ShirtExtra", extra)
 bpy.context.scene.collection.objects.link(eo)
+_uvd = me.uv_layers.active.data
+def suv(fi):
+    li = me.polygons[fi].loop_indices
+    return tuple(sum((_uvd[k].uv for k in li), Vector((0, 0))) / len(li))
 ebm = bmesh.new(); uvl = ebm.loops.layers.uv.new(me.uv_layers.active.name if me.uv_layers else "UVMap")   # 셔츠와 같은 이름이어야 합칠 때 이어짐
 ew = []                                                             # 꼭짓점마다 무게
 # 주머니: 8 x 9.5 cm(세키네 기준), 아래 모서리는 조금 깎음. 천 위 1.2 mm, 두께 1.5 mm
 K = (Z_NECK - Z_HIP) / 0.44                                       # 몸 크기(세키네 = 1)
-pw, ph = 0.082 * K, 0.095 * K
-pcx = 0.072 * K; ptop = Z_CHEST + 0.06 * K
+pw, ph = 0.098 * K, 0.118 * K                                   # 보통 셔츠 주머니(가로 10 · 세로 12 cm 쯤, 세로가 김)
+pcx = 0.074 * K; ptop = Z_CHEST + 0.065 * K
 grid = []
 NU, NV = 24, 28
 for j in range(NV + 1):
     row = []
     for i in range(NU + 1):
         u, v = i / NU, j / NV
-        px = pcx - pw / 2 + u * pw; pz = ptop - v * ph
+        cb = max(0.0, (v - 0.84) / 0.16)                           # 아래 16 %: 양 모서리를 비스듬히 깎음
+        uu = 0.5 + (u - 0.5) * (1 - 0.30 * cb)
+        px = pcx - pw / 2 + uu * pw; pz = ptop - v * ph
         cut = 0.015 * max(0.0, (v - 0.85) / 0.15) * (1 if u < 0.15 or u > 0.85 else 0)
         loc, nor, idx = hit(px, pz)
         if loc is None: row.append(None); continue
@@ -254,7 +260,7 @@ for j in range(NV):
         q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
         if any(c is None for c in q): continue
         f = ebm.faces.new([c[0] for c in q])
-        for l, c in zip(f.loops, q): l[uvl].uv = (0.40 + c[1] * 0.03, 0.56 + c[2] * 0.03)   # 셔츠 그림 앞판 흰 천
+        for l, c in zip(f.loops, q): l[uvl].uv = suv(c[3])   # 바로 밑 셔츠 천과 같은 그림 자리(색이 이어지게)
 # 옆벽 없음: 천에 바짝 붙인 한 겹(사용자 2026-12-12 "테두리 없애고 붙여")
 ebm.normal_update()
 for f in ebm.faces:                                                  # 주머니 면은 바깥(앞, -y)을 보게(안쪽을 보면 그늘 굽기에서 까맣게 됨)
