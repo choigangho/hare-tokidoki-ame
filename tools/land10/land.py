@@ -244,6 +244,14 @@ for k, op in enumerate(L.ops):
     snap["ops"][op.id] = [op.kind, round(float(op.z), 2) if op.z is not None else None, int((L.owner == k).sum())]
 for d in doors: snap["doors"][f"{d['bld']}:{d['kind']}"] = [round(d["p"][0], 1), round(d["p"][1], 1), round(d["z"], 2), d.get("how")]
 json.dump(snap, open(f"{OUT}/snapshot.json", "w"), ensure_ascii=False)
+# 길 가지 그림(access.py)용: 집·문·진입로·길 선
+_placed = {op.id for k_, op in enumerate(L.ops) if (L.owner == k_).any()}
+json.dump(dict(box=BOX, houses=[dict(id=h["id"], poly=np.asarray(h["poly"], float).round(2).tolist(), z=float(TERR_OF[h["id"]]["z"]), terr=TERR_OF[h["id"]]["id"]) for h in HFIX],
+               doors=[dict(bld=d["bld"], kind=d["kind"], p=[float(v) for v in d["p"][:2]], z=float(d["z"]), how=d.get("how"), face=[float(v) for v in d["face"]]) for d in doors],
+               appr=[dict(bld=a["bld"], kind=a["kind"], line=np.asarray(a["line"], float).round(2).tolist(), w=a["w"], sub=a.get("sub", 0),
+                          placed=(f"appr:{a['bld']}" + ("+" if a.get("sub") else "")) in _placed) for a in happr],
+               paths=[dict(id=P["id"], kind=P["kind"], w=P["w"], line=np.asarray(newst.get(P["id"], pts), float).round(2).tolist()) for P, pts in pathsP]),
+          open(f"{OUT}/access.json", "w"), ensure_ascii=False)
 if ARGS.prev and os.path.exists(ARGS.prev):
     old = json.load(open(ARGS.prev)); ch = []
     for sec in ("ops", "doors"):
