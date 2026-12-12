@@ -560,12 +560,26 @@ class F11:
                     if len(run) < 4: continue
                     # 집·벽에 붙은 가장자리 = 측구 뚜껑(폭 0.3, 0.5 m 마다), 아니면 흰 선만
                     walled = np.mean([s.HU.buffer(1.2).contains(Point(*(a - n_ * 0.6))) for a, n_ in run]) > 0.5
-                    off_line = 0.45 if walled else 0.3
+                    off_line = 0.45                                           # 바깥 선은 측구 안쪽
                     Lp, Rp = [], []
                     for a, n_ in run:
                         p = a + n_ * off_line; z = s.g(*p) + 0.006
                         Lp.append([*(p - n_ * 0.075), z]); Rp.append([*(p + n_ * 0.075), z])
                     strip(s.m, "F_line_white~v", Lp, Rp, (0.92, 0.92, 0.9, 1)); nline += 1
+                    if not walled:                                              # L자 측구(L形側溝): 길 가장자리 0.3 m 콘크리트 판(가장자리로 1.5 cm 기욺) + 바깥 턱 0.1 m, 0.5 m 마다 이음
+                        for k in range(0, len(run) - 1):
+                            a, n_ = run[k]; b, _ = run[k + 1]
+                            t = b - a; L = np.linalg.norm(t)
+                            if L < 0.2: continue
+                            t /= L; m_ = (a + b) / 2
+                            ax = np.stack([np.r_[t, 0], np.r_[n_, 0], np.array([0, 0, 1.0])], 1)
+                            zr = s.g(*(m_ + n_ * 0.35)); zo = s.gz(*(m_ - n_ * 0.3))
+                            col = MF.tint(rng("lg", nlid), 0.6, 0.03)
+                            bbox(s.m, "W_kiso~v", np.r_[m_ + n_ * 0.17, zr - 0.1], ax, (L / 2 - 0.004, 0.15, 0.1), 0.0, col)        # 판(윗면 = 길 높이)
+                            bbox(s.m, "W_kiso~v", np.r_[m_ - n_ * 0.04, max(zr, zo) - 0.08], ax, (L / 2 - 0.004, 0.06, 0.08 + max(0.0, 0.1 - max(0.0, zo - zr) * 0) ), 0.008, col)   # 바깥 턱
+                            if k % 30 == 15:                                         # 빗물받이(集水桝) 격자
+                                for j in range(6): bbox(s.m, "X_steel~v", np.r_[m_ + n_ * 0.17 + t * (-0.2 + j * 0.08), zr + 0.004], ax, (0.012, 0.13, 0.006), 0.0, (0.22, 0.22, 0.21, 1))
+                            nlid += 1
                     if walled:
                         for k in range(0, len(run) - 1):
                             a, n_ = run[k]; b, _ = run[k + 1]
@@ -684,10 +698,48 @@ class F11:
                         bbox(s.m, "H_rail", q + [0, 0, 0.08], ax, (0.009, 0.605, 0.06), 0.0, (0.3, 0.26, 0.22, 1))     # 몸
                     bbox(s.m, "H_rail", q + [0, 0, h - 0.018 + (0.01 if inx else 0)], ax, (0.033, 0.605, 0.018), 0.0, (0.55, 0.55, 0.56, 1))  # 머리(닳아 반짝)
                     nr_ += 1
+                if not inx:                                                     # 체결(타이 판 + 클립 둘 + 볼트 둘), 자갈 알(침목 사이)
+                    rgs = rng("trk", c.get("id", ""), k_)
+                    for sd in (-G / 2, G / 2):
+                        q = np.array([p[0], p[1], z + 0.02]) + n * sd
+                        bbox(s.m, "X_steel~v", q, ax, (0.17, 0.08, 0.008), 0.003, (0.3, 0.28, 0.26, 1))
+                        for e_ in (-1, 1):
+                            cq = q + n * e_ * 0.085
+                            prev = None
+                            for j in range(5):                                       # e자 클립(굽은 쇠, 레일 발을 누름)
+                                a_ = math.pi * j / 4
+                                pt = cq + n * e_ * (0.03 * math.cos(a_)) + t * (0.035 * math.sin(a_) - 0.0) + np.array([0, 0, 0.012 + 0.02 * math.sin(a_)])
+                                if prev is not None: tube(s.m, "X_steel~v", prev, pt, 0.007, 4, (0.25, 0.25, 0.27, 1), caps=False)
+                                prev = pt
+                            b_ = q + n * e_ * 0.13 + t * 0.05
+                            tube(s.m, "X_steel~v", b_, b_ + np.array([0, 0, 0.03]), 0.018, 6, (0.28, 0.26, 0.24, 1))   # 볼트 머리
+                    for j in range(int(rgs.integers(12, 18))):                    # 침목 사이·어깨 자갈 알(모난 깬돌, 반쯤 묻힘)
+                        off = rgs.uniform(-1.5, 1.5); al = rgs.uniform(0.12, 0.48)
+                        cc_ = np.array([p[0], p[1], p[2] + 0.215]) + n * off + t * al
+                        r_ = rgs.uniform(0.035, 0.065)
+                        pts_ = [cc_ + np.array([math.cos(a_) * r_ * rgs.uniform(0.6, 1.3), math.sin(a_) * r_ * rgs.uniform(0.6, 1.3), rgs.uniform(-0.01, 0.03)]) for a_ in np.linspace(0, 6.283, 5, endpoint=False)]
+                        pts_.append(cc_ + np.array([rgs.uniform(-0.01, 0.01), rgs.uniform(-0.01, 0.01), r_ * 0.8])); pts_.append(cc_ - np.array([0, 0, 0.03]))
+                        hull(s.m, "F_ballast~v", pts_, MF.tint(rgs, 0.58, 0.08))
                 if inx:                                                         # 건널목 판(레일 사이·바깥, 검은 고무)
                     for off, hw in ((0.0, G / 2 - 0.06), (G / 2 + 0.5, 0.42), (-G / 2 - 0.5, 0.42)):
                         bbox(s.m, "X_paint~v", np.array([p[0], p[1], z - 0.02]) + n * off, ax, (hw, 0.3, 0.03), 0.008, (0.14, 0.14, 0.14, 1))
-        s.log["침목"] = ns; s.log["레일 토막"] = nr_
+        # 케이블 홈(トラフ): 본선 한쪽(찻길 쪽) 도상 발끝 밖 0.35 m 에 1 m 짜리 콘크리트 홈 + 뚜껑, 이음 틈 1 cm, 땅에 반쯤 묻힘
+        ntr = 0
+        if s.LJ["rail_cl"]:
+            c = max(s.LJ["rail_cl"], key=lambda c_: LineString(np.asarray(c_["pts"])[:, :2]).intersection(s.A).length)
+            Ln = Line(np.asarray(c["pts"], float))
+            mid = Ln.at(Ln.L / 2); nm = Ln.nor(Ln.L / 2)
+            sg = 1.0 if s.road.distance(Point(*(mid[:2] + nm * 4))) < s.road.distance(Point(*(mid[:2] - nm * 4))) else -1.0
+            for x in np.arange(0.5, Ln.L, 1.0):
+                p = Ln.at(x); t2 = Ln.tan(x); nn = Ln.nor(x) * sg
+                q = p[:2] + nn * 2.55
+                if not s.A.buffer(-0.5).contains(Point(*q)) or s.cross.buffer(1.5).contains(Point(*q)) or s.walk.buffer(0.2).contains(Point(*q)): continue
+                zg = s.gz(*q); ax = np.stack([np.r_[t2, 0] / (np.linalg.norm(t2) or 1), np.r_[nn, 0], [0, 0, 1.0]], 1)
+                bbox(s.m, "W_kiso~v", np.r_[q, zg - 0.08], ax, (0.495, 0.16, 0.14), 0.01, MF.tint(rng("trf", x), 0.58, 0.03))       # 몸통
+                bbox(s.m, "W_kiso~v", np.r_[q, zg + 0.075], ax, (0.49, 0.15, 0.02), 0.008, MF.tint(rng("trl", x), 0.62, 0.04))      # 뚜껑
+                for e_ in (-0.3, 0.3): bbox(s.m, "W_kiso~v", np.r_[q + t2 / (np.linalg.norm(t2) or 1) * e_, zg + 0.097], ax, (0.03, 0.06, 0.004), 0.002, (0.45, 0.45, 0.43, 1))   # 손잡이 홈
+                ntr += 1
+        s.log["침목"] = ns; s.log["레일 토막"] = nr_; s.log["케이블 홈"] = ntr
 
     # ---------------------------------------------------------- 전봇대·전선
     def _pole(s, B, face, rg, trans=False):
