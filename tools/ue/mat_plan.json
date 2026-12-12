@@ -1532,6 +1532,22 @@
    "col": "#3fa2c4",
    "rough": 0.6,
    "note": "블록아웃 표지: 길잡이(석공 표시·물칸 번호판)"
+  },
+  "F_ballast": {
+   "group": "마감",
+   "fab": "Gravel",
+   "fam": "gravel",
+   "col": "#77736c",
+   "rough": 0.95,
+   "note": "선로 자갈 도상(깬 돌)"
+  },
+  "R_asphalt_patch": {
+   "group": "길",
+   "fab": "Asphalt_Road",
+   "fam": "asphalt",
+   "col": "#3a3a3c",
+   "rough": 0.85,
+   "note": "아스팔트 땜질·실금(정점 색)"
   }
  }
 }

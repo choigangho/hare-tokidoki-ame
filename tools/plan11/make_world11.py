@@ -251,8 +251,13 @@ def main():
     if stair_out: stair_run(MP, *stair_out)
     lane, side, road, cross = [g.difference(HOLE) for g in (lane, side, road, cross)]
     # ── 길 면 ──
+    import finish11 as _f11r
+    FAr_, _ = _f11r.finish_area(D)                                        # 마감 조각 안 선로는 finish11_more 가 자갈 도상·레일을 얹음 → 바닥은 0.15 낮추고 블록아웃 레일 안 씀
+    rail_f = rail.intersection(FAr_) if FAr_ is not None else Polygon()
+    rail_o = rail.difference(FAr_) if FAr_ is not None else rail
+    def f_rail_low(c): return f_rail(c) - 0.15
     for g, mat, f, cell in ((lane.difference(stair_u), "R_roji", f_lane, 0.8), (side.difference(stair_u), "R_informal", f_side, 0.8),
-                            (road, "R_asphalt", f_road, 1.0), (cross, "R_station_tile", f_rail, 1.0), (rail, "S_gravel", f_rail, 2.0)):
+                            (road, "R_asphalt", f_road, 1.0), (cross, "R_station_tile", f_rail, 1.0), (rail_o, "S_gravel", f_rail, 2.0), (rail_f, "S_gravel", f_rail_low, 2.0)):
         for p in polys(g):
             add_top(MP, mat, p, f, cell); add_skirt(MP, mat, p, f)
     for c in LJ["rail_cl"]:                                             # 레일 두 줄
@@ -263,6 +268,7 @@ def main():
             Q = A[:, :2] + N * s_; z = A[:, 2] + 0.25
             for i in range(len(Q) - 1):
                 if Point(Q[i]).within(cross.buffer(0.3)) or not (BOX.contains(Point(Q[i])) and BOX.contains(Point(Q[i + 1]))): continue
+                if FAr_ is not None and FAr_.contains(Point(Q[i])): continue
                 a, b = Q[i], Q[i + 1]
                 MP.quad("H_rail", (a[0], a[1], z[i]), (b[0], b[1], z[i + 1]), (b[0], b[1], z[i + 1] + 0.16), (a[0], a[1], z[i] + 0.16))
                 MP.quad("H_rail", (b[0], b[1], z[i + 1]), (a[0], a[1], z[i]), (a[0], a[1], z[i] + 0.16), (b[0], b[1], z[i + 1] + 0.16))

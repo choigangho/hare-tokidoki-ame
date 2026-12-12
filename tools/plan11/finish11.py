@@ -303,7 +303,7 @@ class F11:
         free = s.A.buffer(-0.3).difference(busy)
         # 1) 선로 울타리(廃レール柵): 선로 띠 가장자리 안쪽 0.35 m, 건널목·찻길 2 m 안은 비움. 기둥 2.4 m 마다, 가로 관 둘.
         nf = 0
-        edge = s.rail.buffer(-0.35).boundary.intersection(s.A)
+        edge = s.rail.buffer(-0.35).boundary.intersection(s.A) if not getattr(s, "fence_more", False) else LineString()
         gap = s.cross.buffer(2.0).union(s.road.buffer(0.4))
         for L_ in getattr(edge, "geoms", [edge]):
             if L_.is_empty or L_.length < 3: continue
@@ -432,6 +432,8 @@ class F11:
         """경보기 한 대: 기둥(흰·검 띠) + X 표지(노랑·검) + 빨간 등 둘(검은 차양) + 방향 표지 + 스피커."""
         f = np.array([face[0], face[1], 0.0]); f /= np.linalg.norm(f) or 1; side = np.array([-f[1], f[0], 0.0])
         z0 = base[2]; B = np.asarray(base, float)
+        if not hasattr(s, "cb_bases"): s.cb_bases = []
+        s.cb_bases.append((B.copy(), f.copy()))                                # 이름판 붙일 자리(finish11_more)
         for k in range(6):                                                      # 기둥 아래 1.2 m 노랑·검 띠, 위는 흰색
             col = (0.95, 0.8, 0.1, 1) if k % 2 == 0 else (0.08, 0.08, 0.08, 1)
             tube(s.m, "X_paint~v", B + np.array([0, 0, -0.3 + k * 0.25 if k else -0.3]), B + np.array([0, 0, (k + 1) * 0.25]), 0.06, 10, col)
@@ -540,6 +542,8 @@ class F11:
     def _pole(s, B, face, rg, trans=False):
         """콘크리트 전봇대: 밑동 지름 0.33 → 끝 0.19, 땅 위 10 m. 완목(8.6 m)·애자 3, 통신 완금(6.2 m). 몇 개는 변압기 통 둘."""
         B = np.asarray(B, float); f = np.array([face[0], face[1], 0.0]); f /= np.linalg.norm(f) or 1; sd = np.array([-f[1], f[0], 0.0])
+        if not hasattr(s, "pole_bases"): s.pole_bases = []
+        s.pole_bases.append((B.copy(), f.copy()))                               # 방범등 자리(finish11_more)
         H = 10.0
         for k in range(8):
             r0 = 0.165 - 0.07 * k / 8; r1 = 0.165 - 0.07 * (k + 1) / 8
@@ -716,7 +720,7 @@ class F11:
         s.log["풀"] = n + len(s.weeds_z)
 
     def table(s):
-        return dict(zone=s.name, poly=[list(p) for p in s.A.exterior.coords], decals=s.decals, weeds=list(s.weeds_z), cuts=[])
+        return dict(zone=s.name, poly=[list(p) for p in s.A.exterior.coords], decals=s.decals, weeds=list(s.weeds_z), cuts=[], signs=getattr(s, "signs", []))
 
 
 def main():
@@ -727,7 +731,9 @@ def main():
     for c in ch:
         Ac = Polygon(c["poly"]).buffer(0)
         F = F11(D, c["id"], Ac)
+        F.fence_more = True                                             # 울타리는 finish11_more 가(둑 발끝 + 1.6 m)
         F.walls(); F.lanes10(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds()
+        import finish11_more; finish11_more.run(F)                      # C1 다듬기 3차: 도상·전차선·사진관 앞면·길 생활·간판
         kit.write_glb(os.path.join(fdir, "SM_Finish_%s.glb" % c["id"]), F.m)
         json.dump(F.table(), open(os.path.join(fdir, "finish_%s.json" % c["id"]), "w"), ensure_ascii=False)
         json.dump(dict(chunk=c["id"], props=F.props, trees=F.trees), open(os.path.join(fdir, "props_%s.json" % c["id"]), "w"), ensure_ascii=False, indent=0)
