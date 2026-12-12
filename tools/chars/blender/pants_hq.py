@@ -86,12 +86,19 @@ for v in bm.verts:
     cx = float(np.interp(z, zs, [L[0][0], L[1][0], L[2][0]])); cy = float(np.interp(z, zs, [L[0][1], L[1][1], L[2][1]]))
     dx, dy = x - cx, y - cy; r = math.hypot(dx, dy)
     if r < 1e-5: continue
-    e = float(np.interp(z, [Z_HEM, Z_KNEE - 0.15, Z_KNEE, Z_CR - 0.06, Z_CR, HIP[2], Z_TOP - 0.06], [0.017, 0.018, 0.016, 0.011, 0.007, 0.003, 0.0]))
+    e = float(np.interp(z, [Z_HEM, Z_KNEE - 0.15, Z_KNEE, Z_CR - 0.06, Z_CR, HIP[2], Z_TOP - 0.06], [0.017, 0.018, 0.017, 0.019, 0.015, 0.008, 0.0]))   # 허벅지 위·사타구니 더(사용자 "허벅지 사타구니 쪽")
     th = math.atan2(dx * sg, -dy)
-    if z < Z_CR + 0.03: e *= 1 - 0.5 * max(0.0, -math.sin(th))                # 안쪽은 반
+    if z < Z_CR + 0.03: e *= 1 - 0.3 * max(0.0, -math.sin(th))                # 안쪽은 조금 덜
     e *= EASE
     if abs(x) < 0.02 and z > Z_CR - 0.03: v.co.y += math.copysign(e, dy)       # 가운데 솔기는 앞뒤로만(좌우로 찢어지지 않게)
     else: v.co.x += dx / r * e; v.co.y += dy / r * e
+# 밑위 내리기: 가랑이 솔기를 1.5 cm 내려 사타구니에 천이 남게(정장 바지는 몸 가랑이보다 낮음)
+DROP = 0.015 * EASE
+for v in bm.verts:
+    x, z = v.co.x, v.co.z
+    wx = math.exp(-(x / 0.045) ** 2)
+    wz = float(np.interp(z, [Z_CR - 0.14, Z_CR, Z_CR + 0.10], [0.0, 1.0, 0.0]))
+    v.co.z -= DROP * wx * wz
 bm.normal_update()
 
 # ── 2. 안쪽 접단: 밑단은 안으로 3 cm 접어 올리고, 허리 위 끝은 안으로 1.5 cm(두께가 보이게) ──
