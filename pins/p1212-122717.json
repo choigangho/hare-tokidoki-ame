@@ -1,0 +1,44 @@
+{
+  "id": "p1212-122717",
+  "world": "v11",
+  "kind": "good",
+  "kind_name": "여기 좋음",
+  "text": "",
+  "at": [
+    143.95,
+    38.84,
+    3.51
+  ],
+  "normal": [
+    -0.03,
+    -0.09,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 10.8,
+  "chunk": "마7",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "T_ground",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      150.0,
+      30.0,
+      5.01
+    ],
+    "yaw": 34.4,
+    "pitch": -8.0,
+    "tour": "15000,-3000,345,-124.4,-8.0"
+  },
+  "status": "new",
+  "time": "2026-12-12 12:27:22",
+  "build": "30bc35e",
+  "shot": "shots/p1212-122717.jpg"
+}
