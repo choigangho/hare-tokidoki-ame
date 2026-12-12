@@ -38,6 +38,13 @@ func tick(dt: float) -> void:
 	var c := size * 0.5
 	if big:
 		var b := world.box.grow(12.0)
+		if world.fenced:                              # 조각 해금 중엔 열린 조각 둘레만 크게
+			var first := true
+			for ch in world.chunks:
+				if ch["state"] != "open": continue
+				b = ch["box"] if first else b.merge(ch["box"])
+				first = false
+			b = b.grow(45.0)
 		var s := minf(size.x / b.size.x, size.y / b.size.y)
 		xf = Transform2D(0.0, Vector2(s, s), 0.0, c) * Transform2D(0.0, -b.get_center())
 	else:
@@ -99,7 +106,8 @@ func _draw_over() -> void:
 		var id: String = ch["id"]
 		var pl: PackedVector2Array = ch["poly"]
 		if store.stamps.has(id): over.draw_colored_polygon(pl, Color(0.3, 0.9, 0.45, 0.2))
-		if ch["state"] == "locked": over.draw_colored_polygon(pl, Color(0, 0, 0, 0.6))
+		if ch["state"] == "locked" or (world.fenced and ch["state"] != "open"): over.draw_colored_polygon(pl, Color(0, 0, 0, 0.6))
+		if world.fenced and ch["state"] == "open": over.draw_colored_polygon(pl, Color(1, 1, 1, 0.07))
 		var closed := pl.duplicate(); closed.append(pl[0])
 		if id == cur_chunk:
 			over.draw_polyline(closed, Color(1, 1, 1, 0.75), 2.0 * k)
@@ -142,6 +150,8 @@ func _draw_labels() -> void:
 			var b: Rect2 = ch["box"]
 			var q := xf * (b.position + Vector2(1.5, 1.5))
 			var txt: String = ch["id"]
+			if String(ch.get("name", "")) != "": txt += " " + String(ch["name"])
+			if world.fenced and ch["state"] != "open": txt += " (잠김)"
 			if store.stamps.has(txt): txt += " 합격"
 			labels.draw_string(font, q + Vector2(0, fs), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.55))
 		for pc in world.places:
