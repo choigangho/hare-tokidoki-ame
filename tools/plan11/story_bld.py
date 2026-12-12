@@ -1,0 +1,294 @@
+"""v11 이야기 건물 8곳: 실제 건물 윤곽(국토지리원) 위에 새로 지어 역할만 입힘(사용자 2026-12-12, 옛 v10 건물은 안 씀).
+고증 먼저: 쓰임 → 인원·규모 → 층·방 → 문·마당. 숫자 근거는 docs/design/v11/STORY_BLD_v11.md.
+이 파일 = 표(SITES) + 블록아웃 덩어리 만들기. make_world11.py 가 불러 SM_Story.glb 를 쓰고, 여기 건물 id 는 일반 집에서 뺌.
+방 목록(rooms)은 실내 스레드가 이어 받을 설계(층마다 방·넓이 m²) — 지금은 덩어리·창 띠·문·지붕·바깥 시설만 지음.
+python3 story_bld.py [data 폴더] OUT.glb   (혼자 돌려 보기)
+"""
+import os, sys, json, math
+import numpy as np
+from shapely.geometry import Polygon, Point, LineString, box
+from shapely.ops import unary_union
+from shapely import affinity
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "ue"))
+from glb import Mesh  # noqa: E402
+
+# ─────────────────────────────── 표 ───────────────────────────────
+# part: bld = 실제 건물 id(pads.json, 층 나눈 건 "B…​.n"), use, floors, fh(층 높이), roof(flat/gable/hip/irimoya/kanban/gable_low),
+#       wall·roofm(재질 칸), win(창 띠: "class" 학교 큰 창 / "house" / "high" 체육관 높은 창 / None), front(정면이 바라볼 점),
+#       sub = 윤곽 안에 들어가는 작은 채(윤곽 전체를 안 덮는 건물: 신사 拝殿·本殿) [앞에서 깊이 d0~d1, 폭 w, 가운데서 비낌 o]
+SITES = [
+    dict(id="GAKKO", name="학교(현립 고등학교, 이름 없음)", parts=[
+        dict(bld="B2000", use="교사 ㄱ자(북쪽 동 = 보통 교실, 동쪽 동 = 특별 교실)", floors=4, fh=3.6, roof="flat", wall="B_school", win="class", base=0.3,
+             rooms={1: "昇降口(下足箱 400칸)·職員室 32석·校長室·事務室·保健室·放送室·印刷室·進路指導室·WC", 2: "1학년 교실 3·図書室·会議室·WC",
+                    3: "2학년 교실 3·物理室·化学室(+準備室)·WC", 4: "3학년 교실 3·生物室·地学室(+準備室 = 사진부 암실)·音楽室·美術室·WC"}),
+        dict(bld="B2481", use="체육관(작은 체육관, 무대 없음)", floors=1, fh=8.0, roof="gable_low", wall="B_school", roofm="H_roof_metal_blue", win="high", base=0.3,
+             rooms={1: "코트(배구 1면·농구 1면)·器具庫·更衣室 둘(남·여)·WC"})],
+        extra=[dict(kind="canopy", at="door:B2000", w=6.0, d=3.0, h=3.0, mat="B_canopy")]),
+    dict(id="JINJA", name="신사(마을 수호신, 옛 절 자리)", parts=[
+        dict(bld="B2086", use="경내 윗단: 拝殿·幣殿·本殿 + 玉垣(윤곽 나머지는 자갈 마당)", front=(290.0, 190.0),
+             sub=[dict(name="拝殿", d0=4.0, d1=13.0, w=15.0, o=0.0, floors=1, fh=4.2, roof="irimoya", wall="S_wood", roofm="S_kawara", base=0.75),
+                  dict(name="幣殿", d0=13.0, d1=16.0, w=4.0, o=0.0, floors=1, fh=3.6, roof="gable", wall="S_wood", roofm="S_kawara", base=0.9),
+                  dict(name="本殿", d0=16.0, d1=22.0, w=6.0, o=0.0, floors=1, fh=3.4, roof="gable", wall="S_wood", roofm="S_copper", base=1.4)],
+             fence=dict(name="玉垣", d0=14.5, d1=24.0, w=11.0, o=0.0, h=0.9, mat="X_ishi_saku"),
+             rooms={1: "拝殿(15×9 m, 축제 때 문 열림)·幣殿·本殿(流造, 안 들어감)"}),
+        dict(bld="B2085", use="社務所 + 氏子 집회소", floors=1, fh=3.2, roof="irimoya", wall="H_wall_wood_a", roofm="S_kawara", win="house", base=0.45,
+             rooms={1: "授与所 창구·事務·집회 다다미 방(24畳)·부엌·WC"}),
+        dict(bld="B2088", use="神輿庫·창고", floors=1, fh=3.0, roof="gable", wall="W_itabei", roofm="S_kawara", base=0.45)],
+        extra=[dict(kind="torii", at=(290.0, 190.0), face=(290.0, 236.0), name="二の鳥居(돌계단 꼭대기)", w=4.2, h=4.6),
+               dict(kind="torii", at="front:B2086:1.5", name="拝殿 앞 鳥居", w=3.6, h=4.0)]),
+    dict(id="PHOTO", name="사진관(쇼와 동네 사진관, 2022 닫힘)", parts=[
+        dict(bld="B2373", use="1F 가게·촬영실·암실 / 2F 살림", floors=2, fh=3.3, roof="kanban", wall="H_wall_tile", roofm="H_roof_metal_brown", win="house", base=0.15,
+             front=(168.0, 55.0),
+             rooms={1: "쇼윈도(액자)·접수대·대기 의자·撮影室(4.5×6 m, 천장 3.3)·暗室(2×2.5 m)", 2: "살림(6畳 둘·부엌)"})],
+        extra=[dict(kind="showwin", at="front:B2373", w=4.0, h=1.8, z=0.5)]),
+    dict(id="CHAYA", name="참배길 찻집(純喫茶)", parts=[
+        dict(bld="B2503", use="1F 찻집 12석 / 2F 살림", floors=2, fh=2.9, roof="gable", wall="H_wall_wood_b", roofm="H_roof_kawara_a", win="house", base=0.3,
+             rooms={1: "카운터 5석·탁자 둘(4+3)·부엌 6 m²·WC, 돌계단 쪽 유리문", 2: "살림(6畳·4.5畳)"})],
+        extra=[dict(kind="showwin", at="door:B2503", w=1.8, h=2.0, z=0.0, name="유리문")]),
+    dict(id="YU", name="목욕탕(동네 銭湯, 학교 가는 길) + 뒷계단", parts=[
+        dict(bld="B2381", use="銭湯: 앞(북, 학교 길) 玄関·番台, 男·女 탈의실·욕실, 뒤(남) 釜場·굴뚝 / 뒷문 → 벽 따라 내려가는 뒷계단 → 아래 골목",
+             floors=1, fh=4.5, roof="irimoya", wall="H_wall_mortar_b", roofm="H_roof_kawara_b", win="high", base=0.3,
+             rooms={1: "玄関(下足箱 40칸)·番台·脱衣所 男·女(각 30 m², 사물함 각 30)·浴室 男·女(각 40 m², カラン 각 8·湯船 하나씩)·釜場(25 m², 잠김)·뒷문"})],
+        extra=[dict(kind="chimney", at="far:B2381", h=18.0, w=1.2, mat="B_chimney")]),
+    dict(id="RYOKAN", name="옛 여관(2019 문 닫음, 비탈에 다섯 채)", parts=[
+        dict(bld="B2352", use="玄関棟: 玄関·帳場·대기실(아래 골목)", floors=2, fh=2.9, roof="irimoya", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.45,
+             rooms={1: "玄関(土間·下足 선반)·帳場·ロビー", 2: "주인 가족 방"}),
+        dict(bld="B2348", use="부엌·종업원 방", floors=2, fh=2.9, roof="gable", wall="H_wall_wood_c", roofm="BG_roof_red", win="house", base=0.45,
+             rooms={1: "부엌(板場)·食品庫", 2: "종업원 방 둘"}),
+        dict(bld="B2347", use="本館: 大広間 + 2F 객실 넷", floors=2, fh=3.0, roof="irimoya", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.45,
+             rooms={1: "大広間(30畳)·大浴場 하나(가족탕 크기)", 2: "객실 넷(각 8畳 + 床の間·広縁)"}),
+        dict(bld="B2283", use="別館: 객실 셋", floors=2, fh=2.9, roof="gable", wall="H_wall_wood_b", roofm="BG_roof_red", win="house", base=0.45,
+             rooms={1: "객실 둘(6畳)·리넨실", 2: "객실 하나(10畳)"}),
+        dict(bld="B2282", use="離れ: 위 골목 쪽 평屋 두 칸 + 縁側", floors=1, fh=3.0, roof="hip", wall="H_wall_wood_a", roofm="BG_roof_red", win="house", base=0.6,
+             rooms={1: "離れ 객실 둘(10畳 + 次の間)·縁側·裏木戸(위 골목)"})],
+        extra=[dict(kind="corridor", a="door:B2352", b="near:B2347", w=1.8, name="登り廊下(아래 玄関棟 → 本館, 지붕 있는 계단 복도)"),
+               dict(kind="corridor", a="near:B2347", b="near:B2282", w=1.6, name="渡り廊下(本館 → 離れ)")]),
+    dict(id="APART", name="비탈 아파트(階段室型 4층) + 옆 목조 아파트", parts=[
+        dict(bld="B2509", use="철근 4층 階段室型, 층마다 2세대(2DK 45 m²), 共用階段이 1F 아래 길 ↔ 3~4층 계단참 문 → 위 골목(건너는 판)", floors=4, fh=2.9, roof="flat", wall="B_rc", win="house", base=0.3,
+             rooms={1: "共用玄関·우편함·세대 둘", 2: "세대 둘", 3: "세대 둘", 4: "세대 둘 (3~4층 사이 계단참에 위 골목 문)"}),
+        dict(bld="B2508", use="목조 2층 外廊下 アパート(4세대 6畳 원룸)", floors=2, fh=2.7, roof="gable", wall="H_wall_siding_b", roofm="H_roof_tin", win="house", base=0.45,
+             rooms={1: "세대 둘", 2: "세대 둘(바깥 철골 계단)"})]),
+    dict(id="KIRIYA", name="霧屋(중고 카메라 + 커피, 덮인 물길 옆)", parts=[
+        dict(bld="B2492", use="1F 가게(카운터 4석·카메라 선반) / 2F 창고 겸 살림", floors=2, fh=2.7, roof="gable", wall="H_wall_wood_c", roofm="H_roof_tin", win="house", base=0.2,
+             rooms={1: "카운터 4석·중고 카메라 유리장·필름 냉장고·반지하 뒷문(물길 쪽)", 2: "창고·작은 방"}),
+        dict(bld="B2491", use="창고(물길 점검구 옆)", floors=1, fh=2.4, roof="gable", wall="W_itabei", roofm="H_roof_tin", base=0.2)]),
+]
+SITE_OF = {p["bld"]: s["id"] for s in SITES for p in s["parts"]}
+
+
+# ─────────────────────────────── 도우미 ───────────────────────────────
+def axes_of(g, front=None):
+    """윤곽의 최소 사각형 축. front 를 주면 u = 그 점 쪽(정면) 방향, v = 옆. (가운데, u, v, 길이 u, 길이 v)"""
+    R = np.asarray(g.minimum_rotated_rectangle.exterior.coords)[:4]; c = R.mean(0)
+    e0, e1 = R[1] - R[0], R[2] - R[1]; L0, L1 = np.linalg.norm(e0), np.linalg.norm(e1); a0, a1 = e0 / L0, e1 / L1
+    if front is None:
+        u, v, Lu, Lv = (a0, a1, L0, L1) if L0 >= L1 else (a1, a0, L1, L0)
+    else:
+        f = np.asarray(front, float) - c; f /= max(np.linalg.norm(f), 1e-9)
+        u, Lu, v, Lv = (a0, L0, a1, L1) if abs(a0 @ f) >= abs(a1 @ f) else (a1, L1, a0, L0)
+        if u @ f < 0: u = -u
+    return c, u, v, Lu, Lv
+
+
+def ccw(q):
+    q = [tuple(map(float, p)) for p in q]
+    return q if Polygon(q).exterior.is_ccw else q[::-1]
+
+
+def prism(M, mat, poly, z0, z1):
+    for p in getattr(poly, "geoms", [poly]):
+        ring = ccw(np.asarray(p.exterior.coords)[:-1])
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            M.quad(mat, (a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1))
+
+
+def cap(M, mat, poly, z):
+    from shapely import constrained_delaunay_triangles
+    for p in getattr(poly, "geoms", [poly]):
+        for t in getattr(constrained_delaunay_triangles(p), "geoms", []):
+            c = np.asarray(t.exterior.coords)[:3]
+            if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0: c = c[[0, 2, 1]]
+            M.tri(mat, (c[0][0], c[0][1], z), (c[1][0], c[1][1], z), (c[2][0], c[2][1], z))
+
+
+def win_bands(M, poly, z0, floors, fh, kind):
+    """창 띠(블록아웃): 벽마다 바깥 2 cm 에 유리 띠. class = 교실 큰 창(0.8~2.7), house = 0.9~2.1, high = 높은 창."""
+    if not kind: return
+    lo, hi = {"class": (0.8, 2.7), "house": (0.9, 2.1), "high": (fh - 2.2, fh - 0.6)}[kind]
+    for p in getattr(poly, "geoms", [poly]):
+        ring = ccw(np.asarray(p.exterior.coords)[:-1])
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            a, b = np.asarray(a), np.asarray(b); L = np.linalg.norm(b - a)
+            if L < 2.2: continue
+            t = (b - a) / L; n = np.array([t[1], -t[0]]) * 0.03; m = 0.6
+            for f in range(floors):
+                za = z0 + f * fh + lo; zb = z0 + f * fh + hi
+                A, B = a + t * m + n, b - t * m + n
+                M.quad("B_glass", (A[0], A[1], za), (B[0], B[1], za), (B[0], B[1], zb), (A[0], A[1], zb))
+
+
+def roof_rect(M, mat, c, u, v, Lu, Lv, z, kind, pitch=None, over=0.6):
+    """사각 지붕: gable(용마루 = 긴 축) / hip / irimoya(아래 우진각 + 위 박공) / gable_low / flat."""
+    if Lu < Lv: u, v, Lu, Lv = v, u, Lv, Lu
+    hu, hv = Lu / 2 + over, Lv / 2 + over
+    pitch = pitch or {"gable": 24, "hip": 26, "irimoya": 30, "gable_low": 10}.get(kind, 24)
+    h = (Lv / 2 + over) * math.tan(math.radians(pitch))
+    P = lambda a, b, zz: (*(c + u * a + v * b), zz)
+    if kind in ("gable", "gable_low"):
+        M.quad(mat, P(-hu, -hv, z), P(hu, -hv, z), P(hu, 0, z + h), P(-hu, 0, z + h)); M.quad(mat, P(hu, hv, z), P(-hu, hv, z), P(-hu, 0, z + h), P(hu, 0, z + h))
+        for s in (-1, 1):
+            e = Lu / 2
+            M.tri("H_wall_mortar_a", P(s * e, -Lv / 2, z), P(s * e, Lv / 2, z), P(s * e, 0, z + (Lv / 2) * math.tan(math.radians(pitch))))
+            M.tri("H_wall_mortar_a", P(s * e, Lv / 2, z), P(s * e, -Lv / 2, z), P(s * e, 0, z + (Lv / 2) * math.tan(math.radians(pitch))))
+        return
+    r = hu - hv if kind == "hip" else (hu - hv * 0.55)                       # 용마루 반길이
+    zr = z + h
+    M.quad(mat, P(-hu, -hv, z), P(hu, -hv, z), P(r, 0, zr), P(-r, 0, zr)); M.quad(mat, P(hu, hv, z), P(-hu, hv, z), P(-r, 0, zr), P(r, 0, zr))
+    if kind == "hip":
+        M.tri(mat, P(hu, -hv, z), P(hu, hv, z), P(r, 0, zr)); M.tri(mat, P(-hu, hv, z), P(-hu, -hv, z), P(-r, 0, zr)); return
+    # 入母屋: 끝 우진각 면은 중간 높이까지, 그 위는 박공 삼각 벽(妻)
+    k = 0.55; zk = z + h * k; bk = hv * (1 - k)
+    M.quad(mat, P(hu, -hv, z), P(hu, hv, z), P(r + (hu - r) * (1 - k), bk, zk), P(r + (hu - r) * (1 - k), -bk, zk))
+    M.quad(mat, P(-hu, hv, z), P(-hu, -hv, z), P(-r - (hu - r) * (1 - k), -bk, zk), P(-r - (hu - r) * (1 - k), bk, zk))
+    for s in (-1, 1):
+        x = s * (r + (hu - r) * (1 - k))
+        M.tri("S_wood", P(x, -bk, zk), P(x, bk, zk), P(s * r, 0, zr)); M.tri("S_wood", P(x, bk, zk), P(x, -bk, zk), P(s * r, 0, zr))
+
+
+def roof_poly(M, mat, g, z, kind):
+    if kind == "flat" or g.area / max(g.minimum_rotated_rectangle.area, 1e-6) < 0.72:
+        cap(M, mat if kind != "flat" else "B_roof", g.buffer(0.15, join_style=2), z + 0.3); prism(M, "H_parapet", g.buffer(0.15, join_style=2), z, z + 0.6); return
+    c, u, v, Lu, Lv = axes_of(g)
+    roof_rect(M, mat, c, u, v, Lu, Lv, z, kind)
+
+
+def rect_poly(c, u, v, a0, a1, b0, b1):
+    return Polygon([c + u * a0 + v * b0, c + u * a1 + v * b0, c + u * a1 + v * b1, c + u * a0 + v * b1])
+
+
+def torii(M, at, face, w, h):
+    at = np.asarray(at, float); z = at[2] if len(at) > 2 else 0.0; at = at[:2]
+    f = np.asarray(face, float)[:2] - at; f /= max(np.linalg.norm(f), 1e-9); s = np.array([-f[1], f[0]])
+    for k in (-1, 1):
+        p = at + s * k * w / 2
+        prism(M, "S_shu", Point(p).buffer(0.2, 8), z - 0.3, z + h)
+    for (zz, ext, th, mat) in ((h - 0.05, 0.9, 0.35, "S_black"), (h - 0.75, 0.35, 0.25, "S_shu")):   # 笠木(검은 덮개)·貫
+        q = rect_poly(at, s, f, -w / 2 - ext, w / 2 + ext, -0.18, 0.18)
+        prism(M, mat, q, z + zz - th, z + zz); cap(M, mat, q, z + zz); cap(M, mat, q, z + zz - th)
+
+
+# ─────────────────────────────── 짓기 ───────────────────────────────
+def build(R, zfloor_low, door_of=None):
+    """R = pads.json, zfloor_low(poly) = 윤곽 밑 가장 낮은 땅(밑동 끝). → (Mesh, 요약 목록)"""
+    M = Mesh(); H = {h["id"]: h for h in R["houses"]}; out = []
+    def G(bid): return Polygon(H[bid]["poly"]).buffer(0)
+    def resolve(spec, bid_default=None):
+        if isinstance(spec, (tuple, list)): return np.asarray(spec, float)
+        kind, bid, *rest = spec.split(":")
+        h = H[bid]; g = G(bid)
+        if kind == "door" and h["door"]: return np.asarray(h["door"]["at"], float)
+        if kind == "near": return np.asarray(g.representative_point().coords[0])
+        if kind == "far":                                                         # 문에서 가장 먼 모서리 쪽(굴뚝 = 釜場)
+            d = np.asarray(h["door"]["at"]) if h["door"] else np.asarray(g.centroid.coords[0])
+            q = np.asarray(g.exterior.coords); i = int(np.argmax(np.hypot(*(q - d).T))); c = np.asarray(g.centroid.coords[0])
+            return q[i] + (c - q[i]) / max(np.linalg.norm(c - q[i]), 1e-9) * 2.5
+        if kind == "front":
+            part = next(p for s in SITES for p in s["parts"] if p["bld"] == bid); c, u, v, Lu, Lv = axes_of(g, part.get("front"))
+            off = float(rest[0]) if rest else 0.0
+            return c + u * (Lu / 2 + off)
+        return np.asarray(g.centroid.coords[0])
+    for s in SITES:
+        for p in s["parts"]:
+            bid = p["bld"]
+            if bid not in H: print("[story] 없음", bid); continue
+            h = H[bid]; g = G(bid); z = h["z"]; zb = min(zfloor_low(g), z)
+            if p.get("sub"):                                                       # 윤곽 = 경내 바닥(돌), 그 안에 작은 채들
+                cap(M, "S_gravel", g, z + 0.05); prism(M, "S_stone", g, zb - 0.2, z + 0.05)
+                c, u, v, Lu, Lv = axes_of(g, p.get("front")); fr = c + u * (Lu / 2)
+                for sb in p["sub"]:
+                    q = rect_poly(fr, -u, v, sb["d0"], sb["d1"], sb["o"] - sb["w"] / 2, sb["o"] + sb["w"] / 2).intersection(g.buffer(-0.3))
+                    if q.is_empty: continue
+                    z0 = z + sb["base"]; prism(M, "S_stone", q.buffer(0.4, join_style=2), z, z0); cap(M, "S_stone", q.buffer(0.4, join_style=2), z0)
+                    prism(M, sb["wall"], q, z0, z0 + sb["fh"]); cc, uu, vv, LU, LV = axes_of(q)
+                    roof_rect(M, sb["roofm"], cc, uu, vv, LU, LV, z0 + sb["fh"], sb["roof"], over=1.0)
+                fz = p.get("fence")
+                if fz:
+                    q = rect_poly(fr, -u, v, fz["d0"], fz["d1"], fz["o"] - fz["w"] / 2, fz["o"] + fz["w"] / 2)
+                    ring = q.exterior; band = ring.buffer(0.15, cap_style=2, join_style=2).difference(LineString([fr - u * fz["d0"] - v * 1.0, fr - u * fz["d0"] + v * 1.0]).buffer(0.4))
+                    prism(M, fz["mat"], band, z, z + fz["h"]); cap(M, fz["mat"], band, z + fz["h"])
+                out.append(dict(site=s["id"], bld=bid, use=p["use"], z=z, subs=[sb["name"] for sb in p["sub"]], rooms=p.get("rooms")))
+                continue
+            base = p.get("base", 0.45); fl, fh = p["floors"], p["fh"]
+            d = h["door"]
+            if d and d.get("kind") == "위층 현관":                                   # 골목 높이 문이 들어갈 만큼 층
+                fl = max(fl, int(math.ceil((d["z"] + 2.4 - (z + base)) / fh)))
+            top = z + base + fl * fh
+            prism(M, "H_found", g, zb - 0.3, z + base); prism(M, p["wall"], g, z + base, top)
+            win_bands(M, g, z + base, fl, fh, p.get("win"))
+            rk = p["roof"]
+            if rk == "kanban":                                                     # 看板建築: 앞면만 판으로 높이 올리고 뒤는 박공
+                c, u, v, Lu, Lv = axes_of(g, p.get("front")); fr = c + u * (Lu / 2)
+                roof_poly(M, p.get("roofm", "H_roof_tin"), g, top, "gable")
+                q = rect_poly(fr, -u, v, 0.0, 0.25, -Lv / 2 - 0.05, Lv / 2 + 0.05)
+                prism(M, p["wall"], q, top - 0.2, top + 2.2); cap(M, "H_parapet", q, top + 2.2)
+            else:
+                roof_poly(M, p.get("roofm", "B_roof"), g, top, rk)
+            out.append(dict(site=s["id"], bld=bid, use=p["use"], z=z, floors=fl, fh=fh, top=round(top, 2), rooms=p.get("rooms")))
+        for e in s.get("extra", []):
+            k = e["kind"]
+            if k == "torii":
+                at = resolve(e["at"]); face = resolve(e.get("face", (at[0], at[1] + 10))) if "face" in e else None
+                if face is None:
+                    bid = e["at"].split(":")[1]; part = next(p for p in s["parts"] if p["bld"] == bid); c, u, v, Lu, Lv = axes_of(G(bid), part.get("front")); face = c
+                zt = zfloor_low(Point(at).buffer(0.5))
+                torii(M, (at[0], at[1], zt), face, e["w"], e["h"])
+            elif k == "chimney":
+                at = resolve(e["at"]); g0 = Point(at).buffer(e["w"] / 2, 4); zt = zfloor_low(g0)
+                prism(M, e["mat"], g0, zt, zt + e["h"]); cap(M, e["mat"], g0, zt + e["h"])
+            elif k == "canopy":
+                bid = e["at"].split(":")[1]; at = resolve(e["at"]); h = H[bid]; g = G(bid)
+                c = np.asarray(g.centroid.coords[0]); o = at - c; o /= max(np.linalg.norm(o), 1e-9); sd = np.array([-o[1], o[0]])
+                q = rect_poly(at, o, sd, 0.0, e["d"], -e["w"] / 2, e["w"] / 2).difference(g)
+                zc = h["door"]["z"] + e["h"] if h["door"] else h["z"] + e["h"]
+                prism(M, e["mat"], q, zc - 0.2, zc); cap(M, e["mat"], q, zc); cap(M, e["mat"], q, zc - 0.2)
+            elif k == "showwin":
+                bid = e["at"].split(":")[1]; at = resolve(e["at"]); g = G(bid); h = H[bid]
+                q = np.asarray(g.exterior.coords); i = int(np.argmin([LineString([q[j], q[j + 1]]).distance(Point(at)) for j in range(len(q) - 1)]))
+                a, b = q[i], q[i + 1]; t = (b - a) / max(np.linalg.norm(b - a), 1e-9); n = np.array([t[1], -t[0]]) if Polygon(q).exterior.is_ccw else np.array([-t[1], t[0]])
+                pr = LineString([a, b]).project(Point(at)); m = a + t * pr + n * 0.04; z0 = h["z"] + 0.45 + e["z"]
+                A, B = m - t * e["w"] / 2, m + t * e["w"] / 2
+                M.quad("B_glass", (A[0], A[1], z0), (B[0], B[1], z0), (B[0], B[1], z0 + e["h"]), (A[0], A[1], z0 + e["h"]))
+            elif k == "corridor":                                                 # 지붕 있는 복도(오르내림은 바닥 기울기로 표시, 계단은 실내 스레드)
+                a = resolve(e["a"]); b = resolve(e["b"]); ba, bb = e["a"].split(":")[1], e["b"].split(":")[1]
+                za, zb_ = H[ba]["z"] + 0.45, H[bb]["z"] + 0.45; v = b - a; L = np.linalg.norm(v)
+                if L < 1: continue
+                v /= L; sd = np.array([-v[1], v[0]]) * e["w"] / 2
+                body = unary_union([G(ba), G(bb)])
+                n = max(2, int(L / 1.0))
+                for i in range(n):
+                    t0, t1 = i / n, (i + 1) / n; p0, p1 = a + v * L * t0, a + v * L * t1
+                    if body.contains(Point((p0 + p1) / 2)): continue
+                    z0, z1 = za + (zb_ - za) * t0, za + (zb_ - za) * t1
+                    M.quad("S_wood", (*(p0 - sd), z0), (*(p1 - sd), z1), (*(p1 + sd), z1), (*(p0 + sd), z0))
+                    M.quad("H_roof_tin", (*(p0 - sd * 1.3), z0 + 2.5), (*(p0 + sd * 1.3), z0 + 2.5), (*(p1 + sd * 1.3), z1 + 2.5), (*(p1 - sd * 1.3), z1 + 2.5))
+                    for k2 in (-1, 1):
+                        M.quad("H_wall_wood_a", (*(p0 + sd * k2), z0), (*(p1 + sd * k2), z1), (*(p1 + sd * k2), z1 + 0.9), (*(p0 + sd * k2), z0 + 0.9))
+                out.append(dict(site=s["id"], corridor=e["name"], a=[round(float(x), 2) for x in a], b=[round(float(x), 2) for x in b], dz=round(zb_ - za, 2)))
+    return M, out
+
+
+if __name__ == "__main__":
+    D = sys.argv[1] if len(sys.argv) > 2 else os.path.join(HERE, "data"); OUTF = sys.argv[-1]
+    from dem import Ground
+    from glb import write_glb, hexc
+    GR = Ground(os.path.join(D, "base.json")); R = json.load(open(os.path.join(D, "pads.json")))
+    def zlow(g):
+        q = np.asarray(g.exterior.coords) if hasattr(g, "exterior") else np.asarray(g.coords)
+        return float(np.min(GR.z(q[:, 0], q[:, 1], smooth=False)))
+    M, out = build(R, zlow)
+    plan = json.load(open(os.path.join(HERE, "..", "ue", "mat_plan.json")))["slots"]
+    cols = {k: (hexc(plan[k]["col"]) if k in plan and "col" in plan[k] else (0.6, 0.6, 0.6)) for k in M.parts}
+    write_glb(OUTF, M, cols)
+    for o in out: print(o)
