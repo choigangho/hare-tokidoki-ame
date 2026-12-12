@@ -122,6 +122,11 @@ func _build_v11() -> void:
 	add_child(fin)
 	report["finish"] = fin.build(mats)
 	report["props"] = _props_v11(dir + "finish/")
+	if FileAccess.file_exists(U.DATA + "v11/trees/trees.json"):        # 조각 나무(finish11 이 고른 자리) — v10 나무 자리는 안 읽음
+		var tr := Trees10.new()
+		tr.name = "Trees"; tr.dir = U.DATA + "v11/trees/"; tr.extra_only = true
+		add_child(tr)
+		report["trees"] = tr.build()
 	report["world"] = "v11"
 	report["tris"] = tris
 	progress = 1.0
