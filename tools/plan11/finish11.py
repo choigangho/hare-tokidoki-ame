@@ -36,8 +36,16 @@ def rng(*key):
 
 def wall_eligible(r):
     if r["family"] == "밑동":                                           # 집 밑 단이 0.6 m 넘게 서면 맨 판 대신 돌로 쌓음(시공자라면 기초 앞을 돌·블록으로)
-        return float(np.max(np.asarray(r["top"], float) - np.asarray(r["bot"], float))) > 0.6 and r["kind"] != "집 사이"
+        return float(np.max(np.asarray(r["top"], float) - np.asarray(r["bot"], float))) > 1.0 and r["kind"] != "집 사이"
     return r["family"] != "맞벽" and r["kind"] != "집 사이"
+
+
+def oya_id(base, want=True):
+    """Zone._wall 은 벽 번호 해시로 大谷石(布積み 블록)을 고름 → 낮은 벽(0.9 m 안)은 大谷石 이 되는 번호를 찾아 씀(막돌 한 줄 = 바위 줄처럼 보였음)."""
+    for k in range(200):
+        i = base + k * 1000003
+        if (int(hashlib.md5(("oya%d" % i).encode()).hexdigest()[:4], 16) % 100 < 35) == want: return i
+    return base
 
 
 def finish_area(D):
@@ -111,7 +119,7 @@ class F11:
                         w = dict(pts=[[float(x), float(y), float(z)] for (x, y), z in zip(P, T)], top=list(map(float, T)), bot=list(map(float, B)),
                                  hi=1, kind="kenchi" if h > 2.0 else "ishizumi", path=None, curved=len(P) > 3,
                                  cap="fence" if need else None, rail="pipe" if need else None, drain_holes=int(Ln.L / 2.0) if h > 1.0 else 0)
-                        s.Z._wall(i * 10 + a, w); n += 1; rails += need
+                        s.Z._wall(oya_id(i * 10 + a) if h < 0.9 else i * 10 + a, w); n += 1; rails += need
                     a = b + 1
         s.log["옹벽"] = n; s.log["난간 옹벽"] = rails
 
@@ -396,6 +404,16 @@ class F11:
             mid = P[len(P) // 2]; nv = np.mean(nors, axis=0); nv /= np.linalg.norm(nv) or 1
             if HUi.contains(Point(*(mid - nv * 0.3))) and HUi.distance(Point(*mid)) < 0.25: continue      # 집 벽 바로 밑 = 기초(집 몫)
             if done_lines is not None and np.mean([done_lines.distance(Point(*p_)) < 0.3 for p_ in P]) > 0.6: continue      # 이미 돌로 쌓은 옹벽 줄
+            if h < 0.8:                                                     # 낮은 단 = 콘크리트 기초·블록 띠(막돌을 한 줄로 늘어놓으면 바위 줄처럼 보였음)
+                rg_ = rng("padlow", k)
+                for j in range(len(P) - 1):
+                    a_, b_ = P[j], P[j + 1]; L_ = float(np.linalg.norm(b_ - a_))
+                    if L_ < 0.05: continue
+                    tv = (b_ - a_) / L_; zt_ = max(T_[j], T_[j + 1]) + 0.02; zb_ = min(B_[j], B_[j + 1]) - 0.25
+                    c_ = (a_ + b_) / 2 + nv * 0.07
+                    bbox(s.m, "W_kiso", np.array([c_[0], c_[1], (zt_ + zb_) / 2]), frame(np.array([tv[0], tv[1], 0.0])), (L_ / 2 + 0.005, 0.07, (zt_ - zb_) / 2), 0.012,
+                         MF.tint(rg_, 0.95, 0.04), s.g, rg_, 0.0, 0.0)
+                n_ok += 1; continue
             kind = "kenchi" if h > 2.0 else "ishizumi"
             bat = 0.08 if kind == "kenchi" else 0.12
             P = P + nv * (bat * h + 0.04)                                  # 기운 돌 윗단이 뒤 판보다 앞에 오게
@@ -403,7 +421,7 @@ class F11:
             w = dict(pts=[[float(x), float(y), float(z)] for (x, y), z in zip(P, T_)], top=list(map(float, T_ + 0.02)), bot=list(map(float, B_)),
                      hi=hi, kind=kind, path=None, curved=len(P) > 3, cap=None, rail=None, drain_holes=int(Ln.L / 2.0) if h > 1.0 else 0)
             try:
-                s.Z._wall(900000 + k, w); n_ok += 1
+                s.Z._wall(oya_id(900000 + k) if h < 1.2 else 900000 + k, w); n_ok += 1
             except Exception as ex:
                 print("[finish11] 판 옹벽 건너뜀", k, ex)
         s.log["판 옹벽"] = n_ok

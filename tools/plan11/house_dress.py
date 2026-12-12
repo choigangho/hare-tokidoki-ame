@@ -8,6 +8,7 @@
   - 층 띠(水切り), 현관은 pads 의 문 자리, 실외기·프로판은 길 아닌 쪽 벽 밑(땅이 1층 바닥 근처일 때), 발코니는 새 집 2층 긴 벽.
 """
 import sys, os, math, random
+import storefront
 import numpy as np
 from shapely.geometry import Polygon, Point, LineString
 
@@ -119,9 +120,24 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
             d = float(np.linalg.norm(q - p))
             if d < best: best, dw, dwc = d, w, s_
         if best > 1.5: dw = None
+    # 가게 앞면: 찻길에서 2 m 안에 길이 절반 넘게 닿는 가장 긴 벽(3 m 넘음, 맞벽 아님) — 집 셋 중 둘쯤
+    shop = None
+    road = getattr(ctx, "road", None)
+    if road is not None and not road.is_empty and rng.random() < 0.85:
+        best = 0.0
+        for w in walls:
+            if w["party"] or w["L"] < 3.0: continue
+            strip_ = Polygon([w["a"], w["b"], w["b"] + w["n"] * 3.5, w["a"] + w["n"] * 3.5])
+            f_ = strip_.intersection(road).area / max(strip_.area, 1e-6)
+            if f_ > 0.2 and w["L"] * f_ > best: best, shop = w["L"] * f_, w
+        if shop is not None and shop["top"] < zf + FLOOR + 1.0: shop = None          # 단층은 뺌(앞판·차양 높이가 안 나옴)
+    if shop is not None:
+        shop["shop"] = storefront.pick(rng, old)
+        if dw is shop: dw = None                                            # 가게 앞면이 곧 입구
+        stats["shop_" + shop["shop"]] = stats.get("shop_" + shop["shop"], 0) + 1
     # 발코니: 새 집 2층 이상, 맞벽 아닌 가장 긴 벽(현관 벽 피함)
     if not old and not flat and rng.random() < 0.55:
-        cb = sorted([w for w in walls if not w["party"] and w is not dw and w["L"] > 3.0 and w["top"] > zf + FLOOR + 2.2], key=lambda w: -w["L"])
+        cb = sorted([w for w in walls if not w["party"] and not w.get("shop") and w is not dw and w["L"] > 3.0 and w["top"] > zf + FLOOR + 2.2], key=lambda w: -w["L"])
         if cb:
             w = cb[0]; W = w["W"]; bw = min(3.6, w["L"] - 0.8); wc = w["L"] / 2; zb = zf + FLOOR
             fp = Polygon([W.at(wc - bw / 2, 0, 0)[:2], W.at(wc + bw / 2, 0, 0)[:2], W.at(wc + bw / 2, 0, 1.0)[:2], W.at(wc - bw / 2, 0, 1.0)[:2]])
@@ -149,6 +165,9 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
             if zl < top - 0.4 and not flat:
                 W.panel(M, "H_trim", 0.0, L, zl - 0.03, zl + 0.03, 0.0, 0.035)
         if w["party"]: continue
+        if w.get("shop"):
+            storefront.build(w["shop"], W, M, L, zf, top, rng)
+            continue
         for k in range(4):
             z0 = zf + k * FLOOR
             if z0 + 1.0 > top - 0.35: break
@@ -172,7 +191,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                 stats["win"] += 1
     # 옆벽 살림 흔적(골목에서 보이는 벽): 환기 후드·가스관+계량기·전선관·給湯器·골목 화분 줄
     for w in walls:
-        if w["party"] or w["L"] < 1.6: continue
+        if w["party"] or w["L"] < 1.6 or w.get("shop"): continue
         W, L, top = w["W"], w["L"], w["top"]
         busy = [(dwc - 1.3, dwc + 1.3)] if (w is dw and dwc is not None) else []
         if w.get("balc"): busy.append((w["balc"][0] - w["balc"][1] / 2 - 0.3, w["balc"][0] + w["balc"][1] / 2 + 0.3))
