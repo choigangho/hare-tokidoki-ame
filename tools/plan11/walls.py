@@ -79,6 +79,40 @@ def main():
                         s0 = LineString(L).length; opens.append(dict(at=[round(s0, 2), round(s0 + gl, 2)], why=why))
             L += [tuple(p) for p in w["L"]]; top += list(w["top"]); bot += list(w["bot"]); owners |= w["owners"]; kinds.append(w["kind"])
         runs.append(dict(L=np.asarray(L), top=np.asarray(top), bot=np.asarray(bot), opens=opens, owners=owners, kind=max(set(kinds), key=kinds.count), fam=W[s]["fam"]))
+    # W7 3층은 2층에 비켜 줌(놓기 담당 V1): 걷는 면(골목·찻길·사잇길) 안쪽 0.05 m 넘게 들어간 벽 토막은 잘라 냄(길 가장자리를 따라가는 벽은 그대로)
+    walk_in = walk.buffer(-0.05)
+    cutr = []
+    for r in runs:
+        inside = np.array([walk_in.contains(Point(p)) for p in r["L"]])
+        if not inside.any(): cutr.append(r); continue
+        i = 0; n = len(inside)
+        while i < n:
+            if inside[i]: i += 1; continue
+            j = i
+            while j + 1 < n and not inside[j + 1]: j += 1
+            if j > i: cutr.append(dict(r, L=r["L"][i:j + 1], top=r["top"][i:j + 1], bot=r["bot"][i:j + 1]))
+            i = j + 1
+    runs = cutr
+    # W1-2 방향 다시 확인(줄 단위): 줄 양옆 0.4 m 의 면 높이(집 단이면 단 높이, 아니면 실측 땅)를 견줘 높은 쪽을 왼쪽으로.
+    #   벽 몸·갓(make_world11)은 높은 쪽에 놓이므로 이게 틀리면 갓이 길 위로 나옴(맥 사진 b30·b32 등).
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from dem import Ground
+    GR = Ground(os.path.join(os.path.dirname(os.path.abspath(pp)), "base.json"))
+    padz = [(Polygon(h["pad"]).buffer(0), h["z"]) for h in R["houses"]]; ptree = STRtree([g for g, _ in padz])
+    def surf(p):
+        P = Point(p)
+        for j in ptree.query(P):
+            g, z = padz[int(j)]
+            if g.contains(P): return z
+        return float(GR.z(p[0], p[1], smooth=False)[0])
+    for r in runs:
+        L = r["L"]
+        if len(L) < 2: continue
+        T = np.gradient(L, axis=0); T /= np.maximum(np.linalg.norm(T, axis=1), 1e-9)[:, None]; N = np.c_[-T[:, 1], T[:, 0]]
+        k = np.linspace(0, len(L) - 1, min(len(L), 6)).astype(int)
+        dl = sum(surf(L[i] + N[i] * 0.4) - surf(L[i] - N[i] * 0.4) for i in k)
+        if dl < 0: r["L"], r["top"], r["bot"] = L[::-1].copy(), r["top"][::-1].copy(), r["bot"][::-1].copy()
     # W3 자투리 · W4 두 단
     out_runs, slopes = [], []
     for k, r in enumerate(runs):
@@ -91,7 +125,7 @@ def main():
             up = r["L"] + N * STEP; hit = False
             if len(up) > 1:
                 g = LineString(up).buffer(0.4)
-                hit = any(bodies[int(j)].intersects(g) for j in btree.query(g))
+                hit = any(bodies[int(j)].intersects(g) for j in btree.query(g)) or g.intersects(walk_in)      # 위 단 물릴 자리에 집·길이 있으면 한 단
             if hit: tall = True
             else:
                 cut = np.where(h > TIER_H, r["bot"] + h * LOW_FRAC, r["top"])

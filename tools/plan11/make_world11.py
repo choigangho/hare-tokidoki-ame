@@ -117,7 +117,7 @@ def roof(M, mat, poly, z, flat, pitch=24.0, over=0.45):
 def main():
     D = sys.argv[1] if len(sys.argv) > 2 else os.path.join(HERE, "data"); OUT = sys.argv[-1]; os.makedirs(OUT, exist_ok=True)
     rd = lambda f: json.load(open(os.path.join(D, f)))
-    J = rd("base.json"); LJ = rd("lanes.json"); R = rd("pads.json"); WV = rd("walls_v11.json"); LN = rd("lane_net.json"); CH = rd("channel_v11.json"); HJ = rd("houses.json")
+    J = rd("base.json"); LJ = rd("lanes_l2.json" if os.path.exists(os.path.join(D, "lanes_l2.json")) else "lanes.json"); R = rd("pads.json"); WV = rd("walls_v11.json"); LN = rd("lane_net.json"); CH = rd("channel_v11.json"); HJ = rd("houses.json")
     from dem import Ground
     GR = Ground(os.path.join(D, "base.json")); dem = J["dem"]; H = GR.H; Hs = GR.Hs
     zdem = lambda A, x, y: ndimage.map_coordinates(A, [np.asarray(y, float) - dem["y0"], np.asarray(x, float) - dem["x0"]], order=1, mode="nearest")
@@ -182,13 +182,11 @@ def main():
     ic = [i for i, k in enumerate(CK) if k == "culvert"]; il = [i for i, k in enumerate(CK) if k == "ledge"]
     holes = []                                                       # (다각형, 바닥 높이)
     def unit(a, b): v = np.asarray(b, float) - np.asarray(a, float); return v / max(np.linalg.norm(v), 1e-9)
-    if ic:
-        i0 = ic[0]; v = unit(CP[max(i0 - 3, 0)], CP[i0]); n_ = np.array([-v[1], v[0]])
-        pit = LineString([CP[i0] - v * 3.0, CP[i0] + v * 0.3]).buffer(0.9, cap_style=2); holes.append((pit, CI[i0]))
-        drop = CG[i0] - (CI[i0] + 0.3); nst = max(1, int(math.ceil(drop / 0.18))); run = nst * 0.28
-        s0 = CP[i0] - v * 0.2 + n_ * 1.5                               # 구덩이 옆, 굴 입구 쪽으로 내려감
-        stair_in = (s0 - v * run, v, n_, CG[i0], CI[i0] + 0.3, nst)
-        holes.append((LineString([s0 - v * run, s0]).buffer(0.55, cap_style=2), CI[i0] + 0.3))
+    PT = CH.get("portal")
+    if PT:                                                           # 굴 입구 = channel.py 가 1층에서 길 밖 빈 땅에 놓은 구덩이·점검 계단(여기선 읽기만)
+        holes.append((Polygon(PT["pit"]), PT["floor"]))
+        st = PT["stair"]; stair_in = (np.asarray(st["s0"]), np.asarray(st["v"]), np.asarray(st["n"]), st["z0"], st["z1"], st["nst"])
+        holes.append((Polygon(st["poly"]), st["z1"]))
     else: stair_in = None
     stair_out = None
     if len(il) > 1:
@@ -333,10 +331,12 @@ def main():
     for c in HJ.get("canopies", []):
         g = Polygon(c["poly"]).buffer(0); zt = float(np.max(zdem(H, *np.asarray(g.exterior.coords).T))) + 3.0
         add_top(MB, "B_canopy", g, lambda q, zt=zt: np.full(len(q), zt), cell=50); prism(MB, "B_canopy", g, zt - 0.25, zt)
+    from layers_common import surface_fns
+    _fw = surface_fns(D, LJ); f_walk_pt = lambda p: _fw(float(p[0]), float(p[1]))
     for i in range(len(CP) - 1):
         k = CK[i]; a, b = CP[i], CP[i + 1]; v = b - a; L_ = np.linalg.norm(v)
         if L_ < 1e-6: continue
-        v /= L_; n_ = np.array([-v[1], v[0]]); w = {"open": 0.6, "culvert": 1.8, "ledge": 2.2, "covered": 0.9}[k] / 2; za, zb = CI[i], CI[i + 1]
+        v /= L_; n_ = np.array([-v[1], v[0]]); w = {"open": 0.6, "grate": 0.6, "culvert": 1.8, "ledge": 2.2, "covered": 0.9}[k] / 2; za, zb = CI[i], CI[i + 1]
         ga, gb = CH["ground"][i], CH["ground"][i + 1]
         P = lambda p, s, z: (*(p + n_ * s), z)
         if k == "culvert":
@@ -351,6 +351,9 @@ def main():
             for s in (-w, w):
                 MB.quad("W_rc", P(a, s, za), P(b, s, zb), P(b, s, gb + 0.1), P(a, s, ga + 0.1)); MB.quad("W_rc", P(b, s, zb), P(a, s, za), P(a, s, ga + 0.1), P(b, s, gb + 0.1))
         else:
+            if k == "grate":                                             # 길 안 측구 = 쇠살 뚜껑(길 면 높이) — 길에 구멍 없음
+                zz_a = (f_walk_pt(a) if f_walk_pt(a) is not None else ga) + 0.02; zz_b = (f_walk_pt(b) if f_walk_pt(b) is not None else gb) + 0.02
+                MB.quad("steel_deck", P(a, -w, zz_a), P(b, -w, zz_b), P(b, w, zz_b), P(a, w, zz_a)); continue
             mat = "W_ditch_lid" if k == "covered" else "W_ditch_open"; zz_a = ga + (0.02 if k == "covered" else -0.25); zz_b = gb + (0.02 if k == "covered" else -0.25)
             MB.quad(mat, P(a, -w, zz_a), P(b, -w, zz_b), P(b, w, zz_b), P(a, w, zz_a))
     cols = {}

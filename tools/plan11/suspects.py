@@ -20,7 +20,7 @@ def main():
     sheet = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
     top = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else 24
     J = lambda f: json.load(open(os.path.join(D, f)))
-    R = J("pads.json"); LJ = J("lanes.json"); WV = J("walls_v11.json"); LN = J("lane_net.json")
+    R = J("pads.json"); LJ = J("lanes_l2.json" if os.path.exists(os.path.join(D, "lanes_l2.json")) else "lanes.json"); WV = J("walls_v11.json"); LN = J("lane_net.json")
     ok = J("suspects_ok.json") if os.path.exists(os.path.join(D, "suspects_ok.json")) else {}
     S = []
     def add(kind, sid, at, score, msg):
@@ -35,15 +35,33 @@ def main():
             a = np.asarray(ls.interpolate(max(t - 1.5, 0)).coords[0]); b = np.asarray(ls.interpolate(min(t + 1.5, ls.length)).coords[0]); v = b - a
             if np.linalg.norm(v) < 1e-6: continue
             v /= np.linalg.norm(v); n = np.array([-v[1], v[0]]); p = np.asarray(ls.interpolate(t).coords[0])
-            for d in ((1.0, 2.0, 3.0, 5.0) if fam_ == "집" else (1.0, 2.0, 3.0)):                # 집 사이 벽은 두 집 바닥(각자 실측 가운데값) 차이라 조금 넓게
+            for d in ((1.0, 2.0, 3.0, 5.0) if fam_ in ("집", "밑동") else (1.0, 2.0, 3.0)):         # 집 사이 벽·집 밑동은 집 바닥(윤곽 안 실측 가운데값 — 집 밑 땅은 레이저가 메운 값) 차이라 조금 넓게
                 best = max(best, abs(float(G.z(*(p + n * d), smooth=False)[0] - G.z(*(p - n * d), smooth=False)[0])))
         return best
+    def real_drop_far(L):
+        L = np.asarray(L, float); ls = LineString(L); best = 0.0
+        for t in np.arange(0, ls.length + 1e-6, 0.5):
+            a = np.asarray(ls.interpolate(max(t - 1.5, 0)).coords[0]); b = np.asarray(ls.interpolate(min(t + 1.5, ls.length)).coords[0]); v = b - a
+            if np.linalg.norm(v) < 1e-6: continue
+            v /= np.linalg.norm(v); n = np.array([-v[1], v[0]]); p = np.asarray(ls.interpolate(t).coords[0])
+            best = max(best, abs(float(G.z(*(p + n * 6.0), smooth=False)[0] - G.z(*(p - n * 6.0), smooth=False)[0])))
+        return best
+    explained = []
+    Hz = {h["id"]: h["z"] for h in R["houses"]}
     for r in WV["runs"]:
         c = LineString(r["line"]).interpolate(0.5, normalized=True)
         lim = 4.0 if r["family"] == "땅" else (3.0 if r["family"] == "밑동" else None)
         if lim and r["hmax"] > lim and not r["tiers"]:
-            rd = real_drop(r["line"], "집" if r["kind"] == "집 사이" else "")
+            rd = real_drop(r["line"], "집" if r["kind"] == "집 사이" else ("밑동" if r["family"] == "밑동" else ""))
             if r["hmax"] - rd > 1.0:
+                cliff = real_drop_far(r["line"])
+                zs = [Hz[o] for o in r.get("owners", []) if o in Hz]
+                if len(zs) >= 2 and r["hmax"] <= max(zs) - min(zs) + 0.5:          # 줄이 두 집 단 사이를 지남: 두 집 바닥(각자 실측 가운데값) 차 = 진짜 높이
+                    explained.append(dict(kind="높은 옹벽", id=r["id"], why=f"두 집 바닥 실측 차 {max(zs) - min(zs):.1f} m ≥ 벽 {r['hmax']} − 0.5")); continue
+                if r["family"] == "밑동" and r["hmax"] <= 3.5 and rd >= r["hmax"] - 1.5:   # 비탈집 아래쪽 기초가 한 층 안(반지하·창고층) — 집 밑 땅은 레이저가 메운 값이라 1.5 m 까지 봐 줌
+                    explained.append(dict(kind="높은 집 밑동", id=r["id"], why=f"비탈집 아래층 한 칸 안: 밑동 {r['hmax']} m, 실측 {rd:.1f} m")); continue
+                if cliff >= r["hmax"]:                                     # 벽 앞뒤 6 m 안 실측 낙차가 벽보다 큼 = 실제 벼랑 끝(벽은 그 벼랑 높이 안)
+                    explained.append(dict(kind="높은 옹벽", id=r["id"], why=f"실측 벼랑 끝: ±6 m 낙차 {cliff:.1f} m ≥ 벽 {r['hmax']} m")); continue
                 add("높은 옹벽" if r["family"] == "땅" else "높은 집 밑동", r["id"], (c.x, c.y), r["hmax"] - rd, f"{r['kind']} {r['hmax']} m, 실측 턱 {rd:.1f} m")
     # 2 문 가는 길: 높이차가 있는데 계단·위층 현관이 없음, 또는 아주 긴 바깥 계단(20단 넘음)
     for h in H:
@@ -100,7 +118,7 @@ def main():
     S.sort(key=lambda s: (s["why_ok"] is not None, -s["score"]))
     from collections import Counter
     cnt = Counter(s["kind"] for s in S if not s["why_ok"])
-    json.dump(dict(note="의심 목록(심한 순). why_ok = 대조 후 붙인 까닭", counts=cnt, items=S), open(out, "w"), ensure_ascii=False, indent=0)
+    json.dump(dict(note="의심 목록(심한 순). why_ok = 대조 후 붙인 까닭", counts=cnt, items=S, cliffs=explained), open(out, "w"), ensure_ascii=False, indent=0)
     print("[plan11] 의심", sum(cnt.values()), "곳(설명됨", sum(1 for s in S if s["why_ok"]), ") —", dict(cnt.most_common()))
     if sheet: draw(S[:top], R, LJ, WV, sheet)
 
