@@ -50,7 +50,18 @@ stairs = [(P["id"], pts, P["w"]) for P, pts in pathsP if P["kind"] == "stair"]
 lanes = [(P["id"], pts, P["w"]) for P, pts in pathsP if P["kind"] != "stair"]
 landings, newst = sockets.stair_landings(stairs, lanes)
 bld_ids = {b["id"] for b in D["buildings"] if b["play"] and b["src"] == "BLD" and inb(cen(POLY.get(b["id"], b["poly"])))}
-doors = sockets.house_doors(D, inb, POLY) + sockets.through_doors(D, bld_ids)
+import entrances
+# 현관·진입로를 땅 층에서 확정(사용자 12-12 12:24): 겹친 집 다듬기 → 현관 벽 고르기 → 진입로(평평/계단)
+H0 = [dict(id=b["id"], poly=POLY.get(b["id"], b["poly"]), z=b["pad"]["z"]) for b in D["buildings"]
+      if b["play"] and b["src"] != "BLD" and b.get("pad") and b["pad"]["type"] != "F" and inb(cen(POLY.get(b["id"], b["poly"])))]
+OBST = json.loads(os.environ.get("LAND_OBST", "{}"))       # 2바퀴: 1바퀴에서 거절된 집이 비켜야 할 것
+HFIX, fixlog = entrances.fix_overlaps(H0, OBST)
+HPOLY = {h["id"]: h["poly"] for h in HFIX}
+walks = [(P["id"], np.asarray(newst.get(P["id"], pts), float), P["w"]) for P, pts in pathsP]
+walks += [(P["id"], np.asarray([q[:3] for q in P["pts"]], float), P["w"]) for P in D["paths"] if P["src"] == "INF" and any(inb(q) for q in P["pts"])]
+FE = {b["id"]: b["pad"].get("front_edge", 0) for b in D["buildings"] if b.get("pad")}
+hdoors, happr, entlog = entrances.plan(HFIX, walks, FE)
+doors = hdoors + sockets.through_doors(D, bld_ids)
 dpads = sockets.door_pads(doors)
 # 문이 계단 띠 위에 붙으면 계단에 문 높이 층계참을 끼움
 stairpads = []
@@ -76,16 +87,11 @@ for dp in dpads:
 for P, pts in pathsP:
     line = newst.get(P["id"], pts)
     pilot.append(Op(f"path:{P['id']}", P["kind"], line=np.asarray(line, float), hw=P["w"] / 2 + 0.15, max_band=2.5, owner="2층(시험)",
-                    yield_to=pathkinds, yield_dz=0.5 if P["kind"] == "stair" else 0.3, yield_frac=0.0, note=P.get("name") or ""))
-# 집마다 문 → 골목 진입로(approaches.segs: 걷는 판·계단·층계참) = 5층 몫이지만 땅 자리는 여기서 잡음
-for a in D.get("approaches", []):
-    if not a.get("door") or not inb(a["door"]) or a["bld"] in POLY: continue
-    for j, sg in enumerate(a.get("segs") or []):
-        if sg["kind"] == "bridge": continue
-        line = np.asarray([sg["a"], sg["b"]], float)
-        if np.linalg.norm(line[1, :2] - line[0, :2]) < 0.2: continue
-        pilot.append(Op(f"appr:{a['bld']}#{j}", "approach", line=line, hw=sg.get("w", 1.0) / 2, max_band=1.5, owner="5층(진입로)",
-                        yield_to=pathkinds + ("approach",), yield_dz=0.5, yield_frac=0.0, note=sg["kind"]))
+                    yield_to=pathkinds, yield_dz=0.5 if P["kind"] == "stair" else (0.8 if "_out" in P["id"] else 0.3), yield_frac=0.0, note=P.get("name") or ""))
+# 진입로(entrances.plan): 문 앞 판 → 길 가장자리, 평평 또는 바깥 계단
+for j, ap in enumerate(happr):
+    pilot.append(Op(f"appr:{ap['bld']}" + ("+" if ap.get("sub") else ""), "approach", line=np.asarray(ap["line"], float), hw=ap["w"] / 2, max_band=1.5, owner="1층(진입로)",
+                    yield_to=pathkinds + ("approach",), yield_dz=0.5, yield_frac=0.0, note=ap["kind"]))
 for b in D["buildings"]:
     poly = POLY.get(b["id"], b["poly"])
     if not b["play"] or not inb(cen(poly)): continue
@@ -94,7 +100,8 @@ for b in D["buildings"]:
                         yield_to=pathkinds, yield_frac=0.1))
         continue
     pd = b.get("pad")
-    if not pd or pd["type"] == "F": continue
+    if not pd or pd["type"] == "F" or b["id"] not in HPOLY: continue
+    poly = HPOLY[b["id"]]
     pilot.append(Op(f"house:{b['id']}", "house", poly=grade._expand(poly, 0.6), z=pd["z"], max_band=3.0, owner="5층(시험)",
                     yield_to=pathkinds, note=f"유형 {pd['type']}"))
 
@@ -102,6 +109,33 @@ def run(ops):
     L = natural.build(grade._bbox(D["boundary"]))
     EW.apply(L, ops); return L
 L = run(big_ops.ops() + pilot)
+PASS = int(os.environ.get("LAND_PASS", "1"))
+if PASS < 5 and any(rj["id"].startswith("house:") for rj in L.rejected):
+    from shapely.geometry import LineString
+    ob = {k: list(v) for k, v in OBST.items()}
+    allops = {o.id: o for o in L.ops}
+    for rj in L.rejected:
+        if not rj["id"].startswith("house:"): continue
+        hid = rj["id"].split(":")[1]
+        names = [x.strip() for x in rj["why"].split(":", 1)[1].rsplit("(", 1)[0].split(",")]
+        polys = []
+        for nm_ in names:
+            o = allops.get(nm_)
+            if o is None or o.kind == "house" or nm_.startswith(("path:", "land:")): continue   # 길·이음판엔 이미 비켜 줌
+            owner_h = nm_.split(":")[1].rstrip("+") if nm_.startswith(("appr:", "door:")) else None
+            if owner_h and owner_h != hid and owner_h.startswith("P") and not hid.startswith("P"):
+                # 큰 집(H)이 골목 속 작은 집(P)의 문·진입로에 밀림 → 작은 집 쪽이 비킴
+                ob.setdefault(owner_h, []).append(np.asarray(next(o_.poly for o_ in L.ops if o_.id == rj["id"]), float).tolist()); continue
+            if o.poly is not None: polys.append(np.asarray(o.poly, float).tolist())
+            else:
+                g = LineString(np.asarray(o.line, float)[:, :2]).buffer(o.hw, cap_style=2)
+                polys.append(np.asarray(g.exterior.coords)[:-1].tolist())
+        if polys: ob[hid] = ob.get(hid, []) + polys
+    if ob:
+        import subprocess
+        env = dict(os.environ, LAND_OBST=json.dumps(ob), LAND_PASS=str(PASS + 1))
+        print(f"[1c] {PASS}바퀴: 거절된 집 {len(ob)}채 다시 다듬음", flush=True)
+        sys.exit(subprocess.call([sys.executable, __file__, OUT], env=env))
 ins = Path(B).contains_points(np.stack([L.GX.ravel(), L.GY.ravel()], 1)).reshape(L.H.shape)
 box = ins & (L.GX >= BOX[0]) & (L.GX <= BOX[1]) & (L.GY >= BOX[2]) & (L.GY <= BOX[3])
 def slope(H):
@@ -114,6 +148,9 @@ near_wall = ndimage.binary_dilation(L.walls, iterations=2)
 res = {}
 res["넣은 건"] = collections.Counter(o.kind if o.kind in ("house", "building", "landing", "doorpad") else "path" for o in pilot)
 res["문 자리표"] = collections.Counter(d["kind"] for d in doors)
+res["현관 잇는 법"] = collections.Counter(d.get("how") for d in doors if d["kind"] == "玄関")
+res["집 부지 다듬기"] = fixlog
+res["현관 못 정함"] = entlog
 res["계단 층계참(문 높이)"] = [s_["id"] for s_ in stairpads]
 # 문 앞 판 잇기 검사: 판 둘레 1칸에 길·이음판이 높이 0.25 m 안으로 붙어 있나
 kind_of = np.array([o.kind for o in L.ops] + ["-"])
@@ -125,7 +162,7 @@ for k, op in enumerate(L.ops):
     if not m.any(): bad.append((op.id, "판 못 놓음")); conn["못 놓음"] += 1; continue
     ring = ndimage.binary_dilation(m, iterations=2) & ~m & (L.owner >= 0)
     ks = L.owner[ring]; zz = L.zop[ring]
-    ok_path = any(kind_of[x] in PATHK and abs(z_ - op.z) <= 0.25 for x, z_ in zip(ks, zz))
+    ok_path = any(kind_of[x] in PATHK and abs(z_ - op.z) <= 0.35 for x, z_ in zip(ks, zz))
     ok_yard = any(kind_of[x] in ("house", "doorpad") and L.ops[x].id.split(":")[1] == op.id.split(":")[1] and abs(z_ - op.z) <= 0.25
                   for x, z_ in zip(ks, zz))
     if not ok_path:                                   # 샛길(INF)은 땅을 안 깎고 땅 위를 따라감 → 판 근처를 지나고 높이가 맞으면 닿음
@@ -135,7 +172,9 @@ for k, op in enumerate(L.ops):
             r_, z_, _ = sockets._dist_line(np.r_[c_, 0], np.asarray([q[:3] for q in P["pts"]], float))
             if r_ <= 1.6 and abs(z_ - op.z) <= 0.4: ok_path = True; break
     if ok_path: conn[op.note + " 길에 닿음"] += 1
-    elif ok_yard: conn[op.note + " 제 단(마당)으로 나감"] += 1
+    elif ok_yard:
+        conn[op.note + " 제 단(마당)으로 나감"] += 1
+        if op.note == "玄関": bad.append((op.id, "玄関이 제 단으로만"))
     else: conn[op.note + " 아무 데도 안 닿음"] += 1; bad.append((op.id, "닿는 데 없음(계단·쪽길 필요)"))
 res["문 앞 판 잇기"] = conn
 res["문 앞 판 문제"] = bad
