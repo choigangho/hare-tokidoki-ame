@@ -14,6 +14,7 @@ var boundary := PackedVector2Array()
 var box := Rect2(0, -300, 340, 300)
 var chunks: Array[Dictionary] = []        # {id, poly, box, state}  (state: open/locked/"" )
 var grid_chunks := true
+var fenced := false                       # 조각 해금: world json 에 chunks 가 있고 열린(open) 조각이 있음 → 그 안만 걸음
 var places: Array[Dictionary] = []     # 이야기 장소 {name, at}
 var names := {}                           # 집 id → 이야기 장소 이름
 var target := {}                          # 걸어야 할 칸(Vector2i → 조각 id)
@@ -111,7 +112,10 @@ func _chunks(wd: Dictionary) -> void:
 			var cd: Dictionary = c
 			var pl := poly2(cd.get("poly", []))
 			if pl.size() < 3: continue
-			chunks.append({"id": String(cd.get("id", "")), "poly": pl, "box": box_of(pl), "state": String(cd.get("state", ""))})
+			if pl.size() > 3 and pl[0].distance_to(pl[pl.size() - 1]) < 0.01: pl = pl.slice(0, pl.size() - 1)
+			var st := String(cd.get("state", ""))
+			if st == "open": fenced = true
+			chunks.append({"id": String(cd.get("id", "")), "poly": pl, "box": box_of(pl), "state": st, "name": String(cd.get("name", ""))})
 		return
 	var x0 := floorf(box.position.x / CHUNK) * CHUNK
 	var z0 := floorf(box.position.y / CHUNK) * CHUNK
@@ -142,6 +146,7 @@ func _targets() -> void:
 			for k in n + 1:
 				var q := a.lerp(b, float(k) / n)
 				if boundary.size() >= 3 and not Geometry2D.is_point_in_polygon(q, boundary): continue
+				if not allowed(q): continue
 				var c := cell(q)
 				if target.has(c): continue
 				var ch := chunk_at(q)
@@ -159,6 +164,33 @@ func chunk_at(p: Vector2) -> String:
 		if not b.has_point(p): continue
 		if grid_chunks or Geometry2D.is_point_in_polygon(p, c["poly"]): return c["id"]
 	return ""
+
+
+## 걸어도 되는 곳인가(조각 해금 중이면 열린 조각 안만)
+func allowed(p: Vector2) -> bool:
+	if not fenced: return true
+	for c in chunks:
+		if c["state"] == "open" and Geometry2D.is_point_in_polygon(p, c["poly"]): return true
+	return false
+
+
+## 열린 조각 묶음의 바깥 둘레 변 [a, b, 바깥쪽 방향] — 열린 조각끼리 맞닿은 변은 뺌
+func fence_edges() -> Array:
+	var out: Array = []
+	if not fenced: return out
+	for c in chunks:
+		if c["state"] != "open": continue
+		var pl: PackedVector2Array = c["poly"]
+		for i in pl.size():
+			var a := pl[i]
+			var b := pl[(i + 1) % pl.size()]
+			if a.distance_to(b) < 0.05: continue
+			var n := (b - a).orthogonal().normalized()
+			var m := (a + b) * 0.5
+			if Geometry2D.is_point_in_polygon(m + n * 0.3, pl): n = -n
+			if allowed(m + n * 0.5): continue
+			out.append([a, b, n])
+	return out
 
 
 func chunk(id: String) -> Dictionary:

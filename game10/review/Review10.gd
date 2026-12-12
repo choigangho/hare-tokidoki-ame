@@ -44,6 +44,7 @@ var send_code := 0
 var cover := 0.0
 var chunk_seen := {}             # 조각 id → 걸은 칸 수
 var cur_chunk := ""
+var fence: StaticBody3D          # 조각 해금: 열린 조각 둘레의 안 보이는 벽
 var auto_test := ""              # 시험: --review-test=폴더 (스스로 핀 꽂고 화면 저장 뒤 끝)
 
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	marker_root.name = "ReviewPins"
 	get_parent().add_child.call_deferred(marker_root)
 	_build_ui()
+	_build_fence()
 	for c in store.state.get("cells", []):
 		if c is Array and (c as Array).size() == 2:
 			_visit(Vector2i(int(c[0]), int(c[1])), false)
@@ -85,6 +87,34 @@ func _save_cells() -> void:
 	for c: Vector2i in map.visited: cells.append([c.x, c.y])
 	store.state["cells"] = cells
 	store.save_state()
+
+
+## 조각 해금(world json chunks 에 open 이 있을 때): 열린 조각 둘레에 안 보이는 벽 — 충돌만, 높이 넉넉히.
+func _build_fence() -> void:
+	var edges := world.fence_edges()
+	if edges.is_empty(): return
+	fence = StaticBody3D.new()
+	fence.name = "ReviewFence"
+	for e: Array in edges:
+		var a: Vector2 = e[0]
+		var b: Vector2 = e[1]
+		var n: Vector2 = e[2]
+		var m := (a + b) * 0.5 + n * 0.2
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(a.distance_to(b) + 0.6, 400.0, 0.4)
+		var cs := CollisionShape3D.new()
+		cs.shape = bx
+		cs.position = Vector3(m.x, 100.0, m.y)
+		cs.rotation.y = atan2(-(b.y - a.y), b.x - a.x)
+		fence.add_child(cs)
+	get_parent().add_child.call_deferred(fence)
+	print("[review] 조각 해금: 열린 조각 둘레 벽 %d 토막" % edges.size())
+
+
+func _skip() -> Array[RID]:           # 광선이 무시할 것(나, 안 보이는 벽)
+	var r: Array[RID] = [Player10.shared.get_rid()]
+	if fence: r.append(fence.get_rid())
+	return r
 
 
 # ------------------------------------------------------------------ 화면 짜기
@@ -183,7 +213,7 @@ func _aim(force: bool) -> void:
 	if pl == null or mode == "wait" or mode == "edit": return
 	var from := pl.eye_pos()
 	var q := PhysicsRayQueryParameters3D.create(from, from + pl.eye_dir() * REACH)
-	q.exclude = [pl.get_rid()]
+	q.exclude = _skip()
 	var h := pl.get_world_3d().direct_space_state.intersect_ray(q)
 	aim_tick += 1
 	if h.is_empty(): aim = {}
@@ -267,7 +297,7 @@ func _describe(h: Dictionary, from: Vector3) -> Dictionary:
 	if is_bld: part = "지붕·윗면" if nrm.y > 0.45 else ("밑면" if nrm.y < -0.45 else "벽")
 	elif lay == "SM_Walls": part = "윗면" if nrm.y > 0.6 else "옆면"
 	var pl := Player10.shared
-	var g := U.ground(pl.get_world_3d(), pos + nrm * 0.08, 0.0, 40.0, [pl.get_rid()])
+	var g := U.ground(pl.get_world_3d(), pos + nrm * 0.08, 0.0, 40.0, _skip())
 	var above := 0.0 if (lay in ["SM_Terrain", "SM_Paths"] and nrm.y > 0.5) else maxf(0.0, pos.y - g.y)
 	var s := String(LAYER_KO.get(lay, lay))
 	if not hs.is_empty():
@@ -551,6 +581,7 @@ func _map_big(on: bool) -> void:
 	map.big = on
 	mode = "map" if on else "walk"
 	_hold_menu(on)
+	marker_root.visible = not on          # 지도 뒤로 3D 이름표가 비치지 않게
 	_place_map()
 	var pl := Player10.shared
 	if pl: pl.frozen = on
@@ -560,8 +591,10 @@ func _map_big(on: bool) -> void:
 
 func _warp(p2: Vector2) -> void:
 	var pl := Player10.shared
+	if not world.allowed(p2):
+		_toast("거긴 아직 잠긴 조각이에요", Color(1, 0.6, 0.5)); sfx.play("err"); return
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p2.x, 400.0, p2.y), Vector3(p2.x, -50.0, p2.y))
-	q.exclude = [pl.get_rid()]
+	q.exclude = _skip()
 	var h := pl.get_world_3d().direct_space_state.intersect_ray(q)
 	if h.is_empty():
 		_toast("거긴 땅이 없어요", Color(1, 0.6, 0.5)); sfx.play("err"); return
@@ -745,7 +778,8 @@ func _draw_hud() -> void:
 			_txt(lines[i], Vector2(18 * u, sz.y - 18 * u - (lines.size() - 1 - i) * 22 * u), 15, Color(1, 1, 1, 0.75))
 	elif mode == "map":
 		_txt("큰 지도 — 가고 싶은 데를 누르면 순간이동   ·   M 닫기   ·   초록 칸 = 걸어본 곳, 주황 집 = 이야기 장소", Vector2(c.x, sz.y - 22 * u), 16, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, sz.x)
-	# 알림(위로 떠오르며 사라짐)
+	# 알림(위로 떠오르며 사라짐). 큰 지도 땐 지도 밑 한 줄로 가리지 않게 쉼
+	if mode == "map": return
 	var ty := sz.y * 0.3
 	for i in range(toasts.size() - 1, -1, -1):
 		var t := toasts[i]
