@@ -20,5 +20,6 @@ python3 pads.py $D/base.json $D/lanes_l2.json $D/pads.json - $D/houses.json --st
 python3 walls.py $D/pads.json $D/lanes_l2.json $D/walls_v11.json
 python3 audit_layers.py $D $D/ledger_audit.json
 python3 suspects.py $D/ $D/suspects.json
+python3 gaps.py $D                                   # 빈 곳: 문↔골목 이어짐·문 없는 집·상자 밖
 [ -n "$1" ] && python3 make_world11.py $D "$1"
 exit 0

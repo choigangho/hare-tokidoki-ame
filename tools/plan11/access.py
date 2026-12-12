@@ -115,6 +115,28 @@ def main():
         d = place_door(x, i, lane2, lane_z2, allow_cut=True)
         if d: doors[x["id"]] = d; no_door.remove(x["id"])
 
+    # ── 문 앞 흙길: 문 자기 조각(단·문 계단·층계참·다리)이 닿는 골목 점 2 m 안 걷는 면에 안 붙으면(사이에 마당 흙이 남음 — gaps.py G1),
+    #    문 → 골목 점을 폭 1.1 m 흙길(사잇길처럼 실측 땅 면)로 놓기 담당에 올림. 주인 = 그 집(자기 단과는 안 겹침 검사).
+    PZ_pad = {h["id"]: Polygon(h["pad"]).buffer(0) for h in H}
+    allb = unary_union(bodies); n_dp = 0
+    for hid, d in doors.items():
+        if not d: continue
+        own = [PZ_pad.get(hid, Polygon())]
+        if d.get("stair"): own += [Polygon(d["stair"]["poly"]).buffer(0), Polygon(d["stair"]["landing"]).buffer(0)]
+        if d.get("bridge"): own.append(Polygon(d["bridge"]).buffer(0))
+        own = unary_union(own).buffer(0.05); b = Point(d["lane_at"])
+        if own.intersects(lane2.intersection(b.buffer(2.0))): continue
+        a = np.asarray(d["at"], float); bb = np.asarray(d["lane_at"], float); v = bb - a; n_ = np.linalg.norm(v)
+        if n_ < 1e-6: continue
+        ls = LineString([a, bb + v / n_ * 0.3]); g = ls.buffer(0.55, cap_style=2).difference(allb)
+        g = max(parts(g), key=lambda q: q.area) if not g.is_empty else g
+        if g.is_empty or g.area < 0.3: continue
+        pc = Piece(f"dp:{hid}", 2, "사잇길", g, lambda x_, y_: (float(np.ravel(gz(x_, y_))[0]) - 0.3, float(np.ravel(gz(x_, y_))[0]) + HEAD), owner=hid, note="문 앞 흙길")
+        if L.place(pc):
+            rec = dict(ext=[r2(c) for c in g.exterior.coords], holes=[], kind="side", door_path=hid)
+            LJ2["lane"].append(rec); LJ2.setdefault("side", []).append(rec); pieces[pc.id] = dict(owner=hid, kind="사잇길", poly=rec["ext"]); n_dp += 1
+    print("[access] 문 앞 흙길", n_dp)
+
     # ── 이야기 건물 바깥 계단·복도(story_bld 표) ──
     story = []
     Hz = {x["id"]: x for x in hs}
