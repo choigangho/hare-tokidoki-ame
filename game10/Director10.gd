@@ -166,6 +166,7 @@ func _ready() -> void:
 	if g and "_res_on" in g:
 		g._res_on = false             # v9z 자동 해상도는 끔(화질 단계가 맡음)
 	_load_story()
+	add_child(Pen10.new())         # 펜 맛 화면 시험(T)
 
 
 ## Main10 이 마을을 다 지은 뒤 부름. 명령줄: -- --chapter=N --auto --quality=Q --tour="x,y,z,yaw,pitch;..." --notitle --bench[=자리표]
