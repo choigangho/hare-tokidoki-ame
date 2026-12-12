@@ -23,3 +23,6 @@
 3. 교복: 블렌더 -b 로 셔츠·조끼·바지(`tools/chars/make_uniform.py` 를 남자 몸에 맞게). 창 없음.
 4. 등 자세: `tools/chars/posture.py`. 시오리 값은 158 cm 여자 몸 기준이라 옆모습을 보고 다시 잼.
 5. Godot: `game10/chars/sekine/sekine.vrm`, 정면·옆·뒤 사진은 `godot_bg`(창 없음).
+
+## 걸음 (2026-12-12 사용자 결정)
+- 네코코야 남자 걸음 1 (neco/Walk1). 보폭 크고 팔을 덜 흔듦.

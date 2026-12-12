@@ -16,7 +16,7 @@ func _ready() -> void:
 		ap.add_animation_library("neco", neco); ap.add_animation_library("ual", ual)
 		if OS.get_environment("NOHAIR") != "":
 			for h in m.find_children("*Hair*", "MeshInstance3D", true, false): h.visible = false
-		for s: Array in [["idle", "ual/Idle_Calm", 0.0], ["walk", "ual/Walk_Formal", 0.3]]:
+		for s: Array in [["idle", "neco/Idle1", 0.0], ["walk", "neco/Walk1", 0.5]]:
 			for yaw in [0, 45, 90, 180]:
 				for c: Array in [["all", 0.88, 4.3, 26.0], ["face", 1.5, 1.1, 24.0], ["top", 1.2, 2.2, 26.0]]:
 					m.rotation.y = deg_to_rad(yaw)
