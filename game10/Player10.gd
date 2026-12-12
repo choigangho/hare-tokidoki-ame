@@ -153,6 +153,18 @@ func _pull_settings() -> Dictionary:
 	return {"pad": 0.5, "dz": 0.15}
 
 
+## A·D 를 직접 셈(2026-12-13): 글 상자(한글 입력기)가 키 뗌을 삼키면 is_physical_key_pressed 가 눌림으로 남아 저절로 옆으로 감 →
+## 이벤트로 세고, 멈춤(frozen)이 풀릴 때 비움.
+var _ad := {}
+var _was_frozen := false
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and not e.is_echo():
+		var k := (e as InputEventKey).physical_keycode
+		if k == KEY_A or k == KEY_D: _ad[k] = e.is_pressed() and not frozen
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	_pull_settings()
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not frozen and not auto:
@@ -239,6 +251,11 @@ func _set_capsule(h: float, r: float) -> void:
 
 # ------------------------------------------------------------------
 func _physics_process(dt: float) -> void:
+	if frozen != _was_frozen:
+		_was_frozen = frozen
+		_ad.clear()
+		for a: String in ["move_left", "move_right", "move_forward", "move_back", "run", "jump"]:
+			if InputMap.has_action(a): Input.action_release(a)
 	_clock += dt
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
@@ -263,8 +280,8 @@ func _physics_process(dt: float) -> void:
 		else:
 			var iv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_RIGHT): iv.x = 0.0   # 화살표는 돌기만
-			if Input.is_physical_key_pressed(KEY_A): iv.x = -1.0
-			if Input.is_physical_key_pressed(KEY_D): iv.x = 1.0
+			if _ad.get(KEY_A, false): iv.x = -1.0
+			if _ad.get(KEY_D, false): iv.x = 1.0
 			move = fwd * -iv.y + right * iv.x
 			if move.length() > 1.0: move = move.normalized()
 			running = Input.is_action_pressed("run")
@@ -346,7 +363,7 @@ func _body(dt: float, fwd: Vector3, right: Vector3) -> void:
 		if g < NARROW_GAP and not narrow: narrow = true
 		elif g > NARROW_GAP + 0.08 and narrow and _gap(chest, right) > NARROW_GAP + 0.08: narrow = false
 	_set_capsule(CROUCH_H if crouched else HEIGHT, NARROW_R if narrow else RADIUS)
-	var soft_key := not frozen and (Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_CTRL) or Input.is_action_pressed("crouch"))
+	var soft_key := false     # 손 웅크리기(C/Ctrl) 뺌(사용자 2026-12-13). 낮은 천장 자동 웅크리기만 남김
 	soft = U.approach(soft, 1.0 if soft_key else 0.0, dt, 5.0)
 	eye_want -= 0.10 * U.smooth01(soft)
 	if sitting:

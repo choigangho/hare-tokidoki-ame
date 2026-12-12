@@ -1,5 +1,6 @@
 class_name Review10 extends CanvasLayer
 ## 지적 게임 — 마을을 걸으며 이상한 곳에 핀을 꽂는 검수 놀이. 시작: res://game10/review/Review.tscn (tools/review/play.sh)
+##   G = 시야 지적(지금 화면 전체: 화면·눈 자리·보이는 것 목록이 같이 적힘).
 ##   1~6 = 보는 곳에 그 종류로 핀(왼쪽 클릭 = 이상함) → 글(안 써도 됨) → Enter. 화면·좌표·집 id·높이는 알아서 적힘.
 ##   M 큰 지도(눌러서 순간이동) · Z 방금 것 취소 · P 조각 합격 도장 · B(또는 F9) 보내기 · H 도움말
 ## 뼈대(Main10·Director10·Town10·Player10)는 안 고침: 그룹·static shared 만 읽음. 파일 모양은 ReviewStore10 머리말.
@@ -229,7 +230,7 @@ func _process(dt: float) -> void:
 	if mode == "wait":
 		if pl.frozen or Town10.shared == null or Town10.shared.progress < 1.0: return
 		mode = "walk"
-		_toast("지적 게임 시작!  이상한 데를 보고 1~6", Color(1, 1, 0.7), 4.0)
+		_toast("지적 게임 시작!  이상한 데를 보고 1~6, 보이는 화면 전체는 G", Color(1, 1, 0.7), 4.0)
 		if auto_test != "": _run_test()
 	var p2 := Vector2(pl.global_position.x, pl.global_position.z)
 	if mode == "walk" and pl.is_on_floor(): _visit(ReviewWorld10.cell(p2), true)
@@ -346,6 +347,7 @@ func _input(e: InputEvent) -> void:
 			return
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return        # 멈춤 화면 등
 		if k >= KEY_1 and k <= KEY_6: _start_pin(k - KEY_1)
+		elif k == KEY_G: _start_pin(0, true)                           # 시야 지적: 지금 보이는 화면 전체에 대해(2026-12-13)
 		elif k == KEY_M: _map_big(true)
 		elif k == KEY_Z: _undo()
 		elif k == KEY_P: _stamp()
@@ -381,9 +383,14 @@ func _hold_menu(on: bool) -> void:
 
 
 # ------------------------------------------------------------------ 핀 꽂기
-func _start_pin(kind: int) -> void:
+func _start_pin(kind: int, general := false) -> void:
 	var pl := Player10.shared
 	_aim(true)
+	var seen: Array = []
+	if general:                                                         # 시야 지적: 지금 보이는 화면 전체 → 화면 13×7 광선으로 보이는 것 목록 + 화면 한 장(고리 없이)
+		seen = _view_list(pl)
+		aim = {"pos": pl.global_position, "nrm": Vector3.UP, "house": {}, "lane": {}, "above": 0.0, "dist": 0.0,
+			"say": "시야 지적(보이는 것 %d 가지)" % seen.size(), "layer": "view", "slot": "", "part": ""}
 	if aim.is_empty():
 		_toast("거긴 너무 멀거나 허공이에요 (%d m 안을 봐 주세요)" % int(REACH), Color(1, 0.6, 0.5))
 		sfx.play("err")
@@ -410,6 +417,9 @@ func _start_pin(kind: int) -> void:
 		"eye": {"at": _d3(eye), "yaw": snappedf(rad_to_deg(pl.yaw), 0.1), "pitch": snappedf(rad_to_deg(pl.pitch), 0.1),
 			"tour": "%d,%d,%d,%.1f,%.1f" % [roundi(feet.x * 100), roundi(feet.z * 100), roundi(feet.y * 100), -rad_to_deg(pl.yaw) - 90.0, rad_to_deg(pl.pitch)]},
 	}
+	if general:
+		var cam := get_viewport().get_camera_3d()
+		pending["view"] = {"fov": snappedf(cam.fov if cam else 70.0, 0.1), "seen": seen}
 	sfx.play("pin")
 	# 화면 한 장(지적 게임 글씨·핀 숨기고), 찍은 자리 = 가운데 → 빨간 고리
 	visible = false
@@ -421,7 +431,7 @@ func _start_pin(kind: int) -> void:
 	if img and not img.is_empty():
 		if img.get_width() > 1920: img.resize(1920, int(1920.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
 		img.convert(Image.FORMAT_RGB8)
-		_ring(img, ReviewStore10.KINDS[kind]["col"])
+		if not general: _ring(img, ReviewStore10.KINDS[kind]["col"])
 		pending_img = img
 		p_thumb.texture = ImageTexture.create_from_image(img)
 	if mode != "edit": return
@@ -463,6 +473,7 @@ func _pick_kind(i: int) -> void:
 func _close_panel() -> void:
 	panel.visible = false
 	p_edit.release_focus()
+	_release_moves()
 	mode = "walk"
 	_hold_menu(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -849,3 +860,35 @@ func _run_test() -> void:
 func _shot(n: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(auto_test.path_join(n + ".png"))
+
+
+## 글 상자가 키를 먹는 동안 떼진 이동 키가 '눌림'으로 남던 것(지적 뒤 저절로 왼쪽으로 감, 2026-12-13) — 열 때·닫을 때 모두 풂
+func _release_moves() -> void:
+	for a: String in ["move_left", "move_right", "move_forward", "move_back", "run", "jump", "crouch"]:
+		if InputMap.has_action(a): Input.action_release(a)
+
+
+## 시야 지적: 화면을 13×7 광선으로 훑어 보이는 것(집·길·옹벽·땅·마감 조각) 이름을 가까운 순으로 모음(같은 이름은 한 번, 화면에서 차지한 칸 수 함께)
+func _view_list(pl: Player10) -> Array:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return []
+	var vs := get_viewport().get_visible_rect().size
+	var acc := {}
+	var sp := pl.get_world_3d().direct_space_state
+	for iy in 7:
+		for ix in 13:
+			var sc := Vector2((ix + 0.5) / 13.0 * vs.x, (iy + 0.5) / 7.0 * vs.y)
+			var from := cam.project_ray_origin(sc)
+			var q := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(sc) * 120.0)
+			q.exclude = _skip()
+			var h := sp.intersect_ray(q)
+			if h.is_empty(): continue
+			var d := _describe(h, from)
+			var key: String = d["say"]
+			if not acc.has(key):
+				var p: Vector3 = d["pos"]
+				acc[key] = {"say": key, "cells": 0, "dist": snappedf(float(d["dist"]), 0.1), "at": _d3(p)}
+			acc[key]["cells"] = int(acc[key]["cells"]) + 1
+	var out: Array = acc.values()
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["dist"]) < float(b["dist"]))
+	return out
