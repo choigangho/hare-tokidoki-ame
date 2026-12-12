@@ -34,6 +34,7 @@ func _post_import(scene: Node) -> Object:
 	var cid := get_source_file().get_file().get_basename()
 	var film := "/shiori_film/" in get_source_file()      # 단편판 몸(새 교복): 치마는 SkirtKeep 이 맡음. 본편 몸은 예전 그대로
 	var tint: Dictionary = {} if film else TINT.get(cid, {})       # 단편판 몸은 제 색 그대로
+	var keep_skirt_on := film or cid == "shiori"          # 본편 시오리도 VRoid 치마라 단편판처럼 SkirtKeep 으로 앞자락 잡음(2026-12-12)
 	var tex: Dictionary = TEX.get(cid, {}).duplicate()
 	if cid == "shiori" and not film:          # 본편 몸: 블라우스는 블렌더로 다시 만든 것(tools/chars/blender/shirt_hq.py SHIRT_MAT=Tops), 치마는 VRoid 치마에 JK 체크(tools/chars/make_jk_skirt.py),
 		tex["Tops"] = UNI + "blouse_hq.png"   # 리본만 Sketchfab "Jk School Uniform"(Style3D CG, CC BY 4.0) 것(tools/chars/blender/put_bow.py). 단편판 몸은 그대로
@@ -88,7 +89,7 @@ func _post_import(scene: Node) -> Object:
 			var joints := ",".join(PackedStringArray(b.get("joint_nodes"))) if b != null else ""
 			if b != null and (joints.containsn("bust") or String(b.get("comment")).containsn("bust")):
 				continue
-			if film and b != null and joints.contains("_Skirt"):            # 치마는 SkirtKeep 이 맡음(양쪽 다리에 밀려 구겨지던 것)
+			if keep_skirt_on and b != null and joints.contains("_Skirt"):            # 치마는 SkirtKeep 이 맡음(양쪽 다리에 밀려 구겨지던 것)
 				continue
 			keep.append(b)
 		if keep.size() != sb.size():
@@ -98,7 +99,7 @@ func _post_import(scene: Node) -> Object:
 			typed.append_array(keep)
 			sec.set("spring_bones", typed)
 	for sk in scene.find_children("*", "Skeleton3D", true, false):
-		if film and (sk as Skeleton3D).find_bone("J_Sec_L_SkirtFront_01") >= 0:
+		if keep_skirt_on and (sk as Skeleton3D).find_bone("J_Sec_L_SkirtFront_01") >= 0:
 			var keep_skirt := SkeletonModifier3D.new()
 			keep_skirt.set_script(load("res://game10/SkirtKeep.gd"))
 			keep_skirt.name = "SkirtKeep"
