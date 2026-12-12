@@ -21,7 +21,9 @@ var _fallback := 0
 
 
 func _init() -> void:
-	var p = U.json(U.DATA + "mat_plan.json")
+	# 저장소 원본을 먼저(맥 data/ 사본은 sync 를 다시 돌려야 바뀌어 새 칸이 빠졌음, 2026-12-13), 없으면(내보낸 게임) data/ 사본
+	var p = U.json("res://tools/ue/mat_plan.json") if FileAccess.file_exists("res://tools/ue/mat_plan.json") else null
+	if not (p is Dictionary): p = U.json(U.DATA + "mat_plan.json")
 	if p is Dictionary:
 		plan = p.get("slots", {})
 		rules = p.get("rules", {})
