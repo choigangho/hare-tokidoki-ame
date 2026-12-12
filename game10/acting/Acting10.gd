@@ -279,7 +279,7 @@ func _process(dt: float) -> void:
 	var show: int = pose["props"] if wt > 0.5 else 0
 	for id: int in prop_mesh: prop_mesh[id].visible = (show & id) != 0
 	lantern.visible = (show & PROP_LANTERN) != 0
-	fig.chest_cam.visible = (show & PROP_CAM) == 0
+	fig.chest_cam.visible = fig.id == "shiori" and (show & PROP_CAM) == 0     # 목에 건 사진기는 시오리만
 	if not d.is_empty() and w_target <= 0.0 and w <= 0.001: cur = ""
 
 

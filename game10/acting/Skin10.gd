@@ -14,7 +14,7 @@ const ACTS_LIB := "res://game10/anim/acts.res"
 ## UAL 애니 이름(받은 판에 따라 다를 수 있음 → 맥에서 이 표만 고침). 속도 m/s 기준점.
 const MOVE := [[0.0, &"ual/Idle_Loop"], [0.95, &"ual/Walk_Loop"], [3.2, &"ual/Jog_Fwd_Loop"], [5.2, &"ual/Sprint_Loop"]]
 ## 인물 결: 있으면 MOVE 이름 뒤에 붙인 판을 씀(make_ual_lib.gd: _F 여자 걸음·둘러보는 서기, _Old 나이 든 사람)
-const STYLE := {"shiori": "_F"}
+const STYLE := {"shiori": "_F", "obasan": "_F", "jiisan": "_Old", "obaachan": "_Old"}
 ## VRM 1.0 은 +Z 를 봄, Godot 인형 앞은 -Z → 반 바퀴. 맥에서 확인.
 @export var mesh_yaw_deg := 180.0
 ## 도형 인형 키(Figure10 기준 1.58 m)와 모델 키가 다르면 맞춤(1 = 그대로)

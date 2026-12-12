@@ -582,9 +582,42 @@ def load_scenes():
         return None, None
 
 
+# ── 말하는 어른을 그 장면에 세움(원고엔 자리가 없어서 손으로). 장면 키 → (인물, 설 자리, 볼 자리), 좌표 UE cm.
+#    다음 cut·goto 바로 앞에서 감춤. 주인 = 霧屋 할아버지(jiisan), 할머니 = 빈집 텃밭(obaachan).
+PEOPLE = {
+    "c1_05": ("takano", [21400.0, -6450.0, 800.0], [20500.0, -7467.0, 200.0]),      # 교문
+    "c2_01": ("takano", [20150.0, -6333.0, 600.0], [20000.0, -6333.0, 600.0]),      # 본관 2층 복도
+    "c3_09": ("jiisan", [22464.0, -8782.0, 180.0], [22200.0, -8606.0, 180.0]),      # 霧屋 뒷문, 시오리 너머
+    "c5_03": ("jiisan", [22464.0, -8782.0, 180.0], [22200.0, -8606.0, 180.0]),
+    "c6_07": ("jiisan", [23330.0, -8570.0, 180.0], [23500.0, -8556.0, 180.0]),      # 霧屋 앞문 안쪽
+    "c3_13": ("obaachan", [11600.0, -16793.0, 2600.0], [11300.0, -16730.0, 2600.0]),  # 빈집 텃밭 앞, 길 끝
+    "c7_02": ("takano", [21290.0, -5970.0, 1580.0], [21140.0, -5970.0, 1580.0]),    # 지학실
+}
+
+
+def place_people(chapters):
+    for ch in chapters:
+        steps = ch["steps"]; i = 0
+        while i < len(steps):
+            k = steps[i].get("k", "")
+            sid = k.rsplit("_", 1)[0] if k.count("_") >= 2 else ""
+            if sid in PEOPLE and steps[i].get("t") == "say" and not any(s.get("t") == "fig" and s.get("id") == PEOPLE[sid][0] and s.get("k2") == sid for s in steps):
+                who, pos, face = PEOPLE[sid]
+                say_i = i
+                for b in range(i - 1, max(-1, i - 6), -1):          # 걸어가는 장면이면 다가갈 때부터 보이게
+                    if steps[b].get("t") == "goto" and steps[b].get("k", "").startswith(sid + "_"): i = b; break
+                steps.insert(i, {"t": "fig", "id": who, "show": True, "at": pos, "face": face, "mode": "stand", "k2": sid})
+                j = say_i + 1
+                while j < len(steps) and steps[j].get("t") not in ("cut", "goto", "end", "fade"): j += 1
+                steps.insert(j, {"t": "fig", "id": who, "show": False})
+                i = j
+            i += 1
+
+
 SC, SRC = load_scenes()
 if SC and os.environ.get("STORY_HAND") != "1":
     chapters = convert(SC); print("장면표:", SRC)
+    place_people(chapters)
 else:
     chapters = hand_chapters(); print("손으로 쓴 첫 판")
 
@@ -595,6 +628,7 @@ ERA_PROPS = {"2026": ["wedding_frame_easel", "kakigori_flag", "yatai_stall", "bu
 out = {"version": 1, "sky": SKY, "chapters": chapters, "era_props": ERA_PROPS,
        "figures": {"shiori": {"h": 158, "skirt": [0.13, 0.16, 0.3], "top": [0.92, 0.92, 0.9], "vest": [0.12, 0.14, 0.26], "hair": [0.06, 0.05, 0.05]},
                    "soma": {"h": 172, "skirt": [0.2, 0.2, 0.22], "top": [0.35, 0.42, 0.36], "vest": [0.35, 0.42, 0.36], "hair": [0.08, 0.07, 0.06]},
+                   "jiisan": {"h": 163}, "obaachan": {"h": 150}, "obasan": {"h": 157}, "kodomo": {"h": 128},
                    "takano": {"h": 168, "skirt": [0.3, 0.28, 0.25], "top": [0.6, 0.58, 0.52], "vest": [0.45, 0.42, 0.38], "hair": [0.6, 0.6, 0.58]}}}
 dst = os.path.join(ROOT, "game10/data/story/story.json")   # 생성물(git 제외). 원본 = docs/story/scenes_v10.json
 os.makedirs(os.path.dirname(dst), exist_ok=True)
