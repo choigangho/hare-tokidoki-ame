@@ -37,3 +37,6 @@ assets/audio/raw_v10/
 game10/data/*
 !game10/data/v11/
 game10/data/v11/.stamp
+
+# Godot 가 csv 에서 가져올 때 다시 만듦(맥 에디터가 고쳐 써서 git pull 이 막히던 것, 2026-12-13)
+game10/i18n/*.translation
