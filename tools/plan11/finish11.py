@@ -773,6 +773,41 @@ class F11:
             if best is None or score > best[0]: best = (score, c, nv, float(min(z)))
         return best
 
+    def vending(s, c, nv, z, key):
+        """자판기(飲料自販機)를 부품으로: 받침·몸통·앞문 틀·진열 칸(캔 3줄 × 8 + 선반·버튼 줄)·머리 띠·동전/지폐 투입구·꺼내는 곳·뒤 전선.
+        블렌더 소품 대신(사용자 2026-12-13 '돌담 만들던 방식으로')."""
+        rg = rng("vend", key); s.log["자판기"] = [round(float(c[0]), 1), round(float(c[1]), 1), round(float(nv[0]), 2), round(float(nv[1]), 2)]
+        tv = np.array([nv[1], -nv[0]]); F = frame(np.array([tv[0], tv[1], 0.0]))
+        body = [(0.62, 0.1, 0.1), (0.12, 0.25, 0.55), (0.5, 0.5, 0.5), (0.15, 0.4, 0.2)][int(rg.integers(0, 4))]
+        def box(u, o, z0, z1, hu, ho, mat, col, bev=0.008):
+            q = np.asarray(c, float) + tv * u + np.asarray(nv, float) * o
+            bbox(s.m, mat, np.array([q[0], q[1], z + (z0 + z1) / 2]), F, (hu, ho, (z1 - z0) / 2), bev, col, None, None, 0.0, 0.0)
+        g = (0.25, 0.25, 0.25, 1.0); wh = (0.55, 0.55, 0.55, 1.0); dk = (0.08, 0.08, 0.09, 1.0)
+        box(0, 0, -0.05, 0.06, 0.47, 0.34, "H_sf_shutter~v", g)                         # 받침
+        box(0, -0.02, 0.06, 1.83, 0.48, 0.33, "H_sf_sign~v", body + (1.0,), 0.015)       # 몸통
+        box(0, 0.31, 0.08, 1.80, 0.46, 0.02, "H_sf_sign~v", wh, 0.01)                     # 앞문 판
+        box(0, 0.33, 0.93, 1.64, 0.43, 0.012, "H_door~v", dk, 0.004)                      # 진열 칸 안(어둠)
+        pal = [(0.7, 0.12, 0.1), (0.1, 0.25, 0.6), (0.95, 0.8, 0.2), (0.2, 0.55, 0.25), (0.9, 0.9, 0.85), (0.15, 0.15, 0.15), (0.85, 0.45, 0.1), (0.5, 0.75, 0.9)]
+        for r in range(3):
+            zr = 0.98 + r * 0.22
+            box(0, 0.35, zr - 0.02, zr, 0.43, 0.03, "H_frame~v", wh, 0.003)               # 선반
+            for k in range(8):
+                u = -0.37 + k * 0.106
+                cc = pal[int(rg.integers(0, len(pal)))]
+                box(u, 0.355, zr, zr + 0.12, 0.032, 0.032, "H_sf_sign~v", tuple(min(1.0, v * 0.6) for v in cc) + (1.0,), 0.01)   # 캔(모서리 깎은 작은 기둥)
+                box(u, 0.365, zr - 0.06, zr - 0.035, 0.018, 0.008, "H_sf_sign~v", (0.45, 0.6, 0.45, 1.0) if rg.random() < 0.8 else (0.6, 0.2, 0.2, 1.0), 0.002)  # 버튼
+        box(0, 0.335, 1.64, 1.79, 0.46, 0.02, "H_sf_sign~v", tuple(min(1.0, v * 1.1) for v in body) + (1.0,), 0.006)   # 머리 띠
+        box(-0.15, 0.345, 1.68, 1.75, 0.2, 0.01, "H_sf_sign~v", wh, 0.004)                # 머리 띠 글자 판(글 없음)
+        box(0.33, 0.33, 0.55, 0.9, 0.1, 0.02, "H_frame~v", (0.35, 0.35, 0.36, 1.0), 0.005)   # 돈 넣는 판
+        box(0.33, 0.35, 0.82, 0.86, 0.025, 0.008, "H_door~v", dk, 0.002)                  # 동전 구멍
+        box(0.33, 0.35, 0.7, 0.73, 0.06, 0.008, "H_door~v", dk, 0.002)                    # 지폐 구멍
+        box(0.33, 0.35, 0.58, 0.63, 0.04, 0.012, "H_frame~v", wh, 0.003)                  # 거스름 레버
+        box(-0.05, 0.33, 0.12, 0.38, 0.36, 0.02, "H_frame~v", (0.3, 0.3, 0.31, 1.0), 0.006)  # 꺼내는 곳 테
+        box(-0.05, 0.345, 0.15, 0.35, 0.32, 0.01, "H_door~v", dk, 0.003)                  # 꺼내는 곳 덮개
+        box(0, -0.34, 0.08, 1.7, 0.4, 0.01, "H_fan~v", dk, 0.002)                         # 뒤 판
+        box(0.38, -0.36, 0.0, 1.2, 0.012, 0.012, "H_frame~v", dk, 0.003)                  # 전선
+        box(0.0, 0.0, 1.83, 1.86, 0.49, 0.35, "H_frame~v", g, 0.008)                      # 지붕 테
+
     def place_props(s):
         rg = rng("props", s.name)
         hs = [h for h in s.houses if s.A.contains(s.hpoly[h["id"]].centroid)]
@@ -792,6 +827,8 @@ class F11:
                 if name == "postbox_round" and not s.road.buffer(1.5).contains(Point(*c)): continue
                 yaw = math.atan2(nv[0], -nv[1])                     # 앞면(+Z 글 tf) = 설계 nv 쪽
                 if name == "bicycle": yaw += math.pi / 2             # 자전거는 벽과 나란히
+                if name == "vending_machine":                         # 자판기는 부품으로 직접 짓고 블렌더 소품은 안 씀
+                    s.vending(c, np.asarray(nv, float), z, h["id"]); used.add(h["id"]); break
                 s.props.append(dict(asset=name, at=[float(c[0]), float(c[1]), z], yaw=yaw, house=h["id"])); used.add(h["id"]); break
         # 커브 거울: 골목이 찻길에 닿는 입구 — 입구끼리 15 m 안이면 하나로, 조각마다 많아야 2개, 입구 한쪽에만
         mouths = []
