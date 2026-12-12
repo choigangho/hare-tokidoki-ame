@@ -6,7 +6,7 @@ extends EditorScenePostImport
 
 ## 인물별 옷 색 곱하기(VRoid 기본 무늬를 살린 채 색만 바꿈). 키 = 파일 이름, 재질 이름 일부 → 곱할 색
 const TINT := {
-	"shiori": {"Bottoms": Color(0.40, 0.42, 0.48), "Shoes": Color(0.16, 0.14, 0.13)},   # 베이지 체크 → 회색 체크 치마, 검은 신발(여름 교복 2026-12-12. 옛 남색 0.26,0.3,0.5). 단편판 몸엔 안 씀
+	"shiori": {"Shoes": Color(0.16, 0.14, 0.13), "Tops": Color(0.84, 0.85, 0.87)},   # 검은 신발. JK 셔츠는 그림이 순백이라 빛에 하얗게 날아가고 주름 그늘만 얼룩처럼 끊겨 보여 살짝 낮춤. 치마는 그림 그대로(2026-12-12). 단편판 몸엔 안 씀
 	"sekine": {"SKIN": Color(0.952, 0.864, 0.807), "Shoes": Color(0.16, 0.14, 0.13)},   # VRoid 기본 흰 살 → 시오리와 같은 따뜻한 살색, 검은 신발
 	"soma": {"SKIN": Color(0.952, 0.864, 0.807), "Shoes": Color(0.16, 0.14, 0.13)},
 	"soma2036": {"SKIN": Color(0.952, 0.864, 0.807)},
@@ -35,8 +35,9 @@ func _post_import(scene: Node) -> Object:
 	var film := "/shiori_film/" in get_source_file()      # 단편판 몸(새 교복): 치마는 SkirtKeep 이 맡음. 본편 몸은 예전 그대로
 	var tint: Dictionary = {} if film else TINT.get(cid, {})       # 단편판 몸은 제 색 그대로
 	var tex: Dictionary = TEX.get(cid, {}).duplicate()
-	if cid == "shiori" and not film:          # 본편 몸 블라우스: 블렌더로 다시 만든 것(tools/chars/blender/shirt_hq.py SHIRT_MAT=Tops). 단편판 몸은 그대로
-		tex["Tops"] = "res://game10/chars/shiori/uniform/blouse_hq.png"
+	if cid == "shiori" and not film:          # 본편 몸: Sketchfab "Jk School Uniform"(Style3D CG, CC BY 4.0)을 맞춘 셔츠·리본·치마(tools/chars/blender/fit_jk.py). 단편판 몸은 그대로
+		tex["Tops"] = UNI + "jk.png"
+		tex["Bottoms"] = UNI + "jk.png"
 	var nrm: Dictionary = NRM.get(cid, {})
 	var n := 0
 	for mi in scene.find_children("*", "MeshInstance3D", true, false):
@@ -61,6 +62,9 @@ func _post_import(scene: Node) -> Object:
 						d.roughness = 0.95
 						d.metallic_specular = 0.25
 						d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				if cid == "shiori" and not film and (d.resource_name.containsn("Tops") or d.resource_name.containsn("Bottoms")):
+					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # JK 교복은 겉 겹만 남겨서 안쪽도 그려야 함
+					d.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED   # 교복 그림엔 투명 칸이 없음(잘라내기 계산 생략)
 				if d.resource_name.containsn("SkirtPleat") or d.resource_name.containsn("VestRib") or d.resource_name.containsn("VestKnit"):
 					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # 치마·조끼 안쪽
 				if cid in ["sekine", "soma", "soma2036", "takano", "jiisan", "obasan", "obaachan", "kodomo"] and (d.resource_name.containsn("FaceBrow") or d.resource_name.containsn("FaceEyeline")):
