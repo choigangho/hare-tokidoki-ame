@@ -187,6 +187,7 @@ def build(D, OUT):
             ls = LineString(e["pts"]); z0_, z1_ = e["z"]
             zones.append((ls.buffer(e["w"] / 2, cap_style=2), lambda x, y, ls=ls, a=z0_, b=z1_: a + (b - a) * ls.project(Point(x, y)) / ls.length))
     CTX = house_dress.Ctx(fw, lambda x, y: float(GR.z(x, y, smooth=False)[0]), HP, zones); CTX_REF[0] = CTX
+    CTX.road = unary_union([LP_(p) for p in LJ["road"]])                     # 가게 앞면(storefront.py): 찻길에 면한 벽 찾기
     for o in LK:
         h = PD[o["id"]]; g = Polygon(h["poly"]).buffer(0)
         if g.geom_type != "Polygon": g = max(g.geoms, key=lambda q: q.area)
