@@ -1588,6 +1588,78 @@
    "col": "#3e5560",
    "rough": 0.15,
    "note": "v11 남쪽 큰 물 배경"
+  },
+  "H_sf_copper": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#5e8c7a",
+   "rough": 0.45,
+   "note": "銅板 看板建築 앞면(녹청)"
+  },
+  "H_sf_mortar": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#d8d0bf",
+   "rough": 0.7,
+   "note": "看板建築·町家 모르타르·회벽"
+  },
+  "H_sf_tile": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#7d6450",
+   "rough": 0.7,
+   "note": "看板建築 타일 앞면"
+  },
+  "H_sf_wood": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#4e3626",
+   "rough": 0.7,
+   "note": "町家 格子·나무 앞면(짙은 갈색)"
+  },
+  "H_sf_awning": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#44595f",
+   "rough": 0.7,
+   "note": "가게 양철 차양"
+  },
+  "H_sf_sign": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#ece5d4",
+   "rough": 0.7,
+   "note": "가게 간판 판(글 없음)"
+  },
+  "H_sf_shutter": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#9a9fa1",
+   "rough": 0.7,
+   "note": "가게 셔터·셔터 상자"
+  },
+  "H_sf_noren": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#2e3e5c",
+   "rough": 0.7,
+   "note": "暖簾(쪽빛 천)"
+  },
+  "H_sf_stripe": {
+   "group": "집 부재",
+   "fab": null,
+   "fam": null,
+   "col": "#b8483e",
+   "rough": 0.7,
+   "note": "昭和 가게 줄무늬 차양 빨강"
   }
  }
 }
