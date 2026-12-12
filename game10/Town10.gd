@@ -14,6 +14,8 @@ const BACK := ["SM_FarLand", "SM_BgShells", "SM_BgTrees", "SM_Landmarks", "SM_Pl
 const NO_COLLIDE := ["W_stain", "W_weep", "R_line_white", "LM_wire", "BG_river"]
 
 static var shared: Town10
+## 어느 마을을 짓나: "v10"(기본) / "v11"(명령줄 --world=v11, tools/plan11 → game10/data/v11/, 실제 동네 바탕 블록아웃)
+static var world := "v10"
 var mats: Mats10
 var report := {}
 var progress := 0.0        # 0~1, UI 로딩 막대(PR 32)가 읽음
@@ -33,6 +35,11 @@ func _tick() -> void:
 
 
 func build() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "--world=v11": world = "v11"
+	if world == "v11":
+		await _build_v11()
+		return
 	var t0 := Time.get_ticks_msec()
 	mats = Mats10.new()
 	var tris := 0
@@ -83,6 +90,36 @@ func build() -> void:
 	progress = 1.0
 	report["ms"] = Time.get_ticks_msec() - t0
 	print("[town10] 조립 %d ms, 삼각형 %d, 재질 칸 %d(계획표에 없는 칸 %d), %s" % [report["ms"], tris, mats._cache.size(), mats._fallback, report])
+
+
+## v11 마을(tools/plan11/make_world11.py → tools/godot10/sync.py --v11): 땅·길·옹벽·집·물길 블록아웃만.
+## 옛 지도용 마감·비밀 공간·흩뿌리기·나무·간판·문·실내·소품·선로는 좌표가 달라 안 얹음.
+func _build_v11() -> void:
+	var t0 := Time.get_ticks_msec()
+	mats = Mats10.new()
+	var dir := U.DATA + "v11/mesh/"
+	var names := ["SM_Terrain", "SM_Paths", "SM_Walls", "SM_Houses", "SM_Buildings"]
+	_steps_all = names.size() + 1
+	var tris := 0
+	for n: String in names:
+		await _tick()
+		var path := dir + n + ".glb"
+		if not ResourceLoader.exists(path):
+			push_warning("[town10] %s 없음 — tools/godot10/sync.py --v11 먼저" % path)
+			continue
+		var root := (load(path) as PackedScene).instantiate() as Node3D
+		root.name = n
+		add_child(root)
+		mats.dress_tree(root)
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			for s in mi.mesh.get_surface_count():
+				tris += maxi(mi.mesh.surface_get_array_index_len(s), 0) / 3
+		_collide(root, n)
+	report["world"] = "v11"
+	report["tris"] = tris
+	progress = 1.0
+	report["ms"] = Time.get_ticks_msec() - t0
+	print("[town10] v11 조립 %d ms, 삼각형 %d, %s" % [report["ms"], tris, report])
 
 
 ## 재질 칸마다 충돌 모양(ConcavePolygonShape3D) 하나. 몸체는 glb 하나에 하나.

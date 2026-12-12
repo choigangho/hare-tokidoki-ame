@@ -71,7 +71,8 @@ def classify(s, g):
 def main():
     bp, lp, out = sys.argv[1:4]
     J = json.load(open(bp)); LJ = json.load(open(lp)); d = J["dem"]
-    H = np.load(bp.replace(".json", "_dem.npz"))["H"].astype(float); Hs = ndimage.gaussian_filter(H, 2.5)
+    from dem import Ground
+    GR = Ground(bp); Hs = GR.Hs
     lane = unary_union([Polygon(p["ext"], p["holes"]).buffer(0) for p in LJ["lane"]] + [Polygon(p["ext"], p["holes"]).buffer(0) for p in LJ.get("crossings", [])])
     x0, y0, x1, y1 = lane.bounds; x0 -= 1; y0 -= 1; nx, ny = int((x1 - x0) / C) + 3, int((y1 - y0) / C) + 3
     M = np.zeros((ny, nx), bool)
@@ -92,7 +93,7 @@ def main():
         n = max(2, int(ls.length / 0.5) + 1); Q = np.array([ls.interpolate(t).coords[0] for t in np.linspace(0, ls.length, n)])
         s = np.linspace(0, ls.length, n)
         z = ndimage.map_coordinates(Hs, [Q[:, 1] - d["y0"], Q[:, 0] - d["x0"]], order=1, mode="nearest")
-        z = ndimage.gaussian_filter1d(z, 3, mode="nearest")
+        z = ndimage.gaussian_filter1d(z, 1.5 if GR.real else 3, mode="nearest")
         w = 2 * ndimage.map_coordinates(DT, [(Q[:, 1] - y0) / C, (Q[:, 0] - x0) / C], order=1, mode="nearest")
         # 3 m 창 기울기
         g = np.abs(np.gradient(z, s)); g = ndimage.uniform_filter1d(g, max(1, int(3.0 / 0.5)), mode="nearest")
@@ -116,7 +117,7 @@ def main():
     st = dict(edges=len(E), length=round(L), flat=round(100 * tot("비탈") / L), dandan=round(100 * tot("段々坂") / L), stair=round(100 * tot("계단") / L),
               stair_runs=sum(1 for e in E for sg in e["segs"] if sg["kind"] == "계단"), steps=sum(sg.get("steps", 0) for e in E for sg in e["segs"]),
               steep=sum(1 for e in E for sg in e["segs"] if sg.get("steep")))
-    json.dump(dict(params=dict(SLOPE_A=SLOPE_A, SLOPE_B=SLOPE_B, RISE_MAX=RISE_MAX, LAND_EVERY=LAND_EVERY), stats=st, edges=E), open(out, "w"))
+    json.dump(dict(ground=GR.name, params=dict(SLOPE_A=SLOPE_A, SLOPE_B=SLOPE_B, RISE_MAX=RISE_MAX, LAND_EVERY=LAND_EVERY), stats=st, edges=E), open(out, "w"))
     print("[plan11] 골목 뼈·계단:", st)
 
 

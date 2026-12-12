@@ -192,6 +192,19 @@ func begin() -> void:
 			tour_t = -8.0
 		elif a.begins_with("--tour-out="):
 			tour_out = a.substr(11)
+	if Town10.world == "v11":           # v11 마을(tools/plan11): 장면표는 옛 지도 좌표라 이야기 없이 걷기만
+		var at := Vector3(150.0, 6.0, -30.0)
+		var w = U.json(U.DATA + "v11/world_v11.json")
+		if w is Dictionary and w.has("spawn"):
+			var sp: Array = w["spawn"]["at"]
+			at = Vector3(float(sp[0]), float(sp[2]), -float(sp[1]))      # 설계 m (x, y 북, z) → Godot (x, z, −y)
+		teleport(at)
+		fade_to = 0.0
+		fade_spd = 0.8
+		var pl := player()
+		if pl: pl.frozen = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
 	if Bench10.attach(self) != null:
 		test = true          # --bench: 성능 기준선 측정(game10/Bench10.gd)
 	if chapters.size():
