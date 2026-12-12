@@ -24,7 +24,7 @@ def _ax(t):
 
 
 def run(F):
-    F.signs = []
+    F.signs = list(getattr(F, "signs", []))   # 전봇대 번호판 글(finish11 _pole)은 남김
     tracks = [c for c in F.LJ["rail_cl"] if LineString([p[:2] for p in c["pts"]]).intersects(F.A.buffer(4))]
     bed = ballast(F, tracks)
     fence(F, bed)
@@ -359,7 +359,7 @@ def road_life(F):
     # 3) 집 벽 생활 소품 더(물 호스 감개·화분 줄·자전거 하나 더·우산 기댄 것·종이 상자)
     hs = [h for h in F.houses if F.A.contains(F.hpoly[h["id"]].centroid)]
     rg.shuffle(hs)
-    used = {p.get("house") for p in F.props}
+    used = {p.get("house") for p in F.props} | set(getattr(F, "code_houses", set()))
     more = [("bicycle", 0.7, 1.9), ("cardboard_stack", 0.6, 0.7), ("umbrella_vinyl_lean", 0.3, 0.3), ("clothesline_pins", 0.5, 2.0), ("hydrant_sign", 0.3, 0.3)]
     for name, dep, wid in more:
         for h in hs:
@@ -367,6 +367,9 @@ def road_life(F):
             r = F._against_wall(h, name, dep, wid, np.random.default_rng(len(F.props)))
             if not r: continue
             _, c, nv, z = r
+            if name == "bicycle":  # 자전거는 코드 부품으로
+                F.bicycle(c, np.asarray(nv, float), z, h["id"] + "m"); used.add(h["id"]); break
+            if F.small_prop(name, c, nv, z, h["id"] + "m"): used.add(h["id"]); break
             yaw = math.atan2(nv[0], -nv[1]) + (math.pi / 2 if name in ("bicycle", "clothesline_pins") else 0)
             F.props.append(dict(asset=name, at=[float(c[0]), float(c[1]), z], yaw=yaw, house=h["id"])); used.add(h["id"]); break
     # 4) '止まれ' 노면 글씨: 골목이 찻길에 닿는 입구 바로 안(골목 폭 2.5 m 넘을 때만 — 좁은 골목엔 안 씀)
