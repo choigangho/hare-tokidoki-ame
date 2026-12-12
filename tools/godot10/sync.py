@@ -198,10 +198,15 @@ def main():
     ap.add_argument("--no-fab", action="store_true")
     ap.add_argument("--audio", action="store_true", help="소리 다시 만들기")
     ap.add_argument("--v11", action="store_true", help="v11 마을만(tools/plan11/run_v11.sh → data/v11/)")
+    ap.add_argument("--fast", action="store_true", help="v11: 자료(tools/plan11/data, 가지에 커밋됨)는 그대로 두고 메시만(make_world11 + house_roofs, 약 3분)")
     a = ap.parse_args()
     if a.v11:
         out = os.path.join(DATA, "v11", "mesh"); os.makedirs(out, exist_ok=True)
-        run(["bash", "tools/plan11/run_v11.sh", out])
+        if a.fast:
+            run([sys.executable, "tools/plan11/make_world11.py", "tools/plan11/data", out])
+            run([sys.executable, "tools/plan11/house_roofs.py", "tools/plan11/data", out])
+        else:
+            run(["bash", "tools/plan11/run_v11.sh", out])
         copy(os.path.join(out, "world_v11.json"), os.path.join(DATA, "v11", "world_v11.json"))
         tables()
         say("v11 끝 → game10/data/v11/ (실행: godot --path . -- --world=v11)")
