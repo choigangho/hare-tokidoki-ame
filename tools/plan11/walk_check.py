@@ -126,8 +126,9 @@ def main():
                             for g in getattr(hole_u, "geoms", [hole_u]) if not g.is_empty and g.area > 1e-6], key=lambda q: -q["m2"])
     print("[walk_check] 구멍(넓이로) 조각", len(out["구멍_넓이"]), "합", round(sum(q["m2"] for q in out["구멍_넓이"]), 3), "m²", out["구멍_넓이"][:6])
     json.dump(out, open(os.path.join(G, "walk_check.json"), "w"), ensure_ascii=False, indent=0)
-    print("[walk_check]", {k: (sum(q["n"] for q in v), len(v)) for k, v in out.items()}, "(칸 수, 덩어리 수)")
+    print("[walk_check]", {k: (sum(q["n"] for q in v), len(v)) for k, v in out.items() if k != "구멍_넓이"}, "(칸 수, 덩어리 수)")
     for k, v in out.items():
+        if k == "구멍_넓이": continue
         for q in v[:6]: print(" ", k, q)
 
 

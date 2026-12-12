@@ -32,7 +32,7 @@ FLOOR, BASE, SKIRT, CAP, WALL_T, GAUGE = 2.8, 0.45, 0.6, 1.0, 0.35, 1.067
 
 def polys(g):
     if g is None or g.is_empty: return []
-    if isinstance(g, Polygon): return [g] if g.area > 0.01 else []
+    if isinstance(g, Polygon): return [g] if g.area > 1e-7 else []     # 전엔 0.01 m² 밑 조각을 버려서 격자 칸·계단 경계 자투리가 구멍이 됨(넓이 구멍 검사)
     return [p for q in getattr(g, "geoms", []) for p in polys(q)]
 
 
@@ -154,7 +154,7 @@ def main():
     lane, side, road, rail, cross = [g.intersection(BOX) for g in (lane, side, road, rail, cross)]
     # ── 문 가는 길(pads P9): 바깥 계단·층계참·위층 현관 판. 계단 자리는 골목·단 면에서 빼고 따로 단마다 덩어리로 ──
     DSTAIR = [Polygon(h["door"]["stair"]["poly"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("stair")]
-    DCUT = unary_union(DSTAIR).buffer(0.01) if DSTAIR else Polygon()
+    DCUT = unary_union(DSTAIR) if DSTAIR else Polygon()                 # 덧버퍼 없이(전엔 0.01 m 넓혀 빼서 계단 둘레에 1 cm 틈 = 넓이 구멍 검사에 걸림)
     DOPEN = unary_union(DSTAIR + [Polygon(h["door"]["bridge"]).buffer(0) for h in R["houses"] if h["door"] and h["door"].get("bridge")]).buffer(0.15) if R["houses"] else Polygon()
     lane = lane.difference(DCUT); side = side.difference(DCUT)
     # ── 계단: 계단 토막마다 단 띠(디딤 폭)로 골목 면을 잘라 단마다 평평 + 챌판 ──
@@ -212,7 +212,7 @@ def main():
                 for Y_ in np.arange(mny, mxy, 0.2):
                     P = Point(X_, Y_)
                     if local.contains(P) and t0 + 0.05 < ls.project(P) < t1 - 0.05 and not cov_.contains(P): stair_holes.append((e["id"], round(X_, 1), round(Y_, 1)))
-    stair_u = unary_union(stair_cut).buffer(0.01) if stair_cut else Polygon()
+    stair_u = unary_union(stair_cut) if stair_cut else Polygon()         # 덧버퍼 없이(1 cm 틈)
     from collections import Counter
     print("[plan11] 계단 덮개 빈 점(0.2 m)", len(stair_holes), Counter(h[0] for h in stair_holes).most_common(8), stair_holes[:5])
     # ── 물길이 땅 위로 열리는 곳: 굴 입구 구덩이(+ 내려가는 점검 계단), 열린 물길(ledge) + 끝 오름 계단 ──
