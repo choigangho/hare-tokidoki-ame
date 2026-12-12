@@ -8,17 +8,19 @@
  P5 옹벽 = 단과 단·단과 골목·단과 맨땅 경계에서 높이차가 WALL_MIN 넘는 곳. 높은 쪽 집의 것(꼬리표). 그 밑은 그냥 섞음.
  P6 같은 줄: 맞닿은 이웃 단이 ROW_DZ 안이면 한 높이(가중 평균)로 묶음.
  P7 작은 딴채(SHED 밑)는 가장 가까운 집 단에 얹음.
+ P8 비탈에 걸친 집(윤곽 밑 땅이 한 층 3 m 넘게 기움)은 비탈 방향으로 층마다 곧게 잘라 토막(id.1, id.2 … 아래부터)마다 바닥 높이를 따로.
 python3 pads.py data/base.json data/lanes.json OUT.json [x0,x1,y0,y1|-] [data/houses.json]
 """
 import sys, json, math
 import numpy as np
 from scipy import ndimage
 from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, Point, box, MultiPoint, GeometryCollection
-from shapely.ops import unary_union, voronoi_diagram, linemerge, nearest_points
+from shapely.ops import split, unary_union, voronoi_diagram, linemerge, nearest_points
 from shapely.strtree import STRtree
 from shapely import set_precision
 
 MARGIN, GAPFILL, SNAP, REACH, WALL_MIN, ROW_DZ, SHED, RISER, SILL, APRON_DZ = 1.0, 1.8, 0.45, 6.0, 0.35, 0.3, 14.0, 0.18, 0.15, 1.5
+STOREY, PART_MIN = 3.0, 25.0                                # P8: 집 밑 땅이 한 층(STOREY) 넘게 기울면 층 단위로 나눠 앉힘
 
 def polys(g):
     if g.is_empty: return []
@@ -40,6 +42,39 @@ class Land:
         A = s.Hs if smooth else s.H
         return ndimage.map_coordinates(A, [np.atleast_1d(np.asarray(y, float) - s.d["y0"]), np.atleast_1d(np.asarray(x, float) - s.d["x0"])], order=1, mode="nearest")
 
+def split_steps(L, hid, g, ft, depth=0):
+    out = _split1(L, hid, g, ft)
+    if len(out) < 2 or depth >= 2: return out
+    res = [q for (i, p, f) in out for q in split_steps(L, i, p, f, depth + 1)]              # 꺾인 큰 건물은 토막을 한 번 더 봄
+    base = hid.split(".")[0]; res.sort(key=lambda r: float(np.median(L.z(*np.array(r[1].representative_point().coords[0])[:, None], True))))
+    return [(f"{base}.{i + 1}", p, f) for i, (_, p, f) in enumerate(res)]
+
+def _split1(L, hid, g, ft):
+    """P8 비탈에 걸친 집: 윤곽 밑 땅(고른 땅)에 평면을 맞춰, 비탈 방향으로 STOREY 마다 곧은 금으로 자름 → 토막마다 제 바닥 높이."""
+    mnx, mny, mxx, mxy = g.bounds; X, Y = np.meshgrid(np.arange(mnx, mxx + .5, 1.0), np.arange(mny, mxy + .5, 1.0))
+    m = np.array([g.contains(Point(a, b)) for a, b in zip(X.ravel(), Y.ravel())])
+    if m.sum() < 12: return [(hid, g, ft)]
+    x, y = X.ravel()[m], Y.ravel()[m]; z = L.z(x, y, True); rng = float(np.percentile(z, 97) - np.percentile(z, 3))
+    n = int(rng // STOREY) + 1
+    n = min(n, max(1, int(g.area // PART_MIN)))
+    if n < 2: return [(hid, g, ft)]
+    A = np.c_[x - x.mean(), y - y.mean(), np.ones(len(x))]; (a, b, c), *_ = np.linalg.lstsq(A, z, rcond=None); s = math.hypot(a, b)
+    if s < 0.05: return [(hid, g, ft)]
+    ux, uy = a / s, b / s; t = (x - x.mean()) * ux + (y - y.mean()) * uy; t0, t1 = np.percentile(t, 1), np.percentile(t, 99); parts = [g]
+    for k in range(1, n):
+        tc = t0 + (t1 - t0) * k / n; px, py = x.mean() + ux * tc, y.mean() + uy * tc
+        cut = LineString([(px - uy * 500, py + ux * 500), (px + uy * 500, py - ux * 500)]); nxt = []
+        for p in parts: nxt += polys(split(p, cut)) if p.intersects(cut) else [p]
+        parts = nxt
+    parts = [p for p in parts if p.area > 1]
+    small = [p for p in parts if p.area < SHED]; big = [p for p in parts if p.area >= SHED]     # 자투리는 가장 길게 맞닿은 토막에 붙임
+    for q in small:
+        if not big: big.append(q); continue
+        j = max(range(len(big)), key=lambda i: big[i].buffer(0.05).intersection(q.buffer(0.05)).area); big[j] = polys(unary_union([big[j].buffer(0.01), q.buffer(0.01)]).buffer(-0.01))[0]
+    if len(big) < 2: return [(hid, g, ft)]
+    big.sort(key=lambda p: (p.centroid.x - x.mean()) * ux + (p.centroid.y - y.mean()) * uy)
+    return [(f"{hid}.{i + 1}", p, ft) for i, p in enumerate(big)]
+
 def build(bp, lp, bx=None, hp=None):
     L = Land(bp); J = L.J; LJ = json.load(open(lp)); W, D = J["size"]
     bx = bx or (-20, W + 20, -20, D + 20); BX = box(bx[0], bx[2], bx[1], bx[3])
@@ -56,6 +91,7 @@ def build(bp, lp, bx=None, hp=None):
         if len(b["poly"]) < 4: continue
         g = Polygon(b["poly"]).buffer(0)
         if g.area > 3 and BX.contains(g.centroid): raw.append((b["id"], g, b.get("ft")))
+    raw = [q for r in raw for q in split_steps(L, *r)]       # P8
     main = [r for r in raw if r[1].area >= SHED]; sheds = [r for r in raw if r[1].area < SHED]
     G = [r[1] for r in main]; tree = STRtree(G)
     shed_of = {}
