@@ -6,11 +6,25 @@
 ![지도](pads_map_v11.jpg)
 ![3D](pads_3d_v11.jpg)
 
+## 고침(2026-12-12 15:50): 땅을 1 m 실측으로 — 추정 대신 읽기
+
+사용자 지적("그대로 본뜨는데 왜 규칙?")으로 다시 찾아보니 국토지리원 **1 m 레이저 땅 자료**(地理院タイル `dem1a_png`, z17)가 이 구간에 있음. 집터 단과 옹벽 턱이 그대로 찍혀 있음(아래 그림: 음영 = 1 m 땅, 빨간 선 = 집 윤곽).
+
+![1 m 땅](dem1_zoom_v11.jpg)
+
+- `dem1.py` → `data/base_dem1.npz`. 이 파일이 있으면 `pads.py`·`pads_view.py` 가 자동으로 실측을 씀(출력 `ground` 에 표시).
+- **집 바닥 높이 = 윤곽 안쪽(가장자리 1 m 뺌) 실측 땅의 가운데값.** 문에 맞춰 고르는 추정(P3) 안 씀. 골목 높이도 골목 면 안쪽 실측을 그대로 읽음(P1).
+- 실측으로 보면 집 밑 땅은 79 % 가 0.5 m 안으로 평평, 3 m 넘게 걸친 집은 6채뿐(5 m 자료로는 73채로 잘못 봄). 5 m 추정 단 높이는 28 % 가 1 m 넘게 틀렸었음.
+- 가까운 골목과 한 층(3 m) 넘게 차이 나면 그 골목은 입구가 아님(옹벽 위·아래 길) → 문 없음(`far_dz`)으로 두고 사잇길 찾기로 넘김.
+- 지금 결과: 집 309, 문 261, 문 앞 평평 52 %·1 m 안 91 %(실제 동네가 원래 문 앞에 계단 몇 단씩 있는 것). 옹벽 줄은 실측 턱을 단 가장자리에서 읽은 것.
+- 여전히 자료에 없는 것: 건물 층수·겉모습, 담·난간, 문이 실제로 어느 쪽인지.
+
 ## 돌리는 법
 
 ```
 cd tools/plan11
 python3 lanes.py  data/base.json data/gsi.json data/lanes.json      # 골목 면(구멍 포함)
+python3 dem1.py <realtown 설정 json> data/base.json data/base_dem1.npz   # 1 m 실측 땅
 python3 houses.py data/base.json data/houses.json                    # 집 목록 씨앗(실제 윤곽)
 python3 pads.py   data/base.json data/lanes.json data/pads.json - data/houses.json   # "-" 자리에 x0,x1,y0,y1 을 주면 그 구역만
 NODE_PATH=$(npm root -g) python3 pads_view.py data/base.json data/lanes.json data/pads.json 출력폴더 three폴더
