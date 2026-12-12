@@ -326,9 +326,8 @@ def road_life(F):
                     q = c + t * (-ln / 2 + 0.2 + k * 0.35 + rg.uniform(-0.05, 0.05)) + n * rg.uniform(-0.08, 0.08)
                     r = rg.uniform(0.14, 0.24); hh = rg.uniform(0.25, 0.6)
                     lc = (0.16 + rg.uniform(0, .08), 0.3 + rg.uniform(0, .12), 0.12, 1)
-                    pts = [(q[0] + math.cos(an) * r * rg.uniform(0.6, 1.2), q[1] + math.sin(an) * r * rg.uniform(0.6, 1.2), z + 0.24 + hh * rg.uniform(0.3, 1.0)) for an in np.linspace(0, 6.28, 10)]
-                    pts += [(q[0], q[1], z + 0.22)]
-                    hull(F.m, "X_paint~v", np.array(pts), lc)
+                    from finish11 import foliage
+                    foliage(F.m, q, z + 0.22, r, hh, rg, lc)
                     if rg.random() < 0.4:                                           # 꽃(작은 점 몇 개)
                         fc = [(0.85, 0.3, 0.35, 1), (0.95, 0.85, 0.3, 1), (0.9, 0.9, 0.92, 1), (0.6, 0.4, 0.75, 1)][int(rg.integers(0, 4))]
                         for _ in range(3):
