@@ -40,6 +40,23 @@ def wall_eligible(r):
     return r["family"] != "맞벽" and r["kind"] != "집 사이"
 
 
+def foliage(m, q, z0, r, hh, rg, lc, mat="X_paint~v"):
+    """풀·화분 잎: 덩어리 하나(볼록 껍질 = 둥근 돌 같음) 대신 작은 잎 뭉치 6~10개를 높이·자리·색을 흩어 겹침."""
+    n = int(rg.integers(6, 11))
+    for k in range(n):
+        a = rg.uniform(0, 6.283); d = r * math.sqrt(rg.uniform(0, 1)) * 0.75
+        cz = z0 + hh * rg.uniform(0.35, 1.0) * (1.0 - 0.4 * d / max(r, 1e-3))
+        rr = r * rg.uniform(0.3, 0.5); c = (q[0] + math.cos(a) * d, q[1] + math.sin(a) * d)
+        pts = [(c[0] + math.cos(b) * rr * rg.uniform(0.6, 1.2), c[1] + math.sin(b) * rr * rg.uniform(0.6, 1.2), cz + rr * rg.uniform(-0.5, 0.7)) for b in np.linspace(0, 6.283, 8)[:-1]]
+        pts.append((c[0], c[1], cz + rr * 0.9)); pts.append((c[0], c[1], max(z0, cz - rr)))
+        k_ = rg.uniform(0.8, 1.25); top = cz > z0 + hh * 0.7
+        col = (min(1, lc[0] * k_ * (1.15 if top else 1)), min(1, lc[1] * k_ * (1.15 if top else 1)), min(1, lc[2] * k_), 1)
+        hull(m, mat, np.array(pts), col)
+    for k in range(int(rg.integers(2, 5))):                                  # 줄기 몇 가닥
+        a = rg.uniform(0, 6.283); d = r * rg.uniform(0.1, 0.5)
+        tube(m, mat, [q[0], q[1], z0], [q[0] + math.cos(a) * d, q[1] + math.sin(a) * d, z0 + hh * rg.uniform(0.5, 0.9)], 0.006, 4, (lc[0] * 0.7, lc[1] * 0.8, lc[2] * 0.6, 1))
+
+
 def oya_id(base, want=True):
     """Zone._wall 은 벽 번호 해시로 大谷石(布積み 블록)을 고름 → 낮은 벽(0.9 m 안)은 大谷石 이 되는 번호를 찾아 씀(막돌 한 줄 = 바위 줄처럼 보였음)."""
     for k in range(200):
@@ -486,9 +503,9 @@ class F11:
                 tc = [(0.55, 0.3, 0.2, 1), (0.25, 0.25, 0.27, 1), (0.6, 0.55, 0.5, 1), (0.3, 0.38, 0.5, 1)][int(rg.integers(0, 4))]
                 tube(s.m, "X_paint~v", [q[0], q[1], z], [q[0], q[1], z + hh], r, 10, tc)
                 lc = (0.2 + rg.uniform(0, .1), 0.35 + rg.uniform(0, .15), 0.15, 1)
-                pts = [(q[0] + math.cos(a) * r * rg.uniform(0.6, 1.3), q[1] + math.sin(a) * r * rg.uniform(0.6, 1.3), z + hh + rg.uniform(0.02, r * 2.2)) for a in np.linspace(0, 6.28, 9)]
-                pts += [(q[0], q[1], z + hh - 0.02)]
-                hull(s.m, "X_paint~v", np.array(pts), lc); npot += 1
+                tube(s.m, "X_paint~v", [q[0], q[1], z + hh - 0.03], [q[0], q[1], z + hh + 0.015], r * 1.08, 10, tc)   # 화분 테(입술)
+                bbox(s.m, "F_joint~v", np.array([q[0], q[1], z + hh - 0.02]), np.eye(3), (r * 0.7, r * 0.7, 0.01), 0.0, (0.22, 0.17, 0.12, 1))   # 흙
+                foliage(s.m, q, z + hh - 0.02, r * 1.3, r * rg.uniform(1.4, 2.6), rg, lc); npot += 1
         # 4) 집 밑 틈 막기(基礎 치마벽): 집 바닥(z)보다 바깥 땅이 0.15 m 넘게 낮은 변은 콘크리트 벽을 땅 − 0.3 까지(하늘이 비치는 틈 없게)
         nsk = 0
         for h in s.houses:
@@ -808,6 +825,25 @@ class F11:
         box(0.38, -0.36, 0.0, 1.2, 0.012, 0.012, "H_frame~v", dk, 0.003)                  # 전선
         box(0.0, 0.0, 1.83, 1.86, 0.49, 0.35, "H_frame~v", g, 0.008)                      # 지붕 테
 
+    def curve_mirror(s, cc, face, key):
+        """커브 거울(カーブミラー): 주황 기둥 + 받침 묻힘 + 팔 쇠 + 둥근 거울(주황 테·뒤 덮개·살짝 숙임) + 기둥 노란 띠 + 아래 작은 판."""
+        rg = rng("cmir", key)
+        z = float(s.gz(*cc)); org = (1.0, 0.5, 0.12, 1.0); ylw = (1.0, 0.9, 0.25, 1.0)
+        f = np.asarray(face, float); f = f / (np.linalg.norm(f) or 1)
+        tube(s.m, "X_paint~v", [cc[0], cc[1], z - 0.4], [cc[0], cc[1], z + 2.9], 0.038, 10, org)
+        tube(s.m, "X_paint~v", [cc[0], cc[1], z + 2.9], [cc[0], cc[1], z + 2.93], 0.045, 10, (0.3, 0.3, 0.3, 1))   # 기둥 마개
+        for zz in (0.45, 0.9):
+            tube(s.m, "X_paint~v", [cc[0], cc[1], z + zz], [cc[0], cc[1], z + zz + 0.12], 0.041, 10, ylw)          # 반사 띠
+        mc = np.array([cc[0] + f[0] * 0.22, cc[1] + f[1] * 0.22, z + 2.55])
+        tube(s.m, "X_paint~v", [cc[0], cc[1], z + 2.55], mc.tolist(), 0.02, 6, (0.35, 0.35, 0.36, 1))                 # 팔 쇠
+        d = np.array([f[0], f[1], -0.18]); d /= np.linalg.norm(d)
+        tube(s.m, "X_paint~v", (mc - d * 0.05).tolist(), (mc + d * 0.02).tolist(), 0.33, 20, org)                   # 테
+        tube(s.m, "X_paint~v", (mc - d * 0.1).tolist(), (mc - d * 0.04).tolist(), 0.29, 20, (0.55, 0.25, 0.08, 1))  # 뒤 덮개
+        tube(s.m, "H_glass~v", (mc + d * 0.02).tolist(), (mc + d * 0.035).tolist(), 0.3, 20, (0.62, 0.66, 0.7, 1))  # 거울 면
+        pc = np.array([cc[0] + f[0] * 0.05, cc[1] + f[1] * 0.05])
+        tv = np.array([f[1], -f[0], 0.0])
+        bbox(s.m, "X_paint~v", np.array([pc[0], pc[1], z + 2.1]), frame(tv), (0.16, 0.012, 0.1), 0.004, (0.9, 0.88, 0.8, 1))   # 아래 작은 판(글 없음)
+
     def place_props(s):
         rg = rng("props", s.name)
         hs = [h for h in s.houses if s.A.contains(s.hpoly[h["id"]].centroid)]
@@ -854,7 +890,7 @@ class F11:
                     cc = p2 + dd * rad
                     if not s.walk.buffer(0.03).contains(Point(*cc)) and not s.HU.buffer(0.08).contains(Point(*cc)) and s.A.contains(Point(*cc)):
                         face = -v
-                        s.props.append(dict(asset="curve_mirror", at=[float(cc[0]), float(cc[1]), s.gz(*cc)], yaw=math.atan2(face[0], -face[1]), note=eid))
+                        s.curve_mirror(cc, face, eid)
                         done = True; break
         # 맨홀(찻길 가운데선 위 20 m 마다)
         for c in s.LJ["road_cl"]:
