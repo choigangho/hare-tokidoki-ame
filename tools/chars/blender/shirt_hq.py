@@ -14,7 +14,7 @@ from mathutils.bvhtree import BVHTree
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
 SHOT = argv[2] if len(argv) > 2 else ""
-FOLD = float(os.environ.get("FOLD", "1.25"))
+FOLD = float(os.environ.get("FOLD", "1.6"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 tmp = SRC if SRC.endswith(".glb") else SRC + ".glb"
@@ -176,7 +176,7 @@ def weights_at(face_idx):
 
 extra = bpy.data.meshes.new("ShirtExtra"); eo = bpy.data.objects.new("ShirtExtra", extra)
 bpy.context.scene.collection.objects.link(eo)
-ebm = bmesh.new(); uvl = ebm.loops.layers.uv.new("UVMap")
+ebm = bmesh.new(); uvl = ebm.loops.layers.uv.new(me.uv_layers.active.name if me.uv_layers else "UVMap")   # 셔츠와 같은 이름이어야 합칠 때 이어짐
 ew = []                                                             # 꼭짓점마다 무게
 # 주머니: 8 x 9.5 cm(세키네 기준), 아래 모서리는 조금 깎음. 천 위 1.2 mm, 두께 1.5 mm
 K = (Z_NECK - Z_HIP) / 0.44                                       # 몸 크기(세키네 = 1)
@@ -199,7 +199,7 @@ for j in range(NV):
         q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
         if any(c is None for c in q): continue
         f = ebm.faces.new([c[0] for c in q])
-        for l, c in zip(f.loops, q): l[uvl].uv = (0.02 + c[1] * 0.06, 0.02 + c[2] * 0.06)   # 셔츠 그림 구석(흰 천)
+        for l, c in zip(f.loops, q): l[uvl].uv = (0.40 + c[1] * 0.03, 0.56 + c[2] * 0.03)   # 셔츠 그림 앞판 흰 천
 # 가장자리 옆벽: 주머니 둘레를 셔츠 면까지 내려 접은 단이 보이게
 ring = [grid[0][i] for i in range(NU + 1)] + [grid[j][NU] for j in range(1, NV + 1)] + \
        [grid[NV][i] for i in range(NU - 1, -1, -1)] + [grid[j][0] for j in range(NV - 1, 0, -1)]
@@ -217,7 +217,10 @@ for n_, c in enumerate(ring):
 for n_ in range(len(ring)):
     a, b = ring[n_][0], ring[(n_ + 1) % len(ring)][0]; ba, bb = base[n_], base[(n_ + 1) % len(ring)]
     f = ebm.faces.new([a, ba, bb, b])
-    for l in f.loops: l[uvl].uv = (0.05, 0.05)
+    for l in f.loops: l[uvl].uv = (0.415, 0.575)
+ebm.normal_update()
+for f in ebm.faces:                                                  # 주머니 면은 바깥(앞, -y)을 보게(안쪽을 보면 그늘 굽기에서 까맣게 됨)
+    if f.normal.y > 0: f.normal_flip()
 ebm.normal_update()
 # 단추: 덧단 위 5 개 + 주머니 없음. 지름 1 cm, 두께 2 mm, 가운데 오목
 buttons = []
@@ -260,9 +263,42 @@ eo.select_set(True); shirt.select_set(True); bpy.context.view_layer.objects.acti
 bpy.ops.object.join()
 print("셔츠 %d 점, 단추 %d 개" % (len(shirt.data.vertices), len(buttons)))
 
+# ── 6b. 그림 굽기(BAKE=<png>): 셔츠만의 새 UV 를 펴고, 원래 셔츠 그림 + 주름 그늘(AO, 몸이 가리는 곳 포함)을 한 장으로 ──
+# 게임은 빛 받는 재질이라 모양 주름은 보이지만, 흰 천은 밝은 데서 그늘이 날아감 → 접힌 골·겨드랑이·허리 안쪽을 그림에도 새김
+BAKE = os.environ.get("BAKE", ""); TEXSRC = os.environ.get("TEXSRC", "")
+if BAKE:
+    sc = bpy.context.scene; me = shirt.data
+    old = me.uv_layers.active.name
+    nu = me.uv_layers.new(name="Bake"); me.uv_layers.active = nu
+    bpy.ops.object.select_all(action="DESELECT"); shirt.select_set(True); bpy.context.view_layer.objects.active = shirt
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    R = int(os.environ.get("BAKE_RES", "2048"))
+    ia = bpy.data.images.new("bake_col", R, R); ib = bpy.data.images.new("bake_ao", R, R); ib.colorspace_settings.name = "Non-Color"
+    mat = bpy.data.materials.new("BakeMat"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
+    uvn = nt.nodes.new("ShaderNodeUVMap"); uvn.uv_map = old
+    tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(TEXSRC)
+    em = nt.nodes.new("ShaderNodeEmission"); out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(uvn.outputs[0], tx.inputs[0]); nt.links.new(tx.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], out.inputs[0])
+    tg = nt.nodes.new("ShaderNodeTexImage"); nt.nodes.active = tg
+    me.materials.clear(); me.materials.append(mat)
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = int(os.environ.get("BAKE_SPP", "48"))
+    sc.world = sc.world or bpy.data.worlds.new("w"); sc.world.light_settings.distance = 0.06
+    sc.render.bake.margin = 8
+    tg.image = ia; bpy.ops.object.bake(type="EMIT", uv_layer="Bake", margin=8)
+    tg.image = ib; bpy.ops.object.bake(type="AO", uv_layer="Bake", margin=8)
+    A = np.array(ia.pixels[:]).reshape(R, R, 4); B = np.array(ib.pixels[:]).reshape(R, R, 4)[..., 0]
+    ao = np.clip(B, 0, 1) ** 0.9
+    col = A[..., :3] * (0.50 + 0.50 * ao)[..., None]                 # 그늘을 너무 진하게 하면 게임 빛과 겹쳐 더러워 보임
+    outi = bpy.data.images.new("shirt_hq", R, R); outi.pixels[:] = np.dstack([col, np.ones((R, R))]).ravel().tolist()
+    outi.filepath_raw = BAKE; outi.file_format = "PNG"; outi.save()
+    me.uv_layers.remove(me.uv_layers[old])
+    print("그림 구움 →", BAKE)
+
 # ── 7. 사진(형태 확인용, 창 없음) ──
 if SHOT:
-    sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"
+    sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"   # (굽기 뒤에도 형태만 봄)
     sc.display.shading.light = "STUDIO"; sc.display.shading.show_cavity = True; sc.display.shading.cavity_type = "BOTH"
     sc.render.resolution_x = 900; sc.render.resolution_y = 900
     body.hide_render = False
