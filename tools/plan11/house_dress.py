@@ -123,14 +123,17 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
     # 가게 앞면: 찻길에서 2 m 안에 길이 절반 넘게 닿는 가장 긴 벽(3 m 넘음, 맞벽 아님) — 집 셋 중 둘쯤
     shop = None
     road = getattr(ctx, "road", None)
-    if road is not None and not road.is_empty and rng.random() < 0.85:
+    if road is not None and not road.is_empty and rng.random() < 0.9:
         best = 0.0
         for w in walls:
             if w["party"] or w["L"] < 3.0: continue
             strip_ = Polygon([w["a"], w["b"], w["b"] + w["n"] * 3.5, w["a"] + w["n"] * 3.5])
             f_ = strip_.intersection(road).area / max(strip_.area, 1e-6)
             if f_ > 0.2 and w["L"] * f_ > best: best, shop = w["L"] * f_, w
-        if shop is not None and shop["top"] < zf + FLOOR + 1.0: shop = None          # 단층은 뺌(앞판·차양 높이가 안 나옴)
+        if shop is None and rng.random() < 0.5:                            # 골목 가게(路地 구멍가게·찻집): 찻길 없으면 걷는 길이 3 m 안에 보이는 가장 긴 벽
+            cl = [w for w in walls if not w["party"] and w["L"] >= 3.0 and ctx.lane_z(Polygon([w["a"], w["b"], w["b"] + w["n"] * 3.0, w["a"] + w["n"] * 3.0]))]
+            if cl: shop = max(cl, key=lambda w: w["L"])
+        if shop is not None and shop["top"] < zf + 2.7: shop = None                 # 차양 높이가 안 나오는 낮은 벽은 뺌(단층도 가게 됨)
     if shop is not None:
         shop["shop"] = storefront.pick(rng, old)
         if dw is shop: dw = None                                            # 가게 앞면이 곧 입구

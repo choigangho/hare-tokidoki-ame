@@ -169,5 +169,18 @@ def showa(W, M, L, zf, top, rng):
         W.panel(M, "H_sf_sign", u - 0.06, u + 0.06, z2 + 0.35, z2 + 1.45, 0.12, 0.62)
 
 
+class _Off:
+    """벽 한 토막(u0 부터)만 쓰는 창구 — 긴 벽은 가게 여러 칸(長屋 가게)으로 나눔."""
+    def __init__(s, W, u0): s.W, s.u0 = W, u0
+    def panel(s, m, mat, w0, w1, z0, z1, o0, o1, back=False):
+        return s.W.panel(m, mat, w0 + s.u0, w1 + s.u0, z0, z1, o0, o1, back)
+
+
 def build(kind, W, M, L, zf, top, rng):
-    {"kanban": kanban, "machiya": machiya, "showa": showa}[kind](W, M, L, zf, top, rng)
+    f = {"kanban": kanban, "machiya": machiya, "showa": showa}
+    n = max(1, int(round(L / 4.8))) if L > 6.5 else 1
+    kinds = [kind] + [rng.choice(["kanban", "machiya", "showa"]) for _ in range(n - 1)]
+    for i in range(n):
+        u0 = L * i / n; Lk = L / n
+        f[kinds[i]](_Off(W, u0) if n > 1 else W, M, Lk, zf, top, rng)
+        if n > 1 and i > 0: W.panel(M, "H_sf_mortar", u0 - 0.06, u0 + 0.06, zf, top, 0.0, 0.2)     # 칸 사이 벽 기둥
