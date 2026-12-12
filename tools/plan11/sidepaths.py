@@ -28,7 +28,15 @@ def dump(g):
 
 def main():
     bp, lp, hp = sys.argv[1:4]
-    J = json.load(open(bp)); LJ = json.load(open(lp)); HS = json.load(open(hp))["houses"]
+    LJ = json.load(open(lp)); HS = json.load(open(hp))["houses"]
+    PR = json.load(open(sys.argv[4]))["houses"] if len(sys.argv) > 4 else None
+    find(bp, LJ, HS, PR=PR)
+    json.dump(LJ, open(lp, "w"))
+
+
+def find(bp, LJ, HS, PR=None, need_ids=None):
+    """LJ(골목 자료)를 고쳐 사잇길을 넣고 돌려줌. need_ids 를 주면 그 집들만(2층 access.py: 문을 못 단 집)."""
+    J = json.load(open(bp))
     from dem import Ground
     GR = Ground(bp); Hd = GR.Hs; d = J["dem"]
     X0, Y0 = -30.0, -40.0; X1, Y1 = J["size"][0] + 30, J["size"][1] + 30
@@ -61,8 +69,10 @@ def main():
     paths, attached, lines = [], {}, []
     HP = {h["id"]: Polygon(h["poly"]).buffer(0) for h in HS}
     need = [h for h in HS if HP[h["id"]].area >= 14.0 and HP[h["id"]].distance(WALK) > REACH]      # 14 m² 밑 딴채는 pads P7 이 집에 붙임
-    if len(sys.argv) > 4:                                       # pads.json 을 주면: 문 못 단 집(실측으로 높이가 안 맞는 골목만 가까운 집 포함)
-        PR = json.load(open(sys.argv[4]))["houses"]; has = {p["id"].split(".")[0] for p in PR if p["door"]}
+    if need_ids is not None:
+        need = [h for h in HS if HP[h["id"]].area >= 14.0 and h["id"] in need_ids]
+    elif PR is not None:                                       # pads.json 을 주면: 문 못 단 집(실측으로 높이가 안 맞는 골목만 가까운 집 포함)
+        has = {p["id"].split(".")[0] for p in PR if p["door"]}
         nd = {p["id"].split(".")[0] for p in PR if not p["door"] and p["id"].split(".")[0] not in has}
         need = [h for h in HS if HP[h["id"]].area >= 14.0 and h["id"] in nd]
     for h in need:
@@ -88,10 +98,10 @@ def main():
     side = unary_union([l.buffer(W / 2, cap_style=1, join_style=1) for l in lines]).difference(unary_union(bld).buffer(0.02)).difference(WALK) if lines else Polygon()
     LJ["lane"] = [p for p in LJ["lane"] if p.get("kind") != "side"] + [dict(p, kind="side") for p in dump(side)]   # pads.py 가 골목으로 읽게
     LJ.update(side=dump(side), side_paths=paths, attached=attached, note_side="sidepaths.py: 골목에 안 닿는 집의 사잇길(폭 %.1f m)·앞집에 붙은 뒤채" % W)
-    json.dump(LJ, open(lp, "w"))
     L = [p["len"] for p in paths]
     print("[plan11] 사잇길: 길 안 닿는 집", len(need), "→ 사잇길", len(paths), "(길이 가운데", round(float(np.median(L)), 1) if L else 0, "m, 최대", max(L) if L else 0,
           ") · 앞집에 붙임", len(attached), "| 면", round(side.area), "m²")
+    return LJ
 
 
 if __name__ == "__main__":

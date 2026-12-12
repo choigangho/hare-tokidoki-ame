@@ -29,15 +29,24 @@ HEAD = 2.0
 MIN_AREA = 0.25          # m² — 이보다 작은 겹침은 맞닿음(모서리 스침)
 JOIN_DZ = 0.5            # 걷는 조각끼리 이어지는 높이 차(R3)
 CUT_DZ = 0.3             # 이보다 깊게 땅 밑으로 들어가면 깎음
+TOL_Z = 0.15             # 몸과 걷는 면 포장(0.3) 사이 위아래 겹침 허용 — 연석·포장 두께 안(옹벽 위 끝 ↔ 길 면 높이 읽기 차)
 
 
 class Piece:
     def __init__(s, id, layer, kind, poly, zf, owner=None, door_of=None, side_walls=False, note=""):
         s.id, s.layer, s.kind, s.poly, s.zf = id, layer, kind, poly.buffer(0), zf
         s.owner, s.door_of, s.side_walls, s.note = owner, door_of, side_walls, note
+        s.over_lane = False          # 골목 끝을 계단으로 바꾸는 조각(골목 면 자리를 차지함 — 실측 골목과는 겹쳐도 됨)
 
     @property
     def walk(s): return s.kind in WALK
+
+
+def _own(p):
+    """주인 → 건물 바탕 id 모음(옹벽 줄은 여러 집 몫일 수 있음)."""
+    o = p.owner
+    if o is None: return set()
+    return {str(x).split(".")[0] for x in (o if isinstance(o, (list, tuple, set)) else [o])}
 
 
 def zrange_flat(z, walk=True):
@@ -80,8 +89,9 @@ class Ledger:
         if T is None: return bad
         for i in T.query(new.poly):
             old = s.pieces[int(i)]
-            if old.owner is not None and old.owner == new.owner: continue          # 한 덩어리의 조각끼리
+            if _own(old) & _own(new): continue                                     # 한 덩어리(한 건물의 층 토막 포함)의 조각끼리
             if new.door_of and old.id == new.door_of: continue                     # V3 문 조각 ↔ 제 집
+            if getattr(new, "over_lane", False) and old.kind in ("골목", "사잇길"): continue
             if old.door_of and new.id == old.door_of: continue
             g = new.poly.intersection(old.poly)
             if g.is_empty or g.area <= MIN_AREA: continue
@@ -90,7 +100,7 @@ class Ledger:
                 if new.walk and old.walk:                                           # V3 이어짐: 면 높이 차
                     d = abs((lo1 + 0.3) - (lo2 + 0.3))
                     if d > JOIN_DZ and min(hi1, hi2) > max(lo1, lo2): hits.append(p); dzs.append(d)
-                elif min(hi1, hi2) - max(lo1, lo2) > 0.05: hits.append(p); dzs.append(min(hi1, hi2) - max(lo1, lo2))
+                elif min(hi1, hi2) - max(lo1, lo2) > TOL_Z: hits.append(p); dzs.append(min(hi1, hi2) - max(lo1, lo2))
             if hits:
                 bad.append((old, f"{old.layer}층 {old.kind} {old.id} 와 겹침 {g.area:.1f} m², 높이 {max(dzs):.1f} m"))
         return bad
