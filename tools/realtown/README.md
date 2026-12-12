@@ -12,3 +12,11 @@ python3 tools/land10/metrics.py town_nagasaki_*.json town_ours_now.json --out �
 `zones` {이름: [x0,x1,y0,y1]} (m, 원점 = 범위 남서 모서리, 북 y+).
 결과·뷰어는 `/mnt/project-files/realtown/<동네>/`. 출처는 받은 폴더의 `SOURCES.md`
 (국토지리원 DEM 5 m·건물 벡터타일·항공사진, © OpenStreetMap contributors ODbL).
+
+## 3D(오노미치 스레드 도구 재사용, 가지 claude/project-thread-4t73xn 의 tools/realtown/onomichi/)
+```
+python3 onomichi/fetch_tiles.py /tmp/nag 32.7515 32.7600 129.8735 129.8845
+python3 onomichi/build.py /tmp/nag /tmp/nag/out tools/realtown/nagasaki/build_config.json
+npx gltfpack -i /tmp/nag/out/onomichi.glb -o web.glb -cc -km -kn && base64 -w0 web.glb > web.glb.txt
+```
+뷰어 = `nagasaki/viewer.html`(오노미치 뷰어 + 나가사키 시점·제목). 결과 `/mnt/project-files/realtown/nagasaki/`.
