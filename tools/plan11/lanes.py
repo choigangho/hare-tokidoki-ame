@@ -1,7 +1,7 @@
 """길 면: 국토지리원 골목 가장자리 선(gsi.json) → 길 다각형(진짜 폭).
 방법: 가장자리 선을 r 만큼 부풀렸다가 r 만큼 줄이면, 폭 2r 안으로 마주 보는 두 선 사이만 남음(= 길). 혼자 있는 선은 사라짐.
      골목(2221·2223)은 r 3.2 m, 찻길(2201·2203)은 r 7.5 m. 집 윤곽은 뺌.
-python3 lanes.py data/base.json data/gsi.json OUT.json [그림.png]  → {"lane": [[[x,y],…]…], "road": […]} + 길 가운데선마다 폭(가장자리까지 거리×2)
+python3 lanes.py data/base.json data/gsi.json OUT.json [그림.png]  → {"lane": [{"ext": […], "holes": [[…]…]}…], "road": […]} + 길 가운데선마다 폭(가장자리까지 거리×2)
 """
 import sys, json
 import numpy as np
@@ -29,7 +29,8 @@ def main():
             p = ls.interpolate(t)
             if allp.contains(p): ws.append(round(2 * p.distance(edge), 2))
         if ws: W.append(dict(id=P["id"], kind=P["kind"], n=len(ws), w_med=float(np.median(ws)), w_min=min(ws), w_max=max(ws)))
-    D = dict(lane=[list(map(list, p.exterior.coords)) for p in polys(lane)], road=[list(map(list, p.exterior.coords)) for p in polys(road)], widths=W)
+    def dump(g): return [dict(ext=[[round(x, 2), round(y, 2)] for x, y in p.exterior.coords], holes=[[[round(x, 2), round(y, 2)] for x, y in h.coords] for h in p.interiors if Polygon(h).area > 0.5]) for p in polys(g)]
+    D = dict(lane=dump(lane), road=dump(road), widths=W)      # 길 면마다 바깥 테두리 + 구멍(길로 둘러싸인 블록)
     json.dump(D, open(out, "w")); wl = [w["w_med"] for w in W if w["kind"] != "road"]
     print("[plan11] 길 면: 골목", round(lane.area), "m², 찻길", round(road.area), "m² | 골목 폭 중간", round(float(np.median(wl)), 2), "m, 1.6 m 밑", round(100 * np.mean(np.asarray(wl) < 1.6)), "%")
     if len(sys.argv) > 4:
