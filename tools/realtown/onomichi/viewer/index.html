@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오노미치 비탈 동네 3D</title>
+<meta name="claude:search" content="실제 땅 높이 자료와 항공사진, 건물 윤곽으로 만든 일본 비탈 항구 마을의 3D 모형. 위에서 돌려 보거나 골목 계단을 1인칭으로 걸어 볼 수 있다. 지형 참고용 축소 모형, 지도 기반 3D 디오라마.">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8dc;font:15px/1.4 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#top{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#top>*{pointer-events:auto}
+h1{font-size:17px;margin:0 8px 0 0;color:#102027;background:#ffffffd9;padding:6px 10px;border-radius:8px}
+button{font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border:0;border-radius:8px;background:#ffffffe6;color:#102027;cursor:pointer}
+button.on{background:#0b5d63;color:#fff}
+button:focus-visible{outline:3px solid #ff8f00}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#102027e6;color:#fff;padding:14px 18px;border-radius:10px;text-align:center}
+#foot{position:fixed;left:8px;bottom:6px;right:8px;font-size:11px;color:#102027;text-shadow:0 0 3px #fff;pointer-events:none}
+#help{position:fixed;right:10px;bottom:28px;max-width:300px;background:#ffffffe6;color:#102027;padding:8px 10px;border-radius:8px;font-size:13px}
+#joy{position:fixed;left:24px;bottom:40px;width:120px;height:120px;border-radius:50%;background:#ffffff40;border:2px solid #ffffffa0;display:none;touch-action:none}
+@media(max-width:600px){#help{left:8px;right:8px;bottom:24px;max-width:none;font-size:12px}#joy{bottom:70px}h1{font-size:15px}button{font-size:14px;min-height:38px;padding:5px 9px}}
+#knob{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:#ffffffd0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <h1>오노미치 비탈 동네</h1>
+  <button id="bOrbit" class="on">둘러보기</button>
+  <button id="bWalk">걷기</button>
+  <span id="views"></span>
+</div>
+<div id="msg">3D 모형 불러오는 중… <span id="pct"></span></div>
+<div id="help"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="foot">땅 높이·건물 윤곽·항공사진: 국토지리원(国土地理院) · 길·계단: © OpenStreetMap contributors · 집 높이·지붕·옹벽 모양은 추정</div>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+ "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {computeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const sky = new THREE.Color(0xc9d6de);
+scene.background = sky; scene.fog = new THREE.Fog(sky, 300, 1600);
+const cam = new THREE.PerspectiveCamera(55, 1, 0.3, 4000);
+scene.add(new THREE.HemisphereLight(0xdfe9f3, 0x5a5040, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(-300, 500, 250); scene.add(sun);
+
+// 마을 자리(설계 x 동, y 북) → three (x, 높이, -y)
+const VIEWS = [
+  {name:'전체', p:[-200,520,700], t:[150,40,-60]},
+  {name:'바다 쪽에서', p:[120,90,330], t:[200,50,-120]},
+  {name:'역 앞에서', p:[-380,30,420], t:[-200,40,150]},
+  {name:'산 위에서', p:[230,175,-560], t:[-60,20,180]},
+  {name:'골목 계단 걷기', walk:true, p:[73,0,39], t:[90,0,10]},
+];
+$('views').innerHTML = VIEWS.map((v,i)=>`<button data-v="${i}">${v.name}</button>`).join(' ');
+
+const orbit = new OrbitControls(cam, canvas);
+cam.position.set(-200,520,700); orbit.target.set(150,40,-60);
+orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI*0.495; orbit.minDistance = 8; orbit.maxDistance = 2200;
+function goView(i){ const v = VIEWS[i];
+  if (v.walk) { setMode(true); drop(v.p[0], v.p[2], new THREE.Vector3(v.t[0], cam.position.y, v.t[2])); return; }
+  setMode(false); cam.position.set(...v.p); orbit.target.set(...v.t); orbit.update(); }
+
+let ground = [], solid = [];
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+// 모형(glb)을 base64 글자로 받아 풂(이 페이지 호스트가 .glb 를 못 내 줌)
+async function fetchModel(){
+  const r = await fetch('web.glb.txt'); const total = +r.headers.get('content-length') || 10.0e6;
+  const rd = r.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length;
+    $('pct').textContent = Math.min(99, Math.round(got/total*100)) + '%'; }
+  const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin = Uint8Array.from(atob(txt.trim()), c => c.charCodeAt(0));
+  return bin.buffer;
+}
+fetchModel().then(buf => loader.parse(buf, '', onModel, err => { $('msg').textContent = '불러오기 실패: ' + err.message; }))
+  .catch(err => { $('msg').textContent = '불러오기 실패: ' + err.message; });
+function onModel(g) {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const n = o.material.name || o.name;
+    const m = o.material = o.material.clone();
+    m.customProgramCacheKey = () => n.replace(/[^a-z]/g,'');
+    if (n.startsWith('terrain')) {
+      // 가파른 면은 돌담 색으로 섞음
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
+          .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUp = normal.y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
+          .replace('#include <map_fragment>', '#include <map_fragment>\nfloat st = smoothstep(0.62, 0.42, vUp);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.50,0.48,0.44), st*0.85);');
+      };
+      ground.push(o);
+    }
+    if (n.startsWith('stairs') || n.startsWith('paths')) ground.push(o);
+    if (n.startsWith('walls')) {
+      // 창: 벽면에 층마다 어두운 창 줄(실제 창 자리 아님, 크기 느낌용)
+      // 창: UV = (벽 둘레 거리, 1층 바닥 위 높이) m. 실제 창 자리는 아니고 층 느낌용
+      // 정점색 a = (1층 바닥 높이 % 2.85)/2.85, 박공 = 1(창 없음). 가로는 세계 좌표.
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; varying float vF;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed,1.0)).xyz; vN = normalize(mat3(modelMatrix) * objectNormal); vF = color.a;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; varying float vF;')
+          .replace('#include <color_fragment>', `#include <color_fragment>
+          if (vF < 0.999 && abs(vN.y) < 0.5) {
+            vec2 t = normalize(vec2(-vN.z, vN.x));
+            float fu = fract(dot(vW.xz, t) / 2.7), fv = fract((vW.y - vF * 2.85) / 2.85);
+            float win = step(0.28, fu) * step(fu, 0.70) * step(0.32, fv) * step(fv, 0.74);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13,0.15,0.17), win * 0.85);
+            float sill = step(0.29, fv) * step(fv, 0.32) * step(0.25, fu) * step(fu, 0.73);
+            diffuseColor.rgb *= 1.0 - sill * 0.3;
+          }`);
+      };
+      m.vertexColors = true; m.defines = {USE_COLOR_ALPHA: ''};
+      solid.push(o); m.side = THREE.DoubleSide;
+    }
+    if (n.startsWith('roofs') || n.startsWith('found')) { solid.push(o); m.side = THREE.DoubleSide; }
+    if (n.startsWith('sea')) { m.transparent = true; m.opacity = 0.9; m.roughness = 0.35; }
+    if (m.map) m.map.anisotropy = 8;
+  });
+  scene.add(g.scene);
+  for (const o of [...ground, ...solid]) o.geometry.computeBoundsTree();
+  $('msg').style.display = 'none';
+  goView(0); setHelp();
+}
+
+// ---------------------------------------------------------------- 걷기
+let walk = false; const eye = 1.6; let yaw = 0, pitch = 0; const keys = {};
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const down = new THREE.Vector3(0,-1,0);
+function groundAt(x, z, from) {
+  ray.set(new THREE.Vector3(x, from, z), down); ray.far = 400;
+  const h = ray.intersectObjects(ground, false)[0];
+  return h ? h.point.y : null;
+}
+function blocked(p, dir, dist) {
+  ray.set(new THREE.Vector3(p.x, p.y - 0.9, p.z), dir); ray.far = dist + 0.35;
+  return ray.intersectObjects(solid, false).length > 0;
+}
+let helpT = 0;
+function setHelp(){
+  $('help').style.display = 'block'; clearTimeout(helpT); helpT = setTimeout(() => $('help').style.display = 'none', 9000);
+  $('help').innerHTML = walk
+    ? (matchMedia('(pointer:coarse)').matches ? '왼쪽 원: 걷기 · 화면 끌기: 둘러보기' : 'WASD·화살표: 걷기 · 끌기: 둘러보기 · Shift: 뛰기')
+    : '끌기: 돌리기 · 두 손가락/휠: 확대 · 걷기 누르고 화면을 누르면 그 자리에 내려감';
+}
+function setMode(w){
+  walk = w; $('bWalk').classList.toggle('on', w); $('bOrbit').classList.toggle('on', !w);
+  orbit.enabled = !w; $('joy').style.display = w && matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
+  if (w) { const t = orbit.target; drop(t.x, t.z, cam.position); }
+  setHelp();
+}
+function drop(x, z, look) {
+  const y = groundAt(x, z, 400); if (y === null) return;
+  cam.position.set(x, y + eye, z);
+  const d = new THREE.Vector3().subVectors(look || new THREE.Vector3(x, y, z - 1), cam.position);
+  yaw = Math.atan2(-d.x, -d.z); pitch = 0;
+}
+$('bWalk').onclick = () => setMode(true);
+$('bOrbit').onclick = () => { if (walk) { orbit.target.copy(cam.position).add(new THREE.Vector3(-Math.sin(yaw)*30, -20, -Math.cos(yaw)*30)); cam.position.y += 60; } setMode(false); };
+$('views').onclick = e => { const i = e.target.dataset.v; if (i !== undefined) goView(+i); };
+addEventListener('keydown', e => keys[e.code] = true); addEventListener('keyup', e => keys[e.code] = false);
+
+// 끌어서 둘러보기(걷기), 화면 짧게 누르기 = 그 자리로 내려가기(둘러보기 모드에서 걷기 버튼 누른 뒤)
+let drag = null;
+canvas.addEventListener('pointerdown', e => { if (!walk) return; drag = {x:e.clientX, y:e.clientY, id:e.pointerId, t:performance.now(), moved:0}; });
+canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx)+Math.abs(dy);
+  yaw -= dx * 0.005; pitch = Math.max(-1.3, Math.min(1.3, pitch - dy * 0.005)); });
+canvas.addEventListener('pointerup', e => {
+  if (drag && walk && drag.moved < 6 && performance.now() - drag.t < 300) {
+    const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1), cam);
+    const h = r.intersectObjects(ground, false)[0];
+    if (h && h.distance < 60) { const y = groundAt(h.point.x, h.point.z, h.point.y + 3); if (y !== null) cam.position.set(h.point.x, y + eye, h.point.z); }
+  }
+  drag = null; });
+// 오른쪽 아래 원 막대(폰)
+const joy = {x:0, y:0, id:null};
+$('joy').addEventListener('pointerdown', e => { joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); move(e); e.stopPropagation(); });
+$('joy').addEventListener('pointermove', e => { if (e.pointerId === joy.id) move(e); });
+$('joy').addEventListener('pointerup', () => { joy.id = null; joy.x = joy.y = 0; $('knob').style.left = $('knob').style.top = '40px'; });
+function move(e){ const r = $('joy').getBoundingClientRect(); let x = (e.clientX - r.left - 60)/50, y = (e.clientY - r.top - 60)/50;
+  const l = Math.hypot(x,y); if (l>1){x/=l;y/=l;} joy.x = x; joy.y = y; $('knob').style.left = (40+x*40)+'px'; $('knob').style.top = (40+y*40)+'px'; }
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (walk) {
+    let f = (keys.KeyW||keys.ArrowUp?1:0) - (keys.KeyS||keys.ArrowDown?1:0) - joy.y;
+    let s = (keys.KeyD?1:0) - (keys.KeyA?1:0) + joy.x;
+    if (keys.ArrowLeft) yaw += dt*1.8; if (keys.ArrowRight) yaw -= dt*1.8;
+    const sp = (keys.ShiftLeft||keys.ShiftRight ? 6 : 2.2) * dt;
+    const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), rt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const mv = fw.multiplyScalar(f).add(rt.multiplyScalar(s));
+    const L = mv.length();
+    if (L > 0.01) {
+      mv.normalize();
+      if (!blocked(cam.position, mv, sp)) {
+        const nx = cam.position.x + mv.x*sp*Math.min(1,L), nz = cam.position.z + mv.z*sp*Math.min(1,L);
+        const y = groundAt(nx, nz, cam.position.y + 0.2);   // 머리보다 낮은 곳만(한 번에 1.4 m 넘게 못 오름)
+        if (y !== null && y - (cam.position.y - eye) < 0.6) cam.position.set(nx, cam.position.y + ((y + eye) - cam.position.y) * Math.min(1, dt*12), nz);
+      }
+    } else {
+      const y = groundAt(cam.position.x, cam.position.z, cam.position.y + 0.2);
+      if (y !== null) cam.position.y += ((y + eye) - cam.position.y) * Math.min(1, dt*12);
+    }
+    cam.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+    cam.near = 0.1;
+  } else { orbit.update(); cam.near = 0.5; }
+  cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+function resize(){ renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
+window.__ono = {scene, groundAt, cam, orbit, goView, setMode, drop, get walk(){return walk;}, setLook(y,p){yaw=y;pitch=p;}};
+</script>
+</body>
+</html>
