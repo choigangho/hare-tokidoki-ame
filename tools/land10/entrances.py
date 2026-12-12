@@ -79,7 +79,24 @@ def _method(dz, gap):
     if gap >= 1.2 + need: return ("곧은 계단", 1.2, 1.0)
     if gap >= 1.25: return ("벽 따라 계단", gap - 0.05, 1.5)
     if dz < 0 and -dz <= 2.8: return ("土間", max(gap, 0.6), 1.2)     # RC 기초층 현관 + 집 안 한 층 계단(비탈 집 흔함)
+    if 0 < dz <= 3.2 and gap <= 3.0: return ("윗층 현관", max(gap, 0.6), 1.2)  # 길이 단보다 높음 → 2층 문이 길 높이(문 앞 판 = 길 높이 메운 띠)
     return None
+
+
+def _back_door(P, k, p, nn, c, zc, hid):
+    """勝手口: 현관 벽 옆 변 중 현관 쪽을 덜 보는 변, 뒤쪽 끝에서 1 m. 문 앞 판 = 단 높이(제 마당으로)."""
+    n = len(P); cand = []
+    for sk in ((k + 1) % n, (k - 1) % n):
+        a, b = P[sk], P[(sk + 1) % n]; L2 = np.linalg.norm(b - a)
+        if L2 < 2.5: continue
+        far, near = (b, a) if np.linalg.norm(b - p) > np.linalg.norm(a - p) else (a, b)
+        uu = (near - far) / L2; q2 = far + uu * 1.0
+        n2 = np.array([uu[1], -uu[0]])
+        if np.dot(n2, q2 - c) < 0: n2 = -n2
+        cand.append((np.dot(n2, nn), q2, n2))
+    if not cand: return None
+    _, q2, n2 = min(cand, key=lambda t_: t_[0])
+    return dict(bld=hid, kind="勝手口", p=q2.tolist(), face=n2.tolist(), z=float(zc), w=DOOR_W["勝手口"], d=DOOR_D["勝手口"])
 
 
 def plan(houses, walks, front_edge=None):
@@ -106,10 +123,31 @@ def plan(houses, walks, front_edge=None):
                     if m is None: continue
                     cost = gap + 2.0 * abs(zp - zc) + m[2] - (1.0 if front_edge and front_edge.get(h["id"]) == k else 0.0)
                     if best is None or cost < best[0]: best = (cost, k, p, nn, u, wid, zp, q, ww, gap, m, t, L)
-        if best is None:
-            log.append(dict(id=h["id"], how="현관 못 정함(7 m 안 이을 길 없음)")); continue
+        if best is None:                                            # 안쪽 집(奥): 가장 가까운 길까지 路地(폭 1.2, 25 m 안)를 냄
+            for k in range(n):
+                a, b = P[k], P[(k + 1) % n]; d = b - a; L = np.linalg.norm(d)
+                if L < 2.0: continue
+                u = d / L; nn = np.array([u[1], -u[0]])
+                if np.dot(nn, (a + b) / 2 - c) < 0: nn = -nn
+                p = a + d * 0.5
+                for wid, W, ww in walks:
+                    r, zp, q = _dist_line(np.r_[p, 0], W)
+                    if r > 25.0 or r < 1e-6 or np.dot((q - p) / r, nn) < 0.3: continue
+                    cost = r + 2.0 * abs(zp - zc)
+                    if best is None or cost < best[0]: best = (cost, k, p, nn, u, wid, zp, q, ww, r - ww / 2, None, 0.5, L)
+            if best is None:
+                log.append(dict(id=h["id"], how="현관 못 정함(25 m 안 이을 길 없음)")); continue
+            _, k, p, nn, u, wid, zp, q, ww, gap, _m, t, L = best
+            doors.append(dict(bld=h["id"], kind="玄関", p=p.tolist(), face=nn.tolist(), z=float(zc), w=DOOR_W["玄関"], d=1.2, to=wid, how="路地"))
+            s0 = p + nn * 1.2; e = q - (q - s0) / max(np.linalg.norm(q - s0), 1e-6) * (ww / 2 - 0.1)
+            slope = abs(zp - zc) / max(np.linalg.norm(e - s0), 0.1)
+            apprs.append(dict(bld=h["id"], kind="walk" if slope <= 0.12 else "stairs", line=[[*s0, zc], [*e, zp]], w=1.2))
+            log.append(dict(id=h["id"], how=f"路地 {np.linalg.norm(e - s0):.0f} m → {wid}" + (" (계단)" if slope > 0.12 else "")))
+            bd = _back_door(P, k, p, nn, c, zc, h["id"])
+            if bd: doors.append(bd)
+            continue
         _, k, p, nn, u, wid, zp, q, ww, gap, (how, depth, _c), t, L = best
-        zd = zp if how == "土間" else zc
+        zd = zp if how in ("土間", "윗층 현관") else zc
         doors.append(dict(bld=h["id"], kind="玄関", p=p.tolist(), face=nn.tolist(), z=float(zd), w=DOOR_W["玄関"], d=float(depth),
                           to=wid, how=how))
         s = p + nn * depth
@@ -126,17 +164,6 @@ def plan(houses, walks, front_edge=None):
             apprs.append(dict(bld=h["id"], kind="walk", line=[[*e2, zp], [*e3, zp]], w=sw, sub=1))
         elif np.dot(e - s, nn) > 0.2:
             apprs.append(dict(bld=h["id"], kind="stairs" if how == "곧은 계단" else "walk", line=[[*s, zd], [*e, zp]], w=1.0))
-        # 勝手口: 현관 벽 옆 변 중 길에서 먼 쪽, 뒤쪽 끝 1 m
-        cand = []
-        for sk in ((k + 1) % n, (k - 1) % n):
-            a, b = P[sk], P[(sk + 1) % n]; L2 = np.linalg.norm(b - a)
-            if L2 < 2.5: continue
-            far, near = (b, a) if np.linalg.norm(b - p) > np.linalg.norm(a - p) else (a, b)
-            uu = (near - far) / L2; q2 = far + uu * 1.0
-            n2 = np.array([uu[1], -uu[0]])
-            if np.dot(n2, q2 - c) < 0: n2 = -n2
-            cand.append((np.dot(n2, nn), q2, n2))
-        if cand:
-            _, q2, n2 = min(cand, key=lambda t_: t_[0])
-            doors.append(dict(bld=h["id"], kind="勝手口", p=q2.tolist(), face=n2.tolist(), z=float(zc), w=DOOR_W["勝手口"], d=DOOR_D["勝手口"]))
+        bd = _back_door(P, k, p, nn, c, zc, h["id"])
+        if bd: doors.append(bd)
     return doors, apprs, log
