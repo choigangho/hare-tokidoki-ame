@@ -1,0 +1,252 @@
+"""여름 교복 셔츠를 제대로: VRoid 몸에 붙은 얇은 셔츠(ShirtCloth)를 떼어 여유·두께·주름·덧단·가슴 주머니·단추를 만든 뒤
+셔츠만 glb 로 내보냄(뼈 무게 그대로). tools/chars/put_shirt.py 가 VRM 의 옛 셔츠 자리에 끼움.
+
+    Blender -b --python tools/chars/blender/shirt_hq.py -- <교복 입힌.vrm(make_uniform_m.py NOVEST=1 결과)> <셔츠.glb> [사진 앞이름]
+
+블렌더 좌표: z 위, 앞 = -y, 인물 왼쪽 = +x. 길이 m. 몸 높이는 목 뼈 높이로 맞춰 다른 몸에도 씀.
+사용자 요청 2026-12-12: "상의를 진짜 퀄리티 좋게". 얼굴이 애니풍이라 주름은 과하지 않게(FOLD 배수).
+"""
+import bpy, bmesh, sys, math, os
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+SRC, OUT = argv[0], argv[1]
+SHOT = argv[2] if len(argv) > 2 else ""
+FOLD = float(os.environ.get("FOLD", "1.25"))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+tmp = SRC if SRC.endswith(".glb") else SRC + ".glb"
+if tmp != SRC:
+    import shutil; shutil.copy(SRC, tmp)
+bpy.ops.import_scene.gltf(filepath=tmp)
+arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+body = bpy.data.objects["Body"]
+for o in list(bpy.data.objects):
+    if o.type == "MESH" and o is not body: bpy.data.objects.remove(o)
+    elif o.type == "EMPTY": bpy.data.objects.remove(o)
+
+def bone_z(name):
+    b = arm.data.bones.get(name)
+    return (arm.matrix_world @ b.head_local).z if b else None
+Z_NECK = bone_z("J_Bip_C_Neck"); Z_CHEST = bone_z("J_Bip_C_UpperChest"); Z_HIP = bone_z("J_Bip_C_Hips")
+X_ARM = abs((arm.matrix_world @ arm.data.bones["J_Bip_L_UpperArm"].head_local).x)
+print("뼈 높이 목 %.3f 가슴 %.3f 엉덩이 %.3f, 어깨 %.3f" % (Z_NECK, Z_CHEST, Z_HIP, X_ARM))
+
+# ── 1. 셔츠 떼기 ──
+bpy.context.view_layer.objects.active = body; body.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT")
+for i, m in enumerate(body.data.materials):
+    if m.name == "ShirtCloth":
+        body.active_material_index = i; bpy.ops.object.material_slot_select()
+bpy.ops.mesh.separate(type="SELECTED"); bpy.ops.object.mode_set(mode="OBJECT")
+shirt = next(o for o in bpy.data.objects if o.type == "MESH" and o is not body)
+shirt.name = "Shirt"
+# 몸(살)은 셔츠가 뚫고 나오는지 볼 때만 씀
+bpy.ops.object.select_all(action="DESELECT")
+me = shirt.data
+bm = bmesh.new(); bm.from_mesh(me)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+bm.to_mesh(me); bm.free()
+for p in me.polygons: p.use_smooth = True
+# 쓰지 않는 재질 칸 정리: ShirtCloth 하나만
+mats = [m for m in me.materials if m and m.name == "ShirtCloth"]
+me.materials.clear(); me.materials.append(mats[0])
+for p in me.polygons: p.material_index = 0
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+def verts_np(m):
+    a = np.zeros(len(m.vertices) * 3); m.vertices.foreach_get("co", a); return a.reshape(-1, 3)
+def set_verts(m, a): m.vertices.foreach_set("co", a.reshape(-1)); m.update()
+def normals_np(m):
+    a = np.zeros(len(m.vertices) * 3); m.vertices.foreach_get("normal", a); return a.reshape(-1, 3)
+
+# ── 2. 여유: 몸에서 띄움(가슴 아래로 갈수록 헐렁, 밑단은 퍼짐) ──
+P = verts_np(me); N = normals_np(me)
+x, y, z = P[:, 0], P[:, 1], P[:, 2]
+sleeve = smooth(X_ARM * 0.95, X_ARM * 1.25, np.abs(x))           # 0 몸통 → 1 소매
+neck = smooth(Z_NECK - 0.05, Z_NECK - 0.01, z) * (1 - sleeve)
+ease = 0.004 + 0.016 * smooth(Z_CHEST, Z_HIP - 0.02, z)          # 가슴 4 mm → 밑단 2 cm
+ease = ease * (1 - sleeve) + sleeve * (0.006 + 0.010 * smooth(X_ARM * 1.3, X_ARM * 1.9, np.abs(x)))   # 소매 끝으로 넓게
+ease *= (1 - 0.8 * neck)                                           # 깃은 목에 붙은 그대로
+Nf = N.copy(); Nf[:, 2] *= 0.35                                    # 아래·위로 밀지 않고 옆으로
+Nf /= np.linalg.norm(Nf, axis=1, keepdims=True) + 1e-9
+P2 = P + Nf * ease[:, None]
+# 밑단: 아래로 갈수록 엉덩이 바깥으로 조금 더 퍼짐(바지 위로 내려온 여름 셔츠)
+hem = smooth(Z_HIP + 0.06, Z_HIP - 0.06, z) * (1 - sleeve)
+r = np.sqrt(x ** 2 + (y - y[(1 - sleeve) > 0.5].mean()) ** 2) + 1e-9
+P2[:, 0] += x / r * 0.010 * hem; P2[:, 1] += (y - y[(1 - sleeve) > 0.5].mean()) / r * 0.010 * hem
+set_verts(me, P2)
+
+# ── 3. 잘게 나누기(부드럽게 2 단계). 뼈 무게·UV 는 같이 나뉨 ──
+mod = shirt.modifiers.new("sub", "SUBSURF"); mod.levels = 2; mod.render_levels = 2; mod.quality = 3
+mod.uv_smooth = "PRESERVE_BOUNDARIES"
+bpy.context.view_layer.objects.active = shirt; shirt.select_set(True)
+# 뼈 변형(Armature 수정자)이 먼저 있으면 위로 올림
+for m_ in list(shirt.modifiers):
+    if m_.type == "ARMATURE": bpy.ops.object.modifier_move_to_index(modifier=m_.name, index=len(shirt.modifiers) - 1)
+bpy.ops.object.modifier_apply(modifier="sub")
+me = shirt.data
+print("셔츠 잘게 나눔:", len(me.vertices), "점")
+
+# ── 4. 주름: 모양으로(몸통 아래 늘어진 세로 주름, 옆구리 가로 주름, 소매 밑 주름, 등 요크 솔기) ──
+P = verts_np(me); me.update(); N = normals_np(me)
+x, y, z = P[:, 0], P[:, 1], P[:, 2]
+sleeve = smooth(X_ARM * 0.95, X_ARM * 1.25, np.abs(x)); torso = 1 - sleeve
+cy = y[torso > 0.5].mean()
+th = np.arctan2(x, -(y - cy))                                      # 앞 가운데 0, 옆 ±π/2, 등 π
+rng = np.random.default_rng(7)
+def noise1(t, k, seed):
+    r_ = np.random.default_rng(seed).normal(0, 1, k)
+    return sum(r_[i] * np.sin(t * (i + 1) + r_[(i + 3) % k]) for i in range(k)) / k
+d = np.zeros(len(P))
+# (가) 가슴 아래부터 밑단까지 세로로 늘어지는 주름: 둘레 8~11 줄, 아래로 깊어짐
+drape = smooth(Z_CHEST - 0.02, Z_HIP - 0.04, z) * torso
+d += 0.0042 * drape * (np.sin(th * 9 + 1.3 * noise1(th, 5, 1) + (z * 8)) * 0.6 + np.sin(th * 5.0 + 0.7) * 0.4)
+# (나) 옆구리·허리 가로 주름(팔 내린 자세에서 접히는 자리)
+side = np.exp(-((np.abs(th) - math.pi / 2) / 0.45) ** 2) * torso * smooth(Z_CHEST + 0.02, Z_CHEST - 0.08, z) * smooth(Z_HIP - 0.08, Z_HIP + 0.02, z)
+d += 0.0030 * side * np.sin(z * 95 + 2 * noise1(th * 3, 4, 2))
+# (다) 소매: 겨드랑이 쪽(아래쪽) 비스듬한 주름, 소매 끝 가까이는 둥근 둘레 주름
+sx = np.abs(x)
+under = smooth(0.0, -0.6, (z - (Z_CHEST + 0.06)) / 0.08) * sleeve
+d += 0.0035 * under * np.sin((sx * 70) + (y - cy) * 50 + 1.5 * noise1(sx * 40, 4, 3))
+cuff = smooth(X_ARM * 1.55, X_ARM * 1.85, sx) * sleeve
+d += 0.0015 * cuff * np.sin(np.arctan2(z - Z_CHEST, y - cy) * 7)
+# (라) 등 요크 솔기(어깨뼈 위 가로선): 살짝 들어감
+back = smooth(0.4, 0.8, (y - cy) / (np.abs(x) + 0.05 + np.abs(y - cy)))
+d -= 0.0012 * back * torso * np.exp(-((z - (Z_NECK - 0.10)) / 0.004) ** 2)
+# (마) 앞 덧단: 가운데 앞 세로띠 1.5 mm 도드라짐, 양 끝 접힘선
+front = smooth(-0.2, -0.6, (y - cy)) * torso
+plk = np.exp(-(np.abs(x) / 0.016) ** 8) * front * smooth(Z_NECK - 0.03, Z_NECK - 0.07, z)
+d += 0.0015 * plk
+d *= FOLD
+P2 = P + N * d[:, None]
+set_verts(me, P2)
+
+# ── 5. 두께: 천 두께 2 mm(밑단·소매 끝 단면이 보이게) ──
+sol = shirt.modifiers.new("thick", "SOLIDIFY"); sol.thickness = 0.0022; sol.offset = -1.0; sol.use_rim = True; sol.use_even_offset = True
+bpy.ops.object.modifier_apply(modifier="thick")
+me = shirt.data
+
+# ── 6. 가슴 주머니(인물 왼쪽 가슴, 앞) + 단추 ──
+bvh = BVHTree.FromObject(shirt, bpy.context.evaluated_depsgraph_get())
+def hit(px, pz):
+    loc, nor, idx, dist = bvh.ray_cast(Vector((px, cy - 0.5, pz)), Vector((0, 1, 0)))
+    if nor is not None and nor.y > 0: nor = -nor                    # 바깥(앞) 쪽으로
+    return loc, nor, idx
+
+def weights_at(face_idx):
+    """맞은 면의 첫 꼭짓점 뼈 무게를 그대로."""
+    v = me.vertices[me.polygons[face_idx].vertices[0]]
+    return [(shirt.vertex_groups[g.group].name, g.weight) for g in v.groups]
+
+extra = bpy.data.meshes.new("ShirtExtra"); eo = bpy.data.objects.new("ShirtExtra", extra)
+bpy.context.scene.collection.objects.link(eo)
+ebm = bmesh.new(); uvl = ebm.loops.layers.uv.new("UVMap")
+ew = []                                                             # 꼭짓점마다 무게
+# 주머니: 8 x 9.5 cm(세키네 기준), 아래 모서리는 조금 깎음. 천 위 1.2 mm, 두께 1.5 mm
+K = (Z_NECK - Z_HIP) / 0.44                                       # 몸 크기(세키네 = 1)
+pw, ph = 0.082 * K, 0.095 * K
+pcx = 0.072 * K; ptop = Z_CHEST + 0.06 * K
+grid = []
+NU, NV = 10, 12
+for j in range(NV + 1):
+    row = []
+    for i in range(NU + 1):
+        u, v = i / NU, j / NV
+        px = pcx - pw / 2 + u * pw; pz = ptop - v * ph
+        cut = 0.015 * max(0.0, (v - 0.85) / 0.15) * (1 if u < 0.15 or u > 0.85 else 0)
+        loc, nor, idx = hit(px, pz)
+        if loc is None: row.append(None); continue
+        vv = ebm.verts.new(loc + nor * 0.0020); row.append((vv, u, v, idx, loc.copy())); ew.append(weights_at(idx))
+    grid.append(row)
+for j in range(NV):
+    for i in range(NU):
+        q = [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
+        if any(c is None for c in q): continue
+        f = ebm.faces.new([c[0] for c in q])
+        for l, c in zip(f.loops, q): l[uvl].uv = (0.02 + c[1] * 0.06, 0.02 + c[2] * 0.06)   # 셔츠 그림 구석(흰 천)
+# 가장자리 옆벽: 주머니 둘레를 셔츠 면까지 내려 접은 단이 보이게
+ring = [grid[0][i] for i in range(NU + 1)] + [grid[j][NU] for j in range(1, NV + 1)] + \
+       [grid[NV][i] for i in range(NU - 1, -1, -1)] + [grid[j][0] for j in range(NV - 1, 0, -1)]
+ring = [c for c in ring if c is not None]
+base = []
+for c in ring:
+    bv = ebm.verts.new(c[4] - (c[0].co - c[4]) * 0.3); base.append(bv); ew.append(ew[0] if False else None)
+# 무게: 옆벽 아래 점은 위 점과 같게
+k0 = len(ew) - len(base)
+for n_, c in enumerate(ring):
+    vi = [vv.index for vv in []]
+ebm.verts.index_update()
+for n_, c in enumerate(ring):
+    ew[k0 + n_] = ew[c[0].index]
+for n_ in range(len(ring)):
+    a, b = ring[n_][0], ring[(n_ + 1) % len(ring)][0]; ba, bb = base[n_], base[(n_ + 1) % len(ring)]
+    f = ebm.faces.new([a, ba, bb, b])
+    for l in f.loops: l[uvl].uv = (0.05, 0.05)
+ebm.normal_update()
+# 단추: 덧단 위 5 개 + 주머니 없음. 지름 1 cm, 두께 2 mm, 가운데 오목
+buttons = []
+for k in range(5):
+    bz = Z_NECK - 0.075 * K - k * (Z_NECK - 0.075 * K - (Z_HIP + 0.075 * K)) / 4.0
+    loc, nor, idx = hit(0.0, bz)
+    if loc is None: continue
+    buttons.append((loc, nor, idx))
+bmb = bmesh.new()
+bw_ = []
+for loc, nor, idx in buttons:
+    res = bmesh.ops.create_cone(bmb, cap_ends=True, segments=16, radius1=0.0052, radius2=0.0048, depth=0.0018)
+    q = nor.to_track_quat("Z", "Y")
+    for vtx in res["verts"]:
+        vtx.co = q @ vtx.co + loc + nor * 0.0016
+        bw_.append(weights_at(idx))
+bm_out = bpy.data.meshes.new("ShirtButtonHQ"); bmb.to_mesh(bm_out); bmb.free()
+bo = bpy.data.objects.new("ShirtButtonHQ", bm_out); bpy.context.scene.collection.objects.link(bo)
+print("주머니 면", len(ebm.faces), "점", len(ebm.verts)); ebm.to_mesh(extra); ebm.free()
+# 주머니는 셔츠 재질, 단추는 원래 ShirtButton 재질
+extra.materials.append(me.materials[0])
+btn_mat = next((m for m in bpy.data.materials if m.name == "ShirtButton"), None) or bpy.data.materials.new("ShirtButton")
+bm_out.materials.append(btn_mat)
+for p in extra.polygons: p.use_smooth = True
+for p in bm_out.polygons: p.use_smooth = True
+
+def give_weights(obj, wl):
+    for vi, ws in enumerate(wl):
+        for gname, w in ws:
+            g = obj.vertex_groups.get(gname) or obj.vertex_groups.new(name=gname)
+            g.add([vi], w, "REPLACE")
+    obj.parent = arm
+    mm = obj.modifiers.new("Armature", "ARMATURE"); mm.object = arm
+give_weights(eo, ew)
+give_weights(bo, bw_)
+
+# 셔츠 + 주머니 합치기
+bpy.ops.object.select_all(action="DESELECT")
+eo.select_set(True); shirt.select_set(True); bpy.context.view_layer.objects.active = shirt
+bpy.ops.object.join()
+print("셔츠 %d 점, 단추 %d 개" % (len(shirt.data.vertices), len(buttons)))
+
+# ── 7. 사진(형태 확인용, 창 없음) ──
+if SHOT:
+    sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"
+    sc.display.shading.light = "STUDIO"; sc.display.shading.show_cavity = True; sc.display.shading.cavity_type = "BOTH"
+    sc.render.resolution_x = 900; sc.render.resolution_y = 900
+    body.hide_render = False
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.type = "ORTHO"; cam.data.ortho_scale = 0.62
+    zc = (Z_NECK + Z_HIP) / 2
+    for ang in (0, 35, 180):
+        a = math.radians(ang); cam.location = (-2.5 * math.sin(a), -2.5 * math.cos(a), zc)
+        cam.rotation_euler = (math.radians(90), 0, -a)
+        sc.render.filepath = SHOT + "_%d.png" % ang; bpy.ops.render.render(write_still=True)
+
+# ── 8. 내보내기: 셔츠·단추·뼈만 ──
+bpy.ops.object.select_all(action="DESELECT")
+for o in (shirt, bo, arm): o.select_set(True)
+bpy.data.objects.remove(body)
+bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format="GLB", export_skins=True, export_animations=False,
+                          export_morph=False, export_apply=False, export_yup=True)
+print("→", OUT)
