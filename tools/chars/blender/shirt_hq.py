@@ -263,6 +263,9 @@ for j in range(NV):
         for l, c in zip(f.loops, q): l[uvl].uv = suv(c[3])   # 바로 밑 셔츠 천과 같은 그림 자리(색이 이어지게)
 # 옆벽 없음: 천에 바짝 붙인 한 겹(사용자 2026-12-12 "테두리 없애고 붙여")
 ebm.normal_update()
+POCKET = int(os.environ.get("POCKET", "0"))                         # 주머니: 사용자 2026-12-12 "그냥 주머니 빼" → 기본 없음
+if not POCKET:
+    bmesh.ops.delete(ebm, geom=list(ebm.verts), context="VERTS"); ew.clear()
 for f in ebm.faces:                                                  # 주머니 면은 바깥(앞, -y)을 보게(안쪽을 보면 그늘 굽기에서 까맣게 됨)
     if f.normal.y > 0: f.normal_flip()
 ebm.normal_update()
@@ -343,7 +346,7 @@ if BAKE:
     ao = np.clip(B, 0, 1) ** 0.9
     qx, qy, qz = Q[..., 0], Q[..., 1], Q[..., 2]
     # 주머니 둘레(5 mm 안팎)는 그늘을 약하게: 얇은 천 한 겹이라 진한 테두리가 생기지 않음(사용자 2026-12-12)
-    near = (np.abs(qx - pcx) < pw / 2 + 0.006) & (qz < ptop + 0.006) & (qz > ptop - ph - 0.006) & (qy < cy)
+    near = POCKET & (np.abs(qx - pcx) < pw / 2 + 0.006) & (qz < ptop + 0.006) & (qz > ptop - ph - 0.006) & (qy < cy)
     k_ = np.where(near, 0.18, 0.50)
     col = A[..., :3] * ((1 - k_) + k_ * ao)[..., None]                # 그늘을 너무 진하게 하면 게임 빛과 겹쳐 더러워 보임
     W = 0.0007                                                         # 선 반폭 0.7 mm
