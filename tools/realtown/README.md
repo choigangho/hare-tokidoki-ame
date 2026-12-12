@@ -1,0 +1,14 @@
+# realtown — 실제 비탈 동네 참고 3D (게임 마을과 별개)
+
+게임 생성기·게임 데이터는 건드리지 않음. 동네마다 `tools/realtown/<동네>/config.json` 하나.
+
+```
+python3 tools/realtown/fetch.py tools/realtown/nagasaki/config.json /tmp/ngs/raw      # 공개 자료 받기
+python3 tools/realtown/town_json.py tools/realtown/nagasaki/config.json /tmp/ngs/raw /mnt/project-files/land_plan/compare/
+python3 tools/land10/metrics.py town_nagasaki_*.json town_ours_now.json --out 비교.json   # 땅 층 비교
+```
+
+설정 json: `name`, `short`(파일 이름), `title`, `bbox_lonlat`[서,남,동,북], `epsg`(평면직각: 나가사키 I계 6669, 오노미치 III계 6671),
+`zones` {이름: [x0,x1,y0,y1]} (m, 원점 = 범위 남서 모서리, 북 y+).
+결과·뷰어는 `/mnt/project-files/realtown/<동네>/`. 출처는 받은 폴더의 `SOURCES.md`
+(국토지리원 DEM 5 m·건물 벡터타일·항공사진, © OpenStreetMap contributors ODbL).
