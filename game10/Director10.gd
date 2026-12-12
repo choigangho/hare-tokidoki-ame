@@ -204,6 +204,8 @@ func begin() -> void:
 		var pl := player()
 		if pl: pl.frozen = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if Bench10.attach(self, "res://game10/bench_spots_v11.json") != null:
+			test = true      # --bench: v11 자리표(game10/bench_spots_v11.json)
 		return
 	if Bench10.attach(self) != null:
 		test = true          # --bench: 성능 기준선 측정(game10/Bench10.gd)
