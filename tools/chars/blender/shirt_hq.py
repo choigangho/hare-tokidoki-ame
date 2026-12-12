@@ -238,7 +238,7 @@ K = (Z_NECK - Z_HIP) / 0.44                                       # 몸 크기(�
 pw, ph = 0.082 * K, 0.095 * K
 pcx = 0.072 * K; ptop = Z_CHEST + 0.06 * K
 grid = []
-NU, NV = 16, 20
+NU, NV = 24, 28
 for j in range(NV + 1):
     row = []
     for i in range(NU + 1):
@@ -247,7 +247,7 @@ for j in range(NV + 1):
         cut = 0.015 * max(0.0, (v - 0.85) / 0.15) * (1 if u < 0.15 or u > 0.85 else 0)
         loc, nor, idx = hit(px, pz)
         if loc is None: row.append(None); continue
-        vv = ebm.verts.new(loc + nor * 0.0032); row.append((vv, u, v, idx, loc.copy())); ew.append(weights_at(idx))
+        vv = ebm.verts.new(loc + nor * 0.0015); row.append((vv, u, v, idx, loc.copy())); ew.append(weights_at(idx))
     grid.append(row)
 for j in range(NV):
     for i in range(NU):
@@ -255,24 +255,7 @@ for j in range(NV):
         if any(c is None for c in q): continue
         f = ebm.faces.new([c[0] for c in q])
         for l, c in zip(f.loops, q): l[uvl].uv = (0.40 + c[1] * 0.03, 0.56 + c[2] * 0.03)   # 셔츠 그림 앞판 흰 천
-# 가장자리 옆벽: 주머니 둘레를 셔츠 면까지 내려 접은 단이 보이게
-ring = [grid[0][i] for i in range(NU + 1)] + [grid[j][NU] for j in range(1, NV + 1)] + \
-       [grid[NV][i] for i in range(NU - 1, -1, -1)] + [grid[j][0] for j in range(NV - 1, 0, -1)]
-ring = [c for c in ring if c is not None]
-base = []
-for c in ring:
-    bv = ebm.verts.new(c[4] + (c[0].co - c[4]) * 0.15); base.append(bv); ew.append(ew[0] if False else None)
-# 무게: 옆벽 아래 점은 위 점과 같게
-k0 = len(ew) - len(base)
-for n_, c in enumerate(ring):
-    vi = [vv.index for vv in []]
-ebm.verts.index_update()
-for n_, c in enumerate(ring):
-    ew[k0 + n_] = ew[c[0].index]
-for n_ in range(len(ring)):
-    a, b = ring[n_][0], ring[(n_ + 1) % len(ring)][0]; ba, bb = base[n_], base[(n_ + 1) % len(ring)]
-    f = ebm.faces.new([a, ba, bb, b])
-    for l in f.loops: l[uvl].uv = (0.415, 0.575)
+# 옆벽 없음: 천에 바짝 붙인 한 겹(사용자 2026-12-12 "테두리 없애고 붙여")
 ebm.normal_update()
 for f in ebm.faces:                                                  # 주머니 면은 바깥(앞, -y)을 보게(안쪽을 보면 그늘 굽기에서 까맣게 됨)
     if f.normal.y > 0: f.normal_flip()
@@ -369,9 +352,6 @@ if BAKE:
         st = np.maximum(st, line(qx - xx) * (fr & body_z & tors))
     ins = 0.004                                                         # 주머니: 옆·아래 3~4 mm 안쪽, 입구는 1.6 cm 아래 가로
     inx = np.abs(qx - pcx) < pw / 2; inz = (qz < ptop) & (qz > ptop - ph)
-    st = np.maximum(st, line(np.abs(qx - pcx) - (pw / 2 - ins)) * inz * fr)
-    st = np.maximum(st, line(qz - (ptop - ph + ins)) * inx * fr)
-    st = np.maximum(st, line(qz - (ptop - 0.016)) * inx * fr)
     st = np.maximum(st, line(qz - (Z_NECK - 0.10)) * bk * tors)          # 등 요크
     for s_, sg in (("L", 1), ("R", -1)):
         a0 = np.array(sh[s_]); d_ = np.array(el[s_]) - a0; ln = np.linalg.norm(d_); d_ /= ln
