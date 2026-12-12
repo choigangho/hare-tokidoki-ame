@@ -21,7 +21,7 @@ var args_note := ""
 
 
 ## Director10.begin() 이 부름. --bench 가 없으면 null.
-static func attach(dir: Node) -> Bench10:
+static func attach(dir: Node, default_spots: String = DEFAULT_SPOTS) -> Bench10:
 	var path := ""
 	var on := false
 	var b := Bench10.new()
@@ -43,7 +43,7 @@ static func attach(dir: Node) -> Bench10:
 	if not on:
 		b.free()
 		return null
-	if not b._load_spots(path if path != "" else DEFAULT_SPOTS):
+	if not b._load_spots(path if path != "" else default_spots):
 		b.free()
 		dir.get_tree().quit(2)
 		return null
