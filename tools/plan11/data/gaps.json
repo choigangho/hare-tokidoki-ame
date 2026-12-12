@@ -1,0 +1,54 @@
+{
+ "G1": [
+  {
+   "id": "B2265",
+   "gap": 0.58,
+   "off": 0.57,
+   "at": [
+    88.61,
+    127.05
+   ]
+  }
+ ],
+ "G1_soil": [],
+ "G2": [],
+ "G3": [],
+ "G4": [
+  {
+   "kind": "lane",
+   "i": 6,
+   "area_out": 693.7,
+   "note": "make_world11 이 상자에서 자름"
+  },
+  {
+   "kind": "lane",
+   "i": 12,
+   "area_out": 691.6,
+   "note": "make_world11 이 상자에서 자름"
+  },
+  {
+   "kind": "road",
+   "i": 0,
+   "area_out": 3413.7,
+   "note": "make_world11 이 상자에서 자름"
+  },
+  {
+   "kind": "road",
+   "i": 2,
+   "area_out": 22.1,
+   "note": "make_world11 이 상자에서 자름"
+  },
+  {
+   "kind": "rail",
+   "i": 0,
+   "area_out": 5263.3,
+   "note": "make_world11 이 상자에서 자름"
+  },
+  {
+   "kind": "rail",
+   "i": 2,
+   "area_out": 922.2,
+   "note": "make_world11 이 상자에서 자름"
+  }
+ ]
+}
