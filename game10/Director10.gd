@@ -145,6 +145,7 @@ var fire_mm: Array[MultiMeshInstance3D] = []
 var base_sun := 2.2
 var base_sky := 1.0
 var base_fog := 0.0028
+var fog_mul := 1.0           # 시험: --fog=배율(마을 모양 볼 때 안개 줄이기)
 var film_cam: Node = null     # UI 스레드 FilmCamera(그룹 film_camera) 있으면 셔터를 맡김
 
 
@@ -176,6 +177,8 @@ func begin() -> void:
 			start_c = int(a.substr(10)); test = true
 		elif a == "--auto":
 			auto = true; test = true
+		elif a.begins_with("--fog="):
+			fog_mul = maxf(0.0, float(a.substr(6)))
 		elif a.begins_with("--quality="):
 			apply_quality(clampi(int(a.substr(10)), 0, 2), false)
 		elif a == "--uncap":
@@ -199,6 +202,9 @@ func begin() -> void:
 			var sp: Array = w["spawn"]["at"]
 			at = Vector3(float(sp[0]), float(sp[2]), -float(sp[1]))      # 설계 m (x, y 북, z) → Godot (x, z, −y)
 		teleport(at)
+		if skies.has("clear"):          # 장을 안 거치므로 하늘을 여기서 정함(안 하면 Godot 기본 안개 0.01 그대로)
+			sky_cur = skies["clear"].duplicate(); sky_from = sky_cur; sky_to = sky_cur; sky_t = 1.0
+			apply_sky(sky_cur)
 		fade_to = 0.0
 		fade_spd = 0.8
 		var pl := player()
@@ -305,7 +311,7 @@ func apply_sky(s: Dictionary) -> void:
 	sky_mat.sky_energy_multiplier = lerpf(1.0, 0.08, night)
 	sky_mat.sun_angle_max = 20.0
 	env.ambient_light_energy = base_sky * float(s["sky"])
-	env.fog_density = base_fog * float(s["fog"])
+	env.fog_density = base_fog * float(s["fog"]) * fog_mul
 	env.fog_light_color = fc
 	var fm := film_amt
 	var sat: float = float(s["sat"]) * (1.0 - 0.18 * fm)
