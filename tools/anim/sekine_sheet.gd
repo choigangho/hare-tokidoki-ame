@@ -11,12 +11,12 @@ func _ready() -> void:
 	var neco: AnimationLibrary = load("res://game10/anim/necocoya.res"); var ual: AnimationLibrary = load("res://game10/anim/ual.res")
 	print("neco ", neco.get_animation_list(), " ual ", ual.get_animation_list())
 	for i in range(1, a.size()):
-		var m := (load(a[i]) as PackedScene).instantiate() as Node3D; sv.add_child(m)
+		var ar := a[i].split("|"); var m := (load(ar[0]) as PackedScene).instantiate() as Node3D; sv.add_child(m)
 		var ap := AnimationPlayer.new(); m.add_child(ap); ap.root_node = ap.get_path_to(m)
 		ap.add_animation_library("neco", neco); ap.add_animation_library("ual", ual)
 		if OS.get_environment("NOHAIR") != "":
 			for h in m.find_children("*Hair*", "MeshInstance3D", true, false): h.visible = false
-		for s: Array in [["idle", "neco/Idle1", 0.0], ["walk", "neco/Walk1", 0.5]]:
+		for s: Array in [["idle", ar[1] if ar.size() > 1 else "ual/Idle_Loop", 0.0], ["walk", ar[2] if ar.size() > 2 else "neco/Walk1", 0.5]]:
 			for yaw in [0, 45, 90, 180]:
 				for c: Array in [["all", 0.88, 4.3, 26.0], ["face", 1.5, 1.1, 24.0], ["top", 1.2, 2.2, 26.0]]:
 					m.rotation.y = deg_to_rad(yaw)

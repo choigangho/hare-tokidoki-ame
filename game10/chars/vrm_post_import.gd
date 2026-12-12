@@ -60,7 +60,7 @@ func _post_import(scene: Node) -> Object:
 						d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				if d.resource_name.containsn("SkirtPleat") or d.resource_name.containsn("VestRib") or d.resource_name.containsn("VestKnit"):
 					d.cull_mode = BaseMaterial3D.CULL_DISABLED        # 치마·조끼 안쪽
-				if cid in ["sekine", "soma", "soma2036", "takano", "jiisan", "obasan", "kodomo"] and (d.resource_name.containsn("FaceBrow") or d.resource_name.containsn("FaceEyeline")):
+				if cid in ["sekine", "soma", "soma2036", "takano", "jiisan", "obasan", "obaachan", "kodomo"] and (d.resource_name.containsn("FaceBrow") or d.resource_name.containsn("FaceEyeline")):
 					d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA        # 눈썹·쌍꺼풀 선은 그림이 반투명(안 그러면 까만 조각)
 				if d.resource_name.containsn("SafeShorts"):
 					d.albedo_texture = null
