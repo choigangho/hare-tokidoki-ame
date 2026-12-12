@@ -14,7 +14,7 @@ from mathutils.bvhtree import BVHTree
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
 SHOT = argv[2] if len(argv) > 2 else ""
-FOLD = float(os.environ.get("FOLD", "1.6"))
+FOLD = float(os.environ.get("FOLD", "1.0"))                       # 천 흉내(SIM) 위에 얹는 잔주름 배수
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 tmp = SRC if SRC.endswith(".glb") else SRC + ".glb"
@@ -111,6 +111,42 @@ bpy.ops.object.modifier_apply(modifier="sub")
 me = shirt.data
 print("셔츠 잘게 나눔:", len(me.vertices), "점")
 
+# ── 3b. 천 흉내(SIM=1, 기본): 블렌더 천 시뮬레이션으로 중력에 처지게. 깃·허리 넣는 띠는 고정, 몸은 부딪힘 ──
+# 게임 옷 만드는 흔한 방식(천 시뮬레이션으로 큰 주름 → 잔주름·바느질은 그림)을 블렌더 안에서 흉내 냄
+SIM = int(os.environ.get("SIM", "1"))
+if SIM:
+    P = verts_np(me); x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    sl = smooth(X_ARM * 0.95, X_ARM * 1.25, np.abs(x))
+    pin = np.maximum.reduce([smooth(Z_NECK - 0.07, Z_NECK - 0.04, z) * (1 - sl),     # 깃·목둘레
+                     smooth(Z_BELT + 0.012, Z_BELT + 0.002, z) * (1 - sl),           # 바지에 넣은 띠
+                     smooth(X_ARM * 0.9, X_ARM * 1.15, np.abs(x))])                  # 소매(T 자세라 매달면 무너짐: 게임에선 팔을 내림)
+    # 몸에 남은 옛 단추(ShirtButton)가 천을 걸어 당기지 않게 지움(몸은 그늘 굽기·부딪힘에만 씀)
+    bpy.context.view_layer.objects.active = body; bpy.ops.object.select_all(action="DESELECT"); body.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="DESELECT")
+    for i, m in enumerate(body.data.materials):
+        if m and m.name == "ShirtButton": body.active_material_index = i; bpy.ops.object.material_slot_select()
+    bpy.ops.mesh.delete(type="FACE"); bpy.ops.object.mode_set(mode="OBJECT"); body.select_set(False)
+    g = shirt.vertex_groups.new(name="pin")
+    for i, w in enumerate(pin):
+        if w > 0.001: g.add([i], float(w), "REPLACE")
+    col = body.modifiers.new("col", "COLLISION"); body.collision.thickness_outer = 0.003; body.collision.cloth_friction = 8
+    cl = shirt.modifiers.new("cloth", "CLOTH"); cs = cl.settings
+    cs.quality = 8; cs.mass = 0.12; cs.air_damping = 2.0
+    cs.tension_stiffness = 12; cs.compression_stiffness = 12; cs.shear_stiffness = 6; cs.bending_stiffness = float(os.environ.get("BEND", "0.25"))
+    cs.vertex_group_mass = "pin"; cs.pin_stiffness = 2.0
+    cs.shrink_min = float(os.environ.get("SHRINK", "0.0"))
+    cl.collision_settings.use_self_collision = False; cl.collision_settings.distance_min = 0.003
+    NF = int(os.environ.get("SIMF", "40"))
+    sc_ = bpy.context.scene; sc_.frame_start = 1; sc_.frame_end = NF
+    cl.point_cache.frame_start = 1; cl.point_cache.frame_end = NF
+    for f in range(1, NF + 1): sc_.frame_set(f)
+    bpy.context.view_layer.objects.active = shirt
+    bpy.ops.object.modifier_apply(modifier="cloth")
+    body.modifiers.remove(col)
+    sc_.frame_set(1)
+    me = shirt.data
+    print("천 흉내 끝:", NF, "장")
+
 # ── 4. 주름: 모양으로(몸통 아래 늘어진 세로 주름, 옆구리 가로 주름, 소매 밑 주름, 등 요크 솔기) ──
 P = verts_np(me); me.update(); N = normals_np(me)
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
@@ -183,7 +219,7 @@ K = (Z_NECK - Z_HIP) / 0.44                                       # 몸 크기(�
 pw, ph = 0.082 * K, 0.095 * K
 pcx = 0.072 * K; ptop = Z_CHEST + 0.06 * K
 grid = []
-NU, NV = 10, 12
+NU, NV = 16, 20
 for j in range(NV + 1):
     row = []
     for i in range(NU + 1):
@@ -192,7 +228,7 @@ for j in range(NV + 1):
         cut = 0.015 * max(0.0, (v - 0.85) / 0.15) * (1 if u < 0.15 or u > 0.85 else 0)
         loc, nor, idx = hit(px, pz)
         if loc is None: row.append(None); continue
-        vv = ebm.verts.new(loc + nor * 0.0020); row.append((vv, u, v, idx, loc.copy())); ew.append(weights_at(idx))
+        vv = ebm.verts.new(loc + nor * 0.0032); row.append((vv, u, v, idx, loc.copy())); ew.append(weights_at(idx))
     grid.append(row)
 for j in range(NV):
     for i in range(NU):
@@ -288,9 +324,45 @@ if BAKE:
     sc.render.bake.margin = 8
     tg.image = ia; bpy.ops.object.bake(type="EMIT", uv_layer="Bake", margin=8)
     tg.image = ib; bpy.ops.object.bake(type="AO", uv_layer="Bake", margin=8)
+    # 자리(3D 좌표)도 구워서 바느질 선을 그림에 그림: 덧단 양 끝, 주머니 둘레·입구, 등 요크, 소매 접단, 소매 달림선, 옆 솔기
+    ic = bpy.data.images.new("bake_pos", R, R, float_buffer=True); ic.colorspace_settings.name = "Non-Color"
+    for nd in list(nt.nodes):
+        if nd.type in ("EMISSION",): em2 = nd
+    gp = nt.nodes.new("ShaderNodeNewGeometry"); nt.links.new(gp.outputs["Position"], em2.inputs[0])
+    tg.image = ic; bpy.ops.object.bake(type="EMIT", uv_layer="Bake", margin=4)
     A = np.array(ia.pixels[:]).reshape(R, R, 4); B = np.array(ib.pixels[:]).reshape(R, R, 4)[..., 0]
+    Q = np.array(ic.pixels[:]).reshape(R, R, 4)[..., :3]
     ao = np.clip(B, 0, 1) ** 0.9
     col = A[..., :3] * (0.50 + 0.50 * ao)[..., None]                 # 그늘을 너무 진하게 하면 게임 빛과 겹쳐 더러워 보임
+    qx, qy, qz = Q[..., 0], Q[..., 1], Q[..., 2]
+    W = 0.0007                                                         # 선 반폭 0.7 mm
+    def line(dist): return np.exp(-(dist / W) ** 2)
+    fr = qy < cy; bk = qy > cy
+    sh = {s_: (arm.matrix_world @ arm.data.bones["J_Bip_%s_UpperArm" % s_].head_local) for s_ in "LR"}
+    el = {s_: (arm.matrix_world @ arm.data.bones["J_Bip_%s_LowerArm" % s_].head_local) for s_ in "LR"}
+    st = np.zeros((R, R))
+    body_z = (qz < Z_NECK - 0.045) & (qz > Z_BELT - 0.03)
+    tors = np.abs(qx) < X_ARM * 0.95
+    for xx in (0.0155, -0.0155, 0.0125, -0.0125):                     # 덧단 바느질 두 줄씩
+        st = np.maximum(st, line(qx - xx) * (fr & body_z & tors))
+    ins = 0.004                                                         # 주머니: 옆·아래 3~4 mm 안쪽, 입구는 1.6 cm 아래 가로
+    inx = np.abs(qx - pcx) < pw / 2; inz = (qz < ptop) & (qz > ptop - ph)
+    st = np.maximum(st, line(np.abs(qx - pcx) - (pw / 2 - ins)) * inz * fr)
+    st = np.maximum(st, line(qz - (ptop - ph + ins)) * inx * fr)
+    st = np.maximum(st, line(qz - (ptop - 0.016)) * inx * fr)
+    st = np.maximum(st, line(qz - (Z_NECK - 0.10)) * bk * tors)          # 등 요크
+    for s_, sg in (("L", 1), ("R", -1)):
+        a0 = np.array(sh[s_]); d_ = np.array(el[s_]) - a0; ln = np.linalg.norm(d_); d_ /= ln
+        t = (Q - a0) @ d_
+        side = (np.sign(qx) == sg) & (np.abs(qx) > X_ARM * 0.95) & (qz > Z_CHEST - 0.06)
+        sv = np.array([v.co for v in me.vertices]); sv = sv[np.sign(sv[:, 0]) == sg]
+        tend = ((sv - a0) @ d_).max()
+        st = np.maximum(st, line(t - (tend - 0.022)) * side)            # 소매 접단(끝에서 2.2 cm)
+        st = np.maximum(st, line(t - 0.012) * side * (t > -0.05))       # 소매 달림선(어깨 끝)
+    th_ = np.arctan2(qx, -(qy - cy))
+    st = np.maximum(st, line((np.abs(th_) - math.pi / 2) * 0.13) * body_z * tors * (qz < Z_CHEST - 0.05))   # 옆 솔기(겨드랑이 아래)
+    col = col * (1 - 0.16 * st)[..., None]
+    print("바느질 선 그림")
     outi = bpy.data.images.new("shirt_hq", R, R); outi.pixels[:] = np.dstack([col, np.ones((R, R))]).ravel().tolist()
     outi.filepath_raw = BAKE; outi.file_format = "PNG"; outi.save()
     me.uv_layers.remove(me.uv_layers[old])
