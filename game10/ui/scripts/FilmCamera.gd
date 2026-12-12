@@ -119,8 +119,9 @@ static func C(x: float, y: float, z: float) -> Vector3:
 func _part(name: String, at: Vector3) -> Node3D:
 	var n: Node3D
 	var path := PARTS % name
-	if ResourceLoader.exists(path):
-		n = (load(path) as PackedScene).instantiate()
+	var ps := load(path) as PackedScene if ResourceLoader.exists(path) else null
+	if ps != null:
+		n = ps.instantiate()
 	else:
 		n = Node3D.new()
 		push_warning("[cam] %s 없음 — assets/camera_v10 가져오기 먼저" % path)

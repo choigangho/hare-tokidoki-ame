@@ -141,7 +141,9 @@ func _props_v11(fdir: String) -> int:
 			var name := String(p["asset"])
 			var file := "res://assets/props_v10/SM_P_%s.glb" % name
 			if not ResourceLoader.exists(file): continue
-			var n := (load(file) as PackedScene).instantiate() as Node3D
+			var ps := load(file) as PackedScene
+			if ps == null: continue
+			var n := ps.instantiate() as Node3D
 			var a: Array = p["at"]
 			n.name = "P_%s_%d" % [name, k]
 			n.position = Vector3(float(a[0]), float(a[2]), -float(a[1]))      # 설계 m → Godot
