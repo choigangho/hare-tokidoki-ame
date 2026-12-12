@@ -1,7 +1,7 @@
 # 맑음, 때때로 비 — 작업 규칙(에이전트 인계용)
 
 일본 비탈 골목 마을을 1인칭으로 걷는 조용한 이야기 게임. 이 문서를 **먼저** 읽음(Claude·Gemini·agy 공통).
-**엔진은 Godot 4.7.2**(2026-12-09 언리얼 → Godot 로 돌아옴). 언리얼 시절 규칙은 `docs/history/AGENTS_unreal_2026-12-09.md`.
+**엔진은 Godot 4.8**(2026-12-09 언리얼 → Godot 로 돌아옴, 2026-12-13 4.7.2 → 4.8. 4.7.2 실행 파일도 공유 폴더에 남김). 언리얼 시절 규칙은 `docs/history/AGENTS_unreal_2026-12-09.md`.
 한 일은 `git log`(커밋 메시지가 자세함), 맥에서 하는 순서는 `docs/design/v10/GODOT_v10.md`.
 
 ## 0. 꼭 지킬 것
@@ -15,7 +15,7 @@
 
 ## 1. 결정된 것(다시 묻지 말 것)
 
-- **엔진 Godot 4.7.2**, 렌더러 **Mobile**(2026-12-09 맥 측정: Forward+ 보다 약 55% 빠르고 그림 거의 같음, GODOT_v10.md 4절), 물리 Jolt.
+- **엔진 Godot 4.8**, 렌더러 **Mobile**(2026-12-09 맥 측정: Forward+ 보다 약 55% 빠르고 그림 거의 같음, GODOT_v10.md 4절), 물리 Jolt.
 - **지도 v10**: 설계 `docs/design/v10/PLAN_v10.md`·`ZONE_v10.md`, 데이터 `world_v10.json`, 생성기 `tools/plan10/`(결정적).
   플레이 범위 = `world_v10.json` 의 `boundary`. 범위 밖은 가벼운 배경(겉껍데기 집·그림)만.
 - **메시·표는 파이썬 생성기**(`tools/ue/make_*.py`, 이름만 ue, 엔진과 무관한 glb·json)가 만들고 `tools/godot10/sync.py` 가 `game10/data/` 로 모음.
