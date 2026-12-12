@@ -45,6 +45,7 @@ def hn(p):
     return float(ndimage.map_coordinates(Hn, [[i], [j]], order=1)[0])
 
 def resample(P, step=0.5):
+    P = np.asarray(P, float)
     P = np.asarray(P, float); seg = np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]
     t = np.arange(0, s[-1], step)
     return np.stack([np.interp(t, s, P[:, k]) for k in range(3)], 1), s[-1]
@@ -58,6 +59,45 @@ slots = []                                        # 같이 쓰는 계단 자리(
 k = 0
 lanes = [p for p in A["paths"] if p["kind"] != "stair" and p["w"] >= 0.9]
 LANES = [(q["id"], LineString(np.asarray(q["line"])[:, :2]), q["w"]) for q in A["paths"]]
+# 띠 가운데 긴 좁은 골목(사용자 14:25 "좁은 길이 긴 게 없음"): 나란한 두 큰 골목 사이 띠(11~24 m) 한가운데,
+# 폭 0.9~1.4 m(토막마다 다르게), 높이는 자연 땅 따라 부드럽게, 양 끝은 계단으로 큰 골목에. 집은 이 골목부터 앉힘.
+ALLEYS = []
+if not os.environ.get("NO_ALLEY"):
+    mains = [p for p in lanes if p["w"] >= 1.5]
+    for p in mains:
+        R, Lt = resample(p["line"], 1.0)
+        for side in (+1, -1):
+            pts, cur = [], []
+            for i in range(1, len(R) - 1):
+                t = R[i + 1, :2] - R[i - 1, :2]; t /= np.linalg.norm(t); n = side * np.array([-t[1], t[0]])
+                far, other = None, None
+                for qq in np.arange(2.0, 26, 0.5):
+                    pt = Point(R[i, :2] + n * qq)
+                    hit = [(pid_, w_) for pid_, ls, w_ in LANES if pid_ != p["id"] and ls.distance(pt) < w_ / 2 + 0.2]
+                    if hit: far, other = qq, hit[0]; break
+                ok = far is not None and 11 <= far <= 24 and next(q for q in A["paths"] if q["id"] == other[0])["kind"] != "stair" and other[1] >= 1.5
+                if ok:
+                    m = R[i, :2] + n * far / 2
+                    jj, ii = (m[0] - x0) / S, (m[1] - y0) / S
+                    if not (bx0 + 1 < m[0] < bx1 - 1 and by0 + 1 < m[1] < by1 - 1) or not free[int(round(ii)), int(round(jj))]: ok = False
+                if ok and (not cur or np.linalg.norm(m - cur[-1]) < 3.5): cur.append(m)
+                else:
+                    if len(cur) >= 14: pts.append(cur)
+                    cur = [m] if ok else []
+            if len(cur) >= 14: pts.append(cur)
+            for seg in pts:
+                seg = np.asarray(seg)
+                # 이미 다른 큰 골목 쪽에서 만든 같은 띠 골목과 겹치면 건너뜀
+                if any(LineString(seg).hausdorff_distance(LineString(np.asarray(al["line"])[:, :2])) < 4 for al in ALLEYS): continue
+                z = np.array([hn(q) for q in seg]); z = ndimage.uniform_filter1d(z, 5, mode="nearest")
+                k_ = len(ALLEYS)
+                ALLEYS.append(dict(id=f"A{k_:02d}", kind="lane", w=[1.1, 0.9, 1.3, 1.0][k_ % 4], line=np.c_[seg, z].round(2).tolist(), note="띠 가운데 좁은 골목"))
+    for al in ALLEYS:
+        Lb = LineString(np.asarray(al["line"])[:, :2]).buffer(al["w"] / 2 + 0.15, cap_style=2)
+        i_, j_ = cells(np.asarray(Lb.exterior.coords)[:-1]); occ[i_, j_] = True
+    free = ~ndimage.binary_dilation(occ, iterations=1); free_raw = ~occ
+    lanes = ALLEYS + lanes
+    LANES += [(al["id"], LineString(np.asarray(al["line"])[:, :2]), al["w"]) for al in ALLEYS]
 for p in lanes:
     R, Ltot = resample(p["line"])
     if len(R) < 4: continue
@@ -76,9 +116,9 @@ for p in lanes:
                 if any(ls.distance(pt) < w_ / 2 + 0.3 for pid_, ls, w_ in LANES if pid_ != p["id"]): far = qq; break
             dmax = (far - hw) / 2 - sb - 0.35
             if dmax < 4.5: dmax = far - hw - sb - 1.5            # 띠가 좁으면 한 줄만(먼저 온 골목이 띠 전체를, 뒤는 옹벽)
-            if dmax < 4.0: s += 0.5; continue
+            if dmax < 3.6: s += 0.5; continue
             d0 = min(d0, dmax)
-            for w, d in ((w0, d0), (w0, max(4.0, d0 - 1.5)), (max(5.0, w0 - 1.5), max(5.5, d0 - 1.5)), (5.0, min(4.0, d0))):   # 땅이 좁으면 작은 집
+            for w, d in ((w0, d0), (w0, max(4.0, d0 - 1.5)), (max(5.0, w0 - 1.5), max(5.5, d0 - 1.5)), (5.0, min(4.0, d0)), (4.5, min(3.6, d0))):   # 땅이 좁으면 작은 집
                 i0, i1 = int(s / 0.5), min(int((s + w) / 0.5), len(R) - 1)
                 a, b = R[i0], R[i1]
                 t = b[:2] - a[:2]; L = np.linalg.norm(t)
@@ -105,6 +145,23 @@ for p in lanes:
                 s += w + g
             else:
                 s += 0.5
+for al in ALLEYS:                                                  # 골목 양 끝 → 가장 가까운 큰 골목으로 계단(또는 평평)
+    paths.append(dict(id=al["id"], kind="lane", w=al["w"], pts=al["line"], note=al["note"]))
+    C = np.asarray(al["line"])
+    for e, tag in ((C[0], "a"), (C[-1], "b")):
+        best = None
+        for pid_, ls, w_ in LANES:
+            if pid_ == al["id"] or pid_.startswith("A"): continue
+            dd = ls.distance(Point(e[:2]))
+            if dd < 12 and (best is None or dd < best[0]): best = (dd, pid_, ls)
+        if best is None: continue
+        q = np.asarray(nearest_points(best[2], Point(e[:2]))[0].coords[0])
+        arr = np.asarray(next(x for x in A["paths"] if x["id"] == best[1])["line"])
+        sj = best[2].project(Point(q)); ss = np.r_[0, np.cumsum(np.linalg.norm(np.diff(arr[:, :2], axis=0), axis=1))]
+        zq = float(np.interp(sj, ss, arr[:, 2]))
+        ln = LineString([e[:2], q])
+        if any(ln.buffer(0.4).intersects(o.buffer(-0.05)) for o in placed): continue
+        paths.append(dict(id=f"{al['id']}{tag}", kind="stair" if abs(zq - e[2]) > 0.4 else "lane", w=al["w"], pts=[[*e[:2], float(e[2])], [*q, zq]], note=f"골목 끝 → {best[1]}"))
 # 앞줄 단 묶기: 골목보다 높거나 낮게 앉은 이웃 집들(같은 쪽·연달아·높이 0.9 m 안) → 한 단 + 골목 따라 단 위 통로 + 끝에 같이 쓰는 계단
 def lane_at(pid, sv, off):
     p = next(q for q in lanes if q["id"] == pid); R, Lt = resample(p["line"])
