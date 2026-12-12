@@ -13,17 +13,24 @@ def parts(g): return [g] if g.geom_type == "Polygon" else [x for x in getattr(g,
 
 
 def cl_fn(lines, off=0.0):
-    """가운데선(점마다 높이) → 높이 함수(가까운 4 점 거리 가중)."""
-    X, Z = [], []
+    """가운데선(점마다 높이) → 높이 함수: 가장 가까운 가운데선 하나에 수직으로 내려 그 선의 높이를 읽음.
+    (전엔 가까운 점 4~10 개 거리 가중 → 갈지자 찻길·나란한 골목에선 다른 줄 높이가 섞여 면이 1 m 솟거나 꺼짐 — walk_check 솟음)
+    f(x, y): 둘 다 숫자면 float, 배열이면 배열."""
+    import shapely
+    L, S, Zs = [], [], []
     for pts in lines:
         A = np.asarray(pts, float)
         if len(A) < 2: continue
-        ls = LineString(A[:, :2]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]
-        for t in np.arange(0, ls.length + 1e-6, 0.5):
-            p = ls.interpolate(t); X.append((p.x, p.y)); Z.append(np.interp(t, s, A[:, 2]))
-    kd = cKDTree(np.asarray(X)); Z = np.asarray(Z)
+        L.append(LineString(A[:, :2])); S.append(np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]); Zs.append(A[:, 2])
+    G = np.array(L, dtype=object); tree = shapely.STRtree(G)
     def f(x, y):
-        d, i = kd.query([x, y], k=4); w = 1 / np.maximum(d, 0.05) ** 2; return float((Z[i] * w).sum() / w.sum()) + off
+        sc = np.isscalar(x) or np.ndim(x) == 0
+        X = np.atleast_1d(np.asarray(x, float)); Y = np.atleast_1d(np.asarray(y, float))
+        P = shapely.points(X, Y); idx = tree.nearest(P)
+        t = shapely.line_locate_point(G[idx], P); out = np.empty(len(X))
+        for k in np.unique(idx): m = idx == k; out[m] = np.interp(t[m], S[k], Zs[k])
+        out += off
+        return float(out[0]) if sc else out
     return f
 
 
