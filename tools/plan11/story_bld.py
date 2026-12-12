@@ -26,8 +26,8 @@ SITES = [
         dict(bld="B2481", use="체육관(작은 체육관, 무대 없음)", floors=1, fh=8.0, roof="gable_low", wall="B_school", roofm="H_roof_metal_blue", win="high", base=0.3,
              rooms={1: "코트(배구 1면·농구 1면)·器具庫·更衣室 둘(남·여)·WC"})],
         extra=[dict(kind="canopy", at="door:B2000", w=6.0, d=3.0, h=3.0, mat="B_canopy"),
-               dict(kind="stair", name="체육관 渡り 계단(교사 동쪽 마당 → 교사 벽과 체육관 사이 → 체육관 서쪽 문)", pts=[(243.0, 186.5), (243.2, 179.0), (245.2, 176.0)],
-                    z=(23.1, 18.75), w=1.8, roof="H_roof_tin", landing=True)]),
+               dict(kind="stair", name="체육관 가는 지붕 계단(교사 동쪽 찻길 끝 → 교사와 체육관 사이 비탈 → 아래 찻길, 체육관 문은 그 찻길에서)", pts=[(243.0, 187.0), (242.75, 180.0)],
+                    z=(22.9, 20.77), w=1.8, roof="H_roof_tin", landing=False)]),                # 양 끝 = 찻길 면 높이(놓기 담당 이어짐). 옛 안은 체육관 문 계단·찻길을 뚫어 거절됨
     dict(id="JINJA", name="신사(마을 수호신, 옛 절 자리)", parts=[
         dict(bld="B2086", use="경내 윗단: 拝殿·幣殿·本殿 + 玉垣(윤곽 나머지는 자갈 마당)", front=(290.0, 190.0),
              sub=[dict(name="拝殿", d0=4.0, d1=13.0, w=15.0, o=0.0, floors=1, fh=4.2, roof="irimoya", wall="S_wood", roofm="S_kawara", base=0.75),

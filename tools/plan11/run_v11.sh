@@ -1,18 +1,24 @@
 #!/bin/bash
-# v11 전체 다시 짓기(결정적, 약 2분). 쓰는 법: tools/plan11/run_v11.sh [glb 내보낼 폴더]
-# 순서: 골목 면 → 찻길·선로 면 → 집 단(1차) → 사잇길(문 못 단 집) → 집 단(사잇길 포함) → 옹벽 줄·골목 계단·물길 → 의심 목록 → 묶음·glb
+# v11 전체 다시 짓기(결정적). 쓰는 법: tools/plan11/run_v11.sh [glb 내보낼 폴더]
+# 층 순서(뒤층은 앞층을 못 바꿈, 모든 조각은 놓기 담당 ledger.py 를 거침 — docs/design/v11/LAYERS_v11.md):
+#  1층 땅·물  : 실측 집 윤곽·골목·찻길(houses·lanes·roads) → 골목 면 높이·계단 토막(stairs, 모두 이 면을 씀) → 집 바닥 높이(pads --stage=z) → 물길·굴 입구(channel)
+#  2층 길·계단: 문 가는 길·사잇길·이야기 건물 바깥 계단(access, 놓기 담당)
+#  (집 단 모양) : 2층 걷는 조각에 비켜 준 집 단 + 옹벽 원료(pads --stage=shape)
+#  3층 옹벽   : 옹벽 줄(walls) — 2층 조각 자리는 처음부터 비움
+#  검사       : 층 순서로 다시 넣어 보기(audit_layers, 거절 0 이어야) → 의심 목록(suspects) → glb(make_world11, 읽기만)
 set -e
 cd "$(dirname "$0")"
 D=data
 python3 houses.py $D/base.json $D/houses.json
 python3 lanes.py $D/base.json $D/gsi.json $D/lanes.json
 python3 roads.py $D/base.json $D/gsi.json $D/lanes.json
-python3 pads.py $D/base.json $D/lanes.json $D/pads.json - $D/houses.json > /dev/null
-python3 sidepaths.py $D/base.json $D/lanes.json $D/houses.json $D/pads.json
-python3 pads.py $D/base.json $D/lanes.json $D/pads.json - $D/houses.json
-python3 walls.py $D/pads.json $D/lanes.json $D/walls_v11.json
 python3 stairs.py $D/base.json $D/lanes.json $D/lane_net.json
-python3 channel.py $D/base.json $D/lanes.json $D/pads.json $D/channel_v11.json
+python3 pads.py $D/base.json $D/lanes.json $D/pads_z.json - $D/houses.json --stage=z
+python3 channel.py $D/base.json $D/lanes.json $D/pads_z.json $D/channel_v11.json
+python3 access.py $D $D/pads_z.json $D/access.json $D/lanes_l2.json
+python3 pads.py $D/base.json $D/lanes_l2.json $D/pads.json - $D/houses.json --stage=shape --z=$D/pads_z.json --l2=$D/access.json
+python3 walls.py $D/pads.json $D/lanes_l2.json $D/walls_v11.json
+python3 audit_layers.py $D $D/ledger_audit.json
 python3 suspects.py $D/ $D/suspects.json
 [ -n "$1" ] && python3 make_world11.py $D "$1"
 exit 0
