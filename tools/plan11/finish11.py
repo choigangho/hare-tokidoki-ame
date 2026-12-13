@@ -847,10 +847,9 @@ class F11:
                             ax = np.stack([np.r_[t, 0], np.r_[n_, 0], np.array([0, 0, 1.0])], 1)
                             zr = s.g(*(m_ + n_ * 0.35)); zo = s.gz(*(m_ - n_ * 0.3))
                             col = MF.tint(rng("lg", nlid), 0.6, 0.03)
-                            bbox(s.m, "W_kiso~v", np.r_[m_ + n_ * 0.17, zr - 0.1], ax, (L / 2 - 0.004, 0.15, 0.1), 0.0, col)        # 판(윗면 = 길 높이)
+                            if k % 30 == 15: s._grate(np.r_[m_ + n_ * 0.17, zr], ax, L / 2 - 0.004, 0.15)          # 빗물받이(集水桝): 판 대신 구멍 + 쇠 격자
+                            else: bbox(s.m, "W_kiso~v", np.r_[m_ + n_ * 0.17, zr - 0.1], ax, (L / 2 - 0.004, 0.15, 0.1), 0.0, col)        # 판(윗면 = 길 높이)
                             bbox(s.m, "W_kiso~v", np.r_[m_ - n_ * 0.04, max(zr, zo) - 0.08], ax, (L / 2 - 0.004, 0.06, 0.08 + max(0.0, 0.1 - max(0.0, zo - zr) * 0) ), 0.008, col)   # 바깥 턱
-                            if k % 30 == 15:                                         # 빗물받이(集水桝) 격자
-                                for j in range(6): bbox(s.m, "X_steel~v", np.r_[m_ + n_ * 0.17 + t * (-0.2 + j * 0.08), zr + 0.004], ax, (0.012, 0.13, 0.006), 0.0, (0.22, 0.22, 0.21, 1))
                             nlid += 1
                     if walled:
                         for k in range(0, len(run) - 1):
@@ -859,10 +858,25 @@ class F11:
                             if L < 0.2: continue
                             t /= L; z = s.g(*c) + 0.012
                             ax = np.stack([np.r_[t, 0], np.r_[n_, 0], np.array([0, 0, 1.0])], 1)
-                            mat = "F_grate~v" if k % 9 == 4 else "F_kerb~v"
-                            bbox(s.m, mat, np.r_[c, z - 0.04], ax, (L / 2 - 0.006, 0.16, 0.05), 0.008, (0.5, 0.5, 0.49, 1) if mat == "F_kerb~v" else (0.3, 0.3, 0.3, 1))
+                            if k % 9 == 4: s._grate(np.r_[c, z - 0.01], ax, L / 2 - 0.006, 0.16)                 # 측구 뚜껑 사이 쇠 격자 뚜껑(グレーチング)
+                            else: bbox(s.m, "F_kerb~v", np.r_[c, z - 0.04], ax, (L / 2 - 0.006, 0.16, 0.05), 0.008, (0.5, 0.5, 0.49, 1))
                             nlid += 1
         s.log["흰 선 토막"] = nline; s.log["측구 뚜껑"] = nlid
+
+    def _grate(s, top, ax, hl, hw):
+        """쇠 격자 뚜껑(グレーチング, 사용자 핀 "하수구면 좀 더 디테일"): 어두운 구멍(물 고인 바닥) + 테두리 앵글 + 바닥 받침 + 가로 날 0.03 m 간격(진짜 틈)."""
+        top = np.asarray(top, float); u = ax[:, 0]; v = ax[:, 1]; Z = np.array([0, 0, 1.0])
+        dk = (0.09, 0.09, 0.09, 1); st = (0.24, 0.23, 0.22, 1)
+        bbox(s.m, "F_hole~v", top - Z * 0.32, ax, (hl, hw, 0.01), 0.0, dk)                              # 구멍 바닥
+        for sg in (-1, 1):                                                                              # 구멍 벽(콘크리트)
+            bbox(s.m, "W_kiso~v", top + v * sg * (hw - 0.02) - Z * 0.17, ax, (hl, 0.02, 0.16), 0.0, (0.35, 0.35, 0.34, 1))
+            bbox(s.m, "W_kiso~v", top + u * sg * (hl - 0.02) - Z * 0.17, ax, (0.02, hw, 0.16), 0.0, (0.35, 0.35, 0.34, 1))
+            bbox(s.m, "X_steel~v", top + v * sg * (hw - 0.012) - Z * 0.012, ax, (hl, 0.012, 0.012), 0.002, st)   # 테두리
+            bbox(s.m, "X_steel~v", top + u * sg * (hl - 0.012) - Z * 0.012, ax, (0.012, hw, 0.012), 0.002, st)
+        for x in np.arange(-hl + 0.035, hl - 0.03, 0.032):                                              # 날(길 방향에 가로)
+            bbox(s.m, "X_steel~v", top + u * x - Z * 0.018, ax, (0.0045, hw - 0.02, 0.018), 0.0, st)
+        for y in (-hw * 0.5, hw * 0.5):                                                                 # 날 묶는 가는 봉
+            bbox(s.m, "X_steel~v", top + v * y - Z * 0.03, ax, (hl - 0.02, 0.004, 0.004), 0.0, st)
 
     # ---------------------------------------------------------- 건널목
     def _crossbuck(s, base, face, rg):
@@ -945,6 +959,20 @@ class F11:
                     P = np.asarray(gg.coords)
                     Lp = [[*(p - nr * sd * 0.15), s.g(*p) + 0.006] for p in P]; Rp = [[*(p + nr * sd * 0.15), s.g(*p) + 0.006] for p in P]
                     strip(s.m, "F_line_white~v", Lp, Rp, (0.92, 0.92, 0.9, 1))
+            # 건널목 바닥 전체 포장(全面舗装, 사용자 핀 "회색 판이 한쪽만 튀어나옴·자갈 틈"): 레일 둘레 고무 판(track 몫) 밖 건널목 자리를
+            # 1 m 폭 콘크리트 판(줄눈 1 cm)으로 빈틈없이 — 옛 블록아웃 판·자갈이 보이지 않게
+            rub = unary_union([LineString(np.asarray(c_["pts"])[:, :2]).buffer(1.067 / 2 + 0.92, cap_style=2) for c_ in s.LJ["rail_cl"]])
+            fill = poly.difference(rub)
+            o = c; big = 30.0
+            for k in range(-30, 31):
+                band = Polygon([o + nr * (k - 0.5) + tr * big, o + nr * (k + 0.5) + tr * big, o + nr * (k + 0.5) - tr * big, o + nr * (k - 0.5) - tr * big]).buffer(-0.005)
+                part = fill.intersection(band)
+                for q in getattr(part, "geoms", [part]):
+                    if q.geom_type != "Polygon" or q.area < 0.03: continue
+                    ring = np.asarray(q.convex_hull.exterior.coords)[:-1]
+                    rgp = rng("crp", n, k)
+                    top = [np.r_[p_, s.g(*p_) + 0.012] for p_ in ring]; bot = [np.r_[p_, s.g(*p_) - 0.2] for p_ in ring]
+                    hull(s.m, "W_kiso~v", top + bot, MF.tint(rgp, 0.6, 0.02))
         s.log["경보기"] = n
 
     # ---------------------------------------------------------- 선로(침목·레일)
@@ -1130,6 +1158,13 @@ class F11:
         s.log["전봇대"] = len(P); s.log["인입선"] = nd
 
     # ---------------------------------------------------------- 소품(assets/props_v10)
+    def _wallbuf(s):
+        """새로 세운 옹벽·단 벽 선(돌이 앞으로 튀어나옴) 둘레 0.35 m — 소품이 돌을 뚫지 않게(사용자 핀 "돌을 통과한 우체통")."""
+        if getattr(s, "_wb", None) is None:
+            ls = list(getattr(s, "pad_lines", [])) + [LineString(r["line"]) for r in s.WV["runs"] if r["family"] != "밑동" and len(r["line"]) > 1]
+            s._wb = unary_union(ls).buffer(0.35) if ls else Polygon()
+        return s._wb
+
     def _against_wall(s, h, kind, depth, width, rg, prefer_road=True):
         """집 h 의 벽 바깥(길 쪽) 자리: 벽 앞 depth/2 + 0.05, 걷는 길 통로(길 가장자리 안 0.25)와 다른 집을 피함. → (점, 앞 방향)"""
         g = s.hpoly[h["id"]]; ring = g.exterior; best = None
@@ -1140,7 +1175,7 @@ class F11:
             tv /= np.linalg.norm(tv); nv = np.array([tv[1], -tv[0]]) if ring.is_ccw else np.array([-tv[1], tv[0]])   # 바깥
             c = a + nv * (depth / 2 + 0.06)
             foot = Polygon([c - tv * width / 2 - nv * depth / 2, c + tv * width / 2 - nv * depth / 2, c + tv * width / 2 + nv * depth / 2, c - tv * width / 2 + nv * depth / 2])
-            if not s.A.buffer(-0.3).contains(foot) or s.HU.intersects(foot.buffer(-0.03)) or s.shopfront.intersects(foot) or s.pass_poly.buffer(0.6).intersects(foot): continue   # 통로 입구·안은 비움(사용자: 지나가게 해줘)
+            if not s.A.buffer(-0.3).contains(foot) or s.HU.intersects(foot.buffer(-0.03)) or s.shopfront.intersects(foot) or s.pass_poly.buffer(0.6).intersects(foot) or s._wallbuf().intersects(foot): continue   # 통로 입구·안은 비움(사용자: 지나가게 해줘)
             # 길 통로: 길이면 가장자리 0.6 m 띠 안에만(통로 가운데 막지 않게), 땅이면 경사 0.3 안
             on_walk = s.walk.intersection(foot).area / foot.area
             if on_walk > 0.01:
