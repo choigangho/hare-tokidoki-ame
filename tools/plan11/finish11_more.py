@@ -86,25 +86,41 @@ def ballast(F, tracks):
     return band.buffer(1.0).buffer(-1.0)
 
 
+def _rail_bar(F, A, B, col):
+    """헌 레일 한 토막(古レール): 머리·몸·발 세 판 — A→B 축(설계 m)."""
+    A = np.asarray(A, float); B = np.asarray(B, float); d = B - A; L = float(np.linalg.norm(d))
+    if L < 0.02: return
+    t = d / L
+    up = np.array([0, 0, 1.0]) if abs(t[2]) < 0.9 else np.array([1.0, 0, 0])
+    u = np.cross(up, t); u /= np.linalg.norm(u); v = np.cross(t, u)        # u = 레일 높이 방향(머리↔발), v = 폭
+    ax = np.stack([v, u, t], 1); c = (A + B) / 2
+    bbox(F.m, "X_steel~v", c + u * 0.045, ax, (0.03, 0.016, L / 2), 0.004, col)                    # 머리
+    bbox(F.m, "X_steel~v", c, ax, (0.008, 0.04, L / 2), 0.0, col)                                  # 몸
+    bbox(F.m, "X_steel~v", c - u * 0.046, ax, (0.052, 0.006, L / 2), 0.002, col)                   # 발
+
+
 def fence(F, band):
-    """헌 레일 울타리: 둑 발끝에서 1.6 m 바깥. 찻길(0.35)·건널목(2 m)·집 앞은 비움."""
+    """선로 경계 울타리 = 헌 레일 울타리(古レール柵, 사용자 핀 "농장 울타리 같음·끊김"): 기둥·가로대 모두 레일 단면(머리·몸·발),
+    칠 바랜 짙은 갈색, 기둥 밑 콘크리트 받침. 둑 발끝에서 1.6 m 바깥, 건널목·찻길·집에서만 끊고 끝은 기둥으로 마감."""
     edge = band.buffer(1.6).boundary.intersection(F.A)
-    gap = unary_union([F.cross.buffer(2.0), F.road.buffer(0.35), F.HU.buffer(0.4), F.lane.buffer(0.3), F.side.buffer(0.3)])
+    gap = unary_union([F.cross.buffer(2.0), F.road.buffer(0.35), F.HU.buffer(0.4)])
     nf = 0
-    col = (0.32, 0.2, 0.13, 1)
     for L_ in getattr(edge, "geoms", [edge]):
         if L_.is_empty or L_.length < 3: continue
         seg = L_.difference(gap)
         for q in getattr(seg, "geoms", [seg]):
-            if q.is_empty or q.length < 2.4: continue
-            xs = np.linspace(0, q.length, max(2, int(q.length / 2.4) + 1))
+            if q.is_empty or q.length < 1.2: continue
+            rg_ = np.random.default_rng(int(q.length * 1000) % 99991)
+            col = (0.3 + rg_.uniform(-0.02, 0.02), 0.25, 0.21, 1)
+            xs = np.linspace(0, q.length, max(2, int(math.ceil(q.length / 2.0)) + 1))
             P = [np.array(q.interpolate(x).coords[0]) for x in xs]
             Z = [F.gz(*p) for p in P]
             for p, z in zip(P, Z):
-                bbox(F.m, "X_paint~v", np.array([p[0], p[1], z + 0.45]), np.eye(3), (0.035, 0.035, 0.75), 0.005, col)
-            for hh in (0.5, 1.05):
+                _rail_bar(F, [p[0], p[1], z - 0.25], [p[0], p[1], z + 1.15], col)
+                bbox(F.m, "W_kiso~v", np.array([p[0], p[1], z - 0.05]), np.eye(3), (0.13, 0.13, 0.08), 0.015, (0.55, 0.55, 0.53, 1))   # 받침
+            for hh in (0.45, 1.05):
                 for (p, z), (p2, z2) in zip(zip(P, Z), list(zip(P, Z))[1:]):
-                    tube(F.m, "X_paint~v", [p[0], p[1], z + hh], [p2[0], p2[1], z2 + hh], 0.024, 8, (0.36, 0.24, 0.15, 1))
+                    _rail_bar(F, [p[0], p[1], z + hh], [p2[0], p2[1], z2 + hh], col)
             nf += 1
     F.log["울타리 줄"] = nf
 

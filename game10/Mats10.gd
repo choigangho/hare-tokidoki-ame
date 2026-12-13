@@ -29,8 +29,10 @@ func _init() -> void:
 		rules = p.get("rules", {})
 	var d = U.json(U.DATA + "dress.json")
 	if d is Dictionary: dress = d
-	var f = U.json(U.DATA + "fab_index.json")
-	if f is Dictionary: fab = f
+	# Fab 메가스캔은 기본으로 끔(사용자 2026-12-13 "fab 없는게 나음") — 코드로 만든 대체 표면(game10/finish/tex)이 기본. 켜려면 `-- --fab`
+	if "--fab" in OS.get_cmdline_user_args():
+		var f = U.json(U.DATA + "fab_index.json")
+		if f is Dictionary: fab = f
 
 
 func slot_of(name: String) -> String:
