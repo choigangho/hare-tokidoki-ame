@@ -15,7 +15,7 @@
 | steps/metal | 237_Foley_Footsteps_Metal_Boot_Walk_Normal_Close | Tovusound | Sonniss GDC 2017 | Sonniss GDC |
 | steps/water (웅덩이) | 0014_Footsteps_water_puddle_single_splashes | Wav Junction Sound Effects | Sonniss GDC 묶음 | Sonniss GDC |
 | steps/wet (비 올 때 물기) | Walking in Puddles | pascalcolors | https://freesound.org/people/pascalcolors/sounds/787465/ | CC0 1.0 |
-| beds/birds | AMB SUBURB Crow in City, Sparrow Chirps, Montreal, LOOP | Articulated Sounds (Nature in the City) | Sonniss GDC 묶음 | Sonniss GDC |
+| beds/birds | Sparrows on Suburban Street (Binaural), 70~130초 | hargissssound | https://freesound.org/people/hargissssound/sounds/320287/ | CC0 1.0 |
 | beds/sparrows | Sparrows01.wav | Kimskell | https://freesound.org/people/Kimskell/sounds/628949/ | CC0 1.0 |
 | beds/air | QUIET STREET Wet air, wind, sparse birds | Articulated Sounds (Quiet Streets) | Sonniss GDC 2017 | Sonniss GDC |
 | beds/wind | Wind,Ext,Alley,Whoosh,Fluctuating slightly,Wire flapping | Hzandbits (Urban Winds II) | Sonniss GDC 2017 | Sonniss GDC |
