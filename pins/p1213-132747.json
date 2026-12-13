@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132747",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "진짜 지저분\\",
+  "at": [
+    166.8,
+    83.01,
+    3.86
+  ],
+  "normal": [
+    0.08,
+    -1.0,
+    0.0
+  ],
+  "above_ground": 0.26,
+  "dist": 2.4,
+  "chunk": "C1",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "W_ishizumi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      165.49,
+      81.42,
+      5.16
+    ],
+    "yaw": -1839.4,
+    "pitch": -32.2,
+    "tour": "16549,-8142,360,1749.4,-32.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:27:51",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132747.jpg"
+}

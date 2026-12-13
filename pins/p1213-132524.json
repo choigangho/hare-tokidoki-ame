@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132524",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "뭔가 이 재질 지저ㅜ분함..",
+  "at": [
+    154.57,
+    63.27,
+    3.62
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.1,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "F_ballast",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      155.93,
+      63.8,
+      5.18
+    ],
+    "yaw": -1688.8,
+    "pitch": -47.0,
+    "tour": "15593,-6380,362,1598.8,-47.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:25:34",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132524.jpg"
+}

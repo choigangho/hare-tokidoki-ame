@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133328",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "이 화면 전체",
+  "at": [
+    187.04,
+    79.35,
+    8.63
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.0,
+  "chunk": "C1",
+  "say": "집 B2392 · 지붕·윗면",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_parapet_cap",
+    "part": "지붕·윗면",
+    "house": "B2392",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 2.5
+  },
+  "eye": {
+    "at": [
+      187.16,
+      80.84,
+      9.93
+    ],
+    "yaw": -3064.5,
+    "pitch": -41.0,
+    "tour": "18716,-8084,837,2974.5,-41.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:33:32",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133328.jpg"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132636",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "이 재질 진짜 싫음 정신없고",
+  "at": [
+    157.42,
+    80.39,
+    5.57
+  ],
+  "normal": [
+    0.62,
+    0.48,
+    -0.62
+  ],
+  "above_ground": 0.08,
+  "dist": 0.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kenchi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side020",
+    "lane_d": 3.6
+  },
+  "eye": {
+    "at": [
+      158.09,
+      80.49,
+      5.16
+    ],
+    "yaw": -1702.0,
+    "pitch": 30.7,
+    "tour": "15809,-8049,360,1612.0,30.7"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:26:43",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132636.jpg"
+}

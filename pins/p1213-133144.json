@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133144",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "길막",
+  "at": [
+    181.26,
+    84.75,
+    10.04
+  ],
+  "normal": [
+    -0.92,
+    -0.38,
+    0.0
+  ],
+  "above_ground": 0.58,
+  "dist": 1.2,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_handrail",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 1.2
+  },
+  "eye": {
+    "at": [
+      180.56,
+      84.56,
+      11.04
+    ],
+    "yaw": -2235.1,
+    "pitch": -54.2,
+    "tour": "18056,-8456,948,2145.1,-54.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:31:46",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133144.jpg"
+}

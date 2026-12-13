@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132848",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "지나가게 해줘..",
+  "at": [
+    172.36,
+    78.14,
+    4.79
+  ],
+  "normal": [
+    -0.1,
+    0.99,
+    0.0
+  ],
+  "above_ground": 0.37,
+  "dist": 2.2,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      171.94,
+      79.96,
+      6.01
+    ],
+    "yaw": -1967.1,
+    "pitch": -33.1,
+    "tour": "17194,-7996,445,1877.1,-33.1"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:28:57",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132848.jpg"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132708",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "..?",
+  "at": [
+    158.22,
+    81.14,
+    7.52
+  ],
+  "normal": [
+    0.72,
+    -0.58,
+    0.38
+  ],
+  "above_ground": 0.18,
+  "dist": 3.7,
+  "chunk": "C1",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "T_ground",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side020",
+    "lane_d": 3.6
+  },
+  "eye": {
+    "at": [
+      161.01,
+      81.74,
+      5.16
+    ],
+    "yaw": -1697.8,
+    "pitch": 39.6,
+    "tour": "16101,-8174,360,1607.8,39.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:27:12",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132708.jpg"
+}

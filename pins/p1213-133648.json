@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133648",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "여기 지나 가게 한 건 좋은데 좀 길을 깔끔하게 해줘",
+  "at": [
+    190.64,
+    79.97,
+    5.07
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 3.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      194.02,
+      80.57,
+      6.65
+    ],
+    "yaw": -3499.9,
+    "pitch": -24.7,
+    "tour": "19402,-8057,509,3409.9,-24.7"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:37:05",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133648.jpg"
+}

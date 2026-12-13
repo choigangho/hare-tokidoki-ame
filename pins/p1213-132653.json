@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132653",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "ㅁ그냥 지나가게 해주지",
+  "at": [
+    157.93,
+    80.3,
+    3.6
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 1.6,
+  "chunk": "C1",
+  "say": "길",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      158.09,
+      80.49,
+      5.16
+    ],
+    "yaw": -1662.0,
+    "pitch": -80.8,
+    "tour": "15809,-8049,360,1572.0,-80.8"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:26:59",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132653.jpg"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132559",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "화분 위에 주자..?",
+  "at": [
+    162.15,
+    73.26,
+    4.75
+  ],
+  "normal": [
+    0.81,
+    -0.47,
+    0.36
+  ],
+  "above_ground": 0.16,
+  "dist": 1.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      162.9,
+      71.71,
+      5.19
+    ],
+    "yaw": -1414.3,
+    "pitch": -14.3,
+    "tour": "16290,-7171,363,1324.3,-14.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:26:08",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132559.jpg"
+}

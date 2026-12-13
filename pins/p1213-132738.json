@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132738",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "지저분하다 이 화면",
+  "at": [
+    163.36,
+    82.59,
+    5.81
+  ],
+  "normal": [
+    -0.4,
+    -0.78,
+    -0.48
+  ],
+  "above_ground": 2.21,
+  "dist": 1.6,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      162.87,
+      81.16,
+      5.19
+    ],
+    "yaw": -1819.0,
+    "pitch": 22.7,
+    "tour": "16287,-8116,363,1729.0,22.7"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:27:43",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132738.jpg"
+}

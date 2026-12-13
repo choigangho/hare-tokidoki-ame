@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132645",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "ㅁ왜 못지나감",
+  "at": [
+    153.95,
+    76.77,
+    4.59
+  ],
+  "normal": [
+    0.99,
+    -0.12,
+    0.08
+  ],
+  "above_ground": 0.99,
+  "dist": 5.6,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kenchi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side017",
+    "lane_d": 2.7
+  },
+  "eye": {
+    "at": [
+      158.09,
+      80.49,
+      5.16
+    ],
+    "yaw": -1668.1,
+    "pitch": -5.9,
+    "tour": "15809,-8049,360,1578.1,-5.9"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:26:51",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132645.jpg"
+}

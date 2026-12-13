@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133012",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    163.55,
+    65.63,
+    3.68
+  ],
+  "normal": [
+    0.85,
+    0.53,
+    0.0
+  ],
+  "above_ground": 0.06,
+  "dist": 2.7,
+  "chunk": "C1",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "T_ground",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      163.45,
+      67.84,
+      5.18
+    ],
+    "yaw": -1977.4,
+    "pitch": -34.1,
+    "tour": "16345,-6784,362,1887.4,-34.1"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:30:14",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133012.jpg"
+}

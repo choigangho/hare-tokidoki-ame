@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133305",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "이 화면 전체",
+  "at": [
+    193.94,
+    89.52,
+    8.71
+  ],
+  "normal": [
+    0.02,
+    -0.43,
+    0.9
+  ],
+  "above_ground": 0.02,
+  "dist": 1.7,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      192.77,
+      89.55,
+      9.91
+    ],
+    "yaw": -2972.0,
+    "pitch": -45.7,
+    "tour": "19277,-8955,835,2882.0,-45.7"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:33:10",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133305.jpg"
+}

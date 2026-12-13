@@ -1,0 +1,44 @@
+{
+  "id": "p1213-133604",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "그냥 이 땅 재질 바꿔",
+  "at": [
+    182.09,
+    91.55,
+    10.17
+  ],
+  "normal": [
+    0.0,
+    0.01,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.8,
+  "chunk": "",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "ishidatami",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side023",
+    "lane_d": 0.3
+  },
+  "eye": {
+    "at": [
+      184.2,
+      89.76,
+      10.77
+    ],
+    "yaw": -3550.3,
+    "pitch": -12.3,
+    "tour": "18420,-8976,921,3460.3,-12.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:36:13",
+  "build": "f6d0450",
+  "shot": "shots/p1213-133604.jpg"
+}
