@@ -1660,6 +1660,14 @@
    "col": "#b8483e",
    "rough": 0.7,
    "note": "昭和 가게 줄무늬 차양 빨강"
+  },
+  "X_grass~v": {
+   "group": "마감",
+   "fab": null,
+   "fam": null,
+   "col": "#808080",
+   "rough": 0.9,
+   "note": "코드 풀 포기(finish11 tuft, 색은 정점 색, 충돌 없음)"
   }
  }
 }
