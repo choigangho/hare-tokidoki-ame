@@ -212,9 +212,9 @@
 {
 "id": "C_kaki2",
 "kind": "sp:kaki",
-"x": 169.2,
-"y": 84.8,
-"z": 4.59,
+"x": 168.4,
+"y": 84.0,
+"z": 4.28,
 "h": 5.0,
 "chunk": "C1"
 },
@@ -228,16 +228,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_kaki4",
-"kind": "sp:kaki",
-"x": 196.4,
-"y": 82.4,
-"z": 7.58,
-"h": 5.0,
-"chunk": "C1"
-},
-{
-"id": "C_shrub5",
+"id": "C_shrub4",
 "kind": "sp:shrub",
 "x": 166.0,
 "y": 84.0,
@@ -246,7 +237,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub6",
+"id": "C_shrub5",
 "kind": "sp:shrub",
 "x": 155.6,
 "y": 80.0,
@@ -255,7 +246,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub7",
+"id": "C_shrub6",
 "kind": "sp:shrub",
 "x": 175.6,
 "y": 73.6,
@@ -264,7 +255,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub8",
+"id": "C_shrub7",
 "kind": "sp:shrub",
 "x": 194.0,
 "y": 88.0,
@@ -273,25 +264,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub9",
-"kind": "sp:shrub",
-"x": 195.6,
-"y": 84.8,
-"z": 8.61,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub10",
-"kind": "sp:shrub",
-"x": 173.2,
-"y": 75.2,
-"z": 4.02,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub11",
+"id": "C_shrub8",
 "kind": "sp:shrub",
 "x": 154.0,
 "y": 78.4,
@@ -300,25 +273,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub12",
-"kind": "sp:shrub",
-"x": 170.0,
-"y": 87.2,
-"z": 7.7,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub13",
-"kind": "sp:shrub",
-"x": 170.8,
-"y": 83.2,
-"z": 4.27,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub14",
+"id": "C_shrub9",
 "kind": "sp:shrub",
 "x": 163.6,
 "y": 83.2,
@@ -327,7 +282,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub15",
+"id": "C_shrub10",
 "kind": "sp:shrub",
 "x": 177.2,
 "y": 71.2,
@@ -336,16 +291,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub16",
-"kind": "sp:shrub",
-"x": 185.2,
-"y": 83.2,
-"z": 7.89,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub17",
+"id": "C_shrub11",
 "kind": "sp:shrub",
 "x": 167.6,
 "y": 86.4,
@@ -354,7 +300,25 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub18",
+"id": "C_shrub12",
+"kind": "sp:shrub",
+"x": 197.2,
+"y": 83.2,
+"z": 7.81,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub13",
+"kind": "sp:shrub",
+"x": 170.0,
+"y": 82.4,
+"z": 3.92,
+"h": 1.6,
+"chunk": "C1"
+},
+{
+"id": "C_shrub14",
 "kind": "sp:shrub",
 "x": 153.2,
 "y": 88.0,
@@ -363,25 +327,16 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub19",
+"id": "C_shrub15",
 "kind": "sp:shrub",
 "x": 194.0,
-"y": 83.2,
-"z": 8.44,
+"y": 84.0,
+"z": 8.53,
 "h": 1.6,
 "chunk": "C1"
 },
 {
-"id": "C_shrub20",
-"kind": "sp:shrub",
-"x": 167.6,
-"y": 82.4,
-"z": 3.99,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub21",
+"id": "C_shrub16",
 "kind": "sp:shrub",
 "x": 173.2,
 "y": 69.6,
@@ -390,7 +345,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub22",
+"id": "C_shrub17",
 "kind": "sp:shrub",
 "x": 161.2,
 "y": 82.4,
@@ -399,7 +354,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub23",
+"id": "C_shrub18",
 "kind": "sp:shrub",
 "x": 160.4,
 "y": 64.8,
@@ -408,7 +363,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub24",
+"id": "C_shrub19",
 "kind": "sp:shrub",
 "x": 154.8,
 "y": 84.8,
@@ -417,16 +372,7 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub25",
-"kind": "sp:shrub",
-"x": 186.0,
-"y": 80.0,
-"z": 6.56,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub26",
+"id": "C_shrub20",
 "kind": "sp:shrub",
 "x": 152.4,
 "y": 76.8,
@@ -435,29 +381,11 @@
 "chunk": "C1"
 },
 {
-"id": "C_shrub27",
-"kind": "sp:shrub",
-"x": 172.4,
-"y": 77.6,
-"z": 4.05,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub28",
+"id": "C_shrub21",
 "kind": "sp:shrub",
 "x": 158.8,
 "y": 81.6,
 "z": 7.47,
-"h": 1.6,
-"chunk": "C1"
-},
-{
-"id": "C_shrub29",
-"kind": "sp:shrub",
-"x": 198.8,
-"y": 84.0,
-"z": 7.85,
 "h": 1.6,
 "chunk": "C1"
 }
