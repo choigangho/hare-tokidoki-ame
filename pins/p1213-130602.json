@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130602",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "돌 마감이 끊김",
+  "at": [
+    182.97,
+    60.46,
+    3.73
+  ],
+  "normal": [
+    0.73,
+    -0.68,
+    0.0
+  ],
+  "above_ground": 0.12,
+  "dist": 2.7,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN137",
+    "lane_d": 1.0
+  },
+  "eye": {
+    "at": [
+      184.43,
+      58.78,
+      5.25
+    ],
+    "yaw": -679.2,
+    "pitch": -34.3,
+    "tour": "18443,-5878,369,589.2,-34.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:06:09",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130602.jpg"
+}

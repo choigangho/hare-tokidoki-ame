@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131709",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "? 뭐냐 떨어져서",
+  "at": [
+    176.17,
+    77.88,
+    5.04
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.0,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      174.68,
+      77.35,
+      6.2
+    ],
+    "yaw": -1870.5,
+    "pitch": -36.1,
+    "tour": "17468,-7735,464,1780.5,-36.1"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:17:15",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131709.jpg"
+}

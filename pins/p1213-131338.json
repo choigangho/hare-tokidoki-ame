@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131338",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    185.95,
+    80.72,
+    6.12
+  ],
+  "normal": [
+    -0.72,
+    -0.7,
+    0.02
+  ],
+  "above_ground": 0.02,
+  "dist": 2.5,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kenchi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 1.9
+  },
+  "eye": {
+    "at": [
+      184.08,
+      79.11,
+      6.58
+    ],
+    "yaw": -1489.1,
+    "pitch": -10.6,
+    "tour": "18408,-7911,502,1399.1,-10.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:13:40",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131338.jpg"
+}

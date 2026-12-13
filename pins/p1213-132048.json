@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132048",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "문 통로를 막네 좀 ㅇ왼쪾으로 ㄱㄱ",
+  "at": [
+    166.89,
+    61.83,
+    3.96
+  ],
+  "normal": [
+    0.31,
+    -0.95,
+    0.0
+  ],
+  "above_ground": 0.17,
+  "dist": 2.7,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      168.2,
+      59.91,
+      5.33
+    ],
+    "yaw": -1765.8,
+    "pitch": -30.5,
+    "tour": "16820,-5991,377,1675.8,-30.5"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:20:59",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132048.jpg"
+}

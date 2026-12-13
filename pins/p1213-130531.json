@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130531",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "돌 마감 좋은데 회색이 튀어 나옴",
+  "at": [
+    195.44,
+    57.36,
+    3.78
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.2,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN122",
+    "lane_d": 0.6
+  },
+  "eye": {
+    "at": [
+      194.91,
+      58.69,
+      5.43
+    ],
+    "yaw": -518.1,
+    "pitch": -49.0,
+    "tour": "19491,-5869,387,428.1,-49.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:05:46",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130531.jpg"
+}

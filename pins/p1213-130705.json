@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130705",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "손 모델링이 아님",
+  "at": [
+    195.25,
+    81.62,
+    6.56
+  ],
+  "normal": [
+    -0.12,
+    -0.99,
+    0.01
+  ],
+  "above_ground": 1.18,
+  "dist": 2.7,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kenchi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      195.87,
+      79.04,
+      6.95
+    ],
+    "yaw": -1426.5,
+    "pitch": -8.3,
+    "tour": "19587,-7904,539,1336.5,-8.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:07:10",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130705.jpg"
+}

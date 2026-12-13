@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131555",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    171.44,
+    77.93,
+    5.89
+  ],
+  "normal": [
+    0.99,
+    0.1,
+    0.0
+  ],
+  "above_ground": 0.09,
+  "dist": 2.6,
+  "chunk": "C1",
+  "say": "집 B2372 · 벽",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_wall_siding_c",
+    "part": "벽",
+    "house": "B2372",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      173.93,
+      77.12,
+      5.96
+    ],
+    "yaw": -1728.1,
+    "pitch": -1.6,
+    "tour": "17393,-7712,440,1638.1,-1.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:15:57",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131555.jpg"
+}

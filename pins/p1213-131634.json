@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131634",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "뭐냐 너는 뜬금 없이 맥락 없이 할검ㄴ 제대로 해주던가",
+  "at": [
+    174.94,
+    76.39,
+    4.41
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.1,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "F_ballast",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      173.6,
+      77.03,
+      5.96
+    ],
+    "yaw": -1915.6,
+    "pitch": -46.0,
+    "tour": "17360,-7703,440,1825.6,-46.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:16:48",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131634.jpg"
+}

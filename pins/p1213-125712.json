@@ -1,0 +1,44 @@
+{
+  "id": "p1213-125712",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "뭔가 삐져나옴",
+  "at": [
+    152.13,
+    54.91,
+    4.78
+  ],
+  "normal": [
+    -0.94,
+    -0.35,
+    0.0
+  ],
+  "above_ground": 1.18,
+  "dist": 1.5,
+  "chunk": "C1",
+  "say": "집 B2411 · 벽",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_gutter",
+    "part": "벽",
+    "house": "B2411",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      150.97,
+      54.02,
+      5.16
+    ],
+    "yaw": -52.5,
+    "pitch": -14.5,
+    "tour": "15097,-5402,360,-37.5,-14.5"
+  },
+  "status": "new",
+  "time": "2026-12-13 12:57:19",
+  "build": "f6d0450",
+  "shot": "shots/p1213-125712.jpg"
+}

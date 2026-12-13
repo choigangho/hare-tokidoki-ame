@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131151",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "그냥 여기 전체가 혼돈의 카오스 1등",
+  "at": [
+    185.78,
+    75.31,
+    5.1
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 5.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 0.7
+  },
+  "eye": {
+    "at": [
+      187.21,
+      69.71,
+      5.49
+    ],
+    "yaw": -1425.7,
+    "pitch": -3.9,
+    "tour": "18721,-6971,393,1335.7,-3.9"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:12:05",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131151.jpg"
+}

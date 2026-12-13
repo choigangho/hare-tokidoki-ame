@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132324",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "마감 좀 깔끔하게 해주셈 덕지덕지 엉킴",
+  "at": [
+    150.79,
+    64.19,
+    4.72
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      151.04,
+      61.91,
+      6.3
+    ],
+    "yaw": -1793.9,
+    "pitch": -34.5,
+    "tour": "15104,-6191,474,1703.9,-34.5"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:23:36",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132324.jpg"
+}

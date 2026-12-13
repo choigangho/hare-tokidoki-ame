@@ -1,0 +1,44 @@
+{
+  "id": "p1213-125838",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "땅에 박혀있음",
+  "at": [
+    152.62,
+    44.4,
+    3.64
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 1.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      151.91,
+      45.07,
+      5.2
+    ],
+    "yaw": -133.0,
+    "pitch": -57.8,
+    "tour": "15191,-4507,364,43.0,-57.8"
+  },
+  "status": "new",
+  "time": "2026-12-13 12:59:00",
+  "build": "f6d0450",
+  "shot": "shots/p1213-125838.jpg"
+}

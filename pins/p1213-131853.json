@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131853",
+  "world": "v11",
+  "kind": "good",
+  "kind_name": "여기 좋음",
+  "text": "오 디ㅏ자인 좋다",
+  "at": [
+    186.41,
+    83.07,
+    10.29
+  ],
+  "normal": [
+    -1.0,
+    -0.08,
+    0.0
+  ],
+  "above_ground": 1.94,
+  "dist": 7.5,
+  "chunk": "C1",
+  "say": "집 B2390 · 벽",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_sf_wood",
+    "part": "벽",
+    "house": "B2390",
+    "name": "",
+    "lane": "side024",
+    "lane_d": 2.7
+  },
+  "eye": {
+    "at": [
+      182.4,
+      78.46,
+      5.98
+    ],
+    "yaw": -1841.0,
+    "pitch": 35.3,
+    "tour": "18240,-7846,442,1751.0,35.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:19:00",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131853.jpg"
+}

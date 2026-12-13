@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130055",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "모델링이 이상함",
+  "at": [
+    164.65,
+    47.24,
+    3.56
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 1.5,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_conc_pole",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      165.2,
+      47.64,
+      4.91
+    ],
+    "yaw": 125.9,
+    "pitch": -63.2,
+    "tour": "16520,-4764,335,-215.9,-63.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:01:02",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130055.jpg"
+}

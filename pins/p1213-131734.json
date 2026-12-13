@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131734",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "떨어짐",
+  "at": [
+    175.31,
+    77.68,
+    6.54
+  ],
+  "normal": [
+    -0.08,
+    0.37,
+    -0.92
+  ],
+  "above_ground": 2.12,
+  "dist": 0.6,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      174.76,
+      77.59,
+      6.34
+    ],
+    "yaw": -1881.1,
+    "pitch": 19.6,
+    "tour": "17476,-7759,478,1791.1,19.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:17:36",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131734.jpg"
+}

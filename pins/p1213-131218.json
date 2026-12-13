@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131218",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "돌을 통과한 우체통",
+  "at": [
+    186.33,
+    76.44,
+    5.25
+  ],
+  "normal": [
+    -0.94,
+    0.34,
+    0.0
+  ],
+  "above_ground": 0.6,
+  "dist": 1.7,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 0.4
+  },
+  "eye": {
+    "at": [
+      185.09,
+      76.84,
+      6.27
+    ],
+    "yaw": -1547.8,
+    "pitch": -38.1,
+    "tour": "18509,-7684,471,1457.8,-38.1"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:12:47",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131218.jpg"
+}

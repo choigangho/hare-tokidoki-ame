@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130712",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "마찬가지",
+  "at": [
+    194.01,
+    81.31,
+    6.49
+  ],
+  "normal": [
+    0.59,
+    -0.81,
+    -0.08
+  ],
+  "above_ground": 1.44,
+  "dist": 1.9,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kenchi",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      195.57,
+      80.26,
+      6.61
+    ],
+    "yaw": -1383.9,
+    "pitch": -3.6,
+    "tour": "19557,-8026,505,1293.9,-3.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:07:16",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130712.jpg"
+}

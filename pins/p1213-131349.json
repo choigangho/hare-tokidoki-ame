@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131349",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "ㅁ그냥 전부다 ㅁ혼동",
+  "at": [
+    183.68,
+    81.15,
+    6.13
+  ],
+  "normal": [
+    -0.66,
+    -0.75,
+    0.0
+  ],
+  "above_ground": 0.81,
+  "dist": 4.5,
+  "chunk": "C1",
+  "say": "길 LN144",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "R_conc_stair",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 0.1
+  },
+  "eye": {
+    "at": [
+      184.73,
+      76.81,
+      6.28
+    ],
+    "yaw": -1426.5,
+    "pitch": -2.0,
+    "tour": "18473,-7681,472,1336.5,-2.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:13:58",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131349.jpg"
+}

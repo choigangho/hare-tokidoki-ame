@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130730",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    195.64,
+    88.8,
+    8.16
+  ],
+  "normal": [
+    -0.8,
+    -0.59,
+    0.01
+  ],
+  "above_ground": 0.0,
+  "dist": 8.0,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "F_joint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      194.38,
+      81.05,
+      6.61
+    ],
+    "yaw": -1449.3,
+    "pitch": 11.2,
+    "tour": "19438,-8105,505,1359.3,11.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:07:33",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130730.jpg"
+}

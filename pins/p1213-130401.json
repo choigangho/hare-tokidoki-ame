@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130401",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    187.64,
+    54.5,
+    3.57
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 3.4,
+  "chunk": "C1",
+  "say": "길 LN063",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "S_gravel",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN063",
+    "lane_d": 2.6
+  },
+  "eye": {
+    "at": [
+      189.41,
+      56.83,
+      5.29
+    ],
+    "yaw": 142.6,
+    "pitch": -30.5,
+    "tour": "18941,-5683,373,-232.6,-30.5"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:04:03",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130401.jpg"
+}

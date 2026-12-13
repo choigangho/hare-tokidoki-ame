@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131839",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "진짜 총제적 난국",
+  "at": [
+    183.47,
+    83.17,
+    7.97
+  ],
+  "normal": [
+    0.32,
+    -0.74,
+    0.59
+  ],
+  "above_ground": 0.09,
+  "dist": 5.0,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN144",
+    "lane_d": 0.5
+  },
+  "eye": {
+    "at": [
+      183.16,
+      78.56,
+      5.99
+    ],
+    "yaw": -1803.8,
+    "pitch": 23.2,
+    "tour": "18316,-7856,443,1713.8,23.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:18:48",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131839.jpg"
+}

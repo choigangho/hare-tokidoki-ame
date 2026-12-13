@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130701",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "",
+  "at": [
+    195.57,
+    81.38,
+    7.1
+  ],
+  "normal": [
+    0.04,
+    -0.81,
+    0.59
+  ],
+  "above_ground": 1.84,
+  "dist": 3.6,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      197.34,
+      78.33,
+      6.34
+    ],
+    "yaw": -1410.0,
+    "pitch": 12.0,
+    "tour": "19734,-7833,478,1320.0,12.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:07:02",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130701.jpg"
+}

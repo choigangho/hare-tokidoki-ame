@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130018",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "? 뭔지 모르겠는 잔디 종이",
+  "at": [
+    178.92,
+    44.53,
+    3.53
+  ],
+  "normal": [
+    -0.59,
+    0.81,
+    0.0
+  ],
+  "above_ground": 0.01,
+  "dist": 2.4,
+  "chunk": "C1",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "T_ground",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      177.24,
+      44.41,
+      5.21
+    ],
+    "yaw": -85.8,
+    "pitch": -44.9,
+    "tour": "17724,-4441,365,-4.2,-44.9"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:00:32",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130018.jpg"
+}

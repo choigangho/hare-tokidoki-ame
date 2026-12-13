@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132423",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "마감",
+  "at": [
+    150.47,
+    61.26,
+    4.67
+  ],
+  "normal": [
+    0.56,
+    -0.83,
+    0.0
+  ],
+  "above_ground": 1.07,
+  "dist": 0.6,
+  "chunk": "C1",
+  "say": "길",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "T_terrace",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      150.66,
+      60.88,
+      5.16
+    ],
+    "yaw": -1773.3,
+    "pitch": -49.9,
+    "tour": "15066,-6088,360,1683.3,-49.9"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:24:25",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132423.jpg"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "p1213-125908",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "하수구 표현이면 좀 더 디테일했으면",
+  "at": [
+    160.75,
+    48.58,
+    3.73
+  ],
+  "normal": [
+    -0.88,
+    -0.47,
+    0.0
+  ],
+  "above_ground": 0.01,
+  "dist": 1.8,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_steel",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      159.95,
+      48.29,
+      5.28
+    ],
+    "yaw": -70.3,
+    "pitch": -61.4,
+    "tour": "15995,-4829,372,-19.7,-61.4"
+  },
+  "status": "new",
+  "time": "2026-12-13 12:59:20",
+  "build": "f6d0450",
+  "shot": "shots/p1213-125908.jpg"
+}

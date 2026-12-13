@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131938",
+  "world": "v11",
+  "kind": "empty",
+  "kind_name": "허전·밋밋",
+  "text": "돌 길이 뭔가 애매한 느낌>",
+  "at": [
+    175.19,
+    69.52,
+    3.96
+  ],
+  "normal": [
+    0.03,
+    -0.02,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.7,
+  "chunk": "C1",
+  "say": "길 side021",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "R_informal",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side021",
+    "lane_d": 0.3
+  },
+  "eye": {
+    "at": [
+      176.13,
+      67.44,
+      5.38
+    ],
+    "yaw": -1775.7,
+    "pitch": -31.8,
+    "tour": "17613,-6744,382,1685.7,-31.8"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:19:51",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131938.jpg"
+}

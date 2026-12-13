@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130750",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "이 집은 문이 3개인데 2개는 너무 높음",
+  "at": [
+    194.47,
+    78.43,
+    7.76
+  ],
+  "normal": [
+    0.61,
+    -0.79,
+    0.0
+  ],
+  "above_ground": 2.66,
+  "dist": 5.6,
+  "chunk": "C1",
+  "say": "집 B2392 · 벽",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_wall_mortar_a",
+    "part": "벽",
+    "house": "B2392",
+    "name": "",
+    "lane": "road047",
+    "lane_d": 3.4
+  },
+  "eye": {
+    "at": [
+      199.76,
+      77.37,
+      6.46
+    ],
+    "yaw": -1361.3,
+    "pitch": 13.6,
+    "tour": "19976,-7737,490,1271.3,13.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:08:02",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130750.jpg"
+}

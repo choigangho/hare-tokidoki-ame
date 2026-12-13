@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131450",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    176.57,
+    68.17,
+    3.87
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.0,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "ishidatami",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side021",
+    "lane_d": 0.2
+  },
+  "eye": {
+    "at": [
+      177.93,
+      67.92,
+      5.37
+    ],
+    "yaw": -1720.4,
+    "pitch": -47.3,
+    "tour": "17793,-6792,381,1630.4,-47.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:14:53",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131450.jpg"
+}

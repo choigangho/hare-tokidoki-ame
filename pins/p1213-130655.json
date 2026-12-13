@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130655",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "",
+  "at": [
+    195.84,
+    79.18,
+    5.39
+  ],
+  "normal": [
+    -0.34,
+    -0.31,
+    0.89
+  ],
+  "above_ground": 0.02,
+  "dist": 3.0,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "road047",
+    "lane_d": 3.2
+  },
+  "eye": {
+    "at": [
+      197.08,
+      76.56,
+      6.24
+    ],
+    "yaw": -1414.7,
+    "pitch": -16.3,
+    "tour": "19708,-7656,468,1324.7,-16.3"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:06:57",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130655.jpg"
+}

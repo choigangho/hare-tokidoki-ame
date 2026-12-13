@@ -1,0 +1,44 @@
+{
+  "id": "p1213-132115",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "길 시작이 치우침",
+  "at": [
+    165.11,
+    61.11,
+    3.67
+  ],
+  "normal": [
+    0.01,
+    0.01,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 1.8,
+  "chunk": "C1",
+  "say": "길",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "R_informal",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      165.21,
+      60.36,
+      5.31
+    ],
+    "yaw": -1792.5,
+    "pitch": -65.4,
+    "tour": "16521,-6036,375,1702.5,-65.4"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:21:37",
+  "build": "f6d0450",
+  "shot": "shots/p1213-132115.jpg"
+}

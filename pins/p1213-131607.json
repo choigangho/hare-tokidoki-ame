@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131607",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "돌 바닥 길 꾸민거는 과한데? 흰 선같은거랑",
+  "at": [
+    177.15,
+    77.73,
+    4.44
+  ],
+  "normal": [
+    0.0,
+    0.03,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.9,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "F_stone",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      174.76,
+      77.12,
+      6.0
+    ],
+    "yaw": -1875.5,
+    "pitch": -32.2,
+    "tour": "17476,-7712,444,1785.5,-32.2"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:16:24",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131607.jpg"
+}

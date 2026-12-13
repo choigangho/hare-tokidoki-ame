@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131738",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    178.32,
+    77.38,
+    7.98
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    -1.0
+  ],
+  "above_ground": 2.87,
+  "dist": 3.7,
+  "chunk": "C1",
+  "say": "집 B2388 · 밑면",
+  "target": {
+    "layer": "SM_Houses",
+    "slot": "H_parapet_cap",
+    "part": "밑면",
+    "house": "B2388",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      175.01,
+      77.44,
+      6.31
+    ],
+    "yaw": -1891.2,
+    "pitch": 26.8,
+    "tour": "17501,-7744,475,1801.2,26.8"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:17:40",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131738.jpg"
+}

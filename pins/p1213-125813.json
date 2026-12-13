@@ -1,0 +1,44 @@
+{
+  "id": "p1213-125813",
+  "world": "v11",
+  "kind": "good",
+  "kind_name": "여기 좋음",
+  "text": "이 전봇대 좋음",
+  "at": [
+    161.23,
+    48.5,
+    7.23
+  ],
+  "normal": [
+    -0.26,
+    0.97,
+    0.0
+  ],
+  "above_ground": 3.48,
+  "dist": 3.2,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_conc_pole",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      161.96,
+      50.93,
+      5.29
+    ],
+    "yaw": -196.6,
+    "pitch": 37.4,
+    "tour": "16196,-5093,373,106.6,37.4"
+  },
+  "status": "new",
+  "time": "2026-12-13 12:58:25",
+  "build": "f6d0450",
+  "shot": "shots/p1213-125813.jpg"
+}

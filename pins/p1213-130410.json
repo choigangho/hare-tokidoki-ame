@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130410",
+  "world": "v11",
+  "kind": "gap",
+  "kind_name": "뚫림·뜸",
+  "text": "",
+  "at": [
+    193.56,
+    61.61,
+    3.61
+  ],
+  "normal": [
+    0.0,
+    -0.01,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 4.6,
+  "chunk": "C1",
+  "say": "길",
+  "target": {
+    "layer": "SM_Paths",
+    "slot": "S_gravel",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      190.65,
+      58.51,
+      5.3
+    ],
+    "yaw": -43.2,
+    "pitch": -21.6,
+    "tour": "19065,-5851,374,-46.8,-21.6"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:04:12",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130410.jpg"
+}

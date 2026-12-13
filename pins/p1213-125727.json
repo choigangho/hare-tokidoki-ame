@@ -1,0 +1,44 @@
+{
+  "id": "p1213-125727",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "뭔지 모르ㅇ겠는 모델이 있음",
+  "at": [
+    150.82,
+    55.7,
+    3.62
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.5,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "W_kiso",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "",
+    "lane_d": 0.0
+  },
+  "eye": {
+    "at": [
+      150.74,
+      53.73,
+      5.16
+    ],
+    "yaw": -2.4,
+    "pitch": -38.0,
+    "tour": "15074,-5373,360,-87.6,-38.0"
+  },
+  "status": "new",
+  "time": "2026-12-13 12:57:45",
+  "build": "f6d0450",
+  "shot": "shots/p1213-125727.jpg"
+}

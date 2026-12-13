@@ -1,0 +1,44 @@
+{
+  "id": "p1213-131955",
+  "world": "v11",
+  "kind": "empty",
+  "kind_name": "허전·밋밋",
+  "text": "여기 뭔가 애매함 밋밋하고 허전",
+  "at": [
+    175.07,
+    71.39,
+    3.99
+  ],
+  "normal": [
+    0.0,
+    -0.03,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 7.3,
+  "chunk": "C1",
+  "say": "땅",
+  "target": {
+    "layer": "SM_Terrain",
+    "slot": "T_ground",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "side021",
+    "lane_d": 0.8
+  },
+  "eye": {
+    "at": [
+      176.93,
+      64.42,
+      5.38
+    ],
+    "yaw": -1785.0,
+    "pitch": -10.9,
+    "tour": "17693,-6442,382,1695.0,-10.9"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:20:05",
+  "build": "f6d0450",
+  "shot": "shots/p1213-131955.jpg"
+}

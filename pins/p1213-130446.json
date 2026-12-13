@@ -1,0 +1,44 @@
+{
+  "id": "p1213-130446",
+  "world": "v11",
+  "kind": "weird",
+  "kind_name": "이상함",
+  "text": "마감 일관성이 이 회색 판이 왼쪽은 안튀어 나옴",
+  "at": [
+    188.03,
+    54.79,
+    3.73
+  ],
+  "normal": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "above_ground": 0.0,
+  "dist": 2.5,
+  "chunk": "C1",
+  "say": "Finish_C1",
+  "target": {
+    "layer": "Finish_C1",
+    "slot": "X_paint",
+    "part": "",
+    "house": "",
+    "name": "",
+    "lane": "LN063",
+    "lane_d": 2.2
+  },
+  "eye": {
+    "at": [
+      185.98,
+      54.95,
+      5.11
+    ],
+    "yaw": -454.4,
+    "pitch": -33.8,
+    "tour": "18598,-5495,355,364.4,-33.8"
+  },
+  "status": "new",
+  "time": "2026-12-13 13:05:10",
+  "build": "f6d0450",
+  "shot": "shots/p1213-130446.jpg"
+}
