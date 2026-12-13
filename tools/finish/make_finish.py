@@ -1166,7 +1166,7 @@ class Zone:
         hi = w["hi"]
         face = lambda x: -hi * Ln.nor(x)                # 벽면이 보는 쪽(낮은 쪽)
         kind = w["kind"]
-        batter = 0.08 if kind == "kenchi" else 0.12     # 높이 1 m 당 뒤로 눕는 양(法勾配)
+        batter = 0.08 if kind == "kenchi" else (0.02 if kind == "rc" else 0.12)     # 높이 1 m 당 뒤로 눕는 양(法勾配), RC 옹벽은 거의 수직
         # 이끼 정도: 붙은 길(없으면 가장 가까운 길) + 벽마다 조금씩. 중간 골목 벽 몇 개는 이끼 벽으로
         M = s.moss(w["path"]) if w.get("path") else s.moss_near(Ln.at(L / 2))
         M = float(np.clip(M + rg.uniform(-0.12, 0.12) + (0.35 if 0.3 < M < 0.65 and rg.random() < 0.22 else 0.0), 0, 1.35))
@@ -1208,6 +1208,8 @@ class Zone:
         green = lambda z, x: float(np.clip(1.0 - (z - botf(x) - WALL_SINK) / 0.9, 0, 1))
         if kind == "kenchi":
             s._kenchi(fp, L, topf, botf, rg, green, face)
+        elif kind == "rc":
+            s._rc(fp, L, topf, botf, rg, face)
         elif oya:
             s._oya(fp, L, topf, botf, rg, green, face, Ln)
         else:
@@ -1346,6 +1348,26 @@ class Zone:
                         bbox(s.m, "F_hole~v", q, ax, (rg.uniform(0.015, 0.035), 0.004, rg.uniform(0.012, 0.025)), 0.006, (0.42, 0.39, 0.33, 1))
                 x += lc + 0.01
             z += hc + 0.01; row += 1
+
+    def _rc(s, fp, L, topf, botf, rg, face):
+        """철근 콘크리트 옹벽(RC 擁壁, v11 C1 사용자 2026-12-13 "마름모 돌 재질 정신없음"): 거푸집 판(폭 1.8 m) 마다 한 면 + 판 사이 줄눈 1 cm,
+        세퍼레이터 구멍(セパ穴) 0.6×0.45 m 격자, 판마다 색 살짝 다름(물때는 데칼)."""
+        nP = max(1, int(round(L / 1.8)))
+        for p_ in range(nP):
+            a, b = L * p_ / nP + 0.005, L * (p_ + 1) / nP - 0.005
+            col = tint(rg, 0.64, 0.03)
+            xs = np.linspace(a, b, max(2, int((b - a) / 0.3) + 1))
+            for k in range(len(xs) - 1):
+                x0, x1 = xs[k], xs[k + 1]
+                Q = np.array([fp(x0, botf(x0)), fp(x1, botf(x1)), fp(x1, topf(x1)), fp(x0, topf(x0))])
+                n_ = np.cross(Q[1] - Q[0], Q[2] - Q[0])
+                T = [[0, 1, 2], [0, 2, 3]] if np.dot(n_[:2], face((x0 + x1) / 2)) > 0 else [[0, 2, 1], [0, 3, 2]]
+                C = np.array([col, col, tint(rg, 0.68, 0.02), tint(rg, 0.68, 0.02)])
+                s.m.add("W_kiso~v", Q, T, C)
+            for x in np.arange(a + 0.3, b - 0.15, 0.6):                  # セパ穴
+                zb = botf(x) + WALL_SINK; zt = topf(x)
+                for z in np.arange(zb + 0.3, zt - 0.15, 0.45):
+                    tube(s.m, "F_hole~v", fp(x, z, -0.01), fp(x, z, 0.004), 0.012, 6, (0.35, 0.35, 0.34, 1))
 
     def _kenchi(s, fp, L, topf, botf, rg, green, face):
         """間知石 谷積: 마름모(45°) 돌 한 변 0.33, 앞면은 평평(가운데를 볼록하게 하면 낮은 해에 피라미드처럼 보임), 줄눈 깊이 12 cm."""

@@ -9,7 +9,7 @@ extends Node3D
 
 const DIR := U.DATA + "finish/"
 const TEX := "res://game10/finish/tex/"
-const NO_COLLIDE := ["F_pebble", "F_crack", "F_hole", "X_pvc"]
+const NO_COLLIDE := ["F_pebble", "F_crack", "F_hole", "X_pvc", "X_grass"]
 const DECAL_FADE := 22.0
 const WEED_RANGE := 25.0
 

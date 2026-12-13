@@ -100,7 +100,7 @@ func _build_fence() -> void:
 		var a: Vector2 = e[0]
 		var b: Vector2 = e[1]
 		var n: Vector2 = e[2]
-		var m := (a + b) * 0.5 + n * 0.2
+		var m := (a + b) * 0.5 - n * 0.45                # 조각 가장자리 안쪽 0.25~0.65 m(가장자리에서 잘린 땅 틈으로 빠지던 것 — 사용자 핀 "여기가 빠짐")
 		var bx := BoxShape3D.new()
 		bx.size = Vector3(a.distance_to(b) + 0.6, 400.0, 0.4)
 		var cs := CollisionShape3D.new()
