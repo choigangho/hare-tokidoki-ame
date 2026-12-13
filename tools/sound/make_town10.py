@@ -36,7 +36,8 @@ WET = ("787465_787465_6783419-hq.mp3", "highpass=f=300,lowpass=f=8000,treble=g=-
 
 # 바탕 고리: 이름 → (원본, 필터, 시작 초, 길이 초)
 BEDS = {
-    "birds":       ("Articulated_Sounds_-_Nature_in_the_City__AMB_SUBURB_Crow_in_City,_Sparrow_Chirps,_Montreal,_Canada,_LOOP.wav", "highpass=f=250", 0, 48.0),
+    # 까마귀 섞인 Articulated "Crow in City" 는 뺌(사용자 12-13 "까까까 빼 줘") → 참새만 있는 동네 길 녹음
+    "birds":       ("320287_320287_387219-hq.mp3", "highpass=f=250", 70, 60.0),
     "sparrows":    ("628949_628949_3311539-hq.mp3", "highpass=f=400", 0, 12.0),
     "air":         ("Articulated_Sounds_-_Quiet_Streets__QUIET_STREET_Wet_air,_wind,_sparse_birds,_ST.wav", "highpass=f=40", 20, 60.0),
     "wind":        ("Hzandbits_-_Urban_Winds_II__Wind,Ext,Alley,Whoosh,Fluctuating_slightly,Wire_flapping.wav", "highpass=f=50,lowpass=f=9000", 0, 45.0),
