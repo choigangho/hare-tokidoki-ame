@@ -91,6 +91,7 @@ class F11:
         s.cross = unary_union([P_(p) for p in s.LJ.get("crossings", [])])
         import passages as PSG
         s.passages = PSG.apply({h["id"]: h for h in s.R["houses"]})          # 집 사이 좁은 틈 → 통로(house_roofs 와 같은 깎기)
+        import c1edits; c1edits.apply({h["id"]: h for h in s.R["houses"]})   # C1 골목 동선 v2(house_roofs 와 같은 집 손보기)
         s.pass_poly = unary_union([p["poly"] for p in s.passages]) if s.passages else Polygon()
         s.walk = unary_union([s.lane, s.side, s.road, s.cross, s.pass_poly])
         try:                                                                 # 가게 앞면(house_roofs 가 씀): 앞 1.4 m 띠엔 화분·소품 안 둠(문·셔터 앞을 막았음)
@@ -180,6 +181,7 @@ class F11:
         s.joins_rail = unary_union([s.pass_poly, s.side]).buffer(0.7)
         walls_l = [LineString(r["line"]) for r in s.WV["runs"] if r["family"] != "밑동"]
         for e in s.LN["edges"]:
+            if e["id"] in getattr(s, "net_skip_edges", ()): continue
             A = np.asarray(e["pts"], float); ls = LineString(A[:, :2]); S = np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]
             for sg in e["segs"]:
                 if sg["kind"] != "계단" or not sg.get("edges_t"): continue
@@ -331,8 +333,9 @@ class F11:
         v10 make_finish.Zone._ishidatami 를 그대로 부르되 폭은 골목마다·자리마다(실측 골목 가장자리) 따라감."""
         ns = nst = 0
         sides = [dict(id="SP%d" % i, pts=[[*q[:2], 0.0] for q in sp["pts"]], segs=[dict(kind="비탈", t=[0.0, LineString([q[:2] for q in sp["pts"]]).length], w=1.0)])
-                 for i, sp in enumerate(s.LJ.get("side_paths", [])) if len(sp["pts"]) > 1]
+                 for i, sp in enumerate(s.LJ.get("side_paths", [])) if len(sp["pts"]) > 1 and sp.get("house") not in getattr(s, "net_skip_side", ())]
         for e in s.LN["edges"] + sides:
+            if e["id"] in getattr(s, "net_skip_edges", ()): continue          # 동선 v2(c1net)가 새로 지음
             A = np.asarray(e["pts"], float); ls = LineString(A[:, :2])
             if not s.A.contains(ls.interpolate(0.5, normalized=True)) or s.road.buffer(0.3).contains(ls.interpolate(0.5, normalized=True)): continue
             S = np.r_[0, np.cumsum(np.hypot(*np.diff(A[:, :2], axis=0).T))]
@@ -414,7 +417,7 @@ class F11:
         rg = rng("drops", s.name); nstep = nedge = 0
         for e in s.LN["edges"]:
             P = np.asarray(e["pts"], float)
-            if len(P) < 2: continue
+            if len(P) < 2 or e["id"] in getattr(s, "net_skip_edges", ()): continue
             for end, nx in ((P[0], P[1]), (P[-1], P[-2])):
                 if not s.A.contains(Point(*end[:2])) or not s.road.buffer(0.6).contains(Point(*end[:2])): continue
                 v = end[:2] - nx[:2]; v /= np.linalg.norm(v) or 1
@@ -456,6 +459,12 @@ class F11:
         n_lo = n_hi = 0
         pads = [h for h in s.R["houses"] if h.get("pad") and Polygon(h["pad"]).buffer(0).intersects(s.A)]
         PG = {h["id"]: Polygon(h["pad"]).buffer(0) for h in pads}
+        NC = getattr(s, "net_clear", None)
+        if NC is not None:                                          # 동선 v2 길 자리는 단에서 뺌(단 윗면 메움이 길 위에 판으로 뜨던 것)
+            for k_, g_ in list(PG.items()):
+                q_ = g_.difference(NC.buffer(0.02))
+                if q_.geom_type != "Polygon": q_ = max(getattr(q_, "geoms", [q_]), key=lambda q: q.area) if not q_.is_empty else q_
+                if not q_.is_empty: PG[k_] = q_
         TOP = {h["id"]: float(np.mean(h.get("zr") or [h["z"], h["z"]])) for h in pads}
         for k, h in enumerate(sorted(pads, key=lambda h: h["id"])):
             G = PG[h["id"]]; zt = TOP[h["id"]]
@@ -519,6 +528,7 @@ class F11:
                 t /= tl; nout = np.array([t[1], -t[0]]) if ccw else np.array([-t[1], t[0]])
                 if not s.A.buffer(-0.3).contains(Point(*p)): flush(run); run = []; continue
                 if s.HU.buffer(0.35).contains(Point(*p)): flush(run); run = []; continue       # 집 벽 밑 = 기초(집 몫)
+                if NC is not None and NC.buffer(0.7).contains(Point(*p)): flush(run); run = []; continue   # 동선 v2 길 옆은 c1net 옹벽이 맡음
                 zo = None; higher = False
                 for dd in (0.4, 0.8, 1.2):
                     q = Point(*(p + nout * dd))
@@ -584,6 +594,8 @@ class F11:
             run = []
             def flush(run, k=k):
                 nonlocal nw
+                NC = getattr(s, "net_clear", None)
+                if NC is not None: run = [i for i in run if not NC.buffer(0.7).contains(Point(*P[i]))]   # 동선 v2 길·길 옆 0.7 m 는 c1net 옹벽이 맡음
                 if len(run) < 2: return
                 Pr = P[run]; Zt = zt[run]; Zb = zl[run]; NV = nv_low[run]
                 hgt = Zt - Zb
@@ -623,7 +635,7 @@ class F11:
         import shutil
         lines = unary_union(getattr(s, "pad_lines", []))
         if lines.is_empty: return
-        zone = lines.buffer(1.3).intersection(s.A.buffer(-0.1))
+        zone = lines.buffer(1.3).union(getattr(s, "net_clear", Polygon())).intersection(s.A.buffer(-0.1))
         from shapely import prepared
         Z = prepared.prep(zone)
         tot = 0
@@ -1683,7 +1695,7 @@ def main():
         Ac = Polygon(c["poly"]).buffer(0)
         F = F11(D, c["id"], Ac)
         F.fence_more = True                                             # 울타리는 finish11_more 가(둑 발끝 + 1.6 m)
-        F.mesh_dir = sys.argv[-1]; F.walls(); F.passages_dress(); F.pad_walls(); F.cliff_walls(); F.cut_blockout(); F.side_clamp = []; F.lanes10(); F.clamp_side(); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds(); F.grass3d()
+        F.mesh_dir = sys.argv[-1]; import c1net; c1net.prepare(F); F.walls(); F.passages_dress(); F.pad_walls(); F.cliff_walls(); F.cut_blockout(); F.side_clamp = []; F.lanes10(); F.clamp_side(); c1net.build(F); F.lane_drops(); F.stairs(); F.road_edges(); F.crossing(); F.track(); F.poles(); F.place_props(); F.design(); F.place_weeds(); F.grass3d()
         import finish11_more; finish11_more.run(F)                      # C1 다듬기 3차: 도상·전차선·사진관 앞면·길 생활·간판
         kit.write_glb(os.path.join(fdir, "SM_Finish_%s.glb" % c["id"]), F.m)
         json.dump(F.table(), open(os.path.join(fdir, "finish_%s.json" % c["id"]), "w"), ensure_ascii=False)
