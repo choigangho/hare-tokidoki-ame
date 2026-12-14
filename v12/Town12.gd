@@ -148,7 +148,14 @@ func _ready() -> void:
 						var eye := door+front*d+Vector3.UP.cross(front)*side
 						var h := walker.height_at(Vector2(eye.x,eye.z))
 						var score := absf(d-(3.85 if stepped else 2.6))+absf(side-(-1.45 if stepped else .22))*.45+absf(h-door.y+float(item.get("drop",0)))*.75
-						if is_finite(h) and score<best:
+						# 가까운 맞은편 집을 사이에 두고 찍지 않도록 열린 시선을 우선한다.
+						if not is_finite(h) or score>=best:
+							continue
+						for fraction: float in [.32,.45,.58,.71,.84]:
+							var probe := door.lerp(eye,fraction)
+							if not is_finite(walker.height_at(Vector2(probe.x,probe.z))):
+								score += .75
+						if score<best:
 							camera_at = Vector3(eye.x,h+Walk.EYE,eye.z)
 							best = score
 				if is_finite(best):
