@@ -375,7 +375,7 @@ def bake(tmp):
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
-    for extra in ("shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    for extra in ("channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
