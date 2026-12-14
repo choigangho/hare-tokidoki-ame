@@ -122,6 +122,20 @@ func _ready() -> void:
 					shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
 				shot[1].y = lerpf(shot[0].y,shot[1].y,.62)-.55
 				views.append(shot)
+		if "--school" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [
+				[260,207,233,203,29],[249,208,231,212,29],[241,217,230,216,28],
+				[239,226,228,216,29],[236,228,221,219,29],[225,234,218,222,29],
+				[234,213,230,217,25.6],[231,219,229,217,25.6],[240,204,234,201,29],
+				[275,193,263,183,24],[264,203,255,180,24],[218,235.5,205,210,29],
+				[232,217,229.54,217.22,25.27],[231.5,215,229.54,217.22,24.66],
+				[241,163,245,164,20.17],[240.5,162,244,168,21.4],
+				[241,154,241,164,20.4],[241,159,242,164,20.8],[241,163,241,155,15.8],
+				[244,164,240,163,20.25]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])
 		if "--shrine" in OS.get_cmdline_user_args():
 			views.clear()
 			for aim: Array in [

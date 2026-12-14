@@ -1,5 +1,6 @@
 """윗마당. 두 번째 문의 한가운데를 원점으로 오른쪽 x, 안쪽 d, 해발 h."""
 import numpy as np
+from entries import solids
 from shapely.geometry import Polygon
 
 GATE = np.array([290.0306,222.741])
@@ -204,25 +205,6 @@ def build(groups):
             if rng.random()<.6:
                 box(u,z-.012,h-.16,.042,.004,.039,(.51,.103,.05),tilt)
     solids(groups,origin,axes,parts)
-
-
-def solids(groups,origin,axes,parts):
-    from entries import CORNERS, FACES, NORMALS
-    key = np.floor(origin[[0,2]]/48).astype(int)
-    # 독립 기둥과 얇은 부재 뒷면도 담아 마당에서 뒤돌아볼 때와 그림자에 쓴다.
-    centers,size,tints,turn = map(np.asarray,zip(*parts))
-    face = np.vstack([FACES,[1,0,2,3]])
-    normal = np.vstack([NORMALS,[0,0,-1]])
-    vertices = (centers[:,None]+(size[:,None]*CORNERS)@turn)@axes+origin
-    p = vertices[:,face].reshape(-1,3)
-    n = (normal@turn@axes).reshape(-1,3).repeat(4,axis=0)
-    local = (p-origin)@axes.T
-    uv = np.column_stack([local[:,0]+local[:,2],local[:,1]])
-    top = abs(n[:,1])>.9
-    uv[top] = local[top][:,[0,2]]
-    v = np.column_stack([p,n,uv,tints.repeat(24,axis=0)])
-    idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
-    groups[(*key,'Shrine')].append((v.astype('f'),idx.ravel()))
 
 
 def roofs(source):
