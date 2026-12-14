@@ -85,6 +85,10 @@ func finish(kind: String) -> Material:
 		ground.set_shader_parameter("soil",kind=="Soil")
 		ground.set_shader_parameter("contact_tex",contact_texture)
 		ground.set_shader_parameter("surface_tex",surface_texture(TEXTURES[kind]))
+		if kind=="Soil":
+			var paths := gray_map("trail.bin","TR12",800)
+			if paths:
+				ground.set_shader_parameter("trail",paths)
 		materials[kind] = ground
 		return ground
 	if kind in ["Masonry","Blockwork"]:

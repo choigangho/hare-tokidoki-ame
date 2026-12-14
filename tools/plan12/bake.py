@@ -23,8 +23,9 @@ ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
+from trails import trails
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
-from stone import closures, uncovered, low_foundations
+from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
 from hill import hill
 from contact import contact
@@ -182,6 +183,7 @@ def surfaces(path,parts=None):
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
         yield from lining()
+        yield from stair_corner()
     if path.name=="SM_Story.glb":
         yield from studio(path, read(path))
         return
@@ -373,9 +375,10 @@ def bake(tmp):
     world = json.loads((tmp/"world_v11.json").read_text())
     borders(world,PLAN/"data",heights,tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    trails(tmp/"routes.json",heights,tmp/"trees.json",tmp/"trail.bin",read(tmp/"SM_Paths.glb"))
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
-    for extra in ("channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')

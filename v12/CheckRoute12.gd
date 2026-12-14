@@ -221,8 +221,12 @@ func check_hill() -> void:
 		push_error("[town12] 전망 계단 난간 누락")
 		failed = true
 		return
+	# 선로 옆 69단의 중간 지도 경계에서 난간이 두 줄로 갈라지지 않아야 한다.
+	var continuous := false
 	var count := 0
 	for rail in hill.rails:
+		if rail.size()==68 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3:
+			continuous = true
 		for i in range(1,rail.size()):
 			var a := rail[i-1]
 			var b := rail[i]
@@ -233,6 +237,10 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if not continuous:
+		push_error("[town12] 선로 옆 69단 난간 끊김")
+		failed = true
+		return
 	print("[town12] 전망 계단·현관 난간 ",count,"구간 중점 충돌 통과")
 
 func check_entries() -> void:

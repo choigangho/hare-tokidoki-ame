@@ -1,0 +1,81 @@
+"""선로 위 두 숲길. 보행면과 같은 지면에 밟힌 흙을 남기고 가장자리에 풀을 더한다."""
+import json
+import struct
+import zlib
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
+from ground import X0, Y0, SCALE, VOID, draw
+
+# 선로 쪽 포장 끝~넓은 계단, 윗골목~산비탈 돌계단
+ENDS = [((246.5,111.5),(296.125,150)),((275.25,193.5),(219.25,234.5))]
+ORIGIN = np.array([210.,100.])
+WIDTH, HEIGHT = 800,1120
+
+
+def trails(routes, heights, trees, dest, paths):
+    path = np.asarray(json.loads(routes.read_text())['HARBOR_VIEW'])
+    rng = np.random.default_rng(1283)
+    lines = []
+    for ends in ENDS:
+        gap,(i,j) = cKDTree(path).query(ends)
+        if gap.max()>1 or j<=i:
+            raise ValueError('전망길 연결 위치 확인 필요')
+        way = path[i:j+1]
+        distance = np.r_[0,np.linalg.norm(np.diff(way,axis=0),axis=1).cumsum()]
+        marks = np.arange(0,distance[-1],.0625)
+        sample = np.column_stack([np.interp(marks,distance,dim) for dim in way.T])
+        # 격자 꺾임만 풀고 중심선이 원래 보행면을 벗어나지 않도록 한다.
+        curve = gaussian_filter1d(sample,11.,axis=0,mode='nearest')
+        x,y = np.rint((curve-[X0,Y0])*SCALE).astype(int).T
+        off = heights[y,x]==VOID
+        curve[off] = sample[off]
+        lines.append(curve)
+        print(f'[town12] 숲길 {distance[-1]:.1f} m, 굽이 보정 {off.sum()}개')
+    points = np.vstack(lines)
+    nearest = cKDTree(points)
+    field = np.zeros((HEIGHT,WIDTH),'f')
+    phase = np.arange(len(points))*.0625
+    width = .73+.062*np.sin(phase*1.1)+.093*np.sin(phase*.37)
+    for first in range(0,HEIGHT,64):
+        rows = field[first:first+64]
+        y,x = np.indices(rows.shape)
+        xy = np.column_stack([x.ravel(),y.ravel()+first])/SCALE+ORIGIN
+        d,idx = nearest.query(xy,distance_upper_bound=1.5)
+        valid = np.isfinite(d)
+        rows.ravel()[valid] = np.clip((width[idx[valid]]+.27-d[valid])/.68,0,1)
+    raw = np.rint(field*255).astype('u1').tobytes()
+    dest.write_bytes(struct.pack('<4sII',b'TR12',WIDTH,HEIGHT)+zlib.compress(raw))
+    old = json.loads(trees.read_text())
+    plants = [p for p in old if p[0]!='shrub' or nearest.query([p[1],-p[3]])[0]>1.65]
+    count = len(plants)
+    # 보행면에는 차도와 계단도 포함된다. 가장자리의 잎과 꽃은 흙 위에서만 자란다.
+    from scipy.ndimage import maximum_filter
+    paved = np.full(heights.shape,VOID,np.float32)
+    for kind,_,v,_,_,t in paths:
+        if kind.startswith("R_") or kind=="T_terrace":
+            draw(paved,v,t)
+    hard = maximum_filter(paved>VOID,size=7)
+    for curve in lines:
+        for k in range(40,len(curve)-40,4):
+            if rng.random()<.46:
+                continue
+            axis = curve[k+2]-curve[k-2]
+            side = np.array([-axis[1],axis[0]])/max(.001,np.linalg.norm(axis))
+            center = curve[k]+side*rng.choice([-1.,1.])*rng.uniform(.79,1.58)
+            for j in range(rng.integers(2,6)):
+                p = center+rng.normal(0,.19,2)
+                x,y = np.rint((p-[X0,Y0])*SCALE).astype(int)
+                z = heights[y,x]
+                if hard[y,x] or z==VOID or np.ptp(heights[y-1:y+2,x-1:x+2].astype(int))>13:
+                    continue
+                gap = nearest.query(p)[0]
+                if gap<.74:
+                    continue
+                large = j==0 and gap>1.19 and rng.random()<.17
+                kind = 'ajisai' if large else 'sedge'
+                size = rng.uniform(.81,1.22) if large else rng.uniform(.39,.96)
+                plants.append([kind,*np.round([p[0],z*.01-.029,-p[1],size,rng.uniform(-3.14,3.14)],3)])
+    print('[town12] 숲길 가장자리',len(plants)-count,'포기, 통로 관목 제외',len(old)-count)
+    trees.write_text(json.dumps(plants,separators=(',',':')))
