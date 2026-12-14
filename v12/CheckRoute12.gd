@@ -279,8 +279,18 @@ func check_hill() -> void:
 		return
 	# 선로 옆 69단의 중간 지도 경계에서 난간이 두 줄로 갈라지지 않아야 한다.
 	var continuous := false
+	var banks := 0
 	var count := 0
 	for rail in hill.rails:
+		# 흙길 입구 양쪽의 짧은 난간은 서로 잇지 않는다.
+		for start: Vector3 in [Vector3(243.72,12.82,-139.4),Vector3(248.54,9.76,-118.05)]:
+			if rail[0].distance_to(start)<.12:
+				banks += 1
+				for foot: Vector3 in rail:
+					var y := town.walker.height_at(Vector2(foot.x-.25,foot.z))
+					if not is_finite(y) or absf(y-foot.y)>.12:
+						push_error("[town12] 내리막 난간과 차도 높이 확인 "+str(foot))
+						failed = true
 		if rail.size()==68 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3:
 			continuous = true
 		for i in range(1,rail.size()):
@@ -293,6 +303,9 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if banks!=2:
+		push_error("[town12] 내리막 양쪽 난간 누락")
+		failed = true
 	if not continuous:
 		push_error("[town12] 선로 옆 69단 난간 끊김")
 		failed = true

@@ -174,7 +174,12 @@ def verges(source,world,dest):
     p,t = next((lower(k,p),t) for k,_,p,_,_,t in source if k=='T_ground')
     q = p[t]
     x,_,z = q.mean(1).T
-    q = q[(x>234)&(x<246)&(z< -135)&(z> -164)]
+    # 육교 직전의 돌담 윗비탈과 배수로 맞은편까지 잇되 흙길 입구는 넓게 열어 둔다.
+    banks = (((x>242)&(x<249)&(z< -129)&(z>= -135)) |
+             ((x>246)&(x<253)&(z< -115)&(z> -123.7)) |
+             ((x>229)&(x<244)&(z< -114)&(z> -126)))
+    upper = (x>234)&(x<246)&(z< -135)&(z> -164)
+    q = q[banks|upper]
     a,b,c = q.transpose(1,0,2)
     n = np.cross(b-a,c-a)
     w = n[:,1].astype(float)
@@ -190,7 +195,9 @@ def verges(source,world,dest):
         if cell in cells or rng.random()>.53+.3*np.sin(1.5*z+.53*x):
             continue
         cells.add(cell)
-        flower = rng.random()<.069
+        if z>=-135 and x>242 and np.hypot(x-245.3,z+133.5)>2.2 and rng.random()<.61:
+            continue
+        flower = rng.random()<(.069 if z<-135 else .035)
         size = rng.uniform(.84,1.31) if flower else rng.uniform(.46,1.07)
         plants.append(['ajisai' if flower else 'sedge',*np.round([x,h-.054,z,size,rng.uniform(-3,3)],3)])
     print('[town12] 체육관 옆 비탈',len(plants)-start,'포기')
