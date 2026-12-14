@@ -30,3 +30,35 @@ def closures(pos, normals, triangles):
     v = np.stack([vertices[a],foot[a],foot[b],vertices[b]],axis=1).reshape(-1,3)
     tri = (np.arange(len(a))[:,None]*4 + [0,1,2,0,2,3]).reshape(-1,3)
     yield 'W_ishizumi', [.48,.46,.42], v, outward.repeat(4,axis=0), np.zeros((len(v),2),'f'), tri
+
+
+def uncovered(read, path, pos, tris):
+    """집터 옆면이 이미 막은 수직 흙띠를 제거한다. 위아래와 양 끝 모두 덮인 경우만 뺀다."""
+    from scipy.spatial import cKDTree
+    if not len(tris):
+        return tris
+    _,_,v,n,_,t = next(p for p in read(path.with_name('SM_Paths.glb')) if p[0]=='T_terrace')
+    walls = v[t[(np.abs(n[t,1])<.001).all(1)]]
+    if not len(walls):
+        return tris
+    # 각 벽의 가로 변은 2 m 이하다. 가운데에서 가까운 벽을 찾고 두 끝점까지 투영한다.
+    flat = walls[:,:,[0,2]]
+    a,b = flat.min(1),flat.max(1)
+    centers = (a+b)*.5
+    pts = pos[tris]
+    xy = pts[:,:,[0,2]]
+    small = cKDTree(xy.mean(1)).sparse_distance_matrix(cKDTree(centers),1.1,output_type='coo_matrix')
+    i,j = small.row,small.col
+    # 같은 벽의 두 삼각형은 양쪽 높이가 다를 수 있어 실제 점 범위를 각각 확인한다.
+    valid = (walls[j,:,1].max(1)>=pts[i,:,1].max(1)-.002)&(walls[j,:,1].min(1)<=pts[i,:,1].min(1)+.002)
+    i,j = i[valid],j[valid]
+    origin = flat[j,0]
+    u,v = flat[j,1]-origin,flat[j,2]-origin
+    vec = np.where((np.sum(u*u,axis=1)>np.sum(v*v,axis=1))[:,None],u,v)
+    rel = xy[i]-origin[:,None]
+    f = np.einsum('ijk,ik->ij',rel,vec)/np.maximum(1.e-10,np.sum(vec*vec,axis=1))[:,None]
+    dist = np.linalg.norm(rel-np.clip(f,0,1)[:,:,None]*vec[:,None],axis=2)
+    keep = np.ones(len(tris),bool)
+    keep[i[dist.max(1)<.0015]] = False
+    print('[town12] 집터와 겹친 수직 마감',int((~keep).sum()),'면 정리')
+    return tris[keep]

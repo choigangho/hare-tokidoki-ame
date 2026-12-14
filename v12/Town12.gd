@@ -125,6 +125,15 @@ func _ready() -> void:
 				[Vector3(171.6,5.29,-60.3),Vector3(169,5.15,-63.73)],
 				[Vector3(169.84,5.31,-62.72),Vector3(169.13,4.96,-63.82)],
 				[Vector3(167.1,5.31,-60.53),Vector3(166.36,5.19,-62.0)]]
+		if "--stoops" in OS.get_cmdline_user_args():
+			views.clear()
+			var data_stoops: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))
+			for item: Dictionary in data_stoops.stoops:
+				var door := Vector3(item.at[0],item.at[1],item.at[2])
+				var front := Vector3(item.front[0],0,item.front[2])
+				var origin := door+front*(float(item.depth)+1.08)+Vector3.UP.cross(front)*.39
+				origin.y = walker.height_at(Vector2(origin.x,origin.z))+Walk.EYE
+				views.append([origin,door+Vector3.UP*.27])
 		if "--entries" in OS.get_cmdline_user_args():
 			views.clear()
 			for row: Array in [[84.07,-137.95,81.28,51.75,-139.63],[68.39,-99.42,71.64,37.47,-99.46],

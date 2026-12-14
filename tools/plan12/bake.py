@@ -1,6 +1,7 @@
 """오노미치 지도 전체 → v12의 거리별 묶음. 맥에서 ~/hare-cache/py11/bin/python tools/plan12/bake.py"""
 from pathlib import Path
 from collections import defaultdict
+from itertools import chain
 import argparse
 import json
 import os
@@ -20,7 +21,7 @@ sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
 from thresholds import lower, landings, trim, lining, canopy
-from stone import closures
+from stone import closures, uncovered
 from borders import borders
 from hill import hill
 from contact import contact
@@ -87,6 +88,8 @@ def family(name):
         return 'Detail'
     if name in ('T_ground','R_informal'):
         return 'Soil'
+    if name == 'Stoop':
+        return 'Stoop'
     if name == 'S_gravel':
         return 'Ballast'
     if name in ('R_asphalt','R_station_tile','R_roji','R_conc_stair','T_terrace'):
@@ -187,8 +190,11 @@ def surfaces(path):
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
-            yield 'W_kiso', [.57,.55,.51], pos, normals, uv, tris[vertical & ~upright]
-            yield 'W_ishizumi', rgb, pos, normals, uv, tris[upright]
+            for key,use in [('W_kiso',vertical & ~upright),('W_ishizumi',upright)]:
+                sides = tris[use]
+                if name=='T_ground':
+                    sides = uncovered(read,path,pos,sides)
+                yield key, [.57,.55,.51], pos, normals, uv, sides
             yield name, rgb, pos, normals, uv, tris[~vertical]
             continue
         if path.name=='SM_Houses.glb':
@@ -200,13 +206,13 @@ def surfaces(path):
         yield part
 
 
-def pack(paths, dest):
+def pack(paths, dest, extra=()):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
         if path.name=="SM_Houses.glb":
             canopy(groups)
-        for name, rgb, pos, normal, uv, triangles in surfaces(path):
+        for name, rgb, pos, normal, uv, triangles in chain(surfaces(path),extra if path.name=="SM_Paths.glb" else ()):
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
@@ -314,18 +320,19 @@ def build_glb(dest, groups):
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
+    plant(read(tmp/"SM_Terrain.glb"), PLAN/"data", tmp/"trees.json")
+    steps = []
+    heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin",steps)
     for name, sources in files.items():
         base = tmp/'home' if name == 'Homes' else tmp
-        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb')
+        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb',steps)
     coast(build_glb,tmp/"Coast.glb")
-    plant(read(tmp/"SM_Terrain.glb"), PLAN/"data", tmp/"trees.json")
-    heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin")
     world = json.loads((tmp/"world_v11.json").read_text())
     borders(world,PLAN/"data",heights,tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
-    contact(world,tmp/"trees.json",tmp/"contact.bin")
-    for extra in ("trees.json","walk.bin","routes.json","hill.json","contact.bin"):
+    contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
+    for extra in ("trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')

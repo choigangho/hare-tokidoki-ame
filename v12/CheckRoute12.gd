@@ -67,6 +67,7 @@ func run() -> void:
 		check_avenue()
 		check_studio()
 		check_entries()
+		check_stoops(routes.get("stoops",[]))
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW"]:
 			town.walker.reset()
@@ -254,3 +255,34 @@ func check_entries() -> void:
 		if failed:
 			return
 		print("[town12] 현관 ",row[0]," 왕복 통과")
+
+func check_stoops(records: Array) -> void:
+	var walker := town.walker
+	if records.is_empty():
+		push_error("[town12] 현관 디딤돌 검사 자료 누락")
+		failed = true
+		return
+	for item: Dictionary in records:
+		var door := Vector3(item.at[0],item.at[1],item.at[2])
+		var front := Vector3(item.front[0],0,item.front[2])
+		var start := door+front*(float(item.depth)+.95)
+		var base := walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(base):
+			push_error("[town12] 디딤돌 접근 지점 누락 "+str(item.id))
+			failed = true
+			continue
+		walker.reset()
+		walker.foot_y = base
+		walker.eye = Vector3(start.x,base+walker.EYE,start.z)
+		var path := PackedVector3Array([start])
+		for j in range(int(item.steps)-1,-1,-1):
+			var pt := door+front*(.47 if j==0 else .76)
+			path.append(pt)
+			follow(PackedVector3Array([pt]))
+			if absf(walker.foot_y-(door.y-float(item.rise)*(j+1)))>.018:
+				push_error("[town12] 디딤돌 높이 불일치 "+str(item.id))
+				failed = true
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 디딤돌 ",records.size(),"곳 왕복 통과")
