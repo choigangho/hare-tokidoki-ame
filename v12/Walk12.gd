@@ -23,6 +23,7 @@ var foot_y := 0.0
 var pots := PackedVector3Array()
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
+var corner_edges := PackedVector2Array()
 var lamp_posts := PackedVector3Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
@@ -184,6 +185,11 @@ func near_obstacle(at: Vector2) -> bool:
 		for i in range(0,shop_edges.size(),2):
 			var hit := Geometry2D.get_closest_point_to_segment(at,shop_edges[i],shop_edges[i+1])
 			if at.distance_squared_to(hit)<.29*.29:
+				return true
+	if absf(foot_y-4.)<.65 and at.x>180. and at.x<190. and at.y< -70. and at.y> -75.:
+		for i in range(0,corner_edges.size(),2):
+			var closest := Geometry2D.get_closest_point_to_segment(at,corner_edges[i],corner_edges[i+1])
+			if at.distance_squared_to(closest)<.365*.365:
 				return true
 	if studio_front.size()==2:
 		var closest := Geometry2D.get_closest_point_to_segment(at,studio_front[0],studio_front[1])
