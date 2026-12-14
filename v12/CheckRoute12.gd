@@ -435,7 +435,7 @@ func check_door_paths(shops: Dictionary) -> void:
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
 	for key: String in ["B2487.left","B2109","B2297.2","B2297.3","B1996","B2487",
-			"B1976","B2120","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
+			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town12] 현관 계단 자료 누락 "+key)
 			failed = true
@@ -484,7 +484,7 @@ func check_door_paths(shops: Dictionary) -> void:
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town12] 비탈집 8곳·상점 계단 6곳과 앞 골목 11곳 왕복 통과")
+		print("[town12] 비탈집 9곳·상점 계단 6곳과 앞 골목 12곳 왕복 통과")
 
 func check_ferry() -> void:
 	var ferry := town.get_node_or_null("Districts/Ferry") as Ferry

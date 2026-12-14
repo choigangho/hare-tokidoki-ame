@@ -7,6 +7,10 @@ PORCHES = {
               [(-.87,1.28,.65,.012),(-.68,.82,1.02,-.193)],1,[(1.01,.33,.89)],1.65),
     'B2120': ([344.25027,19.4,-206.13904],[.347862,0,.937546],
               [(-1.16,.83,.66,.012),(-.85,.73,1.01,-.14)],0,[(-.97,.28,.72)],1.65),
+    # 오르막길에서 세 단을 내려간다. 아래쪽으로 넓힌 참은 옛 다리 자리까지 덮는다.
+    'B2122': ([340.41214,19.08,-202.5498],[-.41276288,0,-.91083848],
+              [(-1.08,1.08,.84,.012),(-.72,.72,1.18,.17),(-.67,.69,1.52,.33),
+               (-.62,.66,1.89,.49)],1,[(-.86,.34,.76)],2.37),
     'B2338': ([143.67786,39.75,-165.14166],[.97423,0,.225557],
               [(-.94,.86,.70,-.183)],-1,[],1.23),
     'B2351': ([142.63428,27.45,-109.08144],[.78055,0,-.625093],
@@ -37,18 +41,28 @@ def details():
         def point(x,d,h):
             return (origin+side*x+np.array(front)*d+[0,h,0]).tolist()
         left,right,end,h = levels[0]
-        rails = []
+        rails, lips = [], []
         if guard:
             x = left+.07 if guard<0 else right-.07
             pts = [point(x,d,h) for d in [.1,end-.07]]
             if key=="B2338":
                 pts[0] = point(x,.17,.012)
             rails.append([[a,-b,y] for a,y,b in pts])
+        if key=="B2122":
+            # 2.16 m 폭의 참에서 계단 양쪽으로 꺾는다. 지주는 각 단의 안쪽에 세운다.
+            def mark(x,d,h):
+                a,y,b = point(x,d,h)
+                return [a,-b,y]
+            rails = [[mark(x,.1,h),mark(x,end-.07,h),mark(u,end-.07,h),mark(u,1.75,.49)]
+                     for x,u in [(left+.07,-.55),(right-.07,.59)]]
+            for before,(lo,hi,_,rise) in zip(levels,levels[1:]):
+                d = before[2]-.03
+                lips.append(mark(lo+.04,d,rise)+mark(hi-.04,d,rise)+[front[0],-front[2]])
         route = [point(0,reach,0)]
         for j in reversed(range(len(levels))):
             d = (levels[j][2]+levels[j-1][2])*.5 if j else end-.16
             route.append(point(0,d,levels[j][3]))
-        yield dict(lane=key,entry=True,lips=[],rails=rails,
+        yield dict(lane=key,entry=True,lips=lips,rails=rails,
                    porch=dict(at=origin,front=front,route=route,
                               pots=[[*point(x,d,h),scale] for x,d,scale in pots]))
 
