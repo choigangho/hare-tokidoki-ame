@@ -30,6 +30,13 @@ def lower(name,pos):
     if name not in ('T_ground','T_terrace','R_roji','R_conc_stair','R_asphalt',
                     'W_kiso','W_kenchi','W_ishizumi','W_rc','R_conc_plain'):
         return pos
+    if name=='T_ground':
+        # 윗길 목욕탕의 새 옹벽에 끼어 있던 풀비탈을 도로 밑으로 내린다.
+        east,north = pos[:,0],-pos[:,2]
+        slope = (east>200.65)&(east<202.42)&(north>110.65)&(north<114.93)
+        if slope.any():
+            pos = pos.copy()
+            pos[slope,1] = np.minimum(pos[slope,1],14.04+.38*(north[slope]-111.))
     x,t = local(pos[:,0],-pos[:,2])
     margin = 1.13 if name=='R_roji' else .96
     hit = (abs(x)<margin)&(t>START)&(t<END)
@@ -124,8 +131,16 @@ def build(groups):
     box(1.994,1.82,7.676,.85,.853,.065,stone)
     box(-2.19,3.35,6.86,1.23,3.33,3.60,base)
     box(-2.19,3.35,8.674,1.256,3.35,.047,stone)
-    box(1.912,11.397,9.085,2.28,2.33,2.862,base)
-    box(1.912,11.397,10.53,2.31,2.35,.048,stone)
+    # 회전하는 옛 기초의 뾰족한 끝을 계단과 평행한 줄눈 벽 안에 넣는다.
+    box(1.912,11.093,9.056,2.28,2.956,2.888,base)
+    box(1.912,11.093,10.536,2.31,2.98,.072,stone)
+    for row in range(5):
+        for col in range(4):
+            box(.771,9.99+.736*col,8.844+.363*row,.041,.728,.355,
+                (.257,.244,.216) if (col+row)%3 else (.235,.229,.209))
+        for col in range(3):
+            box(1.153+.757*col,9.612,8.844+.363*row,.748,.053,.355,stone)
+    box(1.91,9.606,10.522,2.348,.16,.11,cap)
     box(1.55,11.53,7.31,1.70,2.12,2.41,base)
     box(-1.43,5.41,5.42,1.75,6.28,1.9,base)
     box(1.98,5.83,5.23,2.6,8.92,1.86,base)
@@ -161,4 +176,12 @@ def garden(dest):
             size = rng.uniform(.65,.9) if bloom else rng.uniform(.54,1.03)
             plants.append(['ajisai' if bloom else 'sedge',*np.round(
                 [at[0],h-.013,-at[1],size,rng.uniform(-3,3)],3)])
+    # 목욕탕 맞은편 돌담 위 감나무와 화단. 도로보다 약 1 m 높은 평지다.
+    plants.append(['kaki',194.76,19.23,-122.32,.89,.32])
+    for i in range(68):
+        x = rng.uniform(192.8,200.1)
+        y = 121.18+.16*(x-193)+rng.uniform(0,.76)
+        h = 19.36-.029*(x-193)
+        plants.append(['ajisai' if i%13==0 else 'sedge',*np.round(
+            [x,h,-y,rng.uniform(.66,1.09),rng.uniform(-3,3)],3)])
     dest.write_text(json.dumps(plants,separators=(',',':')))
