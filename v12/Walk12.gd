@@ -16,6 +16,8 @@ const Railway := preload("res://Railway12.gd")
 const Bridge := preload("res://Bridge12.gd")
 const Overlook := preload("res://Overlook12.gd")
 const Hill := preload("res://Hill12.gd")
+const Bath := preload("res://Bath12.gd")
+var bath: Bath
 var hill: Hill
 var railway: Railway
 var bridge: Bridge
@@ -128,7 +130,8 @@ func height_at(flat: Vector2) -> float:
 	if cell.x<0 or cell.y<0 or cell.x>=grid_size.x or cell.y>=grid_size.y:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
-	return -INF if value == -32768 else value*0.01
+	var ground := -INF if value == -32768 else value*0.01
+	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
 
 func move(direction: Vector3,dt: float) -> void:
 	if railway:

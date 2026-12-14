@@ -43,6 +43,23 @@ void fragment() {
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
 	}
+	// 목욕탕 동쪽 급경사의 미끄럼 방지 원형 홈. 멀리서는 윤곽을 흐린다.
+	if (!soil && upward>.78 && ground_pos.x>199. && ground_pos.x<207.) {
+		vec2 delta = ground_pos-vec2(204.53,-108.16);
+		vec2 local = vec2(dot(delta,vec2(.938,-.347)),dot(delta,vec2(-.347,-.938)));
+		float width = max(.0008,fwidth(local.x)+fwidth(local.y));
+		if (local.y>0. && local.y<11.15 && abs(local.x)<1.27) {
+			vec2 cell = local*vec2(1.,1.07)/.236;
+			cell.x += .5*mod(floor(cell.y),2.);
+			vec2 q = (fract(cell)-.5)*.236;
+			float ring = 1.-smoothstep(.003,.008+width,abs(length(q)-.076));
+			float visible = 1.-smoothstep(.024,.097,width);
+			float joint = abs(fract(local.y/2.23+.5)-.5)*2.23;
+			base = mix(base,vec3(.19,.184,.168),.45);
+			base *= 1.-(.31+q.y*1.95)*ring*visible;
+			base *= .63+.37*smoothstep(0.,.014+width,joint);
+		}
+	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
 	ROUGHNESS = 0.87;
 }
