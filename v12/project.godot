@@ -7,3 +7,4 @@ window/size/viewport_width=1152
 window/size/viewport_height=648
 [rendering]
 renderer/rendering_method="mobile"
+anti_aliasing/quality/screen_space_aa=1
