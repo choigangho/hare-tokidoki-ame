@@ -1,0 +1,135 @@
+"""비탈 현관의 디딤돌. 보행면과 화면이 같은 삼각형을 사용한다."""
+import numpy as np
+
+UP = np.array([0.,1.,0.])
+# 지도상 문 위치와 실제 벽 모서리 사이에 차이가 있어 H_door의 문턱 중앙과 바깥 방향을 쓴다.
+ENTRIES = {
+    'B2280': ([71.64022,36.5,-99.459755],[-.99994093,0,.01086937]),
+    'B2379.2': ([224.18475,22.48,-156.32379],[-.9395571,0,.34239233]),
+}
+
+
+def axes(front):
+    return np.stack([np.cross(UP,front),UP,front])
+
+
+def lower(kind, pos):
+    # 아랫집 미닫이 앞을 가로막은 샛길과 그 옆 지면을 함께 내린다.
+    if kind not in ('R_informal','T_ground','W_ishizumi'):
+        return pos
+    origin,front = ENTRIES['B2280']
+    ids = np.flatnonzero((abs(pos[:,0]-origin[0])<3)&(abs(pos[:,2]-origin[2])<1.7))
+    if not len(ids):
+        return pos
+    x,h,d = ((pos[ids]-origin)@axes(front).T).T
+    amount = np.clip((2.37-d)/.77,0,1)*np.clip((1.25-abs(x))/.57,0,1)
+    rise = np.clip((d-.83)*.23,0,.35)
+    delta = np.maximum(0,h-rise+.055)*amount
+    use = (d>-.08)&(h<.82)&(delta>0)
+    out = pos.copy()
+    out[ids[use],1] -= delta[use]
+    return out
+
+
+def slab(origin,front,left,right,start,end,level,depth=.63):
+    # 1 cm 모따기. 높이가 다른 이웃 단 옆에서 속이 보이지 않도록 아래를 충분히 내린다.
+    ring = np.array([[left,start],[left,end],[right,end],[right,start]])
+    points = []
+    for y,margin in [(level-depth,0),(level-.012,0),(level,.012)]:
+        x,z = (ring + np.sign(ring.mean(0)-ring)*margin).T
+        points.extend(np.column_stack([x,np.full(4,y),z]))
+    faces = [[8,9,10],[8,10,11]]
+    for i in range(8):
+        j = (i+1)%4+4*(i//4)
+        faces.extend([[i,j,j+4],[i,j+4,i+4]])
+    tri = (np.asarray(points)@axes(front)+origin)[faces]
+    n = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    v = tri.reshape(-1,3).astype('f')
+    uv = np.asarray(points)[faces][:,:,[0,2]].copy()
+    for i in range(2,len(faces)):
+        local = np.asarray(points)[faces[i]]
+        uv[i] = local[:,[0 if np.ptp(local[:,0])>np.ptp(local[:,2]) else 2,1]]
+    return ('R_conc_stair',[.65,.62,.56],v,n.repeat(3,axis=0).astype('f'),
+            (uv.reshape(-1,2)*.65).astype('f'),np.arange(len(v)).reshape(-1,3))
+
+
+def landings():
+    a,n = ENTRIES['B2280']
+    yield slab(a,n,-.835,.835,-.035,.89,.009)
+    yield slab(a,n,-.61,.61,.862,1.44,.18)
+    yield slab(a,n,-.61,.61,1.412,2.05,.35)
+    a,n = ENTRIES['B2379.2']
+    yield slab(a,n,-.69,.64,-.05,1.47,.016)
+
+
+def trim(source,kind,pos,normals,tri):
+    if source=='SM_Paths.glb' and kind=='R_conc_plain':
+        # B2379.2의 이전 다리는 실제 문이 없는 창 아래에서 끝났다.
+        origin,n = ENTRIES['B2379.2']
+        q = (pos[tri]-origin)@axes(n).T
+        old = ((q>[-1.89,-.21,-.28]) & (q<[-.53,.01,1.32])).all((1,2))
+        return tri[~old]
+    if source=='SM_Walls.glb' and kind=='W_ishizumi':
+        # 이 집 뒤편은 이미 흙으로 채워져 있다. 비탈 위로 튀어나온 1 m 덮개만 걷어낸다.
+        origin,n = ENTRIES['B2280']
+        q = (pos[tri]-origin)@axes(n).T
+        x,h,d = q.mean(1).T
+        cap = (normals[tri[:,0],1]>.3)&(x> -4.05)&(x<0)&(d>.95)&(d<2.01)&(abs(h)<1.48)
+        return tri[~cap]
+    return tri
+
+
+def rails():
+    # 계단 단면과 같은 좌표계. 미닫이 앞에는 문 전체를 열 수 있게 기둥을 물린다.
+    for key,(origin,front) in ENTRIES.items():
+        basis = axes(front)
+        def pt(x,y,z):
+            a,h,b = origin+np.array([x,y,z])@basis
+            return [round(a,4),round(-b,4),round(h,4)]
+        if key=='B2280':
+            lips = [pt(-.55,h,d)+pt(.55,h,d)+[front[0],-front[2]]
+                    for d,h in [(.874,.18),(1.424,.35)]]
+            line = [pt(-.54,.009,.685),pt(-.54,.35,1.85)]
+        else:
+            lips = []
+            line = [pt(.57,.016,.16),pt(.57,.016,1.35)]
+        yield dict(lane=key,lips=lips,rails=[line],entry=True)
+
+
+def lining():
+    # B2379.2는 아래층과 위층의 윤곽이 다르다. 현관 뒤와 돌아 들어간 벽의 빈 부분을
+    # 바깥 마감보다 2 cm 안쪽에서 닫아, 골목에서 아래층과 수면이 비치지 않게 한다.
+    origin,n = ENTRIES['B2379.2']
+    corners = [(-.97,-1.72),(-1.036,-.05),(2.57,-.05),(2.57,-1.25)]
+    for low,high,key,rgb in [(-5.5,-.21,'H_found',[.51,.49,.45]),
+                             (-.21,2.29,'H_wall_siding_a',[.73,.73,.69])]:
+        for (x,d),(u,e) in zip(corners,corners[1:]):
+            q = np.array([[x,low,d],[u,low,e],[u,high,e],[x,high,d]])@axes(n)+origin
+            normal = np.cross(q[1]-q[0],UP)
+            normal /= np.linalg.norm(normal)
+            uv = np.array([[0,low],[np.hypot(u-x,e-d),low],[np.hypot(u-x,e-d),high],[0,high]])
+            yield key,rgb,q.astype('f'),np.tile(normal,(4,1)).astype('f'),uv.astype('f'),np.array([[0,1,2],[0,2,3]])
+
+
+def canopy(groups):
+    # 위층 현관이 돌출된 만큼 지붕도 기존 벽 안까지 덮는다.
+    from entries import emit
+    origin,n = ENTRIES['B2379.2']
+    basis = axes(n)
+    angle = .081
+    cs,sn = np.cos(angle),np.sin(angle)
+    pitched = np.array([[1,0,0],[0,cs,sn],[0,-sn,cs]])@basis
+    def panel(p,size,hex_color):
+        return p,size,(np.array(list(bytes.fromhex(hex_color)))/255.)**2.2
+    emit(groups,np.array(origin)+UP*2.36,pitched,[
+        panel([.77,0,-.54],[3.91,.073,2.68],'4f6463'),
+        panel([.77,-.054,.796],[3.95,.116,.064],'424e4e'),
+        panel([-1.177,-.027,-.54],[.045,.091,2.68],'435453'),
+        panel([2.717,-.027,-.54],[.045,.091,2.68],'435453'),
+        *[panel([x,-.074,.364],[.044,.089,.805],'3c4d4a') for x in [-.91,.62,2.31]]])
+    emit(groups,np.array(origin),basis,[
+        panel([.77,2.292,-.076],[3.62,.142,.107],'535854'),
+        panel([.77,2.314,-.925],[3.62,.134,1.698],'676a60'),
+        panel([-.003,2.13,.021],[.308,.088,.124],'414b4b'),
+        panel([-.003,2.115,.087],[.258,.043,.015],'e7d6ad')])

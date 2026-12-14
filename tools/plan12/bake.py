@@ -19,6 +19,7 @@ ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
+from thresholds import lower, landings, trim, lining, canopy
 from stone import closures
 from borders import borders
 from hill import hill
@@ -71,7 +72,14 @@ def read(path, *, street=False):
         m = g['materials'][part['material']]
         pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
                             for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
-        yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, array(part['indices']).reshape(-1,3)
+        triangles = array(part['indices']).reshape(-1,3)
+        if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
+            triangles = trim(path.name,m['name'],pos,normals,triangles)
+            pos = lower(m['name'],pos)
+        yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
+
+    if path.name=='SM_Paths.glb' and not street:
+        yield from landings()
 
 
 def family(name):
@@ -138,6 +146,8 @@ def window_data(pos, triangles):
 
 
 def surfaces(path):
+    if path.name=='SM_Houses.glb':
+        yield from lining()
     if path.name=="SM_Story.glb":
         yield from studio(path, read(path))
         return
@@ -175,9 +185,11 @@ def surfaces(path):
             if name=='T_ground':
                 yield from closures(pos,normals,tris)
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
-            upright = (normals[tris,1]==0).all(1) & (pos[tris,1].min(1)>15)
+            vertical = (normals[tris,1]==0).all(1)
+            upright = vertical & (pos[tris,1].min(1)>15)
+            yield 'W_kiso', [.57,.55,.51], pos, normals, uv, tris[vertical & ~upright]
             yield 'W_ishizumi', rgb, pos, normals, uv, tris[upright]
-            yield name, rgb, pos, normals, uv, tris[~upright]
+            yield name, rgb, pos, normals, uv, tris[~vertical]
             continue
         if path.name=='SM_Houses.glb':
             if part[0]=='H_parapet':
@@ -192,6 +204,8 @@ def pack(paths, dest):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
+        if path.name=="SM_Houses.glb":
+            canopy(groups)
         for name, rgb, pos, normal, uv, triangles in surfaces(path):
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
