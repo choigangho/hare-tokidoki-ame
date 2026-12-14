@@ -36,6 +36,19 @@ func block(p: Vector3, extent: Vector3, tint: String, tex: String = "") -> MeshI
 func _ready() -> void:
 	build_alley(false)
 
+func add_contact_shade() -> void:
+	var screen := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2,2)
+	screen.mesh = quad
+	screen.extra_cull_margin = 32.0
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://Contact12.gdshader")
+	shade.render_priority = -120
+	screen.material_override = shade
+	camera.add_child(screen)
+
 func build_alley(in_town: bool) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -46,17 +59,22 @@ func build_alley(in_town: bool) -> void:
 	env.fog_sky_affect = 0.05
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("b7cfea")
-	env.ambient_light_energy = 0.49
+	env.ambient_light_energy = 0.445
 	env.fog_enabled = true
-	env.fog_density = 0.00162
-	env.fog_light_color = Color("c0d8e5")
+	env.fog_density = 0.00143
+	env.fog_light_color = Color("afd1e9")
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.075
+	env.adjustment_saturation = 1.10
 	camera.environment = env
 	add_child(camera)
+	if in_town and DisplayServer.get_name() != "headless":
+		add_contact_shade()
 	var sun := DirectionalLight3D.new()
 	add_child(sun)
-	sun.rotation_degrees = Vector3(-58,21,0)
+	sun.rotation_degrees = Vector3(-49,28,0)
 	sun.light_color = Color("ffeacb")
-	sun.light_energy = 1.73
+	sun.light_energy = 2.02
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48
 	sun.shadow_blur = 1.3
