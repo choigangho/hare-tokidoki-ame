@@ -2,6 +2,7 @@ shader_type spatial;
 
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D shade_map : hint_default_white, filter_linear, repeat_disable;
 varying vec2 wall;
 
 void vertex() {
@@ -18,7 +19,7 @@ float seam(float t, float width, float pixel) {
 
 void fragment() {
 	vec2 px = max(fwidth(wall),vec2(0.0001));
-	float style = floor(UV.x+0.5);
+	float style = floor(UV.x+0.00015);
 	vec3 coat = texture(plaster,wall/2.8).rgb;
 	vec3 tint = COLOR.rgb*mix(vec3(1.0),coat*1.36,0.68);
 	ROUGHNESS = 0.87;
@@ -41,5 +42,8 @@ void fragment() {
 	} else if (style==5.0) {
 		tint *= 1.0-0.17*max(seam(wall.y/0.9,0.006,px.y/0.9),seam(wall.x/1.8,0.003,px.x/1.8));
 	}
-	ALBEDO = tint;
+	// 정수부는 재질, 소수부는 벽별 음영 지도 좌표. 먼 거리에서는 얇은 음영을 줄인다.
+	float ao = texture(shade_map,vec2(fract(UV.x),UV.y)).r;
+	float weight = 1.0-0.7*smoothstep(28.0,78.0,length(VERTEX));
+	ALBEDO = tint*mix(vec3(1.0),vec3(ao,ao*0.97+0.03,ao*0.88+0.12),weight);
 }
