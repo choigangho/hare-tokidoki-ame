@@ -15,8 +15,14 @@ func run() -> void:
 		quit(1)
 		return
 	print("[town12] 화면 ",root.size, " / ",RenderingServer.get_video_adapter_name())
-	for i in [0,3,5,6,7,8]:
-		if i == 8:
+	for i in [0,3,5,6,7,8,9,10]:
+		if i == 10:
+			scene.camera.position = Vector3(241,14.72+scene.walker.EYE,-154)
+			scene.camera.look_at(Vector3(241,20.4,-164))
+		elif i == 9:
+			scene.camera.position = Vector3(239,26.0+scene.walker.EYE,-226)
+			scene.camera.look_at(Vector3(228,29,-216))
+		elif i == 8:
 			scene.camera.position = Vector3(293,25.21+scene.walker.EYE,-215)
 			scene.camera.look_at(Vector3(286,27.7,-231))
 		elif i == 7:
