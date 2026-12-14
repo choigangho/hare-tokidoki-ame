@@ -62,3 +62,21 @@ def uncovered(read, path, pos, tris):
     keep[i[dist.max(1)<.0015]] = False
     print('[town12] 집터와 겹친 수직 마감',int((~keep).sum()),'면 정리')
     return tris[keep]
+
+
+def low_foundations(world):
+    # 선로 옆 평지 집터에서 실제 벽이 지도 윤곽보다 안으로 물러난 틈을 받친다.
+    # 같은 높이의 집은 한 장으로 합쳐 겹침을 없애고 보행면 아래 6 cm에 둔다.
+    from shapely import Polygon, union_all, constrained_delaunay_triangles
+    pads = union_all([Polygon(h['poly']).buffer(.12,join_style='mitre')
+                      for h in world['houses'] if h['z']==3.6])
+    # B2368과 B2372 뒤편의 실외기 사이에서 윗집 옹벽 밑까지 이어진다.
+    pads = pads.union(Polygon([(158,80),(165,80),(165,84.6),(158,82.3)]))
+    points = []
+    for tri in constrained_delaunay_triangles(pads).geoms:
+        ring = tri.exterior
+        points.extend(list(ring.coords)[:3] if ring.is_ccw else list(ring.coords)[2::-1])
+    if points:
+        xy = np.asarray(points,'f')
+        v = np.column_stack([xy[:,0],np.full(len(xy),3.54,'f'),-xy[:,1]])
+        yield 'R_conc_plain',[.49,.47,.43],v,np.tile(np.array([0,1,0],'f'),(len(v),1)),xy*.5,np.arange(len(v)).reshape(-1,3)
