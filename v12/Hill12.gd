@@ -1,5 +1,8 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+var porch_paths: Dictionary = {}
+var porch_pots := PackedVector3Array()
+var hydrangea: ArrayMesh
 var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var rails: Array[PackedVector3Array] = []
@@ -18,6 +21,8 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for record: Dictionary in records:
+		if record.has("porch"):
+			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
 		for lip: Array in record.lips:
@@ -179,3 +184,38 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 		if local.z>=.32 and local.z<=deck.depth and local.x>=deck.left and local.x<=deck.right:
 			return origin.y
 	return ground
+
+func build_porch(data: Dictionary,lane: String) -> void:
+	porch_paths[lane] = data.route
+	var at := Vector3(data.at[0],data.at[1],data.at[2])
+	var out := Vector3(data.front[0],0,data.front[2]).normalized()
+	var side := Vector3.UP.cross(out)
+	var frame := Basis(side,Vector3.UP,out)
+	for p: Array in data.pots:
+		if not hydrangea:
+			hydrangea = preload("res://Border12.gd").new().build(true)
+		var pot := MeshInstance3D.new()
+		pot.mesh = hydrangea
+		pot.position = Vector3(p[0],p[1],p[2])
+		pot.scale = Vector3.ONE*float(p[3])
+		pot.rotation.y = at.x
+		add_child(pot)
+		porch_pots.append(pot.position)
+	# 기존 차양이 없는 목조집 두 곳만 처마를 덧댄다.
+	if lane in ["B1976","B2351"]:
+		var tilt := frame*Basis(Vector3.RIGHT,.13)
+		var roof := at+frame*Vector3(0,2.3,.41)
+		piece(roof,Vector3(2.33,.054,.96),"506866",tilt)
+		piece(roof+tilt*Vector3(0,-.03,.47),Vector3(2.37,.09,.04),"394744",tilt)
+		for i in range(-3,4):
+			piece(roof+tilt*Vector3(i*.34,.032,0),Vector3(.018,.022,.94),"394744",tilt)
+		for x: float in [-.94,.94]:
+			var base := at+side*x
+			var end := roof+tilt*Vector3(x,-.063,.33)
+			span(base+Vector3.UP*2.29,end,.044,.06,"535553")
+			span(base+Vector3.UP*1.86,end-out*.09,.035,.038,"535553")
+	# 문 위 젖빛 등과 금속 테두리. 낮 장면에는 광원을 추가하지 않는다.
+	var lamp := at+frame*Vector3(0,2.097,.072)
+	var width := .28 if lane in ["B2338","B2120","B2377"] else .39
+	piece(lamp,Vector3(width,.106,.16),"394744",frame)
+	piece(lamp+out*.081,Vector3(width-.044,.069,.018),"e8dbb8",frame)
