@@ -24,6 +24,9 @@ func _ready() -> void:
 	for house: Dictionary in world.houses:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
 			continue
+		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
+		if full and house.id == "B2086":
+			continue
 		if house.id == "B2373" and full:
 			var studio := preload("res://Studio12.gd").new()
 			add_child(studio)
@@ -119,6 +122,12 @@ func _ready() -> void:
 					shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
 				shot[1].y = lerpf(shot[0].y,shot[1].y,.62)-.55
 				views.append(shot)
+		if "--shrine" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [[274,202,282,208],[272,211,286,222],[281,216,287,230],[293,215,286,231],[290,223,286,232],[288.84,225.66,285,233],[285,224,291,216],[266,210,258,220]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+				views.append([eye,Vector3(aim[2],27.7,-aim[3])])
 		if "--viewwalk" in OS.get_cmdline_user_args():
 			views.clear()
 			var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]

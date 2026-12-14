@@ -72,8 +72,9 @@ func run() -> void:
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
+		check_shrine()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -90,6 +91,9 @@ func run() -> void:
 				points.append(Vector3(245,0,-118))
 				points.append(Vector3(239,0,-126.68))
 			follow(points)
+			if name == "JINJA" and (town.walker.foot_y < 25.89 or points[-1].distance_to(Vector3(288.84,0,-225.66)) > 1.0):
+				push_error("[town12] 윗마당 돌길에 도달하지 못함")
+				failed = true
 			if name == "RIKKYO" and town.walker.foot_y<10.0:
 				push_error("[town12] 육교를 지나 학교 쪽 오르막에 도달하지 못함")
 				failed = true
@@ -101,6 +105,18 @@ func run() -> void:
 		failed = errors
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
+
+func check_shrine() -> void:
+	var gate := Vector2(290.0306,-222.741)
+	var right := Vector2(.9256,-.3785).normalized()
+	var inward := Vector2(right.y,-right.x)
+	for sign_x: float in [-1.0,1.0]:
+		# 두 석등과 문 기둥, 예배당 안은 보행면에서 제외한다.
+		for local: Vector2 in [Vector2(2.38,-2.4),Vector2(2.75,3),Vector2(1.8,0),Vector2(5,6)]:
+			var here := gate+sign_x*local.x*right+local.y*inward
+			if is_finite(town.walker.height_at(here)):
+				push_error("[town12] 신사 구조물 안에 보행면이 남음 "+str(here))
+				failed = true
 
 func check_bridge() -> void:
 	var walker := town.walker
