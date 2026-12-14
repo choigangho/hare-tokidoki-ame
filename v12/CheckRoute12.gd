@@ -65,6 +65,7 @@ func run() -> void:
 		failed = false
 		check_ferry()
 		check_train()
+		check_corner()
 		check_bridge()
 		check_school_fence()
 		check_hill()
@@ -802,3 +803,21 @@ func check_train() -> void:
 	rail.advance(0.,town.walker.eye)
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
+
+func check_corner() -> void:
+	var walker := town.walker
+	var saved := walker.foot_y
+	walker.foot_y = 4.
+	for point: Vector2 in [Vector2(188.86,-72.55),Vector2(182.93,-72.0)]:
+		if not walker.near_obstacle(point):
+			push_error("[town12] 게시판 또는 수국 화단 통과 " + str(point))
+			failed = true
+	for i in range(17):
+		for x: float in [185.7,186.5,187.3]:
+			var at := Vector2(x,-71.-.18*i)
+			if walker.near_obstacle(at) or not is_finite(walker.height_at(at)):
+				push_error("[town12] 첫 골목 경사로 막힘 " + str(at))
+				failed = true
+	walker.foot_y = saved
+	if not failed:
+		print("[town12] 게시판·수국 화단 경계와 경사로 1.6 m 폭 검사 통과")

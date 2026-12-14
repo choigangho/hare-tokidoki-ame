@@ -108,6 +108,12 @@ func _ready() -> void:
 			var along := dock.global_basis.x
 			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
 		walker.pots.append_array(walker.hill.porch_pots)
+		var board := preload("res://Corner12.gd").new()
+		add_child(board)
+		board.build(walker)
+		var flowers := preload("res://Corner12.gd").new()
+		add_child(flowers)
+		flowers.garden(walker)
 		school_road(world.roads)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
