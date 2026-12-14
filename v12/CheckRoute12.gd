@@ -102,6 +102,8 @@ func run() -> void:
 				points.append(Vector3(245,0,-118))
 				points.append(Vector3(239,0,-126.68))
 			follow(points)
+			if name in ["HARBOR_VIEW","HARBOR_SHORT"] and not failed:
+				check_overlook()
 			if name == "GAKKO_ENTRY" and (absf(town.walker.foot_y-23.94)>.01 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(230.38,217.47))>.55):
 				push_error("[town12] 학교 현관 앞 타일에 도달하지 못함")
 				failed = true
@@ -734,3 +736,29 @@ func check_ferry() -> void:
 		previous = at
 	ferry.sample_time(29.)
 	print("[town12] 연락선 양방향 운항과 정박 통과")
+
+func check_overlook() -> void:
+	var deck := Town.Overlook.CENTER
+	var walk := town.walker
+	if absf(walk.foot_y-deck.y)>.01 or not Town.Overlook.by_seat(walk.eye):
+		push_error("[town12] 전망 쉼터 벤치에 접근하지 못함")
+		failed = true
+		return
+	for p: Vector2 in [Vector2(.97,.565),Vector2(0,1.86),Vector2(2.31,-.9),Vector2(-2.32,1.25),Vector2(-3.5,.76)]:
+		if not walk.near_obstacle(Vector2(deck.x,deck.z)+p):
+			push_error("[town12] 쉼터 경계 또는 벤치 통과 "+str(p))
+			failed = true
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(Town.Overlook.REST)>.01:
+		push_error("[town12] 벤치에 앉은 눈높이 확인 필요")
+		failed = true
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(walk.eye)>.01:
+		push_error("[town12] 벤치에서 일어나지 못함")
+		failed = true
+	if not failed:
+		print("[town12] 쉼터 난간·벤치와 앉기·일어서기 통과")
