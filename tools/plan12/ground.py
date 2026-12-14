@@ -82,7 +82,7 @@ def wall_mask(mask,z,triangles):
             mask[y[solid],x[solid]] = True
 
 
-def build_walk(read, tmp, plan, dest):
+def build_walk(read, tmp, plan, dest, additions):
     world = json.loads((tmp/'world_v11.json').read_text())
     network = json.loads((plan/'lanes_l2.json').read_text())
     z = np.full((H,W), VOID, np.float32)
@@ -126,7 +126,7 @@ def build_walk(read, tmp, plan, dest):
     trees = dest.with_name("trees.json")
     if trees.exists():
         for kind,x,_,nz,scale,_ in json.loads(trees.read_text()):
-            if kind in ('shrub','bloom','sedge'):
+            if kind in ('shrub','bloom','sedge','ajisai'):
                 continue
             ix,iy = round((x-X0)*SCALE),round((-nz-Y0)*SCALE)
             radius = max(1,round((.29 if kind=='kusu' else .14)*scale*SCALE))
@@ -149,12 +149,14 @@ def build_walk(read, tmp, plan, dest):
     z.flat[cells[~active]] = VOID
     out = np.full((H,W),VOID,'<i2')
     out.flat[reached] = np.rint(z.flat[reached]*100).astype('<i2')
+    from stoops import install
+    stoops = install(read,tmp,out,additions)
     dest.write_bytes(struct.pack('<4siiIII',b'HT12',X0,Y0,W,H,SCALE)+zlib.compress(out.tobytes(),3))
-    routes(out,world,dest.with_name("routes.json"))
+    routes(out,world,dest.with_name("routes.json"),stoops)
     return out
 
 
-def routes(height,world,dest):
+def routes(height,world,dest,stoops):
     """길 가장자리보다 가운데를 선호하는 최단 경로를 찾아 실제 이동 검사에 쓴다."""
     from scipy.sparse.csgraph import dijkstra
     from skimage.measure import approximate_polygon
@@ -167,7 +169,7 @@ def routes(height,world,dest):
     links = links.astype('f')
     links.data[:] = 1.0+32/np.square(clearance[links.indices])
     distance,prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
-    result = {}
+    result = {"stoops":stoops}
     entries = [h for h in world['houses'] if h.get('door')]
     dist, idx = tree.query([h['door']['at'] for h in entries])
     dz = np.abs(height.ravel()[cells[idx]]/100-np.array([h["door"].get("z",h["z"]) for h in entries]))
@@ -193,6 +195,9 @@ def routes(height,world,dest):
 
 
 if __name__=='__main__':
-    from bake import read, PLAN, OUT
+    from bake import read, PLAN, OUT, pack
     import sys
-    build_walk(read,Path(sys.argv[1]),PLAN/'data',OUT/'walk.bin')
+    tmp = Path(sys.argv[1])
+    steps = []
+    build_walk(read,tmp,PLAN/'data',OUT/'walk.bin',steps)
+    pack([tmp/'SM_Paths.glb'],OUT/'Roads.glb',steps)

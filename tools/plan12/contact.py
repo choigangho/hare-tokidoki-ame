@@ -8,7 +8,7 @@ from scipy.ndimage import distance_transform_edt
 from ground import X0,Y0,W,H,SCALE
 
 
-def contact(world, trees, dest):
+def contact(world, trees, dest, steps=()):
     # 보행 지도와 같은 좌표계. 한 픽셀의 중심이 해당 지점이다.
     mask = np.zeros((H,W),bool)
     for h in world['houses']:
@@ -33,6 +33,22 @@ def contact(world, trees, dest):
         dark = .68*np.exp(-ds/inner**2)+.24*np.exp(-ds/outer**2)
         area = strength[y1:y2,x1:x2]
         area += (1-area)*dark
+    # 디딤돌 둘레를 어둡게 하고 단 자체에는 전용 재질로 음영을 넣는다.
+    for _,_,v,_,_,_ in steps:
+        # 윗면 삼각형 두 장에서 모서리 네 곳을 순서대로 꺼낸다.
+        p = v[[0,1,2,5]][:,[0,2]]
+        center = p.mean(0)
+        u,w = p[1]-p[0],p[3]-p[0]
+        px,py = (center*[1,-1]-[X0,Y0])*SCALE
+        x0,y0 = max(0,int(px)-13),max(0,int(py)-13)
+        yy,xx = np.ogrid[y0:min(H,y0+27),x0:min(W,x0+27)]
+        def outside(axis):
+            length = np.linalg.norm(axis)
+            proj = ((xx-px)*axis[0]-(yy-py)*axis[1])/(SCALE*length)
+            return np.maximum(0,np.abs(proj)-length*.5)
+        edge = np.hypot(outside(u),outside(w))
+        area = strength[y0:y0+27,x0:x0+27]
+        area += (1-area)*.74*np.exp(-edge/.083)
     # 단과 흙이 만나는 곳에서만 마른 흙을 보인다. 단 안쪽은 최댓값이다.
     pads = np.zeros((H,W),bool)
     for h in world['houses']:
