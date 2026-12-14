@@ -6,6 +6,7 @@ from wall_shade import bake_shade
 from blinds import hang
 from utilities import prepare
 import argparse
+import market
 import descent
 import quay
 import json
@@ -196,6 +197,7 @@ def surfaces(path,parts=None):
     if path.name=='SM_Houses.glb':
         yield from lining()
         yield from stair_corner()
+        parts = market.replace(parts if parts is not None else list(read(path)))
     if path.name=="SM_Story.glb":
         yield from studio(path, school.replace(shrine.roofs(read(path))))
         return

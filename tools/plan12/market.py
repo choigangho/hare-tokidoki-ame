@@ -1,0 +1,50 @@
+"""바닷길의 셔터와 차양을 실제 벽면 좌표로 교체한다. 옆문과 기존 계단은 남긴다."""
+import numpy as np
+
+# 가게 중심을 찾기 위한 지도 위치. 높이, 폭, 기울기는 원본 삼각형에서 얻는다.
+SHOPS = {'citrus': (266.54,66.01), 'cloth': (263.63,64.43),
+         'books': (269.11,41.54), 'clay': (271.49,47.53), 'boat': (272.34,43.37)}
+
+
+def fronts(parts):
+    _,_,p,n,_,t = next(part for part in parts if part[0]=='H_sf_shutter')
+    q = p[t.reshape(-1,6)]
+    width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
+    bottom = q[:,:,1].min(1)
+    center = q.mean(1)
+    ids = np.flatnonzero((width>2.6)&(np.ptp(q[:,:,1],axis=1)>2.2))
+    result = []
+    for key,xy in SHOPS.items():
+        match = ids[np.linalg.norm(center[ids,::2]*[1,-1]-xy,axis=1)<.08]
+        if len(match)!=1:
+            raise ValueError(f'{key} 가게 셔터 위치 확인 필요')
+        i = match[0]
+        at = center[i].copy()
+        at[1] = bottom[i]
+        result.append(dict(shop=key,at=at.tolist(),width=float(width[i]),normal=n[t[2*i,0]].tolist()))
+    return result
+
+
+def replace(parts):
+    shops = fronts(parts)
+    for kind,col,p,n,uv,t in parts:
+        if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
+            mid = p[t].mean(1)
+            x,h,z = mid.T
+            local = np.flatnonzero((x>260)&(x<275)&(z< -38)&(z> -69)&(h>3.1)&(h<6.3))
+            keep = np.ones(len(t),bool)
+            for shop in shops:
+                front = shop['normal']
+                side = np.cross([0,1,0],front)
+                a,y,d = ((mid[local]-shop['at'])@np.array([side,[0,1,0],front]).T).T
+                w = shop['width']*.5
+                # 계단처럼 분리된 세 장의 천과 낡은 받침쇠는 옆문 위까지 함께 걷는다.
+                canopy = (a> -w-.102)&(a<w+1.002)&(y>2.19)&(y<2.66)&(d>-.032)&(d<.94)
+                shutter = (abs(a)<w+.051)&(y>-.001)&(y<2.26)&(d>-.032)&(d<.032)
+                if kind=='H_frame':
+                    canopy &= d>.035
+                if kind not in ('H_frame','H_sf_shutter'):
+                    shutter[:] = False
+                keep[local[canopy|shutter]] = False
+            t = t[keep]
+        yield kind,col,p,n,uv,t

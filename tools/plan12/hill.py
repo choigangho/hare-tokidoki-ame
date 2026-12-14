@@ -2,6 +2,7 @@
 import json
 import descent
 import quay
+import market
 from thresholds import rails as entry_rails
 from collections import defaultdict
 import numpy as np
@@ -91,6 +92,7 @@ def hill(world, read, src, routes, dest):
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.extend(entry_rails())
+    result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
     result.append(dict(lane="QUAY",rails=[],lips=[],quay=quay.info()))
     # 상점 옆문 난간 지주는 첫 단과 마지막 단의 안쪽에 둔다.
