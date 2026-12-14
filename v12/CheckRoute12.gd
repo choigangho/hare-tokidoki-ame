@@ -112,10 +112,13 @@ func run() -> void:
 			if name=="LN094":
 				check_rail_lane()
 				# 계단 위에서 끝내지 않고 윗길의 첫 굽이까지 걸어 본다.
-				for at: Vector3 in [Vector3(204.53,0,-108.16),Vector3(203.27,0,-112.21),Vector3(200.3,0,-120.15)]:
+				for at: Vector3 in [Vector3(204.53,0,-108.16),Vector3(203.27,0,-112.21),Vector3(200.3,0,-120.15),Vector3(196.32,0,-119.52),Vector3(196.4,0,-118.34)]:
 					points.append(at)
 				if not failed:
-					follow(points.slice(points.size()-3))
+					follow(points.slice(points.size()-5))
+					if absf(town.walker.foot_y-18.508)>.012 or is_finite(town.walker.height_at(Vector2(196.4,-117.92))):
+						push_error("[town12] 목욕탕 현관 문턱 또는 문 경계 오류")
+						failed = true
 			if name=="QUAY":
 				var here := Vector2(town.walker.eye.x,-town.walker.eye.z)
 				if here.distance_to(Vector2(286.23,.603))>.34 or absf(town.walker.foot_y-2.32)>.012:
