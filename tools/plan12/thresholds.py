@@ -9,11 +9,33 @@ ENTRIES = {
 }
 
 
+# 미닫이 중심과 도로 쪽 법선. 문턱을 올리고도 비탈 아래쪽에 남은 틈을 막는다.
+SLOPE = {
+    'B2271': ([63.47295,34.39,-89.95889],[.94398558,0,.32998675]),
+    'B2359.1': ([150.62961,27.55,-120.22144],[-.78727615,0,.61660063]),
+    'B2393': ([203.81718,15.92,-115.69176],[-.84122807,0,.54068047]),
+}
+
+
 def axes(front):
     return np.stack([np.cross(UP,front),UP,front])
 
 
 def lower(kind, pos):
+    # 내리막 쪽은 참으로 받치고 오르막 쪽은 길과 흙을 같은 높이로 눌러 문 아래를 비운다.
+    if kind in ('R_asphalt','R_informal','T_ground','W_ishizumi','T_terrace'):
+        for key in ('B2359.1','B2393'):
+            anchor,direction = SLOPE[key]
+            near = np.flatnonzero((abs(pos[:,0]-anchor[0])<2)&(abs(pos[:,2]-anchor[2])<2))
+            if not len(near):
+                continue
+            x,y,d = ((pos[near]-anchor)@axes(direction).T).T
+            weight = np.clip((1.48-abs(x))/.58,0,1)*np.clip((1.19-d)/.58,0,1)
+            mask = (d>-.1)&(y>-.09)&(y<.53)&(weight>0)
+            if mask.any():
+                pos = pos.copy()
+                pos[near[mask],1] -= ((y+.09)*weight)[mask]
+
     # 아랫집 미닫이 앞을 가로막은 샛길과 그 옆 지면을 함께 내린다.
     if kind not in ('R_informal','T_ground','W_ishizumi'):
         return pos
@@ -55,6 +77,14 @@ def slab(origin,front,left,right,start,end,level,depth=.63):
 
 
 def landings():
+    a,n = SLOPE['B2271']
+    yield slab(a,n,-1.05,.9,-.03,.99,-.045,1.06)
+    yield slab(a,n,-1.62,-1.02,-.02,1.15,-.21,.95)
+    a,n = SLOPE['B2359.1']
+    yield slab(a,n,-.87,.87,-.035,.67,-.044,.88)
+    a,n = SLOPE['B2393']
+    yield slab(a,n,-.84,.86,-.035,.67,-.045,.93)
+    yield slab(a,n,-.25,.86,.64,1.05,-.23,.84)
     a,n = ENTRIES['B2280']
     yield slab(a,n,-.835,.835,-.035,.89,.009)
     yield slab(a,n,-.61,.61,.862,1.44,.18)
@@ -82,6 +112,14 @@ def trim(source,kind,pos,normals,tri):
 
 def rails():
     # 계단 단면과 같은 좌표계. 미닫이 앞에는 문 전체를 열 수 있게 기둥을 물린다.
+    for key,(origin,front) in SLOPE.items():
+        x = -.965 if key=='B2271' else .79
+        outer = .9 if key=='B2271' else .59
+        line = []
+        for d in [.105,outer]:
+            a,h,b = origin+np.array([x,-.045,d])@axes(front)
+            line.append([a,-b,h])
+        yield dict(lane=key,lips=[],rails=[line],entry=True)
     for key,(origin,front) in ENTRIES.items():
         basis = axes(front)
         def pt(x,y,z):

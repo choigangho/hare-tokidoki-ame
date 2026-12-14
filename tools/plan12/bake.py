@@ -20,7 +20,7 @@ ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
-from thresholds import lower, landings, trim, lining, canopy
+from thresholds import SLOPE, lower, landings, trim, lining, canopy
 from stone import closures, uncovered
 from borders import borders
 from hill import hill
@@ -37,9 +37,24 @@ def generate(tmp):
     # 생성기의 가게 목록도 임시 폴더로 보내 이전 작업을 덮어쓰지 않는다.
     env = dict(os.environ, V11_ALL='1', PYTHONPATH=str(PLAN))
     subprocess.run([sys.executable, PLAN/'make_world11.py', PLAN/'data', tmp], env=env, check=True)
+    generate_homes(tmp,env)
+
+
+def generate_homes(tmp,env):
     base = tmp/'home'
+
     shutil.copytree(PLAN/'data', base/'data')
     (tmp/'ue').symlink_to(ROOT/'tools/ue', target_is_directory=True)
+    # 실제 문의 중심은 원래 지도상의 입구와 다르다. 집터와 지붕은 두고 길에 닿는 층만 맞춘다.
+    pads = base/'data/pads.json'
+    data = json.loads(pads.read_text())
+    homes = {h['id']:h for h in data['houses']}
+    for key,(origin,_) in SLOPE.items():
+        homes[key]['door']['z'] = origin[1]
+    homes['B2531']['door']['z'] = 3.36
+    for key,z in {'B2113':21.14,'B2295':12.35,'B2532':4.42}.items():
+        homes[key]['door']['shop_floor'] = z
+    pads.write_text(json.dumps(data,ensure_ascii=False))
     look = base/'data/house_look.json'
     source = json.loads(look.read_text())
     source['houses'] = [h for h in source['houses'] if h['id'] not in ALLEY]

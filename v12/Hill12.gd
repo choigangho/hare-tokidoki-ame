@@ -141,5 +141,6 @@ func entry_rail(a: Vector3,b: Vector3) -> void:
 		span(a+Vector3.UP*.55,b+Vector3.UP*.55,.028,.028,metal)
 		return
 	span(a+Vector3.UP*.126,b+Vector3.UP*.126,.033,.033,metal)
-	for i in range(1,10):
-		piece(a.lerp(b,i*.1)+Vector3.UP*.49,Vector3(.017,.74,.017),metal)
+	var gaps := maxi(2,ceili(a.distance_to(b)/.12))
+	for i in range(1,gaps):
+		piece(a.lerp(b,float(i)/gaps)+Vector3.UP*.49,Vector3(.017,.74,.017),metal)

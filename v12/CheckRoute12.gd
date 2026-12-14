@@ -232,13 +232,31 @@ func check_hill() -> void:
 	print("[town12] 전망 계단·현관 난간 ",count,"구간 중점 충돌 통과")
 
 func check_entries() -> void:
+	# 주택 네 곳과 상점 옆문 네 곳의 보행면이 다시 문턱을 덮지 않는지 확인한다.
+	var survey: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/stoops.json"))
+	var pending := [148,262,285,405,453,647,648,649]
+	for item: Dictionary in survey:
+		var id := int(item.id)
+		if not pending.has(id):
+			continue
+		var drop := float(item.get("drop",INF))
+		if drop>=.0 and drop<=.15:
+			pending.erase(id)
+	if not pending.is_empty():
+		push_error("[town12] 비탈 문턱 높이 확인 "+str(pending))
+		failed = true
+		return
 	var walker := town.walker
 	for row: Array in [["B2280",Vector3(71.64022,36.5,-99.459755),Vector3(-.99994,0,.010869)],
-			["B2379.2",Vector3(224.18475,22.48,-156.32379),Vector3(-.939557,0,.342392)]]:
+			["B2379.2",Vector3(224.18475,22.48,-156.32379),Vector3(-.939557,0,.342392)],
+			["B2271",Vector3(63.47295,34.345,-89.95889),Vector3(.943986,0,.329987)],
+			["B2359.1",Vector3(150.62961,27.506,-120.22144),Vector3(-.787276,0,.616601)],
+			["B2393",Vector3(203.81718,15.875,-115.69176),Vector3(-.841228,0,.540680)]]:
 		var door: Vector3 = row[1]
 		var out: Vector3 = row[2]
-		var start := door+out*3.15
-		var landing := door+out*.59
+		var short_entry: bool = row[0] in ["B2271","B2359.1","B2393"]
+		var start := door+out*(2.0 if short_entry else 3.15)
+		var landing := door+out*(.48 if short_entry else .59)
 		walker.reset()
 		var base := walker.height_at(Vector2(start.x,start.z))
 		if not is_finite(base):

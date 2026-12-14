@@ -134,10 +134,11 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
             cl = [w for w in walls if not w["party"] and w["L"] >= 3.0 and ctx.lane_z(Polygon([w["a"], w["b"], w["b"] + w["n"] * 3.0, w["a"] + w["n"] * 3.0]))]
             if cl: shop = max(cl, key=lambda w: w["L"])
         if shop is not None and shop["top"] < zf + 2.7: shop = None                 # 차양 높이가 안 나오는 낮은 벽은 뺌(단층도 가게 됨)
+    shop_floor = (door or {}).get("shop_floor", zf)  # 비탈 위 길에서 바로 들어가는 층
     if shop is not None:
         shop["shop"] = storefront.pick(rng, old)
         if dw is shop: dw = None                                            # 가게 앞면이 곧 입구
-        if hasattr(ctx, "shops"): ctx.shops.append(dict(id=hid, kind=shop["shop"], a=[float(v) for v in shop["a"][:2]], b=[float(v) for v in shop["b"][:2]], z=float(zf)))   # finish11 이 가게 앞에 화분·소품을 안 두게
+        if hasattr(ctx, "shops"): ctx.shops.append(dict(id=hid, kind=shop["shop"], a=[float(v) for v in shop["a"][:2]], b=[float(v) for v in shop["b"][:2]], z=float(shop_floor)))   # finish11 이 가게 앞에 화분·소품을 안 두게
         stats["shop_" + shop["shop"]] = stats.get("shop_" + shop["shop"], 0) + 1
     # 발코니: 새 집 2층 이상, 맞벽 아닌 가장 긴 벽(현관 벽 피함)
     if not old and not flat and rng.random() < 0.55:
@@ -171,16 +172,16 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         if w["party"]: continue
         if not flat: W.panel(M, "H_trim", 0.0, L, zf - 0.03, zf + 0.01, 0.0, 0.035)   # 土台水切り(기초와 벽 사이 쇠 띠)
         if w.get("shop"):
-            storefront.build(w["shop"], W, M, L, zf, top, rng)
+            storefront.build(w["shop"], W, M, L, shop_floor, top, rng)
             # 가게 앞 디딤단(踏み段): 가게 바닥이 앞 길보다 높으면 문·셔터가 허공에 뜸(사용자 핀 "문 2개는 너무 높음") → 앞면 따라 콘크리트 단
             fr_ = Polygon([W.at(0.2, 0, 0)[:2], W.at(L - 0.2, 0, 0)[:2], W.at(L - 0.2, 0, 1.0)[:2], W.at(0.2, 0, 1.0)[:2]])
             zg_ = ctx.lane_z(fr_)
             if zg_:
-                g0 = min(zg_); dz_ = zf - g0
+                g0 = min(zg_); dz_ = shop_floor - g0
                 if 0.1 < dz_ < 1.3:
                     n_ = max(1, int(round(dz_ / 0.19)))
                     for k in range(n_):
-                        W.panel(M, "H_found", 0.05, L - 0.05, g0 - 0.25, zf - k * dz_ / n_, 0.0, 0.3 * (k + 1))
+                        W.panel(M, "H_found", 0.05, L - 0.05, g0 - 0.25, shop_floor - k * dz_ / n_, 0.0, 0.3 * (k + 1))
                     stats["shop_step"] = stats.get("shop_step", 0) + 1
             continue
         for k in range(4):
