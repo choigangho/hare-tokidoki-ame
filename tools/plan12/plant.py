@@ -62,6 +62,9 @@ def plant(terrain, plan, dest):
     for x,z,y in [(173,3.38,-67),(178,3.41,-70.55),(174,2.85,-32),(163,2.85,-34),
                   (212,2.85,-46),(218,2.85,-45),(193,2.85,-32)]:
         result.append(['kusu',x,z,y,round(.61+(x*.16)%.31,3),0])
+    # 신사 갈림길의 나무는 석등과 지붕 앞을 비우고 양쪽에 둔다.
+    result.extend([['kusu',298.19,25.36,-223.92,1.15,1.32],
+                   ['sakura',277.25,25.77,-219.1,1.03,2.73]])
     dest.write_text(json.dumps(result,separators=(',',':')))
     print('[town12] 수목',dict(Counter(r[0] for r in result)))
 

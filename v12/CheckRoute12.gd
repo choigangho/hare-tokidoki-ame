@@ -74,7 +74,7 @@ func run() -> void:
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -84,6 +84,10 @@ func run() -> void:
 			var points := PackedVector3Array()
 			for xy: Array in routes[name]:
 				points.append(Vector3(xy[0],0,-xy[1]))
+			if name == "HALL":
+				points.append(Vector3(262.27,0,-215.07))
+			if name == "STORE":
+				points.append(Vector3(281.28,0,-211.55))
 			if name == "RIKKYO":
 				var bridge := town.walker.bridge
 				for location: Vector3 in [Vector3(23,0,1), Vector3(24,0,14.8), Vector3(bridge.length,0,14.8), Vector3(bridge.length,0,0), Vector3(-1,0,0)]:
@@ -93,6 +97,9 @@ func run() -> void:
 			follow(points)
 			if name == "JINJA" and (town.walker.foot_y < 25.89 or points[-1].distance_to(Vector3(288.84,0,-225.66)) > 1.0):
 				push_error("[town12] 윗마당 돌길에 도달하지 못함")
+				failed = true
+			if (name == "HALL" and town.walker.foot_y < 26.26) or (name == "STORE" and town.walker.foot_y < 25.72):
+				push_error("[town12] 신사 부속 건물 문턱에 도달하지 못함 "+name)
 				failed = true
 			if name == "RIKKYO" and town.walker.foot_y<10.0:
 				push_error("[town12] 육교를 지나 학교 쪽 오르막에 도달하지 못함")
@@ -110,6 +117,9 @@ func check_shrine() -> void:
 	var gate := Vector2(290.0306,-222.741)
 	var right := Vector2(.9256,-.3785).normalized()
 	var inward := Vector2(right.y,-right.x)
+	if is_finite(town.walker.height_at(gate-5.75*right+3.83*inward)):
+		push_error("[town12] 소원패 걸이를 통과함")
+		failed = true
 	for sign_x: float in [-1.0,1.0]:
 		# 두 석등과 문 기둥, 예배당 안은 보행면에서 제외한다.
 		for local: Vector2 in [Vector2(2.38,-2.4),Vector2(2.75,3),Vector2(1.8,0),Vector2(5,6)]:
