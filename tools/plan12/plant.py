@@ -79,13 +79,21 @@ def plant(terrain, plan, dest):
     print('[town12] 수목',dict(Counter(r[0] for r in result)))
 
 
-def banks(terrain, world, dest):
+def banks(terrain, world, dest, ridge=False):
     """전망길 양옆의 비탈. 평면 투영 면적을 가중치로 삼아 돌담 수직면에는 심지 않는다."""
     from shapely import LineString
     from scipy.spatial import cKDTree
-    lanes = [LineString(np.asarray(l['pts'])[:,:2]) for l in world['lanes']
-             if l['id'] in ('LN087','LN138','LN047')]
-    garden = unary_union(lanes).buffer(9)
+    names = ('LN036','LN023','LN064','LN119','LN136','LN011') if ridge else ('LN087','LN138','LN047')
+    lanes = [LineString(np.asarray(l['pts'])[:,:2]) for l in world['lanes'] if l['id'] in names]
+    garden = unary_union(lanes).buffer(4 if ridge else 9)
+    if ridge:
+        # 좁은 계단의 실제 폭과 이웃 갈림길을 제외하고 비탈 쪽에만 심는다.
+        clear = []
+        for lane in world['lanes']:
+            axis = LineString(np.asarray(lane['pts'])[:,:2])
+            if axis.intersects(garden):
+                clear.append(axis.buffer(max(s['w'] for s in lane['segs'])/2+.18))
+        garden = garden.difference(unary_union(clear))
     prepare(garden)
     plants = json.loads(dest.read_text())
     existing = cKDTree([(x,nz) for _,x,_,nz,_,_ in plants])
@@ -95,8 +103,8 @@ def banks(terrain, world, dest):
     weight = n[:,1].astype(float)
     weight[(weight < .49*np.linalg.norm(n,axis=1)) | (weight<1e-6) |
            ~contains_xy(garden,a[:,0],-a[:,2])] = 0
-    rng = np.random.default_rng(815)
-    count = int(weight.sum()*8)
+    rng = np.random.default_rng(816 if ridge else 815)
+    count = int(weight.sum()*(4 if ridge else 8))
     ids = rng.choice(len(a),size=count,p=weight/weight.sum())
     u,v = rng.random((2,count,1))
     candidates = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
@@ -105,7 +113,7 @@ def banks(terrain, world, dest):
     stairs = [Polygon(d['stair']['poly']) for h in world['houses']
               if (d:=h.get('door')) and d.get('stair') and 'poly' in d['stair']]
     forbidden = unary_union(stairs + [Polygon(h['poly']).buffer(0) for h in world['houses']
-                                      if h['z']>34]).buffer(.32)
+                                      if ridge or h['z']>34]).buffer(.32)
     prepare(forbidden)
     candidates = candidates[(existing.query(candidates[:,[0,2]])[0]>.45) &
                             ~contains_xy(forbidden,x,-y)]
@@ -117,6 +125,11 @@ def banks(terrain, world, dest):
                (107.7,-179.6),(109.6,-180.8),(110.5,-181.5),(111.1,-182.1),
                (110.4,-176.4),(111.9,-177.2),(113.9,-177.9),(116.3,-178.9),
                (105.3,-175.8),(104.9,-176.2),(103.4,-176.6),(102.2,-177.5)]
+    if ridge:
+        targets = np.empty((0,2))
+        candidates = candidates[contains_xy(garden,candidates[:,0],-candidates[:,2])]
+        seeds = candidates[:max(1,len(candidates)//94)]
+        radii = rng.uniform(.6,2.15,len(seeds))
     delta,idx = cKDTree(candidates[:,[0,2]]).query(targets)
     roots = np.unique(idx[delta<.44])
     seeds = np.vstack([seeds,candidates[roots]])

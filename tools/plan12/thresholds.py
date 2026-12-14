@@ -88,7 +88,19 @@ def slab(origin,front,left,right,start,end,level,depth=.63):
             (uv.reshape(-1,2)*.65).astype('f'),np.arange(len(v)).reshape(-1,3))
 
 
+# LN119의 마지막 다섯 단을 낮은 골목 쪽으로 넓히고 아랫길 경사까지 세 단으로 잇는다.
+LOW_TURN = np.array([145.45143,0,-106.434])
+LOW_AXIS = np.array([.78282325,0,.62224413])
+LOW_STEPS = [
+    (-.16,.126,-.74,.69,25.407),(.126,.368,-.8,.55,25.243),
+    (.368,.611,-.87,.45,25.079),(.611,.91,-.94,.31,24.915),
+    (.91,1.19,-1.,.16,24.75),(1.19,1.48,-1.03,.04,24.57),
+    (1.48,1.77,-1.06,-.06,24.39),(1.77,2.08,-1.06,-.06,24.21)]
+
+
 def landings():
+    for lo,hi,left,right,h in LOW_STEPS:
+        yield slab(LOW_TURN,LOW_AXIS,left,right,lo-.022,hi,h,h-23.85)
     yield from shop_steps.surfaces(slab)
     yield from porches.surfaces(slab)
     a,n = SLOPE['B2271']

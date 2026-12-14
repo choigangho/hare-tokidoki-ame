@@ -192,6 +192,7 @@ def routes(height,world,dest,stoops):
     print('[town12] 현관 1.2 m 안, 높이차 35 cm 이내',int(((dist<1.2)&(dz<.35)).sum()),'/',len(entries))
     sites = [r for r in world['roles'] if r['id'] in ('GAKKO_ST','SHOTEN','RIKKYO','CHIKA')]
     sites.append(dict(id='HARBOR_VIEW',at=[94.0,174.875]))
+    sites.append(dict(id='HARBOR_SHORT',at=[94.0,174.875]))
     sites.append(dict(id="JINJA",at=[288.84,225.66]))
     sites.append(dict(id="HALL",at=[262.32,214.96]))
     sites.append(dict(id="STORE",at=[281.24,211.65]))
@@ -199,16 +200,24 @@ def routes(height,world,dest,stoops):
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
     sites.append(dict(id="QUAY",at=quay.TARGET))
     sites.append(dict(id="GYM",at=[244.10,163.35]))
+    safe_prev = None
     for place in sites:
         route_prev = prev
-        if place['id']=='GYM':
+        via = None
+        if place['id']=='HARBOR_VIEW':
+            # 서쪽 계단이 열려도 신사 위 숲길과 원래 전망 코스를 따로 유지한다.
+            via = tree.query([219.25,234.5])[1]
+            _,route_prev = dijkstra(links,directed=False,indices=via,return_predecessors=True)
+        if place['id'] in ('GYM','HARBOR_SHORT') and safe_prev is None:
             # 오르막 옆 평지와 40 cm 넘는 낙차가 있다. 사방으로 걸을 수 있는 칸을 기준으로 폭을 잰다.
             degree = np.diff(links.indptr)+np.bincount(links.indices,minlength=len(cells))
             safe = np.zeros_like(height,bool)
             safe.flat[cells] = degree==4
             room = 1+ndi.distance_transform_edt(safe).ravel()[cells]
             links.data[:] = 1.0+32/np.square(room[links.indices])
-            _,route_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
+            _,safe_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
+        if place['id'] in ('GYM','HARBOR_SHORT'):
+            route_prev = safe_prev
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
         if not candidates:
             continue
@@ -217,6 +226,8 @@ def routes(height,world,dest,stoops):
         steps = []
         while k!=origin:
             steps.append([xx[k]/SCALE+X0,yy[k]/SCALE+Y0])
+            if k==via:
+                route_prev = prev
             k=route_prev[k]
         steps.append(world['spawn']['at'][:2])
         path = approximate_polygon(np.array(steps[::-1]),tolerance=.14)
