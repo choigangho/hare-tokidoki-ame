@@ -52,6 +52,7 @@ def generate_homes(tmp,env):
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
     homes['B2531']['door']['z'] = 3.36
+    homes['B2487']['door']['separate_steps'] = True
     for key,z in {'B2113':21.14,'B2295':12.35,'B2532':4.42}.items():
         homes[key]['door']['shop_floor'] = z
     pads.write_text(json.dumps(data,ensure_ascii=False))

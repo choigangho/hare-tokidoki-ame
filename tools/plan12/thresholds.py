@@ -1,5 +1,6 @@
 """비탈 현관의 디딤돌. 보행면과 화면이 같은 삼각형을 사용한다."""
 import numpy as np
+import shop_steps
 
 UP = np.array([0.,1.,0.])
 # 지도상 문 위치와 실제 벽 모서리 사이에 차이가 있어 H_door의 문턱 중앙과 바깥 방향을 쓴다.
@@ -86,6 +87,7 @@ def slab(origin,front,left,right,start,end,level,depth=.63):
 
 
 def landings():
+    yield from shop_steps.surfaces(slab)
     a,n = SLOPE['B2271']
     yield slab(a,n,-1.05,.9,-.03,.99,-.045,1.06)
     yield slab(a,n,-1.62,-1.02,-.02,1.15,-.21,.95)
@@ -151,6 +153,7 @@ def upper_entries():
 
 def rails():
     yield from upper_entries()
+    yield from shop_steps.rails()
     # 계단 단면과 같은 좌표계. 미닫이 앞에는 문 전체를 열 수 있게 기둥을 물린다.
     for key,(origin,front) in SLOPE.items():
         x = -.965 if key=='B2271' else .79
