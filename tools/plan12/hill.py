@@ -1,6 +1,7 @@
 """전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
 import json
 import descent
+import quay
 from thresholds import rails as entry_rails
 from collections import defaultdict
 import numpy as np
@@ -91,6 +92,7 @@ def hill(world, read, src, routes, dest):
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.extend(entry_rails())
     result.extend(descent.fences(read(src)))
+    result.append(dict(lane="QUAY",rails=[],lips=[],quay=quay.info()))
     # 상점 옆문 난간 지주는 첫 단과 마지막 단의 안쪽에 둔다.
     for item in data_routes['stoops']:
         if item['steps']<3:

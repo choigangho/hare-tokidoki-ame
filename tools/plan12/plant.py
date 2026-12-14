@@ -68,6 +68,13 @@ def plant(terrain, plan, dest):
     # 학교에서 육교로 내려가는 굽이. 두 나무 사이로 선로와 바다가 보인다.
     result.extend([['kusu',245.3,11.23,-133.5,.93,1.71],
                    ['kaki',251.,9.94,-123.2,.91,2.18]])
+    import quay
+    for i,u in enumerate(quay.PLANTERS):
+        x,y = quay.world_xy(u,9.35)
+        result.append(['kusu' if i==0 else 'kaki',x,quay.LEVEL+.41,-y,.83,i*1.8])
+        for j in range(12):
+            a,b = quay.world_xy(u+.76*np.cos(j*np.pi/6),9.35+.76*np.sin(j*np.pi/6))
+            result.append(['ajisai' if j%3==1 else 'sedge',a,quay.LEVEL+.44,-b,.87,j*.77])
     dest.write_text(json.dumps(result,separators=(',',':')))
     print('[town12] 수목',dict(Counter(r[0] for r in result)))
 

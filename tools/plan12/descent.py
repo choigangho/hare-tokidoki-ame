@@ -15,13 +15,16 @@ def covers(source):
     # 각 판을 아스팔트 삼각형으로 잘라 경사와 횡단 기울기가 바뀌어도 판이 뜨지 않는다.
     line = np.array([[242.48,150.05],[242.25,149],[242.25,137.6],[241.49,133.4],
                      [241.49,126.7],[242.18,123.25],[243.25,120.55],[249.8,113.61]])
+    return project(asphalt(source),line)
+
+
+def project(tri,line,half=.205,material="Drain",rgb=(.5,.5,.5)):
     axis = np.diff(line,axis=0)
     length = np.linalg.norm(axis,axis=1)
     station = np.r_[0,length.cumsum()]
     normal = axis[:,::-1]*[-1,1]/length[:,None]
     miter = (normal[1:]+normal[:-1])/(1+(normal[1:]*normal[:-1]).sum(1))[:,None]
-    side = np.vstack([normal[0],miter,normal[-1]])*.205
-    tri = asphalt(source)
+    side = np.vstack([normal[0],miter,normal[-1]])*half
     faces = polygons(tri[:,:,[0,2]]*[1,-1])
     tree = STRtree(faces)
     points, uv, normals, ids = [], [], [], []
@@ -46,13 +49,13 @@ def covers(source):
             points.extend(np.column_stack([xy[:,0],height,-xy[:,1]]))
             normals.extend([n]*len(xy))
             lateral = (xy-a)@normal[i]
-            start = (xy-a-lateral[:,None]*u/.205)@axis[i]
-            end = (b-xy+lateral[:,None]*v/.205)@axis[i]
+            start = (xy-a-lateral[:,None]*u/half)@axis[i]
+            end = (b-xy+lateral[:,None]*v/half)@axis[i]
             uv.extend(np.column_stack([lateral,station[i]+length[i]*start/(start+end)]))
             ids.extend([first,k,k+1] for k in range(first+1,len(points)-1))
         if abs(strip.area-area)>.003:
-            raise ValueError(f'배수로 {i}구간 도로 밖 면적 {strip.area-area:.3f} m²')
-    return 'Drain',[.5]*3,np.array(points,'f'),np.array(normals,'f'),np.array(uv,'f'),np.array(ids)
+            raise ValueError(f'{material} {i}구간 도로 밖 면적 {strip.area-area:.3f} m²')
+    return material,rgb,np.array(points,'f'),np.array(normals,'f'),np.array(uv,'f'),np.array(ids)
 
 
 def fences(source):

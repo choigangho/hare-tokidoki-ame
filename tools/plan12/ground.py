@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import struct
 import zlib
+import quay
 
 import numpy as np
 from shapely import contains_xy, prepare
@@ -113,7 +114,7 @@ def build_walk(read, tmp, plan, dest, additions):
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
-    allowed = Polygon(world['boundary']).difference(homes).difference(no_rail)
+    allowed = Polygon(world['boundary']).union(quay.zone(world)).difference(homes).difference(no_rail)
     prepare(allowed)
     for row in range(0,H,160):
         y,x = np.nonzero(z[row:row+160]>VOID)
@@ -145,6 +146,7 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine.paving(z,obstacles,X0,Y0,SCALE,world)
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
+    quay.paving(z,obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
@@ -195,6 +197,7 @@ def routes(height,world,dest,stoops):
     sites.append(dict(id="STORE",at=[281.24,211.65]))
     sites.append(dict(id="GAKKO_ENTRY",at=[230.38,217.47]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
+    sites.append(dict(id="QUAY",at=quay.TARGET))
     sites.append(dict(id="GYM",at=[244.10,163.35]))
     for place in sites:
         route_prev = prev
