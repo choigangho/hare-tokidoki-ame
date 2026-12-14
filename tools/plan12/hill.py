@@ -3,7 +3,7 @@ import json
 from thresholds import rails as entry_rails
 from collections import defaultdict
 import numpy as np
-from shapely import LineString, Polygon, Point, union_all
+from shapely import LineString, Polygon, Point, union_all, line_merge
 from scipy.ndimage import gaussian_filter1d
 
 def hill(world, read, src, routes, dest):
@@ -11,14 +11,14 @@ def hill(world, read, src, routes, dest):
     q = verts[tri]
     levels = defaultdict(list)
     for f in q[np.ptp(q[:,:,1],axis=1)<.0001]:
-        if 45<f[0,1]<76 and 75<f[0,0]<130:
+        if (45<f[0,1]<76 and 75<f[0,0]<130) or (4<f[0,1]<35 and 200<f[0,0]<315):
             levels[round(float(f[0,1]),3)].append(Polygon(f[:,[0,2]]*[1,-1]))
     data_routes = json.loads(routes.read_text())
     path = LineString(data_routes['HARBOR_VIEW'])
     result = []
     for lane in world['lanes']:
         name = lane['id']
-        if name not in ('LN087','LN138','LN047'):
+        if name not in ('LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
@@ -44,6 +44,8 @@ def hill(world, read, src, routes, dest):
                     tangent = np.array(line.interpolate(ta+.28).coords[0])-line.interpolate(ta-.28).coords[0]
                     tangent /= np.linalg.norm(tangent)
                     normal = np.array([-tangent[1],tangent[0]])
+                    # 지도 타일 경계가 같은 계단 코를 둘로 자른 경우 실제 양 끝을 모두 쓴다.
+                    shared = line_merge(shared)
                     spans = [s for s in getattr(shared,'geoms',[shared]) if s.length>.25]
                     if spans:
                         edge = max(spans,key=lambda s:s.length)
@@ -54,8 +56,8 @@ def hill(world, read, src, routes, dest):
                         uphill = np.array([along[1],-along[0]])*np.sign(dz)
                         h = max(z,z-dz)
                         lips.append([*np.r_[a+along*.035,h],*np.r_[b-along*.035,h],*uphill])
-                        end = b if name!='LN087' else a
-                        lateral = normal if name!='LN087' else -normal
+                        end = b if name not in ('LN087','LN073') else a
+                        lateral = normal if name not in ('LN087','LN073') else -normal
                         rail.append([*mid,*lateral,(end-mid)@lateral,h])
                 last = tread
             runs = []

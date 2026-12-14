@@ -4,6 +4,7 @@ uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
 varying vec2 ground_pos;
 varying vec2 map_uv;
 varying float upward;
@@ -25,6 +26,14 @@ void fragment() {
 		float edge = smoothstep(0.34,0.96,contact.g+clamp(noise-0.23,-0.16,0.23)*1.8);
 		vec3 dirt = vec3(0.34,0.237,0.139)*(rough+0.22);
 		base = mix(base,dirt,edge*upward*0.88);
+		// 실제 보행선에 맞춘 흙길. 양옆은 풀과 자갈이 들쭉날쭉하게 남는다.
+		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(210.,100.)+.0625)/vec2(100.,140.);
+		float worn = texture(trail,at).r;
+		vec3 grit = texture(surface_tex,ground_pos*1.73).rgb;
+		float grain = dot(grit,vec3(.333));
+		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
+		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
+		base = mix(base,earth,blend*upward*min(1.,worn*6.));
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
 	ROUGHNESS = 0.87;
