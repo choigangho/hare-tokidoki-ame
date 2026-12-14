@@ -60,6 +60,7 @@ func _ready() -> void:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
 		walker.hill.build()
+		walker.pots.append_array(walker.hill.porch_pots)
 		school_road(world.roads)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
