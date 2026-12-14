@@ -2,6 +2,7 @@
 from collections import Counter
 import json
 import numpy as np
+from shapely import Polygon
 
 from thresholds import axes, slab
 
@@ -42,7 +43,10 @@ def survey(read, tmp, height):
             continue
         drop = float(np.median(delta))
         row['drop']=round(drop,3)
-        if delta.min()<=.25 or delta.max()>=.55 or np.ptp(delta)>=.10:
+        shop = width==.7 and .55<=drop<=.96
+        if shop:
+            half = .55
+        if delta.min()<=.25 or (delta.max()>=.55 and not shop) or np.ptp(delta)>=.10:
             row['status']='묻힘 후보' if drop<-.12 else ('고저차 별도 확인' if drop>.25 else '낮은 문턱')
             continue
         nearby = (tops[np.linalg.norm(centers-origin,axis=1)<2.5]-origin)@frame.T
@@ -53,22 +57,27 @@ def survey(read, tmp, height):
                 row['status']='기존 발판'
                 continue
         # 단당 최대 약 21 cm. 길이 끊기거나 기울기가 크게 달라지는 가장자리는 보류한다.
-        count = 1 if drop<=.425 else 2
-        depth = .61+.32*(count-1)
+        count = (3 if drop<=.825 else 4) if shop else (1 if drop<=.425 else 2)
+        # 옹벽이 있으면 걸을 수 있는 첫 지점까지 맨 윗단을 넓힌다.
+        landing = .81 if shop and not np.isfinite(sample([0],[.47])[0,0]) else .61
+        depth = landing+.32*(count-1)
         lane = sample(np.linspace(-half,half,5),np.arange(depth+.07,depth+1.18,.125))
-        center = sample([0],np.arange(.47,depth+.2,.0625))[:,0]
+        center = sample([0],np.arange(landing-.14,depth+.2,.0625))[:,0]
         if (not np.isfinite(lane).all() or np.ptp(lane)>.12 or
             not np.isfinite(center).all() or abs(lane[0,2]+drop-origin[1])>.08):
             row['status']='통행 폭·경사 확인'
             continue
-        if any(np.linalg.norm(origin[:]-a)<half+r+.25 for a,r in spots):
+        # 모퉁이를 끼고 서로 다른 쪽을 보는 두 문은 실제 단의 외곽끼리 비교한다.
+        footprint = Polygon([(origin+frame[0]*x+front*d)[[0,2]]
+                             for x,d in [(-half,-.024),(-half,depth),(half,depth),(half,-.024)]])
+        if any(footprint.distance(other)<.06 for other in spots):
             row['status']='이웃 발판'
             continue
-        spots.append((origin,half))
+        spots.append(footprint)
         rise = drop/(count+1)
         for j in range(count):
-            start = -.024 if j==0 else .61+(j-1)*.32-.028
-            end = .61+j*.32
+            start = -.024 if j==0 else landing+(j-1)*.32-.028
+            end = landing+j*.32
             _,_,v,normal,uv,tri = slab(origin,front,-half,half,start,end,-rise*(j+1),drop+.23)
             local = (v-origin)@frame.T
             # 가로는 문 중심, 세로는 단 앞에서 안쪽으로 잰 거리. 수직면은 단 윗면 아래 깊이.
@@ -76,7 +85,7 @@ def survey(read, tmp, height):
             uv[:,1] = np.where(normal[:,1]>.9,end-local[:,2],local[:,1]+rise*(j+1))
             tone = [[.56,.54,.49],[.52,.51,.49],[.61,.59,.55]][int(origin[0]*19)%3]
             stairs.append(('Stoop',tone,v,normal,uv,tri))
-        row.update(status='디딤돌',steps=count,depth=depth,rise=round(rise,4))
+        row.update(status='디딤돌',steps=count,depth=depth,landing=landing,half=half,rise=round(rise,4))
     print('[town12] 실측 문턱',len(rows),dict(Counter(r['status'] for r in rows)))
     (tmp/'stoops.json').write_text(json.dumps(rows,ensure_ascii=False,indent=1))
     return stairs,[r for r in rows if r['status']=='디딤돌']
