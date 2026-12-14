@@ -12,10 +12,12 @@ var heightmap := PackedByteArray()
 var grid_start := Vector2.ZERO
 var grid_size := Vector2i.ZERO
 var scale_m := 8
+const Railway := preload("res://Railway12.gd")
 const Bridge := preload("res://Bridge12.gd")
 const Overlook := preload("res://Overlook12.gd")
 const Hill := preload("res://Hill12.gd")
 var hill: Hill
+var railway: Railway
 var bridge: Bridge
 var foot_y := 0.0
 var pots := PackedVector3Array()
@@ -128,6 +130,8 @@ func height_at(flat: Vector2) -> float:
 	return -INF if value == -32768 else value*0.01
 
 func move(direction: Vector3,dt: float) -> void:
+	if railway:
+		railway.advance(dt,eye)
 	speed = speed.move_toward(Vector2(direction.x,direction.z)*2.05,dt*12.0)
 	var flat := Vector2(eye.x,eye.z)
 	var steps := maxi(1,ceili(speed.length()*dt/0.05))
@@ -172,6 +176,8 @@ func near_fence(at: Vector2) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if railway and railway.blocks(at):
+		return true
 	if hill and (Overlook.blocked(at) or hill.blocked(at,foot_y)):
 		return true
 	if absf(foot_y-3.55)<1.:
