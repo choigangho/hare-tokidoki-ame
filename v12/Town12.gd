@@ -1,0 +1,381 @@
+extends "res://Alley.gd"
+## 역 뒤 선로 옆길에서 건널목·골목으로 갈라지는 첫 구간.
+const Districts := preload("res://Districts12.gd")
+const Tracks := preload("res://Tracks12.gd")
+const Walk := preload("res://Walk12.gd")
+const MESH_ROOT := "res://../game10/data/v11/mesh/"
+var walker := Walk.new()
+var preview := false
+
+func _ready() -> void:
+	build_alley(true)
+	var village := Districts.new()
+	village.name = "Districts"
+	var full := village.build()
+	if full:
+		add_child(village)
+		walker.pots = village.pots
+	else:
+		village.free()
+		load_street("SM_Paths.glb")
+		block(Vector3(180,1.4,-22),Vector3(174,3.0,106),"877c68","Concrete048")
+		block(Vector3(176,2.6,-67),Vector3(55,1.8,16),"a49780","Concrete034")
+	load_street("finish/SM_Finish_C1.glb")
+	for house: Dictionary in world.houses:
+		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
+			continue
+		if house.id == "B2373" and full:
+			var studio := preload("res://Studio12.gd").new()
+			add_child(studio)
+			studio.build(house)
+			for x: float in [2.52,6.43]:
+				var point := studio.to_global(Vector3(x,0,0.405))
+				walker.studio_front.append(Vector2(point.x,point.z))
+		if not full and house.id in ["B2358","B2367","B2368","B2371","B2372","B2373","B2406","B2410","B2411"]:
+			build_house(house)
+		var shape := PackedVector2Array()
+		for j in range(house.poly.size()-1):
+			var p: Array = house.poly[j]
+			shape.append(Vector2(p[0],p[1]))
+		house_polys.append(shape)
+	for poly in house_polys:
+		walker.add_home(poly)
+	# 차도 북쪽 가장자리에서 LN144의 첫 단면까지
+	var l := across(0)*2.6
+	var west := Vector3(184.4,3.91,-71.0)
+	var east := Vector3(189.18,4.04,-71.0)
+	var near_l := Vector3(184.46,4.37,-73.97)
+	var near_r := Vector3(188.18,4.37,-73.97)
+	surface([west,east,near_r,near_l],[0,1,2,0,2,3],"c2bdb2","Concrete034")
+	surface([near_l,near_r,line[0]+l,line[0]-l],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+	beam(west,east,0.14,0.036,"746e65","Concrete048")
+	for pair: Array in [[near_l,west],[east,near_r]]:
+		var a: Vector3 = pair[0]
+		var b: Vector3 = pair[1]
+		surface([a,b,b-Vector3.UP,a-Vector3.UP],[0,1,2,0,2,3],"aaa194","Concrete048")
+		beam(a,b,0.12,0.094,"b8b1a2","Concrete048")
+	backdrop(full)
+	walker.configure(world,line,stair_start,landing,full)
+	if full:
+		walker.hill = preload("res://Hill12.gd").new()
+		add_child(walker.hill)
+		walker.hill.build()
+		school_road(world.roads)
+		var avenue := preload("res://Avenue12.gd").new()
+		avenue.name = "Avenue"
+		add_child(avenue)
+		avenue.build(world.roads,walker)
+		var crossing := Vector2(305,-135)
+		for role: Dictionary in world.roles:
+			if role.id == "SANDO_X":
+				crossing = Vector2(role.at[0],-float(role.at[1]))
+		for rail_line: Dictionary in world.rails:
+			var tracks := Tracks.new()
+			add_child(tracks)
+			tracks.build(rail_line,crossing)
+		var supports := Tracks.new()
+		add_child(supports)
+		supports.gantry(world)
+		for item: Dictionary in world.bridges:
+			if item.id == "w466766613":
+				var bridge := Walk.Bridge.new()
+				add_child(bridge)
+				bridge.build(item)
+				walker.bridge = bridge
+	preview = "--shot" in OS.get_cmdline_user_args()
+	reset()
+	if preview:
+		if "--bridge" in OS.get_cmdline_user_args():
+			bridge_views()
+		if "--routes" in OS.get_cmdline_user_args():
+			route_views()
+		if "--hill" in OS.get_cmdline_user_args():
+			views.clear()
+			for pair: Array in [[251,260],[258,263],[264,269],[268,260],[273,268],[275,271],[277,272]]:
+				var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
+				var shot := []
+				for i: int in pair:
+					var flat := Vector2(way[i][0],-float(way[i][1]))
+					shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
+				views.append(shot)
+			for pair: Array in [[Vector2(89.25,-185),Vector2(89,-176)],[Vector2(98,-166),Vector2(97,-159)],[Vector2(95.75,-157),Vector2(91,-150)]]:
+				views.append([Vector3(pair[0].x,walker.height_at(pair[0])+Walk.EYE,pair[0].y),Vector3(pair[1].x,walker.height_at(pair[1])+Walk.EYE,pair[1].y)])
+			views.append([Vector3(109.3,62.2,-176.2),Vector3(113.67,65.4,-181.68)])
+			views.append([Vector3(110.8,64.1,-178.1),Vector3(113.67,65.7,-181.68)])
+			views.append([Vector3(105.1,64.5,-176.4),Vector3(112,64.5,-182)])
+		if "--viewwalk" in OS.get_cmdline_user_args():
+			views.clear()
+			var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
+			for k: int in [36,81,107,137,169,192,231,254,269,274,277]:
+				var point: Array = way[mini(k,way.size()-1)]
+				var flat := Vector2(point[0],-float(point[1]))
+				var at := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+				views.append([at,at+Vector3(4,-19,100)])
+		if "--harbor" in OS.get_cmdline_user_args():
+			views.clear()
+			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:
+				var at := Vector3(xy.x,walker.height_at(Vector2(xy.x,-xy.y))+Walk.EYE,-xy.y)
+				views.append([at,at+Vector3(38,-22,100)])
+				views.append([at,at+Vector3(-50,-22,100)])
+		if "--studio" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(162,5.35,-56),Vector3(169,9,-64)],
+				[Vector3(172,5.31,-60),Vector3(169,9,-64)],
+				[Vector3(178,5.38,-63.7),Vector3(169,8,-64)],
+				[Vector3(171.6,5.29,-60.3),Vector3(169,5.15,-63.73)],
+				[Vector3(169.84,5.31,-62.72),Vector3(169.13,4.96,-63.82)],
+				[Vector3(167.1,5.31,-60.53),Vector3(166.36,5.19,-62.0)]]
+		if "--entries" in OS.get_cmdline_user_args():
+			views.clear()
+			for row: Array in [[84.07,-137.95,81.28,51.75,-139.63],[68.39,-99.42,71.64,37.47,-99.46],
+					[129.04,-126.51,126.72,37.58,-124.23],[151.2,-101.34,149.63,23.92,-104.19],
+					[221.13,-155.21,224.18,23.48,-156.32],[123.89,-38.75,122.83,4.58,-41.82],
+					[151.55,-48.98,150.43,5.05,-52.03],[157.69,-52.86,155.99,5.05,-55.64],
+					[279.59,-80.44,278.37,4.65,-83.45],[272.66,-74.67,273.92,4.25,-71.67],
+					[249.14,-65.11,250.35,4.5,-62.09]]:
+				var flat := Vector2(row[0],row[1])
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(row[2],row[3],row[4])])
+		if "--garden" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(237.42,4.60,-59.42),Vector3(238.38,3.48,-57.68)],
+				[Vector3(242.18,4.61,-61.53),Vector3(242.72,3.42,-59.56)],
+				[Vector3(231.92,4.61,-56.8),Vector3(237,4.16,-55)],
+				[Vector3(236.38,4.60,-59.04),Vector3(241,4.06,-58)]]
+		if "--windows" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(238,4.83,-62),Vector3(243,5.6,-59)],
+				[Vector3(234,4.9,-61.7),Vector3(238.15,6.8,-56.91)],
+				[Vector3(244.7,4.91,-65.7),Vector3(240,7,-58)],
+				[Vector3(174.62,5.49,-67.21),Vector3(173,5.9,-73)],
+				[Vector3(225.12,8.76,-94.25),Vector3(237,6,-95)]]
+		if "--avenue" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(225.12,8.76,-94.25),Vector3(237,6,-95)],
+				[Vector3(211,4.7,-54),Vector3(235,4,-73)],
+				[Vector3(238,4.82,-75),Vector3(252,4,-84)],
+				[Vector3(260,11.14,-93),Vector3(244,3,-80)],
+				[Vector3(266,5.3,-97),Vector3(251,4,-86)],
+				[Vector3(282,5.48,-106),Vector3(298,5,-116)]]
+		if "--slope" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(210.15,7.59,-83.25),Vector3(215,7.6,-86.99)],
+				[Vector3(225.12,8.76,-94.25),Vector3(237,6,-95)],
+				[Vector3(248.52,11.09,-112.29),Vector3(240,9,-105)],
+				[Vector3(240.45,10.16,-106.07),Vector3(251,10,-113)],
+				[Vector3(255,11.14,-103),Vector3(238,7,-104)]]
+		if "--overview" in OS.get_cmdline_user_args():
+			views.append_array([
+				[Vector3(165,94,14),Vector3(161,17,-114)],
+				[Vector3(216,49,-42),Vector3(181,7,-86)],
+				[Vector3(194,15,-62),Vector3(153,8,-87)],
+				[Vector3(88,94,-208),Vector3(188,1,-63)]])
+		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
+		for i in range(views.size()):
+			show_view(i)
+			await get_tree().create_timer(0.24).timeout
+			await RenderingServer.frame_post_draw
+			var result := get_viewport().get_texture().get_image().save_png(folder.path_join("hare-town-%d.png" % i))
+			if result != OK:
+				push_error("[town12] 화면 저장 실패 " + folder)
+				get_tree().quit(1)
+				return
+		get_tree().quit()
+	elif DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func backdrop(full: bool) -> void:
+	var data := ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()
+	# 전체 마을을 굽기 전에도 남쪽 실루엣은 유지한다.
+	if not full:
+		for house: Dictionary in world.houses:
+			var first: Array = house.poly[0]
+			if first[0] < 115 or first[0] > 255 or first[1] > 45 or first[1] < -20:
+				continue
+			var outline := PackedVector2Array()
+			var roof := PackedVector3Array()
+			var h := 5.6+float(abs(hash(house.id))%3)*2.65
+			for n in range(house.poly.size()-1):
+				var p: Array = house.poly[n]
+				outline.append(Vector2(p[0],-float(p[1])))
+				roof.append(Vector3(p[0],h+2.7,-p[1]))
+			surface(roof,Geometry2D.triangulate_polygon(outline),"545558","Concrete034")
+			for n in range(roof.size()):
+				var a := roof[n-1]
+				var b := roof[n]
+				if a.distance_to(b) < 0.01:
+					continue
+				beam(a-Vector3.UP*h*0.5,b-Vector3.UP*h*0.5,0.12,h,"d1c7b4","Plaster001")
+				beam(a,b,0.42,0.18,"505560")
+				if a.distance_to(b) > 3:
+					for floor_idx in range(2):
+						var shift := Vector3.UP*(1.45+floor_idx*2.65)
+						beam(a.lerp(b,0.13)-shift,a.lerp(b,0.87)-shift,0.17,1.1,"556265")
+		for pos: Vector3 in [Vector3(173,3.38,-67),Vector3(178,3.41,-70.55),Vector3(174,2.85,-32),Vector3(163,2.85,-34),Vector3(212,2.85,-46),Vector3(218,2.85,-45),Vector3(193,2.85,-32)]:
+			plant(data,"kusu",pos,0.61+fmod(pos.x*0.16,0.31))
+
+func load_street(file: String) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var path := ProjectSettings.globalize_path(MESH_ROOT+file).simplify_path()
+	if doc.append_from_file(path,state) != OK:
+		push_error("[town10] 거리 자료 읽기 실패 " + file)
+		return
+	for idx in range(state.get_meshes().size()):
+		var tile: String = state.json.meshes[idx].name
+		# 계단 쪽은 v12가 맡고 선로 구역만 이전 자료를 쓴다.
+		if file.begins_with("finish") and tile.get_slice("_",2).to_int() >= 6:
+			continue
+		var desc: GLTFMesh = state.get_meshes()[idx]
+		var src := desc.mesh.get_mesh()
+		var node := MeshInstance3D.new()
+		node.mesh = src
+		if file.begins_with("SM_Paths"):
+			var subset := ArrayMesh.new()
+			for j in range(src.get_surface_count()):
+				var mat := src.surface_get_material(j)
+				if mat.resource_name not in ["R_asphalt","R_station_tile","S_gravel"]:
+					continue
+				subset.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,src.surface_get_arrays(j))
+				if mat.resource_name == "R_station_tile":
+					mat = material("a39d93","Concrete048")
+				if mat.resource_name == "R_asphalt":
+					mat = material("999897","Concrete034")
+				subset.surface_set_material(subset.get_surface_count()-1,mat)
+			node.mesh = subset
+		add_child(node)
+
+var views := [
+	[Vector3(162,5.35,-56),Vector3(185,5,-67)],
+	[Vector3(184,5.38,-67),Vector3(192,5,-56)],
+	[Vector3(184,5.38,-67),Vector3(186.9,5.96,-75)],
+	[Vector3(191,5.17,-57.6),Vector3(184,5.25,-67)],
+	[Vector3(186.9,6.1,-75),Vector3(187,4.85,-64)],
+	[Vector3(181,8.61,-83.9),Vector3(183.6,6.6,-82.4)]
+]
+
+func bridge_views() -> void:
+	views.clear()
+	var b := walker.bridge
+	var x := b.length
+	for pair: Array in [
+		[Vector3(0,11.14,0),Vector3(x,9.9,0)],
+		[Vector3(8,11.14,0),Vector3(8,6,-16)],
+		[Vector3(x,11.14,0),Vector3(x,5,12)],
+		[Vector3(x,5.0,16),Vector3(x,8,5)],
+		[Vector3(20,5.21,15),Vector3(21,9,0)],
+		[Vector3(x,11.14,0),Vector3(0,10.2,0)]]:
+		views.append([b.to_global(pair[0]),b.to_global(pair[1])])
+
+func route_views() -> void:
+	var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))
+	views.clear()
+	for id: String in ["GAKKO_ST","SHOTEN","CHIKA","RIKKYO","B2371","B2372"]:
+		var path := Curve3D.new()
+		for point: Array in routes[id]:
+			var flat := Vector2(point[0],-float(point[1]))
+			path.add_point(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
+		for ratio: float in [0.45,0.74,0.96]:
+			var d := path.get_baked_length()*ratio
+			var at := path.sample_baked(d)
+			var aim := path.sample_baked(d+4.0)
+			views.append([at,aim])
+			print("[town12] 시점 ", views.size()-1," ",id," ",at)
+
+func show_view(i: int) -> void:
+	camera.position = views[i][0]
+	camera.look_at(views[i][1])
+
+func reset() -> void:
+	walker.reset()
+	camera.position = walker.eye
+	camera.look_at(views[0][1])
+
+func _input(event: InputEvent) -> void:
+	if preview:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera.rotation.y -= event.relative.x*0.0024
+		camera.rotation.x = clampf(camera.rotation.x-event.relative.y*0.0024,-1.4,1.4)
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_R:
+			reset()
+
+func _process(delta: float) -> void:
+	if preview:
+		return
+	camera.rotation.y += Input.get_axis("ui_right","ui_left")*delta*1.8
+	camera.rotation.x = clampf(camera.rotation.x+Input.get_axis("ui_down","ui_up")*delta,-1.4,1.4)
+
+func _physics_process(delta: float) -> void:
+	if preview:
+		return
+	var dx := float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
+	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
+	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
+	walker.move(direction,delta)
+	camera.position = walker.eye
+
+func school_road(roads: Array) -> void:
+	# 선로 옆 오르막의 집 쪽 배수로. 계단 앞에서 끝내고 각 판은 길의 종단 경사를 따른다.
+	for road: Dictionary in roads:
+		var pts: Array = road.pts
+		if pts.size() < 47 or walker.point(pts[0]).distance_to(Vector3(211.4,6.11,-83.68)) > 0.1:
+			continue
+		var ditch := preload("res://Structure12.gd").new()
+		add_child(ditch)
+		var side := (walker.point(pts[29])-walker.point(pts[0])).cross(Vector3.DOWN).normalized()
+		school_fence(pts,side,float(road.w)*0.5)
+		var offset := side*(float(road.w)*0.5-0.21)
+		for i in range(29):
+			var a := walker.point(pts[i])+offset
+			var b := walker.point(pts[i+1])+offset
+			var along := a.direction_to(b)
+			ditch.span(a-Vector3.UP*0.036,b-Vector3.UP*0.036,0.385,0.092,"514d45")
+			for j in range(2):
+				var k := 2*i+j
+				var p := a.lerp(b,j*0.5)+along*0.009
+				var q := a.lerp(b,(j+1)*0.5)-along*0.009
+				var mid := (p+q)*0.5
+				if k%13 == 4:
+					ditch.span(p+Vector3.UP*0.009,q+Vector3.UP*0.009,0.35,0.028,"302f2a")
+					for n in range(12):
+						var bar := p.lerp(q,(n+0.5)/12.0)+Vector3.UP*0.026
+						ditch.span(bar-side*0.174,bar+side*0.174,0.019,0.012,"888982")
+				else:
+					var tint: String = ["a29c8e","979288","a59e92","99958b","9f998e"][k%5]
+					ditch.span(p,q,0.35,0.052,tint)
+					for edge: float in [-0.115,0.115]:
+						var slot := mid+side*edge+Vector3.UP*0.027
+						ditch.span(slot-along*0.044,slot+along*0.044,0.024,0.004,"484642")
+		ditch.finish_parts()
+		return
+
+func school_fence(pts: Array,side: Vector3,half: float) -> void:
+	var rail := preload("res://Structure12.gd").new()
+	add_child(rail)
+	var last := Vector3.ZERO
+	for i in range(47):
+		var at := walker.point(pts[i])-side*(half-0.10+0.16*smoothstep(7,33,i))
+		var flat := Vector2(at.x,at.z)
+		walker.fence.append(flat)
+		walker.fence_bounds = Rect2(flat,Vector2.ZERO) if i==0 else walker.fence_bounds.expand(flat)
+		if i>0:
+			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
+			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")
+			for height: float in [0.42,0.72,1.075]:
+				var off := Vector3.UP*height
+				var width := 0.048 if height>1 else 0.027
+				rail.span(last+off,at+off,width,width,"798e89" if height>1 else "526660")
+		if i%2==0:
+			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
+			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
+			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")
+			if i%8==0 or i==46:
+				rail.piece(at+Vector3.UP*0.9,Vector3(0.072,0.093,0.072),"e1bd79")
+		last = at
+	walker.fence_bounds = walker.fence_bounds.grow(0.34)
+	rail.finish_parts()

@@ -1,0 +1,42 @@
+# 맑음, 때때로 비 · v12
+
+저장소 안에서 별도의 Godot 4.8 Mobile 프로젝트로 실행한다. 현재 맥의 기본 godot 명령은 4.7.2일 수 있으니 실행 파일의 버전을 확인한다. 아래 명령은 저장소 루트 기준이다.
+
+## 마을 생성과 실행
+
+```sh
+~/hare-cache/py11/bin/python tools/plan12/bake.py
+~/Downloads/Godot.app/Contents/MacOS/Godot --path v12
+```
+
+첫 명령은 지도를 다시 구울 때 쓴다. 이전 지도 생성기 및 지형 자료와 NumPy, SciPy, Shapely, scikit-image가 설치된 로컬 파이썬 환경을 사용한다. 생성한 v12/baked의 메시와 수목 좌표는 버전 관리에서 제외한다. 구운 파일이 없으면 첫 구역만 표시된다. 실행할 때 상위 폴더의 game10/data/v11과 assets/textures/cc0도 사용하므로 아직 v12 폴더만 내보낼 수 없다.
+
+- 이동은 WASD, 시선은 마우스 또는 방향키, R은 첫 위치로 복귀한다. Esc로 마우스를 풀고 화면을 클릭해 다시 잡는다.
+- Town12가 본편 시작 장면이다. 일반 가정집은 실내만 출입을 제한한다. 마당과 현관 앞, 집 사이 틈도 담과 단차를 넘어가지 않고 걸어갈 수 있으면 들어간다. 길과 야외 지면의 높이를 12.5cm 간격으로 계산해 출발점에 연결된 보행면을 사용한다. 굽은 계단은 장면에서 별도로 이어 붙인다. 학교 육교와 아래 차도는 현재 발 높이에 맞춰 두 층을 구분한다. 다른 입체 교차와 장식물 충돌은 아직 일부만 처리한다.
+- Alley 장면은 계단만 확인하는 별도 검사 장면이다. 숫자 1~5로 시점을 바꾼다.
+
+## 검사
+
+```sh
+bin=~/Downloads/Godot.app/Contents/MacOS/Godot
+"$bin" --headless --path v12 --script res://CheckStair12.gd
+"$bin" --headless --path v12 --script res://CheckRoute12.gd -- --districts
+"$bin" --path v12 --script res://Bench12.gd
+"$bin" --path v12 -- --shot --overview
+```
+
+계단 검사는 첫 굽은 계단과 가까운 집·석축의 겹침을 확인한다. 왕복 검사는 첫 구역, 학교 앞길, 상점길, 육교 위·아래, 서쪽 선로 옆길, 두 집 앞(B2371·B2372)에서 카메라 이동과 건물 윤곽을 확인한다. 성능 검사는 M2 맥에서 다섯 고정 시점을 측정한다. 마지막 명령은 맥에서는 /tmp, Windows에서는 Godot 프로젝트의 사용자 데이터 폴더에 hare-town-0.png부터 9.png까지 기록한다. --overview 대신 --routes를 붙이면 보행 경로 눈높이 열여덟 곳을 담는다. --bridge는 육교 위아래 여섯 시점을 기록한다.
+
+## 자료
+
+일본 국토지리원(国土地理院)의 [지리원 타일과 표고 자료](https://maps.gsi.go.jp/development/ichiran.html) 및 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL)를 가공했다. 변환과 원자료는 docs/design/v11/PLAN_v11.md, 표면 자료는 assets/textures/cc0/SOURCES.md를 참조한다.
+
+## 바다와 원경
+
+원경은 일본 국토지리원의 [지리원 타일](https://maps.gsi.go.jp/development/ichiran.html) 표고 자료(dem_png 14단계)와 건물 벡터 자료(experimental_bvmap 16단계)를 가공했다. 출처는 国土地理院이다. 좌표계는 기존 마을과 같은 EPSG 6671이며 격자 간격은 10 m다. 건너편 건물은 윤곽을 감싼 사각형을 쓰고 층수와 지붕 색은 연출용으로 추정했다. 원경은 걸을 수 있는 지면에 포함하지 않는다.
+
+일반 생성은 tools/plan12/data의 coast.npz와 coast_lots.npz를 사용한다. 원자료 갱신이 필요할 때만 pyproj, Pillow, mapbox-vector-tile이 있는 환경에서 coast_dem.py와 coast_lots.py에 각각 캐시 폴더를 인수로 준다. 지도 갱신 후 tools/plan12/coast.py를 실행하면 Coast.glb만 다시 생성한다.
+
+--shot --harbor는 보행면 여섯 곳에서 바다 쪽을 두 방향씩 찍는다. --shot --viewwalk는 출발점에서 전망 지점으로 가는 경로를 점검한다. CheckRoute12의 --districts 검사에 HARBOR_VIEW 왕복이 포함되며 Bench12의 다섯 번째 고정 시점은 전망 지점이다.
+
+--shot --hill은 전망 계단과 난간, 현관을 13곳에서 확인한다. 0~9번은 보행면 눈높이, 10~12번은 B1966 현관과 층계참을 확인하는 고정 카메라다. 비탈의 수국과 풀은 tools/plan12/plant.py의 banks가 실제 지면 삼각형 위에 놓는다. 보행 지도는 현관의 기존 계단과 층계참까지 사용하며, 화분을 놓은 확장부는 장식이다.

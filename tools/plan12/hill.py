@@ -1,0 +1,87 @@
+"""전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
+import json
+from collections import defaultdict
+import numpy as np
+from shapely import LineString, Polygon, Point, union_all
+from scipy.ndimage import gaussian_filter1d
+
+def hill(world, read, src, routes, dest):
+    _,_,verts,_,_,tri = next(p for p in read(src) if p[0]=='R_conc_stair')
+    q = verts[tri]
+    levels = defaultdict(list)
+    for f in q[np.ptp(q[:,:,1],axis=1)<.0001]:
+        if 45<f[0,1]<76 and 75<f[0,0]<130:
+            levels[round(float(f[0,1]),3)].append(Polygon(f[:,[0,2]]*[1,-1]))
+    path = LineString(json.loads(routes.read_text())['HARBOR_VIEW'])
+    result = []
+    for lane in world['lanes']:
+        name = lane['id']
+        if name not in ('LN087','LN138','LN047'):
+            continue
+        line = LineString(np.asarray(lane['pts'])[:,:2])
+        for segment in lane['segs']:
+            if 'steps' not in segment:
+                continue
+            edges = segment['edges_t']
+            z0,z1 = segment['z']
+            dz = (z1-z0)/segment['steps']
+            last = None
+            lips,rail = [],[]
+            for i,(ta,tb) in enumerate(zip(edges,edges[1:])):
+                z = z0+dz*(i+(dz>0))
+                k = min(levels,key=lambda h:abs(z-h))
+                center = line.interpolate((ta+tb)/2)
+                if abs(z-k)>.003:
+                    raise ValueError((name,i,z,k))
+                tread = union_all([p for p in levels[k] if p.distance(center)<3.5])
+                if tread.geom_type!='Polygon':
+                    tread = min(tread.geoms,key=lambda g:g.distance(center))
+                if last is not None:
+                    shared = tread.boundary.intersection(last.boundary)
+                    mid = np.array(line.interpolate(ta).coords[0])
+                    tangent = np.array(line.interpolate(ta+.28).coords[0])-line.interpolate(ta-.28).coords[0]
+                    tangent /= np.linalg.norm(tangent)
+                    normal = np.array([-tangent[1],tangent[0]])
+                    spans = [s for s in getattr(shared,'geoms',[shared]) if s.length>.25]
+                    if spans:
+                        edge = max(spans,key=lambda s:s.length)
+                        a,b = np.array(edge.coords)[[0,-1]]
+                        if (b-a)@normal<0:
+                            a,b = b,a
+                        along = (b-a)/np.linalg.norm(b-a)
+                        uphill = np.array([along[1],-along[0]])*np.sign(dz)
+                        h = max(z,z-dz)
+                        lips.append([*np.r_[a+along*.035,h],*np.r_[b-along*.035,h],*uphill])
+                        end = b if name!='LN087' else a
+                        lateral = normal if name!='LN087' else -normal
+                        rail.append([*mid,*lateral,(end-mid)@lateral,h])
+                last = tread
+            runs = []
+            if len(rail)>6:
+                data = np.array(rail)
+                offsets = np.clip(data[:,4]-.132,.35,segment['w']*.56)
+                offsets = np.minimum(offsets,gaussian_filter1d(offsets,1.25))
+                xy = data[:,:2]+data[:,2:4]*offsets[:,None]
+                run = []
+                for j,p in enumerate(xy):
+                    if path.distance(Point(p))<.52 or (j and np.linalg.norm(xy[j-1]-p)>1.65):
+                        if len(run)>=4:
+                            runs.append(run)
+                        run = []
+                        continue
+                    run.append([*p,data[j,5]])
+                if len(run)>=4:
+                    runs.append(run)
+            print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
+            result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs]))
+    # 큰 계단에서 갈라지는 27단 현관 계단. 디딤면을 만든 것과 같은 좌표를 쓴다.
+    s = next(h for h in world['houses'] if h['id']=='B1966')['door']['stair']
+    count = s['nst']
+    up,side = np.array(s['up']),np.array(s['side'])
+    centers = np.array(s['s0'])+np.arange(count)[:,None]*s['tread']*up
+    height = np.linspace(s['z0'],s['z1'],count+1)[1:]
+    half = side*(s['w']/2-.035)
+    lips = np.column_stack([centers-half,height,centers+half,height,np.tile(up,(count,1))])
+    rail = np.column_stack([centers-side*(s['w']/2-.07),height])
+    result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
+    dest.write_text(json.dumps(result,separators=(',',':')))
