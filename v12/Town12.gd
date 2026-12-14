@@ -5,6 +5,12 @@ const Districts := preload("res://Districts12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
+const Overlook := preload("res://Overlook12.gd")
+var sitting := false
+var sit_time := 0.
+var start_angle := Vector2.ZERO
+var seat_hint: Label
+var walking_fov := 75.0
 var walker := Walk.new()
 var preview := false
 
@@ -74,6 +80,27 @@ func _ready() -> void:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
 		walker.hill.build()
+		var lookout := Overlook.new()
+		add_child(lookout)
+		lookout.build()
+		seat_hint = Label.new()
+		walking_fov = camera.fov
+		seat_hint.text = "E"
+		seat_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var keycap := StyleBoxFlat.new()
+		keycap.bg_color = Color(.085,.107,.102,.70)
+		keycap.border_color = Color(.96,.91,.79,.66)
+		keycap.set_border_width_all(1)
+		keycap.set_corner_radius_all(6)
+		seat_hint.add_theme_stylebox_override("normal",keycap)
+		seat_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		seat_hint.hide()
+		add_child(seat_hint)
+		seat_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		seat_hint.offset_left = -16
+		seat_hint.offset_right = 16
+		seat_hint.offset_top = -72
+		seat_hint.offset_bottom = -40
 		var dock := walker.hill.get_node_or_null("Quay") as Quay
 		var ferry := village.get_node_or_null("Ferry")
 		if dock and ferry:
@@ -590,6 +617,11 @@ func show_view(i: int) -> void:
 	camera.look_at(views[i][1])
 
 func reset() -> void:
+	sitting = false
+	sit_time = 0.
+	if seat_hint:
+		seat_hint.hide()
+		camera.fov = walking_fov
 	walker.reset()
 	camera.position = walker.eye
 	camera.look_at(views[0][1])
@@ -605,8 +637,18 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_E:
+			toggle_seat()
 		elif event.keycode == KEY_R:
 			reset()
+
+func toggle_seat() -> void:
+	if sitting:
+		sitting = false
+	elif walker.hill and sit_time==0. and Overlook.by_seat(walker.eye):
+		sitting = true
+		walker.speed = Vector2.ZERO
+		start_angle = Vector2(camera.rotation.x,camera.rotation.y)
 
 func _process(delta: float) -> void:
 	if preview:
@@ -620,8 +662,23 @@ func _physics_process(delta: float) -> void:
 	var dx := float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
-	walker.move(direction,delta)
-	camera.position = walker.eye
+	if sit_time>0. or sitting:
+		if not direction.is_zero_approx():
+			sitting = false
+		sit_time = move_toward(sit_time,1. if sitting else 0.,delta/.85)
+		var blend := smoothstep(0.,1.,sit_time)
+		camera.fov = lerpf(walking_fov,walking_fov*.84,blend)
+		# 옆에서 앉으면 먼저 벤치 위로 다가간 뒤 눈높이를 낮춘다.
+		camera.position = walker.eye.lerp(Overlook.REST,smoothstep(0.,.84,sit_time))
+		camera.position.y = lerpf(walker.eye.y,Overlook.REST.y,smoothstep(.44,1.,sit_time))
+		if sitting and sit_time<1.:
+			var target := Basis.looking_at(Overlook.SEA-Overlook.REST).get_euler()
+			camera.rotation = Vector3(lerpf(start_angle.x,target.x,blend),lerp_angle(start_angle.y,target.y,blend),0)
+	else:
+		walker.move(direction,delta)
+		camera.position = walker.eye
+	if seat_hint:
+		seat_hint.visible = sit_time==0. and Overlook.by_seat(walker.eye)
 
 func school_road(roads: Array) -> void:
 	# 선로 옆 오르막의 집 쪽 배수로. 계단 앞에서 끝내고 각 판은 길의 종단 경사를 따른다.
