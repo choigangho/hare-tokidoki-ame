@@ -17,6 +17,15 @@ SLOPE = {
 }
 
 
+# 위층 문 바로 아래로도 길이 지난다. 아랫길 높이 지도와 독립된 상판과 난간을 만든다.
+# 문 중심, 바깥 법선, 왼쪽·오른쪽 끝, 깊이, 진입 방향, 아래 골목 검사 위치
+UPPER = {
+    'B2119': ([326.74503,20.19,-197.88574],[-.39560184,0,-.91842204],-1.57,.94,1.4,0,[.27,.5]),
+    'B2272': ([72.98486,43.86,-121.50449],[.84870666,0,.52886385],-.69,1.48,1.06,1,[0,.58]),
+    'B2331': ([124.95069,53.49,-172.80058],[-.7642432,0,.6449282],-1.17,.68,.77,-1,[.2,.4]),
+}
+
+
 def axes(front):
     return np.stack([np.cross(UP,front),UP,front])
 
@@ -110,7 +119,38 @@ def trim(source,kind,pos,normals,tri):
     return tri
 
 
+def abutment():
+    # B2272의 위층 통로 양옆에만 남은 옹벽을 잇는다. 통로 밑면부터 아랫길 아래까지.
+    origin,front,*_ = UPPER['B2272']
+    _,tone,v,n,uv,t = slab(origin,front,.57,1.64,-.31,1.22,-.185,2.72)
+    return 'W_kenchi',tone,v,n,uv,t
+
+
+def upper_entries():
+    for key,(origin,front,left,right,depth,access,below) in UPPER.items():
+        # 도로 쪽을 열고 남은 양쪽 가장자리에만 난간을 둔다.
+        a,b,end = left+.065,right-.065,depth-.065
+        lines = []
+        if access>=0:
+            lines.append([(a,.10),(a,end)])
+        if access<=0:
+            lines.append([(b,.10),(b,end)])
+        if access:
+            # 위층 계단으로 이어지는 끝은 사람이 돌아설 수 있게 비운다.
+            lines.append([(a+.38,end),(b,end)] if access<0 else [(a,end),(b-.47,end)])
+        rail = []
+        for line in lines:
+            pts = []
+            for x,d in line:
+                px,h,pz = origin+np.array([x,.012,d])@axes(front)
+                pts.append([px,-pz,h])
+            rail.append(pts)
+        deck = dict(at=origin,front=front,left=left,right=right,depth=depth,access=access,below=below)
+        yield dict(lane=key,lips=[],rails=rail,entry=True,deck=deck)
+
+
 def rails():
+    yield from upper_entries()
     # 계단 단면과 같은 좌표계. 미닫이 앞에는 문 전체를 열 수 있게 기둥을 물린다.
     for key,(origin,front) in SLOPE.items():
         x = -.965 if key=='B2271' else .79
