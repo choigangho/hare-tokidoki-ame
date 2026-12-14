@@ -108,6 +108,18 @@ func _ready() -> void:
 	if preview:
 		if "--bridge" in OS.get_cmdline_user_args():
 			bridge_views()
+		if "--coastroad" in OS.get_cmdline_user_args():
+			views.clear()
+			var dock := walker.hill.get_node("Quay") as Node3D
+			for aim: Array in [[0,0,47,5],[12,1,68,7],[35,4,98,11],[42,6,0,0],
+				[0,0,-40,10],[-12,1,-47,13],[-28,5,-58,20],[-27,7,0,0],
+				[-10,-6,-44,7],[11,-6,43,4]]:
+				var eye := dock.to_global(Vector3(aim[0],0,aim[1]))
+				eye.y = walker.height_at(Vector2(eye.x,eye.z))+Walk.EYE
+				assert(is_finite(eye.y))
+				views.append([eye,dock.to_global(Vector3(aim[2],.89,aim[3]))])
+			for x: float in [-51,54]:
+				views.append([dock.to_global(Vector3(x,68,18)),dock.to_global(Vector3(x,0,8))])
 		if "--stop" in OS.get_cmdline_user_args():
 			views.clear()
 			var dock := walker.hill.get_node("Quay") as Node3D
