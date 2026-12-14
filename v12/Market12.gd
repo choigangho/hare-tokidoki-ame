@@ -8,14 +8,22 @@ const SIGNS := {
 	"cloth":["染 と 布　　汐乃","344655"],
 	"books":["古 本　　坂の栞","864335"],
 	"clay":["うつわ　　凪窯","46695b"],
+	"laundry":["水洗い・乾燥　　波まち","307980"],
+	"bells":["硝子工房　　風の緒","894939"],
+	"mural":["渡船通り　　潮色堂","385869"],
 	"boat":["小舟修理　　汐待造船","516a79"]
 }
 var width: float
 var depth: float
 var rng := RandomNumberGenerator.new()
+var ribbons := MultiMesh.new()
+var knots := PackedVector3Array()
+var strips_pose: Array[Transform3D] = []
+var breeze := 0.
 
 func build(data: Dictionary) -> void:
 	name = data.shop
+	set_process(data.shop=="bells")
 	width = data.width
 	position = Vector3(data.at[0],data.at[1],data.at[2])
 	var face := Vector3(data.normal[0],0,data.normal[2]).normalized()
@@ -39,13 +47,30 @@ func build(data: Dictionary) -> void:
 	piece(Vector3(0.45,2.30,0.814),Vector3(width+1.1,0.21,0.032),tint)
 	piece(Vector3(0.45,2.218,0.832),Vector3(width+1.1,0.011,0.008),PAPER)
 	letter(sign_data[0],Vector3(0.45,2.319,0.837),0.132,PAPER)
-	if data.shop=="boat":
+	if data.shop=="mural":
+		depth = .1
+		var board := MeshInstance3D.new()
+		var shutter := QuadMesh.new()
+		shutter.size = Vector2(width-.09,2.25)
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://SeaPrint12.gdshader")
+		shutter.material = paint
+		board.mesh = shutter
+		board.position = Vector3(0,1.125,.065)
+		add_child(board)
+	elif data.shop=="boat":
 		for i in range(36):
 			piece(Vector3(0,0.031+i*0.063,0.047),Vector3(width-0.09,0.061,0.04),"858f8e",Basis(Vector3.RIGHT,0.09))
 		letter("汐 待",Vector3(0,1.23,0.074),0.34,tint)
 		letter("小 舟 修 理",Vector3(0,0.88,0.074),0.115,tint)
 	else:
-		display(data.shop,tint)
+		if data.shop=="laundry":
+			laundry()
+		elif data.shop=="bells":
+			depth = .29
+			bells()
+		else:
+			display(data.shop,tint)
 		for side: int in [-1,1]:
 			var x := side*width*0.245
 			piece(Vector3(x,2.355,0.50),Vector3(0.056,0.24,0.056),INK)
@@ -142,3 +167,97 @@ func crates(x: float,step: float,base: float,j: int) -> void:
 	var pile := MultiMeshInstance3D.new()
 	pile.multimesh = batch
 	add_child(pile)
+
+func laundry() -> void:
+	piece(Vector3(0,1.13,.043),Vector3(width-.09,2.24,.031),"608383")
+	piece(Vector3(0,1.923,.106),Vector3(width-.12,.44,.1),PAPER)
+	letter("コインランドリー　　波まち",Vector3(0,1.92,.163),.178,"286377")
+	var stride := (width-.21)/4
+	for i in range(4):
+		var x := (i-1.5)*stride
+		var at := Vector3(x,.74,.193)
+		piece(Vector3(x,.766,.119),Vector3(stride-.04,1.50,.124),"cbc9b9")
+		piece(Vector3(x,1.348,.18),Vector3(stride-.043,.202,.035),"397d82")
+		piece(Vector3(x+.263,1.34,.203),Vector3(.204,.116,.027),"1a343d")
+		letter("0%d"%(i+1),Vector3(x-.303,1.35,.205),.105,PAPER)
+		for j in range(3):
+			piece(Vector3(x-.12+.091*j,1.34,.202),Vector3(.063,.052,.023),"e89656" if j==i%3 else PAPER)
+		for j in range(4):
+			piece(Vector3(x,.124+j*.036,.184),Vector3(.42,.016,.013),"697c78")
+		for j in range(3):
+			var disc := CylinderMesh.new()
+			disc.radial_segments = 28
+			disc.rings = 1
+			disc.height = .026
+			disc.top_radius = [.374,.322,.273][j]
+			disc.bottom_radius = disc.top_radius
+			disc.material = part_material(["506065","c0c8c2","1b343e"][j])
+			var part := MeshInstance3D.new()
+			part.mesh = disc
+			part.rotation.x = PI/2
+			part.position = at+Vector3.BACK*.02*j
+			add_child(part)
+		piece(at+Vector3(.321,0,.041),Vector3(.096,.184,.04),PAPER)
+		for k in range(5):
+			var theta := .43+k*.23
+			piece(at+Vector3(-.202*cos(theta),.202*sin(theta),.056),Vector3(.016,.05,.003),"6b9198",Basis(Vector3.BACK,-theta))
+
+func bells() -> void:
+	piece(Vector3(0,1.14,.056),Vector3(width-.09,2.24,.048),"54382e")
+	for j in range(31):
+		piece(Vector3((j-15)*(width-.17)/30,1.14,.097),Vector3(.027,2.23,.047),WOOD)
+	for y: float in [.22,.76,2.07]:
+		piece(Vector3(0,y,.125),Vector3(width-.1,.072,.182),"926039")
+	letter("硝 子 風 鈴",Vector3(0,.497,.143),.182,PAPER)
+	var strips := MultiMeshInstance3D.new()
+	var paper := BoxMesh.new()
+	var fiber := StandardMaterial3D.new()
+	fiber.vertex_color_use_as_albedo = true
+	paper.material = fiber
+	ribbons.transform_format = MultiMesh.TRANSFORM_3D
+	ribbons.use_colors = true
+	ribbons.mesh = paper
+	ribbons.instance_count = 22
+	strips_pose.resize(11)
+	strips.multimesh = ribbons
+	strips.visibility_range_end = 32.
+	add_child(strips)
+	for i in range(11):
+		var x := (i-5)*.345
+		var y := 1.51+.21*cos(i*2.39)
+		var tint: String = ["6dbbb2","cf5642","748caa","e6c784"][i%4]
+		piece(Vector3(x,(y+2.06)*.5,.186),Vector3(.005,2.06-y,.005),PAPER)
+		var shade := SphereMesh.new()
+		shade.is_hemisphere = true
+		shade.radius = .091
+		shade.height = .103
+		shade.radial_segments = 16
+		shade.rings = 6
+		var glass := part_material(tint) as StandardMaterial3D
+		glass.roughness = .14
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.albedo_color.a = .74
+		shade.material = glass
+		var bell := MeshInstance3D.new()
+		bell.mesh = shade
+		bell.position = Vector3(x,y,.186)
+		add_child(bell)
+		piece(Vector3(x,y-.05,.186),Vector3(.008,.112,.008),PAPER)
+		knots.append(Vector3(x,y-.10,.186))
+		ribbons.set_instance_color(i*2,Color(tint))
+		ribbons.set_instance_color(i*2+1,Color(PAPER))
+	_process(0.)
+
+func _process(delta: float) -> void:
+	breeze = fmod(breeze+delta,TAU*10.)
+	# 짧은 바람이 골목 안으로 차례로 들어온다. 매듭은 그대로 두고 종이만 흔든다.
+	for i in range(knots.size()):
+		var t := breeze-.085*i
+		var gust := .5+.5*sin(t*1.3+.7*sin(t*.9))
+		var roll := (.07+.37*gust)*sin(t*4.3+.64*i)+.09*gust
+		var twist := .34*sin(t*2.7+1.46*i)
+		var axes := Basis(Vector3.BACK,roll)*Basis(Vector3.UP,twist)
+		var at := knots[i]-axes.y*.134
+		strips_pose[i] = Transform3D(axes*Basis.from_scale(Vector3(.067,.268,.006)),at)
+		ribbons.set_instance_transform(i*2,strips_pose[i])
+		ribbons.set_instance_transform(i*2+1,Transform3D(axes*Basis.from_scale(Vector3(.018,.143,.002)),at+axes.z*.005))
