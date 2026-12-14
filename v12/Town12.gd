@@ -125,6 +125,35 @@ func _ready() -> void:
 				[Vector3(171.6,5.29,-60.3),Vector3(169,5.15,-63.73)],
 				[Vector3(169.84,5.31,-62.72),Vector3(169.13,4.96,-63.82)],
 				[Vector3(167.1,5.31,-60.53),Vector3(166.36,5.19,-62.0)]]
+		if "--thresholds" in OS.get_cmdline_user_args():
+			views.clear()
+			var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/stoops.json"))
+			var focus := PackedStringArray()
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--doors="):
+					focus = arg.trim_prefix("--doors=").split(",")
+			for item: Dictionary in entries:
+				if focus.is_empty():
+					if item.status not in ["묻힘 후보","고저차 별도 확인"]:
+						continue
+				elif not focus.has(str(int(item.id))):
+					continue
+				var door := Vector3(item.at[0],item.at[1],item.at[2])
+				var front := Vector3(item.front[0],0,item.front[2])
+				var stepped := int(item.get("steps",0))>=3
+				var best := INF
+				var camera_at := Vector3.ZERO
+				for d: float in [3.85,3.25,2.75,2.25,1.75,1.25,.85,.65,.5,.36]:
+					for side: float in [0,.35,-.35,.7,-.7,1.45,-1.45]:
+						var eye := door+front*d+Vector3.UP.cross(front)*side
+						var h := walker.height_at(Vector2(eye.x,eye.z))
+						var score := absf(d-(3.85 if stepped else 2.6))+absf(side-(-1.45 if stepped else .22))*.45+absf(h-door.y+float(item.get("drop",0)))*.75
+						if is_finite(h) and score<best:
+							camera_at = Vector3(eye.x,h+Walk.EYE,eye.z)
+							best = score
+				if is_finite(best):
+					print("[town12] 현관 사진 ",views.size()," 문 ",int(item.id))
+					views.append([camera_at,door+Vector3.UP*(.26 if stepped else .64)])
 		if "--stoops" in OS.get_cmdline_user_args():
 			views.clear()
 			var data_stoops: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))

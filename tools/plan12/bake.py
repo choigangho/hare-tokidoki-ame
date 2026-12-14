@@ -158,14 +158,17 @@ def surfaces(path):
     if path.name=='SM_Walls.glb':
         # 같은 꼭짓점에서 만나는 옹벽과 덮개를 함께 이동한다.
         for name, _, pos, normal, _, _ in read(path):
-            if name!='W_kenchi':
+            if name not in ('W_kenchi','W_ishizumi'):
                 continue
             pts, index = np.unique(pos,axis=0,return_inverse=True)
             directions = np.zeros_like(pts)
             np.add.at(directions,index.ravel(),normal)
             directions[:,1] = 0
             directions *= .018/np.maximum(np.linalg.norm(directions,axis=1,keepdims=True),1.)
-            joints = {tuple(p):d for p,d in zip(pts,directions)}
+            # 막돌 옹벽도 집터의 수직 마감보다 앞으로 낸다. 맞닿는 모서리는 기존 마름돌 기준.
+            for p,d in zip(pts,directions):
+                if name=='W_kenchi' or tuple(p) not in joints:
+                    joints[tuple(p)] = d
     for part in read(path):
         if joints and part[0] in ('W_kenchi','W_kiso','W_rc','W_ishizumi'):
             name, rgb, pos, normals, uv, tris = part
