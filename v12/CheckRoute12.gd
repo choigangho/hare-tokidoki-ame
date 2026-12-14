@@ -340,11 +340,15 @@ func check_quay() -> void:
 		push_error("[town12] 해안 쉼터가 없습니다")
 		failed = true
 		return
-	for pt: Vector2 in [Vector2(0,16.2),Vector2(-14.6,5.92),Vector2(12.8,5.92),Vector2(18.1,8),Vector2(-18.1,11),
+	if not dock.has_node("Stop"):
+		push_error("[town12] 항구 정류장이 없습니다")
+		failed = true
+	for pt: Vector2 in [Vector2(-7.2,-7.75),Vector2(-6,-7),Vector2(-10.66,-7.7),Vector2(-4.24,-5.52),
+			Vector2(6.2,-7.49),Vector2(0,16.2),Vector2(-14.6,5.92),Vector2(12.8,5.92),Vector2(18.1,8),Vector2(-18.1,11),
 			Vector2(-10,10.8),Vector2(6.8,10.8),Vector2(-7.3,9.35),Vector2(9.55,9.35)]:
 		var p := dock.to_global(Vector3(pt.x,0,pt.y))
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):
-			push_error("[town12] 안벽 또는 벤치·화단에 보행면이 남음 "+str(pt))
+			push_error("[town12] 안벽 또는 해안도로 시설물에 보행면이 남음 "+str(pt))
 			failed = true
 	var path := PackedVector3Array()
 	for pt: Vector2 in [Vector2(0,5.95),Vector2(-16.5,6.99),Vector2(-16.5,14.8),
@@ -356,6 +360,19 @@ func check_quay() -> void:
 	follow(path)
 	path.reverse()
 	follow(path)
+	path.clear()
+	for pt: Vector2 in [Vector2(0,5.95),Vector2(0,-6.32),Vector2(-7.2,-6.32),
+			Vector2(-7.2,-7.02),Vector2(-7.2,-6.32),Vector2(-11.7,-6.32),
+			Vector2(6.2,-6.32),Vector2(6.2,-6.82),Vector2(6.2,-6.32),Vector2(12.9,-6.32)]:
+		path.append(dock.to_global(Vector3(pt.x,0,pt.y)))
+	walker.reset()
+	walker.foot_y = dock.position.y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 횡단보도·대합실·자전거·우체통 양쪽 보도 왕복 통과")
 	for tick in range(90):
 		dock._process(.18)
 		for k in range(2):

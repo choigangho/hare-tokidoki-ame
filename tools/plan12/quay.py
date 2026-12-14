@@ -16,6 +16,11 @@ LAMPS = [-14.6,12.8]
 LAMP_DEPTH = 5.92
 PLANTERS = [-7.3,9.55]
 TARGET = CENTER+N*14.8
+# 보도 양 끝과 경사로가 시작되는 곳. 골목 쪽으로 1.5 m 동안 19 cm 낮춘다.
+WALKS = [(-13.,-1.5,-1.),(13.75,3.75,1.)]
+BACK, FRONT = -8.5, -4.93
+RAMP, DROP = 1.5, .19
+STOP = dict(shelter=[-7.2,-7.45], pole=[-4.24,-5.52], bike=[-10.66,-7.7], post=[6.2,-7.49])
 
 
 def world_xy(u,d):
@@ -32,6 +37,8 @@ def zone(world):
     street = LineString(coast_road(world)).buffer(1.32)
     landing = Polygon([world_xy(u,d) for u,d in [(-17.88,5.32),(-17.88,15.8),(17.88,15.8),(17.88,5.32)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
+    pavement = Polygon([world_xy(u,d) for u,d in [(-13,BACK),(13.75,BACK),(13.75,-3),(-13,-3)]])
+    crossing = crossing.union(pavement)
     main = [LineString(np.array(r['pts'])[:,:2]).buffer(min(5.05,r['w']*.45),cap_style=2)
             for r in world['roads'] if r['w']>10 and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05]
     return street.union(crossing).union(landing).union(main[0]).union(main[1])
@@ -53,6 +60,16 @@ def paving(z,blocked,x0,y0,scale):
         mask |= (abs(u-x)<1.25)&(abs(d-9.35)<1.25)
     for x in LAMPS:
         mask |= (u-x)**2+(d-LAMP_DEPTH)**2<.32**2
+    for outer,inner,sign in WALKS:
+        along = (u-inner)*sign
+        walk = (along>=0)&(along<abs(outer-inner))&(d>=BACK)&(d<=FRONT)
+        z[row+j[walk],col+i[walk]] = LEVEL-DROP*np.clip(1-along[walk]/RAMP,0,1)
+    for key,w,l in [('pole',.44,.44),('bike',1.12,.51),('post',.45,.45)]:
+        x,y = STOP[key]
+        mask |= (abs(u-x)<w)&(abs(d-y)<l)
+    x,y = STOP['shelter']
+    mask |= (abs(u-x)<1.47)&(d>y-.94)&(d<y+.09)
+    mask |= (abs(abs(u-x)-1.2)<.25)&(abs(d-y)<.9)
     blocked[row+j[mask],col+i[mask]] = True
 
 
@@ -184,6 +201,24 @@ def build(groups):
     parts = []
     def box(x,y,d,w,h,l,color):
         parts.append(([x,y,d],[w,h,l],(np.array(list(bytes.fromhex(color)))/255)**2.2,np.eye(3)))
+    # 경사판은 윗면 중심을 기준으로 돌려서 평지 판과 꼭 맞춘다.
+    for outer,inner,sign in WALKS:
+        start = inner+sign*RAMP
+        length = abs(outer-start)
+        center = (BACK+FRONT)/2
+        box((outer+start)/2,-.225,center,length,.41,FRONT-BACK,'5e5e5a')
+        count = round(length/.96)
+        for i in range(count):
+            x = start+sign*(i+.5)*length/count
+            box(x,-.057,center-.015,length/count-.009,.114,FRONT-BACK-.31,'9b9b90' if i%3 else '95958d')
+            box(x,-.076,FRONT-.084,length/count-.008,.16,.168,'bdb9ad')
+            box(x,.01,BACK+.066,length/count-.01,.21,.132,'a39f92')
+        angle = sign*np.arctan2(DROP,RAMP)
+        c,s = np.cos(angle),np.sin(angle)
+        box((inner+start)/2+.18*s,-DROP/2-.18*c,center,np.hypot(RAMP,DROP),.36,FRONT-BACK,'aaa99e')
+        parts[-1] = (*parts[-1][:3],np.array([[c,s,0],[-s,c,0],[0,0,1]]))
+    solids(groups,origin,frame,parts,'Paving')
+    parts.clear()
     # 2 m 간격 콘크리트 줄눈. 밑판은 수면 아래까지 내려간다.
     box(0,-1.39,10.625,36,2.72,10.75,'766f65')
     for i in range(18):
@@ -214,6 +249,13 @@ def build(groups):
     parts.clear()
     for x in BENCHES:
         bench(x)
+    # 정류장 승차 위치의 점형 블록
+    for i in range(4):
+        x = STOP['pole'][0]-(i+1.6)*.3
+        box(x,.007,FRONT-.39,.295,.016,.295,'b68d41')
+        for a in range(5):
+            for b in range(5):
+                box(x+.056*(a-2),.017,FRONT-.39+.056*(b-2),.026,.008,.026,'d4a44d')
     # 횡단보도가 끝나는 지점에 점형 유도블록을 놓는다.
     for i in range(12):
         x = (i-5.5)*.3
@@ -227,7 +269,7 @@ def build(groups):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
-                lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
+                stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 
 def edges(source,world,dest):
@@ -235,7 +277,8 @@ def edges(source,world,dest):
     from shapely import contains_xy, union_all
     import json
     rows = json.loads(dest.read_text())
-    excluded = union_all([LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
+    walk = Polygon([world_xy(u,d) for u,d in [(-13,BACK),(13.75,BACK),(13.75,FRONT),(-13,FRONT)]])
+    excluded = union_all([walk.buffer(.16)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
                           for r in world['roads'] if len(r['pts'])>1]+
                          [Polygon(h['poly']).buffer(.31) for h in world['houses']])
     _,_,p,_,_,t = next(part for part in source if part[0]=='T_ground')
