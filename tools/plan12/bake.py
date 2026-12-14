@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import chain
 from wall_shade import bake_shade
 from blinds import hang
+from utilities import prepare
 import argparse
 import json
 import os
@@ -176,7 +177,7 @@ def window_data(pos, triangles):
     return uv,params
 
 
-def surfaces(path):
+def surfaces(path,parts=None):
     if path.name=='SM_Paths.glb':
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
@@ -199,7 +200,7 @@ def surfaces(path):
             for p,d in zip(pts,directions):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
-    for part in read(path):
+    for part in (read(path) if parts is None else parts):
         if joints and part[0] in ('W_kenchi','W_kiso','W_rc','W_ishizumi'):
             name, rgb, pos, normals, uv, tris = part
             zero = np.zeros(3,dtype='f')
@@ -243,11 +244,14 @@ def pack(paths, dest, extra=()):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
+        parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
-            hang(groups,read(path))
-            wall_uv = bake_shade(read(path),dest.with_name("shade.bin"))
-        for name, rgb, pos, normal, uv, triangles in chain(surfaces(path),extra if path.name=="SM_Paths.glb" else ()):
+            parts = list(read(path))
+            prepare(groups,parts)
+            hang(groups,parts)
+            wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
+        for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
@@ -276,6 +280,8 @@ def pack(paths, dest, extra=()):
             if name=='H_plant' and path.name=='SM_Houses.glb':
                 caps = leaves(groups,pos,normal,triangles)
                 triangles, mid = triangles[~caps],mid[~caps]
+                if not len(triangles):
+                    continue
             if name=='H_meter' and path.name=='SM_Houses.glb':
                 panes = np.concatenate([v[t] for key,_,v,_,_,t in read(path) if key in ('H_glass','H_glass_frost')])
                 removed = mail(groups,pos,normal,triangles,panes)

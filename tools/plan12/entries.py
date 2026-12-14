@@ -134,26 +134,53 @@ def leaves(groups, pos, normals, triangles):
         groups[(*cell,'Detail')].append((v.astype('f'),np.arange(len(p))))
     centers, index = np.unique(apex[:,[0,2]],axis=0,return_index=True)
     for (x,z),i in zip(centers,index):
-        y = chosen[i,:,1].min()-.027
         radius = np.linalg.norm(chosen[i][:,[0,2]]-[x,z],axis=1).max()
-        rng = np.random.default_rng(int(abs(x*793+z*372)))
-        a = np.arange(18)*2.39996+rng.uniform(0,6)
-        axis = np.stack((np.cos(a),np.zeros(len(a)),np.sin(a)),axis=1)
-        up = np.array([0,1,0])
-        root = np.tile([x,y-.016,z],(len(a),1))
-        factor = rng.uniform(.42,1.32,(len(a),1))
-        middle = root + radius*(axis*factor*.56 + up*(2.27-factor))
-        tip = middle + radius*(axis*factor*.59+up*(1.13-factor))
-        side = np.cross(axis,up)*radius*rng.uniform(.13,.34,(len(a),1))
-        points = np.stack([root,middle-side,middle+side,tip],axis=1)
-        p = points[:,[0,1,2,2,1,3,0,2,1,2,3,1]].reshape(-1,3)
-        n = (axis*.6+up*.8).repeat(12,axis=0)
-        tint = rng.uniform(.65,1.32,(len(a),1))*rng.choice([[.13,.26,.06],[.072,.19,.08],[.19,.28,.093]])
-        color = tint.repeat(12,axis=0)*np.tile([.25,.78,.78,.78,.78,1.35],len(a)*2)[:,None]
-        verts = np.column_stack([p,n,np.zeros((len(p),2)),color])
-        groups[(int(x//48),int(z//48),'Detail')].append((verts.astype('f'),np.arange(len(p))))
-    print('[town12] 현관 화분',len(centers))
+        sprout(groups,x,chosen[i,:,1].min()-.027,z,radius)
+    # 창가의 24×23×15 cm 상자형 잎은 앞면과 이어지는 네 면을 함께 걷어낸다.
+    width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
+    starts = np.flatnonzero((abs(width-.24)<.001)&(abs(q[:,2,1]-q[:,0,1]-.15)<.001)&(abs(q[:,1,1]-q[:,0,1])<.001))
+    for serial,i in enumerate(starts):
+        box = q[i:i+10]
+        if len(box)!=10 or abs(np.ptp(box[:,:,1])-.15)>.001:
+            raise ValueError('창가 화분 모양 확인 필요')
+        keep[i:i+10] = True
+        front = normals[triangles[i,0]]
+        basis = np.stack([np.cross([0,1,0],front),[0,1,0],front])
+        top = box[:2].mean((0,1))-front*.12-[0,.075,0]
+        rim = [[0,-.015,0],[.199,.036,.199],[.39,.148,.076]]
+        soil = [[0,.003,0],[.168,.008,.168],[.064,.038,.021]]
+        emit(groups,top,basis,[rim,soil])
+        if serial%3==1:
+            # 선반의 앞쪽 접힌 철판과 양쪽 벽 고정쇠
+            steel = [.112,.126,.117]
+            shelf = [([0,-.189,.154],[1.67,.045,.018],steel)]
+            for x in (-.58,.58):
+                shelf.extend([([x,-.22,-.008],[.047,.038,.292],steel),
+                              ([x,-.265,-.14],[.05,.17,.03],steel)])
+            emit(groups,top,basis,shelf)
+        radius = .087+.043*abs(np.sin(top[0]*19+top[2]))
+        sprout(groups,top[0],top[1]+.011,top[2],radius)
+    print('[town12] 현관 화분',len(centers),'창가 화분',len(starts))
     return keep
+
+
+def sprout(groups,x,y,z,radius):
+    rng = np.random.default_rng(int(abs(x*793+z*372)))
+    a = np.arange(18)*2.39996+rng.uniform(0,6)
+    axis = np.stack((np.cos(a),np.zeros(len(a)),np.sin(a)),axis=1)
+    up = np.array([0,1,0])
+    root = np.tile([x,y-.016,z],(len(a),1))
+    factor = rng.uniform(.42,1.32,(len(a),1))
+    middle = root + radius*(axis*factor*.56 + up*(2.27-factor))
+    tip = middle + radius*(axis*factor*.59+up*(1.13-factor))
+    side = np.cross(axis,up)*radius*rng.uniform(.13,.34,(len(a),1))
+    points = np.stack([root,middle-side,middle+side,tip],axis=1)
+    p = points[:,[0,1,2,2,1,3,0,2,1,2,3,1]].reshape(-1,3)
+    n = (axis*.6+up*.8).repeat(12,axis=0)
+    tint = rng.uniform(.65,1.32,(len(a),1))*rng.choice([[.13,.26,.06],[.072,.19,.08],[.19,.28,.093]])
+    color = tint.repeat(12,axis=0)*np.tile([.25,.78,.78,.78,.78,1.35],len(a)*2)[:,None]
+    verts = np.column_stack([p,n,np.zeros((len(p),2)),color])
+    groups[(int(x//48),int(z//48),'Detail')].append((verts.astype('f'),np.arange(len(p))))
 
 
 def emit(groups,origin,axes,parts):

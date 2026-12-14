@@ -1,0 +1,114 @@
+"""집 옆 실외기와 온수기. 원래 벽과 기기 앞면을 기준으로 지지대와 배관을 맞춘다."""
+import numpy as np
+from scipy.spatial import cKDTree
+from entries import emit
+
+UP = np.array([0.,1.,0.])
+
+
+def prepare(groups, parts):
+    windows = np.concatenate([p[t.reshape(-1,6)] for k,_,p,_,_,t in parts
+                              if k in ('H_glass','H_glass_frost')])
+    tree = cKDTree(windows.mean(1))
+    bodies = heaters = shortened = 0
+    for i,(k,rgb,p,n,uv,t) in enumerate(parts):
+        if k!='H_ac':
+            continue
+        p = p.copy()
+        parts[i] = k,rgb,p,n,uv,t
+        # 원본 상자는 앞·왼쪽·오른쪽·위·아래 다섯 면이다.
+        boxes = t.reshape(-1,5,6)
+        front = p[boxes[:,0]]
+        w = np.linalg.norm(front[:,1]-front[:,0],axis=1)
+        h = front[:,2,1]-front[:,0,1]
+        for j in np.flatnonzero((abs(w-.8)<.001)|(abs(w-.48)<.001)):
+            heater = w[j]<.5
+            center = front[j].mean(0)
+            out = n[boxes[j,0,0]]
+            axes = np.stack([np.cross(UP,out),UP,out])
+            hardware = []
+            dark = [.115,.117,.11]
+            zinc = [.34,.34,.31]
+            if heater:
+                heaters += 1
+                # 벽에서 2 cm 떨어진 본체를 잡는 위·아래 고정판과 아래쪽 관 연결구
+                for s in (-1,1):
+                    hardware.append(([0,.318*s,-.245],[.36,.067,.045],zinc))
+                    hardware.extend([([s*.105,-.36,-.195],[.061,.075,.067],dark),
+                                     ([s*.105,-.65,-.201],[.034,.528,.036],zinc),
+                                     ([s*.105,-.90,-.23],[.042,.042,.10],zinc),
+                                     ([s*.105,-.90,-.246],[.077,.078,.018],dark)])
+            else:
+                bodies += 1
+                # 받침이 바닥에 닿지 않는 비탈에서도 두 발을 모두 벽에 고정한다.
+                for s in (-1,1):
+                    x = s*.31
+                    hardware.extend([([x,-.43,-.16],[.083,.037,.36],zinc),
+                                     ([x,-.421,-.317],[.085,.538,.06],dark),
+                                     ([x,-.347,-.137],[.073,.026,.297],dark)])
+                # 가로대의 앞끝에서 뒤판으로 대각선 버팀쇠를 잇는다.
+                brace = np.array([[1,0,0],[0,.6,.8],[0,-.8,.6]])@axes
+                pivot = center+np.array([0,-.55,-.166])@axes
+                emit(groups,pivot,brace,[([x,0,0],[.036,.39,.027],zinc) for x in (-.31,.31)])
+                # 연결부, 곧은 관, 벽으로 들어가는 캡이 한 세트다.
+                if not np.allclose(w[j+1:j+4],[.12,.08,.12],atol=.001):
+                    raise ValueError('실외기 배관 순서 확인 필요')
+                pipe = front[j+2].mean(0)
+                side = (pipe-center)@axes[0]
+                top = front[j+2,:,1].max()-center[1]
+                local = (windows[tree.query_ball_point(pipe,4)]-center)@axes.T
+                low,high = local.min(1),local.max(1)
+                cross = (low[:,0]<side+.13)&(high[:,0]>side-.13)&(low[:,2]<-.29)&(high[:,2]>-.36)&(high[:,1]>0)
+                if cross.any():
+                    limit = max(.075,low[cross,1].min()-.19)
+                    if limit<top:
+                        cap = boxes[j+3].ravel()
+                        tube = boxes[j+2].ravel()
+                        p[cap,1] -= top-limit
+                        p[tube,1] = np.minimum(p[tube,1],center[1]+limit)
+                        top = limit
+                        shortened += 1
+                for y in np.arange(.22,top-.09,.85):
+                    hardware.append(([side,y,-.296],[.093,.024,.096],zinc))
+            # 판금 덮개와 하단 접합부
+            hardware.extend([([0,h[j]/2,-.132],[w[j]+.016,.024,.299 if not heater else .279],[.69,.665,.61]),
+                             ([0,-h[j]/2+.01,-.008],[w[j]+.005,.021,.049],zinc)])
+            emit(groups,center,axes,hardware)
+            plate(groups,center,axes,w[j],h[j],heater)
+    # 새 관 뒤에 남는 원래의 단면 두 장과 덮개 밑에 숨은 팬·격자는 빼낸다.
+    for i,(k,rgb,p,n,uv,t) in enumerate(parts):
+        if k not in ('H_gutter','H_fan','H_grille'):
+            continue
+        a = p[t]
+        height = np.ptp(a[:,:,1],axis=1)
+        if k=='H_gutter':
+            hide = abs(height-.7)<.001
+        elif k=='H_fan':
+            hide = height>.03
+        else:
+            q = p[t.reshape(-1,6)]
+            width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
+            hide = ((abs(width-.46)<.001)|(abs(width-.16)<.001)).repeat(2)
+        parts[i] = k,rgb,p,n,uv,t[~hide]
+    print(f'[town12] 실외기 {bodies}대, 온수기 {heaters}대, 창 아래 배관 조정 {shortened}곳')
+
+
+def plate(groups,center,axes,width,height,heater):
+    # 기존 단순 팬과 격자의 앞쪽에 테두리가 접힌 금속판을 씌운다.
+    a,b = width/2,height/2-.012
+    ring = np.array([[-a,-b],[a,-b],[a,b],[-a,b]])
+    local = np.vstack([np.column_stack([ring,np.full(4,-.003)]),
+                       np.column_stack([ring*.979,np.full(4,.018 if not heater else .027)])])
+    indices = [[4,5,6,4,6,7]]
+    for i in range(4):
+        j = (i+1)%4
+        indices.append([i,j,j+4,i,j+4,i+4])
+    q = local[np.array(indices).reshape(-1,3)]
+    normal = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+    normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+    xyz = q.reshape(-1,3)
+    seed = float(abs(center@[.73,1.13,2.71])%1)
+    v = np.column_stack([xyz@axes+center,normal.repeat(3,axis=0)@axes,
+                         xyz[:,:2],np.tile([seed,float(heater),0.],(len(xyz),1))])
+    key = np.floor(center[[0,2]]/48).astype(int)
+    groups[(*key,'Appliance')].append((v.astype('f'),np.arange(len(v))))

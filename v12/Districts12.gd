@@ -1,7 +1,7 @@
 class_name Districts12 extends Node3D
 ## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
 const PARTS := ["Land","Roads","Homes"]
-const RANGE := {"Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
+const RANGE := {"Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
 const TEXTURES := {"Ballast":"Ground037", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
@@ -57,7 +57,7 @@ func read_part(path: String) -> bool:
 		if kind == "Coast":
 			node.visibility_range_end = 2500.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if kind == "Detail":
+		if kind in ["Detail","Appliance"]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		cell_count += 1
@@ -98,6 +98,11 @@ func finish(kind: String) -> Material:
 		roof.set_shader_parameter("grain",surface_texture("Concrete048"))
 		materials[kind] = roof
 		return roof
+	if kind == "Appliance":
+		var plate := ShaderMaterial.new()
+		plate.shader = preload("res://Appliance12.gdshader")
+		materials[kind] = plate
+		return plate
 	if kind == "Window":
 		var glass := ShaderMaterial.new()
 		glass.shader = preload("res://Window12.gdshader")
