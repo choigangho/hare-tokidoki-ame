@@ -83,6 +83,9 @@ func build(bloom: bool, potted := true) -> ArrayMesh:
 			for i in range(vertices.size()):
 				vertices[i] += Vector3.UP*0.26
 			pot()
+	return mesh_from_faces()
+
+func mesh_from_faces() -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices

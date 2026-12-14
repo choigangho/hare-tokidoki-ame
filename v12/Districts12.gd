@@ -155,7 +155,8 @@ func grove(file: String) -> void:
 		var species: String = tree[0]
 		if species=="bloom":
 			pots.append(p)
-		var key := "%s_%d_%d" % [species,floori(p.x/52),floori(p.z/52)]
+		var cell := 19.0 if species in ["sedge","ajisai","lemon"] else 52.0
+		var key := "%s_%d_%d" % [species,floori(p.x/cell),floori(p.z/cell)]
 		if not batches.has(key):
 			batches[key] = []
 		batches[key].append(Transform3D(Basis(Vector3.UP,tree[5]).scaled(Vector3.ONE*float(tree[4])),p))
@@ -175,13 +176,16 @@ func grove(file: String) -> void:
 				group.set_instance_transform(j,items[j])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = group
-			node.visibility_range_begin = 0 if level == 0 else 88
-			node.visibility_range_end = 46 if species in ["bloom","sedge","ajisai"] else (88 if level == 0 else 325)
+			var split := 42 if species=="lemon" else 88
+			node.visibility_range_begin = 0 if level == 0 else split
+			node.visibility_range_end = 46 if species in ["bloom","sedge","ajisai"] else (split if level == 0 else (138 if species=="lemon" else 325))
 			if level > 0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
 
 func tree_lods(species: String) -> Array[Mesh]:
+	if species=="lemon":
+		return [preload("res://Lemon12.gd").new().tree(false), preload("res://Lemon12.gd").new().tree(true)]
 	if species in ["bloom","sedge","ajisai"]:
 		return [preload("res://Border12.gd").new().build(species!="sedge",species=="bloom")]
 	var path := ProjectSettings.globalize_path("res://../game10/data/v11/trees/TR_%s.glb" % species).simplify_path()
