@@ -1,0 +1,320 @@
+"""오노미치 지도 전체 → v12의 거리별 묶음. 맥에서 ~/hare-cache/py11/bin/python tools/plan12/bake.py"""
+from pathlib import Path
+from collections import defaultdict
+import argparse
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+PLAN = ROOT / 'tools/plan11'
+OUT = ROOT / 'v12/baked'
+ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
+sys.path.insert(0, str(ROOT / 'tools/finish'))
+from kit import _glb_out
+from plant import plant, banks
+from stone import closures
+from borders import borders
+from hill import hill
+from contact import contact
+from coast import coast
+from studio import studio
+from laundry import laundry
+from parapets import solids
+from ground import build_walk
+
+
+def generate(tmp):
+    # 생성기의 가게 목록도 임시 폴더로 보내 이전 작업을 덮어쓰지 않는다.
+    env = dict(os.environ, V11_ALL='1', PYTHONPATH=str(PLAN))
+    subprocess.run([sys.executable, PLAN/'make_world11.py', PLAN/'data', tmp], env=env, check=True)
+    base = tmp/'home'
+    shutil.copytree(PLAN/'data', base/'data')
+    (tmp/'ue').symlink_to(ROOT/'tools/ue', target_is_directory=True)
+    look = base/'data/house_look.json'
+    source = json.loads(look.read_text())
+    source['houses'] = [h for h in source['houses'] if h['id'] not in ALLEY]
+    look.write_text(json.dumps(source, ensure_ascii=False))
+    subprocess.run([sys.executable, '-c',
+                    'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE)',
+                    base], env=env, check=True)
+
+
+def read(path, *, street=False):
+    """tools/ue/glb.py가 쓰는 연속 배열만 읽는다."""
+    with path.open('rb') as f:
+        f.seek(12)
+        n, kind = struct.unpack('<II', f.read(8))
+        assert kind == 0x4E4F534A
+        g = json.loads(f.read(n))
+        f.read(8)
+        data = f.read()
+
+    def array(index):
+        acc = g['accessors'][index]
+        view = g['bufferViews'][acc['bufferView']]
+        dtype = {5126: '<f4', 5125: '<u4'}[acc['componentType']]
+        return np.frombuffer(data, dtype, count=view['byteLength']//4, offset=view['byteOffset'])
+
+    meshes = g['meshes']
+    if street:
+        # Town12.load_street와 같은 선로 옆 구역만 읽는다.
+        meshes = [m for m in meshes if int(m['name'].split('_')[2]) < 6]
+    for part in (prim for mesh in meshes for prim in mesh['primitives']):
+        m = g['materials'][part['material']]
+        pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
+                            for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
+        yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, array(part['indices']).reshape(-1,3)
+
+
+def family(name):
+    if name in ('H_pot','H_plant','H_fan','H_meter','H_ac','H_plate','H_lpg','H_lamp','H_pole','H_grille','H_sash','H_sill','H_gutter','H_rail_bar'):
+        return 'Detail'
+    if name in ('T_ground','R_informal'):
+        return 'Soil'
+    if name == 'S_gravel':
+        return 'Ballast'
+    if name in ('R_asphalt','R_station_tile','R_roji','R_conc_stair','T_terrace'):
+        return 'Paving'
+    if name == 'W_kenchi':
+        return 'Blockwork'
+    if name == 'W_ishizumi':
+        return 'Masonry'
+    if name.startswith('W_') or name == 'H_found':
+        return 'Wall'
+    if name.startswith('H_roof') or name in ('S_kawara','B_roof'):
+        return 'Roof'
+    if name.startswith('H_wall') or name=='B_rc':
+        return 'Facade'
+    return 'Body'
+
+
+def seat_terraces(path, pos, triangles):
+    """집터의 윗면은 유지하고 측면만 인접한 도로와 흙 아래까지 내린다."""
+    from scipy.ndimage import minimum_filter
+    from ground import draw, H, W, X0, Y0, SCALE, VOID
+    base = np.full((H,W),VOID,np.float32)
+    for src in (path.with_name('SM_Terrain.glb'),path):
+        for key,_,points,_,_,faces in read(src):
+            if key in ('T_ground','R_roji','R_asphalt','R_conc_stair','R_conc_plain','R_informal','R_station_tile'):
+                draw(base,points,faces)
+    base[base==VOID] = np.inf
+    # 옆면 한 변은 최대 2 m다. 양 끝에서 중간의 낮은 지면까지 포함한다.
+    base = minimum_filter(base,size=2*round(1.25*SCALE)+1)
+    heights = pos[triangles,1]
+    sides = triangles[np.ptp(heights,axis=1)>.01]
+    h = pos[sides,1]
+    bottom = np.unique(sides[h<h.max(1,keepdims=True)-.01])
+    x,y = np.rint((pos[bottom][:,[0,2]]*[1,-1]-[X0,Y0])*SCALE).astype(int).T
+    inside = (x>=0)&(x<W)&(y>=0)&(y<H)
+    ids = bottom[inside]
+    result = pos.copy()
+    result[ids,1] = np.minimum(pos[ids,1],base[y[inside],x[inside]]-.25)
+    return result
+
+
+def window_data(pos, triangles):
+    """원본의 창 한 장은 두 삼각형. 뒤틀림 없이 창마다 천 좌표와 고정된 변형값을 만든다."""
+    ids = triangles.reshape(-1,6)
+    q = pos[ids]
+    if not (np.array_equal(q[:,0],q[:,3]) and np.array_equal(q[:,2],q[:,4])):
+        raise ValueError("창 사각형 정점 순서 변경")
+    width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
+    height = q[:,2,1]-q[:,0,1]
+    center = (q[:,0]+q[:,2])*.5
+    seed = np.rint(center*100).astype(np.int64) @ [73856093,19349663,83492791]
+    uv = np.empty((len(pos),2),'f')
+    uv[ids] = [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]
+    params = np.empty((len(pos),3),'f')
+    params[ids] = np.column_stack([(seed%997)/997,width/6,np.maximum(0,height)/4])[:,None,:]
+    return uv,params
+
+
+def surfaces(path):
+    if path.name=="SM_Story.glb":
+        yield from studio(path, read(path))
+        return
+    joints = {}
+    if path.name=='SM_Walls.glb':
+        # 같은 꼭짓점에서 만나는 옹벽과 덮개를 함께 이동한다.
+        for name, _, pos, normal, _, _ in read(path):
+            if name!='W_kenchi':
+                continue
+            pts, index = np.unique(pos,axis=0,return_inverse=True)
+            directions = np.zeros_like(pts)
+            np.add.at(directions,index.ravel(),normal)
+            directions[:,1] = 0
+            directions *= .018/np.maximum(np.linalg.norm(directions,axis=1,keepdims=True),1.)
+            joints = {tuple(p):d for p,d in zip(pts,directions)}
+    for part in read(path):
+        if joints and part[0] in ('W_kenchi','W_kiso','W_rc','W_ishizumi'):
+            name, rgb, pos, normals, uv, tris = part
+            zero = np.zeros(3,dtype='f')
+            pos = pos + np.array([joints.get(tuple(p),zero) for p in pos])
+            part = name, rgb, pos, normals, uv, tris
+        if path.name=='SM_Walls.glb' and part[0] in ('W_ishizumi','W_kiso'):
+            name, rgb, pos, normals, uv, tris = part
+            # 돌담 윗면에는 평면 좌표를 사용하고 집터와 겹치는 곳은 8 mm 낮춘다.
+            cap = (normals[tris,1]>.3).all(1)
+            if cap.any():
+                top = pos.copy()
+                top[:,1] -= .008
+                yield 'W_kiso', [.57,.55,.51], top, normals, top[:,[0,2]]*.5, tris[cap]
+            if (~cap).any():
+                yield name, rgb, pos, normals, uv, tris[~cap]
+            continue
+        if part[0] in ('T_ground','R_informal'):
+            name, rgb, pos, normals, uv, tris = part
+            if name=='T_ground':
+                yield from closures(pos,normals,tris)
+            # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
+            upright = (normals[tris,1]==0).all(1) & (pos[tris,1].min(1)>15)
+            yield 'W_ishizumi', rgb, pos, normals, uv, tris[upright]
+            yield name, rgb, pos, normals, uv, tris[~upright]
+            continue
+        if path.name=='SM_Houses.glb':
+            if part[0]=='H_parapet':
+                yield from solids(part[2],part[5])
+                continue
+            if part[0]=='H_parapet_cap':
+                continue
+        yield part
+
+
+def pack(paths, dest):
+    # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
+    groups = defaultdict(list)
+    for path in paths:
+        for name, rgb, pos, normal, uv, triangles in surfaces(path):
+            if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
+                continue
+            if name=='T_terrace' and path.name=='SM_Paths.glb':
+                pos = seat_terraces(path,pos,triangles)
+            if name=='S_gravel':
+                # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.
+                pos = pos.copy()
+                px, py = pos[:,0], -pos[:,2]
+                pos[(px<150)|(px>200)|(py<40)|(py>90),1] -= .12
+                rgb = [.57,.54,.51]
+            mid = pos[triangles].mean(1)
+            x, y = mid[:,0], -mid[:,2]
+            # LN144의 지면은 굽은 계단과 화단 아래로 낮춘다. 기존 지면의 구멍은 만들지 않는다.
+            if name in ('T_ground','T_terrace','W_ishizumi'):
+                pos = pos.copy()
+                px, py = pos[:,0], -pos[:,2]
+                pocket = (px>178.9)&(px<188.6)&(py>74.2)&(py<85.15)
+                pos[pocket,1] = np.minimum(pos[pocket,1],4.28)
+            if name in ('R_roji','R_conc_stair','R_conc_plain','R_informal','W_kiso','W_kenchi','W_rc','W_ishizumi'):
+                keep = ~((x>178.85)&(x<189)&(y>74.15)&(y<85.4))
+                triangles, mid = triangles[keep], mid[keep]
+            if not len(triangles):
+                continue
+            # glb 1차 생성기의 색은 0~1 sRGB. 정점색은 선형으로 전달한다.
+            color = np.power(np.asarray(rgb),2.2).astype('f')
+            if name=='H_pole' and path.name=='SM_Houses.glb':
+                laundry(groups,pos,normal,triangles)
+            glass = name=='H_glass' and path.name=='SM_Houses.glb'
+            if family(name)=='Roof':
+                uv = np.zeros_like(uv)
+                if 'kawara' in name:
+                    uv[:,0] = 1
+                elif 'metal' in name or 'tin' in name:
+                    uv[:,0] = 2
+                elif 'slate' in name:
+                    uv[:,0] = 3
+            if family(name)=='Facade':
+                # 가로 줄눈이 모서리에서 이어지도록 높이는 월드 좌표로 계산한다.
+                uv = np.zeros_like(uv)
+                for slot, prefix in enumerate(('H_wall_siding','H_wall_wood','H_wall_tile','H_wall_tin','B_rc'),1):
+                    if name.startswith(prefix):
+                        uv[:,0] = slot
+                        break
+            if glass:
+                uv, params = window_data(pos, triangles)
+            key = np.floor(mid[:,[0,2]] / 48).astype(int)
+            codes = key[:,0]*1024+key[:,1]
+            order = np.argsort(codes, kind='stable')
+            for idx in np.split(order, np.flatnonzero(np.diff(codes[order]))+1):
+                rows = triangles[idx]
+                used, local = np.unique(rows.ravel(),return_inverse=True)
+                verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if glass else np.broadcast_to(color,(len(used),3))])
+                groups[(*key[idx[0]],'Window' if glass else family(name))].append((verts,local))
+    build_glb(dest, groups)
+
+
+def build_glb(dest, groups):
+    views, accessors, nodes, meshes, materials = [], [], [], [], []
+    blob = bytearray()
+    def put(arr, typ, component=5126, **extras):
+        views.append(dict(buffer=0,byteOffset=len(blob),byteLength=arr.nbytes,
+                          target=34963 if typ=='SCALAR' else 34962))
+        blob.extend(arr.tobytes())
+        accessors.append(dict(bufferView=len(views)-1,componentType=component,count=len(arr),type=typ,**extras))
+        return len(accessors)-1
+
+    slots = {}
+    count = 0
+    for (i,j,kind), parts in sorted(groups.items()):
+        if kind not in slots:
+            slots[kind] = len(materials)
+            materials.append(dict(name=kind,pbrMetallicRoughness=dict(roughnessFactor=0.89,metallicFactor=0)))
+        verts = np.concatenate([v for v,_ in parts])
+        offsets = np.cumsum([0]+[len(v) for v,_ in parts[:-1]])
+        index = np.concatenate([loc+offset for offset,(_,loc) in zip(offsets,parts)])
+        # 같은 삼각형 모서리에서 좌표·법선·UV·색이 같은 정점은 공유한다.
+        raw = np.ascontiguousarray(verts).view('V44').ravel()
+        _, first, remap = np.unique(raw,return_index=True,return_inverse=True)
+        v = verts[first]
+        pts = v[:,:3]
+        attrs = dict(POSITION=put(pts,'VEC3',min=pts.min(0).tolist(),max=pts.max(0).tolist()),
+                     NORMAL=put(v[:,3:6],'VEC3'), TEXCOORD_0=put(v[:,6:8],'VEC2'),
+                     COLOR_0=put(v[:,8:11],'VEC3'))
+        indices = put(remap[index].astype('<u4'),'SCALAR',5125)
+        count += len(index)//3
+        label = f'{kind}_{i}_{j}'
+        nodes.append(dict(name=label,mesh=len(meshes)))
+        meshes.append(dict(name=label,primitives=[dict(material=slots[kind],attributes=attrs,indices=indices)]))
+    g = dict(asset=dict(version='2.0',generator='tools/plan12/bake.py'),scene=0,
+             scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes,meshes=meshes,
+             materials=materials,accessors=accessors,bufferViews=views,buffers=[dict(byteLength=len(blob))])
+    _glb_out(str(dest), g, bytes(blob))
+    print(f'[town12] {dest.name} {count:,} 삼각형, 묶음 {len(nodes)}, {len(blob)/1e6:.1f} MB')
+
+
+def bake(tmp):
+    files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
+    OUT.mkdir(exist_ok=True)
+    for name, sources in files.items():
+        base = tmp/'home' if name == 'Homes' else tmp
+        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb')
+    coast(build_glb,tmp/"Coast.glb")
+    plant(read(tmp/"SM_Terrain.glb"), PLAN/"data", tmp/"trees.json")
+    heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin")
+    world = json.loads((tmp/"world_v11.json").read_text())
+    borders(world,PLAN/"data",heights,tmp/"trees.json")
+    banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
+    contact(world,tmp/"trees.json",tmp/"contact.bin")
+    for extra in ("trees.json","walk.bin","routes.json","hill.json","contact.bin"):
+        shutil.copyfile(tmp/extra,OUT/extra)
+    for name in [*files,"Coast"]:
+        shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
+        (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser()
+    cli.add_argument('--reuse', type=Path, help='전체 생성 결과가 있는 임시 폴더')
+    opts = cli.parse_args()
+    if opts.reuse:
+        bake(opts.reuse)
+    else:
+        with TemporaryDirectory() as scratch:
+            generate(Path(scratch))
+            bake(Path(scratch))

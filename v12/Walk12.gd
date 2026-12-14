@@ -1,0 +1,179 @@
+class_name Walk12 extends RefCounted
+## 길의 평면 범위 안에서 자유롭게 이동한다. 단 위 시점은 높이를 부드럽게 잇는다.
+const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
+const EYE := 1.56
+var eye := Vector3.ZERO
+var spawn := Vector3.ZERO
+var speed := Vector2.ZERO
+var segments: Array[PackedVector3Array] = []
+var homes: Array[PackedVector2Array] = []
+var bounds: Array[Rect2] = []
+var heightmap := PackedByteArray()
+var grid_start := Vector2.ZERO
+var grid_size := Vector2i.ZERO
+var scale_m := 8
+const Bridge := preload("res://Bridge12.gd")
+const Hill := preload("res://Hill12.gd")
+var hill: Hill
+var bridge: Bridge
+var foot_y := 0.0
+var pots := PackedVector3Array()
+var studio_front := PackedVector2Array()
+var lamp_posts := PackedVector3Array()
+var fence := PackedVector2Array()
+var fence_bounds := Rect2()
+var widths := PackedFloat32Array()
+
+func point(p: Array) -> Vector3:
+	return Vector3(p[0],p[2],-p[1])
+
+func segment(a: Vector3,b: Vector3,half: float) -> void:
+	segments.append(PackedVector3Array([a,b]))
+	widths.append(half)
+
+func configure(world: Dictionary,alley: PackedVector3Array,start: int,landing: PackedVector3Array,full: bool) -> void:
+	spawn = point(world.spawn.at)
+	if full:
+		load_map()
+	if heightmap.is_empty():
+		setup_first_road(world)
+	setup_stairs(alley,start,landing)
+
+func load_map() -> void:
+	var path := ProjectSettings.globalize_path("res://baked/walk.bin")
+	if not FileAccess.file_exists(path):
+		push_warning("[town12] 보행 지도가 없어 첫 구역으로 제한")
+		return
+	var raw := FileAccess.get_file_as_bytes(path)
+	if raw.size() < 24 or raw.slice(0,4).get_string_from_ascii() != "HT12":
+		push_error("[town12] 보행 지도 형식 오류")
+		return
+	grid_start = Vector2(raw.decode_s32(4),raw.decode_s32(8))
+	grid_size = Vector2i(raw.decode_u32(12),raw.decode_u32(16))
+	scale_m = raw.decode_u32(20)
+	var expected := grid_size.x*grid_size.y*2
+	heightmap = raw.slice(24).decompress(expected,FileAccess.COMPRESSION_DEFLATE)
+	if heightmap.size() != expected:
+		heightmap.clear()
+		push_error("[town12] 보행 지도 압축 해제 실패")
+
+func setup_first_road(world: Dictionary) -> void:
+	for road: Dictionary in world.roads:
+		for i in range(1,road.pts.size()):
+			var a := point(road.pts[i-1])
+			var b := point(road.pts[i])
+			if a.x < 158 or a.x > 197 or a.z < -75 or a.z > -49:
+				continue
+			segment(a,b,minf(float(road.w)*0.35,2.8))
+
+func setup_stairs(alley: PackedVector3Array,start: int,landing: PackedVector3Array) -> void:
+	segment(Vector3(186.4,3.91,-69),Vector3(186.5,4.18,-72.55),1.28)
+	segment(Vector3(186.5,4.18,-72.55),alley[0],0.71)
+	for i in range(alley.size()-1):
+		var width := 0.51 if i >= start else 0.65
+		segment(alley[i],alley[i+1],width)
+	segment(alley[-1],(landing[2]+landing[3])*0.5+Vector3.RIGHT*0.43,0.39)
+
+func add_home(poly: PackedVector2Array) -> void:
+	var box := Rect2(poly[0],Vector2.ZERO)
+	for corner in poly:
+		box = box.expand(corner)
+	bounds.append(box.grow(0.38))
+	homes.append(poly)
+
+func clear_walls(pos: Vector2) -> Vector2:
+	var flat := Vector2(pos.x,-pos.y)
+	for i in range(homes.size()):
+		if not bounds[i].has_point(flat):
+			continue
+		var poly := homes[i]
+		for j in range(poly.size()):
+			var foot := Geometry2D.get_closest_point_to_segment(flat,poly[j-1],poly[j])
+			if flat.distance_squared_to(foot) < 0.36*0.36:
+				flat = foot+foot.direction_to(flat)*0.36
+	return Vector2(flat.x,-flat.y)
+
+func reset() -> void:
+	speed = Vector2.ZERO
+	foot_y = spawn.y
+	eye = spawn+Vector3.UP*EYE
+
+func height_at(flat: Vector2) -> float:
+	# 직접 만든 계단은 구운 지도에 덮어쓴다. 굽이가 꺾이는 곳에서는 가장 가까운 단을 쓴다.
+	if heightmap.is_empty() or (flat.x>178.9 and flat.x<189.5 and flat.y< -70.9 and flat.y> -85.2):
+		var best := INF
+		var h := -INF
+		for i in range(segments.size()):
+			var a := segments[i][0]
+			var b := segments[i][1]
+			var start := Vector2(a.x,a.z)
+			var d := Vector2(b.x,b.z)-start
+			var t := clampf((flat-start).dot(d)/d.length_squared(),0,1)
+			var distance := flat.distance_squared_to(start+d*t)
+			if distance <= widths[i]*widths[i] and distance < best:
+				best = distance
+				h = lerpf(a.y,b.y,t)
+		if is_finite(h) or heightmap.is_empty():
+			return h
+	var cell := Vector2i(((Vector2(flat.x,-flat.y)-grid_start)*scale_m).round())
+	if cell.x<0 or cell.y<0 or cell.x>=grid_size.x or cell.y>=grid_size.y:
+		return -INF
+	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
+	return -INF if value == -32768 else value*0.01
+
+func move(direction: Vector3,dt: float) -> void:
+	speed = speed.move_toward(Vector2(direction.x,direction.z)*2.05,dt*12.0)
+	var flat := Vector2(eye.x,eye.z)
+	var steps := maxi(1,ceili(speed.length()*dt/0.05))
+	var advance := speed*(dt/steps)
+	if not speed.is_zero_approx():
+		for n in range(steps):
+			# 벽을 만나면 바로 멈추지 않고 진행 방향을 따라 비켜간다.
+			for attempt in range(SLIDE_ANGLES.size()+2):
+				var next := flat
+				if attempt<SLIDE_ANGLES.size():
+					var turn: float = SLIDE_ANGLES[attempt]
+					next += advance.rotated(turn)*cos(turn)
+				# 격자 경계에 밀착하면 비스듬한 후보도 전부 막힌다. 벽을 따르는 성분은 남긴다.
+				elif attempt==SLIDE_ANGLES.size():
+					next.x += advance.x
+				else:
+					next.y += advance.y
+				if next==flat:
+					continue
+				if heightmap.is_empty() or (next.x>178 and next.x<190 and next.y< -70 and next.y> -86):
+					next = clear_walls(next)
+				if near_obstacle(next) or (fence_bounds.has_point(next) and near_fence(next)):
+					continue
+				var h := height_at(next)
+				if bridge:
+					h = bridge.floor_for(next,foot_y,h)
+				# 센티미터 정수 지도의 30 cm 단차는 부동소수점 반올림 오차를 허용한다.
+				if absf(h-foot_y)>0.30001:
+					continue
+				flat = next
+				foot_y = h
+				break
+	eye = Vector3(flat.x,lerpf(eye.y,foot_y+EYE,1.0-exp(-16.0*dt)),flat.y)
+
+func near_fence(at: Vector2) -> bool:
+	for i in range(1,fence.size()):
+		var foot := Geometry2D.get_closest_point_to_segment(at,fence[i-1],fence[i])
+		if at.distance_squared_to(foot) < 0.32*0.32:
+			return true
+	return false
+
+func near_obstacle(at: Vector2) -> bool:
+	if hill and hill.blocked(at,foot_y):
+		return true
+	if studio_front.size()==2:
+		var closest := Geometry2D.get_closest_point_to_segment(at,studio_front[0],studio_front[1])
+		if at.distance_squared_to(closest)<0.30*0.30:
+			return true
+	for pot in pots:
+		if absf(pot.y-foot_y)<0.45 and at.distance_squared_to(Vector2(pot.x,pot.z))<0.4*0.4:
+			return true
+	for post in lamp_posts:
+		if absf(post.y-foot_y)<1.8 and at.distance_squared_to(Vector2(post.x,post.z))<0.36*0.36:
+			return true
+	return false

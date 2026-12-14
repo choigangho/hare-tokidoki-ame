@@ -1,0 +1,436 @@
+extends Node3D
+## 오노미치 역 뒤 LN144. 지도 (동, 북, 높이) → (동, 높이, -북).
+const StairPath := preload("res://StairPath12.gd")
+var surfaces: Dictionary = {}
+var camera := Camera3D.new()
+var plants: Dictionary = {}
+var world: Dictionary
+
+func material(tint: String, tex: String) -> StandardMaterial3D:
+	var key := tint + tex
+	if not surfaces.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(tint)
+		if tex != "":
+			var path := ProjectSettings.globalize_path("res://").path_join("../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [tex, tex])
+			var img := Image.load_from_file(path)
+			if img:
+				img.generate_mipmaps()
+				mat.albedo_texture = ImageTexture.create_from_image(img)
+				mat.uv1_triplanar = true
+				mat.uv1_world_triplanar = true
+				mat.uv1_scale = Vector3.ONE * 0.45
+		surfaces[key] = mat
+	return surfaces[key]
+
+func block(p: Vector3, extent: Vector3, tint: String, tex: String = "") -> MeshInstance3D:
+	var box := BoxMesh.new()
+	box.size = extent
+	var part := MeshInstance3D.new()
+	part.mesh = box
+	part.material_override = material(tint,tex)
+	part.position = p
+	add_child(part)
+	return part
+
+func _ready() -> void:
+	build_alley(false)
+
+func build_alley(in_town: bool) -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var summer := ShaderMaterial.new()
+	summer.shader = preload("res://Summer12.gdshader")
+	env.sky.sky_material = summer
+	env.fog_sky_affect = 0.05
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("b7cfea")
+	env.ambient_light_energy = 0.49
+	env.fog_enabled = true
+	env.fog_density = 0.00162
+	env.fog_light_color = Color("c0d8e5")
+	camera.environment = env
+	add_child(camera)
+	var sun := DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees = Vector3(-58,21,0)
+	sun.light_color = Color("ffeacb")
+	sun.light_energy = 1.73
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 48
+	sun.shadow_blur = 1.3
+	var data := ProjectSettings.globalize_path("res://").path_join("../game10/data/v11/")
+	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
+	var house_begin := get_child_count()
+	for house: Dictionary in world["houses"]:
+		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
+			var shape := PackedVector2Array()
+			for pt: Array in house.poly:
+				shape.append(Vector2(pt[0],pt[1]))
+			shape.resize(shape.size()-1)
+			house_polys.append(shape)
+			build_house(house)
+	for i in range(house_begin,get_child_count()):
+		get_child(i).add_to_group("house_geometry")
+	for lane: Dictionary in world["lanes"]:
+		if lane.id == "LN144":
+			make_lane(lane)
+			break
+	# 큰길과 뒤쪽 비탈의 임시 바탕
+	if not in_town:
+		block(Vector3(185,3.45,-65),Vector3(70,2,20),"afa9a0","Concrete034")
+	block(Vector3(185,2.9,-84),Vector3(38,3,18),"b5a699","Concrete034")
+	block(Vector3(182,4,-91.15),Vector3(30,6,12),"9e978a","Concrete034")
+	var garden_begin := get_child_count()
+	garden(data)
+	for i in range(garden_begin,get_child_count()):
+		var part := get_child(i) as MeshInstance3D
+		if part and part.mesh is BoxMesh:
+			part.add_to_group("garden_stone")
+	block(Vector3(184,7,-89),Vector3(2.1,7,3),"d9c6ae","Plaster001")
+	if not in_town:
+		# 아래 큰길 끝의 임시 난간과 전선.
+		for n in range(21):
+			block(Vector3(183+n*1.8,4.98,-66),Vector3(0.06,1.06,0.06),"524d49")
+		for y: float in [4.82,5.48]:
+			block(Vector3(201,y,-66),Vector3(36,0.05,0.05),"484647")
+		for x: float in [186.0,198.0,210.0]:
+			block(Vector3(x,8.25,-65),Vector3(0.19,7.6,0.19),"867e73","Concrete034")
+			block(Vector3(x,11.71,-65),Vector3(0.1,0.1,1.45),"373738")
+			if x < 210:
+				for wire: float in [-0.6,0.0,0.6]:
+					var last := Vector3(x,11.76,-65+wire)
+					for j in range(1,9):
+						var point := Vector3(x+1.5*j,11.76-0.38*sin(PI*j/8),-65+wire)
+						beam(last,point,0.022,0.022,"313236")
+						last = point
+	block(Vector3(184,0,80),Vector3(3200,0.1,3200),"40879a")
+	plant(data,"shrub",Vector3(183.0,4.6,-78.59),0.74)
+	plant(data,"shrub",Vector3(186.25,4.4,-80.1),0.83)
+	plant(data,"shrub",Vector3(184.42,4.4,-76.95),0.54)
+	pot(Vector3(185.43,5.01,-79.8),0.21,"c17c52")
+	pot(Vector3(185.32,4.95,-79.35),0.14,"d5b692")
+	pot(Vector3(185.5,4.89,-78.88),0.18,"885941")
+	if in_town:
+		return
+	view(1)
+	if "--shot" in OS.get_cmdline_user_args():
+		for i in range(5):
+			view(i)
+			await get_tree().create_timer(0.35).timeout
+			await RenderingServer.frame_post_draw
+			var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
+			var file := folder.path_join("hare-v12-ln144-%d.png" % i)
+			var result := get_viewport().get_texture().get_image().save_png(file)
+			assert(result == OK)
+		get_tree().quit()
+
+func plant(data: String, species: String, at: Vector3, factor: float) -> void:
+	var tree := MeshInstance3D.new()
+	if not plants.has(species):
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(data + "trees/TR_" + species + ".glb", state) != OK:
+			push_error("[town10] 나무를 읽지 못함 " + species)
+			return
+		tree.mesh = state.get_meshes()[0].mesh.get_mesh()
+		for i in range(tree.mesh.get_surface_count()):
+			var mat := tree.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat:
+				mat.vertex_color_use_as_albedo = false
+				mat.roughness = 0.9
+				if i > 0:
+					mat.backlight_enabled = true
+					mat.backlight = Color("596937")
+		plants[species] = tree.mesh
+	else:
+		tree.mesh = plants[species]
+	tree.scale = Vector3.ONE * factor
+	tree.position = at
+	add_child(tree)
+
+func surface(points: PackedVector3Array, indices: PackedInt32Array, tint: String, tex: String) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in range(0,indices.size(),3):
+		var a := points[indices[j]]
+		var b := points[indices[j+1]]
+		var c := points[indices[j+2]]
+		if (b-a).cross(c-a).y > 0:
+			st.add_vertex(a)
+			st.add_vertex(c)
+			st.add_vertex(b)
+		else:
+			st.add_vertex(a)
+			st.add_vertex(b)
+			st.add_vertex(c)
+	st.generate_normals()
+	var panel := MeshInstance3D.new()
+	panel.mesh = st.commit()
+	panel.material_override = material(tint,tex)
+	add_child(panel)
+
+func beam(a: Vector3, b: Vector3, width: float, height: float, color: String, tex: String = "") -> void:
+	var p := block((a+b)/2,Vector3(width,height,a.distance_to(b)),color,tex)
+	p.look_at(b)
+
+var line := PackedVector3Array()
+var stair_start := 0
+var rail := PackedVector3Array()
+var landing := PackedVector3Array()
+var stair_path := StairPath.new()
+var house_polys: Array[PackedVector2Array] = []
+
+func at_height(pt: Vector2, h: float) -> Vector3:
+	return Vector3(pt.x,h,-pt.y)
+
+func make_lane(lane: Dictionary) -> void:
+	var pts: Array = lane.pts
+	var stair: Dictionary = lane.segs.back()
+	var count: int = stair.steps
+	var h0: float = stair.z[0]
+	var rise: float = stair.rise
+	stair_start = roundi(float(stair.t[0])/float(lane.len)*(pts.size()-1))
+	for i in range(stair_start):
+		var pt: Array = pts[i]
+		line.append(Vector3(pt[0],pt[2],-pt[1]))
+	var samples := PackedVector2Array()
+	for j in range(count+1):
+		var f := float(j)*(pts.size()-1-stair_start)/count
+		var idx := stair_start+floori(f)
+		var a: Array = pts[idx]
+		var b: Array = pts[mini(idx+1,pts.size()-1)]
+		samples.append(Vector2(a[0],a[1]).lerp(Vector2(b[0],b[1]), f-floorf(f)))
+	var last := line[-1]
+	stair_path.solve(samples,Vector2(last.x,-last.z),stair.w,house_polys)
+	for j in range(count+1):
+		line.append(at_height(stair_path.center[j], h0+rise*mini(j+1,count)))
+	for i in range(stair_start):
+		var a := line[i]
+		var b := line[i+1]
+		if i+1 == stair_start:
+			b.y = h0
+		var l := across(i)*2.6
+		var r := across(i+1)*2.6
+		surface([a-l,a+l,b+r,b-r],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+	rail.clear()
+	for k in range(count+1):
+		var top := line[stair_start+k].y
+		var left := at_height(stair_path.inner[k],top)
+		var right := at_height(stair_path.outer[k],top)
+		rail.append(right+Vector3.UP*0.87)
+		if k == count:
+			make_landing(left,right)
+			entry(top)
+			break
+		var next_l := at_height(stair_path.inner[k+1],top)
+		var next_r := at_height(stair_path.outer[k+1],top)
+		surface([left,right,next_r,next_l],[0,1,2,0,2,3],"e6dfd1","Concrete034")
+		var depth := top-4.15
+		beam(left-Vector3.UP*depth/2,right-Vector3.UP*depth/2,0.012,depth,"afa599","Concrete034")
+		# 미끄럼 홈과 손잡이 모두 단 경계를 따라간다. 홈은 안쪽의 좁은 디딤에도 맞춘다.
+		for groove in range(3):
+			var offset := 0.031+groove*0.014
+			var u := left.move_toward(next_l,offset)
+			var v := right.move_toward(next_r,offset)
+			beam(u,v,0.006,0.003,"817768")
+		var climb := Vector3.UP*(rise if k+1 < count else 0.0)
+		curb(left,next_l+climb,stair_start+k)
+		curb(right,next_r+climb,stair_start+k)
+	make_rail(rail)
+
+func across(i: int) -> Vector3:
+	var tangent := line[mini(i+1,line.size()-1)]-line[maxi(0,i-1)]
+	return tangent.cross(Vector3.UP).normalized()
+
+func curb(a: Vector3, b: Vector3, ia: int) -> void:
+	# 각 횡단선에서 옆벽 양 끝을 공유하면 굽이의 벌어진 틈이 없어진다.
+	var ib := ia+1
+	var l := across(ia)*StairPath.CURB_HALF
+	var r := across(ib)*StairPath.CURB_HALF
+	var top := Vector3.UP*0.115
+	var pts := PackedVector3Array([a-l+top,a+l+top,b+r+top,b-r+top])
+	surface(pts,[0,1,2,0,2,3],"d1c5b2","Concrete048")
+	for j in range(4):
+		if (j == 1 and ia != stair_start) or (j == 3 and ib != line.size()-1):
+			continue
+		var u := pts[j-1]
+		var v := pts[j]
+		var uk := Vector3(u.x,4.12,u.z)
+		var vk := Vector3(v.x,4.12,v.z)
+		surface([u,v,vk,uk],[0,1,2,0,2,3],"a69d90","Concrete034")
+
+func pipe(a: Vector3,b: Vector3,radius: float,tint: String) -> void:
+	var tube := CylinderMesh.new()
+	tube.top_radius = radius
+	tube.bottom_radius = radius
+	tube.height = a.distance_to(b)
+	tube.radial_segments = 12
+	var part := MeshInstance3D.new()
+	part.mesh = tube
+	part.material_override = material(tint,"")
+	part.position = (a+b)/2
+	part.basis = Basis(Quaternion(Vector3.UP,a.direction_to(b)))
+	add_child(part)
+
+func make_rail(points: PackedVector3Array) -> void:
+	var dist := 0.0
+	for i in range(points.size()):
+		var p := points[i]
+		if i > 0:
+			var prev := points[i-1]
+			var d := prev.direction_to(p)
+			pipe(prev-d*0.006,p+d*0.006,0.024,"694933")
+			dist += p.distance_to(prev)
+		if i == 0 or i == points.size()-1 or (dist > 1.0 and points[-1].distance_to(p) > 0.56):
+			var base := p-Vector3.UP*0.77
+			pipe(base,p,0.019,"4d4a41")
+			pipe(base,base+Vector3.UP*0.061,0.042,"625e54")
+			dist = 0.0
+
+func make_landing(left: Vector3,right: Vector3) -> void:
+	# 2층 현관과 옆집 기초 사이에 맞춘 층계참. 첫 변은 마지막 단과 일치한다.
+	var end_l := Vector3(179.41,left.y,-83.08)
+	var end_r := Vector3(179.41,left.y,-84.31)
+	landing = PackedVector3Array([left,right,end_r,end_l])
+	surface(landing,[0,1,2,0,2,3],"e6dfd1","Concrete034")
+	for pair: Array in [[right,end_r],[end_r,end_l],[end_l,left]]:
+		var shift := Vector3.UP*1.45
+		beam(pair[0]-shift,pair[1]-shift,0.035,2.9,"9d9587","Concrete034")
+
+func entry(h: float) -> void:
+	# 비탈을 따라 올라온 길이 2층 문턱에 닿는 집.
+	var at := Vector3(179.09,h,-83.68)
+	block(at+Vector3(0.18,-0.134,0),Vector3(0.38,0.31,1.37),"b8b0a0","Concrete048")
+	block(at+Vector3(0.1,1.04,0),Vector3(0.11,2.06,1.51),"51372a")
+	for side: float in [-1.0,1.0]:
+		var leaf := at+Vector3(0.165+side*0.018,1.03,side*0.34)
+		block(leaf,Vector3(0.036,1.94,0.68),"89634b","Wood098")
+		block(leaf+Vector3(0.023,0.15,0),Vector3(0.012,1.41,0.594),"96a29b")
+		for n in range(-3,4):
+			block(leaf+Vector3(0.035,0.15,n*0.078),Vector3(0.023,1.44,0.017),"533c2c")
+		for n in range(-1,2):
+			block(leaf+Vector3(0.039,0.15+n*0.48,0),Vector3(0.017,0.027,0.62),"5b4432")
+	block(at+Vector3(0.232,1.0,0.05),Vector3(0.036,0.21,0.03),"b7a17b")
+	block(at+Vector3(0.41,2.24,0),Vector3(0.88,0.085,1.91),"434745").rotation.z = -0.1
+	block(at+Vector3(0.81,2.165,0),Vector3(0.054,0.09,1.93),"604931")
+	block(at+Vector3(0.36,2.137,0),Vector3(0.19,0.078,0.27),"ffe1aa")
+	pot(Vector3(179.59,h,-84.18),0.112,"965934")
+
+func garden(data: String) -> void:
+	# 녹나무 아래 흙과 석축. 앞면과 계단 쪽을 엇갈려 쌓는다.
+	block(Vector3(186.16,4.87,-84.8),Vector3(2.6,4.1,5.4),"877e73","Concrete034")
+	block(Vector3(185.68,6.929,-83.86),Vector3(1.6,0.03,3.47),"6b5237","Ground037")
+	for row in range(6):
+		var y := 6.67-row*0.328
+		for side: int in range(2):
+			var shift := 0.36 if (row+side)%2 else 0.0
+			for n in range(5):
+				var begin := maxf(0.0,n*0.72-shift)
+				var end := minf(2.6,(n+1)*0.72-shift)
+				if end-begin < 0.05:
+					continue
+				var mid := (begin+end)*0.5
+				var x := 184.862 if side else 184.86+mid
+				var z := -82.1-mid if side else -82.098
+				var stone := Vector3(end-begin-0.012,0.317,0.085)
+				if side:
+					stone = Vector3(stone.z,stone.y,stone.x)
+				var tint: String = ["b5ae9d","b3aa97","bcb5a6"][(row*2+n)%3]
+				block(Vector3(x,y,z),stone,tint,"Concrete048")
+	block(Vector3(184.90,6.907,-84.0),Vector3(0.20,0.142,3.95),"ccc5b5","Concrete034")
+	block(Vector3(186.24,6.907,-82.10),Vector3(2.48,0.142,0.20),"ccc5b5","Concrete034")
+	plant(data,"kusu",Vector3(185.73,6.92,-83.9),0.69)
+	plant(data,"shrub",Vector3(185.24,6.94,-82.68),0.67)
+	plant(data,"shrub",Vector3(185.95,6.94,-82.52),0.47)
+	plant(data,"shrub",Vector3(185.13,6.94,-83.3),0.41)
+	plant(data,"shrub",Vector3(185.29,6.94,-84.94),0.57)
+	# 윗단 화단은 옆집의 비스듬한 기초에 붙이고 계단 밖으로 물린다.
+	beam(Vector3(180.18,5.75,-84.96),Vector3(183.76,5.75,-85.93),0.37,3.0,"8b8072","Concrete048")
+	for n in range(6):
+		var pos := Vector3(180.38+n*0.6,7.24,-85.02-n*0.162)
+		plant(data,"shrub",pos,0.38+0.17*sin(n*3.8))
+
+func build_house(house: Dictionary) -> void:
+	var poly := PackedVector2Array()
+	var roof := PackedVector3Array()
+	var z: float = house.z
+	var levels := 1 if house.id == "B2385" else 2
+	var old: bool = house.id in ["B2388","B2386"]
+	var h := levels*2.64
+	for i in range(house.poly.size()-1):
+		var pt: Array = house.poly[i]
+		poly.append(Vector2(pt[0],-float(pt[1])))
+		roof.append(Vector3(pt[0],z+h,-float(pt[1])))
+	surface(roof,Geometry2D.triangulate_polygon(poly),"454751","Concrete034")
+	for i in range(roof.size()):
+		var a := roof[i]-Vector3.UP*h
+		var b := roof[(i+1)%roof.size()]-Vector3.UP*h
+		var d := (b-a).normalized()
+		var out := d.cross(Vector3.UP)
+		if not Geometry2D.is_polygon_clockwise(poly):
+			out = -out
+		var base := z-2.0
+		beam(a-Vector3.UP*base/2,b-Vector3.UP*base/2,0.14,base,"afa391","Concrete034")
+		beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,0.09,h,"fbe8ca" if old else "e6e1cf","Plaster001")
+		for level in range(levels):
+			var origin := a+Vector3.UP*level*2.64
+			var end := b+Vector3.UP*level*2.64
+			var by_stair: bool = house.id == "B2386" and i in [0,1,5] and level == 0
+			var overhang := 0.16 if by_stair else 0.55
+			var eave := Vector3.UP*2.58 + out*(overhang*0.5-0.075)
+			beam(origin+eave-d*0.075,end+eave+d*0.075,overhang,0.12,"424650")
+			if old and level == 0:
+				var skirt := Vector3.UP*0.58 + out*0.06
+				beam(origin+skirt,end+skirt,0.06,1.16,"a0836b","WoodSiding009")
+			var n := floori(a.distance_to(b)/2.18)
+			for j in range(n):
+				var center := origin.lerp(end,(j+0.5)/n)+Vector3.UP*1.65
+				var frame := center+out*0.09
+				beam(frame-d*0.83,frame+d*0.83,0.095,1.06,"47352c")
+				var glass := frame+out*0.053
+				beam(glass-d*0.774,glass+d*0.774,0.02,0.94,"57686b" if old else "687776")
+				for k in range(-2,3):
+					block(glass+out*0.025+d*k*0.38,Vector3(0.035,0.98,0.035),"46372e")
+				var sill := frame-Vector3.UP*0.54
+				beam(sill-d*0.89,sill+d*0.89,0.28,0.06,"55483e")
+		block(a+d*0.2+out*0.16+Vector3.UP*h/2,Vector3(0.073,h,0.073),"605950")
+
+func pot(at: Vector3, radius: float, color: String) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = radius*0.71
+	mesh.top_radius = radius
+	mesh.height = radius*1.35
+	mesh.radial_segments = 20
+	var obj := MeshInstance3D.new()
+	obj.mesh = mesh
+	obj.material_override = material(color,"Concrete034")
+	obj.position = at+Vector3.UP*mesh.height*0.5
+	add_child(obj)
+	var data := ProjectSettings.globalize_path("res://").path_join("../game10/data/v11/")
+	plant(data,"shrub",at+Vector3.UP*mesh.height,radius*2.35)
+
+func view(i: int) -> void:
+	if i == 3:
+		camera.position = line[-1]+Vector3.UP*1.56
+		camera.look_at(line[stair_start+4]+Vector3.UP*0.25)
+		return
+	if i == 4:
+		camera.position = line[stair_start+3]+Vector3.UP*1.56
+		camera.look_at(line[-2]+Vector3.UP*0.93)
+		return
+	var positions := [1,9,stair_start+4]
+	var idx: int = positions[i]
+	camera.position = line[idx]+Vector3.UP*1.56
+	camera.look_at(line[stair_start+2 if i < 2 else 3]+Vector3.UP*(1.96 if i < 2 else 1.05))
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_5:
+			view(event.keycode-KEY_1)
+		if event.keycode == KEY_ESCAPE:
+			get_tree().quit()
+
+func _process(delta: float) -> void:
+	camera.rotation.y += Input.get_axis("ui_right","ui_left") * delta

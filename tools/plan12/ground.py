@@ -1,0 +1,198 @@
+"""보행면 생성. 길과 야외 지면의 윗면을 12.5 cm 간격으로 찍고, 출발점에서 닿는 범위를 검사한다."""
+from pathlib import Path
+import json
+import struct
+import zlib
+
+import numpy as np
+from shapely import contains_xy, prepare
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
+from scipy import ndimage as ndi
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
+
+SCALE = 8
+X0, Y0 = -26, -29
+W, H = 376*SCALE, 307*SCALE
+MAX_RISE = 0.295
+VOID = -32768
+
+
+def draw(z, vertices, triangles, slope=1/0.75):
+    # glTF 좌표를 지도의 동·북·높이로 변환하고 평면 무게중심 좌표로 보간한다.
+    points = vertices[:,[0,2,1]].astype(float)
+    points[:,:2] = (points[:,:2]*[1,-1]-[X0,Y0])*SCALE
+    for first in range(0,len(triangles),4096):
+        tri = points[triangles[first:first+4096]]
+        a,b,c = tri.transpose(1,0,2)
+        u = b-a
+        v = c-a
+        normal = np.cross(u,v)
+        valid = normal[:,2] > np.hypot(normal[:,0],normal[:,1])*SCALE/slope
+        lo = np.maximum(0,np.ceil(tri[:,:,:2].min(1)-1e-5).astype(int))
+        hi = np.minimum([W-1,H-1],np.floor(tri[:,:,:2].max(1)+1e-5).astype(int))
+        nx,ny = np.maximum(hi-lo+1,0).T
+        counts = nx*ny*valid
+        repeat = np.repeat(np.arange(len(a)),counts)
+        if not len(repeat):
+            continue
+        offsets = np.arange(len(repeat))-(np.cumsum(counts)-counts)[repeat]
+        x = lo[repeat,0]+offsets%nx[repeat]
+        y = lo[repeat,1]+offsets//nx[repeat]
+        dx,dy = x-a[repeat,0], y-a[repeat,1]
+        s = (dx*v[repeat,1]-dy*v[repeat,0])/normal[repeat,2]
+        t = (dy*u[repeat,0]-dx*u[repeat,1])/normal[repeat,2]
+        ok = (s>=-1e-5)&(t>=-1e-5)&(s+t<=1.00001)
+        heights = a[repeat,2]+s*u[repeat,2]+t*v[repeat,2]
+        np.maximum.at(z,(y[ok],x[ok]),heights[ok])
+
+
+def graph(z):
+    cells = np.flatnonzero(z.ravel()>VOID)
+    inv = np.full(z.size,-1,dtype=np.int32)
+    inv[cells] = np.arange(len(cells))
+    indices,targets = [],[]
+    for step in (1,W):
+        other = cells+step
+        mask = (inv[other]>=0)&(np.abs(z.flat[cells]-z.flat[other])<=MAX_RISE)
+        indices.append(inv[cells[mask]])
+        targets.append(inv[other[mask]])
+    i,j = np.concatenate(indices),np.concatenate(targets)
+    return cells,csr_matrix((np.ones(len(i),np.uint8),(i,j)),shape=(len(cells),len(cells)))
+
+
+def wall_mask(mask,z,triangles):
+    # 수직면은 면적이 0이라 수직 광선에서 빠진다. 각 변을 반 칸 이하로 나눠 높이를 대조한다.
+    for first in range(0,len(triangles),4096):
+        tri = triangles[first:first+4096]
+        low,high = tri[:,:,1].min(1),tri[:,:,1].max(1)
+        for i in range(3):
+            a = tri[:,i,:][:,[0,2]]
+            d = tri[:,i-1,:][:,[0,2]]-a
+            counts = np.ceil(np.linalg.norm(d,axis=1)*SCALE*2).astype(int)+1
+            ids = np.repeat(np.arange(len(a)),counts)
+            t = (np.arange(len(ids))-(np.cumsum(counts)-counts)[ids])/counts[ids]
+            p = a[ids]+d[ids]*t[:,None]
+            x,y = np.rint((p*[1,-1]-[X0,Y0])*SCALE).astype(int).T
+            valid = (x>=0)&(x<W)&(y>=0)&(y<H)
+            x,y,ids = x[valid],y[valid],ids[valid]
+            base = z[y,x]
+            solid = (high[ids]>base+.24)&(low[ids]<base+1.95)
+            mask[y[solid],x[solid]] = True
+
+
+def build_walk(read, tmp, plan, dest):
+    world = json.loads((tmp/'world_v11.json').read_text())
+    network = json.loads((plan/'lanes_l2.json').read_text())
+    z = np.full((H,W), VOID, np.float32)
+    # 집터 외부의 땅과 실제 마당·현관 계단까지 담는다. 도로나 계단과 겹치는 곳은 길을 우선한다.
+    for key,_,v,_,_,tri in read(tmp/'SM_Terrain.glb'):
+        if key == 'T_ground':
+            draw(z,v,tri,slope=0.42)
+    paths = np.full_like(z,VOID)
+    for key,_,v,_,_,tri in read(tmp/'SM_Paths.glb'):
+        if key == 'T_terrace':
+            draw(z,v,tri,slope=0.42)
+        elif key in ('R_roji','R_asphalt','R_station_tile','R_conc_stair','R_informal','R_conc_plain'):
+            draw(paths,v,tri)
+    np.copyto(z,paths,where=paths>VOID)
+    del paths
+    # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
+    homes = unary_union([Polygon(a['poly']).buffer(0.24) for a in world['houses']])
+    def polygons(key):
+        return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
+    no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
+    allowed = Polygon(world['boundary']).difference(homes).difference(no_rail)
+    prepare(allowed)
+    for row in range(0,H,160):
+        y,x = np.nonzero(z[row:row+160]>VOID)
+        y += row
+        keep = contains_xy(allowed,X0+x/SCALE,Y0+y/SCALE)
+        z[y[~keep],x[~keep]] = VOID
+    # 실제 옹벽의 세로 면과 돌출된 건물 부품이 몸 높이에 걸치는 곳을 막는다.
+    obstacles = np.zeros_like(z,dtype=bool)
+    for path in [tmp/'SM_Walls.glb',tmp/'home/SM_Houses.glb',tmp/'SM_Story.glb']:
+        for key,_,v,_,_,tri in read(path):
+            if not key.startswith(('W_', 'H_', 'B_','S_')):
+                continue
+            wall_mask(obstacles,z,v[tri])
+    # 집 외벽과 옹벽은 한 칸 더 물린다. 골목 가구는 마지막 공통 여유만 적용한다.
+    obstacles = ndi.binary_dilation(obstacles)
+    street = Path(__file__).resolve().parents[2]/'game10/data/v11/mesh/finish/SM_Finish_C1.glb'
+    for key,_,v,_,_,tri in read(street,street=True):
+        if key.startswith(('H_', 'W_', 'B_', 'X_steel', 'X_conc_pole', 'X_handrail')):
+            wall_mask(obstacles,z,v[tri])
+    trees = dest.with_name("trees.json")
+    if trees.exists():
+        for kind,x,_,nz,scale,_ in json.loads(trees.read_text()):
+            if kind in ('shrub','bloom','sedge'):
+                continue
+            ix,iy = round((x-X0)*SCALE),round((-nz-Y0)*SCALE)
+            radius = max(1,round((.29 if kind=='kusu' else .14)*scale*SCALE))
+            if radius<=ix<W-radius and radius<=iy<H-radius:
+                obstacles[iy-radius:iy+radius+1,ix-radius:ix+radius+1] = True
+    z[obstacles] = VOID
+    del obstacles
+    # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
+    z[round((74.15-Y0)*SCALE):round((85.4-Y0)*SCALE),round((178.85-X0)*SCALE):round((189-X0)*SCALE)] = VOID
+    # 양옆으로 1칸을 물려 벽과 단차의 테두리에서 몸이 뜨는 일을 줄인다.
+    z[~ndi.binary_erosion(z>VOID)] = VOID
+    cells, links = graph(z)
+    _, label = connected_components(links,directed=False)
+    px,py,_ = world['spawn']['at']
+    origin = round((py-Y0)*SCALE)*W+round((px-X0)*SCALE)
+    assert origin in cells
+    active = label==label[np.searchsorted(cells,origin)]
+    reached = cells[active]
+    print('[town12] 야외 보행면 %.0f m², 출발점 연결 %.0f m²' % (len(cells)/SCALE**2,len(reached)/SCALE**2))
+    z.flat[cells[~active]] = VOID
+    out = np.full((H,W),VOID,'<i2')
+    out.flat[reached] = np.rint(z.flat[reached]*100).astype('<i2')
+    dest.write_bytes(struct.pack('<4siiIII',b'HT12',X0,Y0,W,H,SCALE)+zlib.compress(out.tobytes(),3))
+    routes(out,world,dest.with_name("routes.json"))
+    return out
+
+
+def routes(height,world,dest):
+    """길 가장자리보다 가운데를 선호하는 최단 경로를 찾아 실제 이동 검사에 쓴다."""
+    from scipy.sparse.csgraph import dijkstra
+    from skimage.measure import approximate_polygon
+    from scipy.spatial import cKDTree
+    cells,links = graph(np.where(height==VOID,VOID,height.astype('f')/100))
+    yy,xx = np.divmod(cells,W)
+    tree = cKDTree(np.column_stack([xx/SCALE+X0,yy/SCALE+Y0]))
+    origin = tree.query(world['spawn']['at'][:2])[1]
+    clearance = ndi.distance_transform_edt(height!=VOID).ravel()[cells]
+    links = links.astype('f')
+    links.data[:] = 1.0+32/np.square(clearance[links.indices])
+    distance,prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
+    result = {}
+    entries = [h for h in world['houses'] if h.get('door')]
+    dist, idx = tree.query([h['door']['at'] for h in entries])
+    dz = np.abs(height.ravel()[cells[idx]]/100-np.array([h["door"].get("z",h["z"]) for h in entries]))
+    print('[town12] 현관 1.2 m 안, 높이차 35 cm 이내',int(((dist<1.2)&(dz<.35)).sum()),'/',len(entries))
+    sites = [r for r in world['roles'] if r['id'] in ('GAKKO_ST','SHOTEN','RIKKYO','CHIKA')]
+    sites.append(dict(id='HARBOR_VIEW',at=[94.0,174.875]))
+    sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
+    for place in sites:
+        candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
+        if not candidates:
+            continue
+        k = min(candidates,key=lambda i:np.hypot(xx[i]/SCALE+X0-place['at'][0],yy[i]/SCALE+Y0-place['at'][1])+3/clearance[i])
+        assert np.isfinite(distance[k])
+        steps = []
+        while k!=origin:
+            steps.append([xx[k]/SCALE+X0,yy[k]/SCALE+Y0])
+            k=prev[k]
+        steps.append(world['spawn']['at'][:2])
+        path = approximate_polygon(np.array(steps[::-1]),tolerance=.14)
+        result[place['id']] = path.tolist()
+        print('[town12]',place['id'],round(np.linalg.norm(np.diff(path,axis=0),axis=1).sum(),1),'m',len(path))
+    dest.write_text(json.dumps(result,separators=(',',':')))
+
+
+if __name__=='__main__':
+    from bake import read, PLAN, OUT
+    import sys
+    build_walk(read,Path(sys.argv[1]),PLAN/'data',OUT/'walk.bin')

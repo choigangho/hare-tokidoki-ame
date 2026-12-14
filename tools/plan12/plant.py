@@ -1,0 +1,137 @@
+"""v12 지면의 실제 삼각형 위에 수목을 심는다. 지형을 바꾸면 같은 씨앗으로 다시 계산."""
+import json
+from collections import Counter, defaultdict
+import numpy as np
+from shapely import contains_xy, prepare
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
+
+
+def plant(terrain, plan, dest):
+    lanes = json.loads((plan/'lanes_l2.json').read_text())
+    lots = json.loads((plan/'pads.json').read_text())
+    no_tree = [box(178,70,190,86),box(147,37,200,60)]
+    for kind in ('lane','road','rail','crossings'):
+        for row in lanes[kind]:
+            no_tree.append(Polygon(row['ext'],row.get('holes',[])).buffer(0))
+    for house in lots['houses']:
+        no_tree.append(Polygon(house['poly']).buffer(0))
+        door = house.get('door') or {}
+        if door.get('stair'):
+            no_tree.append(Polygon(door['stair']['poly']).buffer(0))
+    blocked = unary_union(no_tree)
+    masks = [blocked.buffer(r,quad_segs=2) for r in (0.92,2.65,4.35)]
+    for m in masks:
+        prepare(m)
+    rng = np.random.default_rng(1215)
+    # 면적을 가중치로 쓰면 잘게 쪼갠 길가에 나무가 몰리지 않는다.
+    pos, tri = next((verts, ids) for key,_,verts,_,_,ids in terrain if key=='T_ground')
+    a,b,c = pos[tri].transpose(1,0,2)
+    norm = np.cross(b-a,c-a)
+    area = np.maximum(0,norm[:,1])
+    area[(norm[:,1]<0.64*np.linalg.norm(norm,axis=1)) | (a[:,1]<2.0)] = 0
+    pick = rng.choice(len(a),size=25000,p=area/area.sum())
+    u,v = rng.random((2,len(pick),1))
+    points = a[pick]*(1-np.sqrt(u)) + (b[pick]*v+c[pick]*(1-v))*np.sqrt(u)
+    x,z,y = points.T
+    points = points[(x>-28)&(x<365)&(-y>-18)&(-y<335)&(z>2)]
+    x,z,y = points.T
+    limits = [contains_xy(mask,x,-y) for mask in masks]
+    cells = defaultdict(list)
+    result = []
+    for i,(x,z,y) in enumerate(points):
+        if limits[0][i]:
+            continue
+        if not limits[2][i] and rng.random()<0.68:
+            name, spacing = ('kusu' if rng.random()<0.69 else 'sakura'),4.75
+        elif not limits[1][i] and rng.random()<0.52:
+            name, spacing = 'kaki',2.6
+        else:
+            name, spacing = 'shrub',1.28
+        if name=='shrub' and rng.random()>0.31:
+            continue
+        col,row = int(x//6),int(y//6)
+        if any((x-px)**2+(y-py)**2 < (spacing+pr)**2
+               for c0 in range(col-2,col+3) for r0 in range(row-2,row+3)
+               for px,py,pr in cells.get((c0,r0),())):
+            continue
+        cells[col,row].append((x,y,spacing))
+        result.append([name, round(float(x),3), round(float(z)-0.05,3), round(float(y),3),
+                       round(float(rng.uniform(0.70,1.14)),3),round(float(rng.uniform(-3.14,3.14)),3)])
+    # 선로 옆에 직접 놓은 녹나무도 렌더와 보행 판정에 같은 좌표를 쓴다.
+    for x,z,y in [(173,3.38,-67),(178,3.41,-70.55),(174,2.85,-32),(163,2.85,-34),
+                  (212,2.85,-46),(218,2.85,-45),(193,2.85,-32)]:
+        result.append(['kusu',x,z,y,round(.61+(x*.16)%.31,3),0])
+    dest.write_text(json.dumps(result,separators=(',',':')))
+    print('[town12] 수목',dict(Counter(r[0] for r in result)))
+
+
+def banks(terrain, world, dest):
+    """전망길 양옆의 비탈. 평면 투영 면적을 가중치로 삼아 돌담 수직면에는 심지 않는다."""
+    from shapely import LineString
+    from scipy.spatial import cKDTree
+    lanes = [LineString(np.asarray(l['pts'])[:,:2]) for l in world['lanes']
+             if l['id'] in ('LN087','LN138','LN047')]
+    garden = unary_union(lanes).buffer(9)
+    prepare(garden)
+    plants = json.loads(dest.read_text())
+    existing = cKDTree([(x,nz) for _,x,_,nz,_,_ in plants])
+    pos, tri = next((v,t) for key,_,v,_,_,t in terrain if key=='T_ground')
+    a,b,c = pos[tri].transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    weight = n[:,1].astype(float)
+    weight[(weight < .49*np.linalg.norm(n,axis=1)) | (weight<1e-6) |
+           ~contains_xy(garden,a[:,0],-a[:,2])] = 0
+    rng = np.random.default_rng(815)
+    count = int(weight.sum()*8)
+    ids = rng.choice(len(a),size=count,p=weight/weight.sum())
+    u,v = rng.random((2,count,1))
+    candidates = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    x,z,y = candidates.T
+    # 샛길·현관 계단 모서리와 넓은 통행 폭을 남긴다.
+    stairs = [Polygon(d['stair']['poly']) for h in world['houses']
+              if (d:=h.get('door')) and d.get('stair') and 'poly' in d['stair']]
+    forbidden = unary_union(stairs + [Polygon(h['poly']).buffer(0) for h in world['houses']
+                                      if h['z']>34]).buffer(.32)
+    prepare(forbidden)
+    candidates = candidates[(existing.query(candidates[:,[0,2]])[0]>.45) &
+                            ~contains_xy(forbidden,x,-y)]
+    # 풀숲마다 크기와 밀도를 달리하고 사이사이 흙이 보이게 둔다.
+    seeds = candidates[:max(1,len(candidates)//180)]
+    radii = rng.uniform(.48,1.75,len(seeds))
+    # 돌담 위의 좁은 띠와 현관 아래에 수국이 이어지는 자리. 가장 가까운 실측 지면에만 심는다.
+    targets = [(107.4,-176.2),(106.9,-176.8),(108.7,-177.5),(109.2,-178.6),
+               (107.7,-179.6),(109.6,-180.8),(110.5,-181.5),(111.1,-182.1),
+               (110.4,-176.4),(111.9,-177.2),(113.9,-177.9),(116.3,-178.9),
+               (105.3,-175.8),(104.9,-176.2),(103.4,-176.6),(102.2,-177.5)]
+    delta,idx = cKDTree(candidates[:,[0,2]]).query(targets)
+    roots = np.unique(idx[delta<.44])
+    seeds = np.vstack([seeds,candidates[roots]])
+    radii = np.r_[radii,rng.uniform(.75,1.24,len(roots))]
+    near_stairs = unary_union(stairs).buffer(1.4)
+    prepare(near_stairs)
+    dist,group = cKDTree(seeds).query(candidates)
+    fullness = 1-dist/radii[group]
+    cells = set()
+    rows = []
+    selected = np.flatnonzero(fullness>rng.random(len(dist))*.66)
+    for i in np.r_[roots,selected]:
+        x,z,nz = candidates[i]
+        cell = (round(x*5),round(nz*5))
+        if cell in cells:
+            continue
+        cells.add(cell)
+        kind = 'sedge'
+        scale = rng.uniform(.48,.96)+fullness[i]*.31
+        if i in roots:
+            kind = 'ajisai'
+            scale = rng.uniform(1.12,1.56)
+        elif i<len(seeds)-len(roots):
+            kind = 'shrub' if rng.random()<.55 else 'ajisai'
+            if contains_xy(near_stairs,x,-nz):
+                kind = 'ajisai'
+            scale = rng.uniform(.28,.48) if kind=='shrub' else rng.uniform(.82,1.49)
+        rows.append([kind,round(x,3),round(z-.045,3),round(nz,3),
+                     round(scale,3),round(rng.uniform(-3.14,3.14),3)])
+    print('[town12] 전망길 비탈',dict(Counter(row[0] for row in rows)))
+    dest.write_text(json.dumps(plants+rows,separators=(',',':')))

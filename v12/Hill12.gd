@@ -1,0 +1,129 @@
+class_name Hill12 extends "res://Structure12.gd"
+## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+var limits: Array[Rect2] = []
+var rails: Array[PackedVector3Array] = []
+
+func part_material(tint: String) -> Material:
+	if tint=="nosing":
+		var strip := ShaderMaterial.new()
+		strip.shader = preload("res://Nosing12.gdshader")
+		return strip
+	return super.part_material(tint)
+
+func build() -> void:
+	var file := "res://baked/hill.json"
+	if not FileAccess.file_exists(file):
+		push_warning("[town12] 전망길 마감 자료 없음")
+		return
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for record: Dictionary in records:
+		for lip: Array in record.lips:
+			var a := Vector3(lip[0],lip[2],-lip[1])
+			var b := Vector3(lip[3],lip[5],-lip[4])
+			var slope := Vector3(lip[6],0,-lip[7])
+			var offset := slope*0.052-Vector3.UP*0.009
+			span(a+offset,b+offset,0.106,0.029,"nosing")
+		for points: Array in record.rails:
+			fence(points)
+		if record.lane=="B1966":
+			porch(record.lips[-1])
+	finish_parts()
+
+func fence(points: Array) -> void:
+	var path := PackedVector3Array()
+	var bounds := Rect2()
+	for row: Array in points:
+		var foot := Vector3(row[0],row[2],-row[1])
+		var p := Vector2(foot.x,foot.z)
+		bounds = Rect2(p,Vector2.ZERO) if path.is_empty() else bounds.expand(p)
+		path.append(foot)
+	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
+	var source := path.duplicate()
+	for i in range(1,path.size()-1):
+		var midpoint := (source[i-1]+source[i+1])*0.5
+		path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
+	rails.append(path)
+	limits.append(bounds.grow(0.35))
+	var since := 0.0
+	var last := path[0]
+	for i in range(path.size()):
+		var foot := path[i]
+		if i>0:
+			since += foot.distance_to(last)
+			span(last+Vector3.UP*0.88,foot+Vector3.UP*0.88,0.049,0.047,"725744")
+			span(last+Vector3.UP*0.48,foot+Vector3.UP*0.48,0.024,0.024,"586561")
+			span(last-Vector3.UP*0.06,foot-Vector3.UP*0.06,0.152,0.35,"9d9586")
+		if i==0 or i==path.size()-1 or (since>1.34 and foot.distance_to(path[-1])>0.68):
+			piece(foot+Vector3.UP*0.376,Vector3(0.046,1.025,0.046),"4f5a57")
+			piece(foot+Vector3.UP*0.152,Vector3(0.099,0.064,0.099),"535553")
+			piece(foot+Vector3.UP*0.875,Vector3(0.064,0.059,0.064),"654e3e")
+			since = 0.0
+		last = foot
+
+func blocked(at: Vector2,height: float) -> bool:
+	for k in range(limits.size()):
+		if not limits[k].has_point(at):
+			continue
+		var line := rails[k]
+		for i in range(1,line.size()):
+			var a := line[i-1]
+			var b := line[i]
+			if absf(height-a.y)>1.25:
+				continue
+			var p := Geometry2D.get_closest_point_to_segment(at,Vector2(a.x,a.z),Vector2(b.x,b.z))
+			if at.distance_squared_to(p)<0.29*0.29:
+				return true
+	return false
+
+func porch(last: Array) -> void:
+	# 현관 앞은 계단 폭보다 왼쪽으로 문 한 짝만큼 넓다. 디딤판 끝에서 벽까지 1.17 m.
+	var inward := Vector3(last[6],0,-last[7]).normalized()
+	var across := inward.cross(Vector3.UP)
+	var deck := preload("res://Structure12.gd").new()
+	add_child(deck)
+	deck.position = Vector3((last[0]+last[3])*0.5,last[2],-(last[1]+last[4])*0.5)+inward*1.17
+	deck.basis = Basis(across,Vector3.UP,-inward)
+	deck.piece(Vector3(-1.18,-0.108,0.436),Vector3(1.42,0.22,0.91),"9b9586")
+	deck.piece(Vector3(-0.68,-0.044,0.903),Vector3(2.44,0.088,0.042),"b3ab99")
+	for x: float in [-1.79,-0.56]:
+		deck.span(Vector3(x,-0.93,0.01),Vector3(x,-0.19,0.76),0.086,0.092,"535553")
+		deck.piece(Vector3(x,-0.27,0.41),Vector3(0.085,0.099,0.83),"4f5a57")
+	for x: float in [-1.84,-0.51,0.455]:
+		deck.piece(Vector3(x,0.46,0.85),Vector3(.045,.94,.045),"4f5a57")
+		deck.piece(Vector3(x,.04,.85),Vector3(.09,.08,.09),"535553")
+	deck.span(Vector3(.38,.88,1.17),Vector3(.455,.89,.85),.049,.047,"725744")
+	for h: float in [.17,.89]:
+		deck.span(Vector3(-1.84,h,.85),Vector3(-.51,h,.85),.044,.045,"4f5a57")
+		for x: float in [-1.84,.455]:
+			deck.span(Vector3(x,h,.85),Vector3(x,h,0),.044,.045,"4f5a57")
+	for i in range(10):
+		deck.piece(Vector3(-1.72+i*.12,.53,.85),Vector3(.017,.72,.017),"586561")
+	# 2짝 나무 미닫이와 젖빛 유리, 낮은 우편함
+	for i in range(2):
+		var x := -.86+i*.744
+		var z := .076+.021*i
+		deck.piece(Vector3(x,.98,z),Vector3(.745,1.958,.027),"694b36")
+		deck.piece(Vector3(x,1.114,z+.019),Vector3(.644,1.514,.014),"899792")
+		for j in range(6):
+			deck.piece(Vector3(x-.238+j*.095,1.105,z+.031),Vector3(.018,1.54,.021),"624532")
+		for h: float in [.72,1.48]:
+			deck.piece(Vector3(x,h,z+.027),Vector3(.686,.037,.022),"694b36")
+		deck.piece(Vector3(x+(.334 if i==0 else -.334),.94,z+.035),Vector3(.024,.18,.025),"353e3f")
+	deck.piece(Vector3(-1.568,1.023,.112),Vector3(.386,.319,.212),"913f30")
+	deck.piece(Vector3(-1.568,1.19,.116),Vector3(.418,.042,.25),"73332c")
+	deck.piece(Vector3(-1.568,1.115,.225),Vector3(.303,.035,.014),"353e3f")
+	deck.piece(Vector3(-1.568,1.026,.225),Vector3(.121,.047,.014),"cdc1a2")
+	# 차양과 양쪽 받침쇠
+	deck.piece(Vector3(-.704,2.27,.574),Vector3(2.477,.079,1.22),"506866",Basis(Vector3.RIGHT,.115))
+	deck.piece(Vector3(-.704,2.197,1.177),Vector3(2.506,.098,.046),"394744")
+	for x: float in [-1.78,.36]:
+		deck.span(Vector3(x,2.274,.01),Vector3(x,2.157,1.11),.05,.063,"4f5a57")
+		deck.span(Vector3(x,1.812,.01),Vector3(x,2.182,.715),.036,.039,"4f5a57")
+	deck.finish_parts()
+	for i in range(2):
+		var pot := MeshInstance3D.new()
+		pot.mesh = preload("res://Border12.gd").new().build(true)
+		pot.position = Vector3(-1.57+i*.37,.014,.52+i*.055)
+		pot.scale = Vector3.ONE*(1.02-i*.28)
+		pot.rotation.y = i*2.4
+		deck.add_child(pot)
