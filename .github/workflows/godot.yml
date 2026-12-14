@@ -3,6 +3,7 @@ name: godot
 # 손으로 돌리거나(export 켬) v* 태그를 달면 윈도우·맥 판도 만들어 artifact 로 올림(퀵셀 재질 없음 = 단색, 소리 일부 없음).
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths: ["game10/**", "project.godot", "tools/**", "docs/story/scenes_v10.json", "docs/design/v10/*.json", ".github/workflows/godot.yml"]
   push:
     branches: [main]
@@ -24,6 +25,8 @@ env:
 
 jobs:
   check:
+    # Actions 분 아끼기: 초안(draft) PR 은 건너뜀. 리뷰 준비됨으로 바꾸거나 run-ci 라벨을 달면 돎.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'run-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
