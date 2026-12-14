@@ -5,6 +5,7 @@ var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
 var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
+var shops: Array[Node3D] = []
 var rails: Array[PackedVector3Array] = []
 
 func part_material(tint: String) -> Material:
@@ -21,6 +22,11 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for record: Dictionary in records:
+		for data: Dictionary in record.get("shops",[]):
+			var shop := preload("res://Market12.gd").new()
+			add_child(shop)
+			shop.build(data)
+			shops.append(shop)
 		if record.has("quay"):
 			var quay := preload("res://Quay12.gd").new()
 			quay.name = "Quay"
@@ -101,6 +107,11 @@ func bank_fence(path: PackedVector3Array) -> void:
 			piece(foot+up*.697,Vector3(.087,.023,.087),"635747")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>260 and at.x<275 and at.y< -38 and at.y> -70:
+		for shop in shops:
+			var local := shop.to_local(Vector3(at.x,height,at.y))
+			if absf(local.y)<1.5 and absf(local.x)<shop.width/2+0.23 and local.z> -0.03 and local.z<shop.depth+0.26:
+				return true
 	for k in range(limits.size()):
 		if not limits[k].has_point(at):
 			continue

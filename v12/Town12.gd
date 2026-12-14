@@ -120,6 +120,12 @@ func _ready() -> void:
 			for aim: Array in [[0,6,0,1.6,24],[-4,9,1,.4,19],[-8,12,3,.1,18],[.1,14.9,2,-1.,18],
 				[6.5,14.8,1,-1.,18],[16.7,14,-9,.6,12],[13,11,-4,1,10],[0,14,0,2,-20],[-10,12,-12,1,8]]:
 				views.append([quay.to_global(Vector3(aim[0],Walk.EYE,aim[1])),quay.to_global(Vector3(aim[2],aim[3],aim[4]))])
+		if "--shops" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [[265,70,267,60],[265,67,266.5,66],[265,65,263.6,64.4],
+				[266,61,265,71],[268.7,52,271,45],[270,47,271.5,47.5],[271,42,269,41.5],[272,38,271,48]]:
+				var flat := Vector2(aim[0],-aim[1])
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],4.36,-aim[3])])
 		if "--market" in OS.get_cmdline_user_args():
 			views.clear()
 			for aim: Array in [[264.36,85.66,265,75],[265,82,265,71],[265,78,265,66],
