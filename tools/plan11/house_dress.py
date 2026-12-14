@@ -124,7 +124,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
     # 가게 앞면: 찻길에서 2 m 안에 길이 절반 넘게 닿는 가장 긴 벽(3 m 넘음, 맞벽 아님) — 집 셋 중 둘쯤
     shop = None
     road = getattr(ctx, "road", None)
-    if road is not None and not road.is_empty and rng.random() < 0.9:
+    if road is not None and not road.is_empty and rng.random() < 0.9 and not (door or {}).get("residential"):
         best = 0.0
         for w in walls:
             if w["party"] or w["L"] < 3.0: continue

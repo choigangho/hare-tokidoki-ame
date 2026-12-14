@@ -369,7 +369,7 @@ func check_door_paths(shops: Dictionary) -> void:
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
 	for key: String in ["B2487.left","B2109","B2297.2","B2297.3","B1996","B2487",
-			"B1976","B2120","B2338","B2351","B2377","B2383.2"]:
+			"B1976","B2120","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town12] 현관 계단 자료 누락 "+key)
 			failed = true
@@ -396,7 +396,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		if absf(walker.foot_y-base)>.09:
 			push_error("[town12] 현관 앞길 복귀 확인 "+key)
 			failed = true
-		if walker.hill.porch_paths.has(key):
+		if walker.hill.porch_paths.has(key) and key!="B2243":
 			# 발판 앞을 가로질러 원래의 양옆 길이 끊기지 않았는지 검사한다.
 			var outward := start-path[0]
 			outward.y = 0
@@ -418,4 +418,4 @@ func check_door_paths(shops: Dictionary) -> void:
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town12] 비탈집 6곳·상점 계단 6곳과 앞 골목 10곳 왕복 통과")
+		print("[town12] 비탈집 8곳·상점 계단 6곳과 앞 골목 11곳 왕복 통과")

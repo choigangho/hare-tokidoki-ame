@@ -19,6 +19,7 @@ PORCHES = {
 
 
 def surfaces(slab):
+    yield slab(NARROW,FRONT,-.775,.81,-.036,.47,-.086,.5)
     # B2338은 문과 첫 단 사이에 34cm 너비의 돌담 윗면이 드러난다.
     anchor,normal,*_ = PORCHES['B2338']
     yield slab(anchor,normal,-.94,.86,-.03,.386,.012,.38)
@@ -30,6 +31,7 @@ def surfaces(slab):
 
 
 def details():
+    yield from cliff_entries()
     for key,(origin,front,levels,guard,pots,reach) in PORCHES.items():
         side = np.cross([0,1,0],front)
         def point(x,d,h):
@@ -49,3 +51,44 @@ def details():
         yield dict(lane=key,entry=True,lips=[],rails=rails,
                    porch=dict(at=origin,front=front,route=route,
                               pots=[[*point(x,d,h),scale] for x,d,scale in pots]))
+
+
+NARROW = np.array([150.10411,38.59,-179.43054])
+FRONT = np.array([.830793,0,.556581])
+
+
+def recess(kind,pos):
+    # B2231의 좁은 길은 그대로 두고, 문 앞을 막던 집터와 돌담만 낮춘다.
+    if kind not in ('T_terrace','W_ishizumi'):
+        return pos
+    ids = np.flatnonzero((abs(pos[:,0]-NARROW[0])<2)&(abs(pos[:,2]-NARROW[2])<2))
+    if not len(ids):
+        return pos
+    delta = pos[ids]-NARROW
+    d = delta@FRONT
+    x = delta@np.cross([0,1,0],FRONT)
+    use = (abs(d)<.32)&(abs(x)<1.38)&(abs(delta[:,1]-.31)<.02)
+    out = pos.copy()
+    out[ids[use],1] = NARROW[1]-.12
+    return out
+
+
+def cliff_entries():
+    narrow = [(NARROW+FRONT*d+[0,h,0]).tolist() for d,h in [(.92,0),(.39,-.086)]]
+    yield dict(lane='B2231',entry=True,lips=[],rails=[],
+               porch=dict(at=NARROW.tolist(),front=FRONT.tolist(),pots=[],route=narrow))
+    # B2243의 원래 여섯 단에 맞춘 손잡이. 단 중심 간격 27 cm, 총 높이 1.07 m.
+    origin = np.array([13.60814,49.55,-159.26968])
+    front = np.array([.56766838,0,.82325727])
+    side = np.cross([0,1,0],front)
+    def point(x,d,h):
+        return (origin+side*x+front*d+[0,h,0]).tolist()
+    def rail_pt(x,d,h):
+        a,y,b = point(x,d,h)
+        return [a,-b,y]
+    stairs = [(1.021+i*.27,-1.07*i/6) for i in range(6)]
+    hand = [rail_pt(-.423,.53,.01)]+[rail_pt(-.423,*stairs[i]) for i in (0,3,5)]
+    lips = [rail_pt(-.46,d+.135,h)+rail_pt(.36,d+.135,h)+[-front[0],front[2]] for d,h in stairs]
+    path = [point(-.053,2.82,0)]+[point(-.053,*s) for s in reversed(stairs)]+[point(-.053,.57,.01)]
+    yield dict(lane='B2243',entry=True,lips=lips,rails=[hand],
+               porch=dict(at=origin.tolist(),front=front.tolist(),pots=[],route=path))
