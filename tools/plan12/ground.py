@@ -101,7 +101,13 @@ def build_walk(read, tmp, plan, dest, additions):
     np.copyto(z,paths,where=paths>VOID)
     del paths
     # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
-    homes = unary_union([Polygon(a['poly']).buffer(0.24) for a in world['houses']])
+    import shrine
+    for key,_,v,_,_,tri in read(tmp/'SM_Story.glb'):
+        if key == 'S_gravel':
+            draw(z,v,tri)
+    court = shrine.court()
+    homes = unary_union([Polygon(a['poly']).buffer(.24).difference(court) if a['id']=='B2086'
+                         else Polygon(a['poly']).buffer(.24) for a in world['houses']])
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
@@ -134,6 +140,7 @@ def build_walk(read, tmp, plan, dest, additions):
             radius = max(1,round((.29 if kind=='kusu' else .14)*scale*SCALE))
             if radius<=ix<W-radius and radius<=iy<H-radius:
                 obstacles[iy-radius:iy+radius+1,ix-radius:ix+radius+1] = True
+    shrine.paving(z,obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
@@ -179,6 +186,7 @@ def routes(height,world,dest,stoops):
     print('[town12] 현관 1.2 m 안, 높이차 35 cm 이내',int(((dist<1.2)&(dz<.35)).sum()),'/',len(entries))
     sites = [r for r in world['roles'] if r['id'] in ('GAKKO_ST','SHOTEN','RIKKYO','CHIKA')]
     sites.append(dict(id='HARBOR_VIEW',at=[94.0,174.875]))
+    sites.append(dict(id="JINJA",at=[288.84,225.66]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
     for place in sites:
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
