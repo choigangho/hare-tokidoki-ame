@@ -31,6 +31,7 @@ from hill import hill
 from contact import contact
 from coast import coast
 from studio import studio
+import shrine
 from laundry import laundry
 from entries import entries, leaves, mail
 from parapets import solids
@@ -187,7 +188,7 @@ def surfaces(path,parts=None):
         yield from lining()
         yield from stair_corner()
     if path.name=="SM_Story.glb":
-        yield from studio(path, read(path))
+        yield from studio(path, shrine.roofs(read(path)))
         return
     joints = {}
     if path.name=='SM_Walls.glb':
@@ -249,8 +250,8 @@ def pack(paths, dest, extra=()):
     groups = defaultdict(list)
     for path in paths:
         if path.name=="SM_Story.glb":
-            import shrine
             shrine.build(groups)
+            shrine.wings(groups,path,read(path))
         parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
@@ -348,7 +349,7 @@ def build_glb(dest, groups):
         if kind not in slots:
             slots[kind] = len(materials)
             materials.append(dict(name=kind,pbrMetallicRoughness=dict(roughnessFactor=0.89,metallicFactor=0)))
-        verts = np.concatenate([v for v,_ in parts])
+        verts = np.concatenate([v for v,_ in parts],dtype='f')
         offsets = np.cumsum([0]+[len(v) for v,_ in parts[:-1]])
         index = np.concatenate([loc+offset for offset,(_,loc) in zip(offsets,parts)])
         # 같은 삼각형 모서리에서 좌표·법선·UV·색이 같은 정점은 공유한다.

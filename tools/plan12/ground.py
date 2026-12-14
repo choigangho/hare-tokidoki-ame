@@ -140,7 +140,7 @@ def build_walk(read, tmp, plan, dest, additions):
             radius = max(1,round((.29 if kind=='kusu' else .14)*scale*SCALE))
             if radius<=ix<W-radius and radius<=iy<H-radius:
                 obstacles[iy-radius:iy+radius+1,ix-radius:ix+radius+1] = True
-    shrine.paving(z,obstacles,X0,Y0,SCALE)
+    shrine.paving(z,obstacles,X0,Y0,SCALE,world)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
@@ -187,6 +187,8 @@ def routes(height,world,dest,stoops):
     sites = [r for r in world['roles'] if r['id'] in ('GAKKO_ST','SHOTEN','RIKKYO','CHIKA')]
     sites.append(dict(id='HARBOR_VIEW',at=[94.0,174.875]))
     sites.append(dict(id="JINJA",at=[288.84,225.66]))
+    sites.append(dict(id="HALL",at=[262.32,214.96]))
+    sites.append(dict(id="STORE",at=[281.24,211.65]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
     for place in sites:
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
