@@ -53,6 +53,7 @@ def bake_shade(parts, dest):
         nearby = tree.query_ball_point((q[0]+q[2])*.5,np.hypot(w,h)*.5+1)
         u,v = np.arange(nx)[None,:]/SCALE,np.arange(ny)[:,None]/SCALE
         shade = .32*np.exp(-np.maximum(h-v,0)/.40)+.26*np.exp(-v/.33)+u*0
+        runoff = np.zeros_like(shade)
         for i in nearby:
             item = fittings[i]
             delta,edge = item[:3]-q[0],item[3:6]
@@ -68,7 +69,16 @@ def bake_shade(parts, dest):
             dy = np.maximum(abs(dv)-height*.5-.05,0)*np.where(dv<0,.68,1.6)
             shadow = strength*np.exp(-np.hypot(dx,dy)/blur)
             np.maximum(shade,shadow,out=shade)
-        atlas[y:y+ny,x:x+nx] = np.rint((1-shade)*255)
+            # 창턱 양끝과 차양 모서리의 좁은 물자국. 겹쳐도 한 번만 남긴다.
+            if limit in (.035,.95) and abs(edge@right)>.42:
+                drop = -dv-height*.5-.055
+                for sign in (-1,1):
+                    side = cx+sign*(abs(edge@right)*.5+.033)
+                    length = .38+.66*(.5+.5*np.sin(17*side+x))
+                    line = np.exp(-((u-side)/(.064+.023*np.clip(drop,0,1)))**2)
+                    trail = np.where(drop>0,.21*np.exp(-np.maximum(drop,0)/length),0)
+                    np.maximum(runoff,line*trail,out=runoff)
+        atlas[y:y+ny,x:x+nx] = np.rint((1-shade)*(1-runoff)*255)
     for uv in coords.values():
         uv /= [WIDTH,bottom]
     dest.write_bytes(struct.pack('<4sII',b'WS12',WIDTH,bottom)+zlib.compress(atlas.tobytes()))
