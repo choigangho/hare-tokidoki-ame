@@ -222,6 +222,8 @@ def routes(height,world,dest,stoops):
         path = approximate_polygon(np.array(steps[::-1]),tolerance=.14)
         result[place['id']] = path.tolist()
         print('[town12]',place['id'],round(np.linalg.norm(np.diff(path,axis=0),axis=1).sum(),1),'m',len(path))
+    result['HARBOR_LOOP'] = quay.harbor_loop(world).tolist()
+    result['EAST_LANE'] = quay.east_lane(world)[:,:2].tolist()
     dest.write_text(json.dumps(result,separators=(',',':')))
 
 

@@ -107,7 +107,7 @@ func bank_fence(path: PackedVector3Array) -> void:
 			piece(foot+up*.697,Vector3(.087,.023,.087),"635747")
 
 func blocked(at: Vector2,height: float) -> bool:
-	if at.x>260 and at.x<275 and at.y< -38 and at.y> -70:
+	if at.y< -38 and at.y> -70 and ((at.x>260 and at.x<275) or (at.x>307 and at.x<322)):
 		for shop in shops:
 			var local := shop.to_local(Vector3(at.x,height,at.y))
 			if absf(local.y)<1.5 and absf(local.x)<shop.width/2+0.23 and local.z> -0.03 and local.z<shop.depth+0.26:

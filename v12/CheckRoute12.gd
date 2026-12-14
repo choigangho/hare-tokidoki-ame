@@ -72,6 +72,7 @@ func run() -> void:
 		check_studio()
 		check_kiriya()
 		check_market()
+		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_quay()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
@@ -319,17 +320,55 @@ func check_kiriya() -> void:
 	if not failed:
 		print("[town12] 중고 카메라 가게·커피 창·창고 접근과 모퉁이 왕복 통과")
 
+func check_loop(route: Array) -> void:
+	var walker := town.walker
+	var path := PackedVector3Array()
+	for xy: Array in route:
+		var h := walker.height_at(Vector2(xy[0],-xy[1]))
+		if not is_finite(h):
+			push_error("[town12] 순환길 보행면 누락 "+str(xy))
+			failed = true
+			return
+		path.append(Vector3(xy[0],h,-xy[1]))
+	var length := 0.
+	for i in range(1,path.size()):
+		length += path[i].distance_to(path[i-1])
+	if length<200 or path[0].distance_to(path[-1])>.05:
+		push_error("[town12] 항구 순환길 연결 확인")
+		failed = true
+		return
+	walker.reset()
+	walker.foot_y = path[0].y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 항구 순환길 %.1f m 양방향 통과"%length)
+
 func check_market() -> void:
 	var hill := town.walker.hill
-	var missing := ["citrus","cloth","books","clay","boat"]
+	var missing := ["citrus","cloth","books","clay","boat","bells","laundry","mural"]
 	for shop in hill.shops:
 		missing.erase(String(shop.name))
+		if shop.name=="bells":
+			# 헤드리스에서는 MultiMesh가 단위 변환만 반환한다. 화면이 있으면 실제 그리기 값도 비교한다.
+			var first: Array = shop.strips_pose.duplicate()
+			shop._process(.25)
+			for i in range(11):
+				var pose: Transform3D = shop.strips_pose[i]
+				if pose.is_equal_approx(first[i]) or (pose.origin+pose.basis.y*.5).distance_to(shop.knots[i])>.001:
+					push_error("[town12] 풍경 종이띠의 흔들림과 매듭 확인")
+					failed = true
+				if DisplayServer.get_name()!="headless" and not pose.is_equal_approx(shop.ribbons.get_instance_transform(i*2)):
+					push_error("[town12] 풍경 종이띠의 화면 위치 확인")
+					failed = true
 		for f: float in [-0.4,0.0,0.4]:
 			var p := shop.to_global(Vector3(f*shop.width,0,shop.depth))
 			if not hill.blocked(Vector2(p.x,p.z),p.y-0.6):
 				push_error("[town12] 가게 진열대 통과 "+str(shop.name))
 				failed = true
-	if not missing.is_empty() or hill.shops.size()!=5:
+	if not missing.is_empty() or hill.shops.size()!=8:
 		push_error("[town12] 해안길 가게 배치 확인 "+str(missing))
 		failed = true
 

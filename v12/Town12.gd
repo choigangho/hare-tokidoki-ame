@@ -108,6 +108,18 @@ func _ready() -> void:
 	if preview:
 		if "--bridge" in OS.get_cmdline_user_args():
 			bridge_views()
+		if "--eastlane" in OS.get_cmdline_user_args():
+			views.clear()
+			var paths: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))
+			var lane: Array = paths.EAST_LANE
+			for direction: int in [1,-1]:
+				for step in range(0,lane.size()-5,6):
+					var i: int = step if direction>0 else lane.size()-1-step
+					var p := Vector2(lane[i][0],-lane[i][1])
+					var aim: Array = lane[i+5*direction]
+					var h := walker.height_at(p)
+					assert(is_finite(h))
+					views.append([Vector3(p.x,h+Walk.EYE,p.y),Vector3(aim[0],h+1.22,-aim[1])])
 		if "--coastroad" in OS.get_cmdline_user_args():
 			views.clear()
 			var dock := walker.hill.get_node("Quay") as Node3D

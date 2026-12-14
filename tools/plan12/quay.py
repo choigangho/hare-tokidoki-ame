@@ -32,9 +32,32 @@ def coast_road(world):
     return np.array(road['pts'])[:,:2]
 
 
+def east_lane(world):
+    # 해안도로 동쪽 교차로에서 철길 쪽 큰길로 올라가는 폭 2.8 m의 두 번째 길.
+    junction = next(r['pts'][-1] for r in world['roads'] if r['w']>10
+                    and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05 and r['pts'][-1][0]>CENTER[0])
+    lane = next(r for r in world['roads'] if r['w']<3 and
+                np.linalg.norm(np.array(r['pts'][-1][:2])-junction[:2])<.05)
+    return np.array(lane['pts'][::-1])
+
+
+def harbor_loop(world):
+    # 동쪽 골목 → 윗길 → 기존 상점길 → 해안도로. 지도의 양 끝점이 실제로 이어지는지 확인한다.
+    east = east_lane(world)[:,:2]
+    west = coast_road(world)[::-1]
+    upper = next(np.array(r['pts'])[:,:2] for r in world['roads'] if r['w']>8
+                 and np.linalg.norm(np.array(r['pts'][0][:2])-east[-1])<.03)
+    shore = next(np.array(r['pts'])[:,:2] for r in world['roads'] if r['w']>10
+                 and np.linalg.norm(np.array(r['pts'][-1][:2])-east[0])<.03)
+    if np.linalg.norm(upper[-1]-west[0])>5.1 or np.linalg.norm(west[-1]-shore[0])>.03:
+        raise ValueError('항구 순환길 교차로 확인 필요')
+    return np.vstack([east,upper[1:],west,shore[1:]])
+
+
 def zone(world):
     # 집 사이 좁은 길은 차도 안쪽으로 제한한다. 집과 계단의 장애물 검사는 기존 마을과 같다.
     street = LineString(coast_road(world)).buffer(1.32)
+    street = street.union(LineString(east_lane(world)[:,:2]).buffer(1.32))
     landing = Polygon([world_xy(u,d) for u,d in [(-17.88,5.32),(-17.88,15.8),(17.88,15.8),(17.88,5.32)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
     pavement = Polygon([world_xy(u,d) for u,d in [(-13,BACK),(13.75,BACK),(13.75,-3),(-13,-3)]])
@@ -327,6 +350,8 @@ def drain(source,world):
     q = p[t[n[t[:,0],1]>.55]]
     x,_,z = q.mean(1).T
     yield from horizon(world)
+    east = east_lane(world)[9:-6:2,:2]
+    yield project(q[(x>294)&(x<332)&(z< -28)&(z> -96)].astype(float),east,.144)
     road = coast_road(world)[9:-2:2]
     # 해안도로의 횡단보도와 차선도 도로 삼각형의 높이를 그대로 쓴다.
     tri = q[(x>180)&(x<380)&(z> -83)&(z<53)].astype(float)
@@ -430,7 +455,9 @@ def edges(source,world,dest):
     _,_,p,_,_,t = next(part for part in source if part[0]=='T_ground')
     q = p[t]
     x,_,z = q.mean(1).T
-    a,b,c = q[(x>265)&(x<287)&(z< -18)&(z> -32)].transpose(1,0,2)
+    near_stop = (x>265)&(x<287)&(z< -18)&(z> -32)
+    beside_lane = (x>305)&(x<320)&(z< -34)&(z> -56)
+    a,b,c = q[near_stop|beside_lane].transpose(1,0,2)
     norm = np.cross(b-a,c-a)
     weight = np.maximum(0,norm[:,1].astype(float))
     rng = np.random.default_rng(1781)
@@ -439,6 +466,8 @@ def edges(source,world,dest):
     points = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
     cells = set()
     for x,h,z in points[~contains_xy(excluded,points[:,0],-points[:,2])]:
+        if x>300 and not (37<-z<53 and 1.45<(.945*(320.69-x)+.33*(z+32.13))<5.7):
+            continue
         cell = round(x*5),round(z*5)
         if cell in cells or rng.random()>.45+.32*np.sin(x*1.55+z)*np.cos(z*1.8):
             continue
