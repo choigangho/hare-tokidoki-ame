@@ -373,6 +373,24 @@ func check_quay() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 횡단보도·대합실·자전거·우체통 양쪽 보도 왕복 통과")
+	path.clear()
+	for pt: Vector2 in [Vector2(-30,5.7),Vector2(-21,3),Vector2(-10,.85),Vector2.ZERO,
+			Vector2(17,1.76),Vector2(32,3.32),Vector2(44,4.56)]:
+		var p := dock.to_global(Vector3(pt.x,0,pt.y))
+		p.y = walker.height_at(Vector2(p.x,p.z))
+		if not is_finite(p.y):
+			push_error("[town12] 해안도로 중심선이 보행면 밖 "+str(pt))
+			failed = true
+			return
+		path.append(p)
+	walker.reset()
+	walker.foot_y = path[0].y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 해안도로 서쪽 굽이부터 동쪽 교차로까지 왕복 통과")
 	for tick in range(90):
 		dock._process(.18)
 		for k in range(2):

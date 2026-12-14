@@ -89,7 +89,155 @@ def channel_floor(u,d,z):
     return np.where(near,np.minimum(z,cap),z)
 
 
-def wharves(box):
+def highway(world):
+    """상점길 입구에서 양쪽으로 교차로를 따라간다. 서쪽 삼거리에서는 시가지로 꺾는다."""
+    routes = [np.array(r['pts'])[:,:2] for r in world['roads'] if r['w']>9]
+    for sign in [-1,1]:
+        path = [CENTER]
+        for _ in range(3):
+            choices = []
+            for pts in routes:
+                for seq in (pts,pts[::-1]):
+                    if np.linalg.norm(seq[0]-path[-1])<.03 and (seq[-1]-seq[0])@T*sign>0:
+                        choices.append(seq)
+            if not choices:
+                raise ValueError(f'해안도로 연결점 확인 필요 {path[-1]}')
+            path.extend(min(choices,key=lambda line:(line[-1]-CENTER)@N)[1:])
+        raw = np.asarray(path)
+        # 도로 폭이 서로 다른 교차점은 중심선을 완만하게 잇는다.
+        from scipy.ndimage import gaussian_filter1d
+        smooth = gaussian_filter1d(raw,3.4,axis=0,mode='nearest')
+        smooth[:10] = raw[:10]
+        if sign<0:
+            # 삼거리 안쪽 모퉁이에서는 설계 중심과 실제 포장 중심이 최대 1.8 m 어긋난다.
+            u = (smooth-CENTER)@T
+            smooth += gaussian_filter1d(np.interp(-u,[29,37,39,44,50],[0,1.78,1.84,1.84,0]),1.5)[:,None]*N
+        yield sign,smooth
+
+
+def lanes(world):
+    for sign,pts in highway(world):
+        # 기존 원본 메시 바깥쪽은 가벼운 배경 도로로 넘긴다.
+        pts = pts[4:99:2]
+        if sign<0:
+            pts = pts[:43]
+        tangent = np.gradient(pts,axis=0)
+        side = tangent[:,::-1]*[1,-1]*sign/np.linalg.norm(tangent,axis=1)[:,None]
+        dist = abs((pts-CENTER)@T)
+        # 횡단보도에서 양편으로 벌어지는 차선이 쉼터의 갓돌을 지나지 않게 한다.
+        edge = np.minimum(4.29,(4.90-(pts-CENTER)@N)/np.maximum(.8,side@N))
+        edge = np.clip(edge,2.65,4.29)
+        edge = edge+(4.29-edge)*np.clip((dist-19.6)/11,0,1)
+        yield sign,pts,side,edge
+
+
+def horizon(world):
+    # 원본 삼각형이 끝나는 바깥 30~40 m는 지도 선형을 따라 경량 도로로 잇는다.
+    for sign,path in highway(world):
+        start = 98 if sign>0 else 88
+        pts = path[start:]
+        axis = np.gradient(pts,axis=0)
+        side = axis[:,::-1]*[1,-1]/np.linalg.norm(axis,axis=1)[:,None]
+        dist = np.linalg.norm(pts-pts[0],axis=1)
+        y = (2.17 if sign>0 else 2.73)+np.minimum(dist/18,1)*(.2 if sign>0 else .54)
+        a = np.arange(len(pts)-1)[:,None]*2
+        t = (a+[0,1,2,2,1,3]).reshape(-1,3)
+        def stripe(center,width,height,kind,tint):
+            p = pts[:,None]+side[:,None]*(center+np.array([-width,width]))[None,:,None]
+            p = np.column_stack((p[:,0],p[:,1])).reshape(-1,2)
+            v = np.column_stack((p[:,0],np.repeat(y+height,2),-p[:,1]))
+            n = np.tile([0,1,0],(len(v),1))
+            return kind,tint,v,n,p*.4,t
+        yield stripe(0,4.91,0,'R_asphalt',[.345,.345,.353])
+        for offset in [-4.29,4.29]:
+            yield stripe(offset,.063,.014,'Paint',[.82,.81,.76])
+        yield stripe(0,.069,.014,'Paint',[.88,.59,.22])
+
+
+def roadside(world,parts,box):
+    # 해안도로의 가로등과 낮은 차도 경계. 대합실 앞은 비운다.
+    for sign,pts in highway(world):
+        p = (pts-CENTER)@np.stack([T,N],axis=1)
+        line = LineString(p).offset_curve(5.47*sign,quad_segs=3)
+        def at(t):
+            return np.array(line.interpolate(t).coords[0])
+        def beam(a,b,y,width,height,color):
+            vec = b-a
+            length = np.linalg.norm(vec)
+            x,d = (a+b)/2
+            c,s = vec/length
+            box(x,y,d,length+.015,height,width,color)
+            parts[-1] = (*parts[-1][:3],np.array([[c,0,s],[0,1,0],[-s,0,c]]))
+        for start,end in ([(21,36),(44,59),(62,75)] if sign<0 else [(21,43),(47,76),(83,102)]):
+            run = np.linspace(start,end,int(np.ceil((end-start)/1.9))+1)
+            for i,t in enumerate(run):
+                x,d = at(t)
+                box(x,.34,d,.072,.80,.072,'4c6363')
+                box(x,.075,d,.143,.12,.143,'8d948c')
+                if i:
+                    for h in [.36,.72]:
+                        beam(at(run[i-1]),at(t),h,.051,.057,'637776')
+            t = end-.85
+            a = at(t)
+            tangent = at(t+.1)-at(t-.1)
+            toward = tangent[::-1]*[1,-1]*sign/np.linalg.norm(tangent)
+            x,d = a
+            box(x,.41,d,.22,.8,.22,'54605e')
+            box(x,2.91,d,.109,5.82,.109,'526262')
+            beam(a,a+toward*1.65,5.78,.105,.118,'526262')
+            beam(a+toward*1.26,a+toward*2.08,5.72,.32,.143,'485857')
+            beam(a+toward*1.31,a+toward*2.03,5.624,.27,.054,'e7e1ca')
+
+
+def road_cut(world):
+    from shapely import union_all
+    lines = []
+    for sign,pts in highway(world):
+        local = (pts-CENTER)@np.stack([T,N],axis=1)
+        lines.append(LineString(local).buffer(4.94,quad_segs=3))
+    cut = union_all(lines)
+    # 선폭까지 포함한 양쪽 차선이 부두 바닥에 가려지지 않아야 한다.
+    for sign,pts,side,edge in lanes(world):
+        for boundary in (pts-side*4.29,pts+side*edge[:,None]):
+            stripe = LineString((boundary-CENTER)@np.stack([T,N],axis=1))
+            if not cut.covers(stripe.buffer(.065)):
+                raise ValueError(f'해안도로 {sign} 방향 차선과 부두 겹침')
+    return cut
+
+
+def deck(a,b,c,e,cut,origin,frame,groups,box):
+    # 안벽의 속은 차도 아래까지 꽉 채우고, 차도와 만나는 윗판은 윤곽대로 자른다.
+    from shapely import box as rect, constrained_delaunay_triangles, get_parts, get_coordinates
+    box((a+b)/2,-1.82,(c+e)/2,b-a,2.13,e-c,'8d8980')
+    surface = rect(a,c,b,e).difference(cut)
+    triangles = get_parts(constrained_delaunay_triangles(surface))
+    top = get_coordinates(triangles).reshape(-1,4,2)[:,:3]
+    pts = []
+    for tri in top:
+        # 위쪽 법선으로 통일
+        if np.linalg.det(tri[1:]-tri[0])>0:
+            tri = tri[::-1]
+        pts.extend([[x,.025,z] for x,z in tri])
+    n = [[0,1,0]]*len(pts)
+    for ring in get_parts(surface.boundary):
+        coords = np.asarray(ring.coords)
+        for (x,z),(xx,zz) in zip(coords,coords[1:]):
+            delta = np.array([z-zz,0,xx-x])
+            if np.linalg.norm(delta)<1e-6:
+                continue
+            # GEOS의 차집합 외곽은 시계방향이므로 왼쪽이 바깥이다.
+            normal = delta/np.linalg.norm(delta)
+            u,v = [x,.025,z],[xx,.025,zz]
+            r,s = [x,-.78,z],[xx,-.78,zz]
+            pts.extend([u,r,s,u,s,v])
+            n.extend([normal]*6)
+    pos = np.asarray(pts)
+    verts = np.column_stack([pos@frame+origin,np.asarray(n)@frame,pos[:,::2],np.tile([.272,.25,.22],(len(pos),1))])
+    key = np.floor(origin[[0,2]]/48).astype(int)
+    groups[(*key,'Body')].append((verts.astype('f'),np.arange(len(verts))))
+
+
+def wharves(box,world,origin,frame,groups):
     # 안벽 줄눈, 만조선, 고무 방충재와 계선주. 원점은 쉼터 포장 윗면.
     def edge(x,d,dx,dd):
         length = abs(dx)+abs(dd)
@@ -114,8 +262,9 @@ def wharves(box):
             elif i%4==1:
                 for j in range(6):
                     block(t+(j-2.5)*.34,.209,-.018,.34,.18,.05,'d5a434' if j%2 else '33373b')
+    cut = road_cut(world)
     for a,b,c,e in WHARVES:
-        box((a+b)/2,-1.43,(c+e)/2,b-a,2.91,e-c,'8d8980')
+        deck(a,b,c,e,cut,origin,frame,groups,box)
         # 두 부두가 이어지는 변에는 방충재를 달지 않는다.
         left = a
         for lo,hi,back,_ in WHARVES:
@@ -177,25 +326,21 @@ def drain(source,world):
     p,n,t = next((p,n,t) for k,_,p,n,_,t in source if k=='R_asphalt')
     q = p[t[n[t[:,0],1]>.55]]
     x,_,z = q.mean(1).T
+    yield from horizon(world)
     road = coast_road(world)[9:-2:2]
     # 해안도로의 횡단보도와 차선도 도로 삼각형의 높이를 그대로 쓴다.
-    tri = q[(x>250)&(x<325)&(z> -39)&(z<13)].astype(float)
+    tri = q[(x>180)&(x<380)&(z> -83)&(z<53)].astype(float)
     for d in np.linspace(-4.6,4.6,12):
         yield project(tri,np.array([world_xy(-1.94,d),world_xy(1.94,d)]),.19,'Paint',[.86,.85,.78])
-    for r in world['roads']:
-        if r['w']<10 or np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)>.05:
-            continue
-        pts = np.asarray(r['pts'])[4:-1:2,:2]
-        tangent = np.gradient(pts,axis=0)
-        side = tangent[:,::-1]*[1,-1]/np.linalg.norm(tangent,axis=1)[:,None]
-        for sign in (-1,1):
-            yield project(tri,pts+sign*side*4.29,.063,'Paint',[.82,.81,.76])
+    for sign,pts,side,edge in lanes(world):
+        yield project(tri,pts-side*4.29,.063,'Paint',[.82,.81,.76])
+        yield project(tri,pts+side*edge[:,None],.063,'Paint',[.82,.81,.76])
         yield project(tri,pts,.069,'Paint',[.88,.59,.22])
-        yield project(tri,np.array([pts[0],pts[0]+side[0]*4.29]),.175,'Paint',[.86,.85,.78])
+        yield project(tri,np.array([pts[0],pts[0]+side[0]*sign*4.29]),.175,'Paint',[.86,.85,.78])
     yield project(q[(x>258)&(x<281)&(z> -74)&(z< -17)].astype(float),road)
 
 
-def build(groups):
+def build(groups,world):
     origin = np.array([CENTER[0],LEVEL,-CENTER[1]])
     frame = np.array([[T[0],0,-T[1]],[0,1,0],[N[0],0,-N[1]]])
     parts = []
@@ -263,7 +408,8 @@ def build(groups):
         for a in range(5):
             for b in range(5):
                 box(x+.056*(a-2),.017,5.76+.056*(b-2),.026,.008,.026,'e3b053')
-    wharves(box)
+    roadside(world,parts,box)
+    wharves(box,world,origin,frame,groups)
     solids(groups,origin,frame,parts,'Body')
 
 
