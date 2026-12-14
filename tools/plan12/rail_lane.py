@@ -1,0 +1,164 @@
+"""LN094. 선로 옆 도로에서 두 집의 문턱을 지나 위 골목까지 한 단면표를 공유한다."""
+import json
+import numpy as np
+from entries import solids
+
+FOOT = np.array([210.38,85.50])
+AXIS = np.array([205.72,104.10])-FOOT
+AXIS /= np.linalg.norm(AXIS)
+RIGHT = np.array([AXIS[1],-AXIS[0]])
+HALF = .737
+# 거리, 높이, 단 수. 현관 앞에서는 턱 없이 옆으로 비킬 수 있도록 한다.
+FLIGHTS = [(1.00,8.40,6.08,8.70,15), (10.02,12.55,8.70,10.55,10),
+           (13.76,18.69,10.55,12.81,13)]
+START,END = .44,19.23
+
+
+def local(x,y):
+    dx,dy = x-FOOT[0],y-FOOT[1]
+    return dx*RIGHT[0]+dy*RIGHT[1],dx*AXIS[0]+dy*AXIS[1]
+
+
+def level(t):
+    z = np.full_like(t,FLIGHTS[0][2],dtype=float)
+    for a,b,lo,hi,count in FLIGHTS:
+        z += np.clip(np.floor((t-a)*count/(b-a))+1,0,count)*(hi-lo)/count
+    return z
+
+
+def lower(name,pos):
+    if name not in ('T_ground','T_terrace','R_roji','R_conc_stair','R_asphalt',
+                    'W_kiso','W_kenchi','W_ishizumi','W_rc','R_conc_plain'):
+        return pos
+    x,t = local(pos[:,0],-pos[:,2])
+    margin = 1.13 if name=='R_roji' else .96
+    hit = (abs(x)<margin)&(t>START)&(t<END)
+    if name in ('W_ishizumi','W_kenchi','W_kiso','W_rc'):
+        hit |= (abs(x)<1.64)&(t>1.12)&(t<5.72)
+        hit |= (x>.4)&(x<1.63)&(t>10.4)&(t<12.43)
+    if name=='T_ground':
+        # 두 도로에서 갈라지는 기존 경사면의 뾰족한 모서리까지 화단 밑으로 묻는다.
+        hit |= (abs(x)<1.65)&(t>1.0)&(t<5.9)
+        hit |= (x>.4)&(x<1.6)&(t>9.8)&(t<12.7)
+
+    if not hit.any():
+        return pos
+    v = pos.copy()
+    v[hit,1] = np.minimum(v[hit,1], level(t[hit])-.30)
+    if name=='R_roji':
+        v[hit,1] -= .65
+    return v
+
+
+def paving(z,mask,x0,y0,scale):
+    row,col = (84-y0)*scale,(203-x0)*scale
+    iy,ix = np.indices((22*scale,10*scale))
+    yy,xx = row+iy,col+ix
+    x,t = local(xx/scale+x0,yy/scale+y0)
+    here = (t>=START)&(t<=END)
+    side = here&(abs(x)<.98)&(t>.92)&(t<18.8)
+    # 아래 집 실외기 받침과 화단 앞쪽으로 파고들지 않게 한다.
+    side |= (t>1.1)&(t<5.2)&(x>1.27)&(x<3.94)
+    side |= (t>1.)&(t<4.9)&(x<-.76)&(x> -2.9)
+    mask[yy[side],xx[side]] = True
+    path = here&(abs(x)<HALF-.19)
+    z[yy[path],xx[path]] = level(t[path])
+    mask[yy[path],xx[path]] = False
+
+
+def build(groups):
+    parts = []
+    stone = (.305,.309,.303)
+    cap = (.405,.413,.39)
+    iron = (.094,.159,.15)
+    seam = (.113,.104,.083)
+
+    def box(x,t,h,w,d,r,col,angle=0):
+        c,s = np.cos(angle),np.sin(angle)
+        parts.append(([x,h,-t],[w,r,d],col,[[1,0,0],[0,c,s],[0,-s,c]]))
+
+    def slab(a,b,h):
+        box(0,(a+b)/2,h-2,2*HALF,b-a,4,stone)
+        for side in (-1,1):
+            box(side*.674,(a+b)/2,h+.007,.124,b-a,.022,cap)
+
+    last = START
+    for j,(a,b,lo,hi,n) in enumerate(FLIGHTS):
+        slab(last,a,lo)
+        last = b
+        run,rise = (b-a)/n,(hi-lo)/n
+        for i in range(n):
+            t = a+i*run
+            h = lo+(i+1)*rise
+            slab(t,t+run,h)
+            box(0,t,h-.052,2*HALF,.023,.101,cap)
+            for offset in (.039,.060,.081):
+                box(0,t+offset,h+.001,1.19,.008,.003,seam)
+        # 동쪽 집 옆의 낙차를 따라 세우고 현관 앞에서는 끊는다.
+        x = .665
+        angle = np.arctan2(hi-lo,b-a)
+        mid = (lo+hi+rise)/2
+        length = np.hypot(b-a,hi-lo)
+        for offset,w,color in ((.87,.052,iron),(.42,.026,iron),(.085,.128,cap)):
+            box(x,(a+b)/2,mid+offset,w,length,w,color,angle)
+        for i in np.unique(np.rint(np.linspace(0,n-1,int(np.ceil((b-a)/1.45))+1))):
+            t = a+(i+.5)*run
+            h = lo+(i+1)*rise
+            box(x,t,h+.432,.052,.052,.886,iron)
+            box(x,t,h+.174,.091,.091,.059,seam)
+        for t,h in [(a,lo+rise/2),(b,hi+rise/2)]:
+            box(x,t,h+.786,.053,.051,.179,iron)
+    slab(last,END,12.81)
+    # 2개 현관의 기초와 층계참 사이를 채운다.
+    box(-1.108,9.34,7.69,.76,1.88,1.998,stone)
+    box(1.059,13.155,9.548,.66,1.21,1.998,stone)
+    # 집 사이 기초가 열린 틈을 막는다. 깊은 쪽은 건물 밑까지 이어지는 낮은 단이다.
+    base = (.205,.193,.167)
+    box(2.36,17.07,8.91,3.32,7.82,3.18,base)
+    box(3.15,19.54,9.80,4.73,2.69,3.11,base)
+    box(2.208,16.36,10.37,1.532,1.423,1.094,stone)
+    # 양쪽 집의 기초가 짧게 끝나는 곳을 받친다. 실외기 받침 밑면까지 채운다.
+    box(2.72,3.23,6.386,2.23,3.57,2.58,base)
+    box(2.72,3.23,7.646,2.27,3.60,.074,stone)
+    box(1.99,1.827,6.381,.828,.82,2.56,base)
+    box(1.994,1.82,7.676,.85,.853,.065,stone)
+    box(-2.19,3.35,6.86,1.23,3.33,3.60,base)
+    box(-2.19,3.35,8.674,1.256,3.35,.047,stone)
+    box(1.912,11.397,9.085,2.28,2.33,2.862,base)
+    box(1.912,11.397,10.53,2.31,2.35,.048,stone)
+    box(1.55,11.53,7.31,1.70,2.12,2.41,base)
+    box(-1.43,5.41,5.42,1.75,6.28,1.9,base)
+    box(1.98,5.83,5.23,2.6,8.92,1.86,base)
+    # 양쪽 옹벽 윗면은 좁은 흙단으로, 각 단의 윗끝은 가까운 디딤판을 기준으로 잡는다.
+    for x,t,depth,h in beds():
+        sign = np.sign(x)
+        inner = sign*.798
+        box(x,t,h-1.21,.78,depth,2.39,base)
+        box(x,t,h-.01,.735,depth,.036,(.114,.078,.045))
+        box(inner,t,h-1.18,.124,depth,2.49,stone)
+        box(inner,t,h+.082,.153,depth,.049,cap)
+        for end in (-1,1):
+            box(x,t+end*(depth-.09)/2,h-1.12,.82,.092,2.39,stone)
+    origin = np.array([FOOT[0],0,-FOOT[1]])
+    axes = np.array([[RIGHT[0],0,-RIGHT[1]],[0,1,0],[-AXIS[0],0,AXIS[1]]])
+    solids(groups,origin,axes,parts,'Paving')
+
+
+def beds():
+    for sign,count,start in [(-1,6,1.25),(1,4,2.15)]:
+        for i in range(count):
+            t = start+(i+.5)*1.12
+            yield sign*1.154,t,1.12,float(level(t))+.185
+
+
+def garden(dest):
+    plants = json.loads(dest.read_text())
+    rng = np.random.default_rng(94)
+    for x,t,_,h in beds():
+        for i in range(6):
+            at = FOOT+RIGHT*(x+rng.uniform(-.148,.148))+AXIS*(t+(i-2.5)*.141)
+            bloom = i==2 and rng.random()<.47
+            size = rng.uniform(.65,.9) if bloom else rng.uniform(.54,1.03)
+            plants.append(['ajisai' if bloom else 'sedge',*np.round(
+                [at[0],h-.013,-at[1],size,rng.uniform(-3,3)],3)])
+    dest.write_text(json.dumps(plants,separators=(',',':')))
