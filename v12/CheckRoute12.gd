@@ -64,6 +64,7 @@ func run() -> void:
 		var errors := failed
 		failed = false
 		check_ferry()
+		check_train()
 		check_bridge()
 		check_school_fence()
 		check_hill()
@@ -762,3 +763,42 @@ func check_overlook() -> void:
 		failed = true
 	if not failed:
 		print("[town12] 쉼터 난간·벤치와 앉기·일어서기 통과")
+
+func check_train() -> void:
+	var rail := town.walker.railway
+	var initial := rail.elapsed
+	for i in range(2):
+		var point: Vector3 = rail.CENTERS[i]
+		var axis := Vector3.BACK.rotated(Vector3.UP,rail.ANGLES[i])
+		var waiting := point-axis*(float(rail.DEPTH[i])+1.)+Vector3.UP*1.56
+		rail.elapsed = (rail.crossings[i]-76.)/rail.SPEED
+		for frame in range(150):
+			rail.advance(1./30.,point+Vector3.UP*1.56)
+		if rail.closed[i] or rail.crossings[i]-rail.distance<67.9:
+			push_error("[town12] 건널목에 사람이 있을 때 열차 대기 실패")
+			failed = true
+		var passed := false
+		for frame in range(360):
+			rail.advance(1./30.,waiting)
+			var gap := rail.crossings[i]-rail.distance
+			if absf(gap)<.3:
+				passed = true
+			if gap<15. and gap> -33.:
+				if not rail.blocks(Vector2(point.x,point.z)) or absf(rail.arms[2*i].rotation.z)>.01:
+					push_error("[town12] 열차 통과 중 건널목 진입 가능")
+					failed = true
+					return
+			for car: Node3D in rail.cars:
+				for offset: float in [-6.09,6.09]:
+					var wheel := car.to_global(Vector3(offset,0,0))
+					if wheel.distance_to(rail.line.get_closest_point(wheel))>.055:
+						push_error("[town12] 열차 대차 중심 이탈")
+						failed = true
+						return
+		if not passed or rail.closed[i] or rail.blocks(Vector2(point.x,point.z)):
+			push_error("[town12] 열차 통과 후 건널목 열림 실패")
+			failed = true
+	rail.elapsed = initial
+	rail.advance(0.,town.walker.eye)
+	if not failed:
+		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")

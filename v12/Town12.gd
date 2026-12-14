@@ -124,6 +124,9 @@ func _ready() -> void:
 		var supports := Tracks.new()
 		add_child(supports)
 		supports.gantry(world)
+		walker.railway = preload("res://Railway12.gd").new()
+		add_child(walker.railway)
+		walker.railway.build(world)
 		for item: Dictionary in world.bridges:
 			if item.id == "w466766613":
 				var bridge := Walk.Bridge.new()
@@ -663,6 +666,8 @@ func _physics_process(delta: float) -> void:
 	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
 	if sit_time>0. or sitting:
+		if walker.railway:
+			walker.railway.advance(delta,walker.eye)
 		if not direction.is_zero_approx():
 			sitting = false
 		sit_time = move_toward(sit_time,1. if sitting else 0.,delta/.85)
