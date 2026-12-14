@@ -116,6 +116,8 @@ def family(name):
         return 'Soil'
     if name == 'Stoop':
         return 'Stoop'
+    if name == 'Court':
+        return 'Court'
     if name == 'S_gravel':
         return 'Ballast'
     if name in ('R_asphalt','R_station_tile','R_roji','R_conc_stair','T_terrace'):
@@ -246,6 +248,9 @@ def pack(paths, dest, extra=()):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
+        if path.name=="SM_Story.glb":
+            import shrine
+            shrine.build(groups)
         parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
@@ -262,7 +267,11 @@ def pack(paths, dest, extra=()):
                 # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.
                 pos = pos.copy()
                 px, py = pos[:,0], -pos[:,2]
-                pos[(px<150)|(px>200)|(py<40)|(py>90),1] -= .12
+                if path.name != "SM_Story.glb":  # 신사 마당 자갈은 원래 높이를 유지
+                    pos[(px<150)|(px>200)|(py<40)|(py>90),1] -= .12
+                else:
+                    name = "Court"
+                    uv = pos[:,[0,2]]*.52
                 rgb = [.57,.54,.51]
             mid = pos[triangles].mean(1)
             x, y = mid[:,0], -mid[:,2]

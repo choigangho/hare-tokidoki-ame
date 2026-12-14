@@ -1,4 +1,4 @@
-"""선로 위 두 숲길. 보행면과 같은 지면에 밟힌 흙을 남기고 가장자리에 풀을 더한다."""
+"""선로 위 숲길과 신사로 가는 갈림길. 보행면과 같은 지면에 밟힌 흙을 남기고 가장자리에 풀을 더한다."""
 import json
 import struct
 import zlib
@@ -9,19 +9,24 @@ from scipy.spatial import cKDTree
 from ground import X0, Y0, SCALE, VOID, draw
 
 # 선로 쪽 포장 끝~넓은 계단, 윗골목~산비탈 돌계단
-ENDS = [((246.5,111.5),(296.125,150)),((275.25,193.5),(219.25,234.5))]
+ENDS = [
+    ('HARBOR_VIEW',((246.5,111.5),(296.125,150))),
+    ('HARBOR_VIEW',((275.25,193.5),(219.25,234.5))),
+    ('JINJA',((275.25,193.5),(290.375,222.0))),
+]
 ORIGIN = np.array([210.,100.])
 WIDTH, HEIGHT = 800,1120
 
 
 def trails(routes, heights, trees, dest, paths):
-    path = np.asarray(json.loads(routes.read_text())['HARBOR_VIEW'])
+    paths_by_id = json.loads(routes.read_text())
     rng = np.random.default_rng(1283)
     lines = []
-    for ends in ENDS:
+    for route,ends in ENDS:
+        path = np.asarray(paths_by_id[route])
         gap,(i,j) = cKDTree(path).query(ends)
         if gap.max()>1 or j<=i:
-            raise ValueError('전망길 연결 위치 확인 필요')
+            raise ValueError(f'{route} 숲길 연결 위치 확인 필요')
         way = path[i:j+1]
         distance = np.r_[0,np.linalg.norm(np.diff(way,axis=0),axis=1).cumsum()]
         marks = np.arange(0,distance[-1],.0625)
