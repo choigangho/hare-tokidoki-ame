@@ -25,7 +25,7 @@ func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0) -> 
 	label.visibility_range_end = 85
 	add_child(label)
 
-func prop(key: String,at: Vector3,factor: float) -> void:
+func prop(key: String,at: Vector3,factor: float,turn:=Basis.IDENTITY) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var file := ProjectSettings.globalize_path("res://../assets/props_v10/SM_P_%s.glb" % key).simplify_path()
@@ -39,7 +39,7 @@ func prop(key: String,at: Vector3,factor: float) -> void:
 		if item is MeshInstance3D:
 			fix_easel(item as MeshInstance3D)
 	item.position = at
-	item.scale = Vector3.ONE*factor
+	item.basis = turn.scaled(Vector3.ONE*factor)
 	add_child(item)
 
 func fix_easel(node: MeshInstance3D) -> void:
