@@ -38,6 +38,7 @@ import shrine
 import school
 import gym_stairs
 import hillside
+from orchard import orchard
 from laundry import laundry
 from entries import entries, leaves, mail
 from parapets import solids
@@ -415,6 +416,7 @@ def bake(tmp):
     quay.edges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True)
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
+    orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
