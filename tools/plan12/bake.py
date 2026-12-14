@@ -51,6 +51,10 @@ def generate_homes(tmp,env):
     homes = {h['id']:h for h in data['houses']}
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
+    # 아래층 길과 평면에서만 닿은 옹벽 위 점포는 만들지 않는다. 지도상의 주택 현관을 쓴다.
+    for key in ('B2231','B2243','B2377'):
+        homes[key]['door']['residential'] = True
+    homes['B2231']['door']['z'] = 38.59
     homes['B2531']['door']['z'] = 3.36
     homes['B2487']['door']['separate_steps'] = True
     for key,z in {'B2113':21.14,'B2295':12.35,'B2532':4.42}.items():

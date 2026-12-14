@@ -33,6 +33,7 @@ def axes(front):
 
 
 def lower(kind, pos):
+    pos = porches.recess(kind,pos)
     # 내리막 쪽은 참으로 받치고 오르막 쪽은 길과 흙을 같은 높이로 눌러 문 아래를 비운다.
     if kind in ('R_asphalt','R_informal','T_ground','W_ishizumi','T_terrace'):
         for key in ('B2359.1','B2393'):
@@ -182,6 +183,19 @@ def rails():
 
 
 def lining():
+    # B2231 맞은편 아래채의 평지붕을 뒤쪽 윗벽 안까지 물려 층 사이 틈을 막는다.
+    _,_,v,n,uv,t = slab(porches.NARROW,porches.FRONT,.16,8.78,5.38,6.58,-4.205,.17)
+    yield 'H_roof_flat',[.49,.48,.45],v,n,uv,t
+
+    # 윗벽이 양 끝에서 짧아진 부분은 기존 벽 뒤로 조금 겹쳐서 닫는다.
+    for x,u in [(.119,.64),(8.45,8.77)]:
+        d,e = 6.156+.038*x,6.156+.038*u
+        q = np.array([[u,-4.3,e],[x,-4.3,d],[x,-1.54,d],[u,-1.54,e]])@axes(porches.FRONT)+porches.NARROW
+        normal = np.cross(q[1]-q[0],UP)
+        normal /= np.linalg.norm(normal)
+        uv = np.array([[u,0],[x,0],[x,2.76],[u,2.76]])
+        yield 'H_wall_mortar_a',[.73,.73,.69],q.astype('f'),np.tile(normal,(4,1)).astype('f'),uv.astype('f'),np.array([[0,1,2],[0,2,3]])
+
     # B2379.2는 아래층과 위층의 윤곽이 다르다. 현관 뒤와 돌아 들어간 벽의 빈 부분을
     # 바깥 마감보다 2 cm 안쪽에서 닫아, 골목에서 아래층과 수면이 비치지 않게 한다.
     origin,n = ENTRIES['B2379.2']

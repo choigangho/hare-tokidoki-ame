@@ -135,7 +135,7 @@ func _ready() -> void:
 					focus = arg.trim_prefix("--doors=").split(",")
 			for item: Dictionary in entries:
 				if focus.is_empty():
-					if item.status not in ["묻힘 후보","고저차 별도 확인"]:
+					if item.status not in ["묻힘 후보","고저차 별도 확인","통행 폭·경사 확인"]:
 						continue
 				elif not focus.has(str(int(item.id))):
 					continue
@@ -162,6 +162,16 @@ func _ready() -> void:
 				if is_finite(best):
 					print("[town12] 현관 사진 ",views.size()," 문 ",int(item.id))
 					views.append([camera_at,door+Vector3.UP*(.26 if stepped else .64)])
+		if "--cliffs" in OS.get_cmdline_user_args():
+			views.clear()
+			for row: Array in [[151.945,-180.545,150.12,39.36,-179.42],[149.936,-177.762,150.12,39.32,-179.42],
+					[15.21,-156.949,13.61,50.03,-159.27],[13.143,-157.126,13.61,50.03,-159.27],
+					[10.612,-157.912,10.6,50.48,-160.52],[215.172,-150.818,214.07,20.66,-146.42],
+					[217.492,-144.102,214.07,20.66,-146.42],[216.531,-147.376,214.07,20.66,-146.42]]:
+				var spot := Vector2(row[0],row[1])
+				var h := walker.height_at(spot)
+				if is_finite(h):
+					views.append([Vector3(spot.x,h+Walk.EYE,spot.y),Vector3(row[2],row[3],row[4])])
 		if "--shop-steps" in OS.get_cmdline_user_args():
 			views.clear()
 			var steps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["shop_steps"]
