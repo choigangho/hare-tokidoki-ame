@@ -18,6 +18,7 @@ var hill: Hill
 var bridge: Bridge
 var foot_y := 0.0
 var pots := PackedVector3Array()
+var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var lamp_posts := PackedVector3Array()
 var fence := PackedVector2Array()
@@ -168,6 +169,11 @@ func near_fence(at: Vector2) -> bool:
 func near_obstacle(at: Vector2) -> bool:
 	if hill and hill.blocked(at,foot_y):
 		return true
+	if absf(foot_y-3.55)<1.:
+		for i in range(0,shop_edges.size(),2):
+			var hit := Geometry2D.get_closest_point_to_segment(at,shop_edges[i],shop_edges[i+1])
+			if at.distance_squared_to(hit)<.29*.29:
+				return true
 	if studio_front.size()==2:
 		var closest := Geometry2D.get_closest_point_to_segment(at,studio_front[0],studio_front[1])
 		if at.distance_squared_to(closest)<0.30*0.30:
