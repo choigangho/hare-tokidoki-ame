@@ -17,6 +17,8 @@ const Bridge := preload("res://Bridge12.gd")
 const Overlook := preload("res://Overlook12.gd")
 const Hill := preload("res://Hill12.gd")
 const Bath := preload("res://Bath12.gd")
+const Press := preload("res://Press12.gd")
+var press: Press
 var bath: Bath
 var hill: Hill
 var railway: Railway
@@ -180,6 +182,8 @@ func near_fence(at: Vector2) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if press and press.blocked(at):
+		return true
 	if railway and railway.blocks(at):
 		return true
 	if hill and (Overlook.blocked(at) or hill.blocked(at,foot_y)):

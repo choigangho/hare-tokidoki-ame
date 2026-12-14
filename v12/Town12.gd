@@ -124,6 +124,10 @@ func _ready() -> void:
 		var flowers := preload("res://Corner12.gd").new()
 		add_child(flowers)
 		flowers.garden(walker)
+		walker.press = Walk.Press.new()
+		add_child(walker.press)
+		walker.press.build(world.roads)
+		plant(ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
 		school_road(world.roads)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
