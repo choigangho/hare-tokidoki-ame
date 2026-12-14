@@ -97,6 +97,9 @@ def coast(build_glb, dest):
     z += np.clip((z-12)/23,0,1)*rng.uniform(0,3,z.shape)
     lots = np.load(DATA/'coast_lots.npz')['lots']
     z = harbor_ground(x,y,z,lots)
+    import quay
+    dx,dy = xx-quay.CENTER[0],yy-quay.CENTER[1]
+    z = quay.channel_floor(dx*quay.T[0]+dy*quay.T[1],dx*quay.N[0]+dy*quay.N[1],z)
     # 물가에서 떨어진 거리. 정점 사이의 수면 명암은 셰이더에서 부드럽게 잇는다.
     from scipy.ndimage import distance_transform_edt
     import struct, zlib
