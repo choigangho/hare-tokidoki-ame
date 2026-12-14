@@ -1,0 +1,40 @@
+extends SceneTree
+## Godot --path v12 --script res://Bench12.gd (실제 화면, 가져오기·셰이더 준비 시간 제외)
+const Town := preload("res://Town12.gd")
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func run() -> void:
+	var scene := Town.new()
+	root.add_child(scene)
+	scene.preview = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(scene.get_node_or_null("Districts")):
+		push_error("[town12] 전체 마을과 그래픽 화면이 필요합니다")
+		quit(1)
+		return
+	print("[town12] 화면 ",root.size, " / ",RenderingServer.get_video_adapter_name())
+	for i in [0,3,5,6,7]:
+		if i == 7:
+			scene.camera.position = Vector3(94,69.11,-174.875)
+			scene.camera.look_at(Vector3(105,46,-75))
+		elif i == 6:
+			scene.camera.position = Vector3(194,15,-62)
+			scene.camera.look_at(Vector3(153,8,-87))
+		else:
+			scene.show_view(i)
+		for warmup in range(18):
+			await RenderingServer.frame_post_draw
+		var times: Array[float] = []
+		var start := Time.get_ticks_usec()
+		var prev := start
+		for frame in range(90):
+			await RenderingServer.frame_post_draw
+			var now := Time.get_ticks_usec()
+			times.append(float(now-prev)/1000.0)
+			prev = now
+		times.sort()
+		var fps := times.size()*1e6/float(prev-start)
+		print("[town12] 시점 %d 평균 %.1f fps, 95백분위 %.1f ms, 그리기 %d, 기본 도형 %d" % [i,fps,times[85],RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	quit()

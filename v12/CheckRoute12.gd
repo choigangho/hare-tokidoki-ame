@@ -1,0 +1,230 @@
+extends SceneTree
+const Avenue := preload("res://Avenue12.gd")
+const Town := preload("res://Town12.gd")
+var town: Town
+var failed := false
+var max_rise := 0.0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func follow(path: PackedVector3Array) -> void:
+	for point in path:
+		for step in range(1800):
+			var eye := town.walker.eye
+			var direction := point-eye
+			direction.y = 0
+			if direction.length() < 0.07:
+				break
+			town.walker.move(direction.normalized(),1.0/60)
+			var pos := town.walker.eye
+			max_rise = maxf(max_rise,absf(pos.y-eye.y))
+			for idx in range(town.house_polys.size()):
+				var shape: PackedVector2Array = town.house_polys[idx]
+				if not town.walker.bounds[idx].has_point(Vector2(pos.x,-pos.z)):
+					continue
+				if Geometry2D.is_point_in_polygon(Vector2(pos.x,-pos.z),shape):
+					push_error("[town10] 주택 진입 " + str(pos)+str(shape))
+					failed = true
+					return
+			if step == 1799:
+				push_error("[town10] 이동 막힘 %s → %s" % [eye,point])
+				failed = true
+				return
+
+func run() -> void:
+	town = Town.new()
+	root.add_child(town)
+	var route := PackedVector3Array([town.walker.spawn, Vector3(164.46,3.75,-55.1),Vector3(183.95,3.8,-67.32)])
+	var crossing := PackedVector3Array([Vector3(191.6,3.62,-56.76),Vector3(196.89,3.23,-49.45)])
+	follow(route)
+	follow(crossing)
+	crossing.reverse()
+	follow(crossing)
+	var alley := PackedVector3Array([route[-1],Vector3(186.4,3.91,-69),Vector3(186.5,4.01,-72.55)])
+	alley.append_array(town.line)
+	alley.append(Vector3(179.92,7.05,-83.71))
+	follow(alley)
+	if absf(town.walker.eye.y-8.61) > 0.1:
+		push_error("[town10] 현관 높이 불일치")
+		failed = true
+	alley.reverse()
+	route.reverse()
+	follow(alley)
+	follow(route)
+	if "--districts" in OS.get_cmdline_user_args():
+		var path := ProjectSettings.globalize_path("res://baked/routes.json")
+		if not FileAccess.file_exists(path) or town.walker.heightmap.is_empty():
+			push_error("[town12] 보행면과 검사 경로가 필요합니다")
+			quit(1)
+			return
+		var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var errors := failed
+		failed = false
+		check_bridge()
+		check_school_fence()
+		check_hill()
+		check_avenue()
+		check_studio()
+		errors = errors or failed
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW"]:
+			town.walker.reset()
+			failed = false
+			if not routes.has(name) or routes[name].size()<2:
+				push_error("[town12] 경로 없음 "+name)
+				errors = true
+				continue
+			var points := PackedVector3Array()
+			for xy: Array in routes[name]:
+				points.append(Vector3(xy[0],0,-xy[1]))
+			if name == "RIKKYO":
+				var bridge := town.walker.bridge
+				for location: Vector3 in [Vector3(23,0,1), Vector3(24,0,14.8), Vector3(bridge.length,0,14.8), Vector3(bridge.length,0,0), Vector3(-1,0,0)]:
+					points.append(bridge.to_global(location))
+				points.append(Vector3(245,0,-118))
+				points.append(Vector3(239,0,-126.68))
+			follow(points)
+			if name == "RIKKYO" and town.walker.foot_y<10.0:
+				push_error("[town12] 육교를 지나 학교 쪽 오르막에 도달하지 못함")
+				failed = true
+			if not failed:
+				points.reverse()
+				follow(points)
+			print("[town12] ",name, " 왕복 ", "실패" if failed else "통과")
+			errors = errors or failed
+		failed = errors
+	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
+	quit(1 if failed else 0)
+
+func check_bridge() -> void:
+	var walker := town.walker
+	var b := walker.bridge
+	if b == null:
+		failed = true
+		push_error("[town12] 육교를 찾을 수 없음")
+		return
+	# 상점길 → 계단 → 육교 위 → 학교 쪽 도로. 같은 평면의 차도는 별도로 왕복한다.
+	for upper: bool in [true,false]:
+		var path := PackedVector3Array()
+		if upper:
+			for point: Vector3 in [Vector3(b.length,0,b.END+1.2),Vector3(b.length,0,0),Vector3(-1.2,0,0)]:
+				path.append(b.to_global(point))
+		else:
+			for point: Vector3 in [Vector3(22,0,8),Vector3(22,0,-8)]:
+				path.append(b.to_global(point))
+		var start := path[0]
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(walker.foot_y):
+			failed = true
+			push_error("[town12] 육교 접근 지점이 보행면 밖 " + str(start))
+			return
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
+		var start_level := walker.foot_y
+		follow(path)
+		if failed:
+			return
+		if (upper and absf(walker.foot_y-b.TOP)>0.2) or (not upper and walker.foot_y>4.5):
+			push_error("[town12] 육교 위·아래 분리 실패")
+			failed = true
+		path.reverse()
+		follow(path)
+		if absf(start_level-walker.foot_y)>0.1:
+			failed = true
+		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_school_fence() -> void:
+	var walker := town.walker
+	var edge := walker.fence
+	if edge.size() < 2:
+		push_error("[town12] 학교 오르막 난간 누락")
+		failed = true
+		return
+	for i in range(1,edge.size()):
+		var mid := edge[i-1].lerp(edge[i],0.5)
+		var outward := (edge[i]-edge[i-1]).normalized().rotated(PI/2)
+		var start := mid-outward*1.25
+		walker.reset()
+		walker.foot_y = walker.height_at(start)
+		if not is_finite(walker.foot_y):
+			push_error("[town12] 난간 앞 지면 누락 " + str(start))
+			failed = true
+			return
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.y)
+		for frame in range(55):
+			walker.move(Vector3(outward.x,0,outward.y),1.0/60)
+			var dist := (mid-Vector2(walker.eye.x,walker.eye.z)).dot(outward)
+			if dist<0.315 or (frame==54 and dist>0.39):
+				push_error("[town12] 난간 접근 거리 오류 %d번 %.3f m" % [i,dist])
+				failed = true
+				return
+	print("[town12] 난간 접근 ",edge.size()-1,"곳 통과")
+
+func check_avenue() -> void:
+	var street := town.get_node_or_null("Avenue") as Avenue
+	var bridge := town.walker.bridge
+	if not street or street.line.is_empty() or not bridge or town.walker.lamp_posts.size()!=5:
+		push_error("[town12] 큰길 또는 육교 자료 누락")
+		failed = true
+		return
+	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
+	var clearance := INF
+	for i in range(63,street.line.size()-1):
+		var a := bridge.to_local(street.point_at(i,-4.44))
+		var b := bridge.to_local(street.point_at(i+1,-4.44))
+		for j in range(11):
+			var p := a.lerp(b,j/10.0)
+			var dx := maxf(0,absf(p.x-bridge.length)-bridge.HALF-0.07)
+			var dz := absf(p.z-clampf(p.z,-bridge.HALF,bridge.END))
+			clearance = minf(clearance,Vector2(dx,dz).length()-0.095)
+	if clearance<0.65:
+		push_error("[town12] 계단 옆 연석 간격 부족 " + str(clearance))
+		failed = true
+	print("[town12] 계단 옆 연석 최소 간격 %.2f m" % clearance)
+
+func check_studio() -> void:
+	var walker := town.walker
+	var front := walker.studio_front
+	if front.size()!=2:
+		push_error("[town12] 사진관 진열창 누락")
+		failed = true
+		return
+	var outward := (front[1]-front[0]).normalized().rotated(PI/2)
+	for t: float in [0.17,0.5,0.83]:
+		var glass := front[0].lerp(front[1],t)
+		var start := glass+outward*1.75
+		walker.reset()
+		walker.foot_y = walker.height_at(start)
+		if not is_finite(walker.foot_y):
+			push_error("[town12] 사진관 앞 지면 누락")
+			failed = true
+			return
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.y)
+		for frame in range(80):
+			walker.move(Vector3(-outward.x,0,-outward.y),1.0/60)
+			var gap := (Vector2(walker.eye.x,walker.eye.z)-glass).dot(outward)
+			if gap<0.299 or (frame==79 and gap>0.63):
+				push_error("[town12] 사진관 진열창 거리 오류 %.2f m" % gap)
+				failed = true
+				return
+	print("[town12] 사진관 진열창 접근 3곳 통과")
+
+func check_hill() -> void:
+	var hill := town.walker.hill
+	if not hill or hill.rails.size()<5:
+		push_error("[town12] 전망 계단 난간 누락")
+		failed = true
+		return
+	var count := 0
+	for rail in hill.rails:
+		for i in range(1,rail.size()):
+			var a := rail[i-1]
+			var b := rail[i]
+			var mid := a.lerp(b,0.5)
+			var flat := Vector2(mid.x,mid.z)
+			if not hill.blocked(flat,mid.y) or a.distance_to(b)>1.72:
+				push_error("[town12] 전망 계단 난간 이음 확인 필요 "+str(mid))
+				failed = true
+				return
+			count += 1
+	print("[town12] 전망 계단 난간 ",count,"구간 중점 충돌 통과")

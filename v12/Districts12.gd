@@ -1,0 +1,200 @@
+class_name Districts12 extends Node3D
+## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
+const PARTS := ["Land","Roads","Homes"]
+const RANGE := {"Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
+const TEXTURES := {"Ballast":"Ground037", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
+var materials: Dictionary = {}
+var pots := PackedVector3Array()
+var contact_texture: Texture2D
+var contact_map: Vector4
+var cell_count := 0
+
+func build() -> bool:
+	var folder := ProjectSettings.globalize_path("res://baked/")
+	if not FileAccess.file_exists(folder+"trees.json"):
+		return false
+	for key: String in PARTS:
+		if not FileAccess.file_exists(folder+key+".glb"):
+			push_warning("[town12] 전체 마을 자료가 없어 첫 구역만 표시합니다. tools/plan12/bake.py 실행 필요")
+			return false
+	load_contact(folder+"contact.bin")
+	for key: String in PARTS:
+		if not read_part(folder+key+".glb"):
+			return false
+	if FileAccess.file_exists(folder+"Coast.glb"):
+		read_part(folder+"Coast.glb")
+		var water := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(4600,3600)
+		var channel := ShaderMaterial.new()
+		channel.shader = preload("res://Channel12.gdshader")
+		plane.material = channel
+		water.mesh = plane
+		water.position = Vector3(175,0.25,400)
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(water)
+	grove(folder+"trees.json")
+	print("[town12] 전체 마을 묶음 ",cell_count)
+	return true
+
+func read_part(path: String) -> bool:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		push_error("[town12] 구역을 읽지 못함 " + path)
+		return false
+	var names: Array = state.json.meshes
+	var meshes := state.get_meshes()
+	for i in range(meshes.size()):
+		var label: String = names[i].name
+		var kind := label.get_slice("_",0)
+		var node := MeshInstance3D.new()
+		node.name = label
+		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
+		node.material_override = finish(kind)
+		node.visibility_range_end = RANGE.get(kind, 340.0)
+		node.visibility_range_end_margin = 6.0
+		if kind == "Coast":
+			node.visibility_range_end = 2500.0
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "Detail":
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		cell_count += 1
+	return true
+
+func finish(kind: String) -> Material:
+	if materials.has(kind):
+		return materials[kind]
+	if kind=="Coast":
+		var coast := ShaderMaterial.new()
+		coast.shader = preload("res://Coast12.gdshader")
+		materials[kind] = coast
+		return coast
+	if contact_texture and kind in ["Paving","Soil"]:
+		var ground := ShaderMaterial.new()
+		ground.shader = preload("res://Ground12.gdshader")
+		ground.set_shader_parameter("contact_map",contact_map)
+		ground.set_shader_parameter("soil",kind=="Soil")
+		ground.set_shader_parameter("contact_tex",contact_texture)
+		ground.set_shader_parameter("surface_tex",surface_texture(TEXTURES[kind]))
+		materials[kind] = ground
+		return ground
+	if kind in ["Masonry","Blockwork"]:
+		var stone := ShaderMaterial.new()
+		stone.shader = preload("res://Blockwork12.gdshader") if kind=="Blockwork" else preload("res://Masonry12.gdshader")
+		stone.set_shader_parameter("grain",surface_texture("Rock020"))
+		materials[kind] = stone
+		return stone
+	if kind == "Roof":
+		var roof := ShaderMaterial.new()
+		roof.shader = preload("res://Roof12.gdshader")
+		roof.set_shader_parameter("grain",surface_texture("Concrete048"))
+		materials[kind] = roof
+		return roof
+	if kind == "Window":
+		var glass := ShaderMaterial.new()
+		glass.shader = preload("res://Window12.gdshader")
+		materials[kind] = glass
+		return glass
+	if kind == "Facade":
+		var wall := ShaderMaterial.new()
+		wall.shader = preload("res://Facade12.gdshader")
+		wall.set_shader_parameter("plaster",surface_texture("Plaster001"))
+		wall.set_shader_parameter("wood",surface_texture("WoodSiding009"))
+		materials[kind] = wall
+		return wall
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.87
+	if kind in TEXTURES:
+		var key: String = TEXTURES[kind]
+		mat.albedo_texture = surface_texture(key)
+		if mat.albedo_texture:
+			mat.albedo_color = Color(1.35,1.35,1.35)
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	materials[kind] = mat
+	return mat
+
+func grove(file: String) -> void:
+	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	var batches: Dictionary = {}
+	for tree: Array in trees:
+		var p := Vector3(tree[1],tree[2],tree[3])
+		var species: String = tree[0]
+		if species=="bloom":
+			pots.append(p)
+		var key := "%s_%d_%d" % [species,floori(p.x/52),floori(p.z/52)]
+		if not batches.has(key):
+			batches[key] = []
+		batches[key].append(Transform3D(Basis(Vector3.UP,tree[5]).scaled(Vector3.ONE*float(tree[4])),p))
+	var cache: Dictionary = {}
+	for key: String in batches:
+		var species := key.get_slice("_",0)
+		if not cache.has(species):
+			cache[species] = tree_lods(species)
+		var variants: Array = cache[species]
+		for level in range(variants.size()):
+			var group := MultiMesh.new()
+			group.transform_format = MultiMesh.TRANSFORM_3D
+			group.mesh = variants[level]
+			var items: Array = batches[key]
+			group.instance_count = items.size()
+			for j in range(items.size()):
+				group.set_instance_transform(j,items[j])
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = group
+			node.visibility_range_begin = 0 if level == 0 else 88
+			node.visibility_range_end = 46 if species in ["bloom","sedge","ajisai"] else (88 if level == 0 else 325)
+			if level > 0:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+
+func tree_lods(species: String) -> Array[Mesh]:
+	if species in ["bloom","sedge","ajisai"]:
+		return [preload("res://Border12.gd").new().build(species!="sedge",species=="bloom")]
+	var path := ProjectSettings.globalize_path("res://../game10/data/v11/trees/TR_%s.glb" % species).simplify_path()
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var result: Array[Mesh] = []
+	if doc.append_from_file(path,state) != OK:
+		push_error("[town12] 수목 읽기 실패 " + species)
+		return result
+	for idx in [1,2]:
+		var mesh := (state.get_meshes()[idx] as GLTFMesh).mesh.get_mesh()
+		for j in range(mesh.get_surface_count()):
+			var mat := mesh.surface_get_material(j) as StandardMaterial3D
+			mat.vertex_color_use_as_albedo = false
+			mat.roughness = 0.93
+			if j > 0:
+				mat.backlight_enabled = true
+				mat.backlight = Color("596937")
+		result.append(mesh)
+	return result
+
+func surface_texture(key: String) -> Texture2D:
+	var path := ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()
+	var img := Image.load_from_file(path)
+	if not img:
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func load_contact(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var raw := FileAccess.get_file_as_bytes(path)
+	if raw.size()<24 or raw.slice(0,4).get_string_from_ascii()!="GR12":
+		push_warning("[town12] 접촉 음영 형식 오류")
+		return
+	var w := raw.decode_u32(12)
+	var h := raw.decode_u32(16)
+	var scale_m := float(raw.decode_u32(20))
+	var data := raw.slice(24).decompress(w*h*2,FileAccess.COMPRESSION_DEFLATE)
+	if data.size()!=w*h*2 or scale_m<=0:
+		push_warning("[town12] 접촉 음영 읽기 실패")
+		return
+	var img := Image.create_from_data(w,h,false,Image.FORMAT_RG8,data)
+	img.generate_mipmaps()
+	contact_texture = ImageTexture.create_from_image(img)
+	contact_map = Vector4(raw.decode_s32(4)-0.5/scale_m,raw.decode_s32(8)-0.5/scale_m,scale_m/w,scale_m/h)
