@@ -29,13 +29,25 @@ void fragment() {
 		// 기와 골이 처마까지 이어진다. 폭이 한 픽셀에 가까워지면 굴곡을 줄인다.
 		float phase = 6.283185*p.x;
 		float roll = sin(phase)+.37*sin(2.*phase);
+		// 기와 한 장씩 번진 유약과 빗물에 씻긴 가장자리.
+		float tile = fract(sin(dot(floor(p),vec2(3.73,49.83)))*427.6);
+		float glaze = (tile-.5)*fade.x*fade.y;
+		base *= vec3(1.)+glaze*vec3(.235,.17,.126);
+		base *= 1.+.13*line(p.y-.083,.054,px.y)*fade.y;
 		NORMAL = normalize(NORMAL+.41*roll*fade.x*ridge_axis);
 		base *= 1.-.52*row+(.16*cos(phase)-.16*line(p.x-.5,.053,px.x))*fade.x;
-		ROUGHNESS = .57;
+		ROUGHNESS = .57+.1*glaze;
 	} else if(kind==2.) {
-		float rib = line(p.x*.63,.034,px.x*.63);
-		base *= 1.+(.29*rib-.43*line(p.x*.63-.049,.031,px.x*.63))*(1.-smoothstep(.3,1.,px.x));
-		ROUGHNESS = .61;
+		// 금속 지붕의 접어 올린 이음매와 판별로 다른 바램
+		float sheet = p.x*.63;
+		float pixel = px.x*.63;
+		float strength = 1.-smoothstep(.18,.76,pixel);
+		float rib = line(sheet,.032,pixel);
+		float shadow = line(sheet-.06,.043,pixel);
+		float weather = fract(sin(floor(sheet)*17.69)*313.71)-.5;
+		base *= 1.+(.28*rib-.48*shadow+.145*weather)*strength;
+		NORMAL = normalize(NORMAL+ridge_axis*(rib-shadow)*.46*strength);
+		ROUGHNESS = .61+.14*weather*strength;
 	} else if(kind==3.) {
 		base *= 1.-.34*row-.2*line(p.x*.75+.5*mod(floor(p.y),2.),.022,px.x*.75)*fade.x*fade.y;
 	}

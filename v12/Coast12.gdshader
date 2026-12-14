@@ -2,28 +2,46 @@ shader_type spatial;
 render_mode unshaded, fog_disabled;
 
 varying vec3 town;
+varying flat vec3 plane_normal;
+varying flat float bay_width;
 void vertex() {
+	// 카메라를 돌려도 창 사이 간격이 흔들리지 않도록 원래 벽 방향으로 고정한다.
+	plane_normal = mat3(MODEL_MATRIX)*NORMAL;
+	bay_width = fract(sin(dot(plane_normal.xz,vec2(32.1,17.2)))*63.);
 	town = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
 void fragment() {
-	vec3 n = mat3(INV_VIEW_MATRIX)*NORMAL;
-	float light = .42+.87*max(0.,dot(n,normalize(vec3(.19,.85,.49))));
+	vec3 n = plane_normal;
+	float light = .34+.96*max(0.,dot(n,normalize(vec3(.308,.755,.579))));
 	float d = length(VERTEX);
 	vec3 tint = COLOR.rgb*light;
-	vec2 cell = vec2(dot(town.xz,vec2(n.z,-n.x))/2.94,UV.y/2.85);
+	float along = dot(town.xz,vec2(n.z,-n.x));
+	float seed = bay_width;
+	vec2 cell = vec2(along/mix(2.44,3.36,seed),UV.y/2.85);
 	vec2 px = fwidth(cell);
 	if(UV.x>.5 && UV.x<1.5) {
 		// 먼 섬의 집은 유리와 처마 밑 그늘만 남긴다.
 		vec2 frame = abs(fract(cell)-vec2(.5,.56));
-		vec2 opening = 1.-smoothstep(vec2(.265,.235)-.45*px,vec2(.265,.235)+.45*px+.001,frame);
+		vec2 opening = 1.-smoothstep(vec2(.27+.094*seed,.227)-.45*px,vec2(.27+.094*seed,.227)+.45*px+.001,frame);
 		float window = mix(opening.x*opening.y,.215,smoothstep(.23,.67,max(px.x,px.y)));
 		tint *= 1.-.32*exp(-abs(UV.y)*1.75);
-		tint = mix(tint,vec3(.053,.088,.102)*light,window*.82*step(0.,UV.y));
+		float near = 1.-smoothstep(.23,.67,max(px.x,px.y));
+		float strip = 1.-smoothstep(.045,.06+px.y,abs(fract(cell.y)-.13));
+		tint *= 1.-.34*strip*near;
+		vec2 box = floor(cell);
+		float pane = fract(sin(dot(box,vec2(35.8,7.1)))*674.3);
+		vec3 glass = mix(vec3(.048,.068,.082),vec3(.202,.253,.262),pane*near);
+		tint = mix(tint,glass*light,window*.91*step(0.,UV.y));
+	} else if(UV.x>1.5 && UV.x<2.5) {
+		// 경사면의 판재 이음매가 멀어지면 평균 밝기로 합쳐진다.
+		float seam = abs(fract(along*1.62)-.5);
+		float visible = 1.-smoothstep(.14,.49,px.x);
+		tint *= 1.-.26*visible*(1.-smoothstep(.05,.19,seam));
 	} else if(UV.x<.5) {
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}
 	vec3 haze = mix(vec3(.39,.58,.709),vec3(.62,.775,.85),smoothstep(660.,2140.,d));
-	float air = 1.-exp(-d*.00110);
+	float air = 1.-exp(-d*mix(.00083,.00110,smoothstep(170.,780.,d)));
 	ALBEDO = mix(tint,haze,air);
 }
