@@ -1,0 +1,168 @@
+"""골목에서 가까이 보이는 미닫이·여닫이·가게 옆문을 기존 문틀에 맞춘다."""
+from collections import Counter
+import numpy as np
+
+CORNERS = np.array([[x,y,z] for z in (-.5,.5) for y in (-.5,.5) for x in (-.5,.5)])
+FACES = np.array([[4,5,7,6],[0,4,6,2],[5,1,3,7],[6,7,3,2],[0,1,5,4]])
+NORMALS = np.array([[0,0,1],[-1,0,0],[1,0,0],[0,1,0],[0,-1,0]])
+COLORS = {}
+
+
+def entries(groups, pos, normals, triangles):
+    count = Counter()
+    up = np.array([0.,1.,0.])
+    for ids in triangles.reshape(-1,6):
+        q = pos[ids]
+        width = round(float(np.linalg.norm(q[1]-q[0])),2)
+        height = round(float(np.ptp(q[:,1])),2)
+        if (width,height) not in ((1.5,1.95),(.9,2.),(.7,2.)):
+            continue
+        origin = q.mean(0)-up*height/2
+        if np.linalg.norm(origin-[113.67,64.8,-181.68])<1:
+            continue  # 전망길 층계참의 별도 미닫이
+        front = normals[ids[0]]
+        axes = np.stack([np.cross(up,front),up,front])
+        rng = np.random.default_rng(int(np.rint(origin*100)@[31,103,59])%2**32)
+        wood = rng.choice(['593b2b','624635','74523a','473b32','403731','5e4c40'])
+        brass = rng.choice(['a79370','a7a39a','796452'])
+        glass = rng.choice(['738588','717a77','616d6a','788683'])
+        parts = []
+
+        def box(x,y,z,w,h,d,color):
+            if color not in COLORS:
+                COLORS[color] = (np.array(list(bytes.fromhex(color)))/255.)**2.2
+            parts.append(([x,y,z],[w,h,d],COLORS[color]))
+
+        if width==1.5:
+            count['미닫이'] += 1
+            # 비스듬한 외벽에 묻힌 문은 벽에서 가장 많이 튀어나온 모서리까지 내민다.
+            trim = .084 if np.linalg.norm(origin-[122.832,3.6,-41.821])<.1 else .064
+            for side in (-1,1):
+                x = side*.37
+                z = trim+side*.009
+                box(x,.975,z,.745,1.95,.023,wood)
+                box(x,1.115,z+.014,.644,1.505,.012,glass)
+                bars = 4 if origin[0]%1<.4 else 7
+                for j in range(bars):
+                    box(x-.322+.644*(j+1)/(bars+1),1.115,z+.027,.018,1.52,.017,wood)
+                for h in (.71,1.51):
+                    box(x,h,z+.031,.66,.029,.018,wood)
+                box(x-side*.326,.935,z+.036,.034,.18,.016,brass)
+                box(x-side*.326,.935,z+.046,.018,.14,.006,'302e2c')
+            for x in (-.777,.777):
+                box(x,1.,.044,.066,2.,.115,wood)
+            box(0,1.99,.044,1.62,.085,.115,wood)
+            box(0,.016,.061,1.58,.031,.119,'827969')
+        else:
+            shop = width==.7
+            count['가게' if shop else '여닫이'] += 1
+            if shop:
+                wood = rng.choice(['374d50','674938','55554a','475458'])
+            box(0,1.,.013,width,2.,.016,wood)
+            if shop:
+                box(0,1.45,.024,.5,.68,.011,'2e3735')
+                box(0,1.45,.032,.448,.622,.007,glass)
+                for x in (-.11,0,.11):
+                    box(x,1.45,.04,.014,.63,.014,wood)
+            else:
+                for x in np.arange(-.325,.34,.13):
+                    box(x,1.02,.022,.007,1.85,.006,'322c25')
+                box(.195,1.33,.025,.133,1.032,.011,'352e29')
+                box(.195,1.33,.032,.109,1.0,.006,glass)
+            x = -width*.5+.085
+            box(x,1.025,.041,.052,.44,.045,'353632')
+            box(x,1.025,.068,.029,.39,.028,brass)
+            box(x,1.31,.039,.045,.052,.021,brass)
+            box(x,1.31,.052,.007,.026,.006,'242427')
+            box(0,.076,.024,width-.014,.105,.014,'514f49')
+            if shop or rng.random()<.62:
+                box(.043,.627,.036,.304,.082,.027,brass)
+                box(.043,.621,.051,.265,.031,.006,'262424')
+                box(.043,.666,.054,.315,.019,.027,brass)
+        emit(groups,origin,axes,parts)
+    print('[town12] 현관',dict(count))
+
+
+def mail(groups, pos, normals, triangles, glass):
+    """현관 옆 30×35 cm 패널만 활용한다. 같은 재질인 작은 화분과 배관함은 그대로 둔다."""
+    remove = np.zeros(len(triangles),bool)
+    centers = glass.mean(1)
+    for i,ids in enumerate(triangles.reshape(-1,6)):
+        points = pos[ids]
+        if abs(np.ptp(points[:,1])-.35)>.001 or abs(np.linalg.norm(points[1]-points[0])-.3)>.001:
+            continue
+        origin = points.mean(0)
+        if np.linalg.norm(origin-[113.67,66.3,-181.68])<2.5:
+            continue
+        front = normals[ids[0]]
+        axes = np.stack([np.cross([0,1,0],front),[0,1,0],front])
+        # 창틀까지 6 cm 여유를 둔다. 원래 빈 상자도 창을 가리면 함께 걷어낸다.
+        nearby = (glass[np.linalg.norm(centers-origin,axis=1)<3.5]-origin)@axes.T
+        limit = np.array([.225,.24,.18])
+        if np.any(((nearby.min(1)<limit)&(nearby.max(1)>-limit)).all(1)):
+            remove[2*i:2*i+2] = True
+            cap = pos[triangles[2*i+2:2*i+4]]
+            if len(cap)==2 and np.max(abs(cap[:,:,1]-points[:,1].max()))<.001:
+                remove[2*i+2:2*i+4] = True
+            continue
+        body = ['873f31','556566','74584a','354544','833831'][int(abs(origin[0]*23))%5]
+        parts = [((0,0,-.011),(.305,.351,.046),body),
+                 ((0,.162,.012),(.327,.036,.061),'413d38'),
+                 ((0,.085,.016),(.251,.037,.012),'231e1c'),
+                 ((0,.111,.026),(.272,.019,.032),body),
+                 ((0,-.056,.016),(.127,.058,.01),'463f36'),
+                 ((0,-.056,.023),(.112,.041,.006),'dbceaf'),
+                 ((.117,-.123,.022),(.019,.019,.019),'c4b593')]
+        emit(groups,origin,axes,[(p,s,(np.array(list(bytes.fromhex(c)))/255.)**2.2) for p,s,c in parts])
+    print('[town12] 창 앞 우편함 제외',remove.sum()//4)
+    return remove
+
+
+def leaves(groups, pos, normals, triangles):
+    """원뿔의 테두리를 흙으로 내리고 가운데 점에서 잎을 펼친다."""
+    q = pos[triangles]
+    keep = (normals[triangles[:,0],1]>.1) & (np.ptp(q[:,:,1],axis=1)>.04)
+    chosen = q[keep]
+    apex = chosen[np.arange(len(chosen)),chosen[:,:,1].argmax(1)]
+    # 잎 밑의 화분 입구는 기존 꼭대기를 내려 흙으로 막는다.
+    caps = chosen.copy()
+    caps[:,:,1] = chosen[:,:,1].min(1,keepdims=True)-.024
+    for cell in np.unique(np.floor(caps.mean(1)[:,[0,2]]/48).astype(int),axis=0):
+        use = (np.floor(caps.mean(1)[:,[0,2]]/48)==cell).all(1)
+        p = caps[use].reshape(-1,3)
+        v = np.column_stack([p,np.tile([0,1,0,0,0,.057,.035,.021],(len(p),1))])
+        groups[(*cell,'Detail')].append((v.astype('f'),np.arange(len(p))))
+    centers, index = np.unique(apex[:,[0,2]],axis=0,return_index=True)
+    for (x,z),i in zip(centers,index):
+        y = chosen[i,:,1].min()-.027
+        radius = np.linalg.norm(chosen[i][:,[0,2]]-[x,z],axis=1).max()
+        rng = np.random.default_rng(int(abs(x*793+z*372)))
+        a = np.arange(18)*2.39996+rng.uniform(0,6)
+        axis = np.stack((np.cos(a),np.zeros(len(a)),np.sin(a)),axis=1)
+        up = np.array([0,1,0])
+        root = np.tile([x,y-.016,z],(len(a),1))
+        factor = rng.uniform(.42,1.32,(len(a),1))
+        middle = root + radius*(axis*factor*.56 + up*(2.27-factor))
+        tip = middle + radius*(axis*factor*.59+up*(1.13-factor))
+        side = np.cross(axis,up)*radius*rng.uniform(.13,.34,(len(a),1))
+        points = np.stack([root,middle-side,middle+side,tip],axis=1)
+        p = points[:,[0,1,2,2,1,3,0,2,1,2,3,1]].reshape(-1,3)
+        n = (axis*.6+up*.8).repeat(12,axis=0)
+        tint = rng.uniform(.65,1.32,(len(a),1))*rng.choice([[.13,.26,.06],[.072,.19,.08],[.19,.28,.093]])
+        color = tint.repeat(12,axis=0)*np.tile([.25,.78,.78,.78,.78,1.35],len(a)*2)[:,None]
+        verts = np.column_stack([p,n,np.zeros((len(p),2)),color])
+        groups[(int(x//48),int(z//48),'Detail')].append((verts.astype('f'),np.arange(len(p))))
+    print('[town12] 현관 화분',len(centers))
+    return keep
+
+
+def emit(groups,origin,axes,parts):
+    # 색별로 노드를 늘리지 않고 기존 근경 묶음에 더한다.
+    centers,size,tints = map(np.asarray,zip(*parts))
+    vertices = (centers[:,None]+size[:,None]*CORNERS)@axes+origin
+    p = vertices[:,FACES].reshape(-1,3)
+    n = np.tile((NORMALS@axes).repeat(4,axis=0),(len(parts),1))
+    v = np.column_stack([p,n,np.zeros((len(p),2)),tints.repeat(20,axis=0)])
+    idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
+    key = np.floor(origin[[0,2]]/48).astype(int)
+    groups[(*key,'Detail')].append((v.astype('f'),idx.ravel()))

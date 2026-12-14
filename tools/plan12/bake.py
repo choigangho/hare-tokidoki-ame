@@ -26,6 +26,7 @@ from contact import contact
 from coast import coast
 from studio import studio
 from laundry import laundry
+from entries import entries, leaves, mail
 from parapets import solids
 from ground import build_walk
 
@@ -217,6 +218,15 @@ def pack(paths, dest):
                 continue
             # glb 1차 생성기의 색은 0~1 sRGB. 정점색은 선형으로 전달한다.
             color = np.power(np.asarray(rgb),2.2).astype('f')
+            if name=='H_plant' and path.name=='SM_Houses.glb':
+                caps = leaves(groups,pos,normal,triangles)
+                triangles, mid = triangles[~caps],mid[~caps]
+            if name=='H_meter' and path.name=='SM_Houses.glb':
+                panes = np.concatenate([v[t] for key,_,v,_,_,t in read(path) if key in ('H_glass','H_glass_frost')])
+                removed = mail(groups,pos,normal,triangles,panes)
+                triangles, mid = triangles[~removed],mid[~removed]
+            if name=='H_door' and path.name=='SM_Houses.glb':
+                entries(groups,pos,normal,triangles)
             if name=='H_pole' and path.name=='SM_Houses.glb':
                 laundry(groups,pos,normal,triangles)
             glass = name=='H_glass' and path.name=='SM_Houses.glb'
