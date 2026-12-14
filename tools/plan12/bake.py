@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import chain
 from wall_shade import bake_shade
 from blinds import hang
+from finishes import Finishes
 from utilities import prepare
 import argparse
 import market
@@ -200,7 +201,17 @@ def surfaces(path,parts=None):
         yield from stair_corner()
         parts = market.replace(parts if parts is not None else list(read(path)))
     if path.name=="SM_Story.glb":
-        yield from studio(path, school.replace(shrine.roofs(read(path))))
+        for name,rgb,p,n,uv,t in studio(path, school.replace(shrine.roofs(read(path)))):
+            if name=='B_glass':
+                # 장면 건물 자료에 섞여 있는 가정집 미닫이창. 교사와 상점의 띠창은 그대로 둔다.
+                pairs = t.reshape(-1,6)
+                q = p[pairs]
+                home = (abs(np.linalg.norm(q[:,1]-q[:,0],axis=1)-1.65)<.002)&(abs(q[:,2,1]-q[:,0,1]-1.2)<.002)
+                if home.any():
+                    yield 'Window',rgb,p,n,uv,pairs[home].reshape(-1,3)
+                t = pairs[~home].reshape(-1,3)
+            if len(t):
+                yield name,rgb,p,n,uv,t
         return
     joints = {}
     if path.name=='SM_Walls.glb':
@@ -283,6 +294,7 @@ def pack(paths, dest, extra=()):
             hillside.frontage(groups,path)
             prepare(groups,parts)
             hang(groups,parts)
+            finishes = Finishes(path)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
             pos = quay.lower(name,gym_stairs.lower(name,pos))
@@ -328,7 +340,7 @@ def pack(paths, dest, extra=()):
                 entries(groups,pos,normal,triangles)
             if name=='H_pole' and path.name=='SM_Houses.glb':
                 laundry(groups,pos,normal,triangles)
-            glass = name=='H_glass' and path.name=='SM_Houses.glb'
+            glass = name=='Window' or (name=='H_glass' and path.name=='SM_Houses.glb')
             if family(name)=='Roof':
                 uv = np.zeros_like(uv)
                 if 'kawara' in name:
@@ -337,7 +349,8 @@ def pack(paths, dest, extra=()):
                     uv[:,0] = 2
                 elif 'slate' in name:
                     uv[:,0] = 3
-            if family(name)=='Facade':
+            shutter = name=='H_shutter' and path.name=='SM_Houses.glb'
+            if family(name)=='Facade' or shutter:
                 # 가로 줄눈이 모서리에서 이어지도록 높이는 월드 좌표로 계산한다.
                 uv = np.zeros_like(uv)
                 for slot, prefix in enumerate(('H_wall_siding','H_wall_wood','H_wall_tile','H_wall_tin','B_rc'),1):
@@ -346,16 +359,24 @@ def pack(paths, dest, extra=()):
                         break
             if path.name=="SM_Houses.glb" and name.startswith("H_wall") and len(pos)>4:
                 uv += wall_uv[name]
+            params = None
             if glass:
                 uv, params = window_data(pos, triangles)
+            elif path.name=="SM_Houses.glb":
+                finish = finishes.paint(name,pos,triangles,uv)
+                if finish is not None:
+                    ids,paint,mix = finish
+                    params = np.broadcast_to(color,(len(pos),3)).copy()
+                    params[ids] = (color*(1-mix)+paint*mix)[:,None,:]
             key = np.floor(mid[:,[0,2]] / 48).astype(int)
             codes = key[:,0]*1024+key[:,1]
             order = np.argsort(codes, kind='stable')
             for idx in np.split(order, np.flatnonzero(np.diff(codes[order]))+1):
                 rows = triangles[idx]
                 used, local = np.unique(rows.ravel(),return_inverse=True)
-                verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if glass else np.broadcast_to(color,(len(used),3))])
-                groups[(*key[idx[0]],'Window' if glass else family(name))].append((verts,local))
+                verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if params is not None else np.broadcast_to(color,(len(used),3))])
+                kind = 'Window' if glass else ('Facade' if shutter else family(name))
+                groups[(*key[idx[0]],kind)].append((verts,local))
     build_glb(dest, groups)
 
 
