@@ -18,7 +18,15 @@ def court():
     return Polygon([point(x,d) for x,d in [(-10,1.4),(10,1.4),(10,5.08),(-10,5.08)]])
 
 
-def paving(z,blocked,x0,y0,scale):
+# 양개문·미닫이 중심에서 바깥쪽으로 잰 폭, 각 단의 끝과 높이
+PORCHES = {
+    'B2085': (4,2.74,[(.67,26.27),(1.02,26.10),(1.37,25.93),(1.72,25.76),(2.07,25.59),(2.42,25.42)]),
+    'B2088': (6,3.84,[(.63,25.73),(.98,25.58),(1.33,25.43)]),
+}
+RACK = (-5.75,3.83)
+
+
+def paving(z,blocked,x0,y0,scale,world):
     # 12.5 cm 격자에서 문 기둥과 석등은 피하고 계단만 옹벽을 가로지른다.
     row,col = int((212-y0)*scale),int((275-x0)*scale)
     slab = z[row:row+24*scale,col:col+29*scale]
@@ -34,10 +42,31 @@ def paving(z,blocked,x0,y0,scale):
     for px,pd in LANTERNS:
         mask[(abs(u-px)<.48)&(abs(d-pd)<.48)] = True
     mask[(abs(u)<2.05)&(d>=3.63)&(d<5.2)] = True
+    mask[(abs(u-RACK[0])<1.53)&(abs(d-RACK[1])<.39)] = True
+    for house in world['houses']:
+        if house['id'] not in PORCHES:
+            continue
+        j,width,steps = PORCHES[house['id']]
+        a,b = np.array(house['poly'][j:j+2])
+        mid = (a+b)/2
+        dx,dy = (a-b)/np.linalg.norm(a-b)
+        r,c = np.rint((mid[::-1]-[y0,x0])*scale).astype(int)-4*scale
+        area = z[r:r+8*scale,c:c+8*scale]
+        walls = blocked[r:r+8*scale,c:c+8*scale]
+        yy,xx = np.indices(area.shape)
+        xx,yy = (xx+c)/scale+x0-mid[0],(yy+r)/scale+y0-mid[1]
+        along = xx*dx+yy*dy
+        out = xx*dy-yy*dx
+        start = .38
+        for end,h in steps:
+            tread = (out>=start)&(out<end)&(abs(along)<width/2)
+            area[tread] = h
+            walls[tread] = False
+            start = end
+        walls[(abs(abs(along)-width/2)<.13)&(out>0)&(out<start)] = True
 
 
 def build(groups):
-    from entries import CORNERS, FACES, NORMALS
     rng = np.random.default_rng(2086)
     axes = np.array([[RIGHT[0],0,-RIGHT[1]],[0,1,0],[-IN[0],0,IN[1]]])
     origin = np.array([GATE[0],0,-GATE[1]])
@@ -149,6 +178,37 @@ def build(groups):
             for b in (-.215,.215):
                 box(x+a,d+b,base+1.52,.078,.078,.45,stone*.8)
 
+    # 왼편 기둥 사이로 보이는 소원패 걸이. 줄이 감긴 자리와 나무패의 기울기를 달리한다.
+    x,d = RACK
+    for sign in (-1,1):
+        box(x+sign*1.32,d,25.93,.32,.39,.26,stone)
+        box(x+sign*1.32,d,26.89,.128,.128,1.93,wood)
+        box(x,d+sign*.185,27.91,3.18,.42,.077,tile)
+        box(x,d+sign*.364,27.852,3.12,.05,.082,dark)
+    box(x,d,27.98,3.24,.097,.081,tile)
+    for row in range(4):
+        h = 27.60-.334*row
+        box(x,d,h,2.67,.094,.078,wood)
+        for k in range(12):
+            if rng.random()<.24:
+                continue
+            u = x+(k-5.5)*.207+rng.uniform(-.014,.014)
+            tilt = rng.uniform(-.16,.16)
+            z = d-.102-rng.uniform(0,.036)
+            tint = np.array([.596,.34,.138])*rng.uniform(.7,1.21)
+            box(u,z,h-.17,.173,.021,.118,tint,tilt)
+            for sign in (-1,1):
+                box(u+sign*.045,z,h-.113,.097,.023,.034,tint,tilt-sign*.34)
+                box(u+sign*.012,z,h-.048,.009,.01,.114,(.48,.046,.019),sign*.25)
+            box(u,z+.042,h,.014,.104,.014,tile)
+            if rng.random()<.6:
+                box(u,z-.012,h-.16,.042,.004,.039,(.51,.103,.05),tilt)
+    solids(groups,origin,axes,parts)
+
+
+def solids(groups,origin,axes,parts):
+    from entries import CORNERS, FACES, NORMALS
+    key = np.floor(origin[[0,2]]/48).astype(int)
     # 독립 기둥과 얇은 부재 뒷면도 담아 마당에서 뒤돌아볼 때와 그림자에 쓴다.
     centers,size,tints,turn = map(np.asarray,zip(*parts))
     face = np.vstack([FACES,[1,0,2,3]])
@@ -163,3 +223,163 @@ def build(groups):
     v = np.column_stack([p,n,uv,tints.repeat(24,axis=0)])
     idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
     groups[(*key,'Shrine')].append((v.astype('f'),idx.ravel()))
+
+
+def roofs(source):
+    # 원본은 외쪽·안쪽이 섞인 한 겹이다. 법선과 정점 순서를 함께 맞춘다.
+    for kind,rgb,p,n,uv,t in source:
+        if kind not in ('S_kawara','S_copper'):
+            yield kind,rgb,p,n,uv,t
+            continue
+        q = p[t].copy()
+        down = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])[:,1]<0
+        q[down] = q[down,::-1]
+        up = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+        up /= np.linalg.norm(up,axis=1,keepdims=True)
+        rows = np.arange(q.size//3).reshape(-1,3)
+        normals = up.repeat(3,axis=0)
+        base = q.reshape(-1,3)
+        tex = np.zeros((len(base),2),'f')
+        yield kind,rgb,base+np.array([0,.12,0],'f'),normals,tex,rows
+        yield 'S_wood',[.28,.185,.122],base,-normals,tex,rows[:,::-1]
+
+
+def wings(groups,path,source):
+    import json
+    from collections import defaultdict
+    from shapely.geometry import Polygon
+    world = json.loads(path.with_name('world_v11.json').read_text())
+    timber = (.163,.078,.039)
+    dark = (.066,.036,.024)
+    tile = (.058,.067,.082)
+    up = np.array([0.,1.,0.])
+    parts = []
+    # 꼭짓점을 공유하는 두 지붕판의 경계에서만 내림마루를 뽑는다.
+    for kind,_,p,n,_,t in source:
+        if kind not in ('S_kawara','S_copper'):
+            continue
+        sides = defaultdict(list)
+        for row in t:
+            for i in range(3):
+                edge = tuple(sorted((tuple(p[row[i]]),tuple(p[row[i-1]]))))
+                sides[edge].append(n[row[0]])
+        for (a,b),normals in sides.items():
+            if len(normals)>1 and abs(normals[0]@normals[1])>.999:
+                continue
+            a,b = np.asarray(a),np.asarray(b)
+            length = np.linalg.norm(b-a)
+            along = (b-a)/length
+            front = np.cross(along,up)
+            front /= np.linalg.norm(front)
+            turn = np.array([along,np.cross(front,along),front])
+            c = (a+b)*.5
+            if len(normals)==1:
+                parts.append((c+.012*up,[length+.06,.21,.122],dark,turn))
+                parts.append((c+.112*up,[length+.08,.07,.164],tile,turn))
+            else:
+                parts.append((c+.147*up,[length+.16,.155,.226],tile,turn))
+                parts.append((c+.227*up,[length+.21,.076,.139],(.091,.101,.118),turn))
+    center = np.array([282.,0.,-218.])
+    solids(groups,center,np.eye(3),[(c-center,size,color,r) for c,size,color,r in parts])
+
+    for house in world['houses']:
+        if house['id'] not in ('B2085','B2088'):
+            continue
+        store = house['id']=='B2088'
+        ring = Polygon(house['poly']).exterior
+        poly = np.asarray(ring.coords)
+        if ring.is_ccw:
+            poly = poly[::-1]
+        floor = 25.75 if store else 26.3
+        top = 28.75 if store else 29.5
+        for j,(a,b) in enumerate(zip(poly,poly[1:])):
+            length = np.linalg.norm(a-b)
+            dx,dy = (a-b)/length
+            axes = np.array([[dx,0,-dy],up,[dy,0,dx]])
+            x,y = (a+b)*.5
+            origin = np.array([x,0,-y])
+            parts = []
+
+            def box(u,h,z,w,t,l,col):
+                parts.append(([u,h,z],[w,t,l],col,np.eye(3)))
+
+            box(0,top-.147,.064,length+.08,.21,.165,dark)
+            box(0,floor+.04,.054,length,.12,.112,timber)
+            for sign in (-1,1):
+                box(sign*(length/2-.065),(floor+top)/2,.064,.13,top-floor,.141,dark)
+            if store:
+                rng = np.random.default_rng(20880+j)
+                count = int(np.ceil(length/.173))
+                for k in range(count):
+                    u = ((k+.5)/count-.5)*length
+                    box(u,floor+1.48,.025,length/count-.008,2.9,.064,
+                        np.array(timber)*rng.uniform(.66,1.01))
+                for h in [floor+.28,top-.59]:
+                    box(0,h,.076,length,.089,.06,dark)
+                if j in (5,7):
+                    for u in np.linspace(-length/2,length/2,5)[1:-1]:
+                        box(u,floor+1.5,.098,.117,3,.112,dark)
+                    for u in (-length*.24,length*.24):
+                        box(u,27.7,.086,1.36,.73,.054,(.028,.024,.022))
+                        for i in range(9):
+                            box(u,27.42+.07*i,.136,1.28,.038,.056,timber)
+                        for sign in (-1,1):
+                            box(u+.67*sign,27.7,.145,.068,.78,.074,dark)
+                            box(u,27.7+.36*sign,.145,1.4,.076,.085,dark)
+                if j==6:
+                    # 흙길에서 보이는 창고의 커다란 양개문
+                    box(0,27.07,.109,3.69,2.7,.15,dark)
+                    for sign in (-1,1):
+                        for i in range(10):
+                            box(sign*(.106+.166*i),27.04,.182,.158,2.53,.04,
+                                np.array([.268,.14,.067])*rng.uniform(.76,1.12))
+                        for h in (26.01,27.05,28.11):
+                            box(sign*.86,h,.217,1.69,.107,.052,timber)
+                            box(sign*1.435,h,.25,.55,.072,.031,tile)
+                        box(sign*.186,27.01,.241,.091,.245,.045,tile)
+                        box(sign*1.82,27.08,.185,.153,2.78,.141,dark)
+                    box(0,28.49,.18,4.04,.168,.29,timber)
+                    box(0,28.69,.32,4.29,.134,.73,tile)
+            else:
+                # 아래 판벽과 물끊기, 기존 창틀 위쪽을 감싸는 띠
+                for k in range(5):
+                    box(0,floor+.17+k*.15,.038,length,.139,.056,timber)
+                box(0,27.095,.075,length,.065,.133,dark)
+                box(0,28.59,.061,length,.13,.127,timber)
+                if j==4:
+                    # 두 창 사이의 미닫이와 세로살
+                    box(0,27.42,.093,2.41,2.25,.137,dark)
+                    for sign in (-1,1):
+                        u = .558*sign
+                        box(u,27.48,.173,1.05,1.88,.051,(.31,.274,.20))
+                        for i in range(-5,6):
+                            box(u+.09*i,27.48,.207,.029,1.9,.047,timber)
+                        for h in [26.64,27.45,28.31]:
+                            box(u,h,.234,1.055,.066,.039,dark)
+                    box(0,28.671,.318,3.12,.112,.77,tile)
+            door,width,steps = PORCHES[house['id']]
+            if j==door:
+                start = 0.
+                for end,h in steps:
+                    depth = end-start
+                    box(0,(h+25)/2,(start+end)/2,width,h-25,depth,(.318,.298,.249))
+                    box(0,h-.054,end+.008,width+.014,.092,.033,(.39,.368,.327))
+                    for k in range(3):
+                        box(0,h+.001,end-.041-.019*k,width-.12,.003,.006,(.109,.104,.095))
+                    start = end
+                if not store:
+                    # 첫 단과 마지막 단 코를 잇는 경사에 맞춰 양쪽에 손잡이를 단다.
+                    d0,h0 = steps[0]
+                    d1,h1 = steps[-1]
+                    span = np.hypot(d1-d0,h1-h0)
+                    c,s = (d1-d0)/span,(h1-h0)/span
+                    turn = np.array([[1,0,0],[0,c,-s],[0,s,c]])
+                    for side in (-1,1):
+                        u = side*(width/2-.091)
+                        for d,h in (steps[0],steps[2],steps[-1]):
+                            box(u,h+.438,d-.083,.052,.918,.052,tile)
+                            box(u,h+.019,d-.083,.118,.044,.113,dark)
+                        for offset,thick,col in [(.47,.033,tile),(.87,.067,timber)]:
+                            parts.append(([u,(h0+h1)/2+offset,(d0+d1)/2-.083],
+                                          [thick,thick,span+.17],col,turn))
+            solids(groups,origin,axes,parts)
