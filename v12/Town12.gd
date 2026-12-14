@@ -44,6 +44,10 @@ func _ready() -> void:
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,.28 if house.id=="B2491" else .42))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
+		if house.id == "B2397" and full:
+			var trackside := preload("res://Trackside12.gd").new()
+			add_child(trackside)
+			trackside.build(house)
 		if house.id == "B2373" and full:
 			var studio := preload("res://Studio12.gd").new()
 			add_child(studio)
@@ -692,46 +696,84 @@ func _physics_process(delta: float) -> void:
 		seat_hint.visible = sit_time==0. and Overlook.by_seat(walker.eye)
 
 func school_road(roads: Array) -> void:
-	# 선로 옆 오르막의 집 쪽 배수로. 계단 앞에서 끝내고 각 판은 길의 종단 경사를 따른다.
+	var lower := PackedVector3Array()
+	var upper := PackedVector3Array()
+	var half := 0.
+	var lower_half := 0.
 	for road: Dictionary in roads:
 		var pts: Array = road.pts
-		if pts.size() < 47 or walker.point(pts[0]).distance_to(Vector3(211.4,6.11,-83.68)) > 0.1:
+		if pts.is_empty():
 			continue
-		var ditch := preload("res://Structure12.gd").new()
-		add_child(ditch)
-		var side := (walker.point(pts[29])-walker.point(pts[0])).cross(Vector3.DOWN).normalized()
-		school_fence(pts,side,float(road.w)*0.5)
-		var offset := side*(float(road.w)*0.5-0.21)
-		for i in range(29):
-			var a := walker.point(pts[i])+offset
-			var b := walker.point(pts[i+1])+offset
-			var along := a.direction_to(b)
-			ditch.span(a-Vector3.UP*0.036,b-Vector3.UP*0.036,0.385,0.092,"514d45")
-			for j in range(2):
-				var k := 2*i+j
-				var p := a.lerp(b,j*0.5)+along*0.009
-				var q := a.lerp(b,(j+1)*0.5)-along*0.009
-				var mid := (p+q)*0.5
-				if k%13 == 4:
-					ditch.span(p+Vector3.UP*0.009,q+Vector3.UP*0.009,0.35,0.028,"302f2a")
-					for n in range(12):
-						var bar := p.lerp(q,(n+0.5)/12.0)+Vector3.UP*0.026
-						ditch.span(bar-side*0.174,bar+side*0.174,0.019,0.012,"888982")
-				else:
-					var tint: String = ["a29c8e","979288","a59e92","99958b","9f998e"][k%5]
-					ditch.span(p,q,0.35,0.052,tint)
-					for edge: float in [-0.115,0.115]:
-						var slot := mid+side*edge+Vector3.UP*0.027
-						ditch.span(slot-along*0.044,slot+along*0.044,0.024,0.004,"484642")
-		ditch.finish_parts()
+		var first := walker.point(pts[0])
+		if first.distance_to(Vector3(188.36,3.96,-69.94))<.1:
+			lower_half = float(road.w)*.5
+			for pt: Array in pts:
+				lower.append(walker.point(pt))
+		elif first.distance_to(Vector3(211.4,6.11,-83.68))<.1:
+			half = float(road.w)*.5
+			for pt: Array in pts:
+				upper.append(walker.point(pt))
+	if lower.size()<28 or upper.size()<47 or lower[-1].distance_to(upper[0])>.05:
+		push_error("[town12] 선로 옆 오르막 연결 자료 누락")
 		return
 
-func school_fence(pts: Array,side: Vector3,half: float) -> void:
+	var edge := PackedVector3Array()
+	var ditch := PackedVector3Array()
+	# 전봇대 다음부터 시작한다. 모퉁이에서는 두 도로 변의 교점을 구해 꺾는다.
+	for i in range(3,lower.size()-1):
+		var before := (lower[i]-lower[i-1]).cross(Vector3.DOWN).normalized()
+		var after := (lower[i+1]-lower[i]).cross(Vector3.DOWN).normalized()
+		var miter := (before+after)/(1.+before.dot(after))
+		if i>=7:
+			var width := lerpf(1.64,lower_half-.33,smoothstep(18,21,i))
+			width = lerpf(width,half-.05,smoothstep(23,27,i))
+			edge.append(lower[i]-miter*width)
+		if i<=22:
+			ditch.append(lower[i]+miter*(lower_half-.24))
+	var side := (upper[29]-upper[0]).cross(Vector3.DOWN).normalized()
+	for i in range(47):
+		edge.append(upper[i]-side*(half-.10+.16*smoothstep(7,33,i)))
+	school_fence(edge)
+	# LN094 샛길 입구는 비워 둔다.
+	school_drain(ditch)
+	ditch.clear()
+	for i in range(30):
+		ditch.append(upper[i]+side*(half-.21))
+	school_drain(ditch)
+
+func school_drain(points: PackedVector3Array) -> void:
+	var ditch := preload("res://Structure12.gd").new()
+	add_child(ditch)
+	for i in range(points.size()-1):
+		var a := points[i]
+		var b := points[i+1]
+		var side := (b-a).cross(Vector3.DOWN).normalized()
+		var along := a.direction_to(b)
+		ditch.span(a-Vector3.UP*0.036,b-Vector3.UP*0.036,0.385,0.092,"514d45")
+		for j in range(2):
+			var k := 2*i+j
+			var p := a.lerp(b,j*0.5)+along*0.009
+			var q := a.lerp(b,(j+1)*0.5)-along*0.009
+			var mid := (p+q)*0.5
+			if k%13 == 4:
+				ditch.span(p+Vector3.UP*0.009,q+Vector3.UP*0.009,0.35,0.028,"302f2a")
+				for n in range(12):
+					var bar := p.lerp(q,(n+0.5)/12.0)+Vector3.UP*0.026
+					ditch.span(bar-side*0.174,bar+side*0.174,0.019,0.012,"888982")
+			else:
+				var tint: String = ["a29c8e","979288","a59e92","99958b","9f998e"][k%5]
+				ditch.span(p,q,0.35,0.052,tint)
+				for edge: float in [-0.115,0.115]:
+					var slot := mid+side*edge+Vector3.UP*0.027
+					ditch.span(slot-along*0.044,slot+along*0.044,0.024,0.004,"484642")
+	ditch.finish_parts()
+
+func school_fence(points: PackedVector3Array) -> void:
 	var rail := preload("res://Structure12.gd").new()
 	add_child(rail)
 	var last := Vector3.ZERO
-	for i in range(47):
-		var at := walker.point(pts[i])-side*(half-0.10+0.16*smoothstep(7,33,i))
+	for i in range(points.size()):
+		var at := points[i]
 		var flat := Vector2(at.x,at.z)
 		walker.fence.append(flat)
 		walker.fence_bounds = Rect2(flat,Vector2.ZERO) if i==0 else walker.fence_bounds.expand(flat)
@@ -746,7 +788,7 @@ func school_fence(pts: Array,side: Vector3,half: float) -> void:
 			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
 			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
 			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")
-			if i%8==0 or i==46:
+			if i%8==0 or i==points.size()-1:
 				rail.piece(at+Vector3.UP*0.9,Vector3(0.072,0.093,0.072),"e1bd79")
 		last = at
 	walker.fence_bounds = walker.fence_bounds.grow(0.34)

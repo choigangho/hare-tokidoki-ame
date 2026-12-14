@@ -213,7 +213,7 @@ func check_bridge() -> void:
 func check_school_fence() -> void:
 	var walker := town.walker
 	var edge := walker.fence
-	if edge.size() < 2:
+	if edge.size() < 2 or edge[0].x>196. or edge[-1].x<247.:
 		push_error("[town12] 학교 오르막 난간 누락")
 		failed = true
 		return
