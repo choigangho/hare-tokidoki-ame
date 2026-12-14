@@ -69,6 +69,7 @@ func run() -> void:
 		check_upper_entries()
 		check_avenue()
 		check_studio()
+		check_kiriya()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -270,6 +271,44 @@ func check_studio() -> void:
 				failed = true
 				return
 	print("[town12] 사진관 진열창 접근 3곳 통과")
+
+func check_kiriya() -> void:
+	var walker := town.walker
+	var edges := walker.shop_edges
+	if edges.size()!=6:
+		push_error("[town12] 육교 아래 세 점포 면 확인 필요")
+		failed = true
+		return
+	for i in range(0,edges.size(),2):
+		var edge := edges[i+1]-edges[i]
+		var normal := edge.normalized().rotated(PI/2)
+		var middle := edges[i]+edge*.5
+		var start := middle+normal*1.15
+		walker.reset()
+		walker.foot_y = walker.height_at(start)
+		if not is_finite(walker.foot_y):
+			push_error("[town12] 가게 앞 보행면 누락 "+str(start))
+			failed = true
+			return
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.y)
+		for frame in range(65):
+			walker.move(Vector3(-normal.x,0,-normal.y),1./60)
+			var gap := (Vector2(walker.eye.x,walker.eye.z)-middle).dot(normal)
+			if gap<.289 or (frame==64 and gap>.47):
+				push_error("[town12] 육교 아래 가게 접근 오류 %d %.2f m" % [i,gap])
+				failed = true
+				return
+	# 창고 앞에서 커피 창을 지나 모서리를 돌아 진열장 앞으로 들어간다.
+	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
+		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.58,0,-82.37)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(way[0].x,way[0].z))
+	walker.eye = way[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(way)
+	way.reverse()
+	follow(way)
+	if not failed:
+		print("[town12] 중고 카메라 가게·커피 창·창고 접근과 모퉁이 왕복 통과")
 
 func check_hill() -> void:
 	var hill := town.walker.hill

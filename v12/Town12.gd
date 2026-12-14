@@ -27,6 +27,16 @@ func _ready() -> void:
 		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
 		if full and house.id == "B2086":
 			continue
+		if full and house.id in ["B2491","B2492"]:
+			var sides := [2] if house.id=="B2491" else [3,4]
+			for side: int in sides:
+				var shop := preload("res://Kiriya12.gd").new()
+				add_child(shop)
+				var width := shop.build(house,side)
+				walker.pots.append_array(shop.pots)
+				for x: float in [.13,width-.13]:
+					var pt := shop.to_global(Vector3(x,0,.28 if house.id=="B2491" else .42))
+					walker.shop_edges.append(Vector2(pt.x,pt.z))
 		if house.id == "B2373" and full:
 			var studio := preload("res://Studio12.gd").new()
 			add_child(studio)
@@ -91,6 +101,15 @@ func _ready() -> void:
 	if preview:
 		if "--bridge" in OS.get_cmdline_user_args():
 			bridge_views()
+		if "--kiriya" in OS.get_cmdline_user_args():
+			bridge_views()
+			views = views.slice(6,12)
+			for aim: Array in [[266.79,81.57,262,82,5],[265.02,83.27,262.48,81.68,5],
+				[264.36,85.66,262.48,81.68,5.4],[263.58,82.37,262.48,81.68,4.84],
+				[258.92,86.47,258.8,81.6,5.5],[257.28,84.33,259.2,82,5],
+				[253.46,81.2,255.41,78.92,4.9],[251.48,80.43,256,79,5]]:
+				var flat := Vector2(aim[0],-aim[1])
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--routes" in OS.get_cmdline_user_args():
 			route_views()
 		if "--hill" in OS.get_cmdline_user_args():
@@ -456,7 +475,15 @@ func bridge_views() -> void:
 		[Vector3(x,11.14,0),Vector3(x,5,12)],
 		[Vector3(x,5.0,16),Vector3(x,8,5)],
 		[Vector3(20,5.21,15),Vector3(21,9,0)],
-		[Vector3(x,11.14,0),Vector3(0,10.2,0)]]:
+		[Vector3(x,11.14,0),Vector3(0,10.2,0)],
+		[Vector3(x,11.14,0),Vector3(x+6,7,3)],
+		[Vector3(x,9.27,4.2),Vector3(x+4,7,6)],
+		[Vector3(x,8.08,7.1),Vector3(x+6,6,5)],
+		[Vector3(x,5.04,14),Vector3(x+4,5.1,8)],
+		[Vector3(x-4,5.04,11),Vector3(x+4,6.3,5)],
+		[Vector3(x-5,5.04,3),Vector3(x+5,5,2)],
+		[Vector3(x-5,5.04,-6),Vector3(x+6,5,-6)],
+		[Vector3(x,11.14,0),Vector3(x+5,6,-8)]]:
 		views.append([b.to_global(pair[0]),b.to_global(pair[1])])
 
 func route_views() -> void:

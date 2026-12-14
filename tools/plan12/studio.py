@@ -14,7 +14,12 @@ def studio(path, parts):
     base = house['z']+.15+2*3.3
     poly = orient(Polygon(house['poly']))
     lo,bot,hi,top = poly.bounds
+    shops = [h for h in world['houses'] if h['id'] in ('B2491','B2492')]
     for name,rgb,v,n,uv,t in parts:
+        # 육교 발치의 가게·창고는 회전 사각형으로 덮인 옛 지붕과 박공만 걷는다.
+        if name in ('H_roof_tin','H_wall_mortar_a'):
+            x,h,y = v[t].mean(1).T
+            t = t[~((x>252)&(x<266)&(-y>72)&(-y<85)&(h>5.9))]
         if name in ('H_parapet','H_wall_mortar_a','H_wall_tile','H_roof_metal_brown'):
             p = v[t]
             x,h,y = p.mean(1).T
@@ -23,6 +28,13 @@ def studio(path, parts):
         if len(t):
             yield name,rgb,v,n,uv,t
 
+    for shop in shops:
+        height = shop['z']+.2+(5.4 if shop['id']=='B2492' else 2.4)
+        yield from gable(orient(Polygon(shop['poly'])),height,False)
+    yield from gable(poly,base,True)
+
+
+def gable(poly,base,sign):
     # 용마루는 긴 옆벽과 평행하게 두고 전면 양 끝은 벽 모서리에 고정한다.
     points = np.array(poly.exterior.coords)
     # 선로를 마주한 면을 고른다. 서쪽 짧은 벽도 길가에 있지만 출입문은 긴 사선에 있다.
@@ -58,18 +70,22 @@ def studio(path, parts):
         solid(side,'Gable12',lambda p:base-.015,lambda p:height(p)-.06)
     # 전면 간판 뒤에서 지붕을 끝내 판 가운데로 박공 선이 비치지 않게 한다.
     front = LineString([a-30*across,b+30*across])
-    roof = max(split(poly.buffer(.08,join_style=2),front).geoms,key=lambda g:g.area)
+    if sign:
+        roof = max(split(poly.buffer(.08,join_style=2),front).geoms,key=lambda g:g.area)
+    else:
+        roof = poly.buffer(.225,join_style=2)
     for side in split(roof,ridge).geoms:
         solid(side,'Metal12',lambda p:height(p)-.08,height)
     def fascia(left,right,back,front,low,high,key):
         shape = Polygon([a+across*x+out*y for x,y in [(left,back),(right,back),(right,front),(left,front)]])
         solid(shape,key,lambda p:base+low,lambda p:base+high)
     width = np.linalg.norm(b-a)
-    fascia(0,width,-.14,.055,-.17,2.18,'Board12')
-    fascia(-.04,width+.04,-.19,.11,2.18,2.26,'Metal12')
-    fascia(-.015,width+.015,.05,.105,-.19,-.11,'Metal12')
-    for x in np.linspace(.08,width-.08,7):
-        fascia(x-.019,x+.019,.05,.078,-.1,2.18,'Rib12')
+    if sign:
+        fascia(0,width,-.14,.055,-.17,2.18,'Board12')
+        fascia(-.04,width+.04,-.19,.11,2.18,2.26,'Metal12')
+        fascia(-.015,width+.015,.05,.105,-.19,-.11,'Metal12')
+        for x in np.linspace(.08,width-.08,7):
+            fascia(x-.019,x+.019,.05,.078,-.1,2.18,'Rib12')
     colors = dict(Gable12=[.62,.56,.46],Metal12=[.29,.25,.23],Board12=[.68,.57,.43],Rib12=[.53,.43,.33])
     for key,rows in faces.items():
         p = np.asarray(rows,dtype='f')[:,:,[0,2,1]]
@@ -79,4 +95,5 @@ def studio(path, parts):
         ok = length>1e-6
         verts = p[ok].reshape(-1,3)
         normals = (normal[ok]/length[ok,None]).repeat(3,axis=0)
-        yield key,colors[key],verts,normals,verts[:,[0,2]],np.arange(len(verts)).reshape(-1,3)
+        name = 'H_roof_metal_brown' if key=='Metal12' and not sign else key
+        yield name,colors[key],verts,normals,verts[:,[0,2]],np.arange(len(verts)).reshape(-1,3)
