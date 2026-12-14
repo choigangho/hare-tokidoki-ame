@@ -7,6 +7,65 @@ from scipy.ndimage import map_coordinates
 DATA = Path(__file__).parent/'data'
 
 
+def harbor_ground(x,y,z,lots):
+    """10 m 표고에서 빠진 물가의 건물 아래와 육지 사이만 이어 준다."""
+    from scipy.spatial import cKDTree
+    from skimage.draw import polygon
+    from shapely.geometry import MultiPoint
+    land = np.argwhere(z>1.0)
+    nearest = cKDTree(land)
+    out = z.copy()
+    for cx,cy,a,b,width,area in lots:
+        u = np.array([a,b])*.46
+        v = np.array([-b,a])*.46*width/np.hypot(a,b)
+        corners = np.array([s*u+t*v for s,t in [(1,1),(-1,1),(-1,-1),(1,-1)]])
+        center = np.array([cx-x[0],cy-y[0]])/10
+        coords = center+corners/10
+        if map_coordinates(z,coords.T[::-1],order=1).min()>1:
+            continue
+        # 바다로 돌출된 선착장 건물은 육지로 향하는 좁은 사다리꼴로 받친다.
+        anchor = land[nearest.query(center[::-1])[1]][::-1]
+        points = np.vstack([coords,anchor+[.55,0],anchor-[.55,0],anchor+[0,.55],anchor-[0,.55]])
+        outline = MultiPoint(points).convex_hull.buffer(.93,join_style='mitre')
+        xx,yy = outline.exterior.xy
+        j,i = polygon(np.asarray(yy),np.asarray(xx),shape=z.shape)
+        out[j,i] = np.maximum(out[j,i],1.15)
+    return out
+
+
+def forest(mesh,x,y,z,lots):
+    """맞은편 능선의 수관. 집과 해안은 비우고 전경에 보일 봉우리만 입체화한다."""
+    from scipy.spatial import cKDTree
+    rng = np.random.default_rng(283)
+    xx,yy = np.meshgrid(x,y)
+    candidates = (yy<-260)&(z>7)&(np.hypot(xx-160,yy-50)<1430)
+    pts = np.column_stack([xx[candidates],yy[candidates]])+rng.uniform(-4.8,4.8,(candidates.sum(),2))
+    nearest = cKDTree(lots[:,:2])
+    d,i = nearest.query(pts)
+    keep = d>np.clip(np.sqrt(lots[i,5])*.62+6,10,45)
+    pts = pts[keep]
+    h = map_coordinates(z,[(pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
+    origin = np.column_stack([pts[:,0],h,-pts[:,1]])
+    count = len(pts)
+    # 아래는 땅속에 묻고 각 군락의 가장 밝은 꼭대기는 한쪽으로 비껴 놓는다.
+    theta = np.arange(5)*np.pi*.4+rng.random((count,1))*6.28
+    radius = rng.uniform(6.4,10.5,(count,1))
+    ring = np.stack([np.cos(theta)*radius,rng.uniform(-3.8,-1.5,theta.shape),np.sin(theta)*radius],axis=2)
+    crown = ring*[.68,0,.68]
+    crown[:,:,1] = rng.uniform(1.5,4.0,theta.shape)
+    apex = rng.uniform([-2,4.1,-2],[2,7.3,2],(count,1,3))
+    p = origin[:,None]+np.concatenate([ring,crown,apex],axis=1)
+    faces = []
+    for j in range(5):
+        k = (j+1)%5
+        faces.extend([[j,j+5,k],[k,j+5,k+5],[j+5,10,k+5]])
+    faces = (np.arange(count)[:,None,None]*11+faces).reshape(-1,3)
+    tint = rng.uniform([.18,.29,.19],[.34,.43,.29],(count,1,3))
+    colors = tint*np.repeat([.68,1.,1.19],[5,5,1])[None,:,None]
+    mesh(p.reshape(-1,3),faces,colors.reshape(-1,3))
+    print(f'[town12] 맞은편 수관 {count}곳')
+
+
 def coast(build_glb, dest):
     grid = np.load(DATA/'coast.npz')
     x,y = grid['x'],grid['y']
@@ -36,6 +95,15 @@ def coast(build_glb, dest):
     z = heights.copy()
     z -= 4*np.clip(1-outside/45,0,1)
     z += np.clip((z-12)/23,0,1)*rng.uniform(0,3,z.shape)
+    lots = np.load(DATA/'coast_lots.npz')['lots']
+    z = harbor_ground(x,y,z,lots)
+    # 물가에서 떨어진 거리. 정점 사이의 수면 명암은 셰이더에서 부드럽게 잇는다.
+    from scipy.ndimage import distance_transform_edt
+    import struct, zlib
+    depths = distance_transform_edt(z<.25)
+    data = np.clip(np.rint(depths*12),0,255).astype('u1')
+    dest.with_name('channel.bin').write_bytes(struct.pack('<4sII',b'CH12',len(x),len(y))+zlib.compress(data.tobytes()))
+    forest(mesh,x,y,z,lots)
     p = np.stack([xx,z,-yy],axis=-1).reshape(-1,3)
     trees = np.clip((heights-6)/18,0,1)[...,None]
     tint = np.array([.57,.539,.46])*(1-trees)+np.array([.225,.352,.265])*trees
@@ -45,9 +113,9 @@ def coast(build_glb, dest):
     valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)
     mesh(p,tris[valid],tint.reshape(-1,3))
 
-    lots = np.load(DATA/'coast_lots.npz')['lots']
     x0,y0,ux,uy,width,area = lots.T
     height = map_coordinates(heights,[(y0-y[0])/10,(x0-x[0])/10],order=1)
+    height = np.maximum(height,1.15)
     origin = np.column_stack([x0,height,-y0])
     u = np.column_stack([ux,np.zeros(len(ux)),-uy])*.46
     v = np.cross(u,[0,1,0])*((width*.46)/np.linalg.norm(u,axis=1))[:,None]

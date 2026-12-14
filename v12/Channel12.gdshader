@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable;
+uniform vec4 ferry;
+uniform float thrust;
 varying vec2 sea;
 void vertex() {
 	sea = (MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
@@ -26,6 +29,27 @@ void fragment() {
 	float glitter = noise(p*vec2(.59,2.69)-vec2(.05,.47)*t);
 	float shine = smoothstep(1.25,1.87,ripple*.74+glitter+0.48*swell);
 	vec3 tone = mix(vec3(.061,.232,.254),vec3(.175,.384,.44),.46+.27*swell+.19*ripple);
-	tone += vec3(.56,.56,.51)*shine*(1.0-smoothstep(380.0,810.0,d));
-	ALBEDO = mix(tone,vec3(.51,.67,.75),1.0-exp(-d*.00133));
+	vec2 uv = (vec2(sea.x,-sea.y)+vec2(2105.,2205.)+vec2(ripple*3.,swell*2.))/vec2(4560.,3610.);
+	float deep = texture(shore,uv).r;
+	float bank = 1.0-smoothstep(.03,.34,deep);
+	float breeze = noise(p*vec2(.009,.032)+t*.016);
+	tone *= mix(vec3(.60,.78,.76),vec3(.89,1.,1.),deep)*(.86+.24*breeze);
+	tone = mix(tone,vec3(.034,.11,.098),bank*(.52+.17*ripple));
+	tone += vec3(.59,.60,.55)*shine*(1.-bank*.78)*(1.0-smoothstep(390.0,840.0,d));
+	// 양방향 연락선. 항적은 출발할 때 길어지고 접안하면서 짧아진다.
+	vec2 rel = sea-ferry.xy;
+	float along = dot(rel,ferry.zw);
+	float across = abs(dot(rel,vec2(-ferry.w,ferry.z)));
+	float speed = abs(thrust);
+	float stern = -along*sign(thrust)-11.0;
+	float turbulence = .56*ripple+.36*glitter+.18*swell;
+	float trail = 1.0-smoothstep(13.0*speed,80.0*speed+.01,stern);
+	float churn = smoothstep(-4.0,3.0,stern)*(1.0-smoothstep(1.3,5.8,across+1.9*turbulence));
+	float bow = stern+24.0;
+	float crest = abs(across-3.8-.245*bow+1.18*turbulence);
+	float arms = (1.0-smoothstep(.38,2.45,crest))*smoothstep(-1.0,4.0,bow);
+	float shadow = (1.0-smoothstep(11.,16.,abs(along)))*(1.0-smoothstep(4.,9.,across+ripple));
+	tone *= 1.0-.57*shadow;
+	tone = mix(tone,vec3(.95,1.,.96),speed*trail*max(churn,arms)*(.75+.23*turbulence));
+	ALBEDO = mix(tone,vec3(.47,.64,.73),1.0-exp(-d*.00108));
 }

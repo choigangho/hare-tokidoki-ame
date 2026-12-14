@@ -1,4 +1,5 @@
 extends SceneTree
+const Ferry := preload("res://Ferry12.gd")
 const Avenue := preload("res://Avenue12.gd")
 const Town := preload("res://Town12.gd")
 var town: Town
@@ -61,6 +62,7 @@ func run() -> void:
 		var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var errors := failed
 		failed = false
+		check_ferry()
 		check_bridge()
 		check_school_fence()
 		check_hill()
@@ -419,3 +421,28 @@ func check_door_paths(shops: Dictionary) -> void:
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
 		print("[town12] 비탈집 8곳·상점 계단 6곳과 앞 골목 11곳 왕복 통과")
+
+func check_ferry() -> void:
+	var ferry := town.get_node_or_null("Districts/Ferry") as Ferry
+	if ferry==null:
+		push_error("[town12] 연락선 없음")
+		failed = true
+		return
+	var previous := Ferry.WEST
+	for tick in range(int(Ferry.LEG*2)*10+1):
+		var seconds := tick*.1
+		ferry.sample_time(seconds)
+		var at := ferry.ship.position
+		at.y = .25
+		var outbound := seconds<Ferry.LEG
+		var stopped := fposmod(seconds,Ferry.LEG)>=Ferry.RUN
+		var thrust: float = ferry.water.get_shader_parameter("thrust")
+		var dx := at.x-previous.x
+		var endpoint := Ferry.EAST if outbound else Ferry.WEST
+		if at.distance_to(previous)>.362 or dx*thrust<-.0001 or (stopped and (absf(thrust)>.001 or at.distance_to(endpoint)>.001)):
+			push_error("[town12] 연락선 속도·항적·접안 확인 필요 "+str(seconds))
+			failed = true
+			return
+		previous = at
+	ferry.sample_time(29.)
+	print("[town12] 연락선 양방향 운항과 정박 통과")
