@@ -3,7 +3,8 @@ import numpy as np
 
 # 가게 중심을 찾기 위한 지도 위치. 높이, 폭, 기울기는 원본 삼각형에서 얻는다.
 SHOPS = {'citrus': (266.54,66.01), 'cloth': (263.63,64.43),
-         'books': (269.11,41.54), 'clay': (271.49,47.53), 'boat': (272.34,43.37)}
+         'books': (269.11,41.54), 'clay': (271.49,47.53), 'boat': (272.34,43.37),
+         'laundry': (318.24,42.78), 'bells': (314.44,52.87), 'mural': (311.58,55.25)}
 
 
 def fronts(parts):
@@ -27,11 +28,15 @@ def fronts(parts):
 
 def replace(parts):
     shops = fronts(parts)
+    # 가게가 있는 두 골목을 먼저 추린 뒤 각 셔터의 로컬 좌표로 판정한다.
+    area = np.array([s["at"] for s in shops])
     for kind,col,p,n,uv,t in parts:
         if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
             mid = p[t].mean(1)
             x,h,z = mid.T
-            local = np.flatnonzero((x>260)&(x<275)&(z< -38)&(z> -69)&(h>3.1)&(h<6.3))
+            lo = area.min(0)-[4,.1,4]
+            hi = area.max(0)+[4,2.7,4]
+            local = np.flatnonzero((x>lo[0])&(x<hi[0])&(z>lo[2])&(z<hi[2])&(h>lo[1])&(h<hi[1]))
             keep = np.ones(len(t),bool)
             for shop in shops:
                 front = shop['normal']
