@@ -146,6 +146,17 @@ func _ready() -> void:
 				var flat := Vector2(aim[0],-aim[1])
 				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
 				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])
+		if "--downhill" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [
+				[241.5,152,242,140,13.8],[242,146,242,135,12.3],[242,141,243,130,11.7],
+				[242,138,245,132,12.1],[241,135,243,122,11.5],[241,131,244,118,11],
+				[241,127,245,112,10.4],[244,122,246,107,10],[245,116,243,103,9],
+				[245,110,234,101,9],[241,106,229,98,8],[245,115,243,130,12],
+				[241,127,242,144,15],[241,134,242,147,16],[242,138,245,144,15]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])
 		if "--checkglass" in OS.get_cmdline_user_args():
 			views.clear()
 			for mark: Array in [[-17.64,7.65,-28.73,-.44,.9],[341.02,20.13,-202.81,-.41,-.91],[223.98,23.53,-156.95,-.94,.34]]:

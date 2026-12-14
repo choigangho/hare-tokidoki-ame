@@ -65,6 +65,9 @@ def plant(terrain, plan, dest):
     # 신사 갈림길의 나무는 석등과 지붕 앞을 비우고 양쪽에 둔다.
     result.extend([['kusu',298.19,25.36,-223.92,1.15,1.32],
                    ['sakura',277.25,25.77,-219.1,1.03,2.73]])
+    # 학교에서 육교로 내려가는 굽이. 두 나무 사이로 선로와 바다가 보인다.
+    result.extend([['kusu',245.3,11.23,-133.5,.93,1.71],
+                   ['kaki',251.,9.94,-123.2,.91,2.18]])
     dest.write_text(json.dumps(result,separators=(',',':')))
     print('[town12] 수목',dict(Counter(r[0] for r in result)))
 
