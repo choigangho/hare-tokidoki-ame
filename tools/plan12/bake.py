@@ -2,6 +2,8 @@
 from pathlib import Path
 from collections import defaultdict
 from itertools import chain
+from wall_shade import bake_shade
+from blinds import hang
 import argparse
 import json
 import os
@@ -21,7 +23,7 @@ sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
-from stone import closures, uncovered
+from stone import closures, uncovered, low_foundations
 from borders import borders
 from hill import hill
 from contact import contact
@@ -150,6 +152,10 @@ def seat_terraces(path, pos, triangles):
     ids = bottom[inside]
     result = pos.copy()
     result[ids,1] = np.minimum(pos[ids,1],base[y[inside],x[inside]]-.25)
+    # B2369 아래채 뒤는 지형 표본이 빠져 있다. 단의 아랫변을 뒤뜰 아래까지 내린다.
+    px,py,pz = pos[bottom].T
+    back = (px>157)&(px<166)&(pz<-80.8)&(pz>-85.3)&(abs(py-8.95)<.01)
+    result[bottom[back],1] = 3.28
     return result
 
 
@@ -171,6 +177,8 @@ def window_data(pos, triangles):
 
 
 def surfaces(path):
+    if path.name=='SM_Paths.glb':
+        yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
         yield from lining()
     if path.name=="SM_Story.glb":
@@ -237,6 +245,8 @@ def pack(paths, dest, extra=()):
     for path in paths:
         if path.name=="SM_Houses.glb":
             canopy(groups)
+            hang(groups,read(path))
+            wall_uv = bake_shade(read(path),dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path),extra if path.name=="SM_Paths.glb" else ()):
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
@@ -290,6 +300,8 @@ def pack(paths, dest, extra=()):
                     if name.startswith(prefix):
                         uv[:,0] = slot
                         break
+            if path.name=="SM_Houses.glb" and name.startswith("H_wall") and len(pos)>4:
+                uv += wall_uv[name]
             if glass:
                 uv, params = window_data(pos, triangles)
             key = np.floor(mid[:,[0,2]] / 48).astype(int)
@@ -357,7 +369,7 @@ def bake(tmp):
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
-    for extra in ("trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    for extra in ("shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')

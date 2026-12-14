@@ -108,6 +108,9 @@ func finish(kind: String) -> Material:
 		wall.shader = preload("res://Facade12.gdshader")
 		wall.set_shader_parameter("plaster",surface_texture("Plaster001"))
 		wall.set_shader_parameter("wood",surface_texture("WoodSiding009"))
+		var shade := wall_shade()
+		if shade:
+			wall.set_shader_parameter("shade_map",shade)
 		materials[kind] = wall
 		return wall
 	var mat := StandardMaterial3D.new()
@@ -185,6 +188,25 @@ func surface_texture(key: String) -> Texture2D:
 		return null
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+func wall_shade() -> Texture2D:
+	var path := "res://baked/shade.bin"
+	if not FileAccess.file_exists(path):
+		return null
+	var raw := FileAccess.get_file_as_bytes(path)
+	if raw.size()<12 or raw.slice(0,4).get_string_from_ascii()!="WS12":
+		push_warning("[town12] 외벽 음영 형식 오류")
+		return null
+	var w := raw.decode_u32(4)
+	var h := raw.decode_u32(8)
+	if w!=4096 or h<1 or h>8192:
+		push_warning("[town12] 외벽 음영 크기 오류")
+		return null
+	var data := raw.slice(12).decompress(w*h,FileAccess.COMPRESSION_DEFLATE)
+	if data.size()!=w*h:
+		push_warning("[town12] 외벽 음영 읽기 실패")
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_R8,data))
 
 func load_contact(path: String) -> void:
 	if not FileAccess.file_exists(path):

@@ -1,0 +1,76 @@
+"""창과 차양이 하늘빛을 가리는 정도를 외벽마다 한 장의 회색 지도에 담는다."""
+import struct
+import zlib
+import numpy as np
+from scipy.spatial import cKDTree
+
+WIDTH = 4096
+SCALE = 10
+# 외벽에서 앞면까지의 최대 깊이, 그림자 번짐과 강도
+FITTINGS = {'H_glass':(.035,.14,.42), 'H_glass_frost':(.035,.14,.42),
+            'H_canopy':(.95,.29,.52), 'H_shutter':(.19,.12,.36),
+            'H_ac':(.42,.19,.43), 'H_door':(.12,.12,.35)}
+
+
+def bake_shade(parts, dest):
+    pieces, walls, coords = [], [], {}
+    for name,_,pos,n,_,t in parts:
+        if name in FITTINGS:
+            # 앞을 향한 수직 사각형만 남겨 같은 부품의 옆판은 중복으로 그리지 않는다.
+            q = pos[t.reshape(-1,6)]
+            keep = (q[:,2,1]-q[:,0,1]>.023)&(abs(q[:,1,1]-q[:,0,1])<.001)
+            for a,b,c in q[keep,:3]:
+                pieces.append([*(a+c)*.5,*(b-a),c[1]-a[1],*FITTINGS[name]])
+        if not name.startswith('H_wall'):
+            continue
+        coords[name] = np.zeros((len(pos),2),'f')
+        for ids in t.reshape(-1,6):
+            q = pos[ids]
+            w = np.linalg.norm(q[1]-q[0])
+            h = np.ptp(q[:,1])
+            if w>.25 and h>2 and np.allclose(q[0],q[3]) and np.allclose(q[2],q[4]):
+                walls.append((h,w,name,ids,q,n[ids[0]]))
+
+    # 높은 벽부터 한 줄씩 채운다. 가장자리 두 픽셀은 이웃 벽과 섞이지 않게 비운다.
+    layouts = []
+    x = y = bottom = 0
+    for h,w,name,ids,q,front in sorted(walls,key=lambda item:-item[0]):
+        nx,ny = np.ceil(np.array([w,h])*SCALE).astype(int)+1
+        if x+nx+4>WIDTH:
+            x,y = 0,bottom
+        layouts.append((x+2,y+2,nx,ny,w,h,q,front))
+        coords[name][ids] = (q-q[0])@np.stack([(q[1]-q[0])/w,[0,1,0]]).T*SCALE+[x+2.5,y+2.5]
+        x += nx+4
+        bottom = max(bottom,y+ny+4)
+    if not 0<bottom<=8192:
+        raise ValueError('외벽 음영 크기 확인 필요')
+    atlas = np.full((bottom,WIDTH),255,np.uint8)
+    fittings = np.asarray(pieces)
+    tree = cKDTree(fittings[:,:3])
+    count = 0
+    for x,y,nx,ny,w,h,q,front in layouts:
+        right = (q[1]-q[0])/w
+        nearby = tree.query_ball_point((q[0]+q[2])*.5,np.hypot(w,h)*.5+1)
+        u,v = np.arange(nx)[None,:]/SCALE,np.arange(ny)[:,None]/SCALE
+        shade = .32*np.exp(-np.maximum(h-v,0)/.40)+.26*np.exp(-v/.33)+u*0
+        for i in nearby:
+            item = fittings[i]
+            delta,edge = item[:3]-q[0],item[3:6]
+            height,limit,blur,strength = item[6:]
+            if not .001<delta@front<limit or abs(edge@front)>.015:
+                continue
+            cx,cy = delta@right,delta[1]
+            if not 0<cx<w or not 0<cy<h:
+                continue
+            count += 1
+            dx = np.maximum(abs(u-cx)-abs(edge@right)*.5-.04,0)
+            dv = v-cy
+            dy = np.maximum(abs(dv)-height*.5-.05,0)*np.where(dv<0,.68,1.6)
+            shadow = strength*np.exp(-np.hypot(dx,dy)/blur)
+            np.maximum(shade,shadow,out=shade)
+        atlas[y:y+ny,x:x+nx] = np.rint((1-shade)*255)
+    for uv in coords.values():
+        uv /= [WIDTH,bottom]
+    dest.write_bytes(struct.pack('<4sII',b'WS12',WIDTH,bottom)+zlib.compress(atlas.tobytes()))
+    print(f'[town12] 외벽 음영 {len(layouts)}면, 창·부품 {count}개, {WIDTH}×{bottom}')
+    return coords

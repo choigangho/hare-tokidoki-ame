@@ -237,6 +237,11 @@ func _ready() -> void:
 				[Vector3(244.7,4.91,-65.7),Vector3(240,7,-58)],
 				[Vector3(174.62,5.49,-67.21),Vector3(173,5.9,-73)],
 				[Vector3(225.12,8.76,-94.25),Vector3(237,6,-95)]]
+		if "--blinds" in OS.get_cmdline_user_args():
+			views = [
+				[Vector3(244.65,4.86,-61.95),Vector3(246.07,4.9,-60.4)],
+				[Vector3(162.55,5.53,-75.26),Vector3(161.73,5.45,-76.23)],
+				[Vector3(154.8,5.38,-64.37),Vector3(154.55,5.45,-61.97)]]
 		if "--avenue" in OS.get_cmdline_user_args():
 			views = [
 				[Vector3(225.12,8.76,-94.25),Vector3(237,6,-95)],
