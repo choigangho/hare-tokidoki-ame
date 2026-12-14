@@ -4,7 +4,7 @@ import json
 import numpy as np
 from shapely import Polygon
 
-from thresholds import axes, slab
+from thresholds import axes, slab, UPPER
 
 
 def survey(read, tmp, height):
@@ -38,6 +38,10 @@ def survey(read, tmp, height):
         delta = origin[1]-probe[np.isfinite(probe)]
         row = dict(id=index,at=origin.astype(float).round(5).tolist(),width=width,front=front.tolist())
         rows.append(row)
+        upper = next((key for key,(at,*_) in UPPER.items() if np.linalg.norm(origin-at)<.025),None)
+        if upper:
+            row.update(status='위층 연결',lane=upper,drop=-.012)
+            continue
         if not len(delta):
             row['status']='문 앞 표본 없음'
             continue

@@ -1,5 +1,6 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var rails: Array[PackedVector3Array] = []
 
@@ -17,6 +18,8 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for record: Dictionary in records:
+		if record.has("deck"):
+			upper_entry(record.deck,record.lane)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
@@ -144,3 +147,33 @@ func entry_rail(a: Vector3,b: Vector3) -> void:
 	var gaps := maxi(2,ceili(a.distance_to(b)/.12))
 	for i in range(1,gaps):
 		piece(a.lerp(b,float(i)/gaps)+Vector3.UP*.49,Vector3(.017,.74,.017),metal)
+
+func upper_entry(data: Dictionary,lane: String) -> void:
+	var at := Vector3(data.at[0],data.at[1]+.012,data.at[2])
+	var out := Vector3(data.front[0],0,data.front[2]).normalized()
+	var side := Vector3.UP.cross(out)
+	var frame := Basis(side,Vector3.UP,out)
+	var left := float(data.left)
+	var right := float(data.right)
+	var depth := float(data.depth)
+	var center := at+side*((left+right)*.5)+out*((depth-.04)*.5)
+	piece(center-Vector3.UP*.076,Vector3(right-left,.152,depth+.04),"aaa295",frame)
+	piece(center+out*((depth+.04)*.5)-Vector3.UP*.032,Vector3(right-left,.058,.021),"c4baaa",frame)
+	# 아래 골목 머리 위를 비워 둔 채 벽에 고정한 받침보를 댄다.
+	for x: float in [left+.19,right-.19]:
+		piece(at+side*x+out*(depth*.43)-Vector3.UP*.205,Vector3(.095,.11,depth*.91),"535553",frame)
+	data.origin = at
+	data.axis = frame
+	data.lane = lane
+	decks.append(data)
+
+func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
+	for deck: Dictionary in decks:
+		var origin: Vector3 = deck.origin
+		if absf(feet-origin.y)>.30001 or absf(flat.x-origin.x)>2.5 or absf(flat.y-origin.z)>2.5:
+			continue
+		var frame: Basis = deck.axis
+		var local := (Vector3(flat.x,origin.y,flat.y)-origin)*frame
+		if local.z>=.32 and local.z<=deck.depth and local.x>=deck.left and local.x<=deck.right:
+			return origin.y
+	return ground

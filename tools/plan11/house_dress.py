@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(os.path.dirname(HERE))
 _argv = sys.argv; sys.argv = [_argv[0], os.path.join(_ROOT, "docs/design/v10/world_v10.json"), "/tmp/_mh_unused"]
 sys.path.insert(0, os.path.join(HERE, "..", "ue"))
+from glb import Mesh
 import make_houses as MH  # noqa: E402  (부품 클래스만 씀: Frame·Wall·quad_out)
 sys.argv = _argv
 
@@ -140,6 +141,11 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         if dw is shop: dw = None                                            # 가게 앞면이 곧 입구
         if hasattr(ctx, "shops"): ctx.shops.append(dict(id=hid, kind=shop["shop"], a=[float(v) for v in shop["a"][:2]], b=[float(v) for v in shop["b"][:2]], z=float(shop_floor)))   # finish11 이 가게 앞에 화분·소품을 안 두게
         stats["shop_" + shop["shop"]] = stats.get("shop_" + shop["shop"], 0) + 1
+    # 모서리에서 물린 실제 문 중심을 위층 창 배치에도 사용한다.
+    if dw is not None:
+        old_d = old and dw["L"] > 2.3
+        half = (0.81 if old_d else 0.51) + 0.55
+        door_center = float(np.clip(dwc, half, dw["L"] - half)) if dw["L"] > 2 * half else dw["L"] / 2
     # 발코니: 새 집 2층 이상, 맞벽 아닌 가장 긴 벽(현관 벽 피함)
     if not old and not flat and rng.random() < 0.55:
         cb = sorted([w for w in walls if not w["party"] and not w.get("shop") and w is not dw and w["L"] > 3.0 and w["top"] > zf + FLOOR + 2.2], key=lambda w: -w["L"])
@@ -202,14 +208,17 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                 if zs + hh > top - 0.3 or zs < w["gout"] + 0.3: continue
                 out_poly = Polygon([W.at(wc - ww / 2 - 0.4, 0, 0)[:2], W.at(wc + ww / 2 + 0.4, 0, 0)[:2], W.at(wc + ww / 2 + 0.4, 0, 0.4)[:2], W.at(wc - ww / 2 - 0.4, 0, 0.4)[:2]])
                 free = not ctx.blocked(out_poly, zs - 0.1, zs + hh + 0.3)
-                W.window(M, wc, zs, ww, hh, rng, shutter=free and big and rng.random() < (0.6 if old else 0.4), hood=free and rng.random() < (0.45 if old else 0.2),
+                # 생략한 창도 같은 난수 순서로 계산해 다른 벽의 가게와 생활 소품을 보존한다.
+                overlap = k > 0 and dw is w and zs < dz + 2.35 and zs + hh > dz - .15 and abs(wc-door_center) < ww/2 + 1.05
+                target = Mesh() if overlap else M
+                W.window(target, wc, zs, ww, hh, rng, shutter=free and big and rng.random() < (0.6 if old else 0.4), hood=free and rng.random() < (0.45 if old else 0.2),
                          grille=free and k == 0 and not big and rng.random() < 0.75)
-                stats["win"] += 1
+                stats["win"] += int(not overlap)
                 if free and k >= 1 and big and rng.random() < 0.35:              # 2층 큰 창 밑 물건 말리는 팔(物干し金物) + 장대
                     for e in (wc - ww / 2 - 0.1, wc + ww / 2 + 0.1):
-                        W.panel(M, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs - 0.08, 0.0, 0.55)
-                        W.panel(M, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs + 0.25, 0.53, 0.56)
-                    W.panel(M, "H_pole", wc - ww / 2 - 0.3, wc + ww / 2 + 0.3, zs + 0.2, zs + 0.23, 0.5, 0.53); stats["hoshi"] = stats.get("hoshi", 0) + 1
+                        W.panel(target, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs - 0.08, 0.0, 0.55)
+                        W.panel(target, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs + 0.25, 0.53, 0.56)
+                    W.panel(target, "H_pole", wc - ww / 2 - 0.3, wc + ww / 2 + 0.3, zs + 0.2, zs + 0.23, 0.5, 0.53); stats["hoshi"] = stats.get("hoshi", 0) + int(not overlap)
                 if free and k == 0 and big and not w["lane"] and rng.random() < 0.2:   # 1층 창 밑 화분 받침(花台) + 화분 셋
                     W.panel(M, "H_frame", wc - ww / 2, wc + ww / 2, zs - 0.3, zs - 0.27, 0.0, 0.3)
                     for j in range(3):
@@ -280,9 +289,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         fp = Polygon([W.at(dwc - 1.2, 0, 0)[:2], W.at(dwc + 1.2, 0, 0)[:2], W.at(dwc + 1.2, 0, 1.0)[:2], W.at(dwc - 1.2, 0, 1.0)[:2]])
         canopy = (dz + 2.4 < dw["top"] - 0.4) and not ctx.blocked(fp, dz + 1.8, dz + 2.5)
         if 1.0 < dw["L"]:
-            old_d = old and dw["L"] > 2.3                                  # 옛 미닫이 두 짝(1.5 m)이 벽 안에 들어갈 때만
-            half = (0.81 if old_d else 0.51) + 0.4 + 0.15                        # 문 + 차양 끝 + 여유
-            dwc = float(np.clip(dwc, half, dw["L"] - half)) if dw["L"] > 2 * half else dw["L"] / 2
+            dwc = door_center
             W.door(M, dwc, dz, w=0.9, h=2.0, canopy=canopy, old=old_d, rng=rng); stats["door"] += 1
             # 문 옆 계량기 상자 + 문패
             side = 1 if dwc + 1.3 < dw["L"] - 0.2 else -1
