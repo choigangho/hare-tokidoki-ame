@@ -118,8 +118,10 @@ func _ready() -> void:
 				views.append([Vector3(aim[0],aim[2]+Walk.EYE,-aim[1]),Vector3(aim[3],2.4,-aim[4])])
 			var quay := walker.hill.get_node("Quay") as Node3D
 			for aim: Array in [[0,6,0,1.6,24],[-4,9,1,.4,19],[-8,12,3,.1,18],[.1,14.9,2,-1.,18],
-				[6.5,14.8,1,-1.,18],[16.7,14,-9,.6,12],[13,11,-4,1,10],[0,14,0,2,-20],[-10,12,-12,1,8]]:
+				[6.5,14.8,1,-1.,18],[16.7,14,-9,.6,12],[13,11,-4,1,10],[0,14,0,2,-20],[-10,12,-12,1,8],
+				[-15,14,-47,1,38],[15,14,61,1,36],[0,14,-30,2,40],[0,14,48,2,41]]:
 				views.append([quay.to_global(Vector3(aim[0],Walk.EYE,aim[1])),quay.to_global(Vector3(aim[2],aim[3],aim[4]))])
+			views.append([quay.to_global(Vector3(0,92,34)),quay.to_global(Vector3(0,0,19))])
 		if "--shops" in OS.get_cmdline_user_args():
 			views.clear()
 			for aim: Array in [[265,70,267,60],[265,67,266.5,66],[265,65,263.6,64.4],
