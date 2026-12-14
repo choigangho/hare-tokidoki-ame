@@ -146,6 +146,8 @@ func move(direction: Vector3,dt: float) -> void:
 				if near_obstacle(next) or (fence_bounds.has_point(next) and near_fence(next)):
 					continue
 				var h := height_at(next)
+				if hill:
+					h = hill.upper_floor(next,foot_y,h)
 				if bridge:
 					h = bridge.floor_for(next,foot_y,h)
 				# 센티미터 정수 지도의 30 cm 단차는 부동소수점 반올림 오차를 허용한다.

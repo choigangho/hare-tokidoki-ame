@@ -64,6 +64,7 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_hill()
+		check_upper_entries()
 		check_avenue()
 		check_studio()
 		check_entries()
@@ -234,14 +235,18 @@ func check_hill() -> void:
 func check_entries() -> void:
 	# 주택 네 곳과 상점 옆문 네 곳의 보행면이 다시 문턱을 덮지 않는지 확인한다.
 	var survey: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/stoops.json"))
-	var pending := [148,262,285,405,453,647,648,649]
+	# 창이나 가게가 늘면 메시의 면 번호가 바뀌므로 문 중심을 10 cm 단위로 대조한다.
+	var pending := [Vector2(317.31,-209.94),Vector2(63.47,-89.96),Vector2(13.25,-54.98),
+			Vector2(150.63,-120.22),Vector2(203.82,-115.69),Vector2(323.30,-88.13),
+			Vector2(330.12,-122.34),Vector2(326.56,-120.71)]
 	for item: Dictionary in survey:
-		var id := int(item.id)
-		if not pending.has(id):
-			continue
+		var at := Vector2(item.at[0],item.at[2])
 		var drop := float(item.get("drop",INF))
 		if drop>=.0 and drop<=.15:
-			pending.erase(id)
+			for i in range(pending.size()-1,-1,-1):
+				if at.distance_to(pending[i])<.1:
+					pending.remove_at(i)
+					break
 	if not pending.is_empty():
 		push_error("[town12] 비탈 문턱 높이 확인 "+str(pending))
 		failed = true
@@ -305,3 +310,55 @@ func check_stoops(records: Array) -> void:
 		follow(path)
 	if not failed:
 		print("[town12] 디딤돌 ",records.size(),"곳 왕복 통과")
+
+func check_upper_entries() -> void:
+	var walker := town.walker
+	var hill := walker.hill
+	if not hill or hill.decks.size()!=3:
+		push_error("[town12] 위층 현관 자료 누락")
+		failed = true
+		return
+	for deck: Dictionary in hill.decks:
+		var origin: Vector3 = deck.origin
+		var frame: Basis = deck.axis
+		var approach: Vector3 = {"B2119":Vector3(0,0,2.55),"B2272":Vector3(1.7,0,.54),"B2331":Vector3(-1.43,0,.39)}[deck.lane]
+		var start := origin+frame*approach
+		var target := origin+frame.z*(.39 if deck.lane=="B2331" else .55)
+		walker.reset()
+		var base := walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(base) or absf(base-origin.y)>.28:
+			push_error("[town12] 위층 진입로 누락 "+deck.lane)
+			failed = true
+			continue
+		walker.foot_y = base
+		walker.eye = Vector3(start.x,base+walker.EYE,start.z)
+		follow(PackedVector3Array([target]))
+		if absf(walker.foot_y-origin.y)>.015:
+			push_error("[town12] 상판 높이 불일치 "+deck.lane)
+			failed = true
+		follow(PackedVector3Array([start]))
+		var under := origin+frame*Vector3(deck.below[0],0,deck.below[1])
+		var flat := Vector2(under.x,under.z)
+		var low := walker.height_at(flat)
+		if not is_finite(low) or origin.y-low<2.3 or hill.upper_floor(flat,low,low)!=low or hill.blocked(flat,low):
+			push_error("[town12] 위층 현관 아래 통행 높이 확인 "+deck.lane)
+			failed = true
+			continue
+		walker.reset()
+		walker.foot_y = low
+		walker.eye = Vector3(under.x,low+walker.EYE,under.z)
+		var offset: float = -1.45 if deck.lane=="B2272" else 1.16
+		follow(PackedVector3Array([under+frame.x*offset,under]))
+		if absf(walker.foot_y-low)>.05:
+			push_error("[town12] 아랫길 복귀 높이 확인 "+deck.lane)
+			failed = true
+		if deck.lane=="B2331":
+			# 문 앞을 지나가는 원래 돌계단의 위아래도 계속 이어져야 한다.
+			var top := origin+frame*Vector3(-1.8,0,.94)
+			var bottom := origin+frame*Vector3(1.4,0,1.55)
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(top.x,top.z))
+			walker.eye = Vector3(top.x,walker.foot_y+walker.EYE,top.z)
+			follow(PackedVector3Array([bottom,top]))
+	if not failed:
+		print("[town12] 위층 현관 3곳 왕복과 하부 높이 분리 통과")

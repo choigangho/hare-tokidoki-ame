@@ -20,7 +20,7 @@ ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
-from thresholds import SLOPE, lower, landings, trim, lining, canopy
+from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered
 from borders import borders
 from hill import hill
@@ -96,6 +96,8 @@ def read(path, *, street=False):
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
+    if path.name=='SM_Walls.glb' and not street:
+        yield abutment()
 
 
 def family(name):
