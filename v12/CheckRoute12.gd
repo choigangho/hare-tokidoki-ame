@@ -119,6 +119,8 @@ func run() -> void:
 					if absf(town.walker.foot_y-18.508)>.012 or is_finite(town.walker.height_at(Vector2(196.4,-117.92))):
 						push_error("[town12] 목욕탕 현관 문턱 또는 문 경계 오류")
 						failed = true
+					if not failed:
+						check_press()
 			if name=="QUAY":
 				var here := Vector2(town.walker.eye.x,-town.walker.eye.z)
 				if here.distance_to(Vector2(286.23,.603))>.34 or absf(town.walker.foot_y-2.32)>.012:
@@ -851,3 +853,28 @@ func check_rail_lane() -> void:
 	if count!=38:
 		push_error("[town12] 샛골목 단 수 오류 "+str(count))
 		failed = true
+
+func check_press() -> void:
+	var press := town.walker.press
+	if not press or press.edge.size()!=5 or press.road.size()<60:
+		push_error("[town12] 판화 공방 굽이의 길 또는 난간 누락")
+		failed = true
+		return
+	var path := PackedVector3Array([town.walker.eye,Vector3(196.32,0,-119.52)])
+	for i in range(55,-1,-1):
+		path.append(press.road[i])
+	follow(path)
+	if failed:
+		return
+	for i in range(1,press.edge.size()):
+		var mid := press.edge[i-1].lerp(press.edge[i],.5)
+		if not press.blocked(Vector2(mid.x,mid.z)):
+			push_error("[town12] 공방 앞 난간 충돌 누락")
+			failed = true
+	if not press.blocked(Vector2(press.box_at.x,press.box_at.z)):
+		push_error("[town12] 우체통 충돌 누락")
+		failed = true
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·우체통 경계 통과")
