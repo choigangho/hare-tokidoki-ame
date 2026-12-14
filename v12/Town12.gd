@@ -112,6 +112,19 @@ func _ready() -> void:
 				var flat := Vector2(point[0],-float(point[1]))
 				var at := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
 				views.append([at,at+Vector3(4,-19,100)])
+		var ferry_test := full and "--ferry" in OS.get_cmdline_user_args() and village.has_node("Ferry")
+		if ferry_test:
+			views.clear()
+			var ferry := village.get_node("Ferry")
+			ferry.set_process(false)
+			for xz: Vector2 in [Vector2(110.75,-174.25),Vector2(104.75,-172.125),Vector2(99.375,-169.625)]:
+				var at := Vector3(xz.x,walker.height_at(xz)+Walk.EYE,xz.y)
+				views.append([at,Vector3(216,6,254)])
+			views.append_array([
+				[Vector3(105,16,184),Vector3(74,1.5,225)],
+				[Vector3(191,17,191),Vector3(180,1.5,245)],
+				[Vector3(254,14,220),Vector3(286,1.5,265)],
+				[Vector3(149,36,117),Vector3(180,1.5,245)]])
 		if "--harbor" in OS.get_cmdline_user_args():
 			views.clear()
 			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:
@@ -273,6 +286,8 @@ func _ready() -> void:
 				[Vector3(88,94,-208),Vector3(188,1,-63)]])
 		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
 		for i in range(views.size()):
+			if ferry_test:
+				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
 			show_view(i)
 			await get_tree().create_timer(0.24).timeout
 			await RenderingServer.frame_post_draw

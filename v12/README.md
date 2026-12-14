@@ -35,7 +35,9 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 원경은 일본 국토지리원의 [지리원 타일](https://maps.gsi.go.jp/development/ichiran.html) 표고 자료(dem_png 14단계)와 건물 벡터 자료(experimental_bvmap 16단계)를 가공했다. 출처는 国土地理院이다. 좌표계는 기존 마을과 같은 EPSG 6671이며 격자 간격은 10 m다. 건너편 건물은 윤곽을 감싼 사각형을 쓰고 층수와 지붕 색은 연출용으로 추정했다. 원경은 걸을 수 있는 지면에 포함하지 않는다.
 
-일반 생성은 tools/plan12/data의 coast.npz와 coast_lots.npz를 사용한다. 원자료 갱신이 필요할 때만 pyproj, Pillow, mapbox-vector-tile이 있는 환경에서 coast_dem.py와 coast_lots.py에 각각 캐시 폴더를 인수로 준다. 지도 갱신 후 tools/plan12/coast.py를 실행하면 Coast.glb만 다시 생성한다.
+일반 생성은 tools/plan12/data의 coast.npz와 coast_lots.npz를 사용한다. 원자료 갱신이 필요할 때만 pyproj, Pillow, mapbox-vector-tile이 있는 환경에서 coast_dem.py와 coast_lots.py에 각각 캐시 폴더를 인수로 준다. 지도 갱신 후 tools/plan12/coast.py를 실행하면 Coast.glb와 해안까지의 거리를 담은 channel.bin을 함께 생성한다.
+
+`--shot --ferry`는 전망 계단 세 곳과 선착장·해상 감수용 시점 네 곳에서 운항 단계를 고정해 촬영한다. 연락선과 두 부두는 작품을 위해 만든 원경이다. 게임에서는 72초 운항 후 24초 정박하고 반대 방향으로 출발한다. `CheckRoute12.gd -- --districts`에서 한 주기 동안 이동과 정박, 항적 방향을 확인한다.
 
 --shot --harbor는 보행면 여섯 곳에서 바다 쪽을 두 방향씩 찍는다. --shot --viewwalk는 출발점에서 전망 지점으로 가는 경로를 점검한다. CheckRoute12의 --districts 검사에 HARBOR_VIEW 왕복이 포함되며 Bench12의 다섯 번째 고정 시점은 전망 지점이다.
 
