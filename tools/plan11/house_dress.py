@@ -174,7 +174,13 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         for k in range(1, 4):
             zl = zf + k * FLOOR
             if zl < top - 0.4 and not flat:
-                W.panel(M, "H_trim", 0.0, L, zl - 0.03, zl + 0.03, 0.0, 0.035)
+                # 비탈 위 현관의 젖빛 유리와 문짝을 가로지르지 않도록 층 띠를 끊는다.
+                spans = [(0., L)]
+                if w is dw and dz-.03 < zl < dz+2.11:
+                    spans = [(0., door_center-.92), (door_center+.92, L)]
+                for left, right in spans:
+                    if right-left > .02:
+                        W.panel(M, "H_trim", left, right, zl - 0.03, zl + 0.03, 0.0, 0.035)
         if w["party"]: continue
         if not flat: W.panel(M, "H_trim", 0.0, L, zf - 0.03, zf + 0.01, 0.0, 0.035)   # 土台水切り(기초와 벽 사이 쇠 띠)
         if w.get("shop"):

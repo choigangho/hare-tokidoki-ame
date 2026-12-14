@@ -27,6 +27,31 @@ def check_walls(parts):
     print('[town12] 층별 외벽 수직 이음 검사',total,'면')
 
 
+def check_glazing(parts):
+    """주택·가게의 큰 유리 중심 뒤에 같은 높이의 벽이 있는지 본다. 낮은 발코니 난간은 제외한다."""
+    from shapely import STRtree, linestrings, points
+    walls, centers = [], []
+    for name,_,p,_,_,tri in parts:
+        if name.startswith(('H_wall','H_sf_tile')) or name=='B_rc':
+            q = p[tri]
+            # 수평 밑변과 반대편 꼭짓점에서 수직 마감의 높이 범위를 구한다.
+            walls.append(q[(abs(q[:,0,1]-q[:,1,1])<.002)&(abs(q[:,2,1]-q[:,0,1])>.4)])
+        elif name in ('H_glass','H_glass_frost'):
+            q = p[tri.reshape(-1,6)]
+            large = (np.ptp(q[:,:,1],axis=1)>1)&(np.linalg.norm(q[:,1]-q[:,0],axis=1)>.2)
+            centers.append(q[large].mean(1))
+    wall = np.concatenate(walls)
+    glass = np.concatenate(centers)
+    index = STRtree(linestrings(wall[:,:2,::2]))
+    i,j = index.query(points(glass[:,::2]),predicate='dwithin',distance=.15)
+    supported = np.zeros(len(glass),dtype=bool)
+    same = (wall[j,:,1].min(1)<=glass[i,1])&(glass[i,1]<=wall[j,:,1].max(1))
+    supported[i[same]] = True
+    if not supported.all():
+        raise ValueError(f"외벽과 15 cm 넘게 떨어진 유리 중심 {(~supported).sum()}곳 {glass[~supported][:3]}")
+    print('[town12] 큰 유리 중심과 마감벽 간격 검사',len(glass),'면')
+
+
 def frontage(groups,path):
     lot = next(h for h in json.loads((path.parent/'data/pads.json').read_text())['houses'] if h['id']=='B2482')
     look = next(h for h in json.loads((path.parent/'data/house_look.json').read_text())['houses'] if h['id']=='B2482')

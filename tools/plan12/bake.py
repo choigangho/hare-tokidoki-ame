@@ -262,6 +262,7 @@ def pack(paths, dest, extra=()):
             canopy(groups)
             parts = list(read(path))
             hillside.check_walls(parts)
+            hillside.check_glazing(chain(parts,lining()))
             hillside.frontage(groups,path)
             prepare(groups,parts)
             hang(groups,parts)

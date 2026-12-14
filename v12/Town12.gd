@@ -146,6 +146,18 @@ func _ready() -> void:
 				var flat := Vector2(aim[0],-aim[1])
 				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
 				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])
+		if "--checkglass" in OS.get_cmdline_user_args():
+			views.clear()
+			for mark: Array in [[-17.64,7.65,-28.73,-.44,.9],[341.02,20.13,-202.81,-.41,-.91],[223.98,23.53,-156.95,-.94,.34]]:
+				var at := Vector3(mark[0],mark[1],mark[2])
+				for offset: float in [0.,2.5,-2.5]:
+					views.append([at+Vector3(mark[3]*3+mark[4]*offset,.3,mark[4]*3-mark[3]*offset),at])
+			var door := Vector3(340.41214,19.08,-202.5498)
+			var front := Vector3(-.41276288,0,-.91083848)
+			for offset: float in [-2.4,-1.3,0.,1.3,2.4]:
+				var here := door+front*2.36+Vector3.UP.cross(front)*offset
+				here.y = walker.height_at(Vector2(here.x,here.z))+Walk.EYE
+				views.append([here,door+Vector3.UP*.89])
 		if "--shrine" in OS.get_cmdline_user_args():
 			views.clear()
 			for aim: Array in [

@@ -113,6 +113,10 @@ def trim(source,kind,pos,normals,tri):
         origin,n = ENTRIES['B2379.2']
         q = (pos[tri]-origin)@axes(n).T
         old = ((q>[-1.89,-.21,-.28]) & (q<[-.53,.01,1.32])).all((1,2))
+        # 비탈길과 어긋난 B2122의 옛 상판만 제거하고 새 계단을 놓는다.
+        origin,n,*_ = porches.PORCHES['B2122']
+        q = (pos[tri]-origin)@axes(n).T
+        old |= ((q>[-2.14,-.21,-.21]) & (q<[-.44,.01,1.06])).all((1,2))
         return tri[~old]
     if source=='SM_Walls.glb' and kind=='W_ishizumi':
         # 이 집 뒤편은 이미 흙으로 채워져 있다. 비탈 위로 튀어나온 1 m 덮개만 걷어낸다.
