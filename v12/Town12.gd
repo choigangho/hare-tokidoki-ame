@@ -122,7 +122,7 @@ func _ready() -> void:
 					shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
 				shot[1].y = lerpf(shot[0].y,shot[1].y,.62)-.55
 				views.append(shot)
-		if "--school" in OS.get_cmdline_user_args():
+		if "--school" in OS.get_cmdline_user_args() or "--gymhill" in OS.get_cmdline_user_args():
 			views.clear()
 			for aim: Array in [
 				[260,207,233,203,29],[249,208,231,212,29],[241,217,230,216,28],
@@ -133,6 +133,16 @@ func _ready() -> void:
 				[241,163,245,164,20.17],[240.5,162,244,168,21.4],
 				[241,154,241,164,20.4],[241,159,242,164,20.8],[241,163,241,155,15.8],
 				[244,164,240,163,20.25]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])
+		if "--gymhill" in OS.get_cmdline_user_args():
+			views = views.slice(16)
+			for aim: Array in [
+				[241,157,245,150,17.5],[241,154,245,149,17.5],[241,151,245,146,17],
+				[241.5,148,244,144,15.7],[242,144,244,143,15.2],[242,140,246,144,16],
+				[241,135,247,141,16],[242,143,236,151,19],[241,154,236,155,19],
+				[241,156,241,143,14],[241,159,244,154,17],[241,147,241,158,17]]:
 				var flat := Vector2(aim[0],-aim[1])
 				var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
 				views.append([eye,Vector3(aim[2],aim[4],-aim[3])])

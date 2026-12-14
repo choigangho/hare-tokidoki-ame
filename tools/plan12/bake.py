@@ -34,6 +34,7 @@ from studio import studio
 import shrine
 import school
 import gym_stairs
+import hillside
 from laundry import laundry
 from entries import entries, leaves, mail
 from parapets import solids
@@ -72,7 +73,7 @@ def generate_homes(tmp,env):
     source['houses'] = [h for h in source['houses'] if h['id'] not in ALLEY]
     look.write_text(json.dumps(source, ensure_ascii=False))
     subprocess.run([sys.executable, '-c',
-                    'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE)',
+                    'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
                     base], env=env, check=True)
 
 
@@ -260,6 +261,8 @@ def pack(paths, dest, extra=()):
         if path.name=="SM_Houses.glb":
             canopy(groups)
             parts = list(read(path))
+            hillside.check_walls(parts)
+            hillside.frontage(groups,path)
             prepare(groups,parts)
             hang(groups,parts)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
@@ -391,6 +394,7 @@ def bake(tmp):
     borders(world,PLAN/"data",heights,tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     trails(tmp/"routes.json",heights,tmp/"trees.json",tmp/"trail.bin",read(tmp/"SM_Paths.glb"))
+    hillside.verges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
