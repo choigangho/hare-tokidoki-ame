@@ -38,6 +38,7 @@ from studio import studio
 import shrine
 import school
 import gym_stairs
+import rail_lane
 import hillside
 from orchard import orchard
 from laundry import laundry
@@ -284,6 +285,7 @@ def pack(paths, dest, extra=()):
             shrine.wings(groups,path,read(path))
             school.build(groups,read(path))
             gym_stairs.build(groups)
+            rail_lane.build(groups)
             quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None
         if path.name=="SM_Houses.glb":
@@ -297,6 +299,7 @@ def pack(paths, dest, extra=()):
             finishes = Finishes(path)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
+            pos = rail_lane.lower(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
@@ -438,6 +441,7 @@ def bake(tmp):
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True)
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
+    rail_lane.garden(tmp/"trees.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)

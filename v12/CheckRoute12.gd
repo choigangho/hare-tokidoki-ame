@@ -83,7 +83,7 @@ func run() -> void:
 		check_shrine()
 		check_gym()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","QUAY"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -109,6 +109,13 @@ func run() -> void:
 			if name == "GAKKO_ENTRY" and (absf(town.walker.foot_y-23.94)>.01 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(230.38,217.47))>.55):
 				push_error("[town12] 학교 현관 앞 타일에 도달하지 못함")
 				failed = true
+			if name=="LN094":
+				check_rail_lane()
+				# 계단 위에서 끝내지 않고 윗길의 첫 굽이까지 걸어 본다.
+				for at: Vector3 in [Vector3(204.53,0,-108.16),Vector3(203.27,0,-112.21),Vector3(200.3,0,-120.15)]:
+					points.append(at)
+				if not failed:
+					follow(points.slice(points.size()-3))
 			if name=="QUAY":
 				var here := Vector2(town.walker.eye.x,-town.walker.eye.z)
 				if here.distance_to(Vector2(286.23,.603))>.34 or absf(town.walker.foot_y-2.32)>.012:
@@ -821,3 +828,23 @@ func check_corner() -> void:
 	walker.foot_y = saved
 	if not failed:
 		print("[town12] 게시판·수국 화단 경계와 경사로 1.6 m 폭 검사 통과")
+
+func check_rail_lane() -> void:
+	if absf(town.walker.foot_y-12.81)>.05 or town.walker.eye.z> -104.:
+		push_error("[town12] 선로 샛골목 위쪽 길 미도달")
+		failed = true
+	var last := 6.08
+	var count := 0
+	for i in range(193):
+		var at := Vector2(210.38,-85.50).lerp(Vector2(205.72,-104.10),i/192.)
+		var h := town.walker.height_at(at)
+		if not is_finite(h) or h-last>.205 or h-last< -.05:
+			push_error("[town12] 샛골목 단차 오류 "+str(at))
+			failed = true
+			break
+		if h-last>.12:
+			count+=1
+		last = h
+	if count!=38:
+		push_error("[town12] 샛골목 단 수 오류 "+str(count))
+		failed = true
