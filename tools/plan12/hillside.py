@@ -179,11 +179,24 @@ def verges(source,world,dest):
              ((x>246)&(x<253)&(z< -115)&(z> -123.7)) |
              ((x>229)&(x<244)&(z< -114)&(z> -126)))
     upper = (x>234)&(x<246)&(z< -135)&(z> -164)
-    q = q[banks|upper]
+    scatter(q[banks|upper],closed,rng,plants,'체육관 옆 비탈')
+    # 역 뒤 첫 오르막. 차도와 집 사이의 돌담 위 흙비탈만 고른다.
+    bank = Polygon([(194.7,79.1),(196.2,83.9),(207.8,87.1),(209.5,85.1),
+                    (204.4,82.5),(196.2,77.0)])
+    verge = q[contains_xy(bank,x,-z)]
+    scatter(verge,closed,np.random.default_rng(2391),plants,'선로 옆 돌담')
+    dest.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def scatter(q,closed,rng,plants,label):
+    if not len(q):
+        return
     a,b,c = q.transpose(1,0,2)
     n = np.cross(b-a,c-a)
     w = n[:,1].astype(float)
     w[w<=np.linalg.norm(n,axis=1)*.245] = 0
+    if w.sum()<=0:
+        return
     ids = rng.choice(len(a),int(w.sum()*14),p=w/w.sum())
     u,v = rng.random((2,len(ids),1))
     xyz = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
@@ -200,5 +213,4 @@ def verges(source,world,dest):
         flower = rng.random()<(.069 if z<-135 else .035)
         size = rng.uniform(.84,1.31) if flower else rng.uniform(.46,1.07)
         plants.append(['ajisai' if flower else 'sedge',*np.round([x,h-.054,z,size,rng.uniform(-3,3)],3)])
-    print('[town12] 체육관 옆 비탈',len(plants)-start,'포기')
-    dest.write_text(json.dumps(plants,separators=(',',':')))
+    print('[town12]',label,len(plants)-start,'포기')
