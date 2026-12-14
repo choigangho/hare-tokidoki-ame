@@ -71,6 +71,7 @@ func run() -> void:
 		check_avenue()
 		check_studio()
 		check_kiriya()
+		check_market()
 		check_quay()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
@@ -317,6 +318,20 @@ func check_kiriya() -> void:
 	follow(way)
 	if not failed:
 		print("[town12] 중고 카메라 가게·커피 창·창고 접근과 모퉁이 왕복 통과")
+
+func check_market() -> void:
+	var hill := town.walker.hill
+	var missing := ["citrus","cloth","books","clay","boat"]
+	for shop in hill.shops:
+		missing.erase(String(shop.name))
+		for f: float in [-0.4,0.0,0.4]:
+			var p := shop.to_global(Vector3(f*shop.width,0,shop.depth))
+			if not hill.blocked(Vector2(p.x,p.z),p.y-0.6):
+				push_error("[town12] 가게 진열대 통과 "+str(shop.name))
+				failed = true
+	if not missing.is_empty() or hill.shops.size()!=5:
+		push_error("[town12] 해안길 가게 배치 확인 "+str(missing))
+		failed = true
 
 func check_quay() -> void:
 	var walker := town.walker
