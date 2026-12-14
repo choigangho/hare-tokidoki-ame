@@ -56,6 +56,91 @@ def paving(z,blocked,x0,y0,scale):
     blocked[row+j[mask],col+i[mask]] = True
 
 
+# 쉼터에서 바라본 항구 양쪽. u는 해안도로, d는 바다 방향 거리.
+# 원경 건물(-62,46.7)의 기초를 서쪽 부두 위에 두고 가운데 수로를 비운다.
+WHARVES = [(-86,-18,6,18),(-76,-29,18,43),(-73,-53,43,54),
+           (18,105,6,20),(46,102,20,45)]
+
+
+def channel_floor(u,d,z):
+    # 10 m 표고 격자가 모서리 밖으로 비스듬히 드러나지 않게 한 칸 안에서 내린다.
+    near = (u>-91)&(u<109)&(d>8)&(d<74)
+    inset = np.zeros_like(z,bool)
+    for left,right,back,front in WHARVES:
+        inset |= (u>left+8)&(u<right-8)&(d<front-8)
+    cap = np.where(inset,LEVEL-.28,-.48)
+    return np.where(near,np.minimum(z,cap),z)
+
+
+def wharves(box):
+    # 안벽 줄눈, 만조선, 고무 방충재와 계선주. 원점은 쉼터 포장 윗면.
+    def edge(x,d,dx,dd):
+        length = abs(dx)+abs(dd)
+        tx,tz = dx/length,dd/length
+        nx,nz = -tz,tx
+        def block(t,offset,y,w,h,depth,color):
+            box(x+tx*t+nx*offset,y,d+tz*t+nz*offset,
+                w if dx else depth,h,depth if dx else w,color)
+        block(length/2,.02,-1.87,length,1.34,.12,'465154')
+        block(length/2,.08,-2.12,length,.62,.05,'2e4147')
+        block(length/2,.02,-.58,length,1.29,.10,'77746e')
+        n = int(np.ceil(length/3.6))
+        for i in range(n):
+            width = length/n
+            t = (i+.5)*width
+            block(t,.06,-.71,width-.035,1.03,.076,['94928a','868681','918e88'][i%3])
+            block(t,-.03,.008,width-.025,.24,.44,'bab5a5')
+            if i%2==0:
+                block(t,.185,-1.13,.43,1.94,.23,'28333a')
+                block(t,-.61,.23,.24,.38,.24,'473d37')
+                block(t,-.61,.41,.41,.10,.29,'343633')
+            elif i%4==1:
+                for j in range(6):
+                    block(t+(j-2.5)*.34,.209,-.018,.34,.18,.05,'d5a434' if j%2 else '33373b')
+    for a,b,c,e in WHARVES:
+        box((a+b)/2,-1.43,(c+e)/2,b-a,2.91,e-c,'8d8980')
+        # 두 부두가 이어지는 변에는 방충재를 달지 않는다.
+        left = a
+        for lo,hi,back,_ in WHARVES:
+            if back==e:
+                if lo>left:
+                    edge(left,e,lo-left,0)
+                left = hi
+        if b>left:
+            edge(left,e,b-left,0)
+        if b<0:
+            edge(b,e,0,c-e)
+        else:
+            edge(a,c,0,e-c)
+    for x,d in [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
+                (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]:
+        box(x,.11,d,2.8,.25,2.8,'b4aa94')
+        box(x,.22,d,2.46,.075,2.46,'645642')
+    # 창고 앞 짧은 차양과 선착장 대기 지붕
+    for x,d,n in [(-55,34,5),(24,14,5)]:
+        for i in range(n+1):
+            for z in [d-2,d+2]:
+                box(x+3*i,1.64,z,.14,3.26,.14,'476168')
+            box(x+3*i,3.12,d,.16,.26,5.25,'394b52')
+        box(x+1.5*n,3.37,d,3*n+1,.25,5.52,'64848a')
+        box(x+1.5*n,3.18,d+2.7,3*n+1,.22,.15,'ded6bc')
+        for i in range(n):
+            box(x+3*i+1.5,.51,d-1.6,2.58,1.,.58,'665948')
+            box(x+3*i+1.5,1.52,d-1.85,2.78,.96,.09,'b5b7ac')
+    # 부두 가장자리의 낮은 등표. 아래 받침부터 등실 위 갓까지.
+    for x,d,tint in [(-31.5,40,'c34128'),(49,42,'ebe4cb')]:
+        for y,w,h in [(.29,2.22,.55),(1.4,1.54,1.72),(3.6,1.19,2.74),(5.05,1.94,.22),
+                      (5.34,.95,.42),(6.31,1.16,.18),(6.5,.68,.23)]:
+            box(x,y,d,w,h,w,tint)
+        box(x,5.89,d,.78,.73,.78,'ffe4a6')
+        for side in [-1,1]:
+            for j in [-1,0,1]:
+                box(x+side*.9,5.51,d+.9*j,.05,.77,.05,tint)
+            box(x+side*.9,5.88,d,.054,.05,1.85,tint)
+            box(x,5.88,d+side*.9,1.8,.05,.054,tint)
+        box(x,7.04,d,.044,.94,.044,'39494a')
+
+
 def lower(kind,pos):
     if kind!='T_ground':
         return pos
@@ -67,6 +152,7 @@ def lower(kind,pos):
     out = pos.copy()
     cap = np.where(d>14,-.12,LEVEL-.24)
     out[hit,1] -= (np.maximum(0,pos[:,1]-cap)*amount)[hit]
+    out[:,1] = channel_floor(u,d,out[:,1])
     return out
 
 
@@ -135,6 +221,7 @@ def build(groups):
         for a in range(5):
             for b in range(5):
                 box(x+.056*(a-2),.017,5.76+.056*(b-2),.026,.008,.026,'e3b053')
+    wharves(box)
     solids(groups,origin,frame,parts,'Body')
 
 
