@@ -413,6 +413,7 @@ def bake(tmp):
     trails(tmp/"routes.json",heights,tmp/"trees.json",tmp/"trail.bin",read(tmp/"SM_Paths.glb"))
     hillside.verges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     quay.edges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True)
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):

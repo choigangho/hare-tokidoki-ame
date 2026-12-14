@@ -181,10 +181,25 @@ func _ready() -> void:
 				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--routes" in OS.get_cmdline_user_args():
 			route_views()
+		if "--ridge" in OS.get_cmdline_user_args():
+			views.clear()
+			var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+			for record: Dictionary in records:
+				if not record.has("walk"):
+					continue
+				var steps: Array = record.walk
+				for pair: Array in [[0,.35],[.55,.8],[.95,.65]]:
+					var shot := []
+					for fraction: float in pair:
+						var xy: Array = steps[roundi(fraction*(steps.size()-1))]
+						var flat := Vector2(xy[0],-xy[1])
+						shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
+					shot[1].y = lerpf(shot[0].y,shot[1].y,.74)-.44
+					views.append(shot)
 		if "--hill" in OS.get_cmdline_user_args():
 			views.clear()
-			for pair: Array in [[251,260],[258,263],[264,269],[268,260],[273,268],[275,271],[277,272]]:
-				var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
+			var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
+			for pair: Array in [[-27,-18],[-20,-15],[-14,-9],[-10,-18],[-5,-10],[-3,-7],[-1,-6]]:
 				var shot := []
 				for i: int in pair:
 					var flat := Vector2(way[i][0],-float(way[i][1]))
