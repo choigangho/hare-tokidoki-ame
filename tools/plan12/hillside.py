@@ -1,0 +1,172 @@
+"""체육관 아래 B2482. 경사로를 따라 두 칸의 바닥 높이가 다르다."""
+import json
+import numpy as np
+from entries import solids
+from shapely import contains_xy
+from shapely.geometry import Polygon, box
+from shapely.ops import unary_union
+
+
+def check_walls(parts):
+    # glb에 실제로 기록한 수직면의 위·아래 끝이 다음 벽과 짝이 되는지 검사한다.
+    from collections import Counter
+    total = 0
+    for name,_,p,_,_,tri in parts:
+        if not name.startswith('H_wall') and name!='B_rc':
+            continue
+        q = p[tri.reshape(-1,6)]
+        walls = q[(q[:,2,1]-q[:,0,1]>2.5)&(abs(q[:,5,1]-q[:,2,1])<.001)]
+        balance = Counter()
+        for a,b,c,_,_,d in np.rint(walls*1000).astype(int):
+            balance.update((tuple(a),tuple(c)))
+            balance.subtract((tuple(b),tuple(d)))
+        gaps = [p for p,v in balance.items() if v]
+        if gaps:
+            raise ValueError(f"{name} 외벽 연결 끊김 {len(gaps)}곳 {gaps[:2]} — 주택 원본부터 다시 생성 필요")
+        total += len(walls)
+    print('[town12] 층별 외벽 수직 이음 검사',total,'면')
+
+
+def frontage(groups,path):
+    lot = next(h for h in json.loads((path.parent/'data/pads.json').read_text())['houses'] if h['id']=='B2482')
+    look = next(h for h in json.loads((path.parent/'data/house_look.json').read_text())['houses'] if h['id']=='B2482')
+    wood = (.237,.114,.055)
+    dark = (.081,.041,.026)
+    bronze = (.105,.128,.117)
+    clay = (.418,.196,.099)
+    stone = (.304,.295,.272)
+    fabric = (.063,.129,.196)
+    up = np.array([0.,1.,0.])
+    rng = np.random.default_rng(2482)
+    upper = look['pieces'][0]['poly']
+    # 위층은 처마 아래로 물러나 있으므로 1층 대지 변과 별개의 좌표계를 쓴다.
+    outline = lot['poly']
+    edges = [(outline[4],outline[3]),(upper[3],upper[2]),(upper[1],upper[0]),(outline[5],outline[4])]
+    for side,(a,b) in enumerate(edges):
+        origin = np.array([a[0],0.,-a[1]])
+        right = np.array([b[0],0.,-b[1]])-origin
+        length = np.linalg.norm(right)
+        right /= length
+        axes = np.stack([right,up,np.cross(right,up)])
+        parts,panes = [],[]
+
+        def block(x,h,d,w,t,l,col):
+            parts.append(([x,h,d],[w,t,l],col,np.eye(3)))
+
+        def sash(x,h,d,w,t,count,seed):
+            block(x,h,d,w+.12,t+.11,.066,dark)
+            face = d+.04
+            v = np.array([[x+u*w,h+y*t,face] for u,y in [(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]])
+            panes.append(np.column_stack([v@axes+origin,np.tile(axes[2],(4,1)),
+                          [[0,0],[1,0],[1,1],[0,1]],np.tile([seed,w/6,t/4],(4,1))]))
+            for u in np.linspace(-w/2,w/2,count+1):
+                block(x+u,h,d+.073,.044,t+.072,.052,wood)
+            for y in (-t/2,t*.29,t/2):
+                block(x,h+y,d+.081,w+.055,.043,.046,wood)
+            block(x,h-t/2-.063,d+.077,w+.19,.083,.183,bronze)
+
+        if side==0:
+            for i in range(3):
+                block(.088+3.92*i,14.82,.095,.135,2.53,.14,wood)
+            for i,(x,floor) in enumerate([(2.025,14.39),(5.927,13.96)]):
+                low = floor+.38
+                block(x,14.84,.054,3.78,2.43,.058,dark)
+                for j in range(20):
+                    block(x+(j-9.5)*.185,14.78,.096,.173,2.36,.032,
+                          np.array(wood)*rng.uniform(.65,1.1))
+                sash(x-.636,(low+15.87)/2,.108,2.16,15.87-low,6,.147+i*.264)
+                # 가게 앞쪽 길 높이에 맞춘 미닫이와 짧은 남색 가림막
+                door = x+1.155
+                sash(door,(floor+15.98)/2,.109,1.14,15.98-floor,4,.927)
+                block(door,floor-.21,.131,1.23,.42,.223,stone)
+                block(door+.386,floor+.669,.229,.034,.296,.043,bronze)
+                block(door,16.025,.273,1.43,.041,.061,wood)
+                for j in range(4):
+                    dx = door+(j-1.5)*.301
+                    bottom = 15.61-i*.14+rng.uniform(-.023,.023)
+                    block(dx,(bottom+16.02)*.5,.277,.285,16.02-bottom,.023,fabric)
+                    block(dx,bottom+.044,.29,.285,.014,.006,(.626,.609,.487))
+            block(4,16.083,.209,8.09,.132,.503,bronze)
+            block(4,16.002,.433,8.11,.092,.071,dark)
+            for k in range(23):
+                block(.12+.35*k,15.949,.236,.063,.072,.401,wood)
+        elif side==3:
+            # 계단에서 마주 보이는 부엌 창과 빗물받이
+            x = length*.53
+            sash(x,15.426,.061,1.54,.58,2,.162)
+            for k in range(-6,7):
+                block(x+.114*k,15.418,.19,.019,.64,.024,bronze)
+            for h in [15.125,15.706]:
+                block(x,h,.19,1.59,.028,.036,bronze)
+            block(x,15.913,.147,1.89,.067,.412,bronze)
+            block(length/2,16.443,.073,length+.124,.139,.188,dark)
+            block(.239,15.38,.081,.078,2.07,.077,bronze)
+            for h in (14.68,15.75,16.34):
+                block(.239,h,.072,.128,.051,.137,stone)
+            for u in [.054,length-.054]:
+                block(u,15.372,.024,.106,2.114,.079,wood)
+            block(length/2,14.69,.043,length,.082,.084,wood)
+        else:
+            runs = [length*.5] if side==1 else [2.28,6.1]
+            for x in runs:
+                w = 2.34 if side==1 else 1.96
+                sash(x,17.726,.044,w,1.424,4,.46 if side==1 else rng.random())
+                block(x,18.602,.17,w+.31,.082,.419,bronze)
+                for sign in (-1,1):
+                    block(x+sign*(w/2+.065),17.421,.322,.046,.741,.048,bronze)
+                    block(x+sign*(w/2+.065),17.108,.175,.056,.057,.341,bronze)
+                for h in (17.15,17.74):
+                    block(x,h,.325,w+.186,.046,.042,bronze)
+                for u in np.linspace(-w/2,w/2,15):
+                    block(x+u,17.45,.331,.016,.587,.019,bronze)
+                if side==1:
+                    block(x,17.086,.257,w+.19,.061,.452,dark)
+                    for j in range(3):
+                        dx = x-.85+.296*j
+                        block(dx,17.219,.21,.224,.235,.224,clay)
+                        for k in range(7):
+                            block(dx+rng.uniform(-.145,.145),17.36+rng.uniform(0,.066),.21+rng.uniform(-.08,.08),
+                                  .085,rng.uniform(.11,.236),.076,(.076,.151,.052))
+            for u in (.07,length-.07):
+                block(u,17.687,.033,.11,2.7,.118,wood)
+        solids(groups,origin,axes,parts,'Timber')
+        verts = np.vstack(panes).astype('f')
+        idx = np.arange(0,len(verts),4)[:,None]+[0,1,2,0,2,3]
+        key = np.floor(origin[[0,2]]/48).astype(int)
+        groups[(*key,'Window')].append((verts,idx.ravel()))
+
+
+def verges(source,world,dest):
+    # 비탈의 실제 삼각형 안에 뿌리를 놓는다. 수직면과 계단 본체는 제외한다.
+    from gym_stairs import lower
+    from shapely.geometry import LineString
+    plants = json.loads(dest.read_text())
+    rng = np.random.default_rng(1615)
+    roads = [LineString(np.array(r['pts'])[:,:2]).buffer(r['w']/2+.12)
+             for r in world['roads'] if len(r['pts'])>1]
+    closed = unary_union(roads+[box(239.52,155.35,242.59,164.7),box(242.4,161.74,246,165.6)]+
+                         [Polygon(a['poly']).buffer(.31) for a in world['houses']])
+    p,t = next((lower(k,p),t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,_,z = q.mean(1).T
+    q = q[(x>234)&(x<246)&(z< -135)&(z> -164)]
+    a,b,c = q.transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    w = n[:,1].astype(float)
+    w[w<=np.linalg.norm(n,axis=1)*.245] = 0
+    ids = rng.choice(len(a),int(w.sum()*14),p=w/w.sum())
+    u,v = rng.random((2,len(ids),1))
+    xyz = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    keep = ~contains_xy(closed,xyz[:,0],-xyz[:,2])
+    cells = set()
+    start = len(plants)
+    for x,h,z in xyz[keep]:
+        cell = round(x*5),round(z*5)
+        if cell in cells or rng.random()>.53+.3*np.sin(1.5*z+.53*x):
+            continue
+        cells.add(cell)
+        flower = rng.random()<.069
+        size = rng.uniform(.84,1.31) if flower else rng.uniform(.46,1.07)
+        plants.append(['ajisai' if flower else 'sedge',*np.round([x,h-.054,z,size,rng.uniform(-3,3)],3)])
+    print('[town12] 체육관 옆 비탈',len(plants)-start,'포기')
+    dest.write_text(json.dumps(plants,separators=(',',':')))

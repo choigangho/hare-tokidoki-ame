@@ -2,7 +2,7 @@ class_name Districts12 extends Node3D
 ## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
 const PARTS := ["Land","Roads","Homes"]
 const RANGE := {"Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
-const TEXTURES := {"School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Ballast":"Ground037", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
+const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Ballast":"Ground037", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
 var contact_texture: Texture2D

@@ -8,12 +8,15 @@ uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
 varying vec2 ground_pos;
 varying vec2 map_uv;
 varying float upward;
+varying vec2 bank_uv;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	ground_pos = p.xz;
 	map_uv = (vec2(p.x,-p.z)-contact_map.xy)*contact_map.zw;
-	upward = smoothstep(0.3,0.85,(mat3(MODEL_MATRIX)*NORMAL).y);
+	vec3 n = mat3(MODEL_MATRIX)*NORMAL;
+	upward = smoothstep(0.3,0.85,n.y);
+	bank_uv = vec2(abs(n.x)>abs(n.z) ? p.z : p.x,p.y);
 }
 
 void fragment() {
@@ -21,6 +24,11 @@ void fragment() {
 	float occlusion = contact.r*upward;
 	vec3 base = texture(surface_tex,UV).rgb*COLOR.rgb*1.35;
 	if (soil) {
+		// 급한 비탈은 위에서 투영한 흙 무늬가 늘어지므로 옆면의 높이를 쓴다.
+		if (upward < .999) {
+			vec3 bank = texture(surface_tex,bank_uv*.67).rgb*COLOR.rgb*1.27;
+			base = mix(bank,base,upward);
+		}
 		vec3 rough = texture(surface_tex,ground_pos*0.59).rgb;
 		float noise = dot(rough,vec3(0.33));
 		float edge = smoothstep(0.34,0.96,contact.g+clamp(noise-0.23,-0.16,0.23)*1.8);

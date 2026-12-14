@@ -153,7 +153,43 @@ class Piece:
         return H
 
 
-def build(D, OUT):
+def closed_storeys(mesh, material, footprint, pieces, floor, stats, spans):
+    """처마 높이가 바뀔 때마다 위층의 윤곽을 새로 만든다. 변을 따로 반올림하지 않는다."""
+    from shapely.geometry.polygon import orient
+    from shapely import set_precision
+    levels = [(round(q.ze, 4), set_precision(q.poly, .001)) for q in pieces]
+    heights = sorted({h for h, _ in levels} | {round(floor + FLOOR, 4)})
+    lower = floor
+    shell = previous = set_precision(footprint, .001)
+    for index, top in enumerate(heights):
+        if index == 0:
+            outline = previous
+        else:
+            core = unary_union([poly for h, poly in levels if h >= top])
+            # 기존 창과 발코니를 받치는 바깥 벽은 그대로 둔다. 지붕과 벽 사이의
+            # 좁은 차이만 안으로 채우고, 대지 밖으로 돌출한 지붕 밑은 처마로 닫는다.
+            strips = [LineString([a, b]).buffer(.46, cap_style=2)
+                      for a, b, h in spans if round(h, 4) >= top]
+            outline = unary_union([core, *strips]).intersection(shell).simplify(.002)
+            for tri in tris(core.difference(shell)):
+                up_tri(mesh, "H_soffit", tri, [top]*3, down=True)
+            for tri in tris(outline.difference(core)):
+                up_tri(mesh, "H_roof_flat", tri, [top]*3)
+            # 지붕 아래의 오목한 모서리도 위·아래에서 빛이 새지 않도록 덮는다.
+            for slab, down in [(previous.difference(outline), False), (outline.difference(previous), True)]:
+                for tri in tris(slab):
+                    up_tri(mesh, "H_soffit" if down else "H_roof_flat", tri, [lower]*3, down=down)
+        for face in polys(outline):
+            shape = orient(face)
+            for ring in [shape.exterior, *shape.interiors]:
+                coords = np.asarray(ring.coords)
+                for a, b in zip(coords, coords[1:]):
+                    wall_quad(mesh, material, a, b, lower, lower, top, top)
+        stats["closed_levels"] = stats.get("closed_levels", 0) + 1
+        lower, previous = top, outline
+
+
+def build(D, OUT, *, close_storeys=False):
     LK = json.load(open(os.path.join(D, "house_look.json")))["houses"]
     from dem import Ground
     GR = Ground(os.path.join(D, "base.json"))
@@ -333,6 +369,7 @@ def build(D, OUT):
                     best = zq if best is None or zq > best else best
             return best if best is not None else zf + FLOOR
         q_ = np.asarray(g.exterior.coords); lo = float(np.min(GR.z(q_[:, 0], q_[:, 1], smooth=False))) - 0.3
+        spans = []
         ring = np.asarray(g.exterior.coords)
         if not Polygon(ring).exterior.is_ccw: ring = ring[::-1]
         for a, b in zip(ring[:-1], ring[1:]):
@@ -340,18 +377,30 @@ def build(D, OUT):
             if L < 0.02: continue
             n_ = max(1, int(math.ceil(L / 0.5))); ts = np.linspace(0, 1, n_ + 1)
             ez = [eave_at(a + (b - a) * (t0 + t1) / 2) for t0, t1 in zip(ts[:-1], ts[1:])]
+            if close_storeys and L >= 1.2:
+                # house_dress와 같은 세 지점을 모두 덮는 변에만 창이 붙는다.
+                # 짧은 모서리를 바깥까지 늘리면 벽끝이 처마를 뚫는다.
+                supported = min(eave_at(a + (b - a)*t) for t in (.2, .5, .8))
+                # 비탈 위 출입문은 변 중앙이 아닌 모서리 쪽에 있어도 문틀 뒤 벽을 남긴다.
+                door = h.get("door") or {}
+                if door.get("bridge") and LineString([a, b]).distance(Point(door["at"])) < .08:
+                    supported = max(ez)
+                spans.append((a, b, supported))
             k = 0
             while k < n_:
                 e = k
                 while e + 1 < n_ and abs(ez[e + 1] - ez[k]) < 0.01: e += 1
                 p0, p1 = a + (b - a) * ts[k], a + (b - a) * ts[e + 1]
                 # 바깥 = 오른쪽: 반시계 둘레에서 바깥은 진행 방향 오른쪽 → wall_quad 는 두 면 다 그림
-                wall_quad(M, wmat, p0, p1, zf, zf, ez[k], ez[k])
+                if not close_storeys:
+                    wall_quad(M, wmat, p0, p1, zf, zf, ez[k], ez[k])
                 wall_quad(M, "H_found", p0, p1, min(lo, z), min(lo, z), zf, zf)
                 k = e + 1
+        if close_storeys:
+            closed_storeys(M, wmat, g, PC, zf, stats, spans)
         # 조각 둘레 벽: 0.5 m 토막마다 밑 = (그 자리 덮는 다른 조각 처마 | 가까운 바깥 벽 윗단 | 1층 바닥) 중 가장 높은 것, 위 = 이 조각 처마
         ext = g.exterior
-        for P in PC:
+        for P in ([] if close_storeys else PC):
             ztop = P.ze if P.shape != "flat" else P.z_top - 0.15
             rr = np.asarray(P.poly.exterior.coords)
             if not Polygon(rr).exterior.is_ccw: rr = rr[::-1]
