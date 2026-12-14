@@ -1,0 +1,71 @@
+"""체육관에서 육교까지 내려가는 배수로와 밭 쪽 길 가장자리."""
+import numpy as np
+from shapely import Polygon, STRtree, polygons
+
+
+def asphalt(source):
+    p,n,t = next((p,n,t) for k,_,p,n,_,t in source if k=='R_asphalt')
+    tri = p[t[n[t[:,0],1]>.55]]
+    x,_,z = tri.mean(1).T
+    return tri[(x>236)&(x<256)&(z< -108)&(z> -154)].astype(float)
+
+
+def covers(source):
+    # 원래 수로의 굽이를 따르되 차도 밖으로 나간 곳만 안으로 물린다.
+    # 각 판을 아스팔트 삼각형으로 잘라 경사와 횡단 기울기가 바뀌어도 판이 뜨지 않는다.
+    line = np.array([[242.48,150.05],[242.25,149],[242.25,137.6],[241.49,133.4],
+                     [241.49,126.7],[242.18,123.25],[243.25,120.55],[249.8,113.61]])
+    axis = np.diff(line,axis=0)
+    length = np.linalg.norm(axis,axis=1)
+    station = np.r_[0,length.cumsum()]
+    normal = axis[:,::-1]*[-1,1]/length[:,None]
+    miter = (normal[1:]+normal[:-1])/(1+(normal[1:]*normal[:-1]).sum(1))[:,None]
+    side = np.vstack([normal[0],miter,normal[-1]])*.205
+    tri = asphalt(source)
+    faces = polygons(tri[:,:,[0,2]]*[1,-1])
+    tree = STRtree(faces)
+    points, uv, normals, ids = [], [], [], []
+    for i in range(len(length)):
+        a,b = line[i:i+2]
+        u,v = side[i:i+2]
+        strip = Polygon([a-u,b-v,b+v,a+u])
+        area = 0.
+        for j in tree.query(strip):
+            cut = strip.intersection(faces[j])
+            if cut.area<1e-8:
+                continue
+            area += cut.area
+            xy = np.asarray(cut.exterior.coords)[:-1]
+            if not cut.exterior.is_ccw:
+                xy = xy[::-1]
+            first = len(points)
+            p,q,r = tri[j]
+            n = np.cross(q-p,r-p)
+            n /= np.linalg.norm(n)
+            height = p[1]+.009-((xy*[1,-1]-p[::2])@n[::2])/n[1]
+            points.extend(np.column_stack([xy[:,0],height,-xy[:,1]]))
+            normals.extend([n]*len(xy))
+            lateral = (xy-a)@normal[i]
+            start = (xy-a-lateral[:,None]*u/.205)@axis[i]
+            end = (b-xy+lateral[:,None]*v/.205)@axis[i]
+            uv.extend(np.column_stack([lateral,station[i]+length[i]*start/(start+end)]))
+            ids.extend([first,k,k+1] for k in range(first+1,len(points)-1))
+        if abs(strip.area-area)>.003:
+            raise ValueError(f'배수로 {i}구간 도로 밖 면적 {strip.area-area:.3f} m²')
+    return 'Drain',[.5]*3,np.array(points,'f'),np.array(normals,'f'),np.array(uv,'f'),np.array(ids)
+
+
+def fences(source):
+    # 동쪽 끝 차도 삼각형의 단면에서 같은 거리를 물린다. 흙길로 나가는 두 갈래는 비운다.
+    q = asphalt(source)
+    for top,bottom,count in [(139.4,132.6,6),(118.05,114.4,4)]:
+        rail = []
+        for y in np.linspace(top,bottom,count+1):
+            a = q[(q[:,:,2].min(1)<-y)&(q[:,:,2].max(1)>=-y)]
+            b = np.roll(a,1,axis=1)
+            take = (a[:,:,2]<-y)&(b[:,:,2]>=-y)
+            a,b = a[take],b[take]
+            section = a+(b-a)*((-y-a[:,2])/(b-a)[:,2])[:,None]
+            x,h,_ = section[section[:,0].argmax()]
+            rail.append([x-.157,y,h])
+        yield dict(lane='gym_bank',lips=[],rails=[np.round(rail,4).tolist()])

@@ -97,6 +97,12 @@ func finish(kind: String) -> Material:
 		stone.set_shader_parameter("grain",surface_texture("Rock020"))
 		materials[kind] = stone
 		return stone
+	if kind == "Drain":
+		var drain := ShaderMaterial.new()
+		drain.shader = preload("res://Drain12.gdshader")
+		drain.set_shader_parameter("grain",surface_texture("Concrete048"))
+		materials[kind] = drain
+		return drain
 	if kind == "Stoop":
 		var step := ShaderMaterial.new()
 		step.shader = preload("res://Stoop12.gdshader")

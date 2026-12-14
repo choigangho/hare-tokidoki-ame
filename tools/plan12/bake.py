@@ -6,6 +6,7 @@ from wall_shade import bake_shade
 from blinds import hang
 from utilities import prepare
 import argparse
+import descent
 import json
 import os
 import shutil
@@ -118,6 +119,8 @@ def family(name):
         return 'Detail'
     if name in ('T_ground','R_informal'):
         return 'Soil'
+    if name == 'Drain':
+        return 'Drain'
     if name == 'Stoop':
         return 'Stoop'
     if name == 'Court':
@@ -209,6 +212,9 @@ def surfaces(path,parts=None):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
     for part in (read(path) if parts is None else parts):
+        if path.name=='SM_Buildings.glb' and part[0]=='steel_deck':
+            yield descent.covers(read(path.with_name('SM_Paths.glb')))
+            continue
         if joints and part[0] in ('W_kenchi','W_kiso','W_rc','W_ishizumi'):
             name, rgb, pos, normals, uv, tris = part
             zero = np.zeros(3,dtype='f')

@@ -32,12 +32,12 @@ func build() -> void:
 			var offset := slope*0.052-Vector3.UP*0.009
 			span(a+offset,b+offset,0.106,0.029,"nosing")
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false))
+			fence(points,record.get("entry",false),record.lane=="gym_bank")
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	finish_parts()
 
-func fence(points: Array,entry := false) -> void:
+func fence(points: Array,entry := false,bank := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -47,12 +47,15 @@ func fence(points: Array,entry := false) -> void:
 		path.append(foot)
 	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
 	var source := path.duplicate()
-	if not entry:
+	if not entry and not bank:
 		for i in range(1,path.size()-1):
 			var midpoint := (source[i-1]+source[i+1])*0.5
 			path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if bank:
+		bank_fence(path)
+		return
 	if entry:
 		for i in range(1,path.size()):
 			entry_rail(path[i-1],path[i],i==1)
@@ -72,6 +75,25 @@ func fence(points: Array,entry := false) -> void:
 			piece(foot+Vector3.UP*0.875,Vector3(0.064,0.059,0.064),"654e3e")
 			since = 0.0
 		last = foot
+
+# 체육관 아래 밭의 낮은 철제 난간. 반사판은 양 끝 기둥에서 길 쪽을 향한다.
+func bank_fence(path: PackedVector3Array) -> void:
+	var up := Vector3.UP
+	for i in range(path.size()):
+		var foot := path[i]
+		var end := i==0 or i==path.size()-1
+		if i>0:
+			var a := path[i-1]
+			span(a-up*.135,foot-up*.135,.207,.406,"938e80")
+			for h: float in [.295,.575,.855]:
+				var size_m := .057 if h>.8 else .035
+				span(a+up*h,foot+up*h,size_m,size_m,"cecbb7")
+		piece(foot+up*.475,Vector3(.082,.86,.082),"c7c5b4")
+		piece(foot+up*.091,Vector3(.143,.062,.143),"77776a")
+		piece(foot+up*.907,Vector3(.088,.028,.088),"acae9f")
+		if end:
+			piece(foot+up*.767,Vector3(.088,.081,.088),"db9a38")
+			piece(foot+up*.697,Vector3(.087,.023,.087),"635747")
 
 func blocked(at: Vector2,height: float) -> bool:
 	for k in range(limits.size()):
