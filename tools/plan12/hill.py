@@ -3,7 +3,7 @@ import json
 import descent
 import quay
 import market
-from thresholds import rails as entry_rails
+from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
 from collections import defaultdict
 import numpy as np
 from shapely import LineString, Polygon, Point, union_all, line_merge
@@ -14,18 +14,20 @@ def hill(world, read, src, routes, dest):
     q = verts[tri]
     levels = defaultdict(list)
     for f in q[np.ptp(q[:,:,1],axis=1)<.0001]:
-        if (45<f[0,1]<76 and 75<f[0,0]<130) or (4<f[0,1]<35 and 200<f[0,0]<315):
-            levels[round(float(f[0,1]),3)].append(Polygon(f[:,[0,2]]*[1,-1]))
+        levels[round(float(f[0,1]),3)].append(Polygon(f[:,[0,2]]*[1,-1]))
     data_routes = json.loads(routes.read_text())
     path = LineString(data_routes['HARBOR_VIEW'])
     result = []
     for lane in world['lanes']:
         name = lane['id']
-        if name not in ('LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
+        ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN136')
+        if not ridge and name not in ('LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
             if 'steps' not in segment:
+                continue
+            if ridge and segment['steps']<12:
                 continue
             edges = segment['edges_t']
             z0,z1 = segment['z']
@@ -81,6 +83,27 @@ def hill(world, read, src, routes, dest):
                     runs.append(run)
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
             result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs]))
+            if ridge:
+                walk = np.array([line.interpolate((a+b)/2).coords[0] for a,b in zip(edges,edges[1:])])
+                if name=='LN136':
+                    # 아래쪽 집 기초와 중간 옹벽을 비켜 디딤면의 넓은 쪽을 지난다.
+                    lateral = np.gradient(walk,axis=0)[:,::-1]*[-1,1]
+                    lateral /= np.linalg.norm(lateral,axis=1)[:,None]
+                    walk += lateral*np.interp(np.arange(len(walk)),[0,1,3,36,38,39,41],[-.32,-.2,0,0,.23,.34,0])[:,None]
+                if name=='LN119' and len(walk)==14:
+                    def at(x,y,d):
+                        return (LOW_TURN+np.array([x,y,d])@axes(LOW_AXIS))[[0,2,1]]*[1,-1,1]
+                    front = LOW_AXIS[::2]*[-1,1]
+                    finish = []
+                    for lo,hi,left,right,h in LOW_STEPS:
+                        finish.append(at((left+right)/2,h,(lo+hi)/2)[:2])
+                        lips.append([*at(left+.03,h,hi),*at(right-.03,h,hi),*front])
+                    finish.append(at(-.57,24.04,2.33)[:2])
+                    walk = np.vstack([walk[:9],finish])
+                    result[-1]['lips'] = np.round(lips[:9]+lips[-len(LOW_STEPS):],4).tolist()
+                    cap = [at(right-.08,h,hi) for lo,hi,left,right,h in LOW_STEPS]
+                    result[-1]['rails'] = [np.round(runs[0][1:9]+cap,4).tolist()]
+                result[-1]['walk'] = walk.round(4).tolist()
     # 큰 계단에서 갈라지는 27단 현관 계단. 디딤면을 만든 것과 같은 좌표를 쓴다.
     s = next(h for h in world['houses'] if h['id']=='B1966')['door']['stair']
     count = s['nst']

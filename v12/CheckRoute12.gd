@@ -67,6 +67,7 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_hill()
+		check_ridge()
 		check_upper_entries()
 		check_avenue()
 		check_studio()
@@ -80,7 +81,7 @@ func run() -> void:
 		check_shrine()
 		check_gym()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","QUAY"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","QUAY"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -447,6 +448,39 @@ func check_quay() -> void:
 				return
 	if not failed:
 		print("[town12] 해안 쉼터 둘레 왕복·벤치·화단·계류 밧줄 검사 통과")
+
+func check_ridge() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var walker := town.walker
+	var segments := 0
+	var total := 0
+	for record: Dictionary in records:
+		if not record.has("walk"):
+			continue
+		var path := PackedVector3Array()
+		for xy: Array in record.walk:
+			var flat := Vector2(xy[0],-xy[1])
+			var h := walker.height_at(flat)
+			if not is_finite(h) or walker.hill.blocked(flat,h):
+				push_error("[town12] 계단 디딤면 확인 %s %d %s"%[record.lane,path.size(),flat])
+				failed = true
+				break
+			path.append(Vector3(flat.x,h,flat.y))
+		if path.size()!=record.walk.size():
+			continue
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+		total += record.lips.size()
+		segments += 1
+	if segments!=7 or total<395:
+		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
+		failed = true
+	if not failed:
+		print("[town12] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
 
 func check_hill() -> void:
 	var hill := town.walker.hill
