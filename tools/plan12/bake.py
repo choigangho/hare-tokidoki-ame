@@ -272,7 +272,7 @@ def pack(paths, dest, extra=()):
             shrine.wings(groups,path,read(path))
             school.build(groups,read(path))
             gym_stairs.build(groups)
-            quay.build(groups)
+            quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
