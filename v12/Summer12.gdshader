@@ -24,15 +24,15 @@ float bank(vec2 p) {
 }
 void sky() {
 	float h = max(EYEDIR.y,0.);
-	float glow = max(0.,dot(EYEDIR,normalize(vec3(.19,.85,.49))));
-	vec3 air = mix(vec3(.68,.814,.88),vec3(.088,.338,.637),1.-exp(-h*3.8));
+	float glow = max(0.,dot(EYEDIR,LIGHT0_DIRECTION));
+	vec3 air = mix(vec3(.65,.795,.867),vec3(.088,.338,.637),1.-exp(-h*3.8));
 	vec2 plane = EYEDIR.xz/(h+.16);
 	float density = bank(plane*1.47+vec2(2.6,8.9));
 	float veil = bank(plane*vec2(.62,1.69)+17.);
 	float shape = density+.12*veil-.19*h;
 	float opacity = smoothstep(.48,.655,shape)*smoothstep(.002,.081,h);
-	vec3 cloud = mix(vec3(.55,.666,.754),vec3(1.,.98,.90),smoothstep(.47,.68,shape+.065*veil));
+	vec3 cloud = mix(vec3(.55,.666,.754),vec3(.95,.93,.86),smoothstep(.47,.68,shape+.065*veil));
 	air = mix(air,cloud,opacity*.89);
-	air += vec3(1.,.84,.62)*(.17*pow(glow,9.)+1.3*pow(glow,620.));
+	air += vec3(1.,.84,.62)*(.105*pow(glow,9.)+1.3*pow(glow,620.));
 	COLOR = air;
 }
