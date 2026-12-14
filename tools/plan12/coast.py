@@ -148,6 +148,8 @@ def coast(build_glb, dest):
         uv[:,:,0] = kind
         indices = (np.arange(len(lots))[:,None,None]*10+subset).reshape(-1,3)
         mesh(verts.reshape(-1,3),indices,colors.repeat(10,axis=0),uv.reshape(-1,2))
+    from skyline import rooftop_details
+    rooftop_details(mesh,eave,u,v,floors,area)
     build_glb(dest,groups)
 
 

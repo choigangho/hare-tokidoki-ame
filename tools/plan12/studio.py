@@ -1,5 +1,6 @@
 """B2373 사진관의 비스듬한 전면을 따라 간판 벽을 세우고 박공을 실제 윤곽에서 자른다."""
 import json
+from rooftops import red_tiles
 from collections import defaultdict
 import numpy as np
 from shapely import constrained_delaunay_triangles
@@ -26,24 +27,8 @@ def studio(path, parts):
             old = ((x>lo-1)&(x<hi+1)&(-y>bot-1)&(-y<top+1)&(p[:,:,1].min(1)>base-.22))
             t = t[~old]
         if name=='BG_roof_red':
-            # 여관 별채의 우진각 지붕은 외피만 있다. 실제 네 처마 끝 사이를 두께 있는 반자로 닫는다.
-            wing = next(h for h in world['houses'] if h['id']=='B2282')
-            level = wing['z']+3.6
-            corners = np.unique(v[np.isclose(v[:,1],level)],axis=0)
-            if len(corners)!=4:
-                raise ValueError('여관 별채 처마 꼭짓점 확인 필요')
-            center = corners.mean(0)
-            ring = corners[np.argsort(np.arctan2(corners[:,2]-center[2],corners[:,0]-center[0]))]
-            board = np.vstack([ring,ring-[0,.146,0]])
-            faces = [[0,2,1],[0,3,2],[4,5,6],[4,6,7]]
-            for i in range(4):
-                j = (i+1)%4
-                faces.extend([[i,j,j+4],[i,j+4,i+4]])
-            tri = board[faces]
-            normal = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
-            normal /= np.linalg.norm(normal,axis=1)[:,None]
-            points = tri.reshape(-1,3).astype('f')
-            yield 'Eaves12',[.30,.246,.214],points,normal.repeat(3,axis=0).astype('f'),points[:,::2],np.arange(len(points)).reshape(-1,3)
+            yield from red_tiles(v,t)
+            continue
         if len(t):
             yield name,rgb,v,n,uv,t
 
