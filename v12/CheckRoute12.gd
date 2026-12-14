@@ -68,6 +68,7 @@ func run() -> void:
 		check_avenue()
 		check_studio()
 		check_entries()
+		check_shop_steps(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW"]:
@@ -362,3 +363,46 @@ func check_upper_entries() -> void:
 			follow(PackedVector3Array([bottom,top]))
 	if not failed:
 		print("[town12] 위층 현관 3곳 왕복과 하부 높이 분리 통과")
+
+func check_shop_steps(records: Dictionary) -> void:
+	var walker := town.walker
+	for key: String in ["B2487.left","B2109","B2297.2","B2297.3","B1996","B2487"]:
+		if not records.has(key) or records[key].size()<2:
+			push_error("[town12] 상점 계단 자료 누락 "+key)
+			failed = true
+			continue
+		var path := PackedVector3Array()
+		for p: Array in records[key]:
+			path.append(Vector3(p[0],p[1],p[2]))
+		var start := path[0]
+		var base := walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(base):
+			push_error("[town12] 상점 계단 앞길 누락 "+key)
+			failed = true
+			continue
+		walker.reset()
+		walker.foot_y = base
+		walker.eye = Vector3(start.x,base+walker.EYE,start.z)
+		for i in range(1,path.size()):
+			follow(PackedVector3Array([path[i]]))
+			if absf(walker.foot_y-path[i].y)>.025:
+				push_error("[town12] 상점 계단 높이 불일치 %s %d단" % [key,i])
+				failed = true
+		path.reverse()
+		follow(path)
+		if absf(walker.foot_y-base)>.09:
+			push_error("[town12] 상점 앞길 복귀 확인 "+key)
+			failed = true
+		if key in ["B2487.left","B2109","B2297.2","B2297.3"]:
+			# 계단을 돌아 원래 골목을 지나갈 수 있는지도 확인한다.
+			var along := start-path[0]
+			along.y = 0
+			along = along.normalized()
+			var outward := along.cross(Vector3.UP)
+			if key not in ["B2487.left","B2109"]:
+				outward = -outward
+			var corner := start+outward*1.08
+			var past := path[0]+outward*1.08-along*1.12
+			follow(PackedVector3Array([corner,past,corner,start]))
+	if not failed:
+		print("[town12] 상점 계단 6곳과 앞 골목 4곳 왕복 통과")

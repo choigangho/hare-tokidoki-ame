@@ -1,0 +1,84 @@
+"""좁은 상점길의 벽을 따라 오르는 계단. 문에서 길 쪽으로 내려가며 단을 센다."""
+import numpy as np
+
+# 문, 앞 방향, 내려가는 쪽, 참 폭의 절반, 깊이, 참 아래 단 수, 단 높이
+SHOPS = {
+    'B2487.left': ([288.14142,17.6,-160.01717],[.9083023,0,-.41831434],1,.59,1.31,3,.154),
+    'B2109': ([327.2495,22.5,-232.4914],[.22354269,0,.9746941],1,.62,1.32,5,.185),
+    'B2297.2': ([24.89636,18.65,-62.57882],[-.9358661,0,-.35235578],-1,.68,1.01,1,.16),
+    'B2297.3': ([32.99675,23.9,-76.26141],[-.77475595,0,-.6322603],-1,.61,1.04,4,.163),
+}
+RUN = .32
+SILL = .055
+WIDE = np.array([174.79193,28.05,-199.23792])
+NORMAL = np.array([.87806463,0,.4785421])
+
+
+def surfaces(slab):
+    # 나무살 밑 지지대와 B2109 계단 안쪽 석축의 연속된 덮개.
+    yield slab(WIDE,NORMAL,-3.815,-.41,.81,1.49,-.418)
+    yield slab(WIDE,NORMAL,.55,3.55,.21,.409,-.043,.31)
+    anchor,front,*_ = SHOPS['B2109']
+    yield slab(anchor,front,1.21,2.34,-.03,.405,-.399,.84)
+    for origin,front,sign,half,depth,count,rise in SHOPS.values():
+        yield slab(origin,front,-half,half,-.04,depth,-SILL,1.82)
+        for j in range(count):
+            a = sign*(half+RUN*j-.028)
+            b = sign*(half+RUN*(j+1))
+            yield slab(origin,front,min(a,b),max(a,b),-.035,depth,-SILL-rise*(j+1),1.45)
+    yield slab([285.8064,17.6,-165.08716],[.9083062,0,-.41830605],-.6,.49,-.03,.67,-.125)
+
+
+def existing_steps(ground,read,tmp,draw):
+    # B1996의 기존 전면 계단은 건물 기초에 포함된다. 세 수평면만 보행 지도에 반영한다.
+    _,_,p,n,_,tri = next(q for q in read(tmp/'home/SM_Houses.glb') if q[0]=='H_found')
+    top = tri[(n[tri,1]>.99).all(1)]
+    points = p[top]-WIDE
+    across = points@np.cross([0,1,0],NORMAL)
+    forward = points@NORMAL
+    marks = ((abs(across.min(1)+3.83)<.02)&(abs(across.max(1)-4.93)<.02)&
+             (abs(forward.min(1)+.04)<.01)&(forward.max(1)<.88))
+    if marks.sum()!=6:
+        raise ValueError('B1996 앞 계단의 형상이 바뀌었습니다')
+    draw(ground,p,top[marks])
+
+
+def rails():
+    for key,(origin,front,sign,half,depth,count,rise) in SHOPS.items():
+        side = np.cross([0,1,0],front)
+        def pt(x,d,y):
+            a,h,b = origin+side*x+np.array(front)*d+[0,y,0]
+            return [a,-b,h]
+        end = depth-.067
+        outer = -sign*(half-.07)
+        corner = pt(outer,end,-SILL)
+        pivot = pt(sign*(half-.16),end,-SILL)
+        foot = pt(sign*(half+RUN*count-.16),end,-SILL-count*rise)
+        line = [pt(outer,.105,-SILL),corner,pivot]
+        if count>=4:
+            line.append(pt(sign*(half+RUN*2-.16),end,-SILL-2*rise))
+        line.append(foot)
+        lips = []
+        for j in range(count+1):
+            x = sign*(half+RUN*j)
+            height = -SILL-j*rise
+            inside = .44 if key=='B2109' and j>=2 else .08
+            lips.append(pt(x,inside,height)+pt(x,depth-.12,height)+[-sign*side[0],sign*side[2]])
+        yield dict(lane=key,entry=True,lips=lips,rails=[line])
+
+def routes():
+    # 첫 점은 계단 바깥의 길이다. 나머지 점은 실제 단 높이까지 검사한다.
+    result = {}
+    for key,(origin,front,sign,half,depth,count,rise) in SHOPS.items():
+        side = np.cross([0,1,0],front)
+        d = .85 if sign>0 else .54
+        def pos(x,h):
+            return (origin+side*sign*x+np.array(front)*d+[0,h,0]).tolist()
+        path = [pos(half+RUN*count+.48,0)]
+        path.extend(pos(half+RUN*(j-.5),-SILL-j*rise) for j in range(count,0,-1))
+        path.append(pos(0,-SILL))
+        result[key] = path
+    result['B1996'] = [(WIDE+NORMAL*d-[0,h,0]).tolist() for d,h in [(1.6,0),(.71,.43),(.43,.215)]]
+    result['B2487'] = [(np.array([285.8064,17.6-h,-165.08716])+np.array([.9083062,0,-.41830605])*d).tolist()
+                       for d,h in [(1.38,0),(.45,.125)]]
+    return result

@@ -96,6 +96,8 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(z,v,tri,slope=0.42)
         elif key in ('R_roji','R_asphalt','R_station_tile','R_conc_stair','R_informal','R_conc_plain'):
             draw(paths,v,tri)
+    from shop_steps import existing_steps
+    existing_steps(paths,read,tmp,draw)
     np.copyto(z,paths,where=paths>VOID)
     del paths
     # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
@@ -169,7 +171,8 @@ def routes(height,world,dest,stoops):
     links = links.astype('f')
     links.data[:] = 1.0+32/np.square(clearance[links.indices])
     distance,prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
-    result = {"stoops":stoops}
+    import shop_steps
+    result = {"stoops":stoops,"shop_steps":shop_steps.routes()}
     entries = [h for h in world['houses'] if h.get('door')]
     dist, idx = tree.query([h['door']['at'] for h in entries])
     dz = np.abs(height.ravel()[cells[idx]]/100-np.array([h["door"].get("z",h["z"]) for h in entries]))
