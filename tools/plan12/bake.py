@@ -7,6 +7,7 @@ from blinds import hang
 from utilities import prepare
 import argparse
 import descent
+import quay
 import json
 import os
 import shutil
@@ -119,6 +120,8 @@ def family(name):
         return 'Detail'
     if name in ('T_ground','R_informal'):
         return 'Soil'
+    if name == 'Paint':
+        return 'Detail'
     if name == 'Drain':
         return 'Drain'
     if name == 'Stoop':
@@ -212,6 +215,10 @@ def surfaces(path,parts=None):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
     for part in (read(path) if parts is None else parts):
+        if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
+            # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
+            yield from quay.drain(read(path.with_name('SM_Paths.glb')),json.loads(path.with_name('world_v11.json').read_text()))
+            continue
         if path.name=='SM_Buildings.glb' and part[0]=='steel_deck':
             yield descent.covers(read(path.with_name('SM_Paths.glb')))
             continue
@@ -263,6 +270,7 @@ def pack(paths, dest, extra=()):
             shrine.wings(groups,path,read(path))
             school.build(groups,read(path))
             gym_stairs.build(groups)
+            quay.build(groups)
         parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
@@ -274,7 +282,7 @@ def pack(paths, dest, extra=()):
             hang(groups,parts)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
-            pos = gym_stairs.lower(name,pos)
+            pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
@@ -402,6 +410,7 @@ def bake(tmp):
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     trails(tmp/"routes.json",heights,tmp/"trees.json",tmp/"trail.bin",read(tmp/"SM_Paths.glb"))
     hillside.verges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    quay.edges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):

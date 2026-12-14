@@ -1,5 +1,6 @@
 extends "res://Alley.gd"
 ## 역 뒤 선로 옆길에서 건널목·골목으로 갈라지는 첫 구간.
+const Quay := preload("res://Quay12.gd")
 const Districts := preload("res://Districts12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
@@ -73,6 +74,12 @@ func _ready() -> void:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
 		walker.hill.build()
+		var dock := walker.hill.get_node_or_null("Quay") as Quay
+		var ferry := village.get_node_or_null("Ferry")
+		if dock and ferry:
+			var boat_pos := dock.to_global(dock.berth)
+			var along := dock.global_basis.x
+			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
 		walker.pots.append_array(walker.hill.porch_pots)
 		school_road(world.roads)
 		var avenue := preload("res://Avenue12.gd").new()
@@ -101,6 +108,27 @@ func _ready() -> void:
 	if preview:
 		if "--bridge" in OS.get_cmdline_user_args():
 			bridge_views()
+		if "--quay" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [[268.7,52,2.55,272,36],[270,47,2.45,275,28],
+				[272,38,2.4,278,12],[274,30,2.22,280,8],[276,22,2.1,282,3],
+				[279,13,2.15,286,-8],[283,5,2.2,287,-15],[284,3,2.32,295,-31],
+				[279,13,2.15,298,22],[279,13,2.15,259,-2],[279,13,2.15,273,35],
+				[284,5,26.,278,9],[273,35,2.32,269,53],[270,47,2.45,266,65]]:
+				views.append([Vector3(aim[0],aim[2]+Walk.EYE,-aim[1]),Vector3(aim[3],2.4,-aim[4])])
+			var quay := walker.hill.get_node("Quay") as Node3D
+			for aim: Array in [[0,6,0,1.6,24],[-4,9,1,.4,19],[-8,12,3,.1,18],[.1,14.9,2,-1.,18],
+				[6.5,14.8,1,-1.,18],[16.7,14,-9,.6,12],[13,11,-4,1,10],[0,14,0,2,-20],[-10,12,-12,1,8]]:
+				views.append([quay.to_global(Vector3(aim[0],Walk.EYE,aim[1])),quay.to_global(Vector3(aim[2],aim[3],aim[4]))])
+		if "--market" in OS.get_cmdline_user_args():
+			views.clear()
+			for aim: Array in [[264.36,85.66,265,75],[265,82,265,71],[265,78,265,66],
+				[265,75,253,70],[262,74,251,70],[255,71,241,69],[250,69,262,74],
+				[258,72,266,77],[265,74,265,85],[265,74,273,74],[265,70,267,57],
+				[265,67,268,55],[266,61,270,50],[266,60,265,76],[265,68,260,76]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],h+1.13,-aim[3])])
 		if "--kiriya" in OS.get_cmdline_user_args():
 			bridge_views()
 			views = views.slice(6,12)
