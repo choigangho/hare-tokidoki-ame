@@ -21,6 +21,11 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for record: Dictionary in records:
+		if record.has("quay"):
+			var quay := preload("res://Quay12.gd").new()
+			quay.name = "Quay"
+			add_child(quay)
+			quay.build(record.quay)
 		if record.has("porch"):
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):

@@ -15,8 +15,12 @@ func run() -> void:
 		quit(1)
 		return
 	print("[town12] 화면 ",root.size, " / ",RenderingServer.get_video_adapter_name())
-	for i in [0,3,5,6,7,8,9,10,11,12]:
-		if i == 12:
+	for i in [0,3,5,6,7,8,9,10,11,12,13]:
+		if i == 13:
+			var dock := scene.walker.hill.get_node("Quay") as Node3D
+			scene.camera.position = dock.to_global(Vector3(0,scene.walker.EYE,14.65))
+			scene.camera.look_at(dock.to_global(Vector3(2.4,-.93,17.93)))
+		elif i == 12:
 			var base := scene.walker.height_at(Vector2(264.36,-85.66))
 			scene.camera.position = Vector3(264.36,base+scene.walker.EYE,-85.66)
 			scene.camera.look_at(Vector3(262.48,5.4,-81.68))

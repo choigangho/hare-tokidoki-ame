@@ -1,4 +1,5 @@
 extends SceneTree
+const Quay := preload("res://Quay12.gd")
 const Ferry := preload("res://Ferry12.gd")
 const Avenue := preload("res://Avenue12.gd")
 const Town := preload("res://Town12.gd")
@@ -70,13 +71,14 @@ func run() -> void:
 		check_avenue()
 		check_studio()
 		check_kiriya()
+		check_quay()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE","GAKKO_ENTRY","GYM"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","QUAY"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -100,6 +102,11 @@ func run() -> void:
 			if name == "GAKKO_ENTRY" and (absf(town.walker.foot_y-23.94)>.01 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(230.38,217.47))>.55):
 				push_error("[town12] 학교 현관 앞 타일에 도달하지 못함")
 				failed = true
+			if name=="QUAY":
+				var here := Vector2(town.walker.eye.x,-town.walker.eye.z)
+				if here.distance_to(Vector2(286.23,.603))>.34 or absf(town.walker.foot_y-2.32)>.012:
+					push_error("[town12] 상점길에서 바닷가 난간까지 닿지 않음")
+					failed = true
 			if name == "GYM" and (absf(town.walker.foot_y-19.01)>.01 or town.walker.eye.x<243.5):
 				push_error("[town12] 체육관 계단 위 현관에 도달하지 못함")
 				failed = true
@@ -300,7 +307,8 @@ func check_kiriya() -> void:
 				return
 	# 창고 앞에서 커피 창을 지나 모서리를 돌아 진열장 앞으로 들어간다.
 	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
-		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.58,0,-82.37)])
+		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.58,0,-82.37),
+		Vector3(265,0,-80),Vector3(265,0,-74),Vector3(264,0,-68.5),Vector3(266.375,0,-61.125)])
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(way[0].x,way[0].z))
 	walker.eye = way[0]+Vector3.UP*(walker.foot_y+walker.EYE)
@@ -309,6 +317,47 @@ func check_kiriya() -> void:
 	follow(way)
 	if not failed:
 		print("[town12] 중고 카메라 가게·커피 창·창고 접근과 모퉁이 왕복 통과")
+
+func check_quay() -> void:
+	var walker := town.walker
+	var dock := walker.hill.get_node_or_null("Quay") as Quay
+	if not dock:
+		push_error("[town12] 해안 쉼터가 없습니다")
+		failed = true
+		return
+	for pt: Vector2 in [Vector2(0,16.2),Vector2(-14.6,5.92),Vector2(12.8,5.92),Vector2(18.1,8),Vector2(-18.1,11),
+			Vector2(-10,10.8),Vector2(6.8,10.8),Vector2(-7.3,9.35),Vector2(9.55,9.35)]:
+		var p := dock.to_global(Vector3(pt.x,0,pt.y))
+		if is_finite(walker.height_at(Vector2(p.x,p.z))):
+			push_error("[town12] 안벽 또는 벤치·화단에 보행면이 남음 "+str(pt))
+			failed = true
+	var path := PackedVector3Array()
+	for pt: Vector2 in [Vector2(0,5.95),Vector2(-16.5,6.99),Vector2(-16.5,14.8),
+			Vector2(16.5,14.8),Vector2(16.5,7.2),Vector2(0,7.2),Vector2(0,14.8)]:
+		path.append(dock.to_global(Vector3(pt.x,0,pt.y)))
+	walker.reset()
+	walker.foot_y = dock.position.y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	for tick in range(90):
+		dock._process(.18)
+		for k in range(2):
+			var end: Vector3 = dock.anchors[k]
+			for j in range(4):
+				var cord: Transform3D = dock.moorings[k*4+j].transform
+				if end.distance_to(cord.origin-cord.basis.y)>.001:
+					push_error("[town12] 계류 밧줄 이음 끊김")
+					failed = true
+					return
+				end = cord.origin+cord.basis.y
+			if end.distance_to(dock.boat.transform*dock.cleats[k])>.001:
+				push_error("[town12] 계류 밧줄이 배에서 떨어짐")
+				failed = true
+				return
+	if not failed:
+		print("[town12] 해안 쉼터 둘레 왕복·벤치·화단·계류 밧줄 검사 통과")
 
 func check_hill() -> void:
 	var hill := town.walker.hill

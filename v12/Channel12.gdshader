@@ -3,6 +3,7 @@ render_mode unshaded, fog_disabled;
 uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable;
 uniform vec4 ferry;
 uniform float thrust;
+uniform vec4 berth = vec4(-5000.,-5000.,1.,0.);
 varying vec2 sea;
 void vertex() {
 	sea = (MODEL_MATRIX*vec4(VERTEX,1.0)).xz;
@@ -36,6 +37,17 @@ void fragment() {
 	tone *= mix(vec3(.60,.78,.76),vec3(.89,1.,1.),deep)*(.86+.24*breeze);
 	tone = mix(tone,vec3(.034,.11,.098),bank*(.52+.17*ripple));
 	tone += vec3(.59,.60,.55)*shine*(1.-bank*.78)*(1.0-smoothstep(390.0,840.0,d));
+	// 배와 안벽이 드리우는 그늘. 물결의 방향에 맞춰 가장자리만 흔들린다.
+	vec2 offset = sea-berth.xy;
+	if (dot(offset,offset)<676.) {
+		vec2 local = vec2(dot(offset,berth.zw),dot(offset,vec2(-berth.w,berth.z)));
+		float ripple2 = noise(local*vec2(1.8,6.4)+vec2(-.33,.64)*t)-.5;
+		float land = (1.-smoothstep(-1.95,.49,local.y+.33*ripple2))*(1.-smoothstep(17.6,19.,abs(local.x+2.4)));
+		float hull = length((local-vec2(.09,.04)+vec2(ripple*.19,ripple2*.38))/vec2(4.69,1.51));
+		tone *= 1.-.54*max(land,1.-smoothstep(.58,1.43,hull));
+		float glint = smoothstep(.26,.53,ripple2+.18*glitter);
+		tone += vec3(.39,.46,.46)*glint*(1.-smoothstep(.05,.4,abs(hull-.88)));
+	}
 	// 양방향 연락선. 항적은 출발할 때 길어지고 접안하면서 짧아진다.
 	vec2 rel = sea-ferry.xy;
 	float along = dot(rel,ferry.zw);
