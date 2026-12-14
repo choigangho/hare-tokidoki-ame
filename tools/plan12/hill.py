@@ -1,5 +1,6 @@
 """전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
 import json
+from thresholds import rails as entry_rails
 from collections import defaultdict
 import numpy as np
 from shapely import LineString, Polygon, Point, union_all
@@ -84,4 +85,5 @@ def hill(world, read, src, routes, dest):
     lips = np.column_stack([centers-half,height,centers+half,height,np.tile(up,(count,1))])
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
+    result.extend(entry_rails())
     dest.write_text(json.dumps(result,separators=(',',':')))

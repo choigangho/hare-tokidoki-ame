@@ -24,12 +24,12 @@ func build() -> void:
 			var offset := slope*0.052-Vector3.UP*0.009
 			span(a+offset,b+offset,0.106,0.029,"nosing")
 		for points: Array in record.rails:
-			fence(points)
+			fence(points,record.get("entry",false))
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	finish_parts()
 
-func fence(points: Array) -> void:
+func fence(points: Array,entry := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -44,6 +44,9 @@ func fence(points: Array) -> void:
 		path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if entry:
+		entry_rail(path[0],path[-1])
+		return
 	var since := 0.0
 	var last := path[0]
 	for i in range(path.size()):
@@ -127,3 +130,16 @@ func porch(last: Array) -> void:
 		pot.scale = Vector3.ONE*(1.02-i*.28)
 		pot.rotation.y = i*2.4
 		deck.add_child(pot)
+
+func entry_rail(a: Vector3,b: Vector3) -> void:
+	var metal := "485854"
+	for end: Vector3 in [a,b]:
+		piece(end+Vector3.UP*.425,Vector3(.045,.89,.045),metal)
+		piece(end+Vector3.UP*.024,Vector3(.094,.055,.094),"706e62")
+	span(a+Vector3.UP*.87,b+Vector3.UP*.87,.055,.047,"795743")
+	if absf(a.y-b.y)>.05:
+		span(a+Vector3.UP*.55,b+Vector3.UP*.55,.028,.028,metal)
+		return
+	span(a+Vector3.UP*.126,b+Vector3.UP*.126,.033,.033,metal)
+	for i in range(1,10):
+		piece(a.lerp(b,i*.1)+Vector3.UP*.49,Vector3(.017,.74,.017),metal)

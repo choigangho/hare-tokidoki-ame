@@ -66,6 +66,7 @@ func run() -> void:
 		check_hill()
 		check_avenue()
 		check_studio()
+		check_entries()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW"]:
 			town.walker.reset()
@@ -227,4 +228,29 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
-	print("[town12] 전망 계단 난간 ",count,"구간 중점 충돌 통과")
+	print("[town12] 전망 계단·현관 난간 ",count,"구간 중점 충돌 통과")
+
+func check_entries() -> void:
+	var walker := town.walker
+	for row: Array in [["B2280",Vector3(71.64022,36.5,-99.459755),Vector3(-.99994,0,.010869)],
+			["B2379.2",Vector3(224.18475,22.48,-156.32379),Vector3(-.939557,0,.342392)]]:
+		var door: Vector3 = row[1]
+		var out: Vector3 = row[2]
+		var start := door+out*3.15
+		var landing := door+out*.59
+		walker.reset()
+		var base := walker.height_at(Vector2(start.x,start.z))
+		if not is_finite(base):
+			push_error("[town12] 현관 앞길 누락 "+str(row[0]))
+			failed = true
+			return
+		walker.foot_y = base
+		walker.eye = start+Vector3.UP*(base+walker.EYE-start.y)
+		follow(PackedVector3Array([landing]))
+		if absf(walker.foot_y-door.y)>.035:
+			push_error("[town12] 문턱과 발 높이 차이 "+str(row[0]))
+			failed = true
+		follow(PackedVector3Array([start]))
+		if failed:
+			return
+		print("[town12] 현관 ",row[0]," 왕복 통과")
