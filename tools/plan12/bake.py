@@ -32,6 +32,8 @@ from contact import contact
 from coast import coast
 from studio import studio
 import shrine
+import school
+import gym_stairs
 from laundry import laundry
 from entries import entries, leaves, mail
 from parapets import solids
@@ -188,7 +190,7 @@ def surfaces(path,parts=None):
         yield from lining()
         yield from stair_corner()
     if path.name=="SM_Story.glb":
-        yield from studio(path, shrine.roofs(read(path)))
+        yield from studio(path, school.replace(shrine.roofs(read(path))))
         return
     joints = {}
     if path.name=='SM_Walls.glb':
@@ -252,6 +254,8 @@ def pack(paths, dest, extra=()):
         if path.name=="SM_Story.glb":
             shrine.build(groups)
             shrine.wings(groups,path,read(path))
+            school.build(groups,read(path))
+            gym_stairs.build(groups)
         parts = None
         if path.name=="SM_Houses.glb":
             canopy(groups)
@@ -260,6 +264,7 @@ def pack(paths, dest, extra=()):
             hang(groups,parts)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
+            pos = gym_stairs.lower(name,pos)
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':

@@ -102,6 +102,8 @@ def build_walk(read, tmp, plan, dest, additions):
     del paths
     # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
     import shrine
+    import school
+    import gym_stairs
     for key,_,v,_,_,tri in read(tmp/'SM_Story.glb'):
         if key == 'S_gravel':
             draw(z,v,tri)
@@ -122,7 +124,7 @@ def build_walk(read, tmp, plan, dest, additions):
     obstacles = np.zeros_like(z,dtype=bool)
     for path in [tmp/'SM_Walls.glb',tmp/'home/SM_Houses.glb',tmp/'SM_Story.glb']:
         for key,_,v,_,_,tri in read(path):
-            if not key.startswith(('W_', 'H_', 'B_','S_')):
+            if key=='B_canopy' or not key.startswith(('W_', 'H_', 'B_','S_')):
                 continue
             wall_mask(obstacles,z,v[tri])
     # 집 외벽과 옹벽은 한 칸 더 물린다. 골목 가구는 마지막 공통 여유만 적용한다.
@@ -141,6 +143,8 @@ def build_walk(read, tmp, plan, dest, additions):
             if radius<=ix<W-radius and radius<=iy<H-radius:
                 obstacles[iy-radius:iy+radius+1,ix-radius:ix+radius+1] = True
     shrine.paving(z,obstacles,X0,Y0,SCALE,world)
+    school.paving(z,obstacles,X0,Y0,SCALE)
+    gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
@@ -189,8 +193,19 @@ def routes(height,world,dest,stoops):
     sites.append(dict(id="JINJA",at=[288.84,225.66]))
     sites.append(dict(id="HALL",at=[262.32,214.96]))
     sites.append(dict(id="STORE",at=[281.24,211.65]))
+    sites.append(dict(id="GAKKO_ENTRY",at=[230.38,217.47]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
+    sites.append(dict(id="GYM",at=[244.10,163.35]))
     for place in sites:
+        route_prev = prev
+        if place['id']=='GYM':
+            # 오르막 옆 평지와 40 cm 넘는 낙차가 있다. 사방으로 걸을 수 있는 칸을 기준으로 폭을 잰다.
+            degree = np.diff(links.indptr)+np.bincount(links.indices,minlength=len(cells))
+            safe = np.zeros_like(height,bool)
+            safe.flat[cells] = degree==4
+            room = 1+ndi.distance_transform_edt(safe).ravel()[cells]
+            links.data[:] = 1.0+32/np.square(room[links.indices])
+            _,route_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
         if not candidates:
             continue
@@ -199,7 +214,7 @@ def routes(height,world,dest,stoops):
         steps = []
         while k!=origin:
             steps.append([xx[k]/SCALE+X0,yy[k]/SCALE+Y0])
-            k=prev[k]
+            k=route_prev[k]
         steps.append(world['spawn']['at'][:2])
         path = approximate_polygon(np.array(steps[::-1]),tolerance=.14)
         result[place['id']] = path.tolist()

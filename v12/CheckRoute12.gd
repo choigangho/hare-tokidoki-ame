@@ -73,8 +73,9 @@ func run() -> void:
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
+		check_gym()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","JINJA","HALL","STORE","GAKKO_ENTRY","GYM"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -95,6 +96,12 @@ func run() -> void:
 				points.append(Vector3(245,0,-118))
 				points.append(Vector3(239,0,-126.68))
 			follow(points)
+			if name == "GAKKO_ENTRY" and (absf(town.walker.foot_y-23.94)>.01 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(230.38,217.47))>.55):
+				push_error("[town12] 학교 현관 앞 타일에 도달하지 못함")
+				failed = true
+			if name == "GYM" and (absf(town.walker.foot_y-19.01)>.01 or town.walker.eye.x<243.5):
+				push_error("[town12] 체육관 계단 위 현관에 도달하지 못함")
+				failed = true
 			if name == "JINJA" and (town.walker.foot_y < 25.89 or points[-1].distance_to(Vector3(288.84,0,-225.66)) > 1.0):
 				push_error("[town12] 윗마당 돌길에 도달하지 못함")
 				failed = true
@@ -112,6 +119,29 @@ func run() -> void:
 		failed = errors
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
+
+func check_gym() -> void:
+	var walker := town.walker
+	var last := walker.height_at(Vector2(241.125,-155.375))
+	var count := 0
+	for i in range(58):
+		var y := -155.5-i*.125
+		var h := walker.height_at(Vector2(241.125,y))
+		if not is_finite(h) or h < last or h-last > .21:
+			push_error("[town12] 체육관 계단 높이 확인 필요 "+str(y))
+			failed = true
+			return
+		if h > last:
+			count += 1
+		last = h
+		for side: float in [239.875,242.25]:
+			if is_finite(walker.height_at(Vector2(side,y))):
+				push_error("[town12] 체육관 난간 아래에 보행면이 남음")
+				failed = true
+				return
+	if count != 22 or absf(last-19.01)>.01:
+		push_error("[town12] 체육관 계단 수 또는 층계참 높이 불일치")
+		failed = true
 
 func check_shrine() -> void:
 	var gate := Vector2(290.0306,-222.741)

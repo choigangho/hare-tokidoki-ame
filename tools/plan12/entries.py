@@ -193,3 +193,21 @@ def emit(groups,origin,axes,parts):
     idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
     key = np.floor(origin[[0,2]]/48).astype(int)
     groups[(*key,'Detail')].append((v.astype('f'),idx.ravel()))
+
+
+def solids(groups,origin,axes,parts,kind='Shrine'):
+    key = np.floor(origin[[0,2]]/48).astype(int)
+    # 독립 기둥과 얇은 부재 뒷면도 담아 마당에서 뒤돌아볼 때와 그림자에 쓴다.
+    centers,size,tints,turn = map(np.asarray,zip(*parts))
+    face = np.vstack([FACES,[1,0,2,3]])
+    normal = np.vstack([NORMALS,[0,0,-1]])
+    vertices = (centers[:,None]+(size[:,None]*CORNERS)@turn)@axes+origin
+    p = vertices[:,face].reshape(-1,3)
+    n = (normal@turn@axes).reshape(-1,3).repeat(4,axis=0)
+    local = (p-origin)@axes.T
+    uv = np.column_stack([local[:,0]+local[:,2],local[:,1]])
+    top = abs(n[:,1])>.9
+    uv[top] = local[top][:,[0,2]]
+    v = np.column_stack([p,n,uv,tints.repeat(24,axis=0)])
+    idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
+    groups[(*key,kind)].append((v.astype('f'),idx.ravel()))
