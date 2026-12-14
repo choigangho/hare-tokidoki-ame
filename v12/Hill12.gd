@@ -42,13 +42,15 @@ func fence(points: Array,entry := false) -> void:
 		path.append(foot)
 	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
 	var source := path.duplicate()
-	for i in range(1,path.size()-1):
-		var midpoint := (source[i-1]+source[i+1])*0.5
-		path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
+	if not entry:
+		for i in range(1,path.size()-1):
+			var midpoint := (source[i-1]+source[i+1])*0.5
+			path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
 	if entry:
-		entry_rail(path[0],path[-1])
+		for i in range(1,path.size()):
+			entry_rail(path[i-1],path[i],i==1)
 		return
 	var since := 0.0
 	var last := path[0]
@@ -134,9 +136,9 @@ func porch(last: Array) -> void:
 		pot.rotation.y = i*2.4
 		deck.add_child(pot)
 
-func entry_rail(a: Vector3,b: Vector3) -> void:
+func entry_rail(a: Vector3,b: Vector3,first: bool) -> void:
 	var metal := "485854"
-	for end: Vector3 in [a,b]:
+	for end: Vector3 in ([a,b] if first else [b]):
 		piece(end+Vector3.UP*.425,Vector3(.045,.89,.045),metal)
 		piece(end+Vector3.UP*.024,Vector3(.094,.055,.094),"706e62")
 	span(a+Vector3.UP*.87,b+Vector3.UP*.87,.055,.047,"795743")

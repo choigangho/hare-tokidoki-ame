@@ -161,6 +161,24 @@ func _ready() -> void:
 				if is_finite(best):
 					print("[town12] 현관 사진 ",views.size()," 문 ",int(item.id))
 					views.append([camera_at,door+Vector3.UP*(.26 if stepped else .64)])
+		if "--shop-steps" in OS.get_cmdline_user_args():
+			views.clear()
+			var steps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["shop_steps"]
+			for key: String in steps:
+				var route: Array = steps[key]
+				var a: Array = route[0]
+				var b: Array = route[-1]
+				var end := Vector3(b[0],b[1],b[2])
+				var along := Vector3(a[0]-b[0],0,a[2]-b[2]).normalized()
+				var side := along.cross(Vector3.UP)
+				if key in ["B2487.left","B2109"]:
+					side = -side
+				for spot: Vector2 in [Vector2(3.15,1.06),Vector2(2.72,-1.04)]:
+					var eye := end+along*spot.x+side*spot.y
+					eye.y = walker.height_at(Vector2(eye.x,eye.z))+Walk.EYE
+					if is_finite(eye.y):
+						print("[town12] 상점 시점 ",views.size()," ",key)
+						views.append([eye,end+Vector3.UP*.24])
 		if "--upper" in OS.get_cmdline_user_args():
 			views.clear()
 			for deck: Dictionary in walker.hill.decks:

@@ -182,7 +182,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
             # 가게 앞 디딤단(踏み段): 가게 바닥이 앞 길보다 높으면 문·셔터가 허공에 뜸(사용자 핀 "문 2개는 너무 높음") → 앞면 따라 콘크리트 단
             fr_ = Polygon([W.at(0.2, 0, 0)[:2], W.at(L - 0.2, 0, 0)[:2], W.at(L - 0.2, 0, 1.0)[:2], W.at(0.2, 0, 1.0)[:2]])
             zg_ = ctx.lane_z(fr_)
-            if zg_:
+            if zg_ and not (door or {}).get("separate_steps"):
                 g0 = min(zg_); dz_ = shop_floor - g0
                 if 0.1 < dz_ < 1.3:
                     n_ = max(1, int(round(dz_ / 0.19)))
