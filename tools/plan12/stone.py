@@ -80,3 +80,28 @@ def low_foundations(world):
         xy = np.asarray(points,'f')
         v = np.column_stack([xy[:,0],np.full(len(xy),3.54,'f'),-xy[:,1]])
         yield 'R_conc_plain',[.49,.47,.43],v,np.tile(np.array([0,1,0],'f'),(len(v),1)),xy*.5,np.arange(len(v)).reshape(-1,3)
+
+
+def stair_corner():
+    """B1998 남쪽 집터의 짧은 옹벽들 사이 틈을 잇고 같은 윤곽에 갓돌을 얹는다."""
+    from shapely import Polygon, constrained_delaunay_triangles
+    # 계단 옆의 얕은 모서리부터 골목 아래쪽 집터까지. 현관 앞은 비워 둔다.
+    footprint = Polygon([(208.18,246.14),(211.42,246.97),(211.48,247.105),
+                         (212.78,247.105),(212.79,247.93),(212.31,249.12),
+                         (211.65,248.88),(208.18,246.94)])
+    for shape,key,color,lo,hi in [(footprint,'W_kenchi',[.53,.5,.45],29.22,32.97),
+            (footprint.buffer(.031,join_style='mitre'),'R_conc_plain',[.63,.60,.55],32.96,33.075)]:
+        ring = shape.exterior
+        edge = list(ring.coords)[::1 if ring.is_ccw else -1]
+        faces = []
+        for (x,y),(u,v) in zip(edge,edge[1:]):
+            a,b,c,d = (x,lo,-y),(u,lo,-v),(u,hi,-v),(x,hi,-y)
+            faces.extend([[a,b,c],[a,c,d]])
+        for tri in constrained_delaunay_triangles(shape).geoms:
+            ring = tri.exterior
+            faces.append([(x,hi,-y) for x,y in list(ring.coords)[::1 if ring.is_ccw else -1][:3]])
+        q = np.array(faces,'f')
+        normal = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+        normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+        p = q.reshape(-1,3)
+        yield key,color,p,normal.repeat(3,axis=0),p[:,[0,2]]*.5,np.arange(len(p)).reshape(-1,3)

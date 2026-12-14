@@ -104,6 +104,21 @@ func _ready() -> void:
 			views.append([Vector3(109.3,62.2,-176.2),Vector3(113.67,65.4,-181.68)])
 			views.append([Vector3(110.8,64.1,-178.1),Vector3(113.67,65.7,-181.68)])
 			views.append([Vector3(105.1,64.5,-176.4),Vector3(112,64.5,-182)])
+		if "--ascent" in OS.get_cmdline_user_args() or "--trails" in OS.get_cmdline_user_args() or "--turn" in OS.get_cmdline_user_args():
+			views.clear()
+			var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
+			var stops := range(0,way.size()-3,9)
+			if "--trails" in OS.get_cmdline_user_args():
+				stops = [60,61,64,68,73,78,81,84,85,89,106,110,115,120,126,132,137,143,151]
+			if "--turn" in OS.get_cmdline_user_args():
+				stops = [149,150,151,152,153,154,155]
+			for k: int in stops:
+				var shot := []
+				for j: int in [k,k+3]:
+					var flat := Vector2(way[j][0],-float(way[j][1]))
+					shot.append(Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y))
+				shot[1].y = lerpf(shot[0].y,shot[1].y,.62)-.55
+				views.append(shot)
 		if "--viewwalk" in OS.get_cmdline_user_args():
 			views.clear()
 			var way: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/routes.json"))["HARBOR_VIEW"]
