@@ -16,6 +16,11 @@ var cleats := PackedVector3Array()
 func build(data: Dictionary) -> void:
 	position = Vector3(data.center[0],data.height,-float(data.center[1]))
 	rotation.y = data.angle
+	if data.has("stop"):
+		var stop := preload("res://Stop12.gd").new()
+		stop.name = "Stop"
+		add_child(stop)
+		stop.build(data.stop)
 	var half := float(data.half)-.106
 	var shore := float(data.end)-.115
 	var road := float(data.start)+.115
