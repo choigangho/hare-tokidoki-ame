@@ -22,6 +22,8 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for record: Dictionary in records:
+		if record.has("orchard"):
+			terraces(record.orchard)
 		for data: Dictionary in record.get("shops",[]):
 			var shop := preload("res://Market12.gd").new()
 			add_child(shop)
@@ -257,3 +259,44 @@ func build_porch(data: Dictionary,lane: String) -> void:
 	var width := .28 if lane in ["B2338","B2120","B2377"] else .39
 	piece(lamp,Vector3(width,.106,.16),"394744",frame)
 	piece(lamp+out*.081,Vector3(width-.044,.069,.018),"e8dbb8",frame)
+
+func terraces(rows: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6404
+	var rocks := preload("res://Border12.gd").new()
+	var palette := ["776c5f","81796e","968978","8b8373","70685f"]
+	for row: Dictionary in rows:
+		var edge: Array = row.edge
+		for i in range(1,edge.size()):
+			var a := Vector3(edge[i-1][0],row.z,-edge[i-1][1])
+			var b := Vector3(edge[i][0],row.z,-edge[i][1])
+			var axis := Basis.looking_at(b-a)
+			for course in range(3):
+				var top := rng.randf_range(.175,.226) if course==2 else .19
+				var center := (a+b)*.5+Vector3.UP*(.18*course-.21)
+				var size_rock := Vector3(rng.randf_range(.255,.31),top,a.distance_to(b)+.036)
+				var shade: String = palette[rng.randi_range(0,4)]
+				var col := Color(shade).darkened(.16*(2-course))
+				var corners := [Vector2(-.50,-.35),Vector2(-.34,-.5),Vector2(.38,-.5),Vector2(.5,-.36),
+					Vector2(.49,.38),Vector2(.31,.5),Vector2(-.39,.5),Vector2(-.5,.33)]
+				var rim := PackedVector3Array()
+				for corner: Vector2 in corners:
+					rim.append(axis*Vector3(corner.x*size_rock.x,0,corner.y*size_rock.z)*rng.randf_range(.96,1.05))
+				var up := Vector3.UP*top*.5
+				for j in range(8):
+					var u := rim[j]
+					var v := rim[(j+1)%8]
+					var low := center-up
+					var high := center+up-Vector3.UP*.022
+					var a1 := center+up+u*.88
+					var b1 := center+up+v*.88
+					rocks.face(low+u,low+v,high+v,col.darkened(.35),col)
+					rocks.face(low+u,high+v,high+u,col.darkened(.35),col)
+					rocks.face(high+u,high+v,b1,col,col.lightened(.04))
+					rocks.face(high+u,b1,a1,col,col.lightened(.04))
+					rocks.face(center+up,a1,b1,col.lightened(.08),col)
+					rocks.face(low,low+u,low+v,col.darkened(.5),col.darkened(.35))
+	if not rocks.vertices.is_empty():
+		var wall := MeshInstance3D.new()
+		wall.mesh = rocks.mesh_from_faces()
+		add_child(wall)
