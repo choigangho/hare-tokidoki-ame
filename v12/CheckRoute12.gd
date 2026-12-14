@@ -275,8 +275,9 @@ func check_stoops(records: Array) -> void:
 		walker.foot_y = base
 		walker.eye = Vector3(start.x,base+walker.EYE,start.z)
 		var path := PackedVector3Array([start])
+		var landing := float(item.get("landing",.61))
 		for j in range(int(item.steps)-1,-1,-1):
-			var pt := door+front*(.47 if j==0 else .76)
+			var pt := door+front*(landing-.14 if j==0 else landing-.16+j*.32)
 			path.append(pt)
 			follow(PackedVector3Array([pt]))
 			if absf(walker.foot_y-(door.y-float(item.rise)*(j+1)))>.018:

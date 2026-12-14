@@ -13,7 +13,8 @@ def hill(world, read, src, routes, dest):
     for f in q[np.ptp(q[:,:,1],axis=1)<.0001]:
         if 45<f[0,1]<76 and 75<f[0,0]<130:
             levels[round(float(f[0,1]),3)].append(Polygon(f[:,[0,2]]*[1,-1]))
-    path = LineString(json.loads(routes.read_text())['HARBOR_VIEW'])
+    data_routes = json.loads(routes.read_text())
+    path = LineString(data_routes['HARBOR_VIEW'])
     result = []
     for lane in world['lanes']:
         name = lane['id']
@@ -86,4 +87,16 @@ def hill(world, read, src, routes, dest):
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.extend(entry_rails())
+    # 상점 옆문 난간 지주는 첫 단과 마지막 단의 안쪽에 둔다.
+    for item in data_routes['stoops']:
+        if item['steps']<3:
+            continue
+        front = np.array(item['front'])
+        side = np.cross([0,1,0],front)
+        anchor = np.array(item['at'])+side*(item['half']-.075)
+        rail = []
+        for d,j in [(item['landing']-.16,1),(item['depth']-.16,item['steps'])]:
+            x,y,z = anchor+front*d
+            rail.append([x,-z,y-j*item['rise']])
+        result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
     dest.write_text(json.dumps(result,separators=(',',':')))
