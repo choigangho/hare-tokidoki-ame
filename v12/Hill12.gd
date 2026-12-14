@@ -201,8 +201,8 @@ func build_porch(data: Dictionary,lane: String) -> void:
 		pot.rotation.y = at.x
 		add_child(pot)
 		porch_pots.append(pot.position)
-	# 기존 차양이 없는 목조집 두 곳만 처마를 덧댄다.
-	if lane in ["B1976","B2351"]:
+	# 기존 차양이 없는 집에만 처마를 덧댄다.
+	if lane in ["B1976","B2351","B2243"]:
 		var tilt := frame*Basis(Vector3.RIGHT,.13)
 		var roof := at+frame*Vector3(0,2.3,.41)
 		piece(roof,Vector3(2.33,.054,.96),"506866",tilt)
