@@ -259,7 +259,10 @@ def build(D, OUT, *, close_storeys=False):
                 lf = lf.buffer(-0.05, join_style=2).buffer(0.1, join_style=2).intersection(g)
                 for q in polys(lf):
                     if q.area < 0.6: continue
-                    PC.append(Piece(q, "flat", zf + FLOOR, "H_roof_flat", (1, 0))); stats["fill"] += 1
+                    # 북쪽 비탈집의 덧칸은 위층 골목에서 바로 들어가는 현관이다.
+                    # 주동 2층과 같은 높이까지 올려 문 중간을 가르던 평지붕을 걷는다.
+                    entry = close_storeys and o["id"] == "B2122" and q.distance(Point(h["door"]["at"])) < .08
+                    PC.append(Piece(q, "flat", zf + (2 if entry else 1) * FLOOR, "H_roof_flat", (1, 0))); stats["fill"] += 1
         stats["houses"] += 1; stats["pieces"] += len(PC)
         # 지붕 면: 위 껍질
         npipe = [0]
