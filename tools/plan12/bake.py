@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import plant, banks
 from trails import trails
+import shop_steps
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -300,6 +301,7 @@ def pack(paths, dest, extra=()):
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
             pos = rail_lane.lower(name,pos)
+            pos = shop_steps.seat_b2380(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue

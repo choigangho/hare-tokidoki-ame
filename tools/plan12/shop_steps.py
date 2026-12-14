@@ -82,3 +82,25 @@ def routes():
     result['B2487'] = [(np.array([285.8064,17.6-h,-165.08716])+np.array([.9083062,0,-.41830605])*d).tolist()
                        for d,h in [(1.38,0),(.45,.125)]]
     return result
+
+
+def seat_b2380(kind, pos):
+    """공방 동쪽 긴 계단의 아랫면을 비탈에 묻고 그 안의 석축을 디딤판 아래로 내린다."""
+    if kind not in ('H_found', 'W_ishizumi', 'T_terrace', 'T_ground'):
+        return pos
+    dx, north = pos[:, 0]-166.47, -pos[:, 2]-112.93
+    length = np.hypot(9.32, 4.51)
+    along = (dx*9.32+north*4.51)/length
+    front = (dx*4.51-north*9.32)/length
+    if kind == 'H_found':
+        hit = ((along>0) & (along<10.36) & (front>-.05) & (front<1.55)
+               & (abs(pos[:, 1]-20.52)<.01))
+        height = 19.0
+    else:
+        hit = ((along>3) & (along<10.39) & (front>.48) & (front<1.56)
+               & (pos[:, 1]>20.80) & (pos[:, 1]<21.45))
+        height = 20.80
+    if hit.any():
+        pos = pos.copy()
+        pos[hit, 1] = height
+    return pos
