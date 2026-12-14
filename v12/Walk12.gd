@@ -13,6 +13,7 @@ var grid_start := Vector2.ZERO
 var grid_size := Vector2i.ZERO
 var scale_m := 8
 const Bridge := preload("res://Bridge12.gd")
+const Overlook := preload("res://Overlook12.gd")
 const Hill := preload("res://Hill12.gd")
 var hill: Hill
 var bridge: Bridge
@@ -100,6 +101,10 @@ func reset() -> void:
 	eye = spawn+Vector3.UP*EYE
 
 func height_at(flat: Vector2) -> float:
+	if hill and absf(flat.x-94.)<4. and absf(flat.y+175.)<3.:
+		var deck := Overlook.floor_at(flat)
+		if is_finite(deck):
+			return deck
 	# 직접 만든 계단은 구운 지도에 덮어쓴다. 굽이가 꺾이는 곳에서는 가장 가까운 단을 쓴다.
 	if heightmap.is_empty() or (flat.x>178.9 and flat.x<189.5 and flat.y< -70.9 and flat.y> -85.2):
 		var best := INF
@@ -167,7 +172,7 @@ func near_fence(at: Vector2) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
-	if hill and hill.blocked(at,foot_y):
+	if hill and (Overlook.blocked(at) or hill.blocked(at,foot_y)):
 		return true
 	if absf(foot_y-3.55)<1.:
 		for i in range(0,shop_edges.size(),2):
