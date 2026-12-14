@@ -4,6 +4,7 @@ import json
 import struct
 import zlib
 import quay
+import rail_lane
 
 import numpy as np
 from shapely import contains_xy, prepare
@@ -147,6 +148,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
+    rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
@@ -199,6 +201,7 @@ def routes(height,world,dest,stoops):
     sites.append(dict(id="GAKKO_ENTRY",at=[230.38,217.47]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
     sites.append(dict(id="QUAY",at=quay.TARGET))
+    sites.append(dict(id="LN094",at=[205.39,105.1]))
     sites.append(dict(id="GYM",at=[244.10,163.35]))
     safe_prev = None
     for place in sites:
