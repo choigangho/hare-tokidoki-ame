@@ -40,3 +40,9 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 --shot --harbor는 보행면 여섯 곳에서 바다 쪽을 두 방향씩 찍는다. --shot --viewwalk는 출발점에서 전망 지점으로 가는 경로를 점검한다. CheckRoute12의 --districts 검사에 HARBOR_VIEW 왕복이 포함되며 Bench12의 다섯 번째 고정 시점은 전망 지점이다.
 
 --shot --hill은 전망 계단과 난간, 현관을 13곳에서 확인한다. 0~9번은 보행면 눈높이, 10~12번은 B1966 현관과 층계참을 확인하는 고정 카메라다. 비탈의 수국과 풀은 tools/plan12/plant.py의 banks가 실제 지면 삼각형 위에 놓는다. 보행 지도는 현관의 기존 계단과 층계참까지 사용하며, 화분을 놓은 확장부는 장식이다.
+
+## 현관 감수
+
+마을 생성 시 tools/plan12/stoops.py가 건물 메시의 문 아래에서 바깥쪽으로 36·50·66·82 cm 떨어진 보행면을 문 폭 방향 세 지점에서 확인한다. 결과는 v12/baked/stoops.json에 저장한다. 문 앞 표본 없음은 이 열두 점 중 출발점에 연결된 보행면이 없다는 뜻이다. 지도상 집 수와 메시의 문 수는 다르다.
+
+`--shot --stoops`로 자동 생성된 디딤돌을 촬영하고 `--shot --entries`로 고정 시점의 현관 정면과 옆면을 확인한다. `CheckRoute12.gd -- --districts`는 각 발판 앞길에서 출발해 한 단씩 발 높이를 확인하고 같은 길로 돌아온다.
