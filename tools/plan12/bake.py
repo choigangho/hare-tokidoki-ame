@@ -452,7 +452,7 @@ def bake(tmp):
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
-    for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')

@@ -141,15 +141,19 @@ def coast(build_glb, dest):
     walls = palette[rng.integers(0,len(palette),len(lots))]
     roofs = np.array([[.32,.35,.37],[.41,.43,.44],[.36,.32,.29],[.51,.34,.27]])[rng.integers(0,4,len(lots))]
     roofs[floors>2] = [.67,.65,.60]
+    from harbor import yards, streets
+    depots = yards(mesh,origin,u,v)
+    streets(mesh,origin,u,v,floors,depots,z,x,y,dest)
+    ordinary = np.delete(np.arange(len(lots)),depots)
     # 정점마다 벽·지붕 구분과 처마에서 내려온 거리를 기록한다.
     uv = np.zeros((len(lots),10,2))
     uv[:,:,1] = eave[:,None,1]-verts[:,:,1]
     for kind,(subset,colors) in enumerate([(faces[:10],walls),(faces[10:],roofs)],1):
         uv[:,:,0] = kind
-        indices = (np.arange(len(lots))[:,None,None]*10+subset).reshape(-1,3)
+        indices = (ordinary[:,None,None]*10+subset).reshape(-1,3)
         mesh(verts.reshape(-1,3),indices,colors.repeat(10,axis=0),uv.reshape(-1,2))
     from skyline import rooftop_details
-    rooftop_details(mesh,eave,u,v,floors,area)
+    rooftop_details(mesh,eave[ordinary],u[ordinary],v[ordinary],floors[ordinary],area[ordinary])
     build_glb(dest,groups)
 
 
