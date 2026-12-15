@@ -329,7 +329,23 @@ func check_ridge_forks() -> void:
 		return
 	print("[town12] 능선 삼거리에서 동쪽 상점길과 북쪽 비탈 두 갈래·수국길 위층 현관 왕복 통과")
 
+func check_rail_wires() -> void:
+	var lines := town.get_node_or_null("RailWires") as MeshInstance3D
+	if not lines or lines.get_meta("original_spans",0)!=383:
+		push_error("[town12] 건널목 전선 토막 누락")
+		failed = true
+		return
+	var data := lines.mesh.surface_get_arrays(0)
+	var pts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+	for i in range(0,pts.size(),2):
+		if pts[i]!=pts[i+1] or uv[i].x!=-1. or uv[i+1]!=Vector2(1.,uv[i].y) or uv[i].y<.005 or uv[i].y>.029:
+			push_error("[town12] 건널목 전선 중심 또는 폭 오류 "+str(pts[i]))
+			failed = true
+			return
+
 func check_track_posts() -> void:
+	check_rail_wires()
 	var line := preload("res://SchoolLine12.gd")
 	var before := town.walker.foot_y
 	for foot: Vector3 in line.TRACK_POSTS:
@@ -345,6 +361,9 @@ func check_track_posts() -> void:
 		var mesh: ArrayMesh = node.mesh
 		for j in range(mesh.get_surface_count()):
 			var mat := mesh.surface_get_material(j)
+			if mat and mat.resource_name in ["X_wire~v","X_cable~v"]:
+				push_error("[town12] 옛 전선 중복")
+				failed = true
 			if not mat or mat.resource_name!="X_paint~v":
 				continue
 			var data := mesh.surface_get_arrays(j)

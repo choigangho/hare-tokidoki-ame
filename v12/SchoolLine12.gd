@@ -320,6 +320,7 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 	finish_parts()
 
 # 선로 옆 구형 자료의 전봇대 밑동과 기존 번호판이 향하는 방향.
+const WireSpan := preload("res://WireSpan12.gd")
 const TRACK_POSTS := [Vector3(161.2636,3.706584,-48.343306),
 	Vector3(181.05374,3.711917,-60.645735),Vector3(194.51634,4.152577,-71.63739)]
 const TRACK_FACES := [Vector3(.1607,0,-.08571),Vector3(.15442,0,-.09681),Vector3(.14835,0,-.10559)]
@@ -342,10 +343,14 @@ static func post_face(a: Vector3,b: Vector3,c: Vector3,paint: bool) -> bool:
 		return true
 	return false
 
-static func track_mesh(src: ArrayMesh) -> ArrayMesh:
+static func track_mesh(src: ArrayMesh,wires: WireSpan) -> ArrayMesh:
 	var changed := {}
 	for j in range(src.get_surface_count()):
 		var key := src.surface_get_material(j).resource_name
+		if key in ["X_wire~v","X_cable~v"]:
+			wires.collect(src.surface_get_arrays(j))
+			changed[j] = []
+			continue
 		if key not in ["X_paint~v","X_conc_pole~v"]:
 			continue
 		var data := src.surface_get_arrays(j)
@@ -365,7 +370,7 @@ static func track_mesh(src: ArrayMesh) -> ArrayMesh:
 		return src
 	var clean := ArrayMesh.new()
 	for k in range(src.get_surface_count()):
-		if changed.has(k) and changed[k][Mesh.ARRAY_INDEX].is_empty():
+		if changed.has(k) and (changed[k].is_empty() or changed[k][Mesh.ARRAY_INDEX].is_empty()):
 			continue
 		clean.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,changed[k] if changed.has(k) else src.surface_get_arrays(k))
 		clean.surface_set_material(clean.get_surface_count()-1,src.surface_get_material(k))
@@ -373,6 +378,16 @@ static func track_mesh(src: ArrayMesh) -> ArrayMesh:
 
 func build_track_posts() -> void:
 	load_type()
+	# 옛 인입선 끝과 새 점포 외벽 사이에 인입관과 고정쇠를 잇는다.
+	var tip := Vector3(156.65,12.10,-55.88)
+	var inward := Vector3(-.522,0,-.853)
+	round_part(tip+Vector3.DOWN*1.24,.032,2.72,STEEL)
+	round_part(tip+Vector3.UP*.12,.046,.05,CORD)
+	round_part(tip,.058,.058,PALE)
+	for drop: float in [.69,1.91,2.48]:
+		var joint := tip+Vector3.DOWN*drop
+		round_part(joint,.043,.046,CORD)
+		span(joint,joint+inward*.55,.038,.046,STEEL)
 	for i in range(TRACK_POSTS.size()):
 		var foot: Vector3 = TRACK_POSTS[i]
 		var face: Vector3 = TRACK_FACES[i].normalized()
