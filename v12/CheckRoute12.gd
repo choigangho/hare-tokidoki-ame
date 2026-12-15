@@ -693,6 +693,30 @@ func check_east_climb() -> void:
 
 func check_east_steps() -> void:
 	var walker := town.walker
+	var shop := preload("res://ClockShop12.gd")
+	for u: float in [1.29,1.48,1.66]:
+		var approach := PackedVector3Array([shop.location(u,2.13),shop.location(u,.55),shop.location(.55,.55)])
+		walker.reset()
+		walker.foot_y = shop.BASE.y
+		walker.eye = approach[0]+Vector3.UP*walker.EYE
+		for direction in range(2):
+			follow(approach)
+			if failed or absf(walker.foot_y-shop.BASE.y)>.015:
+				push_error("[town12] 시계점 쪽문과 계단 참 높이 또는 통로 확인")
+				failed = true
+				return
+			approach.reverse()
+	for post: Vector3 in [shop.location(.147,.53),Vector3(348.09,13.12,-180.48)]:
+		if not walker.hill.blocked(Vector2(post.x,post.z),post.y):
+			push_error("[town12] 시계점 옆 단차 난간 누락")
+			failed = true
+			return
+	for at: Vector3 in [shop.location(.55,0),shop.location(2.47,.33)]:
+		if is_finite(walker.height_at(Vector2(at.x,at.z))):
+			push_error("[town12] 시계점 안쪽 또는 화분 통과")
+			failed = true
+			return
+	print("[town12] 시계점 쪽문 세 줄 왕복과 위아래 난간 통과")
 	var line := PackedVector2Array([Vector2(341.43,-178.93),Vector2(344,-179.5),
 		Vector2(346.22,-179.8),Vector2(346.73,-178.76),Vector2(349.49,-173.47),
 		Vector2(352.25,-166.56),Vector2(352.88,-164.99)])
