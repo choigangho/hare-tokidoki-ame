@@ -58,6 +58,10 @@ func _ready() -> void:
 		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
 		if full and house.id == "B2086":
 			continue
+		if full and house.id in ["B2293","B2294","B2296"]:
+			var park_shop := preload("res://ParkShops12.gd").new()
+			add_child(park_shop)
+			park_shop.build(house,village.surface_texture("Wood098"),walker.shop_edges)
 		if full and house.id in ["B2491","B2492"]:
 			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:
