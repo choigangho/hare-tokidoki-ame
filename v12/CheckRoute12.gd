@@ -1366,8 +1366,22 @@ func check_quay() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 해안도로 서쪽 굽이부터 동쪽 교차로까지 왕복 통과")
+	var pennant := dock.boat.get_node_or_null("Pennant") as MeshInstance3D
+	if dock.fenders.size()!=4 or not pennant or not pennant.mesh:
+		push_error("[town12] 부두 배의 완충재 또는 깃발 누락")
+		failed = true
+		return
 	for tick in range(90):
 		dock._process(.18)
+		# 양 끝 반구까지 포함해 부두의 고무 받침 바깥에 남는지 확인한다.
+		for ball in dock.fenders:
+			var capsule := ball.mesh as CapsuleMesh
+			var pose := dock.boat.transform*ball.transform
+			var reach := capsule.radius+absf(pose.basis.y.z)*(.5*capsule.height-capsule.radius)
+			if not pose.is_finite() or pose.origin.z-reach<=dock.anchors[0].z+.11:
+				push_error("[town12] 배 옆 완충재가 안벽과 겹침")
+				failed = true
+				return
 		for k in range(2):
 			var end: Vector3 = dock.anchors[k]
 			for j in range(4):
@@ -1382,7 +1396,7 @@ func check_quay() -> void:
 				failed = true
 				return
 	if not failed:
-		print("[town12] 해안 쉼터 둘레 왕복·벤치·화단·계류 밧줄 검사 통과")
+		print("[town12] 해안 쉼터 둘레 왕복·벤치·화단·완충재·계류 밧줄 검사 통과")
 
 func check_ridge() -> void:
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
