@@ -119,6 +119,7 @@ func finish(kind: String) -> Material:
 		ground.set_shader_parameter("contact_map",contact_map)
 		ground.set_shader_parameter("soil",kind=="Soil")
 		if kind=="Soil":
+			ground.set_shader_parameter("bedrock",surface_texture("Rock020"))
 			ground.set_shader_parameter("station_path",PackedVector2Array(preload("res://StationGarden12.gd").TRAIL))
 		if kind=="Paving":
 			ground.set_shader_parameter("cement_tex",surface_texture("Concrete048"))
