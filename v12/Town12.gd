@@ -212,6 +212,7 @@ func _ready() -> void:
 			var rooftops := preload("res://BayRoofs12.gd").new()
 			add_child(rooftops)
 			rooftops.build()
+			village.plant_groups(walker.hill.tile_beds)
 			for root_at: Vector3 in walker.hill.bay_shrubs:
 				plant(garden_data,"shrub",root_at,.29+.106*sin(3.*root_at.z),.95)
 			for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
