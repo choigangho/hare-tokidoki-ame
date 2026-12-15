@@ -5,12 +5,13 @@ import struct
 import zlib
 import quay
 import rail_lane
+import roof_lane
 import summit
 import north_ridge
 
 import numpy as np
 from shapely import contains_xy, prepare
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
 from scipy import ndimage as ndi
 from scipy.sparse import csr_matrix
@@ -223,15 +224,22 @@ def routes(height,world,dest,stoops):
             # 서쪽 계단이 열려도 신사 위 숲길과 원래 전망 코스를 따로 유지한다.
             via = tree.query([219.25,234.5])[1]
             _,route_prev = dijkstra(links,directed=False,indices=via,return_predecessors=True)
-        if place['id'] in ('GYM','HARBOR_SHORT') and safe_prev is None:
+        if place['id'] in ('GYM','HARBOR_SHORT','NORTH_RIDGE') and safe_prev is None:
             # 오르막 옆 평지와 40 cm 넘는 낙차가 있다. 사방으로 걸을 수 있는 칸을 기준으로 폭을 잰다.
             degree = np.diff(links.indptr)+np.bincount(links.indices,minlength=len(cells))
             safe = np.zeros_like(height,bool)
             safe.flat[cells] = degree==4
+            # 차도에서 계단 옆 난간을 가로지르지 않도록 손잡이까지의 여유를 반영한다.
+            for rail in roof_lane.exit_details()['rails']:
+                area = LineString(np.asarray(rail)[:,:2]).buffer(.28)
+                x,y,r,b = area.bounds
+                ii,jj = np.mgrid[int((y-Y0)*SCALE):int((b-Y0)*SCALE)+1,
+                                 int((x-X0)*SCALE):int((r-X0)*SCALE)+1]
+                safe[ii,jj] &= ~contains_xy(area,X0+jj/SCALE,Y0+ii/SCALE)
             room = 1+ndi.distance_transform_edt(safe).ravel()[cells]
             links.data[:] = 1.0+32/np.square(room[links.indices])
             _,safe_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
-        if place['id'] in ('GYM','HARBOR_SHORT'):
+        if place['id'] in ('GYM','HARBOR_SHORT','NORTH_RIDGE'):
             route_prev = safe_prev
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
         if not candidates:

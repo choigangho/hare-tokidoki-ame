@@ -122,7 +122,10 @@ def read(path, *, street=False, scatter=False):
             if not scatter and m['name'] in ('W_ishizumi','W_kenchi','W_kiso','T_terrace','T_ground','R_roji'):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
-                pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
+                pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
+                    box,(167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
+                    (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
+                    (172.33,175.18,182.11,183.18)])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)

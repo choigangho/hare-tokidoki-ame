@@ -167,28 +167,31 @@ func check_roof_lane() -> void:
 				push_error("[town12] 지붕 골목 층계참 이음 확인 "+str(at))
 				failed = true
 				return
-	for branch: Array in [
-		[[146.64,157.53],[146.59,158.52],[145.57,160.33],[144.76,163.48],[144.65,166.46],
+	var upper: Array = [[146.64,157.53],[146.59,158.52],[145.57,160.33],[144.76,163.48],[144.65,166.46],
 		 [145.72,169.89],[146.96,172.62],[148.25,175.33],[149.85,177.85],[153.62,182.52],
-		 [154.05,183.04],[156.15,184.03],[157.7,184.71],[163.27,189.43]],
-		[[147.58,157.53],[147.83,158.45],[149.1,160.68],[151.58,163.20],[153.51,165.48],
+		 [154.05,183.04],[156.15,184.03],[157.7,184.71],[163.27,189.43]]
+	var lower: Array = [[147.58,157.53],[147.83,158.45],[149.1,160.68],[151.58,163.20],[153.51,165.48],
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
-	]:
-		var path := PackedVector3Array()
-		for xy: Array in branch:
-			path.append(Vector3(xy[0],0,-xy[1]))
-		walker.reset()
-		var start := path[0]
-		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
-		follow(path)
-		if failed:
-			return
-		path.reverse()
-		follow(path)
-		if failed:
-			return
-	print("[town12] 지붕 옆 갈림길 위·아래 골목 왕복 통과")
+	lower.reverse()
+	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.18,191.01],
+		[171.04,190.93],[171.68,185.77],[175.35,185.77],[175.43,182.65],
+		[172.35,182.66],[170.65,182.42]]
+	var loop := upper + road + lower + [upper[0]]
+	var path := PackedVector3Array()
+	for xy: Array in loop:
+		path.append(Vector3(xy[0],0,-xy[1]))
+	walker.reset()
+	var start := path[0]
+	walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+	walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
+	follow(path)
+	if failed:
+		return
+	path.reverse()
+	follow(path)
+	if failed:
+		return
+	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
 func check_gym() -> void:
 	var walker := town.walker
