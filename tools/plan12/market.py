@@ -77,6 +77,33 @@ def link_front(kind,p,t):
     return t
 
 
+def coffee_front(kind,p,t):
+    # B2254. 기존 외벽은 충돌·그림자 계산까지 유지하고 렌더링 때만 아래층을 걷는다.
+    if kind not in ('H_wall_mortar_a','H_frame','H_glass','H_door','H_trim','H_sf_mortar',
+                    'H_sf_copper','H_sf_shutter','H_sf_awning','H_sf_wood','H_sf_sign',
+                    'H_sf_noren','H_roof_kawara_a'):
+        return p,t
+    axis = np.array([6.08,0.,-8.53])
+    axis /= np.linalg.norm(axis)
+    up = np.array([0.,1.,0.])
+    x,h,d = ((p-[15.09,20.1,-83.66])@np.array([axis,up,np.cross(axis,up)]).T).T
+    near = (x>-.04)&(x<10.55)&(h>-.06)&(h<9.46)&(d>-.005)&(d<.40)
+    faces = near[t].all(1)
+    if not faces.any():
+        return p,t
+    low = h<4.74
+    keep = ~(faces & low[t].all(1))
+    # 윗층으로 이어지는 구리판과 회벽은 상인방까지 줄인다. 옆벽의 공유 정점은 그대로 둔다.
+    across = faces & keep & low[t].any(1)
+    if across.any():
+        cut = np.intersect1d(t[across],np.flatnonzero(low))
+        if np.intersect1d(t[~faces],cut).size:
+            raise ValueError('B2254 모서리 정점 공유 확인')
+        p = p.copy()
+        p[cut,1] = 24.84
+    return p,t[keep]
+
+
 def replace(parts):
     shops = fronts(parts)
     # 가게가 있는 두 골목을 먼저 추린 뒤 각 셔터의 로컬 좌표로 판정한다.
@@ -85,6 +112,7 @@ def replace(parts):
         t = port_front(kind,p,t)
         t = downhill_wall(kind,p,t)
         t = link_front(kind,p,t)
+        p,t = coffee_front(kind,p,t)
         if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
             mid = p[t].mean(1)
             x,h,z = mid.T
