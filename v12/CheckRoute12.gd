@@ -877,6 +877,31 @@ func check_avenue() -> void:
 	if not failed:
 		print("[town12] 육교 옆 횡단보도 세 줄 왕복 통과")
 
+	var post := street.stop_sign.position
+	var axis := Avenue.BRANCH.normalized()
+	var offset := post-street.line[54]
+	if not walker.lamp_posts.has(post) or offset.dot(axis)<8.15 or offset.dot(axis.cross(Vector3.UP))<3.53:
+		push_error("[town12] 삼거리 정지 표지 위치 또는 충돌 누락")
+		failed = true
+		return
+	var alley := PackedVector3Array()
+	for point: Vector2 in [Vector2(7,4.95),Vector2(10,4.73),Vector2(13,4.55),Vector2(15,4.8),
+			Vector2(16.75,6.18),Vector2(17.7,6.65),Vector2(19,7.05)]:
+		var foot := street.branch_point(walker,point.x,point.y)
+		if not foot.is_finite():
+			push_error("[town12] 빵집 옆 보행면 누락")
+			failed = true
+			return
+		alley.append(foot)
+	walker.reset()
+	walker.foot_y = alley[0].y
+	walker.eye = alley[0]+Vector3.UP*walker.EYE
+	follow(alley)
+	alley.reverse()
+	follow(alley)
+	if not failed:
+		print("[town12] 정지 표지 옆에서 빵집 골목 왕복 통과")
+
 func check_studio() -> void:
 	var walker := town.walker
 	var front := walker.studio_front
