@@ -233,7 +233,7 @@ def hill(world, read, src, routes, dest):
     result.append(west_lane.details())
     result.append(port_steps.details())
     result.extend(port_road.details(world,read(src)))
-    result.append(port_fork.guard(world))
+    result.append(dict(port_fork.guard(world),port_crest=port_fork.crest(read(src.parent/"SM_Terrain.glb"))))
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
