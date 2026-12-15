@@ -128,6 +128,18 @@ def read(path, *, street=False, scatter=False):
                     lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
                     segment = next(l['segs'][0] for l in lanes if l['id']=='LN058')
                     pos,normals,uv,triangles = north_ridge.rebuild_steps(pos,normals,uv,triangles,segment)
+                    # 정상 위 기존 일곱 단만 교체한다. 바로 아래 LN058의 마지막 단은 유지한다.
+                    q = pos[triangles]
+                    triangles = triangles[~(north_ridge.upper_flight(q)&(q[:,:,1].max(1)>100.44))]
+            if not scatter and m['name'] in ('R_roji','R_asphalt','T_ground','W_ishizumi'):
+                box = (73.75,78.27,north_ridge.SOUTH+.005,north_ridge.NORTH-.005)
+                pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
+            if m['name']=='R_roji':
+                # LN003의 옛 계단과 닿던 삼각형을 새 층계참 아래로 내린다.
+                x,h,z = pos.T
+                hit = (x>75.25)&(x<78.6)&(z<-253.15)&(z>-254.12)&(h>100.59)
+                pos = pos.copy()
+                pos[hit,1] = 100.58
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
