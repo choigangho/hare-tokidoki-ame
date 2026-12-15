@@ -201,6 +201,16 @@ void fragment() {
 			float band = smoothstep(-.12,.38,along)*(1.-smoothstep(9.15,9.91,along));
 			worn = max(worn,band*.82*(1.-smoothstep(.06,.56,margin)));
 		}
+		// 교실 앞 수돗가로 모이는 길은 녹나무 서쪽에서 갈라진다.
+		vec2 sink = ground_pos-vec2(202.0695,-199.8472);
+		if (dot(sink,sink)<181.) {
+			vec2 p = vec2(dot(sink,vec2(.921308,-.388833)),dot(sink,vec2(.388833,.921308)));
+			float pad_dist = length(vec2(max(0.,abs(p.x)-1.96),p.y-2.15));
+			float flow = min(path_distance(p,vec2(-1.51,2.23),vec2(-7.7,7.35)),
+				path_distance(p,vec2(.66,2.32),vec2(4.73,11.28)));
+			float fade = 1.-smoothstep(6.,12.7,length(p));
+			worn = max(worn,fade*(1.-smoothstep(.09,1.22,min(pad_dist-.27,flow)+.56*(noise-.26))));
+		}
 		float grain = dot(grit,vec3(.333));
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
