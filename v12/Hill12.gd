@@ -57,6 +57,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	curbs.set_smooth_group(-1)
 	school_door_rail()
+	harbor_yard()
 	add_child(bath_fence)
 	bath_fence.trellis()
 	rails.append(PackedVector3Array(bath_fence.FORK))
@@ -627,6 +628,46 @@ func forest_gate() -> void:
 	gate.finish_parts()
 
 # 학교 서쪽 B1995 현관 계단. 아홉 번째 단부터 벽이 시작되고 마지막 단은 문 앞에 닿는다.
+# B2272의 아래층 바깥마당. 바다 쪽 석축 앞면과 윗돌, 난간은 양 끝점을 공유한다.
+func harbor_yard() -> void:
+	var a := Vector3(66.12,41.30,-114.29)
+	var b := Vector3(71.38,41.30,-110.72)
+	var axis := a.direction_to(b)
+	var outward := axis.cross(Vector3.UP)
+	var frame := Basis(axis,Vector3.UP,outward)
+	var width := a.distance_to(b)
+	piece((a+b)*.5-outward*.487-Vector3.UP*2.18,Vector3(width,4.32,1.28),"ridge_stone",frame)
+	var edge := []
+	for i in range(5):
+		var foot := a.lerp(b,i/4.)
+		edge.append([foot.x,-foot.z,foot.y])
+	for i in range(10):
+		var p := a.lerp(b,(i+.5)/10.)
+		piece(p-outward*.51-Vector3.UP*.044,Vector3(width*.1-.005,.124,1.368),"938e80",frame)
+	edge.append([71.875,111.47,41.30])
+	edge.append([72.37,112.22,41.30])
+	fence(edge,false,false,false,false,true)
+	# 좁은 화단은 난간 바깥에 걸고 계단에서 꺾어 들어오는 자리를 비운다.
+	var herb := preload("res://Border12.gd").new().build(false,false)
+	var flower := preload("res://Border12.gd").new().build(true,false)
+	for x: float in [2.97,4.06,5.48]:
+		var center := a+axis*x+outward*.215+Vector3.UP*.365
+		piece(center,Vector3(.924,.208,.266),"99674d",frame)
+		piece(center+Vector3.UP*.105,Vector3(.974,.043,.301),"c5916e",frame)
+		piece(center+Vector3.UP*.129,Vector3(.907,.012,.244),"503b2c",frame)
+		for dx: float in [-.31,.31]:
+			var mount := center+axis*dx
+			piece(mount-Vector3.UP*.119,Vector3(.03,.032,.337),"537374",frame)
+			piece(mount-outward*.178+Vector3.UP*.074,Vector3(.035,.418,.039),"537374",frame)
+		for j in range(5):
+			var plant := MeshInstance3D.new()
+			plant.mesh = flower if j==1 or (j==3 and x>4.) else herb
+			plant.position = center+Vector3.UP*.132+axis*(j-2)*.176
+			plant.rotation.y = x+2.4*j
+			plant.scale = Vector3.ONE*(.59+.16*sin(x*2.8+j))
+			plant.visibility_range_end = 43.
+			add_child(plant)
+
 func school_door_rail() -> void:
 	var run := Vector3(-.19333,0,-.18845)
 	var side := run.normalized().cross(Vector3.UP)

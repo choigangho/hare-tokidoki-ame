@@ -174,6 +174,11 @@ def trim(source,kind,pos,normals,tri):
         q = pos[tri]
         old |= ((q>[237.27,38.43,-281.2]) & (q<[238.48,38.67,-279.84])).all((1,2))
         return tri[~old]
+    if source=='SM_Walls.glb' and kind in ('W_kenchi','W_kiso'):
+        # 옛 덮개와 양 끝의 날개만 골라 걷어낸다. 아래층 다리 받침은 별도 메시다.
+        q = pos[tri]
+        old = ((q>[74.23,40.94,-122.11]) & (q<[76.74,44.61,-119.38])).all((1,2))
+        return tri[~old]
     if source=='SM_Walls.glb' and kind=='W_ishizumi':
         # 이 집 뒤편은 이미 흙으로 채워져 있다. 비탈 위로 튀어나온 1 m 덮개만 걷어낸다.
         origin,n = ENTRIES['B2280']
@@ -299,3 +304,47 @@ def canopy(groups):
         panel([.77,2.314,-.925],[3.62,.134,1.698],'676a60'),
         panel([-.003,2.13,.021],[.308,.088,.124],'414b4b'),
         panel([-.003,2.115,.087],[.258,.043,.015],'e7d6ad')])
+
+
+# B2272 현관 다리에서 LN011로 내려가는 쪽. 윗길의 포장 가장자리와 난간을 같이 쓴다.
+HARBOR_RIM = [[74.37,122.30,44.01],[75.03,121.86,44.18],[75.42,121.46,44.33],
+              [75.84,121.08,44.49],[76.06,120.71,44.30],[76.61,120.30,44.28]]
+
+
+def harbor_wall():
+    # 포장 밑으로 물린 윗면과 아랫마당에 박히는 앞면. 양 끝도 옆벽 속으로 접는다.
+    edge = np.array(HARBOR_RIM,dtype='f')
+    edge = edge[:,[0,2,1]]*[1,1,-1]
+    along = np.gradient(edge,axis=0)
+    inward = np.cross(UP,along)
+    inward /= np.linalg.norm(inward,axis=1,keepdims=True)
+    front = edge-inward*.125-UP*.037
+    back = edge+inward*.36-UP*.13
+    foot = front.copy()
+    foot[:,1] = 40.86
+    # 계단 옆면과 현관 받침 속까지 감싼다.
+    end = np.array([[74.19,43.78,-121.59],[76.98,44.21,-120.12]])
+    base = end.copy()
+    base[:,1] = 40.86
+    quads = []
+    for i in range(len(edge)-1):
+        quads.append([front[i],foot[i],foot[i+1],front[i+1]])
+        quads.append([front[i],front[i+1],back[i+1],back[i]])
+    quads.extend([[end[0],base[0],foot[0],front[0]],[front[-1],foot[-1],base[1],end[1]]])
+    tris = np.array(quads,dtype='f')[:,[0,1,2,0,2,3]].reshape(-1,3,3)
+    n = np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0])
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    v = tris.reshape(-1,3)
+    yield 'W_ishizumi',[.54,.51,.48],v,n.repeat(3,axis=0),v[:,[0,1]],np.arange(len(v)).reshape(-1,3)
+
+
+def harbor_rail(lips):
+    # 아랫마당으로 건너갈 수 있는 높이에서 끝낸다.
+    edge = []
+    for lip in lips:
+        a,b = np.array(lip[:2]),np.array(lip[3:5])
+        p = a+(b-a)*(.098/np.linalg.norm(b-a))
+        edge.append([*p,lip[2]])
+    # 16~19번째 코 사이는 옆마당으로 들어가는 길이다.
+    for path in [HARBOR_RIM+edge[:15],edge[19:]]:
+        yield np.round(path,4).tolist()
