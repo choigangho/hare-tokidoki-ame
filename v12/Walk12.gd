@@ -142,6 +142,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if east_avenue and flat.x>=348.:
+		ground = preload("res://Citrus12.gd").floor_at(flat,ground)
 	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:
 		ground = preload("res://Barber12.gd").floor_at(flat,ground)
 	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
@@ -205,7 +207,7 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
-	if east_avenue and east_avenue.blocked(at):
+	if east_avenue and (east_avenue.blocked(at) or preload("res://Citrus12.gd").blocked(at)):
 		return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true

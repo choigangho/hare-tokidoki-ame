@@ -85,6 +85,7 @@ func run() -> void:
 		check_upper_entries()
 		check_avenue()
 		check_east_avenue()
+		check_citrus_loop()
 		check_cycle_yard()
 		check_studio()
 		check_kiriya()
@@ -1192,6 +1193,60 @@ func check_cycle_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 공동주택 화단 둘레와 자전거 보관소 빈 칸 왕복 통과")
+
+func check_citrus_loop() -> void:
+	var walker := town.walker
+	var shop := Town.Citrus
+	var road := walker.east_avenue as EastAvenue
+	var path := PackedVector3Array([Vector3(310.77,0,-121.76),Vector3(361.83,0,-145.48),
+		Vector3(374.1,0,-115.65),Vector3(332.33,0,-99.76),Vector3(322.63,0,-95.73),Vector3(310.77,0,-121.76)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	for direction in range(2):
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+	for i in range(66,69):
+		var start := road.point_at(i,5.78)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		var door := shop.ORIGIN+shop.SIDE*(shop.DOOR+.18*(i-67))
+		var stop := road.point_at(i,-5.58)
+		var approach := door+shop.FACE*2.09
+		follow(PackedVector3Array([stop,approach,door+shop.FACE*.51]))
+		if failed or absf(walker.foot_y-4.985)>.02:
+			push_error("[town12] 감귤 가게 문턱 확인 %s"%walker.foot_y)
+			failed = true
+			return
+		follow(PackedVector3Array([approach,stop,start]))
+		if failed:
+			return
+	for side: float in [-1.,1.]:
+		var seat := shop.TREE+shop.SIDE*shop.BENCH*side
+		var start := seat+shop.FACE*4.45
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(PackedVector3Array([seat+shop.FACE*1.42]))
+		if failed:
+			return
+		town.toggle_seat()
+		for i in range(60):
+			town._physics_process(1./60.)
+		if not town.sitting or town.camera.position.distance_to(shop.rest(shop.BENCH*side))>.01:
+			push_error("[town12] 감귤 가게 맞은편 벤치 확인")
+			failed = true
+			return
+		town.toggle_seat()
+		for i in range(60):
+			town._physics_process(1./60.)
+		follow(PackedVector3Array([start]))
+		if failed:
+			return
+	print("[town12] 감귤 가게 앞 횡단보도·문턱·녹나무 벤치 두 곳과 항구 윗길 순환 통과")
 
 func check_east_avenue() -> void:
 	var walker := town.walker
