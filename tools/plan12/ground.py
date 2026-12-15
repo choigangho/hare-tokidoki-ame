@@ -4,6 +4,7 @@ import json
 import port_steps
 import port_road
 import piano_lane
+import port_link
 import upper_bend
 import shop_walk
 import struct
@@ -137,6 +138,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,shop_walk.rows())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_steps.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_road.courses())
+    east_climb.pave_rows(paths,X0,Y0,SCALE,port_link.courses(tmp/"world_v11.json"))
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths

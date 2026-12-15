@@ -246,6 +246,10 @@ func _ready() -> void:
 		var lower_house := preload("res://PortHouse12.gd").new()
 		add_child(lower_house)
 		lower_house.downhill(village.finish("Masonry"))
+		for upper: bool in [false,true]:
+			var link_home := preload("res://PortHouse12.gd").new()
+			add_child(link_home)
+			link_home.link_house(upper)
 		var ridge_windows := preload("res://RidgeWindows12.gd").new()
 		add_child(ridge_windows)
 		ridge_windows.build()

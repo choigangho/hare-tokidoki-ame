@@ -16,6 +16,7 @@ import port_steps
 import port_road
 import port_fork
 import piano_lane
+import port_link
 import upper_bend
 import shop_walk
 import os
@@ -140,6 +141,7 @@ def read(path, *, street=False, scatter=False):
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
+                pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
                 triangles = port_road.trim(m['name'],pos,triangles)
                 pos,normals,uv,triangles = port_steps.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
@@ -238,6 +240,7 @@ def read(path, *, street=False, scatter=False):
         yield from east_doors.pads()
         yield from hillside_pads()
         yield from east_steps.pads()
+        yield from port_link.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
@@ -707,7 +710,7 @@ def bake(tmp):
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
-    trees.write_text(json.dumps(json.loads(trees.read_text())+bank,separators=(",",":")))
+    trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
