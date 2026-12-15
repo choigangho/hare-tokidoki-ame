@@ -1,6 +1,7 @@
 """보행면 생성. 길과 야외 지면의 윗면을 12.5 cm 간격으로 찍고, 출발점에서 닿는 범위를 검사한다."""
 from pathlib import Path
 import json
+import piano_lane
 import struct
 import zlib
 import quay
@@ -127,6 +128,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,east_spur.approach(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,east_spur.courses(tmp/"world_v11.json"))
     east_climb.paving(paths,X0,Y0,SCALE,tmp/"world_v11.json")
+    east_climb.pave_rows(paths,X0,Y0,SCALE,piano_lane.courses(tmp/"world_v11.json"))
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths

@@ -73,6 +73,8 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_east_branch("piano_lane","피아노 교실 옆 77단","walk",79,77,
+			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),2)
 		check_grove()
 		check_bridge_yard()
 		check_grove_steps()
@@ -2444,7 +2446,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town12] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=10 or total<470:
+	if segments!=11 or total<547:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
