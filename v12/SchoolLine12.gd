@@ -8,6 +8,13 @@ const HOMES := [
 	Vector3(175.01,30.15,-158.31),Vector3(173.85,31.31,-171.84),
 	Vector3(173.81,30.39,-191.2),Vector3(178.31,33.78,-204.70),
 	Vector3(192.82,32.52,-219.61)]
+# 목욕탕에서 아랫마을로 내려가는 도로 남쪽. 삼거리 진입부는 비운다.
+const LOWER_POSTS := [
+	Vector3(203.51,17.8,-120.67),Vector3(215.79,14.87,-128.27),
+	Vector3(225.30,12.68,-128.58),Vector3(233.64,11.36,-125.90)]
+const LOWER_HOMES := [
+	Vector3(204.33,20.15,-119.36),Vector3(213.2,20.15,-124.94),
+	Vector3(225.65,17.80,-125.81),Vector3(231.21,17.80,-123.81)]
 const STEEL := "586165"
 const CORD := "333539"
 const PALE := "c7c5b4"
@@ -48,11 +55,11 @@ func cable(a: Vector3,b: Vector3,slack: float,width: float) -> void:
 		span(last,next,width,width,CORD)
 		last = next
 
-func build() -> void:
+func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 	var previous := PackedVector3Array()
-	for i in range(POSTS.size()):
-		var foot: Vector3 = POSTS[i]
-		var ahead: Vector3 = POSTS[mini(i+1,POSTS.size()-1)]-POSTS[maxi(0,i-1)]
+	for i in range(posts.size()):
+		var foot: Vector3 = posts[i]
+		var ahead: Vector3 = posts[mini(i+1,posts.size()-1)]-posts[maxi(0,i-1)]
 		ahead.y = 0
 		var frame := Basis.looking_at(ahead)
 		var across := frame.x
@@ -99,7 +106,7 @@ func build() -> void:
 			span(lamp,lamp+across*.81+Vector3.UP*.21,.054,.054,STEEL)
 			piece(lamp+across*.87+Vector3.UP*.205,Vector3(.52,.097,.185),STEEL,frame)
 			piece(lamp+across*.87+Vector3.UP*.143,Vector3(.44,.053,.147),PALE,frame)
-		var hook: Vector3 = HOMES[i]
+		var hook: Vector3 = homes[i]
 		piece(hook,Vector3(.14,.22,.15),STEEL)
 		cable(foot+Vector3.UP*5.49-across*.11,hook,.19,.022)
 	finish_rounds()

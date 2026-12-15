@@ -104,6 +104,15 @@ def plant(source,world,folder,scatter):
                     (219,159),(213,160),(207,158)]).difference(area)
     bank = q[contains_xy(bend,centers[:,0],-centers[:,2])]
     scatter(bank,clear,np.random.default_rng(15355),plants,'과자점 아래 굽이',.064)
+    junction = Polygon([(209,126),(217,126),(222,127),(231,125),(237,129),
+                        (237,133),(226,137),(222,142),(215,140)]).difference(bend.union(area))
+    local = t[(x>206)&(x<240)&(z<-123)&(z>-145)]
+    center = p[local].mean(1)
+    verge = local[contains_xy(junction,center[:,0],-center[:,2])]
+    paths = union_all([LineString(np.asarray(a['pts'])[:,:2]).buffer(a['w_med']*.5+.26)
+                       for a in world['lanes'] if len(a['pts'])>1])
+    paths = paths.union(LineString(EDGE[:,:2]).buffer(.52))
+    scatter(p[verge],clear.union(paths),np.random.default_rng(13411),plants,'목욕탕 아래 삼거리',.084)
     draw(ground,p,tri,4.0)
     for kind,a,b,size,yaw in [('kusu',215,159,.78,.46),('kaki',218,153,.79,1.7),
                               ('kusu',220,147,.7,2.5),('kaki',222,141,.67,-1.3)]:
@@ -112,3 +121,82 @@ def plant(source,world,folder,scatter):
             plants.append([kind,a,round(float(h)-.21,3),-b,size,yaw])
     (folder/'trees.json').write_text(json.dumps(plants,separators=(',',':')))
     (folder/'hill.json').write_text(json.dumps(records,separators=(',',':')))
+
+
+def junction_bank(p,n,t):
+    """삼거리 양쪽의 온전한 1m 흙 격자만 완화한다. 잘린 도로·옹벽 경계는 고정한다."""
+    x,h,z = p.T
+    near = (x>208)&(x<239)&(z<-124)&(z>-144)
+    faces = t[near[t].all(1)]
+    faces = faces[(n[faces,1]>0).all(1)]
+    # 같은 자리에 갈라져 기록된 정점을 모으고, 네 방향 이웃이 전부 있는 내부만 찾는다.
+    groups = {}
+    for i in np.unique(faces):
+        a,b = round(x[i]),round(z[i])
+        if abs(a-x[i])+abs(b-z[i])<.0001:
+            groups.setdefault((a,b),[]).append(i)
+    grid = {k:v for k,v in groups.items() if np.ptp(h[v])<.001}
+    result,normal = p.copy(),n.copy()
+    for (a,b),ids in grid.items():
+        adj = [grid.get((a+u,b+v)) for u,v in [(1,0),(-1,0),(0,1),(0,-1)]]
+        if not all(adj) or not 211<=a<=235 or not -141<=b<=-127:
+            continue
+        left,right,north,south = [h[g[0]] for g in adj]
+        target = (left+right+north+south)*.25
+        change = np.clip((target-h[ids[0]])*.61,-.29,.18)
+        result[ids,1] += change
+        slope = np.array([right-left,2,south-north])
+        normal[ids] = slope/np.linalg.norm(slope)
+    return result,normal
+
+
+# 반사경 쪽 마지막 연석에서 기존 석축까지. 포장 바깥 변 x,y,노면 높이,돌담 높이.
+EDGE = np.array([(220.44,140.19,15.24,.24),(220.86,139.28,14.86,.62),
+                 (221.28,138.37,14.50,.91),(221.70,137.46,14.18,1.08),
+                 (222.12,136.55,13.90,1.16),(222.54,135.64,13.68,1.18),
+                 (222.94,135.08,13.51,1.19),(223.66,134.47,13.40,1.21),
+                 (224.32,133.67,13.27,1.22),(224.98,132.88,13.12,1.25),
+                 (225.43,132.30,12.98,1.29),(226.015,131.83,12.83,1.26),
+                 (226.80,131.32,12.68,1.23),(227.42,130.98,12.52,1.14),
+                 (227.94,130.88,12.45,1.14),(228.30,130.788,12.382,1.23),
+                 (229.15,130.515,12.239,1.30),(230.,130.242,12.085,1.40),
+                 (230.90,129.96,11.919,1.62),(231.40,129.83,11.83,1.65),
+                 (231.87,129.70,11.75,1.59),(232.855,129.485,11.56,1.30),
+                 (233.69,129.365,11.44,.99),(234.615,129.235,11.26,.78),
+                 (235.14,129.17,11.19,.68)])
+
+
+def junction_wall():
+    from thresholds import slab
+    base = EDGE[:,[0,2,1]]*[1,1,-1]
+    step = np.diff(base,axis=0)
+    length = np.linalg.norm(step[:,::2],axis=1)
+    distance = np.r_[0,np.cumsum(length)]
+    side = np.cross([0,1,0],step)/length[:,None]
+    # 돌·갓·배수판의 가로 단면을 공유한다. 각도에 따라 바깥 모서리만 벌린다.
+    join = (side[:-1]+side[1:])/(1+(side[:-1]*side[1:]).sum(1)[:,None])
+    axis = np.vstack([side[0],join,side[-1]])
+    for i,d in enumerate(length):
+        for kind,left,right,top,depth in [
+                ('W_ishizumi',-.033,.47,-.055,1.94),
+                ('W_kiso',-.06,.49,.022,.093),
+                ('Drain',-.438,-.052,.036,.23)]:
+            # 아래쪽 기존 돌담은 그대로 두고 갓과 배수판만 연결한다.
+            if kind=='W_ishizumi' and EDGE[i,0]>=227.94:
+                continue
+            _,rgb,v,_,uv,t = slab([0,0,0],[0,0,1],left,right,0,d,top,depth)
+            x,y,z = v.T
+            f = z[:,None]/d
+            vertices = base[i]+step[i]*f + x[:,None]*((1-f)*axis[i]+f*axis[i+1])
+            vertices[:,1] += y
+            if kind=='Drain':
+                # 교차로 부채꼴 포장은 바깥쪽 선형 보간보다 6 cm 높다.
+                vertices[:,1] += np.interp(vertices[:,0],[222.3,222.94,223.66],[0,.049,0])
+            if kind=='Drain':
+                uv = np.column_stack([x+.245,z+distance[i]])
+            else:
+                vertices[:,1] += (1-f[:,0])*EDGE[i,3]+f[:,0]*EDGE[i+1,3]
+            a,b,c = vertices[t].transpose(1,0,2)
+            normals = np.cross(b-a,c-a)
+            normals /= np.linalg.norm(normals,axis=1,keepdims=True)
+            yield kind,rgb,vertices.astype('f'),normals.repeat(3,axis=0).astype('f'),uv,t
