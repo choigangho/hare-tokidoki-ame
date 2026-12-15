@@ -101,6 +101,16 @@ void fragment() {
 		float gray = dot(tint,vec3(.32,.57,.11));
 		tint = mix(tint,vec3(gray)*vec3(1.2,1.21,1.24),exposed*(.25+streak));
 	}
+	// 볕에 바랜 회벽과 창턱 아래의 흙빛 빗자국. 벽별 음영에 맞추고 고운 결은 가까이서만 보인다.
+	if (style==0. || style==1. || style==4. || style==5.) {
+		float patch = texture(plaster,wall*vec2(.23,.13)+wash.r*.041).g;
+		float bleach = smoothstep(.623,.703,patch)*exposed;
+		float runoff = smoothstep(.09,.48,1.-ao-streak*.83+.65*(.65-patch));
+		float grit = clamp((coat.g-.653)*1.55,-.18,.14);
+		tint *= 1.+grit*light;
+		tint *= mix(vec3(1.),vec3(1.12,1.078,1.026),bleach);
+		tint *= mix(vec3(1.),vec3(.904,.812,.713),runoff*light*.68);
+	}
 	float weight = 1.0-0.7*smoothstep(28.0,78.0,length(VERTEX));
 	ALBEDO = tint*mix(vec3(1.0),vec3(ao,ao*0.97+0.03,ao*0.88+0.12),weight);
 }

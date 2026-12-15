@@ -7,7 +7,20 @@ var corner_edges := PackedVector3Array()
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
 
-func build(roads: Array, walker: Walk) -> void:
+var grain: Texture2D
+
+func part_material(tint: String) -> Material:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e"]:
+		return super.part_material(tint)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://Avenue12.gdshader")
+	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("paint",Color(tint))
+	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e"])
+	return mat
+
+func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
+	grain = asphalt
 	var west := PackedVector3Array()
 	var east := PackedVector3Array()
 	for road: Dictionary in roads:
