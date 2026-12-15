@@ -38,7 +38,19 @@ func block(p: Vector3, extent: Vector3, tint: String, tex: String = "") -> MeshI
 func _ready() -> void:
 	build_alley(false)
 
-func add_contact_shade() -> void:
+# 구름은 한 번만 생성한다. 카메라가 움직여도 마을의 같은 지점에 그늘이 남는다.
+func cloud_field() -> Texture2D:
+	var field := FastNoiseLite.new()
+	field.seed = 1208
+	field.frequency = .0034
+	field.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	field.fractal_octaves = 7
+	field.fractal_gain = .54
+	var image := field.get_seamless_image(1024,1024,false,false,.18)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+func add_contact_shade(clouds: Texture2D) -> void:
 	var screen := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2,2)
@@ -47,6 +59,8 @@ func add_contact_shade() -> void:
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://Contact12.gdshader")
+	shade.set_shader_parameter("summer_clouds",clouds)
+	shade.set_shader_parameter("sun_ray",sunlight.global_basis.z)
 	shade.render_priority = -120
 	screen.material_override = shade
 	camera.add_child(screen)
@@ -69,6 +83,8 @@ func build_alley(in_town: bool) -> void:
 	var summer := ShaderMaterial.new()
 	summer.shader = preload("res://Summer12.gdshader")
 	env.sky.sky_material = summer
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.fog_sky_affect = 0.05
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("b7cfea")
@@ -81,11 +97,14 @@ func build_alley(in_town: bool) -> void:
 	env.adjustment_saturation = 1.10
 	camera.environment = env
 	add_child(camera)
-	if in_town and DisplayServer.get_name() != "headless":
-		add_contact_shade()
 	var sun := sunlight
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-49,28,0)
+	if DisplayServer.get_name()!="headless":
+		var clouds := cloud_field()
+		summer.set_shader_parameter("summer_clouds",clouds)
+		if in_town:
+			add_contact_shade(clouds)
 	sun.light_color = Color("ffeacb")
 	sun.light_energy = 2.02
 	sun.shadow_enabled = true
