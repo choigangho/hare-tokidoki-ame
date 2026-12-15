@@ -161,6 +161,10 @@ func _ready() -> void:
 		walker.press.build(world.roads)
 		plant(ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
 		school_road(world.roads)
+		if DisplayServer.get_name() != "headless":
+			var mirror := preload("res://BendMirror12.gd").new()
+			add_child(mirror)
+			mirror.build(camera)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)
@@ -756,7 +760,9 @@ func school_road(roads: Array) -> void:
 		if pts.is_empty():
 			continue
 		var first := walker.point(pts[0])
-		if first.distance_to(Vector3(188.36,3.96,-69.94))<.1:
+		if first.distance_to(Vector3(221.62,13.51,-134.11))<.1:
+			bend_drain(pts,road.w*.5)
+		elif first.distance_to(Vector3(188.36,3.96,-69.94))<.1:
 			lower_half = float(road.w)*.5
 			for pt: Array in pts:
 				lower.append(walker.point(pt))
@@ -791,6 +797,26 @@ func school_road(roads: Array) -> void:
 	for i in range(30):
 		ditch.append(upper[i]+side*(half-.21))
 	school_drain(ditch)
+
+func bend_drain(pts: Array,half: float) -> void:
+	var edge := PackedVector3Array()
+	var curb := preload("res://Structure12.gd").new()
+	add_child(curb)
+	var last := Vector3.ZERO
+	# 과자점 쪽으로 올라가며 굽이 바깥쪽의 두 변을 이어 붙인다.
+	for i in range(6,32):
+		var p := walker.point(pts[i])
+		var before := (p-walker.point(pts[i-1])).cross(Vector3.DOWN).normalized()
+		var after := (walker.point(pts[i+1])-p).cross(Vector3.DOWN).normalized()
+		var side := (before+after)/(1.+before.dot(after))
+		edge.append(p-side*(half-.23))
+		var at := p-side*(half+.032)
+		if i>6:
+			curb.span(last-Vector3.UP*.83,at-Vector3.UP*.83,.16,1.7,"716f65")
+			curb.span(last+Vector3.UP*.055,at+Vector3.UP*.055,.164,.104,"b5b0a2")
+		last = at
+	school_drain(edge)
+	curb.finish_parts()
 
 func school_drain(points: PackedVector3Array) -> void:
 	var ditch := preload("res://Structure12.gd").new()
