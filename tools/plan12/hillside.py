@@ -225,6 +225,13 @@ def verges(source,world,dest):
                     (3.8,139),(1.5,134),(4.2,130)])
     verge = q[contains_xy(edge,x,-z)]
     scatter(verge,closed.union(axis.buffer(1.19)),np.random.default_rng(9712),plants,'서쪽 긴 계단')
+    # 가게 앞 돌담 윗면과 능선길 안쪽. 계단 참과 집 앞문은 비운다.
+    ridge = next(r for r in world['lanes'] if r['id']=='LN146')
+    ridge_axis = LineString(np.array(ridge['pts'])[:,:2])
+    bank = Polygon([(2.5,161),(9,159.9),(9.4,161.9),(6,164),(2.5,162)])
+    bend = Polygon([(15.7,158.4),(26,149.4),(29,150),(24,156),(17,159.8)])
+    strip = q[contains_xy(bank,x,-z)|contains_xy(bend,x,-z)]
+    scatter(strip,closed.union(ridge_axis.buffer(1.28)),np.random.default_rng(146),plants,'서쪽 가게 돌담길')
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 
