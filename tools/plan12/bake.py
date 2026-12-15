@@ -20,6 +20,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import bath_path
+import grove
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / 'tools/plan11'
@@ -126,6 +127,7 @@ def read(path, *, street=False, scatter=False):
                 pos = west_lane.shop_corner(m['name'],pos)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
                 if m['name']=='T_ground':
+                    pos = grove.entry(pos)
                     pos,normals = bath_path.junction_bank(pos,normals,triangles)
                 pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
                 if not scatter:
@@ -552,6 +554,7 @@ def bake(tmp):
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
+    grove.clear(tmp/'trees.json')
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
