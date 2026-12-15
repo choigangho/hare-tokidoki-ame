@@ -1142,6 +1142,31 @@ func check_port_windows() -> void:
 		push_error("[town12] 금붕어 가게·감귤 가게·범포 공방 진열창 누락")
 		failed = true
 		return
+	var tea := walker.tea
+	if not tea:
+		push_error("[town12] 단팥집 입구 누락")
+		failed = true
+		return
+	for x: float in [8.23,8.62,9.01]:
+		var approach := PackedVector3Array()
+		for z: float in [1.52,1.30,1.115,.885,.655,.405]:
+			var p := tea.to_global(Vector3(x,0,z))
+			p.y = walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(p.y) or (not approach.is_empty() and absf(p.y-approach[-1].y)>.19):
+				push_error("[town12] 단팥집 문 앞 단차 오류 "+str(p))
+				failed = true
+				return
+			approach.append(p)
+		walker.reset()
+		walker.foot_y = approach[0].y
+		walker.eye = approach[0]+Vector3.UP*walker.EYE
+		follow(approach)
+		if absf(walker.foot_y-tea.position.y-.45)>.005:
+			push_error("[town12] 단팥집 윗참 진입 실패")
+			failed = true
+			return
+		approach.reverse()
+		follow(approach)
 	# 골목이 굽기 전까지 양쪽 진열창 가까이와 가운데에서 모두 걸어본다.
 	var axis := Vector2(.27077,.96264).normalized()
 	var across := Vector2(axis.y,-axis.x)
@@ -1163,7 +1188,7 @@ func check_port_windows() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town12] 금붕어 가게·귤 가게·범포 공방 진열창 12지점과 세 줄 왕복 통과")
+		print("[town12] 금붕어 가게·귤 가게·범포 공방 진열창 12지점과 단팥집 네 단·골목 세 줄 왕복 통과")
 
 func check_book_steps() -> void:
 	var walker := town.walker

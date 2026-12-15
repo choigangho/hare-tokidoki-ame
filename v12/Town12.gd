@@ -75,6 +75,11 @@ func _ready() -> void:
 			add_child(fish_shop)
 			fish_shop.build(house)
 			walker.port_windows.append(fish_shop)
+			var tea := preload("res://TeaDoor12.gd").new()
+			add_child(tea)
+			tea.concrete = village.surfaces.get("Concrete034")
+			tea.build(house)
+			walker.tea = tea
 		if full and house.id=="B2557":
 			var lane := preload("res://BakeryLane12.gd").new()
 			lane.name = "BakeryLane"

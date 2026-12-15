@@ -24,6 +24,7 @@ var hill: Hill
 var railway: Railway
 var bridge: Bridge
 var water_gate: Node3D
+var tea: Node3D
 var cycle_yard: Node3D
 var gallery: Node3D
 var foot_y := 0.0
@@ -144,6 +145,8 @@ func height_at(flat: Vector2) -> float:
 		ground = gallery.gallery_floor(flat,ground)
 	if hill and hill.book_steps:
 		ground = hill.book_steps.floor_at(flat,ground)
+	if tea:
+		ground = tea.floor_at(flat,ground)
 	if cycle_yard:
 		ground = cycle_yard.floor_at(flat,ground)
 	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
