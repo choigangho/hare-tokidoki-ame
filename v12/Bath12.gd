@@ -59,6 +59,8 @@ func floor_at(at: Vector2,ground: float) -> float:
 	if at.x<193. or at.x>200. or at.y< -120. or at.y> -117.:
 		return ground
 	var p := porch.to_local(Vector3(at.x,0,at.y))
+	if p.x< -2.86 and p.x> -3.54 and p.z<1.24:
+		return -INF
 	if p.z<1.43 and p.x< -1.62 and p.x> -2.86:
 		return -INF
 	if p.z<.84 and absf(p.x)<1.96:
@@ -135,6 +137,13 @@ func entrance() -> void:
 	piece(Vector3(-.416,-.151,1.389),Vector3(2.49,.05,.379),"bab39f")
 	piece(Vector3(-2.236,-1.605,.62),Vector3(.986,2.572,1.28),"716f65")
 	piece(Vector3(-2.236,-.313,.62),Vector3(1.035,.062,1.305),"b7b09a")
+	# 내리막과 화분대 사이의 삼각형 틈은 모서리를 물린 두 단의 콘크리트 기초로 받친다.
+	for i in 2:
+		var x := -2.901-i*.34
+		var h := -.734-i*.238
+		var depth := 1.151-i*.327
+		piece(Vector3(x,h-1.,depth*.5-.035),Vector3(.351,2.,depth),"817c70")
+		piece(Vector3(x,h,depth*.5-.035),Vector3(.375,.069,depth+.038),"a6a294")
 	var flowers := preload("res://Border12.gd").new().build(true)
 	for i in range(2):
 		var pot := MeshInstance3D.new()

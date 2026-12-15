@@ -12,7 +12,7 @@ var road := PackedVector3Array()
 var box_at := Vector3.ZERO
 var frontage := Transform3D.IDENTITY
 
-func build(roads: Array) -> void:
+func build(roads: Array,ground_height: Callable) -> void:
 	for item: Dictionary in roads:
 		var pts: Array = item.pts
 		if pts.size()<2 or pts[0][0]!=145.09 or pts[0][1]!=104.61:
@@ -22,11 +22,23 @@ func build(roads: Array) -> void:
 	if road.size()<8:
 		push_error("[town12] 목욕탕 서쪽 도로 누락")
 		return
+	# 안쪽 굽이는 도로 중심선의 각진 모서리 대신 석축 윗선을 따라 돈다.
+	for at: Vector2 in [Vector2(141.53,-102.85),Vector2(142.75,-103.01),Vector2(143.67,-103.14),
+			Vector2(144.25,-102.94),Vector2(144.57,-102.65)]:
+		edge.append(Vector3(at.x,0,at.y))
 	for i in range(2,7):
 		var before := (road[i]-road[i-1]).cross(Vector3.UP).normalized()
 		var after := (road[i+1]-road[i]).cross(Vector3.UP).normalized()
 		var offset := (before+after)/(1.+before.dot(after))
-		edge.append(road[i]+offset*1.235)
+		# 굽이 끝 기둥은 두 직선의 교차점이 포장 밖으로 나가므로 안으로 물린다.
+		edge.append(road[i]+offset*(1.16 if i==3 else 1.235))
+	for i in edge.size():
+		var at := edge[i]
+		var h: float = ground_height.call(Vector2(at.x,at.z))
+		if not is_finite(h):
+			push_error("[town12] 판화 공방 난간 아래 보행면 누락 "+str(at))
+			return
+		edge[i].y = h
 	rail()
 	box_at = Vector3(148.556,23.134,-100.764)
 	postbox()
@@ -40,7 +52,7 @@ func build(roads: Array) -> void:
 	shop.studio()
 
 func blocked(pos: Vector2) -> bool:
-	if pos.x<144. or pos.x>158. or pos.y< -105. or pos.y> -99.:
+	if pos.x<141. or pos.x>158. or pos.y< -105. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
 	var p := frontage*at
@@ -56,7 +68,48 @@ func blocked(pos: Vector2) -> bool:
 			return true
 	return false
 
+# 경사에 맞춰 상자를 돌리면 두꺼운 아래쪽 벽이 기둥 너머까지 튀어나온다.
+# 축대와 갓돌의 단면을 수직으로 세우고 굽이마다 하나의 단면을 공유한다.
+func curb() -> void:
+	var strip := SurfaceTool.new()
+	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prev := PackedVector3Array()
+	var profile := [Vector2(-.113,-1.19),Vector2(.113,-1.19),Vector2(.113,.039),
+		Vector2(.13,.039),Vector2(.13,.093),Vector2(.115,.108),Vector2(-.115,.108),
+		Vector2(-.13,.093),Vector2(-.13,.039),Vector2(-.113,.039)]
+	for i in edge.size():
+		var a := (edge[maxi(i,1)]-edge[maxi(i,1)-1]).cross(Vector3.UP).normalized()
+		var b := (edge[mini(i+1,edge.size()-1)]-edge[mini(i,edge.size()-2)]).cross(Vector3.UP).normalized()
+		var miter := (a+b)/(1.+a.dot(b))
+		var section := PackedVector3Array()
+		for p: Vector2 in profile:
+			section.append(edge[i]+miter*p.x+Vector3.UP*p.y)
+		if i>0:
+			for j in section.size():
+				var k := (j+1)%section.size()
+				strip.set_color(Color("b3a896" if j>=2 and j<=8 else "837d70"))
+				for pt: Vector3 in [prev[j],section[k],section[j],prev[j],prev[k],section[k]]:
+					strip.add_vertex(pt)
+		if i==0 or i==edge.size()-1:
+			for ids: Array in [[0,1,2,9],[8,3,4,7],[7,4,5,6]]:
+				strip.set_color(Color("837d70" if ids[0]==0 else "b3a896"))
+				if i==0:
+					ids.reverse()
+				for j: int in [0,1,2,0,2,3]:
+					strip.add_vertex(section[ids[j]])
+		prev = section
+	strip.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .89
+	strip.set_material(mat)
+	var node := MeshInstance3D.new()
+	node.mesh = strip.commit()
+	add_child(node)
+
 func rail() -> void:
+	curb()
 	for i in range(edge.size()):
 		var at := edge[i]
 		piece(at+Vector3.UP*.55,Vector3(.064,1.01,.064),TEAL)
@@ -64,8 +117,6 @@ func rail() -> void:
 		piece(at+Vector3.UP*1.058,Vector3(.086,.065,.086),RIM)
 		if i==0: continue
 		var a := edge[i-1]
-		span(a-Vector3.UP*.553,at-Vector3.UP*.553,.227,1.27,"837d70")
-		span(a+Vector3.UP*.072,at+Vector3.UP*.072,.258,.071,"b3a896")
 		for h: float in [.298,.925,1.04]:
 			var off := Vector3.UP*h
 			span(a+off,at+off,.045,.039,TEAL if h<1. else RIM)

@@ -233,31 +233,5 @@ def coffee_turn(v,n,t,wall=False):
                          [-3,1.4,28.39],[-2.3,1.75,28.29],[2.3,1.75,28.62],[3,1.4,28.92],
                          [-1.4,3.2,27.58],[1.4,3.2,27.58],[0,3.2,27.58],[0,1.65,28.12]])
     grade = RBFInterpolator(controls[:,:2],controls[:,2],smoothing=.24)(np.column_stack([s,d]))
-    key,index = np.unique(v[ids,::2],axis=0,return_inverse=True)
-    top = np.full(len(key),-np.inf)
-    np.maximum.at(top,index.ravel(),h[ids])
-    rim = top[index.ravel()]
-    delta = weight*(grade-rim)
-    if wall:
-        delta[h[ids]<rim-.001] = 0
-    v = v.copy()
-    v[ids,1] += delta
-    if wall:
-        return v,n
-    # 1 m 격자의 대각선이 빛에 드러나지 않도록 윗면의 법선만 면적으로 가중 평균한다.
-    active = np.zeros(len(v),bool)
-    active[ids] = True
-    tris = t[active[t].any(1)]
-    tris = tris[(n[tris,1]>.001).all(1)]
-    a,b,c = v[tris].transpose(1,0,2)
-    normals = np.cross(b-a,c-a)
-    if not len(tris):
-        return v,n
-    _,index = np.unique(v[tris].reshape(-1,3),axis=0,return_inverse=True)
-    blended = np.zeros((index.max()+1,3))
-    np.add.at(blended,index.ravel(),normals.repeat(3,axis=0))
-    blended /= np.maximum(1.e-9,np.linalg.norm(blended,axis=1,keepdims=True))
-    n = n.copy()
-    use = active[tris.ravel()]
-    n[tris.ravel()[use]] = blended[index.ravel()[use]]
-    return v,n
+    from road_grade import fit
+    return fit(v,n,t,ids,weight,grade,wall)
