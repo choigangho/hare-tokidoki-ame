@@ -1,7 +1,7 @@
 """체육관 아래 B2482. 경사로를 따라 두 칸의 바닥 높이가 다르다."""
 import json
 import numpy as np
-from entries import solids
+from entries import solids, sprout
 from shapely import contains_xy
 from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
@@ -53,7 +53,8 @@ def check_glazing(parts):
 
 
 def frontage(groups,path):
-    lot = next(h for h in json.loads((path.parent/'data/pads.json').read_text())['houses'] if h['id']=='B2482')
+    lots = {h['id']:h for h in json.loads((path.parent/'data/pads.json').read_text())['houses']}
+    lot = lots['B2482']
     look = next(h for h in json.loads((path.parent/'data/house_look.json').read_text())['houses'] if h['id']=='B2482')
     wood = (.237,.114,.055)
     dark = (.081,.041,.026)
@@ -67,6 +68,8 @@ def frontage(groups,path):
     # 위층은 처마 아래로 물러나 있으므로 1층 대지 변과 별개의 좌표계를 쓴다.
     outline = lot['poly']
     edges = [(outline[4],outline[3]),(upper[3],upper[2]),(upper[1],upper[0]),(outline[5],outline[4])]
+    shop = lots['B2242']['poly']
+    edges.append((shop[2],shop[1]))
     for side,(a,b) in enumerate(edges):
         origin = np.array([a[0],0.,-a[1]])
         right = np.array([b[0],0.,-b[1]])-origin
@@ -115,6 +118,35 @@ def frontage(groups,path):
             block(4,16.002,.433,8.11,.092,.071,dark)
             for k in range(23):
                 block(.12+.35*k,15.949,.236,.063,.072,.401,wood)
+        elif side==4:
+            # 서쪽 끝 가게. 기존 차양 아래의 목재 덧벽보다 앞에 유리와 창살을 낸다.
+            for x in (.14,3.36,3.66,5.31,length-.13):
+                block(x,47.08,.104,.118,2.27,.135,wood)
+            block(length/2,48.06,.108,length,.137,.147,dark)
+            for j in range(16):
+                block(.22+j*.372,48.23,.207,.06,.077,.41,wood)
+            for x in (.997,2.504):
+                sash(x,47.12,.11,1.407,1.34,3,.46)
+                for i in range(9):
+                    block(x+.152*(i-4),47.09,.214,.023,1.29,.039,wood)
+            block(1.75,46.36,.192,3.21,.101,.31,wood)
+            sash(4.485,46.942,.109,1.446,1.912,4,.927)
+            block(4.485,45.941,.173,1.56,.105,.34,stone)
+            block(5.02,46.823,.232,.033,.293,.043,bronze)
+            block(4.48,47.965,.312,1.82,.044,.048,wood)
+            for i in range(5):
+                x = 3.848+i*.317
+                bottom = 47.394+.027*np.cos(i*2.)
+                block(x,(47.97+bottom)/2,.307,.304,47.97-bottom,.024,fabric)
+                for offset in (.051,.08):
+                    block(x,bottom+offset,.321,.304,.011,.005,(.71,.66,.49))
+            # 화분은 층계참 쪽으로 돌출되지 않도록 창턱 안에 고정한다.
+            for x in (.55,1.02,2.69):
+                block(x,46.526,.23,.315,.219,.185,clay)
+                block(x,46.629,.23,.352,.045,.212,clay)
+                block(x,46.655,.23,.311,.012,.175,(.06,.034,.018))
+                for dx in (-.078,.078):
+                    sprout(groups,*(origin+[x+dx,46.659,.23]@axes),.109)
         elif side==3:
             # 계단에서 마주 보이는 부엌 창과 빗물받이
             x = length*.53

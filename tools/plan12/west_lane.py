@@ -33,3 +33,17 @@ def details():
     lips += [[3.13,y+.01,h,5.13,y+.01,h,0,1] for y,h in TURN]
     rails = [[[x,y+.04,h] for y,h in STEPS] for x in (LEFT+.035,RIGHT-.035)]
     return dict(lane='LN097_link',rails=rails,lips=lips)
+
+
+def apron():
+    # 가게 앞 비스듬한 포장과 마지막 부채꼴 단이 만나는 절단면을 아래까지 내린다.
+    edge = np.array([[2.38,45.63,-157.83],[3.055,45.56,-158.145],
+                     [3.055,45.729,-159.86],[3.055,45.74,-160.0]],dtype='f')
+    a,b = edge[:-1],edge[1:]
+    foot = edge.copy()
+    foot[:,1] = 43.1
+    v = np.stack([a,foot[:-1],foot[1:],b],axis=1).reshape(-1,3)
+    n = np.cross(b-a,[0,1,0])
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    t = (np.arange(len(a))[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3)
+    return 'W_kiso',[.54,.51,.48],v,n.repeat(4,axis=0),v[:,1:],t
