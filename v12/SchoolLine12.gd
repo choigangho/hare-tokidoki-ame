@@ -1,4 +1,4 @@
-extends "res://Structure12.gd"
+extends "res://Shop12.gd"
 ## 학교 서쪽 비탈. 차도 안쪽의 기초와 골목 쪽 인입점은 각각 포장과 외벽에 맞춘다.
 const POSTS := [
 	Vector3(176.69,25.30,-155.80),Vector3(175.50,27.19,-173.55),
@@ -18,8 +18,22 @@ const LOWER_HOMES := [
 const STEEL := "586165"
 const CORD := "333539"
 const PALE := "c7c5b4"
-const YELLOW := "e5ae41"
+const CONCRETE := "85837c"
+const MARKED := LOWER_POSTS[2]
+var concrete: Texture2D
 var rings: Dictionary = {}
+
+func part_material(tint: String) -> Material:
+	var mat := super.part_material(tint) as StandardMaterial3D
+	if concrete and tint in [CONCRETE,"85847e"]:
+		mat.albedo_texture = concrete
+		mat.albedo_color *= Color(1.27,1.27,1.27)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE*1.45
+	return mat
+
+
 
 func round_part(at: Vector3,radius: float,length: float,tint: String) -> void:
 	if not rings.has(tint):
@@ -32,7 +46,7 @@ func finish_rounds() -> void:
 		pipe.radial_segments = 14
 		pipe.rings = 1
 		pipe.height = 1.
-		pipe.top_radius = .61 if tint=="99978e" else 1.
+		pipe.top_radius = .61 if tint==CONCRETE else 1.
 		pipe.bottom_radius = 1.
 		pipe.material = part_material(tint)
 		var batch := MultiMesh.new()
@@ -55,8 +69,30 @@ func cable(a: Vector3,b: Vector3,slack: float,width: float) -> void:
 		span(last,next,width,width,CORD)
 		last = next
 
+# 차도 쪽 45 cm 폭의 곡면 표지판. 반사재 네 줄은 판 안에서만 보인다.
+func marker(foot: Vector3,frame: Basis) -> void:
+	var center := foot+Vector3.UP*.88
+	for j in range(16):
+		var turn := frame.rotated(Vector3.UP,(j-7.5)*.17)
+		piece(center+turn.x*.165,Vector3(.008,.35,.029),CORD,turn)
+		if j%4 in [1,2]:
+			piece(center+turn.x*.171,Vector3(.005,.306,.0295),"d8ab45",turn)
+	for y: float in [.734,1.025]:
+		round_part(foot+Vector3.UP*y,.163,.014,STEEL)
+
+func plaque(foot: Vector3,frame: Basis,bend: bool,number: int) -> void:
+	var plate := foot+frame.x*(.14 if bend else .157)+Vector3.UP*1.83
+	for y: float in [1.75,1.91]:
+		round_part(foot+Vector3.UP*y,.141 if bend else .159,.016,STEEL)
+	piece(plate,Vector3(.016,.215,.135),"d9d6c9",frame)
+	var ink := "34516a" if foot in POSTS else "455b50"
+	piece(plate+frame.x*.009+Vector3.UP*.073,Vector3(.005,.051,.132),ink,frame)
+	var turn := atan2(frame.x.x,frame.x.z)
+	letter("西坂" if foot in POSTS else "湯町",plate+frame.x*.014+Vector3.UP*.073,.033,"eee9da",turn,9.)
+	letter("%02d"%number,plate+frame.x*.012-Vector3.UP*.024,.081,"333738",turn,9.)
+
 # 발밑은 원래 충돌 좌표를 지킨다. 휜 기둥도 등과 전선을 모두 같은 중심에 잇는다.
-func mast(foot: Vector3,frame: Basis) -> Vector3:
+func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 	var offset := Vector3.ZERO
 	var bend: bool = foot==POSTS[1]
 	if bend:
@@ -72,30 +108,26 @@ func mast(foot: Vector3,frame: Basis) -> Vector3:
 		for joint: Vector3 in [a,b]:
 			round_part(joint,.15,.136,STEEL)
 	else:
-		round_part(foot+Vector3.UP*4.29,.166,9.36,"99978e")
+		round_part(foot+Vector3.UP*4.29,.166,9.36,CONCRETE)
 	round_part(foot+Vector3.UP*.005,.19,.128,"85847e")
-	# 좁은 굽이와 삼거리 모서리에만 검은 표지판과 노란 반사띠를 남긴다.
-	if foot==POSTS[3] or foot==LOWER_POSTS[2]:
-		round_part(foot+Vector3.UP*.912,.166,1.01,CORD)
-		for y: float in [.48,1.345]:
-			round_part(foot+Vector3.UP*y,.169,.042,YELLOW)
-		for j in 6:
-			var side := Basis(Vector3.UP,TAU*j/6.)
-			piece(foot+side*Vector3(0,.918,.166),Vector3(.036,.62,.009),YELLOW,side)
+	if foot==MARKED:
+		marker(foot,frame)
+	# 일부 기둥 뒷면에만 인입관과 고정쇠를 붙인다.
+	if foot in [POSTS[0],POSTS[3],LOWER_POSTS[1]]:
+		var base := foot-frame.x*.142+frame.z*.109
+		round_part(base+Vector3.UP*2.56,.027,5.32,CORD)
+		for y: float in [.39,1.43,2.72,4.19,5.12]:
+			round_part(base+Vector3.UP*y,.033,.053,STEEL)
+			span(base+Vector3.UP*y,foot+Vector3.UP*y,.018,.036,STEEL)
+		cable(base+Vector3.UP*5.22,foot+Vector3.UP*5.49-frame.x*.11,.025,.022)
 	var top := foot+offset
 	for y: float in [5.49,6.11,7.24,8.31]:
 		round_part(top+Vector3.UP*y,.121 if bend else .173-.006*y,.047,STEEL)
-	# 골목을 향해 붙인 작은 번호판과 고정 띠.
-	var plate := foot+frame.x*(.14 if bend else .157)+Vector3.UP*1.83
-	for y: float in [1.75,1.91]:
-		round_part(foot+Vector3.UP*y,.141 if bend else .159,.016,STEEL)
-	piece(plate,Vector3(.016,.229,.145),"e1ded0",frame)
-	piece(plate+frame.x*.01+Vector3.UP*.076,Vector3(.008,.044,.14),"315373",frame)
-	for i in 2:
-		piece(plate+frame.x*.011-Vector3.UP*(.006+i*.046),Vector3(.007,.013,.103-i*.031),STEEL,frame)
+	plaque(foot,frame,bend,number)
 	return offset
 
 func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
+	load_type()
 	var previous := PackedVector3Array()
 	for i in range(posts.size()):
 		var foot: Vector3 = posts[i]
@@ -106,7 +138,7 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 			frame = frame.rotated(Vector3.UP,PI)
 		var across := frame.x
 		# 서쪽 처마 옆 한 곳만 윗부분을 도로 쪽으로 비켜 올린다.
-		var offset := mast(foot,frame)
+		var offset := mast(foot,frame,(17 if foot in POSTS else 32)+i)
 		var top := foot+offset
 		var arm := top+Vector3.UP*8.35
 		piece(arm,Vector3(1.94,.09,.115),STEEL,frame)

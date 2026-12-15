@@ -25,6 +25,7 @@ func build(concrete: Texture2D = null) -> void:
 	if not FileAccess.file_exists(file):
 		push_warning("[town12] 전망길 마감 자료 없음")
 		return
+	school_door_rail()
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var extension: Array = []
 	var turn: Array = []
@@ -265,11 +266,16 @@ func fan_window() -> void:
 
 # B1996의 나무살 창. 보행용 앞돌 바깥으로 물건을 내밀지 않는다.
 func school_store() -> void:
-	var store := preload("res://Structure12.gd").new()
+	var store := preload("res://Shop12.gd").new()
 	add_child(store)
 	store.position = Vector3(174.79193,28.05,-199.23792)
 	var front := Vector3(.87806463,0,.4785421)
 	store.basis = Basis(Vector3.UP.cross(front),Vector3.UP,front)
+	store.load_type()
+	# 기존 돌출 간판의 양쪽 면. 계단 위와 학교 쪽에서 모두 읽힌다.
+	for side: int in [-1,1]:
+		store.piece(Vector3(.30+.064*side,3.70,.34),Vector3(.014,1.09,.49),"405a4a")
+		store.letter("御\n茶",Vector3(.30+.078*side,3.70,.34),.293,"f1e7c9",side*PI/2)
 	const CEDAR := "79523b"
 	const CORD := "574537"
 	# 처마 밑에서 말아 올린 갈대발 두 폭. 높이가 달라 창살 사이로 실내 그늘이 남는다.
@@ -537,6 +543,30 @@ func forest_gate() -> void:
 	gate.letter("林 道",Vector3(0,.832,.212),.09,IRON)
 	gate.letter("通行止",Vector3(0,.653,.212),.192,RED)
 	gate.finish_parts()
+
+# 학교 서쪽 B1995 현관 계단. 아홉 번째 단부터 벽이 시작되고 마지막 단은 문 앞에 닿는다.
+func school_door_rail() -> void:
+	var run := Vector3(-.19333,0,-.18845)
+	var side := run.normalized().cross(Vector3.UP)
+	var frame := Basis.looking_at(run)
+	var first := Vector3(179.253,27.607,-202.482)+side*.354+run*.5
+	var stride := run+Vector3.UP*.1774
+	var last := first+stride*16
+	rails.append(PackedVector3Array([first,first+stride*4,first+stride*7,first+stride*9,first+stride*12,last]))
+	limits.append(Rect2(Vector2(first.x,first.z),Vector2.ZERO).expand(Vector2(last.x,last.z)).grow(.35))
+	var up := Vector3.UP*.855
+	var paint := "475d59"
+	span(first+up,last+up,.046,.048,paint)
+	for i: int in [0,4,7]:
+		var foot := first+i*stride
+		piece(foot+up*.5,Vector3(.041,.866,.041),paint,frame)
+		piece(foot+Vector3.UP*.017,Vector3(.091,.036,.094),"787972",frame)
+	span(first+up*.51,first+stride*7+up*.51,.029,.029,paint)
+	for i: int in [9,12,16]:
+		var hook := first+i*stride+up
+		var plate := hook+side*.112-Vector3.UP*.091
+		piece(plate,Vector3(.041,.114,.085),paint,frame)
+		span(plate,hook,.028,.028,paint)
 
 # 목욕탕 맞은편 계단의 아래쪽은 옹벽 안쪽에 받침쇠로, 위쪽은 디딤판에 지주로 고정한다.
 func bath_handrail(points: Array) -> void:
