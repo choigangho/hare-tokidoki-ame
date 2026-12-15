@@ -17,6 +17,7 @@ import port_road
 import port_fork
 import road_grade
 import piano_lane
+import bay_stairs
 import port_link
 import upper_bend
 import shop_walk
@@ -75,7 +76,7 @@ from orchard import orchard
 from laundry import laundry
 from entries import entries, leaves, mail, hillside_doors, hillside_pads
 from parapets import solids
-from ground import build_walk
+from ground import build_walk, routes as walk_routes
 
 
 def generate(tmp):
@@ -94,6 +95,7 @@ def generate_homes(tmp,env):
     pads = base/'data/pads.json'
     data = json.loads(pads.read_text())
     homes = {h['id']:h for h in data['houses']}
+    bay_stairs.setback(data["houses"])
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
     # 아래층 길과 평면에서만 닿은 옹벽 위 점포는 만들지 않는다. 지도상의 주택 현관을 쓴다.
@@ -146,6 +148,10 @@ def read(path, *, street=False, scatter=False):
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
                 triangles = port_road.trim(m['name'],pos,triangles)
                 pos,normals,uv,triangles = port_steps.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
+                if m['name'] in ('W_rc','W_ishizumi','W_kenchi','W_kiso','T_terrace'):
+                    pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
+                        (148.61,150.35,58.7,61.08),(149.16,150.98,60.98,63.28)])
+                pos,triangles = bay_stairs.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
@@ -259,6 +265,7 @@ def read(path, *, street=False, scatter=False):
         yield from hillside_pads()
         yield from east_steps.pads()
         yield from port_link.pads(path.with_name("world_v11.json"))
+        yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
@@ -472,6 +479,7 @@ def surfaces(path,parts=None):
             if name=='T_ground':
                 yield from four_steps.terraces()
                 yield from four_steps.terraces(shrine_rise.beds())
+                yield from bay_stairs.bank(path.with_name("world_v11.json"))
                 yield from piano_lane.bank(path.with_name("world_v11.json"))
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
@@ -708,6 +716,21 @@ def build_glb(dest, groups):
     print(f'[town12] {dest.name} {count:,} 삼각형, 묶음 {len(nodes)}, {len(blob)/1e6:.1f} MB')
 
 
+def refresh_bay_house(tmp):
+    # --reuse로 옛 집 묶음을 받아도 골목의 보행 경계와 외벽이 일치해야 한다.
+    path = tmp/'home/data/pads.json'
+    houses = json.loads(path.read_text())['houses']
+    current = next(h['poly'] for h in houses if h['id']=='B2367')
+    desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
+    if current == desired:
+        return
+    with TemporaryDirectory() as scratch:
+        folder = Path(scratch)
+        generate_homes(folder,dict(os.environ,V11_ALL='1',PYTHONPATH=str(PLAN)))
+        for file in ['SM_Houses.glb','data/pads.json']:
+            shutil.copyfile(folder/'home'/file,tmp/'home'/file)
+
+
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
@@ -730,7 +753,8 @@ def bake(tmp):
     hillside.verges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     quay.edges(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True)
-    hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
+    rails = hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
+    walk_routes(heights,world,tmp/"routes.json",json.loads((tmp/"routes.json").read_text())["stoops"],rails)
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
     grove_steps.garden(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
@@ -753,6 +777,7 @@ def bake(tmp):
     four_steps.garden(tmp/"trees.json")
     shrine_rise.garden(trees)
     piano_lane.garden(trees,read(tmp/"SM_Terrain.glb"),world)
+    bay_stairs.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     upper_bend.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shop_walk.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shrine.garden(tmp/"trees.json")
@@ -780,6 +805,7 @@ if __name__ == '__main__':
     cli.add_argument('--reuse', type=Path, help='전체 생성 결과가 있는 임시 폴더')
     opts = cli.parse_args()
     if opts.reuse:
+        refresh_bay_house(opts.reuse)
         bake(opts.reuse)
     else:
         with TemporaryDirectory() as scratch:
