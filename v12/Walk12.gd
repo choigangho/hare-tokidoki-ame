@@ -42,6 +42,8 @@ var fence := PackedVector2Array()
 var fence_bounds := Rect2()
 var ridge_edge := PackedVector2Array()
 var ridge_bounds := Rect2()
+var slope: Array[Plane] = []
+var outline := PackedVector2Array()
 var widths := PackedFloat32Array()
 
 func point(p: Array) -> Vector3:
@@ -87,8 +89,8 @@ func setup_first_road(world: Dictionary) -> void:
 			segment(a,b,minf(float(road.w)*0.35,2.8))
 
 func setup_stairs(alley: PackedVector3Array,start: int,landing: PackedVector3Array) -> void:
-	segment(Vector3(186.4,3.91,-69),Vector3(186.5,4.18,-72.55),1.28)
-	segment(Vector3(186.5,4.18,-72.55),alley[0],0.71)
+	if heightmap.is_empty():
+		segment(Vector3(186.4,3.91,-69),Vector3(186.5,3.95,-71),1.28)
 	for i in range(alley.size()-1):
 		var width := 0.51 if i >= start else 0.65
 		segment(alley[i],alley[i+1],width)
@@ -128,7 +130,13 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(deck):
 			return deck
 	# 직접 만든 계단은 구운 지도에 덮어쓴다. 굽이가 꺾이는 곳에서는 가장 가까운 단을 쓴다.
-	if heightmap.is_empty() or (flat.x>178.9 and flat.x<189.5 and flat.y< -70.9 and flat.y> -85.2):
+	if heightmap.is_empty() or (flat.x>178.9 and flat.x<189.5 and flat.y<= -71. and flat.y> -85.2):
+		if flat.y<= -71. and flat.y> -77.:
+			for i in slope.size():
+				var j := i*3
+				if Geometry2D.point_is_inside_triangle(flat,outline[j],outline[j+1],outline[j+2]):
+					var plane := slope[i]
+					return (plane.d-plane.normal.x*flat.x-plane.normal.z*flat.y)/plane.normal.y
 		var best := INF
 		var h := -INF
 		for i in range(segments.size()):
