@@ -37,6 +37,10 @@ def courses(path):
         (123.96,77.96,24.93,6,.84),(122.56,79.82,26.62,10,.84),
         (120.62,81.83,28.49,11,.83),(119.94,82.50,29.15,4,.83),
         (119.02,83.48,29.15,0,.87)]
+    return flights(knots)
+
+
+def flights(knots):
     xy = np.array(knots)[:,:2]
     t = np.r_[0,np.cumsum(np.linalg.norm(np.diff(xy,axis=0),axis=1))]
     spline = CubicSpline(t,xy,bc_type='natural')
@@ -58,8 +62,12 @@ def courses(path):
 
 @lru_cache(maxsize=2)
 def profile(path):
+    return sample(courses(path))
+
+
+def sample(rows):
     points = []
-    for a,b,h,k,_ in courses(path):
+    for a,b,h,k,_ in rows:
         for t in np.linspace(0,1,6):
             edge = a*(1-t)+b*t
             points.append([*edge.mean(0),np.linalg.norm(edge[1]-edge[0])*.5,h*(1-t)+k*t])
@@ -110,7 +118,12 @@ def area(path):
 
 
 def info(path):
-    rows = courses(path)
+    data = markers(courses(path))
+    data.update(lane='bay_stairs',setback=setback(json.loads(path.read_text())['houses']))
+    return data
+
+
+def markers(rows):
     walk,lips = [],[]
     rails = [[],[]]
     for a,b,h,k,step in rows:
@@ -124,8 +137,7 @@ def info(path):
         walk.append([*((a+b)*.5).mean(0),k if step else (h+k)*.5])
     for side in range(2):
         rails[side].append([*(b[side]+cross*(.10 if not side else -.10)),k])
-    return dict(lane='bay_stairs',lips=lips,rails=rails,walk=walk,
-                setback=setback(json.loads(path.read_text())['houses']))
+    return dict(lips=lips,rails=rails,walk=walk)
 
 
 def old_border(name,tri):

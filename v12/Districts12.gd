@@ -210,6 +210,9 @@ func grove(file: String) -> void:
 	trees.append_array(preload("res://Repairs12.gd").TREES)
 	# 목욕탕 돌담과 윗밭 사이 오목한 비탈.
 	trees.append(["kaki",210.8,16.12,-129.3,.82,1.63])
+	plant_groups(trees)
+
+func plant_groups(trees: Array) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])

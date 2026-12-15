@@ -24,6 +24,7 @@ var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
+var tile_beds: Array = []
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -80,6 +81,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if record.lane=="tile_pass":
+			var tile_porch := preload("res://TilePorch12.gd").new()
+			add_child(tile_porch)
+			tile_porch.build(timber,cement)
+			tile_terraces(record.rails)
+			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
@@ -136,7 +143,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["bay_stairs","upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -208,7 +215,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -285,6 +292,48 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	curbs = null
 	finish_parts()
 
+# 붉은 기와 골목의 현관 양쪽. 각 난간의 진행 방향을 기준으로 바깥에 화단과 축대를 붙인다.
+func tile_terraces(lines: Array) -> void:
+	var right: Array = lines[0]
+	var left: Array = lines[1]
+	var upper: Array = lines[2]
+	for part: int in 3:
+		var rail: Array = [right,left,upper][part]
+		var rows: Array = []
+		var first: int = [2,2,1][part]
+		var last: int = [18,11,24][part]
+		for i in range(first,last+1):
+			var p: Array = rail[i]
+			var a: Array = rail[maxi(0,i-1)]
+			var b: Array = rail[mini(rail.size()-1,i+1)]
+			var outer := Vector2(b[1]-a[1],a[0]-b[0]).normalized()*(1. if part==0 else -1.)
+			var face := Vector2(p[0],p[1])+outer*.22
+			var h: float = p[2]
+			if part==0:
+				h += .36
+			elif part==1:
+				h = 30.12+.097*i
+			else:
+				h = minf(35.75,32.55+.205*i)
+			rows.append([face.x,face.y,h,outer.x,outer.y])
+			if i%2==1 and (part!=1 or i<9):
+				var site := face+outer*.43
+				tile_beds.append(["ajisai" if (i+part)%5<2 else "shrub",site.x,h-.14,-site.y,.45+.11*sin(i*1.41),i*.93])
+		if part>0:
+			rows.reverse()
+		port_bank(rows,4.2,true,.98)
+	for side in 2:
+		var rail: Array = right if side==0 else upper
+		for i in range(22 if side==0 else 27,71 if side==0 else 51):
+			var p: Array = rail[i]
+			var b: Array = rail[i+1]
+			var outer := Vector2(b[1]-p[1],p[0]-b[0]).normalized()*(1. if side==0 else -1.)
+			var site := Vector2(p[0],p[1])+outer*(.46+.1*sin(1.6*i))
+			if sin(i*.51+side)<-.34:
+				continue
+			var bush := i%3==0
+			tile_beds.append(["shrub" if bush else "sedge",site.x,p[2]-.14,-site.y,.31 if bush else .68,i*2.1])
+
 # 해협 계단 서쪽 절개지. 난간 접선을 따라 돌담을 세우고 갓돌은 계단보다 완만하게 잇는다.
 func bay_cut(edge: Array) -> void:
 	var rows: Array = []
@@ -320,7 +369,7 @@ func bay_cut(edge: Array) -> void:
 		piece(bed+Vector3(.37*side,0,0),Vector3(.048,.124,.71),"938e80")
 		piece(bed+Vector3(0,0,.33*side),Vector3(.695,.124,.049),"938e80")
 	bay_shrubs.append(Vector3(122.82,25.66,-76.67))
-	port_bank(rows,4.3,true)
+	port_bank(rows,4.3,true,1.61)
 	bay_shrubs.append(Vector3(121.81,14.55,-62.09))
 	bay_shrubs.append(Vector3(121.73,14.95,-62.36))
 	var ivy := preload("res://BankPlants12.gd").new()
@@ -1714,7 +1763,7 @@ func upper_screen(post: Array) -> void:
 	span(a-up*.13,b-up*.13,.18,.44,"938e80")
 
 # 샛계단의 각 단면에서 돌담과 갓돌, 뒤채움 흙이 같은 꼭짓점을 쓰게 한다.
-func port_bank(rows: Array,depth:=2.65,curved:=false) -> void:
+func port_bank(rows: Array,depth:=2.65,curved:=false,back:=.86) -> void:
 	var mesh := ArrayMesh.new()
 	for layer in 3:
 		var builder := SurfaceTool.new()
@@ -1727,7 +1776,6 @@ func port_bank(rows: Array,depth:=2.65,curved:=false) -> void:
 			var low: float = [-depth,-.083,-.083][layer]
 			var high: float = [-.083,0.,-.074][layer]
 			var near_edge: float = [0.,-.038,.15][layer]
-			var back := 1.61 if curved else .86
 			var far_edge: float = [back,.193,back][layer]
 			var section := PackedVector3Array([p+into*near_edge+Vector3.UP*low,
 				p+into*near_edge+Vector3.UP*high,p+into*far_edge+Vector3.UP*high,
@@ -1752,7 +1800,7 @@ func port_bank(rows: Array,depth:=2.65,curved:=false) -> void:
 	for row: Array in [rows.front(),rows.back()]:
 		var p := Vector3(row[0],row[2],-row[1])
 		var into := Vector3(row[3],0,-row[4])
-		span(p+into*.19-Vector3.UP*.043,p+into*(1.62 if curved else .87)-Vector3.UP*.043,.139,.08,"938e80")
+		span(p+into*.19-Vector3.UP*.043,p+into*(back+.01)-Vector3.UP*.043,.139,.08,"938e80")
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	add_child(node)
