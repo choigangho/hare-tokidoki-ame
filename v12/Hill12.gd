@@ -812,6 +812,17 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
 	if sea:
+		# B2093 문 앞은 사유지 경계를 유지하면서 난간 대신 닫힌 쪽문을 둔다.
+		if bounds.has_point(Vector2(318.05,-300.19)):
+			var first := -1
+			for i in range(1,path.size()-1):
+				if path[i].distance_to(Vector3(319.076,37.053,-300.284))<.08:
+					first = i
+				if first>=0 and path[i].distance_to(Vector3(317.015,36.995,-300.065))<.08:
+					sea_fence(path.slice(0,first+1))
+					garden_gate(path[first],path[i])
+					sea_fence(path.slice(i))
+					return
 		sea_fence(path)
 		return
 	if farm:
@@ -842,6 +853,21 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 			piece(foot+Vector3.UP*0.875,Vector3(0.064,0.059,0.064),"654e3e")
 			since = 0.0
 		last = foot
+
+func garden_gate(a: Vector3,b: Vector3) -> void:
+	var up := Vector3.UP
+	var along := a.direction_to(b)
+	var front := along.cross(up)
+	span(a-up*.099,b-up*.099,.37,.298,"938e80")
+	for h: float in [.22,.94]:
+		span(a+up*h,b+up*h,.065,.061,"523e32")
+	for j in range(22):
+		var p := a.lerp(b,(j+.5)/22.)
+		piece(p+up*.558,Vector3(.045,.823,.035),"78573c")
+	for p: Vector3 in [a,a.lerp(b,.5),b]:
+		piece(p+up*.496,Vector3(.097,1.052,.093),"523e32")
+		piece(p+up*1.019,Vector3(.124,.042,.12),"454341")
+	piece(a.lerp(b,.43)+up*.687-front*.053,Vector3(.042,.182,.041),"a79777")
 
 # 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
 func sea_fence(path: PackedVector3Array) -> void:
