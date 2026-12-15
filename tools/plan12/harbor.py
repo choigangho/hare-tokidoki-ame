@@ -122,6 +122,55 @@ def blocks_mesh(mesh,boxes):
     mesh(pts.reshape(-1,3),triangles,data[:,4].repeat(8,axis=0),np.tile([3.,0.],(len(data)*8,1)))
 
 
+def ferry_landing(mesh):
+    """서쪽 연락선 대합실과 창고가 공유하는 부두. 잔교 중심 x=56은 열어 둔다."""
+    boxes = []
+    east,north = np.eye(3)[[0,2]]
+
+    def box(x,y,z,w,h,d,color):
+        boxes.append([[x,y,z],east*w,UP*h,north*d,color])
+
+    # 처마 밑 그림자는 육지와 같은 지도를 쓴다. 부두 끝은 잔교 바닥보다 낮게 둔다.
+    for outline in [
+        [(38,169),(38,205),(80,205),(80,169)],
+        [(4,205),(4,255),(39,255),(52,230),(52,205)],
+    ]:
+        corners = np.array([[x,1.27,z] for x,z in outline])
+        triangles = np.array([[0,j,j+1] for j in range(1,len(corners)-1)])
+        mesh(corners,triangles,np.tile([.62,.60,.54],(len(corners),1)))
+
+    # 연락선이 드나드는 곳만 갓돌을 끊고, 사무동 앞은 건물 모서리를 따라 꺾는다.
+    edge = np.array([(38,205),(38,169),(80,169),(80,205),(59,205),(53,205),
+                     (52,205),(52,230),(39,255),(4,255),(4,205),(38,205)])
+    for j,(p,q) in enumerate(zip(edge,edge[1:])):
+        length = np.linalg.norm(q-p)
+        axis = np.array([q[0]-p[0],0.,q[1]-p[1]])/length
+        out = np.cross(UP,axis)
+        center = np.array([p[0],0.,p[1]])+axis*length*.5
+        boxes.append([center-out*.15,-axis*(length+.12),UP*2.54,out*.30,[.37,.38,.36]])
+        if j in (0,1,4,9,10):
+            continue
+        boxes.append([center+UP*1.32,-axis*(length+.18),UP*.32,out*.56,[.77,.75,.67]])
+        count = max(1,round(length/5))
+        for k in range(count):
+            at = center+axis*((k+.5)/count-.5)*length
+            boxes.append([at+UP*.58+out*.14,-axis*.69,UP*1.54,out*.47,STEEL])
+            if j in (3,6,7,8):
+                post = at-out*.68
+                box(post[0],1.56,post[2],.43,.65,.43,STEEL)
+                box(post[0],1.90,post[2],.72,.13,.54,STEEL)
+    # 대합실 앞 그늘막과 벤치, 줄 서는 공간은 지붕만 연결한다.
+    for x in [54.,58.]:
+        for z in [173.,177.,181.]:
+            box(x,2.95,z,.19,3.45,.19,STEEL)
+        box(x,4.56,177.,.3,.31,9.7,STEEL)
+    box(56.,4.8,177.,5.2,.23,9.95,[.27,.49,.48])
+    box(54.36,1.68,177.,.71,.34,6.6,[.55,.35,.21])
+    for z in [174.4,177.,179.6]:
+        box(54.36,1.4,z,.52,.4,.26,STEEL)
+    blocks_mesh(mesh,boxes)
+
+
 def inlet(mesh,x,y,z):
     """좁은 내항에 정박한 작은 배. 부잔교 끝에서 시작하고 항로 가운데를 비운다."""
     rng = np.random.default_rng(709)
@@ -230,7 +279,26 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     pts,h = pts[keep],h[keep]
     # 한 그루에 크기가 다른 수관 세 덩이를 겹쳐 먼 곳에서도 꼭대기가 고르게 잘리지 않게 한다.
     roots = np.column_stack([pts[:,0],h,pts[:,1]])
-    offsets = rng.uniform(-1.36,1.36,(len(h),3,3))
+    # 대합실 양옆의 나무도 부두 포장 위에 그림자를 드리운다.
+    row = np.array([[44.,175.],[49.,175.],[63.,175.],[69.,175.],[75.,175.],[76.,182.]])
+    roots = np.vstack([roots,np.column_stack([row[:,0],np.full(len(row),1.27),row[:,1]])])
+    pts = np.vstack([pts,row])
+    street_crowns(mesh,roots[:len(h)],rng)
+    street_crowns(mesh,roots[len(h):],np.random.default_rng(163))
+    # 그늘막과 매표소의 지붕은 실행 시 따로 그리는 잔교와 같은 위치를 쓴다.
+    shadow[172+offset[1]-3:190+offset[1]-2,52+offset[0]:58+offset[0]] = True
+    for px,pz in pts:
+        shadow[disk((pz+offset[1]-3,px+offset[0]-2),3.8,shape=shadow.shape)] = True
+    light = (1-.58*gaussian_filter(shadow.astype(float),.85))*(1-.44*gaussian_filter(occupied.astype(float),2.6))
+    light[[0,-1],:] = 1
+    light[:,[0,-1]] = 1
+    raw = np.rint(light*255).astype('u1')
+    dest.with_name('harbor.bin').write_bytes(struct.pack('<4sII',b'HB12',*raw.shape[::-1])+zlib.compress(raw.tobytes()))
+    print('[town12] 항구 창고',len(depots),'동, 가로수',len(roots),'그루')
+
+
+def street_crowns(mesh,roots,rng):
+    offsets = rng.uniform(-1.36,1.36,(len(roots),3,3))
     offsets[:,:,1] = 0
     roots = (roots[:,None]+offsets).reshape(-1,3)
     n = len(roots)
@@ -251,11 +319,3 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     color = rng.uniform([.21,.32,.17],[.39,.51,.27],(n,1,3))
     colors = color*np.repeat([.49,.58,.96,1.08,1.2],[6,6,6,6,1])[None,:,None]
     mesh((roots[:,None]+crown).reshape(-1,3),tri,colors.reshape(-1,3),np.tile([3.,0.],(n*25,1)))
-    for px,pz in pts:
-        shadow[disk((pz+offset[1]-3,px+offset[0]-2),3.8,shape=shadow.shape)] = True
-    light = (1-.58*gaussian_filter(shadow.astype(float),.85))*(1-.44*gaussian_filter(occupied.astype(float),2.6))
-    light[[0,-1],:] = 1
-    light[:,[0,-1]] = 1
-    raw = np.rint(light*255).astype('u1')
-    dest.with_name('harbor.bin').write_bytes(struct.pack('<4sII',b'HB12',*raw.shape[::-1])+zlib.compress(raw.tobytes()))
-    print('[town12] 항구 창고',len(depots),'동, 가로수',len(h),'그루')
