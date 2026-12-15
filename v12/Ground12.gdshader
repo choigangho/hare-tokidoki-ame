@@ -165,6 +165,19 @@ void fragment() {
 			float trail_wear = .77*(1.-smoothstep(.12,.92,entry+.12*sin(p.y*1.26)));
 			worn = max(worn,max(trail_wear,max(line,side)));
 		}
+		// 서쪽 관찰원에서 운동장을 지나 그늘 벤치와 계단 끝으로 이어지는 샛길.
+		if (ground_pos.x>187. && ground_pos.x<225. && ground_pos.y> -171. && ground_pos.y< -157.) {
+			vec2 p = ground_pos*vec2(1.,-1.)+.056*sin(ground_pos.yx*2.7);
+			float lane = path_distance(p,vec2(189.3,163.8),vec2(196.,165.1));
+			lane = min(lane,path_distance(p,vec2(196.,165.1),vec2(205.8,164.8)));
+			lane = min(lane,path_distance(p,vec2(205.8,164.8),vec2(213.5,162.46)));
+			lane = min(lane,path_distance(p,vec2(213.5,162.46),vec2(218.63,162.46)));
+			lane = min(lane,path_distance(p,vec2(218.63,162.46),vec2(222.45,160.52)));
+			float sand = length(vec2(max(0.,abs(p.x-200.82)-2.64),p.y-162.15));
+			float shade = length(vec2(max(0.,abs(p.x-216.15)-.78),p.y-164.1));
+			float tracks = .83*(1.-smoothstep(.18,1.21,lane+.41*(noise-.23)));
+			worn = max(worn,max(tracks,.93*(1.-smoothstep(.69,1.94,min(sand,shade)))));
+		}
 		// 빵집 옆 화단과 자전거 보관소 사이에서 흙이 드러난 길이 보도로 합쳐진다.
 		if (ground_pos.x>229. && ground_pos.x<247. && ground_pos.y> -70. && ground_pos.y< -53.) {
 			vec2 yard_pos = (cycle_yard*vec4(ground_pos.x,0.,ground_pos.y,1.)).xz;

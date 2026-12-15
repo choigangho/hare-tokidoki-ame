@@ -19,7 +19,7 @@ func block(center: Vector2,extent: Vector2) -> void:
 
 func blocked(at: Vector2) -> bool:
 	var p := at-Vector2(ORIGIN.x,ORIGIN.z)
-	if absf(p.x)>6.5 or absf(p.y)>10.:
+	if p.x< -6.5 or p.x>31. or p.y< -10. or p.y>21.:
 		return false
 	for rect in obstacles:
 		if rect.has_point(p):
@@ -33,6 +33,8 @@ func build_garden() -> void:
 	bench(SEAT-ORIGIN)
 	plot(1.28,true)
 	plot(-1.28,false)
+	shade()
+	bars()
 	finish_vines()
 	finish_parts()
 	for child in get_children():
@@ -72,20 +74,125 @@ func weather_box(at: Vector3) -> void:
 			piece(at+Vector3(x,.085*i,-.984+.32*i),Vector3(.069,.222+.17*i,.22),CEDAR)
 	block(Vector2(at.x,at.z-.827),Vector2(.84,.63))
 
-func bench(at: Vector3) -> void:
+# 운동장 끝. 등받이에서 바다가 보이는 쪽으로 84 cm 앞에 앉기 영역을 둔다.
+const ARBOR := Vector3(216.15,23.066,-164.5)
+const SEA_REST := ARBOR+Vector3(.05,1.33,0)
+const SEA_VIEW := Vector3(223.5,23.28,-144.)
+
+static func by_arbor(eye: Vector3) -> bool:
+	var p := eye-ARBOR
+	return absf(p.x)<1.18 and absf(p.y-1.56)<.24 and p.z>.56 and p.z<1.35
+
+func shade() -> void:
+	var center := ARBOR-ORIGIN
+	bench(center,-1.)
+	for side: float in [-1.,1.]:
+		var x := 1.74*side
+		for z: float in [-.84,1.24]:
+			var foot := center+Vector3(x,0,z)
+			block(Vector2(foot.x,foot.z),Vector2(.27,.27))
+			piece(foot,Vector3(.27,.32,.27),SHADOW)
+			piece(foot+Vector3.UP*1.23,Vector3(.105,2.41,.105),GREEN)
+			span(foot+Vector3.UP*1.89,foot+Vector3(-side*.49,2.37,0),.058,.057,GREEN)
+		piece(center+Vector3(0,2.4,side*1.04+.2),Vector3(4.12,.133,.11),GREEN)
+		climb(center+Vector3(x,.08,.26-side*1.04),2.43,0.,5 if side>0. else 8)
+	for i in range(15):
+		piece(center+Vector3((i-7)*.276,2.497,.2),Vector3(.059,.085,2.88),RIM)
+	# 덩굴은 두 기둥에서 출발해 살 위로 뻗는다. 중앙에는 햇빛이 드는 틈을 둔다.
+	var rng := leaves.rng
+	for i in range(10):
+		var sign_x := 1. if i%2 else -1.
+		var root := center+Vector3(1.74*sign_x,2.52,.26-sign_x*1.04)
+		var end := center+Vector3(sign_x*rng.randf_range(-.86,.39),2.55,-1.12+.29*i)
+		var last := root
+		for j in range(1,22):
+			var t := j/21.
+			var p := root.lerp(end,t)+Vector3(.089*sin(t*13.+i),.047*sin(8.*t+i),.18*sin(t*5.))
+			span(last,p,.018,.018,CEDAR)
+			last = p
+			for side: float in [-1.,1.]:
+				var tip := p+Vector3(.05*side,.034,.115*side)
+				span(p,tip,.008,.008,GREEN)
+				var tint := Color("355b2b").lerp(Color("96af48"),rng.randf())
+				leaves.leaf(tip,Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU),.096,.245,.081,tint)
+				pin(tip,.26,.018)
+				if j%3==0:
+					heart(tip,.18,tint,side,.65*side)
+					if j%9==0 and i%3==0:
+						bloom(tip,Vector3(.2,-.86,.68).normalized(),i)
+
+	# 햇빛을 받는 바깥 살에서만 가는 줄기가 늘어진다.
+	for i in range(18):
+		var side := 1. if i%2 else -1.
+		var x := side*rng.randf_range(.65,1.83)
+		var last := center+Vector3(1.74*side,2.53,.26-side*1.04)
+		var edge := center+Vector3(x,2.56,1.61 if side<0 else -1.19)
+		span(last,edge,.016,.016,GREEN)
+		last = edge
+		for j in range(9):
+			var tip := edge+Vector3(.104*sin(i+j*.52),-.053*j,-side*(.051+.021*j))
+			span(last,tip,.008,.008,GREEN)
+			last = tip
+			heart(tip,rng.randf_range(.11,.19),Color("4a7632").lerp(Color("8daa43"),rng.randf()),1. if j%2 else -1.,sin(i+j))
+			if j==5 and i%3!=0:
+				bloom(tip,Vector3(.45*sin(i),-.33,-side).normalized(),i%9)
+
+func bars() -> void:
+	var start := Vector3(198.,23.36,-162.15)-ORIGIN
+	block(Vector2(start.x+2.82,start.z),Vector2(5.79,.23))
+	var tubes: Dictionary = {}
+	for i in range(5):
+		var base := start+Vector3(1.41*i,-.014*i,0)
+		var high := .96+.139*mini(i,3)
+		var paint := "5d9389" if i<3 else "be7351"
+		piece(base-Vector3.UP*.034,Vector3(.19,.143,.19),SHADOW)
+		tube(tubes,base+Vector3.UP*(high*.5),.04,high+.134,paint)
+		tube(tubes,base+Vector3.UP*(high+.071),.042,.024,FRAME)
+		if i<4:
+			var grip := base+Vector3.UP*high
+			tube(tubes,grip+Vector3.RIGHT*.705,.015,1.41,"b2b5ae",PI/2)
+			for offset: float in [0.,1.41]:
+				var mount := grip+Vector3.RIGHT*offset
+				tube(tubes,mount,.05,.071,paint)
+				tube(tubes,mount+Vector3.BACK*.05,.012,.022,FRAME,0.,PI/2)
+	for tint: String in tubes:
+		var pipe := CylinderMesh.new()
+		pipe.radial_segments = 12
+		pipe.rings = 1
+		pipe.top_radius = 1.
+		pipe.bottom_radius = 1.
+		pipe.height = 1.
+		pipe.material = part_material(tint)
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = pipe
+		batch.instance_count = tubes[tint].size()
+		for i in range(batch.instance_count):
+			batch.set_instance_transform(i,tubes[tint][i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = batch
+		add_child(node)
+
+func tube(tubes: Dictionary,at: Vector3,r: float,h: float,tint: String,roll:=0.,pitch:=0.) -> void:
+	if not tubes.has(tint):
+		tubes[tint] = []
+	var axes := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)
+	tubes[tint].append(Transform3D(axes*Basis.from_scale(Vector3(r,h,r)),at))
+
+func bench(at: Vector3,facing:=1.) -> void:
 	block(Vector2(at.x,at.z),Vector2(2.4,.65))
 	for x: float in [-.91,.91]:
 		for z: float in [-.206,.206]:
 			piece(at+Vector3(x,.157,z),Vector3(.086,.47,.086),GREEN)
 			piece(at+Vector3(x,0,z),Vector3(.16,.17,.16),SHADOW)
 		piece(at+Vector3(x,.368,0),Vector3(.09,.067,.599),GREEN)
-		span(at+Vector3(x,.28,.201),at+Vector3(x,.91,.338),.061,.053,GREEN)
+		span(at+Vector3(x,.28,.201*facing),at+Vector3(x,.91,.338*facing),.061,.053,GREEN)
 	for i in range(5):
 		piece(at+Vector3(0,.431,(i-2)*.114),Vector3(2.4,.061,.105),RIM if i%2 else CEDAR)
 	for i in range(2):
-		piece(at+Vector3(0,.641+i*.17,.239+i*.037),Vector3(2.4,.151,.047),RIM,Basis(Vector3.RIGHT,.215))
+		piece(at+Vector3(0,.641+i*.17,(.239+i*.037)*facing),Vector3(2.4,.151,.047),RIM,Basis(Vector3.RIGHT,.215*facing))
 		for x: float in [-.91,.91]:
-			piece(at+Vector3(x,.641+i*.17,.212+i*.037),Vector3(.017,.017,.011),FRAME)
+			piece(at+Vector3(x,.641+i*.17,(.212+i*.037)*facing),Vector3(.017,.017,.011),FRAME)
 
 func plot(z: float,tall: bool) -> void:
 	block(Vector2(0,z),Vector2(5.42,1.08))
@@ -184,6 +291,19 @@ func verge(height_at: Callable) -> void:
 		plant.scale = Vector3.ONE*rng.randf_range(.94,1.61)
 		plant.visibility_range_end = 44.
 		add_child(plant)
+	# 기둥 바깥과 철봉 뒤쪽은 발에 덜 밟힌 풀을 남긴다.
+	for i in range(86):
+		var p := Vector2(rng.randf_range(197.1,204.4),rng.randf_range(-160.69,-159.8))
+		if i>=38:
+			p = Vector2(216.15,-164.5)+Vector2(1.74 if i%2 else -1.74,1.24 if i%4<2 else -.84)
+			p += Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(.22,.43)
+		var y: float = height_at.call(p)
+		if not is_finite(y):
+			continue
+		var at := Vector3(p.x,y-.038,p.y)-ORIGIN
+		for j in range(13):
+			var tint := Color("456632").lerp(Color("a4a54c"),rng.randf())
+			grass.leaf(at,Vector3.RIGHT.rotated(Vector3.UP,j*2.4+i),rng.randf_range(.09,.29),.15,.012,tint)
 	var patch_mesh := MeshInstance3D.new()
 	patch_mesh.mesh = grass.mesh_from_faces()
 	patch_mesh.visibility_range_end = 42.
