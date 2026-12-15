@@ -866,6 +866,39 @@ func check_press() -> void:
 	follow(path)
 	if failed:
 		return
+	# 공방에서 두 계단 사이의 과수원 입구도 순간 이동 없이 지난다.
+	var flights: Array[PackedVector3Array] = []
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	for record: Dictionary in records:
+		if record.lane!="LN119" or not record.has("walk"):
+			continue
+		var flight := PackedVector3Array()
+		for xy: Array in record.walk:
+			flight.append(Vector3(xy[0],0,-xy[1]))
+		flight.reverse()
+		flights.append(flight)
+	if flights.size()!=2:
+		push_error("[town12] 과수원 계단 구간 누락")
+		failed = true
+		return
+	if flights[0][0].z<flights[1][0].z:
+		flights.reverse()
+	var climb := PackedVector3Array([town.walker.eye,Vector3(146.0,0,-103.79)])
+	climb.append_array(flights[0])
+	climb.append_array(PackedVector3Array([Vector3(143,0,-110.6),Vector3(142,0,-112)]))
+	climb.append_array(flights[1])
+	follow(climb)
+	if failed:
+		return
+	if town.walker.foot_y<41.0 or not town.walker.hill.blocked(Vector2(143.95,-111.41),27.18):
+		push_error("[town12] 과수원 정상 높이 또는 판매대 경계 오류")
+		failed = true
+		return
+	climb.reverse()
+	follow(climb)
+	if failed:
+		return
+	print("[town12] 공방부터 과수원 계단 정상까지 왕복 통과")
 	for i in range(1,press.edge.size()):
 		var mid := press.edge[i-1].lerp(press.edge[i],.5)
 		if not press.blocked(Vector2(mid.x,mid.z)):
