@@ -4,6 +4,7 @@ import descent
 import summit
 import west_view
 import west_lane
+import north_ridge
 import quay
 import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
@@ -24,7 +25,7 @@ def hill(world, read, src, routes, dest):
     for lane in world['lanes']:
         name = lane['id']
         ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
-        if not ridge and name not in ('LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
+        if not ridge and name not in ('LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
@@ -164,6 +165,7 @@ def hill(world, read, src, routes, dest):
     lower_rail[-1].extend([[6.01,146.4,40.85],[5.95,147.2,41.02],
                            [5.86,148.0,41.18],[5.76,148.8,41.36]])
     lower_rail[-1].extend(upper_rail.pop(0))
+    north_ridge.railing(world,read(src),result)
     west_lane.ridge_rail(result)
     result.append(west_lane.details())
     result.extend(entry_rails())
