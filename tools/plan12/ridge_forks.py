@@ -44,7 +44,7 @@ def edge(d,side):
 def corridor(world):
     # 지도 경계에 잘린 계단 윗구간. 골목 폭 밖과 집터는 열지 않는다.
     return unary_union([LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']/2)
-                        for l in world['lanes'] if l['id'] in ('LN075','LN105','LN082','LN044','LN021','LN117','LN026','LN091','LN045')])
+                        for l in world['lanes'] if l['id'] in ('LN075','LN105','LN082','LN044','LN021','LN117','LN026','LN091','LN045','LN096','LN147')])
 
 
 # LN087 맨 아래 단을 기준으로 동쪽으로 내려가는 거리와 계단 폭 방향을 잰다.
@@ -97,7 +97,9 @@ def cut(kind,pos,normals,uv,tri,clip):
         east = (x>216.15)&(x<218.34)&(z<-260.25)&(z>-264.18)&(top<35.8)
         summit = (x>231)&(x<236)&(z<-288.8)&(z>-292.6)&(top>41.9)
         turn = (x>212.9)&(x<216.2)&(z<-275.8)&(z>-279.35)&(top>40.70)&(top<41.25)
-        return pos,normals,uv,tri[~(west|east|summit|turn)]
+        # 기존 42 cm 계단의 코가 새 디딤판 앞으로 삐져나오지 않게 원래 다섯 단만 걷어낸다.
+        shed = (x>80.9)&(x<84.1)&(z<-199.15)&(z>-201.25)&(top>75.55)&(top<76.23)
+        return pos,normals,uv,tri[~(west|east|summit|turn|shed)]
     # 갈림길을 가로질렀던 포장만 새 참 아래로 내린다.
     uv_local = (pos[:,[0,2]]*[1,-1]-ORIGIN)@np.stack([AXIS,SIDE],axis=1)
     d,v = uv_local.T
@@ -121,10 +123,39 @@ def cut(kind,pos,normals,uv,tri,clip):
         (214.43,216.22,260.39,262.31),(216.22,218.2,260.63,263.52)])
 
 
+def shed_steps(slab):
+    # LN096의 산쪽 돌담을 따라 창고 쪽으로 디딤판을 넓힌다. 앞단과 뒷단이 같은 모서리를 쓴다.
+    edges = np.array([
+        [[82.25,199.32],[83.34,199.14]],
+        [[82.34,199.88],[83.42,199.68]],
+        [[82.56,200.38],[83.48,199.96]],
+        [[82.96,200.77],[83.72,200.21]],
+        [[83.31,201.09],[84.00,200.51]],
+        [[83.69,201.44],[84.28,200.83]],
+        [[84.16,201.84],[84.58,201.06]],
+        [[84.62,202.06],[84.92,201.26]],
+        [[85.21,202.18],[85.37,201.36]],
+        [[85.78,202.29],[85.90,201.46]],
+        [[86.42,202.56],[86.89,201.85]],
+    ])
+    for start,end,h in zip(edges,edges[1:],[75.59,75.75,75.91,76.07,76.23,76.34,76.36,76.33,76.18,76.02]):
+        name,color,p,_,uv,t = slab([0,0,0],[0,0,1],0.,1.,-1.,0.,h,h-73.9)
+        # 진행 방향의 왼쪽이 산쪽. 면의 감김을 유지하면서 부채꼴로 펼친다.
+        u,v = p[:,:1],-p[:,2:3]
+        left = start[0]+u*(end[0]-start[0])
+        right = start[1]+u*(end[1]-start[1])
+        p[:,[0,2]] = (right+v*(left-right))*[1,-1]
+        q = p[t]
+        n = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+        n /= np.linalg.norm(n,axis=1,keepdims=True)
+        yield name,color,p,n.repeat(3,axis=0),uv,t
+
+
 def paving(slab):
     def block(a,b,c,d,h):
         return slab([0,0,0],[0,0,1],a,b,-d,-c,h,h-29.95)
     yield from fan_paving(slab)
+    yield from shed_steps(slab)
     # 안쪽 모서리를 감싸는 ㄱ자 단. 위쪽 두 길 어디서든 아래 골목으로 내려갈 수 있다.
     anchor = [JUNCTION[0],0,-JUNCTION[1]]
     for d,s,h in TREADS:
