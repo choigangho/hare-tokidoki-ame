@@ -76,6 +76,7 @@ func run() -> void:
 		check_view_junction()
 		check_stone_lane()
 		check_harbor_yard()
+		check_port_steps()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1196,6 +1197,32 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_port_steps() -> void:
+	var walker := town.walker
+	for x: float in [64.41,64.92,65.43]:
+		var start := Vector3(x,0,-81.32)
+		var end := Vector3(x,0,-85.86)
+		check_step_strip(Vector2(x,start.z),Vector2(x,end.z))
+		if failed:
+			return
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(PackedVector3Array([start,end,start]))
+		if failed:
+			return
+	var lane := PackedVector3Array([Vector3(64.92,0,-81.32),Vector3(64.92,0,-89.74),
+		Vector3(66.31,0,-93.59),Vector3(67.61,0,-97.4),Vector3(68.46,0,-101.35),
+		Vector3(69.81,0,-105.16),Vector3(70.64,0,-106.99),Vector3(71.5,0,-108.82),
+		Vector3(72.48,0,-110.58),Vector3(74.41,0,-113.61)])
+	follow(lane)
+	if failed:
+		return
+	lane.reverse()
+	follow(lane)
+	if not failed:
+		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 하단 세 줄 통과")
 
 func check_harbor_yard() -> void:
 	var walker := town.walker

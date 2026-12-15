@@ -1,5 +1,6 @@
 """전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
 import json
+import port_steps
 import piano_lane
 import upper_bend
 import shop_walk
@@ -124,6 +125,7 @@ def hill(world, read, src, routes, dest):
             if name=='LN053' and edges[0]==0:
                 runs.append(roof_lane.lower_rail(lips))
             if name=='LN011':
+                runs[0].extend((port_steps.RIM-[.12,0,0]).tolist())
                 runs.extend(harbor_rail(lips))
             if name=='LN013':
                 lips[-1] = [82.974,125.18,47.075,82.974,126.32,47.075,1,0]
@@ -227,6 +229,7 @@ def hill(world, read, src, routes, dest):
     result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world),school_corner=descent.school_corner(read(src))))
     west_lane.ridge_rail(result)
     result.append(west_lane.details())
+    result.append(port_steps.details())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
