@@ -876,6 +876,7 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 	if doc.append_from_file(path,state) != OK:
 		push_error("[town10] 거리 자료 읽기 실패 " + file)
 		return
+	var wires := PowerLine.WireSpan.new()
 	for idx in range(state.get_meshes().size()):
 		var tile: String = state.json.meshes[idx].name
 		# 계단 쪽은 v12가 맡고 선로 구역만 이전 자료를 쓴다.
@@ -884,7 +885,7 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 		var desc: GLTFMesh = state.get_meshes()[idx]
 		var src := desc.mesh.get_mesh()
 		var node := MeshInstance3D.new()
-		node.mesh = PowerLine.track_mesh(src) if file.begins_with("finish") else src
+		node.mesh = PowerLine.track_mesh(src,wires) if file.begins_with("finish") else src
 		if finish:
 			finish.apply(node)
 		if file.begins_with("SM_Paths"):
@@ -901,6 +902,8 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 				subset.surface_set_material(subset.get_surface_count()-1,mat)
 			node.mesh = subset
 		add_child(node)
+	wires.original()
+	wires.finish(self)
 
 var views := [
 	[Vector3(162,5.35,-56),Vector3(185,5,-67)],
