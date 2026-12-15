@@ -21,6 +21,8 @@ func floor_at(flat: Vector2,ground: float) -> float:
 	return ground
 
 func part_material(tint: String) -> Material:
+	if timber and tint in [INK,WOOD]:
+		return joinery(tint)
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint in ["827a70","a8a095"] and concrete:
 		mat.albedo_texture = concrete

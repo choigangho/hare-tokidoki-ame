@@ -21,6 +21,11 @@ var knots := PackedVector3Array()
 var strips_pose: Array[Transform3D] = []
 var breeze := 0.
 
+func part_material(tint: String) -> Material:
+	if timber and tint in [WOOD,DARK,"524638"]:
+		return joinery(tint)
+	return super.part_material(tint)
+
 func build(data: Dictionary) -> void:
 	name = data.shop
 	set_process(data.shop=="bells")
@@ -92,7 +97,8 @@ func build(data: Dictionary) -> void:
 func display(kind: String,tint: String) -> void:
 	var bays := int(width/0.79)
 	var step := (width-0.10)/bays
-	var base := 0.36 if kind=="books" else 0.68
+	var kiln := preload("res://Kiln12.gd").new() if kind=="clay" else null
+	var base := 0.36 if kind=="books" else (.47 if kiln else .68)
 	piece(Vector3(0,base/2,0.12),Vector3(width-0.10,base,0.18),WOOD)
 	for j in range(bays+1):
 		var x := (j-bays*0.5)*step
@@ -126,18 +132,14 @@ func display(kind: String,tint: String) -> void:
 				if kind=="books":
 					book_row(x,step,y,j,level)
 				else:
-					for i in range(3):
-						var h := rng.randf_range(0.08,0.19)
-						var pot := CylinderMesh.new()
-						pot.radial_segments = 12
-						pot.top_radius = 0.082
-						pot.bottom_radius = 0.048
-						pot.height = h
-						pot.material = part_material(GOODS[(i+j+level)%7])
-						var vessel := MeshInstance3D.new()
-						vessel.mesh = pot
-						vessel.position = Vector3(x+(i-1)*step*0.28,y+0.017+h/2,0.137)
-						add_child(vessel)
+					var title := kiln.row(x,y+.017,j,level)
+					if level==0:
+						for k in range(9):
+							piece(Vector3(x+(k-4)*step*.104,base*.5,.215),Vector3(step*.099,base-.055,.022),WOOD)
+					piece(Vector3(x,y-.016,.255),Vector3(.182,.064,.011),PAPER)
+					letter(title,Vector3(x,y-.016,.262),.037,INK,0.,8.)
+	if kiln:
+		kiln.show_on(self,timber)
 	if kind=="citrus" or kind=="cloth":
 		piece(Vector3(0,base,0.14),Vector3(width-0.10,0.04,0.21),DARK)
 

@@ -65,6 +65,7 @@ func _ready() -> void:
 			var windows := preload("res://PortWindows12.gd").new()
 			add_child(windows)
 			windows.concrete = village.surfaces.get("Concrete034")
+			windows.timber = village.surface_texture("Wood098")
 			windows.build(house)
 			walker.port_windows.append(windows)
 		if full and house.id=="B2559":
@@ -73,11 +74,13 @@ func _ready() -> void:
 			rack.build(house)
 			var fish_shop := preload("res://FishShop12.gd").new()
 			add_child(fish_shop)
+			fish_shop.timber = village.surface_texture("Wood098")
 			fish_shop.build(house)
 			walker.port_windows.append(fish_shop)
 			var tea := preload("res://TeaDoor12.gd").new()
 			add_child(tea)
 			tea.concrete = village.surfaces.get("Concrete034")
+			tea.timber = village.surface_texture("Wood098")
 			tea.build(house)
 			walker.tea = tea
 		if full and house.id=="B2557":
@@ -147,7 +150,7 @@ func _ready() -> void:
 	if full:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
-		walker.hill.build(village.surfaces.get("Concrete034"))
+		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"))
 		walker.hill.school_plots.verge(walker.height_at)
 		var school_line := preload("res://SchoolLine12.gd").new()
 		add_child(school_line)
