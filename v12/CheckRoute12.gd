@@ -647,6 +647,7 @@ func check_hill() -> void:
 		return
 	# 선로 옆 69단의 중간 지도 경계에서 난간이 두 줄로 갈라지지 않아야 한다.
 	var continuous := false
+	var ridge_connected := false
 	var banks := 0
 	var count := 0
 	for rail in hill.rails:
@@ -661,6 +662,18 @@ func check_hill() -> void:
 						failed = true
 		if rail.size()==68 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3:
 			continuous = true
+		if rail[0].distance_to(Vector3(6.26,45.79,-157.92))<.15:
+			ridge_connected = rail[-1].distance_to(Vector3(29.62,48.02,-144.99))<.15
+			# 손잡이에서 길 안쪽으로 40 cm 들어간 곳에 실제 디딤면이 있어야 한다.
+			for j in range(rail.size()):
+				var tangent := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
+				var foot := rail[j]
+				var inner := Vector2(foot.x,foot.z)+Vector2(tangent.z,-tangent.x).normalized()*.4
+				var ground := town.walker.height_at(inner)
+				if not is_finite(ground) or absf(ground-foot.y)>.22 or hill.blocked(inner,ground):
+					push_error("[town12] 서쪽 능선길 난간 옆 보행면 확인 "+str(foot))
+					failed = true
+					return
 		for i in range(1,rail.size()):
 			var a := rail[i-1]
 			var b := rail[i]
@@ -671,6 +684,9 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if not ridge_connected:
+		push_error("[town12] 서쪽 가게와 전망터 사이 난간 끊김")
+		failed = true
 	if banks!=2:
 		push_error("[town12] 내리막 양쪽 난간 누락")
 		failed = true
