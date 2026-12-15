@@ -71,10 +71,16 @@ def courses(path):
 
 
 def pads(path):
-    for a,b,base,top,step in courses(path):
+    yield from slabs(courses(path))
+
+
+def slabs(rows,depth=1.32):
+    for a,b,base,top,step in rows:
+        if step:
+            top = max(top,base)
         width = np.linalg.norm(a[1]-a[0])
         run = np.linalg.norm((b-a).mean(0))
-        part = slab(np.zeros(3),np.array([0.,0.,1.]),0,width,0,run,top,1.32)
+        part = slab(np.zeros(3),np.array([0.,0.,1.]),0,width,0,run,top,depth)
         v,n = part[2:4]
         u,t = v[:,0:1]/width,v[:,2:3]/run
         xy = (1-t)*(a[0]+u*(a[1]-a[0]))+t*(b[0]+u*(b[1]-b[0]))
@@ -142,8 +148,12 @@ def info(path):
 
 
 def paving(z,x0,y0,scale,path):
+    pave_rows(z,x0,y0,scale,courses(path))
+
+
+def pave_rows(z,x0,y0,scale,rows):
     # 디딤판 모서리의 둥근 줄눈은 보행 높이에서 제외한다.
-    for a,b,base,top,step in courses(path):
+    for a,b,base,top,step in rows:
         poly = Polygon([a[0],b[0],b[1],a[1]]).buffer(.002)
         left,low,right,high = poly.bounds
         iy,ix = np.mgrid[round((low-y0)*scale):round((high-y0)*scale)+1,
@@ -153,7 +163,7 @@ def paving(z,x0,y0,scale,path):
         def distance(edge):
             dx,dy = edge[1]-edge[0]
             return abs((x-edge[0,0])*dy-(y-edge[0,1])*dx)/np.hypot(dx,dy)
-        value = top
+        value = max(top,base)
         if not step:
             u,v = distance(a),distance(b)
             value = (base+(top-base)*u/(u+v))[inside]

@@ -290,9 +290,11 @@ def coast(build_glb, dest):
     # 범포점에서 큰길로 오르는 골목의 세 집은 SailRow12에서 창과 처마까지 만든다.
     # 바깥 지도의 단순화한 직사각형은 샛길을 침범하므로 그림자 자리만 유지한다.
     close = np.array([[386.128,139.087],[386.962,129.776],[390.659,111.770]])
+    # 철길 굽이 전망 참 바로 앞과 비탈 위쪽 두 집은 EastBank12의 근경으로 대체한다.
+    close = np.vstack([close,[[397.985,188.054],[395.823,208.080],[402.392,201.005]]])
     near = np.any(np.linalg.norm(lots[:,None,:2]-close,axis=2)<.02,axis=1)
     if near.sum()!=len(close):
-        raise ValueError('범포점 동쪽 세 집의 원경 중복 확인')
+        raise ValueError('범포점과 동쪽 전망길 원경 중복 확인')
     ordinary = np.delete(np.arange(len(lots)),depots)
     original = ordinary
     ordinary = ordinary[~near[ordinary]]
