@@ -40,8 +40,25 @@ def courses():
     yield C+np.outer([-2.8,2.25],SIDE)-D*.06,C+np.outer([-2.8,2.25],SIDE)+D*2.72,BASE-.012
 
 
+# B2515의 셔터와 쪽문 앞. 층계참의 양 끝을 복제하지 않고 같은 단면에서 읽는다.
+SHOP = np.array([351.93,172.87])
+ALONG = np.array([-2.8,8.69])
+ALONG /= np.linalg.norm(ALONG)
+FRONT = ALONG[::-1]*[-1,1]
+
+
+def porch():
+    upper,lower = flights()
+    level = TOP-15*(TOP-BASE)/32
+    rim = [lower[2,1],lower[1,1],lower[0,1],upper[-1,1],upper[-2,1],upper[-3,1]]
+    for a,b in zip(rim,rim[1:]):
+        def section_at(p):
+            return np.array([p-FRONT*((p-SHOP)@FRONT+.02),p])
+        yield section_at(a),section_at(b),level
+
+
 def pads():
-    for a,b,h in courses():
+    for a,b,h in [*courses(),*porch()]:
         # 직사각형 상판을 두 단면 사이로 보간해 안쪽과 바깥쪽 모두 빈틈을 막는다.
         width = np.linalg.norm(a[1]-a[0])
         run = np.linalg.norm((b-a).mean(0))
@@ -75,11 +92,16 @@ def paving(z,mask,x0,y0,scale):
     iy += (162-y0)*scale
     ix += (340-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
-    for a,b,h in courses():
+    for a,b,h in [*courses(),*porch()]:
         inside = contains_xy(shape(a,b).buffer(.002),x,y)
         rows,cols = iy[inside],ix[inside]
         z[rows,cols] = h
         mask[rows,cols] = False
+    along = (x-SHOP[0])*ALONG[0]+(y-SHOP[1])*ALONG[1]
+    front = (x-SHOP[0])*FRONT[0]+(y-SHOP[1])*FRONT[1]
+    inside = (along>0)&(along<2.8)&(front<.14)&(front>-.12)
+    inside |= (along>2.08)&(along<2.77)&(front>0)&(front<.78)
+    mask[iy[inside],ix[inside]] = True
 
 
 def info():
@@ -96,7 +118,15 @@ def info():
         run[-1][-1] = TOP-15*(TOP-BASE)/32
         run += [[*foot(e),TOP-min(32,15.5+i)*(TOP-BASE)/32] for i,e in enumerate(lower)]
         run[-1][-1] = BASE
-        rails.append(run)
+        if side==1:
+            # 계단 한가운데 평평한 한 구간만 열고 아래쪽 단에서는 난간을 유지한다.
+            guard = [[348.12,181.36,TOP],[348.05,180.39,TOP],[348.03,179.56,TOP]]
+            rails.extend([guard+run[:len(upper)],run[len(upper):]])
+            # 쪽문 아래쪽 난간은 외벽으로 되돌린다.
+            h = TOP-15*(TOP-BASE)/32
+            rails.append([[*(SHOP+.147*ALONG+d*FRONT),h] for d in (.145,.84)])
+        else:
+            rails.append(run)
     for i,(a,b,h) in enumerate(courses()):
         if i in (7,23,41):
             continue
