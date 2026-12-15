@@ -155,6 +155,7 @@ def hill(world, read, src, routes, dest):
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
+    result.append(summit.stone_turn())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
