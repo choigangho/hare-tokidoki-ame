@@ -104,7 +104,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -120,6 +120,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
 		if record.lane=="piano_lane":
+			var yard := preload("res://UpperGarden12.gd").new()
+			add_child(yard)
+			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
 			if record.lane=="piano_lane" and points==record.rails[0]:

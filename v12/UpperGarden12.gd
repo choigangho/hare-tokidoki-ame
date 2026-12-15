@@ -94,3 +94,58 @@ func build(corner: Vector3,along: Vector3,stone: Texture2D,boards: Texture2D) ->
 		placements.append_array(pieces[tint])
 	add_to_group("upper_masonry")
 	finish_parts()
+
+## 피아노 골목 윗집. 남쪽 앞마당에서 도로 쪽으로 꺾이는 돌담과 낮은 철책.
+func piano_yard(stone: Texture2D) -> void:
+	concrete = stone
+	var start := Vector3(.61,0,-76.68)
+	var turn := Vector3(5.22,0,-72.07)
+	var end := Vector3(8.12,0,-75.46)
+	var along := start.direction_to(turn)
+	var face := along.cross(Vector3.UP)
+	wall(start,turn,19.65,17)
+	wall(turn-turn.direction_to(end)*.09,end,19.65,13)
+	for pair: Array in [[start,turn],[turn,end]]:
+		var a: Vector3 = pair[0]+Vector3.UP*19.73
+		var b: Vector3 = pair[1]+Vector3.UP*19.73
+		var divisions := ceili(a.distance_to(b)/1.42)
+		for i in range(divisions*10):
+			var p := a.lerp(b,float(i)/(divisions*10))
+			if i%10==0:
+				piece(p+Vector3.UP*.41,Vector3(.044,.85,.044),METAL)
+			else:
+				piece(p+Vector3.UP*.437,Vector3(.013,.69,.013),METAL)
+		for h: float in [.105,.79]:
+			span(a+Vector3.UP*h,b+Vector3.UP*h,.033,.031,METAL)
+	piece(end+Vector3.UP*20.14,Vector3(.044,.85,.044),METAL)
+	var ivy := preload("res://BankPlants12.gd").new()
+	add_child(ivy)
+	ivy.basis = Basis(along,Vector3.UP,face)
+	ivy.position = start+face*.119+Vector3.UP*20.123
+	ivy.leaves.rng.seed = 2253
+	ivy.trailing(1.52,0,1.67,1.14)
+	ivy.trailing(5.17,0,1.85,1.78)
+	ivy.finish_vines()
+	ivy.finish_parts()
+	var blooms := preload("res://Border12.gd").new().build(true)
+	for j in range(3):
+		var pot := MeshInstance3D.new()
+		pot.mesh = blooms
+		pot.position = turn-along*(.53+.47*j)-face*.39+Vector3.UP*19.65
+		pot.rotation.y = 1.73*j
+		add_child(pot)
+	# 돌담 밑 비탈의 높이는 piano_lane.bank의 흙 표면과 맞춘다.
+	var foliage := preload("res://Border12.gd").new().build(false,false)
+	for i in range(26):
+		var x := 1.04+.15*i
+		var depth := .44+.21*sin(i*1.91)
+		var tuft := MeshInstance3D.new()
+		tuft.mesh = foliage
+		tuft.position = Vector3(x,18.72-.083*x-.84*depth,x+depth-77.29)
+		tuft.rotation.y = 2.37*i
+		tuft.scale = Vector3.ONE*(1.38+.49*sin(.51*i)+.24*cos(i*1.71))
+		add_child(tuft)
+	finish_parts()
+	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		child.visibility_range_end = 88.
+		child.visibility_range_end_margin = 6.
