@@ -104,6 +104,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 	school_garden()
 	fan_window()
 	ridge_entry()
+	var tin := preload("res://TinGarden12.gd").new()
+	add_child(tin)
+	tin.build(concrete)
 	lane_notices()
 	school_rail(extension,turn)
 	garden_wing(PackedVector3Array([Vector3(182.45,23.32,-153.97),Vector3(181.15,23.45,-154.2),
@@ -625,8 +628,14 @@ func bath_handrail(points: Array) -> void:
 func join_landings(records: Array) -> void:
 	var runs := {}
 	for record: Dictionary in records:
-		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141"]:
+		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138"]:
 			runs[record.lane] = record.rails
+	# 양철집 앞 경사로에서 내려가는 계단까지. LN096 갈림길은 반대편에 남긴다.
+	if runs.has("LN095") and runs.has("LN138"):
+		var down: Array = runs.LN138[0]
+		down.append_array([[82.27,195.08,74.44],[81.91,195.43,74.63],
+			[81.52,195.74,74.81],[81.09,196.01,75.0],[80.59,196.24,75.19],[80.12,196.39,75.31]])
+		down.append_array(runs.LN095.pop_front())
 	# 북서쪽 50단과 정상 샛길은 양쪽의 첫 점이 마주 본다.
 	if runs.has("LN058") and runs.get("LN003",[]).size()>=3:
 		var steps: Array = runs.LN058[0]
@@ -797,7 +806,7 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
-	if preload("res://HarborGarden12.gd").blocked(at):
+	if preload("res://TinGarden12.gd").blocked(at) or preload("res://HarborGarden12.gd").blocked(at):
 		return true
 	if book_steps and book_steps.blocked(at):
 		return true

@@ -1688,7 +1688,21 @@ func check_hill() -> void:
 	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76)]
 	var banks := 0
 	var count := 0
+	var bend := PackedVector3Array()
 	for rail in hill.rails:
+		if rail[0].distance_to(Vector3(86.912,67.175,-175.182))<.05 and rail[-1].distance_to(Vector3(46.26,84.189,-219.712))<.05:
+			for i in range(1,rail.size()-1):
+				var foot := rail[i]
+				if foot.y<74.04 or foot.y>75.85:
+					continue
+				var tangent := rail[i+1]-rail[i-1]
+				var flat := Vector2(foot.x,foot.z)+Vector2(-tangent.z,tangent.x).normalized()*.54
+				var y := town.walker.height_at(flat)
+				if not is_finite(y) or absf(y-foot.y)>.26 or hill.blocked(flat,y):
+					push_error("[town12] 양철집 굽이 보행면 확인 "+str(foot))
+					failed = true
+					return
+				bend.append(Vector3(flat.x,y,flat.y))
 		for i in range(1,rail.size()-1):
 			for j in range(joints.size()-1,-1,-1):
 				if rail[i].distance_to(joints[j])<.083:
@@ -1737,6 +1751,18 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if bend.size()<12:
+		push_error("[town12] 양철집 계단과 경사로 난간 끊김")
+		failed = true
+		return
+	town.walker.reset()
+	town.walker.foot_y = bend[0].y
+	town.walker.eye = bend[0]+Vector3.UP*town.walker.EYE
+	follow(bend)
+	bend.reverse()
+	follow(bend)
+	if not failed:
+		print("[town12] 양철집 난간 굽이 안쪽 왕복 통과")
 	if not joints.is_empty():
 		push_error("[town12] 층계참과 계단 난간 사이 끊김 "+str(joints))
 		failed = true
