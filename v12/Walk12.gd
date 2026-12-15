@@ -143,6 +143,8 @@ func height_at(flat: Vector2) -> float:
 	var ground := -INF if value == -32768 else value*0.01
 	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
 		ground = gallery.gallery_floor(flat,ground)
+	if hill and absf(flat.x-272.53)<1.7:
+		ground = preload("res://HarborGarden12.gd").floor_at(flat,ground)
 	if hill and hill.book_steps:
 		ground = hill.book_steps.floor_at(flat,ground)
 	if tea:

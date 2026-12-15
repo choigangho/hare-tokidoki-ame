@@ -73,7 +73,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 			quay.build(record.quay)
 			var garden := preload("res://HarborGarden12.gd").new()
 			add_child(garden)
-			garden.build()
+			garden.build(concrete)
 		if record.has("porch"):
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
