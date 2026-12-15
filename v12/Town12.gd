@@ -7,6 +7,7 @@ const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
 const Citrus := preload("res://Citrus12.gd")
+const WestBend := preload("res://WestBend12.gd")
 const WestPark := preload("res://WestPark12.gd")
 const RidgeSeat := preload("res://RidgeSeat12.gd")
 const TrainSeat := preload("res://TrainSeat12.gd")
@@ -230,6 +231,9 @@ func _ready() -> void:
 		var rail_garden := preload("res://RailGarden12.gd").new()
 		add_child(rail_garden)
 		rail_garden.build()
+		var bend := WestBend.new()
+		add_child(bend)
+		bend.build(village.surface_texture("Wood098"))
 		var park := WestPark.new()
 		add_child(park)
 		park.build(village.surface_texture("Wood098"),walker.height_at)
@@ -862,7 +866,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -880,6 +884,9 @@ func toggle_seat() -> void:
 		if Grove.by_seat(walker.eye):
 			rest_eye = Grove.REST
 			rest_view = Grove.VIEW
+		if WestBend.by_seat(walker.eye):
+			rest_eye = WestBend.REST
+			rest_view = WestBend.VIEW
 		if WestPark.by_seat(walker.eye):
 			rest_eye = WestPark.REST
 			rest_view = WestPark.VIEW
