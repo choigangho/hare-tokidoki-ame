@@ -189,6 +189,14 @@ func _ready() -> void:
 		avenue.name = "Avenue"
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		var yard := preload("res://CycleYard12.gd").new()
+		add_child(yard)
+		var foot := avenue.branch_point(walker,11.5,9.8)
+		var front := avenue.branch_point(walker,10.5,9.8)-foot
+		front.y = 0
+		yard.build(foot,front.normalized(),village)
+		walker.cycle_yard = yard
+		plant(ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/","kaki",yard.to_global(Vector3(.39,.09,-.025)),1.03,1.35)
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":

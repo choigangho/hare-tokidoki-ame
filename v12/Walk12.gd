@@ -24,6 +24,7 @@ var hill: Hill
 var railway: Railway
 var bridge: Bridge
 var water_gate: Node3D
+var cycle_yard: Node3D
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var shop_edges := PackedVector2Array()
@@ -137,6 +138,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if cycle_yard:
+		ground = cycle_yard.floor_at(flat,ground)
 	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
 
 func move(direction: Vector3,dt: float) -> void:
@@ -191,6 +194,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if foot_y<5.8 and at.x>211 and at.x<300 and at.y< -67 and at.y> -130 and near_fence(at,track_edge):
 		return true
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
+		return true
+	if cycle_yard and cycle_yard.blocked(at):
 		return true
 	if water_gate and water_gate.blocked(at):
 		return true
