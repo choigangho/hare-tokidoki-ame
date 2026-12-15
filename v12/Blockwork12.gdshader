@@ -1,11 +1,12 @@
 shader_type spatial;
+#include "res://StonePlane12.gdshaderinc"
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec2 wall;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	vec3 n = mat3(MODEL_MATRIX)*NORMAL;
-	wall = vec2(abs(n.x)>abs(n.z) ? p.z : p.x,p.y);
+	vec3 n = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	wall = stone_plane(p,n);
 }
 
 void fragment() {

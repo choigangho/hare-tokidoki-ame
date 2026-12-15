@@ -1,14 +1,22 @@
 shader_type spatial;
+#include "res://StonePlane12.gdshaderinc"
 
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// 굽은 담의 옆면에는 첫 단면부터 쌓아 온 거리를 사용한다.
+uniform bool along_path = false;
 // 첫 배수구의 좌표와 관 간격. 배수구가 없는 벽은 그대로 둔다.
 uniform vec3 outlets = vec3(0.);
 varying vec2 wall;
+varying float upright;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
-	vec3 n = mat3(MODEL_MATRIX) * NORMAL;
-	wall = vec2(abs(n.x)>abs(n.z) ? p.z : p.x,p.y);
+	vec3 n = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	wall = stone_plane(p,n);
+	upright = 1.-step(.7071,abs(n.y));
+	if (along_path && UV.y>.5 && upright>.5) {
+		wall.x = UV.x;
+	}
 }
 
 vec3 stone_seed(vec2 cell) {
@@ -59,7 +67,7 @@ void fragment() {
 	color *= 1.-rim*.18*(1.-run);
 	float near_weight = 1.-smoothstep(.045,.19,blur);
 	ALBEDO = mix(vec3(.147,.138,.125)*(.68+grit*1.95+.12*run),mix(vec3(.055,.049,.041)*(.6+grit*3.),color*(1.+bevel),joint),near_weight);
-	if (outlets.z > 0.) {
+	if (outlets.z > 0. && upright > .5) {
 		float down = outlets.y-wall.y;
 		float slot = (wall.x-outlets.x)/outlets.z;
 		float dx = abs(fract(slot+.5)-.5)*outlets.z;
