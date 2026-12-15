@@ -1,5 +1,6 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const FruitStand := preload("res://FruitStand12.gd")
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
@@ -48,6 +49,9 @@ func build() -> void:
 			fence(points,record.get("entry",false),record.lane=="gym_bank")
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	var stand := FruitStand.new()
+	add_child(stand)
+	stand.build()
 	finish_parts()
 
 func fence(points: Array,entry := false,bank := false) -> void:
@@ -109,6 +113,8 @@ func bank_fence(path: PackedVector3Array) -> void:
 			piece(foot+up*.697,Vector3(.087,.023,.087),"635747")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if FruitStand.blocks(at):
+		return true
 	if at.y< -38 and at.y> -70 and ((at.x>260 and at.x<275) or (at.x>307 and at.x<322)):
 		for shop in shops:
 			var local := shop.to_local(Vector3(at.x,height,at.y))
