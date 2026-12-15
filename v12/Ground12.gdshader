@@ -6,6 +6,7 @@ uniform sampler2D cement_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform bool signed_margin;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -178,11 +179,19 @@ void fragment() {
 			walk = min(walk,path_distance(p,vec2(111.7,14.84),vec2(119.2,10.61)));
 			walk = min(walk,path_distance(p,vec2(119.2,10.61),vec2(123.,6.25)));
 			walk = min(walk,path_distance(p,vec2(123.,6.25),vec2(125.3,3.26)));
-			walk = min(walk,path_distance(p,vec2(125.3,3.26),vec2(132.,1.08)));
+			walk = min(walk,path_distance(p,vec2(125.3,3.26),station_path[0]));
 			float front = length(vec2(max(0.,abs(p.x-106.18)-2.),p.y-21.65));
 			float flow = min(walk,front);
-			worn = max(worn,(1.-smoothstep(.46,1.22,flow+.46*(noise-.27)))*(1.-smoothstep(124.,131.,p.x)));
+			worn = max(worn,(1.-smoothstep(.46,1.22,flow+.46*(noise-.27)))*(1.-smoothstep(131.,133.,p.x)));
 			occlusion = max(occlusion,.72*(1.-smoothstep(.0,.43,length(max(abs(p-vec2(106.18,24.4))-vec2(2.51,1.98),vec2(0.))))));
+		}
+		if (ground_pos.x>129. && ground_pos.x<174. && ground_pos.y<3. && ground_pos.y> -30.) {
+			vec2 p = ground_pos+.078*sin(ground_pos.yx*2.14)+.054*sin(ground_pos.yx*.77);
+			float d = 20.;
+			for (int i=1; i<11; i++) {
+				d = min(d,path_distance(p,station_path[i-1],station_path[i]));
+			}
+			worn = max(worn,1.-smoothstep(.43,1.17,d+.54*(noise-.27)));
 		}
 		// 서쪽 공원 입구에서 녹나무까지, 그네 앞에서 옆길로 나가는 지름길.
 		if (ground_pos.x> -24. && ground_pos.x<1. && ground_pos.y> -20. && ground_pos.y<8.) {

@@ -111,6 +111,7 @@ func run() -> void:
 		check_west_avenue()
 		check_underpass()
 		check_station_garden()
+		check_station_loop(routes["CHIKA"])
 		check_avenue()
 		check_east_avenue()
 		check_repair_shop()
@@ -2319,6 +2320,11 @@ func check_station_garden() -> void:
 		var trail := PackedVector3Array([Vector3(97.,0,20.35),Vector3(106.4,0,20.64+offset),
 			Vector3(109.1,0,18.73+offset),Vector3(111.7,0,14.84+offset),Vector3(119.2,0,10.61+offset),
 			Vector3(123.,0,6.25+offset),Vector3(125.3,0,3.26+offset),Vector3(131.,0,1.41+offset)])
+		for xy: Vector2 in garden.TRAIL.slice(1):
+			trail.append(Vector3(xy.x,0,xy.y+offset))
+		trail.append(Vector3(174.,0,-24.19+offset))
+		trail.append(Vector3(186.14,0,-37.74+offset))
+		trail.append(Vector3(196.89,0,-49.45))
 		follow(trail)
 		trail.reverse()
 		follow(trail)
@@ -2332,6 +2338,43 @@ func check_station_garden() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 역 남쪽 꽃집·벚나무 둘레 두 줄 및 터널 지붕 위 왕복 통과")
+
+func check_station_loop(north: Array) -> void:
+	var walker := town.walker
+	var station := walker.station_garden
+	var stop := Town.StationStop
+	walker.reset()
+	var path := PackedVector3Array()
+	for pair: Array in north:
+		path.append(Vector3(pair[0],0,-pair[1]))
+	path.append_array(PackedVector3Array([Vector3(95.24,0,-20.85),Vector3(88.6,0,-20.85),
+		Vector3(88.6,0,20.35),Vector3(99.7,0,20.35),Vector3(106.4,0,20.64),
+		Vector3(109.1,0,18.73),Vector3(111.7,0,14.84),Vector3(119.2,0,10.61),
+		Vector3(123.,0,6.25),Vector3(125.3,0,3.26)]))
+	for xy: Vector2 in station.TRAIL:
+		path.append(Vector3(xy.x,0,xy.y))
+	follow(path)
+	for i in 3:
+		var at: Vector3 = station.ORIGIN+station.UPHILL*[.66,.03,-.34][i]
+		follow(PackedVector3Array([at]))
+		if absf(walker.foot_y-(3.431-.157*i))>.025:
+			push_error("[town12] 정류장 연결 계단 높이 불일치 %d"%i)
+			failed = true
+			return
+	var across := station.ORIGIN-station.UPHILL*1.87
+	var stop_front := stop.BASE+stop.FACE*1.58
+	var side := station.ORIGIN-station.UPHILL*13.85
+	follow(PackedVector3Array([across,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=stop.REST or town.rest_view!=stop.VIEW:
+		push_error("[town12] 정류장 벤치 착석 실패")
+		failed = true
+		return
+	town.toggle_seat()
+	follow(PackedVector3Array([stop_front,Vector3(186.14,0,-37.74),Vector3(196.89,0,-49.45),
+		Vector3(191.6,0,-56.76),Vector3(183.95,0,-67.32),Vector3(164.46,0,-55.1),walker.spawn]))
+	if not failed:
+		print("[town12] 역 지하도·꽃집·정류장 세 단·횡단보도·벤치·건널목 순환 통과")
 
 func check_underpass() -> void:
 	var walker := town.walker
