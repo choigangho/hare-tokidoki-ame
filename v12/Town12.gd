@@ -48,7 +48,7 @@ func _ready() -> void:
 	var track_line := PowerLine.new()
 	add_child(track_line)
 	if full:
-		track_line.concrete = village.surfaces.get("Concrete034")
+		track_line.concrete = village.surface_texture("Concrete048")
 	track_line.build_track_posts()
 	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
 	for house: Dictionary in world.houses:
@@ -166,12 +166,12 @@ func _ready() -> void:
 		gym_plants.gym_verge(walker.height_at)
 		var school_line := PowerLine.new()
 		add_child(school_line)
-		school_line.concrete = village.surfaces.get("Concrete034")
+		school_line.concrete = village.surface_texture("Concrete048")
 		school_line.build()
 		walker.lamp_posts.append_array(school_line.POSTS)
 		var lower_line := PowerLine.new()
 		add_child(lower_line)
-		lower_line.concrete = village.surfaces.get("Concrete034")
+		lower_line.concrete = village.surface_texture("Concrete048")
 		lower_line.build(lower_line.LOWER_POSTS,lower_line.LOWER_HOMES)
 		walker.lamp_posts.append_array(lower_line.LOWER_POSTS)
 		var lookout := Overlook.new()
