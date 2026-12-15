@@ -88,6 +88,7 @@ func run() -> void:
 		check_fan_landing()
 		check_school_landing()
 		check_school_bridge()
+		check_school_fork()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -193,6 +194,15 @@ func check_school_bridge() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 학교 위 B1989 현관 다리 왕복과 난간 통과")
+
+func check_school_fork() -> void:
+	var school := PackedVector3Array([Vector3(182.65,0,-232.17),Vector3(185.4,0,-235.4),
+		Vector3(188.5,0,-238.875),Vector3(191.375,0,-242.75),Vector3(192.45,0,-243.77)])
+	var upper := PackedVector3Array([Vector3(192.26,0,-245.4),Vector3(191.47,0,-246.34),
+		Vector3(190.59,0,-247.59)])
+	var lower := PackedVector3Array([Vector3(193.42,0,-244.58),Vector3(194.37,0,-245.05),
+		Vector3(196.12,0,-246.1)])
+	check_three_arms(school,upper,lower,"LN121·LN135·LN141 지붕 옆")
 
 func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: PackedVector3Array,label: String) -> void:
 	var walker := town.walker
