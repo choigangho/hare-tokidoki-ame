@@ -444,16 +444,51 @@ func check_roof_lane() -> void:
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
 func check_east_spur() -> void:
+	check_east_branch("east_spur","철길 굽이 26m","spur_walk",52,16,
+		PackedVector2Array([Vector2(359.2,-188.36),Vector2(362.24,-188.91)]))
+	check_east_branch("east_ridge","동쪽 능선","ridge_walk",100,17,
+		PackedVector2Array([Vector2(349.91,-256.88),Vector2(349.9,-257.53)]))
+	check_east_branch("east_upper","북쪽 윗계단","upper_walk",15,15,
+		PackedVector2Array([Vector2(349.9,-257.54),Vector2(349.9,-259.18)]),1)
+
+func check_ridge_seat() -> void:
+	var seat := Town.RidgeSeat
+	var center := seat.CENTER
+	var approach := center+seat.FACE*1.05
+	follow(PackedVector3Array([approach]))
+	if failed:
+		return
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(seat.REST)>.01 or not town.walker.near_obstacle(Vector2(center.x,center.z)):
+		push_error("[town12] 능선 벤치 앉기와 충돌 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(town.walker.eye)>.01:
+		push_error("[town12] 능선 벤치 일어서기 확인")
+		failed = true
+		return
+	print("[town12] 능선 벤치 접근과 앉기·일어서기 통과")
+
+func check_east_branch(lane: String,title: String,key: String,count: int,rises: int,points: PackedVector2Array,rail_count := 3) -> void:
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
 	var walker := town.walker
-	var points := PackedVector2Array([Vector2(359.2,-188.36),Vector2(362.24,-188.91)])
+	var expected := points.size()+count
 	for record: Dictionary in records:
-		if record.lane != "east_spur":
+		if record.lane != lane:
 			continue
-		for row: Array in record.spur_walk:
+		if record.lips.size()!=rises or record.rails.size()!=rail_count:
+			push_error("[town12] %s 계단 또는 난간 누락" % title)
+			failed = true
+			return
+		for row: Array in record[key]:
 			var p := Vector2(row[0],-row[1])
 			if absf(walker.height_at(p)-row[2])>.035:
-				push_error("[town12] 철길 굽이 디딤 높이 %s" % p)
+				push_error("[town12] %s 디딤 높이 %s" % [title,p])
 				failed = true
 				return
 			points.append(p)
@@ -462,11 +497,11 @@ func check_east_spur() -> void:
 				var a: Array = rail[i-1]
 				var b: Array = rail[i]
 				if not walker.hill.blocked(Vector2(a[0]+b[0],-a[1]-b[1])*.5,(a[2]+b[2])*.5):
-					push_error("[town12] 철길 굽이 난간 누락 %s" % str(a))
+					push_error("[town12] %s 난간 누락 %s" % [title,str(a)])
 					failed = true
 					return
-	if points.size()!=54:
-		push_error("[town12] 철길 굽이 26m 누락")
+	if points.size()!=expected:
+		push_error("[town12] %s 누락" % title)
 		failed = true
 		return
 	for offset: float in [0.,-.24,.24]:
@@ -476,14 +511,18 @@ func check_east_spur() -> void:
 			var p := points[i]+tangent.normalized().orthogonal()*offset
 			path.append(Vector3(p.x,0,p.y))
 		walker.reset()
-		walker.foot_y = walker.height_at(points[0])
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
 		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
 		for direction in range(2):
 			follow(path)
 			if failed:
 				return
+			if lane=="east_ridge" and direction==0 and offset==0.:
+				check_ridge_seat()
+				if failed:
+					return
 			path.reverse()
-	print("[town12] 철길 굽이 26m·전망 참 세 줄 왕복과 난간 통과")
+	print("[town12] %s 세 줄 왕복과 난간 통과" % title)
 
 func check_east_climb() -> void:
 	var walker := town.walker
