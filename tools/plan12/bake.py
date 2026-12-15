@@ -258,6 +258,7 @@ def window_data(pos, triangles):
 def surfaces(path,parts=None):
     if path.name=='SM_Paths.glb':
         yield from bath_path.junction_wall()
+        yield bath_path.bath_cap(read(path.with_name("SM_Terrain.glb")))
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
         yield from lining()
@@ -298,6 +299,7 @@ def surfaces(path,parts=None):
             road = pos[tris[normals[tris[:,0],1]>.55]]
             world = json.loads(path.with_name('world_v11.json').read_text())
             yield descent.school_covers(road,world)
+            yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':

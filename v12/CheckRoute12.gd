@@ -581,6 +581,29 @@ func check_bath_junction() -> void:
 			push_error("[town12] 목욕탕 아래 전봇대 접지·충돌 확인 "+str(post))
 			failed = true
 			return
+	var garden := walker.hill.bath_fence
+	var upper := PackedVector3Array()
+	for i in range(8):
+		var edge := garden.to_global(Vector3(i+.35,0,-.125))
+		if not walker.hill.blocked(Vector2(edge.x,edge.z),19.29):
+			push_error("[town12] 목욕탕 위 울타리 충돌 누락")
+			failed = true
+			return
+		var above := garden.to_global(Vector3(i+.35,0,-1.12))
+		above.y = walker.height_at(Vector2(above.x,above.z))
+		if not is_finite(above.y) or absf(above.y-19.29)>.11:
+			push_error("[town12] 목욕탕 위 밭길 높이 오류 "+str(above))
+			failed = true
+			return
+		upper.append(above)
+	walker.reset()
+	walker.foot_y = upper[0].y
+	walker.eye = upper[0]+Vector3.UP*walker.EYE
+	follow(upper)
+	upper.reverse()
+	follow(upper)
+	if not failed:
+		print("[town12] 목욕탕 위 덩굴 울타리 안쪽 왕복 통과")
 	var fork := Vector3(221.62,0,-134.11)
 	var branches := 0
 	for road: Dictionary in town.world.roads:
