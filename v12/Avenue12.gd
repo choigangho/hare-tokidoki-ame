@@ -3,6 +3,7 @@ class_name Avenue12 extends "res://Structure12.gd"
 const Walk := preload("res://Walk12.gd")
 const PAINT := "d7d3bc"
 const STEEL := "626963"
+var corner_edges := PackedVector3Array()
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
 
@@ -32,7 +33,7 @@ func build(roads: Array, walker: Walk) -> void:
 		sides.append(tangent.cross(Vector3.DOWN).normalized())
 	for i in range(6,line.size()-1):
 		var junction := i>=44 and i<63
-		if not junction:
+		if i<49 or i>=59:
 			strip(i,0,0.13,0.011,0.014,"cf963e")
 		for sign_side: float in [-1,1]:
 			if sign_side<0 and junction:
@@ -51,6 +52,7 @@ func build(roads: Array, walker: Walk) -> void:
 		var base := point_at(i,4.82)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
+	crossing(walker)
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
@@ -61,6 +63,78 @@ func point_at(i: int,d: float) -> Vector3:
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
 	span(point_at(i,d)+Vector3.UP*y,point_at(i+1,d)+Vector3.UP*y,w,h,tint)
+
+# 육교 옆 삼거리. t는 지선 안쪽, d는 지선에 수직인 거리다.
+func branch_point(walker: Walk,t: float,d: float) -> Vector3:
+	var axis := Vector3(0.653,0,0.7574).normalized()
+	var p := line[54]+axis*t+Vector3(-axis.z,0,axis.x)*d
+	p.y = walker.height_at(Vector2(p.x,p.z))
+	return p
+
+func corner(walker: Walk,sgn: float) -> void:
+	var start := 44 if sgn>0 else 63
+	var radius := 2.7
+	var t0 := 3.39 if sgn>0 else 2.12
+	for offset: float in [0,0.28,0.61]:
+		var prev := point_at(start,-4.44+offset)
+		for j in range(13):
+			var angle := PI*j/24.0
+			var t := t0+radius-(radius+offset)*cos(angle)
+			var d := 3.53+radius-(radius+offset)*sin(angle)
+			var p := branch_point(walker,t,sgn*d)
+			edge_part(prev,p,offset,false)
+			prev = p
+		for j in range(1,17):
+			var t := lerpf(t0+radius,13.0 if sgn>0 else 11.5,j/16.0)
+			var p := branch_point(walker,t,sgn*(3.53-offset))
+			edge_part(prev,p,offset,t<8.55 or j==16)
+			prev = p
+
+func edge_part(a: Vector3,b: Vector3,offset: float,lowered: bool) -> void:
+	if offset==0:
+		corner_edges.append_array(PackedVector3Array([a,b]))
+		var rise := 0.024 if lowered else 0.078
+		span(a+Vector3.UP*rise*0.33,b+Vector3.UP*rise*0.33,0.19,rise*1.34,"b2ae9e")
+	elif offset<0.5:
+		span(a+Vector3.UP*0.004,b+Vector3.UP*0.004,0.38,0.018,"88867c")
+	else:
+		span(a+Vector3.UP*0.014,b+Vector3.UP*0.014,0.12,0.014,PAINT)
+
+# 건너는 방향을 따라 양쪽 보도 끝에 두 줄의 점형 블록을 놓는다.
+func warning_tiles(walker: Walk,sgn: float) -> void:
+	var axis := Vector3(0.653,0,0.7574).normalized()
+	var across := Vector3(-axis.z,0,axis.x)
+	var axes := Basis(-across,Vector3.UP,axis)
+	for i in range(6):
+		for row in range(2):
+			var p := branch_point(walker,6.2+i*0.3,sgn*(4.01+row*0.3))
+			piece(p,Vector3(0.295,0.036,0.295),"cf9f43",axes)
+			for x in range(-2,3):
+				for z in range(-2,3):
+					var dot := p+across*x*0.058+axis*z*0.058+Vector3.UP*0.02
+					piece(dot,Vector3(0.024,0.006,0.024),"e5b75b",axes)
+	var a := branch_point(walker,9.85,sgn*3.25)
+	var b := branch_point(walker,10.36,sgn*3.25)
+	span(a,b,0.31,0.034,"464846")
+	for i in range(9):
+		var bar := a.lerp(b,(i+0.5)/9.0)+Vector3.UP*0.019
+		span(bar-across*0.15,bar+across*0.15,0.024,0.009,"898b80")
+
+func crossing(walker: Walk) -> void:
+	for sgn: float in [-1,1]:
+		corner(walker,sgn)
+		warning_tiles(walker,sgn)
+	for j in range(8):
+		var d := (j-3.5)*0.77
+		for k in range(6):
+			var a := branch_point(walker,5.75+k*0.4,d)
+			var b := branch_point(walker,6.15+k*0.4,d)
+			span(a+Vector3.UP*0.015,b+Vector3.UP*0.015,0.39,0.013,PAINT)
+	# 지선에서 큰길로 나가는 왼쪽 차로에만 정지선.
+	for k in range(8):
+		var a := branch_point(walker,9.25,-k*0.36)
+		var b := branch_point(walker,9.25,-(k+1)*0.36)
+		span(a+Vector3.UP*0.015,b+Vector3.UP*0.015,0.33,0.013,PAINT)
 
 func lamp(base: Vector3,arm: Vector3) -> void:
 	var top := base+Vector3.UP*6.72
