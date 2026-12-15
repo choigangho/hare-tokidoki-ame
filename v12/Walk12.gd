@@ -227,6 +227,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if at.x>93. and at.x<106. and absf(foot_y-43.14)<.65 and preload("res://TileGarden12.gd").in_beds(at):
+		return true
 	if at.x<4. and at.x> -21. and at.y< -116. and at.y> -127. and near_fence(at,west_edge):
 		return true
 	if hill and at.x< -19. and WestBend.blocked(at):
