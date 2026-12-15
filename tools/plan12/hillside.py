@@ -265,10 +265,18 @@ def verges(source,world,dest):
         if len(distance) and distance.min()<1.25:
             root = centers[distance.argmin()]-[0,.12,0]
             plants.append([kind,*np.round(root,3),size,round(rng.uniform(-3,3),3)])
+    # 50단을 돌아 내려갈 때 바로 앞에 보이는 사면. 한가운데 낮은 풀밭을 남긴다.
+    bend = next(l for l in world['lanes'] if l['id']=='LN058')
+    path = LineString(np.array(bend['pts'])[:,:2])
+    shoulder = Polygon([(52,227),(73,229),(75,238),(69,251),(65,253),(63,247),
+                        (67,241),(68,235),(64,233),(58,235),(54,233)])
+    fringe = q[contains_xy(shoulder,x,-z)]
+    margin = closed.union(path.buffer(bend['w_med']/2+.32))
+    scatter(fringe,margin,np.random.default_rng(580),plants,'정상 계단 안쪽',flower_rate=.012)
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 
-def scatter(q,closed,rng,plants,label):
+def scatter(q,closed,rng,plants,label,flower_rate=None):
     if not len(q):
         return
     a,b,c = q.transpose(1,0,2)
@@ -290,7 +298,8 @@ def scatter(q,closed,rng,plants,label):
         cells.add(cell)
         if z>=-135 and x>242 and np.hypot(x-245.3,z+133.5)>2.2 and rng.random()<.61:
             continue
-        flower = rng.random()<(.069 if z<-135 else .035)
+        rate = flower_rate if flower_rate is not None else (.069 if z<-135 else .035)
+        flower = rng.random()<rate
         size = rng.uniform(.84,1.31) if flower else rng.uniform(.46,1.07)
         plants.append(['ajisai' if flower else 'sedge',*np.round([x,h-.054,z,size,rng.uniform(-3,3)],3)])
     print('[town12]',label,len(plants)-start,'포기')
