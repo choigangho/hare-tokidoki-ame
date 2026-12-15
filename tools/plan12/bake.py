@@ -159,6 +159,7 @@ def read(path, *, street=False, scatter=False):
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
+                pos,normals = port_fork.coffee_turn(pos,normals,triangles,wall=m['name']=='W_ishizumi')
             if path.name=='SM_Walls.glb':
                 pos = west_lane.shop_corner(m['name'],pos)
                 triangles = west_lane.trim_cap(m['name'],pos,triangles)
