@@ -145,6 +145,19 @@ void fragment() {
 		vec2 extent = vec2(textureSize(trail,0))*.125;
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(310.-extent.x,100.)+.0625)/extent;
 		float worn = texture(trail,at).r;
+		// 서쪽 공원 입구에서 녹나무까지, 그네 앞에서 옆길로 나가는 지름길.
+		if (ground_pos.x> -24. && ground_pos.x<1. && ground_pos.y> -20. && ground_pos.y<8.) {
+			vec2 p = ground_pos+.047*sin(ground_pos.yx*3.1)+.095*sin(ground_pos.yx*.93);
+			float walk = path_distance(p,vec2(-4.18,-18.),vec2(-4.18,-13.));
+			walk = min(walk,path_distance(p,vec2(-4.18,-13.),vec2(-6.8,-6.)));
+			walk = min(walk,path_distance(p,vec2(-6.8,-6.),vec2(-6.,4.)));
+			walk = min(walk,path_distance(p,vec2(-6.8,-6.),vec2(-14.,-5.)));
+			walk = min(walk,path_distance(p,vec2(-14.,-5.),vec2(-21.,-5.8)));
+			float swing = length(vec2(max(abs(p.x+11.)-1.18,0.),p.y+8.));
+			float bench = length(vec2(max(abs(p.x+6.)-.86,0.),p.y-4.48));
+			float wear = min(walk,min(swing-1.54,bench-.36))+.53*(noise-.27);
+			worn = max(worn,.94*(1.-smoothstep(.27,1.24,wear)));
+		}
 		// 교정 화단 사이와 백엽상 앞에서 두 갈래로 갈라지는 발자국.
 		vec2 garden = ground_pos-vec2(188.,-182.);
 		if (abs(garden.x)<8. && garden.y> -5. && garden.y<30.) {

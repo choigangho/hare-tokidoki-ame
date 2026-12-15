@@ -211,6 +211,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and at.x<5. and preload("res://WestPark12.gd").blocked(at):
+		return true
 	if east_avenue and (east_avenue.blocked(at) or preload("res://Citrus12.gd").blocked(at)):
 		return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):

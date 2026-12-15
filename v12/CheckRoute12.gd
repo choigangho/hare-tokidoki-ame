@@ -72,6 +72,7 @@ func run() -> void:
 		check_bath_path()
 		check_sweets_bend()
 		check_bath_junction()
+		check_west_park()
 		check_grove()
 		check_bridge_yard()
 		check_grove_steps()
@@ -1176,6 +1177,39 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_west_park() -> void:
+	var walker := town.walker
+	for anchor: Vector3 in [Town.WestPark.SEAT,Town.WestPark.SIGN,Town.WestPark.CLOCK,
+			Town.WestPark.SWING+Vector3.RIGHT*.79,Town.WestPark.SWING-Vector3.RIGHT*1.79]:
+		var at := Vector2(anchor.x,anchor.z)
+		var h := walker.height_at(at)
+		if not is_finite(h) or absf(h-anchor.y)>.08 or not walker.near_obstacle(at):
+			push_error("[town12] 서쪽 공원 시설 접지와 통과 여부 확인 %s"%at)
+			failed = true
+			return
+	var path := PackedVector3Array([Vector3(10,0,-21),Vector3(-4.18,0,-21),Vector3(-4.18,0,-13),
+		Vector3(-6.8,0,-6),Vector3(-6,0,4)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	follow(path)
+	if failed:
+		return
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Town.WestPark.REST or town.rest_view!=Town.WestPark.VIEW:
+		push_error("[town12] 서쪽 공원 벤치 착석 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	var side := PackedVector3Array([path[-1],path[-2],Vector3(-14,0,-5),Vector3(-21,0,-5.8)])
+	follow(side)
+	side.reverse()
+	follow(side)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 서쪽 공원 상점가·그네 옆길 왕복과 녹나무 벤치 착석 통과")
 
 func check_grove() -> void:
 	var walker := town.walker
