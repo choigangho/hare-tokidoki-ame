@@ -152,18 +152,19 @@ func _ready() -> void:
 	for poly in house_polys:
 		walker.add_home(poly)
 	# 차도 북쪽 가장자리에서 LN144의 첫 단면까지
-	var west := Vector3(184.4,3.91,-71.0)
-	var east := Vector3(189.18,4.04,-71.0)
-	var near_l := Vector3(184.46,4.37,-73.97)
-	var near_r := Vector3(188.18,4.37,-73.97)
-	surface([west,east,near_r,near_l],[0,1,2,0,2,3],"c2bdb2","Concrete034")
-	surface([near_l,near_r,lane_edge(0,1.),lane_edge(0,-1.)],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+	var west := Vector3(184.4,3.898,-71.0)
+	var east := Vector3(189.18,4.016,-71.0)
+	var near_l := Vector3(184.46,4.51,-73.97)
+	var near_r := Vector3(188.18,4.38,-73.97)
+	lane_panel([west,east,near_r,near_l])
+	lane_panel([near_l,near_r,lane_edge(0,1.),lane_edge(0,-1.)])
 	entrance_grate(west,east,near_r)
+	surface([west,east,east-Vector3.UP*.2,west-Vector3.UP*.2],[0,1,2,0,2,3],"817f78","Concrete048")
 	for pair: Array in [[near_l,west],[east,near_r]]:
 		var a: Vector3 = pair[0]
 		var b: Vector3 = pair[1]
 		surface([a,b,b-Vector3.UP,a-Vector3.UP],[0,1,2,0,2,3],"aaa194","Concrete048")
-		beam(a,b,0.12,0.094,"b8b1a2","Concrete048")
+		beam(a-Vector3.UP*.046,b-Vector3.UP*.046,.12,.134,"aaa8a0","Concrete034")
 	backdrop(full)
 	walker.configure(world,line,stair_start,landing,full)
 	if full:
@@ -776,6 +777,24 @@ func backdrop(full: bool) -> void:
 						beam(a.lerp(b,0.13)-shift,a.lerp(b,0.87)-shift,0.17,1.1,"556265")
 		for pos: Vector3 in [Vector3(173,3.38,-67),Vector3(178,3.41,-70.55),Vector3(174,2.85,-32),Vector3(163,2.85,-34),Vector3(212,2.85,-46),Vector3(218,2.85,-45),Vector3(193,2.85,-32)]:
 			plant(data,"kusu",pos,0.61+fmod(pos.x*0.16,0.31))
+
+var lane_finish := ShaderMaterial.new()
+
+func lane_panel(points: PackedVector3Array) -> void:
+	if not lane_finish.shader:
+		lane_finish.shader = preload("res://LaneSlab12.gdshader")
+		lane_finish.set_shader_parameter("cement",material("ffffff","Concrete048").albedo_texture)
+		lane_finish.set_shader_parameter("grit",material("ffffff","Concrete034").albedo_texture)
+	var indices := PackedInt32Array([0,1,2,0,2,3])
+	var panel := surface(points,indices,"d7cfc1","Concrete034")
+	panel.material_override = lane_finish
+	# 첫 굽이부터는 벽 안까지 연장한 포장이라 기존 보행 폭을 유지한다.
+	if points[0].z> -76.:
+		for i in [0,3]:
+			walker.slope.append(Plane(points[indices[i]],points[indices[i+1]],points[indices[i+2]]))
+			for j in range(i,i+3):
+				var v := points[indices[j]]
+				walker.outline.append(Vector2(v.x,v.z))
 
 func entrance_grate(west: Vector3,east: Vector3,near_r: Vector3) -> void:
 	var gutter := preload("res://Structure12.gd").new()

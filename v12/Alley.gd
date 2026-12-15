@@ -185,7 +185,7 @@ func plant(data: String, species: String, at: Vector3, factor: float, height_fac
 	tree.position = at
 	add_child(tree)
 
-func surface(points: PackedVector3Array, indices: PackedInt32Array, tint: String, tex: String) -> void:
+func surface(points: PackedVector3Array, indices: PackedInt32Array, tint: String, tex: String) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(0,indices.size(),3):
@@ -205,6 +205,7 @@ func surface(points: PackedVector3Array, indices: PackedInt32Array, tint: String
 	panel.mesh = st.commit()
 	panel.material_override = material(tint,tex)
 	add_child(panel)
+	return panel
 
 func beam(a: Vector3, b: Vector3, width: float, height: float, color: String, tex: String = "") -> void:
 	var p := block((a+b)/2,Vector3(width,height,a.distance_to(b)),color,tex)
@@ -234,6 +235,9 @@ func lane_edge(i: int,side: float) -> Vector3:
 		return edge
 	return line[i]+across(i)*2.6*side
 
+func lane_panel(points: PackedVector3Array) -> void:
+	surface(points,[0,1,2,0,2,3],"d7cfc1","Concrete034")
+
 func make_lane(lane: Dictionary) -> void:
 	var pts: Array = lane.pts
 	var stair: Dictionary = lane.segs.back()
@@ -261,7 +265,7 @@ func make_lane(lane: Dictionary) -> void:
 		if i+1 == stair_start:
 			left.y = h0
 			right.y = h0
-		surface([lane_edge(i,-1.),lane_edge(i,1.),right,left],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+		lane_panel([lane_edge(i,-1.),lane_edge(i,1.),right,left])
 	rail.clear()
 	for k in range(count+1):
 		var top := line[stair_start+k].y
