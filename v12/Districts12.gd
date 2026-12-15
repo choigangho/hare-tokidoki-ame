@@ -181,9 +181,17 @@ func grove(file: String) -> void:
 		if is_finite(preload("res://Overlook12.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		if species=="sedge" and p.x>293. and p.x<364. and p.z< -265.:
+			var patch := sin(p.x*1.37+p.z*.72)+cos(p.z*1.14-p.x*.51)
+			if patch<-.45:
+				species = "fern"
+			elif patch>.88:
+				species = "meadow"
 		if species=="bloom":
 			pots.append(p)
-		var cell := 19.0 if species in ["sedge","ajisai","lemon"] else 52.0
+		var cell := 19.0 if species in ["sedge","ajisai","lemon","fern","meadow"] else 52.0
+		if species=="shrub":
+			cell = 23.
 		if species in ["kaki","kusu","sakura"]:
 			cell = 32.0
 		var key := "%s_%d_%d" % [species,floori(p.x/cell),floori(p.z/cell)]
@@ -223,9 +231,15 @@ func grove(file: String) -> void:
 				group.set_instance_transform(j,items[j])
 			var node := MultiMeshInstance3D.new()
 			node.multimesh = group
-			var split := 42 if species=="lemon" else 88
+			var split := 32 if species=="lemon" else 42
 			node.visibility_range_begin = 0 if level == 0 else split
-			node.visibility_range_end = 46 if species in ["bloom","sedge","ajisai"] else (split if level == 0 else (138 if species=="lemon" else 325))
+			if species in ["fern","meadow","sedge"]:
+				node.visibility_range_end = 27.
+				node.visibility_range_end_margin = 2.
+			elif species in ["bloom","ajisai"]:
+				node.visibility_range_end = 43.
+			else:
+				node.visibility_range_end = split if level==0 else 138.
 			if variants.size()==3:
 				node.visibility_range_begin = [0.,31.,88.][level]
 				node.visibility_range_end = [31.,88.,325.][level]
@@ -234,6 +248,10 @@ func grove(file: String) -> void:
 			add_child(node)
 
 func tree_lods(species: String) -> Array[Mesh]:
+	if species=="fern":
+		return [preload("res://Understory12.gd").new().fern()]
+	if species=="meadow":
+		return [preload("res://Understory12.gd").new().meadow()]
 	if species=="lemon":
 		return [preload("res://Lemon12.gd").new().tree(false), preload("res://Lemon12.gd").new().tree(true)]
 	if species in ["bloom","sedge","ajisai"]:

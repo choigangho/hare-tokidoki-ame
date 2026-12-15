@@ -202,6 +202,10 @@ func door(x: float,z: float) -> void:
 	board(x+1.09,1.24,z+.24,.25,.039,.025,TRIM)
 
 func front_yard(side: float,edge: float) -> void:
+	var vines := preload("res://BankPlants12.gd").new()
+	add_child(vines)
+	vines.transform = Transform3D(frame,origin)
+	vines.terrace(edge,origin==HIGH)
 	# 부엌 아래 좁은 마당은 비탈에 박힌 블록 축대 위에 놓는다.
 	board(0,-2.21,(side+edge)*.5,13.69,3.5,edge-side,DARK_BLOCK)
 	board(0,-.47,edge-.075,13.86,.112,.24,CAP)
