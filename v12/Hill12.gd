@@ -119,6 +119,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="shop_walk":
+			var storefront := preload("res://SlopeShops12.gd").new()
+			add_child(storefront)
+			storefront.build(timber)
 		if record.lane=="upper_bend":
 			var home := preload("res://RooftopHome12.gd").new()
 			add_child(home)
@@ -976,6 +980,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>5. and at.x<30. and at.y< -102. and at.y> -122. and preload("res://SlopeShops12.gd").blocked(at,height):
+		return true
 	if at.x>395 and preload("res://RidgeSeat12.gd").blocked(at):
 		return true
 	if at.x>349 and preload("res://TrainSeat12.gd").blocked(at):
