@@ -25,8 +25,22 @@ void vertex() {
 void fragment() {
 	vec2 contact = texture(contact_tex,map_uv).rg;
 	float occlusion = contact.r*upward;
+	bool stair = abs(UV.y+256.)<.25;
 	vec2 paving_uv = UV.y < -511. ? ground_pos*.5 : UV;
+	if (stair) {
+		paving_uv = mix(bank_uv,ground_pos,step(.5,upward))*.74;
+	}
 	vec3 base = texture(surface_tex,paving_uv).rgb*COLOR.rgb*1.35;
+	// 낮은 단의 물때와 높은 옆벽의 빗물 자국. 젖은 자리는 골재가 진하게 보인다.
+	if (stair) {
+		float fleck = texture(surface_tex,paving_uv*3.17).g;
+		vec2 runoff = mix(bank_uv*vec2(1.61,.24),ground_pos*.48,upward);
+		float stain = texture(surface_tex,runoff).r;
+		float depth = (1.-upward)*smoothstep(.04,.21,UV.x);
+		float ochre = 1.-smoothstep(.18,.49,stain+.32*(fleck-.38));
+		base *= (.71+fleck*.66)*mix(vec3(1.),vec3(.69,.60,.51),ochre*.67);
+		base *= 1.-depth*(.25+.24*ochre);
+	}
 	// 차도만 UV.y에 -512를 기록한다. UV.x는 포장 경계까지의 실제 거리(m).
 	if (has_asphalt && UV.y < -511.) {
 		vec2 rotated = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));

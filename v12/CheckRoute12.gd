@@ -156,6 +156,20 @@ func run() -> void:
 
 func check_roof_lane() -> void:
 	var walker := town.walker
+	# 차도에서 게시판까지는 걸어 들어가되 화분, 게시판, 학교 쪽 난간은 뚫지 않는다.
+	walker.foot_y = 27.65
+	for probe: Vector2 in [Vector2(172.54,-184.18),Vector2(173.36,-183.49),Vector2(177.22,-185.5)]:
+		if not walker.near_obstacle(probe):
+			push_error("[town12] 차도 옆 구조물 경계 확인 "+str(probe))
+			failed = true
+			return
+	var reading := PackedVector3Array([Vector3(175.39,0,-184.2),Vector3(173.39,0,-184.2)])
+	walker.eye = reading[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(reading)
+	reading.reverse()
+	follow(reading)
+	if failed:
+		return
 	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.
 	for ix in range(43):
 		for iy in range(11):

@@ -386,6 +386,12 @@ def pack(paths, dest, extra=()):
             if name=='H_pole' and path.name=='SM_Houses.glb':
                 laundry(groups,pos,normal,triangles)
             glass = name=='Window' or (name=='H_glass' and path.name=='SM_Houses.glb')
+            if name=='R_conc_stair':
+                # 계단은 월드 좌표로 골재를 잇는다. UV.x에 옆면 위에서부터의 깊이를 둔다.
+                uv = np.full((len(pos),2),-256.,dtype='f')
+                uv[:,0] = 0
+                depth = pos[triangles,1].max(axis=1)[:,None]-pos[triangles,1]
+                np.maximum.at(uv[:,0],triangles,depth)
             if family(name)=='Roof':
                 uv = np.zeros_like(uv)
                 if 'kawara' in name:
