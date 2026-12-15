@@ -14,6 +14,7 @@ var grid_size := Vector2i.ZERO
 var scale_m := 8
 const Railway := preload("res://Railway12.gd")
 const Bridge := preload("res://Bridge12.gd")
+const WestBend := preload("res://WestBend12.gd")
 const Overlook := preload("res://Overlook12.gd")
 const Hill := preload("res://Hill12.gd")
 const Bath := preload("res://Bath12.gd")
@@ -117,6 +118,10 @@ func reset() -> void:
 	eye = spawn+Vector3.UP*EYE
 
 func height_at(flat: Vector2) -> float:
+	if hill and flat.x< -19.:
+		var west := WestBend.floor_at(flat)
+		if is_finite(west):
+			return west
 	if hill and (Overlook.orchard(flat) or (absf(flat.x-94.)<4. and absf(flat.y+175.)<3.)):
 		var deck := Overlook.floor_at(flat)
 		if is_finite(deck):
@@ -211,6 +216,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and at.x< -19. and WestBend.blocked(at):
+		return true
 	if hill and at.x<5. and preload("res://WestPark12.gd").blocked(at):
 		return true
 	if east_avenue and (east_avenue.blocked(at) or preload("res://Citrus12.gd").blocked(at)):

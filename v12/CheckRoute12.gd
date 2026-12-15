@@ -73,6 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_west_bend()
 		check_slope_shops()
 		check_east_branch("shop_walk","삼거리 아래 가게 앞 21단","shop_walk",40,21,
 			PackedVector2Array([Vector2(28.23,-101.24),Vector2(28.88,-102.13)]),2)
@@ -1190,6 +1191,33 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_west_bend() -> void:
+	var walker := town.walker
+	var path := PackedVector3Array([Vector3(4.26,0,-118.16),Vector3(-9.47,0,-124.48),
+		Vector3(-18.14,0,-127.14),Vector3(-24,0,-127.24),Vector3(-21.25,0,-127.5),
+		Vector3(-21.25,0,-124.1),Vector3(-22.6,0,-124.1)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	follow(path)
+	if failed:
+		return
+	for p: Vector2 in [Vector2(-24.5,-127.12),Vector2(-22,-122.7),Vector2(-22.6,-125.03)]:
+		if not walker.near_obstacle(p):
+			push_error("[town12] 서쪽 쉼터 문·난간·벤치 충돌 확인 %s"%p)
+			failed = true
+			return
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Town.WestBend.REST or town.rest_view!=Town.WestBend.VIEW:
+		push_error("[town12] 서쪽 쉼터 착석 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 서쪽 쉼터 왕복·착석 통과")
 
 func check_west_park() -> void:
 	var walker := town.walker
