@@ -86,6 +86,7 @@ func run() -> void:
 		check_market()
 		check_book_steps()
 		check_port_windows()
+		check_fish()
 		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_garden_lane()
 		check_quay()
@@ -1096,6 +1097,30 @@ func check_loop(route: Array) -> void:
 	if not failed:
 		print("[town12] 항구 순환길 %.1f m 양방향 통과"%length)
 
+func check_fish() -> void:
+	const Fish := preload("res://Goldfish12.gd")
+	var nearest := INF
+	for tick in range(1201):
+		var school := PackedVector3Array()
+		for i in range(Fish.COUNT):
+			var pose := Fish.swim(i,tick*.05)
+			var p := pose.origin
+			# 꼬리가 최대한 휘어도 뒤판과 유리 사이에 남도록 몸통과 꼬리 끝을 따로 검사한다.
+			var tail := pose*Vector3(-.113,0,0)
+			var swing := .049*absf(pose.basis.z.z)+.026*absf(pose.basis.y.z)
+			if absf(p.x-float(Fish.CENTERS[i/6]))>.79 or p.y<.844 or p.y>1.395 or absf(p.z-.245)>.07 or tail.z-swing<.105 or tail.z+swing>.386:
+				push_error("[town12] 수조 바깥 금붕어 %d 시각 %.2f 위치 %s 꼬리 %s 폭 %.3f"%[i,tick*.05,p,tail,swing])
+				failed = true
+				return
+			for other in school:
+				nearest = minf(nearest,other.distance_to(p))
+			school.append(p)
+	if nearest<.11:
+		push_error("[town12] 금붕어 간격 확인 "+str(nearest))
+		failed = true
+	else:
+		print("[town12] 수조 두 곳 60초 유영과 최소 중심 간격 %.3f m 통과"%nearest)
+
 func check_port_windows() -> void:
 	var walker := town.walker
 	var count := 0
@@ -1113,8 +1138,8 @@ func check_port_windows() -> void:
 					push_error("[town12] 상점 진열창과 통행 공간 겹침 "+str(flat))
 					failed = true
 					return
-	if count!=3:
-		push_error("[town12] 감귤 가게와 범포 공방 진열창 누락")
+	if count!=4:
+		push_error("[town12] 금붕어 가게·감귤 가게·범포 공방 진열창 누락")
 		failed = true
 		return
 	# 골목이 굽기 전까지 양쪽 진열창 가까이와 가운데에서 모두 걸어본다.
@@ -1138,7 +1163,7 @@ func check_port_windows() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town12] 귤 가게부터 범포 공방까지 진열창 9곳과 세 줄 왕복 통과")
+		print("[town12] 금붕어 가게·귤 가게·범포 공방 진열창 12지점과 세 줄 왕복 통과")
 
 func check_book_steps() -> void:
 	var walker := town.walker
