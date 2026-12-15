@@ -6,6 +6,7 @@ import zlib
 import quay
 import rail_lane
 import grove_steps
+import east_steps
 import stationery
 import east_doors
 import camera_lane
@@ -24,7 +25,7 @@ from scipy.sparse.csgraph import connected_components
 
 SCALE = 8
 X0, Y0 = -26, -29
-W, H = 376*SCALE, 322*SCALE
+W, H = 392*SCALE, 322*SCALE
 MAX_RISE = 0.295
 VOID = -32768
 
@@ -129,7 +130,7 @@ def build_walk(read, tmp, plan, dest, additions):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
     allowed = Polygon(world['boundary']).union(quay.zone(world)).difference(homes).difference(no_rail)
-    extra = crest.difference(homes).difference(no_rail)
+    extra = crest.union(east_steps.zone()).difference(homes).difference(no_rail)
     prepare(extra)
     prepare(allowed)
     for row in range(0,H,160):
@@ -170,6 +171,7 @@ def build_walk(read, tmp, plan, dest, additions):
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     stationery.paving(z,obstacles,X0,Y0,SCALE)
     east_doors.paving(z,obstacles,X0,Y0,SCALE)
+    east_steps.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
