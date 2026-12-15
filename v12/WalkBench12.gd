@@ -22,6 +22,8 @@ func run() -> void:
 	for row: Array in [
 			["건널목 방향",Vector2(164.46,-55.1),Vector2(183.95,-67.32),.0],
 			["수국 산책로",Vector2(137.9,-5.),Vector2(142.8,-9.76),-.12],
+			["해협 계단 오르막",Vector2(135.684,-66.413),Vector2(130.101,-63.871),.54],
+			["해협 계단 내리막",Vector2(123.126,-73.367),Vector2(121.495,-68.939),-.53],
 			["지하도 계단",Vector2(88.6,-20.85),Vector2(88.6,-12.85),-.39]]:
 		var start: Vector2 = row[1]
 		var along := start.direction_to(row[2])

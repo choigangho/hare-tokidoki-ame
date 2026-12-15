@@ -4,6 +4,7 @@ import json
 import port_steps
 import port_road
 import piano_lane
+import bay_stairs
 import port_link
 import upper_bend
 import shop_walk
@@ -109,6 +110,7 @@ def wall_mask(mask,z,triangles):
 
 def build_walk(read, tmp, plan, dest, additions):
     world = json.loads((tmp/'world_v11.json').read_text())
+    bay_stairs.setback(world["houses"])
     network = json.loads((plan/'lanes_l2.json').read_text())
     z = np.full((H,W), VOID, np.float32)
     # 집터 외부의 땅과 실제 마당·현관 계단까지 담는다. 도로나 계단과 겹치는 곳은 길을 우선한다.
@@ -143,6 +145,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_link.courses(tmp/"world_v11.json"))
     twin = north_loop.twin(tmp/"world_v11.json")
     east_climb.pave_rows(paths,X0,Y0,SCALE,twin)
+    east_climb.pave_rows(paths,X0,Y0,SCALE,bay_stairs.courses(tmp/"world_v11.json"))
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
@@ -164,6 +167,7 @@ def build_walk(read, tmp, plan, dest, additions):
     extra = extra.union(east_spur.zone(tmp/"world_v11.json")).union(east_ridge.zone(tmp/"world_v11.json"))
     extra = extra.union(shrine_rise.zone()).union(four_steps.zone()).union(north_loop.zone(tmp/"world_v11.json")).difference(homes).difference(no_rail)
     extra = extra.union(unary_union([Polygon([*a,*b[::-1]]) for a,b,*_ in twin]).difference(homes))
+    extra = extra.union(bay_stairs.area(tmp/"world_v11.json").difference(homes))
     prepare(extra)
     prepare(allowed)
     for row in range(0,H,160):
@@ -188,6 +192,8 @@ def build_walk(read, tmp, plan, dest, additions):
     obstacles = ndi.binary_dilation(obstacles)
     street = Path(__file__).resolve().parents[2]/'game10/data/v11/mesh/finish/SM_Finish_C1.glb'
     for key,_,v,_,_,tri in read(street,street=True):
+        if key=='W_kiso~v':
+            tri = tri[~bay_stairs.old_border(key,v[tri])]
         if key.startswith(('H_', 'W_', 'B_', 'X_steel', 'X_conc_pole', 'X_handrail')):
             wall_mask(obstacles,z,v[tri])
     trees = dest.with_name("trees.json")
@@ -245,7 +251,7 @@ def exclude_rails(mask,rails,radius):
         mask[ii,jj] &= ~contains_xy(area,X0+jj/SCALE,Y0+ii/SCALE)
 
 
-def routes(height,world,dest,stoops):
+def routes(height,world,dest,stoops,stair_rails=()):
     """길 가장자리보다 가운데를 선호하는 최단 경로를 찾아 실제 이동 검사에 쓴다."""
     from scipy.sparse.csgraph import dijkstra
     from skimage.measure import approximate_polygon
@@ -301,12 +307,21 @@ def routes(height,world,dest,stoops):
             safe.flat[cells] = degree==4
             # 차도에서 계단 옆 난간을 가로지르지 않도록 손잡이까지의 여유를 반영한다.
             exclude_rails(safe,roof_lane.exit_details()['rails'],.28)
+            # 역 뒤 지름길이 열리면 LN136 옹벽 쪽 빈 땅도 최단 경로 후보가 된다.
+            # 실제로 생성한 손잡이 옆 31 cm는 중심선이 넘어가지 않게 한다.
+            open_cells = np.ones_like(safe)
+            exclude_rails(open_cells,stair_rails,.31)
+            safe &= open_cells
             room = 1+ndi.distance_transform_edt(safe).ravel()[cells]
             links.data[:] = 1.0+32/np.square(room[links.indices])
-            _,safe_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
+            allowed = open_cells.ravel()[cells]
+            links.data[~allowed[links.indices] | ~np.repeat(allowed,np.diff(links.indptr))] = np.inf
+            safe_dist,safe_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
         if place['id'] in ('GYM','HARBOR_SHORT','NORTH_RIDGE'):
             route_prev = safe_prev
         candidates = tree.query_ball_point(place['at'],1.0 if place['id'].startswith('B') else 3.0)
+        if route_prev is safe_prev:
+            candidates = [i for i in candidates if np.isfinite(safe_dist[i])]
         if not candidates:
             continue
         k = min(candidates,key=lambda i:np.hypot(xx[i]/SCALE+X0-place['at'][0],yy[i]/SCALE+Y0-place['at'][1])+3/clearance[i])

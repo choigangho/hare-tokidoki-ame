@@ -343,6 +343,17 @@ static func post_face(a: Vector3,b: Vector3,c: Vector3,paint: bool) -> bool:
 		return true
 	return false
 
+# 역 앞 점포 사이의 골목과 겹친 옛 화단과 뒷담만 걷어낸다.
+static func old_border(key: String,p: Vector3) -> bool:
+	if key in ["X_paint~v","F_joint~v","F_hole~v","X_steel~v","W_kiso~v"]:
+		if p.x>151. and p.x<152. and p.z< -52.3 and p.z> -53.3:
+			return true
+	if key=="W_kiso~v":
+		return p.x>150.4 and p.x<151.09 and p.z< -61. and p.z> -63.7
+	if key=="F_granite~v":
+		return p.x>147.7 and p.x<149.3 and p.z< -70.9 and p.z> -72.3
+	return key=="F_kerb~v" and p.x>147.5 and p.x<150.85 and p.z< -61.5 and p.z> -69.4
+
 static func track_mesh(src: ArrayMesh,wires: WireSpan) -> ArrayMesh:
 	var changed := {}
 	for j in range(src.get_surface_count()):
@@ -351,14 +362,16 @@ static func track_mesh(src: ArrayMesh,wires: WireSpan) -> ArrayMesh:
 			wires.collect(src.surface_get_arrays(j))
 			changed[j] = []
 			continue
-		if key not in ["X_paint~v","X_conc_pole~v"]:
+		if key not in ["X_paint~v","X_conc_pole~v","F_joint~v","F_hole~v","X_steel~v","F_kerb~v","F_granite~v","W_kiso~v"]:
 			continue
 		var data := src.surface_get_arrays(j)
 		var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 		var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
 		var keep := PackedInt32Array()
 		for i in range(0,indices.size(),3):
-			if post_face(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],key=="X_paint~v"):
+			if vertices[indices[i]].x<154. and old_border(key,(vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.):
+				continue
+			if key in ["X_paint~v","X_conc_pole~v"] and post_face(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],key=="X_paint~v"):
 				continue
 			keep.append(indices[i])
 			keep.append(indices[i+1])
