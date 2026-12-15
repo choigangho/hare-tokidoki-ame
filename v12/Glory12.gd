@@ -31,12 +31,7 @@ func build(house: Dictionary) -> void:
 		var x := 2.56+i*.206
 		span(Vector3(x,44.35,.393),Vector3(x,46.85,.207),.007,.007,"c5b897")
 		vine(x,i)
-	var green := MeshInstance3D.new()
-	green.mesh = leaves.mesh_from_faces(0.,0.,1.,flex)
-	flex.clear()
-	green.visibility_range_end = 48.
-	add_child(green)
-	leaves = null
+	finish_vines()
 	# 작은 욕실 창의 방범살과 물끊기
 	for h: float in [45.79,46.42]:
 		piece(Vector3(7.065,h,.119),Vector3(.97,.033,.051),FRAME)
@@ -78,22 +73,7 @@ func vine(x: float, index: int) -> void:
 	var height := rng.randf_range(1.66,2.48)
 	if index in [5,6,7,8]:
 		height *= .47
-	var prev := Vector3(x,44.36,.35)
-	var count := int(height/.073)
-	for i in range(count):
-		var t := float(i+1)/count
-		var a := 1.79*i+index*2.4
-		var root := Vector3(x+.031*sin(a)+.019*sin(5*t),44.36+t*height,.39-.074*t*height+.035*cos(a))
-		span(prev,root,.009,.009,GREEN)
-		prev = root
-		var side := 1. if (i+index)%2 else -1.
-		var tip := root+Vector3(side*rng.randf_range(.038,.103),rng.randf_range(-.055,.084),rng.randf_range(.036,.11))
-		span(root,tip,.005,.005,GREEN)
-		var scale_leaf := rng.randf_range(.084,.145)*(1.-.25*t)
-		var color := Color("345e35").lerp(Color("a5b746"),rng.randf()*.65+.31*t)
-		heart(tip,scale_leaf,color,side,rng.randf_range(-.74,.74))
-		if i>1 and rng.randf()<.084:
-			bloom(tip,Vector3(.48*side,rng.randf_range(-.62,.21),1).normalized(),index)
+	climb(Vector3(x,44.36,.39),height,.074,index)
 
 	# 첫 마디에서 옆으로 뻗은 덩굴 일부가 화분 턱을 넘어 흘러내린다.
 	if index in [1,2,5,9,11,13]:
@@ -106,6 +86,33 @@ func vine(x: float, index: int) -> void:
 			heart(node,rng.randf_range(.082,.13),Color("729649"),side,side*.38)
 			if (index==1 and j==4) or (index==9 and j==6) or (index==11 and j==2):
 				bloom(node,Vector3(.21,-.23,1).normalized(),index)
+
+func finish_vines() -> void:
+	var green := MeshInstance3D.new()
+	green.mesh = leaves.mesh_from_faces(0.,0.,1.,flex)
+	flex.clear()
+	green.visibility_range_end = 48.
+	add_child(green)
+	leaves = null
+
+func climb(base: Vector3,height: float,slope: float,index: int) -> void:
+	var rng := leaves.rng
+	var prev := base-Vector3.BACK*.04
+	var count := int(height/.073)
+	for i in range(count):
+		var t := float(i+1)/count
+		var a := 1.79*i+index*2.4
+		var root := base+Vector3(.031*sin(a)+.019*sin(5*t),t*height,-slope*t*height+.035*cos(a))
+		span(prev,root,.009,.009,GREEN)
+		prev = root
+		var side := 1. if (i+index)%2 else -1.
+		var tip := root+Vector3(side*rng.randf_range(.038,.103),rng.randf_range(-.055,.084),rng.randf_range(.036,.11))
+		span(root,tip,.005,.005,GREEN)
+		var scale_leaf := rng.randf_range(.084,.145)*(1.-.25*t)
+		var color := Color("345e35").lerp(Color("a5b746"),rng.randf()*.65+.31*t)
+		heart(tip,scale_leaf,color,side,rng.randf_range(-.74,.74))
+		if i>1 and rng.randf()<.084:
+			bloom(tip,Vector3(.48*side,rng.randf_range(-.62,.21),1).normalized(),index)
 
 func heart(tip: Vector3, size_leaf: float, tint: Color, side: float, turn: float) -> void:
 	var down := Vector3(.43*side,-1,.42).normalized().rotated(Vector3.BACK,turn)
