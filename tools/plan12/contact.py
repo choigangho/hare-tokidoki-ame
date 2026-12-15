@@ -69,18 +69,21 @@ def contact(world, trees, dest, steps, source):
         edge = np.hypot(outside(u),outside(w))
         area = strength[y0:y0+27,x0:x0+27]
         area += (1-area)*.74*np.exp(-edge/.083)
-    # 단과 흙이 만나는 곳에서만 마른 흙을 보인다. 단 안쪽은 최댓값이다.
+    # 단과 흙이 만나는 곳에서만 마른 흙을 보인다. 경계 양쪽 68 cm를 기록하고 두 표본의 중간을 경계로 잡는다.
     pads = np.zeros((H,W),bool)
     for h in world['houses']:
         if len(h.get('pad') or [])<3:
             continue
         x,y = ((np.asarray(h['pad'])-[X0,Y0])*SCALE).T
         pads[polygon(y,x,shape=pads.shape)] = True
-    margin = np.maximum(0,1-distance_transform_edt(~pads).astype('f')/(.68*SCALE))
+    distance = distance_transform_edt(pads).astype('f')
+    distance -= distance_transform_edt(~pads).astype('f')
+    distance -= .5*np.sign(distance)
+    margin = np.clip(.5+gaussian_filter(distance,.65)/(1.36*SCALE),0,1)
     raw = np.empty((H,W,4),dtype='u1')
     raw[:,:,0] = np.rint(strength*255)
     raw[:,:,1] = np.rint(margin*255)
     del strength,margin,pads
     for channel,field in enumerate(paving_shade(source),2):
         raw[:,:,channel] = np.rint(field*255)
-    dest.write_bytes(struct.pack('<4siiIII',b'GP12',X0,Y0,W,H,SCALE)+zlib.compress(raw,6))
+    dest.write_bytes(struct.pack('<4siiIII',b'GY12',X0,Y0,W,H,SCALE)+zlib.compress(raw,6))
