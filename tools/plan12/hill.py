@@ -164,6 +164,7 @@ def hill(world, read, src, routes, dest):
     lower_rail[-1].extend([[6.01,146.4,40.85],[5.95,147.2,41.02],
                            [5.86,148.0,41.18],[5.76,148.8,41.36]])
     lower_rail[-1].extend(upper_rail.pop(0))
+    west_lane.ridge_rail(result)
     result.append(west_lane.details())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
