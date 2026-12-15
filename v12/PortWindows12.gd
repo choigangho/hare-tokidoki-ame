@@ -50,6 +50,8 @@ func build(house: Dictionary) -> void:
 			child.visibility_range_end = 51.
 
 func part_material(tint: String) -> Material:
+	if timber and tint in [OAK,TRIM]:
+		return joinery(tint)
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint=="867d6b" and concrete:
 		mat.albedo_texture = concrete
