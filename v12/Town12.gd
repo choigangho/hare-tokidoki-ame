@@ -7,6 +7,7 @@ const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
 const Citrus := preload("res://Citrus12.gd")
+const RidgeSeat := preload("res://RidgeSeat12.gd")
 const TrainSeat := preload("res://TrainSeat12.gd")
 const Grove := preload("res://Grove12.gd")
 const Garden := preload("res://SchoolGarden12.gd")
@@ -828,7 +829,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return Citrus.seat(walker.eye)!=0. or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return Citrus.seat(walker.eye)!=0. or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -846,6 +847,9 @@ func toggle_seat() -> void:
 		if Grove.by_seat(walker.eye):
 			rest_eye = Grove.REST
 			rest_view = Grove.VIEW
+		if RidgeSeat.by_seat(walker.eye):
+			rest_eye = RidgeSeat.REST
+			rest_view = RidgeSeat.VIEW
 		if TrainSeat.by_seat(walker.eye):
 			rest_eye = TrainSeat.REST
 			rest_view = TrainSeat.VIEW
