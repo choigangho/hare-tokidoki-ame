@@ -2,6 +2,7 @@ extends "res://Alley.gd"
 ## 역 뒤 선로 옆길에서 건널목·골목으로 갈라지는 첫 구간.
 const Quay := preload("res://Quay12.gd")
 const Districts := preload("res://Districts12.gd")
+const PowerLine := preload("res://SchoolLine12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
@@ -41,6 +42,12 @@ func _ready() -> void:
 		block(Vector3(180,1.4,-22),Vector3(174,3.0,106),"877c68","Concrete048")
 		block(Vector3(176,2.6,-67),Vector3(55,1.8,16),"a49780","Concrete034")
 	load_street("finish/SM_Finish_C1.glb")
+	var track_line := PowerLine.new()
+	add_child(track_line)
+	if full:
+		track_line.concrete = village.surfaces.get("Concrete034")
+	track_line.build_track_posts()
+	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
 	for house: Dictionary in world.houses:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
 			continue
@@ -152,12 +159,12 @@ func _ready() -> void:
 		add_child(walker.hill)
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"))
 		walker.hill.school_plots.verge(walker.height_at)
-		var school_line := preload("res://SchoolLine12.gd").new()
+		var school_line := PowerLine.new()
 		add_child(school_line)
 		school_line.concrete = village.surfaces.get("Concrete034")
 		school_line.build()
 		walker.lamp_posts.append_array(school_line.POSTS)
-		var lower_line := preload("res://SchoolLine12.gd").new()
+		var lower_line := PowerLine.new()
 		add_child(lower_line)
 		lower_line.concrete = village.surfaces.get("Concrete034")
 		lower_line.build(lower_line.LOWER_POSTS,lower_line.LOWER_HOMES)
@@ -673,7 +680,7 @@ func load_street(file: String) -> void:
 		var desc: GLTFMesh = state.get_meshes()[idx]
 		var src := desc.mesh.get_mesh()
 		var node := MeshInstance3D.new()
-		node.mesh = src
+		node.mesh = PowerLine.track_mesh(src) if file.begins_with("finish") else src
 		if file.begins_with("SM_Paths"):
 			var subset := ArrayMesh.new()
 			for j in range(src.get_surface_count()):
