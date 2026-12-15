@@ -4,6 +4,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import ridge_forks
 import descent
 
 WEST, EAST = 122.40, 124.90
@@ -96,6 +97,7 @@ def paving(slab):
     yield from north_ridge.junction(slab)
     yield from roof_lane.paving(slab)
     yield from descent.bend(slab)
+    yield from ridge_forks.paving(slab)
     for i,(x,h) in enumerate(LOWER):
         left = LOWER[i+1][0]-.04 if i+1<len(LOWER) else INNER
         yield slab([0,0,0],[0,0,1],left,x,-WALL,-CLIFF,h,2.45)
@@ -170,6 +172,7 @@ def _outside(poly, planes):
 
 def cut(kind,pos,normals,uv,tri):
     # 서쪽 비탈의 끝은 아랫계단 위로 튀어나와 도로 쪽만 더 넓게 걷는다.
+    pos,normals,uv,tri = ridge_forks.cut(kind,pos,normals,uv,tri,_cut_boxes)
     wing = SIDE if kind=='R_conc_stair' else 123.58
     boxes = [(WEST,EAST,SOUTH,NORTH),(WEST,wing,134.01,NORTH),
              (103.01,105.04,125.78,126.76),(103.01,103.39,125.44,126.98)]

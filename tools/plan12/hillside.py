@@ -220,6 +220,12 @@ def verges(source,world,dest):
     scatter(side,closed.union(gap),np.random.default_rng(1995),plants,'학교 서쪽 돌담',.045)
     bank = Polygon([(218.9,236.7),(223,235.9),(227,237.3),(220,243),(217.5,242)])
     scatter(q[contains_xy(bank,x,-z)],closed,np.random.default_rng(113),plants,'학교 뒤 큰 나무',.028)
+    # 능선길 양옆의 돌담 위 흙띠. 골목 중심선에서 각각의 공공 통행 폭만큼 띄운다.
+    lane_ids = ('LN075','LN082','LN141','LN140','LN105','LN044','LN021','LN121','LN135')
+    strips = [LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']/2+.22)
+              for l in world['lanes'] if l['id'] in lane_ids]
+    verge = q[(x>192)&(x<234)&(z<-243)&(z>-274)&(q[:,:,1].mean(1)>34.4)]
+    scatter(verge,closed.union(unary_union(strips)),np.random.default_rng(141),plants,'능선 위 돌담길',.042)
     # 역 뒤 첫 오르막. 차도와 집 사이의 돌담 위 흙비탈만 고른다.
     bank = Polygon([(194.7,79.1),(196.2,83.9),(207.8,87.1),(209.5,85.1),
                     (204.4,82.5),(196.2,77.0)])
