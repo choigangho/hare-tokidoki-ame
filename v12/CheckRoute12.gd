@@ -2863,7 +2863,9 @@ func check_hill() -> void:
 					failed = true
 					return
 		if rail[0].distance_to(Vector3(6.26,45.79,-157.92))<.15:
-			ridge_connected = rail[-1].distance_to(Vector3(29.62,48.02,-144.99))<.15
+			for stair in hill.rails:
+				if stair[0].distance_to(Vector3(28.38,43.05,-135.46))<.86 and stair[-1].distance_to(rail[-1])<.01:
+					ridge_connected = true
 			# 손잡이에서 길 안쪽으로 40 cm 들어간 곳에 실제 디딤면이 있어야 한다.
 			for j in range(rail.size()):
 				var tangent := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
