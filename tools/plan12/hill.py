@@ -1,6 +1,7 @@
 """전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
 import json
 import descent
+import summit
 import quay
 import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
@@ -38,6 +39,9 @@ def hill(world, read, src, routes, dest):
                 z = z0+dz*(i+(dz>0))
                 k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
+                # 첫 디딤판의 아래 절반은 새 층계참이다. 위 단과 접하는 쪽을 찾는다.
+                if name=='LN134' and i==0 and ta<.01:
+                    center = line.interpolate(tb-.08)
                 if abs(z-k)>.003:
                     raise ValueError((name,i,z,k))
                 tread = union_all([p for p in levels[k] if p.distance(center)<3.5])
@@ -135,6 +139,7 @@ def hill(world, read, src, routes, dest):
     lips = np.column_stack([centers-half,height,centers+half,height,np.tile(up,(count,1))])
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
+    result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))

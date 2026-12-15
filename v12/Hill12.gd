@@ -50,12 +50,44 @@ func build() -> void:
 			farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.rails:
 			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path")
+		if record.lane=="LN071":
+			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
 	finish_parts()
+
+# 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
+func bath_sign(path: PackedVector3Array) -> void:
+	var board := preload("res://Shop12.gd").new()
+	add_child(board)
+	var axis := path[-3]-path[-1]
+	axis.y = 0
+	axis = axis.normalized()
+	board.basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	board.position = path[-1]+board.basis*Vector3(.437,.607,.129)
+	const BLUE := "335b69"
+	const WHITE := "f3e7c8"
+	const RED := "b74931"
+	board.piece(Vector3.ZERO,Vector3(.83,.326,.025),BLUE)
+	board.piece(Vector3(0,0,.014),Vector3(.80,.296,.008),WHITE)
+	for x: float in [-.33,.33]:
+		var rise := x*.19
+		board.piece(Vector3(x,rise-.037,-.036),Vector3(.045,.197,.055),BLUE)
+		board.piece(Vector3(x,rise-.105,-.092),Vector3(.045,.056,.125),BLUE)
+		for y: float in [-.123,.123]:
+			board.piece(Vector3(x,y,.019),Vector3(.014,.014,.006),BLUE)
+	board.piece(Vector3(.267,0,.02),Vector3(.201,.214,.006),RED)
+	board.load_type()
+	board.letter("ゆ",Vector3(.267,0,.027),.166,WHITE)
+	board.letter("朝霧湯",Vector3(-.037,.008,.025),.117,BLUE)
+	var tip := Vector3(-.358,-.059,.024)
+	board.span(tip,Vector3(-.241,.059,.024),.009,.028,RED)
+	board.piece(tip+Vector3(.044,0,0),Vector3(.112,.026,.009),RED)
+	board.piece(tip+Vector3(0,.044,0),Vector3(.026,.112,.009),RED)
+	board.finish_parts()
 
 func fence(points: Array,entry := false,bank := false,farm := false) -> void:
 	var path := PackedVector3Array()

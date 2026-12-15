@@ -29,6 +29,7 @@ from kit import _glb_out
 from plant import plant, banks
 from trails import trails
 import shop_steps
+import summit
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -112,6 +113,8 @@ def read(path, *, street=False):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = lower(m['name'],pos)
+            if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
+                pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
