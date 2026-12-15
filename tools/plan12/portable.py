@@ -24,6 +24,10 @@ def files():
         yield ROOT/'game10/ui/fonts'/name
     cc0 = ROOT/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
+    for key in ('Asphalt031','Asphalt026C'):
+        path = cc0/key/f'{key}_1K-JPG_Color.jpg'
+        if path.is_file():
+            yield path
     for key in ('Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
         yield cc0/key/f'{key}_1K-JPG_Color.jpg'
 
