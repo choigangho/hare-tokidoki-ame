@@ -181,7 +181,7 @@ def cut(kind,pos,normals,uv,tri):
                       (217.32,218.78,236.07,237.19),(218.78,219.6,236.15,236.88)])
         boxes.append((3.06,5.85,157.77,159.94))
         boxes.append((27.65,29.28,134.85,136.18))
-        boxes.extend([(32.55,34.68,140.01,142.97),(31.85,32.55,141.8,142.73)])
+        boxes.extend(west_view.CUT)
         boxes.append((INNER+.002,LOWER[0][0]-.04,CLIFF+.02,136.71))
         boxes.append((102.94,105.18,125.14,126.80))
     else:
@@ -199,7 +199,10 @@ def cut(kind,pos,normals,uv,tri):
         upper &= (q[:,:,2].max(1)>-127.15)&(q[:,:,2].min(1)<-124.6)
         pos,normals,uv,cut = _cut_boxes(pos,normals,uv,tri[upper],[(103.,103.65,124.67,127.14)])
         tri = np.vstack((tri[~upper],cut))
-    return _cut_boxes(pos,normals,uv,tri,boxes)
+    pos,normals,uv,tri = _cut_boxes(pos,normals,uv,tri,boxes)
+    if kind=='R_roji':
+        return west_view.meet_landing(pos,normals,uv,tri)
+    return pos,normals,uv,tri
 
 
 def _cut_boxes(pos,normals,uv,tri,boxes):
