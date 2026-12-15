@@ -8,6 +8,8 @@ import bath_path
 import grove
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
+from shapely import LineString, Point
+from shapely.ops import substring
 from ground import X0, Y0, SCALE, VOID, draw
 
 # 선로 쪽 포장 끝~넓은 계단, 윗골목~산비탈 돌계단
@@ -25,11 +27,13 @@ def trails(routes, heights, trees, dest, paths):
     rng = np.random.default_rng(1283)
     lines = []
     for route,ends in ENDS:
-        path = np.asarray(paths_by_id[route])
-        gap,(i,j) = cKDTree(path).query(ends)
-        if gap.max()>1 or j<=i:
+        # 단순화된 긴 직선 중간에 접속점이 있어도 실제 길까지의 거리를 잰다.
+        path = LineString(paths_by_id[route])
+        a,b = map(Point,ends)
+        i,j = path.project(a),path.project(b)
+        if max(path.distance(a),path.distance(b))>1 or j<=i:
             raise ValueError(f'{route} 숲길 연결 위치 확인 필요')
-        way = path[i:j+1]
+        way = np.asarray(substring(path,i,j).coords)
         distance = np.r_[0,np.linalg.norm(np.diff(way,axis=0),axis=1).cumsum()]
         marks = np.arange(0,distance[-1],.0625)
         sample = np.column_stack([np.interp(marks,distance,dim) for dim in way.T])
@@ -53,7 +57,6 @@ def trails(routes, heights, trees, dest, paths):
         valid = np.isfinite(d)
         rows.ravel()[valid] = np.clip((width[idx[valid]]+.27-d[valid])/.68,0,1)
     # 레몬밭 길은 기존 숲길보다 좁게 내고, 교정 쪽의 포장과 돌계단 윗면에서 끝낸다.
-    from shapely import LineString
     lane = LineString(bath_path.WAY)
     curve = np.array([lane.interpolate(d).coords[0] for d in np.arange(0,lane.length,.0625)])
     curve = gaussian_filter1d(curve,12.,axis=0,mode='nearest')
