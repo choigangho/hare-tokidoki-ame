@@ -27,6 +27,8 @@ var start_angle := Vector2.ZERO
 var seat_hint: Label
 var walking_fov := 75.0
 var walker := Walk.new()
+var previous_eye := Vector3.ZERO
+var previous_sit := 0.
 var preview := false
 
 func _ready() -> void:
@@ -956,6 +958,8 @@ func reset() -> void:
 		seat_hint.hide()
 		camera.fov = walking_fov
 	walker.reset()
+	previous_eye = walker.eye
+	previous_sit = 0.
 	camera.position = walker.eye
 	camera.look_at(views[0][1])
 
@@ -1031,32 +1035,53 @@ func toggle_seat() -> void:
 func _process(delta: float) -> void:
 	if preview:
 		return
+	# 충돌은 물리 틱에서만 판정한다. 시선 회전에는 보간 지연을 넣지 않는다.
+	var fraction := clampf(Engine.get_physics_interpolation_fraction(),0.,1.)
+	present_camera(fraction)
+	if walker.railway:
+		walker.railway.present_cars(fraction)
 	camera.rotation.y += Input.get_axis("ui_right","ui_left")*delta*1.8
 	camera.rotation.x = clampf(camera.rotation.x+Input.get_axis("ui_down","ui_up")*delta,-1.4,1.4)
+
+func present_camera(fraction: float) -> void:
+	var eye := previous_eye.lerp(walker.eye,fraction)
+	if sit_time<=0.:
+		camera.position = eye
+		if previous_sit>0.:
+			camera.fov = walking_fov
+		return
+	# 끝에 도달하면 시야각과 방향이 직전 그리기 시점에 따라 달라지지 않게 고정한다.
+	var phase := 1. if sit_time>=1. else lerpf(previous_sit,sit_time,fraction)
+	var blend := smoothstep(0.,1.,phase)
+	camera.fov = lerpf(walking_fov,walking_fov*.84,blend)
+	# 옆에서 앉으면 먼저 벤치 위로 다가간 뒤 눈높이를 낮춘다.
+	camera.position = eye.lerp(rest_eye,smoothstep(0.,.84,phase))
+	camera.position.y = lerpf(eye.y,rest_eye.y,smoothstep(.44,1.,phase))
+	if sitting and previous_sit<1.:
+		var target := Basis.looking_at(rest_view-rest_eye).get_euler()
+		camera.rotation = Vector3(lerpf(start_angle.x,target.x,blend),lerp_angle(start_angle.y,target.y,blend),0)
+
+func walk_direction() -> Vector3:
+	var dx := float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
+	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
+	return Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
 
 func _physics_process(delta: float) -> void:
 	if preview:
 		return
-	var dx := float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
-	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
-	var direction := Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
+	previous_eye = walker.eye
+	previous_sit = sit_time
+	var direction := walk_direction()
 	if sit_time>0. or sitting:
 		if walker.railway:
 			walker.railway.advance(delta,walker.eye)
 		if not direction.is_zero_approx():
 			sitting = false
 		sit_time = move_toward(sit_time,1. if sitting else 0.,delta/.85)
-		var blend := smoothstep(0.,1.,sit_time)
-		camera.fov = lerpf(walking_fov,walking_fov*.84,blend)
-		# 옆에서 앉으면 먼저 벤치 위로 다가간 뒤 눈높이를 낮춘다.
-		camera.position = walker.eye.lerp(rest_eye,smoothstep(0.,.84,sit_time))
-		camera.position.y = lerpf(walker.eye.y,rest_eye.y,smoothstep(.44,1.,sit_time))
-		if sitting and sit_time<1.:
-			var target := Basis.looking_at(rest_view-rest_eye).get_euler()
-			camera.rotation = Vector3(lerpf(start_angle.x,target.x,blend),lerp_angle(start_angle.y,target.y,blend),0)
+		if sit_time<=0. or sit_time>=1.:
+			present_camera(1.)
 	else:
 		walker.move(direction,delta)
-		camera.position = walker.eye
 	if seat_hint:
 		seat_hint.visible = sit_time==0. and near_bench()
 
