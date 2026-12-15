@@ -76,6 +76,9 @@ func finish(kind: String) -> Material:
 	if kind=="Coast":
 		var coast := ShaderMaterial.new()
 		coast.shader = preload("res://Coast12.gdshader")
+		var shade := gray_map("harbor.bin","HB12",1024)
+		if shade:
+			coast.set_shader_parameter("harbor",shade)
 		materials[kind] = coast
 		return coast
 	if contact_texture and kind in ["Paving","Soil"]:
