@@ -68,6 +68,7 @@ func run() -> void:
 		check_corner()
 		check_bridge()
 		check_school_fence()
+		check_school_garden()
 		check_hill()
 		check_ridge()
 		check_west_fork()
@@ -431,6 +432,38 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_school_garden() -> void:
+	var walker := town.walker
+	var path := PackedVector3Array([Vector3(177,0,-162),Vector3(178.375,0,-151.75),
+		Vector3(182.25,0,-151.75),Vector3(184.625,0,-154.375),Vector3(184.625,0,-155.375),
+		Vector3(188.875,0,-158.5),Vector3(189.45,0,-165),Vector3(190.73,0,-171),
+		Vector3(191.55,0,-179.62),Vector3(191.55,0,-183.31),Vector3(193,0,-183.31),
+		Vector3(191.55,0,-183.31),
+		Vector3(191.55,0,-182),Vector3(184.46,0,-182),Vector3(184.46,0,-179.54),
+		Vector3(188,0,-179.54),Vector3(188,0,-174.19)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed:
+		return
+	for p: Vector2 in [Vector2(188,-173.2),Vector2(186,-180.72),Vector2(190,-183.28),
+			Vector2(193,-180.7),Vector2(193,-181.67)]:
+		if not walker.near_obstacle(p):
+			push_error("[town12] 관찰원 충돌 누락 %s"%p)
+			failed = true
+			return
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Town.Garden.REST or town.rest_view!=Town.Garden.VIEW:
+		push_error("[town12] 교정 벤치 착석 실패")
+		failed = true
+		return
+	town.toggle_seat()
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 백엽상·두 화단 사이 왕복과 나무 그늘 벤치 착석 통과")
 
 func check_school_fence() -> void:
 	var walker := town.walker
