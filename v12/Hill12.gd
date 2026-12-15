@@ -9,6 +9,7 @@ var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
 var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
+var book_steps: Node3D
 var shops: Array[Node3D] = []
 var rails: Array[PackedVector3Array] = []
 
@@ -19,7 +20,7 @@ func part_material(tint: String) -> Material:
 		return strip
 	return super.part_material(tint)
 
-func build() -> void:
+func build(concrete: Texture2D = null) -> void:
 	var file := "res://baked/hill.json"
 	if not FileAccess.file_exists(file):
 		push_warning("[town12] 전망길 마감 자료 없음")
@@ -38,6 +39,12 @@ func build() -> void:
 			add_child(shop)
 			shop.build(data)
 			shops.append(shop)
+			if data.shop=="books":
+				var stairs := preload("res://BookSteps12.gd").new()
+				shop.add_child(stairs)
+				stairs.stone = concrete
+				stairs.build(shop.width)
+				book_steps = stairs
 		if record.has("quay"):
 			var quay := preload("res://Quay12.gd").new()
 			quay.name = "Quay"
@@ -675,6 +682,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if book_steps and book_steps.blocked(at):
+		return true
 	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
 		for trunk in lemon_trees:
 			if trunk.distance_squared_to(at)<.32*.32:
