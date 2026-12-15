@@ -106,8 +106,8 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(paths,v,tri)
             if key=='R_conc_stair':
                 crest = crest.union(north_ridge.step_area(v,tri))
-    from shop_steps import existing_steps
-    existing_steps(paths,read,tmp,draw)
+    from shop_steps import existing_steps, shop_bank
+    existing_steps(paths,read,tmp,draw,additions)
     # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
@@ -167,6 +167,7 @@ def build_walk(read, tmp, plan, dest, additions):
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
+    shop_bank(obstacles,X0,Y0,SCALE)
     camera_lane.paving(z,obstacles,X0,Y0,SCALE)
     summit.clear_foot(obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID

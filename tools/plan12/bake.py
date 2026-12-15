@@ -399,6 +399,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             pos = rail_lane.lower(name,pos)
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
+            pos = shop_steps.seat_b2490(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
