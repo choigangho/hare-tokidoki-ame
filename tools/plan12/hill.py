@@ -1,6 +1,7 @@
 """전망길 계단의 실제 단 경계를 추출한다. 난간과 디딤판 코는 같은 단면을 쓴다."""
 import json
 import piano_lane
+import upper_bend
 import descent
 import summit
 import west_view
@@ -237,6 +238,7 @@ def hill(world, read, src, routes, dest):
         result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
     result.append(east_steps.info())
     result.append(piano_lane.info(src.with_name("world_v11.json")))
+    result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
     for lane in ("north_loop",*north_loop.FORKS):
         result.append(north_loop.info(src.with_name("world_v11.json"),lane))
