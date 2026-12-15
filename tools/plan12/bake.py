@@ -150,6 +150,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
             if path.name=='SM_Walls.glb':
                 pos = west_lane.shop_corner(m['name'],pos)
+                triangles = west_lane.trim_cap(m['name'],pos,triangles)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
                 if m['name']=='T_ground':
                     pos = grove_steps.grade(grove.entry(pos))
@@ -202,6 +203,9 @@ def read(path, *, street=False, scatter=False):
                 box = (73.75,78.27,north_ridge.SOUTH+.005,north_ridge.NORTH-.005)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
             if m['name']=='R_roji':
+                # LN097 부채꼴 계단 안으로 튀어나온 LN146의 옛 포장 끄트머리.
+                pos,normals,uv,triangles = summit._cut_boxes(
+                    pos,normals,uv,triangles,[(5.08,6.01,157.02,158.12)])
                 pos,normals,uv,triangles = grove_steps.landing(
                     pos,normals,uv,triangles,summit._cut_boxes)
                 # LN003의 옛 계단과 닿던 삼각형을 새 층계참 아래로 내린다.

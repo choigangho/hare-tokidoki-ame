@@ -73,6 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_west_landing()
 		check_west_verge()
 		check_west_bend()
 		check_slope_shops()
@@ -1192,6 +1193,49 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_west_landing() -> void:
+	var walker := town.walker
+	var front := walker.hill.west_front.affine_inverse()
+	var lamp := front*Vector3(3.5,47.48,.48)
+	if not walker.hill.blocked(Vector2(lamp.x,lamp.z),45.86):
+		push_error("[town12] 능선 가게 살등 충돌 확인")
+		failed = true
+		return
+	var porch := PackedVector3Array([Vector3(4.34,0,-159.32),front*Vector3(3.5,0,1.17),
+		front*Vector3(4.48,0,.81)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(porch[0].x,porch[0].z))
+	walker.eye = porch[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	follow(porch)
+	porch.reverse()
+	follow(porch)
+	if failed:
+		return
+	var joined := false
+	for rail in walker.hill.rails:
+		if rail[0].distance_to(Vector3(5.45,43.89,-154.69))>.01:
+			continue
+		for next in walker.hill.rails:
+			if rail[-1].distance_to(next[0])<.01 and next[-1].x>29.:
+				joined = true
+	if not joined:
+		push_error("[town12] 서쪽 부채꼴 계단과 능선 난간 이음 누락")
+		failed = true
+		return
+	for shift: float in [-.21,0.,.21]:
+		var route := PackedVector3Array([Vector3(5.04+shift,0,-153.83),Vector3(4.61+shift,0,-155.32),
+			Vector3(4.27+shift,0,-156.61),Vector3(4.23+shift,0,-157.98),
+			Vector3(4.34+shift,0,-159.32),Vector3(6.7,0,-159.32+shift)])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+		follow(route)
+		route.reverse()
+		follow(route)
+		if failed:
+			return
+	print("[town12] 서쪽 부채꼴 계단 세 줄 왕복과 능선 난간 이음 통과")
 
 func check_west_verge() -> void:
 	var walker := town.walker

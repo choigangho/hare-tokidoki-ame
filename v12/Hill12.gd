@@ -15,10 +15,14 @@ var book_steps: Node3D
 var shops: Array[Node3D] = []
 var landing_texture: Texture2D
 var aggregate: Texture2D
+var masonry: Material
+var west_front: Transform3D
 var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 
 func part_material(tint: String) -> Material:
+	if tint=="ridge_stone" and masonry:
+		return masonry
 	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586"]:
 		var worn := ShaderMaterial.new()
 		worn.shader = preload("res://Patina12.gdshader")
@@ -169,6 +173,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	school_garden()
 	fan_window()
 	ridge_entry()
+	west_landing()
 	var tin := preload("res://TinGarden12.gd").new()
 	add_child(tin)
 	tin.build(concrete)
@@ -980,6 +985,12 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x<4. and at.x>0. and at.y< -156. and at.y> -163. and height>45.:
+		var shop := west_front*Vector3(at.x,height,at.y)
+		if shop.x>0 and shop.x<5.45 and shop.z>0. and shop.z<.59:
+			return true
+		if Vector2(shop.x-3.5,shop.z-.48).length_squared()<.39*.39:
+			return true
 	if at.x>5. and at.x<30. and at.y< -102. and at.y> -122. and preload("res://SlopeShops12.gd").blocked(at,height):
 		return true
 	if at.x>395 and preload("res://RidgeSeat12.gd").blocked(at):
@@ -1114,6 +1125,68 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 		if local.z>=.32 and local.z<=deck.depth and local.x>=deck.left and local.x<=deck.right:
 			return origin.y
 	return ground
+
+func west_landing() -> void:
+	# LN097 부채꼴 단 바깥과 LN146을 잇는 옆벽. 동쪽 모서리의 긴 틈은 작은 화단으로 닫는다.
+	fence([[5.45,154.69,43.89],[5.38,155.19,44.07],[5.26,155.64,44.25],
+		[5.17,156.06,44.41],[5.12,156.52,44.61],[5.1,156.98,44.87],
+		[5.1,157.4,45.16],[5.1,157.87,45.61],[5.72,157.89,45.72],[6.26,157.92,45.79]])
+	piece(Vector3(5.755,44.95,-157.38),Vector3(1.22,1.91,.84),"ridge_stone")
+	piece(Vector3(5.755,45.908,-157.38),Vector3(1.24,.062,.86),"9d9586")
+	piece(Vector3(5.755,45.943,-157.38),Vector3(1.06,.018,.69),"574938")
+	for i in range(3):
+		var bloom := MeshInstance3D.new()
+		bloom.mesh = preload("res://Border12.gd").new().build(i!=1,false)
+		add_child(bloom)
+		bloom.position = Vector3(5.41+i*.34,45.94,-157.34-.09*(i%2))
+		bloom.rotation.y = i*1.7
+		bloom.scale = Vector3.ONE*(.76+.07*i)
+		bloom.visibility_range_end = 42.
+
+	west_eaves()
+
+func west_eaves() -> void:
+	# B2242. 창살과 문가림은 hillside.py에서 만든 정면의 왼쪽 모서리를 원점으로 한다.
+	var stall := preload("res://Structure12.gd").new()
+	add_child(stall)
+	var along := Vector3(-2.27,0,-5.62).normalized()
+	stall.transform = Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),Vector3(2.76,0,-156.08))
+	west_front = stall.transform.affine_inverse()
+	var bell := preload("res://ReedHouse12.gd").new()
+	stall.add_child(bell)
+	bell.position = Vector3(1.45,48.07,.568)-bell.KNOT
+	bell.bell()
+	bell.finish_parts()
+	bell.finish_tubes(bell.tubes)
+	var tubes := {}
+	# 남색 다섯 폭에 달과 잔물결. 폭 사이의 틈은 비운다.
+	stall.tube(tubes,Vector3(4.482,47.742,.322),.103,.009,"e6d6ab",0,PI*.5)
+	for i in range(5):
+		var x := 3.848+i*.317
+		for line in range(3):
+			var y := 47.599-.027*line
+			for k in range(8):
+				var a := x-.148+.037*k
+				var b := a+.037
+				stall.span(Vector3(a,y+.017*cos(20.*a+line*.49),.325),
+					Vector3(b,y+.017*cos(20.*b+line*.49),.325),.003,.006,"ddd4b4")
+	# 창과 문 사이의 살등. 윗고리는 처마 밑 가로보에 건다.
+	var lamp := Vector3(3.5,47.48,.48)
+	stall.piece(Vector3(3.5,48.129,.344),Vector3(.04,.046,.45),"503d33")
+	stall.tube(tubes,lamp+Vector3.UP*.46,.008,.37,"423c31")
+	stall.tube(tubes,lamp,.144,.52,"f0c998")
+	for side: float in [-1.,1.]:
+		stall.tube(tubes,lamp+Vector3.UP*side*.27,.161,.039,"513936")
+	for k in range(15):
+		stall.tube(tubes,lamp+Vector3.UP*(k-7)*.032,.147,.005,"b28560")
+	for k in range(6):
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,k*TAU/6.)
+		stall.tube(tubes,lamp+axis*.146,.006,.52,"513936")
+	stall.finish_tubes(tubes,32)
+	stall.finish_parts()
+	for child: GeometryInstance3D in stall.find_children("*","GeometryInstance3D",true,false):
+		child.visibility_range_end = 40.
+		child.visibility_range_end_margin = 4.
 
 # 지붕 옆 윗골목은 사람이 비껴서기 어렵다. 장식은 돌담과 문틀 안쪽 폭만 쓴다.
 func ridge_entry() -> void:
