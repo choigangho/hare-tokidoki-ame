@@ -109,6 +109,7 @@ func run() -> void:
 		check_stationery()
 		check_east_bridges()
 		check_east_steps()
+		check_east_climb()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -440,6 +441,55 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
+
+func check_east_climb() -> void:
+	var walker := town.walker
+	var line := PackedVector2Array()
+	var lanes := {}
+	for lane: Dictionary in town.world.lanes:
+		lanes[lane.id] = lane.pts
+	var lower: Array = lanes.LN043.duplicate()
+	lower.reverse()
+	for p: Array in lower:
+		line.append(Vector2(p[0],-p[1]))
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var count := 0
+	for record: Dictionary in records:
+		if record.lane != "east_climb":
+			continue
+		count = record.lips.size()
+		for p: Array in record.walk:
+			line.append(Vector2(p[0],-p[1]))
+		for lip: Array in record.lips:
+			var mid := Vector2(lip[0]+lip[3],-lip[1]-lip[4])*.5
+			var tread := mid+Vector2(lip[6],-lip[7])*.15
+			if absf(walker.height_at(tread)-lip[2])>.02:
+				push_error("[town12] 동쪽 계단 높이 불일치 %s" % tread)
+				failed = true
+				return
+	if count != 58:
+		push_error("[town12] 동쪽 비탈 계단 수 %d" % count)
+		failed = true
+		return
+	for p: Array in lanes.LN025:
+		line.append(Vector2(p[0],-p[1]))
+		if p[0]<341:
+			break
+	for offset: float in [0.,-.24,.24]:
+		var route := PackedVector3Array()
+		for i in range(line.size()):
+			var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
+			var p := line[i]+tangent.normalized().orthogonal()*offset
+			route.append(Vector3(p.x,0,p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	print("[town12] 철길 전망길부터 윗골목까지 동쪽 58단 세 줄 왕복 통과")
 
 func check_east_steps() -> void:
 	var walker := town.walker
@@ -2016,6 +2066,8 @@ func check_ridge() -> void:
 		follow(path)
 		path.reverse()
 		follow(path)
+		if record.lane == "east_climb":
+			continue # 서쪽 구간 수에서는 제외한다.
 		total += record.lips.size()
 		segments += 1
 	if not north:
