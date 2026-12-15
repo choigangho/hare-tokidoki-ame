@@ -59,6 +59,7 @@ func build() -> void:
 			porch(record.lips[-1])
 	school_store()
 	school_bridge()
+	school_garden()
 	fan_window()
 	ridge_entry()
 	lane_notices()
@@ -70,6 +71,73 @@ func build() -> void:
 	finish_parts()
 
 # B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
+# B1988 창 밑 삼각형 터. 도로와 나란한 화단의 아래 두 줄은 내리막으로 갈수록 드러난다.
+func school_garden() -> void:
+	var bed := preload("res://Glory12.gd").new()
+	add_child(bed)
+	bed.position = Vector3(173.69,39.79,-230.71)
+	bed.rotation.y = atan(.194)
+	var brick := ["86604b","a47054","915b43","a96949","95634e"]
+	bed.piece(Vector3(0,-.49,0),Vector3(2.79,.884,.702),"493931")
+	for row in range(5):
+		var y := -.063-.128*row
+		for side: float in [-1,1]:
+			var x := -1.42
+			for j in range(11):
+				var length := minf(.142 if row%2 and j==0 else .284,1.42-x)
+				if length<.01:
+					break
+				bed.piece(Vector3(x+length*.5,y,side*.354),Vector3(length-.006,.123,.109),brick[(j*3+row*4)%5])
+				x += length
+			for j in range(3):
+				bed.piece(Vector3(side*1.37,y,(j-1)*.201),Vector3(.104,.123,.196),brick[(j+row)%5])
+	for j in range(9):
+		porch_pots.append(bed.position+bed.basis*Vector3((j-4)*.32,0,.32))
+	# 창살을 가리지 않도록 오른쪽 끝에 대나무 지지대를 엮는다.
+	for x: float in [.55,.91,1.27]:
+		bed.span(Vector3(x,-.08,-.15),Vector3(x,1.39,-.34),.027,.027,"98794e")
+	for i in range(5):
+		var y := .29+.245*i
+		var z := -.137-y*.129
+		bed.piece(Vector3(.91,y,z),Vector3(.95,.022,.022),"af905e")
+		for x: float in [.55,.91,1.27]:
+			bed.piece(Vector3(x,y,z-.019),Vector3(.034,.039,.055),"594637")
+	bed.leaves.rng.seed = 1988
+	for i in range(5):
+		var x := .55+i*.18
+		if i%2:
+			bed.span(Vector3(x,-.05,-.14),Vector3(x,1.27,-.30),.006,.006,"c5b897")
+		bed.climb(Vector3(x,-.046,-.135),[1.41,1.12,1.32,.83,1.21][i],.129,i)
+	bed.finish_vines()
+	bed.finish_parts()
+	var plants := preload("res://Border12.gd").new()
+	plants.rng.seed = 1988
+	for j in range(19):
+		var root := Vector3(-1.22+j*.137,-.052,.124 if j%2 else -.093)
+		var wide := j in [2,6,10,16]
+		for i in range(36 if wide else 19):
+			var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996+j)
+			var depth := plants.rng.randf()
+			var shade := Color("809641").lerp(Color("204f3a"),depth)
+			plants.leaf(root,axis,(.44 if wide else .23)-.15*depth,.1+.23*depth,.067 if wide else .018,shade)
+		if wide:
+			for i in range(3):
+				var start := plants.vertices.size()
+				plants.flower(Vector3(.14*cos(i*2.1),.4+.09*sin(j+i),.13*sin(i*2.1)),Color("8594cf").lerp(Color("ebdaef"),plants.rng.randf()))
+				for k in range(start,plants.vertices.size()):
+					plants.vertices[k] += root
+	# 벽돌 틈과 길섶의 잔풀
+	for i in range(44):
+		var x := plants.rng.randf_range(-1.23,1.34)
+		var root := Vector3(x,-.28-.06*x,plants.rng.randf_range(.42,.56))
+		for j in range(11):
+			var axis := Vector3.RIGHT.rotated(Vector3.UP,j*2.39996+i)
+			plants.leaf(root,axis,plants.rng.randf_range(.09,.27),plants.rng.randf_range(.04,.175),.012,Color("607734").lerp(Color("9ca552"),plants.rng.randf()))
+	var leaves := MeshInstance3D.new()
+	leaves.mesh = plants.mesh_from_faces(0.,.021,.62)
+	leaves.visibility_range_end = 48.
+	bed.add_child(leaves)
+
 func school_bridge() -> void:
 	var house := preload("res://Structure12.gd").new()
 	add_child(house)
