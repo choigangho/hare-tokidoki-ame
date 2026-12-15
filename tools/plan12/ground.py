@@ -32,7 +32,7 @@ from scipy.sparse.csgraph import connected_components
 
 SCALE = 8
 X0, Y0 = -26, -29
-W, H = 440*SCALE, 336*SCALE
+W, H = 440*SCALE, 356*SCALE
 MAX_RISE = 0.295
 VOID = -32768
 
@@ -121,7 +121,7 @@ def build_walk(read, tmp, plan, dest, additions):
     existing_steps(paths,read,tmp,draw,additions)
     # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
     east_climb.pave_rows(paths,X0,Y0,SCALE,four_steps.courses())
-    east_climb.pave_rows(paths,X0,Y0,SCALE,north_loop.courses(tmp/"world_v11.json"))
+    east_climb.pave_rows(paths,X0,Y0,SCALE,north_loop.all_rows(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,east_ridge.upper(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,east_ridge.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,east_spur.approach(tmp/"world_v11.json"))
