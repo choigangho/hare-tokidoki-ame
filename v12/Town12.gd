@@ -61,6 +61,12 @@ func _ready() -> void:
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,depth))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
+		if full and house.id in ["B2566","B2567"]:
+			var windows := preload("res://PortWindows12.gd").new()
+			add_child(windows)
+			windows.concrete = village.surfaces.get("Concrete034")
+			windows.build(house)
+			walker.port_windows.append(windows)
 		if full and house.id=="B2559":
 			var rack := preload("res://DryingRack12.gd").new()
 			add_child(rack)
