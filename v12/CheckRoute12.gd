@@ -720,6 +720,21 @@ func check_east_climb() -> void:
 	follow(porch)
 	if failed:
 		return
+	const Reed := preload("res://ReedHouse12.gd")
+	var step := Reed.AT+Reed.FRONT*.946
+	var road := Reed.AT+Reed.FRONT*1.6
+	var landing := walker.height_at(Vector2(step.x,step.z))
+	if not is_finite(landing) or absf(landing-20.94)>.015:
+		push_error("[town12] 갈대발 집 앞 디딤돌 확인")
+		failed = true
+		return
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(road.x,road.z))
+	walker.eye = Vector3(road.x,walker.foot_y+walker.EYE,road.z)
+	follow(PackedVector3Array([step,road]))
+	if failed:
+		return
+	print("[town12] 갈대발 집 문 앞 디딤돌 왕복 통과")
 	print("[town12] 동쪽 돌담 위 현관 세 단 왕복 통과")
 	print("[town12] 철길 전망길부터 윗골목까지 동쪽 58단 세 줄 왕복 통과")
 
