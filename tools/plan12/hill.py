@@ -235,7 +235,8 @@ def hill(world, read, src, routes, dest):
         result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
     result.append(east_steps.info())
     result.append(four_steps.info())
-    result.append(north_loop.info(src.with_name("world_v11.json")))
+    for lane in ("north_loop",*north_loop.FORKS):
+        result.append(north_loop.info(src.with_name("world_v11.json"),lane))
     result.append(east_ridge.upper_info(src.with_name("world_v11.json")))
     result.append(east_ridge.info(src.with_name("world_v11.json")))
     result.append(east_spur.info(src.with_name("world_v11.json")))
