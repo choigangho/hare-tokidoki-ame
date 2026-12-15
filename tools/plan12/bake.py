@@ -185,12 +185,16 @@ def read(path, *, street=False, scatter=False):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
+                    (175.01,176.03,159.31,162.90),
                     *grove_steps.CUT,box,(216.84,217.92,234.21,234.69),
                     # LN113 동쪽에서 흙과 기존 돌담 윗면이 계단 코를 비스듬히 덮던 부분.
                     (219.07,219.94,233.70,234.66),(219.07,219.76,234.65,235.05),
                     (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
                     (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
                     (172.33,175.18,182.11,183.18)])
+            if not scatter and m['name'] in ('T_ground','W_ishizumi'):
+                # 옛 첫 단 바로 밑에만 남은 쐐기 모양 흙과 돌.
+                pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[(176.025,177.06,159.31,161.06)])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji','R_conc_plain'):
                 pos = gym_stairs.side_lane(m['name'],pos)
                 if m['name']=='R_conc_plain':
@@ -209,6 +213,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
+                    triangles = school.porch_trim(pos,triangles)
                     triangles = east_climb.trim(pos,triangles)
                     triangles = east_steps.trim(pos,triangles)
                     stationery.footing(pos)
@@ -246,6 +251,7 @@ def read(path, *, street=False, scatter=False):
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
+        yield from school.porch_steps()
         yield from stationery.pads()
         yield from east_doors.pads()
         yield from hillside_pads()
@@ -449,6 +455,8 @@ def surfaces(path,parts=None):
             if cap.any():
                 top = pos.copy()
                 top[:,1] -= .008
+                if name=="W_ishizumi":
+                    yield from school.porch_wall(top,tris[cap])
                 # 옹벽 보정은 W_kiso와 같이 하고 묶을 때만 마당 재질로 보낸다.
                 yield 'W_kiso', [.57,.55,.51], top, normals, np.full((len(top),2),-128.,dtype='f'), tris[cap]
             if (~cap).any():

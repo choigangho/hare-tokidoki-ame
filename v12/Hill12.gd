@@ -60,6 +60,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	curbs.set_smooth_group(-1)
 	school_door_rail()
+	# B2345 측구를 비켜 꺾은 현관. 길과 만나는 아래 참은 열어 둔다.
+	fence([[175.97,159.39,27.258],[175.97,160.245,27.258],
+		[175.97,161.055,26.772],[175.97,161.865,26.286]],true)
 	harbor_yard()
 	add_child(bath_fence)
 	bath_fence.trellis()
