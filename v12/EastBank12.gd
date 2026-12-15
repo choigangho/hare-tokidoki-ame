@@ -23,7 +23,7 @@ func hillside() -> void:
 	home(365.20,246.60,21.91,.152,5.53,5.57,3.08,"816356",0)
 	home(366.30,237.78,21.86,.037,8.52,4.96,5.46,"a9aca5",1)
 	# B2195 서쪽 녹나무와 레몬나무 옆은 뜰로 남긴다.
-	home(363.34,228.39,20.16,.043,7.72,5.46,3.21,"c4b8a5",0)
+	home(363.34,228.39,20.16,.043,7.72,5.46,3.21,"c4b8a5",0,true)
 	# B2197·2198. 굽이 안쪽 대지의 긴 변이 골목을 향한다.
 	home(381.14,217.54,17.69,-1.44,8.71,5.36,5.34,"bb9c79",2)
 	home(383.57,201.18,15.16,-1.46,11.68,8.96,5.77,"dbd6c5",1)
@@ -41,11 +41,12 @@ func hillside() -> void:
 	home(383.39,278.31,30.94,.25,9.43,8.61,5.51,"b1a797",0)
 	home(392.11,280.75,31.09,.25,6.83,8.43,3.23,"9a7a68",1)
 	orchard()
+	kitchen_orchard()
 	glazing()
 	finish_parts()
 	finish_tubes(pipes)
 
-func home(x: float,north: float,level: float,angle: float,w: float,d: float,h: float,paint: String,style: int) -> void:
+func home(x: float,north: float,level: float,angle: float,w: float,d: float,h: float,paint: String,style: int,collect_rain := false) -> void:
 	finishes[paint] = true
 	var pose := Transform3D(Basis(Vector3.UP,angle),Vector3(x,level,-north))
 	var model := preload("res://SailRow12.gd").new()
@@ -58,9 +59,36 @@ func home(x: float,north: float,level: float,angle: float,w: float,d: float,h: f
 		model.window(p,Vector3.FORWARD,1.33,.89,true)
 		if h>4.:
 			model.window(p+Vector3.UP*2.12,Vector3.FORWARD,1.72,1.24,false)
+	if collect_rain:
+		rain_barrel(model,w,d,h)
 	merge_parts(model.pieces,pieces,pose)
 	merge_parts(model.pipes,pipes,pose)
 	model.free()
+
+# B2195 부엌채. 밭으로 나온 물통까지 뒤쪽 물받이를 잇는다.
+func rain_barrel(model: Node, w: float,d: float,h: float) -> void:
+	var spout := Vector3(-w*.5-.055,h-.18,-d*.5-.43)
+	model.tube(model.pipes,spout+Vector3.RIGHT*(w*.5+.055),.065,w+.24,METAL,PI*.5)
+	var elbow := Vector3(-w*.5-.142,h-.54,-d*.5+.211)
+	model.tube(model.pipes,spout-Vector3.UP*.063,.084,.14,METAL)
+	model.span(spout-Vector3.UP*.097,elbow,.086,.082,METAL)
+	var foot := Vector3(-w*.5-.51,-.19,elbow.z)
+	model.piece(foot-Vector3.UP*.46,Vector3(.87,.92,.86),STONE)
+	model.piece(foot+Vector3.UP*.022,Vector3(.91,.065,.9),"ada595")
+	var lid := foot+Vector3.UP*.91
+	model.tube(model.pipes,foot+Vector3.UP*.478,.346,.85,"486460")
+	for offset: float in [.107,.275,.713,.883]:
+		model.tube(model.pipes,foot+Vector3.UP*offset,.359,.034,"69827c")
+	model.tube(model.pipes,lid,.367,.045,"324846")
+	model.tube(model.pipes,lid+Vector3.UP*.028,.164,.043,METAL)
+	var bend := Vector3(elbow.x,lid.y+.33,elbow.z)
+	model.tube(model.pipes,(elbow+bend)*.5,.048,elbow.y-bend.y,METAL)
+	model.span(bend,lid,.089,.089,METAL)
+	for y: float in [1.27,2.31]:
+		model.piece(Vector3(elbow.x+.054,y,elbow.z),Vector3(.236,.04,.113),DARK)
+	model.tube(model.pipes,foot+Vector3(-.39,.186,0),.024,.142,"a99258",PI*.5)
+	model.tube(model.pipes,foot+Vector3(-.45,.15,0),.021,.09,"a99258")
+	model.piece(foot+Vector3(-.416,.23,0),Vector3(.046,.03,.092),RUST)
 
 func merge_parts(source: Dictionary,target: Dictionary,pose: Transform3D) -> void:
 	for tint: String in source:
@@ -93,6 +121,34 @@ func orchard() -> void:
 		piece(p,Vector3(.62,1.78,.061),"5f6158",frame)
 		piece(p+frame*Vector3(0,.48,.04),Vector3(.52,.52,.038),"9eaca1",frame)
 		piece(p+frame*Vector3((1-2*i)*.24,-.07,.062),Vector3(.027,.21,.032),"292c2a",frame)
+
+# B2195 뒤뜰의 등고선에 쌓은 낮은 돌단. 두 줄은 돌 사이가 엇갈린다.
+func kitchen_orchard() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2195
+	for ends: Vector2 in [Vector2(353.27,356.98),Vector2(357.84,362.6)]:
+		var tilt := .031 if ends.x<357. else -.04
+		var band := Basis(Vector3.UP,tilt)
+		var center := (ends.x+ends.y)*.5
+		piece(Vector3(center,19.88,-233.02-(center-357.4)*tilt),Vector3(ends.y-ends.x-.06,.94,.39),"79766d",band)
+		for row in range(2):
+			var x := ends.x
+			while x<ends.y-.001:
+				var w := rng.randf_range(.38,.68)
+				if x==ends.x and row==1:
+					w = .28
+				if x+w>ends.y-.25:
+					w = ends.y-x
+				var mid := x+w*.5
+				var z := -233.02-(mid-357.4)*tilt
+				var h := 20.426-row*.268+.018*(mid-357.4)
+				piece(Vector3(mid,h,z+row*.064),Vector3(w-.009,.261,rng.randf_range(.44,.56)),
+					["857e71","79766d","93897b","807d76"][rng.randi_range(0,3)],band)
+				x += w
+	# 양쪽 담 사이에 들어가는 밭 디딤돌은 흙 속까지 묻는다.
+	for i in range(5):
+		piece(Vector3(357.41,19.548+.173*i,-232.02-.369*i),Vector3(.87,.668,.41),
+			"79766d" if i%2 else "999383")
 
 # 창틀 안쪽의 유리만 한 메시로 묶어 집마다 커튼의 길이와 비치는 하늘을 달리한다.
 func glazing() -> void:
