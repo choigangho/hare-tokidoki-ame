@@ -99,6 +99,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	gym_lane()
+	stationery_lane()
 	add_child(school_plots)
 	school_plots.build_garden()
 	add_child(wash)
@@ -678,6 +679,20 @@ func join_landings(records: Array) -> void:
 		runs.LN141[2] = east
 
 # 연석의 단면은 항상 수직이다. 평면에서 앞뒤 방향의 이등분선을 따라 양쪽 끝점을 공유한다.
+func stationery_lane() -> void:
+	var along := Vector3(4.79,0,10.51).normalized()
+	var front := along.cross(Vector3.UP)
+	for x: float in [-2.39,-.117,3.08]:
+		var points: Array = []
+		var guard := x>0
+		for i in range(8 if guard else 4):
+			var u := minf(11.42,3.08+i*1.2) if guard else x
+			var d := 1.17 if guard else 2.32-i*.91
+			var level := 19.17 if guard else 19.025+.155*roundf(i*5./3.)
+			var p := Vector3(285.14,level,-181.28)+along*u+front*d
+			points.append([p.x,-p.z,p.y])
+		fence(points,true)
+
 func gym_lane() -> void:
 	# LN059 입구는 비탈 쪽 모서리를 돌아서 낮은 세 단까지, 위 아홉 단은 집 반대쪽에만 둔다.
 	fence([[242.62,154.65,14.76],[242.65,153.69,14.66],[242.76,153.33,14.62],
