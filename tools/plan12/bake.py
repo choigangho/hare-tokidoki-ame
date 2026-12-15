@@ -18,6 +18,7 @@ import port_fork
 import road_grade
 import piano_lane
 import bay_stairs
+import tile_pass
 import port_link
 import upper_bend
 import shop_walk
@@ -152,6 +153,7 @@ def read(path, *, street=False, scatter=False):
                     pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
                         (148.61,150.35,58.7,61.08),(149.16,150.98,60.98,63.28)])
                 pos,triangles = bay_stairs.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
+                pos,triangles = tile_pass.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
@@ -266,6 +268,7 @@ def read(path, *, street=False, scatter=False):
         yield from east_steps.pads()
         yield from port_link.pads(path.with_name("world_v11.json"))
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
+        yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
