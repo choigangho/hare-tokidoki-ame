@@ -221,8 +221,8 @@ def routes(height,world,dest,stoops):
         route_prev = prev
         via = None
         if place['id']=='HARBOR_VIEW':
-            # 서쪽 계단이 열려도 신사 위 숲길과 원래 전망 코스를 따로 유지한다.
-            via = tree.query([219.25,234.5])[1]
+            # 학교 뒷길이 열려도 차도로 되돌아가지 않도록 LN141과 LN135가 만나는 능선을 지난다.
+            via = tree.query([193.,245.])[1]
             _,route_prev = dijkstra(links,directed=False,indices=via,return_predecessors=True)
         if place['id'] in ('GYM','HARBOR_SHORT','NORTH_RIDGE') and safe_prev is None:
             # 오르막 옆 평지와 40 cm 넘는 낙차가 있다. 사방으로 걸을 수 있는 칸을 기준으로 폭을 잰다.

@@ -89,6 +89,9 @@ def hill(world, read, src, routes, dest):
                     run.append([*p,data[j,5]])
                 if len(run)>=4:
                     runs.append(run)
+            if name=='LN032' and lips:
+                # 나무 쪽 단 끝에서 안쪽으로 물려 손잡이를 세운다.
+                runs.append([[lip[3]-.14,lip[4]+.015,lip[5]] for lip in lips])
             if name=='LN053' and edges[0]==0:
                 runs.append(roof_lane.lower_rail(lips))
             if name=='LN013':
@@ -172,6 +175,7 @@ def hill(world, read, src, routes, dest):
     result.append(north_ridge.junction_rails())
     result.append(roof_lane.details(world))
     result.append(roof_lane.exit_details())
+    result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world)))
     west_lane.ridge_rail(result)
     result.append(west_lane.details())
     result.extend(entry_rails())

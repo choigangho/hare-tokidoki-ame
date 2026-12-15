@@ -164,10 +164,24 @@ func check_school_line() -> void:
 			push_error("[town12] 전봇대 접지 또는 충돌 확인 "+str(foot))
 			failed = true
 			return
+	# 학교 쪽 좁은 입구에서도 같은 참까지 오르고 내려온다.
+	var east := PackedVector3Array([Vector3(219.56,0,-233.41),Vector3(219.56,0,-235.13),Vector3(218.47,0,-235.24)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(east[0].x,east[0].z))
+	walker.eye = east[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(east)
+	if failed:
+		return
+	east.reverse()
+	follow(east)
+	if failed:
+		return
 	var path := PackedVector3Array()
 	for xy: Array in [[178,153],[177.5,161],[176.87,173.8],[176.5,179.3],[176,184],
 			[175.79,189],[176.55,196],[177.33,199],[178.7,201],[181.28,203.65],
-			[185.2,207.7],[190.28,212.95],[196.85,219.64]]:
+			[185.2,207.7],[190.28,212.95],[196.85,219.64],[203.09,225.91],[207.02,229.05],
+			[211.65,231.06],[216.47,232.63],[218.42,233.27],[218.42,235.27],
+			[216.43,235.41],[216.44,237.34],[215.68,239.25],[214.9,242.64],[214.9,245.34]]:
 		path.append(Vector3(xy[0],0,-xy[1]))
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
@@ -178,7 +192,7 @@ func check_school_line() -> void:
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town12] 학교 서쪽 전봇대 5곳과 배수로 옆 비탈 차도 왕복 통과")
+		print("[town12] 학교 서쪽 전봇대 5곳·비탈 차도·큰 나무 옆 계단 왕복 통과")
 
 func check_roof_lane() -> void:
 	var walker := town.walker
