@@ -216,6 +216,9 @@ func _ready() -> void:
 		walker.press.build(world.roads)
 		plant(ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
 		school_road(world.roads)
+		var rail_garden := preload("res://RailGarden12.gd").new()
+		add_child(rail_garden)
+		rail_garden.build()
 		if DisplayServer.get_name() != "headless":
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)
@@ -865,7 +868,6 @@ func school_road(roads: Array) -> void:
 		return
 
 	var edge := PackedVector3Array()
-	var ditch := PackedVector3Array()
 	# 전봇대 다음부터 시작한다. 모퉁이에서는 두 도로 변의 교점을 구해 꺾는다.
 	for i in range(3,lower.size()-1):
 		var before := (lower[i]-lower[i-1]).cross(Vector3.DOWN).normalized()
@@ -875,18 +877,11 @@ func school_road(roads: Array) -> void:
 			var width := lerpf(1.64,lower_half-.33,smoothstep(18,21,i))
 			width = lerpf(width,half-.05,smoothstep(23,27,i))
 			edge.append(lower[i]-miter*width)
-		if i<=22:
-			ditch.append(lower[i]+miter*(lower_half-.24))
 	var side := (upper[29]-upper[0]).cross(Vector3.DOWN).normalized()
 	for i in range(47):
 		edge.append(upper[i]-side*(half-.10+.16*smoothstep(7,33,i)))
 	road_fence(edge)
-	# LN094 샛길 입구는 비워 둔다.
-	school_drain(ditch)
-	ditch.clear()
-	for i in range(30):
-		ditch.append(upper[i]+side*(half-.21))
-	school_drain(ditch)
+	# 선로 옆 측구는 rail_lane.track_drain에서 실제 차도 면에 맞춰 생성한다.
 
 func bend_drain(pts: Array,half: float) -> void:
 	var edge := PackedVector3Array()
