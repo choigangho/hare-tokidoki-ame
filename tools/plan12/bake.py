@@ -210,6 +210,7 @@ def surfaces(path,parts=None):
     if path.name=='SM_Houses.glb':
         yield from lining()
         yield from stair_corner()
+        yield west_lane.apron()
         parts = market.replace(parts if parts is not None else list(read(path)))
     if path.name=="SM_Story.glb":
         for name,rgb,p,n,uv,t in studio(path, school.replace(shrine.roofs(read(path)))):
@@ -384,12 +385,20 @@ def pack(paths, dest, extra=()):
                     params[ids] = (color*(1-mix)+paint*mix)[:,None,:]
             key = np.floor(mid[:,[0,2]] / 48).astype(int)
             codes = key[:,0]*1024+key[:,1]
+            # 지형 보정이 끝난 뒤에만 집터 옆면과 높은 기초를 돌 마감으로 분리한다.
+            stone = None
+            if name in ('H_found','T_terrace'):
+                rise = np.ptp(pos[triangles,1],axis=1)
+                stone = (abs(normal[triangles,1])<.08).all(1) & (rise>(2.8 if name=='H_found' else .01))
+                codes = codes*2+stone
             order = np.argsort(codes, kind='stable')
             for idx in np.split(order, np.flatnonzero(np.diff(codes[order]))+1):
                 rows = triangles[idx]
                 used, local = np.unique(rows.ravel(),return_inverse=True)
                 verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if params is not None else np.broadcast_to(color,(len(used),3))])
                 kind = 'Window' if glass else ('Facade' if shutter else family(name))
+                if stone is not None and stone[idx[0]]:
+                    kind = 'Blockwork'
                 groups[(*key[idx[0]],kind)].append((verts,local))
     build_glb(dest, groups)
 
