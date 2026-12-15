@@ -56,6 +56,10 @@ func _ready() -> void:
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,.28 if house.id=="B2491" else .42))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
+		if house.id == "B2376" and full:
+			var sweets := preload("res://LemonShop12.gd").new()
+			add_child(sweets)
+			sweets.build(house)
 		if house.id == "B2272" and full:
 			var glory := preload("res://Glory12.gd").new()
 			add_child(glory)
