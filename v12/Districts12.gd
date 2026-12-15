@@ -180,6 +180,7 @@ func grove(file: String) -> void:
 	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	trees.append_array(preload("res://HarborGarden12.gd").TREES)
 	trees.append_array(preload("res://WestBend12.gd").TREES)
+	trees.append_array(preload("res://WestVerge12.gd").TREES)
 	trees.append_array(preload("res://Citrus12.gd").TREES)
 	trees.append_array(preload("res://Repairs12.gd").TREES)
 	# 목욕탕 돌담과 윗밭 사이 오목한 비탈.
