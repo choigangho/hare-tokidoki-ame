@@ -6,6 +6,7 @@ import zlib
 import quay
 import rail_lane
 import grove_steps
+import stationery
 import camera_lane
 import roof_lane
 import ridge_forks
@@ -97,12 +98,12 @@ def build_walk(read, tmp, plan, dest, additions):
     # 집터 외부의 땅과 실제 마당·현관 계단까지 담는다. 도로나 계단과 겹치는 곳은 길을 우선한다.
     for key,_,v,_,_,tri in read(tmp/'SM_Terrain.glb'):
         if key == 'T_ground':
-            draw(z,v,tri,slope=0.42)
+            draw(z,stationery.seat(key,v),tri,slope=0.42)
     paths = np.full_like(z,VOID)
     crest = north_ridge.corridor(world).union(ridge_forks.corridor(world))
     for key,_,v,_,_,tri in read(tmp/'SM_Paths.glb'):
         if key == 'T_terrace':
-            draw(z,v,tri,slope=0.42)
+            draw(z,stationery.seat(key,v),tri,slope=0.42)
         elif key in ('R_roji','R_asphalt','R_station_tile','R_conc_stair','R_informal','R_conc_plain'):
             draw(paths,v,tri)
             if key=='R_conc_stair':
@@ -166,6 +167,7 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine.paving(z,obstacles,X0,Y0,SCALE,world)
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
+    stationery.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)

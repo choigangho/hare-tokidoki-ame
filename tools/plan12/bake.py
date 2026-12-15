@@ -50,6 +50,7 @@ import school
 import gym_stairs
 import rail_lane
 import grove_steps
+import stationery
 import camera_lane
 import hillside
 from orchard import orchard
@@ -162,6 +163,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
+                    stationery.footing(pos)
                     triangles = grove_steps.cut_old(pos,triangles)
                     pos,normals,uv,triangles = grove_steps.bend(pos,normals,uv,triangles)
                     lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
@@ -187,6 +189,7 @@ def read(path, *, street=False, scatter=False):
         yield from landings()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
+        yield from stationery.pads()
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
 
@@ -412,6 +415,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
             pos = shop_steps.seat_b2490(name,pos)
+            pos = stationery.seat(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
