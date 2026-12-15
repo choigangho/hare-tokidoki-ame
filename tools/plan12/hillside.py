@@ -3,7 +3,7 @@ import json
 import numpy as np
 from entries import solids, sprout
 from shapely import contains_xy
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon, box, LineString
 from shapely.ops import unary_union
 
 
@@ -196,7 +196,6 @@ def frontage(groups,path):
 def verges(source,world,dest):
     # 비탈의 실제 삼각형 안에 뿌리를 놓는다. 수직면과 계단 본체는 제외한다.
     from gym_stairs import lower
-    from shapely.geometry import LineString
     plants = json.loads(dest.read_text())
     rng = np.random.default_rng(1615)
     roads = [LineString(np.array(r['pts'])[:,:2]).buffer(r['w']/2+.12)
@@ -302,6 +301,26 @@ def verges(source,world,dest):
     strip = Polygon([(145,164),(147.75,163),(162,182),(165,190),(154,183),(148,176)])
     margin = closed.union(narrow.buffer(.81)).union(down.buffer(1.28))
     scatter(q[contains_xy(strip,x,-z)],margin,np.random.default_rng(7453),plants,'지붕 옆 골목',flower_rate=.025)
+    dest.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def sea_bend(source,world,dest):
+    # 과수원 식재가 끝난 뒤에만 이 굽이를 다듬어 다른 비탈의 돌단과 나무 자리를 보존한다.
+    plants = json.loads(dest.read_text())
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,_,z = q.mean(1).T
+    closed = unary_union([Polygon(a['poly']).buffer(.31) for a in world['houses']])
+    # 긴 계단에서 수로가 처음 열리는 굽이. 나무 사이 바다를 비워 두고 풀은 아래쪽에만 둔다.
+    ledge = Polygon([(134.2,185.7),(138.6,187.6),(141.3,194.5),(146.4,198.6),
+                     (150,201.65),(142,200.1),(138.35,198.6),(136,192)])
+    lane = next(l for l in world['lanes'] if l['id']=='LN036')
+    axis = LineString(np.array(lane['pts'])[:,:2])
+    shoulder = q[contains_xy(ledge,x,-z)&(q[:,:,1].mean(1)>43)]
+    scatter(shoulder,closed.union(axis.buffer(1.75)),np.random.default_rng(360),plants,'수로 전망 굽이',.016)
+    for tree in plants:
+        if tree[0]=='kaki' and np.hypot(tree[1]-147.572,tree[3]+198.43)<.12:
+            tree[4] = .78
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 

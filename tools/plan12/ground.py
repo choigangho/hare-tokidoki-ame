@@ -206,7 +206,7 @@ def routes(height,world,dest,stoops):
     origin = tree.query(world['spawn']['at'][:2])[1]
     # 능선 삼거리의 난간을 피해 층계참 안쪽에서 돌도록 통과 폭을 계산한다.
     clear = height!=VOID
-    exclude_rails(clear,ridge_forks.details()['rails'],.31)
+    exclude_rails(clear,ridge_forks.details()['rails']+[ridge_forks.SEA_BEND],.31)
     clearance = np.maximum(.1,ndi.distance_transform_edt(clear).ravel()[cells])
     links = links.astype('f')
     links.data[:] = 1.0+32/np.square(clearance[links.indices])

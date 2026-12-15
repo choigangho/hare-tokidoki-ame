@@ -52,7 +52,7 @@ func build() -> void:
 		for xy: Array in record.get("trunks",[]):
 			farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path",record.lane=="LN074")
+			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path",record.lane=="LN074",record.lane=="sea_bend")
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
@@ -299,7 +299,7 @@ func forest_gate() -> void:
 	gate.letter("通行止",Vector3(0,.653,.212),.192,RED)
 	gate.finish_parts()
 
-func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false) -> void:
+func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -315,6 +315,9 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 			path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if sea:
+		sea_fence(path)
+		return
 	if farm:
 		farm_fence(path)
 		return
@@ -346,6 +349,32 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 			piece(foot+Vector3.UP*0.875,Vector3(0.064,0.059,0.064),"654e3e")
 			since = 0.0
 		last = foot
+
+# 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
+func sea_fence(path: PackedVector3Array) -> void:
+	var up := Vector3.UP
+	var since := 0.
+	for i in range(path.size()):
+		var foot := path[i]
+		var end := i==0 or i==path.size()-1
+		if i>0:
+			var a := path[i-1]
+			since += a.distance_to(foot)
+			span(a-up*.104,foot-up*.104,.177,.367,"938e80")
+			span(a+up*.89,foot+up*.89,.052,.045,"628080")
+			for h: float in [.35,.61]:
+				span(a+up*h,foot+up*h,.022,.023,"758e89")
+		if end or (since>1.25 and foot.distance_to(path[-1])>.68):
+			piece(foot+up*.455,Vector3(.057,.93,.057),"537374")
+			piece(foot+up*.108,Vector3(.109,.08,.109),"66665c")
+			piece(foot+up*.905,Vector3(.069,.032,.069),"85a29a")
+			for h: float in [.35,.61]:
+				piece(foot+up*h,Vector3(.066,.04,.066),"435f62")
+			if i%3==0:
+				piece(foot+up*.157,Vector3(.06,.022,.06),"88563a")
+			if end:
+				piece(foot+up*.774,Vector3(.062,.068,.062),"d6a14b")
+			since = 0.
 
 # 체육관 아래 밭의 낮은 철제 난간. 반사판은 양 끝 기둥에서 길 쪽을 향한다.
 func bank_fence(path: PackedVector3Array) -> void:

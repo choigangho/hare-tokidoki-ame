@@ -893,6 +893,7 @@ func check_hill() -> void:
 	# 선로 옆 69단의 중간 지도 경계에서 난간이 두 줄로 갈라지지 않아야 한다.
 	var continuous := false
 	var ridge_connected := false
+	var sea_connected := false
 	var banks := 0
 	var count := 0
 	for rail in hill.rails:
@@ -907,6 +908,17 @@ func check_hill() -> void:
 						failed = true
 		if rail.size()==68 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3:
 			continuous = true
+		if rail[0].distance_to(Vector3(133.39,52.156,-185.36))<.12:
+			sea_connected = rail.size()==62 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
+			for j in range(rail.size()):
+				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
+				var p := rail[j]
+				var flat := Vector2(p.x,p.z)+Vector2(dir.z,-dir.x).normalized()*.51
+				var h := town.walker.height_at(flat)
+				if not is_finite(h) or absf(h-p.y)>.24 or hill.blocked(flat,h):
+					push_error("[town12] 바다 쪽 난간 안쪽의 디딤면 확인 "+str(p))
+					failed = true
+					return
 		if rail[0].distance_to(Vector3(6.26,45.79,-157.92))<.15:
 			ridge_connected = rail[-1].distance_to(Vector3(29.62,48.02,-144.99))<.15
 			# 손잡이에서 길 안쪽으로 40 cm 들어간 곳에 실제 디딤면이 있어야 한다.
@@ -929,6 +941,9 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if not sea_connected:
+		push_error("[town12] 수로 전망 굽이와 47단 난간 연결 확인")
+		failed = true
 	if not ridge_connected:
 		push_error("[town12] 서쪽 가게와 전망터 사이 난간 끊김")
 		failed = true
