@@ -151,7 +151,8 @@ def grade(path,name,v,tri):
     if not len(ids):
         return v,tri
     d,i = tree.query(v[ids][:,[0,2]]*[1,-1])
-    use = d<w[i]+(np.where(i<59,.79,.42) if name=='T_ground' else .18)
+    # 1m 지형 격자의 대각선도 연석 안쪽을 가로지르지 않게 한다.
+    use = d<w[i]+(1.32 if name=='T_ground' else .18)
     out = v.copy()
     out[ids[use],1] = np.minimum(out[ids[use],1],h[i[use]]-.115)
     return out,tri
@@ -225,6 +226,20 @@ def wall(path):
                np.full((len(v),2),-128.,'f'),np.arange(len(v)).reshape(-1,3))
 
 
+def check_clearance(path,z):
+    from ground import SCALE,X0,Y0
+    span = np.linspace(.055,.945,17)[:,None]
+    t = np.linspace(.05,.95,7)[:,None,None]
+    for i,(a,b,lo,hi,step) in enumerate(all_rows(path)):
+        edges = a*(1-t)+b*t
+        across = edges[:,0:1]*(1-span)+edges[:,1:2]*span
+        x,y = np.rint((across-[X0,Y0])*SCALE).astype(int).transpose(2,0,1)
+        tread = max(lo,hi) if step else lo+t[:,:,0]*(hi-lo)
+        excess = (z[y,x]-tread).max()
+        if excess>.045:
+            raise ValueError(('북쪽 계단 지형 관통',i,float(excess)))
+
+
 def garden(path,read):
     from ground import W,H,X0,Y0,SCALE,VOID,draw
     from shapely import Point
@@ -234,6 +249,7 @@ def garden(path,read):
             draw(z,v,tri,slope=2.)
     rng = np.random.default_rng(57139)
     data = path.with_name('world_v11.json')
+    check_clearance(data,z)
     world = json.loads(data.read_text())
     homes = union_all([Polygon(a['poly']).buffer(.35) for a in world['houses']])
     road = zone(data)

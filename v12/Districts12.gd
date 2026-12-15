@@ -92,6 +92,8 @@ func finish(kind: String) -> Material:
 		ground.shader = preload("res://Ground12.gdshader")
 		ground.set_shader_parameter("contact_map",contact_map)
 		ground.set_shader_parameter("soil",kind=="Soil")
+		if kind=="Paving":
+			ground.set_shader_parameter("cement_tex",surface_texture("Concrete048"))
 		ground.set_shader_parameter("contact_tex",contact_texture)
 		ground.set_shader_parameter("signed_margin",signed_margin)
 		ground.set_shader_parameter("earth_tex",surface_texture(TEXTURES.Soil))

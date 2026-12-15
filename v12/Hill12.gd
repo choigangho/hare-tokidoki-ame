@@ -14,10 +14,19 @@ var limits: Array[Rect2] = []
 var book_steps: Node3D
 var shops: Array[Node3D] = []
 var landing_texture: Texture2D
+var aggregate: Texture2D
 var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 
 func part_material(tint: String) -> Material:
+	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586"]:
+		var worn := ShaderMaterial.new()
+		worn.shader = preload("res://Patina12.gdshader")
+		worn.set_shader_parameter("grain",aggregate)
+		worn.set_shader_parameter("noise_tex",aggregate)
+		worn.set_shader_parameter("paint",Color(tint))
+		worn.set_shader_parameter("surface_type",3 if tint in ["938e80","9d9586"] else 4)
+		return worn
 	if tint=="west_landing" and landing_texture:
 		var paving := ShaderMaterial.new()
 		paving.shader = preload("res://Avenue12.gdshader")
@@ -29,10 +38,13 @@ func part_material(tint: String) -> Material:
 	if tint=="nosing":
 		var strip := ShaderMaterial.new()
 		strip.shader = preload("res://Nosing12.gdshader")
+		if aggregate:
+			strip.set_shader_parameter("grain",aggregate)
 		return strip
 	return super.part_material(tint)
 
-func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
+func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable()) -> void:
+	aggregate = cement
 	var file := "res://baked/hill.json"
 	if not FileAccess.file_exists(file):
 		push_warning("[town12] 전망길 마감 자료 없음")
@@ -47,6 +59,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	join_landings(records)
+	var leaves := preload("res://StepLeaves12.gd").new()
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
@@ -79,6 +92,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
+		if ground.is_valid() and record.lane in ["north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
@@ -103,6 +118,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	leaves.finish(self)
 	gym_lane()
 	stationery_lane()
 	east_bridges()
