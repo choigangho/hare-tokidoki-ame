@@ -379,3 +379,18 @@ def scatter(q,closed,rng,plants,label,flower_rate=None):
         size = rng.uniform(.84,1.31) if flower else rng.uniform(.46,1.07)
         plants.append(['ajisai' if flower else 'sedge',*np.round([x,h-.054,z,size,rng.uniform(-3,3)],3)])
     print('[town12]',label,len(plants)-start,'포기')
+
+
+def tile_bank(source):
+    """LN136 난간과 B2347 축대 사이. 북쪽 집터 모퉁이와 아래 창 앞은 비운다."""
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,h,z = q.mean(1).T
+    strip = (x>113.25)&(x<120.8)&(x-z>224.25)&(x-z<225.7)&(h>32.8)&(h<37.)
+    # 돌담과 계단은 x+북 좌표가 거의 일정하다. 잎이 난간을 넘지 않게 뿌리를 안으로 물린다.
+    bed = Polygon([(113.33,111.63),(113.33,111.97),(120.7,104.6),
+                   (120.7,103.24),(119.38,104.7),(118.94,105.6)])
+    plants = []
+    scatter(q[strip],box(110,100,125,115).difference(bed),
+            np.random.default_rng(2347),plants,'붉은 기와집 아래 비탈',.06)
+    return plants
