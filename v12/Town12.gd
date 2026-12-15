@@ -801,7 +801,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Grove.by_seat(walker.eye)
+	return Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -813,6 +813,9 @@ func toggle_seat() -> void:
 		if Garden.by_seat(walker.eye):
 			rest_eye = Garden.REST
 			rest_view = Garden.VIEW
+		if Garden.by_arbor(walker.eye):
+			rest_eye = Garden.SEA_REST
+			rest_view = Garden.SEA_VIEW
 		if Grove.by_seat(walker.eye):
 			rest_eye = Grove.REST
 			rest_view = Grove.VIEW

@@ -47,6 +47,9 @@ def steps():
     # 윗집 현관은 골목보다 49 cm 높다. 세 단을 올라 벽을 따라 오른쪽으로 돈다.
     for start,end,level in [(157.21,157.61,22.62),(157.59,157.99,22.78),(157.97,159.91,22.94)]:
         yield slab([222.64,0,0],[0,0,-1],-.79,.79,start,end,level,1.18)
+    # 문을 지나 교정으로 내려가는 북쪽 한 단. 비스듬한 집 기초와 맞물린다.
+    yield slab([222.64,0,0],[0,0,-1],-.79,.79,159.9,160.25,22.94,1.16)
+    yield slab([222.64,0,0],[0,0,-1],-.39,.79,160.24,160.88,22.79,1.03)
     yield slab([224.52,0,-160.327],[-.940865,0,.338782],-.79,.79,-.08,1.74,22.958,1.47)
     yield slab(BASE,FRONT,-2.35,.093,-.022,1.354,18.14,1.32)
     yield slab(BASE,FRONT,-1.477,.093,1.329,3.014,18.24,1.54)
@@ -64,9 +67,12 @@ def paving(grid,block,x0,y0,scale):
     fence = ((x<218.52)&(y>154.43))|((x<221.93)&(y>157.46))
     block[iy[fence],ix[fence]] = True
     # 뒤쪽 기초가 문 앞 발판의 일부와 맞물린다.
-    approach = (x>222.04)&(x<223.26)&(y>157.2)&(y<159.75)
+    approach = (x>222.04)&(x<223.26)&(y>157.2)&(y<160.25)
     block[iy[approach],ix[approach]] = False
     grid[iy[approach],ix[approach]] = np.select([y[approach]<157.6,y[approach]<157.98],[22.62,22.78],22.94)
+    down = (x>221.96)&(x<222.87)&(y>=160.25)&(y<160.88)
+    block[iy[down],ix[down]] = False
+    grid[iy[down],ix[down]] = 22.79
     iy,ix = np.mgrid[(129-y0)*scale:(137-y0)*scale,(232-x0)*scale:(240-x0)*scale]
     x,y = ix/scale+x0,iy/scale+y0
     for east,west,edge,h in BEDS:
