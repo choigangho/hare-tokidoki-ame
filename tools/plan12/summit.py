@@ -66,7 +66,34 @@ FORK = [(125.13,47.235),(126.35,47.41),(126.62,47.60),(127.02,47.77)]
 FORK_LEFT, FORK_RIGHT = 82.96,85.38
 
 
+# LN012 돌담길에서 LN111의 높이까지 올라 LN064 쪽으로 직각으로 꺾인다.
+# 각 단의 앞선과 높이를 난간과 디딤판이 함께 쓴다.
+LOWER = [(round(60.36-.28*i,3),round(44.64+.168*i,3)) for i in range(6)]
+UPPER = [(round(134.63+.335*i,3),round(45.48+1.06*(i+1)/6,3)) for i in range(6)]
+CLIFF, WALL = 132.65, 134.74
+INNER, OUTER = 56.94, 60.39
+
+
+def stone_turn():
+    lips = [[x-.014,CLIFF+.04,h,x-.014,UPPER[0][0]-.04,h,-1,0] for x,h in LOWER]
+    lips += [[INNER+.04,y+.014,h,OUTER-.04,y+.014,h,0,1] for y,h in UPPER]
+    coast = [[x-.04,CLIFF+.12,h] for x,h in LOWER]+[[58.09,CLIFF+.12,45.48],[57.08,CLIFF+.12,45.48]]
+    # 아랫계단의 난간은 층계참으로 돌아드는 폭을 남겨 두고 단 측면을 막는다.
+    rail = [[INNER+.13,y+.04,h] for y,h in UPPER]
+    outside = [[x-.04,UPPER[0][0]-.09,h] for x,h in LOWER[:-1]]
+    outer = [[OUTER-.14,y+.04,h] for y,h in UPPER]
+    return dict(lane='LN012',rails=[coast,rail,outside,outer],lips=lips)
+
+
 def paving(slab):
+    for i,(x,h) in enumerate(LOWER):
+        left = LOWER[i+1][0]-.04 if i+1<len(LOWER) else INNER
+        yield slab([0,0,0],[0,0,1],left,x,-WALL,-CLIFF,h,2.45)
+    for i,(y,h) in enumerate(UPPER):
+        end = UPPER[i+1][0]+.04 if i+1<len(UPPER) else 137.16
+        yield slab([0,0,0],[0,0,1],INNER,OUTER,-end,-y,h,3.20)
+    # 집 앞 통로 밑은 돌담이 시작되는 지점까지 막는다.
+    yield slab([0,0,0],[0,0,1],60.29,60.96,-135.72,-134.69,46.33,3.1)
     # 아랫단은 비스듬히 끝난다. 꺾어 걷는 폭만큼 47.06 m 디딤판을 연장한다.
     yield slab([0,0,0],[0,0,1],82.96,83.59,-126.50,-125.13,47.075,1.8)
     for i,(y,z) in enumerate(FORK):
@@ -137,8 +164,10 @@ def cut(kind,pos,normals,uv,tri):
     boxes = [(WEST,EAST,SOUTH,NORTH),(WEST,wing,134.01,NORTH),
              (103.01,105.04,125.78,126.76),(103.01,103.39,125.44,126.98)]
     if kind=='R_roji':
+        boxes.append((INNER+.002,LOWER[0][0]-.04,CLIFF+.02,136.71))
         boxes.append((102.94,105.18,125.14,126.80))
     else:
+        boxes.append((56.9,60.36,134.30,137.19))
         # LN013의 마지막 두 단을 살리고 공중으로 뻗은 윗계단 날개만 정리한다.
         q = pos[tri]
         wing = (q[:,:,1].max(1)>47.4)&(q[:,:,0].min(1)<FORK_LEFT)&(q[:,:,0].max(1)>81.9)
