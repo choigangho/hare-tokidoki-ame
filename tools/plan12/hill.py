@@ -6,6 +6,7 @@ import port_fork
 import piano_lane
 import bay_stairs
 import tile_pass
+import ridge_link
 import port_link
 import upper_bend
 import shop_walk
@@ -133,6 +134,10 @@ def hill(world, read, src, routes, dest):
             if name=='LN011':
                 runs[0].extend((port_steps.RIM-[.12,0,0]).tolist())
                 runs.extend(harbor_rail(lips))
+                # 능선 골목이 합류하는 세 단 옆만 개방한다.
+                bank = runs[0]
+                runs[0] = [p for p in bank if p[1]>=112.24]
+                runs.append([p for p in bank if p[1]<=110.89])
             if name=='LN013':
                 lips[-1] = [82.974,125.18,47.075,82.974,126.32,47.075,1,0]
                 lips.append([83.514,125.18,47.235,83.514,126.30,47.235,1,0])
@@ -258,6 +263,7 @@ def hill(world, read, src, routes, dest):
     path = src.with_name("world_v11.json")
     result.append(bay_stairs.info(path))
     result.append(tile_pass.info(path))
+    result.append(ridge_link.info())
     piano = piano_lane.info(path)
     rail = piano['rails'][0]
     i = port_link.junction(path)
@@ -276,4 +282,4 @@ def hill(world, read, src, routes, dest):
     result.append(east_spur.info(src.with_name("world_v11.json")))
     result.append(east_climb.info(src.with_name("world_v11.json")))
     dest.write_text(json.dumps(result,separators=(',',':')))
-    return [rail for item in result if item['lane'] in ('bay_stairs','tile_pass','LN136') for rail in item['rails']]
+    return [rail for item in result if item['lane'] in ('bay_stairs','tile_pass','ridge_link','LN136') for rail in item['rails']]
