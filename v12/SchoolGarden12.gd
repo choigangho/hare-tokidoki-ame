@@ -312,6 +312,19 @@ func verge(height_at: Callable) -> void:
 		plant.scale = Vector3.ONE*rng.randf_range(.94,1.61)
 		plant.visibility_range_end = 44.
 		add_child(plant)
+	# B2345 돌담 위와 계단 안쪽의 경사진 흙에 뿌리를 묻는다.
+	for spot: Vector4 in [Vector4(175.48,27.25,-157.84,1.14),Vector4(175.76,27.25,-158.33,.86),
+			Vector4(175.29,27.25,-158.72,1.28),Vector4(174.65,27.21,-160.875,.89),
+			Vector4(174.65,27.34,-161.25,1.17),Vector4(174.85,27.3,-161.625,.78),
+			Vector4(175.25,27.69,-163.125,1.33),Vector4(175.5,27.63,-163.5,.94),
+			Vector4(175.25,27.87,-163.875,1.16),Vector4(175.5,27.71,-164.25,1.06)]:
+		var plant := MeshInstance3D.new()
+		plant.mesh = bloom if spot.w>1.1 else bush
+		plant.position = Vector3(spot.x,spot.y-.055,spot.z)-ORIGIN
+		plant.rotation.y = spot.z*5.
+		plant.scale = Vector3.ONE*spot.w
+		plant.visibility_range_end = 44.
+		add_child(plant)
 	# 기둥 바깥과 철봉 뒤쪽은 발에 덜 밟힌 풀을 남긴다.
 	for i in range(86):
 		var p := Vector2(rng.randf_range(197.1,204.4),rng.randf_range(-160.69,-159.8))
