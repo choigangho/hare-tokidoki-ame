@@ -70,6 +70,7 @@ func run() -> void:
 		check_stair_porch()
 		check_upper_entry()
 		check_lane_porches()
+		check_ridge_decks()
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
@@ -3519,6 +3520,46 @@ func check_train() -> void:
 	rail.advance(0.,town.walker.eye)
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
+
+func check_ridge_decks() -> void:
+	var walker := town.walker
+	var hill := walker.hill
+	if hill.ridge_decks.size()!=2:
+		push_error("[town12] 능선 위층 다리 누락")
+		failed = true
+		return
+	var eye := walker.eye
+	var foot := walker.foot_y
+	var speed := walker.speed
+	for deck in hill.ridge_decks:
+		var west := deck.position.x<100.
+		var path := PackedVector3Array([Vector3(92.15,0,-207.67),Vector3(92.89,0,-207.67),
+			Vector3(93.83,0,-207.18),Vector3(94.183,0,-206.717)]) if west else PackedVector3Array([
+			Vector3(283.7,0,-268.34),Vector3(283.7,0,-267.29),Vector3(283.76,0,-266.43)])
+		path.append(deck.to_global(Vector3(0,0,.534)))
+		var h := walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.speed = Vector2.ZERO
+		walker.foot_y = h
+		walker.eye = Vector3(path[0].x,h+walker.EYE,path[0].z)
+		follow(path)
+		if absf(walker.foot_y-deck.position.y)>.002:
+			push_error("[town12] 능선 위층 문턱 높이 "+str(walker.eye))
+			failed = true
+		var at := Vector2(path[-1].x,path[-1].z)
+		var door := deck.to_global(Vector3(0,0,.215))
+		if hill.upper_floor(at,deck.position.y-2.7,3.)!=3. or is_finite(hill.upper_floor(Vector2(door.x,door.z),deck.position.y,h)):
+			push_error("[town12] 능선 아랫길·문 경계 "+str(at))
+			failed = true
+		path.reverse()
+		follow(path)
+		if absf(walker.foot_y-h)>.045:
+			push_error("[town12] 능선 다리에서 골목 복귀 "+str(walker.eye))
+			failed = true
+	walker.eye = eye
+	walker.foot_y = foot
+	walker.speed = speed
+	if not failed:
+		print("[town12] LN147 나무 옆 다리와 LN028 계단 위 미닫이 왕복 통과")
 
 func check_lane_porches() -> void:
 	var walker := town.walker

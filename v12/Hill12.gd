@@ -9,6 +9,8 @@ var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
+const RidgeDeck := preload("res://RidgeDeck12.gd")
+var ridge_decks: Array[RidgeDeck] = []
 var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var book_steps: Node3D
@@ -148,6 +150,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			# 서쪽 계단의 마지막 평지 한 칸을 현관 다리의 입구로 쓴다.
+			if record.lane=="four_steps" and points==record.rails[5]:
+				fence(points.slice(0,-1),false,false,false,false,true)
+				continue
 			if record.lane=="port_road":
 				port_barrier(points)
 				continue
@@ -201,8 +207,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		[88.44,203.02,75.92],[89.15,203.75,75.93],[89.85,204.48,75.92],
 		[90.55,205.21,75.91],[91.25,205.95,75.85],[91.95,206.68,75.74],
 		[92.57,207.27,75.6]])
-	fence([[92.57,207.27,75.6],[93.63,206.78,75.6],[94.45,206.66,75.61]],true)
-	fence([[92.6,207.97,75.6],[93.05,208.05,75.6],[94.14,207.57,75.61],[94.53,207.51,75.61]],true)
+	for west: bool in [true,false]:
+		var deck := RidgeDeck.new()
+		add_child(deck)
+		deck.build(west,part_material("9d9586"))
+		ridge_decks.append(deck)
+	fence([[92.57,207.27,75.629],[93.62,206.72,75.629],[94.25,205.99,75.629],
+		[94.91,205.215,75.629],[95.51,205.586,75.629]],true)
+	fence([[92.6,207.97,75.629],[93.05,208.05,75.629],[94.14,207.57,75.629],
+		[94.48,207.49,75.629],[94.52,207.125,75.629]],true)
+	fence([[284.008,264.46,36.679],[285.14,265.19,36.679],[284.73,266.125,36.679],
+		[284.3,267.27,36.58]],true)
+	fence([[283.145,267.218,36.679],[283.005,266.61,36.679],[282.863,265.886,36.679]],true)
 	lane_notices()
 	school_rail(extension,turn)
 	garden_wing(PackedVector3Array([Vector3(182.45,23.32,-153.97),Vector3(181.15,23.45,-154.2),
@@ -1209,6 +1225,8 @@ func upper_entry(data: Dictionary,lane: String) -> void:
 	decks.append(data)
 
 func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
+	for porch in ridge_decks:
+		ground = porch.floor_at(flat,feet,ground)
 	for deck: Dictionary in decks:
 		var origin: Vector3 = deck.origin
 		if absf(feet-origin.y)>.30001 or absf(flat.x-origin.x)>2.5 or absf(flat.y-origin.z)>2.5:
