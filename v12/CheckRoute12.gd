@@ -1425,7 +1425,18 @@ func check_port_road() -> void:
 	var road := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(49.22,0,-94.8),
 		Vector3(51.07,0,-93.86),Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
 		Vector3(65.93,0,-80),Vector3(71.19,0,-73.93),Vector3(73.69,0,-72.29),
-		Vector3(76.44,0,-71.07),Vector3(81.39,0,-70.38)])
+		Vector3(76.44,0,-71.07),Vector3(79.39,0,-70.51),Vector3(81.39,0,-70.38),
+		Vector3(84.4,0,-70.27),Vector3(87.38,0,-70.57),Vector3(90.37,0,-70.96),
+		Vector3(95.34,0,-71.66),Vector3(99.25,0,-72.57),Vector3(101.2,0,-73.02),
+		Vector3(104.03,0,-74.03),Vector3(108.61,0,-76.08),Vector3(110.43,0,-76.93),
+		Vector3(112.93,0,-78.6),Vector3(115.76,0,-81.45),Vector3(117.84,0,-83.62)])
+	for p: Vector3 in [Vector3(78.20,31.24,-69.51),Vector3(82.35,31.12,-69.17),
+			Vector3(86.48,30.88,-69.26),Vector3(88.54,30.59,-69.54),
+			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59)]:
+		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town12] 인쇄소 동쪽 철길 전망 난간 누락 "+str(p))
+			failed = true
+			return
 	for shift: float in [-.62,0.,.62]:
 		var line := PackedVector3Array()
 		for i in range(road.size()):
@@ -1439,6 +1450,32 @@ func check_port_road() -> void:
 			return
 		line.reverse()
 		follow(line)
+		if failed:
+			return
+	var steps := preload("res://PortSteps12.gd")
+	for i in range(-4,5):
+		var cover := steps.COVER+steps.EDGE*(i*.24)-steps.SIDE*.22
+		var flat := Vector2(cover.x,cover.z)
+		var ground := walker.height_at(flat)
+		if not is_finite(ground) or absf(ground-cover.y)>.02 or walker.hill.blocked(flat,ground):
+			push_error("[town12] 인쇄소 동쪽 옹벽 덮개와 보행면 확인 "+str(flat))
+			failed = true
+			return
+	for shift: float in [-.095,0.,.095]:
+		var entry := PackedVector3Array()
+		for local: Vector2 in [Vector2(.08,1.65),Vector2(.08,.76),Vector2(.08,.04),
+				Vector2(2.4,.04),Vector2(2.5,-.60)]:
+			entry.append(steps.BASE+steps.AXIS*(local.x+shift)+steps.OUT*(local.y+shift))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(entry[0].x,entry[0].z))
+		walker.eye = entry[0]+Vector3.UP*(walker.foot_y+walker.EYE-entry[0].y)
+		follow(entry)
+		if failed or absf(walker.foot_y-31.05)>.03:
+			push_error("[town12] 항구 굽이 위 여덟 단 높이 확인")
+			failed = true
+			return
+		entry.reverse()
+		follow(entry)
 		if failed:
 			return
 	var door := Vector3(67.01412,29.5,-74.38787)
@@ -1466,7 +1503,7 @@ func check_port_road() -> void:
 		push_error("[town12] 계단 맞은편 차도 굽이 난간 누락")
 		failed = true
 		return
-	print("[town12] 서쪽 삼거리에서 항구 굽이까지 왕복과 옆문 내림 계단 세 줄 통과")
+	print("[town12] 서쪽 삼거리부터 해협 계단까지 차도·인쇄소 7단·윗집 8단 세 줄 왕복 통과")
 
 func check_port_steps() -> void:
 	var walker := town.walker
