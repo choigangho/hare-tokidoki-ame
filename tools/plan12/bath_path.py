@@ -200,3 +200,67 @@ def junction_wall():
             normals = np.cross(b-a,c-a)
             normals /= np.linalg.norm(normals,axis=1,keepdims=True)
             yield kind,rgb,vertices.astype('f'),normals.repeat(3,axis=0).astype('f'),uv,t
+
+
+# 목욕탕 쪽 석축이 교정 방향으로 꺾이는 도로 경계. 가로 위치만 잡고 실제 높이는 메시에서 얻는다.
+BATH_EDGE = np.array([[200.,121.64],[210.29,127.24],[218.91,133.86],[219.19,134.32],
+                      [219.35,134.87],[219.38,135.24],[219.17,135.87],[217.79,138.96]])
+
+
+def bath_drain(road):
+    from descent import project
+    x,_,z = road.mean(1).T
+    local = road[(x>196)&(x<224)&(z<-117)&(z>-144)].astype(float)
+    edge = LineString(BATH_EDGE)
+    # 도로 안쪽으로 물린 뒤 굽이 바깥쪽도 같은 누적 거리를 쓴다.
+    line = np.asarray(edge.offset_curve(-.27,join_style='mitre').coords)
+    return project(local,line,.196)
+
+
+def bath_cap(source):
+    from shapely import points, distance, line_locate_point
+    from scipy.ndimage import gaussian_filter1d
+    p = next(p for k,_,p,_,_,_ in source if k=='W_ishizumi')
+    x,y,z = p.T
+    xyh = np.unique(p[(x>199)&(x<220)&(z<-121)&(z>-140)][:,[0,2,1]]*[1,-1,1],axis=0)
+    edge = LineString(BATH_EDGE)
+    on_wall = xyh[distance(points(xyh[:,:2]),edge)<.108]
+    # 같은 수직선에서 가장 높은 정점만 남겨 흙과 벽의 이음새를 덮는다.
+    station = line_locate_point(edge,points(on_wall[:,:2]))
+    chain = np.unique(station)
+    height = np.full(len(chain),-np.inf)
+    np.maximum.at(height,np.searchsorted(chain,station),on_wall[:,2])
+    if np.diff(chain).max()>.65:
+        raise ValueError("목욕탕 돌담의 윗변이 이어지지 않습니다")
+    path = np.unique(np.r_[np.linspace(0,edge.length,98),np.r_[0,np.linalg.norm(np.diff(BATH_EDGE,axis=0),axis=1).cumsum()]])
+    path = path[np.r_[np.diff(path)>.03,True]]
+    h = np.interp(path,chain,height)
+    # 윗집 앞은 평평하게, 사면 아래는 1 m 단위로 잔 굴곡만 정리한다.
+    h = np.maximum(h+.065,gaussian_filter1d(h,1.7)+.104)
+    h[path<8.97] = 19.365
+    line = np.array([edge.interpolate(u).coords[0] for u in path])
+    axis = np.diff(line,axis=0)
+    n = axis[:,::-1]*[-1,1]/np.linalg.norm(axis,axis=1)[:,None]
+    miter = (n[:-1]+n[1:])/(1+(n[:-1]*n[1:]).sum(1)[:,None])
+    side = np.vstack([n[0],miter,n[-1]])
+    # 차도 쪽으로 55 mm 돌출. 윗면 양쪽 모서리는 깎고 안쪽은 사면 속으로 내린다.
+    profile = [(-.055,-.175),(-.055,-.014),(-.041,0),(.239,0),(.253,-.014),(.253,-.22)]
+    cols = []
+    for width,dy in profile:
+        a,b = (line+side*width).T
+        level = h+dy
+        if dy<-.15:
+            # 수평으로 맞춘 윗밭의 갓돌도 벽 윗변이 패인 곳까지 묻는다.
+            level = np.minimum(level,np.interp(path,chain,height)-.063)
+        cols.append(np.column_stack([a,level,-b]))
+    grid = np.stack(cols,axis=1)
+    m = len(profile)
+    ids = np.arange(len(line)-1)[:,None]*m+np.arange(m-1)
+    faces = (ids[:,:,None]+[0,m,m+1,0,m+1,1]).reshape(-1,3)
+    faces = np.vstack([faces,[[0,1,2],[0,2,3],[0,3,4],[0,4,5]],
+                       len(line)*m-1-np.array([[0,1,2],[0,2,3],[0,3,4],[0,4,5]])])
+    q = grid.reshape(-1,3)[faces]
+    normals = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+    normals /= np.linalg.norm(normals,axis=1,keepdims=True)
+    vertices = q.reshape(-1,3).astype('f')
+    return 'W_kiso',[.56,.54,.49],vertices,normals.repeat(3,axis=0).astype('f'),np.full((len(vertices),2),-128.,'f'),np.arange(len(vertices)).reshape(-1,3)
