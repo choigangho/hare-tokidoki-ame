@@ -71,6 +71,7 @@ func retaining() -> void:
 	piece(local_frame*Vector3(1.44,-.034,-.44),Vector3(4.11,.093,1.47),LIP,local_frame.basis)
 	piece(local_frame*Vector3(.17,-2.62,-1.91),Vector3(1.5,5.21,1.56),ROCK,local_frame.basis)
 	piece(local_frame*Vector3(.17,-.034,-1.935),Vector3(1.55,.093,1.52),LIP,local_frame.basis)
+	inn_veranda(local_frame)
 	var ivy := preload("res://BankPlants12.gd").new()
 	add_child(ivy)
 	ivy.transform = local_frame
@@ -109,6 +110,45 @@ func retaining() -> void:
 		piece(step*Vector3(0,.025,.08),Vector3(.404,.054,.744),SOIL,step.basis)
 		for side: float in [-1.,1.]:
 			sprout(herbs if i==3 or side<0 else flowers,step*Vector3(0,.044,.08+side*.169),.77+.11*i,2.3*i+side)
+
+# 여관 별채의 반대편. 공용 계단 난간보다 안쪽, 기존 담쟁이 돌담 위에만 세운다.
+func inn_veranda(frame: Transform3D) -> void:
+	var guard := Structure12.new()
+	add_child(guard)
+	guard.transform = frame
+	for h: float in [.206,.765]:
+		guard.piece(Vector3(1.444,h,.115),Vector3(3.922,.063,.055),"593e32")
+	guard.piece(Vector3(1.444,.823,.115),Vector3(3.96,.058,.107),WOOD)
+	for i in 5:
+		var x := -.482+i*.963
+		guard.piece(Vector3(x,.415,.115),Vector3(.073,.812,.074),"593e32")
+		guard.piece(Vector3(x,.066,.115),Vector3(.104,.137,.105),FRAME)
+		if i==4:
+			break
+		for j in 7:
+			guard.piece(Vector3(x+.12*(j+1),.486,.125),Vector3(.03,.517,.028),CEDAR)
+	# 모서리에서 벽을 향해 돌아가는 두 토막은 서로 길이가 다르다.
+	for i in 2:
+		var x := -.482 if i==0 else 3.37
+		var length_m := 1.354 if i==0 else .884
+		for h: float in [.206,.765,.823]:
+			guard.piece(Vector3(x,h,.115-length_m*.5),Vector3(.058,.053,length_m),WOOD if h>.8 else "593e32")
+		guard.piece(Vector3(x,.419,.115-length_m),Vector3(.071,.831,.077),"593e32")
+		var count := ceili(length_m/.125)
+		for j in range(1,count):
+			guard.piece(Vector3(x,.486,.115-length_m*j/count),Vector3(.028,.52,.032),CEDAR)
+	guard.finish_parts()
+	var hedge := Foliage.new().build(false,false)
+	for i in 6:
+		var x := -.215+i*.407
+		guarded_bed(frame,hedge,x,i)
+
+func guarded_bed(frame: Transform3D,hedge: Mesh,x: float,i: int) -> void:
+	var p := frame*Vector3(x,.133,-.214)
+	piece(p,Vector3(.401,.244,.378),RIM,frame.basis)
+	piece(p+Vector3.UP*.113,Vector3(.398,.047,.42),CEDAR,frame.basis)
+	piece(p+Vector3.UP*.139,Vector3(.387,.012,.348),SOIL,frame.basis)
+	sprout(hedge,p+Vector3.UP*.116,.81+.28*cos(i*1.2),i*1.68)
 
 func sprout(mesh: Mesh,root: Vector3,factor: float,turn: float) -> void:
 	var plant := MeshInstance3D.new()

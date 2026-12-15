@@ -729,7 +729,44 @@ func check_ridge_link() -> void:
 	check_east_branch("ridge_link","기와 골목 10단에서 능선 따라 서쪽 계단까지","walk",77,10,
 		PackedVector2Array([Vector2(100.33,-99.94),Vector2(99.42,-100.47)]),2)
 
+func check_inn_gate() -> void:
+	var gate := preload("res://InnGate12.gd")
+	var along := gate.START.direction_to(gate.END)
+	var side := along.cross(Vector3.UP)
+	var walker := town.walker
+	for offset: float in [.51,.733,.94]:
+		var path := PackedVector3Array([Vector3(98.54,39.95,-100.48)])
+		for d: float in [1.21,2.24,4.7,6.3,7.86]:
+			path.append(gate.START+along*d+side*offset)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		if failed:
+			return
+		for i in 30:
+			walker.move(along,1./60)
+		var progress := along.dot(walker.eye-gate.START)
+		if progress>gate.DIST-.21 or progress<gate.DIST-.46:
+			push_error("[town12] 옛 여관 뒷문 접근 또는 경계 확인 "+str(progress))
+			failed = true
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	for i in 30:
+		var p := gate.START+along*(1.44+.227*i)+side*gate.RAIL
+		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town12] 옛 여관 난간 끊김 "+str(p))
+			failed = true
+			return
+	print("[town12] 옛 여관 뒷문 세 줄 왕복과 문·난간 경계 통과")
+
 func check_tile_pass() -> void:
+	check_inn_gate()
+	if failed:
+		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
 
