@@ -8,6 +8,8 @@ const MESH_ROOT := "res://../game10/data/v11/mesh/"
 const Overlook := preload("res://Overlook12.gd")
 var sitting := false
 var sit_time := 0.
+var rest_eye := Overlook.REST
+var rest_view := Overlook.SEA
 var start_angle := Vector2.ZERO
 var seat_hint: Label
 var walking_fov := 75.0
@@ -110,6 +112,9 @@ func _ready() -> void:
 		var lookout := Overlook.new()
 		add_child(lookout)
 		lookout.build()
+		var lemon := Overlook.new()
+		add_child(lemon)
+		lemon.build(true)
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -686,6 +691,9 @@ func toggle_seat() -> void:
 	if sitting:
 		sitting = false
 	elif walker.hill and sit_time==0. and Overlook.by_seat(walker.eye):
+		var lemon := Overlook.near_lemon(walker.eye)
+		rest_eye = Overlook.LEMON_REST if lemon else Overlook.REST
+		rest_view = Overlook.HARBOR if lemon else Overlook.SEA
 		sitting = true
 		walker.speed = Vector2.ZERO
 		start_angle = Vector2(camera.rotation.x,camera.rotation.y)
@@ -711,10 +719,10 @@ func _physics_process(delta: float) -> void:
 		var blend := smoothstep(0.,1.,sit_time)
 		camera.fov = lerpf(walking_fov,walking_fov*.84,blend)
 		# 옆에서 앉으면 먼저 벤치 위로 다가간 뒤 눈높이를 낮춘다.
-		camera.position = walker.eye.lerp(Overlook.REST,smoothstep(0.,.84,sit_time))
-		camera.position.y = lerpf(walker.eye.y,Overlook.REST.y,smoothstep(.44,1.,sit_time))
+		camera.position = walker.eye.lerp(rest_eye,smoothstep(0.,.84,sit_time))
+		camera.position.y = lerpf(walker.eye.y,rest_eye.y,smoothstep(.44,1.,sit_time))
 		if sitting and sit_time<1.:
-			var target := Basis.looking_at(Overlook.SEA-Overlook.REST).get_euler()
+			var target := Basis.looking_at(rest_view-rest_eye).get_euler()
 			camera.rotation = Vector3(lerpf(start_angle.x,target.x,blend),lerp_angle(start_angle.y,target.y,blend),0)
 	else:
 		walker.move(direction,delta)
