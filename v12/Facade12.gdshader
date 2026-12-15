@@ -4,11 +4,13 @@ uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D wood : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shade_map : hint_default_white, filter_linear, repeat_disable;
 varying vec2 wall;
+varying vec3 across;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 	vec3 n = mat3(MODEL_MATRIX)*NORMAL;
 	wall = vec2(dot(p.xz,vec2(n.z,-n.x)),p.y);
+	across = mat3(VIEW_MATRIX)*vec3(n.z,0.,-n.x);
 }
 
 // 화면에서 한 픽셀보다 가늘어지면 줄눈을 부드럽게 지운다.
@@ -21,12 +23,15 @@ void fragment() {
 	vec2 px = max(fwidth(wall),vec2(0.0001));
 	float style = floor(UV.x+0.00015);
 	vec3 coat = texture(plaster,wall/2.8).rgb;
-	vec3 tint = COLOR.rgb*mix(vec3(1.0),coat*1.36,0.68);
+	float light = 1.-smoothstep(16.,53.,length(VERTEX));
+	vec3 tint = COLOR.rgb*(vec3(.93)+1.86*(coat-vec3(.687,.661,.638)));
+	vec3 up = cross(NORMAL,across);
 	ROUGHNESS = 0.87;
 	if (style==1.0) {
 		float y = wall.y/0.30;
 		tint *= 1.0-0.31*seam(y,0.018,px.y/0.30)+0.09*seam(y-0.036,0.012,px.y/0.30);
 		tint *= 1.0-0.14*seam(wall.x/3.6,0.0016,px.x/3.6);
+		NORMAL = normalize(NORMAL+up*.16*seam(y+.035,.035,px.y/.30));
 	} else if (style==2.0 || style==6.0) {
 		// 가로 비늘판과 세로 널판. 비스듬히 보면 판 사이의 가는 틈부터 줄인다.
 		vec2 board = style==6.0 ? wall.yx : wall;
@@ -35,10 +40,16 @@ void fragment() {
 		float pixel = (style==6.0 ? px.x : px.y)/width;
 		float edge = seam(y,.024,pixel);
 		float grain_shift = fract(sin(floor(y)*37.12)*419.71);
-		vec3 grain = texture(wood,board/2.0).rgb;
-		tint = COLOR.rgb*(vec3(.57)+grain*1.45);
-		tint *= 1.+(.22*grain_shift-.11)*(1.-smoothstep(.23,.78,pixel));
+		// 판마다 결의 시작을 달리한다. 옆판으로 넘어갈 때의 좌표 차이는 밉맵 계산에서 뺀다.
+		vec2 timber = board/vec2(2.35,1.54);
+		vec3 grain = textureGrad(wood,timber+vec2(grain_shift,grain_shift*.63),dFdx(timber),dFdy(timber)).rgb;
+		float visible = 1.-smoothstep(.23,.78,pixel);
+		vec3 fiber = grain-vec3(.254,.145,.073);
+		tint = COLOR.rgb*clamp(vec3(1.46,1.34,1.13)+fiber*4.7,vec3(.67),vec3(2.1));
+		tint *= 1.+(.37*grain_shift-.185)*visible;
 		tint *= 1.-.52*edge+.125*seam(y-.064,.032,pixel);
+		vec3 side = style==6.0 ? across : up;
+		NORMAL = normalize(NORMAL+side*(.23*seam(y+.051,.041,pixel)-.18*seam(y-.054,.034,pixel)));
 		if(style==6.0){
 			float rib = seam(y/3.,.035,pixel/3.);
 			tint *= 1.-.27*rib+.15*seam(y/3.-.018,.012,pixel/3.);
@@ -47,13 +58,27 @@ void fragment() {
 		vec2 t = wall/vec2(0.23,0.072);
 		t.x += mod(floor(t.y),2.0)*0.5;
 		float gap = max(seam(t.x,0.017,px.x/0.23),seam(t.y,0.052,px.y/0.072));
-		tint *= 1.0-0.31*gap;
+		float tile = fract(sin(dot(floor(t),vec2(13.19,3.74)))*733.51);
+		tint *= (1.0-0.31*gap)*(1.+.16*(tile-.5)*light);
 		ROUGHNESS = 0.53;
 	} else if (style==4.0) {
-		tint *= 0.93+0.14*sin(wall.x*83.7758)*(1.0-smoothstep(0.01,0.038,px.x));
+		float flute = sin(wall.x*83.7758)*(1.0-smoothstep(0.01,0.038,px.x));
+		tint *= .93+.092*flute;
+		NORMAL = normalize(NORMAL+across*.36*flute);
 		ROUGHNESS = 0.57;
 	} else if (style==5.0) {
 		tint *= 1.0-0.17*max(seam(wall.y/0.9,0.006,px.y/0.9),seam(wall.x/1.8,0.003,px.x/1.8));
+	} else if (style==8.0) {
+		// 구리판의 겹친 모서리와 판마다 조금씩 다른 녹청.
+		vec2 sheet = wall/vec2(.91,.303);
+		vec2 pixel = px/vec2(.91,.303);
+		sheet.x += .5*mod(floor(sheet.y),2.);
+		float patina = fract(sin(dot(floor(sheet),vec2(51.17,2.59)))*793.5)-.5;
+		float fold = seam(sheet.y,.016,pixel.y);
+		tint *= vec3(1.)+vec3(.43,.17,.11)*patina*light;
+		tint *= 1.-.33*fold-.24*seam(sheet.x,.006,pixel.x);
+		NORMAL = normalize(NORMAL+.24*up*seam(sheet.y-.023,.021,pixel.y));
+		ROUGHNESS = .69+.13*patina*light;
 	}
 	if (style==7.0) {
 		// 덧문 집의 접힌 판과 양 끝 세로 레일. 거리에 따라 가는 살을 부드럽게 지운다.
@@ -67,8 +92,15 @@ void fragment() {
 	// 정수부는 재질, 소수부는 벽별 음영 지도 좌표. 먼 거리에서는 얇은 음영을 줄인다.
 	// 오래된 칠의 고르지 않은 바램. 세로 결은 멀리서 밉맵으로 흐려진다.
 	vec3 wash = texture(plaster,wall*vec2(1.34,.19)).rgb;
-	tint *= clamp(.86+.21*wash.g,.90,1.08);
+	float streak = clamp((wash.g-.66)*2.4,-.22,.19)*light;
 	float ao = style==7.0 ? 1.0 : texture(shade_map,vec2(fract(UV.x),UV.y)).r;
+	float exposed = smoothstep(.53,.96,ao);
+	tint *= 1.+streak*(.49+.8*(1.-exposed));
+	if (style==2.0 || style==6.0) {
+		// 볕과 비를 그대로 받는 판재는 처마 안쪽보다 조금 더 은빛으로 바랜다.
+		float gray = dot(tint,vec3(.32,.57,.11));
+		tint = mix(tint,vec3(gray)*vec3(1.2,1.21,1.24),exposed*(.25+streak));
+	}
 	float weight = 1.0-0.7*smoothstep(28.0,78.0,length(VERTEX));
 	ALBEDO = tint*mix(vec3(1.0),vec3(ao,ao*0.97+0.03,ao*0.88+0.12),weight);
 }

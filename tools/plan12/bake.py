@@ -2,7 +2,7 @@
 from pathlib import Path
 from collections import defaultdict
 from itertools import chain
-from wall_shade import bake_shade
+from wall_shade import bake_shade, SHOP_STYLES
 from blinds import hang
 from finishes import Finishes
 from utilities import prepare
@@ -423,6 +423,12 @@ def pack(paths, dest, extra=(), *, heights=None):
                         break
             if path.name=="SM_Houses.glb" and name.startswith("H_wall") and len(pos)>4:
                 uv += wall_uv[name]
+            shop_face = None
+            if path.name=="SM_Houses.glb" and name in SHOP_STYLES:
+                # 같은 메시의 작은 부속과 뒷면은 기존 색을 유지한다.
+                panel = wall_uv[name]
+                shop_face = panel[triangles[:,0],1]>0
+                uv = panel+[SHOP_STYLES[name],0]
             params = None
             if glass:
                 uv, params = window_data(pos, triangles)
@@ -434,6 +440,8 @@ def pack(paths, dest, extra=(), *, heights=None):
                     params[ids] = (color*(1-mix)+paint*mix)[:,None,:]
             key = np.floor(mid[:,[0,2]] / 48).astype(int)
             codes = key[:,0]*1024+key[:,1]
+            if shop_face is not None:
+                codes = codes*2+shop_face
             # 지형 보정이 끝난 뒤에만 집터 옆면과 높은 기초를 돌 마감으로 분리한다.
             stone = None
             if name in ('H_found','T_terrace'):
@@ -446,6 +454,8 @@ def pack(paths, dest, extra=(), *, heights=None):
                 used, local = np.unique(rows.ravel(),return_inverse=True)
                 verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if params is not None else np.broadcast_to(color,(len(used),3))])
                 kind = 'Window' if glass else ('Facade' if shutter else family(name))
+                if shop_face is not None and shop_face[idx[0]]:
+                    kind = 'Facade'
                 if stone is not None and stone[idx[0]]:
                     kind = 'Blockwork'
                 groups[(*key[idx[0]],kind)].append((verts,local))
