@@ -185,6 +185,14 @@ def verges(source,world,dest):
                     (204.4,82.5),(196.2,77.0)])
     verge = q[contains_xy(bank,x,-z)]
     scatter(verge,closed,np.random.default_rng(2391),plants,'선로 옆 돌담')
+    # 서쪽 긴 계단. 굽이 안팎으로 풀숲의 폭을 달리하고 층계참과 위쪽 갈림길은 비운다.
+    west = next(r for r in world['lanes'] if r['id']=='LN097')
+    axis = LineString(np.array(west['pts'])[:,:2])
+    edge = Polygon([(3,126),(8.8,126),(11.6,131),(9,135),(11.8,142),
+                    (9,145),(10,151),(6.7,156),(1,156),(3,148),(1,143),
+                    (3.8,139),(1.5,134),(4.2,130)])
+    verge = q[contains_xy(edge,x,-z)]
+    scatter(verge,closed.union(axis.buffer(1.19)),np.random.default_rng(9712),plants,'서쪽 긴 계단')
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 
