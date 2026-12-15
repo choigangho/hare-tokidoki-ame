@@ -6,12 +6,40 @@ from entries import emit
 UP = np.array([0.,1.,0.])
 
 
+def meter_cases(groups,p,n,t):
+    # 같은 재질의 우편함·화분을 제외하고 가스 계량기 앞판과 윗판의 깊이를 잰다.
+    faces = t.reshape(-1,6)
+    q = p[faces]
+    width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
+    height = q[:,2,1]-q[:,0,1]
+    meters = np.flatnonzero((abs(width-.24)<.001)&(abs(height-.28)<.001))
+    for i in meters:
+        center = q[i].mean(0)
+        front = n[faces[i,0]]
+        axes = np.stack([np.cross(UP,front),UP,front])
+        depth = (q[i+1,1]-q[i+1,2])@front
+        if not .03<depth<.11 or np.linalg.norm(q[i,2]-q[i+1,1])>.001:
+            raise ValueError('계량기 윗판 위치 확인 필요')
+        # 배관이 지나는 뒤쪽은 벽에 묻고, 앞에 작은 검침창과 봉인, 아래 이음쇠를 단다.
+        zinc = [.38,.39,.365]
+        emit(groups,center,axes,[
+            ([0,-.003,-depth*.5],[.242,.277,depth+.008],zinc),
+            ([0,.051,.009],[.169,.078,.018],[.14,.15,.14]),
+            ([0,.055,.02],[.13,.039,.007],[.032,.043,.045]),
+            ([-.039,-.051,.008],[.092,.043,.011],[.66,.64,.55]),
+            ([.065,-.051,.013],[.026,.026,.022],[.34,.077,.042]),
+            ([0,-.163,-depth*.54],[.057,.052,.054],zinc)])
+    print(f'[town12] 벽면 계량기 {len(meters)}개')
+
+
 def prepare(groups, parts):
     windows = np.concatenate([p[t.reshape(-1,6)] for k,_,p,_,_,t in parts
                               if k in ('H_glass','H_glass_frost')])
     tree = cKDTree(windows.mean(1))
     bodies = heaters = shortened = 0
     for i,(k,rgb,p,n,uv,t) in enumerate(parts):
+        if k=='H_meter':
+            meter_cases(groups,p,n,t)
         if k!='H_ac':
             continue
         p = p.copy()

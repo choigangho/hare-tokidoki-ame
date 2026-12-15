@@ -137,7 +137,7 @@ func finish(kind: String) -> Material:
 		var wall := ShaderMaterial.new()
 		wall.shader = preload("res://Facade12.gdshader")
 		wall.set_shader_parameter("plaster",surface_texture("Plaster001"))
-		wall.set_shader_parameter("wood",surface_texture("WoodSiding009"))
+		wall.set_shader_parameter("wood",surface_texture("Wood098"))
 		var shade := gray_map("shade.bin","WS12",4096)
 		if shade:
 			wall.set_shader_parameter("shade_map",shade)
