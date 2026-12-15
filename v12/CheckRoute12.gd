@@ -2367,7 +2367,25 @@ func check_station_loop(north: Array) -> void:
 	var row := preload("res://ShoreRow12.gd")
 	var door: Vector3 = row.BASE+row.FACE*1.55
 	var window: Vector3 = door-row.RIGHT*8.72
-	follow(PackedVector3Array([across,side,door,window,door,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	# 정류장에서 서쪽으로 이어지는 보도와 항구 지선이 보이는 돌담 끝까지 왕복.
+	var west := PackedVector3Array([across,Vector3(168.,0,-20.3),Vector3(162.,0,-14.),
+		Vector3(158.,0,-10.5),Vector3(154.,0,-8.)])
+	west.append(station.SEAT+station.FACE*.87)
+	follow(west)
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=station.REST or town.rest_view!=station.VIEW:
+		push_error("[town12] 남쪽 돌담 벤치 착석 실패")
+		failed = true
+		return
+	town.toggle_seat()
+	west.reverse()
+	follow(west)
+	follow(PackedVector3Array([side,door,window,door,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	for post: Vector3 in preload("res://StationEdge12.gd").POSTS:
+		var flat := Vector2(post.x,post.z)
+		if is_finite(walker.grid_height(flat)) and (not walker.near_obstacle(flat) or absf(walker.grid_height(flat)-post.y)>.08):
+			push_error("[town12] 역 남쪽 전봇대 접지·경계 누락 "+str(post))
+			failed = true
 	if not walker.near_obstacle(Vector2(row.BASE.x,row.BASE.z)+Vector2(row.FACE.x,row.FACE.z)*.87):
 		push_error("[town12] 과자점 문턱 경계 누락")
 		failed = true

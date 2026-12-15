@@ -204,6 +204,7 @@ func grove(file: String) -> void:
 	trees.append_array(preload("res://WestAvenue12.gd").TREES)
 	trees.append_array(preload("res://Underpass12.gd").TREES)
 	trees.append_array(preload("res://StationGarden12.gd").TREES)
+	trees.append_array(preload("res://StationEdge12.gd").TREES)
 	trees.append_array(preload("res://Citrus12.gd").TREES)
 	trees.append_array(preload("res://Repairs12.gd").TREES)
 	# 목욕탕 돌담과 윗밭 사이 오목한 비탈.

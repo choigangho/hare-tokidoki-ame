@@ -72,6 +72,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		walker.lamp_posts.append(base)
 	crossing(walker)
 	station_road(roads,walker)
+	shore_branch(roads,walker)
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
@@ -220,10 +221,10 @@ func station_road(roads: Array,walker: Walk) -> void:
 			var pts: Array = road.pts
 			if pts.is_empty() or Vector2(pts[0][0],pts[0][1]).distance_to(corner)>.03 or road.w<14.:
 				continue
-			for k in range(mini(pts.size()-1,23) if points.is_empty() else pts.size()-2,-1,-1):
+			for k in range(mini(pts.size()-1,49) if points.is_empty() else pts.size()-2,-1,-1):
 				points.append(walker.point(pts[k]))
 			break
-	if points.size()!=86:
+	if points.size()!=112:
 		push_error("[town12] 역 남쪽 큰길 중심선 확인 %d"%points.size())
 		return
 	var sides_at := PackedVector3Array()
@@ -265,7 +266,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 					for k in 10:
 						var bar := (a+sa*4.02).lerp(mid,(k+.5)/10.)+Vector3.UP*.018
 						span(bar-sa*.15,bar+sa*.15,.021,.012,"88867c")
-		if j in [-6,12,32]:
+		if j in [-57,-32,-6,12,32]:
 			var sign_side := -1. if j==32 else 1.
 			var foot := a+side*(4.78*sign_side)
 			lamp(foot,-side*sign_side)
@@ -280,3 +281,37 @@ func station_road(roads: Array,walker: Walk) -> void:
 	for direction: float in [-1.,1.]:
 		var base := points[cross_index]-axis*2.52*direction+Vector3.UP*.014
 		span(base+side*.12*direction,base+side*3.59*direction,.34,.008,PAINT)
+
+# 자전거 보관소 옆으로 내려가는 항구 지선. 건물 사이로 보이는 실제 도로의 경사를 따른다.
+func shore_branch(roads: Array,walker: Walk) -> void:
+	for road: Dictionary in roads:
+		var raw: Array = road.pts
+		if raw.size()!=23 or walker.point(raw[0]).distance_to(Vector3(157.26,2.91,.95))>.04:
+			continue
+		var side := Vector3(.931,0,-.364).normalized()
+		for i in range(6,raw.size()-1):
+			var a := walker.point(raw[i])
+			var b := walker.point(raw[i+1])
+			for sign_side: float in [-1.,1.]:
+				if sign_side>0. and i>=17:
+					continue
+				var offset := side*sign_side
+				span(a+offset*2.283+Vector3.UP*.012,b+offset*2.283+Vector3.UP*.012,.115,.012,PAINT)
+				span(a+offset*2.608,b+offset*2.608,.39,.022,"88867c")
+				span(a+offset*2.892,b+offset*2.892,.171,.126,"b2ae9e")
+		var stop := walker.point(raw[8])+Vector3.UP*.017
+		span(stop-side*.13,stop-side*2.24,.346,.014,PAINT)
+		var sign_node := StopMark.new()
+		add_child(sign_node)
+		sign_node.build(stop-side*2.95,Vector3(.364,0,.931).normalized())
+		# 보행 지도 밖의 글씨도 차선과 같은 지선 높이를 사용한다.
+		var rise := func(at: Vector2) -> float:
+			var along := Vector2(.364,.931)
+			var t := (at-Vector2(157.26,.95)).dot(along)/1.026
+			var k := clampi(floori(t),0,raw.size()-2)
+			return lerpf(float(raw[k][2]),float(raw[k+1][2]),t-k)
+		var paint := part_material(PAINT)
+		for i in 3:
+			var center := walker.point(raw[10+i*2])-side*1.126
+			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
+		return
