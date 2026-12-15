@@ -23,8 +23,31 @@ def cut_old(p,t):
     return t[~old]
 
 
+# 마지막 단의 앞 모서리 중앙과 오르막 방향.
+TOP = np.array([220.81275,0,-154.21625])
+UPHILL = np.array([-.245,0,-.9695])
+UPHILL /= np.linalg.norm(UPHILL)
+
+
+def landing(pos,normals,uv,triangles,cut):
+    # 윗길 끝의 부채꼴 면을 계단 좌표에서 잘라 마지막 단의 폭을 일정하게 유지한다.
+    axes = np.stack([np.cross([0,1,0],UPHILL),[0,1,0],-UPHILL])
+    local = (pos-TOP)@axes.T
+    result,normals,uv,triangles = cut(local,normals,uv,triangles,[(-1.969,1.969,-.012,.88)])
+    if len(result)>len(pos):
+        added = result[len(pos):]@axes+TOP
+        pos = np.vstack((pos,added.astype(pos.dtype)))
+    return pos,normals,uv,triangles
+
+
 def steps():
     from thresholds import slab
+    yield slab(TOP,UPHILL,-1.97,1.97,-.013,.48,22.275,1.24)
+    yield slab(TOP,UPHILL,-1.97,1.97,.455,1.25,22.469,1.39)
+    # 윗집 현관은 골목보다 49 cm 높다. 세 단을 올라 벽을 따라 오른쪽으로 돈다.
+    for start,end,level in [(157.21,157.61,22.62),(157.59,157.99,22.78),(157.97,159.91,22.94)]:
+        yield slab([222.64,0,0],[0,0,-1],-.79,.79,start,end,level,1.18)
+    yield slab([224.52,0,-160.327],[-.940865,0,.338782],-.79,.79,-.08,1.74,22.958,1.47)
     yield slab(BASE,FRONT,-2.35,.093,-.022,1.354,18.14,1.32)
     yield slab(BASE,FRONT,-1.477,.093,1.329,3.014,18.24,1.54)
     for i,h in enumerate(LEVELS):
@@ -35,6 +58,15 @@ def steps():
 
 
 def paving(grid,block,x0,y0,scale):
+    # 윗골목 서쪽 절벽과 뒤편 화단 경계를 따라 난간 안쪽에 보행 폭을 둔다.
+    iy,ix = np.mgrid[(153-y0)*scale:(161-y0)*scale,(217-x0)*scale:(225-x0)*scale]
+    x,y = ix/scale+x0,iy/scale+y0
+    fence = ((x<218.52)&(y>154.43))|((x<221.93)&(y>157.46))
+    block[iy[fence],ix[fence]] = True
+    # 뒤쪽 기초가 문 앞 발판의 일부와 맞물린다.
+    approach = (x>222.04)&(x<223.26)&(y>157.2)&(y<159.75)
+    block[iy[approach],ix[approach]] = False
+    grid[iy[approach],ix[approach]] = np.select([y[approach]<157.6,y[approach]<157.98],[22.62,22.78],22.94)
     iy,ix = np.mgrid[(129-y0)*scale:(137-y0)*scale,(232-x0)*scale:(240-x0)*scale]
     x,y = ix/scale+x0,iy/scale+y0
     for east,west,edge,h in BEDS:

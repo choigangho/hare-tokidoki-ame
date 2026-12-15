@@ -187,6 +187,10 @@ func grove(file: String) -> void:
 			batches[key] = []
 		var turn: float = tree[5]
 		var extent := Vector3.ONE*float(tree[4])
+		# 윗골목 뒤뜰의 녹나무는 비탈 아래에서 자라 잔디 쪽 가지를 높인다.
+		if species=="kusu" and p.x==215 and p.z==-159:
+			turn = -1.1
+			extent *= Vector3(.9,1.39,.9)
 		# LN039의 급한 오르막에서 잎이 눈높이에 걸리던 세 그루. 뿌리는 그대로 둔다.
 		if species in ["kusu","kaki"] and p.x>=218 and p.x<=222:
 			if p.x==220 and p.z==-147:

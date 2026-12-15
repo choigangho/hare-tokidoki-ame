@@ -225,6 +225,9 @@ func _ready() -> void:
 		var step_tea := preload("res://StepTea12.gd").new()
 		add_child(step_tea)
 		step_tea.build()
+		var landing := preload("res://GroveLanding12.gd").new()
+		add_child(landing)
+		landing.build()
 		if DisplayServer.get_name() != "headless":
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)

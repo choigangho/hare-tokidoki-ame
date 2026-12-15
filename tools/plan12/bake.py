@@ -172,6 +172,8 @@ def read(path, *, street=False, scatter=False):
                 box = (73.75,78.27,north_ridge.SOUTH+.005,north_ridge.NORTH-.005)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
             if m['name']=='R_roji':
+                pos,normals,uv,triangles = grove_steps.landing(
+                    pos,normals,uv,triangles,summit._cut_boxes)
                 # LN003의 옛 계단과 닿던 삼각형을 새 층계참 아래로 내린다.
                 x,h,z = pos.T
                 hit = (x>75.25)&(x<78.6)&(z<-253.15)&(z>-254.12)&(h>100.59)
