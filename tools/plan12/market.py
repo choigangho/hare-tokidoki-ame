@@ -43,12 +43,26 @@ def port_front(kind,p,t):
     return t[~mask[t].all(1)]
 
 
+def downhill_wall(kind,p,t):
+    # B2297.2에서 도로 아래에 잠긴 출입구와 셔터를 걷고, 계단이 붙은 오른쪽 문만 남긴다.
+    if kind not in ('H_frame','H_sf_sign','H_sf_stripe','H_sf_shutter','H_sf_noren','H_sf_wood','H_door'):
+        return t
+    front = np.array([-.935866,0.,-.352356])
+    up = np.array([0.,1.,0.])
+    x,h,d = ((p-[24.89636,18.65,-62.57882])@np.array([np.cross(up,front),up,front]).T).T
+    limit = .47 if kind in ('H_frame','H_sf_sign','H_sf_stripe') else -.46
+    old = (x> -7.46)&(x<limit)&(h>-.06)&(h<2.66)&(d>-.05)&(d<.37)
+    if kind=='H_frame':
+        old &= (x<-.46)|(h>2.19)
+    return t[~old[t].all(1)]
+
+
 def replace(parts):
     shops = fronts(parts)
     # 가게가 있는 두 골목을 먼저 추린 뒤 각 셔터의 로컬 좌표로 판정한다.
     area = np.array([s["at"] for s in shops])
     for kind,col,p,n,uv,t in parts:
-        t = port_front(kind,p,t)
+        t = downhill_wall(kind,p,port_front(kind,p,t))
         if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
             mid = p[t].mean(1)
             x,h,z = mid.T
