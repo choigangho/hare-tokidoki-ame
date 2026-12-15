@@ -352,6 +352,7 @@ def surfaces(path,parts=None):
             yield descent.school_covers(road,world)
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
+            yield piano_lane.drain(road,world)
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
         if path.name=='SM_Terrain.glb' and part[0]=='T_ground':
             # 창고 뒤 층계참을 관통하는 흙만 누른다. 위쪽 돌담을 받치는 비탈은 남긴다.
@@ -659,6 +660,7 @@ def bake(tmp):
     east_ridge.garden(tmp/"trees.json",read)
     north_loop.garden(tmp/"trees.json",read)
     four_steps.garden(tmp/"trees.json")
+    piano_lane.garden(trees,read(tmp/"SM_Terrain.glb"),world)
     shrine.garden(tmp/"trees.json")
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
