@@ -6,6 +6,7 @@ import zlib
 import quay
 import rail_lane
 import roof_lane
+import ridge_forks
 import summit
 import north_ridge
 
@@ -96,7 +97,7 @@ def build_walk(read, tmp, plan, dest, additions):
         if key == 'T_ground':
             draw(z,v,tri,slope=0.42)
     paths = np.full_like(z,VOID)
-    crest = north_ridge.corridor(world)
+    crest = north_ridge.corridor(world).union(ridge_forks.corridor(world))
     for key,_,v,_,_,tri in read(tmp/'SM_Paths.glb'):
         if key == 'T_terrace':
             draw(z,v,tri,slope=0.42)
@@ -185,6 +186,15 @@ def build_walk(read, tmp, plan, dest, additions):
     return out
 
 
+def exclude_rails(mask,rails,radius):
+    for rail in rails:
+        area = LineString(np.asarray(rail)[:,:2]).buffer(radius)
+        x,y,r,b = area.bounds
+        ii,jj = np.mgrid[int((y-Y0)*SCALE):int((b-Y0)*SCALE)+1,
+                         int((x-X0)*SCALE):int((r-X0)*SCALE)+1]
+        mask[ii,jj] &= ~contains_xy(area,X0+jj/SCALE,Y0+ii/SCALE)
+
+
 def routes(height,world,dest,stoops):
     """길 가장자리보다 가운데를 선호하는 최단 경로를 찾아 실제 이동 검사에 쓴다."""
     from scipy.sparse.csgraph import dijkstra
@@ -194,7 +204,10 @@ def routes(height,world,dest,stoops):
     yy,xx = np.divmod(cells,W)
     tree = cKDTree(np.column_stack([xx/SCALE+X0,yy/SCALE+Y0]))
     origin = tree.query(world['spawn']['at'][:2])[1]
-    clearance = ndi.distance_transform_edt(height!=VOID).ravel()[cells]
+    # 능선 삼거리의 난간을 피해 층계참 안쪽에서 돌도록 통과 폭을 계산한다.
+    clear = height!=VOID
+    exclude_rails(clear,ridge_forks.details()['rails'],.31)
+    clearance = np.maximum(.1,ndi.distance_transform_edt(clear).ravel()[cells])
     links = links.astype('f')
     links.data[:] = 1.0+32/np.square(clearance[links.indices])
     distance,prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
@@ -230,12 +243,7 @@ def routes(height,world,dest,stoops):
             safe = np.zeros_like(height,bool)
             safe.flat[cells] = degree==4
             # 차도에서 계단 옆 난간을 가로지르지 않도록 손잡이까지의 여유를 반영한다.
-            for rail in roof_lane.exit_details()['rails']:
-                area = LineString(np.asarray(rail)[:,:2]).buffer(.28)
-                x,y,r,b = area.bounds
-                ii,jj = np.mgrid[int((y-Y0)*SCALE):int((b-Y0)*SCALE)+1,
-                                 int((x-X0)*SCALE):int((r-X0)*SCALE)+1]
-                safe[ii,jj] &= ~contains_xy(area,X0+jj/SCALE,Y0+ii/SCALE)
+            exclude_rails(safe,roof_lane.exit_details()['rails'],.28)
             room = 1+ndi.distance_transform_edt(safe).ravel()[cells]
             links.data[:] = 1.0+32/np.square(room[links.indices])
             _,safe_prev = dijkstra(links,directed=False,indices=origin,return_predecessors=True)
