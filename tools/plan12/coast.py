@@ -7,6 +7,22 @@ from scipy.ndimage import map_coordinates
 DATA = Path(__file__).parent/'data'
 
 
+def blend_border(pos,tris):
+    """옛 지형이 경계 높이를 400 m 반복하며 원경의 시가지를 덮지 않게 한다."""
+    x,_,nz = pos.T
+    distance = np.maximum.reduce([-40-x,x-380,nz-40,-nz-340])
+    # 표고 격자 두 칸만 겹친다. 마지막 줄은 바깥 지형 아래로 넣는다.
+    keep = distance[tris].max(1)<=20
+    edge = (distance>0)&(distance<=20)
+    grid = np.load(DATA/'coast.npz')
+    xy = [(-nz[edge]-grid['y'][0])/10,(x[edge]-grid['x'][0])/10]
+    target = map_coordinates(grid['h'].astype(float)*.1,xy,order=1)
+    target -= 4*np.clip(1-distance[edge]/45,0,1)+.65
+    out = pos.copy()
+    out[edge,1] += (target-out[edge,1])*(distance[edge]/20)
+    return out,tris[keep]
+
+
 def harbor_ground(x,y,z,lots):
     """10 m 표고에서 빠진 물가의 건물 아래와 육지 사이만 이어 준다."""
     from scipy.spatial import cKDTree

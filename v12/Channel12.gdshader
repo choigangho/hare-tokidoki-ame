@@ -63,5 +63,17 @@ void fragment() {
 	float shadow = (1.0-smoothstep(11.,16.,abs(along)))*(1.0-smoothstep(4.,9.,across+ripple));
 	tone *= 1.0-.57*shadow;
 	tone = mix(tone,vec3(.95,1.,.96),speed*trail*max(churn,arms)*(.75+.23*turbulence));
-	ALBEDO = mix(tone,vec3(.47,.64,.73),1.0-exp(-d*.00108));
+	// 언덕 위에서 보이는 반사광. 멀리서는 잔물결을 바람결을 따라 긴 띠로 모은다.
+	vec2 bearing = normalize(sea-CAMERA_POSITION_WORLD.xz+vec2(.001));
+	float reflection = pow(max(0.,dot(bearing,vec2(.46947,.88295))),12.);
+	float distant = smoothstep(93.,380.,d);
+	float streak = noise(p*vec2(.035,.329)+vec2(-.013,.089)*t);
+	float spark = smoothstep(.61,.97,streak+.18*(breeze-.5));
+	tone += vec3(1.,.945,.784)*reflection*distant*(.026+.32*spark)*(.38+.62*deep);
+	vec3 haze = mix(vec3(.405,.603,.706),vec3(.61,.764,.838),smoothstep(760.,2230.,d));
+	vec2 edge = abs(sea-vec2(175.,400.))/vec2(2260.,1780.);
+	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));
+	vec3 water = mix(tone,haze,1.-exp(-d*.00086));
+	water = mix(water,vec3(.61,.764,.838),rim);
+	ALBEDO = mix(water,vec3(.65,.795,.867),smoothstep(2490.,3170.,d));
 }
