@@ -30,6 +30,7 @@ from plant import plant, banks
 from trails import trails
 import shop_steps
 import summit
+import west_view
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -447,6 +448,9 @@ def bake(tmp):
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
+    trees = tmp/"trees.json"
+    garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
+    trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps)
     for extra in ("trail.bin","channel.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)

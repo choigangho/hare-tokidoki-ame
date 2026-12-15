@@ -3,6 +3,7 @@ import numpy as np
 import shop_steps
 import porches
 import summit
+import west_view
 
 UP = np.array([0.,1.,0.])
 # 지도상 문 위치와 실제 벽 모서리 사이에 차이가 있어 H_door의 문턱 중앙과 바깥 방향을 쓴다.
@@ -40,6 +41,7 @@ def lower(kind, pos):
         hit = (abs(pos[:,0]-123)<.01)&(abs(pos[:,2]+135.5)<.55)
         pos = pos.copy()
         pos[hit,1] = np.minimum(pos[hit,1],41.30)
+        west_view.grade(pos)
     if kind=='W_kiso':
         # B2335 뒤 옹벽의 갓은 흙 밖으로 뻗은 1 m 폭 대신 벽 앞면에 맞춘다.
         x,h,y = pos[:,0],pos[:,1],-pos[:,2]
