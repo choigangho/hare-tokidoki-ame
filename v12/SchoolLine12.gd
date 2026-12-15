@@ -243,11 +243,14 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 		address(foot,frame.x,"湯町",6,false)
 	return offset
 
-func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
+func begin_line() -> void:
 	shadows = Structure12.new()
 	add_child(shadows)
 	strands.begin(Mesh.PRIMITIVE_TRIANGLES)
 	load_type()
+
+func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
+	begin_line()
 	var previous := PackedVector3Array()
 	for i in range(posts.size()):
 		var foot: Vector3 = posts[i]
@@ -303,6 +306,9 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 		var hook: Vector3 = homes[i]
 		piece(hook,Vector3(.14,.22,.15),STEEL)
 		cable(top+Vector3.UP*5.49-across*.11,hook,.19,.022)
+	finish_line()
+
+func finish_line() -> void:
 	if strand_count>0:
 		var wires := MeshInstance3D.new()
 		wires.mesh = strands.commit()

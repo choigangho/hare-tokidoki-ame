@@ -711,6 +711,14 @@ func check_ridge_seat() -> void:
 	print("[town12] 능선 벤치 접근과 앉기·일어서기 통과")
 
 func check_ridge_link() -> void:
+	var line := preload("res://RidgeLine12.gd")
+	var walker := town.walker
+	for base: Vector3 in line.BANK:
+		walker.foot_y = base.y
+		if not walker.lamp_posts.has(base) or not walker.near_obstacle(Vector2(base.x,base.z)):
+			push_error("[town12] 기와 골목 전봇대 충돌 누락 "+str(base))
+			failed = true
+			return
 	check_east_branch("ridge_link","기와 골목 10단에서 능선 따라 서쪽 계단까지","walk",77,10,
 		PackedVector2Array([Vector2(100.33,-99.94),Vector2(99.42,-100.47)]),2)
 

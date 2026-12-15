@@ -240,6 +240,11 @@ func _ready() -> void:
 		lower_line.concrete = village.surface_texture("Concrete048")
 		lower_line.build(lower_line.LOWER_POSTS,lower_line.LOWER_HOMES)
 		walker.lamp_posts.append_array(lower_line.LOWER_POSTS)
+		var ridge_line := preload("res://RidgeLine12.gd").new()
+		add_child(ridge_line)
+		ridge_line.concrete = school_line.concrete
+		ridge_line.build_ridge()
+		walker.lamp_posts.append_array(ridge_line.BANK)
 		var lookout := Overlook.new()
 		add_child(lookout)
 		lookout.build()
