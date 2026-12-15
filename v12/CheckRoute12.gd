@@ -886,6 +886,21 @@ func check_press() -> void:
 	var climb := PackedVector3Array([town.walker.eye,Vector3(146.0,0,-103.79)])
 	climb.append_array(flights[0])
 	climb.append_array(PackedVector3Array([Vector3(143,0,-110.6),Vector3(142,0,-112)]))
+	# 계단 중간에서 과수원 흙길로 나가 옆집 문 앞까지 내려갔다 돌아온다.
+	var spur := PackedVector3Array([Vector3(142.65,0,-112.63),Vector3(149.44,0,-118.96),
+		Vector3(149.78,0,-119.39),Vector3(150.28,0,-119.57)])
+	climb.append_array(spur)
+	spur.reverse()
+	climb.append_array(spur)
+	if town.walker.hill.farm_trees.size()!=3:
+		push_error("[town12] 과수원 샛길 나무 누락")
+		failed = true
+		return
+	for trunk: Vector2 in town.walker.hill.farm_trees:
+		if not town.walker.hill.blocked(trunk,town.walker.height_at(trunk)):
+			push_error("[town12] 과수원 샛길의 줄기 충돌 누락")
+			failed = true
+			return
 	climb.append_array(flights[1])
 	follow(climb)
 	if failed:
@@ -898,7 +913,7 @@ func check_press() -> void:
 	follow(climb)
 	if failed:
 		return
-	print("[town12] 공방부터 과수원 계단 정상까지 왕복 통과")
+	print("[town12] 공방부터 과수원 샛길·현관과 계단 정상까지 왕복 통과")
 	for i in range(1,press.edge.size()):
 		var mid := press.edge[i-1].lerp(press.edge[i],.5)
 		if not press.blocked(Vector2(mid.x,mid.z)):

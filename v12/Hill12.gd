@@ -1,6 +1,7 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
 const FruitStand := preload("res://FruitStand12.gd")
+var farm_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
@@ -45,8 +46,10 @@ func build() -> void:
 			var slope := Vector3(lip[6],0,-lip[7])
 			var offset := slope*0.052-Vector3.UP*0.009
 			span(a+offset,b+offset,0.106,0.029,"nosing")
+		for xy: Array in record.get("trunks",[]):
+			farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane=="gym_bank")
+			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path")
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	var stand := FruitStand.new()
@@ -54,7 +57,7 @@ func build() -> void:
 	stand.build()
 	finish_parts()
 
-func fence(points: Array,entry := false,bank := false) -> void:
+func fence(points: Array,entry := false,bank := false,farm := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -64,12 +67,15 @@ func fence(points: Array,entry := false,bank := false) -> void:
 		path.append(foot)
 	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
 	var source := path.duplicate()
-	if not entry and not bank:
+	if not entry and not bank and not farm:
 		for i in range(1,path.size()-1):
 			var midpoint := (source[i-1]+source[i+1])*0.5
 			path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if farm:
+		farm_fence(path)
+		return
 	if bank:
 		bank_fence(path)
 		return
@@ -112,7 +118,33 @@ func bank_fence(path: PackedVector3Array) -> void:
 			piece(foot+up*.767,Vector3(.088,.081,.088),"db9a38")
 			piece(foot+up*.697,Vector3(.087,.023,.087),"635747")
 
+# 과수원 바깥의 낮은 나무 울타리. 바다 쪽으로 열린 시야를 남긴다.
+func farm_fence(path: PackedVector3Array) -> void:
+	# B2359.1 옆 옹벽의 높이가 같은 세 모서리를 갓돌로 잇는다.
+	var elbow := Vector3(147.92,30.232,-121.02)
+	var end := Vector3(148.63,30.232,-121.61)
+	span(Vector3(147.25,30.232,-121.86),elbow,.39,.114,"a09a88")
+	span(elbow,end,.47,.114,"a09a88")
+	span(end,Vector3(149.36,30.232,-121.88),.39,.114,"a09a88")
+	for i in range(path.size()):
+		var p := path[i]
+		var dir := p-path[i-1] if i>0 else path[1]-p
+		dir.y = 0
+		var axes := Basis.looking_at(dir)
+		var h := .78+.035*sin(i*4.)
+		piece(p+Vector3.UP*(h-.31)*.5,Vector3(.088,h+.31,.088),"725744",axes)
+		piece(p+Vector3.UP*h,Vector3(.097,.024,.097),"9d8665",axes)
+		if i==0:
+			continue
+		var prev := path[i-1]
+		for y: float in [.26,.61]:
+			var offset := Vector3.UP*y+axes.x*.048
+			span(prev+offset,p+offset,.037,.093,"896849")
+
 func blocked(at: Vector2,height: float) -> bool:
+	for trunk in farm_trees:
+		if trunk.distance_squared_to(at)<.32*.32:
+			return true
 	if FruitStand.blocks(at):
 		return true
 	if at.y< -38 and at.y> -70 and ((at.x>260 and at.x<275) or (at.x>307 and at.x<322)):
