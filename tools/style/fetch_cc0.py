@@ -8,7 +8,7 @@ KEEP = ("_Color.", "_NormalGL.", "_Roughness.", "_AmbientOcclusion.", "_Metalnes
 
 # 쓰임별(마을 전체: 길·골목·상점가·집·학교·신사·역·물가·안쪽 방)
 SETS = """
-Asphalt031 Asphalt025C Asphalt010 Asphalt019 Asphalt015 Road007 Road006 Road001
+Asphalt031 Asphalt026C Asphalt025C Asphalt010 Asphalt019 Asphalt015 Road007 Road006 Road001
 PavingStones070 PavingStones128 PavingStones138 PavingStones081 PavingStones036 PavingStones053 PavingStones125A
 PavingStones111 PavingStones054 PavingStones127 PavingStones037 PavingStones046
 Tiles107 Tiles040 Tiles036 Tiles078 Tiles052 Tiles002 Tiles105 Tiles093 Tiles032 Tiles020 Tiles043
