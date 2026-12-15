@@ -79,6 +79,14 @@ func read_part(path: String) -> bool:
 func finish(kind: String) -> Material:
 	if materials.has(kind):
 		return materials[kind]
+	if kind=="Court":
+		var court := ShaderMaterial.new()
+		court.shader = preload("res://Court12.gdshader")
+		court.set_shader_parameter("gravel",surface_texture(TEXTURES.Court))
+		court.set_shader_parameter("earth",surface_texture(TEXTURES.Soil))
+		court.set_shader_parameter("grain",surface_texture("Concrete048"))
+		materials[kind] = court
+		return court
 	if kind=="Coast":
 		var coast := ShaderMaterial.new()
 		coast.shader = preload("res://Coast12.gdshader")

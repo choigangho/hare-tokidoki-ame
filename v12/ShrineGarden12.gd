@@ -46,6 +46,12 @@ func build(village: Node) -> void:
 	stone.mesh = granite.commit()
 	stone.material_override = part_material(ROCK)
 	add_child(stone)
+	# 앞마당 자갈막이 돌은 중앙 계단 폭을 비운다.
+	for side: float in [-1.,1.]:
+		for i in range(11):
+			piece(Vector3(side*(1.76+.91*i),-.118,-1.516),Vector3(.9,.274,.161),ROCK if i%3 else DARK)
+	hall()
+	litter()
 	sanctuary()
 	finish_parts()
 
@@ -122,3 +128,89 @@ func sanctuary() -> void:
 		span(Vector3(0,6.49,-24.49),Vector3(side*4,4.73,-24.49),.15,.18,BEAM)
 		piece(Vector3(side*3.98,4.72,-20.5),Vector3(.13,.16,8.11),BEAM)
 	piece(Vector3(0,6.54,-20.5),Vector3(.28,.21,8.36),CAP)
+
+func hall() -> void:
+	# 예배당 뒤는 가운데 복도가 들어오는 두 칸을 비워 두고 양옆에 덧문을 단다.
+	for side: float in [-1.,1.]:
+		for i in range(3):
+			var x := side*(2.+2.75*i)
+			piece(Vector3(x,2.76,-14.58),Vector3(.225,4.12,.22),BEAM)
+			piece(Vector3(x,.83,-14.58),Vector3(.26,.26,.27),CAP)
+			for k in range(3):
+				piece(Vector3(x,4.20+k*.17,-14.71-k*.13),Vector3(.39+.28*k,.146,.54+.22*k),WOOD if k==1 else BEAM)
+		for i in range(2):
+			var x := side*(3.375+2.75*i)
+			for k in range(12):
+				piece(Vector3(x,1.05+k*.23,-14.52),Vector3(2.55,.222,.066),WOOD)
+			piece(Vector3(x,2.97,-14.57),Vector3(2.22,1.33,.13),BEAM)
+			for k in range(-8,9):
+				piece(Vector3(x+.123*k,2.97,-14.66),Vector3(.044,1.29,.085),WOOD)
+			for h: float in [2.30,2.91,3.65]:
+				piece(Vector3(x,h,-14.71),Vector3(2.32,.084,.128),WOOD)
+			piece(Vector3(x,3.79,-14.78),Vector3(2.45,.082,.52),CAP,Basis(Vector3.RIGHT,-.18))
+		for h: float in [.95,2.21,3.76,4.13,4.7]:
+			piece(Vector3(side*4.76,h,-14.60),Vector3(5.82,.156,.185),BEAM)
+		for k in range(21):
+			piece(Vector3(side*(1.96+k*.315),4.73,-15.05),Vector3(.11,.13,1.03),WOOD)
+		piece(Vector3(side*5.15,4.89,-15.51),Vector3(6.72,.19,.17),BEAM)
+		# 복도 양쪽 판재와 수직살.
+		for k in range(15):
+			piece(Vector3(side*2.036,1.01+k*.22,-16.),Vector3(.086,.21,3.),WOOD)
+		for k in range(3):
+			piece(Vector3(side*2.103,2.65,-14.65-k*1.35),Vector3(.16,3.57,.145),BEAM)
+		for h: float in [1.04,2.23,3.86,4.36]:
+			piece(Vector3(side*2.09,h,-16.07),Vector3(.19,.16,3.18),BEAM)
+		# 본전 동판 이음매.
+		for k in range(15):
+			span(Vector3(0,6.67,-16.61-k*.55),Vector3(side*3.99,4.882,-16.61-k*.55),.039,.046,"52695d")
+		# 예배당 옆의 닫힌 판문과 처마 밑 환기창.
+		for bay in range(4):
+			var d := 6.66+2.22*bay
+			for k in range(12):
+				piece(Vector3(side*7.622,2.14,-d+.164*(k-5.5)),Vector3(.058,2.38,.159),WOOD if k%6 else BEAM)
+			for h: float in [1.12,2.97]:
+				piece(Vector3(side*7.663,h,-d),Vector3(.064,.09,2.02),BEAM)
+			for k in range(-7,8):
+				piece(Vector3(side*7.68,3.99,-d+.123*k),Vector3(.083,.89,.043),WOOD)
+
+func litter() -> void:
+	# 나무 그늘 중심으로 마른 잎과 자갈을 흩고 주 동선은 쓸어 둔다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 208612
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var colors := PackedColorArray([Color("885b33"),Color("b08443"),Color("796336"),Color("766e62"),Color("978d79")])
+	for center: Vector2 in [Vector2(10,26.8),Vector2(15.5,28.2),Vector2(18.3,24.4),Vector2(16,18.6),
+			Vector2(10.1,18.9),Vector2(7.7,23.6),Vector2(5.2,2.48),Vector2(-3.8,3.4)]:
+		for i in range(86):
+			var x := rng.randfn(center.x,1.38)
+			var d := rng.randfn(center.y,1.15)
+			if center.y<5.:
+				if d<1.61 or d>4.96 or absf(x)<1.3 or absf(x)>7.6:
+					continue
+			elif x<6.25 or x>19.5 or d<17.5 or d>28.46 or absf(d-20.75)<.69 or (absf(x-13.53)<.58 and d<26.36):
+				continue
+			var p := Vector3(x,.006,-d)
+			var axis := Vector3.RIGHT.rotated(Vector3.UP,rng.randf_range(0.,TAU))
+			var a := axis*rng.randf_range(.026,.071)
+			var b := axis.cross(Vector3.UP)*rng.randf_range(.012,.024)
+			var peak := p+Vector3.UP*rng.randf_range(.008,.022)
+			var rim := [p+a,p+b,p-a,p-b]
+			var tint := colors[rng.randi_range(0,colors.size()-1)]
+			for k in range(4):
+				var u: Vector3 = rim[k]
+				var v: Vector3 = rim[(k+1)%4]
+				mesh.set_color(tint.srgb_to_linear())
+				mesh.set_normal((v-peak).cross(u-peak).normalized())
+				mesh.add_vertex(peak)
+				mesh.add_vertex(u)
+				mesh.add_vertex(v)
+	var scatter := MeshInstance3D.new()
+	scatter.mesh = mesh.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = .92
+	scatter.material_override = mat
+	scatter.visibility_range_end = 34.
+	scatter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(scatter)
