@@ -130,6 +130,8 @@ def read(path, *, street=False, scatter=False):
                 if m['name']=='T_ground':
                     pos = grove.entry(pos)
                     pos,normals = bath_path.junction_bank(pos,normals,triangles)
+                else:
+                    pos = grove.approach(pos,wall=True)
                 pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
                 if not scatter:
                     pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[bath_path.CUT])
