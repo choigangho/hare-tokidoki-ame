@@ -166,6 +166,8 @@ func grove(file: String) -> void:
 		if species=="bloom":
 			pots.append(p)
 		var cell := 19.0 if species in ["sedge","ajisai","lemon"] else 52.0
+		if species in ["kaki","kusu","sakura"]:
+			cell = 32.0
 		var key := "%s_%d_%d" % [species,floori(p.x/cell),floori(p.z/cell)]
 		if not batches.has(key):
 			batches[key] = []
@@ -189,7 +191,10 @@ func grove(file: String) -> void:
 			var split := 42 if species=="lemon" else 88
 			node.visibility_range_begin = 0 if level == 0 else split
 			node.visibility_range_end = 46 if species in ["bloom","sedge","ajisai"] else (split if level == 0 else (138 if species=="lemon" else 325))
-			if level > 0:
+			if variants.size()==3:
+				node.visibility_range_begin = [0.,31.,88.][level]
+				node.visibility_range_end = [31.,88.,325.][level]
+			if level==variants.size()-1 and level>0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
 
@@ -205,9 +210,9 @@ func tree_lods(species: String) -> Array[Mesh]:
 	if doc.append_from_file(path,state) != OK:
 		push_error("[town12] 수목 읽기 실패 " + species)
 		return result
-	for idx in [1,2]:
+	for idx: int in ([0,1,2] if species in ["kaki","kusu","sakura"] else [1,2]):
 		var mesh := (state.get_meshes()[idx] as GLTFMesh).mesh.get_mesh()
-		prepare_tree(mesh,idx==1)
+		prepare_tree(mesh,idx<2)
 		result.append(mesh)
 	return result
 

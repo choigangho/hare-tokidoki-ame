@@ -12,8 +12,9 @@ const BEAM := "554339"
 const WIRE := "879590"
 const BOARDS := ["997656","957253","9d7e60","a08366","92735b"]
 const SEAT := Vector3(.97,.46,.565)
-const REST := CENTER+SEAT+Vector3(0,.842,.103)
-const SEA := Vector3(335,4,225)
+# 벤치 오른쪽에 앉아 살짝 앞으로 기댄 자세. 두 그루 사이로 수로와 부두가 보인다.
+const REST := CENTER+SEAT+Vector3(.61,.897,.245)
+const SEA := Vector3(370,6,225)
 # LN064 정상에서 LN076 쪽으로 꺾어 들어가는 작은 레몬밭 마루.
 const LEMON := Vector3(73.65,63.84,-172.5)
 const SMALL := Vector2(1.49,1.12)
@@ -128,8 +129,8 @@ func build(small := false) -> void:
 		piece(Vector3(0,-.041,row),Vector3(half.x*2,.082,.154),BOARDS[rng.randi_range(0,4)])
 		for col: float in [-x,x]:
 			piece(Vector3(col,.001,row),Vector3(.015,.003,.015),IRON)
-	guard(Vector3(-x,0,z),Vector3(x,0,z),2 if small else 4,small)
-	guard(Vector3(x,0,z),Vector3(x,0,-z),3)
+	guard(Vector3(-x,0,z),Vector3(x,0,z),2 if small else 4,true)
+	guard(Vector3(x,0,z),Vector3(x,0,-z),3,true)
 	guard(Vector3(x,0,-z),Vector3(-x,0,-z),4)
 	for side: float in [-1.,1.]:
 		var joint := Vector3(-x,0,gap*side)
