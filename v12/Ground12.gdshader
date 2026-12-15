@@ -116,7 +116,8 @@ void fragment() {
 		vec3 dirt = vec3(0.34,0.237,0.139)*(rough+0.22)*(.77+grit.g);
 		base = mix(base,dirt,edge*upward*0.88);
 		// 실제 보행선에 맞춘 흙길. 양옆은 풀과 자갈이 들쭉날쭉하게 남는다.
-		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(210.,100.)+.0625)/vec2(100.,140.);
+		vec2 extent = vec2(textureSize(trail,0))*.125;
+		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(310.-extent.x,100.)+.0625)/extent;
 		float worn = texture(trail,at).r;
 		// 교정 화단 사이와 백엽상 앞에서 두 갈래로 갈라지는 발자국.
 		vec2 garden = ground_pos-vec2(188.,-182.);

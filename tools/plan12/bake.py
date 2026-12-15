@@ -19,6 +19,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import bath_path
 
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / 'tools/plan11'
@@ -124,7 +125,9 @@ def read(path, *, street=False, scatter=False):
             if path.name=='SM_Walls.glb':
                 pos = west_lane.shop_corner(m['name'],pos)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
-                pos = descent.garden_entry(m['name'],pos)
+                pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
+                if not scatter:
+                    pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[bath_path.CUT])
             if not scatter and m['name'] in ('W_ishizumi','W_kenchi','W_kiso','T_terrace','T_ground','R_roji'):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
@@ -545,6 +548,7 @@ def bake(tmp):
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
+    bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)

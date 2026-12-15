@@ -12,6 +12,7 @@ import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
 from collections import defaultdict
 import numpy as np
+import bath_path
 from shapely import LineString, Polygon, Point, union_all, line_merge
 from scipy.ndimage import gaussian_filter1d
 
@@ -187,6 +188,8 @@ def hill(world, read, src, routes, dest):
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
     result.append(summit.stone_turn())
+    result.append(bath_path.details())
+    result.append(descent.lemon_edge(read(src)))
     result.append(west_view.details())
     # 긴 계단 두 구간 사이의 경사로에서도 같은 쪽 손잡이를 이어 잡을 수 있게 한다.
     lower_rail, upper_rail = [r['rails'] for r in result if r['lane']=='LN097']

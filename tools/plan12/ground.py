@@ -205,6 +205,13 @@ def routes(height,world,dest,stoops):
     from scipy.sparse.csgraph import dijkstra
     from skimage.measure import approximate_polygon
     from scipy.spatial import cKDTree
+    # 기존 숲길 순회 검사는 샛길로 가로지르지 않는다. 실제 보행 지도는 그대로 두고
+    # 목욕탕과 교정 사이는 별도의 양방향 검사로 연결한다.
+    import bath_path
+    height = height.copy()
+    left,right,low,high = bath_path.CUT
+    height[round((low-Y0)*SCALE):round((high-Y0)*SCALE),
+           round((left-X0)*SCALE):round((right-X0)*SCALE)+1] = VOID
     cells,links = graph(np.where(height==VOID,VOID,height.astype('f')/100))
     yy,xx = np.divmod(cells,W)
     tree = cKDTree(np.column_stack([xx/SCALE+X0,yy/SCALE+Y0]))

@@ -3,6 +3,7 @@ class_name Hill12 extends "res://Structure12.gd"
 const FruitStand := preload("res://FruitStand12.gd")
 var school_plots := preload("res://SchoolGarden12.gd").new()
 var farm_trees := PackedVector2Array()
+var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
@@ -53,9 +54,14 @@ func build() -> void:
 			var offset := slope*0.052-Vector3.UP*0.009
 			span(a+offset,b+offset,0.106,0.029,"nosing")
 		for xy: Array in record.get("trunks",[]):
-			farm_trees.append(Vector2(xy[0],-xy[1]))
+			if record.lane=="bath_path":
+				lemon_trees.append(Vector2(xy[0],-xy[1]))
+			else:
+				farm_trees.append(Vector2(xy[0],-xy[1]))
+		for points: Array in record.get("wall_rails",[]):
+			bath_handrail(points)
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path",record.lane=="LN074",record.lane=="sea_bend")
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane=="sea_bend")
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
@@ -522,6 +528,33 @@ func forest_gate() -> void:
 	gate.letter("通行止",Vector3(0,.653,.212),.192,RED)
 	gate.finish_parts()
 
+# 목욕탕 맞은편 계단의 아래쪽은 옹벽 안쪽에 받침쇠로, 위쪽은 디딤판에 지주로 고정한다.
+func bath_handrail(points: Array) -> void:
+	var path := PackedVector3Array()
+	var bounds := Rect2()
+	for row: Array in points:
+		var foot := Vector3(row[0],row[2],-row[1])
+		var xy := Vector2(foot.x,foot.z)
+		bounds = Rect2(xy,Vector2.ZERO) if path.is_empty() else bounds.expand(xy)
+		path.append(foot)
+	rails.append(path)
+	limits.append(bounds.grow(.35))
+	var wall := Vector3.RIGHT*signf(path[0].x-196.8)
+	var rise := Vector3.UP*.87
+	for i in range(1,path.size()):
+		span(path[i-1]+rise,path[i]+rise,.053,.049,"795743")
+	for t: float in [.03,.72]:
+		var hook := path[0].lerp(path[1],t)+rise
+		var plate := hook+wall*.062-Vector3.UP*.129
+		if t>.5:
+			plate.y = 19.33
+		piece(plate,Vector3(.021,.092,.066),"485854")
+		span(plate,hook,.027,.029,"485854")
+	for i in [2,3]:
+		piece(path[i]+Vector3.UP*.431,Vector3(.042,.87,.042),"485854")
+		piece(path[i]+Vector3.UP*.017,Vector3(.081,.037,.08),"706e62")
+	span(path[2]+Vector3.UP*.47,path[3]+Vector3.UP*.47,.026,.028,"485854")
+
 func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
@@ -642,6 +675,10 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
+		for trunk in lemon_trees:
+			if trunk.distance_squared_to(at)<.32*.32:
+				return true
 	for trunk in farm_trees:
 		if trunk.distance_squared_to(at)<.32*.32:
 			return true

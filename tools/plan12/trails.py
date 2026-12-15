@@ -4,6 +4,7 @@ import struct
 import zlib
 
 import numpy as np
+import bath_path
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from ground import X0, Y0, SCALE, VOID, draw
@@ -14,8 +15,8 @@ ENDS = [
     ('HARBOR_VIEW',((275.25,193.5),(219.25,234.5))),
     ('JINJA',((275.25,193.5),(290.375,222.0))),
 ]
-ORIGIN = np.array([210.,100.])
-WIDTH, HEIGHT = 800,1120
+ORIGIN = np.array([180.,100.])
+WIDTH, HEIGHT = 1040,1120
 
 
 def trails(routes, heights, trees, dest, paths):
@@ -50,6 +51,16 @@ def trails(routes, heights, trees, dest, paths):
         d,idx = nearest.query(xy,distance_upper_bound=1.5)
         valid = np.isfinite(d)
         rows.ravel()[valid] = np.clip((width[idx[valid]]+.27-d[valid])/.68,0,1)
+    # 레몬밭 길은 기존 숲길보다 좁게 내고, 교정 쪽의 포장과 돌계단 윗면에서 끝낸다.
+    from shapely import LineString
+    lane = LineString(bath_path.WAY)
+    curve = np.array([lane.interpolate(d).coords[0] for d in np.arange(0,lane.length,.0625)])
+    curve = gaussian_filter1d(curve,12.,axis=0,mode='nearest')
+    patch = field[150:435,:170]
+    y,x = np.indices(patch.shape)
+    points = np.column_stack([x.ravel(),y.ravel()+150])/SCALE+ORIGIN
+    d,idx = cKDTree(curve).query(points)
+    patch[:] = np.clip((.815+.064*np.sin(idx*.12)-d)/.57,0,1).reshape(patch.shape)
     raw = np.rint(field*255).astype('u1').tobytes()
     dest.write_bytes(struct.pack('<4sII',b'TR12',WIDTH,HEIGHT)+zlib.compress(raw))
     old = json.loads(trees.read_text())
