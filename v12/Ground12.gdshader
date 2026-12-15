@@ -24,6 +24,12 @@ void vertex() {
 	bank_uv = vec2(abs(n.x)>abs(n.z) ? p.z : p.x,p.y);
 }
 
+float path_distance(vec2 point, vec2 a, vec2 b) {
+	vec2 dir = b-a;
+	float t = clamp(dot(point-a,dir)/dot(dir,dir),0.,1.);
+	return length(point-(a+t*dir));
+}
+
 void fragment() {
 	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
@@ -112,6 +118,30 @@ void fragment() {
 		// 실제 보행선에 맞춘 흙길. 양옆은 풀과 자갈이 들쭉날쭉하게 남는다.
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(210.,100.)+.0625)/vec2(100.,140.);
 		float worn = texture(trail,at).r;
+		// 교정 화단 사이와 백엽상 앞에서 두 갈래로 갈라지는 발자국.
+		vec2 garden = ground_pos-vec2(188.,-182.);
+		if (abs(garden.x)<8. && garden.y> -5. && garden.y<30.) {
+			vec2 p = garden+.059*sin(1.46*garden.yx)+.036*sin(4.43*garden.yx);
+			vec2 q = abs(p);
+			float aisle = length(vec2(max(q.x-4.8,0.),q.y));
+			float ends = length(vec2(abs(q.x-3.54),max(q.y-2.38,0.)));
+			float beds = length(vec2(max(q.x-3.54,0.),abs(q.y-2.38)));
+			float walk = min(aisle-.14,min(ends,beds));
+			float to_bench = abs(p.x-.32*sin(p.y*.81))+.5*max(0.,abs(p.y-5.)-2.68);
+			float seat = length(vec2(max(q.x-.96,0.),p.y-8.02));
+			float visit = length(vec2(max(abs(p.x-4.34)-.78,0.),p.y+1.06));
+			float foot = min(min(seat,visit),max(to_bench,0.));
+			float line = .81*(1.-smoothstep(.08,.73,walk));
+			float side = .69*(1.-smoothstep(.04,.79,foot));
+			// 서쪽 내리막에서 녹나무 오른편을 지나 화단으로. 벤치 앞에서 샛길이 합류한다.
+			float entry = path_distance(p,vec2(-4.6,29.),vec2(.85,23.5));
+			entry = min(entry,path_distance(p,vec2(.85,23.5),vec2(1.45,17.)));
+			entry = min(entry,path_distance(p,vec2(1.45,17.),vec2(2.73,11.)));
+			entry = min(entry,path_distance(p,vec2(2.73,11.),vec2(3.54,2.38)));
+			entry = min(entry,path_distance(p,vec2(2.94,8.7),vec2(.64,7.9)));
+			float trail_wear = .77*(1.-smoothstep(.12,.92,entry+.12*sin(p.y*1.26)));
+			worn = max(worn,max(trail_wear,max(line,side)));
+		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);
 		if (dot(farm,farm)<110.) {
