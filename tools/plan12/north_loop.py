@@ -13,8 +13,8 @@ import east_ridge
 STOPS = [(12,25.91,0),(15,26.24,2),(22,26.54,0),(26,26.78,0),
          (30,27.26,3),(32,27.34,0),(40,28.98,10),(43,29.12,0),
          (51,30.57,9),(53,30.64,0),(63,32.92,14),(66,33.06,0),
-         (71,33.88,5),(74,34.04,0),(82,35.86,11),(86,36.21,0),
-         (92,36.49,0),(96,36.16,2),(104,35.97,0),(112,36.19,0),
+         (71,33.88,5),(74,34.04,0),(82,36.03,11),(86,36.03,0),
+         (90,36.49,0),(92,36.49,0),(96,36.16,2),(104,35.97,0),(112,36.19,0),
          (121,37.14,6),(132,36.98,0),(142,37.31,0),(152,37.6,0),
          (159,36.94,4),(166,36.49,0),(172,35.84,4),(174,35.74,0),
          (181,34.45,8),(183,34.36,0),(191,32.05,14),(194,31.89,0),
@@ -55,20 +55,79 @@ def courses(path):
             if not Polygon([*a,*b[::-1]]).is_valid:
                 raise ValueError(('북쪽 순환길 단면 교차',i))
             rows.append((a,b,lo,hi,bool(count)))
+    # 휜 참의 바깥 변만 입구 선분에 맞춰 바닥이 포개지지 않게 한다.
+    for first,last,_ in FORKS.values():
+        origin = rows[first][0][0]
+        span = rows[last][0][0]-origin
+        for i in range(first+1,last):
+            edge = rows[i][0][0]
+            edge[:] = origin+span*((edge-origin)@span)/(span@span)
+            rows[i-1][1][0] = edge
     return rows
 
 
+# 순환길 바깥쪽 참의 양 끝을 입구로 공유한다. 마지막 두 표본은 전망 참.
+FORKS = {
+    'LN098': (78,82,[(2,36.03,0),(4,36.13,0),(13,38.34,13),(16,38.49,0),
+                      (25,39.66,7),(31,39.83,0)]),
+    'LN029': (86,89,[(2,36.49,0),(4,36.61,0),(13,38.72,13),(16,38.93,0),
+                      (26,40.21,8),(32,40.38,0),(39,41.54,7),(41,41.65,0),
+                      (51,43.52,11),(54,43.67,0),(63,45.03,8),(66,45.15,0)])
+}
+
+
+@lru_cache(maxsize=4)
+def fork(path,lane):
+    first,last,stops = FORKS[lane]
+    main = courses(path)
+    points = next(l['pts'] for l in json.loads(path.read_text())['lanes'] if l['id']==lane)
+    p = gaussian_filter1d(np.array(points)[:,:2],1.8,axis=0,mode='nearest')
+    # 끝점을 평활화하면서 잃은 폭을 복원하고 마지막 발 앞에 난간 여유를 둔다.
+    p[-1] = np.array(points[-1][:2])*1.92-np.array(points[-2][:2])*.92
+    v = np.gradient(p,axis=0)
+    normal = v[:,::-1]*[1,-1]/np.linalg.norm(v,axis=1,keepdims=True)
+    def ring(t):
+        i = min(int(t),len(p)-2)
+        w = t-i
+        radius = np.interp(t,[2,7,len(p)-6,len(p)-1],[.94,.87,.91,1.12])
+        return ((1-w)*p[i]+w*p[i+1]+np.outer([1,-1],(1-w)*normal[i]+w*normal[i+1])*radius)
+    rows = []
+    a = np.array([main[first][0][0],main[last][0][0]])
+    for (i,h,_),(j,k,count) in zip(stops,stops[1:]):
+        n = count or j-i
+        lo = h
+        for t,hi in zip(np.linspace(i,j,n+1)[1:],np.linspace(h,k,n+1)[1:]):
+            b = ring(t)
+            poly = Polygon([*a,*b[::-1]])
+            if not poly.is_valid or poly.exterior.is_ccw:
+                raise ValueError((lane,t,a,b))
+            rows.append((a,b,lo,hi,bool(count)))
+            a,lo = b,hi
+    return rows
+
+
+def all_rows(path):
+    yield from courses(path)
+    for lane in FORKS:
+        yield from fork(path,lane)
+
+
 def zone(path):
-    return union_all([Polygon([*a,*b[::-1]]) for a,b,*_ in courses(path)])
+    tiles = [Polygon([*a,*b[::-1]]) for a,b,*_ in all_rows(path)]
+    area = union_all(tiles)
+    if (area.geom_type!='Polygon' or any(Polygon(r).area>1e-6 for r in area.interiors) or
+            abs(sum(t.area for t in tiles)-area.area)>1e-6):
+        raise ValueError('북쪽 순환길과 갈림길 사이에 틈 또는 겹침')
+    return area
 
 
 def pads(path):
-    yield from east_climb.slabs(courses(path),depth=3.6)
+    yield from east_climb.slabs(all_rows(path),depth=3.6)
 
 
 @lru_cache(maxsize=2)
 def profile(path):
-    rows = courses(path)
+    rows = list(all_rows(path))
     return (cKDTree([((a+b)*.5).mean(0) for a,b,*_ in rows]),
             np.array([np.linalg.norm(a[1]-a[0])*.5 for a,*_ in rows]),
             np.array([min(lo,hi) for a,b,lo,hi,step in rows]))
@@ -81,14 +140,14 @@ def grade(path,name,v,tri):
     if name in ('R_conc_stair','W_ishizumi'):
         ctr = v[tri].mean(1)
         x,y = ctr[:,0],-ctr[:,2]
-        ids = np.flatnonzero((x>300)&(x<351)&(y>264.5)&(y<303))
+        ids = np.flatnonzero((x>300)&(x<358)&(y>264.5)&(y<324))
         d,i = tree.query(ctr[ids][:,[0,2]]*[1,-1])
         margin = .56 if name=='R_conc_stair' else -.19
         use = np.ones(len(tri),bool)
         use[ids[d<w[i]+margin]] = False
         return v,tri[use]
     x,y = v[:,0],-v[:,2]
-    ids = np.flatnonzero((x>300)&(x<351)&(y>264.46)&(y<303))
+    ids = np.flatnonzero((x>300)&(x<358)&(y>264.46)&(y<324))
     if not len(ids):
         return v,tri
     d,i = tree.query(v[ids][:,[0,2]]*[1,-1])
@@ -98,9 +157,9 @@ def grade(path,name,v,tri):
     return out,tri
 
 
-def info(path):
+def info(path,lane="north_loop"):
     walk,rails,lips = [],[],[]
-    rows = courses(path)
+    rows = courses(path) if lane=="north_loop" else fork(path,lane)
     sides = [[],[]]
     for a,b,h,k,step in rows:
         v = a[1]-a[0]
@@ -117,7 +176,22 @@ def info(path):
     for side in range(2):
         sides[side].append([*(b[side]+v*(.105 if side==0 else -.105)),k])
     # 안쪽 집과 길이 이어지는 평탄한 참에는 울타리를 두지 않는다.
-    rails.append(sides[0])
+    if lane in FORKS:
+        # 안쪽과 바깥쪽 길이가 다른 굽이에서도 기둥 간격을 지킨다.
+        for side in sides:
+            run = [side[0]]
+            for start,end in zip(side,side[1:]):
+                if np.linalg.norm(np.subtract(end,start))>1.6:
+                    run.append(np.mean([start,end],axis=0).tolist())
+                run.append(end)
+            rails.append(run)
+        rails.append([sides[0][-1],[*b.mean(0),k],sides[1][-1]])
+        return dict(lane=lane,rails=rails,lips=lips,loop_walk=walk)
+    start = 0
+    for first,last,_ in FORKS.values():
+        rails.append(sides[0][start:first+1])
+        start = last
+    rails.append(sides[0][start:])
     rails.append([r for r in sides[1] if r[1]>279])
     return dict(lane='north_loop',rails=rails,lips=lips,loop_walk=walk)
 
@@ -165,6 +239,13 @@ def garden(path,read):
     road = zone(data)
     plants = json.loads(path.read_text())
 
+    # 동쪽 참에서 물길을 향해 내려다보는 시야를 남긴다.
+    for tree in plants:
+        if tree[0]=='kusu' and 347<tree[1]<349 and -294<tree[3]<-292:
+            tree[4] = .55
+        if tree[0]=='kusu' and 311<tree[1]<312 and -305<tree[3]<-303:
+            tree[0] = 'shrub'
+
     def plant(kind,x,y,s):
         h = float(z[round((y-Y0)*SCALE),round((x-X0)*SCALE)])
         site = Point(x,y)
@@ -173,13 +254,15 @@ def garden(path,read):
         plants.append([kind,round(x,3),round(h-.068,3),round(-y,3),
                        round(s,3),round(rng.uniform(-3,3),3)])
 
-    for x,y,s in [(352,273,.8),(351.2,285,.92),(337,294.4,.94),(329,304,1.1),
-                  (321,303.8,.85),(309,301,1.16),(304,276.5,.85)]:
+    for x,y,s in [(352,273,.8),(351.2,285,.48),(337,294.4,.94),(329,304,1.1),
+                  (321,303.8,.45),(309,301,1.16),(304,276.5,.85),
+                  (349,307,.96),(357,305,1.08),(338,310,.86),(324,323,1.04),
+                  (312,325,1.13),(308,319,.92),(328,316,.85)]:
         plant('kusu',x,y,s)
     for x,y in [(351.4,267.4),(347.9,289),(340.2,289.6),(332,295.6),(319.1,296.7),
-                (313.2,302.5),(299.2,286.9),(302.3,273.3),(293.3,268.6),(299.9,270.3)]:
+                (310.2,302.5),(299.2,286.9),(302.3,273.3),(293.3,268.6),(299.9,270.3)]:
         plant('kaki',x,y,rng.uniform(.85,1.06))
-    for i,(a,b,h,k,step) in enumerate(courses(data)):
+    for i,(a,b,h,k,step) in enumerate(all_rows(data)):
         axis = a[0]-a[1]
         axis /= np.linalg.norm(axis)
         for side in (0,1):
@@ -192,5 +275,9 @@ def garden(path,read):
             plant('sedge',x,y,rng.uniform(.84,1.34))
             if i%19 in (1,3,5,8,10,11):
                 x,y = a[side]+v*rng.uniform(1.21,1.76)
-                plant('ajisai' if i%3 else 'shrub',x,y,rng.uniform(.78,1.18))
+                plant('ajisai' if i%3 or i>=len(courses(data)) else 'shrub',x,y,rng.uniform(.78,1.18))
+    # 아래 비탈은 무리지어 핀 수국 사이로 바다 쪽 지붕이 보이게 한다.
+    for x,y in [(312,306),(318,305),(315,302.7),(310,311),(351,286),(355,291),(357,289)]:
+        for i in range(12):
+            plant('ajisai' if i%4 else 'shrub',x+rng.normal(0,1.14),y+rng.normal(0,.7),rng.uniform(.76,1.18))
     path.write_text(json.dumps(plants,separators=(',',':')))
