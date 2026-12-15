@@ -1200,6 +1200,15 @@ func check_west_bend() -> void:
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
 	walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	var door := PackedVector3Array([path[0],path[1],path[2],Vector3(-20.91,0,-127.59),
+		Vector3(-20.91,0,-129.08)])
+	follow(door)
+	if failed or absf(walker.foot_y-32.197)>.02 or is_finite(walker.height_at(Vector2(-16,-127.82))):
+		push_error("[town12] 음반 가게 계단과 석축 확인")
+		failed = true
+		return
+	door.reverse()
+	follow(door)
 	follow(path)
 	if failed:
 		return
