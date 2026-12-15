@@ -117,7 +117,10 @@ func build_alley(in_town: bool) -> void:
 	if not in_town:
 		block(Vector3(185,3.45,-65),Vector3(70,2,20),"afa9a0","Concrete034")
 	block(Vector3(185,2.9,-84),Vector3(38,3,18),"b5a699","Concrete034")
-	block(Vector3(182,4,-91.15),Vector3(30,6,12),"9e978a","Concrete034")
+	# 화단 가운데만 뒤로 물려서 옆집 아래 지면은 그대로 두고 흙 위로 기초가 나오지 않게 한다.
+	block(Vector3(182,4,-91.45),Vector3(30,6,11.4),"9e978a","Concrete034")
+	for ends: Vector2 in [Vector2(167.,180.85),Vector2(185.,197.)]:
+		block(Vector3((ends.x+ends.y)*.5,4,-85.45),Vector3(ends.y-ends.x,6,.6),"9e978a","Concrete034")
 	var garden_begin := get_child_count()
 	garden(data)
 	for i in range(garden_begin,get_child_count()):
@@ -359,7 +362,30 @@ func entry(h: float) -> void:
 	block(at+Vector3(0.232,1.0,0.05),Vector3(0.036,0.21,0.03),"b7a17b")
 	block(at+Vector3(0.41,2.24,0),Vector3(0.88,0.085,1.91),"434745").rotation.z = -0.1
 	block(at+Vector3(0.81,2.165,0),Vector3(0.054,0.09,1.93),"604931")
-	block(at+Vector3(0.36,2.137,0),Vector3(0.19,0.078,0.27),"ffe1aa")
+	var details := preload("res://Structure12.gd").new()
+	add_child(details)
+	details.position = at
+	for x: float in [.232,.303]:
+		details.piece(Vector3(x,.029,0),Vector3(.017,.021,1.345),"79746b")
+	for side: float in [-1.,1.]:
+		details.piece(Vector3(.17,1.03,.708*side),Vector3(.101,2.07,.066),"704934")
+		details.piece(Vector3(.48,2.144,.755*side),Vector3(.62,.063,.056),"604931",Basis(Vector3.BACK,-.1))
+		for i in range(5):
+			details.piece(Vector3(.194+side*.018,.248,side*(.093+.122*i)),Vector3(.014,.306,.115),"704934")
+	details.piece(Vector3(.36,2.165,0),Vector3(.243,.067,.351),"494945")
+	details.piece(Vector3(.36,2.105,0),Vector3(.191,.075,.298),"ffe1aa")
+	for z: float in [-.128,.128]:
+		details.piece(Vector3(.36,2.103,z),Vector3(.196,.081,.011),"615c52")
+	# 현관 옆 외벽에 우편함과 초인종을 붙인다.
+	details.piece(Vector3(.49,1.145,.868),Vector3(.376,.271,.141),"894137")
+	details.piece(Vector3(.49,1.293,.851),Vector3(.407,.031,.19),"643a33",Basis(Vector3.RIGHT,-.14))
+	details.piece(Vector3(.49,1.221,.793),Vector3(.29,.031,.014),"312f2a")
+	details.piece(Vector3(.49,1.117,.794),Vector3(.167,.048,.014),"d5cdb9")
+	details.piece(Vector3(.49,1.522,.91),Vector3(.101,.163,.051),"615c52")
+	details.piece(Vector3(.49,1.492,.879),Vector3(.051,.041,.02),"d5cdb9")
+	for j in range(3):
+		details.piece(Vector3(.49,1.549+j*.013,.882),Vector3(.066,.006,.009),"312f2a")
+	details.finish_parts()
 	pot(Vector3(179.59,h,-84.18),0.112,"965934")
 
 func garden(data: String) -> void:
@@ -390,11 +416,14 @@ func garden(data: String) -> void:
 	plant(data,"shrub",Vector3(185.95,6.94,-82.52),0.47)
 	plant(data,"shrub",Vector3(185.13,6.94,-83.3),0.41)
 	plant(data,"shrub",Vector3(185.29,6.94,-84.94),0.57)
-	# 윗단 화단은 옆집의 비스듬한 기초에 붙이고 계단 밖으로 물린다.
-	beam(Vector3(180.18,5.75,-84.96),Vector3(183.76,5.75,-85.93),0.37,3.0,"8b8072","Concrete048")
-	for n in range(6):
-		var pos := Vector3(180.38+n*0.6,7.24,-85.02-n*0.162)
-		plant(data,"shrub",pos,0.38+0.17*sin(n*3.8))
+	for house: Dictionary in world.houses:
+		if house.id=="B2385":
+			var corner := Vector3(house.poly[0][0],0,-house.poly[0][1])
+			var behind := Vector3(house.poly[1][0],0,-house.poly[1][1])
+			var upper := preload("res://UpperGarden12.gd").new()
+			add_child(upper)
+			upper.build(corner,behind.direction_to(corner),material("ffffff","Concrete048").albedo_texture,material("ffffff","Wood098").albedo_texture)
+			break
 
 var alley_windows := preload("res://AlleyWindow12.gd").new()
 
