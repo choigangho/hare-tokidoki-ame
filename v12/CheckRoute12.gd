@@ -73,6 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_west_verge()
 		check_west_bend()
 		check_slope_shops()
 		check_east_branch("shop_walk","삼거리 아래 가게 앞 21단","shop_walk",40,21,
@@ -1191,6 +1192,32 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_west_verge() -> void:
+	var walker := town.walker
+	var edge := walker.west_edge
+	if edge.size()!=14:
+		push_error("[town12] 서쪽 비탈 난간 누락")
+		failed = true
+		return
+	var path := PackedVector3Array()
+	for i in range(1,edge.size()):
+		var mid := (edge[i-1]+edge[i])*.5
+		var inward := edge[i-1].direction_to(edge[i]).orthogonal()
+		if not walker.near_obstacle(mid+inward*.19):
+			push_error("[town12] 비탈 난간 충돌 누락 %s"%mid)
+			failed = true
+			return
+		var a := mid+inward*.55
+		path.append(Vector3(a.x,0,a.y))
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	follow(path)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 서쪽 비탈 난간 13구간 충돌과 가장자리 왕복 통과")
 
 func check_west_bend() -> void:
 	var walker := town.walker
