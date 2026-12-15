@@ -106,6 +106,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(arbor)
 			arbor.plant()
 			preload("res://TileFlight12.gd").new().build(self,tile_beds)
+			var inn := preload("res://InnGate12.gd").new()
+			add_child(inn)
+			var rim := inn.build(timber,record.rails[0][-1],tile_beds)
+			var area := Rect2(Vector2(rim[0].x,rim[0].z),Vector2.ZERO)
+			for point in rim:
+				area = area.expand(Vector2(point.x,point.z))
+			rails.append(rim)
+			limits.append(area.grow(.35))
 			tile_terraces(record.rails)
 			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
