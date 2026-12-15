@@ -5,6 +5,7 @@ const Districts := preload("res://Districts12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
+const Grove := preload("res://Grove12.gd")
 const Garden := preload("res://SchoolGarden12.gd")
 const Overlook := preload("res://Overlook12.gd")
 var sitting := false
@@ -129,6 +130,9 @@ func _ready() -> void:
 		var lemon := Overlook.new()
 		add_child(lemon)
 		lemon.build(true)
+		var grove := Grove.new()
+		add_child(grove)
+		grove.build()
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -706,7 +710,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye)
+	return Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -718,6 +722,9 @@ func toggle_seat() -> void:
 		if Garden.by_seat(walker.eye):
 			rest_eye = Garden.REST
 			rest_view = Garden.VIEW
+		if Grove.by_seat(walker.eye):
+			rest_eye = Grove.REST
+			rest_view = Grove.VIEW
 		sitting = true
 		walker.speed = Vector2.ZERO
 		start_angle = Vector2(camera.rotation.x,camera.rotation.y)

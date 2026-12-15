@@ -1,0 +1,54 @@
+"""육교 서쪽 쉼터의 흙길과 도로 접합부."""
+import json
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
+from shapely import box,Point,LineString,union_all
+
+
+def entry(p):
+    # 아스팔트 끝에 닿는 흙을 1 cm 낮게 붙이고 벤치 쪽으로 완만히 내린다.
+    x,h,z = p.T
+    use = (x>241.9)&(x<243.84)&(z<-127.22)&(z>-131.6)
+    if not use.any():
+        return p
+    x,y = x[use],-z[use]
+    offset = np.interp(y,[127.22,127.72,128.03,129,130.19,131.06,131.6],
+                       [242.58,242.42,242.37,242.57,242.78,242.67,242.48])
+    road = np.interp(y,[127.22,127.72,128.03,129,130.19,131.06,131.6],
+                     [10.85,11.074,11.081,11.115,11.20,11.271,11.31])
+    weight = np.clip((243.84-x)/(243.84-offset),0,1)*np.clip((131.6-y)/1.6,0,1)
+    result = p.copy()
+    result[use,1] += np.maximum(road-h[use]-.01,0)*weight
+    return result
+
+
+def wear(field,SCALE,ORIGIN):
+    # 육교 옆 녹나무 쉼터. 벤치 앞에서 갈라져 수도와 기존 숲길에 닿는다.
+    patch = field[184:264,490:560]
+    y,x = np.indices(patch.shape)
+    xy = np.column_stack([x.ravel()+490,y.ravel()+184])/SCALE+ORIGIN
+    for line,width in [
+        ([(241.8,128.6),(243.5,129.15),(244.68,130.65),(245.78,130.81),
+          (246.26,129.30),(246.32,127.35),(247.15,125.93)],.63),
+        ([(243.64,129.2),(244.35,128.14),(244.69,127.04),(245.66,126.28)],.44),
+        ([(243.97,131.03),(245.77,130.75)],.73),
+        ([(247.50,129.03),(247.76,128.15)],.91)]:
+        lane = LineString(line)
+        curve = np.array([lane.interpolate(d).coords[0] for d in np.arange(0,lane.length,.0625)])
+        d,idx = cKDTree(gaussian_filter1d(curve,5.,axis=0,mode='nearest')).query(xy)
+        wear = np.clip((width+.11+.057*np.sin(idx*.3)-d)/.61,0,1)
+        np.maximum(patch,.85*wear.reshape(patch.shape),out=patch)
+
+
+
+def clear(path):
+    plants = json.loads(path.read_text())
+    # 쉼터가 놓인 자리와 벤치 발밑의 기존 풀만 걷어낸다.
+    park = union_all([box(243.51,130.34,246.25,132.39),
+                      Point(244.06,126.66).buffer(.89),Point(247.65,128.65).buffer(1.08),
+                      LineString([(241.8,128.6),(243.5,129.15),(244.68,130.65),
+                                  (245.78,130.81),(246.32,127.35),(247.15,125.93)]).buffer(.43)])
+    plants = [a for a in plants if not (a[0] in ('sedge','ajisai') and 241<a[1]<249
+              and 125<-a[3]<133 and park.contains(Point(a[1],-a[3])))]
+    path.write_text(json.dumps(plants,separators=(',',':')))

@@ -71,6 +71,7 @@ func run() -> void:
 		check_bath_path()
 		check_sweets_bend()
 		check_bath_junction()
+		check_grove()
 		check_garden_turn()
 		check_school_garden()
 		check_hill()
@@ -436,6 +437,55 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_grove() -> void:
+	var walker := town.walker
+	for i in 12:
+		var y := -127.875-i*.125
+		var prev := walker.height_at(Vector2(242,y))
+		for j in range(1,17):
+			var h := walker.height_at(Vector2(242+j*.125,y))
+			if not is_finite(h) or not is_finite(prev) or absf(h-prev)>.05:
+				push_error("[town12] 쉼터 입구 턱 확인 %s"%Vector2(242+j*.125,y))
+				failed = true
+				return
+			prev = h
+	for p: Vector3 in [Town.Grove.SEAT,Town.Grove.TAP,Town.Grove.CAT]:
+		var at := Vector2(p.x,p.z)
+		walker.foot_y = walker.height_at(at)
+		if not is_finite(walker.foot_y) or absf(walker.foot_y-p.y)>.035 or not walker.near_obstacle(at):
+			push_error("[town12] 녹나무 쉼터 접지·충돌 %s"%at)
+			failed = true
+			return
+	var path := PackedVector3Array([Vector3(238.96,0,-126.68),Vector3(241.8,0,-128.6),
+		Vector3(243.5,0,-129.15),Vector3(245.2,0,-130.83)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+	follow(path)
+	if failed:
+		return
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Town.Grove.REST or town.rest_view!=Town.Grove.VIEW:
+		push_error("[town12] 육교 옆 벤치 착석 실패")
+		failed = true
+		return
+	town.toggle_seat()
+	var loop := PackedVector3Array([path[-1],Vector3(246.3,0,-129.34),Vector3(246.5,0,-127.4),
+		Vector3(248.8,0,-127.5),Vector3(248.75,0,-129.15),Vector3(247.4,0,-129.86),
+		Vector3(245.1,0,-128.1),Vector3(244.88,0,-126.7),Vector3(246.625,0,-125.75),
+		Vector3(247.91,0,-119.23),Vector3(250.39,0,-112.81)])
+	follow(loop)
+	if failed:
+		return
+	loop.reverse()
+	follow(loop)
+	if failed:
+		return
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 녹나무 벤치 착석·수도대와 고양이 주변·육교 입구 왕복 통과")
 
 func check_bath_junction() -> void:
 	var walker := town.walker

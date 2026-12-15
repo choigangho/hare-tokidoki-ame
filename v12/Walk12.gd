@@ -192,7 +192,7 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if railway and railway.blocks(at):
 		return true
-	if hill and (Overlook.blocked(at) or hill.blocked(at,foot_y)):
+	if hill and (preload("res://Grove12.gd").blocked(at) or Overlook.blocked(at) or hill.blocked(at,foot_y)):
 		return true
 	if absf(foot_y-3.55)<1.:
 		for i in range(0,shop_edges.size(),2):
