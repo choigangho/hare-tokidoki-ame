@@ -6,6 +6,7 @@ import zlib
 import quay
 import rail_lane
 import summit
+import north_ridge
 
 import numpy as np
 from shapely import contains_xy, prepare
@@ -101,6 +102,9 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(paths,v,tri)
     from shop_steps import existing_steps
     existing_steps(paths,read,tmp,draw)
+    # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
+    crest = north_ridge.corridor(world)
+    extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
     # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
@@ -117,11 +121,14 @@ def build_walk(read, tmp, plan, dest, additions):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
     allowed = Polygon(world['boundary']).union(quay.zone(world)).difference(homes).difference(no_rail)
+    extra = crest.difference(homes).difference(no_rail)
+    prepare(extra)
     prepare(allowed)
     for row in range(0,H,160):
         y,x = np.nonzero(z[row:row+160]>VOID)
         y += row
         keep = contains_xy(allowed,X0+x/SCALE,Y0+y/SCALE)
+        keep |= extension[y,x] & contains_xy(extra,X0+x/SCALE,Y0+y/SCALE)
         z[y[~keep],x[~keep]] = VOID
     # 실제 옹벽의 세로 면과 돌출된 건물 부품이 몸 높이에 걸치는 곳을 막는다.
     obstacles = np.zeros_like(z,dtype=bool)
@@ -205,6 +212,7 @@ def routes(height,world,dest,stoops):
     sites.append(dict(id="QUAY",at=quay.TARGET))
     sites.append(dict(id="LN094",at=[205.39,105.1]))
     sites.append(dict(id="GYM",at=[244.10,163.35]))
+    sites.append(dict(id="NORTH_RIDGE",at=[75.41,253.12]))
     safe_prev = None
     for place in sites:
         route_prev = prev
