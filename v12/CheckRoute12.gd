@@ -73,7 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
-		check_east_branch("piano_lane","피아노 교실 옆 77단","walk",79,77,
+		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),2)
 		check_grove()
 		check_bridge_yard()
@@ -639,6 +639,11 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		push_error("[town12] %s 누락" % title)
 		failed = true
 		return
+	if lane=="piano_lane":
+		# 마지막 단에서 돌담 끝까지 도로와 난간이 만나는 구간도 왕복한다.
+		points.append(Vector2(4.03,-67.71))
+		points.append(Vector2(9.09,-74.14))
+		points.append(Vector2(16.69,-83.79))
 	for offset: float in [0.,-.24,.24]:
 		var path := PackedVector3Array()
 		for i in range(points.size()):
