@@ -178,9 +178,72 @@ def red_tiles(p,triangles):
                 cap(a,b,.124 if i>=4 else .084)
         if sum(len(n)==1 for n in adjacent.values())!=4:
             raise ValueError('기와 지붕 외곽 열림')
+    yield from mesh_parts(pieces,colors)
+
+
+def mesh_parts(pieces,colors):
     for name,raw in pieces.items():
         q = np.array(raw)
         n = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
         n /= np.linalg.norm(n,axis=1,keepdims=True)
         pos = q.reshape(-1,3).astype('f')
         yield name,colors[name],pos,n.repeat(3,axis=0).astype('f'),pos[:,::2],np.arange(len(pos)).reshape(-1,3)
+
+
+def port_shed():
+    # B2297.1 북서쪽. 두 평지붕 사이의 틈과 층고 차를 한 장의 경사 철판으로 덮는다.
+    # 좁은 길 쪽 사선은 외벽을 따르고, 아래쪽 두 변은 이웃 B2295의 난간 안쪽에서 끝낸다.
+    rim = np.array([[15.42,-57.65],[18.63,-61.49],[19.86,-60.32],[24.19,-60.49],
+                    [26.04,-60.42],[25.45,-54.28],[21.57,-54.58],[18.49,-54.69],
+                    [18.53,-55.31],[17.72,-55.91]])
+    center = np.array([20.35,-57.7])
+    # 벽체를 처마보다 안으로 들이고 끝의 접힌 물끊기는 어둡게 마감한다.
+    inner = rim+(center-rim)*.029
+    def ring(points,h):
+        return np.column_stack([points[:,0],np.broadcast_to(h,len(points)),points[:,1]])
+
+    def height(points):
+        return 17.52+.095*(points[:,1]+61.49)
+
+    top = ring(rim,height(rim))
+    eave = top-.115*UP
+    inset = ring(inner,height(inner)-.115)
+    base = ring(inner,17.17)
+    pieces = defaultdict(list)
+    apex = ring(center[None],height(center[None]))[0]
+    bottom = ring(center[None],17.17)[0]
+    # 위에서 보아 시계 방향. 모든 변이 중심에서 보이는 윤곽이다.
+    for j in range(len(rim)):
+        i = j-1
+        a,b = rim[i]-center,rim[j]-center
+        if a[0]*b[1]-a[1]*b[0]<=0:
+            raise ValueError('항구 목조집 지붕 윤곽 확인 필요')
+        pieces['H_roof_metal'].append([top[j],top[i],apex])
+        pieces['Eaves12'].append([base[i],base[j],bottom])
+        for key,upper,lower in [('Fold12',top,eave),('Eaves12',eave,inset),('Gable12',inset,base)]:
+            pieces[key].extend([[upper[i],upper[j],lower[j]],[upper[i],lower[j],lower[i]]])
+    colors = {'H_roof_metal':[.335,.414,.421],'Fold12':[.215,.274,.283],
+              'Eaves12':[.239,.19,.151],'Gable12':[.396,.31,.25]}
+    yield from mesh_parts(pieces,colors)
+
+
+def port_canopy(name,p,t):
+    if name=='H_parapet':
+        # B2297.1 새 처마를 뚫는 17 cm짜리 옛 난간 끝.
+        x,h,z = p.T
+        tip = (x>24.06)&(x<24.15)&(z< -60.29)&(z> -60.48)&(h>17.19)&(h<17.59)
+        return p,t[~tip[t].all(1)]
+    # B2297.3 비탈 위쪽은 문턱보다 길이 1 m 높다. 기와와 앞판을 문 쪽 두 칸에만 둔다.
+    if name not in ('H_frame','H_roof_kawara_a','H_sf_wood'):
+        return p,t
+    along = np.array([-6.7,0.,8.21])
+    along /= np.linalg.norm(along)
+    x,h,d = ((p-[39.38,23.9,-84.02])@np.array([along,UP,np.cross(along,UP)]).T).T
+    if name=='H_sf_wood':
+        # 옛 진열대는 오르막 중간에 가슴 높이로 튀어나온다.
+        shelf = (x>.24)&(x<3.42)&(h>1.94)&(h<2.03)&(d>-.01)&(d<.33)
+        return p,t[~shelf[t].all(1)]
+    edge = (abs(x+.05)<.002)&(h>2.33)&(h<2.57)&(d>-.01)&(d<.77)
+    p = p.copy()
+    p[edge] += (2.99-x[edge,None])*along
+    return p,t

@@ -1212,6 +1212,20 @@ func check_port_fork() -> void:
 	if failed:
 		return
 	var walker := town.walker
+	# B2297.3의 오르막 쪽 처마와 진열대가 통로를 다시 막지 않게 벽 가까이서 왕복한다.
+	var along := Vector3(-6.7,0,8.21).normalized()
+	var start := Vector3(39.38,0,-84.02)+along.cross(Vector3.UP)*.68
+	var front := PackedVector3Array([start,start+along*4.3])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+	walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(front)
+	if failed:
+		return
+	front.reverse()
+	follow(front)
+	if failed:
+		return
 	if not walker.hill.blocked(Vector2(44.84,-90.34),27.88):
 		push_error("[town12] 항구 내리막 바깥 난간 누락")
 		failed = true
