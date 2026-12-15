@@ -902,6 +902,35 @@ func check_avenue() -> void:
 	if not failed:
 		print("[town12] 정지 표지 옆에서 빵집 골목 왕복 통과")
 
+	check_bakery_lane()
+
+func check_bakery_lane() -> void:
+	var lane := town.get_node("BakeryLane") as Node3D
+	var walker := town.walker
+	# 수국 화분과 실외기 사이에서 출발해 쪽문 앞 좁아지는 구간을 양쪽으로 걷는다.
+	for shift: float in [-.18,.18]:
+		var path := PackedVector3Array()
+		for p: Vector2 in [Vector2(0,1.36),Vector2(3,1.36),Vector2(6,1.31),
+				Vector2(9,1.34),Vector2(13,1.29),Vector2(17,1.24),Vector2(19,.87),Vector2(20.8,.86)]:
+			path.append(lane.to_global(Vector3(-p.x,0,p.y+shift)))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		if failed:
+			return
+		for frame in range(45):
+			walker.move(-lane.global_basis.x,1./60.)
+		var stop := -lane.to_local(walker.eye).x
+		if stop<20.77 or stop>21.19:
+			push_error("[town12] 빵집 뒤 쪽문 정지 위치 확인 "+str(stop))
+			failed = true
+			return
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 빵집 맞은편 나팔꽃 골목 두 줄 왕복과 쪽문 경계 통과")
+
 func check_studio() -> void:
 	var walker := town.walker
 	var front := walker.studio_front
