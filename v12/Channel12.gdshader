@@ -48,6 +48,23 @@ void fragment() {
 		float glint = smoothstep(.26,.53,ripple2+.18*glitter);
 		tone += vec3(.39,.46,.46)*glint*(1.-smoothstep(.05,.4,abs(hull-.88)));
 	}
+	// 수리장 선체 아래 그늘과 파도에 끊어지는 반영. 선체 앞면까지 시선을 연장한다.
+	vec2 yard = sea-vec2(342.,271.);
+	if (abs(yard.x)<36. && abs(yard.y)<15.) {
+		float edge = max(abs(yard.x)-26.,abs(yard.y)-5.+max(0.,-yard.x-14.)*.29);
+		tone *= 1.-.65*(1.-smoothstep(-.7,5.,edge+ripple*1.35));
+	}
+	vec2 sight = sea-CAMERA_POSITION_WORLD.xz;
+	if (sight.y>0. && sea.y<266. && sea.y>55.) {
+		float ratio = (266.-sea.y)/max(.01,sight.y);
+		vec2 image = vec2(sea.x+ratio*sight.x,(CAMERA_POSITION_WORLD.y-.25)*ratio);
+		image += vec2(4.*ripple+2.*swell,1.35*ripple+2.2*glitter-.97);
+		float metal = (1.-smoothstep(25.,29.,abs(image.x-342.)))*(1.-smoothstep(3.6,6.,image.y));
+		float cabin = (1.-smoothstep(3.,6.,abs(image.x-362.)))*(1.-smoothstep(9.,13.,image.y));
+		float blur = smoothstep(55.,191.,sea.y)*(.32+.22*glitter+.14*swell);
+		tone = mix(tone,vec3(.043,.079,.095),metal*blur);
+		tone = mix(tone,vec3(.53,.61,.61),cabin*blur*.64);
+	}
 	// 양방향 연락선. 항적은 출발할 때 길어지고 접안하면서 짧아진다.
 	vec2 rel = sea-ferry.xy;
 	float along = dot(rel,ferry.zw);

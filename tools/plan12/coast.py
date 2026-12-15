@@ -183,6 +183,8 @@ def coast(build_glb, dest):
     z += np.clip((z-12)/23,0,1)*rng.uniform(0,3,z.shape)
     lots = np.load(DATA/'coast_lots.npz')['lots']
     z = harbor_ground(x,y,z,lots)
+    # 수리장 동쪽 두 가옥의 자동 기초가 정박한 배 밑까지 돌출된다. 별도 안벽으로 받친다.
+    z[(xx>=370)&(xx<=390)&(yy>=-280)&(yy<=-260)] = -2.
     import quay
     dx,dy = xx-quay.CENTER[0],yy-quay.CENTER[1]
     z = quay.channel_floor(dx*quay.T[0]+dy*quay.T[1],dx*quay.N[0]+dy*quay.N[1],z)
@@ -250,6 +252,8 @@ def coast(build_glb, dest):
     roofs[floors>2] = [.67,.65,.60]
     from harbor import yards, streets, inlet
     inlet(mesh,x,y,z)
+    from shipyard import repair_yard
+    repair_yard(mesh)
     depots = yards(mesh,origin,u,v)
     streets(mesh,origin,u,v,floors,depots,z,x,y,dest)
     ordinary = np.delete(np.arange(len(lots)),depots)
