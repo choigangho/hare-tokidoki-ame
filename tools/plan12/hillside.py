@@ -318,6 +318,20 @@ def sea_bend(source,world,dest):
     axis = LineString(np.array(lane['pts'])[:,:2])
     shoulder = q[contains_xy(ledge,x,-z)&(q[:,:,1].mean(1)>43)]
     scatter(shoulder,closed.union(axis.buffer(1.75)),np.random.default_rng(360),plants,'수로 전망 굽이',.016)
+    # 학교 길 굽이의 흙비탈. 낮은 쪽 지붕 위로는 수로가 보여야 한다.
+    bank = Polygon([(151,208),(157.9,208),(158.8,215),(160,220),(162,224),
+                    (165,227),(169,229),(166,232),(159,229),(153,220)])
+    slope = q[contains_xy(bank,x,-z)]
+    road = next(l for l in world['lanes'] if l['id']=='LN120')
+    clear = closed.union(LineString(np.array(road['pts'])[:,:2]).buffer(1.04)).union(axis.buffer(1.85))
+    rng = np.random.default_rng(120)
+    centers = slope.mean(1)
+    for east,north,size in [(156.1,217.8,.93),(158.5,225.4,.78)]:
+        distance = np.hypot(centers[:,0]-east,centers[:,2]+north)
+        center = centers[distance.argmin()]
+        if distance.min()<1 and not contains_xy(clear,center[0],-center[2]):
+            plants.append(['kusu',*np.round(center-[0,.16,0],3),size,round(rng.uniform(-3,3),3)])
+    scatter(slope,clear,rng,plants,'학교 위 골목',.014)
     for tree in plants:
         if tree[0]=='kaki' and np.hypot(tree[1]-147.572,tree[3]+198.43)<.12:
             tree[4] = .78

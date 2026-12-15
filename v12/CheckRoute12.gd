@@ -86,6 +86,7 @@ func run() -> void:
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
+		check_school_landing()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -159,14 +160,24 @@ func run() -> void:
 
 # 전망길의 세 방향을 각기 다른 순서로 이어서 걸어 본다.
 func check_fan_landing() -> void:
-	var walker := town.walker
 	var entry := PackedVector3Array([Vector3(123.28,0,-174.20),Vector3(122.92,0,-176.18),
 		Vector3(122.87,0,-177.31),Vector3(123.04,0,-178.22)])
 	var west := PackedVector3Array([Vector3(121.60,0,-178.16),Vector3(119.40,0,-177.29)])
 	var east := PackedVector3Array([Vector3(124.73,0,-179.34),Vector3(127.62,0,-181.25)])
-	west.reverse()
-	east.reverse()
-	var arms := [entry,west,east]
+	check_three_arms(entry,west,east,"LN134·LN087·LN036 전망길")
+
+func check_school_landing() -> void:
+	var school := PackedVector3Array([Vector3(159,0,-216.625),Vector3(159.25,0,-212.75),
+		Vector3(159.875,0,-209.75),Vector3(160,0,-207),Vector3(160.25,0,-206.125)])
+	var west := PackedVector3Array([Vector3(159.25,0,-205.125),Vector3(156,0,-204.625)])
+	var port := PackedVector3Array([Vector3(160.75,0,-205.375),Vector3(162,0,-204.25)])
+	check_three_arms(school,west,port,"LN120·LN036·LN023 학교 위")
+
+func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: PackedVector3Array,label: String) -> void:
+	var walker := town.walker
+	var arms := [entry,west.duplicate(),east.duplicate()]
+	arms[1].reverse()
+	arms[2].reverse()
 	for i in range(3):
 		var path: PackedVector3Array = arms[i].duplicate()
 		var other: PackedVector3Array = arms[(i+1)%3].duplicate()
@@ -182,7 +193,7 @@ func check_fan_landing() -> void:
 		follow(path)
 		if failed:
 			return
-	print("[town12] LN134·LN087·LN036 전망길 층계참 세 방향 왕복 통과")
+	print("[town12] ",label," 층계참 세 방향 왕복 통과")
 
 func check_ridge_forks() -> void:
 	var walker := town.walker
