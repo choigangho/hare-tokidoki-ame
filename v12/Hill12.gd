@@ -502,8 +502,6 @@ func garden_wing(path: PackedVector3Array) -> void:
 func school_rail(extension: Array,turn: Array) -> void:
 	var line := PackedVector3Array()
 	var bounds := Rect2()
-	const IVORY := "d4d2bd"
-	const GREY := "868a85"
 	var posts := [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
 			[178.04,27.22,178],[177.95,27.29,180],[177.8,27.45,182],[177.18,27.65,184],
 			[177.17,27.68,186],[177.24,27.67,188],[177.34,27.6,190],[177.49,27.55,192],
@@ -511,40 +509,12 @@ func school_rail(extension: Array,turn: Array) -> void:
 	posts.append_array(extension)
 	for row: Array in turn+posts:
 		line.append(Vector3(row[0],row[1],-row[2]))
-	var edge := PackedVector3Array()
-	for i in range(line.size()):
-		var foot := line[i]
-		var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
-		tangent.y = 0
-		var face := Basis.looking_at(tangent)
-		var xy := Vector2(foot.x,foot.z)
-		bounds = Rect2(xy,Vector2.ZERO) if i==0 else bounds.expand(xy)
-		# 안쪽 원호의 중간점에는 강판만 굽히고 지주는 띄워 둔다.
-		if turn.is_empty() or i not in [3,5]:
-			piece(foot+Vector3(0,.276,0),Vector3(.096,.876,.096),IVORY)
-			piece(foot+Vector3(0,.077,0),Vector3(.115,.163,.115),GREY)
-			piece(foot+Vector3(0,.709,0),Vector3(.105,.035,.105),GREY)
-			for y: float in [.46,.613]:
-				piece(foot+face*Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
-		if i==0 or ((turn.is_empty() or i>=6) and (i-turn.size())%3==0) or i==line.size()-1:
-			piece(foot+Vector3(0,.783,0),Vector3(.031,.22,.027),GREY)
-			piece(foot+Vector3(0,.875,0),Vector3(.105,.119,.044),IVORY,face)
-			piece(foot+Vector3(0,.875,0),Vector3(.076,.092,.051),"da812a",face)
-		# 강판 중심과 충돌선을 동시에 꺾어 굽이의 틈을 없앤다.
-		if i>0 and i<=turn.size():
-			var prev := line[i-1]
-			var join := (foot-prev).normalized()*.032
-			span(prev-join-Vector3.UP*.048,foot+join-Vector3.UP*.048,.218,.246,"a29b8e")
-		var front := foot-face.x*.093
-		if i>0:
-			var a := edge[-1]
-			var delta := front-a
-			var frame := Basis.looking_at(delta)
-			for j in range(4):
-				var tilt := Basis(Vector3.BACK,.78 if j%2==0 else -.78)
-				piece((a+front)*.5+Vector3.UP*(.422+.077*j),Vector3(.018,.111,delta.length()+.032),IVORY,frame*tilt)
-			edge.append(a.lerp(front,.5))
-		edge.append(front)
+	var barrier := preload("res://SchoolBarrier12.gd").new()
+	add_child(barrier)
+	var edge := barrier.build(line,turn.size(),aggregate)
+	bounds = Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
+	for p in edge:
+		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.46))
 
