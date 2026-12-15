@@ -56,6 +56,8 @@ import east_steps
 import east_climb
 import east_spur
 import east_ridge
+import north_loop
+import four_steps
 import stationery
 import east_doors
 import camera_lane
@@ -132,6 +134,8 @@ def read(path, *, street=False, scatter=False):
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
+                pos,triangles = four_steps.trim(m["name"],pos,triangles)
+                pos,triangles = north_loop.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 triangles = east_ridge.trim(m["name"],pos,triangles)
                 pos = east_ridge.grade(path.with_name("world_v11.json"),m["name"],pos)
                 pos = east_spur.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -208,6 +212,8 @@ def read(path, *, street=False, scatter=False):
         yield from stationery.pads()
         yield from east_doors.pads()
         yield from east_steps.pads()
+        yield from four_steps.pads()
+        yield from north_loop.pads(path.with_name("world_v11.json"))
         yield from east_ridge.pads(path.with_name("world_v11.json"))
         yield from east_spur.pads(path.with_name("world_v11.json"))
         yield from east_climb.pads(path.with_name("world_v11.json"))
@@ -383,6 +389,8 @@ def surfaces(path,parts=None):
         if part[0] in ('T_ground','R_informal'):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
+                yield from four_steps.terraces()
+                yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
                 yield from closures(pos,normals,tris)
@@ -640,6 +648,8 @@ def bake(tmp):
     east_climb.garden(tmp/"trees.json",read)
     east_spur.garden(tmp/"trees.json",read)
     east_ridge.garden(tmp/"trees.json",read)
+    north_loop.garden(tmp/"trees.json",read)
+    four_steps.garden(tmp/"trees.json")
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)

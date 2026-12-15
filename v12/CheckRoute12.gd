@@ -111,6 +111,7 @@ func run() -> void:
 		check_east_steps()
 		check_east_climb()
 		check_east_spur()
+		check_north_loop()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -443,7 +444,72 @@ func check_roof_lane() -> void:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
+func check_north_loop() -> void:
+	var lanes := {}
+	for r: Dictionary in town.world.lanes:
+		lanes[r.id] = r.pts
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var records_by_lane := {}
+	for r: Dictionary in records:
+		records_by_lane[r.lane] = r
+	if not records_by_lane.has("four_steps") or not records_by_lane.has("north_loop"):
+		push_error("[town12] 북쪽 순환길 사거리 누락")
+		failed = true
+		return
+	var arms: Array = records_by_lane.four_steps.arms
+	if arms.size()!=4 or records_by_lane.four_steps.lips.size()!=75:
+		push_error("[town12] 신사 뒤 사거리 단 수 확인")
+		failed = true
+		return
+	var line := PackedVector3Array([Vector3(349.9,0,-258.7)])
+	var incoming: Array = arms[1].duplicate()
+	incoming.reverse()
+	var back: Array = lanes.LN025.duplicate()
+	back.reverse()
+	for section: Array in [records_by_lane.east_upper.upper_walk,records_by_lane.north_loop.loop_walk,
+			lanes.LN106.slice(10,26),incoming,[[296.65,264.22]],arms[0],lanes.LN004.slice(19),back]:
+		for row: Array in section:
+			line.append(Vector3(row[0],0,-row[1]))
+	line.append(line[0])
+	var walker := town.walker
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+	walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	for direction in range(2):
+		follow(line)
+		if failed:
+			return
+		line.reverse()
+	var length_m := 0.
+	for i in range(1,line.size()):
+		length_m += line[i-1].distance_to(line[i])
+	print("[town12] 동쪽 58단 위에서 신사 뒤 사거리로 북쪽 %.1fm 순환 양방향 통과"%length_m)
+	var junction := Vector3(296.65,0,-264.22)
+	for i in range(4):
+		var branch := PackedVector3Array([junction])
+		for p: Array in arms[i]:
+			if absf(walker.height_at(Vector2(p[0],-p[1]))-p[2])>.025:
+				push_error("[town12] 신사 뒤 사거리 계단 높이 %s" % str(p))
+				failed = true
+				return
+			branch.append(Vector3(p[0],0,-p[1]))
+		if i==2:
+			branch.append(Vector3(282.48,0,-268.17))
+		elif i==3:
+			branch.append(Vector3(295.4,0,-268.92))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(junction.x,junction.z))
+		walker.eye = junction+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(branch)
+			if failed:
+				return
+			branch.reverse()
+	print("[town12] 신사 뒤 네 갈래 75단 왕복 통과")
+
 func check_east_spur() -> void:
+	check_east_branch("north_loop","북쪽 고갯길","loop_walk",194,97,
+		PackedVector2Array([Vector2(349.08,-263.65),Vector2(348.88,-264.53)]),2)
 	check_east_branch("east_spur","철길 굽이 26m","spur_walk",52,16,
 		PackedVector2Array([Vector2(359.2,-188.36),Vector2(362.24,-188.91)]))
 	check_east_branch("east_ridge","동쪽 능선","ridge_walk",100,17,
