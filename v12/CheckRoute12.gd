@@ -2687,8 +2687,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=18:
-		push_error("[town12] 육교 주변 일곱 면과 공원 앞 두 점포 확인 필요")
+	if edges.size()!=20:
+		push_error("[town12] 육교 주변 일곱 면과 공원 앞 두 점포·역 앞 염색점 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -2710,7 +2710,7 @@ func check_kiriya() -> void:
 				push_error("[town12] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town12] 육교 주변 일곱 면과 공원 앞 진열대·화단 접근 검사 통과")
+	print("[town12] 육교 주변 일곱 면과 공원 앞 진열대·화단 및 역 앞 염색점 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town12] 창고 전시함 누락")
