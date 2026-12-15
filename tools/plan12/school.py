@@ -178,3 +178,60 @@ def front(groups,origin,axes,length,bottom,top):
         key = np.floor((origin+center*axes[0])[[0,2]]/48).astype(int)
         groups[(*key,'Window')].append((verts,index.ravel()))
     return len(windows)
+
+
+# B2345 현관. 기존 직선 계단은 비탈 차도의 측구를 넘어섰다.
+# 현관 앞에서 길과 나란히 돌아 내리고, 아래쪽 참에서 다시 차도를 향한다.
+PORCH = (175.00,176.04,159.30,160.38)
+FOOT = 162.0
+TREAD = .27
+RISE = .162
+
+
+def porch_trim(v,tri):
+    x,h,z = v[tri].mean(1).T
+    old = (x>174.15)&(x<177.1)&(z< -158.7)&(z> -161.1)&(h>25.42)&(h<27.28)
+    return tri[~old]
+
+
+def porch_steps():
+    from thresholds import slab
+    def pad(left,right,start,end,top):
+        return slab([0,0,0],[0,0,1],left,right,-end,-start,top,top-25.15)
+    left,right,start,end = PORCH
+    # 기존 집터에 묻히는 부분도 문 폭을 따라 마감한다.
+    yield slab([174.28819,27.25,-159.46274],[.84164584,0,-.54002982],-.83,.83,-.036,.96,.012,2.1)
+    yield pad(left-.10,right,start,end,27.258)
+    for i in range(6):
+        yield pad(left,right,end+TREAD*i,end+TREAD*(i+1),27.258-RISE*(i+1))
+    yield pad(left,right+.04,FOOT,FOOT+.91,26.124)
+
+
+def porch_wall(pos,caps):
+    """B2345 위쪽 돌담의 꺾인 덮개 끝에서 흙 비탈까지 옆면을 잇는다."""
+    q = pos[caps]
+    x,h,z = q.mean(1).T
+    top = q[(x>173)&(x<175)&(z< -161.5)&(z> -163.6)&(h>27.95)&(h<29.1)]
+    # 안쪽 돌벽은 이미 있다. 맞붙은 삼각형의 공통 변도 빼고 열린 바깥 변만 잇는다.
+    edges = {}
+    for face in top:
+        for a,b in zip(face,np.roll(face,-1,axis=0)):
+            key = tuple(sorted((tuple(a),tuple(b))))
+            if key in edges:
+                del edges[key]
+            else:
+                edges[key] = (a,b)
+    sides = []
+    for a,b in edges.values():
+        if min(a[0],b[0])<173.6 or max(a[0],b[0])<174.17:
+            continue
+        down = np.array([0.,2.25,0.])
+        sides.extend([[b,a,a-down],[b,a-down,b-down]])
+    if not sides:
+        return
+    tri = np.array(sides,dtype='f')
+    a,b,c = tri.transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    v = tri.reshape(-1,3)
+    yield 'W_ishizumi',[.53,.49,.44],v,n.repeat(3,axis=0),v[:,:2],np.arange(len(v)).reshape(-1,3)

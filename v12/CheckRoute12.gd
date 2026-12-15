@@ -427,6 +427,26 @@ func check_school_line() -> void:
 	follow(stairs)
 	if failed:
 		return
+	var porch := PackedVector3Array([Vector3(177,26.12,-162.46),Vector3(175.53,26.12,-162.46)])
+	for i in 7:
+		var at := Vector3(175.53,0,-161.865+.27*i)
+		at.y = walker.height_at(Vector2(at.x,at.z))
+		if not is_finite(at.y) or absf(at.y-(26.286+.162*i))>.012:
+			push_error("[town12] B2345 계단 높이 "+str(at))
+			failed = true
+			return
+		porch.append(at)
+	porch.append(Vector3(175.53,27.26,-159.92))
+	porch.append(Vector3(174.92,27.26,-159.92))
+	walker.reset()
+	walker.foot_y = porch[0].y
+	walker.eye = porch[0]+Vector3.UP*walker.EYE
+	follow(porch)
+	porch.reverse()
+	follow(porch)
+	if failed:
+		return
+	print("[town12] 학교 비탈 B2345 측구 옆 두 굽이와 현관 왕복 통과")
 	print("[town12] 학교 서쪽 기둥 난간부터 벽 손잡이까지 19단 왕복 통과")
 	# 학교 쪽 좁은 입구에서도 같은 참까지 오르고 내려온다.
 	var east := PackedVector3Array([Vector3(219.56,0,-233.41),Vector3(219.56,0,-235.13),Vector3(218.47,0,-235.24)])
