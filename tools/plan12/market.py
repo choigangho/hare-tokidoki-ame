@@ -52,4 +52,15 @@ def replace(parts):
                     shutter[:] = False
                 keep[local[canopy|shutter]] = False
             t = t[keep]
-        yield kind,col,p,n,uv,t
+        # B2376의 낮은 출입문과 격자, 천만 교체한다. 기와 차양과 바깥 파풍판은 남긴다.
+        if kind in ('H_sf_wood','H_sf_noren','H_door','H_frame'):
+            x,y,z = (p[t]-[201.85,20.05,-150.48]).mean(1).T
+            along = -x-.007112*z
+            depth = .007112*x-z
+            top = 2.48 if kind=='H_frame' else 2.96
+            front = ((along>-.01)&(along<7.05)&(depth>-.002)&(depth<.405)&(y>.36)&(y<top))
+            if front.any():
+                print('[town12] 레몬밭 과자점 기존 앞면 교체',kind,front.sum())
+                t = t[~front]
+        if len(t):
+            yield kind,col,p,n,uv,t
