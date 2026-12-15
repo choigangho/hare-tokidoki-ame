@@ -183,6 +183,7 @@ def build_walk(read, tmp, plan, dest, additions):
             if radius<=ix<W-radius and radius<=iy<H-radius:
                 obstacles[iy-radius:iy+radius+1,ix-radius:ix+radius+1] = True
     shrine.paving(z,obstacles,X0,Y0,SCALE,world)
+    shrine.rear(z,obstacles,X0,Y0,SCALE)
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     stationery.paving(z,obstacles,X0,Y0,SCALE)

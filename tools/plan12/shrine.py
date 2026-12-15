@@ -365,3 +365,50 @@ def wings(groups,path,source):
                             parts.append(([u,(h0+h1)/2+offset,(d0+d1)/2-.083],
                                           [thick,thick,span+.17],col,turn))
             solids(groups,origin,axes,parts)
+
+
+def garden(path):
+    import json
+    plants = json.loads(path.read_text())
+    rng = np.random.default_rng(2086)
+
+    def plant(kind,u,d,size):
+        x,y = point(u,d)
+        plants.append([kind,round(x,3),25.88,round(-y,3),round(size,3),round(rng.uniform(-3,3),3)])
+
+    plant('kusu',11.55,28.33,1.08)
+    plant('kusu',15.6,29.7,.58)
+    plant('kaki',16.1,18.1,.62)
+    plant('kaki',7.46,26.7,.86)
+    for a,b,n in [((6.35,18),(6.52,28),14),((7,28.1),(9.6,28.1),5),
+                  ((9.95,29.85),(18.9,30.15),16),((18.4,29.5),(18.7,23.2),10),
+                  ((18.6,18.65),(8.1,17.95),14)]:
+        for i,(u,d) in enumerate(np.linspace(a,b,n)):
+            size = rng.uniform(.64,1.18) if d>27.8 and u<17 else rng.uniform(.29,.56)
+            plant('ajisai' if i%4==1 else 'shrub',u+rng.uniform(-.28,.28),d,size)
+            for _ in range(4):
+                x,y = rng.uniform(-.83,.83,2)
+                plant('fern' if i%3 else 'sedge',u+x,d+y,rng.uniform(.75,1.32))
+    path.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def rear(z,blocked,x0,y0,scale):
+    # 동쪽 골목에서만 진입한다. 본전 울타리, 석등과 나무 둘레는 비운다.
+    row,col = int((237-y0)*scale),int((282-x0)*scale)
+    slab = z[row:row+26*scale,col:col+25*scale]
+    mask = blocked[row:row+slab.shape[0],col:col+slab.shape[1]]
+    y,x = np.indices(slab.shape)
+    a,b = (x+col)/scale+x0-GATE[0],(y+row)/scale+y0-GATE[1]
+    u,d = a*RIGHT[0]+b*RIGHT[1],a*IN[0]+b*IN[1]
+    inside = (u>7.2)&(u<18.02)&(d>19.25)&(d<27.25)
+    inside &= (u-7.46)**2+(d-26.7)**2>1.45**2
+    inside &= (u-11.55)**2+(d-28.33)**2>1.7**2
+    for px,pd in [(8,22.4),(15.8,26.7)]:
+        inside &= (abs(u-px)>.56)|(abs(d-pd)>.56)
+    entry = (u>17.5)&(u<21.34)&(abs(d-20.75)<1.05)
+    mask[inside|entry] = False
+    slab[inside|entry] = 25.9
+    slab[(inside|entry)&(u>=8.17)&(u<19.72)&(abs(d-20.75)<.66)] = 25.94
+    slab[inside&(abs(u-13.53)<.53)&(d>=21.41)&(d<26.31)] = 25.94
+    slab[entry&(u>19.72)] = 25.98
+    mask[(u>19.4)&(u<20.22)&~entry&(d>17)&(d<31)] = True
