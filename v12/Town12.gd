@@ -341,6 +341,9 @@ func _ready() -> void:
 		var underpass := Underpass.new()
 		add_child(underpass)
 		underpass.build(village.surface_texture("Concrete048"))
+		walker.station_garden = preload("res://StationGarden12.gd").new()
+		add_child(walker.station_garden)
+		walker.station_garden.build(village.surface_texture("Wood098"),village.finish("Masonry"),walker.grid_height)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)

@@ -110,6 +110,7 @@ func run() -> void:
 		check_upper_entries()
 		check_west_avenue()
 		check_underpass()
+		check_station_garden()
 		check_avenue()
 		check_east_avenue()
 		check_repair_shop()
@@ -2296,8 +2297,45 @@ func check_repair_shop() -> void:
 	if not failed:
 		print("[town12] 동쪽 철길 끝 도로 다섯 줄과 자전거 수리점 입구·대여대 왕복 통과")
 
+func check_station_garden() -> void:
+	var walker := town.walker
+	var garden := walker.station_garden
+	if not garden or garden.posts.size()<60:
+		push_error("[town12] 역 남쪽 경계 누락")
+		failed = true
+		return
+	for p in garden.posts:
+		if p.y<2.65 or not garden.blocked(Vector2(p.x,p.z)):
+			push_error("[town12] 역 남쪽 난간·담 접지와 충돌 확인 %s"%p)
+			failed = true
+			return
+	if not garden.blocked(Vector2(106.18,22.25)):
+		push_error("[town12] 꽃집 진열대 경계 누락")
+		failed = true
+	for offset: float in [-.38,.38]:
+		walker.reset()
+		walker.foot_y = 4.15
+		walker.eye = Vector3(97.,4.15+walker.EYE,20.35)
+		var trail := PackedVector3Array([Vector3(97.,0,20.35),Vector3(106.4,0,20.64+offset),
+			Vector3(109.1,0,18.73+offset),Vector3(111.7,0,14.84+offset),Vector3(119.2,0,10.61+offset),
+			Vector3(123.,0,6.25+offset),Vector3(125.3,0,3.26+offset),Vector3(131.,0,1.41+offset)])
+		follow(trail)
+		trail.reverse()
+		follow(trail)
+	# 지하로 걸을 때는 선로 쪽 울타리를 통과하고 지상으로 걸을 때는 지붕 위를 건넌다.
+	var path := PackedVector3Array([Vector3(97.,0,20.35),Vector3(97.,0,18.27),Vector3(90.,0,18.27),Vector3(86.6,0,18.37)])
+	follow(path)
+	if walker.foot_y<3.:
+		push_error("[town12] 지하도 위 보행 높이 확인")
+		failed = true
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 역 남쪽 꽃집·벚나무 둘레 두 줄 및 터널 지붕 위 왕복 통과")
+
 func check_underpass() -> void:
 	var walker := town.walker
+	walker.foot_y = Town.Underpass.LOW
 	for sign_side: float in [-1.,1.]:
 		for z in range(-19,20):
 			if not walker.near_obstacle(Vector2(88.6+sign_side*.84,z)):
