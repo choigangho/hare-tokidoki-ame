@@ -4,7 +4,7 @@ const HALF_GAUGE := 0.5335
 const BED := "736c60"
 const STEEL := "514035"
 const CROWN := "92918b"
-const CLIP := Rect2(-36,-329,408,366)
+const CLIP := Rect2(-36,-329,492,366)
 const FIRST := Rect2(150,-90,50,50)
 const SPACING := 0.60
 
@@ -64,6 +64,7 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 		valid = true
 	if track.id=="w741234082":
 		boundary(pts)
+		boundary(pts,true)
 	finish_parts()
 
 func gantry(world: Dictionary) -> void:
@@ -83,7 +84,7 @@ func gantry(world: Dictionary) -> void:
 	var last_pole := Vector3.ZERO
 	for i in range(1,north.size()):
 		var p := north[i]
-		if p.x<204 or p.x>372 or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
+		if p.x<204 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
 			continue
 		var q := pair[0]
 		for j in range(1,pair.size()):
@@ -121,18 +122,21 @@ func gantry(world: Dictionary) -> void:
 const DARK_WIRE := "383b3b"
 
 # 두 건널목 사이의 낮은 철망. 선로를 기준으로 도로 쪽에만 놓는다.
-func boundary(pts: PackedVector3Array) -> void:
+func boundary(pts: PackedVector3Array,east := false) -> void:
 	var panels: Array[Transform3D] = []
 	var last := Vector3.ZERO
 	for i in range(1,pts.size()-1):
 		var p := pts[i]
-		if p.x<212 or p.x>297:
+		if east and (p.x<324 or p.x>393):
+			continue
+		if not east and (p.x<212 or p.x>297):
 			continue
 		var outward := (pts[i+1]-pts[i-1]).cross(Vector3.UP).normalized()
 		if outward.z<0:
 			outward = -outward
 		var at := p+outward*2.27
-		edge.append(Vector2(at.x,at.z))
+		if not east:
+			edge.append(Vector2(at.x,at.z))
 		piece(at+Vector3.UP*.51,Vector3(.06,1.36,.06),"52766b")
 		piece(at+Vector3.UP*1.197,Vector3(.076,.035,.076),"63867c")
 		if not last.is_zero_approx():

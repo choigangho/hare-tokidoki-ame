@@ -93,7 +93,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane=="sea_bend")
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["sea_bend","east_steps"])
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
@@ -101,6 +101,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 	gym_lane()
 	stationery_lane()
 	east_bridges()
+	var seat := preload("res://TrainSeat12.gd").new()
+	add_child(seat)
+	seat.build()
 	add_child(school_plots)
 	school_plots.build_garden()
 	add_child(wash)
@@ -904,6 +907,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>349 and preload("res://TrainSeat12.gd").blocked(at):
+		return true
 	if preload("res://TinGarden12.gd").blocked(at) or preload("res://HarborGarden12.gd").blocked(at):
 		return true
 	if book_steps and book_steps.blocked(at):

@@ -102,6 +102,7 @@ func run() -> void:
 		check_side_gym()
 		check_stationery()
 		check_east_bridges()
+		check_east_steps()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -429,6 +430,54 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
+
+func check_east_steps() -> void:
+	var walker := town.walker
+	var line := PackedVector2Array([Vector2(341.43,-178.93),Vector2(344,-179.5),
+		Vector2(346.22,-179.8),Vector2(346.73,-178.76),Vector2(349.49,-173.47),
+		Vector2(352.25,-166.56),Vector2(352.88,-164.99)])
+	for offset: float in [0.,-.44,.44]:
+		var route := PackedVector3Array()
+		for i in range(line.size()):
+			var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
+			var p := line[i]+tangent.normalized().orthogonal()*offset
+			route.append(Vector3(p.x,0,p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	for j in range(11):
+		var p := Vector2(353.215,-164.146)+Vector2(.928,-.371)*(-2.36+j*.42)
+		if not walker.hill.blocked(p,7.8):
+			push_error("[town12] 동쪽 철길 전망 난간 누락 %s"%p)
+			failed = true
+			return
+	var seat := Town.TrainSeat
+	var center := seat.CENTER
+	var approach := center+seat.FACE*.93
+	follow(PackedVector3Array([Vector3(346.2,0,-179.8),Vector3(349.49,0,-173.47),
+		Vector3(352.88,0,-164.99),approach]))
+	if failed:
+		return
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(seat.REST)>.01 or not walker.near_obstacle(Vector2(center.x,center.z)):
+		push_error("[town12] 철길 벤치 앉기와 몸통 충돌 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(walker.eye)>.01:
+		push_error("[town12] 철길 벤치 일어서기 확인")
+		failed = true
+		return
+	print("[town12] 동쪽 굽이·LN017 32단 세 줄 왕복과 전망 난간 통과")
 
 func check_east_bridges() -> void:
 	var walker := town.walker
