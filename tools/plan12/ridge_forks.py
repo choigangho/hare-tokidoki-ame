@@ -34,6 +34,47 @@ def corridor(world):
                         for l in world['lanes'] if l['id'] in ('LN075','LN105','LN082','LN044','LN021','LN117','LN026','LN091','LN045')])
 
 
+# LN087 맨 아래 단을 기준으로 동쪽으로 내려가는 거리와 계단 폭 방향을 잰다.
+ORIGIN = np.array([121.88,176.89])
+AXIS = np.array([.9772,.2121])
+SIDE = AXIS[::-1]*[-1,1]
+# 북쪽 담과 남쪽 집 쪽 진행 거리가 달라 단의 양 끝을 따로 잇는다.
+FAN = [(2.31,1.53,55.18),(2.96,1.86,55.01),(3.62,2.19,54.84),
+       (4.29,2.52,54.67),(4.96,2.85,54.50)]
+
+
+def corner(u,v):
+    return ORIGIN+AXIS*u+SIDE*v
+
+
+def fan_edge(a,b):
+    return corner(a,-.48),corner(b,4.14+.2*(b-.5))
+
+
+def fan_paving(slab):
+    # 아래 두 갈래 사이의 삼각형을 없애고 기존 다섯 단의 둘째 단까지 덮는다.
+    for i,(a,b,h) in enumerate(FAN):
+        start = fan_edge(*FAN[i-1][:2]) if i else fan_edge(.47,.43)
+        end = fan_edge(a,b)
+        name,color,p,_,uv,t = slab([0,0,0],[0,0,1],0.,1.,-4.5,0.,h,4.)
+        # 축을 따라 윗단 쪽으로 3 cm씩 겹쳐 모따기 밑이 보이지 않게 한다.
+        s = -p[:,2:3]/4.5
+        left = start[0]*(1-s)+start[1]*s-.03*AXIS
+        right = end[0]*(1-s)+end[1]*s
+        p[:,[0,2]] = (left+(right-left)*p[:,:1])*[1,-1]
+        q = p[t]
+        n = np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0])
+        n /= np.linalg.norm(n,axis=1,keepdims=True)
+        yield name,color,p,n.repeat(3,axis=0),uv,t
+    # LN134에서 올라오는 폭을 남기고 LN087 쪽에 한 단 더 둔다.
+    center = [ORIGIN[0],0,-ORIGIN[1]]
+    front = [-AXIS[1],0,-AXIS[0]]
+    yield slab(center,front,-1.03,-.20,.02,4.23,55.374,3.6)
+    yield slab(center,front,-.73,.04,.015,4.13,55.58,3.6)
+    # 두 내리막 사이에 끼어 있던 삼각형 틈을 난간 기초까지 메운다.
+    yield slab(center,front,-4.12,-1.76,-1.18,-.38,54.78,3.6)
+
+
 def cut(kind,pos,normals,uv,tri,clip):
     if kind=='R_conc_stair':
         q = pos[tri]
@@ -44,6 +85,12 @@ def cut(kind,pos,normals,uv,tri,clip):
         summit = (x>231)&(x<236)&(z<-288.8)&(z>-292.6)&(top>41.9)
         turn = (x>212.9)&(x<216.2)&(z<-275.8)&(z>-279.35)&(top>40.70)&(top<41.25)
         return pos,normals,uv,tri[~(west|east|summit|turn)]
+    # 갈림길을 가로질렀던 포장만 새 참 아래로 내린다.
+    uv_local = (pos[:,[0,2]]*[1,-1]-ORIGIN)@np.stack([AXIS,SIDE],axis=1)
+    d,v = uv_local.T
+    old = (d>.14)&(d<4.85)&(v>-.66)&(v<4.85)&(pos[:,1]>54.45)
+    pos = pos.copy()
+    pos[old,1] = 54.29
     return clip(pos,normals,uv,tri,[
         (213.38,215.24,268.33,270.14),(212.28,213.38,267.21,270.14),
         (214.55,217.64,275.93,277.49),(213.55,216.21,277.06,279.08),(230.96,234.02,288.11,291.14),
@@ -54,6 +101,7 @@ def cut(kind,pos,normals,uv,tri,clip):
 def paving(slab):
     def block(a,b,c,d,h):
         return slab([0,0,0],[0,0,1],a,b,-d,-c,h,h-29.95)
+    yield from fan_paving(slab)
     # B1985의 미닫이 아래부터 길 쪽까지, 집 모서리 아래도 받친다.
     yield slab([237.98993,0,-278.90308],[.9709615,0,-.239236],-1.12,1.38,-.10,1.23,38.662,2.46)
     yield block(230.91,234.06,288.08,291.23,41.48)
@@ -178,4 +226,11 @@ def details():
         lips.append([x+.014*dx,y+.014*dy,h,u+.014*dx,v+.014*dy,h,dx,dy])
     # 끝집 우편함 너머 낙차는 아래 지붕과 수평선이 보이는 낮은 난간으로 닫는다.
     rails.append([[238.34,278.00,38.66],[239.28,278.30,38.66],[239.93,278.49,38.66]])
+    for a,b,h in FAN:
+        start,end = fan_edge(a,b)
+        side = (end-start)/np.linalg.norm(end-start)
+        high = side[::-1]*[-1,1]
+        lips.append([*(start+side*.21+high*.015),h,*(end-side*.19+high*.015),h,*high])
+    lips.append([*corner(.716,.19),55.58,*corner(.716,4.04),55.58,*(-AXIS)])
+    lips.append([*corner(1.015,.21),55.374,*corner(1.015,4.08),55.374,*(-AXIS)])
     return dict(lane='LN141',rails=rails,lips=lips)

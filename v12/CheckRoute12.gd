@@ -85,6 +85,7 @@ func run() -> void:
 		check_gym()
 		check_school_line()
 		check_ridge_forks()
+		check_fan_landing()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -155,6 +156,33 @@ func run() -> void:
 		failed = errors
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
+
+# 전망길의 세 방향을 각기 다른 순서로 이어서 걸어 본다.
+func check_fan_landing() -> void:
+	var walker := town.walker
+	var entry := PackedVector3Array([Vector3(123.28,0,-174.20),Vector3(122.92,0,-176.18),
+		Vector3(122.87,0,-177.31),Vector3(123.04,0,-178.22)])
+	var west := PackedVector3Array([Vector3(121.60,0,-178.16),Vector3(119.40,0,-177.29)])
+	var east := PackedVector3Array([Vector3(124.73,0,-179.34),Vector3(127.62,0,-181.25)])
+	west.reverse()
+	east.reverse()
+	var arms := [entry,west,east]
+	for i in range(3):
+		var path: PackedVector3Array = arms[i].duplicate()
+		var other: PackedVector3Array = arms[(i+1)%3].duplicate()
+		other.reverse()
+		path.append_array(other)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] LN134·LN087·LN036 전망길 층계참 세 방향 왕복 통과")
 
 func check_ridge_forks() -> void:
 	var walker := town.walker
