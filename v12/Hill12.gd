@@ -120,6 +120,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
 		if record.lane=="upper_bend":
+			var home := preload("res://RooftopHome12.gd").new()
+			add_child(home)
+			home.build(timber)
 			upper_screen(record.rails[0][record.gates[0][2]])
 		if record.lane=="piano_lane":
 			var yard := preload("res://UpperGarden12.gd").new()
