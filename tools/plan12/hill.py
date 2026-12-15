@@ -5,6 +5,7 @@ import summit
 import west_view
 import west_lane
 import grove_steps
+import east_steps
 import north_ridge
 import roof_lane
 import ridge_forks
@@ -227,4 +228,5 @@ def hill(world, read, src, routes, dest):
             x,y,z = anchor+front*d
             rail.append([x,-z,y-j*item['rise']])
         result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
+    result.append(east_steps.info())
     dest.write_text(json.dumps(result,separators=(',',':')))

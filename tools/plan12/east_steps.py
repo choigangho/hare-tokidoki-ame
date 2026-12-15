@@ -1,0 +1,168 @@
+"""동쪽 철길 위 계단. 양쪽 끝점을 단면으로 쓰고 난간과 보행면도 여기서 만든다."""
+import numpy as np
+from shapely import Polygon, union_all, contains_xy
+from thresholds import slab
+
+TOP = 13.12
+BASE = 7.81
+UPPER = np.linspace([[342.76,177.54],[341.97,181.18]],[[345.2,177.95],[345.2,181.53]],8)
+A = np.array([346.73,178.76])
+B = np.array([349.49,173.47])
+C = np.array([352.25,166.56])
+D = (C-B)/np.linalg.norm(C-B)
+SIDE = np.array([-D[1],D[0]])
+
+
+def section(center,direction):
+    axis = np.array([-direction[1],direction[0]])
+    return center+np.outer([-1.16,1.16],axis/np.linalg.norm(axis))
+
+
+def flights():
+    # 첫 굽이 아래에서 두 방향의 평균으로 층계참을 놓는다.
+    v = (B-A)/np.linalg.norm(B-A)
+    a = np.linspace(section(A,v),section(B-v*.52,v),16)
+    b = np.linspace(section(B+D*.52,D),section(C,D),18)
+    return a,b
+
+
+def courses():
+    for i in range(7):
+        yield UPPER[i],UPPER[i+1],14.29-(14.29-TOP)*i/7
+    a,b = flights()
+    # 윗길과 북쪽 골목이 만나는 사다리꼴 참.
+    yield UPPER[-1],np.array([[348.14,179.495],[348.14,181.53]]),TOP
+    for i in range(15):
+        yield a[i],a[i+1],TOP-(i+1)*(TOP-BASE)/32
+    yield a[-1],b[0],TOP-15*(TOP-BASE)/32
+    for i in range(17):
+        yield b[i],b[i+1],TOP-(i+16)*(TOP-BASE)/32
+    yield C+np.outer([-2.8,2.25],SIDE)-D*.06,C+np.outer([-2.8,2.25],SIDE)+D*2.72,BASE-.012
+
+
+def pads():
+    for a,b,h in courses():
+        # 직사각형 상판을 두 단면 사이로 보간해 안쪽과 바깥쪽 모두 빈틈을 막는다.
+        width = np.linalg.norm(a[1]-a[0])
+        run = np.linalg.norm((b-a).mean(0))
+        part = slab(np.zeros(3),np.array([0.,0.,1.]),0,width,0,run,h,3.1)
+        v,n = part[2:4]
+        u,t = v[:,0:1]/width,v[:,2:3]/run
+        xy = (1-t)*(a[0]+u*(a[1]-a[0]))+t*(b[0]+u*(b[1]-b[0]))
+        v[:,[0,2]] = xy*[1,-1]
+        p,q,r = v.reshape(-1,3,3).transpose(1,0,2)
+        normal = np.cross(q-p,r-p)
+        n[:] = np.repeat(normal/np.linalg.norm(normal,axis=1,keepdims=True),3,axis=0)
+        yield part
+
+
+def trim(pos,tri):
+    x,h,z = pos[tri].mean(1).T
+    return tri[~((x>341.94)&(x<354)&(z<-165.2)&(z>-182.45)&(h<14.31)&(h>4))]
+
+
+def shape(a,b):
+    return Polygon([a[0],a[1],b[1],b[0]])
+
+
+def zone():
+    return union_all([shape(a,b).buffer(.025) for a,b,h in courses()]+[
+        Polygon([(346,179.8),(348.6,179.9),(349.12,182.1),(346,182.1)])])
+
+
+def paving(z,mask,x0,y0,scale):
+    iy,ix = np.indices((21*scale,17*scale))
+    iy += (162-y0)*scale
+    ix += (340-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    for a,b,h in courses():
+        inside = contains_xy(shape(a,b).buffer(.002),x,y)
+        rows,cols = iy[inside],ix[inside]
+        z[rows,cols] = h
+        mask[rows,cols] = False
+
+
+def info():
+    rails,lips = [],[]
+    upper,lower = flights()
+    for side in [0,1]:
+        def foot(edge):
+            return edge[side]+(edge[1-side]-edge[side])*.045
+        run = [[*foot(e),14.29-i*(14.29-TOP)/7] for i,e in enumerate(UPPER)]
+        if side==0:
+            run.append([*foot(upper[0]),TOP])
+        rails.append(run)
+        run = [[*foot(e),TOP-(i+.5)*(TOP-BASE)/32] for i,e in enumerate(upper)]
+        run[-1][-1] = TOP-15*(TOP-BASE)/32
+        run += [[*foot(e),TOP-min(32,15.5+i)*(TOP-BASE)/32] for i,e in enumerate(lower)]
+        run[-1][-1] = BASE
+        rails.append(run)
+    for i,(a,b,h) in enumerate(courses()):
+        if i in (7,23,41):
+            continue
+        up = (a-b).mean(0)
+        lips.append([*b[0],h,*b[1],h,*(up/np.linalg.norm(up))])
+    # 철길을 바라보는 난간은 계단 입구만 비운다.
+    rim = [(-1.06,.04),(-2.68,.04),(-2.68,1.3),(-2.68,2.6),(-1.38,2.6),
+           (0,2.6),(1.14,2.6),(2.13,2.6),(2.13,1.3),(2.13,.04),(1.06,.04)]
+    rails.append([[*(C+SIDE*u+D*d),BASE-.012] for u,d in rim])
+    return dict(lane='east_steps',lips=lips,rails=rails)
+
+
+def grade(name,pos):
+    if name not in ('R_roji','T_ground','T_terrace','R_informal'):
+        return pos
+    x,h,z = pos.T
+    local = (x>340)&(x<358)&(z<-161)&(z>-184)
+    if not local.any():
+        return pos
+    v = pos[local].copy()
+    xy = v[:,[0,2]]*[1,-1]
+    for i,(a,b,top) in enumerate(courses()):
+        if i<7:
+            continue
+        # 흙 격자가 넓어 전망대 외곽 한 칸도 함께 낮춘다.
+        margin = .94 if i==41 else (.37 if i==7 else .19)
+        if name=='R_roji':
+            margin = .02
+        inside = contains_xy(shape(a,b).buffer(margin),*xy.T)
+        v[inside,1] = np.minimum(v[inside,1],top-.085)
+    result = pos.copy()
+    result[local] = v
+    return result
+
+
+def garden(path,read):
+    import json
+    from ground import draw,H,W,X0,Y0,SCALE,VOID
+    z = np.full((H,W),VOID,np.float32)
+    for name,_,v,_,_,tri in read(path.with_name('SM_Terrain.glb')):
+        if name=='T_ground':
+            draw(z,v,tri,slope=1.35)
+    trees = json.loads(path.read_text())
+    rng = np.random.default_rng(17048)
+
+    def plant(kind,x,y,scale):
+        h = float(z[round((y-Y0)*SCALE),round((x-X0)*SCALE)])
+        if 3.5<h<15.:
+            trees.append([kind,round(x,3),round(h-.066,3),round(-y,3),
+                          round(scale,3),round(rng.uniform(-3,3),3)])
+
+    # 창고 건너 비탈. 중앙의 열차와 바다를 가리지 않게 수관은 서쪽에 모은다.
+    plant('kusu',344.6,171.3,.76)
+    plant('kaki',346.4,167.8,.73)
+    for x,y in [(344.3,175.3),(346.6,173.7),(347.5,170.2),(343,167.1)]:
+        plant('lemon',x,y,rng.uniform(.94,1.29))
+    for i in range(52):
+        y = 166.8+i*.206
+        x = (352.25-(y-166.56)*.435)-rng.uniform(1.76,2.55)
+        if y<168.6:
+            x -= 1.22
+        plant('ajisai' if i%11 in [2,5,7] else 'sedge',x,y,rng.uniform(.91,1.48))
+    for i in range(58):
+        x = 346+i*.318
+        y = 158.85+(x-352)*.442+rng.uniform(3.1,4.24)
+        plant('shrub' if i%5==0 and (x<348 or x>357) else 'sedge',x,y,rng.uniform(.68,.94))
+    for x,y in [(340,143.5),(346,146.7),(361,151.5)]:
+        plant('kaki',x,y,.87)
+    path.write_text(json.dumps(trees,separators=(',',':')))
