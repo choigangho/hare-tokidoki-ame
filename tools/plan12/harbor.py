@@ -108,6 +108,11 @@ def yards(mesh,origin,u,v):
         beam(a+UP*(2.48*(j%2)),b+UP*(2.48*(1-j%2)),.41,color)
     beam(end,end-UP*18,.24,STEEL)
     block(end-UP*18,ex*1.1,UP*1.45,ez*1.1,RED)
+    blocks_mesh(mesh,boxes)
+    return np.array(chosen,dtype=int)
+
+
+def blocks_mesh(mesh,boxes):
     corners = np.array([[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],
                         [-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]])*.5
     faces = [[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0],[4,7,6],[4,6,5],[0,1,2],[0,2,3]]
@@ -115,7 +120,57 @@ def yards(mesh,origin,u,v):
     pts = data[:,:1]+corners@data[:,1:4]
     triangles = (np.arange(len(data))[:,None,None]*8+faces).reshape(-1,3)
     mesh(pts.reshape(-1,3),triangles,data[:,4].repeat(8,axis=0),np.tile([3.,0.],(len(data)*8,1)))
-    return np.array(chosen,dtype=int)
+
+
+def inlet(mesh,x,y,z):
+    """좁은 내항에 정박한 작은 배. 부잔교 끝에서 시작하고 항로 가운데를 비운다."""
+    rng = np.random.default_rng(709)
+    boxes = []
+    hulls = []
+    tones = []
+    for base,side,start,count in [(555.,1,163.,8),(579.,-1,224.,8)]:
+        axis = np.array([side,0.,0.])
+        across = np.cross(axis,UP)
+        def box(at,w,h,d,color):
+            boxes.append([at,axis*w,UP*h,across*d,color])
+        center = np.array([base,.72,start+count*3.2])
+        box(center,1.9,.61,count*6.4,STEEL)
+        for dz in (-count*3.2+2,0,count*3.2-2):
+            end = center+np.array([0.,0.,dz])
+            reach = 6.8 if side>0 else 9.8
+            ramp = axis*reach-UP*.91
+            boxes.append([end-axis*reach*.5+UP*.63,ramp,(UP+axis*(.91/reach))*.32,
+                          across*1.52,[.58,.52,.43]])
+            box(end+UP*.26,.38,3.1,.38,STEEL)
+        for i in range(count):
+            if i in (3,7):
+                continue
+            length = rng.uniform(7.1,10.6)
+            at = np.array([base+side*(1.45+length*.5),0.,start+3.2+i*6.4])
+            # 뱃머리 쪽 두 모서리를 좁히고 물에 잠기는 쪽도 안으로 물린다.
+            edge = np.array([[-.5,-1.42],[.27,-1.49],[.52,-.39],[.52,.39],[.27,1.49],[-.5,1.42]])
+            ring = edge[:,:1]*length*axis+edge[:,1:]*across
+            if map_coordinates(z,[(-(at+ring)[:,2]-y[0])/10,((at+ring)[:,0]-x[0])/10],order=1).max()>.1:
+                continue
+            hulls.append(np.vstack([at+.8*ring-UP*.54,at+ring+UP*1.11]))
+            paint = [CREAM,[.23,.45,.53],[.82,.87,.82]][i%3]
+            tones.extend([STEEL]*6+[paint]*6)
+            cabin = at+axis*.62
+            box(cabin+UP*1.65,2.38,1.11,2.22,CREAM)
+            box(cabin+UP*2.45,2.35,.68,2.18,GLASS)
+            box(cabin+UP*2.88,2.82,.23,2.56,paint)
+            box(cabin+UP*3.7,.116,2.1,.116,STEEL)
+            box(at-axis*length*.31+UP*1.39,1.48,.6,2.,RED if i%4==0 else STEEL)
+    blocks_mesh(mesh,boxes)
+    if not hulls:
+        return
+    faces = [[6,6+i+1,6+i] for i in range(1,5)]
+    for j in range(6):
+        k = (j+1)%6
+        faces.extend([[j,j+6,k],[k,j+6,k+6]])
+    tri = (np.arange(len(hulls))[:,None,None]*12+faces).reshape(-1,3)
+    mesh(np.vstack(hulls),tri,np.array(tones),np.tile([3.,0.],(len(tones),1)))
+    print('[town12] 내항 정박',len(hulls),'척')
 
 
 def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):

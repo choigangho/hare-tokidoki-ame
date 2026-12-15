@@ -49,12 +49,47 @@ def harbor_ground(x,y,z,lots):
     return out
 
 
-def forest(mesh,x,y,z,lots,western=False):
+def island_bank(mesh,x,y,z,island):
+    """맞은편 섬의 수로를 향하는 해안선. 안벽의 아래쪽을 물에 잠그고 뒤쪽을 육지로 잇는다."""
+    from skimage.measure import find_contours
+    from shapely.geometry import LineString
+    for contour in find_contours(np.where(island,z,-2.),.46):
+        if len(contour)<20:
+            continue
+        # 표고 격자의 짧은 꺾임은 덜어내되 좁은 내항의 양쪽 둑은 보존한다.
+        line = LineString(contour[:,::-1]*10+[x[0],y[0]]).simplify(1.05)
+        xy = np.asarray(line.coords)
+        lengths = np.linalg.norm(np.diff(xy,axis=0),axis=1)
+        if not np.all(lengths>0):
+            continue
+        outward = np.diff(xy,axis=0)[:,::-1]*[1,-1]/lengths[:,None]
+        miter = np.vstack((outward[0],outward[:-1]+outward[1:],outward[-1]))
+        miter /= np.maximum(.85,np.sum(miter*np.vstack((outward,outward[-1])),axis=1))[:,None]
+        mid = (xy[:-1]+xy[1:])*.5
+        keep = (mid[:,0]>125)&(mid[:,0]<1180)&(mid[:,1]>-420)&(mid[:,1]<16)
+        if not keep.any():
+            continue
+        # 상단의 밝은 갓돌과 물때 띠. 안쪽 비탈은 포장 아래로 묻는다.
+        section = [(.78,-1.,.24),(.67,.75,.32),(.52,1.62,.47),(.65,1.64,.72),
+                   (.65,1.92,.75),(-.38,1.92,.64),(-3.55,1.77,.48),(-5.8,-.35,.33)]
+        rows = []
+        for offset,height,_ in section:
+            px,py = (xy+miter*offset).T
+            rows.append(np.stack((px,np.full_like(px,height),-py),axis=1))
+        strip = np.stack(rows,axis=1)
+        n = len(section)
+        starts = np.flatnonzero(keep)[:,None]*n+np.arange(n-1)
+        faces = (starts[:,:,None]+[0,n,n+1,0,n+1,1]).reshape(-1,3)
+        colors = np.asarray(section)[:,2:]*[1.,.994,.933]
+        mesh(strip.reshape(-1,3),faces,np.tile(colors,(len(xy),1)),np.tile([3.,0.],(strip.size//3,1)))
+
+
+def forest(mesh,x,y,z,lots,island,western=False):
     """맞은편 능선의 수관. 집과 해안은 비우고 전경에 보일 봉우리만 입체화한다."""
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(283)
     xx,yy = np.meshgrid(x,y)
-    candidates = (yy<-260)&(z>7)&(np.hypot(xx-160,yy-50)<1430)
+    candidates = island&(z>7)&(np.hypot(xx-160,yy-50)<1430)
     if western:
         # 북서쪽 능선은 봉우리와 사면의 볼록한 부분만 입체화한다.
         from scipy.ndimage import gaussian_filter, maximum_filter
@@ -62,33 +97,59 @@ def forest(mesh,x,y,z,lots,western=False):
         hill = gaussian_filter(z,1.25)
         ridge = maximum_filter(hill,7)-hill
         islands = gaussian_filter(rng.random(z.shape),1.4)
-        candidates = (xx<-65)&(yy>=-260)&(z>17)&(np.hypot(xx-110,yy-140)<1480)
+        candidates = (xx<-65)&~island&(yy>=-260)&(z>17)&(np.hypot(xx-110,yy-140)<1480)
         candidates &= (ridge<3.8)|(islands>.53)
     pts = np.column_stack([xx[candidates],yy[candidates]])+rng.uniform(-4.8,4.8,(candidates.sum(),2))
+    # 수로 바로 건너편은 낮은 산의 윤곽이 크게 보여 작은 수관을 두 배 밀도로 놓는다.
+    def close_bank(a,b):
+        return (a>140)&(b> -510)&(b<60)&(a<1020)
+    if not western:
+        px,py = np.meshgrid(np.arange(140,1020,6.5),np.arange(-510,60,6.5))
+        patch = np.column_stack([px.ravel(),py.ravel()])
+        patch = patch+rng.uniform(-2.9,2.9,patch.shape)
+        coords = [(patch[:,1]-y[0])/10,(patch[:,0]-x[0])/10]
+        keep = map_coordinates(island,coords,order=0)&(map_coordinates(z,coords,order=1)>4.25)
+        pts = np.vstack([pts[~close_bank(*pts.T)],patch[keep]])
     nearest = cKDTree(lots[:,:2])
     d,i = nearest.query(pts)
     keep = d>np.clip(np.sqrt(lots[i,5])*.62+6,10,45)
     pts = pts[keep]
     h = map_coordinates(z,[(pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
+    inland = h>(6.5 if western else 4.25)
+    pts,h = pts[inland],h[inland]
     origin = np.column_stack([pts[:,0],h,-pts[:,1]])
     count = len(pts)
     # 아래는 땅속에 묻고 각 군락의 가장 밝은 꼭대기는 한쪽으로 비껴 놓는다.
     theta = np.arange(5)*np.pi*.4+rng.random((count,1))*6.28
     radius = rng.uniform(6.4,10.5,(count,1))
+    scale = np.ones((count,1))
+    if not western:
+        scale[close_bank(*pts.T)] = .68
+        scale *= np.clip((h[:,None]+7.)/14.,.76,1.)
+    radius *= scale
     ring = np.stack([np.cos(theta)*radius,rng.uniform(-3.8,-1.5,theta.shape),np.sin(theta)*radius],axis=2)
     crown = ring*[.68,0,.68]
-    crown[:,:,1] = rng.uniform(1.5,4.0,theta.shape)
-    apex = rng.uniform([-2,4.1,-2],[2,7.3,2],(count,1,3))
+    crown[:,:,1] = rng.uniform(2.6,4.4,theta.shape)*scale
+    apex = rng.uniform([-1.8,4.35,-1.8],[1.8,6.15,1.8],(count,1,3))
+    apex *= scale[:,:,None]
     p = origin[:,None]+np.concatenate([ring,crown,apex],axis=1)
     faces = []
     for j in range(5):
         k = (j+1)%5
         faces.extend([[j,j+5,k],[k,j+5,k+5],[j+5,10,k+5]])
     faces = (np.arange(count)[:,None,None]*11+faces).reshape(-1,3)
-    tint = rng.uniform([.18,.29,.19],[.34,.43,.29],(count,1,3))
-    colors = tint*np.repeat([.68,1.,1.19],[5,5,1])[None,:,None]
-    mesh(p.reshape(-1,3),faces,colors.reshape(-1,3))
+    # 능선마다 한 덩어리씩 햇살을 받도록 수관 색을 연속적으로 바꾼다.
+    from scipy.ndimage import gaussian_filter
+    field = gaussian_filter(rng.standard_normal(z.shape),2.8)
+    tone = map_coordinates(field,[(pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
+    tone = np.clip(.47+tone*2.3+rng.uniform(-.18,.18,count),0,1)[:,None,None]
+    tint = [.16,.29,.236]+tone*[.23,.196,.024]
+    # 빛을 받는 쪽의 윗잎과 아래쪽 그늘을 잇는다. 멀리서 삼각형 단면이 튀지 않게 한다.
+    colors = tint*np.repeat([.48,1.,1.18],[5,5,1])[None,:,None]
+    colors[:,5:10] *= (1.+.13*np.cos(theta-1.08))[:,:,None]
+    mesh(p.reshape(-1,3),faces,colors.reshape(-1,3),np.tile([4.,0.],(count*11,1)))
     print('[town12]', '북서 능선' if western else '맞은편', '수관',count,'곳')
+    return pts
 
 
 def coast(build_glb, dest):
@@ -131,12 +192,25 @@ def coast(build_glb, dest):
     depths = distance_transform_edt(z<.25)
     data = np.clip(np.rint(depths*12),0,255).astype('u1')
     dest.with_name('channel.bin').write_bytes(struct.pack('<4sII',b'CH12',len(x),len(y))+zlib.compress(data.tobytes()))
-    forest(mesh,x,y,z,lots)
-    forest(mesh,x,y,z,lots,western=True)
+    # 수로가 동쪽에서 북쪽으로 휜다. 고정 위도 대신 원래 표고에서 같은 섬에 속한 칸을 찾는다.
+    from scipy.ndimage import label
+    regions,_ = label(heights>.25)
+    peak = regions[np.argmin(abs(y+250)),np.argmin(abs(x-700))]
+    if not peak:
+        raise ValueError("건너편 산의 기준점이 수면 아래에 있습니다")
+    island = regions==peak
+    island_bank(mesh,x,y,z,island)
+    south = forest(mesh,x,y,z,lots,island)
+    west = forest(mesh,x,y,z,lots,island,western=True)
     p = np.stack([xx,z,-yy],axis=-1).reshape(-1,3)
     trees = np.clip((heights-6)/18,0,1)[...,None]
     tint = np.array([.57,.539,.46])*(1-trees)+np.array([.225,.352,.265])*trees
     tint += rng.normal(0,.024,heights.shape)[...,None]
+    # 숲 아래 밝은 표고 격자가 수관 사이에 드러나지 않도록 뿌리에서 거리를 잰다.
+    from scipy.spatial import cKDTree
+    shadow = cKDTree(np.vstack([south,west])).query(np.column_stack([xx.ravel(),yy.ravel()]))[0]
+    shade = np.clip((12-shadow.reshape(z.shape))/9,0,1)*np.clip((z-1)/4,0,1)
+    tint *= 1-shade[:,:,None]*[.51,.36,.43]
     idx = np.arange(z.size).reshape(z.shape)[:-1,:-1].ravel()
     tris = (idx[:,None]+[0,1,len(x)+1,0,len(x)+1,len(x)]).reshape(-1,3)
     valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)
@@ -174,7 +248,8 @@ def coast(build_glb, dest):
     walls = palette[rng.integers(0,len(palette),len(lots))]
     roofs = np.array([[.32,.35,.37],[.41,.43,.44],[.36,.32,.29],[.51,.34,.27]])[rng.integers(0,4,len(lots))]
     roofs[floors>2] = [.67,.65,.60]
-    from harbor import yards, streets
+    from harbor import yards, streets, inlet
+    inlet(mesh,x,y,z)
     depots = yards(mesh,origin,u,v)
     streets(mesh,origin,u,v,floors,depots,z,x,y,dest)
     ordinary = np.delete(np.arange(len(lots)),depots)
