@@ -298,6 +298,7 @@ def surfaces(path,parts=None):
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
             world = json.loads(path.with_name('world_v11.json').read_text())
+            yield rail_lane.track_drain(road,world)
             yield descent.school_covers(road,world)
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
