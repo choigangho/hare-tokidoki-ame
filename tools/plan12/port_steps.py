@@ -21,7 +21,14 @@ def cut(kind,v,n,uv,t,clip):
     if kind == 'W_ishizumi':
         # 아래 집터의 돌담 끝이 길 가운데까지 접혀 나오는 부분만 덜어낸다.
         return clip(v,n,uv,t,[(LEFT,RIGHT+.62,81.55,TOP),(69.55,70.53,104.02,104.31)])
+    if kind in ('W_kenchi','W_kiso'):
+        x,h,z = v[t].mean(1).T
+        fold = (x>64.35)&(x<67.95)&(z< -99.76)&(z> -104.05)&(h>34)
+        if kind=='W_kiso':
+            fold |= (x>64.8)&(x<67.4)&(z< -95.8)&(z>= -99.76)&(h>35)
+        t = t[~fold]
     if kind == 'T_ground':
+        t = bank_faces(v,t)
         return clip(v,n,uv,t,[(LEFT,RIGHT,81.55,TOP)])
     return v,n,uv,t
 
@@ -50,7 +57,8 @@ def details():
         lips.append([*ends[0],h,*ends[1],h,*forward])
         for i,p in enumerate(a):
             rails[i].append([p[0]+(.023 if i else -.023),p[1]+.028,h])
-    return dict(lane='LN011_port',rails=np.round(rails,4).tolist(),lips=np.round(lips,4).tolist())
+    rails.append((BEND+[.1,0,0]).tolist())
+    return dict(lane='LN011_port',rails=[np.round(run,4).tolist() for run in rails],lips=np.round(lips,4).tolist())
 
 
 # 길 가장자리의 실제 단면. 꽃마당 계단과 아래 집 진입로 사이의 옹벽과 난간이 공유한다.
@@ -61,18 +69,31 @@ RIM = np.array([[71.566,106.545,38.227],[71.225,105.769,38.044],
                 [69.42,100.55,36.99]])
 
 
-def wall():
-    for a,b in zip(RIM,RIM[1:]):
+# B2271 모서리 여섯 단의 바깥쪽 코와 위아래 길의 접점.
+BEND = np.array([[66.007,95.832,35.47],[66.34,96.716,35.87],
+                 [66.525,97.235,36.03],[66.665,97.748,36.19],
+                 [66.785,98.213,36.35],[66.902,98.665,36.51],
+                 [67.014,99.098,36.67],[67.133,99.562,36.67],
+                 [67.31,100.247,36.86]])
+
+
+def facing(rim,drop=.055):
+    for a,b in zip(rim,rim[1:]):
         d = b-a
         length = np.linalg.norm(d[:2])
         front = np.array([-d[1],0,-d[0]])/length
         origin = [a[0],0,-a[1]]
-        _,_,v,n,uv,t = slab(origin,front,-length-.02,.02,-.42,.04,a[2]-.055,2.5)
+        _,_,v,n,uv,t = slab(origin,front,-length-.02,.02,-.42,.04,a[2]-drop,2.5)
         direction = np.array([d[0],0,-d[1]])/length
         v[:,1] += ((v-origin)@direction)*d[2]/length
         n -= n[:,1:2]*direction*d[2]/length
         n /= np.linalg.norm(n,axis=1,keepdims=True)
         yield 'W_ishizumi',[.54,.51,.48],v,n,uv,t
+
+
+def wall():
+    yield from facing(RIM)
+    yield from facing(BEND,drop=.205)
     # 차도 쪽 비탈의 잘린 단면을 계단 옆에서 막는다.
     _,_,v,n,uv,t = slab([0,0,0],[0,0,1],RIGHT+.075,RIGHT+.34,-TOP,-81.72,32.32,2.8)
     slope = .39
@@ -80,3 +101,42 @@ def wall():
     n[:,2] += n[:,1]*slope
     n /= np.linalg.norm(n,axis=1,keepdims=True)
     yield 'W_ishizumi',[.54,.51,.48],v,n,uv,t
+
+
+def bank_faces(v,t):
+    # B2271 뒷비탈의 옹벽이 길 쪽으로 깊이 접혀 생긴 홈. 양 끝을 잇고 기존 경계
+    # 정점을 그대로 재사용해 흙 표면과 보행면이 같은 높이로 이어지게 한다.
+    from shapely import LineString, Point, Polygon, constrained_delaunay_triangles, polygonize, union_all
+    x,h,z = v.T
+    local = (x>63)&(x<69)&(z<-98)&(z>-105)&(h>35)
+    q = v[t[local[t].all(1)]]
+    if not len(q):
+        return t
+    ids = {tuple(v[i,[0,2]]):i for i in np.flatnonzero(local)}
+    surface = union_all([Polygon(face[:,[0,2]]) for face in q])
+    ends = [(64.74,-100.30),(65.39,-99.79)]
+    seam = LineString([min(ids,key=lambda p: np.linalg.norm(np.subtract(p,end))) for end in ends])
+    patches = polygonize([union_all([surface.boundary,seam])])
+    patch = next(p for p in patches.geoms if p.contains(Point(66,-102)))
+    if not 3.7<patch.area<4.1 or patch.intersection(surface).area>.001:
+        raise ValueError('B2271 뒤 비탈 경계 변경')
+    faces = []
+    for tri in constrained_delaunay_triangles(patch).geoms:
+        a,b,c = [ids[p] for p in list(tri.exterior.coords)[:3]]
+        if np.cross(v[b]-v[a],v[c]-v[a])[1]<0:
+            b,c = c,b
+        faces.append([a,b,c])
+    return np.vstack([t,np.asarray(faces,dtype=t.dtype)])
+
+
+def garden(terrain,scatter):
+    from shapely import Polygon, box
+    v,t = next((v,t) for key,_,v,_,_,t in terrain if key=='T_ground')
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>60)&(x<71)&(z<-98)&(z>-109)&(h>35)]]
+    verge = Polygon([(62,103.8),(65.6,100),(66.55,100.2),(67.25,102),
+                     (67.8,104.8),(66.8,105.4),(65.8,103.65),(63,104.8)])
+    rows = []
+    scatter(q,box(59,97,72,110).difference(verge),np.random.default_rng(2271),
+            rows,'항구 뒷비탈',.047)
+    return rows
