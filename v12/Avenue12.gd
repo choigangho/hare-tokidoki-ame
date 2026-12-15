@@ -3,6 +3,10 @@ class_name Avenue12 extends "res://Structure12.gd"
 const Walk := preload("res://Walk12.gd")
 const PAINT := "d7d3bc"
 const STEEL := "626963"
+const BRANCH := Vector3(.653,0,.7574)
+const STOP_T := 9.25
+const STOP_D := 3.89
+var stop_sign := preload("res://StopMark12.gd").new()
 var corner_edges := PackedVector3Array()
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
@@ -79,7 +83,7 @@ func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
 
 # 육교 옆 삼거리. t는 지선 안쪽, d는 지선에 수직인 거리다.
 func branch_point(walker: Walk,t: float,d: float) -> Vector3:
-	var axis := Vector3(0.653,0,0.7574).normalized()
+	var axis := BRANCH.normalized()
 	var p := line[54]+axis*t+Vector3(-axis.z,0,axis.x)*d
 	p.y = walker.height_at(Vector2(p.x,p.z))
 	return p
@@ -115,7 +119,7 @@ func edge_part(a: Vector3,b: Vector3,offset: float,lowered: bool) -> void:
 
 # 건너는 방향을 따라 양쪽 보도 끝에 두 줄의 점형 블록을 놓는다.
 func warning_tiles(walker: Walk,sgn: float) -> void:
-	var axis := Vector3(0.653,0,0.7574).normalized()
+	var axis := BRANCH.normalized()
 	var across := Vector3(-axis.z,0,axis.x)
 	var axes := Basis(-across,Vector3.UP,axis)
 	for i in range(6):
@@ -138,16 +142,57 @@ func crossing(walker: Walk) -> void:
 		corner(walker,sgn)
 		warning_tiles(walker,sgn)
 	for j in range(8):
-		var d := (j-3.5)*0.77
+		var d := (j-3.5)*0.70
 		for k in range(6):
 			var a := branch_point(walker,5.75+k*0.4,d)
 			var b := branch_point(walker,6.15+k*0.4,d)
 			span(a+Vector3.UP*0.015,b+Vector3.UP*0.015,0.39,0.013,PAINT)
 	# 지선에서 큰길로 나가는 왼쪽 차로에만 정지선.
 	for k in range(8):
-		var a := branch_point(walker,9.25,-k*0.36)
-		var b := branch_point(walker,9.25,-(k+1)*0.36)
+		var a := branch_point(walker,STOP_T,k*0.36)
+		var b := branch_point(walker,STOP_T,(k+1)*0.36)
 		span(a+Vector3.UP*0.015,b+Vector3.UP*0.015,0.33,0.013,PAINT)
+
+	bakery_path(walker)
+	add_child(stop_sign)
+	stop_sign.build(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
+	walker.lamp_posts.append(stop_sign.position)
+	var paint := part_material(PAINT)
+	for j in range(3):
+		var center := branch_point(walker,11.38+j*2.51,1.46)
+		stop_sign.paint_glyph("止まれ"[j],center,paint,walker.height_at)
+
+# 빵집 옆문 앞에서 보도를 골목 쪽으로 굽힌다. 각 단면은 지선 거리, 안쪽과 바깥쪽 거리.
+func bakery_path(walker: Walk) -> void:
+	var sections := [
+		Vector3(9.5,3.62,4.96),Vector3(10.6,3.62,5.04),Vector3(11.8,3.62,5.13),
+		Vector3(13,3.53,5.2),Vector3(14,3.59,5.35),Vector3(15,3.77,5.6),
+		Vector3(15.8,4.04,5.94),Vector3(16.46,4.48,6.28),Vector3(16.98,5.13,6.62),
+		Vector3(17.35,5.9,7.04),Vector3(17.55,6.27,7.47)]
+	var paving := SurfaceTool.new()
+	paving.begin(Mesh.PRIMITIVE_TRIANGLES)
+	paving.set_normal(Vector3.UP)
+	var prev := PackedVector3Array()
+	for section: Vector3 in sections:
+		var row := PackedVector3Array()
+		for k in range(5):
+			var p := branch_point(walker,section.x,lerpf(section.y,section.z,k*.25))
+			p.y += .022
+			row.append(p)
+		if not prev.is_empty():
+			for k in range(4):
+				for v: Vector3 in [prev[k],row[k],row[k+1],prev[k],row[k+1],prev[k+1]]:
+					paving.add_vertex(v)
+			if section.x>13:
+				span(prev[0],row[0],.19,.054,"b2ae9e")
+			span(prev[4]-Vector3.UP*.03,row[4]-Vector3.UP*.03,.10,.11,"b2ae9e")
+			for k in range(4):
+				span(row[k],row[k+1],.016,.009,"65635a")
+		prev = row
+	var path := MeshInstance3D.new()
+	path.mesh = paving.commit()
+	path.material_override = part_material("88867c")
+	add_child(path)
 
 func lamp(base: Vector3,arm: Vector3) -> void:
 	var top := base+Vector3.UP*6.72
