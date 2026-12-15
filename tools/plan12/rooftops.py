@@ -6,6 +6,115 @@ from scipy.spatial import ConvexHull
 UP = np.array([0.,1.,0.])
 
 
+def closed_strips(part):
+    # 용마루와 물받이의 긴 방향으로 두 단면을 잇고 양 끝도 막는다.
+    name,rgb,p,n,uv,t = part
+    if name=='H_gutter':
+        # 수직 선홈통과 받침은 유지하고 옆면과 밑면만 있던 물받이를 골라낸다.
+        pairs = t.reshape(-1,2,3)
+        q = p[pairs[:,0]]
+        wall = abs(q[:-1,2,1]-q[:-1,1,1]-.10)<.001
+        ids = np.flatnonzero(wall&(np.linalg.norm(q[:-1,1]-q[1:,2],axis=1)<.001))
+        if not len(ids):
+            yield part
+            return
+        keep = np.ones(len(pairs),bool)
+        keep[ids] = keep[ids+1] = False
+        yield name,rgb,p,n,uv,pairs[keep].reshape(-1,3)
+        left,right = q[ids,:2],q[ids+1,:2]
+        shape = [(0,0),(0,.1),(1,.1),(1,0)]
+    else:
+        q = p[t.reshape(-1,6,3)]
+        left,right = q[:,0,:2],q[:,2,1::-1]
+        if name=='H_ridge_kawara':
+            shape = [(0,-.038),(0,.086),(.11,.145),(.31,.182),(.5,.195),
+                     (.69,.182),(.89,.145),(1,.086),(1,-.038)]
+        else:
+            shape = [(0,-.025),(0,.062),(.5,.094),(1,.062),(1,-.025)]
+    rings = np.stack([left+(right-left)*u+UP*h for u,h in shape],axis=2)
+    faces = []
+    for i in range(len(shape)):
+        j = (i+1)%len(shape)
+        faces.extend([[(0,i),(1,i),(1,j)],[(0,i),(1,j),(0,j)]])
+    for i in range(1,len(shape)-1):
+        faces.extend([[(0,0),(0,i),(0,i+1)],[(1,0),(1,i+1),(1,i)]])
+    end,idx = np.moveaxis(np.asarray(faces),-1,0)
+    tris = rings[:,end,idx]
+    a,b,c = tris.transpose(2,0,1,3)
+    normals = np.cross(b-a,c-a)
+    flip = ((a-rings.mean((1,2))[:,None])*normals).sum(2)<0
+    tris[flip] = tris[flip][:,::-1]
+    normals[flip] *= -1
+    normals /= np.linalg.norm(normals,axis=2,keepdims=True)
+    vertices = tris.reshape(-1,3).astype('f')
+    yield name,rgb,vertices,normals.reshape(-1,3).repeat(3,axis=0),vertices[:,[0,2]],np.arange(len(vertices)).reshape(-1,3)
+
+
+def seat_gable(name,p):
+    # B1989의 두 처마 밑에 남은 평지붕 조각과 나무벽 윗변을 같은 높이로 내린다.
+    # 양쪽 끝에서 기와 윗면은 각각 43.604, 43.648 m다.
+    if name not in ('H_wall_wood_a','H_roof_flat'):
+        return p
+    x,h,z = p.T
+    corner = (abs(h-43.75)<.002)&(x>162)&(x<167.4)&(z<-215)&(z>-224.1)
+    p = p.copy()
+    p[corner,1] = 43.56
+    return p
+
+
+def near_eye(start,axis,out,length,heights):
+    # 보행면에서 멀거나 머리 위로 높은 처마는 지붕 재질만 쓴다.
+    from ground import X0,Y0,SCALE
+    along = np.linspace(0,length,int(np.ceil(length*2))+1)
+    points = start+along[:,None]*axis
+    scan = points[:,None,:]+np.arange(.5,16,.5)[None,:,None]*out
+    x,y = np.rint((scan[:,:,[0,2]]*[1,-1]-[X0,Y0])*SCALE).astype(int).transpose(2,0,1)
+    valid = (x>=0)&(x<heights.shape[1])&(y>=0)&(y<heights.shape[0])
+    eye = heights[y[valid],x[valid]]*.01+1.56
+    return np.any((eye>start[1]-1.8)&(eye<start[1]+6))
+
+
+def tile_ends(groups,p,n,t,color,heights):
+    # 처마를 따라 이어지는 끝기와. 그늘과 아랫면은 가까이서만 그리는 기존 묶음에 넣는다.
+    faces = p[t]
+    normals = n[t[:,0]]
+    order = np.argsort(faces[:,:,1],axis=1)
+    a,b,c = faces[np.arange(len(t))[:,None],order].transpose(1,0,2)
+    outer = (normals[:,1]>.7)&(normals[:,1]<.99)&(b[:,1]-a[:,1]<.001)&(c[:,1]-b[:,1]>.15)
+    for start,end,normal in zip(a[outer],b[outer],normals[outer]):
+        axis = np.cross(UP,normal)
+        axis /= np.linalg.norm(axis)
+        out = np.cross(axis,UP)
+        lo,hi = sorted((start@axis,end@axis))
+        if hi-lo<1. or abs((end-start)@out)>.006:
+            continue
+        if not near_eye(start+(lo-start@axis)*axis,axis,out,hi-lo,heights):
+            continue
+        # Roof12의 골 폭과 위상을 맞춰 사면이 나뉜 곳에서도 끝선이 이어진다.
+        pitch = .285
+        x = np.arange(np.ceil(lo*6/pitch),np.ceil(hi*6/pitch))*pitch/6
+        x = np.r_[lo+.012,x[(x>lo+.022)&(x<hi-.022)],hi-.012]
+        phase = x*(2*np.pi/pitch)
+        edge = start+(x-start@axis)[:,None]*axis
+        crest = (.026+.016*np.cos(phase))[:,None]
+        lip = edge+out*.054+crest*UP
+        low = lip-UP*.052
+        back = edge-out*.117+UP*.029
+        slope = UP+.31*out+.34*np.sin(phase)[:,None]*axis
+        slope /= np.linalg.norm(slope,axis=1,keepdims=True)
+        strips = [(low,lip,out,.74),(lip,back,slope,1.),(edge-UP*.053,low,-UP,.53)]
+        vertices = []
+        for bottom,top,direction,tint in strips:
+            for row in (bottom,top):
+                vertices.append(np.column_stack((row,np.broadcast_to(direction,row.shape),
+                                                  np.zeros((len(x),2)),np.broadcast_to(color*tint,row.shape))))
+        w = len(x)
+        ids = np.arange(w-1)[:,None]+[0,1,w+1,0,w+1,w]
+        index = (ids[None,:,:]+np.arange(3)[:,None,None]*2*w).ravel()
+        i,j = np.floor((start+end)[[0,2]]/96).astype(int)
+        groups[i,j,'Detail'].append((np.vstack(vertices),index))
+
+
 def red_tiles(p,triangles):
     # 원본 우진각 두 곳의 짧은 사면은 별개 높이에서 끝난다. 가장 높은 마루 하나에 붙인다.
     faces = p[triangles]
