@@ -125,6 +125,8 @@ def read(path, *, street=False, scatter=False):
             if path.name=='SM_Walls.glb':
                 pos = west_lane.shop_corner(m['name'],pos)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
+                if m['name']=='T_ground':
+                    pos,normals = bath_path.junction_bank(pos,normals,triangles)
                 pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
                 if not scatter:
                     pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[bath_path.CUT])
@@ -242,6 +244,7 @@ def window_data(pos, triangles):
 
 def surfaces(path,parts=None):
     if path.name=='SM_Paths.glb':
+        yield from bath_path.junction_wall()
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
         yield from lining()
