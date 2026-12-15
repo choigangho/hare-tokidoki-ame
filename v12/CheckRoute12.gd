@@ -644,6 +644,7 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		points.append(Vector2(4.03,-67.71))
 		points.append(Vector2(9.09,-74.14))
 		points.append(Vector2(16.69,-83.79))
+		points.append(Vector2(28.85,-100.37))
 	for offset: float in [0.,-.24,.24]:
 		var path := PackedVector3Array()
 		for i in range(points.size()):
