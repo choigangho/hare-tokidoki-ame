@@ -27,11 +27,15 @@ def entries(groups, pos, normals, triangles):
         brass = rng.choice(['a79370','a7a39a','796452'])
         glass = rng.choice(['738588','717a77','616d6a','788683'])
         parts = []
+        finishes = []
 
         def box(x,y,z,w,h,d,color):
             if color not in COLORS:
                 COLORS[color] = (np.array(list(bytes.fromhex(color)))/255.)**2.2
             parts.append(([x,y,z],[w,h,d],COLORS[color]))
+            # 0 세로 나뭇결, 1 가로 나뭇결, 2 유리, 3 금속, 4 손잡이 안쪽
+            finishes.append(2 if color==glass else 3 if color==brass else
+                            4 if color in ('302e2c','242427','262424') else int(w>h))
 
         if width==1.5:
             count['미닫이'] += 1
@@ -49,6 +53,9 @@ def entries(groups, pos, normals, triangles):
                     box(x,h,z+.031,.66,.029,.018,wood)
                 box(x-side*.326,.935,z+.036,.034,.18,.016,brass)
                 box(x-side*.326,.935,z+.046,.018,.14,.006,'302e2c')
+                for i in range(5):
+                    box(x+(i-2)*.129,.181,z+.014,.122,.298,.012,wood)
+                box(x,.35,z+.025,.679,.032,.023,wood)
             for x in (-.777,.777):
                 box(x,1.,.044,.066,2.,.115,wood)
             box(0,1.99,.044,1.62,.085,.115,wood)
@@ -79,7 +86,7 @@ def entries(groups, pos, normals, triangles):
                 box(.043,.627,.036,.304,.082,.027,brass)
                 box(.043,.621,.051,.265,.031,.006,'262424')
                 box(.043,.666,.054,.315,.019,.027,brass)
-        emit(groups,origin,axes,parts)
+        emit(groups,origin,axes,parts,finishes)
     print('[town12] 현관',dict(count))
 
 
@@ -118,24 +125,57 @@ def mail(groups, pos, normals, triangles, glass):
     return remove
 
 
-def leaves(groups, pos, normals, triangles):
+def pot_rims(groups,chosen,apex,parts):
+    # 원래 화분의 윗변을 찾는다. 골목 화분과 문 옆 화분은 잎 원뿔의 여유 폭과 높이가 다르다.
+    from scipy.spatial import cKDTree
+    rims = np.concatenate([v for key,_,v,_,_,_ in parts if key in ('H_pot','H_meter')])
+    tree = cKDTree(rims)
+    centers,ids,counts = np.unique(apex[:,[0,2]],axis=0,return_inverse=True,return_counts=True)
+    for i,(x,z) in enumerate(centers):
+        q = chosen[ids==i]
+        cone = q[q[:,:,1]<q[:,:,1].min()+.001]
+        for factor,offset in ((1.15,.03),(1.25,.02)):
+            y = cone[0,1]-offset
+            points = cone.copy()
+            points[:,1] = y
+            points[:,[0,2]] = [x,z]+(points[:,[0,2]]-[x,z])/factor
+            dist,indices = tree.query(points)
+            if dist.max()<.001:
+                break
+        else:
+            raise ValueError(f'화분 테두리 불일치 {x} {z}')
+        ring = np.unique(rims[indices],axis=0)-[x,y,z]
+        if len(ring)!=counts[i] or len(ring) not in (4,8):
+            raise ValueError(f'화분 모서리 수 오류 {x} {z}')
+        ring = ring[np.argsort(np.arctan2(ring[:,2],ring[:,0]))]
+        ring[:,1] = 0.
+        radius = np.linalg.norm(ring[0])
+        tint = np.array([.36,.137,.069] if len(ring)==8 else [.63,.618,.56])
+        profile = [(1.,-.031),(1.065,-.029),(1.065,.013),(.89,.013),(.89,-.003),(0.,-.003)]
+        chunks = []
+        for j,((r,h),(s,k)) in enumerate(zip(profile,profile[1:])):
+            a = ring*r+[x,y+h,z]
+            b = ring*s+[x,y+k,z]
+            faces = np.stack((a,b,np.roll(b,-1,axis=0),np.roll(a,-1,axis=0)),axis=1)
+            xyz = faces[:,[0,1,3] if s==0 else [0,1,3,3,1,2]].reshape(-1,3,3)
+            normal = np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0])
+            normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+            color = [.057,.035,.021] if s==0 else tint*[.53,.89,1.22,.52][j]
+            chunks.append(np.column_stack((xyz.reshape(-1,3),normal.repeat(3,axis=0),
+                            np.zeros((xyz.size//3,2)),np.broadcast_to(color,(xyz.size//3,3)))))
+        vertices = np.vstack(chunks).astype('f')
+        groups[(int(x//48),int(z//48),'Detail')].append((vertices,np.arange(len(vertices))))
+        sprout(groups,x,y,z,radius*factor)
+    return len(centers)
+
+
+def leaves(groups, pos, normals, triangles,parts):
     """원뿔의 테두리를 흙으로 내리고 가운데 점에서 잎을 펼친다."""
     q = pos[triangles]
     keep = (normals[triangles[:,0],1]>.1) & (np.ptp(q[:,:,1],axis=1)>.04)
     chosen = q[keep]
     apex = chosen[np.arange(len(chosen)),chosen[:,:,1].argmax(1)]
-    # 잎 밑의 화분 입구는 기존 꼭대기를 내려 흙으로 막는다.
-    caps = chosen.copy()
-    caps[:,:,1] = chosen[:,:,1].min(1,keepdims=True)-.024
-    for cell in np.unique(np.floor(caps.mean(1)[:,[0,2]]/48).astype(int),axis=0):
-        use = (np.floor(caps.mean(1)[:,[0,2]]/48)==cell).all(1)
-        p = caps[use].reshape(-1,3)
-        v = np.column_stack([p,np.tile([0,1,0,0,0,.057,.035,.021],(len(p),1))])
-        groups[(*cell,'Detail')].append((v.astype('f'),np.arange(len(p))))
-    centers, index = np.unique(apex[:,[0,2]],axis=0,return_index=True)
-    for (x,z),i in zip(centers,index):
-        radius = np.linalg.norm(chosen[i][:,[0,2]]-[x,z],axis=1).max()
-        sprout(groups,x,chosen[i,:,1].min()-.027,z,radius)
+    pots = pot_rims(groups,chosen,apex,parts)
     # 창가의 24×23×15 cm 상자형 잎은 앞면과 이어지는 네 면을 함께 걷어낸다.
     width = np.linalg.norm(q[:,1]-q[:,0],axis=1)
     starts = np.flatnonzero((abs(width-.24)<.001)&(abs(q[:,2,1]-q[:,0,1]-.15)<.001)&(abs(q[:,1,1]-q[:,0,1])<.001))
@@ -160,7 +200,7 @@ def leaves(groups, pos, normals, triangles):
             emit(groups,top,basis,shelf)
         radius = .087+.043*abs(np.sin(top[0]*19+top[2]))
         sprout(groups,top[0],top[1]+.011,top[2],radius)
-    print('[town12] 현관 화분',len(centers),'창가 화분',len(starts))
+    print('[town12] 현관 화분',pots,'창가 화분',len(starts))
     return keep
 
 
@@ -171,28 +211,43 @@ def sprout(groups,x,y,z,radius):
     up = np.array([0,1,0])
     root = np.tile([x,y-.016,z],(len(a),1))
     factor = rng.uniform(.42,1.32,(len(a),1))
-    middle = root + radius*(axis*factor*.56 + up*(2.27-factor))
-    tip = middle + radius*(axis*factor*.59+up*(1.13-factor))
-    side = np.cross(axis,up)*radius*rng.uniform(.13,.34,(len(a),1))
-    points = np.stack([root,middle-side,middle+side,tip],axis=1)
-    p = points[:,[0,1,2,2,1,3,0,2,1,2,3,1]].reshape(-1,3)
-    n = (axis*.6+up*.8).repeat(12,axis=0)
-    tint = rng.uniform(.65,1.32,(len(a),1))*rng.choice([[.13,.26,.06],[.072,.19,.08],[.19,.28,.093]])
-    color = tint.repeat(12,axis=0)*np.tile([.25,.78,.78,.78,.78,1.35],len(a)*2)[:,None]
+    # 화분 가장자리의 긴 잎은 처지고 중심부의 새잎은 선다. 양면을 따로 감아 뒷면도 빛을 받는다.
+    middle = root+radius*(axis*factor*.57+up*(2.12-factor))
+    tip = root+radius*(axis*factor*1.18+up*(2.98-factor*1.86))
+    side = np.cross(axis,up)*radius*rng.uniform(.11,.27,(len(a),1))
+    ridge = middle+up*radius*.085
+    points = np.stack([root,middle-side,ridge,middle+side,tip],axis=1)
+    faces = np.array([[0,1,2],[0,2,3],[1,4,2],[2,4,3]])
+    faces = np.vstack((faces,faces[:,::-1]))
+    q = points[:,faces]
+    normal = np.cross(q[:,:,1]-q[:,:,0],q[:,:,2]-q[:,:,0])
+    normal /= np.maximum(1e-8,np.linalg.norm(normal,axis=2,keepdims=True))
+    normal = normal*np.sign(normal[:,:,1:2])+.52*up
+    n = (normal/np.linalg.norm(normal,axis=2,keepdims=True)).reshape(-1,3).repeat(3,axis=0)
+    p = q.reshape(-1,3)
+    tint = rng.uniform(.68,1.29,(len(a),1))*rng.choice([[.097,.21,.049],[.057,.16,.066],[.154,.24,.073]])
+    color = tint.repeat(faces.size,axis=0)*np.tile(np.array([.19,.68,.94,.72,1.24])[faces.ravel()],len(a))[:,None]
     verts = np.column_stack([p,n,np.zeros((len(p),2)),color])
     groups[(int(x//48),int(z//48),'Detail')].append((verts.astype('f'),np.arange(len(p))))
 
 
-def emit(groups,origin,axes,parts):
+def emit(groups,origin,axes,parts,finishes=None):
     # 색별로 노드를 늘리지 않고 기존 근경 묶음에 더한다.
     centers,size,tints = map(np.asarray,zip(*parts))
-    vertices = (centers[:,None]+size[:,None]*CORNERS)@axes+origin
+    local = centers[:,None]+size[:,None]*CORNERS
+    vertices = local@axes+origin
     p = vertices[:,FACES].reshape(-1,3)
     n = np.tile((NORMALS@axes).repeat(4,axis=0),(len(parts),1))
-    v = np.column_stack([p,n,np.zeros((len(p),2)),tints.repeat(20,axis=0)])
+    uv = np.zeros((len(p),2))
+    kind = 'Detail'
+    if finishes is not None:
+        kind = 'Entry'
+        uv = local[:,FACES,:2].reshape(-1,2).copy()
+        uv[:,0] += np.repeat(finishes,20)*4.
+    v = np.column_stack([p,n,uv,tints.repeat(20,axis=0)])
     idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
     key = np.floor(origin[[0,2]]/48).astype(int)
-    groups[(*key,'Detail')].append((v.astype('f'),idx.ravel()))
+    groups[(*key,kind)].append((v.astype('f'),idx.ravel()))
 
 
 def solids(groups,origin,axes,parts,kind='Shrine'):

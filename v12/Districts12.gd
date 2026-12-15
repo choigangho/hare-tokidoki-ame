@@ -1,7 +1,7 @@
 class_name Districts12 extends Node3D
 ## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
 const PARTS := ["Land","Roads","Homes"]
-const RANGE := {"Laundry": 67.0, "Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
+const RANGE := {"Entry": 67.0, "Laundry": 67.0, "Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
 const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
@@ -79,6 +79,12 @@ func read_part(path: String) -> bool:
 func finish(kind: String) -> Material:
 	if materials.has(kind):
 		return materials[kind]
+	if kind=="Entry":
+		var entry := ShaderMaterial.new()
+		entry.shader = preload("res://Entry12.gdshader")
+		entry.set_shader_parameter("timber",surface_texture("Wood098"))
+		materials[kind] = entry
+		return entry
 	if kind=="Laundry":
 		var cloth := ShaderMaterial.new()
 		cloth.shader = preload("res://Laundry12.gdshader")

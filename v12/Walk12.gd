@@ -29,6 +29,8 @@ var water_gate: Node3D
 var tea: Node3D
 var cycle_yard: Node3D
 var gallery: Node3D
+const StairPorch := preload("res://StairPorch12.gd")
+var stair_porch: StairPorch
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
@@ -156,6 +158,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if stair_porch and absf(flat.x-124.)<3. and absf(flat.y+105.)<3.:
+		ground = stair_porch.floor_at(flat,ground)
 	if hill and flat.x< -13 and flat.y< -127 and flat.y> -130:
 		ground = preload("res://RecordShop12.gd").step_at(flat,ground)
 	if east_avenue and flat.x>=348.:
