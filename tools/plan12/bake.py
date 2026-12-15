@@ -302,6 +302,14 @@ def surfaces(path,parts=None):
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
+        if path.name=='SM_Terrain.glb' and part[0]=='T_ground':
+            # 창고 뒤 층계참을 관통하는 흙만 누른다. 위쪽 돌담을 받치는 비탈은 남긴다.
+            name,rgb,pos,normals,uv,tris = part
+            x,y,z = pos.T
+            under = (x>=83.97)&(x<85.08)&(z< -201.31)&(z> -201.83)&(y>76.2)
+            pos = pos.copy()
+            pos[under,1] = 76.17
+            part = name,rgb,pos,normals,uv,tris
         if path.name=='SM_Buildings.glb' and part[0]=='B_canopy':
             # B1945의 공중에 남은 차양만 제외한다. 계단 옆 기둥과 지붕은 TinGarden12에서 함께 놓는다.
             name,rgb,pos,normals,uv,tris = part
