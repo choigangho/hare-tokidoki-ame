@@ -2,7 +2,7 @@ class_name Districts12 extends Node3D
 ## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
 const PARTS := ["Land","Roads","Homes"]
 const RANGE := {"Laundry": 67.0, "Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
-const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Ballast":"Ground037", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
+const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
 var contact_texture: Texture2D
@@ -92,6 +92,13 @@ func finish(kind: String) -> Material:
 		court.set_shader_parameter("grain",surface_texture("Concrete048"))
 		materials[kind] = court
 		return court
+	if kind=="Ballast" and ballast_texture():
+		var bed := ShaderMaterial.new()
+		bed.shader = preload("res://TrackBed12.gdshader")
+		bed.set_shader_parameter("stones",ballast_texture())
+		bed.set_shader_parameter("base",true)
+		materials[kind] = bed
+		return bed
 	if kind=="Coast":
 		var coast := ShaderMaterial.new()
 		coast.shader = preload("res://Coast12.gdshader")
@@ -310,6 +317,9 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		else:
 			mat.backlight_enabled = true
 			mat.backlight = Color("596937")
+
+func ballast_texture() -> Texture2D:
+	return surface_texture("Rocks006" if FileAccess.file_exists(texture_path("Rocks006")) else "Gravel023")
 
 func texture_path(key: String) -> String:
 	return ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()

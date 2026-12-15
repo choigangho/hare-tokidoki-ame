@@ -1,19 +1,26 @@
 shader_type spatial;
 uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool base = false;
 varying vec2 ground;
-varying float across;
+varying vec2 local_m;
 void vertex() {
-	// 침목 아래 직육면체의 아랫면을 넓혀 자갈 어깨를 만든다.
-	across = VERTEX.z;
-	if (VERTEX.y<0.) VERTEX.z *= 1.34;
-	ground = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	// 침목마다 놓인 상자만 아래로 넓힌다. 두 선로 사이의 바탕은 원래 지형 그대로 둔다.
+	local_m = VERTEX.xz*vec2(.62,2.91);
+	if (!base && VERTEX.y<0.) VERTEX.z *= 1.34;
+	vec3 world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	ground = world.xz*.39+world.y*vec2(.12,.19);
 }
 void fragment() {
-	float rock = texture(stones,ground*.88).r;
-	float coarse = texture(stones,ground*.24).r;
-	float value = .039+.29*rock+.073*coarse;
-	vec3 ballast = vec3(1.02,.964,.896)*value;
-	float oxide = 1.-smoothstep(.013,.13,abs(abs(across)-.184));
-	ALBEDO = mix(ballast,ballast*vec3(1.,.685,.523),oxide);
-	ROUGHNESS = .97;
+	vec3 rock = texture(stones,ground).rgb;
+	float luma = dot(rock,vec3(.3,.56,.14));
+	vec3 stone = mix(rock,vec3(luma),.44)*vec3(.96,.89,.84);
+	if (base) {
+		ALBEDO = stone*.75;
+	} else {
+		float edge = max(abs(local_m.x)-.1065,abs(local_m.y)-1.04);
+		float oxide = 1.-smoothstep(.021,.24,abs(abs(local_m.y)-.5335));
+		stone *= mix(.34,1.,smoothstep(-.022,.107,edge));
+		ALBEDO = mix(stone,stone*vec3(1.,.54,.34),oxide*.83);
+	}
+	ROUGHNESS = .98;
 }
