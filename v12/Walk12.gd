@@ -5,6 +5,7 @@ const EYE := 1.56
 var eye := Vector3.ZERO
 var spawn := Vector3.ZERO
 var speed := Vector2.ZERO
+var west_edge := PackedVector2Array()
 var segments: Array[PackedVector3Array] = []
 var homes: Array[PackedVector2Array] = []
 var bounds: Array[Rect2] = []
@@ -218,6 +219,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if at.x<4. and at.x> -21. and at.y< -116. and at.y> -127. and near_fence(at,west_edge):
+		return true
 	if hill and at.x< -19. and WestBend.blocked(at):
 		return true
 	if hill and at.x<5. and preload("res://WestPark12.gd").blocked(at):
