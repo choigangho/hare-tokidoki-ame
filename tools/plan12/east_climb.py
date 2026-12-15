@@ -80,6 +80,10 @@ FRONT = np.array([.78864419,0.,-.61484981])
 
 
 def doorstep():
+    # B2116의 문 앞. 석축 윗면은 그대로 두고 길까지 42 cm를 두 번에 나눈다.
+    at = np.array([347.66736,21.15,-242.27307])
+    normal = np.array([.98487312,0.,-.17327696])
+    yield slab(at,normal,-.84,.84,.48,1.083,-.207,.72)
     # B2121. 석축을 덮는 참에서 아래쪽 길로 17 cm씩 내려간다.
     yield slab(DOOR,FRONT,-.84,.81,-.055,.61,.009,1.06)
     yield slab(DOOR,FRONT,-.98,.79,.34,.89,-.16,.90)
@@ -218,6 +222,7 @@ def garden(path,read):
                 trees.append([kind,round(x,3),round(h-.06,3),round(-y,3),
                               round(rng.uniform(.8,1.25),3),round(rng.uniform(-3,3),3)])
     trees.extend(side_yards(z,roads))
+    trees.extend(citrus_bank(z,roads))
     path.write_text(json.dumps(trees,separators=(',',':')))
 
 
@@ -249,3 +254,29 @@ def side_yards(z,roads):
                 kind = species if i%4==0 else 'sedge'
                 yield [kind,round(x,3),round(float(h)-.06,3),round(-y,3),
                        round(rng.uniform(.82,1.49),3),round(rng.uniform(-3,3),3)]
+
+
+def citrus_bank(z,roads):
+    from ground import X0,Y0,SCALE
+    rng = np.random.default_rng(2195)
+    clear = roads.buffer(.34)
+    # B2195 뒤뜰. 집 뒤와 밭으로 오르는 좁은 돌계단은 비운다.
+    for cx,cy,kind,n in [
+        (355.30,232.13,'lemon',1),(358.20,234.57,'lemon',1),
+        (361.18,235.07,'lemon',1),(359.03,232.11,'lemon',1),
+        (353.66,233.64,'meadow',23),(355.32,231.65,'sedge',25),
+        (356.35,234.27,'meadow',27),(359.6,233.7,'fern',28),
+        (360.46,231.84,'meadow',19),(354.3,235.95,'fern',22),
+        (351.9,237.3,'fern',23),(352.8,240.24,'ajisai',27),
+        (356.8,237.92,'meadow',28),(355.96,241.03,'fern',22)]:
+        for i in range(n):
+            x,y = rng.normal([cx,cy],[.77,.52]) if n>1 else (cx,cy)
+            if contains_xy(clear,x,y) or (356.82<x<357.98 and 231.55<y<234.7):
+                continue
+            if (x>359 and y<231.42) or y>241.4 or x>361.75:
+                continue
+            h = float(z[round((y-Y0)*SCALE),round((x-X0)*SCALE)])
+            if 19.<h<21.5:
+                size = rng.uniform(1.04,1.42) if n==1 else rng.uniform(.74,1.52)
+                yield [kind if i%3==0 else 'sedge',round(x,3),round(h-.06,3),
+                       round(-y,3),round(size,3),round(rng.uniform(-3,3),3)]
