@@ -6,6 +6,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import ridge_forks
 import quay
 import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
@@ -89,6 +90,9 @@ def hill(world, read, src, routes, dest):
                     run.append([*p,data[j,5]])
                 if len(run)>=4:
                     runs.append(run)
+            if name=='LN140' and runs:
+                # 옆 골목의 높은 단에 묻히는 끝 지주는 층계참 앞에서 마친다.
+                runs[0] = [p for p in runs[0] if p[1]<253.64]
             if name=='LN032' and lips:
                 # 나무 쪽 단 끝에서 안쪽으로 물려 손잡이를 세운다.
                 runs.append([[lip[3]-.14,lip[4]+.015,lip[5]] for lip in lips])
@@ -175,6 +179,7 @@ def hill(world, read, src, routes, dest):
     result.append(north_ridge.junction_rails())
     result.append(roof_lane.details(world))
     result.append(roof_lane.exit_details())
+    result.append(ridge_forks.details())
     result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world)))
     west_lane.ridge_rail(result)
     result.append(west_lane.details())

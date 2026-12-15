@@ -84,6 +84,7 @@ func run() -> void:
 		check_shrine()
 		check_gym()
 		check_school_line()
+		check_ridge_forks()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -154,6 +155,30 @@ func run() -> void:
 		failed = errors
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
+
+func check_ridge_forks() -> void:
+	var walker := town.walker
+	var common := [[211.68,256.18],[212.63,257.96],[214.55,259.63],[215.49,260.43],[215.54,261.48]]
+	var upper := [[215.49,263.70],[214.74,266.29],[214.26,268.33],[214.23,269.46]]
+	for branch: Array in [
+		[[218.6,261.55],[220.7,262.39],[226.4,264.27],[232.16,266.11],[234.15,266.42]],
+		upper+[[214.3,270.64],[215.11,272.57],[215.51,274.61],[215.94,275.84],[216.07,276.46]],
+		upper+[[211.64,269.51],[209.62,269.60],[208.4,269.68],[207.79,270.07],[206.42,271.55],[204.9,272.67]]
+	]:
+		var path := PackedVector3Array()
+		for xy: Array in common+branch:
+			path.append(Vector3(xy[0],0,-xy[1]))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 능선 삼거리에서 동쪽 상점길과 북쪽 두 계단 왕복 통과")
 
 func check_school_line() -> void:
 	var walker := town.walker
