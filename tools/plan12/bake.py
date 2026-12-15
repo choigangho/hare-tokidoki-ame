@@ -225,6 +225,7 @@ def read(path, *, street=False, scatter=False):
         if path.name=='SM_Houses.glb':
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
+            pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
@@ -338,6 +339,7 @@ def surfaces(path,parts=None):
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
         yield from lining()
+        yield from rooftops.port_shed()
         yield from stair_corner()
         yield west_lane.apron()
         parts = market.replace(parts if parts is not None else list(read(path)))
