@@ -12,9 +12,19 @@ var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
 var book_steps: Node3D
 var shops: Array[Node3D] = []
+var landing_texture: Texture2D
+var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 
 func part_material(tint: String) -> Material:
+	if tint=="west_landing" and landing_texture:
+		var paving := ShaderMaterial.new()
+		paving.shader = preload("res://Avenue12.gdshader")
+		paving.set_shader_parameter("paint",Color("a59c8c"))
+		paving.set_shader_parameter("grain",landing_texture)
+		return paving
+	if tint=="west_landing":
+		return super.part_material("a59c8c")
 	if tint=="nosing":
 		var strip := ShaderMaterial.new()
 		strip.shader = preload("res://Nosing12.gdshader")
@@ -26,12 +36,16 @@ func build(concrete: Texture2D = null) -> void:
 	if not FileAccess.file_exists(file):
 		push_warning("[town12] 전망길 마감 자료 없음")
 		return
+	landing_texture = concrete
+	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	curbs.set_smooth_group(-1)
 	school_door_rail()
 	add_child(bath_fence)
 	bath_fence.trellis()
 	rails.append(PackedVector3Array(bath_fence.FORK))
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	join_landings(records)
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
@@ -102,6 +116,12 @@ func build(concrete: Texture2D = null) -> void:
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
+	curbs.generate_normals()
+	var stone := MeshInstance3D.new()
+	stone.mesh = curbs.commit()
+	stone.material_override = part_material("9d9586")
+	add_child(stone)
+	curbs = null
 	finish_parts()
 
 # B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
@@ -600,6 +620,65 @@ func bath_handrail(points: Array) -> void:
 		piece(path[i]+Vector3.UP*.017,Vector3(.081,.037,.08),"706e62")
 	span(path[2]+Vector3.UP*.47,path[3]+Vector3.UP*.47,.026,.028,"485854")
 
+# 다른 계단과 만나는 층계참만 먼저 잇는다. 손잡이, 연석과 충돌이 같은 굽이를 쓴다.
+func join_landings(records: Array) -> void:
+	var runs := {}
+	for record: Dictionary in records:
+		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141"]:
+			runs[record.lane] = record.rails
+	# 북서쪽 50단과 정상 샛길은 양쪽의 첫 점이 마주 본다.
+	if runs.has("LN058") and runs.get("LN003",[]).size()>=3:
+		var steps: Array = runs.LN058[0]
+		var spur: Array = runs.LN003.pop_at(2)
+		# 바깥 모서리는 마지막 디딤판보다 한 단 높은 참 위에 놓인다.
+		steps[0][2] = spur[0][2]
+		steps.reverse()
+		steps.append_array(spur)
+	# 서쪽 전망터와 지붕 옆 굽이의 두 끝 기둥을 각각 한 모서리로 합친다.
+	if runs.get("LN124",[]).size()>=4:
+		var west: Array = runs.LN124.pop_at(3)
+		west[-1] = [28.99,134.80,42.96]
+		west.append_array(runs.LN124[1].slice(1))
+		runs.LN124[1] = west
+		# 전망터의 옛 길과 계단 사이에 높이 5cm의 마감판을 얹는다.
+		for i in range(3):
+			for j in range(3):
+				piece(Vector3(27.04+i*.9,42.87,-134.17-j*.812),Vector3(.896,.128,.808),"west_landing")
+	if runs.get("LN141",[]).size()>=5:
+		var east: Array = runs.LN141.pop_at(4)
+		east[-1] = [216.68,260.76,35.56]
+		east.append_array(runs.LN141[2].slice(2))
+		runs.LN141[2] = east
+
+# 연석의 단면은 항상 수직이다. 평면에서 앞뒤 방향의 이등분선을 따라 양쪽 끝점을 공유한다.
+func curb_section(path: PackedVector3Array,i: int,roof_lane: bool) -> PackedVector3Array:
+	var p := path[i]
+	var a := Vector3.UP.cross(p-path[maxi(0,i-1)]).normalized()
+	var b := Vector3.UP.cross(path[mini(i+1,path.size()-1)]-p).normalized()
+	var across := (a+b).normalized()
+	var edge := across*.076/maxf(.55,maxf(across.dot(a),across.dot(b)))
+	var top := p+Vector3.UP*.115
+	var bottom := p-Vector3.UP*.235
+	if roof_lane:
+		var wing := maxf(1.-absf(p.z+165.94)/2.2,1.-absf(p.z+179.3)/2.6)
+		bottom.y -= smoothstep(0.,.5,wing)*1.15
+	return PackedVector3Array([top-edge,top+edge,bottom+edge,bottom-edge])
+
+func curb_face(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	for point: Vector3 in [a,b,c,a,c,d]:
+		curbs.add_vertex(point)
+
+func curb_run(path: PackedVector3Array,roof_lane: bool) -> void:
+	var prev := curb_section(path,0,roof_lane)
+	curb_face(prev[3],prev[2],prev[1],prev[0])
+	for i in range(1,path.size()):
+		var section := curb_section(path,i,roof_lane)
+		for j in range(4):
+			var k := (j+1)%4
+			curb_face(prev[j],prev[k],section[k],section[j])
+		prev = section
+	curb_face(prev[0],prev[1],prev[2],prev[3])
+
 func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
@@ -629,6 +708,7 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		for i in range(1,path.size()):
 			entry_rail(path[i-1],path[i],i==1)
 		return
+	curb_run(path,roof_lane)
 	var since := 0.0
 	var last := path[0]
 	for i in range(path.size()):
@@ -637,14 +717,10 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 			since += foot.distance_to(last)
 			span(last+Vector3.UP*0.88,foot+Vector3.UP*0.88,0.049,0.047,"725744")
 			span(last+Vector3.UP*0.48,foot+Vector3.UP*0.48,0.024,0.024,"586561")
-			# 좁은 윗골목 현관을 비켜난 구간은 난간 하부를 비탈 속까지 연장한다.
-			var depth := 0.0
-			if roof_lane:
-				var wing := maxf(1.-absf(foot.z+165.94)/2.2,1.-absf(foot.z+179.3)/2.6)
-				depth = smoothstep(0.,.5,wing)*1.15
-			var drop := Vector3.UP*(.06+depth*.5)
-			span(last-drop,foot-drop,.152,.35+depth,"9d9586")
-		if i==0 or i==path.size()-1 or (since>1.34 and foot.distance_to(path[-1])>0.68):
+		var corner := false
+		if i>0 and i+1<path.size() and since>.53 and foot.distance_to(path[-1])>.55:
+			corner = last.direction_to(foot).dot(foot.direction_to(path[i+1]))<.82
+		if i==0 or i==path.size()-1 or corner or (since>1.34 and foot.distance_to(path[-1])>0.68):
 			piece(foot+Vector3.UP*0.376,Vector3(0.046,1.025,0.046),"4f5a57")
 			piece(foot+Vector3.UP*0.152,Vector3(0.099,0.064,0.099),"535553")
 			piece(foot+Vector3.UP*0.875,Vector3(0.064,0.059,0.064),"654e3e")
