@@ -1207,6 +1207,23 @@ func check_bridge_yard() -> void:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
 
 func check_port_fork() -> void:
+	# 중심선만 따라가면 지나치던 배수구 쪽 급경사를 12.5 cm 보행 격자로 검사한다.
+	for row in range(1,5):
+		var prev := town.walker.height_at(Vector2(28.875,-98.-row*.125))
+		for i in range(1,8):
+			var at := Vector2(28.875+i*.125,-98.-row*.125)
+			var h := town.walker.height_at(at)
+			if not is_finite(h) or not is_finite(prev) or absf(h-prev)>.081:
+				push_error("[town12] 찻집 내리막 배수구 옆 포장 높이 확인 "+str(at))
+				failed = true
+				return
+			prev = h
+	var bend := Vector3(28.85,0,-100.37)
+	check_three_arms(PackedVector3Array([Vector3(34.6,0,-96.31),Vector3(31.31,0,-98.63),bend]),
+		PackedVector3Array([bend,Vector3(19.22,0,-107.78),Vector3(14.4,0,-111.48),Vector3(4.26,0,-118.16)]),
+		PackedVector3Array([bend,Vector3(25.2,0,-95.4),Vector3(16.69,0,-83.79)]),"찻집과 돌담길")
+	if failed:
+		return
 	var entry := PackedVector3Array([Vector3(51.07,0,-93.86),Vector3(49.22,0,-94.8),Vector3(47.16,0,-95.03)])
 	var west := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(41.21,0,-94.14),
 		Vector3(37.26,0,-94.91),Vector3(34.6,0,-96.31),Vector3(28.85,0,-100.37)])
