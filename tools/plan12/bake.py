@@ -435,8 +435,6 @@ def surfaces(path,parts=None):
         if part[0] in ('T_ground','R_informal'):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
-                wall,tris = port_fork.coffee_bank(pos,tris)
-                yield wall
                 yield from four_steps.terraces()
                 yield from piano_lane.bank(path.with_name("world_v11.json"))
                 yield from north_loop.wall(path.with_name("world_v11.json"))
@@ -451,7 +449,12 @@ def surfaces(path,parts=None):
                 if name=='T_ground':
                     sides = uncovered(read,path,pos,sides)
                 yield key, [.57,.55,.51], pos, normals, uv, sides
-            yield name, rgb, pos, normals, uv, tris[~vertical]
+            # 경계 메우기가 재질만 달라지는 모서리에 수직 면을 만들지 않도록 마지막에 나눈다.
+            tris = tris[~vertical]
+            if name=='T_ground':
+                wall,tris = port_fork.retaining_banks(pos,tris)
+                yield wall
+            yield name, rgb, pos, normals, uv, tris
             continue
         if path.name=='SM_Houses.glb':
             if part[0] in ('H_ridge_kawara','H_ridge','H_gutter'):
