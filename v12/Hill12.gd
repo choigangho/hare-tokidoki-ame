@@ -23,7 +23,10 @@ func build() -> void:
 		push_warning("[town12] 전망길 마감 자료 없음")
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	var extension: Array = []
 	for record: Dictionary in records:
+		if record.has("school_edge"):
+			extension = record.school_edge
 		if record.has("orchard"):
 			terraces(record.orchard)
 		for data: Dictionary in record.get("shops",[]):
@@ -56,7 +59,7 @@ func build() -> void:
 			porch(record.lips[-1])
 	school_store()
 	lane_notices()
-	school_rail()
+	school_rail(extension)
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
@@ -184,43 +187,45 @@ func lane_notices() -> void:
 		porch_pots.append(pot.position)
 
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
-func school_rail() -> void:
+func school_rail(extension: Array) -> void:
 	var line := PackedVector3Array()
 	var bounds := Rect2()
 	const IVORY := "d4d2bd"
 	const GREY := "868a85"
-	for row: Array in [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
+	var posts := [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
 			[178.04,27.22,178],[177.95,27.29,180],[177.8,27.45,182],[177.18,27.65,184],
 			[177.17,27.68,186],[177.24,27.67,188],[177.34,27.6,190],[177.49,27.55,192],
-			[177.64,27.51,194],[177.78,27.47,196],[178.05,27.43,198]]:
-		var foot := Vector3(row[0],row[1],-row[2])
+			[177.64,27.51,194],[177.78,27.47,196],[178.05,27.43,198]]
+	posts.append_array(extension)
+	for row: Array in posts:
+		line.append(Vector3(row[0],row[1],-row[2]))
+	var edge := PackedVector3Array()
+	for i in range(line.size()):
+		var foot := line[i]
+		var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
+		tangent.y = 0
+		var face := Basis.looking_at(tangent)
 		var xy := Vector2(foot.x,foot.z)
-		bounds = Rect2(xy,Vector2.ZERO) if line.is_empty() else bounds.expand(xy)
-		line.append(foot)
+		bounds = Rect2(xy,Vector2.ZERO) if i==0 else bounds.expand(xy)
 		piece(foot+Vector3(0,.276,0),Vector3(.096,.876,.096),IVORY)
 		piece(foot+Vector3(0,.077,0),Vector3(.115,.163,.115),GREY)
 		piece(foot+Vector3(0,.709,0),Vector3(.105,.035,.105),GREY)
 		for y: float in [.46,.613]:
-			piece(foot+Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
-		if line.size()%3==1 or line.size()==15:
+			piece(foot+face*Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
+		if i%3==0 or i==line.size()-1:
 			piece(foot+Vector3(0,.783,0),Vector3(.031,.22,.027),GREY)
-			piece(foot+Vector3(0,.875,0),Vector3(.105,.119,.044),IVORY)
-			piece(foot+Vector3(0,.875,0),Vector3(.076,.092,.051),"da812a")
-		if line.size()<2:
-			continue
-		var a := line[-2]
-		var delta := foot-a
-		var frame := Basis.looking_at(delta)
-		for j in range(4):
-			var offset := Vector3(-.09,.422+.077*j,0)
-			var tilt := Basis(Vector3.BACK,.78 if j%2==0 else -.78)
-			piece((a+foot)*.5+offset,Vector3(.018,.111,delta.length()+.019),IVORY,frame*tilt)
-	# 손잡이와 같은 충돌 간격을 유지하고, 강판이 지주보다 차도 쪽으로 나온 만큼 앞당긴다.
-	var edge := PackedVector3Array()
-	for foot in line:
-		var front := foot+Vector3.LEFT*.11
-		if not edge.is_empty():
-			edge.append(edge[-1].lerp(front,.5))
+			piece(foot+Vector3(0,.875,0),Vector3(.105,.119,.044),IVORY,face)
+			piece(foot+Vector3(0,.875,0),Vector3(.076,.092,.051),"da812a",face)
+		# 강판 중심과 충돌선을 동시에 꺾어 굽이의 틈을 없앤다.
+		var front := foot-face.x*.093
+		if i>0:
+			var a := edge[-1]
+			var delta := front-a
+			var frame := Basis.looking_at(delta)
+			for j in range(4):
+				var tilt := Basis(Vector3.BACK,.78 if j%2==0 else -.78)
+				piece((a+front)*.5+Vector3.UP*(.422+.077*j),Vector3(.018,.111,delta.length()+.032),IVORY,frame*tilt)
+			edge.append(a.lerp(front,.5))
 		edge.append(front)
 	rails.append(edge)
 	limits.append(bounds.grow(.46))

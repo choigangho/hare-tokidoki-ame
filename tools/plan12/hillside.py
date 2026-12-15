@@ -212,6 +212,14 @@ def verges(source,world,dest):
              ((x>229)&(x<244)&(z< -114)&(z> -126)))
     upper = (x>234)&(x<246)&(z< -135)&(z> -164)
     scatter(q[banks|upper],closed,rng,plants,'체육관 옆 비탈')
+    # 학교 서쪽의 낮은 석축과 북쪽 집터 사이. 현관 계단과 큰 나무 옆 샛길은 비운다.
+    road = next(r for r in world['roads'] if r['pts'][0][:2]==[175.37,182.99] and len(r['pts'])>60)
+    strip = LineString(np.array(road['pts'])[16:68,:2]).buffer(5.1,single_sided=True)
+    gap = Polygon([(174,205),(178.9,201.4),(180.1,203),(176,207.3)])
+    side = q[contains_xy(strip,x,-z)&(q[:,:,1].mean(1)>27.25)]
+    scatter(side,closed.union(gap),np.random.default_rng(1995),plants,'학교 서쪽 돌담',.045)
+    bank = Polygon([(218.9,236.7),(223,235.9),(227,237.3),(220,243),(217.5,242)])
+    scatter(q[contains_xy(bank,x,-z)],closed,np.random.default_rng(113),plants,'학교 뒤 큰 나무',.028)
     # 역 뒤 첫 오르막. 차도와 집 사이의 돌담 위 흙비탈만 고른다.
     bank = Polygon([(194.7,79.1),(196.2,83.9),(207.8,87.1),(209.5,85.1),
                     (204.4,82.5),(196.2,77.0)])

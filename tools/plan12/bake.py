@@ -123,7 +123,10 @@ def read(path, *, street=False, scatter=False):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
-                    box,(167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
+                    box,(216.84,217.92,234.21,234.69),
+                    # LN113 동쪽에서 흙과 기존 돌담 윗면이 계단 코를 비스듬히 덮던 부분.
+                    (219.07,219.94,233.70,234.66),(219.07,219.76,234.65,235.05),
+                    (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
                     (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
                     (172.33,175.18,182.11,183.18)])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
@@ -268,8 +271,9 @@ def surfaces(path,parts=None):
         if path.name=='SM_Paths.glb' and part[0]=='R_asphalt':
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
-            yield descent.school_covers(road)
-            yield descent.ridge_covers(road,json.loads(path.with_name('world_v11.json').read_text()))
+            world = json.loads(path.with_name('world_v11.json').read_text())
+            yield descent.school_covers(road,world)
+            yield descent.ridge_covers(road,world)
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
