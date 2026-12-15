@@ -128,12 +128,12 @@ func blocked(at: Vector2) -> bool:
 				return true
 	return false
 
-func build(wood: Texture2D,stone: Material,height_at: Callable) -> void:
+func build(wood: Texture2D,stone: Material,height_at: Callable,cement: Texture2D) -> void:
 	timber = wood
 	masonry = stone
 	load_type()
 	edge(TRACK,false,height_at)
-	edge(BANK,true,height_at)
+	edge(BANK,true,height_at,cement)
 	var bench := preload("res://TrainSeat12.gd").new()
 	add_child(bench)
 	bench.build()
@@ -186,7 +186,68 @@ func flower_bank(height_at: Callable) -> void:
 		node.visibility_range_end = 54.
 		add_child(node)
 
-func edge(points: Array,wall: bool,height_at: Callable) -> void:
+# 돌담과 갓돌은 굽이마다 앞뒤 토막이 같은 수직 단면을 공유한다.
+# 비탈에 맞춰 상자 전체를 회전하면 경사가 달라지는 곳에서 틈이 벌어진다.
+func bank_mesh(path: PackedVector3Array,cement: Texture2D) -> void:
+	var rock := masonry.duplicate() as ShaderMaterial
+	rock.set_shader_parameter("along_path",true)
+	var cap := StandardMaterial3D.new()
+	cap.albedo_texture = cement
+	cap.albedo_color = Color("a69e90")*1.34
+	cap.uv1_triplanar = true
+	cap.uv1_world_triplanar = true
+	cap.uv1_scale = Vector3.ONE*.76
+	cap.roughness = .93
+	var mesh := ArrayMesh.new()
+	for layer in 2:
+		var form := PackedVector2Array([Vector2(.16,-.925),Vector2(.16,.552),Vector2(-.16,.552),Vector2(-.16,-.925)])
+		if layer==1:
+			form = PackedVector2Array([Vector2(.185,.552),Vector2(.185,.645),Vector2(.173,.657),
+				Vector2(-.173,.657),Vector2(-.185,.645),Vector2(-.185,.552)])
+		var builder := SurfaceTool.new()
+		builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+		builder.set_material(rock if layer==0 else cap)
+		var previous := PackedVector3Array()
+		var length_at := 0.
+		for i in path.size():
+			var at := path[i]
+			var before := path[maxi(i-1,0)]
+			var after := path[mini(i+1,path.size()-1)]
+			var left := (at-before).cross(Vector3.UP).normalized()
+			var right := (after-at).cross(Vector3.UP).normalized()
+			var miter := (left+right).normalized()
+			miter /= maxf(.5,miter.dot(right if i<path.size()-1 else left))
+			var section := PackedVector3Array()
+			for p in form:
+				section.append(at+miter*p.x+Vector3.UP*p.y)
+			var end := length_at+(at-before).cross(Vector3.UP).length()
+			if i>0:
+				for j in form.size():
+					var k := (j+1)%form.size()
+					bank_triangle(builder,previous[j],previous[k],section[k],Vector3(length_at,length_at,end),true)
+					bank_triangle(builder,previous[j],section[k],section[j],Vector3(length_at,end,end),true)
+			if i==0 or i==path.size()-1:
+				for j in range(1,form.size()-1):
+					var k := j+1
+					bank_triangle(builder,section[0],section[k if i==0 else j],section[j if i==0 else k])
+			previous = section
+			length_at = end
+		builder.commit(mesh)
+	var bank := MeshInstance3D.new()
+	bank.name = "StationBank"
+	bank.mesh = mesh
+	add_child(bank)
+
+func bank_triangle(builder: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,distances:=Vector3.ZERO,side:=false) -> void:
+	var normal := (c-a).cross(b-a).normalized()
+	builder.set_normal(normal)
+	var points := [a,b,c]
+	for j in 3:
+		builder.set_uv(Vector2(distances[j],1. if side else 0.))
+		builder.add_vertex(points[j])
+
+func edge(points: Array,wall: bool,height_at: Callable,cement: Texture2D=null) -> void:
+	var first := posts.size()
 	var previous := Vector3.ZERO
 	var line := PackedVector2Array()
 	for j in range(1,points.size()):
@@ -201,20 +262,18 @@ func edge(points: Array,wall: bool,height_at: Callable) -> void:
 				continue
 			var p := Vector3(flat.x,h,flat.y)
 			posts.append(p)
-			if not line.is_empty():
-				if wall:
-					span(previous-Vector3.UP*.17,p-Vector3.UP*.17,.32,1.51,"stone")
-					span(previous+Vector3.UP*.604,p+Vector3.UP*.604,.369,.105,"988e7e")
-				else:
+			if not wall:
+				if not line.is_empty():
 					span(previous-Vector3.UP*.087,p-Vector3.UP*.087,.16,.44,"8b8577")
 					for y: float in [.36,.64,.97]:
 						span(previous+Vector3.UP*y,p+Vector3.UP*y,.038,.041,GREEN)
-			if not wall:
 				piece(p+Vector3.UP*.52,Vector3(.067,.99,.067),GREEN)
 				piece(p+Vector3.UP*.131,Vector3(.122,.13,.122),ZINC)
 			previous = p
 			line.append(flat)
 	bounds.append(line)
+	if wall:
+		bank_mesh(posts.slice(first),cement)
 
 # 창을 북쪽으로 내고, 뒤와 옆은 겹쳐 댄 판벽으로 막는다.
 func kiosk() -> void:

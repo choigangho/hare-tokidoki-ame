@@ -2298,11 +2298,35 @@ func check_repair_shop() -> void:
 	if not failed:
 		print("[town12] 동쪽 철길 끝 도로 다섯 줄과 자전거 수리점 입구·대여대 왕복 통과")
 
+# 모든 변을 양 방향에서 한 번씩 만나야 비탈의 꺾인 단면이 닫혀 있다.
+func closed_bank(mesh: Mesh) -> bool:
+	if mesh.get_surface_count()!=2:
+		return false
+	for layer in 2:
+		var vertices: PackedVector3Array = mesh.surface_get_arrays(layer)[Mesh.ARRAY_VERTEX]
+		var edges := {}
+		for i in range(0,vertices.size(),3):
+			for j in 3:
+				var a := vertices[i+j]
+				var b := vertices[i+(j+1)%3]
+				if a==b or edges.has([a,b]):
+					return false
+				edges[[a,b]] = true
+		for pair: Array in edges:
+			if not edges.has([pair[1],pair[0]]):
+				return false
+	return true
+
 func check_station_garden() -> void:
 	var walker := town.walker
 	var garden := walker.station_garden
 	if not garden or garden.posts.size()<60:
 		push_error("[town12] 역 남쪽 경계 누락")
+		failed = true
+		return
+	var bank := garden.get_node_or_null("StationBank") as MeshInstance3D
+	if not bank or not closed_bank(bank.mesh):
+		push_error("[town12] 역 남쪽 돌담이나 갓돌의 열린 이음매")
 		failed = true
 		return
 	for p in garden.posts:

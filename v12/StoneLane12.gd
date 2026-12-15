@@ -39,9 +39,9 @@ func build(masonry: ShaderMaterial) -> void:
 		span(start+Vector3.UP*h,end+Vector3.UP*h,.041,.038,IRON if h<.94 else EDGE)
 	for i in range(1,8):
 		piece(start.lerp(end,i/8.)+Vector3.UP*.523,Vector3(.016,.788,.016),IRON)
-	# 석축 셰이더의 가로축은 이 벽에서 월드 x다. 물때의 시작점과 간격을 관에 맞춘다.
+	# 석축 앞면과 같은 접선으로 첫 물빼기 관을 투영한다. 간격은 벽을 따라 잰 거리다.
 	var first := to_global(Vector3(1.12,-1.174,1.036))
-	stone.set_shader_parameter("outlets",Vector3(first.x,first.y,2.14*along.x))
+	stone.set_shader_parameter("outlets",Vector3(first.dot(along),first.y,2.14))
 	var pipes := {}
 	for i in range(6):
 		var x := 1.12+i*2.14
