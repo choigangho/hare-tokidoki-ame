@@ -159,6 +159,11 @@ def hill(world, read, src, routes, dest):
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
     result.append(summit.stone_turn())
     result.append(west_view.details())
+    # 긴 계단 두 구간 사이의 경사로에서도 같은 쪽 손잡이를 이어 잡을 수 있게 한다.
+    lower_rail, upper_rail = [r['rails'] for r in result if r['lane']=='LN097']
+    lower_rail[-1].extend([[6.01,146.4,40.85],[5.95,147.2,41.02],
+                           [5.86,148.0,41.18],[5.76,148.8,41.36]])
+    lower_rail[-1].extend(upper_rail.pop(0))
     result.append(west_lane.details())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
