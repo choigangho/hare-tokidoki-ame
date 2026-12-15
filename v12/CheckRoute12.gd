@@ -1598,6 +1598,43 @@ func check_east_avenue() -> void:
 		push_error("[town12] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
+	if road.mouths.size()!=6 or road.gutter_ends.size()!=2:
+		push_error("[town12] 철길 옆 샛길 모서리 또는 쇠살 덮개 누락")
+		failed = true
+		return
+	for k in range(3):
+		var a: PackedVector3Array = road.mouths[k*2]
+		var b: PackedVector3Array = road.mouths[k*2+1]
+		var mouth := (a[-1]+b[-1])*.5
+		var start := road.line[road.junctions[k]]
+		var across := (b[-1]-a[-1]).normalized()
+		if a[-1].distance_to(b[-1])<3. or absf(a[-1].y-b[-1].y)>.12:
+			push_error("[town12] 철길 옆 샛길 너비 또는 단차 확인 "+str(mouth))
+			failed = true
+			return
+		for edge: PackedVector3Array in [a,b]:
+			for j in range(1,edge.size()):
+				if edge[j].distance_to(edge[j-1])>1.1:
+					push_error("[town12] 철길 옆 연석 끊김 "+str(edge[j]))
+					failed = true
+					return
+		for offset: float in [-.32,0.,.32]:
+			var path := PackedVector3Array([start+across*offset,mouth+across*offset])
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+			walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+			follow(path)
+			path.reverse()
+			follow(path)
+			if failed:
+				return
+	var lane := road.get_node_or_null("CitrusDrain")
+	for i in range(2):
+		if not lane or road.gutter_ends[i].distance_to(lane.edge(7,(i*2.-1.)*1.344)+Vector3.UP*.023)>.02:
+			push_error("[town12] 감귤 가게 쇠살 덮개와 배수로 연결 확인")
+			failed = true
+			return
+	print("[town12] 철길 옆 샛길 세 곳 세 줄 왕복과 배수로 두 곳 접합 통과")
 	for path: PackedVector2Array in road.guards:
 		for i in range(1,path.size()):
 			var mid := path[i-1].lerp(path[i],.5)
