@@ -165,6 +165,7 @@ func _ready() -> void:
 	if full:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
+		walker.hill.masonry = village.finish("Masonry")
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
 		walker.hill.school_plots.verge(walker.height_at)
 		var gym_plants := Garden.new()
