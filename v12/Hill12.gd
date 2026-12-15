@@ -102,6 +102,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var tile_porch := preload("res://TilePorch12.gd").new()
 			add_child(tile_porch)
 			tile_porch.build(timber,cement)
+			var arbor := preload("res://TileArbor12.gd").new()
+			add_child(arbor)
+			arbor.plant()
 			tile_terraces(record.rails)
 			tile_porch.corner(tile_beds)
 		if record.lane=="bay_stairs":
