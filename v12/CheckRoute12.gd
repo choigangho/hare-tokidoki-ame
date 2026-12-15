@@ -532,6 +532,46 @@ func check_west_fork() -> void:
 	if not failed:
 		print("[town12] 서쪽 층계참의 아래 골목·윗계단·바닷길 왕복 통과")
 
+	# 아래 골목에서 돌담을 따라 다음 층계참까지 걸어 서쪽과 북쪽의 길을 모두 왕복한다.
+	if failed:
+		return
+	var stone := PackedVector3Array([Vector3(77.9,0,-122.17),Vector3(75.2,0,-123.4),
+		Vector3(70.1,0,-126.7),Vector3(65.1,0,-130),Vector3(60.95,0,-132.72),
+		Vector3(60.60,0,-133.54),Vector3(58.37,0,-133.70)])
+	var bend := PackedVector3Array([stone[-1],Vector3(58.7,0,-135.45),
+		Vector3(59.4,0,-138.3),Vector3(60.25,0,-142.1)])
+	follow(stone)
+	if failed:
+		return
+	follow(PackedVector3Array([Vector3(55.1,0,-134.17),stone[-1]]))
+	if failed:
+		return
+	follow(bend)
+	if failed:
+		return
+	bend.reverse()
+	follow(bend)
+	stone.reverse()
+	follow(stone)
+	# 첫 단 바깥쪽과 층계참의 안쪽에서도 같은 높이 간격으로 통과해야 한다.
+	for y: float in [133.16,133.98]:
+		check_step_strip(Vector2(60.53,-y),Vector2(58.52,-y))
+	for x: float in [58.06,58.66]:
+		check_step_strip(Vector2(x,-134.25),Vector2(x,-136.61))
+	if not failed:
+		print("[town12] 서쪽 돌담길·꺾인 12단·언덕길 입구 왕복 통과")
+
+func check_step_strip(a: Vector2,b: Vector2) -> void:
+	var previous := town.walker.height_at(a)
+	for i in range(1,41):
+		var at := a.lerp(b,i/40.)
+		var h := town.walker.height_at(at)
+		if not is_finite(h) or not is_finite(previous) or absf(h-previous)>.221 or town.walker.hill.blocked(at,h):
+			push_error("[town12] 서쪽 계단 높이·통로 오류 %s %.2f → %.2f"%[at,previous,h])
+			failed = true
+			return
+		previous = h
+
 func check_hill() -> void:
 	var hill := town.walker.hill
 	if not hill or hill.rails.size()<5:
