@@ -88,6 +88,10 @@ func finish(kind: String) -> Material:
 		ground.set_shader_parameter("soil",kind=="Soil")
 		ground.set_shader_parameter("contact_tex",contact_texture)
 		ground.set_shader_parameter("surface_tex",surface_texture(TEXTURES[kind]))
+		if kind=="Paving" and FileAccess.file_exists(texture_path("Asphalt031")) and FileAccess.file_exists(texture_path("Asphalt026C")):
+			ground.set_shader_parameter("asphalt",surface_texture("Asphalt031"))
+			ground.set_shader_parameter("weathering",surface_texture("Asphalt026C"))
+			ground.set_shader_parameter("has_asphalt",true)
 		if kind=="Soil":
 			var paths := gray_map("trail.bin","TR12",800)
 			if paths:
@@ -225,9 +229,11 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 			mat.backlight_enabled = true
 			mat.backlight = Color("596937")
 
+func texture_path(key: String) -> String:
+	return ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()
+
 func surface_texture(key: String) -> Texture2D:
-	var path := ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()
-	var img := Image.load_from_file(path)
+	var img := Image.load_from_file(texture_path(key))
 	if not img:
 		return null
 	img.generate_mipmaps()

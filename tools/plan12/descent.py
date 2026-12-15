@@ -72,3 +72,28 @@ def fences(source):
             x,h,_ = section[section[:,0].argmax()]
             rail.append([x-.157,y,h])
         yield dict(lane='gym_bank',lips=[],rails=[np.round(rail,4).tolist()])
+
+
+def ridge_covers(tri,world):
+    road = next(r for r in world['roads'] if r['pts'][-1][:2]==[79.81,255.67])
+    line = np.array(road['pts'][-26:])[:,:2]
+    axis = np.gradient(line,axis=0)
+    normal = axis[:,::-1]*[-1,1]/np.linalg.norm(axis,axis=1)[:,None]
+    return project(tri[tri[:,0,1]>99].astype(float),line+normal*(road['w']/2-.39))
+
+
+def asphalt_uv(tri,pos):
+    # 포장면을 한 번만 지나는 변까지의 거리. 교차로 한복판에는 갓길 자국을 남기지 않는다.
+    from shapely import linestrings, points
+    xy = tri[:,:,[0,2]].round(3)
+    pts,ids = np.unique(xy.reshape(-1,2),axis=0,return_inverse=True)
+    ids = ids.reshape(-1,3)
+    edges = np.stack([ids,np.roll(ids,1,axis=1)],axis=2).reshape(-1,2)
+    edges,count = np.unique(np.sort(edges,axis=1),axis=0,return_counts=True)
+    border = STRtree(linestrings(pts[edges[(count==1)&(edges[:,0]!=edges[:,1])]]))
+    # 일반 포장과 같은 묶음에서 UV.y 표식으로 재질을 고른다.
+    uv = np.full((len(pos),2),-512.,dtype='f')
+    uv[:,0] = 3.
+    pair,d = border.query_nearest(points(pos[:,[0,2]]),max_distance=3.,return_distance=True,all_matches=False)
+    uv[pair[0],0] = d
+    return uv

@@ -4,6 +4,9 @@ uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform bool has_asphalt;
+uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D weathering : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
 varying vec2 ground_pos;
 varying vec2 map_uv;
@@ -22,7 +25,19 @@ void vertex() {
 void fragment() {
 	vec2 contact = texture(contact_tex,map_uv).rg;
 	float occlusion = contact.r*upward;
-	vec3 base = texture(surface_tex,UV).rgb*COLOR.rgb*1.35;
+	vec2 paving_uv = UV.y < -511. ? ground_pos*.5 : UV;
+	vec3 base = texture(surface_tex,paving_uv).rgb*COLOR.rgb*1.35;
+	// 차도만 UV.y에 -512를 기록한다. UV.x는 포장 경계까지의 실제 거리(m).
+	if (has_asphalt && UV.y < -511.) {
+		vec2 rotated = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));
+		float grain = texture(asphalt,ground_pos*.64).r;
+		float wear = texture(weathering,rotated*.128).r;
+		float mottling = texture(surface_tex,rotated*.27).g;
+		float shoulder = 1.-smoothstep(.02,.57,UV.x+.51*(grain-.19)+.55*(mottling-.38));
+		float film = smoothstep(.018,.055,wear);
+		base = vec3(.051,.053,.057)*(.39+grain*2.38+film*.33+mottling*.14);
+		base = mix(base,vec3(.098,.078,.057)*(.23+grain+film*.84),shoulder*.81);
+	}
 	if (soil) {
 		// 급한 비탈은 위에서 투영한 흙 무늬가 늘어지므로 옆면의 높이를 쓴다.
 		if (upward < .999) {
