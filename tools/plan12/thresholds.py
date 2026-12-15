@@ -154,6 +154,9 @@ def trim(source,kind,pos,normals,tri):
         origin,n,*_ = porches.PORCHES['B2122']
         q = (pos[tri]-origin)@axes(n).T
         old |= ((q>[-2.14,-.21,-.21]) & (q<[-.44,.01,1.06])).all((1,2))
+        # B1985의 원래 연결판은 실제 미닫이문 옆 집 모서리에 떠 있다.
+        q = pos[tri]
+        old |= ((q>[237.27,38.43,-281.2]) & (q<[238.48,38.67,-279.84])).all((1,2))
         return tri[~old]
     if source=='SM_Walls.glb' and kind=='W_ishizumi':
         # 이 집 뒤편은 이미 흙으로 채워져 있다. 비탈 위로 튀어나온 1 m 덮개만 걷어낸다.
