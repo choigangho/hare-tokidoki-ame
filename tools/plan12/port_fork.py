@@ -1,0 +1,117 @@
+"""항구 삼거리의 윗길과 내리막. 서로 높이가 다른 포장 사이에 석축을 세운다."""
+import numpy as np
+from shapely import Polygon, constrained_delaunay_triangles, polygons, union_all
+from port_road import offset
+
+# x, y, 윗길, 아랫길. 내리막이 시작되는 끝점은 높이를 공유한다.
+SEAM = np.array([[42.11,92.15,29.82,27.73],[42.56,92.51,29.84,27.96],
+                 [43.25,92.94,29.87,28.34],[44.15,93.31,29.91,28.75],
+                 [45.1,93.65,29.96,29.15],[46.,94.0,30.,29.56],
+                 [46.83,94.34,30.04,30.04]])
+
+
+def corner(v):
+    # 동쪽 골목에 붙는 굽이에서 포장 옆면과 석축 윗점을 함께 올린다.
+    x,h,z = v.T
+    use = (x>=46.)&(x<47.91)&(z< -91.34)&(z> -93.41)&(h>28.51+.60*(x-46.))&(h<29.81)
+    use &= abs(-z-91.35-1.21*(x-46.))<.29
+    moved = v.copy()
+    moved[use,1] += .357*np.clip((x[use]-46.)/1.79,0,1)
+    return moved
+
+
+def fork(v,n,uv,t):
+    v = corner(v)
+    x,h,z = v.T
+    region = (x>=41.92)&(x<=48.02)&(z<=-91)&(z>=-95.01)&(h>26)
+    old = region[t].all(1)&(n[t[:,0],1]>.001)
+    q = v[t[old]]
+    # 기존 포장 경계의 모든 점을 보존한다. 옹벽의 양쪽에서만 같은 위치에 높이를 둘로 나눈다.
+    area = union_all(polygons(q[:,:,[0,2]]*[1,-1]))
+    keys = {(float(x),float(-z)):float(h) for x,h,z in q.reshape(-1,3)}
+    rim = list(area.exterior.coords)[:-1]
+    start = min(range(len(rim)),key=lambda i:np.linalg.norm(SEAM[0,:2]-rim[i]))
+    rim = rim[start:]+rim[:start]
+    if rim[1][1]<rim[0][1]:
+        rim = rim[:1]+rim[:0:-1]
+    # 윗길 경계에서 합류점까지는 95 m 격자 위의 점으로 잇는다.
+    end = rim.index((47.,95.))
+    seam = [rim[0]]+list(map(tuple,SEAM[1:,:2]))
+    faces = []
+    for outline,index in [(rim[:end+1]+seam[:0:-1],2),(rim[end:]+seam,3)]:
+        keys.update(zip(seam,SEAM[:,index]))
+        patch = Polygon(outline)
+        for tri in constrained_delaunay_triangles(patch).geoms:
+            ring = list(tri.exterior.coords)[:3]
+            if not tri.exterior.is_ccw:
+                ring.reverse()
+            faces.append([[a,keys[a,b],-b] for a,b in ring])
+    faces = np.asarray(faces,dtype='f')
+    normal = np.cross(faces[:,1]-faces[:,0],faces[:,2]-faces[:,0])
+    if abs(normal[:,1].sum()/2-area.area)>.0001:
+        raise ValueError('항구 삼거리 포장 이음 확인')
+    # 같은 높이로 이어지는 포장 안에서만 면적 가중 평균으로 삼각형 경계를 누른다.
+    pts = faces.reshape(-1,3)
+    unique,index = np.unique(pts,axis=0,return_inverse=True)
+    smooth = np.zeros_like(unique)
+    np.add.at(smooth,index.ravel(),normal.repeat(3,axis=0))
+    smooth /= np.linalg.norm(smooth,axis=1,keepdims=True)
+    ids = np.arange(len(v),len(v)+len(pts),dtype=t.dtype).reshape(-1,3)
+    return (np.vstack([v,pts]),np.vstack([n,smooth[index.ravel()]]),
+            np.vstack([uv,pts[:,[0,2]]]),np.vstack([t[~old],ids]))
+
+
+def wall():
+    faces = []
+    top = SEAM[:,[0,2,1]]*[1,1,-1]
+    base = top.copy()
+    base[:,1] = SEAM[:,3]-.32
+    for i in range(len(top)-1):
+        a,b = top[i:i+2]
+        c,d = base[i:i+2]
+        faces.extend([[a,c,b],[b,c,d]])
+    faces = np.asarray(faces,dtype='f')
+    normals = np.cross(faces[:,1]-faces[:,0],faces[:,2]-faces[:,0])
+    normals /= np.linalg.norm(normals,axis=1,keepdims=True)
+    v = faces.reshape(-1,3)
+    return 'W_ishizumi',[.54,.51,.48],v,normals.repeat(3,axis=0),v[:,[0,1]],np.arange(len(v)).reshape(-1,3)
+
+
+def guard(world):
+    road = next(r for r in world['roads'] if r['pts'][0][:2]==[47.16,95.03] and r['pts'][-1][:2]==[28.85,100.37])
+    p = np.array(road['pts'][17:5:-1])
+    edge = np.column_stack([offset(p,road['w']/2-.19),p[:,2]])
+    wall_top = SEAM[:-1,:3].copy()
+    wall_top[:,1] += .207
+    return dict(lane='port_road',rails=[np.vstack([edge,[41.62,92.83,29.81],wall_top]).round(4).tolist()],lips=[])
+
+
+def gutter(road,world):
+    from descent import project
+    r = next(r for r in world['roads'] if r['pts'][0][:2]==[47.16,95.03] and r['pts'][-1][:2]==[12.65,56.26])
+    x,h,z = road.mean(1).T
+    area = road[(x>23)&(x<47)&(z<-70)&(z>-94)&(h>18)].astype(float)
+    return project(area,offset(np.array(r['pts'][4:27]),r['w']/2-.235),half=.136)
+
+
+def banks(terrain,world,scatter):
+    from shapely import LineString, box, unary_union
+    patch = Polygon([(38,91),(39,95),(44,95),(47,93.5),(50.8,93.5),
+                     (55.6,88),(54.7,85),(51,87),(47,89),(43,88)])
+    limits = []
+    for r in world['roads']:
+        line = LineString([p[:2] for p in r['pts']])
+        if line.distance(patch)<2:
+            limits.append(line.buffer(r['w']*.5+.17))
+    for item in world['houses']:
+        house = Polygon(item['poly']).buffer(0)
+        if house.distance(patch)<1:
+            limits.append(house.buffer(.42))
+    bed = patch.difference(unary_union(limits))
+    v,t = next((p,t) for k,_,p,_,_,t in terrain if k=='T_ground')
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>36)&(x<58)&(z<-84)&(z>-96)&(h>23)]]
+    plants = []
+    scatter(q,box(35,81,59,98).difference(bed),np.random.default_rng(47095),
+            plants,'서쪽 삼거리 석축 아래',.012)
+    return plants

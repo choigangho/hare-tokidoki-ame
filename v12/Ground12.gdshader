@@ -103,6 +103,30 @@ void fragment() {
 		base = mix(base,vec3(.128,.104,.08)*(.44+grain+film*.7),shoulder*.81);
 		base *= mix(vec3(1.),vec3(1.18,1.09,.98),dust*.72);
 		roughness = .78+.14*dust+.06*pits;
+		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.
+		vec2 delta = ground_pos-vec2(47.16,-95.03);
+		vec2 lane = vec2(dot(delta,vec2(.771,.637)),dot(delta,vec2(-.637,.771)));
+		if (lane.y>4.25 && lane.y<26.53 && abs(lane.x)<1.55) {
+			vec2 course = vec2(lane.x,(lane.y-4.25)*1.08);
+			float row = floor(course.y/.213);
+			vec2 cell = fract(course/vec2(.246,.213)+vec2(.5*mod(row,2.),0.))-.5;
+			vec2 d = cell*vec2(.246,.213);
+			float radius = length(d);
+			float cut = abs(radius-.067);
+			float groove = 1.-smoothstep(.004,.008+px*.54,cut);
+			float rim = 1.-smoothstep(.002,.004+px*.48,abs(cut-.009));
+			float side = dot(d,vec2(-.56,.83))/.068;
+			float relief = rim*.124+groove*(-.42+.23*side*sign(radius-.067));
+			float joint = abs(fract(course.y/2.982+.5)-.5)*2.982;
+			float border = min(1.17-abs(lane.x),joint-.051);
+			float close = 1.-smoothstep(.009,.049,px);
+			float tone_shift = .78+.44*grain+.76*(mottling-.36)+.42*(aggregate-.23);
+			tone_shift *= .87+.19*film-.23*pits;
+			tone_shift *= .96+.08*sin(floor(course.y/2.982)*3.78);
+			tone_shift += close*relief*smoothstep(.0,.036,border);
+			tone_shift -= .36*(1.-smoothstep(.003,.008+px,joint))*fade;
+			base = mix(base,vec3(.213,.204,.184)*tone_shift,.78-.34*shoulder);
+		}
 		// 빵집 앞과 선로 옆길의 설비 위치는 연출 좌표다.
 		vec2 lid = ground_pos-vec2(249.783,-68.846);
 		if (ground_pos.x<232.) lid = ground_pos-vec2(224.061,-63.286);

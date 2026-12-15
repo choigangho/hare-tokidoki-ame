@@ -2,6 +2,7 @@
 import json
 import port_steps
 import port_road
+import port_fork
 import piano_lane
 import upper_bend
 import shop_walk
@@ -232,6 +233,7 @@ def hill(world, read, src, routes, dest):
     result.append(west_lane.details())
     result.append(port_steps.details())
     result.extend(port_road.details(world,read(src)))
+    result.append(port_fork.guard(world))
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
