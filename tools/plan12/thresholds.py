@@ -1,5 +1,6 @@
 """비탈 현관의 디딤돌. 보행면과 화면이 같은 삼각형을 사용한다."""
 import numpy as np
+import bath_path
 import shop_steps
 import porches
 import summit
@@ -137,6 +138,7 @@ LOW_STEPS = [
 
 
 def landings():
+    yield from bath_path.steps(slab)
     yield from summit.paving(slab)
     for lo,hi,left,right,h in LOW_STEPS:
         yield slab(LOW_TURN,LOW_AXIS,left,right,lo-.022,hi,h,h-23.85)

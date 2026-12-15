@@ -98,7 +98,7 @@ func finish(kind: String) -> Material:
 			ground.set_shader_parameter("weathering",surface_texture("Asphalt026C"))
 			ground.set_shader_parameter("has_asphalt",true)
 		if kind=="Soil":
-			var paths := gray_map("trail.bin","TR12",800)
+			var paths := gray_map("trail.bin","TR12",1040)
 			if paths:
 				ground.set_shader_parameter("trail",paths)
 		materials[kind] = ground
@@ -266,7 +266,7 @@ func gray_map(file: String,header: String,width: int) -> Texture2D:
 		return null
 	var w := raw.decode_u32(4)
 	var h := raw.decode_u32(8)
-	if w!=width or h<1 or h>8192:
+	if (w!=width and not (header=="TR12" and w==800)) or h<1 or h>8192:
 		push_warning("[town12] "+file+" 크기 오류")
 		return null
 	var data := raw.slice(12).decompress(w*h,FileAccess.COMPRESSION_DEFLATE)
