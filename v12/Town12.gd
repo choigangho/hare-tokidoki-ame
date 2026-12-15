@@ -348,6 +348,12 @@ func _ready() -> void:
 		var station_stop := StationStop.new()
 		add_child(station_stop)
 		station_stop.build(village.surface_texture("Wood098"))
+		var shore_row := preload("res://ShoreRow12.gd").new()
+		add_child(shore_row)
+		shore_row.build(village.surface_texture("Wood098"))
+		var sail_shop := preload("res://ShoreRow12.gd").new()
+		add_child(sail_shop)
+		sail_shop.closed_shop(shore_row.timber,shore_row.typeface)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)
