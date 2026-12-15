@@ -106,7 +106,66 @@ def orchard(terrain, world, walk, folder):
             crops.append([name,a,round(float(heights[k]-.038),3),-b,
                           round(rng.uniform(.78,1.48),3),round(rng.uniform(-3,3),3)])
         print('[town12] 과수원 아래 풀숲',len(used))
-    print('[town12] 레몬나무',len(roots),'그루, 등고선 돌단',len(rows),'줄')
     records.append(dict(lane='orchard',lips=[],rails=[],orchard=rows))
+    farm_path(crops,records,walk)
+    print('[town12] 레몬나무',sum(c[0]=='lemon' for c in crops),'그루, 등고선 돌단',len(rows),'줄')
     (folder/'hill.json').write_text(json.dumps(records,separators=(',',':')))
     (folder/'trees.json').write_text(json.dumps(crops,separators=(',',':')))
+
+
+def farm_path(crops, records, walk):
+    """LN119 층계참에서 B2359.1로 건너는 흙길. 골목과 현관 앞은 비운다."""
+    rng = np.random.default_rng(2359)
+    origin = np.array([142.65,112.63])
+    axis = np.array([.731,.682])
+    side = np.array([.682,-.731])
+
+    def point(d, gap):
+        x,y = origin+d*axis+gap*side
+        i,j = np.rint(([x,y]-np.array([X0,Y0]))*SCALE).astype(int)
+        z = walk[j,i]
+        if z==VOID:
+            return None
+        return [round(x,3),round(y,3),round(float(z)/100,3)]
+
+    fence = [point(d,g) for d,g in [(1.3,1.19),(2.6,1.41),(4.1,1.54),(5.55,1.56),
+                                    (7.,1.45),(8.24,1.19),(8.93,.92)]]
+    if None in fence:
+        raise ValueError('레몬밭 아래 울타리 접지 확인 필요')
+    trunks = []
+    for d,g,scale in [(2.65,-1.86,1.07),(5.88,-2.24,.94),(7.5,2.1,.84)]:
+        x,y,z = point(d,g)
+        crops.append(['lemon',x,z-.055,-y,scale,round(rng.uniform(-3,3),3)])
+        trunks.append([x,y])
+    records.append(dict(lane='orchard_path',lips=[],rails=[fence],trunks=trunks))
+    # 무더기마다 폭과 높이를 달리하고 시야가 열리는 작은 틈을 둔다.
+    placed = []
+    for d,g,count in [(1.6,-.93,17),(2.8,-1.8,25),(4.7,-1.12,12),(5.7,-2.2,25),
+                      (7.6,-1.47,24),(8.5,-1.,12),(1.77,1.06,13),(3.8,1.48,21),
+                      (5.5,1.31,12),(7.6,1.8,29),(8.67,1.,10)]:
+        for _ in range(count):
+            a,b = rng.normal([d,g],[.55,.39])
+            if not 1.<a<9.04 or abs(b)<.62:
+                continue
+            p = point(a,b)
+            if p is None or any(np.hypot(p[0]-x,p[1]-y)<.22 for x,y in placed+trunks):
+                continue
+            x,y,z = p
+            placed.append([x,y])
+            kind = 'ajisai' if abs(b)>1.1 and rng.random()<.12 else 'sedge'
+            scale = min(abs(b)*1.16,rng.uniform(.78,1.56))
+            crops.append([kind,x,z-.05,-y,round(scale,3),round(rng.uniform(-3,3),3)])
+
+    # 밟히지 않는 양 가장자리에는 키가 낮은 풀을 끊어 심는다.
+    for direction in (-1,1):
+        for d in np.arange(.46,9.23,.145):
+            if rng.random()<.31:
+                continue
+            p = point(d,direction*rng.uniform(.435,.655))
+            if p is not None:
+                x,y,z = p
+                crops.append(['sedge',x,z-.036,-y,round(rng.uniform(.26,.68),3),round(rng.uniform(-3,3),3)])
+    # 현관 왼쪽의 비탈은 보행 지도 밖이므로 흙면 높이를 사용한다.
+    for x,y,z in [(147.75,121,28.73),(148,120,28.30),(148.07,120.75,28.54),
+                  (148.57,121.45,28.60),(149,121,28.18)]:
+        crops.append(['ajisai',x,z-.09,-y,1.42,round(rng.uniform(-3,3),3)])
