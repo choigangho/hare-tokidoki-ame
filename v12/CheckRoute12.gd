@@ -509,6 +509,39 @@ func check_ridge() -> void:
 	if not failed:
 		print("[town12] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
 
+func check_lemon_rest(top: Vector3) -> void:
+	var walk := town.walker
+	var path := PackedVector3Array([top,Vector3(70.33,0,-172.5),Vector3(72.54,0,-172.5),
+		Vector3(72.72,0,-172.00),Vector3(73.83,0,-172.00)])
+	follow(path)
+	if failed:
+		return
+	if not Town.Overlook.near_lemon(walk.eye) or absf(walk.foot_y-Town.Overlook.LEMON.y)>.01:
+		push_error("[town12] 레몬밭 마루 높이와 벤치 접근 확인")
+		failed = true
+		return
+	for p: Vector2 in [Vector2(73.83,-172.95),Vector2(73.5,-171.43),Vector2(75.1,-172.2),Vector2(71.3,-173.09)]:
+		if not walk.near_obstacle(p):
+			push_error("[town12] 레몬밭 벤치·난간 충돌 누락 "+str(p))
+			failed = true
+			return
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(Town.Overlook.LEMON_REST)>.01:
+		push_error("[town12] 레몬밭 벤치 시점 확인")
+		failed = true
+	town.toggle_seat()
+	for i in range(60):
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(walk.eye)>.01:
+		push_error("[town12] 레몬밭 벤치에서 일어나지 못함")
+		failed = true
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 레몬밭 여섯 단·마루 난간·앉기와 계단 복귀 통과")
+
 func check_west_fork() -> void:
 	var walker := town.walker
 	var landing := Vector3(84.15,0,-125.92)
@@ -546,7 +579,17 @@ func check_west_fork() -> void:
 	check_west_view(stone[-1])
 	if failed:
 		return
+	# 돌담길에서 정상까지 중간 이동 없이 왕복한다.
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	for record: Dictionary in records:
+		if record.lane=="LN064":
+			for i in range(record.walk.size()-1,-1,-1):
+				var xy: Array = record.walk[i]
+				bend.append(Vector3(xy[0],0,-xy[1]))
 	follow(bend)
+	if failed:
+		return
+	check_lemon_rest(bend[-1])
 	if failed:
 		return
 	bend.reverse()
