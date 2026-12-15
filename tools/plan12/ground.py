@@ -8,6 +8,7 @@ import rail_lane
 import grove_steps
 import east_steps
 import east_climb
+import east_spur
 import stationery
 import east_doors
 import citrus_lane
@@ -116,6 +117,8 @@ def build_walk(read, tmp, plan, dest, additions):
     from shop_steps import existing_steps, shop_bank
     existing_steps(paths,read,tmp,draw,additions)
     # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
+    east_climb.pave_rows(paths,X0,Y0,SCALE,east_spur.approach(tmp/"world_v11.json"))
+    east_climb.pave_rows(paths,X0,Y0,SCALE,east_spur.courses(tmp/"world_v11.json"))
     east_climb.paving(paths,X0,Y0,SCALE,tmp/"world_v11.json")
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
@@ -134,7 +137,7 @@ def build_walk(read, tmp, plan, dest, additions):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
     allowed = Polygon(world['boundary']).union(quay.zone(world)).union(citrus_lane.zone(world)).union(rail_east.zone(world)).difference(homes).difference(no_rail)
-    extra = crest.union(east_steps.zone()).union(east_climb.zone(world)).difference(homes).difference(no_rail)
+    extra = crest.union(east_steps.zone()).union(east_climb.zone(world)).union(east_spur.zone(tmp/"world_v11.json")).difference(homes).difference(no_rail)
     prepare(extra)
     prepare(allowed)
     for row in range(0,H,160):
