@@ -232,6 +232,24 @@ def verges(source,world,dest):
     bend = Polygon([(15.7,158.4),(26,149.4),(29,150),(24,156),(17,159.8)])
     strip = q[contains_xy(bank,x,-z)|contains_xy(bend,x,-z)]
     scatter(strip,closed.union(ridge_axis.buffer(1.28)),np.random.default_rng(146),plants,'서쪽 가게 돌담길')
+    # 북서쪽 도로 굽이 윗비탈과 계단 끝의 흙둑. 노면과 난간 아래는 띄운다.
+    woods = Polygon([(71,256.8),(78,257.3),(79,261),(75,264),(71,268),(68,262)])
+    crest = Polygon([(83,253.7),(89,254),(91,262),(83,262)])
+    scatter(q[contains_xy(woods,x,-z)|contains_xy(crest,x,-z)],closed,np.random.default_rng(312),plants,'정상 길굽이')
+    # 옆길에서 보이는 급경사 위아래로 관목을 덧대고 수관은 항구가 보이는 틈을 남긴다.
+    ledge = q[(x>81)&(x<92)&(z<-243)&(z>-254)]
+    a,b,c = ledge.transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    shelf = ledge[normal[:,1]>.76*np.linalg.norm(normal,axis=1)]
+    rng = np.random.default_rng(603)
+    for east,north,kind,size in [(83,252,'kaki',.92),(86,250,'kusu',.77),(90,249,'kaki',1.12),
+                                  (84,246,'kusu',.85),(82,248,'kaki',1.05)]:
+        centers = shelf.mean(1)
+        distance = np.hypot(centers[:,0]-east,centers[:,2]+north)
+        center = centers[distance.argmin()]
+        if distance.min()<1.25 and not contains_xy(closed,center[0],-center[2]):
+            plants.append([kind,*np.round(center-[0,.08,0],3),size,round(rng.uniform(-3,3),3)])
+    scatter(shelf,closed,rng,plants,'정상 바깥 비탈')
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 

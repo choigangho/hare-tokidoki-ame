@@ -113,6 +113,8 @@ func run() -> void:
 			if name=="NORTH_RIDGE" and (absf(town.walker.foot_y-100.43)>.31 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(75.41,253.12))>.8):
 				push_error("[town12] 북서쪽 고갯길 정상에 도달하지 못함")
 				failed = true
+			if name=="NORTH_RIDGE" and not failed:
+				check_north_turn(points[-1])
 			if name=="LN094":
 				check_rail_lane()
 				# 계단 위에서 끝내지 않고 윗길의 첫 굽이까지 걸어 본다.
@@ -518,6 +520,30 @@ func check_ridge() -> void:
 		failed = true
 	if not failed:
 		print("[town12] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
+
+func check_north_turn(start: Vector3) -> void:
+	var spur := PackedVector3Array([start,Vector3(76.54,0,-253.18),Vector3(78.74,0,-253.22)])
+	follow(spur)
+	if failed:
+		return
+	spur.reverse()
+	follow(spur)
+	if failed:
+		return
+	var road := PackedVector3Array([start,Vector3(74.63,0,-253.87),Vector3(74.58,0,-255.15),
+		Vector3(78.73,0,-255.15),Vector3(80.52,0,-256.39),Vector3(81.96,0,-258.92),
+		Vector3(80.50,0,-261.43),Vector3(77.74,0,-262.67),Vector3(75.12,0,-264.08)])
+	follow(road)
+	if failed:
+		return
+	if absf(town.walker.foot_y-103.28)>.12:
+		push_error("[town12] 정상 도로 굽이의 도착 높이 오류")
+		failed = true
+		return
+	road.reverse()
+	follow(road)
+	if not failed:
+		print("[town12] 북서쪽 정상 옆길·층계참·도로 굽이 왕복 통과")
 
 func check_north_steps(lips: Array) -> void:
 	var walker := town.walker

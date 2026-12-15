@@ -2,6 +2,7 @@
 import numpy as np
 import west_view
 import west_lane
+import north_ridge
 
 WEST, EAST = 122.40, 124.90
 SOUTH, NORTH = 134.91, 136.64
@@ -90,6 +91,7 @@ def stone_turn():
 def paving(slab):
     yield from west_view.paving(slab)
     yield from west_lane.paving(slab)
+    yield from north_ridge.junction(slab)
     for i,(x,h) in enumerate(LOWER):
         left = LOWER[i+1][0]-.04 if i+1<len(LOWER) else INNER
         yield slab([0,0,0],[0,0,1],left,x,-WALL,-CLIFF,h,2.45)
