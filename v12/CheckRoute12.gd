@@ -229,10 +229,20 @@ func check_school_fence() -> void:
 		push_error("[town12] 학교 오르막 난간 누락")
 		failed = true
 		return
+	check_fence_side(edge,PI/2,1.25)
+	var ridge := walker.ridge_edge
+	if ridge.size()<2 or ridge[0].x<100. or ridge[-1].x>86.:
+		push_error("[town12] 서쪽 모퉁이 난간 누락")
+		failed = true
+		return
+	check_fence_side(ridge,-PI/2,.68)
+
+func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -> void:
+	var walker := town.walker
 	for i in range(1,edge.size()):
 		var mid := edge[i-1].lerp(edge[i],0.5)
-		var outward := (edge[i]-edge[i-1]).normalized().rotated(PI/2)
-		var start := mid-outward*1.25
+		var outward := (edge[i]-edge[i-1]).normalized().rotated(angle)
+		var start := mid-outward*distance
 		walker.reset()
 		walker.foot_y = walker.height_at(start)
 		if not is_finite(walker.foot_y):
@@ -949,6 +959,13 @@ func check_press() -> void:
 		push_error("[town12] 서쪽 계단 아래 공방 순환길 누락")
 		failed = true
 		return
+	var turn := PackedVector3Array([Vector3(104,0,-126.65),Vector3(103.21,0,-126.64),
+		Vector3(101.6,0,-126.1),Vector3(99.43,0,-125.22),
+		Vector3(92.54,0,-122.15),Vector3(90.07,0,-121.7),Vector3(88.37,0,-122.7),
+		Vector3(86.12,0,-125.41),Vector3(84.4,0,-126.42)])
+	ridge.append_array(turn)
+	turn.reverse()
+	ridge.append_array(turn)
 	ridge.append_array(downhill)
 	downhill.reverse()
 	ridge.append_array(downhill)
