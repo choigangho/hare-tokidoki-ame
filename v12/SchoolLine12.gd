@@ -91,22 +91,60 @@ func plaque(foot: Vector3,frame: Basis,bend: bool,number: int) -> void:
 	letter("西坂" if foot in POSTS else "湯町",plate+frame.x*.014+Vector3.UP*.073,.033,"eee9da",turn,9.)
 	letter("%02d"%number,plate+frame.x*.012-Vector3.UP*.024,.081,"333738",turn,9.)
 
+# 처마 옆 강관주. 이음매가 없는 한 몸통을 만들고 발판도 같은 축을 따른다.
+const BEND_START := 2.28
+const BEND_END := 4.49
+
+static func mast_axis(y: float) -> Vector3:
+	return Vector3(.62*smoothstep(BEND_START,BEND_END,y),y,0)
+
+func bent_post(foot: Vector3,frame: Basis) -> Vector3:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var levels := PackedFloat32Array([-.32])
+	for i in range(19):
+		levels.append(lerpf(BEND_START,BEND_END,i/18.))
+	levels.append(8.97)
+	const SIDES := 18
+	for i in range(levels.size()):
+		var h := levels[i]
+		var axis := (mast_axis(h+.001)-mast_axis(h-.001)).normalized()
+		var across := axis.cross(Vector3.BACK)
+		var radius := lerpf(.137,.115,smoothstep(BEND_START,BEND_END,h))
+		for j in range(SIDES):
+			var angle := TAU*j/SIDES
+			var radial := across*cos(angle)+Vector3.BACK*sin(angle)
+			mesh.set_normal(radial)
+			mesh.add_vertex(mast_axis(h)+radius*radial)
+			if i==0:
+				continue
+			var a := (i-1)*SIDES+j
+			var b := (i-1)*SIDES+(j+1)%SIDES
+			for index: int in [a,b,b+SIDES,a,b+SIDES,a+SIDES]:
+				mesh.add_index(index)
+	var pole := MeshInstance3D.new()
+	pole.mesh = mesh.commit()
+	pole.material_override = part_material("858c8b")
+	pole.transform = Transform3D(frame,foot)
+	add_child(pole)
+	var top := frame*mast_axis(8.97)
+	round_part(foot+top,.117,.038,STEEL)
+	for h: float in [2.22,4.52,6.94]:
+		round_part(foot+frame*mast_axis(h),.144 if h<3. else .124,.046,STEEL)
+	for i in range(14):
+		var h := 2.35+.395*i
+		var peg := foot+frame*mast_axis(h)
+		var side := frame.z*(1. if i%2 else -1.)
+		span(peg+side*.097,peg+side*.314,.019,.019,STEEL)
+		piece(peg+side*.314,Vector3(.033,.033,.014),STEEL,frame)
+	return top-Vector3.UP*8.97
+
 # 발밑은 원래 충돌 좌표를 지킨다. 휜 기둥도 등과 전선을 모두 같은 중심에 잇는다.
 func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 	var offset := Vector3.ZERO
 	var bend: bool = foot==POSTS[1]
 	if bend:
-		offset = frame.x*.62
-		var a := foot+Vector3.UP*2.85
-		var b := a+offset+Vector3.UP*1.21
-		round_part(foot+Vector3.UP*1.28,.137,3.27,"8b9190")
-		var dir := b-a
-		var angle := Vector3.UP.angle_to(dir)
-		var axes := Basis(Vector3.UP.cross(dir).normalized(),angle)
-		rings["8b9190"].append(Transform3D(axes*Basis.from_scale(Vector3(.132,dir.length()+.09,.132)),(a+b)*.5))
-		round_part(b+Vector3.UP*2.42,.115,4.98,"8b9190")
-		for joint: Vector3 in [a,b]:
-			round_part(joint,.15,.136,STEEL)
+		offset = bent_post(foot,frame)
 	else:
 		round_part(foot+Vector3.UP*4.29,.166,9.36,CONCRETE)
 	round_part(foot+Vector3.UP*.005,.19,.128,"85847e")
