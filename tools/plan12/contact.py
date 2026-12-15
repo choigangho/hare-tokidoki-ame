@@ -5,6 +5,7 @@ import zlib
 import numpy as np
 from skimage.draw import polygon
 from scipy.ndimage import distance_transform_edt, maximum_filter, gaussian_filter, binary_closing
+import camera_lane
 from ground import X0,Y0,W,H,SCALE,VOID,draw
 
 
@@ -14,6 +15,7 @@ def paving_shade(source):
     for kind,_,vertices,_,_,faces in source:
         if kind in ('R_roji','R_conc_stair','R_conc_plain','R_asphalt','R_station_tile'):
             draw(z,vertices,faces)
+    camera_lane.paving(z,None,X0,Y0,SCALE)
     valid = z>VOID
     # 한 칸짜리 메시 틈은 메우고 12.5 cm 격자의 계단 모양을 부드럽게 한다.
     inside = binary_closing(valid)

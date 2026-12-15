@@ -49,6 +49,7 @@ import shrine
 import school
 import gym_stairs
 import rail_lane
+import camera_lane
 import hillside
 from orchard import orchard
 from laundry import laundry
@@ -360,6 +361,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             school.build(groups,read(path))
             gym_stairs.build(groups)
             rail_lane.build(groups)
+            camera_lane.build(groups)
             quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None
         if path.name=="SM_Houses.glb":
@@ -377,6 +379,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
             pos = rail_lane.lower(name,pos)
+            pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
@@ -558,6 +561,7 @@ def bake(tmp):
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
+    camera_lane.garden(tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True,north=True)
     trees = tmp/"trees.json"
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
