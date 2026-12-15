@@ -35,6 +35,13 @@ func check() -> void:
 	if failed:
 		quit(1)
 		return
+	# 단면 사이에 뒤집힌 삼각형이 있으면 아래 포장이 위로 튀어나온다.
+	for i in range(scene.stair_start):
+		var a := scene.lane_edge(i,-1.)
+		var b := scene.lane_edge(i,1.)
+		var c := scene.lane_edge(i+1,1.)
+		var d := scene.lane_edge(i+1,-1.)
+		require((b-a).cross(c-a).y>.01 and (c-a).cross(d-a).y>.01,"진입로 포장 접힘 %d" % i)
 	var sections: Array[PackedVector2Array] = []
 	for j in range(count+1):
 		var across := path.inner[j].direction_to(path.outer[j])
