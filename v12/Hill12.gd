@@ -50,6 +50,9 @@ func build(concrete: Texture2D = null) -> void:
 			quay.name = "Quay"
 			add_child(quay)
 			quay.build(record.quay)
+			var garden := preload("res://HarborGarden12.gd").new()
+			add_child(garden)
+			garden.build()
 		if record.has("porch"):
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
@@ -682,6 +685,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if preload("res://HarborGarden12.gd").blocked(at):
+		return true
 	if book_steps and book_steps.blocked(at):
 		return true
 	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
