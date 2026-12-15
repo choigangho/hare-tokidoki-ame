@@ -9,6 +9,8 @@ const RED := "a44332"
 var cases: Array[Vector2] = [Vector2(2.365,4.11)]
 
 func part_material(tint: String) -> Material:
+	if timber and tint in [FRAME,OAK]:
+		return joinery(tint)
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint in [LIGHT,PAPER,RED]:
 		mat.emission_enabled = true

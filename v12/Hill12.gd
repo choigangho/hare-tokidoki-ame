@@ -31,7 +31,7 @@ func part_material(tint: String) -> Material:
 		return strip
 	return super.part_material(tint)
 
-func build(concrete: Texture2D = null) -> void:
+func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 	var file := "res://baked/hill.json"
 	if not FileAccess.file_exists(file):
 		push_warning("[town12] 전망길 마감 자료 없음")
@@ -57,6 +57,7 @@ func build(concrete: Texture2D = null) -> void:
 		for data: Dictionary in record.get("shops",[]):
 			var shop := preload("res://Market12.gd").new()
 			add_child(shop)
+			shop.timber = timber
 			shop.build(data)
 			shops.append(shop)
 			if data.shop=="books":

@@ -4,6 +4,15 @@ const PAPER := "e6dec2"
 const INK := "413735"
 var typeface := FontFile.new()
 
+var timber: Texture2D
+
+func joinery(tint: String) -> Material:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://Joinery12.gdshader")
+	mat.set_shader_parameter("paint",Color(tint))
+	mat.set_shader_parameter("timber",timber)
+	return mat
+
 func load_type() -> void:
 	var path := ProjectSettings.globalize_path("res://../game10/ui/fonts/ShipporiMincho-Regular-JIS.ttf").simplify_path()
 	if typeface.load_dynamic_font(path)!=OK:

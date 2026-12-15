@@ -1228,6 +1228,26 @@ func check_market() -> void:
 	var missing := ["citrus","cloth","books","clay","boat","bells","laundry","mural"]
 	for shop in hill.shops:
 		missing.erase(String(shop.name))
+		if shop.name=="clay":
+			var display := shop.get_node_or_null("Pottery") as MeshInstance3D
+			if not display or not display.mesh or display.mesh.get_surface_count()!=1:
+				push_error("[town12] 그릇 진열 누락")
+				failed = true
+				return
+			var pts: PackedVector3Array = display.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var feet := {}
+			for p in pts:
+				var level := roundi((p.y-.487)/.44)
+				var bay := roundi(p.x/((shop.width-.1)/3.))
+				if absf(p.y-.487-level*.44)<.001:
+					feet[Vector2i(bay,level)] = true
+				if not p.is_finite() or p.z<.05 or p.z>shop.depth or absf(p.x)>shop.width*.5-.07:
+					push_error("[town12] 그릇 진열 범위 초과 "+str(p))
+					failed = true
+					return
+			if feet.size()!=9:
+				push_error("[town12] 그릇 굽이 닿지 않는 선반 확인")
+				failed = true
 		if shop.name=="bells":
 			# 헤드리스에서는 MultiMesh가 단위 변환만 반환한다. 화면이 있으면 실제 그리기 값도 비교한다.
 			var first: Array = shop.strips_pose.duplicate()
