@@ -298,6 +298,8 @@ func _ready() -> void:
 				bridge.build(item,village.surface_texture("Concrete048"))
 				bridge.join_approach(walker.hill.rails,walker.fence[-1])
 				walker.bridge = bridge
+	if full and DisplayServer.get_name()!="headless":
+		limit_distant_details()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if preview:
@@ -676,6 +678,17 @@ func _ready() -> void:
 		get_tree().quit()
 	elif DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# 자기 표시 거리가 없는 작은 소품만 대상으로 삼는다. 긴 난간과 집은 유지한다.
+func limit_distant_details() -> void:
+	for obj: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		if obj.visibility_range_end>0. or not (obj is MultiMeshInstance3D or obj is MeshInstance3D):
+			continue
+		var box: AABB = obj.global_transform*obj.get_aabb()
+		var extent := box.size.length()
+		if extent>.001 and extent<7.:
+			obj.visibility_range_end = clampf(68.+extent*22.,80.,210.)
+			obj.visibility_range_end_margin = 7.
 
 func backdrop(full: bool) -> void:
 	var data := ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()

@@ -133,6 +133,52 @@ def profile(path):
             np.array([min(lo,hi) for a,b,lo,hi,step in rows]))
 
 
+# 북쪽 고갯마루의 두 줄 돌축대. 아래부터 차례로 해발 높이를 기록한다.
+BANKS = (
+    [(309,311.5,44.39),(311.9,313.5,44.21),(314,315.9,44.08),
+     (316,317.1,43.98),(318.1,317.44,43.88),(319,317.55,43.44),(320.15,317.56,42.17)],
+    [(306.1,315.6,47.56),(308,317.1,47.64),(309.4,318.9,47.73),
+     (310,320.7,47.87),(310.8,322.7,48.06),(311.32,323.49,48.1),(312,324.2,47.15)])
+
+
+@lru_cache(maxsize=1)
+def banks():
+    result = []
+    for curve in BANKS:
+        keys = np.asarray(curve[::-1])
+        s = np.r_[0,np.cumsum(np.linalg.norm(np.diff(keys[:,:2],axis=0),axis=1))]
+        t = np.linspace(0,s[-1],int(s[-1]*9))
+        samples = np.stack([np.interp(t,s,c) for c in keys.T],axis=1)
+        p = gaussian_filter1d(samples[:,:2],3.4,axis=0,mode='nearest')
+        n = np.gradient(p,axis=0)[:,::-1]*[1,-1]
+        n /= np.linalg.norm(n,axis=1,keepdims=True)
+        result.append((p,n,samples[:,2],cKDTree(p)))
+    return result
+
+
+def garden_beds(v):
+    ids = np.flatnonzero((v[:,0]>303)&(v[:,0]<323)&(v[:,2]<-309)&(v[:,2]>-327))
+    xy = v[ids][:,[0,2]]*[1,-1]
+    for p,n,h,tree in banks():
+        d,i = tree.query(xy)
+        side = np.sum((xy-p[i])*n[i],axis=1)
+        # 아래쪽 경사는 그대로 두고 갓돌 안쪽만 거의 평평한 밭으로 잇는다.
+        weight = np.clip((side-.08)/.51,0,1)*np.clip((2.45-d)/.92,0,1)
+        target = h[i]-.095+.08*side
+        v[ids,1] += weight*(target-v[ids,1])
+
+
+def field_wall(p,n,h):
+    rows = []
+    for i in range(0,len(p),3):
+        def point(dist,z):
+            x,y = p[i]+n[i]*dist
+            return [x,z,-y]
+        top = h[i]+.018*np.sin(1.3*i)
+        rows.append([point(-.13,top-2.38),point(.07,top),point(.54,top),point(.59,top-2.38)])
+    yield from stone_faces(np.asarray(rows))
+
+
 def grade(path,name,v,tri):
     if name not in ('T_ground','R_roji','T_terrace','R_informal','R_conc_stair','W_ishizumi'):
         return v,tri
@@ -154,6 +200,8 @@ def grade(path,name,v,tri):
     # 1m 지형 격자의 대각선도 연석 안쪽을 가로지르지 않게 한다.
     use = d<w[i]+(1.32 if name=='T_ground' else .18)
     out = v.copy()
+    if name=='T_ground':
+        garden_beds(out)
     out[ids[use],1] = np.minimum(out[ids[use],1],h[i[use]]-.115)
     return out,tri
 
@@ -208,7 +256,12 @@ def wall(path):
             x,y = a[0]+right*d
             return [x,z,-y]
         bands.append([point(.025,h-.56),point(.21,high),point(.71,high),point(.54,h-.56)])
-    rows = np.array(bands)
+    yield from stone_faces(np.array(bands))
+    for p,n,h,_ in banks():
+        yield from field_wall(p,n,h)
+
+
+def stone_faces(rows):
     for cap in (False,True):
         parts = []
         for a,b in zip(rows,rows[1:]):
@@ -297,6 +350,41 @@ def garden(path,read):
                 (329.3,305.6),(338.4,305.4),(354.3,305.1),(314,311.7),(323,312.1)]:
         for i in range(12):
             plant('ajisai' if i%4 else 'shrub',x+rng.normal(0,1.14),y+rng.normal(0,.7),rng.uniform(.76,1.18))
+    # 돌담 위의 과수와 아래 그늘의 낮은 풀은 서로 다른 간격으로 심는다.
+    for p,n,h,_ in banks():
+        for i in range(13,len(p)-8,26):
+            x,y = p[i]+n[i]*1.13
+            plant('lemon',x,y,rng.uniform(.91,1.24))
+        for i in range(3,len(p),3):
+            x,y = p[i]-n[i]*rng.uniform(.24,.51)
+            plant('sedge',x,y,rng.uniform(.84,1.32))
+    for x,y in [(313,318),(318,319),(306,317),(311,321),(314,314),(317,316),
+                (325,321),(321,323.5),(337.7,304),(340,302.6),(350,298),
+                (355,297),(357,300),(359,295),(361,292),(359,302),(330,303)]:
+        for _ in range(30):
+            a,b = x+rng.normal(0,1.2),y+rng.normal(0,.82)
+            if b>326 or any(tree.query([a,b])[0]<.22 for _,_,_,tree in banks()):
+                continue
+            plant('sedge',a,b,rng.uniform(.69,1.35))
+    # 능선 너머의 숲이 끊어져 보이지 않게 키가 다른 수관을 겹친다.
+    for x,y,s in [(319.3,325.72,.97),(326.9,325.6,1.12),(330.7,323.86,.81)]:
+        plant('kusu',x,y,s)
+    for x,y in [(318.1,323.9),(322.3,324.45),(327.6,323.25),(316.3,325.1)]:
+        plant('kaki',x,y,rng.uniform(.79,.97))
+    for x,y in [(317,324.6),(319.4,323.8),(322,324.4),(326,322.9),(320.2,317.5),
+                (311.45,323.35),(357,295.1),(360.7,298.7),(358,300.9)]:
+        for j in range(11):
+            a,b = x+rng.normal(0,.75),y+rng.normal(0,.53)
+            if b<326.72:
+                plant('shrub' if j%5==0 else 'sedge',a,b,rng.uniform(.72,1.21))
+    # 기존 나무도 바뀐 밭 높이에 맞춘다.
+    for tree in plants:
+        kind,x,_,nz,_,_ = tree
+        if not (303<x<323 and 309<-nz<326.8):
+            continue
+        level = z[round((-nz-Y0)*SCALE),round((x-X0)*SCALE)]
+        if level!=VOID and any(t.query([x,-nz])[0]<2.65 for _,_,_,t in banks()):
+            tree[2] = round(float(level)-.068,3)
     clear_homes(plants)
     path.write_text(json.dumps(plants,separators=(',',':')))
 
