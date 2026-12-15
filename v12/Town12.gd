@@ -209,6 +209,14 @@ func _ready() -> void:
 			house_polys[bay_index] = walker.hill.bay_house
 			walker.homes[bay_index] = walker.hill.bay_house
 			var garden_data := ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/"
+			var rooftops := preload("res://BayRoofs12.gd").new()
+			add_child(rooftops)
+			rooftops.build()
+			for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
+					Vector4(122.41,12.95,-61.58,.79),Vector4(123.22,12.93,-61.18,.68),
+					Vector4(124.03,12.81,-60.81,.84),Vector4(124.62,12.81,-60.99,.48),
+					Vector4(125.39,12.36,-60.87,.75),Vector4(126.48,11.64,-60.92,.62)]:
+				plant(garden_data,"shrub",Vector3(bed.x,bed.y,bed.z),bed.w*.56,.94)
 			plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
 			for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
 				plant(garden_data,"shrub",root_at,.83,1.58)

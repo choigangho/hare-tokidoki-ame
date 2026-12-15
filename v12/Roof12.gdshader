@@ -24,7 +24,15 @@ void fragment() {
 	vec3 grain_color = texture(grain,roof*.32).rgb;
 	vec3 base = COLOR.rgb*(.78+.64*grain_color);
 	ROUGHNESS = .82;
-	if(kind==1.) {
+	if(kind==0.) {
+		// 방수 시트의 폭과 겹침 자국. 먼 지붕은 이음매부터 흐려진다.
+		vec2 sheet = mat2(vec2(.94,-.341),vec2(.341,.94))*roof;
+		float width = max(.001,fwidth(sheet.x));
+		float joint = line(sheet.x,.019,width);
+		float wear = texture(grain,sheet*vec2(.24,.093)).r-.32;
+		float strip = fract(sin(floor(sheet.x)*15.43)*415.17)-.5;
+		base *= vec3(.60,.71,.86)*(1.+.68*wear+(.095*strip-.39*joint)*(1.-smoothstep(.16,.64,width)));
+	} else if(kind==1.) {
 		// 골의 양끝은 높고 가운데는 낮다. 얹힌 기와의 코도 같은 곡선을 따른다.
 		float phase = 6.283185*p.x;
 		float arch = cos(phase);
