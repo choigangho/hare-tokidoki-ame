@@ -4,6 +4,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import descent
 
 WEST, EAST = 122.40, 124.90
 SOUTH, NORTH = 134.91, 136.64
@@ -94,6 +95,7 @@ def paving(slab):
     yield from west_lane.paving(slab)
     yield from north_ridge.junction(slab)
     yield from roof_lane.paving(slab)
+    yield from descent.bend(slab)
     for i,(x,h) in enumerate(LOWER):
         left = LOWER[i+1][0]-.04 if i+1<len(LOWER) else INNER
         yield slab([0,0,0],[0,0,1],left,x,-WALL,-CLIFF,h,2.45)
@@ -172,6 +174,8 @@ def cut(kind,pos,normals,uv,tri):
     boxes = [(WEST,EAST,SOUTH,NORTH),(WEST,wing,134.01,NORTH),
              (103.01,105.04,125.78,126.76),(103.01,103.39,125.44,126.98)]
     if kind=='R_roji':
+        boxes.extend([(215.31,217.77,234.21,236.08),(217.76,219.13,233.62,236.18),(219.12,219.95,233.90,236.19),
+                      (217.32,218.78,236.07,237.19),(218.78,219.6,236.15,236.88)])
         boxes.append((3.06,5.85,157.77,159.94))
         boxes.append((27.65,29.28,134.85,136.18))
         boxes.extend([(32.55,34.68,140.01,142.97),(31.85,32.55,141.8,142.73)])
