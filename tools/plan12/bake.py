@@ -268,6 +268,7 @@ def surfaces(path,parts=None):
         if path.name=='SM_Paths.glb' and part[0]=='R_asphalt':
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
+            yield descent.school_covers(road)
             yield descent.ridge_covers(road,json.loads(path.with_name('world_v11.json').read_text()))
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
