@@ -34,6 +34,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import rooftops
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -314,6 +315,9 @@ def surfaces(path,parts=None):
             yield name, rgb, pos, normals, uv, tris[~vertical]
             continue
         if path.name=='SM_Houses.glb':
+            if part[0] in ('H_ridge_kawara','H_ridge','H_gutter'):
+                yield from rooftops.closed_strips(part)
+                continue
             if part[0]=='H_parapet':
                 yield from solids(part[2],part[5])
                 continue
@@ -322,7 +326,7 @@ def surfaces(path,parts=None):
         yield part
 
 
-def pack(paths, dest, extra=()):
+def pack(paths, dest, extra=(), *, heights=None):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
@@ -345,6 +349,8 @@ def pack(paths, dest, extra=()):
             finishes = Finishes(path)
             wall_uv = bake_shade(parts,dest.with_name("shade.bin"))
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
+            if path.name=='SM_Houses.glb':
+                pos = rooftops.seat_gable(name,pos)
             pos = rail_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
@@ -401,6 +407,8 @@ def pack(paths, dest, extra=()):
                 uv = np.zeros_like(uv)
                 if 'kawara' in name:
                     uv[:,0] = 1
+                    if path.name=='SM_Houses.glb' and heights is not None:
+                        rooftops.tile_ends(groups,pos,normal,triangles,color,heights)
                 elif 'metal' in name or 'tin' in name:
                     uv[:,0] = 2
                 elif 'slate' in name:
@@ -492,7 +500,7 @@ def bake(tmp):
     heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin",steps)
     for name, sources in files.items():
         base = tmp/'home' if name == 'Homes' else tmp
-        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb',steps)
+        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb',steps,heights=heights)
     coast(build_glb,tmp/"Coast.glb")
     world = json.loads((tmp/"world_v11.json").read_text())
     borders(world,PLAN/"data",heights,tmp/"trees.json")
