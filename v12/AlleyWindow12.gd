@@ -36,6 +36,8 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 	var code := (int(id.right(2))*31+side*19+level*23+slot*43)%97
 	var seed := (code+.5)/97.
 	var small := level==0 and (id in ["B2271","B2277.3"] or (id=="B2386" and side==1) or (id=="B2392" and side==1 and slot==1) or code%7==0)
+	if id=="B2295":
+		small = level==0
 	if id=="B2297.2":
 		small = slot<2
 	if id=="B2256":
@@ -63,7 +65,7 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 	bar(0,-top-.078,.219,w+.18,.025,.018,pale)
 	if level==0:
 		bar(.042,.015,.176,.016,.091,.021,pale)
-	var screen := (id=="B2297.2" and slot==2) or (id=="B2256" and slot==0) or id=="B2388" and ((side==0 and slot==0 and level==0) or (side==3 and slot==0 and level==1))
+	var screen := id=="B2290" or (id=="B2297.2" and slot==2) or (id=="B2256" and slot==0) or id=="B2388" and ((side==0 and slot==0 and level==0) or (side==3 and slot==0 and level==1))
 	if screen:
 		var drop := .66 if level==0 else h+.08
 		var high := top+.115

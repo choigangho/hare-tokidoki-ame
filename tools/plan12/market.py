@@ -57,12 +57,34 @@ def downhill_wall(kind,p,t):
     return t[~old[t].all(1)]
 
 
+def link_front(kind,p,t):
+    # 샛계단 아래 B2295의 도로에 잠긴 셔터, B2290의 난간 뒤 천막.
+    if kind not in ('H_sf_shutter','H_sf_stripe','H_sf_sign','H_frame'):
+        return t
+    up = np.array([0.,1.,0.])
+    for origin,front in [([13.24944,12.35,-54.98223],[-.756493,0.,-.654002]),
+                         ([7.4536,10.65,-56.78227],[.239214,0.,-.970967])]:
+        x,h,d = ((p-origin)@np.array([np.cross(up,front),up,front]).T).T
+        if origin[0]>10:
+            low = (x> -3.46)&(x<.46)&(d>-.05)&(d<.3)&(h>-.01)&(h<2.66)
+            if kind=='H_frame':
+                low &= (x<-.45)|(h>2.19)
+        else:
+            if kind not in ('H_sf_stripe','H_sf_sign'):
+                continue
+            low = (x> -5.02)&(x<.46)&(d>-.05)&(d<.03)&(h>2.60)&(h<2.66)
+        t = t[~low[t].all(1)]
+    return t
+
+
 def replace(parts):
     shops = fronts(parts)
     # 가게가 있는 두 골목을 먼저 추린 뒤 각 셔터의 로컬 좌표로 판정한다.
     area = np.array([s["at"] for s in shops])
     for kind,col,p,n,uv,t in parts:
-        t = downhill_wall(kind,p,port_front(kind,p,t))
+        t = port_front(kind,p,t)
+        t = downhill_wall(kind,p,t)
+        t = link_front(kind,p,t)
         if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
             mid = p[t].mean(1)
             x,h,z = mid.T

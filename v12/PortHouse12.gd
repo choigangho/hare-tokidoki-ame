@@ -206,3 +206,29 @@ func downhill(masonry: Material) -> void:
 		piece(Vector3(-.841,y,.018),Vector3(.038,.023,.12),METAL)
 	finish_parts()
 	finish_tubes(pipes)
+
+func link_house(upper: bool) -> void:
+	# 샛계단 양쪽 집. 아래는 계단에서 실내가 들여다보이지 않게 발을 내린다.
+	var front := Vector3(.239214,0,-.970967) if upper else Vector3(-.756493,0,-.654002)
+	front = front.normalized()
+	var door := Vector3(7.4536,10.65,-56.78227) if upper else Vector3(13.24944,12.35,-54.98223)
+	transform = Transform3D(Basis(Vector3.UP.cross(front),Vector3.UP,front),door)
+	if upper:
+		for i in 2:
+			var at := Vector3(-3.95+i*2.35,3.81,-.052)
+			add_child(preload("res://AlleyWindow12.gd").new().build("B2290",0,1,i,at,Vector3.BACK))
+		piece(Vector3(-2.3,2.694,.041),Vector3(5.46,.104,.128),TIMBER)
+	else:
+		# 1층은 오르막 위쪽으로 기초를 높인다. 수평 차양 아래는 물이 흐르는 홈을 낸다.
+		var incline := Basis(Vector3(1,-.54,0),Vector3.UP,Vector3.BACK)
+		piece(Vector3(-1.977,.37,.009),Vector3(3.1,1.54,.099),"878278",incline)
+		piece(Vector3(-1.977,1.15,.018),Vector3(3.1,.064,.138),"b8af99",incline)
+		for i in 2:
+			var at := Vector3(-2.73+i*1.44,2.043,-.048)
+			add_child(preload("res://AlleyWindow12.gd").new().build("B2295",0,0,i,at,Vector3.BACK))
+		add_child(preload("res://AlleyWindow12.gd").new().build("B2295",0,1,2,Vector3(-1.59,3.78,-.048),Vector3.BACK))
+		piece(Vector3(-1.47,2.746,.178),Vector3(4.04,.043,.449),METAL,Basis(Vector3.RIGHT,.16))
+		piece(Vector3(-1.47,2.689,.396),Vector3(4.05,.062,.031),RIM)
+		for x: float in [-3.32,-1.98,-.47,.38]:
+			span(Vector3(x,2.53,-.025),Vector3(x,2.70,.322),.03,.03,METAL)
+	finish_parts()

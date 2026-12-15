@@ -4,6 +4,7 @@ import port_steps
 import port_road
 import port_fork
 import piano_lane
+import port_link
 import upper_bend
 import shop_walk
 import descent
@@ -251,7 +252,13 @@ def hill(world, read, src, routes, dest):
             rail.append([x,-z,y-j*item['rise']])
         result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
     result.append(east_steps.info())
-    result.append(piano_lane.info(src.with_name("world_v11.json")))
+    path = src.with_name("world_v11.json")
+    piano = piano_lane.info(path)
+    rail = piano['rails'][0]
+    i = port_link.junction(path)
+    piano['rails'][0] = rail[:i+1]
+    piano['rails'].append(rail[i+1:])
+    result.extend([piano,port_link.details(path)])
     result.append(shop_walk.info())
     result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
