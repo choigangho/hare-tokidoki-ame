@@ -6,6 +6,7 @@ const PowerLine := preload("res://SchoolLine12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
+const Citrus := preload("res://Citrus12.gd")
 const TrainSeat := preload("res://TrainSeat12.gd")
 const Grove := preload("res://Grove12.gd")
 const Garden := preload("res://SchoolGarden12.gd")
@@ -251,6 +252,7 @@ func _ready() -> void:
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		walker.east_avenue = preload("res://EastAvenue12.gd").new()
 		add_child(walker.east_avenue)
+		walker.east_avenue.stone = village.surfaces.get("Concrete034")
 		walker.east_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		var yard := preload("res://CycleYard12.gd").new()
 		add_child(yard)
@@ -817,7 +819,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return Citrus.seat(walker.eye)!=0. or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -838,6 +840,10 @@ func toggle_seat() -> void:
 		if TrainSeat.by_seat(walker.eye):
 			rest_eye = TrainSeat.REST
 			rest_view = TrainSeat.VIEW
+		var bench := Citrus.seat(walker.eye)
+		if bench!=0.:
+			rest_eye = Citrus.rest(bench)
+			rest_view = rest_eye+Citrus.FACE*14.+Citrus.SIDE*6.-Vector3.UP*.7
 		sitting = true
 		walker.speed = Vector2.ZERO
 		start_angle = Vector2(camera.rotation.x,camera.rotation.y)

@@ -8,14 +8,90 @@ const TRIM := "634132"
 const GLASS := "365563"
 const WHITE := "e3e2d5"
 const RUBBER := "32383a"
-const TREES := [["kusu",371.1,4.79,-139.1,.85,1.76],["kaki",376.8,4.67,-142.4,.72,.48],
+const TREES := [
+	["lemon",363.46,4.57,-131.01,1.13,2.2],["kaki",364.43,4.51,-126.01,1.08,-.36],
+	["lemon",367.26,4.26,-121.76,1.19,.46],["kusu",375.37,4.12,-128.34,.84,1.55],
+	["shrub",373.73,4.1,-124.43,1.27,.74],["lemon",379.12,3.63,-124.48,1.2,-1.3],
+	["shrub",382.21,3.42,-111.69,1.24,1.58],["kaki",371.66,3.22,-108.43,1.13,.88],
+	["kusu",371.1,4.79,-139.1,.85,1.76],["kaki",376.8,4.67,-142.4,.72,.48],
 	["kaki",371.9,4.44,-131.3,.82,2.5],["lemon",362.45,4.68,-135.45,1.16,-1.1],
 	["shrub",361.85,4.62,-132.6,.95,1.7],["shrub",374.3,4.67,-143,.92,2.07]]
 var tubes: Dictionary = {}
 
+const ORIGIN := Vector3(355.78,4.55,-134.37)
+const FACE := Vector3(-.453417,0,-.891299)
+const SIDE := Vector3(-.891299,0,.453417)
+const TREE := Vector3(371.1,4.86,-139.1)
+const DOOR := 3.21
+const BENCH := 2.21
+var fruit: Dictionary = {}
+
+static func seat(eye: Vector3) -> float:
+	var delta := eye-TREE
+	var across := delta.dot(SIDE)
+	if absf(delta.y-1.56)>.3 or absf(absf(across)-BENCH)>1.02:
+		return 0.
+	if delta.dot(FACE)<1.08 or delta.dot(FACE)>2.08:
+		return 0.
+	return signf(across)*BENCH
+
+static func rest(x: float) -> Vector3:
+	return TREE+SIDE*x+FACE*.64+Vector3.UP*1.18
+
+static func local(p: Vector2,origin: Vector3) -> Vector2:
+	var v := Vector3(p.x,0,p.y)-origin
+	return Vector2(v.dot(SIDE),v.dot(FACE))
+
+static func floor_at(p: Vector2,ground: float) -> float:
+	if p.x<348. or p.x>377. or p.y< -145. or p.y> -130.:
+		return ground
+	var q := local(p,ORIGIN)
+	if absf(q.x-DOOR)<.574 and q.y>.325 and q.y<1.46:
+		if q.y<.68:
+			return ORIGIN.y+.435
+		return ORIGIN.y+(.295 if q.y<1.08 else .155)
+	q = local(p,TREE)
+	if absf(q.x)<3.68 and q.y>1.04 and q.y<1.97:
+		return TREE.y+.007
+	return ground
+
+static func blocked(p: Vector2) -> bool:
+	if p.x<348. or p.x>377. or p.y< -145. or p.y> -130.:
+		return false
+	var q := local(p,ORIGIN)
+	# 과일 상자와 트럭이 놓인 쪽은 하역장이다.
+	if q.y<1.46 and q.y>-.7 and q.x>-.14 and q.x<2.53:
+		return true
+	if q.x<0. and q.x> -6.23 and q.y> -4. and q.y<1.31:
+		return true
+	q = local(p,TREE)
+	if absf(q.x)<4.43 and absf(q.x)>3.49 and absf(q.y)<2.18:
+		return true
+	if absf(q.x)<3.38 and q.y>-.1 and q.y<1.09:
+		return true
+	return q.distance_squared_to(Vector2(2.49,1.51))<.1024
+
+func fruit_meshes() -> void:
+	for color: String in fruit:
+		var mesh := SphereMesh.new()
+		mesh.radius = .069
+		mesh.height = .16 if color=="e9b330" else .12
+		mesh.radial_segments = 10
+		mesh.rings = 5
+		mesh.material = part_material(color)
+		var group := MultiMesh.new()
+		group.transform_format = MultiMesh.TRANSFORM_3D
+		group.mesh = mesh
+		group.instance_count = fruit[color].size()
+		for i in range(group.instance_count):
+			group.set_instance_transform(i,fruit[color][i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = group
+		node.visibility_range_end = 44.
+		add_child(node)
+
 func build() -> void:
-	var front := Vector3(-1.75,0,-3.44).normalized()
-	transform = Transform3D(Basis(Vector3.UP.cross(front),Vector3.UP,front),Vector3(355.78,4.55,-134.37))
+	transform = Transform3D(Basis(SIDE,Vector3.UP,FACE),ORIGIN)
 	load_type()
 	piece(Vector3(1.93,3.63,.132),Vector3(3.83,.91,.087),LEAF)
 	letter("瀬 戸 の 果 実",Vector3(1.93,3.64,.185),.387,CREAM,0,83.)
@@ -29,7 +105,15 @@ func build() -> void:
 		piece(Vector3(x,.845,.08),Vector3(.145,1.64,.16),TRIM)
 	piece(Vector3(1.93,.019,.59),Vector3(3.86,.206,1.28),"a89f8d")
 	piece(Vector3(1.93,.275,.31),Vector3(3.78,.32,.675),"aaa391")
-	piece(Vector3(3.21,.252,.89),Vector3(1.24,.255,.5),"c5b8a1")
+	for i in range(2):
+		var d := 1.08+i*.38
+		var h := .295-.14*i
+		piece(Vector3(DOOR,h-.21,d-.2),Vector3(1.23,.42,.4),"b9ab94")
+		piece(Vector3(DOOR,h-.014,d-.035),Vector3(1.23,.029,.071),"ded0b5")
+	piece(Vector3(3.24,1.64,.15),Vector3(.385,.175,.022),CREAM)
+	letter("商い中",Vector3(3.24,1.64,.166),.09,TRIM,0,16.)
+	var tags := ["みかん","レモン","甘 夏"]
+	var prices := ["三百円","二百円","四百円"]
 	for x: float in [.29,1.12,1.93,2.75,3.56]:
 		piece(Vector3(x,1.54,.101),Vector3(.055,2.21,.079),TRIM)
 	for y: float in [.479,1.32,2.45]:
@@ -41,6 +125,9 @@ func build() -> void:
 		for j in range(4):
 			piece(Vector3(x,.26+j*.205,1.161),Vector3(.703,.177,.04),"ac7745")
 		crate(Vector3(x,1.02,.892),i)
+		piece(Vector3(x,.899,1.195),Vector3(.392,.25,.015),CREAM)
+		letter(tags[i],Vector3(x,.946,1.21),.082,TRIM,0,15.)
+		letter(prices[i],Vector3(x,.839,1.21),.072,CANVAS,0,13.)
 	for i in range(2):
 		crate(Vector3(-.55,.201+.346*i,-.03),i)
 	# 길 쪽에서 한눈에 보이는 손글씨 천 깃발.
@@ -53,6 +140,7 @@ func build() -> void:
 	yard()
 	corner_garden()
 	finish_parts()
+	fruit_meshes()
 	finish_tubes(tubes)
 
 func crate(p: Vector3,kind: int) -> void:
@@ -63,7 +151,12 @@ func crate(p: Vector3,kind: int) -> void:
 	for i in range(4):
 		for j in range(3):
 			var at := p+Vector3((i-1.5)*.151,.279+.024*sin(i+kind+j),(j-1)*.155)
-			tube(tubes,at,.072,.106,"e9b330" if kind==1 else "e58021",0,.23*(j-1))
+			var color := "e9b330" if kind==1 else ("de7213" if kind==0 else "ec9826")
+			if not fruit.has(color):
+				fruit[color] = []
+			fruit[color].append(Transform3D(Basis(Vector3.RIGHT,.68*sin(i*4+j)),at))
+			if (i+j)%3==1:
+				piece(at+Vector3(.009,.057,.005),Vector3(.046,.009,.019),LEAF,Basis(Vector3.UP,i+j))
 
 func yard() -> void:
 	# 택배 짐칸 뒤쪽은 이웃집 담과 간격을 둔다.
@@ -109,7 +202,7 @@ func yard() -> void:
 
 func corner_garden() -> void:
 	# 항구 방향으로 보이는 길을 비우고 보도 모서리에만 그늘과 안내판을 둔다.
-	var a := to_local(Vector3(371.1,4.86,-139.1))
+	var a := to_local(TREE)
 	piece(a-Vector3.UP*.188,Vector3(8.41,.39,3.94),"ae9f89")
 	for end: float in [-1.,1.]:
 		piece(a+Vector3(end*3.96,.195,0),Vector3(.478,.397,3.97),"948978")

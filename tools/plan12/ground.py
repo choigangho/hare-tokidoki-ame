@@ -9,6 +9,7 @@ import grove_steps
 import east_steps
 import stationery
 import east_doors
+import citrus_lane
 import camera_lane
 import roof_lane
 import ridge_forks
@@ -25,7 +26,7 @@ from scipy.sparse.csgraph import connected_components
 
 SCALE = 8
 X0, Y0 = -26, -29
-W, H = 392*SCALE, 322*SCALE
+W, H = 408*SCALE, 322*SCALE
 MAX_RISE = 0.295
 VOID = -32768
 
@@ -129,7 +130,7 @@ def build_walk(read, tmp, plan, dest, additions):
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
-    allowed = Polygon(world['boundary']).union(quay.zone(world)).difference(homes).difference(no_rail)
+    allowed = Polygon(world['boundary']).union(quay.zone(world)).union(citrus_lane.zone(world)).difference(homes).difference(no_rail)
     extra = crest.union(east_steps.zone()).difference(homes).difference(no_rail)
     prepare(extra)
     prepare(allowed)
