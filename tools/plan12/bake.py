@@ -14,6 +14,7 @@ import citrus_lane
 import json
 import piano_lane
 import upper_bend
+import shop_walk
 import os
 import shutil
 import struct
@@ -137,6 +138,7 @@ def read(path, *, street=False, scatter=False):
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
+                pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = four_steps.trim(m["name"],pos,triangles)
                 pos,triangles = north_loop.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
@@ -220,6 +222,7 @@ def read(path, *, street=False, scatter=False):
         yield from hillside_pads()
         yield from east_steps.pads()
         yield from piano_lane.pads(path.with_name("world_v11.json"))
+        yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
         yield from four_steps.pads()
         yield from north_loop.pads(path.with_name("world_v11.json"))
@@ -665,6 +668,7 @@ def bake(tmp):
     four_steps.garden(tmp/"trees.json")
     piano_lane.garden(trees,read(tmp/"SM_Terrain.glb"),world)
     upper_bend.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
+    shop_walk.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shrine.garden(tmp/"trees.json")
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
