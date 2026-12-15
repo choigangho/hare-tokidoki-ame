@@ -86,9 +86,17 @@ def grade(name,v):
     return result
 
 
+def corner():
+    # B2282 앞. 두 길의 안쪽 변 사이에 남은 삼각형을 외벽 밑까지 받친다.
+    a = np.array([[98.91,100.65],[98.12,101.41]])
+    b = np.array([[99.73,101.49],[98.94,102.26]])
+    return [(a,b,39.941,39.941,False)]
+
+
 def pads():
     rows = courses()
     yield from east_climb.slabs(rows,depth=5.6)
+    yield from east_climb.slabs(corner(),depth=1.35)
     # 두 골목 모서리가 맞물리는 난간 발밑을 받친다.
     a = np.array([[99.66,100.77],[99.23,99.55]])
     b = np.array([[98.24,100.86],[98.22,99.39]])
