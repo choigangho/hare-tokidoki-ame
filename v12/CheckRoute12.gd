@@ -73,6 +73,7 @@ func run() -> void:
 		check_bath_junction()
 		check_grove()
 		check_bridge_yard()
+		check_grove_steps()
 		check_garden_turn()
 		check_school_garden()
 		check_hill()
@@ -560,6 +561,65 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_grove_steps() -> void:
+	var walker := town.walker
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var line: Array = []
+	var upper: Array = []
+	for record: Dictionary in records:
+		if record.lane=="LN039":
+			line = record.route
+		elif record.lane=="LN039_upper":
+			upper = record.route
+	if line.size()!=14 or upper.size()!=45:
+		push_error("[town12] 녹나무 앞 14단 또는 윗길 45단 자료 누락")
+		failed = true
+		return
+	for offset: float in [-.525,0.,.525]:
+		var path := PackedVector3Array([Vector3(240.38,0,-133.32-offset)])
+		for step: Array in line:
+			path.append(Vector3(step[0],step[2],-step[1]-offset))
+		path.append(Vector3(231.47,0,-133.62-offset))
+		for i in range(upper.size()):
+			var p: Array = upper[i]
+			var a: Array = upper[maxi(i-1,0)]
+			var b: Array = upper[mini(i+1,upper.size()-1)]
+			var side := Vector3(b[1]-a[1],0,b[0]-a[0]).normalized()
+			path.append(Vector3(p[0],p[2],-p[1])+side*offset)
+		path.append(Vector3(220.8,0,-155.46))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			for point in path:
+				follow(PackedVector3Array([point]))
+				if failed:
+					return
+				if point.y>0 and absf(walker.foot_y-point.y)>.012:
+					push_error("[town12] 녹나무 앞 계단 디딤 불일치 %s 실제 높이 %.3f"%[point,walker.foot_y])
+					failed = true
+					return
+			path.reverse()
+	# 21단에서 옆으로 빠져 문 앞까지 다녀온다.
+	var door := Vector3(229.05,0,-143.03)
+	var along := Vector3(-3.95,0,-10.87).normalized()
+	var out := Vector3.UP.cross(along)
+	var path := PackedVector3Array([door+along*.76+out*4.18,door+along*.76+out*2.53,
+		door+along*.76+out*1.66,door+along*.915+out*.69])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed or absf(walker.foot_y-18.14)>.01:
+		push_error("[town12] 계단 찻집 문턱 진입 실패")
+		failed = true
+		return
+	path.reverse()
+	follow(path)
+	if failed:
+		return
+	print("[town12] 녹나무 쉼터 건너 LN039 아래 14단·위 45단 세 줄과 찻집 문턱 왕복 통과")
 
 func check_bridge_yard() -> void:
 	var walker := town.walker

@@ -222,6 +222,9 @@ func _ready() -> void:
 		var bridge_yard := preload("res://BridgeYard12.gd").new()
 		add_child(bridge_yard)
 		bridge_yard.build()
+		var step_tea := preload("res://StepTea12.gd").new()
+		add_child(step_tea)
+		step_tea.build()
 		if DisplayServer.get_name() != "headless":
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)
