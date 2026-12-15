@@ -141,6 +141,8 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_steps.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_road.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,port_link.courses(tmp/"world_v11.json"))
+    twin = north_loop.twin(tmp/"world_v11.json")
+    east_climb.pave_rows(paths,X0,Y0,SCALE,twin)
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
@@ -161,6 +163,7 @@ def build_walk(read, tmp, plan, dest, additions):
     extra = crest.union(east_steps.zone()).union(east_climb.zone(world))
     extra = extra.union(east_spur.zone(tmp/"world_v11.json")).union(east_ridge.zone(tmp/"world_v11.json"))
     extra = extra.union(shrine_rise.zone()).union(four_steps.zone()).union(north_loop.zone(tmp/"world_v11.json")).difference(homes).difference(no_rail)
+    extra = extra.union(unary_union([Polygon([*a,*b[::-1]]) for a,b,*_ in twin]).difference(homes))
     prepare(extra)
     prepare(allowed)
     for row in range(0,H,160):

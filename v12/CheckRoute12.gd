@@ -135,6 +135,7 @@ func run() -> void:
 		check_east_steps()
 		check_east_climb()
 		check_east_spur()
+		check_twin_porch()
 		check_north_loop()
 		check_school_line()
 		check_ridge_forks()
@@ -531,6 +532,37 @@ func check_roof_lane() -> void:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
+func check_twin_porch() -> void:
+	var walker := town.walker
+	var path := PackedVector3Array([Vector3(303.56,0,-283.70),Vector3(302.78,0,-283.37)])
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	for record: Dictionary in records:
+		if record.lane!="twin_porch":
+			continue
+		for row: Array in record.porch_walk:
+			var point := Vector3(row[0],row[2],-row[1])
+			var h := walker.height_at(Vector2(point.x,point.z))
+			if not is_finite(h) or absf(h-point.y)>.014:
+				push_error("[town12] 공동 계단 디딤 높이 "+str(point))
+				failed = true
+				return
+			path.append(point)
+	if path.size()!=34:
+		push_error("[town12] 두 현관으로 이어지는 30단과 참 누락")
+		failed = true
+		return
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed:
+		return
+	follow(PackedVector3Array([Vector3(296.30,40.31,-289.77),Vector3(298.31,40.31,-291.06),path[-1]]))
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 북쪽 고갯길에서 B2079·B2092 공동 계단 30단과 두 문 앞 왕복 통과")
+
 func check_north_loop() -> void:
 	# B2117과 B2232의 문 양 끝까지 발판이 같은 높이로 이어져야 한다.
 	for point: Vector3 in [Vector3(349.125,22.42,-249.5),Vector3(349.125,22.42,-250.5),
@@ -615,7 +647,7 @@ func check_north_loop() -> void:
 
 func check_east_spur() -> void:
 	check_east_branch("north_loop","북쪽 고갯길","loop_walk",194,97,
-		PackedVector2Array([Vector2(349.08,-263.65),Vector2(348.88,-264.53)]),4)
+		PackedVector2Array([Vector2(349.08,-263.65),Vector2(348.88,-264.53)]),5)
 	check_east_branch("LN098","고개 동쪽 참","loop_walk",31,20,
 		PackedVector2Array([Vector2(339.96,-299.22),Vector2(340.55,-299.73)]))
 	check_east_branch("LN029","북쪽 산등성이","loop_walk",66,47,

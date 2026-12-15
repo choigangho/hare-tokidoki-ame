@@ -123,6 +123,7 @@ def zone(path):
 
 def pads(path):
     yield from east_climb.slabs(all_rows(path),depth=3.6)
+    yield from east_climb.slabs(twin(path),depth=6.2)
 
 
 @lru_cache(maxsize=2)
@@ -240,7 +241,8 @@ def info(path,lane="north_loop"):
     for first,last,_ in FORKS.values():
         rails.append(sides[0][start:first+1])
         start = last
-    rails.append(sides[0][start:])
+    rails.append(sides[0][start:167])
+    rails.append(sides[0][168:])
     rails.append([r for r in sides[1] if r[1]>279])
     return dict(lane='north_loop',rails=rails,lips=lips,loop_walk=walk)
 
@@ -385,6 +387,9 @@ def garden(path,read):
         level = z[round((-nz-Y0)*SCALE),round((x-X0)*SCALE)]
         if level!=VOID and any(t.query([x,-nz])[0]<2.65 for _,_,_,t in banks()):
             tree[2] = round(float(level)-.068,3)
+    # 길과 계단 사이의 비탈에만 심고 두 현관의 참과 난간 앞은 비운다.
+    for kind,x,y,size in twin_bank():
+        plant(kind,x,y,size)
     clear_homes(plants)
     path.write_text(json.dumps(plants,separators=(',',':')))
 
@@ -407,3 +412,91 @@ def clear_homes(plants):
                                Polygon([(341.42,303.0),(344.77,303.21),(344.66,304.55),(341.34,304.34)])])
     plants[:] = [p for p in plants if not (310<p[1]<358 and -316<p[3]<-276 and
                 bounds.distance(Point(p[1],-p[3]))<(.75 if p[0] in ('kusu','kaki') else .06))]
+
+
+# B2079와 B2092가 한 계단을 공유한다. 좌우 두 문 앞에서만 폭을 넓힌다.
+ORIGIN = np.array([297.09,291.01])
+FRONT = np.array([.53324109,-.8459633])
+SIDE = np.array([-FRONT[1],FRONT[0]])
+
+
+def twin_cut(name,v,n,uv,tri,cut):
+    if name not in ('R_conc_stair','W_ishizumi','W_kenchi','T_ground','T_terrace'):
+        return v,n,uv,tri
+    x,h,z = v[tri].mean(1).T
+    near = (x>294)&(x<304)&(z< -281)&(z> -294)
+    if name=='R_conc_stair':
+        # 두 집에 따로 붙어 서로 겹치던 30단과 31단, 각 현관의 짧은 참.
+        old = (x>296.6)&(x<302.65)&(z< -282.3)&(z> -291.46)
+        return v,n,uv,tri[~old]
+    if not near.any():
+        return v,n,uv,tri
+    local = v.copy()
+    local[:,0] = (v[:,::2]*[1,-1]-ORIGIN)@SIDE
+    local[:,2] = -(v[:,::2]*[1,-1]-ORIGIN)@FRONT
+    # 계단 몸통 안쪽만 자른다. 난간 바깥 돌은 남겨서 비탈을 받친다.
+    q,n,uv,t = cut(local,n,uv,tri[near],[(-.26,.67,.16,9.14),(-2.19,1.78,.07,1.13)])
+    extra = q[len(v):]
+    extra[:,::2] = (ORIGIN+extra[:,:1]*SIDE-extra[:,2:3]*FRONT)*[1,-1]
+    return np.vstack([v,extra]),n,uv,np.vstack([tri[~near],t])
+
+
+@lru_cache(maxsize=2)
+def twin(path):
+    rows = courses(path)
+    start = np.array([rows[166][0][0],[301.6,283.28]])
+    bottom = np.array([rows[168][0][0],[301.98,282.56]])
+    top = ORIGIN+FRONT*1.16+np.outer([.84,-.41],SIDE)
+    edges = np.linspace(start,top,31)
+    levels = np.linspace(34.69,40.31,31)
+    stairs = [(bottom,start,levels[0],levels[0],False)]
+    stairs += [(a,b,h,k,True) for a,b,h,k in zip(edges,edges[1:],levels,levels[1:])]
+    edge = np.outer([1.81,-2.23],SIDE)+ORIGIN
+    stairs.append((edge+FRONT*1.16,edge-FRONT*.07,40.31,40.31,False))
+    tiles = [Polygon([*a,*b[::-1]]) for a,b,*_ in stairs]
+    landing = union_all(tiles)
+    if (landing.geom_type!='Polygon' or landing.interiors or
+            abs(sum(tile.area for tile in tiles)-landing.area)>1.e-6 or
+            landing.intersection(zone(path)).area>1.e-6):
+        raise ValueError("공동 계단과 고갯길 사이의 디딤판 중첩 또는 틈")
+    return stairs
+
+
+def twin_info(path):
+    rows = twin(path)
+    rails,lips,walk = [],[],[]
+    for a,b,h,k,step in rows:
+        walk.append([*((a+b)*.5).mean(0),k])
+        if step:
+            u = (a[1]-a[0])/np.linalg.norm(a[1]-a[0])
+            lips.append([*(a[0]+.1*u),k,*(a[1]-.1*u),k,*(-FRONT)])
+    for side in (0,1):
+        edge = []
+        for i in [1,5,9,13,17,21,25,29,30]:
+            a,b,h,k,_ = rows[i]
+            p = (a+b)*.5
+            edge.append([*(p[side]*.92+p[1-side]*.08),k])
+        end = rows[-1][0][side]
+        corner = [*(end-FRONT*.08+SIDE*(.09 if side else -.09)),40.31]
+        if np.linalg.norm(np.subtract(corner,edge[-1]))>1.4:
+            edge.append(np.mean([edge[-1],corner],axis=0).tolist())
+        edge.append(corner)
+        rails.append(edge)
+    return dict(lane='twin_porch',rails=rails,lips=lips,entry=True,porch_walk=walk)
+
+def twin_bank():
+    rng = np.random.default_rng(2092)
+    for i in range(63):
+        d = rng.uniform(1.54,6.95)
+        u = rng.uniform(1.18,2.65)
+        x,y = ORIGIN+SIDE*u+FRONT*d
+        flower = i%11==0
+        yield ('ajisai' if flower else 'sedge'),x,y,rng.uniform(.86,1.28)
+
+
+def seat_twin(v):
+    x,h,z = v.T
+    foot = (x>301.58)&(x<303.01)&(z> -283.35)&(z< -281.94)
+    h[foot] = np.minimum(h[foot],34.66)
+    corner = (x>298.28)&(x<298.76)&(z> -290.58)&(z< -290.0)
+    h[corner] = np.minimum(h[corner],40.08)
