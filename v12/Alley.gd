@@ -266,6 +266,9 @@ func make_lane(lane: Dictionary) -> void:
 			left.y = h0
 			right.y = h0
 		lane_panel([lane_edge(i,-1.),lane_edge(i,1.),right,left])
+	var steps := SurfaceTool.new()
+	steps.begin(Mesh.PRIMITIVE_TRIANGLES)
+	steps.set_smooth_group(-1)
 	rail.clear()
 	for k in range(count+1):
 		var top := line[stair_start+k].y
@@ -278,19 +281,43 @@ func make_lane(lane: Dictionary) -> void:
 			break
 		var next_l := at_height(stair_path.inner[k+1],top)
 		var next_r := at_height(stair_path.outer[k+1],top)
-		surface([left,right,next_r,next_l],[0,1,2,0,2,3],"e6dfd1","Concrete034")
-		var depth := top-4.15
-		beam(left-Vector3.UP*depth/2,right-Vector3.UP*depth/2,0.012,depth,"afa599","Concrete034")
-		# 미끄럼 홈과 손잡이 모두 단 경계를 따라간다. 홈은 안쪽의 좁은 디딤에도 맞춘다.
-		for groove in range(3):
-			var offset := 0.031+groove*0.014
-			var u := left.move_toward(next_l,offset)
-			var v := right.move_toward(next_r,offset)
-			beam(u,v,0.006,0.003,"817768")
+		step_faces(steps,left,right,next_l,next_r,rise,k+1==count)
 		var climb := Vector3.UP*(rise if k+1 < count else 0.0)
 		curb(left,next_l+climb,stair_start+k)
 		curb(right,next_r+climb,stair_start+k)
+	steps.generate_normals()
+	var flight := MeshInstance3D.new()
+	flight.name = "BendSteps"
+	flight.mesh = steps.commit()
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://BendSteps12.gdshader")
+	finish.set_shader_parameter("cement",material("ffffff","Concrete048").albedo_texture)
+	finish.set_shader_parameter("grit",material("ffffff","Concrete034").albedo_texture)
+	flight.material_override = finish
+	add_child(flight)
 	make_rail(rail)
+
+# 디딤면·깎인 코·챌판을 한 메시로 묶는다. 홈과 때의 기준은 각 모서리까지의 수직 거리다.
+func step_faces(st: SurfaceTool,left: Vector3,right: Vector3,back_l: Vector3,back_r: Vector3,rise: float,last: bool) -> void:
+	var along := left.direction_to(right)
+	var forward := Vector3.UP.cross(along)
+	var inward := left.direction_to(back_l).cross(Vector3.UP)
+	var outward := Vector3.UP.cross(right.direction_to(back_r))
+	var rear := back_l.direction_to(back_r).cross(Vector3.UP)
+	var l := left.lerp(back_l,.012/forward.dot(back_l-left))
+	var r := right.lerp(back_r,.012/forward.dot(back_r-right))
+	var lip := Vector3.UP*.012
+	var low := Vector3.UP*rise
+	var vertices := PackedVector3Array([left-low,right-low,left-lip,right-lip,l,r,back_l,back_r])
+	for j: int in [0,2,3,0,3,1,2,4,5,2,5,3,4,6,7,4,7,5]:
+		var v := vertices[j]
+		var depth := (v-left).dot(forward) if j>=4 else v.y-left.y
+		var gap := (v-back_l).dot(rear) if j>=4 else v.y-left.y+rise
+		if last and j>=4:
+			gap = 1.
+		st.set_uv(Vector2((v-left).dot(inward),depth))
+		st.set_uv2(Vector2((v-right).dot(outward),gap))
+		st.add_vertex(v)
 
 func across(i: int) -> Vector3:
 	var tangent := line[mini(i+1,line.size()-1)]-line[maxi(0,i-1)]
@@ -327,19 +354,59 @@ func pipe(a: Vector3,b: Vector3,radius: float,tint: String) -> void:
 	add_child(part)
 
 func make_rail(points: PackedVector3Array) -> void:
+	# 양 끝의 손잡이를 기둥 쪽으로 돌려 내리고, 굽이마다 같은 단면을 공유한다.
+	var curve := PackedVector3Array([points[0]+Vector3.DOWN*.18])
+	var posts := preload("res://Structure12.gd").new()
+	add_child(posts)
+	var tubes := {}
 	var dist := 0.0
 	for i in range(points.size()):
 		var p := points[i]
-		if i > 0:
-			var prev := points[i-1]
-			var d := prev.direction_to(p)
-			pipe(prev-d*0.006,p+d*0.006,0.024,"694933")
-			dist += p.distance_to(prev)
-		if i == 0 or i == points.size()-1 or (dist > 1.0 and points[-1].distance_to(p) > 0.56):
-			var base := p-Vector3.UP*0.77
-			pipe(base,p,0.019,"4d4a41")
-			pipe(base,base+Vector3.UP*0.061,0.042,"625e54")
-			dist = 0.0
+		var end := i==0 or i==points.size()-1
+		var a := p+Vector3.DOWN*.12 if i==0 else p.move_toward(points[i-1],.103)
+		var b := p+Vector3.DOWN*.12 if i==points.size()-1 else p.move_toward(points[i+1],.103)
+		var count := 9 if end else 4
+		for j in range(count+1):
+			var t := float(j)/count
+			curve.append(a.lerp(p,t).lerp(p.lerp(b,t),t))
+		if i>0:
+			dist += p.distance_to(points[i-1])
+		if end or (dist>1. and points[-1].distance_to(p)>.56):
+			var height := .60 if end else .765
+			var base := p+Vector3.DOWN*.77
+			posts.tube(tubes,base+Vector3.UP*(height*.5),.019,height,"4d4a41")
+			posts.tube(tubes,base+Vector3.UP*.029,.044,.068,"56534c")
+			posts.tube(tubes,base+Vector3.UP*.067,.032,.014,"757168")
+			posts.tube(tubes,p+Vector3.DOWN*(.18 if end else .046),.026,.034,"837868")
+			dist = 0.
+	posts.finish_tubes(tubes)
+	curve.append(points[-1]+Vector3.DOWN*.18)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := points[0].direction_to(points[1]).cross(Vector3.UP).normalized()
+	const SIDES := 16
+	for i in curve.size():
+		var axis := curve[maxi(0,i-1)].direction_to(curve[mini(i+1,curve.size()-1)])
+		side = side.slide(axis).normalized()
+		var up := axis.cross(side)
+		for j in SIDES:
+			var angle := TAU*j/SIDES
+			var normal := side*cos(angle)+up*sin(angle)
+			st.set_normal(normal)
+			st.add_vertex(curve[i]+normal*.024)
+			if i>0:
+				var u := (i-1)*SIDES+j
+				var v := (i-1)*SIDES+(j+1)%SIDES
+				for idx: int in [u,u+SIDES,v,v,u+SIDES,v+SIDES]:
+					st.add_index(idx)
+	var grip := MeshInstance3D.new()
+	grip.name = "BendGrip"
+	grip.mesh = st.commit()
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color("77503a")
+	coat.roughness = .46
+	grip.material_override = coat
+	add_child(grip)
 
 func make_landing(left: Vector3,right: Vector3) -> void:
 	# 2층 현관과 옆집 기초 사이에 맞춘 층계참. 첫 변은 마지막 단과 일치한다.
