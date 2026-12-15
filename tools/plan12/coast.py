@@ -152,6 +152,23 @@ def forest(mesh,x,y,z,lots,island,western=False):
     return pts
 
 
+def water_relief(dest, x, y, ground, ridge, crowns):
+    """수면 반영용 10m 높이 지도. 지붕과 수관은 같은 칸의 지형 위에 얹는다."""
+    import struct, zlib
+    surface = ground.copy()
+    def raise_at(east, north, height):
+        col = np.rint((east-x[0])/10).astype(int)
+        row = np.rint((north-y[0])/10).astype(int)
+        use = (col>=0)&(col<len(x))&(row>=0)&(row<len(y))
+        np.maximum.at(surface,(row[use],col[use]),height[use])
+    raise_at(ridge[:,0], -ridge[:,2], ridge[:,1])
+    for east, north in (points.T for points in crowns):
+        base = map_coordinates(ground,[(north-y[0])/10,(east-x[0])/10],order=1)
+        raise_at(east,north,base+5.)
+    data = np.clip(np.rint(surface-.25),0,255).astype('u1')
+    dest.write_bytes(struct.pack('<4sII',b'RF12',len(x),len(y))+zlib.compress(data.tobytes()))
+
+
 def coast(build_glb, dest):
     grid = np.load(DATA/'coast.npz')
     x,y = grid['x'],grid['y']
@@ -238,6 +255,7 @@ def coast(build_glb, dest):
     hip = pitched & (styles.random(len(lots))<.38)
     pitch = styles.choice([.13,.177,.215,.24],len(lots),p=[.16,.42,.29,.13])
     ridge = eave+np.where(pitched,np.minimum(width*pitch,3.15),0)[:,None]*up
+    water_relief(dest.with_name("relief.bin"), x, y, z, ridge, (south,west))
     inset = np.minimum(.93,width/np.hypot(ux,uy))
     axis = u*(1-inset*hip)[:,None]
     corner = np.stack([-u-v,u-v,u+v,-u+v],axis=1)

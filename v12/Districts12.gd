@@ -34,6 +34,9 @@ func build() -> bool:
 		var distance_map := gray_map("channel.bin","CH12",456)
 		if distance_map:
 			channel.set_shader_parameter("shore",distance_map)
+		var relief := gray_map("relief.bin","RF12",456)
+		if relief:
+			channel.set_shader_parameter("relief",relief)
 		plane.material = channel
 		water.mesh = plane
 		water.position = Vector3(175,0.25,400)
