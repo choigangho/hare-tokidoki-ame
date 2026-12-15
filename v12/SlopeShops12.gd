@@ -41,6 +41,7 @@ func build(boards: Texture2D) -> void:
 	fan_rack()
 	tea_tins()
 	noodles()
+	retaining_wall()
 	finish_tubes(tubes,24)
 	finish_parts()
 	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
@@ -196,3 +197,57 @@ func noodles() -> void:
 	for side: float in [-1.,1.]:
 		tube(tubes,at+Vector3.UP*(side*.254),.112,.041,INK)
 	letter("そ\nば",at+Vector3.BACK*.147,.138,PAPER)
+
+func retaining_wall() -> void:
+	# shop_walk.pads의 바깥 돌면은 깊이 2.10 m. 관 끝과 표지는 차도 밖 갓길 안에 둔다.
+	var vines := preload("res://BankPlants12.gd").new()
+	add_child(vines)
+	vines.leaves.rng.seed = 22561
+	for patch: Vector3 in [Vector3(3.18,.84,.92),Vector3(6.21,1.06,1.85),
+			Vector3(7.24,.91,1.21),Vector3(13.97,.92,.79),Vector3(17.76,1.05,1.95),
+			Vector3(18.81,.977,1.26)]:
+		var x := patch.x
+		var width := patch.y
+		# 난간 하부 콘크리트 턱에 걸친 긴 화분과 받침쇠.
+		for side: float in [-1.,1.]:
+			var leg := x+side*width*.32
+			piece(Vector3(leg,.051,2.068),Vector3(.035,.034,.245),IRON)
+			piece(Vector3(leg,-.047,2.136),Vector3(.035,.225,.034),IRON)
+			span(Vector3(leg,-.157,2.14),Vector3(leg,-.157,2.06),.035,.032,IRON)
+		piece(Vector3(x,.158,2.086),Vector3(width-.036,.18,.193),"975f43")
+		piece(Vector3(x,.239,2.086),Vector3(width,.038,.214),"bc7d55")
+		piece(Vector3(x,.26,2.086),Vector3(width-.056,.01,.17),INK)
+		var count := ceili(width/.092)
+		for i in count:
+			var t := (i+.5)/count
+			var root := Vector3(x+(t-.5)*(width-.08),.29,2.186)
+			var length_m := patch.z*(.49+.51*sin(PI*t))*vines.leaves.rng.randf_range(.67,1.16)
+			vines.tendril(vines,root,length_m,vines.leaves.rng.randf()*TAU,true)
+			vines.climb(root+Vector3(0,-.04,-.127),.12+.14*sin(t*PI),.19,i)
+	vines.finish_bank()
+	for i in 10:
+		var x := 2.48+i*2.39
+		var y := -.01-clampf(2.46+.064*(x-6.),2.46,3.16)
+		tube(tubes,Vector3(x,y,2.118),.053,.071,"827d71",0.,PI*.5)
+		tube(tubes,Vector3(x,y,2.155),.041,.005,"292723",0.,PI*.5)
+	# 양쪽 계단에서 가게로 이어진다. 실제로 올라가는 방향으로 계단 그림을 뒤집는다.
+	shop_plate(3.65,-1.51,-1.)
+	shop_plate(21.64,-2.11,1.)
+
+func shop_plate(x: float,y: float,direction: float) -> void:
+	var at := Vector3(x,y,2.127)
+	piece(at,Vector3(1.22,.408,.051),IRON)
+	piece(at+Vector3.BACK*.028,Vector3(1.18,.373,.011),PAPER)
+	for dx: float in [-.553,.553]:
+		for dy: float in [-.151,.151]:
+			tube(tubes,at+Vector3(dx,dy,.038),.012,.009,DARK,0.,PI*.5)
+	letter("石垣小路",at+Vector3(-direction*.132,.047,.037),.15,BLUE)
+	letter("そば ・ お茶 ・ 手しごと",at+Vector3(-direction*.132,-.089,.037),.06,BLUE)
+	for i in 4:
+		var h := .035+i*.041
+		piece(at+Vector3(direction*(.249+.064*i),-.11+h*.5,.038),Vector3(.065,h,.006),VERMILION)
+	var start := at+Vector3(direction*.223,.004,.039)
+	var end := start+Vector3(direction*.185,.119,0.)
+	span(start,end,.017,.017,VERMILION)
+	span(end,end-Vector3(direction*.083,.002,0.),.017,.017,VERMILION)
+	span(end,end-Vector3(direction*.027,.078,0.),.017,.017,VERMILION)

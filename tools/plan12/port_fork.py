@@ -163,19 +163,24 @@ def orchard(v,t,scatter):
     return rows
 
 
-def coffee_bank(v,t):
+def retaining_banks(v,t):
     # B2254 뒤채와 위쪽 밭 사이. 흙이 수직으로 늘어난 면만 돌담으로 바꾼다.
     x,h,z = v.T
     region = (x>=17)&(x<=23)&(z<=-92.9)&(z>=-96.01)&(h>21)
-    ids = np.flatnonzero(region[t].all(1))
+    # LN145 아래의 옆면은 삼거리 돌담과 직각에 가깝게 만난다.
+    fork = (x>31.8)&(x<=34.05)&(z<=-99.88)&(z>=-103.01)&(h>28.4)
+    ids = np.flatnonzero(region[t].all(1)|fork[t].all(1))
     a,b,c = v[t[ids]].transpose(1,0,2)
     normal = np.cross(b-a,c-a)
     steep = abs(normal[:,1])<np.linalg.norm(normal,axis=1)*.54
     # 도로로 꺾이는 끝 두 면도 같은 석축으로 잇는다.
-    steep |= (np.minimum.reduce([a[:,0],b[:,0],c[:,0]])>=22)&(np.maximum.reduce([a[:,2],b[:,2],c[:,2]])> -94.7)
+    bounds = v[t[ids]]
+    # 윗집 주변의 작은 수직 마감은 기존 겹침 정리에 맡긴다.
+    steep &= region[t[ids]].all(1)|(np.ptp(bounds[:,:,1],axis=1)>1.1)
+    steep |= region[t[ids]].all(1)&(bounds[:,:,0].min(1)>=22)&(bounds[:,:,2].max(1)>-94.7)
     selected = ids[steep]
-    if len(selected)<20:
-        raise ValueError('찻집 뒤 석축 지면 확인')
+    if region[t[selected]].all(1).sum()<20 or fork[t[selected]].all(1).sum()<5:
+        raise ValueError('찻집과 삼거리 석축 지면 확인')
     # 각 면을 독립시켜 밭의 윗면과 법선을 공유하지 않는다.
     pts = v[t[selected]].reshape(-1,3)
     normals = normal[steep]
