@@ -5,6 +5,7 @@ import zlib
 
 import numpy as np
 import bath_path
+import grove
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from ground import X0, Y0, SCALE, VOID, draw
@@ -61,6 +62,7 @@ def trails(routes, heights, trees, dest, paths):
     points = np.column_stack([x.ravel(),y.ravel()+150])/SCALE+ORIGIN
     d,idx = cKDTree(curve).query(points)
     patch[:] = np.clip((.815+.064*np.sin(idx*.12)-d)/.57,0,1).reshape(patch.shape)
+    grove.wear(field,SCALE,ORIGIN)
     raw = np.rint(field*255).astype('u1').tobytes()
     dest.write_bytes(struct.pack('<4sII',b'TR12',WIDTH,HEIGHT)+zlib.compress(raw))
     old = json.loads(trees.read_text())
