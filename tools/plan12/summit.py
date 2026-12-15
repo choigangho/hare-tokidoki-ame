@@ -60,7 +60,20 @@ def clear_foot(mask,x0,y0,scale):
     mask[iy[hit],ix[hit]] = False
 
 
+# LN013 마지막 단(47.06)에서 LN092와 합류한 뒤 LN047로 오른다.
+# 아래 골목에서는 층계참의 서쪽 면을 밟고, 동쪽 길에서는 그대로 진입한다.
+FORK = [(125.13,47.235),(126.35,47.41),(126.62,47.60),(127.02,47.77)]
+FORK_LEFT, FORK_RIGHT = 82.96,85.38
+
+
 def paving(slab):
+    # 아랫단은 비스듬히 끝난다. 꺾어 걷는 폭만큼 47.06 m 디딤판을 연장한다.
+    yield slab([0,0,0],[0,0,1],82.96,83.59,-126.50,-125.13,47.075,1.8)
+    for i,(y,z) in enumerate(FORK):
+        end = FORK[i+1][0]+.11 if i+1<len(FORK) else 128.04
+        yield slab([0,0,0],[0,0,1],FORK_LEFT if i else 83.50,FORK_RIGHT,-end,-y,z,2.1)
+    # 다음 단의 바깥 날개 밑은 아래 골목에서 바로 보인다.
+    yield slab([0,0,0],[0,0,1],82.15,83.04,-128.19,-127.72,47.72,2.4)
     # 아래쪽 개방면은 경사 옆벽 하나로 덮고, 위쪽으로 난간 기초가 이어진다.
     name,color,v,n,uv,t = slab(BASE,FWD,1.115,1.245,START-.02,START+RUN*COUNT,LEVEL+.09,2.47)
     d = (v-BASE)@FWD-START
@@ -126,6 +139,12 @@ def cut(kind,pos,normals,uv,tri):
     if kind=='R_roji':
         boxes.append((102.94,105.18,125.14,126.80))
     else:
+        # LN013의 마지막 두 단을 살리고 공중으로 뻗은 윗계단 날개만 정리한다.
+        q = pos[tri]
+        wing = (q[:,:,1].max(1)>47.4)&(q[:,:,0].min(1)<FORK_LEFT)&(q[:,:,0].max(1)>81.9)
+        wing &= (q[:,:,2].max(1)>-127.73)&(q[:,:,2].min(1)<-126.55)
+        pos,normals,uv,cut = _cut_boxes(pos,normals,uv,tri[wing],[(81.9,FORK_LEFT,126.55,127.73)])
+        tri = np.vstack((tri[~wing],cut))
         # LN092의 기초와 LN136 윗단이 겹친다. 낮은 계단은 그대로 둔다.
         q = pos[tri]
         upper = (q[:,:,1].min(1)>44.2)&(q[:,:,0].min(1)<103.65)&(q[:,:,0].max(1)>102.99)
