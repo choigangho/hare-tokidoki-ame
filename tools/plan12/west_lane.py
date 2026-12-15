@@ -9,6 +9,15 @@ END = FOOT+RUN*len(STEPS)
 TURN = [(158.51,45.39),(158.87,45.57)]
 
 
+def trim_cap(name, v, triangles):
+    # B1653 뒤편에서는 흙비탈이 옹벽을 덮고 남은 폭 1 m 갓돌만 허공으로 튀어나왔다.
+    if name != 'W_kiso':
+        return triangles
+    x,h,z = v[triangles].mean(1).T
+    overhang = (x>-1.26)&(x<1.2)&(z<-137.8)&(z>-142.8)&(h>33)&(h<38.7)
+    return triangles[~overhang]
+
+
 def paving(slab):
     for i,(y,h) in enumerate(STEPS):
         yield slab([0,0,0],[0,0,1],LEFT-.015,RIGHT+.015,-y-RUN-.034,-y,h,3.0)
@@ -21,6 +30,8 @@ def paving(slab):
         n[:,2] += n[:,1]*slope
         n /= np.linalg.norm(n,axis=1,keepdims=True)
         yield name,color,v,n,uv,t
+    # LN146 옛 길 끝을 자른 자리. 아래 계단과 만나는 쪽까지 층계참을 받친다.
+    yield slab([0,0,0],[0,0,1],5.17,6.04,-157.86,-157.54,45.696,2.16)
     # 아래서 마지막 단까지는 부채꼴을 살린다.
     yield slab([0,0,0],[0,0,1],3.04,5.86,-158.61,-158.12,45.218,2.1)
     for i,(y,h) in enumerate(TURN):
