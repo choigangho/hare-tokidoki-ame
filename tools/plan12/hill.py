@@ -19,7 +19,7 @@ import roof_lane
 import ridge_forks
 import quay
 import market
-from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
+from thresholds import harbor_rail, rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
 from collections import defaultdict
 import numpy as np
 import bath_path
@@ -123,6 +123,8 @@ def hill(world, read, src, routes, dest):
                 runs.append([[lip[3]-.14,lip[4]+.015,lip[5]] for lip in lips])
             if name=='LN053' and edges[0]==0:
                 runs.append(roof_lane.lower_rail(lips))
+            if name=='LN011':
+                runs.extend(harbor_rail(lips))
             if name=='LN013':
                 lips[-1] = [82.974,125.18,47.075,82.974,126.32,47.075,1,0]
                 lips.append([83.514,125.18,47.235,83.514,126.30,47.235,1,0])

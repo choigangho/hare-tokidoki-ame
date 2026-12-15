@@ -75,6 +75,7 @@ func run() -> void:
 		check_west_park()
 		check_view_junction()
 		check_stone_lane()
+		check_harbor_yard()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1195,6 +1196,27 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_harbor_yard() -> void:
+	var walker := town.walker
+	# 위층 현관 아래를 지나려면 계단 중간에서 마당으로 나갈 수 있어야 한다.
+	var route := PackedVector3Array([Vector3(74.41,0,-113.61),Vector3(73.62,0,-113.16),
+		Vector3(72.66,0,-113.34),Vector3(71.83,0,-114.03),Vector3(71.12,0,-116.23),
+		Vector3(71.34,0,-117.31),Vector3(71.91,0,-118.42),Vector3(72.36,0,-119.17),
+		Vector3(73.88,0,-120.61)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+	walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(route)
+	if failed:
+		return
+	route.reverse()
+	follow(route)
+	if not walker.hill.blocked(Vector2(71.38,-110.72),41.3):
+		push_error("[town12] 계단 옆 마당 난간 모서리 확인")
+		failed = true
+	if not failed:
+		print("[town12] 항구 계단 중간에서 아래층 마당과 현관 밑 왕복 통과")
 
 func check_stone_lane() -> void:
 	var wall := town.get_node("StoneLane") as Node3D
