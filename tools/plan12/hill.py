@@ -167,6 +167,14 @@ def hill(world, read, src, routes, dest):
     upper[0]['rails'] = [[p for p in continuous if p[1]<171.82],
                          [p for p in continuous if p[1]>174.05]]
     upper[0]['route'] = pts[:,:2].tolist()
+    # 위층 현관 옆 손잡이를 두 내리막의 경계에서 돌려 동쪽 계단으로 잇는다.
+    arm = upper[0]['rails'][-1]
+    for a,b,h in ridge_forks.FAN:
+        start,end = ridge_forks.fan_edge(a,b)
+        direction = (end-start)/np.linalg.norm(end-start)
+        foot = start+direction*.15+direction[::-1]*[-.06,.06]
+        arm.append([*foot,h])
+    arm.extend([[127.16,177.96,54.34],[127.61,178.38,54.19],[128.05,178.78,54.03]])
     # 큰 계단에서 갈라지는 27단 현관 계단. 디딤면을 만든 것과 같은 좌표를 쓴다.
     s = next(h for h in world['houses'] if h['id']=='B1966')['door']['stair']
     count = s['nst']
