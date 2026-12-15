@@ -19,6 +19,7 @@ func build() -> void:
 			for j in range(batch[tint].size()):
 				batch[tint][j] = frame*batch[tint][j]
 	porch()
+	lower_door()
 	for i in range(2):
 		var center := Vector3(3.26+1.333*i,1.56,-.053)
 		var window := preload("res://AlleyWindow12.gd").new().build("B2271",0,0,i,center,Vector3.BACK)
@@ -130,3 +131,46 @@ func upper_door() -> void:
 		piece(Vector3(-2.977,h,.064),Vector3(1.724,.063,.164),TIMBER)
 	for i in range(18):
 		piece(Vector3(-3.781+i*.095,1.01,.167),Vector3(.057,2.016,.059),BOARD if i%5==1 else TIMBER)
+
+func lower_door() -> void:
+	# B2277.3 옆문으로 내려서는 일곱 단. 비막이 왼쪽은 올라오는 사람 머리 위를 비운다.
+	var entry := Structure12.new()
+	add_child(entry)
+	var out := Vector3(-.91883737,0,-.39463639).normalized()
+	entry.global_transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),Vector3(67.01412,29.5,-74.38787))
+	var pitch := Basis(Vector3.RIGHT,.106)
+	var roof := Vector3(.155,2.508,.421)
+	entry.piece(roof,Vector3(1.696,.054,.988),METAL,pitch)
+	entry.piece(roof+pitch*Vector3(0,-.042,0),Vector3(1.654,.041,.955),RIM,pitch)
+	entry.piece(Vector3(.155,2.418,.898),Vector3(1.706,.098,.048),METAL)
+	for i in range(6):
+		entry.piece(roof+pitch*Vector3((i-2.5)*.323,.032,0),Vector3(.021,.018,.979),RIM,pitch)
+	for x: float in [-.599,.908]:
+		entry.span(Vector3(x,2.904,0),Vector3(x,2.477,.765),.026,.026,METAL)
+		entry.piece(Vector3(x,2.884,.013),Vector3(.057,.127,.086),RIM)
+	entry.piece(Vector3(0,2.234,.026),Vector3(.329,.141,.125),METAL)
+	entry.piece(Vector3(0,2.228,.108),Vector3(.273,.104,.082),"f2e6c3")
+	# 2층 높이에서 차도 쪽으로 보이는 외벽의 통풍창과 계량기 배관.
+	var side := Structure12.new()
+	add_child(side)
+	var axis := Vector3(-2.99,0,-3.04).normalized()
+	side.global_transform = Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(70.45,29.5,-72.31))
+	var window := preload("res://AlleyWindow12.gd").new().build("B2277.3",0,0,0,Vector3(.943,2.431,-.042),Vector3.BACK)
+	side.add_child(window)
+	side.piece(Vector3(.943,3.106,.142),Vector3(1.397,.044,.324),METAL,Basis(Vector3.RIGHT,.16))
+	side.piece(Vector3(.943,3.071,.301),Vector3(1.402,.062,.024),RIM)
+	side.piece(Vector3(3.914,2.217,.032),Vector3(.037,2.217,.032),RIM)
+	side.piece(Vector3(3.914,2.341,.061),Vector3(.228,.299,.136),RIM)
+	side.piece(Vector3(3.914,2.386,.137),Vector3(.151,.08,.027),METAL)
+	side.piece(Vector3(3.914,2.389,.154),Vector3(.107,.042,.009),"c9cab6")
+	for h: float in [1.752,2.19,2.951]:
+		side.piece(Vector3(3.914,h,.025),Vector3(.084,.031,.062),METAL)
+	var downpipe := {}
+	side.tube(downpipe,Vector3(2.627,2.328,.076),.045,2.465,METAL)
+	side.tube(downpipe,Vector3(2.627,3.483,.076),.075,.153,RIM)
+	for h: float in [1.831,3.123]:
+		side.tube(downpipe,Vector3(2.627,h,.076),.051,.037,RIM)
+		side.piece(Vector3(2.627,h,.034),Vector3(.055,.036,.081),METAL)
+	side.finish_tubes(downpipe)
+	side.finish_parts()
+	entry.finish_parts()

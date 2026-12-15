@@ -13,6 +13,7 @@ import quay
 import citrus_lane
 import json
 import port_steps
+import port_road
 import piano_lane
 import upper_bend
 import shop_walk
@@ -138,6 +139,7 @@ def read(path, *, street=False, scatter=False):
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
+                triangles = port_road.trim(m['name'],pos,triangles)
                 pos,normals,uv,triangles = port_steps.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
@@ -223,6 +225,7 @@ def read(path, *, street=False, scatter=False):
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
         yield from port_steps.paving()
+        yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
         yield from stationery.pads()
@@ -324,6 +327,7 @@ def window_data(pos, triangles):
 def surfaces(path,parts=None):
     if path.name=='SM_Paths.glb':
         yield from bath_path.junction_wall()
+        yield from port_road.abutments()
         yield bath_path.bath_cap(read(path.with_name("SM_Terrain.glb")))
         yield from low_foundations(json.loads(path.with_name('world_v11.json').read_text()))
     if path.name=='SM_Houses.glb':
@@ -369,7 +373,12 @@ def surfaces(path,parts=None):
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
             yield piano_lane.drain(road,world)
-            part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
+            yield port_road.drain(road,world)
+            # 포장의 수직 단면은 수평 투영에서 한 줄로 늘어나므로 돌담 쪽 재질로 넘긴다.
+            x,h,z = pos[tris].mean(1).T
+            side = (abs(normals[tris,1])<.05).all(1)&(x>48)&(x<69)&(z<-75)&(z>-96)&(h>29)
+            yield 'W_ishizumi',[.54,.51,.48],pos,normals,uv,tris[side]
+            part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris[~side]
         if path.name=='SM_Terrain.glb' and part[0]=='T_ground':
             # 창고 뒤 층계참을 관통하는 흙만 누른다. 위쪽 돌담을 받치는 비탈은 남긴다.
             name,rgb,pos,normals,uv,tris = part
@@ -686,6 +695,7 @@ def bake(tmp):
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
     shaded = dict(world,houses=world['houses']+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
+    bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(json.loads(trees.read_text())+bank,separators=(",",":")))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
