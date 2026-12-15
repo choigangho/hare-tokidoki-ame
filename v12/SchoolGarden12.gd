@@ -167,6 +167,23 @@ func verge(height_at: Callable) -> void:
 					var dir := Vector3.RIGHT.rotated(Vector3.UP,blade*2.4+k)
 					var tint := Color("425728").lerp(Color("a4a54c"),rng.randf())
 					grass.leaf(at,dir,length_m*rng.randf_range(.57,1.2),.19,.013,tint)
+	# 낮은 울타리 안쪽의 수국. 서쪽 흙길 입구와 녹나무 밑은 비운다.
+	var bloom := preload("res://Border12.gd").new().build(true,false)
+	var bush := preload("res://Border12.gd").new().build(false,false)
+	for point: Vector2 in [Vector2(181.48,-154.73),Vector2(181.95,-154.55),
+			Vector2(186.69,-155.5),Vector2(187.16,-155.58),Vector2(187.64,-155.88),
+			Vector2(188.31,-156.13),Vector2(189.04,-156.36),Vector2(191.23,-157.14),
+			Vector2(191.78,-157.37),Vector2(194.44,-157.25),Vector2(195.19,-157.29)]:
+		var ground_y: float = height_at.call(point)
+		if not is_finite(ground_y):
+			continue
+		var plant := MeshInstance3D.new()
+		plant.mesh = bloom if rng.randf()<.62 else bush
+		plant.position = Vector3(point.x,ground_y-.043,point.y)-ORIGIN
+		plant.rotation.y = rng.randf()*TAU
+		plant.scale = Vector3.ONE*rng.randf_range(.94,1.61)
+		plant.visibility_range_end = 44.
+		add_child(plant)
 	var patch_mesh := MeshInstance3D.new()
 	patch_mesh.mesh = grass.mesh_from_faces()
 	patch_mesh.visibility_range_end = 42.

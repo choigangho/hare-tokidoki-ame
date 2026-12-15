@@ -198,7 +198,7 @@ def hill(world, read, src, routes, dest):
     result.append(roof_lane.details(world))
     result.append(roof_lane.exit_details())
     result.append(ridge_forks.details())
-    result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world)))
+    result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world),school_corner=descent.school_corner(read(src))))
     west_lane.ridge_rail(result)
     result.append(west_lane.details())
     result.extend(entry_rails())
