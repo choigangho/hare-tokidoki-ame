@@ -492,7 +492,7 @@ func check_ridge() -> void:
 		follow(path)
 		total += record.lips.size()
 		segments += 1
-	if segments!=7 or total<395:
+	if segments!=10 or total<460:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
@@ -909,6 +909,27 @@ func check_press() -> void:
 		push_error("[town12] 과수원 정상 높이 또는 판매대 경계 오류")
 		failed = true
 		return
+	# 네 갈래의 단차를 동서로 건넌 뒤 북쪽 세 계단을 연속해서 오른다.
+	var ridge := PackedVector3Array([town.walker.eye,Vector3(123.94,0,-135.36),
+		Vector3(124.75,0,-135.53),Vector3(126.5,0,-135.94),Vector3(124.75,0,-135.53),
+		Vector3(123.94,0,-135.36),Vector3(123.6,0,-135.71),Vector3(121,0,-135.2),
+		Vector3(123.6,0,-135.71)])
+	for record: Dictionary in records:
+		if record.lane=="LN134" and record.has("route"):
+			for xy: Array in record.route:
+				ridge.append(Vector3(xy[0],0,-xy[1]))
+	follow(ridge)
+	if failed:
+		return
+	if town.walker.foot_y<55.0:
+		push_error("[town12] 고갯마루 윗길 높이 오류")
+		failed = true
+		return
+	ridge.reverse()
+	follow(ridge)
+	if failed:
+		return
+	print("[town12] 고갯마루 네 갈래와 LN134 정상 왕복 통과")
 	climb.reverse()
 	follow(climb)
 	if failed:

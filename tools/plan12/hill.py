@@ -20,14 +20,14 @@ def hill(world, read, src, routes, dest):
     result = []
     for lane in world['lanes']:
         name = lane['id']
-        ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN136')
+        ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
         if not ridge and name not in ('LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
             if 'steps' not in segment:
                 continue
-            if ridge and segment['steps']<12:
+            if ridge and segment['steps']<12 and name!='LN134':
                 continue
             edges = segment['edges_t']
             z0,z1 = segment['z']
@@ -61,8 +61,8 @@ def hill(world, read, src, routes, dest):
                         uphill = np.array([along[1],-along[0]])*np.sign(dz)
                         h = max(z,z-dz)
                         lips.append([*np.r_[a+along*.035,h],*np.r_[b-along*.035,h],*uphill])
-                        end = b if name not in ('LN087','LN073') else a
-                        lateral = normal if name not in ('LN087','LN073') else -normal
+                        end = b if name not in ('LN087','LN073','LN134') else a
+                        lateral = normal if name not in ('LN087','LN073','LN134') else -normal
                         rail.append([*mid,*lateral,(end-mid)@lateral,h])
                 last = tread
             runs = []
@@ -104,6 +104,27 @@ def hill(world, read, src, routes, dest):
                     cap = [at(right-.08,h,hi) for lo,hi,left,right,h in LOW_STEPS]
                     result[-1]['rails'] = [np.round(runs[0][1:9]+cap,4).tolist()]
                 result[-1]['walk'] = walk.round(4).tolist()
+    # LN134는 세 계단 사이 비탈길도 같은 쪽에 난간을 잇는다.
+    upper = [r for r in result if r['lane']=='LN134']
+    lane = next(l for l in world['lanes'] if l['id']=='LN134')
+    pts = np.array(lane['pts'])
+    along = np.r_[0,np.linalg.norm(np.diff(pts[:,:2],axis=0),axis=1).cumsum()]
+    tangent = np.gradient(pts[:,:2],axis=0)
+    lateral = tangent[:,::-1]*[1,-1]
+    lateral /= np.linalg.norm(lateral,axis=1)[:,None]
+    continuous = upper[0]['rails'][0]
+    for start,end,segment in [(7.7,17.92,upper[1]),(21.12,26.85,upper[2])]:
+        at = (along>=start)&(along<end)
+        join = pts[at].copy()
+        # 샛길이 만나는 넓은 굽이에서는 항구 지름길의 통행 폭을 남긴다.
+        width = np.interp(along[at],[0,23.7,25.3,26.9],[.574,.574,.81,.81])
+        join[:,:2] += lateral[at]*width[:,None]
+        continuous.extend(join.round(4).tolist())
+        continuous.extend(segment['rails'].pop())
+    # B2331의 위층 출입구를 가로막지 않는다.
+    upper[0]['rails'] = [[p for p in continuous if p[1]<171.82],
+                         [p for p in continuous if p[1]>174.05]]
+    upper[0]['route'] = pts[:,:2].tolist()
     # 큰 계단에서 갈라지는 27단 현관 계단. 디딤면을 만든 것과 같은 좌표를 쓴다.
     s = next(h for h in world['houses'] if h['id']=='B1966')['door']['stair']
     count = s['nst']

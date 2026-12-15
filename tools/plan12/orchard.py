@@ -108,6 +108,27 @@ def orchard(terrain, world, walk, folder):
         print('[town12] 과수원 아래 풀숲',len(used))
     records.append(dict(lane='orchard',lips=[],rails=[],orchard=rows))
     farm_path(crops,records,walk)
+    # 고갯마루 동서 비탈. 기존 과수원과 독립된 난수로 돌담 아래에 풀을 모은다.
+    shoulders = union_all([LineString(np.array(l['pts'])[:,:2]).buffer(4.2)
+                           for l in world['lanes'] if l['id'] in ('LN071','LN134')])
+    cover = (steep>38)&(path_distance>.56)&(path_distance<3.4)
+    cover &= contains_xy(shoulders.difference(homes),x,y)
+    sites = grid[cover]
+    levels = steep[cover]
+    rng = np.random.default_rng(13471)
+    clear = cKDTree([(a,-b) for _,a,_,b,_,_ in crops]).query(sites)[0]>.41
+    used = set()
+    for center in rng.permutation(sites[clear])[::81]:
+        for k in np.flatnonzero(clear & (np.linalg.norm(sites-center,axis=1)<rng.uniform(.46,1.15))):
+            a,b = sites[k]
+            cell = (round(a*3),round(b*3))
+            if cell in used or rng.random()>.18:
+                continue
+            used.add(cell)
+            kind = 'ajisai' if rng.random()<.048 else 'sedge'
+            crops.append([kind,a,round(float(levels[k]-.06),3),-b,round(rng.uniform(.83,1.45),3),
+                          round(rng.uniform(-3,3),3)])
+    print('[town12] 고갯마루 풀숲',len(used))
     print('[town12] 레몬나무',sum(c[0]=='lemon' for c in crops),'그루, 등고선 돌단',len(rows),'줄')
     (folder/'hill.json').write_text(json.dumps(records,separators=(',',':')))
     (folder/'trees.json').write_text(json.dumps(crops,separators=(',',':')))
