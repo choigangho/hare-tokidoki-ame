@@ -2,6 +2,7 @@
 import json
 import piano_lane
 import upper_bend
+import shop_walk
 import descent
 import summit
 import west_view
@@ -238,6 +239,7 @@ def hill(world, read, src, routes, dest):
         result.append(dict(lane=f"door{item['id']}",entry=True,lips=[],rails=[rail]))
     result.append(east_steps.info())
     result.append(piano_lane.info(src.with_name("world_v11.json")))
+    result.append(shop_walk.info())
     result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
     for lane in ("north_loop",*north_loop.FORKS):
