@@ -58,6 +58,7 @@ func build() -> void:
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	school_store()
+	fan_window()
 	ridge_entry()
 	lane_notices()
 	school_rail(extension)
@@ -66,6 +67,41 @@ func build() -> void:
 	add_child(stand)
 	stand.build()
 	finish_parts()
+
+# 세 갈래 계단에서 마주 보는 B2331의 위층 창. 가로대와 선반은 외벽에서 30 cm 안에 둔다.
+func fan_window() -> void:
+	var window := preload("res://Structure12.gd").new()
+	add_child(window)
+	var side := Vector3(-.738922,0,.673791).normalized()
+	window.basis = Basis(side,Vector3.UP,side.cross(Vector3.UP))
+	window.position = Vector3(124.29,54.5,-173.63)-side*4.836
+	for dx: float in [-.94,.94]:
+		window.piece(Vector3(dx,1.28,.102),Vector3(.035,.04,.238),"454e49")
+		window.span(Vector3(dx,1.11,.012),Vector3(dx,1.28,.197),.022,.018,"454e49")
+	window.piece(Vector3(0,1.29,.17),Vector3(2.02,.042,.059),"584233")
+	# 한쪽은 바람이 들도록 반쯤 걷어 올린다.
+	for i in range(2):
+		var x := -.456+i*.912
+		var count := 17 if i==0 else 34
+		var bottom := 1.26-count*.025
+		for j in range(count):
+			window.piece(Vector3(x,1.25-j*.025,.173),Vector3(.888,.021,.016),["bb955e","c3a271","ad8057"][(i+j*2)%3])
+		for d: float in [-.377,0,.377]:
+			window.piece(Vector3(x+d,(bottom+1.28)*.5,.183),Vector3(.012,1.28-bottom,.012),"584233")
+		window.piece(Vector3(x,bottom,.178),Vector3(.902,.049,.049),"866040")
+	for x: float in [-.79,-.21]:
+		window.piece(Vector3(x,-.105,.141),Vector3(.033,.037,.287),"485555")
+		window.span(Vector3(x,-.335,0),Vector3(x,-.12,.25),.022,.022,"485555")
+	window.piece(Vector3(-.5,-.068,.145),Vector3(.86,.041,.288),"664837")
+	for i in range(2):
+		var pot := MeshInstance3D.new()
+		pot.mesh = preload("res://Border12.gd").new().build(i==0)
+		pot.position = Vector3(-.682+.379*i,-.047,.152)
+		pot.scale = Vector3.ONE*(.72 if i==0 else .53)
+		pot.rotation.y = i*1.93
+		pot.visibility_range_end = 52.
+		window.add_child(pot)
+	window.finish_parts()
 
 # B1996의 나무살 창. 보행용 앞돌 바깥으로 물건을 내밀지 않는다.
 func school_store() -> void:
