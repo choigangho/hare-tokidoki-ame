@@ -56,6 +56,7 @@ def shop_bank(obstacles,x0,y0,scale):
 
 
 def surfaces(slab):
+    yield from front_pads(slab)
     # 나무살 밑 지지대와 B2109 계단 안쪽 석축의 연속된 덮개.
     yield slab(WIDE,NORMAL,-3.815,-.41,.81,1.49,-.418)
     # 윗집 돌 기초가 매대 아래 맨 아랫단을 뚫는 구간은 앞돌을 넓혀 감싼다.
@@ -158,6 +159,12 @@ def routes():
     result['B1996'] = [(WIDE+NORMAL*d-[0,h,0]).tolist() for d,h in [(1.6,0),(.71,.43),(.43,.215)]]
     result['B2487'] = [(np.array([285.8064,17.6-h,-165.08716])+np.array([.9083062,0,-.41830605])*d).tolist()
                        for d,h in [(1.38,0),(.45,.125)]]
+    for key,(left,right,edge,level,rise,count) in FRONT_STEPS.items():
+        x = (left+right)*.5
+        path = [[x,0,-edge+RUN*count+.5]]
+        path.extend([x,level-rise*i,-edge+RUN*(i-.5)] for i in range(count,0,-1))
+        path.append([x,level,-edge-.62])
+        result[key] = path
     return result
 
 
@@ -203,3 +210,36 @@ def seat_b2380(kind, pos):
         pos = pos.copy()
         pos[hit, 1] = height
     return pos
+
+
+# 서쪽 해안길 B2311·B2312. 목조 점포와 셔터 앞을 한 높이로 잇고 양쪽에서 오른다.
+FRONT_STEPS = {
+    # 왼쪽, 오른쪽, 참 앞쪽, 참 높이, 단 높이, 참 아래 단 수
+    'B2311': (54.41,56.18,26.39,4.006,.19,5),
+    'B2312': (64.22,65.77,26.39,4.006,.163,5),
+    'B2314': (70.91,72.29,26.94,3.572,.155,2),
+}
+
+
+def clear_old(v,tri):
+    x,h,z = v[tri].mean(1).T
+    old = (x>60)&(x<62.1)&(z< -26.5)&(z> -28.84)&(h<3.65)
+    # 수국밭 안쪽 B2564의 끊어진 네 단만 제거한다. B2568 참과 골목 쪽 계단은 유지.
+    ids = np.flatnonzero((x>270)&(x<274)&(z< -30)&(z> -32))
+    if len(ids):
+        local = (v[tri[ids]][:,:,[0,2]]*[1,-1]-[272.236,31.192])@np.array([[-.977,.214],[-.214,-.977]])
+        old[ids] |= ((local[:,:,0].min(1)>-.003)&(local[:,:,0].max(1)<1.083)&
+                     (abs(local[:,:,1]).max(1)<.453))
+    return tri[~old]
+
+
+def front_pads(slab):
+    def block(a,b,low,high,level):
+        return slab([0,0,0],[0,0,1],a,b,-high,-low,level,level-2.47)
+    # 기초와 앞돌은 기존 가게 바닥보다 4.4 cm 낮다.
+    yield block(53.58,60.56,26.39,28.56,4.006)
+    yield block(60.56,65.81,26.39,28.43,4.006)
+    yield block(70.88,72.32,26.94,28.01,3.572)
+    for left,right,edge,level,rise,count in FRONT_STEPS.values():
+        for i in range(1,count+1):
+            yield block(left,right,edge-i*RUN,edge-(i-1)*RUN,level-rise*i)
