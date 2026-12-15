@@ -3,6 +3,7 @@ import json
 import descent
 import summit
 import west_view
+import west_lane
 import quay
 import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
@@ -23,7 +24,7 @@ def hill(world, read, src, routes, dest):
     for lane in world['lanes']:
         name = lane['id']
         ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
-        if not ridge and name not in ('LN013','LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
+        if not ridge and name not in ('LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
@@ -66,8 +67,8 @@ def hill(world, read, src, routes, dest):
                         uphill = np.array([along[1],-along[0]])*np.sign(dz)
                         h = max(z,z-dz)
                         lips.append([*np.r_[a+along*.035,h],*np.r_[b-along*.035,h],*uphill])
-                        end = b if name not in ('LN087','LN073','LN134') else a
-                        lateral = normal if name not in ('LN087','LN073','LN134') else -normal
+                        end = b if name not in ('LN087','LN073','LN134','LN146') else a
+                        lateral = normal if name not in ('LN087','LN073','LN134','LN146') else -normal
                         rail.append([*mid,*lateral,(end-mid)@lateral,h])
                 last = tread
             runs = []
@@ -158,6 +159,7 @@ def hill(world, read, src, routes, dest):
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
     result.append(summit.stone_turn())
     result.append(west_view.details())
+    result.append(west_lane.details())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
