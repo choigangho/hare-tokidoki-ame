@@ -28,6 +28,7 @@ var cycle_yard: Node3D
 var gallery: Node3D
 var foot_y := 0.0
 var pots := PackedVector3Array()
+var port_windows: Array[Node3D] = []
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
@@ -208,6 +209,14 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if hill and (preload("res://Grove12.gd").blocked(at) or Overlook.blocked(at) or hill.blocked(at,foot_y)):
 		return true
+	if at.x>264 and at.x<272 and at.y> -64 and at.y< -49:
+		for windows in port_windows:
+			var local := windows.to_local(Vector3(at.x,foot_y,at.y))
+			if local.z<0. or local.z>.61:
+				continue
+			for pane: Vector2 in windows.cases:
+				if absf(local.x-pane.x)<pane.y*.5+.19:
+					return true
 	if absf(foot_y-3.55)<1.:
 		for i in range(0,shop_edges.size(),2):
 			var hit := Geometry2D.get_closest_point_to_segment(at,shop_edges[i],shop_edges[i+1])

@@ -84,6 +84,7 @@ func run() -> void:
 		check_kiriya()
 		check_camera_lane()
 		check_market()
+		check_port_windows()
 		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_quay()
 		check_entries()
@@ -996,6 +997,50 @@ func check_loop(route: Array) -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 항구 순환길 %.1f m 양방향 통과"%length)
+
+func check_port_windows() -> void:
+	var walker := town.walker
+	var count := 0
+	for windows in walker.port_windows:
+		for pane: Vector2 in windows.cases:
+			count += 1
+			for ratio: float in [-.42,0.,.42]:
+				var x := pane.x+ratio*pane.y
+				var front := windows.to_global(Vector3(x,0,.36))
+				var clear := windows.to_global(Vector3(x,0,.83))
+				var flat := Vector2(clear.x,clear.z)
+				walker.reset()
+				walker.foot_y = walker.height_at(flat)
+				if not is_finite(walker.foot_y) or walker.near_obstacle(flat) or not walker.near_obstacle(Vector2(front.x,front.z)):
+					push_error("[town12] 상점 진열창과 통행 공간 겹침 "+str(flat))
+					failed = true
+					return
+	if count!=3:
+		push_error("[town12] 감귤 가게와 범포 공방 진열창 누락")
+		failed = true
+		return
+	# 골목이 굽기 전까지 양쪽 진열창 가까이와 가운데에서 모두 걸어본다.
+	var axis := Vector2(.27077,.96264).normalized()
+	var across := Vector2(axis.y,-axis.x)
+	for off: float in [-.51,0.,.51]:
+		var path := PackedVector3Array()
+		for i in range(42):
+			var t := 4.+.5*i
+			var p := Vector2(263.18,-72.55)+axis*t+across*(off-.041*maxf(t-17.,0.))
+			var h := walker.height_at(p)
+			if not is_finite(h):
+				push_error("[town12] 상점 골목 지면 누락 "+str(p))
+				failed = true
+				return
+			path.append(Vector3(p.x,h,p.y))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 귤 가게부터 범포 공방까지 진열창 9곳과 세 줄 왕복 통과")
 
 func check_market() -> void:
 	var hill := town.walker.hill
