@@ -146,6 +146,8 @@ def read(path, *, street=False, scatter=False):
                     (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
                     (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
                     (172.33,175.18,182.11,183.18)])
+            if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji','R_conc_plain'):
+                pos = gym_stairs.side_lane(m['name'],pos)
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
                 # 육교 아래에서 철길로 끊기는 네 짧은 잔여 골목만 걷어낸다.
                 # 동쪽 흙길을 받치는 계단과 위쪽 아스팔트는 유지한다.
@@ -184,6 +186,7 @@ def read(path, *, street=False, scatter=False):
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
         yield from grove_steps.steps()
+        yield from gym_stairs.lane_pads()
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
 
@@ -602,6 +605,7 @@ def bake(tmp):
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')
+    gym_stairs.clear_buried(tmp/'trees.json')
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
