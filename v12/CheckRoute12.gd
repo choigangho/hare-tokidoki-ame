@@ -88,7 +88,9 @@ func run() -> void:
 		check_east_branch("upper_bend","삼거리 위 지붕길","bend_walk",74,36,
 			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
-			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),2)
+			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
+		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
+			PackedVector2Array([Vector2(16.19,-59.93),Vector2(13.36,-56.99),Vector2(12.69,-56.79)]),2)
 		check_grove()
 		check_bridge_yard()
 		check_grove_steps()
@@ -653,6 +655,10 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		push_error("[town12] %s 누락" % title)
 		failed = true
 		return
+	if lane=="port_link":
+		points.append(Vector2(.62,-61.66))
+		points.append(Vector2(-.06,-62.25))
+		points.append(Vector2(2.65,-65.67))
 	if lane=="piano_lane":
 		# 마지막 단에서 돌담 끝까지 도로와 난간이 만나는 구간도 왕복한다.
 		points.append(Vector2(4.03,-67.71))
@@ -1212,6 +1218,29 @@ func check_port_fork() -> void:
 	if failed:
 		return
 	var walker := town.walker
+	# 삼거리에서 출발해 내리막과 새 샛계단을 지나 윗길로 복귀한다. 중간에 위치를 초기화하지 않는다.
+	var loop := descent.slice(0,descent.size()-1)
+	loop.append_array(PackedVector3Array([Vector3(16.19,0,-59.93),Vector3(13.36,0,-56.99),Vector3(12.69,0,-56.79)]))
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	for record: Dictionary in records:
+		if record.lane=="port_link":
+			for row: Array in record.walk:
+				loop.append(Vector3(row[0],0,-row[1]))
+	loop.append_array(PackedVector3Array([Vector3(.62,0,-61.66),Vector3(-.06,0,-62.25),
+		Vector3(2.65,0,-65.67),Vector3(4.03,0,-67.71),Vector3(16.69,0,-83.79)]))
+	west.reverse()
+	loop.append_array(west)
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(loop[0].x,loop[0].z))
+	walker.eye = loop[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(loop)
+	if failed:
+		return
+	loop.reverse()
+	follow(loop)
+	if failed:
+		return
+	print("[town12] 항구 서쪽 삼거리·국숫집·샛계단·윗길 순환 양방향 통과")
 	# B2297.3의 오르막 쪽 처마와 진열대가 통로를 다시 막지 않게 벽 가까이서 왕복한다.
 	var along := Vector3(-6.7,0,8.21).normalized()
 	var start := Vector3(39.38,0,-84.02)+along.cross(Vector3.UP)*.68
@@ -2789,7 +2818,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town12] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=11 or total<547:
+	if segments!=12 or total<561:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
