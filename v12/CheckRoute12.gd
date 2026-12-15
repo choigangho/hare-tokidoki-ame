@@ -1209,7 +1209,13 @@ func check_west_park() -> void:
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town12] 서쪽 공원 상점가·그네 옆길 왕복과 녹나무 벤치 착석 통과")
+		var shops := PackedVector3Array([path[0],Vector3(16,0,-23.92),Vector3(8.7,0,-24.28),
+			Vector3(2.37,0,-24.48),Vector3(-5,0,-24.48),Vector3(-5,0,-34)])
+		follow(shops)
+		shops.reverse()
+		follow(shops)
+		if not failed:
+			print("[town12] 서쪽 공원 상점가·그네 옆길·교실 옆 골목 왕복과 녹나무 벤치 착석 통과")
 
 func check_grove() -> void:
 	var walker := town.walker
@@ -1998,8 +2004,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=14:
-		push_error("[town12] 육교 주변 여섯 점포와 빵집 옆창 확인 필요")
+	if edges.size()!=18:
+		push_error("[town12] 육교 주변 일곱 면과 공원 앞 두 점포 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -2018,10 +2024,10 @@ func check_kiriya() -> void:
 			walker.move(Vector3(-normal.x,0,-normal.y),1./60)
 			var gap := (Vector2(walker.eye.x,walker.eye.z)-middle).dot(normal)
 			if gap<.289 or (frame==64 and gap>.47):
-				push_error("[town12] 육교 아래 가게 접근 오류 %d %.2f m" % [i,gap])
+				push_error("[town12] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town12] 육교 주변 상점과 빵집 옆창 일곱 면 접근 검사 통과")
+	print("[town12] 육교 주변 일곱 면과 공원 앞 진열대·화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town12] 창고 전시함 누락")
