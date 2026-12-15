@@ -213,3 +213,73 @@ def porch(path):
                 return [u,alt,-v]
             sections.append([point(-.09,z-5.65),point(-.09,z-.066),point(.068,z-.066),point(.086,z-5.65)])
         yield from stone_faces(np.array(sections)[::1 if side==0 else -1])
+
+
+def upper_road(world):
+    # 계단 위부터 다음 굽이까지 한 줄로 이은 실측 차도.
+    roads = {tuple(r['pts'][-1][:2]):r for r in world['roads']}
+    first = roads[4.03,67.71]
+    second = roads[tuple(first['pts'][0][:2])]
+    return np.array(first['pts'][::-1]+second['pts'][-2::-1]),first['w']*.5
+
+
+def drain(road,world):
+    from descent import project
+    line,half = upper_road(world)
+    xy = line[1:-1,:2]
+    right = np.gradient(xy,axis=0)[:,::-1]*[1,-1]
+    xy = xy+right/np.linalg.norm(right,axis=1)[:,None]*(half-.285)
+    x,h,z = road.mean(1).T
+    return project(road[(x>2)&(x<32)&(z<-65)&(z>-103)&(h>14)].astype(float),xy,half=.168)
+
+
+def garden(path,terrain,world):
+    # 도로와 계단 사이에 남은 절토면을 따라 심고 바다가 보이는 가운데는 낮게 비운다.
+    from shapely import LineString, contains_xy, prepare, unary_union
+    line,half = upper_road(world)
+    road = LineString(line[:,:2])
+    stairs = LineString([a.mean(0) for a,*_ in courses(path.with_name("world_v11.json"))])
+    margin = Polygon([(-9,51),(-3,51),(1,57),(17,59),(26,72),(32,95),(27,96),
+                      (9,74),(3,69),(-6,64)])
+    forbidden = [stairs.buffer(1.24),road.buffer(half+.26)]
+    for house in world['houses']:
+        poly = Polygon(house['poly']).buffer(0)
+        if margin.intersects(poly):
+            forbidden.append(poly.buffer(.62))
+    bed = margin.difference(unary_union(forbidden))
+    prepare(bed)
+    trees = json.loads(path.read_text())
+    rng = np.random.default_rng(1269130)
+    pos,tri = next((p,t) for k,_,p,_,_,t in terrain if k=='T_ground')
+    x,_,z = pos[tri].mean(1).T
+    q = pos[tri[(x>-10)&(x<34)&(z<-50)&(z>-98)]]
+    a,b,c = q.transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    weights = np.where(n[:,1]>.36*np.linalg.norm(n,axis=1),n[:,1],0.).astype(float)
+    ids = rng.choice(len(q),int(weights.sum()*7),p=weights/weights.sum())
+    u,v = rng.random((2,len(ids),1))
+    roots = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    roots = roots[contains_xy(bed,roots[:,0],-roots[:,2])]
+    cells = set()
+    def put(kind,p,size):
+        x,h,z = p
+        trees.append([kind,*np.round([x,h-.058,z,size,rng.uniform(-3,3)],3)])
+    for p in roots:
+        x,h,z = p
+        patch = np.sin(.88*x+.54*z)+np.cos(1.62*x-.91*z)+.44*np.sin(3.2*x+.28*z)
+        cell = round(x*4),round(z*4)
+        if cell in cells or patch<rng.uniform(-1.4,1.1):
+            continue
+        cells.add(cell)
+        kind = 'sedge'
+        if patch>1.3 and rng.random()<.087:
+            kind = 'ajisai' if z>-76 else 'shrub'
+        size = rng.uniform(.38,.67) if kind=='shrub' else rng.uniform(.64,1.29)
+        put(kind,p,size)
+    # 감귤나무는 위쪽 완경사에만 둔다. 지붕이 내려다보이는 낮은 턱은 그대로 둔다.
+    index = cKDTree(roots[:,[0,2]])
+    for x,y in [(9,65),(12,68),(15,70),(20,76),(21,80),(24,82),(26,86)]:
+        d,i = index.query([x,-y])
+        if d<.65:
+            put('lemon',roots[i],rng.uniform(.83,1.12))
+    path.write_text(json.dumps(trees,separators=(',',':')))
