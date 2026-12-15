@@ -465,6 +465,7 @@ def bake(tmp):
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
+    banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True,north=True)
     trees = tmp/"trees.json"
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))

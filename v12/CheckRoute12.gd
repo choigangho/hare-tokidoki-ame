@@ -84,7 +84,7 @@ func run() -> void:
 		check_shrine()
 		check_gym()
 		errors = errors or failed
-		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
+		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
 			town.walker.reset()
 			failed = false
 			if not routes.has(name) or routes[name].size()<2:
@@ -109,6 +109,9 @@ func run() -> void:
 				check_overlook()
 			if name == "GAKKO_ENTRY" and (absf(town.walker.foot_y-23.94)>.01 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(230.38,217.47))>.55):
 				push_error("[town12] 학교 현관 앞 타일에 도달하지 못함")
+				failed = true
+			if name=="NORTH_RIDGE" and (absf(town.walker.foot_y-100.43)>.31 or Vector2(town.walker.eye.x,-town.walker.eye.z).distance_to(Vector2(75.41,253.12))>.8):
+				push_error("[town12] 북서쪽 고갯길 정상에 도달하지 못함")
 				failed = true
 			if name=="LN094":
 				check_rail_lane()

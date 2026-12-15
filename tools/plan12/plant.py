@@ -79,11 +79,13 @@ def plant(terrain, plan, dest):
     print('[town12] 수목',dict(Counter(r[0] for r in result)))
 
 
-def banks(terrain, world, dest, ridge=False):
+def banks(terrain, world, dest, ridge=False, north=False):
     """전망길 양옆의 비탈. 평면 투영 면적을 가중치로 삼아 돌담 수직면에는 심지 않는다."""
     from shapely import LineString
     from scipy.spatial import cKDTree
     names = ('LN036','LN023','LN064','LN119','LN136','LN011') if ridge else ('LN087','LN138','LN047')
+    if north:
+        names = ('LN095','LN058','LN003','LN006')
     lanes = [LineString(np.asarray(l['pts'])[:,:2]) for l in world['lanes'] if l['id'] in names]
     garden = unary_union(lanes).buffer(4 if ridge else 9)
     if ridge:
@@ -103,7 +105,7 @@ def banks(terrain, world, dest, ridge=False):
     weight = n[:,1].astype(float)
     weight[(weight < .49*np.linalg.norm(n,axis=1)) | (weight<1e-6) |
            ~contains_xy(garden,a[:,0],-a[:,2])] = 0
-    rng = np.random.default_rng(816 if ridge else 815)
+    rng = np.random.default_rng(958 if north else (816 if ridge else 815))
     count = int(weight.sum()*(4 if ridge else 8))
     ids = rng.choice(len(a),size=count,p=weight/weight.sum())
     u,v = rng.random((2,count,1))
@@ -128,7 +130,7 @@ def banks(terrain, world, dest, ridge=False):
     if ridge:
         targets = np.empty((0,2))
         candidates = candidates[contains_xy(garden,candidates[:,0],-candidates[:,2])]
-        seeds = candidates[:max(1,len(candidates)//94)]
+        seeds = candidates[:max(1,len(candidates)//(24 if north else 94))]
         radii = rng.uniform(.6,2.15,len(seeds))
     delta,idx = cKDTree(candidates[:,[0,2]]).query(targets)
     roots = np.unique(idx[delta<.44])
