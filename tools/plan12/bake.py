@@ -302,6 +302,13 @@ def surfaces(path,parts=None):
             yield bath_path.bath_drain(road)
             yield descent.ridge_covers(road,world)
             part = name,rgb,pos,normals,descent.asphalt_uv(road,pos),tris
+        if path.name=='SM_Buildings.glb' and part[0]=='B_canopy':
+            # B1945의 공중에 남은 차양만 제외한다. 계단 옆 기둥과 지붕은 TinGarden12에서 함께 놓는다.
+            name,rgb,pos,normals,uv,tris = part
+            low = [83.08,79.07,-201.72]
+            high = [86.18,79.34,-198.75]
+            old = ((pos>=low)&(pos<=high)).all(1)
+            part = name,rgb,pos,normals,uv,tris[~old[tris].all(1)]
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
             yield from quay.drain(read(path.with_name('SM_Paths.glb')),json.loads(path.with_name('world_v11.json').read_text()))
