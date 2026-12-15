@@ -201,6 +201,7 @@ func grove(file: String) -> void:
 	trees.append_array(preload("res://WestVerge12.gd").TREES)
 	trees.append_array(preload("res://WestAvenue12.gd").TREES)
 	trees.append_array(preload("res://Underpass12.gd").TREES)
+	trees.append_array(preload("res://StationGarden12.gd").TREES)
 	trees.append_array(preload("res://Citrus12.gd").TREES)
 	trees.append_array(preload("res://Repairs12.gd").TREES)
 	# 목욕탕 돌담과 윗밭 사이 오목한 비탈.
@@ -229,6 +230,9 @@ func grove(file: String) -> void:
 			batches[key] = []
 		var turn: float = tree[5]
 		var extent := Vector3.ONE*float(tree[4])
+		# 역 남쪽 흙길에 처진 벚꽃 가지 아래로 눈높이만큼 여유를 둔다.
+		if species=="sakura" and p.distance_squared_to(Vector3(126.022,4.06,5.586))<.01:
+			extent *= Vector3(.9,1.40,.9)
 		# 전망 마루 아래의 두 녹나무. 높은 쪽 나무는 오른편에 남겨 항구를 감싼다.
 		if species=="kusu":
 			if p.distance_squared_to(Vector3(106.383,55.774,-164.665))<.01:

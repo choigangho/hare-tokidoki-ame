@@ -23,6 +23,8 @@ const Bath := preload("res://Bath12.gd")
 const Press := preload("res://Press12.gd")
 var press: Press
 var bath: Bath
+const StationGarden := preload("res://StationGarden12.gd")
+var station_garden: StationGarden
 var hill: Hill
 var railway: Railway
 var bridge: Bridge
@@ -128,6 +130,17 @@ func reset() -> void:
 	foot_y = spawn.y
 	eye = spawn+Vector3.UP*EYE
 
+# 2층으로 겹치는 역 지하도와 지상 철길 가장자리에는 서로 다른 바닥이 필요하다.
+func grid_height(flat: Vector2) -> float:
+	var cell := Vector2i(((Vector2(flat.x,-flat.y)-grid_start)*scale_m).round())
+	if cell.x<0 or cell.y<0 or cell.x>=grid_size.x or cell.y>=grid_size.y:
+		return -INF
+	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
+	return -INF if value == -32768 else value*0.01
+
+func above_pass(flat: Vector2) -> bool:
+	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
+
 func height_at(flat: Vector2) -> float:
 	if hill and flat.x>87. and flat.x<101. and absf(flat.y)<24.:
 		var subway := Underpass.floor_at(flat)
@@ -163,11 +176,7 @@ func height_at(flat: Vector2) -> float:
 				h = lerpf(a.y,b.y,t)
 		if is_finite(h) or heightmap.is_empty():
 			return h
-	var cell := Vector2i(((Vector2(flat.x,-flat.y)-grid_start)*scale_m).round())
-	if cell.x<0 or cell.y<0 or cell.x>=grid_size.x or cell.y>=grid_size.y:
-		return -INF
-	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
-	var ground := -INF if value == -32768 else value*0.01
+	var ground := grid_height(flat)
 	if flat.x>157. and flat.x<169. and flat.y< -167. and flat.y> -180.:
 		for porch in lane_porches:
 			ground = porch.floor_at(flat,ground)
@@ -227,7 +236,7 @@ func move(direction: Vector3,dt: float) -> void:
 					next = clear_walls(next)
 				if near_obstacle(next):
 					continue
-				var h := height_at(next)
+				var h := grid_height(next) if above_pass(next) else height_at(next)
 				if hill:
 					h = hill.upper_floor(next,foot_y,h)
 				if bridge:
@@ -248,8 +257,10 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if station_garden and foot_y>2.65 and at.x>68. and at.x<135. and at.y> -5.5 and at.y<28. and station_garden.blocked(at):
+		return true
 	if hill and at.x>86. and at.x<106. and absf(at.y)<25.:
-		if Underpass.blocked(at):
+		if not above_pass(at) and Underpass.blocked(at):
 			return true
 	if at.x>93. and at.x<106. and absf(foot_y-43.14)<.65 and preload("res://TileGarden12.gd").in_beds(at):
 		return true

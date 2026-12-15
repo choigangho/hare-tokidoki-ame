@@ -169,6 +169,21 @@ void fragment() {
 		vec2 extent = vec2(textureSize(trail,0))*.125;
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(310.-extent.x,100.)+.0625)/extent;
 		float worn = texture(trail,at).r;
+		// 역 남쪽 꽃집 앞에서 열차를 따라 동쪽 녹나무 밑으로.
+		if (ground_pos.x>95. && ground_pos.x<134. && ground_pos.y> -3. && ground_pos.y<25.) {
+			vec2 p = ground_pos+.075*sin(ground_pos.yx*2.91);
+			float walk = path_distance(p,vec2(99.7,20.35),vec2(106.4,20.64));
+			walk = min(walk,path_distance(p,vec2(106.4,20.64),vec2(109.1,18.73)));
+			walk = min(walk,path_distance(p,vec2(109.1,18.73),vec2(111.7,14.84)));
+			walk = min(walk,path_distance(p,vec2(111.7,14.84),vec2(119.2,10.61)));
+			walk = min(walk,path_distance(p,vec2(119.2,10.61),vec2(123.,6.25)));
+			walk = min(walk,path_distance(p,vec2(123.,6.25),vec2(125.3,3.26)));
+			walk = min(walk,path_distance(p,vec2(125.3,3.26),vec2(132.,1.08)));
+			float front = length(vec2(max(0.,abs(p.x-106.18)-2.),p.y-21.65));
+			float flow = min(walk,front);
+			worn = max(worn,(1.-smoothstep(.46,1.22,flow+.46*(noise-.27)))*(1.-smoothstep(124.,131.,p.x)));
+			occlusion = max(occlusion,.72*(1.-smoothstep(.0,.43,length(max(abs(p-vec2(106.18,24.4))-vec2(2.51,1.98),vec2(0.))))));
+		}
 		// 서쪽 공원 입구에서 녹나무까지, 그네 앞에서 옆길로 나가는 지름길.
 		if (ground_pos.x> -24. && ground_pos.x<1. && ground_pos.y> -20. && ground_pos.y<8.) {
 			vec2 p = ground_pos+.047*sin(ground_pos.yx*3.1)+.095*sin(ground_pos.yx*.93);
