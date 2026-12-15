@@ -3,6 +3,7 @@ render_mode cull_disabled;
 #include "res://Breeze12.gdshaderinc"
 
 uniform float panel;
+uniform bool sweets = false;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	float gust = breeze(p,TIME);
@@ -34,6 +35,18 @@ void fragment() {
 	float edge = smoothstep(.964,.974,UV.y);
 	vec3 ink = mix(dye,vec3(.84,.722,.445),moon);
 	ink = mix(ink,vec3(.61,.71,.637),max(edge,wave));
+	if(sweets){
+		// 팥빛 천 가운데에 매화 다섯 잎을 물들인다.
+		vec2 q = at-vec2(1.5,.48);
+		float flower = 0.;
+		for(int i=0;i<5;i++){
+			float a = float(i)*1.256637;
+			float d = length(q+.137*vec2(sin(a),cos(a)));
+			flower = max(flower,1.-smoothstep(.113-pixel,.113+pixel,d));
+		}
+		flower *= smoothstep(.04-pixel,.04+pixel,length(q));
+		ink = mix(vec3(.39,.055,.036),vec3(.95,.79,.51),max(edge,flower));
+	}
 	ALBEDO = ink*fold;
 	ROUGHNESS = .93;
 }
