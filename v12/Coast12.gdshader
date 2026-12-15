@@ -45,7 +45,12 @@ void fragment() {
 		tint *= texture(harbor,map_uv).r;
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}
-	vec3 haze = mix(vec3(.39,.58,.709),vec3(.62,.775,.85),smoothstep(660.,2140.,d));
-	float air = 1.-exp(-d*mix(.00083,.00110,smoothstep(170.,780.,d)));
+	vec3 haze = mix(vec3(.328,.502,.637),vec3(.61,.764,.838),smoothstep(720.,2300.,d));
+	float air = 1.-exp(-d*mix(.00068,.00099,smoothstep(290.,1030.,d)));
+	// 표고 격자 바깥쪽 절단면은 아래의 수면과 같은 색으로 녹인다.
+	vec2 edge = abs(town.xz-vec2(175.,400.))/vec2(2260.,1780.);
+	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));
+	air = mix(air,1.,rim);
+	haze = mix(haze,vec3(.61,.764,.838),rim);
 	ALBEDO = mix(tint,haze,air);
 }

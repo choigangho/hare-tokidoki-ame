@@ -25,7 +25,8 @@ func build() -> bool:
 		read_part(folder+"Coast.glb")
 		var water := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
-		plane.size = Vector2(4600,3600)
+		# 실제 해안선 자료 밖에도 수평선까지 물빛을 잇는다.
+		plane.size = Vector2(7400,7400)
 		var channel := ShaderMaterial.new()
 		channel.shader = preload("res://Channel12.gdshader")
 		var distance_map := gray_map("channel.bin","CH12",456)
@@ -62,7 +63,7 @@ func read_part(path: String) -> bool:
 		node.visibility_range_end = RANGE.get(kind, 340.0)
 		node.visibility_range_end_margin = 6.0
 		if kind == "Coast":
-			node.visibility_range_end = 2500.0
+			node.visibility_range_end = 2950.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind in ["Detail","Appliance"]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -38,7 +38,7 @@ from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
 from hill import hill
 from contact import contact
-from coast import coast
+from coast import coast, blend_border
 from studio import studio
 import shrine
 import school
@@ -291,6 +291,7 @@ def surfaces(path,parts=None):
         if part[0] in ('T_ground','R_informal'):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
+                pos,tris = blend_border(pos,tris)
                 yield from closures(pos,normals,tris)
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
