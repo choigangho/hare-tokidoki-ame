@@ -73,6 +73,27 @@ def grade(path,name,v,tri):
         keep = np.ones(len(tri),bool)
         keep[ids[old]] = False
         return v,tri[keep]
+    # 윗집 B2253의 격자식 축대만 새 돌담 안쪽으로 물린다.
+    if name in ('W_ishizumi','T_terrace'):
+        x,h,z = v.T
+        top = (x>0)&(x<7.1)&(z<-71)&(z>-77)&(abs(h-19.65)<.01)
+        ids = np.unique(tri[top[tri].any(1)])
+        if name=='T_terrace':
+            ids = np.flatnonzero(top|((x>0)&(x<7.1)&(z<-71)&(z>-77)&(abs(h-19.15)<.01)))
+        if len(ids):
+            v = v.copy()
+            v[ids,2] = np.minimum(z[ids],np.minimum(x[ids]-77.36,-72.17-(x[ids]-5.22)*1.24))
+    if name=='T_ground':
+        x,h,z = v.T
+        mask = (x>.28)&(x<5.32)&(x-z>74.9)&(x-z<77.47)&(h>15.)
+        v = v.copy()
+        v[mask,1] = np.minimum(h[mask],18.18-.083*x[mask]+.84*(x[mask]-z[mask]-77.29))
+    if name in ('W_ishizumi','T_ground'):
+        x,h,z = v.T
+        # 차도 위로 솟은 기존 석축의 끝을 새 모서리 뒤로 넣는다.
+        edge = (x>5.25)&(x<7.7)&(z<-71.45)&(z>-74.75)&(h<19.53)&(h>17)&(abs(z+72.07+(x-5.22)*1.26)<.7)
+        v = v.copy()
+        v[edge,0] -= .31
     if name not in ('T_ground','T_terrace','W_ishizumi','W_kenchi','W_kiso','W_rc','R_asphalt'):
         return v,tri
     x,y = v[:,0],-v[:,2]
@@ -141,15 +162,30 @@ def bank(path):
     h = np.maximum(h,np.minimum(shoulder,level[i].reshape(x.shape)-.27+.16*d))
     h = np.maximum(h,2.21-np.maximum.reduce([-18-x,x-3,32-y,y-60,np.zeros_like(x)]))
     h -= np.maximum(0,y-58)*1.77
+    yield soil(x,y,h)
+
+    # 윗집 축대가 곧아지면서 남은 반 칸씩의 빈 절토면을 비탈로 잇는다.
+    x,y = np.meshgrid(np.arange(-.5,6.1,.25),np.arange(69,78.6,.25))
+    reach = x+y-77.29
+    h = 18.76-.083*x+.84*reach
+    h -= 2.4*np.maximum.reduce([np.zeros_like(x),.65-x,x-5.14,reach-.16,-reach-1.3])
+    yield soil(x,y,h)
+
+    yield from porch(path)
+
+
+def soil(x,y,h):
     v = np.stack([x,h,-y],axis=-1).reshape(-1,3).astype('f')
-    dy,dx = np.gradient(h,.5)
+    dy,dx = np.gradient(h,y[:,0],x[0])
     n = np.stack([-dx,np.ones_like(h),dy],axis=-1).reshape(-1,3).astype('f')
     n /= np.linalg.norm(n,axis=1,keepdims=True)
     m = x.shape[1]
     j = np.arange(x.size).reshape(x.shape)[:-1,:-1].ravel()
     t = (j[:,None]+[0,1,m+1,0,m+1,m]).reshape(-1,3)
-    yield 'T_ground',[.46,.45,.28],v,n,v[:,::2]*.63,t
+    return 'T_ground',[.46,.45,.28],v,n,v[:,::2]*.63,t
 
+
+def porch(path):
     # B2291 현관은 첫 굽이의 사유지 쪽이다. 안쪽 두 단과 현관참은 보행 지도에서 제외한다.
     def section(x,lo,hi):
         return np.array([[x,lo],[x,hi]])
