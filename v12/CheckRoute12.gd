@@ -1226,6 +1226,18 @@ func check_port_fork() -> void:
 	follow(front)
 	if failed:
 		return
+	# 아랫집 지붕 옆. 난간을 따라 내려가는 동안 기둥 사이도 막히고 길 쪽은 열려 있어야 한다.
+	var curb := Vector2(32.23,-75.6352)
+	var end := Vector2(28.1188,-70.6006)
+	var side := Vector2(-.775,-.632)
+	for i in 21:
+		var point := curb.lerp(end,i/20.)
+		var lane := point+side*.74
+		var level := walker.height_at(lane)
+		if not is_finite(level) or not walker.hill.blocked(point,level) or walker.hill.blocked(lane,level):
+			push_error("[town12] 항구 지붕 옆 난간 또는 보행 폭 확인 필요 "+str(point))
+			failed = true
+			return
 	if not walker.hill.blocked(Vector2(44.84,-90.34),27.88):
 		push_error("[town12] 항구 내리막 바깥 난간 누락")
 		failed = true
