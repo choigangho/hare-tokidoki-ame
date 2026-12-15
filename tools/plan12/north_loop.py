@@ -277,7 +277,29 @@ def garden(path,read):
                 x,y = a[side]+v*rng.uniform(1.21,1.76)
                 plant('ajisai' if i%3 or i>=len(courses(data)) else 'shrub',x,y,rng.uniform(.78,1.18))
     # 아래 비탈은 무리지어 핀 수국 사이로 바다 쪽 지붕이 보이게 한다.
-    for x,y in [(312,306),(318,305),(315,302.7),(310,311),(351,286),(355,291),(357,289)]:
+    for x,y in [(312,306),(316,310),(321,312.3),(310,311),(351,286),(355,291),(357,289),
+                (329.3,305.6),(338.4,305.4),(354.3,305.1),(314,311.7),(323,312.1)]:
         for i in range(12):
             plant('ajisai' if i%4 else 'shrub',x+rng.normal(0,1.14),y+rng.normal(0,.7),rng.uniform(.76,1.18))
+    clear_homes(plants)
     path.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def home_sites():
+    from pathlib import Path
+    data = Path(__file__).resolve().parents[1]/'plan11/data/base.json'
+    houses = [r for r in json.loads(data.read_text())['buildings']
+              if r['id'] in ('B2093','B2101','B2105')]
+    if len(houses)!=3:
+        raise ValueError('북쪽 주택 윤곽 확인')
+    return houses
+
+
+def clear_homes(plants):
+    from shapely import Point
+    houses = [Polygon(r['poly']) for r in home_sites()]
+    # 아래쪽 쪽문에 이어지는 현관 네 단과 위쪽 측면 계단까지 비운다.
+    bounds = union_all(houses+[Polygon([(317.17,300.29),(319.21,300.4),(319.14,301.56),(317.09,301.46)]),
+                               Polygon([(341.42,303.0),(344.77,303.21),(344.66,304.55),(341.34,304.34)])])
+    plants[:] = [p for p in plants if not (310<p[1]<358 and -316<p[3]<-276 and
+                bounds.distance(Point(p[1],-p[3]))<(.75 if p[0] in ('kusu','kaki') else .06))]
