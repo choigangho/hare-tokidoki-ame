@@ -2,8 +2,11 @@ extends "res://Avenue12.gd"
 ## 육교 동쪽부터 항구 샛길까지. 기존 큰길의 중심과 너비를 이어 간다.
 const CORNERS := [Vector2(294.82,114.11),Vector2(310.77,121.76),Vector2(361.83,145.48),Vector2(374.47,151.5),Vector2(400.74,163.55)]
 var stone: Texture2D
+var edge_levels := PackedVector3Array()
 var repairs := preload("res://Repairs12.gd").new()
 var junctions := PackedInt32Array()
+var mouths: Array[PackedVector3Array] = []
+var gutter_ends := PackedVector3Array()
 var guards: Array[PackedVector2Array] = []
 
 func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
@@ -33,6 +36,16 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	for i in range(line.size()):
 		var along := line[mini(i+1,line.size()-1)]-line[maxi(0,i-1)]
 		sides.append(along.cross(Vector3.DOWN).normalized())
+	# 샛길이 합류하는 지점은 도로 가운데와 양옆의 높이가 다르다.
+	for i in range(line.size()):
+		var levels := Vector3.ONE*line[i].y
+		if i<94:
+			for j in range(3):
+				var p := line[i]-sides[i]*(3.83+.33*j)
+				var h := walker.height_at(Vector2(p.x,p.z))
+				if is_finite(h) and absf(h-line[i].y)<.2:
+					levels[j] = h
+		edge_levels.append(levels)
 	var fork := junctions[1]
 	for i in range(line.size()-1):
 		if i<fork-9 or i>=fork+4:
@@ -42,7 +55,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				continue
 			strip(i,sign_d*3.83,.13,.023,.016,PAINT)
 			strip(i,sign_d*4.16,.38,.014,.019,"88867c")
-			if i<fork-7 or i>=fork-4:
+			if i<fork-7 or (i>=fork-4 and not (i==fork-4 and sign_d<0)):
 				strip(i,sign_d*4.44,.19,.047,.114,"b2ae9e")
 			if i%5==1:
 				var a := point_at(i,sign_d*4.16)
@@ -51,6 +64,23 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				for j in range(8):
 					var p := a.lerp(b,(j+.5)*.067)+Vector3.UP*.037
 					span(p-sides[i]*.16,p+sides[i]*.16,.026,.012,"88867c")
+	# 지선은 큰길에서 처음 꺾이기 전의 실제 방향을 따른다.
+	for k in range(3):
+		var idx := junctions[k]
+		for road: Dictionary in roads:
+			var pts: Array = road.pts
+			if road.w>3.1 or pts.size()<8:
+				continue
+			var start := walker.point(pts[0]).distance_to(line[idx])<.05
+			if not start and walker.point(pts[-1]).distance_to(line[idx])>=.05:
+				continue
+			var end := walker.point(pts[7 if start else -8])
+			var branch := end-line[idx]
+			branch.y = 0.
+			branch = branch.normalized()
+			for side: int in [-1,1]:
+				mouth(walker,idx,branch,side,road.w*.5,end)
+			break
 	# 샛길 전 횡단보도. 양쪽 보도에 출입구를 남긴다.
 	for j in range(9):
 		var d := (j-4)*.845
@@ -61,7 +91,14 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			var start := point_at(fork-7,d)
 			var end := point_at(fork-4,d)
 			for j in range(6):
-				span(start.lerp(end,.201+.1*j)+Vector3.UP*.035,start.lerp(end,.298+.1*j)+Vector3.UP*.035,.295,.04,"cf9f43")
+				var a := start.lerp(end,.201+.1*j)
+				var b := start.lerp(end,.298+.1*j)
+				span(a+Vector3.UP*.035,b+Vector3.UP*.035,.295,.04,"cf9f43")
+				var frame := Basis.looking_at(b-a)
+				for x in range(-2,3):
+					for z in range(-2,3):
+						var dot := (a+b)*.5+frame*Vector3(x*.057,.058,z*.057)
+						piece(dot,Vector3(.024,.009,.024),"e5b75b",frame)
 		var idx := fork-9 if side>0 else fork+3
 		var p := line[idx]+Vector3.UP*.028
 		span(p+sides[idx]*side*.13,p+sides[idx]*side*3.81,.32,.017,PAINT)
@@ -75,12 +112,21 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	repairs.build_shop(stone)
 	var branch := Vector3(12.27,0,29.83).normalized()
 	add_child(stop_sign)
-	stop_sign.build(line[fork]+branch*8.1+Vector3.UP.cross(branch)*1.76,branch)
+	var across := Vector3.UP.cross(branch)
+	var post := line[fork]+branch*8.1+across*1.76
+	var foot := walker.height_at(Vector2(post.x,post.z))
+	if is_finite(foot):
+		post.y = foot
+	stop_sign.build(post,branch)
+	var stop := line[fork]+branch*8.1
+	stop.y = walker.height_at(Vector2(stop.x,stop.z))+.031
+	span(stop-across*1.12,stop+across*1.12,.265,.016,PAINT)
 	walker.lamp_posts.append(stop_sign.position)
 	var shop := preload("res://Citrus12.gd").new()
 	add_child(shop)
 	shop.build()
 	var lane := preload("res://CitrusPath12.gd").new()
+	lane.name = "CitrusDrain"
 	add_child(lane)
 	lane.build(roads,walker,stone)
 	var barber := preload("res://Barber12.gd").new()
@@ -90,7 +136,12 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
-	return line[i]+sides[i]*d
+	var p := line[i]+sides[i]*d
+	if d< -3.5:
+		var levels := edge_levels[i]
+		var t := clampf((-d-3.83)/.33,0.,2.)
+		p.y = lerpf(levels.x,levels.y,t) if t<1. else lerpf(levels.y,levels.z,t-1.)
+	return p
 
 func rail(first: int,last: int) -> void:
 	var path := PackedVector2Array()
@@ -118,3 +169,82 @@ func blocked(at: Vector2) -> bool:
 			if at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at,path[i-1],path[i]))<.09:
 				return true
 	return false
+
+# 차도 바깥선·배수로·연석의 양 가장자리를 같은 매개변수로 감는다.
+func mouth(walker: Walk,idx: int,axis: Vector3,side: int,half: float,end: Vector3) -> void:
+	var across := Vector3.UP.cross(axis)*side
+	var entry := idx+3*side
+	var center := line[idx]
+	var edge := PackedVector3Array()
+	for band in range(3):
+		var d: float = [3.83,4.16,4.44][band]
+		var width: float = [.13,.38,.19][band]
+		var tint: String = [PAINT,"88867c","b2ae9e"][band]
+		var mesh := SurfaceTool.new()
+		# 횡단보도 옆 짧은 연석도 곡선 구간에 포함해 양 끝을 낮춘다.
+		var crossing_side := idx==junctions[1] and side<0 and band==2
+		var along := sides[entry].cross(Vector3.UP)*side
+		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		mesh.set_smooth_group(-1)
+		var prev := PackedVector3Array()
+		for j in range(-1 if crossing_side else 0,13):
+			var t := maxf(0.,float(j)/12.)
+			var ring := PackedVector3Array()
+			for sign_d: float in [-1.,1.]:
+				var offset := d+width*.5*sign_d
+				var a := point_at(entry-1 if j<0 else entry,-offset)
+				a.y = point_at(entry-1 if j<0 else entry,-d).y
+				var reach := 5.91 if band==0 else 6.43
+				var lateral := half+offset-4.44+.135
+				if band==1:
+					lateral = half-.151+sign_d*.1575
+				var b := center+axis*reach+across*lateral
+				var pivot := a+along*((b-a).dot(across)/along.dot(across))
+				var p := a.lerp(pivot,t).lerp(pivot.lerp(b,t),t)
+				var h := walker.height_at(Vector2(p.x,p.z))
+				if not is_finite(h):
+					h = end.y
+				p.y = lerpf(a.y,h,smoothstep(0.,.31,t))
+				var lift: float = [.031,.0235,lerpf(.104,.024,smoothstep(.14,.82,t))][band]
+				if crossing_side:
+					lift = .024 if j<0 else lift
+				ring.append(p+Vector3.UP*lift)
+			if band==1 and j==12 and idx==junctions[1]:
+				var inlet := (ring[0]+ring[1])*.5
+				var outlet := end+across*1.344+Vector3.UP*.023
+				span(inlet-Vector3.UP*.028,outlet-Vector3.UP*.028,.315,.038,"414543")
+				for k in range(15):
+					var bar := inlet.lerp(outlet,(k+.5)/15.)
+					span(bar-across*.153,bar+across*.153,.019,.014,"777a70")
+				gutter_ends.append(outlet)
+			if band==2:
+				edge.append((ring[0]+ring[1])*.5)
+			if not prev.is_empty():
+				var a := prev[0]
+				var b := prev[1]
+				var c := ring[1]
+				var d2 := ring[0]
+				quad(mesh,a,b,c,d2,side)
+				if band==0:
+					prev = ring
+					continue
+				var sink := Vector3.DOWN*(.22 if band==2 else .062)
+				quad(mesh,a,d2,d2+sink,a+sink,side)
+				quad(mesh,b,b+sink,c+sink,c,side)
+				if j==12:
+					quad(mesh,d2,c,c+sink,d2+sink,side)
+				if crossing_side and j==0:
+					quad(mesh,b,a,a+sink,b+sink,side)
+			prev = ring
+		mesh.generate_normals()
+		var part := MeshInstance3D.new()
+		part.mesh = mesh.commit()
+		part.material_override = part_material(tint)
+		if band==0:
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(part)
+	mouths.append(edge)
+
+func quad(mesh: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,side: int) -> void:
+	for p in ([a,b,c,a,c,d] if side>0 else [a,c,b,a,d,c]):
+		mesh.add_vertex(p)
