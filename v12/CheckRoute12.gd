@@ -99,6 +99,7 @@ func run() -> void:
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
+		check_side_gym()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -426,6 +427,35 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
+
+func check_side_gym() -> void:
+	var walker := town.walker
+	# 체육관 계단 발치부터 동쪽 도로까지. 가운데와 좌우를 모두 왕복한다.
+	var line := PackedVector2Array([Vector2(241.08,-152.65),Vector2(244.91,-152.67),
+		Vector2(245.39,-152.77),Vector2(255.56,-157.13),Vector2(259.33,-159.62),
+		Vector2(280.63,-165.59),Vector2(283.92,-166.83),Vector2(284.33,-167.1),Vector2(285.4,-168.17)])
+	for offset: float in [0.,-.18,.18]:
+		var route := PackedVector3Array([Vector3(241.08,0,-155.23)])
+		for i in range(line.size()):
+			var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
+			var p := line[i]+tangent.normalized().orthogonal()*offset
+			route.append(Vector3(p.x,0,p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	# 난간 중심은 보행 지도 밖일 수 있어, 길 안쪽으로 한 칸 들어온 곳에서 확인한다.
+	for p: Vector2 in [Vector2(244.36,-153.16),Vector2(256.30,-158.09)]:
+		walker.foot_y = walker.height_at(p)
+		if not is_finite(walker.foot_y) or not walker.hill.blocked(p,walker.foot_y):
+			push_error("[town12] 체육관 샛길 난간 누락 %s"%p)
+			failed = true
+			return
+	print("[town12] 체육관 아래 LN059 세 단·아홉 단과 동쪽 차도 세 줄 왕복 통과")
 
 func check_gym() -> void:
 	var walker := town.walker
