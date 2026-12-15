@@ -147,6 +147,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if hill and flat.x< -13 and flat.y< -127 and flat.y> -130:
+		ground = preload("res://RecordShop12.gd").step_at(flat,ground)
 	if east_avenue and flat.x>=348.:
 		ground = preload("res://Citrus12.gd").floor_at(flat,ground)
 		if flat.x>383. and flat.y> -157.:
