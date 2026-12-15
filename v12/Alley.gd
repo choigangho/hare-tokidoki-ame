@@ -144,7 +144,9 @@ func build_alley(in_town: bool) -> void:
 	block(Vector3(184,0,80),Vector3(3200,0.1,3200),"40879a")
 	plant(data,"shrub",Vector3(183.0,4.6,-78.59),0.74)
 	plant(data,"shrub",Vector3(186.25,4.4,-80.1),0.83)
-	plant(data,"shrub",Vector3(184.42,4.4,-76.95),0.54)
+	# 수국집 옆창 아래. 경사면에 바로 뿌리가 드러나지 않게 단차를 두고 놓는다.
+	pot(Vector3(184.41,4.707,-76.72),.189,"a86042")
+	pot(Vector3(184.29,4.744,-77.19),.14,"bba581")
 	pot(Vector3(185.43,5.01,-79.8),0.21,"c17c52")
 	pot(Vector3(185.32,4.95,-79.35),0.14,"d5b692")
 	pot(Vector3(185.5,4.89,-78.88),0.18,"885941")
@@ -214,6 +216,20 @@ var house_polys: Array[PackedVector2Array] = []
 func at_height(pt: Vector2, h: float) -> Vector3:
 	return Vector3(pt.x,h,-pt.y)
 
+# 입구와 계단 직전의 안쪽 모서리를 각각 이웃 단면까지 보간한다. 2.6 m를 일괄 적용하면
+# 수국 화단 쪽 모서리가 진입로 위로 되접히며 발밑에 얇은 판이 뜬다.
+func lane_edge(i: int,side: float) -> Vector3:
+	if i<4:
+		var start := Vector3(184.46,0,-74.18) if side<0 else Vector3(188.46,0,-75.13)
+		var edge := start.lerp(line[4]+across(4)*2.6*side,i*.25)
+		edge.y = line[i].y
+		return edge
+	if side>0 and i==stair_start-1:
+		var edge := lane_edge(i-1,side).lerp(lane_edge(i+1,side),.5)
+		edge.y = line[i].y
+		return edge
+	return line[i]+across(i)*2.6*side
+
 func make_lane(lane: Dictionary) -> void:
 	var pts: Array = lane.pts
 	var stair: Dictionary = lane.segs.back()
@@ -236,13 +252,12 @@ func make_lane(lane: Dictionary) -> void:
 	for j in range(count+1):
 		line.append(at_height(stair_path.center[j], h0+rise*mini(j+1,count)))
 	for i in range(stair_start):
-		var a := line[i]
-		var b := line[i+1]
+		var left := lane_edge(i+1,-1.)
+		var right := lane_edge(i+1,1.)
 		if i+1 == stair_start:
-			b.y = h0
-		var l := across(i)*2.6
-		var r := across(i+1)*2.6
-		surface([a-l,a+l,b+r,b-r],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+			left.y = h0
+			right.y = h0
+		surface([lane_edge(i,-1.),lane_edge(i,1.),right,left],[0,1,2,0,2,3],"d7cfc1","Concrete034")
 	rail.clear()
 	for k in range(count+1):
 		var top := line[stair_start+k].y
@@ -381,6 +396,8 @@ func garden(data: String) -> void:
 		var pos := Vector3(180.38+n*0.6,7.24,-85.02-n*0.162)
 		plant(data,"shrub",pos,0.38+0.17*sin(n*3.8))
 
+var alley_windows := preload("res://AlleyWindow12.gd").new()
+
 func build_house(house: Dictionary) -> void:
 	var poly := PackedVector2Array()
 	var roof := PackedVector3Array()
@@ -416,14 +433,10 @@ func build_house(house: Dictionary) -> void:
 			var n := floori(a.distance_to(b)/2.18)
 			for j in range(n):
 				var center := origin.lerp(end,(j+0.5)/n)+Vector3.UP*1.65
-				var frame := center+out*0.09
-				beam(frame-d*0.83,frame+d*0.83,0.095,1.06,"47352c")
-				var glass := frame+out*0.053
-				beam(glass-d*0.774,glass+d*0.774,0.02,0.94,"57686b" if old else "687776")
-				for k in range(-2,3):
-					block(glass+out*0.025+d*k*0.38,Vector3(0.035,0.98,0.035),"46372e")
-				var sill := frame-Vector3.UP*0.54
-				beam(sill-d*0.89,sill+d*0.89,0.28,0.06,"55483e")
+				# 안쪽 계단과 맞닿은 벽은 1층 창이 층계참 아래에 묻힌다.
+				if house.id=="B2386" and level==0 and i==0:
+					continue
+				add_child(alley_windows.build(house.id,i,level,j,center,out))
 		block(a+d*0.2+out*0.16+Vector3.UP*h/2,Vector3(0.073,h,0.073),"605950")
 
 func pot(at: Vector3, radius: float, color: String) -> void:
@@ -438,7 +451,10 @@ func pot(at: Vector3, radius: float, color: String) -> void:
 	obj.position = at+Vector3.UP*mesh.height*0.5
 	add_child(obj)
 	var data := ProjectSettings.globalize_path("res://").path_join("../game10/data/v11/")
-	plant(data,"shrub",at+Vector3.UP*mesh.height,radius*2.35)
+	var rim := at+Vector3.UP*mesh.height
+	pipe(rim-Vector3.UP*.04,rim+Vector3.UP*.006,radius*1.07,color)
+	pipe(rim+Vector3.UP*.005,rim+Vector3.UP*.009,radius*.89,"503d32")
+	plant(data,"shrub",rim,radius*2.35)
 
 func view(i: int) -> void:
 	if i == 3:

@@ -139,14 +139,13 @@ func _ready() -> void:
 	for poly in house_polys:
 		walker.add_home(poly)
 	# 차도 북쪽 가장자리에서 LN144의 첫 단면까지
-	var l := across(0)*2.6
 	var west := Vector3(184.4,3.91,-71.0)
 	var east := Vector3(189.18,4.04,-71.0)
 	var near_l := Vector3(184.46,4.37,-73.97)
 	var near_r := Vector3(188.18,4.37,-73.97)
 	surface([west,east,near_r,near_l],[0,1,2,0,2,3],"c2bdb2","Concrete034")
-	surface([near_l,near_r,line[0]+l,line[0]-l],[0,1,2,0,2,3],"d7cfc1","Concrete034")
-	beam(west,east,0.14,0.036,"746e65","Concrete048")
+	surface([near_l,near_r,lane_edge(0,1.),lane_edge(0,-1.)],[0,1,2,0,2,3],"d7cfc1","Concrete034")
+	entrance_grate(west,east,near_r)
 	for pair: Array in [[near_l,west],[east,near_r]]:
 		var a: Vector3 = pair[0]
 		var b: Vector3 = pair[1]
@@ -664,6 +663,22 @@ func backdrop(full: bool) -> void:
 						beam(a.lerp(b,0.13)-shift,a.lerp(b,0.87)-shift,0.17,1.1,"556265")
 		for pos: Vector3 in [Vector3(173,3.38,-67),Vector3(178,3.41,-70.55),Vector3(174,2.85,-32),Vector3(163,2.85,-34),Vector3(212,2.85,-46),Vector3(218,2.85,-45),Vector3(193,2.85,-32)]:
 			plant(data,"kusu",pos,0.61+fmod(pos.x*0.16,0.31))
+
+func entrance_grate(west: Vector3,east: Vector3,near_r: Vector3) -> void:
+	var gutter := preload("res://Structure12.gd").new()
+	add_child(gutter)
+	# 비탈 양 끝의 높이가 달라서 격자도 포장 첫 삼각형의 면에 붙인다.
+	var along := west.direction_to(east)
+	var normal := (east-west).cross(near_r-east).normalized()
+	var frame := Basis(along,normal,along.cross(normal))
+	var middle := (west+east)*.5-frame.z*.121
+	gutter.piece(middle-normal*.008,Vector3(4.68,.024,.212),"484743",frame)
+	for offset: float in [-.098,0.,.098]:
+		gutter.piece(middle+frame.z*offset+normal*.009,Vector3(4.7,.014,.016),"88877e",frame)
+	for j in range(85):
+		var joint := j%14==0
+		gutter.piece(middle+along*(j-42)*.055+normal*.009,Vector3(.036 if joint else .014,.012,.194),"98978e",frame)
+	gutter.finish_parts()
 
 func load_street(file: String) -> void:
 	var doc := GLTFDocument.new()
