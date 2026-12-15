@@ -258,6 +258,11 @@ func _ready() -> void:
 		add_child(sail_row)
 		sail_row.timber = village.surface_texture("Wood098")
 		sail_row.build(world.roads,walker)
+		var bank := preload("res://EastBank12.gd").new()
+		add_child(bank)
+		bank.timber = sail_row.timber
+		bank.plaster = village.surfaces.get("Concrete034")
+		bank.hillside()
 		var yard := preload("res://CycleYard12.gd").new()
 		add_child(yard)
 		var foot := avenue.branch_point(walker,11.5,9.8)

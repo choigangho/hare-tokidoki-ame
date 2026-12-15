@@ -110,6 +110,7 @@ func run() -> void:
 		check_east_bridges()
 		check_east_steps()
 		check_east_climb()
+		check_east_spur()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -441,6 +442,48 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
+
+func check_east_spur() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var walker := town.walker
+	var points := PackedVector2Array([Vector2(359.2,-188.36),Vector2(362.24,-188.91)])
+	for record: Dictionary in records:
+		if record.lane != "east_spur":
+			continue
+		for row: Array in record.spur_walk:
+			var p := Vector2(row[0],-row[1])
+			if absf(walker.height_at(p)-row[2])>.035:
+				push_error("[town12] 철길 굽이 디딤 높이 %s" % p)
+				failed = true
+				return
+			points.append(p)
+		for rail: Array in record.rails:
+			for i in range(1,rail.size()):
+				var a: Array = rail[i-1]
+				var b: Array = rail[i]
+				if not walker.hill.blocked(Vector2(a[0]+b[0],-a[1]-b[1])*.5,(a[2]+b[2])*.5):
+					push_error("[town12] 철길 굽이 난간 누락 %s" % str(a))
+					failed = true
+					return
+	if points.size()!=54:
+		push_error("[town12] 철길 굽이 26m 누락")
+		failed = true
+		return
+	for offset: float in [0.,-.24,.24]:
+		var path := PackedVector3Array()
+		for i in range(points.size()):
+			var tangent := points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]
+			var p := points[i]+tangent.normalized().orthogonal()*offset
+			path.append(Vector3(p.x,0,p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(points[0])
+		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+		for direction in range(2):
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	print("[town12] 철길 굽이 26m·전망 참 세 줄 왕복과 난간 통과")
 
 func check_east_climb() -> void:
 	var walker := town.walker
