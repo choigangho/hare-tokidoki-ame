@@ -78,17 +78,31 @@ LOWER = [(round(60.36-.28*i,3),round(44.64+.168*i,3)) for i in range(6)]
 UPPER = [(round(134.63+.335*i,3),round(45.48+1.06*(i+1)/6,3)) for i in range(6)]
 CLIFF, WALL = 132.65, 134.74
 INNER, OUTER = 56.94, 60.39
+CORNER = LOWER[-2][0]-.04
+# LN124의 마지막 기둥부터 LN012로 돌아가는 해안 쪽 포장 가장자리.
+COAST_LINK = [[47.48,134.38,45.39],[48.63,134.13,45.37],[49.83,133.91,45.39],
+              [51.07,133.72,45.32],[52.33,133.55,45.20],[53.55,133.42,45.22],
+              [54.77,133.32,45.38],[55.94,133.17,45.55],[56.83,132.99,45.55]]
 
 
 def stone_turn():
     lips = [[x-.014,CLIFF+.04,h,x-.014,UPPER[0][0]-.04,h,-1,0] for x,h in LOWER]
-    lips += [[INNER+.04,y+.014,h,OUTER-.04,y+.014,h,0,1] for y,h in UPPER]
+    lips += [[INNER+.04,y+.014,h,CORNER-.055,y+.014,h,0,1] for y,h in UPPER]
     coast = [[x-.04,CLIFF+.12,h] for x,h in LOWER]+[[58.09,CLIFF+.12,45.48],[57.08,CLIFF+.12,45.48]]
-    # 아랫계단의 난간은 층계참으로 돌아드는 폭을 남겨 두고 단 측면을 막는다.
+    coast.extend(reversed(COAST_LINK))
+    # 두 계단의 안쪽 손잡이는 같은 모서리에서 한 번만 꺾는다.
     rail = [[INNER+.13,y+.04,h] for y,h in UPPER]
     outside = [[x-.04,UPPER[0][0]-.09,h] for x,h in LOWER[:-1]]
-    outer = [[OUTER-.14,y+.04,h] for y,h in UPPER]
-    return dict(lane='LN012',rails=[coast,rail,outside,outer],lips=lips)
+    # 안쪽에서는 두 계단의 코가 한 점에 모인다. 손잡이의 높이차를 굽이 앞뒤로 나눈다.
+    outside[-1] = [CORNER+.08,UPPER[0][0]-.12,45.36]
+    outside.append([CORNER,UPPER[0][0]+.153,45.60])
+    outside.extend([[CORNER,y+.04,h] for y,h in UPPER[1:]])
+    return dict(lane='LN012',rails=[coast,rail,outside],lips=lips)
+
+
+def corner_cap(slab):
+    # 집 앞 돌담이 윗계단으로 튀어나오던 부분은 담과 같은 높이의 받침으로 덮는다.
+    return slab([0,0,0],[0,0,1],CORNER+.135,OUTER,-136.33,-134.747,46.418,2.35)
 
 
 def paving(slab):
@@ -104,6 +118,13 @@ def paving(slab):
     for i,(y,h) in enumerate(UPPER):
         end = UPPER[i+1][0]+.04 if i+1<len(UPPER) else 137.16
         yield slab([0,0,0],[0,0,1],INNER,OUTER,-end,-y,h,3.20)
+    # 포장 끝과 층계참 사이 5 cm 낙차를 짧은 경사면으로 잇는다.
+    name,color,v,n,uv,t = slab([0,0,0],[0,0,1],INNER-.035,INNER+.34,-UPPER[0][0]-.01,-CLIFF,LOWER[-1][1],.65)
+    slope = .052/.34
+    v[:,1] += (INNER+.34-v[:,0])*slope
+    n[:,0] += n[:,1]*slope
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    yield name,color,v,n,uv,t
     # 집 앞 통로 밑은 돌담이 시작되는 지점까지 막는다.
     yield slab([0,0,0],[0,0,1],60.29,60.96,-135.72,-134.69,46.33,3.1)
     # 아랫단은 비스듬히 끝난다. 꺾어 걷는 폭만큼 47.06 m 디딤판을 연장한다.

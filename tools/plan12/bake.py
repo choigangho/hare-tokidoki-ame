@@ -43,7 +43,7 @@ import north_ridge
 import roof_lane
 import rooftops
 import window_view
-from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
+from thresholds import slab, SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
 from hill import hill
@@ -636,6 +636,8 @@ def bake(tmp):
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
     heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin",steps)
+    # LN012 난간 너머 옹벽 윗면은 집터와 맞닿아 있어 보행면에서 제외한다.
+    steps.append(summit.corner_cap(slab))
     panes = []
     for name, sources in files.items():
         base = tmp/'home' if name == 'Homes' else tmp
