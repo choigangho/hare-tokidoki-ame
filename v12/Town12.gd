@@ -400,9 +400,13 @@ func _ready() -> void:
 			tracks.build(rail_line,crossing,village.ballast_texture())
 			if not tracks.edge.is_empty():
 				walker.track_edge = tracks.edge
+		var platform := preload("res://StationPlatform12.gd").new()
+		add_child(platform)
+		platform.build(world)
 		var supports := Tracks.new()
 		add_child(supports)
 		supports.gantry(world)
+		walker.lamp_posts.append_array(supports.station_posts)
 		walker.railway = preload("res://Railway12.gd").new()
 		add_child(walker.railway)
 		walker.railway.build(world)
