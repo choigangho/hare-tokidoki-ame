@@ -22,17 +22,31 @@ float bank(vec2 p) {
 	}
 	return total;
 }
+// 구름 윗면은 햇빛을 받고 아랫면은 바다 쪽 푸른빛을 받는다.
+// 같은 구름을 햇빛 쪽으로 한 번 더 읽어 가장자리와 속그늘을 나눈다.
 void sky() {
 	float h = max(EYEDIR.y,0.);
 	float glow = max(0.,dot(EYEDIR,LIGHT0_DIRECTION));
-	vec3 air = mix(vec3(.65,.795,.867),vec3(.088,.338,.637),1.-exp(-h*3.8));
-	vec2 plane = EYEDIR.xz/(h+.16);
-	float density = bank(plane*1.47+vec2(2.6,8.9));
+	vec3 air = mix(vec3(.66,.797,.869),vec3(.056,.284,.584),1.-exp(-h*4.3));
+	vec2 plane = EYEDIR.xz/(h+.19);
+	vec2 uv = plane*1.51+vec2(2.6,8.9);
 	float veil = bank(plane*vec2(.62,1.69)+17.);
-	float shape = density+.12*veil-.19*h;
-	float opacity = smoothstep(.48,.655,shape)*smoothstep(.002,.081,h);
-	vec3 cloud = mix(vec3(.55,.666,.754),vec3(.95,.93,.86),smoothstep(.47,.68,shape+.065*veil));
-	air = mix(air,cloud,opacity*.89);
-	air += vec3(1.,.84,.62)*(.105*pow(glow,9.)+1.3*pow(glow,620.));
+	air += vec3(.145,.13,.112)*smoothstep(.42,.73,veil)*smoothstep(.09,.45,h);
+	vec2 offset = LIGHT0_DIRECTION.xz-plane*LIGHT0_DIRECTION.y;
+	vec2 shift = offset*inversesqrt(dot(offset,offset)+.04);
+	float density = bank(uv);
+	float lit_side = bank(uv+.123*shift);
+	float shape = density+.095*veil-.155*h;
+	float edge = smoothstep(.499,.552,shape);
+	float relief = smoothstep(-.088,.145,density-lit_side);
+	float billow = smoothstep(.54,.75,shape);
+	float silver = (1.-smoothstep(.532,.61,shape))*relief;
+	vec3 shadow = vec3(.414,.55,.688);
+	vec3 cream = vec3(.973,.946,.874);
+	vec3 cloud = mix(shadow,cream,.17+.51*relief+.31*billow);
+	cloud += vec3(.17,.156,.128)*silver;
+	float distance_fade = smoothstep(.012,.19,h);
+	air = mix(air,cloud,edge*distance_fade);
+	air += vec3(1.,.84,.62)*(.102*pow(glow,9.)+1.3*pow(glow,620.));
 	COLOR = air;
 }

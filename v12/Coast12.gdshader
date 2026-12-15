@@ -112,6 +112,14 @@ void fragment() {
 		tint *= texture(harbor,map_uv).r;
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}
+	// 산 너머로 떨어지는 넓은 구름 그늘. 수평선의 해무는 그대로 남긴다.
+	vec2 field = town.xz*vec2(.0047,.0061)+vec2(.3,.6);
+	vec2 origin = floor(field);
+	vec2 f = smoothstep(vec2(0.),vec2(1.),fract(field));
+	float sun = mix(mix(fleck(origin),fleck(origin+vec2(1,0)),f.x),
+		mix(fleck(origin+vec2(0,1)),fleck(origin+1.),f.x),f.y);
+	float far_shade = smoothstep(265.,550.,d)*(1.-smoothstep(.28,.72,sun));
+	tint *= mix(vec3(1.),vec3(.61,.74,.84),far_shade);
 	vec3 haze = mix(vec3(.328,.502,.637),vec3(.61,.764,.838),smoothstep(720.,2300.,d));
 	float air = 1.-exp(-d*.00099);
 	// 플레이 구간의 안개와 원경이 만나는 지붕선에서는 같은 밝기를 쓴다.
@@ -120,9 +128,9 @@ void fragment() {
 	float middle = smoothstep(230.,590.,d)*(1.-smoothstep(870.,1500.,d));
 	air *= 1.-middle*(.17+.18*smoothstep(5.,47.,town.y));
 	// 낮은 물안개 위로 드러난 능선과 그 뒤의 산을 가른다.
-	float ridge = smoothstep(13.,66.,town.y)*smoothstep(580.,1150.,d);
-	air *= 1.-.21*ridge*(1.-smoothstep(1270.,2110.,d));
-	haze *= mix(vec3(1.),vec3(.83,.93,.985),ridge);
+	float ridge = smoothstep(12.,62.,town.y)*smoothstep(480.,990.,d);
+	air *= 1.-.33*ridge*(1.-smoothstep(1410.,2130.,d));
+	haze *= mix(vec3(1.),vec3(.73,.88,.977),ridge);
 	// 표고 격자 바깥쪽 절단면은 아래의 수면과 같은 색으로 녹인다.
 	vec2 edge = abs(town.xz-vec2(175.,400.))/vec2(2260.,1780.);
 	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));

@@ -3016,6 +3016,10 @@ func check_overlook() -> void:
 	if not town.sitting or town.camera.position.distance_to(Town.Overlook.REST)>.01:
 		push_error("[town12] 벤치에 앉은 눈높이 확인 필요")
 		failed = true
+	var toward := Town.Overlook.REST.direction_to(Town.Overlook.SEA)
+	if (-town.camera.basis.z).dot(toward)<.99999 or absf(town.camera.fov-town.walking_fov*.84)>.01:
+		push_error("[town12] 전망 마루에 앉았을 때의 수로 방향과 화각 확인")
+		failed = true
 	town.toggle_seat()
 	for i in range(60):
 		town._physics_process(1./60.)
