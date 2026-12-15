@@ -555,7 +555,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             # glb 1차 생성기의 색은 0~1 sRGB. 정점색은 선형으로 전달한다.
             color = np.power(np.asarray(rgb),2.2).astype('f')
             if name=='H_plant' and path.name=='SM_Houses.glb':
-                caps = leaves(groups,pos,normal,triangles)
+                caps = leaves(groups,pos,normal,triangles,parts)
                 triangles, mid = triangles[~caps],mid[~caps]
                 if not len(triangles):
                     continue
