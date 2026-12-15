@@ -33,6 +33,7 @@ var port_windows: Array[Node3D] = []
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
+var east_avenue: Node3D
 var lamp_posts := PackedVector3Array()
 var track_edge := PackedVector2Array()
 var fence := PackedVector2Array()
@@ -141,6 +142,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:
+		ground = preload("res://Barber12.gd").floor_at(flat,ground)
 	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
 		ground = gallery.gallery_floor(flat,ground)
 	if hill and absf(flat.x-272.53)<1.7:
@@ -202,6 +205,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if east_avenue and east_avenue.blocked(at):
+		return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true
 	if foot_y<5.8 and at.x>211 and at.x<300 and at.y< -67 and at.y> -130 and near_fence(at,track_edge):
