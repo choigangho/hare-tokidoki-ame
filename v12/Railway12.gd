@@ -20,6 +20,7 @@ var closed := [false,false]
 var bells: Array[AudioStreamPlayer3D] = []
 var motors: Array[AudioStreamPlayer3D] = []
 var distance := 0.
+var previous_distance := 0.
 var elapsed := 0.
 var blink := 0.
 
@@ -133,6 +134,8 @@ func advance(dt: float,eye: Vector3) -> void:
 			var arm := arms[2*i+j]
 			arm.rotation.z = (1.-amount)*(1.514 if j==0 else -1.514)
 	var rolling := next>distance and dt>0.
+	# 시간 재설정과 주기 끝에서는 맵 전체를 가로지르는 보간을 생략한다.
+	previous_distance = distance if rolling and next-distance<=dt*SPEED+.001 else next
 	distance = next
 	for i in range(2):
 		var at := distance-(Car.LENGTH+.36)*i
@@ -144,8 +147,17 @@ func advance(dt: float,eye: Vector3) -> void:
 				motors[i].play(.47*i)
 			elif not audible and motors[i].playing:
 				motors[i].stop()
+	if dt==0.:
+		present_cars(1.)
+
+# 대차를 이은 직선이 곡선 선로에서 벗어나지 않도록 거리만 보간한다.
+func present_cars(fraction: float) -> void:
+	var front := lerpf(previous_distance,distance,fraction)
+	for i in cars.size():
+		var car := cars[i]
 		if not car.visible:
 			continue
+		var at := front-(Car.LENGTH+.36)*i
 		var a := line.sample_baked(at-6.09)
 		var b := line.sample_baked(at+6.09)
 		var along := a.direction_to(b)
