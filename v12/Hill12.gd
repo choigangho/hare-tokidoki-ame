@@ -139,6 +139,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			if record.lane=="port_road":
+				port_barrier(points)
+				continue
 			if record.lane=="upper_bend" and points!=record.rails[-1]:
 				fence(points,false,false,false,false,true,record.gates[record.rails.find(points)])
 				continue
@@ -984,6 +987,46 @@ func sea_fence(path: PackedVector3Array) -> void:
 			since = 0.
 
 # 체육관 아래 밭의 낮은 철제 난간. 반사판은 양 끝 기둥에서 길 쪽을 향한다.
+# 차도와 바다 사이의 둥근 강관. 바깥쪽 곡선에 맞춰 연결부를 지주 중심에 둔다.
+func port_barrier(points: Array) -> void:
+	var path := PackedVector3Array()
+	var pipes := {}
+	var bounds := Rect2()
+	for row: Array in points:
+		var p := Vector3(row[0],row[2],-row[1])
+		var flat := Vector2(p.x,p.z)
+		bounds = Rect2(flat,Vector2.ZERO) if path.is_empty() else bounds.expand(flat)
+		path.append(p)
+	rails.append(path)
+	limits.append(bounds.grow(.36))
+	curb_run(path,false)
+	const PAINT := "d4d1bf"
+	const BAND := "a29883"
+	const EDGE := "938e80"
+	for i in range(path.size()):
+		var p := path[i]
+		var tip := i==0 or i==path.size()-1
+		tube(pipes,p+Vector3.UP*.483,.045,.803,PAINT)
+		tube(pipes,p+Vector3.UP*.133,.068,.052,EDGE)
+		tube(pipes,p+Vector3.UP*.881,.048,.018,BAND)
+		tube(pipes,p+Vector3.UP*.901,.042,.024,PAINT)
+		for h: float in [.336,.588,.823]:
+			tube(pipes,p+Vector3.UP*h,.049,.065,PAINT)
+			if i==0:
+				continue
+			var a := path[i-1]
+			var along := (p-a).normalized()
+			var side := Vector3.UP.cross(along).normalized()
+			var axes := Basis(side,along,side.cross(along))
+			var radius := .026 if h>.8 else .018
+			var dimensions := Vector3(radius,p.distance_to(a),radius)
+			pipes[PAINT].append(Transform3D(axes*Basis.from_scale(dimensions),a.lerp(p,.5)+Vector3.UP*h))
+		if tip or i%6==3:
+			for h: float in [.725,.746]:
+				tube(pipes,p+Vector3.UP*h,.046,.02,"d2943e")
+			tube(pipes,p+Vector3.UP*.692,.046,.016,BAND)
+	finish_tubes(pipes,10)
+
 func bank_fence(path: PackedVector3Array) -> void:
 	var up := Vector3.UP
 	for i in range(path.size()):
