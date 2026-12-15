@@ -6,6 +6,42 @@ from entries import emit
 UP = np.array([0.,1.,0.])
 
 
+def clear_heaters(parts):
+    # 위층 창 아래 높이에 맞춰 본체를 내린다. 땅까지 20 cm가 안 남으면 그 자리는 비운다.
+    glass = [p[t.reshape(-1,6)] for k,_,p,_,_,t in parts if k in ('H_glass','H_glass_frost')]
+    if not glass:
+        return
+    windows = np.concatenate(glass)
+    tree = cKDTree(windows.mean(1))
+    for i,(k,rgb,p,n,uv,t) in enumerate(parts):
+        if k!='H_ac':
+            continue
+        boxes = t.reshape(-1,5,6)
+        front = p[boxes[:,0]]
+        width = np.linalg.norm(front[:,1]-front[:,0],axis=1)
+        keep = np.ones(len(boxes),bool)
+        moved = 0
+        p = p.copy()
+        for j in np.flatnonzero(abs(width-.48)<.001):
+            center = front[j].mean(0)
+            out = n[boxes[j,0,0]]
+            axes = np.stack([np.cross(UP,out),UP,out])
+            local = (windows[tree.query_ball_point(center,4)]-center)@axes.T
+            low,high = local.min(1),local.max(1)
+            hit = ((low[:,0]<.33)&(high[:,0]>-.33)&(low[:,2]<-.20)&(high[:,2]>-.26)
+                   &(low[:,1]<.46)&(high[:,1]>-.39))
+            if not hit.any():
+                continue
+            drop = .46-low[hit,1].min()
+            if drop>.50:
+                keep[j] = False
+            else:
+                p[boxes[j].ravel(),1] -= drop
+                moved += 1
+        parts[i] = k,rgb,p,n,uv,boxes[keep].reshape(-1,3)
+        print(f'[town12] 창 앞 온수기 {moved}대 낮춤, 여유 없는 {sum(~keep)}곳 제외')
+
+
 def meter_cases(groups,p,n,t):
     # 같은 재질의 우편함·화분을 제외하고 가스 계량기 앞판과 윗판의 깊이를 잰다.
     faces = t.reshape(-1,6)
