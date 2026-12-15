@@ -39,6 +39,7 @@ func build() -> void:
 	piece(Vector3(195.04,6.16,-82.03),Vector3(1.38,3.65,.61),"635e54")
 	finish_parts()
 	foot_bed()
+	shop_bank()
 
 func foot_bed() -> void:
 	var right := Vector3(18.60,0,-4.66).normalized()
@@ -61,3 +62,56 @@ func foot_bed() -> void:
 			bush.scale = Vector3.ONE*(.87 if i==1 else 1.11)
 			add_child(bush)
 	finish_parts()
+
+func shop_bank() -> void:
+	# B2490 돌담과 비탈 사이의 노출된 절단면을 낮은 화단으로 잇는다.
+	var right := Vector3(8.57,0,-6.22).normalized()
+	var axes := Basis(right,Vector3.UP,right.cross(Vector3.UP))
+	var root := Vector3(235.11,0,-104.79)
+	var flowers := preload("res://Border12.gd").new().build(true,false)
+	var grass := preload("res://Border12.gd").new().build(false,false)
+	for row in [[-1.35,.46,1.24,.97,8.52],[-1.72,-.62,.89,1.24,8.81],[-1.83,-1.88,1.03,1.32,9.17]]:
+		var p := root+axes*Vector3(row[0],row[4],row[1])
+		var width: float = row[2]
+		var depth: float = row[3]
+		piece(p-Vector3.UP*.58,Vector3(width,1.12,depth),"726c61",axes)
+		piece(p-Vector3.UP*.017,Vector3(width-.08,.034,depth-.08),"564334",axes)
+		for side: float in [-1,1]:
+			piece(p+axes.x*(width-.08)*side*.5,Vector3(.085,.122,depth),STONE,axes)
+			piece(p+axes.z*(depth-.08)*side*.5,Vector3(width-.16,.122,.082),STONE,axes)
+		for i in range(6):
+			var bush := MeshInstance3D.new()
+			bush.mesh = flowers if i==2 or i==5 else grass
+			bush.position = p+axes.z*(i%3-1)*depth*.27+axes.x*(floori(i/3.0)-.5)*width*.43
+			bush.rotation.y = i*2.4
+			bush.scale = Vector3.ONE*(1.04+.23*sin(i+width))
+			add_child(bush)
+	finish_parts()
+	shutter(root+Vector3.UP*9.55,axes)
+
+func shutter(at: Vector3,axes: Basis) -> void:
+	var shop := preload("res://Shop12.gd").new()
+	add_child(shop)
+	shop.transform = Transform3D(axes,at)
+	shop.load_type()
+	# 두 폭의 셔터를 받치는 중간 기둥과 아랫단의 손잡이.
+	for x: float in [5.47,7.492,9.514]:
+		shop.piece(Vector3(x,1.117,.084),Vector3(.076,2.234,.072),"666968")
+		shop.piece(Vector3(x,1.117,.127),Vector3(.048,2.234,.018),"92948b")
+	for x: float in [6.48,8.504]:
+		shop.piece(Vector3(x,.047,.067),Vector3(1.953,.092,.097),"626360")
+		shop.piece(Vector3(x,.096,.112),Vector3(1.953,.017,.037),"989990")
+		shop.piece(Vector3(x,.548,.085),Vector3(.102,.082,.03),"68695f")
+		shop.piece(Vector3(x,.548,.102),Vector3(.01,.03,.01),"333636")
+		for dx: float in [-.49,.49]:
+			shop.piece(Vector3(x+dx,.365,.085),Vector3(.18,.065,.028),"86897e")
+			shop.piece(Vector3(x+dx,.36,.103),Vector3(.144,.033,.012),"424541")
+			shop.piece(Vector3(x+dx,.389,.11),Vector3(.174,.013,.032),"adada1")
+	# 셔터 가까이에서만 읽히는 작은 휴업 안내판.
+	for dx: float in [-.164,.164]:
+		shop.span(Vector3(7.492,1.823,.144),Vector3(7.492+dx,1.591,.156),.008,.008,FRAME)
+	shop.piece(Vector3(7.492,1.823,.146),Vector3(.027,.027,.042),STEEL)
+	shop.piece(Vector3(7.492,1.466,.158),Vector3(.538,.266,.032),FRAME)
+	shop.piece(Vector3(7.492,1.466,.177),Vector3(.495,.223,.009),shop.PAPER)
+	shop.letter("本日休業",Vector3(7.492,1.466,.186),.097,"963b2b",0,18.)
+	shop.finish_parts()
