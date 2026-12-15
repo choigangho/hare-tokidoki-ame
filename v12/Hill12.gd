@@ -77,6 +77,19 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	join_landings(records)
+	# 인쇄소 동쪽, 철길이 내려다보이는 차도 아스팔트 가장자리에서 22 cm 물린 자리.
+	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
+		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
+		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
+	port_barrier([[95.58,70.50,29.46],[96.58,70.74,29.46],[97.55,70.96,29.49],
+		[98.54,71.19,29.55],[99.51,71.42,29.63],[100.50,71.64,29.70],[101.51,71.88,29.79],
+		[102.54,72.20,29.85],[103.52,72.57,29.93],[104.45,72.93,30.02],
+		[105.43,73.30,30.10],[106.38,73.74,30.17],[107.29,74.17,30.22],
+		[108.19,74.59,30.23],[109.11,75.01,30.22]])
+	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
+		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
+		["ajisai",81.,27.4,-67.,.92,1.],["ajisai",82.,27.32,-67.,.67,2.5],
+		["shrub",87.,27.26,-67.,.91,.54],["shrub",88.,26.96,-66.,.79,2.67]])
 	var leaves := preload("res://StepLeaves12.gd").new()
 	var extension: Array = []
 	var turn: Array = []
@@ -229,6 +242,16 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	var port_steps := preload("res://PortSteps12.gd").new()
+	add_child(port_steps)
+	fence(port_steps.build(concrete),true)
+	for p: Vector3 in [Vector3(91.,30.76,-73.),Vector3(91.6,30.63,-73.18),Vector3(92.1,30.66,-73.5),
+			Vector3(92.63,30.33,-73.33),Vector3(93.,30.35,-73.55),Vector3(93.4,30.59,-74.04),
+			Vector3(94.,30.65,-74.42),Vector3(94.4,30.59,-74.48),Vector3(94.91,30.68,-74.87),
+			Vector3(94.35,31.03,-75.14),Vector3(93.48,31.62,-75.49),Vector3(92.95,31.37,-74.77),
+			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
+		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
+		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
 	leaves.finish(self)
 	gym_lane()
 	stationery_lane()
