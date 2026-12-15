@@ -17,6 +17,16 @@ NORMAL = np.array([.87806463,0,.4785421])
 def surfaces(slab):
     # 나무살 밑 지지대와 B2109 계단 안쪽 석축의 연속된 덮개.
     yield slab(WIDE,NORMAL,-3.815,-.41,.81,1.49,-.418)
+    # 윗집 돌 기초가 매대 아래 맨 아랫단을 뚫는 구간은 앞돌을 넓혀 감싼다.
+    yield slab(WIDE,NORMAL,3.34,4.91,.79,1.15,-.398,.57)
+    # 이웃 셔터 앞의 마지막 단과 화분대 사이 삼각 틈을 메운다.
+    name,rgb,p,n,uv,t = slab(WIDE,NORMAL,-3.79,-1.79,1.47,2.02,-.411,.57)
+    side = np.cross([0,1,0],NORMAL)
+    outer = (p-WIDE)@side > -2.
+    p[outer] -= (((p[outer]-WIDE)@NORMAL-1.47)*2.12)[:,None]*side
+    n[outer] += (n[outer]@side)[:,None]*2.12*NORMAL
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    yield name,rgb,p,n,uv,t
     yield slab(WIDE,NORMAL,.55,3.55,.21,.409,-.043,.31)
     anchor,front,*_ = SHOPS['B2109']
     yield slab(anchor,front,1.21,2.34,-.03,.405,-.399,.84)
