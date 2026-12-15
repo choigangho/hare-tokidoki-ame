@@ -66,8 +66,11 @@ def plant(terrain, plan, dest):
     result.extend([['kusu',298.19,25.36,-223.92,1.15,1.32],
                    ['sakura',277.25,25.77,-219.1,1.03,2.73]])
     # 학교에서 육교로 내려가는 굽이. 두 나무 사이로 선로와 바다가 보인다.
-    result.extend([['kusu',245.3,11.23,-133.5,.93,1.71],
-                   ['kaki',251.,9.94,-123.2,.91,2.18]])
+    # 물길 점검 계단과 문 앞을 가리지 않도록 감나무 두 그루를 비탈 안쪽으로 옮긴다.
+    result = [row for row in result if not (row[0]=='kaki' and 251<row[1]<252 and -121<row[3]<-120)]
+    result.extend([['kaki',252.85,9.82,-121.25,1.061,.601],
+                   ['kusu',245.3,11.23,-133.5,.93,1.71],
+                   ['kaki',252.4,9.90,-124.6,.91,2.18]])
     import quay
     for i,u in enumerate(quay.PLANTERS):
         x,y = quay.world_xy(u,9.35)
@@ -163,3 +166,48 @@ def banks(terrain, world, dest, ridge=False, north=False):
                      round(scale,3),round(rng.uniform(-3.14,3.14),3)])
     print('[town12] 전망길 비탈',dict(Counter(row[0] for row in rows)))
     dest.write_text(json.dumps(plants+rows,separators=(',',':')))
+
+
+def rail_cut(terrain,world,dest):
+    """육교 양쪽 절개지에 띄엄띄엄 풀숲을 잇는다. 철길 바닥과 윗길은 비운다."""
+    from shapely import LineString
+    line = next(r for r in world['rails'] if r['id']=='w679824249')
+    track = LineString(np.asarray(line['pts'])[:,:2])
+    strip = track.buffer(7.4).difference(track.buffer(2.67))
+    p,t = next((p,t) for key,_,p,_,_,t in terrain if key=='T_ground')
+    x,h,z = p[t].mean(1).T
+    ids = t[(x>210)&(x<296)&(h>4.4)&(h<11.5)&(z<-74)&(z>-145)]
+    a,b,c = p[ids].transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    steep = normal[:,1]/np.maximum(.0001,np.linalg.norm(normal,axis=1))
+    area = np.where((steep>.32)&(steep<.96),normal[:,1],0)
+    if area.sum()<=0:
+        return
+    rng = np.random.default_rng(466766613)
+    sel = rng.choice(len(a),int(area.sum()*12),p=area/area.sum())
+    u,v = rng.random((2,len(sel),1))
+    q = a[sel]*(1-np.sqrt(u))+(b[sel]*v+c[sel]*(1-v))*np.sqrt(u)
+    x,h,z = q.T
+    keep = contains_xy(strip,x,-z)
+    # 북쪽 사면만 대상으로 한다. 침목과 전차선 기둥을 따라가는 평지는 제외한다.
+    pts = np.array(line['pts'])
+    pts = pts[pts[:,0].argsort()]
+    keep &= (-z>np.interp(x,pts[:,0],pts[:,1])) & (h<np.interp(x,pts[:,0],pts[:,2])+4.8)
+    roads = unary_union([LineString(np.array(r['pts'])[:,:2]).buffer(.5*r['w']+.5)
+                         for r in world['roads'] if len(r['pts'])>1])
+    keep &= ~contains_xy(roads,x,-z)
+    rows = []
+    cells = set()
+    for x,h,z in q[keep]:
+        patch = .52+.19*np.sin(x*1.42+z*.54)+.22*np.sin(.39*z-.84*x)
+        if rng.random()>patch:
+            continue
+        shrub = patch>.62 and rng.random()<.039
+        key = (shrub,round(x*(1 if shrub else 5)),round(z*(1 if shrub else 5)))
+        if key in cells:
+            continue
+        cells.add(key)
+        size = rng.uniform(.55,.94) if shrub else rng.uniform(.62,1.35)
+        rows.append(['shrub' if shrub else 'sedge',*np.round([x,h-(.16 if shrub else .052),z,size,rng.uniform(-3.,3.)],3)])
+    print('[town12] 육교 양쪽 풀숲',len(rows),'포기')
+    dest.write_text(json.dumps(json.loads(dest.read_text())+rows,separators=(',',':')))

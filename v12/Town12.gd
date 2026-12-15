@@ -133,6 +133,9 @@ func _ready() -> void:
 		var grove := Grove.new()
 		add_child(grove)
 		grove.build()
+		walker.water_gate = preload("res://WaterGate12.gd").new()
+		add_child(walker.water_gate)
+		walker.water_gate.build(world.channel.portal.stair)
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -184,7 +187,9 @@ func _ready() -> void:
 		for rail_line: Dictionary in world.rails:
 			var tracks := Tracks.new()
 			add_child(tracks)
-			tracks.build(rail_line,crossing)
+			tracks.build(rail_line,crossing,village.surface_texture("Ground037"))
+			if not tracks.edge.is_empty():
+				walker.track_edge = tracks.edge
 		var supports := Tracks.new()
 		add_child(supports)
 		supports.gantry(world)
@@ -195,7 +200,8 @@ func _ready() -> void:
 			if item.id == "w466766613":
 				var bridge := Walk.Bridge.new()
 				add_child(bridge)
-				bridge.build(item)
+				bridge.build(item,village.surface_texture("Concrete048"))
+				bridge.join_approach(walker.hill.rails,walker.fence[-1])
 				walker.bridge = bridge
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()

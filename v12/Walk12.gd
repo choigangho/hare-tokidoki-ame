@@ -23,12 +23,14 @@ var bath: Bath
 var hill: Hill
 var railway: Railway
 var bridge: Bridge
+var water_gate: Node3D
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
 var lamp_posts := PackedVector3Array()
+var track_edge := PackedVector2Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
 var ridge_edge := PackedVector2Array()
@@ -186,7 +188,11 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 func near_obstacle(at: Vector2) -> bool:
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true
+	if foot_y<5.8 and at.x>211 and at.x<300 and at.y< -67 and at.y> -130 and near_fence(at,track_edge):
+		return true
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
+		return true
+	if water_gate and water_gate.blocked(at):
 		return true
 	if press and press.blocked(at):
 		return true
