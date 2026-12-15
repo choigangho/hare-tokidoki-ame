@@ -650,7 +650,9 @@ def bake(tmp):
     east_ridge.garden(tmp/"trees.json",read)
     north_loop.garden(tmp/"trees.json",read)
     four_steps.garden(tmp/"trees.json")
-    contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
+    # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
+    shaded = dict(world,houses=world['houses']+north_loop.home_sites())
+    contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:

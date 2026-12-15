@@ -445,6 +445,11 @@ func check_roof_lane() -> void:
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
 func check_north_loop() -> void:
+	var gate := Vector2(318.05,-300.19)
+	if not town.walker.hill.blocked(gate,37.02) or town.walker.hill.blocked(gate+Vector2(0,.82),37.02):
+		push_error("[town12] 북쪽 단층집 쪽문과 골목 경계 확인")
+		failed = true
+		return
 	var lanes := {}
 	for r: Dictionary in town.world.lanes:
 		lanes[r.id] = r.pts
