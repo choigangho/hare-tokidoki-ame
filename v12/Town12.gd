@@ -331,6 +331,11 @@ func _ready() -> void:
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)
 			mirror.build(camera)
+		var west_avenue := preload("res://WestAvenue12.gd").new()
+		west_avenue.name = "WestAvenue"
+		add_child(west_avenue)
+		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		road_fence(west_avenue.guard,false,true)
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)
@@ -1106,7 +1111,7 @@ func school_drain(points: PackedVector3Array) -> void:
 					ditch.span(slot-along*0.044,slot+along*0.044,0.024,0.004,"484642")
 	ditch.finish_parts()
 
-func road_fence(points: PackedVector3Array, ridge := false) -> void:
+func road_fence(points: PackedVector3Array, ridge := false, west_track := false) -> void:
 	var edge := PackedVector2Array()
 	var bounds := Rect2()
 	var rail := preload("res://Structure12.gd").new()
@@ -1131,7 +1136,9 @@ func road_fence(points: PackedVector3Array, ridge := false) -> void:
 			if i%8==0 or i==points.size()-1:
 				rail.piece(at+Vector3.UP*0.9,Vector3(0.072,0.093,0.072),"e1bd79")
 		last = at
-	if ridge:
+	if west_track:
+		walker.west_track = edge
+	elif ridge:
 		walker.ridge_edge = edge
 		walker.ridge_bounds = bounds.grow(.34)
 	else:
