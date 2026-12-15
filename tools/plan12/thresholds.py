@@ -36,6 +36,20 @@ def axes(front):
 
 def lower(kind, pos):
     pos = porches.recess(kind,pos)
+    if kind in ('W_kiso','W_kenchi','W_ishizumi'):
+        # B1989 옆 옹벽의 갓과 양쪽 끝면을 함께 줄이고, 차도 쪽으로 비껴 나온 끝은 포장 밑에 묻는다.
+        x,h,y = pos[:,0],pos[:,1],-pos[:,2]
+        if kind=='W_ishizumi':
+            tip = (abs(x-172.45)<.02)&(abs(y-229.34)<.02)&(abs(h-39.67)<.02)
+            seam = (abs(x-171.89)<.03)&(abs(y-228.54)<.04)&(abs(h-39.67)<.02)
+            pos = pos.copy()
+            pos[tip,1] = 39.43
+            pos[seam,1] = 39.56
+        else:
+            rim = ((abs(x-171.43)<.02)&(abs(y-227.46)<.02))|((abs(x-172)<.02)&(abs(y-227.53)<.02))
+            pos = pos.copy()
+            pos[rim,0] -= .097
+            pos[rim,2] -= .81
     if kind=='T_ground':
         # 옛 골목 아래 남은 땅의 봉우리가 새 비탈을 뚫지 않게 한다.
         hit = (abs(pos[:,0]-123)<.01)&(abs(pos[:,2]+135.5)<.55)

@@ -87,6 +87,7 @@ func run() -> void:
 		check_ridge_forks()
 		check_fan_landing()
 		check_school_landing()
+		check_school_bridge()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -172,6 +173,26 @@ func check_school_landing() -> void:
 	var west := PackedVector3Array([Vector3(159.25,0,-205.125),Vector3(156,0,-204.625)])
 	var port := PackedVector3Array([Vector3(160.75,0,-205.375),Vector3(162,0,-204.25)])
 	check_three_arms(school,west,port,"LN120·LN036·LN023 학교 위")
+
+func check_school_bridge() -> void:
+	var walker := town.walker
+	var path := PackedVector3Array([Vector3(173.5,0,-229.75),Vector3(172.5,0,-229.125),
+		Vector3(171.5,0,-229.125),Vector3(170.5,0,-228.75),Vector3(170.25,0,-228.125),
+		Vector3(170.25,0,-227.81)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed:
+		return
+	if absf(walker.foot_y-39.74)>.015 or not walker.hill.blocked(Vector2(169.84,-227.61),39.74):
+		push_error("[town12] B1989 위층 현관 다리와 옆 난간 확인")
+		failed = true
+		return
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 학교 위 B1989 현관 다리 왕복과 난간 통과")
 
 func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: PackedVector3Array,label: String) -> void:
 	var walker := town.walker
