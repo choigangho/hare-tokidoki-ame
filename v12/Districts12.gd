@@ -185,7 +185,20 @@ func grove(file: String) -> void:
 		var key := "%s_%d_%d" % [species,floori(p.x/cell),floori(p.z/cell)]
 		if not batches.has(key):
 			batches[key] = []
-		batches[key].append(Transform3D(Basis(Vector3.UP,tree[5]).scaled(Vector3.ONE*float(tree[4])),p))
+		var turn: float = tree[5]
+		var extent := Vector3.ONE*float(tree[4])
+		# LN039의 급한 오르막에서 잎이 눈높이에 걸리던 세 그루. 뿌리는 그대로 둔다.
+		if species in ["kusu","kaki"] and p.x>=218 and p.x<=222:
+			if p.x==220 and p.z==-147:
+				turn = .89
+				extent *= Vector3(.78,1.32,.78)
+			elif p.x==218 and p.z==-153:
+				turn = -1.19
+				extent *= Vector3(.78,1.23,.78)
+			elif p.x==222 and p.z==-141:
+				turn = -2.23
+				extent *= Vector3(.78,1.32,.78)
+		batches[key].append(Transform3D(Basis(Vector3.UP,turn).scaled(extent),p))
 	var cache: Dictionary = {}
 	for key: String in batches:
 		var species := key.get_slice("_",0)

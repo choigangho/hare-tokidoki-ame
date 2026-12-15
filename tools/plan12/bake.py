@@ -49,6 +49,7 @@ import shrine
 import school
 import gym_stairs
 import rail_lane
+import grove_steps
 import camera_lane
 import hillside
 from orchard import orchard
@@ -128,7 +129,7 @@ def read(path, *, street=False, scatter=False):
                 pos = west_lane.shop_corner(m['name'],pos)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
                 if m['name']=='T_ground':
-                    pos = grove.entry(pos)
+                    pos = grove_steps.grade(grove.entry(pos))
                     pos,normals = bath_path.junction_bank(pos,normals,triangles)
                 else:
                     pos = grove.approach(pos,wall=True)
@@ -139,7 +140,7 @@ def read(path, *, street=False, scatter=False):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[
-                    box,(216.84,217.92,234.21,234.69),
+                    *grove_steps.CUT,box,(216.84,217.92,234.21,234.69),
                     # LN113 동쪽에서 흙과 기존 돌담 윗면이 계단 코를 비스듬히 덮던 부분.
                     (219.07,219.94,233.70,234.66),(219.07,219.76,234.65,235.05),
                     (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
@@ -159,6 +160,8 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
+                    triangles = grove_steps.cut_old(pos,triangles)
+                    pos,normals,uv,triangles = grove_steps.bend(pos,normals,uv,triangles)
                     lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
                     segment = next(l['segs'][0] for l in lanes if l['id']=='LN058')
                     pos,normals,uv,triangles = north_ridge.rebuild_steps(pos,normals,uv,triangles,segment)
@@ -178,6 +181,7 @@ def read(path, *, street=False, scatter=False):
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
+        yield from grove_steps.steps()
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
 
@@ -381,6 +385,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             school.build(groups,read(path))
             gym_stairs.build(groups)
             rail_lane.build(groups)
+            grove_steps.build(groups)
             camera_lane.build(groups)
             quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None
@@ -585,6 +590,7 @@ def bake(tmp):
     hill(world,read,tmp/"SM_Paths.glb",tmp/"routes.json",tmp/"hill.json")
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
+    grove_steps.garden(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     camera_lane.garden(tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True,north=True)
     trees = tmp/"trees.json"

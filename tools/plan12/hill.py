@@ -4,6 +4,7 @@ import descent
 import summit
 import west_view
 import west_lane
+import grove_steps
 import north_ridge
 import roof_lane
 import ridge_forks
@@ -37,11 +38,13 @@ def hill(world, read, src, routes, dest):
     for lane in world['lanes']:
         name = lane['id']
         ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
-        if not ridge and name not in ('LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN053','LN140','LN032','LN100'):
+        if not ridge and name not in ('LN039','LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN053','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
             if 'steps' not in segment:
+                continue
+            if name=='LN039' and segment['t'][0]==0:
                 continue
             if ridge and segment['steps']<12 and name!='LN134':
                 continue
@@ -84,6 +87,9 @@ def hill(world, read, src, routes, dest):
                         lateral = normal if name not in ('LN087','LN073','LN134','LN146') else -normal
                         rail.append([*mid,*lateral,(end-mid)@lateral,h])
                 last = tread
+            if name=='LN039':
+                result.append(grove_steps.upper(lips))
+                continue
             runs = []
             if len(rail)>6:
                 data = np.array(rail)
@@ -197,6 +203,7 @@ def hill(world, read, src, routes, dest):
                            [5.86,148.0,41.18],[5.76,148.8,41.36]])
     lower_rail[-1].extend(upper_rail.pop(0))
     north_ridge.railing(world,read(src),result)
+    result.append(grove_steps.details())
     result.append(north_ridge.junction_rails())
     result.append(roof_lane.details(world))
     result.append(roof_lane.exit_details())
