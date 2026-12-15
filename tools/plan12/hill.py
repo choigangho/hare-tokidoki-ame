@@ -22,7 +22,7 @@ def hill(world, read, src, routes, dest):
     for lane in world['lanes']:
         name = lane['id']
         ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
-        if not ridge and name not in ('LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
+        if not ridge and name not in ('LN013','LN087','LN138','LN047','LN073','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
@@ -85,6 +85,14 @@ def hill(world, read, src, routes, dest):
                     run.append([*p,data[j,5]])
                 if len(run)>=4:
                     runs.append(run)
+            if name=='LN013':
+                lips[-1] = [82.974,125.18,47.075,82.974,126.32,47.075,1,0]
+                lips.append([83.514,125.18,47.235,83.514,126.30,47.235,1,0])
+            if name=='LN047' and edges[0]==0:
+                lips = [lip for lip in lips if lip[2]>47.8]
+                lips.extend([[summit.FORK_LEFT+.04,y+.014,h,summit.FORK_RIGHT-.04,y+.014,h,0,1]
+                             for y,h in summit.FORK[1:]])
+                runs[0] = [[summit.FORK_LEFT+.115,y+.02,h] for y,h in summit.FORK[1:]]+runs[0][1:]
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
             result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs]))
             if ridge:

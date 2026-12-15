@@ -70,6 +70,7 @@ func run() -> void:
 		check_school_fence()
 		check_hill()
 		check_ridge()
+		check_west_fork()
 		check_upper_entries()
 		check_avenue()
 		check_studio()
@@ -507,6 +508,29 @@ func check_ridge() -> void:
 		failed = true
 	if not failed:
 		print("[town12] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
+
+func check_west_fork() -> void:
+	var walker := town.walker
+	var landing := Vector3(84.15,0,-125.92)
+	var lower := PackedVector3Array([Vector3(78.68,0,-122.52),Vector3(80.4,0,-123.7),
+		Vector3(82.6,0,-125.8),landing])
+	var upper := PackedVector3Array([landing,Vector3(83.9,0,-129.7),Vector3(83.6,0,-132.6),
+		Vector3(84,0,-135.5),Vector3(85.2,0,-138.3)])
+	var side := PackedVector3Array([landing,Vector3(85.75,0,-125.74),Vector3(88.37,0,-122.7)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(lower[0].x,lower[0].z))
+	walker.eye = lower[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(lower)
+	follow(upper)
+	upper.reverse()
+	follow(upper)
+	follow(side)
+	side.reverse()
+	follow(side)
+	lower.reverse()
+	follow(lower)
+	if not failed:
+		print("[town12] 서쪽 층계참의 아래 골목·윗계단·바닷길 왕복 통과")
 
 func check_hill() -> void:
 	var hill := town.walker.hill
