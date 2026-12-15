@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
 uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable;
+uniform sampler2D relief : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 ferry;
 uniform float thrust;
 uniform vec4 berth = vec4(-5000.,-5000.,1.,0.);
@@ -21,6 +22,57 @@ float noise(vec2 p) {
 float wave(vec2 p) {
 	return sin(p.x+sin(p.y*0.27))*cos(p.y+cos(p.x*0.32));
 }
+// 수면에서 시선을 위로 꺾어 맞은편 지형과 수관에 닿는지 본다.
+// 첫 표본은 해안까지의 최단 거리에서 시작하고 먼 산으로 갈수록 간격을 벌린다.
+float bank_image(vec2 ray, float slope, float deep, float jitter) {
+	float reach = max(3.,deep*212.5-6.);
+	float cover = 0.;
+	float stride = 9.;
+	for (int i=0;i<14;i++) {
+		float step_m = reach+stride*jitter;
+		vec2 at = sea+step_m*ray;
+		vec2 uv = (vec2(at.x,-at.y)+vec2(2105.,2205.))/vec2(4560.,3610.);
+		float roof = textureLod(relief,uv,0.).r*255.;
+		float height = step_m*slope;
+		float hit = smoothstep(-1.4,2.1,roof-height)*smoothstep(.25,3.,roof);
+		cover = max(cover,hit*(1.-smoothstep(64.,540.,step_m)));
+		reach += stride;
+		stride *= 1.22;
+	}
+	return cover;
+}
+
+// 배의 길이와 폭을 바라보는 방향에 투영해, 옆에서 본 선실과 뱃머리의 폭을 달리한다.
+vec3 ferry_image(vec3 tone, vec2 ray, vec2 rel, float slope, vec2 chop) {
+	float ahead = -dot(rel,ray);
+	if (ahead<1. || ahead>640.) {
+		return tone;
+	}
+	vec2 side = vec2(-ray.y,ray.x);
+	vec2 facing = abs(vec2(dot(side,ferry.zw),dot(ray,ferry.zw)));
+	float span_m = dot(facing,vec2(14.4,5.));
+	float depth_m = dot(facing,vec2(5.,14.4));
+	float x = abs(dot(rel,side)+chop.x*min(5.,1.1+.055*ahead));
+	float y = (ahead-depth_m)*slope+chop.y*1.7;
+	float body = (1.-smoothstep(span_m-1.,span_m+1.,x))*(1.-smoothstep(1.6,2.2,y));
+	float cabin = (1.-smoothstep(-.6,.6,x-dot(facing,vec2(9.7,4.))))*(1.-smoothstep(4.5,5.1,y));
+	float bridge = (1.-smoothstep(2.8,4.,x))*(1.-smoothstep(6.6,7.6,y));
+	vec3 tint = mix(vec3(.26,.051,.026),vec3(.03,.16,.155),smoothstep(1.3,2.,y));
+	tint = mix(tint,vec3(.62,.68,.64),.78*smoothstep(2.9,4.5,y));
+	float fade = smoothstep(-.4,.45,y)*(1.-smoothstep(46.,305.,ahead));
+	return mix(tone,tint,max(body,max(cabin,bridge))*.62*fade);
+}
+
+// 안벽의 윗면보다 높이 보이는 등실과 기둥만 색을 드리운다.
+vec3 pier_image(vec3 tone, vec2 ray, vec2 offset, float slope, vec2 chop, vec3 paint) {
+	float ahead = dot(offset,ray);
+	float height = ahead*slope+chop.y*1.35;
+	float side = abs(dot(offset,vec2(-ray.y,ray.x))+chop.x*(.65+ahead*.092));
+	float edge = 1.-smoothstep(.42,1.1+ahead*.026,side);
+	float visible = smoothstep(1.94,2.84,height)*(1.-smoothstep(8.,9.1,height));
+	return mix(tone,paint,edge*visible*.67*(1.-smoothstep(24.,92.,ahead)));
+}
+
 void fragment() {
 	float d = length(VERTEX);
 	float t = mod(TIME,3600.0);
@@ -37,6 +89,19 @@ void fragment() {
 	tone *= mix(vec3(.60,.78,.76),vec3(.89,1.,1.),deep)*(.86+.24*breeze);
 	tone = mix(tone,vec3(.034,.11,.098),bank*(.52+.17*ripple));
 	tone += vec3(.59,.60,.55)*shine*(1.-bank*.78)*(1.0-smoothstep(390.0,840.0,d));
+	vec2 sight = sea-CAMERA_POSITION_WORLD.xz;
+	float range_m = max(.01,length(sight));
+	vec2 bearing = sight/range_m;
+	float slope = max(.0,CAMERA_POSITION_WORLD.y-.25)/range_m;
+	float streak = noise(p*vec2(.035,.329)+vec2(-.013,.089)*t);
+	vec2 chop = vec2(.74*ripple+.39*swell,glitter-.5+.68*ripple+.36*(streak-.5));
+	if (d<1250. && slope<.39) {
+		vec2 ray = bearing+vec2(-bearing.y,bearing.x)*chop.x*.071;
+		float tilted = max(.001,slope*(1.+.44*chop.y)+.082*chop.y);
+		float image = bank_image(ray,tilted,deep,clamp(.47+.41*chop.x,.04,.96));
+		float strength = .69*(1.-smoothstep(.07,.39,slope))*(1.-smoothstep(650.,1250.,d));
+		tone = mix(tone,vec3(.037,.119,.112)+tone*.13,image*strength);
+	}
 	// 배와 안벽이 드리우는 그늘. 물결의 방향에 맞춰 가장자리만 흔들린다.
 	vec2 offset = sea-berth.xy;
 	if (dot(offset,offset)<676.) {
@@ -48,13 +113,24 @@ void fragment() {
 		float glint = smoothstep(.26,.53,ripple2+.18*glitter);
 		tone += vec3(.39,.46,.46)*glint*(1.-smoothstep(.05,.4,abs(hull-.88)));
 	}
+	// 부두와 같은 좌표계에서 양쪽 안벽까지 거리를 잰다.
+	if (dot(offset,offset)<16384.) {
+		vec2 across_pier = vec2(-berth.w,berth.z);
+		vec2 quay = vec2(dot(offset,berth.zw),dot(offset,across_pier))+vec2(2.4,17.935);
+		vec2 ray = vec2(dot(bearing,berth.zw),dot(bearing,across_pier));
+		vec2 left = max(abs(quay-vec2(-52.5,30.5))-vec2(23.5,12.5),vec2(0.));
+		vec2 right = max(abs(quay-vec2(74.,32.5))-vec2(28.,12.5),vec2(0.));
+		float gap = min(length(left),length(right));
+		tone *= .47+.53*smoothstep(.15,6.8,gap+chop.x*.98);
+		tone = pier_image(tone,ray,vec2(-31.5,40.)-quay,slope,chop,vec3(.39,.062,.039));
+		tone = pier_image(tone,ray,vec2(49.,42.)-quay,slope,chop,vec3(.74,.71,.64));
+	}
 	// 수리장 선체 아래 그늘과 파도에 끊어지는 반영. 선체 앞면까지 시선을 연장한다.
 	vec2 yard = sea-vec2(342.,271.);
 	if (abs(yard.x)<36. && abs(yard.y)<15.) {
 		float edge = max(abs(yard.x)-26.,abs(yard.y)-5.+max(0.,-yard.x-14.)*.29);
 		tone *= 1.-.65*(1.-smoothstep(-.7,5.,edge+ripple*1.35));
 	}
-	vec2 sight = sea-CAMERA_POSITION_WORLD.xz;
 	if (sight.y>0. && sea.y<266. && sea.y>55.) {
 		float ratio = (266.-sea.y)/max(.01,sight.y);
 		vec2 image = vec2(sea.x+ratio*sight.x,(CAMERA_POSITION_WORLD.y-.25)*ratio);
@@ -67,6 +143,7 @@ void fragment() {
 	}
 	// 양방향 연락선. 항적은 출발할 때 길어지고 접안하면서 짧아진다.
 	vec2 rel = sea-ferry.xy;
+	tone = ferry_image(tone,bearing,rel,slope,chop);
 	float along = dot(rel,ferry.zw);
 	float across = abs(dot(rel,vec2(-ferry.w,ferry.z)));
 	float speed = abs(thrust);
@@ -81,10 +158,13 @@ void fragment() {
 	tone *= 1.0-.57*shadow;
 	tone = mix(tone,vec3(.95,1.,.96),speed*trail*max(churn,arms)*(.75+.23*turbulence));
 	// 언덕 위에서 보이는 반사광. 멀리서는 잔물결을 바람결을 따라 긴 띠로 모은다.
-	vec2 bearing = normalize(sea-CAMERA_POSITION_WORLD.xz+vec2(.001));
 	float reflection = pow(max(0.,dot(bearing,vec2(.46947,.88295))),12.);
 	float distant = smoothstep(93.,380.,d);
-	float streak = noise(p*vec2(.035,.329)+vec2(-.013,.089)*t);
+	// 언덕에서는 작은 파도가 한 픽셀보다 좁아진다. 표면에 길게 남는 바람 자국으로 묶는다.
+	float gust = noise(p*vec2(.011,.087)+vec2(-.022,.056)*t+.8*breeze);
+	float lane = smoothstep(.56,.84,streak*.62+gust*.38);
+	float sheen = smoothstep(.34,.75,breeze)*(.038+.115*lane);
+	tone += vec3(.78,.94,1.)*sheen*distant*deep*(1.-smoothstep(820.,1460.,d));
 	float spark = smoothstep(.61,.97,streak+.18*(breeze-.5));
 	tone += vec3(1.,.945,.784)*reflection*distant*(.026+.32*spark)*(.38+.62*deep);
 	vec3 haze = mix(vec3(.405,.603,.706),vec3(.61,.764,.838),smoothstep(760.,2230.,d));

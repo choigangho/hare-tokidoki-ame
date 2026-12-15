@@ -10,7 +10,7 @@ def files():
     project = ROOT/'v12'
     for pattern in ('*.gd','*.gd.uid','*.gdshader','*.gdshaderinc','*.tscn','project.godot','README.md','baked/.gdignore'):
         yield from project.glob(pattern)
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','harbor.bin','shade.bin','window_view.bin','trail.bin'):
+    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','shade.bin','window_view.bin','trail.bin'):
         yield project/'baked'/name
     world = ROOT/'game10/data/v11'
     yield world/'world_v11.json'

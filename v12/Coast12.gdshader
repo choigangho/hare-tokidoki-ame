@@ -69,6 +69,10 @@ void fragment() {
 	// 해무는 물가에 낮게 남기고 중경 능선에는 숲의 밝고 어두운 면이 읽히도록 한다.
 	float middle = smoothstep(230.,590.,d)*(1.-smoothstep(870.,1500.,d));
 	air *= 1.-middle*(.17+.18*smoothstep(5.,47.,town.y));
+	// 낮은 물안개 위로 드러난 능선과 그 뒤의 산을 가른다.
+	float ridge = smoothstep(13.,66.,town.y)*smoothstep(580.,1150.,d);
+	air *= 1.-.21*ridge*(1.-smoothstep(1270.,2110.,d));
+	haze *= mix(vec3(1.),vec3(.83,.93,.985),ridge);
 	// 표고 격자 바깥쪽 절단면은 아래의 수면과 같은 색으로 녹인다.
 	vec2 edge = abs(town.xz-vec2(175.,400.))/vec2(2260.,1780.);
 	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));

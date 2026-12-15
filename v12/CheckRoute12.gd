@@ -1845,6 +1845,18 @@ func check_ferry() -> void:
 		push_error("[town12] 연락선 없음")
 		failed = true
 		return
+	var relief := ferry.water.get_shader_parameter("relief") as Texture2D
+	if not relief or relief.get_size()!=Vector2(456,361):
+		push_error("[town12] 물에 비치는 섬 자료 누락. tools/plan12/coast.py 실행 필요")
+		failed = true
+		return
+	var heights := relief.get_image()
+	# 반영 지도의 방향과 단위. 맞은편 봉우리와 연락선이 지나는 수면을 대조한다.
+	if heights.get_pixel(280,195).r*255.<45. or heights.get_pixel(228,196).r>0.:
+		push_error("[town12] 반영 높이 지도에서 산과 수면 좌표 확인 필요")
+		failed = true
+		return
+	print("[town12] 수로 반영 지도와 건너편 봉우리 표고 통과")
 	var previous := Ferry.WEST
 	for tick in range(int(Ferry.LEG*2)*10+1):
 		var seconds := tick*.1
