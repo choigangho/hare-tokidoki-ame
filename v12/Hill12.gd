@@ -49,7 +49,7 @@ func build() -> void:
 		for xy: Array in record.get("trunks",[]):
 			farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path")
+			fence(points,record.get("entry",false),record.lane=="gym_bank",record.lane=="orchard_path",record.lane=="LN074")
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
@@ -128,7 +128,7 @@ func forest_gate() -> void:
 	gate.letter("通行止",Vector3(0,.653,.212),.192,RED)
 	gate.finish_parts()
 
-func fence(points: Array,entry := false,bank := false,farm := false) -> void:
+func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -162,7 +162,13 @@ func fence(points: Array,entry := false,bank := false,farm := false) -> void:
 			since += foot.distance_to(last)
 			span(last+Vector3.UP*0.88,foot+Vector3.UP*0.88,0.049,0.047,"725744")
 			span(last+Vector3.UP*0.48,foot+Vector3.UP*0.48,0.024,0.024,"586561")
-			span(last-Vector3.UP*0.06,foot-Vector3.UP*0.06,0.152,0.35,"9d9586")
+			# 좁은 윗골목 현관을 비켜난 구간은 난간 하부를 비탈 속까지 연장한다.
+			var depth := 0.0
+			if roof_lane:
+				var wing := maxf(1.-absf(foot.z+165.94)/2.2,1.-absf(foot.z+179.3)/2.6)
+				depth = smoothstep(0.,.5,wing)*1.15
+			var drop := Vector3.UP*(.06+depth*.5)
+			span(last-drop,foot-drop,.152,.35+depth,"9d9586")
 		if i==0 or i==path.size()-1 or (since>1.34 and foot.distance_to(path[-1])>0.68):
 			piece(foot+Vector3.UP*0.376,Vector3(0.046,1.025,0.046),"4f5a57")
 			piece(foot+Vector3.UP*0.152,Vector3(0.099,0.064,0.099),"535553")

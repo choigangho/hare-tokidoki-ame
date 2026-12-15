@@ -33,6 +33,7 @@ import summit
 import west_view
 import west_lane
 import north_ridge
+import roof_lane
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -123,6 +124,7 @@ def read(path, *, street=False, scatter=False):
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
+                pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
                     lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
