@@ -177,7 +177,8 @@ func check_school_landing() -> void:
 
 func check_school_bridge() -> void:
 	var walker := town.walker
-	var path := PackedVector3Array([Vector3(173.5,0,-229.75),Vector3(172.5,0,-229.125),
+	var path := PackedVector3Array([Vector3(177.75,0,-230.75),Vector3(177,0,-230.12),
+		Vector3(175.875,0,-229.875),Vector3(173.5,0,-229.75),Vector3(172.5,0,-229.125),
 		Vector3(171.5,0,-229.125),Vector3(170.5,0,-228.75),Vector3(170.25,0,-228.125),
 		Vector3(170.25,0,-227.81)])
 	walker.reset()
@@ -186,6 +187,12 @@ func check_school_bridge() -> void:
 	follow(path)
 	if failed:
 		return
+	for i in range(10):
+		var x := 171.1+i*.58
+		if not walker.hill.blocked(Vector2(x,-228.47-(x-171.01)*.175),39.64-(x-171.01)*.08):
+			push_error("[town12] 학교 위 비탈 난간 누락 x=%s"%x)
+			failed = true
+			return
 	if absf(walker.foot_y-39.74)>.015 or not walker.hill.blocked(Vector2(169.84,-227.61),39.74):
 		push_error("[town12] B1989 위층 현관 다리와 옆 난간 확인")
 		failed = true
