@@ -5,7 +5,21 @@ const DARK := "392d26"
 const RIM := "ae8655"
 const GLASS := "38484a"
 const CLOTH := "345558"
+# 전시함 앞의 단은 지형 격자의 모서리를 덮는다. 실물과 발판이 같은 폭을 쓴다.
+const STEPS := [Rect2(-.35,.04,4.08,.848),Rect2(-.35,.888,4.08,.315)]
+const LEVELS := [-.178,-.315]
+var stone: Texture2D
 var pots := PackedVector3Array()
+
+func part_material(tint: String) -> Material:
+	var mat := super.part_material(tint) as StandardMaterial3D
+	if stone and tint in ["988e7e","8d8478","827b6c"]:
+		mat.albedo_texture = stone
+		mat.albedo_color *= Color(1.45,1.45,1.45)
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE*1.23
+	return mat
 
 func build(house: Dictionary,side: int) -> float:
 	var a: Array = house.poly[side+1]
@@ -21,7 +35,10 @@ func build(house: Dictionary,side: int) -> float:
 		block(x,high*.5,.032,.113,high,.094,DARK)
 	block(w*.5,high-.05,.086,w,.143,.197,WOOD)
 	if house.id=="B2491":
-		store(w)
+		if side==2:
+			store(w)
+		else:
+			shed_wall(w,side==1)
 	else:
 		block(w*.5,2.72,.062,w,.17,.123,DARK)
 		upper(w*.5)
@@ -240,3 +257,92 @@ func postcard(x: float,y: float,z: float,i: int) -> void:
 		block(x-.10+.02*j,level+h*.5,z+.021,.0201,h,.004,"506467")
 	block(x+.024,level-.019,z+.022,.059,.01,.005,PAPER)
 	block(x+.016,level-.008,z+.022,.021,.012,.005,PAPER)
+
+func shed_wall(w: float,front: bool) -> void:
+	var center := w*.5
+	for i in range(27):
+		block((i+.5)*w/27,1.18,.043,w/27-.008,2.36,.064,["684836","77513b","684836","634433","714a35"][i%5])
+		if i%3==0:
+			block((i+1)*w/27,1.17,.085,.033,2.34,.031,DARK)
+	block(center,.035,.088,w,.086,.091,WOOD)
+	block(center,-.285,.025,w,.55,.092,"827b6c")
+	if front:
+		# 선홈통 아래에 좁은 배수 뚜껑을 놓는다.
+		block(w-.16,-.464,.313,.271,.063,.316,"424440")
+		for i in range(7):
+			block(w-.16,-.429,.184+i*.042,.262,.012,.019,"787e72")
+		exhibit(center)
+		stone_steps()
+		# 물받이 끝에서 옆길 모서리로 내린다.
+		block(center,2.405,.228,w+.36,.079,.115,"65706a")
+		for i in range(6):
+			block(.23+i*.725,2.364,.167,.033,.035,.223,DARK)
+		block(w-.162,2.318,.22,.128,.121,.123,"58615a")
+		span(Vector3(w-.162,2.29,.22),Vector3(w-.162,2.07,.132),.072,.072,"65706a")
+		block(w-.162,.873,.132,.074,2.41,.074,"65706a")
+		for y: float in [.19,1.93]:
+			block(w-.162,y,.123,.094,.051,.113,DARK)
+		span(Vector3(w-.162,-.32,.132),Vector3(w-.162,-.402,.21),.073,.07,"65706a")
+	else:
+		block(center,1.55,.097,2.42,.802,.066,DARK)
+		for i in range(3):
+			var x := center+(i-1)*.772
+			block(x,1.55,.129,.736,.695,.033,"546861" if i!=1 else "627477")
+			for j in range(5):
+				block(x+(j-2)*.142,1.55,.171,.026,.71,.036,WOOD)
+		block(center,1.12,.148,2.54,.061,.208,"55473b")
+		piece(Vector3(center,2.03,.19),Vector3(2.7,.049,.439),CLOTH,Basis(Vector3.RIGHT,.13))
+		for x: float in [center-1.16,center+1.16]:
+			span(Vector3(x,1.801,.104),Vector3(x,1.995,.377),.033,.042,DARK)
+		block(.52,.66,.142,.317,.461,.176,"777e73")
+		block(.52,.74,.237,.22,.106,.021,GLASS)
+		block(.52,.033,.151,.032,.818,.033,"636860")
+
+func exhibit(x: float) -> void:
+	block(x,1.19,.115,3.16,1.33,.1,DARK)
+	block(x,1.19,.173,3.05,1.222,.028,"d4c4a2")
+	for i in range(3):
+		var cx := x+(i-1)*.985
+		var panel := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(.864,.822)
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://ChannelPrint12.gdshader")
+		paint.set_shader_parameter("sheet",float(i))
+		quad.material = paint
+		panel.mesh = quad
+		panel.position = Vector3(cx,1.26,.192)
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(panel)
+		letter(["坂 の 屋 根","朝 の 渡 し","向 こ う 岸"][i],Vector3(cx,.739,.196),.061,INK)
+	for side: float in [-1,1]:
+		block(x+side*1.55,1.19,.18,.064,1.32,.073,WOOD)
+		block(x+side*.494,1.19,.2,.034,1.24,.034,WOOD)
+	block(x,.55,.171,3.24,.063,.168,WOOD)
+	block(x,1.867,.204,3.31,.068,.347,"495954")
+	block(x,1.822,.308,3.06,.022,.053,"e4cc8b")
+	block(x,2.077,.103,1.58,.247,.054,DARK)
+	letter("霧 屋　ま ち の 画 廊",Vector3(x,2.083,.137),.111,PAPER)
+
+func stone_steps() -> void:
+	for i in range(STEPS.size()):
+		var step: Rect2 = STEPS[i]
+		var top: float = LEVELS[i]
+		var c := step.get_center()
+		block(c.x,top-.224,c.y,step.size.x,.41,step.size.y,"655f58")
+		for j in range(6):
+			var sx := step.size.x/6
+			var x := step.position.x+sx*(j+.5)
+			block(x,top-.064,c.y,sx-.008,.128,step.size.y+.014,"988e7e" if (i+j)%3 else "8d8478")
+			block(x,top-.01,step.end.y+.008,sx-.009,.018,.008,"b4aa97")
+			# 멀리서 여러 가는 홈이 점멸하지 않도록 넓은 미끄럼 방지 띠를 한 줄로 넣는다.
+			block(x,top+.0005,step.end.y-.061,sx-.076,.002,.042,"807768")
+
+func gallery_floor(at: Vector2,ground: float) -> float:
+	if not is_finite(ground):
+		return ground
+	var p := to_local(Vector3(at.x,position.y,at.y))
+	for i in range(STEPS.size()):
+		if STEPS[i].has_point(Vector2(p.x,p.z)):
+			return maxf(ground,position.y+LEVELS[i])
+	return ground

@@ -25,6 +25,7 @@ var railway: Railway
 var bridge: Bridge
 var water_gate: Node3D
 var cycle_yard: Node3D
+var gallery: Node3D
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var shop_edges := PackedVector2Array()
@@ -138,6 +139,8 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
+		ground = gallery.gallery_floor(flat,ground)
 	if cycle_yard:
 		ground = cycle_yard.floor_at(flat,ground)
 	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
