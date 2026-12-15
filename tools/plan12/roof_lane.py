@@ -1,0 +1,79 @@
+"""LN143에서 지붕 옆 윗골목 LN074와 아랫골목 LN053으로 갈라지는 계단."""
+import numpy as np
+from shapely import LineString
+
+# 옛 부채꼴 단이 한 점으로 모이는 구간. 왼쪽 현관 앞까지 폭을 줄여 간다.
+LEFT = 143.33
+TURN = 158.93
+END = 163.59
+RUN = (END-TURN)/11
+RIGHT = [147.29,147.29,147.30,147.31,147.32,147.33,147.35,147.37,147.31,146.9,146.43]
+FLIGHT = [(TURN+i*RUN,37.31+i*.178,x) for i,x in enumerate(RIGHT)]
+LANDING = [(143.33,146.08,157.83,TURN,37.31),
+           (146.08,147.28,158.11,159.02,37.12),
+           (147.28,149.04,157.50,159.46,36.94)]
+
+
+def cut(name,pos,normals,uv,tri,clip):
+    if name=='R_conc_stair':
+        q = pos[tri]
+        x,_,z = q.mean(1).T
+        upper = (x>143.2)&(x<147.55)&(z<-157.74)&(z>-163.61)&(q[:,:,1].max(1)>37.20)
+        tri = tri[~upper]
+        return pos,normals,uv,tri
+    return clip(pos,normals,uv,tri,[(a,b,c,d) for a,b,c,d,_ in LANDING])
+
+
+def paving(slab):
+    def block(x0,x1,y0,y1,h):
+        return slab([0,0,0],[0,0,1],x0,x1,-y1,-y0,h,h-34.6)
+    for entry in LANDING[:-1]:
+        yield block(*entry)
+    # 아래층 첫 단과 같은 각도로 층계참의 코를 돌린다.
+    name,rgb,p,n,uv,t = block(*LANDING[-1])
+    top = p[:,2]<-159
+    p[top,2] += (p[top,0]-147.28)*1.045
+    uv[top,1] = p[top,2]*.65
+    n[:,0] -= n[:,2]*1.045
+    n /= np.linalg.norm(n,axis=1,keepdims=True)
+    yield name,rgb,p,n,uv,t
+    # 옛 길 삼각형이 톱니 모양으로 끝난 곳을 받치되 디딤면 위로 내밀지 않는다.
+    yield block(142.95,147.28,156.08,158.65,36.88)
+    yield block(147.24,149.15,156.36,158.89,36.36)
+    yield block(149.03,150.61,156.44,157.85,36.35)
+    yield block(147.26,147.34,158.86,162.48,37.05)
+
+    for y,h,right in FLIGHT:
+        yield block(LEFT,right,y,y+RUN+.025,h)
+
+
+def details(world):
+    lips = [[146.09,158.14,37.12,147.24,158.14,37.12,0,1],
+            [147.26,158.16,37.12,147.26,158.91,37.12,-1,0],
+            [147.38,159.33,36.94,148.94,157.70,36.94,-.723,-.691]]
+    for i,(y,h,right) in enumerate(FLIGHT):
+        lips.append([LEFT+.12 if i else 146.09,y+.016,h,right-.11,y+.016,h,0,1])
+    inside = [[LEFT+.14,y+.052,h] for y,h,_ in FLIGHT[1:]]
+    edge = [[147.16,158.71,37.12]]+[[right-.13,y+.08,h] for y,h,right in FLIGHT]
+    edge.extend([[145.9,163.57,39.09],[145.56,163.92,39.15]])
+    # 지붕 옆 난간은 골목을 따라 꺾는다. 집의 현관들은 반대편에 있다.
+    pts = np.asarray(next(l['pts'] for l in world['lanes'] if l['id']=='LN074'))
+    line = LineString(pts[:,:2])
+    station = np.r_[0,np.linalg.norm(np.diff(pts[:,:2],axis=0),axis=1).cumsum()]
+    for s in np.arange(6.5,39.5,.48):
+        tangent = np.subtract(line.interpolate(s+.5).coords[0],line.interpolate(s-.5).coords[0])
+        offset = np.interp(s,[6.5,7.6,18,25,30,34,39],[.65,.41,.42,.38,.42,.55,.60])
+        # 두 현관을 지날 때 바깥쪽에 여유를 둔다. 난간 받침도 같이 굽힌다.
+        offset += np.interp(s,[6.5,7.4,8.6,10.3,20.1,21.7,23.8,25.3],[0,.25,.30,0,0,.17,.17,0])
+        p = line.interpolate(s).coords[0]+offset*tangent[::-1]*[1,-1]/np.linalg.norm(tangent)
+        edge.append([*p,np.interp(s,station,pts[:,2])])
+    return dict(lane='LN074',lips=lips,rails=[inside,np.round(edge,4).tolist()])
+
+
+def lower_rail(lips):
+    # 첫 두 단은 갈림길의 넓은 참과 겹친다. 그 아래부터 실제 계단 코 끝을 따른다.
+    rail = [[149.01,157.68,36.95],[149.86,157.76,36.66]]
+    for lip in lips[2:]:
+        p,q = np.array(lip[:3]),np.array(lip[3:6])
+        rail.append((p+(q-p)*(.093/np.linalg.norm(q-p))).tolist())
+    return np.round(rail,4).tolist()
