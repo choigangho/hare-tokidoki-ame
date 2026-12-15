@@ -61,3 +61,49 @@ def rooftop_details(mesh,eave,u,v,floors,area,skip=None):
     uv = np.tile([3.,0.],(len(ids)*8,1))
     mesh(p.reshape(-1,3),triangles,tint.repeat(8,axis=0),uv)
     print('[town12] 수로 주변 옥상',len(indices),'곳',len(ids),'부재')
+
+
+def pitched_roofs(mesh,eave,ridge,u,v,axis,hip,colors):
+    """가까운 집의 처마를 벽 너머까지 같은 경사로 연장하고 끝판과 용마루를 닫는다."""
+    up = np.array([0.,1.,0.])
+    a = np.linalg.norm(u,axis=1)[:,None]
+    b = np.linalg.norm(v,axis=1)[:,None]
+    over = np.minimum(.36,.094*b)
+    du = u/a*over
+    dv = v/b*over
+    low = eave-(ridge-eave)*over/b
+    edge = axis+du*(~hip[:,None])
+    U,V = u+du,v+dv
+    shell = np.stack([low-U-V,low+U-V,low+U+V,low-U+V,ridge-edge,ridge+edge],axis=1)
+    top = shell+.145*up
+    trim = colors*.73
+
+    def emit(points,faces,tint,kind=3.):
+        n,m,_ = points.shape
+        if not n:
+            return
+        triangles = (np.arange(n)[:,None,None]*m+faces).reshape(-1,3)
+        uv = np.full((n,m,2),kind)
+        uv[:,:,1] = points[:,0:1,1]-points[:,:,1]
+        mesh(points.reshape(-1,3),triangles,tint.repeat(m,axis=0),uv.reshape(-1,2))
+
+    for four in (False,True):
+        use = hip==four
+        roof = [[0,4,5],[0,5,1],[4,3,2],[4,2,5]]
+        if four:
+            roof.extend([[1,5,2],[3,4,0]])
+        emit(top[use],roof,colors[use],2.25)
+        emit(shell[use],np.array(roof)[:,::-1],trim[use])
+        rim = [0,1,2,3,0] if four else [0,1,5,2,3,4,0]
+        sides = []
+        for i,j in zip(rim,rim[1:]):
+            sides.extend([[i,i+6,j+6],[i,j+6,j]])
+        emit(np.concatenate([shell[use],top[use]],axis=1),sides,trim[use])
+
+    # 용마루의 양 끝도 막아 비스듬히 본 집에서 하늘이 새지 않게 한다.
+    cap = ridge+.132*up
+    lip = v/b*np.minimum(.135,b*.09)
+    beam = np.stack([cap-edge-lip,cap+edge-lip,cap+edge+lip,cap-edge+lip,
+                     cap-edge+.18*up,cap+edge+.18*up],axis=1)
+    emit(beam,[[0,4,5],[0,5,1],[4,3,2],[4,2,5],[1,5,2],[3,4,0]],colors*.85)
+    print('[town12] 경사 지붕 처마와 용마루',len(eave),'채')
