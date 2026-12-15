@@ -37,6 +37,16 @@ void fragment() {
 		// 실제 보행선에 맞춘 흙길. 양옆은 풀과 자갈이 들쭉날쭉하게 남는다.
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(210.,100.)+.0625)/vec2(100.,140.);
 		float worn = texture(trail,at).r;
+		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
+		vec2 farm = ground_pos-vec2(142.65,-112.63);
+		if (dot(farm,farm)<110.) {
+			float along = dot(farm,vec2(.731,-.682));
+			float across = dot(farm,vec2(.682,.731));
+			float wander = .065*sin(2.2*along)+.041*sin(4.5*along);
+			float margin = abs(across+wander)+.05*sin(8.5*along)+.24*(noise-.3);
+			float band = smoothstep(-.12,.38,along)*(1.-smoothstep(9.15,9.91,along));
+			worn = max(worn,band*.82*(1.-smoothstep(.06,.56,margin)));
+		}
 		vec3 grit = texture(surface_tex,ground_pos*1.73).rgb;
 		float grain = dot(grit,vec3(.333));
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
