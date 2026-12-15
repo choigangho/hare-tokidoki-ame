@@ -829,8 +829,8 @@ func check_studio() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=6:
-		push_error("[town12] 육교 아래 세 점포 면 확인 필요")
+	if edges.size()!=8:
+		push_error("[town12] 육교 주변 네 점포 면 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -852,6 +852,19 @@ func check_kiriya() -> void:
 				push_error("[town12] 육교 아래 가게 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
+	# 진열장을 따라 옆문 계단을 비켜 햇빛 드는 골목으로 들어간다.
+	var bakery := town.get_node("Bakery") as Node3D
+	var passage := PackedVector3Array()
+	for local: Vector3 in [Vector3(.2,0,1.15),Vector3(4.55,0,1.15),Vector3(6.85,0,1.32),Vector3(6.85,0,-4),Vector3(6.85,0,-10)]:
+		passage.append(bakery.to_global(local))
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(passage[0].x,passage[0].z))
+	walker.eye = passage[0]+Vector3.UP*(walker.foot_y+walker.EYE-passage[0].y)
+	follow(passage)
+	passage.reverse()
+	follow(passage)
+	if not failed:
+		print("[town12] 빵집 진열장과 옆문 골목 왕복 통과")
 	# 창고 앞에서 커피 창을 지나 모서리를 돌아 진열장 앞으로 들어간다.
 	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
 		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.58,0,-82.37),
