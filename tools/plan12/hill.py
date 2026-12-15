@@ -202,10 +202,14 @@ def hill(world, read, src, routes, dest):
     rail = np.column_stack([centers-side*(s['w']/2-.07),height])
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
-    result.append(summit.stone_turn())
+    turn = summit.stone_turn()
+    result.append(turn)
     result.append(bath_path.details())
     result.append(descent.lemon_edge(read(src)))
-    result.append(west_view.details())
+    view = west_view.details()
+    # 해안 쪽 연석과 충돌선을 직각 계단 발치까지 한 줄로 만든다.
+    view['rails'][2].extend(reversed(turn['rails'].pop(0)))
+    result.append(view)
     # 긴 계단 두 구간 사이의 경사로에서도 같은 쪽 손잡이를 이어 잡을 수 있게 한다.
     lower_rail, upper_rail = [r['rails'] for r in result if r['lane']=='LN097']
     lower_rail[-1].extend([[6.01,146.4,40.85],[5.95,147.2,41.02],

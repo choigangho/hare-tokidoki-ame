@@ -1218,7 +1218,26 @@ func check_view_junction() -> void:
 			follow(PackedVector3Array([start,end,start]))
 			if failed:
 				return
-	print("[town12] 전망 계단 윗참 두 단과 세 갈래 왕복 통과")
+	if is_finite(walker.height_at(Vector2(60.25,-135.25))):
+		push_error("[town12] 돌담길 옹벽 위로 보행면이 연결됨")
+		failed = true
+		return
+	# 돌담길 직각 계단. 아랫단부터 모서리를 돌아 윗단까지 폭을 달리해 왕복한다.
+	for offset: float in [-.42,0.,.42]:
+		var path := PackedVector3Array([Vector3(60.54,0,-133.64+offset),
+			Vector3(58.12+offset,0,-133.64+offset),Vector3(58.12+offset,0,-136.47)])
+		check_step_strip(Vector2(56.48,-133.91+offset),Vector2(58.4,-133.64+offset))
+		if failed:
+			return
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 전망 계단 윗참 두 단과 세 갈래·돌담길 직각 계단 왕복 통과")
 
 func check_west_landing() -> void:
 	var walker := town.walker
@@ -2844,7 +2863,8 @@ func check_hill() -> void:
 	var ridge_connected := false
 	var sea_connected := false
 	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
-	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76)]
+	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76),
+		Vector3(46.44,45.52,-134.57),Vector3(57.08,45.48,-132.77),Vector3(59.28,45.36,-134.51)]
 	var banks := 0
 	var count := 0
 	var bend := PackedVector3Array()
