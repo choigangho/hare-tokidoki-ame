@@ -26,11 +26,29 @@ def fronts(parts):
     return result
 
 
+def port_front(kind,p,t):
+    # B2297.3 비탈의 국숫집과 옆 셔터. 문설주와 셔터 상자는 두고 차양 받침만 걷는다.
+    if kind not in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_noren'):
+        return t
+    along = np.array([-6.7,0.,8.21])
+    along /= np.linalg.norm(along)
+    up = np.array([0.,1.,0.])
+    x,h,d = ((p-[39.38,23.9,-84.02])@np.array([along,up,np.cross(along,up)]).T).T
+    if kind=='H_sf_noren':
+        mask = (x>3.73)&(x<4.98)&(h>1.34)&(h<1.96)&(d>.04)&(d<.05)
+    else:
+        mask = (x>5.39)&(x<10.51)&(h>2.19)&(h<2.66)&(d>-.01)&(d<.97)
+        if kind=='H_frame':
+            mask &= ((x>5.52)&(x<5.57))|((x>10.32)&(x<10.37))
+    return t[~mask[t].all(1)]
+
+
 def replace(parts):
     shops = fronts(parts)
     # 가게가 있는 두 골목을 먼저 추린 뒤 각 셔터의 로컬 좌표로 판정한다.
     area = np.array([s["at"] for s in shops])
     for kind,col,p,n,uv,t in parts:
+        t = port_front(kind,p,t)
         if kind in ('H_sf_sign','H_sf_stripe','H_frame','H_sf_shutter'):
             mid = p[t].mean(1)
             x,h,z = mid.T
