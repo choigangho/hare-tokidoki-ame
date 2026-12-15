@@ -19,6 +19,9 @@ func build() -> void:
 	condenser(Vector3(9.93,0,5.62))
 	block(Vector3(10.86,.11,5.61),Vector3(1.45,.2,.17),"97988f")
 	antenna(Vector3(2.49,0,3.74))
+	# 능선 아래 B2280. 경사진 금속 지붕의 서로 다른 면에 받침을 고정한다.
+	frame = Transform3D(Basis.IDENTITY,Vector3(76.4,43.49,-99.7))
+	antenna(Vector3.ZERO,[Vector3(-1.,-.31,0),Vector3(1.,.05,0),Vector3(0,-.27,-1.),Vector3(0,-.01,1.)])
 	finish_parts()
 	finish_tubes(pipes,18)
 	aerial.finish(self)
@@ -49,7 +52,7 @@ func condenser(at: Vector3) -> void:
 		var dx := i*.08
 		block(at+Vector3(dx,1.223,0),Vector3(.019,.018,2.*sqrt(.135-dx*dx)),"97988f")
 
-func antenna(at: Vector3) -> void:
+func antenna(at: Vector3,feet: Array = []) -> void:
 	var tip := frame*(at+Vector3.UP*2.54)
 	aerial.segment(frame*at,tip,.038)
 	var across := Vector3(.83,0,.56).normalized()
@@ -59,7 +62,10 @@ func antenna(at: Vector3) -> void:
 		var p := tip+along*(i*.17-.43)
 		var arm := across*(.39-i*.018)
 		aerial.segment(p-arm,p+arm,.017)
-	for i in 3:
-		var foot := at+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/3.)*.94
+	if feet.is_empty():
+		for i in 3:
+			feet.append(Vector3.RIGHT.rotated(Vector3.UP,TAU*i/3.)*.94)
+	for delta: Vector3 in feet:
+		var foot := at+delta
 		block(foot+Vector3.UP*.06,Vector3(.24,.14,.24),"767b78")
 		aerial.segment(frame*(foot+Vector3.UP*.12),tip-Vector3.UP*.82,.009)
