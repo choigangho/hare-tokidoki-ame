@@ -53,6 +53,7 @@ import gym_stairs
 import rail_lane
 import grove_steps
 import east_steps
+import east_climb
 import stationery
 import east_doors
 import camera_lane
@@ -127,6 +128,7 @@ def read(path, *, street=False, scatter=False):
         triangles = array(part['indices']).reshape(-1,3)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
+            pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
@@ -169,6 +171,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
+                    triangles = east_climb.trim(pos,triangles)
                     triangles = east_steps.trim(pos,triangles)
                     stationery.footing(pos)
                     triangles = grove_steps.cut_old(pos,triangles)
@@ -199,6 +202,7 @@ def read(path, *, street=False, scatter=False):
         yield from stationery.pads()
         yield from east_doors.pads()
         yield from east_steps.pads()
+        yield from east_climb.pads(path.with_name("world_v11.json"))
         world = json.loads(path.with_name("world_v11.json").read_text())
         yield from citrus_lane.paving(world)
         yield rail_east.pavement(world)
@@ -624,6 +628,7 @@ def bake(tmp):
     gym_stairs.clear_buried(tmp/'trees.json')
     east_doors.garden(tmp/"trees.json",read)
     east_steps.garden(tmp/"trees.json",read)
+    east_climb.garden(tmp/"trees.json",read)
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
