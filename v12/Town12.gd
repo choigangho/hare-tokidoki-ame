@@ -232,6 +232,10 @@ func _ready() -> void:
 		var rail_garden := preload("res://RailGarden12.gd").new()
 		add_child(rail_garden)
 		rail_garden.build()
+		var stone_lane := preload("res://StoneLane12.gd").new()
+		stone_lane.name = "StoneLane"
+		add_child(stone_lane)
+		stone_lane.build(village.finish("Masonry"))
 		var ridge_windows := preload("res://RidgeWindows12.gd").new()
 		add_child(ridge_windows)
 		ridge_windows.build()
