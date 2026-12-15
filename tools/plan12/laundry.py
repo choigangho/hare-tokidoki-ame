@@ -19,17 +19,26 @@ def laundry(groups, pos, normals, triangles):
         center = (a+b)*.5
         seed = int(np.rint(center*100) @ [31,103,59]) % 2**32
         rng = np.random.default_rng(seed)
-        if rng.random()>.37:
+        # B2248의 능선 쪽에서 보이는 두 장대. 윗창에는 큰 수건을 나란히 넌다.
+        upper = np.linalg.norm(center-[15.689,49.7,-141.795])<.02
+        east = np.linalg.norm(center-[24.402,46.9,-146.888])<.02
+        if rng.random()>.37 and not (upper or east):
             continue
         count += 1
         key = np.floor(center[[0,2]]/48).astype(int)
-        pieces = groups[(*key,'Detail')]
+        pieces = groups[(*key,'Laundry')]
         lengths = rng.uniform(.33,.51,rng.integers(2,4))
+        if upper:
+            lengths = np.array([.62,.54,.46])
         offset = (length-lengths.sum()-.075*(len(lengths)-1))/2
-        for width in lengths:
+        for i,width in enumerate(lengths):
             tint = PALETTE[rng.integers(len(PALETTE))]
             stripe = rng.random()<.45
             drop = rng.uniform(.43,.75)
+            if upper or east:
+                tint = PALETTE[([0,2,4] if upper else [1,5,3])[i]]
+                stripe = i!=1
+                drop = [.95,.66,.78][i] if upper else drop
             phase = rng.uniform(0,6.28)
             u = np.linspace(0,1,7)
             # 3 cm 장대의 뒷면에서 앞면으로 감싸고 밑단에만 가는 줄을 넣는다.
@@ -44,6 +53,10 @@ def laundry(groups, pos, normals, triangles):
             if not stripe:
                 bands = bands[:5]+bands[-1:]
             xyz = np.array(bands).reshape(-1,3)
+            # 앞뒤가 만나는 접힌 부분은 고정하고 아래로 내려갈수록 변위를 늘린다.
+            # 같은 높이의 두 자락은 같은 바람을 받도록 장대 위 기준점을 함께 기록한다.
+            weight = np.maximum(0.,a[1]-xyz[:,1]-.004)**2
+            wind = np.column_stack([weight,np.full(len(xyz),center[0]*.83+center[2]*.42)])
             cells = np.arange(len(xyz)).reshape(len(bands),len(u))[:-1,:-1].ravel()
             faces = (cells[:,None]+[0,1,len(u)+1,0,len(u)+1,len(u)]).reshape(-1,3)
             colors = np.tile(tint,(len(faces),1))
@@ -62,7 +75,7 @@ def laundry(groups, pos, normals, triangles):
                 np.add.at(smooth,remap.ravel(),n.repeat(3,axis=0))
                 smooth /= np.maximum(np.linalg.norm(smooth,axis=1,keepdims=True),1.e-6)
                 verts = np.column_stack([xyz[flat],smooth[remap.ravel()],
-                                         np.zeros((len(flat),2)),colors.repeat(3,axis=0)])
+                                         wind[flat],colors.repeat(3,axis=0)])
                 pieces.append((verts.astype('f'),np.arange(len(verts))))
             offset += width+.075
     print('[town12] 빨래를 넌 창',count)

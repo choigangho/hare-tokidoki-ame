@@ -8,7 +8,7 @@ const CORD := "51443a"
 const IRON := "415252"
 const KNOT := Vector3(-.965,1.856,.742)
 var tubes := {}
-var paper := Node3D.new()
+var paper: Node3D
 var elapsed := 0.
 
 func build() -> void:
@@ -81,6 +81,7 @@ func bell() -> void:
 		tube(tubes,KNOT+Vector3.UP*(.069+.015*i),sqrt(1.-pow(i/6.,2))*.069,.017,IRON)
 	tube(tubes,KNOT+Vector3.UP*.06,.075,.01,"81947f")
 	tube(tubes,KNOT+Vector3.UP*.032,.014,.016,BROWN)
+	paper = Node3D.new()
 	add_child(paper)
 	paper.position = KNOT
 	var strip := preload("res://Structure12.gd").new()
@@ -94,7 +95,7 @@ func bell() -> void:
 func _process(delta: float) -> void:
 	elapsed += delta
 	var camera := get_viewport().get_camera_3d()
-	if not camera or camera.global_position.distance_squared_to(global_position)>36.*36.:
+	if not paper or not camera or camera.global_position.distance_squared_to(global_position)>36.*36.:
 		return
 	var breeze := .53+.31*sin(elapsed*.87)+.13*sin(elapsed*2.1)
 	paper.rotation = Vector3(.27*sin(elapsed*6.1)*breeze,.58*sin(elapsed*2.73),breeze*(.48+.35*sin(elapsed*5.1)))
