@@ -101,7 +101,11 @@ def asphalt_uv(tri,pos):
 
 def school_covers(tri,world):
     # 학교 서쪽의 창고 앞에서 북쪽 굽이까지. 두 계단의 발치와 전봇대 기초를 돌아간다.
-    line=np.array([[177.21,153.2],[177.2,155],[177.06,157.3],[176.58,163.7],
+    # 서쪽 교정 입구 반대편으로 돌아 내려간다.
+    line=np.array([[196,151.25],[187,151.15],[185.03,151.11],[184.19,150.97],
+                   [183.21,150.71],[179.14,149.2],[178.48,148.84],[178,148.82],
+                   [177.45,149.05],[176.98,149.64],[176.84,150.15],[176.96,150.72],
+                   [177.21,153.2],[177.2,155],[177.06,157.3],[176.58,163.7],
                    [176.04,172.3],[175.84,175.75],[175.48,179.12],[175.54,182.01],
                    [175.54,183.17],[174.72,184.05],[174.72,186.56],[174.91,188.1],[175.18,190.02],
                    [175.23,191.95],[175.84,197.4],[176.94,200.12],[179.45,202.05],[180.13,202.78],
@@ -111,7 +115,7 @@ def school_covers(tri,world):
     side = np.gradient(pts,axis=0)[:,::-1]*[-1,1]
     line = np.vstack((line,pts+side*.93/np.linalg.norm(side,axis=1,keepdims=True)))
     x,_,z = tri.mean(1).T
-    return project(tri[(x>168)&(x<221)&(z<-149)&(z>-238)].astype(float),line)
+    return project(tri[(x>168)&(x<221)&(z<-147)&(z>-238)].astype(float),line)
 
 
 def school_axis(world):
@@ -168,3 +172,84 @@ def bend_details():
     rail.extend([x-.043,234.78,z] for x,z in TURN)
     rail.extend([[216.48,234.34,28.04],[215.47,234.34,28.04]])
     return dict(lane='LN113',rails=[rail],lips=lips)
+
+
+def school_turn(kind, pos, normals, tris):
+    """교정 서쪽 굽이에서 서로 다른 길에 속한 정점과 석축의 윗변을 같은 높이로 잇는다."""
+    def ramp(t):
+        t = np.clip(t,0.,1.)
+        return t*t*(3.-2.*t)
+
+    x,h,z = pos.T
+    hit = (x>177.5)&(x<183)&(z< -149.9)&(z> -155.7)
+    if not hit.any():
+        return pos,normals
+    # 차도 옆면은 윗변과 같은 양만큼 옮긴다. 돌담의 아래쪽은 흙 높이를 유지한다.
+    xy,inv = np.unique(pos[hit][:,[0,2]],axis=0,return_inverse=True)
+    inv = inv.ravel()
+    top = np.full(len(xy),-np.inf)
+    np.maximum.at(top,inv,h[hit])
+    x,y = xy[:,0],-xy[:,1]
+    upper = 24.56+.119*(y-150.)
+    lower = 24.115-.195*(x-180.)-.07*(y-152.)
+    # 오르막에서 내려다본 안쪽은 더 늦게 꺾고, 반대편은 기존 길에서 자연스럽게 이어진다.
+    blend = ramp((x-177.15-.24*(y-151.))/4.65)
+    target = upper*(1.-blend)+lower*blend
+    mix = ramp((x-177.5)/.83)*ramp((183.-x)/1.55)*ramp((y-149.9)/1.21)*ramp((155.7-y)/2.62)
+    delta = ((target-top)*mix)[inv]
+    if kind=='W_ishizumi':
+        delta[h[hit]<top[inv]-.002] = 0
+    moved = pos.copy()
+    moved[hit,1] += delta
+    # 1차 생성기의 급경사 삼각형도 새 기울기로 보행면과 배수로 투영에 포함한다.
+    affected = tris[hit[tris].any(1)]
+    a,b,c = moved[affected].transpose(1,0,2).astype(float)
+    n = np.cross(b-a,c-a)
+    n *= np.sign(n[:,1:2])
+    keep = (n[:,1]>1.e-9)&(normals[affected,1].mean(1)>0)
+    normals = normals.copy()
+    normals[affected[keep]] = (n[keep]/np.linalg.norm(n[keep],axis=1,keepdims=True))[:,None,:]
+    return moved,normals
+
+
+def school_corner(source):
+    # 흙길 입구를 비우고 안쪽 석축을 따라 강판을 잇는다. 높이는 굽이 보정 후 포장면에서 읽는다.
+    from shapely import Point
+    _,_,p,n,_,t = next(part for part in source if part[0]=='R_asphalt')
+    x,_,z = p[t].mean(1).T
+    tri = p[t[(x>175)&(x<185)&(z<-150)&(z>-171)&(n[t[:,0],1]>.55)]].astype(float)
+    tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
+    posts = [(182.36,152.97),(181.42,152.77),(180.51,152.59),(179.96,152.74),
+             (179.64,152.98),(179.44,153.26),(179.34,153.68),(179.23,155.15)]
+    posts.extend((178.39+.056*(170-y),y) for y in range(156,170,2))
+    out = []
+    for x,y in posts:
+        hit = tree.query(Point(x,y),predicate='intersects')
+        if not len(hit):
+            raise ValueError(f'학교 굽이 강판이 포장 밖에 있음 {x} {y}')
+        a,b,c = tri[hit[0]]
+        normal = np.cross(b-a,c-a)
+        h = a[1]-np.dot([x-a[0],-y-a[2]],normal[::2])/normal[1]
+        out.append([round(x,4),round(h,4),y])
+    return out
+
+
+def garden_entry(kind,pos):
+    """흙길 초입은 아스팔트 끝선과 흙, 그 사이를 메운 돌담을 함께 맞춘다."""
+    x,h,z = pos.T
+    hit = (x>182.43)&(x<185.63)&(z< -153.2)&(z> -155.)
+    if not hit.any():
+        return pos
+    x,y = x[hit],-z[hit]
+    # 옹벽의 작은 분할점도 도로의 실제 변에 투영한다.
+    nodes = [182.43,183.,183.48,183.5,184.,184.51,184.52,185.,185.62]
+    rim = np.interp(x,nodes,[153.2,153.352,153.48,153.48,153.579,153.68,153.69,153.786,153.91])
+    road = np.interp(x,nodes,[23.566,23.453,23.35,23.35,23.254,23.15,23.148,23.05,22.95])
+    weight = np.clip(np.minimum(x-182.43,185.63-x)/.62,0.,1.)
+    weight *= np.clip(1.-(y-rim)/1.06,0.,1.)
+    moved = pos.copy()
+    if kind=='W_ishizumi':
+        # 도로 쪽 끝은 고정하고 흙과 맞닿던 쪽만 옮긴다.
+        weight *= np.abs(h[hit]-road)>.008
+    moved[hit,1] += (road-h[hit])*weight*.97
+    return moved

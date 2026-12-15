@@ -25,9 +25,11 @@ func build() -> void:
 		return
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var extension: Array = []
+	var turn: Array = []
 	for record: Dictionary in records:
 		if record.has("school_edge"):
 			extension = record.school_edge
+			turn = record.get("school_corner",[])
 		if record.has("orchard"):
 			terraces(record.orchard)
 		for data: Dictionary in record.get("shops",[]):
@@ -66,7 +68,14 @@ func build() -> void:
 	fan_window()
 	ridge_entry()
 	lane_notices()
-	school_rail(extension)
+	school_rail(extension,turn)
+	garden_wing(PackedVector3Array([Vector3(182.45,23.32,-153.97),Vector3(181.15,23.45,-154.2),
+		Vector3(180.4,23.79,-154.4),Vector3(179.62,24.29,-154.56)]))
+	garden_wing(PackedVector3Array([Vector3(185.82,23.14,-154.56),Vector3(187.18,23.17,-154.96),
+		Vector3(188.5,23.29,-155.38),Vector3(190,23.48,-156),Vector3(191.5,23.52,-156.45),
+		Vector3(193,23.58,-156.51),Vector3(194.5,23.55,-156.57),Vector3(196,23.49,-156.63),
+		Vector3(197.5,23.44,-156.69),Vector3(199,23.4,-156.75),Vector3(200.5,23.4,-156.81),
+		Vector3(202,23.41,-156.87)]))
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
@@ -358,8 +367,45 @@ func lane_notices() -> void:
 		add_child(pot)
 		porch_pots.append(pot.position)
 
+# 관찰원 양쪽 문기둥과 낭떠러지 위의 청록색 울타리. 비탈 아래 차도와 높이가 다르다.
+func garden_wing(path: PackedVector3Array) -> void:
+	const STEEL := "44655d"
+	const STONE := "938979"
+	var bounds := Rect2(Vector2(path[0].x,path[0].z),Vector2.ZERO)
+	var at := path[0]
+	porch_pots.append(at)
+	var frame := Basis(Vector3.UP,.197)
+	for i in range(7):
+		piece(at+Vector3.UP*(i*.19-.031),Vector3(.412,.185,.407),STONE if i%3 else "8a8071",frame)
+	piece(at+Vector3.UP*.545,Vector3(.401,1.38,.4),"564e43",frame)
+	piece(at+Vector3.UP*1.239,Vector3(.484,.093,.48),"b8af9e",frame)
+	piece(at+Vector3.UP*.053,Vector3(.473,.21,.476),"777165",frame)
+	# 남빛 도기판의 해바라기 표식
+	piece(at+frame*Vector3(0,.925,.213),Vector3(.244,.244,.034),"304b55",frame)
+	for i in range(8):
+		var angle := TAU*i/8
+		var petal := Vector3(cos(angle),sin(angle),0)*.066
+		piece(at+frame*(Vector3(0,.925,.235)+petal),Vector3(.057,.023,.011),"edbc5b",frame*Basis(Vector3.BACK,angle))
+	piece(at+frame*Vector3(0,.925,.237),Vector3(.049,.049,.017),"e8dcb7",frame*Basis(Vector3.BACK,.785))
+	for i in range(1,path.size()):
+		var p := path[i]
+		var a := path[i-1]
+		bounds = bounds.expand(Vector2(p.x,p.z))
+		piece(p+Vector3.UP*.496,Vector3(.059,1.059,.059),STEEL)
+		piece(p+Vector3.UP*1.035,Vector3(.078,.044,.078),"82958b")
+		piece(p+Vector3.UP*.048,Vector3(.172,.285,.172),STONE)
+		span(a-Vector3.UP*.056,p-Vector3.UP*.056,.142,.334,STONE)
+		for y: float in [.214,.989]:
+			span(a+Vector3.UP*y,p+Vector3.UP*y,.053,.053,STEEL)
+		var bars := maxi(2,roundi(Vector2(p.x-a.x,p.z-a.z).length()/.137))
+		for j in range(1,bars):
+			var spot := a.lerp(p,float(j)/bars)
+			piece(spot+Vector3.UP*.602,Vector3(.021,.773,.021),"597b6c")
+	rails.append(path)
+	limits.append(bounds.grow(.54))
+
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
-func school_rail(extension: Array) -> void:
+func school_rail(extension: Array,turn: Array) -> void:
 	var line := PackedVector3Array()
 	var bounds := Rect2()
 	const IVORY := "d4d2bd"
@@ -369,7 +415,7 @@ func school_rail(extension: Array) -> void:
 			[177.17,27.68,186],[177.24,27.67,188],[177.34,27.6,190],[177.49,27.55,192],
 			[177.64,27.51,194],[177.78,27.47,196],[178.05,27.43,198]]
 	posts.append_array(extension)
-	for row: Array in posts:
+	for row: Array in turn+posts:
 		line.append(Vector3(row[0],row[1],-row[2]))
 	var edge := PackedVector3Array()
 	for i in range(line.size()):
@@ -379,16 +425,22 @@ func school_rail(extension: Array) -> void:
 		var face := Basis.looking_at(tangent)
 		var xy := Vector2(foot.x,foot.z)
 		bounds = Rect2(xy,Vector2.ZERO) if i==0 else bounds.expand(xy)
-		piece(foot+Vector3(0,.276,0),Vector3(.096,.876,.096),IVORY)
-		piece(foot+Vector3(0,.077,0),Vector3(.115,.163,.115),GREY)
-		piece(foot+Vector3(0,.709,0),Vector3(.105,.035,.105),GREY)
-		for y: float in [.46,.613]:
-			piece(foot+face*Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
-		if i%3==0 or i==line.size()-1:
+		# 안쪽 원호의 중간점에는 강판만 굽히고 지주는 띄워 둔다.
+		if turn.is_empty() or i not in [3,5]:
+			piece(foot+Vector3(0,.276,0),Vector3(.096,.876,.096),IVORY)
+			piece(foot+Vector3(0,.077,0),Vector3(.115,.163,.115),GREY)
+			piece(foot+Vector3(0,.709,0),Vector3(.105,.035,.105),GREY)
+			for y: float in [.46,.613]:
+				piece(foot+face*Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
+		if i==0 or ((turn.is_empty() or i>=6) and (i-turn.size())%3==0) or i==line.size()-1:
 			piece(foot+Vector3(0,.783,0),Vector3(.031,.22,.027),GREY)
 			piece(foot+Vector3(0,.875,0),Vector3(.105,.119,.044),IVORY,face)
 			piece(foot+Vector3(0,.875,0),Vector3(.076,.092,.051),"da812a",face)
 		# 강판 중심과 충돌선을 동시에 꺾어 굽이의 틈을 없앤다.
+		if i>0 and i<=turn.size():
+			var prev := line[i-1]
+			var join := (foot-prev).normalized()*.032
+			span(prev-join-Vector3.UP*.048,foot+join-Vector3.UP*.048,.218,.246,"a29b8e")
 		var front := foot-face.x*.093
 		if i>0:
 			var a := edge[-1]
