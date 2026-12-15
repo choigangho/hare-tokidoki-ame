@@ -1763,6 +1763,18 @@ func check_hill() -> void:
 	follow(bend)
 	if not failed:
 		print("[town12] 양철집 난간 굽이 안쪽 왕복 통과")
+	var upper := PackedVector3Array([Vector3(81.65,75.1,-197.67),Vector3(82.39,75.15,-198.41),
+		Vector3(82.76,75.59,-199.35),Vector3(82.85,75.75,-199.86),Vector3(83.05,75.91,-200.32),
+		Vector3(84.17,76.34,-201.44),Vector3(84.59,76.36,-201.7),Vector3(86.15,76.02,-201.92),
+		Vector3(86.4,76.02,-202.17),Vector3(91.3,75.76,-207.3),Vector3(92.15,75.61,-207.67)])
+	town.walker.reset()
+	town.walker.foot_y = upper[0].y
+	town.walker.eye = upper[0]+Vector3.UP*town.walker.EYE
+	follow(upper)
+	upper.reverse()
+	follow(upper)
+	if not failed:
+		print("[town12] 창고 뒤 LN096 굽이와 LN147 위층 현관 앞 왕복 통과")
 	if not joints.is_empty():
 		push_error("[town12] 층계참과 계단 난간 사이 끊김 "+str(joints))
 		failed = true
