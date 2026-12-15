@@ -139,6 +139,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="twin_porch":
+			twin_porch()
 		if record.lane=="shop_walk":
 			var storefront := preload("res://SlopeShops12.gd").new()
 			add_child(storefront)
@@ -1384,6 +1386,34 @@ func ridge_entry() -> void:
 	piece(lamp+out*.04+Vector3.UP*.114,Vector3(.198,.032,.205),"384442",frame)
 	for i in range(3):
 		piece(lamp+out*.125+Vector3.UP*((i-1)*.053),Vector3(.14,.009,.012),"45504e",frame)
+
+# 고갯길 30단 위 두 집. 미닫이 쪽에는 나무 차양, 여닫이 쪽에는 작은 창 아래 화분 선반.
+func twin_porch() -> void:
+	var origin := Vector3(297.09,40.31,-291.01)
+	var frame := Basis(Vector3.UP,atan2(.53324109,.84596330))
+	var slope := frame*Basis(Vector3.RIGHT,.128)
+	var roof := origin+frame*Vector3(-1.27,2.29,.385)
+	piece(roof,Vector3(2.39,.057,.87),"537374",slope)
+	piece(roof-slope.y*.054,Vector3(2.33,.062,.82),"725744",slope)
+	for i in 8:
+		piece(roof+slope*Vector3((i-3.5)*.302,-.107,.008),Vector3(.044,.058,.814),"795743",slope)
+	piece(roof+slope*Vector3(0,-.037,.428),Vector3(2.41,.119,.055),"485854",slope)
+	for x: float in [-2.25,-.32]:
+		var base := origin+frame*Vector3(x,1.85,.02)
+		piece(base+Vector3.UP*.151,Vector3(.075,.39,.07),"725744",frame)
+		span(base,base+frame*Vector3(0,.285,.568),.053,.055,"725744")
+	# 문패 뒤에 창틀 너비만큼 판을 덧대고, 양쪽 문이 열릴 자리와 통로는 비운다.
+	var cover := origin+frame*Vector3(1.79,1.22,.017)
+	piece(cover,Vector3(.36,1.72,.086),"725744",frame)
+	piece(cover+frame*Vector3(0,.37,.053),Vector3(.196,.264,.031),"d3c9a6",frame)
+	for i in 3:
+		piece(cover+frame*Vector3(0,.43-i*.059,.071),Vector3(.114 if i==0 else .064,.012,.009),"485854",frame)
+	window_garden(origin,frame,2.27)
+	var light := origin+frame*Vector3(-.27,1.76,.118)
+	piece(light-frame.z*.067,Vector3(.138,.235,.083),"485854",frame)
+	piece(light,Vector3(.12,.184,.124),"e6dec2",frame)
+	for sign_y: float in [-1.,1.]:
+		piece(light+Vector3.UP*.102*sign_y,Vector3(.154,.028,.167),"394744",frame)
 
 func window_garden(at: Vector3,frame: Basis,offset := 1.57) -> void:
 	var center := at+frame*Vector3(offset,.237,.163)

@@ -264,6 +264,7 @@ def hill(world, read, src, routes, dest):
     result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
     result.append(shrine_rise.info())
+    result.append(north_loop.twin_info(src.with_name("world_v11.json")))
     for lane in ("north_loop",*north_loop.FORKS):
         result.append(north_loop.info(src.with_name("world_v11.json"),lane))
     result.append(east_ridge.upper_info(src.with_name("world_v11.json")))
