@@ -169,6 +169,7 @@ func finish(kind: String) -> Material:
 func grove(file: String) -> void:
 	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	trees.append_array(preload("res://HarborGarden12.gd").TREES)
+	trees.append_array(preload("res://Citrus12.gd").TREES)
 	# 목욕탕 돌담과 윗밭 사이 오목한 비탈.
 	trees.append(["kaki",210.8,16.12,-129.3,.82,1.63])
 	var batches: Dictionary = {}
