@@ -68,6 +68,7 @@ func run() -> void:
 		check_corner()
 		check_bridge()
 		check_school_fence()
+		check_garden_turn()
 		check_school_garden()
 		check_hill()
 		check_ridge()
@@ -432,6 +433,38 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_garden_turn() -> void:
+	var walker := town.walker
+	# 급한 안쪽 턱은 길 한가운데를 지나는 것만으로는 발견할 수 없다.
+	for i in range(14):
+		var z := -151.-i*.125
+		var last := walker.height_at(Vector2(177,z))
+		for j in range(1,49):
+			var height := walker.height_at(Vector2(177.+j*.125,z))
+			if not is_finite(height) or absf(height-last)>.065:
+				push_error("[town12] 교정 서쪽 굽이 단차 %s"%Vector2(177.+j*.125,z))
+				failed = true
+				return
+			last = height
+	for p: Vector3 in [Vector3(179.34,24.80,-153.68),Vector3(180.51,24.24,-152.59),
+			Vector3(182.45,23.32,-153.97),Vector3(185.82,23.14,-154.56),Vector3(190,23.48,-156)]:
+		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town12] 교정 울타리 충돌 누락 %s"%p)
+			failed = true
+			return
+	for x: float in [183.125,184.,185.]:
+		var path := PackedVector3Array([Vector3(178,0,-157),Vector3(178,0,-152.03),
+			Vector3(179.1,0,-151.52),Vector3(x,0,-152),Vector3(x,0,-155.65)])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(178,-157))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 교정 서쪽 굽이 672곳 단차·울타리와 세 줄 왕복 통과")
 
 func check_school_garden() -> void:
 	var walker := town.walker
