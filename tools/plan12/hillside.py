@@ -273,6 +273,14 @@ def verges(source,world,dest):
     fringe = q[contains_xy(shoulder,x,-z)]
     margin = closed.union(path.buffer(bend['w_med']/2+.32))
     scatter(fringe,margin,np.random.default_rng(580),plants,'정상 계단 안쪽',flower_rate=.012)
+    # 위아래 골목 사이의 긴 흙둑과 아랫계단 옆 돌담 위로 낮은 풀을 잇는다.
+    upper = next(l for l in world['lanes'] if l['id']=='LN074')
+    lower = next(l for l in world['lanes'] if l['id']=='LN053')
+    narrow = LineString(np.array(upper['pts'])[:,:2])
+    down = LineString(np.array(lower['pts'])[:,:2])
+    strip = Polygon([(145,164),(147.75,163),(162,182),(165,190),(154,183),(148,176)])
+    margin = closed.union(narrow.buffer(.81)).union(down.buffer(1.28))
+    scatter(q[contains_xy(strip,x,-z)],margin,np.random.default_rng(7453),plants,'지붕 옆 골목',flower_rate=.025)
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 
