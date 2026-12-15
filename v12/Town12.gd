@@ -236,6 +236,9 @@ func _ready() -> void:
 		stone_lane.name = "StoneLane"
 		add_child(stone_lane)
 		stone_lane.build(village.finish("Masonry"))
+		var port_house := preload("res://PortHouse12.gd").new()
+		add_child(port_house)
+		port_house.build()
 		var ridge_windows := preload("res://RidgeWindows12.gd").new()
 		add_child(ridge_windows)
 		ridge_windows.build()

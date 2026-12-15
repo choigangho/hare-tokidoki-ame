@@ -25,6 +25,8 @@ def cut(kind,v,n,uv,t,clip):
         x,h,z = v[t].mean(1).T
         fold = (x>64.35)&(x<67.95)&(z< -99.76)&(z> -104.05)&(h>34)
         if kind=='W_kiso':
+            # 맞은집의 비탈 속에 남은 덮개만 걷고 뒤의 수직 석축은 남긴다.
+            fold |= (x>70.67)&(x<72.3)&(z< -104.57)&(z> -105.64)&(h>38)
             fold |= (x>64.8)&(x<67.4)&(z< -95.8)&(z>= -99.76)&(h>35)
         t = t[~fold]
     if kind == 'T_ground':
@@ -140,3 +142,14 @@ def garden(terrain,scatter):
     scatter(q,box(59,97,72,110).difference(verge),np.random.default_rng(2271),
             rows,'항구 뒷비탈',.047)
     return rows
+
+
+def buried_shop(kind,v,t):
+    # B2280 북쪽은 언덕 옹벽으로 막혀 있다. 서쪽 보행로의 실제 현관은 그대로 둔다.
+    if kind not in ('H_frame','H_glass_frost','H_door','H_sf_shutter','H_sf_sign','H_sf_stripe'):
+        return t
+    from thresholds import ENTRIES,axes
+    origin,front = ENTRIES['B2280']
+    x,h,z = ((v-origin)@axes(front).T).T
+    inside = (x< -4.16)&(x> -5.38)&(z< -.06)&(z> -6.6)&(h>.43)&(h<3.12)
+    return t[~inside[t].all(1)]
