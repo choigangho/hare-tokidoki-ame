@@ -137,7 +137,12 @@ def build_walk(read, tmp, plan, dest, additions):
     # 실제 옹벽의 세로 면과 돌출된 건물 부품이 몸 높이에 걸치는 곳을 막는다.
     obstacles = np.zeros_like(z,dtype=bool)
     for path in [tmp/'SM_Walls.glb',tmp/'home/SM_Houses.glb',tmp/'SM_Story.glb']:
-        for key,_,v,_,_,tri in read(path):
+        parts = read(path)
+        if path.name=='SM_Houses.glb':
+            from utilities import clear_heaters
+            parts = list(parts)
+            clear_heaters(parts)
+        for key,_,v,_,_,tri in parts:
             if key=='B_canopy' or not key.startswith(('W_', 'H_', 'B_','S_')):
                 continue
             wall_mask(obstacles,z,v[tri])
