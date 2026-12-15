@@ -15,6 +15,7 @@ import json
 import port_steps
 import port_road
 import port_fork
+import road_grade
 import piano_lane
 import port_link
 import upper_bend
@@ -159,8 +160,12 @@ def read(path, *, street=False, scatter=False):
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
-                pos,normals = port_fork.coffee_turn(pos,normals,triangles,wall=m['name']=='W_ishizumi')
+                wall = m['name']=='W_ishizumi'
+                pos,normals = port_fork.coffee_turn(pos,normals,triangles,wall)
+                pos,normals = road_grade.turns(pos,normals,triangles,wall)
             if path.name=='SM_Walls.glb':
+                if m['name'] in ('W_kenchi','W_kiso'):
+                    pos = road_grade.bath_footing(pos)
                 pos = west_lane.shop_corner(m['name'],pos)
                 triangles = west_lane.trim_cap(m['name'],pos,triangles)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
