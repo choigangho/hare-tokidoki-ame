@@ -22,6 +22,7 @@ var masonry: Material
 var west_front: Transform3D
 var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
+var bay_house := PackedVector2Array()
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -78,6 +79,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if record.lane=="bay_stairs":
+			bay_garden()
+			for i in record.setback.size()-1:
+				var xy: Array = record.setback[i]
+				bay_house.append(Vector2(xy[0],xy[1]))
 		if record.lane=="port_link":
 			port_bank(record.bank)
 		if record.has("port_crest"):
@@ -128,7 +134,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["bay_stairs","upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -200,7 +206,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -279,6 +285,39 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 
 # B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
 # B1988 창 밑 삼각형 터. 도로와 나란한 화단의 아래 두 줄은 내리막으로 갈수록 드러난다.
+func bay_garden() -> void:
+	# 담의 한쪽 끝은 가게 뒤쪽, 다른 끝은 비탈집 기초에 묻는다.
+	var court := PackedVector3Array([Vector3(148.66,4.77,-58.12),Vector3(148.46,4.77,-59.38),
+		Vector3(148.70,4.77,-60.53),Vector3(149.22,4.77,-62.42)])
+	var bend := PackedVector3Array([Vector3(150.96,4.52,-61.46),Vector3(150.98,4.72,-62.59),
+		Vector3(150.79,4.83,-63.78),Vector3(149.44,5.12,-68.31),Vector3(149.05,5.26,-69.27),
+		Vector3(148.41,5.36,-70.07),Vector3(147.33,5.38,-70.62),Vector3(145.22,5.42,-70.56)])
+	for path: PackedVector3Array in [court,bend]:
+		var border := PackedVector3Array([path[0]])
+		var bounds := Rect2(Vector2(path[0].x,path[0].z),Vector2.ZERO)
+		for i in range(1,path.size()):
+			var a := path[i-1]
+			var b := path[i]
+			bounds = bounds.expand(Vector2(b.x,b.z))
+			var sections := ceili(a.distance_to(b)/1.4)
+			for j in range(1,sections+1):
+				border.append(a.lerp(b,float(j)/sections))
+			span(a-Vector3.UP*.95,b-Vector3.UP*.95,.23,1.93,"ridge_stone")
+			span(a,b,.28,.081,"938e80")
+			if path==court or i>=5:
+				var count := ceili(a.distance_to(b)/.128)
+				for j in count:
+					var p := a.lerp(b,(j+.5)/count)
+					var frame := Basis.looking_at(Vector3(b.x-a.x,0,b.z-a.z))
+					piece(p+Vector3.UP*.352,Vector3(.049,.703,.102),"73513e",frame)
+				for h: float in [.16,.59]:
+					span(a+Vector3.UP*h,b+Vector3.UP*h,.069,.048,"523d32")
+		rails.append(border)
+		limits.append(bounds.grow(.35))
+	piece(Vector3(147.48,4.04,-60.14),Vector3(2.03,1.19,3.66),"574636")
+	piece(Vector3(148.04,4.04,-61.54),Vector3(1.47,1.22,1.53),"ridge_stone")
+	piece(Vector3(147.66,4.26,-71.34),Vector3(2.16,1.98,1.59),"594939")
+
 func school_garden() -> void:
 	var bed := preload("res://Glory12.gd").new()
 	add_child(bed)

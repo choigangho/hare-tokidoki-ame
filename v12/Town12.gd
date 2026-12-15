@@ -63,7 +63,10 @@ func _ready() -> void:
 		track_line.concrete = village.surface_texture("Concrete048")
 	track_line.build_track_posts()
 	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
+	var bay_index := -1
 	for house: Dictionary in world.houses:
+		if house.id=="B2367":
+			bay_index = house_polys.size()
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
 			continue
 		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
@@ -201,6 +204,14 @@ func _ready() -> void:
 		add_child(walker.hill)
 		walker.hill.masonry = village.finish("Masonry")
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
+		# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
+		if bay_index>=0 and not walker.hill.bay_house.is_empty():
+			house_polys[bay_index] = walker.hill.bay_house
+			walker.homes[bay_index] = walker.hill.bay_house
+			var garden_data := ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/"
+			plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
+			for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
+				plant(garden_data,"shrub",root_at,.83,1.58)
 		walker.hill.school_plots.verge(walker.height_at)
 		var tile_garden := preload("res://TileGarden12.gd").new()
 		add_child(tile_garden)
