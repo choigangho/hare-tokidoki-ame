@@ -2364,7 +2364,13 @@ func check_station_loop(north: Array) -> void:
 	var across := station.ORIGIN-station.UPHILL*1.87
 	var stop_front := stop.BASE+stop.FACE*1.58
 	var side := station.ORIGIN-station.UPHILL*13.85
-	follow(PackedVector3Array([across,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	var row := preload("res://ShoreRow12.gd")
+	var door: Vector3 = row.BASE+row.FACE*1.55
+	var window: Vector3 = door-row.RIGHT*8.72
+	follow(PackedVector3Array([across,side,door,window,door,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	if not walker.near_obstacle(Vector2(row.BASE.x,row.BASE.z)+Vector2(row.FACE.x,row.FACE.z)*.87):
+		push_error("[town12] 과자점 문턱 경계 누락")
+		failed = true
 	town.toggle_seat()
 	if not town.sitting or town.rest_eye!=stop.REST or town.rest_view!=stop.VIEW:
 		push_error("[town12] 정류장 벤치 착석 실패")

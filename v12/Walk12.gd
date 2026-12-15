@@ -266,6 +266,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if station_garden and absf(at.x-183.)<10. and absf(at.y+15.)<10. and preload("res://ShoreRow12.gd").blocked(at):
+		return true
 	if station_garden and absf(at.x-177.54)<4. and absf(at.y+30.43)<4. and preload("res://StationStop12.gd").blocked(at):
 		return true
 	if station_garden and foot_y>2.65 and at.x>68. and at.x<177. and at.y> -40. and at.y<28. and station_garden.blocked(at):
