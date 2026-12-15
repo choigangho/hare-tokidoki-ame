@@ -77,6 +77,7 @@ func run() -> void:
 		check_stone_lane()
 		check_harbor_yard()
 		check_port_steps()
+		check_port_road()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1197,6 +1198,54 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_port_road() -> void:
+	var walker := town.walker
+	var road := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(49.22,0,-94.8),
+		Vector3(51.07,0,-93.86),Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
+		Vector3(65.93,0,-80),Vector3(71.19,0,-73.93),Vector3(73.69,0,-72.29),
+		Vector3(76.44,0,-71.07),Vector3(81.39,0,-70.38)])
+	for shift: float in [-.62,0.,.62]:
+		var line := PackedVector3Array()
+		for i in range(road.size()):
+			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
+			line.append(road[i]+axis.normalized().cross(Vector3.UP)*shift)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+		walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(line)
+		if failed:
+			return
+		line.reverse()
+		follow(line)
+		if failed:
+			return
+	var door := Vector3(67.01412,29.5,-74.38787)
+	var out := Vector3(-.91883737,0,-.39463639)
+	var along := Vector3.UP.cross(out)
+	for depth: float in [.75,1.22,1.68]:
+		var foot := door+out*depth
+		var start := foot-along*3.15
+		var end := door+out*.61
+		check_step_strip(Vector2(start.x,start.z),Vector2(foot.x,foot.z))
+		if failed:
+			return
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
+		follow(PackedVector3Array([foot,end]))
+		if failed or absf(walker.foot_y-door.y)>.032:
+			push_error("[town12] 차도 아래 옆문 층계참 높이 확인")
+			failed = true
+			return
+		follow(PackedVector3Array([foot,start]))
+		if failed:
+			return
+	if not walker.hill.blocked(Vector2(65.21,-79.03),31.23):
+		push_error("[town12] 계단 맞은편 차도 굽이 난간 누락")
+		failed = true
+		return
+	print("[town12] 서쪽 삼거리에서 항구 굽이까지 왕복과 옆문 내림 계단 세 줄 통과")
 
 func check_port_steps() -> void:
 	var walker := town.walker
