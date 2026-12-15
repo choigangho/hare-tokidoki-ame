@@ -3,6 +3,7 @@ extends "res://Alley.gd"
 const Quay := preload("res://Quay12.gd")
 const Districts := preload("res://Districts12.gd")
 const PowerLine := preload("res://SchoolLine12.gd")
+const RailFinish := preload("res://RailFinish12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
@@ -46,7 +47,10 @@ func _ready() -> void:
 		load_street("SM_Paths.glb")
 		block(Vector3(180,1.4,-22),Vector3(174,3.0,106),"877c68","Concrete048")
 		block(Vector3(176,2.6,-67),Vector3(55,1.8,16),"a49780","Concrete034")
-	load_street("finish/SM_Finish_C1.glb")
+	var finish := RailFinish.new() if full and village.ballast_texture() else null
+	load_street("finish/SM_Finish_C1.glb",finish)
+	if finish:
+		finish.finish(village.ballast_texture(),village.surface_texture("Concrete048"))
 	var track_line := PowerLine.new()
 	add_child(track_line)
 	if full:
@@ -335,7 +339,7 @@ func _ready() -> void:
 		for rail_line: Dictionary in world.rails:
 			var tracks := Tracks.new()
 			add_child(tracks)
-			tracks.build(rail_line,crossing,village.surface_texture("Ground037"))
+			tracks.build(rail_line,crossing,village.ballast_texture())
 			if not tracks.edge.is_empty():
 				walker.track_edge = tracks.edge
 		var supports := Tracks.new()
@@ -789,7 +793,7 @@ func entrance_grate(west: Vector3,east: Vector3,near_r: Vector3) -> void:
 		gutter.piece(middle+along*(j-42)*.055+normal*.009,Vector3(.036 if joint else .014,.012,.194),"98978e",frame)
 	gutter.finish_parts()
 
-func load_street(file: String) -> void:
+func load_street(file: String,finish: RailFinish = null) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var path := ProjectSettings.globalize_path(MESH_ROOT+file).simplify_path()
@@ -805,6 +809,8 @@ func load_street(file: String) -> void:
 		var src := desc.mesh.get_mesh()
 		var node := MeshInstance3D.new()
 		node.mesh = PowerLine.track_mesh(src) if file.begins_with("finish") else src
+		if finish:
+			finish.apply(node)
 		if file.begins_with("SM_Paths"):
 			var subset := ArrayMesh.new()
 			for j in range(src.get_surface_count()):
