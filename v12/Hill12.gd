@@ -98,6 +98,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	gym_lane()
 	add_child(school_plots)
 	school_plots.build_garden()
 	add_child(wash)
@@ -677,6 +678,23 @@ func join_landings(records: Array) -> void:
 		runs.LN141[2] = east
 
 # 연석의 단면은 항상 수직이다. 평면에서 앞뒤 방향의 이등분선을 따라 양쪽 끝점을 공유한다.
+func gym_lane() -> void:
+	# LN059 입구는 비탈 쪽 모서리를 돌아서 낮은 세 단까지, 위 아홉 단은 집 반대쪽에만 둔다.
+	fence([[242.62,154.65,14.76],[242.65,153.69,14.66],[242.76,153.33,14.62],
+		[243.16,153.30,14.625],[244.36,153.30,14.625],[244.97,153.3,14.608],
+		[245.85,153.75,14.61],[246.31,153.92,14.728],[246.65,154.07,14.838],
+		[247.05,154.24,14.955],[247.65,154.48,14.994]])
+	fence([[253.57,157.03,16.09],[253.99,157.21,16.30],[254.56,157.46,16.45],
+		[255.15,157.72,16.61],[255.53,157.89,16.76],[255.91,158.05,16.92],
+		[256.23,158.23,17.07],[256.51,158.4,17.23],[256.76,158.57,17.38],
+		[257.01,158.78,17.54],[257.51,159.19,17.68],[257.98,159.54,17.77]])
+	# 갈림길 콘크리트 판의 배수 홈과 좁은 쇠덮개.
+	piece(Vector3(243.04,14.626,-152.66),Vector3(.186,.009,1.19),"323633")
+	for i in range(28):
+		piece(Vector3(243.04,14.633,-152.094-i*.042),Vector3(.183,.011,.018),"777972")
+	for x: float in [242.949,243.131]:
+		piece(Vector3(x,14.634,-152.66),Vector3(.014,.011,1.19),"696b63")
+
 func curb_section(path: PackedVector3Array,i: int,roof_lane: bool) -> PackedVector3Array:
 	var p := path[i]
 	var a := Vector3.UP.cross(p-path[maxi(0,i-1)]).normalized()
