@@ -296,7 +296,8 @@ def surfaces(path,parts=None):
             if cap.any():
                 top = pos.copy()
                 top[:,1] -= .008
-                yield 'W_kiso', [.57,.55,.51], top, normals, top[:,[0,2]]*.5, tris[cap]
+                # 옹벽 보정은 W_kiso와 같이 하고 묶을 때만 마당 재질로 보낸다.
+                yield 'W_kiso', [.57,.55,.51], top, normals, np.full((len(top),2),-128.,dtype='f'), tris[cap]
             if (~cap).any():
                 yield name, rgb, pos, normals, uv, tris[~cap]
             continue
@@ -360,6 +361,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
                 pos = seat_terraces(path,pos,triangles)
+                uv = np.full((len(pos),2),-128.,dtype='f')
             if name=='S_gravel':
                 # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.
                 pos = pos.copy()
@@ -455,12 +457,15 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 rise = np.ptp(pos[triangles,1],axis=1)
                 stone = (abs(normal[triangles,1])<.08).all(1) & (rise>(2.8 if name=='H_found' else .01))
                 codes = codes*2+stone
+            cap = name=='W_kiso' and uv[0,1]==-128.
             order = np.argsort(codes, kind='stable')
             for idx in np.split(order, np.flatnonzero(np.diff(codes[order]))+1):
                 rows = triangles[idx]
                 used, local = np.unique(rows.ravel(),return_inverse=True)
                 verts = np.column_stack([pos[used],normal[used],uv[used],params[used] if params is not None else np.broadcast_to(color,(len(used),3))])
                 kind = 'Window' if glass else ('Facade' if shutter else family(name))
+                if cap:
+                    kind = 'Paving'
                 if shop_face is not None and shop_face[idx[0]]:
                     kind = 'Facade'
                 if stone is not None and stone[idx[0]]:
