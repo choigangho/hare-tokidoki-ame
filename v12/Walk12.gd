@@ -185,6 +185,10 @@ func height_at(flat: Vector2) -> float:
 				h = lerpf(a.y,b.y,t)
 		if is_finite(h) or heightmap.is_empty():
 			return h
+	if hill and flat.x>93. and flat.x<103. and absf(flat.y+72.5)<1.5:
+		var first_step := preload("res://PortSteps12.gd").floor_at(flat)
+		if is_finite(first_step):
+			return first_step
 	var ground := grid_height(flat)
 	if flat.x>157. and flat.x<169. and flat.y< -167. and flat.y> -180.:
 		for porch in lane_porches:
