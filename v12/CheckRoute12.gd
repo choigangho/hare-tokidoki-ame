@@ -78,6 +78,7 @@ func run() -> void:
 		check_harbor_yard()
 		check_port_steps()
 		check_port_road()
+		check_port_fork()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1198,6 +1199,29 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_port_fork() -> void:
+	var entry := PackedVector3Array([Vector3(51.07,0,-93.86),Vector3(49.22,0,-94.8),Vector3(47.16,0,-95.03)])
+	var west := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(41.21,0,-94.14),
+		Vector3(37.26,0,-94.91),Vector3(34.6,0,-96.31),Vector3(28.85,0,-100.37)])
+	var descent := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(46.92,0,-94.01),
+		Vector3(44.56,0,-91.89),Vector3(39.37,0,-85.61),Vector3(37.02,0,-83.61),
+		Vector3(34.94,0,-81.32),Vector3(31.08,0,-76.61),Vector3(29.62,0,-73.85),
+		Vector3(20.43,0,-64.32),Vector3(12.65,0,-56.26)])
+	check_three_arms(entry,west,descent,"항구 서쪽 삼거리")
+	if failed:
+		return
+	var walker := town.walker
+	if not walker.hill.blocked(Vector2(44.84,-90.34),27.88):
+		push_error("[town12] 항구 내리막 바깥 난간 누락")
+		failed = true
+		return
+	for p: Vector3 in [Vector3(42.56,29.84,-92.717),Vector3(45.1,29.96,-93.857)]:
+		var at := Vector2(p.x,p.z)
+		if not walker.hill.blocked(at,p.y) or absf(walker.height_at(at+Vector2(0,-.45))-p.y)>.09:
+			push_error("[town12] 항구 삼거리 석축 위 난간 또는 보행면 누락")
+			failed = true
+			return
 
 func check_port_road() -> void:
 	var walker := town.walker

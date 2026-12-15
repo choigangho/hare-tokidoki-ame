@@ -56,8 +56,10 @@ def offset(pts,d):
 def drain(road,world):
     from descent import project
     pts,half = line(world)
+    west = next(r for r in world['roads'] if r['pts'][0][:2]==[47.16,95.03] and r['pts'][-1][:2]==[28.85,100.37])
+    pts = np.vstack([west['pts'][17::-1],[48.19,94.92,30.15],pts])
     x,h,z = road.mean(1).T
-    return project(road[(x>45)&(x<81)&(z< -65)&(z> -99)&(h>28)].astype(float),
+    return project(road[(x>28)&(x<81)&(z< -65)&(z> -103)&(h>26)].astype(float),
                    offset(pts,-half+.285),half=.158)
 
 
@@ -68,10 +70,14 @@ def details(world,source):
     p,n,t = next((p,n,t) for k,_,p,n,_,t in source if k=='R_asphalt')
     q = p[t[n[t[:,0],1]>.55]]
     x,h,z = q.mean(1).T
-    tri = q[(x>44)&(x<71)&(z< -74)&(z> -99)&(h>28)].astype(float)
+    tri = q[(x>40)&(x<71)&(z< -74)&(z> -99)&(h>24)].astype(float)
     tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
+    # 위쪽 차도에서 꺾여 내려가는 난간은 아래 목조집 직전까지 한 줄이다.
+    slope = next(r for r in world['roads'] if r['pts'][0][:2]==[47.16,95.03] and r['pts'][-1][:2]==[12.65,56.26])
+    bend = offset(np.array(slope['pts'][2:10]),.19-slope['w']/2)[::-1]
+    posts = np.vstack([bend,[47.47,93.365],[48.02,93.632],[48.72,93.601],offset(pts,half-.19)[:23]])
     road = []
-    for x,y in offset(pts,half-.19)[:23]:
+    for x,y in posts:
         a,b,c = tri[tree.query(Point(x,y),predicate='intersects')[0]]
         normal = np.cross(b-a,c-a)
         h = a[1]-np.dot([x-a[0],-y-a[2]],normal[::2])/normal[1]
