@@ -114,4 +114,49 @@ def banks(terrain,world,scatter):
     plants = []
     scatter(q,box(35,81,59,98).difference(bed),np.random.default_rng(47095),
             plants,'서쪽 삼거리 석축 아래',.012)
+    plants.extend(orchard(v,t,scatter))
     return plants
+
+
+def crest(terrain):
+    # 국숫집 맞은편 돌담의 윗점. 도로에 평행하지만 중간에 기울기와 높이가 바뀐다.
+    p,t = next((p,t) for k,_,p,_,_,t in terrain if k=='W_ishizumi')
+    p = p[np.unique(t)]
+    x,h,z = p.T
+    edge = p[(x>28)&(x<40)&(-z-x>46)&(-z-x<49)&(h>23.5)]
+    edge = edge[np.argsort(-edge[:,1])]
+    top = edge[np.unique(edge[:,0],return_index=True)[1]]
+    if len(top)<2 or np.linalg.norm(np.diff(top,axis=0),axis=1).max()>.55:
+        raise ValueError('국숫집 맞은편 석축 윗선 끊김')
+    return top.astype(float).round(4).tolist()
+
+
+def orchard(v,t,scatter):
+    from shapely import box
+    from west_view import ground_heights
+    # 윗길에서 항구가 보이는 중앙은 풀밭으로 남기고, 돌담 쪽으로만 가지가 걸치게 한다.
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>24)&(x<43)&(z<-71)&(z>-94)&(h>22)]]
+    bed = Polygon([(26.94,73.26),(28.52,74.8),(39.16,87.63),(41.1,90.1),
+                   (38.3,91.6),(34.1,89.1),(30.7,84.7),(29.3,80.3),(26.9,76.6)])
+    rows = []
+    rng = np.random.default_rng(229731)
+    scatter(q,box(20,65,49,98).difference(bed),rng,rows,'국숫집 맞은편 비탈',.023)
+    for row in rows:
+        if row[0]=='sedge':
+            if np.cos(row[1]*1.9+row[3]*.71)>.51:
+                row[0] = 'fern'
+                row[4] *= 1.34
+            elif rng.random()<.32:
+                row[0] = 'meadow'
+    a,b,c = q.transpose(1,0,2)
+    for species,x,y,size in [
+            ('kusu',36.95,87.83,.69),('lemon',29.4,78.6,1.08),('lemon',34.25,85.4,.93),
+            ('shrub',28.26,75.65,.76),('shrub',29.6,76.88,.52),('shrub',31.18,79.32,.73),
+            ('shrub',33.75,82.2,.61),('shrub',34.6,83.18,.49),('shrub',35.68,84.66,.58),
+            ('shrub',37.3,87.12,.73),('shrub',38.44,87.76,.52),('shrub',39.1,89.12,.65)]:
+        heights = ground_heights(a,b,c,x,y)
+        if not len(heights):
+            raise ValueError(f'국숫집 앞 나무 아래 지면 없음 {x},{y}')
+        rows.append([species,x,round(float(heights.max())-.13,3),-y,size,round(rng.uniform(-3,3),3)])
+    return rows

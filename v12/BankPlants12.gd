@@ -41,7 +41,7 @@ func trailing(x: float,edge: float,width: float,drop: float) -> void:
 		var amount := drop*(.42+.58*sin(PI*t))*rng.randf_range(.52,1.39)
 		tendril(self,at,amount,rng.randf()*TAU)
 
-func tendril(bed: Vine,root: Vector3,drop: float,phase: float) -> void:
+func tendril(bed: Vine,root: Vector3,drop: float,phase: float,ivy := false) -> void:
 	var rng: RandomNumberGenerator = bed.leaves.rng
 	var branch := root-Vector3.BACK*.24-Vector3.UP*.07
 	var count := ceili(drop/.068)
@@ -58,4 +58,66 @@ func tendril(bed: Vine,root: Vector3,drop: float,phase: float) -> void:
 		var tip := branch+Vector3(side*rng.randf_range(.018,.059),.019,rng.randf_range(.017,.048))
 		bed.span(branch,tip,.0035,.0035,GREEN)
 		var tint := Color("305334").lerp(Color("93ad4d"),rng.randf_range(.05,.68)+.21*t)
-		bed.heart(tip,rng.randf_range(.081,.143)*(1.-.39*t),tint,side,rng.randf_range(-.87,.87))
+		var length_m := rng.randf_range(.081,.143)*(1.-.39*t)
+		var angle := rng.randf_range(-.87,.87)
+		if ivy:
+			ivy_leaf(tip,length_m,tint,side,angle)
+		else:
+			bed.heart(tip,length_m,tint,side,angle)
+
+func port_wall(crest: Array) -> void:
+	# 벽면에 붙은 줄기만 내린다. 뿌리마다 석축의 두 윗점 사이에서 높이와 깊이를 구한다.
+	var first: Array = crest.front()
+	var last: Array = crest.back()
+	position = Vector3(first[0],first[1],first[2])
+	var along := Vector3(last[0]-first[0],0,last[2]-first[2]).normalized()
+	basis = Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	var edge := PackedVector3Array()
+	for row: Array in crest:
+		edge.append(transform.affine_inverse()*Vector3(row[0],row[1],row[2]))
+	leaves.rng.seed = 22973
+	var j := 1
+	# 담이 가장 높은 가게 계단 앞은 길게, 낮은 모서리는 짧게 드리운다.
+	for patch: Vector3 in [Vector3(.75,1.03,.91),Vector3(3.22,2.22,1.58),
+			Vector3(5.02,.85,.65),Vector3(8.85,1.5,1.29),Vector3(10.05,.71,.62),
+			Vector3(13.1,1.51,.69),Vector3(15.74,1.18,.5)]:
+		var count := ceili(patch.y/.103)
+		for i in count:
+			var t := (i+.5)/count
+			var x := patch.x+(t-.5)*patch.y
+			while j<edge.size()-1 and edge[j].x<x:
+				j += 1
+			var root := edge[j-1].lerp(edge[j],inverse_lerp(edge[j-1].x,edge[j].x,x))
+			var drop := patch.z*(.36+.64*sin(PI*t))*leaves.rng.randf_range(.48,1.2)
+			tendril(self,root+Vector3(0,-.036,.027),drop,leaves.rng.randf()*TAU,true)
+	finish_vines()
+	finish_parts()
+	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		child.visibility_range_end = 48.
+		child.visibility_range_end_margin = 5.
+
+func ivy_leaf(root: Vector3,length_m: float,tint: Color,side: float,angle: float) -> void:
+	# 가까운 석축의 담쟁이는 세 갈래로 갈라진다. 가운데 잎맥을 솟게 하고 끝은 벽으로 말아 넣는다.
+	var down := Vector3(.36*side,-1,.34).normalized().rotated(Vector3.BACK,angle)
+	var across := down.cross(Vector3.BACK).normalized().rotated(down,angle*.67)
+	var out := down.cross(across)
+	var mid := root+length_m*(down*.37-out*.088)
+	var point := root+length_m*(down+out*.078)
+	var shade := tint.darkened(.35)
+	for s: float in [-1.,1.]:
+		var width := across*s*length_m
+		var shoulder := root+width*.25-length_m*down*.14
+		var rim := root+width*.42-length_m*down*.045
+		var corner := root+width*.54+length_m*(down*.35+out*.042)
+		var cut := root+width*.245+length_m*(down*.372-out*.018)
+		var tooth := root+width*.27+length_m*down*.565
+		var rib := mid+width*.014+out*.008*length_m
+		leaves.face(root,shoulder,rim,shade,tint)
+		leaves.face(root,rim,rib,shade,tint)
+		leaves.face(rib,rim,corner,shade,tint)
+		leaves.face(rib,corner,cut,shade,tint)
+		leaves.face(rib,cut,tooth,shade,tint)
+		leaves.face(rib,tooth,point,shade,tint.lightened(.045))
+		leaves.face(root,rib,mid,tint,tint.lightened(.19))
+		leaves.face(mid,rib,point,tint.lightened(.19),tint.lightened(.045))
+	pin(root,length_m,.012)
