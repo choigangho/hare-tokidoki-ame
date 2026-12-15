@@ -23,7 +23,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 contact = texture(contact_tex,map_uv).rg;
+	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
 	bool stair = abs(UV.y+256.)<.25;
 	vec2 paving_uv = UV.y < -511. ? ground_pos*.5 : UV;
@@ -40,6 +40,20 @@ void fragment() {
 		float ochre = 1.-smoothstep(.18,.49,stain+.32*(fleck-.38));
 		base *= (.71+fleck*.66)*mix(vec3(1.),vec3(.69,.60,.51),ochre*.67);
 		base *= 1.-depth*(.25+.24*ochre);
+	}
+	// 보행이 잦은 가운데는 밝게 닳고, 포장 끝과 단 아래에는 모래와 물때가 남는다.
+	if (!soil && UV.y > -511. && upward>.05) {
+		vec2 skew = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));
+		float sand = texture(surface_tex,skew*2.17).g;
+		float patch = texture(surface_tex,skew*.29).r;
+		float grit = texture(surface_tex,skew*6.27).g;
+		float speck = .45*(sand-.39)+.84*(patch-.39)+.31*(grit-.39);
+		float dust = smoothstep(.05,.88,contact.b+speck*.85);
+		float toe = (1.-contact.a)*.43;
+		vec3 stone = base*vec3(.94,.965,1.01)*clamp(1.+speck,.67,1.27);
+		stone *= mix(vec3(1.),vec3(.58,.515,.46),dust);
+		stone *= 1.-toe;
+		base = mix(base,stone,upward);
 	}
 	// 차도만 UV.y에 -512를 기록한다. UV.x는 포장 경계까지의 실제 거리(m).
 	if (has_asphalt && UV.y < -511.) {
