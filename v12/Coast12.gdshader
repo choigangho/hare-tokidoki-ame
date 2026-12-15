@@ -94,6 +94,14 @@ void fragment() {
 		float pane = fract(sin(dot(box,vec2(35.8,7.1)))*674.3);
 		vec3 glass = mix(vec3(.048,.068,.082),vec3(.202,.253,.262),pane*near);
 		tint = mix(tint,glass*light,window*.91*step(0.,UV.y));
+	} else if(UV.x>2.16 && UV.x<2.34) {
+		// 박공과 우진각 모두 각 면의 처마에 평행하게 기와를 올린다.
+		vec2 tile = vec2(along,-UV.y)/max(.04,length(n.xz))/vec2(.29,.245);
+		vec2 fade = 1.-smoothstep(vec2(.23),vec2(.78),fwidth(tile));
+		float arc = cos(6.283185*tile.x);
+		float course = fract(tile.y);
+		tint *= 1.+fade.x*(.16*arc+.07*arc*arc-.035);
+		tint *= 1.+fade.y*(.05-.26*(1.-smoothstep(.02,.32,course)));
 	} else if(UV.x>1.5 && UV.x<2.5) {
 		// 경사면의 판재 이음매가 멀어지면 평균 밝기로 합쳐진다.
 		float seam = abs(fract(along*1.62)-.5);

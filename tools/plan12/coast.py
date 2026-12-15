@@ -176,6 +176,31 @@ def water_relief(dest, x, y, ground, ridge, crowns):
     dest.write_bytes(struct.pack('<4sII',b'RF12',len(x),len(y))+zlib.compress(data.tobytes()))
 
 
+def west_garden(trees):
+    """보행 범위 밖 성토 비탈. 높은 쪽에는 나무, 발치에는 관목과 여름풀을 심는다."""
+    import json
+    grid = np.load(DATA/'coast.npz')
+    plants = json.loads(trees.read_text())
+    rng = np.random.default_rng(863)
+    for side,stop in [(0,49),(1,-19)]:
+        for t in np.arange(-37,stop,.65):
+            if 9<t<14 or 29<t<32:
+                continue
+            depth = rng.uniform(1.1,5.6)
+            x,y = (-40+depth,t) if side==0 else (t,-40+depth)
+            gap = min(x+40,y+40)
+            xy = [[(y-grid['y'][0])/10],[(x-grid['x'][0])/10]]
+            h = map_coordinates(grid['h'].astype(float)*.1,xy,order=1)[0]-4
+            base = h+(1.85-h)*gap/10
+            kind,scale = 'shrub',rng.uniform(.81,1.48)
+            if depth<3 and rng.random()<.16:
+                kind,scale = rng.choice(['kaki','kusu','sakura']),rng.uniform(.62,.86)
+            elif depth>4.5:
+                kind,scale = 'ajisai',rng.uniform(1.05,1.57)
+            plants.append([kind,round(x,3),round(base-.12,3),round(-y,3),round(scale,3),round(rng.uniform(-3.14,3.14),3)])
+    trees.write_text(json.dumps(plants,separators=(',',':')))
+
+
 def coast(build_glb, dest):
     grid = np.load(DATA/'coast.npz')
     x,y = grid['x'],grid['y']
@@ -183,7 +208,7 @@ def coast(build_glb, dest):
     rng = np.random.default_rng(332)
     groups = defaultdict(list)
 
-    def mesh(p, triangles, tint, uv=None):
+    def mesh(p, triangles, tint, uv=None, material="Coast"):
         tri = p[triangles]
         norm = np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
         norm /= np.maximum(1.e-8,np.linalg.norm(norm,axis=1)[:,None])
@@ -197,7 +222,7 @@ def coast(build_glb, dest):
             colors = tint[triangles[ids]].reshape(-1,3)
             coords = np.zeros((len(pts),2)) if uv is None else uv[triangles[ids]].reshape(-1,2)
             verts = np.column_stack((pts,norm[ids].repeat(3,axis=0),coords,colors**2.2))
-            groups[(*key[ids[0]],'Coast')].append((verts.astype('f'),np.arange(len(verts))))
+            groups[(*key[ids[0]],material)].append((verts.astype('f'),np.arange(len(verts))))
 
     # 원래 DEM 경계에서 연장한 빈 바탕과 겹치지 않도록 이음부를 서서히 낮춘다.
     xx,yy = np.meshgrid(x,y)
@@ -243,11 +268,27 @@ def coast(build_glb, dest):
     valid = (outside.ravel()[tris].max(1)>0)&(z.ravel()[tris].max(1)>0)
     mesh(p,tris[valid],tint.reshape(-1,3))
 
+    # 서남쪽 표고 경계와 보행 지도 사이. 옛 도로 아래는 땅이 잘려 있으므로
+    # 길과 흙을 함께 받치는 비탈을 별도로 깔아 원경의 열린 단면을 닫는다.
+    sx,sy = np.meshgrid(np.arange(-40,11,2),np.arange(-40,73,2))
+    gap = np.minimum(sx+40,sy+40)
+    edge = map_coordinates(z,[(sy-y[0])/10,(sx-x[0])/10],order=1)
+    fall = np.clip(gap/10,0,1)
+    bank = edge*(1-fall)+1.85*fall
+    bank -= 8*np.maximum(np.clip((sy-52)/20,0,1),np.clip((sx+20)/30,0,1))
+    points = np.stack([sx,bank,-sy],axis=-1).reshape(-1,3)
+    idx = np.arange(sx.size).reshape(sx.shape)[:-1,:-1].ravel()
+    n = sx.shape[1]
+    faces = (idx[:,None]+[0,1,n+1,0,n+1,n]).reshape(-1,3)
+    mesh(points,faces[gap.ravel()[faces].min(1)<10],np.tile([.45,.435,.29],(len(points),1)),material="Soil")
+
     x0,y0,ux,uy,width,area = lots.T
     height = map_coordinates(heights,[(y0-y[0])/10,(x0-x[0])/10],order=1)
     height = np.maximum(height,1.15)
     # 철길을 따라 눌러 둔 10m 격자의 실제 표면에 집 기초를 맞춘다.
     apron = (x0>382)&(x0<493)&(abs(y0-151.5-(x0-374.47)*.459)<23.)
+    # 서남쪽 저지대의 바깥 집도 경계에서 낮춘 표고를 따른다.
+    apron |= (x0 < 10)&(y0 < 60)&(x0 > -95)&(y0 > -95)
     height[apron] = map_coordinates(z,[(y0[apron]-y[0])/10,(x0[apron]-x[0])/10],order=1)
     origin = np.column_stack([x0,height,-y0])
     u = np.column_stack([ux,np.zeros(len(ux)),-uy])*.46
@@ -303,6 +344,11 @@ def coast(build_glb, dest):
     uv[:,:,1] = eave[:,None,1]-verts[:,:,1]
     # 박공 삼각형에만 벽 재질을 쓴다. 평지붕에는 높이 없는 삼각형을 만들지 않는다.
     ends = ordinary[pitched[ordinary]]
+    from skyline import pitched_roofs
+    distance = np.hypot(np.maximum(abs(x0-170)-210,0),np.maximum(abs(y0-150)-190,0))
+    detail = pitched & (distance<250)
+    ids = ends[detail[ends]]
+    pitched_roofs(mesh,eave[ids],ridge[ids],u[ids],v[ids],axis[ids],hip[ids],roofs[ids])
     # 각 벽에 정수 개의 창을 맞춰 모서리에서 창틀이 잘리지 않게 한다.
     # 음수 U는 벽 시작부터의 칸 수. V는 층수 × 32 + 처마에서 내려온 거리.
     for i,axis in enumerate((u,v,u,v)):
@@ -315,8 +361,8 @@ def coast(build_glb, dest):
         mesh(verts.reshape(-1,3),indices,walls.repeat(10,axis=0),wall_uv.reshape(-1,2))
     for kind,subset,colors,ids in [
                                    (1,faces[8:10],walls,ends[~hip[ends]]),
-                                   (2,faces[8:10],roofs,ends[hip[ends]]),
-                                   (2,faces[10:],roofs,ordinary)]:
+                                   (2,faces[8:10],roofs,ends[hip[ends]&~detail[ends]]),
+                                   (2,faces[10:],roofs,ordinary[~detail[ordinary]])]:
         if not len(ids):
             continue
         uv[:,:,0] = kind
