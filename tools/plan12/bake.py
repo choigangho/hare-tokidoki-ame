@@ -151,6 +151,7 @@ def read(path, *, street=False, scatter=False):
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = shrine_rise.trim(m["name"],pos,triangles)
                 pos,triangles = four_steps.trim(m["name"],pos,triangles)
+                pos,normals,uv,triangles = north_loop.twin_cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = north_loop.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 triangles = east_ridge.trim(m["name"],pos,triangles)
                 pos = east_ridge.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -537,6 +538,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
                 pos = seat_terraces(path,pos,triangles)
+                # 공동 계단이 덮는 두 집터 끝은 보행 높이 아래로 묻는다.
+                north_loop.seat_twin(pos)
                 uv = np.full((len(pos),2),-128.,dtype='f')
             if name=='S_gravel':
                 # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.
