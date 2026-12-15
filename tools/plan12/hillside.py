@@ -230,6 +230,9 @@ def verges(source,world,dest):
              for l in world['lanes'] if l['id'] in ('LN021','LN117','LN026','LN045','LN091')]
     verge = q[(x>205)&(x<236)&(z<-274)&(z>-294)&(q[:,:,1].mean(1)>39)]
     scatter(verge,closed.union(unary_union(north)),np.random.default_rng(117),plants,'북쪽 비탈',.045)
+    bend = Polygon([(236,285.6),(239.3,282.3),(241,279.4),(245,281),(244,287),(239,290)])
+    scatter(q[contains_xy(bend,x,-z)],closed.union(unary_union(north)),
+            np.random.default_rng(45),plants,'위층 현관 뒤 굽이',.038)
     # 역 뒤 첫 오르막. 차도와 집 사이의 돌담 위 흙비탈만 고른다.
     bank = Polygon([(194.7,79.1),(196.2,83.9),(207.8,87.1),(209.5,85.1),
                     (204.4,82.5),(196.2,77.0)])
