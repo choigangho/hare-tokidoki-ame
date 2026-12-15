@@ -1,0 +1,69 @@
+"""굽은 포장의 윗면과 측면, 같은 자리에 있는 축대의 윗점을 함께 보정한다."""
+import numpy as np
+
+# 목욕탕 화분 앞, 판화 공방 위. 중심 좌표, 높이, 두 방향 기울기, 바깥 반경.
+TURNS = [(199.17,118.30,17.60,-.315,.26,2.13),
+         (144.04,102.87,24.29,-.473,.023,2.13)]
+
+
+def bath_footing(v):
+    # 구도로에 붙어 있던 축대의 모서리가 새 화분 받침을 뚫지 않게 한다.
+    x,h,z = v.T
+    hit = (abs(x-199.11)<.01)&(abs(z+118.30)<.01)&(abs(h-17.98)<.01)
+    if hit.any():
+        v = v.copy()
+        cx,cy,level,sx,sy,_ = TURNS[0]
+        v[hit,1] = level+sx*(x[hit]-cx)+sy*(-z[hit]-cy)-.035
+    return v
+
+
+def turns(v,n,t,wall):
+    for cx,cy,level,sx,sy,radius in TURNS:
+        x,h,z = v.T
+        ids = np.flatnonzero((abs(x-cx)<radius)&(abs(z+cy)<radius)&(abs(h-level)<2.1))
+        dx,dy = x[ids]-cx,-z[ids]-cy
+        distance = np.hypot(dx,dy)
+        ids,dx,dy,distance = [a[distance<radius] for a in (ids,dx,dy,distance)]
+        if not len(ids):
+            continue
+        # 내측 곡선에선 같은 접평면을 쓰고 외곽에서 원래 도로 높이와 기울기로 돌아간다.
+        u = np.clip((radius-distance)/(radius-.36),0,1)
+        v,n = fit(v,n,t,ids,u*u*(3-2*u),level+sx*dx+sy*dy,wall)
+    return v,n
+
+
+def fit(v,n,t,ids,weight,grade,wall):
+    h = v[:,1]
+    key,index = np.unique(v[ids,::2],axis=0,return_inverse=True)
+    top = np.full(len(key),-np.inf)
+    np.maximum.at(top,index.ravel(),h[ids])
+    rim = top[index.ravel()]
+    delta = weight*(grade-rim)
+    if wall:
+        delta[h[ids]<rim-.001] = 0
+    v = v.copy()
+    v[ids,1] += delta
+    if wall:
+        return v,n
+    # 1 m 격자의 대각선이 빛에 드러나지 않도록 윗면의 법선만 면적으로 가중 평균한다.
+    active = np.zeros(len(v),bool)
+    active[ids] = True
+    tris = t[active[t].any(1)]
+    tris = tris[(n[tris,1]>.001).all(1)]
+    a,b,c = v[tris].transpose(1,0,2)
+    normals = np.cross(b-a,c-a)
+    if not len(tris):
+        return v,n
+    # 보행 격자보다 작은 삼각형도 빛을 받으면 턱으로 보인다. 평균 법선을 내기 전 실제 면을 검사한다.
+    bad = np.linalg.norm(normals[:,::2],axis=1)>.75*normals[:,1]
+    if bad.any():
+        point = a[bad][0]
+        raise ValueError(f'굽이 포장의 급경사 확인 {point[0]:.3f}, {-point[2]:.3f}')
+    _,index = np.unique(v[tris].reshape(-1,3),axis=0,return_inverse=True)
+    blended = np.zeros((index.max()+1,3))
+    np.add.at(blended,index.ravel(),normals.repeat(3,axis=0))
+    blended /= np.maximum(1.e-9,np.linalg.norm(blended,axis=1,keepdims=True))
+    n = n.copy()
+    use = active[tris.ravel()]
+    n[tris.ravel()[use]] = blended[index.ravel()[use]]
+    return v,n

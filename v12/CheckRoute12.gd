@@ -3546,7 +3546,7 @@ func check_rail_lane() -> void:
 
 func check_press() -> void:
 	var press := town.walker.press
-	if not press or press.edge.size()!=5 or press.road.size()<60:
+	if not press or press.edge.size()!=10 or press.road.size()<60:
 		push_error("[town12] 판화 공방 굽이의 길 또는 난간 누락")
 		failed = true
 		return
@@ -3674,6 +3674,12 @@ func check_press() -> void:
 	if failed:
 		return
 	print("[town12] 공방부터 과수원 샛길·현관과 계단 정상까지 왕복 통과")
+	for foot: Vector3 in press.edge:
+		var ground := town.walker.height_at(Vector2(foot.x,foot.z))
+		if not is_finite(ground) or absf(ground-foot.y)>.025:
+			push_error("[town12] 공방 난간 기둥 접지 확인 "+str(foot))
+			failed = true
+			return
 	for i in range(1,press.edge.size()):
 		var mid := press.edge[i-1].lerp(press.edge[i],.5)
 		if not press.blocked(Vector2(mid.x,mid.z)):
