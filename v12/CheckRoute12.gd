@@ -335,6 +335,23 @@ func check_track_posts() -> void:
 
 func check_school_line() -> void:
 	check_track_posts()
+	# 굽이와 둥글게 말린 끝단까지 철판 바로 앞에 충돌선이 있어야 한다.
+	var school_edge := PackedVector3Array()
+	for edge in town.walker.hill.rails:
+		if edge.size()>40 and edge[0].distance_to(Vector3(182.36,23.596,-152.97))<.35:
+			school_edge = edge
+			break
+	if school_edge.is_empty() or school_edge[-1].distance_to(Vector3(215.868,26.77,-231.194))>.35:
+		push_error("[town12] 학교 서쪽 차도 난간 양 끝 확인")
+		failed = true
+		return
+	for i in range(1,school_edge.size()):
+		var p := school_edge[i-1].lerp(school_edge[i],.5)
+		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town12] 학교 차도 난간 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town12] 학교 서쪽 차도 난간 %d구간 충돌 통과"%(school_edge.size()-1))
 	# 글자가 선로와 집을 향하면 갈림길에서 동네 이름을 읽을 수 없다.
 	var line := preload("res://SchoolLine12.gd")
 	var approaches := {line.TRACK_POSTS[1]:Vector3(180.05,0,-63.65),
