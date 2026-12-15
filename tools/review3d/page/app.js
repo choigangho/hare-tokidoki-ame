@@ -20,7 +20,7 @@ const CATS = ['뜸·틈', '관통', '길 막힘', '모양·비례', '고증', '�
 const GROUPS = [['ground', '땅·길'], ['walls', '담·옹벽'], ['finish', '마감 구역'], ['houses', '집'], ['buildings', '특수 건물·신사'], ['interiors', '실내'], ['props', '장면 소품'], ['trees', '나무'], ['far', '먼 경치']];
 const ROOF = /roof|ridge|rafter|fascia|soffit|gutter|kawara|slate|parapet|B_band|canopy/i;
 // 물렁한 것(잎·풀·덩굴·천) = 몸이 지나가도 되는 것(build.py SOFT 와 같게). 게임 충돌은 Town10 기준 그대로.
-const SOFT = /^(T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)/;
+const SOFT = /^(TRleaf|T_(?!trunk|ground|terrace|norimen|outside)|H_plant|BG_(bamboo|sugi|broad|grass)|S_paper|S_rope|I_curtain|I_noren|I_futon)/;
 const NO_COLLIDE = /^(W_stain|W_weep|R_line_white|LM_wire|BG_river|T_trunk)/;
 const PRCOL = ['#4ea1ff', '#c77dff', '#ffb347', '#3dd6c6', '#ff7eb6', '#a3d65c', '#f2d14b', '#8fa3ff'];
 const S = {
@@ -256,9 +256,14 @@ function snapPath(x, y, z) {
   }
   return bd < 25 ? best : [x, y, z ?? 0, null, null];
 }
-function bldAt(x, y) { for (const b of S.man.buildings) if (inPoly(x, y, b.poly)) return b; return null; }
+function bldAt(x, y, tol = 0) {
+  for (const b of S.man.buildings) if (inPoly(x, y, b.poly)) return b;
+  if (!tol) return null; let best = null, bd = tol;          // 벽 바깥 면·기초를 눌러도 그 집(가장자리에서 tol m 안)
+  for (const b of S.man.buildings) { const P = b.poly; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; const dx = c[0] - a[0], dy = c[1] - a[1]; const L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)); const d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < bd) { bd = d; best = b; } } }
+  return best;
+}
 function describe(h) {
-  const [x, y, z] = T2D(h.point); const zs = zonesAt(x, y); const p = nearPath(x, y, z); const b = bldAt(x, y);
+  const [x, y, z] = T2D(h.point); const zs = zonesAt(x, y); const p = nearPath(x, y, z); const b = bldAt(x, y, h.object.userData.group === 'houses' || h.object.userData.group === 'buildings' ? 0.8 : 0);
   return { at: [x, y, z], zones: zs, path: p && p.d < 6 ? p.id : null, pathName: p && p.d < 6 ? p.name : '', bld: b ? b.id : null, bldName: b ? b.name : '', layer: h.object.userData.layer, label: h.object.userData.label, mat: h.object.userData.mat, soft: SOFT.test(h.object.userData.mat || ''), work: workAt(x, y) };
 }
 function infoLine(d) {
@@ -369,7 +374,7 @@ function renderPins() {
     let el = pinEls.get(p.id);
     if (!el) { el = document.createElement('div'); el.className = 'pin'; el.innerHTML = '<i></i>'; el.onclick = e => { e.stopPropagation(); showPin(p.id); }; pinBox.appendChild(el); pinEls.set(p.id, el); }
     el.className = 'pin ' + (p.status || 'new'); el.firstChild.textContent = '#' + p.n + ' ' + (p.text || '').slice(0, 18);
-    el.dataset.hide = (S.pinFilter === 'open' && p.status === 'closed') ? '1' : '';
+    el.dataset.hide = (p.kind === 'order' || (S.pinFilter === 'open' && p.status === 'closed')) ? '1' : '';
   }
 }
 const _p = new THREE.Vector3();
@@ -406,36 +411,61 @@ function warnFor(zones) {
   const why = []; for (const z of zones) for (const r of ruleList()) { const s = ruleState(z, r); if (s === 'todo' || s === 'wip') why.push(r.title + '(' + STATES[s] + ')'); }
   return `<div class="item" style="border-color:var(--wip)"><b>이 구역은 아직 바뀌는 중</b><div class="meta">${esc(bad.join(', '))} — ${esc([...new Set(why)].join(', '))}. 반영 뒤 다시 볼 거라면 핀을 미뤄도 돼요.</div></div>`;
 }
-function composePin(h) {
+const QUICK = ['떠 있음', '관통함', '길을 막음', '너무 큼', '너무 작음', '이 자리에 안 어울림', '고증이 이상함', '색·재질이 이상함', '지워 주세요', '옮겨 주세요', '더 넣어 주세요'];
+function composePin(h, target) {
   const d = describe(h); const look = lookString(''); const pose = camPose(); const img = thumb();
-  const route = routeFor(d);
-  const s = sheet(`<h3>핀 #${pinNo()}</h3>${routeHtml(route)}${warnFor(d.zones)}<div class="meta">${esc(infoLine(d))}${d.pathName ? '<br>' + esc(d.pathName) : ''}${d.bldName ? '<br>' + esc(d.bldName) : ''}</div>
-  <div class="row" id="cats">${CATS.map((c, i) => `<span class="chip${i === 0 ? '' : ''}" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
-  <textarea id="ptext" rows="4" style="width:100%" placeholder="무엇이 이상한지(말풍선)"></textarea>
-  <div class="row"><button id="psave" class="on">저장</button><button id="pcancel">취소</button><span class="meta">${S.local ? '이 기기에만 저장됨' : ''}</span></div>`);
+  const route = routeFor(d); const tg = target || { kind: 'point', name: d.label + ' · ' + d.mat };
+  if (tg.box && tg.kind !== 'area') drawBox(null);
+  const s = sheet(`<h3>핀 #${pinNo()} <span class="chip tgt">${esc(TKIND[tg.kind] || '점')}</span></h3>
+  <div class="tname">${esc(tg.name || '')}${tg.box ? ' <span class="meta">' + esc(dims(tg.box)) + '</span>' : ''}</div>
+  ${tg.kind === 'area' ? `<div class="meta">안에 든 것: ${esc([...(tg.blds || []).map(b => '건물 ' + b), ...(tg.objs || []), ...(tg.layers || [])].slice(0, 10).join(', '))}</div>` : ''}
+  ${routeHtml(route)}${warnFor(d.zones)}
+  <div class="row" id="cats">${CATS.map(c => `<span class="chip" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
+  <textarea id="ptext" rows="3" style="width:100%" placeholder="무엇이 이상한지, 어떻게 바꾸면 좋을지"></textarea>
+  <div class="row quick">${QUICK.map(q => `<span class="chip q" data-q="${esc(q)}">${esc(q)}</span>`).join('')}</div>
+  <details class="meta"><summary>자리 정보</summary>${esc(infoLine(d))}${d.pathName ? '<br>' + esc(d.pathName) : ''}${d.bldName ? '<br>' + esc(d.bldName) : ''}</details>
+  <div class="row"><button id="psend" class="hot" title="Ctrl+Shift+Enter">저장하고 바로 보내기</button><button id="psave" title="Ctrl+Enter">저장만</button><button id="pcancel">취소</button><span class="meta">${S.local ? '이 기기에만 저장됨' : ''}</span></div>`);
   let cat = '';
-  s.querySelectorAll('#cats .chip').forEach(c => c.onclick = () => { cat = c.dataset.c; s.querySelectorAll('#cats .chip').forEach(x => x.classList.toggle('wip', x === c)); });
+  s.querySelectorAll('#cats .chip').forEach(c => c.onclick = () => { cat = cat === c.dataset.c ? '' : c.dataset.c; s.querySelectorAll('#cats .chip').forEach(x => x.classList.toggle('wip', x.dataset.c === cat)); });
   const ta = s.querySelector('#ptext'); setTimeout(() => ta.focus(), 50);
-  s.querySelector('#pcancel').onclick = () => sheet(null);
-  s.querySelector('#psave').onclick = async () => {
-    const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+  s.querySelectorAll('.quick .q').forEach(c => c.onclick = () => { ta.value = (ta.value.trim() ? ta.value.trim() + ' · ' : '') + c.dataset.q; ta.focus(); });
+  const close = () => { sheet(null); if (tg.kind === 'area') drawBox(null); };
+  s.querySelector('#pcancel').onclick = close;
+  const save = async send => {
+    const text = ta.value.trim(); if (!text) { ta.focus(); status('무엇이 이상한지 한 줄 적어 주세요', 1800); return; }
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const now = new Date().toISOString();
-    const doc = { n: pinNo(), text, cat, status: 'new', route, at: d.at, zones: d.zones, path: d.path, bld: d.bld, layer: d.layer, mat: d.mat, cam: pose, look: look.replace(/,pin$/, ',pin' + pinNo()), commit: S.man.short, built: S.man.built, created: now, updated: now, thumb: img, log: [] };
-    try { await putDoc('pins', id, doc); sheet(null); status('핀 #' + doc.n + ' 저장', 2500); } catch { }
+    const now = new Date().toISOString(); const n = pinNo();
+    const doc = { n, text, cat, status: 'new', route, target: tg, at: d.at, zones: d.zones, path: d.path, bld: d.bld, layer: d.layer, mat: d.mat, cam: pose, look: look.replace(/,pin$/, ',pin' + n), commit: S.man.short, built: S.man.built, created: now, updated: now, thumb: img, log: [] };
+    try { await putDoc('pins', id, doc); close(); clearSel(); status('핀 #' + n + ' 저장', 2500); if (send) await sendPins(); } catch { }
   };
+  s.querySelector('#psave').onclick = () => save(false);
+  s.querySelector('#psend').onclick = () => save(true);
+  ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); save(e.shiftKey); } });
+}
+function showOrder(p) {
+  const s = sheet(`<h3>지시 #${p.n}</h3><textarea id="pt" rows="4" style="width:100%">${esc(p.text)}</textarea>
+  <div class="row"><select id="pst">${Object.entries(PST).map(([k, v]) => `<option value="${k}"${p.status === k ? ' selected' : ''}>${v}</option>`).join('')}</select><button id="psv">고친 글 저장</button><button id="px">닫기</button></div>
+  <div class="meta">${esc(p.where || '')} · ${esc(fmtT(p.created))}</div>
+  ${(p.log || []).length ? '<h5>스레드 기록</h5><div class="list">' + p.log.map(l => `<div class="item"><div class="meta">${esc(fmtT(l.t))} · ${esc(l.by || '')}</div>${esc(l.text)}</div>`).join('') + '</div>' : ''}`);
+  const upd = async ch => { const d = { ...p, ...ch, updated: new Date().toISOString() }; delete d.id; await putDoc('pins', p.id, d); };
+  s.querySelector('#px').onclick = () => sheet(null);
+  s.querySelector('#psv').onclick = async () => { await upd({ text: s.querySelector('#pt').value.trim() || p.text }); status('저장', 1500); };
+  s.querySelector('#pst').onchange = async e => { await upd({ status: e.target.value }); };
 }
 function fmtT(iso) { try { const d = new Date(iso); return d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return iso || ''; } }
 function showPin(id) {
   const p = S.pins.get(id); if (!p) return;
-  const s = sheet(`<h3>#${p.n} ${esc(p.cat || '')}</h3>
+  const tg = p.target;
+  if (tg && tg.box) drawBox(tg.box, tg.kind === 'area' ? '#ff6b3d' : '#ffb000'); else drawBox(null);
+  if (p.kind === 'order') { showOrder(p); return; }
+  const s = sheet(`<h3>#${p.n} ${esc(p.cat || '')}${tg ? ' <span class="chip tgt">' + esc(TKIND[tg.kind] || '') + '</span>' : ''}</h3>${tg && tg.name ? '<div class="tname">' + esc(tg.name) + '</div>' : ''}
   ${p.thumb && p.thumb.startsWith('data:image/') ? `<img src="${esc(p.thumb)}" alt="핀 꽂을 때 화면" style="width:100%;border-radius:8px;display:block">` : ''}
   <textarea id="pt" rows="3" style="width:100%;margin-top:8px">${esc(p.text)}</textarea>
   <div class="row"><select id="pst">${Object.entries(PST).map(([k, v]) => `<option value="${k}"${p.status === k ? ' selected' : ''}>${v}</option>`).join('')}</select><button id="psv">고친 글 저장</button></div>
   <div class="meta">구역 ${esc((p.zones || []).join(', ') || '-')} · 길 ${esc(p.path || '-')} · 건물 ${esc(p.bld || '-')}<br>${esc(p.label || p.layer || '')} · ${esc(p.mat || '')} · x ${esc(p.at[0])} y ${esc(p.at[1])} z ${esc(p.at[2])}<br>커밋 ${esc(p.commit || '')} · ${esc(fmtT(p.created))}${p.commit && S.man.short !== p.commit ? ' · <b style="color:var(--wip)">지금 마을은 ' + esc(S.man.short) + '(새것)</b>' : ''}</div>
   ${(p.log || []).length ? '<h5>스레드 기록</h5><div class="list">' + p.log.map(l => `<div class="item"><div class="meta">${esc(fmtT(l.t))} · ${esc(l.by || '')}${l.commit ? ' · ' + esc(l.commit) : ''}</div>${esc(l.text)}</div>`).join('') + '</div>' : ''}
   <div class="row"><button id="pgo">그 시점으로</button><button id="plook">Look10 좌표 복사</button><button id="pdel">지우기</button><button id="px">닫기</button></div>`);
-  s.querySelector('#px').onclick = () => sheet(null);
+  s.querySelector('#px').onclick = () => { sheet(null); drawBox(null); };
   s.querySelector('#pgo').onclick = () => goPose(p.cam, p.at);
   s.querySelector('#plook').onclick = () => copy(p.look || '');
   const upd = async ch => { const d = { ...p, ...ch, updated: new Date().toISOString() }; delete d.id; await putDoc('pins', p.id, d); };
@@ -447,7 +477,8 @@ function showPin(id) {
 async function copy(t) { try { await navigator.clipboard.writeText(t); status('복사함: ' + t.slice(0, 60), 2500); } catch { sheet(`<h3>복사</h3><textarea style="width:100%" rows="4">${esc(t)}</textarea><div class="row"><button onclick="this.closest('#sheet').style.display='none'">닫기</button></div>`); } }
 function pinsText(list) {
   return `[마을 검수 핀 ${list.length}개] 마을 커밋 ${S.man.short} (${S.man.built})\n` + list.map(p =>
-    `#${p.n} [${p.cat || '-'}] ${p.text}\n   → ${routeText(p.route)}\n   구역 ${(p.zones || []).join(',') || '-'} · 길 ${p.path || '-'} · 건물 ${p.bld || '-'} · ${p.layer}/${p.mat} · 설계 xyz ${p.at.join(',')}\n   Look10: ${p.look}\n   db pins/${p.id}`).join('\n') +
+    p.kind === 'order' ? `#${p.n} [지시] ${p.text}${p.where ? '\n   (그때 보던 곳: ' + p.where + ')' : ''}\n   db pins/${p.id}` :
+    `#${p.n} [${p.cat || '-'}] ${p.text}\n   대상: ${p.target ? (TKIND[p.target.kind] || p.target.kind) + ' ' + (p.target.name || '') + (p.target.box ? ' · 설계 상자 ' + p.target.box.join(',') : '') + (p.target.kind === 'area' ? ' · 안에 ' + [...(p.target.blds || []), ...(p.target.objs || []), ...(p.target.mats || [])].slice(0, 12).join(',') : '') : '점'}\n   → ${routeText(p.route)}\n   구역 ${(p.zones || []).join(',') || '-'} · 길 ${p.path || '-'} · 건물 ${p.bld || '-'} · ${p.layer}/${p.mat} · 설계 xyz ${p.at.join(',')}\n   Look10: ${p.look}\n   db pins/${p.id}`).join('\n') +
     `\n\n담당 스레드에 나눠 보내고, 고치면 db pins/<id> 의 status 를 fixed 로·log 에 한 줄(무엇을, 커밋) 남겨 주세요.`;
 }
 async function sendPins() {
@@ -545,8 +576,8 @@ function tabLayers() {
   <div class="lay"><label><input type="checkbox" id="oFog" ${scene.fog.far < 5000 ? 'checked' : ''}>안개</label></div>
   <div class="lay"><label>단면 높이 <input type="range" id="oCut" min="-6" max="60" step="0.1" value="${clipPlane.constant}" style="flex:1"></label><span class="num" id="oCutV">${clipPlane.constant.toFixed(1)} m</span></div>
   <div class="lay"><label>화질 <select id="oPR"><option value="1">보통</option><option value="1.5">좋음</option><option value="2">아주 좋음</option></select></label></div>
-  <h5>키</h5><div id="help">${S.touch ? '둘러보기: 한 손가락 돌리기, 두 손가락 확대·옮기기, 두 번 탭 = 그 자리 중심. 날기·걷기: 왼쪽 원으로 움직이고 나머지 화면을 끌어 고개. 탭 = 정보, 핀 도구로 탭 = 핀.' :
-    '<kbd>1</kbd> 둘러보기 <kbd>2</kbd> 날기 <kbd>3</kbd> 걷기 · <kbd>WASD</kbd> 이동 <kbd>Q</kbd>/<kbd>E</kbd> 아래/위 <kbd>Shift</kbd> 빠르게 <kbd>Space</kbd> 점프·턱오르기 <kbd>C</kbd> 웅크림(걷기) · 휠 = 나는 속도 · 끌기 = 고개 · 두 번 클릭 = 그 자리 중심<br><kbd>P</kbd> 핀 <kbd>R</kbd> 재기 <kbd>H</kbd> 지붕 <kbd>X</kbd> 투시 <kbd>K</kbd> 단면 <kbd>Z</kbd> 구역 선 <kbd>I</kbd> 걷기 문제 <kbd>M</kbd> 큰 지도 <kbd>Tab</kbd> 서랍 <kbd>Esc</kbd> 취소'}</div>`;
+  <h5>키</h5><div id="help">${S.touch ? '둘러보기: 한 손가락 돌리기, 두 손가락 확대·옮기기, 두 번 탭 = 그 자리 중심. 날기·걷기: 왼쪽 원으로 움직이고 나머지 화면을 끌어 고개. 탭 = 물건 고르기, 길게 누르기 = 메뉴(바로 핀), 「영역」 버튼 → 끌기 = 영역 지적. 전체는 ? 버튼.' :
+    '<kbd>1</kbd> 둘러보기 <kbd>2</kbd> 날기 <kbd>3</kbd> 걷기 · <kbd>WASD</kbd> 이동 <kbd>Q</kbd>/<kbd>E</kbd> 아래/위 <kbd>Shift</kbd> 빠르게 <kbd>Space</kbd> 점프·턱오르기 <kbd>C</kbd> 웅크림(걷기) · 휠 = 나는 속도 · 끌기 = 고개 · 두 번 클릭 = 그 자리 중심<br><kbd>P</kbd> 핀 <kbd>R</kbd> 재기 <kbd>H</kbd> 지붕 <kbd>X</kbd> 투시 <kbd>K</kbd> 단면 <kbd>Z</kbd> 구역 선 <kbd>I</kbd> 걷기 문제 <kbd>M</kbd> 큰 지도 <kbd>Tab</kbd> 서랍 <kbd>Esc</kbd> 취소<br>클릭 = 물건 고르기 · <kbd>Ctrl</kbd>+클릭 = 바로 핀 · <kbd>Ctrl</kbd>+드래그 = 영역 지적 · 오른쪽 클릭 = 메뉴 · <kbd>?</kbd> 전체 단축키'}</div>`;
   body.querySelectorAll('[data-g]').forEach(c => c.onchange = () => { c.checked ? S.hidden.delete(c.dataset.g) : S.hidden.add(c.dataset.g); try { localStorage.setItem('r3d_hidden', JSON.stringify([...S.hidden])); } catch { } applyMatState(); });
   $('#oShadow').onchange = e => { S.shadows = e.target.checked; applyMatState(); };
   $('#oGrid').onchange = e => { S.grid = e.target.checked ? 1 : 0; U.grid.value = S.grid; };
@@ -658,8 +689,220 @@ function buildClash() {
   clashMesh.visible = S.softOn; clashMesh.renderOrder = 11; overlay.add(clashMesh);
 }
 
+// ------------------------------------------------------------------ 물건 고르기·영역 지적(2단계)
+// 클릭 = 물건 고르기(이름표 있으면 그 물건 통째, 없으면 붙어 있는 조각), Ctrl(⌘)+클릭 = 그 물건에 바로 핀,
+// Ctrl(⌘)+드래그 = 네모 영역 "여기 이상함", 오른쪽 클릭·길게 누르기 = 메뉴. 폰은 길게 누르기·영역 도구로 같은 일.
+let selMesh = null, boxMesh = null;
+const QK = v => Math.round(v * 500);                    // 2 mm 단위 위치 열쇠(같은 점 = 붙어 있음)
+function layerObjs(lid) { const L = S.man.layers.find(l => l.id === lid); return L && L.objs ? L.objs : null; }
+function objOf(h) {
+  const a = h.object.geometry.attributes._obj; if (!a || !h.face) return null;
+  const v = a.getX(h.face.a); if (!v) return null; const O = layerObjs(h.object.userData.layer);
+  return O ? { v, name: O[v - 1] || ('#' + v) } : null;
+}
+function triBox(list) {   // [[mesh, t], ...] → three 좌표 Box3
+  const b = new THREE.Box3(); const v = new THREE.Vector3();
+  for (const [m, t] of list) { const P = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let k = 0; k < 3; k++) { const i = I[t * 3 + k] * 3; b.expandByPoint(v.set(P[i], P[i + 1], P[i + 2])); } }
+  return b;
+}
+function layerMeshes(lid) { return S.meshes.filter(m => m.userData.layer === lid && m.geometry.index); }
+// 이름표 있는 물건: 같은 층 모든 재질에서 _obj 가 같은 삼각형
+function trisOfObj(lid, v, cap = 200000) {
+  const out = [];
+  for (const m of layerMeshes(lid)) {
+    const a = m.geometry.attributes._obj; if (!a) continue; const I = m.geometry.index.array;
+    const A = a.isInterleavedBufferAttribute ? Uint32Array.from({ length: a.count }, (_, k) => a.getX(k)) : a.array;
+    for (let t = 0, n = I.length / 3; t < n; t++) if (A[I[t * 3]] === v) { out.push([m, t]); if (out.length >= cap) return out; }
+  }
+  return out;
+}
+// 이름표 없을 때: 맞은 삼각형에서 꼭짓점을 같이 쓰는(같은 자리) 삼각형을 따라 퍼짐 — 같은 층 다른 재질까지. R m 밖까지 번지면 "큰 면"
+function islandAt(h, R = 14) {
+  const c = h.point, R2 = R * R, lid = h.object.userData.layer; const ms = layerMeshes(lid).filter(m => m.geometry.boundingSphere.center.distanceTo(c) < m.geometry.boundingSphere.radius + R);
+  const key2t = new Map(); const tk = []; let edge = false;
+  const kOf = (P, i) => QK(P[i]) * 4294967296 + QK(P[i + 1]) * 65536 + QK(P[i + 2]);   // 좌표 2 mm 열쇠(겹칠 확률 무시할 만큼)
+  const cand = [];
+  for (const m of ms) {
+    const P = m.geometry.attributes.position.array, I = m.geometry.index.array;
+    for (let t = 0, n = I.length / 3; t < n; t++) {
+      const i = I[t * 3] * 3; const dx = P[i] - c.x, dy = P[i + 1] - c.y, dz = P[i + 2] - c.z;
+      if (dx * dx + dy * dy + dz * dz > R2) continue;
+      const id = cand.length; cand.push([m, t]);
+      const ks = [kOf(P, i), kOf(P, I[t * 3 + 1] * 3), kOf(P, I[t * 3 + 2] * 3)]; tk.push(ks);
+      for (const k of ks) { let l = key2t.get(k); if (!l) key2t.set(k, l = []); l.push(id); }
+    }
+  }
+  const start = cand.findIndex(([m, t]) => m === h.object && t === h.faceIndex); if (start < 0) return { tris: [[h.object, h.faceIndex]], big: false };
+  const seen = new Uint8Array(cand.length); const st = [start]; seen[start] = 1; const out = [];
+  const lim2 = (R * 0.85) ** 2;
+  while (st.length) {
+    const id = st.pop(); out.push(cand[id]);
+    const [m, t] = cand[id]; const P = m.geometry.attributes.position.array, i = m.geometry.index.array[t * 3] * 3;
+    const dx = P[i] - c.x, dy = P[i + 1] - c.y, dz = P[i + 2] - c.z; if (dx * dx + dy * dy + dz * dz > lim2) edge = true;
+    for (const k of tk[id]) for (const j of key2t.get(k)) if (!seen[j]) { seen[j] = 1; st.push(j); }
+    if (out.length > 120000) { edge = true; break; }
+  }
+  if (!edge) return { tris: out, big: false };
+  // 땅·긴 담처럼 큰 면: 맞은 자리 둘레 2.5 m 만
+  const r2 = 2.5 * 2.5; return { tris: out.filter(([m, t]) => { const P = m.geometry.attributes.position.array, i = m.geometry.index.array[t * 3] * 3; const dx = P[i] - c.x, dy = P[i + 1] - c.y, dz = P[i + 2] - c.z; return dx * dx + dy * dy + dz * dz < r2; }), big: true };
+}
+function trisInBld(b) {  // 건물 바닥 다각형 안·높이 안의 모든 층 삼각형(땅·길 빼고)
+  const out = []; const z0 = (b.z0 ?? -50) - 0.6, z1 = (b.top ?? 80) + 3;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of b.poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  for (const m of S.meshes) {
+    if (m.userData.far || !m.geometry.index || m.userData.group === 'ground' || !m.visible) continue;
+    const bb = m.geometry.boundingBox; if (bb.max.x < x0 || bb.min.x > x1 || -bb.min.z < y0 || -bb.max.z > y1) continue;
+    const P = m.geometry.attributes.position.array, I = m.geometry.index.array;
+    for (let t = 0, n = I.length / 3; t < n; t++) {
+      let cx = 0, cy = 0, cz = 0; for (let k = 0; k < 3; k++) { const i = I[t * 3 + k] * 3; cx += P[i]; cy += P[i + 1]; cz += P[i + 2]; }
+      cx /= 3; cy /= 3; cz /= 3; const X = cx, Y = -cz, Z = cy;
+      if (Z < z0 || Z > z1 || X < x0 || X > x1 || Y < y0 || Y > y1) continue;
+      if (inPoly(X, Y, b.poly)) out.push([m, t]);
+    }
+  }
+  return out;
+}
+function drawSel(tris, col = '#ffb000') {
+  if (selMesh) { overlay.remove(selMesh); selMesh.traverse(o => o.geometry && o.geometry.dispose()); selMesh = null; }
+  if (!tris || !tris.length) return;
+  const a = new Float32Array(Math.min(tris.length, 300000) * 9); let o = 0;
+  for (const [m, t] of tris) { if (o >= a.length) break; const P = m.geometry.attributes.position.array, I = m.geometry.index.array; for (let k = 0; k < 3; k++) { const i = I[t * 3 + k] * 3; a[o++] = P[i]; a[o++] = P[i + 1]; a[o++] = P[i + 2]; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  selMesh = new THREE.Group();
+  const front = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const through = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.18, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+  front.renderOrder = 12; through.renderOrder = 13; selMesh.add(front, through);
+  if (tris.length < 40000) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.9, depthTest: false })); e.renderOrder = 14; selMesh.add(e); }
+  overlay.add(selMesh);
+}
+function drawBox(box, col = '#ff6b3d') {   // box = 설계 [x0,y0,z0,x1,y1,z1]
+  if (boxMesh) { overlay.remove(boxMesh); boxMesh.traverse(o => o.geometry && o.geometry.dispose()); boxMesh = null; }
+  if (!box) return;
+  const [x0, y0, z0, x1, y1, z1] = box; const a = D2T(x0, y0, z0), b = D2T(x1, y1, z1);
+  const B = new THREE.Box3().setFromPoints([a, b]); const s = B.getSize(new THREE.Vector3()), c = B.getCenter(new THREE.Vector3());
+  const g = new THREE.BoxGeometry(Math.max(s.x, 0.05), Math.max(s.y, 0.05), Math.max(s.z, 0.05));
+  boxMesh = new THREE.Group(); boxMesh.position.copy(c);
+  const f = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.12, depthWrite: false }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: col, depthTest: false })); f.renderOrder = 12; e.renderOrder = 14;
+  boxMesh.add(f, e); overlay.add(boxMesh);
+}
+const D3 = v => [+v.x.toFixed(2), +(-v.z).toFixed(2), +v.y.toFixed(2)];
+function boxD(B) { const a = D3(B.min), b = D3(B.max); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])]; }
+function dims(bx) { return `${(bx[3] - bx[0]).toFixed(1)} × ${(bx[4] - bx[1]).toFixed(1)} × 높이 ${(bx[5] - bx[2]).toFixed(1)} m`; }
+// 고르기: level = auto | piece | obj | bld | wide
+function selectAt(h, level = 'auto') {
+  if (!h) { clearSel(); return null; }
+  const d = describe(h); const ob = objOf(h); let tris, kind, name = '', big = false;
+  if (level === 'auto') level = ob ? 'obj' : 'piece';
+  if (level === 'obj' && ob) { tris = trisOfObj(d.layer, ob.v); kind = 'obj'; name = ob.name; }
+  else if (level === 'bld' && d.bld) { const b = S.man.buildings.find(b => b.id === d.bld); tris = trisInBld(b); kind = 'bld'; name = d.bld + (d.bldName ? ' ' + d.bldName : ''); }
+  else if (level === 'wide') { const r = islandAt(h, 4); tris = r.tris; kind = 'wide'; big = true; name = d.label + ' 둘레'; }
+  else { const r = islandAt(h); tris = r.tris; big = r.big; kind = big ? 'patch' : 'piece'; name = (ob ? ob.name + ' 의 ' : '') + d.label + (big ? ' 큰 면 일부' : ' 조각'); }
+  const B = triBox(tris); const box = boxD(B);
+  const mats = [...new Set(tris.slice(0, 50000).map(([m]) => m.userData.mat))];
+  S.sel = { h, d, kind, name, box, n: tris.length, mats, obj: ob ? ob.name : null, level };
+  drawSel(tris, kind === 'bld' ? '#5fb3ff' : '#ffb000'); drawBox(null); showSel();
+  return S.sel;
+}
+function clearSel() { S.sel = null; drawSel(null); drawBox(null); $('#selcard').style.display = 'none'; }
+const TKIND = { obj: '물건', piece: '조각', patch: '큰 면 일부', bld: '건물', wide: '둘레 4 m', area: '영역', point: '점' };
+function selTarget(s) { return { kind: s.kind, name: s.name, box: s.box, n: s.n, mats: s.mats.slice(0, 12), obj: s.obj }; }
+function showSel() {
+  const s = S.sel, el = $('#selcard'); if (!s) { el.style.display = 'none'; return; }
+  const d = s.d; const r = routeFor(d); const hasObj = !!objOf(s.h);
+  el.innerHTML = `<div class="sh"><b>${esc(TKIND[s.kind])}</b> ${esc(s.name)}</div>
+  <div class="meta">${esc(dims(s.box))} · 삼각형 ${s.n.toLocaleString()} · ${esc(s.mats.slice(0, 4).join(', '))}${s.mats.length > 4 ? ' 외 ' + (s.mats.length - 4) : ''}${d.soft ? ' · 물렁함' : ''}<br>${esc([d.bld ? '건물 ' + d.bld : '', d.path ? '길 ' + d.path : '', d.zones.length ? '구역 ' + d.zones.join(',') : ''].filter(Boolean).join(' · '))}<br>→ ${esc(routeText(r))}</div>
+  <div class="row lv">${[hasObj ? ['obj', '물건'] : null, ['piece', '조각'], ['wide', '둘레'], d.bld ? ['bld', '건물'] : null].filter(Boolean).map(([k, t]) => `<button data-lv="${k}" class="${s.kind === k || (k === 'piece' && s.kind === 'patch') ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="row"><button id="sComp" class="hot">불만 적기</button><button id="sGo">가까이</button><button id="sCopy">좌표</button><button id="sX">✕</button></div>`;
+  el.style.display = 'block';
+  el.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => selectAt(s.h, b.dataset.lv));
+  $('#sComp').onclick = () => composePin(s.h, selTarget(s));
+  $('#sGo').onclick = () => { const b = s.box; const c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; flyTo(c[0], c[1], c[2], Math.max(6, Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) * 1.4)); };
+  $('#sCopy').onclick = () => copy(`${s.name} · 설계 상자 ${s.box.join(',')} · ${lookString('sel')}`);
+  $('#sX').onclick = clearSel;
+}
+// 영역(네모) 지적
+function areaFromRect(x0, y0, x1, y1) {
+  const nx = 16, ny = 12; const hits = []; const lay = new Map(), mats = new Map(), blds = new Map(), objs = new Map();
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
+    const h = pickAt(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny); if (!h) continue; hits.push(h);
+    const inc = (M, k) => k && M.set(k, (M.get(k) || 0) + 1);
+    inc(lay, h.object.userData.label); inc(mats, h.object.userData.mat); const [x, y] = T2D(h.point); const b = bldAt(x, y); inc(blds, b && b.id); const ob = objOf(h); inc(objs, ob && ob.name);
+  }
+  if (!hits.length) return null;
+  const B = new THREE.Box3(); for (const h of hits) B.expandByPoint(h.point); B.expandByScalar(0.3);
+  const top = (M, n) => [...M.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+  const mid = hits[Math.floor(hits.length / 2)];
+  const box = boxD(B);
+  return { h: mid, target: { kind: 'area', name: '네모 영역', box, n: hits.length, layers: top(lay, 6), mats: top(mats, 10), blds: top(blds, 8), objs: top(objs, 10) } };
+}
+// 메뉴(오른쪽 클릭·길게 누르기)
+function ctxMenu(x, y) {
+  const h = pickAt(x, y); if (!h) { hideCtx(); return; }
+  const d = describe(h); const el = $('#ctx');
+  const items = [['pin', '📍 여기 바로 핀', 'Ctrl+클릭'], ['sel', '🔎 이 물건 고르기', '클릭'], d.bld ? ['bld', '🏠 건물 ' + d.bld + ' 고르기', ''] : null, ['area', '▭ 영역으로 지적', 'Ctrl+드래그'], ['go', '✈ 여기로 가까이', '더블클릭'], ['walk', '🚶 여기서 걷기', ''], ['look', '📋 Look10 좌표', '']].filter(Boolean);
+  el.innerHTML = items.map(([k, t, kb]) => `<button data-k="${k}"><span>${esc(t)}</span><kbd>${esc(kb)}</kbd></button>`).join('');
+  el.style.display = 'flex'; const r = el.getBoundingClientRect();
+  el.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; el.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    hideCtx(); const k = b.dataset.k;
+    if (k === 'pin') { const s = selectAt(h); composePin(h, selTarget(s)); }
+    else if (k === 'sel') selectAt(h); else if (k === 'bld') selectAt(h, 'bld');
+    else if (k === 'area') setTool('area');
+    else if (k === 'go') dbl(x, y);
+    else if (k === 'walk') { const [a, bb, c] = T2D(h.point); setMode('walk'); flyTo(a, bb, c); }
+    else if (k === 'look') { const [a, bb, c] = T2D(h.point); copy(`${a},${bb},${(c + 1.6).toFixed(2)},0,-10,pin`); }
+  });
+}
+function hideCtx() { $('#ctx').style.display = 'none'; }
+// Ctrl+드래그 네모(창 capture 단계에서 OrbitControls 보다 먼저 잡음)
+let rub = null, lp = null;
+const rubEl = () => $('#rubber');
+addEventListener('pointerdown', e => {
+  if (e.target !== canvas) { if (!e.target.closest || !e.target.closest('#ctx')) hideCtx(); return; }
+  hideCtx();
+  if (e.button === 2) { rub = null; S.rdown = { x: e.clientX, y: e.clientY }; return; }
+  const area = S.tool === 'area';
+  if ((e.ctrlKey || e.metaKey || area) && e.button === 0 && !document.pointerLockElement) {
+    controls.enabled = false; rub = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, id: e.pointerId, area };
+    e.stopImmediatePropagation(); try { canvas.setPointerCapture(e.pointerId); } catch { }
+    return;
+  }
+  if (S.touch && !S.tool && e.isPrimary) { clearTimeout(lp && lp.t); const x = e.clientX, y = e.clientY; lp = { x, y, t: setTimeout(() => { if (lp && ptrs.size <= 1) { tapStart = null; lp = null; ctxMenu(x, y); } }, 550) }; }
+}, true);
+addEventListener('pointermove', e => {
+  if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; }
+  if (!rub || e.pointerId !== rub.id) return;
+  rub.x1 = e.clientX; rub.y1 = e.clientY; const el = rubEl();
+  if (Math.abs(rub.x1 - rub.x0) + Math.abs(rub.y1 - rub.y0) > 6) { el.style.display = 'block'; el.style.left = Math.min(rub.x0, rub.x1) + 'px'; el.style.top = Math.min(rub.y0, rub.y1) + 'px'; el.style.width = Math.abs(rub.x1 - rub.x0) + 'px'; el.style.height = Math.abs(rub.y1 - rub.y0) + 'px'; }
+  e.stopImmediatePropagation();
+}, true);
+const endRub = e => {
+  if (lp) { clearTimeout(lp.t); lp = null; }
+  if (!rub || e.pointerId !== rub.id) return;
+  e.stopImmediatePropagation(); const r = rub; rub = null; rubEl().style.display = 'none'; controls.enabled = S.mode === 'orbit'; ptrs.delete(e.pointerId); tapStart = null;
+  if (!S.ready || e.type === 'pointercancel') return;
+  const small = Math.abs(r.x1 - r.x0) < 8 && Math.abs(r.y1 - r.y0) < 8;
+  if (small) {   // Ctrl+클릭 = 그 물건에 바로 핀
+    if (r.area) return; const h = pickAt(r.x0, r.y0); if (!h) { status('여기엔 표면이 없어요', 1500); return; }
+    const s = selectAt(h); composePin(h, selTarget(s)); return;
+  }
+  const A = areaFromRect(Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.max(r.x0, r.x1), Math.max(r.y0, r.y1));
+  if (!A) { status('네모 안에 아무것도 없어요', 1500); return; }
+  if (r.area) setTool(null);
+  S.sel = null; drawSel(null); $('#selcard').style.display = 'none'; drawBox(A.target.box); composePin(A.h, A.target);
+};
+addEventListener('pointerup', endRub, true); addEventListener('pointercancel', endRub, true);
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (S.touch) return; const d = S.rdown; if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return; if (document.pointerLockElement) return; ctxMenu(e.clientX, e.clientY); });
+// 도움말(?)
+function helpSheet() {
+  const K = [['클릭', '물건 고르기(노랑) → 「불만 적기」'], ['Ctrl/⌘ + 클릭', '그 물건에 바로 핀'], ['Ctrl/⌘ + 드래그', '네모 영역 "여기 이상함"'], ['오른쪽 클릭', '메뉴(핀·건물·가까이·걷기·좌표)'], ['더블클릭', '가까이 가기'], ['1 · 2 · 3', '둘러보기 · 날기 · 걷기'], ['F · G', '(걷기·날기) 십자선 자리 핀 · 발밑 메모'], ['P · R', '핀 도구 · 재기'], ['A', '영역 도구'], ['H · X · C', '지붕 숨김 · 투시 · 단면'], ['O · V', '작업 중 자리 · 재질 구분(집 속 빨강)'], ['Z · I · M', '구역 선 · 걷기 막힘 · 큰 지도'], ['Tab', '서랍 열고 닫기'], ['Esc', '고른 것·도구 풀기'], ['Ctrl/⌘ + Enter', '(글 쓰는 중) 저장, + Shift = 저장하고 바로 보내기']];
+  const T = [['탭', '물건 고르기'], ['길게 누르기', '메뉴(바로 핀 포함)'], ['「영역」 버튼 → 끌기', '네모 영역 지적'], ['두 손가락', '이동·확대']];
+  sheet(`<h3>단축키</h3><div class="keys">${(S.touch ? T : K).map(([k, v]) => `<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>${S.touch ? '' : `<h5>폰에서는</h5><div class="keys">${T.map(([k, v]) => `<kbd>${esc(k)}</kbd><span>${esc(v)}</span>`).join('')}</div>`}<div class="row"><button onclick="this.closest('#sheet').style.display='none'">닫기</button></div>`);
+}
+
 // 걷기·날기 중 핀: F = 십자선 자리, G = 발밑
-function pinAtCross() { const r = canvas.getBoundingClientRect(); const h = pickAt(r.left + r.width / 2, r.top + r.height / 2); if (h) { if (document.pointerLockElement) document.exitPointerLock(); composePin(h); } else status('십자선 앞에 아무것도 없어요', 1500); }
+function pinAtCross() { const r = canvas.getBoundingClientRect(); const h = pickAt(r.left + r.width / 2, r.top + r.height / 2); if (h) { if (document.pointerLockElement) document.exitPointerLock(); const sl = selectAt(h); composePin(h, selTarget(sl)); } else status('십자선 앞에 아무것도 없어요', 1500); }
 function pinAtFeet() {
   const rc = new THREE.Raycaster(camera.position.clone(), new THREE.Vector3(0, -1, 0), 0, 30); rc.firstHitOnly = true;
   const h = rc.intersectObjects(S.col, false)[0]; if (h) { if (document.pointerLockElement) document.exitPointerLock(); composePin(h); } else status('발밑에 바닥이 없어요', 1500);
@@ -679,6 +922,8 @@ function tabBoard() {
   body.innerHTML = `
   <div class="meta">${P ? `지금 보는 마을 = <b>main ${esc(S.man.short)}</b> + 열린 작업 ${prs.filter(p => p.merge === 'ok' || p.merge === 'union').length}개를 임시로 합친 판 · ${esc(fmtT(P.built))}` : `지금 보는 마을 = <b>main ${esc(S.man.short)}</b> 만(열린 작업은 안 보임)`}</div>
   ${W.length ? `<h5>답할 것 ${W.length}</h5><div class="list">${W.map((w, k) => `<div class="item" style="border-color:var(--red)"><h4>${esc(w.t.title || w.t.id)}</h4>${esc(w.q)}<textarea data-a="${k}" rows="2" style="width:100%;margin-top:6px" placeholder="답(보내기 전까지 여기 저장)"></textarea><div class="row"><button data-as="${k}">답 저장</button></div></div>`).join('')}</div>` : ''}
+  <div class="order"><textarea id="otext" rows="2" placeholder="Claude에게 말하기 — 자리 없는 지시·질문도 여기서(예: 신사 쪽 담 전부 大谷石 으로)"></textarea>
+  <div class="row"><button id="osend" class="hot" title="Ctrl+Enter">바로 보내기</button><button id="osave">모아 두기</button><span class="meta">핀·답과 함께 담당 스레드로 나눠 전해져요</span></div></div>
   <div class="row"><button id="bsend2">Claude에게 보내기 (새 핀 ${[...S.pins.values()].filter(p => p.status === 'new').length} · 새 답 ${[...S.answers.values()].filter(a => a.status === 'new').length})</button></div>
   <h5>작업 묶음(PR) — 옅은 판 = 바꾸는 자리, 빨강 = 둘 이상이 같은 자리, 누르면 그 PR 만 ${S.workOn ? '' : '(O 로 켜기)'}</h5>
   <div class="list">${prs.map(p => {
@@ -697,6 +942,11 @@ function tabBoard() {
     const id = 'a' + Date.now().toString(36); await putDoc('answers', id, { thread: w.t.id, title: w.t.title || w.t.id, qi: w.i, q: w.q, text, status: 'new', created: new Date().toISOString() }); status('답 저장 — "Claude에게 보내기"로 전달', 3000);
   });
   $('#bsend2').onclick = sendPins;
+  const ot = $('#otext'); const saveOrder = async send => { const text = ot.value.trim(); if (!text) { ot.focus(); return; } const id = 'o' + Date.now().toString(36); const now = new Date().toISOString(); const n = pinNo(); const c = S.mode === 'orbit' ? controls.target : camera.position;
+    await putDoc('pins', id, { n, kind: 'order', text, cat: '지시', status: 'new', at: T2D(c), where: (() => { const [x, y] = T2D(c); const z = zonesAt(x, y); return z.length ? '구역 ' + z.join(',') : ''; })(), commit: S.man.short, built: S.man.built, created: now, updated: now, log: [] });
+    ot.value = ''; status('지시 #' + n + (send ? ' 보내는 중…' : ' 모아 둠'), 2000); if (send) await sendPins(); };
+  $('#osend').onclick = () => saveOrder(true); $('#osave').onclick = () => saveOrder(false);
+  ot.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); saveOrder(true); } });
   body.querySelectorAll('[data-pr]').forEach(el => el.onclick = () => { const n = +el.dataset.pr; S.prFocus = S.prFocus === n ? null : n; if (!S.workOn) toggle('work');
     if (S.prFocus != null) { const pr = PV().prs.find(p => p.n === n); const cs = PV().cell || 2; if (pr && pr.cells.length) { let x = 0, y = 0; for (const c of pr.cells) { x += c[0]; y += c[1]; } flyTo((x / pr.cells.length + 0.5) * cs, (y / pr.cells.length + 0.5) * cs, null, Math.min(160, 30 + Math.sqrt(pr.cells.length) * 3)); } } buildWork(); drawMap(); const y = body.scrollTop; tabBoard(); body.scrollTop = y; status(S.prFocus != null ? 'PR ' + n + ' 이 바꾸는 자리만 보기(다시 누르면 전체)' : '전체 작업 보기', 2500); });
   body.querySelectorAll('[data-cl]').forEach(el => el.onclick = () => { const h = S.man.clash[+el.dataset.cl]; if (!S.softOn) toggle('soft'); flyTo(h.at[0], h.at[1], h.at[2], 12); });
@@ -725,7 +975,7 @@ function drawMapBase() {
   if (S.issuesOn) for (const w of S.man.walk || []) { const [a, b] = m2c(w.at[0], w.at[1]); g.fillStyle = BAD.has(w.kind) ? '#e2553e' : '#e8b441'; g.fillRect(a - 1.5 * dpr, b - 1.5 * dpr, 3 * dpr, 3 * dpr); }
   if (S.workOn && PV()) { if (!workIdx) buildWorkIdx(); const cs = PV().cell || 2; for (const [k, v] of workIdx) { const f = S.prFocus; if (f != null && !v.prs.includes(f)) continue; const [cx, cy] = k.split(',').map(Number); const [a, b, s] = m2c(cx * cs, (cy + 1) * cs); g.fillStyle = (v.clash ? '#ff3b30' : prColor(f != null ? f : v.main)) + (v.clash || f != null ? 'cc' : '55'); g.fillRect(a, b, Math.max(1, cs * s), Math.max(1, cs * s)); } }
   if (S.softOn) for (const h of S.man.clash || []) { const [a, b] = m2c(h.at[0], h.at[1]); g.fillStyle = h.sure ? '#ff3b30' : '#e8b441'; g.beginPath(); g.arc(a, b, 2.5 * dpr, 0, 6.283); g.fill(); }
-  for (const p of S.pins.values()) { if (p.status === 'closed') continue; const [a, b] = m2c(p.at[0], p.at[1]); g.fillStyle = p.status === 'fixed' ? '#4fb39a' : '#e2553e'; g.beginPath(); g.arc(a, b, 3.5 * dpr, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = dpr; g.stroke(); }
+  for (const p of S.pins.values()) { if (p.status === 'closed' || p.kind === 'order') continue; const [a, b] = m2c(p.at[0], p.at[1]); g.fillStyle = p.status === 'fixed' ? '#4fb39a' : '#e2553e'; g.beginPath(); g.arc(a, b, 3.5 * dpr, 0, 6.283); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = dpr; g.stroke(); }
   mapBase = c;
 }
 function drawMap() { mapBase = null; drawMapBase(); drawMapCam(); }
@@ -796,10 +1046,10 @@ addEventListener('keydown', e => {
   else if (k === 'p') setTool(S.tool === 'pin' ? null : 'pin'); else if (k === 'r') setTool(S.tool === 'measure' ? null : 'measure');
   else if (k === 'h') toggle('roof'); else if (k === 'x') toggle('xray'); else if (k === 'k') toggle('cut'); else if (k === 'z') toggle('zones'); else if (k === 'i') toggle('issues'); else if (k === 'm') toggle('map');
   else if (k === 'c' && S.mode === 'walk') S.crouch = !S.crouch; else if (k === 'c') toggle('cut');
-  else if (k === 'o') toggle('work'); else if (k === 'v') toggle('soft');
+  else if (k === 'o') toggle('work'); else if (k === 'v') toggle('soft'); else if (k === 'a' && S.mode === 'orbit') setTool(S.tool === 'area' ? null : 'area'); else if (e.key === '?' || (k === '/' && e.shiftKey)) helpSheet();
   else if (k === 'f' && S.mode !== 'orbit') pinAtCross(); else if (k === 'g' && S.mode !== 'orbit') pinAtFeet();
   else if (e.key === 'Tab') { e.preventDefault(); toggle('panel'); }
-  else if (e.key === 'Escape') { setTool(null); sheet(null); }
+  else if (e.key === 'Escape') { setTool(null); sheet(null); clearSel(); hideCtx(); }
   if (e.code === 'Space' && S.mode === 'walk') { e.preventDefault(); jump(); }
 });
 addEventListener('keyup', e => S.keys.delete(e.code));
@@ -829,13 +1079,14 @@ function endPtr(e) {
   lastTap = now; tap(e.clientX, e.clientY);
 }
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-canvas.addEventListener('contextmenu', e => e.preventDefault());
 function tap(x, y) {
   if (!S.ready) return;
+  if (document.pointerLockElement === canvas) { const r = canvas.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
   const h = pickAt(x, y);
-  if (S.tool === 'pin') { if (h) composePin(h); else status('여기엔 표면이 없어요', 1500); return; }
+  if (S.tool === 'pin') { if (h) { const sl = selectAt(h); composePin(h, selTarget(sl)); } else status('여기엔 표면이 없어요', 1500); return; }
   if (S.tool === 'measure') { if (!h) return; if (S.measure.length >= 2) S.measure = []; S.measure.push(h.point.clone()); drawMeasure(); if (S.measure.length < 2) { if (mLabel) mLabel.style.display = 'none'; status('두 번째 점을 누르세요', 1500); } return; }
-  if (h) showHover(infoLine(describe(h)), !S.touch ? 0 : 5000); else showHover('');
+  if (S.tool === 'area') return;
+  if (h) { selectAt(h); showHover(''); } else { clearSel(); showHover(''); }
 }
 function dbl(x, y) { const h = pickAt(x, y); if (!h) return; if (S.mode === 'orbit') { const off = camera.position.clone().sub(controls.target); flyAnim = { t: 0, t0: controls.target.clone(), t1: h.point.clone(), p0: camera.position.clone(), p1: h.point.clone().add(off.setLength(Math.min(off.length(), 18))) }; } else { const [a, b, c] = T2D(h.point); flyTo(a, b, c, 10); } }
 let hovT = 0;
@@ -854,7 +1105,8 @@ $('#aJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); }
 $('#aRun').addEventListener('pointerdown', e => { e.preventDefault(); S.run = !S.run; $('#aRun').classList.toggle('on', S.run); });
 // 도구 줄
 function setTool(t) {
-  S.tool = t; $('#tPin').classList.toggle('on', t === 'pin'); $('#tMeasure').classList.toggle('on', t === 'measure');
+  S.tool = t; $('#tPin').classList.toggle('on', t === 'pin'); $('#tMeasure').classList.toggle('on', t === 'measure'); $('#tArea').classList.toggle('on', t === 'area');
+  if (t === 'area') status(S.touch ? '이상한 곳을 손가락으로 네모 그리듯 끄세요' : '네모로 끄세요(평소엔 Ctrl+드래그로 바로)', 3000);
   canvas.style.cursor = t ? 'crosshair' : ''; if (t !== 'measure') { S.measure = []; drawMeasure(); if (mLabel) mLabel.style.display = 'none'; }
   if (t === 'pin') status(S.touch ? '핀 꽂을 곳을 탭하세요' : '핀 꽂을 곳을 클릭하세요 (Esc 취소)', 2500);
   if (t === 'measure') status('첫 점을 누르세요', 2000);
@@ -873,6 +1125,8 @@ function toggle(w) {
 }
 $('#tPin').onclick = () => setTool(S.tool === 'pin' ? null : 'pin');
 $('#tMeasure').onclick = () => setTool(S.tool === 'measure' ? null : 'measure');
+$('#tArea').onclick = () => setTool(S.tool === 'area' ? null : 'area');
+$('#tHelp').onclick = helpSheet;
 $('#tRoof').onclick = () => toggle('roof'); $('#tXray').onclick = () => toggle('xray'); $('#tCut').onclick = () => toggle('cut');
 $('#tWork').onclick = () => toggle('work'); $('#tSoft').onclick = () => toggle('soft');
 $('#tZone').onclick = () => toggle('zones'); $('#tIssue').onclick = () => toggle('issues'); $('#tMap').onclick = () => toggle('map'); $('#tPanel').onclick = () => toggle('panel');
@@ -987,4 +1241,5 @@ async function boot() {
   setInterval(async () => { const l = await findLive().catch(() => null); if (l && l.man.built > S.man.built) status('새 마을 빌드가 있어요 — 층·보기 탭 "최신 확인"', 8000); }, 10 * 60 * 1000);
 }
 boot().catch(e => { console.error(e); setLoad(0, '시작 못 함: ' + (e && e.message || e)); });
+window.r3d = { flyTo: (...a) => flyTo(...a), S };       // 검사·자동화용
 }

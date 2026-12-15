@@ -78,7 +78,26 @@ h5{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:500}
 #cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
 #cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
 #help{font-size:12px;color:var(--dim)}#help kbd{background:#11151a;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+button.hot{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}button.hot:hover{filter:brightness(1.08)}
+.chip.tgt{background:#ffb000;color:#1c2128;border-color:#ffb000;font-weight:700;vertical-align:middle}
+.tname{font-weight:500;margin:-2px 0 6px;overflow-wrap:anywhere}
+.quick .q{background:#1a2027;color:var(--dim)}.quick .q:hover{color:var(--ink);border-color:#5a6573}
+details.meta{margin:4px 0}details.meta summary{cursor:pointer}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 3px}
+#selcard{position:fixed;right:10px;bottom:66px;width:330px;z-index:7;padding:10px 12px;display:none;border-color:#ffb00099}
+#selcard .sh{font-size:14px;margin-bottom:4px;overflow-wrap:anywhere}#selcard .sh b{color:#ffb000;margin-right:4px}
+#selcard .lv button{min-height:30px;padding:3px 10px;font-size:13px}
+#sheet[style*="block"]~#selcard{display:none!important}
+#ctx{position:fixed;z-index:9;display:none;flex-direction:column;padding:4px;gap:2px;min-width:230px;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0008}
+#ctx button{display:flex;justify-content:space-between;gap:16px;border:0;background:none;text-align:left;min-height:34px}
+#ctx button:hover{background:var(--pan2)}#ctx kbd{color:var(--dim);font:12px system-ui}
+#rubber{position:fixed;z-index:6;display:none;pointer-events:none;border:2px dashed #ff6b3d;background:#ff6b3d22;border-radius:4px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13px}
+.keys kbd{background:#11151a;border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap;font:12px system-ui;color:var(--ink)}
+.order{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;background:#1f252d}.order textarea{width:100%}
 @media (max-width:760px){
+ #selcard{left:6px;right:6px;width:auto;bottom:58px}
+ .sep{display:none}
  #side{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:14px 14px 0 0}
  #map{width:132px;height:132px;top:52px;right:6px}#map.big{width:calc(100vw - 16px);height:60vh}
  #tools{bottom:6px;left:6px;right:6px;transform:none;justify-content:flex-start;max-width:none;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x}
@@ -127,18 +146,26 @@ h5{margin:12px 0 6px;font-size:13px;color:var(--dim);font-weight:500}
 <div id="status" class="pan"></div>
 <div id="tools" class="pan">
  <button id="tPanel" class="on" title="서랍(Tab)">서랍</button>
- <button id="tPin" title="핀 꽂기(P)">핀</button>
+ <span class="sep"></span>
+ <button id="tPin" title="핀 꽂기(P) — 평소엔 Ctrl/⌘+클릭으로 바로">핀</button>
+ <button id="tArea" title="영역 지적(A) — 평소엔 Ctrl/⌘+드래그로 바로">영역</button>
  <button id="tMeasure" title="재기(R)">재기</button>
+ <span class="sep"></span>
  <button id="tRoof" title="지붕 숨김(H)">지붕</button>
  <button id="tXray" title="집 반투명(X)">투시</button>
  <button id="tCut" title="단면(C)">단면</button>
+ <span class="sep"></span>
  <button id="tWork" class="on" title="작업 중인 자리(O): PR 마다 색 판, 겹치면 빨강">작업</button>
  <button id="tSoft" title="재질 구분(V): 잎·풀 반투명 + 집 속에 든 것 빨강">재질</button>
  <button id="tZone" class="on" title="구역 선(Z)">구역</button>
  <button id="tIssue" title="걷기 문제 표시(I)">막힘</button>
  <button id="tMap" title="큰 지도(M)">지도</button>
+ <button id="tHelp" title="단축키(?)">?</button>
 </div>
 <div id="sheet" class="pan"></div>
+<div id="selcard" class="pan"></div>
+<div id="ctx"></div>
+<div id="rubber"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
