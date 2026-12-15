@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://Breeze12.gdshaderinc"
 instance uniform float panel = 0.0;
 varying float fold;
 
@@ -7,7 +8,7 @@ void vertex() {
 	// 위쪽 두 집게는 고정된다. 골을 따라 바람이 내려갈 때 아랫단만 살짝 들린다.
 	float t = UV.y;
 	float phase = 1.28*TIME + 1.14*panel - 2.45*t;
-	float gust = sin(phase)*.078+.036*sin(2.34*phase+.78);
+	float gust = .072*breeze(MODEL_MATRIX[3].xyz,TIME-.32*t)+.042*sin(phase);
 	float pleat = 14.0*UV.x + .63*sin(phase)+panel;
 	float fine = 23.*UV.x + 2.1*t;
 	fold = sin(pleat)+.33*sin(fine);

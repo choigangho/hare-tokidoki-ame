@@ -43,4 +43,4 @@ func tree(distant: bool) -> ArrayMesh:
 				leaf(tip,axis,.09-depth*.18,.24 if distant else .168,.108 if distant else .052,tint)
 				if not distant:
 					leaf(crown,axis,.14-depth*.19,.237,.073,tint.darkened(.21))
-	return mesh_from_faces()
+	return mesh_from_faces(.53,0. if distant else .037,1.45)

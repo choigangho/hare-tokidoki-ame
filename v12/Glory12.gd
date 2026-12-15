@@ -6,6 +6,7 @@ const SOIL := "46362d"
 const FRAME := "434947"
 const Foliage := preload("res://Border12.gd")
 var leaves := Foliage.new()
+var flex := PackedVector2Array()
 
 func build(house: Dictionary) -> void:
 	var a: Array = house.poly[0]
@@ -31,7 +32,8 @@ func build(house: Dictionary) -> void:
 		span(Vector3(x,44.35,.393),Vector3(x,46.85,.207),.007,.007,"c5b897")
 		vine(x,i)
 	var green := MeshInstance3D.new()
-	green.mesh = leaves.mesh_from_faces()
+	green.mesh = leaves.mesh_from_faces(0.,0.,1.,flex)
+	flex.clear()
 	green.visibility_range_end = 48.
 	add_child(green)
 	leaves = null
@@ -121,6 +123,14 @@ func heart(tip: Vector3, size_leaf: float, tint: Color, side: float, turn: float
 		leaves.face(mid,rim,edge,tint.darkened(.24),tint)
 		leaves.face(mid,edge,end,tint.darkened(.18),tint)
 
+	pin(tip,size_leaf,.017)
+
+# 각 잎과 꽃이 줄기에 붙은 지점은 고정하고 가장자리만 바람에 휜다.
+func pin(anchor: Vector3, length_m: float, amount: float) -> void:
+	for i in range(flex.size(),leaves.vertices.size()):
+		var dist := anchor.distance_to(leaves.vertices[i])
+		flex.append(Vector2(amount*smoothstep(0.,length_m,dist),0))
+
 func bloom(at: Vector3, axis: Vector3, index: int) -> void:
 	var tint := Color("7174d8") if index<10 else Color("c45d9e")
 	var center := at+axis*.094
@@ -136,3 +146,4 @@ func bloom(at: Vector3, axis: Vector3, index: int) -> void:
 		leaves.face(at,inner_a,inner_b,Color("cabc7b"),pale)
 		leaves.face(inner_a,outer_a,outer_b,pale,tint)
 		leaves.face(outer_b,inner_b,inner_a,tint,pale)
+	pin(at,.12,.013)

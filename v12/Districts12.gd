@@ -199,15 +199,28 @@ func tree_lods(species: String) -> Array[Mesh]:
 		return result
 	for idx in [1,2]:
 		var mesh := (state.get_meshes()[idx] as GLTFMesh).mesh.get_mesh()
-		for j in range(mesh.get_surface_count()):
-			var mat := mesh.surface_get_material(j) as StandardMaterial3D
-			mat.vertex_color_use_as_albedo = false
-			mat.roughness = 0.93
-			if j > 0:
-				mat.backlight_enabled = true
-				mat.backlight = Color("596937")
+		prepare_tree(mesh,idx==1)
 		result.append(mesh)
 	return result
+
+# 먼 나무는 기존 재질을 유지한다. 줄기와 잎이 함께 들어 있는 모델은 잎에만 적용한다.
+static func prepare_tree(mesh: Mesh, moving: bool) -> void:
+	for i in range(mesh.get_surface_count()):
+		var mat := mesh.surface_get_material(i) as StandardMaterial3D
+		mat.vertex_color_use_as_albedo = false
+		mat.roughness = .93
+		if not mat.resource_name.begins_with("TRleaf"):
+			continue
+		if moving:
+			var leaf := ShaderMaterial.new()
+			leaf.shader = preload("res://Canopy12.gdshader")
+			leaf.set_shader_parameter("foliage",mat.albedo_texture)
+			leaf.set_shader_parameter("canopy_height",maxf(.1,mesh.get_aabb().end.y))
+			leaf.set_shader_parameter("cutoff",mat.alpha_scissor_threshold)
+			mesh.surface_set_material(i,leaf)
+		else:
+			mat.backlight_enabled = true
+			mat.backlight = Color("596937")
 
 func surface_texture(key: String) -> Texture2D:
 	var path := ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()
