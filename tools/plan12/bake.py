@@ -28,7 +28,7 @@ OUT = ROOT / 'v12/baked'
 ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
-from plant import plant, banks
+from plant import rail_cut, plant, banks
 from trails import trails
 import shop_steps
 import summit
@@ -143,6 +143,16 @@ def read(path, *, street=False, scatter=False):
                     (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
                     (172.33,175.18,182.11,183.18)])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
+                # 육교 아래에서 철길로 끊기는 네 짧은 잔여 골목만 걷어낸다.
+                # 동쪽 흙길을 받치는 계단과 위쪽 아스팔트는 유지한다.
+                center = pos[triangles].mean(1)
+                dx,dz = center[:,0]-250.39,center[:,2]+112.81
+                forward = dx*.4364+dz*.8998
+                side = -dx*.8998+dz*.4364
+                old = (forward>1.2)&(forward<5.85)&(side> -1.18)&(side<3.05)&(center[:,1]<8.25)
+                if old.any():
+                    print('[town12] 육교 밑 옛 계단·골목 제거',m['name'],old.sum())
+                    triangles = triangles[~old]
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
@@ -554,6 +564,7 @@ def bake(tmp):
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
+    rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):

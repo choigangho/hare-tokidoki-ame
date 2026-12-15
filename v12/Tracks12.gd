@@ -8,7 +8,19 @@ const CLIP := Rect2(-36,-329,408,366)
 const FIRST := Rect2(150,-90,50,50)
 const SPACING := 0.60
 
-func build(track: Dictionary, crossing: Vector2) -> void:
+var gravel: Texture2D
+var edge := PackedVector2Array()
+
+func part_material(tint: String) -> Material:
+	if tint==BED and gravel:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://TrackBed12.gdshader")
+		mat.set_shader_parameter("stones",gravel)
+		return mat
+	return super.part_material(tint)
+
+func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
+	gravel = texture
 	var pts := PackedVector3Array()
 	var lengths := PackedFloat32Array([0.0])
 	for pt: Array in track.pts:
@@ -50,6 +62,8 @@ func build(track: Dictionary, crossing: Vector2) -> void:
 				span(last+top,p+top,0.075,0.032,CROWN)
 		last = p
 		valid = true
+	if track.id=="w741234082":
+		boundary(pts)
 	finish_parts()
 
 func gantry(world: Dictionary) -> void:
@@ -105,3 +119,43 @@ func gantry(world: Dictionary) -> void:
 	finish_parts()
 
 const DARK_WIRE := "383b3b"
+
+# 두 건널목 사이의 낮은 철망. 선로를 기준으로 도로 쪽에만 놓는다.
+func boundary(pts: PackedVector3Array) -> void:
+	var panels: Array[Transform3D] = []
+	var last := Vector3.ZERO
+	for i in range(1,pts.size()-1):
+		var p := pts[i]
+		if p.x<212 or p.x>297:
+			continue
+		var outward := (pts[i+1]-pts[i-1]).cross(Vector3.UP).normalized()
+		if outward.z<0:
+			outward = -outward
+		var at := p+outward*2.27
+		edge.append(Vector2(at.x,at.z))
+		piece(at+Vector3.UP*.51,Vector3(.06,1.36,.06),"52766b")
+		piece(at+Vector3.UP*1.197,Vector3(.076,.035,.076),"63867c")
+		if not last.is_zero_approx():
+			span(last-Vector3.UP*.16,at-Vector3.UP*.16,.16,.54,"868279")
+			for y: float in [.148,1.132]:
+				span(last+Vector3.UP*y,at+Vector3.UP*y,.037,.037,"52766b")
+			var along := at-last
+			var back := along.cross(Vector3.UP).normalized()
+			panels.append(Transform3D(Basis(along,Vector3.UP*.985,back),(at+last)*.5+Vector3.UP*.64))
+		last = at
+	if panels.is_empty():
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://LineMesh12.gdshader")
+	var panel := QuadMesh.new()
+	panel.material = mat
+	var batch := MultiMesh.new()
+	batch.mesh = panel
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.instance_count = panels.size()
+	for i in panels.size():
+		batch.set_instance_transform(i,panels[i])
+	var wire := MultiMeshInstance3D.new()
+	wire.multimesh = batch
+	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wire)
