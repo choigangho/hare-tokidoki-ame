@@ -64,7 +64,7 @@ import camera_lane
 import hillside
 from orchard import orchard
 from laundry import laundry
-from entries import entries, leaves, mail
+from entries import entries, leaves, mail, hillside_doors, hillside_pads
 from parapets import solids
 from ground import build_walk
 
@@ -203,6 +203,8 @@ def read(path, *, street=False, scatter=False):
                 hit = (x>75.25)&(x<78.6)&(z<-253.15)&(z>-254.12)&(h>100.59)
                 pos = pos.copy()
                 pos[hit,1] = 100.58
+        if path.name=='SM_Houses.glb':
+            pos = hillside_doors(m['name'],pos,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
@@ -211,6 +213,7 @@ def read(path, *, street=False, scatter=False):
         yield from gym_stairs.lane_pads()
         yield from stationery.pads()
         yield from east_doors.pads()
+        yield from hillside_pads()
         yield from east_steps.pads()
         yield from four_steps.pads()
         yield from north_loop.pads(path.with_name("world_v11.json"))

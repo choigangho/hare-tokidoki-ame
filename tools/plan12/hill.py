@@ -211,7 +211,8 @@ def hill(world, read, src, routes, dest):
     north_ridge.railing(world,read(src),result)
     result.append(grove_steps.details())
     result.append(north_ridge.junction_rails())
-    result.append(roof_lane.details(world))
+    from entries import porch_guard
+    result.append(dict(roof_lane.details(world),porch_guard=porch_guard()))
     result.append(roof_lane.exit_details())
     result.append(ridge_forks.details())
     result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world),school_corner=descent.school_corner(read(src))))
