@@ -3,6 +3,7 @@ render_mode cull_disabled;
 #include "res://Breeze12.gdshaderinc"
 
 uniform float panel;
+uniform bool tea = false;
 uniform bool sweets = false;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -35,6 +36,14 @@ void fragment() {
 	float edge = smoothstep(.964,.974,UV.y);
 	vec3 ink = mix(dye,vec3(.84,.722,.445),moon);
 	ink = mix(ink,vec3(.61,.71,.637),max(edge,wave));
+	if(tea){
+		vec2 leaf = at-vec2(2.,.45);
+		vec2 q = vec2(abs(leaf.x)-.19,leaf.y);
+		q = vec2(q.x-q.y*.59,q.y);
+		float d = length(q*vec2(3.35,10.))+abs(q.x)*.98;
+		float shape = (1.-smoothstep(.96-5.*pixel,1.+5.*pixel,d))*smoothstep(.004,.012+pixel,abs(q.y));
+		ink = mix(vec3(.046,.133,.073),vec3(.922,.796,.523),max(edge,shape));
+	}
 	if(sweets){
 		// 팥빛 천 가운데에 매화 다섯 잎을 물들인다.
 		vec2 q = at-vec2(1.5,.48);

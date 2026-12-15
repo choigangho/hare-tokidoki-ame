@@ -73,6 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_slope_shops()
 		check_east_branch("shop_walk","삼거리 아래 가게 앞 21단","shop_walk",40,21,
 			PackedVector2Array([Vector2(28.23,-101.24),Vector2(28.88,-102.13)]),2)
 		check_east_branch("upper_bend","삼거리 위 지붕길","bend_walk",74,36,
@@ -3300,3 +3301,18 @@ func check_press() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·우체통 경계 통과")
+
+func check_slope_shops() -> void:
+	const Row := preload("res://SlopeShops12.gd")
+	var axis := Row.AXIS.normalized()
+	var normal := axis.cross(Vector3.UP)
+	# 부채 진열대, 차 선반, 종이등, 셔터 앞에서 벽 쪽 접근과 난간 쪽 통행을 함께 확인한다.
+	for point: Vector2 in [Vector2(1.61,.446),Vector2(6.12,.522),Vector2(12.291,.495),Vector2(20.,.119)]:
+		var at := Row.ORIGIN+axis*point.x
+		var prop := at+normal*point.y
+		var clear := at+normal*1.21
+		if not town.walker.hill.blocked(Vector2(prop.x,prop.z),prop.y) or town.walker.hill.blocked(Vector2(clear.x,clear.z),clear.y):
+			push_error("[town12] 돌담길 상점 앞 여유 폭 확인 "+str(at))
+			failed = true
+			return
+	print("[town12] 돌담길 부채와 차통·종이등·셔터 앞 경계 통과")
