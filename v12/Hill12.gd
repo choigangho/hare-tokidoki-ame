@@ -9,6 +9,7 @@ var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
 var hydrangea: ArrayMesh
+const SummitRest := preload("res://SummitRest12.gd")
 const RidgeDeck := preload("res://RidgeDeck12.gd")
 var ridge_decks: Array[RidgeDeck] = []
 var decks: Array[Dictionary] = []
@@ -150,6 +151,27 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			if record.lane=="LN041" and points==record.rails[3]:
+				var yard := preload("res://SummitYard12.gd").new()
+				add_child(yard)
+				yard.build(timber,part_material("ridge_stone"),cement)
+				fence(points.slice(0,8),false,false,false,false,true)
+				fence(points.slice(8),false,false,false,false,true)
+				continue
+			if record.lane=="LN041" and points==record.rails[2]:
+				var rest := SummitRest.new()
+				add_child(rest)
+				rest.build(timber,part_material("ridge_stone"))
+				var sides := points.duplicate(true)
+				sides[6][1] = 294.85
+				sides[7][1] = 294.85
+				# 확장한 세 변에 중간 기둥을 넣어 기존 난간 간격을 유지한다.
+				for i in [7,6,5]:
+					var a: Array = sides[i]
+					var b: Array = sides[i+1]
+					sides.insert(i+1,[(a[0]+b[0])*.5,(a[1]+b[1])*.5,47.4])
+				fence(sides,false,false,false,false,true)
+				continue
 			if record.lane=="LN041" and points==record.rails[1]:
 				# B2080의 문으로 돌아 들어가는 두 단 폭만 비운다.
 				fence(points.slice(0,21),false,false,false,false,true)
@@ -1100,6 +1122,10 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:
+		return true
+	if at.x>273. and at.x<277. and SummitRest.blocked(at):
+		return true
 	if at.x<4. and at.x>0. and at.y< -156. and at.y> -163. and height>45.:
 		var shop := west_front*Vector3(at.x,height,at.y)
 		if shop.x>0 and shop.x<5.45 and shop.z>0. and shop.z<.59:
