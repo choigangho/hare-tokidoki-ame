@@ -277,7 +277,43 @@ func check_ridge_forks() -> void:
 		return
 	print("[town12] 능선 삼거리에서 동쪽 상점길과 북쪽 비탈 두 갈래·수국길 위층 현관 왕복 통과")
 
+func check_track_posts() -> void:
+	var line := preload("res://SchoolLine12.gd")
+	var before := town.walker.foot_y
+	for foot: Vector3 in line.TRACK_POSTS:
+		town.walker.foot_y = foot.y
+		if not town.walker.lamp_posts.has(foot) or not town.walker.near_obstacle(Vector2(foot.x,foot.z)):
+			push_error("[town12] 선로 옆 전봇대 충돌 누락 "+str(foot))
+			failed = true
+	town.walker.foot_y = before
+	var crossing := false
+	for node in town.get_children():
+		if not node is MeshInstance3D or not node.mesh is ArrayMesh:
+			continue
+		var mesh: ArrayMesh = node.mesh
+		for j in range(mesh.get_surface_count()):
+			var mat := mesh.surface_get_material(j)
+			if not mat or mat.resource_name!="X_paint~v":
+				continue
+			var data := mesh.surface_get_arrays(j)
+			var verts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+			var ids: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+			for i in range(0,ids.size(),3):
+				var a := verts[ids[i]]
+				if line.post_face(a,verts[ids[i+1]],verts[ids[i+2]],true):
+					push_error("[town12] 선로 옆 전봇대의 이전 도색 잔여 "+str(a))
+					failed = true
+					return
+				if a.x>180. and a.x<190. and a.z< -59. and a.z> -68. and a.y>5.8:
+					crossing = true
+	if not crossing:
+		push_error("[town12] 건널목 위쪽 도색 누락")
+		failed = true
+	elif not failed:
+		print("[town12] 선로 옆 전봇대 3곳 충돌·도색과 건널목 표시 확인 통과")
+
 func check_school_line() -> void:
+	check_track_posts()
 	var walker := town.walker
 	for foot: Vector3 in preload("res://SchoolLine12.gd").POSTS:
 		var at := Vector2(foot.x,foot.z)

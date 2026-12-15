@@ -177,3 +177,72 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 		cable(top+Vector3.UP*5.49-across*.11,hook,.19,.022)
 	finish_rounds()
 	finish_parts()
+
+# 선로 옆 구형 자료의 전봇대 밑동과 기존 번호판이 향하는 방향.
+const TRACK_POSTS := [Vector3(161.2636,3.706584,-48.343306),
+	Vector3(181.05374,3.711917,-60.645735),Vector3(194.51634,4.152577,-71.63739)]
+const TRACK_FACES := [Vector3(.1607,0,-.08571),Vector3(.15442,0,-.09681),Vector3(.14835,0,-.10559)]
+
+# 도색과 콘크리트 재질은 차단기·연석과 공유한다. 세 기둥 반경 안의 해당 면만 바꾼다.
+static func post_face(a: Vector3,b: Vector3,c: Vector3,paint: bool) -> bool:
+	if paint and absf(maxf(a.y,maxf(b.y,c.y))-minf(a.y,minf(b.y,c.y))-.15)>.0001:
+		return false
+	for foot: Vector3 in TRACK_POSTS:
+		if absf(a.x-foot.x)>.2 or absf(a.z-foot.z)>.2:
+			continue
+		for v: Vector3 in [a,b,c]:
+			var p := v-foot
+			var radius := Vector2(p.x,p.z).length()
+			if paint:
+				if radius<.185 or radius>.198 or p.y<.149 or p.y>1.801:
+					return false
+			elif radius>.189 or p.y< -.601 or p.y>10.041:
+				return false
+		return true
+	return false
+
+static func track_mesh(src: ArrayMesh) -> ArrayMesh:
+	var changed := {}
+	for j in range(src.get_surface_count()):
+		var key := src.surface_get_material(j).resource_name
+		if key not in ["X_paint~v","X_conc_pole~v"]:
+			continue
+		var data := src.surface_get_arrays(j)
+		var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		for i in range(0,indices.size(),3):
+			if post_face(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],key=="X_paint~v"):
+				continue
+			keep.append(indices[i])
+			keep.append(indices[i+1])
+			keep.append(indices[i+2])
+		if keep.size()!=indices.size():
+			data[Mesh.ARRAY_INDEX] = keep
+			changed[j] = data
+	if changed.is_empty():
+		return src
+	var clean := ArrayMesh.new()
+	for k in range(src.get_surface_count()):
+		if changed.has(k) and changed[k][Mesh.ARRAY_INDEX].is_empty():
+			continue
+		clean.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,changed[k] if changed.has(k) else src.surface_get_arrays(k))
+		clean.surface_set_material(clean.get_surface_count()-1,src.surface_get_material(k))
+	return clean
+
+func build_track_posts() -> void:
+	load_type()
+	for i in range(TRACK_POSTS.size()):
+		var foot: Vector3 = TRACK_POSTS[i]
+		var face: Vector3 = TRACK_FACES[i].normalized()
+		var angle := atan2(face.x,face.z)
+		# 예전 원통 여덟 토막의 틈을 없앤다. 케이블과 발판 위치는 그대로 유지한다.
+		round_part(foot+Vector3.UP*4.7,.194,10.6,CONCRETE)
+		round_part(foot+Vector3.UP*10.018,.104,.04,"85847e")
+		for h: float in [1.99,2.21,2.42]:
+			round_part(foot+Vector3.UP*h,.194-.007*h,.017,STEEL)
+		var center := foot+face*.191
+		letter("浜町",center+Vector3.UP*2.16,.045,"34516a",angle,10.)
+		letter("%02d"%(8+i),center+Vector3.UP*2.05,.084,"333738",angle,10.)
+		letter("通信",center+Vector3.UP*2.42,.048,"455b50",angle,9.)
+	finish_rounds()
