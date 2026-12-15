@@ -6,6 +6,7 @@ uniform sampler2D cement_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform sampler2D bedrock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform bool signed_margin;
@@ -18,6 +19,7 @@ varying vec2 ground_pos;
 varying vec2 map_uv;
 varying float upward;
 varying vec2 bank_uv;
+varying vec2 bank_profile;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -25,6 +27,7 @@ void vertex() {
 	map_uv = (vec2(p.x,-p.z)-contact_map.xy)*contact_map.zw;
 	vec3 n = mat3(MODEL_MATRIX)*NORMAL;
 	upward = smoothstep(0.3,0.85,n.y);
+	bank_profile = vec2(p.y,smoothstep(.19,.79,abs(n.x)));
 	bank_uv = vec2(abs(n.x)>abs(n.z) ? p.z : p.x,p.y);
 }
 
@@ -155,8 +158,19 @@ void fragment() {
 	if (soil) {
 		// 급한 비탈은 위에서 투영한 흙 무늬가 늘어지므로 옆면의 높이를 쓴다.
 		if (upward < .999) {
+			// 경사가 급해질수록 빗물에 씻긴 흙과 돌이 드러난다. 두 방향을 섞어 모서리의 늘어짐을 줄인다.
+			vec2 east = vec2(ground_pos.x,bank_profile.x);
+			vec2 south = vec2(ground_pos.y,bank_profile.x);
+			float turn = bank_profile.y;
+			vec3 rock = mix(texture(bedrock,east*.67).rgb,texture(bedrock,south*.67).rgb,turn);
+			vec2 sweep = vec2(dot(ground_pos,vec2(.74,.67)),bank_profile.x);
+			float wash = texture(bedrock,sweep*vec2(.33,.083)).r;
+			float crack = texture(bedrock,sweep*1.87).g;
+			float bare = smoothstep(.105,.21,wash+.44*rock.r+.29*crack-.13*upward);
 			vec3 bank = texture(surface_tex,bank_uv*.67).rgb*COLOR.rgb*1.27;
-			base = mix(bank,base,upward);
+			bank *= clamp(.47+3.1*rock.g+1.59*crack,.54,1.3);
+			vec3 shale = vec3(.155,.125,.094)*(.15+rock*4.1+crack*2.7);
+			base = mix(mix(bank,shale,bare*.89),base,upward);
 		}
 		vec3 rough = texture(surface_tex,turf_uv).rgb;
 		base = mix(base,rough*COLOR.rgb*1.36,.46*upward)*mix(vec3(1.),field,upward);

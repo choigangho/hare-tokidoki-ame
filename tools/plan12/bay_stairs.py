@@ -68,6 +68,11 @@ def profile(path):
 
 
 def grade(path,name,v,tri):
+    # 새 축대의 아래 끝에서 끊긴 옛 샛길과 돌담의 노출 단면을 덜어 낸다.
+    if name in ('R_informal','W_ishizumi'):
+        x,h,z = v[tri].mean(1).T
+        cut = (x>120.65)&(x<122.92)&(z<-60.52)&(z>-63.31)&(h>12.81)&(h<16.2)
+        tri = tri[~cut]
     old = name in ('R_roji','R_conc_stair','R_conc_plain')
     if not old and name not in ('W_kiso','W_kenchi','W_ishizumi','W_rc','T_ground','T_terrace','R_asphalt'):
         return v,tri
@@ -85,6 +90,13 @@ def grade(path,name,v,tri):
     radius = .67 if name=='T_ground' else .18
     # 점포 사이의 옛 축대는 계단 옆으로 열려 있어 새 바닥 아래까지 묻는다.
     radius = np.where((x[ids]>146)&(-z[ids]>57)&(-z[ids]<71),1.08,radius)
+    if name=='T_ground':
+        # 서쪽 축대 앞면에 넓은 지형 삼각형이 튀어나오지 않도록 뒤채움까지 판다.
+        xy = tree.data
+        direction = xy[np.minimum(i+3,len(xy)-1)]-xy[np.maximum(i-3,0)]
+        left = direction[:,0]*(-z[ids]-xy[i,1])-direction[:,1]*(x[ids]-xy[i,0])
+        cut = (height[i]>13.48)&(height[i]<22.58)&(left>0.)
+        radius = np.where(cut,1.28,radius)
     use = d<width[i]+radius
     if name=='R_asphalt':
         use &= (z[ids]<-54)&(z[ids]>-82.65)
@@ -178,6 +190,9 @@ def garden(path,terrain,world,scatter):
     rows = courses(path.with_name("world_v11.json"))
     line = LineString([a.mean(0) for a,b,h,k,_ in rows if 6.<h<24.5])
     beds = line.buffer(6.9).difference(line.buffer(1.21))
+    # 절개면 뒤 가파른 삼각형에는 풀을 심지 않는다. 축대 위 식물은 갓돌 높이에 맞춘다.
+    west = LineString([a.mean(0) for a,b,h,k,_ in rows if 13.35<h<22.8])
+    beds = beds.difference(west.buffer(2.58,single_sided=True))
     closed = [Polygon(h['poly']).buffer(.55) for h in world['houses'] if beds.intersects(Polygon(h['poly']))]
     beds = beds.difference(union_all(closed))
     pos,tri = next((p,t) for k,_,p,_,_,t in terrain if k=='T_ground')

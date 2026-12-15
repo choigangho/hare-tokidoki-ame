@@ -23,6 +23,7 @@ var west_front: Transform3D
 var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
+var bay_shrubs := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -81,6 +82,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	for record: Dictionary in records:
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
+			bay_cut(record.rails[1])
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
@@ -282,6 +284,48 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	add_child(stone)
 	curbs = null
 	finish_parts()
+
+# 해협 계단 서쪽 절개지. 난간 접선을 따라 돌담을 세우고 갓돌은 계단보다 완만하게 잇는다.
+func bay_cut(edge: Array) -> void:
+	var rows: Array = []
+	for i in range(edge.size()-2,0,-1):
+		var rail: Array = edge[i]
+		var h: float = rail[2]
+		if h<13.18 or h>24.15:
+			continue
+		var a: Array = edge[i-1]
+		var b: Array = edge[i+1]
+		var into := Vector2(a[1]-b[1],b[0]-a[0]).normalized()
+		var foot := Vector2(rail[0],rail[1])+into*.157
+		var top := minf(24.02+maxf(0.,h-22.14)*.32,15.53+(h-13.36)*1.11)
+		rows.append([foot.x,foot.y,top,into.x,into.y])
+	if rows.size()<2:
+		return
+	# 아래쪽에서 기존 화단을 향해 접어 내려가고, 위쪽은 윗집 기초에 묻는다.
+	rows.append([122.10,62.40,15.16,-.93,-.37])
+	rows.append([122.25,61.92,14.52,-.95,-.31])
+	rows.append([122.39,61.46,13.87,-.96,-.28])
+	for i in range(1,rows.size(),3):
+		var row: Array = rows[i]
+		var inset := .49+.09*sin(i*2.2)
+		bay_shrubs.append(Vector3(row[0]+inset*row[3],row[2]-.154,-row[1]-inset*row[4]))
+	# 윗집 모서리에서 기존 블록담이 안으로 들어가는 구간의 기초.
+	piece(Vector3(121.65,23.07,-76.04),Vector3(2.13,4.70,1.37),"ridge_stone",Basis(Vector3.UP,.40))
+	piece(Vector3(122.44,24.41,-76.95),Vector3(1.43,2.32,1.43),"ridge_stone")
+	piece(Vector3(122.44,25.615,-76.95),Vector3(1.50,.112,1.50),"938e80")
+	piece(Vector3(122.37,24.88,-78.13),Vector3(1.24,1.39,1.48),"ridge_stone",Basis(Vector3.UP,-.32))
+	var bed := Vector3(122.72,25.708,-76.62)
+	piece(bed,Vector3(.74,.082,.67),"544633")
+	for side: float in [-1.,1.]:
+		piece(bed+Vector3(.37*side,0,0),Vector3(.048,.124,.71),"938e80")
+		piece(bed+Vector3(0,0,.33*side),Vector3(.695,.124,.049),"938e80")
+	bay_shrubs.append(Vector3(122.82,25.66,-76.67))
+	port_bank(rows,4.3,true)
+	bay_shrubs.append(Vector3(121.81,14.55,-62.09))
+	bay_shrubs.append(Vector3(121.73,14.95,-62.36))
+	var ivy := preload("res://BankPlants12.gd").new()
+	add_child(ivy)
+	ivy.stair_bank(rows)
 
 # B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
 # B1988 창 밑 삼각형 터. 도로와 나란한 화단의 아래 두 줄은 내리막으로 갈수록 드러난다.
@@ -1670,42 +1714,50 @@ func upper_screen(post: Array) -> void:
 	span(a-up*.13,b-up*.13,.18,.44,"938e80")
 
 # 샛계단의 각 단면에서 돌담과 갓돌, 뒤채움 흙이 같은 꼭짓점을 쓰게 한다.
-func port_bank(rows: Array) -> void:
+func port_bank(rows: Array,depth:=2.65,curved:=false) -> void:
 	var mesh := ArrayMesh.new()
 	for layer in 3:
 		var builder := SurfaceTool.new()
 		builder.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var previous := PackedVector3Array()
+		var distance := 0.
 		for row: Array in rows:
 			var p := Vector3(row[0],row[2],-row[1])
 			var into := Vector3(row[3],0,-row[4])
-			var low: float = [-2.65,-.083,-.083][layer]
+			var low: float = [-depth,-.083,-.083][layer]
 			var high: float = [-.083,0.,-.074][layer]
 			var near_edge: float = [0.,-.038,.15][layer]
-			var far_edge: float = [.86,.193,.86][layer]
+			var back := 1.61 if curved else .86
+			var far_edge: float = [back,.193,back][layer]
 			var section := PackedVector3Array([p+into*near_edge+Vector3.UP*low,
 				p+into*near_edge+Vector3.UP*high,p+into*far_edge+Vector3.UP*high,
 				p+into*far_edge+Vector3.UP*low])
 			if previous.is_empty():
 				port_face(builder,section[0],section[3],section[2],section[1])
 			else:
+				var delta := (section[0]-previous[0])*Vector3(1,0,1)
 				for j in 4:
 					var k := (j+1)%4
-					port_face(builder,previous[j],previous[k],section[k],section[j])
+					port_face(builder,previous[j],previous[k],section[k],section[j],distance,delta.length() if curved and layer==0 and j==0 else 0.)
+				distance += delta.length()
 			previous = section
 		port_face(builder,previous[0],previous[1],previous[2],previous[3])
-		builder.set_material(part_material(["ridge_stone","938e80","544633"][layer]))
+		var mat := part_material(["ridge_stone","938e80","544633"][layer])
+		if curved and layer==0 and mat is ShaderMaterial:
+			mat = mat.duplicate()
+			mat.set_shader_parameter("along_path",true)
+		builder.set_material(mat)
 		builder.commit(mesh)
 	# 양 끝 흙 단면도 돌로 마감하고 갓돌을 비탈까지 꺾어 잇는다.
 	for row: Array in [rows.front(),rows.back()]:
 		var p := Vector3(row[0],row[2],-row[1])
 		var into := Vector3(row[3],0,-row[4])
-		span(p+into*.19-Vector3.UP*.043,p+into*.87-Vector3.UP*.043,.139,.08,"938e80")
+		span(p+into*.19-Vector3.UP*.043,p+into*(1.62 if curved else .87)-Vector3.UP*.043,.139,.08,"938e80")
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	add_child(node)
 
-func port_face(builder: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+func port_face(builder: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,start:=0.,width:=0.) -> void:
 	for triangle: Array in [[a,b,c],[a,c,d]]:
 		var first: Vector3 = triangle[0]
 		var second: Vector3 = triangle[1]
@@ -1713,4 +1765,5 @@ func port_face(builder: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3)
 		var normal := (second-first).cross(third-first).normalized()
 		for point: Vector3 in [first,third,second]:
 			builder.set_normal(normal)
+			builder.set_uv(Vector2(start+width if point==c or point==d else start,1.) if width>0. else Vector2.ZERO)
 			builder.add_vertex(point)
