@@ -18,6 +18,7 @@ import east_spur
 import east_ridge
 import north_loop
 import four_steps
+import shrine_rise
 import north_ridge
 import roof_lane
 import ridge_forks
@@ -262,6 +263,7 @@ def hill(world, read, src, routes, dest):
     result.append(shop_walk.info())
     result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
+    result.append(shrine_rise.info())
     for lane in ("north_loop",*north_loop.FORKS):
         result.append(north_loop.info(src.with_name("world_v11.json"),lane))
     result.append(east_ridge.upper_info(src.with_name("world_v11.json")))

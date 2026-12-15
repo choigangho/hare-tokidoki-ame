@@ -150,8 +150,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
-			# 서쪽 계단의 마지막 평지 한 칸을 현관 다리의 입구로 쓴다.
-			if record.lane=="four_steps" and points==record.rails[5]:
+			if record.lane=="LN041" and points==record.rails[1]:
+				# B2080의 문으로 돌아 들어가는 두 단 폭만 비운다.
+				fence(points.slice(0,21),false,false,false,false,true)
+				fence(points.slice(22),false,false,false,false,true)
+				rise_entry()
+				continue
+			# 서쪽 층계참 양쪽을 LN041과 현관 다리로 연다.
+			if record.lane=="four_steps" and points in [record.rails[4],record.rails[5]]:
 				fence(points.slice(0,-1),false,false,false,false,true)
 				continue
 			if record.lane=="port_road":
@@ -163,7 +169,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -1224,7 +1230,45 @@ func upper_entry(data: Dictionary,lane: String) -> void:
 	data.lane = lane
 	decks.append(data)
 
+const RISE_DOOR := Vector3(279.4469,40.318,-276.50793)
+const RISE_AXIS := Vector3(-.555256,0,-.83168)
+
+func rise_entry() -> void:
+	var frame := Basis(RISE_AXIS,Vector3.UP,RISE_AXIS.cross(Vector3.UP))
+	var front := frame.z
+	var border := Basis(frame.x+.091*front,Vector3.UP,front)
+	piece(RISE_DOOR+frame*Vector3(.224,-.18,.353),Vector3(1.854,.32,.845),"9d9586",border)
+	for i in 6:
+		for j in 3:
+			var x := -.548+i*.309
+			var d := .776+.091*x
+			piece(RISE_DOOR+frame*Vector3(x,-.012,d-.13-(2-j)*.26),Vector3(.304,.024,.256),"a69a8a" if (i+j)%3 else "9a8d7d",border)
+	var flower := MeshInstance3D.new()
+	flower.mesh = preload("res://Border12.gd").new().build(true)
+	add_child(flower)
+	flower.position = RISE_DOOR+frame*Vector3(-.516,0,.294)
+	flower.scale = Vector3.ONE*.74
+	flower.visibility_range_end = 42.
+	# 아래 굽이의 삼각형 흙띠는 짧은 돌담으로 받친다.
+	span(Vector3(281.47,36.42,-269.70),Vector3(282.55,36.42,-269.41),.26,1.62,"ridge_stone")
+	span(Vector3(281.47,37.239,-269.70),Vector3(282.55,37.239,-269.41),.275,.068,"9d9586")
+
 func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
+	if flat.x>281.22 and flat.x<282.8 and flat.y< -269.1 and flat.y> -270.:
+		var cap := Geometry2D.get_closest_point_to_segment(flat,Vector2(281.47,-269.70),Vector2(282.55,-269.41))
+		if cap.distance_squared_to(flat)<.31*.31:
+			return -INF
+	if absf(flat.x-RISE_DOOR.x)<1.6 and absf(flat.y-RISE_DOOR.z)<1.6:
+		var delta := Vector3(flat.x,0,flat.y)-RISE_DOOR
+		var x := delta.dot(RISE_AXIS)
+		var d := delta.dot(RISE_AXIS.cross(Vector3.UP))
+		if x>=-.70 and x<1.15 and d>=0 and d<.776+.091*x:
+			if x<-.13 or x>.97 or d<.34:
+				return -INF
+			return RISE_DOOR.y
+		# 난간이 끊긴 입구에서만 침식된 보행 격자를 두 디딤판의 실제 높이로 복구한다.
+		if x>.15 and x<.72 and d>.76 and d<1.12 and not is_finite(ground):
+			return 40.27 if x>.4 else 40.087
 	for porch in ridge_decks:
 		ground = porch.floor_at(flat,feet,ground)
 	for deck: Dictionary in decks:
