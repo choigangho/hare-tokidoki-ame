@@ -68,6 +68,7 @@ func run() -> void:
 		check_train()
 		check_corner()
 		check_stair_porch()
+		check_upper_entry()
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
@@ -3517,6 +3518,44 @@ func check_train() -> void:
 	rail.advance(0.,town.walker.eye)
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
+
+func check_upper_entry() -> void:
+	var walker := town.walker
+	var porch := walker.upper_entry
+	if not porch:
+		push_error("[town12] LN106 위층 발판 누락")
+		failed = true
+		return
+	var eye := walker.eye
+	var speed := walker.speed
+	var foot := walker.foot_y
+	for x: float in [-.28,.0,.28]:
+		var start := porch.to_global(Vector3(x,0,2.66))
+		var street := walker.height_at(Vector2(start.x,start.z))
+		walker.foot_y = street
+		walker.eye = Vector3(start.x,street+walker.EYE,start.z)
+		for side: float in [-1.,1.]:
+			walker.speed = Vector2.ZERO
+			var stepped := false
+			for i in 68:
+				walker.move(porch.basis.z*side,1./60.)
+				if absf(walker.foot_y-porch.position.y-porch.STEP)<.001:
+					stepped = true
+			var local := porch.to_local(walker.eye)
+			var target := porch.position.y+porch.TOP if side<0 else street
+			if not stepped or absf(local.x-x)>.04 or absf(local.z-(.49 if side<0 else 2.66))>.06 or absf(walker.foot_y-target)>.012:
+				push_error("[town12] LN106 위층 왕복 "+str(local)+" "+str(walker.foot_y))
+				failed = true
+	for at: Vector3 in [Vector3(0,0,.21),Vector3(.68,0,.56),Vector3(.7,0,2.2),Vector3(1.38,0,3.15)]:
+		var p := porch.to_global(at)
+		if is_finite(walker.height_at(Vector2(p.x,p.z))):
+			push_error("[town12] LN106 문·난간 통과 "+str(at))
+			failed = true
+	walker.eye = eye
+	walker.speed = speed
+	walker.foot_y = foot
+	if not failed:
+		print("[town12] LN106 위층 현관 세 줄 왕복과 골목 난간 경계 통과")
 
 func check_stair_porch() -> void:
 	var walker := town.walker
