@@ -9,7 +9,7 @@ func load_type() -> void:
 	if typeface.load_dynamic_font(path)!=OK:
 		push_error("[town12] 간판 글꼴을 읽지 못함")
 
-func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0) -> void:
+func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0,limit:=85.) -> void:
 	var label := Label3D.new()
 	label.font = typeface
 	label.font_size = 100
@@ -22,7 +22,7 @@ func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0) -> 
 	label.double_sided = false
 	label.shaded = true
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	label.visibility_range_end = 85
+	label.visibility_range_end = limit
 	add_child(label)
 
 func prop(key: String,at: Vector3,factor: float,turn:=Basis.IDENTITY) -> void:
