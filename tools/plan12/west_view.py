@@ -136,6 +136,17 @@ def details():
                 descent=((pts[:-1]+pts[1:])*.5).round(4).tolist())
 
 
+def ground_heights(a,b,c,x,y):
+    dx,dz = x-a[:,0],-y-a[:,2]
+    u,w = b-a,c-a
+    det = u[:,0]*w[:,2]-u[:,2]*w[:,0]
+    with np.errstate(divide='ignore',invalid='ignore'):
+        s = (dx*w[:,2]-dz*w[:,0])/det
+        t = (dz*u[:,0]-dx*u[:,2])/det
+        inside = (s>=0)&(t>=0)&(s+t<=1)
+    return a[inside,1]+s[inside]*u[inside,1]+t[inside]*w[inside,1]
+
+
 def garden(terrain):
     # 같은 지점의 실제 삼각형 위에 심는다. 지면 아래 옹벽과 길 쪽은 비운다.
     v,tri = next((v,t) for key,_,v,_,_,t in terrain if key=='T_ground')
@@ -155,15 +166,52 @@ def garden(terrain):
             x,y = p
             if x<29.55 and y<136.55:
                 continue
-            dx,dz = x-a[:,0],-y-a[:,2]
-            u,w = b-a,c-a
-            det = u[:,0]*w[:,2]-u[:,2]*w[:,0]
-            s = (dx*w[:,2]-dz*w[:,0])/det
-            t = (dz*u[:,0]-dx*u[:,2])/det
-            heights = (a[:,1]+s*u[:,1]+t*w[:,1])[(s>=0)&(t>=0)&(s+t<=1)]
+            heights = ground_heights(a,b,c,x,y)
             if not len(heights) or abs(heights.max()-h[j])>1.35:
                 continue
             kind = 'ajisai' if i%9==0 else 'sedge'
             size = rng.uniform(.95,1.35) if kind=='ajisai' else rng.uniform(.51,.98)
             yield [kind,round(float(x),3),round(float(heights.max()-.04),3),round(float(-y),3),
                    round(size,3),round(rng.uniform(-3,3),3)]
+
+
+def ridge_bank(terrain, scatter):
+    # 전망 계단에서 동쪽으로 돌아가는 돌담. 능선 위는 녹나무, 길 가까이는 낮은 양치류.
+    from shapely import LineString, Polygon, box
+    v,tri = next((v,t) for key,_,v,_,_,t in terrain if key=='T_ground')
+    x,h,z = v[tri].mean(1).T
+    q = v[tri[(x>30)&(x<52)&(z<-130)&(z>-151)&(h>43)]]
+    bank = Polygon([(32.1,147.3),(35.2,144.15),(36.9,143.05),(41.4,139.65),
+                    (44,138.1),(47,137.1),(46.35,140.7),(43.1,143.8),(38.6,147.2),(34,149)])
+    # 난간 너머로 수로가 보이는 높이는 비워 둔다.
+    lower = Polygon([(33,139),(35,139.8),(38,137.9),(43,135.25),(47,133.9),
+                     (45,132.5),(39,134.9),(35.8,136.55),(33.4,136.7)])
+    lower = lower.difference(LineString(sections()[0]).buffer(HALF+.32))
+    plants = []
+    rng = np.random.default_rng(124146)
+    scatter(q,box(25,125,60,160).difference(bank.union(lower)),rng,plants,'전망 돌담 양쪽 비탈',.029)
+    for row in plants:
+        kind,x,h,z,size,angle = row
+        if kind=='sedge':
+            if z < -138 and rng.random()<.33:
+                row[0] = 'fern'
+                row[4] *= 1.34
+            elif np.sin(x*1.54+z)>.57:
+                row[0] = 'meadow'
+        yield row
+    # 지정한 나무의 뿌리는 각 삼각형 위에 놓는다. 경사가 큰 곳에선 줄기를 조금 더 묻는다.
+    a,b,c = q.transpose(1,0,2)
+    for species,x,y,size in [
+            ('kusu',37.6,144.55,1.04),('kaki',43.35,141.3,.88),
+            ('lemon',34.55,146.12,1.05),('lemon',40.65,142.82,1.13),
+            ('shrub',35.35,144.55,.69),('shrub',36.2,144.15,.57),
+            ('shrub',38.3,142.65,.87),('shrub',39.14,142.23,.61),
+            ('shrub',42.2,139.82,.65),('shrub',44.5,138.3,.73),
+            ('shrub',45.24,138.25,.52),('lemon',46.12,139.1,.86),
+            ('shrub',34.5,138.64,.72),('shrub',36.05,138.5,.59),
+            ('lemon',41.24,135.1,.93),('shrub',44.5,134.05,.64)]:
+        heights = ground_heights(a,b,c,x,y)
+        if not len(heights):
+            raise ValueError(f'전망 돌담 비탈에 지면이 없음 {species} {x},{y}')
+        height = heights.max()
+        yield [species,x,round(float(height)-.13,3),-y,size,round(rng.uniform(-3,3),3)]
