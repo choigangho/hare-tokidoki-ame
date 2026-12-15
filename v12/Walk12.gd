@@ -110,7 +110,7 @@ func reset() -> void:
 	eye = spawn+Vector3.UP*EYE
 
 func height_at(flat: Vector2) -> float:
-	if hill and absf(flat.x-94.)<4. and absf(flat.y+175.)<3.:
+	if hill and (Overlook.orchard(flat) or (absf(flat.x-94.)<4. and absf(flat.y+175.)<3.)):
 		var deck := Overlook.floor_at(flat)
 		if is_finite(deck):
 			return deck
