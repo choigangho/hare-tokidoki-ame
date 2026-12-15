@@ -1,5 +1,6 @@
 extends "res://Shop12.gd"
 ## 능선에서 바다를 볼 때 정면에 오는 B2283. 박공과 두 창은 구운 외벽의 실제 좌표를 쓴다.
+const PERSIMMON := Vector3(64.13,37.17,-103.38)
 const OAK := "695040"
 const DARK := "473b34"
 const TIN := "686f71"
@@ -14,6 +15,11 @@ func build(wood: Texture2D,beds: Array) -> void:
 	beds.append(["kaki",92.,37.18,-102.,.86,1.35])
 	var scatter := RandomNumberGenerator.new()
 	scatter.seed = 2283
+	# 서쪽 계단 아래, 마을과 수로 사이로 보이는 집 뒤편.
+	beds.append(["kaki",PERSIMMON.x,PERSIMMON.y,PERSIMMON.z,1.05,.86])
+	for root_at: Vector3 in [Vector3(63.,36.94,-103.2),Vector3(64.6,37.02,-101.9),
+			Vector3(64.,36.90,-102.),Vector3(65.,37.14,-102.),Vector3(62.1,37.10,-104.17)]:
+		beds.append(["ajisai",root_at.x,root_at.y,root_at.z,.82,root_at.x*2.7])
 	beds.append(["kaki",81.,40.65,-105.64,.78,2.18])
 	for site: Vector4 in [
 			Vector4(98.2,39.43,-99.22,.32),Vector4(97.4,39.6,-98.95,.47),

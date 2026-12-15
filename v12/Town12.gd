@@ -204,6 +204,8 @@ func _ready() -> void:
 		add_child(walker.hill)
 		walker.hill.masonry = village.finish("Masonry")
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
+		walker.lamp_posts.append(preload("res://RidgeGable12.gd").PERSIMMON)
+		add_child(preload("res://Daylily12.gd").new().bank(walker.hill.tile_beds))
 		# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
 		if bay_index>=0 and not walker.hill.bay_house.is_empty():
 			house_polys[bay_index] = walker.hill.bay_house
@@ -244,6 +246,9 @@ func _ready() -> void:
 		add_child(ridge_line)
 		ridge_line.concrete = school_line.concrete
 		ridge_line.build_ridge()
+		var ridge_laundry := preload("res://RidgeLaundry12.gd").new()
+		add_child(ridge_laundry)
+		ridge_laundry.build(village.finish("Window"),village.surface_texture("Concrete034"))
 		walker.lamp_posts.append_array(ridge_line.BANK)
 		var lookout := Overlook.new()
 		add_child(lookout)
