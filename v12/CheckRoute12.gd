@@ -1021,7 +1021,18 @@ func check_bridge() -> void:
 		push_error("[town12] 물길 점검구와 쉼터 사이 경계 확인")
 		failed = true
 		return
-	if walker.track_edge.size()<2:
+	# 육교 쪽 보도와 건널목 접점에 12.5 cm 격자보다 좁은 급경사로 보행면이 사라지던 곳.
+	for y: float in [56.,57.,57.25]:
+		var last := walker.height_at(Vector2(200.875,-y))
+		for i in range(1,14):
+			var at := Vector2(200.875+i*.125,-y)
+			var h := walker.height_at(at)
+			if not is_finite(last) or not is_finite(h) or absf(h-last)>.035:
+				push_error("[town12] 건널목 옆 보도 높이 확인 "+str(at))
+				failed = true
+				return
+			last = h
+	if walker.track_edge.size()<2 or walker.track_edge[-1].distance_to(Vector2(200.29,-58.99))>.12:
 		push_error("[town12] 육교 아래 철망이 없음")
 		failed = true
 		return
