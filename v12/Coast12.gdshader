@@ -41,7 +41,8 @@ void fragment() {
 		tint *= 1.-.26*visible*(1.-smoothstep(.05,.19,seam));
 	} else if(UV.x<.5) {
 		// 물가의 건물 그림자와 가로수 밑 접지. 바깥 여백은 흰색이다.
-		vec2 map_uv = (town.xz+vec2(512.5,64.5))/vec2(1024.,768.);
+		vec2 extent = vec2(textureSize(harbor,0));
+		vec2 map_uv = (town.xz+vec2(512.5,extent.y-703.5))/extent;
 		tint *= texture(harbor,map_uv).r;
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}

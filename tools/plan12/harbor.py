@@ -123,13 +123,15 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     from scipy.ndimage import distance_transform_edt
     from skimage.draw import disk
     from shapely.geometry import MultiPoint
-    occupied = np.zeros((768,1024),bool)
+    # 서쪽 시가지와 산기슭까지 늘리고 항구 쪽 끝은 그대로 둔다.
+    offset = np.array([512,512])
+    occupied = np.zeros((1216,1024),bool)
     shadow = np.zeros_like(occupied)
-    base = origin[:,::2]+[512,64]
+    base = origin[:,::2]+offset
     corners = np.stack([-u-v,u-v,u+v,-u+v],axis=1)[:,:,::2]
     height = floors*2.85+.32
     height[depots] = 10.
-    for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<1089)&(base[:,1]>-65)&(base[:,1]<833)):
+    for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<1089)&(base[:,1]>-65)&(base[:,1]<occupied.shape[0]+65)):
         poly = corners[i]+base[i]
         occupied[polygon(*poly.T[::-1],shape=occupied.shape)] = True
         far = poly-height[i]*np.array([.408,.767])
@@ -153,9 +155,15 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
         a,b = rng.uniform([-255,64],[104,252])
         for j in range(rng.integers(2,6)):
             pts.append([a+5.6*j,b-2.9*j])
+    # 서쪽 공터와 주택 사이에 낮은 나무줄을 띄엄띄엄 심는다.
+    west = np.random.default_rng(461)
+    for a,b in west.uniform([-480,-421],[-77,-22],(156,2)):
+        gap = west.uniform(5.8,8.6)
+        for j in range(west.integers(2,7)):
+            pts.append([a+j*gap,b-j*gap*.28])
     pts = np.array(pts)
     h = map_coordinates(z,[(-pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
-    keep = (h>1.2)&(map_coordinates(clear,(pts+[512,64]).T[::-1],order=1)>4.)
+    keep = (h>1.2)&(map_coordinates(clear,(pts+offset).T[::-1],order=1)>4.)
     pts,h = pts[keep],h[keep]
     # 한 그루에 크기가 다른 수관 세 덩이를 겹쳐 먼 곳에서도 꼭대기가 고르게 잘리지 않게 한다.
     roots = np.column_stack([pts[:,0],h,pts[:,1]])
@@ -181,10 +189,10 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     colors = color*np.repeat([.49,.58,.96,1.08,1.2],[6,6,6,6,1])[None,:,None]
     mesh((roots[:,None]+crown).reshape(-1,3),tri,colors.reshape(-1,3),np.tile([3.,0.],(n*25,1)))
     for px,pz in pts:
-        shadow[disk((pz+61,px+510),3.8,shape=shadow.shape)] = True
+        shadow[disk((pz+offset[1]-3,px+offset[0]-2),3.8,shape=shadow.shape)] = True
     light = (1-.58*gaussian_filter(shadow.astype(float),.85))*(1-.44*gaussian_filter(occupied.astype(float),2.6))
     light[[0,-1],:] = 1
     light[:,[0,-1]] = 1
     raw = np.rint(light*255).astype('u1')
-    dest.with_name('harbor.bin').write_bytes(struct.pack('<4sII',b'HB12',1024,768)+zlib.compress(raw.tobytes()))
+    dest.with_name('harbor.bin').write_bytes(struct.pack('<4sII',b'HB12',*raw.shape[::-1])+zlib.compress(raw.tobytes()))
     print('[town12] 항구 창고',len(depots),'동, 가로수',len(h),'그루')

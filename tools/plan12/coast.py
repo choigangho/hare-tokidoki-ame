@@ -49,12 +49,21 @@ def harbor_ground(x,y,z,lots):
     return out
 
 
-def forest(mesh,x,y,z,lots):
+def forest(mesh,x,y,z,lots,western=False):
     """맞은편 능선의 수관. 집과 해안은 비우고 전경에 보일 봉우리만 입체화한다."""
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(283)
     xx,yy = np.meshgrid(x,y)
     candidates = (yy<-260)&(z>7)&(np.hypot(xx-160,yy-50)<1430)
+    if western:
+        # 북서쪽 능선은 봉우리와 사면의 볼록한 부분만 입체화한다.
+        from scipy.ndimage import gaussian_filter, maximum_filter
+        rng = np.random.default_rng(431)
+        hill = gaussian_filter(z,1.25)
+        ridge = maximum_filter(hill,7)-hill
+        islands = gaussian_filter(rng.random(z.shape),1.4)
+        candidates = (xx<-65)&(yy>=-260)&(z>17)&(np.hypot(xx-110,yy-140)<1480)
+        candidates &= (ridge<3.8)|(islands>.53)
     pts = np.column_stack([xx[candidates],yy[candidates]])+rng.uniform(-4.8,4.8,(candidates.sum(),2))
     nearest = cKDTree(lots[:,:2])
     d,i = nearest.query(pts)
@@ -79,7 +88,7 @@ def forest(mesh,x,y,z,lots):
     tint = rng.uniform([.18,.29,.19],[.34,.43,.29],(count,1,3))
     colors = tint*np.repeat([.68,1.,1.19],[5,5,1])[None,:,None]
     mesh(p.reshape(-1,3),faces,colors.reshape(-1,3))
-    print(f'[town12] 맞은편 수관 {count}곳')
+    print('[town12]', '북서 능선' if western else '맞은편', '수관',count,'곳')
 
 
 def coast(build_glb, dest):
@@ -123,6 +132,7 @@ def coast(build_glb, dest):
     data = np.clip(np.rint(depths*12),0,255).astype('u1')
     dest.with_name('channel.bin').write_bytes(struct.pack('<4sII',b'CH12',len(x),len(y))+zlib.compress(data.tobytes()))
     forest(mesh,x,y,z,lots)
+    forest(mesh,x,y,z,lots,western=True)
     p = np.stack([xx,z,-yy],axis=-1).reshape(-1,3)
     trees = np.clip((heights-6)/18,0,1)[...,None]
     tint = np.array([.57,.539,.46])*(1-trees)+np.array([.225,.352,.265])*trees
@@ -146,11 +156,18 @@ def coast(build_glb, dest):
     floors[tall] = rng.integers(3,7,tall.sum())
     up = np.array([0,1,0])
     eave = origin+(floors*2.85+.32)[:,None]*up
-    ridge = eave+np.where((area<230)&(floors<3),np.minimum(width*.185,2.8),0)[:,None]*up
+    # 짧은 변에 맞춰 지붕 기울기를 정한다. 우진각은 양끝을 물려 네 면이 만난다.
+    styles = np.random.default_rng(126)
+    pitched = (area<230)&(floors<3)
+    hip = pitched & (styles.random(len(lots))<.38)
+    pitch = styles.choice([.13,.177,.215,.24],len(lots),p=[.16,.42,.29,.13])
+    ridge = eave+np.where(pitched,np.minimum(width*pitch,3.15),0)[:,None]*up
+    inset = np.minimum(.93,width/np.hypot(ux,uy))
+    axis = u*(1-inset*hip)[:,None]
     corner = np.stack([-u-v,u-v,u+v,-u+v],axis=1)
     verts = np.concatenate([(origin-7*up)[:,None]+corner,eave[:,None]+corner,
-                            (ridge-u)[:,None],(ridge+u)[:,None]],axis=1)
-    # 모두 밖을 향한 면. 윗면 4개와 박공, 지붕 없는 건물도 같은 구조를 쓴다.
+                            (ridge-axis)[:,None],(ridge+axis)[:,None]],axis=1)
+    # 바깥 벽 8면, 박공 또는 우진각 끝 2면, 지붕 4면.
     faces = [[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0],
              [5,9,6],[7,8,4],[4,8,9],[4,9,5],[8,7,6],[8,6,9]]
     palette = np.array([[.83,.78,.67],[.78,.77,.72],[.58,.53,.49],[.55,.46,.37],[.75,.71,.62]])
@@ -164,9 +181,16 @@ def coast(build_glb, dest):
     # 정점마다 벽·지붕 구분과 처마에서 내려온 거리를 기록한다.
     uv = np.zeros((len(lots),10,2))
     uv[:,:,1] = eave[:,None,1]-verts[:,:,1]
-    for kind,(subset,colors) in enumerate([(faces[:10],walls),(faces[10:],roofs)],1):
+    # 박공 삼각형에만 벽 재질을 쓴다. 평지붕에는 높이 없는 삼각형을 만들지 않는다.
+    ends = ordinary[pitched[ordinary]]
+    for kind,subset,colors,ids in [(1,faces[:8],walls,ordinary),
+                                   (1,faces[8:10],walls,ends[~hip[ends]]),
+                                   (2,faces[8:10],roofs,ends[hip[ends]]),
+                                   (2,faces[10:],roofs,ordinary)]:
+        if not len(ids):
+            continue
         uv[:,:,0] = kind
-        indices = (ordinary[:,None,None]*10+subset).reshape(-1,3)
+        indices = (ids[:,None,None]*10+subset).reshape(-1,3)
         mesh(verts.reshape(-1,3),indices,colors.repeat(10,axis=0),uv.reshape(-1,2))
     from skyline import rooftop_details
     rooftop_details(mesh,eave[ordinary],u[ordinary],v[ordinary],floors[ordinary],area[ordinary])
