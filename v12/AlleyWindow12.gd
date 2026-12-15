@@ -105,11 +105,15 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 		bar(.96,-.834,.193,.095,.026,.006,"c5c6bc")
 		bar(.96,-.963,.182,.052,.045,.018,metal)
 		bar(.96,-1.26,.141,.065,.071,.067,"995748")
+	var node := finish()
+	node.transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),center+Vector3.UP*(.26 if small else 0.))
+	return node
+
+func finish() -> MeshInstance3D:
 	var mesh := wood.commit()
 	mesh.surface_set_material(0,trim)
 	panes.commit(mesh)
 	mesh.surface_set_material(1,glass)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),center+Vector3.UP*(.26 if small else 0.))
 	return node
