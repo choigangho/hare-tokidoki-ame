@@ -421,9 +421,12 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = pos.copy()
                 px, py = pos[:,0], -pos[:,2]
                 pocket = (px>178.9)&(px<188.6)&(py>74.2)&(py<85.15)
+                # B2385와 B2390 사이. 이전 단의 윗점까지 내려야 새 돌담 앞에 삼각형이 남지 않는다.
+                pocket |= (px>181.)&(px<186.85)&(py>=85.15)&(py<86.34)
                 pos[pocket,1] = np.minimum(pos[pocket,1],4.28)
             if name in ('R_roji','R_conc_stair','R_conc_plain','R_informal','W_kiso','W_kenchi','W_rc','W_ishizumi'):
                 keep = ~((x>178.85)&(x<189)&(y>74.15)&(y<85.4))
+                keep &= ~((x>181.)&(x<186.85)&(y>=85.4)&(y<86.34))
                 triangles, mid = triangles[keep], mid[keep]
             if not len(triangles):
                 continue
