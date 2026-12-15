@@ -211,3 +211,51 @@ def solids(groups,origin,axes,parts,kind='Shrine'):
     v = np.column_stack([p,n,uv,tints.repeat(24,axis=0)])
     idx = np.arange(0,len(p),4)[:,None]+[0,1,2,0,2,3]
     groups[(*key,kind)].append((v.astype('f'),idx.ravel()))
+
+
+# 골목의 계단 쪽으로 열린 두 현관. 문 기준점, 바깥 방향, 옆 이동, 높이, 발판 깊이, 기초 하단.
+HILLSIDE = [
+    ([348.72409,22.,-250.05988],[.99997777,0,.00667316],0.,.452,.61,20.75),
+    ([168.92937,31.,-188.97044],[.87992013,0,-.47512168],.242,.16,.84,26.58),
+]
+
+
+def hillside_doors(name,pos,tri):
+    if name not in ('H_door','H_frame','H_sash','H_glass_frost','H_sill','H_plate','H_found'):
+        return pos
+    result = pos.copy()
+    for origin,front,side,rise,_,_ in HILLSIDE:
+        lateral = np.cross([0,1,0],front)
+        near = np.flatnonzero((abs(pos[:,0]-origin[0])<1.2)&(abs(pos[:,2]-origin[2])<1.2))
+        if not len(near):
+            continue
+        faces = tri[np.isin(tri[:,0],near)]
+        # 창틀이 문 옆에 걸쳐도 창문 쪽 면은 남긴다. 문 아래 얇은 기초판도 함께 이동.
+        local = (pos[faces]-origin)@np.stack([lateral,[0,1,0],front]).T
+        x,y,z = local.transpose(2,0,1)
+        if name=='H_found':
+            hit = (abs(y+.02)<.001)&(abs(x)<1.01)
+        else:
+            hit = (y>-.01)&(y<2.02)&(abs(x)<.835)
+        ids = np.unique(faces[(hit&(abs(z)<.06)).all(1)])
+        result[ids] += lateral*side+[0,rise,0]
+    return result
+
+
+def hillside_pads():
+    from thresholds import slab
+    for origin,front,side,rise,depth,low in HILLSIDE:
+        at = origin+np.cross([0,1,0],front)*side
+        yield slab(at,front,-.91,.91,-.12,depth,rise-.032,origin[1]+rise-.032-low)
+
+    # B2117의 비스듬한 기존 계단 안쪽과 기초 사이의 틈을 계단 밑에서 닫는다.
+    yield slab([0,0,0],[0,0,1],348.53,349.44,-251.83,-250.80,22.398,1.75)
+    yield slab([0,0,0],[0,0,1],348.57,349.45,-249.32,-248.48,22.017,1.42)
+
+
+def porch_guard():
+    # B2232의 돌담 쪽 두 변만 막는다. 발판과 같은 기준으로 난간 기둥과 충돌선을 잡는다.
+    from thresholds import axes
+    origin,front,side,rise,depth,_ = HILLSIDE[1]
+    return [(origin+np.array([side+x,rise-.032,d])@axes(front)).round(5).tolist()
+            for x,d in [(-.85,.082),(-.85,depth-.063),(-.35,depth-.063)]]
