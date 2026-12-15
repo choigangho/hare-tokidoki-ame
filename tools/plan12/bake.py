@@ -426,6 +426,9 @@ def surfaces(path,parts=None):
             old = ((pos>=low)&(pos<=high)).all(1)
             # 서쪽 지도 밖 집은 원경으로 교체돼 차양만 허공에 남는다.
             old |= ((pos>=[-44.,5.30,0.1])&(pos<=[-26.45,5.76,33.3])).all(1)
+            # B2426은 상점 차양과 떨어져 차도 위로 길게 뜬 지도 윤곽이다.
+            # 집에 고정된 개별 차양은 SM_Houses에서 유지한다.
+            old |= ((pos>=[162.68,5.79,-56.86])&(pos<=[229.84,6.05,5.57])).all(1)
             part = name,rgb,pos,normals,uv,tris[~old[tris].all(1)]
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
