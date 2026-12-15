@@ -31,6 +31,7 @@ from trails import trails
 import shop_steps
 import summit
 import west_view
+import west_lane
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -86,7 +87,7 @@ def generate_homes(tmp,env):
                     base], env=env, check=True)
 
 
-def read(path, *, street=False):
+def read(path, *, street=False, scatter=False):
     """tools/ue/glb.py가 쓰는 연속 배열만 읽는다."""
     with path.open('rb') as f:
         f.seek(12)
@@ -114,6 +115,10 @@ def read(path, *, street=False):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = lower(m['name'],pos)
+            if not scatter and m['name'] in ('W_ishizumi','W_kenchi','W_kiso','T_terrace','T_ground','R_roji'):
+                # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
+                box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
+                pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
@@ -431,7 +436,8 @@ def build_glb(dest, groups):
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
-    plant(read(tmp/"SM_Terrain.glb"), PLAN/"data", tmp/"trees.json")
+    # 묘목 배치 순서는 굴착 전 지형을 기준으로 유지한다.
+    plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
     heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin",steps)
     for name, sources in files.items():

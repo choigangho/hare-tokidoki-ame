@@ -565,9 +565,30 @@ func check_west_view(start: Vector3) -> void:
 	var path := PackedVector3Array([start,Vector3(52.24,0,-134.25),Vector3(46.39,0,-135.55),
 		Vector3(40.98,0,-138.14),Vector3(35.85,0,-141.24),Vector3(33.40,0,-141.86)])
 	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
-	var junction := path[-1]
-	path.append_array(PackedVector3Array([Vector3(32.81,0,-143.18),Vector3(31.69,0,-144.86),
-		Vector3(30.56,0,-145.87),Vector3(31.69,0,-144.86),Vector3(32.81,0,-143.18),junction]))
+	follow(path)
+	if failed:
+		return
+	var west := PackedVector3Array([path[-1],Vector3(32.81,0,-143.18),Vector3(31.69,0,-144.86),
+		Vector3(30.56,0,-145.87),Vector3(24.29,0,-151.3),Vector3(18.23,0,-156.51),
+		Vector3(16.32,0,-156.99),Vector3(14.33,0,-156.68),Vector3(12.38,0,-157.47),
+		Vector3(8.65,0,-158.91),Vector3(6.65,0,-158.92),Vector3(5.6,0,-159.3),
+		Vector3(4.42,0,-159.38),Vector3(4.28,0,-156.46),Vector3(5.93,0,-150.69),
+		Vector3(6.39,0,-147.74),Vector3(7.06,0,-141.77),Vector3(7.08,0,-138.78),
+		Vector3(6.65,0,-126.79),Vector3(6.12,0,-124.8),Vector3(5.5,0,-124.32),Vector3(5.5,0,-119.03)])
+	follow(west)
+	if failed:
+		return
+	if absf(town.walker.foot_y-29.05)>.05:
+		push_error("[town12] 서쪽 긴 계단 아랫길 높이 확인")
+		failed = true
+		return
+	west.reverse()
+	follow(west)
+	if failed:
+		return
+	print("[town12] 서쪽 갈림길·긴 계단·아랫길 15단 왕복 통과")
+	var approach := path.duplicate()
+	path = PackedVector3Array([approach[-1]])
 	var count := 0
 	for item: Dictionary in data:
 		if item.lane!="LN124":
@@ -600,6 +621,10 @@ func check_west_view(start: Vector3) -> void:
 		return
 	path.reverse()
 	follow(path)
+	if failed:
+		return
+	approach.reverse()
+	follow(approach)
 	if not failed:
 		print("[town12] 서쪽 해안길과 전망터 24단 왕복 통과")
 
