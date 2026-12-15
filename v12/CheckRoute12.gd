@@ -1,6 +1,7 @@
 extends SceneTree
 const Quay := preload("res://Quay12.gd")
 const Ferry := preload("res://Ferry12.gd")
+const EastAvenue := preload("res://EastAvenue12.gd")
 const Avenue := preload("res://Avenue12.gd")
 const Town := preload("res://Town12.gd")
 var town: Town
@@ -83,6 +84,7 @@ func run() -> void:
 		check_west_fork()
 		check_upper_entries()
 		check_avenue()
+		check_east_avenue()
 		check_cycle_yard()
 		check_studio()
 		check_kiriya()
@@ -1190,6 +1192,51 @@ func check_cycle_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 공동주택 화단 둘레와 자전거 보관소 빈 칸 왕복 통과")
+
+func check_east_avenue() -> void:
+	var walker := town.walker
+	var road := walker.east_avenue as EastAvenue
+	if not road or road.line.size()!=88 or road.guards.size()!=7:
+		push_error("[town12] 철길 앞 큰길 연결 확인")
+		failed = true
+		return
+	for path: PackedVector2Array in road.guards:
+		for i in range(1,path.size()):
+			var mid := path[i-1].lerp(path[i],.5)
+			if not road.blocked(mid):
+				push_error("[town12] 큰길 보행 난간 누락 %s"%mid)
+				failed = true
+				return
+	for d: float in [-5.66,5.85]:
+		var route := PackedVector3Array()
+		for i in range(1,59,3):
+			var p := road.point_at(i,d)
+			if p.x<347.6:
+				route.append(p)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	var shop := preload("res://Barber12.gd")
+	for x: float in [2.36,2.86,3.36]:
+		var door := shop.AT+shop.RIGHT*x
+		var start := door+shop.OUT*2.66
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(PackedVector3Array([door+shop.OUT*.5]))
+		if failed or absf(walker.foot_y-4.979)>.01:
+			push_error("[town12] 이발소 입구 발판 높이 확인 %s"%walker.foot_y)
+			failed = true
+			return
+		follow(PackedVector3Array([start]))
+		if failed:
+			return
+	print("[town12] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
 
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue

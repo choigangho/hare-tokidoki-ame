@@ -249,6 +249,9 @@ func _ready() -> void:
 		avenue.name = "Avenue"
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		walker.east_avenue = preload("res://EastAvenue12.gd").new()
+		add_child(walker.east_avenue)
+		walker.east_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		var yard := preload("res://CycleYard12.gd").new()
 		add_child(yard)
 		var foot := avenue.branch_point(walker,11.5,9.8)
