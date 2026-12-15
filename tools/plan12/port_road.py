@@ -71,6 +71,18 @@ def details(world,source):
     q = p[t[n[t[:,0],1]>.55]]
     x,h,z = q.mean(1).T
     tri = q[(x>40)&(x<71)&(z< -74)&(z> -99)&(h>24)].astype(float)
+    # 국숫집 계단 아래는 아랫집 지붕과 길이 맞닿는다. 지붕의 긴 변에 평행한 난간.
+    from rooftops import ANNEX, ALONG, FRONT
+    from west_view import ground_heights
+    local = q[(x>25)&(x<35)&(h>19)&(h<24)&(z<-68)&(z>-78)].transpose(1,0,2)
+    rail = []
+    for station in np.linspace(.42,6.92,6):
+        px,_,pz = ANNEX+station*ALONG+.238*FRONT
+        elevation = ground_heights(*local,px,-pz)
+        if not len(elevation):
+            raise ValueError('항구 지붕 옆 난간 아래 포장 누락')
+        rail.append([px,-pz,elevation.max()])
+    yield dict(lane='port_road',rails=[np.round(rail,4).tolist()],lips=[])
     tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
     # 위쪽 차도에서 꺾여 내려가는 난간은 아래 목조집 직전까지 한 줄이다.
     slope = next(r for r in world['roads'] if r['pts'][0][:2]==[47.16,95.03] and r['pts'][-1][:2]==[12.65,56.26])

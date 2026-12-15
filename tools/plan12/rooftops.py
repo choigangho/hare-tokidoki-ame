@@ -197,21 +197,35 @@ def port_shed():
                     [26.04,-60.42],[25.45,-54.28],[21.57,-54.58],[18.49,-54.69],
                     [18.53,-55.31],[17.72,-55.91]])
     center = np.array([20.35,-57.7])
+    yield from shed(rim,center,lambda points: 17.52+.095*(points[:,1]+61.49),17.17)
+
+    # B2297.2의 좁은 지붕은 골목 반대편을 높이고 기와가 시작되는 선까지 내린다.
+    rim = np.array([[-.08,.04],[-.21,-1.91],[3.69,-1.74],[6.50,-1.78],[6.95,.04]])
+    def fall(points):
+        return 21.76-.159*((points-ANNEX[::2])@FRONT[::2])
+    yield from shed(rim@FRAME+ANNEX[::2],np.array([3.4,-.81])@FRAME+ANNEX[::2],fall,21.38)
+
+
+ANNEX = np.array([32.68,18.65,-75.81])
+ALONG = np.array([-5.12,0.,6.27])
+ALONG /= np.linalg.norm(ALONG)
+FRONT = np.cross(ALONG,UP)
+FRAME = np.array([ALONG[::2],FRONT[::2]])
+
+
+def shed(rim,center,height,floor):
     # 벽체를 처마보다 안으로 들이고 끝의 접힌 물끊기는 어둡게 마감한다.
     inner = rim+(center-rim)*.029
     def ring(points,h):
         return np.column_stack([points[:,0],np.broadcast_to(h,len(points)),points[:,1]])
 
-    def height(points):
-        return 17.52+.095*(points[:,1]+61.49)
-
     top = ring(rim,height(rim))
     eave = top-.115*UP
     inset = ring(inner,height(inner)-.115)
-    base = ring(inner,17.17)
+    base = ring(inner,floor)
     pieces = defaultdict(list)
     apex = ring(center[None],height(center[None]))[0]
-    bottom = ring(center[None],17.17)[0]
+    bottom = ring(center[None],floor)[0]
     # 위에서 보아 시계 방향. 모든 변이 중심에서 보이는 윤곽이다.
     for j in range(len(rim)):
         i = j-1
@@ -228,6 +242,13 @@ def port_shed():
 
 
 def port_canopy(name,p,t):
+    if name in ('H_parapet','H_pot','H_plant'):
+        x,h,d = ((p-ANNEX)@np.array([ALONG,UP,FRONT]).T).T
+        if name=='H_parapet':
+            old = (x>-.1)&(x<7.41)&(h>2.74)&(h<3.14)&(d>-2.06)&(d<.01)
+        else:
+            old = (x>2.58)&(x<3.18)&(h>3.13)&(h<3.7)&(d>-.01)&(d<.3)
+        t = t[~old[t].all(1)]
     if name=='H_parapet':
         # B2297.1 새 처마를 뚫는 17 cm짜리 옛 난간 끝.
         x,h,z = p.T

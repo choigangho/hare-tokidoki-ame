@@ -5,6 +5,7 @@ const RIM := "77837d"
 const TIMBER := "694837"
 const BOARD := "956e4e"
 var pipes := {}
+var stone: Material
 
 func build() -> void:
 	var out := Vector3(.943986,0,.329987).normalized()
@@ -174,3 +175,34 @@ func lower_door() -> void:
 	side.finish_tubes(downpipe)
 	side.finish_parts()
 	entry.finish_parts()
+
+func part_material(tint: String) -> Material:
+	return stone if tint=="stone" else super.part_material(tint)
+
+# B2297.2. 급경사에 묻히던 셔터와 미닫이 자리에 비탈을 따르는 기초를 올리고 채광창을 낸다.
+func downhill(masonry: Material) -> void:
+	stone = masonry
+	var out := Vector3(-.935866,0,-.352356).normalized()
+	transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),Vector3(24.89636,18.65,-62.57882))
+	# 기초와 갓돌의 윗선만 길과 나란히 기울이고 양 끝 단면은 수직으로 둔다.
+	var slope := Basis(Vector3(1,-.302,0),Vector3.UP,Vector3.BACK)
+	piece(Vector3(-3.96,.523,.006),Vector3(6.96,.74,.09),"stone",slope)
+	piece(Vector3(-3.96,.914,.024),Vector3(6.96,.063,.15),"8e8980",slope)
+	for i in 3:
+		var at: Vector3 = [Vector3(-5.74,1.82,-.069),Vector3(-4.43,1.82,-.069),Vector3(-2.13,1.655,-.069)][i]
+		var window := preload("res://AlleyWindow12.gd").new().build("B2297.2",0,0,i,at,Vector3.BACK)
+		add_child(window)
+	for x: float in [-6.43,-3.451,-.52]:
+		var bottom := .88-.302*(x+3.96)
+		piece(Vector3(x,(2.55+bottom)*.5,.005),Vector3(.143,2.55-bottom,.078),TIMBER)
+		piece(Vector3(x,2.675,.002),Vector3(.143,.25,.023),TIMBER)
+	piece(Vector3(-3.475,2.518,.012),Vector3(7.91,.096,.085),TIMBER)
+	# 물받이와 수직 홈통. 현관 계단 옆에서 길 쪽으로 짧게 꺾는다.
+	tube(pipes,Vector3(-.841,1.22,.098),.036,2.73,METAL)
+	tube(pipes,Vector3(-.841,2.534,.093),.061,.129,RIM)
+	tube(pipes,Vector3(-.841,-.194,.15),.037,.16,METAL,0,-.785)
+	for y: float in [.19,1.2,2.34]:
+		tube(pipes,Vector3(-.841,y,.098),.043,.027,RIM)
+		piece(Vector3(-.841,y,.018),Vector3(.038,.023,.12),METAL)
+	finish_parts()
+	finish_tubes(pipes)
