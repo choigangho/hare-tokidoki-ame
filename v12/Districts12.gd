@@ -263,17 +263,19 @@ func load_contact(path: String) -> void:
 	if not FileAccess.file_exists(path):
 		return
 	var raw := FileAccess.get_file_as_bytes(path)
-	if raw.size()<24 or raw.slice(0,4).get_string_from_ascii()!="GR12":
+	var tag := raw.slice(0,4).get_string_from_ascii()
+	if raw.size()<24 or tag not in ["GR12","GP12"]:
 		push_warning("[town12] 접촉 음영 형식 오류")
 		return
 	var w := raw.decode_u32(12)
 	var h := raw.decode_u32(16)
 	var scale_m := float(raw.decode_u32(20))
-	var data := raw.slice(24).decompress(w*h*2,FileAccess.COMPRESSION_DEFLATE)
-	if data.size()!=w*h*2 or scale_m<=0:
+	var channels := 4 if tag=="GP12" else 2
+	var data := raw.slice(24).decompress(w*h*channels,FileAccess.COMPRESSION_DEFLATE)
+	if data.size()!=w*h*channels or scale_m<=0:
 		push_warning("[town12] 접촉 음영 읽기 실패")
 		return
-	var img := Image.create_from_data(w,h,false,Image.FORMAT_RG8,data)
+	var img := Image.create_from_data(w,h,false,Image.FORMAT_RGBA8 if channels==4 else Image.FORMAT_RG8,data)
 	img.generate_mipmaps()
 	contact_texture = ImageTexture.create_from_image(img)
 	contact_map = Vector4(raw.decode_s32(4)-0.5/scale_m,raw.decode_s32(8)-0.5/scale_m,scale_m/w,scale_m/h)

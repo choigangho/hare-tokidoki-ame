@@ -18,7 +18,10 @@ vec3 stone_seed(vec2 cell) {
 void fragment() {
 	vec3 grit = texture(grain,wall*.48).rgb;
 	vec3 sand = texture(grain,wall*1.85).rgb;
-	vec2 p = wall*vec2(2.72,3.95) + .56*vec2(grit.r,sand.b);
+	// 빗물이 고이는 세로 띠와 각 돌의 색을 분리해 여러 돌을 거쳐 흐르게 한다.
+	vec3 wash = texture(grain,wall*vec2(.82,.109)).rgb;
+	float run = smoothstep(.075,.174,wash.g+.35*(grit.g-.11));
+	vec2 p = wall*vec2(2.72,3.95) + .68*vec2(grit.r,sand.b)+.48*wash.rg;
 	p.x += .16*sin(p.y*1.3);
 	vec2 base = floor(p);
 	vec2 f = fract(p);
@@ -26,6 +29,7 @@ void fragment() {
 	float second = 9.;
 	vec2 face = vec2(0.);
 	float tone = .5;
+	float warm = .5;
 	for(int y=-1;y<=1;y++){
 		for(int x=-1;x<=1;x++){
 			vec2 k = vec2(float(x),float(y));
@@ -37,6 +41,7 @@ void fragment() {
 				first = r;
 				face = d;
 				tone = seed.z;
+				warm = seed.x;
 			}
 		}
 	}
@@ -45,8 +50,12 @@ void fragment() {
 	float joint = smoothstep(.009-blur,.027+blur,edge);
 	float bevel = (1.-smoothstep(.02,.095+blur,edge))*clamp(face.y*1.65-.22,-.8,.55);
 	vec3 color = mix(vec3(.115,.111,.103),vec3(.222,.211,.193),tone);
-	color *= .48+grit*3.4+sand*1.65;
+	color *= .38+grit*3.8+sand*1.95;
+	color *= mix(vec3(.82,.91,1.04),vec3(1.11,1.015,.895),warm);
+	color *= mix(vec3(.75,.719,.68),vec3(1.055),run);
+	float rim = 1.-smoothstep(.014,.159+blur,edge);
+	color *= 1.-rim*.18*(1.-run);
 	float near_weight = 1.-smoothstep(.045,.19,blur);
-	ALBEDO = mix(vec3(.154,.145,.128)*(.75+grit*1.95),mix(vec3(.055,.049,.041)*(.6+grit*3.),color*(1.+bevel),joint),near_weight);
+	ALBEDO = mix(vec3(.147,.138,.125)*(.68+grit*1.95+.12*run),mix(vec3(.055,.049,.041)*(.6+grit*3.),color*(1.+bevel),joint),near_weight);
 	ROUGHNESS = .95;
 }
