@@ -83,6 +83,7 @@ func run() -> void:
 		check_stoops(routes.get("stoops",[]))
 		check_shrine()
 		check_gym()
+		check_school_line()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -153,6 +154,31 @@ func run() -> void:
 		failed = errors
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
+
+func check_school_line() -> void:
+	var walker := town.walker
+	for foot: Vector3 in preload("res://SchoolLine12.gd").POSTS:
+		var at := Vector2(foot.x,foot.z)
+		walker.foot_y = walker.height_at(at)
+		if not is_finite(walker.foot_y) or absf(walker.foot_y-foot.y)>.045 or not walker.lamp_posts.has(foot) or not walker.near_obstacle(at):
+			push_error("[town12] 전봇대 접지 또는 충돌 확인 "+str(foot))
+			failed = true
+			return
+	var path := PackedVector3Array()
+	for xy: Array in [[178,153],[177.5,161],[176.87,173.8],[176.5,179.3],[176,184],
+			[175.79,189],[176.55,196],[177.33,199],[178.7,201],[181.28,203.65],
+			[185.2,207.7],[190.28,212.95],[196.85,219.64]]:
+		path.append(Vector3(xy[0],0,-xy[1]))
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed:
+		return
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 학교 서쪽 전봇대 5곳과 배수로 옆 비탈 차도 왕복 통과")
 
 func check_roof_lane() -> void:
 	var walker := town.walker
@@ -322,7 +348,7 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue
 	var bridge := town.walker.bridge
-	if not street or street.line.is_empty() or not bridge or town.walker.lamp_posts.size()!=5:
+	if not street or street.line.is_empty() or not bridge or town.walker.lamp_posts.size()!=5+preload("res://SchoolLine12.gd").POSTS.size():
 		push_error("[town12] 큰길 또는 육교 자료 누락")
 		failed = true
 		return
