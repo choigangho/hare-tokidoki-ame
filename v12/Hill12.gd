@@ -54,11 +54,124 @@ func build() -> void:
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	lane_notices()
+	school_rail()
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
 	finish_parts()
+
+# 두 계단 사이의 후미진 자리에 동네 게시판을 세운다. 현수막 대신 손으로 붙인 종이 세 장.
+func lane_notices() -> void:
+	var board := preload("res://Shop12.gd").new()
+	add_child(board)
+	board.position = Vector3(172.54,27.65,-184.18)
+	board.rotation.y = PI/2
+	const WOOD := "725342"
+	const EDGE := "4c3930"
+	const SEA := "376264"
+	const WHITE := "efe8d1"
+	board.load_type()
+	for side: float in [-.704,.704]:
+		board.piece(Vector3(side,.83,0),Vector3(.078,1.89,.084),WOOD)
+		board.piece(Vector3(side,.094,0),Vector3(.133,.302,.13),"88857b")
+		board.piece(Vector3(side,1.715,.045),Vector3(.068,.053,.32),EDGE)
+		board.span(Vector3(side,1.52,.034),Vector3(side,1.71,.185),.043,.04,WOOD)
+	board.piece(Vector3(0,1.16,0),Vector3(1.36,.952,.052),SEA)
+	for y: float in [.675,1.64]:
+		board.piece(Vector3(0,y,.012),Vector3(1.516,.056,.099),EDGE)
+	board.piece(Vector3(0,1.775,.036),Vector3(1.69,.045,.437),SEA,Basis(Vector3.RIGHT,.13))
+	board.piece(Vector3(0,1.733,.25),Vector3(1.71,.049,.024),"284549")
+	board.letter("坂 道 町 内 会",Vector3(0,1.524,.032),.075,WHITE)
+	for i in range(3):
+		var x := (i-1)*.402
+		var y := 1.16-i*.019
+		var turn := Basis(Vector3.BACK,[.043,-.028,.06][i])
+		var paper := Vector3(x,y,.036)
+		var ink: String = ["ac422f",SEA,"374c68"][i]
+		board.piece(paper,Vector3(.341,.48,.009),[WHITE,"d6dfc4","e3ddcc"][i],turn)
+		board.letter(["夏 祭 り","朝の清掃","風鈴市"][i],paper+Vector3(0,.159,.009),.051,ink)
+		for side: float in [-.14,.14]:
+			board.piece(paper+turn*Vector3(side,.216,.008),Vector3(.014,.014,.009),EDGE)
+		for j in range(6):
+			var line := paper+turn*Vector3(-.014,-.027*j-.046,.006)
+			board.piece(line,Vector3(.236 if j%3 else .18,.007,.002),ink,turn)
+		# 등롱, 잎, 풍경의 짧은 종이띠를 서로 다른 판화로 그린다.
+		for j in range(3):
+			var mark := paper+turn*Vector3((j-1)*.087,.042+.013*(j%2),.006)
+			if i==0:
+				board.piece(mark,Vector3(.055,.069,.002),ink,turn)
+				for edge: float in [-.04,.04]:
+					board.piece(mark+Vector3.UP*edge,Vector3(.034,.01,.002),EDGE,turn)
+			elif i==1:
+				for side: float in [-1,1]:
+					board.piece(mark+Vector3(side*.014,0,0),Vector3(.022,.066,.002),ink,turn*Basis(Vector3.BACK,-side*.52))
+			else:
+				board.piece(mark+Vector3.UP*.031,Vector3(.053,.021,.002),ink,turn)
+				board.piece(mark-Vector3.UP*.013,Vector3(.015,.059,.002),ink,turn*Basis(Vector3.BACK,-.23))
+	board.finish_parts()
+	for j in range(5):
+		porch_pots.append(board.position+board.basis*Vector3((j-2)*.34,0,0))
+	var bloom := preload("res://Border12.gd").new().build(true)
+	var leaves := preload("res://Border12.gd").new()
+	leaves.rng.seed = 301
+	leaves.pot()
+	for i in range(32):
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
+		leaves.leaf(Vector3.UP*.27,axis,leaves.rng.randf_range(.29,.72),leaves.rng.randf_range(.1,.32),.037,Color("567440").lerp(Color("86a349"),leaves.rng.randf()))
+	var grass := leaves.mesh_from_faces()
+	for p: Array in [[172.87,27.64,183.51,1.21],[173.36,27.64,183.49,.78],
+			[173.76,27.64,183.48,.64],[172.87,27.67,184.83,.85],[173.27,27.67,184.87,.93]]:
+		var pot := MeshInstance3D.new()
+		pot.mesh = bloom if p[3]>.9 else grass
+		pot.position = Vector3(p[0],p[1],-p[2])
+		pot.scale = Vector3.ONE*float(p[3])
+		pot.rotation.y = p[0]*3.1
+		add_child(pot)
+		porch_pots.append(pot.position)
+
+# 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
+func school_rail() -> void:
+	var line := PackedVector3Array()
+	var bounds := Rect2()
+	const IVORY := "d4d2bd"
+	const GREY := "868a85"
+	for row: Array in [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
+			[178.04,27.22,178],[177.95,27.29,180],[177.8,27.45,182],[177.18,27.65,184],
+			[177.17,27.68,186],[177.24,27.67,188],[177.34,27.6,190],[177.49,27.55,192],
+			[177.64,27.51,194],[177.78,27.47,196],[178.05,27.43,198]]:
+		var foot := Vector3(row[0],row[1],-row[2])
+		var xy := Vector2(foot.x,foot.z)
+		bounds = Rect2(xy,Vector2.ZERO) if line.is_empty() else bounds.expand(xy)
+		line.append(foot)
+		piece(foot+Vector3(0,.276,0),Vector3(.096,.876,.096),IVORY)
+		piece(foot+Vector3(0,.077,0),Vector3(.115,.163,.115),GREY)
+		piece(foot+Vector3(0,.709,0),Vector3(.105,.035,.105),GREY)
+		for y: float in [.46,.613]:
+			piece(foot+Vector3(-.135,y,0),Vector3(.026,.03,.03),GREY)
+		if line.size()%3==1 or line.size()==15:
+			piece(foot+Vector3(0,.783,0),Vector3(.031,.22,.027),GREY)
+			piece(foot+Vector3(0,.875,0),Vector3(.105,.119,.044),IVORY)
+			piece(foot+Vector3(0,.875,0),Vector3(.076,.092,.051),"da812a")
+		if line.size()<2:
+			continue
+		var a := line[-2]
+		var delta := foot-a
+		var frame := Basis.looking_at(delta)
+		for j in range(4):
+			var offset := Vector3(-.09,.422+.077*j,0)
+			var tilt := Basis(Vector3.BACK,.78 if j%2==0 else -.78)
+			piece((a+foot)*.5+offset,Vector3(.018,.111,delta.length()+.019),IVORY,frame*tilt)
+	# 손잡이와 같은 충돌 간격을 유지하고, 강판이 지주보다 차도 쪽으로 나온 만큼 앞당긴다.
+	var edge := PackedVector3Array()
+	for foot in line:
+		var front := foot+Vector3.LEFT*.11
+		if not edge.is_empty():
+			edge.append(edge[-1].lerp(front,.5))
+		edge.append(front)
+	rails.append(edge)
+	limits.append(bounds.grow(.46))
 
 # 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
 func bath_sign(path: PackedVector3Array) -> void:
