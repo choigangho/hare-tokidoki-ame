@@ -1,0 +1,132 @@
+extends "res://Structure12.gd"
+## B2271. 집 앞에서 길이 한 층 가까이 높아진다. 창과 처마는 수평, 측구만 길을 따라 올린다.
+const METAL := "4b5956"
+const RIM := "77837d"
+const TIMBER := "694837"
+const BOARD := "956e4e"
+var pipes := {}
+
+func build() -> void:
+	var out := Vector3(.943986,0,.329987).normalized()
+	transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),Vector3(63.47295,34.39,-89.95889))
+	# 맞은편 목조집도 같은 색의 부재를 한 번에 그린다.
+	upper_door()
+	var front := Vector3(-.999941,0,.010869).normalized()
+	var upper := Transform3D(Basis(Vector3.UP.cross(front),Vector3.UP,front),Vector3(71.64022,36.5,-99.459755))
+	var frame := transform.affine_inverse()*upper
+	for batch: Dictionary in [pieces,pipes]:
+		for tint: String in batch:
+			for j in range(batch[tint].size()):
+				batch[tint][j] = frame*batch[tint][j]
+	porch()
+	for i in range(2):
+		var center := Vector3(3.26+1.333*i,1.56,-.053)
+		var window := preload("res://AlleyWindow12.gd").new().build("B2271",0,0,i,center,Vector3.BACK)
+		add_child(window)
+	# 두 환기창에 걸쳐 얕게 내민 비막이와 물끊기.
+	piece(Vector3(3.925,2.222,.128),Vector3(2.773,.04,.335),METAL,Basis(Vector3.RIGHT,.135))
+	piece(Vector3(3.925,2.188,.293),Vector3(2.785,.048,.021),RIM)
+	for x: float in [2.674,3.925,5.176]:
+		span(Vector3(x,2.098,0),Vector3(x,2.183,.235),.031,.03,TIMBER)
+	drain()
+	finish_parts()
+	finish_tubes(pipes)
+	for item: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		item.visibility_range_end = 52.
+		item.visibility_range_end_margin = 5.
+
+func porch() -> void:
+	# 철판 차양 아래 뒤판과 서까래. 앞 물받이는 문 왼편 관으로 잇는다.
+	var pitch := Basis(Vector3.RIGHT,.146)
+	var roof := Vector3(.036,2.295,.404)
+	piece(roof,Vector3(2.484,.047,.936),METAL,pitch)
+	piece(roof+pitch*Vector3(0,-.044,0),Vector3(2.4,.048,.892),BOARD,pitch)
+	for i in range(8):
+		var x := (i-3.5)*.332
+		piece(roof+pitch*Vector3(x,.03,0),Vector3(.021,.024,.927),RIM,pitch)
+		piece(roof+pitch*Vector3(x,-.086,0),Vector3(.061,.055,.886),TIMBER,pitch)
+	piece(Vector3(.036,2.165,.839),Vector3(2.47,.123,.079),TIMBER)
+	for x: float in [-.894,1.211]:
+		piece(Vector3(x,2.034,.021),Vector3(.069,.484,.077),TIMBER)
+		span(Vector3(x,1.856,.035),Vector3(x,2.129,.697),.057,.06,BOARD)
+		tube(pipes,Vector3(x,1.834,.067),.012,.019,METAL,0,PI/2)
+	tube(pipes,Vector3(.036,2.188,.91),.052,2.531,METAL,PI/2)
+	tube(pipes,Vector3(-1.117,2.147,.91),.074,.114,RIM)
+	tube(pipes,Vector3(-1.117,2.017,.503),.036,.858,METAL,0,1.35)
+	tube(pipes,Vector3(-1.117,.8,.086),.036,2.276,METAL)
+	for y: float in [.19,1.53]:
+		tube(pipes,Vector3(-1.117,y,.086),.043,.034,RIM)
+		piece(Vector3(-1.117,y,.031),Vector3(.062,.035,.097),RIM)
+	# 기존 환기구의 돌출된 덮개 아래로 빗살을 넣는다.
+	piece(Vector3(1.949,2.052,.049),Vector3(.223,.104,.039),METAL)
+	for i in range(4):
+		piece(Vector3(1.949,2.018+i*.024,.079),Vector3(.218,.012,.042),RIM,Basis(Vector3.RIGHT,.33))
+	piece(Vector3(1.949,2.169,.077),Vector3(.286,.026,.19),RIM,Basis(Vector3.RIGHT,.16))
+	# 젖빛 유리를 끼운 현관등과 문 옆 초인종.
+	piece(Vector3(1.039,1.865,.04),Vector3(.144,.261,.11),TIMBER)
+	piece(Vector3(1.039,1.865,.111),Vector3(.117,.215,.076),"ffebbd")
+	for y: float in [1.755,1.865,1.975]:
+		piece(Vector3(1.039,y,.145),Vector3(.134,.014,.024),TIMBER)
+	piece(Vector3(1.045,1.156,.014),Vector3(.092,.142,.063),METAL)
+	tube(pipes,Vector3(1.045,1.138,.05),.023,.016,"ddd2b5",0,PI/2)
+
+func drain() -> void:
+	var incline := Basis(Vector3.BACK,.201)
+	var foot := Vector3(.955,-.048,.182)
+	var length := 6.55
+	var mid := foot+incline*Vector3(length*.5,-.036,0)
+	piece(mid,Vector3(length,.078,.36),METAL,incline)
+	for i in range(11):
+		var p := foot+incline*Vector3((i+.5)*length/11.,.012,0)
+		if i in [2,9]:
+			for j in range(16):
+				piece(p+incline*Vector3((j-7.5)*.037,.003,0),Vector3(.016,.025,.341),RIM,incline)
+		else:
+			piece(p,Vector3(length/11.-.009,.02,.346),"958f80",incline)
+	# 놓을 자리가 좁아지는 위쪽은 비워 두고 아래의 수평 받침에만 화분을 놓는다.
+	var flowers := preload("res://Border12.gd").new().build(true)
+	for row: Vector3 in [Vector3(1.358,.118,.71),Vector3(1.741,.177,.87),Vector3(2.108,.247,.59)]:
+		piece(Vector3(row.x,row.y-.078,.181),Vector3(.359,.156,.366),"948875")
+		var pot := MeshInstance3D.new()
+		pot.mesh = flowers
+		pot.transform = Transform3D(Basis(Vector3.UP,row.x*11.).scaled(Vector3.ONE*row.z),Vector3(row.x,row.y+.01,.201))
+		add_child(pot)
+
+func upper_door() -> void:
+	# 골목에서 내려다볼 때 차양 위의 접은 철판과 양끝의 고정쇠가 드러난다.
+	var pitch := Basis(Vector3.RIGHT,.207)
+	var roof := Vector3(-.101,2.382,.431)
+	piece(roof,Vector3(2.638,.062,1.017),METAL,pitch)
+	piece(roof+pitch*Vector3(0,-.05,0),Vector3(2.577,.042,.977),TIMBER,pitch)
+	piece(Vector3(-.101,2.238,.922),Vector3(2.674,.119,.062),METAL)
+	piece(Vector3(-.101,2.511,.022),Vector3(2.682,.143,.082),RIM)
+	for i in range(9):
+		var x := -.101+(i-4)*.323
+		piece(roof+pitch*Vector3(x,.037,0),Vector3(.019,.028,1.02),RIM,pitch)
+	for x: float in [-1.322,1.12]:
+		piece(Vector3(x,2.156,.04),Vector3(.062,.531,.116),METAL)
+		span(Vector3(x,1.95,.067),Vector3(x,2.213,.747),.035,.045,METAL)
+		for h: float in [1.92,2.336]:
+			tube(pipes,Vector3(x,h,.105),.016,.019,RIM,0,PI/2)
+	# 어두운 처마 밑의 긴 유리등과 손잡이, 문턱 레일.
+	piece(Vector3(0,2.108,.04),Vector3(.51,.126,.108),METAL)
+	piece(Vector3(0,2.102,.107),Vector3(.438,.089,.079),"ffebbd")
+	for x: float in [-.046,.046]:
+		for h: float in [.876,1.094]:
+			tube(pipes,Vector3(x,h,.065),.012,.098,RIM,0,PI/2)
+		tube(pipes,Vector3(x,.984,.113),.011,.244,RIM)
+	piece(Vector3(0,.02,.047),Vector3(1.586,.023,.06),RIM)
+	# 계량기 아랫관이 끊기지 않게 기초까지 내리고, 물받이는 모서리에서 옹벽 앞으로 돌린다.
+	piece(Vector3(-1.846,.725,.023),Vector3(.03,1.453,.027),RIM)
+	for h: float in [.601,1.366,2.312]:
+		piece(Vector3(-1.846,h,.024),Vector3(.073,.027,.052),METAL)
+	tube(pipes,Vector3(-4.013,1.714,.092),.049,3.476,METAL)
+	tube(pipes,Vector3(-4.013,3.489,.092),.082,.149,RIM)
+	for h: float in [.22,1.605,3.03]:
+		tube(pipes,Vector3(-4.013,h,.092),.056,.034,RIM)
+		piece(Vector3(-4.013,h,.035),Vector3(.041,.034,.107),METAL)
+	# 집 뒤의 낮은 작업 공간을 가린 나무살. 위아래 가로대는 벽에 박는다.
+	for h: float in [.148,1.873]:
+		piece(Vector3(-2.977,h,.064),Vector3(1.724,.063,.164),TIMBER)
+	for i in range(18):
+		piece(Vector3(-3.781+i*.095,1.01,.167),Vector3(.057,2.016,.059),BOARD if i%5==1 else TIMBER)

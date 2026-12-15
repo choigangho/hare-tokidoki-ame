@@ -3065,6 +3065,10 @@ func check_entries() -> void:
 			Vector2(330.12,-122.34),Vector2(326.56,-120.71)]
 	for item: Dictionary in survey:
 		var at := Vector2(item.at[0],item.at[2])
+		if at.distance_to(Vector2(72.157,-103.686))<.1:
+			push_error("[town12] 목조집 북쪽 옹벽 속에 출입문이 남아 있음")
+			failed = true
+			return
 		var drop := float(item.get("drop",INF))
 		if drop>=.0 and drop<=.15:
 			for i in range(pending.size()-1,-1,-1):
