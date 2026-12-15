@@ -1,5 +1,11 @@
 extends "res://Shop12.gd"
 ## 역 남쪽. 기존 지하도 옆 벤치와 철길 사이의 시야를 비운다.
+# 돌담 바깥의 벤치는 생선 가게와 자전거 보관소 사이로 물길이 보이는 곳에 둔다.
+const SEAT := Vector3(154.36,3.264,-9.14)
+const SIDE := Vector3(.727,0,-.6866)
+const FACE := Vector3(.6866,0,.727)
+const REST := SEAT+Vector3.UP*1.19
+const VIEW := Vector3(161.0,4.08,10.51)
 const CENTER := Vector3(106.18,4.18,23.10)
 const POST := "564034"
 const WOOD := "966347"
@@ -95,7 +101,14 @@ func part_material(tint: String) -> Material:
 		mat.emission_energy_multiplier = 1.65
 	return mat
 
+static func by_seat(eye: Vector3) -> bool:
+	var d := eye-SEAT
+	return absf(d.y-1.56)<.28 and absf(d.dot(SIDE))<1.08 and d.dot(FACE)>.39 and d.dot(FACE)<1.46
+
 func blocked(at: Vector2) -> bool:
+	var seat_offset := Vector3(at.x,0,at.y)-SEAT
+	if absf(seat_offset.dot(SIDE))<.896 and absf(seat_offset.dot(FACE))<.478:
+		return true
 	var delta := Vector3(at.x,0,at.y)-ORIGIN
 	if absf(absf(delta.dot(ALONG))-.934)<.22 and delta.dot(UPHILL)>-.55 and delta.dot(UPHILL)<1.47:
 		return true
@@ -121,6 +134,12 @@ func build(wood: Texture2D,stone: Material,height_at: Callable) -> void:
 	load_type()
 	edge(TRACK,false,height_at)
 	edge(BANK,true,height_at)
+	var bench := preload("res://TrainSeat12.gd").new()
+	add_child(bench)
+	bench.build()
+	bench.transform = Transform3D(Basis(SIDE,Vector3.UP,FACE),SEAT)
+	for i in 3:
+		piece(SEAT+SIDE*((i-1)*.58)-Vector3.UP*.145,Vector3(.574,.29,.732),"928d82",bench.basis)
 	flower_bank(height_at)
 	exit_steps()
 	kiosk()
@@ -140,6 +159,9 @@ func flower_bank(height_at: Callable) -> void:
 			[Vector2(150.78,-10.12),Vector2(152.44,-12.98)],
 			[Vector2(155.41,-20.87),Vector2(160.22,-23.83)],
 			[Vector2(164.17,-25.91),Vector2(165.44,-27.6)],
+			[Vector2(146.48,-2.54),Vector2(151.62,-7.18)],
+			[Vector2(151.81,-7.13),Vector2(153.28,-8.54)],
+			[Vector2(155.64,-10.64),Vector2(156.72,-11.96)],
 			[Vector2(170.18,-29.84),Vector2(172.71,-31.5)]]:
 		var start: Vector2 = pair[0]
 		var end: Vector2 = pair[1]

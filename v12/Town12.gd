@@ -13,6 +13,7 @@ const WestPark := preload("res://WestPark12.gd")
 const SummitRest := preload("res://SummitRest12.gd")
 const RidgeSeat := preload("res://RidgeSeat12.gd")
 const Underpass := preload("res://Underpass12.gd")
+const StationGarden := preload("res://StationGarden12.gd")
 const StationStop := preload("res://StationStop12.gd")
 const TrainSeat := preload("res://TrainSeat12.gd")
 const Grove := preload("res://Grove12.gd")
@@ -342,9 +343,17 @@ func _ready() -> void:
 		var underpass := Underpass.new()
 		add_child(underpass)
 		underpass.build(village.surface_texture("Concrete048"))
-		walker.station_garden = preload("res://StationGarden12.gd").new()
+		walker.station_garden = StationGarden.new()
 		add_child(walker.station_garden)
 		walker.station_garden.build(village.surface_texture("Wood098"),village.finish("Masonry"),walker.grid_height)
+		var station_edge := preload("res://StationEdge12.gd").new()
+		add_child(station_edge)
+		station_edge.build(village.surface_texture("Wood098"))
+		var coast_line := PowerLine.new()
+		add_child(coast_line)
+		coast_line.concrete = village.surface_texture("Concrete048")
+		coast_line.build(station_edge.POSTS,[])
+		walker.lamp_posts.append_array(station_edge.POSTS)
 		var station_stop := StationStop.new()
 		add_child(station_stop)
 		station_stop.build(village.surface_texture("Wood098"))
@@ -969,7 +978,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -1002,6 +1011,9 @@ func toggle_seat() -> void:
 		if Underpass.by_seat(walker.eye):
 			rest_eye = Underpass.REST
 			rest_view = Underpass.VIEW
+		if StationGarden.by_seat(walker.eye):
+			rest_eye = StationGarden.REST
+			rest_view = StationGarden.VIEW
 		if StationStop.by_seat(walker.eye):
 			rest_eye = StationStop.REST
 			rest_view = StationStop.VIEW
