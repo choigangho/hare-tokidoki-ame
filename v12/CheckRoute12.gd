@@ -70,6 +70,7 @@ func run() -> void:
 		check_school_fence()
 		check_bath_path()
 		check_sweets_bend()
+		check_bath_junction()
 		check_garden_turn()
 		check_school_garden()
 		check_hill()
@@ -436,6 +437,41 @@ func check_bridge() -> void:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
 
+func check_bath_junction() -> void:
+	var walker := town.walker
+	for post: Vector3 in preload("res://SchoolLine12.gd").LOWER_POSTS:
+		var at := Vector2(post.x,post.z)
+		walker.foot_y = walker.height_at(at)
+		if not is_finite(walker.foot_y) or absf(walker.foot_y-post.y)>.045 or not walker.lamp_posts.has(post) or not walker.near_obstacle(at):
+			push_error("[town12] 목욕탕 아래 전봇대 접지·충돌 확인 "+str(post))
+			failed = true
+			return
+	var fork := Vector3(221.62,0,-134.11)
+	var branches := 0
+	for road: Dictionary in town.world.roads:
+		var pts: Array = road.pts
+		if pts.is_empty() or walker.point(pts[-1]).distance_to(Vector3(221.62,13.51,-134.11))>.05:
+			continue
+		branches += 1
+		var path := PackedVector3Array([Vector3(220.36,0,-136.84),fork])
+		for i in range(pts.size()-2,-1,-1):
+			path.append(walker.point(pts[i]))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	if branches!=2:
+		push_error("[town12] 목욕탕 아래 삼거리 도로 연결 확인")
+		failed = true
+		return
+	print("[town12] 반사경 아래 삼거리 양쪽 길과 전봇대 네 곳 왕복 통과")
+
 func check_sweets_bend() -> void:
 	var path := PackedVector3Array([Vector3(191.83,0,-151.75),Vector3(199.03,0,-152.8),
 		Vector3(199.03,0,-151.47),Vector3(199.03,0,-152.8),Vector3(206.79,0,-153.15),
@@ -600,10 +636,16 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue
 	var bridge := town.walker.bridge
-	if not street or street.line.is_empty() or not bridge or town.walker.lamp_posts.size()!=5+preload("res://SchoolLine12.gd").POSTS.size():
+	if not street or street.line.size()<=112 or not bridge:
 		push_error("[town12] 큰길 또는 육교 자료 누락")
 		failed = true
 		return
+	# 마을 전체 기둥 수와 분리해 큰길의 다섯 가로등을 각각 검사한다.
+	for i: int in [14,37,62,89,112]:
+		if not town.walker.lamp_posts.has(street.point_at(i,4.82)):
+			push_error("[town12] 큰길 가로등 충돌 누락 %d"%i)
+			failed = true
+			return
 	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
 	var clearance := INF
 	for i in range(63,street.line.size()-1):
