@@ -139,7 +139,7 @@ func plaque(foot: Vector3,frame: Basis,bend: bool,number: int) -> void:
 	var ink := "34516a" if foot in POSTS else "455b50"
 	piece(plate+frame.x*.009+Vector3.UP*.073,Vector3(.005,.051,.132),ink,frame)
 	var turn := atan2(frame.x.x,frame.x.z)
-	letter("西坂" if foot in POSTS else "湯町",plate+frame.x*.014+Vector3.UP*.073,.033,"eee9da",turn,9.)
+	letter("西坂" if foot in POSTS else ("湯町" if foot in LOWER_POSTS else "海岸"),plate+frame.x*.014+Vector3.UP*.073,.033,"eee9da",turn,9.)
 	letter("%02d"%number,plate+frame.x*.012-Vector3.UP*.024,.081,"333738",turn,9.)
 
 # 세 갈림길만 보행자 쪽으로 동네와 구획을 표시한다. 지명과 번호는 작품 안에서 정했다.
@@ -298,6 +298,8 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 			span(lamp,lamp+across*.81+Vector3.UP*.21,.054,.054,STEEL)
 			piece(lamp+across*.87+Vector3.UP*.205,Vector3(.52,.097,.185),STEEL,frame)
 			piece(lamp+across*.87+Vector3.UP*.143,Vector3(.44,.053,.147),PALE,frame)
+		if i>=homes.size():
+			continue
 		var hook: Vector3 = homes[i]
 		piece(hook,Vector3(.14,.22,.15),STEEL)
 		cable(top+Vector3.UP*5.49-across*.11,hook,.19,.022)
