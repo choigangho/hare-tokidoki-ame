@@ -93,7 +93,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
 		for points: Array in record.rails:
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
