@@ -862,8 +862,8 @@ func check_studio() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=8:
-		push_error("[town12] 육교 주변 네 점포 면 확인 필요")
+	if edges.size()!=12:
+		push_error("[town12] 육교 주변 여섯 점포 면 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -885,6 +885,33 @@ func check_kiriya() -> void:
 				push_error("[town12] 육교 아래 가게 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
+	var gallery := walker.gallery
+	if not gallery:
+		push_error("[town12] 창고 전시함 누락")
+		failed = true
+		return
+	# 각 그림 앞에서 두 단을 오르내리고, 단 위를 따라 옆 그림으로 옮겨 간다.
+	var stops := PackedVector3Array()
+	for x: float in [1.05,2.04,3.03]:
+		for z: float in [1.72,1.04,.68,1.04,1.72]:
+			var p := gallery.to_global(Vector3(x,0,z))
+			p.y = walker.height_at(Vector2(p.x,p.z))
+			var target := gallery.position.y+(-.178 if z<.9 else -.315)
+			if not p.is_finite() or (z<1.2 and absf(p.y-target)>.005):
+				push_error("[town12] 전시함 발판 높이 오류 "+str(p))
+				failed = true
+				return
+			stops.append(p)
+	for x: float in [3.03,2.04,1.05]:
+		stops.append(gallery.to_global(Vector3(x,-.178,.68)))
+	walker.reset()
+	walker.foot_y = stops[0].y
+	walker.eye = stops[0]+Vector3.UP*walker.EYE
+	follow(stops)
+	stops.reverse()
+	follow(stops)
+	if not failed:
+		print("[town12] 창고 판화 세 점과 돌계단 왕복 통과")
 	# 진열장을 따라 옆문 계단을 비켜 햇빛 드는 골목으로 들어간다.
 	var bakery := town.get_node("Bakery") as Node3D
 	var passage := PackedVector3Array()
