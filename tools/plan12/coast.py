@@ -235,6 +235,9 @@ def coast(build_glb, dest):
     z = rail_east.grade(xx,yy,z,coarse=True)
     # 수리장 동쪽 두 가옥의 자동 기초가 정박한 배 밑까지 돌출된다. 별도 안벽으로 받친다.
     z[(xx>=370)&(xx<=390)&(yy>=-280)&(yy<=-260)] = -2.
+    # 서쪽 연락선 옆 창고를 받치던 격자 돌출부는 아래의 연속된 안벽으로 대신한다.
+    z[(xx>=60)&(xx<=80)&(yy>=-200)&(yy<=-190)] = -2.
+    z[(xx==50)&(yy>=-230)&(yy<=-210)] = -2.
     import quay
     dx,dy = xx-quay.CENTER[0],yy-quay.CENTER[1]
     z = quay.channel_floor(dx*quay.T[0]+dy*quay.T[1],dx*quay.N[0]+dy*quay.N[1],z)
@@ -322,7 +325,8 @@ def coast(build_glb, dest):
     walls = palette[rng.integers(0,len(palette),len(lots))]
     roofs = np.array([[.32,.35,.37],[.41,.43,.44],[.36,.32,.29],[.51,.34,.27]])[rng.integers(0,4,len(lots))]
     roofs[floors>2] = [.67,.65,.60]
-    from harbor import yards, streets, inlet
+    from harbor import yards, streets, inlet, ferry_landing
+    ferry_landing(mesh)
     inlet(mesh,x,y,z)
     from shipyard import repair_yard
     repair_yard(mesh)
