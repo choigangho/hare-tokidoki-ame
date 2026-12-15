@@ -26,17 +26,25 @@ void fragment() {
 	float row = line(p.y,.045,px.y)*fade.y;
 	ROUGHNESS = .82;
 	if(kind==1.) {
-		// 기와 골이 처마까지 이어진다. 폭이 한 픽셀에 가까워지면 굴곡을 줄인다.
+		// 골의 양끝은 높고 가운데는 낮다. 얹힌 기와의 코도 같은 곡선을 따른다.
 		float phase = 6.283185*p.x;
-		float roll = sin(phase)+.37*sin(2.*phase);
-		// 기와 한 장씩 번진 유약과 빗물에 씻긴 가장자리.
-		float tile = fract(sin(dot(floor(p),vec2(3.73,49.83)))*427.6);
+		float arch = cos(phase);
+		float roll = sin(phase)*(.35+.21*arch);
+		float course = p.y-.087*arch;
+		vec2 id = floor(vec2(p.x,course));
+		float tile = fract(sin(dot(id,vec2(3.73,49.83)))*427.6);
 		float glaze = (tile-.5)*fade.x*fade.y;
-		base *= vec3(1.)+glaze*vec3(.235,.17,.126);
-		base *= 1.+.13*line(p.y-.083,.054,px.y)*fade.y;
-		NORMAL = normalize(NORMAL+.41*roll*fade.x*ridge_axis);
-		base *= 1.-.52*row+(.16*cos(phase)-.16*line(p.x-.5,.053,px.x))*fade.x;
-		ROUGHNESS = .57+.1*glaze;
+		float edge_px = px.y+.48*px.x;
+		float visible = 1.-smoothstep(.2,.9,edge_px);
+		float joint = line(course+.035,.063,edge_px)*visible;
+		float lip = line(course-.074,.051,edge_px)*visible;
+		vec3 uphill = cross(NORMAL,ridge_axis);
+		// 각 줄의 끝이 아래 줄 위로 살짝 들려 볕이 비치는 각도가 바뀐다.
+		float pitch = (.074-.5*joint-.24*lip+.12*glaze)*visible;
+		NORMAL = normalize(NORMAL+roll*fade.x*ridge_axis+pitch*uphill);
+		base *= vec3(1.)+glaze*vec3(.36,.29,.21);
+		base *= (1.-.66*joint+.19*lip)*(1.+(.13*arch-.24*line(p.x-.116,.038,px.x))*fade.x);
+		ROUGHNESS = .665+.14*glaze+.14*joint-.084*lip;
 	} else if(kind==2.) {
 		// 금속 지붕의 접어 올린 이음매와 판별로 다른 바램
 		float sheet = p.x*.63;
