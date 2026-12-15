@@ -32,10 +32,10 @@ func panel(x: float,y: float,z: float,w: float,h: float,seed: float,kind: int) -
 func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector3) -> MeshInstance3D:
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var old := id in ["B2388","B2386"]
+	var old := id in ["B2388","B2386","B2271"]
 	var code := (int(id.right(2))*31+side*19+level*23+slot*43)%97
 	var seed := (code+.5)/97.
-	var small := level==0 and ((id=="B2386" and side==1) or (id=="B2392" and side==1 and slot==1) or code%7==0)
+	var small := level==0 and (id=="B2271" or (id=="B2386" and side==1) or (id=="B2392" and side==1 and slot==1) or code%7==0)
 	if id=="B2256":
 		small = slot==3
 	var w := 1.03 if small else (1.72 if old else 1.59)

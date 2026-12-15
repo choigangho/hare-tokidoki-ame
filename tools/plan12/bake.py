@@ -217,6 +217,7 @@ def read(path, *, street=False, scatter=False):
                 pos[hit,1] = 100.58
         if path.name=='SM_Houses.glb':
             pos = hillside_doors(m['name'],pos,triangles)
+            triangles = port_steps.buried_shop(m["name"],pos,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
