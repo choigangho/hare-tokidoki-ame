@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
 
+uniform sampler2D harbor : hint_default_white, filter_linear, repeat_disable;
 varying vec3 town;
 varying flat vec3 plane_normal;
 varying flat float bay_width;
@@ -39,6 +40,9 @@ void fragment() {
 		float visible = 1.-smoothstep(.14,.49,px.x);
 		tint *= 1.-.26*visible*(1.-smoothstep(.05,.19,seam));
 	} else if(UV.x<.5) {
+		// 물가의 건물 그림자와 가로수 밑 접지. 바깥 여백은 흰색이다.
+		vec2 map_uv = (town.xz+vec2(512.5,64.5))/vec2(1024.,768.);
+		tint *= texture(harbor,map_uv).r;
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}
 	vec3 haze = mix(vec3(.39,.58,.709),vec3(.62,.775,.85),smoothstep(660.,2140.,d));

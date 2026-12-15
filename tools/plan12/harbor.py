@@ -1,0 +1,190 @@
+"""언덕에서 내려다보는 항구. 건물 자리는 지도에서, 창고와 기중기 의장은 창작."""
+import struct
+import zlib
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
+from skimage.draw import polygon
+
+UP = np.array([0.,1.,0.])
+STEEL = [.26,.34,.37]
+RED = [.84,.31,.17]
+CREAM = [.94,.88,.70]
+GLASS = [.18,.32,.36]
+
+
+def yards(mesh,origin,u,v):
+    # 긴 축 방향은 원본 윤곽에 맞춘다. 데이터가 바뀌면 다른 건물을 덮지 않는다.
+    targets = [(-122.3,284.7),(-5.3,211.5),(-34.8,156.7),(-35.7,97.1)]
+    chosen = []
+    boxes = []
+    def block(center,axis,vertical,depth,color):
+        boxes.append([center,axis,vertical,depth,color])
+
+    for k,point in enumerate(targets):
+        dist = np.linalg.norm(origin[:,::2]-point,axis=1)
+        i = np.argmin(dist)
+        if dist[i]>.8 or np.linalg.norm(u[i])<20:
+            continue
+        chosen.append(i)
+        w,d = np.linalg.norm(u[i]),np.linalg.norm(v[i])
+        ex,ez = u[i]/w,v[i]/d
+        # 회전 사각형으로 단순화할 때 옆 건물로 넘어간 두 변을 안으로 물린다.
+        if k==0:
+            origin[i] += v[i]*.28
+            v[i] *= .72
+            d *= .72
+        if k==2:
+            origin[i] -= u[i]*.21
+            u[i] *= .79
+            w *= .79
+        base = origin[i]
+        def box(a,h,b,sx,sy,sz,tint):
+            block(base+ex*a+UP*h+ez*b,ex*sx,UP*sy,ez*sz,tint)
+        high = [10.4,7.8,9.3,10.8][k]
+        wall = [[.64,.41,.33],[.81,.74,.59],[.59,.55,.44],[.72,.65,.53]][k]
+        roof = [[.33,.41,.45],[.28,.48,.47],[.55,.34,.28],[.37,.44,.44]][k]
+        box(0,(high-6)/2,0,2*w,high+6,2*d,wall)
+        # 2연 박공지붕과 띠창, 지붕 한쪽에만 비치는 채광창.
+        spans = 2 if d>9 else 1
+        half = d/spans
+        rise = min(3.4,half*.33)
+        for j in range(spans):
+            mid = -d+half*(2*j+1)
+            box(0,high+.15,mid,2*w,.31,2*half,STEEL)
+            for sign in [-1,1]:
+                slope = ez*(half+.72)-UP*rise*sign
+                center = base+ez*(mid+sign*half*.5)+UP*(high+rise*.5+.18)
+                block(center,ex*(2*w+1.3),UP*.36,slope,roof)
+                if sign<0:
+                    for t in np.arange(-w+4,w-2,9+k):
+                        block(center+ex*t+UP*.2,ex*3.6,UP*.09,slope*.34,[.55,.66,.66])
+                # 박공 벽을 지붕 경사까지 채운다.
+                for end in [-1,1]:
+                    block(center+ex*(w-.18+sign*.01)*end-UP*rise*.5,
+                          ex*.42,UP*rise,slope*.94,wall)
+            box(0,high+rise+.36,mid,2*w+1.5,.43,.48,STEEL)
+        for side in [-1,1]:
+            box(0,high-1.76,side*d,2*w-.5,1.76,.32,GLASS)
+            box(0,high-2.75,side*d,2*w+.4,.24,.77,CREAM)
+            box(0,high-.18,side*d,2*w+1,.51,1.19,STEEL)
+            count = max(3,int(2*w/7.8))
+            for bay in range(count):
+                a = (bay+.5)*2*w/count-w
+                box(a,high*.46,side*d,.48,high*1.04,.64,wall)
+                if bay%3==1:
+                    box(a+1.34,2.21,side*(d+.15),4.58,4.88,.46,STEEL)
+                    box(a+1.34,4.78,side*(d+1.),6.9,.34,2.55,roof)
+                elif high>8:
+                    box(a+1.7,4.31,side*(d+.15),2.71,1.63,.31,GLASS)
+    # 수로 쪽으로 뻗은 옛 부두 기중기. 케이블과 삼각 골조도 같은 원경 메시로 묶는다.
+    p = np.array([-48.,1.35,259.])
+    ex = np.array([.88,0.,-.475])
+    ez = np.cross(ex,UP)
+    def beam(a,b,r,color):
+        delta = b-a
+        axis = np.cross(delta,ez if abs(delta@ez)<.9*np.linalg.norm(delta) else ex)
+        axis /= np.linalg.norm(axis)
+        block((a+b)*.5,axis*r,delta,np.cross(axis,delta)*r/np.linalg.norm(delta),color)
+    block(p-UP*1.1,ex*40,UP*2.5,ez*21,STEEL)
+    for sx in [-1,1]:
+        for sz in [-1,1]:
+            beam(p+sx*ex*5.5+sz*ez*4,p+UP*12+sx*ex*2.1+sz*ez*1.67,1.4,RED)
+    for h,w,d,color in [(12,10,7,STEEL),(14,7.6,5.8,RED),(16,6.5,5,CREAM)]:
+        block(p+UP*h,ex*w,UP*2,ez*d,color)
+    block(p+UP*16-ez*2.48,ex*5.6,UP*.85,ez*.26,GLASS)
+    start = p+UP*16
+    peak = p+UP*29+ex*3
+    end = start-ex*28+ez*3+UP*20
+    beam(start+ex*3,peak,1.2,RED)
+    beam(peak,end,.26,STEEL)
+    beam(peak,start+ex*10,.48,STEEL)
+    block(start+ex*7,ex*8,UP*3.65,ez*4.5,RED)
+    for j in range(10):
+        a,b = start+(end-start)*j/10,start+(end-start)*(j+1)/10
+        color = CREAM if j in [3,4,8,9] else RED
+        for offset in [0,2.48]:
+            beam(a+UP*offset,b+UP*offset,.69,color)
+        beam(a+UP*(2.48*(j%2)),b+UP*(2.48*(1-j%2)),.41,color)
+    beam(end,end-UP*18,.24,STEEL)
+    block(end-UP*18,ex*1.1,UP*1.45,ez*1.1,RED)
+    corners = np.array([[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],
+                        [-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]])*.5
+    faces = [[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0],[4,7,6],[4,6,5],[0,1,2],[0,2,3]]
+    data = np.array(boxes)
+    pts = data[:,:1]+corners@data[:,1:4]
+    triangles = (np.arange(len(data))[:,None,None]*8+faces).reshape(-1,3)
+    mesh(pts.reshape(-1,3),triangles,data[:,4].repeat(8,axis=0),np.tile([3.,0.],(len(data)*8,1)))
+    return np.array(chosen,dtype=int)
+
+
+def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
+    """해안의 건물 발치와 비탈을 향해 드리운 그림자. 수목은 건물 사이 빈 땅에만 심는다."""
+    from scipy.ndimage import distance_transform_edt
+    from skimage.draw import disk
+    from shapely.geometry import MultiPoint
+    occupied = np.zeros((768,1024),bool)
+    shadow = np.zeros_like(occupied)
+    base = origin[:,::2]+[512,64]
+    corners = np.stack([-u-v,u-v,u+v,-u+v],axis=1)[:,:,::2]
+    height = floors*2.85+.32
+    height[depots] = 10.
+    for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<1089)&(base[:,1]>-65)&(base[:,1]<833)):
+        poly = corners[i]+base[i]
+        occupied[polygon(*poly.T[::-1],shape=occupied.shape)] = True
+        far = poly-height[i]*np.array([.408,.767])
+        outline = MultiPoint(np.vstack([poly,far])).convex_hull
+        shadow[polygon(*outline.exterior.xy[::-1],shape=shadow.shape)] = True
+
+    # 부두 앞과 창고 옆 나무는 지붕선 아래에 작은 군락으로 모은다.
+    rng = np.random.default_rng(1242)
+    clear = distance_transform_edt(~occupied)
+    pts = []
+    for i in depots:
+        axis = u[i]/np.linalg.norm(u[i])
+        outward = v[i]/np.linalg.norm(v[i])
+        for side in [-1,1]:
+            for d in np.arange(-np.linalg.norm(u[i]),np.linalg.norm(u[i])+1,6.9):
+                q = origin[i]+axis*d+side*(v[i]+outward*5.6)
+                if rng.random()>.77 or q[2]>245:
+                    continue
+                pts.append(q[::2])
+    for i in range(82):
+        a,b = rng.uniform([-255,64],[104,252])
+        for j in range(rng.integers(2,6)):
+            pts.append([a+5.6*j,b-2.9*j])
+    pts = np.array(pts)
+    h = map_coordinates(z,[(-pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
+    keep = (h>1.2)&(map_coordinates(clear,(pts+[512,64]).T[::-1],order=1)>4.)
+    pts,h = pts[keep],h[keep]
+    # 한 그루에 크기가 다른 수관 세 덩이를 겹쳐 먼 곳에서도 꼭대기가 고르게 잘리지 않게 한다.
+    roots = np.column_stack([pts[:,0],h,pts[:,1]])
+    offsets = rng.uniform(-1.36,1.36,(len(h),3,3))
+    offsets[:,:,1] = 0
+    roots = (roots[:,None]+offsets).reshape(-1,3)
+    n = len(roots)
+    a = np.arange(6)*np.pi/3+rng.uniform(0,6.28,(n,1))
+    r = rng.uniform(1.48,2.46,(n,1))
+    ring = np.stack([r*np.cos(a),np.zeros_like(a),r*np.sin(a)],axis=2)
+    top = rng.uniform(4.1,6.9,(n,1,1))
+    crown = np.concatenate([ring*.11-UP*1.8,ring*.17+UP*1.65,
+                            ring+UP*top*.60,ring*.74+UP*top*.9,
+                            UP*top],axis=1)
+    faces = []
+    for j in range(6):
+        k = (j+1)%6
+        for s in [0,6,12]:
+            faces.extend([[s+j,s+j+6,s+k],[s+k,s+j+6,s+k+6]])
+        faces.append([j+18,24,k+18])
+    tri = (np.arange(n)[:,None,None]*25+faces).reshape(-1,3)
+    color = rng.uniform([.21,.32,.17],[.39,.51,.27],(n,1,3))
+    colors = color*np.repeat([.49,.58,.96,1.08,1.2],[6,6,6,6,1])[None,:,None]
+    mesh((roots[:,None]+crown).reshape(-1,3),tri,colors.reshape(-1,3),np.tile([3.,0.],(n*25,1)))
+    for px,pz in pts:
+        shadow[disk((pz+61,px+510),3.8,shape=shadow.shape)] = True
+    light = (1-.58*gaussian_filter(shadow.astype(float),.85))*(1-.44*gaussian_filter(occupied.astype(float),2.6))
+    light[[0,-1],:] = 1
+    light[:,[0,-1]] = 1
+    raw = np.rint(light*255).astype('u1')
+    dest.with_name('harbor.bin').write_bytes(struct.pack('<4sII',b'HB12',1024,768)+zlib.compress(raw.tobytes()))
+    print('[town12] 항구 창고',len(depots),'동, 가로수',len(h),'그루')
