@@ -492,7 +492,7 @@ func check_ridge() -> void:
 		follow(path)
 		total += record.lips.size()
 		segments += 1
-	if segments!=10 or total<460:
+	if segments!=10 or total<470:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
@@ -936,6 +936,22 @@ func check_press() -> void:
 		return
 	west.reverse()
 	ridge.append_array(west)
+	var downhill := PackedVector3Array([Vector3(104,0,-126.65),Vector3(103.21,0,-126.64),
+		Vector3(101.6,0,-126.1),Vector3(103.21,0,-126.64),Vector3(104,0,-126.65)])
+	for record: Dictionary in records:
+		if record.lane=="LN136" and record.has("return_path"):
+			for i in range(record.walk.size()-1,-1,-1):
+				var xy: Array = record.walk[i]
+				downhill.append(Vector3(xy[0],0,-xy[1]))
+			for xy: Array in record.return_path:
+				downhill.append(Vector3(xy[0],0,-xy[1]))
+	if downhill[-1].distance_to(Vector3(145.09,0,-104.61))>.05:
+		push_error("[town12] 서쪽 계단 아래 공방 순환길 누락")
+		failed = true
+		return
+	ridge.append_array(downhill)
+	downhill.reverse()
+	ridge.append_array(downhill)
 	west.reverse()
 	ridge.append_array(west)
 	ridge.append(Vector3(123.6,0,-135.71))
@@ -954,6 +970,7 @@ func check_press() -> void:
 	follow(ridge)
 	if failed:
 		return
+	print("[town12] 서쪽 91단·돌담 옆 10단·판화 공방 순환길 통과")
 	print("[town12] 고갯마루 네 갈래·LN071 서쪽 끝·LN134 정상 왕복 통과")
 	climb.reverse()
 	follow(climb)

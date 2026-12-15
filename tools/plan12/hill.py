@@ -108,6 +108,13 @@ def hill(world, read, src, routes, dest):
                     cap = [at(right-.08,h,hi) for lo,hi,left,right,h in LOW_STEPS]
                     result[-1]['rails'] = [np.round(runs[0][1:9]+cap,4).tolist()]
                 result[-1]['walk'] = walk.round(4).tolist()
+    bottom = next(r for r in result if r['lane']=='LN136')
+    foot,rail,inner,lips = summit.foot()
+    bottom['rails'][0] = rail[::-1]+bottom['rails'][0]
+    bottom['rails'].append(inner)
+    bottom['lips'].extend(lips)
+    street = next(r for r in world['roads'] if r['pts'][0][:2]==[129.88,97.09])
+    bottom['return_path'] = [p[:2] for p in foot+street['pts'][3:]]
     # LN134는 세 계단 사이 비탈길도 같은 쪽에 난간을 잇는다.
     upper = [r for r in result if r['lane']=='LN134']
     lane = next(l for l in world['lanes'] if l['id']=='LN134')

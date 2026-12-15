@@ -5,6 +5,7 @@ import struct
 import zlib
 import quay
 import rail_lane
+import summit
 
 import numpy as np
 from shapely import contains_xy, prepare
@@ -149,6 +150,7 @@ def build_walk(read, tmp, plan, dest, additions):
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
+    summit.clear_foot(obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
     del obstacles
     # 굽은 계단과 측면 화단은 본편에서 확정한 좌표를 그대로 쓴다.
