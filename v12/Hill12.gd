@@ -2,6 +2,7 @@ class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
 const FruitStand := preload("res://FruitStand12.gd")
 var school_plots := preload("res://SchoolGarden12.gd").new()
+var bath_fence := preload("res://BathFence12.gd").new()
 var farm_trees := PackedVector2Array()
 var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
@@ -26,6 +27,10 @@ func build(concrete: Texture2D = null) -> void:
 		push_warning("[town12] 전망길 마감 자료 없음")
 		return
 	school_door_rail()
+	add_child(bath_fence)
+	bath_fence.trellis()
+	rails.append(PackedVector3Array(bath_fence.FORK))
+	limits.append(Rect2(215.7,-132.5,6.6,4.8))
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var extension: Array = []
 	var turn: Array = []
@@ -726,7 +731,7 @@ func blocked(at: Vector2,height: float) -> bool:
 	for trunk in farm_trees:
 		if trunk.distance_squared_to(at)<.32*.32:
 			return true
-	if school_plots.blocked(at) or FruitStand.blocks(at):
+	if school_plots.blocked(at) or FruitStand.blocks(at) or bath_fence.blocked(at,height):
 		return true
 	if at.y< -38 and at.y> -70 and ((at.x>260 and at.x<275) or (at.x>307 and at.x<322)):
 		for shop in shops:
