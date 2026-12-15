@@ -12,6 +12,7 @@ import descent
 import quay
 import citrus_lane
 import json
+import piano_lane
 import os
 import shutil
 import struct
@@ -134,6 +135,7 @@ def read(path, *, street=False, scatter=False):
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
+                pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = four_steps.trim(m["name"],pos,triangles)
                 pos,triangles = north_loop.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 triangles = east_ridge.trim(m["name"],pos,triangles)
@@ -215,6 +217,7 @@ def read(path, *, street=False, scatter=False):
         yield from east_doors.pads()
         yield from hillside_pads()
         yield from east_steps.pads()
+        yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from four_steps.pads()
         yield from north_loop.pads(path.with_name("world_v11.json"))
         yield from east_ridge.pads(path.with_name("world_v11.json"))
@@ -395,6 +398,7 @@ def surfaces(path,parts=None):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
                 yield from four_steps.terraces()
+                yield from piano_lane.bank(path.with_name("world_v11.json"))
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)

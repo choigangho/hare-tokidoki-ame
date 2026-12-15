@@ -119,7 +119,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="piano_lane":
+			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			if record.lane=="piano_lane" and points==record.rails[0]:
+				fence(points,false,false,false,false,false,record.gate)
+				continue
 			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
@@ -796,7 +801,7 @@ func curb_run(path: PackedVector3Array,roof_lane: bool) -> void:
 		prev = section
 	curb_face(prev[0],prev[1],prev[2],prev[3])
 
-func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false) -> void:
+func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false,gate: Array = []) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -836,6 +841,17 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		for i in range(1,path.size()):
 			entry_rail(path[i-1],path[i],i==1)
 		return
+	# 첫 굽이의 현관은 닫힌 쪽문으로 잇는다. 충돌선은 난간과 같은 경로를 유지한다.
+	if not gate.is_empty():
+		var first := int(gate[0])
+		var last_index := int(gate[1])
+		wood_rail(path.slice(0,first+1),roof_lane)
+		garden_gate(path[first],path[last_index])
+		wood_rail(path.slice(last_index),roof_lane)
+		return
+	wood_rail(path,roof_lane)
+
+func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
 	curb_run(path,roof_lane)
 	var since := 0.0
 	var last := path[0]
