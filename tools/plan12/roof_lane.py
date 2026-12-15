@@ -14,6 +14,14 @@ LANDING = [(143.33,146.08,157.83,TURN,37.31),
            (147.28,149.04,157.50,159.46,36.94)]
 
 
+# 오르막에서 갈림길로 들어오는 경사진 포장. 앞·뒤 모서리의 높이는 각각
+# 기존 골목 높이와 층계참 단차를 따르고 각 판의 공통 변은 같은 높이로 잇는다.
+APRON = [(143.28,37.58,37.34),(144.8,37.44,37.32),(146.08,37.24,37.16),
+         (147.28,37.07,36.98),(149.04,37.00,36.94),(150.47,36.98,36.93)]
+START = 157.19
+BACK = 157.84
+
+
 def cut(name,pos,normals,uv,tri,clip):
     if name=='R_conc_stair':
         q = pos[tri]
@@ -21,25 +29,47 @@ def cut(name,pos,normals,uv,tri,clip):
         upper = (x>143.2)&(x<147.55)&(z<-157.74)&(z>-163.61)&(q[:,:,1].max(1)>37.20)
         tri = tri[~upper]
         return pos,normals,uv,tri
-    return clip(pos,normals,uv,tri,[(a,b,c,d) for a,b,c,d,_ in LANDING])
+    boxes = [(a,b,c,d) for a,b,c,d,_ in LANDING]
+    boxes.extend((a[0],b[0],START,end) for a,b,end in panels())
+    return clip(pos,normals,uv,tri,boxes)
+
+
+def panels():
+    return zip(APRON[:-1],APRON[1:],[BACK,BACK,158.14,157.52,157.52],strict=True)
 
 
 def paving(slab):
     def block(x0,x1,y0,y1,h):
         return slab([0,0,0],[0,0,1],x0,x1,-y1,-y0,h,h-34.6)
+    for a,b,end in panels():
+        left,h0,h1 = a
+        right,h2,h3 = b
+        _,_,p,_,uv,t = block(left,right,START-.018,end,37.)
+        # 판의 뒤쪽을 층계참까지 늘리되 아랫계단 첫 단은 덮지 않는다.
+        x = (p[:,0]-left)/(right-left)
+        y = (-p[:,2]-START)/(BACK-START)
+        p[:,1] += (h0-37)+(h2-h0)*x+(h1-h0)*y+(h3-h2-h1+h0)*x*y
+        a0,b0,c0 = p[t].transpose(1,0,2)
+        face = np.cross(b0-a0,c0-a0)
+        face /= np.linalg.norm(face,axis=1,keepdims=True)
+        yield 'R_roji',[.55,.53,.49],p,face.repeat(3,axis=0),uv,t
     for entry in LANDING[:-1]:
         yield block(*entry)
-    # 아래층 첫 단과 같은 각도로 층계참의 코를 돌린다.
-    name,rgb,p,n,uv,t = block(*LANDING[-1])
-    top = p[:,2]<-159
-    p[top,2] += (p[top,0]-147.28)*1.045
-    uv[top,1] = p[top,2]*.65
-    n[:,0] -= n[:,2]*1.045
-    n /= np.linalg.norm(n,axis=1,keepdims=True)
-    yield name,rgb,p,n,uv,t
+    # 층계참과 그 아래 두 단을 같은 방향으로 잘라 삼각형 틈을 막는다.
+    for plan,slope in [(LANDING[-1],1.045),
+                       ((147.28,149.46,157.46,159.94,36.748),1.081),
+                       ((147.29,149.94,157.46,160.60,36.582),1.082)]:
+        name,rgb,p,n,uv,t = block(*plan)
+        top = p[:,2]<-159
+        p[top,2] += (p[top,0]-plan[0])*slope
+        uv[top,1] = p[top,2]*.65
+        n[:,0] -= n[:,2]*slope
+        n /= np.linalg.norm(n,axis=1,keepdims=True)
+        yield name,rgb,p,n,uv,t
     # 옛 길 삼각형이 톱니 모양으로 끝난 곳을 받치되 디딤면 위로 내밀지 않는다.
     yield block(142.95,147.28,156.08,158.65,36.88)
     yield block(147.24,149.15,156.36,158.89,36.36)
+    yield block(149.44,150.49,157.46,157.76,36.76)
     yield block(149.03,150.61,156.44,157.85,36.35)
     yield block(147.26,147.34,158.86,162.48,37.05)
 

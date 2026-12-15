@@ -18,7 +18,7 @@ def files():
     yield world/'mesh/finish/SM_Finish_C1.glb'
     for tree in ('kusu','kaki','sakura','shrub'):
         yield world/'trees'/f'TR_{tree}.glb'
-    for key in ('camera_old','wedding_frame_easel'):
+    for key in ('camera_old','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
         yield ROOT/'assets/props_v10'/f'SM_P_{key}.glb'
     for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt'):
         yield ROOT/'game10/ui/fonts'/name
