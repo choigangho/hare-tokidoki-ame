@@ -74,6 +74,7 @@ func run() -> void:
 		check_bath_junction()
 		check_west_park()
 		check_view_junction()
+		check_stone_lane()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1194,6 +1195,26 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_stone_lane() -> void:
+	var wall := town.get_node("StoneLane") as Node3D
+	var walker := town.walker
+	for d: float in [.21,.49,.78]:
+		var gate := wall.to_global(Vector3(.02,0,d))
+		if is_finite(walker.height_at(Vector2(gate.x,gate.z))):
+			push_error("[town12] 윗집 쪽문 안으로 이어진 보행면")
+			failed = true
+			return
+	for d: float in [1.76,2.36,2.95]:
+		var a := wall.to_global(Vector3(1.5,0,d))
+		var b := wall.to_global(Vector3(12.7,0,d))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(a.x,a.z))
+		walker.eye = Vector3(a.x,walker.foot_y+walker.EYE,a.z)
+		follow(PackedVector3Array([a,b,a]))
+		if failed:
+			return
+	print("[town12] 석축 아래 골목 세 줄 왕복과 윗집 쪽문 경계 통과")
 
 func check_view_junction() -> void:
 	# LN124 윗참에서 능선과 동쪽 골목으로 갈라진다. 비탈 포장이 계단 코를 덮지 않는지도 검사한다.
