@@ -430,7 +430,10 @@ func _ready() -> void:
 				[Vector3(105,16,184),Vector3(74,1.5,225)],
 				[Vector3(191,17,191),Vector3(180,1.5,245)],
 				[Vector3(254,14,220),Vector3(286,1.5,265)],
-				[Vector3(149,36,117),Vector3(180,1.5,245)]])
+				[Vector3(149,36,117),Vector3(180,1.5,245)],
+				[Vector3(384,42.56,220),Vector3(344,14,275)]])
+			var pier := Vector2(285.95,-1.1)
+			views.append([Vector3(pier.x,walker.height_at(pier)+Walk.EYE,pier.y),Vector3(379,5,270)])
 		if "--harbor" in OS.get_cmdline_user_args():
 			views.clear()
 			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:

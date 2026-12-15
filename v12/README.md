@@ -38,7 +38,7 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 일반 생성은 tools/plan12/data의 coast.npz와 coast_lots.npz를 사용한다. 원자료 갱신이 필요할 때만 pyproj, Pillow, mapbox-vector-tile이 있는 환경에서 coast_dem.py와 coast_lots.py에 각각 캐시 폴더를 인수로 준다. 지도 갱신 후 tools/plan12/coast.py를 실행하면 Coast.glb와 해안까지의 거리를 담은 channel.bin을 함께 생성한다.
 
-`--shot --ferry`는 전망 계단 세 곳과 선착장·해상 감수용 시점 네 곳에서 운항 단계를 고정해 촬영한다. 연락선과 두 부두는 작품을 위해 만든 원경이다. 게임에서는 72초 운항 후 24초 정박하고 반대 방향으로 출발한다. `CheckRoute12.gd -- --districts`에서 한 주기 동안 이동과 정박, 항적 방향을 확인한다.
+`--shot --ferry`는 전망 계단 세 곳과 선착장·해상 감수용 시점 여섯 곳에서 운항 단계를 고정해 촬영한다. 마지막 두 장에서 맞은편 수리장과 산책로 난간에서 본 수로를 확인한다. 연락선, 두 부두, 수리장은 작품을 위해 만든 원경이다. 수리장 선체 위치를 바꾸면 tools/plan12/shipyard.py와 Channel12.gdshader의 반영 위치도 함께 맞춘다. 게임에서는 72초 운항 후 24초 정박하고 반대 방향으로 출발한다. `CheckRoute12.gd -- --districts`에서 한 주기 동안 이동과 정박, 항적 방향을 확인한다.
 
 `--shot --ascent`는 전망길을 올라가는 방향으로 찍는다. `--shot --trails`는 선로 위와 신사 옆 흙길, 두 길이 이어지는 계단을 확인한다. `tools/plan12/trails.py`가 보행 경로에서 두 구간을 찾아 `trail.bin`에 흙길 폭을 기록한다. 차도나 계단 위에는 풀을 심지 않는다.
 
