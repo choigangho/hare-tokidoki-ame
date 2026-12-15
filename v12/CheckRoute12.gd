@@ -2,6 +2,7 @@ extends SceneTree
 const Quay := preload("res://Quay12.gd")
 const Ferry := preload("res://Ferry12.gd")
 const EastAvenue := preload("res://EastAvenue12.gd")
+const WestAvenue := preload("res://WestAvenue12.gd")
 const Avenue := preload("res://Avenue12.gd")
 const Town := preload("res://Town12.gd")
 var town: Town
@@ -107,6 +108,7 @@ func run() -> void:
 		check_ridge()
 		check_west_fork()
 		check_upper_entries()
+		check_west_avenue()
 		check_avenue()
 		check_east_avenue()
 		check_repair_shop()
@@ -2292,6 +2294,37 @@ func check_repair_shop() -> void:
 			return
 	if not failed:
 		print("[town12] 동쪽 철길 끝 도로 다섯 줄과 자전거 수리점 입구·대여대 왕복 통과")
+
+func check_west_avenue() -> void:
+	var street := town.get_node_or_null("WestAvenue") as WestAvenue
+	var walker := town.walker
+	if not street or street.guard.size()<90 or street.covers.size()<130:
+		push_error("[town12] 서쪽 상점길 난간·측구 누락")
+		failed = true
+		return
+	walker.reset()
+	walker.foot_y = street.line[0].y
+	walker.eye = street.line[0]+Vector3.UP*walker.EYE
+	for i in range(1,street.guard.size()):
+		var at := street.guard[i-1].lerp(street.guard[i],.5)
+		if not walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town12] 서쪽 선로 난간 충돌 누락 %d"%i)
+			failed = true
+	for x: float in [94.5,95.,95.5]:
+		for j in 10:
+			if walker.near_obstacle(Vector2(x,-22.-j*.4)):
+				push_error("[town12] 역 지하도 앞 접근 폭 부족")
+				failed = true
+	for cover in street.covers:
+		var level := walker.height_at(Vector2(cover.x,cover.z))
+		if not is_finite(level) or absf(level-cover.y)>.04:
+			push_error("[town12] 서쪽 측구와 차도 높이 불일치 %s"%cover)
+			failed = true
+	var path := street.line.duplicate()
+	follow(path)
+	path.reverse()
+	follow(path)
+	print("[town12] 서쪽 공원·상점길·건널목 왕복과 배수로·선로 난간 경계 통과")
 
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue

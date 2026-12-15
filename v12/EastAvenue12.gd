@@ -111,6 +111,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	add_child(repairs)
 	repairs.build_shop(stone)
 	var branch := Vector3(12.27,0,29.83).normalized()
+	stop_sign = StopMark.new()
 	add_child(stop_sign)
 	var across := Vector3.UP.cross(branch)
 	var post := line[fork]+branch*8.1+across*1.76
