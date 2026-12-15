@@ -39,6 +39,7 @@ func follow(path: PackedVector3Array) -> void:
 func run() -> void:
 	town = Town.new()
 	root.add_child(town)
+	check_camera_motion()
 	var route := PackedVector3Array([town.walker.spawn, Vector3(164.46,3.75,-55.1),Vector3(183.95,3.8,-67.32)])
 	var crossing := PackedVector3Array([Vector3(191.6,3.62,-56.76),Vector3(196.89,3.23,-49.45)])
 	follow(route)
@@ -3744,6 +3745,26 @@ func check_overlook() -> void:
 	if not failed:
 		print("[town12] 쉼터 난간·벤치와 앉기·일어서기 통과")
 
+func check_camera_motion() -> void:
+	town.reset()
+	var start := town.walker.eye
+	var offset := Vector3(.02,.01,-.025)
+	town.walker.eye += offset
+	town.camera.rotation.y += .35
+	var facing := town.camera.rotation
+	for fraction: float in [0.,.25,.5,.75,1.]:
+		town.present_camera(fraction)
+		if town.camera.position.distance_to(start+offset*fraction)>.0001 or town.camera.rotation!=facing or town.walker.eye!=start+offset:
+			push_error("[town12] 이동 중 시점 보간·시선 회전 오류")
+			failed = true
+	town.reset()
+	town.present_camera(.37)
+	if town.camera.position!=start:
+		push_error("[town12] 재시작 직후 이전 시점 잔류")
+		failed = true
+	if not failed:
+		print("[town12] 보행 중간 시점과 독립 회전·재시작 통과")
+
 func check_train() -> void:
 	var rail := town.walker.railway
 	var initial := rail.elapsed
@@ -3759,7 +3780,15 @@ func check_train() -> void:
 			failed = true
 		var passed := false
 		for frame in range(360):
+			var before := rail.distance
 			rail.advance(1./30.,waiting)
+			rail.present_cars(.5)
+			var midpoint := (before+rail.distance)*.5
+			var expected := (rail.line.sample_baked(midpoint-6.09)+rail.line.sample_baked(midpoint+6.09))*.5
+			if rail.cars[0].position.distance_to(expected)>.001:
+				push_error("[town12] 열차 중간 시점 선로 이탈")
+				failed = true
+				return
 			var gap := rail.crossings[i]-rail.distance
 			if absf(gap)<.3:
 				passed = true
