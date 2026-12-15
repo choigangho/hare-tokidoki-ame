@@ -760,9 +760,16 @@ func check_avenue() -> void:
 			return
 	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
 	var clearance := INF
+	var edges := street.corner_edges.duplicate()
+	if edges.is_empty():
+		push_error("[town12] 육교 삼거리 연석 누락")
+		failed = true
 	for i in range(63,street.line.size()-1):
-		var a := bridge.to_local(street.point_at(i,-4.44))
-		var b := bridge.to_local(street.point_at(i+1,-4.44))
+		edges.append(street.point_at(i,-4.44))
+		edges.append(street.point_at(i+1,-4.44))
+	for i in range(0,edges.size(),2):
+		var a := bridge.to_local(edges[i])
+		var b := bridge.to_local(edges[i+1])
 		for j in range(11):
 			var p := a.lerp(b,j/10.0)
 			var dx := maxf(0,absf(p.x-bridge.length)-bridge.HALF-0.07)
@@ -772,6 +779,25 @@ func check_avenue() -> void:
 		push_error("[town12] 계단 옆 연석 간격 부족 " + str(clearance))
 		failed = true
 	print("[town12] 계단 옆 연석 최소 간격 %.2f m" % clearance)
+
+	var walker := town.walker
+	for t: float in [6.2,6.95,7.7]:
+		var path := PackedVector3Array()
+		for d: float in [-5.6,-4.1,0,4.1,5.6]:
+			var p := street.branch_point(walker,t,d)
+			if not p.is_finite():
+				push_error("[town12] 삼거리 보행면 누락")
+				failed = true
+				return
+			path.append(p)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 육교 옆 횡단보도 세 줄 왕복 통과")
 
 func check_studio() -> void:
 	var walker := town.walker
