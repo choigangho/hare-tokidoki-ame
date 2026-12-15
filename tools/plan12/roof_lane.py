@@ -27,7 +27,8 @@ def cut(name,pos,normals,uv,tri,clip):
         q = pos[tri]
         x,_,z = q.mean(1).T
         upper = (x>143.2)&(x<147.55)&(z<-157.74)&(z>-163.61)&(q[:,:,1].max(1)>37.20)
-        tri = tri[~upper]
+        old = (x>167.5)&(x<173.4)&(z<-186.9)&(z>-193.5)&(q[:,:,1].max(1)<33.01)
+        tri = tri[~(upper|old)]
         return pos,normals,uv,tri
     boxes = [(a,b,c,d) for a,b,c,d,_ in LANDING]
     boxes.extend((a[0],b[0],START,end) for a,b,end in panels())
@@ -39,6 +40,21 @@ def panels():
 
 
 def paving(slab):
+    for k,flight in enumerate(exits()):
+        yield from cheeks(slab,flight,k==1)
+        for i,(a,b,c,d,z) in enumerate(flight):
+            if k==1 or (k==2 and i==0):
+                d += .026
+            else:
+                a -= .026
+            yield slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
+    # 차도 쪽에서 비탈 아래가 보이지 않게 기존 석축 뒤까지 기초를 잇는다.
+    for a,b,c,d,z in [(167.24,169.33,190.05,192.48,32.62),
+                      (168.17,170.74,189.18,191.42,31.12),
+                      (170.09,171.70,187.25,190.51,29.18),
+                      (170.92,172.35,185.26,189.93,28.35),
+                      (170.08,173.99,182.14,192.1,27.49)]:
+        yield slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.58)
     def block(x0,x1,y0,y1,h):
         return slab([0,0,0],[0,0,1],x0,x1,-y1,-y0,h,h-34.6)
     for a,b,end in panels():
@@ -107,3 +123,75 @@ def lower_rail(lips):
         p,q = np.array(lip[:3]),np.array(lip[3:6])
         rail.append((p+(q-p)*(.093/np.linalg.norm(q-p))).tolist())
     return np.round(rail,4).tolist()
+
+# 차도로 내려가는 LN114 두 모퉁이와 LN053의 짧은 끝단.
+# 각 구간의 첫 판은 층계참이다. 난간과 계단 코도 같은 판의 끝에서 얻는다.
+def exits():
+    dz = (33.55-27.67)/32
+    east = [(167.54,168.50,190.32,192.41,33.55)]
+    east += [(168.50+(i-1)*.245,168.50+i*.245,190.34,191.51,33.55-i*dz)
+             for i in range(1,9)]
+    turn = [(170.46,171.63,190.34,191.51,33.55-9*dz)]
+    for i in range(1,16):
+        left = 170.46+.65*i/15
+        turn.append((left,left+1.17,190.34-.266*i,190.34-.266*(i-1),33.55-(9+i)*dz))
+    foot = [(171.11,172.28,185.18,186.35,33.55-25*dz)]
+    foot += [(172.28+(i-1)*.28,172.28+i*.28,185.18,186.35,33.55-(25+i)*dz)
+             for i in range(1,7)]
+    short = [(172.32,172.76,182.1,183.19,29.435)]
+    short += [(172.76+(i-1)*.27,172.76+i*.27,182.1,183.19,29.435-i*.181)
+              for i in range(1,10)]
+    return east,turn,foot,short
+
+
+def cheeks(slab,flight,south):
+    # 경사진 몸통과 양옆 턱을 층계참 사이에 한 장씩 놓는다.
+    # 가운데 구간은 집 모서리를 피해 내려가므로 양 끝의 가로 위치가 다르다.
+    a,b,c,d,top = flight[0]
+    left,right,low,_,bottom = flight[-1]
+    length = c-low if south else right-b
+    width = b-a if south else d-c
+    drift = left-a if south else 0.
+    rise = top-flight[1][-1]
+    for lo,hi,offset in [(0,width,-.26),(-.035,.075,.11),(width-.075,width+.035,.11)]:
+        edge = top-rise+offset
+        x0,x1,z0,z1 = (a+lo,a+hi,-c,-low) if south else (b,right,-c-hi,-c-lo)
+        name,rgb,p,n,uv,t = slab([0,0,0],[0,0,1],x0,x1,z0,z1,edge,edge-26.9)
+        ratio = (p[:,2]+c if south else p[:,0]-b)/length
+        p[:,0] += ratio*drift
+        p[:,1] -= ratio*(top-bottom)
+        u,v,w = p[t].transpose(1,0,2)
+        face = np.cross(v-u,w-u)
+        face /= np.linalg.norm(face,axis=1,keepdims=True)
+        yield name,rgb,p,face.repeat(3,axis=0),uv,t
+
+
+def exit_details():
+    lips = []
+    outside,inside,low,high = [],[],[],[]
+    for k,flight in enumerate(exits()):
+        for i,(a,b,c,d,z) in enumerate(flight):
+            if k==1:
+                lips.append([a+.035,c+.014,z,b-.035,c+.014,z,0,1])
+                outside.append([b-.105,c+.045,z])
+                if i>=1:
+                    inside.append([a+.105,c+.045,z])
+            else:
+                y = 190.34 if k==0 else c
+                end = 191.51 if k==0 else d
+                lips.append([b-.014,y+.035,z,b-.014,end-.035,z,-1,0])
+                if k==3:
+                    low.append([b-.045,c+.105,z])
+                    high.append([b-.045,d-.105,z])
+                elif k==0:
+                    outside.append([b-.045,end-.105,z])
+                    inside.append([b-.045,y+.105,z])
+                else:
+                    if i==0:
+                        inside.append([a+.105,c+.105,z])
+                    inside.append([b-.045,c+.105,z])
+                    if i>0:
+                        outside.append([b-.045,d-.105,z])
+        if k==0:
+            outside.append([171.525,191.405,flight[-1][-1]-(33.55-27.67)/32])
+    return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
