@@ -4,6 +4,8 @@ uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform bool signed_margin;
+uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_asphalt;
 uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D weathering : source_color, filter_linear_mipmap, repeat_enable;
@@ -25,10 +27,22 @@ void vertex() {
 void fragment() {
 	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
+	bool yard = abs(UV.y+128.)<.25;
 	bool stair = abs(UV.y+256.)<.25;
-	vec2 paving_uv = UV.y < -511. ? ground_pos*.5 : UV;
+	vec2 paving_uv = (yard || UV.y < -511.) ? ground_pos*.5 : UV;
 	if (stair) {
 		paving_uv = mix(bank_uv,ground_pos,step(.5,upward))*.74;
+	}
+	// 운동장처럼 넓은 풀밭에서도 같은 갈색 무늬가 줄지어 나타나지 않게 한다.
+	vec3 field = vec3(1.);
+	vec2 turf_uv = ground_pos*.59;
+	if (soil) {
+		vec2 skew = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));
+		vec2 bend = sin(.81*skew+sin(skew.yx*1.31));
+		paving_uv += bend*.21;
+		turf_uv = skew*.62+.15*bend.yx;
+		float dry = texture(surface_tex,skew*.064+.018*bend).r;
+		field = mix(vec3(.72,.86,.75),vec3(1.22,1.11,.96),smoothstep(.18,.57,dry));
 	}
 	vec3 base = texture(surface_tex,paving_uv).rgb*COLOR.rgb*1.35;
 	// 낮은 단의 물때와 높은 옆벽의 빗물 자국. 젖은 자리는 골재가 진하게 보인다.
@@ -42,7 +56,7 @@ void fragment() {
 		base *= 1.-depth*(.25+.24*ochre);
 	}
 	// 보행이 잦은 가운데는 밝게 닳고, 포장 끝과 단 아래에는 모래와 물때가 남는다.
-	if (!soil && UV.y > -511. && upward>.05) {
+	if (!soil && !yard && UV.y > -511. && upward>.05) {
 		vec2 skew = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));
 		float sand = texture(surface_tex,skew*2.17).g;
 		float patch = texture(surface_tex,skew*.29).r;
@@ -66,16 +80,34 @@ void fragment() {
 		base = vec3(.051,.053,.057)*(.39+grain*2.38+film*.33+mottling*.14);
 		base = mix(base,vec3(.098,.078,.057)*(.23+grain+film*.84),shoulder*.81);
 	}
+	// 마당과 돌담 윗면. 집터 안으로 갈수록 굵은 흙에서 골재가 드러난 콘크리트로 바뀐다.
+	if (yard) {
+		vec3 rough = texture(earth_tex,ground_pos*.59).rgb;
+		float grain = texture(earth_tex,ground_pos*1.73).g;
+		float grit = texture(surface_tex,ground_pos*4.3).g;
+		float margin = (contact.g-.5)*1.36;
+		float broken = margin+.59*(rough.g-.28)+.31*(grain-.28)+.16*(grit-.38);
+		float earth = 1.-smoothstep(.065,.43,broken);
+		float footing = smoothstep(.15,.66,contact.r+.26*(grain-.24));
+		vec3 cement = base*vec3(1.24,1.18,1.09)*clamp(.65+.64*grit+.49*grain,.63,1.32);
+		cement *= mix(vec3(1.),vec3(.55,.49,.44),footing);
+		vec3 grit_color = vec3(.34,.237,.139)*(rough+.22)*(.77+grain);
+		// 집터 경계에 흙을 남기고 마을 바깥의 독립된 돌담 갓은 유지한다.
+		base = mix(cement,grit_color,earth*smoothstep(.01,.27,contact.g)*upward);
+	}
 	if (soil) {
 		// 급한 비탈은 위에서 투영한 흙 무늬가 늘어지므로 옆면의 높이를 쓴다.
 		if (upward < .999) {
 			vec3 bank = texture(surface_tex,bank_uv*.67).rgb*COLOR.rgb*1.27;
 			base = mix(bank,base,upward);
 		}
-		vec3 rough = texture(surface_tex,ground_pos*0.59).rgb;
+		vec3 rough = texture(surface_tex,turf_uv).rgb;
+		base = mix(base,rough*COLOR.rgb*1.36,.46*upward)*mix(vec3(1.),field,upward);
 		float noise = dot(rough,vec3(0.33));
-		float edge = smoothstep(0.34,0.96,contact.g+clamp(noise-0.23,-0.16,0.23)*1.8);
-		vec3 dirt = vec3(0.34,0.237,0.139)*(rough+0.22);
+		float pad = signed_margin ? min(1.,2.*contact.g) : contact.g;
+		float edge = smoothstep(0.34,0.96,pad+clamp(noise-0.23,-0.16,0.23)*1.8);
+		vec3 grit = texture(surface_tex,ground_pos*1.73).rgb;
+		vec3 dirt = vec3(0.34,0.237,0.139)*(rough+0.22)*(.77+grit.g);
 		base = mix(base,dirt,edge*upward*0.88);
 		// 실제 보행선에 맞춘 흙길. 양옆은 풀과 자갈이 들쭉날쭉하게 남는다.
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(210.,100.)+.0625)/vec2(100.,140.);
@@ -90,14 +122,13 @@ void fragment() {
 			float band = smoothstep(-.12,.38,along)*(1.-smoothstep(9.15,9.91,along));
 			worn = max(worn,band*.82*(1.-smoothstep(.06,.56,margin)));
 		}
-		vec3 grit = texture(surface_tex,ground_pos*1.73).rgb;
 		float grain = dot(grit,vec3(.333));
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
 	}
 	// 목욕탕 동쪽 급경사의 미끄럼 방지 원형 홈. 멀리서는 윤곽을 흐린다.
-	if (!soil && upward>.78 && ground_pos.x>199. && ground_pos.x<207.) {
+	if (!soil && !yard && upward>.78 && ground_pos.x>199. && ground_pos.x<207.) {
 		vec2 delta = ground_pos-vec2(204.53,-108.16);
 		vec2 local = vec2(dot(delta,vec2(.938,-.347)),dot(delta,vec2(-.347,-.938)));
 		float width = max(.0008,fwidth(local.x)+fwidth(local.y));

@@ -7,6 +7,8 @@ var materials: Dictionary = {}
 var pots := PackedVector3Array()
 var contact_texture: Texture2D
 var contact_map: Vector4
+var signed_margin := false
+var surfaces: Dictionary = {}
 var cell_count := 0
 
 func build() -> bool:
@@ -88,6 +90,8 @@ func finish(kind: String) -> Material:
 		ground.set_shader_parameter("contact_map",contact_map)
 		ground.set_shader_parameter("soil",kind=="Soil")
 		ground.set_shader_parameter("contact_tex",contact_texture)
+		ground.set_shader_parameter("signed_margin",signed_margin)
+		ground.set_shader_parameter("earth_tex",surface_texture(TEXTURES.Soil))
 		ground.set_shader_parameter("surface_tex",surface_texture(TEXTURES[kind]))
 		if kind=="Paving" and FileAccess.file_exists(texture_path("Asphalt031")) and FileAccess.file_exists(texture_path("Asphalt026C")):
 			ground.set_shader_parameter("asphalt",surface_texture("Asphalt031"))
@@ -243,11 +247,14 @@ func texture_path(key: String) -> String:
 	return ProjectSettings.globalize_path("res://../assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [key,key]).simplify_path()
 
 func surface_texture(key: String) -> Texture2D:
+	if surfaces.has(key):
+		return surfaces[key]
 	var img := Image.load_from_file(texture_path(key))
 	if not img:
 		return null
 	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	surfaces[key] = ImageTexture.create_from_image(img)
+	return surfaces[key]
 
 func gray_map(file: String,header: String,width: int) -> Texture2D:
 	var path := "res://baked/"+file
@@ -273,18 +280,19 @@ func load_contact(path: String) -> void:
 		return
 	var raw := FileAccess.get_file_as_bytes(path)
 	var tag := raw.slice(0,4).get_string_from_ascii()
-	if raw.size()<24 or tag not in ["GR12","GP12"]:
+	if raw.size()<24 or tag not in ["GR12","GP12","GY12"]:
 		push_warning("[town12] 접촉 음영 형식 오류")
 		return
 	var w := raw.decode_u32(12)
 	var h := raw.decode_u32(16)
 	var scale_m := float(raw.decode_u32(20))
-	var channels := 4 if tag=="GP12" else 2
+	var channels := 2 if tag=="GR12" else 4
 	var data := raw.slice(24).decompress(w*h*channels,FileAccess.COMPRESSION_DEFLATE)
 	if data.size()!=w*h*channels or scale_m<=0:
 		push_warning("[town12] 접촉 음영 읽기 실패")
 		return
 	var img := Image.create_from_data(w,h,false,Image.FORMAT_RGBA8 if channels==4 else Image.FORMAT_RG8,data)
 	img.generate_mipmaps()
+	signed_margin = tag=="GY12"
 	contact_texture = ImageTexture.create_from_image(img)
 	contact_map = Vector4(raw.decode_s32(4)-0.5/scale_m,raw.decode_s32(8)-0.5/scale_m,scale_m/w,scale_m/h)
