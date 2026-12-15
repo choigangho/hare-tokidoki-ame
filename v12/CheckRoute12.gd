@@ -834,6 +834,29 @@ func check_shrine() -> void:
 				push_error("[town12] 신사 구조물 안에 보행면이 남음 "+str(here))
 				failed = true
 
+	# 골목에서 돌길을 따라 본전 옆을 보고 녹나무 앞으로 갔다가 되돌아온다.
+	var walker := town.walker
+	for local: Vector2 in [Vector2(8,22.4),Vector2(15.8,26.7),Vector2(11.55,28.33),
+			Vector2(19.71,18.9),Vector2(19.71,22.6),Vector2(6.03,21),Vector2(3,21)]:
+		if is_finite(walker.height_at(gate+right*local.x+inward*local.y)):
+			push_error("[town12] 신사 뒤뜰 구조물 통과 "+str(local))
+			failed = true
+			return
+	for offset: float in [-.28,0.,.28]:
+		var line := PackedVector3Array()
+		for local: Vector2 in [Vector2(22.1,20.75),Vector2(7.85,20.75),Vector2(13.53,20.75),Vector2(13.53,26)]:
+			var at := gate+right*(local.x+offset)+inward*(local.y+offset)
+			line.append(Vector3(at.x,0,at.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+		walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(line)
+			if failed:
+				return
+			line.reverse()
+	print("[town12] 신사 뒤뜰 돌길과 녹나무 앞 세 줄 왕복 통과")
+
 func check_bridge() -> void:
 	var walker := town.walker
 	var b := walker.bridge
