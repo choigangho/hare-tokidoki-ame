@@ -87,6 +87,7 @@ func run() -> void:
 		check_book_steps()
 		check_port_windows()
 		check_loop(routes.get("HARBOR_LOOP",[]))
+		check_garden_lane()
 		check_quay()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
@@ -1101,6 +1102,24 @@ func check_market() -> void:
 	if not missing.is_empty() or hill.shops.size()!=8:
 		push_error("[town12] 해안길 가게 배치 확인 "+str(missing))
 		failed = true
+
+func check_garden_lane() -> void:
+	var walker := town.walker
+	if not walker.hill.blocked(Vector2(273.16,-30.77),2.66):
+		push_error("[town12] 수국밭 옆 현관 난간 경계 누락")
+		failed = true
+	for lane: float in [-.81,0.,.81]:
+		var path := PackedVector3Array()
+		for base: Vector3 in [Vector3(274.06,2.21,-29.78),Vector3(275.69,2.11,-22.95),Vector3(276.92,2.1,-19.13)]:
+			path.append(base+Vector3(.97,0,-.24)*lane)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 항구 수국길 세 줄 왕복과 현관 난간 경계 통과")
 
 func check_quay() -> void:
 	var walker := town.walker
