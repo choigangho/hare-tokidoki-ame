@@ -66,6 +66,7 @@ import east_spur
 import east_ridge
 import north_loop
 import four_steps
+import shrine_rise
 import stationery
 import east_doors
 import camera_lane
@@ -148,6 +149,7 @@ def read(path, *, street=False, scatter=False):
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
+                pos,triangles = shrine_rise.trim(m["name"],pos,triangles)
                 pos,triangles = four_steps.trim(m["name"],pos,triangles)
                 pos,triangles = north_loop.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 triangles = east_ridge.trim(m["name"],pos,triangles)
@@ -253,6 +255,7 @@ def read(path, *, street=False, scatter=False):
         yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
         yield from four_steps.pads()
+        yield from shrine_rise.pads()
         yield from north_loop.pads(path.with_name("world_v11.json"))
         yield from east_ridge.pads(path.with_name("world_v11.json"))
         yield from east_spur.pads(path.with_name("world_v11.json"))
@@ -455,6 +458,7 @@ def surfaces(path,parts=None):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
                 yield from four_steps.terraces()
+                yield from four_steps.terraces(shrine_rise.beds())
                 yield from piano_lane.bank(path.with_name("world_v11.json"))
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
@@ -723,6 +727,7 @@ def bake(tmp):
     east_ridge.garden(tmp/"trees.json",read)
     north_loop.garden(tmp/"trees.json",read)
     four_steps.garden(tmp/"trees.json")
+    shrine_rise.garden(trees)
     piano_lane.garden(trees,read(tmp/"SM_Terrain.glb"),world)
     upper_bend.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shop_walk.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)

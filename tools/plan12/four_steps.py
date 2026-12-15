@@ -123,9 +123,9 @@ def beds():
             (box(292.37,264.91,296.1,267.96).difference(outside),32.32)]
 
 
-def terraces():
+def terraces(plots=None):
     from shapely import constrained_delaunay_triangles, get_parts
-    for shape,h in beds():
+    for shape,h in beds() if plots is None else plots:
         for poly in get_parts(shape):
             if poly.area<.02:
                 continue

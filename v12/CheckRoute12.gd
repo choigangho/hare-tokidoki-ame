@@ -71,6 +71,7 @@ func run() -> void:
 		check_upper_entry()
 		check_lane_porches()
 		check_ridge_decks()
+		check_shrine_rise()
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
@@ -3520,6 +3521,75 @@ func check_train() -> void:
 	rail.advance(0.,town.walker.eye)
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
+
+func check_shrine_rise() -> void:
+	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var rise := {}
+	for row: Dictionary in rows:
+		if row.lane=="LN041":
+			rise = row
+	if rise.is_empty() or rise.lips.size()!=68 or rise.forks.size()!=2:
+		push_error("[town12] 신사 윗길·두 갈래 68단 누락")
+		failed = true
+		return
+	var walker := town.walker
+	var eye := walker.eye
+	var foot := walker.foot_y
+	var speed := walker.speed
+	for shift: float in [-.24,.0,.24]:
+		var path := PackedVector3Array([Vector3(283.53+shift,0,-268.32)])
+		for row: Array in rise.rise_walk:
+			var point := Vector3(row[0]+shift,0,-row[1])
+			var h := walker.height_at(Vector2(point.x,point.z))
+			if not is_finite(h) or absf(h-row[2])>(.026 if shift==0. else .20):
+				push_error("[town12] LN041 단 높이 "+str(point)+" "+str(h)+" / "+str(row[2]))
+				failed = true
+				return
+			path.append(point)
+		walker.speed = Vector2.ZERO
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+		follow(path)
+		if failed:
+			return
+		for arm: Array in rise.forks:
+			var branch := PackedVector3Array([path[-1]])
+			for row: Array in arm:
+				var pt := Vector3(row[0],0,-row[1])
+				var h := walker.height_at(Vector2(pt.x,pt.z))
+				if absf(h-row[2])>.026:
+					push_error("[town12] 윗길 갈림 높이 "+str(pt)+" "+str(h))
+					failed = true
+					return
+				branch.append(pt)
+			follow(branch)
+			branch.reverse()
+			follow(branch)
+			if failed:
+				return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	var door := walker.hill.RISE_DOOR
+	var axis := walker.hill.RISE_AXIS
+	var front := axis.cross(Vector3.UP)
+	var porch := PackedVector3Array([door+.44*axis+1.57*front,door+.44*axis+.55*front,door+.55*front])
+	walker.speed = Vector2.ZERO
+	walker.foot_y = walker.height_at(Vector2(porch[0].x,porch[0].z))
+	walker.eye = Vector3(porch[0].x,walker.foot_y+walker.EYE,porch[0].z)
+	follow(porch)
+	if absf(walker.foot_y-door.y)>.005:
+		push_error("[town12] LN041 현관 도달 실패 "+str(walker.eye))
+		failed = true
+	porch.reverse()
+	follow(porch)
+	walker.eye = eye
+	walker.foot_y = foot
+	walker.speed = speed
+	if failed:
+		return
+	print("[town12] 신사 위 LN041·LN022·LN108 총 68단 세 줄 왕복 통과")
 
 func check_ridge_decks() -> void:
 	var walker := town.walker
