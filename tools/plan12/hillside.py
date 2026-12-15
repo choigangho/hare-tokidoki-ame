@@ -332,6 +332,20 @@ def sea_bend(source,world,dest):
         if distance.min()<1 and not contains_xy(clear,center[0],-center[2]):
             plants.append(['kusu',*np.round(center-[0,.16,0],3),size,round(rng.uniform(-3,3),3)])
     scatter(slope,clear,rng,plants,'학교 위 골목',.014)
+    # LN027 끝에서 두 지붕 사이로 보이는 수로 앞은 비워 둔다.
+    verge = Polygon([(177,229.25),(182,226),(186,226),(196,239),(194,243.4),
+                     (191,240.3),(187,235.7),(183.4,230.55),(181,231),(179,230)])
+    lower = q[contains_xy(verge,x,-z)&(q[:,:,1].mean(1)>32)]
+    clear = closed.union(unary_union([LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']*.5+.22)
+                                      for l in world['lanes'] if l['id'] in ('LN120','LN027','LN121','LN141')]))
+    centers = lower.mean(1)
+    rng = np.random.default_rng(121)
+    for east,north,kind,size in [(187.4,232.7,'kusu',1.02),(193.6,239,'kaki',.94)]:
+        distance = np.hypot(centers[:,0]-east,centers[:,2]+north)
+        center = centers[distance.argmin()]
+        if distance.min()<1 and not contains_xy(clear,center[0],-center[2]):
+            plants.append([kind,*np.round(center-[0,.16,0],3),size,round(rng.uniform(-3,3),3)])
+    scatter(lower,clear,rng,plants,'학교 지붕 옆 비탈',.012)
     for tree in plants:
         if tree[0]=='kaki' and np.hypot(tree[1]-147.572,tree[3]+198.43)<.12:
             tree[4] = .78
