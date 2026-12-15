@@ -212,6 +212,8 @@ func grove(file: String) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
+		if preload("res://StationPlatform12.gd").under_roof(p):
+			continue
 		if is_finite(preload("res://Overlook12.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]

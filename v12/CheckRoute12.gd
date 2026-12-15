@@ -3784,7 +3784,34 @@ func check_camera_motion() -> void:
 	if not failed:
 		print("[town12] 보행 중간 시점과 독립 회전·재시작 통과")
 
+func check_station() -> void:
+	var posts := PackedVector3Array()
+	for child in town.get_children():
+		if child is Tracks12:
+			posts.append_array(child.station_posts)
+	if posts.size()!=13:
+		push_error("[town12] 역 구내 지지대 누락")
+		failed = true
+		return
+	for post in posts:
+		if not town.walker.lamp_posts.has(post):
+			push_error("[town12] 역 구내 기둥 충돌 누락 "+str(post))
+			failed = true
+		for line: Dictionary in town.world.rails:
+			for i in range(1,line.pts.size()):
+				var p: Array = line.pts[i-1]
+				var q: Array = line.pts[i]
+				var at := Vector2(post.x,post.z)
+				var near := Geometry2D.get_closest_point_to_segment(at,Vector2(p[0],-p[1]),Vector2(q[0],-q[1]))
+				if at.distance_to(near)<1.9:
+					push_error("[town12] 선로에 너무 가까운 지지대 "+str(post))
+					failed = true
+					return
+	if not failed:
+		print("[town12] 역 구내 기둥 13개 충돌과 본선·측선 간격 통과")
+
 func check_train() -> void:
+	check_station()
 	var rail := town.walker.railway
 	var initial := rail.elapsed
 	for i in range(2):

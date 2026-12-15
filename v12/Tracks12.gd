@@ -69,6 +69,94 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 		boundary(pts,true)
 	finish_parts()
 
+const WireSpan := preload("res://WireSpan12.gd")
+
+# 역 구내에서는 측선이 갈라진다. 바깥 기둥은 양쪽 울타리 안에 두고
+# 긴 가로보의 가운데 기둥은 승강장 지붕을 함께 받친다.
+const STATION_FRAMES := [
+	[Vector3(143.26,3.28,-18.39),Vector3(133.31,3.23,-32.66)],
+	[Vector3(120.19,3.33,-2.62),Vector3(105.97,3.23,-24.69)],
+	[Vector3(97.10,3.17,10.61),Vector3(81.54,3.06,-16.38)],
+	[Vector3(74.05,3.29,23.74),Vector3(60.51,2.95,-1.24)],
+	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)]]
+var station_posts := PackedVector3Array()
+
+func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float,lower_a:=Vector3.ZERO,lower_b:=Vector3.ZERO) -> void:
+	var last := a
+	for j in range(1,13):
+		var t := j/12.
+		var p := a.lerp(b,t)-Vector3.UP*(4.*sag*t*(1.-t))
+		wires.segment(last,p,width)
+		if lower_a!=Vector3.ZERO and j%3==0:
+			wires.segment(p,lower_a.lerp(lower_b,t),.006)
+		last = p
+
+func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
+	var posts := [a,b]
+	if a.distance_to(b)>27.:
+		var mid := a+a.direction_to(b)*14.7
+		mid.y = 3.05
+		posts.append(mid)
+	for foot: Vector3 in posts:
+		station_posts.append(foot)
+		var h := deck+1.23-foot.y
+		piece(foot+Vector3.UP*(h*.5-.16),Vector3(.18,h+.32,.18),"666762")
+		piece(foot+Vector3.UP*.18,Vector3(.42,.78,.42),"969489")
+		piece(foot+Vector3.UP*(h-.21),Vector3(.29,.10,.29),"454944")
+	a.y = deck
+	b.y = deck
+	var rise := Vector3.UP*.62
+	for end: Vector3 in [a,b]:
+		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
+	for dy: Vector3 in [Vector3.ZERO,rise]:
+		span(a+dy,b+dy,.16,.095,"555853")
+	var count := ceili(a.distance_to(b)/.68)
+	for j in count:
+		var start := a.lerp(b,float(j)/count)+rise*(j%2)
+		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
+		span(start,end,.053,.048,"686a65")
+
+func station_wires(wires: WireSpan,world: Dictionary) -> void:
+	# 건널목 구역의 마지막 접촉선·조가선·양쪽 급전선 단면 중심.
+	var contact := [Vector3(167.1953,8.755755,-38.27934),Vector3(155.8731,8.672256,-37.96419)]
+	var upper := [Vector3(167.2556,9.642135,-38.19591),Vector3(155.8495,9.435,-38.)]
+	var feeder := [Vector3(164.3473,11.73518,-32.20584),Vector3(156.8211,11.73517,-42.93889)]
+	for frame: Array in STATION_FRAMES:
+		var a: Vector3 = frame[0]
+		var b: Vector3 = frame[1]
+		var deck := b.y+6.94
+		station_frame(a,b,deck)
+		for j in 2:
+			var tip: Vector3 = frame[j]
+			tip.y = deck+1.23
+			station_span(wires,feeder[j],tip,.024,.49)
+			feeder[j] = tip
+		# 가로보와 본선이 만나는 지점에서만 선을 매단다.
+		for line: Dictionary in world.rails:
+			if line.id not in ["w741234082","w24463611","w679824249"]:
+				continue
+			var j := 0 if line.id=="w741234082" else 1
+			for i in range(1,line.pts.size()):
+				var p: Array = line.pts[i-1]
+				var q: Array = line.pts[i]
+				var u := Vector2(p[0],-p[1])
+				var v := Vector2(q[0],-q[1])
+				var hit: Variant = Geometry2D.segment_intersects_segment(u,v,Vector2(a.x,a.z),Vector2(b.x,b.z))
+				if hit==null:
+					continue
+				var cross_at: Vector2 = hit
+				var y := lerpf(p[2],q[2],u.distance_to(cross_at)/u.distance_to(v))
+				var low := Vector3(cross_at.x,y+5.45,cross_at.y)
+				var high := low+Vector3.UP*.98
+				piece(high+Vector3.UP*((deck-high.y)*.5),Vector3(.06,deck-high.y,.06),DARK_WIRE)
+				for ring in 3:
+					piece(high+Vector3.UP*(.08+.09*ring),Vector3(.16,.046,.16),"c3c2b7")
+				wires.segment(contact[j],low,.016)
+				station_span(wires,upper[j],high,.014,.37,contact[j],low)
+				upper[j] = high
+				contact[j] = low
+				break
+
 func gantry(world: Dictionary) -> void:
 	# 본선 두 줄을 가로지르는 전선 지지대. 육교 부근에서는 전선이 상판 밑을 지난다.
 	var pair := PackedVector3Array()
@@ -82,7 +170,8 @@ func gantry(world: Dictionary) -> void:
 				north.append(pos)
 			else:
 				pair.append(pos)
-	var spans := preload("res://WireSpan12.gd").new()
+	var spans := WireSpan.new()
+	station_wires(spans,world)
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
 	for i in range(1,north.size()):

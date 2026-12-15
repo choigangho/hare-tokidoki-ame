@@ -87,7 +87,9 @@ func segment(a: Vector3,b: Vector3,width: float,start:=Vector3.ZERO,end:=Vector3
 			for idx: int in [j,j+1,j+2,j+2,j+1,j+3]:
 				surface.add_index(idx)
 		vertex_count += 2
-	shadow.span(a,b,width,width,"383b3b")
+	# 수직 연결선은 시선 방향과 위쪽 축이 겹치지 않게 기준축을 바꾼다.
+	var up := Vector3.RIGHT if absf(axis.y)>.999 else Vector3.UP
+	shadow.piece((a+b)*.5,Vector3(width,width,a.distance_to(b)+.006),"383b3b",Basis.looking_at(axis,up))
 
 func finish(parent: Node3D) -> void:
 	if vertex_count==0:
