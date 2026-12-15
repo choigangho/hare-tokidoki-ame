@@ -1,6 +1,7 @@
 extends "res://Avenue12.gd"
 ## 육교 동쪽부터 항구 샛길까지. 기존 큰길의 중심과 너비를 이어 간다.
 const CORNERS := [Vector2(294.82,114.11),Vector2(310.77,121.76),Vector2(361.83,145.48),Vector2(374.47,151.5)]
+var stone: Texture2D
 var junctions := PackedInt32Array()
 var guards: Array[PackedVector2Array] = []
 
@@ -64,9 +65,13 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var branch := Vector3(12.27,0,29.83).normalized()
 	add_child(stop_sign)
 	stop_sign.build(line[fork]+branch*8.1+Vector3.UP.cross(branch)*1.76,branch)
+	walker.lamp_posts.append(stop_sign.position)
 	var shop := preload("res://Citrus12.gd").new()
 	add_child(shop)
 	shop.build()
+	var lane := preload("res://CitrusPath12.gd").new()
+	add_child(lane)
+	lane.build(roads,walker,stone)
 	var barber := preload("res://Barber12.gd").new()
 	add_child(barber)
 	walker.pots.append_array(barber.build())
