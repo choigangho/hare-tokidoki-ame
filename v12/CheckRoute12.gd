@@ -1579,9 +1579,15 @@ func check_hill() -> void:
 	var continuous := false
 	var ridge_connected := false
 	var sea_connected := false
+	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
+	var joints := [Vector3(76.26,100.60,-251.72),Vector3(28.99,42.96,-134.80),Vector3(216.68,35.56,-260.76)]
 	var banks := 0
 	var count := 0
 	for rail in hill.rails:
+		for i in range(1,rail.size()-1):
+			for j in range(joints.size()-1,-1,-1):
+				if rail[i].distance_to(joints[j])<.083:
+					joints.remove_at(j)
 		# 흙길 입구 양쪽의 짧은 난간은 서로 잇지 않는다.
 		for start: Vector3 in [Vector3(243.72,12.82,-139.4),Vector3(248.54,9.76,-118.05)]:
 			if rail[0].distance_to(start)<.12:
@@ -1626,6 +1632,11 @@ func check_hill() -> void:
 				failed = true
 				return
 			count += 1
+	if not joints.is_empty():
+		push_error("[town12] 층계참과 계단 난간 사이 끊김 "+str(joints))
+		failed = true
+	else:
+		print("[town12] 북서쪽 정상·서쪽 전망터·지붕 옆 층계참 난간 연결 통과")
 	if not sea_connected:
 		push_error("[town12] 수로 전망 굽이와 47단 난간 연결 확인")
 		failed = true
