@@ -67,3 +67,28 @@ def fit(v,n,t,ids,weight,grade,wall):
     use = active[tris.ravel()]
     n[tris.ravel()[use]] = blended[index.ravel()[use]]
     return v,n
+
+
+def crossing(v,n,t,terrain=False):
+    # 건널목 쪽 포장과 큰길 보도가 다른 종단을 써서 잔디 띠 옆에 32 cm 턱이 생긴다.
+    x,h,z = v.T
+    near = (x>199.65)&(x<203.05)&(z<-49)&(z>-58.73)
+    if terrain:
+        # 흙 윗면을 보존하고 옆면에서 포장과 만나는 정점만 옮긴다.
+        near &= (z<-56.87)&(((x<201.42)&(h>3.44))|((x>201.42)&(h<3.14)))
+    ids = np.flatnonzero(near)
+    if not len(ids):
+        return v,n
+    def ease(u):
+        u = np.clip(u,0,1)
+        return u*u*(3-2*u)
+    a,b = x[ids],-z[ids]
+    mix = ease((203.05-a)/3.4)
+    west = 3.46+.045*(b-57.33)-.031*(a-201)
+    grade = 3.13+mix*(west-3.13)
+    weight = ease((b-53.5)/2)*ease((a-199.65)/.83)*ease((203.05-a)/.74)
+    if terrain:
+        v = v.copy()
+        v[ids,1] += weight*(grade-h[ids])
+        return v,n
+    return fit(v,n,t,ids,weight,grade,False)

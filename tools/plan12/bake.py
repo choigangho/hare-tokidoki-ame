@@ -163,6 +163,8 @@ def read(path, *, street=False, scatter=False):
                 wall = m['name']=='W_ishizumi'
                 pos,normals = port_fork.coffee_turn(pos,normals,triangles,wall)
                 pos,normals = road_grade.turns(pos,normals,triangles,wall)
+            if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','T_ground')):
+                pos,normals = road_grade.crossing(pos,normals,triangles,terrain=m['name']=='T_ground')
             if path.name=='SM_Walls.glb':
                 if m['name'] in ('W_kenchi','W_kiso'):
                     pos = road_grade.bath_footing(pos)
@@ -720,6 +722,7 @@ def bake(tmp):
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
+    bank.extend(rail_lane.embankment(read(tmp/"SM_Terrain.glb"),world))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))

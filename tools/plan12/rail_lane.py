@@ -223,3 +223,39 @@ def track_drain(tri,world):
     upper = bank([211.4,83.68],3,30)
     line = np.array(lower+[[210.56,85.09],[211.48,85.47]]+upper)
     return project(road,line)
+
+
+def embankment(terrain,world):
+    # 건널목에서 철망 바깥쪽까지. 아스팔트와 노반은 비우고 짧은 풀 무리 사이로 흙을 남긴다.
+    from shapely import LineString,points,distance
+    track = next(np.array(r['pts']) for r in world['rails'] if r['id']=='w741234082')
+    line = LineString(track[(track[:,0]>193)&(track[:,0]<237),:2])
+    v,t = next((v,t) for k,_,v,_,_,t in terrain if k=='T_ground')
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>198)&(x<230)&(z<-56)&(z>-86)&(h<4.4)]]
+    a,b,c = q.transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    area = n[:,1].astype(float)
+    area[area<.8*np.linalg.norm(n,axis=1)] = 0.
+    rng = np.random.default_rng(741234)
+    ids = rng.choice(len(q),int(area.sum()*16),p=area/area.sum())
+    u,v = rng.random((2,len(ids),1))
+    at = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    x,_,z = at.T
+    d = distance(points(x,-z),line)
+    # 주택 쪽 사면이 아닌 보도 쪽 띠만 사용한다.
+    road = LineString(next(r['pts'] for r in world['roads'] if r['pts'][0][:2]==[242.28,79.08] and r['w']>17))
+    margin = distance(points(x,-z),road)-8.63
+    mask = (x>199.9)&(x<228)&(d>2.05)&(d<3.93)&(margin>.19)&(margin<2.8)
+    rows,cells = [],set()
+    for x,h,z in at[mask]:
+        key = round(x*5),round(z*5)
+        # 육교 쪽으로 갈수록 군락 사이를 넓혀 한 줄로 잘린 듯한 끝을 없앤다.
+        taper = np.clip((228-x)/6.,0.,1.)
+        if key in cells or rng.random()>taper*(.57+.32*np.sin(x*1.26+z*.53)):
+            continue
+        cells.add(key)
+        size = rng.uniform(.42,.96)
+        species = 'meadow' if rng.random()<.24 else 'sedge'
+        rows.append([species,*np.round([x,h-.049,z,size,rng.uniform(-3,3)],3)])
+    return rows
