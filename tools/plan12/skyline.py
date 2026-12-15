@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def rooftop_details(mesh,eave,u,v,floors,area):
+def rooftop_details(mesh,eave,u,v,floors,area,skip=None):
     a = np.linalg.norm(u,axis=1)
     b = np.linalg.norm(v,axis=1)
     dist = np.hypot(eave[:,0]-176,eave[:,2])
@@ -46,6 +46,9 @@ def rooftop_details(mesh,eave,u,v,floors,area):
             # 해안 창고의 긴 채광 지붕
             box(0,.57,0,1.62*w,1.21,1.15,edge)
             box(0,1.25,0,1.65*w,.18,1.62,cream)
+    # 다른 지역의 옥상 난수 순서를 유지한 뒤 근경으로 교체한 집을 뺀다.
+    if skip is not None:
+        blocks = [b for b in blocks if not skip[b[0]]]
     if not blocks:
         return
     ids,offset,size,tint = map(np.asarray,zip(*blocks))
