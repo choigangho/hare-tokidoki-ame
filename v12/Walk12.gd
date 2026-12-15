@@ -30,6 +30,8 @@ var tea: Node3D
 var cycle_yard: Node3D
 var gallery: Node3D
 const StairPorch := preload("res://StairPorch12.gd")
+const LanePorch := preload("res://LanePorch12.gd")
+var lane_porches: Array[LanePorch] = []
 const UpperEntry := preload("res://UpperEntry12.gd")
 var upper_entry: UpperEntry
 var stair_porch: StairPorch
@@ -160,6 +162,11 @@ func height_at(flat: Vector2) -> float:
 		return -INF
 	var value := heightmap.decode_s16(2*(cell.y*grid_size.x+cell.x))
 	var ground := -INF if value == -32768 else value*0.01
+	if flat.x>157. and flat.x<169. and flat.y< -167. and flat.y> -180.:
+		for porch in lane_porches:
+			ground = porch.floor_at(flat,ground)
+			if near_fence(flat,porch.fence):
+				return -INF
 	if upper_entry and absf(flat.x-304.)<4. and absf(flat.y+270.)<4.:
 		ground = upper_entry.floor_at(flat,ground)
 	if stair_porch and absf(flat.x-124.)<3. and absf(flat.y+105.)<3.:

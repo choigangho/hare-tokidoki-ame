@@ -69,6 +69,7 @@ func run() -> void:
 		check_corner()
 		check_stair_porch()
 		check_upper_entry()
+		check_lane_porches()
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
@@ -3518,6 +3519,54 @@ func check_train() -> void:
 	rail.advance(0.,town.walker.eye)
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
+
+func check_lane_porches() -> void:
+	var walker := town.walker
+	if walker.lane_porches.size()!=2:
+		push_error("[town12] LN053 두 현관 누락")
+		failed = true
+		return
+	var eye := walker.eye
+	var speed := walker.speed
+	var foot := walker.foot_y
+	for porch in walker.lane_porches:
+		var path := PackedVector3Array()
+		if porch.upper:
+			path.append(porch.to_global(Vector3(.94,0,2.04)))
+			path.append(porch.to_global(Vector3(.94,0,.63)))
+		else:
+			path.append(porch.to_global(Vector3(0,0,2.15)))
+		path.append(porch.to_global(Vector3(0,0,.546)))
+		walker.speed = Vector2.ZERO
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+		follow(path)
+		if absf(walker.foot_y-porch.position.y-porch.TOP)>.002:
+			push_error("[town12] LN053 현관 높이 "+str(walker.eye))
+			failed = true
+		path.reverse()
+		follow(path)
+		for at: Vector3 in [Vector3(.0,0,.21),Vector3(-.7,0,.51),Vector3(1.45,0,.359)]:
+			var pt := porch.to_global(at)
+			if is_finite(walker.height_at(Vector2(pt.x,pt.z))):
+				push_error("[town12] LN053 발판 경계 "+str(pt))
+				failed = true
+	for shift: float in [-.24,.0,.24]:
+		var path := PackedVector3Array()
+		for pt: Vector2 in [Vector2(156.5,168.3),Vector2(157.96,169.68),Vector2(159.43,171.06),
+				Vector2(160.9,172.45),Vector2(162.23,173.95),Vector2(164.77,177.09),Vector2(167.3,180.23)]:
+			path.append(Vector3(pt.x+.74*shift,0.,-pt.y+.67*shift))
+		walker.speed = Vector2.ZERO
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+		follow(path)
+		path.reverse()
+		follow(path)
+	walker.eye = eye
+	walker.speed = speed
+	walker.foot_y = foot
+	if not failed:
+		print("[town12] LN053 두 현관과 계단 골목 세 줄 왕복 통과")
 
 func check_upper_entry() -> void:
 	var walker := town.walker
