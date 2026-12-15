@@ -86,6 +86,8 @@ func run() -> void:
 		check_avenue()
 		check_east_avenue()
 		check_citrus_loop()
+		check_sail_row()
+		check_sail_lane()
 		check_cycle_yard()
 		check_studio()
 		check_kiriya()
@@ -180,6 +182,10 @@ func run() -> void:
 			print("[town12] ",name, " 왕복 ", "실패" if failed else "통과")
 			errors = errors or failed
 		failed = errors
+	# 경로의 시작점에 이미 표고가 있으면 시점에 높이를 두 번 더하지 않도록 확인한다.
+	if max_rise>.3:
+		push_error("[town12] 한 프레임에 시점이 30 cm 넘게 이동함")
+		failed = true
 	print("[town10] 건널목·계단 왕복 ", "실패" if failed else "통과", " 최대 프레임 높이 변화 ",max_rise)
 	quit(1 if failed else 0)
 
@@ -447,7 +453,7 @@ func check_east_steps() -> void:
 			route.append(Vector3(p.x,0,p.y))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
-		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
 		for direction in range(2):
 			follow(route)
 			if failed:
@@ -495,7 +501,7 @@ func check_east_bridges() -> void:
 			route.append(Vector3(p.x,0,p.y))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
-		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
 		for direction in range(2):
 			follow(route)
 			if failed:
@@ -508,7 +514,7 @@ func check_east_bridges() -> void:
 		var start := at+front*2.65
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
 		follow(PackedVector3Array([at+front*.55]))
 		if failed:
 			return
@@ -536,7 +542,7 @@ func check_stationery() -> void:
 			route.append(Vector3(p.x,0,p.y))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
-		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
 		for direction in range(2):
 			follow(route)
 			if failed:
@@ -547,7 +553,7 @@ func check_stationery() -> void:
 	var start := door+front*3.2
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-	walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+	walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
 	follow(PackedVector3Array([door+front*.73,start]))
 	if failed:
 		return
@@ -567,7 +573,7 @@ func check_side_gym() -> void:
 			route.append(Vector3(p.x,0,p.y))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
-		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
 		for direction in range(2):
 			follow(route)
 			if failed:
@@ -1212,7 +1218,7 @@ func check_citrus_loop() -> void:
 		var start := road.point_at(i,5.78)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
 		var door := shop.ORIGIN+shop.SIDE*(shop.DOOR+.18*(i-67))
 		var stop := road.point_at(i,-5.58)
 		var approach := door+shop.FACE*2.09
@@ -1229,7 +1235,7 @@ func check_citrus_loop() -> void:
 		var start := seat+shop.FACE*4.45
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
 		follow(PackedVector3Array([seat+shop.FACE*1.42]))
 		if failed:
 			return
@@ -1247,6 +1253,69 @@ func check_citrus_loop() -> void:
 		if failed:
 			return
 	print("[town12] 감귤 가게 앞 횡단보도·문턱·녹나무 벤치 두 곳과 항구 윗길 순환 통과")
+
+func check_sail_row() -> void:
+	const Row := preload("res://SailRow12.gd")
+	var walker := town.walker
+	var door := Row.ORIGIN+Row.SIDE*Row.LOFT.x+Row.SEA*Row.LOFT.z
+	for x: float in [-.82,0.,.62]:
+		var a := door+Row.SIDE*x
+		var start := a-Row.SEA*4.58
+		var path := PackedVector3Array([start,a-Row.SEA*.42,a+Row.SEA*5.5,a+Row.SEA*10.41])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
+		follow(path)
+		if failed or absf(walker.foot_y-3.705)>.01:
+			push_error("[town12] 범포점 마루 끝 높이와 통로 확인")
+			failed = true
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	for offset: Vector2 in [Vector2(1.57,3.5),Vector2(-1.7,7.8),Vector2(1.72,8.4),Vector2(0,11.1),Vector2(-1.7,.5),Vector2(-2.28,4.3)]:
+		var obstacle := door+Row.SIDE*offset.x+Row.SEA*offset.y
+		if is_finite(walker.height_at(Vector2(obstacle.x,obstacle.z))):
+			push_error("[town12] 범포점 작업대·진열장·난간·화분·옆벽 충돌 누락 %s"%offset)
+			failed = true
+			return
+	print("[town12] 범포점 앞길부터 뒤뜰 난간까지 세 줄 왕복과 진열대 충돌 통과")
+
+func check_sail_lane() -> void:
+	var walker := town.walker
+	var north := PackedVector3Array()
+	for road: Dictionary in town.world.roads:
+		if road.pts.is_empty() or walker.point(road.pts[0]).distance_to(Vector3(386.25,3.74,-120.93))>.02:
+			continue
+		for p: Array in road.pts:
+			north.append(walker.point(p))
+		break
+	if north.size()!=33:
+		push_error("[town12] 범포점 동쪽 오르막 중심선 확인")
+		failed = true
+		return
+	for side: float in [-.66,0.,.66]:
+		var path := PackedVector3Array([Vector3(374.1,0,-115.65)])
+		for i in range(north.size()):
+			var axis := north[mini(i+1,32)]-north[maxi(0,i-1)]
+			var point := north[i]+axis.cross(Vector3.UP).normalized()*side
+			if i>=5 and i<=22 and absf(walker.height_at(Vector2(point.x,point.z))-point.y-.222)>.045:
+				push_error("[town12] 범포점 오르막 포장면 높이 확인 %s"%point)
+				failed = true
+				return
+			path.append(point)
+		path.append(Vector3(361.83,0,-145.48))
+		path.append(path[0])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	print("[town12] 범포점 동쪽 오르막·철길과 감귤 가게 샛길 세 줄 순환 통과")
 
 func check_east_avenue() -> void:
 	var walker := town.walker
@@ -1270,7 +1339,7 @@ func check_east_avenue() -> void:
 				route.append(p)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
-		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
 		for direction in range(2):
 			follow(route)
 			if failed:
@@ -1282,7 +1351,7 @@ func check_east_avenue() -> void:
 		var start := door+shop.OUT*2.66
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
-		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
 		follow(PackedVector3Array([door+shop.OUT*.5]))
 		if failed or absf(walker.foot_y-4.979)>.01:
 			push_error("[town12] 이발소 입구 발판 높이 확인 %s"%walker.foot_y)

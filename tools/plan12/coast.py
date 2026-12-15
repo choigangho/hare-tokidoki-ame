@@ -281,7 +281,15 @@ def coast(build_glb, dest):
     repair_yard(mesh)
     depots = yards(mesh,origin,u,v)
     streets(mesh,origin,u,v,floors,depots,z,x,y,dest)
+    # 범포점에서 큰길로 오르는 골목의 세 집은 SailRow12에서 창과 처마까지 만든다.
+    # 바깥 지도의 단순화한 직사각형은 샛길을 침범하므로 그림자 자리만 유지한다.
+    close = np.array([[386.128,139.087],[386.962,129.776],[390.659,111.770]])
+    near = np.any(np.linalg.norm(lots[:,None,:2]-close,axis=2)<.02,axis=1)
+    if near.sum()!=len(close):
+        raise ValueError('범포점 동쪽 세 집의 원경 중복 확인')
     ordinary = np.delete(np.arange(len(lots)),depots)
+    original = ordinary
+    ordinary = ordinary[~near[ordinary]]
     # 정점마다 벽·지붕 구분과 처마에서 내려온 거리를 기록한다.
     uv = np.zeros((len(lots),10,2))
     uv[:,:,1] = eave[:,None,1]-verts[:,:,1]
@@ -297,7 +305,7 @@ def coast(build_glb, dest):
         indices = (ids[:,None,None]*10+subset).reshape(-1,3)
         mesh(verts.reshape(-1,3),indices,colors.repeat(10,axis=0),uv.reshape(-1,2))
     from skyline import rooftop_details
-    rooftop_details(mesh,eave[ordinary],u[ordinary],v[ordinary],floors[ordinary],area[ordinary])
+    rooftop_details(mesh,eave[original],u[original],v[original],floors[original],area[original],skip=near[original])
     build_glb(dest,groups)
 
 

@@ -10,6 +10,7 @@ import argparse
 import market
 import descent
 import quay
+import citrus_lane
 import json
 import os
 import shutil
@@ -197,6 +198,7 @@ def read(path, *, street=False, scatter=False):
         yield from stationery.pads()
         yield from east_doors.pads()
         yield from east_steps.pads()
+        yield from citrus_lane.paving(json.loads(path.with_name("world_v11.json").read_text()))
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
 
