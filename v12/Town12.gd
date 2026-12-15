@@ -22,6 +22,15 @@ func _ready() -> void:
 	if full:
 		add_child(village)
 		walker.pots = village.pots
+		# LN092 바다 쪽 포장 끝에서 9 cm 안쪽. 굽이의 넓어진 모서리도 따라간다.
+		road_fence(PackedVector3Array([
+			Vector3(100.65,45.50,-124.77),Vector3(99.33,45.79,-124.49),
+			Vector3(97.60,46.09,-123.71),Vector3(96,46.30,-122.98),
+			Vector3(94.40,46.46,-122.26),Vector3(92.80,46.59,-121.53),
+			Vector3(92,46.61,-121.17),Vector3(90.16,46.40,-120.34),
+			Vector3(89.50,46.37,-120.40),Vector3(88.34,46.28,-121.66),
+			Vector3(87.27,46.44,-122.89),Vector3(86.51,46.69,-123.76),
+			Vector3(85.63,46.95,-124.47)]),true)
 	else:
 		village.free()
 		load_street("SM_Paths.glb")
@@ -747,7 +756,7 @@ func school_road(roads: Array) -> void:
 	var side := (upper[29]-upper[0]).cross(Vector3.DOWN).normalized()
 	for i in range(47):
 		edge.append(upper[i]-side*(half-.10+.16*smoothstep(7,33,i)))
-	school_fence(edge)
+	road_fence(edge)
 	# LN094 샛길 입구는 비워 둔다.
 	school_drain(ditch)
 	ditch.clear()
@@ -782,15 +791,17 @@ func school_drain(points: PackedVector3Array) -> void:
 					ditch.span(slot-along*0.044,slot+along*0.044,0.024,0.004,"484642")
 	ditch.finish_parts()
 
-func school_fence(points: PackedVector3Array) -> void:
+func road_fence(points: PackedVector3Array, ridge := false) -> void:
+	var edge := PackedVector2Array()
+	var bounds := Rect2()
 	var rail := preload("res://Structure12.gd").new()
 	add_child(rail)
 	var last := Vector3.ZERO
 	for i in range(points.size()):
 		var at := points[i]
 		var flat := Vector2(at.x,at.z)
-		walker.fence.append(flat)
-		walker.fence_bounds = Rect2(flat,Vector2.ZERO) if i==0 else walker.fence_bounds.expand(flat)
+		edge.append(flat)
+		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
 		if i>0:
 			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
 			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")
@@ -798,12 +809,17 @@ func school_fence(points: PackedVector3Array) -> void:
 				var off := Vector3.UP*height
 				var width := 0.048 if height>1 else 0.027
 				rail.span(last+off,at+off,width,width,"798e89" if height>1 else "526660")
-		if i%2==0:
+		if ridge or i%2==0:
 			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
 			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
 			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")
 			if i%8==0 or i==points.size()-1:
 				rail.piece(at+Vector3.UP*0.9,Vector3(0.072,0.093,0.072),"e1bd79")
 		last = at
-	walker.fence_bounds = walker.fence_bounds.grow(0.34)
+	if ridge:
+		walker.ridge_edge = edge
+		walker.ridge_bounds = bounds.grow(.34)
+	else:
+		walker.fence = edge
+		walker.fence_bounds = bounds.grow(.34)
 	rail.finish_parts()

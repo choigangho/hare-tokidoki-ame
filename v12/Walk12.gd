@@ -31,6 +31,8 @@ var corner_edges := PackedVector2Array()
 var lamp_posts := PackedVector3Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
+var ridge_edge := PackedVector2Array()
+var ridge_bounds := Rect2()
 var widths := PackedFloat32Array()
 
 func point(p: Array) -> Vector3:
@@ -159,7 +161,7 @@ func move(direction: Vector3,dt: float) -> void:
 					continue
 				if heightmap.is_empty() or (next.x>178 and next.x<190 and next.y< -70 and next.y> -86):
 					next = clear_walls(next)
-				if near_obstacle(next) or (fence_bounds.has_point(next) and near_fence(next)):
+				if near_obstacle(next):
 					continue
 				var h := height_at(next)
 				if hill:
@@ -174,14 +176,18 @@ func move(direction: Vector3,dt: float) -> void:
 				break
 	eye = Vector3(flat.x,lerpf(eye.y,foot_y+EYE,1.0-exp(-16.0*dt)),flat.y)
 
-func near_fence(at: Vector2) -> bool:
-	for i in range(1,fence.size()):
-		var foot := Geometry2D.get_closest_point_to_segment(at,fence[i-1],fence[i])
+func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
+	for i in range(1,edge.size()):
+		var foot := Geometry2D.get_closest_point_to_segment(at,edge[i-1],edge[i])
 		if at.distance_squared_to(foot) < 0.32*0.32:
 			return true
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if fence_bounds.has_point(at) and near_fence(at,fence):
+		return true
+	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
+		return true
 	if press and press.blocked(at):
 		return true
 	if railway and railway.blocks(at):
