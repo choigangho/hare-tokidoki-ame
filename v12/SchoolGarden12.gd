@@ -41,6 +41,49 @@ func build_garden() -> void:
 		if child is MultiMeshInstance3D:
 			child.visibility_range_end = 63.
 
+# B2118 뒤쪽 좁은 집터. 긴 변은 계단과 평행하고 꽃은 길 쪽을 본다.
+func build_side_yard() -> void:
+	position = Vector3(349.14,20.69,-230.21)
+	rotation.y = 1.32
+	leaves.rng.seed = 2118
+	piece(Vector3(0,-.147,0),Vector3(3.19,.48,.68),SOIL)
+	# 길 쪽 모서리에서 땅이 반 미터 내려가므로 판 밑을 두 줄의 기초석으로 받친다.
+	for i in range(6):
+		for j in range(2):
+			piece(Vector3(-1.335+.534*i,-.473-.183*j,0),Vector3(.527,.18,.755),SHADOW if (i+j)%3 else "7e827f")
+	for side: float in [-1.,1.]:
+		for i in range(4):
+			var h := .06-.145*i
+			piece(Vector3(0,h,side*.35),Vector3(3.26,.14,.038),RIM if i==0 else CEDAR)
+			piece(Vector3(side*1.61,h,0),Vector3(.039,.14,.66),CEDAR)
+		for x: float in [-1.54,-.48,.48,1.54]:
+			piece(Vector3(x,-.21,side*.39),Vector3(.064,.79,.064),WOOD)
+			for h: float in [.05,-.227]:
+				piece(Vector3(x,h,side*.427),Vector3(.022,.021,.013),FRAME)
+		piece(Vector3(0,.13,side*.354),Vector3(3.29,.025,.066),WOOD)
+	# 대나무 지주에 나팔꽃을 올리고 햇볕 드는 앞줄에 키가 다른 해바라기를 심는다.
+	for i in range(5):
+		var x := -.02+i*.36
+		var root := Vector3(x,.085,-.17)
+		piece(root+Vector3.UP*.78,Vector3(.029,1.61,.029),WOOD)
+		climb(root,leaves.rng.randf_range(.81,1.54),0.,i)
+	for h: float in [.52,1.,1.53]:
+		piece(Vector3(.70,h,-.174),Vector3(1.65,.019,.019),WOOD)
+	for i in range(5):
+		var base := Vector3(-1.41+i*.351,.089,.13 if i%2 else -.076)
+		sunflower(base,[1.05,1.38,1.77,1.21,1.58][i])
+	for i in range(16):
+		var root := Vector3(-1.5+i*.2,.092,.24)
+		for j in range(10):
+			var axis := Vector3.RIGHT.rotated(Vector3.UP,j*2.4+i)
+			leaves.leaf(root,axis,leaves.rng.randf_range(.12,.34),.16,.033,Color("6b8e38"))
+		pin(root,.24,.014)
+	finish_vines()
+	finish_parts()
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			child.visibility_range_end = 51.
+
 func weather_box(at: Vector3) -> void:
 	block(Vector2(at.x,at.z),Vector2(.94,.81))
 	for x: float in [-.38,.38]:

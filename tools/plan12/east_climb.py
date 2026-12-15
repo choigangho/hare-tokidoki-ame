@@ -217,4 +217,35 @@ def garden(path,read):
             if base-3<h<top+1 and not contains_xy(roads,x,y):
                 trees.append([kind,round(x,3),round(h-.06,3),round(-y,3),
                               round(rng.uniform(.8,1.25),3),round(rng.uniform(-3,3),3)])
+    trees.extend(side_yards(z,roads))
     path.write_text(json.dumps(trees,separators=(',',':')))
+
+
+def side_yards(z,roads):
+    from ground import X0,Y0,SCALE
+    rng = np.random.default_rng(21182121)
+    # 계단 안쪽 둔덕과 윗집 화단 아래. 잎이 통행 폭 안으로 넘어가지 않게 한다.
+    clear = roads.buffer(.24)
+    for cx,cy,dx,dy,count,species in [
+        (351.71,219.92,0,0,1,'lemon'),
+        (351.06,221.23,.74,.62,22,'fern'),
+        (352.17,220.73,.56,.85,32,'ajisai'),
+        (352.38,218.86,.77,.48,24,'meadow'),
+        (353.19,218.48,.40,.34,13,'fern'),
+        (349.94,229.33,.27,.53,15,'meadow'),
+        (350.01,231.12,.24,.63,18,'fern'),
+        (348.56,228.18,.52,.16,11,'sedge'),
+        (354.93,222.03,.46,.95,28,'fern'),
+        (356.26,222.74,.67,.58,22,'ajisai'),
+        (354.53,230.29,.48,1.04,26,'meadow')]:
+        for i in range(count):
+            x,y = rng.normal([cx,cy],[dx,dy])
+            if contains_xy(clear,x,y):
+                continue
+            if cy>227 and cx<351 and abs((x-349.14)*.969+(y-230.21)*.248)<.48:
+                continue
+            h = z[round((y-Y0)*SCALE),round((x-X0)*SCALE)]
+            if 16.6<h<21:
+                kind = species if i%4==0 else 'sedge'
+                yield [kind,round(x,3),round(float(h)-.06,3),round(-y,3),
+                       round(rng.uniform(.82,1.49),3),round(rng.uniform(-3,3),3)]
