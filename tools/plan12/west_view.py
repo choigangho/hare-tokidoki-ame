@@ -4,6 +4,62 @@ import numpy as np
 FOOT, TOP = 42.88, 47.18
 N = 24
 HALF = .85
+# 세 갈래 윗참. 경사로를 자르는 선과 디딤판 뒤를 같은 좌표로 맞춘다.
+BACK = 143.20
+LEFT = 31.68
+TREADS = [(142.30,34.58,47.36),(142.73,34.25,47.54)]
+# 동쪽은 격자 교점까지 잘라 윗길의 삼각형 한 변 전체가 드러나게 한다.
+EAST = 35.20
+CUT = [(32.55,34.68,140.01,142.40),(LEFT,32.55,141.42,142.40),
+       (LEFT,EAST,142.40,BACK)]
+
+
+def meet_landing(v, n, uv, t):
+    # 능선 포장의 끝줄을 마지막 단 높이에 맞추고, 1.3 m에 걸쳐 원래 기울기로 돌아간다.
+    x,h,z = v.T
+    ids = np.flatnonzero((x>30.35)&(x<=34.68)&(-z>=142.50)&(-z<BACK+1.3)&(h>47.30))
+    if not len(ids):
+        return v,n,uv,t
+    v,n = v.copy(),n.copy()
+    right,level = TREADS[-1][1:]
+    weight = np.clip((v[ids,2]+BACK+1.3)/1.3,0,1)
+    weight *= np.clip((v[ids,0]-30.35)/(31.25-30.35),0,1)*np.clip((34.68-v[ids,0])/(34.68-right),0,1)
+    # 난간 쪽에 남은 가느다란 모서리도 마지막 두 단의 높이에 맞춰 낮춘다.
+    target = level - .26*np.clip(BACK+v[ids,2],0,.62)
+    v[ids,1] += (target-v[ids,1])*weight
+    # 잘린 삼각형은 원래 경사의 법선을 갖고 있으므로 이음매 주변만 다시 계산한다.
+    changed = np.zeros(len(v),bool)
+    changed[ids] = True
+    faces = t[changed[t].any(1)]
+    a,b,c = v[faces].transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    idx = np.unique(faces)
+    sums = np.zeros_like(v)
+    np.add.at(sums,faces.ravel(),normal.repeat(3,axis=0))
+    length = np.linalg.norm(sums[idx],axis=1)
+    valid = length>1e-7
+    n[idx[valid]] = sums[idx[valid]]/length[valid,None]
+    # 포장 절단면에서 디딤판보다 높은 부분은 아래로 내려 양끝에 틈을 남기지 않는다.
+    edges = []
+    for axis,value,lo,hi in [(0,LEFT,142.50,BACK+.01),(2,-BACK,LEFT,EAST)]:
+        along = -v[:,2] if axis==0 else v[:,0]
+        seam = (abs(v[:,axis]-value)<.0001)&(along>=lo-.001)&(along<=hi+.001)
+        top = faces[seam[faces].sum(1)==2]
+        for face in top:
+            i = next(k for k in range(3) if not seam[face[k]])
+            a,b = v[face[(i+1)%3]],v[face[(i+2)%3]]
+            if min(a[1],b[1])>47.16 and np.linalg.norm((b-a)[::2])>.0001:
+                edges.append((b,a))
+    if not edges:
+        return v,n,uv,t
+    a,b = np.array(edges).transpose(1,0,2)
+    drop = np.array([0,.65,0],dtype='f')
+    side = np.stack([a,b,b-drop,a-drop],axis=1).reshape(-1,3)
+    normal = np.cross(b-a,-drop)
+    normal /= np.linalg.norm(normal,axis=1)[:,None]
+    indices = (len(v)+4*np.arange(len(a))[:,None]+[0,1,2,0,2,3]).reshape(-1,3)
+    tex = np.column_stack([side[:,0]-side[:,2],side[:,1]])
+    return np.vstack((v,side)),np.vstack((n,normal.repeat(4,axis=0))),np.vstack((uv,tex)),np.vstack((t,indices.astype(t.dtype)))
 
 
 def sections():
@@ -53,14 +109,11 @@ def paving(slab):
         yield name,rgb,v,n,uv,tri
     for left,right,low,high,h in [
         (26.59,29.29,133.76,136.21,FOOT),
-        (32.54,34.70,141.44,143.24,TOP),
+        (LEFT,EAST+.01,141.42,143.24,TOP),
         (33.90,34.69,139.97,141.49,46.28),
         (34.24,34.69,139.97,141.49,47.15),
-        (34.64,35.12,140.06,143.01,TOP-.025),
-        (32.10,34.54,142.30,143.24,47.36),
-        (31.83,34.21,142.73,143.25,47.54),
-        (31.76,32.55,141.79,142.83,47.51),
-        (31.77,32.59,141.42,142.03,47.35)]:
+        (34.64,35.12,140.06,141.43,TOP-.025),
+        *((LEFT,right,low,BACK+.014,h) for low,right,h in TREADS)]:
         yield slab([0,0,0],[0,0,1],left,right,-high,-low,h,3.2)
 
 
@@ -69,6 +122,8 @@ def details():
     a,b = pts-side*(HALF-.045),pts+side*(HALF-.045)
     lips = np.column_stack([a,h,b,h,fwd])
     rails = [np.column_stack([pts+sign*side*(HALF-.095),h]).round(4).tolist() for sign in (-1,1)]
+    lips = np.vstack((lips,[[right-.04,y+.01,level,LEFT+.18,y+.01,level,0.,1.]
+                            for y,right,level in TREADS]))
     # 해안 쪽 손잡이를 윗길 포장선 안쪽으로 돌려 잇는다.
     rails.append([[34.155,141.44,TOP],[34.35,140.17,47.15],[35.32,140.17,47.19],
                   [36.62,139.72,47.10],[37.64,139.08,46.95],[38.52,138.52,46.79],
