@@ -1,14 +1,34 @@
-"""지표면용 접촉 음영. 집 윤곽과 식물 위치에서 거리를 구해 첫 채널에, 집터 경계는 둘째 채널에 저장한다."""
+"""지표면용 접촉 음영. 집 윤곽과 식물 위치에서 거리를 구해 첫 채널에, 집터 경계는 둘째, 포장 가장자리와 단 아래 밝기는 셋째와 넷째 채널에 저장한다."""
 import json
 import struct
 import zlib
 import numpy as np
 from skimage.draw import polygon
-from scipy.ndimage import distance_transform_edt
-from ground import X0,Y0,W,H,SCALE
+from scipy.ndimage import distance_transform_edt, maximum_filter, gaussian_filter, binary_closing
+from ground import X0,Y0,W,H,SCALE,VOID,draw
 
 
-def contact(world, trees, dest, steps=()):
+def paving_shade(source):
+    # 보행 가능 범위로 잘라내기 전의 포장면. 난간이나 플레이 경계가 그림자로 찍히지 않는다.
+    z = np.full((H,W),VOID,dtype='f')
+    for kind,_,vertices,_,_,faces in source:
+        if kind in ('R_roji','R_conc_stair','R_conc_plain','R_asphalt','R_station_tile'):
+            draw(z,vertices,faces)
+    valid = z>VOID
+    # 한 칸짜리 메시 틈은 메우고 12.5 cm 격자의 계단 모양을 부드럽게 한다.
+    inside = binary_closing(valid)
+    distance = distance_transform_edt(inside).astype('f')
+    border = np.exp(-np.maximum(distance-.5,0)/(.21*SCALE))
+    border[~inside] = .94*maximum_filter(inside,3)[~inside]
+    border = gaussian_filter(border,.68)
+    # 챌판 아래 낮은 쪽만 어둡게 한다. 경사로와 교량 아래층은 제외한다.
+    rise = maximum_filter(z,footprint=np.array([[0,1,0],[1,1,1],[0,1,0]],bool))-z
+    shadow = np.where(valid & (rise<.36),np.clip((rise-.07)/.09,0,1),0)
+    # 기존 두 채널 지도의 기본 알파 1은 그림자가 없는 상태다.
+    return border,1-gaussian_filter(shadow,.52)
+
+
+def contact(world, trees, dest, steps, source):
     # 보행 지도와 같은 좌표계. 한 픽셀의 중심이 해당 지점이다.
     mask = np.zeros((H,W),bool)
     for h in world['houses']:
@@ -57,5 +77,10 @@ def contact(world, trees, dest, steps=()):
         x,y = ((np.asarray(h['pad'])-[X0,Y0])*SCALE).T
         pads[polygon(y,x,shape=pads.shape)] = True
     margin = np.maximum(0,1-distance_transform_edt(~pads).astype('f')/(.68*SCALE))
-    raw = np.rint(np.stack([strength,margin],axis=2)*255).astype('u1').tobytes()
-    dest.write_bytes(struct.pack('<4siiIII',b'GR12',X0,Y0,W,H,SCALE)+zlib.compress(raw,6))
+    raw = np.empty((H,W,4),dtype='u1')
+    raw[:,:,0] = np.rint(strength*255)
+    raw[:,:,1] = np.rint(margin*255)
+    del strength,margin,pads
+    for channel,field in enumerate(paving_shade(source),2):
+        raw[:,:,channel] = np.rint(field*255)
+    dest.write_bytes(struct.pack('<4siiIII',b'GP12',X0,Y0,W,H,SCALE)+zlib.compress(raw,6))
