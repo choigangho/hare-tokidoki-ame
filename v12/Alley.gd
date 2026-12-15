@@ -3,6 +3,8 @@ extends Node3D
 const StairPath := preload("res://StairPath12.gd")
 var surfaces: Dictionary = {}
 var camera := Camera3D.new()
+var sunlight := DirectionalLight3D.new()
+var compact_shadows := false
 var plants: Dictionary = {}
 var world: Dictionary
 
@@ -49,6 +51,17 @@ func add_contact_shade() -> void:
 	screen.material_override = shade
 	camera.add_child(screen)
 
+# 전체 마을의 나무와 그림자 거리는 그대로 두고 첫 두 구간을 눈앞 계단에 집중한다.
+func set_compact_shadows(enabled: bool) -> void:
+	compact_shadows = enabled
+	RenderingServer.directional_shadow_atlas_set_size(2048 if enabled else 4096,false)
+	sunlight.directional_shadow_split_1 = .075 if enabled else .1
+	sunlight.directional_shadow_split_2 = .18 if enabled else .2
+	sunlight.directional_shadow_split_3 = .42 if enabled else .5
+	sunlight.directional_shadow_blend_splits = enabled
+	sunlight.shadow_blur = .83 if enabled else 1.3
+	print("[town12] 햇빛 그림자 ",2048 if enabled else 4096)
+
 func build_alley(in_town: bool) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -70,7 +83,7 @@ func build_alley(in_town: bool) -> void:
 	add_child(camera)
 	if in_town and DisplayServer.get_name() != "headless":
 		add_contact_shade()
-	var sun := DirectionalLight3D.new()
+	var sun := sunlight
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-49,28,0)
 	sun.light_color = Color("ffeacb")
@@ -78,6 +91,11 @@ func build_alley(in_town: bool) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48
 	sun.shadow_blur = 1.3
+	if in_town and DisplayServer.get_name()!="headless":
+		var args := OS.get_cmdline_user_args()
+		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
+		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
+			set_compact_shadows(true)
 	var data := ProjectSettings.globalize_path("res://").path_join("../game10/data/v11/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
 	var house_begin := get_child_count()
