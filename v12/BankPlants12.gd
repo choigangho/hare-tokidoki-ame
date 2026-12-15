@@ -65,6 +65,21 @@ func tendril(bed: Vine,root: Vector3,drop: float,phase: float,ivy := false) -> v
 		else:
 			bed.heart(tip,length_m,tint,side,angle)
 
+func coffee_wall() -> void:
+	# 찻집 뒤 석축은 아래로 갈수록 길 쪽으로 기울어진다.
+	position = Vector3(19.,26.74,-95.)
+	rotation.x = -.289
+	leaves.rng.seed = 2254
+	for patch: Vector3 in [Vector3(.46,.86,1.23),Vector3(1.67,.41,.73),Vector3(2.41,1.12,1.65)]:
+		var count := ceili(patch.y/.091)
+		for i in count:
+			var t := (i+.5)/count
+			var x := patch.x+(t-.5)*patch.y
+			var root := Vector3(x,maxf(0.,x-1.)*.08-.026,.021)
+			var drop := patch.z*(.4+.6*sin(PI*t))*leaves.rng.randf_range(.52,1.17)
+			tendril(self,root,drop,leaves.rng.randf()*TAU,true)
+	finish_bank()
+
 func port_wall(crest: Array) -> void:
 	# 벽면에 붙은 줄기만 내린다. 뿌리마다 석축의 두 윗점 사이에서 높이와 깊이를 구한다.
 	var first: Array = crest.front()
@@ -90,6 +105,9 @@ func port_wall(crest: Array) -> void:
 			var root := edge[j-1].lerp(edge[j],inverse_lerp(edge[j-1].x,edge[j].x,x))
 			var drop := patch.z*(.36+.64*sin(PI*t))*leaves.rng.randf_range(.48,1.2)
 			tendril(self,root+Vector3(0,-.036,.027),drop,leaves.rng.randf()*TAU,true)
+	finish_bank()
+
+func finish_bank() -> void:
 	finish_vines()
 	finish_parts()
 	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):

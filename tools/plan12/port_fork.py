@@ -115,6 +115,7 @@ def banks(terrain,world,scatter):
     scatter(q,box(35,81,59,98).difference(bed),np.random.default_rng(47095),
             plants,'서쪽 삼거리 석축 아래',.012)
     plants.extend(orchard(v,t,scatter))
+    plants.extend(coffee_garden(v,t,scatter))
     return plants
 
 
@@ -158,5 +159,48 @@ def orchard(v,t,scatter):
         heights = ground_heights(a,b,c,x,y)
         if not len(heights):
             raise ValueError(f'국숫집 앞 나무 아래 지면 없음 {x},{y}')
+        rows.append([species,x,round(float(heights.max())-.13,3),-y,size,round(rng.uniform(-3,3),3)])
+    return rows
+
+
+def coffee_bank(v,t):
+    # B2254 뒤채와 위쪽 밭 사이. 흙이 수직으로 늘어난 면만 돌담으로 바꾼다.
+    x,h,z = v.T
+    region = (x>=17)&(x<=23)&(z<=-92.9)&(z>=-96.01)&(h>21)
+    ids = np.flatnonzero(region[t].all(1))
+    a,b,c = v[t[ids]].transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    steep = abs(normal[:,1])<np.linalg.norm(normal,axis=1)*.54
+    # 도로로 꺾이는 끝 두 면도 같은 석축으로 잇는다.
+    steep |= (np.minimum.reduce([a[:,0],b[:,0],c[:,0]])>=22)&(np.maximum.reduce([a[:,2],b[:,2],c[:,2]])> -94.7)
+    selected = ids[steep]
+    if len(selected)<20:
+        raise ValueError('찻집 뒤 석축 지면 확인')
+    # 각 면을 독립시켜 밭의 윗면과 법선을 공유하지 않는다.
+    pts = v[t[selected]].reshape(-1,3)
+    normals = normal[steep]
+    normals /= np.linalg.norm(normals,axis=1,keepdims=True)
+    wall = ('W_ishizumi',[.54,.51,.48],pts,normals.repeat(3,axis=0),
+            pts[:,[0,1]],np.arange(len(pts),dtype=t.dtype).reshape(-1,3))
+    return wall,np.delete(t,selected,axis=0)
+
+
+def coffee_garden(v,t,scatter):
+    from shapely import box
+    from west_view import ground_heights
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>15)&(x<25)&(z<-94)&(z>-101)&(h>25.9)]]
+    bed = Polygon([(16.2,97.2),(18.4,95.14),(22.4,95.08),(23.31,96.18),
+                   (23.91,98.6),(19.5,99.4),(15.9,99.1)])
+    rows = []
+    rng = np.random.default_rng(2254)
+    scatter(q,box(14,93,26,102).difference(bed),rng,rows,'찻집 석축 위',.044)
+    for species,x,y,size in [
+            ('lemon',19.43,96.87,1.08),('shrub',18.34,95.51,.83),
+            ('shrub',19.12,95.23,.58),('shrub',21.54,95.36,.68),
+            ('shrub',22.38,95.56,.89),('shrub',22.98,96.73,.58)]:
+        heights = ground_heights(*q.transpose(1,0,2),x,y)
+        if not len(heights):
+            raise ValueError(f'찻집 뒷밭 지면 확인 {x},{y}')
         rows.append([species,x,round(float(heights.max())-.13,3),-y,size,round(rng.uniform(-3,3),3)])
     return rows

@@ -435,6 +435,8 @@ def surfaces(path,parts=None):
         if part[0] in ('T_ground','R_informal'):
             name, rgb, pos, normals, uv, tris = part
             if name=='T_ground':
+                wall,tris = port_fork.coffee_bank(pos,tris)
+                yield wall
                 yield from four_steps.terraces()
                 yield from piano_lane.bank(path.with_name("world_v11.json"))
                 yield from north_loop.wall(path.with_name("world_v11.json"))
