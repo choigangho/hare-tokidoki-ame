@@ -104,16 +104,20 @@ def build(groups):
         # 동쪽 집 옆의 낙차를 따라 세우고 현관 앞에서는 끊는다.
         x = .665
         angle = np.arctan2(hi-lo,b-a)
-        mid = (lo+hi+rise)/2
-        length = np.hypot(b-a,hi-lo)
+        # B2395의 여닫이문은 참보다 네 단 아래에서 시작한다. 마지막 기둥과
+        # 손잡이, 하부 턱을 같은 단에서 끝내고 문 앞은 옆으로 열어 둔다.
+        stop = n-4 if j==1 else n
+        end = a+stop*run
+        mid = lo+(stop+1)*rise/2
+        length = np.hypot(stop*run,stop*rise)
         for offset,w,color in ((.87,.052,iron),(.42,.026,iron),(.085,.128,cap)):
-            box(x,(a+b)/2,mid+offset,w,length,w,color,angle)
-        for i in np.unique(np.rint(np.linspace(0,n-1,int(np.ceil((b-a)/1.45))+1))):
+            box(x,(a+end)/2,mid+offset,w,length,w,color,angle)
+        for i in np.unique(np.rint(np.linspace(0,stop-1,int(np.ceil((end-a)/1.45))+1))):
             t = a+(i+.5)*run
             h = lo+(i+1)*rise
             box(x,t,h+.432,.052,.052,.886,iron)
             box(x,t,h+.174,.091,.091,.059,seam)
-        for t,h in [(a,lo+rise/2),(b,hi+rise/2)]:
+        for t,h in [(a,lo+rise/2),(end,lo+(stop+.5)*rise)]:
             box(x,t,h+.786,.053,.051,.179,iron)
     slab(last,END,12.81)
     # 2개 현관의 기초와 층계참 사이를 채운다.
@@ -132,8 +136,11 @@ def build(groups):
     box(-2.19,3.35,6.86,1.23,3.33,3.60,base)
     box(-2.19,3.35,8.674,1.256,3.35,.047,stone)
     # 회전하는 옛 기초의 뾰족한 끝을 계단과 평행한 줄눈 벽 안에 넣는다.
-    box(1.912,11.093,9.056,2.28,2.956,2.888,base)
-    box(1.912,11.093,10.536,2.31,2.98,.072,stone)
+    box(1.912,11.093,9.04,2.28,2.956,2.888,base)
+    box(1.912,11.093,10.511,2.31,2.98,.072,stone)
+    # 마지막 네 단의 안쪽 가장자리까지 문 앞을 넓혀 맨 윗단에 붙인다.
+    box(.666,12.052,10.503,.202,1.03,.088,stone)
+    box(.668,12.052,10.062,.19,1.026,.80,base)
     for row in range(5):
         for col in range(4):
             box(.771,9.99+.736*col,8.844+.363*row,.041,.728,.355,
@@ -168,6 +175,9 @@ def beds():
 
 def garden(dest):
     plants = json.loads(dest.read_text())
+    for x,t,size,yaw in [(1.20,10.81,.81,2.4),(1.015,10.45,.61,.15)]:
+        at = FOOT+RIGHT*x+AXIS*t
+        plants.append(['bloom',round(at[0],3),10.547,round(-at[1],3),size,yaw])
     rng = np.random.default_rng(94)
     for x,t,_,h in beds():
         for i in range(6):

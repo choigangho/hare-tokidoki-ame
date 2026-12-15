@@ -703,6 +703,24 @@ func check_east_climb() -> void:
 			if failed:
 				return
 			route.reverse()
+	# B2121의 낮은 쪽 길에서 돌담 위 문 앞까지 오른 뒤 같은 길로 돌아온다.
+	var porch := PackedVector3Array([Vector3(358.19,16.40,-215.078),Vector3(357.906,16.52,-214.857),
+		Vector3(357.669,16.69,-214.672),Vector3(357.515,16.86,-214.552)])
+	for p in porch:
+		var h := walker.height_at(Vector2(p.x,p.z))
+		if not is_finite(h) or absf(h-p.y)>.02:
+			push_error("[town12] 동쪽 돌담 현관 단차 확인 %s"%p)
+			failed = true
+			return
+	walker.reset()
+	walker.foot_y = porch[0].y
+	walker.eye = porch[0]+Vector3.UP*walker.EYE
+	follow(porch)
+	porch.reverse()
+	follow(porch)
+	if failed:
+		return
+	print("[town12] 동쪽 돌담 위 현관 세 단 왕복 통과")
 	print("[town12] 철길 전망길부터 윗골목까지 동쪽 58단 세 줄 왕복 통과")
 
 func check_east_steps() -> void:
