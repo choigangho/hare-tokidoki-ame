@@ -3525,12 +3525,19 @@ func check_corner() -> void:
 		if not walker.near_obstacle(point):
 			push_error("[town12] 게시판 또는 수국 화단 통과 " + str(point))
 			failed = true
-	for i in range(17):
-		for x: float in [185.7,186.5,187.3]:
-			var at := Vector2(x,-71.-.18*i)
-			if walker.near_obstacle(at) or not is_finite(walker.height_at(at)):
-				push_error("[town12] 첫 골목 경사로 막힘 " + str(at))
+	for x: float in [185.7,186.,186.5,187.,187.3]:
+		var previous := walker.height_at(Vector2(x,-70.8))
+		for i in range(85):
+			var at := Vector2(x,-70.85-.05*i)
+			var h := walker.height_at(at)
+			if walker.near_obstacle(at) or not is_finite(h) or absf(h-previous)>.035:
+				push_error("[town12] 첫 골목 경사로 막힘 또는 단차 " + str(at)+" "+str(previous)+" → "+str(h))
 				failed = true
+				break
+			previous = h
+		if absf(previous-4.55)>.05:
+			push_error("[town12] 첫 골목 윗면 높이 오류 "+str(x)+" "+str(previous))
+			failed = true
 	walker.foot_y = saved
 	if not failed:
 		print("[town12] 게시판·수국 화단 경계와 경사로 1.6 m 폭 검사 통과")
