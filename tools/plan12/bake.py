@@ -45,7 +45,7 @@ from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
 from hill import hill
 from contact import contact
-from coast import coast, blend_border
+from coast import coast, blend_border, west_garden
 from studio import studio
 import shrine
 import school
@@ -364,6 +364,8 @@ def surfaces(path,parts=None):
             low = [83.08,79.07,-201.72]
             high = [86.18,79.34,-198.75]
             old = ((pos>=low)&(pos<=high)).all(1)
+            # 서쪽 지도 밖 집은 원경으로 교체돼 차양만 허공에 남는다.
+            old |= ((pos>=[-44.,5.30,0.1])&(pos<=[-26.45,5.76,33.3])).all(1)
             part = name,rgb,pos,normals,uv,tris[~old[tris].all(1)]
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
@@ -658,6 +660,7 @@ def bake(tmp):
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
     shaded = dict(world,houses=world['houses']+north_loop.home_sites())
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
+    west_garden(tmp/"trees.json")
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
