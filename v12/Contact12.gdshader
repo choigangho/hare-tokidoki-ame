@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
+#include "res://CloudField12.gdshaderinc"
+uniform vec3 sun_ray;
+
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
 
@@ -38,5 +41,13 @@ void fragment(){
 			+ crease(SCREEN_UV,unpack_z,z,small*vec2(1.,-1.),s);
 	}
 	ALBEDO = vec3(.009,.018,.038);
-	ALPHA = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
+	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
+	// 깊이 버퍼의 한 점에서 해를 향해 올려다본 구름을 읽는다.
+	vec3 ray = (INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,1.,1.)).xyz;
+	vec3 world = (INV_VIEW_MATRIX*vec4(ray*z,1.)).xyz;
+	float range_m = length(ray)*z;
+	vec2 uv = cloud_at(world,sun_ray,TIME);
+	float cover = textureLod(summer_clouds,uv,3.4).r;
+	float shade_cloud = smoothstep(.466,.686,cover)*(1.-smoothstep(230.,1100.,range_m));
+	ALPHA = 1.-(1.-contact)*(1.-.31*shade_cloud);
 }
