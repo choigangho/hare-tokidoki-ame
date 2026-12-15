@@ -58,6 +58,7 @@ func build() -> void:
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	school_store()
+	ridge_entry()
 	lane_notices()
 	school_rail(extension)
 	forest_gate()
@@ -511,8 +512,20 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 	return ground
 
 # 지붕 옆 윗골목은 사람이 비껴서기 어렵다. 장식은 돌담과 문틀 안쪽 폭만 쓴다.
-func window_garden(at: Vector3,frame: Basis) -> void:
-	var center := at+frame*Vector3(1.57,.237,.163)
+func ridge_entry() -> void:
+	var at := Vector3(237.98993,38.662,-278.90308)
+	var out := Vector3(.9709615,0,-.239236).normalized()
+	var frame := Basis(Vector3.UP.cross(out),Vector3.UP,out)
+	window_garden(at,frame,-1.81)
+	var lamp := at+frame*Vector3(.98,1.85,.074)
+	piece(lamp,Vector3(.148,.21,.12),"424a49",frame)
+	piece(lamp+out*.079,Vector3(.125,.163,.084),"efdca8",frame)
+	piece(lamp+out*.04+Vector3.UP*.114,Vector3(.198,.032,.205),"384442",frame)
+	for i in range(3):
+		piece(lamp+out*.125+Vector3.UP*((i-1)*.053),Vector3(.14,.009,.012),"45504e",frame)
+
+func window_garden(at: Vector3,frame: Basis,offset := 1.57) -> void:
+	var center := at+frame*Vector3(offset,.237,.163)
 	piece(center,Vector3(1.19,.047,.324),"725744",frame)
 	for x: float in [-.45,.45]:
 		var bracket := center+frame*Vector3(x,-.043,-.153)
