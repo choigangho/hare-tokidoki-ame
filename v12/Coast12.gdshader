@@ -12,9 +12,19 @@ void vertex() {
 	town = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
+// 수관 경계 안에서도 잎 뭉치마다 밝기가 다르다. 시점 이동과 무관하게 같은 자리에 둔다.
+float fleck(vec2 p) {
+	vec3 a = fract(p.xyx*vec3(.1031,.103,.0973));
+	a += dot(a,a.yzx+33.33);
+	return fract((a.x+a.y)*a.z);
+}
+
 void fragment() {
 	vec3 n = plane_normal;
 	float light = .34+.96*max(0.,dot(n,normalize(vec3(.308,.755,.579))));
+	if (UV.x>3.5) {
+		light = mix(light,.97,.62);
+	}
 	float d = length(VERTEX);
 	vec3 tint = COLOR.rgb*light;
 	float along = dot(town.xz,vec2(n.z,-n.x));
@@ -39,6 +49,12 @@ void fragment() {
 		float seam = abs(fract(along*1.62)-.5);
 		float visible = 1.-smoothstep(.14,.49,px.x);
 		tint *= 1.-.26*visible*(1.-smoothstep(.05,.19,seam));
+	} else if(UV.x>3.5) {
+		vec2 leaf = town.xz+town.y*vec2(.47,-.66);
+		float near = 1.-smoothstep(610.,1220.,d);
+		float dots = fleck(floor(leaf*.47))-.5;
+		float crisp = 1.-smoothstep(.4,1.15,length(fwidth(leaf)));
+		tint *= 1.+near*(.49*dots+.29*crisp*(fleck(floor(leaf*1.18))-.5));
 	} else if(UV.x<.5) {
 		// 물가의 건물 그림자와 가로수 밑 접지. 바깥 여백은 흰색이다.
 		vec2 extent = vec2(textureSize(harbor,0));
@@ -47,7 +63,12 @@ void fragment() {
 		tint *= .92+.12*sin(town.x*.054+town.z*.086)+.065*cos(town.z*.184);
 	}
 	vec3 haze = mix(vec3(.328,.502,.637),vec3(.61,.764,.838),smoothstep(720.,2300.,d));
-	float air = 1.-exp(-d*mix(.00068,.00099,smoothstep(290.,1030.,d)));
+	float air = 1.-exp(-d*.00099);
+	// 플레이 구간의 안개와 원경이 만나는 지붕선에서는 같은 밝기를 쓴다.
+	air = mix(1.-exp(-d*.00105),air,smoothstep(250.,530.,d));
+	// 해무는 물가에 낮게 남기고 중경 능선에는 숲의 밝고 어두운 면이 읽히도록 한다.
+	float middle = smoothstep(230.,590.,d)*(1.-smoothstep(870.,1500.,d));
+	air *= 1.-middle*(.17+.18*smoothstep(5.,47.,town.y));
 	// 표고 격자 바깥쪽 절단면은 아래의 수면과 같은 색으로 녹인다.
 	vec2 edge = abs(town.xz-vec2(175.,400.))/vec2(2260.,1780.);
 	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));

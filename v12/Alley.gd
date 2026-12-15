@@ -61,8 +61,8 @@ func build_alley(in_town: bool) -> void:
 	env.ambient_light_color = Color("b7cfea")
 	env.ambient_light_energy = 0.445
 	env.fog_enabled = true
-	env.fog_density = 0.00143
-	env.fog_light_color = Color("afd1e9")
+	env.fog_density = 0.00105 if in_town else 0.00143
+	env.fog_light_color = Color("9bbcd1") if in_town else Color("afd1e9")
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.075
 	env.adjustment_saturation = 1.10
