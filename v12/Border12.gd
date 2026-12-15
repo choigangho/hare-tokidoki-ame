@@ -83,9 +83,9 @@ func build(bloom: bool, potted := true) -> ArrayMesh:
 			for i in range(vertices.size()):
 				vertices[i] += Vector3.UP*0.26
 			pot()
-	return mesh_from_faces()
+	return mesh_from_faces(.305 if potted and bloom else .012,.024 if bloom else .038,.46 if bloom else .28)
 
-func mesh_from_faces() -> ArrayMesh:
+func mesh_from_faces(base := 0., amplitude := 0., reach := 1., weights := PackedVector2Array()) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices
@@ -93,8 +93,21 @@ func mesh_from_faces() -> ArrayMesh:
 	for i in range(colors.size()):
 		colors[i] = colors[i].srgb_to_linear()
 	data[Mesh.ARRAY_COLOR] = colors
+	if amplitude>0.:
+		weights.resize(vertices.size())
+		for i in range(vertices.size()):
+			var bend := smoothstep(base,base+reach,vertices[i].y)
+			weights[i] = Vector2(amplitude*bend,0)
+	if not weights.is_empty():
+		assert(weights.size()==vertices.size())
+		data[Mesh.ARRAY_TEX_UV] = weights
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	if not weights.is_empty():
+		var petals := ShaderMaterial.new()
+		petals.shader = preload("res://Petals12.gdshader")
+		result.surface_set_material(0,petals)
+		return result
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.91
