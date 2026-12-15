@@ -621,6 +621,29 @@ func check_grove_steps() -> void:
 		return
 	print("[town12] 녹나무 쉼터 건너 LN039 아래 14단·위 45단 세 줄과 찻집 문턱 왕복 통과")
 
+	var landing := PackedVector3Array([Vector3(218.91,0,-156.03),Vector3(220.58,0,-155.45),
+		Vector3(222.64,0,-156.7),Vector3(222.64,0,-157.45),Vector3(222.64,0,-157.83),
+		Vector3(222.64,0,-159.44),Vector3(223.65,0,-159.71)])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(landing[0].x,landing[0].z))
+	walker.eye = landing[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	for i in range(landing.size()):
+		follow(PackedVector3Array([landing[i]]))
+		if failed:
+			return
+		if i>=3 and i<=5 and absf(walker.foot_y-(22.46+.16*(i-2)))>.012:
+			push_error("[town12] LN034 현관 계단 높이 불일치 %s" % landing[i])
+			failed = true
+			return
+	if absf(walker.foot_y-22.958)>.02:
+		push_error("[town12] LN034 윗집 현관 앞 발판 진입 실패")
+		failed = true
+		return
+	landing.reverse()
+	follow(landing)
+	if not failed:
+		print("[town12] LN131 난간에서 LN034 윗집 세 단까지 왕복 통과")
+
 func check_bridge_yard() -> void:
 	var walker := town.walker
 	for at: Vector2 in [Vector2(243.75,-112),Vector2(242.5,-114)]:
