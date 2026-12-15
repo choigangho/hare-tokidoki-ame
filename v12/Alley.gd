@@ -153,14 +153,7 @@ func plant(data: String, species: String, at: Vector3, factor: float) -> void:
 			push_error("[town10] 나무를 읽지 못함 " + species)
 			return
 		tree.mesh = state.get_meshes()[0].mesh.get_mesh()
-		for i in range(tree.mesh.get_surface_count()):
-			var mat := tree.mesh.surface_get_material(i) as StandardMaterial3D
-			if mat:
-				mat.vertex_color_use_as_albedo = false
-				mat.roughness = 0.9
-				if i > 0:
-					mat.backlight_enabled = true
-					mat.backlight = Color("596937")
+		preload("res://Districts12.gd").prepare_tree(tree.mesh,true)
 		plants[species] = tree.mesh
 	else:
 		tree.mesh = plants[species]
