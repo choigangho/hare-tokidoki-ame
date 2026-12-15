@@ -14,6 +14,7 @@ var grid_start := Vector2.ZERO
 var grid_size := Vector2i.ZERO
 var scale_m := 8
 const Railway := preload("res://Railway12.gd")
+const Underpass := preload("res://Underpass12.gd")
 const Bridge := preload("res://Bridge12.gd")
 const WestBend := preload("res://WestBend12.gd")
 const Overlook := preload("res://Overlook12.gd")
@@ -46,7 +47,7 @@ var lamp_posts := PackedVector3Array()
 var track_edge := PackedVector2Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
-var west_track := PackedVector2Array()
+var west_track: Array[PackedVector2Array] = []
 var ridge_edge := PackedVector2Array()
 var ridge_bounds := Rect2()
 var slope: Array[Plane] = []
@@ -128,6 +129,10 @@ func reset() -> void:
 	eye = spawn+Vector3.UP*EYE
 
 func height_at(flat: Vector2) -> float:
+	if hill and flat.x>87. and flat.x<101. and absf(flat.y)<24.:
+		var subway := Underpass.floor_at(flat)
+		if is_finite(subway):
+			return subway
 	if hill and flat.x< -19.:
 		var west := WestBend.floor_at(flat)
 		if is_finite(west):
@@ -243,6 +248,9 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and at.x>86. and at.x<106. and absf(at.y)<25.:
+		if Underpass.blocked(at):
+			return true
 	if at.x>93. and at.x<106. and absf(foot_y-43.14)<.65 and preload("res://TileGarden12.gd").in_beds(at):
 		return true
 	if at.x<4. and at.x> -21. and at.y< -116. and at.y> -127. and near_fence(at,west_edge):
@@ -253,8 +261,10 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if east_avenue and (east_avenue.blocked(at) or preload("res://Citrus12.gd").blocked(at)):
 		return true
-	if at.x>56. and at.x<151. and at.y< -16. and at.y> -45. and near_fence(at,west_track):
-		return true
+	if at.x>56. and at.x<151. and at.y< -16. and at.y> -45.:
+		for edge in west_track:
+			if near_fence(at,edge):
+				return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true
 	if foot_y<5.8 and at.x>199 and at.x<300 and at.y< -58 and at.y> -130 and near_fence(at,track_edge):
