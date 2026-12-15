@@ -72,6 +72,20 @@ def courses(path):
 
 def pads(path):
     yield from slabs(courses(path))
+    yield from doorstep()
+
+
+DOOR = np.array([356.93198,16.85,-214.41443])
+FRONT = np.array([.78864419,0.,-.61484981])
+
+
+def doorstep():
+    # B2121. 석축을 덮는 참에서 아래쪽 길로 17 cm씩 내려간다.
+    yield slab(DOOR,FRONT,-.84,.81,-.055,.61,.009,1.06)
+    yield slab(DOOR,FRONT,-.98,.79,.34,.89,-.16,.90)
+    yield slab(DOOR,FRONT,-1.11,.028,.53,1.17,-.33,.76)
+    # 높은 쪽 계단과 기초 사이의 틈은 낮은 화분대로 잇는다.
+    yield slab(DOOR,FRONT,.79,1.56,-.075,.54,.024,1.15)
 
 
 def slabs(rows,depth=1.32):
@@ -149,6 +163,10 @@ def info(path):
 
 def paving(z,x0,y0,scale,path):
     pave_rows(z,x0,y0,scale,courses(path))
+    # 기존 계단을 다시 그린 뒤 겹치는 구간에만 발판 높이를 복원한다.
+    from ground import draw
+    for _,_,v,_,_,tri in doorstep():
+        draw(z,v,tri)
 
 
 def pave_rows(z,x0,y0,scale,rows):
@@ -177,6 +195,10 @@ def garden(path,read):
         if name=='T_ground':
             draw(z,v,tri,slope=1.35)
     trees = json.loads(path.read_text())
+    across = np.cross([0,1,0],FRONT)
+    for side,d,size,yaw in [(1.035,.30,.89,.24),(1.383,.232,.63,2.35)]:
+        at = DOOR+across*side+FRONT*d+[0,.024,0]
+        trees.append(['bloom',*at.round(3),size,yaw])
     rng = np.random.default_rng(12090)
     data = path.with_name('world_v11.json')
     world = json.loads(data.read_text())
