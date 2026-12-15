@@ -150,6 +150,9 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,bay_stairs.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,tile_pass.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,ridge_link.courses())
+    # 집터로 보행 범위를 넓히지 않고 기존 길에서 꺼진 부분만 메운다.
+    for grid in (z,paths):
+        east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths

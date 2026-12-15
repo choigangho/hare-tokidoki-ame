@@ -713,6 +713,13 @@ func check_ridge_seat() -> void:
 func check_ridge_link() -> void:
 	var line := preload("res://RidgeLine12.gd")
 	var walker := town.walker
+	# 중앙선에서 벗어나 윗집을 바짝 돌아도 포장 아래로 발이 빠지지 않는다.
+	for p: Vector2 in [Vector2(98.75,-101.),Vector2(98.875,-101.25),Vector2(99.,-101.375)]:
+		var h := walker.height_at(p)
+		if not is_finite(h) or absf(h-39.941)>.025:
+			push_error("[town12] 기와 골목 윗참 포장 높이 불일치 "+str(p))
+			failed = true
+			return
 	for base: Vector3 in line.BANK:
 		walker.foot_y = base.y
 		if not walker.lamp_posts.has(base) or not walker.near_obstacle(Vector2(base.x,base.z)):

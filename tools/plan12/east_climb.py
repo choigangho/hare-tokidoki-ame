@@ -173,7 +173,7 @@ def paving(z,x0,y0,scale,path):
         draw(z,v,tri)
 
 
-def pave_rows(z,x0,y0,scale,rows):
+def pave_rows(z,x0,y0,scale,rows,*,raise_above=None):
     # 디딤판 모서리의 둥근 줄눈은 보행 높이에서 제외한다.
     for a,b,base,top,step in rows:
         poly = Polygon([a[0],b[0],b[1],a[1]]).buffer(.002)
@@ -189,6 +189,9 @@ def pave_rows(z,x0,y0,scale,rows):
         if not step:
             u,v = distance(a),distance(b)
             value = (base+(top-base)*u/(u+v))[inside]
+        if raise_above is not None:
+            old = z[iy[inside],ix[inside]]
+            value = np.where(old>raise_above,np.maximum(old,value),old)
         z[iy[inside],ix[inside]] = value
 
 
