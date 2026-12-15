@@ -36,6 +36,8 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 	var code := (int(id.right(2))*31+side*19+level*23+slot*43)%97
 	var seed := (code+.5)/97.
 	var small := level==0 and (id in ["B2271","B2277.3"] or (id=="B2386" and side==1) or (id=="B2392" and side==1 and slot==1) or code%7==0)
+	if id=="B2254":
+		small = true
 	if id=="B2295":
 		small = level==0
 	if id=="B2297.2":
