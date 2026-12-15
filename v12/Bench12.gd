@@ -18,8 +18,22 @@ func run() -> void:
 	var views := [0,3,5,6,7,8,9,10,11,12,13,14,15]
 	if "--summit" in OS.get_cmdline_user_args():
 		views = [16,17,18,19]
+	if "--north-garden" in OS.get_cmdline_user_args():
+		views = [20,21,22,23,24]
 	for i: int in views:
-		if i>=16:
+		if i>=20:
+			var feet: Vector2 = [Vector2(313.6,-321.17),Vector2(323.14,-317.13),Vector2(353.4,-303.26),
+				Vector2(343.51,-301.6),Vector2(321.52,-319.69)][i-20]
+			var target: Vector3 = [Vector3(313,-1,-311),Vector3(320,1.4,-320),Vector3(346,-1,-302.5),
+				Vector3(344,3.4,-304),Vector3(323.14,-1.47,-317.13)][i-20]
+			var floor_y := scene.walker.height_at(feet)
+			if not is_finite(floor_y):
+				push_error("[town12] 북쪽 밭길 보행면 누락")
+				quit(1)
+				return
+			scene.camera.position = Vector3(feet.x,floor_y+scene.walker.EYE,feet.y)
+			scene.camera.look_at(target+Vector3.UP*floor_y)
+		elif i>=16:
 			# 정상 층계참, 첫 굽이, 수국 옆 나무 그늘, 임도 쪽 숲.
 			var feet: Vector2 = [Vector2(74.3,-254.12),Vector2(75.375,-252.625),
 				Vector2(71.625,-202),Vector2(75,-255)][i-16]
@@ -38,6 +52,10 @@ func run() -> void:
 			scene.camera.look_at(dock.to_global(Vector3(-47,1,38)))
 		elif i == 14:
 			var base := scene.walker.height_at(Vector2(265,-67))
+			if not is_finite(base):
+				push_error("[town12] 측정 시점 %d 보행면 누락"%i)
+				quit(1)
+				return
 			scene.camera.position = Vector3(265,base+scene.walker.EYE,-67)
 			scene.camera.look_at(Vector3(266.5,4.36,-66))
 		elif i == 13:
@@ -45,11 +63,19 @@ func run() -> void:
 			scene.camera.position = dock.to_global(Vector3(0,scene.walker.EYE,14.65))
 			scene.camera.look_at(dock.to_global(Vector3(2.4,-.93,17.93)))
 		elif i == 12:
-			var base := scene.walker.height_at(Vector2(264.36,-85.66))
-			scene.camera.position = Vector3(264.36,base+scene.walker.EYE,-85.66)
+			var base := scene.walker.height_at(Vector2(263.5,-85.875))
+			if not is_finite(base):
+				push_error("[town12] 측정 시점 %d 보행면 누락"%i)
+				quit(1)
+				return
+			scene.camera.position = Vector3(263.5,base+scene.walker.EYE,-85.875)
 			scene.camera.look_at(Vector3(262.48,5.4,-81.68))
 		elif i == 11:
 			var base := scene.walker.height_at(Vector2(242,-141))
+			if not is_finite(base):
+				push_error("[town12] 측정 시점 %d 보행면 누락"%i)
+				quit(1)
+				return
 			scene.camera.position = Vector3(242,base+scene.walker.EYE,-141)
 			scene.camera.look_at(Vector3(243,11.7,-130))
 		elif i == 10:
