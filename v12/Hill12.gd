@@ -80,7 +80,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var turn: Array = []
 	for record: Dictionary in records:
 		if record.lane=="bay_stairs":
-			bay_garden()
+			bay_garden(record.rails[1])
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
@@ -285,7 +285,27 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 
 # B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
 # B1988 창 밑 삼각형 터. 도로와 나란한 화단의 아래 두 줄은 내리막으로 갈수록 드러난다.
-func bay_garden() -> void:
+func bay_garden(edge: Array) -> void:
+	# 굽이 바깥쪽의 기단을 각 디딤 끝에서 이어 쌓는다.
+	for i in range(1,edge.size()):
+		var a: Array = edge[i-1]
+		var b: Array = edge[i]
+		if a[2]<11.5 or a[2]>15.4:
+			continue
+		var dir := Vector3(b[0]-a[0],0,a[1]-b[1]).normalized()
+		var center := Vector3((a[0]+b[0])*.5,minf(a[2],b[2])-2.17,-(a[1]+b[1])*.5)
+		piece(center+Vector3.UP.cross(dir)*.49,Vector3(1.3,3.84,.86),"ridge_stone",Basis.looking_at(dir))
+
+	# 옛 지반 끝단이 계단보다 높아 아래에서 보이는 단면을 돌로 받친다.
+	piece(Vector3(120.57,12.55,-62.64),Vector3(2.08,5.92,1.48),"ridge_stone")
+	piece(Vector3(120.18,12.58,-63.59),Vector3(1.54,5.88,2.24),"ridge_stone",Basis(Vector3.UP,.55))
+	# 층계참 바깥의 두 축대 사이를 메우고, 화단 끝은 내려가는 계단보다 낮춘다.
+	for bed: Vector4 in [Vector4(122.53,61.45,12.97,1.88),Vector4(124.06,60.87,12.84,1.62),
+			Vector4(125.39,60.76,12.39,1.12),Vector4(126.42,60.88,11.66,1.05)]:
+		var top := Vector3(bed.x,bed.z,-bed.y)
+		piece(top-Vector3.UP*2.7,Vector3(bed.w,5.4,1.68),"ridge_stone")
+		piece(top,Vector3(bed.w,.09,1.67),"62513a")
+		piece(top+Vector3.BACK*.82,Vector3(bed.w,.17,.15),"938e80")
 	# 담의 한쪽 끝은 가게 뒤쪽, 다른 끝은 비탈집 기초에 묻는다.
 	var court := PackedVector3Array([Vector3(148.66,4.77,-58.12),Vector3(148.46,4.77,-59.38),
 		Vector3(148.70,4.77,-60.53),Vector3(149.22,4.77,-62.42)])
