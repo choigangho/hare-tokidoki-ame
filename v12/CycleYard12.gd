@@ -9,6 +9,7 @@ var bike_edges := PackedVector2Array()
 var bounds := Rect2()
 var tires := PackedVector2Array()
 var concrete: Texture2D
+var rental := false
 
 func part_material(tint: String) -> Material:
 	if tint!="938e80" or not concrete:
@@ -17,7 +18,12 @@ func part_material(tint: String) -> Material:
 	slab.shader = preload("res://CycleSlab12.gdshader")
 	slab.set_shader_parameter("concrete",concrete)
 	slab.set_shader_parameter("yard",global_transform.affine_inverse())
-	slab.set_shader_parameter("tires",tires)
+	var marks := tires.duplicate()
+	assert(marks.size()<=8)
+	while marks.size()<8:
+		marks.append(Vector2(-50.,-50.))
+	slab.set_shader_parameter("tires",marks)
+	slab.set_shader_parameter("rental",rental)
 	return slab
 
 func build(at: Vector3,forward: Vector3,village: Districts12) -> void:
@@ -111,7 +117,8 @@ func shelter() -> void:
 	letter("入居者専用",Vector3(5.44,1.38,-.349),.133,"435955")
 	bicycles()
 
-func bicycles() -> void:
+func bicycles(places := [Vector3(4.98,.05,.69),Vector3(5.94,.05,.61),Vector3(7.96,.05,.72)],
+		angles := [.13,-.06,-.17]) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var file := ProjectSettings.globalize_path("res://../assets/props_v10/SM_P_bicycle.glb").simplify_path()
@@ -124,14 +131,14 @@ func bicycles() -> void:
 		if mesh.surface_get_material(j).resource_name=="P_basket":
 			mesh.surface_remove(j)
 	var colors := ["703e35","56736d","c6b389"]
-	for i in range(3):
+	for i in range(places.size()):
 		var bike := MeshInstance3D.new()
 		bike.mesh = mesh
-		bike.position = Vector3([4.98,5.94,7.96][i],.05,[.69,.61,.72][i])
-		bike.rotation.y = PI/2+[.13,-.06,-.17][i]
+		bike.position = places[i]
+		bike.rotation.y = PI/2+angles[i]
 		for j in range(mesh.get_surface_count()):
 			if mesh.surface_get_material(j).resource_name=="P_bike_frame":
-				bike.set_surface_override_material(j,part_material(colors[i]))
+				bike.set_surface_override_material(j,part_material(colors[i%colors.size()]))
 		add_child(bike)
 		details(bike.transform)
 		for x: float in [-.75,.75]:

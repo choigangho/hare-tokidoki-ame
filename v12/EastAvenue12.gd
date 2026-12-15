@@ -1,7 +1,8 @@
 extends "res://Avenue12.gd"
 ## 육교 동쪽부터 항구 샛길까지. 기존 큰길의 중심과 너비를 이어 간다.
-const CORNERS := [Vector2(294.82,114.11),Vector2(310.77,121.76),Vector2(361.83,145.48),Vector2(374.47,151.5)]
+const CORNERS := [Vector2(294.82,114.11),Vector2(310.77,121.76),Vector2(361.83,145.48),Vector2(374.47,151.5),Vector2(400.74,163.55)]
 var stone: Texture2D
+var repairs := preload("res://Repairs12.gd").new()
 var junctions := PackedInt32Array()
 var guards: Array[PackedVector2Array] = []
 
@@ -18,9 +19,17 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				line.append(walker.point(pts[j]))
 			junctions.append(line.size()-1)
 			break
-	if junctions!=PackedInt32Array([17,73,87]):
+	if junctions!=PackedInt32Array([17,73,87,115]):
 		push_error("[town12] 철길 앞 큰길 중심선 변경 확인")
 		return
+	# 지도의 끝에서부터는 배경 도로다. 원자료의 중심선을 따라 선로와 함께 이어진다.
+	for i in range(88,line.size()):
+		line[i].y += .012
+	for end: Vector3 in [Vector3(436.64,7.262,-181.41),Vector3(471.95,8.132,-197.94),Vector3(502.48,9.262,-213.25)]:
+		var begin := line[-1]
+		var count := ceili(end.distance_to(begin)/2.)
+		for j in range(count):
+			line.append(begin.lerp(end,float(j+1)/count))
 	for i in range(line.size()):
 		var along := line[mini(i+1,line.size()-1)]-line[maxi(0,i-1)]
 		sides.append(along.cross(Vector3.DOWN).normalized())
@@ -29,7 +38,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		if i<fork-9 or i>=fork+4:
 			strip(i,0,.135,.021,.017,"cf963e")
 		for sign_d: float in [-1.,1.]:
-			if sign_d<0 and (abs(i+.5-junctions[0])<3 or abs(i+.5-fork)<3 or i>=line.size()-4):
+			if sign_d<0 and (abs(i+.5-junctions[0])<3 or abs(i+.5-fork)<3 or abs(i+.5-junctions[2])<3.5):
 				continue
 			strip(i,sign_d*3.83,.13,.023,.016,PAINT)
 			strip(i,sign_d*4.16,.38,.014,.019,"88867c")
@@ -56,12 +65,14 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var idx := fork-9 if side>0 else fork+3
 		var p := line[idx]+Vector3.UP*.028
 		span(p+sides[idx]*side*.13,p+sides[idx]*side*3.81,.32,.017,PAINT)
-	for i: int in [13,37,61,81]:
+	for i: int in [13,37,61,81,104,122,137]:
 		var base := point_at(i,4.92)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
-	for interval: Array in [[4,12],[16,30],[32,36],[39,55],[57,60],[69,79],[82,86]]:
+	for interval: Array in [[4,12],[16,30],[32,36],[39,55],[57,60],[69,79],[82,86],[88,101],[105,114]]:
 		rail(interval[0],interval[1])
+	add_child(repairs)
+	repairs.build_shop(stone)
 	var branch := Vector3(12.27,0,29.83).normalized()
 	add_child(stop_sign)
 	stop_sign.build(line[fork]+branch*8.1+Vector3.UP.cross(branch)*1.76,branch)
@@ -98,7 +109,9 @@ func rail(first: int,last: int) -> void:
 	guards.append(path)
 
 func blocked(at: Vector2) -> bool:
-	if at.x<294 or at.x>375 or absf(at.y+121.76+(at.x-310.77)*.465+4.94)>.85:
+	if at.x>383. and at.y> -157. and repairs.blocked(at):
+		return true
+	if at.x<294 or at.x>402 or absf(at.y+121.76+(at.x-310.77)*.465+4.94)>.85:
 		return false
 	for path in guards:
 		for i in range(1,path.size()):

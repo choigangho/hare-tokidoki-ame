@@ -62,6 +62,8 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 				span(last+top,p+top,0.075,0.032,CROWN)
 		last = p
 		valid = true
+	if track.id in ["w741234082","w679824249"]:
+		embankment(pts,track.id=="w741234082")
 	if track.id=="w741234082":
 		boundary(pts)
 		boundary(pts,true)
@@ -127,7 +129,7 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 	var last := Vector3.ZERO
 	for i in range(1,pts.size()-1):
 		var p := pts[i]
-		if east and (p.x<324 or p.x>393):
+		if east and (p.x<324 or p.x>454):
 			continue
 		if not east and (p.x<212 or p.x>297):
 			continue
@@ -163,3 +165,31 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 	wire.multimesh = batch
 	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wire)
+
+# 철길 두 줄의 높이가 달라지는 동쪽 경계. 양쪽 노반이 각자의 레일 높이를 따른다.
+func embankment(pts: PackedVector3Array,front: bool) -> void:
+	for i in range(1,pts.size()):
+		var a := pts[i-1]
+		var b := pts[i]
+		if minf(a.x,b.x)>456. or maxf(a.x,b.x)<361.:
+			continue
+		var face := (b-a).cross(Vector3.UP).normalized()
+		if face.z<0.:
+			face = -face
+		# 두꺼운 기초를 비스듬히 기울이면 앞뒤가 어긋나므로 얇은 윗판과 수직 몸통을 나눈다.
+		var axis := Vector3(b.x-a.x,0,b.z-a.z)
+		var depth := maxf(a.y,b.y)-.6
+		var base := (a+b)*.5
+		base.y = minf(a.y,b.y)-depth*.5-.13
+		piece(base,Vector3(4.37,depth,axis.length()+.035),"726e65",Basis.looking_at(axis))
+		span(a-Vector3.UP*.31,b-Vector3.UP*.31,4.4,.55,"817b71")
+		if not front:
+			continue
+		var left := a+face*2.265
+		var right := b+face*2.265
+		span(left-Vector3.UP*.025,right-Vector3.UP*.025,.35,.143,"afa899")
+		var post := Vector3(a.x,base.y,a.z)+face*2.213
+		piece(post,Vector3(.116,depth,.079),"595952",Basis.looking_at(axis))
+		for j in range(1,ceili(minf(a.y,b.y)-4.55)):
+			var down := Vector3.UP*(j-.22)
+			span(left-down-face*.067,right-down-face*.067,.04,.039,"595952")
