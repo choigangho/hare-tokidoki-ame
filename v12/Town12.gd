@@ -71,6 +71,10 @@ func _ready() -> void:
 			var rack := preload("res://DryingRack12.gd").new()
 			add_child(rack)
 			rack.build(house)
+			var fish_shop := preload("res://FishShop12.gd").new()
+			add_child(fish_shop)
+			fish_shop.build(house)
+			walker.port_windows.append(fish_shop)
 		if full and house.id=="B2557":
 			var lane := preload("res://BakeryLane12.gd").new()
 			lane.name = "BakeryLane"
