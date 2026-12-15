@@ -64,7 +64,7 @@ def plant(source,world,folder,scatter):
     plants = [a for a in plants if not (abs(a[1]-CENTER)<1.19 and 120.3<-a[3]<123.5 and a[0] in ('sedge','ajisai'))]
     p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
     x,_,z = p[t].mean(1).T
-    tri = t[(x>174)&(x<221)&(z<-118)&(z>-164)]
+    tri = t[(x>174)&(x<229)&(z<-118)&(z>-164)]
     ground = np.full((H,W),VOID,'f')
     draw(ground,p,tri,1.2)
     rng = np.random.default_rng(2376)
@@ -98,5 +98,17 @@ def plant(source,world,folder,scatter):
     q = p[tri]
     centers = q.mean(1)
     scatter(q[contains_xy(area,centers[:,0],-centers[:,2])],clear,rng,plants,'목욕탕·학교 비탈',.016)
+    # 과자점 아래 급커브는 도로보다 낮은 어깨에서 바로 솟는 급경사다.
+    # 기존 풀밭과 겹치지 않게 나누고, 수목은 걷는 길 밖 사면에만 심는다.
+    bend = Polygon([(215,157),(217,148),(221,136),(225,138),(221,152),
+                    (219,159),(213,160),(207,158)]).difference(area)
+    bank = q[contains_xy(bend,centers[:,0],-centers[:,2])]
+    scatter(bank,clear,np.random.default_rng(15355),plants,'과자점 아래 굽이',.064)
+    draw(ground,p,tri,4.0)
+    for kind,a,b,size,yaw in [('kusu',215,159,.78,.46),('kaki',218,153,.79,1.7),
+                              ('kusu',220,147,.7,2.5),('kaki',222,141,.67,-1.3)]:
+        h = ground[round((b-Y0)*SCALE),round((a-X0)*SCALE)]
+        if h!=VOID and not clear.intersects(Point(a,b)):
+            plants.append([kind,a,round(float(h)-.21,3),-b,size,yaw])
     (folder/'trees.json').write_text(json.dumps(plants,separators=(',',':')))
     (folder/'hill.json').write_text(json.dumps(records,separators=(',',':')))

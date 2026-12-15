@@ -69,6 +69,7 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
+		check_sweets_bend()
 		check_garden_turn()
 		check_school_garden()
 		check_hill()
@@ -434,6 +435,23 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_sweets_bend() -> void:
+	var path := PackedVector3Array([Vector3(191.83,0,-151.75),Vector3(199.03,0,-152.8),
+		Vector3(199.03,0,-151.47),Vector3(199.03,0,-152.8),Vector3(206.79,0,-153.15),
+		Vector3(212.59,0,-154.74),Vector3(213.29,0,-154.49),Vector3(216.64,0,-145.05),
+		Vector3(220.36,0,-136.84)])
+	var walker := town.walker
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(path)
+	if failed:
+		return
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 레몬밭 입구·과자점 문 앞·반사경 굽이 왕복 통과")
 
 func check_bath_path() -> void:
 	var walker := town.walker
