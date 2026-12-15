@@ -82,7 +82,8 @@ func gantry(world: Dictionary) -> void:
 				north.append(pos)
 			else:
 				pair.append(pos)
-	var last_wires := PackedVector3Array()
+	var spans := preload("res://WireSpan12.gd").new()
+	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
 	for i in range(1,north.size()):
 		var p := north[i]
@@ -115,10 +116,10 @@ func gantry(world: Dictionary) -> void:
 			piece(contact+Vector3.UP*0.19,Vector3(0.055,0.41,0.055),DARK_WIRE)
 			for ring in range(3):
 				piece(contact+Vector3.UP*(0.12+ring*0.08),Vector3(0.14,0.04,0.14),"c8c5ae")
-			if last_wires.size()==2:
-				span(last_wires[j],contact,0.017,0.017,DARK_WIRE)
+			spans.segment(last_wires[j],contact,.017)
 		last_pole = p
 		last_wires = wires
+	spans.finish(self)
 	finish_parts()
 
 const DARK_WIRE := "383b3b"
