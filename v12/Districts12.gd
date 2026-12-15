@@ -131,6 +131,10 @@ func finish(kind: String) -> Material:
 	if kind == "Window":
 		var glass := ShaderMaterial.new()
 		glass.shader = preload("res://Window12.gdshader")
+		var horizon := gray_map("window_view.bin","WV12",128)
+		if horizon:
+			glass.set_shader_parameter("skyline",horizon)
+			glass.set_shader_parameter("rows",float(horizon.get_height()))
 		materials[kind] = glass
 		return glass
 	if kind == "Facade":

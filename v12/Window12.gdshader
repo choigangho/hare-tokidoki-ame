@@ -1,12 +1,79 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 
-// 창틀 안쪽 9 cm에 천이 있다고 보고 시선 방향으로 투영한다.
-// 정점색은 창마다 같은 난수와 폭, 높이를 담고 있다.
+uniform sampler2D skyline : filter_linear, repeat_disable;
+uniform float rows = 0.;
+varying flat float horizon_row;
+
+void vertex() {
+	horizon_row = -1.;
+	if (UV.x>7.5) {
+		vec2 cell = floor((UV-vec2(8.,0.)+.25)*.5);
+		horizon_row = cell.x+64.*cell.y;
+		UV -= vec2(8.,0.)+2.*cell;
+	}
+}
+
+// 얇은 속커튼은 바깥 천보다 더 깊은 곳에 두고 유리창은 불투명하게 유지한다.
+vec3 drapes(vec2 uv, vec2 inner, vec2 size_m, float seed, float detail) {
+	float dye = fract(seed*31.73);
+	float pull = fract(seed*59.17);
+	float tie = fract(seed*13.61);
+	float center = .5+(dye-.5)*.13;
+	float y = uv.y-(.28+.23*tie);
+	float tuck = exp(-25.*y*y);
+	float half_gap = .018+pull*.24;
+	float left = half_gap*(.72+.7*tie);
+	float right = half_gap*(1.42-.72*tie);
+	if (seed<.39) {
+		// 한쪽으로 걷은 창
+		left = tie<.5 ? .52 : pull*.11-.18;
+		right = tie<.5 ? pull*.11-.18 : .52;
+	} else if (seed<.56) {
+		left = -.01;
+		right = -.01;
+	} else if (seed<.76) {
+		left *= .61+.81*tuck;
+		right *= .53+.92*tuck;
+	}
+	float x = uv.x-center;
+	float edge = max(-x-left,x-right)*size_m.x;
+	// 묶은 쪽만 주름을 당기고 바깥 끝은 창틀 가까이에 그대로 둔다.
+	float pattern = edge*min(1.75,.5/max(.5-(x<0. ? left : right),.12));
+	float folds = pattern*(34.+17.*tie)+.24*sin(uv.y*4.+dye*6.);
+	float wave = .79+detail*(.14*cos(folds)+.056*sin(folds*1.94+.8));
+	float hem = min(abs(edge-.023),abs(uv.y*size_m.y-.058));
+	wave *= 1.-.16*detail*(1.-smoothstep(.003,.009,hem));
+	vec3 linen = mix(vec3(.42,.382,.319),vec3(.198,.285,.30),dye);
+	if (dye<.12) { linen = vec3(.295,.17,.145); }
+	if (dye>.83) { linen = vec3(.30,.33,.216); }
+	if (seed>=.56 && seed<.76) {
+		float ribbon = 1.-smoothstep(.018,.029,abs(y+.046*x)*size_m.y);
+		wave *= 1.-.39*ribbon*detail;
+	}
+	vec3 behind = vec3(.031,.042,.048);
+	if (tie>.24) {
+		float pleat = .76+.13*detail*sin(inner.x*size_m.x*74.);
+		float border = smoothstep(.005,.036,abs(inner.x-.5));
+		behind += vec3(.16,.173,.167)*pleat*border;
+	}
+	return mix(behind,linen*wave,smoothstep(-.005,.005,edge));
+}
+
 void fragment() {
 	float seed = COLOR.r;
 	// 창밖의 발은 가까이서만 엮은 끈과 대나무 살을 구분한다.
-	if (UV.x>1.5) {
+	if (UV.x>3.5) {
+		// 젖빛 유리와 세로 골 유리. 멀어지면 가는 골만 사라진다.
+		float x = (UV.x-4.)*COLOR.g*6.;
+		float grain = cos(x*297.)*(1.-smoothstep(.003,.013,fwidth(x)));
+		float edge = min(min(UV.x-4.,5.-UV.x),min(UV.y,1.-UV.y));
+		vec3 frost = mix(vec3(.25,.32,.325),vec3(.50,.49,.435),seed);
+		ALBEDO = frost*(.78+.16*UV.y+.085*grain)*(.68+.32*smoothstep(.0,.11,edge));
+		EMISSION = vec3(.018,.026,.031);
+		ROUGHNESS = .56;
+		SPECULAR = .23;
+	} else if (UV.x>1.5) {
 		vec2 p = (UV-vec2(2.5,0.0))*COLOR.gb*vec2(6.0,4.0);
 		vec2 pixel = fwidth(p);
 		float row = p.y*77.0;
@@ -23,9 +90,10 @@ void fragment() {
 		vec2 size_m = max(COLOR.gb * vec2(6.0,4.0),vec2(0.1));
 		vec3 eye = mat3(INV_VIEW_MATRIX)*VIEW;
 		vec3 norm = mat3(INV_VIEW_MATRIX)*NORMAL;
-		float facing = max(0.12,dot(VIEW,NORMAL));
+		float facing = clamp(dot(VIEW,NORMAL),.12,1.);
 		vec3 right = cross(vec3(0.0,1.0,0.0),norm);
-		vec2 uv = UV - 0.09*vec2(dot(eye,right),eye.y)/(size_m*facing);
+		vec2 ray = vec2(dot(eye,right),eye.y)/(size_m*facing);
+		vec2 uv = UV - .085*ray;
 		vec2 border = min(UV,1.0-UV)*size_m;
 		float frame = 0.53+0.47*smoothstep(0.0,0.09,min(border.x,border.y));
 		float shade = 1.0-0.38*smoothstep(0.65,1.0,UV.y);
@@ -39,27 +107,26 @@ void fragment() {
 				// 내린 길이가 다른 가로 블라인드
 				float edge = 0.02+0.61*open;
 				float slat = (uv.y-edge)*size_m.y*19.0;
-				float band = 0.81+0.19*detail*sin(slat*6.28318);
+				float band = .81+.19*detail*sin(slat*6.28318);
+				if (variant>.64) { band = .93-.21*detail*(1.-smoothstep(.008,.021,abs(slat-.38)*.052)); }
 				vec3 blind = mix(vec3(0.40,0.37,0.30),vec3(0.19,0.26,0.26),variant);
 				inside = mix(inside,blind*band,smoothstep(edge-0.006,edge+0.006,uv.y));
 			} else if (seed<0.87) {
-				// 양쪽 주름과 묶인 부분의 곡률
-				float tuck = exp(-10.0*(uv.y-0.37)*(uv.y-0.37));
-				float gap = open*open*(0.20+0.19*tuck)-0.014;
-				float x = uv.x-0.5+(variant-0.5)*0.12;
-				float phase = (abs(x)-gap)*size_m.x*40.0;
-				float folds = 0.78+detail*(0.16*sin(phase)+0.055*sin(phase*2.13));
-				vec3 linen = mix(vec3(0.46,0.405,0.32),vec3(0.23,0.33,0.35),variant);
-				if (variant<0.15) { linen = vec3(0.31,0.18,0.15); }
-				float cloth = smoothstep(gap-0.009,gap+0.009,abs(x));
-				inside = mix(inside,linen*folds,cloth);
+				inside = drapes(uv,UV-.163*ray,size_m,seed,detail);
 			}
 		}
-		// 비스듬히 볼 때 보이는 옅은 하늘빛. 실내는 불투명하게 유지한다.
-		float sky = smoothstep(-0.24,0.5,reflect(-eye,norm).y);
+		vec3 reflected = reflect(-eye,norm);
+		float sky = smoothstep(-.24,.5,reflected.y);
+		if (horizon_row>=0. && horizon_row<rows) {
+			float azimuth = .5+atan(dot(reflected,right),facing)/PI;
+			float height = texture(skyline,vec2(azimuth,(horizon_row+.5)/rows)).r;
+			float angle = .5+asin(clamp(reflected.y,-1.,1.))/PI;
+			float blur = mix(.038,.009,detail);
+			sky = smoothstep(height-blur,height+blur,angle);
+		}
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
-		EMISSION = mix(vec3(0.011,0.016,0.022),vec3(0.065,0.102,0.137),sky)*(0.48+rim);
+		EMISSION = mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame;
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;
 	}

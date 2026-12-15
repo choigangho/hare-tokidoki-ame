@@ -5,7 +5,7 @@ from itertools import chain
 from wall_shade import bake_shade, SHOP_STYLES
 from blinds import hang
 from finishes import Finishes
-from utilities import prepare
+from utilities import prepare, clear_heaters
 import argparse
 import market
 import descent
@@ -35,6 +35,7 @@ import west_lane
 import north_ridge
 import roof_lane
 import rooftops
+import window_view
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -326,7 +327,7 @@ def surfaces(path,parts=None):
         yield part
 
 
-def pack(paths, dest, extra=(), *, heights=None):
+def pack(paths, dest, extra=(), *, heights=None, panes=None):
     # 48 m 칸별로 시야 밖 메시를 가리고 같은 재질의 색 차이는 정점에 담는다.
     groups = defaultdict(list)
     for path in paths:
@@ -341,6 +342,7 @@ def pack(paths, dest, extra=(), *, heights=None):
         if path.name=="SM_Houses.glb":
             canopy(groups)
             parts = list(read(path))
+            clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
             hillside.frontage(groups,path)
@@ -396,7 +398,8 @@ def pack(paths, dest, extra=(), *, heights=None):
                 entries(groups,pos,normal,triangles)
             if name=='H_pole' and path.name=='SM_Houses.glb':
                 laundry(groups,pos,normal,triangles)
-            glass = name=='Window' or (name=='H_glass' and path.name=='SM_Houses.glb')
+            frost = name=='H_glass_frost' and path.name=='SM_Houses.glb'
+            glass = name=='Window' or frost or (name=='H_glass' and path.name=='SM_Houses.glb')
             if name=='R_conc_stair':
                 # 계단은 월드 좌표로 골재를 잇는다. UV.x에 옆면 위에서부터의 깊이를 둔다.
                 uv = np.full((len(pos),2),-256.,dtype='f')
@@ -432,6 +435,10 @@ def pack(paths, dest, extra=(), *, heights=None):
             params = None
             if glass:
                 uv, params = window_data(pos, triangles)
+                if frost:
+                    uv[:,0] += 4
+                elif panes is not None:
+                    window_view.mark(pos,normal,triangles,uv,panes)
             elif path.name=="SM_Houses.glb":
                 finish = finishes.paint(name,pos,triangles,uv)
                 if finish is not None:
@@ -508,9 +515,11 @@ def bake(tmp):
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
     heights = build_walk(read,tmp,PLAN/"data",tmp/"walk.bin",steps)
+    panes = []
     for name, sources in files.items():
         base = tmp/'home' if name == 'Homes' else tmp
-        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb',steps,heights=heights)
+        pack([base/f'SM_{key}.glb' for key in sources],tmp/f'{name}.glb',steps,heights=heights,panes=panes)
+    window_view.bake(panes,read,tmp)
     coast(build_glb,tmp/"Coast.glb")
     world = json.loads((tmp/"world_v11.json").read_text())
     borders(world,PLAN/"data",heights,tmp/"trees.json")
@@ -528,7 +537,7 @@ def bake(tmp):
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     contact(world,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
-    for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    for extra in ("trail.bin","channel.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
