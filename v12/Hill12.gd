@@ -54,6 +54,7 @@ func build() -> void:
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
@@ -88,6 +89,44 @@ func bath_sign(path: PackedVector3Array) -> void:
 	board.piece(tip+Vector3(.044,0,0),Vector3(.112,.026,.009),RED)
 	board.piece(tip+Vector3(0,.044,0),Vector3(.026,.112,.009),RED)
 	board.finish_parts()
+
+# 지도 끝 너머로 이어지는 임도. 차단기 양 끝은 도로 폭보다 조금 길게 잡는다.
+func forest_gate() -> void:
+	var gate := preload("res://Shop12.gd").new()
+	add_child(gate)
+	gate.position = Vector3(73.46,103.45,-266.58)
+	var across := Vector3(.92,0,-.41).normalized()
+	gate.basis = Basis(across,Vector3.UP,across.cross(Vector3.UP))
+	var path := PackedVector3Array()
+	var bounds := Rect2(Vector2(gate.position.x,gate.position.z),Vector2.ZERO)
+	for x: float in [-2.26,-.75,.75,2.26]:
+		var foot := gate.position+across*x
+		path.append(foot)
+		bounds = bounds.expand(Vector2(foot.x,foot.z))
+	rails.append(path)
+	limits.append(bounds.grow(.35))
+	const PAINT := "ddd8ba"
+	const IRON := "514b41"
+	const RED := "b84b32"
+	for side: float in [-1,1]:
+		var x := side*1.81
+		gate.piece(Vector3(x,-.085,0),Vector3(.32,.39,.32),"858176")
+		gate.piece(Vector3(x,.57,0),Vector3(.134,1.12,.134),IRON)
+		gate.piece(Vector3(x,1.13,0),Vector3(.157,.034,.157),IRON)
+		gate.piece(Vector3(x,.99,0),Vector3(.14,.083,.14),PAINT)
+		for y: float in [.49,.87]:
+			gate.piece(Vector3(x,y,.069),Vector3(.168,.13,.135),IRON)
+			gate.piece(Vector3(x*.48,y,.121),Vector3(1.75,.082,.071),PAINT)
+			for u: float in [.51,1.05,1.54]:
+				gate.piece(Vector3(side*u,y,.121),Vector3(.225,.086,.074),RED)
+		gate.span(Vector3(x*.94,.49,.121),Vector3(side*.22,.87,.121),.038,.044,PAINT)
+		gate.piece(Vector3(.063*side,.68,.121),Vector3(.055,.46,.076),IRON)
+	gate.piece(Vector3(0,.708,.18),Vector3(.92,.43,.038),IRON)
+	gate.piece(Vector3(0,.708,.202),Vector3(.90,.41,.009),PAINT)
+	gate.load_type()
+	gate.letter("林 道",Vector3(0,.832,.212),.09,IRON)
+	gate.letter("通行止",Vector3(0,.653,.212),.192,RED)
+	gate.finish_parts()
 
 func fence(points: Array,entry := false,bank := false,farm := false) -> void:
 	var path := PackedVector3Array()

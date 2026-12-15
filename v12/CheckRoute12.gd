@@ -532,11 +532,20 @@ func check_north_turn(start: Vector3) -> void:
 		return
 	var road := PackedVector3Array([start,Vector3(74.63,0,-253.87),Vector3(74.58,0,-255.15),
 		Vector3(78.73,0,-255.15),Vector3(80.52,0,-256.39),Vector3(81.96,0,-258.92),
-		Vector3(80.50,0,-261.43),Vector3(77.74,0,-262.67),Vector3(75.12,0,-264.08)])
+		Vector3(80.50,0,-261.43),Vector3(77.74,0,-262.67),Vector3(75.12,0,-264.08),
+		Vector3(74.50,0,-264.88),Vector3(73.88,0,-265.67)])
 	follow(road)
 	if failed:
 		return
-	if absf(town.walker.foot_y-103.28)>.12:
+	# 차단기 양끝을 포함해 실제 보행 격자보다 촘촘하게 길 폭 전체를 검사한다.
+	for i in range(-60,61):
+		var at := Vector2(73.46,-266.58)+Vector2(.92,-.41)*(i*.05)
+		var ground := town.walker.height_at(at)
+		if is_finite(ground) and not town.walker.hill.blocked(at,ground):
+			push_error("[town12] 임도 차단기 통과 가능")
+			failed = true
+			return
+	if absf(town.walker.foot_y-103.39)>.12:
 		push_error("[town12] 정상 도로 굽이의 도착 높이 오류")
 		failed = true
 		return

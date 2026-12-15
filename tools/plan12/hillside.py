@@ -250,6 +250,21 @@ def verges(source,world,dest):
         if distance.min()<1.25 and not contains_xy(closed,center[0],-center[2]):
             plants.append([kind,*np.round(center-[0,.08,0],3),size,round(rng.uniform(-3,3),3)])
     scatter(shelf,closed,rng,plants,'정상 바깥 비탈')
+    # 윗도로 끝. 숲의 바깥선은 높게, 항구 쪽 시야는 낮은 풀만 남긴다.
+    slope = Polygon([(75.8,264),(83,260.8),(85,265),(77,272),(77,277),(72,276)])
+    shoulder = Polygon([(72,265.7),(70,278),(65,277),(66,269),(69,266)])
+    forest = q[contains_xy(slope,x,-z)|contains_xy(shoulder,x,-z)]
+    rng = np.random.default_rng(26658)
+    scatter(forest,closed,rng,plants,'윗도로 숲 가장자리')
+    centers = forest.mean(1)
+    centers = centers[~contains_xy(closed,centers[:,0],-centers[:,2])]
+    for east,north,kind,size in [(69,271,'kusu',1.06),(68,268,'kaki',.82),
+                                  (76,270,'kusu',1.15),(78,267,'kaki',.93),
+                                  (75,275,'kusu',.95),(82,265,'kusu',.9),(68,273,'kaki',.96)]:
+        distance = np.hypot(centers[:,0]-east,centers[:,2]+north)
+        if len(distance) and distance.min()<1.25:
+            root = centers[distance.argmin()]-[0,.12,0]
+            plants.append([kind,*np.round(root,3),size,round(rng.uniform(-3,3),3)])
     dest.write_text(json.dumps(plants,separators=(',',':')))
 
 
