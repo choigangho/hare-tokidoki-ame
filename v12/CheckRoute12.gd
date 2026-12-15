@@ -84,6 +84,7 @@ func run() -> void:
 		check_kiriya()
 		check_camera_lane()
 		check_market()
+		check_book_steps()
 		check_port_windows()
 		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_quay()
@@ -1041,6 +1042,39 @@ func check_port_windows() -> void:
 		follow(path)
 	if not failed:
 		print("[town12] 귤 가게부터 범포 공방까지 진열창 9곳과 세 줄 왕복 통과")
+
+func check_book_steps() -> void:
+	var walker := town.walker
+	var stairs := walker.hill.book_steps
+	if not stairs:
+		push_error("[town12] 헌책방 계단 누락")
+		failed = true
+		return
+	for x: float in [-1.65,0.,1.51,2.54]:
+		var path := PackedVector3Array()
+		for z: float in [2.15,1.69,1.49,1.29,1.09,.89,.65]:
+			var p := stairs.to_global(Vector3(x,0,z))
+			var h := walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(h) or (not path.is_empty() and absf(h-path[-1].y)>.23):
+				push_error("[town12] 헌책방 단차 오류 "+str(p))
+				failed = true
+				return
+			p.y = h
+			path.append(p)
+		var across := stairs.to_global(Vector3(2.52 if x<1 else -1.65,.014,.65))
+		path.append(across)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		if absf(walker.foot_y-across.y)>.005:
+			push_error("[town12] 헌책방 윗참 진입 실패")
+			failed = true
+			return
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 헌책방 여섯 단 네 줄과 책장 앞 윗참 왕복 통과")
 
 func check_market() -> void:
 	var hill := town.walker.hill

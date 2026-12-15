@@ -59,6 +59,7 @@ func build(data: Dictionary) -> void:
 		board.position = Vector3(0,1.125,.065)
 		add_child(board)
 	elif data.shop=="boat":
+		blade_sign(width*.5+.85,"造\n船",tint)
 		for i in range(36):
 			piece(Vector3(0,0.031+i*0.063,0.047),Vector3(width-0.09,0.061,0.04),"858f8e",Basis(Vector3.RIGHT,0.09))
 		letter("汐 待",Vector3(0,1.23,0.074),0.34,tint)
@@ -118,23 +119,12 @@ func display(kind: String,tint: String) -> void:
 				piece(Vector3(roll,.867,.225),Vector3(.046,.023,.004),tint)
 				piece(Vector3(roll,.703+h,.144),Vector3(.036,.025,.035),WOOD)
 			dyed_cloth(x,step,j)
-			if j==0:
-				# 기존 돌출 간판의 양면. 큰길과 항구 쪽 어느 쪽에서도 가게 이름을 읽는다.
-				for side: int in [-1,1]:
-					piece(Vector3(2.567+.064*side,3.7,.34),Vector3(.014,1.09,.49),tint)
-					letter("汐\n乃",Vector3(2.567+.078*side,3.7,.34),.288,PAPER,side*PI/2)
 		else:
 			for level in range(5 if kind=="books" else 3):
 				var y := base+level*(0.336 if kind=="books" else 0.44)
 				piece(Vector3(x,y,0.144),Vector3(step-0.045,0.034,0.21),WOOD)
 				if kind=="books":
-					var left := x-step/2+0.03
-					while left<x+step/2-0.095:
-						var w := rng.randf_range(0.024,0.062)
-						var h := rng.randf_range(0.165,0.28)
-						piece(Vector3(left+w/2,y+0.017+h/2,0.13),Vector3(w-0.002,h,0.16),GOODS[rng.randi_range(0,6)])
-						piece(Vector3(left+w/2,y+0.06,0.211),Vector3(w-0.005,0.012,0.003),PAPER)
-						left += w
+					book_row(x,step,y,j,level)
 				else:
 					for i in range(3):
 						var h := rng.randf_range(0.08,0.19)
@@ -150,6 +140,57 @@ func display(kind: String,tint: String) -> void:
 						add_child(vessel)
 	if kind=="citrus" or kind=="cloth":
 		piece(Vector3(0,base,0.14),Vector3(width-0.10,0.04,0.21),DARK)
+
+	if kind=="books":
+		blade_sign(width*.5+.85,"古\n本",tint)
+	elif kind=="cloth":
+		blade_sign(2.567,"汐\n乃",tint)
+
+func blade_sign(x: float,words: String,tint: String) -> void:
+	for side: int in [-1,1]:
+		piece(Vector3(x+.064*side,3.7,.34),Vector3(.014,1.09,.49),tint)
+		letter(words,Vector3(x+.078*side,3.7,.34),.288,PAPER,side*PI/2)
+
+func book_row(x: float,step: float,y: float,bay: int,level: int) -> void:
+	var left := x-step*.5+.03
+	var bottom := y+.017
+	var feature: bool = level==[3,2,3,4,3][bay%5]
+	var offset: int = [3,1,5,2,3][bay%5]
+	var index := 0
+	while left<x+step*.5-.095:
+		if feature and index==offset and left+.22<x+step*.5-.03:
+			book_cover(Vector3(left+.109,bottom,.223),bay%5)
+			left += .218
+		else:
+			var w := rng.randf_range(.019,.055)
+			var h := rng.randf_range(.165,.277)
+			var front := rng.randf_range(.187,.228)
+			var binding: String = GOODS[rng.randi_range(0,6)]
+			var center := Vector3(left+w*.5,bottom,front)
+			piece(center+Vector3(0,h*.5,-.067),Vector3(w-.002,h,.134),binding)
+			var foil := INK if binding==PAPER else PAPER
+			if rng.randf()<.7:
+				piece(center+Vector3(0,.033,.001),Vector3(w-.003,.012,.002),foil)
+			if rng.randf()<.52:
+				piece(center+Vector3(0,h-.054,.001),Vector3(w*.38,.065,.002),foil)
+			left += w
+		index += 1
+
+func book_cover(at: Vector3,index: int) -> void:
+	var titles := ["島の朝","猫と坂","潮風帖","雨の窓","月と舟"]
+	var sea: String = ["456461","854440","385869","534861","344655"][index]
+	piece(at+Vector3(0,.134,-.019),Vector3(.199,.268,.038),PAPER)
+	piece(at+Vector3(-.094,.134,.001),Vector3(.012,.268,.004),sea)
+	letter(titles[index],at+Vector3(.006,.213,.005),.042,INK)
+	# 표지마다 해의 위치와 섬의 윤곽이 조금씩 다르다.
+	for i in range(24):
+		var x := (i-11.5)*.0075+.006
+		var h := .062+.024*sin(42*x+index)+.013*cos(76*x-index)
+		piece(at+Vector3(x,h*.5+.009,.003),Vector3(.0076,h,.003),sea)
+	var sun := at+Vector3(.048 if index%2 else -.036,.138,.002)
+	for i in range(6):
+		piece(sun,Vector3(.044,.012,.002),"bc682f" if index<4 else "ac9062",Basis(Vector3.BACK,i*PI/6))
+	piece(at+Vector3(.006,.035,.006),Vector3(.18,.003,.002),PAPER)
 
 func dyed_cloth(x: float,step: float,index: int) -> void:
 	var cloth := QuadMesh.new()

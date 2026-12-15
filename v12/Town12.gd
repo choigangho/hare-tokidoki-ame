@@ -133,7 +133,7 @@ func _ready() -> void:
 	if full:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
-		walker.hill.build()
+		walker.hill.build(village.surfaces.get("Concrete034"))
 		walker.hill.school_plots.verge(walker.height_at)
 		var school_line := preload("res://SchoolLine12.gd").new()
 		add_child(school_line)
