@@ -23,7 +23,6 @@ void fragment() {
 	vec2 fade = 1.-smoothstep(vec2(.18),vec2(.87),px);
 	vec3 grain_color = texture(grain,roof*.32).rgb;
 	vec3 base = COLOR.rgb*(.78+.64*grain_color);
-	float row = line(p.y,.045,px.y)*fade.y;
 	ROUGHNESS = .82;
 	if(kind==1.) {
 		// 골의 양끝은 높고 가운데는 낮다. 얹힌 기와의 코도 같은 곡선을 따른다.
@@ -50,14 +49,26 @@ void fragment() {
 		float sheet = p.x*.63;
 		float pixel = px.x*.63;
 		float strength = 1.-smoothstep(.18,.76,pixel);
-		float rib = line(sheet,.032,pixel);
-		float shadow = line(sheet-.06,.043,pixel);
+		// 물길은 판을 따라 길게, 이음매 양쪽에는 좁게 때가 남는다.
+		float streak = texture(grain,roof*vec2(1.6,.14)).r-grain_color.r;
+		float rib = line(sheet,.033,pixel);
+		float shadow = line(sheet-.057,.041,pixel);
+		float fold = line(sheet+.065,.013,pixel);
+		float edge = 1.-smoothstep(.035,.19,abs(fract(sheet+.5)-.5));
 		float weather = fract(sin(floor(sheet)*17.69)*313.71)-.5;
-		base *= 1.+(.28*rib-.48*shadow+.145*weather)*strength;
-		NORMAL = normalize(NORMAL+ridge_axis*(rib-shadow)*.46*strength);
-		ROUGHNESS = .61+.14*weather*strength;
+		float bow = sin(6.283185*sheet);
+		base *= 1.+.65*streak+(.39*rib-.52*shadow-.15*fold-.21*edge+.26*weather)*strength;
+		NORMAL = normalize(NORMAL+ridge_axis*(.52*(rib-shadow)+.052*bow)*strength);
+		ROUGHNESS = clamp(.59+.48*streak+(.22*weather+.15*edge-.24*rib)*strength,.32,.9);
 	} else if(kind==3.) {
-		base *= 1.-.34*row-.2*line(p.x*.75+.5*mod(floor(p.y),2.),.022,px.x*.75)*fade.x*fade.y;
+		// 슬레이트의 엇갈린 줄눈과 햇빛을 받는 얇은 끝단
+		float col = p.x*.75+.5*mod(floor(p.y),2.);
+		float joint = line(col,.022,px.x*.75)*fade.x*fade.y;
+		float row = line(p.y+.025,.049,px.y)*fade.y;
+		float lip = line(p.y-.046,.026,px.y)*fade.y;
+		float tile = fract(sin(dot(floor(vec2(col,p.y)),vec2(7.43,3.17)))*213.4)-.5;
+		base *= 1.-.52*row+.19*lip-.32*joint+.22*tile*fade.x*fade.y;
+		NORMAL = normalize(NORMAL-.27*lip*cross(NORMAL,ridge_axis));
 	}
 	ALBEDO = base;
 }
