@@ -53,6 +53,7 @@ func build(wood: Texture2D,beds: Array) -> void:
 		beds.append(["shrub" if r>.15 else "sedge",site.x,42.+1.5*r,site.y,r*2.7,scatter.randf()*TAU])
 	bed.finish_tubes(pots)
 	bed.finish_parts()
+	terrace()
 	timber = wood
 	var along := Vector3(6.87,0,-3.38).normalized()
 	var base := Vector3(93.28,41.95,-95.13)
@@ -87,3 +88,27 @@ func build(wood: Texture2D,beds: Array) -> void:
 		for side: float in [-.953,.953]:
 			piece(Vector3(x+side,-1.694,.143),Vector3(.039,.037,.291),DARK)
 	finish_parts()
+
+# 능선 모퉁이 집의 2층 테라스. 기존 가슴벽 위를 따라 낮은 철제 난간을 잇는다.
+func terrace() -> void:
+	var deck := Structure12.new()
+	get_parent().add_child(deck)
+	var corner := Vector3(79.80,45.61,-110.21)
+	var paint := "52595a"
+	for endpoint: Vector3 in [Vector3(77.12,45.61,-111.57),Vector3(80.31,45.61,-111.46)]:
+		var length_m := endpoint.distance_to(corner)
+		var count := ceili(length_m/1.1)
+		var along := corner.direction_to(endpoint)
+		for h: float in [.10,.79]:
+			deck.span(corner+Vector3.UP*h,endpoint+Vector3.UP*h,.047,.047,paint)
+		for i in count+1:
+			if i==0 and length_m<2.:
+				continue
+			var base := corner.lerp(endpoint,float(i)/count)
+			deck.piece(base+Vector3.UP*.39,Vector3(.044,.82,.044),paint)
+			deck.piece(base+Vector3.UP*.026,Vector3(.091,.052,.091),paint)
+		for i in count:
+			for j in range(1,8):
+				var base := corner+along*(length_m*(i+j/8.)/count)
+				deck.piece(base+Vector3.UP*.44,Vector3(.017,.69,.017),paint)
+	deck.finish_parts()
