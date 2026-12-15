@@ -340,12 +340,62 @@ func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
 			return origin.y
 	return ground
 
+# 지붕 옆 윗골목은 사람이 비껴서기 어렵다. 장식은 돌담과 문틀 안쪽 폭만 쓴다.
+func window_garden(at: Vector3,frame: Basis) -> void:
+	var center := at+frame*Vector3(1.57,.237,.163)
+	piece(center,Vector3(1.19,.047,.324),"725744",frame)
+	for x: float in [-.45,.45]:
+		var bracket := center+frame*Vector3(x,-.043,-.153)
+		piece(bracket+frame.z*.134,Vector3(.036,.04,.31),"394744",frame)
+		span(bracket-Vector3.UP*.24,bracket+frame.z*.262,.026,.028,"394744")
+		piece(bracket-Vector3.UP*.115,Vector3(.041,.29,.039),"394744",frame)
+	# 처마 아래의 작은 수국과 잎 화분 두 개
+	for i in range(3):
+		var plant := preload("res://Border12.gd").new()
+		var item := MeshInstance3D.new()
+		if i==1:
+			item.mesh = plant.build(true)
+		else:
+			plant.rng.seed = 2338+i
+			plant.pot()
+			for j in range(28):
+				var angle := j*2.39996
+				var axis := Vector3(cos(angle),0,sin(angle))
+				var shade := Color("77943e").lerp(Color("275345"),plant.rng.randf())
+				plant.leaf(Vector3.UP*.267,axis,plant.rng.randf_range(.18,.46),plant.rng.randf_range(.11,.28),.032,shade)
+			item.mesh = plant.mesh_from_faces()
+		item.position = center+frame*Vector3((i-1)*.393,.038,.012)
+		item.basis = frame*Basis(Vector3.UP,i*1.85)
+		item.scale = Vector3.ONE*float([.60,.74,.53][i])
+		item.visibility_range_end = 48
+		add_child(item)
+
+func umbrella_hooks(at: Vector3,frame: Basis) -> void:
+	var rack := preload("res://Shop12.gd").new()
+	add_child(rack)
+	rack.position = at+frame*Vector3(-1.16,1.11,.03)
+	rack.basis = frame
+	rack.piece(Vector3.ZERO,Vector3(.46,.11,.058),"725744")
+	for i in range(3):
+		var peg := Vector3((i-1)*.153,0,.084)
+		rack.piece(peg,Vector3(.017,.018,.128),"394744")
+		rack.piece(peg+Vector3(0,.015,.064),Vector3(.021,.048,.017),"394744")
+		if i!=1:
+			var tilt := -.065 if i==0 else .03
+			var turn := Basis(Vector3.BACK,PI+tilt)
+			rack.prop("umbrella_black_closed" if i==0 else "umbrella_vinyl_closed",peg-turn*Vector3(-.04,.04,0),1.,turn)
+	rack.finish_parts()
+
 func build_porch(data: Dictionary,lane: String) -> void:
 	porch_paths[lane] = data.route
 	var at := Vector3(data.at[0],data.at[1],data.at[2])
 	var out := Vector3(data.front[0],0,data.front[2]).normalized()
 	var side := Vector3.UP.cross(out)
 	var frame := Basis(side,Vector3.UP,out)
+	if lane=="B2338":
+		window_garden(at,frame)
+	elif lane=="B2231":
+		umbrella_hooks(at,frame)
 	for p: Array in data.pots:
 		if not hydrangea:
 			hydrangea = preload("res://Border12.gd").new().build(true)

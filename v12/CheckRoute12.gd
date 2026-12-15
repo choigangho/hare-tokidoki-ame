@@ -156,6 +156,17 @@ func run() -> void:
 
 func check_roof_lane() -> void:
 	var walker := town.walker
+	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.
+	for ix in range(43):
+		for iy in range(11):
+			var at := Vector2(143.75+ix*.125,-157.125-iy*.125)
+			var ground := walker.height_at(at)
+			var dx := absf(ground-walker.height_at(at-Vector2(.125,0))) if ix>0 else 0.
+			var dy := absf(ground-walker.height_at(at+Vector2(0,.125))) if iy>0 else 0.
+			if not is_finite(ground) or ground<36.58 or maxf(dx,dy)>.215:
+				push_error("[town12] 지붕 골목 층계참 이음 확인 "+str(at))
+				failed = true
+				return
 	for branch: Array in [
 		[[146.64,157.53],[146.59,158.52],[145.57,160.33],[144.76,163.48],[144.65,166.46],
 		 [145.72,169.89],[146.96,172.62],[148.25,175.33],[149.85,177.85],[153.62,182.52],
