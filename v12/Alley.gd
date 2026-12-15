@@ -144,7 +144,7 @@ func build_alley(in_town: bool) -> void:
 			assert(result == OK)
 		get_tree().quit()
 
-func plant(data: String, species: String, at: Vector3, factor: float) -> void:
+func plant(data: String, species: String, at: Vector3, factor: float, height_factor := 1.0) -> void:
 	var tree := MeshInstance3D.new()
 	if not plants.has(species):
 		var doc := GLTFDocument.new()
@@ -157,7 +157,7 @@ func plant(data: String, species: String, at: Vector3, factor: float) -> void:
 		plants[species] = tree.mesh
 	else:
 		tree.mesh = plants[species]
-	tree.scale = Vector3.ONE * factor
+	tree.scale = Vector3(1.,height_factor,1.) * factor
 	tree.position = at
 	add_child(tree)
 

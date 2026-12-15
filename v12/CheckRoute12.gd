@@ -79,6 +79,7 @@ func run() -> void:
 		check_west_fork()
 		check_upper_entries()
 		check_avenue()
+		check_cycle_yard()
 		check_studio()
 		check_kiriya()
 		check_market()
@@ -744,6 +745,38 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 				failed = true
 				return
 	print("[town12] 난간 접근 ",edge.size()-1,"곳 통과")
+
+func check_cycle_yard() -> void:
+	var walker := town.walker
+	var yard := walker.cycle_yard
+	if not yard:
+		push_error("[town12] 공동주택 화단과 자전거 보관소 누락")
+		failed = true
+		return
+	for at: Vector2 in [Vector2(0,0),Vector2(4.98,.7),Vector2(5.94,.61),Vector2(7.96,.72),Vector2(6.52,-.45)]:
+		var p := yard.to_global(Vector3(at.x,0,at.y))
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town12] 화단·자전거·기둥 충돌 누락 "+str(at))
+			failed = true
+			return
+	# 빵집 옆에서 화단 뒤로 들어가 보관소 빈 칸까지 걸어갔다 돌아나온다.
+	var path := PackedVector3Array()
+	for at: Vector2 in [Vector2(-3,3),Vector2(-2.34,-2.25),Vector2(3.21,-1.88),Vector2(3.3,2.67),Vector2(6.93,2.66),Vector2(6.93,.46)]:
+		var p := yard.to_global(Vector3(at.x,0,at.y))
+		p.y = walker.height_at(Vector2(p.x,p.z))
+		if not p.is_finite():
+			push_error("[town12] 화단 옆 보행면 누락")
+			failed = true
+			return
+		path.append(p)
+	walker.reset()
+	walker.foot_y = path[0].y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 공동주택 화단 둘레와 자전거 보관소 빈 칸 왕복 통과")
 
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue

@@ -5,6 +5,7 @@ uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
+uniform mat4 cycle_yard;
 uniform bool signed_margin;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_asphalt;
@@ -163,6 +164,19 @@ void fragment() {
 			entry = min(entry,path_distance(p,vec2(2.94,8.7),vec2(.64,7.9)));
 			float trail_wear = .77*(1.-smoothstep(.12,.92,entry+.12*sin(p.y*1.26)));
 			worn = max(worn,max(trail_wear,max(line,side)));
+		}
+		// 빵집 옆 화단과 자전거 보관소 사이에서 흙이 드러난 길이 보도로 합쳐진다.
+		if (ground_pos.x>229. && ground_pos.x<247. && ground_pos.y> -70. && ground_pos.y< -53.) {
+			vec2 yard_pos = (cycle_yard*vec4(ground_pos.x,0.,ground_pos.y,1.)).xz;
+			float aisle = path_distance(yard_pos,vec2(3.23,-2.34),vec2(3.14,2.63));
+			aisle = min(aisle,path_distance(yard_pos,vec2(3.14,2.63),vec2(3.82,4.12)));
+			float wheels = length(vec2(max(0.,abs(yard_pos.x-6.46)-1.69),yard_pos.y-2.1));
+			float approach = 1.-smoothstep(.18,1.09,min(aisle,wheels)+.28*(noise-.26));
+			worn = max(worn,.76*approach);
+			vec2 edge = abs(yard_pos-vec2(.445,-.06))-vec2(1.765,.97);
+			vec2 pad_edge = abs(yard_pos-vec2(6.525,.585))-vec2(2.255,1.215);
+			float dist = min(length(max(edge,vec2(0.))),length(max(pad_edge,vec2(0.))));
+			occlusion = max(occlusion,.58*(1.-smoothstep(0.,.24,dist)));
 		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);
