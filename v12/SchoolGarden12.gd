@@ -155,29 +155,7 @@ func bars() -> void:
 				var mount := grip+Vector3.RIGHT*offset
 				tube(tubes,mount,.05,.071,paint)
 				tube(tubes,mount+Vector3.BACK*.05,.012,.022,FRAME,0.,PI/2)
-	for tint: String in tubes:
-		var pipe := CylinderMesh.new()
-		pipe.radial_segments = 12
-		pipe.rings = 1
-		pipe.top_radius = 1.
-		pipe.bottom_radius = 1.
-		pipe.height = 1.
-		pipe.material = part_material(tint)
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = pipe
-		batch.instance_count = tubes[tint].size()
-		for i in range(batch.instance_count):
-			batch.set_instance_transform(i,tubes[tint][i])
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = batch
-		add_child(node)
-
-func tube(tubes: Dictionary,at: Vector3,r: float,h: float,tint: String,roll:=0.,pitch:=0.) -> void:
-	if not tubes.has(tint):
-		tubes[tint] = []
-	var axes := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)
-	tubes[tint].append(Transform3D(axes*Basis.from_scale(Vector3(r,h,r)),at))
+	finish_tubes(tubes)
 
 func bench(at: Vector3,facing:=1.) -> void:
 	block(Vector2(at.x,at.z),Vector2(2.4,.65))

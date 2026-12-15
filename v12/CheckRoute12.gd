@@ -77,6 +77,7 @@ func run() -> void:
 		check_garden_turn()
 		check_school_garden()
 		check_playground()
+		check_school_wash()
 		check_hill()
 		check_ridge()
 		check_west_fork()
@@ -938,6 +939,36 @@ func check_playground() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 관찰원·철봉·그늘막 벤치 착석과 LN034 왕복 통과")
+
+func check_school_wash() -> void:
+	var walker := town.walker
+	var wash := walker.hill.wash
+	var path := PackedVector3Array([Vector3(193.,0,-183.31),Vector3(195.,0,-188.1)])
+	for p: Vector2 in [Vector2(-7.7,7.35),Vector2(-1.51,2.23),Vector2(-1.61,1.82),
+			Vector2(0,1.82),Vector2(1.61,1.82),Vector2(2.6,1.88),Vector2(5.57,1.88),
+			Vector2(4.73,11.28)]:
+		path.append(wash.to_global(Vector3(p.x,0,p.y)))
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	for direction in range(2):
+		for p in path:
+			follow(PackedVector3Array([p]))
+			if failed:
+				return
+			var local := wash.to_local(p)
+			if absf(local.x)<2. and local.z<2. and absf(walker.foot_y-23.419)>.01:
+				push_error("[town12] 수돗가 발판 높이 불일치")
+				failed = true
+				return
+		path.reverse()
+	for x: float in [-1.93,0.,1.93,2.72,5.045]:
+		var at := wash.to_global(Vector3(x,0,1.02))
+		if not walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town12] 교정 수돗가·화분 충돌 누락 %s"%at)
+			failed = true
+			return
+	print("[town12] 관찰원·수돗가 여섯 칸·나팔꽃 옆길 왕복과 발판·충돌 통과")
 
 func check_school_fence() -> void:
 	var walker := town.walker
