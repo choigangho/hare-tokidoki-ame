@@ -101,6 +101,7 @@ func run() -> void:
 		check_gym()
 		check_side_gym()
 		check_stationery()
+		check_east_bridges()
 		check_school_line()
 		check_ridge_forks()
 		check_fan_landing()
@@ -428,6 +429,47 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
+
+func check_east_bridges() -> void:
+	var walker := town.walker
+	var line := PackedVector2Array([Vector2(311.15,-190.17),Vector2(312.62,-187.72),
+		Vector2(314.73,-179.94),Vector2(317.44,-172.35),Vector2(319.4,-169.42),
+		Vector2(322.18,-169.68),Vector2(324.57,-170.55),Vector2(341.43,-178.93),Vector2(344,-179.5)])
+	for offset: float in [0.,-.18,.18]:
+		var route := PackedVector3Array()
+		for i in range(line.size()):
+			var tangent := line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]
+			var p := line[i]+tangent.normalized().orthogonal()*offset
+			route.append(Vector3(p.x,0,p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	for door: Array in [[326.365,16.05,-168.291,-.487,-.874,.79],[331.,15.47,-170.715,-.455,-.891,.79],
+			[337.392,14.91,-173.995,-.455,-.891,.64]]:
+		var at := Vector3(door[0],door[1],door[2])
+		var front := Vector3(door[3],0,door[4])
+		var start := at+front*2.65
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(PackedVector3Array([at+front*.55]))
+		if failed:
+			return
+		for side: float in [-1.,1.]:
+			var p := at+front*.54+Vector3.UP.cross(front)*side*float(door[5])
+			if not walker.hill.blocked(Vector2(p.x,p.z),at.y) or absf(walker.foot_y-at.y)>.16:
+				push_error("[town12] 동쪽 현관 다리 난간·문턱 확인 %s"%p)
+				failed = true
+				return
+		follow(PackedVector3Array([start]))
+		if failed:
+			return
+	print("[town12] LN112·LN048 내리막 세 줄과 현관 다리 세 곳 왕복 통과")
 
 func check_stationery() -> void:
 	var walker := town.walker

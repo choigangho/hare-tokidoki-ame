@@ -100,6 +100,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null) -> void:
 			porch(record.lips[-1])
 	gym_lane()
 	stationery_lane()
+	east_bridges()
 	add_child(school_plots)
 	school_plots.build_garden()
 	add_child(wash)
@@ -679,6 +680,54 @@ func join_landings(records: Array) -> void:
 		runs.LN141[2] = east
 
 # 연석의 단면은 항상 수직이다. 평면에서 앞뒤 방향의 이등분선을 따라 양쪽 끝점을 공유한다.
+func east_bridges() -> void:
+	# 비탈 위쪽 빨래 마당을 지나, 아래층 지붕과 같은 높이의 길을 따라간다.
+	fence([[312.88,189.45,19.39],[313.24,188.65,19.2],[313.66,187.73,19.07],
+		[313.98,186.54,18.91],[314.23,185.58,18.82],[314.49,184.61,18.72],
+		[314.74,183.65,18.61],[315,182.68,18.47],[315.26,181.72,18.37],[315.54,180.65,18.24]],false,true)
+	fence([[313.75,180.07,18.25],[313.98,179.23,18.12],[314.34,178.29,17.93],
+		[314.66,177.36,17.65],[315,176.4,17.39],[315.34,175.46,17.14],
+		[315.66,174.53,16.95],[316,173.57,16.74],[316.34,172.63,16.57]],false,false,false,false,true)
+	var path := [[317.63,168.3,16.25],[318.18,167.34,16.22],[318.86,166.96,16.22],
+		[319.5,166.98,16.25],[320.9,167.62,16.35],[321.7,167.99,16.35],[322.45,168.35,16.31],[323.76,168.95,16.21]]
+	var joins := [[[327.38,170.61,15.95],[328.67,171.22,15.84]],
+		[[332.12,172.79,15.34],[333.5,173.43,15.21],[334.84,174.06,15.11],[335.75,174.47,15.02]],
+		[[338.85,175.89,14.86],[339.55,176.21,14.84],[340.38,176.59,14.77],[341.65,177.18,14.57],[342.9,177.74,14.24]]]
+	var doors: Array = JSON.parse_string(FileAccess.get_file_as_string("res://EastDoors12.json"))
+	for i in range(doors.size()):
+		var row: Dictionary = doors[i]
+		var door := Vector3(row.door[0],row.door[1],row.door[2])
+		var front := Vector3(row.normal[0],0,row.normal[1])
+		var axis := Vector3.UP.cross(front)
+		for sign_x: float in [1.,-1.]:
+			var u := sign_x*(float(row.half)-.074)
+			var a := door+axis*u+front*.082
+			var b := door+axis*u+front*(float(row.depth)+float(row.skew)*u+.104)
+			b.y = float(row.street)+u*float(row.grade)
+			var corner := [b.x,-b.z,b.y]
+			if sign_x>0:
+				path.append(corner)
+				fence(path,false,false,false,false,true)
+			else:
+				path = [corner]
+				path.append_array(joins[i])
+			# 현관 쪽은 세로살을 넣고 상판 아래 보를 벽체까지 뻗는다.
+			entry_rail(a,b,true,true)
+			rails.append(PackedVector3Array([a,b]))
+			limits.append(Rect2(Vector2(a.x,a.z),Vector2.ZERO).expand(Vector2(b.x,b.z)).grow(.35))
+			span(a-Vector3.UP*.27-front*.17,b-Vector3.UP*.27,.125,.165,"575c57")
+		var frame := Basis(axis,Vector3.UP,front)
+		var eave := door+Vector3.UP*2.235+front*.405
+		var roof := frame*Basis(Vector3.RIGHT,.12)
+		var width := 2.03 if i!=2 else 1.63
+		piece(eave,Vector3(width,.069,.89),"526465",roof)
+		piece(eave+roof.z*.44,Vector3(width+.02,.094,.041),"394d4d",roof)
+		for sign_x: float in [-1.,1.]:
+			var anchor := door+axis*sign_x*(width*.5-.125)
+			span(anchor+Vector3.UP*1.91,anchor+Vector3.UP*2.18+front*.665,.037,.052,"625349")
+		piece(door+Vector3.UP*2.104+front*.113,Vector3(.35,.053,.16),"e2d9b9",frame)
+	fence(path,false,false,false,false,true)
+
 func stationery_lane() -> void:
 	var along := Vector3(4.79,0,10.51).normalized()
 	var front := along.cross(Vector3.UP)
@@ -940,13 +989,13 @@ func porch(last: Array) -> void:
 		pot.rotation.y = i*2.4
 		deck.add_child(pot)
 
-func entry_rail(a: Vector3,b: Vector3,first: bool) -> void:
+func entry_rail(a: Vector3,b: Vector3,first: bool,pickets := false) -> void:
 	var metal := "485854"
 	for end: Vector3 in ([a,b] if first else [b]):
 		piece(end+Vector3.UP*.425,Vector3(.045,.89,.045),metal)
 		piece(end+Vector3.UP*.024,Vector3(.094,.055,.094),"706e62")
 	span(a+Vector3.UP*.87,b+Vector3.UP*.87,.055,.047,"795743")
-	if absf(a.y-b.y)>.05:
+	if not pickets and absf(a.y-b.y)>.05:
 		span(a+Vector3.UP*.55,b+Vector3.UP*.55,.028,.028,metal)
 		return
 	span(a+Vector3.UP*.126,b+Vector3.UP*.126,.033,.033,metal)
