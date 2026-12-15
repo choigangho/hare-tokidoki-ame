@@ -1212,6 +1212,16 @@ func check_port_steps() -> void:
 		follow(PackedVector3Array([start,end,start]))
 		if failed:
 			return
+	# 길 쪽으로 접힌 옹벽이 남거나 지면이 끊기면 수국 비탈을 가로지를 수 없다.
+	check_step_strip(Vector2(68.42,-102),Vector2(65.65,-102))
+	for dx: float in [-.42,0.,.42]:
+		check_step_strip(Vector2(67.14+dx,-96.18),Vector2(68.24+dx,-99.94))
+	if failed:
+		return
+	if not walker.hill.blocked(Vector2(66.87,-98.21),36.35):
+		push_error("[town12] 수국 비탈 아래 여섯 단 난간 누락")
+		failed = true
+		return
 	var lane := PackedVector3Array([Vector3(64.92,0,-81.32),Vector3(64.92,0,-89.74),
 		Vector3(66.31,0,-93.59),Vector3(67.61,0,-97.4),Vector3(68.46,0,-101.35),
 		Vector3(69.81,0,-105.16),Vector3(70.64,0,-106.99),Vector3(71.5,0,-108.82),
@@ -1222,7 +1232,7 @@ func check_port_steps() -> void:
 	lane.reverse()
 	follow(lane)
 	if not failed:
-		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 하단 세 줄 통과")
+		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
 
 func check_harbor_yard() -> void:
 	var walker := town.walker
