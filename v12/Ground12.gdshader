@@ -2,6 +2,7 @@ shader_type spatial;
 #include "res://IronCover12.gdshaderinc"
 
 uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cement_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
@@ -56,13 +57,16 @@ void fragment() {
 	vec3 base = texture(surface_tex,paving_uv).rgb*COLOR.rgb*1.35;
 	// 낮은 단의 물때와 높은 옆벽의 빗물 자국. 젖은 자리는 골재가 진하게 보인다.
 	if (stair) {
-		float fleck = texture(surface_tex,paving_uv*3.17).g;
+		float fleck = texture(cement_tex,paving_uv*3.17).g;
 		vec2 runoff = mix(bank_uv*vec2(1.61,.24),ground_pos*.48,upward);
-		float stain = texture(surface_tex,runoff).r;
+		float stain = texture(cement_tex,runoff).r;
 		float depth = (1.-upward)*smoothstep(.04,.21,UV.x);
 		float ochre = 1.-smoothstep(.18,.49,stain+.32*(fleck-.38));
-		base *= (.71+fleck*.66)*mix(vec3(1.),vec3(.69,.60,.51),ochre*.67);
-		base *= 1.-depth*(.25+.24*ochre);
+		base *= (.56+fleck*1.27)*mix(vec3(1.),vec3(.69,.60,.51),ochre*.67);
+		base *= 1.-depth*(.33+.24*ochre);
+		float edges = smoothstep(.09,.91,contact.b+.91*(fleck-.31));
+		base *= mix(vec3(1.),vec3(.62,.565,.51),edges*upward);
+		roughness = .81+.12*edges;
 	}
 	// 보행이 잦은 가운데는 밝게 닳고, 포장 끝과 단 아래에는 모래와 물때가 남는다.
 	if (!soil && !yard && UV.y > -511. && upward>.05) {

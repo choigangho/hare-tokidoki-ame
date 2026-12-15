@@ -6,27 +6,40 @@ const PIPE := "68675e"
 const STONE := "98948b"
 const BLOCK := "777772"
 const DARK_BLOCK := "6c6b63"
+const CAP := "b2ae9f"
 const IVORY := "e1d4bb"
 const TILE := "50525b"
 const SHED := "897166"
+const LOW := Vector3(320.52,38.62,-305.65)
+const HIGH := Vector3(346.52,41.68,-309.64)
+# 물빼기 관 두 곳의 가로 위치와 줄눈 사이 높이. 벽 재질과 공유한다.
+const LOW_DRAINS := Vector3(1.9,4.94,-1.075)
+const HIGH_DRAINS := Vector3(.38,4.18,-1.075)
 var grain: Dictionary = {}
 var pipes := {}
 var roof := SurfaceTool.new()
+var panes := SurfaceTool.new()
 
 func build(village: Node) -> void:
 	grain = {WOOD:village.surface_texture("Wood098"),IVORY:village.surface_texture("Plaster001"),
 			STONE:village.surface_texture("Concrete048")}
+	grain[CAP] = grain[STONE]
 	grain[BLOCK] = grain[STONE]
 	grain[DARK_BLOCK] = grain[STONE]
 	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# 서쪽 집은 안채를 뒤로 물리고 길 쪽으로 낮은 툇마루를 낸다.
-	house(Vector3(320.52,38.62,-305.65),.046,13.42,5.48,1)
-	house(Vector3(346.52,41.68,-309.64),.064,13.46,6.32,2)
+	house(LOW,.046,13.42,5.48,1)
+	house(HIGH,.064,13.46,6.32,2)
 	house(Vector3(354.69,33.94,-279.24),.226,2.86,2.54,0)
 	roof.set_material(village.finish("Roof"))
 	var top := MeshInstance3D.new()
 	top.mesh = roof.commit()
 	add_child(top)
+	panes.set_material(village.finish("Window"))
+	var glass := MeshInstance3D.new()
+	glass.mesh = panes.commit()
+	add_child(glass)
 	finish_parts()
 	finish_tubes(pipes)
 	for node: Node3D in get_children():
@@ -36,13 +49,18 @@ func build(village: Node) -> void:
 			node.visibility_range_end_margin = 12.
 
 func part_material(tint: String) -> Material:
-	var mat := super.part_material(tint) as StandardMaterial3D
-	if grain.has(tint):
-		mat.albedo_texture = grain[tint]
-		mat.uv1_triplanar = true
-		mat.uv1_world_triplanar = true
-		mat.uv1_scale = Vector3.ONE*.43
-		mat.albedo_color *= 1.37
+	if not grain.has(tint):
+		return super.part_material(tint)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://Patina12.gdshader")
+	mat.set_shader_parameter("grain",grain[tint])
+	mat.set_shader_parameter("noise_tex",grain[STONE])
+	mat.set_shader_parameter("paint",Color(tint))
+	mat.set_shader_parameter("surface_type",2 if tint==WOOD else (1 if tint==IVORY else 0))
+	mat.set_shader_parameter("site_a",LOW)
+	mat.set_shader_parameter("site_b",HIGH)
+	mat.set_shader_parameter("outlets_a",LOW_DRAINS)
+	mat.set_shader_parameter("outlets_b",HIGH_DRAINS)
 	return mat
 
 var origin: Vector3
@@ -141,13 +159,29 @@ func house(site: Vector3,angle: float,w: float,d: float,floors: int) -> void:
 		for x: float in [-1.24,3.82]:
 			board(x,1.12,side+.95,.106,2.2,.106,WOOD)
 
+# 두 짝의 유리 깊이는 달라도 속커튼은 한 장으로 이어진다.
+func pane(center: Vector3,axes: Basis,w: float,h: float,frost: bool,side: float,variant: float) -> void:
+	var span_m := w if side==0. else w*.5-.034
+	for corner: Vector2 in [Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.RIGHT]:
+		var u := (corner.x-.5)*span_m
+		var uv := Vector2((u+side*w*.25)/w+.5,corner.y)
+		if frost:
+			uv.x += 4.
+		panes.set_uv(uv)
+		panes.set_color(Color(variant,w/6.,h/4.))
+		panes.set_normal(axes.z)
+		panes.add_vertex(center+axes.x*u+axes.y*(corner.y-.5)*h)
+
 func window(center: Vector3,yaw: float,w: float,h: float,frost: bool) -> void:
 	var axes := frame*Basis(Vector3.UP,yaw)
 	var c := origin+frame*center
+	var variant := fposmod(c.x*.373+c.y*.178+c.z*.076,1.)
 	piece(c+axes.z*.04,Vector3(w+.12,h+.12,.098),TRIM,axes)
 	for sign_x: float in [-1.,1.]:
 		var sash := c+axes.x*sign_x*w*.25+axes.z*(.115+.012*sign_x)
-		piece(sash,Vector3(w*.5-.034,h,.041),"9ba29a" if frost else "59666a",axes)
+		pane(sash+axes.z*.02,axes,w,h,frost,sign_x,variant)
+		piece(sash+axes.x*sign_x*(w*.25-.012),Vector3(.043,h,.068),TRIM,axes)
+		piece(sash-axes.x*sign_x*(w*.25-.012),Vector3(.04,h,.061),WOOD,axes)
 		piece(sash+axes.z*.026,Vector3(w*.5,.046,.056),WOOD,axes)
 		if frost:
 			for j in range(3):
@@ -157,7 +191,7 @@ func window(center: Vector3,yaw: float,w: float,h: float,frost: bool) -> void:
 
 func door(x: float,z: float) -> void:
 	board(x,1.08,z,1.9,2.16,.18,TRIM)
-	board(x,1.29,z+.11,1.72,1.54,.05,"9ba29a")
+	pane(at(x,1.29,z+.134),frame,1.72,1.54,true,0.,.67)
 	for j in range(17):
 		board(x-.84+.105*j,1.05,z+.15,.038,2.05,.039,WOOD)
 	board(x,.53,z+.15,1.78,.09,.055,TRIM)
@@ -170,7 +204,7 @@ func door(x: float,z: float) -> void:
 func front_yard(side: float,edge: float) -> void:
 	# 부엌 아래 좁은 마당은 비탈에 박힌 블록 축대 위에 놓는다.
 	board(0,-2.21,(side+edge)*.5,13.69,3.5,edge-side,DARK_BLOCK)
-	board(0,-.47,edge-.075,13.86,.112,.24,"b2ae9f")
+	board(0,-.47,edge-.075,13.86,.112,.24,CAP)
 	for row in range(9):
 		var start := -6.84
 		for col in range(19):
@@ -180,6 +214,11 @@ func front_yard(side: float,edge: float) -> void:
 			board((start+stop)*.5,-.637-row*.219,edge,(stop-start)-.012,.206,.073,
 				DARK_BLOCK if (row*5+col*3)%7<2 else BLOCK)
 			start = stop
+	var drains := LOW_DRAINS if origin==LOW else HIGH_DRAINS
+	for x: float in [drains.x,drains.y]:
+		# 벽 밖으로 나온 테두리와 안쪽 어둠을 두 겹으로 둔다.
+		tube(pipes,at(x,drains.z,edge+.041),.057,.078,PIPE,0.,PI*.5)
+		tube(pipes,at(x,drains.z,edge+.081),.043,.004,"292723",0.,PI*.5)
 	# 문 앞 낮은 울타리와 마당 끝의 장대.
 	for x: float in [-6.65,-5.25,-3.85,-1.31,.01,1.33,2.65,3.97,5.29,6.61]:
 		board(x,-.052,edge-.069,.066,.77,.066,TRIM)
