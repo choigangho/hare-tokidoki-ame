@@ -82,7 +82,7 @@ func finish(kind: String) -> Material:
 	if kind=="Coast":
 		var coast := ShaderMaterial.new()
 		coast.shader = preload("res://Coast12.gdshader")
-		var shade := gray_map("harbor.bin","HB12",1024)
+		var shade := gray_map("harbor.bin","HB12",1152)
 		if shade:
 			coast.set_shader_parameter("harbor",shade)
 		materials[kind] = coast
@@ -272,7 +272,7 @@ func gray_map(file: String,header: String,width: int) -> Texture2D:
 		return null
 	var w := raw.decode_u32(4)
 	var h := raw.decode_u32(8)
-	if (w!=width and not (header=="TR12" and w==800)) or h<1 or h>8192:
+	if (w!=width and not (header=="TR12" and w==800) and not (header=="HB12" and w==1024)) or h<1 or h>8192:
 		push_warning("[town12] "+file+" 크기 오류")
 		return null
 	var data := raw.slice(12).decompress(w*h,FileAccess.COMPRESSION_DEFLATE)
