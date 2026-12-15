@@ -26,6 +26,58 @@ func footprint(box: AABB,pose: Transform3D) -> PackedVector2Array:
 	hull.resize(hull.size()-1)
 	return hull
 
+# 중심선만 맞고 손잡이가 굽이를 가로지르거나 뒤집힌 경우도 실제 삼각형에서 찾는다.
+func check_grip(scene: Alley) -> void:
+	var grip := scene.get_node("BendGrip") as MeshInstance3D
+	var arrays := grip.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var path := scene.rail.duplicate()
+	path.insert(0,path[0]+Vector3.DOWN*.18)
+	path.append(path[-1]+Vector3.DOWN*.18)
+	var nearest := PackedFloat32Array()
+	nearest.resize(path.size())
+	nearest.fill(INF)
+	for i in range(0,indices.size(),3):
+		var a := vertices[indices[i]]
+		var b := vertices[indices[i+1]]
+		var c := vertices[indices[i+2]]
+		require((c-a).cross(b-a).dot(normals[indices[i]])>0.,"난간 단면 뒤집힘 %d" % i)
+		for sample: Vector3 in [a,(a+b+c)/3.]:
+			var gap := INF
+			for j in path.size():
+				nearest[j] = minf(nearest[j],path[j].distance_to(sample))
+				if j>0:
+					var foot := Geometry3D.get_closest_point_to_segment(sample,path[j-1],path[j])
+					gap = minf(gap,foot.distance_to(sample))
+			require(gap<.067,"난간 굽이 이탈 "+str(sample))
+	for j in path.size():
+		require(nearest[j]<.06,"난간 굽이 누락 %d" % j)
+
+func check_steps(scene: Alley,count: int) -> void:
+	var flight := scene.get_node("BendSteps") as MeshInstance3D
+	var faces := flight.mesh.get_faces()
+	var tops := {}
+	var noses := 0
+	for i in range(0,faces.size(),3):
+		var a := faces[i]
+		var b := faces[i+1]
+		var c := faces[i+2]
+		var normal := (c-a).cross(b-a).normalized()
+		require(normal.length_squared()>.99 and normal.y>=-.001,"계단 면 뒤집힘 %d" % i)
+		if normal.y>.999:
+			var level := roundi(a.y*1000.)
+			tops[level] = int(tops.get(level,0))+1
+		elif normal.y>.01:
+			var bevel := maxf(a.y,maxf(b.y,c.y))-minf(a.y,minf(b.y,c.y))
+			require(absf(bevel-.012)<.0001,"계단 코 높이 오류 %d" % i)
+			noses += 1
+	require(noses==count*2,"계단 코 누락")
+	for i in count:
+		var level := roundi(scene.line[scene.stair_start+i].y*1000.)
+		require(tops.get(level,0)==2,"디딤판 누락 %d" % i)
+
 func check() -> void:
 	var scene := Alley.new()
 	root.add_child(scene)
@@ -35,6 +87,8 @@ func check() -> void:
 	if failed:
 		quit(1)
 		return
+	check_grip(scene)
+	check_steps(scene,count)
 	# 단면 사이에 뒤집힌 삼각형이 있으면 아래 포장이 위로 튀어나온다.
 	for i in range(scene.stair_start):
 		var a := scene.lane_edge(i,-1.)
