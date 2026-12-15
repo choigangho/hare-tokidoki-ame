@@ -6,11 +6,13 @@ const WHITE := "f2e7cd"
 const BLUE := "29606d"
 const ORANGE := "db562c"
 const RUBBER := "262f32"
+var life_ring := TorusMesh.new()
 var boat := Node3D.new()
 var berth := Vector3.ZERO
 var elapsed := 0.
 var moorings: Array[MeshInstance3D] = []
 var anchors := PackedVector3Array()
+var fenders: Array[MeshInstance3D] = []
 var cleats := PackedVector3Array()
 
 func build(data: Dictionary) -> void:
@@ -31,6 +33,13 @@ func build(data: Dictionary) -> void:
 		barrier(start,Vector3(sign_x*2.6,0,road),false)
 	for x: float in data.lamps:
 		lamp(Vector3(x,0,data.lamp_depth))
+	life_ring.inner_radius = .228
+	life_ring.outer_radius = .367
+	life_ring.rings = 64
+	life_ring.ring_segments = 16
+	var enamel := ShaderMaterial.new()
+	enamel.shader = preload("res://Buoy12.gdshader")
+	life_ring.material = enamel
 	for x: float in [-12.,4.,15.5]:
 		ring(Vector3(x,.84,shore-.107))
 	for x: float in [-15,-8,-4,0,4,8,12,16]:
@@ -77,12 +86,28 @@ func barrier(a: Vector3,b: Vector3,water: bool) -> void:
 		span(a+up*.53,b+up*.53,.038,.035,IRON)
 
 func ring(at: Vector3) -> void:
-	piece(at+Vector3.BACK*.055,Vector3(.78,.54,.055),IRON)
-	for j in range(32):
-		var a := Vector3.RIGHT.rotated(Vector3.BACK,j*TAU/32)
-		var b := Vector3.RIGHT.rotated(Vector3.BACK,(j+1)*TAU/32)
-		var color := WHITE if j%8<2 else ORANGE
-		piece(at+(a+b)*.158,Vector3(.116,.075,.106),color,Basis(Vector3.BACK,(j+.5)*TAU/32))
+	var float_ring := MeshInstance3D.new()
+	float_ring.mesh = life_ring
+	float_ring.position = at-Vector3.BACK*.041
+	float_ring.rotation.x = PI*.5
+	add_child(float_ring)
+	for side: float in [-1.,1.]:
+		for h: float in [.195,-.592]:
+			piece(at+Vector3(side*.237,h,.079),Vector3(.057,.056,.107),IRON)
+		piece(at+Vector3(side*.237,-.198,.048),Vector3(.038,.818,.046),IRON)
+		piece(at+Vector3(side*.237,-.249,-.027),Vector3(.046,.032,.19),TOP)
+		piece(at+Vector3(side*.237,-.211,-.116),Vector3(.046,.091,.025),TOP)
+	# 흰 띠마다 고정된 둘레 밧줄 네 고리.
+	for j in range(4):
+		var last := Vector3.ZERO
+		for k in range(13):
+			var t := k/12.
+			var angle := PI*.5*(j+t+.5)
+			var axis := Vector3(cos(angle),sin(angle),0)
+			var point := float_ring.position+axis*(.352+.082*sin(PI*t))
+			if k:
+				span(last,point,.016,.016,"d2c4a6")
+			last = point
 
 func lamp(at: Vector3) -> void:
 	piece(at+Vector3.UP*.285,Vector3(.24,.59,.24),IRON)
@@ -96,7 +121,7 @@ func lamp(at: Vector3) -> void:
 	piece(top-Vector3.UP*.278,Vector3(.332,.043,.332),IRON)
 
 func panel(mesh: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,color: String) -> void:
-	mesh.set_color(Color(color))
+	mesh.set_color(Color(color).srgb_to_linear())
 	mesh.set_normal((b-a).cross(c-a).normalized())
 	for pt: Vector3 in [a,c,b,a,d,c]:
 		mesh.add_vertex(pt)
@@ -142,15 +167,114 @@ func skiff() -> void:
 		for x: float in [-3.62,3.68]:
 			cabin.piece(Vector3(x,.607 if x<0 else .731,s*.48),Vector3(.16,.412 if x<0 else .59,.144),IRON)
 	for i in range(4):
-		cabin.piece(Vector3(-3.26+.53*i,.62,.15),Vector3(.506,.345,1.36),"407787" if i%2==0 else BLUE)
+		var lid := Vector3(-3.26+.53*i,.62,.103)
+		cabin.piece(lid,Vector3(.506,.345,1.36),BLUE)
+		cabin.piece(lid+Vector3.UP*.184,Vector3(.524,.045,1.388),"407787")
+		for s: float in [-1,1]:
+			cabin.piece(lid+Vector3(0,.207,.446*s),Vector3(.163,.009,.047),IRON)
+			cabin.piece(lid+Vector3(0,.212,.446*s),Vector3(.118,.012,.021),TOP)
+		for j in range(5):
+			cabin.piece(lid+Vector3(.086*(j-2),.207,0),Vector3(.018,.008,.699),BLUE)
 	cabin.piece(Vector3(.31,2.22,0),Vector3(2.654,.133,1.86),WHITE)
 	cabin.piece(Vector3(.32,2.311,0),Vector3(2.686,.059,1.88),BLUE)
 	cabin.piece(Vector3(.45,3.44,0),Vector3(.064,2.315,.064),WHITE)
 	cabin.piece(Vector3(.45,3.46,0),Vector3(.054,.052,1.24),IRON)
 	cabin.piece(Vector3(.45,4.62,0),Vector3(.109,.11,.107),ORANGE)
 	cabin.span(Vector3(-.66,2.34,0),Vector3(.44,4.36,0),.018,.018,RUBBER)
-	cabin.span(Vector3(1.55,2.34,0),Vector3(.47,4.36,0),.018,.018,RUBBER)
+	cabin.span(Vector3(1.55,2.34,0),Vector3(.47,3.734,0),.018,.018,RUBBER)
+	# 갑판 위 밧줄과 둥근 완충재도 배의 좌표를 따른다.
+	equipment(cabin)
+	deck(cabin)
 	cabin.finish_parts()
+
+func equipment(cabin: Structure12) -> void:
+	var rope_color := "bd9864"
+	var last := Vector3.ZERO
+	for j in range(161):
+		var phase := TAU*j/24.
+		var radius := .121+.00147*j
+		var p := Vector3(2.31+cos(phase)*radius*1.27,.47,sin(phase)*radius)
+		if j>0:
+			cabin.span(last,p,.033,.036,rope_color)
+		last = p
+	cabin.span(last,Vector3(2.68,.469,-.49),.033,.036,rope_color)
+	cabin.span(Vector3(2.68,.469,-.49),Vector3(3.32,.471,-.34),.033,.036,rope_color)
+	cabin.piece(Vector3(4.265,.78,0),Vector3(.078,.698,.08),IRON)
+	var bladder := CapsuleMesh.new()
+	bladder.height = .679
+	bladder.radius = .151
+	bladder.radial_segments = 16
+	bladder.rings = 5
+	bladder.material = part_material("e39845")
+	for anchor: Vector3 in [Vector3(-2.81,.71,-1.13),Vector3(-.9,.68,-1.21),Vector3(1.05,.715,-1.174),Vector3(2.45,.81,-.98)]:
+		var ball := MeshInstance3D.new()
+		ball.mesh = bladder
+		ball.position = anchor+Vector3(0,-.465,-.134)
+		ball.rotation.x = -.115
+		ball.visibility_range_end = 58.
+		boat.add_child(ball)
+		fenders.append(ball)
+		var stem := ball.position+ball.basis.y*.339
+		cabin.piece(stem,Vector3(.069,.088,.074),BLUE,ball.basis)
+		cabin.span(stem,anchor+Vector3.UP*.035,.023,.023,rope_color)
+		cabin.piece(anchor,Vector3(.089,.089,.099),TOP)
+	for s: float in [-1.,1.]:
+		cabin.piece(Vector3(1.383,1.794,.357*s),Vector3(.044,.767,.052),WHITE)
+		cabin.span(Vector3(1.396,1.463,.36*s),Vector3(1.401,1.914,.618*s),.023,.021,RUBBER)
+	cabin.piece(Vector3(1.391,1.792,0),Vector3(.052,.77,.055),WHITE)
+
+func deck(cabin: Structure12) -> void:
+	# 선실 위 손잡이와 환기구, 양옆 미닫이창.
+	var alloy := "b3bcb1"
+	for s: float in [-1,1]:
+		for x: float in [-.832,.31,1.452]:
+			cabin.piece(Vector3(x,2.431,.789*s),Vector3(.035,.201,.035),alloy)
+		cabin.piece(Vector3(.31,2.531,.789*s),Vector3(2.317,.034,.035),alloy)
+		cabin.piece(Vector3(.45,3.535,.525*s),Vector3(.13,.114,.133),WHITE)
+		cabin.piece(Vector3(.45,3.632,.525*s),Vector3(.111,.091,.111),"d76441" if s<0 else "468783")
+		cabin.piece(Vector3(.15,.928,.791*s),Vector3(1.386,.61,.037),BLUE)
+		cabin.piece(Vector3(.15,.928,.815*s),Vector3(1.319,.548,.024),"b4c9bf")
+		cabin.piece(Vector3(-.211,1.049,.845*s),Vector3(.176,.035,.037),IRON)
+		for j in range(6):
+			cabin.piece(Vector3(.492,.79+.054*j,.833*s),Vector3(.329,.023,.027),IRON)
+		for x: float in [-.54,1.396]:
+			cabin.piece(Vector3(x,1.449,.861*s),Vector3(.027,.853,.028),alloy)
+			for y: float in [1.051,1.856]:
+				cabin.piece(Vector3(x,y,.79*s),Vector3(.027,.031,.147),alloy)
+		var last := Vector3.ZERO
+		for foot: Vector3 in [Vector3(1.67,.765,.996),Vector3(2.42,.796,.953),Vector3(3.49,.945,.586),Vector3(4.285,1.112,0)]:
+			foot.z *= s
+			var high := foot+Vector3.UP*.551
+			if foot.z!=0 or s>0:
+				cabin.piece(foot+Vector3.UP*.27,Vector3(.031,.58,.031),alloy)
+			if last!=Vector3.ZERO:
+				cabin.span(last,high,.031,.031,alloy)
+				cabin.span(last-Vector3.UP*.267,high-Vector3.UP*.267,.022,.022,alloy)
+			last = high
+	for j in range(2):
+		var base := Vector3(-.279+j*1.31,2.376,.341)
+		cabin.piece(base,Vector3(.493,.092,.406),IRON)
+		cabin.piece(base+Vector3.UP*.057,Vector3(.539,.046,.437),WHITE)
+		for k in range(6):
+			cabin.piece(base+Vector3((k-2.5)*.069,.084,0),Vector3(.032,.018,.323),TOP)
+	cabin.piece(Vector3(.45,2.427,0),Vector3(.207,.191,.221),IRON)
+	cabin.piece(Vector3(-.615,2.437,-.445),Vector3(.109,.215,.117),WHITE)
+	cabin.span(Vector3(-.615,2.51,-.445),Vector3(-.84,3.686,-.445),.019,.019,RUBBER)
+	var fabric := QuadMesh.new()
+	fabric.size = Vector2(1.04,.51)
+	fabric.subdivide_width = 31
+	fabric.subdivide_depth = 7
+	var print_mat := ShaderMaterial.new()
+	print_mat.shader = preload("res://Pennant12.gdshader")
+	fabric.material = print_mat
+	var flag := MeshInstance3D.new()
+	flag.name = "Pennant"
+	flag.mesh = fabric
+	flag.position = Vector3(.485+fabric.size.x*.5,4.219,0)
+	flag.extra_cull_margin = .44
+	boat.add_child(flag)
+	for y: float in [3.974,4.464]:
+		cabin.piece(Vector3(.457,y,0),Vector3(.117,.036,.091),IRON)
 
 func _process(delta: float) -> void:
 	elapsed += delta
