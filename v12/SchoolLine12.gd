@@ -22,6 +22,9 @@ const CONCRETE := "85837c"
 const MARKED := LOWER_POSTS[2]
 var concrete: Texture2D
 var rings: Dictionary = {}
+var strands := SurfaceTool.new()
+var strand_count := 0
+var shadows: Structure12
 
 func part_material(tint: String) -> Material:
 	if concrete and tint==CONCRETE:
@@ -65,14 +68,57 @@ func finish_rounds() -> void:
 		add_child(node)
 	rings.clear()
 
-func cable(a: Vector3,b: Vector3,slack: float,width: float) -> void:
+# 통신선의 접속함과 여유선은 실제로 그린 첫 토막의 기울기를 따른다.
+func splice(a: Vector3,b: Vector3,coil: bool) -> void:
+	var axis := Basis.looking_at(b-a)
+	var center := a.lerp(b,.55)
+	var housing := center-axis.y*.106
+	piece(housing,Vector3(.144,.159,.56),CORD,axis)
+	for side: float in [-1.,1.]:
+		var end := housing+axis.z*side*.263
+		piece(end,Vector3(.16,.175,.037),STEEL,axis)
+		piece(end+axis.z*side*.049,Vector3(.095,.105,.083),CORD,axis)
+		piece(end+axis.y*.084,Vector3(.057,.105,.042),STEEL,axis)
+		cable(end+axis.z*side*.086,center+axis.z*side*.49,.028,.027)
+	if not coil:
+		return
+	# 위쪽은 함 뒤에 묶고, 아래쪽으로 두 바퀴 늘어뜨린다.
+	for j in 2:
+		var c := housing+axis.x*(.028*j-.014)-axis.y*.203
+		var last := c+axis.y*.19
+		for k in range(1,21):
+			var t := TAU*k/20.
+			var at := c+axis.y*(.19*cos(t))+axis.z*(.307*sin(t))
+			span(last,at,.021,.021,CORD)
+			last = at
+	for side: float in [-1.,1.]:
+		piece(housing+axis.z*side*.304-axis.y*.203,Vector3(.092,.033,.039),STEEL,axis)
+
+func cable(a: Vector3,b: Vector3,slack: float,width: float,fitting:=0) -> void:
 	var last := a
 	var steps := maxi(5,ceili(a.distance_to(b)/1.45))
-	for i in range(1,steps+1):
+	var start := strand_count
+	var first := a
+	for i in range(steps+1):
 		var t := float(i)/steps
 		var next := a.lerp(b,t)-Vector3.UP*(4.*slack*t*(1.-t))
-		span(last,next,width,width,CORD)
+		var along := (b-a-Vector3.UP*(4.*slack*(1.-2.*t))).normalized()
+		for side: float in [-1.,1.]:
+			strands.set_normal(along)
+			strands.set_uv(Vector2(side,width))
+			strands.add_vertex(next)
+		strand_count += 2
+		if i==0:
+			continue
+		var j := start+2*(i-1)
+		for index: int in [j,j+1,j+2,j+2,j+1,j+3]:
+			strands.add_index(index)
+		shadows.span(last,next,width,width,CORD)
+		if i==1:
+			first = next
 		last = next
+	if fitting>0:
+		splice(a,first,fitting==2)
 
 # 차도 쪽 45 cm 폭의 곡면 표지판. 반사재 네 줄은 판 안에서만 보인다.
 func marker(foot: Vector3,frame: Basis) -> void:
@@ -156,13 +202,16 @@ func bent_post(foot: Vector3,frame: Basis) -> Vector3:
 	round_part(foot+top,.117,.038,STEEL)
 	for h: float in [2.22,4.52,6.94]:
 		round_part(foot+frame*mast_axis(h),.144 if h<3. else .124,.046,STEEL)
+	footrests(foot,frame,true)
+	return top-Vector3.UP*8.97
+
+func footrests(foot: Vector3,frame: Basis,bend: bool) -> void:
 	for i in range(14):
 		var h := 2.35+.395*i
-		var peg := foot+frame*mast_axis(h)
+		var peg := foot+(frame*mast_axis(h) if bend else Vector3.UP*h)
 		var side := frame.z*(1. if i%2 else -1.)
 		span(peg+side*.097,peg+side*.314,.019,.019,STEEL)
 		piece(peg+side*.314,Vector3(.033,.033,.014),STEEL,frame)
-	return top-Vector3.UP*8.97
 
 # 발밑은 원래 충돌 좌표를 지킨다. 휜 기둥도 등과 전선을 모두 같은 중심에 잇는다.
 func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
@@ -172,6 +221,7 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 		offset = bent_post(foot,frame)
 	else:
 		round_part(foot+Vector3.UP*4.29,.166,9.36,CONCRETE)
+		footrests(foot,frame,false)
 	round_part(foot+Vector3.UP*.005,.19,.128,"85847e")
 	if foot==MARKED:
 		marker(foot,frame)
@@ -194,6 +244,9 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 	return offset
 
 func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
+	shadows = Structure12.new()
+	add_child(shadows)
+	strands.begin(Mesh.PRIMITIVE_TRIANGLES)
 	load_type()
 	var previous := PackedVector3Array()
 	for i in range(posts.size()):
@@ -224,7 +277,13 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 		if not previous.is_empty():
 			for j in range(points.size()):
 				var sag := (.36+.045*j if j<3 else .55+.16*(j-3))
-				cable(previous[j],points[j],sag,.021 if j<3 else .037)
+				var fitting := 0
+				if j==4:
+					if foot==POSTS[2] or foot==LOWER_POSTS[1]:
+						fitting = 2
+					elif foot==POSTS[4] or foot==LOWER_POSTS[3]:
+						fitting = 1
+				cable(previous[j],points[j],sag,.021 if j<3 else .037,fitting)
 		previous = points
 		if i%2==0:
 			var tank := top+across*.48+Vector3.UP*7.04
@@ -242,6 +301,19 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 		var hook: Vector3 = homes[i]
 		piece(hook,Vector3(.14,.22,.15),STEEL)
 		cable(top+Vector3.UP*5.49-across*.11,hook,.19,.022)
+	if strand_count>0:
+		var wires := MeshInstance3D.new()
+		wires.mesh = strands.commit()
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://Cable12.gdshader")
+		wires.material_override = paint
+		wires.extra_cull_margin = .5
+		wires.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(wires)
+		# 그림자는 화면에서 늘린 폭과 관계없이 원래 굵기로 남긴다.
+		shadows.finish_parts()
+		for node: MultiMeshInstance3D in shadows.get_children():
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	finish_rounds()
 	finish_parts()
 
