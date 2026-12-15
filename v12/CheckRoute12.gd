@@ -109,6 +109,7 @@ func run() -> void:
 		check_west_fork()
 		check_upper_entries()
 		check_west_avenue()
+		check_underpass()
 		check_avenue()
 		check_east_avenue()
 		check_repair_shop()
@@ -2295,6 +2296,45 @@ func check_repair_shop() -> void:
 	if not failed:
 		print("[town12] 동쪽 철길 끝 도로 다섯 줄과 자전거 수리점 입구·대여대 왕복 통과")
 
+func check_underpass() -> void:
+	var walker := town.walker
+	for sign_side: float in [-1.,1.]:
+		for z in range(-19,20):
+			if not walker.near_obstacle(Vector2(88.6+sign_side*.84,z)):
+				push_error("[town12] 지하도 손잡이 바깥으로 진입 가능")
+				failed = true
+				return
+	for offset: float in [0.,-.47,.47]:
+		var path := PackedVector3Array([Vector3(95.24,3.21,-25.),Vector3(95.24,3.32,-20.85+offset)])
+		for i in range(15,-1,-1):
+			path.append(Vector3(89.65+i*.30,.32+.18*(i+1),-20.85+offset))
+		path.append(Vector3(88.6+offset,.32,-20.85+offset))
+		path.append(Vector3(88.6+offset,.32,20.35+offset))
+		for i in 20:
+			path.append(Vector3(89.65+i*.30,.32+.186*(i+1),20.35+offset))
+		path.append(Vector3(97.,4.15,20.35+offset))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		for direction in 2:
+			for point in path:
+				follow(PackedVector3Array([point]))
+				if absf(walker.foot_y-point.y)>.095:
+					push_error("[town12] 역 지하도 높이 불일치 %s"%point)
+					failed = true
+					return
+			path.reverse()
+			if direction==0 and offset==0.:
+				follow(PackedVector3Array([Vector3(99.32,4.15,21.61)]))
+				town.toggle_seat()
+				if not town.sitting or town.rest_eye!=Town.Underpass.REST or town.rest_view!=Town.Underpass.VIEW:
+					push_error("[town12] 역 남쪽 벤치 착석 실패")
+					failed = true
+					return
+				town.toggle_seat()
+	if not failed:
+		print("[town12] 역 지하도 양쪽 36단과 선로 아래 통로 세 줄 왕복·남쪽 벤치 통과")
+
 func check_west_avenue() -> void:
 	var street := town.get_node_or_null("WestAvenue") as WestAvenue
 	var walker := town.walker
@@ -2306,6 +2346,8 @@ func check_west_avenue() -> void:
 	walker.foot_y = street.line[0].y
 	walker.eye = street.line[0]+Vector3.UP*walker.EYE
 	for i in range(1,street.guard.size()):
+		if i==street.split:
+			continue
 		var at := street.guard[i-1].lerp(street.guard[i],.5)
 		if not walker.near_obstacle(Vector2(at.x,at.z)):
 			push_error("[town12] 서쪽 선로 난간 충돌 누락 %d"%i)
