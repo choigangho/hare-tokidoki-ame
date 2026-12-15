@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://IronCover12.gdshaderinc"
 
 uniform sampler2D surface_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
@@ -31,6 +32,7 @@ float path_distance(vec2 point, vec2 a, vec2 b) {
 }
 
 void fragment() {
+	float roughness = .87;
 	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
 	bool yard = abs(UV.y+128.)<.25;
@@ -82,9 +84,28 @@ void fragment() {
 		float wear = texture(weathering,rotated*.128).r;
 		float mottling = texture(surface_tex,rotated*.27).g;
 		float shoulder = 1.-smoothstep(.02,.57,UV.x+.51*(grain-.19)+.55*(mottling-.38));
-		float film = smoothstep(.018,.055,wear);
-		base = vec3(.051,.053,.057)*(.39+grain*2.38+film*.33+mottling*.14);
-		base = mix(base,vec3(.098,.078,.057)*(.23+grain+film*.84),shoulder*.81);
+		// 길게 갈라진 자리와 새로 메운 골재. 원거리에서 작은 돌의 대비만 낮춘다.
+		float px = max(.0005,length(fwidth(ground_pos)));
+		float film = smoothstep(.016,.053,wear);
+		float aggregate = texture(asphalt,rotated*.31).r;
+		float fracture = texture(weathering,ground_pos*.249+.025*mottling).r;
+		float pits = 1.-smoothstep(.009,.024,fracture+.036*(aggregate-.19));
+		float dust = smoothstep(.44,.55,mottling+.24*(grain-.19));
+		float fade = 1.-smoothstep(.018,.085,px);
+		float tone = .54+grain*2.7+aggregate*1.28+film*.48;
+		base = vec3(.053,.056,.061)*tone*(1.-.38*pits);
+		base *= 1.+fade*1.2*(grain-.19);
+		base = mix(base,vec3(.128,.104,.08)*(.44+grain+film*.7),shoulder*.81);
+		base *= mix(vec3(1.),vec3(1.18,1.09,.98),dust*.72);
+		roughness = .78+.14*dust+.06*pits;
+		// 빵집 앞과 선로 옆길의 설비 위치는 연출 좌표다.
+		vec2 lid = ground_pos-vec2(249.783,-68.846);
+		if (ground_pos.x<232.) lid = ground_pos-vec2(224.061,-63.286);
+		if (ground_pos.y< -84.) lid = ground_pos-vec2(258.114,-94.879);
+		if (ground_pos.x>273.) lid = ground_pos-vec2(281.431,-103.208);
+		if (dot(lid,lid)<.32) {
+			base = iron_cover(base,lid,px,grain,wear,roughness);
+		}
 	}
 	// 마당과 돌담 윗면. 집터 안으로 갈수록 굵은 흙에서 골재가 드러난 콘크리트로 바뀐다.
 	if (yard) {
@@ -176,5 +197,5 @@ void fragment() {
 		}
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
-	ROUGHNESS = 0.87;
+	ROUGHNESS = roughness;
 }
