@@ -6,7 +6,8 @@ const STEEL := "626963"
 const BRANCH := Vector3(.653,0,.7574)
 const STOP_T := 9.25
 const STOP_D := 3.89
-var stop_sign := preload("res://StopMark12.gd").new()
+const StopMark := preload("res://StopMark12.gd")
+var stop_sign: StopMark
 var corner_edges := PackedVector3Array()
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
@@ -154,6 +155,7 @@ func crossing(walker: Walk) -> void:
 		span(a+Vector3.UP*0.015,b+Vector3.UP*0.015,0.33,0.013,PAINT)
 
 	bakery_path(walker)
+	stop_sign = StopMark.new()
 	add_child(stop_sign)
 	stop_sign.build(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)

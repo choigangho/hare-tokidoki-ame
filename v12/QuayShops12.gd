@@ -24,6 +24,7 @@ func build(wood: Texture2D) -> void:
 		piece(Vector3(60.58,y,-28.246),Vector3(.74,.09,.049),TRIM)
 	dry_goods(left)
 	ice(right)
+	tea_window(Transform3D(Basis(Vector3.UP,.1004),Vector3(66.58,3.6,-27.96)))
 	finish_parts()
 	for item in get_children():
 		if item is MultiMeshInstance3D:
@@ -97,3 +98,38 @@ func ice(f: Transform3D) -> void:
 			var z := (i-7.5)*.054
 			var h := -.36+.043*sin(15.*z)
 			piece(at+frame*Vector3(.016*side,h,z),Vector3(.009,.075,.055),BLUE,frame)
+
+# 작은 남색 천 옆 판벽에 찻집 창을 낸다. 대발 두 폭은 말아 올린 길이가 서로 다르다.
+func tea_window(f: Transform3D) -> void:
+	var frame := f.basis
+	piece(f*Vector3(1.53,1.53,.086),Vector3(2.58,1.49,.082),TRIM,frame)
+	piece(f*Vector3(1.53,1.53,.135),Vector3(2.43,1.35,.026),"263434",frame)
+	for i in 23:
+		var x := .32+.11*i
+		piece(f*Vector3(x,1.53,.167),Vector3(.049 if i%11==0 else .024,1.39,.041),WOOD,frame)
+	for h: float in [.85,1.17,1.75,2.211]:
+		piece(f*Vector3(1.53,h,.178),Vector3(2.5,.043,.034),WOOD,frame)
+	piece(f*Vector3(1.53,.794,.176),Vector3(2.74,.075,.34),TRIM,frame)
+	for j in 2:
+		var center := .9+1.263*j
+		var count := 27 if j==0 else 19
+		for i in count:
+			var color := "ad8652" if (7*i+j)%5<2 else "c29f67"
+			piece(f*Vector3(center,2.356-i*.029,.276),Vector3(1.242,.026,.017),color,frame)
+		for k in 5:
+			var x := center+(k-2)*.269
+			piece(f*Vector3(x,2.371-count*.0145,.29),Vector3(.012,count*.029,.012),TRIM,frame)
+		for h: float in [2.382,2.357-count*.029]:
+			piece(f*Vector3(center,h,.277),Vector3(1.263,.038,.044),WOOD,frame)
+		for offset: float in [-.54,.54]:
+			piece(f*Vector3(center+offset,2.38,.15),Vector3(.032,.039,.277),TRIM,frame)
+	var pipes := {}
+	var lamp := f*Vector3(.23,2.061,.517)
+	tube(pipes,lamp+Vector3.UP*.508,.009,.511,TRIM)
+	for i in 17:
+		var radius := .099+.062*sin(PI*(i+.5)/17.)
+		tube(pipes,lamp+Vector3.UP*(i-8)*.027,radius,.028,"b3472b" if i%2 else "c05434")
+	for sign_side: float in [-1.,1.]:
+		tube(pipes,lamp+Vector3.UP*sign_side*.244,.093,.044,TRIM)
+	finish_tubes(pipes,20)
+	letter("茶",lamp+frame.z*.164,.161,MILK,.1004,20.)

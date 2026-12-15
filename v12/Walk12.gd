@@ -46,6 +46,7 @@ var lamp_posts := PackedVector3Array()
 var track_edge := PackedVector2Array()
 var fence := PackedVector2Array()
 var fence_bounds := Rect2()
+var west_track := PackedVector2Array()
 var ridge_edge := PackedVector2Array()
 var ridge_bounds := Rect2()
 var slope: Array[Plane] = []
@@ -251,6 +252,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if hill and at.x<5. and preload("res://WestPark12.gd").blocked(at):
 		return true
 	if east_avenue and (east_avenue.blocked(at) or preload("res://Citrus12.gd").blocked(at)):
+		return true
+	if at.x>56. and at.x<151. and at.y< -16. and at.y> -45. and near_fence(at,west_track):
 		return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true
