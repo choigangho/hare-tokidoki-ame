@@ -74,6 +74,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var bank := preload("res://BankPlants12.gd").new()
 			add_child(bank)
 			bank.port_wall(record.port_crest)
+			var coffee := preload("res://BankPlants12.gd").new()
+			add_child(coffee)
+			coffee.coffee_wall()
 		if record.has("porch_guard"):
 			var guard := PackedVector3Array()
 			var bounds := Rect2()
