@@ -68,6 +68,7 @@ func run() -> void:
 		check_corner()
 		check_bridge()
 		check_school_fence()
+		check_bath_path()
 		check_garden_turn()
 		check_school_garden()
 		check_hill()
@@ -433,6 +434,49 @@ func check_bridge() -> void:
 		if absf(start_level-walker.foot_y)>0.1:
 			failed = true
 		print("[town12] ", "육교 계단과 상판" if upper else "육교 아래", " 왕복 ", "실패" if failed else "통과")
+
+func check_bath_path() -> void:
+	var walker := town.walker
+	if walker.hill.lemon_trees.size()!=16:
+		push_error("[town12] 목욕탕 샛길 레몬나무 누락")
+		failed = true
+		return
+	for trunk in walker.hill.lemon_trees:
+		if not walker.hill.blocked(trunk,walker.height_at(trunk)):
+			push_error("[town12] 목욕탕 샛길 줄기 충돌 누락 %s"%trunk)
+			failed = true
+			return
+	var route := PackedVector3Array([Vector3(184,0,-155.5),Vector3(184,0,-152.2),Vector3(191.83,0,-151.75),
+		Vector3(191.56,0,-148.7),Vector3(190.53,0,-146.15),Vector3(190.35,0,-143.66),Vector3(191.31,0,-140.84),
+		Vector3(191.74,0,-138.45),Vector3(191.38,0,-135.85),Vector3(191.9,0,-133.35),Vector3(193.43,0,-130.98),
+		Vector3(195.92,0,-128.47),Vector3(196.8,0,-126.47),Vector3(196.8,0,-123.72)])
+	for dx: float in [0.,-.34,.34]:
+		var path := route.duplicate()
+		path.append(Vector3(196.8+dx,0,-123.22))
+		for i in range(6):
+			var foot := Vector3(196.8+dx,0,-120.965-i*.35)
+			var level := walker.height_at(Vector2(foot.x,foot.z))
+			if not is_finite(level) or absf(level-(18.39+i*.18))>.046:
+				push_error("[town12] 감나무 아래 %d단 보행 높이 확인 %s"%[i+1,level])
+				failed = true
+				return
+		path.append(Vector3(196.8+dx,0,-120.16))
+		path.append(Vector3(196.4,0,-118.34))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.EYE+walker.foot_y)
+		follow(path)
+		if failed:
+			return
+		if absf(walker.foot_y-18.508)>.012:
+			push_error("[town12] 레몬밭에서 목욕탕 문턱 도달 실패")
+			failed = true
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 학교 관찰원·레몬밭·여섯 단·목욕탕 문턱 세 줄 왕복 통과")
 
 func check_garden_turn() -> void:
 	var walker := town.walker

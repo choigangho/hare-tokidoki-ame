@@ -214,14 +214,26 @@ def school_turn(kind, pos, normals, tris):
 
 def school_corner(source):
     # 흙길 입구를 비우고 안쪽 석축을 따라 강판을 잇는다. 높이는 굽이 보정 후 포장면에서 읽는다.
-    from shapely import Point
-    _,_,p,n,_,t = next(part for part in source if part[0]=='R_asphalt')
-    x,_,z = p[t].mean(1).T
-    tri = p[t[(x>175)&(x<185)&(z<-150)&(z>-171)&(n[t[:,0],1]>.55)]].astype(float)
-    tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
     posts = [(182.36,152.97),(181.42,152.77),(180.51,152.59),(179.96,152.74),
              (179.64,152.98),(179.44,153.26),(179.34,153.68),(179.23,155.15)]
     posts.extend((178.39+.056*(170-y),y) for y in range(156,170,2))
+    return road_heights(source,posts)
+
+
+def lemon_edge(source):
+    posts = [(178.54,148.61),(179.32,149.),(180.62,149.49),(181.92,149.98),
+             (183.23,150.47),(184.21,150.74),(185.04,150.86),(186.38,150.91),
+             (187.7,150.92),(189.02,150.94),(190.34,150.96)]
+    rail = [[x,y,h] for x,h,y in road_heights(source,posts)]
+    return dict(lane='lemon_edge',rails=[rail],lips=[])
+
+
+def road_heights(source,posts):
+    from shapely import Point
+    _,_,p,n,_,t = next(part for part in source if part[0]=='R_asphalt')
+    x,_,z = p[t].mean(1).T
+    tri = p[t[(x>175)&(x<193)&(z<-147)&(z>-171)&(n[t[:,0],1]>.55)]].astype(float)
+    tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
     out = []
     for x,y in posts:
         hit = tree.query(Point(x,y),predicate='intersects')
