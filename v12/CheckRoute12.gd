@@ -96,6 +96,7 @@ func run() -> void:
 			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_bay_stairs()
 		check_tile_pass()
+		check_ridge_link()
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
@@ -709,6 +710,10 @@ func check_ridge_seat() -> void:
 		return
 	print("[town12] 능선 벤치 접근과 앉기·일어서기 통과")
 
+func check_ridge_link() -> void:
+	check_east_branch("ridge_link","기와 골목 10단에서 능선 따라 서쪽 계단까지","walk",77,10,
+		PackedVector2Array([Vector2(100.33,-99.94),Vector2(99.42,-100.47)]),2)
+
 func check_tile_pass() -> void:
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
@@ -747,6 +752,9 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		push_error("[town12] %s 누락" % title)
 		failed = true
 		return
+	if lane=="ridge_link":
+		points.append(Vector2(73.65,-112.02))
+		points.append(Vector2(74.31,-113.10))
 	if lane=="tile_pass":
 		points.append(Vector2(98.5,-100.58))
 		points.append(Vector2(97.48,-99.94))
@@ -3143,7 +3151,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town12] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=14 or total<764:
+	if segments!=15 or total<774:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
