@@ -3522,6 +3522,33 @@ func check_train() -> void:
 	if not failed:
 		print("[town12] 건널목 두 곳 대기·통과·열림과 선로 추종 검사 통과")
 
+func check_summit_rest() -> void:
+	var seat := Town.SummitRest
+	var walker := town.walker
+	var before := walker.eye
+	var angle := town.camera.rotation
+	var pitch := town.camera.fov
+	if not town.near_bench() or not walker.near_obstacle(Vector2(seat.CENTER.x,seat.CENTER.z)) or not walker.near_obstacle(Vector2(271.16,-289.36)):
+		push_error("[town12] 정상 벤치 접근·대문 경계 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	var face := seat.REST.direction_to(seat.VIEW)
+	if not town.sitting or town.camera.position.distance_to(seat.REST)>.01 or (-town.camera.basis.z).dot(face)<.999:
+		push_error("[town12] 정상 벤치 착석 위치와 수로 시선 확인")
+		failed = true
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(before)>.01 or absf(pitch-town.camera.fov)>.1:
+		push_error("[town12] 정상 벤치 기립 위치와 화각 확인")
+		failed = true
+	town.camera.rotation = angle
+	if not failed:
+		print("[town12] 정상 나팔꽃 벤치 접근·착석·기립과 맞은편 대문 통과")
+
 func check_shrine_rise() -> void:
 	var rows: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
 	var rise := {}
@@ -3563,6 +3590,8 @@ func check_shrine_rise() -> void:
 					return
 				branch.append(pt)
 			follow(branch)
+			if shift==0. and arm==rise.forks[0]:
+				check_summit_rest()
 			branch.reverse()
 			follow(branch)
 			if failed:
