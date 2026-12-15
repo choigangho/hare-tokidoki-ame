@@ -15,8 +15,24 @@ func run() -> void:
 		quit(1)
 		return
 	print("[town12] 화면 ",root.size, " / ",RenderingServer.get_video_adapter_name())
-	for i in [0,3,5,6,7,8,9,10,11,12,13,14,15]:
-		if i == 15:
+	var views := [0,3,5,6,7,8,9,10,11,12,13,14,15]
+	if "--summit" in OS.get_cmdline_user_args():
+		views = [16,17,18,19]
+	for i: int in views:
+		if i>=16:
+			# 정상 층계참, 첫 굽이, 수국 옆 나무 그늘, 임도 쪽 숲.
+			var feet: Vector2 = [Vector2(74.3,-254.12),Vector2(75.375,-252.625),
+				Vector2(71.625,-202),Vector2(75,-255)][i-16]
+			var target: Vector3 = [Vector3(75,-5.2,-233),Vector3(83.375,-4.5,-233.625),
+				Vector3(79.625,-4.5,-183),Vector3(73,3,-261)][i-16]
+			var floor_y := scene.walker.height_at(feet)
+			if not is_finite(floor_y):
+				push_error("[town12] 정상 시점 보행면 누락")
+				quit(1)
+				return
+			scene.camera.position = Vector3(feet.x,floor_y+1.56,feet.y)
+			scene.camera.look_at(target+Vector3.UP*floor_y)
+		elif i == 15:
 			var dock := scene.walker.hill.get_node("Quay") as Node3D
 			scene.camera.position = dock.to_global(Vector3(-15,scene.walker.EYE,14))
 			scene.camera.look_at(dock.to_global(Vector3(-47,1,38)))
