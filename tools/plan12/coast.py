@@ -147,8 +147,13 @@ def forest(mesh,x,y,z,lots,island,western=False):
     # 빛을 받는 쪽의 윗잎과 아래쪽 그늘을 잇는다. 멀리서 삼각형 단면이 튀지 않게 한다.
     colors = tint*np.repeat([.48,1.,1.18],[5,5,1])[None,:,None]
     colors[:,5:10] *= (1.+.13*np.cos(theta-1.08))[:,:,None]
+    if not western:
+        from shipyard import clear_aprons
+        keep = clear_aprons(pts)
+        faces = faces.reshape(count,-1,3)[keep].reshape(-1,3)
+        pts = pts[keep]
     mesh(p.reshape(-1,3),faces,colors.reshape(-1,3),np.tile([4.,0.],(count*11,1)))
-    print('[town12]', '북서 능선' if western else '맞은편', '수관',count,'곳')
+    print('[town12]', '북서 능선' if western else '맞은편', '수관',len(pts),'곳')
     return pts
 
 
@@ -255,7 +260,9 @@ def coast(build_glb, dest):
     hip = pitched & (styles.random(len(lots))<.38)
     pitch = styles.choice([.13,.177,.215,.24],len(lots),p=[.16,.42,.29,.13])
     ridge = eave+np.where(pitched,np.minimum(width*pitch,3.15),0)[:,None]*up
-    water_relief(dest.with_name("relief.bin"), x, y, z, ridge, (south,west))
+    from shipyard import workshops
+    workshop_roofs = workshops(mesh)
+    water_relief(dest.with_name("relief.bin"), x, y, z, np.vstack([ridge,workshop_roofs]), (south,west))
     inset = np.minimum(.93,width/np.hypot(ux,uy))
     axis = u*(1-inset*hip)[:,None]
     corner = np.stack([-u-v,u-v,u+v,-u+v],axis=1)

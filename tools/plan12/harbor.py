@@ -180,18 +180,26 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     from shapely.geometry import MultiPoint
     # 서쪽 시가지와 산기슭까지 늘리고 항구 쪽 끝은 그대로 둔다.
     offset = np.array([512,512])
-    occupied = np.zeros((1216,1024),bool)
+    occupied = np.zeros((1216,1152),bool)
     shadow = np.zeros_like(occupied)
     base = origin[:,::2]+offset
     corners = np.stack([-u-v,u-v,u+v,-u+v],axis=1)[:,:,::2]
     height = floors*2.85+.32
     height[depots] = 10.
-    for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<1089)&(base[:,1]>-65)&(base[:,1]<occupied.shape[0]+65)):
+    for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<occupied.shape[1]+65)&(base[:,1]>-65)&(base[:,1]<occupied.shape[0]+65)):
         poly = corners[i]+base[i]
         occupied[polygon(*poly.T[::-1],shape=occupied.shape)] = True
         far = poly-height[i]*np.array([.408,.767])
         outline = MultiPoint(np.vstack([poly,far])).convex_hull
         shadow[polygon(*outline.exterior.xy[::-1],shape=shadow.shape)] = True
+
+    from shipyard import WORKS
+    for cx,cz,w,d,base_y,eave,_ in WORKS:
+        outline = np.array([[-w,-d],[w,-d],[w,d],[-w,d]])*.5+[cx,cz]+offset
+        occupied[polygon(*outline.T[::-1],shape=occupied.shape)] = True
+        far = outline-(eave-base_y)*np.array([.408,.767])
+        cast = MultiPoint(np.vstack([outline,far])).convex_hull
+        shadow[polygon(*cast.exterior.xy[::-1],shape=shadow.shape)] = True
 
     # 부두 앞과 창고 옆 나무는 지붕선 아래에 작은 군락으로 모은다.
     rng = np.random.default_rng(1242)
