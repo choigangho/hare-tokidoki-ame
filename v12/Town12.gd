@@ -188,7 +188,7 @@ func _ready() -> void:
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)
-		avenue.build(world.roads,walker)
+		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
