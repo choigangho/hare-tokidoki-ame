@@ -24,8 +24,13 @@ var concrete: Texture2D
 var rings: Dictionary = {}
 
 func part_material(tint: String) -> Material:
+	if concrete and tint==CONCRETE:
+		var surface := ShaderMaterial.new()
+		surface.shader = preload("res://Pole12.gdshader")
+		surface.set_shader_parameter("grain",concrete)
+		return surface
 	var mat := super.part_material(tint) as StandardMaterial3D
-	if concrete and tint in [CONCRETE,"85847e"]:
+	if concrete and tint=="85847e":
 		mat.albedo_texture = concrete
 		mat.albedo_color *= Color(1.27,1.27,1.27)
 		mat.uv1_triplanar = true
@@ -90,6 +95,26 @@ func plaque(foot: Vector3,frame: Basis,bend: bool,number: int) -> void:
 	var turn := atan2(frame.x.x,frame.x.z)
 	letter("西坂" if foot in POSTS else "湯町",plate+frame.x*.014+Vector3.UP*.073,.033,"eee9da",turn,9.)
 	letter("%02d"%number,plate+frame.x*.012-Vector3.UP*.024,.081,"333738",turn,9.)
+
+# 세 갈림길만 보행자 쪽으로 동네와 구획을 표시한다. 지명과 번호는 작품 안에서 정했다.
+func address(foot: Vector3,face: Vector3,district: String,block_no: int,rail: bool) -> void:
+	var angle := atan2(face.x,face.z)
+	var frame := Basis(Vector3.UP,angle)
+	var center := foot+face*(.187 if rail else .163)+Vector3.UP*1.29
+	for h: float in [1.052,1.528]:
+		var radius := (.194-.0071*(h+.6)) if rail else (.166-.0069*(h+.39))
+		round_part(foot+Vector3.UP*h,radius+.004,.017,STEEL)
+	piece(center,Vector3(.158,.594,.016),STEEL,frame)
+	piece(center+face*.009,Vector3(.151,.587,.005),"983c32",frame)
+	var front := center+face*.014
+	for h: float in [.178,-.146]:
+		piece(front+Vector3.UP*h,Vector3(.124,.004,.002),PAPER,frame)
+	for h: float in [.273,-.271]:
+		piece(front+Vector3.UP*h,Vector3(.009,.009,.005),STEEL,frame)
+	letter("朝霧町",front+Vector3.UP*.222,.038,PAPER,angle,13.)
+	for i in range(district.length()):
+		letter(district[i],front+Vector3.UP*(.016+.097*((district.length()-1)*.5-i)),.084,PAPER,angle,13.)
+	letter(str(block_no),front-Vector3.UP*.205,.088,PAPER,angle,13.)
 
 # 처마 옆 강관주. 이음매가 없는 한 몸통을 만들고 발판도 같은 축을 따른다.
 const BEND_START := 2.28
@@ -162,6 +187,10 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 	for y: float in [5.49,6.11,7.24,8.31]:
 		round_part(top+Vector3.UP*y,.121 if bend else .173-.006*y,.047,STEEL)
 	plaque(foot,frame,bend,number)
+	if foot==POSTS[2]:
+		address(foot,frame.x,"西坂",12,false)
+	elif foot==LOWER_POSTS[0]:
+		address(foot,frame.x,"湯町",6,false)
 	return offset
 
 func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
@@ -279,8 +308,11 @@ func build_track_posts() -> void:
 		round_part(foot+Vector3.UP*10.018,.104,.04,"85847e")
 		for h: float in [1.99,2.21,2.42]:
 			round_part(foot+Vector3.UP*h,.194-.007*h,.017,STEEL)
+		if i==1:
+			address(foot,Vector3(face.z,0,-face.x),"浜町",3,true)
 		var center := foot+face*.191
 		letter("浜町",center+Vector3.UP*2.16,.045,"34516a",angle,10.)
 		letter("%02d"%(8+i),center+Vector3.UP*2.05,.084,"333738",angle,10.)
 		letter("通信",center+Vector3.UP*2.42,.048,"455b50",angle,9.)
 	finish_rounds()
+	finish_parts()

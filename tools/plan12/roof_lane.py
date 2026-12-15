@@ -195,3 +195,36 @@ def exit_details():
         if k==0:
             outside.append([171.525,191.405,flight[-1][-1]-(33.55-27.67)/32])
     return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
+
+
+def verge(path, terrain):
+    """서쪽 계단과 가게 사이. 좁은 비탈의 잘린 지형 삼각형 위에서만 자란다."""
+    import json
+    plants = json.loads(path.read_text())
+    rng = np.random.default_rng(19035)
+    occupied = []
+    for name,_,v,_,_,tri in terrain:
+        if name != 'T_ground':
+            continue
+        q = v[tri]
+        x,_,z = q.mean(1).T
+        patch = q[(x>171.7)&(x<174.8)&(z<-186.8)&(z>-190.5)]
+        if not len(patch):
+            continue
+        a,b,c = patch.transpose(1,0,2)
+        area = abs((b[:,0]-a[:,0])*(c[:,2]-a[:,2])-(c[:,0]-a[:,0])*(b[:,2]-a[:,2]))
+        if not area.sum():
+            continue
+        for j in rng.choice(len(area),550,p=area/area.sum()):
+            x,h,z = rng.dirichlet([1.,1.,1.]) @ patch[j]
+            if not (172.35<x<174.13 and 187.42<-z<189.91 and 27.83<h<29.23):
+                continue
+            if any((x-u)**2+(z-w)**2<.125**2 for u,w in occupied):
+                continue
+            occupied.append((x,z))
+            kind = 'fern' if rng.random()<.36 else 'sedge'
+            if x<173.35 and len(occupied)%8==0:
+                kind = 'ajisai'
+            size = rng.uniform(.56,1.18) if kind!='ajisai' else .78
+            plants.append([kind,round(x,3),round(h-.044,3),round(z,3),round(size,3),round(rng.uniform(-3,3),3)])
+    path.write_text(json.dumps(plants,separators=(',',':')))
