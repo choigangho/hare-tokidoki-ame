@@ -21,14 +21,67 @@ const TREES := [
 	["ajisai",110.78,3.45,22.6,1.36,-.15],["shrub",111.68,3.28,22.44,.86,1.18],
 	["shrub",114.64,3.06,19.87,.9,.28],["ajisai",114.29,3.11,18.93,1.18,2.1],
 	["shrub",115.98,3.09,18.34,1.07,2.01],["shrub",116.91,3.08,17.83,1.16,1.01],
+	["shrub",132.,3.75,-6.,.79,.36],["kaki",137.,3.68,-10.,.81,1.9],
+	["shrub",139.,4.08,-3.,.86,.51],["kusu",143.,4.13,-5.,.74,-1.3],
+	["shrub",145.,3.99,-7.,.94,-.9],["kaki",154.,3.33,-12.,.86,.82],
+	["shrub",155.,3.45,-23.,.83,.21],["shrub",157.,3.47,-24.,1.1,1.34],
+	["kaki",161.,3.61,-24.,.78,1.71],["shrub",164.,3.57,-26.,.77,.54],
+	["shrub",168.,3.34,-30.,.68,.71],["shrub",170.,3.26,-31.,.9,1.61],
 	["shrub",112.04,4.06,11.48,.76,.45],["ajisai",110.29,4.06,12.08,1.16,.79]]
-const TRACK := [Vector2(72.4,25.16),Vector2(85.,18.31),Vector2(110.,3.92),Vector2(126.,-4.91)]
-const BANK := [Vector2(69.,27.45),Vector2(108.,27.45),Vector2(113.,26.29),Vector2(115.,26.29),Vector2(128.,13.98),Vector2(134.,8.26)]
+const TRACK := [Vector2(72.4,25.16),Vector2(85.,18.31),Vector2(110.,3.92),Vector2(126.,-4.91),
+	Vector2(149.,-20.95),Vector2(160.,-28.57),Vector2(175.8,-39.48)]
+const BANK := [Vector2(69.,27.45),Vector2(108.,27.45),Vector2(113.,26.29),Vector2(115.,26.29),Vector2(128.,13.98),Vector2(134.,8.26),
+	Vector2(141.,1.68),Vector2(149.5,-6.32),Vector2(156.6,-12.8)]
 var masonry: Material
 var tubes := {}
 var bounds: Array[PackedVector2Array] = []
 var posts := PackedVector3Array()
-const TRUNKS := [Vector2(126.022,5.586),Vector2(112.421,6.514),Vector2(120.473,16.584),Vector2(93.23,16.33)]
+# 흙길 가운데로 자란 두 그루는 같은 비탈의 길 가장자리로 옮긴다.
+const OLD_PERSIMMON := Vector3(166.489,3.48,-25.619)
+const PERSIMMON := Vector3(164.5,3.32,-28.5)
+const BUSH := Vector3(163.78,3.49,-20.1)
+const TRUNKS := [Vector2(126.022,5.586),Vector2(112.421,6.514),Vector2(120.473,16.584),Vector2(93.23,16.33),
+	Vector2(134.848,-5.833),Vector2(152.124,-18.434),Vector2(168.025,-34.377),
+	Vector2(141.127,-14.871),Vector2(146.72,-9.825),Vector2(BUSH.x,BUSH.z),
+	Vector2(PERSIMMON.x,PERSIMMON.z),Vector2(174.,-32.),Vector2(163.,-34.)]
+
+# 흙길 셰이더와 왕복 검사가 같은 굽이를 사용한다.
+const TRAIL := [Vector2(131.,1.41),Vector2(134.,-.25),Vector2(137.9,-5.),Vector2(142.8,-9.76),
+	Vector2(147.8,-12.96),Vector2(154.4,-15.96),Vector2(160.,-20.46),Vector2(165.4,-23.62),
+	Vector2(167.93,-27.04),Vector2(169.98,-27.83),Vector2(171.97,-26.03)]
+const ORIGIN := Vector3(171.97,2.96,-26.03)
+const UPHILL := Vector3(-.7429,0,-.6694)
+const ALONG := Vector3(.6694,0,-.7429)
+
+static func step_height(flat: Vector2) -> float:
+	var delta := Vector3(flat.x,0,flat.y)-ORIGIN
+	var d := delta.dot(UPHILL)
+	if absf(delta.dot(ALONG))>.97 or d<-.53 or d>1.35:
+		return -INF
+	return 3.117 if d<-.155 else (3.274 if d<.22 else 3.431)
+
+func exit_steps() -> void:
+	var axes := Basis(-ALONG,Vector3.UP,UPHILL)
+	for row: Array in [[-.53,-.155,3.117],[-.155,.22,3.274],[.22,1.35,3.431]]:
+		var a: float = row[0]
+		var b: float = row[1]
+		var h: float = row[2]
+		var at := ORIGIN+Vector3.UP*(h-ORIGIN.y)
+		piece(at+UPHILL*(a+b)*.5-Vector3.UP*.334,Vector3(1.95,.668,b-a),"a89d89",axes)
+		for i in 3:
+			piece(at+UPHILL*(a+.046+.026*i),Vector3(1.86,.006,.012),POST,axes)
+	for sign_side: float in [-1.,1.]:
+		var side := ORIGIN+ALONG*sign_side*.934
+		var last := Vector3.ZERO
+		for q: Vector2 in [Vector2(-.37,.157),Vector2(.40,.471),Vector2(1.27,.471)]:
+			var base := side+UPHILL*q.x+Vector3.UP*q.y
+			var cap := base+Vector3.UP*.79
+			piece(base+Vector3.UP*.39,Vector3(.044,.81,.044),GREEN,axes)
+			piece(base+Vector3.UP*.028,Vector3(.088,.06,.088),ZINC,axes)
+			if last!=Vector3.ZERO:
+				span(last,cap,.047,.047,GREEN)
+			last = cap
+
 
 func part_material(tint: String) -> Material:
 	if tint==WOOD or tint==POST:
@@ -43,6 +96,9 @@ func part_material(tint: String) -> Material:
 	return mat
 
 func blocked(at: Vector2) -> bool:
+	var delta := Vector3(at.x,0,at.y)-ORIGIN
+	if absf(absf(delta.dot(ALONG))-.934)<.22 and delta.dot(UPHILL)>-.55 and delta.dot(UPHILL)<1.47:
+		return true
 	if absf(at.x-103.37)<.47 and absf(at.y-24.29)<.78:
 		return true
 	if at.x>103.41 and at.x<108.95 and at.y>22.06 and at.y<26.53:
@@ -65,9 +121,48 @@ func build(wood: Texture2D,stone: Material,height_at: Callable) -> void:
 	load_type()
 	edge(TRACK,false,height_at)
 	edge(BANK,true,height_at)
+	flower_bank(height_at)
+	exit_steps()
 	kiosk()
 	finish_parts()
 	finish_tubes(tubes,12)
+
+# 흙길의 잦은 굽이에만 수국을 모아 두고 열차 쪽은 군데군데 비워 둔다.
+func flower_bank(height_at: Callable) -> void:
+	var bloom := preload("res://Border12.gd").new().build(true,false)
+	var grass := preload("res://Border12.gd").new().build(false,false)
+	var patches := [[],[]]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 674
+	for pair: Array in [[Vector2(129.7,-4.8),Vector2(133.6,-7.36)],
+			[Vector2(137.6,-1.54),Vector2(143.1,-6.61)],
+			[Vector2(142.14,-14.2),Vector2(144.82,-16.19)],
+			[Vector2(150.78,-10.12),Vector2(152.44,-12.98)],
+			[Vector2(155.41,-20.87),Vector2(160.22,-23.83)],
+			[Vector2(164.17,-25.91),Vector2(165.44,-27.6)],
+			[Vector2(170.18,-29.84),Vector2(172.71,-31.5)]]:
+		var start: Vector2 = pair[0]
+		var end: Vector2 = pair[1]
+		var count := ceili(start.distance_to(end)/.48)
+		for j in count:
+			var xy := start.lerp(end,float(j)/count)+Vector2.from_angle(j*2.4)*.18
+			var h: float = height_at.call(xy)
+			if not is_finite(h) or h<3.12:
+				continue
+			var k := 1 if rng.randf()<.38 else 0
+			var axes := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.03,1.63))
+			patches[k].append(Transform3D(axes,Vector3(xy.x,h-.055,xy.y)))
+	for k in 2:
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = bloom if k==0 else grass
+		batch.instance_count = patches[k].size()
+		for i in batch.instance_count:
+			batch.set_instance_transform(i,patches[k][i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = batch
+		node.visibility_range_end = 54.
+		add_child(node)
 
 func edge(points: Array,wall: bool,height_at: Callable) -> void:
 	var previous := Vector3.ZERO

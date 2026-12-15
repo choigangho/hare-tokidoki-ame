@@ -118,6 +118,8 @@ func finish(kind: String) -> Material:
 		ground.shader = preload("res://Ground12.gdshader")
 		ground.set_shader_parameter("contact_map",contact_map)
 		ground.set_shader_parameter("soil",kind=="Soil")
+		if kind=="Soil":
+			ground.set_shader_parameter("station_path",PackedVector2Array(preload("res://StationGarden12.gd").TRAIL))
 		if kind=="Paving":
 			ground.set_shader_parameter("cement_tex",surface_texture("Concrete048"))
 		ground.set_shader_parameter("contact_tex",contact_texture)
@@ -212,6 +214,10 @@ func grove(file: String) -> void:
 		if is_finite(preload("res://Overlook12.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		if species=="kaki" and p.distance_squared_to(preload("res://StationGarden12.gd").OLD_PERSIMMON)<.01:
+			p = preload("res://StationGarden12.gd").PERSIMMON
+		elif species=="shrub" and p.distance_squared_to(Vector3(163.487,3.67,-21.882))<.01:
+			p = preload("res://StationGarden12.gd").BUSH
 		if species=="sedge" and p.x>293. and p.x<364. and p.z< -265.:
 			var patch := sin(p.x*1.37+p.z*.72)+cos(p.z*1.14-p.x*.51)
 			if patch<-.45:

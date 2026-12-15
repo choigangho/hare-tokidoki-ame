@@ -142,6 +142,15 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	# 구운 보행 지도에 남은 옛 감나무 자리만 양옆 흙길 높이로 잇는다.
+	if station_garden and absf(flat.x-StationGarden.OLD_PERSIMMON.x)<.34 and absf(flat.y-StationGarden.OLD_PERSIMMON.z)<.34:
+		var x := StationGarden.OLD_PERSIMMON.x
+		if not is_finite(grid_height(flat)):
+			return lerpf(grid_height(Vector2(x-.5,flat.y)),grid_height(Vector2(x+.5,flat.y)),flat.x-x+.5)
+	if station_garden and absf(flat.x-172.)<3. and absf(flat.y+26.)<3.:
+		var step := StationGarden.step_height(flat)
+		if is_finite(step):
+			return step
 	if hill and flat.x>87. and flat.x<101. and absf(flat.y)<24.:
 		var subway := Underpass.floor_at(flat)
 		if is_finite(subway):
@@ -257,7 +266,9 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
-	if station_garden and foot_y>2.65 and at.x>68. and at.x<135. and at.y> -5.5 and at.y<28. and station_garden.blocked(at):
+	if station_garden and absf(at.x-177.54)<4. and absf(at.y+30.43)<4. and preload("res://StationStop12.gd").blocked(at):
+		return true
+	if station_garden and foot_y>2.65 and at.x>68. and at.x<177. and at.y> -40. and at.y<28. and station_garden.blocked(at):
 		return true
 	if hill and at.x>86. and at.x<106. and absf(at.y)<25.:
 		if not above_pass(at) and Underpass.blocked(at):

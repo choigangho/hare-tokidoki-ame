@@ -71,6 +71,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
 	crossing(walker)
+	station_road(roads,walker)
 	finish_parts()
 
 func point_at(i: int,d: float) -> Vector3:
@@ -209,3 +210,73 @@ func lamp(base: Vector3,arm: Vector3) -> void:
 	span(top-Vector3.UP*0.51,bend.lerp(end,0.35),0.042,0.042,STEEL)
 	span(end-arm*0.19,end+arm*0.69,0.34,0.145,STEEL)
 	span(end-arm*0.08-Vector3.UP*0.08,end+arm*0.61-Vector3.UP*0.08,0.28,0.058,"ebe4cb")
+
+# 역 남쪽 도로 세 토막. 건널목 차선 앞에서 정류장 쪽 보도를 끝낸다.
+func station_road(roads: Array,walker: Walk) -> void:
+	var points := PackedVector3Array()
+	var corners := [Vector2(157.26,-.95),Vector2(166.29,8.22),Vector2(199.83,45.39)]
+	for corner: Vector2 in corners:
+		for road: Dictionary in roads:
+			var pts: Array = road.pts
+			if pts.is_empty() or Vector2(pts[0][0],pts[0][1]).distance_to(corner)>.03 or road.w<14.:
+				continue
+			for k in range(mini(pts.size()-1,23) if points.is_empty() else pts.size()-2,-1,-1):
+				points.append(walker.point(pts[k]))
+			break
+	if points.size()!=86:
+		push_error("[town12] 역 남쪽 큰길 중심선 확인 %d"%points.size())
+		return
+	var sides_at := PackedVector3Array()
+	for i in points.size():
+		var axis := points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]
+		sides_at.append(axis.cross(Vector3.DOWN).normalized())
+	var first := points.size()-51
+	for i in range(points.size()-1):
+		var j := i-first
+		var a := points[i]
+		var b := points[i+1]
+		var side := sides_at[i]
+		var next := sides_at[i+1]
+		if j<42 and (j< -19 or j>2) and (j<15 or j>=19):
+			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,"cf963e")
+		if j>=-18 and j<1 and i%4<2:
+			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,PAINT)
+		for sign_side: float in [-1.,1.]:
+			if sign_side<0. and (j>=-19 and j<=3 or j>=42):
+				continue
+			if sign_side>0. and j>=36:
+				continue
+			var sa := side*sign_side
+			var sb := next*sign_side
+			var d := 3.72
+			# 흰 선이 기존 건널목의 바깥 선과 만나는 쪽으로 벌어진다.
+			var da := d+3.86*smoothstep(26,36,j) if sign_side>0. else d
+			var db := d+3.86*smoothstep(26,36,j+1) if sign_side>0. else d
+			var end := b+sb*db
+			if sign_side>0. and j==35:
+				end = Vector3(184.684,3.025,-40.072)
+			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
+			if (sign_side<0. or j<26) and (j<15 or j>=19):
+				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
+				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"b2ae9e")
+				if i%6==0:
+					var mid := a.lerp(b,.5)+sa*4.02
+					span(a+sa*4.02,mid,.31,.032,"474d49")
+					for k in 10:
+						var bar := (a+sa*4.02).lerp(mid,(k+.5)/10.)+Vector3.UP*.018
+						span(bar-sa*.15,bar+sa*.15,.021,.012,"88867c")
+		if j in [-6,12,32]:
+			var sign_side := -1. if j==32 else 1.
+			var foot := a+side*(4.78*sign_side)
+			lamp(foot,-side*sign_side)
+			walker.lamp_posts.append(foot)
+	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
+	var cross_index := first+17
+	var axis := points[cross_index].direction_to(points[cross_index+1])
+	var side := sides_at[cross_index]
+	for k in range(-4,5):
+		var center := points[cross_index]+side*(k*.81)+Vector3.UP*.016
+		span(center-axis*1.33,center+axis*1.33,.408,.009,PAINT)
+	for direction: float in [-1.,1.]:
+		var base := points[cross_index]-axis*2.52*direction+Vector3.UP*.014
+		span(base+side*.12*direction,base+side*3.59*direction,.34,.008,PAINT)
