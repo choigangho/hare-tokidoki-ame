@@ -5,6 +5,7 @@ const Districts := preload("res://Districts12.gd")
 const Tracks := preload("res://Tracks12.gd")
 const Walk := preload("res://Walk12.gd")
 const MESH_ROOT := "res://../game10/data/v11/mesh/"
+const Garden := preload("res://SchoolGarden12.gd")
 const Overlook := preload("res://Overlook12.gd")
 var sitting := false
 var sit_time := 0.
@@ -109,6 +110,7 @@ func _ready() -> void:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
 		walker.hill.build()
+		walker.hill.school_plots.verge(walker.height_at)
 		var school_line := preload("res://SchoolLine12.gd").new()
 		add_child(school_line)
 		school_line.build()
@@ -691,13 +693,19 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_R:
 			reset()
 
+func near_bench() -> bool:
+	return Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye)
+
 func toggle_seat() -> void:
 	if sitting:
 		sitting = false
-	elif walker.hill and sit_time==0. and Overlook.by_seat(walker.eye):
+	elif walker.hill and sit_time==0. and near_bench():
 		var lemon := Overlook.near_lemon(walker.eye)
 		rest_eye = Overlook.LEMON_REST if lemon else Overlook.REST
 		rest_view = Overlook.HARBOR if lemon else Overlook.SEA
+		if Garden.by_seat(walker.eye):
+			rest_eye = Garden.REST
+			rest_view = Garden.VIEW
 		sitting = true
 		walker.speed = Vector2.ZERO
 		start_angle = Vector2(camera.rotation.x,camera.rotation.y)
@@ -732,7 +740,7 @@ func _physics_process(delta: float) -> void:
 		walker.move(direction,delta)
 		camera.position = walker.eye
 	if seat_hint:
-		seat_hint.visible = sit_time==0. and Overlook.by_seat(walker.eye)
+		seat_hint.visible = sit_time==0. and near_bench()
 
 func school_road(roads: Array) -> void:
 	var lower := PackedVector3Array()

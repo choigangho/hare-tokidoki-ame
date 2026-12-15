@@ -1,6 +1,7 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
 const FruitStand := preload("res://FruitStand12.gd")
+var school_plots := preload("res://SchoolGarden12.gd").new()
 var farm_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
 var porch_pots := PackedVector3Array()
@@ -57,6 +58,8 @@ func build() -> void:
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
 			porch(record.lips[-1])
+	add_child(school_plots)
+	school_plots.build_garden()
 	school_store()
 	school_bridge()
 	school_garden()
@@ -590,7 +593,7 @@ func blocked(at: Vector2,height: float) -> bool:
 	for trunk in farm_trees:
 		if trunk.distance_squared_to(at)<.32*.32:
 			return true
-	if FruitStand.blocks(at):
+	if school_plots.blocked(at) or FruitStand.blocks(at):
 		return true
 	if at.y< -38 and at.y> -70 and ((at.x>260 and at.x<275) or (at.x>307 and at.x<322)):
 		for shop in shops:
