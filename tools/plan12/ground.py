@@ -7,6 +7,7 @@ import quay
 import rail_lane
 import grove_steps
 import stationery
+import east_doors
 import camera_lane
 import roof_lane
 import ridge_forks
@@ -168,6 +169,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     stationery.paving(z,obstacles,X0,Y0,SCALE)
+    east_doors.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
