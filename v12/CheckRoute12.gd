@@ -73,6 +73,8 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_east_branch("upper_bend","삼거리 위 지붕길","bend_walk",74,36,
+			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),2)
 		check_grove()

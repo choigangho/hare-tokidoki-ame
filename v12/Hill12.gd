@@ -104,7 +104,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -119,16 +119,21 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="upper_bend":
+			upper_screen(record.rails[0][record.gates[0][2]])
 		if record.lane=="piano_lane":
 			var yard := preload("res://UpperGarden12.gd").new()
 			add_child(yard)
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			if record.lane=="upper_bend" and points!=record.rails[-1]:
+				fence(points,false,false,false,false,true,record.gates[record.rails.find(points)])
+				continue
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -821,6 +826,16 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
 	if sea:
+		if not gate.is_empty():
+			var start_index := 0
+			for i in range(0,gate.size(),2):
+				var begin := int(gate[i])
+				var finish := int(gate[i+1])
+				sea_fence(path.slice(start_index,begin+1))
+				garden_gate(path[begin],path[finish])
+				start_index = finish
+			sea_fence(path.slice(start_index))
+			return
 		# B2093 문 앞은 사유지 경계를 유지하면서 난간 대신 닫힌 쪽문을 둔다.
 		if bounds.has_point(Vector2(318.05,-300.19)):
 			var first := -1
@@ -1228,3 +1243,23 @@ func terraces(rows: Array) -> void:
 		var wall := MeshInstance3D.new()
 		wall.mesh = rocks.mesh_from_faces()
 		add_child(wall)
+
+# 윗집 계단을 이웃집 창과 나누는 판장. 쪽문 지주에서 시작해 마지막 단까지 경사를 따른다.
+func upper_screen(post: Array) -> void:
+	var a := Vector3(post[0],34.01,-post[1])
+	var b := Vector3(38.31,35.83,-112.72)
+	var up := Vector3.UP
+	var axis := Vector3(b.x-a.x,0,b.z-a.z)
+	var frame := Basis(axis.normalized(),up,axis.normalized().cross(up))
+	var width := axis.length()/32.
+	for i in range(32):
+		var p := a.lerp(b,(i+.5)/32.)
+		var tint := "725744" if i%5 in [0,3] else "78573c"
+		piece(p+up*.81,Vector3(width-.004,1.68,.052),tint,frame)
+	for i in range(5):
+		var p := a.lerp(b,i*.25)
+		piece(p+frame.z*.043+up*.79,Vector3(.073,1.74,.067),"523e32",frame)
+	for h: float in [.21,1.32]:
+		span(a+up*h+frame.z*.034,b+up*h+frame.z*.034,.047,.068,"523e32")
+	span(a+up*1.67,b+up*1.67,.158,.061,"435f62")
+	span(a-up*.13,b-up*.13,.18,.44,"938e80")
