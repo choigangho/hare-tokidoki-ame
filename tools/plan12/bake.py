@@ -12,6 +12,7 @@ import descent
 import quay
 import citrus_lane
 import json
+import port_steps
 import piano_lane
 import upper_bend
 import shop_walk
@@ -137,6 +138,7 @@ def read(path, *, street=False, scatter=False):
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
+                pos,normals,uv,triangles = port_steps.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
@@ -219,6 +221,7 @@ def read(path, *, street=False, scatter=False):
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
+        yield from port_steps.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
         yield from stationery.pads()
@@ -239,6 +242,7 @@ def read(path, *, street=False, scatter=False):
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
         yield from harbor_wall()
+        yield from port_steps.wall()
 
 
 def family(name):
