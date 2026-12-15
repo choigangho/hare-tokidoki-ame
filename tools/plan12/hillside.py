@@ -226,6 +226,10 @@ def verges(source,world,dest):
               for l in world['lanes'] if l['id'] in lane_ids]
     verge = q[(x>192)&(x<234)&(z<-243)&(z>-274)&(q[:,:,1].mean(1)>34.4)]
     scatter(verge,closed.union(unary_union(strips)),np.random.default_rng(141),plants,'능선 위 돌담길',.042)
+    north = [LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']/2+.22)
+             for l in world['lanes'] if l['id'] in ('LN021','LN117','LN026','LN045','LN091')]
+    verge = q[(x>205)&(x<236)&(z<-274)&(z>-294)&(q[:,:,1].mean(1)>39)]
+    scatter(verge,closed.union(unary_union(north)),np.random.default_rng(117),plants,'북쪽 비탈',.045)
     # 역 뒤 첫 오르막. 차도와 집 사이의 돌담 위 흙비탈만 고른다.
     bank = Polygon([(194.7,79.1),(196.2,83.9),(207.8,87.1),(209.5,85.1),
                     (204.4,82.5),(196.2,77.0)])

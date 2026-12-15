@@ -20,7 +20,7 @@ from scipy.sparse.csgraph import connected_components
 
 SCALE = 8
 X0, Y0 = -26, -29
-W, H = 376*SCALE, 307*SCALE
+W, H = 376*SCALE, 322*SCALE
 MAX_RISE = 0.295
 VOID = -32768
 
