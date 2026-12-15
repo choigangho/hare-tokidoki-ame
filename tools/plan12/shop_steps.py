@@ -26,6 +26,15 @@ def shop_step(i,across):
     return SHOP_BASE+SHOP_SIDE*across+SHOP_FRONT*(.15+.30*i)-[0,drop,0]
 
 
+YARD_BASE = np.array([243.68,9.348,-111.01])
+YARD_FRONT = np.array([3.42,0,-2.5])/np.hypot(3.42,2.5)
+
+
+def yard_coords(x,z):
+    dx,dz = x-YARD_BASE[0],z-YARD_BASE[2]
+    return dx*YARD_FRONT[2]-dz*YARD_FRONT[0], dx*YARD_FRONT[0]+dz*YARD_FRONT[2]
+
+
 def shop_bank(obstacles,x0,y0,scale):
     # RailGarden12.shop_bank의 화단 세 곳. 공통 한 칸 여유는 ground에서 더한다.
     y,x = np.mgrid[round((100-y0)*scale):round((110-y0)*scale),
@@ -37,6 +46,13 @@ def shop_bank(obstacles,x0,y0,scale):
     for a,d,w,length in [(-1.35,.46,1.24,.97),(-1.72,-.62,.89,1.24),(-1.83,-1.88,1.03,1.32)]:
         hit = (abs(along-a)<w/2)&(abs(depth-d)<length/2)
         obstacles[y[hit],x[hit]] = True
+
+    # 육교 쪽 벽과 수국 화단 사이의 쪽마당. 쪽문 바깥은 그대로 걷는다.
+    y,x = np.mgrid[round((109-y0)*scale):round((118-y0)*scale),
+                   round((238-x0)*scale):round((247-x0)*scale)]
+    along,depth = yard_coords(x/scale+x0,-y/scale-y0)
+    yard = (along>.09)&(along<5.34)&(depth>-.03)&(depth<1.53+.12*np.clip(along-1.74,0,1))
+    obstacles[y[yard],x[yard]] = True
 
 
 def surfaces(slab):
@@ -80,6 +96,9 @@ def existing_steps(ground,read,tmp,draw,additions):
     # B2490의 다섯 단은 포장 높이가 낮아지는 서쪽에서 지면에 닿지 않는다.
     # 원래 디딤판은 그대로 밟고, 비탈에 묻힐 때까지 세 단 더 내린다.
     from thresholds import slab
+    sill = slab(YARD_BASE,YARD_FRONT,-.47,.174,-.014,1.083,0.)
+    additions.append(sill)
+    draw(ground,sill[2],sill[5])
     base,side,front = SHOP_BASE,SHOP_SIDE,SHOP_FRONT
     points = p[top]-base
     along = points@side
@@ -146,6 +165,13 @@ def seat_b2490(kind,pos):
     """실외기 뒤 담 끝의 기초가 풀비탈 위에 드러나지 않도록 바깥 가장자리를 묻는다."""
     if kind not in ('W_kenchi','W_kiso'):
         return pos
+    if kind=='W_kiso':
+        # 옆마당 담 안쪽 모서리는 유지하고, 바깥으로 뻗은 기초 끝만 풀비탈 밑에 묻는다.
+        x,d = yard_coords(pos[:,0],pos[:,2])
+        lip = (x>2.72)&(x<6.38)&(d>1.49)&(d<1.71)&(pos[:,1]>9.81)&(pos[:,1]<11.63)
+        if lip.any():
+            pos = pos.copy()
+            pos[lip,1] -= np.interp(x[lip],[2.72,3.4,4.35,6.3],[.32,.51,.82,1.08])
     along = (pos-SHOP_BASE)@SHOP_SIDE
     depth = (pos-SHOP_BASE)@SHOP_FRONT
     edge = (along>-2.2)&(along< -1.06)&(depth> -4.52)&(depth< -3.29)

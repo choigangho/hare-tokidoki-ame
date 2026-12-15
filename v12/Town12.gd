@@ -219,6 +219,9 @@ func _ready() -> void:
 		var rail_garden := preload("res://RailGarden12.gd").new()
 		add_child(rail_garden)
 		rail_garden.build()
+		var bridge_yard := preload("res://BridgeYard12.gd").new()
+		add_child(bridge_yard)
+		bridge_yard.build()
 		if DisplayServer.get_name() != "headless":
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)
