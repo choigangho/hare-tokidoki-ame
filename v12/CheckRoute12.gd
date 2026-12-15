@@ -82,6 +82,7 @@ func run() -> void:
 		check_cycle_yard()
 		check_studio()
 		check_kiriya()
+		check_camera_lane()
 		check_market()
 		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_quay()
@@ -858,6 +859,38 @@ func check_studio() -> void:
 				failed = true
 				return
 	print("[town12] 사진관 진열창 접근 3곳 통과")
+
+func check_camera_lane() -> void:
+	# B2492의 외벽을 따라 육교 쪽 두 단부터 과일 가게가 보이는 길까지.
+	var walker := town.walker
+	var start := Vector2(261.22,-83.7)
+	var axis := Vector2(2.51,4.03).normalized()
+	var outward := Vector2(axis.y,-axis.x)
+	for offset: float in [1.33,2.04,2.87]:
+		var path := PackedVector3Array()
+		for i in range(87):
+			var x := -.35+i*.1
+			var p := start+axis*x+outward*offset
+			var h := walker.height_at(p)
+			if not is_finite(h) or (not path.is_empty() and absf(h-path[-1].y)>.151):
+				push_error("[town12] 카메라 골목 포장 단차 %s 높이 %.3f"%[p,h])
+				failed = true
+				return
+			if i in [3,8,14,48,66,73]:
+				var target: float = {3:3.65,8:3.51,14:3.39,48:3.45,66:3.45,73:3.36}[i]
+				if absf(h-target)>.011:
+					push_error("[town12] 카메라 골목 돌판과 보행면 불일치 "+str(p))
+					failed = true
+					return
+			path.append(Vector3(p.x,h,p.y))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
+	if not failed:
+		print("[town12] 중고 카메라 골목과 육교 아래 두 단 세 줄 왕복 통과")
 
 func check_kiriya() -> void:
 	var walker := town.walker
