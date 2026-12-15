@@ -58,6 +58,7 @@ func build() -> void:
 		if record.lane=="B1966":
 			porch(record.lips[-1])
 	school_store()
+	school_bridge()
 	fan_window()
 	ridge_entry()
 	lane_notices()
@@ -67,6 +68,69 @@ func build() -> void:
 	add_child(stand)
 	stand.build()
 	finish_parts()
+
+# B1989의 낮은 층은 골목보다 2 m 아래다. 다리가 닿는 위층에 외짝 미닫이를 둔다.
+func school_bridge() -> void:
+	var house := preload("res://Structure12.gd").new()
+	add_child(house)
+	house.position = Vector3(171.1,39.74,-227.87)
+	var front := Vector3(-.71188,0,-.7023).normalized()
+	house.basis = Basis(Vector3.UP.cross(front),Vector3.UP,front)
+	const DARK := "46352b"
+	const WOOD := "825337"
+	const METAL := "405653"
+	house.piece(Vector3(1.195,1.09,.067),Vector3(2.25,2.2,.057),DARK)
+	house.piece(Vector3(.65,.028,.147),Vector3(1.052,.056,.173),"999184")
+	for x: float in [.145,1.159,2.25]:
+		house.piece(Vector3(x,1.096,.122),Vector3(.085,2.192,.123),DARK)
+	house.piece(Vector3(.65,1.303,.11),Vector3(.94,1.477,.031),"a7b8af")
+	for i in range(12):
+		var x := .222+i*.078
+		house.piece(Vector3(x,1.3,.143),Vector3(.022,1.51,.038),WOOD)
+		house.piece(Vector3(x,.319,.123),Vector3(.075,.462,.045),WOOD if i%3 else "70432e")
+	for y: float in [.095,.56,.855,1.76,2.04]:
+		house.piece(Vector3(.65,y,.142),Vector3(.943,.05,.044),WOOD)
+	house.piece(Vector3(.243,1.02,.169),Vector3(.051,.206,.021),DARK)
+	house.piece(Vector3(.243,1.02,.18),Vector3(.026,.154,.008),"b99c66")
+	for i in range(13):
+		house.piece(Vector3(1.244+i*.077,1.064,.115),Vector3(.074,2.111,.043),[WOOD,"70432e",DARK][i%3])
+	# 빗물받이가 달린 녹청색 철판 차양. 바깥 끝은 난간 안쪽에 둔다.
+	house.piece(Vector3(1.184,2.167,.159),Vector3(2.384,.133,.203),DARK)
+	var tilt := Basis(Vector3.RIGHT,.17)
+	house.piece(Vector3(1.194,2.264,.402),Vector3(2.502,.045,.835),METAL,tilt)
+	for i in range(9):
+		house.piece(Vector3(.002+i*.298,2.294,.406),Vector3(.017,.034,.83),"617c72",tilt)
+	house.piece(Vector3(1.194,2.174,.817),Vector3(2.54,.073,.077),METAL)
+	for x: float in [.14,2.245]:
+		house.span(Vector3(x,2.233,.126),Vector3(x,2.128,.786),.064,.056,DARK)
+		house.span(Vector3(x,1.878,.145),Vector3(x,2.15,.614),.049,.048,WOOD)
+	# 물받이에서 창과 우편함 사이로 꺾어 아래층 배수로까지 내린다.
+	house.piece(Vector3(2.39,2.111,.815),Vector3(.123,.117,.131),METAL)
+	house.span(Vector3(2.39,2.075,.815),Vector3(2.596,1.782,.126),.061,.061,METAL)
+	house.piece(Vector3(2.596,.129,.126),Vector3(.066,3.333,.066),METAL)
+	for y: float in [-1.22,.643,1.732]:
+		house.piece(Vector3(2.596,y,.089),Vector3(.101,.039,.178),"617c72")
+	house.span(Vector3(2.596,-1.52,.126),Vector3(2.596,-1.61,.315),.066,.066,METAL)
+	# 우수관 옆의 벽등. 낮에는 갓 안쪽의 젖빛 유리만 보인다.
+	house.piece(Vector3(1.64,1.861,.235),Vector3(.071,.049,.218),METAL)
+	house.piece(Vector3(1.64,1.838,.327),Vector3(.204,.056,.183),METAL)
+	house.piece(Vector3(1.64,1.728,.327),Vector3(.137,.172,.126),"e2d5ab")
+	house.piece(Vector3(1.64,1.638,.327),Vector3(.153,.025,.141),METAL)
+	# 작은 우편함과 도자기 문패
+	house.piece(Vector3(1.637,1.19,.211),Vector3(.369,.283,.151),"914537")
+	house.piece(Vector3(1.637,1.344,.217),Vector3(.397,.044,.192),"ad5743")
+	house.piece(Vector3(1.637,1.28,.291),Vector3(.295,.029,.014),DARK)
+	house.piece(Vector3(1.637,1.16,.29),Vector3(.142,.048,.012),"d6c9a6")
+	house.piece(Vector3(1.346,1.636,.157),Vector3(.086,.212,.034),"d6c9a6")
+	# 위층 창의 덧살과 화분. 아래층의 처마선은 유지한다.
+	for y: float in [1.478,2.19]:
+		house.piece(Vector3(4.7,y,.102),Vector3(1.42,.067,.163),DARK)
+	for x: float in [4.07,5.33]:
+		house.piece(Vector3(x,1.83,.085),Vector3(.061,.697,.108),WOOD)
+	window_garden(house.position+Vector3.UP*1.037,house.basis,4.7)
+	house.finish_parts()
+	# 다리 왼편의 짧은 난간은 학교 길 난간 끝과 만난다.
+	fence([[170.191,227.246,39.74],[169.723,227.709,39.74],[169.58,228.18,39.96]])
 
 # 세 갈래 계단에서 마주 보는 B2331의 위층 창. 가로대와 선반은 외벽에서 30 cm 안에 둔다.
 func fan_window() -> void:
