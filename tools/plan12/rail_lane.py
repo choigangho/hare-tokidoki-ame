@@ -185,3 +185,31 @@ def garden(dest):
         plants.append(['ajisai' if i%13==0 else 'sedge',*np.round(
             [x,h,-y,rng.uniform(.66,1.09),rng.uniform(-3,3)],3)])
     dest.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def track_drain(tri,world):
+    """건널목 게시판에서 LN094를 지나 육교 쪽까지 포장 외곽을 따라가는 측구."""
+    from shapely import LineString,Point,polygons,unary_union
+    from descent import project
+    x,_,z = tri.mean(1).T
+    road = tri[(x>180)&(x<245)&(z< -65)&(z> -111)].astype(float)
+    boundary = unary_union(polygons(road[:,:,[0,2]]*[1,-1])).boundary
+
+    def bank(first,start,end):
+        pts = next(r['pts'] for r in world['roads'] if r['pts'][0][:2]==first)
+        line = np.array(pts)[:,:2]
+        side = np.gradient(line,axis=0)[:,::-1]*[-1,1]
+        side /= np.linalg.norm(side,axis=1)[:,None]
+        result = []
+        for p,n in zip(line[start:end],side[start:end]):
+            edge = boundary.intersection(LineString([p,p+n*4.]))
+            if edge.is_empty:
+                raise ValueError(f'선로 옆 포장 외곽 누락 {p}')
+            result.append(p+n*(Point(p).distance(edge)-.315))
+        return result
+
+    # 계단 입구에서는 안쪽 도로 경계가 사라진다. 첫 단 아래 평탄부로 두 구간을 잇는다.
+    lower = bank([188.36,69.94],3,26)
+    upper = bank([211.4,83.68],3,30)
+    line = np.array(lower+[[210.56,85.09],[211.48,85.47]]+upper)
+    return project(road,line)

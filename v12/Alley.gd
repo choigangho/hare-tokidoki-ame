@@ -116,7 +116,8 @@ func build_alley(in_town: bool) -> void:
 	# 큰길과 뒤쪽 비탈의 임시 바탕
 	if not in_town:
 		block(Vector3(185,3.45,-65),Vector3(70,2,20),"afa9a0","Concrete034")
-	block(Vector3(185,2.9,-84),Vector3(38,3,18),"b5a699","Concrete034")
+	# B2392의 동쪽 끝은 실제 도로가 집 아래까지 올라온다. 계단 받침을 집 안에서 끝낸다.
+	block(Vector3(177.5,2.9,-84),Vector3(23,3,18),"b5a699","Concrete034")
 	# 화단 가운데만 뒤로 물려서 옆집 아래 지면은 그대로 두고 흙 위로 기초가 나오지 않게 한다.
 	block(Vector3(182,4,-91.45),Vector3(30,6,11.4),"9e978a","Concrete034")
 	for ends: Vector2 in [Vector2(167.,180.85),Vector2(185.,197.)]:
