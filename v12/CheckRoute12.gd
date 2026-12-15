@@ -543,7 +543,7 @@ func check_west_fork() -> void:
 	follow(stone)
 	if failed:
 		return
-	follow(PackedVector3Array([Vector3(55.1,0,-134.17),stone[-1]]))
+	check_west_view(stone[-1])
 	if failed:
 		return
 	follow(bend)
@@ -560,6 +560,48 @@ func check_west_fork() -> void:
 		check_step_strip(Vector2(x,-134.25),Vector2(x,-136.61))
 	if not failed:
 		print("[town12] 서쪽 돌담길·꺾인 12단·언덕길 입구 왕복 통과")
+
+func check_west_view(start: Vector3) -> void:
+	var path := PackedVector3Array([start,Vector3(52.24,0,-134.25),Vector3(46.39,0,-135.55),
+		Vector3(40.98,0,-138.14),Vector3(35.85,0,-141.24),Vector3(33.40,0,-141.86)])
+	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var junction := path[-1]
+	path.append_array(PackedVector3Array([Vector3(32.81,0,-143.18),Vector3(31.69,0,-144.86),
+		Vector3(30.56,0,-145.87),Vector3(31.69,0,-144.86),Vector3(32.81,0,-143.18),junction]))
+	var count := 0
+	for item: Dictionary in data:
+		if item.lane!="LN124":
+			continue
+		# 각 단의 안팎 40 cm를 따라 보행면과 난간 충돌을 함께 검사한다.
+		for i in range(1,item.lips.size()):
+			var a: Array = item.lips[i-1]
+			var b: Array = item.lips[i]
+			for ratio: float in [.25,.75]:
+				var u := Vector2(a[0],-a[1]).lerp(Vector2(a[3],-a[4]),ratio)
+				var v := Vector2(b[0],-b[1]).lerp(Vector2(b[3],-b[4]),ratio)
+				check_step_strip(u,v)
+				if failed:
+					return
+		count = item.descent.size()
+		for i in range(count-1,-1,-1):
+			var xy: Array = item.descent[i]
+			path.append(Vector3(xy[0],0,-xy[1]))
+	if count!=24:
+		push_error("[town12] 서쪽 전망터의 굽은 24단 누락")
+		failed = true
+		return
+	path.append(Vector3(27.7,0,-134.68))
+	follow(path)
+	if failed:
+		return
+	if absf(town.walker.foot_y-42.88)>.03:
+		push_error("[town12] 서쪽 전망터 높이 확인")
+		failed = true
+		return
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town12] 서쪽 해안길과 전망터 24단 왕복 통과")
 
 func check_step_strip(a: Vector2,b: Vector2) -> void:
 	var previous := town.walker.height_at(a)

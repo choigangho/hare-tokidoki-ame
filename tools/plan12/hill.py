@@ -2,6 +2,7 @@
 import json
 import descent
 import summit
+import west_view
 import quay
 import market
 from thresholds import rails as entry_rails, LOW_TURN, LOW_AXIS, LOW_STEPS, axes
@@ -156,6 +157,7 @@ def hill(world, read, src, routes, dest):
     result.append(dict(lane='B1966',lips=lips.round(4).tolist(),rails=[rail[1:].round(4).tolist()]))
     result.append(summit.ridge(next(l for l in world['lanes'] if l['id']=='LN071')))
     result.append(summit.stone_turn())
+    result.append(west_view.details())
     result.extend(entry_rails())
     result.append(dict(lane="market",rails=[],lips=[],shops=market.fronts(read(src.parent/"home/SM_Houses.glb"))))
     result.extend(descent.fences(read(src)))
