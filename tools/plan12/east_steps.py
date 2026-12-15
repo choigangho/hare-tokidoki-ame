@@ -195,4 +195,29 @@ def garden(path,read):
         plant('shrub' if i%5==0 and (x<348 or x>357) else 'sedge',x,y,rng.uniform(.68,.94))
     for x,y in [(340,143.5),(346,146.7),(361,151.5)]:
         plant('kaki',x,y,.87)
+    bank(plant,rng)
     path.write_text(json.dumps(trees,separators=(',',':')))
+
+
+def bank(plant,rng):
+    # 벤치 시선 양 끝만 감싼다. 서쪽 집의 현관 앞과 수로를 보는 중앙은 비운다.
+    clear = zone().buffer(.45)
+    for kind,x,y,s in [('lemon',355.6,169.7,1.48),('lemon',358.8,170.6,1.2),
+                       ('kaki',363.4,170.1,.81),('ajisai',347.5,164.1,1.46),
+                       ('shrub',357.9,167.8,1.05),('shrub',361,171,.96),
+                       ('shrub',348.6,167.6,.81)]:
+        plant(kind,x,y,s)
+    # 군락마다 비탈의 등고선 쪽으로 길게 퍼뜨린다.
+    for cx,cy,r,count,main in [
+        (355.7,169.2,1.35,31,'fern'),(358.1,171.9,1.85,26,'ajisai'),
+        (361.6,169.6,1.56,36,'fern'),(358,167.3,1.55,36,'meadow'),
+        (355.4,166.2,.98,29,'meadow'),(353.4,169.3,.74,22,'ajisai'),
+        (347.6,164.6,1.14,37,'meadow'),(348.8,166.4,1.34,32,'fern'),
+        (345.3,166.4,1.13,21,'ajisai'),(345.9,162,.86,18,'sedge'), (348.2,163.3,.77,26,'meadow')]:
+        for i in range(count):
+            u,v = rng.normal(size=2)*r
+            x,y = cx+u,cy+u*.42+v*.48
+            if x<345 or y>172.8 or contains_xy(clear,x,y):
+                continue
+            kind = main if i%3==0 else 'sedge'
+            plant(kind,x,y,rng.uniform(.85,1.58))
