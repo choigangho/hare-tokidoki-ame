@@ -165,6 +165,7 @@ func finish(kind: String) -> Material:
 
 func grove(file: String) -> void:
 	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	trees.append_array(preload("res://HarborGarden12.gd").TREES)
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
