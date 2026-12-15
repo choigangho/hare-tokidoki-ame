@@ -432,6 +432,17 @@ def surfaces(path,parts=None):
             name, rgb, pos, normals, uv, tris = part
             # 돌담 윗면에는 평면 좌표를 사용하고 집터와 겹치는 곳은 8 mm 낮춘다.
             cap = (normals[tris,1]>.3).all(1)
+            if name=='W_kiso' and cap.any():
+                # LN136 두 굽이의 옛 덮개만 걷는다. 아래 흙면과 TileGarden12의
+                # 화단·돌담이 이어지고, 가운데 집터의 수평 포장은 그대로 남긴다.
+                x,h,z = pos[tris[cap]].mean(1).T
+                edge = (x-z>224.5)&(x-z<225.7)
+                beds = (x>104.6)&(x<106.7)&(h>40.7)&(h<43.)
+                lower = (x>111.6)&(x<114.)&(h>36.)&(h<38.5)
+                remove = np.flatnonzero(cap)[edge & (beds | lower)]
+                if len(remove):
+                    tris = np.delete(tris,remove,axis=0)
+                    cap = np.delete(cap,remove)
             if cap.any():
                 top = pos.copy()
                 top[:,1] -= .008
@@ -723,6 +734,7 @@ def bake(tmp):
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(rail_lane.embankment(read(tmp/"SM_Terrain.glb"),world))
+    bank.extend(hillside.tile_bank(read(tmp/"SM_Terrain.glb")))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))

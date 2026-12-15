@@ -88,6 +88,10 @@ func _ready() -> void:
 			windows.timber = village.surface_texture("Wood098")
 			windows.build(house)
 			walker.port_windows.append(windows)
+		if full and house.id=="B2347":
+			var balcony := preload("res://GymBalcony12.gd").new()
+			add_child(balcony)
+			balcony.hillside(house)
 		if full and house.id=="B2559":
 			var rack := preload("res://DryingRack12.gd").new()
 			add_child(rack)
