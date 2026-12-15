@@ -48,14 +48,18 @@ func _ready() -> void:
 		if full and house.id == "B2086":
 			continue
 		if full and house.id in ["B2491","B2492"]:
-			var sides := [2] if house.id=="B2491" else [3,4]
+			var sides := [2,1,0] if house.id=="B2491" else [3,4]
 			for side: int in sides:
 				var shop := preload("res://Kiriya12.gd").new()
 				add_child(shop)
+				shop.stone = village.surfaces.get("Concrete034")
 				var width := shop.build(house,side)
 				walker.pots.append_array(shop.pots)
+				if house.id=="B2491" and side==1:
+					walker.gallery = shop
+				var depth := .42 if house.id=="B2492" else (.28 if side==2 else .19)
 				for x: float in [.13,width-.13]:
-					var pt := shop.to_global(Vector3(x,0,.28 if house.id=="B2491" else .42))
+					var pt := shop.to_global(Vector3(x,0,depth))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
 		if full and house.id=="B2559":
 			var rack := preload("res://DryingRack12.gd").new()
