@@ -73,6 +73,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_view_junction()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1193,6 +1194,31 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_view_junction() -> void:
+	# LN124 윗참에서 능선과 동쪽 골목으로 갈라진다. 비탈 포장이 계단 코를 덮지 않는지도 검사한다.
+	var walker := town.walker
+	for x: float in [32.13,32.85,33.42,34.03]:
+		for section: Vector3 in [Vector3(141.88,142.23,47.18),Vector3(142.38,142.67,47.36),
+				Vector3(142.81,143.05,47.54)]:
+			for y: float in [section.x,section.y]:
+				var h := walker.height_at(Vector2(x,-y))
+				if not is_finite(h) or absf(h-section.z)>.015:
+					push_error("[town12] 전망 계단 윗참 높이 확인 %s"%Vector3(x,h,-y))
+					failed = true
+					return
+		check_step_strip(Vector2(x,-141.88),Vector2(x,-143.42))
+	for offset: float in [-.32,0.,.32]:
+		var start := Vector3(33.4+offset,0,-141.91)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
+		walker.eye = start+Vector3.UP*(walker.foot_y+walker.EYE)
+		for end: Vector3 in [Vector3(33.4+offset,0,-143.42),Vector3(35.78,0,-141.91+offset),
+				Vector3(33.38+offset,0,-141.14)]:
+			follow(PackedVector3Array([start,end,start]))
+			if failed:
+				return
+	print("[town12] 전망 계단 윗참 두 단과 세 갈래 왕복 통과")
 
 func check_west_landing() -> void:
 	var walker := town.walker
