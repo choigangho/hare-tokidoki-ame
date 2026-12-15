@@ -12,6 +12,7 @@ const WestBend := preload("res://WestBend12.gd")
 const WestPark := preload("res://WestPark12.gd")
 const SummitRest := preload("res://SummitRest12.gd")
 const RidgeSeat := preload("res://RidgeSeat12.gd")
+const Underpass := preload("res://Underpass12.gd")
 const TrainSeat := preload("res://TrainSeat12.gd")
 const Grove := preload("res://Grove12.gd")
 const Garden := preload("res://SchoolGarden12.gd")
@@ -335,7 +336,11 @@ func _ready() -> void:
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
-		road_fence(west_avenue.guard,false,true)
+		road_fence(west_avenue.guard.slice(0,west_avenue.split),false,true)
+		road_fence(west_avenue.guard.slice(west_avenue.split),false,true)
+		var underpass := Underpass.new()
+		add_child(underpass)
+		underpass.build(village.surface_texture("Concrete048"))
 		var avenue := preload("res://Avenue12.gd").new()
 		avenue.name = "Avenue"
 		add_child(avenue)
@@ -951,7 +956,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -981,6 +986,9 @@ func toggle_seat() -> void:
 		if RidgeSeat.by_seat(walker.eye):
 			rest_eye = RidgeSeat.REST
 			rest_view = RidgeSeat.VIEW
+		if Underpass.by_seat(walker.eye):
+			rest_eye = Underpass.REST
+			rest_view = Underpass.VIEW
 		if TrainSeat.by_seat(walker.eye):
 			rest_eye = TrainSeat.REST
 			rest_view = TrainSeat.VIEW
@@ -1137,7 +1145,7 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 				rail.piece(at+Vector3.UP*0.9,Vector3(0.072,0.093,0.072),"e1bd79")
 		last = at
 	if west_track:
-		walker.west_track = edge
+		walker.west_track.append(edge)
 	elif ridge:
 		walker.ridge_edge = edge
 		walker.ridge_bounds = bounds.grow(.34)

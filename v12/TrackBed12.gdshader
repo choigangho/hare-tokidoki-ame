@@ -8,6 +8,11 @@ void vertex() {
 	local_m = VERTEX.xz*vec2(.62,2.91);
 	if (!base && VERTEX.y<0.) VERTEX.z *= 1.34;
 	vec3 world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	// 지하도 입구의 옹벽에서 침목 밑 자갈 사면을 마감한다.
+	if (!base && world.x>87.55 && world.x<94.62 && world.z< -19.80 && world.z> -21.5) {
+		world.z = -19.80;
+		VERTEX = (inverse(MODEL_MATRIX)*vec4(world,1.)).xyz;
+	}
 	ground = world.xz*.39+world.y*vec2(.12,.19);
 }
 void fragment() {

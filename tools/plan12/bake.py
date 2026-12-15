@@ -676,6 +676,15 @@ def build_glb(dest, groups):
         verts = np.concatenate([v for v,_ in parts],dtype='f')
         offsets = np.cumsum([0]+[len(v) for v,_ in parts[:-1]])
         index = np.concatenate([loc+offset for offset,(_,loc) in zip(offsets,parts)])
+        # 역 지하도 양쪽 계단실만 굴착한다. 터널 위의 선로와 도상은 남긴다.
+        if i in (1,2) and j in (-1,0) and kind in ('Soil','Wall','Paving','Ballast'):
+            xyz,normal,paint,tri = summit._cut_boxes(
+                verts[:,:3],verts[:,3:6],verts[:,6:],index.reshape(-1,3),
+                [(87.62,94.34,19.87,21.83),(87.62,95.54,-21.33,-19.37)])
+            if not len(tri):
+                continue
+            verts = np.column_stack((xyz,normal,paint))
+            index = tri.ravel()
         # 같은 삼각형 모서리에서 좌표·법선·UV·색이 같은 정점은 공유한다.
         raw = np.ascontiguousarray(verts).view('V44').ravel()
         _, first, remap = np.unique(raw,return_index=True,return_inverse=True)

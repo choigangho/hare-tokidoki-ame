@@ -244,7 +244,7 @@ def _cut_boxes(pos,normals,uv,tri,boxes):
     if not len(faces):
         return pos,normals,uv,tri[~hit]
     a,b,c = faces[:,:,:3].transpose(1,0,2)
-    data = faces[np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-7].reshape(-1,8)
+    data = faces[np.linalg.norm(np.cross(b-a,c-a),axis=1)>1e-7].reshape(-1,6+uv.shape[1])
     indices = np.arange(len(pos),len(pos)+len(data),dtype=tri.dtype).reshape(-1,3)
     return (np.vstack((pos,data[:,:3])), np.vstack((normals,data[:,3:6])),
             np.vstack((uv,data[:,6:])), np.vstack((tri[~hit],indices)))
