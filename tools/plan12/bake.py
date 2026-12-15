@@ -32,6 +32,7 @@ import shop_steps
 import summit
 import west_view
 import west_lane
+import north_ridge
 from thresholds import SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
@@ -123,6 +124,10 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[box])
             if path.name=='SM_Paths.glb' and m['name'] in ('R_conc_stair','R_roji'):
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
+                if m['name']=='R_conc_stair':
+                    lanes = json.loads(path.with_name('world_v11.json').read_text())['lanes']
+                    segment = next(l['segs'][0] for l in lanes if l['id']=='LN058')
+                    pos,normals,uv,triangles = north_ridge.rebuild_steps(pos,normals,uv,triangles,segment)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:

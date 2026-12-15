@@ -95,15 +95,17 @@ def build_walk(read, tmp, plan, dest, additions):
         if key == 'T_ground':
             draw(z,v,tri,slope=0.42)
     paths = np.full_like(z,VOID)
+    crest = north_ridge.corridor(world)
     for key,_,v,_,_,tri in read(tmp/'SM_Paths.glb'):
         if key == 'T_terrace':
             draw(z,v,tri,slope=0.42)
         elif key in ('R_roji','R_asphalt','R_station_tile','R_conc_stair','R_informal','R_conc_plain'):
             draw(paths,v,tri)
+            if key=='R_conc_stair':
+                crest = crest.union(north_ridge.step_area(v,tri))
     from shop_steps import existing_steps
     existing_steps(paths,read,tmp,draw)
     # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
-    crest = north_ridge.corridor(world)
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths

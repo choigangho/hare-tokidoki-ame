@@ -484,7 +484,11 @@ func check_ridge() -> void:
 	var walker := town.walker
 	var segments := 0
 	var total := 0
+	var north := false
 	for record: Dictionary in records:
+		if record.lane=="LN058" and record.lips.size()==49:
+			north = true
+			check_north_steps(record.lips)
 		if not record.has("walk"):
 			continue
 		var path := PackedVector3Array()
@@ -506,11 +510,44 @@ func check_ridge() -> void:
 		follow(path)
 		total += record.lips.size()
 		segments += 1
+	if not north:
+		push_error("[town12] 북서쪽 50단 계단 경계 누락")
+		failed = true
 	if segments!=10 or total<470:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
 		print("[town12] 서쪽 비탈길 %d개 구간 %d개 단 경계 왕복 통과"%[segments,total])
+
+func check_north_steps(lips: Array) -> void:
+	var walker := town.walker
+	# 각 단의 앞뒤 코 사이를 지나며 중앙과 난간 양쪽에서 같은 높이를 밟는지 본다.
+	for ratio: float in [.15,.5,.85]:
+		var path := PackedVector3Array()
+		var last := Vector2.ZERO
+		for i in range(lips.size()):
+			var edge: Array = lips[i]
+			var point := Vector2(edge[0],-edge[1]).lerp(Vector2(edge[3],-edge[4]),ratio)
+			if i>0:
+				var mid := (last+point)*.5
+				var h := walker.height_at(mid)
+				if not is_finite(h) or absf(h-float(edge[2]))>.02 or walker.hill.blocked(mid,h):
+					push_error("[town12] 북서쪽 굽이 %d단 %.2f 지점 보행면 오류 %s"%[i+1,ratio,mid])
+					failed = true
+					return
+				path.append(Vector3(mid.x,h,mid.y))
+			last = point
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 북서쪽 50단 굽이의 중앙·양옆 왕복 통과")
 
 func check_lemon_rest(top: Vector3) -> void:
 	var walk := town.walker
