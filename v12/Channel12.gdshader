@@ -165,9 +165,15 @@ void fragment() {
 	float lane = smoothstep(.56,.84,streak*.62+gust*.38);
 	float sheen = smoothstep(.34,.75,breeze)*(.038+.115*lane);
 	tone += vec3(.78,.94,1.)*sheen*distant*deep*(1.-smoothstep(820.,1460.,d));
-	float spark = smoothstep(.61,.97,streak+.18*(breeze-.5));
+	// 같은 방향의 긴 흰 선이 생기지 않도록 큰 물결과 엇갈리는 짧은 잔물결을 겹친다.
+	float cross_wave = noise(sea*vec2(.19,.137)+vec2(.089,-.131)*t);
+	float spark = smoothstep(.56,.92,.56*streak+.44*cross_wave+.14*(breeze-.5));
 	tone += vec3(1.,.945,.784)*reflection*distant*(.026+.32*spark)*(.38+.62*deep);
-	vec3 haze = mix(vec3(.405,.603,.706),vec3(.61,.764,.838),smoothstep(760.,2230.,d));
+	// 멀리 내려다본 수로는 해안의 옅은 녹색에서 짙은 남색 물길로 이어진다.
+	float offshore = distant*smoothstep(.12,.79,deep)*(1.-smoothstep(950.,1580.,d));
+	tone *= mix(vec3(1.),vec3(.61,.81,1.02),offshore);
+	tone += vec3(.98,.87,.66)*spark*reflection*offshore*.29;
+	vec3 haze = mix(vec3(.354,.551,.694),vec3(.61,.764,.838),smoothstep(760.,2230.,d));
 	vec2 edge = abs(sea-vec2(175.,400.))/vec2(2260.,1780.);
 	float rim = max(smoothstep(.83,1.,max(edge.x,edge.y)),smoothstep(2040.,2550.,d));
 	vec3 water = mix(tone,haze,1.-exp(-d*.00086));
