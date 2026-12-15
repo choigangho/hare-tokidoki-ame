@@ -408,6 +408,68 @@ func check_bridge() -> void:
 		failed = true
 		push_error("[town12] 육교를 찾을 수 없음")
 		return
+	var gate := walker.water_gate
+	var mouth: Vector2 = gate.mouth
+	var axis: Vector2 = gate.along
+	for i in range(33):
+		var at := mouth+axis*i*.25
+		for side: float in [-1.,1.]:
+			if not walker.near_obstacle(at+axis.orthogonal()*.61*side):
+				push_error("[town12] 물길 점검구 난간 충돌 누락 %s"%at)
+				failed = true
+				return
+	if not walker.near_obstacle(mouth) or walker.near_obstacle(mouth-axis*.72):
+		push_error("[town12] 물길 점검구와 쉼터 사이 경계 확인")
+		failed = true
+		return
+	if walker.track_edge.size()<2:
+		push_error("[town12] 육교 아래 철망이 없음")
+		failed = true
+		return
+	for i in range(1,walker.track_edge.size()):
+		var pt := walker.track_edge[i-1].lerp(walker.track_edge[i],.5)
+		walker.foot_y = 4.
+		if not walker.near_obstacle(pt):
+			push_error("[town12] 철망과 통행 경계가 어긋남 %s"%pt)
+			failed = true
+			return
+	if b.approach.size()!=4:
+		push_error("[town12] 육교 입구 난간 두 곳 연결 누락")
+		failed = true
+		return
+	for i in [0,2]:
+		for j in 9:
+			var sample := b.approach[i].lerp(b.approach[i+1],j/8.)
+			var foot := b.to_global(Vector3(sample.x,b.TOP,sample.y))
+			if is_finite(b.floor_for(Vector2(foot.x,foot.z),b.TOP,b.TOP)):
+				push_error("[town12] 육교 입구 난간을 통과함 %s"%foot)
+				failed = true
+				return
+	for side: float in [-1.,1.]:
+		var rail := b.grip_path(side)
+		for i in range(3,6):
+			for j in range(21):
+				var grip := rail[i].lerp(rail[i+1],j/20.)
+				if absf(grip.y-b.step_height(grip.z)-.85)>.002 or absf(grip.x-b.length-side*(b.HALF-.134))>.002:
+					push_error("[town12] 육교 손잡이가 층계참과 어긋남 %s"%grip)
+					failed = true
+					return
+		# 같은 쪽 난간을 따라 모퉁이를 돌아가며 보행선과 기둥 간섭을 본다.
+		var path := PackedVector3Array()
+		for local: Vector3 in [Vector3(-1.2,0,-side*.64),Vector3(b.length+side*.64,0,-side*.64),
+				Vector3(b.length+side*.64,0,b.END+.75)]:
+			path.append(b.to_global(local))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town12] 육교 입구 연결·양쪽 손잡이 높이와 계단 가장자리 왕복 통과")
 	# 상점길 → 계단 → 육교 위 → 학교 쪽 도로. 같은 평면의 차도는 별도로 왕복한다.
 	for upper: bool in [true,false]:
 		var path := PackedVector3Array()

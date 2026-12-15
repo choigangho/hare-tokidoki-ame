@@ -1,0 +1,40 @@
+shader_type spatial;
+// 부재마다 끊기지 않도록 육교의 공통 좌표를 사용한다.
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform mat4 bridge_inverse;
+uniform float corner;
+uniform bool painted;
+uniform vec3 tint : source_color;
+varying vec3 p;
+varying vec3 face;
+
+void vertex() {
+	mat4 axis = bridge_inverse*MODEL_MATRIX;
+	p = (axis*vec4(VERTEX,1.)).xyz;
+	face = normalize(mat3(axis)*NORMAL);
+}
+
+void fragment() {
+	vec3 n = abs(face);
+	vec2 uv = n.y>.65 ? p.xz : vec2(n.x>n.z?p.z:p.x,p.y);
+	float broad = texture(grain,uv*.51).r;
+	float fine = texture(grain,uv*2.74).r;
+	float drip = texture(grain,uv*vec2(1.67,.16)).r;
+	float grime = smoothstep(.256,.392,drip*.7+broad*.3);
+	if (painted) {
+		float scuff = smoothstep(.347,.415,.4*drip+.37*fine+.23*broad);
+		float rust = scuff*(.36+.5*(1.-smoothstep(.045,.32,abs(p.y-9.72))));
+		ALBEDO = mix(tint*(.49+fine*.91+broad*.54),vec3(.245,.092,.039),rust);
+		ROUGHNESS = .58+rust*.32;
+	} else {
+		float side = 1.1-abs(p.z);
+		if (p.x>corner-1.1) {
+			side = min(1.1-(p.x-corner),min(1.1+p.z,max(1.1-p.z,p.x-corner+1.1)));
+		}
+		float edge = 1.-smoothstep(.07,.35,side+.14*(broad-.17));
+		float stain = edge*(.17+.45*grime);
+		vec3 stone = tint*(.13+1.51*broad+fine*.82);
+		ALBEDO = mix(stone,vec3(.084,.069,.055),stain);
+		ROUGHNESS = .92;
+	}
+}
