@@ -19,6 +19,51 @@ float fleck(vec2 p) {
 	return fract((a.x+a.y)*a.z);
 }
 
+// 원경의 건물 윤곽에 맞춘 창. 폭이 1픽셀보다 작은 창살과 줄눈은 먼저 흐려진다.
+float panel(vec2 delta, vec2 radius, vec2 aa) {
+	vec2 edge = smoothstep(radius-aa,radius+aa,abs(delta));
+	return (1.-edge.x)*(1.-edge.y);
+}
+
+vec3 street_wall(vec3 wall, float seed, vec2 tile, vec2 aa, float floors, float light) {
+	float detail = 1.-smoothstep(.026,.14,max(aa.x,aa.y));
+	float visible = 1.-smoothstep(.14,.48,max(aa.x,aa.y));
+	float above = floors-tile.y;
+	vec2 cell = floor(tile);
+	vec2 at = fract(tile)-vec2(.5,.535);
+	float pick = fleck(cell+vec2(seed*17.,seed*41.));
+	float low = step(.65,seed);
+	float siding = 1.-smoothstep(.012,.085,aa.y);
+	float joint = 1.-smoothstep(.014,.039+aa.y*4.,abs(fract(tile.y*9.)-.5));
+	wall *= 1.-joint*siding*(.13+.14*low);
+	wall *= 1.-.47*exp(-max(0.,tile.y)*5.);
+	float strip = 1.-smoothstep(.021,.032+aa.y,abs(at.y+.44));
+	wall *= 1.-.22*strip*visible;
+	vec2 size = vec2(.244+.098*seed,.237-.073*low);
+	// 일부 1층에는 긴 미닫이창, 작은 방에는 불투명한 유리.
+	float tall = step(above,1.)*step(.48,pick);
+	size.y += tall*.082;
+	at.y -= tall*.053;
+	float pane = panel(at,size,aa);
+	float sash = panel(at,size+vec2(.023,.02),aa);
+	float mullion = panel(at,vec2(.012,size.y),aa);
+	float rail = panel(at-vec2(0.,.046),vec2(size.x,.009),aa);
+	vec3 glass = mix(vec3(.045,.077,.098),vec3(.253,.325,.34),pick);
+	glass *= 1.13-.62*at.y;
+	float curtain = step(.46,pick)*smoothstep(.06,.09+aa.x,abs(at.x)-.046*seed);
+	glass = mix(glass,vec3(.48,.454,.376),curtain*.56*detail);
+	vec3 wood = mix(vec3(.098,.08,.065),vec3(.23,.246,.235),step(.47,seed));
+	vec3 face = mix(wall,wood*light,sash);
+	face = mix(face,glass*(.29+.71*light),pane*(1.-max(rail,mullion)*detail));
+	float cap = panel(at+vec2(0.,size.y+.035),vec2(size.x+.057,.018),aa);
+	float sill = panel(at-vec2(0.,size.y+.026),vec2(size.x+.032,.013),aa);
+	face *= 1.-.36*detail*panel(at+vec2(.012,size.y-.018),vec2(size.x+.042,.041),aa);
+	face = mix(face,vec3(.17,.18,.177)*light,max(cap,sill)*detail);
+	face = mix(wall*.87,face,visible);
+	float base = smoothstep(-.04,.053,above);
+	return mix(vec3(.205,.192,.172)*light,face,base)*(.71+.29*smoothstep(-.16,.47,above));
+}
+
 void fragment() {
 	vec3 n = plane_normal;
 	float light = .34+.96*max(0.,dot(n,normalize(vec3(.308,.755,.579))));
@@ -31,7 +76,12 @@ void fragment() {
 	float seed = bay_width;
 	vec2 cell = vec2(along/mix(2.44,3.36,seed),UV.y/2.85);
 	vec2 px = fwidth(cell);
-	if(UV.x>.5 && UV.x<1.5) {
+	float levels = floor(UV.y/32.);
+	vec2 bay = vec2(-UV.x-1.,(UV.y-levels*32.)/2.85);
+	vec2 aa = max(.5*fwidth(bay),vec2(.0002));
+	if(UV.x<-.5) {
+		tint = street_wall(tint,seed,bay,aa,levels,light);
+	} else if(UV.x>.5 && UV.x<1.5) {
 		// 먼 섬의 집은 유리와 처마 밑 그늘만 남긴다.
 		vec2 frame = abs(fract(cell)-vec2(.5,.56));
 		vec2 opening = 1.-smoothstep(vec2(.27+.094*seed,.227)-.45*px,vec2(.27+.094*seed,.227)+.45*px+.001,frame);

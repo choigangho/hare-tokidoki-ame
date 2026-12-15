@@ -85,6 +85,7 @@ func run() -> void:
 		check_upper_entries()
 		check_avenue()
 		check_east_avenue()
+		check_repair_shop()
 		check_citrus_loop()
 		check_sail_row()
 		check_sail_lane()
@@ -1320,7 +1321,7 @@ func check_sail_lane() -> void:
 func check_east_avenue() -> void:
 	var walker := town.walker
 	var road := walker.east_avenue as EastAvenue
-	if not road or road.line.size()!=88 or road.guards.size()!=7:
+	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=9:
 		push_error("[town12] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
@@ -1360,7 +1361,57 @@ func check_east_avenue() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town12] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
+	print("[town12] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 아홉 줄 통과")
+
+func check_repair_shop() -> void:
+	var walker := town.walker
+	var road := walker.east_avenue as EastAvenue
+	var shop := road.repairs
+	for d: float in [-6.,-5.42,0.,5.85,6.42]:
+		var path := PackedVector3Array()
+		for i in range(80,115):
+			var p := road.point_at(i,d)
+			if i>89 and absf(walker.height_at(Vector2(p.x,p.z))-p.y)>.032:
+				push_error("[town12] 철길 옆 도로 높이 확인 %s"%p)
+				failed = true
+				return
+			path.append(p)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+		walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+		for direction in range(2):
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	var path := PackedVector3Array()
+	for p: Vector2 in [Vector2(5.52,3.6),Vector2(5.52,.64),Vector2(5.52,1.19),
+			Vector2(7.6,1.19),Vector2(8.07,.66),Vector2(8.07,-2.14)]:
+		path.append(shop.to_global(Vector3(p.x,0,p.y)))
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
+	walker.eye = Vector3(path[0].x,walker.foot_y+walker.EYE,path[0].z)
+	follow(path)
+	if failed or absf(walker.foot_y-shop.position.y)>.01:
+		push_error("[town12] 수리점 대여대 안쪽 빈자리 확인")
+		failed = true
+		return
+	path.reverse()
+	follow(path)
+	for p: Vector2 in [Vector2(4.54,.52),Vector2(.47,.46),Vector2(8.5,-.29),Vector2(8.07,-3.21)]:
+		var obstacle := shop.to_global(Vector3(p.x,0,p.y))
+		if not walker.near_obstacle(Vector2(obstacle.x,obstacle.z)):
+			push_error("[town12] 수리점 공기 주입기·화분·기둥·뒷벽 충돌 누락")
+			failed = true
+			return
+	for p: Vector3 in shop.PARKED:
+		var at := shop.to_global(p)
+		if not walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town12] 수리점 자전거 충돌 누락")
+			failed = true
+			return
+	if not failed:
+		print("[town12] 동쪽 철길 끝 도로 다섯 줄과 자전거 수리점 입구·대여대 왕복 통과")
 
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue

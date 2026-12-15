@@ -2,6 +2,7 @@
 from pathlib import Path
 from collections import defaultdict
 import numpy as np
+import rail_east
 from scipy.ndimage import map_coordinates
 
 DATA = Path(__file__).parent/'data'
@@ -20,6 +21,7 @@ def blend_border(pos,tris):
     target -= 4*np.clip(1-distance[edge]/45,0,1)+.65
     out = pos.copy()
     out[edge,1] += (target-out[edge,1])*(distance[edge]/20)
+    out[:,1] = rail_east.grade(x,-nz,out[:,1])
     return out,tris[keep]
 
 
@@ -205,6 +207,7 @@ def coast(build_glb, dest):
     z += np.clip((z-12)/23,0,1)*rng.uniform(0,3,z.shape)
     lots = np.load(DATA/'coast_lots.npz')['lots']
     z = harbor_ground(x,y,z,lots)
+    z = rail_east.grade(xx,yy,z,coarse=True)
     # 수리장 동쪽 두 가옥의 자동 기초가 정박한 배 밑까지 돌출된다. 별도 안벽으로 받친다.
     z[(xx>=370)&(xx<=390)&(yy>=-280)&(yy<=-260)] = -2.
     import quay
@@ -243,6 +246,9 @@ def coast(build_glb, dest):
     x0,y0,ux,uy,width,area = lots.T
     height = map_coordinates(heights,[(y0-y[0])/10,(x0-x[0])/10],order=1)
     height = np.maximum(height,1.15)
+    # 철길을 따라 눌러 둔 10m 격자의 실제 표면에 집 기초를 맞춘다.
+    apron = (x0>382)&(x0<493)&(abs(y0-151.5-(x0-374.47)*.459)<23.)
+    height[apron] = map_coordinates(z,[(y0[apron]-y[0])/10,(x0[apron]-x[0])/10],order=1)
     origin = np.column_stack([x0,height,-y0])
     u = np.column_stack([ux,np.zeros(len(ux)),-uy])*.46
     v = np.cross(u,[0,1,0])*((width*.46)/np.linalg.norm(u,axis=1))[:,None]
@@ -295,7 +301,17 @@ def coast(build_glb, dest):
     uv[:,:,1] = eave[:,None,1]-verts[:,:,1]
     # 박공 삼각형에만 벽 재질을 쓴다. 평지붕에는 높이 없는 삼각형을 만들지 않는다.
     ends = ordinary[pitched[ordinary]]
-    for kind,subset,colors,ids in [(1,faces[:8],walls,ordinary),
+    # 각 벽에 정수 개의 창을 맞춰 모서리에서 창틀이 잘리지 않게 한다.
+    # 음수 U는 벽 시작부터의 칸 수. V는 층수 × 32 + 처마에서 내려온 거리.
+    for i,axis in enumerate((u,v,u,v)):
+        count = np.clip(np.rint(2*np.linalg.norm(axis,axis=1)/2.86),1,60)
+        uv[:,:,0] = -1.
+        uv[:,[(i+1)%4,(i+1)%4+4],0] -= count[:,None]
+        indices = (ordinary[:,None,None]*10+faces[2*i:2*i+2]).reshape(-1,3)
+        wall_uv = uv.copy()
+        wall_uv[:,:,1] += 32*floors[:,None]
+        mesh(verts.reshape(-1,3),indices,walls.repeat(10,axis=0),wall_uv.reshape(-1,2))
+    for kind,subset,colors,ids in [
                                    (1,faces[8:10],walls,ends[~hip[ends]]),
                                    (2,faces[8:10],roofs,ends[hip[ends]]),
                                    (2,faces[10:],roofs,ordinary)]:

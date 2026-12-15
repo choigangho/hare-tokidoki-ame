@@ -144,6 +144,8 @@ func height_at(flat: Vector2) -> float:
 	var ground := -INF if value == -32768 else value*0.01
 	if east_avenue and flat.x>=348.:
 		ground = preload("res://Citrus12.gd").floor_at(flat,ground)
+		if flat.x>383. and flat.y> -157.:
+			ground = east_avenue.repairs.floor_at(flat,ground)
 		if flat.x>369. and flat.x<380. and flat.y> -112.:
 			ground = preload("res://SailRow12.gd").floor_at(flat,ground)
 	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:

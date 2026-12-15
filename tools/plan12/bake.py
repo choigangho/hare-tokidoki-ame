@@ -20,6 +20,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
+import rail_east
 import bath_path
 import grove
 
@@ -198,7 +199,9 @@ def read(path, *, street=False, scatter=False):
         yield from stationery.pads()
         yield from east_doors.pads()
         yield from east_steps.pads()
-        yield from citrus_lane.paving(json.loads(path.with_name("world_v11.json").read_text()))
+        world = json.loads(path.with_name("world_v11.json").read_text())
+        yield from citrus_lane.paving(world)
+        yield rail_east.pavement(world)
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
 
