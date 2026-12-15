@@ -63,6 +63,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if record.has("porch_guard"):
+			var guard := PackedVector3Array()
+			var bounds := Rect2()
+			for row: Array in record.porch_guard:
+				var foot := Vector3(row[0],row[1],row[2])
+				var at := Vector2(foot.x,foot.z)
+				bounds = Rect2(at,Vector2.ZERO) if guard.is_empty() else bounds.expand(at)
+				if not guard.is_empty():
+					entry_rail(guard[-1],foot,guard.size()==1,true)
+				guard.append(foot)
+			rails.append(guard)
+			limits.append(bounds.grow(.35))
 		if record.has("school_edge"):
 			extension = record.school_edge
 			turn = record.get("school_corner",[])

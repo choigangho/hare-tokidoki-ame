@@ -488,6 +488,20 @@ func check_roof_lane() -> void:
 	print("[town12] 지붕 옆 갈림길 위·아래 골목과 차도 순환 왕복 통과")
 
 func check_north_loop() -> void:
+	# B2117과 B2232의 문 양 끝까지 발판이 같은 높이로 이어져야 한다.
+	for point: Vector3 in [Vector3(349.125,22.42,-249.5),Vector3(349.125,22.42,-250.5),
+			Vector3(169.5,31.13,-189),Vector3(169,31.13,-190)]:
+		var floor_y := town.walker.height_at(Vector2(point.x,point.z))
+		if not is_finite(floor_y) or absf(floor_y-point.y)>.018:
+			push_error("[town12] 비탈집 미닫이 발판 높이 확인 %s"%point)
+			failed = true
+			return
+	var edge := town.walker.hill
+	if not edge.blocked(Vector2(169.59,-188.64),31.13) or not edge.blocked(Vector2(169.78,-189.03),31.13) or edge.blocked(Vector2(169.53,-189.68),31.13):
+		push_error("[town12] 돌담 위 현관의 꺾인 난간과 층계참 입구 확인")
+		failed = true
+		return
+	print("[town12] 비탈집 두 채 발판과 돌담 위 난간 두 변 통과")
 	var gate := Vector2(318.05,-300.19)
 	if not town.walker.hill.blocked(gate,37.02) or town.walker.hill.blocked(gate+Vector2(0,.82),37.02):
 		push_error("[town12] 북쪽 단층집 쪽문과 골목 경계 확인")
