@@ -43,7 +43,7 @@ import north_ridge
 import roof_lane
 import rooftops
 import window_view
-from thresholds import slab, SLOPE, abutment, lower, landings, trim, lining, canopy
+from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
 from stone import closures, uncovered, low_foundations, stair_corner
 from borders import borders
 from hill import hill
@@ -238,6 +238,7 @@ def read(path, *, street=False, scatter=False):
         yield rail_east.pavement(world)
     if path.name=='SM_Walls.glb' and not street:
         yield abutment()
+        yield from harbor_wall()
 
 
 def family(name):
