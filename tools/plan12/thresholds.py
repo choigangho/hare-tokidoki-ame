@@ -2,6 +2,7 @@
 import numpy as np
 import shop_steps
 import porches
+import summit
 
 UP = np.array([0.,1.,0.])
 # 지도상 문 위치와 실제 벽 모서리 사이에 차이가 있어 H_door의 문턱 중앙과 바깥 방향을 쓴다.
@@ -34,6 +35,11 @@ def axes(front):
 
 def lower(kind, pos):
     pos = porches.recess(kind,pos)
+    if kind=='T_ground':
+        # 옛 골목 아래 남은 땅의 봉우리가 새 비탈을 뚫지 않게 한다.
+        hit = (abs(pos[:,0]-123)<.01)&(abs(pos[:,2]+135.5)<.55)
+        pos = pos.copy()
+        pos[hit,1] = np.minimum(pos[hit,1],41.30)
     if kind=='W_kiso':
         # B2335 뒤 옹벽의 갓은 흙 밖으로 뻗은 1 m 폭 대신 벽 앞면에 맞춘다.
         x,h,y = pos[:,0],pos[:,1],-pos[:,2]
@@ -47,11 +53,9 @@ def lower(kind, pos):
         x,h,y = pos[:,0],pos[:,1],-pos[:,2]
         lower_end = (abs(h-41.48)<.004)&(abs(x-124)<3)&(abs(y-137)<3)
         upper_end = (abs(h-55.10)<.004)&(abs(x-122)<3)&(abs(y-177)<3)
-        tip = (abs(h-41.944)<.005)&(x>123.25)&(x<124.48)&(y>135.7)&(y<135.99)
         pos = pos.copy()
         pos[lower_end,1] = 39.85
         pos[upper_end,1] = 53.45
-        pos[tip,2] = -136.025
     # 내리막 쪽은 참으로 받치고 오르막 쪽은 길과 흙을 같은 높이로 눌러 문 아래를 비운다.
     if kind in ('R_asphalt','R_informal','T_ground','W_ishizumi','T_terrace'):
         for key in ('B2359.1','B2393'):
@@ -117,19 +121,7 @@ LOW_STEPS = [
 
 
 def landings():
-    # LN119·071·134·143이 만나는 고갯마루. 네 길의 잘린 모서리 밑을 채운다.
-    # 서쪽 골목 가장자리의 사선과 평행한 받침벽.
-    yield slab([122.91,0,-134.27],[.79,0,.613],-.58,1.04,-.26,.017,41.68,2.1)
-    for left,right,low,high,z in [
-        (122.29,123.40,133.81,135.12,40.985),
-        (122.73,123.52,134.23,135.12,41.165),
-        (122.90,124.90,134.74,136.85,41.125),
-        (123.08,124.84,134.86,136.58,41.345),
-        (123.12,124.79,135.03,136.45,41.565),
-        (123.02,124.63,135.55,136.38,41.785),
-        (123.03,124.56,135.95,136.55,41.955),
-    ]:
-        yield slab([0,0,0],[0,0,1],left,right,-high,-low,z,z-39.85)
+    yield from summit.paving(slab)
     for lo,hi,left,right,h in LOW_STEPS:
         yield slab(LOW_TURN,LOW_AXIS,left,right,lo-.022,hi,h,h-23.85)
     yield from shop_steps.surfaces(slab)

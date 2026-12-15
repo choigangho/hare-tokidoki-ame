@@ -909,11 +909,36 @@ func check_press() -> void:
 		push_error("[town12] 과수원 정상 높이 또는 판매대 경계 오류")
 		failed = true
 		return
+	# 가운데만 통과해도 옆에 틈이나 튀어나온 단이 있을 수 있어 참의 높이와 양쪽 난간 안쪽 1.25 m를 확인한다.
+	for ix in range(13):
+		for iz in range(13):
+			var at := Vector2(123.25+ix*.125,-135.-iz*.125)
+			var target := 41.56 if iz<8 else (41.75 if iz<11 else 41.95)
+			var floor_y := town.walker.height_at(at)
+			var blocked := ix>=0 and ix<=10 and town.walker.hill.blocked(at,floor_y)
+			if not is_finite(floor_y) or absf(floor_y-target)>.011 or blocked:
+				push_error("[town12] 네 갈래 층계참 단차·통행 폭 오류 "+str(at))
+				failed = true
+				return
+	print("[town12] 네 갈래 층계참과 윗단 169곳 높이·안쪽 1.25 m 통행 폭 통과")
 	# 네 갈래의 단차를 동서로 건넌 뒤 북쪽 세 계단을 연속해서 오른다.
 	var ridge := PackedVector3Array([town.walker.eye,Vector3(123.94,0,-135.36),
 		Vector3(124.75,0,-135.53),Vector3(126.5,0,-135.94),Vector3(124.75,0,-135.53),
-		Vector3(123.94,0,-135.36),Vector3(123.6,0,-135.71),Vector3(121,0,-135.2),
-		Vector3(123.6,0,-135.71)])
+		Vector3(123.94,0,-135.36),Vector3(123.6,0,-135.71)])
+	var west := PackedVector3Array()
+	for record: Dictionary in records:
+		if record.lane=="LN071":
+			for xy: Array in record.route:
+				west.append(Vector3(xy[0],0,-xy[1]))
+	if west.is_empty() or west[0].x>104.:
+		push_error("[town12] 서쪽 고갯길 연결 누락")
+		failed = true
+		return
+	west.reverse()
+	ridge.append_array(west)
+	west.reverse()
+	ridge.append_array(west)
+	ridge.append(Vector3(123.6,0,-135.71))
 	for record: Dictionary in records:
 		if record.lane=="LN134" and record.has("route"):
 			for xy: Array in record.route:
@@ -929,7 +954,7 @@ func check_press() -> void:
 	follow(ridge)
 	if failed:
 		return
-	print("[town12] 고갯마루 네 갈래와 LN134 정상 왕복 통과")
+	print("[town12] 고갯마루 네 갈래·LN071 서쪽 끝·LN134 정상 왕복 통과")
 	climb.reverse()
 	follow(climb)
 	if failed:
