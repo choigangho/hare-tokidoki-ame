@@ -5,7 +5,7 @@ from shapely import LineString, unary_union, Polygon, box
 
 def corridor(world):
     road = next(r for r in world['roads'] if r['pts'][-1][:2]==[79.81,255.67])
-    bend = LineString(np.array(road['pts'][-16:])[:,:2]).buffer(road['w']/2)
+    bend = LineString(np.array(road['pts'][-18:])[:,:2]).buffer(road['w']/2)
     return unary_union([bend,box(73.74,253.60,78.28,NORTH)]+
                        [LineString(np.array(l['pts'])[:,:2]).buffer(l['w_med']/2)
                         for l in world['lanes'] if l['id'] in ('LN138','LN086','LN095','LN058','LN006')])
