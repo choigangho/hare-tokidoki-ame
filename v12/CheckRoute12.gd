@@ -335,6 +335,32 @@ func check_track_posts() -> void:
 
 func check_school_line() -> void:
 	check_track_posts()
+	# 글자가 선로와 집을 향하면 갈림길에서 동네 이름을 읽을 수 없다.
+	var line := preload("res://SchoolLine12.gd")
+	var approaches := {line.TRACK_POSTS[1]:Vector3(180.05,0,-63.65),
+		line.POSTS[2]:Vector3(176.64,0,-190.35),line.LOWER_POSTS[0]:Vector3(203.51,0,-122.67)}
+	for node in town.get_children():
+		if node.get_script()!=line:
+			continue
+		for label in node.get_children():
+			if not label is Label3D or label.text!="朝霧町":
+				continue
+			for foot: Vector3 in approaches.keys():
+				var delta: Vector3 = label.global_position-foot
+				delta.y = 0.
+				if delta.length()>.22 or delta.length()<.16:
+					continue
+				var eye: Vector3 = approaches[foot]
+				var floor_h := town.walker.height_at(Vector2(eye.x,eye.z))
+				eye.y = floor_h+town.walker.EYE
+				if is_finite(floor_h) and label.global_basis.z.dot(label.global_position.direction_to(eye))>.75:
+					approaches.erase(foot)
+				break
+	if not approaches.is_empty():
+		push_error("[town12] 골목에서 보이지 않는 주소판 "+str(approaches))
+		failed = true
+		return
+	print("[town12] 건널목·학교 서쪽·목욕탕 아래 주소판 방향 통과")
 	var walker := town.walker
 	for foot: Vector3 in preload("res://SchoolLine12.gd").POSTS:
 		var at := Vector2(foot.x,foot.z)
