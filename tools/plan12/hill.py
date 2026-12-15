@@ -15,6 +15,15 @@ import numpy as np
 from shapely import LineString, Polygon, Point, union_all, line_merge
 from scipy.ndimage import gaussian_filter1d
 
+def sea_bend(lips):
+    bend = list(ridge_forks.SEA_BEND)
+    for x,y,h,u,v,_,dx,dy in lips:
+        side = np.array([u-x,v-y])
+        foot = [x,y]+side*(.10/np.linalg.norm(side))+np.array([dx,dy])*.041
+        bend.append([*foot,h])
+    return dict(lane='sea_bend',lips=[],rails=[np.round(bend,4).tolist()])
+
+
 def hill(world, read, src, routes, dest):
     _,_,verts,_,_,tri = next(p for p in read(src) if p[0]=='R_conc_stair')
     q = verts[tri]
@@ -129,6 +138,7 @@ def hill(world, read, src, routes, dest):
                     cap = [at(right-.08,h,hi) for lo,hi,left,right,h in LOW_STEPS]
                     result[-1]['rails'] = [np.round(runs[0][1:9]+cap,4).tolist()]
                 result[-1]['walk'] = walk.round(4).tolist()
+    result.append(sea_bend(next(r['lips'] for r in result if r['lane']=='LN036')))
     bottom = next(r for r in result if r['lane']=='LN136')
     foot,rail,inner,lips = summit.foot()
     bottom['rails'][0] = rail[::-1]+bottom['rails'][0]
