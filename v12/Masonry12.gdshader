@@ -1,6 +1,8 @@
 shader_type spatial;
 
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// 첫 배수구의 좌표와 관 간격. 배수구가 없는 벽은 그대로 둔다.
+uniform vec3 outlets = vec3(0.);
 varying vec2 wall;
 
 void vertex() {
@@ -57,5 +59,14 @@ void fragment() {
 	color *= 1.-rim*.18*(1.-run);
 	float near_weight = 1.-smoothstep(.045,.19,blur);
 	ALBEDO = mix(vec3(.147,.138,.125)*(.68+grit*1.95+.12*run),mix(vec3(.055,.049,.041)*(.6+grit*3.),color*(1.+bevel),joint),near_weight);
+	if (outlets.z > 0.) {
+		float down = outlets.y-wall.y;
+		float slot = (wall.x-outlets.x)/outlets.z;
+		float dx = abs(fract(slot+.5)-.5)*outlets.z;
+		float spread = .064+.072*max(0.,down)+.12*(wash.r-.12);
+		float stain = (1.-smoothstep(.012,spread,dx))*smoothstep(-.03,.012,down);
+		stain *= 1.-smoothstep(.11,.57+.14*sin(round(slot)*2.9),down);
+		ALBEDO *= 1.-stain*clamp(.56-sand.g,.15,.54);
+	}
 	ROUGHNESS = .95;
 }
