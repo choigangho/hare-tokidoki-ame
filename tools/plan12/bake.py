@@ -214,6 +214,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = roof_lane.cut(m['name'],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,normals,uv,triangles = summit.cut(m['name'],pos,normals,uv,triangles)
                 if m['name']=='R_conc_stair':
+                    triangles = shop_steps.clear_old(pos,triangles)
                     triangles = school.porch_trim(pos,triangles)
                     triangles = east_climb.trim(pos,triangles)
                     triangles = east_steps.trim(pos,triangles)

@@ -60,6 +60,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	curbs.set_smooth_group(-1)
 	school_door_rail()
+	var quay_shops := preload("res://QuayShops12.gd").new()
+	add_child(quay_shops)
+	quay_shops.build(timber)
+	quay_steps()
 	# B2345 측구를 비켜 꺾은 현관. 길과 만나는 아래 참은 열어 둔다.
 	fence([[175.97,159.39,27.258],[175.97,160.245,27.258],
 		[175.97,161.055,26.772],[175.97,161.865,26.286]],true)
@@ -729,6 +733,50 @@ func harbor_yard() -> void:
 			plant.visibility_range_end = 43.
 			add_child(plant)
 
+# 해안길 두 가게 앞. 마루 양 끝은 길 쪽으로 꺾어 계단과 연결한다.
+# 과거 경사판 아래가 열린 건어물점 옆 비탈. 보행 경계 뒤에서 돌을 지면까지 내린다.
+func quay_bank() -> void:
+	var flowers := preload("res://Border12.gd").new().build(true,false)
+	var leaves := preload("res://Border12.gd").new().build(false,false)
+	for i in 6:
+		var x := 51.65+.012*i
+		var top := 4.57+.52*i
+		var z := -30.02-i
+		piece(Vector3(x,(top+2.3)*.5,z),Vector3(2.095,top-2.3,1.),"ridge_stone")
+		piece(Vector3(x,top+.018,z),Vector3(2.14,.09,1.012),"938e80")
+		piece(Vector3(x,top+.07,z),Vector3(1.96,.028,.82),"594734")
+		for j in 4:
+			var shrub := MeshInstance3D.new()
+			shrub.mesh = flowers if (i*3+j)%5<2 else leaves
+			shrub.position = Vector3(x+(j-1.5)*.48,top+.08,z+.085*cos(j*2.+i))
+			shrub.rotation.y = j*2.4+i
+			shrub.scale = Vector3.ONE*(1.28+.23*sin(i+j*3.))
+			shrub.visibility_range_end = 47.
+			add_child(shrub)
+
+func quay_steps() -> void:
+	quay_bank()
+	piece(Vector3(60.20,3.20,-26.394),Vector3(8.03,1.38,.105),"ridge_stone")
+	piece(Vector3(60.20,3.94,-26.359),Vector3(8.044,.125,.135),"938e80")
+	var pot := MeshInstance3D.new()
+	pot.mesh = preload("res://Border12.gd").new().build(true)
+	pot.position = Vector3(60.55,4.006,-27.91)
+	pot.scale = Vector3.ONE*.85
+	add_child(pot)
+	porch_pots.append(pot.position)
+	var front := []
+	for i in 7:
+		front.append([lerpf(56.09,64.31,i/6.),26.49,4.006])
+	fence(front,false,false,false,false,true)
+	for at: Array in [[54.5,53.675,.19],[65.68,65.731,.163]]:
+		var x: float = at[0]
+		var line := [[at[1],27.98,4.006],[at[1],26.49,4.006]]
+		if x<55.:
+			line.append([x,26.49,4.006])
+		for i in [2,5]:
+			line.append([x,26.39-.32*(i-.5),4.006-i*at[2]])
+		fence(line,true)
+
 func school_door_rail() -> void:
 	var run := Vector3(-.19333,0,-.18845)
 	var side := run.normalized().cross(Vector3.UP)
@@ -1127,6 +1175,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x>50.39 and at.x<52.98 and at.y< -29.31 and at.y> -35.73:
+		return true
 	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:
 		return true
 	if at.x>273. and at.x<277. and SummitRest.blocked(at):
