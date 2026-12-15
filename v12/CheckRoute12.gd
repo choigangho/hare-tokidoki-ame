@@ -1274,6 +1274,27 @@ func check_garden_lane() -> void:
 	if not walker.hill.blocked(Vector2(273.16,-30.77),2.66):
 		push_error("[town12] 수국밭 옆 현관 난간 경계 누락")
 		failed = true
+	const Porch := preload("res://HarborGarden12.gd")
+	for edge: float in [.39,.56,.74]:
+		var steps := PackedVector3Array()
+		for i in range(5):
+			var point := Porch.ORIGIN+Porch.SIDE*(1.215-i*.27)-Porch.FACE*edge
+			point.y = walker.height_at(Vector2(point.x,point.z))
+			if not is_finite(point.y) or (i>0 and absf(point.y-steps[-1].y-.1973)>.036):
+				push_error("[town12] 수국밭 현관 단차 오류 "+str(point))
+				failed = true
+				return
+			steps.append(point)
+		walker.reset()
+		walker.foot_y = steps[0].y
+		walker.eye = steps[0]+Vector3.UP*walker.EYE
+		follow(steps)
+		if absf(walker.foot_y-3.058)>.003:
+			push_error("[town12] 수국밭 현관 윗단 진입 실패")
+			failed = true
+			return
+		steps.reverse()
+		follow(steps)
 	for lane: float in [-.81,0.,.81]:
 		var path := PackedVector3Array()
 		for base: Vector3 in [Vector3(274.06,2.21,-29.78),Vector3(275.69,2.11,-22.95),Vector3(276.92,2.1,-19.13)]:
@@ -1285,7 +1306,7 @@ func check_garden_lane() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town12] 항구 수국길 세 줄 왕복과 현관 난간 경계 통과")
+		print("[town12] 항구 수국길·현관 네 단 세 줄 왕복과 난간 경계 통과")
 
 func check_quay() -> void:
 	var walker := town.walker
