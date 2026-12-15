@@ -20,8 +20,15 @@ func run() -> void:
 		views = [16,17,18,19]
 	if "--north-garden" in OS.get_cmdline_user_args():
 		views = [20,21,22,23,24]
+	if "--overlook" in OS.get_cmdline_user_args():
+		views = [7,25,26]
 	for i: int in views:
-		if i>=20:
+		if i==25 or i==26:
+			# 마루에 서 있는 7번과 구분해 착석이 끝난 두 자리의 실제 화각을 쓴다.
+			scene.camera.position = Town.Overlook.REST if i==25 else Town.Overlook.LEMON_REST
+			scene.camera.look_at(Town.Overlook.SEA if i==25 else Town.Overlook.HARBOR)
+			scene.camera.fov = scene.walking_fov*.84
+		elif i>=20:
 			var feet: Vector2 = [Vector2(313.6,-321.17),Vector2(323.14,-317.13),Vector2(353.4,-303.26),
 				Vector2(343.51,-301.6),Vector2(321.52,-319.69)][i-20]
 			var target: Vector3 = [Vector3(313,-1,-311),Vector3(320,1.4,-320),Vector3(346,-1,-302.5),

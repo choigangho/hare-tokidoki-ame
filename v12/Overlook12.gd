@@ -14,7 +14,7 @@ const BOARDS := ["997656","957253","9d7e60","a08366","92735b"]
 const SEAT := Vector3(.97,.46,.565)
 # 벤치 오른쪽에 앉아 살짝 앞으로 기댄 자세. 두 그루 사이로 수로와 부두가 보인다.
 const REST := CENTER+SEAT+Vector3(.61,.897,.245)
-const SEA := Vector3(370,6,225)
+const SEA := Vector3(492,6,206)
 # LN064 정상에서 LN076 쪽으로 꺾어 들어가는 작은 레몬밭 마루.
 const LEMON := Vector3(73.65,63.84,-172.5)
 const SMALL := Vector2(1.49,1.12)
