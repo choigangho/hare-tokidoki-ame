@@ -38,6 +38,8 @@ var lane_porches: Array[LanePorch] = []
 const UpperEntry := preload("res://UpperEntry12.gd")
 var upper_entry: UpperEntry
 var stair_porch: StairPorch
+const RidgePorch := preload("res://RidgePorch12.gd")
+var ridge_porch: RidgePorch
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
@@ -195,6 +197,8 @@ func height_at(flat: Vector2) -> float:
 			ground = porch.floor_at(flat,ground)
 			if near_fence(flat,porch.fence):
 				return -INF
+	if ridge_porch and absf(flat.x-126.)<2.5 and absf(flat.y+160.)<3.7:
+		ground = ridge_porch.floor_at(flat,ground)
 	if upper_entry and absf(flat.x-304.)<4. and absf(flat.y+270.)<4.:
 		ground = upper_entry.floor_at(flat,ground)
 	if stair_porch and absf(flat.x-124.)<3. and absf(flat.y+105.)<3.:
