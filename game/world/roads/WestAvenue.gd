@@ -3,6 +3,10 @@ extends "res://world/roads/Avenue.gd"
 const JOINS := [Vector2(9.18,21.24),Vector2(44.82,20.99),Vector2(127.03,37.78),Vector2(164.46,55.1)]
 # 선로와 난간 사이 흙면을 따라 심는다. 역 앞 시야에는 키 작은 풀만 둔다.
 const TREES := [
+	["ajisai",-17.72,2.765,-22.69,1.12,1.39],["ajisai",-18.18,2.765,-23.11,.96,.26],
+	["ajisai",-18.84,2.765,-23.63,1.21,2.17],["sedge",-18.51,2.751,-23.16,.84,1.75],
+	["sedge",-17.33,2.765,-21.94,1.32,1.62],["sedge",-17.68,2.751,-21.55,1.29,2.17],
+	["meadow",-17.67,2.757,-21.34,1.1,.67],["meadow",-18.32,2.765,-20.74,1.16,1.82],
 	["kusu",61.43,2.99,-14.32,0.68,-0.27],["kaki",69.35,2.98,-16.02,0.80,-2.69],
 	["kaki",80.32,3.03,-18.35,0.56,-0.25],["kaki",127.84,3.26,-32.03,0.52,-1.57],
 	["sedge",59.22,2.82,-16.88,0.74,2.15],["sedge",60.19,2.82,-17.28,1.13,-1.46],
@@ -78,6 +82,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
+	park_approach(roads,walker)
 	finish_parts()
 
 func channel(a: Vector3,b: Vector3,i: int) -> void:
@@ -100,3 +105,181 @@ func channel(a: Vector3,b: Vector3,i: int) -> void:
 			for sign_side: float in [-1.,1.]:
 				var at := (start+end)*.5+side*.114*sign_side+up*.016
 				span(at-axis*.041,at+axis*.041,.023,.004,"474640")
+
+# 공원 앞 삼거리. 양쪽 길이 겹치는 넓은 포장까지는 원래 도로 중심선을 따른다.
+const MIRROR := Vector3(-17.25,2.82,-22.32)
+const PARK_WEST := Vector2(-10.92,21.4)
+const PARK_X := -4.62
+const PARK_POSTS := [
+	Vector3(-12.46,2.74,-25.63),Vector3(2.36,2.72,-23.79),
+	Vector3(17.5,2.67,-23.79),Vector3(34.21,2.68,-23.69),Vector3(47.44,2.75,-23.7)]
+const SHOP_HOOKS := [
+	Vector3(-13.1,7.07,-26.7),Vector3(1.84,7.43,-25.84),
+	Vector3(16.68,7.61,-26.34),Vector3(32.09,7.33,-25.4),Vector3(46.92,7.35,-25.43)]
+var park_covers := PackedVector3Array()
+var park_branch := PackedVector3Array()
+
+func park_approach(roads: Array,walker: Walk) -> void:
+	var street := PackedVector3Array()
+	var side_lane := PackedVector3Array()
+	for road: Dictionary in roads:
+		var pts: Array = road.pts
+		if pts.is_empty():
+			continue
+		var start := Vector2(pts[0][0],pts[0][1])
+		var end := Vector2(pts[-1][0],pts[-1][1])
+		if end==PARK_WEST and start==JOINS[0]:
+			for p: Array in pts:
+				street.append(walker.point(p))
+		elif end==PARK_WEST and start==Vector2(-39.85,-19.64):
+			for i in range(pts.size()-1,-1,-1):
+				if pts[i][0]< -23.8:
+					break
+				park_branch.append(walker.point(pts[i]))
+		elif start==Vector2(-11.56,23.73) and end==Vector2(-34.23,34.18):
+			for p: Array in pts:
+				if p[0]< -23.6:
+					break
+				side_lane.append(walker.point(p))
+	if street.is_empty() or park_branch.is_empty() or side_lane.is_empty():
+		push_error("[town] 공원 앞 삼거리 중심선 누락")
+		return
+	var a := shop_line[0]
+	var b := track_line[0]
+	park_covers.append(covers[0])
+	for i in range(1,street.size()):
+		var p := street[i]
+		var towards := (p-street[i-1]).cross(Vector3.UP).normalized()
+		var near_shop := p+towards*2.22
+		var near_park := p-towards*3.11
+		var drain := p-towards*3.65
+		if p.x< -8.:
+			break
+		crossing_edge(a,near_shop)
+		crossing_edge(b,near_park)
+		a = near_shop
+		b = near_park
+		park_covers.append(drain)
+	# 공원 모퉁이는 쇠울타리를 비켜 남서쪽 도로로 접어든다.
+	for v: Vector3 in [Vector3(-9.64,2.75,-17.69),Vector3(-11.05,2.74,-17.54),
+			Vector3(-12.39,2.72,-17.06),Vector3(-13.56,2.71,-16.29),
+			Vector3(-14.58,2.70,-15.28)]:
+		park_covers.append(v)
+		var next := v+(v-park_covers[-2]).cross(Vector3.UP).normalized()*.51
+		paint_edge(b,next)
+		b = next
+	var outside := Vector3(-17.34,2.728,-19.68)
+	for i in range(1,park_branch.size()):
+		var p := park_branch[i]
+		if p.z< -16.:
+			continue
+		var normal := (p-park_branch[i-1]).cross(Vector3.UP).normalized()
+		var curb := p-normal*2.36
+		var inner := p-normal*1.97
+		var outer := p+normal*1.97
+		park_covers.append(curb)
+		paint_edge(b,inner)
+		paint_edge(outside,outer)
+		b = inner
+		outside = outer
+	# 서북쪽의 좁은 지선. 나무집 앞은 차선이 처마 아래로 들어가지 않게 물린다.
+	var last := a
+	for corner_point: Vector3 in [Vector3(-9.83,2.75,-23.67),Vector3(-10.79,2.75,-23.91),
+			Vector3(-11.63,2.75,-24.383),Vector3(-12.45,2.74,-24.94)]:
+		paint_edge(last,corner_point)
+		last = corner_point
+	var rim := PackedVector3Array([Vector3(-17.96,2.72,-19.57)])
+	for v: Vector3 in [Vector3(-17.08,2.73,-20.88),Vector3(-16.49,2.74,-21.87),
+			Vector3(-16.46,2.74,-22.47),Vector3(-16.76,2.74,-23.08),Vector3(-17.53,2.73,-23.94)]:
+		rim.append(v)
+	for i in range(2,side_lane.size()):
+		var p := side_lane[i]
+		var side := (p-side_lane[i-1]).cross(Vector3.UP).normalized()
+		var next := p+side*(1.18 if i==2 else 1.44)
+		paint_edge(last,next)
+		last = next
+		if p.x< -17.8:
+			var edge := p-side*1.57
+			rim.append(edge)
+	bent_channel(rim)
+	for i in range(1,rim.size()):
+		var shift := (rim[i]-rim[i-1]).cross(Vector3.DOWN).normalized()*.287-Vector3.UP*.038
+		span(rim[i-1]+shift,rim[i]+shift,.153,.332,"88867c")
+	bent_channel(park_covers)
+	park_crossing()
+
+# 동쪽에서 서쪽으로 이어지는 두 선을 각자 횡단보도 경계에서 자른다.
+func crossing_edge(a: Vector3,b: Vector3) -> void:
+	var limit := PARK_X+1.74 if a.x>PARK_X else PARK_X-1.74
+	if b.x>=PARK_X+1.74 or a.x<=PARK_X-1.74:
+		paint_edge(a,b)
+	elif b.x<limit and a.x>limit:
+		var cut := a.lerp(b,inverse_lerp(a.x,b.x,limit))
+		if limit>PARK_X:
+			paint_edge(a,cut)
+		else:
+			paint_edge(cut,b)
+
+func paint_edge(a: Vector3,b: Vector3) -> void:
+	span(a+Vector3.UP*.011,b+Vector3.UP*.011,.132,.014,PAINT)
+
+func park_crossing() -> void:
+	# 공원 난간 사이의 입구에서 골목을 향해 건넌다.
+	var mid := Vector3(PARK_X,2.742,-20.799)
+	for i in 7:
+		var p := mid+Vector3(0,.012,(i-3)*.76)
+		span(p+Vector3.LEFT*1.46,p+Vector3.RIGHT*1.46,.414,.014,PAINT)
+	for s: float in [-1.,1.]:
+		var bar := mid+Vector3(s*2.49,.012,s*1.265)
+		span(bar-Vector3.BACK*1.235,bar+Vector3.BACK*1.235,.296,.015,PAINT)
+		for i in 6:
+			for j in 2:
+				var p := mid+Vector3((i-2.5)*.3+.28,0,s*(3.15+.3*j))
+				if s>0:
+					p.z += .26
+				piece(p,Vector3(.296,.036,.296),"ce9f44")
+				for u in range(-2,3):
+					for v in range(-2,3):
+						piece(p+Vector3(u*.058,.021,v*.058),Vector3(.024,.007,.024),"e1b45b")
+
+
+# 꺾인 곳의 두 단면을 맞댄다. 배수구가 있는 곧은 구간은 기존 쇠창살을 그대로 쓴다.
+func bent_channel(points: PackedVector3Array) -> void:
+	var halves := PackedVector3Array()
+	for i in points.size():
+		var left := (points[i]-points[maxi(0,i-1)]).cross(Vector3.DOWN).normalized()
+		var right := (points[mini(i+1,points.size()-1)]-points[i]).cross(Vector3.DOWN).normalized()
+		halves.append((left+right)/(1.+left.dot(right)))
+	var slabs := SurfaceTool.new()
+	slabs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	slabs.set_material(part_material("b2ae9e"))
+	for i in range(1,points.size()):
+		var a := points[i-1]
+		var b := points[i]
+		var u := halves[i-1]
+		var v := halves[i]
+		if u.distance_to(v)<.05 and i%8==3:
+			channel(a,b,i)
+			continue
+		span(a-Vector3.UP*.033,b-Vector3.UP*.033,.355,.072,"474640")
+		for side: float in [-.185,.185]:
+			span(a+u*side-Vector3.UP*.065,b+v*side-Vector3.UP*.065,.046,.158,"88867c")
+		var count := maxi(1,roundi(a.distance_to(b)/.52))
+		for j in count:
+			var axis := a.direction_to(b)
+			var t := float(j)/count
+			var end := float(j+1)/count
+			var p := a.lerp(b,t)+axis*.006+Vector3.UP*.016
+			var q := a.lerp(b,end)-axis*.006+Vector3.UP*.016
+			var start_side := u.lerp(v,t)*.159
+			var end_side := u.lerp(v,end)*.159
+			slabs.set_normal(Vector3.UP)
+			for at: Vector3 in [p-start_side,p+start_side,q-end_side,p+start_side,q+end_side,q-end_side]:
+				slabs.add_vertex(at)
+			for sign_side: float in [-1.,1.]:
+				var slot := (p+q)*.5+(start_side+end_side)*.35*sign_side
+				span(slot-axis*.042,slot+axis*.042,.024,.007,"474640")
+	var deck := MeshInstance3D.new()
+	deck.mesh = slabs.commit()
+	deck.visibility_range_end = 112.
+	add_child(deck)

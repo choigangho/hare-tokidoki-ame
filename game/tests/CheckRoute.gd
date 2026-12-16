@@ -134,6 +134,7 @@ func run() -> void:
 		check_west_fork()
 		check_upper_entries()
 		check_west_avenue()
+		check_park_approach()
 		check_underpass()
 		check_station_garden()
 		check_station_loop(routes["CHIKA"])
@@ -5465,3 +5466,43 @@ func check_piano_foot() -> void:
 		lookout_round_trip(PackedVector3Array([foot.channel(26.38),foot.channel(34.56),Vector3(-6.23,0,-34.45)]))
 	if not failed:
 		print("[town] 공원에서 나무집 문턱과 피아노 교실 측구까지 왕복·화분대 경계 통과")
+
+func check_park_approach() -> void:
+	var street := town.get_node("WestAvenue") as WestAvenue
+	var walk := town.walker
+	if street.park_covers.size()<30 or street.park_branch.size()<14:
+		push_error("[town] 공원 앞 삼거리 배수로와 지선 확인")
+		failed = true
+		return
+	for post: Vector3 in WestAvenue.PARK_POSTS+[WestAvenue.MIRROR]:
+		var p := Vector2(post.x,post.z)
+		walk.foot_y = walk.height_at(p)
+		if not is_finite(walk.foot_y) or absf(walk.foot_y-post.y)>.045 or not walk.near_obstacle(p):
+			push_error("[town] 공원 앞 전봇대·반사경 접지와 경계 확인 %s"%post)
+			failed = true
+			return
+	for cover in street.park_covers:
+		var h := walk.height_at(Vector2(cover.x,cover.z))
+		if not is_finite(h) or absf(h-cover.y)>.045:
+			push_error("[town] 공원 앞 배수로 단차 %s, 보행 높이 %.3f"%[cover,h])
+			failed = true
+			return
+	for dx: float in [-.58,0.,.58]:
+		var x := -4.24+dx
+		var last := walk.height_at(Vector2(x,-15.06))
+		for i in range(1,24):
+			var h := walk.height_at(Vector2(x,-15.06-.1*i))
+			if not is_finite(h) or absf(h-last)>.036:
+				push_error("[town] 공원 진입부 높이 변화 %.3f"%absf(h-last))
+				failed = true
+				return
+			last = h
+		lookout_round_trip(PackedVector3Array([Vector3(x,0,-13.),Vector3(x,0,-17.3),
+			Vector3(WestAvenue.PARK_X+dx,0,-23.8),Vector3(-5.6+dx,0,-28.4)]))
+		if failed:
+			return
+	lookout_round_trip(street.park_branch.duplicate())
+	lookout_round_trip(PackedVector3Array([Vector3(10,0,-21.24),Vector3(-10.92,0,-21.4),
+		Vector3(-11.56,0,-23.73),Vector3(-22.88,0,-28.99)]))
+	if not failed:
+		print("[town] 공원 횡단보도 세 줄과 두 갈래 길 왕복·전봇대·반사경·배수로 통과")

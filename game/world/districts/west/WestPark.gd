@@ -11,6 +11,7 @@ const RED := "ae4e36"
 const RAIL := "d8c89e"
 const STEEL := "767875"
 var tubes := {}
+var stone: Texture2D
 
 static func by_seat(eye: Vector3) -> bool:
 	var d := eye-SEAT
@@ -37,7 +38,8 @@ static func blocked(at: Vector2) -> bool:
 
 const GATES := [Vector2(-13.1,-9.25),Vector2(-7.36,-5.41),Vector2(-.68,3.83)]
 
-func build(wood: Texture2D,height_at: Callable) -> void:
+func build(wood: Texture2D,height_at: Callable,concrete: Texture2D) -> void:
+	stone = concrete
 	timber = wood
 	load_type()
 	var seat := preload("res://world/districts/hillside/RidgeSeat.gd").new()
@@ -65,6 +67,7 @@ func build(wood: Texture2D,height_at: Callable) -> void:
 	for segment: Vector2 in GATES:
 		rail(segment.x,segment.y)
 	swings()
+	entrance()
 	finish_tubes(tubes)
 	finish_parts()
 	for root in [self,seat,dial]:
@@ -117,7 +120,13 @@ func verge(height_at: Callable) -> void:
 func part_material(tint: String) -> Material:
 	if tint in ["685342","75533a"]:
 		return joinery(tint)
-	return super.part_material(tint)
+	var mat := super.part_material(tint) as StandardMaterial3D
+	if tint in ["a89d88","a09581","867e70"]:
+		mat.albedo_texture = stone
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.albedo_color *= Color(1.32,1.32,1.32)
+	return mat
 
 func rail(left: float,right: float) -> void:
 	var start := Vector3(left,2.69,-15.4)
@@ -151,3 +160,26 @@ func swings() -> void:
 			tube(tubes,hook+Vector3.UP*.97,.011,1.94,STEEL)
 			tube(tubes,hook+Vector3.UP*.34,.02,.654,PAINT)
 			tube(tubes,hook,.029,.096,STEEL)
+
+# 공원 흙길과 차도 사이 약 10 cm의 턱을 낮춘다. 점자블록은 길 쪽 평면에 놓인다.
+const ENTRY := Rect2(-5.27,-17.03,2.08,1.87)
+static func threshold(z: float) -> float:
+	return lerpf(2.752,2.677,(z-ENTRY.position.y)/ENTRY.size.y)
+
+func entrance() -> void:
+	var axis := Vector3(0,(threshold(ENTRY.end.y)-threshold(ENTRY.position.y))/ENTRY.size.y,1.)
+	var frame := Basis(Vector3.RIGHT,Vector3.UP,axis)
+	for row in 4:
+		var z := ENTRY.position.y+ENTRY.size.y*(row+.5)/4.
+		for col in 4:
+			var x := ENTRY.position.x+ENTRY.size.x*(col+.5)/4.
+			piece(Vector3(x,threshold(z)-.11,z),Vector3(.516,.22,.464),"a89d88" if (col+row)%3 else "a09581",frame)
+	for x: float in [ENTRY.position.x-.081,ENTRY.end.x+.081]:
+		var z := ENTRY.get_center().y
+		piece(Vector3(x,threshold(z)-.074,z),Vector3(.154,.186,ENTRY.size.y),"867e70",frame)
+	# 아스팔트 절단면과 흙 사이의 작은 턱. 진입판 양쪽은 낮은 연석으로 받친다.
+	for row: Vector3 in [Vector3(-7.59,-5.425,2.756),Vector3(-3.035,3.83,2.754)]:
+		var count := ceili((row.y-row.x)/.72)
+		var length := (row.y-row.x)/count
+		for i in count:
+			piece(Vector3(row.x+length*(i+.5),row.z-.121,-16.93),Vector3(length-.005,.252,.17),"867e70")
