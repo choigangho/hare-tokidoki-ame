@@ -94,6 +94,15 @@ func finish(kind: String) -> Material:
 		cloth.shader = preload("res://shaders/Laundry.gdshader")
 		materials[kind] = cloth
 		return cloth
+	if kind in ["QuayDeck","QuayBench"]:
+		var quay := ShaderMaterial.new()
+		quay.shader = preload("res://shaders/Quay.gdshader")
+		quay.set_shader_parameter("seat",kind=="QuayBench")
+		quay.set_shader_parameter("cement",surface_texture("Concrete048"))
+		quay.set_shader_parameter("wood",surface_texture("Wood098"))
+		quay.set_shader_parameter("soil",surface_texture("Ground037"))
+		materials[kind] = quay
+		return quay
 	if kind=="Court":
 		var court := ShaderMaterial.new()
 		court.shader = preload("res://shaders/Court.gdshader")
