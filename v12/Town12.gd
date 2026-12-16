@@ -32,6 +32,9 @@ var previous_eye := Vector3.ZERO
 var previous_sit := 0.
 var preview := false
 
+const PhotoStudio := preload("res://Studio12.gd")
+var studio: PhotoStudio
+
 func _ready() -> void:
 	build_alley(true)
 	var village := Districts.new()
@@ -57,7 +60,7 @@ func _ready() -> void:
 	var finish := RailFinish.new() if full and village.ballast_texture() else null
 	load_street("finish/SM_Finish_C1.glb",finish)
 	if finish:
-		finish.finish(village.ballast_texture(),village.surface_texture("Concrete048"))
+		finish.finish(village.ballast_texture(),village.surface_texture("Concrete048"),village.surfaces.get("Asphalt031"))
 	var track_line := PowerLine.new()
 	add_child(track_line)
 	if full:
@@ -173,9 +176,11 @@ func _ready() -> void:
 			add_child(trackside)
 			trackside.build(house)
 		if house.id == "B2373" and full:
-			var studio := preload("res://Studio12.gd").new()
+			studio = PhotoStudio.new()
 			add_child(studio)
-			studio.build(house)
+			studio.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+			if "--studio-2036" in OS.get_cmdline_user_args():
+				studio.set_year(2036)
 			for x: float in [2.52,6.43]:
 				var point := studio.to_global(Vector3(x,0,0.405))
 				walker.studio_front.append(Vector2(point.x,point.z))
