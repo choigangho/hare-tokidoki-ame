@@ -148,6 +148,12 @@ func _ready() -> void:
 			tea.timber = village.surface_texture("Wood098")
 			tea.build(house)
 			walker.tea = tea
+		if full and house.id=="B2430":
+			var shops := preload("res://world/districts/shopping/TrackShops.gd").new()
+			shops.name = "TrackShops"
+			add_child(shops)
+			shops.dress(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.shop_edges)
+			walker.track_shops = shops
 		if full and house.id=="B2557":
 			var lane := preload("res://world/districts/shopping/BakeryLane.gd").new()
 			lane.name = "BakeryLane"

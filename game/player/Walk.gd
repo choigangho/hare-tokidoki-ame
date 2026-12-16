@@ -72,6 +72,7 @@ var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
 var shop_landings: Array[Dictionary] = []
+var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
@@ -185,6 +186,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if track_shops and Rect2(216.,-55.,14.,8.).has_point(flat):
+		var step_height: float = track_shops.floor_at(flat)
+		if is_finite(step_height):
+			return step_height
 	# 구운 보행 지도에 남은 옛 감나무 자리만 양옆 흙길 높이로 잇는다.
 	if station_garden and absf(flat.x-StationGarden.OLD_PERSIMMON.x)<.34 and absf(flat.y-StationGarden.OLD_PERSIMMON.z)<.34:
 		var x := StationGarden.OLD_PERSIMMON.x
