@@ -1,6 +1,7 @@
 class_name HareWalk extends RefCounted
 ## 길의 평면 범위 안에서 자유롭게 이동한다. 단 위 시점은 높이를 부드럽게 잇는다.
 const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
+const MarketPark := preload("res://world/districts/harbor/MarketPark.gd")
 const FlowerBoat := preload("res://world/districts/harbor/FlowerBoat.gd")
 const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
@@ -80,6 +81,7 @@ const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
 var track_garden: TrackGarden
 var market_store: Node3D
 var net_edge := PackedVector2Array()
+var market_park: MarketPark
 var shore_entry: ShoreSteps
 var net_rack := PackedVector2Array()
 var track_shops: Node3D
@@ -180,6 +182,8 @@ func clear_walls(pos: Vector2) -> Vector2:
 	return Vector2(flat.x,-flat.y)
 
 func reset() -> void:
+	if market_park:
+		market_park.riding = false
 	speed = Vector2.ZERO
 	foot_y = spawn.y
 	eye = spawn+Vector3.UP*EYE
@@ -196,6 +200,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if market_park and MarketPark.AREA.has_point(flat):
+		var stair := MarketPark.floor_at(flat)
+		if is_finite(stair):
+			return stair
 	if shore_entry and ShoreSteps.AREA.has_point(flat):
 		var shore_height := ShoreSteps.floor_at(flat)
 		if is_finite(shore_height):
@@ -368,7 +376,17 @@ func height_at(flat: Vector2) -> float:
 func move(direction: Vector3,dt: float) -> void:
 	if railway:
 		railway.advance(dt,eye)
-	speed = speed.move_toward(Vector2(direction.x,direction.z)*2.05,dt*12.0)
+	if market_park and market_park.riding:
+		speed = Vector2.ZERO
+		eye = market_park.ride(dt,EYE)
+		foot_y = eye.y-EYE
+		return
+	var pace := 2.05
+	if market_park and MarketPark.AREA.has_point(Vector2(eye.x,eye.z)):
+		var local := MarketPark.FRAME.affine_inverse()*eye
+		if absf(local.x)<.39 and local.z>=MarketPark.FOOT-.43 and local.z<.19:
+			pace = .89
+	speed = speed.move_toward(Vector2(direction.x,direction.z)*pace,dt*12.0)
 	var flat := Vector2(eye.x,eye.z)
 	var steps := maxi(1,ceili(speed.length()*dt/0.05))
 	var advance := speed*(dt/steps)
@@ -412,6 +430,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
+		return true
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
 		return true
 	if Rect2(216.,8.,5.,5.).has_point(at) and not net_edge.is_empty() and FlowerBoat.blocked(at):

@@ -8,6 +8,7 @@ const WHITE := "f2e7cd"
 const BLUE := "29606d"
 const ORANGE := "db562c"
 const RUBBER := "262f32"
+var park_paths: Array[PackedVector2Array] = []
 var market_paths: Array[PackedVector2Array] = []
 var waiting := PackedVector3Array()
 var benches: Vector2
@@ -57,6 +58,11 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 		var rear := PackedVector3Array()
 		for p: Array in data.west_back:
 			rear.append(Vector3(p[0],.025,p[1]))
+		for trail: Array in data.get("park_paths",[]):
+			var points := PackedVector2Array()
+			for pair: Array in trail:
+				points.append(Vector2(pair[0],-pair[1]))
+			park_paths.append(points)
 		if data.has("market_paths"):
 			for trail: Array in data.market_paths:
 				var points := PackedVector2Array()
