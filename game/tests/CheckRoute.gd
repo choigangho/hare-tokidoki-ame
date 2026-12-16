@@ -182,6 +182,8 @@ func run() -> void:
 		check_market_walk()
 		check_market_fork()
 		check_track_garden()
+		check_market_pass()
+		check_market_store()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4397,6 +4399,56 @@ func check_market_walk() -> void:
 			failed = true
 			return
 	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
+
+func check_market_store() -> void:
+	var store := town.walker.market_store
+	if not store:
+		push_error("[town] 수산 창고 옆문 누락")
+		failed = true
+		return
+	var line := PackedVector3Array()
+	for p: Vector2 in [Vector2(200.52,21.27),Vector2(201.37,20.04),Vector2(201.85,18.74),
+			Vector2(202.53,16.55),Vector2(203.03,15.48),Vector2(204.08,15.71),Vector2(204.76,15.99),
+			Vector2(208.53,17.147),Vector2(210.02,17.65),Vector2(211.25,18.72),
+			Vector2(212.2,19.26),Vector2(217.12,20.81),Vector2(220.95,21.2),Vector2(222.87,17.84)]:
+		line.append(Vector3(p.x,0,-p.y))
+	follow_three_lines(line,.16)
+	if failed:
+		return
+	var stairs := PackedVector3Array()
+	for d: float in [.977,.48,.167]:
+		var at := store.to_global(Vector3(9.36,0,d))
+		var h := town.walker.height_at(Vector2(at.x,at.z))
+		if not is_finite(h) or absf(h-(3.062 if d>.562 else 3.205 if d>.281 else 3.353))>.015:
+			push_error("[town] 창고 옆문 디딤 높이 "+str(h))
+			failed = true
+			return
+		stairs.append(at)
+	follow_three_lines(stairs,.22)
+	if not failed:
+		print("[town] 미닫이 담장 뒤에서 수산 창고 두 단과 녹나무길까지 세 줄 왕복 통과")
+
+func check_market_pass() -> void:
+	if not town.has_node("MarketPassB2432") or not town.has_node("MarketPassB2433"):
+		push_error("[town] 수국집 창 또는 시장 샛길 미닫이 누락")
+		failed = true
+		return
+	var path := PackedVector3Array()
+	for p: Vector2 in [Vector2(194.48,29.16),Vector2(196.,27.31),Vector2(198.,25.05),
+		Vector2(198.82,23.47),Vector2(200.52,21.27),Vector2(201.37,20.04),Vector2(201.93,19.79),
+		Vector2(203.36,20.27),Vector2(204.83,20.84),Vector2(206.44,20.49),Vector2(207.4,20.51),
+		Vector2(207.65,20.61),Vector2(208.59,21.16),Vector2(209.87,21.64),Vector2(212.86,22.65),
+		Vector2(216.25,24.02),Vector2(218.74,25.18),Vector2(220.33,24.94),Vector2(220.68,27.4)]:
+		path.append(Vector3(p.x,0,-p.y))
+	follow_three_lines(path,.16)
+	if failed:
+		return
+	for p: Vector2 in [Vector2(207.5,-20.18),Vector2(207.5,-20.99)]:
+		if is_finite(town.walker.height_at(p)):
+			push_error("[town] 시장 샛길의 집 모서리 침범 "+str(p))
+			failed = true
+			return
+	print("[town] 선로 보도에서 수국집·미닫이 모퉁이를 지나 시장 녹나무 길까지 세 줄 왕복 통과")
 
 func check_track_garden() -> void:
 	var foot := town.walker

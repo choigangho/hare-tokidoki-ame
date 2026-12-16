@@ -15,7 +15,46 @@ STATIONS = [210.,211.55,212.48,213.55,215.65,218.7,222.4,226.,229.,231.]
 LEVELS = [3.137,3.137,3.076,3.079,3.155,3.231,3.232,3.249,3.244,3.238]
 
 
+# B2432 남쪽의 좁은 골목이 시장 공터에 닿는 자리. 흙단 두 모서리를 함께 덮는다.
+# 미닫이 뒷길은 두 집 사이로만 연다. 동쪽 끝에서는 시장의 나무 울타리 안쪽을 따른다.
+BACK = Polygon([(199.42,19.8),(201.99,13.43),(204.3,13.83),(213.58,16.95),
+                (214.35,14.94),(216.85,16.82),(218.24,19.39),(221.77,21.38),
+                (221.74,25.25),(214.5,24.81),(207.03,19.6),(201.19,21.22)])
+TURN = Polygon([(201.59,18.24),(202.94,18.53),(203.92,16.25),(204.63,16.55),
+                (205.02,15.06),(203.88,14.61),(202.86,14.23)])
+EXIT = Polygon([(209.36,20.58),(211.91,20.11),(212.45,21.29),(213.46,21.83),
+                (213.53,24.48),(212.46,25.53),(209.29,22.72)])
+EXIT_X = [209.,209.55,212.27,213.6]
+EXIT_H = [3.057,3.057,3.205,3.197]
+
+
+def passage(z,x0,y0,scale,world):
+    # 겹쳐 물린 두 건물의 격자 여유를 실제 벽까지의 거리로 다시 잰다.
+    homes = [Polygon(t['poly']) for t in world['houses'] if t['id'] in ('B2432','B2433')]
+    assert len(homes)==2
+    y,x = np.mgrid[20*scale:21*scale+1,206*scale:209*scale]
+    safe = np.abs(y/scale-np.interp(x/scale,[206.,207.42,208.95],[20.51,20.52,21.28]))<.36
+    for home in homes:
+        safe &= ~contains_xy(home.buffer(.305),x/scale,y/scale)
+    z[y[safe]-y0*scale,x[safe]-x0*scale] = 3.05
+
+
 def seat(kind,pos):
+    if kind in ('T_ground','W_ishizumi','W_kiso','R_informal'):
+        x,h,z = pos.T
+        ids = np.flatnonzero((x>201.3)&(x<205.3)&(z< -14.)&(z> -18.83)&(h>3.05)&(h<3.24))
+        if len(ids):
+            ids = ids[contains_xy(TURN.buffer(.24),x[ids],-z[ids])]
+            pos = pos.copy()
+            pos[ids,1] = 3.05
+
+        x,h,z = pos.T
+        ids = np.flatnonzero((x>208.8)&(x<214)&(z< -19.8)&(z> -25.9)&(h>3.05)&(h<3.4))
+        if len(ids):
+            ids = ids[contains_xy(EXIT.buffer(.36),x[ids],-z[ids])]
+            pos = pos.copy()
+            pos[ids,1] = np.maximum(3.05,np.minimum(h[ids],np.interp(x[ids],EXIT_X,EXIT_H)-.04))
+
     if kind not in ('T_ground','W_kiso','R_informal'):
         return pos
     x,h,z = pos.T
@@ -28,26 +67,26 @@ def seat(kind,pos):
     return out
 
 
-def paving():
+def slabs(boundary,stations,levels,lines):
     # 기울기가 바뀌는 선에서 자른 뒤 삼각형을 나눈다. 보행 격자도 같은 윗면을 읽는다.
     pieces = []
     sides = []
-    for a,b in zip(STATIONS,STATIONS[1:]):
-        area = FORK.intersection(box(a,32,b,46))
+    for a,b in zip(stations,stations[1:]):
+        area = boundary.intersection(box(a,14,b,46))
         triangles = get_parts(constrained_delaunay_triangles(area))
         top = get_coordinates(triangles).reshape(-1,4,2)[:,:3].copy()
         rev = np.linalg.det(top[:,1:]-top[:,:1])<0
         top[rev] = top[rev,::-1]
         x,y = top.reshape(-1,2).T
-        pieces.append(np.column_stack([x,np.interp(x,STATIONS,LEVELS),-y]).reshape(-1,3,3))
+        pieces.append(np.column_stack([x,np.interp(x,stations,levels),-y]).reshape(-1,3,3))
         for part in get_parts(area):
             ring = get_coordinates(part.exterior)
             if not part.exterior.is_ccw:
                 ring = ring[::-1]
             x,y = ring.T
-            edge = np.column_stack([x,np.interp(x,STATIONS,LEVELS),-y])
+            edge = np.column_stack([x,np.interp(x,stations,levels),-y])
             for u,v in zip(edge,edge[1:]):
-                if u[0]==v[0] and u[0] in STATIONS:
+                if u[0]==v[0] and u[0] in stations:
                     continue
                 drop = np.array([0,.43,0])
                 sides.extend([[u,u-drop,v],[v,u-drop,v-drop]])
@@ -57,10 +96,17 @@ def paving():
     n /= np.linalg.norm(n,axis=1,keepdims=True)
     p = tri.reshape(-1,3).astype('f')
     yield 'R_roji',[.66,.639,.585],p,n.repeat(3,axis=0).astype('f'),p[:,::2]*.59,np.arange(len(p)).reshape(-1,3)
-    # 가장 좁은 집 사이에서는 덮개를 벽 쪽으로 붙인다.
-    for line in [[(212.54,41.68),(215.48,38.345),(219.94,33.29)],
-                 [(223.03,36.22),(226.88,37.31),(230.31,38.27)]]:
+    for line in lines:
         yield project(top,np.array(line),.112)
+
+
+def paving():
+    yield from slabs(TURN,[201.,206.],[3.062,3.062],[[(202.16,17.92),(203.28,14.73)]])
+    yield from slabs(EXIT,EXIT_X,EXIT_H,[[(209.62,22.69),(211.78,24.63)]])
+    # 가장 좁은 집 사이에서는 덮개를 벽 쪽으로 붙인다.
+    yield from slabs(FORK,STATIONS,LEVELS,[[(212.54,41.68),(215.48,38.345),(219.94,33.29)],
+                 [(223.03,36.22),(226.88,37.31),(230.31,38.27)]])
+
 
 def verge(path):
     rows = json.loads(path.read_text())
