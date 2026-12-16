@@ -89,6 +89,7 @@ func run() -> void:
 		check_west_park()
 		check_rail_shade()
 		check_chime_lane()
+		check_park_stop()
 		check_view_junction()
 		check_stone_lane()
 		check_port_pass()
@@ -5651,8 +5652,8 @@ func check_chime_lane() -> void:
 			push_error("[town] 진열대 지붕 기둥 누락")
 			failed = true
 			return
-	if not walk.rail_yards or walk.rail_yards.zones.size()!=4:
-		push_error("[town] 철길 옆 주택 네 면 확인")
+	if not walk.rail_yards or walk.rail_yards.zones.size()!=6:
+		push_error("[town] 철길과 정류장 앞 주택 여섯 면 확인")
 		failed = true
 		return
 	for i in 4:
@@ -5691,3 +5692,46 @@ func check_chime_lane() -> void:
 		if failed:
 			return
 	print("[town] 공원과 LN010 사이 풍경 가게 골목 양쪽 세 단과 굽이 세 줄 왕복 통과")
+
+func check_park_stop() -> void:
+	const Stop := preload("res://world/districts/west/ParkStop.gd")
+	var walker := town.walker
+	for q: Vector3 in [Stop.BENCH,Stop.POLE,Vector3(21.48,0,-15.52),Vector3(34.16,0,-15.74)]:
+		if not walker.near_obstacle(Vector2(q.x,q.z)):
+			push_error("[town] 서쪽 정류장과 나무 경계 누락 %s"%q)
+			failed = true
+			return
+	for x: float in [19.43,29.55]:
+		if not walker.near_obstacle(Vector2(x,-24.99)):
+			push_error("[town] 정류장 앞 화분 경계 누락")
+			failed = true
+			return
+	lookout_round_trip(PackedVector3Array([Vector3(16.,0,-23.92),Vector3(22.,0,-24.02),Vector3(32.56,0,-24.06)]))
+	if failed:
+		return
+	for delta: float in [0.,-.55,.55]:
+		var x := 28.68+delta
+		lookout_round_trip(PackedVector3Array([Vector3(x,0,-12.31),Vector3(x,0,-17.55),Vector3(x,0,-21.)]))
+		if failed:
+			return
+		for i in 11:
+			var h := walker.height_at(Vector2(x,-14.26-i*.273))
+			if not is_finite(h) or absf(h-lerpf(Stop.HIGH,Stop.LOW,.1*i))>.005:
+				push_error("[town] 서쪽 정류장 경사 높이 확인")
+				failed = true
+				return
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(27.,-13.))
+	walker.eye = Vector3(27.,walker.foot_y+walker.EYE,-13.)
+	var path := PackedVector3Array([walker.eye,Vector3(26.65,0,-15.72),Stop.BENCH+Vector3.FORWARD*.93])
+	follow(path)
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Stop.REST or town.rest_view!=Stop.VIEW:
+		push_error("[town] 서쪽 정류장 착석 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	path.reverse()
+	follow(path)
+	if not failed:
+		print("[town] 풍경 가게 계단에서 상점길로 세 줄 왕복과 서쪽 정류장 착석 통과")
