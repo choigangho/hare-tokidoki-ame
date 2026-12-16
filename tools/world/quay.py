@@ -379,7 +379,8 @@ def wharves(box,world,origin,frame,groups):
 
 
 def lower(kind,pos):
-    if kind!='T_ground':
+    # 지면에서 나눈 수직 흙띠(W_kiso)도 같은 높이까지 내려 상판에 솟지 않게 한다.
+    if kind not in ('T_ground','W_kiso'):
         return pos
     delta = pos[:,[0,2]]*[1,-1]-CENTER
     u,d = delta@T,delta@N
@@ -452,7 +453,7 @@ def build(groups,world):
         box(x,.207,9.35,2.1,.427,2.1,'847364')
         box(x,.425,9.35,2.17,.093,2.17,'bcb3a2')
         box(x,.472,9.35,1.92,.02,1.92,'594637')
-    solids(groups,origin,frame,parts,'Timber')
+    solids(groups,origin,frame,parts,'QuayDeck')
     def bench(x):
         for k in range(5):
             box(x,.457,10.68+k*.092,2.04,.06,.084,'925e3c' if k%2 else '865035')
@@ -468,6 +469,8 @@ def build(groups,world):
     parts.clear()
     for x in BENCHES:
         bench(x)
+    solids(groups,origin,frame,parts,'QuayBench')
+    parts.clear()
     # 정류장 승차 위치의 점형 블록
     for i in range(4):
         x = STOP['pole'][0]-(i+1.6)*.3

@@ -176,6 +176,7 @@ func run() -> void:
 		check_garden_lane()
 		check_quay()
 		check_port_stop()
+		check_quay_seats()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4236,6 +4237,66 @@ func check_garden_lane() -> void:
 		follow(path)
 	if not failed:
 		print("[town] 항구 수국길·현관 네 단 세 줄 왕복과 난간 경계 통과")
+
+func check_quay_seats() -> void:
+	var dock := town.waterfront
+	var village := town.get_node("Districts") as HareDistricts
+	if not dock or not village.materials.has("QuayBench") or not village.materials.has("QuayDeck"):
+		push_error("[town] 부두와 벤치 누락. 마을 지도 다시 생성 필요")
+		failed = true
+		return
+	# 보행면 검사로 잡히지 않는 옛 지면의 수직 띠가 포장을 뚫는지 본다.
+	var inner := AABB(Vector3(-17.65,.002,6.),Vector3(35.3,.3,9.6))
+	for child in village.get_children():
+		if not child is MeshInstance3D or not str(child.name).begins_with("Wall_"):
+			continue
+		var mesh_node := child as MeshInstance3D
+		var frame := dock.global_transform.affine_inverse()*mesh_node.global_transform
+		if not (frame*mesh_node.get_aabb()).intersects(inner):
+			continue
+		var vertices: PackedVector3Array = mesh_node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in vertices:
+			if inner.has_point(frame*v):
+				push_error("[town] 부두 상판에 솟은 벽 "+str(frame*v))
+				failed = true
+				return
+	var walker := town.walker
+	for i in 2:
+		for offset: float in [-.77,0.,.77]:
+			town.reset()
+			var x := dock.benches[i]+offset
+			var entry := dock.to_global(Vector3(x,0,13.42))
+			var front := dock.to_global(Vector3(x,0,11.67))
+			walker.foot_y = walker.height_at(Vector2(entry.x,entry.z))
+			walker.eye = entry+Vector3.UP*walker.EYE
+			if town.near_bench() or dock.seat_index(dock.to_global(Vector3(x,walker.EYE,10.05)))>=0:
+				push_error("[town] 부두 산책로나 등받이 뒤에서 착석 가능")
+				failed = true
+				return
+			follow(PackedVector3Array([front]))
+			if failed:
+				return
+			var standing := walker.eye
+			town.toggle_seat()
+			for k in 60:
+				town._physics_process(1./60.)
+			var local := dock.to_local(town.camera.position)
+			var forward := -town.camera.global_basis.z
+			if not town.sitting or local.distance_to(Vector3(dock.benches[i],1.29,10.956))>.01 or forward.dot(dock.global_basis.z)<.91:
+				push_error("[town] 부두 벤치 착석·바다 방향 확인 "+str(local))
+				failed = true
+				return
+			town.toggle_seat()
+			for k in 60:
+				town._physics_process(1./60.)
+			if town.sitting or town.camera.position.distance_to(standing)>.01:
+				push_error("[town] 부두 벤치에서 일어난 위치 확인")
+				failed = true
+				return
+			follow(PackedVector3Array([entry]))
+			if failed:
+				return
+	print("[town] 부두 상판·양쪽 벤치 여섯 자리 접근과 착석·복귀 통과")
 
 func check_port_stop() -> void:
 	var stop := town.harbor_stop
