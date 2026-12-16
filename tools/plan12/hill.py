@@ -192,6 +192,13 @@ def hill(world, read, src, routes, dest):
         # 샛길이 만나는 넓은 굽이에서는 항구 지름길의 통행 폭을 남긴다.
         width = np.interp(along[at],[0,23.7,25.3,26.9],[.574,.574,.81,.81])
         join[:,:2] += lateral[at]*width[:,None]
+        # 도로 중심선과 계단 코의 위치가 다르다. 마지막 단 뒤로 되짚는 점과
+        # 같은 단에 겹치는 점을 빼고, 참을 벗어날 때까지 마지막 단 높이를 잇는다.
+        top = np.array(continuous[-1])
+        forward = top[:2]-continuous[-2][:2]
+        forward /= np.linalg.norm(forward)
+        join = join[(join[:,:2]-top[:2]) @ forward > .15]
+        join[:,2] = np.maximum(join[:,2],top[2])
         continuous.extend(join.round(4).tolist())
         continuous.extend(segment['rails'].pop())
     # B2331의 위층 출입구를 가로막지 않는다.
