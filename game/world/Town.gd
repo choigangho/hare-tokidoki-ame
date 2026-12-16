@@ -1097,7 +1097,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -1127,6 +1127,9 @@ func toggle_seat() -> void:
 		if HarborSeat.by_seat(walker.eye):
 			rest_eye = HarborSeat.REST
 			rest_view = HarborSeat.VIEW
+		if HareHill.LemonBend.by_seat(walker.eye):
+			rest_eye = HareHill.LemonBend.REST
+			rest_view = HareHill.LemonBend.VIEW
 		if RidgeSeat.by_seat(walker.eye):
 			rest_eye = RidgeSeat.REST
 			rest_view = RidgeSeat.VIEW
