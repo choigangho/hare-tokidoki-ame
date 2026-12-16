@@ -8,6 +8,7 @@ uniform vec4 contact_map;
 uniform bool soil;
 uniform sampler2D bedrock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 orchard_trail[11];
+uniform vec2 park_trail[20];
 uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform bool signed_margin;
@@ -244,6 +245,25 @@ void fragment() {
 			float bench = length(vec2(max(abs(p.x+6.)-.86,0.),p.y-4.48));
 			float wear = min(walk,min(swing-1.54,bench-.36))+.53*(noise-.27);
 			worn = max(worn,.94*(1.-smoothstep(.27,1.24,wear)));
+		}
+		// 수돗가와 승강장을 잇는 길은 벤치 앞에서 넓어진다.
+		if (ground_pos.x> -18. && ground_pos.x<57. && ground_pos.y> -3. && ground_pos.y<26.) {
+			vec2 p = ground_pos+.054*sin(ground_pos.yx*2.1)+.086*sin(ground_pos.yx*.94);
+			float d = path_distance(p,vec2(-5.66,24.4),vec2(-4.36,22.26));
+			for (int i=1; i<20; i++) {
+				d = min(d,path_distance(p,park_trail[i-1],park_trail[i]));
+			}
+			d = min(d,path_distance(p,park_trail[19],vec2(51.58,1.38)));
+			d = min(d,path_distance(p,vec2(51.58,1.38),vec2(54.14,0.)));
+			d = min(d,path_distance(p,vec2(54.14,0.),vec2(55.37,-1.27)));
+			float fade = smoothstep(-2.65,-1.5,p.y);
+			worn = max(worn,.88*fade*(1.-smoothstep(.22,1.01,d+.66*(noise-.27))));
+		}
+		if (ground_pos.x>50. && ground_pos.x<56. && ground_pos.y< -5. && ground_pos.y> -19.) {
+			vec2 p = ground_pos+.07*sin(ground_pos.yx*1.23);
+			float d = path_distance(p,vec2(53.09,-6.54),vec2(52.93,-11.35));
+			d = min(d,path_distance(p,vec2(52.93,-11.35),vec2(53.51,-16.39)));
+			worn = max(worn,.86*(1.-smoothstep(.25,1.04,d+.57*(noise-.27))));
 		}
 		// 교정 화단 사이와 백엽상 앞에서 두 갈래로 갈라지는 발자국.
 		vec2 garden = ground_pos-vec2(188.,-182.);

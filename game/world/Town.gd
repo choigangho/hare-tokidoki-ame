@@ -401,6 +401,23 @@ func _ready() -> void:
 		var bend := WestBend.new()
 		add_child(bend)
 		bend.build(village.surface_texture("Wood098"))
+		for cover: Dictionary in world.canopies:
+			if cover.id=="B2317":
+				walker.park_cycles = Walk.ParkCycles.new()
+				add_child(walker.park_cycles)
+				walker.park_cycles.fit(cover.poly,village.surface_texture("Concrete048"))
+				break
+		var shade := Walk.RailShade.new()
+		add_child(shade)
+		shade.build_shade(village.surface_texture("Wood098"))
+		var boundary := Walk.RailShade.border(walker.grid_height)
+		var wire := Tracks.new()
+		add_child(wire)
+		wire.wire_fence(boundary)
+		wire.finish_parts()
+		for post in boundary:
+			walker.park_edge.append(Vector2(post.x,post.z))
+		village.plant_groups(Walk.RailShade.verge(boundary,walker.grid_height))
 		var park_walk := Walk.ParkWalk.new()
 		add_child(park_walk)
 		village.plant_groups(park_walk.build(village.surface_texture("Concrete048")))
@@ -1113,7 +1130,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Walk.RailShade.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -1134,6 +1151,9 @@ func toggle_seat() -> void:
 		if WestBend.by_seat(walker.eye):
 			rest_eye = WestBend.REST
 			rest_view = WestBend.VIEW
+		if Walk.RailShade.by_seat(walker.eye):
+			rest_eye = Walk.RailShade.REST
+			rest_view = Walk.RailShade.VIEW
 		if WestPark.by_seat(walker.eye):
 			rest_eye = WestPark.REST
 			rest_view = WestPark.VIEW
