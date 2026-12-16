@@ -556,6 +556,20 @@ func check_lookout() -> void:
 		lookout_round_trip(line)
 		if failed:
 			return
+	var bend := walker.bend_entry
+	for x: float in [.312,.46,.61]:
+		var line := PackedVector3Array()
+		for pt: Vector3 in [Vector3(x,0,1.48),Vector3(x,0,.472),Vector3(1.,0,.492),Vector3(1.812,0,.604)]:
+			var at := bend.transform*pt
+			var h := walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or (pt.z<.7 and absf(h-at.y-bend.LIP)>.003):
+				push_error("[town12] 고개 굽이집 문 앞 타일 높이 "+str(at))
+				failed = true
+				return
+			line.append(at)
+		lookout_round_trip(line)
+		if failed:
+			return
 	var fork := walker.fork_porch
 	for x: float in [.116,.28,.442]:
 		var line := PackedVector3Array()
