@@ -1,4 +1,5 @@
 """언덕에서 내려다보는 항구. 건물 자리는 지도에서, 창고와 기중기 의장은 창작."""
+import json
 import struct
 import zlib
 
@@ -222,7 +223,48 @@ def inlet(mesh,x,y,z):
     print('[town12] 내항 정박',len(hulls),'척')
 
 
-def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
+def west_slopes(mesh,origin,u,v,clear,offset,z,x,y,dest,duplicate):
+    """서쪽 집터의 석축과 마당, 도로선 밖 비탈에만 놓는 작은 수관."""
+    from coast import DATA
+    from scipy.ndimage import distance_transform_edt, binary_closing
+    from skimage.morphology import disk
+    roads = np.load(DATA/'coast_roads.npz')['roads']
+    # 두 도로 경계선 사이를 포장한다. 지도 가장자리에서는 기존 지형색으로 돌아간다.
+    paved = binary_closing(roads>90,structure=disk(6))
+    gap = distance_transform_edt(~paved)*.5
+    row,col = np.indices(roads.shape)
+    dist = map_coordinates(clear,[row*.5+offset[1]-384,col*.5],order=1)
+    yard = np.clip((5.-dist)/3.,0,1)*.55
+    mask = np.maximum(yard,gaussian_filter(paved.astype(float),.86))
+    mask *= np.clip(np.minimum.reduce([row,col,len(row)-1-row])/28.,0,1)
+    raw = np.rint(mask*255).astype('u1')
+    dest.with_name('west.bin').write_bytes(struct.pack('<4sII',b'WR12',*raw.shape[::-1])+zlib.compress(raw.tobytes()))
+
+    rng = np.random.default_rng(7321)
+    boxes = []
+    for i in np.flatnonzero((origin[:,0]<-40)&(origin[:,0]>-185)&(origin[:,2]<-90)&(origin[:,2]>-366)&~duplicate):
+        w,d = np.linalg.norm(u[i]),np.linalg.norm(v[i])
+        if w>13 or d>9:
+            continue
+        a,b = u[i]/w,v[i]/d
+        # 기초 아래로 비탈이 떨어져도 창이 있는 층 바로 밑에서 집을 받친다.
+        pad = origin[i]-.24*UP
+        span,depth = a*(2*w+.92),b*(2*d+.92)
+        boxes.append([pad-5*UP,span,UP*10,depth,[.36,.345,.299]])
+        boxes.append([pad,span+.13*a,UP*.15,depth+.13*b,[.62,.59,.53]])
+    blocks_mesh(mesh,boxes)
+    # 걷는 지형과 맞닿는 가장자리부터 골짜기까지, 도로와 집을 비운 자리에 군락을 만든다.
+    xx,zz = np.meshgrid(np.arange(-230,-44,5.),np.arange(-362,-86,5.))
+    pts = np.stack([xx.ravel(),zz.ravel()],axis=1)+rng.uniform(-1.9,1.9,(xx.size,2))
+    coords = (pts+[512,384]).T[::-1]*2
+    height = map_coordinates(z,[(-pts[:,1]-y[0])/10,(pts[:,0]-x[0])/10],order=1)
+    keep = (height>10)&(map_coordinates(gap,coords,order=1)>3.1)
+    keep &= map_coordinates(dist,coords,order=1)>3.4
+    keep &= rng.random(len(pts))<np.where(pts[:,0]>-95,.73,.31)
+    return np.column_stack([pts[:,0],height-.55,pts[:,1]])[keep]
+
+
+def streets(mesh,origin,u,v,floors,depots,z,x,y,dest,duplicate):
     """해안의 건물 발치와 비탈을 향해 드리운 그림자. 수목은 건물 사이 빈 땅에만 심는다."""
     from scipy.ndimage import distance_transform_edt
     from skimage.draw import disk
@@ -236,6 +278,8 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     height = floors*2.85+.32
     height[depots] = 10.
     for i in np.flatnonzero((base[:,0]>-65)&(base[:,0]<occupied.shape[1]+65)&(base[:,1]>-65)&(base[:,1]<occupied.shape[0]+65)):
+        if duplicate[i]:
+            continue
         poly = corners[i]+base[i]
         occupied[polygon(*poly.T[::-1],shape=occupied.shape)] = True
         far = poly-height[i]*np.array([.408,.767])
@@ -285,6 +329,17 @@ def streets(mesh,origin,u,v,floors,depots,z,x,y,dest):
     pts = np.vstack([pts,row])
     street_crowns(mesh,roots[:len(h)],rng)
     street_crowns(mesh,roots[len(h):],np.random.default_rng(163))
+    grove = west_slopes(mesh,origin,u,v,clear,offset,z,x,y,dest,duplicate)
+    # 가까운 비탈은 잎 사이로 지붕이 보이도록 골목과 같은 나무를 거리별로 그린다.
+    garden = np.random.default_rng(820)
+    trees = []
+    for px,py,pz in grove:
+        kind = garden.choice(['kaki','kusu','sakura'],p=[.48,.32,.2])
+        scale = garden.uniform(.52,.84) if kind=='kusu' else garden.uniform(.75,1.16)
+        trees.append([kind,*np.round([px,py,pz,scale,garden.uniform(-3.14,3.14)],3)])
+    dest.with_name('west_trees.json').write_text(json.dumps(trees,separators=(',',':')))
+    pts = np.vstack([pts,grove[:,::2]])
+    print('[town12] 서쪽 비탈 정원',len(grove),'곳')
     # 그늘막과 매표소의 지붕은 실행 시 따로 그리는 잔교와 같은 위치를 쓴다.
     shadow[172+offset[1]-3:190+offset[1]-2,52+offset[0]:58+offset[0]] = True
     for px,pz in pts:

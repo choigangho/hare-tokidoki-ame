@@ -111,6 +111,9 @@ func finish(kind: String) -> Material:
 		var shade := gray_map("harbor.bin","HB12",1152)
 		if shade:
 			coast.set_shader_parameter("harbor",shade)
+		var west := gray_map("west.bin","WR12",1024)
+		if west:
+			coast.set_shader_parameter("west",west)
 		materials[kind] = coast
 		return coast
 	if contact_texture and kind in ["Paving","Soil"]:
@@ -199,6 +202,10 @@ func finish(kind: String) -> Material:
 
 func grove(file: String) -> void:
 	var trees: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	var west := file.get_base_dir().path_join("west_trees.json")
+	if FileAccess.file_exists(west):
+		var slope: Array = JSON.parse_string(FileAccess.get_file_as_string(west))
+		trees.append_array(slope)
 	trees.append_array(preload("res://HarborGarden12.gd").TREES)
 	trees.append_array(preload("res://WestBend12.gd").TREES)
 	trees.append_array(preload("res://WestVerge12.gd").TREES)
