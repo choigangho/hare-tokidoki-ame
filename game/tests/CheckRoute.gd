@@ -73,6 +73,7 @@ func run() -> void:
 		failed = false
 		check_kites()
 		check_ferry()
+		check_tug()
 		check_train()
 		check_corner()
 		check_stair_porch()
@@ -5939,3 +5940,51 @@ func check_studio_street() -> void:
 		if failed:
 			return
 	print("[town] 차 가게와 고양이 벽화에서 다다미 가게까지 세 문턱·사진관 앞길 세 줄 왕복 통과")
+
+func check_tug() -> void:
+	const Tug := preload("res://world/districts/harbor/Tug.gd")
+	var tug := town.get_node_or_null("Districts/Tug") as Tug
+	if not tug or not tug.ship.mesh:
+		push_error("[town] 예인선 누락")
+		failed = true
+		return
+	var shore := tug.water.get_shader_parameter("shore") as Texture2D
+	if not shore:
+		push_error("[town] 예인선 항로를 검사할 해안선 자료 누락")
+		failed = true
+		return
+	var land := shore.get_image()
+	var start := Vector2(Ferry.WEST.x,Ferry.WEST.z)
+	var end := Vector2(Ferry.EAST.x,Ferry.EAST.z)
+	var prev := tug.route_at(-.1)
+	var heading := prev-tug.route_at(-.2)
+	var closest := INF
+	var bank := INF
+	# 서로 주기가 달라도 두 배가 만날 수 없도록 연락선 항로 전체와 비교한다.
+	for tick in range(int(Tug.PERIOD*10.)+1):
+		var seconds := tick*.1
+		tug.sample_time(seconds)
+		var p := Vector2(tug.ship.position.x,tug.ship.position.z)
+		var cell := Vector2i(roundi((p.x+2100.)*.1),roundi((2200.-p.y)*.1))
+		bank = minf(bank,land.get_pixelv(cell).r*212.5)
+		closest = minf(closest,p.distance_to(Geometry2D.get_closest_point_to_segment(p,start,end)))
+		var delta := p-prev
+		var forward := Vector2(tug.ship.basis.x.x,tug.ship.basis.x.z)
+		if delta.length()<.19 or delta.length()>.58 or absf(heading.angle_to(delta))>.031 or forward.dot(delta.normalized())<.99:
+			push_error("[town] 예인선 속도·회전 확인 필요 %.1f초 %s" % [seconds,delta])
+			failed = true
+			return
+		if tick%10==0:
+			var trail: PackedVector2Array = tug.water.get_shader_parameter("tug_wake")
+			if trail.size()!=8 or p.distance_to(trail[0])>.01 or trail[7].distance_to(tug.route_at(seconds-11.55))>.01:
+				push_error("[town] 예인선 항적 위치 불일치")
+				failed = true
+				return
+		heading = delta
+		prev = p
+	tug.sample_time(Tug.START)
+	if bank<32. or closest<38.:
+		push_error("[town] 예인선과 안벽·연락선 항로 간격 확인 필요")
+		failed = true
+		return
+	print("[town] 예인선 한 바퀴 운항·항적 통과, 해안 격자 최소 %.1fm, 연락선 항로 최소 %.1fm" % [bank,closest])
