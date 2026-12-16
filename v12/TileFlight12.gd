@@ -51,9 +51,12 @@ func screen(x: float,y: float,drop: float) -> void:
 		reeds.set_uv(uv+Vector2(2,0))
 		reeds.add_vertex(frame*Vector3(x+(uv.x-.5)*1.76,y+(uv.y-1.)*drop,.242))
 
-func build(host: Structure12,beds: Array) -> void:
+func begin_screens(host: Structure12) -> void:
 	hill = host
 	reeds.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+func build(host: Structure12,beds: Array) -> void:
+	begin_screens(host)
 	# B2352. 아래층은 비탈에 묻혀 있어 위 두 층만 걸친다.
 	wall(Vector3(109.09,29.7,-91.6),Vector3(6.98,0,6.43))
 	for x: float in [4.745,7.909]:
@@ -104,6 +107,9 @@ func build(host: Structure12,beds: Array) -> void:
 	bar(4.738,-.221,-.027,9.476,.564,.15,"ridge_stone")
 	bar(4.738,.073,.026,9.476,.049,.102,SILL)
 	kitchen()
+	finish_screens()
+
+func finish_screens() -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = reeds.commit()
 	var woven := ShaderMaterial.new()
