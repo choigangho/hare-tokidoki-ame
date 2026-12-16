@@ -66,6 +66,7 @@ func run() -> void:
 		var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var errors := failed
 		failed = false
+		check_kites()
 		check_ferry()
 		check_train()
 		check_corner()
@@ -4045,6 +4046,41 @@ func check_door_paths(shops: Dictionary) -> void:
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
 		print("[town12] 비탈집 9곳·상점 계단 10곳과 앞 골목 13곳 왕복 통과")
+
+func check_kites() -> void:
+	var flock := town.get_node_or_null("Districts/Kites") as Kite12
+	if not flock or flock.birds.size()!=3:
+		push_error("[town12] 전망대 솔개 누락")
+		failed = true
+		return
+	var previous := PackedVector3Array()
+	var strokes := [0,0,0]
+	var glide := [0,0,0]
+	flock.sample_time(0.)
+	for bird in flock.birds:
+		previous.append(bird.position)
+	for tick in range(1,1201):
+		flock.sample_time(tick*.05)
+		for i in flock.birds.size():
+			var bird := flock.birds[i]
+			var v := (bird.position-previous[i])*20.
+			previous[i] = bird.position
+			var flex: Vector2 = bird.material_override.get_shader_parameter("flex")
+			if absf(flex.x)>.24:
+				strokes[i] += 1
+			if absf(flex.x)<.05 and absf(flex.y+.084)<.001:
+				glide[i] += 1
+			if not bird.transform.is_finite() or v.length()<5. or v.length()>13. or -bird.basis.z.dot(v.normalized())<.996 or bird.basis.y.y<.75:
+				push_error("[town12] 솔개 비행 속도 또는 방향 오류 "+str(i)+" "+str(v))
+				failed = true
+				return
+	flock.sample_time(flock.seconds)
+	for i in flock.birds.size():
+		if strokes[i]<20 or glide[i]<900:
+			push_error("[town12] 솔개 날갯짓 또는 활공 누락 "+str(i))
+			failed = true
+			return
+	print("[town12] 세 전망대 솔개 60초간 진행 방향·속도·날갯짓과 활공 통과")
 
 func check_ferry() -> void:
 	var ferry := town.get_node_or_null("Districts/Ferry") as Ferry

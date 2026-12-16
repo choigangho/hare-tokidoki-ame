@@ -292,6 +292,9 @@ func _ready() -> void:
 		seat_hint.offset_bottom = -40
 		var dock := walker.hill.get_node_or_null("Quay") as Quay
 		var ferry := village.get_node_or_null("Ferry")
+		var kites := preload("res://Kite12.gd").new()
+		kites.name = "Kites"
+		village.add_child(kites)
 		if dock and ferry:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
