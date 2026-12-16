@@ -166,6 +166,7 @@ func run() -> void:
 		check_camera_lane()
 		check_market()
 		check_book_steps()
+		check_track_shops()
 		check_port_windows()
 		check_fish()
 		check_loop(routes.get("HARBOR_LOOP",[]))
@@ -3750,8 +3751,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=36:
-		push_error("[town] 육교·공원·역 앞 열여덟 곳 진열창과 화단 확인 필요")
+	if edges.size()!=46:
+		push_error("[town] 육교·공원·역·선로 앞 스물세 곳 진열창과 화단 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -3773,7 +3774,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역 앞 열여덟 곳 진열창과 화단 접근 검사 통과")
+	print("[town] 육교·공원·역·선로 앞 스물세 곳 진열창과 화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town] 창고 전시함 누락")
@@ -3876,6 +3877,47 @@ func check_fish() -> void:
 		failed = true
 	else:
 		print("[town] 수조 두 곳 60초 유영과 최소 중심 간격 %.3f m 통과"%nearest)
+
+func check_track_shops() -> void:
+	var row := town.walker.track_shops
+	if not row:
+		push_error("[town] 선로 맞은편 점포 누락")
+		failed = true
+		return
+	# 사선 건물의 계단 끝과 12.5cm 보행 격자 사이에 틈이 없어야 한다.
+	for i in 339:
+		for d: float in [.958,.981,1.006,1.049]:
+			var p := row.to_global(Vector3(.081+i*.04,0,d))
+			if not is_finite(town.walker.height_at(Vector2(p.x,p.z))):
+				push_error("[town] 선로 앞 점포 발판 틈 "+str(p))
+				failed = true
+				return
+	for depth: float in [1.14,1.63,2.17]:
+		var path := PackedVector3Array()
+		for i in 30:
+			path.append(row.to_global(Vector3(i*.5-.43,0,depth)))
+		lookout_round_trip(path)
+		if failed:
+			return
+	for x: float in [3.625,8.582]:
+		var face := row.to_global(Vector3(x,0,.508))
+		var step := row.to_global(Vector3(x,0,.784))
+		var upper := town.walker.height_at(Vector2(face.x,face.z))
+		var lower := town.walker.height_at(Vector2(step.x,step.z))
+		if not is_finite(upper) or not is_finite(lower) or absf(upper-3.31)>.005 or absf(lower-3.17)>.005:
+			push_error("[town] 선로 맞은편 점포 디딤 높이 오류")
+			failed = true
+			return
+		lookout_round_trip(PackedVector3Array([row.to_global(Vector3(x,0,2.45)),step,face]))
+		if failed:
+			return
+	for x: float in [1.48,9.45,11.41,13.36]:
+		var at := row.to_global(Vector3(x,0,.658 if x<2. else .88))
+		if not town.walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] 식당 격자창과 꽃집 진열대 경계 누락")
+			failed = true
+			return
+	print("[town] 선로 앞 식당과 꽃집 세 줄 왕복·두 문턱·진열대 경계 통과")
 
 func check_port_windows() -> void:
 	var walker := town.walker
