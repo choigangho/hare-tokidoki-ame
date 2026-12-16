@@ -40,7 +40,7 @@ def contact(world, trees, dest, steps, source):
     strength = .49*np.exp(-d/.19)+.24*np.exp(-d/.93)
     del d, mask
     # 흙에 닿는 면적과 수관의 넓이를 나눠 부드러운 바깥 그늘을 더한다.
-    sizes = {'ajisai':(.16,.38),'bloom':(.152,.37),'fern':(.11,.29),'sedge':(.078,.215),'meadow':(.078,.215),'shrub':(.22,.53),
+    sizes = {'ajisai':(.16,.38),'bloom':(.152,.37),'fern':(.11,.29),'sedge':(.078,.215),'meadow':(.078,.215),'foxtail':(.072,.19),'shrub':(.22,.53),
              'kusu':(.38,2.0),'kaki':(.23,1.1),'lemon':(.14,.78),'sakura':(.26,1.5)}
     for kind,x,_,nz,scale,_ in json.loads(trees.read_text()):
         inner,outer = np.array(sizes[kind])*scale*SCALE
