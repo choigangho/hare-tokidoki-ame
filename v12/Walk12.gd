@@ -42,6 +42,8 @@ const RidgePorch := preload("res://RidgePorch12.gd")
 var ridge_porch: RidgePorch
 const LookoutPorch := preload("res://LookoutPorch12.gd")
 var lookout_porch: LookoutPorch
+const ForkPorch := preload("res://ForkPorch12.gd")
+var fork_porch: ForkPorch
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
@@ -199,6 +201,8 @@ func height_at(flat: Vector2) -> float:
 			ground = porch.floor_at(flat,ground)
 			if near_fence(flat,porch.fence):
 				return -INF
+	if fork_porch and absf(flat.x-143.6)<2.3 and absf(flat.y+155.7)<2.5:
+		ground = fork_porch.floor_at(flat,ground)
 	if lookout_porch and absf(flat.x-131.8)<1.6 and absf(flat.y+139.4)<1.7:
 		ground = lookout_porch.floor_at(flat,ground)
 	if ridge_porch and absf(flat.x-126.)<2.5 and absf(flat.y+160.)<3.7:
