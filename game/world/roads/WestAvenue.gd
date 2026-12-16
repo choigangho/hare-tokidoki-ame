@@ -133,7 +133,7 @@ func park_approach(roads: Array,walker: Walk) -> void:
 				street.append(walker.point(p))
 		elif end==PARK_WEST and start==Vector2(-39.85,-19.64):
 			for i in range(pts.size()-1,-1,-1):
-				if pts[i][0]< -23.8:
+				if pts[i][0]< -29.8:
 					break
 				park_branch.append(walker.point(pts[i]))
 		elif start==Vector2(-11.56,23.73) and end==Vector2(-34.23,34.18):
