@@ -6,6 +6,8 @@ const WHITE := "f2e7cd"
 const BLUE := "29606d"
 const ORANGE := "db562c"
 const RUBBER := "262f32"
+var benches: Vector2
+var beds: Vector2
 var life_ring := TorusMesh.new()
 var boat := Node3D.new()
 var berth := Vector3.ZERO
@@ -18,6 +20,8 @@ var cleats := PackedVector3Array()
 func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -> void:
 	position = Vector3(data.center[0],data.height,-float(data.center[1]))
 	rotation.y = data.angle
+	benches = Vector2(data.benches[0],data.benches[1])
+	beds = Vector2(data.planters[0],data.planters[1])
 	if data.has("stop"):
 		var stop := preload("res://world/roads/Stop.gd").new()
 		stop.name = "Stop"
@@ -67,7 +71,77 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 			moorings.append(rope)
 			add_child(rope)
 	finish_parts()
+	planting()
 	_process(0.)
+
+func planting() -> void:
+	# 수국 아래 낮은 잎과 화단 주변에 떨어진 잎은 가까운 거리에서만 그린다.
+	var patch := HareBorder.new()
+	var rng := patch.rng
+	rng.seed = 27883
+	var bolts := {}
+	for i in 2:
+		var center := Vector3(beds[i],.483,9.35)
+		for j in 33:
+			var angle := rng.randf()*TAU
+			var radial := Vector3(cos(angle),0,sin(angle))
+			var root := center+radial*rng.randf_range(.38,.86)
+			for k in 12:
+				var spread := rng.randf()*TAU
+				var tint := Color("507343").lerp(Color("95a14d"),rng.randf())
+				patch.leaf(root,Vector3(sin(spread),0,cos(spread)),rng.randf_range(.065,.22),
+						rng.randf_range(.08,.19),rng.randf_range(.009,.023),tint)
+		for j in 57:
+			var turn := rng.randf()*TAU
+			var offset := Vector3(cos(turn),0,sin(turn))
+			var radius := 1.13/maxf(absf(offset.x),absf(offset.z))+pow(rng.randf(),3.)*1.6
+			var at := center+offset*radius
+			at.y = .003
+			var yaw := rng.randf_range(-1.3,1.3)
+			var leaf := Color("806339").lerp(Color("b5984d"),rng.randf())
+			patch.leaf(at,Vector3(cos(yaw),0,sin(yaw)),.008,rng.randf_range(.053,.096),.019,leaf)
+		for side: float in [-1.,1.]:
+			for j in 5:
+				tube(bolts,Vector3(benches[i]+side*.814,.488,10.68+j*.092),.009,.003,TOP)
+			for z: float in [10.64,11.08]:
+				tube(bolts,Vector3(benches[i]+side*.814,.096,z),.019,.019,IRON)
+	finish_tubes(bolts,8)
+	var verge := MeshInstance3D.new()
+	verge.mesh = patch.mesh_from_faces()
+	verge.visibility_range_end = 32.
+	verge.visibility_range_end_margin = 4.
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = .9
+	verge.material_override = mat
+	add_child(verge)
+
+func dress_deck(materials: Dictionary) -> void:
+	for kind: String in ["QuayDeck","QuayBench"]:
+		var mat := materials.get(kind) as ShaderMaterial
+		if mat:
+			mat.set_shader_parameter("quay",global_transform.affine_inverse())
+			mat.set_shader_parameter("benches",benches)
+			mat.set_shader_parameter("beds",beds)
+
+func seat_index(eye: Vector3) -> int:
+	if eye.distance_squared_to(global_position)>440.:
+		return -1
+	var p := to_local(eye)
+	if absf(p.y-1.56)>.16 or p.z<11.27 or p.z>12.06:
+		return -1
+	for i in 2:
+		if absf(p.x-benches[i])<1.1:
+			return i
+	return -1
+
+func seat_eye(i: int) -> Vector3:
+	return to_global(Vector3(benches[i],1.29,10.956))
+
+func seat_view(i: int) -> Vector3:
+	# 서쪽 자리에서는 빨간 등대, 동쪽에서는 어선과 건너편 섬을 바라본다.
+	return to_global(Vector3(-17.6,.31,30.) if i==0 else Vector3(1.5,.05,27.))
 
 func barrier(a: Vector3,b: Vector3,water: bool) -> void:
 	var steps := ceili(a.distance_to(b)/1.84)
