@@ -42,6 +42,7 @@ func run() -> void:
 	check_wash_approach()
 	if town.walker.hill:
 		check_orchard_trail()
+		check_rain_row()
 	town.walker.reset()
 	check_camera_motion()
 	var route := PackedVector3Array([town.walker.spawn, Vector3(164.46,3.75,-55.1),Vector3(183.95,3.8,-67.32)])
@@ -929,6 +930,26 @@ func lookout_round_trip(line: PackedVector3Array) -> void:
 		return
 	line.reverse()
 	follow(line)
+
+func check_rain_row() -> void:
+	var shop := town.walker.hill.rain_row
+	var walk := town.walker
+	for delta: float in [0.,-.19,.19]:
+		var path := PackedVector3Array()
+		for at: Vector2 in [Vector2(3.71+delta,4.01),Vector2(3.71+delta,2.24),Vector2(3.71+delta,.81),
+				Vector2(.74,.81+delta),Vector2(4.07,.81+delta),Vector2(7.61+delta,.81+delta),
+				Vector2(7.61+delta,2.43),Vector2(7.61+delta,3.71)]:
+			path.append(shop.to_global(Vector3(at.x,0,at.y)))
+		lookout_round_trip(path)
+		if failed:
+			return
+	for probe: Vector2 in [Vector2(1.64,1.36),Vector2(5.71,1.88),Vector2(3.56,.21),Vector2(7.67,.21)]:
+		var at := shop.to_global(Vector3(probe.x,.45,probe.y))
+		if not walk.hill.blocked(Vector2(at.x,at.z),at.y):
+			push_error("[town12] 가게 난간·화단·쪽문 경계 누락 "+str(at))
+			failed = true
+			return
+	print("[town12] LN047 우산 가게와 양장점 앞 두 계단 세 줄 왕복 통과")
 
 func check_orchard_trail() -> void:
 	var trail := town.walker.hill.orchard_trail
