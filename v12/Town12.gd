@@ -413,7 +413,10 @@ func _ready() -> void:
 		if DisplayServer.get_name() != "headless":
 			var mirror := preload("res://BendMirror12.gd").new()
 			add_child(mirror)
-			mirror.build(camera)
+			mirror.build(camera,Vector3(214.64,17.77,-155.74),-.63)
+			var hill_mirror := preload("res://BendMirror12.gd").new()
+			add_child(hill_mirror)
+			hill_mirror.build(camera,Vector3(25.89,75.71,-220.98),.81)
 		var west_avenue := preload("res://WestAvenue12.gd").new()
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
