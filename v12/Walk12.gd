@@ -46,6 +46,8 @@ const ForkPorch := preload("res://ForkPorch12.gd")
 var fork_porch: ForkPorch
 const BendEntry := preload("res://BendEntry12.gd")
 var bend_entry: BendEntry
+const BankEntry := preload("res://BankEntry12.gd")
+var bank_entry: BankEntry
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
@@ -203,6 +205,8 @@ func height_at(flat: Vector2) -> float:
 			ground = porch.floor_at(flat,ground)
 			if near_fence(flat,porch.fence):
 				return -INF
+	if bank_entry and absf(flat.x-237.)<2.5 and absf(flat.y+266.)<3.7:
+		ground = bank_entry.floor_at(flat,ground)
 	if bend_entry and absf(flat.x-121.4)<1.4 and absf(flat.y+141.6)<1.55:
 		ground = bend_entry.floor_at(flat,ground)
 	if fork_porch and absf(flat.x-143.6)<2.3 and absf(flat.y+155.7)<2.5:
