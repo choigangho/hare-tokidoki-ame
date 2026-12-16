@@ -218,6 +218,7 @@ func _ready() -> void:
 		add_child(walker.hill)
 		walker.hill.masonry = village.finish("Masonry")
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
+		village.plant_groups(walker.hill.orchard_trail.plants)
 		walker.lamp_posts.append(preload("res://RidgeGable12.gd").PERSIMMON)
 		add_child(preload("res://Daylily12.gd").new().bank(walker.hill.tile_beds))
 		# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
