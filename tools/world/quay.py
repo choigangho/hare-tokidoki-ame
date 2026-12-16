@@ -101,6 +101,14 @@ BANK_PATH = [(245.96,-.96),(247.3,.48),(247.62,2.74),(249.32,4.42),(251.71,5.82)
              (254.22,7.67),(257.02,9.34),(260.14,10.62),(262.65,12.17),(264.46,13.29)]
 
 
+# 두 녹나무 사이 공터. 서쪽 목책이 끝나는 지점 위에서 꽃집 골목으로 돌아간다.
+PARK_RISE = [(231.69,2.56),(231.34,5.34),(231.48,8.44),(232.25,11.54),
+             (232.78,14.86),(232.43,17.72),(231.38,20.21),(230.42,22.55),
+             (229.24,24.22),(227.55,25.27),(225.19,26.02),(222.94,26.68),(220.68,27.4)]
+PARK_SPUR = [(244.,.25),(243.25,2.71),(242.02,4.77),(240.36,6.46),(238.56,8.16),
+             (237.15,10.63),(235.93,12.91),(234.46,14.17),(232.78,14.86)]
+
+
 def market_road(world):
     road = next(r for r in world['roads'] if abs(r['w']-4.17)<.01 and
                 np.linalg.norm(np.array(r['pts'][-1][:2])-[254.5,-7.9])<.2)
@@ -124,6 +132,14 @@ def zone(world):
     market = LineString(market_road(world)).buffer(1.85)
     for trail in [MARKET_PATH,GROVE_PATH,BANK_PATH]:
         market = market.union(LineString(trail).buffer(1.38))
+    # 뒤뜰과 가게의 기단은 남기고, 두 갈래 사이의 잔디는 자유롭게 걷는다.
+    park = Polygon([(225.12,.15),(231.69,2.56),(238.6,1.9),(244.,.25),
+                    (245.2,5.8),(243.15,13.2),(240.71,19.93),(234.6,20.1),
+                    (230.9,28.5),(223.2,28.39),(221.42,23.85),(225.7,19.24),
+                    (225.54,15.6),(225.22,12.95),(226.22,8.5)])
+    rail = LineString([(225.57,14.94),(224.78,17.26),(223.76,19.47),
+                       (222.54,21.6),(222.04,23.99)])
+    market = market.union(park).union(LineString(PARK_RISE).buffer(1.16)).difference(rail.buffer(.32))
     crossing = crossing.union(LineString([CROSS-SEA*5,CROSS+SEA*7]).buffer(1.47))
     return market.union(bank).union(street).union(crossing).union(landing).union(main[0]).union(main[1])
 
@@ -607,7 +623,8 @@ def build(groups,world):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
-                gate=GATE,west_back=WEST_BACK,market_paths=[MARKET_PATH,GROVE_PATH,BANK_PATH],promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
+                gate=GATE,west_back=WEST_BACK,park_paths=[PARK_RISE,PARK_SPUR],
+                market_paths=[MARKET_PATH,GROVE_PATH,BANK_PATH],promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
                 stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 

@@ -4400,6 +4400,97 @@ func check_market_walk() -> void:
 			failed = true
 			return
 	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
+	check_market_park()
+
+func check_market_park() -> void:
+	var dock := town.waterfront
+	var walk := town.walker
+	var park := walk.market_park
+	if not park or dock.park_paths.size()!=2:
+		push_error("[town] 시장 북쪽 공터 길 누락")
+		failed = true
+		return
+	var rise := dock.park_paths[0]
+	var spur := dock.park_paths[1]
+	var joins := dock.market_paths[1].find(rise[-1])
+	if joins<0 or not rise.has(spur[-1]) or dock.market_paths[0][-1]!=spur[0]:
+		push_error("[town] 공터와 시장·꽃집 골목 접속 누락")
+		failed = true
+		return
+	for line: PackedVector2Array in [rise,spur+rise.slice(rise.find(spur[-1])+1)]:
+		var path := PackedVector3Array()
+		for p in line+dock.market_paths[1].slice(joins+1):
+			path.append(Vector3(p.x,0,p.y))
+		follow_three_lines(path,.36)
+		if failed:
+			return
+	for p: Vector2 in [Vector2(227.21,-22.34),Vector2(236.1,-6.28),Vector2(225.57,-14.94),Vector2(222.04,-23.99)]:
+		if is_finite(walk.height_at(p)):
+			push_error("[town] 공터 나무·울타리 진입 "+str(p))
+			failed = true
+			return
+	for tire: Vector2 in park.TIRES:
+		if not walk.near_obstacle(tire) or not is_finite(walk.grid_height(tire)):
+			push_error("[town] 놀이터 타이어 접지·충돌 확인 "+str(tire))
+			failed = true
+			return
+	var base: Transform3D = park.FRAME
+	var approach := PackedVector3Array([base*Vector3(0,0,-2.54),base*Vector3(0,0,-.04)])
+	follow_three_lines(approach,.13)
+	if failed:
+		return
+	for side: float in [-1.,1.]:
+		for i in 26:
+			var p := base*Vector3(side*.42,0,-1.75+i*.21)
+			if not walk.near_obstacle(Vector2(p.x,p.z)):
+				push_error("[town] 미끄럼틀 옆 난간 관통")
+				failed = true
+				return
+	walk.reset()
+	var start := approach[0]
+	walk.foot_y = walk.height_at(Vector2(start.x,start.z))
+	walk.eye = Vector3(start.x,walk.foot_y+walk.EYE,start.z)
+	follow(approach)
+	if failed:
+		return
+	var key := InputEventKey.new()
+	key.keycode = KEY_E
+	key.pressed = true
+	town._input(key)
+	if not park.riding:
+		push_error("[town] 미끄럼틀 위 상호작용 실패")
+		failed = true
+		return
+	var prev := walk.eye
+	var lowest := INF
+	for i in 240:
+		var was_riding := park.riding
+		walk.move(Vector3.ZERO,1./60.)
+		if not walk.eye.is_finite() or walk.eye.distance_to(prev)>.105:
+			push_error("[town] 미끄럼틀 시점 단절 "+str(i))
+			failed = true
+			return
+		prev = walk.eye
+		lowest = minf(lowest,prev.y)
+		if was_riding and not park.riding:
+			break
+	var end := base*Vector3(0,0,park.LAND)
+	if park.riding or lowest>3.75 or Vector2(walk.eye.x,walk.eye.z).distance_to(Vector2(end.x,end.z))>.02 or absf(walk.foot_y-walk.grid_height(Vector2(end.x,end.z)))>.01:
+		push_error("[town] 미끄럼틀 하단 접지 실패 "+str(walk.eye))
+		failed = true
+		return
+	follow(PackedVector3Array([base*Vector3(0,0,5.35),Vector3(231.69,0,-2.56)]))
+	if failed:
+		return
+	park.sit(base*Vector3(0,park.TOP+walk.EYE,0))
+	walk.move(Vector3.ZERO,1./60.)
+	walk.reset()
+	if park.riding or not walk.eye.is_equal_approx(walk.spawn+Vector3.UP*walk.EYE):
+		push_error("[town] 미끄럼틀 이용 중 재시작 실패")
+		failed = true
+		return
+	print("[town] 시장 공터 두 진입로·꽃집 골목 왕복과 타이어·미끄럼틀 계단 상하행·착지·재시작 통과")
+
 
 func check_net_lane() -> void:
 	var rack := town.walker.net_rack
