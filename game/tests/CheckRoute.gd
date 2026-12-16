@@ -181,6 +181,7 @@ func run() -> void:
 		check_market_pier()
 		check_market_walk()
 		check_market_fork()
+		check_track_garden()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4396,6 +4397,47 @@ func check_market_walk() -> void:
 			failed = true
 			return
 	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
+
+func check_track_garden() -> void:
+	var foot := town.walker
+	var garden := foot.track_garden
+	if not garden:
+		push_error("[town] 선로 옆 수국 마당 누락")
+		failed = true
+		return
+	if not is_finite(foot.height_at(Vector2(193.,-32.))) or is_finite(foot.height_at(Vector2(201.362,-32.866))):
+		push_error("[town] 흰 차선과 수국 울타리 녹나무 위치 확인")
+		failed = true
+		return
+	var street := PackedVector3Array()
+	for i in 20:
+		var x := float(i)
+		street.append(garden.to_global(Vector3(x,0,-3.4-x*.04)))
+		if i>=3 and i<=18:
+			var edge := garden.to_global(Vector3(x,0,-garden.fence_depth(x)))
+			if not foot.near_obstacle(Vector2(edge.x,edge.z)):
+				push_error("[town] 수국 울타리 통과 "+str(edge))
+				failed = true
+				return
+	street.append(Vector3(210.81,0,-44.15))
+	street.append(Vector3(211.32,0,-43.1))
+	street.append(Vector3(213.4,0,-41.41))
+	follow_three_lines(street,.22)
+	if failed:
+		return
+	var door := PackedVector3Array([Vector3(191.7,0,-32.),Vector3(193.,0,-32.)])
+	for d: float in [3.4,2.6,1.75,.65]:
+		door.append(garden.to_global(Vector3(1.08,0,-d)))
+	follow_three_lines(door,.21)
+	if failed:
+		return
+	var side := PackedVector3Array()
+	for p: Vector2 in [Vector2(-1.71,3.65),Vector2(-1.71,2.56),Vector2(-1.71,-1.9),
+			Vector2(-2.3,-3.23),Vector2(-2.36,-6.78),Vector2(-2.38,-8.52)]:
+		side.append(garden.to_global(Vector3(p.x,0,-p.y)))
+	follow_three_lines(side,.18)
+	if not failed:
+		print("[town] 선로 옆 수국 울타리부터 꽃집 샛길·옛 가로수 자리에서 현관까지 세 줄 왕복 통과")
 
 func check_market_fork() -> void:
 	var fork := town.get_node_or_null("MarketFork") as Node3D
