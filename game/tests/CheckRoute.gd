@@ -153,6 +153,7 @@ func run() -> void:
 		check_sail_lane()
 		check_cycle_yard()
 		check_studio()
+		check_studio_street()
 		check_paper_toys()
 		check_station_cases()
 		check_kiriya()
@@ -3580,8 +3581,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=32:
-		push_error("[town] 육교·공원·역 앞 열여섯 곳 진열창과 화단 확인 필요")
+	if edges.size()!=36:
+		push_error("[town] 육교·공원·역 앞 열여덟 곳 진열창과 화단 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -3603,7 +3604,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역 앞 열여섯 곳 진열창과 화단 접근 검사 통과")
+	print("[town] 육교·공원·역 앞 열여덟 곳 진열창과 화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town] 창고 전시함 누락")
@@ -5897,3 +5898,25 @@ func check_paper_toys() -> void:
 		if failed:
 			return
 	print("[town] 염색집에서 바람개비 열두 개와 육각연 진열대 앞까지 세 줄 왕복 통과")
+
+func check_studio_street() -> void:
+	var tea := town.get_node_or_null("StationRowB2406") as Node3D
+	var mural := town.get_node_or_null("StationRowB2410") as Node3D
+	var mats := town.get_node_or_null("StationRowB2411") as Node3D
+	if not tea or not mural or not mats:
+		push_error("[town] 해협 계단 양옆 점포 누락")
+		failed = true
+		return
+	for d: float in [-.16,0.,.16]:
+		var path := PackedVector3Array([Vector3(133.18,0,-43.26-d)])
+		for store: Node3D in [tea,mural,mats]:
+			var door := 7.462 if store==tea else (4.557 if store==mural else 3.906)
+			var end := 11.77 if store==tea else (5.04 if store==mural else 13.1)
+			for p: Vector2 in [Vector2(.23,1.56),Vector2(door,1.56),Vector2(door,.49),
+					Vector2(door,1.56),Vector2(end,1.56)]:
+				path.append(store.to_global(Vector3(p.x+d,0,p.y)))
+		path.append(Vector3(165.12,0,-59.33-d))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 차 가게와 고양이 벽화에서 다다미 가게까지 세 문턱·사진관 앞길 세 줄 왕복 통과")

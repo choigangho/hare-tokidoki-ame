@@ -5,7 +5,8 @@ const CEDAR := "946444"
 const NAVY := "304754"
 const CREAM := "f1dcb2"
 const VERMILION := "b63e2b"
-const HOUSES := {"B2315":1,"B2320":2,"B2321":2,"B2322":1,"B2324":1,"B2400":3,"B2401":3,"B2403":3}
+const HOUSES := {"B2315":1,"B2320":2,"B2321":2,"B2322":1,"B2324":1,"B2400":3,"B2401":3,"B2403":3,
+		"B2406":1,"B2410":1,"B2411":3}
 const DYES := ["934539","b38a48","466e66","506d8d","73566b","233955"]
 var rounds := {}
 
@@ -40,6 +41,10 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 			var toys := preload("res://world/districts/station/PaperToys.gd").new()
 			add_child(toys)
 			toys.fit(timber,typeface,edges)
+		"B2406","B2410","B2411":
+			var street := preload("res://world/districts/station/StudioStreet.gd").new()
+			add_child(street)
+			street.fit(house.id,timber,typeface,edges)
 		"B2324": shutter()
 		"B2400": paper_lights()
 		"B2401":
