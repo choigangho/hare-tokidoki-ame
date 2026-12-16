@@ -8,6 +8,7 @@ import bay_stairs
 import tile_pass
 import ridge_link
 import west_descent
+import needle_lane
 import port_link
 import upper_bend
 import shop_walk
@@ -291,6 +292,7 @@ def hill(world, read, src, routes, dest):
     result.append(bay_stairs.info(path))
     result.append(tile_pass.info(path))
     result.append(ridge_link.info())
+    result.append(needle_lane.info(path))
     piano = piano_lane.info(path)
     rail = piano['rails'][0]
     i = port_link.junction(path)
