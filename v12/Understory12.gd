@@ -43,3 +43,35 @@ func meadow() -> ArrayMesh:
 			var tip := top+radial*.024+axis*rng.randf_range(.002,.009)
 			face(top,tip-edge,tip+edge,Color("dba840"),Color("fff6e2"))
 	return mesh_from_faces(.07,.048,.29)
+
+# 선로 둑의 강아지풀. 이삭은 줄기 쪽에서 휘어지고 끝으로 갈수록 가늘어진다.
+func foxtail() -> ArrayMesh:
+	rng.seed = 486
+	for i in 16:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
+		var tint := Color("57712d").lerp(Color("b6ad52"),rng.randf()*.57)
+		leaf(axis*.044,axis,rng.randf_range(.19,.36),rng.randf_range(.091,.246),.014,tint)
+	for i in 5:
+		var reach := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
+		var side := reach.cross(Vector3.UP)
+		var root := reach*.038
+		var shoulder := root+Vector3.UP*rng.randf_range(.18,.32)
+		var neck := shoulder+reach*rng.randf_range(.061,.161)+Vector3.UP*.163
+		var tint := Color("afae49").lerp(Color("e3c480"),rng.randf())
+		for a: Vector3 in [shoulder,neck]:
+			var w := side*.0023
+			face(root-w,root+w,a+w,Color("5c7033"),Color("a6ab55"))
+			face(root-w,a+w,a-w,Color("5c7033"),Color("a6ab55"))
+			root = a
+		var prev := neck
+		var width := .003
+		for j in range(1,5):
+			var t := j*.25
+			var end := neck+reach*.086*t+Vector3.UP*(.068*t-.054*t*t)
+			var r := .001+.009*sin(t*PI)
+			for across: Vector3 in [side,Vector3.UP]:
+				face(prev-across*width,prev+across*width,end+across*r,tint.darkened(.23),tint)
+				face(prev-across*width,end+across*r,end-across*r,tint.darkened(.23),tint)
+			prev = end
+			width = r
+	return mesh_from_faces(.04,.068,.51)
