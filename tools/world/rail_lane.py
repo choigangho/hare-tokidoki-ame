@@ -40,6 +40,14 @@ def lower(name,pos):
     x,t = local(pos[:,0],-pos[:,2])
     margin = 1.13 if name=='R_roji' else .96
     hit = (abs(x)<margin)&(t>START)&(t<END)
+    # 윗집 B2383.2의 현관참은 계단 옆까지 나온다. 발판은 보존하고 옛 집터만 묻는다.
+    if name=='R_conc_stair':
+        hit &= ~((x<-.85)&(t>18.96))
+    if name in ('W_ishizumi','W_kenchi','W_kiso','W_rc','T_ground','T_terrace'):
+        under = (x> -1.58)&(x<-.72)&(t>18.94)&(t<20.51)&(pos[:,1]<=13.16)
+        if under.any():
+            pos = pos.copy()
+            pos[under,1] = np.minimum(pos[under,1],12.945)
     if name in ('W_ishizumi','W_kenchi','W_kiso','W_rc'):
         hit |= (abs(x)<1.64)&(t>1.12)&(t<5.72)
         hit |= (x>.4)&(x<1.63)&(t>10.4)&(t<12.43)
@@ -67,6 +75,8 @@ def paving(z,mask,x0,y0,scale):
     # 아래 집 실외기 받침과 화단 앞쪽으로 파고들지 않게 한다.
     side |= (t>1.1)&(t<5.2)&(x>1.27)&(x<3.94)
     side |= (t>1.)&(t<4.9)&(x<-.76)&(x> -2.9)
+    # 윗집 돌담과 발판이 만나는 선까지 옛 집터의 보행 높이를 걷어낸다.
+    side |= (x<-.72)&(x> -1.7)&(t>13.68)&(t<19.04)
     mask[yy[side],xx[side]] = True
     path = here&(abs(x)<HALF-.19)
     z[yy[path],xx[path]] = level(t[path])
