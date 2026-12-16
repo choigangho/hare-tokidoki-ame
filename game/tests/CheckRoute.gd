@@ -158,6 +158,7 @@ func run() -> void:
 		check_sail_row()
 		check_sail_lane()
 		check_cycle_yard()
+		check_cycle_flats()
 		check_studio()
 		check_studio_street()
 		check_paper_toys()
@@ -3075,6 +3076,34 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 				failed = true
 				return
 	print("[town] 난간 접근 ",edge.size()-1,"곳 통과")
+
+func check_cycle_flats() -> void:
+	var flats := town.get_node_or_null("CycleFlats") as Node3D
+	if not flats:
+		push_error("[town] 자전거 보관소 뒤 공동주택 누락")
+		failed = true
+		return
+	var walker := town.walker
+	# 보관소 뒤쪽 기둥에서 벽 쪽으로 꺾인 뒤 수국 화분을 돌아 나온다.
+	for offset: float in [-.204,0.,.204]:
+		var route := PackedVector3Array()
+		for point: Vector2 in flats.PATH:
+			route.append(flats.to_global(Vector3(point.x,0,point.y+offset)))
+		lookout_round_trip(route)
+		if failed:
+			return
+	for x: float in [12.7,12.94,13.18]:
+		lookout_round_trip(PackedVector3Array([flats.to_global(Vector3(x,0,1.7)),flats.to_global(Vector3(x,0,-.23))]))
+		if failed:
+			return
+	for local: Vector3 in [Vector3(12.94,0,-.53),Vector3(12.62,0,-.55),Vector3(13.21,0,-.55),
+			Vector3(3.62,0,.36),Vector3(4.32,0,.36),Vector3(5.03,0,.36),Vector3(7.51,0,.51)]:
+		var p := flats.to_global(local)
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 공동주택 수돗가·화분·실외기 경계 누락 "+str(local))
+			failed = true
+			return
+	print("[town] 식당과 빵집 사이 공동주택 뒤뜰 세 줄 왕복·수돗가와 나팔꽃 경계 통과")
 
 func check_cycle_yard() -> void:
 	var walker := town.walker
