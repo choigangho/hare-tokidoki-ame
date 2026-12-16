@@ -12,6 +12,7 @@ uniform vec2 chime_path[7];
 uniform vec2 park_trail[20];
 uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
+uniform vec2 flats_path[9];
 uniform bool signed_margin;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_asphalt;
@@ -323,6 +324,17 @@ void fragment() {
 			vec2 pad_edge = abs(yard_pos-vec2(6.525,.585))-vec2(2.255,1.215);
 			float dist = min(length(max(edge,vec2(0.))),length(max(pad_edge,vec2(0.))));
 			occlusion = max(occlusion,.58*(1.-smoothstep(0.,.24,dist)));
+		}
+		// 자전거 보관소 뒤로 사람들이 밟아 잔디가 걷힌 자리. 벽과 화분 사이에서 좁아진다.
+		if (ground_pos.x>223. && ground_pos.x<251. && ground_pos.y> -64. && ground_pos.y< -52.) {
+			vec2 scuff = ground_pos+.072*sin(ground_pos.yx*2.9)+.053*cos(ground_pos*.98);
+			float track = 3.;
+			for (int i=1;i<9;i++) {
+				track = min(track,path_distance(scuff,flats_path[i-1],flats_path[i]));
+			}
+			float width = .39+.23*smoothstep(.3,2.6,distance(ground_pos,flats_path[4]));
+			float margin = track+.51*(noise-.27)+.056*sin(ground_pos.x*3.);
+			worn = max(worn,.92*(1.-smoothstep(.07,width,margin)));
 		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);
