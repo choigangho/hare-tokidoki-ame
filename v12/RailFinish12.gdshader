@@ -66,8 +66,8 @@ void fragment(){
 		float dust = texture(cement,p*.27).r;
 		float speck = clamp(.56+1.15*grain+.87*grit,.49,1.32);
 		if(kind==6){
-			float loss = 1.-smoothstep(.18,.33,.62*grit+.22*grain+.16*dust);
-			ALBEDO = mix(vec3(.69,.66,.56),vec3(.095,.089,.082),loss*.94)*speck;
+			float loss = 1.-smoothstep(.28,.43,.56*grit+.23*grain+.21*dust);
+			ALBEDO = mix(vec3(.46,.45,.403),vec3(.075,.069,.063),loss*.93)*min(speck,1.13);
 		} else if(kind==7){
 			float joint = step(.15,tint.r);
 			float chips = texture(repair,p*.86).r;

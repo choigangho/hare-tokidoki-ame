@@ -231,23 +231,16 @@ def embankment(terrain,world):
     track = next(np.array(r['pts']) for r in world['rails'] if r['id']=='w741234082')
     line = LineString(track[(track[:,0]>193)&(track[:,0]<237),:2])
     v,t = next((v,t) for k,_,v,_,_,t in terrain if k=='T_ground')
-    x,h,z = v[t].mean(1).T
-    q = v[t[(x>198)&(x<230)&(z<-56)&(z>-86)&(h<4.4)]]
-    a,b,c = q.transpose(1,0,2)
-    n = np.cross(b-a,c-a)
-    area = n[:,1].astype(float)
-    area[area<.8*np.linalg.norm(n,axis=1)] = 0.
+    rows = crossing_verge(v,t,world)
     rng = np.random.default_rng(741234)
-    ids = rng.choice(len(q),int(area.sum()*16),p=area/area.sum())
-    u,v = rng.random((2,len(ids),1))
-    at = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    at = soil_samples(v,t,198,230,-86,-56,rng)
     x,_,z = at.T
     d = distance(points(x,-z),line)
     # 주택 쪽 사면이 아닌 보도 쪽 띠만 사용한다.
     road = LineString(next(r['pts'] for r in world['roads'] if r['pts'][0][:2]==[242.28,79.08] and r['w']>17))
     margin = distance(points(x,-z),road)-8.63
     mask = (x>199.9)&(x<228)&(d>2.05)&(d<3.93)&(margin>.19)&(margin<2.8)
-    rows,cells = [],set()
+    cells = set()
     for x,h,z in at[mask]:
         key = round(x*5),round(z*5)
         # 육교 쪽으로 갈수록 군락 사이를 넓혀 한 줄로 잘린 듯한 끝을 없앤다.
@@ -258,4 +251,49 @@ def embankment(terrain,world):
         size = rng.uniform(.42,.96)
         species = 'meadow' if rng.random()<.24 else 'sedge'
         rows.append([species,*np.round([x,h-.049,z,size,rng.uniform(-3,3)],3)])
+    return rows
+
+
+def soil_samples(v,t,left,right,near,far,rng):
+    x,h,z = v[t].mean(1).T
+    q = v[t[(x>left)&(x<right)&(z>near)&(z<far)&(h<4.4)]]
+    a,b,c = q.transpose(1,0,2)
+    n = np.cross(b-a,c-a)
+    area = n[:,1].astype(float)
+    area[area<.8*np.linalg.norm(n,axis=1)] = 0.
+    ids = rng.choice(len(q),int(area.sum()*16),p=area/area.sum())
+    u,v = rng.random((2,len(ids),1))
+    at = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    return at
+
+
+def crossing_verge(v,t,world):
+    # 역 뒤 첫 건널목 양쪽. 철길이 도로에 가까워지는 지점에서 자연스럽게 폭이 줄어든다.
+    from shapely import LineString,points,distance
+    rng = np.random.default_rng(679824)
+    at = soil_samples(v,t,146,201,-76,-35,rng)
+    x,h,z = at.T
+    pos = points(x,-z)
+    rails = [LineString(r['pts']) for r in world['rails'] if r['id'] in ('w679824249','w741237686')]
+    tracks = np.minimum.reduce([distance(pos,line) for line in rails])
+    roads = [r for r in world['roads'] if r['pts'][0][:2] in
+             ([164.46,55.1],[183.95,67.32],[188.36,69.94],[199.83,45.39])]
+    curb = np.minimum.reduce([distance(pos,LineString(r['pts']))-r['w']*.5 for r in roads])
+    # 건널목 중앙과 양쪽 차단기 주변은 넓게 비운다.
+    crossing = next(LineString(r['pts']) for r in roads if r['pts'][-1][:2]==[183.95,67.32])
+    keep = ((x>148)&(x<199.4)&(h>3.19)&(-z>.65*x-60)&(tracks>2.23)&(tracks<6.5)&
+            (curb>.28)&(curb<2.56)&(distance(pos,crossing)>5.23))
+    cells = set()
+    rows = []
+    for x,h,z in at[keep]:
+        key = round(x*5),round(z*5)
+        patch = .42+.29*np.cos(x*1.37-z*.56)+.26*np.sin(z*3.13+x*.64)
+        if key in cells or rng.random()>patch:
+            continue
+        cells.add(key)
+        species = 'foxtail' if np.sin(x*1.62+z*.71)+rng.random()>.91 else 'sedge'
+        if np.cos(z*1.48)+rng.random()>1.46:
+            species = 'meadow'
+        size = rng.uniform(.64,1.18)*(.77+.37*patch)
+        rows.append([species,*np.round([x,h-.052,z,size,rng.uniform(-3,3)],3)])
     return rows

@@ -240,7 +240,7 @@ func plant_groups(trees: Array) -> void:
 				species = "meadow"
 		if species=="bloom":
 			pots.append(p)
-		var cell := 19.0 if species in ["sedge","ajisai","lemon","fern","meadow"] else 52.0
+		var cell := 19.0 if species in ["sedge","foxtail","ajisai","lemon","fern","meadow"] else 52.0
 		if species=="shrub":
 			cell = 23.
 		if species in ["kaki","kusu","sakura"]:
@@ -295,7 +295,7 @@ func plant_groups(trees: Array) -> void:
 			node.multimesh = group
 			var split := 32 if species=="lemon" else 42
 			node.visibility_range_begin = 0 if level == 0 else split
-			if species in ["fern","meadow","sedge"]:
+			if species in ["fern","meadow","sedge","foxtail"]:
 				node.visibility_range_end = 27.
 				node.visibility_range_end_margin = 2.
 			elif species in ["bloom","ajisai"]:
@@ -312,6 +312,8 @@ func plant_groups(trees: Array) -> void:
 func tree_lods(species: String) -> Array[Mesh]:
 	if species=="fern":
 		return [preload("res://Understory12.gd").new().fern()]
+	if species=="foxtail":
+		return [preload("res://Understory12.gd").new().foxtail()]
 	if species=="meadow":
 		return [preload("res://Understory12.gd").new().meadow()]
 	if species=="lemon":
