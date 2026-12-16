@@ -961,7 +961,7 @@ func check_east_spur() -> void:
 		PackedVector2Array([Vector2(339.96,-299.22),Vector2(340.55,-299.73)]))
 	check_east_branch("LN029","북쪽 산등성이","loop_walk",66,47,
 		PackedVector2Array([Vector2(336.07,-300.48),Vector2(336.18,-301.17)]))
-	check_east_branch("east_spur","철길 굽이 26m","spur_walk",52,16,
+	check_east_branch("east_spur","철길 굽이 52m","spur_walk",104,16,
 		PackedVector2Array([Vector2(359.2,-188.36),Vector2(362.24,-188.91)]))
 	check_east_branch("east_ridge","동쪽 능선","ridge_walk",100,17,
 		PackedVector2Array([Vector2(349.91,-256.88),Vector2(349.9,-257.53)]))
