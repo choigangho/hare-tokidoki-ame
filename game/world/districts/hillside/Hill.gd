@@ -3,6 +3,7 @@ class_name HareHill extends "res://world/buildings/Structure.gd"
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
+const QuayRise := preload("res://world/districts/west/QuayRise.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const FruitStand := preload("res://world/districts/shopping/FruitStand.gd")
 var wash := preload("res://world/districts/school/SchoolWash.gd").new()
@@ -1071,28 +1072,8 @@ func harbor_yard() -> void:
 			add_child(plant)
 
 # 해안길 두 가게 앞. 마루 양 끝은 길 쪽으로 꺾어 계단과 연결한다.
-# 과거 경사판 아래가 열린 건어물점 옆 비탈. 보행 경계 뒤에서 돌을 지면까지 내린다.
-func quay_bank() -> void:
-	var flowers := preload("res://world/buildings/Border.gd").new().build(true,false)
-	var leaves := preload("res://world/buildings/Border.gd").new().build(false,false)
-	for i in 6:
-		var x := 51.65+.012*i
-		var top := 4.57+.52*i
-		var z := -30.02-i
-		piece(Vector3(x,(top+2.3)*.5,z),Vector3(2.095,top-2.3,1.),"ridge_stone")
-		piece(Vector3(x,top+.018,z),Vector3(2.14,.09,1.012),"938e80")
-		piece(Vector3(x,top+.07,z),Vector3(1.96,.028,.82),"594734")
-		for j in 4:
-			var shrub := MeshInstance3D.new()
-			shrub.mesh = flowers if (i*3+j)%5<2 else leaves
-			shrub.position = Vector3(x+(j-1.5)*.48,top+.08,z+.085*cos(j*2.+i))
-			shrub.rotation.y = j*2.4+i
-			shrub.scale = Vector3.ONE*(1.28+.23*sin(i+j*3.))
-			shrub.visibility_range_end = 47.
-			add_child(shrub)
-
 func quay_steps() -> void:
-	quay_bank()
+	QuayRise.build(self)
 	piece(Vector3(60.20,3.20,-26.394),Vector3(8.03,1.38,.105),"ridge_stone")
 	piece(Vector3(60.20,3.94,-26.359),Vector3(8.044,.125,.135),"938e80")
 	var pot := MeshInstance3D.new()
@@ -1664,7 +1645,7 @@ func blocked(at: Vector2,height: float) -> bool:
 		for wall in lookout_walls:
 			if wall.has_point(at):
 				return true
-	if at.x>50.39 and at.x<52.98 and at.y< -29.31 and at.y> -35.73:
+	if QuayRise.AREA.has_point(at) and QuayRise.blocked(at,height):
 		return true
 	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:
 		return true

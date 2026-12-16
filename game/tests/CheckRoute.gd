@@ -91,6 +91,7 @@ func run() -> void:
 		check_chime_lane()
 		check_park_stop()
 		check_stone_court()
+		check_quay_rise()
 		check_view_junction()
 		check_stone_lane()
 		check_port_pass()
@@ -5771,3 +5772,35 @@ func check_stone_court() -> void:
 				failed = true
 				return
 	print("[town] 정류장부터 B2302 처마와 지장당 세 단까지 세 줄 왕복 통과")
+
+func check_quay_rise() -> void:
+	const Rise := preload("res://world/districts/west/QuayRise.gd")
+	var walker := town.walker
+	for delta: float in [0.,-.32,.32]:
+		var x := Rise.X+delta
+		var path := PackedVector3Array([Vector3(x,0,-24.2),Vector3(x,0,-28.54),
+			Vector3(x,0,-36.55-delta),Vector3(50.74,0,-36.55-delta),
+			Vector3(34.65,0,-Rise.lip(34.65)-.8-delta)])
+		for run: Array in Rise.FLIGHTS:
+			for i in run[2]:
+				var n: float = run[0]+(i+.5)*run[1]
+				var y: float = Rise.BASE+(run[3]+i+1)*Rise.RISE
+				var h := walker.height_at(Vector2(x,-n))
+				if not is_finite(h) or absf(h-y)>.002:
+					push_error("[town] 수국 계단 높이 확인 %s"%Vector3(x,y,-n))
+					failed = true
+					return
+				for side: float in [-1.,1.]:
+					if not walker.hill.blocked(Vector2(Rise.X+side*Rise.HALF,-n),y):
+						push_error("[town] 수국 계단 난간 확인 %s"%Vector3(x,y,-n))
+						failed = true
+						return
+		lookout_round_trip(path)
+		if failed:
+			return
+	for x: float in [50.74,48.1,42.83,35.2,34.04]:
+		if not walker.hill.blocked(Vector2(x,-Rise.lip(x)),Rise.TOP):
+			push_error("[town] 지장당 윗길 바깥 난간 누락 %s"%x)
+			failed = true
+			return
+	print("[town] 건어물 가게 옆 수국 32단·층계참과 지장당 위 굽이 세 줄 왕복 통과")
