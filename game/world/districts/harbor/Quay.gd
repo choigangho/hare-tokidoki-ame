@@ -6,6 +6,7 @@ const WHITE := "f2e7cd"
 const BLUE := "29606d"
 const ORANGE := "db562c"
 const RUBBER := "262f32"
+var waiting := PackedVector3Array()
 var benches: Vector2
 var beds: Vector2
 var life_ring := TorusMesh.new()
@@ -34,8 +35,25 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 	barrier(Vector3(-half,0,shore),Vector3(half,0,shore),true)
 	for sign_x: float in [-1,1]:
 		var start := Vector3(sign_x*half,0,road)
-		barrier(start,Vector3(sign_x*half,0,shore),true)
+		if sign_x>0. and data.has("gate"):
+			barrier(start,Vector3(half,0,data.gate[0]),true)
+			barrier(Vector3(half,0,data.gate[1]),Vector3(half,0,shore),true)
+		else:
+			barrier(start,Vector3(sign_x*half,0,shore),true)
 		barrier(start,Vector3(sign_x*2.6,0,road),false)
+	if data.has("shelters"):
+		for pair: Array in data.shelters:
+			var landing := preload("res://world/districts/harbor/Landing.gd").new()
+			landing.name = "EastLanding" if pair[0]>0. else "WestLanding"
+			landing.position = Vector3(pair[0],.025,pair[1])
+			add_child(landing)
+			landing.timber = timber
+			landing.build(pair[0]>0.)
+			waiting.append_array(landing.transform*landing.seats)
+		var back := Vector3(18.,.025,data.back_edge)
+		var end := Vector3(data.pier_end,.025,data.back_edge+(data.pier_end-18.)*data.skew)
+		barrier(back,end,false)
+		barrier(end,Vector3(end.x,.025,19.89),false)
 	for x: float in data.lamps:
 		lamp(Vector3(x,0,data.lamp_depth))
 	life_ring.inner_radius = .228
@@ -126,10 +144,16 @@ func dress_deck(materials: Dictionary) -> void:
 			mat.set_shader_parameter("beds",beds)
 
 func seat_index(eye: Vector3) -> int:
-	if eye.distance_squared_to(global_position)>440.:
+	if eye.distance_squared_to(global_position)>1900.:
 		return -1
 	var p := to_local(eye)
-	if absf(p.y-1.56)>.16 or p.z<11.27 or p.z>12.06:
+	if absf(p.y-1.56)>.16:
+		return -1
+	for index in waiting.size():
+		var d := p-waiting[index]
+		if absf(d.x)<1.12 and d.z>.42 and d.z<1.36:
+			return index+2
+	if p.z<11.27 or p.z>12.06:
 		return -1
 	for i in 2:
 		if absf(p.x-benches[i])<1.1:
@@ -137,9 +161,13 @@ func seat_index(eye: Vector3) -> int:
 	return -1
 
 func seat_eye(i: int) -> Vector3:
+	if i>=2:
+		return to_global(waiting[i-2])
 	return to_global(Vector3(benches[i],1.29,10.956))
 
 func seat_view(i: int) -> Vector3:
+	if i>=2:
+		return to_global(waiting[i-2]+Vector3(0,-1.15,24.))
 	# 서쪽 자리에서는 빨간 등대, 동쪽에서는 어선과 건너편 섬을 바라본다.
 	return to_global(Vector3(-17.6,.31,30.) if i==0 else Vector3(1.5,.05,27.))
 
