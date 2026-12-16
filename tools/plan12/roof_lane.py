@@ -295,3 +295,16 @@ def lookout_garden(source,world,scatter):
     plants = []
     scatter(verge,closed,np.random.default_rng(143),plants,'학교 전망길 양쪽 풀',.032)
     return plants
+
+
+def porch_cut(pos,normals,uv,tri,clip):
+    """B2336 현관의 네 단과 양옆 턱 안쪽만 판다. 전망길 포장은 남긴다."""
+    origin = np.array([130.44,40.5,-139.45])
+    axis = np.array([5.84,0.,-7.18])
+    axis /= np.linalg.norm(axis)
+    frame = np.array([axis,[0,1,0],np.cross(axis,[0,1,0])])
+    local = ((pos-origin)@frame.T).astype('f')
+    cut,n,u,t = clip(local,normals,uv,tri,[(.35,1.42,-1.685,-.76)])
+    # 잘리지 않은 정점은 기존 좌표를 보존한다.
+    extra = (cut[len(pos):]@frame+origin).astype('f')
+    return np.vstack((pos,extra)),n,u,t
