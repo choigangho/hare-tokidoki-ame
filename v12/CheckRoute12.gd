@@ -89,6 +89,7 @@ func run() -> void:
 		check_west_park()
 		check_view_junction()
 		check_stone_lane()
+		check_harbor_turn()
 		check_harbor_door()
 		check_harbor_yard()
 		check_port_steps()
@@ -2141,6 +2142,26 @@ func check_port_steps() -> void:
 	follow(lane)
 	if not failed:
 		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
+
+func check_harbor_turn() -> void:
+	var turn := town.walker.hill.harbor_turn
+	for dx: float in [0.,-.285,.285]:
+		var path := PackedVector3Array([Vector3(64.94,0,-86.31+dx)])
+		for i in range(17):
+			var p := turn.section(i,dx)
+			path.append(Vector3(p.x,0,p.y))
+		for p: Vector2 in [Vector2(70.48,89.42),Vector2(70.89,92.36),Vector2(70.86,94.57),
+				Vector2(70.58,96.5),Vector2(70.25,97.32),Vector2(69.75,97.97),
+				Vector2(69.24,98.49),Vector2(68.83,99.19),Vector2(68.08,99.56)]:
+			path.append(Vector3(p.x+dx,0,-p.y))
+		lookout_round_trip(path)
+		if failed:
+			return
+	if not town.walker.hill.blocked(Vector2(71.69,-94.4),36.55):
+		push_error("목조집 마당 울타리 통과")
+		failed = true
+		return
+	print("[town12] 항구 골목 안쪽 굽이 열여섯 단과 목조집 샛길 세 줄 왕복 통과")
 
 func check_harbor_door() -> void:
 	var house := town.walker.hill.harbor_door

@@ -60,19 +60,15 @@ func build(glass: Material,stone: Texture2D) -> void:
 	span(Vector3(8.94,2.32,.094),Vector3(8.94,2.469,.386),.08,.082,ZINC)
 	for h: float in [.34,1.82]:
 		piece(Vector3(8.94,h,.068),Vector3(.109,.042,.163),DARK)
-	# 비탈길과 아래층 문 앞 두 단 사이의 흙 틈. 돌마다 길의 횡단 경사를 따른다.
-	for i in 3:
-		var center := Vector3(69.18,36.586+.060*i,-99.166-.293*i)
-		piece(to_local(center),Vector3(.923,.32,.282),STONE,basis.inverse()*Basis(Vector3.RIGHT,.202))
-	# 원래 포장 끝이 갈라진 삼각형 틈에 빗물받이를 묻는다.
-	var slope := Basis(Vector3.RIGHT,.158)
-	var drain := Vector3(69.04,36.983,-100.30)
+	# 길의 종단 경사와 횡단 경사를 함께 따라가는 빗물받이와 문 앞 포장.
+	var slope := Basis(Vector3.BACK,.044)*Basis(Vector3.RIGHT,.19)
+	var drain := Vector3(69.06,36.951,-100.318)
 	var axes := basis.inverse()*slope
-	piece(to_local(drain-Vector3.UP*.099),Vector3(.51,.161,.86),DARK,axes)
-	for i in 19:
-		piece(to_local(drain+slope*Vector3(0.,-.012,(i-9)*.045)),Vector3(.50,.028,.018),ZINC,axes)
+	piece(to_local(drain-Vector3.UP*.071),Vector3(.426,.143,.616),DARK,axes)
+	for i in 15:
+		piece(to_local(drain+slope*Vector3(0.,.002,(i-7)*.041)),Vector3(.416,.016,.013),ZINC,axes)
 	for i in [-1.,0.,1.]:
-		piece(to_local(drain+Vector3(i*.242,-.011,0)),Vector3(.021,.034,.86),ZINC,axes)
+		piece(to_local(drain+slope*Vector3(i*.208,0,0)),Vector3(.014,.022,.609),ZINC,axes)
 	finish_tubes(pipes)
 	finish_parts()
 	for child: GeometryInstance3D in get_children():
