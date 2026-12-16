@@ -102,6 +102,7 @@ func run() -> void:
 		check_ridge_link()
 		check_west_descent_fork()
 		check_west_loop()
+		check_north_rest()
 		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
@@ -326,6 +327,73 @@ func check_thread_row() -> void:
 		if failed:
 			return
 	print("[town12] LN065 실가게 두 계단·윗마루·아래 골목 세 줄 순환 왕복 통과")
+
+func check_north_rest() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var walker := town.walker
+	var trail: Array = []
+	for record: Dictionary in records:
+		if record.lane=="north_rest" and record.rails.size()==2:
+			trail = record.trail
+	if trail.size()!=105:
+		push_error("[town12] 북쪽 정자 산길 누락")
+		failed = true
+		return
+	for offset: float in [0.,-.24,.24]:
+		var path := PackedVector3Array([Vector3(.96,0,-197.17),Vector3(-.79,0,-196.32)])
+		for i in trail.size():
+			var row: Array = trail[i]
+			var a: Array = trail[maxi(i-1,0)]
+			var b: Array = trail[mini(i+1,trail.size()-1)]
+			var d := Vector2(b[0]-a[0],a[1]-b[1]).normalized().orthogonal()*offset
+			var p := Vector2(row[0],-row[1])+d
+			var h := walker.height_at(p)
+			if not is_finite(h) or absf(h-row[2])>.35:
+				push_error("[town12] 정자 산길 높이 "+str([i,h]))
+				failed = true
+				return
+			path.append(Vector3(p.x,0,p.y))
+		lookout_round_trip(path)
+		if failed:
+			return
+	var seat := Town.NorthRest
+	for side: float in [0.,-1.,1.]:
+		var entry := PackedVector3Array([Vector3(-7.65,0,-288.55),Vector3(-9.96,0,-288.55),
+			seat.BASE+Vector3(1.29,0,side*1.17),seat.BASE+Vector3(1.06,0,side*1.34),
+			seat.BASE+Vector3(-.76,0,side*1.34),seat.CENTER+Vector3.LEFT*1.12])
+		if side==0.:
+			entry.resize(2)
+			entry.append(seat.CENTER+Vector3.RIGHT*.83)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(entry[0].x,entry[0].z))
+		walker.eye = entry[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(entry)
+		if failed:
+			return
+		town.toggle_seat()
+		for i in 60:
+			town._physics_process(1./60.)
+		if not town.sitting or town.camera.position.distance_to(seat.REST)>.01:
+			push_error("[town12] 정자 평상에 앉기 실패")
+			failed = true
+			return
+		town.toggle_seat()
+		for i in 60:
+			town._physics_process(1./60.)
+		for at: Vector3 in [seat.CENTER,seat.BASE+Vector3(1.55,0,1.61 if side>=0. else -1.61),seat.BASE+Vector3(-2.5,0,side*.33)]:
+			if not walker.near_obstacle(Vector2(at.x,at.z)):
+				push_error("[town12] 정자 난간·기둥·평상 경계 "+str(at))
+				failed = true
+				return
+		if town.sitting or town.camera.position.distance_to(walker.eye)>.01:
+			push_error("[town12] 정자 평상에서 일어서기 실패")
+			failed = true
+			return
+		entry.reverse()
+		follow(entry)
+		if failed:
+			return
+	print("[town12] 북쪽 산길 세 줄 왕복과 정자 세 방향 접근·착석·일어서기 통과")
 
 func check_west_loop() -> void:
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
