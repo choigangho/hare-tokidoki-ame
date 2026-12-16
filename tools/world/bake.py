@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / 'tools/terrain'
 OUT = ROOT / 'game/generated'
 # B2404는 해협 계단이 창 앞을 가로질러 아래층 점포로 드나들 수 없다.
-RESIDENTIAL = ('B2231','B2243','B2377','B2404')
+RESIDENTIAL = ('B2231','B2243','B2377','B2393','B2404')
 ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
@@ -201,6 +201,7 @@ def read(path, *, street=False, scatter=False):
                     triangles = summit.inn_wall(pos,triangles)
                 if m['name'] in ('W_kenchi','W_kiso'):
                     pos = road_grade.dye_footing(road_grade.bath_footing(pos))
+                    pos,normals,uv,triangles = road_grade.bath_corner(m['name'],pos,normals,uv,triangles)
                 pos = west_lane.shop_corner(m['name'],pos)
                 triangles = west_lane.trim_cap(m['name'],pos,triangles)
             if not scatter:

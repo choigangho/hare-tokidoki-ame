@@ -119,6 +119,7 @@ func run() -> void:
 		check_bay_lane()
 		check_print_row()
 		check_tide_cafe()
+		check_bath_corner()
 		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
@@ -1318,6 +1319,21 @@ func check_tile_pass() -> void:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+
+# B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
+func check_bath_corner() -> void:
+	var bend := PackedVector3Array([Vector3(202.53,0,-114.19),Vector3(201.41,0,-117.17),
+			Vector3(200.67,0,-119.16),Vector3(200.94,0,-120.38),Vector3(202.99,0,-121.62),
+			Vector3(206.59,0,-123.57),Vector3(211.08,0,-126.02),Vector3(212.7,0,-127.26)])
+	for offset: float in [0.,-.33,.33]:
+		var line := PackedVector3Array()
+		for j in bend.size():
+			var axis := bend[maxi(0,j-1)].direction_to(bend[mini(j+1,bend.size()-1)])
+			line.append(bend[j]+axis.cross(Vector3.UP)*offset)
+		lookout_round_trip(line)
+		if failed:
+			return
+	print("[town] 목욕탕 삼거리 아래 현관에서 윗창을 돌아 학교 쪽으로 세 줄 왕복 통과")
 
 func check_tide_cafe() -> void:
 	var cafe := town.walker.tide_cafe

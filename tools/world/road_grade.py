@@ -126,3 +126,42 @@ def port_bend(v,n,t,wall):
     edge = np.minimum.reduce([(u+4.4)/2.,(203.6-y)/3.7,(y-189.1)/4.5,(9.35-u)/.73])
     w = np.clip(edge,0.,1.)
     return fit(v,n,t,ids,w*w*(3.-2.*w),grade,wall)
+
+
+def bath_corner(kind, v, n, uv, tri):
+    """B2393의 높은 길. 아래 현관을 향해 접힌 돌담과 갓을 같은 단면으로 다시 잇는다."""
+    origin = [202.30,0,-118.08]
+    along = np.array([10.90,0,-6.86])/np.hypot(10.90,6.86)
+    basis = np.stack([along,[0,1,0],np.cross(along,[0,1,0])])
+    local = (v-origin)@basis.T
+    # 북쪽 긴 벽의 첫 4.7 m만 교체한다. 서쪽 현관으로 돌아가는 수직면은 남긴다.
+    inside = ((local>[-.04,15.,-1.03]) & (local<[4.71,17.86,.90])).all(1)
+    old = inside[tri].all(1)
+    if kind=='W_kenchi':
+        old &= local[tri,2].max(1)<.1
+    if not old.any():
+        return v,n,uv,tri
+    # 도로 굽이의 정점에서 안쪽으로 약 4 cm 겹치고, 양 끝은 이웃 돌담과 공유한다.
+    rim = np.array([[-.02634,17.010,-.05202],[.329,17.012,-.092],
+                    [.493,17.070,-.389],[.696,17.16,-.582],[.857,17.21,-.669],
+                    [1.319,17.872,-.888],[1.781,17.858,-1.087],
+                    [2.82,17.821,-1.071],[3.51,17.773,-1.065],
+                    [4.70423,17.64,-.99759]])
+    back = rim.copy()
+    if kind=='W_kiso':
+        back[:,2] = .035
+        back[-1] = [4.70111,17.64,.00241]
+    else:
+        back[:,1] = 15.05
+    rows = np.stack([back[:-1],back[1:],rim[1:],rim[:-1]],axis=1)
+    faces = rows[:,[[0,1,2],[0,2,3]]].reshape(-1,3,3)
+    if kind=='W_kenchi':
+        faces = faces[:,::-1]
+    world = faces@basis+origin
+    normal = np.cross(world[:,1]-world[:,0],world[:,2]-world[:,0])
+    normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+    verts = world.reshape(-1,3)
+    tex = faces.reshape(-1,3)[:,[0,2 if kind=='W_kiso' else 1]]
+    extra = np.arange(len(v),len(v)+len(verts),dtype=tri.dtype).reshape(-1,3)
+    return (np.vstack([v,verts.astype(v.dtype)]),np.vstack([n,normal.repeat(3,axis=0).astype(n.dtype)]),
+            np.vstack([uv,tex.astype(uv.dtype)]),np.vstack([tri[~old],extra]))
