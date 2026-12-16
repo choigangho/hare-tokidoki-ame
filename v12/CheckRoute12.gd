@@ -4454,10 +4454,33 @@ func check_press() -> void:
 	west.reverse()
 	ridge.append_array(west)
 	ridge.append(Vector3(123.6,0,-135.71))
+	# B2333 두 단을 밟고 참에서 오른쪽으로 돌아 실제 문 앞까지 간다.
+	var porch := town.walker.ridge_porch
+	var doorstep := PackedVector3Array()
+	for pt: Vector3 in [Vector3(.03,-.201,1.297),Vector3(.03,.019,1.03),
+			Vector3(.04,.027,.62),Vector3(.91,.027,.52)]:
+		var at := porch.transform*pt
+		var h := town.walker.height_at(Vector2(at.x,at.z))
+		if not is_finite(h) or absf(at.y-h)>.006:
+			push_error("[town12] 나팔꽃집 계단과 참의 높이 불일치 "+str(at))
+			failed = true
+			return
+		doorstep.append(at)
+	for obstacle: Vector3 in [porch.transform*Vector3(1.99,0,.352),Vector3(126.9,49.3,-157.6)]:
+		if is_finite(town.walker.height_at(Vector2(obstacle.x,obstacle.z))):
+			push_error("[town12] 나팔꽃집 화분 경계 누락")
+			failed = true
+			return
 	for record: Dictionary in records:
 		if record.lane=="LN134" and record.has("route"):
 			for xy: Array in record.route:
 				ridge.append(Vector3(xy[0],0,-xy[1]))
+				if absf(xy[1]-161.42)<.05:
+					var lane := ridge[-1]
+					ridge.append_array(doorstep)
+					doorstep.reverse()
+					ridge.append_array(doorstep)
+					ridge.append(lane)
 	follow(ridge)
 	if failed:
 		return

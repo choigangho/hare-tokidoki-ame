@@ -394,3 +394,20 @@ def tile_bank(source):
     scatter(q[strip],box(110,100,125,115).difference(bed),
             np.random.default_rng(2347),plants,'붉은 기와집 아래 비탈',.06)
     return plants
+
+
+def ridge_bank(source,world):
+    """LN134 나팔꽃집 위아래. 계단 안쪽 흙비탈 두 곳에만 뿌리를 둔다."""
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,h,z = q.mean(1).T
+    q = q[(x>118)&(x<128)&(z< -143)&(z> -173)&(h>44)&(h<57)]
+    route = next(l for l in world['lanes'] if l['id']=='LN134')
+    axis = LineString(np.array(route['pts'])[:,:2])
+    beds = unary_union([Polygon([(119,144),(123,144),(127,153),(127,156),(121,151)]),
+                        Polygon([(119,165),(124,163),(127,163),(123.6,172),(119,170)])])
+    houses = [Polygon(h['poly']).buffer(.53) for h in world['houses'] if h['id'] in ('B2333','B2335')]
+    closed = unary_union([box(115,140,130,175).difference(beds),axis.buffer(1.08),*houses])
+    plants = []
+    scatter(q,closed,np.random.default_rng(2333),plants,'나팔꽃집 위아래 비탈',.018)
+    return plants
