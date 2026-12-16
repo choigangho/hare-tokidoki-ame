@@ -298,13 +298,17 @@ def lookout_garden(source,world,scatter):
 
 
 def porch_cut(pos,normals,uv,tri,clip):
-    """B2336 현관의 네 단과 양옆 턱 안쪽만 판다. 전망길 포장은 남긴다."""
-    origin = np.array([130.44,40.5,-139.45])
-    axis = np.array([5.84,0.,-7.18])
-    axis /= np.linalg.norm(axis)
-    frame = np.array([axis,[0,1,0],np.cross(axis,[0,1,0])])
-    local = ((pos-origin)@frame.T).astype('f')
-    cut,n,u,t = clip(local,normals,uv,tri,[(.35,1.42,-1.685,-.76)])
-    # 잘리지 않은 정점은 기존 좌표를 보존한다.
-    extra = (cut[len(pos):]@frame+origin).astype('f')
-    return np.vstack((pos,extra)),n,u,t
+    """B2336의 네 단과 B2332의 위쪽 세 단에 겹치는 흙과 돌만 덜어낸다."""
+    for origin,axis,box in [
+        ([130.44,40.5,-139.45],[5.84,0.,-7.18],(.35,1.42,-1.685,-.76)),
+        ([141.74,39.75,-155.52],[1.45,0.,-2.96],(-.152,.684,-1.98,-1.06)),
+    ]:
+        along = np.asarray(axis)/np.linalg.norm(axis)
+        frame = np.array([along,[0,1,0],np.cross(along,[0,1,0])])
+        local = ((pos-origin)@frame.T).astype('f')
+        cut,normals,uv,tri = clip(local,normals,uv,tri,[box])
+        # 잘리지 않은 정점은 기존 좌표를 보존한다.
+        if len(cut)>len(pos):
+            extra = (cut[len(pos):]@frame+origin).astype('f')
+            pos = np.vstack((pos,extra))
+    return pos,normals,uv,tri

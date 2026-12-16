@@ -538,14 +538,7 @@ func check_lookout() -> void:
 				return
 			line.append(at)
 		line.append(Vector3(147.58,0,-157.53))
-		walker.reset()
-		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
-		walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)
-		follow(line)
-		if failed:
-			return
-		line.reverse()
-		follow(line)
+		lookout_round_trip(line)
 		if failed:
 			return
 	var porch := walker.lookout_porch
@@ -560,17 +553,43 @@ func check_lookout() -> void:
 				return
 			at.y = h
 			line.append(at)
-		walker.reset()
-		walker.foot_y = line[0].y
-		walker.eye = line[0]+Vector3.UP*walker.EYE
-		follow(line)
+		lookout_round_trip(line)
 		if failed:
 			return
-		line.reverse()
-		follow(line)
+	var fork := walker.fork_porch
+	for x: float in [.116,.28,.442]:
+		var line := PackedVector3Array()
+		for z: float in [3.865,3.195,2.925,2.655,2.385,2.115,1.845,1.575,1.305,1.035,.586]:
+			var at := fork.transform*Vector3(x,0,z)
+			var h := walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or (line.size()>0 and absf(h-line[-1].y)>.25):
+				push_error("[town12] 미닫이문 갈림계단 단차 "+str(at)+" "+str(h))
+				failed = true
+				return
+			at.y = h
+			line.append(at)
+		line.append(fork.transform*Vector3(1.45,0,.586))
+		lookout_round_trip(line)
 		if failed:
 			return
-	print("[town12] 학교 전망길 현관 네 단과 부채꼴 열한 단 세 줄 왕복 통과")
+	for at: Vector3 in [Vector3(2.146,0,.57),Vector3(1.78,0,1.019),Vector3(.735,0,2.25)]:
+		var post := fork.transform*at
+		if is_finite(walker.height_at(Vector2(post.x,post.z))):
+			push_error("[town12] 미닫이문 난간 통과 "+str(post))
+			failed = true
+			return
+	print("[town12] 학교 전망길 현관 네 단·갈림계단 아홉 단·부채꼴 열한 단 세 줄 왕복 통과")
+
+func lookout_round_trip(line: PackedVector3Array) -> void:
+	var walker := town.walker
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+	walker.eye = Vector3(line[0].x,walker.foot_y+walker.EYE,line[0].z)
+	follow(line)
+	if failed:
+		return
+	line.reverse()
+	follow(line)
 
 func check_roof_lane() -> void:
 	var walker := town.walker
