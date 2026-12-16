@@ -45,8 +45,9 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 
 SCALE = 8
-X0, Y0 = -26, -29
-W, H = 440*SCALE, 356*SCALE
+# 서쪽 부두까지 남쪽으로만 늘린다. 북쪽 끝과 칸 간격은 그대로 둔다.
+X0, Y0 = -26, -56
+W, H = 440*SCALE, (327-Y0)*SCALE
 MAX_RISE = 0.295
 VOID = -32768
 
