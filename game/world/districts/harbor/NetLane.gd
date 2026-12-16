@@ -64,6 +64,8 @@ func build(walker: HareWalk,wood: Texture2D,soil: ShaderMaterial) -> void:
 			tube(pipes,top+Vector3.UP*(j-2)*.017,.072,.015,LINE)
 		if i>0:
 			net(ends[i-1],top,i)
+	chandlery()
+	gear()
 	rest_stop(walker)
 	grass(walker)
 	finish_parts()
@@ -129,6 +131,115 @@ func net(a: Vector3,b: Vector3,index: int) -> void:
 			buoy.position = p
 			buoy.basis = Basis(Quaternion(Vector3.UP,p.direction_to(q)))
 			add_child(buoy)
+
+# B2449의 바다 쪽 창. 맨 윗단 폭이 30cm라 견본은 모두 벽에 건다.
+const SHOP := Vector3(195.81,3.05,7.93)
+const TURN := .35458
+const WALL := Basis(Vector3.UP,TURN)
+const SEA := "285459"
+
+func front(x: float,y: float,z: float) -> Vector3:
+	return SHOP+WALL*Vector3(x,y,z)
+
+func chandlery() -> void:
+	load_type()
+	# 접힌 천 끝과 차양 양쪽의 버팀쇠.
+	for x: float in [.22,3.98]:
+		span(front(x,2.24,.0),front(x,2.47,.88),.029,.029,IRON)
+		span(front(x,2.81,.0),front(x,2.47,.88),.033,.033,IRON)
+	for i in 12:
+		var x := .175+.35*i
+		var tint := SEA if i%4!=0 else PAPER
+		piece(front(x,2.65,.462),Vector3(.351,.028,.975),tint,WALL*Basis(Vector3.RIGHT,.373))
+		piece(front(x,2.39,.909),Vector3(.35,.167,.021),tint,WALL)
+	# 양면 돌출 간판은 골목과 시장 양쪽에서 읽힌다.
+	for y: float in [2.79,3.42]:
+		piece(front(.083,y,.62),Vector3(.05,.052,1.24),IRON,WALL)
+	piece(front(.083,3.105,.851),Vector3(.122,.596,.746),SEA,WALL)
+	for side: float in [-1.,1.]:
+		letter("漁具",front(.083+side*.064,3.16,.851),.249,PAPER,TURN+side*PI*.5,40.)
+		piece(front(.083+side*.064,2.946,.851),Vector3(.008,.029,.54),RED,WALL)
+	for x: float in [5.,6.24]:
+		piece(front(x,2.59,.133),Vector3(.074,.186,.276),WOOD,WALL)
+	letter("潮 風 網 店",front(5.62,2.596,.352),.196,PAPER,TURN,39.)
+	piece(front(5.62,2.59,.304),Vector3(1.63,.344,.084),WOOD,WALL)
+	# 창 아래 판벽과 견본 걸이.
+	for i in 26:
+		piece(front(.345+i*.14,.802,.106),Vector3(.135,.694,.038),WOOD,WALL)
+	for y: float in [.48,1.155,2.104]:
+		piece(front(2.096,y,.153),Vector3(3.752,.053,.065),WOOD,WALL)
+	for x: float in [.29,1.19,2.09,2.99,3.89]:
+		piece(front(x,1.687,.082),Vector3(.04,1.072,.136),WOOD,WALL)
+	for i in 4:
+		var x := .74+i*.9
+		piece(front(x,2.097,.215),Vector3(.034,.035,.161),IRON,WALL)
+		if i==2:
+			continue
+		var cord := TorusMesh.new()
+		var radius := .205+.037*i
+		cord.inner_radius = radius-.013
+		cord.outer_radius = radius+.013
+		cord.rings = 36
+		cord.ring_segments = 7
+		cord.material = part_material([LINE,SEA,LINE,PAPER][i])
+		var coils := MultiMesh.new()
+		coils.transform_format = MultiMesh.TRANSFORM_3D
+		coils.mesh = cord
+		coils.instance_count = 8
+		for j in 8:
+			var scale_y := 1.09+.028*(j%3)
+			var center := front(x+.009*sin(j*2.),2.067-radius*scale_y,.202+j*.012)
+			var axes := WALL*Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(1.+.042*cos(j),1.,scale_y))
+			coils.set_instance_transform(j,Transform3D(axes,center))
+		var bundle := MultiMeshInstance3D.new()
+		bundle.multimesh = coils
+		add_child(bundle)
+		piece(front(x,2.067,.241),Vector3(.058,.055,.137),RED,WALL)
+	# 찌를 꿴 세 줄. 위아래로 줄이 이어져 보이게 한다.
+	for i in 3:
+		var x := 2.54+(i-1)*.17
+		piece(front(x,1.664,.211),Vector3(.009,.881,.009),LINE,WALL)
+		for j in 5:
+			var at := front(x,1.97-.159*j-.024*i,.211)
+			tube(pipes,at,.05,.119,RED if (i+j)%3 else PAPER)
+			tube(pipes,at+Vector3.UP*.026,.051,.017,SEA)
+
+# 그물길 쪽 폭 1m 석축. 바닷가 정면과 약간 다른 실제 벽 방향을 따른다.
+const SIDE := Basis(Vector3.UP,-1.2074)
+const BASE := Vector3(191.25,3.05,-4.06)
+const BLUE := "397b90"
+
+func gear() -> void:
+	for x: float in [2.87,5.86]:
+		var post := BASE+SIDE*Vector3(x,0,.084)
+		piece(post+Vector3.UP*.71,Vector3(.064,1.44,.087),WOOD,SIDE)
+		for height: float in [.33,1.32]:
+			piece(post+SIDE*Vector3(0,height,-.062),Vector3(.084,.069,.078),IRON,SIDE)
+		for y: float in [.48,.82,1.16]:
+			piece(post+SIDE*Vector3(0,y,.103),Vector3(.046,.05,.31),IRON,SIDE)
+			piece(post+SIDE*Vector3(0,y+.06,.246),Vector3(.046,.158,.035),IRON,SIDE)
+	for i in 6:
+		var y := .54+.34*floorf(i*.5)
+		var z := .19+.082*(i%2)
+		var left := 1.62+.24*sin(i*2.5)
+		var right := 6.73+.42*cos(i*4.1)
+		var tint := LINE if i%3 else WOOD
+		span(BASE+SIDE*Vector3(left,y,z),BASE+SIDE*Vector3(right,y,z),.061,.066,tint)
+		for j in 11:
+			piece(BASE+SIDE*Vector3(left+.09+j*.405,y,z),Vector3(.018,.071,.073),WOOD,SIDE)
+	for i in 4:
+		var at := BASE+SIDE*Vector3([3.29,4.09,8.14,8.98][i],0,.563)
+		var axes := SIDE*Basis(Vector3.UP,.09*sin(1.+i*3.7))
+		for j: int in [2,1,4,3][i]:
+			var p := at+Vector3.UP*(.237*j)
+			var tint := BLUE if i+j!=3 else PAPER
+			piece(p+Vector3.UP*.014,Vector3(.684,.034,.448),tint,axes)
+			for side: float in [-1.,1.]:
+				piece(p+axes*Vector3(0,.08,side*.214),Vector3(.686,.132,.021),tint,axes)
+				piece(p+axes*Vector3(0,.217,side*.214),Vector3(.709,.04,.044),tint,axes)
+				piece(p+axes*Vector3(side*.334,.117,0),Vector3(.021,.23,.436),tint,axes)
+				for rib in 9:
+					piece(p+axes*Vector3((rib-4)*.079,.121,side*.224),Vector3(.019,.222,.021),tint,axes)
 
 func grass(walker: HareWalk) -> void:
 	var rng := RandomNumberGenerator.new()
