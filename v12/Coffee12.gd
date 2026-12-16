@@ -8,6 +8,10 @@ const BEAN := "372524"
 const AMBER := "ffcc80"
 const CREAM := "d2b891"
 const GREEN := "657c52"
+const BASE := Vector3(15.09,20.1,-83.66)
+const UPHILL := Vector3(6.08,0,-8.53)/sqrt(6.08*6.08+8.53*8.53)
+const FRONT := Vector3(-UPHILL.z,0,UPHILL.x)
+const FRAME := Basis(UPHILL,Vector3.UP,FRONT)
 var tubes := {}
 
 func part_material(tint: String) -> Material:
@@ -24,13 +28,13 @@ func part_material(tint: String) -> Material:
 	return mat
 
 func build() -> void:
-	position = Vector3(15.09,20.1,-83.66)
-	var axis := Vector3(6.08,0,-8.53).normalized()
-	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	position = BASE
+	basis = FRAME
 	load_type()
 	frontage()
 	room()
 	upper()
+	shop_sign()
 	finish_parts()
 	finish_tubes(tubes,14)
 
@@ -165,3 +169,63 @@ func upper() -> void:
 		var h: float = [3.185,3.709,4.24][i]
 		var window := preload("res://AlleyWindow12.gd").new().build("B2254",0,0,i,Vector3(6.224+i*1.659,h-.26,.021),Vector3.BACK)
 		add_child(window)
+
+static func gate_floor(at: Vector2,ground: float) -> float:
+	var delta := Vector3(at.x,BASE.y,at.y)-BASE
+	var x := delta.dot(UPHILL)
+	var z := delta.dot(FRONT)
+	if x> -1.12 and x<-.24 and z>=-.36 and z<=.01:
+		return BASE.y+1.072
+	return ground
+
+static func bank(hill: Node3D) -> void:
+	# B2254 위쪽 벽과 도로 사이를 채운다. 비탈을 따라 세 단으로 올라가는 돌 화단.
+	for i in 3:
+		var x := 11.015+1.148*i
+		var h := 4.86+.727*i
+		var center := BASE+UPHILL*x
+		hill.piece(center-FRONT*.852+Vector3.UP*(h-1.47),Vector3(1.153,2.94,1.72),"ridge_stone",FRAME)
+		hill.piece(center-FRONT*.85+Vector3.UP*(h+.018),Vector3(1.155,.087,1.79),"938e80",FRAME)
+		hill.piece(center-FRONT*.855+Vector3.UP*(h+.07),Vector3(1.035,.063,1.52),"5d5140",FRAME)
+		for sign_side: float in [-1.,1.]:
+			hill.piece(center-FRONT*.85+Vector3.UP*(h+.106)+UPHILL*(.536*sign_side),Vector3(.071,.106,1.753),"9d9586",FRAME)
+			hill.piece(center-FRONT*(.85+.823*sign_side)+Vector3.UP*(h+.106),Vector3(1.017,.106,.078),"9d9586",FRAME)
+		for j in 3:
+			var p := center+UPHILL*(.19*cos(i+j*4.))-FRONT*(.312+.533*j)+Vector3.UP*(h+.076)
+			hill.tile_beds.append(["ajisai" if j==0 or i==j else "sedge",p.x,p.y,p.z,1.07+.15*sin(i*2.+j),i+j*1.38])
+	hill.piece(BASE+FRAME*Vector3(11.76,4.62,-2.968),Vector3(2.66,3.21,2.568),"ridge_stone",FRAME)
+	hill.piece(BASE+FRAME*Vector3(11.77,6.24,-2.97),Vector3(2.67,.098,2.602),"9d9586",FRAME)
+	for i in 4:
+		var p := BASE+FRAME*Vector3(10.99+.72*(i%2),6.22,-2.14-.75*floorf(i*.5))
+		hill.tile_beds.append(["shrub",p.x,p.y,p.z,.56+.085*i,i*1.64])
+	# 아래쪽 집 사이의 막힌 뒷마당. 문 안에서 비탈 아래 흙바닥으로 내려간다.
+	var left := BASE+FRAME*Vector3(-1.3,1.063,-.543)
+	var right := BASE+FRAME*Vector3(-.054,1.063,-.543)
+	hill.garden_gate(left,right)
+	hill.rails.append(PackedVector3Array([left,right]))
+	hill.limits.append(Rect2(Vector2(left.x,left.z),Vector2.ZERO).expand(Vector2(right.x,right.z)).grow(.35))
+	hill.piece(BASE+FRAME*Vector3(-.675,.25,-.187),Vector3(1.35,1.644,.394),"938e80",FRAME)
+	for j in 8:
+		var h := 1.108-.179*(j+1)
+		var p := BASE+FRAME*Vector3(-.661,h,-.85-j*.265)
+		hill.piece(p-Vector3.UP*.824,Vector3(1.269,1.648,.266),"938e80",FRAME)
+		hill.piece(p-FRONT*.114,Vector3(1.265,.014,.036),"9d9586",FRAME)
+	hill.span(left-Vector3.UP*.125,left+FRONT*.524-Vector3.UP*.125,.135,.475,"938e80")
+
+func shop_sign() -> void:
+	# 내리막에서도 보이는 돌출 간판. 두 방향에서 글자가 바로 읽히게 한다.
+	for h: float in [5.53,6.57]:
+		piece(Vector3(8.28,h,.402),Vector3(.048,.044,.832),INK)
+		piece(Vector3(8.28,h,.042),Vector3(.161,.219,.092),INK)
+	piece(Vector3(8.28,6.05,.542),Vector3(.153,1.27,.552),TEAL)
+	for side: float in [-1.,1.]:
+		piece(Vector3(8.28+side*.08,6.05,.542),Vector3(.015,1.19,.473),PAPER)
+		for i in 2:
+			letter(["珈","琲"][i],Vector3(8.28+side*.092,6.234-i*.367,.542),.315,TEAL,side*PI*.5)
+		for y: float in [5.59,6.51]:
+			piece(Vector3(8.28+side*.092,y,.542),Vector3(.009,.017,.35),BRASS)
+	# 창 아래 작은 메뉴판.
+	piece(Vector3(3.217,1.847,.092),Vector3(.81,.481,.059),WALNUT)
+	piece(Vector3(3.217,1.847,.125),Vector3(.752,.424,.014),"34443b")
+	letter("ブレンド",Vector3(3.217,1.935,.137),.102,PAPER)
+	letter("レモンソーダ",Vector3(3.217,1.766,.137),.092,PAPER)
