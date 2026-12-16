@@ -31,6 +31,8 @@ var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
+const PassHouse := preload("res://PassHouse12.gd")
+var pass_house: PassHouse
 var lookout_walls: Array[Rect2] = []
 
 func part_material(tint: String) -> Material:
@@ -212,7 +214,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(yard)
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
+		if record.lane=="LN126":
+			pass_house = PassHouse.new()
+			add_child(pass_house)
+			pass_house.build(timber)
 		for points: Array in record.rails:
+			if record.lane=="LN126":
+				fence(points,false,false,false,false,true,[],true)
+				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
 				lookout_bed()

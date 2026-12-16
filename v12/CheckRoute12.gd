@@ -150,6 +150,7 @@ func run() -> void:
 		check_school_line()
 		check_ridge_forks()
 		check_bank_entry()
+		check_school_pass()
 		check_fan_landing()
 		check_school_landing()
 		check_school_bridge()
@@ -302,6 +303,60 @@ func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: P
 		if failed:
 			return
 	print("[town12] ",label," 층계참 세 방향 왕복 통과")
+
+func check_school_pass() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var path := PackedVector3Array([Vector3(238.65,0,-259.42)])
+	for record: Dictionary in records:
+		if record.lane!="LN126":
+			continue
+		if record.lips.size()!=24 or record.rails.size()!=4:
+			push_error("[town12] 학교 뒤 고개 디딤판·난간 누락")
+			failed = true
+			return
+		for xy: Array in record.walk:
+			path.append(Vector3(xy[0],0,-xy[1]))
+	if path.size()<97:
+		push_error("[town12] LN126 경로 누락")
+		failed = true
+		return
+	path.append(Vector3(284.3,0,-268.31))
+	for shift: float in [0.,-.25,.25]:
+		var line := PackedVector3Array()
+		for i in path.size():
+			var axis := path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
+			var at := path[i]+axis.cross(Vector3.UP)*shift
+			var flat := Vector2(at.x,at.z)
+			var h := town.walker.height_at(flat)
+			if not is_finite(h) or town.walker.hill.blocked(flat,h):
+				push_error("[town12] 학교 뒤 고개 보행 폭 부족 "+str(at))
+				failed = true
+				return
+			line.append(at)
+		lookout_round_trip(line)
+		if failed:
+			return
+	var house := town.walker.hill.pass_house
+	for x: float in [6.36,6.665,6.97]:
+		var line := PackedVector3Array()
+		for z: float in [2.57,1.76,1.296]:
+			var at := house.transform*Vector3(x,0,z)
+			var h := town.walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or (line.size()>0 and absf(h-line[-1].y)>.232):
+				push_error("[town12] 고개 목조집 현관 단차 "+str(at))
+				failed = true
+				return
+			at.y = h
+			line.append(at)
+		lookout_round_trip(line)
+		if failed:
+			return
+	var bed := house.transform*Vector3(2.1,0,1.31)
+	if is_finite(town.walker.height_at(Vector2(bed.x,bed.z))):
+		push_error("[town12] 고개 나팔꽃 화단 경계 누락")
+		failed = true
+		return
+	print("[town12] LN148에서 LN126 고개 24단을 넘어 신사 갈림길까지 세 줄 왕복 통과")
 
 func check_bank_entry() -> void:
 	var porch := town.walker.bank_entry
@@ -3399,7 +3454,7 @@ func check_ridge() -> void:
 		follow(path)
 		path.reverse()
 		follow(path)
-		if record.lane == "east_climb":
+		if record.lane in ["east_climb","LN126"]:
 			continue # 서쪽 구간 수에서는 제외한다.
 		total += record.lips.size()
 		segments += 1

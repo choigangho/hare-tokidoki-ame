@@ -411,3 +411,23 @@ def ridge_bank(source,world):
     plants = []
     scatter(q,closed,np.random.default_rng(2333),plants,'나팔꽃집 위아래 비탈',.018)
     return plants
+
+
+def school_pass_garden(source,world):
+    """학교 뒤에서 신사로 넘어가는 길. 비탈 아래 작은 창과 현관 앞은 비운다."""
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,h,z = q.mean(1).T
+    bank = q[(x>239)&(x<279)&(z<-257)&(z>-267)&(h>32.5)&(h<41.)]
+    lane = next(l for l in world['lanes'] if l['id']=='LN126')
+    route = np.asarray(lane['pts'])[:,:2]
+    strips = [LineString(route[1:27]).buffer(4.2,single_sided=True),
+              LineString(route[30:59]).buffer(-2.75,single_sided=True),
+              LineString(route[56:83]).buffer(3.8,single_sided=True)]
+    walls = [Polygon(h['poly']).buffer(.62) for h in world['houses']
+             if any(232<x<285 and 251<y<277 for x,y in h['poly'])]
+    closed = unary_union([box(230,245,290,275).difference(unary_union(strips)),
+                          LineString(route).buffer(1.22),*walls])
+    plants = []
+    scatter(bank,closed,np.random.default_rng(126),plants,'학교 뒤 고개 비탈',.029)
+    return plants

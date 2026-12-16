@@ -205,6 +205,8 @@ func height_at(flat: Vector2) -> float:
 			ground = porch.floor_at(flat,ground)
 			if near_fence(flat,porch.fence):
 				return -INF
+	if hill and hill.pass_house and absf(flat.x-259.6)<4.7 and absf(flat.y+264.5)<1.97:
+		ground = hill.pass_house.floor_at(flat,ground)
 	if bank_entry and absf(flat.x-237.)<2.5 and absf(flat.y+266.)<3.7:
 		ground = bank_entry.floor_at(flat,ground)
 	if bend_entry and absf(flat.x-121.4)<1.4 and absf(flat.y+141.6)<1.55:
