@@ -56,8 +56,7 @@ func fit(outline: Array,cement: Texture2D) -> void:
 	concrete = cement
 	var roof := preload("res://world/districts/station/StationPlatform.gd").new()
 	add_child(roof)
-	roof.global_transform = Transform3D(Basis.IDENTITY,Vector3.UP*.033)
-	roof.ceiling(outline)
+	roof.fit_canopy(outline,6.028)
 	for post: Vector2 in POSTS:
 		var p := Vector3(post.x,0,post.y)
 		piece(p+Vector3.UP*.907,Vector3(.114,3.22,.114),IRON)

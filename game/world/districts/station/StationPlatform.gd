@@ -19,6 +19,12 @@ static func under_roof(p: Vector3) -> bool:
 	return false
 
 # 지형에 구워진 지붕은 위에서만 보인다. 같은 윤곽으로 아래 면을 닫는다.
+func fit_canopy(outline: Array,underside: float) -> void:
+	# 윤곽은 월드 좌표다. 들보 위 합판을 기존 지붕 밑면에서 2 cm 내린다.
+	global_transform = Transform3D(Basis.IDENTITY,Vector3.UP*(underside+.024-ROOF))
+	ceiling(outline)
+	finish_parts()
+
 func ceiling(outline: Array) -> void:
 	var polygon := PackedVector2Array()
 	for i in outline.size()-1:
