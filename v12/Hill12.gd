@@ -4,6 +4,7 @@ const FruitStand := preload("res://FruitStand12.gd")
 var wash := preload("res://SchoolWash12.gd").new()
 var school_plots := preload("res://SchoolGarden12.gd").new()
 var bath_fence := preload("res://BathFence12.gd").new()
+var rain_row := preload("res://RainRow12.gd").new()
 var orchard_trail := preload("res://OrchardTrail12.gd").new()
 var farm_trees := PackedVector2Array()
 var lemon_trees := PackedVector2Array()
@@ -79,6 +80,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var quay_shops := preload("res://QuayShops12.gd").new()
 	add_child(quay_shops)
 	quay_shops.build(timber)
+	add_child(rain_row)
+	rain_row.build(cement)
 	add_child(thread_row)
 	thread_row.build_row(timber,cement,masonry,tile_beds)
 	quay_steps()
@@ -1572,6 +1575,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if rain_row.blocked(at):
+		return true
 	if at.x< -8.8 and absf(at.y+288.57)<2.42 and preload("res://NorthRest12.gd").blocked(at):
 		return true
 	if absf(at.x-314.5)<9. and absf(at.y+282.5)<4.7 and thread_row.blocked(at):

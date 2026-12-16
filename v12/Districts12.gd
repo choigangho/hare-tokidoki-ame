@@ -224,6 +224,8 @@ func plant_groups(trees: Array) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
+		if p.x>83. and p.x<88. and absf(p.z+142.)<3. and preload("res://RainRow12.gd").on_steps(p):
+			continue
 		if p.x>87. and p.x<90. and absf(p.z+147.6)<1.4 and preload("res://OrchardTrail12.gd").distance_to_path(Vector2(p.x,p.z))<.78:
 			continue
 		if preload("res://StationPlatform12.gd").under_roof(p):
