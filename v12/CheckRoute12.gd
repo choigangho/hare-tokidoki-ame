@@ -89,6 +89,7 @@ func run() -> void:
 		check_west_park()
 		check_view_junction()
 		check_stone_lane()
+		check_port_pass()
 		check_port_terrace()
 		check_harbor_turn()
 		check_harbor_door()
@@ -2143,6 +2144,38 @@ func check_port_steps() -> void:
 	follow(lane)
 	if not failed:
 		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
+
+func check_port_pass() -> void:
+	var stair := preload("res://PortPass12.gd")
+	for offset: float in [0.,-.17,.17]:
+		var x := .46+offset
+		var run := PackedVector3Array([Vector3(64.86,0,-87.08),Vector3(60.68,0,-87.1),
+			stair.point(1.08,-.46),stair.point(x,.24),stair.point(x,5.40+offset),
+			stair.point(-1.43,5.40+offset)])
+		if offset==0.:
+			run.append_array(PackedVector3Array([Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
+				Vector3(64.92,0,-80.6),Vector3(64.92,0,-81.32),run[0]]))
+		lookout_round_trip(run)
+		if failed:
+			return
+	var flight := town.walker.hill.get_node("PortPassSteps") as MeshInstance3D
+	var faces := flight.mesh.get_faces()
+	for i in stair.COUNT:
+		var d := stair.HEAD+stair.RUN*(i+.5)
+		var mid := stair.point(.46,d)
+		var edge := stair.point(stair.OUT+.063,d)
+		var y := town.walker.height_at(Vector2(mid.x,mid.z))
+		var floor_y := -INF
+		for j in range(0,faces.size(),3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(mid+Vector3.UP,Vector3.DOWN,
+				faces[j],faces[j+1],faces[j+2])
+			if hit is Vector3:
+				floor_y = maxf(floor_y,hit.y)
+		if not is_finite(floor_y) or absf(y-floor_y)>.001 or not town.walker.hill.blocked(Vector2(edge.x,edge.z),y):
+			push_error("[town12] 꽃마당 옹벽 계단 디딤판 높이와 바깥 난간 확인 "+str(i))
+			failed = true
+			return
+	print("[town12] 항구 꽃마당에서 아래 차도까지 옹벽 계단 15단 세 줄 왕복 통과")
 
 func check_port_terrace() -> void:
 	var hill := town.walker.hill
