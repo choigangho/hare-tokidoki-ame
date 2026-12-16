@@ -159,6 +159,7 @@ func run() -> void:
 		check_sail_lane()
 		check_cycle_yard()
 		check_cycle_flats()
+		check_tree_lane()
 		check_studio()
 		check_studio_street()
 		check_paper_toys()
@@ -3076,6 +3077,51 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 				failed = true
 				return
 	print("[town] 난간 접근 ",edge.size()-1,"곳 통과")
+
+func check_tree_lane() -> void:
+	var path := PackedVector3Array()
+	for point: Vector2 in Town.TreeLane.PATH:
+		path.append(Vector3(point.x,0,point.y))
+	for offset: float in [-.18,0.,.18]:
+		var line := PackedVector3Array()
+		for i in path.size():
+			var axis := path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
+			line.append(path[i]+axis.cross(Vector3.UP)*offset)
+		lookout_round_trip(line)
+		if failed:
+			return
+	var walker := town.walker
+	var seat := Town.TreeLane
+	var approach := PackedVector3Array([path[-1],Vector3(253.1,0,-27.45),seat.SEAT+seat.FRAME.z*.85])
+	walker.reset()
+	walker.foot_y = walker.height_at(Vector2(path[-1].x,path[-1].z))
+	walker.eye = path[-1]+Vector3.UP*(walker.foot_y+walker.EYE)
+	follow(approach)
+	if failed:
+		return
+	for seated: bool in [true,false]:
+		town.toggle_seat()
+		for i in 60:
+			town._physics_process(1./60.)
+		if town.sitting!=seated or town.camera.position.distance_to(seat.REST if seated else walker.eye)>.01:
+			push_error("[town] 녹나무 벤치 착석과 복귀 확인")
+			failed = true
+			return
+	approach.reverse()
+	follow(approach)
+	if failed:
+		return
+	for at: Vector2 in [Vector2(251.28,-28.02),Vector2(253.05,-26.41)]:
+		if not walker.near_obstacle(at):
+			push_error("[town] 녹나무 옆 벤치·밧줄 경계 누락 "+str(at))
+			failed = true
+			return
+	for at: Vector2 in [Vector2(253.124,-31.528),Vector2(245.2,-36.1)]:
+		if is_finite(walker.height_at(at)):
+			push_error("[town] 녹나무 줄기·공동주택 안쪽 진입 "+str(at))
+			failed = true
+			return
+	print("[town] 식당 뒤 골목에서 항구 녹나무까지 세 줄 왕복과 벤치 착석·복귀 통과")
 
 func check_cycle_flats() -> void:
 	var flats := town.get_node_or_null("CycleFlats") as Node3D

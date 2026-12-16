@@ -273,6 +273,11 @@ func plant_groups(trees: Array) -> void:
 			batches[key] = []
 		var turn: float = tree[5]
 		var extent := Vector3.ONE*float(tree[4])
+		if species=="shrub" and p.distance_squared_to(Vector3(231.327,2.949,-53.802))<.01:
+			p = Vector3(230.05,3.05,-54.04)
+			extent *= .58
+		if species=="kaki" and p.distance_squared_to(Vector3(257.03,3.387,-25.224))<.01:
+			p = Vector3(260.,2.93,-25.)
 		# 항구 삼거리 위 감나무는 길가에 처진 가지를 올리고 전선 쪽 폭을 줄인다.
 		if species=="kaki" and p.distance_squared_to(preload("res://world/districts/harbor/PortPass.gd").TREE)<.01:
 			extent *= Vector3(.79,1.28,.79)
