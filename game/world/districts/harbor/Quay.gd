@@ -15,14 +15,15 @@ var anchors := PackedVector3Array()
 var fenders: Array[MeshInstance3D] = []
 var cleats := PackedVector3Array()
 
-func build(data: Dictionary) -> void:
+func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -> void:
 	position = Vector3(data.center[0],data.height,-float(data.center[1]))
 	rotation.y = data.angle
 	if data.has("stop"):
 		var stop := preload("res://world/roads/Stop.gd").new()
 		stop.name = "Stop"
 		add_child(stop)
-		stop.build(data.stop)
+		stop.timber = timber
+		stop.build(data.stop,cement)
 	var half := float(data.half)-.106
 	var shore := float(data.end)-.115
 	var road := float(data.start)+.115
