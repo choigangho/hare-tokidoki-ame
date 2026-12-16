@@ -178,7 +178,9 @@ def build_walk(read, tmp, plan, dest, additions):
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
-    allowed = Polygon(world['boundary']).union(quay.zone(world)).union(citrus_lane.zone(world)).union(rail_east.zone(world)).difference(homes).difference(no_rail)
+    # 식당 뒤편에서 B2557과 B2561 사이를 지나 녹나무 그늘까지 이어지는 샛길.
+    shade = Polygon([(236,37),(244,39),(257,40),(259,32),(258,26),(248,26),(244,30),(238,32)])
+    allowed = Polygon(world['boundary']).union(shade).union(quay.zone(world)).union(citrus_lane.zone(world)).union(rail_east.zone(world)).difference(homes).difference(no_rail)
     extra = crest.union(east_steps.zone()).union(east_climb.zone(world))
     extra = extra.union(east_spur.zone(tmp/"world_v11.json")).union(east_ridge.zone(tmp/"world_v11.json"))
     extra = extra.union(shrine_rise.zone()).union(four_steps.zone()).union(north_loop.zone(tmp/"world_v11.json")).difference(homes).difference(no_rail)
