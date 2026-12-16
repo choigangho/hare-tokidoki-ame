@@ -228,3 +228,70 @@ def verge(path, terrain):
             size = rng.uniform(.56,1.18) if kind!='ajisai' else .78
             plants.append([kind,round(x,3),round(h-.044,3),round(z,3),round(size,3),round(rng.uniform(-3,3),3)])
     path.write_text(json.dumps(plants,separators=(',',':')))
+
+
+def lookout(world):
+    """LN143. 목욕탕 갈림길에서 학교가 보이는 부채꼴 계단까지 바다 쪽만 잇는다."""
+    route = np.asarray(next(l['pts'] for l in world['lanes'] if l['id']=='LN143'))[::-1]
+    normal = np.gradient(route[:,:2],axis=0)[:,::-1]*[1,-1]
+    normal /= np.linalg.norm(normal,axis=1)[:,None]
+    # 폭이 가장 좁은 집 앞에서는 바깥쪽으로 물려 걷는 폭을 남긴다.
+    idx = np.arange(5,54)
+    width = np.interp(idx,[5,8,11,15,37,43,53],[1.5,1.01,.76,.72,.62,.72,.76])
+    rim = route[idx].copy()
+    rim[:,:2] += width[:,None]*normal[idx]
+    # 코 양 끝과 높이. 옆집 문으로 갈라지는 계단 앞은 한쪽 끝을 줄인다.
+    steps = [(144.246,151.841,146.003,151.578,39.410),
+             (144.253,152.273,146.196,151.975,39.242),
+             (144.256,152.607,146.354,152.303,39.074),
+             (144.259,152.94,146.543,152.562,38.905),
+             (144.221,153.293,146.761,152.735,38.737),
+             (144.14,153.697,146.936,152.874,38.569),
+             (144.062,154.089,147.164,153.055,38.401),
+             (144.65,153.898,147.502,153.324,38.233),
+             (144.811,154.221,148.281,153.515,38.065),
+             (145.052,154.704,148.465,153.56,37.896),
+             (143.746,155.663,148.587,153.92,37.728)]
+    lips = []
+    # 과수원으로 내려가는 난간의 첫 기둥에서 다섯 단 옆으로 꺾는다.
+    edge = [[124.7942,134.8231,41.37],[125.15,134.75,41.38],[125.57,134.64,41.24],
+            [126.,134.55,41.10],[126.41,134.49,40.96]]
+    edge.extend(rim.tolist())
+    edge.append([145.71,151.19,39.41])
+    for i,(x,y,u,v,h) in enumerate(steps):
+        a,b = np.array([x,y]),np.array([u,v])
+        axis = (b-a)/np.linalg.norm(b-a)
+        up = axis[::-1]*[1,-1]
+        start = a+axis*(1.49 if i==10 else .12)
+        lips.append([*start,h,*(b-axis*.23),h,*up])
+        # 아래 세 단은 폭이 급격히 넓어져 손잡이가 가파르게 꺾이지 않게 한다.
+        inset = np.interp(i,[0,6,7,8,9,10],[.15,.14,.2,.69,.52,.29])
+        edge.append([*(b-axis*inset+up*.055),h])
+    # 집 사이로 학교가 드러나는 작은 참. 끝 기둥은 아랫골목 계단의 옆벽 위에 둔다.
+    edge.extend([[148.72,153.93,37.61],[149.27,153.81,37.43],[149.9,153.82,37.34],
+                 [150.26,153.94,37.27],[150.68,154.39,37.12],[150.79,154.87,37.07],
+                 [150.55,155.48,37.07],[150.36,156.1,37.06],[150.32,156.8,36.98],
+                 [150.32,157.51,36.97]])
+    # 갈림길의 첫 1 m는 오르막 계단의 옆면을 피해 평평한 참 한가운데서 시작한다.
+    walk = route[:68,:2].copy()
+    walk[:5,1] = [135.45,135.51,135.59,135.77,135.96]
+    return dict(lane='LN143',rails=[np.round(edge,4).tolist()],lips=np.round(lips,4).tolist(),
+                walk=walk.tolist())
+
+
+def lookout_garden(source,world,scatter):
+    from shapely import Polygon, box, unary_union
+    route = np.asarray(next(l['pts'] for l in world['lanes'] if l['id']=='LN143'))[::-1]
+    line = LineString(route[6:54,:2])
+    # 계단과 양쪽 현관을 비우고 돌담 위 좁은 흙띠와 지붕 아래 비탈만 남긴다.
+    bed = line.buffer(3.15,cap_style='flat').difference(line.buffer(1.08))
+    houses = [Polygon(h['poly']).buffer(.42) for h in world['houses'] if h['id']=='B2336']
+    closed = unary_union([box(120,125,155,160).difference(bed),*houses,
+                          box(128.85,137.4,132.25,141.15)])
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,h,z = q.mean(1).T
+    verge = q[(x>126)&(x<148)&(z<-131)&(z>-152)&(h>36.9)&(h<40.87)]
+    plants = []
+    scatter(verge,closed,np.random.default_rng(143),plants,'학교 전망길 양쪽 풀',.032)
+    return plants
