@@ -159,6 +159,10 @@ func _ready() -> void:
 			lane.name = "BakeryLane"
 			add_child(lane)
 			lane.furnish(house,walker)
+			var flats := preload("res://world/districts/shopping/CycleFlats.gd").new()
+			flats.name = "CycleFlats"
+			add_child(flats)
+			flats.furnish(house,walker,village)
 		if full and house.id=="B2558":
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
@@ -567,6 +571,8 @@ func _ready() -> void:
 		front.y = 0
 		yard.build(foot,front.normalized(),village)
 		walker.cycle_yard = yard
+		if has_node("CycleFlats"):
+			village.plant_groups(get_node("CycleFlats").verge(walker))
 		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",yard.to_global(Vector3(.39,.09,-.025)),1.03,1.35)
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
