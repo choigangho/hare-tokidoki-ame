@@ -262,6 +262,9 @@ func plant_groups(trees: Array) -> void:
 			p = Vector3(-18.8,2.83,16.28)
 		if species=="shrub" and p.distance_squared_to(Vector3(78.848,3.016,-16.487))<.01:
 			species = "ajisai"
+		# 선로 쪽 수국집의 옛 흙길 위 두 포기는 새 측구를 비운다.
+		if species=="sedge" and Rect2(197.98,-25.92,.25,.28).has_point(Vector2(p.x,p.z)):
+			continue
 		# 공원에서 피아노 골목으로 올라가는 측구 위의 옛 풀 두 포기.
 		if species=="sedge" and absf(p.x+4.22)<.05 and absf(p.z+27.62)<.06:
 			continue
@@ -294,6 +297,9 @@ func plant_groups(trees: Array) -> void:
 			extent *= .58
 		if species=="kaki" and p.distance_squared_to(Vector3(257.03,3.387,-25.224))<.01:
 			p = Vector3(260.,2.93,-25.)
+		# 수국 울타리 안의 녹나무는 보도 쪽으로 늘어지는 가지를 올린다.
+		if species=="kusu" and p.distance_squared_to(Vector3(201.362,2.86,-32.866))<.01:
+			extent *= Vector3(.92,1.36,.92)
 		# 꽃집 옆 보도에서 낮은 가지 아래로 지나갈 수 있게 줄기를 높인다.
 		if species=="kusu" and p.distance_squared_to(Vector3(212.,2.85,-46.))<.01:
 			extent *= Vector3(.94,1.51,.94)

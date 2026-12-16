@@ -74,6 +74,8 @@ var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
 var shop_landings: Array[Dictionary] = []
+const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
+var track_garden: TrackGarden
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
@@ -188,6 +190,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if track_garden and Rect2(194.,-31.,6.,8.).has_point(flat):
+		var entry := track_garden.floor_at(flat)
+		if is_finite(entry):
+			return entry
 	if track_shops and Rect2(216.,-55.,14.,8.).has_point(flat):
 		var step_height: float = track_shops.floor_at(flat)
 		if is_finite(step_height):
@@ -392,6 +398,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if track_garden and TrackGarden.AREA.has_point(at) and track_garden.blocked(at):
+		return true
 	if rail_yards and (RailYards.AREA.has_point(at) or RailYards.NORTH.has_point(at)) and rail_yards.occupied(at):
 		return true
 	if hill and MusicWindow.AREA.has_point(at) and MusicWindow.blocked(at):

@@ -1,0 +1,197 @@
+extends HareStructure
+## B2432. 현관 쪽 모서리에서 꽃집 샛길 방향으로 x가 증가하고 보도 쪽은 -z.
+const AREA := Rect2(195.,-43.,19.,16.)
+const STONE := "a09888"
+const POST := "51493d"
+const RAIL := "686f69"
+const BOARDS := ["79634d","725b46","876e54"]
+const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
+const ENTRY := Rect2(.215,0.,1.94,2.58)
+var cement: Texture2D
+var timber: Texture2D
+var pipes := {}
+
+func part_material(tint: String) -> Material:
+	if tint in BOARDS or tint==POST:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/Joinery.gdshader")
+		mat.set_shader_parameter("paint",Color(tint))
+		mat.set_shader_parameter("timber",timber)
+		return mat
+	var material := super.part_material(tint) as StandardMaterial3D
+	if tint==STONE:
+		material.albedo_texture = cement
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.albedo_color = Color(.82,.82,.79)
+	return material
+
+func local_point(at: Vector2) -> Vector2:
+	var p := to_local(Vector3(at.x,position.y,at.y))
+	return Vector2(p.x,-p.z)
+
+func floor_at(at: Vector2) -> float:
+	var xy := local_point(at)
+	if SIDE.has_point(xy):
+		return position.y+side_level(xy.y)
+	if not ENTRY.has_point(xy):
+		return NAN
+	return position.y+(.014 if xy.y<1.72 else -.003)
+
+func blocked(at: Vector2) -> bool:
+	var xy := local_point(at)
+	if Rect2(-1.026,-.13,1.398,2.385).has_point(xy):
+		return true
+	return xy.x>1.925 and xy.x<19.12 and xy.y>-.12 and xy.y<fence_depth(clampf(xy.x,2.25,18.81))+.29
+
+func fence_depth(x: float) -> float:
+	return 2.23+.036*(x-2.25)
+
+func build(house: Dictionary,wood: Texture2D,stone: Texture2D) -> void:
+	var a: Array = house.poly[8]
+	var b: Array = house.poly[9]
+	position = Vector3(a[0],house.z,-float(a[1]))
+	var along := position.direction_to(Vector3(b[0],position.y,-float(b[1])))
+	basis = Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	cement = stone
+	timber = wood
+	entrance()
+	side_path()
+	fence()
+	beds()
+	balcony()
+	finish_parts()
+	finish_tubes(pipes)
+	for node: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
+		node.visibility_range_end = 74.
+		node.visibility_range_end_margin = 5.
+
+# 흙띠를 가로질러 안쪽 좁은 콘크리트 골목으로 이어지는 판석.
+func side_level(d: float) -> float:
+	return .075-.031*maxf(0.,d+.44)
+
+func side_path() -> void:
+	for j in 9:
+		var d := SIDE.position.y+.25+j*.5
+		var tilt := Basis(Vector3.RIGHT,-atan(.031) if j>=3 else 0.)
+		var origin := Vector3(SIDE.position.x,side_level(d),-d)
+		for i in 3:
+			piece(origin+tilt*Vector3(.25+i*.5,-.091,0),Vector3(.495,.182,.496),STONE,tilt)
+		# 가장자리의 폭 좁은 배수로와 두 군데 쇠살 덮개.
+		var cover := origin+tilt*Vector3(1.59,0,0)
+		if j in [2,7]:
+			piece(cover+tilt*Vector3(0,-.103,0),Vector3(.177,.17,.5),POST,tilt)
+			for k in 12:
+				piece(cover+tilt*Vector3(0,-.009,(k-5.5)*.0415),Vector3(.174,.021,.018),RAIL,tilt)
+		else:
+			piece(cover+tilt*Vector3(0,-.092,0),Vector3(.173,.184,.491),STONE,tilt)
+			for sign_z: float in [-1.,1.]:
+				piece(cover+tilt*Vector3(0,.001,sign_z*.186),Vector3(.076,.003,.018),POST,tilt)
+
+func entrance() -> void:
+	for i in 3:
+		for j in 6:
+			var at := Vector3(ENTRY.position.x+(i+.5)*ENTRY.size.x/3.,-.104 if j<4 else -.121,-(j+.5)*.43)
+			piece(at,Vector3(ENTRY.size.x/3.-.007,.236,.424),STONE)
+	# 차양의 양 끝은 우편함과 계량기 사이에서 받친다.
+	var slope := Basis(Vector3.RIGHT,-.156)
+	var roof := Vector3(1.13,2.29,-.478)
+	piece(roof,Vector3(2.124,.061,1.05),RAIL,slope)
+	for i in 9:
+		piece(roof+slope*Vector3((i-4)*.254,.039,0),Vector3(.018,.033,1.06),POST,slope)
+	for x: float in [.236,2.12]:
+		span(Vector3(x,2.318,0),Vector3(x,2.153,-.955),.061,.07,POST)
+		span(Vector3(x,1.935,0),Vector3(x,2.205,-.62),.052,.057,POST)
+	piece(Vector3(1.13,2.19,-.994),Vector3(2.17,.092,.064),POST)
+	var pot := MeshInstance3D.new()
+	pot.mesh = HareBorder.new().build(true)
+	pot.position = Vector3(2.262,.378,-.56)
+	pot.scale = Vector3.ONE*.73
+	add_child(pot)
+
+func fence() -> void:
+	# 보도와 평행한 얕은 기초. 각 칸마다 바닥 높이를 따라 한 단씩 올린다.
+	for i in 13:
+		var x := 2.25+1.38*i
+		var p := Vector3(x,.012+i*.008,-fence_depth(x))
+		piece(p+Vector3.UP*.376,Vector3(.079,.904,.079),POST)
+		piece(p+Vector3.UP*.834,Vector3(.091,.026,.091),RAIL)
+		if i==12:
+			for j in 3:
+				piece(p+Vector3(0,.19+j*.23,1.39),Vector3(.046,.113,2.8),BOARDS[j])
+			piece(p+Vector3(0,.36,2.62),Vector3(.084,.92,.084),POST)
+			break
+		var q := Vector3(x+1.38,p.y,-fence_depth(x+1.38))
+		span(p-Vector3.UP*.108,q-Vector3.UP*.108,.144,.336,STONE)
+		for j in 3:
+			var shift := Vector3(0,.19+j*.23,-.049)
+			span(p+shift,q+shift,.037,.112,BOARDS[(i+j)%3])
+	# 입구 옆은 창을 가리지 않는 낮은 돌기둥과 작은 돌담.
+	piece(Vector3(2.262,.152,-1.12),Vector3(.199,.451,2.22),STONE)
+	piece(Vector3(2.262,.354,-2.17),Vector3(.236,.89,.23),STONE)
+	piece(Vector3(2.262,.875,-2.17),Vector3(.289,.063,.284),STONE)
+
+func beds() -> void:
+	# 현관과 측구 사이에 남은 기초 끝은 작은 화단의 바닥으로 쓴다.
+	piece(Vector3(-.33,-.01,-1.07),Vector3(.858,.262,1.81),"584838")
+	for x: float in [-.783,.123]:
+		piece(Vector3(x,.021,-1.07),Vector3(.096,.33,1.983),STONE)
+	for z: float in [-.131,-2.008]:
+		piece(Vector3(-.33,.021,z),Vector3(.833,.33,.096),STONE)
+	var blooms: Array[Transform3D] = []
+	var leaves: Array[Transform3D] = []
+	for i in 5:
+		var pos := Vector3(-.33+.113*sin(i*4.),.111,-.42-.32*i)
+		var batch := blooms if i in [0,1,4] else leaves
+		batch.append(Transform3D(Basis(Vector3.UP,i*1.7)*1.13,pos))
+	for i in 34:
+		var x := 2.87+i*.465
+		if absf(x-6.06)<.56:
+			continue
+		var batch := blooms if i%11 in [0,1,2,6,7] else leaves
+		var rot := Basis(Vector3.UP,i*2.39)*(1.45+.44*sin(i*1.37))
+		var pos := Vector3(x,-.117+.054*sin((x-5.)*.37),-fence_depth(x)+.656+.098*sin(i*1.61))
+		batch.append(Transform3D(rot,pos))
+	plant_group(HareBorder.new().build(true,false),blooms)
+	plant_group(HareBorder.new().build(false,false),leaves)
+	for x: float in [5.698,17.243]:
+		tube(pipes,Vector3(x,2.956,-.096),.051,6.07,RAIL)
+		for h: float in [.36,1.81,3.32,4.97]:
+			piece(Vector3(x,h,-.056),Vector3(.148,.051,.137),POST)
+			tube(pipes,Vector3(x,h,-.096),.062,.04,POST)
+
+func plant_group(mesh: Mesh,plants: Array[Transform3D]) -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = plants.size()
+	for i in plants.size():
+		batch.set_instance_transform(i,plants[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	add_child(node)
+
+func balcony() -> void:
+	# 두 칸의 윗창 아래에 장대 대신 이불을 내다 널 수 있는 폭 좁은 난간.
+	var center := Vector3(11.47,3.614,0)
+	piece(center+Vector3(0,-.058,-.451),Vector3(5.33,.118,.933),STONE)
+	for h: float in [.09,1.038]:
+		piece(center+Vector3(0,h,-.865),Vector3(5.26,.048,.046),RAIL)
+		for side: float in [-2.59,2.59]:
+			piece(center+Vector3(side,h,-.44),Vector3(.042,.048,.88),RAIL)
+	for i in 41:
+		var post := i%10==0
+		var w := .048 if post else .017
+		var x := (i-20)*.1295
+		piece(center+Vector3(x,.526,-.865),Vector3(w,1.045,w),RAIL)
+		if post:
+			span(center+Vector3(x,-.54,0),center+Vector3(x,-.113,-.792),.057,.06,RAIL)
+	for side: float in [-2.59,2.59]:
+		for i in 7:
+			piece(center+Vector3(side,.53,-.079-.115*i),Vector3(.022,1.,.022),RAIL)
+	var quilt := preload("res://world/districts/school/GymBalcony.gd").new()
+	add_child(quilt)
+	quilt.position = center
+	quilt.drape(.726,1.499,1.14,.105,Color("eee6d2"),Color("578088"))
+	quilt.drape(-.599,.682,.823,.059,Color("afc6cb"),Color("455f6c"))
+	quilt.finish_parts()
