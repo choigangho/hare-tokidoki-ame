@@ -96,13 +96,16 @@ func build(corner: Vector3,along: Vector3,stone: Texture2D,boards: Texture2D) ->
 	finish_parts()
 
 ## 피아노 골목 윗집. 남쪽 앞마당에서 도로 쪽으로 꺾이는 돌담과 낮은 철책.
-func piano_yard(stone: Texture2D) -> void:
+func piano_yard(stone: Texture2D,hill: Node3D) -> void:
 	concrete = stone
 	var start := Vector3(.61,0,-76.68)
 	var turn := Vector3(5.22,0,-72.07)
 	var end := Vector3(8.12,0,-75.46)
 	var along := start.direction_to(turn)
 	var face := along.cross(Vector3.UP)
+	# 옆집 보도와 연결된 앞마당의 철책은 아래 차도보다 최대 5 m 높다.
+	var line := PackedVector3Array()
+	var bounds := Rect2(Vector2(start.x,start.z),Vector2.ZERO)
 	wall(start,turn,19.65,17)
 	wall(turn-turn.direction_to(end)*.09,end,19.65,13)
 	for pair: Array in [[start,turn],[turn,end]]:
@@ -112,11 +115,16 @@ func piano_yard(stone: Texture2D) -> void:
 		for i in range(divisions*10):
 			var p := a.lerp(b,float(i)/(divisions*10))
 			if i%10==0:
+				line.append(p-Vector3.UP*.08)
+				bounds = bounds.expand(Vector2(p.x,p.z))
 				piece(p+Vector3.UP*.41,Vector3(.044,.85,.044),METAL)
 			else:
 				piece(p+Vector3.UP*.437,Vector3(.013,.69,.013),METAL)
 		for h: float in [.105,.79]:
 			span(a+Vector3.UP*h,b+Vector3.UP*h,.033,.031,METAL)
+	line.append(end+Vector3.UP*19.65)
+	hill.rails.append(line)
+	hill.limits.append(bounds.expand(Vector2(end.x,end.z)).grow(.35))
 	piece(end+Vector3.UP*20.14,Vector3(.044,.85,.044),METAL)
 	var ivy := preload("res://world/nature/BankPlants.gd").new()
 	add_child(ivy)
