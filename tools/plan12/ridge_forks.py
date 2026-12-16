@@ -334,3 +334,52 @@ def details():
         up = np.array([-side[1],side[0]])
         lips.append([*([x,y]+side*.10+up*.015),h,*([u,v]-side*.14+up*.015),h,*up])
     return dict(lane='LN141',rails=rails,lips=lips)
+
+
+def school_pass(world, levels):
+    """LN126. 목조 주택 아래 열다섯 단에서 고갯마루를 돌아 신사 쪽 계단까지."""
+    lane = next(l for l in world['lanes'] if l['id']=='LN126')
+    route = np.asarray(lane['pts'])
+    line = LineString(route[:,:2])
+    tangent = np.gradient(route[:,:2],axis=0)
+    side = tangent[:,::-1]*[1,-1]/np.linalg.norm(tangent,axis=1)[:,None]
+    lips, flights = [], []
+    for segment in lane['segs']:
+        if 'steps' not in segment:
+            continue
+        edges = segment['edges_t']
+        low,high = segment['z']
+        rise = (high-low)/segment['steps']
+        right,left = [],[]
+        for i,(ta,tb) in enumerate(zip(edges,edges[1:])):
+            h = round(low+rise*(i+(rise>0)),3)
+            center = line.interpolate((ta+tb)*.5)
+            shape = unary_union([face for face in levels[h] if face.distance(center)<2.5])
+            # 지도의 기울기와 실제 단 너비가 다르다. 코가 두 타일에 걸쳐도 양 끝을 취한다.
+            a,b = [np.asarray(line.interpolate(t).coords[0]) for t in (ta,tb)]
+            axis = (b-a)/np.linalg.norm(b-a)
+            rim = np.asarray(shape.convex_hull.exterior.coords)[:-1]
+            rim = rim[np.abs((rim-(a if rise>0 else b))@axis)<.19]
+            across = rim@(axis[::-1]*[1,-1])
+            r,l = rim[across.argmax()],rim[across.argmin()]
+            direction = (l-r)/np.linalg.norm(l-r)
+            up = direction[::-1]*[1,-1]*np.sign(rise)
+            # 첫 네 단은 오른쪽 집 벽에 닿는다. 마지막 여섯 단은 돌담과 창 벽 사이.
+            gap = .23 if rise>0 and i<5 else .17
+            lips.append([*(r+direction*gap),h,*(l-direction*.17),h,*up])
+            right.append([*(r+direction*.131+up*.046),h])
+            left.append([*(l-direction*.14+up*.046),h])
+        flights.append((right,left))
+
+    def slope(first,last,widths):
+        idx = np.arange(first,last+1)
+        dist = np.interp(idx,*zip(*widths))
+        return np.column_stack((route[idx,:2]+side[idx]*dist[:,None],route[idx,2])).tolist()
+
+    climb, bend, shrine = flights
+    outer = climb[0][5:]+slope(32,58,[(32,.924),(45,.92),(51,.81),(55,.64),(58,.594)])
+    outer.extend(bend[0])
+    # 마지막 여섯 단 아래의 오른쪽 현관과 왼편 LN041 입구는 비운다.
+    runs = [climb[1],outer,shrine[0][:-1],shrine[1][:-1]]
+    return dict(lane='LN126',walk=route[:,:2].tolist(),lips=np.round(lips,4).tolist(),
+                rails=[np.round(r,4).tolist() for r in runs])
