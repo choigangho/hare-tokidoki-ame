@@ -548,7 +548,29 @@ func check_lookout() -> void:
 		follow(line)
 		if failed:
 			return
-	print("[town12] 학교 전망길과 부채꼴 열한 단 세 줄 왕복 통과")
+	var porch := walker.lookout_porch
+	for shift: float in [0.,-.23,.23]:
+		var line := PackedVector3Array()
+		for z: float in [2.22,1.55,1.26,.97,.52]:
+			var at := porch.transform*Vector3(porch.CENTER+shift,0,z)
+			var h := walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or (line.size()>0 and absf(h-line[-1].y-porch.RISE)>.081):
+				push_error("[town12] 전망길 현관 단차 "+str(at)+" "+str(h))
+				failed = true
+				return
+			at.y = h
+			line.append(at)
+		walker.reset()
+		walker.foot_y = line[0].y
+		walker.eye = line[0]+Vector3.UP*walker.EYE
+		follow(line)
+		if failed:
+			return
+		line.reverse()
+		follow(line)
+		if failed:
+			return
+	print("[town12] 학교 전망길 현관 네 단과 부채꼴 열한 단 세 줄 왕복 통과")
 
 func check_roof_lane() -> void:
 	var walker := town.walker

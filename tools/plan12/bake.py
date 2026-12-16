@@ -205,6 +205,8 @@ def read(path, *, street=False, scatter=False):
                     (167.55,170.48,190.32,191.51),(167.55,168.50,191.5,192.4),(170.46,171.75,188.0,191.50),
                     (170.94,172.26,186.36,188.04),(171.12,173.98,185.19,186.34),
                     (172.33,175.18,182.11,183.18)])
+            if not scatter and m['name'] in ('T_ground','W_ishizumi','T_terrace'):
+                pos,normals,uv,triangles = roof_lane.porch_cut(pos,normals,uv,triangles,summit._cut_boxes)
             if not scatter and m['name'] in ('T_ground','W_ishizumi'):
                 # 옛 첫 단 바로 밑에만 남은 쐐기 모양 흙과 돌.
                 pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[(176.025,177.06,159.31,161.06)])
