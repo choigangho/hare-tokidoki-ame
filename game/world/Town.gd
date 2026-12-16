@@ -158,6 +158,10 @@ func _ready() -> void:
 			add_child(shops)
 			shops.dress(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.shop_edges)
 			walker.track_shops = shops
+			var fork := preload("res://world/districts/harbor/MarketFork.gd").new()
+			fork.name = "MarketFork"
+			add_child(fork)
+			fork.build(walker,village.surface_texture("Wood098"))
 		if full and house.id=="B2557":
 			var lane := preload("res://world/districts/shopping/BakeryLane.gd").new()
 			lane.name = "BakeryLane"
