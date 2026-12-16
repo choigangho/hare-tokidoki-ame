@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://world/districts/harbor/ChannelVessel.gd"
 ## 역 뒤 전망길에서 내려다보는 양방향 연락선. 두 선착장과 배를 각각 한 번에 그린다.
 const WEST := Vector3(74,.25,225)
 const EAST := Vector3(286,.25,265)
@@ -11,38 +11,6 @@ const DARK := "243743"
 const RED := "cb4a29"
 const SEA := "157574"
 var clock := 29.0
-var ship := MeshInstance3D.new()
-var water: ShaderMaterial
-var surface := SurfaceTool.new()
-
-func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint: String) -> void:
-	surface.set_color(Color(tint))
-	surface.set_normal((b-a).cross(c-a).normalized())
-	for vertex: Vector3 in [a,c,b,a,d,c]:
-		surface.add_vertex(vertex)
-
-func box(center: Vector3,extent: Vector3,tint: String) -> void:
-	var x := Vector3.RIGHT*extent.x*.5
-	var y := Vector3.UP*extent.y*.5
-	var z := Vector3.BACK*extent.z*.5
-	for s: float in [-1.0,1.0]:
-		var a := center+x*s
-		var b := center+y*s
-		var c := center+z*s
-		quad(a-y-z*s,a+y-z*s,a+y+z*s,a-y+z*s,tint)
-		quad(b-z-x*s,b+z-x*s,b+z+x*s,b-z+x*s,tint)
-		quad(c-x-y*s,c+x-y*s,c+x+y*s,c-x+y*s,tint)
-
-func finish(target: MeshInstance3D) -> void:
-	surface.index()
-	target.mesh = surface.commit()
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.roughness = .84
-	target.material_override = paint
-	target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(target)
-	surface.clear()
 
 func dock(x: float,z: float,shore: float) -> void:
 	var sign_z := signf(shore-z)

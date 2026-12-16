@@ -3,6 +3,8 @@ render_mode unshaded, fog_disabled;
 uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D relief : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 ferry;
+uniform vec4 tug = vec4(-5000.,-5000.,1.,0.);
+uniform vec2 tug_wake[8];
 uniform float thrust;
 uniform vec4 berth = vec4(-5000.,-5000.,1.,0.);
 varying vec2 sea;
@@ -71,6 +73,57 @@ vec3 pier_image(vec3 tone, vec2 ray, vec2 offset, float slope, vec2 chop, vec3 p
 	float edge = 1.-smoothstep(.42,1.1+ahead*.026,side);
 	float visible = smoothstep(1.94,2.84,height)*(1.-smoothstep(8.,9.1,height));
 	return mix(tone,paint,edge*visible*.67*(1.-smoothstep(24.,92.,ahead)));
+}
+
+// 가까운 항적 구간을 따라 물거품이 넓어진다. 선회할 때도 선미와 항적이 이어진다.
+vec3 tug_surface(vec3 tone,vec2 ray,float slope,vec2 chop,float foam){
+	vec2 offset = sea-tug.xy;
+	float ahead = -dot(offset,ray);
+	if(ahead>0. && ahead<205.){
+		vec2 side = vec2(-ray.y,ray.x);
+		float span_m = 3.4+6.1*abs(dot(side,tug.zw));
+		float x = abs(dot(offset,side)+chop.x*(.63+.038*ahead));
+		float h = max(0.,ahead-span_m*.55)*slope+chop.y*1.27;
+		float hull = (1.-smoothstep(span_m-.6,span_m+1.,x))*(1.-smoothstep(1.32,2.49,h));
+		float cabin = (1.-smoothstep(2.3,4.86,x))*(1.-smoothstep(5.3,6.45,h));
+		vec3 paint = mix(vec3(.017,.089,.101),vec3(.64,.71,.63),smoothstep(1.6,2.9,h));
+		paint = mix(paint,vec3(.735,.42,.13),smoothstep(4.8,5.6,h));
+		tone = mix(tone,paint,.65*max(hull,cabin)*(1.-smoothstep(42.,205.,ahead)));
+	}
+	if(dot(offset,offset)>5184.)return tone;
+	float along = dot(offset,tug.zw);
+	float across = abs(dot(offset,vec2(-tug.w,tug.z)));
+	float shadow = (1.-smoothstep(8.,12.,abs(along)))*(1.-smoothstep(3.,6.,across+chop.x));
+	tone *= 1.-.64*shadow;
+	float dist = 1e5;
+	float trail = 0.;
+	for(int i=0;i<7;i++){
+		vec2 a = sea-tug_wake[i];
+		vec2 b = tug_wake[i+1]-tug_wake[i];
+		float u = clamp(dot(a,b)/max(.01,dot(b,b)),0.,1.);
+		vec2 delta = a-b*u;
+		float d = dot(delta,delta);
+		if(d<dist){
+			dist = d;
+			trail = float(i)+u;
+		}
+	}
+	float speed = length(tug_wake[1]-tug_wake[0])/9.;
+	// 항적이 오래될수록 잔물결이 희게 부서진 자리를 잠식한다.
+	float age = smoothstep(1.25,7.,trail);
+	float bubbles = noise(sea*vec2(1.68,1.32)+vec2(-.17,.22)*TIME);
+	float swirl = noise(sea*.46+chop*.35+TIME*.054);
+	float radius = sqrt(dist)+foam*1.74+(swirl-.5)*(1.15+3.5*age);
+	float bow = (1.-smoothstep(.23,1.45,abs(across-3.76+.213*along+foam)))*smoothstep(-3.,1.,along)*(1.-smoothstep(8.,11.,along));
+	float axis = radius-3.42-1.95*trail*speed;
+	float ripple_edge = abs(axis+.57*sin(4.2*trail+chop.y));
+	float crest = (1.-smoothstep(.24,1.92,ripple_edge))*smoothstep(-2.,0.,-along);
+	float inner = (1.-smoothstep(.22,1.47,abs(axis+2.2)))*smoothstep(1.,3.,trail);
+	float jet = radius/(1.1+.54*trail);
+	float churn = smoothstep(7.,10.,-along)*(1.-smoothstep(.24,1.65,jet));
+	float broken = smoothstep(.1+.38*age,.68+.14*age,.45*swirl+.39*bubbles+.16*foam+.12);
+	float wake = max(churn,max(crest,inner*.53))*(1.-age)*(.23+.77*broken);
+	return mix(tone,vec3(.92,.986,.935),speed*max(bow,wake)*(.75+.23*foam));
 }
 
 void fragment() {
@@ -157,6 +210,7 @@ void fragment() {
 	float shadow = (1.0-smoothstep(11.,16.,abs(along)))*(1.0-smoothstep(4.,9.,across+ripple));
 	tone *= 1.0-.57*shadow;
 	tone = mix(tone,vec3(.95,1.,.96),speed*trail*max(churn,arms)*(.75+.23*turbulence));
+	tone = tug_surface(tone,bearing,slope,chop,turbulence);
 	// 언덕 위에서 보이는 반사광. 멀리서는 잔물결을 바람결을 따라 긴 띠로 모은다.
 	float reflection = pow(max(0.,dot(bearing,vec2(.46947,.88295))),12.);
 	float distant = smoothstep(93.,380.,d);
