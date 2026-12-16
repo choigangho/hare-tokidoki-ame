@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="맑음, 때때로 비"
+run/main_scene="res://main.tscn"
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=648
+[rendering]
+renderer/rendering_method="mobile"
+anti_aliasing/quality/screen_space_aa=1

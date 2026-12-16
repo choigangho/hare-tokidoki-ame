@@ -1,6 +1,6 @@
 {
  "version": "v10-scenes-1",
- "source": "docs/story/trial_full/full_v2.md",
+ "source": "docs/story/drafts/trial_full/full_v2.md",
  "coords": "x 동, y 북, z 위",
  "ue": "X = x*100, Y = -y*100, Z = z*100 (cm, 왼손 좌표)",
  "legend": {

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://db3lj8x60psad"
+
+[deps]
+
+files=["res://modules/story/i18n/ui_strings.ko.translation", "res://modules/story/i18n/ui_strings.ja.translation", "res://modules/story/i18n/ui_strings.en.translation"]
+
+source_file="res://modules/story/i18n/ui_strings.csv"
+dest_files=["res://modules/story/i18n/ui_strings.ko.translation", "res://modules/story/i18n/ui_strings.ja.translation", "res://modules/story/i18n/ui_strings.en.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

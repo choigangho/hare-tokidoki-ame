@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://cpae6tv6wq43v"]
-
-[ext_resource type="Script" uid="uid://1vr00xrx1ic3" path="res://world/test/StationView.gd" id="1"]
-
-[node name="StationView" type="Node3D" unique_id=1616225046]
-script = ExtResource("1")

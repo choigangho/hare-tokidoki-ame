@@ -14,7 +14,7 @@
 좌표 = FilmCamera 의 카메라 공간(m): x 오른쪽, y 위, z 뒤(눈 쪽), 렌즈는 -z. 카메라 몸통 바닥 가운데가 원점(make_camera.py 와 같은 치수).
 glTF 축이 Godot 와 같아 그대로 씀. 피부색은 정점 색(손톱·마디 붉은 기), 재질은 코드가 덮어씀.
 
-    python3 tools/ui/camera/make_hands.py [출력 폴더=assets/camera_v10] [--sheet out.png]
+    python3 tools/ui/camera/make_hands.py [출력 폴더=game/assets/camera] [--sheet out.png]
 """
 import os, sys, json, struct, math
 import numpy as np
@@ -22,7 +22,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
-OUT = args[0] if args else os.path.join(ROOT, "assets", "camera_v10")
+OUT = args[0] if args else os.path.join(ROOT, "game", "assets", "camera")
 SHEET = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
 
 # ── 카메라 치수(make_camera.py, 카메라 공간으로 옮김: model (x, y, z) → (-x, z, y)) ──

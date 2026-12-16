@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""게임용 장면표 v10 — 소설 v2(docs/story/trial_full/full_v2.md)를 걷기 구간·트리거·대사로 옮긴 원본.
+"""게임용 장면표 v10 — 소설 v2(docs/story/drafts/trial_full/full_v2.md)를 걷기 구간·트리거·대사로 옮긴 원본.
 
 python3 tools/story/scenes_v10.py
   → docs/story/scenes_v10.json (언리얼이 읽는 것)
@@ -741,7 +741,7 @@ def build():
 def to_md(shot, missing):
     o = ["# 게임용 장면표 v10 (SCENES)", "",
          "> **자동 생성 파일** — 고칠 땐 `tools/story/scenes_v10.py` 를 고치고 `python3 tools/story/scenes_v10.py`. 언리얼은 같은 내용의 `docs/story/scenes_v10.json` 을 읽음.",
-         "> 원본 글: 소설 v2(`docs/story/trial_full/full_v2.md`, 폰 문서). 대사는 한국어가 원본(일본어는 나중).",
+         "> 원본 글: 소설 v2(`docs/story/drafts/trial_full/full_v2.md`, 폰 문서). 대사는 한국어가 원본(일본어는 나중).",
          "", "## 0. 읽는 법", ""]
     for k, v in LEGEND.items():
         if isinstance(v, dict):
@@ -794,7 +794,7 @@ if __name__ == "__main__":
         for e in errs:
             print("  -", e)
         sys.exit(1)
-    out = {"version": "v10-scenes-1", "source": "docs/story/trial_full/full_v2.md", "coords": WORLD["meta"]["axes"], "ue": WORLD["meta"]["ue"],
+    out = {"version": "v10-scenes-1", "source": "docs/story/drafts/trial_full/full_v2.md", "coords": WORLD["meta"]["axes"], "ue": WORLD["meta"]["ue"],
            "legend": LEGEND, "direction": DIRECTION, "chapters": CH}
     json.dump(out, open(os.path.join(ROOT, "docs/story/scenes_v10.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(os.path.join(ROOT, "docs/story/SCENES_v10.md"), "w", encoding="utf-8").write(to_md(shot, missing))
