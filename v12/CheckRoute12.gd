@@ -153,6 +153,7 @@ func run() -> void:
 		check_school_landing()
 		check_school_bridge()
 		check_school_fork()
+		check_lookout()
 		check_roof_lane()
 		errors = errors or failed
 		for name: String in ["RIKKYO","GAKKO_ST","SHOTEN","CHIKA","B2371","B2372","HARBOR_VIEW","HARBOR_SHORT","NORTH_RIDGE","JINJA","HALL","STORE","GAKKO_ENTRY","GYM","LN094","QUAY"]:
@@ -507,6 +508,47 @@ func check_school_line() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 학교 서쪽 전봇대 5곳·비탈 차도·큰 나무 옆 계단 왕복 통과")
+
+func check_lookout() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var path := PackedVector3Array()
+	var walker := town.walker
+	for record: Dictionary in records:
+		if record.lane=="LN143" and record.lips.size()==11:
+			for xy: Array in record.walk:
+				path.append(Vector3(xy[0],0,-xy[1]))
+	if not walker.hill.blocked(Vector2(149.21,-158.06),36.75) or not walker.hill.blocked(Vector2(150.26,-157.64),36.97):
+		push_error("[town12] 전망길 아래 계단 옆벽 경계 누락")
+		failed = true
+		return
+	if path.size()<68:
+		push_error("[town12] 학교 전망길과 열한 단 누락")
+		failed = true
+		return
+	for shift: float in [0.,-.24,.24]:
+		var line := PackedVector3Array()
+		for i in path.size():
+			var axis := path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
+			var at := path[i]+axis.cross(Vector3.UP)*shift
+			var flat := Vector2(at.x,at.z)
+			var h := walker.height_at(flat)
+			if not is_finite(h) or walker.hill.blocked(flat,h):
+				push_error("[town12] 학교 전망길 너비 확인 "+str(at))
+				failed = true
+				return
+			line.append(at)
+		line.append(Vector3(147.58,0,-157.53))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+		walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(line)
+		if failed:
+			return
+		line.reverse()
+		follow(line)
+		if failed:
+			return
+	print("[town12] 학교 전망길과 부채꼴 열한 단 세 줄 왕복 통과")
 
 func check_roof_lane() -> void:
 	var walker := town.walker
@@ -3276,7 +3318,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town12] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=15 or total<774:
+	if segments!=16 or total<785:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
