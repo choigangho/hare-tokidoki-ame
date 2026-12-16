@@ -265,6 +265,11 @@ func _ready() -> void:
 		lower_line.concrete = village.surface_texture("Concrete048")
 		lower_line.build(lower_line.LOWER_POSTS,lower_line.LOWER_HOMES)
 		walker.lamp_posts.append_array(lower_line.LOWER_POSTS)
+		var port_line := PowerLine.new()
+		add_child(port_line)
+		port_line.concrete = school_line.concrete
+		port_line.build(PowerLine.PORT_POSTS,PowerLine.PORT_HOMES)
+		walker.lamp_posts.append_array(PowerLine.PORT_POSTS)
 		var ridge_line := preload("res://RidgeLine12.gd").new()
 		add_child(ridge_line)
 		ridge_line.concrete = school_line.concrete
@@ -433,6 +438,9 @@ func _ready() -> void:
 			var hill_mirror := preload("res://BendMirror12.gd").new()
 			add_child(hill_mirror)
 			hill_mirror.build(camera,Vector3(25.89,75.71,-220.98),.81)
+			var fork_mirror := preload("res://BendMirror12.gd").new()
+			add_child(fork_mirror)
+			fork_mirror.build(camera,Vector3(47.21,30.07,-96.325),.28,true)
 			var port_mirror := preload("res://BendMirror12.gd").new()
 			add_child(port_mirror)
 			port_mirror.build(camera,Vector3(8.52,60.97,-195.91),-2.36)
