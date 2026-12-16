@@ -40,12 +40,7 @@ func build(boards: Texture2D) -> void:
 	for i in range(3):
 		piece(Vector3(.827,1.915+i*.064,.203),Vector3(.148,.009,.012),FRAME)
 	# 계단 쪽에서 먼저 보이는 차양 끝 풍경.
-	var chime := preload("res://ReedHouse12.gd").new()
-	add_child(chime)
-	chime.position = Vector3(-.783,1.995,.492)-chime.KNOT
-	chime.bell()
-	chime.finish_parts()
-	chime.finish_tubes(chime.tubes)
+	wind_bell(Vector3(-.783,1.995,.492))
 	# 반 층 올라온 길과 눈높이가 맞닿아 있는 작은 창에는 젖빛 유리를 쓴다.
 	for i in range(4):
 		var x: float = [2.77,5.24,7.61,10.45][i]
@@ -76,6 +71,14 @@ func build(boards: Texture2D) -> void:
 	for node: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
 		node.visibility_range_end = 47.
 		node.visibility_range_end_margin = 4.
+
+func wind_bell(knot_at: Vector3) -> void:
+	var chime := preload("res://ReedHouse12.gd").new()
+	add_child(chime)
+	chime.position = knot_at-chime.KNOT
+	chime.bell()
+	chime.finish_parts()
+	chime.finish_tubes(chime.tubes)
 
 func hood(x: float,h: float,w: float,d: float,back := -.035) -> void:
 	var tilt := Basis(Vector3.RIGHT,.153)

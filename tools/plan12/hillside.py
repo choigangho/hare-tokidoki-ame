@@ -431,3 +431,25 @@ def school_pass_garden(source,world):
     plants = []
     scatter(bank,closed,np.random.default_rng(126),plants,'학교 뒤 고개 비탈',.029)
     return plants
+
+
+def school_west_garden(source):
+    """학교 서쪽 돌담 위. 현관 계단과 LN053 아래 아홉 단은 비운다."""
+    p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
+    q = p[t]
+    x,h,z = q.mean(1).T
+    bank = q[(x>167)&(x<178)&(z<-150)&(z>-183)&(h>24)&(h<32)]
+    plants = []
+    # 모퉁이의 넓은 비탈에는 꽃을 모으고 툇마루 앞 좁은 돌담에는 낮은 풀만 둔다.
+    areas = [
+        ([(176.32,151.9),(176.04,157.1),(173.48,155.42)],.042),
+        ([(175.62,163.25),(175.38,167.91),(172.3,166.49),
+          (171.12,165.24),(172.33,163.49)],.015),
+        ([(175.13,168.08),(175.45,168.08),(174.69,179.05),(174.48,179.05)],0.),
+        ([(169.42,179.68),(170.01,179.21),(173.87,181.02),
+          (174.15,181.66),(171.67,181.66)],.067)]
+    for i,(ring,rate) in enumerate(areas):
+        border = Polygon(ring)
+        closed = box(160,145,186,190).difference(border)
+        scatter(bank,closed,np.random.default_rng(23410+i),plants,'학교 서쪽 돌담 '+str(i),rate)
+    return plants
