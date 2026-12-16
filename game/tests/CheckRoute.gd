@@ -3887,8 +3887,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=46:
-		push_error("[town] 육교·공원·역·선로 앞 스물세 곳 진열창과 화단 확인 필요")
+	if edges.size()!=50:
+		push_error("[town] 육교·공원·역·선로 앞 스물다섯 곳 진열창과 화단 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -3910,7 +3910,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역·선로 앞 스물세 곳 진열창과 화단 접근 검사 통과")
+	print("[town] 육교·공원·역·선로 앞 스물다섯 곳 진열창과 화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town] 창고 전시함 누락")
@@ -4406,7 +4406,10 @@ func check_market_fork() -> void:
 	var foot := town.walker
 	for route: Array in [
 		[Vector2(221.94,34.73),Vector2(221.62,36.89),Vector2(219.45,36.73),
-		Vector2(217.1,37.81),Vector2(215.5,39.19),Vector2(213.4,41.41),Vector2(211.32,43.1)],
+		Vector2(217.1,37.81),Vector2(215.5,39.19),Vector2(213.4,41.41),Vector2(211.32,43.1),
+		Vector2(210.81,44.15),Vector2(212.69,44.94),Vector2(214.47,46.84),Vector2(216.55,49.58)],
+		[Vector2(211.32,43.1),Vector2(210.81,44.15),Vector2(210.83,46.42),
+		Vector2(212.26,47.27),Vector2(214.14,48.14),Vector2(216.55,49.58)],
 		[Vector2(219.45,36.73),Vector2(221.62,36.89),Vector2(223.35,38.23),Vector2(227.4,39.74),
 		Vector2(230.3,41.2),Vector2(234.82,42.32),Vector2(237.67,37.3)]
 	]:
@@ -4415,6 +4418,28 @@ func check_market_fork() -> void:
 			path.append(Vector3(p.x,0,-p.y))
 		follow_three_lines(path,.19)
 		if failed:
+			return
+	# 보도 경계에서 흙으로 꺼졌다 올라오지 않도록 8cm 간격으로 잰다.
+	for offset: float in [-.19,0.,.19]:
+		var previous := 3.08
+		for i in 31:
+			var at := Vector2(212.75,-42.06).lerp(Vector2(210.87,-43.53),i/30.)+Vector2(offset,-offset)
+			var h := foot.height_at(at)
+			if not is_finite(h) or absf(previous-h)>.035:
+				push_error("[town] 꽃집 골목과 보도 사이 단차 "+str(at))
+				failed = true
+				return
+			previous = h
+	if is_finite(foot.height_at(Vector2(212.,-46.))):
+		push_error("[town] 꽃집 앞 녹나무 줄기 통과")
+		failed = true
+		return
+	foot.foot_y = 3.13
+	for d: float in [1.66,4.956]:
+		var pos := Vector2(217.07,-48.02)+Vector2(-4.64,4.71).normalized()*d+Vector2(-.32,-.32)
+		if not foot.near_obstacle(pos):
+			push_error("[town] 꽃집 옆창 화분 받침 경계 누락")
+			failed = true
 			return
 	foot.foot_y = 3.23
 	for x: float in [.67,1.23,2.54,3.18,3.92,4.38]:
