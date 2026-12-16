@@ -7,6 +7,7 @@ from blinds import hang
 from finishes import Finishes
 from utilities import prepare, clear_heaters
 import argparse
+import hashlib
 import market
 import descent
 import quay
@@ -88,6 +89,10 @@ def generate(tmp):
     generate_homes(tmp,env)
 
 
+def facade_version():
+    return hashlib.sha256((PLAN/'house_dress.py').read_bytes()).hexdigest()
+
+
 def generate_homes(tmp,env):
     base = tmp/'home'
 
@@ -116,6 +121,7 @@ def generate_homes(tmp,env):
     subprocess.run([sys.executable, '-c',
                     'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
                     base], env=env, check=True)
+    (base/"facade.sha256").write_text(facade_version())
 
 
 def read(path, *, street=False, scatter=False):
@@ -726,18 +732,19 @@ def build_glb(dest, groups):
     print(f'[town12] {dest.name} {count:,} 삼각형, 묶음 {len(nodes)}, {len(blob)/1e6:.1f} MB')
 
 
-def refresh_bay_house(tmp):
+def refresh_homes(tmp):
     # --reuse로 옛 집 묶음을 받아도 골목의 보행 경계와 외벽이 일치해야 한다.
     path = tmp/'home/data/pads.json'
     houses = json.loads(path.read_text())['houses']
     current = next(h['poly'] for h in houses if h['id']=='B2367')
     desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
-    if current == desired:
+    version = tmp/'home/facade.sha256'
+    if current == desired and version.exists() and version.read_text()==facade_version():
         return
     with TemporaryDirectory() as scratch:
         folder = Path(scratch)
         generate_homes(folder,dict(os.environ,V11_ALL='1',PYTHONPATH=str(PLAN)))
-        for file in ['SM_Houses.glb','data/pads.json']:
+        for file in ['SM_Houses.glb','data/pads.json','facade.sha256']:
             shutil.copyfile(folder/'home'/file,tmp/'home'/file)
 
 
@@ -818,7 +825,7 @@ if __name__ == '__main__':
     cli.add_argument('--reuse', type=Path, help='전체 생성 결과가 있는 임시 폴더')
     opts = cli.parse_args()
     if opts.reuse:
-        refresh_bay_house(opts.reuse)
+        refresh_homes(opts.reuse)
         bake(opts.reuse)
     else:
         with TemporaryDirectory() as scratch:
