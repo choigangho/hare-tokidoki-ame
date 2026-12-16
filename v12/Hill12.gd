@@ -211,6 +211,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var ivy := preload("res://BankPlants12.gd").new()
 			add_child(ivy)
 			ivy.stair_bank(record.bank)
+			if record.has("lower_rail"):
+				fence(record.lower_rail,false,false,false,false,true)
+				fence(record.door,false,false,false,false,false,[0,1])
+				var shrine := preload("res://Roadside12.gd").new()
+				add_child(shrine)
+				shrine.build(timber,part_material("ridge_stone"),aggregate)
 		if record.lane=="needle_lane":
 			needle_handrail(record.lips)
 			needle_garden()
@@ -1330,6 +1336,10 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		for i in range(1,path.size()-1):
 			var midpoint := (source[i-1]+source[i+1])*0.5
 			path[i] += ((midpoint-source[i])*0.65).limit_length(0.058)
+	# 난간이 없는 두 짝 문도 가운데 기둥에서 충돌선을 나눈다.
+	if path.size()==2 and gate==[0,1] and not sea:
+		path.insert(1,path[0].lerp(path[1],.5))
+		gate = [0,2]
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
 	if sea:
@@ -1370,9 +1380,11 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	if not gate.is_empty():
 		var first := int(gate[0])
 		var last_index := int(gate[1])
-		wood_rail(path.slice(0,first+1),roof_lane)
+		if first>0:
+			wood_rail(path.slice(0,first+1),roof_lane)
 		garden_gate(path[first],path[last_index])
-		wood_rail(path.slice(last_index),roof_lane)
+		if last_index<path.size()-1:
+			wood_rail(path.slice(last_index),roof_lane)
 		return
 	wood_rail(path,roof_lane)
 
@@ -1405,7 +1417,7 @@ func garden_gate(a: Vector3,b: Vector3) -> void:
 		span(a+up*h,b+up*h,.065,.061,"523e32")
 	for j in range(22):
 		var p := a.lerp(b,(j+.5)/22.)
-		piece(p+up*.558,Vector3(.045,.823,.035),"78573c")
+		piece(p+up*.558,Vector3(.045,.796,.035),"78573c")
 	for p: Vector3 in [a,a.lerp(b,.5),b]:
 		piece(p+up*.496,Vector3(.097,1.052,.093),"523e32")
 		piece(p+up*1.019,Vector3(.124,.042,.12),"454341")

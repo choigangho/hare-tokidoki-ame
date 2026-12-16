@@ -47,10 +47,16 @@ def courses():
     return rows
 
 
+def lower_lane(world):
+    # 겹치는 두 도로 중심선 중 위쪽 굽이까지 끊기지 않는 선을 따른다.
+    line = next(r['pts'] for r in world['roads'] if r['pts'][0][:2]==[-28.34,159.2])
+    return np.array(line[line.index([-24.63,162.59,44.98]):line.index([-14.86,171.27,49.75])+1])
+
+
 def zone(world):
     path = ridge(world)
     apron = LineString([courses()[-1][1].mean(0),path[0,:2]]).buffer(.76)
-    return union_all([LineString(path[:,:2]).buffer(1.26),apron]+
+    return union_all([LineString(path[:,:2]).buffer(1.26),LineString(lower_lane(world)[:,:2]).buffer(1.24,cap_style="flat"),apron]+
                      [Polygon([*a,*b[::-1]]) for a,b,*_ in courses()])
 
 
@@ -92,12 +98,24 @@ def info(world,source):
         rail[:,:2] += sign*side[start:end]*1.11
         posts.extend(rail[:,:2])
         data['rails'].append(rail.tolist())
+    source = [next(part for part in source if part[0]=="R_asphalt")]
     levels = iter(descent.road_heights(source,posts,(-19,24,168,212)))
     for rail in data['rails'][2:]:
         for pt in rail:
             pt[2] = next(levels)[1]
     data['bank'] = [[r[1][0],-r[1][2],r[1][1]] for r in next(walls())[:18]]
     data.update(lane='west_loop',bend=path.tolist())
+    # 아랫집 대문 한쪽이 굽이 바깥 난간의 끝 기둥을 겸한다.
+    lane = lower_lane(world)
+    d = np.gradient(lane[:,:2],axis=0)
+    side = d[:,::-1]*[-1,1]/np.linalg.norm(d,axis=1,keepdims=True)
+    rail = lane[:-1,:2]+side[:-1]*1.11
+    far = lane[0,:2]-side[0]*1.13
+    levels = descent.road_heights(source,np.vstack([rail,far,lane[:-1,:2]]),(-29,-12,158,174))
+    points = [[x,y,h] for x,h,y in levels]
+    data['lower_rail'] = points[:len(rail)]+[data['rails'][2][0]]
+    data['door'] = [points[0],points[len(rail)]]
+    data['lower'] = points[len(rail)+2:]+[path[0].tolist()]
     return data
 
 
@@ -124,3 +142,21 @@ def pads():
     yield from east_climb.slabs(courses(),depth=4.6)
     for wall in walls():
         yield from stone_faces(wall)
+
+
+def lower_garden(plants):
+    """석상 받침에 풀이 뚫고 나오는 것을 막고 쪽문 안으로 작은 과수원을 잇는다."""
+    def clear(row):
+        _,x,_,z,*_ = row
+        return (x+21.065)**2+(z+163.17)**2>1.24**2
+    plants[:] = [row for row in plants if clear(row)]
+    plants.extend([
+        ['kaki',-25.56,45.32,-159.18,.85,-1.8],
+        ['lemon',-29.74,43.61,-161.14,.94,.5],
+        ['lemon',-30.64,43.2,-159.53,1.14,-.8],
+        ['kusu',-32.71,42.62,-159.48,.86,2.4],
+        ['shrub',-27.81,43.97,-163.51,1.2,-1.5],
+        ['ajisai',-26.99,44.15,-162.66,1.32,1.3],
+        ['ajisai',-25.82,45.97,-158.32,1.26,2.45],
+        ['ajisai',-22.14,46.25,-161.91,1.27,2.9],
+        ['kaki',-19.22,46.55,-160.39,.77,1.19]])

@@ -405,6 +405,37 @@ func check_west_loop() -> void:
 			push_error("[town12] 서쪽 가게 계단·굽이 난간 누락")
 			failed = true
 			return
+		if record.get("lower",[]).size()!=13 or record.get("lower_rail",[]).size()!=14 or record.get("door",[]).size()!=2:
+			push_error("[town12] 서쪽 아랫길과 대문 누락")
+			failed = true
+			return
+		for row: Array in record.lower_rail:
+			if not town.walker.hill.blocked(Vector2(row[0],-row[1]),row[2]):
+				push_error("[town12] 아랫길 난간 경계 "+str(row))
+				failed = true
+				return
+		for t: float in [.1,.5,.9]:
+			var a: Array = record.door[0]
+			var b: Array = record.door[1]
+			var gate := Vector2(a[0],-a[1]).lerp(Vector2(b[0],-b[1]),t)
+			if not town.walker.hill.blocked(gate,45.1):
+				push_error("[town12] 서쪽 대문 경계 "+str(gate))
+				failed = true
+				return
+		for offset: float in [0.,.31,-.31]:
+			var approach := PackedVector3Array()
+			for row: Array in record.lower:
+				var p := Vector2(row[0],-row[1])+Vector2(-.68,-.74)*offset
+				var h := town.walker.height_at(p)
+				if not is_finite(h) or absf(h-row[2])>.19:
+					push_error("[town12] 아랫길 포장 확인 "+str([p,h,row[2]]))
+					failed = true
+					return
+				approach.append(Vector3(p.x,0,p.y))
+			lookout_round_trip(approach)
+			if failed:
+				return
+		print("[town12] 서쪽 아랫길 세 줄 왕복과 대문·비탈 난간 통과")
 		for key: String in ["walk","bend"]:
 			for row: Array in record[key]:
 				var p := Vector2(row[0],-row[1])
