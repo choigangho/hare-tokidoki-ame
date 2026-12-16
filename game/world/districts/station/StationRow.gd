@@ -1,11 +1,11 @@
 extends "res://world/buildings/Shop.gd"
-## 역 북쪽 골목. 기존 차양과 문턱을 기준으로 세 집의 장식 깊이를 제한한다.
+## 역 북쪽 골목. 기존 차양과 문턱을 기준으로 집마다 장식 깊이를 제한한다.
 const WALNUT := "53372b"
 const CEDAR := "946444"
 const NAVY := "304754"
 const CREAM := "f1dcb2"
 const VERMILION := "b63e2b"
-const HOUSES := {"B2324":1,"B2400":3,"B2401":3}
+const HOUSES := {"B2315":1,"B2320":2,"B2321":2,"B2322":1,"B2324":1,"B2400":3,"B2401":3}
 const DYES := ["934539","b38a48","466e66","506d8d","73566b","233955"]
 var rounds := {}
 
@@ -30,6 +30,12 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 	timber = wood
 	load_type()
 	match house.id:
+		"B2320","B2321":
+			var cases := preload("res://world/districts/station/StationCases.gd").new()
+			add_child(cases)
+			cases.fit(house.id=="B2321",timber,typeface,edges)
+		"B2315","B2322":
+			home(house.id=="B2315",edges)
 		"B2324": shutter()
 		"B2400": paper_lights()
 		"B2401":
@@ -151,3 +157,55 @@ func cloth() -> void:
 			piece(Vector3(x,1.96-h*.5,.157),Vector3(.47,h,.028),DYES[(i+3*j)%6])
 			for n in 3:
 				piece(Vector3(x,2.-h+.025*n,.176),Vector3(.47,.009,.014),CREAM)
+
+func home(west: bool,edges: PackedVector2Array) -> void:
+	var x := 5.022 if west else 3.365
+	var depth := .47 if west else .344
+	for u: float in [x-1.06,x+1.06]:
+		var foot := to_global(Vector3(u,0,depth))
+		edges.append(Vector2(foot.x,foot.z))
+	var pots := HareBorder.new().build(true)
+	for i in (4 if west else 3):
+		var pot := MeshInstance3D.new()
+		pot.mesh = pots
+		pot.position = Vector3(x+(i-(1.5 if west else 1.))*.51,-.45,depth*.53)
+		pot.scale = Vector3.ONE*((.73 if west else .56)+.078*cos(i*3.44))
+		pot.rotation.y = i*2.17
+		add_child(pot)
+	if west:
+		# 수국 옆 작은 욕실 창의 빗물받이와 거실 창 아래의 창살.
+		for cx: float in [1.675,x]:
+			var w := 1.134 if cx<2. else 2.048
+			var h := 2.066 if cx<2. else 2.14
+			piece(Vector3(cx,h,.242),Vector3(w,.052,.521),NAVY,Basis(Vector3.RIGHT,.136))
+			for side: float in [-.42,.42]:
+				var a := Vector3(cx+side*w,h-.305,.043)
+				span(a,a+Vector3(0,.238,.39),.032,.028,WALNUT)
+		for y: float in [.79,1.29]:
+			piece(Vector3(x,y,.242),Vector3(1.914,.039,.043),NAVY)
+			for side: float in [-.902,.902]:
+				piece(Vector3(x+side,y,.119),Vector3(.04,.037,.26),NAVY)
+		for j in 14:
+			piece(Vector3(x-.826+j*.127,1.042,.24),Vector3(.024,.51,.024),CEDAR)
+		var laundry := preload("res://world/districts/hillside/RidgeLaundry.gd").new()
+		add_child(laundry)
+		laundry.position = Vector3(3.311,2.758,.054)
+		laundry.cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+		laundry.towel(1.028,.516,.891,Color("f5dec1"),Color("7c8782"))
+		laundry.towel(1.631,.447,.748,Color("8faea9"),Color("e1e5d5"))
+		laundry.towel(2.297,.624,.978,Color("e7e3ce"),Color("bb7659"))
+		laundry.finish_cloth()
+		laundry.finish_parts()
+		tube(rounds,Vector3(x,4.852,.579),.019,2.741,"96948b",PI*.5)
+		for side: float in [-1.116,1.116]:
+			var p := Vector3(x+side,4.813,.022)
+			span(p,p+Vector3.BACK*.621,.038,.052,NAVY)
+			span(p-Vector3.UP*.346,p+Vector3.BACK*.469,.031,.032,NAVY)
+	else:
+		for i in 19:
+			piece(Vector3(x,2.095-i*.031,.191+i*.002),Vector3(1.843,.027,.019),CEDAR if i%3 else "b9976b")
+		for offset: float in [-.801,-.371,.371,.801]:
+			span(Vector3(x+offset,2.112,.199),Vector3(x+offset,1.519,.237),.014,.012,WALNUT)
+		for side: float in [-.782,.782]:
+			piece(Vector3(x+side,2.114,.099),Vector3(.038,.036,.232),NAVY)
+		piece(Vector3(x,1.51,.231),Vector3(1.89,.042,.046),WALNUT)
