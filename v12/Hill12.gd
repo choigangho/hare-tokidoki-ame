@@ -203,6 +203,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="needle_lane":
+			needle_handrail(record.lips)
+			needle_garden()
 		if record.lane=="twin_porch":
 			twin_porch()
 		if record.lane=="shop_walk":
@@ -1075,6 +1078,58 @@ func school_door_rail() -> void:
 		span(plate,hook,.028,.028,paint)
 
 # 목욕탕 맞은편 계단의 아래쪽은 옹벽 안쪽에 받침쇠로, 위쪽은 디딤판에 지주로 고정한다.
+func needle_garden() -> void:
+	# 윗집 돌담 위의 화분이 아래 참에서 올려다볼 때 하늘에 걸린다.
+	var flower := Border12.new().build(true,false)
+	var grass := Border12.new().build(false,false)
+	for i in 2:
+		var base := Vector3(349.41,19.424,-207.035) if i==0 else Vector3(351.29,19.337,-207.14)
+		var axes := Basis(Vector3.UP,.138 if i==0 else .006)
+		var clay := "a9664c" if i==0 else "b9ad91"
+		piece(base+Vector3.UP*.057,Vector3(.92,.237,.292),clay,axes)
+		piece(base+Vector3.UP*.161,Vector3(.978,.063,.337),clay,axes)
+		piece(base+Vector3.UP*.195,Vector3(.903,.012,.274),"483b30",axes)
+		for j in 4:
+			var plant := MeshInstance3D.new()
+			plant.mesh = flower if i==1 and j!=2 else grass
+			plant.position = base+axes*Vector3((j-1.5)*.219,.19,.057*cos(3.*j))
+			plant.rotation.y = i+j*1.713
+			plant.scale = Vector3.ONE*(.8+.19*sin(j*2.+i))
+			plant.visibility_range_end = 40.
+			add_child(plant)
+
+func needle_handrail(lips: Array) -> void:
+	# 아래 14단의 남쪽 끝을 따라 손잡이를 달고 양 끝을 벽 쪽으로 돌린다.
+	var first: Array = lips[-14]
+	var last: Array = lips[-1]
+	var a := Vector3(first[0],first[2],-first[1])
+	var b := Vector3(last[0],last[2],-last[1])
+	var step := (b-a)/13.
+	a -= step
+	var wall := Vector3(-step.z,0,step.x).normalized()
+	a -= wall*.012
+	b -= wall*.012
+	var anchors := PackedVector3Array()
+	limits.append(Rect2(Vector2(a.x,a.z),Vector2(b.x-a.x,b.z-a.z)).abs().grow(.35))
+	var pipes := {"896044":[],"586462":[]}
+	var delta := b-a
+	var axis := Basis(Quaternion(Vector3.UP,delta.normalized()))
+	var up := Vector3.UP*.86
+	pipes["896044"].append(Transform3D(axis*Basis.from_scale(Vector3(.021,delta.length(),.021)),a.lerp(b,.5)+up))
+	for i in 5:
+		anchors.append(a.lerp(b,i*.25))
+		var grip := anchors[-1]+up
+		var end := i==0 or i==4
+		var hook := grip if end else grip-Vector3.UP*.081
+		var mount := hook+wall*.072
+		span(hook,mount+wall*.028,.028,.028,"586462")
+		if not end:
+			piece(grip-Vector3.UP*.041,Vector3(.018,.082,.018),"586462")
+		piece(mount,Vector3(.068,.089,.021),"586462",Basis.looking_at(wall))
+		pipes["586462"].append(Transform3D(axis*Basis.from_scale(Vector3(.024,.045,.024)),grip))
+	rails.append(anchors)
+	finish_tubes(pipes)
+
 func bath_handrail(points: Array) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()

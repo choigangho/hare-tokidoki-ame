@@ -148,6 +148,7 @@ func run() -> void:
 		check_east_bridges()
 		check_east_steps()
 		check_east_climb()
+		check_needle_lane()
 		check_east_spur()
 		check_twin_porch()
 		check_north_loop()
@@ -1162,6 +1163,32 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 					return
 			path.reverse()
 	print("[town12] %s 세 줄 왕복과 난간 통과" % title)
+
+func check_needle_lane() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var passage: Array = []
+	for record: Dictionary in records:
+		if record.lane=="needle_lane" and record.lips.size()==24:
+			passage = record.passage
+	if passage.size()!=39:
+		push_error("[town12] 동쪽 샛길 단면 누락")
+		failed = true
+		return
+	for d: float in [0.,-.08,.08]:
+		var line := PackedVector3Array([Vector3(344.27,0,-204.92),Vector3(345.27,0,-204.96),Vector3(346.68,0,-205.47)])
+		for row: Array in passage:
+			var at := Vector2(row[0],-row[1])
+			if d==0. and absf(town.walker.height_at(at)-row[2])>.02:
+				push_error("[town12] 동쪽 샛길 디딤면 "+str(row))
+				failed = true
+				return
+			line.append(Vector3(at.x,0,at.y+d))
+		line.append(Vector3(360.7,0,-208.37))
+		line.append(Vector3(361.07,0,-207.45) if d>0. else Vector3(360.54,0,-209.0))
+		lookout_round_trip(line)
+		if failed:
+			return
+	print("[town12] 동쪽 샛길 24단·위아래 골목 왕복 통과")
 
 func check_east_climb() -> void:
 	var walker := town.walker
