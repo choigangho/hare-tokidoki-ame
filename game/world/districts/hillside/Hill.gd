@@ -1,5 +1,6 @@
 class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const FruitStand := preload("res://world/districts/shopping/FruitStand.gd")
 var wash := preload("res://world/districts/school/SchoolWash.gd").new()
@@ -251,7 +252,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="piano_lane":
 			var yard := preload("res://world/districts/hillside/UpperGarden.gd").new()
 			add_child(yard)
-			yard.piano_yard(concrete)
+			yard.piano_yard(concrete,self)
+			var boats := Boats.new()
+			add_child(boats)
+			boats.build(self,timber)
 			fence(record.porch_rail,false,false,false,false,true)
 		if record.lane=="north_loop":
 			thread_row.tie(record.rails[4])
@@ -1620,6 +1624,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if Boats.AREA.has_point(at) and absf(height-Boats.ROOT.y)<1.1 and Boats.blocked(at):
+		return true
 	if absf(height-33.)<.6 and preload("res://world/districts/hillside/EavesWalk.gd").PLINTH.grow(.135).has_point(at):
 		return true
 	if absf(height-33.)<1. and at.distance_squared_to(Vector2(PortPass.TREE.x,PortPass.TREE.z))<.36*.36:
