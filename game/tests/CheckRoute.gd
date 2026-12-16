@@ -135,6 +135,7 @@ func run() -> void:
 		check_upper_entries()
 		check_west_avenue()
 		check_park_approach()
+		check_west_rise()
 		check_underpass()
 		check_station_garden()
 		check_station_loop(routes["CHIKA"])
@@ -5506,3 +5507,51 @@ func check_park_approach() -> void:
 		Vector3(-11.56,0,-23.73),Vector3(-22.88,0,-28.99)]))
 	if not failed:
 		print("[town] 공원 횡단보도 세 줄과 두 갈래 길 왕복·전봇대·반사경·배수로 통과")
+
+func check_west_rise() -> void:
+	var rise := town.walker.west_rise
+	var count := 0
+	for run: Dictionary in rise.runs:
+		count += int(run.steps)
+	if count!=50 or rise.line.size()!=96:
+		push_error("[town] LN061 50단 원자료 확인 필요")
+		failed = true
+		return
+	for house: Array in rise.HOUSES:
+		if not town.walker.near_obstacle(Vector2(house[0],-float(house[1]))):
+			push_error("[town] 서쪽 주택 경계 누락")
+			failed = true
+			return
+	for run: Dictionary in rise.runs:
+		for i in int(run.steps):
+			var t: float = (run.edges_t[i]+run.edges_t[i+1])*.5
+			var expected := lerpf(run.z[0],run.z[1],float(i)/run.steps)
+			if run.t[0]==0:
+				t = (rise.lip(i)+rise.lip(i-1))*.5
+				expected = rise.TOP.y-.184*i
+			var step := rise.at_distance(t)
+			var actual := town.walker.height_at(Vector2(step.x,step.z))
+			if not is_finite(actual) or absf(actual-expected)>.01:
+				push_error("[town] LN061 디딤판 %.2fm 높이 %.3f / %.3f"%[t,actual,expected])
+				failed = true
+				return
+	for offset: float in [0.,-.23,.23]:
+		var route := PackedVector3Array()
+		for i in rise.APPROACH.size():
+			var p: Vector3 = rise.APPROACH[i]
+			var q: Vector3 = rise.APPROACH[mini(i+1,rise.APPROACH.size()-1)]
+			var prev: Vector3 = rise.APPROACH[maxi(0,i-1)]
+			route.append(p+(q-prev).cross(Vector3.UP).normalized()*offset)
+		for i in range(rise.line.size()-4,-1,-1):
+			var side := (rise.line[maxi(i-1,0)]-rise.line[i+1]).cross(Vector3.UP).normalized()
+			route.append(rise.line[i]+side*offset)
+		route.append(rise.TOP+rise.FORWARD*.45+rise.RIGHT*offset)
+		for p in route:
+			if not is_finite(town.walker.height_at(Vector2(p.x,p.z))):
+				push_error("[town] LN061 보행면 누락 %s"%p)
+				failed = true
+				return
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 공원 서쪽 굽이에서 LN061 50단 끝까지 세 줄 왕복 통과")
