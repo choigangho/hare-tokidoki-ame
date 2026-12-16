@@ -12,6 +12,47 @@ float wall_distance(vec2 at,vec2 a,vec2 b) {
 	return length(at-a-axis*clamp(dot(at-a,axis)/dot(axis,axis),0.,1.));
 }
 
+// 콘크리트 측구 덮개. 두 집 모서리에서 물길을 꺾고 양끝의 철제 격자는 같은 선을 쓴다.
+vec2 reach(vec2 q, vec2 a, vec2 b, float start) {
+	vec2 d = b-a;
+	float t = clamp(dot(q-a,d)/dot(d,d),0.,1.);
+	return vec2(length(q-a-t*d),start+t*length(d));
+}
+
+vec3 channel(vec3 tone, vec2 q, float px, float grain, float dust) {
+	vec2 a = vec2(.734,3.06);
+	vec2 b = vec2(-.176,7.57);
+	vec2 c = vec2(-1.382,8.183);
+	vec2 d = vec2(-1.456,10.107);
+	float run = distance(a,b);
+	vec2 st = reach(q,a,b,0.);
+	vec2 next = reach(q,b,c,run);
+	if(next.x<st.x) st=next;
+	next = reach(q,c,d,run+distance(b,c));
+	if(next.x<st.x) st=next;
+	float depth = st.x+.062*(dust-.31);
+	float wet = 1.-smoothstep(.117,.316,depth);
+	tone *= 1.-.21*wet;
+	float band = 1.-smoothstep(.116-px,.116+px,st.x);
+	float joint = abs(mod(st.y+.28,.56)-.28);
+	float gap = min(abs(st.x-.119),joint);
+	float fade = 1.-smoothstep(.022,.068,px);
+	float slit = 1.-smoothstep(.003,.008+.46*px,gap);
+	float lip = 1.-smoothstep(.002,.006+.4*px,abs(gap-.012));
+	vec3 slab = vec3(.212,.199,.174)*(.39+.68*grain+1.09*dust);
+	slab *= 1.+.048*sin(floor(st.y/.56)*5.18)+(.19*lip-.69*slit)*fade;
+	float holes = length(vec2(max(0.,st.x-.032),joint-.058));
+	slab *= 1.-.8*fade*(1.-smoothstep(.005,.012+px*.34,holes));
+	if(st.y<.56 || (st.y>3.92 && st.y<4.48) || st.y>7.28){
+		float rib = abs(mod(st.y,.035)-.0175);
+		float crossbar = min(st.x,abs(st.x-.103));
+		float iron = 1.-smoothstep(.003,.007+.5*px,min(rib,crossbar));
+		float lit = mix(.32,iron,1.-smoothstep(.005,.025,px));
+		slab = mix(vec3(.027,.024,.021),vec3(.205,.207,.199),lit)*(.75+dust);
+	}
+	return mix(tone,slab,band);
+}
+
 void fragment() {
 	float dust = texture(cement,p*.46).r;
 	vec3 stone = texture(grit,p*.71).rgb;
@@ -40,6 +81,19 @@ void fragment() {
 	tone *= 1.+mask*(.14*lip-.46*cut)*(1.-smoothstep(.012,.05,px));
 	float joint = abs(p.y-2.97);
 	tone *= 1.-.54*(1.-smoothstep(.005-px*.5,.005+px*.5,joint));
+	if (p.y>2.94) {
+		float patch = texture(cement,p*.27).g;
+		float grit_near = texture(grit,p*2.3).r;
+		float fine = 1.-smoothstep(.012,.075,px);
+		float crack = abs(mod(p.y+.072*p.x-.43,2.586)-1.293);
+		float join = 1.-smoothstep(.001,.006+px*.42,crack);
+		tone *= .79+.57*patch+fine*(.59*(grit_near-.42)-.43*join);
+		tone = channel(tone,p,px,grit_near,dust);
+		float ledge = wall_distance(p,vec2(.23,10.12),vec2(2.12,10.12));
+		float around = min(ledge,wall_distance(p,vec2(1.2,7.9),vec2(1.0,8.84)));
+		around = min(around,wall_distance(p,vec2(.01,5.72),vec2(-.11,6.19)));
+		tone *= .53+.47*smoothstep(.055,.31,around+.072*(dust-.27));
+	}
 	ALBEDO = tone;
 	ROUGHNESS = .94;
 }

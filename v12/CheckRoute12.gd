@@ -39,6 +39,8 @@ func follow(path: PackedVector3Array) -> void:
 func run() -> void:
 	town = Town.new()
 	root.add_child(town)
+	check_wash_approach()
+	town.walker.reset()
 	check_camera_motion()
 	var route := PackedVector3Array([town.walker.spawn, Vector3(164.46,3.75,-55.1),Vector3(183.95,3.8,-67.32)])
 	var crossing := PackedVector3Array([Vector3(191.6,3.62,-56.76),Vector3(196.89,3.23,-49.45)])
@@ -925,6 +927,15 @@ func lookout_round_trip(line: PackedVector3Array) -> void:
 		return
 	line.reverse()
 	follow(line)
+
+func check_wash_approach() -> void:
+	var path := PackedVector3Array([Vector3(184.41,0,-79.33),Vector3(183.99,0,-80.44),Vector3(185.26,0,-80.69)])
+	lookout_round_trip(path)
+	if not town.walker.near_obstacle(Vector2(185.43,-79.8)) or is_finite(town.walker.height_at(Vector2(185.2,-81.31))):
+		push_error("[town12] 수돗가 또는 화분 안으로 진입 가능")
+		failed = true
+	if not failed:
+		print("[town12] 첫 계단 수돗가 왕복과 화분 경계 통과")
 
 func check_roof_lane() -> void:
 	var walker := town.walker
