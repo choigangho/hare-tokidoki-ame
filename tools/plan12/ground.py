@@ -8,6 +8,7 @@ import bay_stairs
 import tile_pass
 import ridge_link
 import west_descent
+import needle_lane
 import port_link
 import upper_bend
 import shop_walk
@@ -156,6 +157,7 @@ def build_walk(read, tmp, plan, dest, additions):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
+    east_climb.pave_rows(paths,X0,Y0,SCALE,needle_lane.courses(tmp/"world_v11.json"))
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
@@ -188,6 +190,7 @@ def build_walk(read, tmp, plan, dest, additions):
                        (183.54,264.57),(180.46,262.85)])
     allowed = allowed.union(landing.difference(homes))
     extra = extra.union(west_descent.zone(world).difference(homes))
+    extra = extra.union(needle_lane.zone(tmp/"world_v11.json").difference(homes))
     prepare(allowed)
     prepare(extra)
     for row in range(0,H,160):
@@ -244,6 +247,7 @@ def build_walk(read, tmp, plan, dest, additions):
     z[round((74.15-Y0)*SCALE):round((85.4-Y0)*SCALE),round((178.85-X0)*SCALE):round((189-X0)*SCALE)] = VOID
     # 양옆으로 1칸을 물려 벽과 단차의 테두리에서 몸이 뜨는 일을 줄인다.
     z[~ndi.binary_erosion(z>VOID)] = VOID
+    needle_lane.pave_core(z,X0,Y0,SCALE,tmp/"world_v11.json")
     cells, links = graph(z)
     _, label = connected_components(links,directed=False)
     px,py,_ = world['spawn']['at']
