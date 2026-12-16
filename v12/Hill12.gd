@@ -82,6 +82,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	quay_shops.build(timber)
 	add_child(rain_row)
 	rain_row.build(cement)
+	orchard_corner()
 	add_child(thread_row)
 	thread_row.build_row(timber,cement,masonry,tile_beds)
 	quay_steps()
@@ -1438,6 +1439,32 @@ func garden_gate(a: Vector3,b: Vector3) -> void:
 		piece(p+up*1.019,Vector3(.124,.042,.12),"454341")
 	piece(a.lerp(b,.43)+up*.687-front*.053,Vector3(.042,.182,.041),"a79777")
 
+# LN013의 마지막 기둥 뒤부터 LN047의 옆벽까지. 계단 바깥에 남은 날개를 두 높이의 석축으로 받친다.
+const ORCHARD_BEDS := [Rect2(82.16,-128.26,.802,.855),Rect2(82.703,-127.41,.257,.536)]
+
+func orchard_corner() -> void:
+	for i in ORCHARD_BEDS.size():
+		var box: Rect2 = ORCHARD_BEDS[i]
+		var width := box.size.x
+		var depth := box.size.y
+		var h := 48.006 if i==0 else 47.464
+		var top := Vector3(box.get_center().x,h,box.get_center().y)
+		piece(top-Vector3.UP*1.39,Vector3(width,2.74,depth),"ridge_stone")
+		piece(top,Vector3(width-.048,.059,depth-.048),"534332")
+		for side: float in [-1.,1.]:
+			piece(top+Vector3(0,.02,side*(depth-.071)*.5),Vector3(width+.018,.114,.084),"938e80")
+			piece(top+Vector3(side*(width-.071)*.5,.02,0),Vector3(.084,.114,depth-.155),"938e80")
+		var grass := Border12.new().build(false,false)
+		var bloom := Border12.new().build(true,false)
+		for j in (7 if i==0 else 3):
+			var plant := MeshInstance3D.new()
+			plant.mesh = bloom if j==0 or j==3 else grass
+			plant.position = top+Vector3(cos(j*2.4)*width*.24,.019,sin(j*2.4)*depth*.28)
+			plant.rotation.y = 1.33*j
+			plant.scale = Vector3.ONE*(.78+.18*sin(j+1.))*(1. if i==0 else .61)
+			plant.visibility_range_end = 38.
+			add_child(plant)
+
 # LN143 끝단과 층계참 사이의 삼각형 턱. 화단 아래는 낮은 쪽 포장까지 받친다.
 func lookout_bed() -> void:
 	# 아랫골목 난간이 내려가는 동안 참은 수평이다. 계단 쪽에서 보이는
@@ -1575,6 +1602,10 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(at.x-82.6)<.77 and absf(at.y+127.57)<1.:
+		for bed: Rect2 in ORCHARD_BEDS:
+			if bed.grow(.16).has_point(at):
+				return true
 	if rain_row.blocked(at):
 		return true
 	if at.x< -8.8 and absf(at.y+288.57)<2.42 and preload("res://NorthRest12.gd").blocked(at):
