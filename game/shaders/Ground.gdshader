@@ -15,6 +15,9 @@ uniform mat4 cycle_yard;
 uniform vec2 flats_path[9];
 uniform vec2 tree_lane[16];
 uniform vec2 bank_path[12];
+uniform vec2 market_walk_0[8];
+uniform vec2 market_walk_1[16];
+uniform vec2 market_walk_2[10];
 uniform bool signed_margin;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_asphalt;
@@ -355,6 +358,20 @@ void fragment() {
 			}
 			float margin = track+.54*(noise-.27)+.046*sin(ground_pos.y*4.7);
 			worn = max(worn,.89*(1.-smoothstep(.12,.77,margin)));
+		}
+		// 아침 시장에서 해안도로를 건너 녹나무 사이로 난 흙길.
+		if (ground_pos.x>218. && ground_pos.x<266. && ground_pos.y> -38. && ground_pos.y<16.) {
+			vec2 scuff = ground_pos+.08*sin(ground_pos.yx*1.85)+.05*cos(ground_pos*3.);
+			float track = 3.;
+			if(ground_pos.x<226.){
+				for(int i=1;i<16;i++) track=min(track,path_distance(scuff,market_walk_1[i-1],market_walk_1[i]));
+			}else if(ground_pos.y>0.){
+				for(int i=1;i<8;i++) track=min(track,path_distance(scuff,market_walk_0[i-1],market_walk_0[i]));
+			}else{
+				for(int i=1;i<10;i++) track=min(track,path_distance(scuff,market_walk_2[i-1],market_walk_2[i]));
+			}
+			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
+			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
 		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);

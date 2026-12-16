@@ -8,6 +8,7 @@ const WHITE := "f2e7cd"
 const BLUE := "29606d"
 const ORANGE := "db562c"
 const RUBBER := "262f32"
+var market_paths: Array[PackedVector2Array] = []
 var waiting := PackedVector3Array()
 var benches: Vector2
 var beds: Vector2
@@ -56,7 +57,24 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 		var rear := PackedVector3Array()
 		for p: Array in data.west_back:
 			rear.append(Vector3(p[0],.025,p[1]))
-		for i: int in [0,4,5,9]:
+		if data.has("market_paths"):
+			for trail: Array in data.market_paths:
+				var points := PackedVector2Array()
+				for pair: Array in trail:
+					points.append(Vector2(pair[0],-pair[1]))
+				market_paths.append(points)
+			# 기존 보행 구역 안쪽까지 흔적을 이어 두 집 사이에서도 바다로 내려가는 길이 읽히게 한다.
+			market_paths[1].append_array(PackedVector2Array([Vector2(221.49,-28.79),Vector2(222.26,-30.56),
+				Vector2(222.32,-32.45),Vector2(221.94,-34.73),Vector2(221.62,-36.89)]))
+			market_crossing(rear)
+			var grove := preload("res://world/districts/harbor/MarketWalk.gd").new()
+			add_child(grove)
+			grove.global_transform = Transform3D.IDENTITY
+			grove.build(timber)
+		else:
+			barrier(rear[4],rear[5],false)
+			barrier(rear[5],rear[6],false)
+		for i: int in [0,9]:
 			barrier(rear[i],rear[i+1],false)
 		var corner := Vector3(rear[-1].x,.025,42.89)
 		barrier(rear[-1],corner,false)
@@ -174,6 +192,10 @@ func planting() -> void:
 	add_child(verge)
 
 func dress_deck(materials: Dictionary) -> void:
+	var soil := materials.get("Soil") as ShaderMaterial
+	if soil and market_paths.size()==3:
+		for i in 3:
+			soil.set_shader_parameter("market_walk_%d"%i,market_paths[i])
 	var wharf := materials.get("Wharf") as ShaderMaterial
 	if wharf and has_node("WhiteLight"):
 		var east := get_node("WhiteLight") as PierLight
@@ -219,6 +241,21 @@ func seat_view(i: int) -> Vector3:
 		return to_global(waiting[i-2]+Vector3(0,-1.15,24.))
 	# 서쪽 자리에서는 빨간 등대, 동쪽에서는 어선과 건너편 섬을 바라본다.
 	return to_global(Vector3(-17.6,.31,30.) if i==0 else Vector3(1.5,.05,27.))
+
+func market_crossing(rear: PackedVector3Array) -> void:
+	# 시장 쪽 3m를 열어 횡단보도 양쪽에 난간 끝을 맞춘다.
+	barrier(rear[4],Vector3(-35.33,.025,15.97),false)
+	barrier(Vector3(-38.09,.025,17.46),rear[6],false)
+	var axis := Vector3(.533,0,-.846)
+	var sea := Vector3(.846,0,.533)
+	var frame := global_basis.inverse()*Basis(axis,Vector3.UP,sea)
+	var center := to_local(Vector3(250.8,2.345,16.54)+sea*5.94)
+	for j in 10:
+		var tile := center+frame.x*((j-4.5)*.30)
+		piece(tile,Vector3(.295,.022,.295),"c4943c",frame)
+		for a in 5:
+			for b in 5:
+				piece(tile+frame*Vector3(.056*(a-2),.014,.056*(b-2)),Vector3(.027,.009,.027),"e3b053",frame)
 
 func barrier(a: Vector3,b: Vector3,water: bool) -> void:
 	var steps := ceili(a.distance_to(b)/1.84)
