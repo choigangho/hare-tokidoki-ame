@@ -2,6 +2,7 @@ shader_type spatial;
 // 부두에 타설한 콘크리트와 가장자리의 소금 자국. UV는 해안도로에 맞춘 미터 좌표.
 uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 lights;
 varying float up;
 void vertex(){
 	up = NORMAL.y;
@@ -29,6 +30,9 @@ void fragment(){
 		occlusion = .79*exp(-base*9.)+.29*exp(-box_distance(local-vec2(7.5,-1.66),vec2(7.5,.31))*4.);
 		occlusion += .09*(1.-smoothstep(1.9,3.45,abs(local.y)));
 	}
+	vec2 tower = p-(p.x>0.?lights.xy:lights.zw);
+	float foot = box_distance(tower,vec2(1.175));
+	occlusion += .77*exp(-foot*7.)+.18*(1.-smoothstep(.12,1.,foot+salt*.55));
 	vec3 stone_color = mix(vec3(.32,.307,.276),vec3(.21,.23,.228),.48*spray+.27*grain);
 	stone_color *= clamp(.54+.57*grain+.71*salt+.62*fine,.62,1.35);
 	stone_color *= (1.-stain-.46*seam)*(1.-min(.83,occlusion));

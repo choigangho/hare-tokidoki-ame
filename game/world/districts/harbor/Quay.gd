@@ -1,5 +1,7 @@
 class_name HareQuay extends "res://world/buildings/Structure.gd"
 ## 상점길 끝 물가. +X는 해안도로 방향, +Z는 바다 쪽.
+const Landing := preload("res://world/districts/harbor/Landing.gd")
+const PierLight := preload("res://world/districts/harbor/PierLight.gd")
 const IRON := "405453"
 const TOP := "8e9586"
 const WHITE := "f2e7cd"
@@ -43,7 +45,7 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 		barrier(start,Vector3(sign_x*2.6,0,road),false)
 	if data.has("shelters"):
 		for pair: Array in data.shelters:
-			var landing := preload("res://world/districts/harbor/Landing.gd").new()
+			var landing := Landing.new()
 			landing.name = "EastLanding" if pair[0]>0. else "WestLanding"
 			landing.position = Vector3(pair[0],.025,pair[1])
 			add_child(landing)
@@ -53,7 +55,25 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 		var back := Vector3(18.,.025,data.back_edge)
 		var end := Vector3(data.pier_end,.025,data.back_edge+(data.pier_end-18.)*data.skew)
 		barrier(back,end,false)
-		barrier(end,Vector3(end.x,.025,19.89),false)
+		if data.has("promenade"):
+			var entrance := Vector3(end.x,.025,data.promenade[0])
+			var exit_post := Vector3(end.x,.025,data.promenade[1])
+			var corner := Vector3(data.promenade[2],.025,entrance.z)
+			barrier(end,entrance,false)
+			barrier(exit_post,Vector3(end.x,.025,19.89),false)
+			barrier(entrance,corner,false)
+			barrier(corner,Vector3(corner.x,.025,44.88),false)
+			for point: Array in data.lights:
+				var tower := PierLight.new()
+				tower.name = "WhiteLight" if point[0]>0. else "RedLight"
+				tower.position = Vector3(point[0],.025,point[1])
+				add_child(tower)
+				tower.build(point[0]<0.)
+				var sign := get_node("EastLanding" if point[0]>0. else "WestLanding") as Landing
+				var plate := tower.position+Vector3(0,1.56,-.958)-sign.position
+				sign.letter("朝霧港東灯台" if point[0]>0. else "朝霧港西灯台",plate,.047,WHITE,PI,25.)
+		else:
+			barrier(end,Vector3(end.x,.025,19.89),false)
 	for x: float in data.lamps:
 		lamp(Vector3(x,0,data.lamp_depth))
 	life_ring.inner_radius = .228
@@ -136,6 +156,17 @@ func planting() -> void:
 	add_child(verge)
 
 func dress_deck(materials: Dictionary) -> void:
+	var wharf := materials.get("Wharf") as ShaderMaterial
+	if wharf and has_node("WhiteLight"):
+		var east := get_node("WhiteLight") as PierLight
+		var west := get_node("RedLight") as PierLight
+		var enamel := ShaderMaterial.new()
+		enamel.shader = preload("res://shaders/PierLight.gdshader")
+		for texture: String in ["stone","grit"]:
+			enamel.set_shader_parameter(texture,wharf.get_shader_parameter(texture))
+		for tower: PierLight in [east,west]:
+			tower.ship.material_override = enamel
+		wharf.set_shader_parameter("lights",Vector4(east.position.x,east.position.z,west.position.x,west.position.z))
 	for kind: String in ["QuayDeck","QuayBench"]:
 		var mat := materials.get(kind) as ShaderMaterial
 		if mat:

@@ -110,20 +110,29 @@ def zone(world):
 GATE = (11.85,14.65)
 SHELTERS = [(-55.,34.),(24.,14.)]
 PIER_END = 43.
+PROMENADE = (15.1,18.3,55.35)
+LIGHTS = [(-31.5,40),(49.6,41.05)]
+TREE_BEDS = [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
+             (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]
 BACK_EDGE = 8.1
 SKEW = .104
 
 
 def east_landing(z,blocked,x0,y0,scale):
-    row,col = (-1-y0)*scale,(295-x0)*scale
-    j,i = np.indices((31*scale,34*scale))
+    row,col = (-4-y0)*scale,(295-x0)*scale
+    j,i = np.indices((36*scale,57*scale))
     delta = np.stack([(col+i)/scale+x0,(row+j)/scale+y0],axis=-1)-CENTER
     u,d = delta@T,delta@N
     back = BACK_EDGE+SKEW*(u-HALF)
     through = (d>GATE[0]+.22)&(d<GATE[1]-.22)
     entry = (u>HALF-.55)&(u<=HALF+.32)&through
     pier = (u>HALF+.32)&(u<PIER_END-.27)&(d>back+.25)&(d<19.61)
-    floor = pier|entry
+    # 대기소 끝 울타리를 지나 흰 등표까지 돌아 들어가는 물가 산책로.
+    low,high,end = PROMENADE
+    gate = (u>=PIER_END-.27)&(u<PIER_END+.27)&(d>low+.24)&(d<high-.24)
+    path = (u>=PIER_END+.27)&(u<end-.27)&(d>low+.27)&(d<19.61)
+    point = (u>46.39)&(u<end-.27)&(d>low+.27)&(d<44.61)
+    floor = pier|entry|gate|path|point
     z[row+j[floor],col+i[floor]] = LEVEL+.025*(u[floor]>HALF)
     x,y = SHELTERS[1]
     obstacles = (u>x-.21)&(u<x+15.21)&(d>y-2.26)&(d<y-1.02)
@@ -135,6 +144,14 @@ def east_landing(z,blocked,x0,y0,scale):
         obstacles |= (abs(u-post)<.38)&(d>18.99)
     obstacles |= (u<18.38)&(d>END-.32)
     obstacles |= (u<18.99)&(abs(d-17.)<.36)
+    for x,y in TREE_BEDS:
+        obstacles |= (abs(u-x)<1.62)&(abs(d-y)<1.62)
+    x,y = LIGHTS[1]
+    obstacles |= (abs(u-x)<1.39)&(abs(d-y)<1.39)
+    for t in (.5+2*np.arange(4))*25/7:
+        obstacles |= (u>46)&(u<47.03)&(abs(d-20-t)<.38)
+    for t in (.5+2*np.arange(2))*3.5:
+        obstacles |= (abs(u-46-t)<.38)&(d>43.99)
     blocked[row+j[floor&obstacles],col+i[floor&obstacles]] = True
 
 
@@ -386,22 +403,9 @@ def wharves(box,world,origin,frame,groups):
             edge(a,END,0,e-END)
         else:
             edge(a,c,0,e-c)
-    for x,d in [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
-                (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]:
+    for x,d in TREE_BEDS:
         box(x,.11,d,2.8,.25,2.8,'b4aa94')
         box(x,.22,d,2.46,.075,2.46,'645642')
-    # 부두 가장자리의 낮은 등표. 아래 받침부터 등실 위 갓까지.
-    for x,d,tint in [(-31.5,40,'c34128'),(49,42,'ebe4cb')]:
-        for y,w,h in [(.29,2.22,.55),(1.4,1.54,1.72),(3.6,1.19,2.74),(5.05,1.94,.22),
-                      (5.34,.95,.42),(6.31,1.16,.18),(6.5,.68,.23)]:
-            box(x,y,d,w,h,w,tint)
-        box(x,5.89,d,.78,.73,.78,'ffe4a6')
-        for side in [-1,1]:
-            for j in [-1,0,1]:
-                box(x+side*.9,5.51,d+.9*j,.05,.77,.05,tint)
-            box(x+side*.9,5.88,d,.054,.05,1.85,tint)
-            box(x,5.88,d+side*.9,1.8,.05,.054,tint)
-        box(x,7.04,d,.044,.94,.044,'39494a')
 
 
 def lower(kind,pos):
@@ -527,7 +531,7 @@ def build(groups,world):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
-                gate=GATE,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
+                gate=GATE,promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
                 stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 
