@@ -31,6 +31,7 @@ var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
+var thread_row := preload("res://ThreadRow12.gd").new()
 const PassHouse := preload("res://PassHouse12.gd")
 var pass_house: PassHouse
 const HydrangeaHouse := preload("res://HydrangeaHouse12.gd")
@@ -77,6 +78,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var quay_shops := preload("res://QuayShops12.gd").new()
 	add_child(quay_shops)
 	quay_shops.build(timber)
+	add_child(thread_row)
+	thread_row.build_row(timber,cement,masonry,tile_beds)
 	quay_steps()
 	# B2345 측구를 비켜 꺾은 현관. 길과 만나는 아래 참은 열어 둔다.
 	fence([[175.97,159.39,27.258],[175.97,160.245,27.258],
@@ -216,6 +219,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(yard)
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
+		if record.lane=="north_loop":
+			thread_row.tie(record.rails[4])
 		if record.lane=="west_fork":
 			# 삼거리 위 첫 돌계단 아래에서 경사로가 낮아지는 동쪽 모서리를 받친다.
 			span(Vector3(47.77,83.671,-222.713),Vector3(50.31,83.671,-223.031),.392,1.816,"ridge_stone")
@@ -1486,6 +1491,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(at.x-314.5)<9. and absf(at.y+282.5)<4.7 and thread_row.blocked(at):
+		return true
 	if absf(at.x-149.7)<1. and absf(at.y+157.8)<.6 and absf(height-36.7)<1.:
 		for wall in lookout_walls:
 			if wall.has_point(at):
