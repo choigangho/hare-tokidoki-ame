@@ -94,9 +94,13 @@ def existing_steps(ground,read,tmp,draw,additions):
         raise ValueError('B1996 앞 계단의 형상이 바뀌었습니다')
     draw(ground,p,top[marks])
 
+    from thresholds import slab
+    for part in bay_porch(slab):
+        additions.append(part)
+        draw(ground,part[2],part[5])
+
     # B2490의 다섯 단은 포장 높이가 낮아지는 서쪽에서 지면에 닿지 않는다.
     # 원래 디딤판은 그대로 밟고, 비탈에 묻힐 때까지 세 단 더 내린다.
-    from thresholds import slab
     sill = slab(YARD_BASE,YARD_FRONT,-.47,.174,-.014,1.083,0.)
     additions.append(sill)
     draw(ground,sill[2],sill[5])
@@ -155,6 +159,8 @@ def routes():
         path.extend(pos(half+RUN*(j-.5),-SILL-j*rise) for j in range(count,0,-1))
         path.append(pos(0,-SILL))
         result[key] = path
+    result['B2380'] = [(BAY_BASE+BAY_SIDE*x+BAY_FRONT*d-[0,h,0]).tolist()
+                       for x,d,h in [(-.32,1.52,0),(.27,.847,.145),(.82,.76,0),(3.44,.69,0),(9.54,.78,0)]]
     result['B2490'] = [shop_step(i,.72).tolist() for i in [9,7,6,5,4,3,2,1]]
     result['B1996'] = [(WIDE+NORMAL*d-[0,h,0]).tolist() for d,h in [(1.6,0),(.71,.43),(.43,.215)]]
     result['B2487'] = [(np.array([285.8064,17.6-h,-165.08716])+np.array([.9083062,0,-.41830605])*d).tolist()
@@ -190,25 +196,27 @@ def seat_b2490(kind,pos):
     return pos
 
 
+# B2380. 도로가 내려가는 방향을 따라 두 단을 올라 바다가 보이는 툇마루에 닿는다.
+BAY_BASE = np.array([166.47, 21.73, -112.93])
+BAY_SIDE = np.array([9.32, 0., -4.51])/np.hypot(9.32, 4.51)
+BAY_FRONT = np.cross(BAY_SIDE, [0,1,0])
+
+
+def bay_porch(slab):
+    yield slab(BAY_BASE,BAY_FRONT,.04,.55,-.028,1.42,-.145,.74)
+    yield slab(BAY_BASE,BAY_FRONT,.53,10.38,-.028,1.42,0.,2.47)
+
+
 def seat_b2380(kind, pos):
-    """공방 동쪽 긴 계단의 아랫면을 비탈에 묻고 그 안의 석축을 디딤판 아래로 내린다."""
-    if kind not in ('H_found', 'W_ishizumi', 'T_terrace', 'T_ground'):
+    """돌담과 흙이 툇마루 앞면에 비죽 튀어나오지 않게 기초 안쪽으로 물린다."""
+    if kind not in ('W_ishizumi', 'T_terrace', 'T_ground'):
         return pos
-    dx, north = pos[:, 0]-166.47, -pos[:, 2]-112.93
-    length = np.hypot(9.32, 4.51)
-    along = (dx*9.32+north*4.51)/length
-    front = (dx*4.51-north*9.32)/length
-    if kind == 'H_found':
-        hit = ((along>0) & (along<10.36) & (front>-.05) & (front<1.55)
-               & (abs(pos[:, 1]-20.52)<.01))
-        height = 19.0
-    else:
-        hit = ((along>3) & (along<10.39) & (front>.48) & (front<1.56)
-               & (pos[:, 1]>20.80) & (pos[:, 1]<21.45))
-        height = 20.80
+    local = pos-BAY_BASE
+    along, depth = local@BAY_SIDE, local@BAY_FRONT
+    hit = (along>3)&(along<10.39)&(depth>1.325)&(depth<1.60)&(pos[:,1]>19.4)
     if hit.any():
         pos = pos.copy()
-        pos[hit, 1] = height
+        pos[hit] -= (depth[hit]-1.325)[:,None]*BAY_FRONT
     return pos
 
 

@@ -94,6 +94,9 @@ def generate(tmp):
     generate_homes(tmp,env)
 
 
+SEPARATE_STEPS = {"B2487", "B2380"}
+
+
 def facade_version():
     return hashlib.sha256((PLAN/'house_dress.py').read_bytes()).hexdigest()
 
@@ -115,7 +118,8 @@ def generate_homes(tmp,env):
         homes[key]['door']['residential'] = True
     homes['B2231']['door']['z'] = 38.59
     homes['B2531']['door']['z'] = 3.36
-    homes['B2487']['door']['separate_steps'] = True
+    for key in SEPARATE_STEPS:
+        homes[key]['door']['separate_steps'] = True
     for key,z in {'B2113':21.14,'B2295':12.35,'B2532':4.42}.items():
         homes[key]['door']['shop_floor'] = z
     pads.write_text(json.dumps(data,ensure_ascii=False))
@@ -760,7 +764,9 @@ def refresh_homes(tmp):
     desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
     version = tmp/'home/facade.sha256'
     residential = {h['id'] for h in houses if (h.get('door') or {}).get('residential')}
-    if residential.issuperset(RESIDENTIAL) and current == desired and version.exists() and version.read_text()==facade_version():
+    separate = {h['id'] for h in houses if (h.get('door') or {}).get('separate_steps')}
+    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired
+            and version.exists() and version.read_text()==facade_version()):
         return
     with TemporaryDirectory() as scratch:
         folder = Path(scratch)
