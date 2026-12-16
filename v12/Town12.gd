@@ -296,6 +296,10 @@ func _ready() -> void:
 		walker.press = Walk.Press.new()
 		add_child(walker.press)
 		walker.press.build(world.roads,walker.height_at)
+		for upper: bool in [true,false]:
+			var bend := preload("res://DyeBend12.gd").new()
+			add_child(bend)
+			bend.ledge(upper)
 		plant(ProjectSettings.globalize_path("res://../game10/data/v11/").simplify_path()+"/","kaki",Vector3(143.875,22.59,-100.875),.69)
 		school_road(world.roads)
 		var rail_garden := preload("res://RailGarden12.gd").new()

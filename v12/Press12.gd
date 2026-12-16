@@ -23,7 +23,8 @@ func build(roads: Array,ground_height: Callable) -> void:
 		push_error("[town12] 목욕탕 서쪽 도로 누락")
 		return
 	# 안쪽 굽이는 도로 중심선의 각진 모서리 대신 석축 윗선을 따라 돈다.
-	for at: Vector2 in [Vector2(141.53,-102.85),Vector2(142.75,-103.01),Vector2(143.67,-103.14),
+	for at: Vector2 in [Vector2(137.03,-100.58),Vector2(138.10,-101.36),
+			Vector2(139.2,-101.96),Vector2(140.36,-102.52),Vector2(141.53,-102.85),Vector2(142.75,-103.01),Vector2(143.67,-103.14),
 			Vector2(144.25,-102.94),Vector2(144.57,-102.65)]:
 		edge.append(Vector3(at.x,0,at.y))
 	for i in range(2,7):
@@ -52,7 +53,7 @@ func build(roads: Array,ground_height: Callable) -> void:
 	shop.studio()
 
 func blocked(pos: Vector2) -> bool:
-	if pos.x<141. or pos.x>158. or pos.y< -105. or pos.y> -99.:
+	if pos.x<136.6 or pos.x>158. or pos.y< -105. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
 	var p := frontage*at
