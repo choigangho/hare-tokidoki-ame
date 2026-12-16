@@ -153,6 +153,7 @@ func run() -> void:
 		check_ridge_forks()
 		check_bank_entry()
 		check_school_pass()
+		check_hydrangea_stairs()
 		check_fan_landing()
 		check_school_landing()
 		check_school_bridge()
@@ -305,6 +306,50 @@ func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: P
 		if failed:
 			return
 	print("[town12] ",label," 층계참 세 방향 왕복 통과")
+
+func check_hydrangea_stairs() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var house := town.walker.hill.hydrangea_house
+	var steps := PackedVector3Array()
+	for record: Dictionary in records:
+		if record.lane=="LN135":
+			for xy: Array in record.walk:
+				steps.append(Vector3(xy[0],0,-xy[1]))
+	if not house or steps.size()!=39:
+		push_error("[town12] 학교 뒤 윗집과 39단 누락")
+		failed = true
+		return
+	for shift: float in [0.,-.16,.16]:
+		var path := PackedVector3Array([Vector3(192.26,0,-245.4),Vector3(190.59,0,-247.59),Vector3(189,0,-249.57)])
+		for i in range(steps.size()-1,-1,-1):
+			var axis := steps[maxi(i-1,0)].direction_to(steps[mini(i+1,steps.size()-1)])
+			# 집 모서리 앞은 바깥쪽으로 반 발 물린다.
+			var bias := .147*maxf(0.,1.-absf(i-26.)/3.)
+			bias += .109*maxf(0.,1.-absf(i-13.)/12.)
+			bias -= .188*smoothstep(27.,31.,i)*(1.-smoothstep(37.,39.,i))
+			if i==0:
+				bias = .105
+			var pt := steps[i]+axis.cross(Vector3.UP)*(shift+bias)
+			var flat := Vector2(pt.x,pt.z)
+			var h := town.walker.height_at(flat)
+			if not is_finite(h) or absf(h-(44.57-i*6.54/39.))>.018 or town.walker.hill.blocked(flat,h):
+				push_error("[town12] LN135 계단 높이·폭 "+str([i,shift,pt,h]))
+				failed = true
+				return
+			path.append(pt)
+		for d: float in [3.6,3.2,2.785,2.515,2.245,1.75,.62]:
+			var point := house.to_global(Vector3(-shift,0,d))
+			var surface := town.walker.height_at(Vector2(point.x,point.z))
+			var expected := 45.167-.58/3.*clampi(roundi((d-2.245)/.27),0,3)
+			if not is_finite(surface) or absf(surface-expected)>.005:
+				push_error("[town12] 윗집 현관 계단 높이 "+str([point,surface,expected]))
+				failed = true
+				return
+			path.append(point)
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town12] LN135 비탈 39단·윗집 현관 세 단 세 줄 왕복 통과")
 
 func check_school_pass() -> void:
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
@@ -3456,7 +3501,7 @@ func check_ridge() -> void:
 		follow(path)
 		path.reverse()
 		follow(path)
-		if record.lane in ["east_climb","LN126"]:
+		if record.lane in ["east_climb","LN126","LN135"]:
 			continue # 서쪽 구간 수에서는 제외한다.
 		total += record.lips.size()
 		segments += 1

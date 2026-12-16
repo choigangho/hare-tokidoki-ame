@@ -75,7 +75,9 @@ def clear_meters(parts,windows,tree):
             hit = (lo[:,2]<front)&(hi[:,2]>back)&(lo[:,1]<.7)&(hi[:,1]>-1.32)
             return lo[hit,0],hi[hit,0]
         left,right = spans(near,-.18,-.006)
-        if not ((left<.21)&(right>-.21)).any():
+        # B1976의 지붕보다 높은 옛 계량기. 벽이 없으므로 덮개와 관도 걷어 낸다.
+        above_roof = np.linalg.norm(center-[184.243,42.953,-252.752])<.01
+        if not above_roof and not ((left<.21)&(right>-.21)).any():
             continue
         group = {'H_meter':[i,i+1]}
         for k in ('H_frame','H_gutter'):
@@ -102,7 +104,7 @@ def clear_meters(parts,windows,tree):
         valid &= ~((left-.22<off)&(right+.22>off)).any(1)
         valid &= ~((low-.166<off)&(high+.166>off)).any(1)
         options = offsets[valid]
-        if len(options):
+        if len(options) and not above_roof:
             moved += 1
             for k,rows in group.items():
                 positions[k][indices[k][rows].ravel()] += options[0]*axes[0]

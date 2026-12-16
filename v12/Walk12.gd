@@ -209,6 +209,8 @@ func height_at(flat: Vector2) -> float:
 				return -INF
 	if bindery and absf(flat.x-166.)<4.5 and absf(flat.y+180.)<4.5:
 		ground = bindery.floor_at(flat,ground)
+	if hill and hill.hydrangea_house and absf(flat.x-182.)<3. and absf(flat.y+263.)<2.5:
+		ground = hill.hydrangea_house.floor_at(flat,ground)
 	if hill and hill.pass_house and absf(flat.x-259.6)<4.7 and absf(flat.y+264.5)<1.97:
 		ground = hill.pass_house.floor_at(flat,ground)
 	if bank_entry and absf(flat.x-237.)<2.5 and absf(flat.y+266.)<3.7:
