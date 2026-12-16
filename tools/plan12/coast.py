@@ -331,7 +331,14 @@ def coast(build_glb, dest):
     from shipyard import repair_yard
     repair_yard(mesh)
     depots = yards(mesh,origin,u,v)
-    streets(mesh,origin,u,v,floors,depots,z,x,y,dest)
+    # 서쪽 타일 경계의 같은 집 두 쌍. 큰 윤곽만 남기되 나머지 집의 난수 순서는 보존한다.
+    duplicate = np.zeros(len(lots),bool)
+    for center in [[-75.5,179.9],[-80.75,194.1]]:
+        pair = np.flatnonzero(np.linalg.norm(lots[:,:2]-center,axis=1)<1.3)
+        if len(pair)!=2:
+            raise ValueError("서쪽 중복 건물 위치 확인")
+        duplicate[pair[np.argmin(area[pair])]] = True
+    streets(mesh,origin,u,v,floors,depots,z,x,y,dest,duplicate)
     # 범포점에서 큰길로 오르는 골목의 세 집은 SailRow12에서 창과 처마까지 만든다.
     # 바깥 지도의 단순화한 직사각형은 샛길을 침범하므로 그림자 자리만 유지한다.
     close = np.array([[386.128,139.087],[386.962,129.776],[390.659,111.770]])
@@ -340,7 +347,7 @@ def coast(build_glb, dest):
     # LN089 연장부. 동쪽 끝 집은 인접 지도 두 장에 중복돼 있다.
     close = np.vstack([close,[[407.423,192.778],[406.618,211.431],[415.692,196.660]]])
     matches = np.linalg.norm(lots[:,None,:2]-close,axis=2)<.02
-    near = matches.any(axis=1)
+    near = matches.any(axis=1)|duplicate
     if not matches.any(axis=0).all():
         raise ValueError('범포점과 동쪽 전망길 원경 중복 확인')
     ordinary = np.delete(np.arange(len(lots)),depots)
