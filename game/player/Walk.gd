@@ -76,6 +76,7 @@ var port_windows: Array[Node3D] = []
 var shop_landings: Array[Dictionary] = []
 const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
 var track_garden: TrackGarden
+var market_store: Node3D
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
@@ -190,6 +191,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if market_store and Rect2(203.4,-16.,2.,1.6).has_point(flat):
+		var tread: float = market_store.step_at(flat)
+		if is_finite(tread):
+			return tread
 	if track_garden and Rect2(194.,-31.,6.,8.).has_point(flat):
 		var entry := track_garden.floor_at(flat)
 		if is_finite(entry):

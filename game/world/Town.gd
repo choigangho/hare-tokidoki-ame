@@ -152,6 +152,13 @@ func _ready() -> void:
 			tea.timber = village.surface_texture("Wood098")
 			tea.build(house)
 			walker.tea = tea
+		if full and house.id in ["B2432","B2433","B2436"]:
+			var passage := preload("res://world/districts/shopping/MarketPass.gd").new()
+			passage.name = "MarketPass"+str(house.id)
+			add_child(passage)
+			passage.build(house,village.surface_texture("Wood098"))
+			if house.id=="B2436":
+				walker.market_store = passage
 		if full and house.id=="B2432":
 			var garden := preload("res://world/districts/shopping/TrackGarden.gd").new()
 			garden.name = "TrackGarden"

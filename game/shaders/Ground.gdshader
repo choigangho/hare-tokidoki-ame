@@ -386,6 +386,23 @@ void fragment() {
 			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
 			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
 		}
+		// 창고 처마를 지난 뒤 녹나무 그늘로 합쳐지는 길.
+		if(ground_pos.x>211. && ground_pos.x<223. && ground_pos.y< -17. && ground_pos.y> -23.){
+			vec2 p = ground_pos+.072*sin(ground_pos.yx*1.74)+.034*cos(ground_pos*3.3);
+			vec2 bend = vec2(217.12,-20.81);
+			float dist = min(path_distance(p,vec2(212.2,-19.26),bend),
+				path_distance(p,bend,vec2(220.95,-21.2)));
+			worn = max(worn,.88*(1.-smoothstep(.16,.73,dist+.51*(noise-.27))));
+		}
+		// 수국집 샛길에서 키 큰 관목을 비켜 시장의 녹나무 길로 이어진다.
+		if(ground_pos.x>211. && ground_pos.x<222. && ground_pos.y< -20. && ground_pos.y> -26.5){
+			vec2 p = ground_pos+.073*sin(ground_pos.yx*2.16)+.041*cos(ground_pos*3.);
+			vec2 bend = vec2(216.25,-24.02);
+			float dist = min(path_distance(p,vec2(212.67,-22.64),bend),
+				path_distance(p,bend,vec2(218.74,-25.18)));
+			dist = min(dist,path_distance(p,vec2(218.74,-25.18),vec2(220.33,-24.94)));
+			worn = max(worn,.96*(1.-smoothstep(.19,.87,dist+.52*(noise-.27))));
+		}
 		// 꽃집 뒤 콘크리트에서 공동주택 뒤뜰의 녹나무 길로 합류한다.
 		if(ground_pos.x>229. && ground_pos.x<237. && ground_pos.y< -39. && ground_pos.y> -44.){
 			vec2 scuff = ground_pos+.081*sin(ground_pos.yx*1.86)+.043*cos(ground_pos*3.);
