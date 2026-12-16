@@ -1,5 +1,7 @@
 class_name Press12 extends "res://Shop12.gd"
 ## 목욕탕 서쪽 굽이에서 보이는 판화 작업실과 바닷길.
+const Corner := preload("res://OrchardCorner12.gd")
+var wall_inverse := Corner.wall().affine_inverse()
 const TEAL := "476967"
 const WOOD := "70503c"
 const RIM := "978876"
@@ -56,6 +58,10 @@ func blocked(pos: Vector2) -> bool:
 	if pos.x<136.6 or pos.x>158. or pos.y< -105. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
+	var local := wall_inverse*at
+	var pt := Vector2(local.x,local.z)
+	if pt.distance_squared_to(pt.clamp(Corner.BED.position,Corner.BED.end))<.23*.23:
+		return true
 	var p := frontage*at
 	if p.x>-.19 and p.x<10. and p.z>-.2 and p.z<.587:
 		return true
