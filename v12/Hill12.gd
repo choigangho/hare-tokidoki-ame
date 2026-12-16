@@ -203,6 +203,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="north_rest":
+			var pavilion := preload("res://NorthRest12.gd").new()
+			add_child(pavilion)
+			pavilion.build(timber,part_material("ridge_stone"),part_material("west_landing"),record.patio,record.rails)
 		if record.lane=="west_loop":
 			var ivy := preload("res://BankPlants12.gd").new()
 			add_child(ivy)
@@ -290,7 +294,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -1550,6 +1554,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if at.x< -8.8 and absf(at.y+288.57)<2.42 and preload("res://NorthRest12.gd").blocked(at):
+		return true
 	if absf(at.x-314.5)<9. and absf(at.y+282.5)<4.7 and thread_row.blocked(at):
 		return true
 	if absf(at.x-149.7)<1. and absf(at.y+157.8)<.6 and absf(height-36.7)<1.:
