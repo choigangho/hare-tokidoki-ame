@@ -40,6 +40,7 @@ const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
 const RailShade := preload("res://world/districts/west/RailShade.gd")
+var shade_east := PackedVector2Array()
 var shade_edge := PackedVector2Array()
 var park_edge := PackedVector2Array()
 const ParkWalk := preload("res://world/districts/west/ParkWalk.gd")
@@ -405,8 +406,11 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if hill and RailShade.ZONE.has_point(at) and RailShade.blocked(at):
 		return true
-	if Rect2(248.,-33.,12.,8.).has_point(at) and near_fence(at,shade_edge):
-		return true
+	if Rect2(248.,-33.,12.,12.).has_point(at):
+		if near_fence(at,shade_edge) or near_fence(at,shade_east):
+			return true
+		if at.y>=-25.36 and at.y<=-22.01 and absf(at.x-255.)>.44 and absf(at.x-255.)<.9:
+			return true
 	if foot_y>2. and Rect2(-27.,-22.,115.,50.).has_point(at) and near_fence(at,park_edge):
 		return true
 	if hill and ParkWalk.AREA.has_point(at) and ParkWalk.blocked(at):

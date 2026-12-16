@@ -54,6 +54,42 @@ def harbor_loop(world):
     return np.vstack([east,upper[1:],west,shore[1:]])
 
 
+# 녹나무 아래 둔덕. 12.5 cm 보행 칸의 경계에 디딤판 끝을 맞춘다.
+BROW = 25.1875
+RUN = .375
+STEPS = (3.87,3.70,3.53,3.35,3.17,2.99,2.81,2.65)
+AXIS = 255.
+
+
+def bank_stairs(groups):
+    stone,wood = [],[]
+    def block(parts,x,y,z,w,h,l,color,pitch=0.):
+        c,s = np.cos(pitch),np.sin(pitch)
+        parts.append(([x,y,z],[w,h,l],(np.array(list(bytes.fromhex(color)))/255)**2.2,
+                      [[1,0,0],[0,c,s],[0,-s,c]]))
+    # 윗참은 비탈이 꺾이기 전까지 물려서 첫 단을 오르내리는 역단차를 없앤다.
+    block(stone,0,STEPS[0]-.24,-.375,1.46,.48,.75,'968973')
+    for side in (-1,1):
+        block(wood,side*.695,STEPS[0]-.12,-.375,.09,.32,.75,'75583d')
+    for i,h in enumerate(STEPS):
+        z = (i+.5)*RUN
+        block(stone,0,h-.26,z,1.46,.48,RUN,'716858')
+        block(stone,0,h-.046,z-.022,1.42,.092,RUN-.046,'a3947a' if i%3 else '93856d')
+        block(wood,0,h-.145,z+RUN/2-.03,1.5,.302,.061,'785039')
+        for side in (-1,1):
+            block(wood,side*.695,h-.12,z,.09,.32,RUN,'75583d')
+    # 한쪽 손잡이만 세워 앉은 눈높이에서 바다 쪽을 비운다.
+    fall = STEPS[0]-STEPS[-1]
+    length = RUN*(len(STEPS)-1)
+    for i in (0,3,7):
+        y = STEPS[0]+.83-fall*i/(len(STEPS)-1)
+        block(wood,-.695,y-.55,(i+.5)*RUN,.085,1.1,.085,'604d38')
+    block(wood,-.695,(STEPS[0]+STEPS[-1])*.5+.84,RUN*len(STEPS)/2,
+          .09,.075,np.hypot(fall,length)+.28,'937055',np.arctan2(fall,length))
+    for parts,kind in [(stone,'Paving'),(wood,'Timber')]:
+        solids(groups,np.array([AXIS,0.,-BROW]),np.eye(3),parts,kind)
+
+
 def zone(world):
     # 집 사이 좁은 길은 차도 안쪽으로 제한한다. 집과 계단의 장애물 검사는 기존 마을과 같다.
     street = LineString(coast_road(world)).buffer(1.32)
@@ -64,12 +100,22 @@ def zone(world):
     crossing = crossing.union(pavement)
     main = [LineString(np.array(r['pts'])[:,:2]).buffer(min(5.05,r['w']*.45),cap_style=2)
             for r in world['roads'] if r['w']>10 and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05]
-    return street.union(crossing).union(landing).union(main[0]).union(main[1])
+    # 뒤쪽 난간을 돌아 정류장의 서쪽 끝으로 들어간다.
+    bank = Polygon([(253.9,27),(256.1,27),(256.1,22.6),(259,22),(263.6,18.2),
+                    (265.5,14),(265,11.5),(261,12),(254,16),(252.9,20),(253.9,22.6)])
+    return bank.union(street).union(crossing).union(landing).union(main[0]).union(main[1])
 
 
 def paving(z,blocked,x0,y0,scale):
-    row,col = (-11-y0)*scale,(264-x0)*scale
-    j,i = np.indices((37*scale,43*scale))
+    for index,height in enumerate(STEPS):
+        north = BROW-index*RUN
+        bottom = int(np.ceil((north-RUN-y0)*scale))
+        top = int(np.ceil((north+(.75 if index==0 else 0.)-y0)*scale))
+        x = round((AXIS-x0)*scale)
+        radius = round(.75*scale)
+        z[bottom:top,x-radius:x+radius+1] = height
+    row,col = (-11-y0)*scale,(263-x0)*scale
+    j,i = np.indices((37*scale,44*scale))
     delta = np.stack([i/scale+x0+col/scale,j/scale+y0+row/scale],axis=-1)-CENTER
     u,d = delta@T,delta@N
     top = (abs(u)<HALF-.23)&(d>=START)&(d<=END-.28)
@@ -87,6 +133,8 @@ def paving(z,blocked,x0,y0,scale):
         along = (u-inner)*sign
         walk = (along>=0)&(along<abs(outer-inner))&(d>=BACK)&(d<=FRONT)
         z[row+j[walk],col+i[walk]] = LEVEL-DROP*np.clip(1-along[walk]/RAMP,0,1)
+    # 둔덕에서 보도 뒤로 접근할 때 정류장 철책을 관통하지 않게 한다.
+    mask |= (u>=-12.9)&(u<=-3.2)&(abs(d+8.436)<.16)
     for key,w,l in [('pole',.44,.44),('bike',1.12,.51),('post',.45,.45)]:
         x,y = STOP[key]
         mask |= (abs(u-x)<w)&(abs(d-y)<l)
@@ -366,6 +414,7 @@ def drain(source,world):
 
 
 def build(groups,world):
+    bank_stairs(groups)
     origin = np.array([CENTER[0],LEVEL,-CENTER[1]])
     frame = np.array([[T[0],0,-T[1]],[0,1,0],[N[0],0,-N[1]]])
     parts = []

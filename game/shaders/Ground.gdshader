@@ -14,6 +14,7 @@ uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform vec2 flats_path[9];
 uniform vec2 tree_lane[16];
+uniform vec2 bank_path[12];
 uniform bool signed_margin;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_asphalt;
@@ -345,6 +346,15 @@ void fragment() {
 			}
 			float margin = track+.54*(noise-.27)+.046*sin(ground_pos.y*4.7);
 			worn = max(worn,.87*(1.-smoothstep(.06,.66,margin)));
+		}
+		if (ground_pos.x>253. && ground_pos.x<267. && ground_pos.y> -30. && ground_pos.y< -11.) {
+			vec2 scuff = ground_pos+.085*sin(ground_pos.yx*2.1)+.056*cos(ground_pos*.93);
+			float track = 3.;
+			for (int i=1;i<12;i++) {
+				track = min(track,path_distance(scuff,bank_path[i-1],bank_path[i]));
+			}
+			float margin = track+.54*(noise-.27)+.046*sin(ground_pos.y*4.7);
+			worn = max(worn,.89*(1.-smoothstep(.12,.77,margin)));
 		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);

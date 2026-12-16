@@ -61,18 +61,18 @@ func tuft() -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return mesh
 
-func bank(beds: Array) -> MultiMeshInstance3D:
+func bank(beds: Array, roots: Array = ROOTS) -> MultiMeshInstance3D:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = tuft()
-	batch.instance_count = ROOTS.size()
-	for i in ROOTS.size():
+	batch.instance_count = roots.size()
+	for i in roots.size():
 		var turn := Basis(Vector3.UP,rng.randf()*TAU)
 		var scale_m := rng.randf_range(.64,1.02)
-		var p: Vector3 = ROOTS[i]
+		var p: Vector3 = roots[i]
 		if i%3!=1:
 			beds.append(["fern" if i%3==0 else "sedge",p.x,p.y-.035,p.z,.56+.21*sin(i),float(i)])
-		batch.set_instance_transform(i,Transform3D(turn.scaled(Vector3.ONE*scale_m),ROOTS[i]-Vector3.UP*.06))
+		batch.set_instance_transform(i,Transform3D(turn.scaled(Vector3.ONE*scale_m),roots[i]-Vector3.UP*.06))
 	var clump := MultiMeshInstance3D.new()
 	clump.multimesh = batch
 	var mat := ShaderMaterial.new()

@@ -6,6 +6,12 @@ const PATH := [Vector2(230.63,-55.35),Vector2(231.37,-52.1),Vector2(232.56,-49.6
 		Vector2(246.4,-33.91),Vector2(249,-32.8),Vector2(251.35,-31.16),Vector2(253,-30),
 		Vector2(254.36,-28.24)]
 
+# 비탈 아래에서 정류장 뒤 철책의 서쪽 끝을 돌아 보도에 붙는다.
+const BANK := [PATH[-1],Vector2(255.,-26.94),Vector2(255.,-25.34),Vector2(255.,-21.86),
+		Vector2(255.63,-20.49),Vector2(257.54,-18.66),Vector2(259.36,-17.52),
+		Vector2(260.91,-16.32),Vector2(262.38,-14.43),Vector2(263.46,-13.31),
+		Vector2(264.23,-12.45),Vector2(265.48,-13.02)]
+
 const SEAT := Vector3(251.28,3.86,-28.02)
 const FRAME := Basis(Vector3.UP,.68)
 const REST := SEAT+FRAME.z*.075+Vector3.UP*1.25
@@ -61,6 +67,7 @@ func build(village: HareDistricts,walker: HareWalk) -> void:
 	var soil := village.materials.get("Soil") as ShaderMaterial
 	if soil:
 		soil.set_shader_parameter("tree_lane",PackedVector2Array(PATH))
+		soil.set_shader_parameter("bank_path",PackedVector2Array(BANK))
 	# 실외기의 두 받침발 아래로 비탈이 떨어지는 곳.
 	var along := Vector3(-1.53,0,-5.14).normalized()
 	var wall := Basis(along,Vector3.UP,along.cross(Vector3.UP))
@@ -85,18 +92,33 @@ func build(village: HareDistricts,walker: HareWalk) -> void:
 		var y := walker.height_at(p)
 		if is_finite(y):
 			plants.append([["meadow","sedge","fern"][i%3],p.x,y-.035,p.y,.58+.23*cos(i*1.4),i*2.4])
+	# 계단 입구는 비우고, 밧줄과 충돌선이 같은 두 줄의 기둥을 따른다.
+	walker.shade_edge = rope([Vector2(249.,-26.41),Vector2(250.1,-26.41),
+			Vector2(252.07,-26.41),Vector2(254.04,-26.41)],walker,plants)
+	walker.shade_east = rope([Vector2(256.01,-26.41),Vector2(257.87,-26.54),
+			Vector2(258.18,-28.43),Vector2(258.46,-30.32),Vector2(258.23,-32.21)],walker,plants)
+	for i in range(23):
+		var angle := i*2.4
+		var p := Vector2(253.124,-31.528)+Vector2.from_angle(angle)*(.56+.24*sin(i*3.5))
+		var y := walker.height_at(p)
+		if is_finite(y):
+			plants.append(["fern" if i%4==0 else "sedge",p.x,y-.035,p.y,.44+.18*sin(angle),angle])
+	bank_flowers(plants,walker)
+	vine_bed(walker)
+	village.plant_groups(plants)
+	finish_parts()
+
+func rope(points: Array,walker: HareWalk,plants: Array) -> PackedVector2Array:
+	var edge_line := PackedVector2Array()
 	var previous := Vector3.ZERO
-	# 둔덕 끝에 낮게 늘어진 밧줄. 기둥은 각 자리의 실제 보행면에 맞춘다.
-	for edge: Vector2 in [Vector2(249.,-26.41),Vector2(250.1,-26.41),Vector2(252.07,-26.41),
-			Vector2(254.04,-26.41),Vector2(256.01,-26.41),Vector2(257.87,-26.54),
-			Vector2(258.18,-28.43),Vector2(258.46,-30.32),Vector2(258.23,-32.21)]:
+	for edge: Vector2 in points:
 		var h := walker.height_at(edge)
 		if not is_finite(h):
 			continue
 		var post := Vector3(edge.x,h,edge.y)
 		piece(post+Vector3.UP*.18,Vector3(.105,.93,.105),CEMENT)
 		piece(post+Vector3.UP*.53,Vector3(.112,.052,.112),IRON)
-		walker.shade_edge.append(edge)
+		edge_line.append(edge)
 		if previous!=Vector3.ZERO:
 			var last := previous+Vector3.UP*.53
 			for j in range(1,9):
@@ -110,14 +132,7 @@ func build(village: HareDistricts,walker: HareWalk) -> void:
 				if is_finite(y):
 					plants.append([["sedge","foxtail","meadow"][j%3],p.x,y-.04,p.y,.68+.24*sin(p.x*5.),j*2.4])
 		previous = post
-	for i in range(23):
-		var angle := i*2.4
-		var p := Vector2(253.124,-31.528)+Vector2.from_angle(angle)*(.56+.24*sin(i*3.5))
-		var y := walker.height_at(p)
-		if is_finite(y):
-			plants.append(["fern" if i%4==0 else "sedge",p.x,y-.035,p.y,.44+.18*sin(angle),angle])
-	village.plant_groups(plants)
-	finish_parts()
+	return edge_line
 
 func bench(walker: HareWalk) -> void:
 	var frame := FRAME
@@ -133,3 +148,66 @@ func bench(walker: HareWalk) -> void:
 		piece(SEAT+frame*Vector3(0,.696+i*.155,-.194-i*.038),Vector3(1.85,.14,.042),"946c4c",frame.rotated(frame.x,-.24))
 	for i in range(-2,3):
 		walker.pots.append(SEAT+frame.x*i*.39)
+
+func bank_flowers(plants: Array,walker: HareWalk) -> void:
+	# 길 가장자리에서 바깥으로 갈수록 큰 포기를 섞는다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2561
+	# 계단 옆 급경사는 보행 지도에서 빠지므로 양쪽 실제 흙 높이를 따른다.
+	var roots := []
+	for i in range(9):
+		var west: float = [2.54,2.67,2.83,3.10,3.36,3.56,3.74,3.82,3.88][i]
+		var east: float = [2.49,2.56,2.64,2.85,3.06,3.30,3.55,3.67,3.79][i]
+		for j in range(5):
+			var n := 22.+.5*i+.065*j
+			var x := rng.randf_range(.93,1.34)
+			plants.append(["sedge" if j%3 else "fern",255.-x,west-.04,-n,rng.randf_range(.48,.91),i+j])
+			plants.append(["meadow" if j%3 else "foxtail",255.+x,east-.045,-n,rng.randf_range(.54,1.08),i-j])
+		if i<4 or i==7:
+			roots.append(Vector3(253.92,west,-22.-.5*i))
+		if i>3:
+			roots.append(Vector3(256.07,east,-22.-.5*i))
+	for p: Vector3 in [Vector3(259.5,2.59,-20.5),Vector3(260.5,2.53,-20.),Vector3(261.5,2.44,-19.75),
+			Vector3(257.,2.36,-15.),Vector3(257.43,2.37,-14.94),Vector3(258.,2.38,-14.5)]:
+		plants.append(["ajisai",p.x,p.y-.06,p.z,rng.randf_range(.56,.93),rng.randf()*TAU])
+		walker.pots.append(p)
+	add_child(preload("res://world/nature/Daylily.gd").new().bank(plants,roots))
+	for i in range(4,BANK.size()-1):
+		var a: Vector2 = BANK[i-1]
+		var b: Vector2 = BANK[i]
+		var across := a.direction_to(b).orthogonal()
+		for side: float in [-1.,1.]:
+			var center := a.lerp(b,rng.randf())+across*side*rng.randf_range(1.24,2.05)
+			for j in range(19):
+				var p := center+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(.04,1.05)
+				if (p-a).dot(across)*side<.86 or p.y> -13.9 or p.x>263.13:
+					continue
+				var h := walker.height_at(p)
+				if not is_finite(h):
+					continue
+				var kind: String = ["meadow","sedge","foxtail","meadow","fern"][j%5]
+				plants.append([kind,p.x,h-.046,p.y,rng.randf_range(.48,1.14),rng.randf()*TAU])
+
+func vine_bed(walker: HareWalk) -> void:
+	var bed := HareGlory.new()
+	bed.position = Vector3(255.08,2.38,-15.15)
+	bed.rotation.y = 2.*PI/3.
+	add_child(bed)
+	bed.leaves.rng.seed = 2561
+	bed.piece(Vector3(0,.04,0),Vector3(3.39,.21,.55),bed.SOIL)
+	for side: float in [-1.,1.]:
+		bed.piece(Vector3(0,.03,side*.295),Vector3(3.5,.31,.046),bed.WOOD)
+		bed.piece(Vector3(side*1.71,.03,0),Vector3(.056,.31,.56),bed.WOOD)
+	for i in range(5):
+		var x := (i-2)*.82
+		bed.span(Vector3(x,-.06,.13),Vector3(x,1.72,-.05),.041,.041,bed.WOOD)
+		for side: float in [-1.,1.]:
+			walker.pots.append(bed.to_global(Vector3(x+side*.185,.07,.1)))
+	for i in range(4):
+		bed.piece(Vector3(0,.46+.39*i,.08-.039*i),Vector3(3.5,.026,.026),bed.WOOD)
+	for i in range(14):
+		var x := -1.56+i*.24
+		bed.span(Vector3(x,.14,.11),Vector3(x,1.64,-.04),.009,.009,"c5b897")
+		bed.climb(Vector3(x,.14,.12),1.09+.4*cos(i*.67),.1,i)
+	bed.finish_vines()
+	bed.finish_parts()
