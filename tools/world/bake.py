@@ -42,6 +42,8 @@ import grove
 ROOT = Path(__file__).resolve().parents[2]
 PLAN = ROOT / 'tools/terrain'
 OUT = ROOT / 'game/generated'
+# B2404는 해협 계단이 창 앞을 가로질러 아래층 점포로 드나들 수 없다.
+RESIDENTIAL = ('B2231','B2243','B2377','B2404')
 ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
@@ -109,7 +111,7 @@ def generate_homes(tmp,env):
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
     # 아래층 길과 평면에서만 닿은 옹벽 위 점포는 만들지 않는다. 지도상의 주택 현관을 쓴다.
-    for key in ('B2231','B2243','B2377'):
+    for key in RESIDENTIAL:
         homes[key]['door']['residential'] = True
     homes['B2231']['door']['z'] = 38.59
     homes['B2531']['door']['z'] = 3.36
@@ -757,7 +759,8 @@ def refresh_homes(tmp):
     current = next(h['poly'] for h in houses if h['id']=='B2367')
     desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
     version = tmp/'home/facade.sha256'
-    if current == desired and version.exists() and version.read_text()==facade_version():
+    residential = {h['id'] for h in houses if (h.get('door') or {}).get('residential')}
+    if residential.issuperset(RESIDENTIAL) and current == desired and version.exists() and version.read_text()==facade_version():
         return
     with TemporaryDirectory() as scratch:
         folder = Path(scratch)

@@ -1316,6 +1316,25 @@ func check_tile_pass() -> void:
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
 
 func check_bay_stairs() -> void:
+	var hill := town.walker.hill
+	const BayEntry := preload("res://world/districts/hillside/BayEntry.gd")
+	var entry := hill.get_node_or_null("BayEntry") as BayEntry
+	if not entry:
+		push_error("[town] 해협 계단 위층 현관 누락. 주택 자료를 다시 생성해 주세요.")
+		failed = true
+		return
+	var span := entry.hinge.distance_to(entry.latch)
+	if span<.95 or span>1.22 or absf(entry.position.y+.04-BayEntry.DOOR.y)>.001:
+		push_error("[town] 해협 계단 현관 문턱과 쪽문 폭 확인 필요")
+		failed = true
+		return
+	for i in 11:
+		var p := entry.hinge.lerp(entry.latch,i*.1)
+		if not hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town] 해협 계단 쪽문 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 해협 계단 위층 현관과 쪽문 경계 11곳 통과")
 	check_east_branch("bay_stairs","역 뒤 종이등 거리에서 해협 계단 143단","walk",226,143,
 		PackedVector2Array([Vector2(152.54,-50.44),Vector2(152.08,-51.8)]),2)
 

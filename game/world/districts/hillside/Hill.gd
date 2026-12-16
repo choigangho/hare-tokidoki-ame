@@ -330,6 +330,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="port_road":
 				port_barrier(points)
 				continue
+			if record.lane=="bay_stairs" and points==record.rails[1]:
+				var porch := preload("res://world/districts/hillside/BayEntry.gd").new()
+				add_child(porch)
+				if porch.connect_steps(self,points,timber):
+					continue
+				porch.free()
 			if record.lane=="upper_bend" and points==record.rails[0]:
 				preload("res://world/districts/hillside/EavesWalk.gd").route(self,points,record.gates[0])
 				continue
