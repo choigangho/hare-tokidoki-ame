@@ -46,6 +46,10 @@ func build() -> bool:
 		ferry.name = "Ferry"
 		add_child(ferry)
 		ferry.build(channel)
+		var tug := preload("res://world/districts/harbor/Tug.gd").new()
+		tug.name = "Tug"
+		add_child(tug)
+		tug.build(channel)
 	grove(folder+"trees.json")
 	print("[town] 전체 마을 묶음 ",cell_count)
 	return true
