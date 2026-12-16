@@ -209,6 +209,8 @@ func height_at(flat: Vector2) -> float:
 		ground = preload("res://world/districts/harbor/Coffee.gd").gate_floor(flat,ground)
 	if hill and HareHill.LemonBend.AREA.has_point(flat):
 		ground = HareHill.LemonBend.floor_at(flat,ground)
+	if hill and HareHill.PianoFoot.AREA.has_point(flat):
+		ground = HareHill.PianoFoot.floor_at(flat,ground)
 	if hill and HareHill.Boats.AREA.has_point(flat):
 		ground = HareHill.Boats.floor_at(flat,ground)
 	if hill and EavesWalk.AREA.has_point(flat):
