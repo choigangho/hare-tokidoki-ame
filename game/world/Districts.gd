@@ -294,6 +294,9 @@ func plant_groups(trees: Array) -> void:
 			extent *= .58
 		if species=="kaki" and p.distance_squared_to(Vector3(257.03,3.387,-25.224))<.01:
 			p = Vector3(260.,2.93,-25.)
+		# 꽃집 옆 보도에서 낮은 가지 아래로 지나갈 수 있게 줄기를 높인다.
+		if species=="kusu" and p.distance_squared_to(Vector3(212.,2.85,-46.))<.01:
+			extent *= Vector3(.94,1.51,.94)
 		# 시장 흙길 끝에서 창문 앞 관목을 낮추고 감나무 곁가지 아래를 비운다.
 		if species=="shrub" and p.distance_squared_to(Vector3(221.1,2.996,-31.489))<.01:
 			extent *= .49

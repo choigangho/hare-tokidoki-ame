@@ -44,7 +44,8 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
 	shutter_edge()
-	florist()
+	street_tree()
+	florist(house,edges)
 	for run: Vector3 in [Vector3(.024,2.962,.455),Vector3(3.,4.19,.16),
 			Vector3(4.25,4.56,.516),Vector3(4.59,9.11,.16),Vector3(9.15,13.59,.712)]:
 		for x: float in [run.x,run.y]:
@@ -130,7 +131,63 @@ func shutter_edge() -> void:
 		piece(Vector3(x,.789,.176),Vector3(.203,.059,.044),INK)
 		piece(Vector3(x,.786,.198),Vector3(.167,.023,.016),STONE)
 
-func florist() -> void:
+func street_tree() -> void:
+	# 골목 앞 보도 높이 3.13m. 흙 위에 네 조각으로 끼운 주철 보호판.
+	var center := to_local(Vector3(212.,3.13,-46.))
+	var iron := "55534b"
+	tube(rounds,center+Vector3.DOWN*.04,.79,.092,"49382a")
+	for i in 32:
+		var frame := Basis(Vector3.UP,TAU*i/32.)
+		var ray := frame.z
+		piece(center+ray*.558+Vector3.UP*.015,Vector3(.019,.024,.441),iron,frame)
+		for r: float in [.35,.426,.505,.59,.677,.761]:
+			piece(center+ray*r+Vector3.UP*.017,Vector3(r*.199,.022,.025),iron,frame)
+	for i in 4:
+		var axis := Basis(Vector3.UP,PI*.5*i)
+		piece(center+axis.z*.566+Vector3.UP*.017,Vector3(.055,.024,.454),iron,axis)
+		tube(rounds,center+axis.z*.719+Vector3.UP*.031,.018,.009,STONE)
+		for j in range(-3,4):
+			var edge := axis*Basis(Vector3.UP,TAU*j/28.)
+			piece(center+edge.z*.824+Vector3.DOWN*.04,Vector3(.183,.142,.096),STONE,edge)
+
+func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
+	# 골목에서 돌아서면 보이는 꽃집 옆창. 두 창 사이에 벽등과 작은 상호판을 단다.
+	var corner: Array = house.poly[4]
+	var start: Array = house.poly[5]
+	var origin := to_local(Vector3(start[0],house.z,-float(start[1])))
+	var right := origin.direction_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
+	var wall := Basis(right,Vector3.UP,right.cross(Vector3.UP))
+	var sign_at := origin+wall*Vector3(3.52,1.64,.036)
+	piece(sign_at,Vector3(.54,.726,.064),TEAL,wall)
+	piece(sign_at+wall.z*.034,Vector3(.493,.679,.013),PAPER,wall)
+	letter("花",sign_at+wall*Vector3(0,.071,.045),.311,TEAL,wall.get_euler().y,32.)
+	letter("雨あがり",sign_at+wall*Vector3(0,-.198,.045),.082,TEAL,wall.get_euler().y,21.)
+	piece(sign_at+wall*Vector3(0,.574,.083),Vector3(.054,.049,.236),TEAL,wall)
+	tube(rounds,sign_at+wall*Vector3(0,.525,.179),.105,.049,TEAL)
+	tube(rounds,sign_at+wall*Vector3(0,.483,.179),.068,.058,GLOW)
+	for s: Vector2 in [Vector2(1.66,1.94),Vector2(4.956,1.09)]:
+		var ledge := origin+wall*Vector3(s.x,.96,.16)
+		piece(ledge,Vector3(s.y,.067,.325),CEDAR,wall)
+		piece(ledge+wall*Vector3(0,.091,.154),Vector3(s.y,.152,.034),TEAL,wall)
+		for d: float in [-1.,1.]:
+			var anchor := ledge+wall.x*d*(s.y*.5-.092)
+			var front := to_global(anchor+wall.z*.158)
+			edges.append(Vector2(front.x,front.z))
+			span(anchor-wall.z*.13-Vector3.UP*.297,anchor+wall.z*.118,.032,.037,TEAL)
+		var count := 7 if s.x<3. else 4
+		for i in count:
+			var pot := ledge+wall.x*(i-(count-1)*.5)*.249
+			tube(rounds,pot+Vector3.UP*.126,.104,.193,"ae7350")
+			tube(rounds,pot+Vector3.UP*.216,.114,.026,"ae7350")
+			tube(rounds,pot+Vector3.UP*.232,.098,.009,INK)
+			flowers.bunch(pot+Vector3.UP*.239,.211+.058*sin(i*2.4),Color("efabb4" if i%3 else "f8ecd3"),8)
+	var pipe := origin+wall*Vector3(6.37,0,.077)
+	tube(rounds,pipe+Vector3.UP*1.652,.048,3.351,"94958c")
+	for h: float in [.27,1.334,2.87]:
+		tube(rounds,pipe+Vector3.UP*h,.059,.036,TEAL)
+		piece(pipe+Vector3.UP*h-wall.z*.046,Vector3(.12,.044,.083),TEAL,wall)
+
+func florist(house: Dictionary,edges: PackedVector2Array) -> void:
 	piece(Vector3(11.415,3.665,.245),Vector3(4.295,1.077,.094),TEAL)
 	piece(Vector3(11.415,3.665,.303),Vector3(4.146,.942,.038),PAPER)
 	letter("雨 あ が り 花 店",Vector3(11.415,3.702,.341),.393,TEAL)
@@ -183,6 +240,7 @@ func florist() -> void:
 		var x := 9.956+i*.976
 		piece(Vector3(x,1.4,.738),Vector3(.276,.114,.02),CREAM)
 		letter(["一輪  180円","一輪  220円","一輪  250円","一輪  150円"][i],Vector3(x,1.411,.755),.037,INK,0.,11.)
+	side_window(house,edges)
 	var display := MeshInstance3D.new()
 	display.mesh = flowers.mesh_from_faces()
 	add_child(display)
