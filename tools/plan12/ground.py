@@ -8,6 +8,7 @@ import bay_stairs
 import tile_pass
 import ridge_link
 import west_descent
+import west_loop
 import needle_lane
 import port_link
 import upper_bend
@@ -156,6 +157,7 @@ def build_walk(read, tmp, plan, dest, additions):
     for grid in (z,paths):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.courses())
+    east_climb.pave_rows(paths,X0,Y0,SCALE,west_loop.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,needle_lane.courses(tmp/"world_v11.json"))
     extension = paths>VOID
@@ -189,7 +191,7 @@ def build_walk(read, tmp, plan, dest, additions):
     landing = Polygon([(180.49,261.54),(181.71,261.43),(184.28,263.46),
                        (183.54,264.57),(180.46,262.85)])
     allowed = allowed.union(landing.difference(homes))
-    extra = extra.union(west_descent.zone(world).difference(homes))
+    extra = extra.union(west_descent.zone(world).union(west_loop.zone(world)).difference(homes))
     extra = extra.union(needle_lane.zone(tmp/"world_v11.json").difference(homes))
     prepare(allowed)
     prepare(extra)
@@ -248,6 +250,8 @@ def build_walk(read, tmp, plan, dest, additions):
     # 양옆으로 1칸을 물려 벽과 단차의 테두리에서 몸이 뜨는 일을 줄인다.
     z[~ndi.binary_erosion(z>VOID)] = VOID
     needle_lane.pave_core(z,X0,Y0,SCALE,tmp/"world_v11.json")
+    # 서쪽 가게 뒤 첫 굽이. 벽 위의 처마와 아래쪽 옹벽은 보행자 높이 밖이다.
+    east_climb.pave_inset(z,X0,Y0,SCALE,west_loop.courses()[:19],.32)
     cells, links = graph(z)
     _, label = connected_components(links,directed=False)
     px,py,_ = world['spawn']['at']

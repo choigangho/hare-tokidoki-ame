@@ -22,6 +22,7 @@ import bay_stairs
 import tile_pass
 import ridge_link
 import west_descent
+import west_loop
 import needle_lane
 import port_link
 import upper_bend
@@ -185,6 +186,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
                 wall = m['name']=='W_ishizumi'
                 pos,normals = port_fork.coffee_turn(pos,normals,triangles,wall)
+                pos,normals = road_grade.port_bend(pos,normals,triangles,wall)
                 pos,normals = road_grade.turns(pos,normals,triangles,wall)
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','T_ground')):
                 pos,normals = road_grade.crossing(pos,normals,triangles,terrain=m['name']=='T_ground')
@@ -195,6 +197,8 @@ def read(path, *, street=False, scatter=False):
                     pos = road_grade.dye_footing(road_grade.bath_footing(pos))
                 pos = west_lane.shop_corner(m['name'],pos)
                 triangles = west_lane.trim_cap(m['name'],pos,triangles)
+            if not scatter:
+                pos = west_loop.grade(m["name"],pos)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
                 if m['name']=='T_ground':
                     pos = grove_steps.grade(grove.entry(pos))
@@ -288,6 +292,7 @@ def read(path, *, street=False, scatter=False):
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()
         yield from west_descent.pads()
+        yield from west_loop.pads()
         yield from needle_lane.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()

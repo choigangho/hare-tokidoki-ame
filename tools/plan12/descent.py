@@ -232,17 +232,18 @@ def lemon_edge(source):
     return dict(lane='lemon_edge',rails=[rail],lips=[])
 
 
-def road_heights(source,posts):
+def road_heights(source,posts,bounds=(175,193,147,171)):
     from shapely import Point
     _,_,p,n,_,t = next(part for part in source if part[0]=='R_asphalt')
     x,_,z = p[t].mean(1).T
-    tri = p[t[(x>175)&(x<193)&(z<-147)&(z>-171)&(n[t[:,0],1]>.55)]].astype(float)
+    left,right,south,north = bounds
+    tri = p[t[(x>left)&(x<right)&(z<-south)&(z>-north)&(n[t[:,0],1]>.55)]].astype(float)
     tree = STRtree(polygons(tri[:,:,[0,2]]*[1,-1]))
     out = []
     for x,y in posts:
         hit = tree.query(Point(x,y),predicate='intersects')
         if not len(hit):
-            raise ValueError(f'학교 굽이 강판이 포장 밖에 있음 {x} {y}')
+            raise ValueError(f'도로 부재가 포장 밖에 있음 {x} {y}')
         a,b,c = tri[hit[0]]
         normal = np.cross(b-a,c-a)
         h = a[1]-np.dot([x-a[0],-y-a[2]],normal[::2])/normal[1]

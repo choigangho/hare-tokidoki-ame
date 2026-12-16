@@ -107,3 +107,22 @@ def crossing(v,n,t,terrain=False):
         v[ids,1] += weight*(grade-h[ids])
         return v,n
     return fit(v,n,t,ids,weight,grade,False)
+
+
+def port_bend(v,n,t,wall):
+    # 11번 도로와 19번 도로가 같은 굽이를 가리킨다. 바깥 가장자리까지 단일 종단을 쓴다.
+    from scipy.interpolate import PchipInterpolator
+    x,h,z = v.T
+    ids = np.flatnonzero((x>-4.4)&(x<9.35)&(z<-189.1)&(z>-203.6)&(h>54.8)&(h<62.1))
+    if not len(ids):
+        return v,n
+    u,y = x[ids],-z[ids]
+    grade = PchipInterpolator([-5,-2,-1.5,0,2,4,5.7,7.6,9.3],
+                              [57.32,57.42,57.48,58.04,58.82,59.72,60.45,60.96,61.02])(u)
+    # 북쪽 내리막과 서쪽의 갈림길은 원래 높이로 부드럽게 돌아간다.
+    grade -= .18*np.maximum(y-196.,0)*np.clip((1-u)*.33,0,1)
+    grade -= .08*np.maximum(193.-y,0)
+    grade -= .12*np.maximum(y-198.,0)*np.clip((u-4.)*.6,0,1)
+    edge = np.minimum.reduce([(u+4.4)/2.,(203.6-y)/3.7,(y-189.1)/4.5,(9.35-u)/.73])
+    w = np.clip(edge,0.,1.)
+    return fit(v,n,t,ids,w*w*(3.-2.*w),grade,wall)
