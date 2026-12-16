@@ -151,6 +151,7 @@ func run() -> void:
 		check_east_spur()
 		check_twin_porch()
 		check_north_loop()
+		check_thread_row()
 		check_school_line()
 		check_ridge_forks()
 		check_bank_entry()
@@ -286,6 +287,43 @@ func check_school_fork() -> void:
 	var lower := PackedVector3Array([Vector3(193.42,0,-244.58),Vector3(194.37,0,-245.05),
 		Vector3(196.12,0,-246.1)])
 	check_three_arms(school,upper,lower,"LN121·LN135·LN141 지붕 옆")
+
+func check_thread_row() -> void:
+	var shop := town.walker.hill.thread_row
+	for point: Vector2 in [Vector2(5.61,.4),Vector2(10.42,.45),Vector2(4.82,1.56),
+			Vector2(6.44,3.09),Vector2(12.19,2.57),Vector2(.63,2.2)]:
+		var p := shop.to_global(Vector3(point.x,0.,point.y))
+		var at := Vector2(p.x,p.z)
+		if is_finite(town.walker.height_at(at)) and not town.walker.hill.blocked(at,p.y):
+			push_error("[town12] 실가게 진열창·화분·난간 통과 "+str(point))
+			failed = true
+			return
+	for side in 2:
+		var count := 6 if side==0 else 4
+		for i in count+1:
+			var p := shop.to_global(Vector3(-.06 if side==0 else 12.88,0.,1.63+(i+.5)*.298))
+			var h := town.walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(h) or absf(h-lerpf(32.855,32.016 if side==0 else 32.173,float(i)/count))>.003:
+				push_error("[town12] 상점 골목 디딤면 "+str([side,i,h]))
+				failed = true
+				return
+	for d: float in [0.,-.16,.16]:
+		var loop := PackedVector3Array()
+		for pt: Vector2 in [Vector2(-2.69,4.08),Vector2(-1.15,4.077+d),Vector2(-.06+d,4.077+d),
+				Vector2(-.06+d,1.014+d),Vector2(12.88+d,1.014+d),Vector2(12.88+d,3.414+d),
+				Vector2(11.46+d,3.36+d),Vector2(11.44+d,2.43+d),Vector2(1.49+d,2.43+d),
+				Vector2(1.45+d,4.02+d),Vector2(-1.17,4.077+d),Vector2(-2.69,4.08)]:
+			var pos := shop.to_global(Vector3(pt.x,0.,pt.y))
+			var at := Vector2(pos.x,pos.z)
+			if not is_finite(town.walker.height_at(at)) or shop.blocked(at):
+				push_error("[town12] 실가게 골목 폭 "+str([pt,at]))
+				failed = true
+				return
+			loop.append(pos)
+		lookout_round_trip(loop)
+		if failed:
+			return
+	print("[town12] LN065 실가게 두 계단·윗마루·아래 골목 세 줄 순환 왕복 통과")
 
 func check_west_descent_fork() -> void:
 	var descent := PackedVector3Array([Vector3(42.5,0,-220.5),Vector3(44.85,0,-221.55),Vector3(45.87,0,-222.18)])
