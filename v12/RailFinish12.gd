@@ -3,7 +3,7 @@ extends RefCounted
 const START := Vector2(148,34)
 const EXTENT := Vector2i(60,42)
 const SCALE := 24
-const KINDS := ["F_ballast~v","H_rail","X_conc_pole~v","X_paint~v","W_kiso~v","X_steel~v"]
+const KINDS := ["F_ballast~v","H_rail","X_conc_pole~v","X_paint~v","W_kiso~v","X_steel~v","F_line_white~v","R_asphalt_patch~v","F_kerb~v"]
 var field := Image.create(EXTENT.x*SCALE,EXTENT.y*SCALE,false,Image.FORMAT_RG8)
 var ties := {}
 var materials := {}
@@ -66,7 +66,7 @@ func stamp(center: Vector2,across: Vector2) -> void:
 				var old := field.get_pixel(x,y)
 				field.set_pixel(x,y,Color(maxf(old.r,shade),maxf(old.g,oxide),0.))
 
-func finish(stones: Texture2D,cement: Texture2D) -> void:
+func finish(stones: Texture2D,cement: Texture2D,asphalt: Texture2D) -> void:
 	field.generate_mipmaps()
 	var stains := ImageTexture.create_from_image(field)
 	for mat: ShaderMaterial in materials.values():
@@ -74,3 +74,5 @@ func finish(stones: Texture2D,cement: Texture2D) -> void:
 		mat.set_shader_parameter("bounds",Vector4(START.x,START.y,EXTENT.x,EXTENT.y))
 		mat.set_shader_parameter("stones",stones)
 		mat.set_shader_parameter("cement",cement)
+		if mat.get_shader_parameter("kind")==7:
+			mat.set_shader_parameter("repair",asphalt if asphalt else cement)
