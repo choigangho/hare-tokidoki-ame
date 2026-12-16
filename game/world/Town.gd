@@ -401,12 +401,18 @@ func _ready() -> void:
 		var bend := WestBend.new()
 		add_child(bend)
 		bend.build(village.surface_texture("Wood098"))
+		walker.rail_yards = Walk.RailYards.new()
+		add_child(walker.rail_yards)
+		village.plant_groups(walker.rail_yards.dress())
 		for cover: Dictionary in world.canopies:
-			if cover.id=="B2317":
+			if cover.id=="B2301":
+				var chimes := Walk.ChimeLane.new()
+				add_child(chimes)
+				village.plant_groups(chimes.build(cover.poly,village.surface_texture("Concrete048"),village.surface_texture("Wood098")))
+			elif cover.id=="B2317":
 				walker.park_cycles = Walk.ParkCycles.new()
 				add_child(walker.park_cycles)
 				walker.park_cycles.fit(cover.poly,village.surface_texture("Concrete048"))
-				break
 		var shade := Walk.RailShade.new()
 		add_child(shade)
 		shade.build_shade(village.surface_texture("Wood098"))
