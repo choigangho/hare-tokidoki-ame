@@ -3224,6 +3224,31 @@ func check_bakery_lane() -> void:
 		print("[town12] 빵집 맞은편 나팔꽃 골목 두 줄 왕복과 쪽문 경계 통과")
 
 func check_studio() -> void:
+	var studio := town.studio
+	if not studio or not studio.exhibits.find_child("WeddingFrame",true,false):
+		push_error("[town12] 사진관 혼례 액자 누락")
+		failed = true
+		return
+	var was_boarded := studio.is_boarded
+	for year: int in [2026,2036,2026]:
+		studio.set_year(year)
+		var later := year==2036
+		if studio.exhibits.visible==later or studio.boarded.visible!=later or studio.pane_material.get_shader_parameter("touched"):
+			push_error("[town12] 사진관 시기 전환 실패 "+str(year))
+			failed = true
+		studio.touch_glass(true)
+		if studio.pane_material.get_shader_parameter("touched")==later:
+			push_error("[town12] 사진관 손자국 시기 확인 "+str(year))
+			failed = true
+	for key: String in ["ferry","hillside"]:
+		var photo := studio.exhibits.get_node_or_null(key) as MeshInstance3D
+		if not photo or not photo.mesh.surface_get_material(0).get_shader_parameter("print_image"):
+			push_error("[town12] 사진관 풍경 인화 누락 "+key)
+			failed = true
+	studio.set_year(2036 if was_boarded else 2026)
+	if failed:
+		return
+	print("[town12] 사진관 풍경 두 장·혼례 액자와 2026년 손자국·2036년 판자 전환 통과")
 	var walker := town.walker
 	var front := walker.studio_front
 	if front.size()!=2:

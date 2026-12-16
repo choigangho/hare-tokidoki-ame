@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform int kind;
 uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D repair : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cement : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stains : filter_linear_mipmap, repeat_disable;
 uniform vec4 bounds;
@@ -59,6 +60,24 @@ void fragment(){
 	} else if(kind==2 || kind==4){
 		vec3 concrete = tint*tint*wear;
 		ALBEDO = mix(concrete,concrete*vec3(.82,.52,.35),mark.g*.77);
+	} else if(kind>=6){
+		// 차선과 덧씌운 포장, 측구에 같은 노면 입자가 이어진다.
+		float grit = texture(cement,p*3.78).g;
+		float dust = texture(cement,p*.27).r;
+		float speck = clamp(.56+1.15*grain+.87*grit,.49,1.32);
+		if(kind==6){
+			float loss = 1.-smoothstep(.18,.33,.62*grit+.22*grain+.16*dust);
+			ALBEDO = mix(vec3(.69,.66,.56),vec3(.095,.089,.082),loss*.94)*speck;
+		} else if(kind==7){
+			float joint = step(.15,tint.r);
+			float chips = texture(repair,p*.86).r;
+			float fill = texture(repair,p.yx*.34).r;
+			float fleck = clamp(.81+2.9*(chips-.19)+1.78*(fill-.19),.48,1.3);
+			ALBEDO = mix(vec3(.028,.026,.025),vec3(.084,.086,.092),joint)*fleck*(.78+.66*grain);
+		} else {
+			float dirt = smoothstep(.25,.43,dust+.26*(grain-.3));
+			ALBEDO = tint*tint*speck*mix(vec3(.83,.81,.77),vec3(.54,.50,.43),dirt);
+		}
 	} else if(kind==3 && tint.r<.15 && abs(tint.g-tint.r)<.01 && world.y<4.1){
 		ALBEDO = vec3(.043,.04,.039)*wear;
 	} else {

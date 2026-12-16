@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def files():
     project = ROOT/'v12'
-    for pattern in ('*.gd','*.gd.uid','*.gdshader','*.gdshaderinc','*.tscn','project.godot','README.md','baked/.gdignore'):
+    for pattern in ('*.gd','*.gd.uid','*.gdshader','*.gdshaderinc','prints/*.jpg','prints/*.jpg.import','*.tscn','project.godot','README.md','baked/.gdignore'):
         yield from project.glob(pattern)
     for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'baked'/name

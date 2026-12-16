@@ -114,3 +114,16 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 B2515의 위치와 윤곽을 바탕으로 시계점(汐見時計店)을 창작했다. 휴일이라 셔터와 문은 닫혀 있고, 돌출시계는 학교처럼 오후 3시 42분으로 고정했다. `east_steps.py`가 층계참에서 쪽문까지 이어지는 바닥과 위아래 난간을 만든다. 구역 검사에서 입구 세 줄을 왕복하며 화분, 쪽문, 난간의 경계도 확인한다.
 
 `utilities.py`는 집을 생성할 때 계량기와 위아래 관이 창에 걸리면 같은 벽에서 가까운 빈 곳을 찾는다. 기존 창틀이나 덧문, 다른 설비를 피할 수 없으면 본체와 부속을 함께 생략한다.
+
+### 선로 옆 사진관
+
+기본은 2026년 진열창이다. `-- --studio-2036`을 붙여 실행하면 사진관만 2036년의 합판과 매물 안내로 바뀐다. 4장 시오리가 창을 짚는 순간에는 `studio.touch_glass(true)`로 흔적을 남길 수 있다. `studio.set_year(2036)`은 손자국을 지우고 진열물을 감춘다. 아직 본편 장면표와 연결하지 않았다.
+
+`prints/ferry.jpg`와 `prints/hillside.jpg`는 각각 게임 안의 연락선과 서쪽 아랫길을 Godot 카메라 시야각 40도로 담았다. `prints/wedding.jpg`는 상상의 부부를 그린 소품이다. 내장 image_gen에서 생성한 뒤 게임용 JPEG로 축소했다.
+
+<details>
+<summary>혼례 사진 생성 프롬프트</summary>
+
+A single 4:5 portrait, edge-to-edge faded sepia silver gelatin wedding photo from a small Japanese port town studio around 1970. Fictional Japanese newlyweds in their late twenties, bride on the left in a long-sleeved white lace wedding dress holding a modest lily bouquet, short veil, groom on the right in a dark formal suit with a small boutonniere. Standing close, looking into camera with gentle shy smiles. Formal three-quarter length portrait, well balanced dark and light silhouettes, painterly gray studio backdrop and soft side light, subtle film grain and warm aging. No visible frame, no margins, no writing, no watermark, no logos, no other people.
+
+</details>

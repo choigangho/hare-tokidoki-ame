@@ -134,6 +134,20 @@ void fragment() {
 		// 빵집 앞과 선로 옆길의 설비 위치는 연출 좌표다.
 		vec2 lid = ground_pos-vec2(249.783,-68.846);
 		if (ground_pos.x<232.) lid = ground_pos-vec2(224.061,-63.286);
+		// 사진관에서 건널목으로. 차도를 비스듬히 가로지르는 배관 보수선과 두 점검구.
+		if (ground_pos.x<193. && ground_pos.y> -76. && ground_pos.y< -45.) {
+			lid = ground_pos-(ground_pos.x<176. ? vec2(166.13,-58.13) : vec2(183.36,-66.48));
+			vec2 rel = ground_pos-vec2(166.13,-58.13);
+			vec2 along = vec2(.8999,-.4361);
+			float run = dot(rel,along);
+			float side = dot(rel,vec2(-along.y,along.x));
+			float strip = max(abs(side)-.26,abs(run-9.57)-9.56);
+			strip += .13*(grain-.19)+.048*(mottling-.38);
+			float seal = iron_band(strip,.011,px);
+			float infill = 1.-smoothstep(-px,px,strip);
+			base *= 1.-.19*infill-.38*seal*fade;
+			roughness -= .07*infill;
+		}
 		if (ground_pos.y< -84.) lid = ground_pos-vec2(258.114,-94.879);
 		if (ground_pos.x>273.) lid = ground_pos-vec2(281.431,-103.208);
 		if (dot(lid,lid)<.32) {
