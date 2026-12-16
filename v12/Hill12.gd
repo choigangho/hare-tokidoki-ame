@@ -4,6 +4,7 @@ const FruitStand := preload("res://FruitStand12.gd")
 var wash := preload("res://SchoolWash12.gd").new()
 var school_plots := preload("res://SchoolGarden12.gd").new()
 var bath_fence := preload("res://BathFence12.gd").new()
+var orchard_trail := preload("res://OrchardTrail12.gd").new()
 var farm_trees := PackedVector2Array()
 var lemon_trees := PackedVector2Array()
 var porch_paths: Dictionary = {}
@@ -260,6 +261,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				fence(points,false,false,false,false,true,[],true)
 				lookout_bed()
 				continue
+			if (record.lane=="LN064" and points.size()==88) or (record.lane=="LN047" and points.size()>22 and absf(points[20][0]-89.256)<.02):
+				orchard_trail.join_stairs(self,record,points,record.lane=="LN064")
+				continue
 			if record.lane=="LN041" and points==record.rails[3]:
 				var yard := preload("res://SummitYard12.gd").new()
 				add_child(yard)
@@ -340,6 +344,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	fan_window()
 	ridge_entry()
 	west_landing()
+	# B2359.1 옆 옹벽의 높이가 같은 세 모서리를 갓돌로 잇는다.
+	var elbow := Vector3(147.92,30.232,-121.02)
+	var end := Vector3(148.63,30.232,-121.61)
+	span(Vector3(147.25,30.232,-121.86),elbow,.39,.114,"a09a88")
+	span(elbow,end,.47,.114,"a09a88")
+	span(end,Vector3(149.36,30.232,-121.88),.39,.114,"a09a88")
+	if ground.is_valid():
+		orchard_trail.garden(self,ground)
 	var tin := preload("res://TinGarden12.gd").new()
 	add_child(tin)
 	tin.build(concrete)
@@ -1544,12 +1556,6 @@ func bank_fence(path: PackedVector3Array) -> void:
 
 # 과수원 바깥의 낮은 나무 울타리. 바다 쪽으로 열린 시야를 남긴다.
 func farm_fence(path: PackedVector3Array) -> void:
-	# B2359.1 옆 옹벽의 높이가 같은 세 모서리를 갓돌로 잇는다.
-	var elbow := Vector3(147.92,30.232,-121.02)
-	var end := Vector3(148.63,30.232,-121.61)
-	span(Vector3(147.25,30.232,-121.86),elbow,.39,.114,"a09a88")
-	span(elbow,end,.47,.114,"a09a88")
-	span(end,Vector3(149.36,30.232,-121.88),.39,.114,"a09a88")
 	for i in range(path.size()):
 		var p := path[i]
 		var dir := p-path[i-1] if i>0 else path[1]-p

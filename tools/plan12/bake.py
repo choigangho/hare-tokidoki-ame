@@ -669,6 +669,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                     ids,paint,mix = finish
                     params = np.broadcast_to(color,(len(pos),3)).copy()
                     params[ids] = (color*(1-mix)+paint*mix)[:,None,:]
+            if path.name=="SM_Houses.glb" and name in ("H_sf_sign","H_sf_stripe"):
+                pos,normal,params = market.orchard_awnings(name,pos,normal,triangles,color)
             key = np.floor(mid[:,[0,2]] / 48).astype(int)
             codes = key[:,0]*1024+key[:,1]
             if shop_face is not None:

@@ -146,3 +146,34 @@ def replace(parts):
                 t = t[~front]
         if len(t):
             yield kind,col,p,n,uv,t
+
+
+def orchard_awnings(kind,pos,normal,triangles,color):
+    """과수원 양쪽 계단에서 내려다보는 B2262·2263. 계단식 차양 세 판을 한 경사로 잇는다."""
+    mid = pos[triangles].mean(1)
+    x,y,z = mid.T
+    near = (x>62)&(x<91)&(z>-153)&(z<-127)
+    p,n = pos.copy(),normal.copy()
+    colors = np.broadcast_to(color,(len(pos),3)).copy()
+    for top,stripe in [(53.4,[.29,.438,.426]),(49.5,[.607,.354,.265])]:
+        # 이 두 처마는 깊이 95 cm. 원본의 판은 깊이 방향으로 1 cm 겹친다.
+        band = near&(y<top+.005)&(y>top-.224)
+        panels = triangles[band].reshape(-1,30)
+        if not len(panels):
+            continue
+        front = normal[panels[:,0]]
+        depth = np.einsum('ijk,ik->ij',pos[panels],front)
+        if not (np.allclose(np.ptp(depth,axis=1),.95/3+.01,atol=.001)
+                and np.allclose(np.ptp(pos[panels,1],axis=1),.04,atol=.001)):
+            raise ValueError('레몬밭 아래 차양 단면 확인 필요')
+        fraction = (depth-depth.min(1,keepdims=True))/(.95/3+.01)
+        p[panels] -= front[:,None,:]*(.01*fraction[:,:,None])
+        p[panels,1] -= .09*fraction
+        slope = normal[panels]+normal[panels,1,None]*front[:,None,:]*(.27/.95)
+        n[panels] = slope/np.linalg.norm(slope,axis=2,keepdims=True)
+        cloth = stripe if kind=='H_sf_stripe' else [.768,.73,.624]
+        colors[panels] = np.power(cloth,2.2)
+        if kind=='H_sf_sign':
+            hem = triangles[near&(y>top-.361)&(y<top-.224)]
+            colors[hem] = np.power(stripe,2.2)*.76
+    return p,n,colors

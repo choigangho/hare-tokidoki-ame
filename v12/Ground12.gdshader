@@ -7,6 +7,7 @@ uniform sampler2D contact_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_map;
 uniform bool soil;
 uniform sampler2D bedrock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 orchard_trail[11];
 uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform bool signed_margin;
@@ -198,6 +199,16 @@ void fragment() {
 		vec2 extent = vec2(textureSize(trail,0))*.125;
 		vec2 at = (vec2(ground_pos.x,-ground_pos.y)-vec2(310.-extent.x,100.)+.0625)/extent;
 		float worn = texture(trail,at).r;
+		if (ground_pos.x>65. && ground_pos.x<91. && ground_pos.y< -146. && ground_pos.y> -161.) {
+			vec2 p = ground_pos+.074*sin(ground_pos.yx*2.45);
+			float width = 2.;
+			for(int i=1;i<11;i++){
+				width = min(width,path_distance(p,orchard_trail[i-1],orchard_trail[i]));
+			}
+			worn = max(worn,.95*(1.-smoothstep(.18,.85,width+.43*(noise-.27))));
+			// 동쪽 난간에서 걷어낸 풀의 옛 그림자.
+			occlusion *= smoothstep(.4,.9,width);
+		}
 		// 역 남쪽 꽃집 앞에서 열차를 따라 동쪽 녹나무 밑으로.
 		if (ground_pos.x>95. && ground_pos.x<134. && ground_pos.y> -3. && ground_pos.y<25.) {
 			vec2 p = ground_pos+.075*sin(ground_pos.yx*2.91);

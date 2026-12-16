@@ -40,6 +40,8 @@ func run() -> void:
 	town = Town.new()
 	root.add_child(town)
 	check_wash_approach()
+	if town.walker.hill:
+		check_orchard_trail()
 	town.walker.reset()
 	check_camera_motion()
 	var route := PackedVector3Array([town.walker.spawn, Vector3(164.46,3.75,-55.1),Vector3(183.95,3.8,-67.32)])
@@ -927,6 +929,29 @@ func lookout_round_trip(line: PackedVector3Array) -> void:
 		return
 	line.reverse()
 	follow(line)
+
+func check_orchard_trail() -> void:
+	var trail := town.walker.hill.orchard_trail
+	if trail.stones.size()!=7:
+		push_error("[town12] 과수원 양쪽 디딤돌 누락")
+		failed = true
+		return
+	var path := PackedVector3Array([Vector3(65.34,0,-159.56)])
+	for offset: float in [0.,-.16,.16]:
+		path.resize(1)
+		for j in trail.LINE.size():
+			var v: Vector2 = trail.LINE[j]
+			path.append(Vector3(v.x,0,v.y+offset))
+		path.append(Vector3(90.11,0,-147.45))
+		lookout_round_trip(path.duplicate())
+		if failed:
+			return
+	for row: Array in trail.LEMONS:
+		if not town.walker.hill.blocked(Vector2(row[0],-row[1]),row[2]):
+			push_error("[town12] 과수원 나무 충돌 누락")
+			failed = true
+	if not failed:
+		print("[town12] LN064에서 과수원 흙길을 거쳐 LN047까지 왕복 통과")
 
 func check_wash_approach() -> void:
 	var path := PackedVector3Array([Vector3(184.41,0,-79.33),Vector3(183.99,0,-80.44),Vector3(185.26,0,-80.69)])
@@ -4949,7 +4974,7 @@ func check_press() -> void:
 	climb.append_array(spur)
 	spur.reverse()
 	climb.append_array(spur)
-	if town.walker.hill.farm_trees.size()!=3:
+	if town.walker.hill.farm_trees.size()!=3+town.walker.hill.orchard_trail.LEMONS.size():
 		push_error("[town12] 과수원 샛길 나무 누락")
 		failed = true
 		return
