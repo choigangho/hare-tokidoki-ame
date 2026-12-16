@@ -89,6 +89,7 @@ func run() -> void:
 		check_west_park()
 		check_view_junction()
 		check_stone_lane()
+		check_harbor_door()
 		check_harbor_yard()
 		check_port_steps()
 		check_port_road()
@@ -2141,6 +2142,26 @@ func check_port_steps() -> void:
 	if not failed:
 		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
 
+func check_harbor_door() -> void:
+	var house := town.walker.hill.harbor_door
+	for offset: float in [0.,.23,-.23]:
+		var path := PackedVector3Array()
+		for p: Vector2 in [Vector2(77.9,122.17),Vector2(78.,120.71),Vector2(77.09,117.82),
+				Vector2(76.28,116.55),Vector2(75.78,115.28)]:
+			path.append(Vector3(p.x+offset,0,-p.y))
+		for depth: float in [2.45,1.95,1.19,.491]:
+			path.append(house.to_global(Vector3(house.DOOR+offset,0,depth)))
+		lookout_round_trip(path)
+		if failed:
+			return
+	for local: Vector2 in [Vector2(9.15,.228),Vector2(4.52,1.12),Vector2(8.51,1.33),Vector2(9.79,.82)]:
+		var at := house.to_global(Vector3(local.x,0,local.y))
+		if not town.walker.hill.blocked(Vector2(at.x,at.z),42.4):
+			push_error("[town12] 목조집 쪽문과 화단·난간 경계 누락")
+			failed = true
+			return
+	print("[town12] 항구 계단 중간 목조집 세 단 왕복과 양쪽 난간 통과")
+
 func check_harbor_yard() -> void:
 	var walker := town.walker
 	# 위층 현관 아래를 지나려면 계단 중간에서 마당으로 나갈 수 있어야 한다.
@@ -2161,6 +2182,33 @@ func check_harbor_yard() -> void:
 		failed = true
 	if not failed:
 		print("[town12] 항구 계단 중간에서 아래층 마당과 현관 밑 왕복 통과")
+		check_harbor_seat()
+
+func check_harbor_seat() -> void:
+	var seat := Town.HarborSeat
+	var route := PackedVector3Array([Vector3(73.62,0,-113.16),Vector3(72.42,0,-112.94),
+			Vector3(71.94,0,-112.53),seat.CENTER+seat.FACE*.89])
+	follow(route)
+	if failed:
+		return
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(seat.REST)>.01 or not town.walker.near_obstacle(Vector2(seat.CENTER.x,seat.CENTER.z)):
+		push_error("[town12] 꽃마당 벤치 착석 위치와 충돌 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(town.walker.eye)>.01:
+		push_error("[town12] 꽃마당 벤치 일어서기 확인")
+		failed = true
+		return
+	route.reverse()
+	follow(route)
+	if not failed:
+		print("[town12] 꽃마당 벤치 접근·착석·일어서기·계단 복귀 통과")
 
 func check_stone_lane() -> void:
 	var wall := town.get_node("StoneLane") as Node3D
