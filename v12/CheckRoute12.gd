@@ -3534,7 +3534,18 @@ func check_hill() -> void:
 	var banks := 0
 	var count := 0
 	var bend := PackedVector3Array()
+	# 중점 충돌만으로는 같은 자리를 지그재그로 되짚는 손잡이를 찾지 못한다.
+	var ridge_landing := false
 	for rail in hill.rails:
+		for i in range(1,rail.size()-1):
+			var incoming := rail[i-1].direction_to(rail[i])
+			var outgoing := rail[i].direction_to(rail[i+1])
+			if incoming.dot(outgoing)<-.4 or incoming.is_zero_approx() or outgoing.is_zero_approx():
+				push_error("[town12] 난간 경로가 한 지점에서 되접힘 "+str(rail[i]))
+				failed = true
+				return
+			if rail[i].distance_to(Vector3(128.67,48.25,-156.34))<.11:
+				ridge_landing = rail[i-1].z>rail[i].z and rail[i+1].z<rail[i].z and absf(rail[i+1].y-rail[i].y)<.05
 		if rail[0].distance_to(Vector3(86.912,67.175,-175.182))<.05 and rail[-1].distance_to(Vector3(46.26,84.189,-219.712))<.05:
 			for i in range(1,rail.size()-1):
 				var foot := rail[i]
@@ -3622,6 +3633,9 @@ func check_hill() -> void:
 	follow(upper)
 	if not failed:
 		print("[town12] 창고 뒤 LN096 굽이와 LN147 위층 현관 앞 왕복 통과")
+	if not ridge_landing:
+		push_error("[town12] LN134 마지막 단과 비탈길 난간의 이음 확인")
+		failed = true
 	if not joints.is_empty():
 		push_error("[town12] 층계참과 계단 난간 사이 끊김 "+str(joints))
 		failed = true
