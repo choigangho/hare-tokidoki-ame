@@ -1,4 +1,4 @@
-"""연필 지도 데이터: world_v10.json → game10/ui/map/map_lines.json (작아서 git 에 둠).
+"""연필 지도 데이터: world_v10.json → game/modules/story/ui/map/map_lines.json (작아서 git 에 둠).
   base   = 걸을 수 있는 길(시오리 지도의 바탕선, 세키네가 걸으면 그의 지도에도 그려짐)
   extras = 시오리가 3년간 덧그린 선 7개(날씨별). 바꾸고 싶으면 EXTRAS 표만 고침.
   demo   = 2026 주행로(main_route)의 길 id — 시험 때 걸은 척하는 용도
@@ -38,6 +38,6 @@ xs = [q[0] for l in base + extras for q in l["pts"]]
 ys = [q[1] for l in base + extras for q in l["pts"]]
 out = {"bbox": [min(xs), min(ys), max(xs), max(ys)], "base": base, "extras": extras, "demo": demo,
        "boundary": r(W["boundary"]) if isinstance(W["boundary"][0], list) else []}
-fn = os.path.join(ROOT, "game10/ui/map/map_lines.json")
+fn = os.path.join(ROOT, "game/modules/story/ui/map/map_lines.json")
 json.dump(out, open(fn, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("WROTE", fn, os.path.getsize(fn), "bytes; base", len(base), "extras", len(extras), "demo", len(demo))

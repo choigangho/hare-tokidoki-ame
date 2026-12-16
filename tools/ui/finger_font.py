@@ -16,9 +16,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-FD = os.path.join(ROOT, "game10", "ui", "fonts")
+FD = os.path.join(ROOT, "game", "assets", "fonts")
 KO = os.path.join(FD, "GowunBatang-Regular.ttf"); JA = os.path.join(FD, "ShipporiMincho-Regular-JIS.ttf")
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "game10", "ui", "strokes", "finger_strokes.json")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "game", "modules", "story", "ui", "strokes", "finger_strokes.json")
 TEXTS = ["맑음, 때때로 비", "晴れ、ときどき雨", "이어 걷기", "처음부터", "장 고르기", "설정", "만든 사람들", "끝내기",
          "계속 걷기", "노트 보기", "사진 보기", "이 장 처음부터", "시작 화면으로",
          # 일본어판 메뉴(UI_TITLE_* 번역과 같은 글자여야 손가락 글씨로 나옴, 아니면 글꼴로 대신 씀)

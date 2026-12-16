@@ -1,6 +1,6 @@
 # 맑음, 때때로 비 — 챕터 뼈대 v3 (2026-12-09)
 
-짝 문서: `SHIORI_v10.md`(시오리의 과거 — **이 문서의 바탕**), `STORY_v10.md`(인물·한 줄 길 대사), `TEXTS_v10.md`(읽을거리), `SOUND_v10.md`, `trial_ending/merged_ending.md`(끝 장면 합본).
+짝 문서: `SHIORI_v10.md`(시오리의 과거 — **이 문서의 바탕**), `STORY_v10.md`(인물·한 줄 길 대사), `TEXTS_v10.md`(읽을거리), `SOUND_v10.md`, `drafts/trial_ending/merged_ending.md`(끝 장면 합본).
 v2 에서 바뀐 것은 5절 표.
 
 ## 정해진 것(다시 묻지 않음)

@@ -1,6 +1,6 @@
 """가벼운 큰 나무(결정적, 파이썬만 — 블렌더 없이): 일본 동네 수종별 변형 여럿을 glb 로.
 
-    python3 tools/trees/make_trees.py [출력 폴더(기본 game10/data/trees)] [--only kusu,sakura]
+    python3 tools/trees/make_trees.py [출력 폴더(기본 game/assets/map/trees)] [--only kusu,sakura]
 
 만드는 것:
   TR_<종>.glb   종마다 한 파일. 노드 v<번호>_lod0(가까이)·v<번호>_lod1(멀리, 삼각형 약 1/3). 줄기 = 껍질 재질, 잎 = 잔가지 카드(알파 자름).
@@ -599,7 +599,7 @@ def write_glb(path, nodes, images, mats):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    out = args[0] if args else os.path.join(ROOT, "game10/data/trees")
+    out = args[0] if args else os.path.join(ROOT, "game/assets/map/trees")
     only = None
     for a in sys.argv[1:]:
         if a.startswith("--only="): only = a.split("=", 1)[1].split(",")

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""시작 화면(김 서린 창) 소리 — game10/ui/audio/. UI_v10.md 3-1b.
+"""시작 화면(김 서린 창) 소리 — game/modules/story/ui/audio/. UI_v10.md 3-1b.
 
   title_rain.ogg   닫힌 지학실 창 안에서 듣는 비(60초 고리): 열린 창 큰비 녹음을 창유리 너머처럼 고음 깎고(3 kHz)
-                   + 유리에 직접 떨어지는 빗방울(천창 녹음)을 조금. 원본 assets/audio/raw_v10/rain(CC0, CREDITS.md).
+                   + 유리에 직접 떨어지는 빗방울(천창 녹음)을 조금. 원본 source/audio/raw/rain(CC0, CREDITS.md).
 효과음(문지르기·뽀득·톡·물방울)은 사용자가 빼기로 함(2026-12-09). 녹음 섞기는 ffmpeg 로 풀고 다시 묶음.
 
     python3 tools/ui/make_title_audio.py
@@ -12,8 +12,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-RAW = os.path.join(ROOT, "assets/audio/raw_v10/rain")
-OUT = os.path.join(ROOT, "game10/ui/audio")
+RAW = os.path.join(ROOT, "source/audio/raw/rain")
+OUT = os.path.join(ROOT, "game/modules/story/ui/audio")
 SR = 48000
 RNG = np.random.default_rng(2026)
 

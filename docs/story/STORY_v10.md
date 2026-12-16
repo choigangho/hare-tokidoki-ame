@@ -10,12 +10,12 @@
 
 | 흔적 | 어디 | [이어받음] 내용 |
 |---|---|---|
-| 인물 이름 | `PLAN.md` figures | 시오리·소마·아버지·다카노·주민 |
+| 인물 이름 | `docs/history/PLAN_v9.md` figures | 시오리·소마·아버지·다카노·주민 |
 | 화자 | `world/town/Discoveries.gd`, `world/kit/Discovery.gd` | 사진을 찍으면 **세키네**의 짧은 독백 |
 | 첫 대사 | `world/test/Sandbox.gd` | 시오리: 「……왔네.」 |
-| 시대 | `autoload/Game.gd`, `PLAN.md` | **2026 / 2036** 두 시대. 2036년 학교 폐교(통폐합) |
-| 분량 | `PLAN.md` 4절 | 13챕터, **사진 36장**, 선택지·추리, 엔딩 분기 |
-| 무대 | `PLAN.md`, `PLAN_v10.md` | 사진부 = 지학실, 옆 준비실 = 암실, 柳瀬写真館 |
+| 시대 | `autoload/Game.gd`, `docs/history/PLAN_v9.md` | **2026 / 2036** 두 시대. 2036년 학교 폐교(통폐합) |
+| 분량 | `docs/history/PLAN_v9.md` 4절 | 13챕터, **사진 36장**, 선택지·추리, 엔딩 분기 |
+| 무대 | `docs/history/PLAN_v9.md`, `PLAN_v10.md` | 사진부 = 지학실, 옆 준비실 = 암실, 柳瀬写真館 |
 | 한 줄 길 | `ZONE_v10.md` 2절 | 地学室 → … → 二の鳥居 → 경내, 526 m |
 
 → 원본 줄거리가 다른 곳(옛 맥, 클라우드 등)에 남아 있으면 그걸 우선하고 이 문서는 고침.
