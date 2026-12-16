@@ -401,6 +401,9 @@ func _ready() -> void:
 		var bend := WestBend.new()
 		add_child(bend)
 		bend.build(village.surface_texture("Wood098"))
+		var park_stop := Walk.ParkStop.new()
+		add_child(park_stop)
+		village.plant_groups(park_stop.build(village.surface_texture("Concrete048")))
 		walker.rail_yards = Walk.RailYards.new()
 		add_child(walker.rail_yards)
 		village.plant_groups(walker.rail_yards.dress())
@@ -1136,7 +1139,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Walk.RailShade.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or Walk.ParkStop.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Walk.RailShade.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -1181,6 +1184,9 @@ func toggle_seat() -> void:
 		if StationGarden.by_seat(walker.eye):
 			rest_eye = StationGarden.REST
 			rest_view = StationGarden.VIEW
+		if Walk.ParkStop.by_seat(walker.eye):
+			rest_eye = Walk.ParkStop.REST
+			rest_view = Walk.ParkStop.VIEW
 		if StationStop.by_seat(walker.eye):
 			rest_eye = StationStop.REST
 			rest_view = StationStop.VIEW

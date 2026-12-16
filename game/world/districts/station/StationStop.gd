@@ -8,7 +8,6 @@ const VIEW := REST+FACE*5.-ALONG*13.+Vector3.UP*.48
 const SIGN := Vector3(-2.85,0,.49)
 const STEEL := "405f5a"
 const CAP := "779189"
-const RED := "ad4634"
 const BOARD := "976945"
 
 static func local(at: Vector2) -> Vector2:
@@ -38,7 +37,6 @@ func build(wood: Texture2D) -> void:
 	timber = wood
 	load_type()
 	transform = Transform3D(Basis(ALONG,Vector3.UP,FACE).orthonormalized(),BASE)
-	var pipes := {}
 	piece(Vector3(0,-.067,0),Vector3(4.15,.181,1.74),"a69e8e")
 	for side: float in [-1.,1.]:
 		for z: float in [-.695,.38]:
@@ -70,22 +68,7 @@ func build(wood: Texture2D) -> void:
 	seat.transform = Transform3D(Basis.IDENTITY,Vector3(0,.024,-.36))
 	piece(Vector3(0,2.17,.916),Vector3(2.06,.289,.052),STEEL)
 	letter("駅南口　　海岸通り",Vector3(0,2.17,.948),.168,PAPER,0.,38.)
-	tube(pipes,SIGN+Vector3.UP*.101,.233,.229,"908d80")
-	tube(pipes,SIGN+Vector3.UP*1.145,.042,2.17,STEEL)
-	var disc := SIGN+Vector3.UP*2.145
-	tube(pipes,disc,.384,.082,RED,0.,PI*.5)
-	tube(pipes,disc,.344,.092,PAPER,0.,PI*.5)
-	for side: float in [-1.,1.]:
-		var yaw := 0. if side>0 else PI
-		letter("駅南口",disc+Vector3.BACK*.052*side,.167,INK,yaw,32.)
-		letter("バス",disc+Vector3(0,.172,.052*side),.087,RED,yaw,23.)
-		letter("海岸線",disc+Vector3(0,-.177,.052*side),.07,STEEL,yaw,21.)
-		var at := SIGN+Vector3(0,1.15,side*.069)
-		piece(at,Vector3(.383,.631,.048),STEEL)
-		piece(at+Vector3.BACK*.027*side,Vector3(.344,.584,.012),PAPER)
-		letter("時 刻 表",at+Vector3(0,.24,.034*side),.06,INK,yaw,10.)
-		for j in 9:
-			piece(at+Vector3(0,.189-j*.052,.035*side),Vector3(.31,.006,.002),RED if j==0 else CAP)
-		letter("7　12　42\n8　08　35\n9　10　40\n10　15　45\n11　15　45\n12　15　45\n13　15　45\n14　15　45",at+Vector3(0,-.019,.039*side),.036,INK,yaw,6.)
+	var marker := preload("res://world/roads/BusMarker.gd").new()
+	add_child(marker)
+	marker.build(SIGN,"駅南口","海岸線",typeface)
 	finish_parts()
-	finish_tubes(pipes,32)
