@@ -88,6 +88,7 @@ func run() -> void:
 		check_bath_junction()
 		check_west_park()
 		check_rail_shade()
+		check_chime_lane()
 		check_view_junction()
 		check_stone_lane()
 		check_port_pass()
@@ -5641,3 +5642,52 @@ func check_rail_shade() -> void:
 	follow(branch)
 	if not failed:
 		print("[town] 수돗가부터 선로·자전거 보관소·상점길까지 세 줄 왕복과 철망·그늘막 착석 통과")
+
+func check_chime_lane() -> void:
+	const Lane := preload("res://world/districts/west/ChimeLane.gd")
+	var walk := town.walker
+	for post: Vector2 in Lane.PILLARS:
+		if not walk.near_obstacle(post):
+			push_error("[town] 진열대 지붕 기둥 누락")
+			failed = true
+			return
+	if not walk.rail_yards or walk.rail_yards.zones.size()!=4:
+		push_error("[town] 철길 옆 주택 네 면 확인")
+		failed = true
+		return
+	for i in 4:
+		var local := Vector3(1.6,0,.47)
+		var edge: Vector3 = walk.rail_yards.zones[i].affine_inverse()*local
+		if not walk.near_obstacle(Vector2(edge.x,edge.z)):
+			push_error("[town] 철길 화분 진입 %s"%edge)
+			failed = true
+			return
+	for p in [Vector2(22.,-6.),Vector2(25.,-7.1),Vector2(31.,-11.12),Vector2(19.,3.1)]:
+		if not walk.near_obstacle(p):
+			push_error("[town] 풍경 가게 선반과 화단 경계 확인 %s"%p)
+			failed = true
+			return
+	for offset: float in [0.,-.31,.31]:
+		var path := PackedVector3Array()
+		for q: Vector2 in Lane.PARK:
+			path.append(Vector3(q.x,0,q.y+offset))
+		for i in Lane.LANE.size():
+			var prev: Vector3 = Lane.LANE[maxi(i-1,0)]
+			var next: Vector3 = Lane.LANE[mini(i+1,Lane.LANE.size()-1)]
+			var p: Vector3 = Lane.LANE[i]+(next-prev).cross(Vector3.UP).normalized()*offset
+			path.append(p)
+		path.append(Vector3(28.68+offset,0,-12.84))
+		for end: Vector3 in [Lane.LANE[0],Lane.ROAD]:
+			var axis := Lane.ALONG if end==Lane.LANE[0] else Vector3.BACK
+			var rise := .154 if end==Lane.LANE[0] else .178
+			for i in 3:
+				var p := end-axis*(.17+i*.34)+axis.cross(Vector3.UP)*offset
+				var h := walk.height_at(Vector2(p.x,p.z))
+				if not is_finite(h) or absf(h-end.y+rise*i)>.01:
+					push_error("[town] 풍경 가게 계단 디딤 높이 확인 %s"%p)
+					failed = true
+					return
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 공원과 LN010 사이 풍경 가게 골목 양쪽 세 단과 굽이 세 줄 왕복 통과")
