@@ -9,6 +9,7 @@ import tile_pass
 import ridge_link
 import west_descent
 import west_loop
+import north_rest
 import needle_lane
 import port_link
 import upper_bend
@@ -119,7 +120,9 @@ def hill(world, read, src, routes, dest):
                 walk = [line.interpolate((a+b)/2).coords[0] for a,b in zip(edges[8:],edges[9:])]
                 result.append(west_descent.info(world,lips,walk))
                 result.append(west_descent.junction())
-                result.append(west_loop.info(world,read(src)))
+                loop = west_loop.info(world,read(src))
+                result.append(loop)
+                result.append(north_rest.info(world,read(src),loop["rails"][2][-1]))
                 continue
             runs = []
             if len(rail)>6:

@@ -9,6 +9,7 @@ import tile_pass
 import ridge_link
 import west_descent
 import west_loop
+import north_rest
 import needle_lane
 import port_link
 import upper_bend
@@ -160,6 +161,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_loop.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,needle_lane.courses(tmp/"world_v11.json"))
+    north_rest.pave(paths,X0,Y0,SCALE)
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
@@ -192,6 +194,7 @@ def build_walk(read, tmp, plan, dest, additions):
                        (183.54,264.57),(180.46,262.85)])
     allowed = allowed.union(landing.difference(homes))
     extra = extra.union(west_descent.zone(world).union(west_loop.zone(world)).difference(homes))
+    extra = extra.union(north_rest.zone(world).difference(homes))
     extra = extra.union(needle_lane.zone(tmp/"world_v11.json").difference(homes))
     prepare(allowed)
     prepare(extra)

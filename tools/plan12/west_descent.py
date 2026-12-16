@@ -4,6 +4,7 @@ import numpy as np
 from shapely import LineString, Polygon, contains_xy, union_all
 import bay_stairs
 import west_loop
+import north_rest
 import east_climb
 
 
@@ -107,4 +108,5 @@ def garden(path,source,world,scatter):
     strip = walk.buffer(3.35).difference(walk.buffer(.28))
     plants = json.loads(path.read_text())
     scatter(q[contains_xy(strip,x,-z)],walk.buffer(.31),np.random.default_rng(40),plants,'항구 굽이 산길',.021)
+    north_rest.verge(world,q,plants,scatter)
     path.write_text(json.dumps(plants,separators=(',',':')))
