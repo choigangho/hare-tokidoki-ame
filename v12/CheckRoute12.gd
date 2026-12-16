@@ -1946,6 +1946,22 @@ func check_bridge_yard() -> void:
 func check_eaves_walk() -> void:
 	var lane := preload("res://EavesWalk12.gd")
 	var hill := town.walker.hill
+	# 계단 쪽 지주부터 반사경 뒤 울타리까지 같은 충돌선으로 잇는다.
+	var joined := false
+	for line: PackedVector3Array in hill.rails:
+		if line[0].distance_to(Vector3(45.97,33.01,-97.38))>.01:
+			continue
+		if line[-1].distance_to(lane.EDGE+lane.ALONG*7.4)<.01:
+			joined = true
+			for i in range(1,line.size()):
+				if line[i].distance_to(line[i-1])>1.55:
+					joined = false
+					break
+			break
+	if not joined:
+		push_error("[town12] 반사경 위에서 처마길까지 난간 연결 확인")
+		failed = true
+		return
 	for k in 7:
 		var p := lane.EDGE+lane.ALONG*(-.27+1.18*k)
 		if not hill.blocked(Vector2(p.x,p.z),p.y):
