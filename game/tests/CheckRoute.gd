@@ -116,6 +116,7 @@ func run() -> void:
 		check_east_branch("upper_bend","삼거리 위 지붕길","bend_walk",74,36,
 			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_bay_stairs()
+		check_bay_lane()
 		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
@@ -1315,6 +1316,25 @@ func check_tile_pass() -> void:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+
+func check_bay_lane() -> void:
+	var hill := town.walker.hill
+	var start := Vector3(118.54,0,-84.34)
+	var end := Vector3(129.88,0,-97.09)
+	var axis := (end-start).normalized()
+	var side := axis.cross(Vector3.UP)
+	for i in 19:
+		var p := start+axis*(9.6+i*.1)+side*1.44
+		var at := Vector2(p.x,p.z)
+		if not hill.blocked(at,28.3) or hill.blocked(at-Vector2(side.x,side.z)*.42,28.3):
+			push_error("[town] 염색집 옆 난간 또는 통로 확인 필요 %s"%at)
+			failed = true
+			return
+	for offset: float in [-.7,0.,.7]:
+		lookout_round_trip(PackedVector3Array([start+axis*.6+side*offset,end-axis*.6+side*offset]))
+		if failed:
+			return
+	print("[town] 해협 계단 위 염색집 내리막 세 줄 왕복과 난간 통과")
 
 func check_bay_stairs() -> void:
 	var hill := town.walker.hill

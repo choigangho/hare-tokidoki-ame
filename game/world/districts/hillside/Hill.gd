@@ -155,6 +155,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
+			var lane := preload("res://world/districts/hillside/BayLane.gd").new()
+			add_child(lane)
+			var edge := lane.build(tile_beds)
+			rails.append(edge)
+			limits.append(Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO).expand(Vector2(edge[-1].x,edge[-1].z)).grow(.35))
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
