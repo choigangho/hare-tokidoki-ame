@@ -40,6 +40,7 @@ const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
 const RailShade := preload("res://world/districts/west/RailShade.gd")
+var shade_edge := PackedVector2Array()
 var park_edge := PackedVector2Array()
 const ParkWalk := preload("res://world/districts/west/ParkWalk.gd")
 const WestRise := preload("res://world/districts/west/WestRise.gd")
@@ -337,6 +338,8 @@ func height_at(flat: Vector2) -> float:
 		ground = hill.book_steps.floor_at(flat,ground)
 	if tea:
 		ground = tea.floor_at(flat,ground)
+	if hill and Rect2(233.,-46.,15.,14.).has_point(flat):
+		ground = preload("res://world/districts/harbor/TreeLane.gd").floor_at(flat,ground)
 	if cycle_yard:
 		ground = cycle_yard.floor_at(flat,ground)
 	return bath.floor_at(flat,ground) if bath and absf(flat.x-196.4)<3.6 else ground
@@ -401,6 +404,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if park_cycles and ParkCycles.AREA.has_point(at) and park_cycles.occupied(at):
 		return true
 	if hill and RailShade.ZONE.has_point(at) and RailShade.blocked(at):
+		return true
+	if Rect2(248.,-33.,12.,8.).has_point(at) and near_fence(at,shade_edge):
 		return true
 	if foot_y>2. and Rect2(-27.,-22.,115.,50.).has_point(at) and near_fence(at,park_edge):
 		return true
