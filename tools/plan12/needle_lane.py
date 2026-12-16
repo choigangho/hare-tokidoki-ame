@@ -43,12 +43,8 @@ def zone(path):
 def pave_core(z,x0,y0,scale,path):
     # 93 cm 통로에 집 여백과 격자 침식을 중복 적용하면 길이 사라진다.
     # 실제 계단 양쪽에서 25 cm를 뺀 중앙부만 같은 단면으로 다시 그린다.
-    def inner(edge):
-        delta = edge[1]-edge[0]
-        offset = delta*(.25/np.linalg.norm(delta))
-        return np.array([edge[0]+offset,edge[1]-offset])
-    rows = [(inner(a),inner(b),h,k,step) for a,b,h,k,step in courses(path) if a[0,0]>=353.2]
-    east_climb.pave_rows(z,x0,y0,scale,rows)
+    rows = [row for row in courses(path) if row[0][0,0]>=353.2]
+    east_climb.pave_inset(z,x0,y0,scale,rows,.25)
 
 
 def grade(name,v):

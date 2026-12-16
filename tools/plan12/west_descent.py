@@ -3,6 +3,7 @@ import json
 import numpy as np
 from shapely import LineString, Polygon, contains_xy, union_all
 import bay_stairs
+import west_loop
 import east_climb
 
 
@@ -102,7 +103,7 @@ def garden(path,source,world,scatter):
     p,t = next((v,t) for key,_,v,_,_,t in source if key=='T_ground')
     q = p[t]
     x,h,z = q.mean(1).T
-    walk = zone(world)
+    walk = zone(world).union(west_loop.zone(world))
     strip = walk.buffer(3.35).difference(walk.buffer(.28))
     plants = json.loads(path.read_text())
     scatter(q[contains_xy(strip,x,-z)],walk.buffer(.31),np.random.default_rng(40),plants,'항구 굽이 산길',.021)

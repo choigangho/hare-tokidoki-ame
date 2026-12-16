@@ -188,7 +188,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["LN040","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -203,6 +203,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				farm_trees.append(Vector2(xy[0],-xy[1]))
 		for points: Array in record.get("wall_rails",[]):
 			bath_handrail(points)
+		if record.lane=="west_loop":
+			var ivy := preload("res://BankPlants12.gd").new()
+			add_child(ivy)
+			ivy.stair_bank(record.bank)
 		if record.lane=="needle_lane":
 			needle_handrail(record.lips)
 			needle_garden()
@@ -286,7 +290,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)

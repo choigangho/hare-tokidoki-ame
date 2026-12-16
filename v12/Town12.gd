@@ -417,6 +417,9 @@ func _ready() -> void:
 			var hill_mirror := preload("res://BendMirror12.gd").new()
 			add_child(hill_mirror)
 			hill_mirror.build(camera,Vector3(25.89,75.71,-220.98),.81)
+			var port_mirror := preload("res://BendMirror12.gd").new()
+			add_child(port_mirror)
+			port_mirror.build(camera,Vector3(8.52,60.97,-195.91),-2.36)
 		var west_avenue := preload("res://WestAvenue12.gd").new()
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)

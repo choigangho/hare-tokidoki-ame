@@ -101,6 +101,7 @@ func run() -> void:
 		check_tile_pass()
 		check_ridge_link()
 		check_west_descent_fork()
+		check_west_loop()
 		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
@@ -325,6 +326,44 @@ func check_thread_row() -> void:
 		if failed:
 			return
 	print("[town12] LN065 실가게 두 계단·윗마루·아래 골목 세 줄 순환 왕복 통과")
+
+func check_west_loop() -> void:
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	var points := PackedVector2Array([Vector2(4.3,-159.61),Vector2(3.12,-160.02),Vector2(2.39,-160.11)])
+	for record: Dictionary in records:
+		if record.lane!="west_loop":
+			continue
+		if record.lips.size()!=22 or record.rails.size()!=6:
+			push_error("[town12] 서쪽 가게 계단·굽이 난간 누락")
+			failed = true
+			return
+		for key: String in ["walk","bend"]:
+			for row: Array in record[key]:
+				var p := Vector2(row[0],-row[1])
+				var h := town.walker.height_at(p)
+				# 원자료의 도로 중심선과 포장 삼각형의 보간 높이는 굽이에서 최대 14 cm 차이가 난다.
+				var tolerance := .025 if key=="walk" else .15
+				if not is_finite(h) or absf(h-row[2])>tolerance:
+					push_error("[town12] 서쪽 산길 디딤면 확인 "+str([p,h,row[2]]))
+					failed = true
+					return
+				points.append(p)
+	if points.size()!=130:
+		push_error("[town12] 서쪽 산길 누락")
+		failed = true
+		return
+	points.append(Vector2(21.77,-193.49))
+	points.append(Vector2(22.99,-195.04))
+	for offset: float in [0.,.16,-.16]:
+		var line := PackedVector3Array()
+		for i in points.size():
+			var tangent := points[mini(i+1,points.size()-1)]-points[maxi(i-1,0)]
+			var p := points[i]+tangent.normalized().orthogonal()*offset
+			line.append(Vector3(p.x,0,p.y))
+		lookout_round_trip(line)
+		if failed:
+			return
+	print("[town12] 서쪽 가게 22단에서 항구 전망 굽이까지 세 줄 왕복 통과")
 
 func check_west_descent_fork() -> void:
 	var descent := PackedVector3Array([Vector3(42.5,0,-220.5),Vector3(44.85,0,-221.55),Vector3(45.87,0,-222.18)])
@@ -3587,7 +3626,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town12] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=16 or total<785:
+	if segments!=17 or total<807:
 		push_error("[town12] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
