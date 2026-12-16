@@ -1,5 +1,5 @@
 extends "res://Structure12.gd"
-## 교정 아래 급커브. 거울의 시야는 처음 접근할 때 한 번만 그린다.
+## 교정 아래와 서쪽 산길의 급커브. 거울의 시야는 처음 접근할 때 한 번만 그린다.
 const ORANGE := "e66821"
 const FOV := 148.
 var eye: Camera3D
@@ -19,10 +19,10 @@ func cylinder(at: Vector3,r: float,h: float,tint: String,disc:=false) -> void:
 		node.rotation.x = PI/2
 	add_child(node)
 
-func build(player: Camera3D) -> void:
+func build(player: Camera3D,base: Vector3,angle: float) -> void:
 	eye = player
-	position = Vector3(214.64,17.77,-155.74)
-	rotation.y = -.63
+	position = base
+	rotation.y = angle
 	cylinder(Vector3(0,-.64,0),.175,1.72,"a39e91")
 	cylinder(Vector3(0,1.47,0),.047,2.78,ORANGE)
 	for y: float in [.85,1.04,1.23]:

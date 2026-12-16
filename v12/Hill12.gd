@@ -185,7 +185,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["LN040","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -216,6 +216,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(yard)
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
+		if record.lane=="west_fork":
+			# 삼거리 위 첫 돌계단 아래에서 경사로가 낮아지는 동쪽 모서리를 받친다.
+			span(Vector3(47.77,83.671,-222.713),Vector3(50.31,83.671,-223.031),.392,1.816,"ridge_stone")
 		if record.lane=="LN135":
 			hydrangea_house = HydrangeaHouse.new()
 			add_child(hydrangea_house)
@@ -275,7 +278,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				fence(points,false,false,false,false,false,record.gate)
 				continue
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://RidgeSeat12.gd").new()
 			add_child(ridge_seat)
@@ -1097,8 +1100,16 @@ func bath_handrail(points: Array) -> void:
 func join_landings(records: Array) -> void:
 	var runs := {}
 	for record: Dictionary in records:
-		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138"]:
+		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138","LN040"]:
 			runs[record.lane] = record.rails
+	# 서쪽 능선 삼거리. 남쪽 끝은 아래 길 난간까지, 북쪽은 부채꼴 단 바깥을 돌아 흙둑까지.
+	if runs.has("LN040") and runs.has("LN095"):
+		var lower: Array = runs.LN040[0]
+		var upper: Array = runs.LN040[1]
+		lower.append(runs.LN095[0][-1])
+		upper.append_array([[43.49,224.78,84.95],[43.42,225.27,85.115],[43.68,225.86,85.44],
+			[44.06,226.39,85.44],[44.56,226.58,85.60],[45.72,226.99,85.77],
+			[46.47,227.24,85.93],[47.19,227.62,86.25],[47.96,228.06,86.58]])
 	# 양철집 앞 경사로에서 내려가는 계단까지. LN096 갈림길은 반대편에 남긴다.
 	if runs.has("LN095") and runs.has("LN138"):
 		var down: Array = runs.LN138[0]

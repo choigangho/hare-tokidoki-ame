@@ -7,6 +7,7 @@ import piano_lane
 import bay_stairs
 import tile_pass
 import ridge_link
+import west_descent
 import port_link
 import upper_bend
 import shop_walk
@@ -55,7 +56,7 @@ def hill(world, read, src, routes, dest):
     for lane in world['lanes']:
         name = lane['id']
         ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN135','LN136')
-        if not ridge and name not in ('LN039','LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN053','LN140','LN032','LN100'):
+        if not ridge and name not in ('LN039','LN040','LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN053','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
         for segment in lane['segs']:
@@ -71,6 +72,8 @@ def hill(world, read, src, routes, dest):
             last = None
             lips,rail = [],[]
             for i,(ta,tb) in enumerate(zip(edges,edges[1:])):
+                if name=="LN040" and i<8:
+                    continue
                 z = z0+dz*(i+(dz>0))
                 k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
@@ -89,6 +92,9 @@ def hill(world, read, src, routes, dest):
                     tangent /= np.linalg.norm(tangent)
                     normal = np.array([-tangent[1],tangent[0]])
                     # 지도 타일 경계가 같은 계단 코를 둘로 자른 경우 실제 양 끝을 모두 쓴다.
+                    if name=='LN040' and shared.length<.25:
+                        # 위 굽이 두 단은 타일 절단선에서 1 mm 미만의 틈이 생긴다.
+                        shared = tread.boundary.intersection(last.boundary.buffer(.001))
                     shared = line_merge(shared)
                     spans = [s for s in getattr(shared,'geoms',[shared]) if s.length>.25]
                     if spans:
@@ -106,6 +112,11 @@ def hill(world, read, src, routes, dest):
                 last = tread
             if name=='LN039':
                 result.append(grove_steps.upper(lips))
+                continue
+            if name=='LN040':
+                walk = [line.interpolate((a+b)/2).coords[0] for a,b in zip(edges[8:],edges[9:])]
+                result.append(west_descent.info(world,lips,walk))
+                result.append(west_descent.junction())
                 continue
             runs = []
             if len(rail)>6:

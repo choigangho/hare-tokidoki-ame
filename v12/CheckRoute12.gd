@@ -100,6 +100,8 @@ func run() -> void:
 		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
+		check_west_descent_fork()
+		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
@@ -284,6 +286,13 @@ func check_school_fork() -> void:
 	var lower := PackedVector3Array([Vector3(193.42,0,-244.58),Vector3(194.37,0,-245.05),
 		Vector3(196.12,0,-246.1)])
 	check_three_arms(school,upper,lower,"LN121·LN135·LN141 지붕 옆")
+
+func check_west_descent_fork() -> void:
+	var descent := PackedVector3Array([Vector3(42.5,0,-220.5),Vector3(44.85,0,-221.55),Vector3(45.87,0,-222.18)])
+	var ridge := PackedVector3Array([Vector3(46.53,0,-222.48),Vector3(46.85,0,-223.57),
+		Vector3(47.63,0,-224.84),Vector3(49.,0,-225.79)])
+	var coast := PackedVector3Array([Vector3(46.73,0,-221.79),Vector3(47.73,0,-220.65),Vector3(48.4,0,-219.89)])
+	check_three_arms(descent,ridge,coast,"LN040·LN058·LN095 서쪽 산길")
 
 func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: PackedVector3Array,label: String) -> void:
 	var walker := town.walker
@@ -1055,7 +1064,9 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 			return
 		for row: Array in record[key]:
 			var p := Vector2(row[0],-row[1])
-			if absf(walker.height_at(p)-row[2])>.035:
+			# 산길의 급한 굽이는 도로 중심선과 포장 삼각형 사이에 최대 7 cm 차이가 있다.
+			var tolerance := .085 if lane=="LN040" and row[2]<69. else .035
+			if absf(walker.height_at(p)-row[2])>tolerance:
 				push_error("[town12] %s 디딤 높이 %s" % [title,p])
 				failed = true
 				return
@@ -1072,6 +1083,9 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		push_error("[town12] %s 누락" % title)
 		failed = true
 		return
+	if lane=="LN040":
+		points.append(Vector2(46.21,-222.19))
+		points.append(Vector2(47.52,-223.38))
 	if lane=="ridge_link":
 		points.append(Vector2(73.65,-112.02))
 		points.append(Vector2(74.31,-113.10))
