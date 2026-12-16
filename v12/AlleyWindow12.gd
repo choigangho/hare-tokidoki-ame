@@ -32,7 +32,7 @@ func panel(x: float,y: float,z: float,w: float,h: float,seed: float,kind: int) -
 func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector3) -> MeshInstance3D:
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	panes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var old := id in ["B2388","B2386","B2271","B2297.2"]
+	var old := id in ["B2360","B2388","B2386","B2271","B2297.2"]
 	var code := (int(id.right(2))*31+side*19+level*23+slot*43)%97
 	var seed := (code+.5)/97.
 	var small := level==0 and (id in ["B2271","B2277.3"] or (id=="B2386" and side==1) or (id=="B2392" and side==1 and slot==1) or code%7==0)
@@ -67,7 +67,7 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 	bar(0,-top-.078,.219,w+.18,.025,.018,pale)
 	if level==0:
 		bar(.042,.015,.176,.016,.091,.021,pale)
-	var screen := id=="B2290" or (id=="B2297.2" and slot==2) or (id=="B2256" and slot==0) or id=="B2388" and ((side==0 and slot==0 and level==0) or (side==3 and slot==0 and level==1))
+	var screen := (id=="B2360" and slot==1) or id=="B2290" or (id=="B2297.2" and slot==2) or (id=="B2256" and slot==0) or id=="B2388" and ((side==0 and slot==0 and level==0) or (side==3 and slot==0 and level==1))
 	if screen:
 		var drop := .66 if level==0 else h+.08
 		var high := top+.115
@@ -86,7 +86,7 @@ func build(id: String,side: int,level: int,slot: int,center: Vector3,out: Vector
 		var n := ceili(w/(.092 if old else .14))
 		for i in range(n+1):
 			bar(-half+w*i/n,0,.208,.023,h+.035,.027,sash)
-	elif level==1 and code%3==1:
+	elif level==1 and code%3==1 and id!="B2360":
 		# 2층 창밖의 낮은 난간
 		for x: float in [-half,half]:
 			bar(x,-top+.15,.215,.038,.042,.19,frame)

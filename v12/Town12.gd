@@ -296,6 +296,10 @@ func _ready() -> void:
 		walker.press = Walk.Press.new()
 		add_child(walker.press)
 		walker.press.build(world.roads,walker.height_at)
+		var orchard_corner := preload("res://OrchardCorner12.gd").new()
+		add_child(orchard_corner)
+		orchard_corner.timber = village.surface_texture("Wood098")
+		orchard_corner.build()
 		for upper: bool in [true,false]:
 			var bend := preload("res://DyeBend12.gd").new()
 			add_child(bend)

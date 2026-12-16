@@ -4322,6 +4322,28 @@ func check_press() -> void:
 	follow(path)
 	if failed:
 		return
+	# 과수원 화단 아래 문턱을 돌아 올라와도 급한 단차에 걸리지 않아야 한다.
+	for at: Vector2 in [Vector2(148.02,-103.73),Vector2(147.69,-103.59),Vector2(148.18,-103.36)]:
+		if not press.blocked(at):
+			push_error("[town12] 과수원 모서리 화단 충돌 누락 "+str(at))
+			failed = true
+			return
+	var corner := PackedVector3Array([town.walker.eye,Vector3(146.46,0,-104.03),
+		Vector3(146.99,0,-102.84),Vector3(147.27,0,-102.2),Vector3(148.5,0,-101.8),
+		Vector3(149.18,0,-102.31)])
+	var previous_rise := max_rise
+	max_rise = 0.
+	follow(corner)
+	if not failed:
+		corner.reverse()
+		follow(corner)
+	if max_rise>.055:
+		push_error("[town12] 과수원 화단 옆 급격한 높이 변화 "+str(max_rise))
+		failed = true
+	max_rise = maxf(previous_rise,max_rise)
+	if failed:
+		return
+	print("[town12] 과수원 화단 경계·아랫집 문 앞 왕복 통과")
 	# 공방에서 두 계단 사이의 과수원 입구도 순간 이동 없이 지난다.
 	var flights: Array[PackedVector3Array] = []
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
