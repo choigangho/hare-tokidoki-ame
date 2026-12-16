@@ -106,6 +106,38 @@ def zone(world):
     return bank.union(street).union(crossing).union(landing).union(main[0]).union(main[1])
 
 
+# 쉼터 동쪽 대기소. 난간 끝과 바닥, 기둥을 같은 좌표에서 만든다.
+GATE = (11.85,14.65)
+SHELTERS = [(-55.,34.),(24.,14.)]
+PIER_END = 43.
+BACK_EDGE = 8.1
+SKEW = .104
+
+
+def east_landing(z,blocked,x0,y0,scale):
+    row,col = (-1-y0)*scale,(295-x0)*scale
+    j,i = np.indices((31*scale,34*scale))
+    delta = np.stack([(col+i)/scale+x0,(row+j)/scale+y0],axis=-1)-CENTER
+    u,d = delta@T,delta@N
+    back = BACK_EDGE+SKEW*(u-HALF)
+    through = (d>GATE[0]+.22)&(d<GATE[1]-.22)
+    entry = (u>HALF-.55)&(u<=HALF+.32)&through
+    pier = (u>HALF+.32)&(u<PIER_END-.27)&(d>back+.25)&(d<19.61)
+    floor = pier|entry
+    z[row+j[floor],col+i[floor]] = LEVEL+.025*(u[floor]>HALF)
+    x,y = SHELTERS[1]
+    obstacles = (u>x-.21)&(u<x+15.21)&(d>y-2.26)&(d<y-1.02)
+    for post in x+3*np.arange(6):
+        obstacles |= (abs(u-post)<.23)&(abs(d-y-2.)<.23)
+    # 바닷가 계선주와 측면 안벽.
+    width = 28/np.ceil(28/3.6)
+    for post in np.arange(18+width*.5,46,2*width):
+        obstacles |= (abs(u-post)<.38)&(d>18.99)
+    obstacles |= (u<18.38)&(d>END-.32)
+    obstacles |= (u<18.99)&(abs(d-17.)<.36)
+    blocked[row+j[floor&obstacles],col+i[floor&obstacles]] = True
+
+
 def paving(z,blocked,x0,y0,scale):
     for index,height in enumerate(STEPS):
         north = BROW-index*RUN
@@ -123,6 +155,7 @@ def paving(z,blocked,x0,y0,scale):
     # 바깥 연석, 화단, 벤치와 조명 지주를 실제 위치에서 비운다.
     mask = ((abs(u)>HALF-.3)|(d>END-.36)|((d<START+.22)&(abs(u)>2.32)))&(d>=START)
     mask &= abs(u)<=HALF+.17
+    mask &= ~((u>0)&(d>GATE[0]+.22)&(d<GATE[1]-.22))
     for x in BENCHES:
         mask |= (abs(u-x)<1.22)&(abs(d-10.8)<.51)
     for x in PLANTERS:
@@ -142,6 +175,7 @@ def paving(z,blocked,x0,y0,scale):
     mask |= (abs(u-x)<1.47)&(d>y-.94)&(d<y+.09)
     mask |= (abs(abs(u-x)-1.2)<.25)&(abs(d-y)<.9)
     blocked[row+j[mask],col+i[mask]] = True
+    east_landing(z,blocked,x0,y0,scale)
 
 
 # 쉼터에서 바라본 항구 양쪽. u는 해안도로, d는 바다 방향 거리.
@@ -305,7 +339,7 @@ def deck(a,b,c,e,cut,origin,frame,groups,box):
     pos = np.asarray(pts)
     verts = np.column_stack([pos@frame+origin,np.asarray(n)@frame,pos[:,::2],np.tile([.272,.25,.22],(len(pos),1))])
     key = np.floor(origin[[0,2]]/48).astype(int)
-    groups[(*key,'Body')].append((verts.astype('f'),np.arange(len(verts))))
+    groups[(*key,'Wharf')].append((verts.astype('f'),np.arange(len(verts))))
 
 
 def wharves(box,world,origin,frame,groups):
@@ -347,23 +381,15 @@ def wharves(box,world,origin,frame,groups):
             edge(left,e,b-left,0)
         if b<0:
             edge(b,e,0,c-e)
+        elif a==HALF:
+            # 쉼터와 이어진 안쪽은 물가가 아니다. 개방한 통로에 연석과 계선주를 두지 않는다.
+            edge(a,END,0,e-END)
         else:
             edge(a,c,0,e-c)
     for x,d in [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
                 (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]:
         box(x,.11,d,2.8,.25,2.8,'b4aa94')
         box(x,.22,d,2.46,.075,2.46,'645642')
-    # 창고 앞 짧은 차양과 선착장 대기 지붕
-    for x,d,n in [(-55,34,5),(24,14,5)]:
-        for i in range(n+1):
-            for z in [d-2,d+2]:
-                box(x+3*i,1.64,z,.14,3.26,.14,'476168')
-            box(x+3*i,3.12,d,.16,.26,5.25,'394b52')
-        box(x+1.5*n,3.37,d,3*n+1,.25,5.52,'64848a')
-        box(x+1.5*n,3.18,d+2.7,3*n+1,.22,.15,'ded6bc')
-        for i in range(n):
-            box(x+3*i+1.5,.51,d-1.6,2.58,1.,.58,'665948')
-            box(x+3*i+1.5,1.52,d-1.85,2.78,.96,.09,'b5b7ac')
     # 부두 가장자리의 낮은 등표. 아래 받침부터 등실 위 갓까지.
     for x,d,tint in [(-31.5,40,'c34128'),(49,42,'ebe4cb')]:
         for y,w,h in [(.29,2.22,.55),(1.4,1.54,1.72),(3.6,1.19,2.74),(5.05,1.94,.22),
@@ -380,6 +406,14 @@ def wharves(box,world,origin,frame,groups):
 
 def lower(kind,pos):
     # 지면에서 나눈 수직 흙띠(W_kiso)도 같은 높이까지 내려 상판에 솟지 않게 한다.
+    if kind in ('R_roji','W_ishizumi'):
+        # 서쪽 등대 안벽에 남은 옛 길과 돌담은 부두 아래에 묻는다.
+        delta = pos[:,[0,2]]*[1,-1]-CENTER
+        u,d = delta@T,delta@N
+        old = (u>-48)&(u<-26)&(d>13)&(d<43)
+        out = pos.copy()
+        out[old,1] = np.minimum(out[old,1],LEVEL-.24)
+        return out
     if kind not in ('T_ground','W_kiso'):
         return pos
     delta = pos[:,[0,2]]*[1,-1]-CENTER
@@ -447,7 +481,8 @@ def build(groups,world):
             box(-17+2*i,-.037,START+(j+.5)*2.15,1.987,.074,2.138,color)
     for side in [-1,1]:
         box(side*10.25,.045,START+.12,15.5,.126,.23,'aba497')
-        box(side*17.91,.065,10.625,.18,.18,10.75,'958d81')
+        for a,b in ([(START,END)] if side<0 else [(START,GATE[0]),(GATE[1],END)]):
+            box(side*17.91,.065,(a+b)/2,.18,.18,b-a,'958d81')
     box(0,.056,15.88,36,.17,.25,'b6b1a6')
     for x in PLANTERS:
         box(x,.207,9.35,2.1,.427,2.1,'847364')
@@ -492,6 +527,7 @@ def build(groups,world):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
+                gate=GATE,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
                 stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 
