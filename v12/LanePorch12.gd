@@ -135,7 +135,7 @@ func verge() -> void:
 	var profile := [Vector3(.32,30.665,-.93),Vector3(1,30.696,-.97),
 		Vector3(2.48,30.659,-1.03),Vector3(4,30.674,-1.12),
 		Vector3(5.5,30.705,-1.29),Vector3(7,30.723,-1.39),
-		Vector3(8.51,30.74,-1.52),Vector3(9.88,30.77,-1.59)]
+		Vector3(8.51,30.74,-1.52)] # 제본소 계단에서 잎 너비만큼 물린다.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 532342
 	var grass: Array[Transform3D] = []
@@ -146,7 +146,7 @@ func verge() -> void:
 		var n := ceili((b.x-a.x)/.113)
 		for j in n:
 			var q := a.lerp(b,(j+rng.randf())/n)
-			var bloom := (i==2 and j in [4,8]) or (i==5 and j in [1,5,9]) or (i==7 and j==3)
+			var bloom := (i==2 and j in [4,8]) or (i==5 and j in [1,5,9]) or (i==6 and j==10)
 			if not bloom and rng.randf()<.22:
 				continue
 			q.z += rng.randf_range(-.083,.083)

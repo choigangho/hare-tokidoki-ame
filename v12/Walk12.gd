@@ -34,6 +34,8 @@ var cycle_yard: Node3D
 var gallery: Node3D
 const StairPorch := preload("res://StairPorch12.gd")
 const LanePorch := preload("res://LanePorch12.gd")
+const Bindery := preload("res://Bindery12.gd")
+var bindery: Bindery
 var lane_porches: Array[LanePorch] = []
 const UpperEntry := preload("res://UpperEntry12.gd")
 var upper_entry: UpperEntry
@@ -205,6 +207,8 @@ func height_at(flat: Vector2) -> float:
 			ground = porch.floor_at(flat,ground)
 			if near_fence(flat,porch.fence):
 				return -INF
+	if bindery and absf(flat.x-166.)<4.5 and absf(flat.y+180.)<4.5:
+		ground = bindery.floor_at(flat,ground)
 	if hill and hill.pass_house and absf(flat.x-259.6)<4.7 and absf(flat.y+264.5)<1.97:
 		ground = hill.pass_house.floor_at(flat,ground)
 	if bank_entry and absf(flat.x-237.)<2.5 and absf(flat.y+266.)<3.7:
