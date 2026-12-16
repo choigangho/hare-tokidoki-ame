@@ -9,6 +9,7 @@ const COUNT := 15
 const RUN := .27
 const END := HEAD+COUNT*RUN
 const LEVEL := 33.6
+const TREE := Vector3(41.75,32.53,-96.12)
 const LOW := 30.968
 const RISE := (LEVEL-LOW)/COUNT
 const OUT := -.17
@@ -74,6 +75,7 @@ static func build(hill: Node3D) -> void:
 	flight.material_override = material
 	hill.add_child(flight)
 	wall_garden(hill)
+	upper_verge(hill)
 
 static func wall_garden(hill: Node3D) -> void:
 	# 기초가 계단처럼 여러 번 접힌 자리를 아래 도로 쪽 한 면으로 잇는다.
@@ -86,6 +88,11 @@ static func wall_garden(hill: Node3D) -> void:
 	for i in 8:
 		var p := point(.21+.05*sin(i*4.),6.45+i*.356,33.829)
 		hill.tile_beds.append(["ajisai" if i in [1,4,5] else "sedge",p.x,p.y,p.z,.67+.16*cos(i*.96),i*2.1])
+	# 마름모 석축과 맞물리는 마지막 경사면에서 드러난 얇은 흙 쐐기를 감싼다.
+	var join_a := point(-.027,10.,31.82)
+	var join_b := point(-.765,11.48,31.82)
+	hill.span(join_a,join_b,.36,3.535,"ridge_stone")
+	hill.span(join_a+Vector3.UP*1.819,join_b+Vector3.UP*1.819,.399,.108,"938e80")
 	var vine := preload("res://BankPlants12.gd").new()
 	hill.add_child(vine)
 	vine.transform = Transform3D(Basis(-DOWN,Vector3.UP,-SIDE),point(-.18,7.64,33.756))
@@ -94,3 +101,21 @@ static func wall_garden(hill: Node3D) -> void:
 		var drop := .37+.94*pow(cos(.26*i),2.)*vine.leaves.rng.randf_range(.52,1.23)
 		vine.tendril(vine,Vector3(-1.31+i*.12,0,0),drop,i*1.7,true)
 	vine.finish_bank()
+
+static func upper_verge(hill: Node3D) -> void:
+	# 반사경 뒤로 내민 얇은 포장 끝을 받친다. 윗길 안쪽의 얕은 화단까지 같은 높이다.
+	hill.span(Vector3(46.065,32.878,-97.044),Vector3(47.265,32.878,-96.857),
+		.874,1.45,"ridge_stone")
+	hill.span(Vector3(46.06,33.62,-97.043),Vector3(47.28,33.62,-96.856),.914,.085,"938e80")
+	hill.piece(Vector3(46.813,33.245,-97.512),Vector3(.92,.75,.734),"ridge_stone")
+	hill.piece(Vector3(46.811,33.616,-97.504),Vector3(.963,.098,.765),"938e80")
+	hill.fence([[45.97,97.38,33.01],[46.25,98.23,33.01],[46.48,99.26,33.01]],false,false,true)
+	hill.tile_beds.append_array([["kaki",TREE.x,TREE.y,TREE.z,.73,4.81],
+		["shrub",45.28,32.76,-96.96,.57,.45],["shrub",45.76,32.73,-97.12,.7,1.32],
+		["shrub",43.83,32.71,-96.57,.54,2.13],["ajisai",44.51,32.75,-96.74,.96,.83],
+		["ajisai",43.31,32.73,-96.57,.84,-1.31],["shrub",41.02,32.7,-96.43,.5,.64],
+		["sedge",40.42,32.78,-96.48,.87,2.1],["sedge",42.86,32.74,-96.52,.87,2.8],
+		["sedge",44.22,32.76,-96.75,.7,1.8],["sedge",44.91,32.79,-96.9,.93,.24]])
+	for i in 3:
+		var p := Vector3(46.3+i*.38,33.66,-97.075+.053*i)
+		hill.tile_beds.append(["bloom",p.x,p.y,p.z,.73+.12*sin(i*4.),i*1.63])
