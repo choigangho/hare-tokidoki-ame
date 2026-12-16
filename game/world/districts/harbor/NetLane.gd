@@ -12,7 +12,17 @@ const SEAT := Vector3(195.45,2.74,20.75)
 const FRAME := Basis(Vector3.UP,.23)
 const REST := SEAT+FRAME.z*.09+Vector3.UP*1.25
 const VIEW := REST+Vector3(8.6,-.6,18.)
-const EDGE := [Vector2(189.,26.),Vector2(208.8,18.98)]
+# 벤치 옆에서 아침 시장으로. 녹나무 앞에서 얼음 가게 쪽 길이 합류한다.
+const MEADOW := [Vector2(193.78,19.6),Vector2(195.5,18.5),Vector2(198,17.65),Vector2(201.22,15.42),
+	Vector2(204,15.16),Vector2(208,16.3),Vector2(211.4,16.5),Vector2(214.1,15.91),
+	Vector2(217.3,14.83),Vector2(220.5,13.1),Vector2(224,12),Vector2(227.9,11.62),
+	Vector2(230.29,11.22),Vector2(232.26,11.27),Vector2(235.6,9.77),Vector2(238.6,8),
+	Vector2(242.17,7.21)]
+const ICE_PATH := [Vector2(211.04,5.04),Vector2(211.51,7.72),Vector2(211.45,9.1),Vector2(210.77,11.68),
+	Vector2(210.73,14.32),Vector2(211.4,16.5)]
+const EDGE := [Vector2(189,26),Vector2(208.8,18.98),Vector2(210.65,20.82),Vector2(212.48,21.37),
+	Vector2(217.37,19.87),Vector2(222.43,18.01),Vector2(226.1,17.14),Vector2(232.15,15.97),
+	Vector2(237.48,15.59),Vector2(240.86,15.6),Vector2(243.27,13.84)]
 var pipes := {}
 
 static func by_seat(eye: Vector3) -> bool:
@@ -34,13 +44,17 @@ func rest_stop(walker: HareWalk) -> void:
 	# 바닷가 도로 위 낮은 목책. 앉은 시선 아래로 수평선을 남긴다.
 	walker.net_edge = PackedVector2Array(EDGE)
 	var previous := Vector3.ZERO
-	for i in 13:
-		var p: Vector2 = EDGE[0].lerp(EDGE[1],i/12.)
-		var base := Vector3(p.x,walker.grid_height(p),p.y)
-		tube(pipes,base+Vector3.UP*.239,.055,.89,WOOD)
-		if i>0:
-			span(previous+Vector3.UP*.563,base+Vector3.UP*.563,.072,.086,WOOD)
-		previous = base
+	for k in range(1,EDGE.size()):
+		var a: Vector2 = EDGE[k-1]
+		var b: Vector2 = EDGE[k]
+		var count := ceili(a.distance_to(b)/1.76)
+		for i in range(0 if k==1 else 1,count+1):
+			var p := a.lerp(b,float(i)/count)
+			var base := Vector3(p.x,walker.grid_height(p),p.y)
+			tube(pipes,base+Vector3.UP*.239,.055,.89,WOOD)
+			if i>0:
+				span(previous+Vector3.UP*.563,base+Vector3.UP*.563,.072,.086,WOOD)
+			previous = base
 
 func part_material(tint: String) -> Material:
 	if tint==WOOD:
@@ -50,6 +64,8 @@ func part_material(tint: String) -> Material:
 func build(walker: HareWalk,wood: Texture2D,soil: ShaderMaterial) -> void:
 	timber = wood
 	soil.set_shader_parameter("net_path",PackedVector2Array(PATH))
+	soil.set_shader_parameter("meadow",PackedVector2Array(MEADOW))
+	soil.set_shader_parameter("ice_path",PackedVector2Array(ICE_PATH))
 	var ends := PackedVector3Array()
 	for i in RACK.size():
 		var at: Vector2 = RACK[i]
@@ -256,17 +272,31 @@ func grass(walker: HareWalk) -> void:
 				continue
 			roots.append(Transform3D(Basis(Vector3.UP,j*1.41)*rng.randf_range(.39,1.14),Vector3(p.x,h-.039,p.y)))
 	# 목책을 따라 풀이 듬성듬성 길게 남은 자리.
-	var edge: Vector2 = EDGE[1]-EDGE[0]
-	var inward := edge.normalized().rotated(-PI/2)
-	for i in 40:
-		var at: Vector2 = EDGE[0]+edge*rng.randf()
-		if sin(at.x*1.8)+cos(at.y*4.1)<-.41:
-			continue
-		for j in 8:
-			var p := at+edge.normalized()*rng.randf_range(-.44,.44)+inward*rng.randf_range(-.28,.66)
+	for k in range(1,EDGE.size()):
+		var edge: Vector2 = EDGE[k]-EDGE[k-1]
+		var inward := edge.normalized().rotated(-PI/2)
+		for i in ceili(1.9*edge.length()):
+			var at: Vector2 = EDGE[k-1]+edge*rng.randf()
+			if sin(at.x*1.8)+cos(at.y*4.1)<-.41:
+				continue
+			for j in 8:
+				var p := at+edge.normalized()*rng.randf_range(-.44,.44)+inward*rng.randf_range(-.28,.66)
+				var h := walker.grid_height(p)
+				if is_finite(h):
+					roots.append(Transform3D(Basis(Vector3.UP,j*1.7)*rng.randf_range(.54,1.45),Vector3(p.x,h-.045,p.y)))
+	# 나무 그늘 사이로 조금씩 남은 풀. 발길이 닿는 가운데는 비운다.
+	for i in range(1,MEADOW.size()):
+		var a: Vector2 = MEADOW[i-1]
+		var b: Vector2 = MEADOW[i]
+		var inward := a.direction_to(b).rotated(PI/2)
+		for j in 13:
+			var at := a.lerp(b,rng.randf())
+			if absf(at.x-211.4)<1.4 or sin(1.9*at.x+.32*at.y)<.34:
+				continue
+			var p := at+inward*rng.randf_range(.88,1.62)*(1. if j%2 else -1.)
 			var h := walker.grid_height(p)
 			if is_finite(h):
-				roots.append(Transform3D(Basis(Vector3.UP,j*1.7)*rng.randf_range(.54,1.45),Vector3(p.x,h-.045,p.y)))
+				roots.append(Transform3D(Basis(Vector3.UP,j*2.4)*rng.randf_range(.43,.83),Vector3(p.x,h-.047,p.y)))
 	var group := MultiMesh.new()
 	group.transform_format = MultiMesh.TRANSFORM_3D
 	group.mesh = HareBorder.new().build(false,false)

@@ -4439,6 +4439,65 @@ func check_net_lane() -> void:
 	check_net_seat()
 	if not failed:
 		check_shore_steps()
+	if not failed:
+		check_market_meadow()
+
+func check_market_meadow() -> void:
+	var lane := Town.NetLane
+	if town.waterfront.market_paths.is_empty():
+		push_error("[town] 아침 시장 산책길 자료 누락")
+		failed = true
+		return
+	for tree: Vector2 in [Vector2(213.62,11.83),Vector2(215.43,18.54),Vector2(225.89,15.51),
+			Vector2(228.36,5.8),Vector2(235.67,13.76)]:
+		if is_finite(town.walker.height_at(tree)):
+			push_error("[town] 풀밭 나무 밑동 관통 "+str(tree))
+			failed = true
+			return
+	var spine := PackedVector2Array(lane.MEADOW)
+	var market := town.waterfront.market_paths[0]
+	if not spine.has(lane.ICE_PATH[-1]) or not market.has(spine[-1]):
+		push_error("[town] 해안 풀밭 갈림길 접속 누락")
+		failed = true
+		return
+	for branch: bool in [false,true]:
+		var path := PackedVector3Array()
+		var line := PackedVector2Array(lane.ICE_PATH) if branch else PackedVector2Array([Vector2(192.26,11.95),Vector2(192.8,16.34),spine[0]])
+		line.append_array(spine.slice(spine.find(line[-1])+1))
+		for i in range(market.find(spine[-1])-1,-1,-1):
+			line.append(market[i])
+		for p in line:
+			path.append(Vector3(p.x,0,p.y))
+		follow_three_lines(path,.36)
+		if failed:
+			return
+	var boat := Town.Walk.FlowerBoat
+	for side: float in [-1.,1.]:
+		var path := PackedVector3Array()
+		for row: Vector3 in boat.ROWS:
+			var rim: Vector3 = boat.BED*Vector3(row.x,0,side*row.y)
+			if not town.walker.near_obstacle(Vector2(rim.x,rim.z)):
+				push_error("[town] 나룻배 화단 뱃전 관통")
+				failed = true
+				return
+			path.append(boat.BED*Vector3(row.x,0,side*(row.y+.59)))
+		lookout_round_trip(path)
+		if failed:
+			return
+	var edge := town.walker.net_edge
+	if edge.size()!=lane.EDGE.size() or not town.has_node("FlowerBoat"):
+		push_error("[town] 풀밭 목책 또는 나룻배 화단 누락")
+		failed = true
+		return
+	for k in range(1,edge.size()):
+		var count := ceili(edge[k-1].distance_to(edge[k])/.2)
+		for i in count+1:
+			var p := edge[k-1].lerp(edge[k],float(i)/count)
+			if not is_finite(town.walker.grid_height(p)) or not town.walker.near_obstacle(p):
+				push_error("[town] 조선소 앞 목책 접지 및 충돌 확인 "+str(p))
+				failed = true
+				return
+	print("[town] 그물길과 얼음 가게부터 풀밭을 거쳐 시장까지 두 갈래 세 줄 왕복·목책·나룻배 화단 통과")
 
 func check_shore_steps() -> void:
 	var stairs := Town.Walk.ShoreSteps
@@ -4473,12 +4532,6 @@ func check_net_seat() -> void:
 	town.walker.reset()
 	town.walker.foot_y = town.walker.height_at(seat.PATH[-1])
 	town.walker.eye = route[0]+Vector3.UP*(town.walker.foot_y+town.walker.EYE)
-	for i in 61:
-		var p: Vector2 = seat.EDGE[0].lerp(seat.EDGE[1],i/60.)
-		if not is_finite(town.walker.height_at(p)) or not town.walker.near_obstacle(p):
-			push_error("[town] 조선소 앞 목책 접지 및 충돌 확인 "+str(p))
-			failed = true
-			return
 	follow(route)
 	if failed:
 		return

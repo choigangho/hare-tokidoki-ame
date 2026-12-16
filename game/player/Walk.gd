@@ -1,6 +1,7 @@
 class_name HareWalk extends RefCounted
 ## 길의 평면 범위 안에서 자유롭게 이동한다. 단 위 시점은 높이를 부드럽게 잇는다.
 const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
+const FlowerBoat := preload("res://world/districts/harbor/FlowerBoat.gd")
 const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
@@ -413,7 +414,9 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 func near_obstacle(at: Vector2) -> bool:
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
 		return true
-	if Rect2(188.,18.,22.,9.).has_point(at) and near_fence(at,net_edge):
+	if Rect2(216.,8.,5.,5.).has_point(at) and not net_edge.is_empty() and FlowerBoat.blocked(at):
+		return true
+	if Rect2(188.,13.,56.,14.).has_point(at) and near_fence(at,net_edge):
 		return true
 	if Rect2(186.,-2.,4.,8.5).has_point(at) and near_fence(at,net_rack):
 		return true
