@@ -218,6 +218,7 @@ func _ready() -> void:
 		walker.hill = preload("res://Hill12.gd").new()
 		add_child(walker.hill)
 		walker.hill.masonry = village.finish("Masonry")
+		walker.hill.harbor_turn.road_material = village.finish("Paving")
 		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
 		village.plant_groups(walker.hill.orchard_trail.plants)
 		walker.lamp_posts.append(preload("res://RidgeGable12.gd").PERSIMMON)

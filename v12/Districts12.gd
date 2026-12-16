@@ -235,6 +235,8 @@ func plant_groups(trees: Array) -> void:
 		var species: String = tree[0]
 		if species=="kaki" and p.distance_squared_to(preload("res://StationGarden12.gd").OLD_PERSIMMON)<.01:
 			p = preload("res://StationGarden12.gd").PERSIMMON
+		elif species=="shrub" and p.distance_squared_to(Vector3(72.157,36.462,-91.078))<.01:
+			p.x += .43
 		elif species=="shrub" and p.distance_squared_to(Vector3(163.487,3.67,-21.882))<.01:
 			p = preload("res://StationGarden12.gd").BUSH
 		if species=="sedge" and p.x>293. and p.x<364. and p.z< -265.:
