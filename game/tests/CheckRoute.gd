@@ -160,6 +160,7 @@ func run() -> void:
 		check_cycle_yard()
 		check_cycle_flats()
 		check_tree_lane()
+		check_bank_stairs(routes["BANK_ENTRY"])
 		check_studio()
 		check_studio_street()
 		check_paper_toys()
@@ -3078,11 +3079,8 @@ func check_fence_side(edge: PackedVector2Array, angle: float, distance: float) -
 				return
 	print("[town] 난간 접근 ",edge.size()-1,"곳 통과")
 
-func check_tree_lane() -> void:
-	var path := PackedVector3Array()
-	for point: Vector2 in Town.TreeLane.PATH:
-		path.append(Vector3(point.x,0,point.y))
-	for offset: float in [-.18,0.,.18]:
+func follow_three_lines(path: PackedVector3Array,margin: float) -> void:
+	for offset: float in [-margin,0.,margin]:
 		var line := PackedVector3Array()
 		for i in path.size():
 			var axis := path[maxi(i-1,0)].direction_to(path[mini(i+1,path.size()-1)])
@@ -3090,6 +3088,14 @@ func check_tree_lane() -> void:
 		lookout_round_trip(line)
 		if failed:
 			return
+
+func check_tree_lane() -> void:
+	var path := PackedVector3Array()
+	for point: Vector2 in Town.TreeLane.PATH:
+		path.append(Vector3(point.x,0,point.y))
+	follow_three_lines(path,.18)
+	if failed:
+		return
 	var walker := town.walker
 	var seat := Town.TreeLane
 	var approach := PackedVector3Array([path[-1],Vector3(253.1,0,-27.45),seat.SEAT+seat.FRAME.z*.85])
@@ -3122,6 +3128,55 @@ func check_tree_lane() -> void:
 			failed = true
 			return
 	print("[town] 식당 뒤 골목에서 항구 녹나무까지 세 줄 왕복과 벤치 착석·복귀 통과")
+
+func check_bank_stairs(entry: Array) -> void:
+	var dock := town.walker.hill.get_node("Quay") as Quay
+	var path := PackedVector3Array()
+	for p: Vector2 in Town.TreeLane.BANK:
+		path.append(Vector3(p.x,0,p.y))
+	for p: Vector2 in [Vector2(-11.6,-6.14),Vector2(-8.9,-5.97),Vector2(-5.69,-5.97),
+			Vector2(-4.93,-6.52),Vector2(0,-6.52),Vector2(0,6.4),Vector2(0,14.8)]:
+		path.append(dock.to_global(Vector3(p.x,0,p.y)))
+	follow_three_lines(path,.21)
+	if failed:
+		return
+	var shortcut := PackedVector3Array()
+	for xy: Array in entry:
+		shortcut.append(Vector3(xy[0],0,-xy[1]))
+	for p: Vector2 in Town.TreeLane.PATH:
+		shortcut.append(Vector3(p.x,0,p.y))
+	shortcut.append_array(path)
+	lookout_round_trip(shortcut)
+	if failed:
+		return
+	var walker := town.walker
+	for at: Vector2 in [Vector2(254.305,-25.),Vector2(254.305,-23.875),Vector2(254.305,-22.375),
+			Vector2(256.89,-26.47)]:
+		if not walker.near_obstacle(at):
+			push_error("[town] 둔덕 손잡이·밧줄 경계 누락 "+str(at))
+			failed = true
+			return
+	var rail := dock.to_global(Vector3(-12.7,0,-8.436))
+	if is_finite(walker.height_at(Vector2(rail.x,rail.z))):
+		push_error("[town] 정류장 뒤 철책 진입")
+		failed = true
+		return
+	var prev := walker.height_at(Vector2(255.,-26.))
+	var drops := 0
+	for i in range(1,35):
+		var h := walker.height_at(Vector2(255.,-26.+i*.125))
+		if not is_finite(h) or absf(prev-h)>.191 or h>prev+.025:
+			push_error("[town] 둔덕 계단 높이 불연속 "+str(i))
+			failed = true
+			return
+		if prev-h>.1:
+			drops += 1
+		prev = h
+	if drops!=8:
+		push_error("[town] 둔덕 내리막 단수 확인 "+str(drops))
+		failed = true
+		return
+	print("[town] 녹나무에서 둔덕 여덟 단·정류장·횡단보도·부두 끝까지 세 줄 왕복 통과")
 
 func check_cycle_flats() -> void:
 	var flats := town.get_node_or_null("CycleFlats") as Node3D

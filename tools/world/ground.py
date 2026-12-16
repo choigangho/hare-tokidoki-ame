@@ -321,6 +321,7 @@ def routes(height,world,dest,stoops,stair_rails=()):
     sites.append(dict(id="STORE",at=[281.24,211.65]))
     sites.append(dict(id="GAKKO_ENTRY",at=[230.38,217.47]))
     sites.extend(dict(id=h['id'],at=h['door']['at']) for h in entries if h['id'] in ('B2371','B2372'))
+    sites.append(dict(id="BANK_ENTRY",at=[230.63,55.35]))
     sites.append(dict(id="QUAY",at=quay.TARGET))
     sites.append(dict(id="LN094",at=[205.39,105.1]))
     sites.append(dict(id="GYM",at=[244.10,163.35]))
@@ -329,6 +330,10 @@ def routes(height,world,dest,stoops,stair_rails=()):
     for place in sites:
         route_prev = prev
         via = None
+        if place['id']=='QUAY':
+            # 정류장 지름길이 열려도 기존 상점길 남쪽 삼거리부터 부두까지의 동선을 검사한다.
+            via = tree.query([267.,58.5])[1]
+            _,route_prev = dijkstra(links,directed=False,indices=via,return_predecessors=True)
         if place['id']=='HARBOR_VIEW':
             # 학교 뒷길이 열려도 차도로 되돌아가지 않도록 LN141과 LN135가 만나는 능선을 지난다.
             via = tree.query([193.,245.])[1]
