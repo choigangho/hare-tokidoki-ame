@@ -203,6 +203,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9:
+		ground = hill.harbor_door.floor_at(flat,ground)
 	if hill and absf(flat.x-83.)<5. and absf(flat.y+139.)<6.:
 		ground = hill.rain_row.floor_at(flat,ground)
 	if hill and flat.x>65.7 and flat.x<89.8 and flat.y< -146. and flat.y> -160.:

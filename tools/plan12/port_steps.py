@@ -153,3 +153,29 @@ def buried_shop(kind,v,t):
     x,h,z = ((v-origin)@axes(front).T).T
     inside = (x< -4.16)&(x> -5.38)&(z< -.06)&(z> -6.6)&(h>.43)&(h<3.12)
     return t[~inside[t].all(1)]
+
+
+def recessed_door(v,n,uv,t,clip):
+    """B2279. 미닫이문 앞의 내림 계단과 화단 안으로 튀어나오는 비탈만 자른다."""
+    q = v[t]
+    hit = ((q[:,:,0].max(1)>75)&(q[:,:,0].min(1)<81)&
+           (q[:,:,2].max(1)>-120)&(q[:,:,2].min(1)<-112))
+    if not hit.any():
+        return v,n,uv,t
+    # HarborDoor12와 같은 벽면 축. 기존 메시의 다른 정점은 건드리지 않는다.
+    along = np.array([-5.31,0.,10.61])
+    along /= np.linalg.norm(along)
+    up = np.array([0.,1.,0.])
+    axes = np.array([along,up,np.cross(along,up)])
+    base = [82.02,42.,-122.39]
+    ids,local = np.unique(t[hit],return_inverse=True)
+    p = (v[ids]-base)@axes.T
+    boxes = [(4.24,5.24,-1.492,-.84),(5.24,6.35,-1.502,-.84),
+             (6.35,7.95,-1.553,-.84),(7.95,8.46,-1.62,-.74),
+             (8.46,9.834,-1.716,-.71),(9.834,10.63,-1.873,-.72)]
+    p,m,u,keep = clip(p,n[ids],uv[ids],local.reshape(-1,3),boxes)
+    extra = slice(len(ids),None)
+    indices = np.concatenate((ids,np.arange(len(v),len(v)+len(p)-len(ids))))
+    return (np.vstack((v,(p[extra]@axes+base).astype(v.dtype))),
+            np.vstack((n,m[extra])),np.vstack((uv,u[extra])),
+            np.vstack((t[~hit],indices[keep].astype(t.dtype))))

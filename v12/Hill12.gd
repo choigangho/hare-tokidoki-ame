@@ -4,6 +4,7 @@ const FruitStand := preload("res://FruitStand12.gd")
 var wash := preload("res://SchoolWash12.gd").new()
 var school_plots := preload("res://SchoolGarden12.gd").new()
 var bath_fence := preload("res://BathFence12.gd").new()
+var harbor_door := preload("res://HarborDoor12.gd").new()
 var rain_row := preload("res://RainRow12.gd").new()
 var orchard_trail := preload("res://OrchardTrail12.gd").new()
 var farm_trees := PackedVector2Array()
@@ -90,6 +91,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	fence([[175.97,159.39,27.258],[175.97,160.245,27.258],
 		[175.97,161.055,26.772],[175.97,161.865,26.286]],true)
 	harbor_yard()
+	var harbor_seat := preload("res://HarborSeat12.gd").new()
+	add_child(harbor_seat)
+	harbor_seat.build(timber)
+	add_child(harbor_door)
+	harbor_door.build(self)
 	add_child(bath_fence)
 	bath_fence.trellis()
 	rails.append(PackedVector3Array(bath_fence.FORK))
@@ -258,6 +264,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(tiles)
 			tiles.build(timber)
 		for points: Array in record.rails:
+			if record.lane=="LN011" and points==record.rails[0]:
+				harbor_door.connect_rail(self,points)
+				continue
 			if record.lane=="LN126":
 				fence(points,false,false,false,false,true,[],true)
 				continue
@@ -1606,6 +1615,10 @@ func blocked(at: Vector2,height: float) -> bool:
 		for bed: Rect2 in ORCHARD_BEDS:
 			if bed.grow(.16).has_point(at):
 				return true
+	if absf(at.x-78.7)<4. and absf(at.y+117.5)<6. and harbor_door.blocked(at):
+		return true
+	if absf(at.x-70.84)<1.3 and preload("res://HarborSeat12.gd").blocked(at):
+		return true
 	if rain_row.blocked(at):
 		return true
 	if at.x< -8.8 and absf(at.y+288.57)<2.42 and preload("res://NorthRest12.gd").blocked(at):

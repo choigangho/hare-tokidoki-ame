@@ -591,6 +591,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                     name = "Court"
                     uv = pos[:,[0,2]]*.52
                 rgb = [.57,.54,.51]
+            if path.name=='SM_Terrain.glb' and name in ('T_ground','W_ishizumi'):
+                pos,normal,uv,triangles = port_steps.recessed_door(pos,normal,uv,triangles,summit._cut_boxes)
             mid = pos[triangles].mean(1)
             x, y = mid[:,0], -mid[:,2]
             # LN144의 지면은 굽은 계단과 화단 아래로 낮춘다. 기존 지면의 구멍은 만들지 않는다.
