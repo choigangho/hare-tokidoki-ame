@@ -316,6 +316,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="port_road":
 				port_barrier(points)
 				continue
+			if record.lane=="upper_bend" and points==record.rails[0]:
+				preload("res://EavesWalk12.gd").route(self,points,record.gates[0])
+				continue
 			if record.lane=="upper_bend" and points!=record.rails[-1]:
 				fence(points,false,false,false,false,true,record.gates[record.rails.find(points)])
 				continue
@@ -1616,6 +1619,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(height-33.)<.6 and preload("res://EavesWalk12.gd").PLINTH.grow(.135).has_point(at):
+		return true
 	if absf(height-33.)<1. and at.distance_squared_to(Vector2(PortPass.TREE.x,PortPass.TREE.z))<.36*.36:
 		return true
 	if PortPass.AREA.has_point(at) and PortPass.blocked(at):

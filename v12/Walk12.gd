@@ -1,5 +1,6 @@
 class_name Walk12 extends RefCounted
 ## 길의 평면 범위 안에서 자유롭게 이동한다. 단 위 시점은 높이를 부드럽게 잇는다.
+const EavesWalk := preload("res://EavesWalk12.gd")
 const PortPass := preload("res://PortPass12.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
 const EYE := 1.56
@@ -204,6 +205,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and EavesWalk.AREA.has_point(flat):
+		ground = EavesWalk.floor_at(flat,ground)
 	if hill and PortPass.AREA.has_point(flat):
 		ground = PortPass.floor_at(flat,ground)
 	if hill and preload("res://PortTerrace12.gd").STEP.has_point(flat):
