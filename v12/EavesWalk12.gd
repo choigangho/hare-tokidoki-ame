@@ -56,8 +56,7 @@ static func route(hill: Node3D,points: Array,gates: Array) -> void:
 		hill.span(prev-Vector3.UP*.12,foot-Vector3.UP*.12,.395,.384,"9d9586")
 		for h: float in [.345,.817]:
 			hill.span(prev+Vector3.UP*h,foot+Vector3.UP*h,.038,.041,"758e89")
-	hill.rails.append(guard)
-	hill.limits.append(Rect2(33.1,-109.32,3.1,9.24))
+	overlook(hill,guard)
 	var vine := preload("res://BankPlants12.gd").new()
 	hill.add_child(vine)
 	vine.transform = Transform3D(Basis(-ALONG,Vector3.UP,OUT),EDGE+OUT*.202+Vector3.UP*.069)
@@ -70,6 +69,7 @@ static func route(hill: Node3D,points: Array,gates: Array) -> void:
 static func facade(hill: Node3D) -> void:
 	# 집 남서 모서리에서 벽을 따라 잰 기존 창 두 개의 중심.
 	var corner := Vector3(35.01,33.,-101.29)
+	meter(hill,corner)
 	var frame := Basis(ALONG,Vector3.UP,-OUT)
 	for offset: float in [1.795,5.375]:
 		var base := corner+ALONG*offset
@@ -90,3 +90,76 @@ static func facade(hill: Node3D) -> void:
 			for side: float in [-.931,.931]:
 				hill.piece(base+ALONG*side+Vector3.UP*1.815+OUT*.053,Vector3(.062,1.247,.118),"523e32",frame)
 			hill.piece(base+Vector3.UP*1.199+OUT*.059,Vector3(1.955,.066,.136),"78573c",frame)
+
+static func overlook(hill: Node3D,guard: PackedVector3Array) -> void:
+	# 반사경 뒤 울타리에서 처마길 첫 기둥까지. 흙 높이는 달라도 손잡이는 수평으로 잇는다.
+	var edge := PackedVector3Array([Vector3(45.97,33.01,-97.38),Vector3(44.69,32.9,-96.88),
+		Vector3(43.36,32.80,-96.57),Vector3(42.14,32.84,-96.60),Vector3(40.82,32.92,-96.63),
+		Vector3(39.52,33.03,-96.97),Vector3(38.21,32.90,-97.21),Vector3(36.94,32.93,-97.7),
+		Vector3(35.69,32.68,-98.58),Vector3(34.51,32.59,-99.31),Vector3(33.12,32.79,-99.89),guard[0]])
+	for i in range(1,edge.size()):
+		var a := edge[i-1]
+		var b := edge[i]
+		var along := a.direction_to(b)
+		hill.span(a-along*.038-Vector3.UP*.092,b+along*.038-Vector3.UP*.092,.237,.38,"9d9586")
+		for h: float in [33.345,33.817]:
+			hill.span(Vector3(a.x,h-(.042 if i==1 and h>33.5 else 0.),a.z),Vector3(b.x,h,b.z),.038,.041,"758e89")
+		if i<edge.size()-1:
+			var height := 33.847-b.y
+			hill.piece(b+Vector3.UP*height*.5,Vector3(.045,height,.045),"537374")
+			hill.piece(b+Vector3.UP*.116,Vector3(.096,.049,.096),"537374")
+	edge.append_array(guard.slice(1))
+	hill.rails.append(edge)
+	hill.limits.append(Rect2(32.76,-109.32,13.6,13.16))
+	# 차도에서 보이는 꺾인 석축의 윗면을 따라 물끊기를 댄다.
+	var top := PackedVector3Array([Vector3(33.65,33.02,-100.63),Vector3(32.86,32.81,-100.46),Vector3(31.98,31.86,-100.05),Vector3(33.31,31.77,-99.13),
+		Vector3(34.34,31.86,-98.4),Vector3(36.17,32.49,-97.22),Vector3(37.06,32.4,-96.77),
+		Vector3(39.2,32.73,-96.12),Vector3(41.33,32.58,-95.692),
+		Vector3(44.15,32.7,-96.118),Vector3(46.89,32.6,-96.556)])
+	for i in range(1,top.size()):
+		var a := top[i-1]
+		var b := top[i]
+		var along := a.direction_to(b)
+		# 감나무 아래로 패인 곳은 기존 석축까지 내려서 흙 단면을 닫는다.
+		var depth := 1.02 if i>=8 else .486
+		var bottom := Vector3.UP*(depth*.5-.022)+Vector3(along.x,0,along.z).normalized().cross(Vector3.UP)*.046
+		hill.span(a-along*.038-bottom,b+along*.038-bottom,.331,depth,"ridge_stone")
+		hill.span(a-along*.042,b+along*.042,.398,.108,"938e80")
+	# 돌담 모서리와 햇빛이 드는 두 군데에만 덩굴을 내려 석축 줄눈이 보이게 한다.
+	var ivy := preload("res://BankPlants12.gd").new()
+	hill.add_child(ivy)
+	ivy.position = top[2]
+	ivy.leaves.rng.seed = 14579
+	for patch: Vector3 in [Vector3(2,1.06,1.25),Vector3(4,.92,.65),Vector3(6,1.48,1.19),
+			Vector3(8,1.85,1.38),Vector3(9,.63,.76)]:
+		var a := top[int(patch.x)]
+		var b := top[int(patch.x)+1]
+		var axis := Vector3(b.x-a.x,0,b.z-a.z).normalized()
+		var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+		var count := ceili(patch.y/.105)
+		for j in count:
+			var t := (j+.5)/count
+			var root := a.lerp(b,.5+(t-.5)*patch.y/a.distance_to(b))+frame.z*.205
+			var drop := patch.z*(.38+.62*sin(t*PI))*ivy.leaves.rng.randf_range(.61,1.2)
+			ivy.tendril(ivy,root-ivy.position+Vector3.UP*.052,drop,j*2.73,true,frame)
+	ivy.finish_bank()
+	hill.tile_beds.append_array([["shrub",32.64,32.43,-100.01,.43,.68],["sedge",33.2,32.39,-99.68,.96,.73],
+		["sedge",33.85,32.23,-99.21,.77,1.3],["shrub",34.15,32.15,-98.93,.44,2.2],
+		["ajisai",35.01,32.46,-98.51,.74,2.72],["sedge",35.44,32.46,-98.23,.68,.12],
+		["sedge",36.58,32.66,-97.56,.77,1.49],["sedge",37.47,32.74,-97.02,.65,2.52],
+		["shrub",38.04,32.63,-96.79,.42,.25],["ajisai",38.61,32.65,-96.64,.87,.92],
+		["sedge",39.16,32.75,-96.49,.78,2.31]])
+
+static func meter(hill: Node3D,corner: Vector3) -> void:
+	# 차도 건너 전봇대에서 온 인입선 끝과 작은 계량기함을 잇는다.
+	var normal := (-ALONG-OUT*.0132).normalized()
+	var frame := Basis(Vector3.UP.cross(normal),Vector3.UP,normal)
+	var box := corner+frame.x*1.178+normal*.046
+	var lead := corner+frame.x*.488+normal*.046
+	var pipes := {}
+	hill.tube(pipes,lead+Vector3.UP*2.546,.018,.421,"938e80")
+	hill.span(lead+Vector3.UP*2.347,box+Vector3.UP*2.347,.035,.035,"938e80")
+	hill.tube(pipes,box+Vector3.UP*2.098,.018,.526,"938e80")
+	for p: Vector3 in [lead+Vector3.UP*2.536,box+Vector3.UP*2.027]:
+		hill.piece(p-normal*.014,Vector3(.078,.031,.073),"758e89",frame)
+	hill.finish_tubes(pipes,8)
