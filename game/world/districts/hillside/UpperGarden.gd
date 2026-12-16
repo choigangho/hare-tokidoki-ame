@@ -96,7 +96,9 @@ func build(corner: Vector3,along: Vector3,stone: Texture2D,boards: Texture2D) ->
 	finish_parts()
 
 ## 피아노 골목 윗집. 남쪽 앞마당에서 도로 쪽으로 꺾이는 돌담과 낮은 철책.
-func piano_yard(stone: Texture2D,hill: Node3D) -> void:
+func piano_yard(stone: Texture2D,hill: Node3D,rock: Material) -> void:
+	if rock:
+		fork_bank(rock)
 	concrete = stone
 	var start := Vector3(.61,0,-76.68)
 	var turn := Vector3(5.22,0,-72.07)
@@ -157,3 +159,52 @@ func piano_yard(stone: Texture2D,hill: Node3D) -> void:
 	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
 		child.visibility_range_end = 88.
 		child.visibility_range_end_margin = 6.
+
+
+# 항구로 갈리는 비탈. 기단은 양쪽 난간 안쪽을 돌아가고 윗돌은 밭 쪽으로 물린다.
+# 단면마다 밑점, 윗점, 뒤쪽 흙과 만나는 점을 같은 순서로 잇는다.
+func fork_bank(rock: ShaderMaterial) -> void:
+	var rows := [
+		[Vector3(6.24,15.2,-67.68),Vector3(6.61,18.18,-67.4),Vector3(7.85,18.18,-67.1)],
+		[Vector3(4.99,15.1,-66.86),Vector3(5.29,18.02,-66.6),Vector3(6.54,18.02,-66.28)],
+		[Vector3(2.88,14.2,-64.26),Vector3(3.17,17.53,-64.12),Vector3(4.71,17.53,-64.)],
+		[Vector3(2.05,13.8,-62.92),Vector3(2.63,17.33,-62.92),Vector3(4.44,17.33,-63.)],
+		[Vector3(2.31,13.8,-61.97),Vector3(2.83,17.31,-62.26),Vector3(4.47,17.31,-62.67)],
+		[Vector3(3.92,13.4,-60.75),Vector3(4.24,17.32,-61.23),Vector3(5.21,17.32,-62.31)],
+		[Vector3(6.77,12.6,-59.77),Vector3(6.85,17.54,-60.32),Vector3(6.97,17.54,-61.37)],
+		[Vector3(9.4,12.1,-59.58),Vector3(9.4,17.58,-60.12),Vector3(9.4,17.58,-61.25)],
+		[Vector3(10.4,12.,-61.26),Vector3(10.4,17.58,-61.46),Vector3(10.45,17.58,-61.6)]]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var distance := 0.
+	for i in range(rows.size()-1):
+		var a: Array = rows[i]
+		var b: Array = rows[i+1]
+		var edge: Vector3 = b[1]-a[1]
+		var length := edge.length()
+		for j in 2:
+			var along: Vector3 = b[j]-a[j]
+			var normal := along.cross(a[j+1]-a[j]).normalized()
+			for index: int in [0,2,1,2,3,1]:
+				surface.set_normal(normal)
+				surface.set_uv(Vector2(distance+length*(index%2),1))
+				surface.add_vertex((a if index%2==0 else b)[j+(index>>1)])
+		distance += length
+		span(a[1],b[1],.24,.105,CAP)
+		if i in [0,1,3,5,6]:
+			var ivy := preload("res://world/nature/BankPlants.gd").new()
+			add_child(ivy)
+			ivy.position = a[1]+edge*.49+Vector3.UP*.46
+			ivy.rotation.y = atan2(-edge.z,edge.x)
+			ivy.rotate_object_local(Vector3.RIGHT,-.105)
+			ivy.leaves.rng.seed = 4100+i
+			ivy.trailing(0,.114,length*.81,1.43 if i!=3 else 2.05)
+			ivy.finish_vines()
+			ivy.finish_parts()
+
+	var face := MeshInstance3D.new()
+	face.mesh = surface.commit()
+	var stone := rock.duplicate() as ShaderMaterial
+	stone.set_shader_parameter("along_path",true)
+	face.material_override = stone
+	add_child(face)
