@@ -363,6 +363,11 @@ func _ready() -> void:
 			add_child(nets)
 			nets.build(walker,village.surface_texture("Wood098"),village.materials["Soil"])
 			walker.net_rack = PackedVector2Array(nets.RACK)
+			walker.shore_entry = Walk.ShoreSteps.new()
+			walker.shore_entry.name = "ShoreSteps"
+			add_child(walker.shore_entry)
+			walker.shore_entry.build(nets.timber,village.surface_texture("Concrete048"))
+			village.plant_groups(walker.shore_entry.bank())
 			harbor_stop = dock.get_node_or_null("Stop") as HarborStop
 		var ferry := village.get_node_or_null("Ferry")
 		var kites := preload("res://world/weather/Kite.gd").new()

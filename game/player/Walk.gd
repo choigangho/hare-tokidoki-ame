@@ -1,6 +1,7 @@
 class_name HareWalk extends RefCounted
 ## 길의 평면 범위 안에서 자유롭게 이동한다. 단 위 시점은 높이를 부드럽게 잇는다.
 const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
+const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
 const EYE := 1.56
@@ -78,6 +79,7 @@ const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
 var track_garden: TrackGarden
 var market_store: Node3D
 var net_edge := PackedVector2Array()
+var shore_entry: ShoreSteps
 var net_rack := PackedVector2Array()
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
@@ -193,6 +195,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if shore_entry and ShoreSteps.AREA.has_point(flat):
+		var shore_height := ShoreSteps.floor_at(flat)
+		if is_finite(shore_height):
+			return shore_height
 	if market_store and Rect2(203.4,-16.,2.,1.6).has_point(flat):
 		var tread: float = market_store.step_at(flat)
 		if is_finite(tread):
@@ -405,6 +411,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
+		return true
 	if Rect2(188.,18.,22.,9.).has_point(at) and near_fence(at,net_edge):
 		return true
 	if Rect2(186.,-2.,4.,8.5).has_point(at) and near_fence(at,net_rack):
