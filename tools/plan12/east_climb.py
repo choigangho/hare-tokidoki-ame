@@ -173,6 +173,14 @@ def paving(z,x0,y0,scale,path):
         draw(z,v,tri)
 
 
+def pave_inset(z,x0,y0,scale,rows,inset):
+    def inner(edge):
+        delta = edge[1]-edge[0]
+        offset = delta*(inset/np.linalg.norm(delta))
+        return np.array([edge[0]+offset,edge[1]-offset])
+    pave_rows(z,x0,y0,scale,[(inner(a),inner(b),h,k,step) for a,b,h,k,step in rows])
+
+
 def pave_rows(z,x0,y0,scale,rows,*,raise_above=None):
     # 디딤판 모서리의 둥근 줄눈은 보행 높이에서 제외한다.
     for a,b,base,top,step in rows:
