@@ -14,6 +14,7 @@ import needle_lane
 import port_link
 import upper_bend
 import shop_walk
+import market_fork
 import struct
 import zlib
 import quay
@@ -181,7 +182,7 @@ def build_walk(read, tmp, plan, dest, additions):
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
     # 식당 뒤편에서 B2557과 B2561 사이를 지나 녹나무 그늘까지 이어지는 샛길.
     shade = Polygon([(236,37),(244,39),(257,40),(259,32),(258,26),(248,26),(244,30),(238,32)])
-    allowed = Polygon(world['boundary']).union(shade).union(quay.zone(world)).union(citrus_lane.zone(world)).union(rail_east.zone(world)).difference(homes).difference(no_rail)
+    allowed = Polygon(world['boundary']).union(shade).union(market_fork.BACK).union(quay.zone(world)).union(citrus_lane.zone(world)).union(rail_east.zone(world)).difference(homes).difference(no_rail)
     extra = crest.union(east_steps.zone()).union(east_climb.zone(world))
     extra = extra.union(east_spur.zone(tmp/"world_v11.json")).union(east_ridge.zone(tmp/"world_v11.json"))
     extra = extra.union(shrine_rise.zone()).union(four_steps.zone()).union(north_loop.zone(tmp/"world_v11.json")).difference(homes).difference(no_rail)
@@ -255,6 +256,7 @@ def build_walk(read, tmp, plan, dest, additions):
     z[round((74.15-Y0)*SCALE):round((85.4-Y0)*SCALE),round((178.85-X0)*SCALE):round((189-X0)*SCALE)] = VOID
     # 양옆으로 1칸을 물려 벽과 단차의 테두리에서 몸이 뜨는 일을 줄인다.
     z[~ndi.binary_erosion(z>VOID)] = VOID
+    market_fork.passage(z,X0,Y0,SCALE,world)
     needle_lane.pave_core(z,X0,Y0,SCALE,tmp/"world_v11.json")
     # 서쪽 가게 뒤 첫 굽이. 벽 위의 처마와 아래쪽 옹벽은 보행자 높이 밖이다.
     east_climb.pave_inset(z,X0,Y0,SCALE,west_loop.courses()[:19],.32)
