@@ -15,6 +15,8 @@ uniform mat4 cycle_yard;
 uniform vec2 flats_path[9];
 uniform vec2 tree_lane[16];
 uniform vec2 net_path[10];
+uniform vec2 meadow[17];
+uniform vec2 ice_path[6];
 uniform vec2 bank_path[12];
 uniform vec2 market_walk_0[8];
 uniform vec2 market_walk_1[16];
@@ -386,6 +388,17 @@ void fragment() {
 			}
 			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
 			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
+		}
+		// 그물길에서 시장까지 풀밭을 가로질러 난 길과 얼음 가게 앞의 지름길.
+		if(ground_pos.x>192. && ground_pos.x<244. && ground_pos.y>4. && ground_pos.y<21.){
+			vec2 p = ground_pos+.084*sin(ground_pos.yx*1.9)+.057*cos(ground_pos*3.1);
+			float track = 3.;
+			for(int i=1;i<17;i++) track=min(track,path_distance(p,meadow[i-1],meadow[i]));
+			if(abs(p.x-211.)<2.){
+				for(int i=1;i<6;i++) track=min(track,.14+path_distance(p,ice_path[i-1],ice_path[i]));
+			}
+			float margin = track+.54*(noise-.27)+.061*sin(p.x*2.7+p.y);
+			worn = max(worn,.93*(1.-smoothstep(.19,.91,margin)));
 		}
 		// 길에서 나무 사이로 돌아 벤치 앞에서 넓어지는 발자국.
 		if(ground_pos.x>190. && ground_pos.x<199. && ground_pos.y>10. && ground_pos.y<24.){

@@ -368,6 +368,10 @@ func _ready() -> void:
 			add_child(walker.shore_entry)
 			walker.shore_entry.build(nets.timber,village.surface_texture("Concrete048"))
 			village.plant_groups(walker.shore_entry.bank())
+			var flower_boat := Walk.FlowerBoat.new()
+			flower_boat.name = "FlowerBoat"
+			add_child(flower_boat)
+			flower_boat.build()
 			harbor_stop = dock.get_node_or_null("Stop") as HarborStop
 		var ferry := village.get_node_or_null("Ferry")
 		var kites := preload("res://world/weather/Kite.gd").new()
