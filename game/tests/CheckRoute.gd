@@ -4312,6 +4312,9 @@ func check_east_landing() -> void:
 	for route: Array in [
 		[Vector2(0,13.4),Vector2(16,13.4),Vector2(19.5,13.4),Vector2(22.4,14.4),
 		Vector2(40.64,14.4),Vector2(41.3,17.7),Vector2(20.3,17.7),Vector2(20.3,13.42)],
+		[Vector2(41.3,16.7),Vector2(48,16.7),Vector2(48,24),Vector2(49,33),
+		Vector2(49,39.4),Vector2(47.58,39.23),Vector2(47.58,43.28),Vector2(51.85,43.36),
+		Vector2(51.85,40.6),Vector2(51.31,17.5),Vector2(48.2,16.7)],
 		[Vector2(22,13.42),Vector2(22,10.6),Vector2(30,10.9),Vector2(40.7,11.33),Vector2(40.7,14.32)]
 	]:
 		var path := PackedVector3Array()
@@ -4320,7 +4323,8 @@ func check_east_landing() -> void:
 		follow_three_lines(path,.24)
 		if failed:
 			return
-	for p: Vector2 in [Vector2(43.2,14),Vector2(35,20.2),Vector2(27,16),Vector2(33.75,19.39),Vector2(31.5,12.1)]:
+	for p: Vector2 in [Vector2(43.2,14),Vector2(35,20.2),Vector2(27,16),Vector2(33.75,19.39),Vector2(31.5,12.1),
+			Vector2(49.6,41.05),Vector2(53.7,27.1),Vector2(55.66,21),Vector2(45.7,33),Vector2(49,45.2),Vector2(46.61,21.78)]:
 		var point := dock.to_global(Vector3(p.x,0,p.y))
 		if is_finite(walker.height_at(Vector2(point.x,point.z))):
 			push_error("[town] 선착장 경계 또는 시설물 진입 "+str(p))
@@ -4335,7 +4339,7 @@ func check_east_landing() -> void:
 		check_dock_seat(entry,front,Vector3(x,1.285,12.54))
 		if failed:
 			return
-	print("[town] 동쪽 선착장 왕복·경계·대기소 네 벤치 착석과 복귀 통과")
+	print("[town] 동쪽 선착장과 흰 등대 왕복·경계·대기소 네 벤치 착석과 복귀 통과")
 
 func check_port_stop() -> void:
 	var stop := town.harbor_stop
