@@ -118,6 +118,7 @@ func run() -> void:
 		check_bay_stairs()
 		check_bay_lane()
 		check_print_row()
+		check_tide_cafe()
 		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
@@ -1317,6 +1318,49 @@ func check_tile_pass() -> void:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+
+func check_tide_cafe() -> void:
+	var cafe := town.walker.tide_cafe
+	if not cafe:
+		push_error("[town] 목욕탕 위 찻집 누락")
+		failed = true
+		return
+	for j in 41:
+		var x := lerpf(.67,10.27,j/40.)
+		var rail := cafe.to_global(Vector3(x,0,1.346))
+		var foot := cafe.to_global(Vector3(x,0,.78))
+		var top := town.walker.height_at(Vector2(foot.x,foot.z))
+		if not town.walker.near_obstacle(Vector2(rail.x,rail.z)) or not is_finite(top) or absf(top-foot.y)>.02:
+			push_error("[town] 찻집 난간 또는 툇마루 높이 불일치 "+str(x))
+			failed = true
+			return
+	for x: float in [6.065,7.27,9.671]:
+		var planter := cafe.to_global(Vector3(x,0,1.78))
+		var curb := cafe.to_global(Vector3(x,0,1.96))
+		if not cafe.blocked(Vector2(planter.x,planter.z)) or cafe.blocked(Vector2(curb.x,curb.z)):
+			push_error("[town] 찻집 화분 아래 통행 폭 오류")
+			failed = true
+			return
+	for j in 9:
+		var end := cafe.to_global(Vector3(10.272,0,.16+j*.14))
+		if not town.walker.near_obstacle(Vector2(end.x,end.z)):
+			push_error("[town] 찻집 툇마루 끝 난간 누락")
+			failed = true
+			return
+	for offset: float in [0.,-.21,.21]:
+		var line := PackedVector3Array()
+		for p: Vector2 in [Vector2(-.3,1.42),Vector2(.26,.889),Vector2(.89,.77),Vector2(9.73,.77)]:
+			line.append(cafe.to_global(Vector3(p.x,0,p.y+offset)))
+		lookout_round_trip(line)
+		if failed:
+			return
+		var road := PackedVector3Array()
+		for i in range(25,40):
+			road.append(town.walker.press.road[i]+cafe.basis.z*offset)
+		lookout_round_trip(road)
+		if failed:
+			return
+	print("[town] 찻집 툇마루와 아래 비탈길 세 줄 왕복·바닥 높이·난간과 화분 경계 통과")
 
 func check_print_row() -> void:
 	const Corner := preload("res://world/districts/hillside/OrchardCorner.gd")
@@ -4609,7 +4653,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		failed = true
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
-	for key: String in ["B2311","B2312","B2314","B2487.left","B2109","B2297.2","B2297.3","B1996","B2487","B2490",
+	for key: String in ["B2311","B2312","B2314","B2487.left","B2109","B2297.2","B2297.3","B1996","B2487","B2490","B2380",
 			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town] 현관 계단 자료 누락 "+key)
@@ -4669,7 +4713,7 @@ func check_door_paths(shops: Dictionary) -> void:
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town] 비탈집 9곳·상점 계단 10곳과 앞 골목 13곳 왕복 통과")
+		print("[town] 비탈집 9곳·상점 계단 11곳과 앞 골목 13곳 왕복 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite
