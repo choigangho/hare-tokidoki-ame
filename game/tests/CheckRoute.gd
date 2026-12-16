@@ -5503,6 +5503,29 @@ func check_park_approach() -> void:
 		if failed:
 			return
 	lookout_round_trip(street.park_branch.duplicate())
+	const Path := preload("res://world/districts/west/ParkWalk.gd")
+	for at: Vector3 in [Path.TAP,Path.MOUTH+Path.ROAD*3.5,Path.MOUTH+Path.SIDE*2.78-Path.ROAD*3.]:
+		if not walk.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] 공원 서문 경계 누락 %s"%at)
+			failed = true
+			return
+	for offset: float in [-.42,0.,.42]:
+		var path := PackedVector3Array([street.park_branch[-6]+Path.SIDE*offset])
+		for i in Path.WALK.size():
+			var p: Vector3 = Path.WALK[i]
+			var prev: Vector3 = Path.WALK[maxi(0,i-1)]
+			var next: Vector3 = Path.WALK[mini(i+1,Path.WALK.size()-1)]
+			var q := p+(next-prev).cross(Vector3.UP).normalized()*offset
+			var h := walk.height_at(Vector2(q.x,q.z))
+			if not is_finite(h) or absf(h-p.y)>.06:
+				push_error("[town] 공원 산책길 포장 높이 확인 %s"%q)
+				failed = true
+				return
+			path.append(q)
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 공원 서문부터 수돗가와 벤치까지 세 줄 왕복 통과")
 	lookout_round_trip(PackedVector3Array([Vector3(10,0,-21.24),Vector3(-10.92,0,-21.4),
 		Vector3(-11.56,0,-23.73),Vector3(-22.88,0,-28.99)]))
 	if not failed:

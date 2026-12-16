@@ -29,6 +29,7 @@ var bath: Bath
 const StationGarden := preload("res://world/districts/station/StationGarden.gd")
 var station_garden: StationGarden
 var hill: Hill
+const ParkWalk := preload("res://world/districts/west/ParkWalk.gd")
 const WestRise := preload("res://world/districts/west/WestRise.gd")
 var west_rise: WestRise
 var railway: Railway
@@ -208,6 +209,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and ParkWalk.AREA.has_point(flat):
+		ground = ParkWalk.floor_at(flat,ground)
 	if west_rise and west_rise.AREA.has_point(flat):
 		ground = west_rise.floor_at(flat,ground)
 	if hill and WestPark.ENTRY.has_point(flat):
@@ -332,6 +335,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and ParkWalk.AREA.has_point(at) and ParkWalk.blocked(at):
+		return true
 	if west_rise and west_rise.AREA.has_point(at) and west_rise.in_house(at):
 		return true
 	if station_garden and absf(at.x-183.)<10. and absf(at.y+15.)<10. and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
