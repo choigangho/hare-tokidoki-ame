@@ -90,6 +90,32 @@ def ring_ccw(g):
     return r if Polygon(r).exterior.is_ccw else r[::-1]
 
 
+def fit_entry_window(wall, mesh, detail, slot, center, wc, zs, width, height, stats):
+    """문틀과 계량기 앞을 비운다. 덧문·화분까지 닿으면 같은 칸 안에 얕은 창을 다시 짠다."""
+    vertices = np.asarray([p for points, _ in detail.parts.values() for p in points])
+    u = (vertices[:, :2] - wall["a"]) @ wall["t"]
+    if u.max() <= center - 1.3 or u.min() >= center + 1.3:
+        for name, (points, indices) in detail.parts.items():
+            mesh.grid(name, points, np.asarray(indices).reshape(-1, 3))
+        return True
+    left, right = slot
+    if wc > center:
+        left = max(left, center + 1.3)
+    else:
+        right = min(right, center - 1.3)
+    # 양쪽 여유에 창턱 돌출 9 cm를 포함한다. 좁을 때는 한 짝짜리로 바꾼다.
+    for size in (width, .75):
+        margin = size / 2 + .18
+        if right - left >= 2 * margin:
+            x = min(max(wc, left + margin), right - margin)
+            # 다른 벽과 지붕 소품의 난수 순서에는 영향을 주지 않는다.
+            wall["W"].window(mesh, x, zs, size, height, random.Random(0))
+            stats["entry_shift"] = stats.get("entry_shift", 0) + 1
+            return True
+    stats["entry_skip"] = stats.get("entry_skip", 0) + 1
+    return False
+
+
 def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
     """g = 집 윤곽, zf = 1층 바닥, top_of(p) = 그 자리 벽 윗단(처마), door = pads 문."""
     r = ring_ccw(g.simplify(0.15, preserve_topology=True))
@@ -216,7 +242,8 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                 free = not ctx.blocked(out_poly, zs - 0.1, zs + hh + 0.3)
                 # 생략한 창도 같은 난수 순서로 계산해 다른 벽의 가게와 생활 소품을 보존한다.
                 overlap = k > 0 and dw is w and zs < dz + 2.35 and zs + hh > dz - .15 and abs(wc-door_center) < ww/2 + 1.05
-                target = Mesh() if overlap else M
+                entry = k == 0 and dw is w and zs < dz + 2.35 and zs + hh > dz - .15
+                target = Mesh() if overlap or entry else M
                 W.window(target, wc, zs, ww, hh, rng, shutter=free and big and rng.random() < (0.6 if old else 0.4), hood=free and rng.random() < (0.45 if old else 0.2),
                          grille=free and k == 0 and not big and rng.random() < 0.75)
                 stats["win"] += int(not overlap)
@@ -226,11 +253,15 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                         W.panel(target, "H_frame", e - 0.015, e + 0.015, zs - 0.12, zs + 0.25, 0.53, 0.56)
                     W.panel(target, "H_pole", wc - ww / 2 - 0.3, wc + ww / 2 + 0.3, zs + 0.2, zs + 0.23, 0.5, 0.53); stats["hoshi"] = stats.get("hoshi", 0) + int(not overlap)
                 if free and k == 0 and big and not w["lane"] and rng.random() < 0.2:   # 1층 창 밑 화분 받침(花台) + 화분 셋
-                    W.panel(M, "H_frame", wc - ww / 2, wc + ww / 2, zs - 0.3, zs - 0.27, 0.0, 0.3)
+                    W.panel(target, "H_frame", wc - ww / 2, wc + ww / 2, zs - 0.3, zs - 0.27, 0.0, 0.3)
                     for j in range(3):
                         u_ = wc - ww / 2 + ww * (j + 0.5) / 3
-                        W.panel(M, "H_pot", u_ - 0.09, u_ + 0.09, zs - 0.27, zs - 0.1, 0.06, 0.24)
-                        W.panel(M, "H_plant", u_ - 0.12, u_ + 0.12, zs - 0.1, zs + 0.05, 0.04, 0.27)
+                        W.panel(target, "H_pot", u_ - 0.09, u_ + 0.09, zs - 0.27, zs - 0.1, 0.06, 0.24)
+                        W.panel(target, "H_plant", u_ - 0.12, u_ + 0.12, zs - 0.1, zs + 0.05, 0.04, 0.27)
+                if entry:
+                    slot = (i * L / n_win, (i + 1) * L / n_win)
+                    if not fit_entry_window(w, M, target, slot, door_center, wc, zs, ww, hh, stats):
+                        stats["win"] -= 1
     # 옆벽 살림 흔적(골목에서 보이는 벽): 환기 후드·가스관+계량기·전선관·給湯器·골목 화분 줄
     for w in walls:
         if w["party"] or w["L"] < 1.6 or w.get("shop"): continue
