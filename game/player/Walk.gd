@@ -32,6 +32,7 @@ var hill: Hill
 const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
 const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
+const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
@@ -224,6 +225,8 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if hill and MusicWindow.AREA.has_point(flat):
+		ground = MusicWindow.height(flat,ground)
 	if hill and StoneCourt.AREA.has_point(flat):
 		ground = StoneCourt.floor_at(flat,ground)
 	if hill and ChimeLane.AREA.has_point(flat):
@@ -359,6 +362,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 
 func near_obstacle(at: Vector2) -> bool:
 	if rail_yards and (RailYards.AREA.has_point(at) or RailYards.NORTH.has_point(at)) and rail_yards.occupied(at):
+		return true
+	if hill and MusicWindow.AREA.has_point(at) and MusicWindow.blocked(at):
 		return true
 	if hill and StoneCourt.AREA.has_point(at) and StoneCourt.blocked(at):
 		return true

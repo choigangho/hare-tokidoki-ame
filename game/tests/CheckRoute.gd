@@ -92,6 +92,7 @@ func run() -> void:
 		check_park_stop()
 		check_stone_court()
 		check_quay_rise()
+		check_music_window()
 		check_view_junction()
 		check_stone_lane()
 		check_port_pass()
@@ -5804,3 +5805,46 @@ func check_quay_rise() -> void:
 			failed = true
 			return
 	print("[town] 건어물 가게 옆 수국 32단·층계참과 지장당 위 굽이 세 줄 왕복 통과")
+
+func check_music_window() -> void:
+	const Music := preload("res://world/districts/west/MusicWindow.gd")
+	var shop: Music
+	for node in town.get_children():
+		if node is Music:
+			shop = node
+			break
+	if not shop or shop.white_keys!=52 or shop.black_keys!=36:
+		push_error("[town] 악기점 진열창 건반 수 확인")
+		failed = true
+		return
+	var walk := town.walker
+	for x: float in [1.85,3.3,5.66,6.88,10.54]:
+		var p := shop.to_global(Vector3(x,0,.992))
+		if not walk.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 악기점 진열창 충돌 누락 %s"%p)
+			failed = true
+			return
+	for d: float in [-.237,0.,.237]:
+		var route := PackedVector3Array()
+		for p: Vector2 in [Vector2(14.15,3.76+d),Vector2(11.91,2.03+d),Vector2(11.49,1.54+d),Vector2(10.86,1.48+d),Vector2(4.5+d,1.48+d),
+				Vector2(4.5+d,.82),Vector2(4.5+d,1.48+d),Vector2(1.77,1.48+d),
+				Vector2(3.22+d,1.48+d),Vector2(3.22+d,3.19)]:
+			route.append(shop.to_global(Vector3(p.x,0,p.y)))
+		lookout_round_trip(route)
+		if failed:
+			return
+		var approach := PackedVector3Array([Vector3(53.22+d,0,-8.56),Vector3(52.97+d,0,-11.36),
+			Vector3(53.51+d,0,-16.39),Vector3(50.31,0,-17.55+d),Vector3(48.72,0,-17.37+d)])
+		for u: float in [.29,.77,1.62,3.64]:
+			approach.append(shop.to_global(Vector3(u,0,1.393+d)))
+		lookout_round_trip(approach)
+		if failed:
+			return
+		for j in 3:
+			var p := shop.to_global(Vector3(4.37+d,0,1.69+.33*j))
+			var h := walk.height_at(Vector2(p.x,p.z))
+			if not is_finite(h) or absf(h-Music.START.y+Music.RISE*j)>.003:
+				push_error("[town] 악기점 앞 돌계단 높이 확인")
+				failed = true
+				return
+	print("[town] 악기점 건반 88개와 두 진열창·출입문·단차 세 줄 왕복 통과")
