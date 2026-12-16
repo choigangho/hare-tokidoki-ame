@@ -203,6 +203,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and flat.x>65.7 and flat.x<89.8 and flat.y< -146. and flat.y> -160.:
+		ground = hill.orchard_trail.floor_at(flat,ground)
 	if flat.x>157. and flat.x<169. and flat.y< -167. and flat.y> -180.:
 		for porch in lane_porches:
 			ground = porch.floor_at(flat,ground)
