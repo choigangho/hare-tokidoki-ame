@@ -117,6 +117,7 @@ func run() -> void:
 			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_bay_stairs()
 		check_bay_lane()
+		check_print_row()
 		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
@@ -1316,6 +1317,31 @@ func check_tile_pass() -> void:
 		return
 	check_east_branch("tile_pass","해협 계단 윗길에서 붉은 기와 골목을 거쳐 능선까지 60단","walk",87,60,
 		PackedVector2Array([Vector2(119.13,-83.36),Vector2(117.78,-83.38),Vector2(116.,-82.60)]),3)
+
+func check_print_row() -> void:
+	const Corner := preload("res://world/districts/hillside/OrchardCorner.gd")
+	var front := Corner.street()
+	var press := town.walker.press
+	for x: float in [3.6,4.55,5.51,8.67,9.11]:
+		var pot := front*Vector3(x,0,.402)
+		var pass_at := front*Vector3(x,0,1.04)
+		if not press.blocked(Vector2(pot.x,pot.z)) or press.blocked(Vector2(pass_at.x,pass_at.z)):
+			push_error("[town] 판화 공방 맞은편 화분 경계 오류 "+str(x))
+			failed = true
+			return
+	for z: float in [1.42,1.98,2.59]:
+		lookout_round_trip(PackedVector3Array([front*Vector3(.6,0,z),front*Vector3(10,0,z)]))
+		if failed:
+			return
+	var step := Vector3(158.794,22.31,-107.512)
+	var up := Vector3(-.05,0,-.999)
+	var door := Corner.next_wall()*Vector3(.62,0,.579)
+	for dx: float in [-.14,0.,.14]:
+		var base := step+Vector3.RIGHT*dx
+		lookout_round_trip(PackedVector3Array([base-up*.35,base+up*1.067,door]))
+		if failed:
+			return
+	print("[town] 판화 공방 맞은편 화분과 옆집 세 단·꺾인 문 앞 왕복 통과")
 
 func check_bay_lane() -> void:
 	var hill := town.walker.hill

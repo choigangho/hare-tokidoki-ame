@@ -1,6 +1,7 @@
 class_name HarePress extends "res://world/buildings/Shop.gd"
 ## 목욕탕 서쪽 굽이에서 보이는 판화 작업실과 바닷길.
 const Corner := preload("res://world/districts/hillside/OrchardCorner.gd")
+var street_inverse := Corner.street().affine_inverse()
 var wall_inverse := Corner.wall().affine_inverse()
 const TEAL := "476967"
 const WOOD := "70503c"
@@ -55,13 +56,22 @@ func build(roads: Array,ground_height: Callable) -> void:
 	shop.studio()
 
 func blocked(pos: Vector2) -> bool:
-	if pos.x<136.6 or pos.x>158. or pos.y< -105. or pos.y> -99.:
+	if pos.x<136.6 or pos.x>158. or pos.y< -109. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
 	var local := wall_inverse*at
 	var pt := Vector2(local.x,local.z)
 	if pt.distance_squared_to(pt.clamp(Corner.BED.position,Corner.BED.end))<.23*.23:
 		return true
+	var street := street_inverse*at
+	var site := Vector2(street.x,street.z)
+	if site.distance_squared_to(site.clamp(Corner.SHELF.position,Corner.SHELF.end))<.23*.23:
+		return true
+	for pot: Vector3 in Corner.POTS:
+		if site.distance_squared_to(Vector2(pot.x,pot.z))<.405*.405:
+			return true
+	if pos.y< -105.:
+		return false
 	var p := frontage*at
 	if p.x>-.19 and p.x<10. and p.z>-.2 and p.z<.587:
 		return true
