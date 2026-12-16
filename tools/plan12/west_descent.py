@@ -109,4 +109,5 @@ def garden(path,source,world,scatter):
     plants = json.loads(path.read_text())
     scatter(q[contains_xy(strip,x,-z)],walk.buffer(.31),np.random.default_rng(40),plants,'항구 굽이 산길',.021)
     north_rest.verge(world,q,plants,scatter)
+    west_loop.lower_garden(plants)
     path.write_text(json.dumps(plants,separators=(',',':')))
