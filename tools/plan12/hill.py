@@ -151,10 +151,10 @@ def hill(world, read, src, routes, dest):
             if ridge:
                 walk = np.array([line.interpolate((a+b)/2).coords[0] for a,b in zip(edges,edges[1:])])
                 if name=='LN136':
-                    # 아래쪽 집 기초와 중간 옹벽을 비켜 디딤면의 넓은 쪽을 지난다.
+                    # 아래쪽 집 기초 앞에서만 비키고 중간 옹벽 구간은 계단 중앙을 걷는다.
                     lateral = np.gradient(walk,axis=0)[:,::-1]*[-1,1]
                     lateral /= np.linalg.norm(lateral,axis=1)[:,None]
-                    walk += lateral*np.interp(np.arange(len(walk)),[0,1,3,36,38,39,41],[-.32,-.2,0,0,.23,.34,0])[:,None]
+                    walk += lateral*np.interp(np.arange(len(walk)),[0,1,3],[-.32,-.2,0])[:,None]
                 if name=='LN119' and len(walk)==14:
                     def at(x,y,d):
                         return (LOW_TURN+np.array([x,y,d])@axes(LOW_AXIS))[[0,2,1]]*[1,-1,1]

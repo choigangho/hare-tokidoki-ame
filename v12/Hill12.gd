@@ -98,6 +98,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var gable := preload("res://RidgeGable12.gd").new()
 			add_child(gable)
 			gable.build(timber,tile_beds)
+		if record.lane=="LN136":
+			inn_landing()
 		if record.lane=="tile_pass":
 			var tile_porch := preload("res://TilePorch12.gd").new()
 			add_child(tile_porch)
@@ -332,6 +334,45 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	finish_parts()
 
 # 붉은 기와 골목의 현관 양쪽. 각 난간의 진행 방향을 기준으로 바깥에 화단과 축대를 붙인다.
+# LN136 중간. 계단 위로 튀던 B2346 옹벽 마구리를 물리고 그 뒤의 윗집 단을 받친다.
+func inn_landing() -> void:
+	var axis := Vector3(1,0,1).normalized()
+	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(118.,36.6,-109.07))
+	# 꺾이는 모서리의 두께 없는 포장과 겹친 벽을 안쪽 한 장으로 덮는다.
+	piece(frame*Vector3(-2.79,-.048,-1.241),Vector3(4.772,.135,1.317),"938e80",frame.basis)
+	piece(frame*Vector3(-1.02,-.047,-2.007),Vector3(1.231,.133,.385),"938e80",frame.basis)
+	piece(frame*Vector3(-.481,-1.14,-1.409),Vector3(.138,2.208,1.538),"ridge_stone",frame.basis)
+	piece(frame*Vector3(-1.06,-.751,-.684),Vector3(1.259,1.44,.144),"ridge_stone",frame.basis)
+	var edge := PackedVector3Array()
+	for x: float in [-5.034,-3.92,-2.79,-1.66,-.532]:
+		edge.append(frame*Vector3(x,.021,-.709))
+	edge.append(frame*Vector3(-.532,.021,-2.093))
+	landing_rail(edge)
+	# 계단 반대쪽 본관 끝은 아래채 기와 위로 손잡이가 나오지 않도록 벽 쪽으로 꺾는다.
+	var inn := Vector3(118.83,35.55,-104.22)
+	var west := inn.direction_to(Vector3(112.6,35.55,-110.79))
+	var other := Transform3D(Basis(west,Vector3.UP,west.cross(Vector3.UP)),inn)
+	piece(other*Vector3(1.26,-.071,.508),Vector3(2.85,.168,1.07),"938e80",other.basis)
+	piece(other*Vector3(1.26,-.79,.598),Vector3(2.821,1.481,.847),"ridge_stone",other.basis)
+	landing_rail(other*PackedVector3Array([Vector3(.046,.014,.233),Vector3(.046,.014,.946),
+		Vector3(1.26,.014,.946),Vector3(2.56,.014,.946)]))
+	var vines := preload("res://BankPlants12.gd").new()
+	add_child(vines)
+	vines.transform = frame
+	vines.leaves.rng.seed = 2346
+	for j in 11:
+		var x := -1.835+.11*j
+		vines.tendril(vines,Vector3(x,.023,-.6),.44+.345*sin(j*.46)+.034*j,j*.71,true)
+	vines.finish_bank()
+
+func landing_rail(edge: PackedVector3Array) -> void:
+	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
+	for i in range(1,edge.size()):
+		entry_rail(edge[i-1],edge[i],i==1,true)
+		bounds = bounds.expand(Vector2(edge[i].x,edge[i].z))
+	rails.append(edge)
+	limits.append(bounds.grow(.35))
+
 func tile_terraces(lines: Array) -> void:
 	var right: Array = lines[0]
 	var left: Array = lines[1]
