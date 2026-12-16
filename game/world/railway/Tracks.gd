@@ -78,7 +78,9 @@ const STATION_FRAMES := [
 	[Vector3(120.19,3.33,-2.62),Vector3(105.97,3.23,-24.69)],
 	[Vector3(97.10,3.17,10.61),Vector3(81.54,3.06,-16.38)],
 	[Vector3(74.05,3.29,23.74),Vector3(60.51,2.95,-1.24)],
-	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)]]
+	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)],
+	[Vector3(23.62,3.05,49.73),Vector3(11.65,2.94,21.47)],
+	[Vector3(-.53,3.04,59.98),Vector3(-13.51,3.01,29.32)]]
 var station_posts := PackedVector3Array()
 
 func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float,lower_a:=Vector3.ZERO,lower_b:=Vector3.ZERO) -> void:
@@ -215,8 +217,7 @@ const DARK_WIRE := "383b3b"
 
 # 두 건널목 사이의 낮은 철망. 선로를 기준으로 도로 쪽에만 놓는다.
 func boundary(pts: PackedVector3Array,east := false) -> void:
-	var panels: Array[Transform3D] = []
-	var last := Vector3.ZERO
+	var posts := PackedVector3Array()
 	for i in range(1,pts.size()-1):
 		var p := pts[i]
 		if east and (p.x<324 or p.x>454):
@@ -229,6 +230,13 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 		var at := p+outward*2.27
 		if not east:
 			edge.append(Vector2(at.x,at.z))
+		posts.append(at)
+	wire_fence(posts)
+
+func wire_fence(posts: PackedVector3Array) -> void:
+	var panels: Array[Transform3D] = []
+	var last := Vector3.ZERO
+	for at in posts:
 		piece(at+Vector3.UP*.51,Vector3(.06,1.36,.06),"52766b")
 		piece(at+Vector3.UP*1.197,Vector3(.076,.035,.076),"63867c")
 		if not last.is_zero_approx():
