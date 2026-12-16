@@ -182,7 +182,7 @@ def read(path, *, street=False, scatter=False):
                 if m['name']=='W_kenchi':
                     triangles = summit.inn_wall(pos,triangles)
                 if m['name'] in ('W_kenchi','W_kiso'):
-                    pos = road_grade.bath_footing(pos)
+                    pos = road_grade.dye_footing(road_grade.bath_footing(pos))
                 pos = west_lane.shop_corner(m['name'],pos)
                 triangles = west_lane.trim_cap(m['name'],pos,triangles)
             if path.name=='SM_Terrain.glb' and m['name'] in ('T_ground','W_ishizumi'):
