@@ -1,7 +1,7 @@
 class_name HareDistricts extends Node3D
 ## 전체 마을을 48m 칸으로 그린다. 색은 굽는 단계에서 정점마다 담았다.
 const PARTS := ["Land","Roads","Homes"]
-const RANGE := {"Entry": 67.0, "Laundry": 67.0, "Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
+const RANGE := {"Soil": 680.0, "Entry": 67.0, "Laundry": 67.0, "Appliance": 67.0, "Detail": 67.0, "Facade": 290.0, "Roof": 340.0, "Paving": 265.0, "Wall": 250.0}
 const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
@@ -351,7 +351,7 @@ func plant_groups(trees: Array) -> void:
 				node.visibility_range_end = split if level==0 else 138.
 			if variants.size()==3:
 				node.visibility_range_begin = [0.,31.,88.][level]
-				node.visibility_range_end = [31.,88.,325.][level]
+				node.visibility_range_end = [31.,88.,470.][level]
 			if level==variants.size()-1 and level>0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
