@@ -719,6 +719,8 @@ def build_glb(dest, groups):
         verts = np.concatenate([v for v,_ in parts],dtype='f')
         offsets = np.cumsum([0]+[len(v) for v,_ in parts[:-1]])
         index = np.concatenate([loc+offset for offset,(_,loc) in zip(offsets,parts)])
+        if (i,j)==(1,-2) and kind in ('Blockwork','Masonry','Paving','Soil','Wall') and dest.stem in ('Land','Roads'):
+            verts,index = port_steps.terrace_pass(verts,index,summit._cut_boxes)
         # 역 지하도 양쪽 계단실만 굴착한다. 터널 위의 선로와 도상은 남긴다.
         if i in (1,2) and j in (-1,0) and kind in ('Soil','Wall','Paving','Ballast'):
             xyz,normal,paint,tri = summit._cut_boxes(

@@ -179,3 +179,25 @@ def recessed_door(v,n,uv,t,clip):
     return (np.vstack((v,(p[extra]@axes+base).astype(v.dtype))),
             np.vstack((n,m[extra])),np.vstack((uv,u[extra])),
             np.vstack((t[~hit],indices[keep].astype(t.dtype))))
+
+
+def terrace_pass(vertices, indices, clip):
+    """꽃마당과 차도 사이. PortPass12와 같은 축에서 기초 바깥 1.29 m만 걷는다."""
+    origin = np.array([58.35, 0., -87.52])
+    side = np.array([6., 0., -5.])/np.sqrt(61.)
+    axes = np.array([side, [0., 1., 0.], np.cross(side, [0., 1., 0.])])
+    tri = indices.reshape(-1, 3)
+    p = vertices[tri, :3]
+    # 낮은 차도와 배수로는 보존한다. 계단 아래쪽으로 내려간 벽은 면 전체를 자른다.
+    mask = ((p[:, :, 0].min(1)<60.) & (p[:, :, 0].max(1)>53.) &
+            (p[:, :, 2].min(1)<-86.) & (p[:, :, 2].max(1)>-94.) &
+            (p[:, :, 1].max(1)>31.5) & (p[:, :, 1].min(1)<34.))
+    if not mask.any():
+        return vertices, indices
+    xyz = (vertices[:, :3]-origin) @ axes.T
+    pos, normals, paint, faces = clip(xyz, vertices[:, 3:6], vertices[:, 6:],
+                                      tri[mask], [(-.17, 1.12, -.12, 6.12)])
+    # 바깥 원본 정점은 회전 오차가 남지 않도록 그대로 둔다.
+    tail = slice(len(vertices), None)
+    extra = np.column_stack((pos[tail] @ axes+origin, normals[tail], paint[tail]))
+    return np.vstack((vertices, extra.astype('f'))), np.vstack((tri[~mask], faces)).ravel()
