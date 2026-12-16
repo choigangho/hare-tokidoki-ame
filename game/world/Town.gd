@@ -369,6 +369,10 @@ func _ready() -> void:
 		var rail_garden := preload("res://world/railway/RailGarden.gd").new()
 		add_child(rail_garden)
 		rail_garden.build()
+		var rail_landing := preload("res://world/railway/RailLanding.gd").new()
+		rail_landing.name = "RailLanding"
+		add_child(rail_landing)
+		village.plant_groups(rail_landing.build(village.finish("Masonry")))
 		var stone_lane := preload("res://world/districts/hillside/StoneLane.gd").new()
 		stone_lane.name = "StoneLane"
 		add_child(stone_lane)
