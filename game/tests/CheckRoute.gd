@@ -177,6 +177,7 @@ func run() -> void:
 		check_quay()
 		check_port_stop()
 		check_quay_seats()
+		check_east_landing()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4273,30 +4274,68 @@ func check_quay_seats() -> void:
 				push_error("[town] 부두 산책로나 등받이 뒤에서 착석 가능")
 				failed = true
 				return
-			follow(PackedVector3Array([front]))
-			if failed:
-				return
-			var standing := walker.eye
-			town.toggle_seat()
-			for k in 60:
-				town._physics_process(1./60.)
-			var local := dock.to_local(town.camera.position)
-			var forward := -town.camera.global_basis.z
-			if not town.sitting or local.distance_to(Vector3(dock.benches[i],1.29,10.956))>.01 or forward.dot(dock.global_basis.z)<.91:
-				push_error("[town] 부두 벤치 착석·바다 방향 확인 "+str(local))
-				failed = true
-				return
-			town.toggle_seat()
-			for k in 60:
-				town._physics_process(1./60.)
-			if town.sitting or town.camera.position.distance_to(standing)>.01:
-				push_error("[town] 부두 벤치에서 일어난 위치 확인")
-				failed = true
-				return
-			follow(PackedVector3Array([entry]))
+			check_dock_seat(entry,front,Vector3(dock.benches[i],1.29,10.956))
 			if failed:
 				return
 	print("[town] 부두 상판·양쪽 벤치 여섯 자리 접근과 착석·복귀 통과")
+
+func check_dock_seat(entry: Vector3,front: Vector3,expected: Vector3) -> void:
+	var dock := town.waterfront
+	var walker := town.walker
+	follow(PackedVector3Array([front]))
+	if failed:
+		return
+	var standing := walker.eye
+	town.toggle_seat()
+	for k in 60:
+		town._physics_process(1./60.)
+	var local := dock.to_local(town.camera.position)
+	var forward := -town.camera.global_basis.z
+	if not town.sitting or local.distance_to(expected)>.01 or forward.dot(dock.global_basis.z)<.91:
+		push_error("[town] 부두 벤치 착석·바다 방향 확인 "+str(local))
+		failed = true
+		return
+	town.toggle_seat()
+	for k in 60:
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(standing)>.01:
+		push_error("[town] 부두 벤치에서 일어난 위치 확인")
+		failed = true
+		return
+	follow(PackedVector3Array([entry]))
+	if failed:
+		return
+
+func check_east_landing() -> void:
+	var dock := town.waterfront
+	var walker := town.walker
+	for route: Array in [
+		[Vector2(0,13.4),Vector2(16,13.4),Vector2(19.5,13.4),Vector2(22.4,14.4),
+		Vector2(40.64,14.4),Vector2(41.3,17.7),Vector2(20.3,17.7),Vector2(20.3,13.42)],
+		[Vector2(22,13.42),Vector2(22,10.6),Vector2(30,10.9),Vector2(40.7,11.33),Vector2(40.7,14.32)]
+	]:
+		var path := PackedVector3Array()
+		for p: Vector2 in route:
+			path.append(dock.to_global(Vector3(p.x,0,p.y)))
+		follow_three_lines(path,.24)
+		if failed:
+			return
+	for p: Vector2 in [Vector2(43.2,14),Vector2(35,20.2),Vector2(27,16),Vector2(33.75,19.39),Vector2(31.5,12.1)]:
+		var point := dock.to_global(Vector3(p.x,0,p.y))
+		if is_finite(walker.height_at(Vector2(point.x,point.z))):
+			push_error("[town] 선착장 경계 또는 시설물 진입 "+str(p))
+			failed = true
+			return
+	for x: float in [25.5,28.5,34.5,37.5]:
+		town.reset()
+		var entry := dock.to_global(Vector3(x,.025,14.6))
+		var front := dock.to_global(Vector3(x,.025,13.52))
+		walker.foot_y = walker.height_at(Vector2(entry.x,entry.z))
+		walker.eye = entry+Vector3.UP*walker.EYE
+		check_dock_seat(entry,front,Vector3(x,1.285,12.54))
+		if failed:
+			return
+	print("[town] 동쪽 선착장 왕복·경계·대기소 네 벤치 착석과 복귀 통과")
 
 func check_port_stop() -> void:
 	var stop := town.harbor_stop
