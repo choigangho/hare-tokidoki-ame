@@ -180,6 +180,7 @@ func run() -> void:
 		check_east_landing()
 		check_market_pier()
 		check_market_walk()
+		check_market_fork()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4395,6 +4396,34 @@ func check_market_walk() -> void:
 			failed = true
 			return
 	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
+
+func check_market_fork() -> void:
+	var fork := town.get_node_or_null("MarketFork") as Node3D
+	if not fork:
+		push_error("[town] 꽃집 뒷골목 작업대 누락")
+		failed = true
+		return
+	var foot := town.walker
+	for route: Array in [
+		[Vector2(221.94,34.73),Vector2(221.62,36.89),Vector2(219.45,36.73),
+		Vector2(217.1,37.81),Vector2(215.5,39.19),Vector2(213.4,41.41),Vector2(211.32,43.1)],
+		[Vector2(219.45,36.73),Vector2(221.62,36.89),Vector2(223.35,38.23),Vector2(227.4,39.74),
+		Vector2(230.3,41.2),Vector2(234.82,42.32),Vector2(237.67,37.3)]
+	]:
+		var path := PackedVector3Array()
+		for p: Vector2 in route:
+			path.append(Vector3(p.x,0,-p.y))
+		follow_three_lines(path,.19)
+		if failed:
+			return
+	foot.foot_y = 3.23
+	for x: float in [.67,1.23,2.54,3.18,3.92,4.38]:
+		var at := fork.to_global(Vector3(x,0,.38))
+		if not foot.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] 작업대·호스·화분 안으로 진입 "+str(at))
+			failed = true
+			return
+	print("[town] 꽃집 뒤에서 선로 쪽 틈과 녹나무 흙길까지 양방향·작업대 경계 통과")
 
 func check_port_stop() -> void:
 	var stop := town.harbor_stop

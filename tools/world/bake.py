@@ -11,6 +11,7 @@ import hashlib
 import market
 import descent
 import quay
+import market_fork
 import citrus_lane
 import json
 import port_steps
@@ -281,6 +282,8 @@ def read(path, *, street=False, scatter=False):
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
+        if not scatter:
+            pos = market_fork.seat(m['name'],pos)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
@@ -303,6 +306,7 @@ def read(path, *, street=False, scatter=False):
         yield from needle_lane.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()
+        yield from market_fork.paving()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
         yield from four_steps.pads()
         yield from shrine_rise.pads()
@@ -840,6 +844,7 @@ def bake(tmp):
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
+    market_fork.verge(trees)
     ridge_link.clear_verge(trees)
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
