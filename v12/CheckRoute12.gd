@@ -89,6 +89,7 @@ func run() -> void:
 		check_west_park()
 		check_view_junction()
 		check_stone_lane()
+		check_port_terrace()
 		check_harbor_turn()
 		check_harbor_door()
 		check_harbor_yard()
@@ -2142,6 +2143,23 @@ func check_port_steps() -> void:
 	follow(lane)
 	if not failed:
 		print("[town12] 항구 아랫길에서 꽃마당까지 왕복과 수국 비탈·여섯 단·하단 세 줄 통과")
+
+func check_port_terrace() -> void:
+	var hill := town.walker.hill
+	for dx: float in [-.21,0.,.21]:
+		lookout_round_trip(PackedVector3Array([Vector3(64.92,0,-86.95+dx),Vector3(62.35,0,-86.95+dx),
+			Vector3(61.44+dx,0,-86.41),Vector3(61.52+dx,0,-85.14)]))
+		if failed:
+			return
+	lookout_round_trip(PackedVector3Array([Vector3(64.92,0,-87.04),Vector3(62.41,0,-87.04),
+		Vector3(60.64,0,-87.51),Vector3(59.64,0,-87.49)]))
+	lookout_round_trip(PackedVector3Array([Vector3(64.92,0,-87.),Vector3(62.15,0,-87.),
+		Vector3(61.37,0,-88.82)]))
+	if not hill.blocked(Vector2(61.88,-89.32),33.6) or not hill.blocked(Vector2(59.8,-89.29),33.6) or not hill.blocked(Vector2(60.43,-85.16),33.6):
+		push_error("[town12] 항구 옹벽 난간과 화단 충돌 확인")
+		failed = true
+	if not failed:
+		print("[town12] 항구 옹벽 화단과 전망 난간 양쪽 왕복 통과")
 
 func check_harbor_turn() -> void:
 	var turn := town.walker.hill.harbor_turn

@@ -93,6 +93,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		[175.97,161.055,26.772],[175.97,161.865,26.286]],true)
 	harbor_yard()
 	harbor_turn.build(self)
+	preload("res://PortTerrace12.gd").build(self)
 	var harbor_seat := preload("res://HarborSeat12.gd").new()
 	add_child(harbor_seat)
 	harbor_seat.build(timber)
@@ -1613,6 +1614,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(at.x-60.8)<2.2 and absf(at.y+89.3)<1.9 and absf(height-33.6)<.8 and preload("res://PortTerrace12.gd").blocked(at):
+		return true
 	if absf(at.x-82.6)<.77 and absf(at.y+127.57)<1.:
 		for bed: Rect2 in ORCHARD_BEDS:
 			if bed.grow(.16).has_point(at):
