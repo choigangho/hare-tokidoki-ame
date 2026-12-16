@@ -98,6 +98,7 @@ func run() -> void:
 		check_port_road()
 		check_port_fork()
 		check_eaves_walk()
+		check_coffee_slope()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -5343,3 +5344,27 @@ func check_slope_shops() -> void:
 			failed = true
 			return
 	print("[town12] 돌담길 부채와 차통·종이등·셔터 앞 경계 통과")
+
+func check_coffee_slope() -> void:
+	var shop := preload("res://Coffee12.gd")
+	var gate := shop.BASE+shop.FRAME*Vector3(-.67,1.063,-.543)
+	if not town.walker.hill.blocked(Vector2(gate.x,gate.z),gate.y):
+		push_error("[town12] 찻집 아래 뒷마당 쪽문 누락")
+		failed = true
+		return
+	var apron := shop.BASE+shop.FRAME*Vector3(-.67,1.072,-.16)
+	if not is_equal_approx(town.walker.height_at(Vector2(apron.x,apron.z)),apron.y):
+		push_error("[town12] 찻집 쪽문 디딤돌 높이 확인")
+		failed = true
+		return
+	lookout_round_trip(PackedVector3Array([apron+shop.FRONT*1.28,apron]))
+	if failed:
+		return
+	for shift: float in [0.,.31,.62]:
+		var path := PackedVector3Array()
+		for x: float in [15.,13.2,10.5,8.28,5.3,4.37,3.2,.1,-.66,-2.2]:
+			path.append(shop.BASE+shop.FRAME*Vector3(x,0,.67+shift))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town12] 찻집 위 돌화단부터 진열창과 쪽문까지 세 줄 왕복 통과")

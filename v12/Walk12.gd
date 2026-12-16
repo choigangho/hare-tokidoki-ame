@@ -205,6 +205,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and absf(flat.x-14.55)<.9 and absf(flat.y+83.25)<.9:
+		ground = preload("res://Coffee12.gd").gate_floor(flat,ground)
 	if hill and EavesWalk.AREA.has_point(flat):
 		ground = EavesWalk.floor_at(flat,ground)
 	if hill and PortPass.AREA.has_point(flat):
