@@ -190,6 +190,10 @@ func height_at(flat: Vector2) -> float:
 		var deck := Overlook.floor_at(flat)
 		if is_finite(deck):
 			return deck
+	if hill and Hill.QuayRise.AREA.has_point(flat):
+		var quay_top := Hill.QuayRise.floor_at(flat)
+		if is_finite(quay_top):
+			return quay_top
 	# 직접 만든 계단은 구운 지도에 덮어쓴다. 굽이가 꺾이는 곳에서는 가장 가까운 단을 쓴다.
 	if heightmap.is_empty() or (flat.x>178.9 and flat.x<189.5 and flat.y<= -71. and flat.y> -85.2):
 		var wash_apron := flat.x>=183.25 and flat.x<=185.48 and flat.y>=-80.81 and flat.y<=-79.75
