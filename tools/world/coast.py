@@ -293,6 +293,9 @@ def coast(build_glb, dest):
     # 서남쪽 저지대의 바깥 집도 경계에서 낮춘 표고를 따른다.
     apron |= (x0 < 10)&(y0 < 60)&(x0 > -95)&(y0 > -95)
     height[apron] = map_coordinates(z,[(y0[apron]-y[0])/10,(x0[apron]-x[0])/10],order=1)
+    # 서쪽 아침 시장 바로 뒤의 집은 표고 격자보다 높은 안벽 위에 있다.
+    market = np.hypot(x0-248.54,y0+58.03)<.2
+    height[market] = quay.LEVEL+.025
     origin = np.column_stack([x0,height,-y0])
     u = np.column_stack([ux,np.zeros(len(ux)),-uy])*.46
     v = np.cross(u,[0,1,0])*((width*.46)/np.linalg.norm(u,axis=1))[:,None]
@@ -347,7 +350,10 @@ def coast(build_glb, dest):
     # LN089 연장부. 동쪽 끝 집은 인접 지도 두 장에 중복돼 있다.
     close = np.vstack([close,[[407.423,192.778],[406.618,211.431],[415.692,196.660]]])
     matches = np.linalg.norm(lots[:,None,:2]-close,axis=2)<.02
-    near = matches.any(axis=1)|duplicate
+    # 시장 끝 집은 부두에서 처마가 바로 보이므로 Quay에서 같은 윤곽에 세운다.
+    if market.sum()!=1:
+        raise ValueError("아침 시장 뒤편 건물 윤곽 확인")
+    near = matches.any(axis=1)|duplicate|market
     if not matches.any(axis=0).all():
         raise ValueError('범포점과 동쪽 전망길 원경 중복 확인')
     ordinary = np.delete(np.arange(len(lots)),depots)

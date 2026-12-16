@@ -37,12 +37,30 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 	barrier(Vector3(-half,0,shore),Vector3(half,0,shore),true)
 	for sign_x: float in [-1,1]:
 		var start := Vector3(sign_x*half,0,road)
-		if sign_x>0. and data.has("gate"):
-			barrier(start,Vector3(half,0,data.gate[0]),true)
-			barrier(Vector3(half,0,data.gate[1]),Vector3(half,0,shore),true)
+		if data.has("gate") and (sign_x>0. or data.has("west_back")):
+			barrier(start,Vector3(sign_x*half,0,data.gate[0]),true)
+			barrier(Vector3(sign_x*half,0,data.gate[1]),Vector3(sign_x*half,0,shore),true)
 		else:
 			barrier(start,Vector3(sign_x*half,0,shore),true)
 		barrier(start,Vector3(sign_x*2.6,0,road),false)
+	if data.has("west_back"):
+		# 해안 건물 윤곽 (248.54, -58.03)의 긴 변과 짧은 변. 현관은 시장을 향한다.
+		var house := preload("res://world/districts/harbor/SailRow.gd").new()
+		house.name = "MarketHouse"
+		house.position = Vector3(-61.956,.025,46.728)
+		house.rotation.y = atan2(3.158,-1.77)
+		add_child(house)
+		house.timber = timber
+		house.market_office()
+		# 기존 해안도로 난간이 끊기는 곳만 이어 붙인다.
+		var rear := PackedVector3Array()
+		for p: Array in data.west_back:
+			rear.append(Vector3(p[0],.025,p[1]))
+		for i: int in [0,4,5,9]:
+			barrier(rear[i],rear[i+1],false)
+		var corner := Vector3(rear[-1].x,.025,42.89)
+		barrier(rear[-1],corner,false)
+		barrier(corner,Vector3(-53.,.025,42.89),false)
 	if data.has("shelters"):
 		for pair: Array in data.shelters:
 			var landing := Landing.new()

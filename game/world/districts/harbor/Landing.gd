@@ -8,6 +8,7 @@ const EDGE := "78938d"
 const DARK := "3b4645"
 const RUST := "ac5334"
 var pipes := {}
+var fruit := MultiMesh.new()
 var seats := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
@@ -17,6 +18,8 @@ func part_material(tint: String) -> Material:
 
 func build(east: bool) -> void:
 	load_type()
+	if not east:
+		prepare_fruit()
 	var paint := BLUE if east else RUST
 	for i in 6:
 		var x := i*3.
@@ -119,6 +122,12 @@ func market_bay(x: float,index: int) -> void:
 		piece(Vector3(x,.159+k*.177,-.887),Vector3(2.79,.158,.062),WOOD)
 	for j in 3:
 		var p := Vector3(x+.829*(j-1),.997,-1.32)
+		if index in [1,2,4]:
+			fruit_tray(p,index,j)
+			continue
+		if index==3 and j==1:
+			scale_pan(p)
+			continue
 		var h := .222 if (j+index)%2 else .366
 		piece(p+Vector3.UP*h*.5,Vector3(.761,h,.56),TRIM if j==1 else BLUE)
 		piece(p+Vector3.UP*h,Vector3(.782,.043,.592),EDGE)
@@ -127,3 +136,63 @@ func market_bay(x: float,index: int) -> void:
 			var at := Vector3(x+(j-2.5)*.48,2.68,side*1.991)
 			piece(at,Vector3(.464,.534 if j%3 else .492,.019),RUST if index%2 else BLUE)
 			piece(at-Vector3.UP*.18,Vector3(.466,.038,.025),TRIM)
+
+func prepare_fruit() -> void:
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 10
+	mesh.rings = 5
+	mesh.radius = .05
+	mesh.height = .10
+	var skin := ShaderMaterial.new()
+	skin.shader = preload("res://shaders/MarketFruit.gdshader")
+	mesh.material = skin
+	fruit.transform_format = MultiMesh.TRANSFORM_3D
+	fruit.use_colors = true
+	fruit.mesh = mesh
+	fruit.instance_count = 9*(6*4+5*3)
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = fruit
+	batch.visibility_range_end = 58.
+	add_child(batch)
+
+func fruit_tray(p: Vector3,bay: int,j: int) -> void:
+	var kind := 0 if bay==1 else (1 if bay==2 else 2)
+	var crate := BLUE if kind==1 else WOOD
+	piece(p+Vector3.UP*.06,Vector3(.74,.131,.533),crate)
+	piece(p+Vector3.UP*.127,Vector3(.701,.016,.501),"534530")
+	for side: float in [-1.,1.]:
+		piece(p+Vector3(.369*side,.141,0),Vector3(.028,.161,.565),crate)
+		piece(p+Vector3(0,.115,.267*side),Vector3(.725,.135,.026),crate)
+		for end: float in [-1.,1.]:
+			piece(p+Vector3(.345*end,.133,.242*side),Vector3(.036,.218,.037),crate)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 719*bay+j
+	var color := Color(["f78e16","95bd30","f2ca24"][kind])
+	var start := (3*kind+j)*39
+	for layer in 2:
+		for row in 4-layer:
+			for col in 6-layer:
+				var offset := Vector3((col-2.5+layer*.5)*.112,.18+layer*.078,(row-1.5+layer*.5)*.116)
+				offset += Vector3(rng.randf_range(-.007,.007),rng.randf_range(-.006,.006),rng.randf_range(-.009,.009))
+				var axis := Basis(Vector3.UP,rng.randf_range(-.5,.5))*Basis(Vector3.RIGHT,rng.randf_range(-.7,1.24))
+				var shape := Vector3(1.21,.91,.94) if kind==2 else Vector3(1.09,.98,1.09)
+				fruit.set_instance_transform(start,Transform3D(axis*Basis.from_scale(shape*rng.randf_range(.92,1.05)),p+offset))
+				fruit.set_instance_color(start,color.lerp(Color("de6f19") if kind==0 else Color("78a53d"),rng.randf_range(.02,.32)).srgb_to_linear())
+				start += 1
+	if j==1:
+		piece(p+Vector3(0,.119,.293),Vector3(.553,.23,.023),PAPER)
+		letter(["甘 夏","青みかん","島レモン"][kind],p+Vector3(0,.16,.308),.086,INK,0.,16.)
+		letter(["一袋  350円","一袋  300円","三個  200円"][kind],p+Vector3(0,.062,.308),.062,RUST,0.,14.)
+
+func scale_pan(p: Vector3) -> void:
+	piece(p+Vector3.UP*.044,Vector3(.361,.094,.365),POST)
+	tube(pipes,p+Vector3.UP*.233,.186,.246,POST,0.,PI/2)
+	tube(pipes,p+Vector3(0,.233,.128),.162,.019,TRIM,0.,PI/2)
+	for k in 25:
+		var angle := TAU*k/25.
+		var axis := Basis(Vector3.BACK,angle)
+		piece(p+Vector3(0,.233,.14)+axis.y*.134,Vector3(.006,.03 if k%5==0 else .016,.005),INK,axis)
+	span(p+Vector3(0,.233,.147),p+Vector3(.007,.366,.147),.009,.01,RUST)
+	tube(pipes,p+Vector3(0,.233,.156),.017,.018,DARK,0.,PI/2)
+	tube(pipes,p+Vector3.UP*.451,.049,.106,EDGE)
+	piece(p+Vector3.UP*.511,Vector3(.488,.033,.383),EDGE)
