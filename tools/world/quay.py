@@ -105,7 +105,7 @@ def market_road(world):
     road = next(r for r in world['roads'] if abs(r['w']-4.17)<.01 and
                 np.linalg.norm(np.array(r['pts'][-1][:2])-[254.5,-7.9])<.2)
     pts = np.array(road['pts'])[:,:2]
-    return pts[(pts[:,0]>220)&(pts[:,0]<248)]
+    return pts[(pts[:,0]>191.9)&(pts[:,0]<248)]
 
 
 def zone(world):

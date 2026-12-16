@@ -1,7 +1,7 @@
 """아침 시장에서 선로 쪽으로 오르는 마지막 갈림길. 두 집 모서리를 따라 배수한다."""
 import json
 import numpy as np
-from shapely import Polygon, box, constrained_delaunay_triangles, contains_xy, get_coordinates, get_parts
+from shapely import LineString, Polygon, box, constrained_delaunay_triangles, contains_xy, get_coordinates, get_parts
 from descent import project
 
 # B2432 북동쪽 벽, B2431 현관, B2430 상점 뒷벽. 벽 아래로 4~8cm 물린다.
@@ -28,6 +28,31 @@ EXIT_X = [209.,209.55,212.27,213.6]
 EXIT_H = [3.057,3.057,3.205,3.197]
 
 
+# 폭 2.8 m의 옛길에서 바다가 보이는 두 건물 사이를 지나 해안도로로 나간다.
+NET_PATH = [(187.53,4.18),(187.91,2.51),(188.28,.83),(188.94,-.89),
+            (189.86,-2.51),(190.65,-4.11),(191.34,-6.02),(191.65,-7.74),
+            (192.03,-9.87),(192.26,-11.95)]
+CORNER = np.array([204.86,11.07])
+ALONG = np.array([34.26,13.61])
+ALONG /= np.linalg.norm(ALONG)
+AXES = np.vstack([ALONG,ALONG[::-1]*[-1,1]])
+
+
+def apron(a,b):
+    return Polygon(CORNER+np.array([[-1.55,a],[.56,a],[.56,b],[-1.55,b]])@AXES)
+
+
+def coast_loop(world):
+    road = next(r for r in world['roads'] if abs(r['w']-2.8)<.01 and
+                np.linalg.norm(np.array(r['pts'][-1][:2])-CORNER)<.1)
+    spine = np.array(road['pts'])[:,:2]
+    lane = LineString(spine[spine[:,0]>185.5]).buffer(1.49)
+    # 풀밭 가장자리에서 끝낸다. 아래쪽 큰길과 안벽은 고도가 다르다.
+    green = Polygon([(187.46,-13.62),(208.65,-5.81),(209.42,-19.42),
+                     (188.56,-26.81),(186.34,-21.31)])
+    return lane.union(apron(-.55,4.45)).union(LineString(NET_PATH).buffer(2.27)).union(green)
+
+
 def passage(z,x0,y0,scale,world):
     # 겹쳐 물린 두 건물의 격자 여유를 실제 벽까지의 거리로 다시 잰다.
     homes = [Polygon(t['poly']) for t in world['houses'] if t['id'] in ('B2432','B2433')]
@@ -41,6 +66,13 @@ def passage(z,x0,y0,scale,world):
 
 def seat(kind,pos):
     if kind in ('T_ground','W_ishizumi','W_kiso','R_informal'):
+        x,h,z = pos.T
+        ids = np.flatnonzero((x>201.3)&(x<206)&(z< -10.5)&(z> -15)&(h>2.82)&(h<3.28))
+        if len(ids):
+            local = (np.column_stack([x[ids],-z[ids]])-CORNER)@AXES.T
+            edge = (local[:,0]>-1.65)&(local[:,0]<.64)&(local[:,1]>.62)&(local[:,1]<3.86)
+            pos = pos.copy()
+            pos[ids[edge],1] = np.minimum(h[ids[edge]],np.where(local[edge,1]<1.19,2.87,3.035))
         x,h,z = pos.T
         ids = np.flatnonzero((x>201.3)&(x<205.3)&(z< -14.)&(z> -18.83)&(h>3.05)&(h<3.24))
         if len(ids):
@@ -72,7 +104,7 @@ def slabs(boundary,stations,levels,lines):
     pieces = []
     sides = []
     for a,b in zip(stations,stations[1:]):
-        area = boundary.intersection(box(a,14,b,46))
+        area = boundary.intersection(box(a,boundary.bounds[1]-1,b,boundary.bounds[3]+1))
         triangles = get_parts(constrained_delaunay_triangles(area))
         top = get_coordinates(triangles).reshape(-1,4,2)[:,:3].copy()
         rev = np.linalg.det(top[:,1:]-top[:,:1])<0
@@ -101,6 +133,10 @@ def slabs(boundary,stations,levels,lines):
 
 
 def paving():
+    # 골목으로 내려오는 두 단. 미닫이 문 앞에는 옆으로 통하는 평평한 참을 남긴다.
+    yield from slabs(apron(.76,1.24),[201.,206.],[2.941,2.941],[])
+    line = CORNER+np.array([[-1.36,1.36],[-1.36,3.41]])@AXES
+    yield from slabs(apron(1.24,3.78),[201.,206.],[3.066,3.066],[line])
     yield from slabs(TURN,[201.,206.],[3.062,3.062],[[(202.16,17.92),(203.28,14.73)]])
     yield from slabs(EXIT,EXIT_X,EXIT_H,[[(209.62,22.69),(211.78,24.63)]])
     # 가장 좁은 집 사이에서는 덮개를 벽 쪽으로 붙인다.

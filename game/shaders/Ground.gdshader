@@ -14,6 +14,7 @@ uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
 uniform vec2 flats_path[9];
 uniform vec2 tree_lane[16];
+uniform vec2 net_path[10];
 uniform vec2 bank_path[12];
 uniform vec2 market_walk_0[8];
 uniform vec2 market_walk_1[16];
@@ -385,6 +386,22 @@ void fragment() {
 			}
 			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
 			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
+		}
+		// 길에서 나무 사이로 돌아 벤치 앞에서 넓어지는 발자국.
+		if(ground_pos.x>190. && ground_pos.x<199. && ground_pos.y>10. && ground_pos.y<24.){
+			vec2 p = ground_pos+.08*sin(ground_pos.yx*1.9);
+			float track = path_distance(p,net_path[9],vec2(192.8,16.34));
+			track = min(track,path_distance(p,vec2(192.8,16.34),vec2(194.03,21.15)));
+			track = min(track,path_distance(p,vec2(194.03,21.15),vec2(196.44,21.01))-.23);
+			worn = max(worn,.86*(1.-smoothstep(.13,.94,track+.55*(noise-.27))));
+		}
+		// 해안도로에서 건조대 옆을 지나 창고 골목으로 들어오는 길.
+		if(ground_pos.x>186. && ground_pos.x<194. && ground_pos.y> -5. && ground_pos.y<13.){
+			vec2 p = ground_pos+.082*sin(ground_pos.yx*1.9)+.049*cos(ground_pos*3.24);
+			float track = 4.;
+			for(int i=1;i<10;i++) track=min(track,path_distance(p,net_path[i-1],net_path[i]));
+			float edge = track+.45*(noise-.26)+.05*sin(ground_pos.y*3.1);
+			worn = max(worn,.96*(1.-smoothstep(.28,1.06,edge)));
 		}
 		// 창고 처마를 지난 뒤 녹나무 그늘로 합쳐지는 길.
 		if(ground_pos.x>211. && ground_pos.x<223. && ground_pos.y< -17. && ground_pos.y> -23.){
