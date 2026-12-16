@@ -218,6 +218,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			pass_house = PassHouse.new()
 			add_child(pass_house)
 			pass_house.build(timber)
+			var tiles := preload("res://ChannelTiles12.gd").new()
+			add_child(tiles)
+			tiles.build(timber)
 		for points: Array in record.rails:
 			if record.lane=="LN126":
 				fence(points,false,false,false,false,true,[],true)
