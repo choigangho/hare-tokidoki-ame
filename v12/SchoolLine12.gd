@@ -15,6 +15,11 @@ const LOWER_POSTS := [
 const LOWER_HOMES := [
 	Vector3(204.33,20.15,-119.36),Vector3(213.2,20.15,-124.94),
 	Vector3(225.65,17.80,-125.81),Vector3(231.21,17.80,-123.81)]
+# 항구 삼거리 바다 쪽 가장자리에서 집 세 채의 처마 밑으로 전선을 건넨다.
+const PORT_POSTS := [Vector3(60.49,31.45,-81.54),Vector3(49.98,30.35,-93.43),
+	Vector3(34.17,29.46,-95.52)]
+const PORT_HOMES := [Vector3(62.68,36.17,-88.94),Vector3(49.06,36.38,-96.49),
+	Vector3(35.47,35.76,-101.14)]
 const STEEL := "586165"
 const CORD := "333539"
 const PALE := "c7c5b4"
@@ -261,7 +266,10 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 			frame = frame.rotated(Vector3.UP,PI)
 		var across := frame.x
 		# 서쪽 처마 옆 한 곳만 윗부분을 도로 쪽으로 비켜 올린다.
-		var offset := mast(foot,frame,(17 if foot in POSTS else 32)+i)
+		var port := foot in PORT_POSTS
+		var offset := mast(foot,frame,(53 if port else (17 if foot in POSTS else 32))+i)
+		if foot==PORT_POSTS[1]:
+			address(foot,frame.x,"海岸",7,false)
 		var top := foot+offset
 		var arm := top+Vector3.UP*8.35
 		piece(arm,Vector3(1.94,.09,.115),STEEL,frame)
@@ -288,7 +296,7 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 						fitting = 1
 				cable(previous[j],points[j],sag,.021 if j<3 else .037,fitting)
 		previous = points
-		if i%2==0:
+		if (i==1 if port else i%2==0):
 			var tank := top+across*.48+Vector3.UP*7.04
 			piece(tank-across*.22-Vector3.UP*.43,Vector3(.89,.08,.41),STEEL,frame)
 			round_part(tank,.239,.816,"838b87")

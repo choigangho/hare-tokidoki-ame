@@ -1936,6 +1936,19 @@ func check_bridge_yard() -> void:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
 
 func check_port_fork() -> void:
+	for post: Vector3 in Town.PowerLine.PORT_POSTS:
+		var at := Vector2(post.x,post.z)
+		var walk := town.walker
+		walk.foot_y = walk.height_at(at)
+		if not is_finite(walk.foot_y) or absf(post.y-walk.foot_y)>.08 or not walk.near_obstacle(at) or walk.hill.blocked(at,post.y):
+			push_error("[town12] 항구 전봇대 접지와 충돌 확인 "+str(post)+" "+str(walk.foot_y))
+			failed = true
+			return
+	lookout_round_trip(PackedVector3Array([Vector3(34.38,0,-100.46),Vector3(36.68,0,-99.67),
+		Vector3(39.53,0,-98.79),Vector3(42.4,0,-98.12),Vector3(45.44,0,-98.06)]))
+	if failed:
+		return
+	print("[town12] 항구 삼거리 전봇대 세 곳 접지와 충돌·반사경 윗길 왕복 통과")
 	# 중심선만 따라가면 지나치던 배수구 쪽 급경사를 12.5 cm 보행 격자로 검사한다.
 	for row in range(1,5):
 		var prev := town.walker.height_at(Vector2(28.875,-98.-row*.125))

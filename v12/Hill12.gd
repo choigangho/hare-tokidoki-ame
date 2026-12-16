@@ -1616,6 +1616,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(height-33.)<1. and at.distance_squared_to(Vector2(PortPass.TREE.x,PortPass.TREE.z))<.36*.36:
+		return true
 	if PortPass.AREA.has_point(at) and PortPass.blocked(at):
 		return true
 	if absf(at.x-60.8)<2.2 and absf(at.y+89.3)<1.9 and absf(height-33.6)<.8 and preload("res://PortTerrace12.gd").blocked(at):
