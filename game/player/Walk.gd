@@ -69,6 +69,7 @@ var bank_entry: BankEntry
 var foot_y := 0.0
 var pots := PackedVector3Array()
 var port_windows: Array[Node3D] = []
+var shop_landings: Array[Dictionary] = []
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
 var corner_edges := PackedVector2Array()
@@ -116,6 +117,18 @@ func load_map() -> void:
 	if heightmap.size() != expected:
 		heightmap.clear()
 		push_error("[town] 보행 지도 압축 해제 실패")
+		return
+	# 옹벽 위로 넓힌 점포 맨 윗단은 보행 격자에 벽의 빈 칸이 남는다.
+	shop_landings.clear()
+	var routes_path := "res://generated/routes.json"
+	if FileAccess.file_exists(routes_path):
+		var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(routes_path))
+		for step: Dictionary in routes.stoops:
+			if step.landing > .8:
+				var at: Array = step.at
+				var front: Array = step.front
+				shop_landings.append({"origin":Vector2(at[0],at[2]),"normal":Vector2(front[0],front[2]),
+						"half":step.half-.22,"depth":step.landing,"top":at[1]-step.rise})
 
 func setup_first_road(world: Dictionary) -> void:
 	for road: Dictionary in world.roads:
@@ -225,6 +238,13 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if not is_finite(ground):
+		for step in shop_landings:
+			var offset: Vector2 = flat-step.origin
+			var depth := offset.dot(step.normal)
+			if depth>=.4 and depth<=step.depth and absf(offset.cross(step.normal))<=step.half:
+				ground = step.top
+				break
 	if hill and MusicWindow.AREA.has_point(flat):
 		ground = MusicWindow.height(flat,ground)
 	if hill and StoneCourt.AREA.has_point(flat):
