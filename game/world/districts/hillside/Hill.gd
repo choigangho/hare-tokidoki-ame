@@ -2,6 +2,7 @@ class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
+const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const FruitStand := preload("res://world/districts/shopping/FruitStand.gd")
 var wash := preload("res://world/districts/school/SchoolWash.gd").new()
@@ -257,6 +258,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var school := preload("res://world/districts/hillside/PianoSchool.gd").new()
 			add_child(school)
 			school.build(timber)
+			var foot := PianoFoot.new()
+			add_child(foot)
+			foot.build(timber,concrete,tile_beds)
 			var boats := Boats.new()
 			add_child(boats)
 			boats.build(self,timber)
@@ -1628,6 +1632,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if PianoFoot.AREA.has_point(at) and height<5. and PianoFoot.blocked(at):
+		return true
 	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):
 		return true
 	if Boats.AREA.has_point(at) and absf(height-Boats.ROOT.y)<1.1 and Boats.blocked(at):

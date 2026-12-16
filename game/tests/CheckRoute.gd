@@ -117,6 +117,7 @@ func run() -> void:
 		check_north_rest()
 		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
 		check_lemon_bend()
+		check_piano_foot()
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
@@ -5437,3 +5438,30 @@ func check_lemon_bend() -> void:
 				failed = true
 				return
 	print("[town] 피아노 골목 굽이에서 레몬 전망터까지 세 줄 왕복과 의자 착석·복귀 통과")
+
+func check_piano_foot() -> void:
+	var foot := HareHill.PianoFoot
+	var walk := town.walker
+	for p: Vector2 in [Vector2(-3.63,-33.2),Vector2(-3.55,-36.76),Vector2(-9.,-33.89)]:
+		if not walk.hill.blocked(p,2.9):
+			push_error("[town] 피아노 교실 옆 화단과 화분대 경계 누락 %s"%p)
+			failed = true
+			return
+	var door := foot.START+foot.FRAME*Vector3(foot.DOOR,0,.56)
+	for i in 18:
+		var p := foot.channel(26.25+i*.5)
+		if absf(walk.height_at(Vector2(p.x,p.z))-p.y)>.003:
+			push_error("[town] 교실 측구 덮개와 보행면 높이 확인 %s"%p)
+			failed = true
+			return
+	for x: float in [-9.44,-8.,-7.1,-6.54,-5.45]:
+		var h := walk.height_at(Vector2(x,-lerpf(29.64,30.127,(x+10.26)/5.88)))
+		if absf(h-2.794)>.015:
+			push_error("[town] 공원 쪽 포장 이음새 단차 확인 %s"%x)
+			failed = true
+			return
+	lookout_round_trip(PackedVector3Array([Vector3(-5.4,0,-24.5),Vector3(-5.64,0,-29.15),door]))
+	if not failed:
+		lookout_round_trip(PackedVector3Array([foot.channel(26.38),foot.channel(34.56),Vector3(-6.23,0,-34.45)]))
+	if not failed:
+		print("[town] 공원에서 나무집 문턱과 피아노 교실 측구까지 왕복·화분대 경계 통과")

@@ -36,7 +36,7 @@ func build(boards: Texture2D) -> void:
 	var center := Vector3(-1.14,2.708,.072)
 	piece(center,Vector3(1.54,.42,.16),WOOD)
 	piece(center+Vector3(0,0,.084),Vector3(1.48,.36,.018),MINT)
-	letter("ピアノ教室",center+Vector3(.21,.005,.098),.177,PAPER)
+	letter("夕凪 練習室",center+Vector3(.21,.005,.098),.156,PAPER)
 	for i in 7:
 		var key := center+Vector3(-.61+.051*i,0,.103)
 		piece(key,Vector3(.048,.191,.015),PAPER)
