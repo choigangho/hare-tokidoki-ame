@@ -206,7 +206,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var quay := preload("res://world/districts/harbor/Quay.gd").new()
 			quay.name = "Quay"
 			add_child(quay)
-			quay.build(record.quay)
+			quay.build(record.quay,timber,cement)
 			var garden := preload("res://world/districts/harbor/HarborGarden.gd").new()
 			add_child(garden)
 			garden.build(concrete)
