@@ -163,6 +163,12 @@ def hill(world, read, src, routes, dest):
                 runs[0] = [p for p in bank if p[1]>=112.24]
                 runs.append([p for p in bank if p[1]<=110.89])
             if name=='LN013':
+                # 넓힌 단과 대각선 코가 만나는 점에서 홈도 함께 꺾는다.
+                x,h = summit.FORK_TREAD
+                a,b,level,c,d,_,nx,ny = lips[-2]
+                y = b+(d-b)*(x-a)/(c-a)
+                lips[-2] = [x,y,level,c,d,level,nx,ny]
+                lips.insert(-1,[x+.014,125.18,h,x+.014,y,h,1,0])
                 lips[-1] = [82.974,125.18,47.075,82.974,126.32,47.075,1,0]
                 lips.append([83.514,125.18,47.235,83.514,126.30,47.235,1,0])
             if name=='LN047' and edges[0]==0:

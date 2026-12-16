@@ -31,10 +31,7 @@ func build(glass: Material,stone: Texture2D) -> void:
 	window(1.54,1.48,.84,.75,.31,true)
 	window(3.64,1.24,1.69,1.22,.64,false)
 	window(7.02,1.14,2.37,1.87,.43,false)
-	var glazing := MeshInstance3D.new()
-	glazing.mesh = panes.commit()
-	glazing.material_override = glass
-	add_child(glazing)
+	finish_windows(glass)
 	# 한 층 아래 옥상의 턱 위에 난간을 올린다. 전선이 내려오는 자리는 비운다.
 	for h: float in [.315,.991]:
 		piece(Vector3(6.69,h,.806),Vector3(4.84,.041,.043),DARK)
@@ -57,14 +54,7 @@ func build(glass: Material,stone: Texture2D) -> void:
 	towel(6.35,.49,.86,Color("bcc7c4"),Color("3b6579"))
 	towel(6.95,.52,.76,Color("efe4cf"),Color("a35648"))
 	towel(7.98,1.17,1.01,Color("829ba3"),Color("eee4c6"))
-	cloth.generate_normals()
-	var panel := MeshInstance3D.new()
-	panel.mesh = cloth.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://Petals12.gdshader")
-	panel.material_override = mat
-	panel.extra_cull_margin = .24
-	add_child(panel)
+	finish_cloth()
 	# 2층 물받이에서 모서리를 감싸고 내려가는 선홈통.
 	tube(pipes,Vector3(8.94,1.16,.094),.046,2.36,ZINC)
 	span(Vector3(8.94,2.32,.094),Vector3(8.94,2.469,.386),.08,.082,ZINC)
@@ -126,3 +116,19 @@ func towel(x: float,w: float,drop: float,tint: Color,thread: Color) -> void:
 					cloth.add_index(index)
 	for side: int in [-1,1]:
 		piece(Vector3(x+side*w*.41,2.121,.526),Vector3(.026,.089,.066),CLIP)
+
+func finish_windows(glass: Material) -> void:
+	var glazing := MeshInstance3D.new()
+	glazing.mesh = panes.commit()
+	glazing.material_override = glass
+	add_child(glazing)
+
+func finish_cloth() -> void:
+	cloth.generate_normals()
+	var panel := MeshInstance3D.new()
+	panel.mesh = cloth.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://Petals12.gdshader")
+	panel.material_override = mat
+	panel.extra_cull_margin = .24
+	add_child(panel)
