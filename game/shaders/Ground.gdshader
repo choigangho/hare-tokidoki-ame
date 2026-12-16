@@ -18,6 +18,9 @@ uniform vec2 net_path[10];
 uniform vec2 meadow[17];
 uniform vec2 ice_path[6];
 uniform vec2 bank_path[12];
+uniform vec2 park_rise[13];
+uniform vec2 park_spur[9];
+uniform vec4 slide_axis;
 uniform vec2 market_walk_0[8];
 uniform vec2 market_walk_1[16];
 uniform vec2 market_walk_2[10];
@@ -388,6 +391,19 @@ void fragment() {
 			}
 			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
 			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
+		}
+		// 시장 북쪽의 공터. 미끄럼틀 출구와 계단 밑은 풀이 닳아 흙이 드러난다.
+		if(ground_pos.x>219. && ground_pos.x<246. && ground_pos.y<1. && ground_pos.y> -27. && slide_axis.x>0.){
+			vec2 p = ground_pos+.078*sin(ground_pos.yx*1.9)+.043*cos(ground_pos*3.1);
+			float track = 4.;
+			if(p.x<234.) for(int i=1;i<13;i++) track=min(track,path_distance(p,park_rise[i-1],park_rise[i]));
+			if(p.x>231.) for(int i=1;i<9;i++) track=min(track,path_distance(p,park_spur[i-1],park_spur[i]));
+			float edge = track+.62*(noise-.28)+.051*sin(p.y*3.1);
+			worn = max(worn,.86*(1.-smoothstep(.16,.84,edge)));
+			vec2 s = slide_axis.xy;
+			vec2 d = slide_axis.zw;
+			float dust = path_distance(p,s-1.86*d,s+4.04*d)+.68*(noise-.24);
+			worn = max(worn,.91*(1.-smoothstep(.52,1.44,dust)));
 		}
 		// 그물길에서 시장까지 풀밭을 가로질러 난 길과 얼음 가게 앞의 지름길.
 		if(ground_pos.x>192. && ground_pos.x<244. && ground_pos.y>4. && ground_pos.y<21.){

@@ -372,6 +372,10 @@ func _ready() -> void:
 			flower_boat.name = "FlowerBoat"
 			add_child(flower_boat)
 			flower_boat.build()
+			if dock.park_paths.size()==2:
+				walker.market_park = Walk.MarketPark.new()
+				add_child(walker.market_park)
+				village.plant_groups(walker.market_park.build(dock.park_paths,village.materials["Soil"],walker.grid_height))
 			harbor_stop = dock.get_node_or_null("Stop") as HarborStop
 		var ferry := village.get_node_or_null("Ferry")
 		var kites := preload("res://world/weather/Kite.gd").new()
@@ -1213,7 +1217,10 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:
-			toggle_seat()
+			if walker.market_park and Walk.MarketPark.on_deck(walker.eye):
+				walker.market_park.sit(walker.eye)
+			else:
+				toggle_seat()
 		elif event.keycode == KEY_R:
 			reset()
 
@@ -1354,7 +1361,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		walker.move(direction,delta)
 	if seat_hint:
-		seat_hint.visible = sit_time==0. and near_bench()
+		var deck := walker.market_park!=null and not walker.market_park.riding and Walk.MarketPark.on_deck(walker.eye)
+		seat_hint.visible = sit_time==0. and (deck or near_bench())
 
 func school_road(roads: Array) -> void:
 	var lower := PackedVector3Array()
