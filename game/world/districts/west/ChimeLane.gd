@@ -143,8 +143,7 @@ func pave() -> void:
 func shelter(cover: Array,plants: Array) -> void:
 	var roof := preload("res://world/districts/station/StationPlatform.gd").new()
 	add_child(roof)
-	roof.position.y = .128
-	roof.ceiling(cover)
+	roof.fit_canopy(cover,6.123)
 	piece(Vector3(24.345,3.20,-6.46),Vector3(4.77,.402,2.96),CONCRETE)
 	for j in 6:
 		piece(Vector3(22.345+j*.801,3.393,-6.46),Vector3(.795,.026,2.948),"857d70" if j%3==0 else CONCRETE)
