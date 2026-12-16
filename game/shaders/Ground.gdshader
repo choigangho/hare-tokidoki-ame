@@ -8,6 +8,7 @@ uniform vec4 contact_map;
 uniform bool soil;
 uniform sampler2D bedrock : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec2 orchard_trail[11];
+uniform vec2 chime_path[7];
 uniform vec2 park_trail[20];
 uniform vec2 station_path[11];
 uniform mat4 cycle_yard;
@@ -245,6 +246,14 @@ void fragment() {
 			float bench = length(vec2(max(abs(p.x+6.)-.86,0.),p.y-4.48));
 			float wear = min(walk,min(swing-1.54,bench-.36))+.53*(noise-.27);
 			worn = max(worn,.94*(1.-smoothstep(.27,1.24,wear)));
+		}
+		if (ground_pos.x> -7.5 && ground_pos.x<16. && ground_pos.y>2. && ground_pos.y<8.) {
+			vec2 p = ground_pos+.041*sin(ground_pos.yx*2.7)+.081*sin(ground_pos.yx*.97);
+			float d = 20.;
+			for (int i=1; i<7; i++) {
+				d = min(d,path_distance(p,chime_path[i-1],chime_path[i]));
+			}
+			worn = max(worn,.88*(1.-smoothstep(.23,1.12,d+.61*(noise-.27))));
 		}
 		// 수돗가와 승강장을 잇는 길은 벤치 앞에서 넓어진다.
 		if (ground_pos.x> -18. && ground_pos.x<57. && ground_pos.y> -3. && ground_pos.y<26.) {
