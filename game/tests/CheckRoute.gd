@@ -87,6 +87,7 @@ func run() -> void:
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()
+		check_rail_shade()
 		check_view_junction()
 		check_stone_lane()
 		check_port_pass()
@@ -4723,7 +4724,7 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	if posts.size()!=13:
+	if posts.size()!=19:
 		push_error("[town] 역 구내 지지대 누락")
 		failed = true
 		return
@@ -4742,7 +4743,7 @@ func check_station() -> void:
 					failed = true
 					return
 	if not failed:
-		print("[town] 역 구내 기둥 13개 충돌과 본선·측선 간격 통과")
+		print("[town] 역 구내 기둥 19개 충돌과 본선·측선 간격 통과")
 
 func check_train() -> void:
 	check_station()
@@ -5578,3 +5579,65 @@ func check_west_rise() -> void:
 		if failed:
 			return
 	print("[town] 공원 서쪽 굽이에서 LN061 50단 끝까지 세 줄 왕복 통과")
+
+func check_rail_shade() -> void:
+	const Shade := preload("res://world/districts/west/RailShade.gd")
+	var walker := town.walker
+	walker.foot_y = Shade.CENTER.y
+	if walker.park_edge.size()!=61 or Shade.PATH.size()!=20:
+		push_error("[town] 공원 남쪽 선로 경계·산책길 확인")
+		failed = true
+		return
+	for i in range(1,walker.park_edge.size()):
+		var mid := walker.park_edge[i-1].lerp(walker.park_edge[i],.5)
+		if not walker.near_obstacle(mid):
+			push_error("[town] 선로 철망 경계 누락 %s"%mid)
+			failed = true
+			return
+	for offset: Vector2 in Shade.ANCHORS+[Vector2.ZERO]:
+		var p := Shade.CENTER+Shade.SIDE*offset.x+Shade.FACE*offset.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 그늘막 기둥 또는 벤치 충돌 누락 %s"%p)
+			failed = true
+			return
+	var shed := walker.park_cycles
+	if not shed or shed.bike_edges.size()!=8:
+		push_error("[town] B2317 지붕과 자전거 확인")
+		failed = true
+		return
+	for q: Vector2 in shed.POSTS+Array(shed.bike_edges):
+		var foot := shed.to_global(Vector3(q.x,0,q.y))
+		if not walker.near_obstacle(Vector2(foot.x,foot.z)):
+			push_error("[town] 보관소 경계 누락 %s"%foot)
+			failed = true
+			return
+	for delta: float in [0.,-.32,.32]:
+		var route := PackedVector3Array()
+		for i in Shade.PATH.size():
+			var prev: Vector2 = Shade.PATH[maxi(0,i-1)]
+			var next: Vector2 = Shade.PATH[mini(i+1,Shade.PATH.size()-1)]
+			var p: Vector2 = Shade.PATH[i]+prev.direction_to(next).orthogonal()*delta
+			route.append(Vector3(p.x,0,p.y))
+		for q: Vector2 in shed.WALK:
+			route.append(shed.to_global(Vector3(q.x+delta,0,q.y)))
+		route.append(Vector3(53.51+delta,0,-16.39))
+		route.append(Vector3(53.51+delta,0,-22.))
+		lookout_round_trip(route)
+		if failed:
+			return
+	var at: Vector2 = Shade.PATH[6]
+	walker.reset()
+	walker.foot_y = walker.height_at(at)
+	walker.eye = Vector3(at.x,walker.foot_y+walker.EYE,at.y)
+	var branch := PackedVector3Array([walker.eye,Shade.CENTER+Shade.FACE*.91])
+	follow(branch)
+	town.toggle_seat()
+	if not town.sitting or town.rest_eye!=Shade.REST or town.rest_view!=Shade.VIEW:
+		push_error("[town] 공원 남쪽 열차 벤치 착석 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	branch.reverse()
+	follow(branch)
+	if not failed:
+		print("[town] 수돗가부터 선로·자전거 보관소·상점길까지 세 줄 왕복과 철망·그늘막 착석 통과")

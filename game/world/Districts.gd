@@ -124,6 +124,7 @@ func finish(kind: String) -> Material:
 		if kind=="Soil":
 			ground.set_shader_parameter("bedrock",surface_texture("Rock020"))
 			ground.set_shader_parameter("orchard_trail",PackedVector2Array(preload("res://world/districts/hillside/OrchardTrail.gd").LINE))
+			ground.set_shader_parameter("park_trail",PackedVector2Array(preload("res://world/districts/west/RailShade.gd").PATH))
 			ground.set_shader_parameter("station_path",PackedVector2Array(preload("res://world/districts/station/StationGarden.gd").TRAIL))
 		if kind=="Paving":
 			ground.set_shader_parameter("cement_tex",surface_texture("Concrete048"))
@@ -233,6 +234,13 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		# B2317의 지붕과 통로를 비우고, 감나무와 관목은 공원 가장자리로 옮긴다.
+		if species=="kaki" and p.distance_squared_to(Vector3(51.607,3.186,-4.046))<.01:
+			p = Vector3(-21.,2.86,12.3)
+		elif species=="shrub" and p.distance_squared_to(Vector3(52.038,3.08,.56))<.01:
+			p = Vector3(-18.8,2.83,16.28)
+		if species=="shrub" and p.distance_squared_to(Vector3(78.848,3.016,-16.487))<.01:
+			species = "ajisai"
 		# 공원에서 피아노 골목으로 올라가는 측구 위의 옛 풀 두 포기.
 		if species=="sedge" and absf(p.x+4.22)<.05 and absf(p.z+27.62)<.06:
 			continue
