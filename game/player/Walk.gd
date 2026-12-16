@@ -25,6 +25,8 @@ const Hill := preload("res://world/districts/hillside/Hill.gd")
 const Bath := preload("res://world/districts/shopping/Bath.gd")
 const Press := preload("res://world/districts/shopping/Press.gd")
 var press: Press
+const TideCafe := preload("res://world/districts/shopping/TideCafe.gd")
+var tide_cafe: TideCafe
 var bath: Bath
 const StationGarden := preload("res://world/districts/station/StationGarden.gd")
 var station_garden: StationGarden
@@ -433,6 +435,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if cycle_yard and cycle_yard.blocked(at):
 		return true
 	if water_gate and water_gate.blocked(at):
+		return true
+	if tide_cafe and Rect2(166.,-119.,12.,8.).has_point(at) and tide_cafe.blocked(at):
 		return true
 	if press and press.blocked(at):
 		return true
