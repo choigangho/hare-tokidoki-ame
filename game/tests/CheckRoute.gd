@@ -175,6 +175,7 @@ func run() -> void:
 		check_loop(routes.get("HARBOR_LOOP",[]))
 		check_garden_lane()
 		check_quay()
+		check_port_stop()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4235,6 +4236,48 @@ func check_garden_lane() -> void:
 		follow(path)
 	if not failed:
 		print("[town] 항구 수국길·현관 네 단 세 줄 왕복과 난간 경계 통과")
+
+func check_port_stop() -> void:
+	var stop := town.harbor_stop
+	if not stop:
+		push_error("[town] 항구 대합실 누락")
+		failed = true
+		return
+	var walk := town.walker
+	for x: float in [-.64,.0,.61]:
+		town.reset()
+		var entry := stop.to_global(stop.hut+Vector3(x,0,1.8))
+		var front := stop.to_global(stop.hut+Vector3(x,0,.64))
+		walk.foot_y = walk.height_at(Vector2(entry.x,entry.z))
+		walk.eye = entry+Vector3.UP*walk.EYE
+		if town.near_bench():
+			push_error("[town] 보도를 지나갈 때 대합실 착석 표시")
+			failed = true
+			return
+		follow(PackedVector3Array([front]))
+		if failed:
+			return
+		var standing := walk.eye
+		town.toggle_seat()
+		for i in 60:
+			town._physics_process(1./60.)
+		var local := stop.to_local(town.camera.position)-stop.hut
+		var direction := -town.camera.global_basis.z
+		if not town.sitting or local.distance_to(Vector3(.43,1.245,-.26))>.01 or direction.dot(stop.global_basis.z)<.95:
+			push_error("[town] 놓고 간 우산 오른쪽 착석과 바다 방향 확인 "+str(local))
+			failed = true
+			return
+		town.toggle_seat()
+		for i in 60:
+			town._physics_process(1./60.)
+		if town.sitting or town.camera.position.distance_to(standing)>.01 or absf(town.camera.fov-town.walking_fov)>.01:
+			push_error("[town] 항구 대합실 착석 뒤 원래 위치와 시야 복귀 확인")
+			failed = true
+			return
+		follow(PackedVector3Array([entry]))
+		if failed:
+			return
+	print("[town] 항구 대합실 세 방향 진입·우산 옆 착석·바다 조망·보도 복귀 통과")
 
 func check_quay() -> void:
 	var walker := town.walker

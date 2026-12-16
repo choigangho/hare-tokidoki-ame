@@ -27,6 +27,8 @@ var sit_time := 0.
 var rest_eye := Overlook.REST
 var rest_view := Overlook.SEA
 var start_angle := Vector2.ZERO
+const HarborStop := preload("res://world/roads/Stop.gd")
+var harbor_stop: HarborStop
 var seat_hint: Label
 var walking_fov := 75.0
 var walker := Walk.new()
@@ -334,6 +336,8 @@ func _ready() -> void:
 		seat_hint.offset_top = -72
 		seat_hint.offset_bottom = -40
 		var dock := walker.hill.get_node_or_null("Quay") as Quay
+		if dock:
+			harbor_stop = dock.get_node_or_null("Stop") as HarborStop
 		var ferry := village.get_node_or_null("Ferry")
 		var kites := preload("res://world/weather/Kite.gd").new()
 		kites.name = "Kites"
@@ -1178,6 +1182,8 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
+	if harbor_stop and harbor_stop.by_seat(walker.eye):
+		return true
 	return TreeLane.by_seat(walker.eye) or HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or Walk.ParkStop.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Walk.RailShade.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
@@ -1208,6 +1214,9 @@ func toggle_seat() -> void:
 		if SummitRest.by_seat(walker.eye):
 			rest_eye = SummitRest.REST
 			rest_view = SummitRest.VIEW
+		if harbor_stop and harbor_stop.by_seat(walker.eye):
+			rest_eye = harbor_stop.seat_eye
+			rest_view = harbor_stop.sea_view
 		if TreeLane.by_seat(walker.eye):
 			rest_eye = TreeLane.REST
 			rest_view = TreeLane.VIEW

@@ -34,7 +34,7 @@ func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0,limi
 	label.visibility_range_end = limit
 	add_child(label)
 
-func prop(key: String,at: Vector3,factor: float,turn:=Basis.IDENTITY) -> void:
+func prop(key: String,at: Vector3,factor: float,turn:=Basis.IDENTITY,finishes: Dictionary = {}) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var file := ProjectSettings.globalize_path("res://assets/props/SM_P_%s.glb" % key).simplify_path()
@@ -47,6 +47,15 @@ func prop(key: String,at: Vector3,factor: float,turn:=Basis.IDENTITY) -> void:
 			fix_easel(child as MeshInstance3D)
 		if item is MeshInstance3D:
 			fix_easel(item as MeshInstance3D)
+	if not finishes.is_empty():
+		var meshes := item.find_children("*","MeshInstance3D",true,false)
+		if item is MeshInstance3D:
+			meshes.append(item)
+		for child: MeshInstance3D in meshes:
+			for i in child.mesh.get_surface_count():
+				var original := child.mesh.surface_get_material(i)
+				if original and finishes.has(original.resource_name):
+					child.set_surface_override_material(i,finishes[original.resource_name])
 	item.position = at
 	item.basis = turn.scaled(Vector3.ONE*factor)
 	add_child(item)
