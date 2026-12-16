@@ -77,6 +77,8 @@ var shop_landings: Array[Dictionary] = []
 const TrackGarden := preload("res://world/districts/shopping/TrackGarden.gd")
 var track_garden: TrackGarden
 var market_store: Node3D
+var net_edge := PackedVector2Array()
+var net_rack := PackedVector2Array()
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
@@ -403,6 +405,10 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if Rect2(188.,18.,22.,9.).has_point(at) and near_fence(at,net_edge):
+		return true
+	if Rect2(186.,-2.,4.,8.5).has_point(at) and near_fence(at,net_rack):
+		return true
 	if track_garden and TrackGarden.AREA.has_point(at) and track_garden.blocked(at):
 		return true
 	if rail_yards and (RailYards.AREA.has_point(at) or RailYards.NORTH.has_point(at)) and rail_yards.occupied(at):

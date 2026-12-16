@@ -184,6 +184,7 @@ func run() -> void:
 		check_track_garden()
 		check_market_pass()
 		check_market_store()
+		check_net_lane()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4399,6 +4400,78 @@ func check_market_walk() -> void:
 			failed = true
 			return
 	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
+
+func check_net_lane() -> void:
+	var rack := town.walker.net_rack
+	var nets := town.get_node_or_null("NetLane")
+	if not nets or rack.size()!=3:
+		push_error("[town] 그물 건조대 누락")
+		failed = true
+		return
+	var path := PackedVector3Array()
+	for p: Vector2 in [Vector2(201.85,18.74),Vector2(202.53,16.55),Vector2(203.03,15.48),
+			Vector2(203.56,13.46),Vector2(204.15,11.09),Vector2(203.12,10.37),Vector2(196.3,7.67)]:
+		path.append(Vector3(p.x,0,-p.y))
+	for p: Vector2 in nets.PATH:
+		path.append(Vector3(p.x,0,p.y))
+	for p: Vector2 in [Vector2(198.83,-9.53),Vector2(209.16,-5.73),Vector2(220.43,-1.58),Vector2(222.91,-.73)]:
+		path.append(Vector3(p.x,0,-p.y))
+	follow_three_lines(path,.29)
+	if failed:
+		return
+	for i in 2:
+		for j in 11:
+			if not town.walker.near_obstacle(rack[i].lerp(rack[i+1],j*.1)):
+				push_error("[town] 그물 건조대 관통")
+				failed = true
+				return
+	var prev := 3.062
+	for i in 60:
+		var p := Vector2(203.56,-13.46).lerp(Vector2(204.15,-11.09),i/59.)
+		var h := town.walker.height_at(p)
+		if not is_finite(h) or absf(h-prev)>.15:
+			push_error("[town] 창고 앞 두 단 높이 이상 "+str(p))
+			failed = true
+			return
+		prev = h
+	print("[town] 창고 뒷길 두 단에서 그물 건조대와 해안도로를 지나 아침 시장까지 세 줄 왕복 통과")
+
+	check_net_seat()
+
+func check_net_seat() -> void:
+	var seat := Town.NetLane
+	var route := PackedVector3Array([Vector3(192.26,0,11.95),Vector3(192.8,0,16.34),
+		Vector3(193.78,0,19.6),Vector3(194.03,0,21.15),seat.SEAT+seat.FRAME.z*.88])
+	town.walker.reset()
+	town.walker.foot_y = town.walker.height_at(seat.PATH[-1])
+	town.walker.eye = route[0]+Vector3.UP*(town.walker.foot_y+town.walker.EYE)
+	for i in 61:
+		var p: Vector2 = seat.EDGE[0].lerp(seat.EDGE[1],i/60.)
+		if not is_finite(town.walker.height_at(p)) or not town.walker.near_obstacle(p):
+			push_error("[town] 조선소 앞 목책 접지 및 충돌 확인 "+str(p))
+			failed = true
+			return
+	follow(route)
+	if failed:
+		return
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	if not town.sitting or town.camera.position.distance_to(seat.REST)>.01 or not town.walker.near_obstacle(Vector2(seat.SEAT.x,seat.SEAT.z)):
+		push_error("[town] 그물길 벤치 착석 위치와 충돌 확인")
+		failed = true
+		return
+	town.toggle_seat()
+	for i in 60:
+		town._physics_process(1./60.)
+	if town.sitting or town.camera.position.distance_to(town.walker.eye)>.01:
+		push_error("[town] 그물길 벤치 일어서기 확인")
+		failed = true
+		return
+	route.reverse()
+	follow(route)
+	if not failed:
+		print("[town] 그물길 벤치 접근·착석·일어서기·해안도로 복귀 통과")
 
 func check_market_store() -> void:
 	var store := town.walker.market_store
