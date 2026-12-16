@@ -18,6 +18,7 @@ var scale_m := 8
 const Railway := preload("res://world/railway/Railway.gd")
 const Underpass := preload("res://world/roads/Underpass.gd")
 const Bridge := preload("res://world/roads/Bridge.gd")
+const WestPark := preload("res://world/districts/west/WestPark.gd")
 const WestBend := preload("res://world/districts/west/WestBend.gd")
 const Overlook := preload("res://world/districts/hillside/Overlook.gd")
 const Hill := preload("res://world/districts/hillside/Hill.gd")
@@ -205,6 +206,8 @@ func height_at(flat: Vector2) -> float:
 		if is_finite(first_step):
 			return first_step
 	var ground := grid_height(flat)
+	if hill and WestPark.ENTRY.has_point(flat):
+		return WestPark.threshold(flat.y)
 	if hill and absf(flat.x-14.55)<.9 and absf(flat.y+83.25)<.9:
 		ground = preload("res://world/districts/harbor/Coffee.gd").gate_floor(flat,ground)
 	if hill and HareHill.LemonBend.AREA.has_point(flat):
@@ -340,7 +343,7 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if hill and at.x< -19. and WestBend.blocked(at):
 		return true
-	if hill and at.x<5. and preload("res://world/districts/west/WestPark.gd").blocked(at):
+	if hill and at.x<5. and WestPark.blocked(at):
 		return true
 	if east_avenue and (east_avenue.blocked(at) or preload("res://world/nature/Citrus.gd").blocked(at)):
 		return true
