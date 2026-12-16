@@ -95,6 +95,19 @@ void fragment() {
 		stone *= 1.-toe;
 		base = mix(base,stone,upward);
 	}
+	// 꽃집 뒷길의 타설 줄눈과 배수 점검구. 양쪽 골목의 벽 방향으로 줄눈을 돌린다.
+	if (!soil && !yard && !stair && UV.y> -28. && UV.y< -18. && upward>.85 &&
+			ground_pos.x>212. && ground_pos.x<231. && ground_pos.y< -33. && ground_pos.y> -44.8) {
+		vec2 p = ground_pos-vec2(220.37,-36.69);
+		float run = p.x< -2.7 ? dot(p,vec2(.694,.72)) : dot(p,vec2(.945,-.327));
+		float seam = (fract((run+.86)/2.19)-.5)*2.19;
+		float px = max(.001,length(fwidth(p)));
+		float g = texture(weathering,ground_pos*.246).r;
+		float grain = texture(asphalt,ground_pos*.64).r;
+		float fade = 1.-smoothstep(.016,.085,px);
+		base *= 1.-fade*(.44*iron_band(seam,.006,px)+.1*(1.-smoothstep(.012,.074,abs(seam))));
+		if(dot(p,p)<.32) base = iron_cover(base,p,px,grain,g,roughness);
+	}
 	// 차도만 UV.y에 -512를 기록한다. UV.x는 포장 경계까지의 실제 거리(m).
 	if (has_asphalt && UV.y < -511.) {
 		vec2 rotated = vec2(dot(ground_pos,vec2(.8,.6)),dot(ground_pos,vec2(-.6,.8)));
@@ -372,6 +385,14 @@ void fragment() {
 			}
 			float margin = track+.56*(noise-.27)+.048*sin(ground_pos.y*4.7);
 			worn = max(worn,.91*(1.-smoothstep(.15,.82,margin)));
+		}
+		// 꽃집 뒤 콘크리트에서 공동주택 뒤뜰의 녹나무 길로 합류한다.
+		if(ground_pos.x>229. && ground_pos.x<237. && ground_pos.y< -39. && ground_pos.y> -44.){
+			vec2 scuff = ground_pos+.081*sin(ground_pos.yx*1.86)+.043*cos(ground_pos*3.);
+			vec2 bend = vec2(232.54,-41.11);
+			float track = min(path_distance(scuff,vec2(230.08,-40.65),bend),
+				path_distance(scuff,bend,vec2(235.3,-42.27)));
+			worn = max(worn,.91*(1.-smoothstep(.13,.84,track+.5*(noise-.27))));
 		}
 		// LN119에서 과수원 쪽으로 갈라지는 좁은 흙길.
 		vec2 farm = ground_pos-vec2(142.65,-112.63);
