@@ -4,7 +4,7 @@
 시오리가 쓰던 낡은 학교 비품: 검은 칠이 모서리마다 벗겨져 놋쇠가 비침, 인조 가죽 귀퉁이 들뜸, 뒷뚜껑 메모 꽂이에 필름 상자 귀퉁이.
 상표·로고 없음(앞 이름판 자리는 비움). 숫자(셔터 속도·조리개·거리·카운터)만 새김.
 
-블렌더 없이 numpy·PIL(tools/ue/props_lib.py)로 glb 를 씀. 결정적(같은 코드 → 같은 파일).
+블렌더 없이 numpy·PIL(tools/mesh/props_lib.py)로 glb 를 씀. 결정적(같은 코드 → 같은 파일).
 부품을 따로 내서 코드(AsaCameraRig)가 움직임:
 
   SM_Cam_Body        몸통 전부(움직이지 않는 것)                 원점 = 몸통 바닥 가운데
@@ -19,7 +19,7 @@
 좌표(m, props_lib 과 같음): x 오른쪽, y 뒤(+y = 눈 쪽, 렌즈는 -y), z 위. 언리얼에선 X=x, Y=-y → 렌즈가 언리얼 +Y.
 부품 자리(몸통 기준, m)는 camera_parts.json 에 같이 씀.
 
-    python3 tools/ui/camera/make_camera.py [출력 폴더=assets/camera_v10]
+    python3 tools/ui/camera/make_camera.py [출력 폴더=game/assets/camera]
 """
 import os, sys, json, math
 import numpy as np
@@ -27,12 +27,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-sys.path.insert(0, os.path.join(ROOT, "tools", "ue"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "mesh"))
 from props_lib import Prop  # noqa: E402
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "assets", "camera_v10")
-FNT = os.path.join(ROOT, "game10", "ui", "fonts", "PretendardJP-Regular.otf")   # 저장소 안 글꼴(OFL) — 어느 기계든 같은 그림
-FNTB = os.path.join(ROOT, "game10", "ui", "fonts", "PretendardJP-Medium.otf")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "game", "assets", "camera")
+FNT = os.path.join(ROOT, "game", "assets", "fonts", "PretendardJP-Regular.otf")   # 저장소 안 글꼴(OFL) — 어느 기계든 같은 그림
+FNTB = os.path.join(ROOT, "game", "assets", "fonts", "PretendardJP-Medium.otf")
 RNG = np.random.default_rng(1974)
 
 # ───────────────────────── 치수(m) ─────────────────────────

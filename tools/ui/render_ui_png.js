@@ -1,7 +1,7 @@
-// 게임 안 UI 그림(game10/ui/textures) 만들기: node tools/ui/render_ui_png.js
+// 게임 안 UI 그림(game/modules/story/ui/textures) 만들기: node tools/ui/render_ui_png.js
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
-  const b = await chromium.launch(); const out = 'game10/ui/textures/';
+  const b = await chromium.launch(); const out = 'game/modules/story/ui/textures/';
   for (const [q, f] of [['', 'logo_ko_ink.png'], ['?white', 'logo_ko_white.png']]) {
     const p = await b.newPage({ viewport: { width: 1900, height: 460 } });
     await p.goto('file://' + path.resolve('tools/ui/web/logo_png.html') + q); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(100);

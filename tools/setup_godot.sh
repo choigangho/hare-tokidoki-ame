@@ -53,8 +53,9 @@ fi
 if [[ " $* " == *" --check "* ]]; then
   cd "$ROOT"
   log=$(mktemp)
-  timeout 600 "$LOCAL/$BIN" --headless --path . --import >"$log" 2>&1 || true
-  timeout 300 "$LOCAL/$BIN" --headless --path . --script res://game10/tools/check_scripts.gd >>"$log" 2>&1 || true
-  if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script|Compile Error" "$log"; then echo "검사 실패 (전체 로그 $log)"; exit 1; fi
+  python3 tools/validation/check.py
+  timeout 600 "$LOCAL/$BIN" --headless --path game --import 2>&1 | tee "$log"
+  timeout 300 "$LOCAL/$BIN" --headless --path game --script res://tests/CheckStair.gd 2>&1 | tee -a "$log"
+  if grep -E "SCRIPT ERROR|Parse Error|ERROR:|Compile Error" "$log"; then echo "검사 실패 (전체 로그 $log)"; exit 1; fi
   echo "검사 통과 (로그 $log)"
 fi

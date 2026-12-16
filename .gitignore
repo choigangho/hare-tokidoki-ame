@@ -1,42 +1,9 @@
 .godot/
-export/
 .DS_Store
-# 설계도 생성 결과물: 버전마다 수 MB라 최신 버전(v9z)·사진만 올림. 다시 만들려면 tools/plan/town_v9.py
-docs/design/plan/*
-!docs/design/plan/shots/
-!docs/design/plan/*_v9z.*
-!docs/design/plan/*_v9z_*
-docs/design/plan/terrain_*.npz
-tools/plan/*.part
-!docs/design/plan/.gdignore
-
-# 화풍 견본 모양(127MB): blender -b -P tools/style/build_vignette.py -- assets/style/vignette.glb 로 다시 만듦
-assets/style/vignette.glb
-assets/style/vignette.glb.import
-assets/town9/town9_detail.glb
-assets/town9/town9_detail.glb.import
 __pycache__/
-# 받은 CC0 재질(tools/style/fetch_cc0.py 로 다시 받음). 처음 견본 11벌만 저장소에 둠.
-assets/textures/cc0/*
-!assets/textures/cc0/SOURCES.md
-!assets/textures/cc0/Bricks113A
-!assets/textures/cc0/Concrete034
-!assets/textures/cc0/Concrete048
-!assets/textures/cc0/CorrugatedSteel005
-!assets/textures/cc0/Ground037
-!assets/textures/cc0/Metal064
-!assets/textures/cc0/Plaster001
-!assets/textures/cc0/RoofingTiles013A
-!assets/textures/cc0/Wood098
-!assets/textures/cc0/WoodSiding009
-
-# 받은 소리 원본 묶음(크레딧은 docs/story/SOUND_CREDITS_raw_v10.md)
-assets/audio/raw_v10/
-
-# Godot v10: tools/godot10/sync.py 가 만드는 것(glb·json·소리·Fab 텍스처). 다시 만들 수 있음
-game10/data/*
-!game10/data/v11/
-game10/data/v11/.stamp
-
-# Godot 가 csv 에서 가져올 때 다시 만듦(맥 에디터가 고쳐 써서 git pull 이 막히던 것, 2026-12-13)
-game10/i18n/*.translation
+*.pyc
+/export/
+/docs/work/.local/
+/legacy/local/
+/source/local/
+# 본편 지도는 game/generated/.gitignore에서 관리한다.

@@ -9,7 +9,7 @@
 → 선을 조금 떨리게·끊기게·두 번 긋게 → 투명 PNG(흰 연필선). 같은 입력이면 같은 출력.
 
   python3 tools/ui/sketch_overlay.py 장면.png 출력.png [--seed 24] [--keep 0.10]
-  → game10/ui/textures/shots/overlay_<칸>.png 로 두고 story.json photo 단계에 "overlay": "shots/overlay_24.png"
+  → game/modules/story/ui/textures/shots/overlay_<칸>.png 로 두고 story.json photo 단계에 "overlay": "shots/overlay_24.png"
 """
 import argparse
 import cv2
