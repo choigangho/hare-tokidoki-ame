@@ -179,6 +179,8 @@ def read(path, *, street=False, scatter=False):
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','T_ground')):
                 pos,normals = road_grade.crossing(pos,normals,triangles,terrain=m['name']=='T_ground')
             if path.name=='SM_Walls.glb':
+                if m['name']=='W_kenchi':
+                    triangles = summit.inn_wall(pos,triangles)
                 if m['name'] in ('W_kenchi','W_kiso'):
                     pos = road_grade.bath_footing(pos)
                 pos = west_lane.shop_corner(m['name'],pos)

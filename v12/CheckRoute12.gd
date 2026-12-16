@@ -95,6 +95,7 @@ func run() -> void:
 		check_east_branch("upper_bend","삼거리 위 지붕길","bend_walk",74,36,
 			PackedVector2Array([Vector2(29.44,-99.51),Vector2(30.05,-100.34)]))
 		check_bay_stairs()
+		check_inn_steps()
 		check_tile_pass()
 		check_ridge_link()
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
@@ -728,6 +729,41 @@ func check_ridge_link() -> void:
 			return
 	check_east_branch("ridge_link","기와 골목 10단에서 능선 따라 서쪽 계단까지","walk",77,10,
 		PackedVector2Array([Vector2(100.33,-99.94),Vector2(99.42,-100.47)]),2)
+
+# LN136의 직선 중앙을 기준으로 삼아 옹벽을 피해 걷는 우회가 다시 생기지 않게 한다.
+func check_inn_steps() -> void:
+	var walker := town.walker
+	var records: Array = JSON.parse_string(FileAccess.get_file_as_string("res://baked/hill.json"))
+	for record: Dictionary in records:
+		if record.lane!="LN136" or record.walk.size()<50:
+			continue
+		for offset: float in [0.,-.26,.26]:
+			var path := PackedVector3Array()
+			for i in range(28,50):
+				var pt: Array = record.walk[i]
+				if absf(pt[0]+pt[1]-227.07)>.005:
+					push_error("[town12] 여관 중간 계단 중심선 이탈 "+str(pt))
+					failed = true
+					return
+				var p := Vector2(pt[0],-pt[1])+Vector2(1,-1).normalized()*offset
+				var h := walker.height_at(p)
+				if not is_finite(h) or absf(h-(33.65+(i-28)*.169))>.035:
+					push_error("[town12] 여관 중간 계단 디딤 폭 부족 "+str(p))
+					failed = true
+					return
+				path.append(Vector3(p.x,h,p.y))
+			walker.reset()
+			walker.foot_y = path[0].y
+			walker.eye = path[0]+Vector3.UP*walker.EYE
+			follow(path)
+			path.reverse()
+			follow(path)
+			if failed:
+				return
+		print("[town12] 여관 중간 계단 22단 중앙과 양쪽 왕복 통과")
+		return
+	push_error("[town12] 여관 중간 계단 누락")
+	failed = true
 
 func check_inn_gate() -> void:
 	var gate := preload("res://InnGate12.gd")
