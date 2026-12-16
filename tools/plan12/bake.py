@@ -21,6 +21,7 @@ import piano_lane
 import bay_stairs
 import tile_pass
 import ridge_link
+import west_descent
 import port_link
 import upper_bend
 import shop_walk
@@ -161,6 +162,7 @@ def read(path, *, street=False, scatter=False):
                         (148.61,150.35,58.7,61.08),(149.16,150.98,60.98,63.28)])
                 pos,triangles = bay_stairs.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = tile_pass.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
+                pos,triangles = west_descent.grade(m["name"],pos,triangles)
                 pos = ridge_link.grade(m["name"],pos)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
@@ -283,6 +285,7 @@ def read(path, *, street=False, scatter=False):
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()
+        yield from west_descent.pads()
         yield from piano_lane.pads(path.with_name("world_v11.json"))
         yield from shop_walk.pads()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
@@ -814,6 +817,7 @@ def bake(tmp):
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
     ridge_link.clear_verge(trees)
+    west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):

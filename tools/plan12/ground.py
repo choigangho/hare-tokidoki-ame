@@ -7,6 +7,7 @@ import piano_lane
 import bay_stairs
 import tile_pass
 import ridge_link
+import west_descent
 import port_link
 import upper_bend
 import shop_walk
@@ -153,6 +154,8 @@ def build_walk(read, tmp, plan, dest, additions):
     # 집터로 보행 범위를 넓히지 않고 기존 길에서 꺼진 부분만 메운다.
     for grid in (z,paths):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
+    east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.courses())
+    east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
     extension = paths>VOID
     np.copyto(z,paths,where=paths>VOID)
     del paths
@@ -184,6 +187,7 @@ def build_walk(read, tmp, plan, dest, additions):
     landing = Polygon([(180.49,261.54),(181.71,261.43),(184.28,263.46),
                        (183.54,264.57),(180.46,262.85)])
     allowed = allowed.union(landing.difference(homes))
+    extra = extra.union(west_descent.zone(world).difference(homes))
     prepare(allowed)
     prepare(extra)
     for row in range(0,H,160):
