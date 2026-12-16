@@ -128,6 +128,12 @@ func build_alley(in_town: bool) -> void:
 			build_house(house)
 	for i in range(house_begin,get_child_count()):
 		get_child(i).add_to_group("house_geometry")
+	for house: Dictionary in world.houses:
+		if house.id=="B2392":
+			var fittings := preload("res://BendService12.gd").new()
+			add_child(fittings)
+			fittings.build(house)
+			break
 	for lane: Dictionary in world["lanes"]:
 		if lane.id == "LN144":
 			make_lane(lane)
@@ -166,7 +172,9 @@ func build_alley(in_town: bool) -> void:
 						last = point
 	block(Vector3(184,0,80),Vector3(3200,0.1,3200),"40879a")
 	plant(data,"shrub",Vector3(183.0,4.6,-78.59),0.74)
-	plant(data,"shrub",Vector3(186.25,4.4,-80.1),0.83)
+	var wash := preload("res://BendWash12.gd").new()
+	add_child(wash)
+	wash.build(rail[0]-Vector3.UP*.87,material("ffffff","Concrete048").albedo_texture)
 	# 수국집 옆창 아래. 경사면에 바로 뿌리가 드러나지 않게 단차를 두고 놓는다.
 	pot(Vector3(184.41,4.707,-76.72),.189,"a86042")
 	pot(Vector3(184.29,4.744,-77.19),.14,"bba581")
@@ -288,6 +296,7 @@ func make_lane(lane: Dictionary) -> void:
 	var steps := SurfaceTool.new()
 	steps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	steps.set_smooth_group(-1)
+	var leaves := preload("res://StepLeaves12.gd").new()
 	rail.clear()
 	for k in range(count+1):
 		var top := line[stair_start+k].y
@@ -301,9 +310,18 @@ func make_lane(lane: Dictionary) -> void:
 		var next_l := at_height(stair_path.inner[k+1],top)
 		var next_r := at_height(stair_path.outer[k+1],top)
 		step_faces(steps,left,right,next_l,next_r,rise,k+1==count)
+		# 부채꼴 안쪽은 디딤 폭이 좁다. 잎 끝까지 경계석과 단 코 안에 둔다.
+		var safe := Geometry2D.offset_polygon(PackedVector2Array([stair_path.inner[k],stair_path.outer[k],
+			stair_path.outer[k+1],stair_path.inner[k+1]]),-.122)
+		if not safe.is_empty():
+			var up := Vector3.UP.cross(left.direction_to(right))
+			leaves.scatter([[left.x,-left.z,top,right.x,-right.z,top,up.x,-up.z]],
+				func(q: Vector2) -> float:
+					return top if Geometry2D.is_point_in_polygon(Vector2(q.x,-q.y),safe[0]) else -INF)
 		var climb := Vector3.UP*(rise if k+1 < count else 0.0)
 		curb(left,next_l+climb,stair_start+k)
 		curb(right,next_r+climb,stair_start+k)
+	leaves.finish(self)
 	steps.generate_normals()
 	var flight := MeshInstance3D.new()
 	flight.name = "BendSteps"
@@ -436,16 +454,21 @@ func make_landing(left: Vector3,right: Vector3) -> void:
 	for pair: Array in [[right,end_r],[end_r,end_l],[end_l,left]]:
 		var shift := Vector3.UP*1.45
 		beam(pair[0]-shift,pair[1]-shift,0.035,2.9,"9d9587","Concrete034")
+	# 문지방의 콘크리트와 층계참 사이를 받침돌로 닫는다.
+	block(Vector3(end_l.x-.058,left.y-.082,-83.69),Vector3(.123,.159,1.236),"968e82","Concrete048")
 
 func entry(h: float) -> void:
 	# 비탈을 따라 올라온 길이 2층 문턱에 닿는 집.
 	var at := Vector3(179.09,h,-83.68)
 	block(at+Vector3(0.18,-0.134,0),Vector3(0.38,0.31,1.37),"b8b0a0","Concrete048")
 	block(at+Vector3(0.1,1.04,0),Vector3(0.11,2.06,1.51),"51372a")
+	var frosted := ShaderMaterial.new()
+	frosted.shader = preload("res://PorchPane12.gdshader")
+	frosted.set_shader_parameter("grit",material("ffffff","Concrete048").albedo_texture)
 	for side: float in [-1.0,1.0]:
 		var leaf := at+Vector3(0.165+side*0.018,1.03,side*0.34)
 		block(leaf,Vector3(0.036,1.94,0.68),"89634b","Wood098")
-		block(leaf+Vector3(0.023,0.15,0),Vector3(0.012,1.41,0.594),"96a29b")
+		block(leaf+Vector3(0.023,0.15,0),Vector3(0.012,1.41,0.594),"96a29b").material_override = frosted
 		for n in range(-3,4):
 			block(leaf+Vector3(0.035,0.15,n*0.078),Vector3(0.023,1.44,0.017),"533c2c")
 		for n in range(-1,2):

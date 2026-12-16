@@ -35,6 +35,10 @@ var preview := false
 const PhotoStudio := preload("res://Studio12.gd")
 var studio: PhotoStudio
 
+func pot(at: Vector3,radius: float,color: String) -> void:
+	super.pot(at,radius,color)
+	walker.pots.append(at)
+
 func _ready() -> void:
 	build_alley(true)
 	var village := Districts.new()
@@ -42,7 +46,7 @@ func _ready() -> void:
 	var full := village.build()
 	if full:
 		add_child(village)
-		walker.pots = village.pots
+		walker.pots.append_array(village.pots)
 		# LN092 바다 쪽 포장 끝에서 9 cm 안쪽. 굽이의 넓어진 모서리도 따라간다.
 		road_fence(PackedVector3Array([
 			Vector3(100.65,45.50,-124.77),Vector3(99.33,45.79,-124.49),
@@ -939,8 +943,8 @@ func lane_panel(points: PackedVector3Array) -> void:
 	var indices := PackedInt32Array([0,1,2,0,2,3])
 	var panel := surface(points,indices,"d7cfc1","Concrete034")
 	panel.material_override = lane_finish
-	# 첫 굽이부터는 벽 안까지 연장한 포장이라 기존 보행 폭을 유지한다.
-	if points[0].z> -76.:
+	# 입구와 수돗가에서만 포장 삼각형으로 발 높이를 구한다.
+	if points[0].z> -76. or points[2].z< -79.:
 		for i in [0,3]:
 			walker.slope.append(Plane(points[indices[i]],points[indices[i+1]],points[indices[i+2]]))
 			for j in range(i,i+3):

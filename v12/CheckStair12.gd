@@ -2,6 +2,7 @@ extends SceneTree
 ## 실행: Godot --headless --path v12 --script res://CheckStair12.gd
 ## 실제 생성한 집의 벽·창턱·처마와 계단 전체 폭(옆벽 포함)을 대조한다.
 const Alley := preload("res://Alley.gd")
+const BendWash := preload("res://BendWash12.gd")
 const UpperGarden := preload("res://UpperGarden12.gd")
 const StairPath := preload("res://StairPath12.gd")
 var failed := false
@@ -128,24 +129,13 @@ func check() -> void:
 		poses.append(part.global_transform)
 	# 합쳐 그리는 돌도 각 부재의 방향과 실제 치수로 검사한다.
 	var garden := get_first_node_in_group("upper_masonry") as UpperGarden
-	require(garden!=null and not garden.placements.is_empty(),"윗집 석축 누락")
-	if garden==null:
+	var wash := get_first_node_in_group("bend_wash") as BendWash
+	require(garden!=null and wash!=null,"윗집 석축 또는 수돗가 누락")
+	if not garden or not wash:
 		quit(1)
 		return
-	var checked := 0
-	for child in garden.get_children():
-		if not child is MultiMeshInstance3D:
-			continue
-		var group := child as MultiMeshInstance3D
-		for k in range(group.multimesh.instance_count):
-			var pose := garden.placements[checked]
-			if DisplayServer.get_name()!="headless":
-				require(pose.is_equal_approx(group.multimesh.get_instance_transform(k)),"윗집 배치와 화면 좌표 불일치")
-			boxes.append(group.multimesh.mesh.get_aabb())
-			poses.append(group.global_transform*pose)
-			checked += 1
-	require(checked==garden.placements.size(),"윗집 검사 개수 불일치")
-	print("[town12] 윗집 옹벽과 화단 부재 %d개 검사" % checked)
+	collect_parts(garden,garden.placements,"윗집 옹벽과 화단",boxes,poses)
+	collect_parts(wash,wash.placements,"수돗가",boxes,poses)
 	for k in range(boxes.size()):
 		var bounds := poses[k]*boxes[k]
 		if bounds.position.y > scene.line[-1].y+2.05:
@@ -160,3 +150,20 @@ func check() -> void:
 				push_error("[town10] %d단과 구조물 겹침 %s" % [i+1,poses[k].origin])
 	print("[town10] %d단 및 층계참, 구조물과 겹침 %d, 최소 유효 폭 %.3f m, 안쪽 25cm 선 최소 디딤 %.3f m" % [count,overlaps,min_width,min_tread])
 	quit(1 if failed or overlaps else 0)
+
+func collect_parts(assembly: Node3D,placements: Array[Transform3D],label: String,boxes: Array[AABB],poses: Array[Transform3D]) -> void:
+	require(not placements.is_empty(),label+" 배치 누락")
+	var checked := 0
+	for child in assembly.get_children():
+		if not child is MultiMeshInstance3D:
+			continue
+		var group := child as MultiMeshInstance3D
+		for k in range(group.multimesh.instance_count):
+			var pose := placements[checked]
+			if DisplayServer.get_name()!="headless":
+				require(pose.is_equal_approx(group.multimesh.get_instance_transform(k)),label+" 배치와 화면 좌표 불일치")
+			boxes.append(group.multimesh.mesh.get_aabb())
+			poses.append(group.global_transform*pose)
+			checked += 1
+	require(checked==placements.size(),label+" 검사 개수 불일치")
+	print("[town12] "+label+" 부재 %d개 검사" % checked)
