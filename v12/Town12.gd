@@ -101,6 +101,10 @@ func _ready() -> void:
 			windows.timber = village.surface_texture("Wood098")
 			windows.build(house)
 			walker.port_windows.append(windows)
+		if full and house.id=="B2232":
+			walker.bindery = preload("res://Bindery12.gd").new()
+			add_child(walker.bindery)
+			walker.bindery.build(house,village.surface_texture("Concrete048"))
 		if full and house.id in ["B2341","B2342"]:
 			var porch := preload("res://LanePorch12.gd").new()
 			add_child(porch)
