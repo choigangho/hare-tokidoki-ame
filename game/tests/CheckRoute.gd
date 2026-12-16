@@ -4437,6 +4437,34 @@ func check_net_lane() -> void:
 	print("[town] 창고 뒷길 두 단에서 그물 건조대와 해안도로를 지나 아침 시장까지 세 줄 왕복 통과")
 
 	check_net_seat()
+	if not failed:
+		check_shore_steps()
+
+func check_shore_steps() -> void:
+	var stairs := Town.Walk.ShoreSteps
+	if not town.has_node("ShoreSteps"):
+		push_error("[town] 해안도로 점포 계단 누락")
+		failed = true
+		return
+	var route := PackedVector3Array()
+	for p: Vector2 in [Vector2(3.25,2.35),Vector2(3.67,1.31),Vector2(3.78,.815),Vector2(4.16,.815),Vector2(6.81,.815)]:
+		route.append(stairs.point(p.x,0,p.y))
+	follow_three_lines(route,.145)
+	if failed:
+		return
+	for i in stairs.COUNT:
+		var x: float = stairs.FIRST+stairs.RUN*(i+.5)
+		var p := stairs.point(x,0,.822)
+		var rail := stairs.point(x,0,stairs.EDGE-.065)
+		var h := town.walker.height_at(Vector2(p.x,p.z))
+		if absf(h-(stairs.LOW+stairs.RISE*(i+1)))>.001 or not town.walker.near_obstacle(Vector2(rail.x,rail.z)):
+			push_error("[town] 해안 점포 계단 높이와 난간 확인 "+str(i))
+			failed = true
+			return
+	var road := PackedVector3Array([stairs.point(1.,0,2.34),stairs.point(10.,0,2.3)])
+	follow_three_lines(road,.64)
+	if not failed:
+		print("[town] 해안 점포 여섯 단과 문 앞 참 세 줄 왕복·난간·도로 양쪽 통과")
 
 func check_net_seat() -> void:
 	var seat := Town.NetLane
