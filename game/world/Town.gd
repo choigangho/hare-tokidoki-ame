@@ -170,6 +170,10 @@ func _ready() -> void:
 			var dye := preload("res://world/districts/shopping/Dye.gd").new()
 			add_child(dye)
 			dye.build(house)
+		if house.id=="B2393" and full:
+			var corner := preload("res://world/districts/school/BathCorner.gd").new()
+			add_child(corner)
+			corner.dress(house,village.finish("Window"))
 		if house.id=="B2380" and full:
 			walker.tide_cafe = Walk.TideCafe.new()
 			add_child(walker.tide_cafe)
