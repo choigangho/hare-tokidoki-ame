@@ -51,6 +51,15 @@ def closed_strips(part):
 
 
 def seat_gable(name,p):
+    # LN134에서 내려다보는 B2336. 비스듬한 처마를 뚫는 평지붕과
+    # 그 아래 벽을 슬레이트 윗면에서 4 cm 안으로 함께 물린다.
+    if name in ('H_wall_mortar_a','H_roof_flat','H_soffit'):
+        x,h,z = p.T
+        ids = np.flatnonzero((x>126)&(x<128.9)&(z<-143.1)&(z>-147.5)&(h>46.4)&(h<46.56))
+        if len(ids):
+            depth = (x[ids]-126.066)*.883+(z[ids]+143.305)*.47
+            p = p.copy()
+            p[ids,1] -= np.maximum(0.,46.55-(46.318+.384*depth))
     # B1989의 두 처마 밑에 남은 평지붕 조각과 나무벽 윗변을 같은 높이로 내린다.
     # 양쪽 끝에서 기와 윗면은 각각 43.604, 43.648 m다.
     if name not in ('H_wall_wood_a','H_roof_flat'):
