@@ -233,6 +233,9 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		# 공원에서 피아노 골목으로 올라가는 측구 위의 옛 풀 두 포기.
+		if species=="sedge" and absf(p.x+4.22)<.05 and absf(p.z+27.62)<.06:
+			continue
 		if species=="kaki" and p.distance_squared_to(preload("res://world/districts/station/StationGarden.gd").OLD_PERSIMMON)<.01:
 			p = preload("res://world/districts/station/StationGarden.gd").PERSIMMON
 		elif species=="shrub" and p.distance_squared_to(Vector3(72.157,36.462,-91.078))<.01:
