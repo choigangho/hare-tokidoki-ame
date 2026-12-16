@@ -400,7 +400,7 @@ func _ready() -> void:
 		bend.build(village.surface_texture("Wood098"))
 		var park := WestPark.new()
 		add_child(park)
-		park.build(village.surface_texture("Wood098"),walker.height_at)
+		park.build(village.surface_texture("Wood098"),walker.height_at,village.surface_texture("Concrete048"))
 		var bridge_yard := preload("res://world/roads/BridgeYard.gd").new()
 		add_child(bridge_yard)
 		bridge_yard.build()
@@ -448,6 +448,16 @@ func _ready() -> void:
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		walker.lamp_posts.append(west_avenue.MIRROR)
+		if DisplayServer.get_name() != "headless":
+			var park_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
+			add_child(park_mirror)
+			park_mirror.build(camera,west_avenue.MIRROR,1.39)
+		var park_line := PowerLine.new()
+		add_child(park_line)
+		park_line.concrete = school_line.concrete
+		park_line.build(west_avenue.PARK_POSTS,west_avenue.SHOP_HOOKS)
+		walker.lamp_posts.append_array(west_avenue.PARK_POSTS)
 		road_fence(west_avenue.guard.slice(0,west_avenue.split),false,true)
 		road_fence(west_avenue.guard.slice(west_avenue.split),false,true)
 		var underpass := Underpass.new()
