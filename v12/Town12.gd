@@ -11,6 +11,7 @@ const Citrus := preload("res://Citrus12.gd")
 const WestBend := preload("res://WestBend12.gd")
 const WestPark := preload("res://WestPark12.gd")
 const SummitRest := preload("res://SummitRest12.gd")
+const HarborSeat := preload("res://HarborSeat12.gd")
 const RidgeSeat := preload("res://RidgeSeat12.gd")
 const Underpass := preload("res://Underpass12.gd")
 const StationGarden := preload("res://StationGarden12.gd")
@@ -1087,7 +1088,7 @@ func _input(event: InputEvent) -> void:
 			reset()
 
 func near_bench() -> bool:
-	return NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
+	return HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
 	if sitting:
@@ -1114,6 +1115,9 @@ func toggle_seat() -> void:
 		if SummitRest.by_seat(walker.eye):
 			rest_eye = SummitRest.REST
 			rest_view = SummitRest.VIEW
+		if HarborSeat.by_seat(walker.eye):
+			rest_eye = HarborSeat.REST
+			rest_view = HarborSeat.VIEW
 		if RidgeSeat.by_seat(walker.eye):
 			rest_eye = RidgeSeat.REST
 			rest_view = RidgeSeat.VIEW
