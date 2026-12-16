@@ -97,6 +97,7 @@ func run() -> void:
 		check_port_steps()
 		check_port_road()
 		check_port_fork()
+		check_eaves_walk()
 		check_west_landing()
 		check_west_verge()
 		check_west_bend()
@@ -1327,6 +1328,13 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 			for i in range(1,rail.size()):
 				var a: Array = rail[i-1]
 				var b: Array = rail[i]
+				if lane=="upper_bend" and rail==record.rails[0] and i>record.gates[0][0] and i<=record.gates[0][1]:
+					var middle := ceili((float(record.gates[0][0])+float(record.gates[0][1]))*.5)
+					if i==middle and walker.hill.blocked(Vector2(a[0]+b[0],-a[1]-b[1])*.5,(a[2]+b[2])*.5):
+						push_error("[town12] 처마길 층계참 입구 막힘")
+						failed = true
+						return
+					continue
 				if not walker.hill.blocked(Vector2(a[0]+b[0],-a[1]-b[1])*.5,(a[2]+b[2])*.5):
 					push_error("[town12] %s 난간 누락 %s" % [title,str(a)])
 					failed = true
@@ -1934,6 +1942,31 @@ func check_bridge_yard() -> void:
 	follow(path)
 	if not failed:
 		print("[town12] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+
+func check_eaves_walk() -> void:
+	var lane := preload("res://EavesWalk12.gd")
+	var hill := town.walker.hill
+	for k in 7:
+		var p := lane.EDGE+lane.ALONG*(-.27+1.18*k)
+		if not hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town12] 처마길 난간 누락 "+str(p))
+			failed = true
+			return
+	for shift: float in [0.,-.115,.115]:
+		var gate := lane.GATE_A.lerp(lane.GATE_B,.5+shift*2.)
+		if not hill.blocked(Vector2(gate.x,gate.z),gate.y):
+			push_error("[town12] 처마길 대문 누락")
+			failed = true
+			return
+		var route := PackedVector3Array([Vector3(34.25,0,-109.47+shift),Vector3(35.68,0,-109.47+shift),
+			Vector3(35.804+shift,0,-109.14),Vector3(35.997+shift,0,-108.5),
+			lane.EDGE+lane.ALONG*5.53-lane.OUT*(.602+shift),lane.EDGE-lane.OUT*(.602+shift),
+			Vector3(34.38,0,-100.46),Vector3(36.68,0,-99.67),Vector3(39.53,0,-98.79),
+			Vector3(42.4,0,-98.12),Vector3(45.44,0,-98.06)])
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town12] LN145 계단참에서 처마길과 감나무를 지나 반사경 위까지 세 줄 왕복 통과")
 
 func check_port_fork() -> void:
 	for post: Vector3 in Town.PowerLine.PORT_POSTS:
