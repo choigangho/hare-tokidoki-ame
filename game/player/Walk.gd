@@ -31,6 +31,7 @@ var station_garden: StationGarden
 var hill: Hill
 const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
+const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
@@ -215,6 +216,8 @@ func height_at(flat: Vector2) -> float:
 		var first_step := preload("res://world/districts/harbor/PortSteps.gd").floor_at(flat)
 		if is_finite(first_step):
 			return first_step
+	if hill and ParkStop.DECK.has_point(flat):
+		return ParkStop.height(flat)
 	var ground := grid_height(flat)
 	if hill and ChimeLane.AREA.has_point(flat):
 		ground = ChimeLane.floor_at(flat,ground)
@@ -348,7 +351,9 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
-	if rail_yards and RailYards.AREA.has_point(at) and rail_yards.occupied(at):
+	if rail_yards and (RailYards.AREA.has_point(at) or RailYards.NORTH.has_point(at)) and rail_yards.occupied(at):
+		return true
+	if hill and ParkStop.AREA.has_point(at) and ParkStop.blocked(at):
 		return true
 	if hill and ChimeLane.AREA.has_point(at) and ChimeLane.blocked(at):
 		return true
