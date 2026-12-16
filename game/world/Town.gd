@@ -152,6 +152,12 @@ func _ready() -> void:
 			tea.timber = village.surface_texture("Wood098")
 			tea.build(house)
 			walker.tea = tea
+		if full and house.id=="B2432":
+			var garden := preload("res://world/districts/shopping/TrackGarden.gd").new()
+			garden.name = "TrackGarden"
+			add_child(garden)
+			garden.build(house,village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
+			walker.track_garden = garden
 		if full and house.id=="B2430":
 			var shops := preload("res://world/districts/shopping/TrackShops.gd").new()
 			shops.name = "TrackShops"
@@ -1036,8 +1042,9 @@ func backdrop(full: bool) -> void:
 					for floor_idx in range(2):
 						var shift := Vector3.UP*(1.45+floor_idx*2.65)
 						beam(a.lerp(b,0.13)-shift,a.lerp(b,0.87)-shift,0.17,1.1,"556265")
-		for pos: Vector3 in [Vector3(173,3.38,-67),Vector3(178,3.41,-70.55),Vector3(174,2.85,-32),Vector3(163,2.85,-34),Vector3(212,2.85,-46),Vector3(193,2.85,-32)]:
+		for pos: Vector3 in [Vector3(173,3.38,-67),Vector3(178,3.41,-70.55),Vector3(174,2.85,-32),Vector3(163,2.85,-34),Vector3(212,2.85,-46)]:
 			plant(data,"kusu",pos,0.61+fmod(pos.x*0.16,0.31))
+		plant(data,"kusu",Vector3(201.362,2.86,-32.866),.6348,1.47826)
 
 var lane_finish := ShaderMaterial.new()
 
