@@ -179,6 +179,7 @@ func run() -> void:
 		check_quay_seats()
 		check_east_landing()
 		check_market_pier()
+		check_market_walk()
 		check_entries()
 		check_door_paths(routes.get("shop_steps",{}))
 		check_stoops(routes.get("stoops",[]))
@@ -4366,6 +4367,34 @@ func check_market_pier() -> void:
 			failed = true
 			return
 	print("[town] 중앙 부두에서 아침 시장과 빨간 등대까지 세 줄 왕복·물가 경계 통과")
+
+func check_market_walk() -> void:
+	var dock := town.waterfront
+	if dock.market_paths.size()!=3:
+		push_error("[town] 시장 건너편 흙길 세 갈래 누락")
+		failed = true
+		return
+	var branch := PackedVector2Array([Vector2(243.41,-.54),Vector2(240.54,-1.38),Vector2(237.62,-2.06),
+		Vector2(234.64,-2.44),Vector2(231.69,-2.56),Vector2(228.88,-1.53),Vector2(226.06,-.49)])
+	var west := PackedVector2Array([Vector2(255.58,26.31),Vector2(257.35,20.68),Vector2(250.8,16.54)])
+	west.append_array(dock.market_paths[0])
+	west.append_array(branch)
+	west.append_array(dock.market_paths[1])
+	var east := PackedVector2Array([Vector2(240.54,-1.38),Vector2(243.41,-.54)])
+	east.append_array(dock.market_paths[2])
+	for route: PackedVector2Array in [west,east]:
+		var path := PackedVector3Array()
+		for p: Vector2 in route:
+			path.append(Vector3(p.x,0,p.y))
+		follow_three_lines(path,.34)
+		if failed:
+			return
+	for p: Vector2 in [Vector2(240.91,4),Vector2(224.24,-7.05),Vector2(221.09,-7.22),Vector2(256.07,-6.93),Vector2(254.29,21.1)]:
+		if is_finite(town.walker.height_at(p)):
+			push_error("[town] 시장 산책길 안내판·울타리·나무 진입 "+str(p))
+			failed = true
+			return
+	print("[town] 아침 시장에서 녹나무 공터·옛길·정류장·윗골목 세 줄 왕복 통과")
 
 func check_port_stop() -> void:
 	var stop := town.harbor_stop

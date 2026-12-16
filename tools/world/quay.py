@@ -90,6 +90,24 @@ def bank_stairs(groups):
         solids(groups,np.array([AXIS,0.,-BROW]),np.eye(3),parts,kind)
 
 
+# 아침 시장 건너편의 녹나무 공터. 흙길, 풀을 비우는 띠, 보행 영역이 이 선을 공유한다.
+CROSS = np.array([250.8,-16.54])
+SEA = np.array([.846,-.533])
+MARKET_PATH = [(246.57,-13.875),(244.48,-12.56),(243.31,-11.13),(242.54,-9.32),
+               (242.17,-7.21),(242.39,-4.55),(243.32,-2.14),(244.,.25)]
+GROVE_PATH = [(222.91,-.73),(222.34,2.04),(222.39,4.97),(222.7,7.37),(223.77,10.2),
+              (224.28,12.3),(223.98,14.93),(222.87,17.84),(220.95,21.2),(220.33,24.57),(220.68,27.4)]
+BANK_PATH = [(245.96,-.96),(247.3,.48),(247.62,2.74),(249.32,4.42),(251.71,5.82),
+             (254.22,7.67),(257.02,9.34),(260.14,10.62),(262.65,12.17),(264.46,13.29)]
+
+
+def market_road(world):
+    road = next(r for r in world['roads'] if abs(r['w']-4.17)<.01 and
+                np.linalg.norm(np.array(r['pts'][-1][:2])-[254.5,-7.9])<.2)
+    pts = np.array(road['pts'])[:,:2]
+    return pts[(pts[:,0]>220)&(pts[:,0]<248)]
+
+
 def zone(world):
     # 집 사이 좁은 길은 차도 안쪽으로 제한한다. 집과 계단의 장애물 검사는 기존 마을과 같다.
     street = LineString(coast_road(world)).buffer(1.32)
@@ -103,7 +121,11 @@ def zone(world):
     # 뒤쪽 난간을 돌아 정류장의 서쪽 끝으로 들어간다.
     bank = Polygon([(253.9,27),(256.1,27),(256.1,22.6),(259,22),(263.6,18.2),
                     (265.5,14),(265,11.5),(261,12),(254,16),(252.9,20),(253.9,22.6)])
-    return bank.union(street).union(crossing).union(landing).union(main[0]).union(main[1])
+    market = LineString(market_road(world)).buffer(1.85)
+    for trail in [MARKET_PATH,GROVE_PATH,BANK_PATH]:
+        market = market.union(LineString(trail).buffer(1.38))
+    crossing = crossing.union(LineString([CROSS-SEA*5,CROSS+SEA*7]).buffer(1.47))
+    return market.union(bank).union(street).union(crossing).union(landing).union(main[0]).union(main[1])
 
 
 # 쉼터 동쪽 대기소. 난간 끝과 바닥, 기둥을 같은 좌표에서 만든다.
@@ -169,7 +191,11 @@ def west_landing(z,blocked,x0,y0,scale):
     back = np.interp(u,*np.array(WEST_BACK[::-1]).T)
     entry = (u< -HALF+.55)&(u>= -HALF-.32)&(d>GATE[0]+.22)&(d<GATE[1]-.22)
     deck = (u< -HALF-.32)&(u>WEST_BACK[-1][0]+.28)&(d>back+.48)
-    floor = entry | (deck & ((d<17.61)|((u< -29.39)&(d<42.61))))
+    # 도로 노면이 끊기는 바깥 50cm까지 안벽 높이를 붙인다.
+    delta_cross = delta+CENTER-CROSS
+    across = delta_cross@SEA
+    opening = (abs(delta_cross@np.array([.533,.846]))<1.47)&(across>4.94)&(across<7.)
+    floor = entry | opening | (deck & ((d<17.61)|((u< -29.39)&(d<42.61))))
     z[row+j[floor],col+i[floor]] = LEVEL+.025*(u[floor]< -HALF)
     x,y = SHELTERS[0]
     obstacles = (u>x-.27)&(u<x+15.27)&(d>y-2.37)&(d<y-.62)
@@ -363,9 +389,12 @@ def road_cut(world):
 
 def deck(a,b,c,e,cut,origin,frame,groups,box):
     # 안벽의 속은 차도 아래까지 꽉 채우고, 차도와 만나는 윗판은 윤곽대로 자른다.
-    from shapely import box as rect, constrained_delaunay_triangles, get_parts, get_coordinates
+    from shapely import box as rect, constrained_delaunay_triangles, get_parts, get_coordinates, union_all
     box((a+b)/2,-1.82,(c+e)/2,b-a,2.13,e-c,'8d8980')
     surface = rect(a,c,b,e).difference(cut)
+    # 굽은 길을 빼면 녹나무 공터 쪽에도 섬이 남는다. 물가에 닿는 조각만 타설한다.
+    shore = LineString([(a,e),(b,e)])
+    surface = union_all([part for part in get_parts(surface) if part.intersects(shore)])
     triangles = get_parts(constrained_delaunay_triangles(surface))
     top = get_coordinates(triangles).reshape(-1,4,2)[:,:3]
     pts = []
@@ -464,7 +493,9 @@ def lower(kind,pos):
     out = pos.copy()
     cap = np.where(d>14,-.12,LEVEL-.24)
     out[hit,1] -= (np.maximum(0,pos[:,1]-cap)*amount)[hit]
-    out[:,1] = channel_floor(u,d,out[:,1])
+    # 서쪽 삼거리 안쪽 흙까지 깎으면 노면 가장자리가 떠 보인다.
+    inland = (u>-58)&(u< -36)&(d<11.1)
+    out[:,1] = np.where(inland,out[:,1],channel_floor(u,d,out[:,1]))
     return out
 
 
@@ -480,6 +511,15 @@ def drain(source,world):
     tri = q[(x>180)&(x<380)&(z> -83)&(z<53)].astype(float)
     for d in np.linspace(-4.6,4.6,12):
         yield project(tri,np.array([world_xy(-1.94,d),world_xy(1.94,d)]),.19,'Paint',[.86,.85,.78])
+    branch = market_road(world)
+    tangent = np.gradient(branch,axis=0)
+    side = tangent[:,::-1]*[1,-1]/np.linalg.norm(tangent,axis=1)[:,None]
+    for sign in [-1,1]:
+        yield project(tri,branch+side*1.71*sign,.146)
+    # 시장에서 공터로 건너는 횡단보도. 양쪽 차선 안에서 끊는다.
+    along = np.array([.533,.846])
+    for d in np.linspace(-3.77,3.77,10):
+        yield project(tri,CROSS+SEA*d+np.outer([-1.54,1.54],along),.203,'Paint',[.86,.85,.78])
     for sign,pts,side,edge in lanes(world):
         yield project(tri,pts-side*4.29,.063,'Paint',[.82,.81,.76])
         yield project(tri,pts+side*edge[:,None],.063,'Paint',[.82,.81,.76])
@@ -567,7 +607,7 @@ def build(groups,world):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
-                gate=GATE,west_back=WEST_BACK,promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
+                gate=GATE,west_back=WEST_BACK,market_paths=[MARKET_PATH,GROVE_PATH,BANK_PATH],promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
                 stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 
@@ -603,4 +643,20 @@ def edges(source,world,dest):
         bloom = rng.random()<.033
         size = rng.uniform(.8,1.14) if bloom else rng.uniform(.42,.89)
         rows.append(['ajisai' if bloom else 'sedge',*np.round([x,h-.038,z,size,rng.uniform(-3,3)],3)])
+    # 나무 밑 샛길 가장자리. 큰길과 집터, 흙길 한가운데는 남긴다.
+    paths = union_all([LineString(trail) for trail in [GROVE_PATH,MARKET_PATH,BANK_PATH]])
+    margin = paths.buffer(2.25).difference(paths.buffer(.68)).difference(excluded)
+    x,_,z = q.mean(1).T
+    a,b,c = q[(x>215)&(x<269)&(z<19)&(z> -30)].transpose(1,0,2)
+    weight = np.maximum(0,np.cross(b-a,c-a)[:,1].astype(float))
+    ids = rng.choice(len(a),int(5*weight.sum()),p=weight/weight.sum())
+    u,v = rng.random((2,len(ids),1))
+    points = a[ids]*(1-np.sqrt(u))+(b[ids]*v+c[ids]*(1-v))*np.sqrt(u)
+    for x,h,z in points[contains_xy(margin,points[:,0],-points[:,2])]:
+        cell = round(x*3),round(z*3)
+        if cell in cells or rng.random()>.32+.24*np.sin(x*1.48+z)*np.cos(z*2.2):
+            continue
+        cells.add(cell)
+        species = rng.choice(['meadow','sedge','foxtail','ajisai'],p=[.35,.44,.18,.03])
+        rows.append([species,*np.round([x,h-.035,z,rng.uniform(.47,.92),rng.uniform(-3,3)],3)])
     dest.write_text(json.dumps(rows,separators=(',',':')))

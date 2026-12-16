@@ -294,6 +294,11 @@ func plant_groups(trees: Array) -> void:
 			extent *= .58
 		if species=="kaki" and p.distance_squared_to(Vector3(257.03,3.387,-25.224))<.01:
 			p = Vector3(260.,2.93,-25.)
+		# 시장 흙길 끝에서 창문 앞 관목을 낮추고 감나무 곁가지 아래를 비운다.
+		if species=="shrub" and p.distance_squared_to(Vector3(221.1,2.996,-31.489))<.01:
+			extent *= .49
+		if species=="kaki" and p.distance_squared_to(Vector3(222.372,2.828,-25.306))<.01:
+			extent *= Vector3(.86,1.29,.86)
 		# 항구 삼거리 위 감나무는 길가에 처진 가지를 올리고 전선 쪽 폭을 줄인다.
 		if species=="kaki" and p.distance_squared_to(preload("res://world/districts/harbor/PortPass.gd").TREE)<.01:
 			extent *= Vector3(.79,1.28,.79)
