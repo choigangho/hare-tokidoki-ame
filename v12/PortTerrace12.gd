@@ -4,7 +4,7 @@ const LEVEL := 33.6
 const RIM := [Vector3(63.91,33.66,-85.39),Vector3(62.84,33.76,-85.32),
 	Vector3(62.12,33.62,-84.62),Vector3(61.37,LEVEL,-83.987),
 	Vector3(60.43,LEVEL,-85.158),Vector3(59.49,LEVEL,-86.329),
-	Vector3(58.56,LEVEL,-87.50),Vector3(59.16,LEVEL,-88.25)]
+	Vector3(58.345,LEVEL,-87.36)]
 const BED := Vector3(59.806,LEVEL,-89.29)
 const ALONG := Vector3(.653,0,-.7574)
 const SIDE := Vector3(.7574,0,.653)

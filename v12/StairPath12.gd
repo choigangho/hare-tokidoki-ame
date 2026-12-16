@@ -37,3 +37,25 @@ func solve(samples: PackedVector2Array, approach: Vector2, width: float, houses:
 		var across := Vector2(tangent.y, -tangent.x).normalized()*width*0.5
 		outer.append(center[i]+across)
 		inner.append(center[i]-across)
+
+# 디딤면·깎인 코·챌판을 한 메시로 묶는다. 홈과 때의 기준은 각 모서리까지의 수직 거리다.
+static func step_faces(st: SurfaceTool,left: Vector3,right: Vector3,back_l: Vector3,back_r: Vector3,rise: float,last: bool) -> void:
+	var along := left.direction_to(right)
+	var forward := Vector3.UP.cross(along)
+	var inward := left.direction_to(back_l).cross(Vector3.UP)
+	var outward := Vector3.UP.cross(right.direction_to(back_r))
+	var rear := back_l.direction_to(back_r).cross(Vector3.UP)
+	var l := left.lerp(back_l,.012/forward.dot(back_l-left))
+	var r := right.lerp(back_r,.012/forward.dot(back_r-right))
+	var lip := Vector3.UP*.012
+	var low := Vector3.UP*rise
+	var vertices := PackedVector3Array([left-low,right-low,left-lip,right-lip,l,r,back_l,back_r])
+	for j: int in [0,2,3,0,3,1,2,4,5,2,5,3,4,6,7,4,7,5]:
+		var v := vertices[j]
+		var depth := (v-left).dot(forward) if j>=4 else v.y-left.y
+		var gap := (v-back_l).dot(rear) if j>=4 else v.y-left.y+rise
+		if last and j>=4:
+			gap = 1.
+		st.set_uv(Vector2((v-left).dot(inward),depth))
+		st.set_uv2(Vector2((v-right).dot(outward),gap))
+		st.add_vertex(v)

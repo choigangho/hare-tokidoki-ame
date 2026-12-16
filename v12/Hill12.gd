@@ -1,5 +1,6 @@
 class_name Hill12 extends "res://Structure12.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const PortPass := preload("res://PortPass12.gd")
 const FruitStand := preload("res://FruitStand12.gd")
 var wash := preload("res://SchoolWash12.gd").new()
 var school_plots := preload("res://SchoolGarden12.gd").new()
@@ -94,6 +95,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	harbor_yard()
 	harbor_turn.build(self)
 	preload("res://PortTerrace12.gd").build(self)
+	PortPass.build(self)
 	var harbor_seat := preload("res://HarborSeat12.gd").new()
 	add_child(harbor_seat)
 	harbor_seat.build(timber)
@@ -1614,6 +1616,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if PortPass.AREA.has_point(at) and PortPass.blocked(at):
+		return true
 	if absf(at.x-60.8)<2.2 and absf(at.y+89.3)<1.9 and absf(height-33.6)<.8 and preload("res://PortTerrace12.gd").blocked(at):
 		return true
 	if absf(at.x-82.6)<.77 and absf(at.y+127.57)<1.:
