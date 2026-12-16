@@ -111,7 +111,7 @@ GATE = (11.85,14.65)
 SHELTERS = [(-55.,34.),(24.,14.)]
 PIER_END = 43.
 PROMENADE = (15.1,18.3,55.35)
-LIGHTS = [(-31.5,40),(49.6,41.05)]
+LIGHTS = [(-32.65,39.58),(49.6,41.05)]
 TREE_BEDS = [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
              (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]
 BACK_EDGE = 8.1
@@ -155,6 +155,39 @@ def east_landing(z,blocked,x0,y0,scale):
     blocked[row+j[floor&obstacles],col+i[floor&obstacles]] = True
 
 
+# 해안도로 굽이 난간과 시장 뒤편의 작업 공간을 잇는 경계.
+WEST_BACK = [(-18,8.1),(-20.28,8.54),(-24.12,9.69),(-28.67,11.72),
+             (-33.67,15.02),(-37.15,17.),(-40.75,18.75),(-46.55,20.12),
+             (-51.5,19.59),(-55.17,18.02),(-57.63,16.31)]
+
+
+def west_landing(z,blocked,x0,y0,scale):
+    row,col = (-54-y0)*scale,(234-x0)*scale
+    j,i = np.indices((67*scale,40*scale))
+    delta = np.stack([234+i/scale,-54+j/scale],axis=-1)-CENTER
+    u,d = delta@T,delta@N
+    back = np.interp(u,*np.array(WEST_BACK[::-1]).T)
+    entry = (u< -HALF+.55)&(u>= -HALF-.32)&(d>GATE[0]+.22)&(d<GATE[1]-.22)
+    deck = (u< -HALF-.32)&(u>WEST_BACK[-1][0]+.28)&(d>back+.48)
+    floor = entry | (deck & ((d<17.61)|((u< -29.39)&(d<42.61))))
+    z[row+j[floor],col+i[floor]] = LEVEL+.025*(u[floor]< -HALF)
+    x,y = SHELTERS[0]
+    obstacles = (u>x-.27)&(u<x+15.27)&(d>y-2.37)&(d<y-.62)
+    for post in x+3*np.arange(6):
+        obstacles |= (abs(u-post)<.24)&(abs(d-y-2.)<.24)
+    x,y = LIGHTS[0]
+    obstacles |= (abs(u-x)<1.39)&(abs(d-y)<1.39)
+    obstacles |= (u> -18.4)&(d>END-.32)
+    obstacles |= (u> -19.)&(abs(d-17)<.39)
+    for t in (.5+2*np.arange(2))*11/4:
+        obstacles |= (abs(u+29-t)<.4)&(d>16.98)
+    for t in (.5+2*np.arange(4))*25/7:
+        obstacles |= (u> -30.03)&(abs(d-43+t)<.39)
+    for t in (.5+2*np.arange(4))*24/7:
+        obstacles |= (abs(u+53-t)<.4)&(d>41.98)
+    blocked[row+j[floor&obstacles],col+i[floor&obstacles]] = True
+
+
 def paving(z,blocked,x0,y0,scale):
     for index,height in enumerate(STEPS):
         north = BROW-index*RUN
@@ -172,7 +205,7 @@ def paving(z,blocked,x0,y0,scale):
     # 바깥 연석, 화단, 벤치와 조명 지주를 실제 위치에서 비운다.
     mask = ((abs(u)>HALF-.3)|(d>END-.36)|((d<START+.22)&(abs(u)>2.32)))&(d>=START)
     mask &= abs(u)<=HALF+.17
-    mask &= ~((u>0)&(d>GATE[0]+.22)&(d<GATE[1]-.22))
+    mask &= ~((d>GATE[0]+.22)&(d<GATE[1]-.22))
     for x in BENCHES:
         mask |= (abs(u-x)<1.22)&(abs(d-10.8)<.51)
     for x in PLANTERS:
@@ -193,6 +226,7 @@ def paving(z,blocked,x0,y0,scale):
     mask |= (abs(abs(u-x)-1.2)<.25)&(abs(d-y)<.9)
     blocked[row+j[mask],col+i[mask]] = True
     east_landing(z,blocked,x0,y0,scale)
+    west_landing(z,blocked,x0,y0,scale)
 
 
 # 쉼터에서 바라본 항구 양쪽. u는 해안도로, d는 바다 방향 거리.
@@ -396,7 +430,9 @@ def wharves(box,world,origin,frame,groups):
                 left = hi
         if b>left:
             edge(left,e,b-left,0)
-        if b<0:
+        if b==-HALF:
+            edge(b,e,0,END-e)
+        elif b<0:
             edge(b,e,0,c-e)
         elif a==HALF:
             # 쉼터와 이어진 안쪽은 물가가 아니다. 개방한 통로에 연석과 계선주를 두지 않는다.
@@ -485,7 +521,7 @@ def build(groups,world):
             box(-17+2*i,-.037,START+(j+.5)*2.15,1.987,.074,2.138,color)
     for side in [-1,1]:
         box(side*10.25,.045,START+.12,15.5,.126,.23,'aba497')
-        for a,b in ([(START,END)] if side<0 else [(START,GATE[0]),(GATE[1],END)]):
+        for a,b in [(START,GATE[0]),(GATE[1],END)]:
             box(side*17.91,.065,(a+b)/2,.18,.18,b-a,'958d81')
     box(0,.056,15.88,36,.17,.25,'b6b1a6')
     for x in PLANTERS:
@@ -531,7 +567,7 @@ def build(groups,world):
 
 def info():
     return dict(center=CENTER.tolist(),angle=np.pi/6,height=LEVEL,half=HALF,start=START,end=END,
-                gate=GATE,promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
+                gate=GATE,west_back=WEST_BACK,promenade=PROMENADE,lights=LIGHTS,shelters=SHELTERS,pier_end=PIER_END,back_edge=BACK_EDGE,skew=SKEW,
                 stop=STOP,lamps=LAMPS,lamp_depth=LAMP_DEPTH,benches=BENCHES,planters=PLANTERS)
 
 
