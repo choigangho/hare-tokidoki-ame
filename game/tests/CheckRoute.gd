@@ -1324,22 +1324,45 @@ func check_tile_pass() -> void:
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
 	var stair := town.get_node("RailLanding") as Node3D
+	# 보행 격자에 들어 있지 않은 집 장식도 실제 배치한 부재마다 확인한다.
+	var pieces: Array[AABB] = []
+	# 그래픽 장치가 없으면 MultiMesh가 단위 변환만 반환한다.
+	if DisplayServer.get_name()!="headless":
+		for batch: MultiMeshInstance3D in stair.find_children("*","MultiMeshInstance3D",true,false):
+			var mesh := batch.multimesh
+			var axes := stair.global_transform.affine_inverse()*batch.global_transform
+			for i in mesh.instance_count:
+				var box := (axes*mesh.get_instance_transform(i))*mesh.mesh.get_aabb()
+				if box.position.x<.545 and box.end.x>-.545:
+					pieces.append(box)
 	for offset: float in [-.25,0.,.25]:
-		var line := PackedVector3Array([stair.to_global(Vector3(offset,0,-13.4))])
-		for j in 13:
-			var step := stair.to_global(Vector3(offset,0,-13.76-(j+.5)*4.93/13.))
-			var h := town.walker.height_at(Vector2(step.x,step.z))
-			if not is_finite(h) or absf(h-(10.55+(j+1)*2.26/13.))>.025:
-				push_error("[town] 선로 윗집 계단 %d단 높이 %s" % [j+1,h])
-				failed = true
-				return
-			line.append(step)
+		var line := PackedVector3Array([stair.to_global(Vector3(offset,0,-.72))])
+		for run: Array in [[1.,8.4,6.08,8.7,15],[10.02,12.55,8.7,10.55,10],[13.76,18.69,10.55,12.81,13]]:
+			var count: int = run[4]
+			for j in count:
+				var t := lerpf(run[0],run[1],(j+.5)/count)
+				var step := stair.to_global(Vector3(offset,0,-t))
+				var h := town.walker.height_at(Vector2(step.x,step.z))
+				var target := lerpf(run[2],run[3],float(j+1)/count)
+				if not is_finite(h) or absf(h-target)>.025:
+					push_error("[town] 선로 계단 %.2fm 지점 높이 %s, 설계 %s" % [t,h,target])
+					failed = true
+					return
+				if offset==0.:
+					var depth := (float(run[1])-float(run[0]))/count
+					var clear := AABB(Vector3(-.545,h+.03,-t-depth*.5),Vector3(1.09,1.95,depth))
+					for box in pieces:
+						if box.intersects(clear):
+							push_error("[town] 선로 계단 %.2fm 지점 통행 폭 침범 %s" % [t,box])
+							failed = true
+							return
+				line.append(step)
 		line.append(stair.to_global(Vector3(offset,0,-20.18-offset)))
 		line.append(stair.to_global(Vector3(-1.06,0,-20.18-offset)))
 		lookout_round_trip(line)
 		if failed:
 			return
-	print("[town] 선로 윗집 13단 높이와 현관 세 줄 왕복 통과")
+	print("[town] 선로 계단 38단 높이와 윗집 현관 세 줄 왕복 통과")
 
 func check_bath_corner() -> void:
 	var bend := PackedVector3Array([Vector3(202.53,0,-114.19),Vector3(201.41,0,-117.17),
