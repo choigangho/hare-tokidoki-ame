@@ -430,6 +430,15 @@ def school_pass_garden(source,world):
                           LineString(route).buffer(1.22),*walls])
     plants = []
     scatter(bank,closed,np.random.default_rng(126),plants,'학교 뒤 고개 비탈',.029)
+    # 윗집으로 오르는 LN135의 안쪽 흙둑. 지붕과 계단 밖에서만 자란다.
+    lane = next(l for l in world['lanes'] if l['id']=='LN135')
+    axis = LineString(np.asarray(lane['pts'])[:,:2])
+    margin = axis.buffer(1.02).union(unary_union([Polygon(r['poly']).buffer(.5)
+        for r in world['houses'] if any(174<x<195 and 240<y<266 for x,y in r['poly'])]))
+    bed = axis.buffer(-4.6,single_sided=True).intersection(box(176,245,192,261.3))
+    bed = bed.union(Polygon([(182.26,261.4),(183.79,262.6),(186.42,259.7),
+                             (182.85,254.6),(182.23,257.2)]))
+    scatter(q[contains_xy(bed,x,-z)],margin,np.random.default_rng(135),plants,'학교 뒤 윗집',.033)
     return plants
 
 

@@ -33,6 +33,8 @@ var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
 const PassHouse := preload("res://PassHouse12.gd")
 var pass_house: PassHouse
+const HydrangeaHouse := preload("res://HydrangeaHouse12.gd")
+var hydrangea_house: HydrangeaHouse
 var lookout_walls: Array[Rect2] = []
 
 func part_material(tint: String) -> Material:
@@ -214,6 +216,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(yard)
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
+		if record.lane=="LN135":
+			hydrangea_house = HydrangeaHouse.new()
+			add_child(hydrangea_house)
+			fence(hydrangea_house.entry_rail(timber,concrete,record.lips),false,false,false,false,true,[],true)
 		if record.lane=="LN126":
 			pass_house = PassHouse.new()
 			add_child(pass_house)

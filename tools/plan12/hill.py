@@ -54,7 +54,7 @@ def hill(world, read, src, routes, dest):
     result = []
     for lane in world['lanes']:
         name = lane['id']
-        ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN136')
+        ridge = name in ('LN011','LN023','LN036','LN064','LN119','LN134','LN135','LN136')
         if not ridge and name not in ('LN039','LN058','LN095','LN097','LN146','LN013','LN087','LN138','LN047','LN073','LN053','LN140','LN032','LN100'):
             continue
         line = LineString(np.asarray(lane['pts'])[:,:2])
@@ -123,6 +123,13 @@ def hill(world, read, src, routes, dest):
                     run.append([*p,data[j,5]])
                 if len(run)>=4:
                     runs.append(run)
+            if name=='LN135':
+                # 서쪽 흙비탈을 따라 한 줄. 지붕이 닿는 안쪽은 비운다.
+                if len(lips)!=segment['steps']-1:
+                    raise ValueError(('LN135 단 경계 누락',len(lips)))
+                edge = np.asarray(lips)
+                side = edge[:,3:6]-edge[:,:3]
+                runs = [(edge[:,:3]+side*(.083/np.linalg.norm(side,axis=1,keepdims=True))).tolist()]
             if name=='LN140' and runs:
                 # 옆 골목의 높은 단에 묻히는 끝 지주는 층계참 앞에서 마친다.
                 runs[0] = [p for p in runs[0] if p[1]<253.64]

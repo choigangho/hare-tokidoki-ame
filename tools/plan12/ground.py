@@ -177,8 +177,15 @@ def build_walk(read, tmp, plan, dest, additions):
     extra = extra.union(bay_stairs.area(tmp/"world_v11.json").difference(homes))
     extra = extra.union(tile_pass.area(tmp/"world_v11.json").difference(homes))
     extra = extra.union(ridge_link.area().difference(homes))
-    prepare(extra)
+    # 학교 뒤 윗집 LN135. 지도에 남은 계단과 B1972 문 앞 세 단의 참만 잇는다.
+    school_end = next(l for l in world['lanes'] if l['id']=='LN135')
+    spine = LineString(np.asarray(school_end['pts'])[:,:2])
+    extra = extra.union(spine.buffer(.75).difference(homes))
+    landing = Polygon([(180.49,261.54),(181.71,261.43),(184.28,263.46),
+                       (183.54,264.57),(180.46,262.85)])
+    allowed = allowed.union(landing.difference(homes))
     prepare(allowed)
+    prepare(extra)
     for row in range(0,H,160):
         y,x = np.nonzero(z[row:row+160]>VOID)
         y += row
