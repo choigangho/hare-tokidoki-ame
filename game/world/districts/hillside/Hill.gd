@@ -1,5 +1,6 @@
 class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const FruitStand := preload("res://world/districts/shopping/FruitStand.gd")
@@ -328,7 +329,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				fence(points,false,false,false,false,true,record.gates[record.rails.find(points)])
 				continue
 			if record.lane=="piano_lane" and points==record.rails[0]:
-				fence(points,false,false,false,false,false,record.gate)
+				LemonBend.build(self,points,record.gate)
 				continue
 			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 		if record.lane=="east_ridge":
@@ -1624,6 +1625,8 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):
+		return true
 	if Boats.AREA.has_point(at) and absf(height-Boats.ROOT.y)<1.1 and Boats.blocked(at):
 		return true
 	if absf(height-33.)<.6 and preload("res://world/districts/hillside/EavesWalk.gd").PLINTH.grow(.135).has_point(at):

@@ -116,6 +116,7 @@ func run() -> void:
 		check_west_loop()
 		check_north_rest()
 		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
+		check_lemon_bend()
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
 			PackedVector2Array([Vector2(-5.43,-24),Vector2(-5.86,-30),Vector2(-6.32,-34.9)]),3)
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
@@ -1330,6 +1331,9 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 			for i in range(1,rail.size()):
 				var a: Array = rail[i-1]
 				var b: Array = rail[i]
+				if lane=="piano_lane" and rail==record.rails[0] and i>HareHill.LemonBend.FIRST and i<=HareHill.LemonBend.LAST:
+					# 이 구간은 레몬 전망터로 꺾어 들어간다. 입구 폭은 왕복으로 확인한다.
+					continue
 				if lane=="upper_bend" and rail==record.rails[0] and i>record.gates[0][0] and i<=record.gates[0][1]:
 					var middle := ceili((float(record.gates[0][0])+float(record.gates[0][1]))*.5)
 					if i==middle and walker.hill.blocked(Vector2(a[0]+b[0],-a[1]-b[1])*.5,(a[2]+b[2])*.5):
@@ -5398,3 +5402,38 @@ func check_boat_window() -> void:
 			failed = true
 			return
 	print("[town] 모형 가게 계단 세 단·진열창·아랫길 세 줄과 꽃마당 왕복 통과")
+
+func check_lemon_bend() -> void:
+	for p: Vector3 in HareHill.LemonBend.TREES:
+		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town] 레몬 전망터 나무 충돌 누락")
+			failed = true
+			return
+	for shift: float in [0.,-.105,.105]:
+		var route := PackedVector3Array([Vector3(-8.06,0,-52.17),Vector3(-7.18,0,-52.11+shift),
+			Vector3(-5.6,0,-52.11+shift),Vector3(-4.55+shift,0,-52.11),Vector3(-4.85+shift,0,-48.53),Vector3(-4.85+shift,0,-46.47),Vector3(-4.06,0,-46.47)])
+		lookout_round_trip(route.duplicate())
+		if failed:
+			return
+		if shift==0.:
+			follow(route)
+			if failed:
+				return
+			var bend := HareHill.LemonBend
+			town.toggle_seat()
+			for tick in 60:
+				town._physics_process(1./60.)
+			if not town.sitting or town.camera.position.distance_to(bend.REST)>.01 or not town.walker.near_obstacle(Vector2(bend.SEAT.x,bend.SEAT.z)):
+				push_error("[town] 레몬 전망터 의자 접근과 착석 확인")
+				failed = true
+				return
+			town.toggle_seat()
+			for tick in 60:
+				town._physics_process(1./60.)
+			route.reverse()
+			follow(route)
+			if town.sitting or failed:
+				push_error("[town] 레몬 전망터에서 계단 복귀 확인")
+				failed = true
+				return
+	print("[town] 피아노 골목 굽이에서 레몬 전망터까지 세 줄 왕복과 의자 착석·복귀 통과")
