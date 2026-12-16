@@ -943,13 +943,27 @@ func check_rain_row() -> void:
 		lookout_round_trip(path)
 		if failed:
 			return
+		# 가게에서 출발해 베란다 옆 굽이를 거쳐 아래 삼거리에서 서쪽 계단까지 간다.
+		var descent := PackedVector3Array()
+		for at: Vector2 in [Vector2(84.,135.98),Vector2(83.56,133.24),Vector2(83.67,130.5),
+				Vector2(84.11,127.33),Vector2(84.09,125.82),Vector2(82.41,125.62),
+				Vector2(81.27,124.74),Vector2(79.84,123.12),Vector2(78.,122.24)]:
+			descent.append(Vector3(at.x+delta,0,-at.y+delta))
+		lookout_round_trip(descent)
+		if failed:
+			return
 	for probe: Vector2 in [Vector2(1.64,1.36),Vector2(5.71,1.88),Vector2(3.56,.21),Vector2(7.67,.21)]:
 		var at := shop.to_global(Vector3(probe.x,.45,probe.y))
 		if not walk.hill.blocked(Vector2(at.x,at.z),at.y):
 			push_error("[town12] 가게 난간·화단·쪽문 경계 누락 "+str(at))
 			failed = true
 			return
-	print("[town12] LN047 우산 가게와 양장점 앞 두 계단 세 줄 왕복 통과")
+	for bed: Rect2 in walk.hill.ORCHARD_BEDS:
+		if not walk.hill.blocked(bed.get_center(),47.):
+			push_error("[town12] 삼거리 수국 화단 경계 누락")
+			failed = true
+			return
+	print("[town12] LN047 두 가게·빨래 베란다에서 삼거리와 LN013까지 세 줄 왕복 통과")
 
 func check_orchard_trail() -> void:
 	var trail := town.walker.hill.orchard_trail
