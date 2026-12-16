@@ -20,6 +20,12 @@ var landing_texture: Texture2D
 var aggregate: Texture2D
 var masonry: Material
 var west_front: Transform3D
+const Handrail := preload("res://Handrail12.gd")
+var wood_top := Handrail.new(.88,.049,.047,.009)
+var wood_bar := Handrail.new(.48,.024,.024,0.)
+var sea_top := Handrail.new(.89,.052,.045,.008)
+var sea_low := Handrail.new(.35,.022,.023,0.)
+var sea_high := Handrail.new(.61,.022,.023,0.)
 var curbs := SurfaceTool.new()
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
@@ -331,6 +337,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	stone.material_override = part_material("9d9586")
 	add_child(stone)
 	curbs = null
+	wood_top.finish(self,part_material("725744"))
+	wood_bar.finish(self,part_material("586561"))
+	sea_top.finish(self,part_material("628080"))
+	sea_low.finish(self,part_material("758e89"))
+	sea_high.finish(self,part_material("758e89"))
 	finish_parts()
 
 # 붉은 기와 골목의 현관 양쪽. 각 난간의 진행 방향을 기준으로 바깥에 화단과 축대를 붙인다.
@@ -1265,14 +1276,14 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
 	curb_run(path,roof_lane)
+	wood_top.run(path)
+	wood_bar.run(path)
 	var since := 0.0
 	var last := path[0]
 	for i in range(path.size()):
 		var foot := path[i]
 		if i>0:
 			since += foot.distance_to(last)
-			span(last+Vector3.UP*0.88,foot+Vector3.UP*0.88,0.049,0.047,"725744")
-			span(last+Vector3.UP*0.48,foot+Vector3.UP*0.48,0.024,0.024,"586561")
 		var corner := false
 		if i>0 and i+1<path.size() and since>.53 and foot.distance_to(path[-1])>.55:
 			corner = last.direction_to(foot).dot(foot.direction_to(path[i+1]))<.82
@@ -1300,6 +1311,9 @@ func garden_gate(a: Vector3,b: Vector3) -> void:
 
 # 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
 func sea_fence(path: PackedVector3Array) -> void:
+	sea_top.run(path)
+	sea_low.run(path)
+	sea_high.run(path)
 	var up := Vector3.UP
 	var since := 0.
 	for i in range(path.size()):
@@ -1309,9 +1323,6 @@ func sea_fence(path: PackedVector3Array) -> void:
 			var a := path[i-1]
 			since += a.distance_to(foot)
 			span(a-up*.104,foot-up*.104,.177,.367,"938e80")
-			span(a+up*.89,foot+up*.89,.052,.045,"628080")
-			for h: float in [.35,.61]:
-				span(a+up*h,foot+up*h,.022,.023,"758e89")
 		if end or (since>1.25 and foot.distance_to(path[-1])>.68):
 			piece(foot+up*.455,Vector3(.057,.93,.057),"537374")
 			piece(foot+up*.108,Vector3(.109,.08,.109),"66665c")
