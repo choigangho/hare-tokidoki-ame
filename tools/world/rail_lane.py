@@ -44,6 +44,8 @@ def lower(name,pos):
     if name=='R_conc_stair':
         hit &= ~((x<-.85)&(t>18.96))
     if name in ('W_ishizumi','W_kenchi','W_kiso','W_rc','T_ground','T_terrace'):
+        # 서쪽 목조 주택의 옛 집터가 4번째 화단으로 튀어나오는 뿔을 새 석축 뒤로 묻는다.
+        hit |= (x> -1.91)&(x<-.72)&(t>4.05)&(t<7.98)
         under = (x> -1.58)&(x<-.72)&(t>18.94)&(t<20.51)&(pos[:,1]<=13.16)
         if under.any():
             pos = pos.copy()
@@ -56,6 +58,11 @@ def lower(name,pos):
         hit |= (abs(x)<1.65)&(t>1.0)&(t<5.9)
         hit |= (x>.4)&(x<1.6)&(t>9.8)&(t<12.7)
 
+    # B2395 욕실 창 밑 옛 경사로의 옹벽이 실외기와 배수로를 덮지 않게 한다.
+    utility = (x>.74)&(x<2.04)&(t>13.31)&(t<17.32)
+    if utility.any():
+        pos = pos.copy()
+        pos[utility,1] = np.minimum(pos[utility,1],10.42)
     if not hit.any():
         return pos
     v = pos.copy()
