@@ -149,6 +149,7 @@ func run() -> void:
 		check_north_loop()
 		check_school_line()
 		check_ridge_forks()
+		check_bank_entry()
 		check_fan_landing()
 		check_school_landing()
 		check_school_bridge()
@@ -301,6 +302,38 @@ func check_three_arms(entry: PackedVector3Array,west: PackedVector3Array,east: P
 		if failed:
 			return
 	print("[town12] ",label," 층계참 세 방향 왕복 통과")
+
+func check_bank_entry() -> void:
+	var porch := town.walker.bank_entry
+	var path := PackedVector3Array()
+	for xy: Array in [[232.16,266.11],[234.15,266.42],[234.65,267.17],[235.15,268.17],
+			[234.65,267.17],[234.15,266.42],[234.74,266.03],[235.41,265.24],
+			[236.01,264.4],[237.35,261.03],[238.65,259.42]]:
+		path.append(Vector3(xy[0],0,-xy[1]))
+	lookout_round_trip(path)
+	if failed:
+		return
+	for shift: float in [-.31,0.,.31]:
+		var line := PackedVector3Array()
+		for z: float in [2.328,1.417,1.11,.624]:
+			var at := porch.transform*Vector3(porch.MID+shift,0,z)
+			var h := town.walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or (line.size()>0 and absf(h-line[-1].y)>.26):
+				push_error("[town12] 학교 뒤 세 단의 높이차 "+str(at))
+				failed = true
+				return
+			at.y = h
+			line.append(at)
+		lookout_round_trip(line)
+		if failed:
+			return
+	for obstacle: Vector3 in [Vector3(1.965,0,1.24),Vector3(5.628,0,.964),Vector3(4.65,0,1.49)]:
+		var at := porch.transform*obstacle
+		if is_finite(town.walker.height_at(Vector2(at.x,at.z))):
+			push_error("[town12] 학교 뒤 화단·손잡이 경계 "+str(at))
+			failed = true
+			return
+	print("[town12] 학교 뒤 LN082·LN052·LN148 갈림길과 문 앞 세 단 왕복 통과")
 
 func check_ridge_forks() -> void:
 	var walker := town.walker

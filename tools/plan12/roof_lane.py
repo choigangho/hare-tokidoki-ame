@@ -297,11 +297,17 @@ def lookout_garden(source,world,scatter):
     return plants
 
 
-def porch_cut(pos,normals,uv,tri,clip):
-    """B2336의 네 단과 B2332의 위쪽 세 단에 겹치는 흙과 돌만 덜어낸다."""
+def porch_cut(pos,normals,uv,tri,clip,*,informal=False):
+    """현관의 새 디딤에 겹치는 흙과 돌만 덜어낸다."""
+    if informal:
+        # LN148. 문에서 허공으로 뻗던 흙길 토막은 디딤판으로 교체한다.
+        x,h,z = pos[tri].mean(1).T
+        old = (x>235.7)&(x<238.3)&(z<-265)&(z>-267.4)&(h>33.6)&(h<34.8)
+        return pos,normals,uv,tri[~old]
     for origin,axis,box in [
         ([130.44,40.5,-139.45],[5.84,0.,-7.18],(.35,1.42,-1.685,-.76)),
         ([141.74,39.75,-155.52],[1.45,0.,-2.96],(-.152,.684,-1.98,-1.06)),
+        ([236.39,34.65,-270.02],[2.67,0.,7.34],(3.248,4.622,-1.67,-.815)),
     ]:
         along = np.asarray(axis)/np.linalg.norm(axis)
         frame = np.array([along,[0,1,0],np.cross(along,[0,1,0])])
