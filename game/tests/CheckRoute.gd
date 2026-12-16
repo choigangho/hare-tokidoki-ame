@@ -153,6 +153,7 @@ func run() -> void:
 		check_sail_lane()
 		check_cycle_yard()
 		check_studio()
+		check_station_cases()
 		check_kiriya()
 		check_camera_lane()
 		check_market()
@@ -3578,8 +3579,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=20:
-		push_error("[town] 육교 주변 일곱 면과 공원 앞 두 점포·역 앞 염색점 확인 필요")
+	if edges.size()!=28:
+		push_error("[town] 육교·공원·역 앞 열네 곳 진열창과 화단 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -3601,7 +3602,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교 주변 일곱 면과 공원 앞 진열대·화단 및 역 앞 염색점 접근 검사 통과")
+	print("[town] 육교·공원·역 앞 열네 곳 진열창과 화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town] 창고 전시함 누락")
@@ -5848,3 +5849,33 @@ func check_music_window() -> void:
 				failed = true
 				return
 	print("[town] 악기점 건반 88개와 두 진열창·출입문·단차 세 줄 왕복 통과")
+
+func check_station_cases() -> void:
+	var west := town.get_node_or_null("StationRowB2320") as Node3D
+	var east := town.get_node_or_null("StationRowB2321") as Node3D
+	if not west or not east:
+		push_error("[town] 역 앞 두 점포 누락")
+		failed = true
+		return
+	# 차도에서 점포 쪽으로 들어갔다 나와 셔터와 계단 앞을 지나간다.
+	for d: float in [-.18,0.,.18]:
+		var path := PackedVector3Array([Vector3(74.,0,-25.66-d)])
+		for store: Node3D in [west,east]:
+			var door := 3.14 if store==west else 4.28
+			var top := store.position.y-(.182 if store==west else .168)
+			var inside := store.to_global(Vector3(door+d,0,.48))
+			var wall := store.to_global(Vector3(door+d,0,.19))
+			if absf(town.walker.height_at(Vector2(inside.x,inside.z))-top)>.01 or is_finite(town.walker.height_at(Vector2(wall.x,wall.z))):
+				push_error("[town] 점포 윗단 높이 또는 출입문 경계 오류 "+str(inside))
+				failed = true
+				return
+			var window := 5.54 if store==west else 7.24
+			for p: Vector2 in [Vector2(.36,2.33),Vector2(door,2.33),Vector2(door,.57),
+					Vector2(door,2.33),Vector2(window,2.33),Vector2(window,1.04),Vector2(window+1.1,1.04),
+					Vector2(window+1.1,2.33)]:
+				path.append(store.to_global(Vector3(p.x+d,0,p.y)))
+		path.append(Vector3(102.,0,-32.26-d))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 도시락집·찻집 창가와 두 출입문에서 역길까지 세 줄 왕복 통과")
