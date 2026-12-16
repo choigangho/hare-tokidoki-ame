@@ -31,6 +31,7 @@ var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
+var lookout_walls: Array[Rect2] = []
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -180,7 +181,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
 			upper_entry(record.deck,record.lane)
-		if ground.is_valid() and record.lane in ["ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
+		if ground.is_valid() and record.lane in ["ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
@@ -212,6 +213,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			yard.piano_yard(concrete)
 			fence(record.porch_rail,false,false,false,false,true)
 		for points: Array in record.rails:
+			if record.lane=="LN143":
+				fence(points,false,false,false,false,true,[],true)
+				lookout_bed()
+				continue
 			if record.lane=="LN041" and points==record.rails[3]:
 				var yard := preload("res://SummitYard12.gd").new()
 				add_child(yard)
@@ -1214,7 +1219,7 @@ func curb_run(path: PackedVector3Array,roof_lane: bool) -> void:
 		prev = section
 	curb_face(prev[0],prev[1],prev[2],prev[3])
 
-func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false,gate: Array = []) -> void:
+func fence(points: Array,entry := false,bank := false,farm := false,roof_lane := false,sea := false,gate: Array = [],continuous_base := false) -> void:
 	var path := PackedVector3Array()
 	var bounds := Rect2()
 	for row: Array in points:
@@ -1252,7 +1257,7 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 					garden_gate(path[first],path[i])
 					sea_fence(path.slice(i))
 					return
-		sea_fence(path)
+		sea_fence(path,continuous_base)
 		return
 	if farm:
 		farm_fence(path)
@@ -1309,8 +1314,41 @@ func garden_gate(a: Vector3,b: Vector3) -> void:
 		piece(p+up*1.019,Vector3(.124,.042,.12),"454341")
 	piece(a.lerp(b,.43)+up*.687-front*.053,Vector3(.042,.182,.041),"a79777")
 
+# LN143 끝단과 층계참 사이의 삼각형 턱. 화단 아래는 낮은 쪽 포장까지 받친다.
+func lookout_bed() -> void:
+	# 아랫골목 난간이 내려가는 동안 참은 수평이다. 계단 쪽에서 보이는
+	# 두 판의 톱니 모양 이음매를 수직 벽으로 닫고 끝 기둥을 받친다.
+	for row: Vector3 in [Vector3(149.18,.39,158.13),Vector3(149.582,.414,157.963),
+			Vector3(150.119,.66,157.856)]:
+		var depth := row.z-157.532
+		var middle := Vector3(row.x,36.509,-157.532-depth*.5)
+		lookout_walls.append(Rect2(row.x-row.y*.5,-row.z,row.y,depth).grow(.18))
+		piece(middle,Vector3(row.y,.961,depth),"938e80")
+		piece(middle+Vector3.UP*.505,Vector3(row.y-.003,.079,depth+.025),"9d9586")
+	var at := Vector3(148.67,37.848,-154.397)
+	var axes := Basis(Vector3.UP,-.138)
+	piece(at-Vector3.UP*.456,Vector3(1.15,.716,.69),"938e80",axes)
+	piece(at-Vector3.UP*.071,Vector3(1.11,.089,.671),"534332",axes)
+	for side: float in [-1.,1.]:
+		piece(at+axes*Vector3(0,-.048,.315*side),Vector3(1.18,.132,.089),"9d9586",axes)
+		piece(at+axes*Vector3(.542*side,-.048,0),Vector3(.094,.132,.544),"9d9586",axes)
+	var grass := Border12.new().build(false,false)
+	var flowers := Border12.new().build(true,false)
+	for i in 5:
+		var plant := MeshInstance3D.new()
+		plant.mesh = flowers if i==1 or i==3 else grass
+		plant.position = at+axes*Vector3((i-2)*.204,-.04,.107*cos(2.8*i))
+		plant.rotation.y = i*1.713
+		plant.scale = Vector3.ONE*(.86+.17*sin(i*2.))
+		plant.visibility_range_end = 48.
+		add_child(plant)
+		for side: float in [-1.,1.]:
+			porch_pots.append(at+axes*Vector3((i-2)*.225,-.446,.173*side))
+
 # 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
-func sea_fence(path: PackedVector3Array) -> void:
+func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
+	if continuous_base:
+		curb_run(path,false)
 	sea_top.run(path)
 	sea_low.run(path)
 	sea_high.run(path)
@@ -1322,7 +1360,8 @@ func sea_fence(path: PackedVector3Array) -> void:
 		if i>0:
 			var a := path[i-1]
 			since += a.distance_to(foot)
-			span(a-up*.104,foot-up*.104,.177,.367,"938e80")
+			if not continuous_base:
+				span(a-up*.104,foot-up*.104,.177,.367,"938e80")
 		if end or (since>1.25 and foot.distance_to(path[-1])>.68):
 			piece(foot+up*.455,Vector3(.057,.93,.057),"537374")
 			piece(foot+up*.108,Vector3(.109,.08,.109),"66665c")
@@ -1418,6 +1457,10 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	if absf(at.x-149.7)<1. and absf(at.y+157.8)<.6 and absf(height-36.7)<1.:
+		for wall in lookout_walls:
+			if wall.has_point(at):
+				return true
 	if at.x>50.39 and at.x<52.98 and at.y< -29.31 and at.y> -35.73:
 		return true
 	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:
