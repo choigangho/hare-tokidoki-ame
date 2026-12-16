@@ -11,6 +11,7 @@ const Citrus := preload("res://world/nature/Citrus.gd")
 const WestBend := preload("res://world/districts/west/WestBend.gd")
 const WestPark := preload("res://world/districts/west/WestPark.gd")
 const SummitRest := preload("res://world/districts/hillside/SummitRest.gd")
+const NetLane := preload("res://world/districts/harbor/NetLane.gd")
 const TreeLane := preload("res://world/districts/harbor/TreeLane.gd")
 const HarborSeat := preload("res://world/districts/harbor/HarborSeat.gd")
 const RidgeSeat := preload("res://world/districts/hillside/RidgeSeat.gd")
@@ -357,6 +358,11 @@ func _ready() -> void:
 		if dock:
 			waterfront = dock
 			dock.dress_deck(village.materials)
+			var nets := NetLane.new()
+			nets.name = "NetLane"
+			add_child(nets)
+			nets.build(walker,village.surface_texture("Wood098"),village.materials["Soil"])
+			walker.net_rack = PackedVector2Array(nets.RACK)
 			harbor_stop = dock.get_node_or_null("Stop") as HarborStop
 		var ferry := village.get_node_or_null("Ferry")
 		var kites := preload("res://world/weather/Kite.gd").new()
@@ -1207,6 +1213,8 @@ func near_bench() -> bool:
 		return true
 	if harbor_stop and harbor_stop.by_seat(walker.eye):
 		return true
+	if not walker.net_edge.is_empty() and NetLane.by_seat(walker.eye):
+		return true
 	return TreeLane.by_seat(walker.eye) or HareHill.LemonBend.by_seat(walker.eye) or HarborSeat.by_seat(walker.eye) or NorthRest.by_seat(walker.eye) or StationGarden.by_seat(walker.eye) or Walk.ParkStop.by_seat(walker.eye) or StationStop.by_seat(walker.eye) or Underpass.by_seat(walker.eye) or WestBend.by_seat(walker.eye) or WestPark.by_seat(walker.eye) or Walk.RailShade.by_seat(walker.eye) or Citrus.seat(walker.eye)!=0. or SummitRest.by_seat(walker.eye) or RidgeSeat.by_seat(walker.eye) or TrainSeat.by_seat(walker.eye) or Overlook.by_seat(walker.eye) or Garden.by_seat(walker.eye) or Garden.by_arbor(walker.eye) or Grove.by_seat(walker.eye)
 
 func toggle_seat() -> void:
@@ -1245,6 +1253,9 @@ func toggle_seat() -> void:
 		if harbor_stop and harbor_stop.by_seat(walker.eye):
 			rest_eye = harbor_stop.seat_eye
 			rest_view = harbor_stop.sea_view
+		if NetLane.by_seat(walker.eye):
+			rest_eye = NetLane.REST
+			rest_view = NetLane.VIEW
 		if TreeLane.by_seat(walker.eye):
 			rest_eye = TreeLane.REST
 			rest_view = TreeLane.VIEW
