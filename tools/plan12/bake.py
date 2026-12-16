@@ -809,6 +809,7 @@ def bake(tmp):
     bank.extend(hillside.tile_bank(read(tmp/"SM_Terrain.glb")))
     bank.extend(hillside.ridge_bank(read(tmp/"SM_Terrain.glb"),world))
     bank.extend(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world))
+    bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))

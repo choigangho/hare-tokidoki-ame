@@ -33,3 +33,24 @@ func build(boards: Texture2D) -> void:
 		pot.rotation.y = item.x*7.
 		add_child(pot)
 	finish_parts()
+
+# B2345. 계단에서 올려다보이는 쪽에 종을 건다. 현관을 오가는 폭은 비워 둔다.
+func entry(boards: Texture2D) -> void:
+	timber = boards
+	var along := Vector3(-1.88,0,-2.93).normalized()
+	transform = Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),Vector3(175.01,27.25,-158.31))
+	hood(1.49,2.46,2.62,.77)
+	wind_bell(Vector3(2.568,2.06,.726))
+	# 미닫이 위의 가로창과 목재 창살
+	piece(Vector3(1.36,2.191,.048),Vector3(1.62,.337,.11),DARK)
+	piece(Vector3(1.36,2.191,.108),Vector3(1.55,.268,.022),"697877")
+	for i in 21:
+		piece(Vector3(.62+.074*i,2.191,.127),Vector3(.019,.28,.029),DARK)
+	piece(Vector3(1.36,2.191,.146),Vector3(1.6,.018,.015),DARK)
+	# 우편함 위 사각등
+	piece(Vector3(2.408,1.88,.062),Vector3(.143,.228,.128),"f1dbad")
+	for h: float in [1.764,1.996]:
+		piece(Vector3(2.408,h,.064),Vector3(.18,.025,.157),FRAME)
+	for x: float in [2.343,2.473]:
+		piece(Vector3(x,1.88,.127),Vector3(.017,.225,.015),FRAME)
+	finish_parts()
