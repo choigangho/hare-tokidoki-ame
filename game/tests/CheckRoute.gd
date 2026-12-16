@@ -153,6 +153,7 @@ func run() -> void:
 		check_sail_lane()
 		check_cycle_yard()
 		check_studio()
+		check_paper_toys()
 		check_station_cases()
 		check_kiriya()
 		check_camera_lane()
@@ -3579,8 +3580,8 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=28:
-		push_error("[town] 육교·공원·역 앞 열네 곳 진열창과 화단 확인 필요")
+	if edges.size()!=32:
+		push_error("[town] 육교·공원·역 앞 열여섯 곳 진열창과 화단 확인 필요")
 		failed = true
 		return
 	for i in range(0,edges.size(),2):
@@ -3602,7 +3603,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역 앞 열네 곳 진열창과 화단 접근 검사 통과")
+	print("[town] 육교·공원·역 앞 열여섯 곳 진열창과 화단 접근 검사 통과")
 	var gallery := walker.gallery
 	if not gallery:
 		push_error("[town] 창고 전시함 누락")
@@ -5879,3 +5880,20 @@ func check_station_cases() -> void:
 		if failed:
 			return
 	print("[town] 도시락집·찻집 창가와 두 출입문에서 역길까지 세 줄 왕복 통과")
+
+func check_paper_toys() -> void:
+	var shop := town.get_node_or_null("StationRowB2403") as Node3D
+	var wheels := shop.find_child("Pinwheels",true,false) as MultiMeshInstance3D if shop else null
+	if not wheels or wheels.multimesh.instance_count!=12:
+		push_error("[town] 종이 장난감 가게 바람개비 누락")
+		failed = true
+		return
+	for d: float in [-.18,0.,.18]:
+		var path := PackedVector3Array([Vector3(118.,0,-36.57-d)])
+		for x: float in [-1.,.33,2.22,4.42,6.64,8.55,9.3]:
+			path.append(shop.to_global(Vector3(x,0,1.29+d)))
+		path.append(Vector3(138.,0,-45.18-d))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 염색집에서 바람개비 열두 개와 육각연 진열대 앞까지 세 줄 왕복 통과")
