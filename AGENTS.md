@@ -23,6 +23,7 @@
 - `game/project.godot` 하나가 본편이다. [실행과 검사](README.md), [마을 제작](docs/world/README.md), [GDScript](docs/work/GODOT.md) 중 관련 절만 본다. `game/generated/`를 직접 고치지 않는다.
 - `game/modules/`는 아직 연결 전인 이식 후보. 과거 자료는 태그 `archive/pre-reorganization`에서 찾고 본편이 과거 경로를 참조하지 않게 한다.
 - 재개할 때 `python3 tools/agent/handoff.py` 뒤에 관련 경로를 지정한다. 같은 목표는 이어서 작업하되 교대 시에만 [인계](docs/work/README.md)를 남긴다. 한 파일은 한 스레드만 편집하고 맥 에디터도 하나만 연다.
+- 맥에서 에이전트의 화면 감수·성능 검사는 `python3 tools/agent/render.py -- --overview` 또는 `python3 tools/agent/render.py --script 경로`로 창 없이 실행한다. 그래픽이 필요 없는 검사는 `--headless`를 쓴다. 사용자 작업 중에는 일반 창으로 자동 전환하지 않는다.
 - 크게 묶어 작업하고 관련 함수·오류·수치부터 확인한다. 사진은 핵심 시점만 직접 보고 눈에 띄는 문제를 먼저 고친다. 미검증 사항은 따로 보고한다.
 - 겹치는 작업은 직접 조율한다. 클라우드 전달은 `/mnt/project-files/` 경로만 공유한다. 검증 안 된 PR이 3개를 넘으면 새 코드 PR을 멈추고 맥 검증부터 한다. 해당 PR에 맥 검증 필요를 표시한다. 병합 후 스레드를 닫는다.
 
