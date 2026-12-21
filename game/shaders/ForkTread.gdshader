@@ -19,8 +19,8 @@ void fragment(){
 	float lip = smoothstep(.34,.50,local.z);
 	float shade = top>.6 ? smoothstep(.16,.50,-local.z) : 1.-smoothstep(.30,.42,local.y);
 	float polish = lip*(1.-corners);
-	vec3 color = vec3(.133,.123,.116)*(.36+base*.82+grit*2.4+speck*2.35);
+	vec3 color = vec3(.133,.123,.116)*(.36+base*1.04+grit*4.6+speck*5.8);
 	color *= 1.-.26*shade-.39*corners+.12*polish;
-	ALBEDO = color*(.49+.51*top);
+	ALBEDO = color*(.62+.50*top);
 	ROUGHNESS = .92-.22*polish-.08*grit;
 }

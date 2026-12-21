@@ -368,9 +368,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			porch(record.lips[-1])
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)
-	wall_boundary(port_steps.build(concrete))
+	wall_boundary(port_steps.build(concrete,rock))
 	var annex := PackedVector3Array()
-	for pt: Vector2 in [Vector2(1.22,.62),Vector2(1.22,1.45),Vector2(2.16,1.45),Vector2(3.11,1.45),Vector2(3.11,.62)]:
+	for pt: Vector2 in [Vector2(.52,.62),Vector2(.52,1.39),Vector2(1.81,1.39),Vector2(3.11,1.45),Vector2(3.11,.62)]:
 		annex.append(port_steps.transform*Vector3(pt.x,.32,pt.y))
 	wall_boundary(annex)
 	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
@@ -382,12 +382,16 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
 		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
 		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
-	for local: Vector3 in [Vector3(1.22,1.78,-.524),Vector3(1.09,1.47,-.613),Vector3(1.29,1.98,-.49)]:
+	tile_beds.append(["kusu",90.52,31.16,-78.23,.63,1.8])
+	for j in 6:
+		var root_at := garden_steps.transform*Vector3(-2.49,1.49+j*.083,-.17-j*.46)
+		tile_beds.append(["shrub",root_at.x,root_at.y,root_at.z,.91+.22*sin(j),j*1.7])
+	for local: Vector3 in [Vector3(.769,1.78,.29),Vector3(.771,1.47,.15),Vector3(.775,1.98,.24)]:
 		var at := garden_steps.transform*local
 		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
 	for j in 13:
 		var t := .15+j*.19
-		var at := garden_steps.transform*Vector3(-.812+.068*sin(j*4.),.17+t*garden_steps.RISE/garden_steps.RUN,-t)
+		var at := garden_steps.transform*Vector3(-.971+.068*sin(j*4.),.17+t*garden_steps.RISE/garden_steps.RUN,-t)
 		tile_beds.append(["fern",at.x,at.y,at.z,.56+.17*cos(j),j*2.4])
 	leaves.rng.seed = 288
 	for k in 38:

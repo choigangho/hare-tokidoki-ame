@@ -39,8 +39,15 @@ varying vec2 bank_profile;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	// F6 두 계단 사이의 흙이 빗물관 아래 돌 포장을 뚫지 않게 한다.
-	if (soil && p.x>91.85 && p.x<93.56 && p.z< -72.5 && p.z> -74.09) {
-		VERTEX.y -= max(0.,p.y-29.49);
+	if (p.x>88.95 && p.x<95.85 && p.z< -72.37 && p.z> -78.65) {
+		vec2 rel = p.xz-vec2(93.251,-74.317);
+		float side = dot(rel,vec2(.768842,-.639439));
+		float run = dot(rel,vec2(-.639439,-.768842));
+		if (soil && side< -1.05 && side> -3.4 && run<3.4) {
+			VERTEX.y -= max(0.,p.y-29.26-clamp(run*.185,0.,.5));
+		} else if (side> -2.1 && side<1.67 && (soil || p.y<31.04)) {
+			VERTEX.y -= max(0.,p.y-29.28-clamp(run*.60,0.,1.76));
+		}
 	}
 	ground_pos = p.xz;
 	map_uv = (vec2(p.x,-p.z)-contact_map.xy)*contact_map.zw;
