@@ -99,7 +99,10 @@ SEPARATE_STEPS = {"B2487", "B2380"}
 
 
 def facade_version():
-    return hashlib.sha256((PLAN/'house_dress.py').read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    for name in ('house_dress.py', 'house_roofs.py'):
+        digest.update((PLAN/name).read_bytes())
+    return digest.hexdigest()
 
 
 def generate_homes(tmp,env):

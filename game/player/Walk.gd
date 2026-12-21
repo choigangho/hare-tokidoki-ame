@@ -4,6 +4,7 @@ const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
 const MarketPark := preload("res://world/districts/harbor/MarketPark.gd")
 const FlowerBoat := preload("res://world/districts/harbor/FlowerBoat.gd")
 const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
+const HighWindows := preload("res://world/buildings/HighWindows.gd")
 const GardenSteps := preload("res://world/districts/harbor/GardenSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
@@ -269,6 +270,10 @@ func height_at(flat: Vector2) -> float:
 				h = lerpf(a.y,b.y,t)
 		if is_finite(h) or heightmap.is_empty():
 			return h
+	if hill and HighWindows.AREA.has_point(flat):
+		var upper_step := HighWindows.floor_at(flat)
+		if is_finite(upper_step):
+			return upper_step
 	if hill and GardenSteps.AREA.has_point(flat):
 		var garden_step := GardenSteps.floor_at(flat)
 		if is_finite(garden_step):

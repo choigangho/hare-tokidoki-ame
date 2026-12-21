@@ -874,9 +874,10 @@ func _ready() -> void:
 					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
 		if "--high-windows" in OS.get_cmdline_user_args() and full:
 			views.clear()
-			for aim: Array in [[110.43,76.93,114.1,78.2,30.45],[112.74,77.66,116.05,81.43,30.06],
+			for aim: Array in [[110.43,76.93,114.1,78.2,30.45],[109.68,76.18,112.04,75.47,31.36],
 					[115.42,80.05,113.6,77.6,30.25],[117.84,83.62,114.9,79.42,30.55],
-					[110.43,76.93,110.56,74.04,29.24]]:
+					[110.43,76.93,109.92,73.85,29.56],[112.74,77.66,111.66,75.12,31.03],
+					[111.4,75.55,113.4,78.2,30.43],[120.48,81.19,119.8,80.56,27.35]]:
 				var flat := Vector2(aim[0],-aim[1])
 				var h := walker.height_at(flat)
 				assert(is_finite(h),str(flat))
@@ -1265,6 +1266,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_G:
+			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:
