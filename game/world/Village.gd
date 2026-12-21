@@ -2,6 +2,12 @@ extends "res://world/brick/Brick.gd"
 
 var lane := preload("res://world/west/WallLane.gd").new()
 
+func foundation() -> void:
+	for i in ROAD.size()-1:
+		var a := (point(i,0)+point(i,2))*.5
+		var b := (point(i+1,0)+point(i+1,2))*.5
+		beam(a,b,-18.,-2.4,7.2,"746b58")
+
 func west_end() -> void:
 	lane.build(self)
 
@@ -24,6 +30,8 @@ func _ready() -> void:
 		views.append([lane.crossing.center,h+17.,lane.crossing.BASE,"N237_%03d" % h])
 	for h in [90,270]:
 		views.append(lane.crossing.ledge_view(h))
+	for h in [0,90,180]:
+		views.append(lane.crossing.lower.view(h))
 	for view in views:
 		foot = view[0]
 		yaw = view[1]

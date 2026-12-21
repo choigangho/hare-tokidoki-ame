@@ -21,6 +21,7 @@ const DOWN := [
 	[.58,-.58,.56,BASE],[1.4,-.53,.36,-1.14],[2.65,-.49,.27,-1.45],
 	[4.2,-.64,.18,-1.87],[6.1,-.78,.04,-2.46]
 ]
+var lower := preload("res://world/west/LowerFork.gd").new()
 var center: Vector2
 var north: Vector2
 var east: Vector2
@@ -118,7 +119,7 @@ func downhill(scene) -> void:
 		scene.beam((l+r)*.5,(end_l+end_r)*.5,-9.,minf(a[3],b[3])-.35,1.2,"807566")
 		shrub(scene,end_l-east*1.54,b[3]-.17)
 		shrub(scene,end_r+east*1.35,b[3]+2.32)
-	scene.beam(p(-.78,-6.1),p(.04,-6.1),-3.1,-1.65,.1,STONE)
+	lower.build(scene,self)
 
 func shrub(scene,at: Vector2,z: float) -> void:
 	var crown := SphereMesh.new()
@@ -167,8 +168,13 @@ func check(scene) -> int:
 		west.append(p(-row[0],(row[1]+row[2])*.5))
 	for row in DOWN:
 		south.append(p((row[1]+row[2])*.5,-row[0]))
-	for route in [west,south]:
-		route[-1] = route[-1].lerp(route[-2],.18)
+	west[-1] = west[-1].lerp(west[-2],.18)
+	south.append_array(lower.trail)
+	for branch in lower.branches:
+		south.append_array(branch)
+		var back: Array = branch.duplicate()
+		back.reverse()
+		south.append_array(back)
 	for route in [west,south,[center,p(.2,.48),p(.2,3.92)]]:
 		for direction in 2:
 			for target: Vector2 in route:
@@ -178,4 +184,4 @@ func check(scene) -> int:
 						return 1
 			route.reverse()
 	print("N237 three branches OK")
-	return ledge_fit(scene)
+	return ledge_fit(scene)+lower.check_lips(scene)

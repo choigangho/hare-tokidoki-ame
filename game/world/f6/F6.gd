@@ -83,8 +83,11 @@ func wall(a: Vector2,b: Vector2,z: float,h: float,height: float,paint: String) -
 func point(i: int, edge: int) -> Vector2:
 	return Vector2(ROAD[i][edge],ROAD[i][edge+1])
 
-func street() -> void:
+func foundation() -> void:
 	block(Vector2(-5.,0.),Vector2(80,55),-4,-2.4,"746b58")
+
+func street() -> void:
+	foundation()
 	for i in [9,10]:
 		var v := point(i,2)
 		block(v+Vector2(.0,.55),Vector2(2.93,.65),-2.3,ROAD[i][4]+1.15,STONE)

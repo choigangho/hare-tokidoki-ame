@@ -81,7 +81,7 @@ func build(scene) -> void:
 			canopy(scene,c+outward*1.27,h,i)
 		if i<12 and i%3==0:
 			canopy(scene,d-outward*1.64,h+.56,i)
-		scene.beam((a+b)*.5,(c+d)*.5,-6.,minf(z,h)-1.4,5.8,"797765")
+		scene.beam((a+b)*.5,(c+d)*.5,-18.,minf(z,h)-1.4,5.8,"797765")
 	crossing.build(scene,CAMERAS[1])
 
 func canopy(scene,p: Vector2,z: float,i: int) -> void:
