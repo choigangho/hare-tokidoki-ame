@@ -130,16 +130,16 @@ func build(parent: Node3D) -> void:
 					facet(elbow-wing,elbow+wing,end,ray,shade*.7,shade*.34)
 	# N288 남동쪽 담을 타는 덩굴, 넓은 잎 관목과 작은 가지.
 	for j in 23:
-		leaf_light = .42+.23*sin(j*1.42)
+		leaf_light = .27+.18*sin(j*1.42)
 		var u := 1.44+j*.251
 		var d := F6.planting(u)
-		var root := parent.to_local(F6.ORIGIN+Vector3(-.974*u-.227*d,-.16+F6.GRADE*u,.227*u-.974*d))
+		var root := parent.to_local(F6.frame()*Vector3(u,-.16+F6.GRADE*u,d))
 		var out := parent.basis.inverse()*Vector3(.227,0,.974)
 		var trunk := root+out*.29
-		var joint := trunk+Vector3.UP*(1.32+.31*sin(j))+out*(.14+.46*smoothstep(5.6,6.5,u))
+		var joint := trunk+Vector3.UP*(1.32+.31*sin(j))+out*(.17+.19*sin(3.1*u)+.63*smoothstep(5.3,6.4,u))
 		stem(trunk,joint,.026)
 		for k in 4:
-			var end := joint-out*(.23+.14*cos(j+k)-.093*k)+Vector3.UP*(k*.39)
+			var end := joint-out*(.23+.14*cos(j+k)-.093*k)+Vector3.UP*(k*(.33+.12*cos(u*3.)))
 			stem(joint,end,.012)
 			shrub(end,.57+.31*sin(j*3.4+k),.22+.08*cos(j*1.35+k),8)
 		if j%3!=0 and u<5.65:
@@ -158,7 +158,7 @@ func build(parent: Node3D) -> void:
 		leaf_light = .48+.32*cos(j*2.)
 		var u := 5.46+j*.198
 		var base := parent.to_local(Vector3(101.51-.974*u-.227*.69,30.45,-71.88+.227*u-.974*.69))
-		var tip := base+parent.basis.inverse()*Vector3(-.092,.48+.093*sin(j*4.),-.39+.29*smoothstep(5.8,6.6,u))
+		var tip := base+parent.basis.inverse()*Vector3(-.092,.48+.093*sin(j*4.),-.32+.47*smoothstep(5.4,6.55,u))
 		stem(base,tip,.016)
 		shrub(tip,-.52+.19*cos(j),.25,7)
 		shrub(tip,.37,.26,5)
@@ -213,7 +213,7 @@ func build(parent: Node3D) -> void:
 		var crown := frame*Vector3(u,.63+.18*sin(j*.47),edge)
 		stem(frame*Vector3(u,.47,edge-.31),crown,.009)
 		var last := crown
-		leaf_light = .47+.32*cos(j*1.31)
+		leaf_light = .42+.24*cos(j*1.31)
 		for k in range(1,9):
 			var t := k/8.
 			var z := edge+.24*sin(t*1.81)
@@ -222,8 +222,18 @@ func build(parent: Node3D) -> void:
 			stem(last,point,.004)
 			if j%4!=0:
 				var ray := frame.basis*Vector3(.81 if k%2 else -.81,-.38,.42)
-				leaf(point,ray,rng.randf_range(.067,.143),frame.basis.z)
+				var size := rng.randf_range(.067,.143)
+				var color := Color("486227") if j%3 else Color("795830")
+				broad_leaf(point,ray*size,frame.basis.z,color.srgb_to_linear(),size*.24)
 			last = point
+	# 덮개와 표지판 사이로 처지는 낮은 잎무리.
+	for j in 10:
+		var root := frame*Vector3(5.46+.106*j,.87+.083*cos(j*2.),.96)
+		var elbow := root+frame.basis*Vector3(.042,.02,.155+.042*sin(j))
+		stem(root,elbow,.009)
+		leaf_light = .36+.22*sin(j*1.32)
+		shrub(elbow,-.64+.20*sin(j*2.4),.087,3)
+	canopy_edge(frame)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh.commit()
 	var mat := ShaderMaterial.new()
@@ -231,3 +241,55 @@ func build(parent: Node3D) -> void:
 	node.material_override = mat
 	node.visibility_range_end = 22.
 	parent.add_child(node)
+
+# 길 쪽으로 뻗은 가지. 잎자루에서 넓어졌다가 끝에서 휘어지는 두 면을 잇는다.
+func broad_leaf(base: Vector3,ray: Vector3,up: Vector3,tint: Color,width: float) -> void:
+	var side := ray.cross(up).normalized()
+	var normal := side.cross(ray).normalized()
+	var length := ray.length()
+	var bend := Vector3.UP*length*.19
+	for sign_x: float in [-1.,1.]:
+		var wing := side*sign_x
+		var rib := base
+		var rim := base
+		for k in range(1,5):
+			var t := k*.25
+			var arch := sin(PI*t)
+			var next := base+ray*t+bend*arch
+			var edge := next+(wing-normal*.19)*width*arch
+			var n := (normal+wing*.24+ray.normalized()*(t-.5)*.94).normalized()
+			if k>1:
+				facet(rib,rim,next,n,tint*.87,tint*.64)
+			if k<4:
+				facet(rim,edge,next,n,tint*.65,tint)
+			rib = next
+			rim = edge
+
+func canopy_edge(frame: Transform3D) -> void:
+	rng.seed = 288135
+	# 같은 관목에서도 끝순은 밝고 아래쪽 늘어진 잎은 그늘에 묻힌다.
+	for group in 32:
+		var u := 2.25+group*.15
+		var low := group%3==0 or group%7==4
+		var h := .78+.32*sin(u*3.8) if low else 1.61+.42*sin(u*2.7)
+		var d := F6.planting(u)
+		var base := frame*Vector3(u,1.14,d-.31)
+		var fork := frame*Vector3(u+.12*cos(group),h,d+.18)
+		stem(base,fork,.012)
+		var reach := .37+.12*sin(group*.7)-.19*smoothstep(5.9,6.85,u)
+		for j in 4:
+			var tip := fork+frame.basis*Vector3(rng.randf_range(-.23,.22),rng.randf_range(-.26,.31),reach*rng.randf_range(.42,1.))
+			stem(fork,tip,.006)
+			var slim := group%5==2 or group%7==6
+			var tone := Color("23441c").lerp(Color("779536"),rng.randf())
+			if low and j==1 and group%2==0:
+				tone = Color("966633")
+			leaf_light = rng.randf_range(.52,1.47)
+			for k in 9:
+				var angle := k*2.4+u
+				var ray := Vector3(cos(angle),rng.randf_range(-.83,.31),sin(angle)).normalized()
+				var length := rng.randf_range(.102,.203)
+				var start := fork.lerp(tip,.54+.057*k)
+				var up := Vector3.UP+Vector3.RIGHT*.38*sin(k)
+				broad_leaf(start,ray*length,up,tone.srgb_to_linear()*(.48+k*.095),length*(.094 if slim else .236))
+	leaf_light = 1.
