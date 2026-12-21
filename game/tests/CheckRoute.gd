@@ -1467,7 +1467,7 @@ func check_bay_lane() -> void:
 	var axis := (end-start).normalized()
 	var side := axis.cross(Vector3.UP)
 	for x: float in [1.06,3.4,6.8,10.64]:
-		var p := start+axis*x-side*1.04
+		var p := start+axis*x-side*.08
 		var at := Vector2(p.x,p.z)
 		var height := town.walker.height_at(at+Vector2(side.x,side.z)*.4)
 		if not is_finite(height) or not hill.blocked(at,height) or hill.blocked(at+Vector2(side.x,side.z)*.4,height):
@@ -1481,11 +1481,20 @@ func check_bay_lane() -> void:
 			push_error("[town] 염색집 옆 난간 또는 통로 확인 필요 %s"%at)
 			failed = true
 			return
+	# 좁은 구간만 바다 쪽으로 비켜 걷고 염색집 앞에서 다시 펼친다.
 	for offset: float in [-.7,0.,.7]:
-		lookout_round_trip(PackedVector3Array([start+axis*.6+side*offset,end-axis*.6+side*offset]))
+		var narrow := side*(.68+offset*.51)
+		lookout_round_trip(PackedVector3Array([start+axis*.6+side*(.55+offset*.25),start+axis*1.9+narrow,
+			start+axis*10.95+narrow,
+			start+axis*13.8+side*offset,end-axis*.6+side*offset]))
 		if failed:
 			return
-	print("[town] 해협 계단 위 염색집 내리막 세 줄 왕복과 난간 통과")
+	# 자동 경로가 다른 산길로 우회해도 두 담 사이 갈림길 통과는 직접 확인한다.
+	lookout_round_trip(PackedVector3Array([Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62),start+side*.55,
+		start+axis*2.+side*.68,start+axis*10.95+side*.68,end-axis*.6]))
+	if not failed:
+		print("[town] 해협 계단 위 염색집 내리막 세 줄과 나팔꽃 돌담부터 갈림길 왕복 통과")
 
 func check_bay_stairs() -> void:
 	var hill := town.walker.hill
@@ -1562,8 +1571,8 @@ func check_east_branch(lane: String,title: String,key: String,count: int,rises: 
 		points.append(Vector2(98.5,-100.58))
 		points.append(Vector2(97.48,-99.94))
 	if lane=="bay_stairs":
-		points.append(Vector2(118.54,-84.34))
-		points.append(Vector2(121.2,-87.34))
+		points.append(Vector2(119.05,-83.89))
+		points.append(Vector2(121.71,-86.89))
 	if lane=="port_link":
 		points.append(Vector2(.62,-61.66))
 		points.append(Vector2(-.06,-62.25))
@@ -2304,7 +2313,8 @@ func check_port_road() -> void:
 		Vector3(84.4,0,-70.27),Vector3(87.38,0,-70.57),Vector3(90.37,0,-70.96),
 		Vector3(95.34,0,-71.66),Vector3(99.25,0,-72.57),Vector3(101.2,0,-73.02),
 		Vector3(104.03,0,-74.03),Vector3(108.61,0,-76.08),Vector3(110.43,0,-76.93),
-		Vector3(112.93,0,-78.6),Vector3(115.76,0,-81.45),Vector3(117.84,0,-83.62)])
+		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
 	for p: Vector3 in [Vector3(78.20,31.24,-69.51),Vector3(82.35,31.12,-69.17),
 			Vector3(86.48,30.88,-69.26),Vector3(88.54,30.59,-69.54),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
@@ -2314,11 +2324,24 @@ func check_port_road() -> void:
 			push_error("[town] 인쇄소 동쪽 철길 전망 난간 누락 "+str(p))
 			failed = true
 			return
+	# B2354 맞은편의 새 석축은 눈에 보이는 면과 충돌 경계가 일치해야 한다.
+	var bank_axis := Vector3(9.53,0,-8.57).normalized()
+	var inland := Vector3.UP.cross(bank_axis)
+	for x: float in [5.6,6.5,7.4,8.3,9.15]:
+		var face := Vector3(109.41,0,-72.95)+bank_axis*x+inland*2.07
+		var at := Vector2(face.x,face.z)
+		var lane := at-Vector2(inland.x,inland.z)*.4
+		var h := walker.height_at(lane)
+		if not is_finite(h) or not walker.hill.blocked(at,h) or walker.hill.blocked(lane,h):
+			push_error("[town] 나팔꽃 석축 경계 오류 %s"%at)
+			failed = true
+			return
 	for shift: float in [-.62,0.,.62]:
 		var line := PackedVector3Array()
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
-			line.append(road[i]+axis.normalized().cross(Vector3.UP)*shift)
+			var offset := shift*.46 if i>=road.size()-5 and i<road.size()-1 else shift
+			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
 		walker.eye = line[0]+Vector3.UP*(walker.foot_y+walker.EYE)

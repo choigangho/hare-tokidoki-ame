@@ -54,10 +54,11 @@ func build(beds: Array, material_for: Callable) -> Array[PackedVector3Array]:
 		prev = foot
 	window_guards()
 	var wall := terrace(beds)
+	var west := west_bank(beds)
 	eaves(pipes)
 	finish_tubes(pipes)
 	finish_parts()
-	return [edge,wall]
+	return [edge,wall,west]
 
 func window_guards() -> void:
 	# 윗층 창턱이 골목 높이에 닿는 두 칸. 벽이 길에서 조금씩 멀어진다.
@@ -91,18 +92,21 @@ func eaves(pipes: Dictionary) -> void:
 
 func terrace(beds: Array) -> PackedVector3Array:
 	# 갈림길에서 염색집까지 돌담 위로 바람구멍이 난 블록담이 이어진다.
-	const FACE := -1.04
+	const FACE := -.08
+	const BACK := -1.72
 	const START := 1.05
 	const END := START+24*.4
 	var middle := (START+END)*.5
-	piece(Vector3(middle,29.04,FACE-.34),Vector3(END-START,1.98,.68),"ridge_stone")
+	piece(Vector3(middle,29.04,(FACE+BACK)*.5),Vector3(END-START,1.98,FACE-BACK),"ridge_stone")
 	var boundary := PackedVector3Array()
 	# 양 끝의 돌담 두께도 막는다.
-	boundary.append(to_global(Vector3(START,grade(START),FACE-.68)))
+	for z: float in [BACK,-.9]:
+		boundary.append(to_global(Vector3(START,grade(START),z)))
 	for i in 9:
 		var x := lerpf(START,END,i/8.)
 		boundary.append(to_global(Vector3(x,grade(x),FACE)))
-	boundary.append(to_global(Vector3(END,grade(END),FACE-.68)))
+	for z: float in [-.9,BACK]:
+		boundary.append(to_global(Vector3(END,grade(END),z)))
 	# 이음새 너머로 하늘이 새지 않도록 줄눈을 블록 면보다 안쪽에 둔다.
 	piece(Vector3(middle,30.33,FACE-.119),Vector3(END-START-.01,.604,.137),"605d54")
 	for i in 24:
@@ -131,3 +135,30 @@ func terrace(beds: Array) -> PackedVector3Array:
 			var bloom := j==1 or (j==0 and x>12.)
 			beds.append(["ajisai" if bloom else "shrub",p.x,p.y,p.z,.43+.087*cos(x*2+j),x*3+j])
 	return boundary
+
+# 맞은편 골목은 B2354의 긴 벽을 따라 돌담이 다가왔다가 기와 계단 앞에서 물러난다.
+func west_bank(beds: Array) -> PackedVector3Array:
+	var axis := Vector3(9.53,0,-8.57).normalized()
+	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(109.41,0,-72.95))
+	var local := global_transform.affine_inverse()*frame
+	var edge := PackedVector3Array()
+	var profile := [Vector3(4.3,30.,-3.68),Vector3(5.57,29.86,-2.07),
+		Vector3(9.18,29.5,-2.07),Vector3(10.24,29.4,-3.55)]
+	for i in range(1,profile.size()):
+		var a: Vector3 = profile[i-1]
+		var b: Vector3 = profile[i]
+		var count := ceili(a.distance_to(b)/1.1)
+		for j in count:
+			edge.append(frame*a.lerp(b,float(j)/count))
+		var run := Vector3(b.x-a.x,0,b.z-a.z)
+		var side := run.normalized().cross(Vector3.UP)
+		var axes := local.basis*Basis(run.normalized(),Vector3.UP,side)
+		var center := Vector3((a.x+b.x)*.5,30.1,(a.z+b.z)*.5)
+		piece(local*(center-side*.22),Vector3(run.length()+.012,1.9,.44),"ridge_stone",axes)
+		piece(local*(center-side*.18+Vector3.UP*.986),Vector3(run.length()+.014,.084,.384),"938e80",axes)
+	edge.append(frame*profile[-1])
+	piece(local*Vector3(7.375,30.07,-3.1),Vector3(3.65,1.9,1.37),"ridge_stone",local.basis)
+	for x: float in [5.82,6.11,6.36,7.98,8.43,8.81]:
+		var p := frame*Vector3(x,30.98,-2.7)
+		beds.append(["shrub" if x>8. else "fern",p.x,p.y,p.z,.54+.09*sin(x*5.),x*3.])
+	return edge

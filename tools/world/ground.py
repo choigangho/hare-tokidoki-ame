@@ -200,6 +200,9 @@ def build_walk(read, tmp, plan, dest, additions):
     extra = extra.union(west_descent.zone(world).union(west_loop.zone(world)).difference(homes))
     extra = extra.union(north_rest.zone(world).difference(homes))
     extra = extra.union(needle_lane.zone(tmp/"world_v11.json").difference(homes))
+    bay_walls = bay_stairs.upper_banks()
+    allowed = allowed.difference(bay_walls)
+    extra = extra.difference(bay_walls)
     prepare(allowed)
     prepare(extra)
     for row in range(0,H,160):

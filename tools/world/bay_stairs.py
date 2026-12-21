@@ -117,6 +117,20 @@ def area(path):
     return union_all([Polygon([*a,*b[::-1]]) for a,b,*_ in courses(path)])
 
 
+def upper_banks():
+    """BayLane의 두 석축 밑면. +z는 길에서 바다 쪽이고 지도 y는 북쪽이다."""
+    def footprint(origin, direction, corners):
+        axis = np.array(direction) / np.linalg.norm(direction)
+        return Polygon(origin + np.asarray(corners) @ [axis, [axis[1], -axis[0]]])
+
+    east = footprint([118.54, 84.34], [11.34, 12.75],
+                     [(1.05, -.08), (10.65, -.08), (10.65, -1.72), (1.05, -1.72)])
+    west = footprint([109.41, 72.95], [9.53, 8.57],
+                     [(4.3, -3.68), (5.57, -2.07), (9.18, -2.07), (10.24, -3.55)])
+    # 보행면 생성 때 한 칸(12.5 cm)을 더 물려 본편 충돌 반경 29 cm에 맞춘다.
+    return east.union(west).buffer(.165)
+
+
 def info(path):
     data = markers(courses(path))
     data.update(lane='bay_stairs',setback=setback(json.loads(path.read_text())['houses']))
