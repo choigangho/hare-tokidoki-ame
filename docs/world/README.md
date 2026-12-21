@@ -175,3 +175,20 @@ B2515의 위치와 윤곽을 바탕으로 시계점(汐見時計店)을 창작�
 A single 4:5 portrait, edge-to-edge faded sepia silver gelatin wedding photo from a small Japanese port town studio around 1970. Fictional Japanese newlyweds in their late twenties, bride on the left in a long-sleeved white lace wedding dress holding a modest lily bouquet, short veil, groom on the right in a dark formal suit with a small boutonniere. Standing close, looking into camera with gentle shy smiles. Formal three-quarter length portrait, well balanced dark and light silhouettes, painterly gray studio backdrop and soft side light, subtle film grain and warm aging. No visible frame, no margins, no writing, no watermark, no logos, no other people.
 
 </details>
+
+### F6 치수 검토용 간이 마을
+
+같은 Godot 프로젝트에서 `world/f6/F6.tscn`을 열어 현재 장면을 실행한다. 원래 마을과 생성 자료를 불러오지 않는다. WASD로 걷고 마우스로 둘러본다. R은 N288 복귀, Esc는 마우스 해제, 클릭은 다시 잡기다.
+
+```sh
+godot --path game res://world/f6/F6.tscn
+godot --headless --path game res://world/f6/F6.tscn -- --check
+godot --path game --resolution 640x640 res://world/f6/F6.tscn -- --survey
+```
+
+N288을 원점으로, 사진 H013을 평면의 +Y로 둔다. 눈높이 1.60m는 가정이다. 인쇄소 굽이부터 벽돌담 방향까지 약 52m의 중심 경로를 대상으로 했다. 바깥 경계, 가려진 집 뒤, 윗계단 끝은 임시로 막혀 있다. 실제 목적지로 해석하지 않는다.
+
+- 길은 현지 사진과 지도 선형을 따라 구간별로 다시 잡는다. `ROAD`의 각 행은 남쪽 끝 x·y, 북쪽 끝 x·y, 상대 높이(m), 가까운 참고 사진 번호다. 전체 단면은 추정치이며 번호가 붙어도 실측값이 되지는 않는다. N299와 N300은 같은 기록 위치라 독립 거리 기준으로 쓰지 않는다.
+- 계단은 `FLIGHTS`에 장소마다 단수, 단 깊이, 단 높이, 참 길이, 근거와 상태를 적는다. 다른 골목의 수치를 기본값으로 채우지 않는다. N288 두 계단의 단 모서리는 사진에 맞췄다. 참 길이와 가려진 상부, 인쇄소 일대의 단수와 치수는 임시값이다.
+- `--check`는 근거 누락, 5개 경로 왕복, 사진에서 직접 고른 모서리와 길 양옆의 화면 오차를 확인한다. 640px 정사각형, 화각 90도에서 계단 20px, 길 가장자리 22px를 넘으면 실패한다. 이 기준은 F6 수정 중 구도가 틀어지는지 확인하기 위한 값이다. 실제 거리 오차와 별개다.
+- `--survey`는 Godot 사용자 폴더에 N288 대조용 10장과 길 위 6장을 저장한다. 다른 구역은 그곳의 사진과 단면을 새로 확보한 뒤 검사를 만든다.
