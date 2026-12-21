@@ -109,9 +109,11 @@ func street() -> void:
 		elif i>=15:
 			quad(xyz(b,z-2),xyz(c,h-2),xyz(c,1.37),xyz(b,1.37),STONE)
 			quad(xyz(b,1.37),xyz(c,1.37),xyz(c+Vector2.DOWN*.85,1.37),xyz(b+Vector2.DOWN*.85,1.37),STONE)
-	# End of the sample, continuing toward the brick bend.
-	block(Vector2(18.2,3.4),Vector2(2,6),-3,3.6,"bcb9ac")
+	east_end()
 	block(Vector2(-26.2,16.),Vector2(5,1.8),0,4.5,PLASTER)
+
+func east_end() -> void:
+	block(Vector2(18.2,3.4),Vector2(2,6),-3,3.6,"bcb9ac")
 
 func flight(id: String,left: Vector2,right: Vector2,base: float,hand: int) -> Vector2:
 	var data: Array = FLIGHTS[id]
@@ -368,6 +370,9 @@ func road_fit(heading: int, rows: Array) -> int:
 	print("H%d road edge max %.2f px" % [heading,peak])
 	return int(peak>22.)
 
+func extra_checks() -> int:
+	return 0
+
 func check_routes() -> void:
 	var center: Array[Vector2] = []
 	for i in ROAD.size():
@@ -400,5 +405,6 @@ func check_routes() -> void:
 				if foot.distance_to(target)>.001:
 					break
 			route.reverse()
+	errors += extra_checks()
 	print("F6 routes ",routes.size()," failures ",errors)
 	get_tree().quit(1 if errors else 0)
