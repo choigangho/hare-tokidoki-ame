@@ -2426,8 +2426,8 @@ func check_port_road() -> void:
 			return
 	for shift: float in [-.095,0.,.095]:
 		var entry := PackedVector3Array()
-		for local: Vector2 in [Vector2(.08,1.65),Vector2(.08,.76),Vector2(.08,.04),
-				Vector2(2.4,.04),Vector2(2.5,-.60)]:
+		for local: Vector2 in [Vector2(-.43,1.65),Vector2(-.43,.76),Vector2(-.43,-.127),Vector2(-.15,-.127),
+				Vector2(2.4,-.127),Vector2(2.5,-.60)]:
 			entry.append(steps.BASE+steps.AXIS*(local.x+shift)+steps.OUT*(local.y+shift))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(entry[0].x,entry[0].z))
@@ -2442,6 +2442,21 @@ func check_port_road() -> void:
 		if failed:
 			return
 	var garden := preload("res://world/districts/harbor/GardenSteps.gd")
+	# 차도에서 사진을 대조하는 자리로 직접 걸어 들어가 계단과 샛길을 각각 왕복한다.
+	for side: float in [0.,-1.66]:
+		var route := PackedVector3Array([Vector3(93.2,0,-71.46),Vector3(93.2,0,-72.947),
+			garden.FOOT+garden.RIGHT*side-garden.UPHILL*.28,
+			garden.FOOT+garden.RIGHT*side+garden.UPHILL*(2.32 if side<0. else garden.LENGTH+.47)])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+		follow(route)
+		if failed:
+			return
+		route.reverse()
+		follow(route)
+		if failed:
+			return
 	for shift: float in [-.28,0.,.28]:
 		var entry := PackedVector3Array()
 		for along: float in [-.82,-.08,garden.LENGTH+.51]:

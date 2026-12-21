@@ -901,21 +901,33 @@ func _ready() -> void:
 				assert(is_finite(h),str(flat))
 				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--n288" in OS.get_cmdline_user_args() and full:
-			# 원본 네 방향을 같은 위치와 정사각 화각으로 비교한다.
 			views.clear()
-			camera.fov = 88.
-			var flat := Vector2(92.94,-71.19)
-			var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
-			for angle: Vector2 in [Vector2(-9,0),Vector2(-54,-25),Vector2(-9,-25),Vector2(36,-25)]:
-				var ray := Vector3.FORWARD.rotated(Vector3.RIGHT,deg_to_rad(angle.y))
-				views.append([eye,eye+ray.rotated(Vector3.UP,-deg_to_rad(angle.x))])
+			camera.fov = 90.
+			# 지도 위치 검증과 모델 비교를 분리한다. 두 경우 모두 한 지점에서 네 방향을 본다.
+			var survey := "--survey" in OS.get_cmdline_user_args()
+			var flat := Vector2(92.85,-74.84) if survey else Vector2(93.2,-72.947)
+			var heading := -.6 if survey else 19.475
+			for angle: Vector2 in [Vector2(0,0),Vector2(-45,-25),Vector2(0,-25),Vector2(45,-25)]:
+				add_reference_view(flat,heading+angle.x,angle.y,33.05 if survey else -INF)
 			if "--landing" in OS.get_cmdline_user_args():
-				flat = Vector2(89.85,-74.52)
-				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(93.05,30.92,-71.25)])
+				var landing := Vector2(91.077,-76.931)
+				views.append([Vector3(landing.x,walker.height_at(landing)+Walk.EYE,landing.y),Vector3(93.05,30.92,-71.25)])
+		if "--press-reference" in OS.get_cmdline_user_args() and full:
+			if "--n288" not in OS.get_cmdline_user_args():
+				views.clear()
+			camera.fov = 90.
+			if "--survey" in OS.get_cmdline_user_args():
+				add_reference_view(Vector2(65.8,-80.2),90.,0.)
+				add_reference_view(Vector2(65.8,-80.2),135.,-25.)
+				add_reference_view(Vector2(67.7,-77.),315.,-25.)
+			else:
+				add_reference_view(Vector2(64.38,-80.76),-43.5,0.,33.39)
+				add_reference_view(Vector2(64.38,-80.76),1.5,-25.,33.39)
+				add_reference_view(Vector2(65.67,-80.53),91.,-25.,33.33)
 		if "--garden-steps" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.88,72.04,90.3,75.1,31.9],
-					[89.85,74.52,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
+					[91.077,76.931,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
 					[93.04,71.18,93.61,72.68,30.13],[94.58,71.62,93.22,72.56,30.52]]:
 				var flat := Vector2(aim[0],-aim[1])
 				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
@@ -1250,6 +1262,14 @@ func route_views() -> void:
 			var aim := path.sample_baked(d+4.0)
 			views.append([at,aim])
 			print("[town] 시점 ", views.size()-1," ",id," ",at)
+
+func add_reference_view(flat: Vector2,heading: float,pitch: float,height := -INF) -> void:
+	var h := height if is_finite(height) else walker.height_at(flat)+Walk.EYE
+	print("[F6] ",flat," ",h," ",heading," ",pitch)
+	assert(is_finite(h))
+	var eye := Vector3(flat.x,h,flat.y)
+	var ray := Vector3.FORWARD.rotated(Vector3.RIGHT,deg_to_rad(pitch))
+	views.append([eye,eye+ray.rotated(Vector3.UP,-deg_to_rad(heading))])
 
 func show_view(i: int) -> void:
 	camera.position = views[i][0]

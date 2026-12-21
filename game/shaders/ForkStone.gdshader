@@ -21,7 +21,7 @@ void fragment() {
 	float wet = 1.-smoothstep(.02,.73,h+patch*1.6+.36*run);
 	float moss = smoothstep(.08,.23,patch+run*.78+.22*fleck);
 	vec3 base = mix(vec3(.125,.115,.10),vec3(.255,.241,.214),COLOR.r);
-	base *= (.45+raw*5.2+fleck*2.14+grain*.54)*(.71+.37*worn);
+	base *= (.13+raw*7.5+fleck*4.4+grain*1.14)*(.71+.37*worn);
 	base = mix(base,vec3(.078,.082,.045),moss*.48);
 	base *= mix(vec3(1.),vec3(.49,.47,.415),wet);
 	base = mix(vec3(.074,.067,.060)*(.46+grain+fleck*2.2),base,edge);
@@ -30,7 +30,7 @@ void fragment() {
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 	vec3 a = cross(dy,n), b = cross(n,dx);
 	float det = dot(dx,a);
-	NORMAL = normalize(max(abs(det),.0000001)*n - sign(det)*.012*(dFdx(relief)*a+dFdy(relief)*b));
+	NORMAL = normalize(max(abs(det),.0000001)*n - sign(det)*.038*(dFdx(relief)*a+dFdy(relief)*b));
 	ALBEDO = base;
 	ROUGHNESS = .88-.14*wet;
 	// 골목의 밝은 바닥에서 올라오는 따뜻한 반사광.
