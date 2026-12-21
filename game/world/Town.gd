@@ -875,7 +875,8 @@ func _ready() -> void:
 		if "--garden-steps" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.83,71.91,92.1,75.7,32.26],
-					[92.05,75.96,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3]]:
+					[92.05,75.96,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
+					[93.04,71.18,93.61,72.68,30.13],[94.58,71.62,93.22,72.56,30.52]]:
 				var flat := Vector2(aim[0],-aim[1])
 				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--harbor" in OS.get_cmdline_user_args():
