@@ -1,5 +1,6 @@
 class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const BayLane := preload("res://world/districts/hillside/BayLane.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
 const Boats := preload("res://world/districts/harbor/BoatWindow.gd")
 const PianoFoot := preload("res://world/districts/hillside/PianoFoot.gd")
@@ -115,11 +116,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
 		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
 		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
+	var tip := BayLane.BRICK_START
 	var last_post := port_barrier([[95.58,70.50,29.46],[96.58,70.74,29.46],[97.55,70.96,29.49],
-		[98.54,71.19,29.55],[99.51,71.42,29.63],[100.50,71.64,29.70],[101.51,71.88,29.79],
-		[102.54,72.20,29.85],[103.52,72.57,29.93],[104.45,72.93,30.02],
-		[105.43,73.30,30.10],[106.38,73.74,30.17],[107.29,74.17,30.22],
-		[108.19,74.59,30.23],[109.11,75.01,30.22]])
+		[98.54,71.19,29.55],[99.51,71.42,29.63],[100.50,71.64,29.70],[tip.x,-tip.z,tip.y]])
 	bay_parapet(last_post)
 	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
 		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
@@ -156,7 +155,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="bay_stairs":
 			bay_garden(record.rails[1])
 			bay_cut(record.rails[1])
-			var lane := preload("res://world/districts/hillside/BayLane.gd").new()
+			var lane := BayLane.new()
 			add_child(lane)
 			for edge in lane.build(tile_beds,part_material):
 				var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
@@ -1552,17 +1551,22 @@ func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 			since = 0.
 
 func bay_parapet(post: Vector3) -> void:
-	# 철길 쪽 마지막 기둥에서 B2354의 배수로 끝까지 굽이를 따라 막는다.
-	var edge := PackedVector3Array([post,Vector3(110.05,30.17,-75.44),
+	# 철길 쪽 마지막 기둥부터 벽돌담과 낮은 담이 하나의 경계를 쓴다.
+	var edge := PackedVector3Array([post])
+	var corner_post := BayLane.BRICK_END
+	for i in range(1,7):
+		edge.append(post.lerp(corner_post,i/6.))
+	edge.append_array(PackedVector3Array([Vector3(108.19,30.23,-74.59),Vector3(109.11,30.22,-75.01),
+		Vector3(110.05,30.17,-75.44),
 		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
-		Vector3(112.21,30.,-75.42)])
+		Vector3(112.21,30.,-75.42)]))
 	var bounds := Rect2(Vector2(post.x,post.z),Vector2.ZERO)
 	for p in edge:
 		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.35))
 	# 창살 아래로 돌아가는 끝단은 배수로 위의 낮은 턱만 남긴다.
-	curb_run(edge.slice(0,-1),false,.74)
+	curb_run(edge.slice(6,-1),false,.74)
 	curb_run(edge.slice(-2),false,.16)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
