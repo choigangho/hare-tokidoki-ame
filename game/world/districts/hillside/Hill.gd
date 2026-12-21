@@ -75,15 +75,7 @@ func part_material(tint: String) -> Material:
 		return strip
 	return super.part_material(tint)
 
-func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null) -> void:
-	aggregate = cement
-	var file := "res://generated/hill.json"
-	if not FileAccess.file_exists(file):
-		push_warning("[town] 전망길 마감 자료 없음")
-		return
-	landing_texture = concrete
-	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	curbs.set_smooth_group(-1)
+func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	school_door_rail()
 	var quay_shops := preload("res://world/districts/harbor/QuayShops.gd").new()
 	add_child(quay_shops)
@@ -110,6 +102,22 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	bath_fence.trellis()
 	rails.append(PackedVector3Array(bath_fence.FORK))
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
+
+func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null,f6_only := false) -> void:
+	aggregate = cement
+	var file := "res://generated/hill.json"
+	if not FileAccess.file_exists(file):
+		push_warning("[town] 전망길 마감 자료 없음")
+		return
+	landing_texture = concrete
+	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	curbs.set_smooth_group(-1)
+	if f6_only:
+		# 사전 생성한 노드의 수명은 유지하되 원거리 형상 생성을 생략한다.
+		for child in [rain_row,thread_row,harbor_door,bath_fence,school_plots,wash]:
+			add_child(child)
+	else:
+		build_neighbours(timber,cement)
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	join_landings(records)
 	bay_parapet(BayLane.BRICK_START)
@@ -121,6 +129,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if f6_only and record.lane not in ["bay_stairs","port_link","LN011_port","tile_pass"]:
+			continue
 		if record.lane=="ridge_link":
 			var gable := preload("res://world/districts/hillside/RidgeGable.gd").new()
 			add_child(gable)
@@ -399,6 +409,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)
 		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
+	if not f6_only:
+		build_outskirts(concrete,ground,extension,turn)
+	finish_hill()
+
+func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()
 	stationery_lane()
 	east_bridges()
@@ -465,6 +480,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
+
+func finish_hill() -> void:
 	curbs.generate_normals()
 	var stone := MeshInstance3D.new()
 	stone.mesh = curbs.commit()

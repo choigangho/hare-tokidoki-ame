@@ -10,20 +10,25 @@ var contact_map: Vector4
 var signed_margin := false
 var surfaces: Dictionary = {}
 var cell_count := 0
+var local_folder := ""
 
 func build() -> bool:
 	var folder := ProjectSettings.globalize_path("res://generated/")
+	var meshes := folder if local_folder.is_empty() else local_folder
 	if not FileAccess.file_exists(folder+"trees.json"):
 		return false
 	for key: String in PARTS:
-		if not FileAccess.file_exists(folder+key+".glb"):
+		if not FileAccess.file_exists(meshes.path_join(key+".glb")):
 			push_warning("[town] 전체 마을 자료가 없어 첫 구역만 표시합니다. tools/world/bake.py 실행 필요")
 			return false
 	load_contact(folder+"contact.bin")
 	for key: String in PARTS:
-		if not read_part(folder+key+".glb"):
+		if not read_part(meshes.path_join(key+".glb")):
 			return false
-	if FileAccess.file_exists(folder+"Coast.glb"):
+	if not local_folder.is_empty() and FileAccess.file_exists(meshes.path_join("Coast.glb")):
+		if not read_part(meshes.path_join("Coast.glb")):
+			return false
+	if local_folder.is_empty() and FileAccess.file_exists(folder+"Coast.glb"):
 		read_part(folder+"Coast.glb")
 		var water := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
@@ -51,7 +56,7 @@ func build() -> bool:
 		add_child(tug)
 		tug.build(channel)
 	grove(folder+"trees.json")
-	print("[town] 전체 마을 묶음 ",cell_count)
+	print("[town] ", "전체 마을" if local_folder.is_empty() else "F6", " 묶음 ",cell_count)
 	return true
 
 func read_part(path: String) -> bool:
@@ -246,6 +251,8 @@ func plant_groups(trees: Array) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
+		if not local_folder.is_empty() and Vector2(p.x-94.,p.z+72.).length()>100.:
+			continue
 		if p.x>83. and p.x<88. and absf(p.z+142.)<3. and preload("res://world/districts/hillside/RainRow.gd").on_steps(p):
 			continue
 		if p.x>87. and p.x<90. and absf(p.z+147.6)<1.4 and preload("res://world/districts/hillside/OrchardTrail.gd").distance_to_path(Vector2(p.x,p.z))<.78:

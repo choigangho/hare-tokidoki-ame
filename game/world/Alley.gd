@@ -136,7 +136,7 @@ func set_air(index: int) -> void:
 		contact_material.set_shader_parameter("sun_ray",sunlight.global_basis.z)
 		contact_material.set_shader_parameter("sun_strength",clampf((a[3]-.6)*.55,0.,1.))
 
-func build_alley(in_town: bool) -> void:
+func build_alley(in_town: bool,lighting_only := false) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -183,6 +183,8 @@ func build_alley(in_town: bool) -> void:
 			set_compact_shadows(true)
 		if "--fine-detail" in args:
 			set_fine_detail(true)
+	if lighting_only:
+		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
 	var house_begin := get_child_count()
