@@ -872,6 +872,15 @@ func _ready() -> void:
 					var aim := lane[i+direction]
 					var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
 					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
+		if "--brick-bend" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[99.36,72.31,104.03,73.68,31.1],[103.25,73.38,108.32,75.4,31.5],
+					[109.68,76.18,106.1,71.6,30.94],[110.43,76.93,105.2,74.1,31.25],
+					[104.03,73.68,99.36,72.31,31.05]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				assert(is_finite(h),str(flat))
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--press-bend" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			for aim: Array in [[67.7,77.92,64.8,82.6,32.55],[65.13,80.42,64.8,85.45,33.46],
