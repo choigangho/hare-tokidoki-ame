@@ -1,5 +1,7 @@
 extends "res://world/f6/F6.gd"
 ## Same plan as F6. Only the artwork and the framing differ.
+const FILM_FPS := 12
+const CUT_FRAMES := 12*FILM_FPS
 const PAINT := preload("res://world/f6/Paint.gdshader")
 const FIGURES := preload("res://world/f6/Figures.gd")
 # Horizon, sky, cloud, sun, fill, distance, power, mist, wind, rain, snow, window.
@@ -28,7 +30,12 @@ func paint(color: String) -> ShaderMaterial:
 		mat.set_shader_parameter("pigment",Color(color))
 		mat.set_shader_parameter("field",noise_map)
 		mat.set_shader_parameter("glass",color=="63747b")
-		mat.set_shader_parameter("accent",color in ["e29335","ffc464","ce5136","e8b392","c8602d"])
+		mat.set_shader_parameter("accent",color in ["e29335","ffc464","e8b392","c8602d"])
+		mat.set_shader_parameter("masonry",color in [STONE,PLASTER,CAP,WOOD,"c4bdb1","bcb9ac","827b71","bcb6a9"])
+		mat.set_shader_parameter("fringe",color=="3c303d")
+		mat.set_shader_parameter("hair",color in ["322934","392e38"])
+		mat.set_shader_parameter("tartan",color=="484451")
+		mat.set_shader_parameter("textile",color in ["322934","392e38","3c303d","484451","1e1e28","24242d","19574e","22483f","347569","272632","292634","e8b392","e29335","ffc464","c8602d"])
 		mat.set_shader_parameter("ground",color in [PAVING,"bcb6a9","756f66","544e47"])
 		mat.set_shader_parameter("leaves",color=="ffffff")
 		materials[color] = mat
@@ -114,7 +121,7 @@ func touches() -> void:
 	block(Vector2(-6.46,4.2),Vector2(.13,4.47),5.91,6.05,CAP)
 	block(Vector2(-6.46,4.2),Vector2(.16,3.77),3.45,4.95,"594137")
 	for k in 7:
-		block(Vector2(-6.355,2.64+.52*k),Vector2(.053,.468),3.54,4.85,"63747b")
+		block(Vector2(-6.355,2.64+.52*k),Vector2(.053,.459),3.54,4.85,"63747b")
 	block(Vector2(-6.28,4.2),Vector2(.54,3.99),4.94,5.05,"36363f")
 	block(Vector2(-6.32,4.2),Vector2(.28,3.91),3.37,3.48,CAP)
 	for k in 3:
@@ -156,6 +163,7 @@ func atmosphere() -> void:
 	sun = find_children("*","DirectionalLight3D",false,false)[0]
 	sun.directional_shadow_max_distance = 25.
 	sun.shadow_bias = .048
+	sun.light_angular_distance = .65
 	var env := cam.environment
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -200,6 +208,8 @@ func frame(t: float) -> void:
 	falling.set_shader_parameter("clock",t)
 	sky_paint.set_shader_parameter("clock",t)
 	actor.animate(t,DAYS[weather][8],weather==2 or weather==3)
+	for color in ["322934","392e38","3c303d"]:
+		materials[color].set_shader_parameter("turn",cos(.67*t))
 
 func wide() -> void:
 	foot = Vector2(.1,-.51)
@@ -215,6 +225,15 @@ func home() -> void:
 	yaw = 308.
 	pitch = 5.
 	cam.fov = 52.
+	pose()
+
+func portrait() -> void:
+	var rain_view := weather==2
+	foot = Vector2(-2.48,1.21) if rain_view else Vector2(-2.14,1.35)
+	level = floor_at(foot,.98)
+	yaw = 314. if rain_view else 308.
+	pitch = 11. if rain_view else 9.
+	cam.fov = 58. if rain_view else 53.
 	pose()
 
 func _ready() -> void:
@@ -240,13 +259,17 @@ func _ready() -> void:
 	if args.has("--stills") or args.has("--film"):
 		reviewing = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		var length := 80 if args.has("--film") else 1
-		for i in 5:
+		var length := CUT_FRAMES if args.has("--film") else 1
+		for i in DAYS.size():
 			select_day(i)
+			if i==1 or i==2:
+				portrait()
+			else:
+				home()
 			for k in length:
-				frame(1.+(i*length+k)/16.)
+				frame(1.+float(i*CUT_FRAMES+k)/FILM_FPS)
 				await RenderingServer.frame_post_draw
-				var path := "user://light_%04d.png" % (i*length+k) if length>1 else "user://weather_%d.png" % i
+				var path := "user://moment_%04d.png" % (i*length+k) if length>1 else "user://weather_%d.png" % i
 				if get_viewport().get_texture().get_image().save_png(path)!=OK:
 					get_tree().quit(1)
 					return
@@ -261,6 +284,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not reviewing:
 		if event.keycode>=KEY_1 and event.keycode<=KEY_5:
 			select_day(event.keycode-KEY_1)
+		if event.keycode==KEY_P:
+			portrait()
+			return
 		if event.keycode==KEY_C:
 			wide()
 			return
