@@ -37,7 +37,7 @@ func part_material(tint: String) -> Material:
 		return brick
 	return finish.call(tint)
 
-func build(beds: Array, material_for: Callable) -> Array[PackedVector3Array]:
+func build(beds: Array, material_for: Callable, ground: Callable) -> Array[PackedVector3Array]:
 	finish = material_for
 	name = "BayLane"
 	position = Vector3(118.54,0,-84.34)
@@ -78,10 +78,11 @@ func build(beds: Array, material_for: Callable) -> Array[PackedVector3Array]:
 	var wall := terrace(beds)
 	var west := west_bank(beds)
 	var bend := brick_bend(beds,pipes)
+	var borders := shaded_turn(beds,ground)
 	eaves(pipes)
 	finish_tubes(pipes)
 	finish_parts()
-	return [edge,wall,west,bend]
+	return [edge,wall,west,bend,borders[0],borders[1]]
 
 func window_guards() -> void:
 	# 윗층 창턱이 골목 높이에 닿는 두 칸. 벽이 길에서 조금씩 멀어진다.
@@ -245,3 +246,72 @@ func service_pole(frame: Transform3D,pipes: Dictionary) -> void:
 			var point := frame*(start.lerp(tip,t)-Vector3.UP*(1.1*t*(1.-t)))
 			span(prev,point,.018,.018,"343737")
 			prev = point
+
+# 벽돌담이 끝나면 낡은 판자 울타리와 나무 그늘 뒤로 여덟 단이 드러난다.
+func shade_frame() -> Transform3D:
+	var west := Vector3(-5.93,0,1.38).normalized()
+	return Transform3D(Basis(west,Vector3.UP,west.cross(Vector3.UP)),BRICK_START)
+
+func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
+	var frame := shade_frame()
+	var local := global_transform.affine_inverse()*frame
+	var fence := PackedVector3Array()
+	var bank := PackedVector3Array()
+	for i in 7:
+		var x := i*1.013
+		var y := -.33*x/6.08
+		fence.append(frame*Vector3(x,y,.15 if i in [3,4,5] else 0.))
+		piece(local*Vector3(x,y+.61,-.046),Vector3(.084,1.48,.087),"4c4036",local.basis)
+		if i==6:
+			break
+		for h: float in [.16,1.17,1.34]:
+			span(local*Vector3(x,y+h,0),local*Vector3(x+1.013,y+h-.055,0),.079,.059,"625140")
+		for j in 8:
+			var u := x+.063+j*.1266
+			var high := 1.31-.054*u+.033*sin(u*12.)
+			var tint: String = ["68503d","584436","795f49","554439"][(i+j*3)%4]
+			piece(local*Vector3(u,high-.91,-.063),Vector3(.12,1.82,.044),tint,local.basis)
+	piece(local*Vector3(3.04,-1.09,-.465),Vector3(6.08,2.14,.85),"ridge_stone",local.basis)
+	piece(local*Vector3(3.04,-.03,-.48),Vector3(6.08,.05,.82),"493c31",local.basis)
+	for i in 11:
+		var p := frame*Vector3(.27+.54*i,-.1,-.75+.07*sin(i))
+		beds.append(["shrub",p.x,p.y,p.z,.67+.1*sin(i*2.),i*.93])
+	beds.append(["kusu",98.47,29.62,-70.52,.67,1.7])
+	# 판자담 끝을 표시하는 청백색 고깔 두 개. 배수로 덮개 쪽은 비워 둔다.
+	for x: float in [3.46,4.98]:
+		var base := Vector3(x,-.054*x,.176)
+		if ground.is_valid():
+			var point := frame*base
+			var floor_y: float = ground.call(Vector2(point.x,point.z))
+			if is_finite(floor_y):
+				base.y = floor_y-frame.origin.y
+		piece(local*(base+Vector3.UP*.024),Vector3(.302,.052,.302),"2b3542",local.basis)
+		cone(local,base)
+	# 집 모서리까지 석축을 내밀고 마지막 1 m에서 계단 쪽을 연다.
+	piece(local*Vector3(2.08,.31,2.175),Vector3(4.88,2.18,1.03),"ridge_stone",local.basis)
+	piece(local*Vector3(2.08,1.425,2.175),Vector3(4.91,.065,1.08),"938e80",local.basis)
+	bank.append(frame*Vector3(-.36,0,2.69))
+	for i in 6:
+		var x := -.36+.976*i
+		bank.append(frame*Vector3(x,-.054*x,1.66))
+	bank.append(frame*Vector3(4.52,-.27,2.69))
+	return [fence,bank]
+
+func cone(frame: Transform3D,base: Vector3) -> void:
+	var bands := [.048,.212,.28,.382,.45,.586]
+	for i in range(1,bands.size()):
+		var lo: float = bands[i-1]
+		var hi: float = bands[i]
+		var mesh := CylinderMesh.new()
+		mesh.radial_segments = 12
+		mesh.rings = 1
+		mesh.height = hi-lo
+		mesh.bottom_radius = .146-.2*lo
+		mesh.top_radius = .146-.2*hi
+		mesh.cap_bottom = false
+		mesh.cap_top = i==bands.size()-1
+		mesh.material = part_material("275387" if i%2 else "dddcd3")
+		var node := MeshInstance3D.new()
+		node.mesh = mesh
+		node.position = frame*(base+Vector3.UP*((lo+hi)*.5))
+		add_child(node)
