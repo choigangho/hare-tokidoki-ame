@@ -8,8 +8,8 @@ const SECTIONS := [
 	[3.,-.14,.84,-1.42,"N284"],
 	[5.1,.04,1.14,-1.48,"N284"],
 	[7.6,.27,1.32,-1.56,"N284"],
-	[8.52,.41,1.49,-1.59,"N271"],
-	[10.04,.61,1.51,-1.59,"N271"],
+	[8.10,.34,1.49,-1.59,"N271"],
+	[9.60,.56,1.51,-1.59,"N271"],
 	[11.7,.76,1.61,-1.65,"N271"],
 	[13.3,.61,1.63,-1.76,"N271"],
 	[15.5,.34,1.36,-1.94,"N271"]
@@ -37,13 +37,13 @@ func east_end() -> void:
 		strip(left,right,b,a,height,z,"686463")
 		quad(xyz(right,height+.005),xyz(right-SIDE*.13,height+.005),xyz(b-SIDE*.13,z+.005),xyz(b,z+.005),STONE)
 		if i!=7:
-			wall(left,a,height,z,3.15 if i<7 else 2.05,ROCK)
+			wall(left,a,height,z,3.15 if i<7 else 1.67,ROCK)
 			if i<7:
 				for dz in [3.23,3.62,3.96]:
 					rail(left,a,height+dz,z+dz,"784e43")
 				block(a,Vector2(.042,.042),z+3.14,z+4.,"784e43")
 			else:
-				wall(left,a,height+2.05,z+2.05,.63,"a89c89")
+				quad(xyz(left,height+1.67),xyz(a,z+1.67),xyz(a,z+2.68),xyz(left,height+2.68),"a89c89")
 		wall(right,b,height,z,.83 if i==0 else (.53 if i==1 else .025), "95503b" if i==0 else STONE)
 		left = a
 		right = b
@@ -80,38 +80,64 @@ func homes() -> void:
 	rail(at(4.,1.35),at(5.45,1.35),-.37,-1.39,BLUE)
 	beam(at(11.35,4.53),at(15.6,4.32),-4.8,2.34,4.12,"d6c5b5")
 	beam(at(11.08,4.53),at(15.85,4.32),2.34,2.51,4.57,CAP)
-	beam(at(-1.5,-2.54),at(8.47,-1.59),1.54,6.21,3.78,"ae6752")
-	beam(at(10.22,-1.54),at(15.71,-2.07),.35,4.21,3.8,"a8a79b")
+	beam(at(-1.5,-2.54),at(8.04,-1.62),1.54,6.21,3.78,"ae6752")
+	beam(at(10.12,-1.64),at(15.71,-2.07),.35,4.21,3.8,"a8a79b")
+
+# H315 P-25에서 보이는 아래 12단의 앞 모서리. 참 너머 단수는 가림 때문에 잠정치다.
+var noses: Array[Vector3] = []
 
 func stairs() -> void:
-	# N271 H315 P-25. 아래 단은 윤곽 추정, 참 뒤는 잠정치.
+	noses.clear()
 	var z := -1.59
-	var r := .39
-	wall(at(10.04,.39),at(10.04,.61),z,z,2.68,ROCK)
-	wall(at(8.52,.39),at(8.52,.41),z,z,3.15,ROCK)
-	strip(at(8.52,.41),at(10.04,.61),at(10.04,.39),at(8.52,.39),z,z,STONE)
-	for flight_index in 2:
-		var count := 11 if flight_index==0 else 9
-		var depth := .238 if flight_index==0 else .215
-		var rise := .166 if flight_index==0 else .169
+	var r := .197
+	wall(at(9.60,r),at(9.60,.56),z,z,1.70,ROCK)
+	beam(at(8.04,-3.55),at(8.03,-5.17),1.04,4.12,1.07,PLASTER)
+	wall(at(8.10,r),at(8.10,.34),z,z,3.15,ROCK)
+	strip(at(8.10,.34),at(9.60,.56),at(9.60,r),at(8.10,r),z,z,STONE)
+	for flight in [[8.10,9.60,12,.215,.144,.89],[8.62,9.77,9,.226,.17,.58],[8.97,9.77,9,.21,.167,.76]]:
+		var left: float = flight[0]
+		var right: float = flight[1]
 		var start := r
 		var base := z
-		for i in count:
-			var a := at(8.52,r)
-			var b := at(10.04,r)
-			r -= depth
-			quad(xyz(a,z-.02),xyz(b,z-.02),xyz(b,z+rise),xyz(a,z+rise),ROCK)
-			z += rise
-			strip(a,b,at(10.04,r),at(8.52,r),z,z,"bfb8aa")
-		rail(at(8.58,start),at(8.58,r),base+.72,z+.72,PLASTER)
-		for side in [8.52,10.04]:
-			wall(at(side,start),at(side,r),base,z,1.38,ROCK)
-			if flight_index==0:
-				wall(at(side,start),at(side,r),base+1.38,z+1.38,1.3,ROCK)
-			wall(at(side,r),at(side,r-.94),z,z,1.38,ROCK)
-		strip(at(8.52,r),at(10.04,r),at(10.04,r-.94),at(8.52,r-.94),z,z,STONE)
-		r -= .94
-	beam(at(8.52,r),at(10.04,r),z-.46,z+2.3,.12,PLASTER)
+		for i in flight[2]:
+			var a := at(left,r)
+			var b := at(right,r)
+			if left==8.10:
+				right += .17/12.
+			r -= flight[3]
+			quad(xyz(a,z-.02),xyz(b,z-.02),xyz(b,z+flight[4]),xyz(a,z+flight[4]),"756c62")
+			z += flight[4]
+			noses.append(xyz(b,z))
+			if left>8.10:
+				beam(a,b,z-.021,z,.022,"afa392")
+			strip(a,b,at(right,r),at(left,r),z,z,"aaa192")
+		var landing := r
+		r -= flight[5]
+		strip(at(left,landing),at(right,landing),at(right,r),at(left,r),z,z,STONE)
+		for side in [left,right]:
+			var height := 3.12 if side==left else 1.70
+			var near: float = left if side==left else flight[1]
+			wall(at(near,start),at(side,landing),base,z,height,ROCK)
+			wall(at(side,landing),at(side,r),z,z,height,ROCK)
+		if left==8.10:
+			rail(at(8.16,start),at(8.16,landing),base+.19,z+.105,PLASTER)
+			rail(at(9.56,start),at(9.73,landing),base+.19,z+.105,PLASTER)
+			wall(at(left,r),at(8.62,r),z,z,2.65,ROCK)
+		elif left==8.62:
+			wall(at(left,r),at(8.97,r),z,z,1.93,ROCK)
+	beam(at(8.97,r),at(9.77,r),z-.46,z+2.3,.12,"657550")
+
+func stair_check() -> int:
+	var rows := [565,490,434,382,340,303,270,240,215,193,173,155]
+	var inverse := Basis.from_euler(Vector3(deg_to_rad(-25.),deg_to_rad(13.-315.),0.)).inverse()
+	var eye := xyz(at(VIEWS[2][1],VIEWS[2][2]),VIEWS[2][3]+EYE)
+	var peak := Vector2.ZERO
+	for i in rows.size():
+		var ray := inverse*(noses[i]-eye)
+		var uv := Vector2(320,320)+Vector2(ray.x,-ray.y)*320./(-ray.z)
+		peak = peak.max((uv-Vector2(357,rows[i])).abs())
+	print("N271 H315 lower flight peak x/y ",peak)
+	return int(peak.x>10. or peak.y>10.)
 
 # 640px 원본에서 벽의 하단과 오른쪽 턱 외측을 판독. 다른 구역에는 적용하지 않는다.
 func edge_check() -> int:
@@ -153,7 +179,7 @@ func extra_checks() -> int:
 	for row in SECTIONS:
 		path.append(at(row[0],(row[1]+row[2])*.5))
 	path[-1] = at(15.17,.85)
-	for route in [path,[at(9.45,.96),at(9.45,-5.74)]]:
+	for route in [path,[at(9.45,.96),at(9.13,.45),at(9.13,-3.),at(9.34,-5.45),at(9.34,-8.1)]]:
 		foot = route[0]
 		level = -1.30 if route==path else -1.59
 		for direction in 2:
@@ -164,7 +190,7 @@ func extra_checks() -> int:
 						return 1
 			route.reverse()
 	print("N289–N271 lane and stairs round trips OK")
-	return edge_check()
+	return edge_check()+stair_check()
 
 func _ready() -> void:
 	super()
