@@ -2307,7 +2307,9 @@ func check_port_road() -> void:
 		Vector3(112.93,0,-78.6),Vector3(115.76,0,-81.45),Vector3(117.84,0,-83.62)])
 	for p: Vector3 in [Vector3(78.20,31.24,-69.51),Vector3(82.35,31.12,-69.17),
 			Vector3(86.48,30.88,-69.26),Vector3(88.54,30.59,-69.54),
-			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59)]:
+			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
+			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
+			Vector3(111.48,30.04,-76.21),Vector3(111.84,30.02,-75.82)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 인쇄소 동쪽 철길 전망 난간 누락 "+str(p))
 			failed = true
