@@ -263,7 +263,7 @@ func _ready() -> void:
 		add_child(walker.west_rise)
 		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
 		walker.hill.harbor_turn.road_material = village.finish("Paving")
-		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
+		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"))
 		village.plant_groups(walker.hill.orchard_trail.plants)
 		walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
 		add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
@@ -900,10 +900,22 @@ func _ready() -> void:
 				var h := walker.height_at(flat)
 				assert(is_finite(h),str(flat))
 				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+		if "--n288" in OS.get_cmdline_user_args() and full:
+			# 원본 네 방향을 같은 위치와 정사각 화각으로 비교한다.
+			views.clear()
+			camera.fov = 88.
+			var flat := Vector2(92.94,-71.19)
+			var eye := Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y)
+			for angle: Vector2 in [Vector2(-9,0),Vector2(-54,-25),Vector2(-9,-25),Vector2(36,-25)]:
+				var ray := Vector3.FORWARD.rotated(Vector3.RIGHT,deg_to_rad(angle.y))
+				views.append([eye,eye+ray.rotated(Vector3.UP,-deg_to_rad(angle.x))])
+			if "--landing" in OS.get_cmdline_user_args():
+				flat = Vector2(89.85,-74.52)
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(93.05,30.92,-71.25)])
 		if "--garden-steps" in OS.get_cmdline_user_args() and full:
 			views.clear()
-			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.83,71.91,92.1,75.7,32.26],
-					[92.05,75.96,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
+			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.88,72.04,90.3,75.1,31.9],
+					[89.85,74.52,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
 					[93.04,71.18,93.61,72.68,30.13],[94.58,71.62,93.22,72.56,30.52]]:
 				var flat := Vector2(aim[0],-aim[1])
 				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
