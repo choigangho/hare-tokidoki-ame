@@ -116,10 +116,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
 		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
 		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
-	var tip := BayLane.BRICK_START
-	var last_post := port_barrier([[95.58,70.50,29.46],[96.58,70.74,29.46],[97.55,70.96,29.49],
-		[98.54,71.19,29.55],[99.51,71.42,29.63],[100.50,71.64,29.70],[tip.x,-tip.z,tip.y]])
-	bay_parapet(last_post)
+	bay_parapet(BayLane.BRICK_START)
 	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
 		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
 		["ajisai",81.,27.4,-67.,.92,1.],["ajisai",82.,27.32,-67.,.67,2.5],
@@ -157,12 +154,13 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			bay_cut(record.rails[1])
 			var lane := BayLane.new()
 			add_child(lane)
-			for edge in lane.build(tile_beds,part_material):
+			for edge in lane.build(tile_beds,part_material,ground):
 				var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
 				for point in edge:
 					bounds = bounds.expand(Vector2(point.x,point.z))
 				rails.append(edge)
 				limits.append(bounds.grow(.35))
+			leaves.verge(lane.shade_frame(),ground)
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
@@ -1592,7 +1590,7 @@ func bay_parapet(post: Vector3) -> void:
 
 # 체육관 아래 밭의 낮은 철제 난간. 반사판은 양 끝 기둥에서 길 쪽을 향한다.
 # 차도와 바다 사이의 둥근 강관. 바깥쪽 곡선에 맞춰 연결부를 지주 중심에 둔다.
-func port_barrier(points: Array) -> Vector3:
+func port_barrier(points: Array) -> void:
 	var path := PackedVector3Array()
 	var pipes := {}
 	var bounds := Rect2()
@@ -1630,7 +1628,6 @@ func port_barrier(points: Array) -> Vector3:
 				tube(pipes,p+Vector3.UP*h,.046,.02,"d2943e")
 			tube(pipes,p+Vector3.UP*.692,.046,.016,BAND)
 	finish_tubes(pipes,10)
-	return path[-1]
 
 func bank_fence(path: PackedVector3Array) -> void:
 	var up := Vector3.UP
