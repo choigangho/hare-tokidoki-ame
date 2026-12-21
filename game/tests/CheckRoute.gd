@@ -2481,6 +2481,18 @@ func check_port_road() -> void:
 
 func check_port_steps() -> void:
 	var walker := town.walker
+	# 돌담을 따라 걸을 수 있는 선과 벽면을 따로 검사한다.
+	for p: Vector3 in [Vector3(67.48,31.36,-80.20),Vector3(64.02,32.55,-83.91),Vector3(65.82,32.55,-83.54)]:
+		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town] 인쇄소 굽이 돌담 경계 누락 "+str(p))
+			failed = true
+			return
+	# 기와 담이 측구 덮개를 막지 않는지 확인한다.
+	for p: Vector2 in [Vector2(67.02,-80.23),Vector2(67.97,-79.11),Vector2(68.93,-78.)]:
+		if walker.hill.blocked(p,31.32):
+			push_error("[town] 인쇄소 기와 담이 측구 안쪽으로 돌출 "+str(p))
+			failed = true
+			return
 	for x: float in [64.41,64.92,65.43]:
 		var start := Vector3(x,0,-81.32)
 		var end := Vector3(x,0,-85.86)
