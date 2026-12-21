@@ -4,6 +4,7 @@ const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
 const MarketPark := preload("res://world/districts/harbor/MarketPark.gd")
 const FlowerBoat := preload("res://world/districts/harbor/FlowerBoat.gd")
 const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
+const GardenSteps := preload("res://world/districts/harbor/GardenSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
 const EYE := 1.56
@@ -268,6 +269,10 @@ func height_at(flat: Vector2) -> float:
 				h = lerpf(a.y,b.y,t)
 		if is_finite(h) or heightmap.is_empty():
 			return h
+	if hill and GardenSteps.AREA.has_point(flat):
+		var garden_step := GardenSteps.floor_at(flat)
+		if is_finite(garden_step):
+			return garden_step
 	if hill and flat.x>93. and flat.x<103. and absf(flat.y+72.5)<1.5:
 		var first_step := preload("res://world/districts/harbor/PortSteps.gd").floor_at(flat)
 		if is_finite(first_step):
@@ -430,6 +435,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and GardenSteps.AREA.has_point(at) and GardenSteps.blocked(at):
+		return true
 	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
 		return true
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):

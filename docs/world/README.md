@@ -67,6 +67,8 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 
 `--shot --ascent`는 전망길을 올라가는 방향으로 찍는다. `--shot --trails`는 선로 위와 신사 옆 흙길, 두 길이 이어지는 계단을 확인한다. `tools/world/trails.py`가 보행 경로에서 두 구간을 찾아 `trail.bin`에 흙길 폭을 기록한다. 차도나 계단 위에는 풀을 심지 않는다.
 
+`--shot --garden-steps`는 목조집 앞 갈림길과 산쪽 계단, 참에서 보는 바다, 인쇄소 쪽에서 접근하는 모습을 찍는다. N288의 흰 손잡이와 오른쪽 석축을 참고했다. 14단과 윗참의 나무문은 지형과 집 사이 간격에 따른 추정이다. N287은 아래 골목이다.
+
 `--shot --f6`는 전체 지도에서 인쇄소 동쪽부터 목조집까지 네 지점을 잇는다. 0~2번은 목조집 쪽, 3~5번은 인쇄소 쪽을 보행 눈높이로 찍는다.
 
 --shot --harbor는 보행면 여섯 곳에서 바다 쪽을 두 방향씩 찍는다. --shot --viewwalk는 출발점에서 전망 지점으로 가는 경로를 점검한다. CheckRoute의 --districts 검사에 HARBOR_VIEW 왕복이 포함되며 Bench의 다섯 번째 고정 시점은 전망 지점이다.
