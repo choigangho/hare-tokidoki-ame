@@ -48,7 +48,7 @@ func east_end() -> void:
 		left = a
 		right = b
 		height = z
-	beam(left,right,height-1.,height+2.6,.12,PLASTER)
+	brick_end(left,right,height)
 	var pole := CylinderMesh.new()
 	pole.top_radius = .107
 	pole.bottom_radius = .14
@@ -62,6 +62,9 @@ func east_end() -> void:
 	beam(at(-.6,3.93),at(7.54,4.67),-5.,-4.2,7.3,"777567")
 	homes()
 	stairs()
+
+func brick_end(left: Vector2,right: Vector2,height: float) -> void:
+	beam(left,right,height-1.,height+2.6,.12,PLASTER)
 
 func homes() -> void:
 	# N289 H090, N284 H090. 도로보다 낮은 집과 외부 출입 계단.
