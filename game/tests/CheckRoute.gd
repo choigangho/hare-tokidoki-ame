@@ -2311,7 +2311,7 @@ func check_port_road() -> void:
 		Vector3(65.93,0,-80),Vector3(71.19,0,-73.93),Vector3(73.69,0,-72.29),
 		Vector3(76.44,0,-71.07),Vector3(79.39,0,-70.51),Vector3(81.39,0,-70.38),
 		Vector3(84.4,0,-70.27),Vector3(87.38,0,-70.57),Vector3(90.37,0,-70.96),
-		Vector3(95.34,0,-71.66),Vector3(99.25,0,-72.57),Vector3(101.24,0,-72.62),
+		Vector3(95.34,0,-71.66),Vector3(97.41,0,-71.86),Vector3(99.36,0,-72.31),Vector3(101.24,0,-72.62),
 		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.43,0,-76.93),
 		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
@@ -2341,6 +2341,16 @@ func check_port_road() -> void:
 				push_error("[town] 벽돌담 굽이의 통행 경계 오류 "+str(q))
 				failed = true
 				return
+	var west := Vector3(-5.93,0,1.38).normalized()
+	for x: float in [.3,1.1,2.6,3.46,4.45]:
+		var foot := brick+west*x-Vector3.UP*(.054*x)
+		for d: float in [.15,.85,1.66]:
+			var q := foot+west.cross(Vector3.UP)*d
+			var at := Vector2(q.x,q.z)
+			if walker.hill.blocked(at,foot.y)!=(d!=.85):
+				push_error("[town] 녹나무 아래 판자담 통행 경계 오류 "+str(q))
+				failed = true
+				return
 	# B2354 맞은편의 새 석축은 눈에 보이는 면과 충돌 경계가 일치해야 한다.
 	var bank_axis := Vector3(9.53,0,-8.57).normalized()
 	var inland := Vector3.UP.cross(bank_axis)
@@ -2357,7 +2367,7 @@ func check_port_road() -> void:
 		var line := PackedVector3Array()
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
-			var offset := shift*.46 if i>=road.size()-9 and i<road.size()-1 else shift
+			var offset := shift*.46 if i>=road.size()-11 and i<road.size()-1 else shift
 			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
