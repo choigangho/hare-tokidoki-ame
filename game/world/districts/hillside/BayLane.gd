@@ -79,10 +79,11 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	var west := west_bank(beds)
 	var bend := brick_bend(beds,pipes)
 	var borders := shaded_turn(beds,ground)
+	var alley := stone_alley(beds)
 	eaves(pipes)
 	finish_tubes(pipes)
 	finish_parts()
-	return [edge,wall,west,bend,borders[0],borders[1]]
+	return [edge,wall,west,bend,borders[0],borders[1],alley[0],alley[1]]
 
 func window_guards() -> void:
 	# 윗층 창턱이 골목 높이에 닿는 두 칸. 벽이 길에서 조금씩 멀어진다.
@@ -315,3 +316,66 @@ func cone(frame: Transform3D,base: Vector3) -> void:
 		node.mesh = mesh
 		node.position = frame*(base+Vector3.UP*((lo+hi)*.5))
 		add_child(node)
+
+# 목조집 서쪽. F6 사진의 석축과 블록담 사이로 길이 좁아진다.
+# 도로 중심의 표고를 따라가되 담의 윗선은 수평으로 단을 나눈다.
+func stone_alley(beds: Array) -> Array[PackedVector3Array]:
+	var ridge := PackedVector3Array()
+	var garden := PackedVector3Array()
+	var centers := PackedVector3Array([
+		Vector3(85.39,30.97,-70.30),Vector3(86.39,30.88,-70.43),
+		Vector3(87.38,30.76,-70.57),Vector3(88.38,30.61,-70.70),
+		Vector3(89.37,30.42,-70.83),Vector3(90.37,30.21,-70.96),
+		Vector3(91.36,30.,-71.10),Vector3(92.04,29.87,-71.19),
+		Vector3(93.35,29.63,-71.36),Vector3(94.35,29.51,-71.49)])
+	var sea := Vector3(.133,0,1).normalized()
+	for i in centers.size():
+		var width := 1.16 if i==0 else (.91 if i==1 else .76)
+		if i<=7:
+			ridge.append(centers[i]-sea*width)
+		garden.append(centers[i]+sea*width)
+	garden.append(shade_frame()*Vector3(6.078,-.33,0))
+	for i in range(1,ridge.size()):
+		var a := ridge[i-1]
+		var run := (ridge[i]-a).slide(Vector3.UP)
+		var side := run.normalized().cross(Vector3.UP)
+		var axes := Basis(run.normalized(),Vector3.UP,side)
+		var base := to_local(a+run*.5)
+		var length := run.length()
+		var top := 32.49 if i<5 else 32.24
+		var height := top-a.y+.55
+		# 석축 밑동이 길 쪽으로 나오고 흰 담은 안쪽으로 물러난다.
+		var lean := Basis(axes.x,Vector3.UP-side*.16,side)
+		piece(base+Vector3.UP*(height*.5-.55)-side*(.41+.08*height),
+			Vector3(length+.13,height,.996),"ridge_stone",lean)
+		var sill := base+Vector3.UP*(top-a.y)-side*.56
+		piece(sill+Vector3.UP*.478,Vector3(length+.045,.96,.25),"b5b2a4",axes)
+		piece(sill+Vector3.UP*.096,Vector3(length+.047,.19,.267),"938e80",axes)
+		piece(sill+Vector3.UP*.989,Vector3(length+.055,.079,.39),"444d4c",axes)
+		for j in 5:
+			piece(sill+axes.x*length*(j-2)*.2+Vector3.UP*1.035,
+				Vector3(.055,.054,.41),"64665f",axes)
+		if i in [2,4,5,7]:
+			var p := a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04)
+			beds.append(["fern",p.x,p.y,p.z,.29+.05*sin(i),i*2.1])
+	for i in range(1,garden.size()):
+		var a := garden[i-1]
+		var run := (garden[i]-a).slide(Vector3.UP)
+		var side := run.normalized().cross(Vector3.UP)
+		var axes := Basis(run.normalized(),Vector3.UP,side)
+		var length := run.length()
+		var top := 32.13-.2*floori((i-1)*.8)
+		var cap := to_local(a+run*.5)+Vector3.UP*(top-a.y)
+		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"817e74",axes)
+		for row in 8:
+			var mid := cap+side*.079-Vector3.UP*(.1+row*.2)
+			var count := 3 if row%2==0 else 4
+			for j in count:
+				var x0 := maxf(0.,j-.5*(row%2))/3.
+				var x1 := minf(3.,j+1.-.5*(row%2))/3.
+				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"938e80",axes)
+		if i<7:
+			var p := a+run*.61+side*.31
+			beds.append(["shrub",p.x,top-.24,p.z,.68+.13*cos(i*1.6),i*1.4])
+			beds.append(["fern",p.x,top-.025,p.z-.26,.35,i*.83])
+	return [ridge,garden]
