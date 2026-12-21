@@ -21,6 +21,15 @@ void fragment(){
 	float polish = lip*(1.-corners);
 	vec3 color = vec3(.133,.123,.116)*(.36+base*1.04+grit*4.6+speck*5.8);
 	color *= 1.-.26*shade-.39*corners+.12*polish;
-	ALBEDO = color*(.62+.50*top);
-	ROUGHNESS = .92-.22*polish-.08*grit;
+	float puddle = texture(rock,p.xz*.42).g;
+	float damp = smoothstep(.18,.44,puddle+.72*grit+.13*corners)*top;
+	float edge = smoothstep(.44,.5,local.z)*top;
+	color *= 1.-.36*damp+.21*edge;
+	ALBEDO = color*(.61+.53*top);
+	float relief = speck+.5*grit;
+	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+	vec3 a = cross(dy,NORMAL), b = cross(NORMAL,dx);
+	float det = dot(dx,a);
+	NORMAL = normalize(max(abs(det),.0000001)*NORMAL - sign(det)*.006*(dFdx(relief)*a+dFdy(relief)*b));
+	ROUGHNESS = .88-.17*polish-.39*damp;
 }

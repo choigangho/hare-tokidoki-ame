@@ -103,6 +103,39 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.shadow_blur = 1.05
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
 
+# 고도, 방위, 직사광, 세기, 하늘빛, 세기, 안개색, 끝 거리, 안개 농도, 구름 비율
+const AIR := [
+	[-47.,-32.,"ffe1ab",2.22,"bcd5ef",.48,"a4c7e2",570.,.36,.0],
+	[-52.,-32.,"ffefd8",.54,"d3dee7",.68,"b9c7d2",348.,.52,.68],
+	[-52.,-32.,"d3e0ee",.18,"b4cbe1",.62,"9baec6",236.,.79,.91],
+	[-36.,-48.,"ffdda2",1.92,"bfe0eb",.56,"c0d7dc",360.,.43,.28],
+	[-23.,-68.,"ffb36a",3.14,"c0bade",.43,"e6ac9e",410.,.52,.12]
+]
+var air_index := 0
+
+func set_air(index: int) -> void:
+	air_index = index
+	var a: Array = AIR[index]
+	var env := camera.environment
+	sunlight.rotation_degrees = Vector3(a[0],a[1],0)
+	sunlight.light_color = Color(a[2])
+	sunlight.light_energy = a[3]
+	env.ambient_light_color = Color(a[4])
+	env.ambient_light_energy = a[5]
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 15.
+	env.fog_depth_end = a[7]
+	env.fog_depth_curve = .87
+	env.fog_density = a[8]
+	env.fog_light_color = Color(a[6])
+	env.fog_sky_affect = .06
+	env.fog_sun_scatter = .12
+	env.sky.sky_material.set_shader_parameter("overcast",a[9])
+	env.sky.sky_material.set_shader_parameter("dusk",index==4)
+	if contact_material:
+		contact_material.set_shader_parameter("sun_ray",sunlight.global_basis.z)
+		contact_material.set_shader_parameter("sun_strength",clampf((a[3]-.6)*.55,0.,1.))
+
 func build_alley(in_town: bool) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -144,6 +177,7 @@ func build_alley(in_town: bool) -> void:
 	sun.shadow_blur = 1.3
 	if in_town and DisplayServer.get_name()!="headless":
 		var args := OS.get_cmdline_user_args()
+		set_air(["--cloudy","--rain-air","--clearing","--dusk"].find_custom(func(flag): return flag in args)+1)
 		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)

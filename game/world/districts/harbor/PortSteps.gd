@@ -15,6 +15,13 @@ var cement: Texture2D
 var tread := ShaderMaterial.new()
 
 func part_material(tint: String) -> Material:
+	if tint=="lamp":
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color("ffdfa0")
+		glass.emission_enabled = true
+		glass.emission = Color("ffb653")
+		glass.emission_energy_multiplier = 2.6
+		return glass
 	if tint=="tread":
 		return tread
 	if tint in ["904c42","86443b","99534a","65382f","4a4645"]:
@@ -107,6 +114,30 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	tube(pipes,Vector3(1.815,2.49,-.478),.018,.412,"babdc0",0.,PI*.5)
 	piece(Vector3(2.028,1.882,-.478),Vector3(.266,.556,.357),"324870",Basis(Vector3.BACK,.19))
 	piece(Vector3(1.97,2.152,-.478),Vector3(.296,.06,.373),"233553",Basis(Vector3.BACK,.19))
+	# 처마 밑 등과 세로 살, 문 옆으로 내려오는 전선관.
+	var hook := Vector3(2.41,3.73,-.04)
+	tube(pipes,hook-Vector3.UP*.166,.009,.34,"423936")
+	var lamp := hook-Vector3.UP*.466
+	tube(pipes,lamp,.091,.26,"lamp")
+	for side: float in [-1.,1.]:
+		tube(pipes,lamp+Vector3.UP*.139*side,.115,.025,"493935")
+	for i in 8:
+		tube(pipes,lamp+Vector3.RIGHT.rotated(Vector3.UP,i*PI*.25)*.094,.005,.268,"533d32")
+	var glow := OmniLight3D.new()
+	glow.position = lamp-Vector3.UP*.18
+	glow.light_color = Color("ffb862")
+	glow.light_energy = 1.12
+	glow.omni_range = 1.85
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 12.
+	add_child(glow)
+	for i in 2:
+		var last_wire := hook+Vector3(.11,0.,-.06*i)
+		for j in range(1,17):
+			var t := j/16.
+			var wire := hook+Vector3(.11+.45*t,-.18*sin(t*PI),-.06*i-1.32*t)
+			span(last_wire,wire,.012,.012,"322e29")
+			last_wire = wire
 	finish_tubes(pipes)
 	piece(Vector3(2.364,1.52,.544),Vector3(.802,.17,.146),STONE)
 	# N288 계단 옆에 바짝 붙은 덧칸. 아래는 거친 기초, 위는 겹쳐 댄 붉은 판재.
