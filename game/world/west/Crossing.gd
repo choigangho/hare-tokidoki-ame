@@ -7,7 +7,14 @@ const GREEN := "617251"
 # H270 p-25의 난간 바닥과 돌담 아래. 원거리 굽이는 추정이다.
 const LEDGE := [
 	[.58,-.58,.59,BASE],[1.,-.06,.71,-1.01],[2.,.07,.83,-1.03],
-	[3.8,.16,1.04,-1.06],[6.2,.45,1.29,-1.12],[9.,.61,1.48,-1.18]
+	[3.8,.16,1.04,-1.06],[6.2,.45,1.29,-1.12],[9.,.61,1.48,-1.18],
+	# N218 H090·270 P-25. 흰 난간 바닥에서 석축 하단까지.
+	[10.7,.79,1.57,-1.17],[12.32,.98,1.71,-1.12],
+	[13.42,1.04,1.8,-1.09],[14.6,1.09,1.86,-1.06],
+	[16.3,1.21,1.98,-1.02],[18.6,1.38,2.16,-.93],
+	[20.4,1.74,2.46,-.86],[23.1,2.39,3.16,-.7],
+	# RD028 끝과 LN097 접점은 사진이 없어 임시로 둔다.
+	[26.3,2.96,3.84,-.52],[30.5,3.58,4.46,-.41]
 ]
 # H180 p-25의 배수로 안쪽과 산 쪽 경계. 사진에 가려진 아래쪽은 별도 제작한다.
 const DOWN := [
@@ -64,21 +71,38 @@ func ledge(scene) -> void:
 		var end_l := p(-b[0],b[1])
 		var end_r := p(-b[0],b[2])
 		scene.strip(l,r,end_r,end_l,a[3],b[3],"4d4a46")
-		scene.wall(r,end_r,a[3],b[3],2.18,STONE)
+		var height := 2.18 if i<6 else 1.93
+		scene.wall(r,end_r,a[3],b[3],height,STONE)
+		if i>=5:
+			scene.quad(scene.xyz(r,a[3]+height),scene.xyz(end_r,b[3]+height),
+				scene.xyz(end_r,b[3]+height+.57),scene.xyz(r,a[3]+height+.57),GREEN)
 		scene.wall(l,end_l,a[3],b[3],.08,STONE)
-		for h in [.43,.87]:
+		for h in [.26,.58,.91]:
 			if i>1:
 				scene.rail(l,end_l,a[3]+h,b[3]+h,WHITE)
 		var count := ceili(l.distance_to(end_l)/1.5)
 		for k in (count if i>1 else 0):
 			var f := float(k)/count
 			var z := lerpf(a[3],b[3],f)
-			scene.block(l.lerp(end_l,f),Vector2(.045,.045),z,z+.87,WHITE)
+			scene.block(l.lerp(end_l,f),Vector2(.045,.045),z,z+.91,WHITE)
 		if i>1:
 			shrub(scene,end_l-north*1.96,b[3]-.88)
-		if i>1:
 			shrub(scene,end_r+north*1.77,b[3]+2.41)
-	scene.beam(p(-9.,.61),p(-9.,1.48),-2.,-.14,.1,STONE)
+		if i>=5:
+			scene.beam(l-north*2.,end_l-north*2.,-9.,minf(a[3],b[3])-2.4,5.1,"747559")
+			for k in 2:
+				shrub(scene,l.lerp(end_l,k*.5)-north*(2.66+.37*k),b[3]-.58+.45*sin(i*4.1+k))
+				shrub(scene,r.lerp(end_r,k*.5)+north*(1.37+.15*k),b[3]+2.56+.25*cos(i*2.4+k))
+	scene.beam(p(-30.5,3.58),p(-30.5,4.46),-2.,.79,.1,STONE)
+	shrub(scene,p(-1.92,-2.24),.14)
+	shrub(scene,p(-5.34,-2.94),-.18)
+	for at in [p(-6.18,-.17),p(-18.7,.64)]:
+		var pole := CylinderMesh.new()
+		pole.bottom_radius = .11
+		pole.top_radius = .083
+		pole.height = 8.
+		scene.mesh(pole,"98968d",scene.xyz(at,1.27))
+	scene.rail(p(-6.18,-.17),p(-18.7,.64),4.68,4.87,"514d44")
 
 func downhill(scene) -> void:
 	for i in range(1,DOWN.size()):
@@ -91,6 +115,7 @@ func downhill(scene) -> void:
 		scene.strip(l,r,end_r,end_l,a[3],b[3],"554f49")
 		scene.wall(r,end_r,a[3],b[3],1.86,"924f3d")
 		scene.wall(l,end_l,a[3],b[3],.11,STONE)
+		scene.beam((l+r)*.5,(end_l+end_r)*.5,-9.,minf(a[3],b[3])-.35,1.2,"807566")
 		shrub(scene,end_l-east*1.54,b[3]-.17)
 		shrub(scene,end_r+east*1.35,b[3]+2.32)
 	scene.beam(p(-.78,-6.1),p(.04,-6.1),-3.1,-1.65,.1,STONE)
@@ -101,6 +126,39 @@ func shrub(scene,at: Vector2,z: float) -> void:
 	crown.rings = 4
 	scene.mesh(crown,GREEN,scene.xyz(at,z)).scale = Vector3(2.88,2.41,2.82)
 	scene.block(at,Vector2(.16,.16),z-5.,z,"655341")
+
+func ledge_view(h: int) -> Array:
+	return [p(-13.42,1.25),h+9.,-1.09,"N218_%03d" % h]
+
+func ledge_fit(scene) -> int:
+	# H090과 H270에서 석축 하단만 비교한다. 난간에 가려진 반대쪽은 제외한다.
+	var errors := 0
+	for h in [90,270]:
+		var view := ledge_view(h)
+		var eye: Vector3 = scene.xyz(view[0],view[2]+scene.EYE)
+		var inverse := Basis.from_euler(Vector3(deg_to_rad(-25.),deg_to_rad(13.-view[1]),0.)).inverse()
+		var peak := 0.
+		for sample in [[380,317,425],[480,257,449],[580,213,487]]:
+			var prev := Vector2.ZERO
+			var found := false
+			for i in (range(8,-1,-1) if h==90 else range(8,LEDGE.size())):
+				var row: Array = LEDGE[i]
+				var ray: Vector3 = inverse*(scene.xyz(p(-row[0],row[2]),row[3])-eye)
+				if ray.z>=0.:
+					continue
+				var uv := Vector2(320.,320.)+Vector2(ray.x,-ray.y)*320./(-ray.z)
+				if prev.y>=sample[0] and uv.y<=sample[0]:
+					var x := lerpf(prev.x,uv.x,inverse_lerp(prev.y,uv.y,sample[0]))
+					peak = maxf(peak,absf(x-sample[1 if h==90 else 2]))
+					found = true
+					break
+				prev = uv
+			if not found:
+				errors += 1
+		print("%s stone peak %.1f px" % [view[3],peak])
+		if peak>25.:
+			errors += 1
+	return errors
 
 func check(scene) -> int:
 	var west := [center]
@@ -120,4 +178,4 @@ func check(scene) -> int:
 						return 1
 			route.reverse()
 	print("N237 three branches OK")
-	return 0
+	return ledge_fit(scene)

@@ -22,6 +22,8 @@ func _ready() -> void:
 	var views := lane.CAMERAS.duplicate()
 	for h in [0,180,270]:
 		views.append([lane.crossing.center,h+17.,lane.crossing.BASE,"N237_%03d" % h])
+	for h in [90,270]:
+		views.append(lane.crossing.ledge_view(h))
 	for view in views:
 		foot = view[0]
 		yaw = view[1]
