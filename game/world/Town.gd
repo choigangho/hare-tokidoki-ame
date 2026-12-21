@@ -922,7 +922,10 @@ func _ready() -> void:
 			var survey := "--survey" in OS.get_cmdline_user_args()
 			var flat := Vector2(92.85,-74.84) if survey else Vector2(93.2,-72.947)
 			var heading := -.6 if survey else 19.475
-			for angle: Vector2 in [Vector2(0,0),Vector2(-45,-25),Vector2(0,-25),Vector2(45,-25)]:
+			var angles := [Vector2(0,0),Vector2(-45,-25),Vector2(0,-25),Vector2(45,-25)]
+			if "--sides" in OS.get_cmdline_user_args():
+				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+			for angle: Vector2 in angles:
 				add_reference_view(flat,heading+angle.x,angle.y,33.05 if survey else -INF)
 			if "--landing" in OS.get_cmdline_user_args():
 				var landing := Vector2(91.077,-76.931)

@@ -12,6 +12,7 @@ const TOP := COUNT*RISE
 const AREA := Rect2(89.5,-78.5,5.5,6.6)
 const WHITE := "d7d6cb"
 var finish: Callable
+var wood := ShaderMaterial.new()
 var paint := ShaderMaterial.new()
 var tread := ShaderMaterial.new()
 var plaster := ShaderMaterial.new()
@@ -44,6 +45,10 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
+	if tint in ["56483e","413631","645346","4b3931","695544"]:
+		var board := wood.duplicate() as ShaderMaterial
+		board.set_shader_parameter("paint",Color(tint))
+		return board
 	if tint==WHITE or tint=="e1d6b8":
 		return paint
 	if tint=="b5b2a4":
@@ -57,6 +62,10 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	paint.set_shader_parameter("noise_tex",cement)
 	paint.set_shader_parameter("paint",Color("e6dfcd"))
 	paint.set_shader_parameter("surface_type",4)
+	wood.shader = paint.shader
+	wood.set_shader_parameter("grain",rock)
+	wood.set_shader_parameter("noise_tex",cement)
+	wood.set_shader_parameter("surface_type",2)
 	plaster.shader = preload("res://shaders/Patina.gdshader")
 	plaster.set_shader_parameter("grain",cement)
 	plaster.set_shader_parameter("noise_tex",cement)
@@ -114,7 +123,14 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	var lane := Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,-.185,1))
 	piece(Vector3(-1.72,-.182,-1.34),Vector3(1.19,.86,2.68),"tread",lane)
 	piece(Vector3(-2.29,.28,-1.34),Vector3(.16,.38,2.68),"817e74",lane)
-	piece(Vector3(-2.445,.38,-1.34),Vector3(.25,2.86,2.68),"ridge_stone",lane)
+	# 샛길의 나무 울타리는 비탈을 따라 낮게 이어진다.
+	for i in 29:
+		var t := i*.113-.51
+		var h := 1.22+.055*sin(i*7.4)+.022*cos(i*4.)
+		piece(Vector3(-2.354,.185*t+h*.5,-t),Vector3(.055,h,.108),["56483e","413631","645346","4b3931"][i%4],Basis(Vector3.RIGHT,.024*sin(i*4.1)))
+	for h: float in [.32,1.13]:
+		piece(Vector3(-2.315,h+.19,-1.05),Vector3(.079,.091,3.3),"695544",lane)
+	piece(Vector3(-2.35,1.44,-1.05),Vector3(.15,.045,3.32),"645346",lane)
 	piece(Vector3(-1.765,.87,-2.75),Vector3(1.45,2.65,.18),"ridge_stone")
 	piece(Vector3(-1.223,-.18,-1.46),Vector3(.14,2.56,2.92),"ridge_stone",slope)
 	piece(Vector3(-.994,TOP*.5-1.26,-LENGTH*.5),Vector3(.39,2.82,LENGTH),"817e74",slope)

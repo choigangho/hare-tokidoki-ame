@@ -383,17 +383,15 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
 		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
 	tile_beds.append(["kusu",90.52,31.16,-78.23,.63,1.8])
-	for j in 6:
-		var root_at := garden_steps.transform*Vector3(-2.49,1.49+j*.083,-.17-j*.46)
-		tile_beds.append(["shrub",root_at.x,root_at.y,root_at.z,.91+.22*sin(j),j*1.7])
 	for local: Vector3 in [Vector3(.769,1.78,.29),Vector3(.771,1.47,.15),Vector3(.775,1.98,.24)]:
 		var at := garden_steps.transform*local
 		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
-	for j in 13:
-		var t := .15+j*.19
-		var at := garden_steps.transform*Vector3(-.971+.068*sin(j*4.),.17+t*garden_steps.RISE/garden_steps.RUN,-t)
-		tile_beds.append(["fern",at.x,at.y,at.z,.56+.17*cos(j),j*2.4])
 	leaves.rng.seed = 288
+	for k in 96:
+		var t := leaves.rng.randf_range(.04,2.54)
+		var x := leaves.rng.randf_range(-2.19,-1.34)
+		if x< -1.94 or x> -1.54 or k%4==0:
+			leaves.deposit(garden_steps.transform*Vector3(x,.185*t,-t))
 	for k in 38:
 		var i: int = [0,2,3,6,10][k%5]
 		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)

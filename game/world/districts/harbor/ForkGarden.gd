@@ -1,5 +1,5 @@
 extends RefCounted
-## 돌담 틈의 덩굴과 좁은 비탈 화단. 줄기, 잎맥, 꽃받침을 한 메시로 묶는다.
+## 돌담 틈의 덩굴과 좁은 비탈 화단. 줄기, 잎맥, 마른 잎을 한 메시로 묶는다.
 var mesh := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
 
@@ -14,7 +14,7 @@ func facet(a: Vector3,b: Vector3,c: Vector3,n: Vector3,tone: Color,tip: Color) -
 func stem(a: Vector3,b: Vector3,r: float) -> void:
 	var axis := a.direction_to(b)
 	var side := axis.cross(Vector3.BACK).normalized()*r
-	var green := Color("344826").srgb_to_linear()
+	var green := Color("433629" if r>.012 else "344826").srgb_to_linear()
 	for i in 3:
 		var arm := side.rotated(axis,TAU*i/3.)
 		var next := arm.rotated(axis,TAU/3.)
@@ -36,35 +36,89 @@ func leaf(a: Vector3,dir: Vector3,length: float,normal: Vector3) -> void:
 		facet(mid,tip,end,n+dir*.38,light*.63,light*1.22)
 		facet(mid+normal*.001,a,mid+side*.003,n,light*1.8,light*.5)
 
-func bloom(center: Vector3,r: float) -> void:
-	var base := Color("476ad9").lerp(Color("c598eb"),rng.randf()).srgb_to_linear()
-	for i in 46:
-		var height := 1.-1.4*(i+.5)/46.
-		var up := Vector3(sqrt(1.-height*height),height,0).rotated(Vector3.UP,2.4*i)
-		var bud := center+up*r*rng.randf_range(.87,1.05)
-		var side := up.cross(Vector3.UP).normalized()
-		var petal := base.lerp(Color(.77,.89,1.),rng.randf_range(0.,.36))*(.64+.39*height)
-		for j in 4:
-			var axis := side.rotated(up,PI*.5*j+i)
-			var tip := bud+(axis+up*.31)*r*.296
-			var wing := up.cross(axis)*r*.124
-			var mid := bud.lerp(tip,.68)
-			facet(bud,mid-wing,tip,up-axis*.32,petal*.42,petal)
-			facet(bud,tip,mid+wing,up+axis*.18,petal*.48,petal*1.18)
+# 가지 끝에는 밝은 새잎, 안쪽에는 넓고 짙은 잎을 모은다.
+func spray(root: Vector3,axis: Vector3,size: float,slim: bool) -> void:
+	var tip := root+axis
+	stem(root,tip,.004*size)
+	var count := 15 if slim else 10
+	var tint := Color("214334").lerp(Color("6f8b38"),rng.randf()).srgb_to_linear()
+	for i in count:
+		var t := float(i)/count
+		var a := root.lerp(tip,.34+.66*t)
+		var dir := Vector3(1.,rng.randf_range(-.38,.28)+.48*t,0.).rotated(Vector3.UP,i*2.4+axis.x*12.)
+		var side := dir.cross(Vector3.UP).normalized()
+		var length := rng.randf_range(.13,.225)*size
+		var end := a+length*(dir-Vector3.UP*.22)
+		var mid := a.lerp(end,.5)+Vector3.UP*length*.21
+		var tone := tint*(.45+t*.7)
+		for sign_x: float in [-1.,1.]:
+			var wing := side*sign_x
+			var edge := mid+length*(wing*(.075 if slim else .266)-Vector3.UP*.077)
+			var n := Vector3.UP+wing*.46-dir*dir.y
+			facet(a,mid,edge,n,tone*.35,tone)
+			facet(mid,end,edge,n+dir*.62,tone*.72,tone*1.17)
+
+func shrub(root: Vector3,height: float,radius: float,count: int) -> void:
+	for i in count:
+		var dir := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		var joint := root+dir*radius*.32+Vector3.UP*height*rng.randf_range(.22,.72)
+		var end := joint+dir*radius*rng.randf_range(.35,.84)+Vector3.UP*height*rng.randf_range(.08,.39)
+		stem(root,joint,.018)
+		stem(joint,end,.011)
+		for j in 6:
+			var axis := Vector3(.26,rng.randf_range(-.18,.34),0.).rotated(Vector3.UP,j*2.4+i)
+			spray(joint.lerp(end,.14+j*.17),axis,rng.randf_range(.78,1.51),i%4==1)
 
 func build(parent: Node3D) -> void:
 	rng.seed = 288
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in 21:
-		var t := .13+float(j)*.128
-		var root := Vector3(-.973,.16+.6*t,-t)
-		var top := root+Vector3(rng.randf_range(-.15,.14),rng.randf_range(.29,.59),rng.randf_range(-.11,.11))
-		stem(root,top,.005)
-		for k in 10:
-			var dir := Vector3(1.,rng.randf_range(-.12,.48),0.).rotated(Vector3.UP,j*1.3+k*2.38)
-			leaf(root.lerp(top,.15+k*.078),dir,rng.randf_range(.13,.235),Vector3.UP)
-		if j%3!=1:
-			bloom(top,rng.randf_range(.078,.119))
+	# 계단 옆 좁은 흙에는 마른 잎 사이에 작은 풀만 남긴다.
+	for j in 165:
+		var t := rng.randf_range(.03,2.89)
+		var a := Vector3(rng.randf_range(-1.093,-.861),.186+.6*t,-t)
+		var d := Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(.022,.081)
+		d.y = -.6*d.z
+		var tone := Color("624835").lerp(Color("cea958"),rng.randf()).srgb_to_linear()
+		for side: float in [-.26,.26]:
+			var wing := d.cross(Vector3.UP)*side
+			wing.y = -.6*wing.z+.006
+			facet(a,a+d,a+d*.56+wing,Vector3.UP,tone*.65,tone)
+	for t: float in [.28,.36,1.27,1.42,1.48,2.32]:
+		spray(Vector3(-.97,.18+.6*t,-t),Vector3(.03,.097,.01),.53,true)
+	# 서쪽 울타리 안 나무와 남동쪽 담의 상록 관목.
+	for j in 4:
+		shrub(Vector3(-2.87,.27,-.63*j),2.32+.36*sin(j),.44,10)
+	var trunk := Vector3(-3.19,-.25,.13)
+	for j in 5:
+		var tip := trunk+Vector3(.57,3.47+.37*sin(j),0.).rotated(Vector3.UP,j*2.4)
+		stem(trunk,tip,.076)
+		shrub(tip-Vector3.UP*.48,1.67,.86,12)
+	for j in 6:
+		var x := 92.05+j*.54
+		var base := parent.to_local(Vector3(x,29.46,-70.63-.19*(x-92.)+.12*maxi(0,j-3)))
+		shrub(base,2.35+.33*sin(j*3.7),.46,14)
+		# 담에서 길 쪽으로 늘어진 아래층 잎.
+		var lip := base+parent.basis.inverse()*Vector3(0,1.58,-.21)
+		stem(base,lip,.028)
+		shrub(lip,-1.26+.26*sin(j*2.),.36,10 if j<5 else 5)
+		if j in [1,3]:
+			stem(base,base+Vector3.UP*1.46,.046)
+			shrub(base+Vector3.UP*1.46,2.52,.72,16)
+		if j==3:
+			var crown := base+Vector3.UP*3.54
+			stem(base,crown,.092)
+			for k in 13:
+				var axis := Vector3(.46,rng.randf_range(-.4,.39),0.).rotated(Vector3.UP,k*2.4)
+				var hub := crown+axis
+				stem(crown,hub,.014)
+				var shade := Color("395520").lerp(Color("869834"),rng.randf()).srgb_to_linear()
+				for m in range(-8,9):
+					var ray := axis.normalized().rotated(Vector3.UP,m*.142)
+					var elbow := hub+ray*.37
+					var end := elbow+ray*.19-Vector3.UP*rng.randf_range(.21,.56)
+					var wing := ray.cross(Vector3.UP)*.035
+					facet(hub,elbow-wing,elbow+wing,ray+Vector3.UP,shade*.38,shade*.7)
+					facet(elbow-wing,elbow+wing,end,ray,shade*.7,shade*.34)
 	# 가지가 내려오며 돌의 틈을 비스듬히 따른다.
 	for origin: float in [-2.45,-1.53,-.45,.17]:
 		for j in 4:
