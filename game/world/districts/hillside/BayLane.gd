@@ -340,7 +340,24 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 	for i in 6:
 		var x := -.36+.976*i
 		bank.append(frame*Vector3(x,-.054*x,1.66))
-	bank.append(frame*Vector3(4.52,-.27,2.69))
+	# N288에서 목조집 기단과 N291 석축 사이로 보이던 단면을 잇는다.
+	var corner := frame*Vector3(4.52,-.27,1.66)
+	var base := Vector3(95.32,29.52,-73.08)
+	var axis := (corner-base).slide(Vector3.UP).normalized()
+	var back := axis.cross(Vector3.UP)
+	var mid := base.lerp(corner,.5)-back*.26
+	var axes := Basis(axis,Vector3.UP,back)
+	piece(to_local(mid+Vector3.UP*.48),Vector3(corner.distance_to(base)+.03,2.27,.52),"ridge_stone",global_basis.inverse()*axes)
+	piece(to_local(mid+Vector3.UP*1.627),Vector3(corner.distance_to(base)+.04,.055,.56),"938e80",global_basis.inverse()*axes)
+	bank.append(base)
+	var pole := local*Vector3(1.78,0.,1.7)
+	var pipes := {}
+	tube(pipes,pole+Vector3.UP*3.18,.086,6.95,"938e80")
+	for h: float in [.97,1.12,4.68,5.56,6.26]:
+		tube(pipes,pole+Vector3.UP*h,.094,.046,"444d4c")
+		if h>4.:
+			piece(pole+Vector3.UP*h,Vector3(.056,.045,1.24),"625140",local.basis)
+	finish_tubes(pipes)
 	return [fence,bank]
 
 func cone(frame: Transform3D,base: Vector3) -> void:
@@ -394,7 +411,6 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var axes := Basis(run.normalized(),Vector3.UP,side)
 		var base := a+run*.5
 		var length := run.length()
-		# 갈림길에서는 석축 윗선을 화단 턱까지 낮춘다.
 		if i>SHEETS+4:
 			var cap := .83 if i==SHEETS+5 else .27
 			piece(base+Vector3.UP*(cap*.5-.3)-side*.165,Vector3(length+.015,cap+.6,.308),"ridge_stone",axes)
@@ -423,6 +439,20 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var length := run.length()
 		if i<=SHEETS:
 			tin_panel(a,run,axes,i)
+			continue
+		if i>=13:
+			var count := ceili(length/.11)
+			for j in count:
+				var foot := a+run*((j+.5)/count)
+				var h := 1.17+.043*sin(i*12.5+j*3.91)
+				piece(foot+side*.085+Vector3.UP*(h*.5-.23),Vector3(length/count-.004,h+.46,.059),["554439","68503d","584436"][(i+j)%3],axes)
+			if i in [16,17]:
+				var metal := Basis(run.normalized(),Vector3.UP,side)
+				for k in 24:
+					var q := a+run*((k+.5)/24.)+side*(.027+.011*(k%2))
+					piece(q+Vector3.UP*.62,Vector3(length/24.+.001,1.18+.04*sin(k),.025),"625140" if k%7==0 else "64665f",metal)
+			for h: float in [.27,1.09]:
+				span(a+Vector3.UP*h,a+run+Vector3.UP*h,.076,.086,"625140")
 			continue
 		var top := 32.13-.2*floori((i-SHEETS-1)*.8)
 		var cap := a+run*.5+Vector3.UP*(top-a.y)

@@ -1,18 +1,17 @@
 extends "res://world/buildings/Structure.gd"
 ## N288에서 목조집 계단 왼쪽으로 갈라지는 산쪽 계단.
 ## 상단 연결은 미확인. 지형에 맞춰 단수와 참의 높이를 추정했다.
-const FOOT := Vector3(93.251,29.60,-74.317)
-const RIGHT := Vector3(.768842,0,-.639439)
-const UPHILL := Vector3(-.639439,0,-.768842)
+const FOOT := Vector3(92.626,29.60,-73.04)
+const RIGHT := Vector3(.130526,0,-.991445)
+const UPHILL := Vector3(-.991445,0,-.130526)
 const COUNT := 12
 const RISE := 1.764/COUNT
 const RUN := .245
 const LENGTH := COUNT*RUN
 const TOP := COUNT*RISE
-const AREA := Rect2(89.5,-78.5,5.5,6.6)
+const AREA := Rect2(88.,-75.,7.,5.)
 const WHITE := "d7d6cb"
 var finish: Callable
-var wood := ShaderMaterial.new()
 var paint := ShaderMaterial.new()
 var tread := ShaderMaterial.new()
 var plaster := ShaderMaterial.new()
@@ -21,8 +20,6 @@ static func floor_at(at: Vector2) -> float:
 	var d := Vector3(at.x,0,at.y)-FOOT
 	var along := d.dot(UPHILL)
 	var across := d.dot(RIGHT)
-	if across>=-2.07 and across< -1.30 and along>=-.48 and along<2.53:
-		return FOOT.y+maxf(0.,along)*.185
 	if along<0. and along>=-1.28 and across>=-1.51 and across<.55 and at.y< -72.41:
 		return FOOT.y
 	if absf(across)>.49 or along<0. or along>LENGTH+.78:
@@ -33,11 +30,8 @@ static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-FOOT
 	var across := d.dot(RIGHT)
 	var along := d.dot(UPHILL)
-	if along>-.05 and along<2.8:
-		if (across< -2.07 and across> -2.38) or (across< -.79 and across>=-1.3):
-			return true
-		if along>=2.53 and across<=-1.3 and across>=-2.07:
-			return true
+	if along>=0. and along<LENGTH and across<-.49 and across> -1.31:
+		return true
 	if along<0. and along>-.83 and across>.54 and across<.96:
 		return true
 	if along<-.07 or along>LENGTH+1.:
@@ -45,10 +39,6 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
-	if tint in ["56483e","413631","645346","4b3931","695544"]:
-		var board := wood.duplicate() as ShaderMaterial
-		board.set_shader_parameter("paint",Color(tint))
-		return board
 	if tint==WHITE or tint=="e1d6b8":
 		return paint
 	if tint=="b5b2a4":
@@ -62,10 +52,6 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	paint.set_shader_parameter("noise_tex",cement)
 	paint.set_shader_parameter("paint",Color("e6dfcd"))
 	paint.set_shader_parameter("surface_type",4)
-	wood.shader = paint.shader
-	wood.set_shader_parameter("grain",rock)
-	wood.set_shader_parameter("noise_tex",cement)
-	wood.set_shader_parameter("surface_type",2)
 	plaster.shader = preload("res://shaders/Patina.gdshader")
 	plaster.set_shader_parameter("grain",cement)
 	plaster.set_shader_parameter("noise_tex",cement)
@@ -119,19 +105,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	stone.finish(self,rock,cement)
 	if DisplayServer.get_name()!="headless":
 		preload("res://world/districts/harbor/ForkGarden.gd").new().build(self)
-	# 화단을 끼고 오르는 낮은 샛길과 안쪽 경계석.
-	var lane := Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,-.185,1))
-	piece(Vector3(-1.72,-.182,-1.34),Vector3(1.19,.86,2.68),"tread",lane)
-	piece(Vector3(-2.29,.28,-1.34),Vector3(.16,.38,2.68),"817e74",lane)
-	# 샛길의 나무 울타리는 비탈을 따라 낮게 이어진다.
-	for i in 29:
-		var t := i*.113-.51
-		var h := 1.22+.055*sin(i*7.4)+.022*cos(i*4.)
-		piece(Vector3(-2.354,.185*t+h*.5,-t),Vector3(.055,h,.108),["56483e","413631","645346","4b3931"][i%4],Basis(Vector3.RIGHT,.024*sin(i*4.1)))
-	for h: float in [.32,1.13]:
-		piece(Vector3(-2.315,h+.19,-1.05),Vector3(.079,.091,3.3),"695544",lane)
-	piece(Vector3(-2.35,1.44,-1.05),Vector3(.15,.045,3.32),"645346",lane)
-	piece(Vector3(-1.765,.87,-2.75),Vector3(1.45,2.65,.18),"ridge_stone")
+	# 낮은 쪽 경계는 실제 골목과 맞닿는다.
 	piece(Vector3(-1.223,-.18,-1.46),Vector3(.14,2.56,2.92),"ridge_stone",slope)
 	piece(Vector3(-.994,TOP*.5-1.26,-LENGTH*.5),Vector3(.39,2.82,LENGTH),"817e74",slope)
 	piece(Vector3(-.971,TOP*.5+.152,-LENGTH*.5),Vector3(.308,.058,LENGTH),"58483d",slope)
@@ -141,7 +115,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	piece(Vector3(.714,TOP*.5-.427,-LENGTH*.5),Vector3(.157,1.22,LENGTH),"817e74",slope)
 	piece(Vector3(.714,-.292,.126),Vector3(.157,.742,.252),"817e74",slope)
 	# 공통 진입부의 바닥. 돌 수선 자국과 같은 높이를 쓴다.
-	piece(to_local(Vector3(93.245,29.332,-73.47)),Vector3(3.81,.53,2.25),"tread",basis.inverse())
+	piece(to_local(Vector3(93.55,29.332,-72.51)),Vector3(2.33,.53,1.98),"tread",basis.inverse())
 	piece(Vector3(-.91,TOP+.49,-3.36),Vector3(.4,1.15,.09),"58483d")
 	for t: float in [.12,1.5,2.88]:
 		var h := .76+t*RISE/RUN
@@ -160,13 +134,16 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		# 밴드의 귀와 고정쇠.
 		piece(Vector3(.703,h,.493+(h-.80)*.024),Vector3(.066,.019,.012),"754c37")
 		span(Vector3(.671,h,.493+(h-.80)*.024),Vector3(.66,h,.493+(h-.80)*.024),.014,.014,"a98767")
-	# 참을 둘러싼 담과 안쪽 나무문.
+	# 계단참 하부의 돌기초와 안쪽 나무문.
+	piece(Vector3(-.06,TOP-.16,-3.68),Vector3(1.53,.32,.31),"938e80")
 	piece(Vector3(0,TOP+.54,-3.94),Vector3(1.72,1.5,.18),"b5b2a4")
 	piece(Vector3(0,TOP+1.3,-3.94),Vector3(1.78,.08,.29),"444d4c")
 	piece(Vector3(0,TOP+.244,-3.839),Vector3(1.72,.512,.075),"938e80")
-	# 샛길 끝의 낮은 담과 덮개.
-	piece(Vector3(-1.48,TOP+.35,-3.07),Vector3(1.45,1.50,.167),"b5b2a4")
-	piece(Vector3(-1.48,TOP+1.105,-3.07),Vector3(1.49,.076,.29),"444d4c")
+	# 계단참 위 회벽이 좌측 화단까지 이어진다.
+	piece(Vector3(-.27,TOP+.59,-3.84),Vector3(2.21,1.33,.14),"b5b2a4")
+	piece(Vector3(-.27,TOP+1.28,-3.84),Vector3(2.25,.07,.26),"444d4c")
+	piece(Vector3(-1.023,TOP+.35,-3.07),Vector3(.54,1.50,.167),"b5b2a4")
+	piece(Vector3(-1.023,TOP+1.105,-3.07),Vector3(.57,.076,.29),"444d4c")
 	for i in 8:
 		piece(Vector3(-.769,TOP+.82,-2.919-.122*i),Vector3(.066,1.62,.118),"685447" if i%3 else "58483d")
 	for h: float in [.19,1.42]:
@@ -183,7 +160,7 @@ func house_return(tubes: Dictionary) -> void:
 	var frame := transform.affine_inverse()*Transform3D(Basis(House.AXIS,Vector3.UP,House.OUT),House.BASE)
 	# 턱에 고인 물이 계단 모서리를 따라 내려가는 홈과 노출 배관.
 	var incline := Basis(Vector3(1,House.RISE/House.RUN,0),Vector3.UP,Vector3.BACK)
-	piece(frame*Vector3(1.02,.175,-.317),Vector3(2.045,1.3,.062),"938e80",frame.basis*incline)
+	piece(frame*Vector3(1.02,-.305,-.317),Vector3(2.045,.98,.087),"938e80",frame.basis*incline)
 	var foot := frame*Vector3(1.15,0.,-.408)
 	var tap := Vector3(.592,1.054,.914)
 	var axis := foot.direction_to(tap)
