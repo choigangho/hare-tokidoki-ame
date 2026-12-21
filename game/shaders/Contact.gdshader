@@ -3,6 +3,7 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 
 #include "res://shaders/CloudField.gdshaderinc"
 uniform vec3 sun_ray;
+uniform bool fine_detail = false;
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -39,6 +40,18 @@ void fragment(){
 		float s = small.y*VIEWPORT_SIZE.y*pixel*1.4142;
 		shade += crease(SCREEN_UV,unpack_z,z,small,s)
 			+ crease(SCREEN_UV,unpack_z,z,small*vec2(1.,-1.),s);
+		// 높은 해상도에서는 같은 거리를 대각선과 가로세로로 교차해 계단과 난간 밑을 부드럽게 한다.
+		if (fine_detail) {
+			vec2 diag = floor(span*.7071+.5)/VIEWPORT_SIZE;
+			float dr = diag.y*VIEWPORT_SIZE.y*pixel*1.4142;
+			vec2 near_uv = floor(span*.59+.5)/VIEWPORT_SIZE;
+			float nr = near_uv.y*VIEWPORT_SIZE.y*pixel;
+			shade += crease(SCREEN_UV,unpack_z,z,diag,dr)
+				+ crease(SCREEN_UV,unpack_z,z,diag*vec2(1.,-1.),dr)
+				+ crease(SCREEN_UV,unpack_z,z,vec2(near_uv.x,0.),nr)
+				+ crease(SCREEN_UV,unpack_z,z,vec2(0.,near_uv.y),nr);
+			shade *= .55;
+		}
 	}
 	ALBEDO = vec3(.009,.018,.038);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));

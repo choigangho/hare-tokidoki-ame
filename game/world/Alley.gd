@@ -5,6 +5,9 @@ var surfaces: Dictionary = {}
 var camera := Camera3D.new()
 var sunlight := DirectionalLight3D.new()
 var compact_shadows := false
+var fine_detail := false
+var previous_compact := false
+var contact_material: ShaderMaterial
 var plants: Dictionary = {}
 var world: Dictionary
 
@@ -62,8 +65,24 @@ func add_contact_shade(clouds: Texture2D) -> void:
 	shade.set_shader_parameter("summer_clouds",clouds)
 	shade.set_shader_parameter("sun_ray",sunlight.global_basis.z)
 	shade.render_priority = -120
+	contact_material = shade
 	screen.material_override = shade
 	camera.add_child(screen)
+
+# 기기별 기본값과 사용자가 고른 그림자 크기는 고화질을 끄면 복원한다.
+func set_fine_detail(enabled: bool) -> void:
+	if enabled==fine_detail:
+		return
+	if enabled:
+		previous_compact = compact_shadows
+	fine_detail = enabled
+	var viewport := get_viewport()
+	viewport.scaling_3d_scale = 1.5 if enabled else 1.
+	viewport.mesh_lod_threshold = .5 if enabled else 1.
+	if contact_material:
+		contact_material.set_shader_parameter("fine_detail",enabled)
+	set_compact_shadows(false if enabled else previous_compact)
+	print("[town] 고화질 ",enabled)
 
 # 전체 마을의 나무와 그림자 거리는 그대로 두고 첫 두 구간을 눈앞 계단에 집중한다.
 func set_compact_shadows(enabled: bool) -> void:
@@ -74,6 +93,14 @@ func set_compact_shadows(enabled: bool) -> void:
 	sunlight.directional_shadow_split_3 = .42 if enabled else .5
 	sunlight.directional_shadow_blend_splits = enabled
 	sunlight.shadow_blur = .83 if enabled else 1.3
+	sunlight.directional_shadow_max_distance = 48.
+	if fine_detail and not enabled:
+		sunlight.directional_shadow_max_distance = 72.
+		sunlight.directional_shadow_split_1 = .065
+		sunlight.directional_shadow_split_2 = .16
+		sunlight.directional_shadow_split_3 = .41
+		sunlight.directional_shadow_blend_splits = true
+		sunlight.shadow_blur = 1.05
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
 
 func build_alley(in_town: bool) -> void:
@@ -115,6 +142,8 @@ func build_alley(in_town: bool) -> void:
 		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
+		if "--fine-detail" in args:
+			set_fine_detail(true)
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
 	var house_begin := get_child_count()

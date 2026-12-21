@@ -1572,14 +1572,10 @@ func bay_parapet(post: Vector3) -> void:
 		Vector3(110.05,30.17,-75.44),
 		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
 		Vector3(112.21,30.,-75.42)]))
-	var bounds := Rect2(Vector2(post.x,post.z),Vector2.ZERO)
-	for p in edge:
-		bounds = bounds.expand(Vector2(p.x,p.z))
-	rails.append(edge)
-	limits.append(bounds.grow(.35))
-	# 창살 아래로 돌아가는 끝단은 배수로 위의 낮은 턱만 남긴다.
+	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
+	wall_boundary(edge.slice(0,-1))
+	wall_boundary(preload("res://world/buildings/HighWindows.gd").boundary())
 	curb_run(edge.slice(6,-1),false,.74)
-	curb_run(edge.slice(-2),false,.16)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74

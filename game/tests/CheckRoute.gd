@@ -2304,7 +2304,33 @@ func check_port_fork() -> void:
 			failed = true
 			return
 
+func check_bay_upper_entry() -> void:
+	var walker := town.walker
+	var entry := preload("res://world/buildings/HighWindows.gd")
+	for z: float in [.46,.58,.70]:
+		var start := entry.point(7.71,0.,z)
+		var end := entry.point(9.72,0.,z)
+		var at := Vector2(end.x,end.z)
+		check_step_strip(Vector2(start.x,start.z),at)
+		if failed:
+			return
+		if absf(walker.height_at(at)-30.85)>.01:
+			push_error("[town] B2354 윗문 계단참 높이 오류")
+			failed = true
+			return
+		var approach := entry.point(7.71,0.,1.45)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(approach.x,approach.z))
+		walker.eye = Vector3(approach.x,walker.foot_y+walker.EYE,approach.z)
+		follow(PackedVector3Array([start,end,start,approach]))
+		if failed:
+			return
+	print("[town] 해협 계단 위 B2354 철제 다섯 단과 윗문 세 줄 왕복 통과")
+
 func check_port_road() -> void:
+	check_bay_upper_entry()
+	if failed:
+		return
 	var walker := town.walker
 	var road := PackedVector3Array([Vector3(47.16,0,-95.03),Vector3(49.22,0,-94.8),
 		Vector3(51.07,0,-93.86),Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
@@ -2319,7 +2345,7 @@ func check_port_road() -> void:
 	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.54),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
 			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
-			Vector3(111.48,30.04,-76.21),Vector3(111.84,30.02,-75.82)]:
+			Vector3(111.48,30.04,-76.21),Vector3(112.12,29.95,-76.82)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 인쇄소 동쪽 울타리 경계 누락 "+str(p))
 			failed = true
