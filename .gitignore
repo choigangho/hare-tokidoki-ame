@@ -7,6 +7,3 @@ __pycache__/
 /legacy/local/
 /source/local/
 # 본편 지도는 game/generated/.gitignore에서 관리한다.
-
-# 재생성 가능한 간이 마을 전용 자료
-/game/.layout/

@@ -1,6 +1,5 @@
-extends Node3D
+extends "res://player/Walk.gd"
 ## F6 survey model. Local plan in metres, +Y uphill at photo heading 013.
-const EYE := 1.60
 const STONE := "aaa190"
 const PLASTER := "e7e1d4"
 const CAP := "474a4b"
@@ -32,15 +31,6 @@ const FLIGHTS := {
 var lips := {}
 var surfaces: Array[Dictionary] = []
 var materials := {}
-var cam: Camera3D
-var foot := Vector2.ZERO
-var level := 0.
-var yaw := 315.
-var pitch := -15.
-var reviewing := false
-
-func xyz(p: Vector2, h: float) -> Vector3:
-	return Vector3(p.x,h,-p.y)
 
 func mesh(shape: Mesh, paint: String, at: Vector3) -> MeshInstance3D:
 	if not materials.has(paint):
@@ -94,6 +84,7 @@ func point(i: int, edge: int) -> Vector2:
 	return Vector2(ROAD[i][edge],ROAD[i][edge+1])
 
 func street() -> void:
+	block(Vector2(-5.,0.),Vector2(80,55),-4,-2.4,"746b58")
 	for i in [9,10]:
 		var v := point(i,2)
 		block(v+Vector2(.0,.55),Vector2(2.93,.65),-2.3,ROAD[i][4]+1.15,STONE)
@@ -118,10 +109,6 @@ func street() -> void:
 		elif i>=15:
 			quad(xyz(b,z-2),xyz(c,h-2),xyz(c,1.37),xyz(b,1.37),STONE)
 			quad(xyz(b,1.37),xyz(c,1.37),xyz(c+Vector2.DOWN*.85,1.37),xyz(b+Vector2.DOWN*.85,1.37),STONE)
-	close_sample()
-
-func close_sample() -> void:
-	block(Vector2(-5.,0.),Vector2(80,55),-4,-2.4,"746b58")
 	# End of the sample, continuing toward the brick bend.
 	block(Vector2(18.2,3.4),Vector2(2,6),-3,3.6,"bcb9ac")
 	block(Vector2(-26.2,16.),Vector2(5,1.8),0,4.5,PLASTER)
@@ -266,48 +253,6 @@ func floor_at(p: Vector2, current: float) -> float:
 		if absf(height-current)<minf(.23,absf(best-current)):
 			best = height
 	return best
-
-func move_to(p: Vector2) -> bool:
-	var h := floor_at(p,level)
-	if not is_finite(h):
-		return false
-	for dir: Vector2 in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
-		if not is_finite(floor_at(p+dir*.135,h)):
-			return false
-	foot = p
-	level = h
-	return true
-
-func pose() -> void:
-	cam.position = xyz(foot,level+EYE)
-	cam.rotation_degrees = Vector3(pitch,13.-yaw,0.)
-
-func _physics_process(dt: float) -> void:
-	if reviewing:
-		return
-	var dir := Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_W))-float(Input.is_key_pressed(KEY_S)))
-	var step := dir.normalized().rotated(deg_to_rad(13.-yaw))*minf(.045,1.44*dt)
-	if not step.is_zero_approx() and not move_to(foot+step):
-		if is_zero_approx(step.x) or not move_to(foot+Vector2(step.x,0)):
-			move_to(foot+Vector2(0,step.y))
-	pose()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if reviewing:
-		return
-	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		yaw += event.relative.x*.12
-		pitch = clampf(pitch-event.relative.y*.12,-85.,85.)
-	if event is InputEventMouseButton and event.pressed:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventKey and event.pressed:
-		if event.keycode==KEY_ESCAPE:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if event.keycode==KEY_R:
-			foot = Vector2.ZERO
-			level = 0.
-			yaw = 315.
-			pitch = -15.
 
 func local_dimensions() -> bool:
 	for section in ROAD:

@@ -2,37 +2,24 @@
 
 일본 비탈 마을의 좁은 골목을 1인칭으로 걷는 이야기 게임. **Godot 4.8에서 [game/project.godot](game/project.godot)을 열고 F5**를 누르면 마을이 시작된다. 렌더러는 Mobile이다.
 
-## 처음 실행하기
+## 실행과 검사
 
-새로 받은 작업 폴더에는 [첫 구역](game/world/Alley.gd)과 선로 자료가 있다. 마을 전체를 보려면 지도를 한 번 만든다. 저장소 루트에서 실행하며 아래 경로는 개발용 맥 기준이다.
+F6 목조집 갈림길에서 시작한다. 마을은 [구역별 제작 기준](docs/world/README.md)에 따라 빈 공간에서 한 구역씩 이어 간다.
 
 ```sh
-bin=~/Downloads/Godot.app/Contents/MacOS/Godot
-"$bin" --version
-~/hare-cache/py11/bin/python tools/world/bake.py
-"$bin" --headless --path game --import
-"$bin" --path game
+godot --path game
+godot --headless --path game -- --check
+python3 tools/validation/check.py --full
+python3 tools/build/portable.py export/town.zip
 ```
 
-지도 생성에는 NumPy, SciPy, Shapely 2.1 이상과 scikit-image가 필요하다. [마을 안내](docs/world/README.md)에 조작법, 촬영 지점, 성능 측정과 원자료 출처가 있다.
+WASD로 걷고 마우스로 시선을 돌린다. R은 시작점 복귀, Esc는 마우스 해제다.
 
 | 작업 | 시작할 곳 |
 | --- | --- |
-| 마을과 구역 | [시작 장면](game/main.tscn) · [마을](game/world/Town.gd) · [항구 등 구역](game/world/districts/) |
-| 이동과 충돌 | [보행](game/player/Walk.gd) · [왕복 검사](game/tests/CheckRoute.gd) |
-| 지도 제작 | [지형 입력](tools/terrain/data/) · [생성기](tools/world/bake.py) · [메시 도구](tools/mesh/) |
+| 마을과 구역 | [시작 장면](game/main.tscn) · [F6](game/world/f6/F6.tscn) |
+| 이동과 충돌 | [보행](game/player/Walk.gd) · [F6와 왕복 검사](game/world/f6/F6.gd) |
+| 지도 제작 | [지형 입력](tools/terrain/data/) · [표고](tools/terrain/dem.py) · [메시 도구](tools/mesh/) |
 | 인물과 이야기 | [이식 후보](game/modules/README.md) · [스토리](docs/story/STORY_v10.md) · [원본](source/) |
 | 실행 자료 | [공용 자료](game/assets/) · [라이선스 기록](docs/release/) · [패키징](tools/build/portable.py) |
 | 개발 운영 | [공통 지침](AGENTS.md) · [교대와 Git](docs/work/README.md) · [과거 자료](legacy/README.md) |
-
-## 변경 후 검사
-
-```sh
-python3 tools/validation/check.py
-"$bin" --headless --path game --script res://tests/CheckStair.gd
-# 전체 지도를 만든 뒤
-python3 tools/validation/check.py --full
-"$bin" --headless --path game --script res://tests/CheckRoute.gd -- --districts
-```
-
-GitHub Actions의 **본편 검사**는 코드 변경 시 경로·UID와 계단을 확인한다. 수동 실행에서 전체 검사를 선택하면 파이썬 의존성을 설치하고 지도를 만든 뒤 마을을 왕복한다. 실행 자료만 묶어 다른 컴퓨터에서 확인하려면 `python3 tools/build/portable.py export/town.zip`을 쓴다. 압축을 푼 곳에 Godot 4.8이 필요하다. 스토어 출시용 빌드는 별도 작업이다.

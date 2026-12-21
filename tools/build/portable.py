@@ -8,31 +8,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def files():
     project = ROOT/'game'
-    for folder in ('world','player','shaders','tests','prints'):
+    for folder in ('world','player','shaders','tests'):
         for path in (project/folder).rglob('*'):
             if path.suffix in ('.gd','.uid','.gdshader','.gdshaderinc','.tscn','.json','.jpg','.import'):
                 yield path
-    for name in ('main.tscn','project.godot','generated/.gdignore','assets/.gdignore'):
+    for name in ('main.tscn','project.godot','assets/.gdignore'):
         yield project/name
     yield ROOT/'docs/world/README.md'
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
-        yield project/'generated'/name
-    world = project/'assets/map'
-    yield world/'world_v11.json'
-    yield world/'mesh/SM_Paths.glb'
-    yield world/'mesh/finish/SM_Finish_C1.glb'
-    for tree in ('kusu','kaki','sakura','shrub'):
-        yield world/'trees'/f'TR_{tree}.glb'
-    for key in ('camera_old','club_camera','bicycle','busstop_shelter','film_new','postbox_round','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
-        yield project/'assets/props'/f'SM_P_{key}.glb'
-    for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt','PretendardJP-Medium.otf','OFL_Pretendard.txt'):
-        yield project/'assets/fonts'/name
-    for channel in ('Color','NormalGL'):
-        yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
-    cc0 = project/'assets/textures/cc0'
-    yield cc0/'SOURCES.md'
-    for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
-        yield cc0/key/f'{key}_1K-JPG_Color.jpg'
 
 
 def pack(dest):
