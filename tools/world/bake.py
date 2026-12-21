@@ -137,7 +137,7 @@ def generate_homes(tmp,env):
     (base/"facade.sha256").write_text(facade_version())
 
 
-def read(path, *, street=False, scatter=False):
+def raw_parts(path, *, street=False):
     """tools/mesh/glb.py가 쓰는 연속 배열만 읽는다."""
     with path.open('rb') as f:
         f.seek(12)
@@ -162,6 +162,11 @@ def read(path, *, street=False, scatter=False):
         pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
                             for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
         triangles = array(part['indices']).reshape(-1,3)
+        yield m, pos, normals, uv, triangles
+
+
+def read(path, *, street=False, scatter=False):
+    for m, pos, normals, uv, triangles in raw_parts(path, street=street):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)

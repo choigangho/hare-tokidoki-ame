@@ -94,7 +94,6 @@ func point(i: int, edge: int) -> Vector2:
 	return Vector2(ROAD[i][edge],ROAD[i][edge+1])
 
 func street() -> void:
-	block(Vector2(-5.,0.),Vector2(80,55),-4,-2.4,"746b58")
 	for i in [9,10]:
 		var v := point(i,2)
 		block(v+Vector2(.0,.55),Vector2(2.93,.65),-2.3,ROAD[i][4]+1.15,STONE)
@@ -119,6 +118,10 @@ func street() -> void:
 		elif i>=15:
 			quad(xyz(b,z-2),xyz(c,h-2),xyz(c,1.37),xyz(b,1.37),STONE)
 			quad(xyz(b,1.37),xyz(c,1.37),xyz(c+Vector2.DOWN*.85,1.37),xyz(b+Vector2.DOWN*.85,1.37),STONE)
+	close_sample()
+
+func close_sample() -> void:
+	block(Vector2(-5.,0.),Vector2(80,55),-4,-2.4,"746b58")
 	# End of the sample, continuing toward the brick bend.
 	block(Vector2(18.2,3.4),Vector2(2,6),-3,3.6,"bcb9ac")
 	block(Vector2(-26.2,16.),Vector2(5,1.8),0,4.5,PLASTER)
