@@ -117,3 +117,19 @@ python3 "$base/bench.py" "$trial/old/game" "$trial/new/game" "$trial/report" --r
 ```
 
 `--apply`를 빼면 변경 내역만 출력한다. `--render`를 빼면 화면 없는 검사만 실행한다. 수정 전후에 같은 Godot 버전과 렌더러를 사용한다. 각 검사는 새 프로세스에서 실행한다. 토큰 수는 두 diff와 각 로그의 UTF-8 본문을 tiktoken의 `o200k_base`로 개별 인코딩해 계산한다. 게임 실행에는 tiktoken이 필요 없다.
+
+## N288 주변만 불러와 촬영하기
+
+기존판 F6 전용이다. 위의 camera.patch, stairs.patch, section.patch까지 적용한 작업 트리에서 한 번만 `git apply "$base/nearby.patch"`를 실행한다. `base`는 이 문서가 있는 폴더의 절대 경로다. 아래 명령은 그 작업 트리의 루트에서 실행한다.
+
+```sh
+shots="$(mktemp -d)"
+python3 "$base/nearby.py" game "$shots/local"
+python3 "$base/nearby.py" game "$shots/full" --full
+python3 "$base/compare_nearby.py" "$shots/full" "$shots/local"
+```
+
+- H135 두 장만 다시 볼 때는 두 촬영 명령과 비교 명령에 각각 `--views F6_135_0 F6_135_-25`를 붙인다. 항상 새 출력 경로를 쓴다. 비교는 Pillow와 NumPy를 사용한다. `--strict`를 비교 명령에 붙이면 한 픽셀이라도 달라졌을 때 실패로 반환한다.
+- 촬영기는 매번 현재 베이크 파일에서 48m 묶음의 실제 경계 상자를 읽는다. XZ (94, −72)에서 100m 안에 걸치는 지형·도로·건물 묶음을 임시 GLB로 복사한다. 원본에는 쓰지 않는다. 동쪽 수관 사이로 보이는 먼 능선은 별도로 포함한다. 카메라와 조명, 재질, 해상도, 그림자 설정은 공통이다.
+- 지역 촬영에서는 100m 밖의 수목 배치와 항구 선박·수면, 학교·역 등 별도 생성 단계 일부를 건너뛴다. 언덕과 도로 등 공유 코드 일부는 그대로 실행된다. 기존판 전체가 실시간으로 분할 로딩되는 기능은 아니다. 다른 카메라와 실제 플레이에는 전체 경로를 사용한다.
+- `ready`는 임시 파일 생성부터 마지막 PNG 끝까지, `exit`는 Godot 종료까지다. 두 실행을 겹치지 않는다. 로그는 출력 폴더 옆에 생긴다. 저장 후 60초 내에 종료하지 않거나 전체 실행이 240초를 넘으면 해당 자식 프로세스만 중단하고 오류를 보고한다. 저장 여부와 로그를 따로 확인한다.
