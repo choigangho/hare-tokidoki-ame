@@ -2363,11 +2363,21 @@ func check_port_road() -> void:
 			push_error("[town] 나팔꽃 석축 경계 오류 %s"%at)
 			failed = true
 			return
+	# 석축과 블록담 양면에서 벽과 통행 가능한 안쪽을 따로 확인한다.
+	var sea_side := Vector3(.133,0,1).normalized()
+	for mid: Vector3 in [Vector3(87.38,30.76,-70.57),Vector3(89.37,30.42,-70.83),
+			Vector3(91.36,30.,-71.10)]:
+		for d: float in [-.76,-.39,0.,.39,.76]:
+			var q := mid+sea_side*d
+			if walker.hill.blocked(Vector2(q.x,q.z),mid.y)!=(absf(d)>.5):
+				push_error("[town] 목조집 서쪽 돌담 골목 폭 오류 "+str(q))
+				failed = true
+				return
 	for shift: float in [-.62,0.,.62]:
 		var line := PackedVector3Array()
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
-			var offset := shift*.46 if i>=road.size()-11 and i<road.size()-1 else shift
+			var offset := shift*.46 if road[i].x>86. and i<road.size()-1 else shift
 			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
