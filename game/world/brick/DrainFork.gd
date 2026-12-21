@@ -9,9 +9,11 @@ const INLET := [
 ]
 const OUTLET := [
 	[3.85,-.46,3.30,-2.35,-5.77],[4.19,-.69,4.21,-2.22,-5.994],
-	[4.91,-1.03,4.91,-2.14,-6.14],[5.72,-.77,5.92,-1.76,-6.26],
-	[6.81,-.20,7.12,-1.12,-6.45],[9.02,.68,9.36,-.32,-6.79],
-	[11.31,1.47,11.51,.51,-7.12],[14.32,2.06,14.42,1.09,-7.48]
+	[4.91,-1.03,4.91,-2.14,-6.14],[5.60,-.86,5.99,-1.78,-6.26],
+	[6.45,-.61,6.81,-1.36,-6.37],[8.12,.14,8.47,-.62,-6.58],
+	[9.52,.77,9.87,.01,-6.77],[11.61,1.75,11.98,.97,-7.04],
+	[11.96,2.22,12.31,1.51,-7.09],[12.60,2.52,12.95,1.81,-7.16],
+	[13.53,2.96,13.88,2.25,-7.27],[15.84,4.05,16.19,3.34,-7.55]
 ]
 const BASE := -5.77
 const STONE := "82786a"
@@ -27,6 +29,8 @@ var grate_b: Vector3
 var top: Vector3
 var bottom: Vector3
 var nosings: Array[Vector3] = []
+var gate: Vector3
+var roof_joint: Vector3
 var branch: Array[Vector2] = []
 
 func p(u: float,v: float) -> Vector2:
@@ -53,10 +57,14 @@ func build(scene,route: Array[Vector2],a: Vector2,b: Vector2,z: float) -> void:
 			var height := 1.46 if row[0]>=5. else (2.52 if row[0]<0. else 1.72)
 			if row==INLET[-1] or row==OUTLET[1]:
 				height = .05
-			if row!=INLET[-1] and row!=INLET[-2]:
+			if row!=INLET[-1] and row!=INLET[-2] and row[0]<9.52:
 				scene.wall(a,l,z,h,height,STONE)
 			var off := (b-a).normalized()*.117
 			scene.quad(scene.xyz(a,z+.006),scene.xyz(l,h+.006),scene.xyz(l+off,h+.006),scene.xyz(a+off,z+.006),"49494a")
+		if row==OUTLET[6]:
+			scene.wall(a,l,z,h,1.51,STONE)
+		if row==OUTLET[-2]:
+			side_flight(scene,route,a,l)
 		if row[0]<=1.38:
 			scene.wall(b,r,z,h,.96 if row[0]<=0. else .73,WALL)
 		else:
@@ -73,6 +81,52 @@ func build(scene,route: Array[Vector2],a: Vector2,b: Vector2,z: float) -> void:
 		z = h
 	route[-1] = route[-1].lerp(route[-2],.24)
 	houses(scene)
+
+# N216 H315에서 돌계단은 길을 거슬러 올라간다. H045의 철문 뒤는 비보행.
+func side_flight(scene,route: Array[Vector2],start: Vector2,end: Vector2) -> void:
+	var along := (end-start).normalized()
+	var inward := -along.orthogonal()
+	var left := start+inward*.05
+	var right := start+inward*.99
+	var z := -7.16
+	scene.strip(start,end,end+inward*.99,right,z,z,"9e9585")
+	scene.wall(right,end+inward*.99,z,z,2.62,STONE)
+	var hinge := end+inward*.23
+	gate = scene.xyz(hinge,z+.90)
+	scene.rail(hinge,end+inward*.99,z+.90,z+.90,"e2e5e6")
+	for i in 7:
+		var post := hinge+inward*(i*.12667)
+		scene.block(post,Vector2(.028,.028),z,z+.90,"e2e5e6")
+	var path: Array[Vector2] = [start+along*.32-inward*.26,start+along*.32+inward*.53]
+	for i in 12:
+		var d := -along*.232
+		var h := z+.159
+		scene.quad(scene.xyz(left,z),scene.xyz(right,z),scene.xyz(right,h),scene.xyz(left,h),STONE)
+		scene.strip(left,right,right+d,left+d,h,h,"aa9d8c")
+		scene.wall(left,left+d,z,h,.096,STONE)
+		scene.quad(scene.xyz(right,z-.2),scene.xyz(right+d,h-.2),scene.xyz(right+d,-4.54),scene.xyz(right,-4.54),STONE)
+		path.append((left+right+d)*.5)
+		left += d
+		right += d
+		z = h
+	scene.wall(right,right-along*.83,z,z,-4.54-z,STONE)
+	scene.wall(left,left-along*.83,z,z,.1,STONE)
+	scene.strip(left,right,right-along*.83,left-along*.83,z,z,WALL)
+	path.append((left+right)*.5-along*.44)
+	route.append_array(path)
+	path.reverse()
+	route.append_array(path)
+	var foot := end+inward*.09
+	scene.beam(foot+inward*1.48,foot+inward*1.48+along*3.56,-8.,-.87,.94,"817569")
+	for i in 14:
+		var d := along*.218
+		scene.quad(scene.xyz(foot,-7.35),scene.xyz(foot+d,-7.35),scene.xyz(foot+d,-6.99+i*.17),scene.xyz(foot,-6.99+i*.17),STONE)
+		scene.quad(scene.xyz(foot,-7.16+i*.17),scene.xyz(foot+inward,-7.16+i*.17),scene.xyz(foot+inward,-6.99+i*.17),scene.xyz(foot,-6.99+i*.17),STONE)
+		scene.quad(scene.xyz(foot,-6.99+i*.17),scene.xyz(foot+d,-6.99+i*.17),scene.xyz(foot+d+inward,-6.99+i*.17),scene.xyz(foot+inward,-6.99+i*.17),WALL)
+		if i%3==0:
+			scene.block(foot,Vector2(.032,.032),-7.16+i*.17,-6.4+i*.17,"e2e5e6")
+		foot += d
+	scene.rail(end+inward*.09,foot,-6.40,-4.02,"e2e5e6")
 
 func stairs(scene,a: Vector2,b: Vector2) -> void:
 	nosings.clear()
@@ -132,18 +186,21 @@ func houses(scene) -> void:
 	scene.beam(p(-5.42,3.06),p(1.14,2.59),-5.22,-3.96,4.06,STONE)
 	scene.beam(p(-5.42,3.06),p(1.14,2.59),-3.96,.02,4.18,"d7c5a8")
 	scene.beam(p(-5.64,3.06),p(1.25,2.59),.02,.23,4.63,CAP)
-	scene.beam(p(4.88,2.46),p(12.88,5.11),-10.,-4.52,4.24,STONE)
-	scene.beam(p(4.98,2.61),p(10.57,4.38),-10.,-4.37,4.35,STONE)
-	scene.beam(p(6.34,3.84),p(15.66,6.55),-15.,-5.57,6.32,STONE)
+	scene.beam(p(5.2,2.95),p(12.88,6.48),-10.,-4.52,4.24,STONE)
 	scene.beam(p(3.83,1.42),p(5.67,.85),-9.,-4.52,2.56,STONE)
 	scene.beam(p(3.84,1.42),p(5.82,.84),-4.52,-.54,2.58,"88898e")
-	scene.beam(p(5.67,2.69),p(11.53,5.23),-5.42,-.54,4.58,"929399")
-	scene.beam(p(5.54,2.69),p(11.74,5.23),-.54,-.36,5.07,CAP)
-	scene.beam(p(3.89,1.87),p(6.21,3.35),-4.15,-.54,2.14,"88898e")
-	scene.beam(p(5.68,-4.05),p(14.8,-1.23),-15.,-5.19,4.13,"685349")
-	scene.beam(p(5.47,-4.05),p(14.98,-1.23),-5.19,-4.96,4.58,CAP)
-	scene.beam(p(14.74,4.22),p(18.91,4.64),-16.,-2.28,3.65,"ad967d")
-	scene.beam(p(15.14,-1.41),p(19.74,-1.14),-16.,-4.77,3.3,"757771")
+	scene.beam(p(5.67,3.12),p(8.31,4.38),-5.42,-.54,4.58,"929399")
+	scene.beam(p(9.48,4.83),p(17.1,8.46),-7.37,-.46,3.95,"887e77")
+	# N236 H090과 N216 H225에서 회색·적색 지붕이 이어지는 위치.
+	var join := p(11.09,.60)
+	roof_joint = scene.xyz(join,-5.90)
+	for row in [[p(5.13,-2.05),join,CAP,"685349"],[join,p(17.15,3.81),"88484a","92847c"]]:
+		var a: Vector2 = row[0]
+		var b: Vector2 = row[1]
+		var depth := (b-a).normalized().orthogonal()
+		scene.beam(a+depth*2.37,b+depth*2.37,-15.,-5.90,4.13,row[3])
+		scene.quad(scene.xyz(a,-5.90),scene.xyz(b,-5.90),scene.xyz(b+depth*2.44,-4.6),scene.xyz(a+depth*2.44,-4.6),row[2])
+		scene.beam(a,b,-5.98,-5.90,.065,CAP)
 	scene.beam(p(14.01,1.48),p(20.,1.48),-20.,-7.71,4.57,STONE)
 	scene.beam(p(-5.36,-4.19),p(-1.68,-4.11),-16.,-2.96,4.25,"ad967d")
 	scene.beam(p(-5.48,-4.19),p(-1.56,-4.11),-2.96,-2.71,4.73,CAP)
@@ -188,7 +245,7 @@ func houses(scene) -> void:
 func views() -> Array:
 	var shots := []
 	# tools/validation/drain_grade.py로 추정한 상대 이동과 방위. 방향별 보정 없음.
-	for row in [[228,0.,0.,-5.56,11.],[231,2.26,-.52,BASE,10.63],[236,4.91,-1.6,-6.14,10.62]]:
+	for row in [[228,0.,0.,-5.56,11.],[231,2.26,-.52,BASE,10.63],[236,4.91,-1.6,-6.14,10.62],[216,12.135,1.865,-7.09,12.145]]:
 		for h in range(0,360,45):
 			shots.append([p(row[1],row[2]),h+row[4],row[3],"N%d_%03d" % [row[0],h]])
 	shots.append([branch[-1],171.,BASE+9*.133+9*.159,"fork_top"])
@@ -212,6 +269,12 @@ func check(scene) -> int:
 				refs = [[blue,446,200]]
 			"N231_270":
 				refs = [[red,244,370]]
+			"N236_090":
+				refs = [[roof_joint,212,250]]
+			"N216_225":
+				refs = [[roof_joint,286,252]]
+			"N216_045":
+				refs = [[gate,312,304]]
 			"N236_270":
 				refs = [[red,396,200],[bottom,410,370]]
 			"N236_315":

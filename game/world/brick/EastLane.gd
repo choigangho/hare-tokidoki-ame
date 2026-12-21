@@ -127,7 +127,7 @@ func check(scene) -> int:
 					push_error("N271–N236 막힘 %s → %s" % [scene.foot,target])
 					return 1
 		route.reverse()
-	print("N271–N236 and N243 stairs round trips OK")
+	print("N271–N216 and N243, N231, N216 stairs round trips OK")
 	return photo_checks(scene)+fork.check(scene)
 
 # H045·225에서 y=580,480,380의 석축과 바깥 턱. 역방향은 화면 좌우가 바뀐다.
