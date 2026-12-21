@@ -38,11 +38,39 @@ index 3195746..4daa1ce 100644
  
  func check_port_steps() -> void:
  	var walker := town.walker
+diff --git a/game/world/districts/harbor/ForkGarden.gd b/game/world/districts/harbor/ForkGarden.gd
+index 46a9467..111da15 100644
+--- a/game/world/districts/harbor/ForkGarden.gd
++++ b/game/world/districts/harbor/ForkGarden.gd
+@@ -74,17 +74,17 @@ func build(parent: Node3D) -> void:
+ 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+ 	# 계단 옆 좁은 흙에는 마른 잎 사이에 작은 풀만 남긴다.
+ 	for j in 165:
+-		var t := rng.randf_range(.03,2.89)
+-		var a := Vector3(rng.randf_range(-1.093,-.861),.186+.6*t,-t)
++		var t := rng.randf_range(parent.BED_START+.09,parent.LENGTH-.09)
++		var a := Vector3(rng.randf_range(parent.BED_OUT+.07,parent.CURB_OUT-.07),parent.SOIL+.004+parent.BED_GRADE*t,-t)
+ 		var d := Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(.022,.081)
+-		d.y = -.6*d.z
++		d.y = -parent.BED_GRADE*d.z
+ 		var tone := Color("624835").lerp(Color("cea958"),rng.randf()).srgb_to_linear()
+ 		for side: float in [-.26,.26]:
+ 			var wing := d.cross(Vector3.UP)*side
+-			wing.y = -.6*wing.z+.006
++			wing.y = -parent.BED_GRADE*wing.z+.006
+ 			facet(a,a+d,a+d*.56+wing,Vector3.UP,tone*.65,tone)
+-	for t: float in [.28,.36,1.27,1.42,1.48,2.32]:
+-		spray(Vector3(-.97,.18+.6*t,-t),Vector3(.03,.097,.01),.53,true)
++	for t: float in [.86,.94,1.27,1.42,1.48,2.32]:
++		spray(Vector3(-.97,parent.SOIL+parent.BED_GRADE*t,-t),Vector3(.03,.097,.01),.53,true)
+ 	# 이어진 판자 울타리 뒤에서 골목을 덮는 잎.
+ 	for j in 11:
+ 		var x := 90.72+j*.663
 diff --git a/game/world/districts/harbor/GardenSteps.gd b/game/world/districts/harbor/GardenSteps.gd
-index 88b16e5..595c77d 100644
+index 88b16e5..828c7cc 100644
 --- a/game/world/districts/harbor/GardenSteps.gd
 +++ b/game/world/districts/harbor/GardenSteps.gd
-@@ -1,12 +1,12 @@
+@@ -1,20 +1,25 @@
  extends "res://world/buildings/Structure.gd"
  ## N288에서 목조집 계단 왼쪽으로 갈라지는 산쪽 계단.
  ## 원본에서 가려진 상부는 기존 윗길에 닿도록 두 구간으로 추정했다.
@@ -58,8 +86,13 @@ index 88b16e5..595c77d 100644
 +const RUN := .222
  const LENGTH := COUNT*RUN
  const TOP := COUNT*RISE
++const BED_START := .73
++const CURB_OUT := -.715
++const BED_OUT := -1.12
++const BED_GRADE := RISE/RUN
++const SOIL := .104
  const AREA := Rect2(88.,-85.,7.,15.)
-@@ -14,7 +14,7 @@ const TURN := 3.43
+ const TURN := 3.43
  const START := .46
  const FLIGHT := 14
  const DEPTH := .29
@@ -68,7 +101,7 @@ index 88b16e5..595c77d 100644
  const REST := 1.02
  const SECOND := START+FLIGHT*DEPTH+REST
  const END := SECOND+FLIGHT*DEPTH
-@@ -91,14 +91,14 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
+@@ -91,14 +96,14 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
  		var z := -RUN*(i+.5)
  		# 앞코의 모따기와 물이 흐를 때 생긴 얕은 패임.
  		var bevel := .009+.003*sin(3.7*i)
@@ -88,14 +121,34 @@ index 88b16e5..595c77d 100644
  	# N288의 꺾인 돌담. 두 계단 사이의 모서리까지 두 면이 같은 높이로 만난다.
  	var stone := preload("res://world/districts/harbor/ForkStone.gd").new()
  	var corners := [Vector3(.81,0,-2.84),Vector3(.81,0,.807),Vector3(1.155,0,.732)]
-@@ -135,16 +135,16 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
- 	piece(Vector3(-1.17,TOP*.5+.16,-LENGTH*.5),Vector3(.081,.137,LENGTH),"938e80",slope)
- 	piece(Vector3(-1.136,1.052,-.81),Vector3(.093,1.64,.101),"938e80")
- 	piece(Vector3(-1.136,1.9,-.81),Vector3(.12,.055,.131),"444d4c")
+@@ -129,22 +134,30 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
+ 	if DisplayServer.get_name()!="headless":
+ 		preload("res://world/districts/harbor/ForkGarden.gd").new().build(self)
+ 	# 낮은 쪽 경계는 실제 골목과 맞닿는다.
+-	piece(Vector3(-1.223,-.18,-1.46),Vector3(.14,2.56,2.92),"ridge_stone",slope)
+-	piece(Vector3(-.994,TOP*.5-1.26,-LENGTH*.5),Vector3(.39,2.82,LENGTH),"817e74",slope)
+-	piece(Vector3(-.971,TOP*.5+.152,-LENGTH*.5),Vector3(.308,.058,LENGTH),"58483d",slope)
+-	piece(Vector3(-1.17,TOP*.5+.16,-LENGTH*.5),Vector3(.081,.137,LENGTH),"938e80",slope)
+-	piece(Vector3(-1.136,1.052,-.81),Vector3(.093,1.64,.101),"938e80")
+-	piece(Vector3(-1.136,1.9,-.81),Vector3(.12,.055,.131),"444d4c")
 -	piece(Vector3(.714,TOP*.5-.427,-LENGTH*.5),Vector3(.157,1.22,LENGTH),"817e74",slope)
 -	piece(Vector3(.714,-.292,.126),Vector3(.157,.742,.252),"817e74",slope)
-+	piece(Vector3(.643,TOP*.5-.427,-LENGTH*.5),Vector3(.157,1.22,LENGTH),"817e74",slope)
-+	piece(Vector3(.643,-.292,.126),Vector3(.157,.742,.252),"817e74",slope)
++	# 흙과 옹벽은 계단 턱 안으로 5mm 겹친다. 첫 세 단 옆에는 낮은 받침만 둔다.
++	var span_z := LENGTH-BED_START
++	var mid := BED_START+span_z*.5
++	var center := (BED_OUT+CURB_OUT)*.5
++	var bed_width := CURB_OUT-BED_OUT+.01
++	var level := mid*BED_GRADE
++	piece(Vector3(center,level+SOIL-1.45,-mid),Vector3(bed_width,2.84,span_z),"817e74",slope)
++	piece(Vector3(center,level+SOIL-.021,-mid),Vector3(bed_width,.042,span_z),"58483d",slope)
++	piece(Vector3(BED_OUT-.045,level+.096,-mid),Vector3(.10,.14,span_z),"938e80",slope)
++	piece(Vector3(BED_OUT-.045,level-1.38,-mid),Vector3(.10,2.84,span_z),"ridge_stone",slope)
++	piece(Vector3(center-.05,BED_START*BED_GRADE-.03,-BED_START),Vector3(bed_width+.10,.35,.074),"938e80")
++	for i in 3:
++		var t := (i+.5)*BED_START/3.
++		piece(Vector3(CURB_OUT-.121-i*.043,t*BED_GRADE-.48,-t),Vector3(.252+i*.086,1.,BED_START/3.+.003),"817e74")
++	piece(Vector3(.688,TOP*.5-.427,-LENGTH*.5),Vector3(.247,1.22,LENGTH),"817e74",slope)
++	piece(Vector3(.688,-.292,.126),Vector3(.247,.742,.252),"817e74",slope)
  	# 공통 진입부의 바닥. 돌 수선 자국과 같은 높이를 쓴다.
  	piece(to_local(Vector3(93.55,29.332,-72.51)),Vector3(2.33,.53,1.98),"tread",basis.inverse())
  	piece(Vector3(-.91,TOP+.49,-3.36),Vector3(.4,1.15,.09),"58483d")
