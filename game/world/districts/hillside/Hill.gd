@@ -112,10 +112,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	join_landings(records)
-	# 인쇄소 동쪽, 철길이 내려다보이는 차도 아스팔트 가장자리에서 22 cm 물린 자리.
-	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
-		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
-		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
 	bay_parapet(BayLane.BRICK_START)
 	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
 		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
