@@ -323,15 +323,21 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 	var ridge := PackedVector3Array()
 	var garden := PackedVector3Array()
 	var centers := PackedVector3Array([
+		Vector3(77.4,31.26,-70.82),Vector3(78.39,31.24,-70.66),
+		Vector3(79.39,31.21,-70.51),Vector3(80.38,31.18,-70.42),
+		Vector3(81.39,31.15,-70.38),Vector3(82.39,31.12,-70.35),
+		Vector3(83.39,31.08,-70.31),Vector3(84.4,31.03,-70.27),
 		Vector3(85.39,30.97,-70.30),Vector3(86.39,30.88,-70.43),
 		Vector3(87.38,30.76,-70.57),Vector3(88.38,30.61,-70.70),
 		Vector3(89.37,30.42,-70.83),Vector3(90.37,30.21,-70.96),
 		Vector3(91.36,30.,-71.10),Vector3(92.04,29.87,-71.19),
 		Vector3(93.35,29.63,-71.36),Vector3(94.35,29.51,-71.49)])
-	var sea := Vector3(.133,0,1).normalized()
+	const SHEETS := 8
 	for i in centers.size():
-		var width := 1.16 if i==0 else (.91 if i==1 else .76)
-		if i<=7:
+		var tangent := centers[mini(i+1,centers.size()-1)]-centers[maxi(i-1,0)]
+		var sea := tangent.cross(Vector3.UP).normalized()
+		var width := .94 if i==0 else (.71 if i in [5,6,7] else .76)
+		if i<=SHEETS+7:
 			ridge.append(centers[i]-sea*width)
 		garden.append(centers[i]+sea*width)
 	garden.append(shade_frame()*Vector3(6.078,-.33,0))
@@ -342,7 +348,7 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var axes := Basis(run.normalized(),Vector3.UP,side)
 		var base := to_local(a+run*.5)
 		var length := run.length()
-		var top := 32.49 if i<5 else 32.24
+		var top := 32.49 if i<SHEETS+5 else 32.24
 		var height := top-a.y+.55
 		# 석축 밑동이 길 쪽으로 나오고 흰 담은 안쪽으로 물러난다.
 		var lean := Basis(axes.x,Vector3.UP-side*.16,side)
@@ -355,7 +361,7 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		for j in 5:
 			piece(sill+axes.x*length*(j-2)*.2+Vector3.UP*1.035,
 				Vector3(.055,.054,.41),"64665f",axes)
-		if i in [2,4,5,7]:
+		if i in [1,3,6,10,12,13,15]:
 			var p := a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04)
 			beds.append(["fern",p.x,p.y,p.z,.29+.05*sin(i),i*2.1])
 	for i in range(1,garden.size()):
@@ -364,7 +370,10 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := Basis(run.normalized(),Vector3.UP,side)
 		var length := run.length()
-		var top := 32.13-.2*floori((i-1)*.8)
+		if i<=SHEETS:
+			tin_panel(to_local(a),run,axes,i)
+			continue
+		var top := 32.13-.2*floori((i-SHEETS-1)*.8)
 		var cap := to_local(a+run*.5)+Vector3.UP*(top-a.y)
 		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"817e74",axes)
 		for row in 8:
@@ -374,8 +383,35 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 				var x0 := maxf(0.,j-.5*(row%2))/3.
 				var x1 := minf(3.,j+1.-.5*(row%2))/3.
 				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"938e80",axes)
-		if i<7:
+		if i<SHEETS+7:
+			piece(cap+side*.293-Vector3.UP*.4,Vector3(length+.03,.68,.283),"493c31",axes)
 			var p := a+run*.61+side*.31
 			beds.append(["shrub",p.x,top-.24,p.z,.68+.13*cos(i*1.6),i*1.4])
 			beds.append(["fern",p.x,top-.025,p.z-.26,.35,i*.83])
 	return [ridge,garden]
+
+# 푸른 골판의 골과 못에서 흐른 녹. 패널마다 윗선이 조금씩 내려간다.
+func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
+	var side := axes.z
+	var length := run.length()
+	var height := 1.66+.026*sin(index*1.8)
+	var center := start+run*.5
+	piece(center+side*.18-Vector3.UP*1.86,Vector3(length+.046,3.68,.36),"ridge_stone",axes)
+	piece(center+side*.082+Vector3.UP*.75,Vector3(.062,1.74,.11),"4c4036",axes)
+	for h: float in [.28,1.41]:
+		piece(center+side*.061+Vector3.UP*h,Vector3(length+.036,.062,.057),"4c4036",axes)
+	var panel := center+Vector3.UP*(height*.5-.076)
+	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"819398",axes)
+	var ribs := roundi(length/.068)
+	for j in ribs:
+		var foot := start+run*((j+.5)/ribs)
+		var seam := foot+Vector3.UP*(height*.5-.076)
+		piece(seam,Vector3(.026,height+.152,.017),"74868b",axes)
+		if (j+index)%4!=0:
+			continue
+		for h: float in [.28,1.41]:
+			var pin := foot+Vector3.UP*h-side*.012
+			piece(pin,Vector3(.023,.023,.014),"4c4036",axes)
+			var drip := .035+.14*absf(sin(index+j*4.+h))
+			piece(pin-Vector3.UP*(drip*.5),Vector3(.011,drip,.004),"865c47",axes)
+	piece(center+side*.012+Vector3.UP*height,Vector3(length+.012,.012,.046),"865c47",axes)
