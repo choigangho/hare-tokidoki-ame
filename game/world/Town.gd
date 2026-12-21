@@ -918,13 +918,16 @@ func _ready() -> void:
 		if "--n288" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			camera.fov = 90.
-			# 지도 위치 검증과 모델 비교를 분리한다. 두 경우 모두 한 지점에서 네 방향을 본다.
+			# 정면 계단에 맞춘 모델 회전은 수평 방위 비교에 쓰지 않는다.
 			var survey := "--survey" in OS.get_cmdline_user_args()
 			var flat := Vector2(92.85,-74.84) if survey else Vector2(93.2,-72.947)
-			var heading := -.6 if survey else 19.475
+			var heading := 19.475
 			var angles := [Vector2(0,0),Vector2(-45,-25),Vector2(0,-25),Vector2(45,-25)]
 			if "--sides" in OS.get_cmdline_user_args():
 				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+				heading = 0.
+			if survey:
+				heading = -.6
 			for angle: Vector2 in angles:
 				add_reference_view(flat,heading+angle.x,angle.y,33.05 if survey else -INF)
 			if "--landing" in OS.get_cmdline_user_args():
