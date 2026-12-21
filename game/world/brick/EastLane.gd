@@ -16,6 +16,7 @@ const CAM := [
 ]
 const METAL := "737d87"
 const ROCK := "807567"
+var fork := preload("res://world/brick/DrainFork.gd").new()
 var route: Array[Vector2] = []
 var steps: Array[Vector2] = []
 var noses: Array[Vector3] = []
@@ -52,7 +53,7 @@ func build(scene,l: Vector2,r: Vector2,z: float) -> void:
 		l = a
 		r = b
 		z = h
-	route[-1] = route[-1].lerp(route[-2],.42)
+	fork.build(scene,route,l,r,z)
 	houses(scene)
 
 func houses(scene) -> void:
@@ -74,14 +75,11 @@ func houses(scene) -> void:
 	scene.beam(near_a,near_b,-.91,-.77,.12,"504b49")
 	scene.beam(scene.at(31.94,-.36),scene.at(36.28,.63),-1.61,2.32,4.44,"d7be95")
 	scene.beam(scene.at(31.71,-.36),scene.at(36.6,.63),2.32,2.54,4.91,"575963")
-	scene.beam(scene.at(40.45,-.86),scene.at(40.54,5.25),-12.,-.89,3.53,"aea59b")
-	scene.beam(scene.at(40.31,-1.13),scene.at(40.49,5.51),-.89,-.55,3.85,"666970")
-	scene.beam(scene.at(33.1,6.98),scene.at(38.51,8.85),-10.,-2.24,4.32,"755c4b")
-	scene.beam(scene.at(32.83,6.98),scene.at(38.82,8.85),-2.24,-1.99,4.91,"5b5961")
-	scene.beam(scene.at(43.8,9.),scene.at(44.2,19.),-19.,-3.44,5.14,"9e9e98")
-	scene.beam(scene.at(43.8,9.),scene.at(44.2,19.),-3.44,-3.1,5.37,"696b72")
+	scene.beam(scene.at(40.45,-.86),scene.at(40.54,4.33),-12.,-.89,3.53,"aea59b")
+	scene.beam(scene.at(40.31,-1.13),scene.at(40.49,4.56),-.89,-.55,3.85,"666970")
+	scene.beam(scene.at(33.1,7.48),scene.at(36.55,9.47),-10.,-2.24,4.32,"755c4b")
+	scene.beam(scene.at(32.83,7.48),scene.at(36.81,9.47),-2.24,-1.99,4.91,"5b5961")
 	scene.beam(scene.at(23.,6.),scene.at(39.,8.5),-13.,-6.12,10.7,ROCK)
-	scene.beam(scene.at(37.,4.),scene.at(39.8,7.8),-12.,-4.42,4.76,"77745b")
 
 func stairs(scene) -> void:
 	# LN136. N243 사진에서 첫 참 아래의 단 앞선을 판독했다.
@@ -112,7 +110,7 @@ func stairs(scene) -> void:
 	steps.append(scene.at(31.08,r-.63))
 
 func views(scene) -> Array:
-	var shots := []
+	var shots := fork.views()
 	for row in CAM:
 		for h in [45,135,225,315]:
 			shots.append([scene.at(row[1],row[2]),float(h)+row[4],row[3],"N%d_%03d" % [row[0],h]])
@@ -126,11 +124,11 @@ func check(scene) -> int:
 		for target in route:
 			while scene.foot.distance_to(target)>.001:
 				if not scene.move_to(scene.foot.move_toward(target,.02)):
-					push_error("N271–N240 막힘 %s → %s" % [scene.foot,target])
+					push_error("N271–N236 막힘 %s → %s" % [scene.foot,target])
 					return 1
 		route.reverse()
-	print("N271–N240 and N243 stairs round trips OK")
-	return photo_checks(scene)
+	print("N271–N236 and N243 stairs round trips OK")
+	return photo_checks(scene)+fork.check(scene)
 
 # H045·225에서 y=580,480,380의 석축과 바깥 턱. 역방향은 화면 좌우가 바뀐다.
 const EDGES := {
