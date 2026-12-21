@@ -1,0 +1,13 @@
+diff --git a/game/world/Town.gd b/game/world/Town.gd
+index fd30d5a..1e0ff33 100644
+--- a/game/world/Town.gd
++++ b/game/world/Town.gd
+@@ -930,7 +930,7 @@ func _ready() -> void:
+ 			elif "--sides" in args:
+ 				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+ 			for angle: Vector2 in angles:
+-				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y)
++				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y,31.20)
+ 			if "--landing" in args:
+ 				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+ 		if "--upper-fork" in OS.get_cmdline_user_args() and full:
