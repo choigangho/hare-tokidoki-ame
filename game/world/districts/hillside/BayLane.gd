@@ -341,12 +341,13 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 			ridge.append(centers[i]-sea*width)
 		garden.append(centers[i]+sea*width)
 	garden.append(shade_frame()*Vector3(6.078,-.33,0))
+	# 충돌선과 식생은 지도 좌표, 담과 골판의 위치·방향은 BayLane 내부 좌표다.
 	for i in range(1,ridge.size()):
-		var a := ridge[i-1]
-		var run := (ridge[i]-a).slide(Vector3.UP)
+		var a := to_local(ridge[i-1])
+		var run := (to_local(ridge[i])-a).slide(Vector3.UP)
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := Basis(run.normalized(),Vector3.UP,side)
-		var base := to_local(a+run*.5)
+		var base := a+run*.5
 		var length := run.length()
 		var top := 32.49 if i<SHEETS+5 else 32.24
 		var height := top-a.y+.55
@@ -362,19 +363,19 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 			piece(sill+axes.x*length*(j-2)*.2+Vector3.UP*1.035,
 				Vector3(.055,.054,.41),"64665f",axes)
 		if i in [1,3,6,10,12,13,15]:
-			var p := a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04)
+			var p := to_global(a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04))
 			beds.append(["fern",p.x,p.y,p.z,.29+.05*sin(i),i*2.1])
 	for i in range(1,garden.size()):
-		var a := garden[i-1]
-		var run := (garden[i]-a).slide(Vector3.UP)
+		var a := to_local(garden[i-1])
+		var run := (to_local(garden[i])-a).slide(Vector3.UP)
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := Basis(run.normalized(),Vector3.UP,side)
 		var length := run.length()
 		if i<=SHEETS:
-			tin_panel(to_local(a),run,axes,i)
+			tin_panel(a,run,axes,i)
 			continue
 		var top := 32.13-.2*floori((i-SHEETS-1)*.8)
-		var cap := to_local(a+run*.5)+Vector3.UP*(top-a.y)
+		var cap := a+run*.5+Vector3.UP*(top-a.y)
 		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"817e74",axes)
 		for row in 8:
 			var mid := cap+side*.079-Vector3.UP*(.1+row*.2)
@@ -385,8 +386,8 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"938e80",axes)
 		if i<SHEETS+7:
 			piece(cap+side*.293-Vector3.UP*.4,Vector3(length+.03,.68,.283),"493c31",axes)
-			var p := a+run*.61+side*.31
-			beds.append(["shrub",p.x,top-.24,p.z,.68+.13*cos(i*1.6),i*1.4])
+			var p := to_global(a+run*.61+side*.31)
+			beds.append(["shrub",p.x,top-.24,p.z,.39+.085*cos(i*1.6),i*1.4])
 			beds.append(["fern",p.x,top-.025,p.z-.26,.35,i*.83])
 	return [ridge,garden]
 
