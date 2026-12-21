@@ -14,6 +14,14 @@ const SIDE := Vector3(.270,0,.963)
 var cement: Texture2D
 
 func part_material(tint: String) -> Material:
+	if tint in ["904c42","86443b","99534a","65382f","4a4645"]:
+		var old := ShaderMaterial.new()
+		old.shader = preload("res://shaders/Patina.gdshader")
+		old.set_shader_parameter("grain",cement)
+		old.set_shader_parameter("noise_tex",cement)
+		old.set_shader_parameter("surface_type",4 if tint=="4a4645" else 2)
+		old.set_shader_parameter("paint",Color(tint))
+		return old
 	var mat := super.part_material(tint) as StandardMaterial3D
 	if tint==STONE and cement:
 		mat.albedo_texture = cement
@@ -38,7 +46,7 @@ static func floor_at(at: Vector2) -> float:
 		return BASE.y+RISE
 	return -INF
 
-func build(concrete: Texture2D) -> Array:
+func build(concrete: Texture2D) -> PackedVector3Array:
 	cement = concrete
 	transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),BASE)
 	var axes := basis.inverse()*Basis(EDGE,Vector3.UP,SIDE)
@@ -60,11 +68,52 @@ func build(concrete: Texture2D) -> Array:
 	# 도로 쪽으로 퍼지는 기초는 길 가장자리 경사에 맞춰 흙비탈을 덮는다.
 	var toe := Basis(Vector3(1,.215,.168),Vector3.UP,Vector3.BACK)
 	piece(Vector3(1.23,-.158,.566),Vector3(1.72,.802,.38),STONE,toe)
-	var rail := []
+	var rail := PackedVector3Array()
+	var pipes := {}
+	var last := Vector3.ZERO
 	for p: Vector2 in [Vector2(.32,.501),Vector2(1.14,1.052),Vector2(1.96,1.605),Vector2(2.61,1.605)]:
-		var foot := transform*Vector3(p.x,p.y,.466)
-		rail.append([foot.x,-foot.z,foot.y])
+		var base := Vector3(p.x,p.y,.444)
+		rail.append(transform*base)
+		tube(pipes,base+Vector3.UP*.417,.019,.86,"4a4645")
+		tube(pipes,base+Vector3.UP*.022,.055,.044,"4a4645")
+		if not last.is_zero_approx():
+			var delta := base-last
+			for h: float in [.56,.85]:
+				tube(pipes,(base+last)*.5+Vector3.UP*h,.019,delta.length()+.024,"4a4645",-delta.angle_to(Vector3.UP))
+		last = base
+	# 계단참 안쪽의 접이식 손수레. 가운데 보행선과 문 앞을 비운다.
+	for side: float in [-1.,1.]:
+		var z := -1.07+side*.193
+		tube(pipes,Vector3(2.29,1.61,z),.155,.051,"363636",0.,PI*.5)
+		tube(pipes,Vector3(2.29,1.61,z),.104,.056,"858687",0.,PI*.5)
+		tube(pipes,Vector3(2.29,1.61,z),.041,.068,"414748",0.,PI*.5)
+		span(Vector3(2.29,1.61,z),Vector3(2.075,2.42,z),.027,.027,"babdc0")
+		span(Vector3(1.91,1.47,z),Vector3(2.31,2.17,z),.024,.024,"90969a")
+		span(Vector3(2.075,2.42,z),Vector3(1.94,2.49,z),.027,.027,"babdc0")
+	tube(pipes,Vector3(1.94,2.49,-1.07),.018,.412,"babdc0",0.,PI*.5)
+	piece(Vector3(2.106,1.882,-1.07),Vector3(.266,.556,.357),"324870",Basis(Vector3.BACK,.19))
+	piece(Vector3(2.048,2.152,-1.07),Vector3(.296,.06,.373),"233553",Basis(Vector3.BACK,.19))
+	finish_tubes(pipes)
 	piece(Vector3(2.364,1.52,.466),Vector3(.802,.17,.146),STONE)
+	# N288 계단 옆에 바짝 붙은 덧칸. 아래는 거친 기초, 위는 겹쳐 댄 붉은 판재.
+	piece(Vector3(2.18,.57,1.037),Vector3(1.86,2.24,.83),STONE)
+	piece(Vector3(2.18,3.09,1.052),Vector3(1.86,2.82,.796),"65382f")
+	for i in 17:
+		var y := 1.76+i*.16
+		var tint: String = ["904c42","86443b","99534a","904c42","86443b"][i%5]
+		piece(Vector3(2.18,y,.627),Vector3(1.86,.169,.043),tint,Basis(Vector3.RIGHT,.12))
+		piece(Vector3(1.225,y,1.043),Vector3(.041,.169,.838),tint,Basis(Vector3.BACK,-.12))
+		for x: float in [1.33,1.96,2.76]:
+			piece(Vector3(x,y-.039,.594),Vector3(.011,.011,.009),METAL)
+	piece(Vector3(1.209,3.048,.597),Vector3(.069,2.76,.068),"65382f")
+	piece(Vector3(2.19,4.498,1.011),Vector3(2.13,.095,1.31),METAL,Basis(Vector3.RIGHT,-.132))
+	piece(Vector3(2.18,4.399,.358),Vector3(2.16,.144,.068),"65382f")
+	piece(Vector3(2.16,3.644,.566),Vector3(1.61,.994,.084),"342e2c")
+	piece(Vector3(2.16,3.644,.518),Vector3(1.52,.903,.016),"465056")
+	for i in 14:
+		piece(Vector3(1.405+i*.116,3.64,.473),Vector3(.027,.966,.049),METAL)
+	for h: float in [3.156,4.143]:
+		piece(Vector3(2.16,h,.477),Vector3(1.629,.044,.132),METAL)
 	for h: float in [1.794,2.65]:
 		piece(Vector3(3.016,h,.145),Vector3(.088,.071,.081),METAL)
 	piece(Vector3(3.009,2.177,.145),Vector3(.04,.994,.038),METAL)

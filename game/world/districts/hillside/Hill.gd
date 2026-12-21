@@ -75,7 +75,7 @@ func part_material(tint: String) -> Material:
 		return strip
 	return super.part_material(tint)
 
-func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable()) -> void:
+func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null) -> void:
 	aggregate = cement
 	var file := "res://generated/hill.json"
 	if not FileAccess.file_exists(file):
@@ -368,16 +368,32 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			porch(record.lips[-1])
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)
-	fence(port_steps.build(concrete),true)
+	wall_boundary(port_steps.build(concrete))
+	var annex := PackedVector3Array()
+	for pt: Vector2 in [Vector2(1.22,.62),Vector2(1.22,1.45),Vector2(2.16,1.45),Vector2(3.11,1.45),Vector2(3.11,.62)]:
+		annex.append(port_steps.transform*Vector3(pt.x,.32,pt.y))
+	wall_boundary(annex)
 	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
 	add_child(garden_steps)
-	garden_steps.build(part_material)
-	for p: Vector3 in [Vector3(91.,30.76,-73.),Vector3(91.35,30.77,-73.18),
+	garden_steps.build(part_material,rock,concrete)
+	for p: Vector3 in [Vector3(92.1,30.84,-74.26),
 			Vector3(94.,30.65,-74.42),Vector3(94.4,30.59,-74.48),Vector3(94.91,30.68,-74.87),
 			Vector3(94.35,31.03,-75.14),Vector3(93.48,31.62,-75.49),Vector3(92.95,31.37,-74.77),
 			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
 		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
 		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
+	for local: Vector3 in [Vector3(1.22,1.78,-.524),Vector3(1.09,1.47,-.613),Vector3(1.29,1.98,-.49)]:
+		var at := garden_steps.transform*local
+		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
+	for j in 13:
+		var t := .15+j*.19
+		var at := garden_steps.transform*Vector3(-.812+.068*sin(j*4.),.17+t*garden_steps.RISE/garden_steps.RUN,-t)
+		tile_beds.append(["fern",at.x,at.y,at.z,.56+.17*cos(j),j*2.4])
+	leaves.rng.seed = 288
+	for k in 38:
+		var i: int = [0,2,3,6,10][k%5]
+		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)
+		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
 	gym_lane()
 	stationery_lane()

@@ -2477,7 +2477,7 @@ func check_port_road() -> void:
 		push_error("[town] 산쪽 계단참 끝 담 경계 누락")
 		failed = true
 		return
-	print("[town] 목조집 옆 산쪽 계단 14단과 계단참 세 줄 왕복 통과")
+	print("[town] 목조집 옆 산쪽 계단 12단과 계단참 세 줄 왕복 통과")
 	var door := Vector3(67.01412,29.5,-74.38787)
 	var out := Vector3(-.91883737,0,-.39463639)
 	var along := Vector3.UP.cross(out)
