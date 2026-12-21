@@ -115,11 +115,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
 		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
 		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
-	port_barrier([[95.58,70.50,29.46],[96.58,70.74,29.46],[97.55,70.96,29.49],
+	var last_post := port_barrier([[95.58,70.50,29.46],[96.58,70.74,29.46],[97.55,70.96,29.49],
 		[98.54,71.19,29.55],[99.51,71.42,29.63],[100.50,71.64,29.70],[101.51,71.88,29.79],
 		[102.54,72.20,29.85],[103.52,72.57,29.93],[104.45,72.93,30.02],
 		[105.43,73.30,30.10],[106.38,73.74,30.17],[107.29,74.17,30.22],
 		[108.19,74.59,30.23],[109.11,75.01,30.22]])
+	bay_parapet(last_post)
 	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
 		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
 		["ajisai",81.,27.4,-67.,.92,1.],["ajisai",82.,27.32,-67.,.67,2.5],
@@ -1335,13 +1336,13 @@ func gym_lane() -> void:
 	for x: float in [242.949,243.131]:
 		piece(Vector3(x,14.634,-152.66),Vector3(.014,.011,1.19),"696b63")
 
-func curb_section(path: PackedVector3Array,i: int,roof_lane: bool) -> PackedVector3Array:
+func curb_section(path: PackedVector3Array,i: int,roof_lane: bool,top_height: float) -> PackedVector3Array:
 	var p := path[i]
 	var a := Vector3.UP.cross(p-path[maxi(0,i-1)]).normalized()
 	var b := Vector3.UP.cross(path[mini(i+1,path.size()-1)]-p).normalized()
 	var across := (a+b).normalized()
 	var edge := across*.076/maxf(.55,maxf(across.dot(a),across.dot(b)))
-	var top := p+Vector3.UP*.115
+	var top := p+Vector3.UP*top_height
 	var bottom := p-Vector3.UP*.235
 	if roof_lane:
 		var wing := maxf(1.-absf(p.z+165.94)/2.2,1.-absf(p.z+179.3)/2.6)
@@ -1352,11 +1353,11 @@ func curb_face(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	for point: Vector3 in [a,b,c,a,c,d]:
 		curbs.add_vertex(point)
 
-func curb_run(path: PackedVector3Array,roof_lane: bool) -> void:
-	var prev := curb_section(path,0,roof_lane)
+func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115) -> void:
+	var prev := curb_section(path,0,roof_lane,top_height)
 	curb_face(prev[3],prev[2],prev[1],prev[0])
 	for i in range(1,path.size()):
-		var section := curb_section(path,i,roof_lane)
+		var section := curb_section(path,i,roof_lane,top_height)
 		for j in range(4):
 			var k := (j+1)%4
 			curb_face(prev[j],prev[k],section[k],section[j])
@@ -1550,9 +1551,44 @@ func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 				piece(foot+up*.774,Vector3(.062,.068,.062),"d6a14b")
 			since = 0.
 
+func bay_parapet(post: Vector3) -> void:
+	# 철길 쪽 마지막 기둥에서 B2354의 배수로 끝까지 굽이를 따라 막는다.
+	var edge := PackedVector3Array([post,Vector3(110.05,30.17,-75.44),
+		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
+		Vector3(112.21,30.,-75.42)])
+	var bounds := Rect2(Vector2(post.x,post.z),Vector2.ZERO)
+	for p in edge:
+		bounds = bounds.expand(Vector2(p.x,p.z))
+	rails.append(edge)
+	limits.append(bounds.grow(.35))
+	# 창살 아래로 돌아가는 끝단은 배수로 위의 낮은 턱만 남긴다.
+	curb_run(edge.slice(0,-1),false,.74)
+	curb_run(edge.slice(-2),false,.16)
+	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
+	for i in range(1,edge.size()):
+		var drop := Vector3.DOWN*1.74
+		span(edge[i-1]+drop,edge[i]+drop,.13,3.22,"ridge_stone")
+	var axis := Vector3(9.53,0,-8.57).normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	var corner := Vector3(109.41,30.,-72.95)
+	# 집과 담 사이에 남은 좁은 흙자리. 창살 앞 쇠덮개는 비운다.
+	var soil := corner+frame*Vector3(3.43,.048,-.62)
+	piece(soil,Vector3(.52,.114,.72),"493c31",frame)
+	for i in 4:
+		var p := soil+frame*Vector3(.092*cos(i*3.),.026,.165*i-.248)
+		tile_beds.append(["fern",p.x,p.y,p.z,.62+.14*sin(2.*i),i*2.3])
+	var pipe := corner+frame*Vector3(1.52,0,-.105)
+	var pipes := {}
+	tube(pipes,pipe+Vector3.DOWN*1.08,.034,4.7,"758e89")
+	for h: float in [-2.73,-1.12,.38,1.14]:
+		tube(pipes,pipe+Vector3.UP*h,.045,.034,"537374")
+		piece(pipe+frame*Vector3(0,h,.058),Vector3(.032,.04,.098),"537374",frame)
+	span(pipe+Vector3.UP*1.245,pipe+frame*Vector3(0,1.245,.14),.067,.068,"758e89")
+	finish_tubes(pipes,10)
+
 # 체육관 아래 밭의 낮은 철제 난간. 반사판은 양 끝 기둥에서 길 쪽을 향한다.
 # 차도와 바다 사이의 둥근 강관. 바깥쪽 곡선에 맞춰 연결부를 지주 중심에 둔다.
-func port_barrier(points: Array) -> void:
+func port_barrier(points: Array) -> Vector3:
 	var path := PackedVector3Array()
 	var pipes := {}
 	var bounds := Rect2()
@@ -1590,6 +1626,7 @@ func port_barrier(points: Array) -> void:
 				tube(pipes,p+Vector3.UP*h,.046,.02,"d2943e")
 			tube(pipes,p+Vector3.UP*.692,.046,.016,BAND)
 	finish_tubes(pipes,10)
+	return path[-1]
 
 func bank_fence(path: PackedVector3Array) -> void:
 	var up := Vector3.UP
