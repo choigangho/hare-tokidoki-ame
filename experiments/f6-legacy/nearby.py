@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import struct
+import sys
 import subprocess
 import tempfile
 import time
@@ -74,7 +75,9 @@ def cut(src, dest):
         return len(out['nodes'])
 
 
-def shoot(game, out, views, full):
+def shoot(game, out, views, full, fast=False, bounded_exit=False):
+    if bounded_exit and (not fast or not sys.platform.startswith('linux')):
+        raise ValueError('--bounded-exit requires Linux and --fast')
     if out.exists():
         raise FileExistsError(out)
     start = time.monotonic()
@@ -85,8 +88,11 @@ def shoot(game, out, views, full):
             count = sum(cut(game / 'generated' / name, Path(tmp) / name) for name in PARTS)
             print(f'cells={count} prepare={time.monotonic()-start:.3f}s', flush=True)
             cmd.extend(['--f6-cells', tmp])
+        if fast:
+            cmd.append('--f6-fast')
         cmd.extend(['--select-east', str(out), *views])
         last = None
+        stopped = False
         log = out.with_suffix('.log')
         with log.open('xb') as stream, subprocess.Popen(cmd, stdout=stream, stderr=stream) as proc:
             try:
@@ -97,6 +103,16 @@ def shoot(game, out, views, full):
                         print(f'{out.name} ready={last:.3f}s', flush=True)
                     if proc.poll() is not None:
                         break
+                    # Only the disposable llvmpipe child started here may be reaped.
+                    # Require both the script's post-save acknowledgement and all PNG trailers.
+                    if bounded_exit and last and elapsed - last > 12:
+                        messages = log.read_text()
+                        if ('llvmpipe' in messages and f'[f6] saved {len(views)}' in messages.splitlines()
+                                and 'ERROR' not in messages):
+                            proc.kill()
+                            proc.wait()
+                            stopped = proc.returncode == -9
+                            break
                     if elapsed > 240 or (last and elapsed - last > 60):
                         raise TimeoutError(log)
                     time.sleep(.05)
@@ -104,10 +120,15 @@ def shoot(game, out, views, full):
                 proc.kill()
                 raise
         messages = log.read_text()
-        if (proc.returncode or last is None or 'ERROR' in messages
+        if ((proc.returncode and not stopped) or last is None or 'ERROR' in messages
                 or (not full and '[town] F6 묶음' not in messages)):
             raise RuntimeError(log)
-        print(f'{out.name} exit={time.monotonic()-start:.3f}s', flush=True)
+        if fast and '[f6] fast' not in messages:
+            raise RuntimeError('Apply fast.patch before using --fast')
+        status = 'forced-stop' if stopped else 'exit'
+        if stopped:
+            print('All PNGs saved. Godot did not exit within 12s and was stopped.', file=sys.stderr)
+        print(f'{out.name} {status}={time.monotonic()-start:.3f}s', flush=True)
 
 
 def complete(path):
@@ -122,7 +143,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('game', type=Path)
     parser.add_argument('out', type=Path)
-    parser.add_argument('--full', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--full', action='store_true')
+    modes.add_argument('--fast', action='store_true', help='Skip distant procedural geometry for N288 only')
+    parser.add_argument('--bounded-exit', action='store_true',
+                        help='With --fast, stop a Linux llvmpipe capture child still running 12s after saving')
     parser.add_argument('--views', choices=VIEWS, nargs='+', default=VIEWS)
     args = parser.parse_args()
-    shoot(args.game.resolve(), args.out.resolve(), args.views, args.full)
+    shoot(args.game.resolve(), args.out.resolve(), args.views, args.full, args.fast, args.bounded_exit)
