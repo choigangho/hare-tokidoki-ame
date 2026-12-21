@@ -376,7 +376,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
 	add_child(garden_steps)
 	garden_steps.build(part_material,rock,concrete)
-	tile_beds.append(["kusu",90.52,31.16,-78.23,.63,1.8])
+	tile_beds.append(["kusu",89.26,29.91,-69.32,.93,1.8])
 	for local: Vector3 in [Vector3(.769,1.78,.29),Vector3(.771,1.47,.15),Vector3(.775,1.98,.24)]:
 		var at := garden_steps.transform*local
 		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
@@ -389,6 +389,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var y: float = ground.call(Vector2(x,z))
 			if is_finite(y) and absf(y-29.6)<.74:
 				leaves.deposit(Vector3(x,y,z))
+	for i in 87:
+		var x := leaves.rng.randf_range(.51,garden_steps.END)
+		var y := garden_steps.upper_height(x)
+		var z := -garden_steps.TURN+leaves.rng.randf_range(.32,.46)*(-1 if i%3 else 1)
+		leaves.deposit(garden_steps.transform*Vector3(x,y,z))
 	for k in 38:
 		var i: int = [0,2,3,6,10][k%5]
 		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)

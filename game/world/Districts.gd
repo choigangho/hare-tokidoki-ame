@@ -255,6 +255,11 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		# F6 윗계단 양옆 감나무의 가지가 보행 높이를 침범하지 않도록 옮긴다.
+		if species=="kaki" and p.distance_squared_to(Vector3(87.475,32.154,-75.802))<.01:
+			p = Vector3(86.13,32.24,-75.81)
+		elif species=="kaki" and p.distance_squared_to(Vector3(92.096,34.908,-81.986))<.01:
+			p = Vector3(93.18,34.61,-81.57)
 		# B2317의 지붕과 통로를 비우고, 감나무와 관목은 공원 가장자리로 옮긴다.
 		if species=="kaki" and p.distance_squared_to(Vector3(51.607,3.186,-4.046))<.01:
 			p = Vector3(-21.,2.86,12.3)

@@ -1,6 +1,6 @@
 extends "res://world/buildings/Structure.gd"
 ## N288에서 목조집 계단 왼쪽으로 갈라지는 산쪽 계단.
-## 상단 연결은 미확인. 지형에 맞춰 단수와 참의 높이를 추정했다.
+## 원본에서 가려진 상부는 기존 윗길에 닿도록 두 구간으로 추정했다.
 const FOOT := Vector3(92.626,29.60,-73.04)
 const RIGHT := Vector3(.130526,0,-.991445)
 const UPHILL := Vector3(-.991445,0,-.130526)
@@ -9,7 +9,23 @@ const RISE := 1.764/COUNT
 const RUN := .245
 const LENGTH := COUNT*RUN
 const TOP := COUNT*RISE
-const AREA := Rect2(88.,-75.,7.,5.)
+const AREA := Rect2(88.,-85.,7.,15.)
+const TURN := 3.43
+const START := .46
+const FLIGHT := 14
+const DEPTH := .29
+const HIGH := .18
+const REST := 1.02
+const SECOND := START+FLIGHT*DEPTH+REST
+const END := SECOND+FLIGHT*DEPTH
+const EXIT := 11.14
+
+static func upper_height(x: float) -> float:
+	var count := 0
+	for start: float in [START,SECOND]:
+		count += clampi(floori((x-start)/DEPTH)+1,0,FLIGHT)
+	return TOP+count*HIGH
+
 const WHITE := "d7d6cb"
 var finish: Callable
 var paint := ShaderMaterial.new()
@@ -20,6 +36,8 @@ static func floor_at(at: Vector2) -> float:
 	var d := Vector3(at.x,0,at.y)-FOOT
 	var along := d.dot(UPHILL)
 	var across := d.dot(RIGHT)
+	if across>=0. and across<=EXIT and absf(along-TURN)<.39:
+		return FOOT.y+upper_height(across)
 	if along<0. and along>=-1.28 and across>=-1.51 and across<.55 and at.y< -72.41:
 		return FOOT.y
 	if absf(across)>.49 or along<0. or along>LENGTH+.78:
@@ -30,6 +48,11 @@ static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-FOOT
 	var across := d.dot(RIGHT)
 	var along := d.dot(UPHILL)
+	if across>=0. and across<=EXIT:
+		if absf(along-TURN)<.39:
+			return false
+		if across>.49 and absf(along-TURN)<.75:
+			return true
 	if along>=0. and along<LENGTH and across<-.49 and across> -1.31:
 		return true
 	if along<0. and along>-.83 and across>.54 and across<.96:
@@ -78,7 +101,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	piece(Vector3(-.73,TOP+.066,-LENGTH-.48),Vector3(.15,.31,.96),"938e80")
 	# N288의 꺾인 돌담. 두 계단 사이의 모서리까지 두 면이 같은 높이로 만난다.
 	var stone := preload("res://world/districts/harbor/ForkStone.gd").new()
-	var corners := [Vector3(.81,0,-LENGTH-1.11),Vector3(.81,0,.807),Vector3(1.155,0,.732)]
+	var corners := [Vector3(.81,0,-2.84),Vector3(.81,0,.807),Vector3(1.155,0,.732)]
 	for i in range(corners.size()-1):
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[i+1]
@@ -122,8 +145,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		tube(tubes,Vector3(.64,h-.39,-t),.014,.78,WHITE)
 		tube(tubes,Vector3(.64,h-.645,-t),.026,.063,"817e74")
 	tube(tubes,Vector3(.64,.76+TOP*.5+.036,-LENGTH*.5-.06),.017,Vector2(TOP,LENGTH).length()*(1.-.12/LENGTH)+.012,WHITE,0.,-atan2(LENGTH,TOP))
-	tube(tubes,Vector3(.64,.76+TOP,-LENGTH-.36),.023,.73,WHITE,0.,PI*.5)
-	tube(tubes,Vector3(.64,.38+TOP,-LENGTH-.69),.018,.76,WHITE)
+	upper_steps(tubes)
 	# 석축 모서리의 빗물관과 고정 띠.
 	tube(tubes,Vector3(.708,1.48,.563),.026,1.36,"e1d6b8",0.,.024)
 	tube(tubes,Vector3(.708,.39,.517),.018,.84,"63646a",0.,.034)
@@ -134,14 +156,10 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		# 밴드의 귀와 고정쇠.
 		piece(Vector3(.703,h,.493+(h-.80)*.024),Vector3(.066,.019,.012),"754c37")
 		span(Vector3(.671,h,.493+(h-.80)*.024),Vector3(.66,h,.493+(h-.80)*.024),.014,.014,"a98767")
-	# 계단참 하부의 돌기초와 안쪽 나무문.
-	piece(Vector3(-.06,TOP-.16,-3.68),Vector3(1.53,.32,.31),"938e80")
-	piece(Vector3(0,TOP+.54,-3.94),Vector3(1.72,1.5,.18),"b5b2a4")
-	piece(Vector3(0,TOP+1.3,-3.94),Vector3(1.78,.08,.29),"444d4c")
-	piece(Vector3(0,TOP+.244,-3.839),Vector3(1.72,.512,.075),"938e80")
-	# 계단참 위 회벽이 좌측 화단까지 이어진다.
-	piece(Vector3(-.27,TOP+.59,-3.84),Vector3(2.21,1.33,.14),"b5b2a4")
-	piece(Vector3(-.27,TOP+1.28,-3.84),Vector3(2.25,.07,.26),"444d4c")
+	# 꺾이는 참 바깥쪽의 낮은 담.
+	piece(Vector3(-.49,TOP+.43,-4.09),Vector3(1.91,1.56,.21),"b5b2a4")
+	piece(Vector3(-.49,TOP+1.24,-4.09),Vector3(1.96,.076,.29),"444d4c")
+	piece(Vector3(-.49,TOP+.176,-3.962),Vector3(1.91,.49,.075),"938e80")
 	piece(Vector3(-1.023,TOP+.35,-3.07),Vector3(.54,1.50,.167),"b5b2a4")
 	piece(Vector3(-1.023,TOP+1.105,-3.07),Vector3(.57,.076,.29),"444d4c")
 	for i in 8:
@@ -154,7 +172,42 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	finish_tubes(tubes)
 	finish_parts()
 
-# 두 계단 사이의 석축은 목조집 쪽 여덟 단에 맞춰 꺾인다.
+func upper_steps(tubes: Dictionary) -> void:
+	for flight in 2:
+		var x := START if flight==0 else SECOND
+		var y := TOP+flight*HIGH*FLIGHT
+		for i in FLIGHT:
+			var h := y+(i+1)*HIGH
+			var mid := x+(i+.5)*DEPTH
+			piece(Vector3(mid,h-1.12,-TURN),Vector3(DEPTH+.001,2.24,1.11),"tread")
+			piece(Vector3(mid-DEPTH*.5,h-.022,-TURN),Vector3(.023,.042,1.09),"938e80")
+		var finish_x := x+FLIGHT*DEPTH
+		var finish_y := y+FLIGHT*HIGH
+		var width := REST if flight==0 else EXIT-END
+		piece(Vector3(finish_x+width*.5,finish_y-.77,-TURN),Vector3(width,1.54,1.11),"tread")
+		for side: float in [-1.,1.]:
+			var edge := -TURN+side*.588
+			var slope := Basis(Vector3(1,HIGH/DEPTH,0),Vector3.UP,Vector3.BACK)
+			var thickness := 1.32 if side<0. else .23
+			var cap := "444d4c" if side<0. else "938e80"
+			var a := Vector3(x,y+thickness,edge)
+			var b := Vector3(finish_x,finish_y+thickness,edge)
+			var c := b+Vector3.RIGHT*width
+			piece((a+b)*.5-Vector3.UP*1.54,Vector3(FLIGHT*DEPTH,3.08,.14),"b5b2a4" if side<0. else "ridge_stone",slope)
+			piece((b+c)*.5-Vector3.UP*1.54,Vector3(width,3.08,.14),"b5b2a4" if side<0. else "ridge_stone")
+			span(a,b,.184,.056,cap)
+			span(b,c,.184,.056,cap)
+			if side>0.:
+				var prev := Vector3.ZERO
+				for k in [0,4,9,13,14]:
+					var p := Vector3(x+k*DEPTH,y+k*HIGH,edge-.054)
+					tube(tubes,p+Vector3.UP*.55,.019,.69,WHITE)
+					if k>0:
+						span(prev,p+Vector3.UP*.89,.039,.039,WHITE)
+					prev = p+Vector3.UP*.89
+				span(prev,prev+Vector3.RIGHT*width,.039,.039,WHITE)
+				tube(tubes,prev+Vector3.RIGHT*width-Vector3.UP*.34,.019,.68,WHITE)
+
 func house_return(tubes: Dictionary) -> void:
 	const House := preload("res://world/districts/harbor/PortSteps.gd")
 	var frame := transform.affine_inverse()*Transform3D(Basis(House.AXIS,Vector3.UP,House.OUT),House.BASE)

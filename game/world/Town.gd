@@ -933,6 +933,15 @@ func _ready() -> void:
 				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y)
 			if "--landing" in args:
 				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+		if "--upper-fork" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			const Steps := preload("res://world/districts/harbor/GardenSteps.gd")
+			for aim: Vector3 in [Vector3(0,7.5,14),Vector3(4.95,7.5,13),Vector3(10.82,179,-19),Vector3(10.82,7.5,-8)]:
+				var foot := Steps.FOOT+Steps.UPHILL*Steps.TURN+Steps.RIGHT*aim.x
+				add_reference_view(Vector2(foot.x,foot.z),aim.y,aim.z)
+			camera.fov = 90.
+			add_reference_view(Vector2(93.55,-72.09),246.,0.)
+			add_reference_view(Vector2(93.55,-72.09),291.,0.)
 		if "--press-reference" in OS.get_cmdline_user_args() and full:
 			if "--n288" not in OS.get_cmdline_user_args():
 				views.clear()
