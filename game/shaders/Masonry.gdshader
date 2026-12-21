@@ -12,7 +12,7 @@ varying float upright;
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 	// F6에 새로 쌓은 석축 앞에서는 지형 경계의 기존 돌벽도 포장 아래로 내린다.
-	if (p.x>91.85 && p.x<93.56 && p.z< -72.5 && p.z> -74.09 && p.y<30.5) {
+	if (p.x>91.65 && p.x<95.7 && p.z< -72.38 && p.z> -75.2 && p.y<31.18) {
 		VERTEX.y -= max(0.,p.y-29.49);
 	}
 	vec3 n = normalize(MODEL_NORMAL_MATRIX*NORMAL);

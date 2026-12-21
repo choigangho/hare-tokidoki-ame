@@ -274,14 +274,14 @@ func height_at(flat: Vector2) -> float:
 		var upper_step := HighWindows.floor_at(flat)
 		if is_finite(upper_step):
 			return upper_step
+	if hill and flat.x>93. and flat.x<103. and absf(flat.y+73.5)<2.4:
+		var first_step := preload("res://world/districts/harbor/PortSteps.gd").floor_at(flat)
+		if is_finite(first_step):
+			return first_step
 	if hill and GardenSteps.AREA.has_point(flat):
 		var garden_step := GardenSteps.floor_at(flat)
 		if is_finite(garden_step):
 			return garden_step
-	if hill and flat.x>93. and flat.x<103. and absf(flat.y+72.5)<1.5:
-		var first_step := preload("res://world/districts/harbor/PortSteps.gd").floor_at(flat)
-		if is_finite(first_step):
-			return first_step
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
