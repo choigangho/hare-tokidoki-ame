@@ -7,6 +7,7 @@ const ROCK := "8c8372"
 const TREAD := "aaa38e"
 const WOOD := "664938"
 const METAL := "e0ded1"
+var roof_lane := preload("res://world/west/RoofLane.gd").new()
 var origin: Vector2
 var across: Vector2
 var uphill: Vector2
@@ -67,6 +68,7 @@ func build(scene,crossing) -> void:
 	scene.beam(p(.68,1.05),p(1.18,1.05),Z+.11,Z+.57,.29,TREAD)
 	scene.beam(p(.56,1.05),p(1.27,1.05),Z+.57,Z+.69,.48,"575955")
 	side_paths(scene)
+	roof_lane.build(scene,self,crossing,branches[1])
 	# 사면 아래를 닫고 위쪽 보행면이 공중에 노출되지 않게 한다.
 	scene.beam(p(-6.,2.23),p(7.,2.23),-15.,Z-.26,5.7,"736755")
 	for x in [-1.,.24]:
@@ -135,8 +137,9 @@ func side_paths(scene) -> void:
 				scene.block(d,Vector2(.04,.04),row[3],row[3]+.87,METAL)
 			route.append((d+c)*.5)
 			old = row
-		route[-1] = route[-1].lerp(route[-2],.21)
-		scene.beam(p(old[0],old[1]),p(old[0],old[2]),old[3]-.2,old[3]+1.4,.12,ROCK)
+		if house:
+			route[-1] = route[-1].lerp(route[-2],.21)
+			scene.beam(p(old[0],old[1]),p(old[0],old[2]),old[3]-.2,old[3]+1.4,.12,ROCK)
 		branches.append(route)
 	scene.rail(p(-.84,-.48),p(.84,-.48),Z+.88,Z+.88,METAL)
 	scene.rail(p(-.84,-.48),p(.84,-.48),Z+.44,Z+.44,METAL)

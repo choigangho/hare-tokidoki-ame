@@ -29,7 +29,9 @@ const FLIGHTS := {
 	"lane":[9,.29,.173,1.45,"LN011 and N276","provisional"]
 }
 var lips := {}
-var surfaces: Array[Dictionary] = []
+# 구역 확장 후에도 보행 판정은 발밑의 면만 찾는다. 도로 치수와 무관한 검색 격자다.
+const CELL := 2.
+var surfaces := {}
 var materials := {}
 
 func mesh(shape: Mesh, paint: String, at: Vector3) -> MeshInstance3D:
@@ -72,7 +74,15 @@ func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,paint: String) -> void:
 func strip(a: Vector2,b: Vector2,c: Vector2,d: Vector2,z: float,h: float,paint: String) -> void:
 	# Render and walking share the same two triangles, including at turns.
 	quad(xyz(a,z),xyz(b,z),xyz(c,h),xyz(d,h),paint)
-	surfaces.append({"outline":PackedVector2Array([a,b,c,d]),"z":z,"h":h})
+	var surface := {"outline":PackedVector2Array([a,b,c,d]),"z":z,"h":h}
+	var low := Vector2i((a.min(b).min(c).min(d)/CELL).floor())
+	var high := Vector2i((a.max(b).max(c).max(d)/CELL).floor())
+	for y in range(low.y,high.y+1):
+		for x in range(low.x,high.x+1):
+			var cell := Vector2i(x,y)
+			if not surfaces.has(cell):
+				surfaces[cell] = []
+			surfaces[cell].append(surface)
 
 func wall(a: Vector2,b: Vector2,z: float,h: float,height: float,paint: String) -> void:
 	var top := xyz(a,z+height)
@@ -246,7 +256,7 @@ func grove() -> void:
 
 func floor_at(p: Vector2, current: float) -> float:
 	var best := INF
-	for s in surfaces:
+	for s: Dictionary in surfaces.get(Vector2i((p/CELL).floor()),[]):
 		var v: PackedVector2Array = s.outline
 		if not Geometry2D.is_point_in_polygon(p,v):
 			continue
