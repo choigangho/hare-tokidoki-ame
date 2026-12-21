@@ -360,8 +360,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)
 	fence(port_steps.build(concrete),true)
-	for p: Vector3 in [Vector3(91.,30.76,-73.),Vector3(91.6,30.63,-73.18),Vector3(92.1,30.66,-73.5),
-			Vector3(92.63,30.33,-73.33),Vector3(93.,30.35,-73.55),Vector3(93.4,30.59,-74.04),
+	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
+	add_child(garden_steps)
+	garden_steps.build(part_material)
+	for p: Vector3 in [Vector3(91.,30.76,-73.),Vector3(91.35,30.77,-73.18),
 			Vector3(94.,30.65,-74.42),Vector3(94.4,30.59,-74.48),Vector3(94.91,30.68,-74.87),
 			Vector3(94.35,31.03,-75.14),Vector3(93.48,31.62,-75.49),Vector3(92.95,31.37,-74.77),
 			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
