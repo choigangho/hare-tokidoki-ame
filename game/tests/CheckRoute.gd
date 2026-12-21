@@ -2442,11 +2442,14 @@ func check_port_road() -> void:
 		if failed:
 			return
 	var garden := preload("res://world/districts/harbor/GardenSteps.gd")
-	# 차도에서 사진을 대조하는 자리로 직접 걸어 들어가 계단과 샛길을 각각 왕복한다.
-	for side: float in [0.,-1.66]:
-		var route := PackedVector3Array([Vector3(93.2,0,-71.46),Vector3(93.2,0,-72.947),
-			garden.FOOT+garden.RIGHT*side-garden.UPHILL*.28,
-			garden.FOOT+garden.RIGHT*side+garden.UPHILL*(2.32 if side<0. else garden.LENGTH+.47)])
+	# N288에서 서쪽과 남동쪽을 잇는 통행로, 산쪽 계단을 각각 왕복한다.
+	for target in [Vector3(90.37,0,-70.96),Vector3(97.41,0,-71.86),garden.FOOT+garden.UPHILL*(garden.LENGTH+.47)]:
+		var route := PackedVector3Array([Vector3(93.55,0,-71.41),Vector3(93.55,0,-72.09)])
+		if target.z< -73.:
+			route.append(garden.FOOT-garden.UPHILL*.28)
+		else:
+			route.append(Vector3(93.55,0,-71.41))
+		route.append(target)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
 		walker.eye = route[0]+Vector3.UP*(walker.foot_y+walker.EYE)

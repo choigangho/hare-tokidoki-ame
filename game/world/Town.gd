@@ -903,36 +903,36 @@ func _ready() -> void:
 		if "--fork-light" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			camera.fov = 59.
-			add_reference_view(Vector2(92.89,-71.98),13.,-4.)
-			add_reference_view(Vector2(93.2,-72.947),-18.,4.)
-			add_reference_view(Vector2(93.2,-72.947),56.,-9.)
-			add_reference_view(Vector2(91.81,-71.65),33.,1.)
-			add_reference_view(Vector2(91.077,-76.931),139.,-25.)
+			add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
+			add_reference_view(Vector2(93.55,-72.09),-68.,4.)
+			add_reference_view(Vector2(93.55,-72.09),35.,-9.)
+			add_reference_view(Vector2(92.81,-71.4),-7.,1.)
+			add_reference_view(Vector2(89.32,-73.48),96.,-25.)
 			views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
 		if "--air-study" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			camera.fov = 55.
 			for i in AIR.size():
 				views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
-				add_reference_view(Vector2(92.89,-71.98),13.,-4.)
+				add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
 		if "--n288" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			camera.fov = 90.
-			# 정면 계단에 맞춘 모델 회전은 수평 방위 비교에 쓰지 않는다.
-			var survey := "--survey" in OS.get_cmdline_user_args()
-			var flat := Vector2(92.85,-74.84) if survey else Vector2(93.2,-72.947)
-			var heading := 19.475
-			var angles := [Vector2(0,0),Vector2(-45,-25),Vector2(0,-25),Vector2(45,-25)]
-			if "--sides" in OS.get_cmdline_user_args():
+			# N287과 N291 쪽 통행로를 기준으로 원본 방위를 한 번만 회전한다.
+			var flat := Vector2(93.55,-72.09)
+			var heading := -24.
+			var args := OS.get_cmdline_user_args()
+			var angles := [Vector2(0,0),Vector2(315,-25),Vector2(0,-25),Vector2(45,-25)]
+			if "--ring" in args:
+				angles.clear()
+				for i in 8:
+					angles.append(Vector2(i*45,0))
+			elif "--sides" in args:
 				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
-				heading = 0.
-			if survey:
-				heading = -.6
 			for angle: Vector2 in angles:
-				add_reference_view(flat,heading+angle.x,angle.y,33.05 if survey else -INF)
-			if "--landing" in OS.get_cmdline_user_args():
-				var landing := Vector2(91.077,-76.931)
-				views.append([Vector3(landing.x,walker.height_at(landing)+Walk.EYE,landing.y),Vector3(93.05,30.92,-71.25)])
+				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y)
+			if "--landing" in args:
+				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
 		if "--press-reference" in OS.get_cmdline_user_args() and full:
 			if "--n288" not in OS.get_cmdline_user_args():
 				views.clear()
@@ -948,8 +948,8 @@ func _ready() -> void:
 		if "--garden-steps" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.88,72.04,90.3,75.1,31.9],
-					[91.077,76.931,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3],
-					[93.04,71.18,93.61,72.68,30.13],[94.58,71.62,93.22,72.56,30.52]]:
+					[89.32,73.48,93.55,72.09,30.92],[90.37,70.96,93.55,72.09,31.3],
+					[93.04,71.18,93.61,72.68,30.13],[94.28,71.58,93.55,72.09,30.52]]:
 				var flat := Vector2(aim[0],-aim[1])
 				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--harbor" in OS.get_cmdline_user_args():

@@ -1,8 +1,8 @@
 extends "res://world/buildings/Structure.gd"
 ## B2284. 도로에서 첫 단의 옆으로 들어가 여덟 단을 올라가는 목조집.
-const BASE := Vector3(93.89,29.6,-72.70)
-const AXIS := Vector3(.6156615,0,-.7880108)
-const OUT := Vector3(.7880108,0,.6156615)
+const BASE := Vector3(94.445,29.6,-72.40)
+const AXIS := Vector3(-.104528,0,-.994522)
+const OUT := Vector3(.994522,0,-.104528)
 const RISE := 1.45/8.
 const RUN := .27
 const METAL := "525852"
@@ -143,7 +143,7 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	# N288 계단 옆에 바짝 붙은 덧칸. 아래는 거친 기초, 위는 겹쳐 댄 붉은 판재.
 	piece(Vector3(1.821,.489,1.011),Vector3(2.575,2.14,.771),STONE)
 	piece(Vector3(1.81,1.533,.621),Vector3(2.60,.058,.094),"938e80")
-	piece(Vector3(1.274,2.99,1.052),Vector3(1.482,2.86,.796),"65382f")
+	piece(Vector3(1.146,2.99,1.052),Vector3(1.738,2.86,.796),"65382f")
 	# 판벽이 끝난 뒤 현관까지는 어두운 문설주와 세로 살이 이어진다.
 	piece(Vector3(2.555,2.94,1.052),Vector3(1.092,2.89,.86),"302927")
 	for i in 16:
@@ -152,19 +152,23 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	for i in 17:
 		var y := 1.638+i*.16
 		var tint: String = ["904c42","86443b","99534a","904c42","86443b"][i%5]
-		piece(Vector3(1.274,y,.627),Vector3(1.482,.169,.043),tint,Basis(Vector3.RIGHT,.12))
-		piece(Vector3(.515,y,1.043),Vector3(.041,.169,.838),tint,Basis(Vector3.BACK,-.12))
+		piece(Vector3(1.146,y,.627),Vector3(1.738,.169,.043),tint,Basis(Vector3.RIGHT,.12))
+		piece(Vector3(.259,y,1.043),Vector3(.041,.169,.838),tint,Basis(Vector3.BACK,-.12))
 		for x: float in [.68,1.33,1.96]:
 			piece(Vector3(x,y-.039,.594),Vector3(.011,.011,.009),METAL)
-	piece(Vector3(.495,2.932,.597),Vector3(.069,2.76,.068),"65382f")
+	piece(Vector3(.239,2.932,.597),Vector3(.069,2.76,.068),"65382f")
 	piece(Vector3(1.82,4.418,1.011),Vector3(2.86,.095,1.31),METAL,Basis(Vector3.RIGHT,-.132))
 	piece(Vector3(1.82,4.319,.358),Vector3(2.86,.144,.068),"65382f")
-	piece(Vector3(1.269,2.784,.566),Vector3(1.314,.994,.084),"342e2c")
-	piece(Vector3(1.269,2.784,.518),Vector3(1.24,.903,.016),"465056")
+	piece(Vector3(1.123,2.69,.566),Vector3(1.314,.994,.084),"342e2c")
+	piece(Vector3(1.123,2.69,.518),Vector3(1.24,.903,.016),"465056")
+	for x: float in [.517,1.123,1.729]:
+		piece(Vector3(x,2.68,.491),Vector3(.026,.927,.032),"babdc0")
+	for h: float in [2.23,2.98,3.15]:
+		piece(Vector3(1.123,h,.494),Vector3(1.24,.035,.031),"babdc0")
 	for i in 11:
-		piece(Vector3(.688+i*.116,2.78,.473),Vector3(.027,.966,.049),METAL)
-	for h: float in [2.296,3.283]:
-		piece(Vector3(1.269,h,.477),Vector3(1.325,.044,.132),METAL)
+		piece(Vector3(.542+i*.116,2.48,.473),Vector3(.027,.485,.049),METAL)
+	for h: float in [2.24,2.72]:
+		piece(Vector3(1.123,h,.477),Vector3(1.325,.044,.132),METAL)
 	for h: float in [1.794,2.65]:
 		piece(Vector3(3.016,h,.145),Vector3(.088,.071,.081),METAL)
 	piece(Vector3(3.009,2.177,.145),Vector3(.04,.994,.038),METAL)
@@ -176,5 +180,19 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	for z: float in [-1.51,.06]:
 		span(Vector3(3.057,3.402,z),Vector3(2.316,3.741,z),.036,.044,METAL)
 	piece(Vector3(2.971,3.62,-.725),Vector3(.133,.088,.352),"e5d9bc")
+	# N291에서 보이는 목조집 측면. 축대를 따라 창과 철책이 이어진다.
+	piece(Vector3(1.46,.36,2.22),Vector3(1.74,2.36,1.69),STONE)
+	piece(Vector3(1.54,2.99,2.22),Vector3(1.66,2.86,1.68),"65382f")
+	for j in 17:
+		piece(Vector3(.694,1.638+j*.16,2.24),Vector3(.039,.169,1.65),"904c42" if j%2 else "86443b",Basis(Vector3.BACK,-.12))
+	piece(Vector3(.666,2.71,2.31),Vector3(.085,1.43,1.10),"465056")
+	for i in 9:
+		piece(Vector3(.6,2.71,1.81+i*.125),Vector3(.042,1.49,.029),"babdc0")
+	for h: float in [1.99,3.42]:
+		piece(Vector3(.597,h,2.31),Vector3(.061,.053,1.14),"babdc0")
+	piece(Vector3(.41,3.52,2.31),Vector3(.62,.067,1.33),"938e80",Basis(Vector3.BACK,.21))
+	for j in 12:
+		piece(Vector3(.48,1.91,1.52+j*.135),Vector3(.026,.73,.024),"86443b")
+	piece(Vector3(.48,2.275,2.26),Vector3(.041,.038,1.56),"86443b")
 	finish_parts()
 	return rail
