@@ -376,22 +376,19 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
 	add_child(garden_steps)
 	garden_steps.build(part_material,rock,concrete)
-	for p: Vector3 in [Vector3(92.1,30.84,-74.26),
-			Vector3(94.,30.65,-74.42),Vector3(94.4,30.59,-74.48),Vector3(94.91,30.68,-74.87),
-			Vector3(94.35,31.03,-75.14),Vector3(93.48,31.62,-75.49),Vector3(92.95,31.37,-74.77),
-			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
-		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
-		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
 	tile_beds.append(["kusu",90.52,31.16,-78.23,.63,1.8])
 	for local: Vector3 in [Vector3(.769,1.78,.29),Vector3(.771,1.47,.15),Vector3(.775,1.98,.24)]:
 		var at := garden_steps.transform*local
 		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
 	leaves.rng.seed = 288
-	for k in 96:
-		var t := leaves.rng.randf_range(.04,2.54)
-		var x := leaves.rng.randf_range(-2.19,-1.34)
-		if x< -1.94 or x> -1.54 or k%4==0:
-			leaves.deposit(garden_steps.transform*Vector3(x,.185*t,-t))
+	if ground.is_valid():
+		for j in 180:
+			var x := leaves.rng.randf_range(90.3,98.4)
+			var side := -1. if j%3==0 else 1.
+			var z := -71.4-.134*(x-93.55)+side*leaves.rng.randf_range(.34,.68)
+			var y: float = ground.call(Vector2(x,z))
+			if is_finite(y) and absf(y-29.6)<.74:
+				leaves.deposit(Vector3(x,y,z))
 	for k in 38:
 		var i: int = [0,2,3,6,10][k%5]
 		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)

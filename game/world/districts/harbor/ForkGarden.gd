@@ -85,26 +85,20 @@ func build(parent: Node3D) -> void:
 			facet(a,a+d,a+d*.56+wing,Vector3.UP,tone*.65,tone)
 	for t: float in [.28,.36,1.27,1.42,1.48,2.32]:
 		spray(Vector3(-.97,.18+.6*t,-t),Vector3(.03,.097,.01),.53,true)
-	# 서쪽 울타리 안 나무와 남동쪽 담의 상록 관목.
-	for j in 4:
-		shrub(Vector3(-2.87,.27,-.63*j),2.32+.36*sin(j),.44,10)
-	var trunk := Vector3(-3.19,-.25,.13)
-	for j in 5:
-		var tip := trunk+Vector3(.57,3.47+.37*sin(j),0.).rotated(Vector3.UP,j*2.4)
-		stem(trunk,tip,.076)
-		shrub(tip-Vector3.UP*.48,1.67,.86,12)
-	for j in 6:
-		var x := 92.05+j*.54
-		var base := parent.to_local(Vector3(x,29.46,-70.63-.19*(x-92.)+.12*maxi(0,j-3)))
-		shrub(base,2.35+.33*sin(j*3.7),.46,14)
+	# 이어진 판자 울타리 뒤에서 골목을 덮는 잎.
+	for j in 11:
+		var x := 90.72+j*.663
+		var base := parent.to_local(Vector3(x,29.63,-70.11-.137*(x-92.)))
+		shrub(base,2.35+.33*sin(j*3.7),.46,11)
 		# 담에서 길 쪽으로 늘어진 아래층 잎.
-		var lip := base+parent.basis.inverse()*Vector3(0,1.58,-.21)
+		var lip := base+parent.basis.inverse()*Vector3(0,1.58,-.56 if j>=6 else -.095)
 		stem(base,lip,.028)
-		shrub(lip,-1.26+.26*sin(j*2.),.36,10 if j<5 else 5)
-		if j in [1,3]:
+		if j<3 or j>=6:
+			shrub(lip,-1.23+.26*sin(j*2.),.36,9)
+		if j in [1,3,5,7,9]:
 			stem(base,base+Vector3.UP*1.46,.046)
 			shrub(base+Vector3.UP*1.46,2.52,.72,16)
-		if j==3:
+		if j==7:
 			var crown := base+Vector3.UP*3.54
 			stem(base,crown,.092)
 			for k in 13:
@@ -119,6 +113,29 @@ func build(parent: Node3D) -> void:
 					var wing := ray.cross(Vector3.UP)*.035
 					facet(hub,elbow-wing,elbow+wing,ray+Vector3.UP,shade*.38,shade*.7)
 					facet(elbow-wing,elbow+wing,end,ray,shade*.7,shade*.34)
+	# 서쪽 머리 위로 뻗은 가지와 계단참 회벽 위 생울타리.
+	for j in 5:
+		var root := Vector3(-.98+j*.42,2.78,-4.08)
+		shrub(root,.84,.42,8)
+	for j in 3:
+		var base := parent.to_local(Vector3(90.8+j*1.51,29.58,-69.91-j*.19))
+		var crown := base+parent.basis.inverse()*Vector3(-.66,3.1,-1.48)
+		var fork := base+parent.basis.inverse()*Vector3(-.18,2.36,-.31)
+		stem(base-Vector3.UP*.45,fork,.117)
+		stem(fork,crown,.064)
+		for branch in 4:
+			var tip := crown+Vector3(.69,.56,0).rotated(Vector3.UP,branch*1.57)
+			stem(crown,tip,.032)
+			shrub(tip-Vector3.UP*.25,.89,.73,5)
+		shrub(crown,1.32,1.08,12)
+	# 판자담이 끝나는 굽이의 상부 가지.
+	for k in 3:
+		var base := parent.to_local(Vector3(89.24+k*.63,30.15,-69.93))
+		var crown := base+parent.basis.inverse()*Vector3(.27,2.46,-.39)
+		stem(base,crown,.074)
+		shrub(crown,1.62,.95,16)
+	for k in 4:
+		shrub(Vector3(-1.1,2.47,-3.51-.33*k),1.11,.45,10)
 	# 가지가 내려오며 돌의 틈을 비스듬히 따른다.
 	for origin: float in [-2.45,-1.53,-.45,.17]:
 		for j in 4:
