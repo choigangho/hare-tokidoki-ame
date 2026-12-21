@@ -872,6 +872,12 @@ func _ready() -> void:
 					var aim := lane[i+direction]
 					var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
 					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
+		if "--garden-steps" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.83,71.91,92.1,75.7,32.26],
+					[92.05,75.96,93.05,71.25,30.92],[90.2,70.93,93.8,72.55,31.3]]:
+				var flat := Vector2(aim[0],-aim[1])
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--harbor" in OS.get_cmdline_user_args():
 			views.clear()
 			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:

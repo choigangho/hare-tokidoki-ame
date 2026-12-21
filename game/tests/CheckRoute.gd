@@ -2415,6 +2415,43 @@ func check_port_road() -> void:
 		follow(entry)
 		if failed:
 			return
+	var garden := preload("res://world/districts/harbor/GardenSteps.gd")
+	for shift: float in [-.28,0.,.28]:
+		var entry := PackedVector3Array()
+		for along: float in [-.82,-.08,garden.LENGTH+.51]:
+			entry.append(garden.FOOT+garden.UPHILL*along+garden.RIGHT*shift)
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(entry[0].x,entry[0].z))
+		walker.eye = entry[0]+Vector3.UP*(walker.foot_y+walker.EYE-entry[0].y)
+		for i in garden.COUNT:
+			var at := garden.FOOT+garden.UPHILL*((i+.5)*garden.RUN)+garden.RIGHT*shift
+			var h := walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(h) or absf(h-garden.FOOT.y-garden.RISE*(i+1))>.002:
+				push_error("[town] 산쪽 계단 디딤 높이 오류 "+str(at))
+				failed = true
+				return
+		follow(entry)
+		if failed or absf(walker.foot_y-garden.FOOT.y-garden.TOP)>.01:
+			push_error("[town] 목조집 옆 산쪽 계단참 진입 실패")
+			failed = true
+			return
+		entry.reverse()
+		follow(entry)
+		if failed:
+			return
+	for side: float in [-.51,.51]:
+		for along: float in [.1,1.62,garden.LENGTH+.4]:
+			var at := garden.FOOT+garden.UPHILL*along+garden.RIGHT*side
+			if not walker.near_obstacle(Vector2(at.x,at.z)):
+				push_error("[town] 산쪽 계단 양옆 경계 누락 "+str(at))
+				failed = true
+				return
+	var end_wall := garden.FOOT+garden.UPHILL*(garden.LENGTH+.92)
+	if not walker.near_obstacle(Vector2(end_wall.x,end_wall.z)):
+		push_error("[town] 산쪽 계단참 끝 담 경계 누락")
+		failed = true
+		return
+	print("[town] 목조집 옆 산쪽 계단 14단과 계단참 세 줄 왕복 통과")
 	var door := Vector3(67.01412,29.5,-74.38787)
 	var out := Vector3(-.91883737,0,-.39463639)
 	var along := Vector3.UP.cross(out)
