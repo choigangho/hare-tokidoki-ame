@@ -2485,6 +2485,8 @@ func check_port_road() -> void:
 			return
 	for side: float in [-.51,.51]:
 		for along: float in [.1,1.62,garden.LENGTH+.4]:
+			if side>0. and along>garden.LENGTH:
+				continue # 윗계단 진입부
 			var at := garden.FOOT+garden.UPHILL*along+garden.RIGHT*side
 			if not walker.near_obstacle(Vector2(at.x,at.z)):
 				push_error("[town] 산쪽 계단 양옆 경계 누락 "+str(at))
@@ -2495,7 +2497,37 @@ func check_port_road() -> void:
 		push_error("[town] 산쪽 계단참 끝 담 경계 누락")
 		failed = true
 		return
-	print("[town] 목조집 옆 산쪽 계단 12단과 계단참 세 줄 왕복 통과")
+	for i in garden.FLIGHT*2:
+		var x := garden.START+(i+.5)*garden.DEPTH+(garden.REST if i>=garden.FLIGHT else 0.)
+		var step := garden.FOOT+garden.UPHILL*garden.TURN+garden.RIGHT*x
+		var h := walker.height_at(Vector2(step.x,step.z))
+		if not is_finite(h) or absf(h-garden.FOOT.y-garden.TOP-(i+1)*garden.HIGH)>.002:
+			push_error("[town] 윗계단 디딤 높이 오류 "+str(step))
+			failed = true
+			return
+		for side: float in [-.54,.54]:
+			var edge := step+garden.UPHILL*side
+			if not walker.near_obstacle(Vector2(edge.x,edge.z)):
+				push_error("[town] 윗계단 경계 누락 "+str(edge))
+				failed = true
+				return
+	for offset: float in [-.22,0.,.22]:
+		var corner := garden.FOOT+garden.UPHILL*(garden.TURN+offset)
+		var upper := PackedVector3Array([garden.FOOT-garden.UPHILL*.42,corner,
+			corner+garden.RIGHT*(garden.SECOND-.4),corner+garden.RIGHT*(garden.EXIT+.64)])
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(upper[0].x,upper[0].z))
+		walker.eye = upper[0]+Vector3.UP*(walker.foot_y+walker.EYE-upper[0].y)
+		follow(upper)
+		if failed or not is_finite(walker.foot_y) or walker.foot_y<36.:
+			push_error("[town] 갈림길 윗길 진입 실패 "+str(walker.eye))
+			failed = true
+			return
+		upper.reverse()
+		follow(upper)
+		if failed:
+			return
+	print("[town] 목조집 12단과 꺾이는 상부 28단에서 기존 윗길까지 세 줄 왕복 통과")
 	var door := Vector3(67.01412,29.5,-74.38787)
 	var out := Vector3(-.91883737,0,-.39463639)
 	var along := Vector3.UP.cross(out)

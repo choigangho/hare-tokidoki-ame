@@ -114,28 +114,36 @@ func build(parent: Node3D) -> void:
 					facet(hub,elbow-wing,elbow+wing,ray+Vector3.UP,shade*.38,shade*.7)
 					facet(elbow-wing,elbow+wing,end,ray,shade*.7,shade*.34)
 	# 서쪽 머리 위로 뻗은 가지와 계단참 회벽 위 생울타리.
-	for j in 5:
-		var root := Vector3(-.98+j*.42,2.78,-4.08)
+	for j in 4:
+		var root := Vector3(-.98+j*.36,2.78,-4.33)
 		shrub(root,.84,.42,8)
-	for j in 3:
-		var base := parent.to_local(Vector3(90.8+j*1.51,29.58,-69.91-j*.19))
-		var crown := base+parent.basis.inverse()*Vector3(-.66,3.1,-1.48)
-		var fork := base+parent.basis.inverse()*Vector3(-.18,2.36,-.31)
-		stem(base-Vector3.UP*.45,fork,.117)
-		stem(fork,crown,.064)
-		for branch in 4:
-			var tip := crown+Vector3(.69,.56,0).rotated(Vector3.UP,branch*1.57)
-			stem(crown,tip,.032)
-			shrub(tip-Vector3.UP*.25,.89,.73,5)
-		shrub(crown,1.32,1.08,12)
-	# 판자담이 끝나는 굽이의 상부 가지.
-	for k in 3:
-		var base := parent.to_local(Vector3(89.24+k*.63,30.15,-69.93))
-		var crown := base+parent.basis.inverse()*Vector3(.27,2.46,-.39)
-		stem(base,crown,.074)
-		shrub(crown,1.62,.95,16)
+	# 골목 건너편에서 자라 올라 지붕처럼 겹치는 수관. 끝으로 갈수록 작아진다.
+	for j in 8:
+		var x := 93.15-1.17*j
+		var root := parent.to_local(Vector3(x,29.49+.19*j,-70.04+.14*j))
+		var joint := root+Vector3(-.13,1.92+.23*sin(j),.21)
+		stem(root-Vector3.UP*.36,joint,.128)
+		for k in 3:
+			var angle := k*2.4+j*1.71
+			var elbow := joint+Vector3(.58+.54*sin(angle),.67+.14*k,.72*cos(angle))
+			var tip := elbow+Vector3(.43+.32*sin(angle),.41+.18*k,.35*cos(angle))
+			stem(joint,elbow,.077)
+			stem(elbow,tip,.048)
+			shrub(tip,1.43,.97,11)
+			shrub(elbow,.94,.67,5)
+		shrub(root,2.04,.62,10)
+	for j in 9:
+		var x := 1.11+j*.89
+		shrub(Vector3(x,parent.upper_height(x)+.94,-4.87),1.07,.41,7)
 	for k in 4:
 		shrub(Vector3(-1.1,2.47,-3.51-.33*k),1.11,.45,10)
+	# 계단 안쪽 난간 너머의 키 낮은 관목과 돌틈 풀.
+	for j in 15:
+		var x := 1.34+j*.56
+		var h: float = parent.upper_height(x)
+		shrub(Vector3(x,h-.49,-2.38),.97+.37*sin(j*1.9),.29,5)
+		for i in 3:
+			spray(Vector3(x+.046*i,h+.02,-3.928),Vector3(.07,.108,.022),.64,true)
 	# 가지가 내려오며 돌의 틈을 비스듬히 따른다.
 	for origin: float in [-2.45,-1.53,-.45,.17]:
 		for j in 4:
