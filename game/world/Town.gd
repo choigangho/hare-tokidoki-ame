@@ -37,6 +37,7 @@ var walker := Walk.new()
 var previous_eye := Vector3.ZERO
 var previous_sit := 0.
 var preview := false
+var agent_render := "--agent-render" in OS.get_cmdline_user_args()
 
 const PhotoStudio := preload("res://world/districts/east/Studio.gd")
 var studio: PhotoStudio
@@ -1027,7 +1028,7 @@ func _ready() -> void:
 				get_tree().quit(1)
 				return
 		get_tree().quit()
-	elif DisplayServer.get_name() != "headless":
+	elif not agent_render and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # 자기 표시 거리가 없는 작은 소품만 대상으로 삼는다. 긴 난간과 집은 유지한다.
@@ -1204,7 +1205,7 @@ func reset() -> void:
 	camera.look_at(views[0][1])
 
 func _input(event: InputEvent) -> void:
-	if preview:
+	if preview or agent_render:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -1318,6 +1319,8 @@ func _process(delta: float) -> void:
 	present_camera(fraction)
 	if walker.railway:
 		walker.railway.present_cars(fraction)
+	if agent_render:
+		return
 	camera.rotation.y += Input.get_axis("ui_right","ui_left")*delta*1.8
 	camera.rotation.x = clampf(camera.rotation.x+Input.get_axis("ui_down","ui_up")*delta,-1.4,1.4)
 
@@ -1340,6 +1343,8 @@ func present_camera(fraction: float) -> void:
 		camera.rotation = Vector3(lerpf(start_angle.x,target.x,blend),lerp_angle(start_angle.y,target.y,blend),0)
 
 func walk_direction() -> Vector3:
+	if agent_render:
+		return Vector3.ZERO
 	var dx := float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A))
 	var dz := float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))
 	return Vector3(dx,0,dz).normalized().rotated(Vector3.UP,camera.rotation.y)
