@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled;
+render_mode unshaded;
 
 uniform sampler2D harbor : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D west : hint_default_black, filter_linear, repeat_disable;
