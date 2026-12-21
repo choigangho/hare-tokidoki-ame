@@ -110,6 +110,9 @@ func street() -> void:
 			quad(xyz(b,z-2),xyz(c,h-2),xyz(c,1.37),xyz(b,1.37),STONE)
 			quad(xyz(b,1.37),xyz(c,1.37),xyz(c+Vector2.DOWN*.85,1.37),xyz(b+Vector2.DOWN*.85,1.37),STONE)
 	east_end()
+	west_end()
+
+func west_end() -> void:
 	block(Vector2(-26.2,16.),Vector2(5,1.8),0,4.5,PLASTER)
 
 func east_end() -> void:
