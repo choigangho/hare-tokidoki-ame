@@ -1,8 +1,52 @@
 diff --git a/game/tests/CheckRoute.gd b/game/tests/CheckRoute.gd
-index 3195746..4daa1ce 100644
+index 3195746..7b2e9f4 100644
 --- a/game/tests/CheckRoute.gd
 +++ b/game/tests/CheckRoute.gd
-@@ -2428,13 +2428,14 @@ func check_port_road() -> void:
+@@ -2336,13 +2336,13 @@ func check_port_road() -> void:
+ 		Vector3(51.07,0,-93.86),Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
+ 		Vector3(65.93,0,-80),Vector3(71.19,0,-73.93),Vector3(73.69,0,-72.29),
+ 		Vector3(76.44,0,-71.07),Vector3(79.39,0,-70.51),Vector3(81.39,0,-70.38),
+-		Vector3(84.4,0,-70.27),Vector3(87.38,0,-70.57),Vector3(88.38,0,-70.70),
+-		Vector3(90.37,0,-70.96),Vector3(93.35,0,-71.36),
++		Vector3(84.4,0,-70.27),Vector3(86.39,0,-70.63),Vector3(87.38,0,-70.895),Vector3(88.38,0,-71.085),
++		Vector3(90.37,0,-71.23),Vector3(91.36,0,-71.38),Vector3(92.04,0,-71.52),Vector3(93.35,0,-71.70),
+ 		Vector3(95.34,0,-71.66),Vector3(97.41,0,-71.86),Vector3(99.36,0,-72.31),Vector3(101.24,0,-72.62),
+ 		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.43,0,-76.93),
+ 		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+ 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
+-	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.54),
++	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.84),
+ 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
+ 			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
+ 			Vector3(111.48,30.04,-76.21),Vector3(112.12,29.95,-76.82)]:
+@@ -2390,12 +2390,11 @@ func check_port_road() -> void:
+ 			failed = true
+ 			return
+ 	# 석축과 블록담 양면에서 벽과 통행 가능한 안쪽을 따로 확인한다.
+-	for mid: Vector3 in [Vector3(78.39,31.24,-70.66),Vector3(82.39,31.12,-70.35),
+-			Vector3(84.4,31.03,-70.27),Vector3(87.38,30.76,-70.57),Vector3(89.37,30.42,-70.83),
+-			Vector3(91.36,30.,-71.10)]:
+-		for d: float in [-.76,-.39,0.,.39,.76]:
+-			var q := mid+Vector3.BACK*d
+-			if walker.hill.blocked(Vector2(q.x,q.z),mid.y)!=(absf(d)>.5):
++	for cut in [[78.39,31.24,-71.28,-70.03],[82.39,31.12,-70.87,-69.81],[84.4,31.03,-70.83,-69.73],
++			[87.38,30.76,-71.43,-70.36],[89.37,30.42,-71.59,-70.69],[90.37,30.21,-71.61,-70.85],[91.36,30.,-71.78,-70.98]]:
++		for t: float in [0.,.42,.5,.58,1.]:
++			var q := Vector2(cut[0],lerpf(cut[2],cut[3],t))
++			if walker.hill.blocked(q,cut[1])!=(t==0. or t==1.):
+ 				push_error("[town] 목조집 서쪽 돌담 골목 폭 오류 "+str(q))
+ 				failed = true
+ 				return
+@@ -2404,6 +2403,8 @@ func check_port_road() -> void:
+ 		for i in range(road.size()):
+ 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
+ 			var offset := shift*.46 if road[i].x>76. and i<road.size()-1 else shift
++			if road[i].x>=76. and road[i].x<95.:
++				offset = shift*(.085 if road[i].x>=88. and road[i].x<92. else .17)
+ 			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
+ 		walker.reset()
+ 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
+@@ -2428,13 +2429,14 @@ func check_port_road() -> void:
  		var entry := PackedVector3Array()
  		for local: Vector2 in [Vector2(-.43,1.65),Vector2(-.43,.76),Vector2(-.43,-.127),Vector2(-.15,-.127),
  				Vector2(2.4,-.127),Vector2(2.5,-.60)]:
@@ -20,7 +64,26 @@ index 3195746..4daa1ce 100644
  			failed = true
  			return
  		entry.reverse()
-@@ -2527,7 +2528,7 @@ func check_port_road() -> void:
+@@ -2443,12 +2445,15 @@ func check_port_road() -> void:
+ 			return
+ 	var garden := preload("res://world/districts/harbor/GardenSteps.gd")
+ 	# N288에서 서쪽과 남동쪽을 잇는 통행로, 산쪽 계단을 각각 왕복한다.
+-	for target in [Vector3(90.37,0,-70.96),Vector3(97.41,0,-71.86),garden.FOOT+garden.UPHILL*(garden.LENGTH+.47)]:
+-		var route := PackedVector3Array([Vector3(93.55,0,-71.41),Vector3(93.55,0,-72.09)])
++	for target in [Vector3(90.37,0,-71.23),Vector3(97.41,0,-71.86),garden.FOOT+garden.UPHILL*(garden.LENGTH+.47)]:
++		var route := PackedVector3Array([Vector3(93.55,0,-71.70),Vector3(93.55,0,-72.09)])
+ 		if target.z< -73.:
+ 			route.append(garden.FOOT-garden.UPHILL*.28)
+ 		else:
+-			route.append(Vector3(93.55,0,-71.41))
++			route.append(Vector3(93.55,0,-71.70))
++			if target.x<91.:
++				route.append(Vector3(92.04,0,-71.59))
++				route.append(Vector3(91.36,0,-71.38))
+ 		route.append(target)
+ 		walker.reset()
+ 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+@@ -2527,7 +2532,7 @@ func check_port_road() -> void:
  		follow(upper)
  		if failed:
  			return
@@ -29,7 +92,7 @@ index 3195746..4daa1ce 100644
  	var door := Vector3(67.01412,29.5,-74.38787)
  	var out := Vector3(-.91883737,0,-.39463639)
  	var along := Vector3.UP.cross(out)
-@@ -2553,7 +2554,7 @@ func check_port_road() -> void:
+@@ -2553,7 +2558,7 @@ func check_port_road() -> void:
  		push_error("[town] 계단 맞은편 차도 굽이 난간 누락")
  		failed = true
  		return
@@ -39,10 +102,19 @@ index 3195746..4daa1ce 100644
  func check_port_steps() -> void:
  	var walker := town.walker
 diff --git a/game/world/districts/harbor/ForkGarden.gd b/game/world/districts/harbor/ForkGarden.gd
-index 46a9467..111da15 100644
+index 46a9467..a1491d6 100644
 --- a/game/world/districts/harbor/ForkGarden.gd
 +++ b/game/world/districts/harbor/ForkGarden.gd
-@@ -74,17 +74,17 @@ func build(parent: Node3D) -> void:
+@@ -47,7 +47,7 @@ func spray(root: Vector3,axis: Vector3,size: float,slim: bool) -> void:
+ 		var a := root.lerp(tip,.34+.66*t)
+ 		var dir := Vector3(1.,rng.randf_range(-.38,.28)+.48*t,0.).rotated(Vector3.UP,i*2.4+axis.x*12.)
+ 		var side := dir.cross(Vector3.UP).normalized()
+-		var length := rng.randf_range(.13,.225)*size
++		var length := rng.randf_range(.084,.162)*size
+ 		var end := a+length*(dir-Vector3.UP*.22)
+ 		var mid := a.lerp(end,.5)+Vector3.UP*length*.21
+ 		var tone := tint*(.45+t*.7)
+@@ -74,17 +74,30 @@ func build(parent: Node3D) -> void:
  	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
  	# 계단 옆 좁은 흙에는 마른 잎 사이에 작은 풀만 남긴다.
  	for j in 165:
@@ -63,11 +135,24 @@ index 46a9467..111da15 100644
 -		spray(Vector3(-.97,.18+.6*t,-t),Vector3(.03,.097,.01),.53,true)
 +	for t: float in [.86,.94,1.27,1.42,1.48,2.32]:
 +		spray(Vector3(-.97,parent.SOIL+parent.BED_GRADE*t,-t),Vector3(.03,.097,.01),.53,true)
++	# N288 H270의 판자담 뒤에서 블록담 끝까지 겹쳐 보이는 수관.
++	for j in 17:
++		var x := 82.6+j*.61+.18*sin(j*4.6)
++		var z := -69.21-maxf(0.,x-85.)*.16
++		var root := parent.to_local(Vector3(x,30.95-maxf(0.,x-86.)*.17,z))
++		var reach := parent.basis.inverse()*Vector3(.18*sin(j),0,-1.)
++		var crown := root+Vector3.UP*(3.28+.42*sin(j*1.74))+reach*(.92+.43*sin(j))
++		stem(root,crown,.042+.033*sin(j*1.26))
++		for k in 6:
++			var b := crown+Vector3.RIGHT.rotated(Vector3.UP,k*2.4)*.9+Vector3.UP*(.6*sin(k+j))
++			stem(crown,b,.032)
++			shrub(b,.86,.68,10)
++		shrub(root+Vector3.UP*1.49+reach*.31,.96,.49,14)
  	# 이어진 판자 울타리 뒤에서 골목을 덮는 잎.
  	for j in 11:
  		var x := 90.72+j*.663
 diff --git a/game/world/districts/harbor/GardenSteps.gd b/game/world/districts/harbor/GardenSteps.gd
-index 88b16e5..828c7cc 100644
+index 88b16e5..1eedbfd 100644
 --- a/game/world/districts/harbor/GardenSteps.gd
 +++ b/game/world/districts/harbor/GardenSteps.gd
 @@ -1,20 +1,25 @@
@@ -163,6 +248,15 @@ index 88b16e5..828c7cc 100644
  	upper_steps(tubes)
  	# 석축 모서리의 빗물관과 고정 띠.
  	tube(tubes,Vector3(.708,1.48,.563),.026,1.36,"e1d6b8",0.,.024)
+@@ -159,7 +172,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
+ 	# 꺾이는 참 바깥쪽의 낮은 담.
+ 	piece(Vector3(-.49,TOP+.43,-4.09),Vector3(1.91,1.56,.21),"b5b2a4")
+ 	piece(Vector3(-.49,TOP+1.24,-4.09),Vector3(1.96,.076,.29),"444d4c")
+-	piece(Vector3(-.49,TOP+.176,-3.962),Vector3(1.91,.49,.075),"938e80")
++	piece(Vector3(-.49,TOP+.19,-3.904),Vector3(1.91,.62,.158),"ridge_stone")
+ 	piece(Vector3(-1.023,TOP+.35,-3.07),Vector3(.54,1.50,.167),"b5b2a4")
+ 	piece(Vector3(-1.023,TOP+1.105,-3.07),Vector3(.57,.076,.29),"444d4c")
+ 	for i in 8:
 diff --git a/game/world/districts/harbor/PortSteps.gd b/game/world/districts/harbor/PortSteps.gd
 index e1dcebb..976766c 100644
 --- a/game/world/districts/harbor/PortSteps.gd
@@ -254,3 +348,179 @@ index e1dcebb..976766c 100644
  		span(Vector3(1.967,2.42,z),Vector3(1.815,2.49,z),.027,.027,"babdc0")
  	tube(pipes,Vector3(1.815,2.49,-.478),.018,.412,"babdc0",0.,PI*.5)
  	piece(Vector3(2.028,1.882,-.478),Vector3(.266,.556,.357),"324870",Basis(Vector3.BACK,.19))
+diff --git a/game/world/districts/hillside/BayLane.gd b/game/world/districts/hillside/BayLane.gd
+index c230d90..6952a20 100644
+--- a/game/world/districts/hillside/BayLane.gd
++++ b/game/world/districts/hillside/BayLane.gd
+@@ -80,7 +80,7 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
+ 	var west := west_bank(beds)
+ 	var bend := brick_bend(beds,pipes,ground)
+ 	var borders := shaded_turn(beds,ground)
+-	var alley := stone_alley(beds)
++	var alley := stone_alley(beds,ground)
+ 	eaves(pipes)
+ 	finish_tubes(pipes)
+ 	finish_parts()
+@@ -381,7 +381,7 @@ func cone(frame: Transform3D,base: Vector3) -> void:
+ 
+ # 목조집 서쪽. F6 사진의 석축과 블록담 사이로 길이 좁아진다.
+ # 도로 중심의 표고를 따라가되 담의 윗선은 수평으로 단을 나눈다.
+-func stone_alley(beds: Array) -> Array[PackedVector3Array]:
++func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
+ 	var ridge := PackedVector3Array()
+ 	var garden := PackedVector3Array()
+ 	var centers := PackedVector3Array([
+@@ -396,12 +396,19 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
+ 		Vector3(93.35,29.63,-71.36),Vector3(94.35,29.51,-71.49)])
+ 	const SHEETS := 8
+ 	for i in centers.size():
+-		var tangent := centers[mini(i+1,centers.size()-1)]-centers[maxi(i-1,0)]
+-		var sea := tangent.cross(Vector3.UP).normalized()
+-		var width := .94 if i==0 else (.71 if i in [5,6,7] else .76)
+-		if i<=SHEETS+6:
+-			ridge.append(centers[i]-sea*width)
+-		garden.append(centers[i]+sea*width)
++		# 세계 좌표 Z. 서쪽 골판에서 N288까지 석축과 울타리 밑동을 독립 지정.
++		var cuts := [
++			[-71.74,-69.89],[-71.28,-70.03],[-71.09,-69.91],[-70.96,-69.82],
++			[-70.91,-69.78],[-70.87,-69.81],[-70.84,-69.84],[-70.83,-69.73],
++			[-70.94,-69.83],[-71.17,-70.09],[-71.43,-70.36],[-71.60,-70.57],
++			[-71.59,-70.69],[-71.61,-70.85],[-71.78,-70.98],[-72.07,-71.12],
++			[-72.19,-71.24],[-72.20,-70.97]]
++		var c := centers[i]
++		if i<=14:
++			ridge.append(Vector3(c.x,c.y,cuts[i][0]))
++		garden.append(Vector3(c.x,c.y,cuts[i][1]))
++	if ground.is_valid() and DisplayServer.get_name()!="headless":
++		west_paving(garden,ground)
+ 	garden.append(shade_frame()*Vector3(6.078,-.33,0))
+ 	# 충돌선과 식생은 지도 좌표, 담과 골판의 위치·방향은 BayLane 내부 좌표다.
+ 	for i in range(1,ridge.size()):
+@@ -412,8 +419,10 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
+ 		var base := a+run*.5
+ 		var length := run.length()
+ 		if i>SHEETS+4:
+-			var cap := .83 if i==SHEETS+5 else .27
+-			piece(base+Vector3.UP*(cap*.5-.3)-side*.165,Vector3(length+.015,cap+.6,.308),"ridge_stone",axes)
++			var height := 1.34 if i==SHEETS+5 else .78
++			# 화단 쪽 뒤면을 턱 밖으로 제한한다. 길 쪽 밑동만 비스듬하게 뻗는다.
++			var lean := Basis(axes.x,Vector3.UP-side*.055,side)
++			piece(base+Vector3.UP*(height*.5-.30)-side*.073,Vector3(length+.016,height+.60,.126),"ridge_stone",lean)
+ 			continue
+ 		var top := 32.49
+ 		var height := top-a.y+.55
+@@ -440,21 +449,27 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
+ 		if i<=SHEETS:
+ 			tin_panel(a,run,axes,i)
+ 			continue
+-		if i>=13:
++		if i>=14:
++			if i in [14,16]:
++				piece(a+Vector3.UP*.37+side*.028,Vector3(.079,1.46,.091),"493c31",axes)
+ 			var count := ceili(length/.11)
+ 			for j in count:
+-				var foot := a+run*((j+.5)/count)
+-				var h := 1.17+.043*sin(i*12.5+j*3.91)
++				var foot := a+(run+Vector3.UP*(garden[i].y-garden[i-1].y))*((j+.5)/count)
++				var h := 1.02+.043*sin(i*12.5+j*3.91)
+ 				piece(foot+side*.085+Vector3.UP*(h*.5-.23),Vector3(length/count-.004,h+.46,.059),["554439","68503d","584436"][(i+j)%3],axes)
+-			if i in [16,17]:
+-				var metal := Basis(run.normalized(),Vector3.UP,side)
+-				for k in 24:
+-					var q := a+run*((k+.5)/24.)+side*(.027+.011*(k%2))
+-					piece(q+Vector3.UP*.62,Vector3(length/24.+.001,1.18+.04*sin(k),.025),"625140" if k%7==0 else "64665f",metal)
+-			for h: float in [.27,1.09]:
+-				span(a+Vector3.UP*h,a+run+Vector3.UP*h,.076,.086,"625140")
++			var dy := garden[i].y-garden[i-1].y
++			var base := a+Vector3.UP*1.02
++			var end := base+run+Vector3.UP*dy
++			span(base,end,.108,.085,"684932")
++			for k in 19:
++				var v := base.lerp(end,(k+.5)/19.)
++				piece(v+Vector3.UP*(.044+.002*sin(k*5.3)),Vector3(length/19.+.008,.009,.088),"a68d6e" if k%4 else "817e74",axes)
++				if (k+i)%5!=0:
++					piece(v-side*.057,Vector3(length/19.,.036+.022*sin(k),.006),"628080" if k%3 else "817e74",axes)
++			for h: float in [.18,.84]:
++				span(a+Vector3.UP*h+side*.104,a+run+Vector3.UP*(h+dy)+side*.104,.076,.086,"625140")
+ 			continue
+-		var top := 32.13-.2*floori((i-SHEETS-1)*.8)
++		var top := 32.14-.144*floori((i-SHEETS-1)*.8)
+ 		var cap := a+run*.5+Vector3.UP*(top-a.y)
+ 		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"817e74",axes)
+ 		for row in 8:
+@@ -496,3 +511,75 @@ func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
+ 			var drip := .035+.14*absf(sin(index+j*4.+h))
+ 			piece(pin-Vector3.UP*(drip*.5),Vector3(.011,drip,.004),"865c47",axes)
+ 	piece(center+side*.012+Vector3.UP*height,Vector3(length+.012,.012,.046),"865c47",axes)
++
++# 거친 포장, 배수로와 판자담 아래 콘크리트 덧댐. 기존 노면을 따라간다.
++func west_paving(edge: PackedVector3Array,ground: Callable) -> void:
++	var surface := SurfaceTool.new()
++	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
++	var rng := RandomNumberGenerator.new()
++	rng.seed = 288270
++	var prev := PackedVector3Array()
++	for j in range(1,edge.size()):
++		var delta := edge[j]-edge[j-1]
++		var n := ceili(delta.x/.115)
++		for k in range(0 if j==1 else 1,n+1):
++			var q := edge[j-1]+delta*float(k)/n
++			var width := .30+.036*sin(q.x*2.5)+.005*cos(q.x*15.)
++			var row := PackedVector3Array()
++			for d: float in [-.024,.052,width,width+.014,.43,.49+.051*sin(q.x*1.5),.78,1.14,1.31]:
++				var p := Vector3(q.x,q.y,q.z-d)
++				var y: float = ground.call(Vector2(p.x,p.z))
++				p.y = (y if is_finite(y) and absf(y-p.y)<.18 else p.y)+.035
++				if d<=width: p.y+=.017
++				row.append(to_local(p))
++			if not prev.is_empty():
++				for i in 8:
++					var shade: Color = [Color("534d43"),Color("978b7b"),Color("726656"),Color("74625a"),Color("6b5c57"),Color("71615a"),Color("716158"),Color("504739")][i]
++					var tone := shade.srgb_to_linear()*rng.randf_range(.982,1.023)
++					tone.a=1.
++					for point in [prev[i],row[i],row[i+1],prev[i],row[i+1],prev[i+1]]:
++						surface.set_color(tone)
++						surface.set_normal(Vector3.UP)
++						surface.add_vertex(point)
++				for i in rng.randi_range(5,11):
++					var a := rng.randi_range(0,7)
++					var p := row[a].lerp(row[a+1],rng.randf()).lerp(prev[a],rng.randf())+Vector3.UP*.004
++					var dir := Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(.012,.052)
++					var side := dir.cross(Vector3.UP)*.21
++					var tint := Color("956e41").lerp(Color("cfad71"),rng.randf()).srgb_to_linear()
++					for off in [dir,side,-dir,dir,-dir,-side]:
++						surface.set_color(tint)
++						surface.set_normal(Vector3.UP)
++						surface.add_vertex(p+off)
++			prev = row
++	var marker := Vector3(92.84,0,-71.355)
++	marker.y = ground.call(Vector2(marker.x,marker.z))+.052
++	var local := global_transform.affine_inverse()
++	piece(to_local(marker+Vector3.UP*.024),Vector3(.31,.048,.31),"2b3542",local.basis)
++	cone(local,marker)
++	var mat := ShaderMaterial.new()
++	var shader := Shader.new()
++	shader.code = """
++shader_type spatial;
++render_mode cull_disabled;
++uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
++varying vec3 pos;
++void vertex(){pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
++void fragment(){
++	vec2 uv=pos.xz;
++	vec3 grain=texture(aggregate,uv*.61).rgb;
++	float wet=texture(aggregate,uv*.19+grain.r*.17).r;
++	float fleck=fract(sin(dot(floor(uv*285.),vec2(78.23,57.61)))*4715.);
++	float shade=mix(.71,1.,smoothstep(89.,93.5,pos.x));
++	ALBEDO=COLOR.rgb*(.66+grain*3.7+wet*1.1+fleck*.39)*shade;
++	ROUGHNESS=clamp(.56+wet*2.,.53,.98);
++}
++"""
++	mat.shader = shader
++	var aggregate := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/asphalt_Color.png"))
++	aggregate.generate_mipmaps()
++	mat.set_shader_parameter("aggregate",ImageTexture.create_from_image(aggregate))
++	surface.set_material(mat)
++	var node := MeshInstance3D.new()
++	node.mesh = surface.commit()
++	add_child(node)
