@@ -1466,6 +1466,14 @@ func check_bay_lane() -> void:
 	var end := Vector3(129.88,0,-97.09)
 	var axis := (end-start).normalized()
 	var side := axis.cross(Vector3.UP)
+	for x: float in [1.06,3.4,6.8,10.64]:
+		var p := start+axis*x-side*1.04
+		var at := Vector2(p.x,p.z)
+		var height := town.walker.height_at(at+Vector2(side.x,side.z)*.4)
+		if not is_finite(height) or not hill.blocked(at,height) or hill.blocked(at+Vector2(side.x,side.z)*.4,height):
+			push_error("[town] 해협 갈림길 돌담 경계 오류 %s"%at)
+			failed = true
+			return
 	for i in 19:
 		var p := start+axis*(9.6+i*.1)+side*1.44
 		var at := Vector2(p.x,p.z)

@@ -50,13 +50,13 @@ var lookout_walls: Array[Rect2] = []
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
 		return masonry
-	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586"]:
+	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586","817e74"]:
 		var worn := ShaderMaterial.new()
 		worn.shader = preload("res://shaders/Patina.gdshader")
 		worn.set_shader_parameter("grain",aggregate)
 		worn.set_shader_parameter("noise_tex",aggregate)
 		worn.set_shader_parameter("paint",Color(tint))
-		worn.set_shader_parameter("surface_type",3 if tint in ["938e80","9d9586"] else 4)
+		worn.set_shader_parameter("surface_type",3 if tint in ["938e80","9d9586","817e74"] else 4)
 		return worn
 	if tint=="west_landing" and landing_texture:
 		var paving := ShaderMaterial.new()
@@ -157,9 +157,12 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			bay_cut(record.rails[1])
 			var lane := preload("res://world/districts/hillside/BayLane.gd").new()
 			add_child(lane)
-			var edge := lane.build(tile_beds)
-			rails.append(edge)
-			limits.append(Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO).expand(Vector2(edge[-1].x,edge[-1].z)).grow(.35))
+			for edge in lane.build(tile_beds,part_material):
+				var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
+				for point in edge:
+					bounds = bounds.expand(Vector2(point.x,point.z))
+				rails.append(edge)
+				limits.append(bounds.grow(.35))
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
