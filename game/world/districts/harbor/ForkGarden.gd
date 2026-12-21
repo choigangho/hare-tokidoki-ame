@@ -130,20 +130,20 @@ func build(parent: Node3D) -> void:
 					facet(elbow-wing,elbow+wing,end,ray,shade*.7,shade*.34)
 	# N288 남동쪽 담을 타는 덩굴, 넓은 잎 관목과 작은 가지.
 	for j in 23:
-		leaf_light = .59+.29*sin(j*1.42)
+		leaf_light = .42+.23*sin(j*1.42)
 		var u := 1.44+j*.251
 		var d := F6.planting(u)
 		var root := parent.to_local(F6.ORIGIN+Vector3(-.974*u-.227*d,-.16+F6.GRADE*u,.227*u-.974*d))
 		var out := parent.basis.inverse()*Vector3(.227,0,.974)
 		var trunk := root+out*.29
-		var joint := trunk+Vector3.UP*(1.43+.29*sin(j))+out*.27*smoothstep(5.6,6.5,u)
+		var joint := trunk+Vector3.UP*(1.32+.31*sin(j))+out*(.14+.46*smoothstep(5.6,6.5,u))
 		stem(trunk,joint,.026)
 		for k in 4:
 			var end := joint-out*(.23+.14*cos(j+k)-.093*k)+Vector3.UP*(k*.39)
 			stem(joint,end,.012)
-			shrub(end,.64+.31*sin(j*3.4+k),.31,8)
+			shrub(end,.57+.31*sin(j*3.4+k),.22+.08*cos(j*1.35+k),8)
 		if j%3!=0 and u<5.65:
-			var vine := joint-out*(.49+.12*sin(j*1.77))
+			var vine := joint-out*(.61+.12*sin(j*1.77))
 			stem(joint,vine,.012)
 			shrub(vine,-1.08,.24,12)
 		if j%4==1:
@@ -155,12 +155,12 @@ func build(parent: Node3D) -> void:
 				shrub(end,1.56,.93,9)
 	# 꺾인 담 윗부분에 걸친 가지. 표지판 위에서 끝낸다.
 	for j in 9:
-		leaf_light = .46+.19*cos(j*2.)
+		leaf_light = .48+.32*cos(j*2.)
 		var u := 5.46+j*.198
 		var base := parent.to_local(Vector3(101.51-.974*u-.227*.69,30.45,-71.88+.227*u-.974*.69))
-		var tip := base+parent.basis.inverse()*Vector3(-.092,.48+.093*sin(j*4.),-.396)
+		var tip := base+parent.basis.inverse()*Vector3(-.092,.48+.093*sin(j*4.),-.39+.29*smoothstep(5.8,6.6,u))
 		stem(base,tip,.016)
-		shrub(tip,-.433+.094*cos(j),.23,7)
+		shrub(tip,-.52+.19*cos(j),.25,7)
 		shrub(tip,.37,.26,5)
 	leaf_light = 1.
 	# 서쪽 머리 위로 뻗은 가지와 계단참 회벽 위 생울타리.
@@ -205,6 +205,25 @@ func build(parent: Node3D) -> void:
 				var d := Vector3(-.23,-.52,1. if i%2 else -1.)
 				leaf(q,d,rng.randf_range(.042,.094),Vector3.LEFT)
 				p = q
+	# 덮개 위에 누워 자라다가 모서리를 넘어 늘어지는 가지.
+	var frame: Transform3D = parent.global_transform.affine_inverse()*F6.frame()
+	for j in 19:
+		var u := 5.82+j*.083
+		var edge := .99+.075*sin(j*2.37)
+		var crown := frame*Vector3(u,.63+.18*sin(j*.47),edge)
+		stem(frame*Vector3(u,.47,edge-.31),crown,.009)
+		var last := crown
+		leaf_light = .47+.32*cos(j*1.31)
+		for k in range(1,9):
+			var t := k/8.
+			var z := edge+.24*sin(t*1.81)
+			var h := .62+.22*(1.-t)-t*t*(.36+.24*cos(j*1.28))
+			var point := frame*Vector3(u+.064*sin(k*.8+j),h,z)
+			stem(last,point,.004)
+			if j%4!=0:
+				var ray := frame.basis*Vector3(.81 if k%2 else -.81,-.38,.42)
+				leaf(point,ray,rng.randf_range(.067,.143),frame.basis.z)
+			last = point
 	var node := MeshInstance3D.new()
 	node.mesh = mesh.commit()
 	var mat := ShaderMaterial.new()
