@@ -81,3 +81,39 @@ godot --headless --path game --script "$base/check.gd"
 - 벽돌담 모서리에서 서쪽으로 2.84, 3.86, 4.94, 5.95m인 단면의 석축과 판자담 기준선 간격은 각각 0.87, 0.87, 0.88, 1.00m다. 표지판과 잎을 제외한 모델 수치다. 담 굽이와 계단 입구는 더 넓다.
 - 중심과 양옆 통행선을 좁아진 골목에 맞게 옮겼다. 기존 플레이어 반경을 유지했다. 잎과 표지판은 시각 요소라서 보행 검사가 접촉을 판정하지 않는다.
 - 여섯 번째 수정에서 기존판 골목과 계단 세 줄 왕복 통과. H135 수평에서 전주 밑동은 원본 약 (150, 420), 렌더 약 (149, 400)으로 보인다. 사진을 640px 기준으로 읽은 근삿값이다. 먼 굽이가 높고 오른쪽 잎이 균일하다. 아래 방향에서는 표지판이 더 많이 보이고 계단 첫 디딤판은 덜 보인다. 구간 검증 완료는 보류했다.
+
+## F6 구조 실험과 반복 측정
+
+[측정 기록](BENCH.md) · 기존판의 N288 남동쪽 담과 석축부터 적용한다. 본편과 기존판의 다른 구역에는 적용하지 않는다.
+
+위의 `camera.patch`, `stairs.patch`까지 순서대로 적용하고 베이크와 임포트를 마친 기존판 작업 트리에서 아래 명령을 실행한다. `base`는 이 문서가 있는 폴더의 절대 경로다.
+
+```sh
+git apply "$base/section.patch"
+godot --headless --path game --script "$base/section.gd" -- .87
+godot --path game --resolution 640x640 --rendering-method mobile --script "$base/preview.gd" -- "$(mktemp -d)/plan.png"
+godot --headless --path game --script "$base/check.gd"
+```
+
+- `game/world/districts/hillside/F6Section.gd`의 ROWS 한 줄은 서쪽 거리, 판자담 위치, 석축 위치, 판자담에서 식물까지의 간격이다. 단위는 m다. 네 번째 값은 기존 수목의 위치를 유지하도록 계산했다. 계단 입구의 석축 끝은 별도 HEEL 값으로 관리한다.
+- 형상과 충돌은 이미 한 함수에서 만들고 있었다. 이번에 별도 치수를 쓰던 보행 검사와 남동쪽 관목 뿌리를 연결했다. 충돌 검사 지점이 모델과 함께 잘못 움직일 위험이 있어 국소 검사에서는 3.86m 지점의 기대 폭을 외부에서 독립적으로 준다. 형상 검사에는 판자 기둥, 단면 순서, 석축 재질의 기존 변형 제외 설정도 포함된다.
+- 국소 미리보기는 담, 석축, 철책, 전주를 실제 생성 코드로 그린다. 바닥은 경계를 연결한 임시 면이다. 주택, 실제 지면, 식생, 그림자, 보행은 전체 촬영과 왕복 검사에서 확인한다. `preview.gd`는 이미 있는 출력 파일을 덮어쓰지 않는다.
+- 전체 사진은 위의 `--select-east` 촬영 방법을 사용한다. 실제 지형의 변화, 계단, 서쪽 길, 수목 전체가 이 단면표를 따르는 것은 아니다.
+
+### 8cm 변경 비교 재현
+
+위 구조 패치까지 적용한 작업 트리에서 실행한다. 임시 복사본 두 개만 수정한다. 측정에 필요한 디스크 공간은 약 1.7GB다.
+
+```sh
+trial="$(mktemp -d)"
+mkdir "$trial/old" "$trial/new"
+cp -a game "$trial/old/"
+cp -a game "$trial/new/"
+git -C "$trial/old" apply -R "$base/section.patch"
+for version in old new; do
+    python3 "$base/bench_edit.py" "$trial/$version/game" --apply > "$trial/$version.diff"
+done
+python3 "$base/bench.py" "$trial/old/game" "$trial/new/game" "$trial/report" --render
+```
+
+`--apply`를 빼면 변경 내역만 출력한다. `--render`를 빼면 화면 없는 검사만 실행한다. 수정 전후에 같은 Godot 버전과 렌더러를 사용한다. 각 검사는 새 프로세스에서 실행한다. 토큰 수는 두 diff와 각 로그의 UTF-8 본문을 tiktoken의 `o200k_base`로 개별 인코딩해 계산한다. 게임 실행에는 tiktoken이 필요 없다.
