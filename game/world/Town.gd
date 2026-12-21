@@ -856,6 +856,22 @@ func _ready() -> void:
 				[Vector3(384,42.56,220),Vector3(344,14,275)]])
 			var pier := Vector2(285.95,-1.1)
 			views.append([Vector3(pier.x,walker.height_at(pier)+Walk.EYE,pier.y),Vector3(379,5,270)])
+		if "--f6" in OS.get_cmdline_user_args():
+			# 인쇄소에서 목조집까지 굽이마다 양방향을 보행 눈높이로 찍는다.
+			if not full:
+				push_error("[town] F6 촬영 전에 전체 지도를 생성하세요.")
+				get_tree().quit(1)
+				return
+			views.clear()
+			var lane := PackedVector2Array([Vector2(79.39,-70.51),Vector2(88.38,-70.70),
+				Vector2(93.35,-71.36),Vector2(99.36,-72.31)])
+			for direction: int in [1,-1]:
+				for step in range(lane.size()-1):
+					var i := step if direction>0 else lane.size()-1-step
+					var p := lane[i]
+					var aim := lane[i+direction]
+					var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
+					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
 		if "--harbor" in OS.get_cmdline_user_args():
 			views.clear()
 			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:
