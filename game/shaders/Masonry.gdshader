@@ -38,6 +38,9 @@ void fragment() {
 	float run = smoothstep(.075,.174,wash.g+.35*(grit.g-.11));
 	vec2 p = wall*vec2(2.72,3.95) + .68*vec2(grit.r,sand.b)+.48*wash.rg;
 	p.x += .16*sin(p.y*1.3);
+	if (east_bank) {
+		p += (grit.gb + wash.rg * .6 - vec2(.2)) * vec2(1.4,1.8);
+	}
 	vec2 base = floor(p);
 	vec2 f = fract(p);
 	float first = 9.;
@@ -83,7 +86,7 @@ void fragment() {
 	}
 	if (east_bank) {
 		vec3 lime = vec3(.34,.295,.25)*(.62+grit*2.25+sand*1.25);
-		ALBEDO = mix(ALBEDO*1.75,lime,.33);
+		ALBEDO = mix(ALBEDO*1.85,lime,.44) * clamp(.63 + sand.r * 2.6 + grit.b * 1.35,.62,1.55);
 		EMISSION = ALBEDO*.081;
 	}
 	ROUGHNESS = .95;

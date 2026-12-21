@@ -321,10 +321,11 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		piece((a+b)*.5+behind*.24-Vector3.UP*.58,Vector3(length+.045,1.4,.46),"ridge_stone",axes)
 		for j in n:
 			var q := a.lerp(b,(j+.5)/n)
-			var h := 1.31+.035*sin(i*11+j*.92)
+			var h := (1.06 if i==7 else 1.31)+.035*sin(i*11+j*.92)
 			piece(q+behind*.04+Vector3.UP*(h*.5-.22),Vector3(length/n-.002,h+.44,.066),["493c31","584436","68503d","453d35"][(i+j*3)%4],axes)
 		for h: float in [.22,1.24,1.33]:
-			span(a+Vector3.UP*h,b+Vector3.UP*h,.07,.068,"584436" if h<1.3 else "64665f")
+			var rail := h-.25 if i==7 and h>1. else h
+			span(a+Vector3.UP*rail,b+Vector3.UP*rail,.07,.068,"584436" if h<1.3 else "64665f")
 		piece(b+Vector3.UP*.54,Vector3(.073,1.67,.083),"493c31",axes)
 		# 석축의 밑동을 내밀고 위에는 녹슨 철책을 세운다.
 		a = to_local(bank[i-1])
@@ -354,7 +355,16 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 				piece(unit+Vector3.UP*(k*.037-.218)-uphill*.174,Vector3(.61,.018,.012),"474946",axes)
 	# 계단과 축대 사이에 남는 노출 단면.
 	var heel := to_local(bank[-1])
-	piece(heel+local.basis*Vector3(.005,.45,.29),Vector3(.23,2.10,.57),"east_bank",local.basis)
+	piece(heel+local.basis*Vector3(-.06,.45,.056),Vector3(.119,2.10,.12),"east_bank",local.basis)
+	# 판자담이 꺾인 뒤의 낮은 덮개와 접어 내린 빗물받이.
+	var end := F6.ROWS[-1] as Array
+	var cap := local*Vector3(end[0]+.74,.54,end[1]-.17)
+	piece(cap-Vector3.UP*.56,Vector3(1.48,1.09,.19),"493c31",local.basis)
+	piece(cap,Vector3(1.53,.034,.26),"817e74",local.basis)
+	for side: float in [-1.,1.]:
+		piece(cap+local.basis*Vector3(0,-.025,.128*side),Vector3(1.53,.051,.009),"64665f",local.basis)
+	for offset: float in [-.33,.32]:
+		piece(cap+local.basis*Vector3(offset,.019,0),Vector3(.014,.006,.263),"584436",local.basis)
 	var inner := fence.duplicate()
 	inner.reverse()
 	inner.insert(0,Vector3(93.81,29.60,-71.12))
@@ -362,18 +372,18 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 	if ground.is_valid() and DisplayServer.get_name()!="headless":
 		west_paving(inner,ground,true)
 		var marks := PackedVector3Array()
-		for x: float in [6.57,7.24]:
-			var pos := frame*Vector3(x,0.,F6.ROWS[-1][1]+.147+(x-6.57)*.028)
-			pos.y = ground.call(Vector2(pos.x,pos.z))+.10
-			piece(to_local(pos+Vector3.UP*.024),Vector3(.253,.048,.253),"2b3542",local.basis)
-			cone(global_transform.affine_inverse(),pos)
-			marks.append(to_local(pos+Vector3.UP*.39)+local.basis.z*.049)
+		for x: float in [6.66,7.20]:
+			var pos := frame*Vector3(x,0.,F6.ROWS[-1][1]+.16+(x-6.64)*.063)
+			pos.y = ground.call(Vector2(pos.x,pos.z))+.121
+			piece(to_local(pos+Vector3.UP*.024),Vector3(.196,.048,.196),"2b3542",local.basis)
+			cone(global_transform.affine_inverse(),pos,.62)
+			marks.append(to_local(pos+Vector3.UP*.277)+local.basis.z*.049)
 		span(marks[0],marks[1],.026,.033,"b5b2a4")
-		piece((marks[0]+marks[1])*.5+Vector3.UP*.018,Vector3(.49,.174,.022),"d2c9af",local.basis)
+		piece((marks[0]+marks[1])*.5+Vector3.UP*.018,Vector3(.405,.212,.022),"d2c9af",local.basis)
 		for k in 5:
-			piece((marks[0]+marks[1])*.5+local.basis*Vector3((k-2)*.099,.018,.013),Vector3(.036,.165,.006),"993931",local.basis*Basis(Vector3.BACK,-.21))
+			piece((marks[0]+marks[1])*.5+local.basis*Vector3((k-2)*.078,.018,.013),Vector3(.036,.20,.006),"993931",local.basis*Basis(Vector3.BACK,-.21))
 		for point in marks:
-			piece(point+Vector3.UP*.223,Vector3(.054,.054,.054),"a03527")
+			piece(point+Vector3.UP*.121,Vector3(.054,.054,.054),"a03527")
 	var pole := local*Vector3(1.12,0.,1.326)
 	var pipes := {}
 	tube(pipes,pole+Vector3.UP*3.72,.086,8.04,"938e80")
@@ -394,7 +404,7 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 	finish_tubes(pipes)
 	return [fence,bank]
 
-func cone(frame: Transform3D,base: Vector3) -> void:
+func cone(frame: Transform3D,base: Vector3, size := 1.) -> void:
 	var bands := [.048,.212,.28,.382,.45,.586]
 	for i in range(1,bands.size()):
 		var lo: float = bands[i-1]
@@ -410,7 +420,8 @@ func cone(frame: Transform3D,base: Vector3) -> void:
 		mesh.material = part_material("275387" if i%2 else "dddcd3")
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
-		node.position = frame*(base+Vector3.UP*((lo+hi)*.5))
+		node.scale = Vector3.ONE*size
+		node.position = frame*(base+Vector3.UP*(.048+((lo+hi)*.5-.048)*size))
 		add_child(node)
 
 # 목조집 서쪽. F6 사진의 석축과 블록담 사이로 길이 좁아진다.
@@ -574,6 +585,8 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 			if not prev.is_empty():
 				for i in 8:
 					var shade: Color = [Color("534d43"),Color("978b7b"),Color("726656"),Color("74625a"),Color("6b5c57"),Color("71615a"),Color("716158"),Color("504739")][i]
+					if east and i in [3,4,5]:
+						shade = Color("534846")
 					if east and i>=6:
 						shade = Color("756359")
 					if east and q.x<99. and i==1:
