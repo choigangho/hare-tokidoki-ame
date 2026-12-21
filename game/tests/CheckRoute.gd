@@ -2315,13 +2315,12 @@ func check_port_road() -> void:
 		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.43,0,-76.93),
 		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
-	for p: Vector3 in [Vector3(78.20,31.24,-69.51),Vector3(82.35,31.12,-69.17),
-			Vector3(86.48,30.88,-69.26),Vector3(88.54,30.59,-69.54),
+	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.54),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
 			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
 			Vector3(111.48,30.04,-76.21),Vector3(111.84,30.02,-75.82)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
-			push_error("[town] 인쇄소 동쪽 철길 전망 난간 누락 "+str(p))
+			push_error("[town] 인쇄소 동쪽 울타리 경계 누락 "+str(p))
 			failed = true
 			return
 	# 벽돌담과 산 쪽 축대의 경계, 사이의 통로를 함께 확인한다.
@@ -2364,11 +2363,11 @@ func check_port_road() -> void:
 			failed = true
 			return
 	# 석축과 블록담 양면에서 벽과 통행 가능한 안쪽을 따로 확인한다.
-	var sea_side := Vector3(.133,0,1).normalized()
-	for mid: Vector3 in [Vector3(87.38,30.76,-70.57),Vector3(89.37,30.42,-70.83),
+	for mid: Vector3 in [Vector3(78.39,31.24,-70.66),Vector3(82.39,31.12,-70.35),
+			Vector3(84.4,31.03,-70.27),Vector3(87.38,30.76,-70.57),Vector3(89.37,30.42,-70.83),
 			Vector3(91.36,30.,-71.10)]:
 		for d: float in [-.76,-.39,0.,.39,.76]:
-			var q := mid+sea_side*d
+			var q := mid+Vector3.BACK*d
 			if walker.hill.blocked(Vector2(q.x,q.z),mid.y)!=(absf(d)>.5):
 				push_error("[town] 목조집 서쪽 돌담 골목 폭 오류 "+str(q))
 				failed = true
@@ -2377,7 +2376,7 @@ func check_port_road() -> void:
 		var line := PackedVector3Array()
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
-			var offset := shift*.46 if road[i].x>86. and i<road.size()-1 else shift
+			var offset := shift*.46 if road[i].x>76. and i<road.size()-1 else shift
 			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
