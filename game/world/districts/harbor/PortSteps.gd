@@ -99,7 +99,7 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 			for side: float in [0.,.284]:
 				if side>0. and i==3:
 					continue
-				tube(pipes,(base+last)*.5+Vector3(0,.61,side),.014,delta.length()+.012,"343234",-delta.angle_to(Vector3.UP))
+				tube(pipes,(base+last)*.5+Vector3(0,.61,side),.014,delta.length()+.012,"babdc0" if side>0. else "343234",-delta.angle_to(Vector3.UP))
 		last = base
 	# 벽이 시작되는 지점부터 보조 손잡이를 고정한다.
 	for x: float in [.58,1.12,1.93]:
@@ -162,15 +162,17 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	piece(Vector3(1.82,4.418,1.011),Vector3(2.86,.095,1.31),METAL,Basis(Vector3.RIGHT,-.132))
 	piece(Vector3(1.82,4.319,.358),Vector3(2.86,.144,.068),"65382f")
 	piece(Vector3(1.123,2.69,.566),Vector3(1.314,.994,.084),"342e2c")
-	piece(Vector3(1.123,2.69,.518),Vector3(1.24,.903,.016),"465056")
+	piece(Vector3(1.123,2.69,.518),Vector3(1.24,.903,.016),"9fa9ac")
 	for x: float in [.517,1.123,1.729]:
 		piece(Vector3(x,2.68,.491),Vector3(.026,.927,.032),"babdc0")
 	for h: float in [2.23,2.98,3.15]:
 		piece(Vector3(1.123,h,.494),Vector3(1.24,.035,.031),"babdc0")
 	for i in 11:
-		piece(Vector3(.542+i*.116,2.48,.473),Vector3(.027,.485,.049),METAL)
-	for h: float in [2.24,2.72]:
-		piece(Vector3(1.123,h,.477),Vector3(1.325,.044,.132),METAL)
+		piece(Vector3(.542+i*.116,2.409,.438),Vector3(.014,.351,.019),"b5b2a4")
+	for h: float in [2.24,2.58]:
+		piece(Vector3(1.123,h,.442),Vector3(1.325,.024,.066),"babdc0")
+		for x: float in [.49,1.756]:
+			piece(Vector3(x,h,.484),Vector3(.023,.024,.123),"babdc0")
 	for h: float in [1.794,2.65]:
 		piece(Vector3(3.016,h,.145),Vector3(.088,.071,.081),METAL)
 	piece(Vector3(3.009,2.177,.145),Vector3(.04,.994,.038),METAL)
