@@ -114,14 +114,19 @@ func build_alley(in_town: bool) -> void:
 	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.fog_sky_affect = 0.05
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b7cfea")
-	env.ambient_light_energy = 0.445
+	env.ambient_light_color = Color("c9d8e5") if in_town else Color("b7cfea")
+	env.ambient_light_energy = .55 if in_town else .445
 	env.fog_enabled = true
-	env.fog_density = 0.00105 if in_town else 0.00143
+	env.fog_density = .00165 if in_town else 0.00143
 	env.fog_light_color = Color("9bbcd1") if in_town else Color("afd1e9")
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.075
 	env.adjustment_saturation = 1.10
+	if in_town:
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = 1.32
+		env.adjustment_contrast = 1.06
+		env.adjustment_saturation = 1.045
 	camera.environment = env
 	add_child(camera)
 	var sun := sunlight
@@ -133,7 +138,7 @@ func build_alley(in_town: bool) -> void:
 		if in_town:
 			add_contact_shade(clouds)
 	sun.light_color = Color("ffeacb")
-	sun.light_energy = 2.02
+	sun.light_energy = 1.64 if in_town else 2.02
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48
 	sun.shadow_blur = 1.3

@@ -382,7 +382,7 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var tangent := centers[mini(i+1,centers.size()-1)]-centers[maxi(i-1,0)]
 		var sea := tangent.cross(Vector3.UP).normalized()
 		var width := .94 if i==0 else (.71 if i in [5,6,7] else .76)
-		if i<=SHEETS+7:
+		if i<=SHEETS+6:
 			ridge.append(centers[i]-sea*width)
 		garden.append(centers[i]+sea*width)
 	garden.append(shade_frame()*Vector3(6.078,-.33,0))
@@ -394,7 +394,12 @@ func stone_alley(beds: Array) -> Array[PackedVector3Array]:
 		var axes := Basis(run.normalized(),Vector3.UP,side)
 		var base := a+run*.5
 		var length := run.length()
-		var top := 32.49 if i<SHEETS+5 else 32.24
+		# 갈림길에서는 석축 윗선을 화단 턱까지 낮춘다.
+		if i>SHEETS+4:
+			var cap := .83 if i==SHEETS+5 else .27
+			piece(base+Vector3.UP*(cap*.5-.3)-side*.165,Vector3(length+.015,cap+.6,.308),"ridge_stone",axes)
+			continue
+		var top := 32.49
 		var height := top-a.y+.55
 		# 석축 밑동이 길 쪽으로 나오고 흰 담은 안쪽으로 물러난다.
 		var lean := Basis(axes.x,Vector3.UP-side*.16,side)
