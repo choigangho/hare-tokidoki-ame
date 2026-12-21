@@ -57,6 +57,9 @@ func build(concrete: Texture2D) -> Array:
 	var edge := Basis(Vector3(1,RISE/RUN,0),Vector3.UP,Vector3.BACK)
 	piece(Vector3(1.10,-.154,.466),Vector3(1.74,2.358,.142),STONE,edge)
 	piece(Vector3(2.365,.46,.466),Vector3(.80,1.96,.142),STONE)
+	# 도로 쪽으로 퍼지는 기초는 길 가장자리 경사에 맞춰 흙비탈을 덮는다.
+	var toe := Basis(Vector3(1,.215,.168),Vector3.UP,Vector3.BACK)
+	piece(Vector3(1.23,-.158,.566),Vector3(1.72,.802,.38),STONE,toe)
 	var rail := []
 	for p: Vector2 in [Vector2(.32,.501),Vector2(1.14,1.052),Vector2(1.96,1.605),Vector2(2.61,1.605)]:
 		var foot := transform*Vector3(p.x,p.y,.466)
