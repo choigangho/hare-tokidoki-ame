@@ -153,6 +153,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			for edge in lane.build(tile_beds,part_material,ground):
 				wall_boundary(edge)
 			leaves.verge(lane.shade_frame(),ground)
+			for at: Vector3 in lane.verge_leaves:
+				leaves.deposit(at)
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))

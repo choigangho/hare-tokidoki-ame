@@ -14,6 +14,7 @@ func grade(x: float) -> float:
 	return lerpf(LEVELS[i],LEVELS[i+1],t-i)
 
 var finish: Callable
+var verge_leaves := PackedVector3Array()
 
 func brick_texture(channel: String) -> Texture2D:
 	var path := "res://assets/textures/gen/p_tw_brick_english_%s.png"%channel
@@ -77,7 +78,7 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	window_guards()
 	var wall := terrace(beds)
 	var west := west_bank(beds)
-	var bend := brick_bend(beds,pipes)
+	var bend := brick_bend(beds,pipes,ground)
 	var borders := shaded_turn(beds,ground)
 	var alley := stone_alley(beds)
 	eaves(pipes)
@@ -189,46 +190,81 @@ func west_bank(beds: Array) -> PackedVector3Array:
 	return edge
 
 # 벽돌담 끝과 B2354 사이의 낮은 담 위로만 수로가 보인다.
-func brick_bend(beds: Array,pipes: Dictionary) -> PackedVector3Array:
+func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3Array:
 	var run := (BRICK_END-BRICK_START)*Vector3(1,0,1)
 	var axis := run.normalized()
 	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(BRICK_START.x,0,BRICK_START.z))
 	var local := global_transform.affine_inverse()*frame
 	var length := run.length()
 	piece(local*Vector3(length*.5,30.32,.045),Vector3(length,2.04,.222),"brick",local.basis)
-	piece(local*Vector3(length*.5,31.363,.045),Vector3(length,.072,.264),"734639",local.basis)
+	var cap := length/31.
+	for i in 31:
+		var color: String = ["734639","794c3c","865344"][(i*7+i/4)%3]
+		piece(local*Vector3((i+.5)*cap,31.363+.003*sin(i),.045),Vector3(cap-.005,.072,.264),color,local.basis)
+	if ground.is_valid():
+		brick_verge(local,frame,ground,length)
 	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.
 	var edge := PackedVector3Array()
-	piece(local*Vector3(4.075,30.56,-2.19),Vector3(7.15,2.44,1.34),"ridge_stone",local.basis)
+	# N291·N292. 발밑의 경계는 남기고 석축 머리를 산 쪽으로 약 30 cm 물린다.
+	var slope := Basis(Vector3.RIGHT,Vector3(0,1,-.17),Vector3.BACK)
+	piece(local*Vector3(4.075,30.56,-2.285),Vector3(7.15,2.44,1.34),"ridge_stone",local.basis*slope)
 	edge.append(frame*Vector3(.5,29.84,-2.86))
 	for i in 8:
 		var x := .5+7.15*i/7.
 		edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
-		piece(local*Vector3(lerpf(.585,7.565,i/7.),32.084,-1.655),Vector3(.035,.64,.035),"794c3c",local.basis)
+		piece(local*Vector3(lerpf(.585,7.565,i/7.),32.084,-1.88),Vector3(.035,.64,.035),"794c3c",local.basis)
 	# 모서리에서 전신주 바깥을 감싸 돌아간다.
 	edge.append(frame*(POLE+Vector3(.1,0,.09)))
 	edge.append(frame*(POLE+Vector3(.1,0,-.09)))
 	edge.append(frame*Vector3(7.65,30.22,-2.86))
-	for h: float in [31.89,32.38]:
-		piece(local*Vector3(4.075,h,-1.655),Vector3(7.18,.034,.034),"794c3c",local.basis)
-	for i in 45:
-		piece(local*Vector3(.73+i*.156,32.135,-1.655),Vector3(.013,.48,.013),"794c3c",local.basis)
+	for h: float in [31.805,32.26]:
+		piece(local*Vector3(4.075,h,-1.88),Vector3(7.18,.034,.034),"794c3c",local.basis)
+	# 가는 철봉 한 쌍을 위에서 둥글게 잇는다.
+	for i in 21:
+		var x := .585+(i+.5)*6.98/21.
+		for dx: float in [-.124,.124]:
+			piece(local*Vector3(x+dx,32.045,-1.88),Vector3(.015,.55,.015),"794c3c",local.basis)
+		var last := Vector3(x+.124,32.32,-1.88)
+		for j in range(1,7):
+			var angle := PI*j/6.
+			var next := Vector3(x+.124*cos(angle),32.32+.124*sin(angle),-1.88)
+			span(local*last,local*next,.015,.015,"794c3c")
+			last = next
 	# 담 너머 잎이 낮은 전망 틈으로 넘어가지 않게 한다.
 	piece(local*Vector3(2.61,29.14,.65),Vector3(4.94,3.28,1.),"ridge_stone",local.basis)
 	piece(local*Vector3(2.61,30.79,.65),Vector3(4.94,.04,1.),"493c31",local.basis)
 	for i in 8:
-		var p := frame*Vector3(.44+.58*i,30.72,.94+.09*sin(i))
-		beds.append(["shrub",p.x,p.y,p.z,.79+.09*cos(i*2.),i*1.61])
+		var p := frame*Vector3(.44+.58*i,30.72,1.05+.04*sin(i))
+		beds.append(["shrub",p.x,p.y,p.z,.68+.07*cos(i*2.),i*1.61])
 	for x: float in [.585,7.565]:
-		for h: float in [31.89,32.38]:
-			piece(local*Vector3(x,h,-2.21),Vector3(.034,.034,1.13),"794c3c",local.basis)
+		for h: float in [31.805,32.26]:
+			piece(local*Vector3(x,h,-2.355),Vector3(.034,.034,.98),"794c3c",local.basis)
 		for i in 7:
-			piece(local*Vector3(x,32.086,-1.81-.153*i),Vector3(.023,.652,.023),"794c3c",local.basis)
+			piece(local*Vector3(x,32.086,-1.99-.135*i),Vector3(.023,.652,.023),"794c3c",local.basis)
 	service_pole(local,pipes)
 	for x: float in [1.38,2.12,5.42,6.14]:
-		var p := frame*Vector3(x,31.73,-1.87)
+		var p := frame*Vector3(x,31.73,-2.02)
 		beds.append(["fern",p.x,p.y,p.z,.47+.15*cos(x),x*4.])
 	return edge
+
+# 길 양옆의 콘크리트 띠와 석축 아래 쌓인 잎. 지면의 실제 높이를 따른다.
+func brick_verge(local: Transform3D,frame: Transform3D,ground: Callable,length: float) -> void:
+	for side in [Vector3(1.08,-.25,.39),Vector3(.5,-1.43,.22)]:
+		var prev := Vector3.ZERO
+		for i in 17:
+			var end := length if side.y> -1. else 7.65
+			var p := Vector3(lerpf(side.x,end,i/16.),0,side.y)
+			var q := frame*p
+			p.y = ground.call(Vector2(q.x,q.z))
+			if i>0 and is_finite(prev.y) and is_finite(p.y):
+				var sink := Vector3.DOWN*.031
+				span(local*(prev+sink),local*(p+sink),side.z,.09,"817e74")
+				if side.y< -1.:
+					for j in 6:
+						var k := i*6+j
+						var leaf := prev.lerp(p,(j+.5+.38*cos(k))/6.)+Vector3(0,.014,.08*sin(k*4.7))
+						verge_leaves.append(frame*leaf)
+			prev = p
 
 # 석축 끝 전신주에서 산 쪽 두 집 처마로 이어지는 인입선.
 func service_pole(frame: Transform3D,pipes: Dictionary) -> void:
