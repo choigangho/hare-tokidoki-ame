@@ -2336,13 +2336,14 @@ func check_port_road() -> void:
 		Vector3(51.07,0,-93.86),Vector3(60.36,0,-82.69),Vector3(61.2,0,-82.13),
 		Vector3(65.93,0,-80),Vector3(71.19,0,-73.93),Vector3(73.69,0,-72.29),
 		Vector3(76.44,0,-71.07),Vector3(79.39,0,-70.51),Vector3(81.39,0,-70.38),
-		Vector3(84.4,0,-70.27),Vector3(87.38,0,-70.57),Vector3(88.38,0,-70.70),
-		Vector3(90.37,0,-70.96),Vector3(93.35,0,-71.36),
-		Vector3(95.34,0,-71.66),Vector3(97.41,0,-71.86),Vector3(99.36,0,-72.31),Vector3(101.24,0,-72.62),
+		Vector3(84.4,0,-70.27),Vector3(86.39,0,-70.63),Vector3(87.38,0,-70.895),Vector3(88.38,0,-71.085),
+		Vector3(90.37,0,-71.23),Vector3(91.36,0,-71.38),Vector3(92.04,0,-71.52),Vector3(93.35,0,-71.70),
+		Vector3(94.77,0,-72.03),Vector3(95.37,0,-72.03),Vector3(96.38,0,-72.13),Vector3(97.47,0,-72.22),
+		Vector3(98.49,0,-72.33),Vector3(99.61,0,-72.44),Vector3(100.49,0,-72.55),Vector3(101.34,0,-72.61),
 		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.43,0,-76.93),
 		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
-	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.54),
+	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.84),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
 			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
 			Vector3(111.48,30.04,-76.21),Vector3(112.12,29.95,-76.82)]:
@@ -2367,13 +2368,16 @@ func check_port_road() -> void:
 				push_error("[town] 벽돌담 굽이의 통행 경계 오류 "+str(q))
 				failed = true
 				return
-	var west := Vector3(-5.93,0,1.38).normalized()
-	for x: float in [.3,1.1,2.6,3.46,4.45]:
-		var foot := brick+west*x-Vector3.UP*(.054*x)
-		for d: float in [.15,.85,1.66]:
-			var q := foot+west.cross(Vector3.UP)*d
+	const Section := preload("res://world/districts/hillside/F6Section.gd")
+	for i in range(1,Section.ROWS.size()-1):
+		var section: Array = Section.ROWS[i]
+		var x: float = section[0]
+		var foot := brick+Section.frame().basis.x*x+Vector3.UP*(Section.GRADE*x)
+		for t: float in [0.,.5,1.]:
+			var d := lerpf(section[1],section[2],t)
+			var q := foot+Section.frame().basis.z*d
 			var at := Vector2(q.x,q.z)
-			if walker.hill.blocked(at,foot.y)!=(d!=.85):
+			if walker.hill.blocked(at,foot.y)!=(t!=.5):
 				push_error("[town] 녹나무 아래 판자담 통행 경계 오류 "+str(q))
 				failed = true
 				return
@@ -2390,12 +2394,11 @@ func check_port_road() -> void:
 			failed = true
 			return
 	# 석축과 블록담 양면에서 벽과 통행 가능한 안쪽을 따로 확인한다.
-	for mid: Vector3 in [Vector3(78.39,31.24,-70.66),Vector3(82.39,31.12,-70.35),
-			Vector3(84.4,31.03,-70.27),Vector3(87.38,30.76,-70.57),Vector3(89.37,30.42,-70.83),
-			Vector3(91.36,30.,-71.10)]:
-		for d: float in [-.76,-.39,0.,.39,.76]:
-			var q := mid+Vector3.BACK*d
-			if walker.hill.blocked(Vector2(q.x,q.z),mid.y)!=(absf(d)>.5):
+	for cut in [[78.39,31.24,-71.28,-70.03],[82.39,31.12,-70.87,-69.81],[84.4,31.03,-70.83,-69.73],
+			[87.38,30.76,-71.43,-70.36],[89.37,30.42,-71.59,-70.69],[90.37,30.21,-71.61,-70.85],[91.36,30.,-71.78,-70.98]]:
+		for t: float in [0.,.42,.5,.58,1.]:
+			var q := Vector2(cut[0],lerpf(cut[2],cut[3],t))
+			if walker.hill.blocked(q,cut[1])!=(t==0. or t==1.):
 				push_error("[town] 목조집 서쪽 돌담 골목 폭 오류 "+str(q))
 				failed = true
 				return
@@ -2404,6 +2407,10 @@ func check_port_road() -> void:
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
 			var offset := shift*.46 if road[i].x>76. and i<road.size()-1 else shift
+			if road[i].x>=76. and road[i].x<95.:
+				offset = shift*(.085 if road[i].x>=88. and road[i].x<92. else .17)
+			if road[i].x>=95. and road[i].x<101.:
+				offset = shift*.135
 			line.append(road[i]+axis.normalized().cross(Vector3.UP)*offset)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(line[0].x,line[0].z))
@@ -2428,13 +2435,14 @@ func check_port_road() -> void:
 		var entry := PackedVector3Array()
 		for local: Vector2 in [Vector2(-.43,1.65),Vector2(-.43,.76),Vector2(-.43,-.127),Vector2(-.15,-.127),
 				Vector2(2.4,-.127),Vector2(2.5,-.60)]:
-			entry.append(steps.BASE+steps.AXIS*(local.x+shift)+steps.OUT*(local.y+shift))
+			var origin := Vector3(94.445,29.6,-72.40) if local.y>0. else steps.BASE
+			entry.append(origin+steps.AXIS*(local.x+shift)+steps.OUT*(local.y+shift))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(entry[0].x,entry[0].z))
 		walker.eye = entry[0]+Vector3.UP*(walker.foot_y+walker.EYE-entry[0].y)
 		follow(entry)
-		if failed or absf(walker.foot_y-31.05)>.03:
-			push_error("[town] 항구 굽이 위 여덟 단 높이 확인")
+		if failed or absf(walker.foot_y-30.944)>.03:
+			push_error("[town] 항구 굽이 위 열두 단 높이 확인")
 			failed = true
 			return
 		entry.reverse()
@@ -2443,12 +2451,17 @@ func check_port_road() -> void:
 			return
 	var garden := preload("res://world/districts/harbor/GardenSteps.gd")
 	# N288에서 서쪽과 남동쪽을 잇는 통행로, 산쪽 계단을 각각 왕복한다.
-	for target in [Vector3(90.37,0,-70.96),Vector3(97.41,0,-71.86),garden.FOOT+garden.UPHILL*(garden.LENGTH+.47)]:
-		var route := PackedVector3Array([Vector3(93.55,0,-71.41),Vector3(93.55,0,-72.09)])
+	for target in [Vector3(90.37,0,-71.23),Vector3(97.47,0,-72.22),garden.FOOT+garden.UPHILL*(garden.LENGTH+.47)]:
+		var route := PackedVector3Array([Vector3(93.55,0,-71.70),Vector3(93.55,0,-72.09)])
 		if target.z< -73.:
 			route.append(garden.FOOT-garden.UPHILL*.28)
 		else:
-			route.append(Vector3(93.55,0,-71.41))
+			route.append(Vector3(93.55,0,-71.70))
+			if target.x>96.:
+				route.append(Vector3(94.77,0,-72.03))
+			if target.x<91.:
+				route.append(Vector3(92.04,0,-71.59))
+				route.append(Vector3(91.36,0,-71.38))
 		route.append(target)
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
@@ -2527,7 +2540,7 @@ func check_port_road() -> void:
 		follow(upper)
 		if failed:
 			return
-	print("[town] 목조집 12단과 꺾이는 상부 28단에서 기존 윗길까지 세 줄 왕복 통과")
+	print("[town] 돌계단 13단과 꺾이는 상부 28단에서 기존 윗길까지 세 줄 왕복 통과")
 	var door := Vector3(67.01412,29.5,-74.38787)
 	var out := Vector3(-.91883737,0,-.39463639)
 	var along := Vector3.UP.cross(out)
@@ -2553,7 +2566,7 @@ func check_port_road() -> void:
 		push_error("[town] 계단 맞은편 차도 굽이 난간 누락")
 		failed = true
 		return
-	print("[town] 서쪽 삼거리부터 해협 계단까지 차도·인쇄소 7단·윗집 8단 세 줄 왕복 통과")
+	print("[town] 서쪽 삼거리부터 해협 계단까지 차도·인쇄소 7단·윗집 12단 세 줄 왕복 통과")
 
 func check_port_steps() -> void:
 	var walker := town.walker

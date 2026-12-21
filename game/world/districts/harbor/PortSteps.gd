@@ -1,10 +1,12 @@
 extends "res://world/buildings/Structure.gd"
-## B2284. 도로에서 첫 단의 옆으로 들어가 여덟 단을 올라가는 목조집.
-const BASE := Vector3(94.445,29.6,-72.40)
+## B2284. 도로에서 첫 단의 옆으로 들어가 열두 단을 올라가는 목조집.
+const BASE := Vector3(94.459,29.6,-72.585)
 const AXIS := Vector3(-.104528,0,-.994522)
 const OUT := Vector3(.994522,0,-.104528)
-const RISE := 1.45/8.
-const RUN := .27
+const COUNT := 12
+const RISE := 1.344/COUNT
+const RUN := .191
+const LENGTH := COUNT*RUN
 const METAL := "525852"
 const STONE := "817869"
 # 차도 옆 옹벽 사이에 비어 있던 부분. 덮개와 보행면은 같은 경사를 쓴다.
@@ -52,10 +54,10 @@ static func floor_at(at: Vector2) -> float:
 	var z := d.dot(OUT)
 	if (x>=-.6 and x<0. and absf(z)<1.) or (x>=0. and x<=.36 and z>=.45 and z<=1.02):
 		return BASE.y
-	if x>=0. and x<2.16 and z>=-.308 and z<.45:
-		return BASE.y+RISE*clampi(floori(x/RUN)+1,1,8)
-	if x>=2.16 and x<=2.88 and z>=-.89 and z<.46:
-		return BASE.y+8*RISE
+	if x>=0. and x<LENGTH and z>=-.308 and z<.45:
+		return BASE.y+RISE*clampi(floori(x/RUN)+1,1,COUNT)
+	if x>=LENGTH and x<=2.88 and z>=-.89 and z<.46:
+		return BASE.y+COUNT*RISE
 	return -INF
 
 func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
@@ -72,22 +74,22 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 			piece(to_local(COVER+EDGE*(i*.426)+SIDE*side),Vector3(.118,.005,.023),METAL,axes)
 	piece(Vector3(.06,-.254,.725),Vector3(.68,.508,.576),STONE)
 	piece(Vector3(-.3,-.262,0),Vector3(.60,.518,1.7),STONE)
-	for i in 8:
+	for i in COUNT:
 		var y := (i+1)*RISE
-		piece(Vector3((i+.5)*RUN,y-.96,.083),Vector3(.766,1.92,RUN+.001),"tread",Basis(Vector3.UP,-PI*.5))
-	piece(Vector3(2.025,.445,-.499),Vector3(.272,2.01,.439),STONE)
-	piece(Vector3(2.52,.445,-.491),Vector3(.732,2.01,1.92),STONE)
+		piece(Vector3((i+.5)*RUN,y-.96,.083),Vector3(.913,1.92,RUN+.001),"tread",Basis(Vector3.UP,-PI*.5))
+	piece(Vector3(2.157,.339,-.499),Vector3(.272,2.01,.439),STONE)
+	piece(Vector3(2.586,.339,-.491),Vector3(.588,2.01,1.92),STONE)
 	# 바깥쪽 옹벽 윗선과 난간이 같은 경사를 따른다.
 	var edge := Basis(Vector3(1,RISE/RUN,0),Vector3.UP,Vector3.BACK)
 	piece(Vector3(1.10,-.154,.535),Vector3(1.74,2.358,.142),STONE,edge)
-	piece(Vector3(2.365,.46,.535),Vector3(.80,1.96,.142),STONE)
+	piece(Vector3(2.43,.354,.535),Vector3(.80,1.96,.142),STONE)
 	# 도로 쪽으로 퍼지는 기초는 길 가장자리 경사에 맞춰 흙비탈을 덮는다.
 	var toe := Basis(Vector3(1,.215,.168),Vector3.UP,Vector3.BACK)
 	piece(Vector3(1.23,-.158,.566),Vector3(1.72,.802,.38),STONE,toe)
 	var rail := PackedVector3Array()
 	var pipes := {}
 	var last := Vector3.ZERO
-	for i in [0,2,4,6,7]:
+	for i in [0,3,6,9,11]:
 		var base := Vector3(.052+i*RUN,(i+1)*RISE,.286)
 		rail.append(transform*base)
 		tube(pipes,base+Vector3.UP*.303,.012,.613,"343234")
@@ -95,7 +97,7 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 		if not last.is_zero_approx():
 			var delta := base-last
 			for side: float in [0.,.284]:
-				if side>0. and i==2:
+				if side>0. and i==3:
 					continue
 				tube(pipes,(base+last)*.5+Vector3(0,.61,side),.014,delta.length()+.012,"343234",-delta.angle_to(Vector3.UP))
 		last = base
@@ -105,11 +107,11 @@ func build(concrete: Texture2D,rock: Texture2D) -> PackedVector3Array:
 	# 계단참 안쪽의 접이식 손수레. 가운데 보행선과 문 앞을 비운다.
 	for side: float in [-1.,1.]:
 		var z := -.478+side*.193
-		tube(pipes,Vector3(2.237,1.61,z),.155,.051,"363636",0.,PI*.5)
-		tube(pipes,Vector3(2.237,1.61,z),.104,.056,"858687",0.,PI*.5)
-		tube(pipes,Vector3(2.237,1.61,z),.041,.068,"414748",0.,PI*.5)
-		span(Vector3(2.237,1.61,z),Vector3(1.967,2.42,z),.027,.027,"babdc0")
-		span(Vector3(2.155,1.47,z),Vector3(2.17,2.17,z),.024,.024,"90969a")
+		tube(pipes,Vector3(2.369,1.504,z),.155,.051,"363636",0.,PI*.5)
+		tube(pipes,Vector3(2.369,1.504,z),.104,.056,"858687",0.,PI*.5)
+		tube(pipes,Vector3(2.369,1.504,z),.041,.068,"414748",0.,PI*.5)
+		span(Vector3(2.369,1.504,z),Vector3(1.967,2.42,z),.027,.027,"babdc0")
+		span(Vector3(2.287,1.364,z),Vector3(2.17,2.17,z),.024,.024,"90969a")
 		span(Vector3(1.967,2.42,z),Vector3(1.815,2.49,z),.027,.027,"babdc0")
 	tube(pipes,Vector3(1.815,2.49,-.478),.018,.412,"babdc0",0.,PI*.5)
 	piece(Vector3(2.028,1.882,-.478),Vector3(.266,.556,.357),"324870",Basis(Vector3.BACK,.19))
