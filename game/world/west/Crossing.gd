@@ -185,4 +185,4 @@ func check(scene) -> int:
 						return 1
 			route.reverse()
 	print("N237 three branches OK")
-	return ledge_fit(scene)+lower.check_lips(scene)+lower.roof_lane.check(scene)
+	return ledge_fit(scene)+outer.rail_check(scene)+lower.check_lips(scene)+lower.roof_lane.check(scene)

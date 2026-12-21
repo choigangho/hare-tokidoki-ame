@@ -14,11 +14,87 @@ const PLOTS := [
 ]
 # N175 H270에서 내려다본 급한 사면, N174 H000의 콘크리트 옹벽.
 const ENTRY := [94.25,-.24,1.38,-1.36]
+# N174 H000·045의 위 난간과 H270의 나무 아래 길. 진행 방향의 양쪽 끝과 표고.
+# 나무 뒤 굽이와 아래쪽 길의 끝은 사진에서 가린 부분을 보간했다.
+const TURN := [
+	[99.6,-.23,99.6,1.49,-3.71],
+	[100.16,-.53,100.94,.65,-4.19],
+	[100.26,-1.07,101.17,-1.07,-4.66],
+	[100.73,-3.42,101.79,-3.42,-4.98],
+	[101.02,-4.27,101.951,-4.27,-5.08],
+	[101.12,-4.76,102.043,-4.76,-5.14],
+	[101.21,-5.60,102.207,-5.60,-5.24],
+	[101.24,-6.84,102.26,-5.714,-5.43],
+	[102.96,-6.76,102.96,-5.836,-5.68],
+	[104.7,-6.60,104.7,-5.72,-6.15],
+	[107.1,-6.77,107.1,-5.86,-6.88],
+	[109.3,-6.93,109.3,-5.98,-7.31],
+	[111.2,-6.63,110.74,-5.82,-7.93],
+	[112.2,-5.63,111.41,-5.07,-8.19]
+]
+const LOOK := 17.
+const RAIL_HEIGHT := .82
+
+func switchback(scene,crossing) -> void:
+	var a := TURN[0]
+	for i in range(1,TURN.size()):
+		var b: Array = TURN[i]
+		var l := p(a[0],a[1])
+		var r := p(a[2],a[3])
+		var end_l := p(b[0],b[1])
+		var end_r := p(b[2],b[3])
+		var z: float = a[4]
+		var h: float = b[4]
+		scene.strip(l,r,end_r,end_l,z,h,"736e65" if i<8 else "91856b")
+		scene.wall(l,end_l,z,h,.015,SOIL)
+		scene.wall(r,end_r,z,h,.02,SOIL)
+		var foot := (end_l+end_r)*.5
+		route.append(foot)
+		var under := (l+r)*.5
+		scene.beam(under,foot,-26.,h-.25,1.13,SOIL)
+		for dh in [.43,RAIL_HEIGHT]:
+			scene.rail(r,end_r,z+dh,h+dh,WHITE)
+		scene.block(end_r,Vector2(.038,.038),h,h+RAIL_HEIGHT,WHITE)
+		if i<3:
+			for dh in [.44,.87]:
+				scene.rail(l,end_l,z+dh,h+dh,WHITE)
+			scene.block(end_l,Vector2(.043,.043),h,h+.87,WHITE)
+		if i>=2 and i<=7:
+			scene.quad(scene.xyz(l,z),scene.xyz(end_l,h),scene.xyz(end_l-axis*2.2,h+2.33),scene.xyz(l-axis*2.2,z+2.33),"948574")
+			scene.quad(scene.xyz(r,z),scene.xyz(end_r,h),scene.xyz(end_r+axis*5.,h-4.),scene.xyz(r+axis*5.,z-4.),"73784d")
+			scene.quad(scene.xyz(l-axis*2.2,z+2.33),scene.xyz(end_l-axis*2.2,h+2.33),scene.xyz(end_l-axis*2.2,-11.),scene.xyz(l-axis*2.2,-11.),"877962")
+		if i==1:
+			scene.quad(scene.xyz(r,z),scene.xyz(end_r,h),scene.xyz(end_r,-9.),scene.xyz(r,-9.),"797552")
+		if i>=8:
+			scene.quad(scene.xyz(l,z),scene.xyz(end_l,h),scene.xyz(end_l-inward*10.,h-7.),scene.xyz(l-inward*10.,z-7.),"6e784d")
+			crossing.shrub(scene,end_l-inward*1.03,h-.42)
+			crossing.shrub(scene,end_r+inward*1.13,h-.58)
+		a = b
+	route[-1] = route[-1].lerp(route[-2],.31)
+	tree(scene,p(104.96,-3.38),-7.29)
+	scene.beam(p(99.,-4.7),p(98.56,-2.42),-16.,-3.45,1.61,"787454")
+	for k in 4:
+		crossing.shrub(scene,p(97.94+.16*k,-5.31+k*.91),-3.32+.17*k)
+	tree(scene,p(105.86,-2.02),-8.37)
+	tree(scene,p(114.27,-3.52),-10.32)
+	for j in 6:
+		crossing.shrub(scene,p(103.79+.62*j,-4.49+.46*j),-5.67+.21*j)
+	scene.beam(p(103.,-4.8),p(113.8,-4.8),-29.,-8.52,7.2,"687651")
+	# 45도 측면에서 보이는 윗길의 석축 아래와 맞은편 비탈.
+	scene.beam(p(95.,10.),p(113.,10.),-35.,-3.97,16.,"70794f")
+	scene.beam(p(100.3,2.36),p(108.,2.36),-22.,-4.74,4.7,"768156")
+	scene.beam(p(110.,-1.),p(110.,10.),-26.,-7.4,11.,"748350")
+	for j in 6:
+		crossing.shrub(scene,p(101.67+.64*j,.94+.5*j),-4.12+.24*j)
+		crossing.shrub(scene,p(101.73+.98*j,5.5+.26*j),-2.72+.13*j)
+	for j in 3:
+		var home := p(103.74+j*1.4,10.+j*4.)
+		scene.beam(home-axis*2.,home+axis*2.,-12.,-1.8+j*.53,3.35,"b7af9e")
+		scene.beam(home-axis*2.23,home+axis*2.23,-1.8+j*.53,-1.54+j*.53,3.74,"655f5c")
+
 const BANK := [
-	[96.1,-.51,1.13,-2.29],[97.94,-.32,1.31,-3.21],[99.6,-.23,1.49,-3.71],
-	[102.,-.42,1.36,-4.36],[104.9,-.57,.49,-5.24],[106.6,-.53,.43,-5.51],
-	[108.25,-.41,.59,-5.85],[110.6,1.05,2.99,-6.37],
-	[112.32,3.22,5.29,-6.84],[113.14,5.73,7.31,-7.18]
+	[96.1,-.51,1.13,-2.29],[97.94,-.32,1.31,-3.21],
+	[TURN[0][0],TURN[0][1],TURN[0][3],TURN[0][4]]
 ]
 const WHITE := "e1e0d4"
 const SOIL := "83815b"
@@ -45,8 +121,6 @@ func build(scene,crossing,first: Array) -> void:
 		var end_l := p(b[0],b[1])
 		var end_r := p(b[0],b[2])
 		var outside := -inward
-		if b[0]>108.:
-			outside = ((end_l+end_r)-(l+r)).normalized().orthogonal()*-1.
 		var z: float = a[3]
 		var h: float = b[3]
 		scene.strip(l,r,end_r,end_l,z,h,"847665" if b[0]<92. else "786f61")
@@ -59,6 +133,9 @@ func build(scene,crossing,first: Array) -> void:
 		var high := r+inward*lip
 		var high_end := end_r+inward*lip
 		scene.quad(scene.xyz(r,z+hill),scene.xyz(end_r,h+hill),scene.xyz(high_end,h+hill+bank),scene.xyz(high,z+hill+bank),"978b78" if b[0]>92. else SOIL)
+		if b[0]==99.6:
+			scene.quad(scene.xyz(end_r,h),scene.xyz(high_end,h+hill+bank),scene.xyz(high_end,-12.),scene.xyz(end_r,-12.),"908570")
+			scene.quad(scene.xyz(high_end,h+hill+bank),scene.xyz(high_end+inward*13.,h+hill+bank+4.),scene.xyz(high_end+inward*13.,-12.),scene.xyz(high_end,-12.),"758052")
 		scene.quad(scene.xyz(high,z+hill+bank),scene.xyz(high_end,h+hill+bank),scene.xyz(high_end+inward*13.,h+hill+bank+4.),scene.xyz(high+inward*13.,z+hill+bank+4.),"727d50")
 		scene.quad(scene.xyz(l,z-.12),scene.xyz(end_l,h-.12),scene.xyz(end_l-inward*15.,h-11.),scene.xyz(l-inward*15.,z-11.),"767952")
 		var level := .14 if b[0]>=77.3 and b[0]<86. else .88
@@ -76,7 +153,7 @@ func build(scene,crossing,first: Array) -> void:
 			var v := lerpf(z,h,f)
 			scene.block(l.lerp(end_l,f),Vector2(.043,.043),v,v+level,WHITE)
 			var bush := l.lerp(end_l,f)+outside*(1.57+.44*absf(sin(b[0])))
-			if b[0]<94. or b[0]>102.:
+			if b[0]<94.:
 				crossing.shrub(scene,bush,v-.84+.42*sin(a[0]+j))
 			crossing.shrub(scene,bush+outside*1.66,v-1.84+.33*cos(b[0]*1.7))
 			crossing.shrub(scene,high.lerp(high_end,f)+inward*1.62,v+hill+bank+.24*sin(a[0]))
@@ -87,38 +164,13 @@ func build(scene,crossing,first: Array) -> void:
 				head.radial_segments = 7
 				head.rings = 3
 				scene.mesh(head,"d7b34e",scene.xyz(plant,v+1.31)).scale = Vector3(.16,.2,.18)
-		if b[0]<71. or b[0]>=104.9:
-			tree(scene,end_l+outside*(2.38 if b[0]>=104.9 else 3.35),h-2.14)
+		if b[0]<71.:
+			tree(scene,end_l+outside*3.35,h-2.14)
 		if b[0]>81. and b[0]<86.:
 			tree(scene,end_r+inward*2.1,h+.46)
 		route.append((end_l+end_r)*.5)
 		a = b
-	# 길이 꺾인 뒤 수관 뒤로 사라지는 지점. 멀리서 보이는 종료 벽을 만들지 않는다.
-	route[-1] = route[-1].lerp(route[-2],.24)
-	for side in [4.9,6.5,8.2]:
-		tree(scene,p(116.6,side),-8.7)
-		crossing.shrub(scene,p(115.3,side+1.),-6.51)
-	var tip_l := p(113.14,5.73)
-	var tip_r := p(113.14,7.31)
-	var bend_l := p(114.35,8.06)
-	var bend_r := p(113.33,8.38)
-	scene.strip(tip_l,tip_r,bend_r,bend_l,-7.18,-7.53,"786f61")
-	scene.wall(tip_r,bend_r,-7.18,-7.53,.92,"968a74")
-	scene.beam(p(113.84,7.41),p(113.84,10.1),-23.,-7.67,2.38,SOIL)
-	scene.quad(scene.xyz(p(106.,9.),-7.86),scene.xyz(p(127.,9.),-7.86),
-		scene.xyz(p(127.,36.),-16.),scene.xyz(p(106.,36.),-16.),"71825a")
-	for j in 6:
-		crossing.shrub(scene,p(108.+j*2.12,11.+cos(j)), -8.3)
-	scene.beam(p(121.,-12.),p(121.,39.),-41.,-11.,13.,"707d56")
-	scene.quad(scene.xyz(p(53.,71.),-28.),scene.xyz(p(151.,71.),-28.),
-		scene.xyz(p(151.,71.),8.),scene.xyz(p(53.,71.),1.),"92a4a1")
-	for h in [.44,.88]:
-		scene.rail(tip_l,bend_l,-7.18+h,-7.53+h,WHITE)
-		scene.rail(bend_l,bend_r,-7.53+h,-7.53+h,WHITE)
-	for spot in [bend_l,bend_r]:
-		scene.block(spot,Vector2(.046,.046),-7.54,-6.65,WHITE)
-	route.append(p(113.14,6.52))
-	route.append(p(113.75,7.88))
+	switchback(scene,crossing)
 	for v in [[76.32,4.57,2.97],[86.7,7.68,1.52]]:
 		var pole := CylinderMesh.new()
 		pole.top_radius = .076
@@ -214,6 +266,7 @@ func skyline(scene) -> void:
 		var s := p(202.,a[0])
 		var t := p(202.,b[0])
 		scene.quad(scene.xyz(s,-40.),scene.xyz(t,-40.),scene.xyz(t,b[1]),scene.xyz(s,a[1]),"899fa2")
+	scene.beam(p(140.,-8.),p(140.,45.),-45.,-18.,61.,"89988a")
 	scene.beam(p(109.,-120.),p(109.,-16.),-48.,-19.,180.,"87928a")
 	for i in range(1,ridge.size()):
 		var a: Array = ridge[i-1]
@@ -223,15 +276,59 @@ func skyline(scene) -> void:
 		scene.quad(scene.xyz(s,-42.),scene.xyz(t,-42.),scene.xyz(t,b[1]),scene.xyz(s,a[1]),"899fa2")
 	for row in [[78.,-24.,-5.,6.],[89.,-27.,-5.1,4.],[97.,-31.,-6.,5.],
 			[84.,-36.,-2.,6.],[94.,-45.,-1.5,7.],[103.,-40.,-3.,8.],
-			[110.,-6.2,-7.94,4.5],[116.,-11.5,-6.65,5.4],[122.,-18.,-6.12,6.1],[118.,-3.7,-3.46,5.1],[120.,-11.,-7.9,6.7],[125.,-2.,-5.1,7.1],
+			[115.,-17.2,-10.94,4.5],[123.,-13.5,-7.65,5.4],[122.,-18.,-6.12,6.1],[118.,-3.7,-3.46,5.1],[120.,-11.,-7.9,6.7],[125.,-2.,-5.1,7.1],
 			[129.,-17.,-8.5,10.2],[141.,-7.,-6.4,8.8],[143.,-21.,-4.1,7.9],
 			[156.,-12.,-5.2,14.],[160.,-30.,-2.2,12.]]:
 		var point := p(row[0],row[1])
 		scene.beam(point-axis*3.,point+axis*3.,-21.,row[2],row[3],"c3b6a4")
 		scene.beam(point-axis*3.26,point+axis*3.26,row[2],row[2]+.46,row[3]+.48,"69737a")
 
+# 한 촬영점에서 H000·045·270 난간 윗선의 수평 위치를 비교한다.
+func rail_check(scene) -> int:
+	var errors := 0
+	for heading in [0,45,270]:
+		var view := overlook(heading)
+		var eye: Vector3 = scene.xyz(view[0],view[2]+scene.EYE)
+		var inv := Basis.from_euler(Vector3(deg_to_rad(-25.),deg_to_rad(13.-view[1]),0.)).inverse()
+		var samples: Array = {
+			0: [[600,245],[500,269],[400,298],[320,325],[253,351],[200,377]],
+			45: [[600,84],[500,79],[400,76],[320,72],[253,70],[200,79]],
+			270: [[600,271],[550,268],[500,266],[455,281],[415,296]]
+		}[heading]
+		var line: Array[Vector2] = []
+		for i in (range(10,6,-1) if heading==270 else range(1,7)):
+			var row: Array = TURN[i]
+			var ray: Vector3 = inv*(scene.xyz(p(row[2],row[3]),row[4]+RAIL_HEIGHT)-eye)
+			if ray.z>=0.:
+				return 1
+			line.append(Vector2(320,320)+Vector2(ray.x,-ray.y)*320./(-ray.z))
+		var peak := 0.
+		for sample in samples:
+			var found := false
+			for i in range(1,line.size()):
+				var a := line[i-1]
+				var b := line[i]
+				if a.y<=sample[0] and b.y>=sample[0]:
+					var x := lerpf(a.x,b.x,inverse_lerp(a.y,b.y,sample[0]))
+					peak = maxf(peak,absf(x-sample[1]))
+					found = true
+					break
+			if not found:
+				errors += 1
+		print("N174 H%03d rail peak %.1f px" % [heading,peak])
+		if peak>15.:
+			errors += 1
+	return errors
+
+func overlook(heading: int) -> Array:
+	return [p(102.,TURN[6][1]),LOOK+heading,TURN[6][4],"N174_%03d" % heading]
+
 func views() -> Array:
-	return [[p(88.77,5.84),197.,1.33,"N165_180"],[p(88.77,5.84),294.,1.33,"N165_315"],
+	var shots := [[p(88.77,5.84),197.,1.33,"N165_180"],[p(88.77,5.84),294.,1.33,"N165_315"],
 		[p(88.77,5.84),109.,1.33,"N165_090"],[p(80.,5.89),288.,2.54,"N183_000"],[p(80.,5.89),118.,2.54,"N183_180"],
-		[p(ENTRY[0],1.07),284.,ENTRY[3],"N175_270"],[p(104.9,-.31),282.,-5.24,"N174_000"],
-		[p(110.6,2.02),339.,-6.37,"hill_end"],[p(113.14,6.52),358.,-7.18,"hill_bend"]]
+		[p(ENTRY[0],1.07),284.,ENTRY[3],"N175_270"]]
+	for heading in [0,45,90,270,315]:
+		shots.append(overlook(heading))
+	shots.append([p(100.55,.06),187.,-4.19,"hill_elbow"])
+	shots.append([p(109.3,-6.455),324.,-7.31,"hill_end"])
+	return shots
