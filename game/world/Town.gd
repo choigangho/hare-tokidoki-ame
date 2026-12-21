@@ -46,13 +46,54 @@ func pot(at: Vector3,radius: float,color: String) -> void:
 	super.pot(at,radius,color)
 	walker.pots.append(at)
 
+var measure_f6 := false
+
+func mark_f6(stage: String) -> void:
+	if measure_f6:
+		print("[timing] ",stage," ",Time.get_ticks_msec())
+
+func capture_f6(village: Districts) -> void:
+	port_facades(village)
+	port_houses(village)
+	limit_distant_details()
+	preview = true
+	mark_f6("ready")
+	await capture_views(village,false,true)
+
 func _ready() -> void:
-	build_alley(true)
+	var args_f6 := OS.get_cmdline_user_args()
+	var cells := args_f6.find("--f6-cells")
+	var fast := cells>=0 and "--f6-fast" in args_f6
+	measure_f6 = cells>=0
+	mark_f6("start")
+	build_alley(true,fast)
+	mark_f6("alley")
 	var village := Districts.new()
 	village.name = "Districts"
+	if cells>=0:
+		if cells+1>=args_f6.size() or not args_f6[cells+1].is_absolute_path() or not (
+			"--shot" in args_f6 and "--n288" in args_f6 and args_f6.find("--select-east")>cells+1
+		):
+			get_tree().quit(2)
+			return
+		village.local_folder = args_f6[cells+1]
 	var full := village.build()
+	mark_f6("cells")
+	if cells>=0 and not full:
+		get_tree().quit(2)
+		return
 	if full:
 		add_child(village)
+		if fast:
+			print("[f6] fast")
+			# N288은 보행 높이만 사용한다. LN144와 역 시설은 촬영 시야 밖이다.
+			walker.load_map()
+			if walker.heightmap.is_empty():
+				get_tree().quit(2)
+				return
+			build_hills(village,-1,true)
+			await capture_f6(village)
+			return
 		walker.pots.append_array(village.pots)
 		# LN092 바다 쪽 포장 끝에서 9 cm 안쪽. 굽이의 넓어진 모서리도 따라간다.
 		road_fence(PackedVector3Array([
@@ -78,6 +119,7 @@ func _ready() -> void:
 		track_line.concrete = village.surface_texture("Concrete048")
 	track_line.build_track_posts()
 	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
+	mark_f6("tracks")
 	var bay_index := -1
 	for house: Dictionary in world.houses:
 		if house.id=="B2367":
@@ -255,37 +297,12 @@ func _ready() -> void:
 		beam(a-Vector3.UP*.046,b-Vector3.UP*.046,.12,.134,"aaa8a0","Concrete034")
 	backdrop(full)
 	walker.configure(world,line,stair_start,landing,full)
+	mark_f6("roads")
 	if full:
-		walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
-		add_child(walker.hill)
-		walker.hill.masonry = village.finish("Masonry")
-		walker.west_rise = preload("res://world/districts/west/WestRise.gd").new()
-		add_child(walker.west_rise)
-		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
-		walker.hill.harbor_turn.road_material = village.finish("Paving")
-		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"))
-		village.plant_groups(walker.hill.orchard_trail.plants)
-		walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
-		add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
-		# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
-		if bay_index>=0 and not walker.hill.bay_house.is_empty():
-			house_polys[bay_index] = walker.hill.bay_house
-			walker.homes[bay_index] = walker.hill.bay_house
-			var garden_data := ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/"
-			var rooftops := preload("res://world/districts/harbor/BayRoofs.gd").new()
-			add_child(rooftops)
-			rooftops.build()
-			village.plant_groups(walker.hill.tile_beds)
-			for root_at: Vector3 in walker.hill.bay_shrubs:
-				plant(garden_data,"shrub",root_at,.29+.106*sin(3.*root_at.z),.95)
-			for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
-					Vector4(122.41,12.95,-61.58,.79),Vector4(123.22,12.93,-61.18,.68),
-					Vector4(124.03,12.81,-60.81,.84),Vector4(124.62,12.81,-60.99,.48),
-					Vector4(125.39,12.36,-60.87,.75),Vector4(126.48,11.64,-60.92,.62)]:
-				plant(garden_data,"shrub",Vector3(bed.x,bed.y,bed.z),bed.w*.56,.94)
-			plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
-			for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
-				plant(garden_data,"shrub",root_at,.83,1.58)
+		build_hills(village,bay_index,false)
+		if cells>=0:
+			await capture_f6(village)
+			return
 		walker.hill.school_plots.verge(walker.height_at)
 		var tile_garden := preload("res://world/districts/hillside/TileGarden.gd").new()
 		add_child(tile_garden)
@@ -435,15 +452,7 @@ func _ready() -> void:
 		stone_lane.name = "StoneLane"
 		add_child(stone_lane)
 		stone_lane.build(village.finish("Masonry"))
-		var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
-		add_child(port_house)
-		port_house.build()
-		var high_windows := preload("res://world/buildings/HighWindows.gd").new()
-		add_child(high_windows)
-		high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
-		var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
-		add_child(print_shop)
-		print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
+		port_facades(village)
 		var noodles := preload("res://world/districts/shopping/NoodleShop.gd").new()
 		add_child(noodles)
 		noodles.timber = village.surface_texture("Wood098")
@@ -452,16 +461,7 @@ func _ready() -> void:
 		add_child(coffee)
 		coffee.timber = village.surface_texture("Wood098")
 		coffee.build()
-		var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
-		add_child(lower_house)
-		lower_house.downhill(village.finish("Masonry"))
-		for upper: bool in [false,true]:
-			var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
-			add_child(link_home)
-			link_home.link_house(upper)
-		var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
-		add_child(ridge_windows)
-		ridge_windows.build()
+		port_houses(village)
 		var verge := preload("res://world/districts/west/WestVerge.gd").new()
 		add_child(verge)
 		verge.build(village.finish("Masonry"),walker.west_edge)
@@ -923,6 +923,10 @@ func _ready() -> void:
 			var heading := -24.
 			var args := OS.get_cmdline_user_args()
 			var angles := [Vector2(0,0),Vector2(315,-25),Vector2(0,-25),Vector2(45,-25)]
+			if "--west-fit" in args:
+				angles = [Vector2(270,0),Vector2(270,-25),Vector2(315,-25)]
+			if "--bed" in args:
+				angles = [Vector2(315,-25),Vector2(270,0)]
 			if "--ring" in args:
 				angles.clear()
 				for i in 8:
@@ -930,7 +934,13 @@ func _ready() -> void:
 			elif "--sides" in args:
 				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
 			for angle: Vector2 in angles:
-				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y)
+				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y,31.20)
+			if "--bed" in args:
+				add_reference_view(Vector2(89.83,-73.49),103.,-48.)
+				add_reference_view(Vector2(93.05,-73.05),288.,-38.)
+			if "--west-fit" in args:
+				add_reference_view(Vector2(90.37,-71.27),268.,-18.)
+				add_reference_view(Vector2(85.39,-70.38),104.,-16.)
 			if "--landing" in args:
 				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
 		if "--upper-fork" in OS.get_cmdline_user_args() and full:
@@ -1120,23 +1130,117 @@ func _ready() -> void:
 				[Vector3(216,49,-42),Vector3(181,7,-86)],
 				[Vector3(194,15,-62),Vector3(153,8,-87)],
 				[Vector3(88,94,-208),Vector3(188,1,-63)]])
-		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
-		for i in range(views.size()):
-			if ferry_test:
-				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
-			if "--air-study" in OS.get_cmdline_user_args() and full:
-				set_air(floori(i*.5)%AIR.size())
-			show_view(i)
-			await get_tree().create_timer(0.24).timeout
-			await RenderingServer.frame_post_draw
-			var result := get_viewport().get_texture().get_image().save_png(folder.path_join("hare-town-%d.png" % i))
-			if result != OK:
-				push_error("[town] 화면 저장 실패 " + folder)
-				get_tree().quit(1)
-				return
-		get_tree().quit()
+		await capture_views(village,ferry_test,full)
 	elif not agent_render and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
+	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	add_child(walker.hill)
+	walker.hill.masonry = village.finish("Masonry")
+	if not local_shot:
+		walker.west_rise = preload("res://world/districts/west/WestRise.gd").new()
+		add_child(walker.west_rise)
+		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
+	walker.hill.harbor_turn.road_material = village.finish("Paving")
+	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
+	mark_f6("hill")
+	village.plant_groups(walker.hill.orchard_trail.plants)
+	walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
+	add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
+	# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
+	if (local_shot or bay_index>=0) and not walker.hill.bay_house.is_empty():
+		if not local_shot:
+			house_polys[bay_index] = walker.hill.bay_house
+			walker.homes[bay_index] = walker.hill.bay_house
+		var garden_data := ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/"
+		var rooftops := preload("res://world/districts/harbor/BayRoofs.gd").new()
+		add_child(rooftops)
+		rooftops.build()
+		village.plant_groups(walker.hill.tile_beds)
+		for root_at: Vector3 in walker.hill.bay_shrubs:
+			plant(garden_data,"shrub",root_at,.29+.106*sin(3.*root_at.z),.95)
+		for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
+				Vector4(122.41,12.95,-61.58,.79),Vector4(123.22,12.93,-61.18,.68),
+				Vector4(124.03,12.81,-60.81,.84),Vector4(124.62,12.81,-60.99,.48),
+				Vector4(125.39,12.36,-60.87,.75),Vector4(126.48,11.64,-60.92,.62)]:
+			plant(garden_data,"shrub",Vector3(bed.x,bed.y,bed.z),bed.w*.56,.94)
+		plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
+		for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
+			plant(garden_data,"shrub",root_at,.83,1.58)
+
+func port_facades(village: Districts) -> void:
+	var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+	add_child(port_house)
+	port_house.build()
+	var high_windows := preload("res://world/buildings/HighWindows.gd").new()
+	add_child(high_windows)
+	high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
+	var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
+	add_child(print_shop)
+	print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
+
+func port_houses(village: Districts) -> void:
+	var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+	add_child(lower_house)
+	lower_house.downhill(village.finish("Masonry"))
+	for upper: bool in [false,true]:
+		var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
+		add_child(link_home)
+		link_home.link_house(upper)
+	var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
+	add_child(ridge_windows)
+	ridge_windows.build()
+
+func capture_views(village: Districts,ferry_test: bool,full: bool) -> void:
+	var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
+	var selection := OS.get_cmdline_user_args()
+	var pick := selection.find("--select-east")
+	var names := PackedStringArray()
+	if pick>=0:
+		if pick+2>=selection.size():
+			get_tree().quit(2)
+			return
+		folder = selection[pick+1]
+		if DirAccess.make_dir_absolute(folder)!=OK:
+			get_tree().quit(2)
+			return
+		views.clear()
+		camera.fov = 90.
+		for key in selection.slice(pick+2):
+			match key:
+				"F6_135_0": add_reference_view(Vector2(93.55,-72.09),111.,0.,31.20)
+				"F6_135_-25": add_reference_view(Vector2(93.55,-72.09),111.,-25.,31.20)
+				"F6_090_0": add_reference_view(Vector2(93.55,-72.09),66.,0.,31.20)
+				"F6_180_0": add_reference_view(Vector2(93.55,-72.09),156.,0.,31.20)
+				"inside": add_reference_view(Vector2(96.82,-72.16),82.,-16.)
+				"back": add_reference_view(Vector2(100.12,-72.47),270.,-12.)
+				_:
+					get_tree().quit(2)
+					return
+			names.append(key)
+	for i in range(views.size()):
+		if ferry_test:
+			village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
+		if "--air-study" in OS.get_cmdline_user_args() and full:
+			set_air(floori(i*.5)%AIR.size())
+		show_view(i)
+		if pick<0:
+			await get_tree().create_timer(0.24).timeout
+		elif i==0:
+			await RenderingServer.frame_post_draw
+			mark_f6("warm")
+		await RenderingServer.frame_post_draw
+		mark_f6("draw")
+		var result := get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png" if pick>=0 else "hare-town-%d.png" % i))
+		mark_f6("save")
+		if result != OK:
+			push_error("[town] 화면 저장 실패 " + folder)
+			get_tree().quit(1)
+			return
+	if "--f6-fast" in selection:
+		print("[f6] saved ",names.size())
+	get_tree().quit()
 
 # 자기 표시 거리가 없는 작은 소품만 대상으로 삼는다. 긴 난간과 집은 유지한다.
 func limit_distant_details() -> void:

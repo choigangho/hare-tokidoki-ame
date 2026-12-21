@@ -1,20 +1,25 @@
 extends "res://world/buildings/Structure.gd"
 ## N288에서 목조집 계단 왼쪽으로 갈라지는 산쪽 계단.
 ## 원본에서 가려진 상부는 기존 윗길에 닿도록 두 구간으로 추정했다.
-const FOOT := Vector3(92.626,29.60,-73.04)
+const FOOT := Vector3(92.626,29.60,-73.001)
 const RIGHT := Vector3(.130526,0,-.991445)
 const UPHILL := Vector3(-.991445,0,-.130526)
-const COUNT := 12
-const RISE := 1.764/COUNT
-const RUN := .245
+const COUNT := 13
+const RISE := 1.625/COUNT
+const RUN := .222
 const LENGTH := COUNT*RUN
 const TOP := COUNT*RISE
+const BED_START := .73
+const CURB_OUT := -.715
+const BED_OUT := -1.12
+const BED_GRADE := RISE/RUN
+const SOIL := .104
 const AREA := Rect2(88.,-85.,7.,15.)
 const TURN := 3.43
 const START := .46
 const FLIGHT := 14
 const DEPTH := .29
-const HIGH := .18
+const HIGH := (6.804-TOP)/(2*FLIGHT)
 const REST := 1.02
 const SECOND := START+FLIGHT*DEPTH+REST
 const END := SECOND+FLIGHT*DEPTH
@@ -91,14 +96,14 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		var z := -RUN*(i+.5)
 		# 앞코의 모따기와 물이 흐를 때 생긴 얕은 패임.
 		var bevel := .009+.003*sin(3.7*i)
-		piece(Vector3(0,h-.48,z-bevel*.5),Vector3(1.34,.96,RUN-bevel+.002),"tread")
-		piece(Vector3(0,h-.48-bevel,z+RUN*.5-bevel),Vector3(1.34,.96,bevel*2.),"tread")
-		piece(Vector3(0,h-bevel,z+RUN*.5-bevel),Vector3(1.34,bevel*1.414,bevel*1.414),"tread",Basis(Vector3.RIGHT,PI*.25))
+		piece(Vector3(0,h-.48,z-bevel*.5),Vector3(1.144,.96,RUN-bevel+.002),"tread")
+		piece(Vector3(0,h-.48-bevel,z+RUN*.5-bevel),Vector3(1.144,.96,bevel*2.),"tread")
+		piece(Vector3(0,h-bevel,z+RUN*.5-bevel),Vector3(1.144,bevel*1.414,bevel*1.414),"tread",Basis(Vector3.RIGHT,PI*.25))
 	piece(Vector3(0,TOP-.4,-LENGTH-.48),Vector3(1.48,.8,.96),"tread")
 	# 서쪽 낮은 턱과 동쪽 석축 사이의 흰 손잡이.
 	var slope := Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,-RISE/RUN,1))
-	piece(Vector3(-.73,TOP*.5-.45,-LENGTH*.5),Vector3(.15,1.22,LENGTH),"938e80",slope)
-	piece(Vector3(-.73,TOP+.066,-LENGTH-.48),Vector3(.15,.31,.96),"938e80")
+	piece(Vector3(-.64,TOP*.5-.45,-LENGTH*.5),Vector3(.15,1.22,LENGTH),"938e80",slope)
+	piece(Vector3(-.64,TOP+.066,-LENGTH-.48),Vector3(.15,.31,.96),"938e80")
 	# N288의 꺾인 돌담. 두 계단 사이의 모서리까지 두 면이 같은 높이로 만난다.
 	var stone := preload("res://world/districts/harbor/ForkStone.gd").new()
 	var corners := [Vector3(.81,0,-2.84),Vector3(.81,0,.807),Vector3(1.155,0,.732)]
@@ -129,22 +134,30 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	if DisplayServer.get_name()!="headless":
 		preload("res://world/districts/harbor/ForkGarden.gd").new().build(self)
 	# 낮은 쪽 경계는 실제 골목과 맞닿는다.
-	piece(Vector3(-1.223,-.18,-1.46),Vector3(.14,2.56,2.92),"ridge_stone",slope)
-	piece(Vector3(-.994,TOP*.5-1.26,-LENGTH*.5),Vector3(.39,2.82,LENGTH),"817e74",slope)
-	piece(Vector3(-.971,TOP*.5+.152,-LENGTH*.5),Vector3(.308,.058,LENGTH),"58483d",slope)
-	piece(Vector3(-1.17,TOP*.5+.16,-LENGTH*.5),Vector3(.081,.137,LENGTH),"938e80",slope)
-	piece(Vector3(-1.136,1.052,-.81),Vector3(.093,1.64,.101),"938e80")
-	piece(Vector3(-1.136,1.9,-.81),Vector3(.12,.055,.131),"444d4c")
-	piece(Vector3(.714,TOP*.5-.427,-LENGTH*.5),Vector3(.157,1.22,LENGTH),"817e74",slope)
-	piece(Vector3(.714,-.292,.126),Vector3(.157,.742,.252),"817e74",slope)
+	# 흙과 옹벽은 계단 턱 안으로 5mm 겹친다. 첫 세 단 옆에는 낮은 받침만 둔다.
+	var span_z := LENGTH-BED_START
+	var mid := BED_START+span_z*.5
+	var center := (BED_OUT+CURB_OUT)*.5
+	var bed_width := CURB_OUT-BED_OUT+.01
+	var level := mid*BED_GRADE
+	piece(Vector3(center,level+SOIL-1.45,-mid),Vector3(bed_width,2.84,span_z),"817e74",slope)
+	piece(Vector3(center,level+SOIL-.021,-mid),Vector3(bed_width,.042,span_z),"58483d",slope)
+	piece(Vector3(BED_OUT-.045,level+.096,-mid),Vector3(.10,.14,span_z),"938e80",slope)
+	piece(Vector3(BED_OUT-.045,level-1.38,-mid),Vector3(.10,2.84,span_z),"ridge_stone",slope)
+	piece(Vector3(center-.05,BED_START*BED_GRADE-.03,-BED_START),Vector3(bed_width+.10,.35,.074),"938e80")
+	for i in 3:
+		var t := (i+.5)*BED_START/3.
+		piece(Vector3(CURB_OUT-.121-i*.043,t*BED_GRADE-.48,-t),Vector3(.252+i*.086,1.,BED_START/3.+.003),"817e74")
+	piece(Vector3(.688,TOP*.5-.427,-LENGTH*.5),Vector3(.247,1.22,LENGTH),"817e74",slope)
+	piece(Vector3(.688,-.292,.126),Vector3(.247,.742,.252),"817e74",slope)
 	# 공통 진입부의 바닥. 돌 수선 자국과 같은 높이를 쓴다.
 	piece(to_local(Vector3(93.55,29.332,-72.51)),Vector3(2.33,.53,1.98),"tread",basis.inverse())
 	piece(Vector3(-.91,TOP+.49,-3.36),Vector3(.4,1.15,.09),"58483d")
 	for t: float in [.12,1.5,2.88]:
 		var h := .76+t*RISE/RUN
-		tube(tubes,Vector3(.64,h-.39,-t),.014,.78,WHITE)
-		tube(tubes,Vector3(.64,h-.645,-t),.026,.063,"817e74")
-	tube(tubes,Vector3(.64,.76+TOP*.5+.036,-LENGTH*.5-.06),.017,Vector2(TOP,LENGTH).length()*(1.-.12/LENGTH)+.012,WHITE,0.,-atan2(LENGTH,TOP))
+		tube(tubes,Vector3(.55,h-.39,-t),.014,.78,WHITE)
+		tube(tubes,Vector3(.55,h-.645,-t),.026,.063,"817e74")
+	tube(tubes,Vector3(.55,.76+TOP*.5+.036,-LENGTH*.5-.06),.017,Vector2(TOP,LENGTH).length()*(1.-.12/LENGTH)+.012,WHITE,0.,-atan2(LENGTH,TOP))
 	upper_steps(tubes)
 	# 석축 모서리의 빗물관과 고정 띠.
 	tube(tubes,Vector3(.708,1.48,.563),.026,1.36,"e1d6b8",0.,.024)
@@ -159,7 +172,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	# 꺾이는 참 바깥쪽의 낮은 담.
 	piece(Vector3(-.49,TOP+.43,-4.09),Vector3(1.91,1.56,.21),"b5b2a4")
 	piece(Vector3(-.49,TOP+1.24,-4.09),Vector3(1.96,.076,.29),"444d4c")
-	piece(Vector3(-.49,TOP+.176,-3.962),Vector3(1.91,.49,.075),"938e80")
+	piece(Vector3(-.49,TOP+.19,-3.904),Vector3(1.91,.62,.158),"ridge_stone")
 	piece(Vector3(-1.023,TOP+.35,-3.07),Vector3(.54,1.50,.167),"b5b2a4")
 	piece(Vector3(-1.023,TOP+1.105,-3.07),Vector3(.57,.076,.29),"444d4c")
 	for i in 8:
