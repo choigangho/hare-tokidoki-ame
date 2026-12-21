@@ -285,6 +285,8 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if hill and is_finite(ground):
+		ground = preload("res://world/districts/hillside/F6Section.gd").road_level(flat,ground)
 	if not is_finite(ground):
 		for step in shop_landings:
 			var offset: Vector2 = flat-step.origin

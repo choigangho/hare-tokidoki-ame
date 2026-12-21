@@ -2369,6 +2369,15 @@ func check_port_road() -> void:
 				failed = true
 				return
 	const Section := preload("res://world/districts/hillside/F6Section.gd")
+	# N288에서 보이는 전주 앞까지는 길이 내려가야 한다. 굽이 너머는 기존 높이에 접속한다.
+	var level := walker.height_at(Vector2(95.37,-72.03))
+	for sample: Vector2 in [Vector2(96.38,-72.13),Vector2(97.47,-72.22),Vector2(98.49,-72.33),Vector2(99.61,-72.44)]:
+		var next_level := walker.height_at(sample)
+		if not is_finite(level) or not is_finite(next_level) or next_level>level+.01:
+			push_error("[town] N288 전주 앞 내리막 역경사 "+str(sample))
+			failed = true
+			return
+		level = next_level
 	for i in range(1,Section.ROWS.size()-1):
 		var section: Array = Section.ROWS[i]
 		var x: float = section[0]

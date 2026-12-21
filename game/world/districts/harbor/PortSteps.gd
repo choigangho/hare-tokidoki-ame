@@ -10,7 +10,7 @@ const LENGTH := COUNT*RUN
 const METAL := "525852"
 const STONE := "817869"
 # 차도 옆 옹벽 사이에 비어 있던 부분. 덮개와 보행면은 같은 경사를 쓴다.
-const COVER := Vector3(101.48,29.805,-72.10)
+const COVER := Vector3(101.48,29.805-preload("res://world/districts/hillside/F6Section.gd").DROP,-72.10)
 const EDGE := Vector3(.963,.074,-.270)
 const SIDE := Vector3(.270,0,.963)
 var cement: Texture2D
