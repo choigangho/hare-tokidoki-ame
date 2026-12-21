@@ -22,6 +22,7 @@ const DOWN := [
 	[4.2,-.64,.18,-1.87],[6.1,-.78,.04,-2.46]
 ]
 var lower := preload("res://world/west/LowerFork.gd").new()
+var outer := preload("res://world/west/OuterHill.gd").new()
 var center: Vector2
 var north: Vector2
 var east: Vector2
@@ -94,7 +95,7 @@ func ledge(scene) -> void:
 			for k in 2:
 				shrub(scene,l.lerp(end_l,k*.5)-north*(2.66+.37*k),b[3]-.58+.45*sin(i*4.1+k))
 				shrub(scene,r.lerp(end_r,k*.5)+north*(1.37+.15*k),b[3]+2.56+.25*cos(i*2.4+k))
-	scene.beam(p(-30.5,3.58),p(-30.5,4.46),-2.,.79,.1,STONE)
+	outer.build(scene,self,LEDGE[-1])
 	shrub(scene,p(-1.92,-2.24),.14)
 	shrub(scene,p(-5.34,-2.94),-.18)
 	for at in [p(-6.18,-.17),p(-18.7,.64)]:
@@ -168,7 +169,7 @@ func check(scene) -> int:
 		west.append(p(-row[0],(row[1]+row[2])*.5))
 	for row in DOWN:
 		south.append(p((row[1]+row[2])*.5,-row[0]))
-	west[-1] = west[-1].lerp(west[-2],.18)
+	west.append_array(outer.route)
 	south.append_array(lower.trail)
 	for branch in lower.branches:
 		south.append_array(branch)

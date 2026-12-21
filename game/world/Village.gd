@@ -34,6 +34,7 @@ func _ready() -> void:
 		views.append(lane.crossing.lower.view(h))
 	for h in [45,180,225]:
 		views.append(lane.crossing.lower.roof_lane.view(h))
+	views.append_array(lane.crossing.outer.views())
 	for view in views:
 		foot = view[0]
 		yaw = view[1]
