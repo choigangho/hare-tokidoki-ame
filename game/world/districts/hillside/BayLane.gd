@@ -213,18 +213,21 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(BRICK_START.x,0,BRICK_START.z))
 	var local := global_transform.affine_inverse()*frame
 	var length := run.length()
-	piece(local*Vector3(length*.5,30.32,.045),Vector3(length,2.04,.222),"brick",local.basis)
+	# 벽돌담 첫머리도 낮아진 노면으로 내리고 먼 끝 높이는 유지한다.
+	var slope_x := F6.DROP/length
+	var rake := local.basis*Basis(Vector3(1.,slope_x,0.),Vector3.UP,Vector3.BACK)
+	piece(local*Vector3(length*.5,30.12-F6.DROP*.5,.045),Vector3(length,1.64,.222),"brick",rake)
 	var cap := length/31.
 	for i in 31:
 		var color: String = ["734639","794c3c","865344"][(i*7+i/4)%3]
-		piece(local*Vector3((i+.5)*cap,31.363+.003*sin(i),.045),Vector3(cap-.005,.072,.264),color,local.basis)
+		piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),color,rake)
 	if ground.is_valid():
 		brick_verge(local,frame,ground,length)
 	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.
 	var edge := PackedVector3Array()
 	# N291·N292. 발밑의 경계는 남기고 석축 머리를 산 쪽으로 약 30 cm 물린다.
 	var slope := Basis(Vector3.RIGHT,Vector3(0,1,-.17),Vector3.BACK)
-	piece(local*Vector3(4.075,30.56,-2.285),Vector3(7.15,2.44,1.34),"ridge_stone",local.basis*slope)
+	piece(local*Vector3(4.075,30.56-F6.DROP*.5,-2.285),Vector3(7.15,2.44+F6.DROP,1.34),"ridge_stone",local.basis*slope)
 	edge.append(frame*Vector3(.5,29.84,-2.86))
 	for i in 8:
 		var x := .5+7.15*i/7.
@@ -318,15 +321,16 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		var axes := Basis(along,Vector3.UP,-behind)
 		var length := a.distance_to(b)
 		var n := ceili(length/.118)
+		var foot := .44+F6.lowering(Vector2(fence[i-1].x,fence[i-1].z))
 		piece((a+b)*.5+behind*.24-Vector3.UP*.58,Vector3(length+.045,1.4,.46),"ridge_stone",axes)
 		for j in n:
 			var q := a.lerp(b,(j+.5)/n)
 			var h := (1.06 if i==7 else 1.31)+.035*sin(i*11+j*.92)
-			piece(q+behind*.04+Vector3.UP*(h*.5-.22),Vector3(length/n-.002,h+.44,.066),["493c31","584436","68503d","453d35"][(i+j*3)%4],axes)
+			piece(q+behind*.04+Vector3.UP*((h-foot)*.5),Vector3(length/n-.002,h+foot,.066),["493c31","584436","68503d","453d35"][(i+j*3)%4],axes)
 		for h: float in [.22,1.24,1.33]:
 			var rail := h-.25 if i==7 and h>1. else h
 			span(a+Vector3.UP*rail,b+Vector3.UP*rail,.07,.068,"584436" if h<1.3 else "64665f")
-		piece(b+Vector3.UP*.54,Vector3(.073,1.67,.083),"493c31",axes)
+		piece(b+Vector3.UP*.54,Vector3(.073,1.04 if i==7 else 1.67,.083),"493c31",axes)
 		# 석축의 밑동을 내밀고 위에는 녹슨 철책을 세운다.
 		a = to_local(bank[i-1])
 		b = to_local(bank[i])
@@ -384,9 +388,13 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			piece((marks[0]+marks[1])*.5+local.basis*Vector3((k-2)*.078,.018,.013),Vector3(.036,.20,.006),"993931",local.basis*Basis(Vector3.BACK,-.21))
 		for point in marks:
 			piece(point+Vector3.UP*.121,Vector3(.054,.054,.054),"a03527")
-	var pole := local*Vector3(1.12,0.,1.326)
+	var pole := local*Vector3(1.12,-F6.DROP,1.326)
+	# 콘크리트 전주에 달린 점검 덮개와 고정띠.
 	var pipes := {}
-	tube(pipes,pole+Vector3.UP*3.72,.086,8.04,"938e80")
+	tube(pipes,pole+Vector3.UP*3.72,.086,8.04,"b5b2a4")
+	for h: float in [.43,.48,1.84,2.63,3.12,3.18]:
+		tube(pipes,pole+Vector3.UP*h,.089,.013,"64665f")
+	piece(pole+local.basis*Vector3(.091,1.45,0.),Vector3(.024,.268,.085),"817e74",local.basis)
 	for h: float in [.97,1.12,4.68,5.56,6.26]:
 		tube(pipes,pole+Vector3.UP*h,.094,.046,"444d4c")
 		if h>4.:
@@ -569,15 +577,17 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 		var n := ceili(delta.x/.115)
 		for k in range(0 if j==1 else 1,n+1):
 			var q := edge[j-1]+delta*float(k)/n
-			var width := (.22 if east else .30)+.036*sin(q.x*2.5)+.005*cos(q.x*15.)
-			if east and q.x>99.:
-				width += .11
+			var width := .30+.036*sin(q.x*2.5)+.005*cos(q.x*15.)
+			if east:
+				width = .234+.014*sin(q.x*2.5)+.10*smoothstep(99.35,100.55,q.x)
 			var row := PackedVector3Array()
 			for d: float in [-.024,.052,width,width+.014,.43,.49+.051*sin(q.x*1.5),.78,1.14,1.31]:
 				var p := Vector3(q.x,q.y,q.z-d)
 				if east and q.x<95.:
 					p.z-=maxf(d-.78,0.)*.41
 				var y: float = ground.call(Vector2(p.x,p.z))
+				if east:
+					p.y -= F6.lowering(Vector2(p.x,p.z))
 				p.y = (y if is_finite(y) and absf(y-p.y)<(.34 if east else .18) else p.y)+.035
 				if east: p.y += .071*(1.-smoothstep(94.8,96.,q.x))
 				if d<=width: p.y+=.017
@@ -586,11 +596,14 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 				for i in 8:
 					var shade: Color = [Color("534d43"),Color("978b7b"),Color("726656"),Color("74625a"),Color("6b5c57"),Color("71615a"),Color("716158"),Color("504739")][i]
 					if east and i in [3,4,5]:
-						shade = Color("534846")
+						shade = Color("594e4c").lerp(Color("776c65"),smoothstep(97.,100.8,q.x))
 					if east and i>=6:
-						shade = Color("756359")
-					if east and q.x<99. and i==1:
-						shade = Color("7d7066")
+						shade = Color("6c6059")
+					if east and i==1:
+						shade = Color("70635a").lerp(Color("b9b19c"),smoothstep(97.2,100.2,q.x))
+					# 담 쪽은 어둡고 굽이의 배수 덮개 쪽은 밝다.
+					if east and i<=3:
+						shade = shade.darkened(.16*(1.-smoothstep(96.,99.8,q.x)))
 					var tone := shade.srgb_to_linear()*rng.randf_range(.982,1.023)
 					tone.a=1.
 					for point in [prev[i],row[i],row[i+1],prev[i],row[i+1],prev[i+1]]:
@@ -599,7 +612,7 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 						surface.add_vertex(point)
 				for i in rng.randi_range(11 if east else 5,19 if east else 11):
 					var a := rng.randi_range(0,7)
-					if east and i%2==0: a = 6 if i%4==0 else 2
+					if east and i%3!=0: a = 6 if i%3==1 else 2
 					var p := row[a].lerp(row[a+1],rng.randf()).lerp(prev[a],rng.randf())+Vector3.UP*.004
 					var dir := Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(.012,.052)
 					var side := dir.cross(Vector3.UP)*.21

@@ -73,6 +73,8 @@ func read_part(path: String) -> bool:
 		var node := MeshInstance3D.new()
 		node.name = label
 		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
+		if kind in ["Paving","Masonry","Soil"]:
+			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
 		node.material_override = finish(kind)
 		node.visibility_range_end = RANGE.get(kind, 340.0)
 		node.visibility_range_end_margin = 6.0
