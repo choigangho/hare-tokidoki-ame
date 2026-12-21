@@ -12,6 +12,7 @@ const TOP := COUNT*RISE
 const AREA := Rect2(89.5,-78.5,5.5,6.6)
 const WHITE := "d7d6cb"
 var finish: Callable
+var paint := ShaderMaterial.new()
 var tread := ShaderMaterial.new()
 var plaster := ShaderMaterial.new()
 
@@ -43,12 +44,19 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
+	if tint==WHITE or tint=="e1d6b8":
+		return paint
 	if tint=="b5b2a4":
 		return plaster
 	return tread if tint=="tread" else finish.call(tint)
 
 func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	finish = material_for
+	paint.shader = preload("res://shaders/Patina.gdshader")
+	paint.set_shader_parameter("grain",cement)
+	paint.set_shader_parameter("noise_tex",cement)
+	paint.set_shader_parameter("paint",Color("e6dfcd"))
+	paint.set_shader_parameter("surface_type",4)
 	plaster.shader = preload("res://shaders/Patina.gdshader")
 	plaster.set_shader_parameter("grain",cement)
 	plaster.set_shader_parameter("noise_tex",cement)
@@ -63,7 +71,11 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	for i in COUNT:
 		var h := RISE*(i+1)
 		var z := -RUN*(i+.5)
-		piece(Vector3(0,h-.48,z),Vector3(1.34,.96,RUN+.002),"tread")
+		# 앞코의 모따기와 물이 흐를 때 생긴 얕은 패임.
+		var bevel := .009+.003*sin(3.7*i)
+		piece(Vector3(0,h-.48,z-bevel*.5),Vector3(1.34,.96,RUN-bevel+.002),"tread")
+		piece(Vector3(0,h-.48-bevel,z+RUN*.5-bevel),Vector3(1.34,.96,bevel*2.),"tread")
+		piece(Vector3(0,h-bevel,z+RUN*.5-bevel),Vector3(1.34,bevel*1.414,bevel*1.414),"tread",Basis(Vector3.RIGHT,PI*.25))
 	piece(Vector3(0,TOP-.4,-LENGTH-.48),Vector3(1.48,.8,.96),"tread")
 	# 서쪽 낮은 턱과 동쪽 석축 사이의 흰 손잡이.
 	var slope := Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,-RISE/RUN,1))
@@ -82,18 +94,22 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		var width := a.distance_to(b)
 		if i==1:
 			# 목조집 쪽은 참 높이에서 돌담이 끝난다.
-			piece(mid-out*.154+Vector3.UP*.39,Vector3(width+.014,1.88,.306),"817e74",basis_wall)
+			piece(mid-out*.154+Vector3.UP*.39,Vector3(width+.014,1.88,.306),"3c3833",basis_wall)
 			stone.face(a,b,1.33)
 			piece(mid-out*.15+Vector3.UP*1.36,Vector3(width+.014,.067,.364),"938e80",basis_wall)
 			continue
-		piece(mid-out*.154+Vector3.UP*.74,Vector3(width+.014,2.84,.306),"817e74",basis_wall)
+		piece(mid-out*.154+Vector3.UP*.74,Vector3(width+.014,2.84,.306),"3c3833",basis_wall)
 		stone.face(a,b,2.16)
 		piece(mid-out*.17+Vector3.UP*2.431,Vector3(width+.032,.544,.288),"b5b2a4",basis_wall)
 		piece(mid-out*.17+Vector3.UP*2.729,Vector3(width+.042,.068,.401),"444d4c",basis_wall)
 		for j in ceili(width/.2):
-			piece(a+axis*(j+.5)*width/ceili(width/.2)-out*.17+Vector3.UP*2.77,Vector3(.057,.049,.42),"646761",basis_wall)
+			var ridge := a+axis*(j+.5)*width/ceili(width/.2)-out*.17+Vector3.UP*2.767
+			tube(tubes,ridge,.044,.452,"535c60",PI*.5)
+			tube(tubes,ridge+out*.225,.049,.024,"374349",PI*.5)
+			tube(tubes,ridge+out*.239,.029,.006,"6b706e",PI*.5)
 	stone.finish(self,rock,cement)
-	#  왼쪽은 낮은 화단이 보이도록 비워 둔다.
+	if DisplayServer.get_name()!="headless":
+		preload("res://world/districts/harbor/ForkGarden.gd").new().build(self)
 	# 화단을 끼고 오르는 낮은 샛길과 안쪽 경계석.
 	var lane := Basis(Vector3.RIGHT,Vector3.UP,Vector3(0,-.185,1))
 	piece(Vector3(-1.72,-.182,-1.34),Vector3(1.19,.86,2.68),"tread",lane)
@@ -125,10 +141,16 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	for h: float in [.82,1.64,2.15]:
 		tube(tubes,Vector3(.708,h,.53+(h-.80)*.024),.032,.018,"725548")
 		span(Vector3(.708,h,.53+(h-.80)*.024),Vector3(.827,h,.53),.023,.023,"695849")
+		# 밴드의 귀와 고정쇠.
+		piece(Vector3(.703,h,.493+(h-.80)*.024),Vector3(.066,.019,.012),"754c37")
+		span(Vector3(.671,h,.493+(h-.80)*.024),Vector3(.66,h,.493+(h-.80)*.024),.014,.014,"a98767")
 	# 참을 둘러싼 담과 안쪽 나무문.
 	piece(Vector3(0,TOP+.54,-3.94),Vector3(1.72,1.5,.18),"b5b2a4")
 	piece(Vector3(0,TOP+1.3,-3.94),Vector3(1.78,.08,.29),"444d4c")
 	piece(Vector3(0,TOP+.244,-3.839),Vector3(1.72,.512,.075),"938e80")
+	# 샛길 끝의 낮은 담과 덮개.
+	piece(Vector3(-1.48,TOP+.35,-3.07),Vector3(1.45,1.50,.167),"b5b2a4")
+	piece(Vector3(-1.48,TOP+1.105,-3.07),Vector3(1.49,.076,.29),"444d4c")
 	for i in 8:
 		piece(Vector3(-.769,TOP+.82,-2.919-.122*i),Vector3(.066,1.62,.118),"685447" if i%3 else "58483d")
 	for h: float in [.19,1.42]:

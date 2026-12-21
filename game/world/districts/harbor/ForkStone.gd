@@ -43,11 +43,12 @@ func face(start: Vector3,end: Vector3,height: float) -> void:
 				var rim := PackedVector3Array()
 				var toe := PackedVector3Array()
 				for j in poly.size():
-					for t: float in [.067,.48,.93]:
+					for t: float in [.036,.22,.55,.81,.964]:
 						var p: Vector2 = poly[j].lerp(poly[(j+1)%poly.size()],t)
 						toe.append(start+axis*p.x+Vector3.UP*p.y-outward*.007)
-						p = p.lerp(pivot,rng.randf_range(.035,.091))
-						rim.append(start+axis*p.x+Vector3.UP*p.y+outward*(depth+rng.randf_range(-.009,.005)))
+						var chip := rng.randf_range(.13,.25) if rng.randf()<.12 else rng.randf_range(.044,.117)
+						p = p.lerp(pivot,chip)
+						rim.append(start+axis*p.x+Vector3.UP*p.y+outward*(depth+rng.randf_range(-.014,.008)))
 				var crown := start+axis*pivot.x+Vector3.UP*pivot.y+outward*(depth+.009)
 				var seam := Color(tint.r,tint.g,.42)
 				for j in rim.size():

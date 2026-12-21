@@ -25,14 +25,23 @@ void fragment() {
 	base = mix(base,vec3(.078,.082,.045),moss*.48);
 	base *= mix(vec3(1.),vec3(.49,.47,.415),wet);
 	base = mix(vec3(.074,.067,.060)*(.46+grain+fleck*2.2),base,edge);
-	float relief = raw.g+.29*fleck;
+	// 비탈 계단의 바닥선을 따라 젖은 줄눈과 잔이끼가 이어진다.
+	float along = dot(p.xz-vec2(93.251,-74.317),vec2(-.639439,-.768842));
+	float sill = max(0.,along*.6+.15);
+	float clearance = p.y-29.6-sill;
+	float damp = 1.-smoothstep(.02,.38,clearance-.26*fleck);
+	float lichen = smoothstep(.27,.58,run+grain*.45+fleck*.78+.24*damp+.18*(1.-edge));
+	base = mix(base,vec3(.085,.126,.037)*(.61+fleck*4.),lichen*.72);
+	base *= (1.-.51*damp)*(.72+.28*smoothstep(0.,.13,31.76-p.y));
+	base *= mix(vec3(.88,.93,1.),vec3(1.18,1.05,.91),COLOR.g);
+	float relief = raw.g+.46*fleck;
 	vec3 n = normalize(NORMAL);
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 	vec3 a = cross(dy,n), b = cross(n,dx);
 	float det = dot(dx,a);
 	NORMAL = normalize(max(abs(det),.0000001)*n - sign(det)*.038*(dFdx(relief)*a+dFdy(relief)*b));
 	ALBEDO = base;
-	ROUGHNESS = .88-.14*wet;
+	ROUGHNESS = .86-.35*damp-.12*wet;
 	// 골목의 밝은 바닥에서 올라오는 따뜻한 반사광.
 	EMISSION = base*vec3(.092,.067,.042)*smoothstep(.01,.58,h);
 }

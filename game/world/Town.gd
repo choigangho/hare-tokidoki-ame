@@ -900,6 +900,21 @@ func _ready() -> void:
 				var h := walker.height_at(flat)
 				assert(is_finite(h),str(flat))
 				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+		if "--fork-light" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			camera.fov = 59.
+			add_reference_view(Vector2(92.89,-71.98),13.,-4.)
+			add_reference_view(Vector2(93.2,-72.947),-18.,4.)
+			add_reference_view(Vector2(93.2,-72.947),56.,-9.)
+			add_reference_view(Vector2(91.81,-71.65),33.,1.)
+			add_reference_view(Vector2(91.077,-76.931),139.,-25.)
+			views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+		if "--air-study" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			camera.fov = 55.
+			for i in AIR.size():
+				views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+				add_reference_view(Vector2(92.89,-71.98),13.,-4.)
 		if "--n288" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			camera.fov = 90.
@@ -1094,6 +1109,8 @@ func _ready() -> void:
 		for i in range(views.size()):
 			if ferry_test:
 				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
+			if "--air-study" in OS.get_cmdline_user_args() and full:
+				set_air(floori(i*.5)%AIR.size())
 			show_view(i)
 			await get_tree().create_timer(0.24).timeout
 			await RenderingServer.frame_post_draw
@@ -1300,6 +1317,8 @@ func _input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode == KEY_G:
 			set_fine_detail(not fine_detail)
+		elif event.keycode == KEY_F7:
+			set_air((air_index+1)%AIR.size())
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:
