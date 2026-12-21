@@ -180,8 +180,17 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := local.basis*Basis(run.normalized(),Vector3.UP,side)
 		var center := Vector3((a.x+b.x)*.5,30.1,(a.z+b.z)*.5)
-		piece(local*(center-side*.22),Vector3(run.length()+.012,1.9,.44),"ridge_stone",axes)
-		piece(local*(center-side*.18+Vector3.UP*.986),Vector3(run.length()+.014,.084,.384),"938e80",axes)
+		# 길 쪽 발밑은 기존 경계에 맞추고 석축과 윗돌은 집 쪽으로 물린다.
+		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
+		var setback := (center.y-(a.y+b.y)*.5)*.18
+		piece(local*(center-side*(.22+setback)),Vector3(run.length()+.04,1.9,.44),"ridge_stone",axes*lean)
+		piece(local*(center-side*(.34+setback)+Vector3.UP*.986),Vector3(run.length()+.042,.084,.384),"938e80",axes)
+		if i==2:
+			var fence := local*(center-side*(.38+setback))
+			for j in 19:
+				piece(fence+axes*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
+			for h: float in [1.117,1.73]:
+				piece(fence+Vector3.UP*h,Vector3(3.54,.033,.032),"794c3c",axes)
 	edge.append(frame*profile[-1])
 	piece(local*Vector3(7.375,30.07,-3.1),Vector3(3.65,1.9,1.37),"ridge_stone",local.basis)
 	for x: float in [5.82,6.11,6.36,7.98,8.43,8.81]:

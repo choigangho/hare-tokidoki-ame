@@ -4,14 +4,18 @@ const DARK := "463933"
 const BOARD := "785647"
 const TRIM := "615045"
 const METAL := "596360"
+var pavement: Material
 var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 
 func part_material(tint: String) -> Material:
+	if tint=="817e74":
+		return pavement
 	if tint in [BOARD,TRIM,DARK]:
 		return joinery(tint)
 	return super.part_material(tint)
 
-func build(wood: Texture2D) -> void:
+func build(wood: Texture2D,concrete: Material) -> void:
+	pavement = concrete
 	var west := Vector3(-9.53,0,8.57).normalized()
 	transform = Transform3D(Basis(west,Vector3.UP,west.cross(Vector3.UP)),Vector3(118.94,25.55,-81.52))
 	timber = wood
@@ -29,6 +33,7 @@ func build(wood: Texture2D) -> void:
 	light(5.04,1.42,false)
 	light(8.84,1.68,false)
 	add_child(windows.finish())
+	utility_wall()
 	drain()
 	flowers()
 	finish_parts()
@@ -65,6 +70,28 @@ func light(x: float,w: float,screen: bool) -> void:
 		for i in count+1:
 			piece(Vector3(x+w*(float(i)/count-.5),y,.18),Vector3(.024,.661,.033),TRIM)
 
+# 낮은 담 너머로 보이는 서쪽 끝. N284의 환기구와 작은 계량기, 노출 배관.
+func utility_wall() -> void:
+	for x: float in [10.74,11.83,12.45]:
+		piece(Vector3(x,4.22,.028),Vector3(.41,.69,.085),METAL)
+		piece(Vector3(x,4.22,.076),Vector3(.352,.632,.021),"283539")
+		piece(Vector3(x,4.856,.057),Vector3(.275,.218,.101),TRIM)
+		for i in 5:
+			piece(Vector3(x,4.78+i*.039,.132),Vector3(.292,.018,.086),"98775b",Basis(Vector3.RIGHT,.32))
+	var tubes := {}
+	for x: float in [11.39,11.51]:
+		tube(tubes,Vector3(x,3.766,.087),.014,1.05,METAL)
+		for h: float in [3.56,4.09]:
+			piece(Vector3(x,h,.046),Vector3(.048,.031,.114),METAL)
+	piece(Vector3(11.45,4.32,.098),Vector3(.214,.181,.137),"929790")
+	piece(Vector3(11.45,4.344,.172),Vector3(.137,.049,.014),"283539")
+	tube(tubes,Vector3(11.04,4.285,.131),.056,2.61,METAL)
+	for h: float in [3.57,4.81,5.47]:
+		tube(tubes,Vector3(11.04,h,.131),.063,.044,"929790")
+		piece(Vector3(11.04,h,.066),Vector3(.036,.04,.131),METAL)
+	tube(tubes,Vector3(11.04,5.605,.131),.098,.035,"929790")
+	finish_tubes(tubes,10)
+
 func drain() -> void:
 	# 물받이에서 판벽 물끊기 바깥으로 빼고 배수 덮개에 묻는다.
 	var tubes := {}
@@ -77,7 +104,7 @@ func drain() -> void:
 		piece(Vector3(x,h,.091),Vector3(.114,.041,.183),METAL)
 	finish_tubes(tubes)
 	# 도로의 종단 경사를 따라 콘크리트 덮개와 철제 격자를 잇는다.
-	var levels := [3.65,3.72,3.80,3.89,3.99,4.09,4.18,4.27,4.37,4.47,4.55,4.57]
+	var levels := [3.66,3.72,3.81,3.89,3.99,4.10,4.19,4.28,4.38,4.48,4.57,4.59]
 	for i in 11:
 		var length := 1. if i<10 else .26
 		var rise: float = levels[i+1]-levels[i]
@@ -85,6 +112,9 @@ func drain() -> void:
 		var mid := Vector3(i+length*.5,(levels[i]+levels[i+1])*.5,.256)
 		var width := Vector2(length,rise).length()
 		piece(mid-Vector3.UP*.047,Vector3(width,.11,.302),"383936",axes)
+		# 2층 벽과 아스팔트 사이에 흙이 비치지 않게 덮개 옆을 메운다.
+		var apron := .5
+		piece(mid+Vector3.BACK*(.148+apron*.5)-Vector3.UP*.029,Vector3(width+.004,.106,apron),"817e74",axes)
 		var slots := 1 if i==10 else 2
 		var step := width/slots
 		for j in slots:

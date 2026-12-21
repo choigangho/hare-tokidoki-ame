@@ -440,7 +440,7 @@ func _ready() -> void:
 		port_house.build()
 		var high_windows := preload("res://world/buildings/HighWindows.gd").new()
 		add_child(high_windows)
-		high_windows.build(village.surface_texture("Wood098"))
+		high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
 		var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
 		add_child(print_shop)
 		print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
@@ -872,6 +872,15 @@ func _ready() -> void:
 					var aim := lane[i+direction]
 					var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
 					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
+		if "--high-windows" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[110.43,76.93,114.1,78.2,30.45],[112.74,77.66,116.05,81.43,30.06],
+					[115.42,80.05,113.6,77.6,30.25],[117.84,83.62,114.9,79.42,30.55],
+					[110.43,76.93,110.56,74.04,29.24]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				assert(is_finite(h),str(flat))
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--brick-bend" in OS.get_cmdline_user_args() and full:
 			views.clear()
 			for aim: Array in [[99.36,72.31,104.03,73.68,31.1],[103.25,73.38,108.32,75.4,31.5],
