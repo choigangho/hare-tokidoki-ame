@@ -27,6 +27,8 @@ def files():
         yield project/'assets/props'/f'SM_P_{key}.glb'
     for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt','PretendardJP-Medium.otf','OFL_Pretendard.txt'):
         yield project/'assets/fonts'/name
+    for channel in ('Color','NormalGL'):
+        yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
