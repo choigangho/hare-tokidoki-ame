@@ -151,11 +151,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var lane := BayLane.new()
 			add_child(lane)
 			for edge in lane.build(tile_beds,part_material,ground):
-				var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
-				for point in edge:
-					bounds = bounds.expand(Vector2(point.x,point.z))
-				rails.append(edge)
-				limits.append(bounds.grow(.35))
+				wall_boundary(edge)
 			leaves.verge(lane.shade_frame(),ground)
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
@@ -284,7 +280,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var tiles := preload("res://world/roads/ChannelTiles.gd").new()
 			add_child(tiles)
 			tiles.build(timber)
+		if record.lane=="LN011_port":
+			var bend := preload("res://world/districts/harbor/PressBend.gd").new()
+			add_child(bend)
+			wall_boundary(bend.build(part_material,tile_beds,timber))
 		for points: Array in record.rails:
+			if record.lane=="LN011_port" and points!=record.rails[-1]:
+				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
+				var edge := PackedVector3Array()
+				for row: Array in points:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
 				continue
@@ -480,6 +487,13 @@ func inn_landing() -> void:
 		var x := -1.835+.11*j
 		vines.tendril(vines,Vector3(x,.023,-.6),.44+.345*sin(j*.46)+.034*j,j*.71,true)
 	vines.finish_bank()
+
+func wall_boundary(edge: PackedVector3Array) -> void:
+	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
+	for p in edge:
+		bounds = bounds.expand(Vector2(p.x,p.z))
+	rails.append(edge)
+	limits.append(bounds.grow(.35))
 
 func landing_rail(edge: PackedVector3Array) -> void:
 	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
