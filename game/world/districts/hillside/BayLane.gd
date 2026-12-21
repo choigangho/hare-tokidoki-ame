@@ -1,5 +1,8 @@
 extends "res://world/buildings/Structure.gd"
 ## 해협 계단 위 갈림길부터 염색집까지. x는 내리막 거리, +z는 바다 쪽.
+const BRICK_START := Vector3(101.51,29.79,-71.88)
+const BRICK_END := Vector3(107.29,30.22,-74.17)
+const POLE := Vector3(7.81,30.19,-1.74)
 const RUN := Vector3(11.34,0,-12.75)
 const LEVELS := [29.13,29.12,29.11,29.08,29.05,28.99,28.90,28.78,28.65,28.50,28.34,28.18,28.02,27.85,27.68,27.50,27.32,27.15]
 const PAINT := "819792"
@@ -12,7 +15,26 @@ func grade(x: float) -> float:
 
 var finish: Callable
 
+func brick_texture(channel: String) -> Texture2D:
+	var path := "res://assets/textures/gen/p_tw_brick_english_%s.png"%channel
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if not img:
+		return null
+	img.generate_mipmaps(channel=="NormalGL")
+	return ImageTexture.create_from_image(img)
+
 func part_material(tint: String) -> Material:
+	if tint=="brick":
+		var brick := StandardMaterial3D.new()
+		brick.albedo_texture = brick_texture("Color")
+		brick.normal_texture = brick_texture("NormalGL")
+		brick.normal_enabled = true
+		brick.uv1_triplanar = true
+		brick.uv1_world_triplanar = true
+		brick.uv1_scale = Vector3.ONE*.47
+		brick.albedo_color = Color("c29378")
+		brick.roughness = .89
+		return brick
 	return finish.call(tint)
 
 func build(beds: Array, material_for: Callable) -> Array[PackedVector3Array]:
@@ -55,10 +77,11 @@ func build(beds: Array, material_for: Callable) -> Array[PackedVector3Array]:
 	window_guards()
 	var wall := terrace(beds)
 	var west := west_bank(beds)
+	var bend := brick_bend(beds,pipes)
 	eaves(pipes)
 	finish_tubes(pipes)
 	finish_parts()
-	return [edge,wall,west]
+	return [edge,wall,west,bend]
 
 func window_guards() -> void:
 	# 윗층 창턱이 골목 높이에 닿는 두 칸. 벽이 길에서 조금씩 멀어진다.
@@ -162,3 +185,63 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var p := frame*Vector3(x,30.98,-2.7)
 		beds.append(["shrub" if x>8. else "fern",p.x,p.y,p.z,.54+.09*sin(x*5.),x*3.])
 	return edge
+
+# 벽돌담 끝과 B2354 사이의 낮은 담 위로만 수로가 보인다.
+func brick_bend(beds: Array,pipes: Dictionary) -> PackedVector3Array:
+	var run := (BRICK_END-BRICK_START)*Vector3(1,0,1)
+	var axis := run.normalized()
+	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(BRICK_START.x,0,BRICK_START.z))
+	var local := global_transform.affine_inverse()*frame
+	var length := run.length()
+	piece(local*Vector3(length*.5,30.32,.045),Vector3(length,2.04,.222),"brick",local.basis)
+	piece(local*Vector3(length*.5,31.363,.045),Vector3(length,.072,.264),"734639",local.basis)
+	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.
+	var edge := PackedVector3Array()
+	piece(local*Vector3(4.075,30.56,-2.19),Vector3(7.15,2.44,1.34),"ridge_stone",local.basis)
+	edge.append(frame*Vector3(.5,29.84,-2.86))
+	for i in 8:
+		var x := .5+7.15*i/7.
+		edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
+		piece(local*Vector3(lerpf(.585,7.565,i/7.),32.084,-1.655),Vector3(.035,.64,.035),"794c3c",local.basis)
+	# 모서리에서 전신주 바깥을 감싸 돌아간다.
+	edge.append(frame*(POLE+Vector3(.1,0,.09)))
+	edge.append(frame*(POLE+Vector3(.1,0,-.09)))
+	edge.append(frame*Vector3(7.65,30.22,-2.86))
+	for h: float in [31.89,32.38]:
+		piece(local*Vector3(4.075,h,-1.655),Vector3(7.18,.034,.034),"794c3c",local.basis)
+	for i in 45:
+		piece(local*Vector3(.73+i*.156,32.135,-1.655),Vector3(.013,.48,.013),"794c3c",local.basis)
+	# 담 너머 잎이 낮은 전망 틈으로 넘어가지 않게 한다.
+	piece(local*Vector3(2.61,29.14,.65),Vector3(4.94,3.28,1.),"ridge_stone",local.basis)
+	piece(local*Vector3(2.61,30.79,.65),Vector3(4.94,.04,1.),"493c31",local.basis)
+	for i in 8:
+		var p := frame*Vector3(.44+.58*i,30.72,.94+.09*sin(i))
+		beds.append(["shrub",p.x,p.y,p.z,.79+.09*cos(i*2.),i*1.61])
+	for x: float in [.585,7.565]:
+		for h: float in [31.89,32.38]:
+			piece(local*Vector3(x,h,-2.21),Vector3(.034,.034,1.13),"794c3c",local.basis)
+		for i in 7:
+			piece(local*Vector3(x,32.086,-1.81-.153*i),Vector3(.023,.652,.023),"794c3c",local.basis)
+	service_pole(local,pipes)
+	for x: float in [1.38,2.12,5.42,6.14]:
+		var p := frame*Vector3(x,31.73,-1.87)
+		beds.append(["fern",p.x,p.y,p.z,.47+.15*cos(x),x*4.])
+	return edge
+
+# 석축 끝 전신주에서 산 쪽 두 집 처마로 이어지는 인입선.
+func service_pole(frame: Transform3D,pipes: Dictionary) -> void:
+	tube(pipes,frame*(POLE+Vector3.UP*3.18),.126,6.62,"938e80")
+	for h: float in [.71,1.62,3.52,4.4,5.59,6.12]:
+		tube(pipes,frame*(POLE+Vector3.UP*h),.132,.042,IRON)
+	for i in 9:
+		var off := .186 if i%2 else -.186
+		piece(frame*(POLE+Vector3(off,2.27+.34*i,0)),Vector3(.155,.024,.024),IRON,frame.basis)
+	piece(frame*(POLE+Vector3(0,1.41,.127)),Vector3(.104,.206,.022),"ded7bd",frame.basis)
+	for tip: Vector3 in [Vector3(3.37,34.55,-4.2),Vector3(10.42,34.77,-4.7)]:
+		var start := POLE+Vector3.UP*(5.59 if tip.x<POLE.x else 6.12)
+		var prev := frame*start
+		for i in range(1,9):
+			var t := i/8.
+			var point := frame*(start.lerp(tip,t)-Vector3.UP*(1.1*t*(1.-t)))
+			span(prev,point,.018,.018,"343737")
+			prev = point
