@@ -19,7 +19,7 @@ SITES = [Polygon([(277.45,22.5),(285.42,27.1),(282.17,32.73),(275.69,29.87)]),
 MOUTH = Polygon([(274.62,34.35),(277.45,22.5),(274.55,20.82),(272.03,31.25),(271.3,34.3)])
 BUILT = unary_union(SITES)
 # 바닷가 보도와 골목 끝 콘크리트 바닥. 풀밭이 뚫고 나오지 않게 낮춘다.
-SHORE = unary_union([quay.walk_area().buffer(.15),sea_tower.FOOT.buffer(.3),sea_tower.ALLEY])
+SHORE = unary_union([quay.walk_area().buffer(.15),sea_tower.FOOT.buffer(.3),sea_tower.ALLEY,sea_tower.LOT.buffer(.2)]+[p.buffer(.3) for p in sea_tower.BLOCKS])
 SEA_FRONTS = unary_union([LineString([(278.1,22.88),(285.42,27.1)]),LineString([(267.88,16.97),(274.,20.5)])]).buffer(.72,cap_style='flat')
 
 

@@ -152,7 +152,10 @@ func sides() -> void:
 	b(w*.5-.1,CROWN+.96,FACE-.08,w+FACE*2.,.16,.26,BAND)
 	b(w*.5,TOP_ROOF+.14,FACE+.07,w+.5,.34,.12,BAND)
 	for y: float in [4.95,7.92,10.75]:
-		glazing(3.4,4.6,y+.1,y+1.2,2,FACE,int(y*10.)+17)
+		glazing(.85,2.05,y,y+1.30,2,FACE,int(y*10.)+17)
+		glazing(3.35,4.85,y,y+1.15,2,FACE,int(y*10.)+18)
+		glazing(5.55,5.95,y,y+1.15,1,FACE,int(y*10.)+19)
+	glazing(3.35,4.65,CROWN+1.2,CROWN+2.3,2,FACE,140)
 	pipe([Vector3(.7,CROWN,.22),Vector3(.7,-.2,.22)],.05,"d6d4cc")
 	close("TowerEast_")
 	w = line(REAR_EAST,REAR_WEST,STREET)

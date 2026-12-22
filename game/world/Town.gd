@@ -560,6 +560,11 @@ func _ready() -> void:
 		add_child(sea_tower)
 		sea_tower.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(sea_tower.feet)
+		var sea_lot := preload("res://world/districts/east/SeaLot.gd").new()
+		sea_lot.name = "SeaLot"
+		add_child(sea_lot)
+		sea_lot.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_lot.feet)
 		var arcade := preload("res://world/districts/east/Arcade.gd").new()
 		arcade.name = "Arcade"
 		add_child(arcade)
