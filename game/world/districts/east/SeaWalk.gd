@@ -20,6 +20,7 @@ func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	skins()
 	wall = Transform3D.IDENTITY
 	street_lamp(Vector2(5.6,-5.55))
+	street_lamp(Vector2(36.6,-2.10))
 	poles(height)
 	close("SeaWalk_")
 

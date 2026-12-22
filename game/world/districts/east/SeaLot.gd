@@ -41,6 +41,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	brick_west()
 	brick_front(height)
 	brick_rear()
+	corner(height)
 	skins()
 
 func spot_at(s: float,q: float) -> Vector2:
@@ -344,3 +345,114 @@ func brick_rear() -> void:
 	b(25.8,BRICK_TOP+2.55,-9.2,3.2,.12,2.8,"a9a59a")
 	b(22.4,BRICK_TOP+.75,-9.6,1.3,1.3,1.3,"b9c3c4")
 	close("BrickRoof_")
+
+# --- 동쪽 골목 모서리 ----------------------------------------------------
+
+const PINE := Vector2(30.15,-2.5)
+const RIM := [[28.6,2.32],[29.2,2.29],[29.8,2.22],[30.4,2.14],[31.5,2.16],[32.9,2.19]]
+
+func corner_top(s: float,q: float) -> float:
+	var plane := lerpf(2.32,2.19-.02*q,clampf((s-29.2)/3.6,0.,1.))
+	var rim: float = RIM[0][1]
+	for i in RIM.size()-1:
+		if s>=RIM[i][0]:
+			rim = lerpf(RIM[i][1],RIM[i+1][1],clampf((s-RIM[i][0])/(RIM[i+1][0]-RIM[i][0]),0.,1.))
+	var h := lerpf(plane,rim,clampf((q+1.6)/1.6,0.,1.))
+	# 둥근 보도 끝을 감싸는 부분은 연석보다 낮게 둔다.
+	return lerpf(h,lerpf(2.11,2.16,clampf((s-30.2)/1.4,0.,1.)),clampf(q/.3,0.,1.)) if s<32. else h
+
+func corner(height: Callable) -> void:
+	line(FRONT_WEST,FRONT_EAST,STREET)
+	for i in 20:
+		for j in 31:
+			var s0 := 28.38+i*.236
+			var q0 := -4.4+j*.25
+			if (s0<29.2 and q0>-.01) or (s0>32.4 and q0>1.4):
+				continue
+			var cell := []
+			var uv := []
+			for pair: Array in [[0,1],[1,1],[1,0],[0,0]]:
+				var s: float = s0+pair[0]*.236
+				var q: float = minf(q0+pair[1]*.25,3.3 if s0>=29.2 else .0)
+				cell.append(Vector3(s,corner_top(s,q)-STREET+.016,q))
+				uv.append(Vector2(s,q))
+			quad(cell,uv,TARMAC)
+	# 소나무 둘레의 돌과 흙
+	var bed := corner_top(PINE.x,PINE.y)-STREET
+	rod(Vector3(PINE.x,bed,PINE.y),Vector3(PINE.x,bed+.07,PINE.y),.50,"5d4c3a")
+	for k in 11:
+		var way := Vector3(cos(TAU*k/11.),0,sin(TAU*k/11.))
+		piece(wall*(Vector3(PINE.x,bed+.06,PINE.y)+way*.52),Vector3(.20,.18+.03*(k%3),.27),["8b877c","9a958a","7d7a72"][k%3],wall.basis*Basis(Vector3.UP,-TAU*k/11.+.1*(k%2)))
+	stand(PINE.x,PINE.y,height)
+	pine(Vector3(PINE.x,bed,PINE.y))
+	# 뒤쪽 낮은 철망 울타리
+	for i in 5:
+		var s := 28.6+i*1.0
+		var y := corner_top(s,-4.2)-STREET
+		rod(Vector3(s,y-.1,-4.2),Vector3(s,y+1.02,-4.2),.024,"8e958f")
+		if i:
+			var last := corner_top(s-1.,-4.2)-STREET
+			for h: float in [.10,.98]:
+				bar(Vector3(s-1.,last+h,-4.2),Vector3(s,y+h,-4.2),.028,"8e958f")
+			for k in range(1,12):
+				var t := k/12.
+				bar(Vector3(s-t,lerpf(y,last,t)+.10,-4.2),Vector3(s-t,lerpf(y,last,t)+.98,-4.2),.008,"9aa19b")
+	# 벽돌 건물 옆 실외기와 물통
+	outdoor(28.9,.36,-3.2,.70,.55)
+	rod(Vector3(29.0,0,-1.0),Vector3(29.0,.42,-1.0),.17,"4f6f86")
+	stand(29.0,-1.0,height)
+	# 전봇대에 걸린 나루터 안내판. 도로 양쪽에서 읽힌다.
+	for way: Array in [[spot_at(26.52,2.45),spot_at(26.52,3.80),"渡船のりば →"],[spot_at(26.60,3.80),spot_at(26.60,2.45),"← 渡船のりば"]]:
+		line(way[0],way[1],STREET)
+		b(.62,3.12,.0,1.20,.46,.03,"2b5793")
+		b(.62,3.12,.017,1.14,.40,.006,"e9e8e0")
+		b(.62,3.12,.021,1.11,.37,.006,"2b5793")
+		block(way[2],.62,3.12,.030,.155,"f1f0e8",4)
+	close("LotCorner_")
+
+func pine(base: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3530
+	var bark := "5a483b"
+	var spine := [Vector3.ZERO,Vector3(.10,.75,.05),Vector3(-.08,1.55,.16),Vector3(.16,2.30,.10),Vector3(.02,3.0,-.06),Vector3(.12,3.55,.0)]
+	for i in spine.size()-1:
+		rod(base+spine[i],base+spine[i+1],.115-.017*i,bark)
+		rod(base+spine[i+1]-Vector3.UP*.03,base+spine[i+1]+Vector3.UP*.05,.112-.017*i,bark)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pads := []
+	for k in 13:
+		var t := 1.7+k*.145
+		var seg := 2 if t<2.3 else (3 if t<3.0 else 4)
+		var from: Vector3 = (spine[seg] as Vector3).lerp(spine[mini(seg+1,5)],clampf((t-(spine[seg] as Vector3).y)/.7,0.,1.))
+		var turn := k*2.4
+		var reach := lerpf(1.25,.45,k/12.)*rng.randf_range(.8,1.1)
+		var tip := from+Vector3(cos(turn)*reach,rng.randf_range(.02,.20),sin(turn)*reach)
+		var bend := from.lerp(tip,.5)+Vector3.UP*.10
+		rod(base+from,base+bend,.036,bark)
+		rod(base+bend,base+tip,.024,bark)
+		pads.append([tip,.46-.012*k])
+		pads.append([bend,.32])
+	pads.append([spine[5],.42])
+	for pad: Array in pads:
+		for i in 120:
+			var a := rng.randf()*TAU
+			var r: float = sqrt(rng.randf())*pad[1]
+			var root: Vector3 = base+pad[0]+Vector3(cos(a)*r,.13*(1.-r/pad[1])+rng.randf_range(-.04,.05),sin(a)*r)
+			var tint := Color("35502f").lerp(Color("6c8148"),rng.randf()*(.4+.6*(1.-r/pad[1])))
+			for n in 4:
+				var lean := Vector3(rng.randf_range(-.8,.8),rng.randf_range(.35,1.),rng.randf_range(-.8,.8)).normalized()*rng.randf_range(.09,.15)
+				var side := lean.cross(Vector3(rng.randf()-.5,.2,rng.randf()-.5)).normalized()*.007
+				tool.set_color(tint.srgb_to_linear())
+				for p: Vector3 in [root-side,root+side,root+lean]:
+					tool.set_normal(wall.basis*(Vector3.UP*.8+Vector3(cos(a),0,sin(a))*.6).normalized())
+					tool.add_vertex(wall*p)
+	var node := MeshInstance3D.new()
+	node.name = "CornerPine"
+	node.mesh = tool.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = .9
+	node.material_override = mat
+	add_child(node)

@@ -19,6 +19,20 @@ ALLEY = Polygon([quay.world_xy(u,d) for u,d in [(12.45,-8.6),(14.35,-8.2),(15.0,
 LOT = Polygon([place(*p) for p in [(9.4,0),(20.6,0),(20.6,-8.6),(9.4,-8.6)]])
 BLOCKS = [Polygon([place(*p) for p in ring]) for ring in [[(20.5,0),(28.3,0),(28.3,-11.5),(20.5,-11.5)],
                                                           [(13.7,-9.7),(18.9,-9.7),(18.9,-15.6),(13.7,-15.6)]]]
+# 벽돌 건물과 동쪽 골목 사이의 포장한 모서리(N353). 보도에서 골목으로 바로 돌아 들어간다.
+CORNER = Polygon([place(*p) for p in [(28.35,-.02),(29.2,-.02),(29.6,3.3),(32.6,3.3),(33.0,1.7),(33.1,-4.4),(28.35,-4.4)]])
+PINE = (30.15,-2.5)
+
+
+def corner_height(s,q):
+    """SeaLot.gd의 corner_top과 같은 식. 보도 끝과 골목 노면의 높이를 잇는다."""
+    plane = 2.32+(2.19-.02*q-2.32)*np.clip((s-29.2)/3.6,0,1)
+    rim = np.interp(s,[28.6,29.2,29.8,30.4,31.5,32.9],[2.32,2.29,2.22,2.14,2.16,2.19])
+    h = plane+(rim-plane)*np.clip((q+1.6)/1.6,0,1)
+    # 둥근 보도 끝을 감싸는 부분은 연석보다 낮게 둔다.
+    return h+(np.interp(s,[30.2,31.6],[2.11,2.16])-h)*np.clip(q/.3,0,1)*(s<32.)
+
+
 # 걷는 칸 둘(왼쪽, 오른쪽, 뒤 끝)과 세워 둔 차
 YARDS = [(10.0,17.42,-8.0),(17.98,20.05,-8.0)]
 VAN = (10.35,12.30,-7.70,-3.85)
@@ -53,5 +67,10 @@ def paving(z,mask,x0,y0,scale):
     solid |= (s>=WIDTH+.35)&(s<20.6)&(q>-8.8)&(q<-.02)&~lot
     solid |= (s>=20.05)&(s<28.65)&(q>-11.9)&(q<.35)
     solid |= (s>13.4)&(s<19.2)&(q>-15.9)&(q<-9.4)
+    corner = (s>28.8)&(s<33.1)&(q>-4.0)&(q<2.9)&~((s<30.75)&(q>-.06))
+    z[iy[corner],ix[corner]] = corner_height(s[corner],q[corner])
+    mask[iy[corner],ix[corner]] = False
+    solid |= (s>28.3)&(s<32.75)&(q>-4.45)&(q<-3.95)
+    solid |= np.hypot(s-PINE[0],q-PINE[1])<.62
     shut = solid&~porch
     mask[iy[shut],ix[shut]] = True

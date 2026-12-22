@@ -4536,6 +4536,7 @@ func check_lane_mouth() -> void:
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(40.,-3.6),Vector2(37.,-.6),Vector2(37.,.5)],
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(29.6,-5.4),Vector2(30.0,-9.3),Vector2(27.6,-9.6),Vector2(27.0,-8.4),Vector2(25.0,-8.6)],
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(33.2,-4.9),Vector2(33.9,-12.6)],
+			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(41.57,-3.67),Vector2(43.91,-3.93),Vector2(44.55,-6.27),Vector2(45.85,-6.24),Vector2(46.27,-8.31),Vector2(48.06,-8.12),Vector2(48.6,-12.29)],
 			[Vector2(5.6,-6.7),Vector2(13.4,-7.4),Vector2(13.6,-11.4)],
 			[Vector2(5.6,-6.7),Vector2(15.9,-7.3),Vector2(16.3,-10.3)],[Vector2(5.6,-6.7),Vector2(19.8,-6.8),Vector2(19.8,-8.1)]]:
 		var path := PackedVector3Array()

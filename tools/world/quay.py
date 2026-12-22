@@ -153,7 +153,7 @@ def zone(world):
     landing = Polygon([world_xy(u,d) for u,d in [(-17.88,4.4),(-17.88,15.8),(17.88,15.8),(17.88,4.4)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
     import sea_tower
-    crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY).union(sea_tower.LOT)
+    crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY).union(sea_tower.LOT).union(sea_tower.CORNER)
     main = [LineString(np.array(r['pts'])[:,:2]).buffer(min(5.05,r['w']*.45),cap_style=2)
             for r in world['roads'] if r['w']>10 and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05]
     # 뒤쪽 난간을 돌아 정류장의 서쪽 끝으로 들어간다.
@@ -655,8 +655,9 @@ def edges(source,world,dest):
     from shapely import contains_xy, union_all
     import json
     rows = json.loads(dest.read_text())
+    import sea_tower
     walk = walk_area()
-    excluded = union_all([walk.buffer(.16)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
+    excluded = union_all([walk.buffer(.16),sea_tower.CORNER.buffer(.12)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
                           for r in world['roads'] if len(r['pts'])>1]+
                          [Polygon(h['poly']).buffer(.31) for h in world['houses']])
     _,_,p,_,_,t = next(part for part in source if part[0]=='T_ground')
