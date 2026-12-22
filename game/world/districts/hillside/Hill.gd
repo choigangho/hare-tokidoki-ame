@@ -1411,11 +1411,14 @@ func curb_face(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	for point: Vector3 in [a,b,c,a,c,d]:
 		curbs.add_vertex(point)
 
-func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115) -> void:
+func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115,end_height: float = -1.) -> void:
 	var prev := curb_section(path,0,roof_lane,top_height)
 	curb_face(prev[3],prev[2],prev[1],prev[0])
 	for i in range(1,path.size()):
-		var section := curb_section(path,i,roof_lane,top_height)
+		var h := top_height
+		if end_height>=0.:
+			h = lerpf(top_height,end_height,smoothstep(0.,float(path.size()-1),float(i)))
+		var section := curb_section(path,i,roof_lane,h)
 		for j in range(4):
 			var k := (j+1)%4
 			curb_face(prev[j],prev[k],section[k],section[j])
@@ -1622,7 +1625,8 @@ func bay_parapet(post: Vector3) -> void:
 	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
 	wall_boundary(edge.slice(0,-1))
 	wall_boundary(preload("res://world/buildings/HighWindows.gd").boundary())
-	curb_run(edge.slice(6,-1),false,.74)
+	# 철제 계단 앞에서는 아랫집 옆벽이 드러나도록 난간 밑으로 낮아진다.
+	curb_run(edge.slice(6,-1),false,.72,.24)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74
