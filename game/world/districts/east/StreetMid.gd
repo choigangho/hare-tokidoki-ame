@@ -14,16 +14,14 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	tall = 1.25
 	for house: Dictionary in world.houses:
 		if house.id=="B2501":
 			# 이 구간의 길 높이는 3.25~3.29 m다.
 			face(house,4,3.24)
 			board_shop()
-			tall = 1.25
-			face(house,4,3.24)
 			relief_shop()
 			narrow_shop()
-			tall = 1.
 		elif house.id=="B2498":
 			screen_shop(face(house,0,3.36))
 
@@ -87,7 +85,7 @@ func board_shop() -> void:
 	# 옆으로 내민 빈 간판
 	b(11.92,3.62,.52,.14,1.22,.62,"d9d5cb")
 	b(11.92,3.62,.52,.15,1.02,.46,"a8443a")
-	raised("お好み焼　ともしび",m,2.46,.222,.44,"f3efe4")
+	raised("お好み焼　ともしび",m,2.46,.222,.36,"f3efe4")
 	flag("鉄\n板\n焼",11.92,3.62,.52,.075,.29,"f1ece0",5)
 	close("Board_")
 
