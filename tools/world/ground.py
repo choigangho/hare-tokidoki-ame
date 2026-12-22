@@ -15,6 +15,7 @@ import port_link
 import upper_bend
 import shop_walk
 import car_park
+import plaza
 import market_fork
 import struct
 import zlib
@@ -252,6 +253,7 @@ def build_walk(read, tmp, plan, dest, additions):
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)
+    plaza.block(obstacles,z,X0,Y0,SCALE)
     camera_lane.paving(z,obstacles,X0,Y0,SCALE)
     summit.clear_foot(obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID
