@@ -653,6 +653,10 @@ func _ready() -> void:
 				add_child(bridge)
 				bridge.build(item,village.surface_texture("Concrete048"))
 				bridge.join_approach(walker.hill.rails,walker.fence[-1])
+				var rail_bank := preload("res://world/districts/east/RailBank.gd").new()
+				rail_bank.name = "RailBank"
+				add_child(rail_bank)
+				rail_bank.build(walker.fence,walker.height_at)
 				walker.bridge = bridge
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
@@ -1694,14 +1698,16 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 		var flat := Vector2(at.x,at.z)
 		edge.append(flat)
 		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
-		if i>0:
+		# 육교 쪽(x>230.2)의 난간은 RailBank.gd가 그린다.
+		var drawn := ridge or west_track or last.x<230.2 or i==0
+		if i>0 and drawn:
 			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
 			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")
 			for height: float in [0.42,0.72,1.075]:
 				var off := Vector3.UP*height
 				var width := 0.048 if height>1 else 0.027
 				rail.span(last+off,at+off,width,width,"798e89" if height>1 else "526660")
-		if ridge or i%2==0:
+		if ridge or (i%2==0 and drawn):
 			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
 			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
 			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")

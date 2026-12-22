@@ -23,6 +23,61 @@ WALLS = [
 SHED = [(259.08,75.33),(255.4,73.82),(253.88,77.61),(256.94,80.22)]
 
 
+# 선로 위 길의 바깥 끝선. RailBank.gd의 돌담과 같은 줄이다.
+BANK = np.array(((213.,83.25),(249.6,111.1)))
+
+
+def bank_local(east,north):
+    u = BANK[1]-BANK[0]; u /= np.linalg.norm(u)
+    q = np.stack([east,north],axis=-1)-BANK[0]
+    return q@u,q@np.array((u[1],-u[0]))
+
+
+def bank_height(s,o):
+    # 돌담 밑에서 선로 자갈까지 완만하게 내려간다.
+    return np.interp(s,[0,45],[4.0,4.35])+.7*np.clip((2.6-o)/2.,0,1)
+
+
+def cut_bank(name,pos):
+    if name!='T_ground':
+        return pos
+    s,o = bank_local(pos[:,0],-pos[:,2])
+    hit = (pos[:,0]>230)&(s<47.2)&(o>-.9)&(o<3.6)
+    if not hit.any():
+        return pos
+    pos = pos.copy()
+    pos[hit,1] = np.minimum(pos[hit,1],bank_height(s[hit],o[hit]))
+    return pos
+
+
+def seat_plants(plants):
+    # 비탈에 있던 풀과 관목은 돌담 밑으로 내려 심는다.
+    for t in plants:
+        s,o = bank_local(np.float64(t[1]),np.float64(-t[3]))
+        if t[1]>230 and s<47.2 and .1<o<3.6 and 4<t[2]<10:
+            if o<1.:
+                u = (BANK[1]-BANK[0])/np.linalg.norm(BANK[1]-BANK[0])
+                t[1] = round(float(t[1]+u[1]*(1.-o)),3); t[3] = round(float(t[3]+u[0]*(1.-o)),3); o = 1.
+            t[2] = round(float(bank_height(s,o))-.05,3)
+    return plants
+
+
+def bank_grass():
+    # N264·N268 사진에서 돌담 밑에 이어지는 낮은 풀 띠. 포기 간격은 추정이다.
+    rng = np.random.default_rng(264)
+    u = (BANK[1]-BANK[0])/np.linalg.norm(BANK[1]-BANK[0]); n = np.array((u[1],-u[0]))
+    rows = []
+    for s in np.arange(22.,46.6,.24):
+        for o in (1.0,1.45,1.9):
+            if rng.random()<.25:
+                continue
+            a,b = s+rng.uniform(-.12,.12),o+rng.uniform(-.2,.2)
+            x,y = BANK[0]+u*a+n*b
+            species = 'meadow' if rng.random()<.3 else 'sedge'
+            rows.append([species,*np.round([x,bank_height(a,b)-.05,-y,rng.uniform(.45,.9),rng.uniform(-3,3)],3).tolist()])
+    return rows
+
+
 def clear_plants(plants):
     # 흰 건물 앞 포장에 묻히는 풀과 화분
     a = np.array((247.39,60.97)); u = np.array((-.9152,-.4030)); out = np.array((.4030*-1,.9152))
