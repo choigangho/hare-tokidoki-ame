@@ -23,8 +23,8 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	while last<avenue.line.size()-2 and avenue.lane(last,-2).x<296.2:
 		last += 1
 	railing(106.,last,height)
-	kerb_rail([Vector2(300.0,111.35),Vector2(307.0,114.72)],height)
-	line_pole(Vector2(308.8,115.49),height)
+	kerb_rail([Vector2(300.0,111.35),Vector2(309.3,115.8)],height)
+	line_pole(Vector2(310.3,115.95),height)
 	white_bank()
 	close("AvenueShop_")
 
@@ -65,6 +65,15 @@ func pharmacy() -> void:
 	b(w-1.52,1.42,.12,.40,.72,.02,"3b4043")
 	b(w-.99,1.00,.13,.05,.14,.05,"c5c4bd")
 	b(w-.04,3.0,.36,.09,6.0,.09,"7e4b3e")
+	# 운동구점 쪽 옆벽은 붉은 갈색 골판이고 지붕이 두 번 꺾인다(N193).
+	for i in 24:
+		var z := -.10-i*.17
+		var high := HIGH+.10-.62*absf(fposmod(-z,2.05)-1.025)
+		b(-.05,high*.5,z,.08,high,.172,["6b4631","64402d","714b36"][(i*7)%3])
+	for i in 4:
+		var low_end := Vector3(-.08,HIGH-.50,-2.05*(i>>1)-(0. if i%2==0 else 2.05))
+		bar(low_end,Vector3(-.08,HIGH+.14,-2.05*(i>>1)-1.025),.13,"4a4743")
+	b(-.10,2.1,-1.5,.03,.32,.9,"d8d5ca")
 	b(w*.5,.08,.10,w,.20,.18,"77736a")
 	solid(w)
 	close("Pharmacy_")

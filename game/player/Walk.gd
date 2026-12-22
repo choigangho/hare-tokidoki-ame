@@ -515,7 +515,7 @@ func near_obstacle(at: Vector2) -> bool:
 				return true
 	if fence_bounds.has_point(at) and near_fence(at,fence):
 		return true
-	if foot_y<5.8 and at.x>199 and at.x<300 and at.y< -58 and at.y> -130 and near_fence(at,track_edge):
+	if foot_y<5.8 and at.x>199 and at.x<306 and at.y< -58 and at.y> -132 and near_fence(at,track_edge):
 		return true
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
 		return true

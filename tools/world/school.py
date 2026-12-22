@@ -1,5 +1,6 @@
 """비탈의 ㄱ자 교사와 체육관. 원래 벽마다 남은 유리 띠가 창틀의 기준선이다."""
 import numpy as np
+import school_pass
 from entries import solids
 
 UP = np.array([0.,1.,0.])
@@ -9,7 +10,6 @@ EDGE = (.47,.424,.335)
 CREAM = (.625,.593,.504)
 GREEN = (.103,.215,.202)
 DOOR = np.array([229.54,0.,-217.22])
-GYM = np.array([245.35,0.,-163.05])
 
 
 LANDING = 23.94
@@ -49,6 +49,7 @@ def replace(source):
             t = t[~school_band(p[t])]
         if name=='B_school':
             name = 'B_rc'
+        t = school_pass.story(name,p,t)
         if len(t):
             yield name,rgb,p,n,uv,t
 
@@ -91,8 +92,9 @@ def front(groups,origin,axes,length,bottom,top):
     height = 27. if gym else 38.
     center = length/2
     rng = np.random.default_rng(int(np.rint(origin@[31,0,-79]+bottom*101)))
-    door,_,offset = axes@((GYM if gym else DOOR)-origin)
-    entrance = abs(offset)<.1 and 0<door<length
+    door,_,offset = axes@(DOOR-origin)
+    # 체육관 문은 SchoolPass.gd가 앞마당 쪽에 만든다.
+    entrance = not gym and abs(offset)<.1 and 0<door<length
     # 외벽을 따라가는 기둥과 처마에서 기초까지 이어지는 선홈통.
     if first:
         for x in [-.33,length+.33]:
@@ -107,42 +109,38 @@ def front(groups,origin,axes,length,bottom,top):
     usable = length
     if entrance and first:
         # 가장 가까운 한 칸은 현관으로 비운다.
-        w = 2.05 if gym else min(3.78,2*min(door+.45,length+.45-door))
+        w = min(3.78,2*min(door+.45,length+.45-door))
         x = door
-        low = 19.01 if gym else LANDING
+        low = LANDING
         box(x,low+1.21,.047,w+.17,2.54,.133,DARK)
-        leaves = 2 if gym else 4
+        leaves = 4
         leaf = w/leaves
         for j in range(leaves):
             m = x+leaf*(j+.5-leaves/2)
             box(m,low+1.17,.123,leaf-.023,2.34,.059,GREEN)
             glass(m-leaf/2+.055,m+leaf/2-.055,low+.33,low+2.245,.158,.96)
             box(m,low+1.03,.17,leaf-.02,.082,.048,SASH)
-            if gym:
-                box(x+(j-.5)*.23,low+1.02,.199,.035,.38,.07,DARK)
-        if not gym:
-            box(x,low-.49,.605,4.08,.93,1.31,(.237,.215,.192))
-            for i in range(12):
-                for j in range(4):
-                    box(x+(i-5.5)*.34,low-.023,.118+j*.32,.334,.046,.314,
-                        np.array([.392,.345,.276])*rng.uniform(.89,1.06))
-            box(x-2.215,low-.59,.605,.35,.84,1.31,EDGE)
-            box(x,low+.017,.211,w,.034,.135,SASH)
-            # 차양 아래에 가려진 청록색 문틀과 흰 유도선
+        box(x,low-.49,.605,4.08,.93,1.31,(.237,.215,.192))
+        for i in range(12):
             for j in range(4):
-                m = x+w*((j+.5)/4-.5)
-                box(m,low+1.54,.162,w/4-.122,.024,.009,CREAM)
-                box(m,low+.16,.162,w/4-.122,.163,.009,(.21,.239,.224))
-            for s in (-1,1):
-                box(x+s*.108,low+1.05,.215,.031,.405,.042,SASH)
+                box(x+(i-5.5)*.34,low-.023,.118+j*.32,.334,.046,.314,
+                    np.array([.392,.345,.276])*rng.uniform(.89,1.06))
+        box(x-2.215,low-.59,.605,.35,.84,1.31,EDGE)
+        box(x,low+.017,.211,w,.034,.135,SASH)
+        # 차양 아래에 가려진 청록색 문틀과 흰 유도선
+        for j in range(4):
+            m = x+w*((j+.5)/4-.5)
+            box(m,low+1.54,.162,w/4-.122,.024,.009,CREAM)
+            box(m,low+.16,.162,w/4-.122,.163,.009,(.21,.239,.224))
+        for s in (-1,1):
+            box(x+s*.108,low+1.05,.215,.031,.405,.042,SASH)
         # 벽에 고정한 차양. 아래쪽 길을 비우고 윗층 창보다 낮게 둔다.
         box(x,low+2.53,.82,w+.67,.185,1.7,CREAM)
         box(x,low+2.634,.84,w+.75,.065,1.75,GREEN)
         box(x,low+2.42,.86,1.14,.065,.16,(.79,.768,.64))
         for sign in (-1,1):
             box(x+sign*(w/2+.15),low+1.22,.086,.171,2.51,.209,EDGE)
-        if not gym:
-            usable = x-w/2-.35
+        usable = x-w/2-.35
     if usable>.7:
         blocks = max(1,round(usable/(4.15 if gym else 3.78)))
         span = usable/blocks
@@ -163,8 +161,7 @@ def front(groups,origin,axes,length,bottom,top):
             box(mid,bottom-.068,.088,width+.222,.093,.245,EDGE)
             box(mid,top+.094,.131,width+.25,.145,.352,CREAM)
             if gym:
-                if not entrance or abs(mid-door)>2.22:
-                    box(mid,21.79,.052,.258,5.53,.161,CREAM)
+                box(mid,21.79,.052,.258,5.53,.161,CREAM)
             elif not first and length>5:
                 box(mid,bottom+.263,.151,width+.062,.045,.046,DARK)
                 for side in (-1,1):

@@ -40,6 +40,9 @@ var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
+var shrine_steps := {}
+var big_steps := {}
+var school_steps := {}
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
@@ -218,6 +221,30 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			preload("res://world/districts/west/LookoutBank.gd").upper_siding(self,tile_beds)
 		if record.lane=="lookout_bend":
 			preload("res://world/districts/west/LookoutBend.gd").build(self,record)
+		if record.lane in ["LN039","LN039_upper"]:
+			# 학교 앞 큰 계단의 디딤돌과 담은 east/BigSteps.gd가 놓는다. 찻집 앞 난간만 여기서 그린다.
+			big_steps[record.lane] = record
+			for i in record.rails.size():
+				if i==3:
+					fence(record.rails[i],true)
+					continue
+				var edge := PackedVector3Array()
+				for row: Array in record.rails[i]:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+			continue
+		if record.lane in ["LN073","LN100"]:
+			# 돌계단의 디딤돌, 담, 손잡이는 east/ShrineSteps.gd와 SchoolFront.gd가 놓는다.
+			if record.lane=="LN073":
+				shrine_steps = record
+			else:
+				school_steps = record
+			for points: Array in record.rails+record.get("middle",[]):
+				var edge := PackedVector3Array()
+				for row: Array in points:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+			continue
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
@@ -426,7 +453,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()
-	stationery_lane()
 	east_bridges()
 	var seat := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(seat)
@@ -1323,30 +1349,7 @@ func east_bridges() -> void:
 		piece(door+Vector3.UP*2.104+front*.113,Vector3(.35,.053,.16),"e2d9b9",frame)
 	fence(path,false,false,false,false,true)
 
-func stationery_lane() -> void:
-	var along := Vector3(4.79,0,10.51).normalized()
-	var front := along.cross(Vector3.UP)
-	for x: float in [-2.39,-.117,3.08]:
-		var points: Array = []
-		var guard := x>0
-		for i in range(8 if guard else 4):
-			var u := minf(11.42,3.08+i*1.2) if guard else x
-			var d := 1.17 if guard else 2.32-i*.91
-			var level := 19.17 if guard else 19.025+.155*roundf(i*5./3.)
-			var p := Vector3(285.14,level,-181.28)+along*u+front*d
-			points.append([p.x,-p.z,p.y])
-		fence(points,true)
-
 func gym_lane() -> void:
-	# LN059 입구는 비탈 쪽 모서리를 돌아서 낮은 세 단까지, 위 아홉 단은 집 반대쪽에만 둔다.
-	fence([[242.62,154.65,14.76],[242.65,153.69,14.66],[242.76,153.33,14.62],
-		[243.16,153.30,14.625],[244.36,153.30,14.625],[244.97,153.3,14.608],
-		[245.85,153.75,14.61],[246.31,153.92,14.728],[246.65,154.07,14.838],
-		[247.05,154.24,14.955],[247.65,154.48,14.994]])
-	fence([[253.57,157.03,16.09],[253.99,157.21,16.30],[254.56,157.46,16.45],
-		[255.15,157.72,16.61],[255.53,157.89,16.76],[255.91,158.05,16.92],
-		[256.23,158.23,17.07],[256.51,158.4,17.23],[256.76,158.57,17.38],
-		[257.01,158.78,17.54],[257.51,159.19,17.68],[257.98,159.54,17.77]])
 	# 갈림길 콘크리트 판의 배수 홈과 좁은 쇠덮개.
 	piece(Vector3(243.04,14.626,-152.66),Vector3(.186,.009,1.19),"323633")
 	for i in range(28):
