@@ -323,6 +323,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
 				lookout_bed()
+				preload("res://world/districts/west/LookoutBank.gd").trail_verge(self,tile_beds,points)
 				continue
 			if (record.lane=="LN064" and points.size()==88) or (record.lane=="LN047" and points.size()>22 and absf(points[20][0]-89.256)<.02):
 				orchard_trail.join_stairs(self,record,points,record.lane=="LN064")
