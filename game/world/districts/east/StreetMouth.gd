@@ -46,7 +46,7 @@ func posts(height: Callable) -> PackedVector3Array:
 			continue
 		feet.append(foot)
 		var north: bool = flat.y< -70.
-		mast(tubes,foot,Vector3(-ALONG.y,0,ALONG.x)*(1. if north else -1.))
+		column(tubes,foot,3.28+5.3-foot.y,Vector3(-ALONG.y,0,ALONG.x)*(1. if north else -1.))
 	# 가게 앞 깃발 둘
 	for item: Array in [[Vector2(256.55,-73.35),"d9527d","f1ece4"],[Vector2(260.35,-75.0),"b5342c","f1ece4"]]:
 		var flat: Vector2 = item[0]
