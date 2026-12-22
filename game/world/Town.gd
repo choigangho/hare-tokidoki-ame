@@ -545,6 +545,11 @@ func _ready() -> void:
 		add_child(lane_shore)
 		lane_shore.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(lane_shore.feet)
+		var lane_mouth := preload("res://world/districts/east/LaneMouth.gd").new()
+		lane_mouth.name = "LaneMouth"
+		add_child(lane_mouth)
+		lane_mouth.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(lane_mouth.feet)
 		var arcade := preload("res://world/districts/east/Arcade.gd").new()
 		arcade.name = "Arcade"
 		add_child(arcade)

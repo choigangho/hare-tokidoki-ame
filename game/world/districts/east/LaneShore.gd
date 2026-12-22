@@ -42,7 +42,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 				blue_awning(house,height,village)
 			"B2568":
 				stucco(house,height,village)
-	pave(height)
+	pave(height,[Vector2(268.50,44.84),Vector2(269.72,39.28),Vector2(270.32,39.02),Vector2(271.26,34.6)],[Vector2(272.09,44.84),Vector2(272.90,40.86),Vector2(273.10,40.0),Vector2(274.68,34.6)],44.82,34.6,[Vector2(270.6,43.2),Vector2(272.0,37.6)])
 	skins()
 
 # --- 동쪽 ---------------------------------------------------------------
@@ -605,17 +605,15 @@ func garden_bed(height: Callable,village: Node3D) -> void:
 # --- 바닥 ---------------------------------------------------------------
 
 # 북쪽 구간과 같은 판석을 벽 밑까지 잇는다.
-func pave(height: Callable) -> void:
+func pave(height: Callable,left: Array,right: Array,first: float,final: float,lids: Array) -> void:
 	wall = Transform3D.IDENTITY
-	var left := [Vector2(268.50,44.84),Vector2(269.72,39.28),Vector2(270.32,39.02),Vector2(271.26,34.6)]
-	var right := [Vector2(272.09,44.84),Vector2(272.90,40.86),Vector2(273.10,40.0),Vector2(274.68,34.6)]
 	const GUTTER := .60
 	var cache := {}
 	var last := []
 	var run := 0.
-	var count := 21
+	var count := roundi((first-final)/.487)
 	for i in count+1:
-		var y := lerpf(44.82,34.6,float(i)/count)
+		var y := lerpf(first,final,float(i)/count)
 		var a := Vector2(edge_x(left,y),-y)
 		var c := Vector2(edge_x(right,y),-y)
 		var row := []
@@ -632,7 +630,7 @@ func pave(height: Callable) -> void:
 			run = next
 		last = row
 	var tubes := {}
-	for p: Vector2 in [Vector2(270.6,43.2),Vector2(272.0,37.6)]:
+	for p: Vector2 in lids:
 		var flat := Vector2(p.x,-p.y)
 		var y := level(flat,height,cache)
 		tube(tubes,Vector3(flat.x,y+.022,flat.y),.30,.012,"4c4d49")

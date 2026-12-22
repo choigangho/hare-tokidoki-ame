@@ -236,7 +236,6 @@ func grove(file: String) -> void:
 	if FileAccess.file_exists(west):
 		var slope: Array = JSON.parse_string(FileAccess.get_file_as_string(west))
 		trees.append_array(slope)
-	trees.append_array(preload("res://world/districts/harbor/HarborGarden.gd").TREES)
 	trees.append_array(preload("res://world/districts/west/WestBend.gd").TREES)
 	trees.append_array(preload("res://world/districts/west/WestVerge.gd").TREES)
 	trees.append_array(preload("res://world/roads/WestAvenue.gd").TREES)

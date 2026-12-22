@@ -174,7 +174,7 @@ func run() -> void:
 		check_port_windows()
 		check_fish()
 		check_loop(routes.get("HARBOR_LOOP",[]))
-		check_garden_lane()
+		check_lane_mouth()
 		check_quay()
 		check_port_stop()
 		check_quay_seats()
@@ -4494,36 +4494,30 @@ func check_market() -> void:
 		push_error("[town] 해안길 가게 배치 확인 "+str(missing))
 		failed = true
 
-func check_garden_lane() -> void:
+func check_lane_mouth() -> void:
+	# 수국밭이 있던 어귀. 물건과 세 건물 속을 막고, 바닷가 보도까지 세 줄로 오간다.
 	var walker := town.walker
-	if not walker.hill.blocked(Vector2(273.16,-30.77),2.66):
-		push_error("[town] 수국밭 옆 현관 난간 경계 누락")
-		failed = true
-	const Porch := preload("res://world/districts/harbor/HarborGarden.gd")
-	for edge: float in [.39,.56,.74]:
-		var steps := PackedVector3Array()
-		for i in range(5):
-			var point := Porch.ORIGIN+Porch.SIDE*(1.215-i*.27)-Porch.FACE*edge
-			point.y = walker.height_at(Vector2(point.x,point.z))
-			if not is_finite(point.y) or (i>0 and absf(point.y-steps[-1].y-.1973)>.036):
-				push_error("[town] 수국밭 현관 단차 오류 "+str(point))
-				failed = true
-				return
-			steps.append(point)
-		walker.reset()
-		walker.foot_y = steps[0].y
-		walker.eye = steps[0]+Vector3.UP*walker.EYE
-		follow(steps)
-		if absf(walker.foot_y-3.058)>.003:
-			push_error("[town] 수국밭 현관 윗단 진입 실패")
+	var lane := town.get_node("LaneMouth")
+	for foot: Vector3 in lane.feet:
+		walker.foot_y = foot.y
+		if not walker.near_obstacle(Vector2(foot.x,foot.z)):
+			push_error("[town] 뒷골목 어귀 물건 충돌 누락 %s"%foot)
 			failed = true
 			return
-		steps.reverse()
-		follow(steps)
-	for lane: float in [-.81,0.,.81]:
+	for at: Vector2 in [Vector2(279.,-26.),Vector2(281.,-25.4),Vector2(277.5,-32.),Vector2(272.,-26.),Vector2(271.,-19.6)]:
+		if is_finite(walker.height_at(at)):
+			push_error("[town] 뒷골목 어귀 건물 속을 걸음 %s"%at)
+			failed = true
+			return
+	for shift: float in [-.40,0.,.40]:
 		var path := PackedVector3Array()
-		for base: Vector3 in [Vector3(274.06,2.21,-29.78),Vector3(275.69,2.11,-22.95),Vector3(276.92,2.1,-19.13)]:
-			path.append(base+Vector3(.97,0,-.24)*lane)
+		for at: Vector2 in [Vector2(272.6,-35.),Vector2(273.6,-31.5),Vector2(274.25,-28.8),Vector2(275.1,-25.4),Vector2(275.9,-22.),Vector2(276.92,-19.13)]:
+			var h := walker.height_at(at+Vector2(shift,0))
+			if not is_finite(h) or (not path.is_empty() and absf(h-path[-1].y)>.30):
+				push_error("[town] 뒷골목 어귀 바닥 오류 %s"%at)
+				failed = true
+				return
+			path.append(Vector3(at.x+shift,h,at.y))
 		walker.reset()
 		walker.foot_y = path[0].y
 		walker.eye = path[0]+Vector3.UP*walker.EYE
@@ -4531,7 +4525,7 @@ func check_garden_lane() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town] 항구 수국길·현관 네 단 세 줄 왕복과 난간 경계 통과")
+		print("[town] 뒷골목 어귀 물건 %d개·건물 속 다섯 곳·세 줄 왕복 통과"%lane.feet.size())
 
 func check_quay_seats() -> void:
 	var dock := town.waterfront

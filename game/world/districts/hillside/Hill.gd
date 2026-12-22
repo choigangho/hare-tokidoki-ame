@@ -205,9 +205,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			quay.name = "Quay"
 			add_child(quay)
 			quay.build(record.quay,timber,cement)
-			var garden := preload("res://world/districts/harbor/HarborGarden.gd").new()
-			add_child(garden)
-			garden.build(concrete)
 		if record.has("porch"):
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
@@ -1755,7 +1752,7 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if at.x>349 and preload("res://world/railway/TrainSeat.gd").blocked(at):
 		return true
-	if preload("res://world/districts/hillside/TinGarden.gd").blocked(at) or preload("res://world/districts/harbor/HarborGarden.gd").blocked(at):
+	if preload("res://world/districts/hillside/TinGarden.gd").blocked(at):
 		return true
 	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
 		for trunk in lemon_trees:
