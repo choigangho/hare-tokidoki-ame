@@ -9,7 +9,7 @@ from thresholds import axes, slab, UPPER
 
 
 # 새 가게 앞면이 덮은 옛 문. 디딤돌을 놓지 않는다.
-COVERED = [np.array((279.306,-81.136)),np.array((300.671,-91.201)),
+COVERED = [np.array((278.894,-82.156)),np.array((300.671,-91.201)),
            np.array((263.052,-66.620)),np.array((267.389,-63.405))]
 
 

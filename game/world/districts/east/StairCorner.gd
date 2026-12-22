@@ -4,7 +4,7 @@ extends "res://world/districts/east/HighStreet.gd"
 const BLUE := "1f5aa8"
 const SHEET := "e9e7df"
 # HighStreet.gd의 계단 동쪽 기둥
-const POST := Vector2(269.75,-76.75)
+const POST := Vector2(269.93,-77.60)
 var feet := PackedVector3Array()
 
 func build(world: Dictionary,_village: Node3D,height: Callable) -> void:
@@ -74,7 +74,7 @@ func notices(house: Dictionary) -> void:
 	close("StairNotices_")
 
 func bikes(height: Callable) -> void:
-	for item: Array in [[Vector2(269.72,-77.43),-.415]]:
+	for item: Array in [[Vector2(269.50,-78.17),-.415]]:
 		var flat: Vector2 = item[0]
 		var y: float = height.call(flat)
 		if not is_finite(y):
