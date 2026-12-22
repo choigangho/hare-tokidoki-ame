@@ -483,13 +483,13 @@ static func gable(hill: Node3D,beds: Array) -> void:
 # N142 왼쪽 갈림. 돌둑이 끝나는 지점에서 위쪽 참으로 돌아 나갈 수 있다.
 const SPUR := [Vector3(145.87,37.39,-157.82), Vector3(145.84,37.63,-158.36),
 	Vector3(145.71,37.93,-158.97), Vector3(145.44,38.24,-159.46)]
-const WHITE_RAIL := [Vector3(144.13,38.12,-157.94),Vector3(145.33,38.24,-159.44),
-	Vector3(145.54,37.62,-158.51),Vector3(145.65,37.19,-157.89)]
+const WHITE_RAIL := [Vector3(144.35,38.02,-158.34),Vector3(145.21,38.18,-159.15),
+	Vector3(145.45,37.69,-158.51),Vector3(145.65,37.19,-157.89)]
 const FOOT := Rect2(144.61,-160.41,.58,.52)
-const BED := Rect2(144.1,-159.53,1.27,1.1)
+const BED := Rect2(144.11,-159.53,1.58,1.66)
 
 static func spur_blocked(at: Vector2) -> bool:
-	if FOOT.grow(.16).has_point(at) or BED.grow(.15).has_point(at):
+	if FOOT.grow(.16).has_point(at) or BED.grow(.11).has_point(at):
 		return true
 	return near_line(at,WHITE_RAIL,.19) or near_line(at,SPUR,.32)
 
@@ -569,10 +569,55 @@ static func spur_rocks(hill: Node3D) -> void:
 		for q: Vector3 in [a,b,b-edge,a,b-edge,a-edge]:
 			st.set_uv(Vector2(q.x,q.z)*1.26)
 			st.add_vertex(q)
+	# 흰 난간 사이의 비탈. 앞쪽부터 낮아지고 옆은 원석 아래로 묻힌다.
+	var prev := PackedVector3Array()
+	for i in 17:
+		var u := i/16.
+		var row := PackedVector3Array()
+		for j in 19:
+			var v := j/18.
+			var p := bed_point(u,v)
+			if i==0 or i==16 or j==0 or j==18:
+				p.y -= .49
+			row.append(p)
+			if i and j:
+				for q: Vector3 in [prev[j-1],row[j-1],row[j],prev[j-1],row[j],prev[j]]:
+					st.set_uv(Vector2(q.x,q.z)*1.13)
+					st.add_vertex(q)
+		prev = row
 	st.generate_normals()
 	var dirt := MeshInstance3D.new()
 	dirt.mesh = st.commit()
 	hill.add_child(dirt)
+	# 원본에 드러난 마른 풀은 경사 아래쪽으로 눕힌다.
+	var straw := StandardMaterial3D.new()
+	straw.vertex_color_use_as_albedo = true
+	straw.albedo_color = Color("b2986b")
+	straw.roughness = 1.
+	straw.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(straw)
+	for i in 175:
+		var u := rng.randf_range(.19,.92)
+		var v := rng.randf_range(.155,.78)
+		var tuft := bed_point(u,v)-Vector3.UP*.028
+		for j in 6:
+			var dx := rng.randf_range(-.115,.115)
+			var h := rng.randf_range(.063,.159)
+			var mid := tuft+Vector3(dx*.54,h*rng.randf_range(.42,.76),h*.31)
+			var tip := tuft+Vector3(dx,h*rng.randf_range(-.08,.71),h*1.02)
+			var w := Vector3.RIGHT*rng.randf_range(.002,.006)
+			st.set_color(Color("99825f").lerp(Color("efd8ac"),rng.randf()))
+			for q: Vector3 in [tuft-w,mid-w,mid+w,tuft-w,mid+w,tuft+w,mid-w,tip,mid+w]:
+				st.add_vertex(q)
+	st.generate_normals()
+	var grass := MeshInstance3D.new()
+	grass.mesh = st.commit()
+	hill.add_child(grass)
+
+static func bed_point(u: float,v: float) -> Vector3:
+	var y := 37.29+.82*smoothstep(.0,.84,v)+.075*u+.032*sin(u*17.+v*13.)
+	return Vector3(BED.position.x+u*(BED.size.x-.39*v*v),y,BED.end.y-v*BED.size.y)
 
 static func spur(hill: Node3D,beds: Array) -> void:
 	var tubes := {}
@@ -590,15 +635,23 @@ static func spur(hill: Node3D,beds: Array) -> void:
 		for j in 4:
 			var tuft := a.lerp(b,(j+.5)/4.)-side*(.26+.044*sin(j*2.1))
 			beds.append(["fern",tuft.x,tuft.y-.025,tuft.z,.151+.043*sin(i*2.31+j),i*2.2+j])
-	hill.piece(Vector3(144.2,37.56,-158.22),Vector3(.28,1.05,.6),"ridge_stone")
-	hill.span(WHITE_RAIL[0]-Vector3.UP*.49,WHITE_RAIL[1]-Vector3.UP*.49,.25,.94,"ridge_stone")
-	for j in 6:
-		var edge: Vector3 = WHITE_RAIL[0].lerp(WHITE_RAIL[1],j/6.)
-		beds.append(["shrub",edge.x,edge.y-.12,edge.z,.18+.06*cos(j),j*2.34])
+	# 집 쪽 옹벽을 따라 낮은 덤불을 두고 윗참으로 돌아가는 통로는 비운다.
+	for i in 7:
+		var foot := bed_point(.11+.096*i,.76+.09*cos(2.4*i))
+		beds.append(["shrub",foot.x,foot.y-.09,foot.z,.26+.09*cos(i*.77),i*1.91])
+	for j in 16:
+		var p := bed_point(.12+.69*absf(sin(j*2.41)),.12+.55*(j/16.))
+		beds.append(["fern" if j%3==0 else "meadow",p.x,p.y-.013,p.z,.35+.15*sin(j*1.44),2.4*j])
+	# 낮은 쪽 가장자리는 돌과 잎 사이로 흙이 보이도록 끊어 심는다.
+	for j in 9:
+		var p := bed_point(.15+.049*sin(j*1.73),.16+j*.087)
+		beds.append(["shrub",p.x,p.y-.12,p.z,.33+.09*cos(j*1.5),j*2.12])
 	# 흰 난간은 돌둑 끝에서 왼쪽으로 꺾인다.
 	for i in WHITE_RAIL.size():
 		var p: Vector3 = WHITE_RAIL[i]
-		hill.tube(tubes,p+Vector3.UP*.17,.021,1.73,"deded6")
+		var ground := bed_point(.16,.28).y if i==0 else p.y
+		hill.piece(Vector3(p.x,ground-.08,p.z),Vector3(.135,.31,.137),"969084")
+		hill.tube(tubes,p+Vector3.UP*.13,.021,1.816,"deded6")
 		if i>0:
 			for h: float in [.19,.46,.73,1.0]:
 				hill.span(WHITE_RAIL[i-1]+Vector3.UP*h,p+Vector3.UP*h,.026,.027,"e2e4dd")
@@ -616,12 +669,13 @@ static func spur(hill: Node3D,beds: Array) -> void:
 	for y: float in [38.28,39.53,39.63,41.1]:
 		hill.tube(tubes,Vector3(base.x,y,base.y),.111,.032,"656662")
 	hill.piece(Vector3(base.x,39.26,base.y+.108),Vector3(.064,.26,.018),"d0d1c8")
-	var soil := BED.get_center()
-	hill.piece(Vector3(soil.x,37.65,soil.y),Vector3(BED.size.x,.91,BED.size.y),"ridge_stone")
-	hill.piece(Vector3(soil.x,38.10,soil.y),Vector3(BED.size.x-.04,.054,BED.size.y-.04),"76644b")
-	for i in 7:
-		beds.append(["shrub",144.74+.21*cos(i),38.14,-159.27+.16*sin(i),.32,i*1.6])
-		beds.append(["fern",144.22+i*.17,38.13,-158.77+.14*sin(i*3.7),.23+.09*cos(i),i*2.6])
+	# 비탈을 지나는 지선의 노란 보호관과 양끝 고정 띠.
+	var cable := Vector3(145.75,37.24,-157.91)
+	var anchor := Vector3(base.x,41.82,base.y)
+	hill.span(cable,anchor,.012,.012,"50514d")
+	hill.span(cable,cable.lerp(anchor,.196),.048,.048,"d7b867")
+	for height: float in [.063,.175,.19]:
+		hill.span(cable.lerp(anchor,height),cable.lerp(anchor,height+.007),.063,.063,"393730")
 	hill.finish_tubes(tubes)
 
 static func front_z(lip: Array,x: float) -> float:
