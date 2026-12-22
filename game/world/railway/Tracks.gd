@@ -176,20 +176,21 @@ func gantry(world: Dictionary) -> void:
 	station_wires(spans,world)
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
-	var placed := false
+	var masts_left: Array[Vector3] = [WEST_MAST,MAST]
+	var mast := Vector3.ZERO
 	for i in range(1,north.size()):
 		var p := north[i]
 		var big := false
-		# 육교 동쪽에서는 사진의 받침 자리에만 세운다.
-		if p.x>262. and p.x<292. and not placed:
-			placed = true
+		# 육교 앞뒤에서는 사진의 받침 자리에만 세운다.
+		if p.x>222. and p.x<292.:
+			if masts_left.is_empty() or p.x<masts_left[0].x-5.:
+				continue
+			mast = masts_left.pop_front()
 			for j in range(1,north.size()):
-				var v := Geometry3D.get_closest_point_to_segment(MAST,north[j-1],north[j])
-				if j==1 or v.distance_squared_to(MAST)<p.distance_squared_to(MAST):
+				var v := Geometry3D.get_closest_point_to_segment(mast,north[j-1],north[j])
+				if j==1 or v.distance_squared_to(mast)<p.distance_squared_to(mast):
 					p = v
 			big = true
-		elif p.x>262. and p.x<292.:
-			continue
 		elif p.x<204 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
 			continue
 		var q := pair[0]
@@ -204,8 +205,17 @@ func gantry(world: Dictionary) -> void:
 		var b := q+side*1.86
 		var tint := "585754"
 		if big:
-			b = Vector3(MAST.x,q.y,MAST.z)
-			tension_mast(a,b,h)
+			b = Vector3(mast.x,q.y,mast.z)
+			if mast==WEST_MAST:
+				a = Vector3(WEST_POLE.x,a.y,WEST_POLE.z)
+				tension_mast(a,b,h,Vector4(6.1,7.65,5.05,5.5),false)
+				var out := a.direction_to(b)
+				var turn := Basis.looking_at(Vector3(out.x,0.,out.z))
+				piece(b+Vector3.UP*.45,Vector3(1.0,1.9,.95),"6f6a5e",turn)
+				piece(b+Vector3.UP*1.415,Vector3(1.03,.05,.98),"8b8678",turn)
+				station_posts.append(b)
+			else:
+				tension_mast(a,b,h,Vector4(5.75,7.95,6.35,6.80),true)
 		for foot: Vector3 in ([] if big else [a,b]):
 			piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
 			piece(foot+Vector3.UP*0.22,Vector3(0.41,0.88,0.41),"827c70")
@@ -231,17 +241,21 @@ func gantry(world: Dictionary) -> void:
 const DARK_WIRE := "383b3b"
 # N226. 보도 가장자리 콘크리트 받침 위의 전차선 기둥 자리
 const MAST := Vector3(275.74,4.3,-112.57)
+# N264·N268·N272 세 사진의 방위가 만나는 자리. 북쪽 가는 기둥은 추정이다.
+const WEST_MAST := Vector3(241.62,4.0,-88.62)
+const WEST_POLE := Vector3(235.9,4.1,-97.8)
 
 # 굵은 콘크리트 기둥에서 붉은 격자보가 선로 너머 가는 기둥으로 내려가며 좁아진다. 옆에는 전선을 당기는 바퀴와 추가 달린다.
-func tension_mast(far: Vector3,near: Vector3,wire: float) -> void:
-	const RED := "9c4a35"
-	const RED_DARK := "7c3f31"
+# beam: 굵은 기둥 쪽 아래·위 높이, 가는 기둥 쪽 아래·위 높이
+func tension_mast(far: Vector3,near: Vector3,wire: float,beam: Vector4,wheel: bool) -> void:
+	var red := "9c4a35" if wheel else "4d3f38"
+	var red_dark := "7c3f31" if wheel else "40352f"
 	var masts := {}
 	var top := 9.7
 	tube(masts,near+Vector3.UP*(top*.5),.19,top,"84807a")
 	for i in 7:
 		tube(masts,near+Vector3.UP*(1.9+i*1.05),.197,.035,"b7b4ab")
-	tube(masts,far+Vector3.UP*3.6,.11,7.2,"8b8983")
+	tube(masts,far+Vector3.UP*(beam.w+.4)*.5,.11,beam.w+.4,"8b8983")
 	piece(far+Vector3.UP*.22,Vector3(.5,.88,.5),"827c70")
 	var u := near.direction_to(far)
 	u.y = 0.
@@ -255,24 +269,27 @@ func tension_mast(far: Vector3,near: Vector3,wire: float) -> void:
 		for i in n+1:
 			var t := float(i)/n
 			var at := near+u*(.18+t*(reach-.25))+side*wing
-			var low := at+Vector3.UP*(lerpf(5.75,6.35,smoothstep(0.,.28,t)))
-			var high := at+Vector3.UP*lerpf(7.95,6.80,t)
+			var low := at+Vector3.UP*(lerpf(beam.x,beam.z,smoothstep(0.,.28 if wheel else 1.,t)))
+			var high := at+Vector3.UP*lerpf(beam.y,beam.w,t)
 			if i>0:
-				span(prev_low,low,.07,.07,RED)
-				span(prev_high,high,.07,.07,RED)
-				span(prev_low if i%2 else prev_high,high if i%2 else low,.035,.035,RED_DARK)
+				span(prev_low,low,.07,.07,red)
+				span(prev_high,high,.07,.07,red)
+				span(prev_low if i%2 else prev_high,high if i%2 else low,.035,.035,red_dark)
 			prev_low = low
 			prev_high = high
 	for i in n+1:
 		var t := float(i)/n
-		var at := near+u*(.18+t*(reach-.25))+Vector3.UP*lerpf(7.95,6.80,t)
-		span(at-side*.17,at+side*.17,.035,.035,RED_DARK)
-	for y: float in [5.75,7.95]:
-		tube(masts,near+Vector3.UP*y,.215,.20,RED)
+		var at := near+u*(.18+t*(reach-.25))+Vector3.UP*lerpf(beam.y,beam.w,t)
+		span(at-side*.17,at+side*.17,.035,.035,red_dark)
+	for y: float in [beam.x,beam.y]:
+		tube(masts,near+Vector3.UP*y,.215,.20,red)
 	# 전선을 매단 봉
 	for d: float in [1.95,reach-1.9]:
 		var hang := near+u*d
-		piece(hang+Vector3.UP*(wire+6.5)*.5,Vector3(.045,6.5-wire,.045),DARK_WIRE)
+		piece(hang+Vector3.UP*(wire+beam.z)*.5,Vector3(.045,beam.z-wire,.045),DARK_WIRE)
+	if not wheel:
+		finish_tubes(masts,18)
+		return
 	# 당김 바퀴와 추. 선로를 따라 동쪽을 본다.
 	var along := side if side.x>0. else -side
 	var hub := near+along*.95+Vector3.UP*6.15
