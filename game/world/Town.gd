@@ -1209,6 +1209,9 @@ func capture_views(village: Districts,ferry_test: bool,full: bool) -> void:
 		camera.fov = 90.
 		for key in selection.slice(pick+2):
 			match key:
+				"N287_270_0": add_reference_view(Vector2(90.42,-70.98),242.,0.)
+				"N287_270_-25": add_reference_view(Vector2(90.42,-70.98),242.,-25.)
+				"N287_090_0": add_reference_view(Vector2(90.42,-70.98),62.,0.)
 				"F6_270_0": add_reference_view(Vector2(93.55,-72.09),246.,0.,31.20)
 				"F6_315_-25": add_reference_view(Vector2(93.55,-72.09),291.,-25.,31.20)
 				"F6_315_0": add_reference_view(Vector2(93.55,-72.09),291.,0.,31.20)
