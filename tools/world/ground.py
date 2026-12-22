@@ -44,6 +44,7 @@ import rail_east
 import rail_side
 import sando
 import school_front
+import school_pass
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -176,7 +177,6 @@ def build_walk(read, tmp, plan, dest, additions):
     # 건물 실내와 선로는 제외하고 건널목은 남긴다. 마당의 소유 구분은 쓰지 않는다.
     import shrine
     import school
-    import gym_stairs
     for key,_,v,_,_,tri in read(tmp/'SM_Story.glb'):
         if key == 'S_gravel':
             draw(z,v,tri)
@@ -249,7 +249,6 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine.paving(z,obstacles,X0,Y0,SCALE,world)
     shrine.rear(z,obstacles,X0,Y0,SCALE)
     school.paving(z,obstacles,X0,Y0,SCALE)
-    gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     stationery.paving(z,obstacles,X0,Y0,SCALE)
     lane_shore.paving(z,obstacles,X0,Y0,SCALE)
     east_doors.paving(z,obstacles,X0,Y0,SCALE)
@@ -258,6 +257,7 @@ def build_walk(read, tmp, plan, dest, additions):
     rail_side.paving(z,obstacles,X0,Y0,SCALE)
     sando.paving(z,obstacles,X0,Y0,SCALE)
     school_front.paving(z,obstacles,X0,Y0,SCALE)
+    school_pass.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)
@@ -341,7 +341,7 @@ def routes(height,world,dest,stoops,stair_rails=()):
     sites.append(dict(id="BANK_ENTRY",at=[230.63,55.35]))
     sites.append(dict(id="QUAY",at=quay.TARGET))
     sites.append(dict(id="LN094",at=[205.39,105.1]))
-    sites.append(dict(id="GYM",at=[244.10,163.35]))
+    sites.append(dict(id="GYM",at=[245.14,170.84]))
     sites.append(dict(id="NORTH_RIDGE",at=[75.41,253.12]))
     safe_prev = None
     for place in sites:

@@ -83,10 +83,18 @@ func paving_strip() -> void:
 				tool.set_normal(Vector3.UP)
 				tool.set_uv(cell[k][1])
 				tool.add_vertex(cell[k][0])
+	var node := MeshInstance3D.new()
+	node.name = "TilePaving"
+	node.mesh = tool.commit()
+	node.material_override = tile_material()
+	add_child(node)
+
+func tile_material() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 base = vec3(.235,.226,.208);
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void vertex() { at = UV; }
@@ -98,7 +106,7 @@ void fragment() {
 	float seam = (1.-smoothstep(.004,.006+px,min(e.x,e.y)))*(1.-smoothstep(.03,.09,px));
 	float broad = texture(grain,at*.23).r;
 	float fine = texture(grain,at*1.7).r;
-	vec3 col = vec3(.235,.226,.208)*(.80+.16*hash(floor(p))+1.2*(fine-.19)+1.5*(broad-.19));
+	vec3 col = base*(.80+.16*hash(floor(p))+1.2*(fine-.19)+1.5*(broad-.19));
 	col *= mix(1.,.52,seam);
 	ALBEDO = col;
 	ROUGHNESS = .86;
@@ -107,11 +115,7 @@ void fragment() {
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("grain",grain)
-	var node := MeshInstance3D.new()
-	node.name = "TilePaving"
-	node.mesh = tool.commit()
-	node.material_override = mat
-	add_child(node)
+	return mat
 
 # 길 서쪽의 높은 석축. 큰 계단 쪽으로 꺾인다.
 func west_wall() -> void:

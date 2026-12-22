@@ -709,6 +709,11 @@ func _ready() -> void:
 		add_child(tile_path)
 		tile_path.build_path(village,walker.height_at)
 		walker.lamp_posts.append_array(tile_path.feet)
+		var school_pass := preload("res://world/districts/east/SchoolPass.gd").new()
+		school_pass.name = "SchoolPass"
+		add_child(school_pass)
+		school_pass.build_pass(village,walker.height_at)
+		walker.lamp_posts.append_array(school_pass.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)

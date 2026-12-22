@@ -198,12 +198,12 @@ def frontage(groups,path):
 
 def verges(source,world,dest):
     # 비탈의 실제 삼각형 안에 뿌리를 놓는다. 수직면과 계단 본체는 제외한다.
-    from gym_stairs import lower
+    from school_pass import lower,AREA,BANK
     plants = json.loads(dest.read_text())
     rng = np.random.default_rng(1615)
     roads = [LineString(np.array(r['pts'])[:,:2]).buffer(r['w']/2+.12)
              for r in world['roads'] if len(r['pts'])>1]
-    closed = unary_union(roads+[box(239.52,155.35,242.59,164.7),box(242.4,161.74,246,165.6)]+
+    closed = unary_union(roads+[AREA.buffer(.2),BANK]+
                          [Polygon(a['poly']).buffer(.31) for a in world['houses']])
     p,t = next((lower(k,p),t) for k,_,p,_,_,t in source if k=='T_ground')
     q = p[t]
