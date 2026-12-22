@@ -10,7 +10,7 @@ const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Ve
 	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(269.3,78.05),Vector2(270.6,77.65),
 	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.85,83.3),Vector2(291.95,86.6),
 	Vector2(298.5,89.1),Vector2(302.3,90.9),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
-const SHUTTER := "0#a5a196"
+const SHUTTER := "0#b0a283"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
 const GLOSS := "1#b9b9b4"
@@ -25,6 +25,7 @@ const IRON := "3b3a36"
 const ROOF := "3d4143"
 const PANE := "2c3638"
 var grain: Texture2D
+var gothic := FontFile.new()
 var wall := Transform3D.IDENTITY
 
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
@@ -220,6 +221,87 @@ func cooler(x: float,y: float,z: float) -> void:
 		b(x-.12,y-.19+i*.063,z+.15,.46,.016,.012,"8b897f")
 	for side: float in [-1,1]:
 		b(x+side*.3,y-.33,z,.05,.1,.34,IRON)
+
+# --- 간판 글자 -----------------------------------------------------------
+
+# 벽에 붙은 글자
+func paint(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
+	letter(words,wall*Vector3(x,y,z),metres,tint,atan2(wall.basis.z.x,wall.basis.z.z),70.)
+
+# 띄워 붙인 글자. 뒤에 어두운 그림자를 한 겹 둔다.
+func raised(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
+	paint(words,x+.012,y-.014,z-.008,metres,"2d3336")
+	paint(words,x,y,z,metres,tint)
+
+# 둥근 획의 굵은 간판체. 명조만 쓰면 가게가 모두 같은 집처럼 보인다.
+func block(words: String,x: float,y: float,z: float,metres: float,tint: String,weight:=7) -> Label3D:
+	if gothic.data.is_empty() and gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
+		push_error("[town] 굵은 간판 글꼴을 읽지 못함")
+	paint(words,x,y,z,metres,tint)
+	var label := get_child(-1) as Label3D
+	label.font = gothic
+	label.outline_size = weight
+	label.outline_modulate = Color(tint)
+	label.line_spacing = -14.
+	return label
+
+# 벽에서 옆으로 내민 간판의 양면. thick는 판 두께의 절반이다.
+func flag(words: String,x: float,y: float,z: float,thick: float,metres: float,tint: String,weight:=7) -> void:
+	for side: float in [-1.,1.]:
+		var label := block(words,x+side*(thick+.006),y,z,metres,tint,weight)
+		label.rotation.y += side*PI*.5
+
+func disc(at: Vector3,r: float,h: float,tint: String) -> void:
+	var plate := CylinderMesh.new()
+	plate.top_radius = r
+	plate.bottom_radius = r
+	plate.height = h
+	plate.radial_segments = 32
+	plate.material = part_material(tint)
+	var node := MeshInstance3D.new()
+	node.mesh = plate
+	node.transform = wall*Transform3D(Basis(Vector3.RIGHT,PI/2),at)
+	add_child(node)
+
+# 원본 소품에 색이 비어 있어 부품마다 칠한다.
+func bike_finish() -> Dictionary:
+	var out := {}
+	for item: Array in [["P_tire","25262a",.9,0.],["P_chrome","b9bcbc",.35,.6],["P_bike_frame","3f5f8a",.4,.2],["P_saddle","5a3a28",.7,0.],
+			["P_grip","4a2f22",.8,0.],["P_basket","77706a",.7,.2],["P_rack","8f9393",.45,.5],["P_fender","aeb2b2",.4,.5]]:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(item[1])
+		mat.roughness = item[2]
+		mat.metallic = item[3]
+		out[item[0]] = mat
+	return out
+
+# 화분에 심은 야자. tall은 잎 끝 높이다.
+func palm(x: float,z: float,tall: float,pot: String,seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in 4:
+		b(x,.04+i*.07,z,.20+i*.022,.072,.20+i*.022,pot)
+	b(x,.325,z,.29,.035,.29,pot)
+	b(x,.335,z,.23,.02,.23,"3a2f26")
+	for i in 11:
+		var turn := TAU*i/11.+rng.randf_range(-.2,.2)
+		var out := Vector3(cos(turn),0,sin(turn)*.72)
+		var rise := tall*rng.randf_range(.62,.98)-.33
+		var reach := rng.randf_range(.20,.42)*tall*.62
+		var last := Vector3(x,.33,z)
+		for k in range(1,6):
+			var t := k/5.
+			var q := Vector3(x,.33,z)+out*reach*t*t+Vector3.UP*rise*(t-.18*t*t)/.82
+			bar(last,q,.012,"5d7a3c")
+			if k>1:
+				var along := last.direction_to(q)
+				var side := along.cross(out.rotated(Vector3.UP,.4)).normalized()
+				for s: float in [-1.,1.]:
+					for m: float in [.2,.7]:
+						var root := last.lerp(q,m)
+						var tip := root+side*s*.15*(1.15-t*.5)+along*.07-Vector3.UP*.035
+						span(wall*root,wall*tip,.030,.006,["4f7d35","5f8f3e","456f31"][(i+k)%3])
+			last = q
 
 # --- 북서 모퉁이: 어두운 널벽 2층과 흰 셔터 ------------------------------
 
