@@ -129,6 +129,11 @@ static func select(key: String,add_view: Callable) -> bool:
 		"bank_steps": add_view.call(Vector2(178.63,-150.64),260.,0.)
 		"bank_corner": add_view.call(Vector2(178.63,-150.64),305.,0.)
 		"bank_lane": add_view.call(Vector2(178.35,-151.77),349.,0.)
+		# 주차장 쪽은 반사경과 담 모서리로 추정한 별도 촬영 위치. 보행 시점도 함께 본다.
+		"N148_225_0": add_view.call(Vector2(181.28,-150.24),191.,0.,25.82)
+		"N148_270_0": add_view.call(Vector2(181.28,-150.24),236.,0.,25.82)
+		"N149_225_0": add_view.call(Vector2(179.72,-149.67),181.,0.,26.12)
+		"school_rim_walk": add_view.call(Vector2(180.3,-151.2),185.,0.,25.83)
 		# N148은 양 문주와 교사 모서리를 기준으로 방위를 추정했다.
 		"N148_090_0": add_view.call(Vector2(183.2,-151.4),0.,0.)
 		"N149_090_0": add_view.call(Vector2(180.3,-151.2),90.,0.)

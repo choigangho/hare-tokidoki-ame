@@ -35,6 +35,30 @@ const LAST := 10.815
 static func blocked(p: Vector2) -> bool:
 	return absf(p.x-west(LAST)-2.69)<2.15 and absf(p.y+146.7-LAST)<1.045
 
+# N148·149. 경사와 충돌선은 유지하고 반사경 고정 높이에 맞춰 원형 강관을 잇는다.
+static func overlook(hill: Node3D,path: PackedVector3Array) -> void:
+	const ENAMEL := "b6bdbc"
+	var pipes := {}
+	for i in path.size():
+		var p := path[i]
+		hill.tube(pipes,p+Vector3.UP*.468,.032,.83,ENAMEL)
+		hill.tube(pipes,p+Vector3.UP*.12,.052,.11,"747970")
+		hill.tube(pipes,p+Vector3.UP*.884,.034,.018,ENAMEL)
+		if i==0 or i==path.size()-1:
+			hill.tube(pipes,p+Vector3.UP*.75,.034,.072,"cb893f")
+		if i==0:
+			continue
+		var a := path[i-1]
+		hill.span(a-Vector3.UP*.135,p-Vector3.UP*.135,.207,.406,"938e80")
+		var axis := (p-a).normalized()
+		var side := Vector3.UP.cross(axis).normalized()
+		var frame := Basis(side,axis,side.cross(axis))
+		for h: float in [.295,.575,.855]:
+			var radius := .022 if h>.8 else .013
+			var size_m := Vector3(radius,p.distance_to(a),radius)
+			pipes[ENAMEL].append(Transform3D(frame*Basis.from_scale(size_m),a.lerp(p,.5)+Vector3.UP*h))
+	hill.finish_tubes(pipes,10)
+
 static func build(hill: Node3D) -> void:
 	var mat := StandardMaterial3D.new()
 	var path := "res://assets/textures/cc0/Asphalt031/Asphalt031_1K-JPG_Color.jpg"
@@ -84,7 +108,7 @@ static func build(hill: Node3D) -> void:
 		wall.append(base)
 		var mid := t+LENGTH/20.
 		var foot := surface(west(mid),mid)+frame.z*.13
-		var top := 24.43+.48*smoothstep(2.,5.,mid)-.19*smoothstep(9.,12.,mid)
+		var top := 24.43-.67*(1.-smoothstep(0.,3.,mid))+.48*smoothstep(2.,5.,mid)-.19*smoothstep(9.,12.,mid)
 		hill.piece(Vector3(foot.x,(top+foot.y-.32)*.5,foot.z),Vector3(1.305,top-foot.y+.32,.29),"ridge_stone",frame)
 		hill.piece(Vector3(foot.x,top,foot.z),Vector3(1.303,.086,.32),"817e74",frame)
 		# 담 위 빈틈을 풀과 옹벽 윗면으로 마감한다.
@@ -93,6 +117,13 @@ static func build(hill: Node3D) -> void:
 		if i%3!=2:
 			var plant := foot+frame.z*.36
 			hill.tile_beds.append(["shrub",plant.x,top-.19,plant.z,.46+.22*sin(i),i*2.4])
+		# 빗물이 모이는 줄눈을 따라 몇 군데만 돌 틈의 잎이 길게 내려온다.
+		if i in [0,3,4,8]:
+			var count := 7 if i==4 else 4
+			for j in count:
+				var root := foot-frame.z*.153+frame.x*(.29*sin(i+j*.63))
+				var y := top-.12-.145*j
+				hill.tile_beds.append(["fern",root.x,y,root.z,1.01-.054*j+.17*cos(i+j),i+2.43*j])
 	wall.append(surface(west(LENGTH),LENGTH))
 	hill.wall_boundary(wall)
 	for i in 6:
