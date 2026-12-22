@@ -33,6 +33,7 @@ class One extends RefCounted:
 	var wait := 0.
 	var flee := -1.             # 0보다 크면 그만큼 뒤에 날아오른다
 	var landing := 0.           # 내려앉아 바라볼 방향
+	var bold := 0.              # 막 옮겨 앉은 높은 자리에서 버티는 시간
 
 var walker: Walk
 var flocks: Array[Dictionary] = []
@@ -94,7 +95,7 @@ func flock(kind: String,many: int,home: Vector2,radius: float,seats: PackedVecto
 			push_error("[town] 새 자리에 바닥이 없음 "+kind+str(home))
 			return
 		home = Vector2(start[0].x,start[0].z)
-		ground = Footing.spots(walker,home,radius,.42,70)
+		ground = Footing.spots(walker,home,radius,maxf(.42,radius/6.),130)
 	var high := PackedVector4Array()
 	var center := Vector3(home.x,ground[0].y if not ground.is_empty() else -INF,home.y)
 	for seat in seats:
@@ -118,8 +119,10 @@ func flock(kind: String,many: int,home: Vector2,radius: float,seats: PackedVecto
 		settle(one,Vector3(seat.x,seat.y,seat.z),seat.w if one.high else rng.randf()*TAU)
 		one.wait = rng.randf_range(.5,5.)
 
-## 자리 하나를 고른다. w 는 바라볼 방향이고 자리가 없으면 INF 다. away 가 있으면 거기서 먼 곳만 고른다.
+## 자리 하나를 고른다. w 는 바라볼 방향이고 자리가 없으면 INF 다. away 가 있으면 거기서 먼 곳을 고르고, 없으면 그중 가장 먼 곳이다.
 func pick(group: Dictionary,high: bool,away: Vector3) -> Vector4:
+	var best := Vector4(0,0,0,INF)
+	var most := 0.
 	var count: int = group.seats.size() if high else group.ground.size()
 	for attempt in 60:
 		if count==0:
@@ -134,11 +137,14 @@ func pick(group: Dictionary,high: bool,away: Vector3) -> Vector4:
 			var p: Vector3 = group.ground[i]
 			seat = Vector4(p.x,p.y,p.z,rng.randf()*TAU)
 		var at := Vector3(seat.x,seat.y,seat.z)
-		if away.is_finite() and at.distance_to(away)<float(group.habit.shy)+1.5:
+		if not vacant(at,group.habit.gap):
 			continue
-		if vacant(at,group.habit.gap):
+		if not away.is_finite() or at.distance_to(away)>=float(group.habit.shy)+1.5:
 			return seat
-	return Vector4(0,0,0,INF)
+		if at.distance_to(away)>most:
+			most = at.distance_to(away)
+			best = seat
+	return best
 
 func vacant(at: Vector3,gap: float) -> bool:
 	for group in flocks:
@@ -258,6 +264,7 @@ func soar(one: One,delta: float) -> void:
 			yaw = one.bird.basis.orthonormalized().get_euler().y
 		settle(one,one.spot,yaw)
 		one.wait = rng.randf_range(1.,5.)
+		one.bold = 7. if one.high else 0.
 
 # 하루 --------------------------------------------------------------------
 
@@ -290,9 +297,10 @@ func live(group: Dictionary,foot: Vector3,delta: float) -> void:
 		for one: One in group.birds:
 			# 한 마리가 놀라면 곁의 새들도 조금씩 늦게 따라 난다. 높이 앉은 새는 바로 밑이 아니면 버틴다
 			var gap := one.bird.position.distance_to(foot)
-			if one.state!=AIR and one.flee<0. and gap<float(habit.shy)*(1. if one.high else 1.9):
+			if one.state!=AIR and one.flee<0. and one.bold<=0. and gap<float(habit.shy)*(1. if one.high else 1.9):
 				one.flee = .02+maxf(0.,gap-closest)*.12+rng.randf()*.22
 	for one: One in group.birds:
+		one.bold -= delta
 		if one.state==AIR:
 			soar(one,delta)
 			continue

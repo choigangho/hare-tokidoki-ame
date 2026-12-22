@@ -6036,6 +6036,8 @@ func check_birds() -> void:
 		var base := first.bird.position
 		var flown := false
 		for step in range(2160):
+			if step==800:
+				base = first.bird.position
 			var gap := 14. if step<800 or step>=960 else .8
 			var foot := base+Vector3(gap,0,0)
 			walker.eye = foot+Vector3.UP*walker.EYE
