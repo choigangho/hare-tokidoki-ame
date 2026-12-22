@@ -229,17 +229,34 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 # B2339의 계단 쪽 높은 부분. 뒤쪽 방 길이는 기존 지붕의 용마루를 따라 추정.
 static func upper_rooms(hill: Node3D) -> void:
 	var axis := Vector3(3.12,0,3.65).normalized()
-	var f := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(149.56,39.42,-167.47))
+	var f := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(150.27,39.42,-166.65))
 	var put := func(x:float,y:float,z:float,w:float,h:float,d:float,c:String,rot:=Basis.IDENTITY):
 		hill.piece(f*Vector3(x,y,z),Vector3(w,h,d),c,f.basis*rot)
+	# 아랫길 난간에서 안쪽으로 물린 기초. 기존 지붕 아래까지 이어 빈틈을 막는다.
+	put.call(0.,-3.68,-2.39,4.23,5.27,4.82,"ridge_stone")
+	put.call(0.,-.89,-2.38,4.26,.39,4.82,"928e83")
 	put.call(0.,1.48,-2.4,4.22,5.16,4.8,"d9d6c1")
-	put.call(0.,4.12,-2.4,4.82,.18,5.46,"484748")
-	put.call(0.,4.24,-2.4,4.65,.085,5.28,"696761")
-	# 지붕의 얇은 이음과 빗물받이. 기존 지붕 바깥쪽 처마와 겹치지 않게 한다.
+	# 앞 처마에서 뒤쪽 높은 창까지 경사가 이어진다. 뒤쪽 깊이는 기존 집터에서 추정.
+	var pitch := Basis(Vector3.RIGHT,.164)
+	put.call(0.,4.49,-2.4,4.82,.16,5.53,"484748",pitch)
+	put.call(0.,4.59,-2.4,4.65,.085,5.36,"696761",pitch)
 	for i in 14:
-		put.call(-2.21+.34*i,4.292,-2.4,.022,.026,5.28,"5b5b57")
+		put.call(-2.21+.34*i,4.642,-2.4,.022,.026,5.36,"5b5b57",pitch)
+	var wedge := SurfaceTool.new()
+	wedge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wedge.set_material(hill.part_material("d9d6c1"))
 	for side: float in [-1.,1.]:
-		put.call(2.37*side,4.02,-2.4,.092,.11,5.45,"454543")
+		for corner: int in ([0,2,1] if side>0. else [0,1,2]):
+			var point: Vector3 = [Vector3(0,4.04,0),Vector3(0,4.04,-4.8),Vector3(0,4.86,-4.8)][corner]
+			wedge.add_vertex(f*(point+Vector3.RIGHT*side*2.11))
+	wedge.generate_normals()
+	var ends := MeshInstance3D.new()
+	ends.mesh = wedge.commit()
+	hill.add_child(ends)
+	put.call(0.,4.45,-4.77,4.22,.82,.06,"d9d6c1")
+	put.call(0.,4.01,.30,4.86,.12,.11,"454543")
+	for side: float in [-1.,1.]:
+		put.call(2.37*side,4.41,-2.4,.092,.11,5.47,"454543",pitch)
 		put.call(2.16*side,1.65,-.24,.074,4.68,.074,"79776c")
 		put.call(2.26*side,3.94,-.24,.28,.073,.074,"79776c")
 		for y: float in [.33,1.73,3.52]:
@@ -260,6 +277,21 @@ static func upper_rooms(hill: Node3D) -> void:
 		for j in 3:
 			put.call(2.19,y,-3.28+.98*j,.04,2.*half-.07,.044,"aca595")
 		put.call(2.21,y+half+.07,-2.3,.46,.07,2.34,"63584d")
+	# 높은 방은 정면과 사선에서 모두 보이도록 모서리 쪽에 좁은 창을 낸다.
+	put.call(.49,5.25,-2.87,2.92,2.02,2.52,"d5cfbb")
+	put.call(.49,6.30,-2.87,3.34,.12,2.97,"433d38",Basis(Vector3.RIGHT,.048))
+	put.call(.49,6.38,-2.87,3.24,.052,2.94,"686361",Basis(Vector3.RIGHT,.048))
+	for i in 10:
+		put.call(-.96+i*.32,6.419,-2.87,.021,.028,2.94,"54524e",Basis(Vector3.RIGHT,.048))
+	put.call(.49,5.76,-1.54,2.36,.63,.15,"53443c")
+	put.call(.49,5.76,-1.45,2.26,.53,.05,"676475")
+	for j in 5:
+		put.call(-.63+.56*j,5.76,-1.415,.034,.57,.045,"352c2a")
+	put.call(.49,6.11,-1.42,2.56,.069,.37,"534237")
+	put.call(1.98,5.80,-2.78,.09,.46,1.71,"4e4038")
+	put.call(2.035,5.80,-2.78,.035,.393,1.62,"55545a")
+	for j in 4:
+		put.call(2.063,5.80,-3.56+j*.52,.035,.42,.041,"443931")
 	# 윗창 앞의 얕은 철제 발코니.
 	put.call(.28,2.1,.36,2.73,.081,.74,"564335")
 	for x: float in [-.98,.25,1.55]:
@@ -273,6 +305,58 @@ static func upper_rooms(hill: Node3D) -> void:
 		put.call(.28,y,.703,2.71,.04,.04,"503e37")
 		for x: float in [-1.04,1.6]:
 			put.call(x,y,.36,.036,.043,.69,"503e37")
+
+	# 아랫길 쪽 창 바깥의 긴 빨래 발판과 세로살.
+	put.call(2.58,.29,-2.34,1.03,.14,4.79,"706b60")
+	put.call(2.57,.19,-2.34,1.07,.11,4.84,"494341")
+	for j in 28:
+		put.call(3.06,.86,-.06-.17*j,.024,1.02,.023,"55463c")
+	for y: float in [.46,1.35]:
+		put.call(3.06,y,-2.36,.046,.048,4.78,"423931")
+		for z: float in [0.,-4.72]:
+			put.call(2.60,y,z,1.,.042,.045,"493e38")
+	for j in 4:
+		var z := -.33-1.31*j
+		hill.span(f*Vector3(2.1,-.53,z),f*Vector3(3.02,.17,z),.072,.072,"46413e")
+		put.call(3.05,1.62,z,.042,2.57,.042,"473c32")
+	put.call(3.05,2.91,-2.31,.053,.046,4.72,"564738")
+	hill.span(f*Vector3(1.60,2.96,.703),f*Vector3(3.05,2.91,-.33),.039,.039,"433939")
+	hill.span(f*Vector3(3.05,1.35,0),f*Vector3(3.97,1.35,-3.48),.038,.041,"544438")
+	hill.span(f*Vector3(3.05,.36,-3.48),f*Vector3(3.97,1.35,-3.48),.036,.038,"544438")
+	hill.span(f*Vector3(3.05,1.35,-3.48),f*Vector3(3.97,1.35,-3.48),.036,.038,"544438")
+
+	if DisplayServer.get_name()!="headless":
+		terrace_shade(hill,f)
+
+# 위쪽 가로대와 바깥 난간 사이로 처지는 차양. 양 끝의 묶인 부분은 팽팽하게 남긴다.
+static func terrace_shade(hill: Node3D,f: Transform3D) -> void:
+	var cloth := StandardMaterial3D.new()
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.albedo_color = Color("282d3b")
+	cloth.roughness = .95
+	var sheet := SurfaceTool.new()
+	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sheet.set_material(cloth)
+	var prev := PackedVector3Array()
+	for i in 25:
+		var u := float(i)/24.
+		var row := PackedVector3Array()
+		for j in 17:
+			var v := float(j)/16.
+			var sag := sin(PI*u)*v
+			var ripple := .048*sin(7.*PI*u+v*1.4)*sin(PI*v)
+			var x := lerpf(1.60+1.45*u,3.05+.92*u,v)+.18*sin(v*PI)+.13*sag+ripple
+			var y := lerpf(2.96-.05*u,1.35,v)-.64*sag-.19*sin(PI*v)+ripple
+			var z := lerpf(.703-1.033*u,-3.48*u,v)
+			row.append(f*Vector3(x,y,z))
+			if i and j:
+				for pt: Vector3 in [prev[j-1],row[j-1],row[j],prev[j-1],row[j],prev[j]]:
+					sheet.add_vertex(pt)
+		prev = row
+	sheet.generate_normals()
+	var shade := MeshInstance3D.new()
+	shade.mesh = sheet.commit()
+	hill.add_child(shade)
 
 # N142 위쪽 난간 뒤 흰 박공. 뒤쪽 깊이는 B2339 지붕과 윗길 사이에서 추정했다.
 const GABLE := Rect2(145.86,-166.68,2.46,2.24)
