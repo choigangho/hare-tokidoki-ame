@@ -80,6 +80,7 @@ import shrine_rise
 import stationery
 import east_doors
 import camera_lane
+import high_street
 import hillside
 from orchard import orchard
 from laundry import laundry
@@ -582,6 +583,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
+                triangles = high_street.clear(name,pos,triangles)
             pos = rail_lane.lower(name,pos)
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
@@ -810,7 +812,6 @@ def bake(tmp):
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
     grove_steps.garden(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
-    camera_lane.garden(tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True,north=True)
     trees = tmp/"trees.json"
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))

@@ -1,0 +1,72 @@
+shader_type spatial;
+render_mode cull_disabled;
+// 상점가 앞면 마감. 벽마다 정한 틀의 x(가로), y(높이)로 무늬를 이어 붙인다.
+// 0 셔터, 1 흰 판재, 2 거친 미장, 3 가로 널, 4 세로 살, 5 작은 벽돌 타일
+uniform int kind;
+uniform vec3 tint : source_color;
+uniform mat4 wall_inverse;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+varying vec3 p;
+varying vec3 face;
+
+void vertex() {
+	mat4 axis = wall_inverse*MODEL_MATRIX;
+	p = (axis*vec4(VERTEX,1.)).xyz;
+	face = normalize(mat3(axis)*NORMAL);
+}
+
+float groove(float x,float pitch,float width) {
+	float q = abs(fract(x/pitch)-.5)*pitch;
+	float px = max(fwidth(x),.0004);
+	return smoothstep(pitch*.5-width-px,pitch*.5-width*.4+px,q)*clamp(1.6-px*2.2/pitch,0.,1.);
+}
+
+void fragment() {
+	vec2 q = abs(face.x)>.7 ? p.zy : p.xy;
+	float broad = texture(grain,q*vec2(.31,.37)).r;
+	float fine = texture(grain,q*2.9).r;
+	float drip = texture(grain,q*vec2(1.9,.13)).r;
+	vec3 col = tint*(.70+.62*fine+.42*broad);
+	float bump = 0.;
+	float rough = .86;
+	if (kind==0) {
+		float s = fract(q.y/.078);
+		float show = clamp(1.5-fwidth(q.y)/.039,0.,1.);
+		bump = (s-.5)*.75*show;
+		col *= mix(1.,.62+.45*smoothstep(0.,.35,s),show);
+		float rust = smoothstep(.36,.47,drip*.75+fine*.25)*smoothstep(1.5,.0,q.y);
+		col = mix(col,vec3(.17,.085,.045),rust*.6);
+		rough = .55;
+	} else if (kind==1) {
+		float g = max(groove(q.x+.17,.91,.006),groove(q.y+.12,.61,.006));
+		col *= 1.-.62*g;
+		col = mix(col,vec3(.15,.13,.11),smoothstep(.40,.52,drip)*.34);
+		rough = .5;
+	} else if (kind==2) {
+		col *= .82+.36*texture(grain,q*7.3).r;
+		col = mix(col,vec3(.14,.125,.105),smoothstep(.37,.49,drip*.8+broad*.2)*.42);
+	} else if (kind==3) {
+		float s = fract(q.y/.165);
+		float show = clamp(1.5-fwidth(q.y)/.08,0.,1.);
+		float brick = floor(q.y/.165);
+		col *= .78+.44*fract(sin(brick*41.3+floor(q.x/.55+brick*.37)*17.1)*917.);
+		col *= mix(1.,.5+.6*smoothstep(0.,.18,s),show);
+		bump = -.18*show;
+	} else if (kind==4) {
+		col *= .74+.5*fract(sin(floor(q.x/.092)*31.7)*531.);
+		col *= 1.-.72*groove(q.x,.092,.013);
+	} else if (kind==5) {
+		float row = floor(q.y/.072);
+		float g = max(groove(q.y,.072,.006),groove(q.x+mod(row,2.)*.107,.214,.006));
+		col *= 1.-.45*g;
+		rough = .6;
+	}
+	// 바닥에서 튄 물자국
+	col *= mix(.72,1.,smoothstep(-.2,.42,q.y+broad*.3));
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	if (abs(bump)>.001 && abs(face.y)<.5) {
+		vec3 up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+		NORMAL = normalize(NORMAL+up*bump);
+	}
+}

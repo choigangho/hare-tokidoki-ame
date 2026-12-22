@@ -1,0 +1,356 @@
+extends "res://world/buildings/Shop.gd"
+## N290 둘레의 상점가 바닥과 앞면. 원본의 지붕은 게임 설정(열린 번화가)에 따라 만들지 않는다.
+## 벽 위치는 기존 집 윤곽을 쓰고, 칸 나눔과 마감은 N290·N297·N277 수평 사진에서 읽었다.
+const ORIGIN := Vector2(268.5,-73.8)
+const ALONG := Vector2(.9285,-.3714)
+# 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
+const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
+	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(268.9,80.25),Vector2(269.7,79.95),
+	Vector2(273.8,81.9),Vector2(279.4,84.05),Vector2(282.9,85.62),Vector2(291.,88.95),
+	Vector2(293.2,79.6),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
+const SHUTTER := "0#a5a196"
+const STEEL := "0#8d8d84"
+const PANEL := "1#a8a498"
+const GLOSS := "1#b9b9b4"
+const STUCCO := "2#8f8a7d"
+const LAP := "3#4b3527"
+const SLAT := "4#5a3b27"
+const PLASTER := "2#a39f93"
+const BRICK := "5#c4beb0"
+const GREEN := "2f5b4a"
+const PIPE := "d8d6cb"
+const IRON := "3b3a36"
+const ROOF := "3d4143"
+const PANE := "2c3638"
+var grain: Texture2D
+var wall := Transform3D.IDENTITY
+
+func build(world: Dictionary,village: Node3D,height: Callable) -> void:
+	grain = village.surface_texture("Concrete048")
+	timber = village.surface_texture("Wood098")
+	load_type()
+	paving(village,height)
+	var homes := {}
+	for house: Dictionary in world.houses:
+		if house.id in ["B2492","B2495","B2497","B2566","B2501"]:
+			homes[house.id] = house
+	corner_shop(homes.B2492)
+	stair_shop(homes.B2495)
+	white_shop(homes.B2497)
+	record_row(homes.B2566)
+	slat_house(homes.B2501)
+
+# 원본의 초록 기둥은 지붕을 받친다. 지붕이 없는 게임에서는 같은 자리에 같은 색 가로등으로 세운다.
+func posts(height: Callable) -> PackedVector3Array:
+	var feet := PackedVector3Array()
+	wall = Transform3D.IDENTITY
+	var tubes := {}
+	for spot: Array in [[Vector2(269.62,-78.42),1.],[Vector2(278.95,-82.95),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
+		var flat: Vector2 = spot[0]
+		var y: float = height.call(flat)
+		if not is_finite(y):
+			push_error("[town] 상점가 기둥 자리의 바닥 높이 없음 "+str(flat))
+			continue
+		var foot := Vector3(flat.x,y,flat.y)
+		feet.append(foot)
+		# 길 안쪽으로 뻗는 팔
+		var out := Vector3(-ALONG.y,0,ALONG.x)*(spot[1] as float)
+		for x: float in [-.075,.075]:
+			var q := foot+Vector3(ALONG.x,0,ALONG.y)*x
+			tube(tubes,q+Vector3.UP*2.35,.047,4.7,GREEN)
+		for i in 9:
+			piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
+		tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
+		span(foot+Vector3.UP*4.62,foot+out*1.05+Vector3.UP*4.74,.06,.07,GREEN)
+		piece(foot+out*1.02+Vector3.UP*4.68,Vector3(.17,.05,.62),"e9e4d2",Basis.looking_at(out))
+		# 둥근 거리 표지. 가상 지명만 적는다.
+		var plate := foot+out*.42+Vector3.UP*3.05
+		span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
+		var disc := CylinderMesh.new()
+		disc.top_radius = .25
+		disc.bottom_radius = .25
+		disc.height = .045
+		disc.material = super.part_material("2b2725")
+		var node := MeshInstance3D.new()
+		node.mesh = disc
+		node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
+		add_child(node)
+		for flip: float in [-1.,1.]:
+			var n := Vector3(ALONG.x,0,ALONG.y)*flip
+			letter("朝霧\n本通り",plate+n*.026,.115,"e8dfc4",atan2(n.x,n.z),45.)
+	finish_tubes(tubes,12)
+	close("Posts_")
+	return feet
+
+# --- 바닥 ---------------------------------------------------------------
+
+func paving(village: Node3D,height: Callable) -> void:
+	var outline := PackedVector2Array()
+	for p: Vector2 in EDGE:
+		outline.append(Vector2(p.x,-p.y))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	const CELL := .5
+	var levels := {}
+	for i in range(505,590):
+		for j in range(-180,-126):
+			var a := Vector2(i,j)*CELL
+			var square := PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)])
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(square,outline):
+				var tri := Geometry2D.triangulate_polygon(part)
+				for k in range(0,tri.size(),3):
+					var pts := [part[tri[k]],part[tri[k+1]],part[tri[k+2]]]
+					# 위에서 보아 시계 방향이 앞면이다.
+					if (pts[1]-pts[0]).cross(pts[2]-pts[0])<0:
+						pts.reverse()
+					for p: Vector2 in pts:
+						tool.set_normal(Vector3.UP)
+						tool.add_vertex(Vector3(p.x,level(p,height,levels)+.014,p.y))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/StreetSlab.gdshader")
+	mat.set_shader_parameter("grain",village.surface_texture("Concrete034"))
+	mat.set_shader_parameter("stone",grain)
+	mat.set_shader_parameter("origin",ORIGIN)
+	mat.set_shader_parameter("along",ALONG)
+	mat.set_shader_parameter("iron",ORIGIN+Vector2(.75,.82))
+	var node := MeshInstance3D.new()
+	node.name = "Paving"
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 집 벽에 붙은 칸은 보행 지도가 비어 있다. 가장 가까운 길의 높이를 벽 밑까지 잇는다.
+func level(p: Vector2,height: Callable,cache: Dictionary) -> float:
+	if cache.has(p):
+		return cache[p]
+	var h: float = height.call(p)
+	for r in range(1,14):
+		if is_finite(h):
+			break
+		var best := INF
+		for k in 16:
+			var near: float = height.call(p+Vector2.from_angle(TAU*k/16.)*r*.12)
+			if is_finite(near):
+				best = minf(best,near)
+		if is_finite(best):
+			h = best
+	cache[p] = h if is_finite(h) else 3.3
+	return cache[p]
+
+# --- 앞면 공통 ----------------------------------------------------------
+
+func part_material(tint: String) -> Material:
+	if tint.contains("#"):
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/ShopFront.gdshader")
+		mat.set_shader_parameter("kind",int(tint.get_slice("#",0)))
+		mat.set_shader_parameter("tint",Color(tint.get_slice("#",1)))
+		mat.set_shader_parameter("grain",grain)
+		mat.set_shader_parameter("wall_inverse",wall.affine_inverse())
+		return mat
+	return super.part_material(tint)
+
+# 벽의 왼쪽 끝을 원점으로, 밖에서 보아 오른쪽을 +X, 길 쪽을 +Z 로 잡는다.
+func face(house: Dictionary,side: int,z: float) -> float:
+	var a: Array = house.poly[side+1]
+	var b: Array = house.poly[side]
+	var from := Vector3(a[0],z,-float(a[1]))
+	var axis := Vector3(b[0],z,-float(b[1]))-from
+	var x := axis.normalized()
+	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),from)
+	return axis.length()
+
+func b(x: float,y: float,z: float,w: float,h: float,d: float,tint: String) -> void:
+	piece(wall*Vector3(x,y,z),Vector3(w,h,d),tint,wall.basis)
+
+func bar(from: Vector3,to: Vector3,w: float,tint: String) -> void:
+	span(wall*from,wall*to,w,w,tint)
+
+func close(label: String) -> void:
+	var before := get_child_count()
+	finish_parts()
+	for i in range(before,get_child_count()):
+		get_child(i).name = label+str(i)
+		(get_child(i) as GeometryInstance3D).visibility_range_end = 140.
+
+func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> void:
+	b(x+w*.5,(low+high)*.5,z,w-.05,high-low,.03,tint)
+	for side: float in [0.,w]:
+		b(x+side,(low+high)*.5,z+.02,.055,high-low,.075,"77756b")
+	b(x+w*.5,low+.03,z+.022,w-.06,.06,.035,"6e6d65")
+	b(x+w*.5,low+.72,z+.028,.16,.028,.02,"55544e")
+	b(x+w*.5,high+.13,z+.045,w+.06,.27,.17,PIPE)
+
+func cooler(x: float,y: float,z: float) -> void:
+	b(x,y,z,.78,.56,.29,"cfcbbd")
+	for i in 7:
+		b(x-.12,y-.19+i*.063,z+.15,.46,.016,.012,"8b897f")
+	for side: float in [-1,1]:
+		b(x+side*.3,y-.33,z,.05,.1,.34,IRON)
+
+# --- 북서 모퉁이: 어두운 널벽 2층과 흰 셔터 ------------------------------
+
+func corner_shop(house: Dictionary) -> void:
+	for side: int in [1,0]:
+		var w := face(house,side,3.35)
+		b(w*.5,1.32,.03,w+.06,2.9,.06,BRICK)
+		b(w*.5,4.15,.045,w+.09,2.72,.09,LAP)
+		b(w*.5,2.80,.085,w+.12,.13,.17,PIPE)
+		b(w*.5,5.52,.07,w+.12,.10,.16,"5b3a2c")
+		if side==1:
+			shutter(.62,w-1.05,.06,2.36,SHUTTER)
+		else:
+			shutter(.16,w-.36,.06,2.42,SHUTTER)
+			b(w-.09,1.25,.09,.17,2.5,.12,IRON)
+		var mid := w*(.47 if side==1 else .60)
+		b(mid,4.12,.10,1.34,.98,.05,PIPE)
+		b(mid,4.12,.115,1.22,.86,.05,PANE)
+		for k: float in [-.31,0.,.31]:
+			b(mid+k,4.12,.145,.028,.86,.02,PIPE)
+		b(mid,4.12,.145,1.22,.028,.02,PIPE)
+		b(mid,3.55,.24,1.36,.17,.30,"6f3a2d")
+		# 벽에서 띄운 흰 파이프 틀
+		for y: float in [2.92,3.98,4.98]:
+			bar(Vector3(-.06,y,.36),Vector3(w+.06,y,.36),.036,PIPE)
+		var count := ceili(w/.82)
+		for i in count+1:
+			var x := lerpf(0.,w,float(i)/count)
+			b(x,3.94,.36,.032,2.12,.032,PIPE)
+			if i%2==0:
+				bar(Vector3(x,4.98,.06),Vector3(x,4.98,.36),.03,PIPE)
+				bar(Vector3(x,2.92,.06),Vector3(x,2.92,.36),.03,PIPE)
+		close("Corner%d_"%side)
+
+# --- 육교 동쪽: 낡은 흰 옆벽, 셔터 세 칸과 움푹한 발코니 ------------------
+
+func stair_shop(house: Dictionary) -> void:
+	var w := face(house,0,3.38)
+	b(w*.5,1.42,.04,w+.06,2.86,.08,PANEL)
+	b(w*.5,4.35,.05,w+.08,3.02,.10,PLASTER)
+	for i in 3:
+		shutter(.34+i*1.29,1.27,.04,2.40,SHUTTER,.09)
+	b(w*.5,2.84,.10,w+.10,.10,.13,"a39b88")
+	# 발코니: 어두운 안쪽, 난간살, 갈색 차양
+	var c := 2.72
+	b(c,4.42,.12,2.30,1.36,.05,"a9a498")
+	b(c,4.42,.135,2.02,1.14,.04,PANE)
+	b(c,4.40,.16,.05,1.14,.03,IRON)
+	b(c,3.66,.30,2.44,.12,.46,PLASTER)
+	b(c,5.18,.34,2.52,.13,.54,PLASTER)
+	b(c,4.24,.50,2.36,.05,.05,IRON)
+	b(c,3.78,.50,2.36,.04,.04,IRON)
+	for i in 17:
+		b(c-1.14+i*.1425,4.01,.50,.045,.46,.045,"6b5a48")
+	piece(wall*Vector3(c+.2,3.42,.42),Vector3(1.9,.05,.62),"5d4334",wall.basis*Basis(Vector3.RIGHT,.42))
+	close("StairFront_")
+	# 모퉁이와 계단 쪽 옆벽
+	w = face(house,1,3.38)
+	b(w*.5,1.45,.04,w+.06,2.92,.08,STUCCO)
+	b(w*.5,4.35,.05,w+.06,3.02,.10,PLASTER)
+	for item: Array in [[.36,1.62,.24,.36,"b8b09b"],[.72,1.55,.30,.42,"d8d3c4"],[1.08,1.66,.22,.30,"8c5648"],[.55,1.08,.36,.26,"cfc8b4"]]:
+		b(item[0],item[1],.088,item[2],item[3],.008,item[4])
+	b(w*.5,2.93,.16,w+.1,.05,.26,"8a857a")
+	close("StairCorner_")
+	w = face(house,2,3.38)
+	b(w*.5,1.45,.03,w,2.92,.06,"4#c3c0b6")
+	for x: float in [w-1.15,w-1.72]:
+		b(x,1.55,.12,.30,.42,.18,"55594f")
+		b(x,2.33,.09,.03,1.14,.03,IRON)
+	b(w-2.3,1.38,.10,.26,.36,.14,"9d3a2c")
+	close("StairSide_")
+
+# --- 그 옆: 윤나는 흰 판재와 넓은 셔터 두 짝 -------------------------------
+
+func white_shop(house: Dictionary) -> void:
+	var w := face(house,0,3.36)
+	b(w*.5,1.4,.05,w+.05,2.86,.10,GLOSS)
+	b(w*.5,4.45,.06,w+.05,3.28,.12,GLOSS)
+	b(w*.5,2.80,.10,w+.06,.07,.15,"9c998e")
+	shutter(1.36,2.02,.04,2.50,SHUTTER,.11)
+	shutter(3.38,2.02,.04,2.50,SHUTTER,.11)
+	b(.62,1.18,.11,.86,2.32,.03,STEEL)
+	for x: float in [.12,1.20,w-.13]:
+		b(x,1.4,.13,.22,2.86,.12,GLOSS)
+	close("White_")
+
+# --- 남쪽: 음반 가게와 미장 셔터집 ----------------------------------------
+
+func record_row(house: Dictionary) -> void:
+	# 남쪽 벽은 길에서 보면 동쪽 끝이 왼쪽이다.
+	var w := face(house,4,2.94)
+	var top := 5.72
+	var split := 4.25
+	# 음반 가게
+	b(split*.5,4.42,.09,split,2.98,.18,PANEL)
+	b(split*.5,1.40,.05,split,2.86,.10,PANEL)
+	b(split*.5+.02,2.78,.24,split-.18,.24,.30,"b8b9b2")
+	b(split*.5+.02,2.64,.40,split-.18,.03,.03,GREEN)
+	shutter(.36,1.76,.05,2.46,STEEL,.11)
+	shutter(2.12,1.76,.05,2.46,STEEL,.11)
+	b(2.12,1.25,.19,.10,2.42,.07,"5f605a")
+	# 왼쪽 위의 덧댄 판
+	b(1.12,4.55,.19,1.0,1.5,.02,"1#bdb9ab")
+	for i in 2:
+		letter(["潮音レコード","音楽と映像の店"][i],wall*Vector3(split*.52,[3.28,2.785][i],[.20,.40][i]),[.30,.165][i],["2b2a27","23584a"][i],atan2(wall.basis.z.x,wall.basis.z.z),70.)
+	# 미장한 셔터집: 좁은 창살문, 셔터, 실외기 두 대가 놓인 창
+	var x0 := split
+	var ww := w-split
+	b(x0+ww*.5,3.30,.06,ww,1.12,.12,STUCCO)
+	b(x0+ww*.5,1.40,.04,ww,2.86,.08,STUCCO)
+	b(x0+ww*.5,4.92,.03,ww,2.12,.06,PLASTER)
+	b(x0+ww*.5,top-.10,.17,ww+.05,.20,.36,"c8c2b4")
+	b(x0+ww*.5,top-.36,.10,ww+.03,.16,.22,"b9b2a2")
+	b(x0+.16,.98,.10,.20,2.0,.10,"5#a65a36")
+	b(x0+.70,1.12,.085,.82,2.16,.02,"26282a")
+	for i in 15:
+		b(x0+.70,.20+i*.135,.11,.76,.035,.03,"8f918b")
+	for x: float in [x0+.29,x0+1.11]:
+		b(x,1.12,.115,.045,2.2,.05,"8f918b")
+	shutter(x0+1.24,ww-1.36,.05,2.24,SHUTTER,.09)
+	b(x0+ww*.55,4.42,.075,2.5,.98,.05,PANE)
+	for i in 4:
+		b(x0+ww*.55-1.23+i*.82,4.42,.11,.05,1.0,.05,"6e6b62")
+	b(x0+ww*.55,3.92,.24,2.72,.05,.40,"8d887b")
+	b(x0+ww*.55,4.20,.44,2.72,.03,.03,IRON)
+	cooler(x0+1.42,4.24,.28)
+	cooler(x0+2.42,4.24,.28)
+	close("Record_")
+
+# --- 기념관 자리의 목조 앞면: 세로 살, 흰 2층, 검은 기와 처마 ---------------
+
+func slat_house(house: Dictionary) -> void:
+	var whole := face(house,4,2.98)
+	# 긴 집의 서쪽 끝 4.6 m 만 다룬다.
+	var w := 4.6
+	wall.origin += wall.basis.x*(whole-w)
+	b(w*.5,2.92,.07,w,1.22,.14,SLAT)
+	b(w*.5,4.42,.05,w,1.78,.10,PLASTER)
+	b(w*.5,1.18,.03,w,2.30,.06,"4#4a3325")
+	for i in 3:
+		var x := 1.0+i*1.3
+		b(x,4.38,.12,.98,1.22,.07,"5a3f2c")
+		for side: float in [-.23,.23]:
+			b(x+side,4.38,.16,.40,1.08,.04,"8a6b4a")
+			for k in 9:
+				b(x+side,3.92+k*.115,.185,.34,.03,.02,"5d452f")
+		b(x,3.72,.18,1.1,.07,.16,"4b3526")
+	# 기와 처마
+	var tilt := wall.basis*Basis(Vector3.RIGHT,.52)
+	piece(wall*Vector3(w*.5,5.52,.38),Vector3(w+.2,.07,.95),ROOF,tilt)
+	for i in 21:
+		piece(wall*Vector3(.06+i*.224,5.565,.385),Vector3(.075,.07,.96),"4a4f51",tilt)
+	b(w*.5,5.30,.80,w+.24,.10,.07,"33383a")
+	# 아래층: 게시판, 어두운 들어간 문, 밝은 판
+	b(1.12,1.42,.09,1.3,1.42,.05,"8d6f4c")
+	for i in 5:
+		b(.72+(i%3)*.38,1.72-.55*(i/3),.12,.28,.38,.01,["d8d2bf","b8c0ba","cdb99a"][i%3])
+	b(2.55,1.14,.075,1.15,2.16,.05,"1d1916")
+	b(2.05,1.14,.12,.09,2.2,.09,"5a3f2c")
+	b(3.12,1.14,.12,.09,2.2,.09,"5a3f2c")
+	b(3.82,1.24,.10,.86,1.86,.06,"b07a45")
+	b(3.82,1.42,.14,.58,.98,.02,"d8d2bf")
+	b(2.6,2.95,.19,1.25,.34,.06,"a0653a")
+	letter("潮見文庫",wall*Vector3(2.6,2.95,.225),.21,"33261c",atan2(wall.basis.z.x,wall.basis.z.z),70.)
+	close("Slat_")
