@@ -71,6 +71,9 @@ def frontage(groups,path):
     shop = lots['B2242']['poly']
     edges.append((shop[2],shop[1]))
     for side,(a,b) in enumerate(edges):
+        if side<4:
+            # B2482의 네 면은 TilePath.gd와 AlleyRow.gd가 새로 꾸민다.
+            continue
         origin = np.array([a[0],0.,-a[1]])
         right = np.array([b[0],0.,-b[1]])-origin
         length = np.linalg.norm(right)

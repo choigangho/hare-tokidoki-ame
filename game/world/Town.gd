@@ -699,6 +699,11 @@ func _ready() -> void:
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
 		alley_row.build_row(village)
+		var tile_path := preload("res://world/districts/east/TilePath.gd").new()
+		tile_path.name = "TilePath"
+		add_child(tile_path)
+		tile_path.build_path(village,walker.height_at)
+		walker.lamp_posts.append_array(tile_path.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber

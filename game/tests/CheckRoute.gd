@@ -158,6 +158,7 @@ func run() -> void:
 		check_rail_walk()
 		check_sando()
 		check_school_steps()
+		check_tile_path()
 		check_repair_shop()
 		check_citrus_loop()
 		check_sail_row()
@@ -7343,3 +7344,35 @@ func check_school_steps() -> void:
 			failed = true
 			return
 	print("[town] 학교 쪽 돌계단 손잡이 양쪽 왕복과 옹벽 충돌 통과")
+
+# 주차장에서 올라가는 타일 길. 가운데와 양쪽을 걷고 석축과 자전거는 막는다.
+func check_tile_path() -> void:
+	var walker := town.walker
+	var path_node := town.get_node("TilePath")
+	for shift: float in [-.35,0.,.35]:
+		var path := PackedVector3Array()
+		for i in 9:
+			var t := .3+i*1.05
+			var p: Vector2 = path_node.route_at(t)+path_node.route_side(t)*shift
+			var y := walker.height_at(Vector2(p.x,-p.y))
+			if not is_finite(y):
+				push_error("[town] 타일 길 바닥 없음 "+str(p))
+				failed = true
+				return
+			path.append(Vector3(p.x,y,-p.y))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		for direction in 2:
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	for t: float in [3.,5.,7.]:
+		var p: Vector2 = path_node.route_at(t)+path_node.route_side(t)*1.75
+		walker.foot_y = walker.height_at(Vector2(path_node.route_at(t).x,-path_node.route_at(t).y))
+		if not walker.near_obstacle(Vector2(p.x,-p.y)):
+			push_error("[town] 타일 길 석축 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 타일 길 세 줄 왕복과 석축 충돌 통과")

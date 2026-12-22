@@ -49,6 +49,15 @@ FRONTS = Polygon([row(*p) for p in [(-.2,.12),(18.1,.12),(18.1,-.85),(22.3,-.85)
 END = np.array([253.7,154.9]); END_X = np.array([-.9294,-.3688]); END_Z = np.array([-.3688,.9294])
 
 
+# 타일 길 동쪽 집 B2482의 길 쪽과 남쪽 면(TilePath.gd). 왼쪽 끝, 방향, 길 쪽 방향, 길이
+PATH_FACES = [(np.array([243.2,150.4]),np.array([.1577,-.9875]),np.array([-.9875,-.1577]),12.05),
+              (np.array([245.1,138.5]),np.array([.9637,.2669]),np.array([.2669,-.9637]),6.75)]
+
+
+# 타일 길 서쪽 석축의 줄(TilePath.gd west_wall)
+TILE_WALL = LineString([(233.6,135.6),(236.4,135.15),(238.7,135.05),(239.7,136.4),(240.4,138.6),(240.75,141.0),(240.6,143.4),(240.35,145.4),(240.05,148.),(239.8,150.5),(239.6,153.)])
+
+
 def flight(x,y):
     q = np.stack([x,y],axis=-1)-TOP
     return q@UP,q@SIDE
@@ -66,6 +75,12 @@ def clear(name,pos,tri):
     near = (s>-.4).all(1)&(s<11.7).all(1)&(d<2.2).all(1)&(q[...,1]>14.).all(1)
     old |= near&(d>.02).all(1)&(q[...,1]<18.6).all(1)
     old |= near&(s>6.9).all(1)&(d>-1.5).all(1)
+    for origin,right,out,size in PATH_FACES:
+        e = np.stack([x,y],axis=-1)-origin; s,d = e@right,e@out
+        hit = (s>-.35).all(1)&(s<size+.35).all(1)&(d>.02).all(1)&(d<2.4).all(1)&(q[...,1]>12.6).all(1)
+        if any(k in name for k in ('roof_tin','ridge','soffit','fascia','gutter')):
+            hit &= (q[...,1]<18.4).all(1)
+        old |= hit
     a = UPPER[0]; u = UPPER[1]-a; size = np.linalg.norm(u); u = u/size
     p = np.stack([x,y],axis=-1)-a; s,d = p@u,p@np.array((-u[1],u[0]))*-1
     front = (s>-.3).all(1)&(s<size+.05).all(1)&(d>.0).all(1)&(d<1.4).all(1)&(q[...,1]>21.3).all(1)
@@ -100,6 +115,10 @@ def lower(name,pos):
         verge = contains_xy(LineString(WALL[:14]).buffer(1.1),x,y)&(pos[:,1]>13.8)&(pos[:,1]<19.9)
         if verge.any():
             pos = pos.copy(); pos[verge,1] = np.minimum(pos[verge,1],np.interp(x[verge],[244,250,256,260],[13.9,14.4,15.6,16.2]))
+        # 옛 낮은 돌담과 그 위의 풀 턱
+        bank = contains_xy(TILE_WALL.buffer(1.05),x,y)&(pos[:,1]>13.2)&(pos[:,1]<17.3)
+        if bank.any():
+            pos = pos.copy(); pos[bank,1] = np.interp(y[bank],[134,139,146,153],[11.2,12.2,13.6,14.3])
     if hit.any() or yard.any():
         pos = pos.copy()
         pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
@@ -138,7 +157,7 @@ def paving(z,mask,x0,y0,scale):
 
 def plants(path):
     rows = json.loads(path.read_text())
-    zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3),FRONTS.buffer(.3),LineString(WALL).buffer(1.)])
+    zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3),FRONTS.buffer(.3),LineString(WALL).buffer(1.),TILE_WALL.buffer(1.15)])
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
     cut = len(rows)-len(keep)
     rng = np.random.default_rng(107)

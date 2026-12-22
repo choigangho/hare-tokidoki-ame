@@ -325,7 +325,8 @@ func wall_top(p: Vector2) -> float:
 
 func run_wall(line: Array,rough: bool) -> void:
 	var panels: Array[Transform3D] = []
-	var prev_top := NAN
+	# 길 높이를 못 읽는 곳은 바로 앞 칸의 높이를 쓴다. 첫 칸은 골목 서쪽 어귀다.
+	var known := 14.5 if rough else 18.5
 	for k in line.size()-1:
 		var from: Vector2 = line[k]
 		var to: Vector2 = line[k+1]
@@ -342,7 +343,8 @@ func run_wall(line: Array,rough: bool) -> void:
 			var mid := (a+c)*.5
 			var road := road_at(mid+out*.75)
 			if is_nan(road):
-				road = 17.9
+				road = known
+			known = road
 			var top := wall_top(mid) if rough else 18.98
 			var step := a.distance_to(c)
 			var center := Vector3(mid.x,0,-mid.y)
