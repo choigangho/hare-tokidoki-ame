@@ -8,6 +8,15 @@ const EDGE := 178.8
 const FALL := .108
 const PAINT := "d7d5c9"
 
+# N148·149. 돌담 너머 녹나무는 맞은편 지붕이 보이게, 입구 감나무는 통로 밖으로 다듬는다.
+# 두 나무 모두 뿌리와 줄기 충돌 위치는 유지한다.
+static func canopy(p: Vector3,extent: Vector3) -> Vector3:
+	if p.distance_squared_to(Vector3(187.218,20.989,-127.154))<.01:
+		return extent*Vector3(.47,.37,.47)
+	if p.distance_squared_to(Vector3(189.287,20.647,-142.876))<.01:
+		return extent*Vector3(.42,.80,.68)
+	return extent
+
 static func west(t: float) -> float:
 	return EDGE+.34*t
 
