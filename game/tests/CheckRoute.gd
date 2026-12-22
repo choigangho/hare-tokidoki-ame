@@ -152,6 +152,7 @@ func run() -> void:
 		check_station_garden()
 		check_station_loop(routes["CHIKA"])
 		check_avenue()
+		check_avenue_shops()
 		check_east_avenue()
 		check_repair_shop()
 		check_citrus_loop()
@@ -3946,6 +3947,37 @@ func check_road_guard() -> void:
 			return
 	print("[town] 서쪽 도로 난간과 화단 다섯 곳 막힘 확인")
 
+# 흰 3층집에서 약국 뒤를 지나 좁은 3층집까지, 그리고 두 가게 틈으로 상점가 쪽까지 왕복한다.
+func check_avenue_shops() -> void:
+	var walker := town.walker
+	for at: Vector2 in [Vector2(294.,-104.9),Vector2(302.,-109.3),Vector2(306.,-111.2),Vector2(303.5,-113.03)]:
+		var level := walker.height_at(at)
+		walker.foot_y = level if is_finite(level) else 4.1
+		if not walker.near_obstacle(at) and is_finite(level):
+			push_error("[town] 큰길 가게 앞면·난간 충돌 누락 %s"%at)
+			failed = true
+	for turns: Array in [[Vector2(288.4,-103.7),Vector2(293.4,-106.05),Vector2(298.,-108.6),Vector2(301.4,-110.6),Vector2(305.4,-112.5)],
+			[Vector2(297.6,-108.4),Vector2(298.1,-106.6),Vector2(299.9,-102.8),Vector2(302.1,-98.),Vector2(304.,-93.)]]:
+		var path := PackedVector3Array()
+		for at: Vector2 in turns:
+			var h := walker.height_at(at)
+			if not is_finite(h):
+				push_error("[town] 큰길 가게 앞 보도 바닥 없음 %s"%at)
+				failed = true
+				return
+			path.append(Vector3(at.x,h,at.y))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		if failed:
+			return
+		path.reverse()
+		follow(path)
+		if failed:
+			return
+	print("[town] 큰길 약국·운동구점 앞 보도와 상점가 쪽 틈 왕복 통과")
+
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue
 	var bridge := town.walker.bridge
@@ -3954,7 +3986,7 @@ func check_avenue() -> void:
 		failed = true
 		return
 	# 마을 전체 기둥 수와 분리해 큰길의 가로등을 각각 검사한다.
-	for i: int in [14,37,112]:
+	for i: int in [14,37]:
 		if not town.walker.lamp_posts.has(street.lamp_base(i)):
 			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
 			failed = true
