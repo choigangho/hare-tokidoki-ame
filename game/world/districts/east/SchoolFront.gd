@@ -506,7 +506,7 @@ func gate_top() -> void:
 	wall = Transform3D.IDENTITY
 
 # 층층이 다듬은 소나무
-func pines() -> void:
+func pines(trees := [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.6),.85]]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 103
 	var ball := SphereMesh.new()
@@ -515,7 +515,7 @@ func pines() -> void:
 	ball.radial_segments = 20
 	ball.rings = 10
 	var pads := []
-	for tree: Array in [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.6),.85]]:
+	for tree: Array in trees:
 		var foot: Vector3 = tree[0]
 		var size: float = tree[1]
 		span(foot-Vector3.UP*.4,foot+Vector3(.1,2.3,.05)*size,.16,.16,"57483a")
@@ -537,7 +537,7 @@ func pines() -> void:
 			var up := sqrt(maxf(0.,1.-t*t))*(1. if rng.randf()<.86 else -.8)
 			var at_pad: Vector3 = (pads[i][0] as Vector3)+Vector3(cos(a)*t*r,up*(.26*r+.05),sin(a)*t*r)
 			var lean := Basis(Vector3(rng.randf_range(-1,1),rng.randf_range(-.2,.2),rng.randf_range(-1,1)).normalized(),rng.randf_range(-.7,.7))
-			piece(at_pad,Vector3(.018,rng.randf_range(.09,.17),.045),["3f6230","4b7038","36562b","5b7d42"][k%4],lean)
+			piece(at_pad,Vector3(.012,rng.randf_range(.08,.15),.024),["3f6230","4b7038","36562b","5b7d42"][k%4],lean)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = core
 	node.material_override = mat

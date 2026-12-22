@@ -590,7 +590,6 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             school.build(groups,read(path))
             gym_stairs.build(groups)
             rail_lane.build(groups)
-            grove_steps.build(groups)
             camera_lane.build(groups)
             quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None

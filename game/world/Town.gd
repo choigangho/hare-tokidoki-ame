@@ -709,6 +709,11 @@ func _ready() -> void:
 		add_child(tile_path)
 		tile_path.build_path(village,walker.height_at)
 		walker.lamp_posts.append_array(tile_path.feet)
+		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
+		big_steps.name = "BigSteps"
+		add_child(big_steps)
+		big_steps.build_big(walker.hill.big_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(big_steps.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber

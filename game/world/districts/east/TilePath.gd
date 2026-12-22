@@ -116,7 +116,7 @@ void fragment() {
 # 길 서쪽의 높은 석축. 큰 계단 쪽으로 꺾인다.
 func west_wall() -> void:
 	var line := []
-	for corner: Vector2 in [Vector2(233.6,135.6),Vector2(236.4,135.15),Vector2(238.7,135.05)]:
+	for corner: Vector2 in [Vector2(231.9,135.75),Vector2(234.0,135.3),Vector2(236.4,135.0),Vector2(238.6,134.95)]:
 		line.append(corner)
 	for i in 23:
 		var t := 1.05+i*.36
@@ -131,7 +131,7 @@ func west_wall() -> void:
 		var axis := Vector3(u.x,0,-u.y)
 		var turn := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 		var top := lerpf(16.7,18.6,clampf((mid.y-135.)/20.,0.,1.))
-		var low := floor_y(mid-Vector2(-u.y,u.x)*.8,12.) if i>2 else 11.4+(238.7-mid.x)*.42
+		var low := floor_y(mid-Vector2(-u.y,u.x)*.8,12.) if i>3 else 11.4+(238.7-mid.x)*.42
 		# 아래로 갈수록 조금 나온다.
 		var lean := turn*Basis(Vector3.RIGHT,-.07)
 		piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.36),"rubble",lean)
@@ -140,7 +140,7 @@ func west_wall() -> void:
 			var p := a.lerp(c,(k+.5)/count)
 			piece(Vector3(p.x,top+.12,-p.y)-turn.z*.02,Vector3(a.distance_to(c)/count-.02,.26+.03*sin(k*2.+i),.34),["s#76685a","s#6b5f52","s#7d6f60"][(i+k)%3],turn)
 		var points := ceili(a.distance_to(c)/.35)
-		if i>2:
+		if i>3:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))

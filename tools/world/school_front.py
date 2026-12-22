@@ -58,6 +58,10 @@ PATH_FACES = [(np.array([243.2,150.4]),np.array([.1577,-.9875]),np.array([-.9875
 TILE_WALL = LineString([(233.6,135.6),(236.4,135.15),(238.7,135.05),(239.7,136.4),(240.4,138.6),(240.75,141.0),(240.6,143.4),(240.35,145.4),(240.05,148.),(239.8,150.5),(239.6,153.)])
 
 
+# 큰 계단과 층계참 자리. 옛 풀 비탈과 낮은 돌담이 디딤돌 위로 나오지 않게 한다.
+BIG = Polygon([(239.4,130.0),(231.7,130.3),(231.7,135.3),(239.3,134.8)])
+
+
 def flight(x,y):
     q = np.stack([x,y],axis=-1)-TOP
     return q@UP,q@SIDE
@@ -119,6 +123,9 @@ def lower(name,pos):
         bank = contains_xy(TILE_WALL.buffer(1.05),x,y)&(pos[:,1]>13.2)&(pos[:,1]<17.3)
         if bank.any():
             pos = pos.copy(); pos[bank,1] = np.interp(y[bank],[134,139,146,153],[11.2,12.2,13.6,14.3])
+        big = contains_xy(BIG.buffer(.25),x,y)&(pos[:,1]>10.9)&(pos[:,1]<14.8)
+        if big.any():
+            pos = pos.copy(); pos[big,1] = 10.8
     if hit.any() or yard.any():
         pos = pos.copy()
         pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
@@ -157,7 +164,7 @@ def paving(z,mask,x0,y0,scale):
 
 def plants(path):
     rows = json.loads(path.read_text())
-    zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3),FRONTS.buffer(.3),LineString(WALL).buffer(1.),TILE_WALL.buffer(1.15)])
+    zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3),FRONTS.buffer(.3),LineString(WALL).buffer(1.),TILE_WALL.buffer(1.15),BIG.buffer(.3)])
     keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
     cut = len(rows)-len(keep)
     rng = np.random.default_rng(107)

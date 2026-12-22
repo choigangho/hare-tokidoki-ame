@@ -41,6 +41,7 @@ var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
 var shrine_steps := {}
+var big_steps := {}
 var school_steps := {}
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
@@ -213,6 +214,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			upper_entry(record.deck,record.lane)
 		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
+		if record.lane in ["LN039","LN039_upper"]:
+			# 학교 앞 큰 계단의 디딤돌과 담은 east/BigSteps.gd가 놓는다. 찻집 앞 난간만 여기서 그린다.
+			big_steps[record.lane] = record
+			for i in record.rails.size():
+				if i==3:
+					fence(record.rails[i],true)
+					continue
+				var edge := PackedVector3Array()
+				for row: Array in record.rails[i]:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+			continue
 		if record.lane in ["LN073","LN100"]:
 			# 돌계단의 디딤돌, 담, 손잡이는 east/ShrineSteps.gd와 SchoolFront.gd가 놓는다.
 			if record.lane=="LN073":
