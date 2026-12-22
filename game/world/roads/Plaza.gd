@@ -2,13 +2,11 @@ extends "res://world/roads/CarPark.gd"
 ## 육교 북쪽 광장과 옆 주차장. 2025년 N198 사진에서 읽었고 치수는 N198 방위로 쟀다.
 ## 좌표 틀은 tools/world/plaza.py와 같다: x 육교에서 길을 따라 북서쪽(s), z 동쪽(o).
 const HEAD := Vector3(249.33,0,-112.91)
-const LEVELS := [9.57,9.60,9.63,9.68,9.73,9.79,9.89,9.98,10.08,10.19,10.30,10.42,10.52,10.62,10.71,10.79,10.87,10.93]
+const LEVELS := [9.57,9.60,9.63,9.68,9.73,9.79,9.89,9.98,10.08,10.19,10.30,10.42,10.52,10.62,10.71,10.79,10.87,10.93,10.99,11.04,11.08]
 const FENCE := 6.42
 const LOT := 9.94
 const BACK := [Vector3(249.6,0,-130.4),Vector3(261.6,0,-135.9)]
 const SOUTH := [Vector3(253.35,0,-116.35),Vector3(264.2,0,-122.35)]
-const BLUE := "2#7d9eaa"
-const BLUE_CAP := "2#93b0ba"
 const BLACK := "24262a"
 const ZINC_TUBE := "a9aeb0"
 # 세워 둔 차: x, z, 앞쪽 방위(도)와 색. plaza.py의 CARS와 같은 자리.
@@ -18,6 +16,10 @@ var axes := Basis.IDENTITY
 func ground(a: float,_d: float) -> float:
 	var t := clampf(a/1.014,0.,LEVELS.size()-1.001)
 	return lerpf(LEVELS[int(t)],LEVELS[int(t)+1],fmod(t,1.))
+
+# 담 밑 길 높이. plaza.py의 paved()와 같다.
+func house_road(a: float,_d: float) -> float:
+	return ground(a,0.)+lerpf(0.,.07,clampf((a-15.6)/1.6,0.,1.))+lerpf(0.,.08,clampf((a-17.2)/2.9,0.,1.))
 
 func yard(at: Vector3) -> float:
 	var p := axes.inverse()*(at-HEAD)
@@ -37,8 +39,6 @@ func lay(village: Node3D) -> void:
 	axes = Basis(along,Vector3.UP,along.cross(Vector3.UP))
 	wall = wall_frame()
 	stone_end()
-	blue_wall()
-	garage()
 	hose_box()
 	hoop()
 	guard()
@@ -54,6 +54,10 @@ func lay(village: Node3D) -> void:
 	close("Lot_")
 	bank()
 	close("LotBank_")
+	var house := preload("res://world/roads/PlazaHouse.gd").new()
+	house.name = "PlazaHouse"
+	add_child(house)
+	house.raise(village,wall_frame(),house_road)
 	for row: Array in CARS:
 		var van := preload("res://world/roads/KeiVan.gd").new()
 		add_child(van)
@@ -83,60 +87,6 @@ func stone_end() -> void:
 		b(6.36,y,front-.05,.17,.205,.16,"2#8e8a80")
 		b(8.93,y,(front-3.1)*.5,.10,.21,front+3.1,"2#5d5344")
 	b(7.65,12.2,-3.3,2.6,.07,.85,"2#77705f")
-
-func blue_wall() -> void:
-	# 집터(해발 12.9 m)를 받치는 하늘색 미장 담
-	b(9.5,11.35,-3.13,5.8,3.4,.24,BLUE)
-	b(9.5,13.07,-3.13,5.86,.07,.32,BLUE_CAP)
-	b(6.71,12.2,-4.7,.24,1.75,3.1,BLUE)
-	b(6.71,13.07,-4.7,.32,.07,3.1,BLUE_CAP)
-	# 담 밑 배수 도랑의 쇠살 덮개
-	var a := 8.98
-	while a<12.3:
-		var from := Vector3(a,ground(a,0.)+.012,-2.86)
-		var to := Vector3(a+.46,ground(a+.46,0.)+.012,-2.86)
-		span(wall*from,wall*to,.24,.035,"2#4f4a45")
-		for k in 5:
-			var lift := Vector3(0,.021,-.08+k*.04)
-			bar(from+lift,to+lift,.014,"2a2826")
-		a += .49
-	# 물 자국 밑의 작은 배수 구멍
-	for x: float in [9.6,11.2]:
-		b(x,ground(x,0.)+.42,-3.0,.055,.055,.03,"4a5254")
-	b(12.05,12.55,-2.995,.30,.20,.03,"49494a")
-	# 마당 끝의 검은 난간
-	for h: float in [.12,.80]:
-		bar(Vector3(6.9,13.08+h,-3.45),Vector3(12.2,13.08+h,-3.45),.045,BLACK)
-	for i in 49:
-		b(6.95+i*.108,13.53,-3.45,.018,.70,.018,BLACK)
-	for i in 5:
-		b(6.9+i*1.32,13.48,-3.45,.05,.86,.05,BLACK)
-
-func garage() -> void:
-	var low := ground(12.9,0.)
-	# 쪽문
-	b(12.86,12.95,-3.13,.95,.31,.24,BLUE)
-	b(12.86,low+1.0,-3.42,.84,2.2,.05,"33373a")
-	for i in 6:
-		b(12.52+i*.135,low+1.0,-3.385,.022,2.1,.02,"4b5054")
-	b(13.16,low+.98,-3.36,.03,.14,.05,ZINC_TUBE)
-	b(12.86,low+.03,-3.18,.84,.12,.4,"2#9a978d")
-	# 차고
-	var y0 := ground(13.4,0.)-.3
-	var y1 := 13.55
-	var h := y1-y0
-	var mid := (y0+y1)*.5
-	b(13.52,mid,-3.13,.36,h,.24,BLUE)
-	b(16.12,mid,-3.13,.36,h,.24,BLUE)
-	b(14.82,13.36,-3.13,2.3,.42,.24,BLUE)
-	b(13.42,mid,-4.6,.18,h,2.8,BLUE)
-	b(16.22,mid,-4.6,.18,h,2.8,BLUE)
-	b(14.82,mid,-6.0,2.9,h,.16,BLUE)
-	b(14.82,13.68,-4.5,3.35,.26,3.35,"2#c3cccb")
-	b(14.82,13.52,-2.92,3.35,.07,.14,"2#8f9a9b")
-	shutter(14.82,2.24,ground(15.,0.)+.02,13.16,"b5b9b7",-3.22)
-	b(14.82,ground(14.8,0.)+.0,-3.02,2.3,.06,.2,"2#8d8a82")
-	b(13.52,12.2,-2.99,.15,.22,.04,"d3d6d2")
 
 # 소화 호스를 넣는 빨간 철 상자
 func hose_box() -> void:

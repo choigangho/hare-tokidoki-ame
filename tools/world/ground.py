@@ -178,7 +178,7 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(z,v,tri)
     court = shrine.court()
     homes = unary_union([Polygon(a['poly']).buffer(.24).difference(court) if a['id']=='B2086'
-                         else Polygon(a['poly']).buffer(.24) for a in world['houses'] if a['id']!='B2490'])
+                         else Polygon(a['poly']).buffer(.24) for a in world['houses'] if a['id'] not in ('B2490','B2396')])
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
