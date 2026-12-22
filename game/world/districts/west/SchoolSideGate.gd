@@ -11,7 +11,9 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 		Vector3(188.5,23.29,-155.38),Vector3(190,23.48,-156),Vector3(191.5,23.52,-156.45),
 		Vector3(193,23.58,-156.51),Vector3(194.5,23.55,-156.57),Vector3(196,23.49,-156.63),
 		Vector3(197.5,23.44,-156.69),Vector3(199,23.4,-156.75),Vector3(200.5,23.4,-156.81),
-		Vector3(202,23.41,-156.87)])
+		Vector3(202,23.41,-156.87),Vector3(203.5,23.42,-156.96),Vector3(205,23.39,-157.32),
+		Vector3(206.5,23.33,-157.68),Vector3(208,23.31,-158.04),Vector3(209.5,23.3,-158.31),
+		Vector3(211,23.32,-158.65),Vector3(212.5,23.33,-158.98)])
 	var panels: Array[Transform3D] = []
 	wing(hill,west,-1.,panels)
 	stone_bank(hill,east)
@@ -40,6 +42,16 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	for i in 3:
 		hill.piece(board+mount*Vector3(.076,.112-i*.053,.014),Vector3(.39-i*.044,.02,.006),"285668",mount)
 	hill.piece(board+mount*Vector3(-.21,.062,.014),Vector3(.097,.097,.006),"218570",mount.rotated(mount.z,.785))
+	# 옹벽 밑에 포개 놓은 낡은 널. 배수구와 보행선 사이에 맞춘다.
+	var plank := Vector3(203.16,19.696,-153.914)
+	var along := Vector3(1.,-.196,-.135)
+	for row in 4:
+		for col in 2:
+			var dir := along+Vector3(0,.008*sin(row*6+col),.014*sin(row+col))
+			var center := plank+Vector3(.11*cos(row*4+col),row*.045,.122*col)
+			hill.piece(center,Vector3(2.18+.23*sin(row*5+col),.044,.119),
+				["6d5947","85735f","a38d73","746250"][(row+col)%4],Basis(dir,Vector3.UP,dir.cross(Vector3.UP).normalized()))
+	hill.wall_boundary(PackedVector3Array([plank-along,plank,plank+along]))
 	cover_bank(hill)
 	bank_plants(hill.tile_beds)
 	preload("res://world/districts/west/SchoolParking.gd").build(hill)
@@ -47,9 +59,11 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 
 # 운동장 쪽 경계는 남기고 길 쪽 석축은 내리막에 붙인다. 양면의 발 높이가 다르다.
 static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
-	var lip := [-154.56,-154.39,-154.38,-154.48,-154.52,-154.45,-154.29,-154.16,-154.04,-154.28,-155.45,-156.87]
-	var foot := [22.94,22.66,22.39,22.07,21.78,21.49,21.22,20.97,20.71,20.5,20.28,20.14]
-	hill.wall_boundary(path.duplicate())
+	var lip := [-154.56,-154.39,-154.38,-154.48,-154.52,-154.45,-154.29,-154.16,-154.04,-154.05,-154.06,-154.13,
+		-154.26,-154.54,-154.93,-155.43,-155.92,-156.34,-156.63]
+	var foot := [22.94,22.66,22.39,22.07,21.78,21.49,21.22,20.97,20.71,20.47,20.21,19.94,19.64,19.34,19.04,18.73,18.47,18.2,17.78]
+	var back := path.duplicate()
+	hill.wall_boundary(back)
 	var edge := PackedVector3Array()
 	var stones := SurfaceTool.new()
 	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -65,7 +79,12 @@ static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
 		var basis := Basis(run/span,Vector3.UP,n)
 		var depth := b.y-edge[i].y+.34
 		hill.piece((a+b)*.5-Vector3.UP*depth*.5-n*.215,Vector3(span+.04,depth,.61),"ridge_stone",basis)
-		if i>=2 and i<=8:
+		if i>=9:
+			# N144에서 보이던 흙비탈을 운동장 옹벽 뒤에 넣고 상단을 덮는다.
+			var reach := maxf(a.z-back[i-1].z,b.z-back[i].z)
+			hill.piece((a+b)*.5-Vector3.UP*.19+Vector3.FORWARD*(reach*.5+.08),
+				Vector3(span+.12,.35,reach+.15),"817e74",Basis(run/span,Vector3.UP,Vector3.BACK))
+		if i>=2:
 			for row in range(ceili(depth/.18)):
 				for col in 4:
 					quarry_face(stones,path,8*(i-1)+2*col+row%2,row)
@@ -104,8 +123,13 @@ static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
 # 이웃 돌끼리 같은 꼭짓점을 쓰고 모서리를 조금씩 깎아 줄눈을 남긴다.
 static func corner(path: PackedVector3Array,x: int,y: int) -> Vector3:
 	var i := floori(x/8.)
-	var at := path[i].lerp(path[i+1],(x%8)/8.)
+	var at := path[i].lerp(path[mini(i+1,path.size()-1)],(x%8)/8.)
 	var seed := x*47+y*129
+	if x>=64:
+		# 아랫담은 넓고 납작한 돌. 같은 사선 위에 줄눈이 겹치지 않게 꼭짓점을 흔든다.
+		var dx := .066*sin(seed*.742+x*y*.83)+.037*cos(y*.42+x*.88)
+		var dy := .063*cos(seed*.657+x*y*.25)+.027*sin(x*.512+y*.34)
+		return at+Vector3(dx,-.18*y+(dy if y else 0.),.129+.008*sin(seed))
 	return at+Vector3(.057*sin(seed),-.18*y+(.055*cos(seed*3) if y else 0.),.113)
 
 static func quarry_face(mesh: SurfaceTool,path: PackedVector3Array,x: int,y: int) -> void:
@@ -114,16 +138,30 @@ static func quarry_face(mesh: SurfaceTool,path: PackedVector3Array,x: int,y: int
 	var key := x*17+y*31
 	var center := corner(path,x,y)+Vector3.BACK*(.034+.019*cos(key))
 	var color := Color("afa99d")*(.87+.12*sin(key))
+	if x>=64:
+		center.z = corner(path,x,y).z+.014+.007*cos(key)
+		color = Color("c3b9a4")*(.91+.165*sin(key)+.095*cos(x*1.31))
 	for i in rim.size():
 		var a: Vector3 = rim[i]
 		var b: Vector3 = rim[(i+1)%rim.size()]
 		var cut := a.lerp(b,.48+.17*cos(key+i))
 		cut.z += .016+.012*sin(key+i)
+		if x>=64:
+			cut = a.lerp(b,.5)+Vector3(.01*sin(a.y+b.y),.012*cos(a.x+b.x),.006)
 		for pair in [[a,cut],[cut,b]]:
 			for pt: Vector3 in [center,pair[0],pair[1]]:
 				var v := pt.lerp(center,.057)
-				mesh.set_color(color)
-				mesh.set_uv(Vector2(v.x,v.y)*1.42)
+				if x>=64:
+					v = pt.lerp(center,.052+.015*sin(key))
+					if pt!=center:v.z -= .006
+				var uv := Vector2(v.x,v.y)*1.42
+				if x>=64:
+					# 돌마다 결을 달리하고 줄눈 안쪽에 그늘을 둔다.
+					uv = (uv*.43).rotated(key)
+					mesh.set_color(color*(1.02 if pt==center else .965+.059*cos(pt.x*57.+pt.y*24.)))
+				else:
+					mesh.set_color(color)
+				mesh.set_uv(uv)
 				mesh.add_vertex(v)
 
 static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array[Transform3D]) -> void:
