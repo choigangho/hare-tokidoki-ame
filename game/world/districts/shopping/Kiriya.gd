@@ -1,5 +1,5 @@
 extends "res://world/buildings/Shop.gd"
-## 육교 바로 아래는 커피 창, 모퉁이를 돌면 중고 카메라 진열장과 출입문이 보인다.
+## 육교 계단 쪽의 중고 카메라 진열장과 출입문, 본통 어귀 창고의 벽.
 const WOOD := "684836"
 const DARK := "392d26"
 const RIM := "ae8655"
@@ -32,7 +32,7 @@ func build(house: Dictionary,side: int) -> float:
 	var w := along.length()
 	var high := 2.4 if house.id=="B2491" else 5.4
 	# 본통 쪽 벽은 StreetMouth.gd의 골함석과 셔터가 맡는다.
-	if house.id=="B2491" and side==0:
+	if (house.id=="B2491" and side==0) or (house.id=="B2492" and side==3):
 		return w
 	for x: float in [.057,w-.057]:
 		block(x,high*.5,.032,.113,high,.094,DARK)
@@ -45,10 +45,7 @@ func build(house: Dictionary,side: int) -> float:
 	else:
 		block(w*.5,2.72,.062,w,.17,.123,DARK)
 		upper(w*.5)
-		if side==3:
-			coffee(w)
-		else:
-			display(w)
+		display(w)
 	finish_parts()
 	for child in get_children():
 		if child is GeometryInstance3D:
@@ -152,44 +149,6 @@ func display(w: float) -> void:
 	shade(w*.5,w-.1)
 	block(w*.5,2.956,.123,3.46,.558,.144,"ead9b3")
 	letter("カメラ　 霧 屋　 珈琲",Vector3(w*.5,2.96,.203),.246,INK)
-
-func coffee(w: float) -> void:
-	var x := w*.5
-	block(x,1.373,.098,3.16,1.72,.125,DARK)
-	for i in range(4):
-		block(x-1.14+i*.76,1.443,.17,.714,1.379,.03,GLASS)
-		for j in range(3):
-			block(x-1.38+i*.76+j*.24,1.45,.207,.017,1.386,.02,WOOD)
-	block(x,.796,.233,3.34,.096,.427,WOOD)
-	for i in range(7):
-		block(x-1.38+.46*i,1.98,.239,.452,.46,.038,CLOTH)
-	letter("自 家 焙 煎　　霧 屋 珈 琲",Vector3(x,1.976,.264),.164,PAPER)
-	block(.592,1.416,.114,.666,.911,.099,WOOD)
-	block(.592,1.416,.172,.604,.84,.033,"243737")
-	letter("喫 茶\n\nブレンド\nアイス珈琲\nトースト",Vector3(.592,1.44,.196),.075,PAPER)
-	for i in range(3):
-		block(4.575+i*.132,1.117,.091,.084,2.235,.12,WOOD)
-	shade(x,3.59)
-	lamp(x,2.29,.55)
-	plant(Vector3(3.89,.854,.281),.52)
-	for j in range(2):
-		var cx := 1.377+j*.247
-		vessel(cx,.85,.27,.093,.09,.013,PAPER)
-		vessel(cx,.863,.27,.044,.056,.083,"b56646" if j else "e8d7ab")
-		vessel(cx,.945,.27,.047,.047,.003,DARK)
-		block(cx+.058,.906,.27,.036,.04,.014,PAPER)
-	block(2.595,.875,.253,.61,.069,.18,DARK)
-	for i in range(3):
-		var u := 2.4+i*.195
-		vessel(u,.91,.26,.072,.072,.21,["955738","836144","745341"][i])
-		vessel(u,1.12,.26,.078,.078,.032,RIM)
-		block(u,1.018,.332,.076,.063,.006,PAPER)
-	# 육교 쪽에서 읽을 수 있는 양면 돌출 간판
-	for h: float in [2.18,3.08]:
-		block(.414,h,.425,.065,.062,.854,DARK)
-	block(.414,2.63,.522,.149,.85,.579,"d9c79f")
-	for side: float in [-1,1]:
-		letter("霧\n屋",Vector3(.414+side*.078,2.636,.522),.257,INK,side*PI/2)
 
 func store(w: float) -> void:
 	for i in range(29):

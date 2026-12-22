@@ -4169,9 +4169,9 @@ func check_kiriya() -> void:
 	follow(passage)
 	if not failed:
 		print("[town] 빵집 진열장과 옆문 골목 왕복 통과")
-	# 창고 앞에서 커피 창을 지나 모서리를 돌아 진열장 앞으로 들어간다.
+	# 창고 앞에서 셔터와 전봇대를 비켜 모서리를 돌아 진열장 앞으로 들어간다.
 	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
-		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.41,0,-82.45),
+		Vector3(259.6,0,-85.45),Vector3(260.9,0,-85.55),Vector3(262.31,0,-84.68),Vector3(263.41,0,-82.45),
 		Vector3(264.62,0,-79.90),Vector3(265,0,-74),Vector3(264,0,-68.5),Vector3(266.375,0,-61.125)])
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(way[0].x,way[0].z))
@@ -4180,7 +4180,7 @@ func check_kiriya() -> void:
 	way.reverse()
 	follow(way)
 	if not failed:
-		print("[town] 중고 카메라 가게·커피 창·창고 접근과 모퉁이 왕복 통과")
+		print("[town] 중고 카메라 가게·골함석 단층집·창고 접근과 모퉁이 왕복 통과")
 
 func check_loop(route: Array) -> void:
 	var walker := town.walker
