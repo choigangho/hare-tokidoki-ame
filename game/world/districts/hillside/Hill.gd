@@ -429,6 +429,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	leaves.finish(self)
 	if not f6_only:
 		build_outskirts(concrete,ground,extension,turn)
+		preload("res://world/districts/west/SchoolLaneBank.gd").build(self,rock)
 	finish_hill()
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
