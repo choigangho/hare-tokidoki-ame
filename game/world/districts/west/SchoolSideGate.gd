@@ -41,12 +41,14 @@ static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array
 	hill.wall_boundary(path)
 	hill.porch_pots.append(post)
 	var frame := Basis(Vector3.UP,.174)
-	hill.piece(post+Vector3.UP*.58,Vector3(.355,1.54,.36),POST,frame)
-	hill.piece(post+Vector3.UP*1.365,Vector3(.367,.054,.374),"9d9586",frame)
-	hill.piece(post+Vector3.UP*.051,Vector3(.402,.19,.405),"817e74",frame)
+	var height := 1.67 if side>0 else 1.36
+	var width := .406 if side>0 else .355
+	hill.piece(post+Vector3.UP*(height*.5-.1),Vector3(width,height+.2,width+.046),"817e74",frame)
+	hill.piece(post+Vector3.UP*(height+.009),Vector3(width+.008,.022,width+.055),POST,frame)
+	hill.piece(post+Vector3.UP*.051,Vector3(width+.025,.19,width+.074),POST,frame)
 	leaf(hill,post,side)
-	var high := 4.45 if side<0 else 2.86
-	var low := .92 if side<0 else .79
+	var high := 4.45 if side<0 else 4.12
+	var low := .92 if side<0 else 1.01
 	for i in range(1,path.size()):
 		var a := path[i-1]
 		var b := path[i]
@@ -58,6 +60,28 @@ static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array
 		var mid := (a+b)*.5
 		hill.piece(mid+Vector3.UP*(low*.5-.25),Vector3(span_m+.018,low+.5,.168),POST,slope)
 		hill.piece(mid+Vector3.UP*low,Vector3(span_m-.008,.068,.197),"9d9586",slope)
+		if side>0 and i<=4:
+			# 학교 정문 옆의 다섯 단 블록은 경사와 평행하게 쌓인다.
+			for row in 5:
+				var h := .1+row*.2
+				for col in 3:
+					var at := a+run*((col+.5)/3.)+Vector3.UP*h
+					hill.piece(at,Vector3(span_m/3.-.01,.19,.191),"817e74" if (row+col+i)%4 else POST,slope)
+		if side>0 and i==1:
+			# 첫 칸은 문 기둥 위를 비우고 운동장 안쪽으로 공막이 망을 꺾는다.
+			var inner := a+Vector3(.085,0,-1.692)
+			var panel_center := a.lerp(inner,.5)+Vector3.UP*1.81
+			hill.piece(a+Vector3.UP*1.91,Vector3(.041,.42,.041),GREEN)
+			hill.piece(inner+Vector3.UP*1.16,Vector3(.046,1.93,.046),GREEN)
+			for lift: float in [1.52,2.1]:
+				hill.span(a+Vector3.UP*lift,inner+Vector3.UP*lift,.033,.033,GREEN)
+			panels.append(Transform3D(Basis(inner-a,Vector3.UP*.58,(inner-a).cross(Vector3.UP).normalized()),panel_center))
+			# 안쪽 지주는 열린 문짝 끝에 고정하므로 문짝과 충돌선을 공유한다.
+			hill.piece(b+Vector3.UP*((high+low)*.5),Vector3(.075,high-low+.086,.075),GREEN)
+			hill.span(b+Vector3.UP*1.16,b.lerp(path[i+1],.56)+Vector3.UP*2.78,.047,.047,GREEN)
+			for h: float in [1.23,2.71,4.10]:
+				hill.piece(b+Vector3.UP*h,Vector3(.087,.057,.087),"546b62")
+			continue
 		if i==1:
 			hill.piece(a+Vector3.UP*((high+1.3)*.5),Vector3(.062,high-1.27,.062),PIPE)
 		hill.piece(b+Vector3.UP*((high+low)*.5),Vector3(.066,high-low+.086,.066),PIPE)
@@ -70,7 +94,7 @@ static func leaf(hill: Node3D,post: Vector3,side: float) -> void:
 	var hinge := post+Vector3(-side*.105,0,-.232)
 	var tip := hinge+Vector3(side*.19,0,-1.46)
 	hill.wall_boundary(PackedVector3Array([post,hinge,tip]))
-	var bottom := .226 if side>0 else .112
+	var bottom := .235 if side>0 else .112
 	for h: float in [bottom,bottom+.90]:
 		hill.span(hinge+Vector3.UP*h,tip+Vector3.UP*h,.048,.046,GREEN)
 	for i in 13:
