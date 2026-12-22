@@ -174,6 +174,7 @@ func _ready() -> void:
 			balcony.hillside(house)
 		if full and house.id=="B2559":
 			var fish_shop := preload("res://world/districts/harbor/FishShop.gd").new()
+			fish_shop.name = "FishShop"
 			add_child(fish_shop)
 			fish_shop.timber = village.surface_texture("Wood098")
 			fish_shop.build(house)
@@ -383,6 +384,10 @@ func _ready() -> void:
 		var kites := preload("res://world/weather/Kite.gd").new()
 		kites.name = "Kites"
 		village.add_child(kites)
+		var cats: Node3D = preload("res://world/animals/Cats.gd").new()
+		cats.name = "Cats"
+		add_child(cats)
+		cats.build(walker,line,get_node_or_null("FishShop"))
 		if dock and ferry:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
