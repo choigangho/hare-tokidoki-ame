@@ -45,7 +45,8 @@ PLAN = ROOT / 'tools/terrain'
 OUT = ROOT / 'game/generated'
 # B2404는 해협 계단이 창 앞을 가로질러 아래층 점포로 드나들 수 없다.
 RESIDENTIAL = ('B2231','B2243','B2377','B2393','B2404')
-ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
+NORTH_ROW = {"B2320", "B2321", "B2322", "B2324", "B2400"}
+ALLEY = NORTH_ROW | {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import rail_cut, plant, banks
@@ -498,6 +499,11 @@ def surfaces(path,parts=None):
         if path.name=='SM_Buildings.glb' and part[0]=='B_canopy':
             # B1945의 공중에 남은 차양만 제외한다. 계단 옆 기둥과 지붕은 TinGarden12에서 함께 놓는다.
             name,rgb,pos,normals,uv,tris = part
+            # B2325 위판과 처마를 같은 높이만큼 올린다. 밑면과 보 위치는 StationPlatform에서 맞춘다.
+            x, y, z = pos.T
+            platform = (x>8)&(x<114)&(abs(z+(x-100)*.52+8.5)<8)&(y>5.87)&(y<6.15)
+            pos = pos.copy()
+            pos[platform,1] += 7.94-6.134
             low = [83.08,79.07,-201.72]
             high = [86.18,79.34,-198.75]
             old = ((pos>=low)&(pos<=high)).all(1)
@@ -628,6 +634,12 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = seat_terraces(path,pos,triangles)
                 # 공동 계단이 덮는 두 집터 끝은 보행 높이 아래로 묻는다.
                 north_loop.seat_twin(pos)
+                # 역 북쪽의 옛 집터 단차를 셔터 앞과 빈터에서만 도로 아래로 낮춘다.
+                dx, dz = pos[:,0]-102.1, pos[:,2]+29.6
+                u = dx*np.cos(.25)-dz*np.sin(.25)
+                v = dx*np.sin(.25)+dz*np.cos(.25)
+                apron = (u>-11.5)&(u<15.9)&(v<-2.3)&(v>-10.4)&(pos[:,1]<3.92)
+                pos[apron,1] = np.minimum(pos[apron,1],3.23+.006*u[apron])
                 uv = np.full((len(pos),2),-128.,dtype='f')
             if name=='S_gravel':
                 # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.

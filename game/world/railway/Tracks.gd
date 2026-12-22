@@ -75,8 +75,8 @@ const WireSpan := preload("res://world/roads/WireSpan.gd")
 # 긴 가로보의 가운데 기둥은 승강장 지붕을 함께 받친다.
 const STATION_FRAMES := [
 	[Vector3(143.26,3.28,-18.39),Vector3(133.31,3.23,-32.66)],
-	[Vector3(120.19,3.33,-2.62),Vector3(105.97,3.23,-24.69)],
-	[Vector3(97.10,3.17,10.61),Vector3(81.54,3.06,-16.38)],
+	[Vector3(136.21,3.33,-12.84),Vector3(123.12,3.23,-30.64)],
+	[Vector3(102.0,3.17,8.45),Vector3(87.39,3.06,-19.13)],
 	[Vector3(74.05,3.29,23.74),Vector3(60.51,2.95,-1.24)],
 	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)],
 	[Vector3(23.62,3.05,49.73),Vector3(11.65,2.94,21.47)],
@@ -111,12 +111,12 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 	for end: Vector3 in [a,b]:
 		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
 	for dy: Vector3 in [Vector3.ZERO,rise]:
-		span(a+dy,b+dy,.16,.095,"555853")
+		span(a+dy,b+dy,.126,.094,"53524f")
 	var count := ceili(a.distance_to(b)/.68)
 	for j in count:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
-		span(start,end,.053,.048,"686a65")
+		span(start,end,.046,.042,"504f4b")
 
 func station_wires(wires: WireSpan,world: Dictionary) -> void:
 	# 건널목 구역의 마지막 접촉선·조가선·양쪽 급전선 단면 중심.

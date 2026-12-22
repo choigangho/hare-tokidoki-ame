@@ -121,6 +121,7 @@ func _ready() -> void:
 	track_line.build_track_posts()
 	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
 	mark_f6("tracks")
+	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var bay_index := -1
 	for house: Dictionary in world.houses:
 		if house.id=="B2367":
@@ -130,7 +131,7 @@ func _ready() -> void:
 		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
 		if full and house.id == "B2086":
 			continue
-		if full and house.id in preload("res://world/districts/station/StationRow.gd").HOUSES:
+		if full and house.id not in NorthRow.SHOPS and house.id in preload("res://world/districts/station/StationRow.gd").HOUSES:
 			var station_row := preload("res://world/districts/station/StationRow.gd").new()
 			add_child(station_row)
 			station_row.build(house,village.surface_texture("Wood098"),walker.shop_edges)
@@ -282,6 +283,11 @@ func _ready() -> void:
 		beam(a-Vector3.UP*.046,b-Vector3.UP*.046,.12,.134,"aaa8a0","Concrete034")
 	backdrop(full)
 	walker.configure(world,line,stair_start,landing,full)
+	if full:
+		var row := NorthRow.new()
+		add_child(row)
+		row.street(walker.shop_edges,walker.shop_landings)
+		village.plant_groups(row.beds)
 	mark_f6("roads")
 	if full:
 		build_hills(village,bay_index,false)
@@ -1663,6 +1669,9 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
 		# 육교 쪽(x>230.2)의 난간은 RailBank.gd가 그린다.
 		var drawn := ridge or west_track or last.x<230.2 or i==0
+		if i>0 and west_track and preload("res://world/districts/west/NorthRow.gd").mesh_fence(rail,last,at):
+			last = at
+			continue
 		if i>0 and drawn:
 			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
 			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")

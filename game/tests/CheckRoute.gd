@@ -7163,34 +7163,38 @@ func check_music_window() -> void:
 	print("[town] 악기점 건반 88개와 두 진열창·출입문·단차 세 줄 왕복 통과")
 
 func check_station_cases() -> void:
-	var west := town.get_node_or_null("StationRowB2320") as Node3D
-	var east := town.get_node_or_null("StationRowB2321") as Node3D
-	if not west or not east:
-		push_error("[town] 역 앞 두 점포 누락")
+	var row := town.get_node_or_null("NorthRow") as Node3D
+	if not row:
+		push_error("[town] 역 북쪽 점포 누락")
 		failed = true
 		return
-	# 차도에서 점포 쪽으로 들어갔다 나와 셔터와 계단 앞을 지나간다.
+	# N357에서 N347까지 세 줄로 왕복하고 두 점포와 셔터 앞을 드나든다.
 	for d: float in [-.18,0.,.18]:
 		var path := PackedVector3Array([Vector3(74.,0,-25.66-d)])
-		for store: Node3D in [west,east]:
-			var door := 3.14 if store==west else 4.28
-			var top := store.position.y-(.182 if store==west else .168)
-			var inside := store.to_global(Vector3(door+d,0,.48))
-			var wall := store.to_global(Vector3(door+d,0,.19))
-			if absf(town.walker.height_at(Vector2(inside.x,inside.z))-top)>.01 or is_finite(town.walker.height_at(Vector2(wall.x,wall.z))):
-				push_error("[town] 점포 윗단 높이 또는 출입문 경계 오류 "+str(inside))
+		for x: float in [-21.9,-16.,-13.9,-10.,-6.,.62,8.27,11.34,12.]:
+			var lane := row.to_global(Vector3(x,0,-.51+d))
+			path.append(lane)
+			if x< -21. or x>11.75:
+				continue
+			var shop := x< -12. or x==.62
+			var face := (-3.26 if x< -12. else -4.50) if shop else (-5.19 if x>5. else -5.03)
+			if x== -13.9:
+				face = -2.94
+			var at := row.to_global(Vector3(x+d,0,face+.53))
+			var foot := town.walker.height_at(Vector2(at.x,at.z))
+			var wall := row.to_global(Vector3(x+d,0,face))
+			town.walker.foot_y = foot
+			if not is_finite(foot) or absf(foot-lane.y-x*.006)>.08 or not town.walker.near_obstacle(Vector2(wall.x,wall.z)):
+				push_error("[town] 역 북쪽 점포 발 높이 또는 경계 오류 "+str(at)+" y="+str(foot)+" wall="+str(town.walker.near_obstacle(Vector2(wall.x,wall.z))))
 				failed = true
 				return
-			var window := 5.54 if store==west else 7.24
-			for p: Vector2 in [Vector2(.36,2.33),Vector2(door,2.33),Vector2(door,.57),
-					Vector2(door,2.33),Vector2(window,2.33),Vector2(window,1.04),Vector2(window+1.1,1.04),
-					Vector2(window+1.1,2.33)]:
-				path.append(store.to_global(Vector3(p.x+d,0,p.y)))
-		path.append(Vector3(102.,0,-32.26-d))
+			path.append(at)
+			path.append(lane)
+		path.append(Vector3(116.,0,-33.2))
 		lookout_round_trip(path)
 		if failed:
 			return
-	print("[town] 도시락집·찻집 창가와 두 출입문에서 역길까지 세 줄 왕복 통과")
+	print("[town] 역 북쪽 점포와 셔터 앞 세 줄 왕복 통과")
 
 func check_paper_toys() -> void:
 	var shop := town.get_node_or_null("StationRowB2403") as Node3D

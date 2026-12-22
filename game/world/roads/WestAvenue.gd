@@ -59,7 +59,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
 		if p.x>=57. and p.x<149.:
-			var foot := p-side*4.025
+			var row := smoothstep(97.,102.,p.x)*(1.-smoothstep(109.,115.,p.x))
+			var foot := p-side*(4.025+1.9*row)
 			# 5장 역 지하도 앞의 대기 공간. 선로 쪽으로 돌아 나와 건물 쪽 접근로를 비운다.
 			if foot.x>=93.4 and foot.x<96.8:
 				if guard[-1].x<93.4:
@@ -74,13 +75,15 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				guard.append(foot)
 		if p.x<142.:
 			var cover := p-side*3.65
-			if i>0:
+			if i>0 and (p.x<80. or p.x>117.):
 				channel(covers[-1],cover,i)
 			covers.append(cover)
 	shop_line.append(Vector3(151.248,3.659,-52.25))
 	track_line.append(Vector3(150.369,3.598,-43.698))
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):
+			if edge==track_line and edge[i].x>80. and edge[i].x<117.:
+				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
 	park_approach(roads,walker)
 	finish_parts()
