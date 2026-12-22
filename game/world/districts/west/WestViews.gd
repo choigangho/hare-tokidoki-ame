@@ -120,6 +120,10 @@ static func configure(town,air_count: int) -> void:
 
 static func select(key: String,add_view: Callable) -> bool:
 	match key:
+		"N191_000_0": add_view.call(Vector2(77.92,-120.04),87.,0.)
+		"N191_090_-25": add_view.call(Vector2(77.92,-120.04),177.,-25.)
+		"N191_180_0": add_view.call(Vector2(77.92,-120.04),267.,0.)
+		"N191_270_0": add_view.call(Vector2(77.92,-120.04),357.,0.)
 		"N197_000_0": add_view.call(Vector2(77.21,-117.91),12.,0.)
 		"N197_180_0": add_view.call(Vector2(77.21,-117.91),192.,0.)
 		"N197_180_-25": add_view.call(Vector2(77.21,-117.91),192.,-25.)

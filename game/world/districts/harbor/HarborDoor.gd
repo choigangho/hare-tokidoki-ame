@@ -38,6 +38,8 @@ func blocked(at: Vector2) -> bool:
 		return false
 	if absf(p.x-DOOR)<HALF:
 		return p.z<.365
+	if p.x>=1.12 and p.x<4.22 and p.z<1.35+.073*(p.x-1.14):
+		return true
 	if p.x<4.1:
 		return p.z<1.32
 	if p.x<DOOR:
@@ -150,6 +152,7 @@ func build(hill: Node3D) -> void:
 	for i in 18:
 		piece(Vector3(10.107+i*.044,.054,.706),Vector3(.019,.018,.155),"82827b")
 	landing_greenery(hill.tile_beds,beds)
+	stepped_blocks()
 	finish_parts()
 
 func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool) -> void:
@@ -163,14 +166,14 @@ func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool
 func landing_greenery(plants: Array,beds: Array) -> void:
 	for i in range(1,beds.size()-1):
 		var row: Array = beds[i]
-		var root := Vector3((row[0]+row[1])*.5,row[2],row[3]-.62)
+		var root := Vector3((row[0]+row[1])*.5,row[2],row[3]-(.94 if i<4 else .62))
 		var fork := root+Vector3(.11*sin(i),.39+.17*cos(i),.06)
 		span(root,fork,.077,.066,"54483b")
 		for j in 6:
 			var tip := fork+Vector3(.37*cos(j*2.4),.18+.24*j,.28*sin(j*2.4))
 			span(fork,tip,.026,.027,"514338")
 			var p := transform*tip
-			plants.append(["shrub",p.x,p.y,p.z,.54+.17*sin(j+i),i+j*.74])
+			plants.append(["shrub",p.x,p.y,p.z,(.37 if i<4 else .54)+.14*sin(j+i),i+j*.74])
 		for j in 4:
 			var p := transform*(root+Vector3(.19*j-.31,.15*sin(i+j),.48))
 			plants.append(["fern",p.x,p.y,p.z,.38+.08*sin(j),i+1.3*j])
@@ -208,11 +211,11 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 		piece(mid-Vector3.UP*.61,Vector3(.84,2.54,.33),"stone",frame)
 		piece(mid+Vector3.UP*1.14,Vector3(.83,1.04,.042),"80584e",frame)
 		for k in 17:
-			var rib := mid+axis*(k-8)*.048-frame.z*.024
-			piece(rib+Vector3.UP*1.14,Vector3(.019,1.04,.019),"9d7568" if k%3 else "925f50",frame)
+			var rib := mid+axis*(k-8)*.048
+			piece(rib+Vector3.UP*1.14,Vector3(.019,1.04,.063),"9d7568" if k%3 else "925f50",frame)
 		piece(mid+Vector3.UP*1.67,Vector3(.84,.043,.075),"594542",frame)
-		var root := mid+frame.z*.36-Vector3.UP*.48
-		var fork := root+Vector3.UP*1.87+axis*.09
+		var root := mid+frame.z*.067-Vector3.UP*.48
+		var fork := root+Vector3.UP*1.87+axis*.09+frame.z*.185
 		span(root,fork,.068,.064,"594539")
 		for k in 5:
 			var branch := fork+axis*(.36*sin(k+j))+frame.z*.086+Vector3.UP*(.27+.25*k)
@@ -225,3 +228,23 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 	tube(tubes,elbow,.093,.126,"787c7a")
 	tube(tubes,elbow+axis*.232,.061,.49,"959892",PI*.5,atan2(axis.z,-axis.x))
 	finish_tubes(tubes)
+
+# N191. 비탈 화단 앞에서 계단을 따라 한 칸씩 낮아지는 장식 블록담.
+func stepped_blocks() -> void:
+	var first := Vector3(1.14,0,1.19)
+	var axis := Vector3(1,0,.073).normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	for j in 8:
+		var top := 4.59-.185*j
+		var mid := first+axis*(.191+.382*j)
+		piece(mid+Vector3.UP*(top-.92),Vector3(.385,1.81,.113),"rim",frame)
+		for k in 10:
+			var center := mid+Vector3.UP*(top-.103-.185*k)
+			if center.y<1.95:
+				break
+			piece(center+frame.z*.041,Vector3(.377,.180,.103),"a39d8f" if (j+k)%3 else "999889",frame)
+			piece(center+frame.z*.098,Vector3(.317,.122,.018),"rim",frame)
+			for side: float in [-1.,1.]:
+				piece(center+frame.z*.11+axis*side*.164,Vector3(.011,.144,.015),"aaa591",frame)
+				piece(center+frame.z*.11+Vector3.UP*side*.067,Vector3(.334,.010,.015),"aaa591",frame)
+		piece(mid+frame.z*.019+Vector3.UP*top,Vector3(.40,.071,.258),"rim",frame)
