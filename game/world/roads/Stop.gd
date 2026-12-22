@@ -46,7 +46,7 @@ func build(data: Dictionary,cement: Texture2D) -> void:
 	shelter()
 	notices()
 	signpost(foot(data.pole))
-	for pair: Vector2 in [Vector2(-12.9,-3.2),Vector2(5.5,13.65)]:
+	for pair: Vector2 in [Vector2(-12.9,-8.1)]:
 		var a := Vector3(pair.x,0,-8.436)
 		var b := Vector3(pair.y,0,-8.436)
 		for j in range(6):

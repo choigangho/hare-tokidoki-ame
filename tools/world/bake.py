@@ -85,6 +85,7 @@ import stationery
 import east_doors
 import camera_lane
 import high_street
+import lane_shore
 import street_line
 import hillside
 from orchard import orchard
@@ -169,8 +170,12 @@ def read(path, *, street=False, scatter=False):
         pos, normals, uv = [array(part['attributes'][name]).reshape(-1,dim)
                             for name,dim in [('POSITION',3),('NORMAL',3),('TEXCOORD_0',2)]]
         triangles = array(part['indices']).reshape(-1,3)
+        if path.name in ('SM_Houses.glb','SM_Paths.glb','SM_Walls.glb','SM_Terrain.glb'):
+            triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
+            if not scatter:
+                pos = lane_shore.lower(m['name'],pos)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -497,7 +502,9 @@ def surfaces(path,parts=None):
             part = name,rgb,pos,normals,uv,tris[~old[tris].all(1)]
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
-            yield from quay.drain(read(path.with_name('SM_Paths.glb')),json.loads(path.with_name('world_v11.json').read_text()))
+            for part in quay.drain(read(path.with_name('SM_Paths.glb')),json.loads(path.with_name('world_v11.json').read_text())):
+                # 도로 페인트는 덮개가 아니므로 자르지 않는다.
+                yield part if part[0]=='Paint' else (*part[:5],lane_shore.trim('W_ditch_lid',part[2],part[5]))
             continue
         if path.name=='SM_Buildings.glb' and part[0]=='steel_deck':
             yield descent.covers(read(path.with_name('SM_Paths.glb')))
@@ -842,6 +849,7 @@ def bake(tmp):
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
     plaza.weed(trees)
+    lane_shore.weed(trees)
     avenue_shops.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")

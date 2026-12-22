@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import port_steps
+import lane_shore
 import port_road
 import piano_lane
 import bay_stairs
@@ -247,6 +248,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school.paving(z,obstacles,X0,Y0,SCALE)
     gym_stairs.paving(z,obstacles,X0,Y0,SCALE)
     stationery.paving(z,obstacles,X0,Y0,SCALE)
+    lane_shore.paving(z,obstacles,X0,Y0,SCALE)
     east_doors.paving(z,obstacles,X0,Y0,SCALE)
     east_steps.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)

@@ -24,7 +24,6 @@ const RidgeDeck := preload("res://world/districts/hillside/RidgeDeck.gd")
 var ridge_decks: Array[RidgeDeck] = []
 var decks: Array[Dictionary] = []
 var limits: Array[Rect2] = []
-var book_steps: Node3D
 var shops: Array[Node3D] = []
 var landing_texture: Texture2D
 var aggregate: Texture2D
@@ -201,20 +200,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			shop.timber = timber
 			shop.build(data)
 			shops.append(shop)
-			if data.shop=="books":
-				var stairs := preload("res://world/districts/shopping/BookSteps.gd").new()
-				shop.add_child(stairs)
-				stairs.stone = concrete
-				stairs.build(shop.width)
-				book_steps = stairs
 		if record.has("quay"):
 			var quay := preload("res://world/districts/harbor/Quay.gd").new()
 			quay.name = "Quay"
 			add_child(quay)
 			quay.build(record.quay,timber,cement)
-			var garden := preload("res://world/districts/harbor/HarborGarden.gd").new()
-			add_child(garden)
-			garden.build(concrete)
 		if record.has("porch"):
 			build_porch(record.porch,record.lane)
 		if record.has("deck"):
@@ -1762,9 +1752,7 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if at.x>349 and preload("res://world/railway/TrainSeat.gd").blocked(at):
 		return true
-	if preload("res://world/districts/hillside/TinGarden.gd").blocked(at) or preload("res://world/districts/harbor/HarborGarden.gd").blocked(at):
-		return true
-	if book_steps and book_steps.blocked(at):
+	if preload("res://world/districts/hillside/TinGarden.gd").blocked(at):
 		return true
 	if at.x>181. and at.x<201. and at.y< -125. and at.y> -151.:
 		for trunk in lemon_trees:
