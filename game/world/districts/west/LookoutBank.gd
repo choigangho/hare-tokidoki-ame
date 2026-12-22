@@ -344,9 +344,10 @@ static func gable(hill: Node3D,beds: Array) -> void:
 		beds.append(["fern",bed.x+.28,39.47,z-.31*i,.33,i*1.63])
 
 # N142 왼쪽 갈림. 돌둑이 끝나는 지점에서 위쪽 참으로 돌아 나갈 수 있다.
-const SPUR := [Vector3(145.87,37.46,-157.82), Vector3(145.84,37.54,-158.36),
-	Vector3(145.71,37.69,-158.97), Vector3(145.44,37.84,-159.46)]
-const WHITE_RAIL := [Vector3(144.13,37.45,-157.94),Vector3(145.54,37.53,-158.51),Vector3(145.33,37.83,-159.44)]
+const SPUR := [Vector3(145.87,37.39,-157.82), Vector3(145.84,37.63,-158.36),
+	Vector3(145.71,37.93,-158.97), Vector3(145.44,38.24,-159.46)]
+const WHITE_RAIL := [Vector3(144.13,38.12,-157.94),Vector3(145.33,38.24,-159.44),
+	Vector3(145.54,37.62,-158.51),Vector3(145.65,37.19,-157.89)]
 const FOOT := Rect2(144.61,-160.41,.58,.52)
 const BED := Rect2(144.1,-159.53,1.27,1.1)
 
@@ -364,8 +365,82 @@ static func near_line(at: Vector2,line: Array,radius: float) -> bool:
 			return true
 	return false
 
+# 둑의 비탈과 각진 원석. 길 쪽 돌출은 기존 막힘 안에 둔다.
+static func spur_rocks(hill: Node3D) -> void:
+	var rock := StandardMaterial3D.new()
+	var grain := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"))
+	grain.generate_mipmaps()
+	rock.albedo_texture = stair_grain(ImageTexture.create_from_image(grain))
+	rock.vertex_color_use_as_albedo = true
+	rock.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(rock)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 142315
+	for i in range(1,SPUR.size()):
+		var a: Vector3 = SPUR[i-1]
+		var b: Vector3 = SPUR[i]
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var side := axis.cross(Vector3.UP)
+		var run := (b-a).dot(axis)
+		var count := 3 if i==3 else 2
+		for j in count:
+			var pos := a.lerp(b,(j+.5)/count)-Vector3.UP*rng.randf_range(.055,.115)
+			var rings := PackedVector3Array()
+			for layer in 3:
+				var scale_x := .59 if layer==1 else rng.randf_range(.33,.48)
+				for k in 7:
+					var theta := (k+rng.randf_range(-.21,.21))*TAU/7.
+					var dx := cos(theta)*scale_x*run/count
+					var dz := sin(theta)*(.201 if layer==1 else rng.randf_range(.107,.163))
+					rings.append(pos+(b-a)*dx/run+side*dz+Vector3.UP*((layer-1)*.112+rng.randf_range(-.049,.049)))
+			var tint := Color("ffffff").lerp(Color("cac8c0"),rng.randf())
+			for k in 7:
+				var next := (k+1)%7
+				for idx: int in [k,next,k+7,next,next+7,k+7,k+7,next+7,k+14,next+7,next+14,k+14]:
+					var q := rings[idx]
+					st.set_color(tint)
+					st.set_uv(Vector2(q.x-.61*q.y,q.z-.46*q.y)*1.48)
+					st.add_vertex(q)
+				if k>0 and k<6:
+					for idx: int in [14,14+k,15+k]:
+						var q := rings[idx]
+						st.set_color(tint)
+						st.set_uv(Vector2(q.x-.61*q.y,q.z-.46*q.y)*1.48)
+						st.add_vertex(q)
+	st.generate_normals()
+	var stones := MeshInstance3D.new()
+	stones.mesh = st.commit()
+	hill.add_child(stones)
+	var soil := StandardMaterial3D.new()
+	var earth := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Ground037/Ground037_1K-JPG_Color.jpg"))
+	earth.generate_mipmaps()
+	soil.albedo_texture = ImageTexture.create_from_image(earth)
+	soil.albedo_color = Color("d9c8c3")
+	soil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(soil)
+	for i in range(1,SPUR.size()):
+		var a: Vector3 = SPUR[i-1]-Vector3.UP*.013
+		var b: Vector3 = SPUR[i]-Vector3.UP*.013
+		var edge := (b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)*.428+Vector3.UP*.011
+		var run := (b-a)*.075
+		a -= run
+		b += run
+		for q: Vector3 in [a,b,b-edge,a,b-edge,a-edge]:
+			st.set_uv(Vector2(q.x,q.z)*1.26)
+			st.add_vertex(q)
+	st.generate_normals()
+	var dirt := MeshInstance3D.new()
+	dirt.mesh = st.commit()
+	hill.add_child(dirt)
+
 static func spur(hill: Node3D,beds: Array) -> void:
 	var tubes := {}
+	if DisplayServer.get_name()!="headless":
+		spur_rocks(hill)
 	for i in range(1,SPUR.size()):
 		var a: Vector3 = SPUR[i-1]
 		var b: Vector3 = SPUR[i]
@@ -373,29 +448,31 @@ static func spur(hill: Node3D,beds: Array) -> void:
 		var run := (b-a).dot(axis)
 		var side := axis.cross(Vector3.UP)
 		var basis := Basis(axis+Vector3.UP*(b.y-a.y)/run,Vector3.UP,side)
-		hill.piece((a+b)*.5-Vector3.UP*.32,Vector3(run+.04,.52,.29),"ridge_stone",basis)
-		for j in 3:
-			var at := a.lerp(b,(j+.5)/3.)
-			var angle := sin(2.31*j+i*7.)
-			hill.piece(at-Vector3.UP*(.075+.022*angle),Vector3(run/3.+.022,.18,.33+.07*angle),
-				"ridge_stone",basis*Basis(Vector3.UP,angle*.16))
-			if j==1:
-				beds.append(["fern",at.x-.17,at.y-.11,at.z,.21,i*2.1])
+		hill.piece((a+b)*.5-Vector3.UP*.54,Vector3(run+.04,.91,.27),"ridge_stone",basis)
+		hill.piece((a+b)*.5-side*.21-Vector3.UP*.21,Vector3(run+.078,.32,.43),"806d56",basis)
+		for j in 4:
+			var tuft := a.lerp(b,(j+.5)/4.)-side*(.26+.044*sin(j*2.1))
+			beds.append(["fern",tuft.x,tuft.y-.025,tuft.z,.151+.043*sin(i*2.31+j),i*2.2+j])
+	hill.piece(Vector3(144.2,37.56,-158.22),Vector3(.28,1.05,.6),"ridge_stone")
+	hill.span(WHITE_RAIL[0]-Vector3.UP*.49,WHITE_RAIL[1]-Vector3.UP*.49,.25,.94,"ridge_stone")
+	for j in 6:
+		var edge: Vector3 = WHITE_RAIL[0].lerp(WHITE_RAIL[1],j/6.)
+		beds.append(["shrub",edge.x,edge.y-.12,edge.z,.18+.06*cos(j),j*2.34])
 	# 흰 난간은 돌둑 끝에서 왼쪽으로 꺾인다.
 	for i in WHITE_RAIL.size():
 		var p: Vector3 = WHITE_RAIL[i]
-		hill.tube(tubes,p+Vector3.UP*.21,.027,1.27,"deded6")
+		hill.tube(tubes,p+Vector3.UP*.17,.021,1.73,"deded6")
 		if i>0:
-			for h: float in [.12,.35,.58,.82]:
-				hill.span(WHITE_RAIL[i-1]+Vector3.UP*h,p+Vector3.UP*h,.033,.035,"e2e4dd")
+			for h: float in [.19,.46,.73,1.0]:
+				hill.span(WHITE_RAIL[i-1]+Vector3.UP*h,p+Vector3.UP*h,.026,.027,"e2e4dd")
 	# 원석과 보수한 디딤돌 사이를 잇는 얇은 물길 턱. 돌둑의 기존 막힘 안에 둔다.
 	for i in range(1,SPUR.size()):
-		var a: Vector3 = SPUR[i-1]+Vector3(.136,-.082,0.)
-		var b: Vector3 = SPUR[i]+Vector3(.136,-.082,0.)
+		var a: Vector3 = SPUR[i-1]+Vector3(.145,-.084,0.)
+		var b: Vector3 = SPUR[i]+Vector3(.145,-.084,0.)
 		var axis := (b-a).slide(Vector3.UP).normalized()
 		var run := (b-a).dot(axis)
 		var frame := Basis((b-a)/run,Vector3.UP,axis.cross(Vector3.UP))
-		hill.piece((a+b)*.5-Vector3.UP*.085,Vector3(run+.026,.28,.108),"938e80",frame)
+		hill.piece((a+b)*.5-Vector3.UP*.225,Vector3(run+.026,.47,.108),"938e80",frame)
 	var base := FOOT.get_center()
 	hill.piece(Vector3(base.x,37.8,base.y),Vector3(FOOT.size.x,.72,FOOT.size.y),"ridge_stone")
 	hill.tube(tubes,Vector3(base.x,40.77,base.y),.105,5.28,"969994")
@@ -403,16 +480,26 @@ static func spur(hill: Node3D,beds: Array) -> void:
 		hill.tube(tubes,Vector3(base.x,y,base.y),.111,.032,"656662")
 	hill.piece(Vector3(base.x,39.26,base.y+.108),Vector3(.064,.26,.018),"d0d1c8")
 	var soil := BED.get_center()
-	hill.piece(Vector3(soil.x,37.41,soil.y),Vector3(BED.size.x,.43,BED.size.y),"ridge_stone")
-	hill.piece(Vector3(soil.x,37.62,soil.y),Vector3(BED.size.x-.04,.054,BED.size.y-.04),"76644b")
+	hill.piece(Vector3(soil.x,37.65,soil.y),Vector3(BED.size.x,.91,BED.size.y),"ridge_stone")
+	hill.piece(Vector3(soil.x,38.10,soil.y),Vector3(BED.size.x-.04,.054,BED.size.y-.04),"76644b")
 	for i in 7:
-		beds.append(["shrub",144.74+.21*cos(i),37.63,-159.27+.16*sin(i),.32,i*1.6])
-		beds.append(["fern",144.22+i*.17,37.62,-158.77+.14*sin(i*3.7),.23+.09*cos(i),i*2.6])
+		beds.append(["shrub",144.74+.21*cos(i),38.14,-159.27+.16*sin(i),.32,i*1.6])
+		beds.append(["fern",144.22+i*.17,38.13,-158.77+.14*sin(i*3.7),.23+.09*cos(i),i*2.6])
 	hill.finish_tubes(tubes)
 
 static func front_z(lip: Array,x: float) -> float:
 	var pivot: float = lip[8] if lip.size()>8 else lip[0]
 	return -lerpf(lip[1],lip[4],clampf((x-pivot)/(lip[3]-pivot),0.,1.))
+
+static func stair_grain(grain: Texture2D) -> Texture2D:
+	var stone := grain
+	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
+	if FileAccess.file_exists(local):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(local))
+		if img and not img.is_empty():
+			img.generate_mipmaps()
+			stone = ImageTexture.create_from_image(img)
+	return stone
 
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
@@ -425,14 +512,7 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 		hill.piece(plate+Vector3(.314+.086*(i%2),.011,.058 if i<2 else -.058),Vector3(.022,.004,.019),"282a28")
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/WeatheredSteps.gdshader")
-	var stone := grain
-	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
-	if FileAccess.file_exists(local):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(local))
-		if img and not img.is_empty():
-			img.generate_mipmaps()
-			stone = ImageTexture.create_from_image(img)
-	mat.set_shader_parameter("stone",stone)
+	mat.set_shader_parameter("stone",stair_grain(grain))
 	var depths := PackedFloat32Array([-.18,-.019,0.,.055,.38])
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
