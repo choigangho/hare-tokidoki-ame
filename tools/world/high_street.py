@@ -10,7 +10,23 @@ WALLS = [
     ((274.06,81.74),(279.34,83.88),(-.1,5.8),(3.9,9.4)),
     ((262.65,76.84),(263.73,79.67),(-.1,3.1),(3.4,8.6)),
     ((259.33,75.45),(262.65,76.84),(-.1,3.7),(3.4,8.6)),
+    ((262.87,67.14),(255.99,64.37),(-.3,7.75),(3.15,9.6)),
 ]
+# 골함석 3층집으로 높인 창고의 옛 박공지붕
+SHED = [(259.08,75.33),(255.4,73.82),(253.88,77.61),(256.94,80.22)]
+
+
+def open_shed(pos,triangles):
+    if not len(triangles):
+        return triangles
+    p = pos[triangles]
+    inside = np.ones(len(p),bool)
+    for a,b in zip(SHED,SHED[1:]+SHED[:1]):
+        a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u)
+        out = np.array([-u[1],u[0]])
+        d = (np.stack([p[:,:,0],-p[:,:,2]],axis=2)-a)@out
+        inside &= (d<.95).all(1)
+    return triangles[~(inside&(p[:,:,1]>5.85).all(1)&(p[:,:,1]<9.).all(1))]
 
 
 def clear(name,pos,triangles):

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // 상점가 앞면 마감. 벽마다 정한 틀의 x(가로), y(높이)로 무늬를 이어 붙인다.
-// 0 셔터, 1 흰 판재, 2 거친 미장, 3 가로 널, 4 세로 살, 5 작은 벽돌 타일
+// 0 셔터, 1 흰 판재, 2 거친 미장, 3 가로 널, 4 세로 살, 5 작은 벽돌 타일, 6 세로 골함석
 uniform int kind;
 uniform vec3 tint : source_color;
 uniform mat4 wall_inverse;
@@ -28,6 +28,7 @@ void fragment() {
 	float drip = texture(grain,q*vec2(1.9,.13)).r;
 	vec3 col = tint*(.70+.62*fine+.42*broad);
 	float bump = 0.;
+	float lean = 0.;
 	float rough = .86;
 	if (kind==0) {
 		float s = fract(q.y/.078);
@@ -60,6 +61,13 @@ void fragment() {
 		float g = max(groove(q.y,.072,.006),groove(q.x+mod(row,2.)*.107,.214,.006));
 		col *= 1.-.45*g;
 		rough = .6;
+	} else if (kind==6) {
+		float show = clamp(1.6-fwidth(q.x)/.045,0.,1.);
+		float wave = sin(q.x*TAU/.11);
+		col *= mix(1.,.80+.24*wave,show)*(1.-.35*groove(q.y+.4,2.73,.008));
+		lean = cos(q.x*TAU/.11)*.42*show;
+		col = mix(col,vec3(.19,.12,.075),smoothstep(.40,.52,drip*.7+broad*.3)*.35);
+		rough = .52;
 	}
 	// 바닥에서 튄 물자국
 	col *= mix(.72,1.,smoothstep(-.2,.42,q.y+broad*.3));
@@ -68,5 +76,9 @@ void fragment() {
 	if (abs(bump)>.001 && abs(face.y)<.5) {
 		vec3 up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 		NORMAL = normalize(NORMAL+up*bump);
+	}
+	if (abs(lean)>.001 && abs(face.y)<.5) {
+		vec3 up = normalize((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+		NORMAL = normalize(NORMAL+normalize(cross(up,NORMAL))*lean);
 	}
 }
