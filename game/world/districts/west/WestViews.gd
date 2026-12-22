@@ -125,6 +125,11 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N289_090_0": add_view.call(Vector2(107.95,-75.25),75.,0.)
 		"N284_090_0": add_view.call(Vector2(109.48,-76.19),84.,0.)
 		"N271_270_0": add_view.call(Vector2(116.32,-81.84),270.,0.)
+		"N149_090_0": add_view.call(Vector2(180.3,-151.2),90.,0.)
+		# 학교 앞 세 곳의 색인 위치에 바닥이 없어 인접 보행면에서 추정.
+		"N150_000_0": add_view.call(Vector2(205.65,-151.825),0.,0.)
+		"N151_000_0": add_view.call(Vector2(209.875,-152.6),0.,0.)
+		"N159_000_0": add_view.call(Vector2(218.95,-142.375),0.,0.)
 		# 전망길 갈림과 윗집 층계 방향으로 추정. 같은 자리의 V07은 색인 화각 40도로 별도 촬영한다.
 		"N142_000_0": add_view.call(Vector2(146.66,-157.47),355.,0.)
 		"N171_000_0": add_view.call(Vector2(127.73,-136.24),337.,0.)

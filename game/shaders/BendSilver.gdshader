@@ -5,14 +5,15 @@ uniform float scale_uv;
 varying vec3 local_eye;
 
 void vertex() {
-	local_eye = transpose(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz)-VERTEX;
+	local_eye = inverse(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz)-VERTEX;
 }
 
 void fragment() {
 	vec2 p = (UV-.5)*vec2(2.,-2.);
 	float rr = dot(p,p);
 	if (rr>1.) discard;
-	vec3 n = normalize(vec3(p*.52-vec2(0.,.14),1.));
+	float curve = .52*length(MODEL_MATRIX[0].xyz);
+	vec3 n = normalize(vec3(p*curve-vec2(0.,.14),1.));
 	vec3 ray = reflect(-normalize(local_eye),n);
 	vec2 uv = .5-ray.xy*scale_uv/max(ray.z,.05);
 	float edge = max(abs(uv.x-.5),abs(uv.y-.5));

@@ -42,6 +42,9 @@ func build(player: Camera3D,base: Vector3,angle: float,wall := false) -> void:
 		cylinder(Vector3(0,y,0),.055,.046,"726e61")
 		piece(Vector3(0,y,.109),Vector3(.056,.055,.23),"726e61")
 	finish_parts()
+	build_lens(.233 if wall else 0.)
+
+func build_lens(tilt_angle: float) -> void:
 	var first := get_child_count()
 	cylinder(Vector3(0,2.52,.226),.419,.084,ORANGE,true)
 	cylinder(Vector3(0,2.52,.271),.392,.025,"333a3b",true)
@@ -57,9 +60,9 @@ func build(player: Camera3D,base: Vector3,angle: float,wall := false) -> void:
 	lens.visible = false
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lens)
-	if wall:
+	if tilt_angle>0.:
 		var pivot := Vector3(0,2.52,.18)
-		var pitch := Basis(Vector3.RIGHT,.233)
+		var pitch := Basis(Vector3.RIGHT,tilt_angle)
 		var tilt := Transform3D(pitch,pivot-pitch*pivot)
 		for i in range(first,get_child_count()):
 			var part := get_child(i) as Node3D
@@ -78,7 +81,7 @@ func _process(_delta: float) -> void:
 	view.environment = eye.environment
 	view.fov = FOV
 	view.far = 110
-	view.global_transform = Transform3D(lens.global_basis*Basis(Vector3.UP,PI),lens.global_position+lens.global_basis.z*.14)
+	view.global_transform = Transform3D(lens.global_basis.orthonormalized()*Basis(Vector3.UP,PI),lens.global_position+lens.global_basis.z.normalized()*.14)
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree():
 		return
