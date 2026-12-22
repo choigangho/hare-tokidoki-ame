@@ -297,7 +297,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			add_child(bend)
 			wall_boundary(bend.build(part_material,tile_beds,timber))
 			wall_boundary(bend.screen_edge)
-			bend.worn_steps(record.lips,aggregate)
+			bend.worn_steps(aggregate)
 		for points: Array in record.rails:
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.

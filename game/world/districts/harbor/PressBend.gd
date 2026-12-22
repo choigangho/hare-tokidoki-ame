@@ -160,8 +160,32 @@ func lower_screen(beds: Array) -> void:
 			piece((root+top-Vector3.UP*.85)*.5,Vector3(.065,top.y-root.y+.85,.057),"51483f",frame)
 			beds.append(["shrub",top.x,top.y-.22,top.z,.62+.15*cos(i+j),i+j*.82])
 
-# N276. 기존 단의 각도와 높이를 그대로 따라 표면에 얇은 보수층을 얹는다.
-func worn_steps(lips: Array,grain: Texture2D) -> void:
+# N276 사진에서 추정한 각 단의 오른쪽·왼쪽 끝 깊이, 중앙의 휨, 높이.
+# 아랫단은 왼쪽 돌담을 감싸며 벌어지고 중간부터 윗길 쪽으로 방향을 바꾼다.
+const COURSES := [
+	Vector4(81.54,82.34,-.058,31.494), Vector4(81.81,82.50,-.022,31.688),
+	Vector4(82.12,82.64,.042,31.851), Vector4(82.53,82.81,.017,32.044),
+	Vector4(82.84,83.04,.062,32.213), Vector4(83.16,83.22,.037,32.392),
+	Vector4(83.48,83.40,-.017,32.568), Vector4(83.77,83.58,-.062,32.751),
+	Vector4(84.03,83.88,-.031,32.924), Vector4(84.29,84.21,.045,33.112),
+	Vector4(84.57,84.60,.053,33.276), Vector4(84.92,84.98,.019,33.462),
+	Vector4(85.26,85.30,-.018,33.628)]
+const FOOTPRINT := Rect2(64.07,-85.6,1.70,4.15)
+
+static func edge_depth(i: int,t: float) -> float:
+	if i==COURSES.size():
+		return 85.61
+	var c: Vector4 = COURSES[i]
+	return lerpf(c.x,c.y,t)+4.*t*(1.-t)*(c.z+.012*sin(t*TAU+i))
+
+static func step_floor(at: Vector2,ground: float) -> float:
+	var t := (65.77-at.x)/FOOTPRINT.size.x
+	for i in range(COURSES.size()-1,-1,-1):
+		if -at.y>=edge_depth(i,t):
+			return COURSES[i].w
+	return ground
+
+func worn_steps(grain: Texture2D) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
 	var mat := ShaderMaterial.new()
@@ -172,32 +196,28 @@ func worn_steps(lips: Array,grain: Texture2D) -> void:
 	surface.set_material(mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 276135
-	for i in lips.size():
-		var row: Array = lips[i]
-		var forward := Vector3(row[6],0,-row[7])
-		var a := Vector3(row[0],row[2],-row[1])-forward*.014
-		var b := Vector3(row[3],row[5],-row[4])-forward*.014
-		var axis := a.direction_to(b)
-		a -= axis*.025
-		b += axis*.025
+	for i in COURSES.size():
+		var level: float = COURSES[i].w
+		var rise: float = level-COURSES[i-1].w if i>0 else .245
 		var prev := PackedVector3Array()
 		var colors := PackedColorArray()
 		var base := Color("afbac1").srgb_to_linear()*rng.randf_range(.96,1.23)
 		for j in 31:
 			var t := j/30.
-			var p := a.lerp(b,t)
+			var start := edge_depth(i,t)
+			var depth := edge_depth(i+1,t)-start
+			var p := Vector3(65.77-FOOTPRINT.size.x*t,level,-start)
 			var wear := sin(t*PI)
-			var chip := rng.randf_range(.003,.024)
-			var depth := .31-.058*t
+			var chip := rng.randf_range(.003,.022)+.014*pow(absf(sin(j*.42+i*2.3)),5.)
 			var band := PackedVector3Array([
-				p-forward*.009-Vector3.UP*.173,
-				p-forward*(chip+.003)-Vector3.UP*.016,
-				p-forward*chip+Vector3.UP*.002,
-				p+forward*.041+Vector3.UP*.012,
-				p+forward*.148+Vector3.UP*.011,
-				p+Vector3.FORWARD*depth+Vector3.UP*.009])
-			var tint := base*rng.randf_range(.71,1.12)*(.68+.32*wear)
-			var shades := PackedColorArray([tint*.17,tint*.29,tint*.49,tint*.98,tint*.90,tint*.51])
+				p+Vector3(0,-rise-.018,.004),
+				p+Vector3(0,-.017-chip*.54,chip),
+				p+Vector3(0,-.003-chip*.59,chip*.49),
+				p+Vector3(0,.003-chip*.14,-.025-chip*.58),
+				p+Vector3(0,-.003*wear,-depth*.58),
+				p+Vector3(0,0.,-depth-.007)])
+			var tint := base*rng.randf_range(.64,1.13)*(.68+.32*wear)
+			var shades := PackedColorArray([tint*.115,tint*.22,tint*.36,tint*.98,tint*.90,tint*.51])
 			if j>0:
 				for k in 5:
 					for idx: int in [k,k+6,k+7,k,k+7,k+1]:
@@ -222,7 +242,7 @@ func flank_stones() -> void:
 	for side: float in [-1.,1.]:
 		var left := side<0.
 		var x := 64. if left else 65.84
-		var start := 82.41 if left else 81.67
+		var start := 82.445 if left else 81.515
 		var length := 85.58-start
 		for i in 8:
 			var z := start+length*(i+.5)/8.
@@ -231,7 +251,16 @@ func flank_stones() -> void:
 			var height := top-toe
 			if height<.1:
 				continue
-			var lean := Basis(Vector3.RIGHT,Vector3.UP+Vector3.RIGHT*side*.106,Vector3.BACK)
-			var inset := .003+rng.randf_range(-.009,.013)
-			var center := Vector3(x+side*(inset+.053*height),toe+height*.5,-z)
-			piece(center,Vector3(.307,height,length/8.+.071),"press_stone",lean)
+			var a := flank_offset(i/8.,side)
+			var b := flank_offset((i+1)/8.,side)
+			var slope := (a-b)*8./length
+			var lean := Basis(Vector3.RIGHT,Vector3.UP+Vector3.RIGHT*side*.094,Vector3.BACK+Vector3.RIGHT*slope)
+			var inset := (a+b)*.5+rng.randf_range(-.006,.006)
+			var center := Vector3(x+inset+side*.047*height,toe+height*.5,-z)
+			piece(center,Vector3(.307,height,length/8.+.041),"press_stone",lean)
+
+func flank_offset(t: float,side: float) -> float:
+	# 아랫단에서는 오른쪽이 먼저 좁아지고 중간 참 위로 두 벽이 함께 휜다.
+	var pinch := .118*sin(PI*t)
+	var drift := -.061*sin(t*TAU)+.014*cos(3.*PI*t)
+	return drift-side*pinch

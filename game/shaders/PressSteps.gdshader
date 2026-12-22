@@ -16,7 +16,9 @@ void fragment() {
 	float wash = smoothstep(.17,.41,damp+.68*(dust-.31));
 	float wear = clamp(.78+2.68*(grit.r-.31)+1.52*(dust-.31)+.32*wash,.32,1.32);
 	vec3 stone = COLOR.rgb*mix(vec3(.46,.49,.53),vec3(.71,.70,.67),wash);
-	ALBEDO = stone*wear*(1.-.42*close*fleck);
+	float grit2d = texture(grain,mat2(vec2(.72,.69),vec2(-.69,.72))*p*5.1).b;
+	float pit = smoothstep(.32,.48,grit2d+abs(grit.r-.31));
+	ALBEDO = stone*wear*(1.-.42*close*fleck)*clamp(.96+4.2*(grit2d-.31)-.82*pit,.47,1.22);
 	if (plaster) {
 		// N281 담의 꺾인 미장 보수선과 기와 아래 빗물 자국.
 		vec2 wall = vec2(dot(world.xz,vec2(.655,.756)),world.y);
