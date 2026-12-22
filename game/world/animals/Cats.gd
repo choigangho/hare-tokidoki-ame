@@ -2,7 +2,6 @@ class_name HareCats extends Node3D
 ## 마을 고양이들이 있는 자리와 하루. 가까이 가면 쳐다보고, 골목 고양이는 앞장서 걷다가 앉아 기다린다.
 const Cat := preload("res://world/animals/Cat.gd")
 const Walk := preload("res://player/Walk.gd")
-const PACE := .4133            # tools/animals/cat.py의 WALK speed. 발이 미끄러지지 않는 빠르기
 const NEAR := 45.
 var walker: Walk
 var residents: Array[Dictionary] = []
@@ -16,11 +15,38 @@ func build(town_walker: Walk,alley: PackedVector3Array,shop: Node3D) -> void:
 	settle("고등어",path[0],path[1]-path[0],"sit",["sit","groom","sit","loaf"],1.4,path)
 	# 녹나무 쉼터의 삼색이
 	settle("삼색",Vector2(245.1,-128.1),Vector2(.5,-1.),"loaf",["loaf","sleep","loaf","sit","groom"],2.)
+	# 삼색이 곁에서 늘어지게 자는 귀 접힌 회색
+	settle("회색",clear_spot(Vector2(243.7,-127.4),.9),Vector2(1.,-.4),"sleep",["sleep","loaf","sleep","sit"],0.)
+	# 골목 끝에 자리 잡은 장모 치즈. 고등어가 앞장서 가면 여기서 만난다
+	var end := path[path.size()-1]
+	settle("치즈",clear_spot(end+(end-path[path.size()-2]).normalized()*1.2,.9),path[path.size()-2]-end,"loaf",["loaf","groom","loaf","sleep","sit"],1.)
 	if shop:
 		# 금붕어 수조를 들여다보는 검은 고양이
 		var at := shop.to_global(Vector3(1.36,0,1.02))
 		var look := -shop.global_basis.z
 		settle("검정",Vector2(at.x,at.z),Vector2(look.x,look.z),"sit",["sit","sit","loaf"],3.)
+
+## 바라는 자리 둘레에서 바닥이 고르고 걸리는 것이 없으며 다른 고양이와 떨어진 곳을 찾는다.
+func clear_spot(want: Vector2,apart: float) -> Vector2:
+	for ring in 13:
+		var turns := maxi(1,ring*6)
+		for k in turns:
+			var at := want+Vector2.from_angle(TAU*k/turns)*ring*.2
+			var h := walker.height_at(at)
+			var good := is_finite(h) and not walker.near_obstacle(at)
+			for one in residents:
+				var cat: Cat = one.cat
+				good = good and Vector2(cat.position.x,cat.position.z).distance_to(at)>=apart
+				if not (one.path as PackedVector2Array).is_empty():
+					good = good and (one.path as PackedVector2Array)[-1].distance_to(at)>=apart
+			for d: Vector2 in [Vector2(.26,0),Vector2(-.26,0),Vector2(0,.26),Vector2(0,-.26)]:
+				if not good:
+					break
+				var side := walker.height_at(at+d)
+				good = is_finite(side) and absf(side-h)<.03 and not walker.near_obstacle(at+d)
+			if good:
+				return at
+	return want
 
 func settle(coat: String,at: Vector2,facing: Vector2,start: String,day: Array,seed: float,path := PackedVector2Array()) -> void:
 	var h := walker.height_at(at)
@@ -77,7 +103,7 @@ func stroll(one: Dictionary,gap: float,delta: float) -> void:
 	var flat := Vector2(cat.position.x,cat.position.z)
 	var next := path[one.leg+1]
 	var way := flat.direction_to(next)
-	var pace := PACE*cat.player.speed_scale
+	var pace := cat.pace*cat.player.speed_scale
 	cat.player.speed_scale = move_toward(cat.player.speed_scale,2.4 if gap<1.6 else 1.35,delta*1.5)
 	cat.rotation.y = lerp_angle(cat.rotation.y,atan2(-way.x,-way.y),1.-exp(-5.*delta))
 	flat = flat.move_toward(next,pace*delta)

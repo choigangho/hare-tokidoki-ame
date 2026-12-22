@@ -41,10 +41,12 @@ class Blob:
         s.lo, s.hi = np.minimum(s.a, s.b)-r, np.maximum(s.a, s.b)+r
 
     def grow(s, move, size):
-        """통째로 옮기고 키운다. move 는 점을 옮기는 함수, size 는 배율."""
-        s.a, s.b, s.k = move(s.a), move(s.b), s.k*size
-        s.ra, s.rb = s.ra*size, s.rb*size
-        s.radii = None if s.radii is None else s.radii*size
+        """통째로 옮기고 키운다. move 는 점을 옮기는 함수, size 는 배율(축마다 달라도 된다)."""
+        each = np.broadcast_to(np.asarray(size, float), 3)
+        mean = each.mean()
+        s.a, s.b, s.k = move(s.a), move(s.b), s.k*mean
+        s.ra, s.rb = s.ra*mean, s.rb*mean
+        s.radii = None if s.radii is None else s.radii*(each if np.allclose(s.axes, np.eye(3)) else mean)
         s.bound()
 
     def dist(s, p):

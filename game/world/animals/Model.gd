@@ -10,6 +10,7 @@ static func fetch(key: String) -> Node3D:
 			push_error("동물 모형을 읽지 못함 "+key)
 			return null
 		var scene := doc.generate_scene(state,20.)
+		scene.set_meta("look",(state.json["asset"] as Dictionary).get("extras",{}))
 		var pack := PackedScene.new()
 		pack.pack(scene)
 		scene.free()

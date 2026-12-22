@@ -9,7 +9,7 @@ uniform float striped = 1.;
 uniform float whites = 1.;
 uniform float patched = 0.;
 uniform float seed = 0.;
-uniform float blink = 0.;
+uniform float share = .5;       // 삼색에서 짙은 얼룩이 차지하는 만큼
 
 float hash3(vec3 p) {
 	p = fract(p*vec3(.1031,.1030,.0973));
@@ -40,12 +40,14 @@ vec3 coat(vec3 rest,vec4 mask,vec3 way) {
 	tint = mix(tint,mark,(1.-smoothstep(.05,.35,tick))*.22*striped);
 	if (patched>.5) {
 		vec3 o = vec3(seed*3.1,seed*1.7,seed);
-		float a = noise3(q*vec3(15.,13.,15.)+o);
-		float b = noise3(q*vec3(17.,15.,17.)+o+19.);
-		float top = smoothstep(.135,.23,rest.y);
+		// 작은 점이 아니라 등에 얹힌 큼직한 얼룩. 가장자리는 두 빛깔 털이 섞인다
+		float a = noise3(q*vec3(11.,10.,12.)+o);
+		float b = noise3(q*vec3(12.,11.,13.)+o+19.);
+		float top = smoothstep(.150,.235,rest.y);
 		vec3 white_coat = pale;
-		white_coat = mix(white_coat,patch_a*(.86+.28*tick),smoothstep(.485,.515,a*mix(.72,1.12,top)));
-		tint = mix(white_coat,patch_b*(.8+.9*tick),smoothstep(.525,.555,b*mix(.70,1.10,top)));
+		white_coat = mix(white_coat,patch_a*(.88+.26*tick),smoothstep(.47,.53,a*mix(.62,1.12,top)));
+		vec3 dusk = mix(patch_b,patch_b*1.55+patch_a*.10,smoothstep(.35,.85,tick)*.8);
+		tint = mix(white_coat,dusk,smoothstep(1.02-share,1.10-share,b*mix(.66,1.08,top)));
 	}
 	tint = mix(tint,pale,smoothstep(.36,.66,mask.g+(frizz-.5)*.45)*whites);
 	return tint;

@@ -182,4 +182,8 @@ A single 4:5 portrait, edge-to-edge faded sepia silver gelatin wedding photo fro
 
 ## 마을 동물
 
-고양이·솔개·금붕어는 `python3 tools/animals/build.py [cat kite goldfish]`가 numpy만으로 만들어 `game/assets/animals/`에 넣는다. 치수·무늬·자세·동작은 `tools/animals/cat.py`, `kite.py`, `goldfish.py`에서 고친다. 고양이가 있는 자리와 하루는 `game/world/animals/Cats.gd`, 무늬 색은 `Cat.gd`의 `COATS`에 있다. 고양이 얼굴은 실제 크기로 빚어 `SIZE`만큼 키우므로, 눈과 입의 자리(`EYE`, `mouth`)를 옮기면 `CatSkin.gdshader`의 같은 값도 고친다. 털 길이의 기준 `FUR`는 `CatFur.gdshader`의 `tall`과 같아야 한다. 고양이의 걷는 빠르기를 바꾸면 발이 미끄러지지 않도록 `cat.py`의 `WALK`와 `Cats.gd`의 `PACE`를 함께 맞춘다.
+고양이·솔개·금붕어는 `python3 tools/animals/build.py [cat kite goldfish]`가 numpy만으로 만들어 `game/assets/animals/`에 넣는다. 치수·무늬·자세·동작은 `tools/animals/cat.py`, `kite.py`, `goldfish.py`에서 고친다.
+
+- 고양이는 다섯 종류다: 고등어(`tabby`), 꼬리 짧은 삼색(`calico`), 장모 치즈(`ginger`), 귀 접힌 회색(`grey`), 날렵한 검정(`black`). 체형·귀·털·꼬리·눈매는 `cat.py`의 `BREEDS`, 빛깔은 `Cat.gd`의 `BREEDS`에 있다. `build.py grey`처럼 하나만 만들 수 있다. 앉는 높이와 꼬리 각도, 털 고를 때 앞발 자리는 `fit()`이 종류마다 스스로 찾는다.
+- 얼굴은 실제 크기로 빚어 `head` 배율로 키운다. 눈은 얼굴에 붙은 막 위에 셰이더로 그리며, 눈매와 털 길이, 걷는 빠르기는 glb에 실려 `Cat.gd`가 셰이더에 넘긴다. 입과 코의 자리(`mouth`, 코)를 옮기면 `CatLids.gdshaderinc`의 같은 식도 고친다.
+- 고양이가 있는 자리와 하루는 `game/world/animals/Cats.gd`에 있다.

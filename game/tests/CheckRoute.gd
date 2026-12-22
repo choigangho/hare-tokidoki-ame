@@ -5868,7 +5868,7 @@ func check_door_paths(shops: Dictionary) -> void:
 
 func check_cats() -> void:
 	var cats := town.get_node_or_null("Cats") as HareCats
-	if not cats or cats.residents.size()!=3:
+	if not cats or cats.residents.size()!=5:
 		push_error("[town] 고양이 자리 누락")
 		failed = true
 		return
@@ -5877,7 +5877,7 @@ func check_cats() -> void:
 		var cat: HareCat = one.cat
 		var flat := Vector2(cat.position.x,cat.position.z)
 		if absf(walker.height_at(flat)-cat.position.y)>.01 or walker.near_obstacle(flat):
-			push_error("[town] 고양이 발밑 또는 자리 오류 "+str(cat.position))
+			push_error("[town] 고양이 발밑 또는 자리 오류 "+cat.breed+str(cat.position))
 			failed = true
 			return
 		for clip in ["idle","walk","sit","groom","loaf","sleep","sit_down","stand_up","lie_down","rise","curl_up","wake"]:
@@ -5897,7 +5897,7 @@ func check_cats() -> void:
 				failed = true
 				return
 			last = h
-	print("[town] 고양이 세 마리 자리·동작 열두 가지와 앞장서는 골목길 통과")
+	print("[town] 고양이 다섯 마리 자리·동작 열두 가지와 앞장서는 골목길 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite

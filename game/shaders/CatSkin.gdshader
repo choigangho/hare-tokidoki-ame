@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "Coat.gdshaderinc"
+#include "CatLids.gdshaderinc"
 varying vec3 rest;
 varying vec3 way;
 varying vec4 mask;
@@ -15,19 +16,26 @@ void fragment() {
 	// 코와 귓속, 발바닥의 맨살
 	vec3 flesh = leather*(.86+.2*noise3(rest*900.));
 	tint = mix(tint,flesh,smoothstep(.25,.62,mask.b));
-	// 눈가의 검은 테. 눈을 감으면 가늘게 모인 선이 된다
-	vec3 e = vec3(rest.x-.2350,rest.y-.3005,abs(rest.z)-.0225);
-	float line = smoothstep(.0013,.0004,abs(e.y+.0032-.30*(-e.x*.4+e.z*.92)-15.*e.z*e.z))*smoothstep(.0148,.0120,length(e.xz));
-	vec3 look = normalize(vec3(1.,.02,.40));
-	float round_eye = length((e-look*dot(e,look))*vec3(1.,1.08,1.));
-	float ring = smoothstep(.0141,.0130,round_eye)*step(length(e),.0300);
-	float dark = mix(ring,line,smoothstep(.4,.9,blink));
-	tint = mix(tint,vec3(.055,.036,.028),dark*.9);
-	// 입술 사이 골
+	// 눈 둘레: 눈꺼풀 가까이가 짙고 눈 앞머리에서 코 쪽으로 그늘이 흐른다
+	vec2 e = eye_plane(rest);
+	float near_eye = smoothstep(1.45,1.02,length(e*vec2(.95,1.12)))*step(.205,rest.x);
+	tint *= 1.-.20*near_eye;
+	float tear = smoothstep(.16,.03,abs(e.y+.10+(-1.-e.x)*.75))*smoothstep(-1.75,-1.05,e.x)*step(e.x,-.95)*step(.205,rest.x);
+	tint *= 1.-.40*tear;
+	float nose = smoothstep(.0004,-.0004,nose_leather(rest));
+	tint = mix(tint,flesh*(.82+.30*smoothstep(.286,.292,rest.y)),nose);
+	// 콧구멍과 수염 자리의 점
 	float w = abs(rest.z);
-	float curve = .2746-.0032*sin(PI*clamp(w/.0125,0.,1.15));
-	float lips = smoothstep(.0009,.0003,abs(rest.y-curve))*smoothstep(.0142,.0120,w)*step(.2440,rest.x);
-	lips = max(lips,smoothstep(.0008,.0003,w)*step(.2746,rest.y)*step(rest.y,.2850)*step(.2560,rest.x)*.8);
+	vec2 nostril = (vec2(w,rest.y)-vec2(.0031,.2879))*mat2(vec2(.85,.52),vec2(-.52,.85));
+	tint = mix(tint,vec3(.07,.035,.035),smoothstep(1.,.55,length(nostril/vec2(.0014,.0007)))*step(.255,rest.x)*.9);
+	for (int k = 0; k<3; k++) {
+		float row = .2832-.0027*float(k);
+		float col = clamp(round((w-.0074)/.0027-float(k)*.5),0.,3.);
+		vec2 dot_at = vec2(.0074+(col+float(k)*.5)*.0027,row+col*.0003);
+		tint *= 1.-.45*smoothstep(.00060,.00030,length(vec2(w,rest.y)-dot_at))*step(.240,rest.x);
+	}
+	// 입술 사이 골
+	float lips = smoothstep(.0009,.0003,lip_line(rest));
 	tint = mix(tint,vec3(.16,.09,.08),lips*.85);
 	ALBEDO = tint;
 	ROUGHNESS = mix(.88,.48,smoothstep(.4,.8,mask.b)*step(.262,rest.x));
@@ -40,8 +48,4 @@ void fragment() {
 	float det = dot(dx,r1);
 	vec3 grad = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2);
 	NORMAL = normalize(abs(det)*NORMAL-grad*.6);
-	// 감은 눈꺼풀은 펴진 면을 따라 빛을 받는다
-	vec3 flat_side = normalize(cross(dx,dy));
-	flat_side *= dot(flat_side,VIEW)<0. ? -1. : 1.;
-	NORMAL = normalize(mix(NORMAL,flat_side,smoothstep(.0185,.0165,round_eye)*step(length(e),.0300)*smoothstep(.2,.7,blink)));
 }

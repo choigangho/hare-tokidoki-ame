@@ -1,12 +1,14 @@
-"""동물 모형을 게임이 읽는 glb 로 만든다.   python3 tools/animals/build.py [cat kite goldfish]
+"""동물 모형을 게임이 읽는 glb 로 만든다.   python3 tools/animals/build.py [cat kite goldfish | tabby calico ginger grey black]
 
 한 파일에 살갗, 털 받침(성긴 살갗), 눈, 수염, 뼈대, 동작을 넣는다. 앞은 Godot 규칙대로 -Z.
 """
 import importlib
 import json
+import os
 import struct
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -79,7 +81,9 @@ def attributes(g, V, N, top, w, tangent=None, color=None, uv=None, uv2=None):
     if uv2 is not None:
         a['TEXCOORD_1'] = g.acc(uv2.astype('f'), 'VEC2', 34962)
     a['JOINTS_0'] = g.acc(top.astype('B'), 'VEC4', 34962)
-    a['WEIGHTS_0'] = g.acc(w.astype('f'), 'VEC4', 34962)
+    q = np.floor(w*255).astype(int)
+    q[np.arange(len(q)), w.argmax(1)] += 255-q.sum(1)
+    a['WEIGHTS_0'] = g.acc(q.astype('B'), 'VEC4', 34962, norm=True)
     return a
 
 
@@ -94,18 +98,22 @@ def correctives(animal, s, V, T, N, top, w):
     for name, fn in animal.SHAPES.items():
         P = rig.placed(animal, *solve(animal, fn()))
         A, M = rig.deform(V, P, animal.NAMES, top, w)
-        d = sc.smooth(sc.settle(s, A, P, steps=6)-A, E, 8)
+        d = sc.smooth(sc.settle(s, A, P, steps=12)-A, E, 14)
         d = np.linalg.solve(M+np.eye(3)*1e-3, d[..., None])[..., 0]
-        d *= np.minimum(1, .02/np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9))
+        d *= np.minimum(1, .035/np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9))
         out[name] = d
     out.update(animal.extra_shapes(s, V, N, top, w))
     return out
 
 
-def build(name):
+def build(name, breed=None):
     t0 = time.time()
     animal = importlib.import_module(name)
     g = Glb()
+    if breed:
+        animal.use(breed)
+        g.j['asset']['extras'] = animal.LOOK         # 셰이더와 게임이 함께 읽는 값
+        name = f'{name}_{breed}'
     if hasattr(animal, 'make'):                      # 뼈대 없이 모양만 있는 것
         return animal.make(g, OUT/f'{name}.glb')
     s = animal.body()
@@ -130,7 +138,7 @@ def build(name):
         if targets:
             m['weights'] = [0]*len(targets)
             m['extras'] = dict(targetNames=targets)
-            morphed.append(len(nodes))
+            morphed.append((len(nodes), targets))
         g.j['meshes'].append(m)
         nodes.append(dict(name=label, mesh=len(g.j['meshes'])-1, skin=0))
 
@@ -159,7 +167,11 @@ def build(name):
         else:
             top, w = bone
         a = attributes(g, V, N, top, w, uv=uv, uv2=uv2, color=tint[0] if tint else None)
-        mesh(label, [dict(attributes=a, indices=g.acc(T.astype('I').ravel(), 'SCALAR', 34963), material=material(label))])
+        prim = dict(attributes=a, indices=g.acc(T.astype('I').ravel(), 'SCALAR', 34963), material=material(label))
+        extra = getattr(animal, 'MORPHS', {}).get(label)
+        if extra:
+            prim['targets'] = [dict(POSITION=g.acc(np.zeros((len(V), 3), 'f'), 'VEC3', 34962, bounds=True)) for _ in extra]
+        mesh(label, [prim], extra)
     # 동작
     par = {b[0]: b[1] for b in animal.BONES}
     for clip, (seconds, loop, fn) in animal.CLIPS.items():
@@ -167,7 +179,7 @@ def build(name):
         ts = np.linspace(0, 1, n)
         rot = np.zeros((n, len(animal.NAMES), 4))
         move = np.zeros((n, 3))
-        shape = np.zeros((n, len(shapes)))
+        shape = {x: np.zeros(n) for _, names in morphed for x in names}
         for k, t in enumerate(ts):
             p = fn(t % 1 if loop else t)
             R, J = solve(animal, p)
@@ -178,7 +190,8 @@ def build(name):
                     q = -q
                 rot[k, i] = q
             move[k] = J[animal.MOVER]
-            shape[k] = [float(p[x]) for x in shapes]
+            for x in shape:
+                shape[x][k] = float(p[x])
         time_acc = g.acc((ts*seconds).astype('f'), 'SCALAR', bounds=True)
         an = dict(name=clip, channels=[], samplers=[])
 
@@ -189,8 +202,8 @@ def build(name):
             if b != 'root':
                 track(i, 'rotation', rot[:, i].astype('f'), 'VEC4')
         track(animal.NAMES.index(animal.MOVER), 'translation', g3(move), 'VEC3')
-        for node in morphed:
-            track(node, 'weights', shape.astype('f').ravel(), 'SCALAR')
+        for node, names in morphed:
+            track(node, 'weights', np.stack([shape[x] for x in names], 1).astype('f').ravel(), 'SCALAR')
         g.j['animations'].append(an)
     holder = [0]+list(range(len(animal.BONES), len(nodes)))
     nodes.append(dict(name=name, children=holder))
@@ -200,5 +213,13 @@ def build(name):
 
 
 if __name__ == '__main__':
+    want = []
     for n in sys.argv[1:] or ['cat', 'kite', 'goldfish']:
-        build(n)
+        breeds = list(importlib.import_module('cat').BREEDS)
+        want += [('cat', b) for b in breeds] if n == 'cat' else [('cat', n)] if n in breeds else [(n, None)]
+    if len(want) > 1:
+        with ProcessPoolExecutor(min(len(want), os.cpu_count() or 1)) as pool:
+            for job in [pool.submit(build, *x) for x in want]:
+                job.result()
+    else:
+        build(*want[0])

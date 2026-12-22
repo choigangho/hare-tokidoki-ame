@@ -1,6 +1,10 @@
-"""동네 고양이. 실제 집고양이 치수(어깨 높이 25 cm, 머리에서 엉덩이까지 46 cm, 꼬리 27 cm)를 뼈대로 삼고 그 위에 살과 긴 털을 두껍게 얹는다."""
+"""동네 고양이 다섯 종류. 뼈대와 동작은 함께 쓰고 체형·얼굴·귀·털·꼬리는 BREEDS 에서 저마다 정한다.
+
+실제 집고양이 치수(어깨 높이 25 cm, 머리에서 엉덩이까지 46 cm, 꼬리 27 cm)를 뼈대로 삼고 그 위에 살과 긴 털을 두껍게 얹는다."""
+import sys
+
 import numpy as np
-from sculpt import Sculpt, frame, unit, spaced, surface
+from sculpt import Sculpt, normals, unit, spaced, surface
 
 # 이름, 부모, 관절 자리(서 있는 자세)
 SPINE = [
@@ -13,37 +17,134 @@ SPINE = [
     ('nape', 'neck', (.152, .268, 0)),
     ('head', 'nape', (.186, .296, 0)),
 ]
-TAIL = [(-.190, .232), (-.222, .226), (-.255, .212), (-.288, .196), (-.322, .184), (-.356, .177), (-.390, .175), (-.424, .178), (-.456, .184)]
-WIDE = .008                                           # 몸이 굵은 만큼 다리 사이를 벌린다
+TAILPATH = [(-.190, .232), (-.222, .226), (-.255, .212), (-.288, .196), (-.322, .184), (-.356, .177), (-.390, .175), (-.424, .178), (-.456, .184)]
 FORE = [('scapula', 'chest', (.092, .246, .026)), ('arm', 'scapula', (.128, .178, .040)), ('forearm', 'arm', (.076, .134, .041)),
         ('hand', 'forearm', (.094, .040, .037)), ('fingers', 'hand', (.103, .013, .037))]
 HIND = [('thigh', 'pelvis', (-.146, .208, .036)), ('shin', 'thigh', (-.098, .132, .048)), ('foot', 'shin', (-.188, .074, .042)),
         ('toes', 'foot', (-.168, .013, .042))]
-BONES = list(SPINE)
-for i, (x, y) in enumerate(TAIL[:-1]):
-    BONES.append((f'tail{i+1}', f'tail{i}' if i else 'pelvis', (x, y, 0)))
-for s, side in ((-1, 'L'), (1, 'R')):
-    BONES.append((f'ear{side}', 'head', (.197, .332, .0255*s)))
-    for name, parent, (x, y, z) in FORE+HIND:
-        BONES.append((name+side, parent if parent in ('chest', 'pelvis') else parent+side, (x, y, (z+WIDE)*s)))
-NAMES = [b[0] for b in BONES]
-REST = {b[0]: np.array(b[2], float) for b in BONES}
-
-EYE = np.array([.2350, .3005, .0225])
-EYE_R = .0142
-BIG = EYE_R/.0112                                    # 눈 둘레 치수의 배율
 GAZE = unit([1, .02, .40])
-FUR = .028                                           # 가장 긴 털. CatFur.gdshader 의 tall 과 같다
+PIVOT = np.array([.186, .296, 0])
+
+# 종류마다 다른 점. 적지 않은 값은 BASE 를 따른다.
+BASE = dict(
+    girth=1., tall=0., neck=1., limb=1., wide=.008,           # 몸통 굵기, 다리 길이에 더하는 값, 목·다리 굵기, 다리 사이
+    head=(1.36, 1.36, 1.36), shift=(-.016, -.002, 0), cheek=0.,   # 머리 배율(앞뒤, 위아래, 좌우), 볼에 더하는 살
+    ear=((.196, .3275, .0290), (.200, .3590, .0425), .0235), fold=0.,   # 귀 뿌리, 끝, 너비, 접힌 정도
+    eye=(.2350, .3005, .0225), half=.0148, tilt=6., open=.98, heavy=.12,    # 눈 자리, 반너비, 눈꼬리 각도, 눈 높이, 처진 윗눈꺼풀
+    tail=1., tail_r=(.0215, .0175),
+    fur=.028, coat=.0190, ruff=.0065, tail_fur=.0190, cheek_fur=.0125, leg_fur=.0062, tuft=0.,
+)
+BREEDS = {
+    # 고등어: 통통한 동네 토박이
+    'tabby': dict(),
+    # 삼색: 꼬리가 방울처럼 짧은 일본 고양이. 가볍고 귀가 크고 눈꼬리가 올라갔다
+    'calico': dict(girth=.86, tall=.022, neck=.88, limb=.88, wide=.004, head=(1.30, 1.27, 1.24), shift=(-.012, .000, 0),
+                   ear=((.196, .3285, .0270), (.199, .3700, .0400), .0240), half=.0148, tilt=7., open=.94, heavy=.10,
+                   tail=.30, tail_r=(.0230, .0250), tail_fur=.0260, coat=.0165, cheek_fur=.0095),
+    # 치즈: 목도리 털과 붓 같은 꼬리를 두른 큰 장모
+    'ginger': dict(girth=1.06, neck=1.12, limb=1.08, wide=.011, head=(1.36, 1.38, 1.44), cheek=.0035,
+                   ear=((.196, .3270, .0300), (.199, .3560, .0425), .0230), half=.0146, tilt=5., open=.90, heavy=.24,
+                   tail=1.04, tail_r=(.0240, .0230), fur=.046, coat=.0290, ruff=.0170, tail_fur=.0420, cheek_fur=.0230, leg_fur=.0095, tuft=.012),
+    # 회색: 귀가 접힌 둥근 머리, 짧은 코, 벨벳처럼 빽빽한 털
+    'grey': dict(girth=1.02, tall=-.010, neck=1.08, limb=1.10, wide=.010, head=(1.32, 1.42, 1.52), shift=(-.022, -.006, 0), cheek=.0045,
+                 ear=((.193, .3355, .0275), (.2240, .3385, .0400), .0215), fold=1., eye=(.2350, .3000, .0232), half=.0150, tilt=3., open=1.02, heavy=.06,
+                 tail=.86, tail_r=(.0230, .0205), coat=.0145, ruff=.0020, tail_fur=.0145, cheek_fur=.0095),
+    # 검정: 날렵한 단모. 다리와 꼬리가 길고 귀가 크다
+    'black': dict(girth=.77, tall=.034, neck=.78, limb=.80, wide=.000, head=(1.26, 1.20, 1.14), shift=(-.006, .004, 0),
+                  ear=((.196, .3275, .0275), (.199, .3700, .0420), .0275), half=.0146, tilt=10., open=.88, heavy=.12,
+                  tail=1.16, tail_r=(.0150, .0110), coat=.0085, ruff=.0010, tail_fur=.0090, cheek_fur=.0060, leg_fur=.0045),
+}
+FLOOR, HIP = .03, .15                                 # 이 사이가 늘거나 줄어 다리 길이가 달라진다
+
+
+def lift(p):
+    p = np.array(p, float)
+    p[..., 1] += C['tall']*np.clip((p[..., 1]-FLOOR)/(HIP-FLOOR), 0, 1)
+    return p
+
+
+def lowered(p):
+    p = np.array(p, float)
+    p[..., 1] -= C['tall']*np.clip((p[..., 1]-FLOOR)/(HIP+C['tall']-FLOOR), 0, 1)
+    return p
+
+
 # 얼굴은 실제 크기로 빚은 뒤 목 관절을 중심으로 키워 붙인다. 무늬와 셰이더는 키우기 전 자리로 계산한다.
-PIVOT, SIZE, SHIFT = np.array([.186, .296, 0]), 1.36, np.array([-.016, -.002, 0])
-
-
 def grown(p):
     return (np.asarray(p, float)-PIVOT)*SIZE+PIVOT+SHIFT
 
 
-def shrunk(p, share):
-    return p+share[:, None]*((p-PIVOT-SHIFT)/SIZE+PIVOT-p)
+def home(p, share):
+    """실제 자리 → 다리 길이와 머리 크기를 되돌린 자리."""
+    return lowered(p)*(1-share[:, None])+share[:, None]*((p-PIVOT-SHIFT)/SIZE+PIVOT)
+
+
+def use(key):
+    """이제부터 만들 고양이 종류를 고른다."""
+    global C, SIZE, SHIFT, EYE, FUR, WIDE, TAIL, BONES, NAMES, REST, LOOK, FIT
+    C = {**BASE, **BREEDS[key]}
+    SIZE = np.array(C['head'])
+    SHIFT = np.array(C['shift'])+[0, C['tall'], 0]
+    EYE, FUR, WIDE = np.array(C['eye']), C['fur'], C['wide']
+    at = np.array(TAILPATH[0])
+    TAIL = [tuple(at+(np.array(p)-at)*C['tail']) for p in TAILPATH]
+    BONES = list(SPINE)
+    for i, (x, y) in enumerate(TAIL[:-1]):
+        BONES.append((f'tail{i+1}', f'tail{i}' if i else 'pelvis', (x, y, 0)))
+    for s, side in ((-1, 'L'), (1, 'R')):
+        for name, parent, (x, y, z) in FORE+HIND:
+            BONES.append((name+side, parent if parent in ('chest', 'pelvis') else parent+side, (x, y, (z+WIDE)*s)))
+    BONES = [(n, q, tuple(lift(p)) if q else p) for n, q, p in BONES]
+    for s, side in ((-1, 'L'), (1, 'R')):
+        BONES.append((f'ear{side}', 'head', tuple(grown(np.array(C['ear'][0])*[1, 1, s]))))
+    NAMES = [b[0] for b in BONES]
+    REST = {b[0]: np.array(b[2], float) for b in BONES}
+    LOOK = dict(fur=FUR, eye=EYE.tolist(), half=C['half'], tilt=C['tilt'], open=C['open'], heavy=C['heavy'], pace=WALK['speed'])
+    FIT = {'sit': (-.108, 36, -14), 'loaf': (-.110, 34, -22), 'curl': (-.082, 6, -14)}
+    fit()
+
+
+def fit():
+    """배가 땅에 닿고 앞발이 땅에 닿는 앉은 높이와 기울기, 꼬리가 바닥에 놓이는 각도를 찾는다."""
+    import rig
+    from sculpt import skin
+    me = sys.modules[__name__]
+    s = body()
+    V, T = surface(s, *grid(3.))
+    top, w = skin(s, V, T, NAMES, **SKIN)
+
+    def lows(p, *keys):
+        P = rig.placed(me, *rig.solve(me, p))
+        A, _ = rig.deform(V, P, NAMES, top, w)
+        mine = (w*np.isin(top, [i for i, n in enumerate(NAMES) if n.startswith(keys)])).sum(1) > .9
+        return A[mine, 1].min()
+
+    def reach(p):
+        _, J = rig.solve(me, p)
+        ankle = np.array(p['foreL'][:3])-(REST['fingersL']-REST['handL'])
+        return np.linalg.norm(J['armL']-ankle)/(np.linalg.norm(REST['forearmL']-REST['armL'])+np.linalg.norm(REST['handL']-REST['forearmL']))
+    for name, fn, pitches in (('sit', sitting, (54, 48, 42, 36, 30, 24)), ('loaf', loafing, (34,)), ('curl', curling, (6,))):
+        for pitch in pitches:
+            h = 0.
+            for _ in range(3):
+                FIT[name] = (h, pitch, 30)
+                h -= lows(fn(), 'pelvis', 'loin', 'back', 'chest')
+            FIT[name] = (h, pitch, 30)
+            if name != 'sit' or reach(fn()) < .985:
+                break
+        for tail in range(40, -64, -6):
+            FIT[name] = (h, pitch, tail)
+            if name == 'curl' or lows(fn(), 'tail') < .012:
+                break
+        if name == 'curl':
+            FIT[name] = (h, pitch, -14)
+    # 털 고를 때 앞발이 가는 자리: 입 앞과 볼
+    FIT['lick'] = FIT['wipe'] = np.zeros(3)
+    P = rig.placed(me, *rig.solve(me, grooming(.3)))
+    R, t = P['head']
+    FIT['lick'] = R @ grown([.262, .274, 0])+t+[-.021, -.031, .014]
+    FIT['wipe'] = R @ grown([.215, .300, .045])+t+[.010, -.020, -.006]
+    print('fit', {k: np.round(v, 3).tolist() for k, v in FIT.items()})
 
 
 def body():
@@ -51,20 +152,22 @@ def body():
     add = s.add
     s.pair = {1: .040, 2: .050, 3: .055, 4: .026}
     # 몸통: 어깨에서 엉덩이까지 굴곡 없이 이어지는 통. 뼈마디는 살 속에 묻는다
-    add('pelvis', (-.150, .186, 0), (-.110, .182, 0), .078, .087, k=.04, squash=(1, 1, 1.03))
-    add('loin', (-.110, .182, 0), (-.040, .179, 0), .087, .092, k=.04, squash=(1, 1, 1.05))
-    add('back', (-.040, .179, 0), (.030, .181, 0), .092, .090, k=.04, squash=(1, 1, 1.05))
-    add('chest', (.030, .181, 0), (.092, .192, 0), .090, .081, k=.04, squash=(1, 1, 1.02))
-    add('chest', (.116, .196, 0), radii=(.052, .066, .068), k=.04)
-    add('neck', (.098, .220, 0), (.142, .256, 0), .076, .069, k=.05)
-    add('nape', (.138, .256, 0), (.170, .282, 0), .066, .058, k=.04)
-    add('loin', (-.055, .150, 0), radii=(.080, .066, .080), k=.04)           # 처진 뱃살
+    f, n = C['girth'], C['neck']
+    ball = lambda *q: tuple(np.array(q)*f)
+    add('pelvis', (-.150, .186, 0), (-.110, .182, 0), .078*f, .087*f, k=.04, squash=(1, 1, 1.03))
+    add('loin', (-.110, .182, 0), (-.040, .179, 0), .087*f, .092*f, k=.04, squash=(1, 1, 1.05))
+    add('back', (-.040, .179, 0), (.030, .181, 0), .092*f, .090*f, k=.04, squash=(1, 1, 1.05))
+    add('chest', (.030, .181, 0), (.092, .192, 0), .090*f, .081*f, k=.04, squash=(1, 1, 1.02))
+    add('chest', (.116, .196, 0), radii=ball(.052, .066, .068), k=.04)
+    add('neck', (.098, .220, 0), (.142, .256, 0), .076*n, .069*n, k=.05)
+    add('nape', (.138, .256, 0), (.170, .282, 0), .066*n, .058*n, k=.04)
+    add('loin', (-.055, .150+.030*(1-f), 0), radii=ball(.080, .066, .080), k=.04)           # 처진 뱃살
     # 머리: 이마도 볼도 둥글고 주둥이는 짧다
     G = 4
     add('head', (.200, .3035, 0), radii=(.044, .0395, .0480), k=.02, group=G)
     add('head', (.219, .3150, 0), radii=(.029, .0250, .034), k=.018, group=G)
     for z in (-1, 1):
-        add('head', (.211, .2850, .0300*z), radii=(.031, .0290, .0265), k=.022, group=G)      # 볼
+        add('head', (.211, .2850, .0300*z), radii=(.031+C['cheek'], .0290+C['cheek'], .0265+C['cheek']), k=.022, group=G)      # 볼
         add('head', (.2380, .3160, .0195*z), radii=(.0135, .0075, .0150), k=.012, group=G)       # 눈두덩
         add('head', (.2510, .2800, .0092*z), radii=(.0140, .0108, .0128), k=.009, group=G)      # 수염 자리
         add('head', (.2375, .2885, .0205*z), radii=(.013, .0070, .0120), k=.012, group=G)       # 눈 밑
@@ -78,31 +181,30 @@ def body():
         for p, q in (((.2640, .2746, 0), (.2615, .2714, .0062*z)), ((.2615, .2714, .0062*z), (.2520, .2748, .0132*z))):
             add('head', p, q, .0004, .0004, k=.0020, op='cut')          # ω 꼴 입
         add('head', (.2666, .2879, .0030*z), (.2648, .2873, .0050*z), .0008, .0006, k=.0012, op='cut')
-        # 눈구멍: 눈알이 살짝 묻힌 둥근 아몬드꼴
-        R = frame(GAZE*[1, 1, z])
-        e = EYE*[1, 1, z]
-        tilt = np.deg2rad(8)*z
-        cs, sn = np.cos(tilt), np.sin(tilt)
-        R = R @ np.array([[1, 0, 0], [0, cs, -sn], [0, sn, cs]]).T
-        add('head', e+R[:, 0]*.0085*BIG, radii=(.0165*BIG, .0082*BIG, .0099*BIG), axes=R, k=.0025, op='cut')
-        s.blobs[-1].eye = True
         # 귀: 앞이 파인 작고 통통한 세모 조각
         side = 'R' if z > 0 else 'L'
-        base, tip = np.array([.196, .3275, .0290*z]), np.array([.200, .3590, .0425*z])
+        base, tip = np.array(C['ear'][0])*[1, 1, z], np.array(C['ear'][1])*[1, 1, z]
+        wide = C['ear'][2]
         up = unit(tip-base)
         fwd = np.array([.80, 0, .60*z])
+        if C['fold']:
+            fwd = np.array([.45, .85, .35*z])            # 접혀 내려온 귀는 등이 위를 본다
         fwd = unit(fwd-up*(fwd@up))
         E = np.stack([fwd, up, np.cross(fwd, up)], 1)
         mid = base+(tip-base)*.50
-        flat = dict(axes=E, squash=(.42, 1, 1))
-        add('ear'+side, base-up*.006, mid, .0235, .0142, k=.010, group=G, **flat)
-        add('ear'+side, mid, tip, .0142, .0050, k=.005, group=G, **flat)
-        # 귓속은 앞쪽 살만 걷어 낸다
-        add('ear'+side, base+fwd*.0085+up*.004, mid+fwd*.0066, .0185, .0108, k=.002, op='cut', **flat)
-        add('ear'+side, mid+fwd*.0066, tip+fwd*.0042-up*.006, .0108, .0014, k=.002, op='cut', **flat)
+        flat = dict(axes=E, squash=(.42+.16*C['fold'], 1, 1))
+        add('ear'+side, base-up*.006, mid, wide, wide*.60, k=.010, group=G, **flat)
+        add('ear'+side, mid, tip, wide*.60, .0050, k=.005, group=G, **flat)
+        if not C['fold']:
+            # 귓속은 앞쪽 살만 걷어 낸다
+            add('ear'+side, base+fwd*.0085+up*.004, mid+fwd*.0066, wide*.79, wide*.46, k=.002, op='cut', **flat)
+            add('ear'+side, mid+fwd*.0066, tip+fwd*.0042-up*.006, wide*.46, .0014, k=.002, op='cut', **flat)
     for b in s.blobs:
         if b.bone[:3] in ('hea', 'ear'):
             b.grow(grown, SIZE)
+        else:
+            b.grow(lift, 1.)
+    first = len(s.blobs)
     # 다리: 굵고 짧은 기둥. 위쪽은 몸통 살에 묻힌다
     for z, side in ((-1, 'L'), (1, 'R')):
         P = lambda x, y, w: np.array([x, y, (w+WIDE)*z])
@@ -123,24 +225,32 @@ def body():
         for i, w in enumerate((-.0128, -.0045, .0045, .0128)):
             f = -.1435 if i in (1, 2) else -.1500
             add('toes'+side, P(f-.004, .0120, .041+w*.95), P(f+.0025, .0094, .041+w*1.03), .0079, .0071, k=.0045, group=g)
+    for b in s.blobs[first:]:
+        m = C['limb'] if b.bone[:-1] not in ('hand', 'fingers', 'foot', 'toes') else (1+C['limb'])/2
+        b.ra, b.rb, b.radii = b.ra*m, b.rb*m, None if b.radii is None else b.radii*m
+        b.grow(lift, 1.)
     # 굵은 넓적다리와 윗팔이 걸을 때 뱃살을 끌고 가지 않게 한다
     for b in s.blobs:
-        b.shy = {'thigh': .030, 'scapula': .020, 'arm': .020, 'shin': .008}.get(b.bone[:-1], 0)
+        b.shy = {'thigh': .045, 'scapula': .020, 'arm': .020, 'shin': .008}.get(b.bone[:-1], 0)*np.clip((C['girth']-.72)/.28, 0, 1)
     # 꼬리
     n = len(TAIL)-1
     for i in range(n):
-        r = lambda j: .0215-.0040*j/n
+        r = lambda j: C['tail_r'][0]+(C['tail_r'][1]-C['tail_r'][0])*j/n
         a, b = TAIL[i], TAIL[i+1]
-        add(f'tail{i+1}', (*a, 0), (*b, 0), r(i), r(i+1), k=.0008, group=1)
-    add('pelvis', (-.185, .214, 0), (-.228, .222, 0), .040, .022, k=.03, group=1)
+        add(f'tail{i+1}', lift((*a, 0)), lift((*b, 0)), r(i), r(i+1), k=.0008, group=1)
+    add('pelvis', lift((-.185, .214, 0)), lift((-.185-.043*f, .222, 0)), .040*f, r(0), k=.03, group=1)
     return s
 
 
 def grid(fine=1.):
     f = fine
-    xs = spaced([(-.475, .0040*f), (-.20, .0036*f), (.05, .0034*f), (.14, .0028*f), (.19, .0018*f), (.315, .0017*f)])
-    ys = spaced([(-.006, .0018*f), (.024, .0020*f), (.05, .0034*f), (.22, .0032*f), (.250, .0018*f), (.345, .0017*f), (.405, .0020*f)])
-    zp = spaced([(0, .0017*f), (.062, .0019*f), (.080, .0028*f), (.125, .0034*f)])
+    end = TAIL[-1][0]-.03
+    front, crown = grown([.272, 0, 0])[0]+.012, max(grown(C['ear'][1])[1], grown([0, .345, 0])[1])+.014
+    chin, cheek = grown([0, .258, 0])[1], max(grown([0, 0, .070])[2], .115*C['girth']+.012)
+    up = C['tall']
+    xs = spaced([(end, .0042*f), (-.20, .0040*f), (.05, .0036*f), (.14, .0030*f), (.19, .0018*f), (front, .0016*f)])
+    ys = spaced([(-.006, .0018*f), (.024, .0020*f), (.05, .0036*f), (.21+up, .0034*f), (chin, .0018*f), (.345+up, .0017*f), (crown, .0020*f)])
+    zp = spaced([(0, .0017*f), (.060, .0019*f), (.080, .0028*f), (cheek+.012, .0036*f)])
     return xs, ys, np.concatenate([-zp[:0:-1]-0, zp])-.0003
 
 
@@ -162,22 +272,22 @@ def pose(**k):
 
 
 def sitting(**k):
-    return pose(**{**dict(at=(.030, -.108, 0), pelvis=(36, 0, 0), loin=(-2, 0, 0), back=(-12, 0, 0), chest=(-12, 0, 0), neck=(8, 0, 0),
-        tail=(-14, 34, 0, 0, 24, 0), sit=1,
+    return pose(**{**dict(at=(.030, FIT['sit'][0], 0), pelvis=(FIT['sit'][1], 0, 0), loin=(-2, 0, 0), back=(-12, 0, 0), chest=(-12, 0, 0), neck=(8, 0, 0),
+        tail=(FIT['sit'][2], 34, 0, 0, 24, 0), sit=1,
         foreL=(.108, .013, -.024, 0, 0), foreR=(.108, .013, .024, 0, 0),
-        hindL=(-.022, .021, -.082, 66, 16), hindR=(-.022, .021, .082, 66, -16)), **k})
+        hindL=(-.022+1.6*max(0, C['tall']), .021, -.082, 66, 16), hindR=(-.022+1.6*max(0, C['tall']), .021, .082, 66, -16)), **k})
 
 
 def loafing(**k):
-    return pose(**{**dict(at=(.034, -.110, 0), pelvis=(34, 0, 0), loin=(-12, 0, 0), back=(-22, 0, 0), chest=(-14, 0, 0), neck=(20, 0, 0),
-        tail=(-22, 40, 0, 0, 22, 0), loaf=1,
+    return pose(**{**dict(at=(.034, FIT['loaf'][0], 0), pelvis=(FIT['loaf'][1], 0, 0), loin=(-12, 0, 0), back=(-22, 0, 0), chest=(-14, 0, 0), neck=(20, 0, 0),
+        tail=(FIT['loaf'][2], 40, 0, 0, 22, 0), loaf=1,
         foreL=(.092, .027, -.022, -112, 10), foreR=(.092, .027, .022, -112, -10),
-        hindL=(-.034, .021, -.080, 66, 6), hindR=(-.034, .021, .080, 66, -6)), **k})
+        hindL=(-.034+1.6*max(0, C['tall']), .021, -.080, 66, 6), hindR=(-.034+1.6*max(0, C['tall']), .021, .080, 66, -6)), **k})
 
 
 def curling(**k):
-    return pose(**{**dict(at=(.02, -.082, .03), pelvis=(6, 26, 6), loin=(0, -28, 0), back=(0, -38, 0), chest=(-4, -42, 0), neck=(-34, -48, 0), head=(-20, -186, 16),
-        tail=(-14, 26, 0, 1, 26, 0), curl=1, blink=1,
+    return pose(**{**dict(at=(.02, FIT['curl'][0], .03), pelvis=(FIT['curl'][1], 26, 6), loin=(0, -28, 0), back=(0, -38, 0), chest=(-4, -42, 0), neck=(-34, -48, 0), head=(-20, -186, 16),
+        tail=(FIT['curl'][2], 26, 0, 1, 26, 0), curl=1, blink=1,
         foreL=(-.005, .014, -.125, -50, -150), foreR=(.045, .014, -.135, -40, -150),
         hindL=(-.070, .021, -.105, 66, -40), hindR=(-.030, .021, -.060, 66, -46)), **k})
 
@@ -196,45 +306,49 @@ def bump(t, at, wide):
     return float(np.cos(min(d, 1)*np.pi)*.5+.5)
 
 
-WALK = dict(seconds=.80, reach=.205, duty=.62)
+# 굵고 짧은 다리에 맞춘 잰걸음. 디딘 쪽으로 몸이 실리며 뒤뚱거린다
+WALK = dict(seconds=.62, reach=.150, duty=.60)
 WALK['speed'] = WALK['reach']/(WALK['duty']*WALK['seconds'])
 
 
 def walking(t):
     p = stand()
     duty, reach = WALK['duty'], WALK['reach']
-    for limb, side, at in (('hind', 'L', 0), ('fore', 'L', .24), ('hind', 'R', .5), ('fore', 'R', .74)):
+    for limb, side, at in (('hind', 'L', 0), ('fore', 'L', .22), ('hind', 'R', .5), ('fore', 'R', .72)):
         x, y, z, _, _ = p[limb+side]
         f = (t-at) % 1
         fore = limb == 'fore'
-        x += -.004 if fore else .004
-        z *= .72                                     # 거의 한 줄로 딛는다
+        x += -.006 if fore else .010
+        z *= .90
         if f < duty:
             u = f/duty
-            dx, lift = reach*(.5-u), 0
-            heel = max(0, (u-.55)/.45)
-            tilt = (-34 if fore else -30)*heel**1.5+(6 if not fore else 0)*(1-u)
+            dx, rise = reach*(.5-u), 0
+            heel = max(0, (u-.60)/.40)
+            tilt = (-26 if fore else -34)*heel**1.6
             toe = tilt*.15
-            y += .010*heel**2
+            y += .009*heel**2
         else:
             u = (f-duty)/(1-duty)
-            dx = reach*(-.5+ease(u))
-            lift = np.sin(np.pi*u**.85)*(.034 if fore else .024)
-            tilt = (-34*(1-u)**2-62*np.sin(np.pi*u)*(1-u*.4)) if fore else (-30*(1-u)**2+6*u+10*np.sin(np.pi*u))
+            # 뗄 때 뒤로 조금 끌리고 디디기 직전에 살짝 되돌아와 발이 미끄러지지 않는다
+            dx = reach*(-.5+ease(u)+.05*np.sin(np.pi*u)*(2*u-1))
+            rise = np.sin(np.pi*u**.80)*(.036 if fore else .026)
+            tilt = -26*(1-u)**2-58*np.sin(np.pi*u)*(1-u*.5) if fore else -34*(1-u)**2+8*np.sin(np.pi*u)
             toe = tilt*.6
-            y += .010*(1-u)**4
-        p[limb+side] = (x+dx, y+lift, z, tilt, 0)
+            y += .009*(1-u)**4
+        p[limb+side] = (x+dx, y+rise, z, tilt, 0)
         p['toe_'+limb+side] = toe
         if fore:
-            p['scap'+side] = 11*dx/(reach*.5)
-    p['at'] = (0, -.006+.0035*wave(t, 2, .08), .004*wave(t, 1, .30))
-    p['pelvis'] = (.8*wave(t, 2, .2), 4*wave(t, 1, .02), 3*wave(t, 1, .27))
-    p['loin'] = (0, -3*wave(t, 1, .04), -1.5*wave(t, 1, .27))
-    p['back'] = (0, -3*wave(t, 1, .08), -1.5*wave(t, 1, .27))
-    p['chest'] = (-.8*wave(t, 2, .2), -1*wave(t, 1, .1), 0)
-    p['neck'] = (-14, 1.5*wave(t, 1, .3), 0)
-    p['head'] = (-3+1.2*wave(t, 2, .1), 0, 0)
-    p['tail'] = (16, 5*wave(t, 1, .1), 0, 5, 2.2*wave(t, 1, .85), 0)
+            p['scap'+side] = 9*dx/(reach*.5)
+    # 왼뒷발이 딛고 있는 때(0~.6)의 가운데에서 몸이 왼쪽으로 가장 실린다
+    p['at'] = (.002*wave(t, 2, .30), -.004+.0050*wave(t, 2, .05), -.0075*wave(t, 1, -.05))
+    p['pelvis'] = (1.2*wave(t, 2, .2), 5*wave(t, 1, .02), -4.5*wave(t, 1, -.02))
+    p['loin'] = (0, -4*wave(t, 1, .04), 2.*wave(t, 1, -.02))
+    p['back'] = (0, -3.5*wave(t, 1, .08), 2.*wave(t, 1, -.02))
+    p['chest'] = (-1.4*wave(t, 2, .15), 1.5*wave(t, 1, .1), 2.5*wave(t, 1, .28))
+    p['neck'] = (-10+1.5*wave(t, 2, .25), 1*wave(t, 1, .3), 0)
+    p['head'] = (-3+1.8*wave(t, 2, .02), 1.2*wave(t, 1, .1), 1.2*wave(t, 1, .2))
+    p['tail'] = (16+2*wave(t, 2, .3), 8*wave(t, 1, .1), 0, 5+.6*wave(t, 2, .1), 3*wave(t, 1, .80), 0)
+    p['breath'] = .5+.5*wave(t, 2, .45)
     return p
 
 
@@ -258,7 +372,9 @@ def grooming(t):
     lick = bump(t, .30, .16)
     wipe = bump(t, .66, .20)
     x, y, z, _, _ = base['foreR']
-    p['foreR'] = np.array([x+up*.125-.030*wipe, y+up*(.183+.010*wave(t, 14)*lick+.050*wipe+.018*wave(t, 7)*wipe), z-.012*up+.040*wipe, -70*up-20*wipe, -24*up])
+    way = min(1, 1.6*wipe)
+    aim = FIT['lick']*(1-way)+FIT['wipe']*way+[0, .010*wave(t, 14)*lick+.018*wave(t, 7)*wipe, 0]
+    p['foreR'] = np.concatenate([np.array([x, y, z])*(1-up)+aim*up, [-70*up-20*wipe, -24*up]])
     p['head'] = np.array([-26*up+5*wave(t, 14, .2)*lick, 6*up, 10*up+12*wipe])
     p['neck'] = p['neck']+[-22*up, 0, 0]
     p['at'] = p['at']+[-.004*up, 0, -.008*up]
@@ -310,6 +426,15 @@ def near(p, q, r):
     return np.linalg.norm(p-np.array(q), axis=1)-r
 
 
+def eyeplane(A):
+    """얼굴 위의 자리 → 눈 한가운데에서 잰 (눈꼬리 쪽, 위쪽). 반너비가 1. CatLids.gdshaderinc 와 같은 식이다."""
+    out = unit(np.cross(GAZE, [0, 1, 0]))
+    up = np.cross(out, GAZE)
+    a, b = (A-EYE)@out/C['half'], (A-EYE)@up/C['half']
+    s, k = np.sin(np.deg2rad(C['tilt'])), np.cos(np.deg2rad(C['tilt']))
+    return a*k+b*s, b*k-a*s
+
+
 def mouth(az):
     """입술 선의 높이. CatSkin.gdshader 와 같은 식이다."""
     return .2746-.0032*np.sin(np.pi*np.clip(az/.0125, 0, 1.15))
@@ -318,7 +443,7 @@ def mouth(az):
 def paint(V, N, top, w):
     """정점마다 (줄무늬, 흰 털, 맨살, 털 길이), 눈가, 털이 눕는 방향."""
     face = (w*np.isin(top, [i for i, n in enumerate(NAMES) if n[:3] in ('hea', 'ear')])).sum(1)
-    V = shrunk(V, face)
+    V = home(V, face)
     x, y, z = V.T
     az = np.abs(z)
     A = np.stack([x, y, az], 1)
@@ -352,35 +477,36 @@ def paint(V, N, top, w):
     belly = step(.128, .104, y)*step(.075, .045, az)*trunk*(1-.8*part('thigh'))
     socks = step(.050, .030, y)*leg
     chin = step(.274, .268, y)*step(.205, .225, x)*head
-    glow = np.maximum(step(.0055, .0025, near(A*[1, 1.5, 1], (.2385, .3185*1.5, .0190), .0070)), step(.006, .002, near(A*[1, 1.4, 1], (.2395, .2895*1.4, .0220), .0075)))*head
-    white = np.clip(np.maximum.reduce([glow*.47, muzzle, bib*(1-leg*.6), belly, socks, chin]), 0, 1)
+    glow = np.maximum(step(.0055, .0025, near(A*[1, 1.5, 1], (EYE[0]+.0035, (EYE[1]+.0180)*1.5, EYE[2]-.0035), .0070)), step(.006, .002, near(A*[1, 1.4, 1], (EYE[0]+.0045, (EYE[1]-.0115)*1.4, EYE[2]-.0005), .0078)))*head
+    white = np.clip(np.maximum.reduce([glow*.62, muzzle, bib*(1-leg*.6), belly, socks, chin]), 0, 1)
     # 맨살: 코, 귓속, 발바닥
+    ex, ey = eyeplane(A)
+    socket = np.hypot(ex, ey/.85)
     nose = step(.0008, -.0008, near(A*[1, 1.25+0*x[0], .80]+np.stack([0*x, 0*x, np.maximum(0, .2886-y)*.55], 1), (.2636, .2893*1.25, 0), .0041))
     # 귓속: 귀 앞면의 가장자리를 남긴 세모
-    foot, tip = np.array([.196, .3275, .0290]), np.array([.200, .3590, .0425])
+    foot, tip = np.array(C['ear'][0]), np.array(C['ear'][1])
     up = unit(tip-foot)
     fr = unit(np.array([.80, 0, .60])-up*(np.array([.80, 0, .60])@up))
     r, tall = A-foot, np.linalg.norm(tip-foot)
     t = r@up/tall
     inner = np.clip(ear*1.6-.2, 0, 1)*step(.05, .40, (N*[1, 1, 1]*np.stack([fr[0]+0*x, fr[1]+0*x, fr[2]*np.sign(z)], 1)).sum(1))
-    inner *= step(.0, .0035, .0172*(1-t)-.0012-np.abs(r@np.cross(fr, up)))*step(.02, .16, t)
+    inner *= step(.0, .0035, .73*C['ear'][2]*(1-t)-.0012-np.abs(r@np.cross(fr, up)))*step(.02, .16, t)
+    inner *= 1-C['fold']
     pads = step(-.80, -.93, N[:, 1])*step(.006, .003, y)
     bare = np.clip(np.maximum.reduce([nose, inner*.60, pads]), 0, 1)
-    rimd = np.linalg.norm((q-GAZE*(q@GAZE)[:, None])*[1, 1.08, 1]/BIG, axis=1)
-    front = step(.028, .020, np.linalg.norm(q, axis=1))
-    rim = step(.0109, .0100, rimd)*front
+    rim = 0*x
     ruff = part('neck', 'nape')+part('chest')*step(.03, .10, x)
-    length = trunk*.0190+leg*(.0062+.0080*step(.06, .12, y))+tail*.0190+head*.0125+ear*.0022
-    length += .0065*np.clip(ruff, 0, 1)*trunk+.0040*belly
+    length = trunk*C['coat']+leg*(C['leg_fur']+(C['coat']-C['leg_fur'])*.65*step(.06, .12, y))+tail*C['tail_fur']+head*C['cheek_fur']+ear*.0022
+    length += C['ruff']*np.clip(ruff, 0, 1)*trunk+.20*C['coat']*belly
     length = np.where(y < .04, length*(.45+.55*step(.012, .04, y)), length)
     # 볼은 북실북실하고 콧등과 눈 앞은 짧다
-    length *= 1-.80*head*step(.214, .243, x)*step(.036, .024, az)
-    length *= 1-step(.0150, .0119, rimd)*front
-    length *= 1-.74*step(.006, -.003, near(A, (.253, .279, .009), .0145))
+    length *= 1-(1-.0026/C['cheek_fur'])*head*step(.212, .243, x)*step(.038, .024, az)
+    length *= 1-.80*step(1.42, 1.05, socket)*step(.215, .222, x)*head
     lip = np.abs(y-mouth(az))
     length *= 1-step(.0024, .0010, lip)*step(.0150, .0135, az)*step(.244, .249, x)*head
     length *= 1-np.clip(nose+pads+inner*.85, 0, 1)
-    length += inner*step(.42, .10, t)*.0030
+    length += inner*step(.42, .10, t)*(.0030+C['tuft'])
+    length += ear*C['tuft']*.8*step(.72, .95, t)                     # 귀 끝에 선 털
     length = np.minimum(length, FUR)
     # 털이 눕는 방향
     F = trunk[:, None]*np.array([-1, -.30, 0])+leg[:, None]*np.array([-.15, -1, 0])+tail[:, None]*np.array([-1, -.25, 0])
@@ -390,7 +516,7 @@ def paint(V, N, top, w):
 
 
 # ---------------------------------------------------------------- 만들기 도구에 넘기는 것
-LEVELS = [('Skin', 1.5), ('Fur', 2.3)]
+LEVELS = [('Skin', 1.9), ('Fur', 2.4)]
 SKIN = dict(reach=.012, rounds=30)                    # 살이 두꺼워 관절 둘레를 넓게 나눠 갖는다
 FLIP = False
 FPS = 15
@@ -398,50 +524,42 @@ MOVER = 'pelvis'
 
 
 def extra_shapes(s, V, N, top, w):
-    """숨쉬기와 눈 감기."""
-    x, y, z = V.T
-    swell = step(.020, -.03, near(V*[.55, 1, 1], (-.01*.55, .180, 0), .090))
-    out = {'breath': N*swell[:, None]*.0022}
-    lids = Sculpt()
-    lids.pair = s.pair
-    lids.blobs = [b for b in s.blobs if not getattr(b, 'eye', False)]
-    d = np.zeros_like(V)
-    for sg in (-1, 1):
-        e, gz = grown(EYE*[1, 1, sg]), GAZE*[1, 1, sg]
-        q = V-e
-        off = q-(q@gz)[:, None]*gz
-        i = np.where((np.linalg.norm(off, axis=1) < .0145*BIG*SIZE) & (np.linalg.norm(q, axis=1) < .022*BIG*SIZE))[0]
-        p = e+off[i]+gz*.04
-        for _ in range(24):
-            p = p-gz*lids.at(p)[:, None]*.8
-        # 눈꺼풀이 볼록한 눈알 앞을 지나게 한다
-        ball = EYE_R*SIZE*1.10
-        ahead = np.sqrt(np.maximum(ball**2-(off[i]**2).sum(1), 0))
-        depth = np.maximum((p-e)@gz+.0006, ahead)
-        d[i] = e+off[i]+gz*depth[:, None]-V[i]
-    out['blink'] = d
-    return out
+    """숨쉬기."""
+    swell = step(.020, -.03, near(V*[.55, 1, 1], (-.01*.55, .180+C['tall'], 0), .090*C['girth']))
+    return {'breath': N*swell[:, None]*.0022}
+
+
+MORPHS = {'Eyes': ['blink']}                         # 모양은 그대로이고 셰이더가 읽을 값만 싣는다
 
 
 def extras(s):
     """눈알과 수염."""
     P, N, T, U, U2, base = [], [], [], [], [], 0
+    k = np.linspace(-1.45, 1.45, 31)
+    a, b = (m.ravel() for m in np.meshgrid(k, k, indexing='ij'))
+    s0, c0 = np.sin(np.deg2rad(C['tilt'])), np.cos(np.deg2rad(C['tilt']))
+    i = np.arange(31*31).reshape(31, 31)[:-1, :-1].ravel()
     for sg in (-1, 1):
-        R = frame(GAZE*[1, 1, sg])
-        th, ph = np.meshgrid(np.linspace(0, np.pi*.62, 15), np.linspace(0, 2*np.pi, 25), indexing='ij')
-        d = np.stack([np.cos(th), np.sin(th)*np.sin(ph), np.sin(th)*np.cos(ph)], -1).reshape(-1, 3)
-        bulge = 1+.05*np.maximum(0, d[:, :1]-.72)/.28       # 각막이 살짝 볼록하다
-        P.append(grown(EYE*[1, 1, sg]+(d*bulge@R.T)*EYE_R))
-        N.append(d@R.T)
-        U.append(d[:, [2, 1]]*.5+.5)
-        U2.append(np.tile([sg, 0.], (len(d), 1)))
-        i = np.arange(14*25).reshape(14, 25)[:, :-1].ravel()
-        T.append(np.concatenate([np.stack([i, i+25, i+26], 1), np.stack([i, i+26, i+1], 1)])+base)
-        base += len(d)
-    V, T = np.concatenate(P), np.concatenate(T)
-    N = np.concatenate(N)
-    if (np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]])*N[T[:, 0]]).sum() < 0:
-        T = T[:, ::-1]
+        # 얼굴 살갗에 붙은 볼록한 막. 눈매는 셰이더가 이 막 위에 오려 낸다
+        ahead = unit(GAZE*[1, 1, sg])
+        out = unit(np.cross(GAZE, [0, 1, 0]))
+        up = np.cross(out, GAZE)
+        flat = EYE+((a*c0-b*s0)[:, None]*out+(b*c0+a*s0)[:, None]*up)*C['half']
+        p = grown(flat*[1, 1, sg])+ahead*.03
+        for _ in range(30):
+            p = p-ahead*s.at(p)[:, None]*.8
+        p = p+ahead*(.0007+.0046*np.maximum(0, 1-(a*a+b*b)/1.7)[:, None])
+        t = np.concatenate([np.stack([i, i+31, i+32], 1), np.stack([i, i+32, i+1], 1)])
+        n = normals(p, t)
+        if (n@ahead).mean() < 0:
+            n, t = -n, t[:, ::-1]
+        P.append(p)
+        N.append(n)
+        T.append(t+base)
+        U.append(np.stack([a, b], 1))
+        U2.append(np.tile([sg, 0.], (len(p), 1)))
+        base += len(p)
+    V, T, N = np.concatenate(P), np.concatenate(T), np.concatenate(N)
     yield 'Eyes', V, N, T, np.concatenate(U), np.concatenate(U2), 'head'
     rng = np.random.default_rng(4)
     P, N, T, U, base = [], [], [], [], 0
