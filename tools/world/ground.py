@@ -43,6 +43,7 @@ import numpy as np
 import rail_east
 import rail_side
 import sando
+import school_front
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -256,6 +257,7 @@ def build_walk(read, tmp, plan, dest, additions):
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_side.paving(z,obstacles,X0,Y0,SCALE)
     sando.paving(z,obstacles,X0,Y0,SCALE)
+    school_front.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)
@@ -344,7 +346,7 @@ def routes(height,world,dest,stoops,stair_rails=()):
     safe_prev = None
     for place in sites:
         route_prev = prev
-        via = None
+        via = front = None
         if place['id']=='QUAY':
             # 정류장 지름길이 열려도 기존 상점길 남쪽 삼거리부터 부두까지의 동선을 검사한다.
             via = tree.query([267.,58.5])[1]
@@ -353,6 +355,9 @@ def routes(height,world,dest,stoops,stair_rails=()):
             # 학교 뒷길이 열려도 차도로 되돌아가지 않도록 LN141과 LN135가 만나는 능선을 지난다.
             via = tree.query([193.,245.])[1]
             _,route_prev = dijkstra(links,directed=False,indices=via,return_predecessors=True)
+            # 계단 손잡이로 길이 좁아져도 참배 돌계단과 학교 앞길을 지난다.
+            front = tree.query([284.6,175.])[1]
+            _,front_prev = dijkstra(links,directed=False,indices=front,return_predecessors=True)
         if place['id'] in ('GYM','HARBOR_SHORT','NORTH_RIDGE') and safe_prev is None:
             # 오르막 옆 평지와 40 cm 넘는 낙차가 있다. 사방으로 걸을 수 있는 칸을 기준으로 폭을 잰다.
             degree = np.diff(links.indptr)+np.bincount(links.indices,minlength=len(cells))
@@ -383,6 +388,8 @@ def routes(height,world,dest,stoops,stair_rails=()):
         while k!=origin:
             steps.append([xx[k]/SCALE+X0,yy[k]/SCALE+Y0])
             if k==via:
+                route_prev = prev if front is None else front_prev
+            if k==front:
                 route_prev = prev
             k=route_prev[k]
         steps.append(world['spawn']['at'][:2])

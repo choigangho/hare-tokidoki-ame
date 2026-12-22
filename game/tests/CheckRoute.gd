@@ -157,6 +157,7 @@ func run() -> void:
 		check_east_avenue()
 		check_rail_walk()
 		check_sando()
+		check_school_steps()
 		check_repair_shop()
 		check_citrus_loop()
 		check_sail_row()
@@ -1861,15 +1862,15 @@ func check_stationery() -> void:
 				return
 			route.reverse()
 	var front := Vector3(-.90995,0,.41472)
-	var door := Vector3(285.14,0,-181.28)+Vector3(.41472,0,.90995)*2.02
+	var door := Vector3(285.14,0,-181.28)+Vector3(.41472,0,.90995)*5.4
 	var start := door+front*3.2
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(start.x,start.z))
 	walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
-	follow(PackedVector3Array([door+front*.73,start]))
+	follow(PackedVector3Array([door+front*.42,start]))
 	if failed:
 		return
-	print("[town] 문구점 앞 LN051·동쪽 LN062 세 줄 왕복 통과")
+	print("[town] 학교 앞길 LN051·동쪽 LN062 세 줄 왕복과 갈색 집 현관 계단 통과")
 
 func check_side_gym() -> void:
 	var walker := town.walker
@@ -7303,3 +7304,41 @@ func check_tug() -> void:
 		failed = true
 		return
 	print("[town] 예인선 한 바퀴 운항·항적 통과, 해안 격자 최소 %.1fm, 연락선 항로 최소 %.1fm" % [bank,closest])
+
+# 학교 쪽 돌계단은 손잡이 양쪽으로 오르내린다. 학교 옹벽과 문은 막혀 있어야 한다.
+func check_school_steps() -> void:
+	var walker := town.walker
+	var record: Dictionary = walker.hill.school_steps
+	if record.is_empty() or record.lips.size()<24:
+		push_error("[town] 학교 쪽 계단 단 자료 누락")
+		failed = true
+		return
+	for side: float in [.24,.80]:
+		var path := PackedVector3Array()
+		for i in range(1,record.lips.size(),3):
+			var lip: Array = record.lips[i]
+			var a := Vector3(lip[0],0,-lip[1])
+			var c := Vector3(lip[3],0,-lip[4])
+			var p := (a if a.x<c.x else c).lerp(c if a.x<c.x else a,side)
+			p.y = walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(p.y):
+				push_error("[town] 학교 쪽 계단 바닥 없음 "+str(p))
+				failed = true
+				return
+			path.append(p)
+		path.append(Vector3(281.6,walker.height_at(Vector2(281.6,-179.4)),-179.4))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		for direction in 2:
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	for at: Vector2 in [Vector2(281.9,-173.2),Vector2(278.95,-177.57),Vector2(277.9,-179.9)]:
+		walker.foot_y = 18.4
+		if not walker.near_obstacle(at):
+			push_error("[town] 학교 옹벽·문 충돌 누락 "+str(at))
+			failed = true
+			return
+	print("[town] 학교 쪽 돌계단 손잡이 양쪽 왕복과 옹벽 충돌 통과")

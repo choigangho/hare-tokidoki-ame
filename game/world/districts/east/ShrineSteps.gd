@@ -44,6 +44,7 @@ func stone_shader() -> Shader:
 	if not stone_code:
 		stone_code = Shader.new()
 		stone_code.code = """shader_type spatial;
+render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color;
 varying vec3 p;

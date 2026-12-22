@@ -41,6 +41,7 @@ var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
 var shrine_steps := {}
+var school_steps := {}
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
@@ -212,10 +213,13 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			upper_entry(record.deck,record.lane)
 		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
-		if record.lane=="LN073":
-			# 돌계단의 디딤돌, 담, 손잡이는 east/ShrineSteps.gd가 놓는다.
-			shrine_steps = record
-			for points: Array in record.rails+record.middle:
+		if record.lane in ["LN073","LN100"]:
+			# 돌계단의 디딤돌, 담, 손잡이는 east/ShrineSteps.gd와 SchoolFront.gd가 놓는다.
+			if record.lane=="LN073":
+				shrine_steps = record
+			else:
+				school_steps = record
+			for points: Array in record.rails+record.get("middle",[]):
 				var edge := PackedVector3Array()
 				for row: Array in points:
 					edge.append(Vector3(row[0],row[2],-row[1]))
@@ -415,7 +419,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()
-	stationery_lane()
 	east_bridges()
 	var seat := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(seat)
@@ -1352,20 +1355,6 @@ func east_bridges() -> void:
 			span(anchor+Vector3.UP*1.91,anchor+Vector3.UP*2.18+front*.665,.037,.052,"625349")
 		piece(door+Vector3.UP*2.104+front*.113,Vector3(.35,.053,.16),"e2d9b9",frame)
 	fence(path,false,false,false,false,true)
-
-func stationery_lane() -> void:
-	var along := Vector3(4.79,0,10.51).normalized()
-	var front := along.cross(Vector3.UP)
-	for x: float in [-2.39,-.117,3.08]:
-		var points: Array = []
-		var guard := x>0
-		for i in range(8 if guard else 4):
-			var u := minf(11.42,3.08+i*1.2) if guard else x
-			var d := 1.17 if guard else 2.32-i*.91
-			var level := 19.17 if guard else 19.025+.155*roundf(i*5./3.)
-			var p := Vector3(285.14,level,-181.28)+along*u+front*d
-			points.append([p.x,-p.z,p.y])
-		fence(points,true)
 
 func gym_lane() -> void:
 	# LN059 입구는 비탈 쪽 모서리를 돌아서 낮은 세 단까지, 위 아홉 단은 집 반대쪽에만 둔다.

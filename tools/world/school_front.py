@@ -1,0 +1,122 @@
+"""학교 앞길(N110·N107·N103). 문구점 집터 B2485에 갈색 널벽 단층집을 세우고 학교 쪽에 옹벽과 철망을 두른다.
+치수와 자리는 SchoolFront.gd와 같다. 계단 아래 부채꼴 다섯 단은 위 계단과 같은 곧은 단으로 바꾼다."""
+import json
+import numpy as np
+from shapely import LineString,Polygon,contains_xy,unary_union
+import stationery
+
+HOUSE = Polygon([(306.9,177.3),(289.9,170.8),(285.1,181.3),(294.2,185.3),(294.6,184.6),(303.1,187.2)])
+EASTERN = Polygon([(312.4,181.4),(311.4,181.2),(311.8,179.5),(307.5,178.2),(303.9,187.4),(310.3,188.7)])
+UPPER = np.array([(281.1,193.6),(284.4,185.1)])
+# 학교 쪽 옹벽: 골목 안쪽에서 모퉁이를 돌아 문기둥까지, 문 다음부터 계단 옆까지
+WALL = [(262.0,161.9),(270.5,164.25),(276.0,165.62),(280.6,166.98),(283.0,167.95),(283.75,168.75),(283.3,170.6),(281.9,173.2),(280.35,175.4),(279.3,176.75)]
+REST = [(278.75,178.35),(277.1,181.3)]
+YARD = Polygon([*WALL[1:],*REST,(275.6,182.3),(270.6,185.),(274.9,167.4),(270.5,166.2)])
+# 곧은 계단: 위쪽 끝 단의 가운데(동·북), 오르는 방향, 너비, 단
+TOP = np.array([278.5465,184.1055]); TOP_Z = 20.2964
+UP = np.array([-.3481,.9375]); SIDE = np.array([.9375,.3481])
+HALF,RUN,RISE,COUNT = 3.0,.372,.1677,8
+RAIL = .35
+
+
+def lips():
+    # hill.py의 단 경계와 같은 꼴. 높은 단부터 낮은 단 순서다.
+    rows = []
+    for i in range(COUNT+1):
+        c = TOP-UP*RUN*i
+        a,b = c-SIDE*HALF,c+SIDE*HALF
+        rows.append([*a,TOP_Z-RISE*i,*b,TOP_Z-RISE*i,*UP])
+    return rows
+
+
+def flight(x,y):
+    q = np.stack([x,y],axis=-1)-TOP
+    return q@UP,q@SIDE
+
+
+def clear(name,pos,tri):
+    if not len(tri) or not name.startswith('H_'):
+        return tri
+    q = pos[tri]; x,y = q[...,0],-q[...,2]
+    old = contains_xy(HOUSE.buffer(1.5),x,y).all(1)&~contains_xy(EASTERN.buffer(.35),x,y).all(1)&(q[...,1]>17.).all(1)
+    a = UPPER[0]; u = UPPER[1]-a; size = np.linalg.norm(u); u = u/size
+    p = np.stack([x,y],axis=-1)-a; s,d = p@u,p@np.array((-u[1],u[0]))*-1
+    front = (s>-.3).all(1)&(s<size+.05).all(1)&(d>.0).all(1)&(d<1.4).all(1)&(q[...,1]>21.3).all(1)
+    if any(k in name for k in ('roof','soffit','fascia','ridge','gutter','found')):
+        front[:] = False
+    return tri[~(old|front)]
+
+
+def trim(name,pos,tri):
+    if name!='R_conc_stair' or not len(tri):
+        return tri
+    c = pos[tri].mean(1); s,d = flight(c[:,0],-c[:,2])
+    return tri[~((s<.02)&(s>-5.6)&(d>-4.6)&(d<3.5)&(c[:,1]>17.9)&(c[:,1]<20.29))]
+
+
+def lower(name,pos):
+    if name not in ('T_ground','T_terrace','W_ishizumi','R_roji') or not len(pos):
+        return pos
+    x,y = pos[:,0],-pos[:,2]
+    s,d = flight(x,y)
+    hit = (s<.1)&(s>-COUNT*RUN)&(abs(d)<HALF+.15)&(pos[:,1]>18.6)&(pos[:,1]<20.6)
+    yard = np.zeros_like(hit)
+    if name!='R_roji':
+        yard = contains_xy(YARD.buffer(.5),x,y)&(pos[:,1]>17.4)&(pos[:,1]<19.9)
+    if hit.any() or yard.any():
+        pos = pos.copy()
+        pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
+    return pos
+
+
+def paving(z,mask,x0,y0,scale):
+    left,low = 260,158
+    iy,ix = np.indices((36*scale,48*scale))
+    iy += (low-y0)*scale; ix += (left-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    s,d = flight(x,y)
+    # 위 계단과 만나는 줄에 빈칸이 생기지 않게 끝 단을 20 cm 겹친다.
+    steps = (s<.2)&(s>=-COUNT*RUN)&(abs(d)<HALF-.1)
+    z[iy[steps],ix[steps]] = TOP_Z-RISE*np.floor(-s[steps]/RUN)-RISE
+    mask[iy[steps],ix[steps]] = False
+    # 옛 부채꼴 단이 있던 앞바닥
+    front = (s<=-COUNT*RUN)&(s>-5.6)&(abs(d)<HALF+.1)&~contains_xy(YARD,x,y)
+    z[iy[front],ix[front]] = np.interp(s[front],[-5.6,-COUNT*RUN],[18.60,18.86])+.10*((d[front]>1.6)&(s[front]>-4.4))
+    mask[iy[front],ix[front]] = False
+    # 집터와 별채, 마당
+    px,pd = x-stationery.A[0],-y-stationery.A[2]
+    u = px*stationery.R[0]+pd*stationery.R[2]; v = px*stationery.N[0]+pd*stationery.N[2]
+    wall = unary_union([LineString(WALL),LineString(REST),LineString([WALL[-1],REST[0]])]).buffer(.2)
+    shut = contains_xy(unary_union([HOUSE.buffer(.12),YARD,wall]),x,y)
+    shut |= (u>.3)&(u<3.95)&(v>-.2)&(v<1.4)
+    shut |= (u>6.55)&(u<11.8)&(v>-.2)&(v<1.4)
+    porch = (u>4.25)&(u<6.5)&(v>.2)&(v<1.95)
+    z[iy[porch],ix[porch]] = 19.17-.195*np.clip(np.floor((v[porch]-.55)/.35)+1,0,4)
+    shut &= ~porch
+    # 가운데 손잡이
+    shut |= (s>-COUNT*RUN+.3)&(s<6.2)&(abs(d-RAIL)<.15)
+    mask[iy[shut],ix[shut]] = True
+    mask[iy[porch],ix[porch]] = False
+
+
+def plants(path):
+    rows = json.loads(path.read_text())
+    zone = unary_union([HOUSE.buffer(.6),YARD.buffer(.3)])
+    keep = [r for r in rows if not contains_xy(zone,r[1],-r[3])]
+    cut = len(rows)-len(keep)
+    rng = np.random.default_rng(107)
+    # 마당의 등나무 시렁. 잎 뭉치를 파이프 틀 위에 얹는다.
+    a,b = np.array(REST[0]),np.array(REST[1])
+    u = (b-a)/np.linalg.norm(b-a); n = np.array((-u[1],u[0]))
+    if n[0]>0: n = -n
+    for t in np.arange(-.6,4.2,.62):
+        for depth in (.35,1.25,2.1):
+            p = a+u*t+n*(depth+rng.uniform(-.2,.2))
+            keep.append(['shrub',*np.round([p[0],20.75+rng.uniform(-.12,.12),-p[1],rng.uniform(.42,.6),rng.uniform(-3,3)],3).tolist()])
+    # 윗집 돌담을 덮은 덤불과 소나무 밑
+    for x,y,h,size in [(283.6,185.4,20.6,.62),(284.6,184.5,20.4,.6),(285.7,184.9,20.9,.55),(287.,185.5,21.1,.5),(283.0,186.6,21.2,.7),(282.3,188.0,21.9,.6)]:
+        keep.append(['shrub',x,h,-y,size,x])
+    for x,y in [(273.9,185.6),(274.6,184.1),(275.4,182.9)]:
+        keep.append(['shrub',x,19.2+(y-182.9)*.42,-y,.5,x])
+    print('[town12] 학교 앞길 집터·마당의 식물',cut,'포기 제거')
+    path.write_text(json.dumps(keep,separators=(',',':')))
