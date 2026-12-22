@@ -53,3 +53,24 @@ def grade(path,name,pos):
     target = level-(.02 if name=='T_ground' else .12)
     pos[hit[use],1] = (pos[hit,1]+(target-pos[hit,1])*ease)[use]
     return pos
+
+
+# 골함석 3층집(B2491)의 도로 쪽 벽. N268 사진에서 포장이 벽까지 평평하다.
+TOWER = np.array([(255.4,73.82),(253.88,77.61)])
+
+
+def tower_foot(name,pos):
+    if name not in ('T_ground','T_terrace','R_asphalt') or not len(pos):
+        return pos
+    a,b = TOWER; u = b-a; size = np.linalg.norm(u); u /= size
+    r = np.stack([pos[:,0],-pos[:,2]],1)-a
+    t = r@u; far = np.abs(r@np.array((-u[1],u[0])))
+    level = 3.10+.10*np.clip(t/size,0,1)
+    use = (t>-.8)&(t<size+.8)&(far<1.6)&(pos[:,1]>level-.02)&(pos[:,1]<level+.7)
+    if name=='R_asphalt':
+        # 벽 밑으로 처지는 포장 가장자리는 벽 앞 높이까지 올린다.
+        use = (t>-.8)&(t<size+.8)&(far<1.6)&(pos[:,1]<level-.02)&(pos[:,1]>level-.8)
+    if use.any():
+        pos = pos.copy()
+        pos[use,1] = level[use]-(0 if name=='R_asphalt' else .03)
+    return pos

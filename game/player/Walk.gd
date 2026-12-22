@@ -55,7 +55,6 @@ var railway: Railway
 var bridge: Bridge
 var tea: Node3D
 var cycle_yard: Node3D
-var gallery: Node3D
 const StairPorch := preload("res://world/districts/hillside/StairPorch.gd")
 const LanePorch := preload("res://world/districts/hillside/LanePorch.gd")
 const Bindery := preload("res://world/districts/shopping/Bindery.gd")
@@ -368,8 +367,6 @@ func height_at(flat: Vector2) -> float:
 			ground = preload("res://world/districts/harbor/SailRow.gd").floor_at(flat,ground)
 	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:
 		ground = preload("res://world/districts/shopping/Barber.gd").floor_at(flat,ground)
-	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
-		ground = gallery.gallery_floor(flat,ground)
 	if hill and absf(flat.x-272.53)<1.7:
 		ground = preload("res://world/districts/harbor/HarborGarden.gd").floor_at(flat,ground)
 	if hill and absf(flat.x-202.)<4. and absf(flat.y+199.)<4.:

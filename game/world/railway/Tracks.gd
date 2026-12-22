@@ -212,8 +212,9 @@ func gantry(world: Dictionary) -> void:
 				tension_mast(a,b,h,Vector4(6.1,7.65,5.05,5.5),false)
 				var out := a.direction_to(b)
 				var turn := Basis.looking_at(Vector3(out.x,0.,out.z))
-				piece(b+Vector3.UP*.45,Vector3(1.0,1.9,.95),"6f6a5e",turn)
-				piece(b+Vector3.UP*1.415,Vector3(1.03,.05,.98),"8b8678",turn)
+				# 낮은 담과 거의 같은 높이의 좁은 받침(N264·N268)
+				piece(b+Vector3.UP*.12,Vector3(.66,1.44,.66),"4c4a43",turn)
+				piece(b+Vector3.UP*.86,Vector3(.68,.05,.68),"64625a",turn)
 				station_posts.append(b)
 				feeder = tall_pole(a,b)
 			else:
