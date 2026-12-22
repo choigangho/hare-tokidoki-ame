@@ -95,6 +95,22 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		if j%6==3:
 			end = start.lerp(end,.72)
 		span(start,end,.108+.018*cos(j),.014,PAINT)
+	# 사진관 앞에서 끊겼다 이어지는 백선. 진입로는 비운다.
+	for j in 19:
+		if j in [2,14]:
+			continue
+		var start := Vector3(165.2+.57*j,3.762+.0032*j,-57.45-.357*j)
+		span(start,start+Vector3(.562,.0032,-.35),.109,.007,PAINT)
+	# 차도와 같은 높이의 격자 배수로와 녹슨 덮개.
+	var grid := Basis(Vector3.UP,.56)
+	for j in 25:
+		var at := Vector3(165.14+.389*j,3.754+.0022*j,-58.53-.244*j)
+		if j%5==1:
+			piece(at,Vector3(.452,.021,.328),"885846",grid)
+			continue
+		piece(at,Vector3(.452,.021,.328),"414543",grid)
+		for k in 8:
+			piece(at+grid*Vector3(.055*(k-3.5),.013,0),Vector3(.023,.011,.31),"777972",grid)
 	track_line.append(Vector3(150.369,3.598,-43.698))
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):

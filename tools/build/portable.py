@@ -31,7 +31,7 @@ def files():
     yield world/'mesh/finish/SM_Finish_C1.glb'
     for tree in ('kusu','kaki','sakura','shrub'):
         yield world/'trees'/f'TR_{tree}.glb'
-    for key in ('camera_old','club_camera','bicycle','busstop_shelter','film_new','postbox_round','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
+    for key in ('camera_old','club_camera','bicycle','gomi_station','busstop_shelter','film_new','postbox_round','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
         yield project/'assets/props'/f'SM_P_{key}.glb'
     # 두 구역이 함께 쓰는 거리 소품(StreetProps.gd)
     yield from sorted((project/'assets/props/street').glob('*.glb'))

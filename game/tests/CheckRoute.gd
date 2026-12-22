@@ -6186,8 +6186,8 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 21개와 큰길 보도의 전차선 기둥 둘(N264·N193)
-	if posts.size()!=23:
+	# 역 구내 23개와 큰길 보도의 전차선 기둥 둘(N264·N193)
+	if posts.size()!=25:
 		push_error("[town] 역 구내 지지대 누락")
 		failed = true
 		return
@@ -6206,7 +6206,7 @@ func check_station() -> void:
 					failed = true
 					return
 	if not failed:
-		print("[town] 역 구내 기둥 21개 충돌과 본선·측선 간격 통과")
+		print("[town] 역 구내 기둥 23개 충돌과 본선·측선 간격 통과")
 
 func check_train() -> void:
 	check_station()
@@ -7419,9 +7419,17 @@ func check_studio_street() -> void:
 		failed = true
 		return
 	lookout_round_trip(PackedVector3Array([Vector3(134.,0,-39.36),Vector3(139.,0,-41.65),Vector3(144.27,0,-44.14),Vector3(149.,0,-46.35),
-		Vector3(155.,0,-49.14),Vector3(160.,0,-51.77),Vector3(165.,0,-54.32)]))
+		Vector3(155.,0,-49.14),Vector3(160.,0,-51.77),Vector3(165.,0,-54.32),
+		Vector3(169.5,0,-56.6),Vector3(173.5,0,-59.07),Vector3(177.8,0,-61.74)]))
 	if failed:
 		return
+	for obstacle: Vector2 in [Vector2(169.53,-54.26),Vector2(171.39,-54.89),Vector2(173.56,-56.21)]:
+		town.walker.foot_y = town.walker.height_at(obstacle)
+		if not is_finite(town.walker.foot_y) or not town.walker.near_obstacle(obstacle):
+			push_error("[town] 사진관 맞은편 자전거 표지·철제함·그물 경계 누락 "+str(obstacle))
+			failed = true
+			return
+	print("[town] N311 사진관 맞은편 철망 옆 왕복과 안내판·철제함·그물 충돌 통과")
 	for d: float in [-.16,0.,.16]:
 		var path := PackedVector3Array([Vector3(133.18,0,-43.26-d)])
 		for store: Node3D in [tea,printer,mats]:

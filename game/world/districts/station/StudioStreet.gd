@@ -102,16 +102,25 @@ func mats() -> void:
 	for j in 4:
 		var x := 10.458+.823*j
 		piece(Vector3(x,1.59,.104),Vector3(.816,3.21,.14),"756550")
-		piece(Vector3(x,1.67,.192),Vector3(.746,1.44,.035),"656867")
-		piece(Vector3(x,2.81,.187),Vector3(.734,.51,.053),"949281")
+		piece(Vector3(x,1.67,.192),Vector3(.746,1.44,.035),"4f565a")
+		piece(Vector3(x,2.81,.187),Vector3(.734,.51,.053),"696e70")
 		for k in 8:
-			piece(Vector3(x-.317+.09*k,1.58,.221),Vector3(.033,1.25,.014),"aaa693")
+			piece(Vector3(x-.317+.09*k,1.36,.221),Vector3(.037,.73+.076*sin(k),.014),"989589")
+		piece(Vector3(x,1.84,.238),Vector3(.76,.047,.046),"927b60")
+		piece(Vector3(x,2.81,.229),Vector3(.039,.51,.037),"756550")
 	for j in 28:
 		piece(Vector3(.234+.477*j,.012,.292),Vector3(.463,.048,.47),"857669")
 	# 동쪽 벽의 가는 창과 흰 문
 	for j in 2:
 		piece(Vector3(13.387,4.91,-1.05-.96*j),Vector3(.07,1.78,.89),"52545a")
 		piece(Vector3(13.399,1.27,-1.05-.96*j),Vector3(.08,2.39,.93),"d5d2c4")
+		for k in 4:
+			piece(Vector3(13.448,4.91,-.65-.96*j-.265*k),Vector3(.057,1.79,.048),"694337")
+		for y: float in [4.43,5.46]:
+			piece(Vector3(13.454,y,-1.05-.96*j),Vector3(.063,.053,.91),"694337")
+		piece(Vector3(13.45,1.31,-1.05-.96*j),Vector3(.033,2.36,.084),"9b958a")
+	for y: float in [3.32,3.99,4.65,5.31,5.97,6.62]:
+		piece(Vector3(13.371,y,-2.09),Vector3(.019,.021,4.2),"877f72")
 	piece(Vector3(13.5,5.91,-1.52),Vector3(.46,.11,2.34),"756b5a")
 
 func alley_windows(side: HareStructure) -> void:

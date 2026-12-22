@@ -80,7 +80,13 @@ func crossing(i: int) -> void:
 			beacon(i,foot+Vector3(0,2.15,.112*sign_side),.223)
 	if i==0:
 		for point: Vector3 in SIGNALS:
-			beacon(i,stand.to_local(point),.38)
+			var signal_at := stand.to_local(point)
+			beacon(i,signal_at,.38)
+			# 역 북쪽에서 선로 양편 경보등의 위치를 알리는 주황색 교차판.
+			stand.piece(signal_at+Vector3.UP*.43,Vector3(.079,.83,.079),"514d43")
+			for tilt: float in [-.65,.65]:
+				var axes := Basis(Vector3.UP,-1.64)*Basis(Vector3.BACK,tilt)
+				stand.piece(signal_at+Vector3.UP*.85,Vector3(1.28,.148,.075),"df8c2f",axes)
 	stand.finish_parts()
 
 func beacon(i: int,at: Vector3,spacing: float) -> void:

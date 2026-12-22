@@ -559,13 +559,30 @@ func rail_edge() -> void:
 	for h: float in [.33,.64,3.91,4.73,6.13]:
 		tube(column,shop_post+Vector3.UP*h,.151,.064,"55524e")
 	piece(shop_post+Vector3(.16,4.65,0),Vector3(.28,.72,.32),"9a958a")
-	finish_tubes(column,16)
+	# N311 사진관 동쪽 전선 끝과 둥근 교통 표지 둘.
+	var studio_post := to_local(Vector3(173.54,3.8,-62.88))
+	tube(column,studio_post+Vector3.UP*4.08,.132,8.31,"a7a49a")
+	for h: float in [.39,.64,5.32,5.67,6.02,6.37]:
+		tube(column,studio_post+Vector3.UP*h,.146,.059,"534f46")
+	var facing := Basis(Vector3.UP,-.78)
+	for j in 2:
+		var middle := studio_post+Vector3.UP*(3.58-.72*j)+facing.z*.157
+		for color in ["aa473a","dedcd4" if j==0 else "364d72"]:
+			var rim: bool = color=="aa473a"
+			tube(column,Vector3.ZERO,.307 if rim else .256,.044 if rim else .015,color,0.,PI*.5)
+			column[color][-1] = Transform3D(facing,middle+facing.z*(0. if rim else .032))*column[color][-1]
+		if j==0:
+			letter("30",middle+facing.z*.047,.226,"34425b",-.78,38.)
+		else:
+			piece(middle+facing.z*.047,Vector3(.055,.535,.018),"aa473a",facing*Basis(Vector3.BACK,.74))
+	boundary(studio_post.x-.13,studio_post.z,studio_post.x+.13,studio_post.z)
+	finish_tubes(column,20)
 	boundary(shop_post.x-.134,shop_post.z,shop_post.x+.134,shop_post.z)
 	for j in 4:
 		var start := shop_post+Vector3.UP*(5.32+.35*j)
 		for k in 14:
 			var u := (k+1)/14.
-			var end := shop_post.lerp(to_local(Vector3(173.54,3.8,-62.88)),u)+Vector3.UP*(5.32+.35*j-2.21*u*(1.-u))
+			var end := shop_post.lerp(studio_post,u)+Vector3.UP*(5.32+.35*j-2.21*u*(1.-u))
 			span(start,end,.021,.021,"373533")
 			start = end
 	# 북쪽 선로를 따라 낮은 풀과 자전거가 이어진다.
@@ -576,7 +593,7 @@ func rail_edge() -> void:
 		plant("fern",foot,.33+.17*sin(j),j*2.1)
 		if j%3==0:
 			plant("shrub",foot+Vector3.UP*.22,.24+.1*sin(j*.4),j*.52)
-		if j not in [5,12,40,56,59,62,65]:
+		if j not in [5,12,40]:
 			continue
 		var bike := foot+Vector3(-.32,.05,-1.12)
 		var yaw := PI+.57+.22*sin(j*1.3)
@@ -584,6 +601,7 @@ func rail_edge() -> void:
 		angles.append(yaw)
 		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.86
 		boundary(bike.x-axis.x,bike.z-axis.z,bike.x+axis.x,bike.z+axis.z)
+	studio_rail(places,angles)
 	# N326 남쪽 철망의 적색 소화전 표지.
 	var hydrant := to_local(Vector3(144.23,3.55,-41.15))
 	var signs := {}
@@ -790,3 +808,78 @@ static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
 			var end := a+axis*right+Vector3.UP*(.605+slope*(right-origin-.27))
 			rail.span(start,end,.007,.007,"777a74")
 	return true
+
+# N311. 사진관 맞은편에만 자전거를 모으고 서쪽 철골 앞은 비운다.
+func studio_rail(places: Array,angles: Array) -> void:
+	for j in 14:
+		var wx := 162.29+.556*j+.038*sin(3.7*j)
+		var wz := -50.07-.57*(wx-162.29)+.12*cos(j*2.3)
+		var at := to_local(Vector3(wx,3.714+.006*(wx-162.),wz))
+		var yaw := PI+.28+.145*sin(j*1.7)
+		places.append(at)
+		angles.append(yaw)
+		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.87
+		boundary(at.x-axis.x,at.z-axis.z,at.x+axis.x,at.z+axis.z)
+	# 두 짝 철제함과 그 둘레. 앞 모서리까지 보행 경계를 맞춘다.
+	var cabinet := to_local(Vector3(171.39,3.77,-54.76))
+	var axes := Basis(Vector3.UP,PI+.42)
+	piece(cabinet+Vector3.UP*.825,Vector3(1.18,1.53,.62),"aaa99f",axes)
+	piece(cabinet+Vector3.UP*1.62,Vector3(1.25,.063,.74),"cdc9be",axes)
+	for side: float in [-1.,1.]:
+		piece(cabinet+axes*Vector3(side*.282,.825,.315),Vector3(.553,1.43,.04),"48392e",axes)
+		piece(cabinet+axes*Vector3(side*.055,.91,.351),Vector3(.032,.159,.037),"aaa599",axes)
+		var a := cabinet+axes*Vector3(.59,0,.31*side)
+		var b := cabinet+axes*Vector3(-.59,0,.31*side)
+		boundary(a.x,a.z,b.x,b.z)
+		var c := cabinet+axes*Vector3(.59*side,0,.31)
+		var d := cabinet+axes*Vector3(.59*side,0,-.31)
+		boundary(c.x,c.z,d.x,d.z)
+	var last_bike := to_local(Vector3(170.08,3.78,-54.86))
+	places.append(last_bike)
+	angles.append(PI+.29)
+	var wheel := Basis(Vector3.UP,.29)*Vector3.BACK*.86
+	boundary(last_bike.x-wheel.x,last_bike.z-wheel.z,last_bike.x+wheel.x,last_bike.z+wheel.z)
+	var net := to_local(Vector3(173.56,3.79,-56.21))
+	var tilt := Basis(Vector3.UP,PI+.32)
+	prop("gomi_station",net,1.05,tilt)
+	# 철망 앞 녹색 망 아래의 둥근 봉투. 기존 그물 소품의 바닥 안쪽에 둔다.
+	var sack := SphereMesh.new()
+	sack.radial_segments = 12
+	sack.rings = 6
+	var cover := part_material("net_wall")
+	for j in 7:
+		var lump := MeshInstance3D.new()
+		lump.mesh = sack
+		lump.material_override = cover
+		lump.transform = Transform3D(tilt*Basis.from_scale(Vector3(.66,.35+.092*cos(j),.64)),
+				net+tilt*Vector3(-.49+.406*(j%4),.145+.028*cos(j)+.026*floorf(j/4.),-.22+.465*floorf(j/4.)))
+		lump.visibility_range_end = 42.
+		add_child(lump)
+	for depth: float in [-.48,0.,.48]:
+		var left := net+tilt*Vector3(-.81,0,depth)
+		var right := net+tilt*Vector3(1.11,0,depth)
+		boundary(left.x,left.z,right.x,right.z)
+	var post := to_local(Vector3(169.53,3.77,-54.26))
+	var pipes := {}
+	tube(pipes,post+Vector3.UP*2.39,.047,4.85,"848580")
+	boundary(post.x-.05,post.z,post.x+.05,post.z)
+	var sign_axes := Basis(Vector3.UP,PI+1.04)
+	var board := post+sign_axes*Vector3(-.407,1.537,.048)
+	piece(board+sign_axes.y*.273,Vector3(.799,.394,.025),"eeede5",sign_axes)
+	piece(board-sign_axes.y*.232,Vector3(.799,.536,.025),"dfded7",sign_axes)
+	letter("自転車置場",board+sign_axes*Vector3(0,-.096,.019),.079,"2b465b",PI+1.04,28.)
+	for j in 6:
+		piece(board+sign_axes*Vector3(-.034,-.191-.047*j,.017),Vector3(.61+.056*sin(j),.012,.009),"656462",sign_axes)
+	# 자전거 표식
+	for side: float in [-1.,1.]:
+		for j in 16:
+			var t := TAU*j/16.
+			var hub := board+sign_axes*Vector3(.174*side,.241,.018)
+			piece(hub+sign_axes*Vector3(.096*cos(t),.096*sin(t),0),Vector3(.016,.041,.014),"305278",sign_axes*Basis(Vector3.BACK,t))
+	for seg: Vector4 in [Vector4(-.25,.38,-.13,.59),Vector4(-.13,.59,.05,.38),Vector4(.05,.38,-.25,.38),Vector4(.05,.38,.16,.6),Vector4(.16,.6,.25,.38),Vector4(.16,.6,-.13,.59)]:
+		span(board+sign_axes*Vector3(.69*seg.x,.69*seg.y-.022,.019),board+sign_axes*Vector3(.69*seg.z,.69*seg.w-.022,.019),.019,.019,"305278")
+	finish_tubes(pipes,16)
+	for j in 55:
+		var wx := 166.+j*.182
+		var foot := to_local(Vector3(wx,3.72,-51.51-.616*(wx-166.)))
+		plant("fern",foot,.31+.15*cos(j),j*1.48)
