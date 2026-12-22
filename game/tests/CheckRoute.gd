@@ -135,7 +135,7 @@ func run() -> void:
 		check_east_branch("port_link","항구 내리막에서 피아노 골목까지","walk",18,14,
 			PackedVector2Array([Vector2(16.19,-59.93),Vector2(13.36,-56.99),Vector2(12.69,-56.79)]),2)
 		check_grove()
-		check_bridge_yard()
+		check_car_park()
 		check_grove_steps()
 		check_garden_turn()
 		check_school_garden()
@@ -2150,30 +2150,39 @@ func check_grove_steps() -> void:
 	if not failed:
 		print("[town] LN131 난간에서 LN034 윗집 세 단까지 왕복 통과")
 
-func check_bridge_yard() -> void:
+func check_car_park() -> void:
 	var walker := town.walker
-	for at: Vector2 in [Vector2(243.75,-112),Vector2(242.5,-114)]:
-		if is_finite(walker.height_at(at)):
-			push_error("[town] 가게 쪽마당 안으로 진입 가능 %s"%at)
+	var lot := town.get_node("CarPark")
+	# 옹벽과 세워 둔 차, 서쪽 접이 울타리는 지나갈 수 없다.
+	for at: Vector2 in [Vector2(5.,-5.),Vector2(6.55,-2.7),Vector2(-4.6,-2.5),Vector2(11.,-5.)]:
+		var p: Vector3 = lot.spot(at.x,at.y)
+		if is_finite(walker.height_at(Vector2(p.x,p.z))):
+			push_error("[town] 주차장 옹벽이나 차 안으로 진입 가능 %s"%at)
 			failed = true
 			return
-	var path := PackedVector3Array([Vector3(244.375,0,-111.25),Vector3(245.3,0,-111.92),
-		Vector3(248.33,0,-112.95),Vector3(250.39,0,-112.81),Vector3(248.11,0,-114.53),
-		Vector3(244.45,0,-119.39),Vector3(238.96,0,-126.68)])
+	var path := PackedVector3Array()
+	for at: Vector2 in [Vector2(-6.,2.2),Vector2(-2.6,.2),Vector2(-3.4,-2.6),Vector2(1.6,-3.6),Vector2(3.4,-1.),Vector2(6.,.8),
+			Vector2(9.6,-.9),Vector2(9.6,-3.7),Vector2(11.7,-3.4),Vector2(13.3,-.6)]:
+		var p: Vector3 = lot.spot(at.x,at.y)
+		var h := walker.height_at(Vector2(p.x,p.z))
+		if not is_finite(h) or (at.y<-.3 and at.x<12. and absf(h-p.y)>.05):
+			push_error("[town] 주차장 바닥 높이 불일치 %s %s %s"%[at,h,p.y])
+			failed = true
+			return
+		path.append(Vector3(p.x,h,p.z))
+	# 육교 앞을 지나 녹나무 앞 오르막까지 이어진다.
+	path.append_array(PackedVector3Array([Vector3(248.33,0,-112.95),Vector3(250.39,0,-112.81),Vector3(248.11,0,-114.53),
+		Vector3(244.45,0,-119.39),Vector3(238.96,0,-126.68)]))
 	walker.reset()
-	walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
-	if not is_finite(walker.foot_y) or absf(walker.foot_y-9.348)>.01:
-		failed = true
-		push_error("[town] 육교 앞 가게 쪽문 발판 높이 불일치")
-		return
-	walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
+	walker.foot_y = path[0].y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
 	follow(path)
 	if failed:
 		return
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town] 가게 쪽문·육교 초입·녹나무 앞 오르막 왕복과 화단 경계 통과")
+		print("[town] 선로 위 주차장·육교 초입·녹나무 앞 오르막 왕복과 옹벽·차 경계 통과")
 
 func check_eaves_walk() -> void:
 	var lane := preload("res://world/districts/hillside/EavesWalk.gd")
@@ -5719,7 +5728,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		failed = true
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
-	for key: String in ["B2311","B2312","B2314","B2487.left","B2109","B2297.2","B2297.3","B1996","B2487","B2490","B2380",
+	for key: String in ["B2311","B2312","B2314","B2487.left","B2109","B2297.2","B2297.3","B1996","B2487","B2380",
 			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town] 현관 계단 자료 누락 "+key)
@@ -5749,14 +5758,6 @@ func check_door_paths(shops: Dictionary) -> void:
 		if absf(walker.foot_y-base)>.09:
 			push_error("[town] 현관 앞길 복귀 확인 "+key)
 			failed = true
-		if key=="B2490":
-			# 가장 깊은 아랫단과 철길 난간 사이로 지나고 양 끝에서도 다시 돌아온다.
-			var normal := start-path[0]
-			normal.y = 0
-			var side := Vector3.UP.cross(normal.normalized())
-			var low := start-side*2.0
-			var high := start+side*10.7
-			follow(PackedVector3Array([low,high,low,start]))
 		if walker.hill.porch_paths.has(key) and key!="B2243":
 			# 발판 앞을 가로질러 원래의 양옆 길이 끊기지 않았는지 검사한다.
 			var outward := start-path[0]
@@ -5779,7 +5780,7 @@ func check_door_paths(shops: Dictionary) -> void:
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town] 비탈집 9곳·상점 계단 11곳과 앞 골목 13곳 왕복 통과")
+		print("[town] 비탈집 9곳·상점 계단 10곳과 앞 골목 13곳 왕복 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite

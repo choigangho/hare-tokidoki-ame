@@ -200,6 +200,8 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id!="B2490")
 	var house_begin := get_child_count()
 	for house: Dictionary in world["houses"]:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
