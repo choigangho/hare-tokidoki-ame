@@ -584,6 +584,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
+            elif path.name=='SM_Story.glb':
+                triangles = high_street.open_shed(pos,triangles)
             pos = rail_lane.lower(name,pos)
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)

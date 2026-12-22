@@ -182,9 +182,6 @@ func _ready() -> void:
 			add_child(balcony)
 			balcony.hillside(house)
 		if full and house.id=="B2559":
-			var rack := preload("res://world/buildings/DryingRack.gd").new()
-			add_child(rack)
-			rack.build(house)
 			var fish_shop := preload("res://world/districts/harbor/FishShop.gd").new()
 			add_child(fish_shop)
 			fish_shop.timber = village.surface_texture("Wood098")
@@ -518,6 +515,11 @@ func _ready() -> void:
 		add_child(high_street)
 		high_street.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(high_street.posts(walker.height_at))
+		var street_mouth := preload("res://world/districts/east/StreetMouth.gd").new()
+		street_mouth.name = "StreetMouth"
+		add_child(street_mouth)
+		street_mouth.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_mouth.posts(walker.height_at))
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()

@@ -28,7 +28,6 @@ var wall := Transform3D.IDENTITY
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
-	load_type()
 	paving(village,height)
 	var homes := {}
 	for house: Dictionary in world.houses:
@@ -55,32 +54,32 @@ func posts(height: Callable) -> PackedVector3Array:
 		feet.append(foot)
 		# 길 안쪽으로 뻗는 팔
 		var out := Vector3(-ALONG.y,0,ALONG.x)*(spot[1] as float)
-		for x: float in [-.075,.075]:
-			var q := foot+Vector3(ALONG.x,0,ALONG.y)*x
-			tube(tubes,q+Vector3.UP*2.35,.047,4.7,GREEN)
-		for i in 9:
-			piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
-		tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
-		span(foot+Vector3.UP*4.62,foot+out*1.05+Vector3.UP*4.74,.06,.07,GREEN)
-		piece(foot+out*1.02+Vector3.UP*4.68,Vector3(.17,.05,.62),"e9e4d2",Basis.looking_at(out))
-		# 둥근 거리 표지. 가상 지명만 적는다.
-		var plate := foot+out*.42+Vector3.UP*3.05
-		span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
-		var disc := CylinderMesh.new()
-		disc.top_radius = .25
-		disc.bottom_radius = .25
-		disc.height = .045
-		disc.material = super.part_material("2b2725")
-		var node := MeshInstance3D.new()
-		node.mesh = disc
-		node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
-		add_child(node)
-		for flip: float in [-1.,1.]:
-			var n := Vector3(ALONG.x,0,ALONG.y)*flip
-			letter("朝霧\n本通り",plate+n*.026,.115,"e8dfc4",atan2(n.x,n.z),45.)
+		mast(tubes,foot,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
 	return feet
+
+func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
+	for x: float in [-.075,.075]:
+		var q := foot+Vector3(ALONG.x,0,ALONG.y)*x
+		tube(tubes,q+Vector3.UP*2.35,.047,4.7,GREEN)
+	for i in 9:
+		piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
+	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
+	span(foot+Vector3.UP*4.62,foot+out*1.05+Vector3.UP*4.74,.06,.07,GREEN)
+	piece(foot+out*1.02+Vector3.UP*4.68,Vector3(.17,.05,.62),"e9e4d2",Basis.looking_at(out))
+	# 둥근 거리 표지. 글자는 비운다.
+	var plate := foot+out*.42+Vector3.UP*3.05
+	span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
+	var disc := CylinderMesh.new()
+	disc.top_radius = .25
+	disc.bottom_radius = .25
+	disc.height = .045
+	disc.material = super.part_material("2b2725")
+	var node := MeshInstance3D.new()
+	node.mesh = disc
+	node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
+	add_child(node)
 
 # --- 바닥 ---------------------------------------------------------------
 
@@ -154,7 +153,7 @@ func part_material(tint: String) -> Material:
 
 # 벽의 왼쪽 끝을 원점으로, 밖에서 보아 오른쪽을 +X, 길 쪽을 +Z 로 잡는다.
 func face(house: Dictionary,side: int,z: float) -> float:
-	var a: Array = house.poly[side+1]
+	var a: Array = house.poly[(side+1)%house.poly.size()]
 	var b: Array = house.poly[side]
 	var from := Vector3(a[0],z,-float(a[1]))
 	var axis := Vector3(b[0],z,-float(b[1]))-from
@@ -292,8 +291,6 @@ func record_row(house: Dictionary) -> void:
 	b(2.12,1.25,.19,.10,2.42,.07,"5f605a")
 	# 왼쪽 위의 덧댄 판
 	b(1.12,4.55,.19,1.0,1.5,.02,"1#bdb9ab")
-	for i in 2:
-		letter(["潮音レコード","音楽と映像の店"][i],wall*Vector3(split*.52,[3.28,2.785][i],[.20,.40][i]),[.30,.165][i],["2b2a27","23584a"][i],atan2(wall.basis.z.x,wall.basis.z.z),70.)
 	# 미장한 셔터집: 좁은 창살문, 셔터, 실외기 두 대가 놓인 창
 	var x0 := split
 	var ww := w-split
@@ -352,5 +349,4 @@ func slat_house(house: Dictionary) -> void:
 	b(3.82,1.24,.10,.86,1.86,.06,"b07a45")
 	b(3.82,1.42,.14,.58,.98,.02,"d8d2bf")
 	b(2.6,2.95,.19,1.25,.34,.06,"a0653a")
-	letter("潮見文庫",wall*Vector3(2.6,2.95,.225),.21,"33261c",atan2(wall.basis.z.x,wall.basis.z.z),70.)
 	close("Slat_")
