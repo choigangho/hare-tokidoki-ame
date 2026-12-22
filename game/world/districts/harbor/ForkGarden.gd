@@ -91,7 +91,7 @@ func build(parent: Node3D) -> void:
 	for j in 17:
 		leaf_light = .49+.17*sin(j*2.38)
 		var x := 82.6+j*.61+.18*sin(j*4.6)
-		var z := -69.21-maxf(0.,x-85.)*.118
+		var z := -69.21-maxf(0.,x-85.)*.118+2.65*(1.-smoothstep(85.3,87.6,x))
 		var root := parent.to_local(Vector3(x,30.95-maxf(0.,x-86.)*.17,z))
 		var reach := parent.basis.inverse()*Vector3(.18*sin(j),0,-1.)
 		var crown := root+Vector3.UP*(3.77+.42*sin(j*1.74))+reach*(.57+.32*sin(j))
@@ -377,6 +377,19 @@ func canopy_edge(frame: Transform3D) -> void:
 
 # N287 판자담 끝에서 보이는 뿌리와 블록 위로 넘어온 작은 가지.
 func block_garden(parent: Node3D) -> void:
+	# 골판 끝의 작은 나무는 판문 뒤에서 회벽 처마 아래까지 뻗는다.
+	rng.seed = 300000
+	var trunk := parent.to_local(Vector3(84.28,30.62,-69.12))
+	var split := trunk+Vector3.UP*1.18
+	stem(trunk,split,.073)
+	for k in 11:
+		var ray := parent.basis.inverse()*Vector3(.72*cos(k*2.39),.54+.086*k,.5*sin(k*2.39))
+		var branch := split+ray
+		stem(split,branch,.021)
+		leaf_light = 1.1+.41*sin(k*3.7)
+		shrub(branch,.52,.38,8)
+		shrub(branch,-.31,.24,5)
+	leaf_light = 1.
 	rng.seed = 287270
 	for j in 6:
 		var x := 89.37-.99*j
@@ -419,7 +432,7 @@ func block_garden(parent: Node3D) -> void:
 	for j in 6:
 		var root := parent.to_local(Vector3(89.78+.13*j,29.95,-70.11))
 		var fork := root+parent.basis.inverse()*Vector3(.23*sin(j),2.06,.09)
-		var tip := parent.to_local(Vector3(89.98+.12*cos(j),32.34+.17*sin(j*2.),-71.49-.093*j))
+		var tip := parent.to_local(Vector3(89.98+.12*cos(j),32.78+.14*sin(j*2.),-71.33-.072*j))
 		stem(root,fork,.039)
 		stem(fork,tip,.018)
 		leaf_light = .33+.16*cos(j)

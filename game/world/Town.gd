@@ -1209,6 +1209,19 @@ func capture_views(village: Districts,ferry_test: bool,full: bool) -> void:
 		camera.fov = 90.
 		for key in selection.slice(pick+2):
 			match key:
+				"N281_315_-25": add_reference_view(Vector2(66.32,-80.15),108.,-25.)
+				"N281_135_0": add_reference_view(Vector2(66.32,-80.15),288.,0.)
+				"N276_090_0": add_reference_view(Vector2(64.64,-80.66),311.,0.,33.35)
+				"N276_135_-25": add_reference_view(Vector2(64.64,-80.66),356.,-25.,33.35)
+				"N294_270_0": add_reference_view(Vector2(88.52,-71.06),283.,0.)
+				"N294_270_-25": add_reference_view(Vector2(88.52,-71.06),283.,-25.)
+				"N294_090_0": add_reference_view(Vector2(88.52,-71.06),103.,0.)
+				"N299_270_0": add_reference_view(Vector2(80.5,-70.41),19.,0.)
+				"N299_090_0": add_reference_view(Vector2(80.5,-70.41),199.,0.)
+				"N299_000_0": add_reference_view(Vector2(80.5,-70.41),109.,0.)
+				"N299_180_0": add_reference_view(Vector2(80.5,-70.41),289.,0.)
+				"N300_000_0": add_reference_view(Vector2(83.05,-70.28),133.,0.)
+				"N300_180_0": add_reference_view(Vector2(83.05,-70.28),313.,0.)
 				"N287_270_0": add_reference_view(Vector2(90.42,-70.98),242.,0.)
 				"N287_270_-25": add_reference_view(Vector2(90.42,-70.98),242.,-25.)
 				"N287_090_0": add_reference_view(Vector2(90.42,-70.98),62.,0.)
