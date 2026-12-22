@@ -586,7 +586,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 triangles = high_street.clear(name,pos,triangles)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
-            pos = rail_lane.lower(name,pos)
+            pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
             pos = shop_steps.seat_b2490(name,pos)
@@ -849,7 +849,7 @@ def bake(tmp):
     bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
-    trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(json.loads(trees.read_text()))+bank,tmp/"world_v11.json"),separators=(",",":")))
+    trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(high_street.seat_plants(json.loads(trees.read_text())+bank)+high_street.bank_grass()),tmp/"world_v11.json"),separators=(",",":")))
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
