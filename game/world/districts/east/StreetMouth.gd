@@ -1,6 +1,7 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## N297 본통 서쪽 어귀. 골함석 3층집, 갈색 널벽집과 모르타르집, 노란 점자 줄.
-## 칸과 높이는 N297 수평 사진, 골함석집의 전체 높이는 N293·N264 사진에서 쟀다. 간판은 크기와 자리만 맞추고 글자는 비운다.
+## N297 카메라를 다시 맞추고(눈높이 2.05 m) 벽을 정면으로 펴서 칸을 쟀다. 골함석집의 전체 높이는 N293·N264 사진에서 쟀다.
+## 간판은 크기와 자리를 사진에 맞추고 상호는 지어냈다.
 const TIN := "6#59626a"
 const FLASH := "4a5258"
 const BOARD := "3#74462f"
@@ -12,7 +13,7 @@ const BLUE := "2f5f9e"
 # 육교 계단과 골함석집 사이의 나무 전봇대
 const POLE := Vector2(260.1,-84.36)
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
-const GUIDE := [[Vector2(254.35,-65.0),Vector2(256.75,-66.0)],[Vector2(256.75,-66.0),Vector2(254.45,-72.35)]]
+const GUIDE := [[Vector2(244.6,-62.55),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.0,-73.6)]]
 
 # 곧게 선 막대는 바라볼 방향이 없어 따로 놓는다.
 func span(a: Vector3,c: Vector3,w: float,h: float,tint: String) -> void:
@@ -25,6 +26,7 @@ func span(a: Vector3,c: Vector3,w: float,h: float,tint: String) -> void:
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
+	load_type()
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
 			tin_tower(house)
@@ -39,7 +41,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for flat: Vector2 in [Vector2(259.62,-74.72),Vector2(257.25,-65.62),Vector2(253.95,-71.75)]:
+	for flat: Vector2 in [Vector2(259.35,-75.05),Vector2(255.3,-64.6),Vector2(252.0,-72.3)]:
 		var foot := Vector3(flat.x,height.call(flat),flat.y)
 		if not is_finite(foot.y):
 			push_error("[town] 본통 어귀 기둥 자리의 바닥 높이 없음 "+str(flat))
@@ -48,20 +50,20 @@ func posts(height: Callable) -> PackedVector3Array:
 		var north: bool = flat.y< -70.
 		column(tubes,foot,3.28+5.3-foot.y,Vector3(-ALONG.y,0,ALONG.x)*(1. if north else -1.))
 	# 가게 앞 깃발 둘
-	for item: Array in [[Vector2(256.55,-73.35),"d9527d","f1ece4"],[Vector2(260.35,-75.0),"b5342c","f1ece4"]]:
+	for item: Array in [[Vector2(255.95,-73.62),"d9527d","f1ece4","荷\n物\n預\nり"],[Vector2(259.95,-75.25),"b5342c","f1ece4","両\n替"]]:
 		var flat: Vector2 = item[0]
 		var y: float = height.call(flat)
 		if not is_finite(y):
 			push_error("[town] 본통 어귀 깃발 자리의 바닥 높이 없음 "+str(flat))
 			continue
-		feet.append(banner(tubes,Vector3(flat.x,y,flat.y),item[1],item[2]))
+		feet.append(banner(tubes,Vector3(flat.x,y,flat.y),item[1],item[2],item[3]))
 	feet.append_array(arch(tubes,height))
 	feet.append(Vector3(POLE.x,height.call(POLE),POLE.y))
 	finish_tubes(tubes,12)
 	close("MouthPosts_")
 	return feet
 
-func banner(tubes: Dictionary,foot: Vector3,cloth: String,ink: String) -> Vector3:
+func banner(tubes: Dictionary,foot: Vector3,cloth: String,ink: String,words: String) -> Vector3:
 	var x := Vector3(ALONG.x,0,ALONG.y)
 	var n := Vector3(-ALONG.y,0,ALONG.x)
 	var turn := Basis(x,Vector3.UP,n)
@@ -70,19 +72,20 @@ func banner(tubes: Dictionary,foot: Vector3,cloth: String,ink: String) -> Vector
 	span(foot+Vector3.UP*2.50,foot+x*.62+Vector3.UP*2.50,.018,.018,"e4e2da")
 	piece(foot+x*.32+Vector3.UP*1.62,Vector3(.58,1.72,.012),cloth,turn)
 	piece(foot+x*.32+Vector3.UP*2.44,Vector3(.60,.06,.016),ink,turn)
-	piece(foot+x*.32+Vector3.UP*1.06,Vector3(.46,.44,.018),ink,turn)
+	var glyphs := words.count("\n")+1
+	letter(words,foot+x*.32+n*.012+Vector3.UP*1.62,minf(.40,1.12/glyphs),ink,atan2(n.x,n.z),40.)
 	return foot
 
 # 어귀 한가운데에 세운 파란 아치 표지
 func arch(tubes: Dictionary,height: Callable) -> PackedVector3Array:
-	var flat := Vector2(254.12,-70.55)
+	var flat := Vector2(252.9,-72.15)
 	var y: float = height.call(flat)
 	if not is_finite(y):
 		push_error("[town] 본통 어귀 아치 자리의 바닥 높이 없음")
 		return PackedVector3Array()
 	var foot := Vector3(flat.x,y,flat.y)
-	var x := Vector3(ALONG.y,0,-ALONG.x)
-	var n := Vector3(ALONG.x,0,ALONG.y)
+	var x := Vector3(.78,0,-.62)
+	var n := Vector3(.62,0,.78)
 	var last := foot-x*.36+Vector3.UP*.04
 	for i in 13:
 		var t := PI*i/12.
@@ -130,38 +133,48 @@ func hooded(x: float,y: float,w: float,h: float) -> void:
 	b(x,y+h*.5+.17,.21,w+.34,.04,.36,FLASH)
 	b(x,y-h*.5-.08,.13,w+.16,.04,.14,FLASH)
 
+# 벽에 붙은 글자
+func paint(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
+	letter(words,wall*Vector3(x,y,z),metres,tint,atan2(wall.basis.z.x,wall.basis.z.z),70.)
+
+# 띄워 붙인 글자. 뒤에 어두운 그림자를 한 겹 둔다.
+func raised(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
+	paint(words,x+.012,y-.014,z-.008,metres,"2d3336")
+	paint(words,x,y,z,metres,tint)
+
 func tin_tower(house: Dictionary) -> void:
 	const TOP := 11.0
 	const Z := 3.2
 	# 본통 쪽
 	var w := face(house,0,Z)
 	b(w*.5,(TOP+2.62)*.5,.03,w+.06,TOP-2.62,.06,TIN)
-	b(.27,1.24,.03,.60,2.80,.06,TIN)
-	b(w-.22,1.24,.03,.50,2.80,.06,TIN)
-	b(w*.5,2.86,.09,w+.10,.50,.10,"565d60")
-	b(w*.5,3.13,.12,w+.14,.05,.18,FLASH)
+	b(.26,1.24,.03,.58,2.80,.06,TIN)
+	b((w+3.45)*.5+.02,1.24,.03,w-3.45+.04,2.80,.06,TIN)
+	b(2.10,2.72,.12,3.10,.40,.16,"565d60")
+	b(2.10,2.94,.12,3.14,.05,.18,FLASH)
+	raised("しおみ荷物預り",2.12,2.72,.215,.22,"d8d3c2")
 	# 표 파는 기계가 놓인 어두운 칸
-	b(1.10,1.24,.012,1.10,2.78,.02,"191a1a")
-	b(1.52,1.30,.05,.12,2.40,.02,"b09a35")
-	b(1.02,.98,.17,.74,1.84,.30,"d3cfc0")
-	b(.90,1.42,.325,.40,.44,.012,"2c4a5c")
-	b(.90,1.74,.325,.56,.12,.012,"7fa0b4")
+	b(1.30,1.24,.012,1.50,2.78,.02,"191a1a")
+	b(1.90,1.30,.05,.20,2.40,.02,"b09a35")
+	b(1.46,1.10,.17,.68,1.80,.30,"d3cfc0")
+	b(1.36,1.54,.325,.36,.44,.012,"2c4a5c")
+	b(1.46,1.90,.325,.60,.12,.012,"7fa0b4")
 	for i in 6:
-		b(.78+(i%3)*.13,1.08-.12*(i/3),.325,.09,.07,.012,["9aa39a","c9b36a","b5bdb6"][i%3])
-	b(1.26,1.18,.325,.12,.44,.012,"8d8f89")
-	b(.98,.42,.325,.44,.16,.012,"3c3d3c")
-	shutter(1.70,1.80,.0,2.48,STEEL,.075)
+		b(1.24+(i%3)*.13,1.20-.12*(i/3),.325,.09,.07,.012,["9aa39a","c9b36a","b5bdb6"][i%3])
+	b(1.68,1.30,.325,.12,.44,.012,"8d8f89")
+	b(1.44,.54,.325,.44,.16,.012,"3c3d3c")
+	shutter(2.05,1.40,.0,2.12,"0#6d6555",.05)
 	# 2층: 갈색 가림 창살과 누렇게 바랜 넓은 창
-	sash(2.62,5.92,1.72,1.50,CLOTHS,3)
-	b(2.62,5.92,.114,1.70,.03,.03,"8d8e86")
-	b(.66,6.02,.30,1.34,.06,.54,"352620")
-	b(.66,5.30,.30,1.34,.06,.54,"352620")
-	b(.66,5.66,.10,1.26,.70,.02,"211a17")
+	sash(2.12,5.25,1.80,1.50,"7a6a42",3)
+	b(2.12,5.25,.114,1.78,.03,.03,"8d8e86")
+	b(.61,5.92,.30,1.14,.06,.54,"352620")
+	b(.61,4.38,.30,1.14,.06,.54,"352620")
+	b(.61,5.15,.10,1.08,1.54,.02,"211a17")
 	for i in 12:
-		b(.02+i*.1165,5.66,.55,.055,.74,.03,"4a342a")
+		b(.07+i*.098,5.15,.55,.048,1.58,.03,"4a342a")
 	for i in 5:
-		b(-.005,5.66,.10+i*.11,.03,.74,.05,"4a342a")
-		b(1.325,5.66,.10+i*.11,.03,.74,.05,"4a342a")
+		b(.045,5.15,.10+i*.11,.03,1.58,.05,"4a342a")
+		b(1.175,5.15,.10+i*.11,.03,1.58,.05,"4a342a")
 	hooded(2.75,8.85,1.10,.92)
 	bar(Vector3(w-.18,.1,.13),Vector3(w-.18,TOP,.13),.07,"5f676c")
 	close("TinFront_")
@@ -224,56 +237,54 @@ func south_row(house: Dictionary) -> void:
 	var w := face(house,2,3.08)
 	var top := 6.75
 	# 갈색 널벽집
-	var m := 2.74
-	b(m*.5,(top+3.5)*.5,.07,m,top-3.5,.14,BOARD)
-	b(m*.5,3.22,.10,m,.66,.12,RIB)
-	b(m*.5,3.57,.13,m+.02,.05,.20,"5a3a2b")
-	b(m*.5,2.72,.06,m,.36,.12,"2#b8a888")
-	b(m*.5,1.27,.04,m,2.58,.08,"2#a89a7e")
+	var m := 3.0
+	b(m*.5,(top+3.6)*.5,.07,m,top-3.6,.14,BOARD)
+	b(m*.5,3.18,.10,m,.92,.12,RIB)
+	b(m*.5,3.67,.13,m+.02,.05,.20,"5a3a2b")
+	b(m*.5,2.58,.10,m,.24,.14,"2#b8a888")
+	b(m*.5,1.24,.04,m,2.52,.08,"2#a89a7e")
 	b(m*.5,.34,.055,m,.72,.09,"5#9a4b30")
-	shutter(.20,1.12,.05,2.30,STEEL,.09)
-	b(1.86,1.88,.09,.62,.30,.04,PANE)
-	for i in 6:
-		b(1.60+i*.105,1.88,.12,.022,.30,.02,"8f918b")
-	b(2.42,1.12,.09,.52,2.12,.05,"57483b")
-	b(2.42,1.55,.12,.36,.80,.02,"7a8583")
-	window(1.50,4.66,1.98,1.02,4)
-	b(1.36,5.98,.18,1.92,.66,.06,"5f2f33")
-	# 모르타르집: 넓은 창과 검은 간판 두 장
+	shutter(.12,1.05,.05,2.20,STEEL,.09)
+	b(1.52,2.26,.09,.36,.32,.04,PANE)
+	for i in 4:
+		b(1.40+i*.08,2.26,.12,.022,.32,.02,"8f918b")
+	shutter(1.80,1.05,.05,2.20,"0#8d877a",.09)
+	window(1.42,5.40,2.80,1.40,4)
+	b(1.20,6.52,.18,2.60,.42,.06,"5f2f33")
+	paint("はなむら洋裁",1.20,6.52,.215,.27,"c9a873")
+	# 모르타르집: 넓은 창과 검은 간판
 	var x0 := m
-	var x1 := 5.92
+	var x1 := w
 	var c := (x0+x1)*.5
 	var ww := x1-x0
 	b(c,(top+2.6)*.5,.06,ww,top-2.6,.12,MORTAR)
 	b(c,1.30,.03,ww,2.64,.06,"2#8d7c60")
-	window(x0+1.30,4.86,2.16,1.14,2)
-	b(x0+1.45,3.82,.19,2.66,.70,.12,"2a2725")
-	b(x0+1.52,3.16,.23,2.86,.58,.12,"343230")
-	for x: float in [x0+.5,x0+2.5]:
-		bar(Vector3(x,4.30,.12),Vector3(x,4.42,.62),.022,IRON)
-		b(x,4.38,.64,.12,.07,.14,IRON)
-	b(x1-.34,5.62,.26,.30,.22,.34,"6e6a5e")
+	window(4.62,5.30,2.95,1.44,3)
+	b(4.72,4.00,.19,3.20,.88,.12,"2a2725")
+	paint("音楽喫茶　坂のうた",4.60,4.10,.256,.29,"ddd2bd")
+	paint("２Ｆ",6.08,3.72,.256,.16,"c9874a")
+	b(4.90,3.05,.23,3.66,.86,.12,"343230")
+	paint("中華そば　満天丸",4.86,3.06,.296,.42,"ece6d8")
+	b(7.06,3.06,.21,.62,.80,.12,"b3a78f")
+	paint("貸し\n稽古場",7.06,3.06,.276,.17,"4a4038")
+	for x: float in [3.05,6.75]:
+		bar(Vector3(x,3.86,.12),Vector3(x+.25,4.02,.62),.022,IRON)
+		b(x+.25,4.02,.64,.14,.08,.14,IRON)
+	b(6.86,5.92,.26,.52,.34,.34,"5d594f")
+	bar(Vector3(7.25,.2,.17),Vector3(7.27,6.6,.17),.05,"8a7f69")
 	# 라멘집 문간: 붉은 안쪽 벽과 짧은 천
-	b(x0+1.28,1.24,.07,2.02,2.46,.02,"5b2019")
-	b(x0+1.28,1.06,.10,1.86,2.10,.02,"3a2a22")
-	for i in 4:
-		b(x0+.36+i*.615,1.06,.125,.05,2.10,.04,"6d4a35")
-	b(x0+1.28,1.92,.13,1.86,.04,.03,"6d4a35")
+	b(4.78,1.24,.07,3.16,2.46,.02,"5b2019")
+	b(4.78,1.06,.10,2.96,2.10,.02,"3a2a22")
 	for i in 5:
-		b(x0+.52+i*.38,2.18,.20,.36,.46,.012,"a4342a" if i%2 else "8f2b24")
-	b(x0+1.28,2.44,.20,2.02,.03,.03,"8a6b4a")
-	shutter(x0+2.42,ww-2.48,.05,2.36,STEEL,.075)
-	# 옆집의 세로 살 가림벽과 비스듬한 기둥
-	var r := (x1+w)*.5
-	var rw := w-x1
-	b(r,(top+2.2)*.5,.05,rw,top-2.2,.10,"4#6a3324")
-	b(r,1.10,.04,rw,2.24,.08,"2#d7d2c4")
-	b(r,2.26,.12,rw,.10,.16,"4b3526")
-	b(x1+.52,1.02,.09,.80,1.98,.03,"a98458")
-	b(x1+.52,1.02,.11,.03,1.98,.02,"6d4a35")
-	b(x1+.80,1.05,.13,.035,.30,.05,IRON)
-	bar(Vector3(w-.12,.0,.20),Vector3(x1+.78,top-1.6,.20),.22,"a88f68")
-	for x: float in [.05,m,x1]:
+		b(3.32+i*.73,1.06,.125,.05,2.10,.04,"6d4a35")
+	b(4.78,1.92,.13,2.96,.04,.03,"6d4a35")
+	for i in 7:
+		b(3.60+i*.40,2.18,.20,.38,.46,.012,"a4342a" if i%2 else "8f2b24")
+		if i%2:
+			paint(["中","華","丸"][i/2],3.60+i*.40,2.18,.21,.24,"ece6d8")
+	b(4.78,2.44,.20,3.10,.03,.03,"8a6b4a")
+	shutter(6.42,.94,.05,2.36,STEEL,.075)
+	for x: float in [.05,m]:
 		bar(Vector3(x,.05,.18),Vector3(x,top,.18),.07,"7d786b")
 	b(w*.5,top-.04,.16,w+.10,.10,.30,"4b4a45")
 	close("SouthRow_")
@@ -294,8 +305,12 @@ func tin_shed(house: Dictionary) -> void:
 	b(.35,TOP*.5-.1,.035,.74,TOP+.2,.07,MORTAR)
 	b(w*.5,TOP+.02,.12,w+.16,.26,.24,"3#6b5541")
 	b(w*.5,TOP+.17,.16,w+.22,.05,.34,"33363a")
-	shutter(1.38,2.5,.0,2.52,SHUTTER,.075)
-	# 글자 없는 옛 간판 틀
+	coffee(1.38,2.5)
+	# 옛 간판 틀에 단 霧屋 판
+	b(2.72,3.72,.36,3.50,1.30,.04,"d9c79f")
+	b(2.72,3.72,.355,3.60,1.40,.03,"4a3429")
+	paint("霧 屋 珈 琲",2.72,3.90,.386,.56,"3a2c24")
+	paint("自家焙煎　中古カメラ",2.72,3.34,.386,.23,"6b3d2b")
 	for y: float in [2.82,4.62]:
 		bar(Vector3(.10,y,.34),Vector3(4.55,y,.34),.05,"dfe1de")
 	for x: float in [.10,1.05,2.10,3.35,4.55]:
@@ -338,3 +353,58 @@ func road_pole(height: Callable) -> void:
 			span(last,q,.024,.024,"2a2b2c")
 			last = q
 	close("RoadPole_")
+
+# 霧屋의 길가 커피 창. 사진의 셔터 칸을 반쯤 걷어 올린 모습이다.
+func coffee(x: float,w: float) -> void:
+	const WOOD := "684836"
+	const DARK := "392d26"
+	const CREAM := "e6dcc4"
+	var c := x+w*.5
+	for side: float in [0.,w]:
+		b(x+side,1.26,.095,.055,2.52,.075,"77756b")
+	b(c,2.33,.075,w-.05,.38,.03,SHUTTER)
+	b(c,2.15,.10,w-.06,.05,.05,"6e6d65")
+	b(c,2.65,.12,w+.06,.27,.17,PIPE)
+	for i in 11:
+		b(x+w*(i+.5)/11,.42,.085,w/11-.012,.84,.05,WOOD if i%3 else "76543d")
+	b(c,1.48,.065,w-.08,1.28,.02,"2f2620")
+	# 안쪽 선반과 원두 통
+	b(c,1.62,.10,w-.2,.03,.06,WOOD)
+	for i in 9:
+		b(x+.28+i*.243,1.71,.10,.13,.15,.05,["955738","836144","745341","4c5a4a"][i%4])
+		b(x+.28+i*.243,1.80,.10,.10,.03,.05,"ae8655")
+	for i in 5:
+		b(x+w*i/4.,1.48,.155,.05,1.30,.05,DARK)
+	b(c,.87,.25,w+.10,.06,.42,WOOD)
+	b(c,.83,.45,w+.10,.10,.02,DARK)
+	# 짧은 천과 차림표
+	b(c,2.10,.21,w-.05,.025,.025,DARK)
+	for i in 5:
+		b(x+.25+i*.50,1.93,.21,.485,.32,.012,"345558")
+	paint("喫　茶　・　珈　琲",c,1.93,.222,.17,CREAM)
+	b(x+w-.34,1.28,.18,.44,.62,.03,"243737")
+	paint("ブレンド\nアイス珈琲\nトースト",x+w-.34,1.28,.20,.075,CREAM)
+	# 놓아 둔 잔과 원두 가는 기계
+	var tubes := {}
+	var saved := wall
+	var at := func(px: float,py: float,pz: float) -> Vector3: return saved*Vector3(px,py,pz)
+	wall = Transform3D.IDENTITY
+	for item: Array in [[.42,CREAM],[.66,"b56646"]]:
+		tube(tubes,at.call(x+item[0],.907,.30),.085,.014,CREAM)
+		tube(tubes,at.call(x+item[0],.955,.30),.045,.08,item[1])
+		tube(tubes,at.call(x+item[0],.996,.30),.038,.004,DARK)
+	tube(tubes,at.call(x+1.05,1.0,.27),.07,.20,"745341")
+	tube(tubes,at.call(x+1.05,1.13,.27),.085,.07,"ae8655")
+	finish_tubes(tubes,16)
+	wall = saved
+	bar(Vector3(x+1.05,1.18,.27),Vector3(x+1.19,1.20,.27),.018,DARK)
+	# 창 안에서 새어 나오는 등불
+	var lamp := OmniLight3D.new()
+	lamp.position = wall*Vector3(c,1.85,.55)
+	lamp.light_color = Color("ffdc9c")
+	lamp.light_energy = .8
+	lamp.omni_range = 2.2
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 20.
+	lamp.distance_fade_length = 8.
+	add_child(lamp)

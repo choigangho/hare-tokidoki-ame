@@ -21,6 +21,7 @@ const CLERESTORY := "35424a"
 const SOUTH_POSTS := [1.4,8.7,13.2,24.4,33.2]
 const NORTH_POSTS := [28.9]
 var feet := PackedVector3Array()
+var straight: Transform3D
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -29,14 +30,24 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	var x := Vector3(ALONG.x,0,ALONG.y)
 	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(278.6,3.28,-78.0))
 	# 한 덩어리에 닿는 조명 수를 줄이고 안 보이는 칸을 그리지 않도록 나눈다.
+	straight = wall
 	for k in PARTS.size()-1:
-		section(PARTS[k],PARTS[k+1])
+		turn_at(PARTS[k])
+		section(PARTS[k]-(.0 if k==0 else .06),PARTS[k+1])
+	turn_at(WEST)
 	mouth()
 	crossing()
-	pendant()
 	stair_cover()
 	lights()
+	wall = straight
+	pendant()
 	columns(height)
+
+# 꺾이는 곳 서쪽이면 틀을 북쪽으로 조금 돌린다.
+func turn_at(a: float) -> void:
+	wall = straight
+	if a<BEND-.1:
+		wall = straight*Transform3D(Basis.IDENTITY,Vector3(BEND,0,0))*Transform3D(Basis(Vector3.UP,-atan(LEAN)),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(-BEND,0,0))
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -127,7 +138,7 @@ func bold(words: String,at: Vector3,metres: float,tint: String,angle: float,limi
 
 # 길을 따라 서쪽(-1)이나 동쪽(1)을 보는 글자의 방향
 func facing(side: float) -> float:
-	return atan2(ALONG.x*side,ALONG.y*side)
+	return atan2(wall.basis.x.x*side,wall.basis.x.z*side)
 
 # 육교 앞 네거리 위의 가로 안내판. 가운데에 둥근 시계(N277 서쪽)
 func crossing() -> void:
@@ -183,7 +194,7 @@ func stair_cover() -> void:
 	const A := -14.6
 	const Z := -8.7
 	const NEAR := Vector2(NORTH-.05,5.05)
-	const FAR := Vector2(-7.2,4.55)
+	const FAR := Vector2(-6.5,4.55)
 	var brown := "4a3d33"
 	for i in 6:
 		var at := lerpf(A,Z,i/5.)
@@ -275,7 +286,9 @@ func lights() -> void:
 	const COUNT := 7
 	for i in COUNT:
 		var lamp := OmniLight3D.new()
-		lamp.position = wall*Vector3(lerpf(WEST,EAST,(i+.5)/COUNT),5.4,RIDGE)
+		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
+		turn_at(at)
+		lamp.position = wall*Vector3(at,5.4,RIDGE)
 		lamp.light_color = Color("ffdcae")
 		lamp.light_energy = 2.4
 		lamp.omni_range = 9.
