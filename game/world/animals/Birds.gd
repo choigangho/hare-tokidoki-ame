@@ -361,7 +361,7 @@ func hop(one: One,habit: Dictionary,delta: float) -> void:
 	var t := minf(1.,one.clock/one.span)
 	var at := one.from.lerp(one.spot,t)
 	var h := walker.height_at(Vector2(at.x,at.z))
-	if is_finite(h) and absf(h-at.y)<.08:
+	if is_finite(h) and absf(h-at.y)<.35:
 		at.y = h
 	one.bird.position = at
 	if t>=1.:

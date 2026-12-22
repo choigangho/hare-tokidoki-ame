@@ -6035,6 +6035,7 @@ func check_birds() -> void:
 		# 멀리서 40초, 바로 곁에서 8초, 다시 물러나 60초
 		var base := first.bird.position
 		var flown := false
+		var lost := false
 		for step in range(2160):
 			if step==800:
 				base = first.bird.position
@@ -6049,16 +6050,18 @@ func check_birds() -> void:
 				if not at.is_finite() or birds.under_roof(at):
 					push_error("[town] 새가 지붕 안으로 들어감 "+group.kind+str(at))
 					failed = true
-					walker.eye = held
-					return
+					lost = true
+					break
 				if one.state!=HareBirds.AIR and not one.high:
 					var h := walker.height_at(Vector2(at.x,at.z))
 					if absf(h-at.y)>.04:
 						push_error("[town] 새 발밑 오류 "+group.kind+str(at)+" %.3f"%h)
 						failed = true
-						walker.eye = held
-						return
-		if not flown:
+						lost = true
+						break
+			if lost:
+				break
+		if not flown and not lost:
 			push_error("[town] 다가가도 새가 날지 않음 "+group.kind+str(home))
 			failed = true
 	walker.eye = held
