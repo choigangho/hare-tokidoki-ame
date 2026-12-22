@@ -73,6 +73,8 @@ func run() -> void:
 		failed = false
 		check_kites()
 		check_cats()
+		check_birds()
+		check_swarm()
 		check_ferry()
 		check_tug()
 		check_train()
@@ -5900,6 +5902,82 @@ func check_cats() -> void:
 	for one in cats.residents:
 		print("[town] 고양이 ",one.cat.breed," 자리 ",one.cat.position)
 	print("[town] 고양이 다섯 마리 자리·동작 열두 가지와 앞장서는 골목길 통과")
+
+# 새: 땅에 앉은 새의 발밑, 앉을 자리, 놀라 날아올랐다가 돌아오는 길을 본다.
+func check_birds() -> void:
+	var birds := town.get_node_or_null("Birds") as HareBirds
+	if not birds or birds.flocks.size()!=10 or birds.loops.size()!=9:
+		push_error("[town] 새 무리 누락")
+		failed = true
+		return
+	var walker := town.walker
+	var held := walker.eye
+	for group in birds.flocks:
+		var home: Vector2 = group.home
+		print("[town] 새 ",group.kind," ",group.birds.size(),"마리 ",home," 바닥 ",group.ground.size()," 앉을 곳 ",group.seats.size())
+		if group.birds.is_empty() or (group.ground.is_empty() and group.seats.size()<4):
+			push_error("[town] 새 자리 부족 "+group.kind+str(home))
+			failed = true
+			continue
+		var first: HareBirds.One = group.birds[0]
+		# 멀리서 40초, 바로 곁에서 8초, 다시 물러나 60초
+		var base := first.bird.position
+		var flown := false
+		for step in range(2160):
+			var gap := 14. if step<800 or step>=960 else .8
+			var foot := base+Vector3(gap,0,0)
+			walker.eye = foot+Vector3.UP*walker.EYE
+			birds.live(group,foot,.05)
+			for one: HareBirds.One in group.birds:
+				var at := one.bird.position
+				if step>=800 and step<960 and one.state==HareBirds.AIR:
+					flown = true
+				if not at.is_finite() or birds.under_roof(at):
+					push_error("[town] 새가 지붕 안으로 들어감 "+group.kind+str(at))
+					failed = true
+					walker.eye = held
+					return
+				if one.state!=HareBirds.AIR and not one.high:
+					var h := walker.height_at(Vector2(at.x,at.z))
+					if absf(h-at.y)>.04:
+						push_error("[town] 새 발밑 오류 "+group.kind+str(at)+" %.3f"%h)
+						failed = true
+						walker.eye = held
+						return
+		if not flown:
+			push_error("[town] 다가가도 새가 날지 않음 "+group.kind+str(home))
+			failed = true
+	walker.eye = held
+	for tick in range(1200):
+		for loop in birds.loops:
+			var at := HareBirds.circuit(loop,tick*.1)
+			if birds.under_roof(at):
+				push_error("[town] 맴도는 새가 지붕에 걸림 "+str(at))
+				failed = true
+				return
+	print("[town] 새 무리 자리·날아오르기·돌아오기 통과")
+
+func check_swarm() -> void:
+	var swarm := town.get_node_or_null("Swarm") as HareSwarm
+	if not swarm or swarm.fields.size()!=HareSwarm.SITES.size():
+		push_error("[town] 곤충 자리 누락")
+		failed = true
+		return
+	var walker := town.walker
+	for field in swarm.fields:
+		if field.size()<8:
+			push_error("[town] 곤충이 떠돌 자리가 좁음 "+str(field))
+			failed = true
+	for tick in range(600):
+		for bug in swarm.bugs:
+			swarm.drift(bug,.05)
+			var at: Vector3 = bug.body.position
+			var h := walker.height_at(Vector2(at.x,at.z))
+			if not at.is_finite() or (is_finite(h) and at.y<h-.1):
+				push_error("[town] 곤충이 땅에 묻힘 "+str(at))
+				failed = true
+				return
+	print("[town] 곤충 ",swarm.bugs.size(),"마리 30초 비행 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite

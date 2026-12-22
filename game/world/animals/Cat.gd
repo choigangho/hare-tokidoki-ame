@@ -3,7 +3,8 @@ class_name HareCat extends Node3D
 const Model := preload("res://world/animals/Model.gd")
 const LAYERS := 16
 const FUR_FAR := 7.
-const FUR_NEAR := 3.2
+const FUR_MID := 3.6
+const FUR_NEAR := 1.7
 ## 다섯 종류. 체형·귀·털·꼬리·눈매는 모형(tools/animals/cat.py의 BREEDS)에, 빛깔은 여기에 있다.
 const BREEDS := {
 	"고등어": {"model":"tabby","iris":"8aa148","inner":"5f7f3c"},          # 올리브빛 연두
@@ -79,7 +80,7 @@ func dress(kind: String,seed := 0.) -> void:
 		shell.material_override = mat
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# 조금 떨어지면 털 막을 하나씩 걸러 그린다
-		shell.visibility_range_end = FUR_FAR if i%2==1 else FUR_NEAR
+		shell.visibility_range_end = FUR_NEAR if i%2==0 else (FUR_FAR if i%4==3 else FUR_MID)
 		if i>0:
 			skeleton.add_child(shell)
 		fur.append(shell)
@@ -106,6 +107,11 @@ func dress(kind: String,seed := 0.) -> void:
 	for part: MeshInstance3D in skeleton.find_children("*","MeshInstance3D",true,false):
 		part.extra_cull_margin = .35
 	skin.visibility_range_end = 90.
+	# 그림자는 성긴 몸이 대신 드리운다. 겉모습은 같고 그림자 그리는 삼각형만 줄어든다
+	skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade: MeshInstance3D = skeleton.get_node("Shade")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = 60.
 	gaze = preload("res://world/animals/Gaze.gd").new()
 	skeleton.add_child(gaze)
 	player.speed_scale = temper.tempo
@@ -114,6 +120,7 @@ func stay(clip: String) -> void:
 	now = clip
 	goal = clip
 	player.play(clip)
+	player.advance(0.)              # 멀리서 멈춰 있을 때도 처음 자세(서기)로 보이지 않게 한다
 
 func head_for(clip: String) -> void:
 	goal = clip

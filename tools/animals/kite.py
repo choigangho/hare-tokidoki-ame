@@ -25,12 +25,12 @@ def body():
     add('body', (-.075, .000, 0), radii=(.090, .034, .038), k=.04)
     add('body', (.075, .002, 0), radii=(.055, .043, .043), k=.03)
     add('neck', (.095, .010, 0), (.150, .020, 0), .036, .030, k=.03)
-    add('head', (.172, .023, 0), radii=(.034, .0265, .0250), k=.018)
-    add('head', (.188, .029, 0), radii=(.020, .0160, .0225), k=.012)
+    add('head', (.172, .023, 0), radii=(.037, .0325, .0310), k=.018)
+    add('head', (.188, .029, 0), radii=(.021, .0185, .0255), k=.014)
     # 부리: 굽은 등과 갈고리 끝
-    add('head', (.196, .021, 0), (.2140, .0185, 0), .0105, .0062, k=.006, group=2, squash=(1, 1, .72))
-    add('head', (.2130, .0185, 0), (.2215, .0090, 0), .0062, .0016, k=.003, group=2, squash=(1, 1, .70))
-    add('head', (.196, .0135, 0), (.2140, .0108, 0), .0062, .0030, k=.002, group=2, squash=(1, 1, .75))
+    add('head', (.200, .019, 0), (.2140, .0165, 0), .0090, .0056, k=.006, group=2, squash=(1, 1, .72))
+    add('head', (.2130, .0165, 0), (.2195, .0110, 0), .0056, .0024, k=.003, group=2, squash=(1, 1, .70))
+    add('head', (.200, .0125, 0), (.2130, .0105, 0), .0058, .0030, k=.002, group=2, squash=(1, 1, .75))
     add('tail', (-.120, .003, 0), (-.175, .004, 0), .026, .010, k=.03)
     for z, side in ((-1, 'L'), (1, 'R')):
         P = lambda x, y, w: np.array([x, y, w*z])
@@ -76,7 +76,7 @@ def lin(h):
     return np.where(c < .04045, c/12.92, ((c+.055)/1.055)**2.4)
 
 
-UMBER, TAWNY, BUFF, SOOT, SMOKE = map(lin, ('6e5946', '95785b', 'c4a77e', '33271f', 'cfc4b0'))
+UMBER, TAWNY, BUFF, SOOT, SMOKE = map(lin, ('8a7258', 'b3946f', 'dcc49c', '5a4636', 'ece2cf'))
 
 
 def paint(V, N, top, w):
@@ -84,14 +84,16 @@ def paint(V, N, top, w):
     c = np.tile(UMBER*1.15, (len(V), 1))
     mix = lambda t, k: c+(t-c)*np.clip(k, 0, 1)[:, None]
     c = mix(TAWNY, step(.02, -.03, y)*.55)
-    c = mix(BUFF*.8, step(.105, .165, x)*.62)
-    c = mix(SOOT, step(.020, .010, np.linalg.norm((V-[.158, .019, 0])*[.55, 1.1, 0], axis=1)+.2*np.maximum(0, .014-np.abs(z)))*.75)   # 귀깃
-    c = mix(SOOT, step(.200, .206, x))
-    c = mix(lin('8d8a62'), step(.197, .200, x)*step(.206, .203, x))                                 # 콧등 막
+    c = mix(BUFF*.95, step(.105, .165, x)*.80)
+    c = mix(SOOT, step(.020, .010, np.linalg.norm((V-[.158, .019, 0])*[.55, 1.1, 0], axis=1)+.2*np.maximum(0, .014-np.abs(z)))*.30)   # 귀깃
+    near = np.hypot(y-.0155, z)                                         # 부리 한가운데 줄에서 떨어진 거리
+    bill = step(.2055, .2085, x)*step(.013, .010, near)
+    c = mix(lin('d8b45c'), step(.200, .204, x)*step(.013, .010, near))
+    c = mix(SOOT, bill)                                 # 콧등 막
     foot = step(-.024, -.030, y)*step(-.080, -.095, x)
     c = mix(lin('b99a45'), foot)
     F = unit(np.array([-1, 0, 0])-N*(-N[:, :1]))
-    kind = np.where((x > .194) | (foot > .5), 0., 1.)
+    kind = np.where(((x > .200) & (near < .012)) | (foot > .5), 0., 1.)
     return np.concatenate([c, kind[:, None]], 1), np.zeros(len(V)), F
 
 
@@ -252,7 +254,7 @@ def extras(s):
     for sg in (-1, 1):
         th, ph = np.meshgrid(np.linspace(0, np.pi, 9), np.linspace(0, 2*np.pi, 13), indexing='ij')
         d = np.stack([np.sin(th)*np.cos(ph), np.cos(th), np.sin(th)*np.sin(ph)], -1).reshape(-1, 3)
-        P.append(np.array([.1875, .0275, .0212*sg])+d*.0052)
+        P.append(np.array([.1870, .0270, .0262*sg])+d*.0088)
         N.append(d)
         ax = unit([.35, 0, sg])
         U.append(np.stack([.5+.5*np.linalg.norm(d-ax*(d@ax)[:, None], axis=1), d@ax*.5+.5], 1))
