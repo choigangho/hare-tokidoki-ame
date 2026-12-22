@@ -344,9 +344,9 @@ func _ready() -> void:
 		var grove := Grove.new()
 		add_child(grove)
 		grove.build()
-		walker.water_gate = preload("res://world/districts/harbor/WaterGate.gd").new()
-		add_child(walker.water_gate)
-		walker.water_gate.build(world.channel.portal.stair)
+		var culvert := preload("res://world/districts/harbor/WaterGate.gd").new()
+		add_child(culvert)
+		culvert.build(world.channel.portal.stair)
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -507,6 +507,14 @@ func _ready() -> void:
 		car_park.name = "CarPark"
 		add_child(car_park)
 		car_park.lay(village)
+		var plaza := preload("res://world/roads/Plaza.gd").new()
+		plaza.name = "Plaza"
+		add_child(plaza)
+		plaza.lay(village)
+		if DisplayServer.get_name() != "headless":
+			var plaza_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
+			add_child(plaza_mirror)
+			plaza_mirror.build(camera,plaza.mirror_foot(),-PI*.5,false,true)
 		var high_street := preload("res://world/districts/east/HighStreet.gd").new()
 		high_street.name = "HighStreet"
 		add_child(high_street)

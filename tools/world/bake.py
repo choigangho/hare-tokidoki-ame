@@ -52,6 +52,7 @@ from plant import rail_cut, plant, banks
 from trails import trails
 import shop_steps
 import car_park
+import plaza
 import summit
 import west_view
 import west_lane
@@ -296,12 +297,14 @@ def read(path, *, street=False, scatter=False):
             pos = market_fork.seat(m['name'],pos)
             if not street:
                 pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
+                pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
         yield from port_steps.paving()
         yield from car_park.paving()
+        yield from plaza.paving()
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
@@ -453,7 +456,7 @@ def surfaces(path,parts=None):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
     for part in (read(path) if parts is None else parts):
-        # 도랑은 마을 전체 도로망에만 놓는다. 주차장 바닥(car_park)은 뺀다.
+        # 도랑은 마을 전체 도로망에만 놓는다. 주차장과 광장 바닥(car_park·plaza)은 뺀다.
         if path.name=='SM_Paths.glb' and part[0]=='R_asphalt' and np.ptp(part[2][:,0])>100:
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
@@ -834,6 +837,7 @@ def bake(tmp):
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
+    plaza.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')

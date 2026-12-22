@@ -21,6 +21,7 @@ func spot(a: float,d: float) -> Vector3:
 func lay(village: Node3D) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
+	load_type()
 	var along := Vector3(8.57,0,-6.22).normalized()
 	wall = Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),FRAME_AT)
 	white_wall()
@@ -105,7 +106,7 @@ func white_wall() -> void:
 		b(a,top_line(a)-.04,-5.14,(EAST-.75)/12.+.01,.09,.26,"2#c4c5c3")
 	b(.68,ground(.7,-4.6)+1.75,-5.02,.16,4.1,.42,"2#c0c1bf")
 	b(.42,ground(.4,-4.5)+.42,-4.62,.10,1.05,.62,"2#c0c1bf")
-	b(EAST+.06,ground(EAST,-4.8)+.95,-4.96,.14,2.6,.50,"2#6f6257")
+	b(EAST+.06,ground(EAST,-4.8)+.95,-4.96,.14,2.6,.50,"2#a19c90")
 	# 이음매, 틀 구멍, 물 빠짐 구멍
 	for i in 7:
 		var a := 2.3+i*1.55

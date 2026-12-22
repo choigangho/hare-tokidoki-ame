@@ -548,12 +548,14 @@ func join_approach(rails: Array,road_end: Vector2) -> void:
 		if end.distance_to(start)<bank.distance_to(start):
 			bank = end
 	var road := to_local(Vector3(road_end.x,9.53,road_end.y))
-	if bank.distance_to(start)>2.1 or road.distance_to(Vector3(.6,TOP,HALF))>1.25:
+	# 북동쪽은 광장의 가드레일(Plaza.gd)이 잇는다. 흰 난간이 가까이 있을 때만 연결한다.
+	var sides := [road] if bank.distance_to(start)>2.1 else [bank,road]
+	if road.distance_to(Vector3(.6,TOP,HALF))>1.25:
 		push_error("[town] 육교 입구 도로 난간 좌표 확인 필요")
 		return
 	var link := preload("res://world/buildings/Structure.gd").new()
 	add_child(link)
-	for anchor: Vector3 in [bank,road]:
+	for anchor: Vector3 in sides:
 		var target := Vector3(.60,TOP,signf(anchor.z)*HALF)
 		approach.append(Vector2(anchor.x,anchor.z))
 		approach.append(Vector2(target.x,target.z))
