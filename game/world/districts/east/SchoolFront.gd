@@ -19,15 +19,22 @@ const CREAM_STEEL := "6#d8d3bd"
 const CREAM_WALL := "2#cdc7b4"
 const RAIL_BLACK := "2c2f33"
 const PIPE_BLUE := "5f93b5"
-const WALL_LINE := [Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
+const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
 var level_of: Callable
+var rubble: Material
+
+func part_material(tint: String) -> Material:
+	if tint=="rubble" and rubble:
+		return rubble
+	return super.part_material("8a8172" if tint=="rubble" else tint)
 
 func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	level_of = height
+	rubble = village.finish("Masonry")
 	frame(HOUSE_AT,HOUSE_X)
 	timber_house()
 	annex()
@@ -236,6 +243,8 @@ func gym_wall() -> void:
 
 func gym_roof() -> void:
 	const DEEP := 25.7
+	# 서쪽 벽은 남쪽 절반이 3.4 m 더 나와 있다.
+	const LONG := 29.1
 	var n := 22
 	for i in n:
 		var x0 := GYM_LONG*i/n
@@ -243,13 +252,15 @@ func gym_roof() -> void:
 		var a := Vector3(x0,arch(x0)+.02,-DEEP*.5+.3)
 		var c := Vector3(x1,arch(x1)+.02,-DEEP*.5+.3)
 		var turn := wall.basis*Basis(Vector3.BACK,atan2(c.y-a.y,c.x-a.x))
-		piece(wall*((a+c)*.5),Vector3(a.distance_to(c)+.03,.12,DEEP+.5),"6#7b817d",turn)
+		var deep := LONG if x1<10.8 else DEEP
+		piece(wall*((a+c)*.5+Vector3(0,0,(DEEP-deep)*.5)),Vector3(a.distance_to(c)+.03,.12,deep+.5),"6#7b817d",turn)
 	# 뒤쪽 마구리와 옆벽의 윗부분
 	for i in 24:
 		var x := (i+.5)*GYM_LONG/24.
-		b(x,(26.4+arch(x))*.5-.05,-DEEP+.1,GYM_LONG/24.+.002,arch(x)-26.4,.14,CREAM_STEEL)
+		b(x,(26.4+arch(x))*.5-.05,-(LONG if x<10.8 else DEEP)+.1,GYM_LONG/24.+.002,arch(x)-26.4,.14,CREAM_STEEL)
 	for x: float in [.05,GYM_LONG-.05]:
-		b(x,27.6,-DEEP*.5,.14,2.0,DEEP,CREAM_STEEL)
+		b(x,27.6,-(LONG if x<1. else DEEP)*.5,.14,2.0,LONG if x<1. else DEEP,CREAM_STEEL)
+	b(10.7,29.4,-(LONG+DEEP)*.5,.14,5.6,LONG-DEEP,CREAM_STEEL)
 
 # 남쪽 끝 참에서 마당으로 내려오는 바깥 계단
 func gym_stairs() -> void:
@@ -285,14 +296,12 @@ func road_at(p: Vector2) -> float:
 	return y if is_finite(y) else NAN
 
 func school_wall() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 107
 	# 마당 흙
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),
 		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(275.3,182.6),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#8d8470")
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#8d8470")
-	run_wall(WALL_LINE,rng,true)
-	run_wall(REST_LINE,rng,false)
+	run_wall(WALL_LINE,true)
+	run_wall(REST_LINE,false)
 	# 시멘트 문기둥과 붉은 쇠문
 	for p: Vector2 in [Vector2(279.17,176.95),Vector2(278.72,178.2)]:
 		var y := 18.45
@@ -314,7 +323,7 @@ func school_wall() -> void:
 func wall_top(p: Vector2) -> float:
 	return lerpf(19.55,18.92,smoothstep(168.5,176.2,p.y))
 
-func run_wall(line: Array,rng: RandomNumberGenerator,rough: bool) -> void:
+func run_wall(line: Array,rough: bool) -> void:
 	var panels: Array[Transform3D] = []
 	var prev_top := NAN
 	for k in line.size()-1:
@@ -342,17 +351,11 @@ func run_wall(line: Array,rng: RandomNumberGenerator,rough: bool) -> void:
 			piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#5b5a55",turn)
 			piece(center+Vector3.UP*(top+.02),Vector3(step+.02,.05,.28),"s#858279",turn)
 			if rough:
-				var x := -step*.5
-				while x<step*.5-.02:
-					var w := minf(rng.randf_range(.24,.46),step*.5-x)
-					var y := road-.2
-					while y<seam-.02:
-						var h := minf(rng.randf_range(.22,.38),seam-y)
-						piece(center+x_axis*(x+w*.5)+Vector3(out.x,0,-out.y)*rng.randf_range(.03,.10)+Vector3.UP*(y+h*.5),Vector3(w-.02,h-.02,.24),["s#655c4e","s#5a5246","s#6d6355","s#524b41"][rng.randi()%4],turn)
-						y += h
-					x += w
+				# 거친 막돌. 돌 무늬는 다른 석축과 같은 재질을 쓴다.
+				var face := Vector3(out.x,0,-out.y)
+				piece(center+face*.05+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
 			# 철망
-			var tint := "a9aca6" if k>7 or not rough else "9aa7a6"
+			var tint := "a9aca6" if k>15 or not rough else "9aa7a6"
 			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)

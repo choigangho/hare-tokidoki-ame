@@ -10,9 +10,9 @@ HOUSE = Polygon([(306.9,177.3),(289.9,170.8),(285.1,181.3),(294.2,185.3),(294.6,
 EASTERN = Polygon([(312.4,181.4),(311.4,181.2),(311.8,179.5),(307.5,178.2),(303.9,187.4),(310.3,188.7)])
 UPPER = np.array([(281.1,193.6),(284.4,185.1)])
 # 학교 쪽 옹벽: 골목 안쪽에서 모퉁이를 돌아 문기둥까지, 문 다음부터 계단 옆까지
-WALL = [(254.5,157.9),(256.75,159.2),(258.95,160.6),(261.35,161.35),(271.1,164.08),(276.0,165.5),(280.6,166.98),(283.0,167.95),(283.75,168.75),(283.3,170.6),(281.9,173.2),(280.35,175.4),(279.3,176.75)]
+WALL = [(243.2,157.0),(243.35,155.2),(243.75,154.1),(244.5,153.75),(245.9,154.2),(247.8,155.0),(250.1,155.9),(252.4,156.9),(254.5,157.9),(256.75,159.2),(258.95,160.6),(261.35,161.35),(271.1,164.08),(276.0,165.5),(280.6,166.98),(283.0,167.95),(283.75,168.75),(283.3,170.6),(281.9,173.2),(280.35,175.4),(279.3,176.75)]
 REST = [(278.75,178.35),(277.1,181.3)]
-YARD = Polygon([*WALL[4:],*REST,(275.6,182.3),(270.6,185.),(274.9,167.4),(270.5,166.2)])
+YARD = Polygon([*WALL[12:],*REST,(275.6,182.3),(270.6,185.),(274.9,167.4),(270.5,166.2)])
 # 곧은 계단: 위쪽 끝 단의 가운데(동·북), 오르는 방향, 너비, 단
 TOP = np.array([278.5465,184.1055]); TOP_Z = 20.2964
 UP = np.array([-.3481,.9375]); SIDE = np.array([.9375,.3481])
@@ -45,6 +45,10 @@ BROWN = Polygon([(263.1,144.6),(258.,143.3),(253.7,154.9),(259.9,157.2)])
 FRONTS = Polygon([row(*p) for p in [(-.2,.12),(18.1,.12),(18.1,-.85),(22.3,-.85),(22.3,-.1),(26.3,-.1),(26.3,.2),(28.9,.2),(28.9,-.5),(34.2,-.8),(34.2,-9.),(-.2,-9.)]])
 
 
+# 골목 서쪽 끝 두 집의 앞면(AlleyRow.gd west_end). 몸체는 기존 집 B2483·B2482를 쓴다.
+END = np.array([253.7,154.9]); END_X = np.array([-.9294,-.3688]); END_Z = np.array([-.3688,.9294])
+
+
 def flight(x,y):
     q = np.stack([x,y],axis=-1)-TOP
     return q@UP,q@SIDE
@@ -58,6 +62,10 @@ def clear(name,pos,tri):
     # 골목 집 셋은 헐고, 그 서쪽 집은 새 벽으로 감싸는 앞쪽만 걷는다.
     old |= contains_xy(OLD.buffer(1.3),x,y).all(1)&~contains_xy(SOUTHERN.buffer(.3),x,y).all(1)&~contains_xy(BROWN.buffer(.25),x,y).all(1)
     old |= contains_xy(BROWN.buffer(1.2),x,y).all(1)&~contains_xy(LOWER.buffer(.3),x,y).all(1)&(q[...,1]>16.6).all(1)
+    e = np.stack([x,y],axis=-1)-END; s,d = e@END_X,e@END_Z
+    near = (s>-.4).all(1)&(s<11.7).all(1)&(d<2.2).all(1)&(q[...,1]>14.).all(1)
+    old |= near&(d>.02).all(1)&(q[...,1]<18.6).all(1)
+    old |= near&(s>6.9).all(1)&(d>-1.5).all(1)
     a = UPPER[0]; u = UPPER[1]-a; size = np.linalg.norm(u); u = u/size
     p = np.stack([x,y],axis=-1)-a; s,d = p@u,p@np.array((-u[1],u[0]))*-1
     front = (s>-.3).all(1)&(s<size+.05).all(1)&(d>.0).all(1)&(d<1.4).all(1)&(q[...,1]>21.3).all(1)
@@ -89,9 +97,9 @@ def lower(name,pos):
     if name!='R_roji':
         yard = contains_xy(YARD.buffer(.5),x,y)&(pos[:,1]>17.4)&(pos[:,1]<19.9)
         # 골목 북쪽의 옛 돌담과 풀 턱. 새 옹벽 밑으로 묻는다.
-        verge = contains_xy(LineString(WALL[:6]).buffer(1.1),x,y)&(pos[:,1]>16.)&(pos[:,1]<19.9)
+        verge = contains_xy(LineString(WALL[:14]).buffer(1.1),x,y)&(pos[:,1]>13.8)&(pos[:,1]<19.9)
         if verge.any():
-            pos = pos.copy(); pos[verge,1] = np.minimum(pos[verge,1],16.2)
+            pos = pos.copy(); pos[verge,1] = np.minimum(pos[verge,1],np.interp(x[verge],[244,250,256,260],[13.9,14.4,15.6,16.2]))
     if hit.any() or yard.any():
         pos = pos.copy()
         pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
@@ -116,7 +124,7 @@ def paving(z,mask,x0,y0,scale):
     px,pd = x-stationery.A[0],-y-stationery.A[2]
     u = px*stationery.R[0]+pd*stationery.R[2]; v = px*stationery.N[0]+pd*stationery.N[2]
     wall = unary_union([LineString(WALL),LineString(REST),LineString([WALL[-1],REST[0]])]).buffer(.2)
-    shut = contains_xy(unary_union([HOUSE.buffer(.12),YARD,wall,FRONTS]),x,y)
+    shut = contains_xy(unary_union([HOUSE.buffer(.12),YARD,wall,FRONTS,Polygon([END+a*END_X+b*END_Z for a,b in [(-.2,-3.),(-.2,.15),(11.2,.15),(11.2,-3.)]])]),x,y)
     shut |= (u>.3)&(u<3.95)&(v>-.2)&(v<1.4)
     shut |= (u>6.55)&(u<11.8)&(v>-.2)&(v<1.4)
     porch = (u>4.25)&(u<6.5)&(v>.2)&(v<1.95)

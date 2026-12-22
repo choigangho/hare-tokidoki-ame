@@ -1892,11 +1892,12 @@ func check_side_gym() -> void:
 			if failed:
 				return
 			route.reverse()
-	# 난간 중심은 보행 지도 밖일 수 있어, 길 안쪽으로 한 칸 들어온 곳에서 확인한다.
-	for p: Vector2 in [Vector2(244.36,-153.16),Vector2(256.30,-158.09)]:
-		walker.foot_y = walker.height_at(p)
-		if not is_finite(walker.foot_y) or not walker.hill.blocked(p,walker.foot_y):
-			push_error("[town] 체육관 샛길 난간 누락 %s"%p)
+	# 난간 대신 높은 옹벽이 골목 북쪽을 막는다.
+	for item: Array in [[Vector2(245.9,-154.2),14.6],[Vector2(256.75,-159.2),17.3]]:
+		var p: Vector2 = item[0]
+		walker.foot_y = item[1]
+		if not walker.near_obstacle(p):
+			push_error("[town] 체육관 샛길 옹벽 충돌 누락 %s"%p)
 			failed = true
 			return
 	print("[town] 체육관 아래 LN059 세 단·아홉 단과 동쪽 차도 세 줄 왕복 통과")
