@@ -95,7 +95,7 @@ func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float
 		last = p
 
 func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
-	var rusty := b.x>127. and b.x<131.
+	var rusty := (b.x>127. and b.x<131.) or is_equal_approx(b.x,152.9)
 	if rusty and b.x<128.:
 		# 신호기 점검 사다리는 철망 안쪽 기둥에 붙인다.
 		for dx: float in [.21,.66]:
@@ -133,6 +133,20 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
 		span(start,end,.046,.042,"8f5433" if rusty else "504f4b")
+
+# N326. 선로를 가로지르는 녹슨 보와 번호판. 접촉선 높이는 기존 선로를 따른다.
+func eastern_signal_frame() -> void:
+	var near := Vector3(152.9,3.51,-43.65)
+	var far := Vector3(166.,3.15,-28.)
+	station_frame(far,near,10.24)
+	var along := near.direction_to(Vector3(far.x,near.y,far.z))
+	var upper := near+Vector3.UP*8.75
+	piece(near+Vector3.UP*8.15,Vector3(.26,2.74,.26),"624d41")
+	for gap: float in [1.,3.3,7.65,8.51]:
+		piece(upper+along*gap-Vector3.UP*.58,Vector3(.086,1.28,.086),"674435")
+	for pair: Vector2 in [Vector2(1.,3.3),Vector2(7.65,8.51)]:
+		span(upper+along*pair.x,upper+along*pair.y,.075,.081,"724633")
+	piece(near+Vector3(-.13,2.94,.09),Vector3(.059,.48,.46),"dad7cd")
 
 func station_wires(wires: WireSpan,world: Dictionary) -> void:
 	# 건널목 구역의 마지막 접촉선·조가선·양쪽 급전선 단면 중심.
@@ -190,6 +204,7 @@ func gantry(world: Dictionary) -> void:
 				pair.append(pos)
 	var spans := WireSpan.new()
 	station_wires(spans,world)
+	eastern_signal_frame()
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
 	var masts_left: Array[Vector3] = [WEST_MAST,MAST,EAST_MAST]

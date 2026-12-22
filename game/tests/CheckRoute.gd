@@ -6186,8 +6186,8 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 19개와 큰길 보도의 전차선 기둥 둘(N264·N193)
-	if posts.size()!=21:
+	# 역 구내 21개와 큰길 보도의 전차선 기둥 둘(N264·N193)
+	if posts.size()!=23:
 		push_error("[town] 역 구내 지지대 누락")
 		failed = true
 		return
@@ -6206,7 +6206,7 @@ func check_station() -> void:
 					failed = true
 					return
 	if not failed:
-		print("[town] 역 구내 기둥 19개 충돌과 본선·측선 간격 통과")
+		print("[town] 역 구내 기둥 21개 충돌과 본선·측선 간격 통과")
 
 func check_train() -> void:
 	check_station()
@@ -7404,17 +7404,28 @@ func check_paper_toys() -> void:
 
 func check_studio_street() -> void:
 	var tea := town.get_node_or_null("StationRowB2406") as Node3D
-	var mural := town.get_node_or_null("StationRowB2410") as Node3D
+	var printer := town.get_node_or_null("StationRowB2410") as Node3D
 	var mats := town.get_node_or_null("StationRowB2411") as Node3D
-	if not tea or not mural or not mats:
+	if not tea or not printer or not mats:
 		push_error("[town] 해협 계단 양옆 점포 누락")
 		failed = true
 		return
+	var unit := tea.to_global(Vector3(5.76,0,.625))
+	var drain := tea.to_global(Vector3(5.76,0,1.26))
+	var ground := town.walker.height_at(Vector2(drain.x,drain.z))
+	town.walker.foot_y = ground
+	if not is_finite(ground) or absf(drain.y-ground)>.15 or not town.walker.near_obstacle(Vector2(unit.x,unit.z)):
+		push_error("[town] N335 실외기 경계나 배수로 발 높이 오류")
+		failed = true
+		return
+	lookout_round_trip(PackedVector3Array([Vector3(134.,0,-39.36),Vector3(139.,0,-41.65),Vector3(144.27,0,-44.14),Vector3(149.,0,-46.35)]))
+	if failed:
+		return
 	for d: float in [-.16,0.,.16]:
 		var path := PackedVector3Array([Vector3(133.18,0,-43.26-d)])
-		for store: Node3D in [tea,mural,mats]:
-			var door := 7.462 if store==tea else (4.557 if store==mural else 3.906)
-			var end := 11.77 if store==tea else (5.04 if store==mural else 13.1)
+		for store: Node3D in [tea,printer,mats]:
+			var door := 8.48 if store==tea else (4.42 if store==printer else 3.906)
+			var end := 11.77 if store==tea else (5.04 if store==printer else 13.1)
 			for p: Vector2 in [Vector2(.23,1.56),Vector2(door,1.56),Vector2(door,.49),
 					Vector2(door,1.56),Vector2(end,1.56)]:
 				path.append(store.to_global(Vector3(p.x+d,0,p.y)))
@@ -7422,7 +7433,7 @@ func check_studio_street() -> void:
 		lookout_round_trip(path)
 		if failed:
 			return
-	print("[town] 차 가게와 고양이 벽화에서 다다미 가게까지 세 문턱·사진관 앞길 세 줄 왕복 통과")
+	print("[town] 차 가게와 인쇄소에서 다다미 가게까지 세 문턱·사진관 앞길 세 줄 왕복 통과")
 
 func check_tug() -> void:
 	const Tug := preload("res://world/districts/harbor/Tug.gd")

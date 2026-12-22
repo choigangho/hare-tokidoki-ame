@@ -41,12 +41,12 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 		piece(Vector3(x,.17,.66),Vector3(.16,.37,.65),"86847d")
 	piece(Vector3(1.32,.37,.67),Vector3(1.62,.079,.78),"b08a64")
 	var pole := Vector3(.34,0,1.07)
-	tube(pipes,pole+Vector3.UP*4.73,.135,9.62,"797971")
+	tube(pipes,pole+Vector3.UP*3.34,.129,6.84,"a19f96")
 	tube(pipes,pole+Vector3.UP*.84,.149,.89,"d2a338")
 	for j in 10:
 		var t := j*PI*.2
 		piece(pole+Vector3(.15*sin(t),.84,.15*cos(t)),Vector3(.049,.89,.012),"242627",Basis(Vector3.UP,t))
-	for h: float in [.34,1.34,3.71,5.42,7.29]:
+	for h: float in [.34,1.34,3.71,5.42,6.39]:
 		tube(pipes,pole+Vector3.UP*h,.154,.093,"4e4a45")
 	for j in 4:
 		var a := pole+Vector3.UP*(5.4+j*.22)
@@ -55,23 +55,35 @@ func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 			var b := pole+Vector3(20.*u,5.4+j*.22-2.9*u*(1.-u),-.9*u)
 			span(a,b,.024,.024,"292725")
 			a = b
+	# 차고 위 베란다와 안쪽의 긴 창.
+	piece(Vector3(4.164,4.57,-2.16),Vector3(.055,1.69,3.45),"434445")
+	for j in 4:
+		piece(Vector3(4.20,4.57,-.55-j*.99),Vector3(.063,1.68,.049),"bfb69e")
+	piece(Vector3(4.76,3.64,-2.33),Vector3(1.49,.15,5.08),"9b9280")
+	piece(Vector3(5.45,4.24,-2.33),Vector3(.097,1.19,5.08),"cec2ab")
+	piece(Vector3(4.76,4.24,.16),Vector3(1.48,1.19,.11),"cec2ab")
+	piece(Vector3(5.45,4.86,-2.33),Vector3(.12,.046,5.13),"635749")
 	# 차고의 안쪽 창고와 차양
 	piece(Vector3(6.45,.005,-2.77),Vector3(4.58,.06,6.4),"6e6a65")
-	piece(Vector3(6.45,2.63,-5.32),Vector3(4.58,5.38,1.45),"473e37")
-	for i in 49:
-		piece(Vector3(4.21+i*.093,2.63,-4.57),Vector3(.028,5.32,.047),"63594f")
-	piece(Vector3(6.45,5.34,-5.31),Vector3(4.75,.11,1.86),"393839")
-	piece(Vector3(5.69,2.37,-1.93),Vector3(3.11,.11,4.1),"725439",Basis(Vector3.RIGHT,.07))
-	for x: float in [4.31,7.11]:
-		piece(Vector3(x,1.14,-.21),Vector3(.066,2.27,.067),"71503d")
-		span(Vector3(x,1.86,-.21),Vector3(x,2.24,-.71),.051,.056,"71503d")
-	for j in 22:
-		piece(Vector3(4.23+.139*j,2.36,-1.93),Vector3(.056,.14,4.12),"926642",Basis(Vector3.RIGHT,.07))
+	piece(Vector3(6.45,1.24,-5.32),Vector3(4.58,2.63,1.45),"676257")
+	piece(Vector3(6.45,2.69,-5.31),Vector3(4.75,.12,2.12),"555453",Basis(Vector3.RIGHT,.23))
+	for i in 13:
+		piece(Vector3(6.45,.12+.156*i,-4.05),Vector3(4.58,.135,.082),"b2afa1")
+	for x: float in [4.31,6.5,8.62]:
+		piece(Vector3(x,1.,-4.11),Vector3(.074,2.07,.084),"726b5d")
+	for j in 25:
+		var dye := "355651" if j%2 else "dac894"
+		piece(Vector3(5.19,2.86,.08-j*.143),Vector3(2.11,.053,.144),dye,Basis(Vector3.BACK,-.25))
+		piece(Vector3(6.21,2.5,.08-j*.143),Vector3(.044,.216,.144),dye)
 	piece(Vector3(6.45,.036,.54),Vector3(4.58,.05,.33),"8e8980",Basis(Vector3.RIGHT,.19))
 	var car := preload("res://world/roads/KeiVan.gd").new()
 	add_child(car)
 	car.build(Color("deded8"))
 	car.transform = Transform3D(Basis(Vector3.UP,PI-.08),Vector3(6.02,.035,-1.46))
+	var blue_car := preload("res://world/roads/KeiVan.gd").new()
+	add_child(blue_car)
+	blue_car.build(Color("7b929f"))
+	blue_car.transform = Transform3D(Basis(Vector3.UP,PI+.04),Vector3(7.995,.035,-1.71))
 	# 서쪽 점포 전면과 셔터 집 사이의 회색 타일 벽.
 	piece(Vector3(-2.29,3.97,.07),Vector3(4.46,8.24,.29),"94a6b4")
 	for j in 11:

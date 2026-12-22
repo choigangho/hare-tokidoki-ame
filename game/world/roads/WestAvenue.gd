@@ -84,14 +84,14 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 				guard.append(foot)
 		if p.x<142.:
 			var cover := p-side*3.65
-			if i>0 and (p.x<80. or p.x>117.):
+			if i>0 and (p.x<80. or (p.x>117. and p.x<130.)):
 				channel(covers[-1],cover,i)
 			covers.append(cover)
 	shop_line.append(Vector3(151.248,3.659,-52.25))
 	track_line.append(Vector3(150.369,3.598,-43.698))
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):
-			if edge==track_line and edge[i].x>80. and edge[i].x<117.:
+			if edge==track_line and ((edge[i].x>80. and edge[i].x<117.) or edge[i].x>131.):
 				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
 	parking_strip()

@@ -526,6 +526,54 @@ func rail_edge() -> void:
 	boundary(post.x-.13,post.z,post.x+.13,post.z)
 	var bench := to_local(Vector3(126.84,3.43,-42.11))
 	boundary(bench.x-.79,bench.z+.07,bench.x+.79,bench.z-.07)
+	# 낮은 창고 뒤 비탈의 수관. 옆 계단과 차고는 비운다.
+	for j in 5:
+		var tree := Vector3(126.5+1.12*j,3.87+.09*j,-50.7-.37*j)
+		plant("kaki" if j%2 else "kusu",to_local(tree),.60+.057*cos(j*2.),j*1.92)
+	# N335에서 보이는 자전거 셋과 배전함. 동쪽은 소화전 앞을 비운다.
+	for wx: float in [134.62,135.84,137.22,143.31,146.87,147.63,148.4,149.15]:
+		var wz := -34.01-(wx-128.45)*.433
+		var loc := to_local(Vector3(wx,3.46+(wx-136.)*.009,wz-1.01))
+		var yaw := PI+.34+.18*sin(wx*3.)
+		places.append(loc)
+		angles.append(yaw)
+		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.87
+		boundary(loc.x-axis.x,loc.z-axis.z,loc.x+axis.x,loc.z+axis.z)
+	for k in 63:
+		var wx := 134.4+.233*k
+		var wz := -34.01-(wx-128.45)*.433
+		var base := to_local(Vector3(wx,3.41+(wx-136.)*.009,wz+.08*sin(k)))
+		plant("fern",base,.23+.24*absf(cos(k*.37)),k*1.78)
+		var rise := .53+.64*absf(sin(k*.23))
+		for j in 3:
+			plant("shrub",base+Vector3(.07*cos(k+j),rise*(.18+.31*j),-.06),.21+.11*sin(k*.37+j),k*.8+j)
+	var electric := to_local(Vector3(135.67,4.63,-36.84))
+	piece(electric,Vector3(.48,.53,.31),"c5c4bb")
+	piece(electric+Vector3.UP*.289,Vector3(.55,.046,.37),"b7b7b5")
+	for dx: float in [-.14,.14]:
+		piece(electric+Vector3(dx,-.68,0),Vector3(.04,.94,.04),SASH)
+	# N326 남쪽 철망의 적색 소화전 표지.
+	var hydrant := to_local(Vector3(144.23,3.55,-41.15))
+	var signs := {}
+	tube(signs,hydrant+Vector3.UP*2.13,.032,4.36,"8e4034")
+	var face := hydrant+Vector3(0,4.18,-.046)
+	var sign_basis := Basis(Vector3.UP,.58)
+	for layer in ["ecebe3","aa3b2e"]:
+		var outer: bool = layer=="ecebe3"
+		tube(signs,Vector3.ZERO,.355 if outer else .309,.062 if outer else .028,layer,0.,PI*.5)
+		signs[layer][0] = Transform3D(sign_basis,face-sign_basis.z*(0. if outer else .041))*signs[layer][0]
+	letter("消火栓",face-sign_basis.z*.062,.154,"eee5d5",PI+.58)
+	finish_tubes(signs,28)
+	boundary(hydrant.x-.055,hydrant.z,hydrant.x+.055,hydrant.z)
+	letter("35",to_local(Vector3(152.72,6.45,-43.56)),.202,"342f2b",-PI*.5-.25)
+	# N326 찻집 화분. 양쪽 문 앞은 비워 둔다.
+	var planter := to_local(Vector3(144.69,4.02,-49.51))
+	for j in 5:
+		var crown := planter+Vector3(-.51+.25*cos(j*2.7),.54+.34*j,.18*sin(j))
+		for k in 5:
+			plant("shrub",crown+Vector3(.164*(k-2),.04*cos(k),0),.25-.019*j,j*1.71+k)
+		plant("fern",planter+Vector3(-.64+.21*j,-.13,.11),.32,j*2.)
+	boundary(planter.x-.59,planter.z+.38,planter.x+.59,planter.z+.24)
 	bicycles(places,angles,["242632","333634","542e32","223448","616264"])
 	var pipes := {}
 	for j in 119:
@@ -680,6 +728,8 @@ func skyline() -> void:
 
 static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	# 역 정원 산책로와 줄기는 유지하고 철길 사이로 보이는 수관만 낮춘다.
+	if p.distance_squared_to(Vector3(163.,2.85,-34.))<.01 or p.distance_squared_to(Vector3(174.,2.85,-32.))<.01:
+		return extent*Vector3(.46,.39,.46)
 	if p.x>50. and p.x<66. and p.z> -12. and p.z<16. and p.y<4.6:
 		return extent*Vector3(.51,.41,.51)
 	if p.x>150. and p.x<168. and p.z> -27. and p.z< -17. and p.y<4.6:
@@ -689,7 +739,7 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	return extent
 
 static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
-	if a.x<66. or b.x>135. or (a.x>90. and (a.z> -23. or b.z> -23.)):
+	if a.x<66. or b.x>149. or (a.x>90. and (a.z> -23. or b.z> -23.)):
 		return false
 	rail.piece(a+Vector3.UP*.58,Vector3(.057,1.25,.057),POST)
 	for h: float in [.09,1.12]:

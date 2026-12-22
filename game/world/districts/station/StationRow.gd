@@ -47,6 +47,8 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 			add_child(toys)
 			toys.fit(timber,typeface,edges)
 		"B2406","B2410","B2411":
+			if house.id in ["B2406","B2410"]:
+				position.y = 3.47 if house.id=="B2406" else 3.54
 			var street := preload("res://world/districts/station/StudioStreet.gd").new()
 			add_child(street)
 			street.fit(house.id,timber,typeface,edges)

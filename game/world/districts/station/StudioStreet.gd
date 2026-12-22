@@ -27,12 +27,9 @@ func fit(id: String,wood: Texture2D,font: FontFile,edges: PackedVector2Array) ->
 	typeface = font
 	match id:
 		"B2406":
-			cover(4.106,7.912,GREEN,"煎 茶　・　ほ う じ 茶")
-			cabinet(10.015,3.43,edges)
-			tea()
+			tea(edges)
 		"B2410":
-			cover(.1,5.007,BLUE,"")
-			mural()
+			print_shop()
 		"B2411":
 			cover(.1,4.356,RUST,"畳　表 替 え　・　新 畳")
 			cabinet(6.683,3.83,edges)
@@ -84,70 +81,6 @@ func cabinet(x: float,w: float,edges: PackedVector2Array) -> void:
 	for j in 18:
 		piece(Vector3(x+(j-8.5)*w/18.,.152,.613),Vector3(.026,.253,.027),DARK)
 
-func tea() -> void:
-	piece(Vector3(10.014,2.718,.91),Vector3(3.54,.48,.127),GREEN)
-	letter("山 み ち 茶 舗",Vector3(10.014,2.723,.985),.279,PAPER)
-	for side: float in [-1.,1.]:
-		piece(Vector3(10.014+side*1.431,2.656,.435),Vector3(.063,.069,.89),DARK)
-	# 큰 양철 통은 위 칸, 소포장과 작은 차통은 아래 칸.
-	piece(Vector3(10.015,1.026,.389),Vector3(3.393,.053,.503),WOOD)
-	for j in 5:
-		var x := 8.768+.623*j
-		var dye: String = [GREEN,RUST,BLUE,GREEN,RUST][j]
-		tube(rounds,Vector3(x,1.415,.388),.199,.72,dye)
-		for y: float in [1.081,1.704,1.765]:
-			tube(rounds,Vector3(x,y,.388),.205,.032,GOLD)
-		tube(rounds,Vector3(x,1.801,.388),.045,.043,GOLD)
-		piece(Vector3(x,1.403,.59),Vector3(.135,.407,.016),PAPER)
-		letter(["煎\n茶","番\n茶","玉\n露","抹\n茶","玄\n米\n茶"][j],Vector3(x,1.407,.602),.081,INK,0.,14.)
-		for k in 3:
-			var u := x+.162*(k-1)
-			var h := .229+.052*((j+k)%3)
-			tube(rounds,Vector3(u,.338+h*.5,.481),.073,h,dye)
-			tube(rounds,Vector3(u,.338+h,.481),.075,.037,GOLD)
-			tube(rounds,Vector3(u,.35+h*.46,.481),.074,.068,PAPER)
-			tube(rounds,Vector3(u,.35+h*.46,.555),.024,.009,RUST,0.,PI*.5)
-	# 오래된 미닫이문 위에 짧은 가게 휘장.
-	piece(Vector3(2.,2.139,.48),Vector3(3.49,.037,.043),WOOD)
-	for x: float in [.364,3.636]:
-		piece(Vector3(x,2.13,.257),Vector3(.05,.057,.462),DARK)
-	for i in 5:
-		var x := .701+.65*i
-		piece(Vector3(x,1.768,.486),Vector3(.63,.748,.02),GREEN)
-		piece(Vector3(x,1.449,.498),Vector3(.63,.013,.005),PAPER)
-		if i==2:
-			tube(rounds,Vector3(x,1.787,.501),.24,.006,PAPER,0.,PI*.5)
-			letter("茶",Vector3(x,1.789,.509),.332,GREEN)
-	piece(Vector3(7.462,1.485,.14),Vector3(.37,.153,.026),WOOD)
-	letter("定休日",Vector3(7.462,1.484,.16),.088,PAPER,0.,12.)
-
-func mural() -> void:
-	# 해협 계단 입구의 작은 법랑 길패. 양쪽에서 처마 밖으로 보이게 건다.
-	for y: float in [2.41,3.136]:
-		piece(Vector3(5.062,y,.566),Vector3(.033,.038,1.188),DARK)
-	piece(Vector3(5.062,2.742,1.18),Vector3(.097,.925,.066),DARK)
-	piece(Vector3(5.062,2.776,1.434),Vector3(.071,.891,.454),BLUE)
-	for s: float in [-1.,1.]:
-		var angle := PI*.5*s
-		letter("海\n峡\n坂",Vector3(5.062+.043*s,2.67,1.434),.142,PAPER,angle,31.)
-		var axes := Basis(Vector3.UP,angle)
-		var spot := Vector3(5.062+.041*s,3.061,1.434)
-		tube(rounds,spot,.095,.013,PAPER,PI*.5)
-		for d: float in [-1.,1.]:
-			piece(spot+axes*Vector3(d*.061,.063,0),Vector3(.053,.078,.009),PAPER,
-					axes*Basis(Vector3.BACK,-d*.218))
-	var painting := MeshInstance3D.new()
-	var panel := QuadMesh.new()
-	panel.size = Vector2(3.797,1.954)
-	painting.mesh = panel
-	painting.position = Vector3(2.103,1.008,.068)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/HillCat.gdshader")
-	painting.material_override = mat
-	add_child(painting)
-	piece(Vector3(4.556,1.48,.142),Vector3(.342,.139,.027),BLUE)
-	letter("休業中",Vector3(4.556,1.48,.164),.082,PAPER,0.,14.)
-
 func mats() -> void:
 	piece(Vector3(6.682,2.807,.234),Vector3(4.04,.628,.196),WOOD)
 	letter("畳　　小 島 畳 店",Vector3(6.608,2.815,.343),.304,PAPER)
@@ -187,3 +120,115 @@ func alley_windows(side: HareStructure) -> void:
 			side.piece(Vector3(x,y,.068),Vector3(.045,.045,.138),DARK)
 	for j in 15:
 		side.piece(Vector3(.97+j*.116,1.046,.144),Vector3(.025,.561,.025),WOOD)
+
+# N335 정면과 N326의 서북쪽에서 같이 보이는 집. X는 처마를 따라 동쪽, Z는 길 쪽.
+func sash(x: float,y: float,w: float,h: float,n: int,grille: bool) -> void:
+	piece(Vector3(x,y,.112),Vector3(w+.12,h+.12,.16),"443e38")
+	var step := w/n
+	for j in n:
+		var u := x-w*.5+(j+.5)*step
+		piece(Vector3(u,y,.207),Vector3(step-.041,h,.039),"465569" if j%3 else "586577")
+		piece(Vector3(u,y+h*.357,.24),Vector3(step,.048,.046),"413b36")
+		if j%3:
+			for k in 6:
+				piece(Vector3(u+step*(k-2.5)/6.,y-.12,.23),Vector3(.017,h-.35,.012),"818084")
+	if grille:
+		var low := y-h*.48
+		var high := low+(.94 if y<3. else .51)
+		for level: float in [low,high]:
+			piece(Vector3(x,level,.354),Vector3(w+.14,.038,.041),"433e37")
+		var count := ceili(w/(.083 if y<3. else .128))
+		for j in range(count+1):
+			piece(Vector3(x-w*.5+w*j/count,(low+high)*.5,.35),Vector3(.017,high-low,.022),"463e36")
+
+func shutter(x: float,w: float,tint: String="a09b91") -> void:
+	piece(Vector3(x,1.34,.087),Vector3(w+.14,2.73,.142),"4f4841")
+	for k in 42:
+		piece(Vector3(x,.08+.062*k,.181),Vector3(w,.058,.035),tint,Basis(Vector3.RIGHT,.12))
+	piece(Vector3(x,2.68,.225),Vector3(w+.14,.21,.25),"82796c")
+
+func tea(edges: PackedVector2Array) -> void:
+	piece(Vector3(6.,2.81,-3.32),Vector3(12.,5.86,6.73),"dad6ca")
+	piece(Vector3(6.,.38,.05),Vector3(12.,.96,.06),"b9afa0")
+	# 서쪽 골판과 양쪽 박공. 지붕 뒤쪽은 처마와 같은 경사로 추정.
+	for j in 86:
+		var z := -.03-j*.078
+		var h := 5.79+1.23*(1.-absf(z+3.35)/3.35)
+		piece(Vector3(-.055,h*.5-.07,z),Vector3(.115,h,.082),"493930" if j%3 else "584538")
+		piece(Vector3(-.122,h*.5-.07,z),Vector3(.041,h,.017),"352f2c")
+		piece(Vector3(11.94,(5.64+h)*.5-.06,z),Vector3(.093,h-5.64,.086),"c2b7a7")
+	for side: float in [-1.,1.]:
+		var axes := Basis(Vector3.RIGHT,side*.352)
+		var mid := Vector3(6.,6.295,-3.35+side*1.99)
+		piece(mid,Vector3(12.54,.153,4.25),"484440",axes)
+		for j in 63:
+			tube(rounds,mid+Vector3(.2*j-6.2,.082,0),.063,4.25,"54514e" if j%4 else "494949",0.,PI*.5+side*.352)
+	tube(rounds,Vector3(6.,7.12,-3.35),.143,12.66,"474340",PI*.5)
+	piece(Vector3(6.,5.51,.603),Vector3(12.45,.11,.135),"494440")
+	for x: float in [.09,11.86]:
+		tube(rounds,Vector3(x,2.74,.156),.054,5.62,"7d7669")
+	sash(1.93,4.25,1.86,1.65,2,true)
+	sash(7.86,4.25,7.25,1.65,8,true)
+	piece(Vector3(6.,2.94,.391),Vector3(12.25,.096,.91),"777369",Basis(Vector3.RIGHT,.173))
+	piece(Vector3(6.,2.855,.827),Vector3(12.25,.109,.066),"514a43")
+	shutter(1.63,2.75)
+	sash(5.57,1.76,3.77,1.57,4,true)
+	piece(Vector3(3.35,2.06,.241),Vector3(.244,.38,.183),"766958")
+	piece(Vector3(3.35,2.12,.342),Vector3(.135,.13,.043),"323633")
+	# 2점에서 함께 보이는 실외기와 그 앞의 배수로.
+	for u: float in [5.38,6.13]:
+		piece(Vector3(u,.095,.384),Vector3(.12,.215,.42),"77726d")
+	piece(Vector3(5.76,.514,.349),Vector3(1.046,.676,.465),"c7c5be")
+	piece(Vector3(5.65,.516,.59),Vector3(.667,.55,.04),"686860")
+	for k in 19:
+		piece(Vector3(5.355+k*.033,.52,.623),Vector3(.014,.533,.026),"bdbbb1")
+	for x: float in [5.21,6.31]:
+		var pt := to_global(Vector3(x,0,.625))
+		edges.append(Vector2(pt.x,pt.z))
+	for i in 12:
+		piece(Vector3(.5+i,.013,.89),Vector3(.99,.027,.198),"88837b")
+	for x: float in [2.6,6.95,10.21]:
+		piece(Vector3(x,.03,.89),Vector3(.55,.02,.21),"4a4944")
+		for k in 12:
+			piece(Vector3(x-.25+k*.045,.044,.89),Vector3(.019,.012,.19),"787571")
+	piece(Vector3(8.48,1.33,.102),Vector3(1.36,2.74,.11),DARK)
+	for x: float in [8.18,8.78]:
+		piece(Vector3(x,1.22,.182),Vector3(.57,2.23,.06),"463831")
+		piece(Vector3(x,1.51,.221),Vector3(.48,1.24,.035),"687173")
+		for j in 3:
+			piece(Vector3(x+.14*(j-1),1.51,.249),Vector3(.022,1.27,.033),DARK)
+		for k in 4:
+			piece(Vector3(x,1.14+k*.245,.252),Vector3(.49,.028,.03),DARK)
+		piece(Vector3(x,.51,.223),Vector3(.464,.54,.037),"382d29")
+		piece(Vector3(x,.51,.247),Vector3(.39,.46,.023),"504037")
+		piece(Vector3(lerpf(x,8.48,.68),1.18,.29),Vector3(.026,.59,.048),"b29b70")
+	piece(Vector3(8.32,.059,.419),Vector3(1.81,.066,.76),"713c2f")
+	letter("山みち茶舗",Vector3(8.48,2.5,.18),.16,"dbccad")
+	sash(10.78,1.6,1.88,1.56,2,true)
+	tube(rounds,Vector3(10.44,1.27,.49),.112,1.96,"554731")
+	for j in 6:
+		piece(Vector3(10.03+.18*j,.208,.473),Vector3(.174,.34,.648),"757269" if j%2 else "888377")
+	piece(Vector3(11.22,.46,.471),Vector3(.62,.77,.48),"cbc9c1")
+	for j in 15:
+		piece(Vector3(11.22,.21+.037*j,.722),Vector3(.49,.016,.033),"66635e")
+
+func print_shop() -> void:
+	piece(Vector3(2.31,4.51,-3.15),Vector3(5.54,9.48,6.39),"c6c5b8")
+	piece(Vector3(2.31,9.29,-3.14),Vector3(5.79,.18,6.89),"555459")
+	for j in 77:
+		piece(Vector3(-.417+j*.071,4.65,.064),Vector3(.018,9.13,.037),"a3a397")
+	for y: float in [4.38,7.49]:
+		sash(2.25,y,4.51,1.58,5,false)
+	shutter(1.73,3.91,"615d53")
+	piece(Vector3(4.42,1.23,.127),Vector3(.84,2.55,.136),"474b48")
+	piece(Vector3(4.42,1.32,.214),Vector3(.685,1.71,.032),"495555")
+	tube(rounds,Vector3(1.83,2.42,.74),.38,4.46,"318758",PI*.5)
+	piece(Vector3(1.83,2.69,.39),Vector3(4.46,.19,.83),"318758")
+	for j in 3:
+		var x := .786+j*1.438
+		piece(Vector3(x,4.31,.31),Vector3(.93,.63,.061),"d6d7cf")
+		letter(["印刷","製版","青坂堂"][j],Vector3(x,4.36,.349),.188,BLUE)
+		piece(Vector3(x,4.128,.35),Vector3(.65,.041,.022),"8f4937")
+	piece(Vector3(4.62,6.88,.68),Vector3(.22,1.53,1.34),"e9e8dd")
+	for side: float in [-1.,1.]:
+		letter("青坂堂",Vector3(4.62+.119*side,6.88,.68),.276,BLUE,side*PI*.5)
