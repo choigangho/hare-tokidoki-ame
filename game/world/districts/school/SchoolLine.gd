@@ -30,6 +30,8 @@ var rings: Dictionary = {}
 var strands := SurfaceTool.new()
 var strand_count := 0
 var shadows: HareStructure
+# 새가 앉을 수 있는 긴 전선: 시작, 끝, 처짐, 굵기
+var runs: Array[Array] = []
 
 func part_material(tint: String) -> Material:
 	if concrete and tint==CONCRETE:
@@ -100,6 +102,8 @@ func splice(a: Vector3,b: Vector3,coil: bool) -> void:
 		piece(housing+axis.z*side*.304-axis.y*.203,Vector3(.092,.033,.039),STEEL,axis)
 
 func cable(a: Vector3,b: Vector3,slack: float,width: float,fitting:=0) -> void:
+	if a.distance_to(b)>9.:
+		runs.append([a,b,slack,width])
 	var last := a
 	var steps := maxi(5,ceili(a.distance_to(b)/1.45))
 	var start := strand_count
