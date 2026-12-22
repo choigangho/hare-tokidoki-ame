@@ -18,6 +18,7 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	tall = 1.25
 	for house: Dictionary in world.houses:
 		match house.id:
 			"B2499": lattice_row(face(house,0,3.24))
@@ -86,6 +87,7 @@ func lattice_row(w: float) -> void:
 	raised("みぎわ園",6.20,2.40,.345,.33,"2f6b43")
 	flag("茶",3.78,4.02,.62,.06,.46,"eef0e4",3)
 	cooler(7.35,3.26,.32)
+	low()
 	# 새 차를 알리는 깃발과 문가의 화분
 	b(7.55,.07,.52,.34,.14,.34,"2f72b0")
 	b(7.55,1.15,.52,.022,2.1,.022,"dcdcd4")
@@ -203,6 +205,7 @@ func garden_shop() -> void:
 	b(1.62,1.48,.145,.38,.24,.010,"e8e4da")
 	b(1.55,1.14,.145,.20,.26,.010,"e0c14c")
 	b(1.78,1.14,.145,.18,.24,.010,"e8e6df")
+	low()
 	# 긴 의자
 	b(.62,.38,.50,.86,.035,.28,"c9a878")
 	for x: float in [.25,.99]:
@@ -318,6 +321,7 @@ func green_window_shop() -> void:
 	block("こまどり文具店",m,2.26,.436,.165,"b8433a",5)
 	flag("こ\nま\nど\nり\n文\n具",5.30,3.78,.56,.085,.27,"2c4a9a",5)
 	b(5.30,3.78,.56,.17,1.76,.02,"d8d5cd")
+	low()
 	palm(5.52,.44,.78,"e2dfd6",31)
 	palm(5.92,.48,.72,"dcd8cc",32)
 	var bike := Vector3(6.85,.0,.40)
