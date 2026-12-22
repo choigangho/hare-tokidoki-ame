@@ -50,22 +50,8 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 			hill.piece(top+inward*.04+Vector3.UP*lift*.52,Vector3(.208,lift+.21,.233),"817e74",pier)
 			hill.piece(top+inward*.04+Vector3.UP*(lift+.122),Vector3(.226,.045,.251),"938e80",pier)
 	hill.wall_boundary(path)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for x in range(ceili(distance[-1]/.245)):
-		for y in range(17):
-			if (x+y)%2==0:stone(st,crest,distance,x,y)
-	st.generate_normals()
-	var wall := MeshInstance3D.new()
-	wall.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = rock
-	mat.albedo_color = Color(3.15,3.06,3.0)
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = .94
-	wall.material_override = mat
-	hill.add_child(wall)
+	facing(hill,rock,crest,distance,17,0,Color(3.15,3.06,3.0))
+	bend(hill,rock)
 	lattice(hill)
 	junction_wall(hill)
 	collection_rack(hill)
@@ -244,3 +230,79 @@ static func pruned_pine(hill: Node3D) -> void:
 	pine.position = Vector3(224.62,15.31,-134.07)
 	pine.scale = Vector3(1.04,.90,1.04)
 	hill.add_child(pine)
+
+# N143. 반사경 뒤는 윗길이 높고 굽이를 지나며 낮아진다.
+# 기존 아랫길 석축의 줄눈 기준은 유지하고 접점까지 따로 쌓는다.
+static func bend(hill: Node3D,rock: Texture2D) -> void:
+	var base := PackedVector3Array([Vector3(215.13,17.6,-156.34),Vector3(215.07,17.59,-155.04),
+		Vector3(215.11,17.53,-153.82),Vector3(215.49,17.5,-152.58),Vector3(216.03,17.46,-151.4)])
+	var crest := PackedVector3Array()
+	var distance := PackedFloat32Array([0.])
+	for i in base.size():
+		var h: float = [22.68,22.63,22.21,21.59,20.89][i]
+		var top := base[i]+Vector3(.151,1.,-.054)*(h-base[i].y)
+		crest.append(top)
+		if not i:continue
+		var a := crest[i-1]
+		var line := top-a
+		var span := line.slide(Vector3.UP).length()
+		distance.append(distance[-1]+span)
+		var frame := Basis(line/span,Vector3(.151,1.,-.054),Vector3.LEFT)
+		var center := (top+a)*.5
+		var depth := h-base[i].y+1.
+		hill.piece(center-frame.y*depth*.5+Vector3.RIGHT*.32,Vector3(span+.044,depth,.73),"47443e",frame)
+		var cap := Basis(line/span,Vector3.UP,Vector3.LEFT)
+		hill.piece(center+Vector3.RIGHT*.73,Vector3(span+.04,.175,1.74),"817e74",cap)
+		for row in 3:
+			for j in 3:
+				var block := a.lerp(top,(j+.5)/3.)+Vector3(.04,.18+.19*row,0)
+				hill.piece(block,Vector3(span/3.-.009,.18,.218),"817e74" if (row+j)%3 else "938e80",cap)
+		hill.piece(center+Vector3(.04,.68,0),Vector3(span+.012,.061,.246),"69675f",cap)
+	hill.wall_boundary(base)
+	hill.wall_boundary(crest)
+	facing(hill,rock,crest,distance,24,1,Color(1.78,1.83,1.95))
+	corner_posts(hill)
+
+static func facing(hill: Node3D,rock: Texture2D,crest: PackedVector3Array,distance: PackedFloat32Array,
+		rows: int,margin: int,tint: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in range(ceili(distance[-1]/.245)+margin):
+		for y in range(rows):
+			if (x+y)%2==0:stone(st,crest,distance,x,y)
+	st.generate_normals()
+	var wall := MeshInstance3D.new()
+	wall.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = rock
+	mat.albedo_color = tint
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .94
+	wall.material_override = mat
+	hill.add_child(wall)
+
+static func corner_posts(hill: Node3D) -> void:
+	# 기존 반사경의 축과 같은 자리에 콘크리트 전주와 줄무늬 보호대를 씌운다.
+	var pole := Vector3(214.64,17.77,-155.74)
+	var pipes := {}
+	hill.porch_pots.append(pole)
+	hill.tube(pipes,pole+Vector3.UP*3.81,.135,7.92,"837e74")
+	for y: float in [.38,.79,2.39,2.66,4.47,6.94]:
+		hill.tube(pipes,pole+Vector3.UP*y,.151,.043,"524e48")
+	hill.tube(pipes,pole+Vector3.UP*.58,.158,.38,"34332e")
+	for i in 10:
+		var turn := Basis(Vector3.UP,i*TAU/10.)
+		hill.piece(pole+turn*Vector3(0,.58,.158),Vector3(.042,.36,.009),"d7ac50",turn)
+	hill.finish_tubes(pipes,16)
+	# 측구 바깥 모서리만 채우는 붉은 기초. 학교 쪽에서 내리막으로 낮아진다.
+	var ramp := Basis(Vector3(1.,-.064,0),Vector3.UP,Vector3(0,-.038,1.))
+	hill.piece(Vector3(214.29,17.582,-155.99),Vector3(1.71,.285,1.32),"875849",ramp)
+	# 두 담이 꺾이는 안쪽에 기초석을 물려 비탈 흙이 돌 틈으로 나오지 않게 한다.
+	for i in 3:
+		var seat := Vector3(213.52+i*.45,17.986-i*.032,-156.016)
+		hill.piece(seat,Vector3(.448,.459,.448),"817e74",Basis(Vector3.UP,-.048))
+	var toe := Basis(Vector3(.137,-.126,1.),Vector3.UP,Vector3.LEFT)
+	hill.piece(Vector3(214.982,17.712,-155.15),Vector3(1.56,.74,.342),"817e74",toe)
+	hill.wall_boundary(PackedVector3Array([Vector3(213.3,17.88,-155.81),Vector3(214.69,17.8,-155.81),
+		Vector3(214.91,17.65,-154.37)]))

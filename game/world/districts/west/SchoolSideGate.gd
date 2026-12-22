@@ -13,7 +13,8 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 		Vector3(197.5,23.44,-156.69),Vector3(199,23.4,-156.75),Vector3(200.5,23.4,-156.81),
 		Vector3(202,23.41,-156.87),Vector3(203.5,23.42,-156.96),Vector3(205,23.39,-157.32),
 		Vector3(206.5,23.33,-157.68),Vector3(208,23.31,-158.04),Vector3(209.5,23.3,-158.31),
-		Vector3(211,23.32,-158.65),Vector3(212.5,23.33,-158.98)])
+		Vector3(211,23.32,-158.65),Vector3(212.5,23.33,-158.98),
+		Vector3(214,23.18,-159.06),Vector3(215.5,23.02,-159.12)])
 	var panels: Array[Transform3D] = []
 	wing(hill,west,-1.,panels)
 	stone_bank(hill,east)
@@ -60,8 +61,8 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 # 운동장 쪽 경계는 남기고 길 쪽 석축은 내리막에 붙인다. 양면의 발 높이가 다르다.
 static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
 	var lip := [-154.56,-154.39,-154.38,-154.48,-154.52,-154.45,-154.29,-154.16,-154.04,-154.05,-154.06,-154.13,
-		-154.26,-154.54,-154.93,-155.43,-155.92,-156.34,-156.63]
-	var foot := [22.94,22.66,22.39,22.07,21.78,21.49,21.22,20.97,20.71,20.47,20.21,19.94,19.64,19.34,19.04,18.73,18.47,18.2,17.78]
+		-154.26,-154.54,-154.93,-155.43,-155.92,-156.34,-156.63,-156.19,-156.13]
+	var foot := [22.94,22.66,22.39,22.07,21.78,21.49,21.22,20.97,20.71,20.47,20.21,19.94,19.64,19.34,19.04,18.73,18.47,18.2,17.78,17.67,17.6]
 	var back := path.duplicate()
 	hill.wall_boundary(back)
 	var edge := PackedVector3Array()
@@ -106,7 +107,10 @@ static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
 	finish.roughness = .95
 	rock.material_override = finish
 	hill.add_child(rock)
-	var lamp := Vector3(188.36,22.42,-154.09)
+	streetlight(hill,Vector3(188.36,22.42,-154.09))
+	streetlight(hill,Vector3(213.83,17.884,-155.71))
+
+static func streetlight(hill: Node3D,lamp: Vector3) -> void:
 	var tubes := {}
 	hill.porch_pots.append(lamp)
 	hill.tube(tubes,lamp+Vector3.UP*.073,.155,.22,POST)
