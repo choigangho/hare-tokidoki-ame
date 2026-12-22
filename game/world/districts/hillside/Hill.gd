@@ -40,6 +40,7 @@ var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
 var tile_beds: Array = []
+var shrine_steps := {}
 var thread_row := preload("res://world/districts/shopping/ThreadRow.gd").new()
 const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
@@ -211,6 +212,15 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			upper_entry(record.deck,record.lane)
 		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
+		if record.lane=="LN073":
+			# 돌계단의 디딤돌, 담, 손잡이는 east/ShrineSteps.gd가 놓는다.
+			shrine_steps = record
+			for points: Array in record.rails+record.middle:
+				var edge := PackedVector3Array()
+				for row: Array in points:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+			continue
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])

@@ -691,6 +691,11 @@ func _ready() -> void:
 		add_child(sail_row)
 		sail_row.timber = village.surface_texture("Wood098")
 		sail_row.build(world.roads,walker)
+		var shrine_steps := preload("res://world/districts/east/ShrineSteps.gd").new()
+		shrine_steps.name = "ShrineSteps"
+		add_child(shrine_steps)
+		shrine_steps.build_steps(walker.hill.shrine_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(shrine_steps.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber
@@ -1129,7 +1134,7 @@ func _ready() -> void:
 				var end := Vector3(b[0],b[1],b[2])
 				var along := Vector3(a[0]-b[0],0,a[2]-b[2]).normalized()
 				var side := along.cross(Vector3.UP)
-				if key in ["B2487.left","B2109"]:
+				if key=="B2109":
 					side = -side
 				for spot: Vector2 in [Vector2(3.15,1.06),Vector2(2.72,-1.04)]:
 					var eye := end+along*spot.x+side*spot.y

@@ -156,6 +156,7 @@ func run() -> void:
 		check_back_lane()
 		check_east_avenue()
 		check_rail_walk()
+		check_sando()
 		check_repair_shop()
 		check_citrus_loop()
 		check_sail_row()
@@ -3683,6 +3684,43 @@ func check_east_avenue() -> void:
 			return
 	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
 
+# 참배 돌계단은 가운데 손잡이 양쪽으로 오르내린다. 손잡이 사이 틈으로는 건너갈 수 있다.
+func check_sando() -> void:
+	var walker := town.walker
+	var record: Dictionary = walker.hill.shrine_steps
+	if record.is_empty() or record.middle.size()!=3:
+		push_error("[town] 참배 돌계단 손잡이 자료 누락")
+		failed = true
+		return
+	for side: float in [.24,.72]:
+		var path := PackedVector3Array()
+		for i in range(4,record.lips.size(),4):
+			var lip: Array = record.lips[i]
+			var p := Vector3(lip[0],0,-lip[1]).lerp(Vector3(lip[3],0,-lip[4]),side)
+			p.y = walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(p.y):
+				push_error("[town] 참배 돌계단 바닥 없음 "+str(p))
+				failed = true
+				return
+			path.append(p)
+		path.append(Vector3(289.7,walker.height_at(Vector2(289.7,-163.6)),-163.6))
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		for direction in 2:
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	for run: Array in record.middle:
+		var row: Array = run[run.size()/2]
+		walker.foot_y = row[2]
+		if not walker.near_obstacle(Vector2(row[0],-row[1])):
+			push_error("[town] 참배 돌계단 손잡이 충돌 누락")
+			failed = true
+			return
+	print("[town] 참배 돌계단 손잡이 양쪽 왕복 통과")
+
 # 선로 쪽 보도에서 건널목 포장까지. 울타리와 전차선 기둥 받침은 막혀 있어야 한다.
 func check_rail_walk() -> void:
 	var walker := town.walker
@@ -5847,7 +5885,7 @@ func check_door_paths(shops: Dictionary) -> void:
 		failed = true
 	var records := shops.duplicate()
 	records.merge(walker.hill.porch_paths)
-	for key: String in ["B2311","B2312","B2314","B2487.left","B2109","B2297.2","B2297.3","B1996","B2487","B2380",
+	for key: String in ["B2311","B2312","B2314","B2109","B2297.2","B2297.3","B1996","B2380",
 			"B1976","B2120","B2122","B2338","B2351","B2377","B2383.2","B2231","B2243"]:
 		if not records.has(key) or records[key].size()<2:
 			push_error("[town] 현관 계단 자료 누락 "+key)
@@ -5887,19 +5925,19 @@ func check_door_paths(shops: Dictionary) -> void:
 			var first := middle-tangent*1.22
 			var last := middle+tangent*1.17
 			follow(PackedVector3Array([first,last,first,start]))
-		if key in ["B2487.left","B2109","B2297.2","B2297.3"]:
+		if key in ["B2109","B2297.2","B2297.3"]:
 			# 계단을 돌아 원래 골목을 지나갈 수 있는지도 확인한다.
 			var along := start-path[0]
 			along.y = 0
 			along = along.normalized()
 			var outward := along.cross(Vector3.UP)
-			if key not in ["B2487.left","B2109"]:
+			if key!="B2109":
 				outward = -outward
 			var corner := start+outward*1.08
 			var past := path[0]+outward*1.08-along*1.12
 			follow(PackedVector3Array([corner,past,corner,start]))
 	if not failed:
-		print("[town] 비탈집 9곳·상점 계단 10곳과 앞 골목 13곳 왕복 통과")
+		print("[town] 비탈집 9곳·상점 계단 8곳과 앞 골목 12곳 왕복 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite

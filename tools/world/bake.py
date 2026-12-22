@@ -38,6 +38,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import rail_east
 import rail_side
+import sando
 import bath_path
 import grove
 
@@ -174,9 +175,9 @@ def read(path, *, street=False, scatter=False):
         if path.name in ('SM_Houses.glb','SM_Paths.glb','SM_Walls.glb','SM_Terrain.glb'):
             triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
-            triangles = trim(path.name,m['name'],pos,normals,triangles)
+            triangles = sando.trim(m['name'],pos,trim(path.name,m['name'],pos,normals,triangles))
             if not scatter:
-                pos = rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))
+                pos = sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos)))
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -608,6 +609,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
                 triangles = avenue_shops.clear(name,pos,triangles)
+                triangles = sando.clear(name,pos,triangles)
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
@@ -855,6 +857,7 @@ def bake(tmp):
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     rail_side.shrubs(trees,world)
+    sando.plants(trees)
     grove.clear(tmp/'trees.json')
     gym_stairs.clear_buried(tmp/'trees.json')
     east_doors.garden(tmp/"trees.json",read)

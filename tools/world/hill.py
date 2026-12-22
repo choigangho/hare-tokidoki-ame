@@ -28,6 +28,7 @@ import four_steps
 import shrine_rise
 import north_ridge
 import roof_lane
+import sando
 import ridge_forks
 import quay
 import market
@@ -176,8 +177,9 @@ def hill(world, read, src, routes, dest):
                 lips.extend([[summit.FORK_LEFT+.04,y+.014,h,summit.FORK_RIGHT-.04,y+.014,h,0,1]
                              for y,h in summit.FORK[1:]])
                 runs[0] = [[summit.FORK_LEFT+.115,y+.02,h] for y,h in summit.FORK[1:]]+runs[0][1:]
+            extra = dict(middle=[np.round(r,4).tolist() for r in sando.middle(lips)]) if name=='LN073' else {}
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
-            result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs]))
+            result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs],**extra))
             if ridge:
                 walk = np.array([line.interpolate((a+b)/2).coords[0] for a,b in zip(edges,edges[1:])])
                 if name=='LN136':
