@@ -1,5 +1,5 @@
 extends RefCounted
-## N159. 학교 아래 골목과 위쪽 계단 사이의 석축. 길 가장자리와 담 윗선은 따로 잰다.
+## N159·N163·N169. 학교 아래 골목과 위쪽 계단 사이의 석축. 길 가장자리와 담 윗선은 따로 잰다.
 # 동쪽 발치 x, 바닥 높이, z, 갓돌 높이
 const LINE := [
 	Vector4(216.7,17.51,-152.4,20.72),Vector4(216.03,17.46,-151.4,20.89),
@@ -9,8 +9,10 @@ const LINE := [
 	Vector4(218.87,16.38,-143,19.46),Vector4(219.39,15.96,-141.8,19.17),
 	Vector4(219.97,15.46,-140.6,18.77),Vector4(220.47,14.96,-139.4,18.25),
 	Vector4(221.01,14.46,-138.2,17.69),Vector4(221.44,14.07,-137.2,17.19),
-	Vector4(222.47,13.81,-136.68,16.82),Vector4(223.62,13.57,-136.39,16.21),
-	Vector4(224.52,13.47,-136.12,15.86)]
+	Vector4(222.06,13.81,-136.12,16.69),Vector4(222.66,13.58,-135.02,15.99),
+	Vector4(223.23,13.43,-134.51,15.52),Vector4(224.12,13.26,-133.67,15.32),
+	Vector4(224.87,13.06,-132.51,15.14),Vector4(225.75,12.86,-131.62,14.98),
+	Vector4(226.72,12.67,-131.05,14.78),Vector4(227.97,12.44,-130.73,14.37)]
 
 static func build(hill: Node3D,rock: Texture2D) -> void:
 	var path := PackedVector3Array()
@@ -18,7 +20,10 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 	var distance := PackedFloat32Array([0.])
 	for v: Vector4 in LINE:
 		var base := Vector3(v.x,v.y,v.z)
-		var top := Vector3(v.x+.53,v.w,v.z-.19)
+		var bend := smoothstep(221.44,224.99,v.x)
+		# 굽이 아래쪽은 낮은 기존 갓돌 바깥을 지나도록 위쪽의 물림 폭을 좁힌다.
+		var lip := smoothstep(221.46,222.65,v.x)
+		var top := Vector3(v.x+.53-.21*bend-.24*lip,v.w,v.z-.19-.31*bend+.36*lip)
 		path.append(base)
 		crest.append(top)
 		if path.size()<2:continue
@@ -30,12 +35,20 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 		var frame := Basis(rise/length,Vector3.UP,-inward)
 		var mid := (top+crest[-2])*.5
 		# 기울어진 줄눈 바로 안쪽에 암반을 채워 흙과 측구가 비치지 않게 한다.
-		var tilt := Vector3(.151,1.,-.054)
+		var tilt := Vector3(.151-.112*lip,1.,-.054+.016*lip)
 		var core := Basis(rise/length,tilt,-inward)
 		hill.piece(mid-tilt*2.09+inward*.073,Vector3(length+.037,4.12,.24),"47443e",core)
 		hill.piece(mid+inward*.51-Vector3.UP*1.96,Vector3(length+.12,3.87,1.09),"ridge_stone",frame)
 		hill.piece(mid+inward*.17,Vector3(length+.039,.17,.57),"817e74",frame)
-		hill.piece(mid+inward*.08+Vector3.UP*.23,Vector3(length+.02,.39,.18),"938e80",frame)
+		if v.x<222.:
+			hill.piece(mid+inward*.08+Vector3.UP*.23,Vector3(length+.02,.39,.18),"938e80",frame)
+		else:
+			var lift := .59 if v.x<226. else .48
+			hill.piece(mid+inward*.04+Vector3.UP*lift*.5,Vector3(length+.026,lift,.179),"817e74",frame)
+			hill.piece(mid+inward*.04+Vector3.UP*lift,Vector3(length+.03,.041,.207),"69675f",frame)
+			var pier := Basis(run.slide(Vector3.UP).normalized(),Vector3.UP,-inward)
+			hill.piece(top+inward*.04+Vector3.UP*lift*.52,Vector3(.208,lift+.21,.233),"817e74",pier)
+			hill.piece(top+inward*.04+Vector3.UP*(lift+.122),Vector3(.226,.045,.251),"938e80",pier)
 	hill.wall_boundary(path)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -56,10 +69,11 @@ static func build(hill: Node3D,rock: Texture2D) -> void:
 	lattice(hill)
 	junction_wall(hill)
 	collection_rack(hill)
+	pruned_pine(hill)
 
 # N163 모서리를 돌아갈 때 돌의 돌출 방향도 함께 돌린다.
 static func outward(p: Vector3) -> Vector3:
-	var t := smoothstep(221.45,222.96,p.x)
+	var t := smoothstep(221.7,227.7,p.x)
 	return Vector3(-1.,0.,.13).lerp(Vector3(-.23,0.,1.),t).normalized()
 
 static func point(crest: PackedVector3Array,d: PackedFloat32Array,x: int,y: int) -> Vector3:
@@ -70,7 +84,8 @@ static func point(crest: PackedVector3Array,d: PackedFloat32Array,x: int,y: int)
 	var b := crest[i]
 	var p := a.lerp(b,(s-d[i-1])/(d[i]-d[i-1]))
 	var drop := y*.241+(.061*cos(seed) if y else .04)
-	return p-Vector3(.151*drop,drop,-.054*drop)+outward(p)*.104
+	var turn := smoothstep(221.98,222.92,p.x)
+	return p-Vector3((.151-.112*turn)*drop,drop,(-.054+.016*turn)*drop)+outward(p)*.104
 
 static func stone(st: SurfaceTool,c: PackedVector3Array,d: PackedFloat32Array,x: int,y: int) -> void:
 	var rim := [point(c,d,x-1,y),point(c,d,x,y-1),point(c,d,x+1,y),point(c,d,x,y+1)]
@@ -78,7 +93,8 @@ static func stone(st: SurfaceTool,c: PackedVector3Array,d: PackedFloat32Array,x:
 	var seed := x*83+y*19
 	var center := point(c,d,x,y)
 	center += outward(center)*(.047+.018*sin(seed))
-	var tint := Color("b8b9b9")*(.86+.15*cos(seed))*(1.-.54*smoothstep(-138.3,-136.7,center.z))
+	var tint := Color("b8b9b9")*(.86+.15*cos(seed))*(1.-.59*smoothstep(-138.3,-136.7,center.z))
+	tint *= Color.WHITE.lerp(Color(.94,1.04,1.18),smoothstep(-136.9,-135.05,center.z))
 	for j in rim.size():
 		var a: Vector3 = rim[j]
 		var b: Vector3 = rim[(j+1)%rim.size()]
@@ -198,3 +214,33 @@ static func collection_rack(hill: Node3D) -> void:
 		var center := mid+along*(i-.5)*.46+front*.045+Vector3.UP*1.46
 		hill.piece(center,Vector3(.38,.43,.038),"d4d5c8",frame)
 		hill.piece(center+front*.024+Vector3.UP*.136,Vector3(.34,.068,.013),"537374",frame)
+
+# N169 돌담 위 전정한 소나무. 굽은 줄기에서 갈라진 가지 끝마다 잎이 층을 이룬다.
+static func pruned_pine(hill: Node3D) -> void:
+	var tree := preload("res://world/nature/Lemon.gd").new()
+	tree.rng.seed = 169
+	var stem := [Vector3(0,-.36,0),Vector3(.06,.72,-.08),Vector3(-.18,1.39,-.03),
+		Vector3(.16,2.07,.06),Vector3(.08,2.65,0),Vector3(.28,3.17,-.12)]
+	for i in range(1,stem.size()):
+		tree.branch(stem[i-1],stem[i],.181-.023*i)
+	for i in 10:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		var base: Vector3 = stem[1+(i>>1)]
+		var reach := 1.27-.105*i
+		var elbow := base+axis*reach*.48+Vector3.UP*(.34+.09*sin(i))
+		var end := elbow+axis*reach*.52+Vector3.UP*.07
+		tree.branch(base,elbow,.069-.004*i)
+		tree.branch(elbow,end,.044)
+		for j in 4:
+			var tip := end+axis.rotated(Vector3.UP,j*1.66)*.266+Vector3.UP*.15
+			tree.branch(end,tip,.021)
+			for k in 112:
+				var dir := Vector3.RIGHT.rotated(Vector3.UP,2.4*k)
+				var r := sqrt(tree.rng.randf())
+				var at := tip+dir*(.43*r)+Vector3.UP*(.28*(1.-r*r)+tree.rng.randf_range(-.067,.041))
+				tree.leaf(at,dir,.122,.101,.052,Color("214432").lerp(Color("628347"),tree.rng.randf()))
+	var pine := MeshInstance3D.new()
+	pine.mesh = tree.mesh_from_faces()
+	pine.position = Vector3(224.62,15.31,-134.07)
+	pine.scale = Vector3(1.04,.90,1.04)
+	hill.add_child(pine)
