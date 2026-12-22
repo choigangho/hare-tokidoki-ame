@@ -1,0 +1,157 @@
+class_name HareKeiVan extends Node3D
+## 상표 없는 상자형 경차. 앞은 -Z, 바닥 가운데가 원점이다. 길이 3.4 m, 폭 1.48 m, 높이 1.9 m.
+# 높이마다 앞 끝, 뒤 끝, 폭의 절반, 모서리 반지름
+const RINGS := [[.24,1.60,1.62,.66,.10],[.32,1.68,1.68,.715,.13],[.62,1.70,1.70,.735,.15],[.93,1.66,1.70,.735,.16],
+	[1.00,1.58,1.69,.725,.16],[1.40,1.28,1.665,.685,.15],[1.70,1.06,1.63,.645,.14],[1.80,.96,1.58,.61,.14],[1.86,.80,1.46,.52,.14],[1.885,.55,1.2,.36,.12]]
+
+func at(y: float) -> Array:
+	for i in range(1,RINGS.size()):
+		if y<=RINGS[i][0]:
+			var t := inverse_lerp(RINGS[i-1][0],RINGS[i][0],y)
+			var out := []
+			for k in 5:
+				out.append(lerpf(RINGS[i-1][k],RINGS[i][k],t))
+			return out
+	return RINGS[-1]
+
+func build(paint: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ARC := 6
+	var n := 4*ARC
+	for ring: Array in RINGS:
+		for k in n:
+			var q := k/ARC
+			var a := PI*.5*(q+float(k%ARC)/(ARC-1))
+			var r: float = ring[4]
+			var cx: float = (ring[3]-r)*(1. if q in [0,3] else -1.)
+			var cz: float = ring[2]-r if q in [0,1] else -(ring[1]-r)
+			st.add_vertex(Vector3(cx+cos(a)*r,ring[0],cz+sin(a)*r))
+	for i in RINGS.size()-1:
+		for k in n:
+			var a := i*n+k
+			var b := i*n+(k+1)%n
+			for v: int in [a,b,a+n,b,b+n,a+n]:
+				st.add_index(v)
+	var top := (RINGS.size()-1)*n
+	for k in range(1,n-1):
+		for v: int in [top,top+k,top+k+1]:
+			st.add_index(v)
+	st.generate_normals()
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = paint
+	skin.roughness = .28
+	skin.metallic_specular = .5
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var body := MeshInstance3D.new()
+	body.mesh = st.commit()
+	body.material_override = skin
+	add_child(body)
+	var glass := flat(Color("1c2325"),.2)
+	var rubber := flat(Color("1c1c1c"),.8)
+	var trim := flat(Color("2b2d2c"),.55)
+	var silver := flat(Color("7d807e"),.4)
+	for side: float in [-1.,1.]:
+		for run: Array in [[-1.22,-.42],[-.36,.54],[.62,1.50]]:
+			side_pane(side,run[0],run[1],1.05,1.62,glass)
+		# 문 틈과 손잡이, 뒷문 레일
+		for z: float in [-.39,.58]:
+			side_pane(side,z-.006,z+.006,.36,1.66,trim)
+		side_pane(side,.58,1.58,.985,1.005,trim)
+		for z: float in [-.52,.44]:
+			block(Vector3(side*.742,.90,z),Vector3(.02,.035,.15),trim)
+		block(Vector3(side*.80,1.10,-1.18),Vector3(.13,.17,.09),skin)
+		block(Vector3(side*.70,.27,.02),Vector3(.05,.10,1.72),trim)
+		for z: float in [-1.12,1.12]:
+			wheel(Vector3(side*.672,.27,z),rubber,silver)
+	end_pane(-1.,.59,1.03,1.66,glass)
+	end_pane(1.,.56,1.06,1.60,glass)
+	# 앞뒤 등, 빈 번호판, 범퍼
+	for side: float in [-1.,1.]:
+		block(Vector3(side*.56,.78,-1.655),Vector3(.26,.20,.10),flat(Color("d9ddda"),.12))
+		block(Vector3(side*.66,.86,1.665),Vector3(.13,.32,.09),flat(Color("8e211c"),.2))
+	block(Vector3(0,.36,-1.67),Vector3(1.20,.17,.08),skin)
+	block(Vector3(0,.36,1.68),Vector3(1.20,.17,.08),skin)
+	block(Vector3(0,.60,-1.705),Vector3(.62,.09,.03),trim)
+	block(Vector3(.0,.40,-1.735),Vector3(.33,.165,.012),flat(Color("d8b83c"),.5))
+	block(Vector3(.0,.74,1.708),Vector3(.33,.165,.012),flat(Color("d8b83c"),.5))
+	block(Vector3(0,1.72,1.60),Vector3(.30,.04,.05),flat(Color("8e211c"),.3))
+	block(Vector3(0,.22,0),Vector3(1.24,.12,2.9),trim)
+
+func flat(tint: Color,rough: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = rough
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+func block(p: Vector3,size: Vector3,mat: Material) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	var node := MeshInstance3D.new()
+	node.mesh = box
+	node.position = p
+	node.material_override = mat
+	add_child(node)
+
+func sheet(points: Array,normal: Vector3,mat: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(normal)
+	for i in points.size()/2-1:
+		var turn: bool = (points[i*2+1]-points[i*2]).cross(points[i*2+2]-points[i*2]).dot(normal)>0
+		for k: int in ([0,2,1,1,2,3] if turn else [0,1,2,1,3,2]):
+			st.add_vertex(points[i*2+k])
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = mat
+	add_child(node)
+
+func side_pane(side: float,z0: float,z1: float,low: float,high: float,mat: Material) -> void:
+	var points := []
+	for i in 7:
+		var y := lerpf(low,high,i/6.)
+		var ring := at(y)
+		# 앞 기둥이 눕는 만큼 앞창도 뒤로 물러난다.
+		var front := maxf(z0,-(ring[1]-.24))
+		points.append(Vector3(side*(ring[3]+.006),y,front))
+		points.append(Vector3(side*(ring[3]+.006),y,z1))
+	sheet(points,Vector3(side,.14,0).normalized(),mat)
+
+func end_pane(facing: float,half: float,low: float,high: float,mat: Material) -> void:
+	var points := []
+	for i in 7:
+		var y := lerpf(low,high,i/6.)
+		var ring := at(y)
+		var z: float = facing*((ring[2] if facing>0 else ring[1])+.006)
+		var w := minf(half,ring[3]-ring[4]+.02)
+		points.append(Vector3(-w,y,z))
+		points.append(Vector3(w,y,z))
+	sheet(points,Vector3(0,.5 if facing<0 else .1,facing).normalized(),mat)
+
+func wheel(p: Vector3,rubber: Material,silver: Material) -> void:
+	for part: Array in [[.27,.15,rubber,0.],[.175,.155,silver,.006],[.06,.16,rubber,.008]]:
+		var disc := CylinderMesh.new()
+		disc.top_radius = part[0]
+		disc.bottom_radius = part[0]
+		disc.height = part[1]
+		disc.radial_segments = 28
+		disc.rings = 1
+		var node := MeshInstance3D.new()
+		node.mesh = disc
+		node.position = p+Vector3(signf(p.x)*part[3],0,0)
+		node.rotation.z = PI*.5
+		node.material_override = part[2]
+		add_child(node)
+	# 바퀴집
+	var arch := CylinderMesh.new()
+	arch.top_radius = .335
+	arch.bottom_radius = .335
+	arch.height = .02
+	arch.radial_segments = 28
+	var dark := MeshInstance3D.new()
+	dark.mesh = arch
+	dark.position = Vector3(signf(p.x)*.730,p.y+.03,p.z)
+	dark.rotation.z = PI*.5
+	dark.material_override = flat(Color("151515"),.95)
+	add_child(dark)

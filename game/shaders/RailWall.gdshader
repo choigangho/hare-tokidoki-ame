@@ -2,9 +2,19 @@ shader_type spatial;
 // 선로 위 길을 받치는 옹벽. UV.x 는 벽을 따라간 거리(m), UV.y 는 밑에서 잰 높이(m).
 // COLOR.r 이 1이면 육교 옆의 매끈한 콘크리트, 0이면 줄눈을 바른 막돌담이다. COLOR.g 는 위 갓돌까지 남은 높이다.
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform vec3 rock_dark = vec3(.112,.100,.080);
+uniform vec3 rock_light = vec3(.196,.182,.152);
+uniform vec3 smooth_tone = vec3(.188,.187,.176);
+uniform float moss_amount = .72;
+uniform float streaks = 0.;
 
 vec2 hash(vec2 p) {
 	return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
+}
+
+float strip(float x) {
+	float i = floor(x);
+	return mix(hash(vec2(i,7.)).x,hash(vec2(i+1.,7.)).x,smoothstep(0.,1.,fract(x)));
 }
 
 // x 돌 가장자리까지 거리, y 돌마다 다른 값
@@ -35,16 +45,21 @@ void fragment() {
 	float drip = texture(grain,UV*vec2(.83,.07)+.31).r;
 	vec2 s = stones(UV*vec2(2.1,2.7)+(fine-.5)*.35);
 	float joint = 1.-smoothstep(.02,.13,s.x);
-	vec3 rock = mix(vec3(.112,.100,.080),vec3(.196,.182,.152),s.y)*(.62+.9*fine);
-	vec3 mortar = vec3(.118,.112,.097)*(.7+.75*fine);
+	vec3 rock = mix(rock_dark,rock_light,s.y)*(.62+.9*fine);
+	vec3 mortar = (rock_dark*.72+vec3(.037,.040,.039))*(.7+.75*fine);
 	vec3 wall = mix(rock,mortar,joint*.8);
-	vec3 smooth_wall = vec3(.188,.187,.176)*(.58+.55*broad+.42*fine);
+	vec3 smooth_wall = smooth_tone*(.58+.55*broad+.42*fine);
 	vec3 col = mix(wall,smooth_wall,COLOR.r);
+	// 새 옹벽에 세로로 길게 번진 빗물 자국. 위쪽이 짙고 줄마다 길이가 다르다.
+	float line = strip(UV.x*2.1+.10*broad);
+	float thin = strip(UV.x*9.+.25*fine+40.);
+	float run = smoothstep(.45,.9,line*.55+thin*.45)*(1.-smoothstep(.1+.5*line,.35+.75*line,COLOR.g*1.15));
+	col *= 1.-streaks*(.62*run+.16*thin*line+.30*(1.-smoothstep(.0,.05,COLOR.g)));
 	// 위에서 흘러내린 물때와 밑동의 이끼
 	float wet = smoothstep(.42,.62,drip)*smoothstep(3.6,.2,COLOR.g*4.);
 	col *= mix(1.,.52,wet);
 	float moss = smoothstep(1.7,.1,UV.y+(broad-.5)*2.2)*(1.-.45*COLOR.r);
-	col = mix(col,vec3(.085,.105,.038)*(.7+.8*fine),moss*.72);
+	col = mix(col,vec3(.085,.105,.038)*(.7+.8*fine),moss*moss_amount);
 	ALBEDO = col;
 	ROUGHNESS = .95;
 	SPECULAR = .18;

@@ -51,6 +51,7 @@ from kit import _glb_out
 from plant import rail_cut, plant, banks
 from trails import trails
 import shop_steps
+import car_park
 import summit
 import west_view
 import west_lane
@@ -293,11 +294,14 @@ def read(path, *, street=False, scatter=False):
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
         if not scatter:
             pos = market_fork.seat(m['name'],pos)
+            if not street:
+                pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
         yield from port_steps.paving()
+        yield from car_park.paving()
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
@@ -449,7 +453,8 @@ def surfaces(path,parts=None):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
     for part in (read(path) if parts is None else parts):
-        if path.name=='SM_Paths.glb' and part[0]=='R_asphalt':
+        # 도랑은 마을 전체 도로망에만 놓는다. 주차장 바닥(car_park)은 뺀다.
+        if path.name=='SM_Paths.glb' and part[0]=='R_asphalt' and np.ptp(part[2][:,0])>100:
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
             world = json.loads(path.with_name('world_v11.json').read_text())
@@ -595,7 +600,6 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
-            pos = shop_steps.seat_b2490(name,pos)
             pos = stationery.seat(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
@@ -829,6 +833,7 @@ def bake(tmp):
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
+    car_park.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')
@@ -848,7 +853,7 @@ def bake(tmp):
     shrine.garden(tmp/"trees.json")
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
-    shaded = dict(world,houses=world['houses']+north_loop.home_sites())
+    shaded = dict(world,houses=[h for h in world['houses'] if h['id']!='B2490']+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))

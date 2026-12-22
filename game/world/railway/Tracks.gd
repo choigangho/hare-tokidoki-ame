@@ -178,6 +178,7 @@ func gantry(world: Dictionary) -> void:
 	var last_pole := Vector3.ZERO
 	var masts_left: Array[Vector3] = [WEST_MAST,MAST]
 	var mast := Vector3.ZERO
+	var feeder := PackedVector3Array()
 	for i in range(1,north.size()):
 		var p := north[i]
 		var big := false
@@ -214,8 +215,17 @@ func gantry(world: Dictionary) -> void:
 				piece(b+Vector3.UP*.45,Vector3(1.0,1.9,.95),"6f6a5e",turn)
 				piece(b+Vector3.UP*1.415,Vector3(1.03,.05,.98),"8b8678",turn)
 				station_posts.append(b)
+				feeder = tall_pole(a,b)
 			else:
 				tension_mast(a,b,h,Vector4(5.75,7.95,6.35,6.80),true)
+				var next := tall_pole(a,b)
+				for k in 2:
+					var prev := feeder[k]
+					for j in range(1,13):
+						var t := j/12.
+						var at := feeder[k].lerp(next[k],t)-Vector3.UP*.75*4.*t*(1.-t)
+						span(prev,at,.022,.022,DARK_WIRE)
+						prev = at
 		for foot: Vector3 in ([] if big else [a,b]):
 			piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
 			piece(foot+Vector3.UP*0.22,Vector3(0.41,0.88,0.41),"827c70")
@@ -241,9 +251,28 @@ func gantry(world: Dictionary) -> void:
 const DARK_WIRE := "383b3b"
 # N226. 보도 가장자리 콘크리트 받침 위의 전차선 기둥 자리
 const MAST := Vector3(275.74,4.3,-112.57)
-# N264·N268·N272 세 사진의 방위가 만나는 자리. 북쪽 가는 기둥은 추정이다.
+# N264·N268·N272 세 사진의 방위가 만나는 자리. 북쪽 가는 기둥은 N223·N264·N232 방위의 가운데다.
 const WEST_MAST := Vector3(241.62,4.0,-88.62)
-const WEST_POLE := Vector3(235.9,4.1,-97.8)
+const WEST_POLE := Vector3(235.15,4.1,-98.7)
+
+# 북쪽 가는 기둥 위로 더 올라간 사다리꼴 철틀과 전선 두 줄의 애자(N223·N272).
+func tall_pole(foot: Vector3,other: Vector3) -> PackedVector3Array:
+	const STEEL_GRAY := "8a8a84"
+	var tubes := {}
+	tube(tubes,foot+Vector3.UP*4.45,.13,8.9,"594436")
+	var out := foot.direction_to(Vector3(other.x,foot.y,other.z))
+	for side: float in [-.17,.17]:
+		piece(foot+out*side+Vector3.UP*10.0,Vector3(.06,4.0,.06),STEEL_GRAY)
+	for i in 8:
+		span(foot-out*.17+Vector3.UP*(8.2+i*.5),foot+out*.17+Vector3.UP*(8.2+i*.5),.04,.04,STEEL_GRAY)
+	var tips := PackedVector3Array()
+	span(foot-out*.75+Vector3.UP*12.0,foot+out*.75+Vector3.UP*12.0,.07,.07,STEEL_GRAY)
+	for side: float in [-.72,.72]:
+		var tip := foot+out*side+Vector3.UP*12.0
+		tube(tubes,tip+Vector3.UP*.16,.05,.26,"cfcabb")
+		tips.append(tip+Vector3.UP*.30)
+	finish_tubes(tubes,12)
+	return tips
 
 # 굵은 콘크리트 기둥에서 붉은 격자보가 선로 너머 가는 기둥으로 내려가며 좁아진다. 옆에는 전선을 당기는 바퀴와 추가 달린다.
 # beam: 굵은 기둥 쪽 아래·위 높이, 가는 기둥 쪽 아래·위 높이
