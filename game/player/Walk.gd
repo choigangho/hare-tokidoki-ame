@@ -38,6 +38,7 @@ var station_garden: StationGarden
 var hill: Hill
 const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
+const SchoolBankSteps := preload("res://world/districts/west/SchoolBankSteps.gd")
 const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
 const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
@@ -296,6 +297,8 @@ func height_at(flat: Vector2) -> float:
 				break
 	if hill and MusicWindow.AREA.has_point(flat):
 		ground = MusicWindow.height(flat,ground)
+	if hill and SchoolBankSteps.AREA.has_point(flat):
+		ground = SchoolBankSteps.floor_at(flat,ground)
 	if hill and StoneCourt.AREA.has_point(flat):
 		ground = StoneCourt.floor_at(flat,ground)
 	if hill and ChimeLane.AREA.has_point(flat):

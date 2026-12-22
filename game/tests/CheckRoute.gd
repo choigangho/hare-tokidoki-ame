@@ -3138,6 +3138,12 @@ func check_bath_path() -> void:
 	print("[town] 학교 관찰원·레몬밭·여섯 단·목욕탕 문턱 세 줄 왕복 통과")
 
 func check_garden_turn() -> void:
+	const Steps := preload("res://world/districts/west/SchoolBankSteps.gd")
+	for side: float in [-.16,0.,.16]:
+		lookout_round_trip(PackedVector3Array([Steps.point(-.45,side,0),Steps.point(3.95,side,0),
+			Steps.point(3.95,-1.39,0)]))
+		if failed:
+			return
 	var walker := town.walker
 	# 급한 안쪽 턱은 길 한가운데를 지나는 것만으로는 발견할 수 없다.
 	for i in range(14):

@@ -126,6 +126,7 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N284_090_0": add_view.call(Vector2(109.48,-76.19),84.,0.)
 		"N271_270_0": add_view.call(Vector2(116.32,-81.84),270.,0.)
 		# 교문과 축대 사이 거리 차이가 있어 돌담 대조용 근접 시점은 따로 둔다.
+		"bank_steps": add_view.call(Vector2(178.63,-150.64),260.,0.)
 		"bank_corner": add_view.call(Vector2(178.63,-150.64),305.,0.)
 		"bank_lane": add_view.call(Vector2(178.35,-151.77),349.,0.)
 		# N148은 양 문주와 교사 모서리를 기준으로 방위를 추정했다.
