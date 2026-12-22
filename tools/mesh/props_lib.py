@@ -212,8 +212,8 @@ class Prop:
             if M["tex"] is not None:
                 key = id(M["tex"])
                 if key not in tex_ix:
-                    b = io.BytesIO(); M["tex"].save(b, "PNG")
-                    imgs.append(dict(bufferView=add(b.getvalue()), mimeType="image/png", name=mname))
+                    b = io.BytesIO(); jpg = getattr(s, "jpeg", 0) and M["tex"].mode == "RGB"; M["tex"].save(b, "JPEG" if jpg else "PNG", **(dict(quality=s.jpeg, subsampling=0) if jpg else {}))
+                    imgs.append(dict(bufferView=add(b.getvalue()), mimeType="image/jpeg" if jpg else "image/png", name=mname))
                     texs.append(dict(source=len(imgs) - 1, sampler=0)); tex_ix[key] = len(texs) - 1
                 pbr["baseColorTexture"] = dict(index=tex_ix[key])
                 if M["emit_tex"]: md["emissiveTexture"] = dict(index=tex_ix[key])

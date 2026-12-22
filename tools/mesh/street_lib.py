@@ -9,9 +9,18 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from props_lib import Prop, hexc
 
+PROPS = {}
+
+
+def prop(name, note, far=True):
+    def keep(fn):
+        PROPS[name] = (fn, note, far); return fn
+    return keep
+
 
 class Street(Prop):
     crease = math.cos(math.radians(42))
+    jpeg = 90
 
     def mat(s, name, color='#888888', *a, **k):
         # glTF 의 바탕색은 선형 값이다. 그림 없이 쓰는 색이 허옇게 뜨지 않게 바꿔 넣는다.
@@ -42,6 +51,9 @@ class Street(Prop):
             uniq, back = np.unique(rows, axis=0, return_inverse=True)
             out[m] = (uniq[:, :3], uniq[:, 3:6], uniq[:, 6:8], back.ravel().reshape(-1, 3))
         return out
+
+    def lathe_at(s, mat, x, y, z, prof, n):
+        with s.at(x, y, z): s.lathe(mat, prof, n=n)
 
     def rbox(s, mat, x0, x1, y0, y1, z0, z1, r=.008, seg=2, skip=(), mats=None):
         """모서리를 둥글린 상자. 여섯 면 모두 그림 한 장을 꽉 채워 쓴다."""
@@ -82,6 +94,39 @@ class Street(Prop):
                 F += [q[0], q[1], q[2], q[0], q[2], q[3]]
         s.add(mat, V, F, np.stack([U.ravel() / (2 * math.pi) * 6, W.ravel() / (2 * math.pi)], 1), smooth=True)
 
+    def loft(s, mat, rings, caps=True):
+        """같은 개수의 점으로 된 고리들을 차례로 잇는다."""
+        n = len(rings[0]); V = np.concatenate([np.vstack([r, r[:1]]) for r in rings]); F = []
+        L = np.concatenate([[0], np.cumsum([np.linalg.norm(b.mean(0) - a.mean(0)) for a, b in zip(rings, rings[1:])])]); L /= max(L[-1], 1e-6)
+        UV = [(j / n, 1 - t) for t in L for j in range(n + 1)]
+        for i in range(len(rings) - 1):
+            for j in range(n):
+                q = [i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j]
+                F += [q[0], q[1], q[2], q[0], q[2], q[3]]
+        F = np.array(F).reshape(-1, 3); P = V[F]
+        # 부피가 음수면 바깥이 뒤집힌 것이다.
+        out = np.einsum('ij,ij->', P[:, 0] - V.mean(0), np.cross(P[:, 1] - V.mean(0), P[:, 2] - V.mean(0))) < 0
+        s.add(mat, V, F[:, ::-1] if out else F, UV, smooth=True)
+        if caps:
+            for r, last in ((rings[0], False), (rings[-1], True)):
+                f = []
+                for j in range(n): f += [0, 1 + j, 1 + (j + 1) % n] if last != out else [0, 1 + (j + 1) % n, 1 + j]
+                s.add(mat, np.vstack([r.mean(0)[None], r]), f, [(.5, .5)] * (n + 1), smooth=True)
+
+    def fender(s, mat, c, R, w, a0, a1, n=20, drop=.018):
+        """바퀴를 덮는 둥근 흙받이. 안팎 두 면을 만든다."""
+        A = np.radians(np.linspace(a0, a1, n + 1)); prof = [(-w, -drop), (-w * .8, -drop * .3), (-w * .4, 0), (w * .4, 0), (w * .8, -drop * .3), (w, -drop)]
+        V = [(c[0] + (R + d) * math.cos(a), c[1] + y, c[2] + (R + d) * math.sin(a)) for a in A for y, d in prof]; m = len(prof); F = []
+        for i in range(n):
+            for j in range(m - 1):
+                q = [i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j]; F += [q[0], q[1], q[2], q[0], q[2], q[3]]
+        F = np.array(F).reshape(-1, 3); UV = [(i / n, j / (m - 1)) for i in range(n + 1) for j in range(m)]
+        P = np.array(V)[F[2]]; mid = P.mean(0) - np.asarray(c, float); mid[1] = 0
+        if np.cross(P[1] - P[0], P[2] - P[0]) @ mid < 0: F = F[:, ::-1]
+        s.add(mat, V, F, UV, smooth=True)
+        V2 = [(c[0] + (R + d - .0025) * math.cos(a), c[1] + y * .97, c[2] + (R + d - .0025) * math.sin(a)) for a in A for y, d in prof]
+        s.add(mat, V2, F[:, ::-1], UV, smooth=True)
+
     def path(s, mat, pts, r, n=10, bend=None, caps=True):
         """꺾이는 곳을 둥글린 관. 단면 틀을 앞에서 뒤로 넘겨 비틀리지 않게 한다."""
         pts = [np.asarray(p, float) for p in pts]; bend = r * 2.2 if bend is None else bend
@@ -110,6 +155,12 @@ class Street(Prop):
                 f = []
                 for j in range(n): f += [0, j + 2, j + 1] if flip else [0, j + 1, j + 2]
                 s.add(mat, [L[i]] + ringv, f, [(.5, .5)] * (n + 2))
+
+
+def oval(c, u, v, a, b, n=24, e=2.4):
+    """모서리가 조금 각진 타원 고리. u, v 는 두 축이다."""
+    t = np.linspace(0, 2 * math.pi, n, endpoint=False); f = lambda q: np.sign(q) * np.abs(q) ** (2 / e)
+    return np.asarray(c, float) + np.outer(f(np.cos(t)) * a, u) + np.outer(f(np.sin(t)) * b, v)
 
 
 def noise(w, h, cell, rng):

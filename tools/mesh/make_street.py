@@ -8,17 +8,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from props_lib import font
-from street_lib import Street, paint, sticker, supersample, noise
+from street_lib import PROPS, Street, oval, prop, paint, sticker, supersample, noise
 
 OUT = Path(__file__).resolve().parents[2] / 'game/assets/props/street'
-PROPS = {}
-
-
-def prop(name, note, far=True):
-    def keep(fn):
-        PROPS[name] = (fn, note, far); return fn
-    return keep
-
 
 # ---------------------------------------------------------------- 실외기
 
@@ -350,6 +342,357 @@ def _(p, far):
         p.rbox('brass', -.215, -.165, y - .022, y + .022, .30, .345, r=.006, seg=1); p.bar('brass', (-.19, y - .034, .285), (-.19, y - .034, .37), .010, .016)
 
 
+# ---------------------------------------------------------------- 전봇대
+# 지름과 높이는 흔한 10~12 m 콘크리트 전주를 땅에 묻은 모습으로 잡았다. 완금은 로컬 x, 전선은 앞뒤(Godot z)로 지난다.
+# 전선이 닿는 자리는 StreetProps.gd 의 ANCHORS 와 같아야 한다.
+POLE_H = 10.3
+HV = (-.80, .30, .80)
+LV = (-.56, -.32, .32, .56)
+
+
+def pole_r(z): return .172 - .0068 * z
+
+
+def concrete(w, h, tone, seed, low=False):
+    rng = np.random.default_rng(seed); c = np.array([int(tone[i:i + 2], 16) for i in (1, 3, 5)], float)
+    y = np.linspace(0, 1, h)[:, None]; x = np.arange(w)[None, :] / w
+    def wrap(cell): # 둘레 이음새가 보이지 않게 양 끝을 섞는다
+        n = noise(w + w // 4, h, cell, rng); m = np.linspace(0, 1, w // 4); a = n[:, :w].copy(); a[:, :w // 4] = a[:, :w // 4] * m + n[:, w:] * (1 - m); return a
+    v = .90 + .13 * wrap(90) + .07 * wrap(12) + .05 * (rng.random((h, w)) - .5)
+    pits = (wrap(3) > .86) * (wrap(24) > .5); v -= .16 * pits
+    a = c * v[..., None]
+    # 거푸집 이음선 두 줄과 흘러내린 물때
+    for u in (.12, .62): a *= (1 - .20 * np.exp(-((x - u) * w / 1.6) ** 2) + .06 * np.exp(-((x - u - .008) * w / 2.) ** 2))[..., None]
+    streak = np.asarray(Image.fromarray((rng.random((7, w // 9)) ** 3 * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
+    a = a * (1 - .30 * streak[..., None]) + np.array([70, 68, 60]) * .30 * streak[..., None]
+    if low:
+        d = np.clip((y - .80) / .20, 0, 1) ** 1.4 * (.35 + .7 * wrap(20)); a = a * (1 - .7 * d[..., None]) + np.array([92, 86, 66]) * .7 * d[..., None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def band(p, z, h=.05, r=None, mat='zinc_paint'):
+    r = pole_r(z) + .005 if r is None else r
+    p.lathe(mat, [(r - .006, z - h / 2), (r, z - h / 2), (r, z + h / 2), (r - .006, z + h / 2)], n=p.N, cap0=False, cap1=False)
+    if not p.far:
+        for s in (-1, 1):
+            p.box(mat, s * r - .012, s * r + .012, -.022, .022, z - h / 2, z + h / 2); p.seg('zinc_paint', (s * (r + .004), -.036, z), (s * (r + .004), .036, z), .007, n=6)
+
+
+def insulator(p, x, y, z, big):
+    n = 8 if p.far else 18
+    with p.at(x, y, z):
+        if big: p.lathe('china', [(.018, 0), (.030, .02), (.058, .034), (.060, .046), (.032, .062), (.050, .082), (.051, .092), (.028, .106), (.036, .130), (.034, .158), (.018, .168)], n=n, cap0=False)
+        else: p.lathe('china', [(.014, 0), (.030, .012), (.034, .030), (.022, .044), (.030, .060), (.026, .080), (.010, .086)], n=n, cap0=False)
+
+
+def pole_mats(p, far):
+    p.far = far; p.N = 14 if far else 28
+    p.mat('zinc_paint', '#ffffff', .55, .25, tex=paint('#8c908d', 82, 128, rust=.55, streak=.35, edge=.1)); p.mat('china', '#d9d8d0', .22)
+    p.mat('black', '#1f2122', .7)
+
+
+def arm(p, z, half, y=-.21, w=.075):
+    p.rbox('zinc_paint', -half, half, y - w / 2, y + w / 2, z - w / 2, z + w / 2, r=.006, seg=1)
+    r = pole_r(z)
+    for s in (-1, 1):
+        p.bar('zinc_paint', (s * half * .72, y - .03, z - .03), (s * r * .5, y + .06, z - half * .58), .006, .034)
+        if not p.far: p.path('zinc_paint', [(s * (r + .012), y - .05, z), (s * (r + .012), .02, z), (s * .05, r + .02, z), (0, r + .02, z)], .007, n=6, bend=.10)
+    band(p, z - half * .58, .045)
+
+
+def plates(p):
+    def number(d, k):
+        d.rectangle([0, 0, 128 * k, 288 * k], fill='#dcdccf'); d.rectangle([5 * k, 5 * k, 123 * k, 283 * k], outline='#2a3b52', width=3 * k)
+        for i, t in enumerate('朝霧幹'): d.text((40 * k, (18 + 52 * i) * k), t, font=font(48 * k), fill='#25364c')
+        d.text((26 * k, 190 * k), '12', font=font(72 * k), fill='#25364c')
+    p.mat('plate', '#ffffff', .45, tex=supersample((128, 288), number, 2))
+    # 둥근 기둥에 감긴 얇은 판
+    z = 2.55; h = .27; R = pole_r(z) + .006; a = .36
+    for turn in (0, math.pi):
+        V, UV = [], []
+        for i in range(7):
+            t = -a + 2 * a * i / 6 + turn
+            for j in (0, 1): V.append((R * math.sin(t), -R * math.cos(t), z + j * h)); UV.append((i / 6, 1 - j))
+        p.add('plate', V, sum(([2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1] for i in range(6)), []), UV, smooth=True)
+
+
+def steps(p, z0, z1):
+    for i, z in enumerate(np.arange(z0, z1, .45)):
+        s = 1 if i % 2 else -1; r = pole_r(z)
+        p.seg('zinc_paint', (s * (r - .02), .03, z), (s * (r + .15), .03, z), .009, n=4 if p.far else 8)
+        if not p.far:
+            with p.at(s * (r + .15), .03, z, roll=90 * s): p.lathe('zinc_paint', [(.017, 0), (.017, .010)], n=8)
+
+
+@prop('pole', '콘크리트 전봇대. 높이 10.3 m. 완금 두 줄, 통신선 걸이, 배관, 번호판. pole_guard·pole_trans·pole_lamp 를 같은 자리에 겹쳐 놓는다')
+def _(p, far):
+    pole_mats(p, far); N = p.N
+    p.mat('low', '#ffffff', .92, tex=concrete(384, 768, '#a5a299', 83, True)); p.mat('shaft', '#ffffff', .92, tex=concrete(256, 1024, '#a5a299', 84))
+    p.lathe('low', [(pole_r(z), z) for z in (-.6, 0, 1.4, 2.8)], n=N, cap0=False, cap1=False)
+    p.lathe('shaft', [(pole_r(z), z) for z in (2.8, 5.2, 7.7, POLE_H - .02)] + [(pole_r(POLE_H) - .012, POLE_H)], n=N, cap0=False)
+    plates(p); steps(p, 3.05, 9.0)
+    arm(p, 9.52, .95)
+    for x in HV: insulator(p, x, -.21, 9.555, True)
+    arm(p, 8.62, .68, w=.06)
+    for x in LV: insulator(p, x, -.21, 8.65, False)
+    # 통신선 걸이 셋과 이음함
+    for z in (6.15, 5.78, 5.30):
+        band(p, z, .04); r = pole_r(z); p.bar('zinc_paint', (r, 0, z), (r + .09, 0, z), .03, .03)
+        if not far: p.ring('zinc_paint', (r + .09, 0, z), .022, .006, n=12, m=5)
+    r = pole_r(5.); p.rbox('black', -.07, .07, r + .01, r + .14, 4.72, 5.10, r=.02, seg=1 if far else 2)
+    # 기둥을 타고 내려오는 관 두 줄. 땅까지 닿는다.
+    p.mat('pvc_paint', '#ffffff', .6, tex=paint('#8f8c80', 85, 128, streak=.5, edge=0)); m = 6 if far else 12
+    for a, top, q in ((1.15, 8.3, .024), (1.75, 5.25, .034)):
+        c, s = math.cos(a), math.sin(a)
+        p.path('pvc_paint', [(c * (pole_r(z) + q), s * (pole_r(z) + q), z) for z in (-.05, 2.7, top)], q, n=m, bend=.02)
+    for z in (.45, 1.5, 2.75, 3.9, 4.6): band(p, z, .022, pole_r(z) + .004)
+    if not far:
+        for z in (.45, 1.5, 2.75, 3.9, 4.6):
+            for a, q in ((1.15, .024), (1.75, .034)): p.ring('zinc_paint', (math.cos(a) * (pole_r(z) + q), math.sin(a) * (pole_r(z) + q), z), q + .002, .004, axis='z', n=12, m=4)
+
+
+@prop('pole_guard', '전봇대 밑동의 노랑 검정 보호판. pole 과 같은 자리에 놓는다')
+def _(p, far):
+    p.far = far; w, h = 384, 512; y, x = np.mgrid[0:h, 0:w]; t = (x / w * 3 + (y / h) * 4.3) % 1
+    e = np.clip((np.abs(t - .5) - .25) * 60 + .5, 0, 1)[..., None]
+    a = np.array([206, 160, 38]) * e + np.array([35, 35, 34]) * (1 - e); rng = np.random.default_rng(86)
+    n = noise(w, h, 40, rng); g = np.clip((noise(w, h, 5, rng) * .5 + noise(w, h, 22, rng) * .5 - .66) * 10, 0, 1)[..., None] * .75
+    a = a * (.80 + .22 * n)[..., None]; a = a * (1 - g) + np.array([146, 142, 130]) * g
+    d = (np.clip((y / h - .74) / .26, 0, 1) ** 1.5 * (.4 + .6 * n))[..., None] * .75; a = a * (1 - d) + np.array([98, 90, 70]) * d
+    p.mat('guard', '#ffffff', .55, tex=Image.fromarray(a.clip(0, 255).astype(np.uint8))); p.mat('band', '#5d605e', .5, .4)
+    n = 14 if far else 28; f = lambda z, k: (pole_r(z) + k, z)
+    p.lathe('guard', [f(.32, .003), f(.32, .012), f(1.1, .012), f(1.95, .012), f(1.95, .003)], n=n, cap0=False, cap1=False)
+    for z in (.40, 1.12, 1.87): p.lathe('band', [f(z - .010, .012), f(z - .010, .016), f(z + .010, .016), f(z + .010, .012)], n=n, cap0=False, cap1=False)
+
+
+@prop('pole_trans', '전봇대에 다는 변압기 두 대와 개폐기, 인하선. pole 과 같은 자리에 놓는다')
+def _(p, far):
+    pole_mats(p, far); p.mat('can_paint', '#ffffff', .5, .1, tex=paint('#9aa09f', 87, 256, rust=.30, streak=.5, dirt=.2, edge=.05)); p.mat('lead', '#232526', .6)
+    z = 7.18; r = pole_r(z)
+    for s in (-1, 1): p.rbox('zinc_paint', -.74, .74, s * (r + .035) - .03, s * (r + .035) + .03, z - .10, z - .02, r=.005, seg=1)
+    for zz in (z - .06, z + .62): band(p, zz, .06)
+    n = 16 if far else 32
+    for s in (-1, 1):
+        cx = s * .47
+        with p.at(cx, 0, z):
+            p.lathe('can_paint', [(.215, -.02), (.232, 0), (.232, .74), (.244, .745), (.244, .785), (.225, .80), (.12, .85), (0.004, .862)], n=n)
+            for k in range(0 if far else 11):
+                with p.at(0, 0, 0, yaw=(k - 5) * 15 + (90 if s > 0 else -90)): p.box('can_paint', -.004, .004, -.285, -.225, .10, .64)
+            if far: p.box('can_paint', s * .23 - .04, s * .23 + .04, -.17, .17, .10, .64)
+            for x in (-.09, .09):
+                p.lathe_at('china', x, -.05, .80, [(.026, 0), (.040, .02), (.026, .035), (.038, .055), (.024, .07), (.018, .11)], 8 if far else 16)
+                p.path('lead', [(x, -.05, .90), (x, -.05, 1.12), (x * .5 - cx + s * .32, -.21, 1.36), (x * .5 - cx + s * .32, -.21, 1.47)], .009, n=5, bend=.12)
+        p.box('zinc_paint', min(s * r, s * .25), max(s * r, s * .25), -.05, .05, z + .59, z + .65)
+        # 고압 개폐기: 위 완금에 매달린 흰 통
+        x = s * .52; p.rbox('china', x - .045, x + .045, -.36, -.26, 9.06, 9.36, r=.02, seg=1 if far else 3); p.bar('zinc_paint', (x, -.24, 9.36), (x, -.21, 9.50), .03, .03)
+        p.path('lead', [(x, -.31, 9.06), (x, -.31, 8.90), (cx + .09 * s, -.05, 8.42), (cx + .09 * s, -.05, 8.05)], .009, n=5, bend=.15)
+        p.path('lead', [(x, -.31, 9.36), (x, -.31, 9.55), (s * .80, -.23, 9.70)], .009, n=5, bend=.06)
+
+
+@prop('pole_lamp', '전봇대에 다는 보안등. 높이 4.7 m. 등은 로컬 +x 쪽. pole 과 같은 자리에 놓는다')
+def _(p, far):
+    pole_mats(p, far); p.mat('lamp_paint', '#ffffff', .45, tex=paint('#b9bcb8', 88, 128, streak=.3, dirt=0)); p.mat('lens', '#e9e6d8', .2)
+    z = 4.42; r = pole_r(z); band(p, z, .05); band(p, z + .28, .05)
+    p.box('zinc_paint', r - .01, r + .03, -.035, .035, z - .05, z + .33)
+    p.path('zinc_paint', [(r, 0, z), (r + .30, 0, z + .20), (r + .62, 0, z + .27)], .019, n=6 if far else 12, bend=.2)
+    with p.at(r + .56, 0, z + .24, roll=-6):
+        p.rbox('lamp_paint', 0, .46, -.085, .085, .02, .085, r=.025, seg=1 if far else 3); p.rbox('lens', .09, .43, -.065, .065, .005, .03, r=.01, seg=1)
+    p.rbox('lamp_paint', -.05, .05, -r - .10, -r - .005, z - .12, z + .07, r=.012, seg=1)
+    if not far: p.path('black', [(0, -r - .05, z + .07), (.05, -r - .05, z + .22), (r + .04, -.05, z + .10), (r + .30, -.012, z + .22)], .006, n=5, bend=.05)
+
+
+@prop('pole_wood', '나무 전봇대. 높이 7.6 m. 통신선과 낮은 전선용')
+def _(p, far):
+    pole_mats(p, far); rng = np.random.default_rng(89); w, h = 256, 1024
+    g = np.asarray(Image.fromarray((rng.random((14, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
+    a = np.array([88, 73, 58]) * (.72 + .42 * g + .16 * noise(w, h, 70, rng))[..., None]
+    crack = np.asarray(Image.fromarray(((rng.random((26, w // 3)) > .93) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float)[..., None] / 255
+    a *= 1 - .6 * crack; y = np.linspace(0, 1, h)[:, None, None]; a = a * (1 - .4 * (y > .8) * (y - .8) * 5) + 12 * (1 - y)
+    p.mat('wood', '#ffffff', .95, tex=Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+    f = lambda z: .128 - .0055 * z
+    p.lathe('wood', [(f(z), z) for z in (-.5, 0, 2.5, 5, 7.52)] + [(.03, 7.62)], n=12 if far else 24, cap0=False)
+    for z in (6.95, 6.35):
+        p.rbox('wood', -.52, .52, -.18, -.10, z - .045, z + .045, r=.006, seg=1)
+        for x in (-.44, -.22, .22, .44): insulator(p, x, -.14, z + .045, False)
+        band(p, z, .035, f(z) + .004)
+    for i, z in enumerate(np.arange(2.4, 6.2, .5)):
+        s = 1 if i % 2 else -1; p.seg('zinc_paint', (s * .06, 0, z), (s * (f(z) + .13), 0, z), .009, n=4 if far else 8)
+    p.rbox('black', .02, .16, -.24, -.115, 5.2, 5.5, r=.015, seg=1)
+
+
+# ---------------------------------------------------------------- 자전거와 스쿠터
+# 길이 방향이 로컬 x 이고 +x 가 앞이다. 바닥 y=0 에 세운 모습이다.
+
+def wheel(p, far, cx, R, r, spokes, hub=.10):
+    n = 18 if far else 44
+    p.ring('tire', (cx, 0, R - r), R - r, r, n=n, m=4 if far else 10)
+    p.ring('chrome', (cx, 0, R - r), R - r * 2 - .008, .011, n=n, m=3 if far else 8)
+    k = 10 if far else spokes
+    for i in range(k):
+        a = 2 * math.pi * i / k; b = a + (.5 if i % 4 < 2 else -.5); s = 1 if i % 2 else -1
+        p.seg('chrome', (cx + .018 * math.cos(b), s * hub * .32, R - r + .018 * math.sin(b)), (cx + (R - r * 2 - .012) * math.cos(a), 0, R - r + (R - r * 2 - .012) * math.sin(a)), .0014 if far else .0011, n=3, caps=False)
+    p.seg('chrome', (cx, -hub / 2, R - r), (cx, hub / 2, R - r), .019, n=8 if far else 14); p.seg('steel', (cx, -hub * .75, R - r), (cx, hub * .75, R - r), .006, n=6)
+    if not far:
+        for s in (-1, 1):
+            with p.at(cx, s * hub * .32, R - r, pitch=90): p.lathe('chrome', [(.028, -.002), (.028, .002)], n=14)
+
+
+def bike_mats(p, seed):
+    p.mat('frame_paint', '#ffffff', .32, .1, tex=paint('#d2d3cf', seed, 128, streak=.05, rust=.22, dirt=.2, edge=.0)); p.mat('chrome', '#a5a8a8', .30, .65); p.mat('steel', '#4b4e4f', .45, .5)
+    p.mat('tire', '#212221', .92); p.mat('rubber', '#242424', .85); p.mat('seat', '#2b2623', .6); p.mat('red', '#a32a20', .25); p.mat('lens', '#d9dad2', .15)
+
+
+def saddle(p, far, x, z, wide):
+    n = 14 if far else 26; rings = []
+    for t, w, h, dz in ((-.125, .35, .020, .000), (-.115, .80, .034, .004), (-.07, 1., .042, .004), (-.01, .82, .040, -.001), (.06, .42, .034, -.004), (.11, .26, .026, -.006), (.135, .13, .014, -.009)):
+        rings.append(oval((x + t, 0, z + dz), (0, 1, 0), (0, 0, 1), w * wide, h, n, 2.6))
+    p.loft('seat', rings)
+    if not far:
+        for y in (-.055, .055):
+            p.path('chrome', [(x - .10, y, z - .045), (x - .08, y, z - .075), (x - .04, y * .5, z - .08), (x + .09, y * .3, z - .045)], .005, n=6, bend=.02)
+            p.ring('chrome', (x - .10, y, z - .055), .020, .003, axis='z', n=12, m=5)
+
+
+def crank(p, far, c, long, y):
+    a = -.55
+    p.seg('steel', (c[0], -y, c[2]), (c[0], y, c[2]), .014, n=10)
+    for s in (-1, 1):
+        q = (c[0] + s * long * math.cos(a), s * (y + .012), c[2] + s * long * math.sin(a))
+        p.bar('chrome', (c[0], s * (y + .008), c[2]), q, .012, .022); p.rbox('rubber', q[0] - .045, q[0] + .045, min(q[1], q[1] + s * .095), max(q[1], q[1] + s * .095), q[2] - .012, q[2] + .012, r=.006, seg=1)
+
+
+def basket(p, far, x0, x1, z0, z1, w):
+    """위가 넓은 철망 바구니."""
+    at = lambda u, v, t: ((x0 + (x1 - x0) * u) + (u - .5) * .07 * t, (v - .5) * 2 * w * (.84 + .16 * t), z0 + (z1 - z0) * t)
+    k = 5 if far else 10; r = .0028 if far else .0019; m = 3 if far else 5
+    for i in range(k + 1):
+        q = i / k
+        p.path('chrome', [at(q, 0, 1), at(q, 0, 0), at(q, 1, 0), at(q, 1, 1)], r, n=m, bend=.01, caps=False)
+        if i % (1 if far else 1) == 0: p.path('chrome', [at(0, q, 1), at(0, q, 0), at(1, q, 0), at(1, q, 1)], r, n=m, bend=.01, caps=False)
+    for t in ((0, .5, 1) if far else (0, .2, .4, .6, .8, 1)):
+        c = [at(0, 0, t), at(1, 0, t), at(1, 1, t), at(0, 1, t)]
+        for a, b in zip(c, c[1:] + c[:1]): p.seg('chrome', a, b, .005 if t == 1 else r, n=m + 1, caps=False)
+
+
+@prop('bike_city', '앞바구니가 달린 동네 자전거. 길이 1.80 m. 색을 주면 차체에 곱한다')
+def _(p, far):
+    bike_mats(p, 91); R = .335; n = 7 if far else 14
+    for cx in (-.55, .55): wheel(p, far, cx, R, .020, 32)
+    B = np.array((-.075, 0, .285)); S = np.array((-.225, 0, .74)); rear = np.array((-.55, 0, .315)); H0 = np.array((.375, 0, .60)); H1 = np.array((.325, 0, .80))
+    p.path('frame_paint', [H0 + (0, 0, .02), (.20, 0, .335), B], .0185, n=n, bend=.14); p.path('frame_paint', [H0 * .45 + H1 * .55, (.13, 0, .43), B * .62 + S * .38], .013, n=n, bend=.14)
+    p.seg('frame_paint', B, S, .0165, n=n); p.seg('frame_paint', H0, H1, .021, n=n)
+    p.seg('frame_paint', B + (0, -.036, 0), B + (0, .036, 0), .023, n=n)
+    for s in (-1, 1):
+        o = np.array((0, s, 0)); p.path('frame_paint', [B + o * .025, B * .75 + rear * .25 + o * .045, rear + o * .068], .010, n=n); p.path('frame_paint', [S * .86 + B * .14 + o * .018, S * .6 + rear * .4 + o * .045, rear + o * .068], .0085, n=n)
+        # 앞 포크는 앞으로 휜다.
+        p.path('frame_paint', [H0 + o * .015, (.395, s * .042, .54), (.455, s * .048, .40), (.55, s * .056, .315)], .0115, n=n, bend=.06)
+        p.path('chrome', [(-.55, s * .072, .315), (-.70, s * .085, .70)], .0045, n=5); p.path('chrome', [(.55, s * .062, .315), (.70, s * .115, .73)], .005, n=5)
+        # 두 다리 받침대
+        p.path('steel', [rear + (0, s * .062, -.01), (-.60, s * .085, .14), (-.625, s * .125, .008)], .0075, n=6, bend=.05)
+    p.seg('steel', (-.625, -.125, .010), (-.625, .125, .010), .0075, n=6)
+    p.fender('frame_paint', (-.55, 0, .315), .362, .030, 14, 178, n=10 if far else 22); p.fender('frame_paint', (.55, 0, .315), .362, .030, 28, 172, n=10 if far else 20)
+    # 덮개 씌운 체인과 크랭크
+    rings = [oval((x, -.052, z), (0, 1, 0), (0, 0, 1), .017, h, 10 if far else 18, 3) for x, z, h in ((-.60, .315, .028), (-.585, .315, .046), (-.50, .314, .050), (-.20, .296, .066), (-.10, .288, .092), (-.03, .285, .092), (.018, .285, .062), (.030, .285, .025))]
+    p.loft('frame_paint', rings); crank(p, far, B, .165, .075)
+    p.seg('chrome', S, (-.262, 0, .855), .0125, n=n); saddle(p, far, -.262, .915, .118)
+    # 짐받이
+    for y in (-.065, -.022, .022, .065): p.path('steel', [(-.33, y * .7, .735), (-.36, y, .745), (-.79, y, .745)], .0055, n=5)
+    for x in (-.40, -.58, -.785): p.seg('steel', (x, -.068, .745), (x, .068, .745), .0055, n=5)
+    p.box('red', -.812, -.799, -.030, .030, .60, .645); p.box('steel', -.800, -.752, -.012, .012, .615, .630)
+    # 손잡이는 뒤로 길게 굽는다.
+    p.seg('chrome', H1, (.300, 0, .905), .0125, n=n); p.path('chrome', [(.300, 0, .905), (.345, 0, .915), (.350, 0, .915)], .013, n=n)
+    for s in (-1, 1):
+        p.path('chrome', [(.345, 0, .915), (.345, s * .07, .925), (.30, s * .22, .985), (.12, s * .275, .985)], .011, n=n, bend=.08); p.path('rubber', [(.195, s * .254, .985), (.085, s * .285, .985)], .0165, n=n)
+        if not far:
+            p.path('chrome', [(.275, s * .225, .972), (.245, s * .235, .945), (.135, s * .270, .938)], .0055, n=6, bend=.02)
+            p.path('rubber', [(.27, s * .222, .968), (.37, s * .16, .93), (.41, s * .05, .82), (.38, s * .02, .66)], .0028, n=5, bend=.07)
+    if not far:
+        with p.at(.318, .12, .965): p.lathe('chrome', [(.026, 0), (.026, .010), (.018, .022), (.002, .026)], n=18)
+    basket(p, far, .435, .725, .705, .945, .165)
+    with p.at(.700, 0, .650, pitch=90, yaw=90): p.lathe('steel', [(.018, -.05), (.030, -.015), (.032, .012)], n=12 if far else 20); p.lathe('lens', [(.030, .012), (.020, .020), (.001, .022)], n=12 if far else 20, cap0=False)
+    p.path('steel', [(.40, 0, .60), (.55, 0, .69), (.66, 0, .655)], .006, n=5)
+    # 뒷바퀴 고리 자물쇠
+    p.ring('steel', (-.42, 0, .555), .052, .008, axis='x', n=10 if far else 20, m=5); p.rbox('steel', -.435, -.405, .035, .075, .53, .60, r=.006, seg=1)
+
+
+@prop('bike_sport', '일자 손잡이 자전거. 바구니 없음. 외다리 받침으로 선 모습')
+def _(p, far):
+    bike_mats(p, 95); R = .340; n = 7 if far else 14
+    for cx in (-.51, .53): wheel(p, far, cx, R, .017, 28)
+    B = np.array((-.085, 0, .280)); S = np.array((-.235, 0, .735)); rear = np.array((-.51, 0, .323)); H0 = np.array((.385, 0, .640)); H1 = np.array((.350, 0, .775))
+    p.seg('frame_paint', H0 + (-.004, 0, .02), B, .021, n=n); p.seg('frame_paint', H1 + (.004, 0, -.02), S * .93 + B * .07, .0165, n=n); p.seg('frame_paint', B, S, .0165, n=n); p.seg('frame_paint', H0, H1, .022, n=n); p.seg('frame_paint', B + (0, -.036, 0), B + (0, .036, 0), .023, n=n)
+    for s in (-1, 1):
+        o = np.array((0, s, 0)); p.path('frame_paint', [B + o * .026, B * .7 + rear * .3 + o * .046, rear + o * .066], .0095, n=n); p.path('frame_paint', [S * .9 + B * .1 + o * .016, S * .65 + rear * .35 + o * .040, rear + o * .066], .0080, n=n)
+        p.path('steel', [H0 + o * .015, (.405, s * .045, .590), (.53, s * .052, .323)], .013, n=n, bend=.04)
+        p.path('rubber', [(.300, s * .185, .955), (.300, s * .295, .955)], .0165, n=n)
+        if not far:
+            p.path('steel', [(.315, s * .165, .952), (.340, s * .175, .925), (.345, s * .265, .915)], .005, n=6, bend=.02); p.path('rubber', [(.33, s * .165, .945), (.42, s * .08, .90), (.40, s * .02, .72)], .0028, n=5, bend=.07)
+    p.path('steel', [(.300, -.29, .955), (.325, 0, .945), (.300, .29, .955)], .0125, n=n, bend=.08); p.path('steel', [H1, (.335, 0, .84), (.327, 0, .942)], .014, n=n)
+    p.seg('steel', S, (-.268, 0, .860), .0135, n=n); saddle(p, far, -.262, .905, .078); crank(p, far, B, .170, .072)
+    for r, x, y, z in ((.090, B[0], -.052, B[2]), (.040, rear[0], -.040, rear[2])): p.ring('steel', (x, y, z), r - .006, .006, n=14 if far else 32, m=4)
+    for z0, z1 in ((.090, .040), (-.090, -.040)): p.bar('steel', (B[0], -.052, B[2] + z0), (rear[0], -.042, rear[2] + z1), .006, .008)
+    if not far:
+        for i in range(5): a = i * 1.2566; p.bar('steel', (B[0], -.052, B[2]), (B[0] + .082 * math.cos(a), -.052, B[2] + .082 * math.sin(a)), .004, .014)
+    p.path('steel', [rear + (.06, .060, -.01), (-.43, .20, .010)], .008, n=6)
+    p.box('red', -.275, -.262, -.022, .022, .775, .815)
+
+
+@prop('scooter', '작은 스쿠터. 길이 1.68 m. 특정 차종이 아니다. 색을 주면 차체에 곱한다')
+def _(p, far):
+    p.mat('body_paint', '#ffffff', .28, tex=paint('#cfcec6', 101, 256, streak=.06, dirt=.12, edge=.0, fade=.03)); p.mat('trim', '#2d2f30', .75); p.mat('seat', '#262423', .6); p.mat('tire', '#212221', .92)
+    p.mat('chrome', '#a5a8a8', .28, .7); p.mat('steel', '#55585a', .5, .5); p.mat('red', '#9c2219', .2); p.mat('amber', '#c06f1c', .2); p.mat('lens', '#d5d8d3', .12); p.mat('mirror', '#7d8a90', .06, .9)
+    n = 16 if far else 32; Y, Z, X = (0, 1, 0), (0, 0, 1), (1, 0, 0); R = .215
+    def side(mat, rows, e=2.6, caps=True): p.loft(mat, [oval((x, 0, (a + b) / 2), Y, Z, w, (b - a) / 2, n, e) for x, a, b, w in rows], caps)
+    for cx in (-.565, .600):
+        p.ring('tire', (cx, 0, R), R - .045, .045, n=20 if far else 40, m=8 if far else 12)
+        with p.at(cx, 0, R, pitch=90): p.lathe('steel', [(.135, -.034), (.130, -.018), (.070, -.012), (.045, -.040), (.045, .040), (.070, .012), (.130, .018), (.135, .034)], n=14 if far else 28)
+    # 뒤 차체와 안장
+    side('body_paint', [(-.900, .600, .655, .030), (-.885, .560, .690, .070), (-.80, .480, .725, .115), (-.62, .400, .735, .150), (-.42, .320, .725, .162), (-.24, .270, .700, .155), (-.13, .255, .640, .140), (-.09, .260, .560, .120)])
+    side('seat', [(-.800, .735, .765, .050), (-.785, .715, .790, .095), (-.70, .705, .806, .128), (-.55, .700, .800, .140), (-.42, .700, .780, .136), (-.27, .690, .768, .115), (-.13, .680, .752, .085), (-.095, .690, .735, .045)], 2.8)
+    # 발판과 앞 방패
+    p.rbox('trim', -.16, .33, -.150, .150, .245, .285, r=.018, seg=1 if far else 2); p.rbox('body_paint', -.16, .33, -.158, .158, .215, .252, r=.015, seg=1 if far else 2)
+    if not far:
+        for i in range(9): p.box('trim', -.10 + i * .042, -.082 + i * .042, -.125, .125, .284, .289)
+    sheet = [(.215, .325, .050, .125), (.26, .335, .055, .155), (.40, .385, .050, .185), (.60, .400, .050, .195), (.76, .375, .050, .165), (.86, .345, .048, .110), (.90, .330, .040, .075)]
+    p.loft('body_paint', [oval((x, 0, z), X, Y, d, w, n, 2.8) for z, x, d, w in sheet])
+    p.loft('trim', [oval((x - .022, 0, z), X, Y, d * .9, w * .90, n, 2.8) for z, x, d, w in sheet[1:-1]])
+    # 앞코: 방패 앞의 볼록한 덮개
+    p.loft('body_paint', [oval((x, 0, z), X, Y, d, w, n, 2.3) for z, x, d, w in ((.42, .420, .030, .050), (.46, .428, .058, .085), (.60, .425, .072, .098), (.74, .398, .066, .085), (.83, .370, .045, .055))])
+    p.fender('body_paint', (.600, 0, R), .238, .062, 12, 168, n=10 if far else 24, drop=.045)
+    for s in (-1, 1):
+        p.path('steel', [(.455, s * .035, .50), (.505, s * .075, .40), (.590, s * .075, R)], .019, n=n // 2, bend=.05)
+        with p.at(.452, s * .130, .665, pitch=90, yaw=90): p.lathe('amber', [(.030, -.01), (.030, .012), (.018, .022), (.001, .024)], n=n // 2)
+    # 손잡이 덮개, 전조등, 계기
+    p.loft('body_paint', [oval((x, 0, z), Y, (.25, 0, .97), w, h, n, 2.6) for x, z, w, h in ((.225, .945, .075, .030), (.250, .950, .125, .050), (.300, .955, .140, .066), (.350, .950, .118, .066), (.385, .942, .080, .054))])
+    p.loft('lens', [oval((x, 0, .940), Y, (.25, 0, .97), w, h, n, 2.2) for x, w, h in ((.375, .072, .050), (.392, .066, .045), (.402, .040, .027), (.405, .010, .007))])
+    p.rbox('trim', .215, .262, -.070, .070, .962, 1.002, r=.012, seg=1)
+    for s in (-1, 1):
+        p.path('steel', [(.29, s * .10, .955), (.265, s * .20, .965), (.225, s * .335, .955)], .011, n=n // 3, bend=.05); p.path('trim', [(.243, s * .245, .961), (.218, s * .355, .954)], .0175, n=n // 2)
+        p.path('chrome', [(.275, s * .19, .955), (.315, s * .22, .945), (.290, s * .335, .930)], .006, n=6, bend=.02)
+        # 뒤거울
+        p.path('steel', [(.265, s * .185, .965), (.275, s * .215, 1.06), (.262, s * .262, 1.145)], .005, n=6, bend=.04)
+        with p.at(.262, s * .270, 1.180, pitch=90, yaw=90): p.lathe('trim', [(.030, .020), (.052, .010), (.056, -.004), (.052, -.008)], n=n, cap0=True); p.lathe('mirror', [(.050, -.0085), (.0502, -.0080)], n=n)
+        p.rbox('amber', -.862, -.815, s * .118 - .022, s * .118 + .022, .610, .650, r=.010, seg=1)
+    # 엔진과 구동부, 소음기
+    p.loft('steel', [oval((x, .100, z), Y, Z, w, h, n // 2, 3) for x, z, w, h in ((-.69, .225, .030, .060), (-.66, .225, .045, .090), (-.54, .222, .048, .098), (-.34, .245, .048, .080), (-.22, .255, .046, .080), (-.19, .255, .030, .055))])
+    p.rbox('trim', -.37, -.17, -.09, .07, .19, .33, r=.03, seg=1 if far else 2)
+    p.path('steel', [(-.22, -.05, .21), (-.27, -.12, .15), (-.42, -.135, .16)], .014, n=8, bend=.05)
+    p.loft('steel', [oval((x, -.135, z), Y, Z, w, h, n // 2, 2.2) for x, z, w, h in ((-.40, .165, .018, .020), (-.44, .175, .045, .052), (-.74, .235, .048, .056), (-.79, .245, .036, .042))]); p.seg('trim', (-.79, -.135, .250), (-.835, -.135, .262), .012, n=8)
+    if not far: p.rbox('chrome', -.70, -.47, -.196, -.182, .185, .255, r=.006, seg=1)
+    # 짐받이, 뒷등, 번호판, 받침대
+    for s in (-1, 1): p.path('steel', [(-.74, s * .085, .735), (-.80, s * .085, .800), (-1.00, s * .080, .805)], .008, n=6, bend=.05)
+    for x in (-.83, -.91, -.99): p.seg('steel', (x, -.085, .805), (x, .085, .805), .007, n=6)
+    p.rbox('red', -.925, -.875, -.060, .060, .615, .665, r=.014, seg=1 if far else 2)
+    p.fender('trim', (-.565, 0, R), .262, .055, 95, 170, n=6 if far else 14, drop=.02)
+    p.bar('trim', (-.80, 0, .52), (-.885, 0, .36), .09, .010)
+    def number(d, k):
+        d.rectangle([0, 0, 200 * k, 100 * k], fill='#dcdcd2'); d.text((62 * k, 8 * k), '朝霧市', font=font(24 * k), fill='#2c4666'); d.text((14 * k, 48 * k), 'あ', font=font(26 * k), fill='#2c4666'); d.text((52 * k, 38 * k), '27-14', font=font(50 * k), fill='#2c4666')
+    p.mat('plate', '#ffffff', .4, tex=supersample((200, 100), number, 2))
+    V = [(-.852, .100, .382), (-.852, -.100, .382), (-.812, -.100, .474), (-.812, .100, .474)]; V = [(x - .024, y, z) for x, y, z in V]
+    p.add('plate', V, [0, 2, 1, 0, 3, 2], [(0, 1), (1, 1), (1, 0), (0, 0)]); p.add('trim', [(x + .002, y, z) for x, y, z in V], [0, 1, 2, 0, 2, 3], [(0, 0)] * 4)
+    for s in (-1, 1): p.path('steel', [(-.36, s * .055, .19), (-.42, s * .095, .010), (-.47, s * .100, .010)], .010, n=6, bend=.03)
+
+
 # ---------------------------------------------------------------- 환기구
 
 @prop('vent_round', '스테인리스 둥근 환기구. 지름 0.17 m')
@@ -374,13 +717,21 @@ def _(p, far):
         p.bar('steel_paint', (-.162, -.20, -.10), (.162, -.20, -.10), .006, .014)
 
 
+import street_plants  # noqa: E402,F401  화분
+import street_signs  # noqa: E402,F401  거울·표지·자판기·우체통
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True); table = OUT / 'street.json'
     info = json.loads(table.read_text()) if table.exists() else {}
     for name in sys.argv[1:] or PROPS:
         fn, note, two = PROPS[name]; row = {'note': note}
         for far in ((False, True) if two else (False,)):
-            p = Street(name); fn(p, far); size = p.write_glb(OUT / f"{name}{'_far' if far else ''}.glb")
+            p = Street(name); fn(p, far)
+            if far:  # 멀리 모델은 그림도 절반으로 줄인다.
+                for m in p.mats.values():
+                    if m['tex'] is not None and min(m['tex'].size) >= 64: m['tex'] = m['tex'].resize([v // 2 for v in m['tex'].size], Image.LANCZOS)
+            size = p.write_glb(OUT / f"{name}{'_far' if far else ''}.glb")
             row['far_tris' if far else 'tris'] = int(p.tris())
             if not far:
                 lo, hi = p.bounds(); lo, hi = lo.tolist(), hi.tolist()
