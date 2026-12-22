@@ -745,6 +745,26 @@ func _ready() -> void:
 		rail_walk.name = "RailWalk"
 		add_child(rail_walk)
 		rail_walk.build(avenue,walker.east_avenue,rail_posts,village.surfaces.get("Asphalt031"))
+		walker.lamp_posts.append_array(rail_walk.feet)
+		var corner := preload("res://world/districts/east/AvenueCorner.gd").new()
+		corner.name = "AvenueCorner"
+		add_child(corner)
+		corner.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(corner.feet)
+		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
+		hill_terrace.name = "HillTerrace"
+		add_child(hill_terrace)
+		hill_terrace.build_hill(village,walker.height_at)
+		var upper_lane := preload("res://world/districts/east/UpperLane.gd").new()
+		upper_lane.name = "UpperLane"
+		add_child(upper_lane)
+		upper_lane.build_lane(village,walker.height_at)
+		walker.lamp_posts.append_array(upper_lane.feet)
+		var lane_end := preload("res://world/districts/east/LaneEnd.gd").new()
+		lane_end.name = "LaneEnd"
+		add_child(lane_end)
+		lane_end.build_end(village,walker.height_at)
+		walker.lamp_posts.append_array(lane_end.feet)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)

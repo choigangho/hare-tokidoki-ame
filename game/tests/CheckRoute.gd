@@ -168,6 +168,7 @@ func run() -> void:
 		check_east_avenue()
 		check_rail_walk()
 		check_sando()
+		check_upper_lane()
 		check_school_steps()
 		check_tile_path()
 		check_repair_shop()
@@ -1832,11 +1833,10 @@ func check_east_bridges() -> void:
 			if failed:
 				return
 			route.reverse()
-	for door: Array in [[326.365,16.05,-168.291,-.487,-.874,.79],[331.,15.47,-170.715,-.455,-.891,.79],
-			[337.392,14.91,-173.995,-.455,-.891,.64]]:
+	for door: Array in [[319.86,16.22,-164.48,-.442,-.897,.73]]:
 		var at := Vector3(door[0],door[1],door[2])
 		var front := Vector3(door[3],0,door[4])
-		var start := at+front*2.65
+		var start := at+front*3.75
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
 		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
@@ -1852,7 +1852,35 @@ func check_east_bridges() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] LN112·LN048 내리막 세 줄과 현관 다리 세 곳 왕복 통과")
+	print("[town] LN112·LN048 내리막 세 줄과 아파트 현관 다리 왕복 통과")
+
+# 참배 돌계단에서 집 앞길과 돌단 열한 개를 지나 아파트 현관 다리와 위 골목까지
+func check_upper_lane() -> void:
+	var walker := town.walker
+	var origin := Vector2(297.5,156.4)
+	var u := Vector2(.9024,.4309)
+	var n := Vector2(.4309,-.9024)
+	for shift: float in [-.2,0.,.2]:
+		var route := PackedVector3Array()
+		for item: Vector2 in [Vector2(-2.9,.80),Vector2(-1.1,.80),Vector2(.6,.90),Vector2(6.,.96),Vector2(12.,.96),Vector2(17.6,.92),Vector2(18.8,.82),Vector2(22.4,.82),Vector2(23.35,.80)]:
+			var p := origin+u*item.x+n*(item.y+shift)
+			route.append(Vector3(p.x,0,-p.y))
+		route.append(Vector3(318.7,0,-167.7))
+		route.append(Vector3(319.4,0,-169.4))
+		for p: Vector3 in route:
+			if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+				push_error("[town] 집 앞길 바닥 없음 "+str(p))
+				failed = true
+				return
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+		for direction in 2:
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	print("[town] 돌계단 동쪽 집 앞길과 돌단, 위 골목 세 줄 왕복 통과")
 
 func check_stationery() -> void:
 	var walker := town.walker
@@ -3644,7 +3672,7 @@ func check_sail_lane() -> void:
 func check_east_avenue() -> void:
 	var walker := town.walker
 	var road := walker.east_avenue as EastAvenue
-	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=7:
+	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=4:
 		push_error("[town] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
@@ -3721,7 +3749,7 @@ func check_east_avenue() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
+	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 네 줄 통과")
 
 # 참배 돌계단은 가운데 손잡이 양쪽으로 오르내린다. 손잡이 사이 틈으로는 건너갈 수 있다.
 func check_sando() -> void:
@@ -5652,6 +5680,7 @@ func check_hill() -> void:
 		return
 	# 선로 옆 69단의 중간 지도 경계에서 난간이 두 줄로 갈라지지 않아야 한다.
 	var continuous := false
+	var sando_ends := 0
 	var ridge_connected := false
 	var sea_connected := false
 	# 같은 난간의 안쪽 정점이어야 한다. 서로 끊긴 두 끝점은 중점 충돌 검사만으로 찾지 못한다.
@@ -5698,8 +5727,12 @@ func check_hill() -> void:
 					if not is_finite(y) or absf(y-foot.y)>.12:
 						push_error("[town] 내리막 난간과 차도 높이 확인 "+str(foot))
 						failed = true
-		if rail.size()==68 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3:
-			continuous = true
+		# 집 앞길로 들어가는 자리(높이 13.3~13.8m)에서 한 번 끊긴다.
+		if rail.size()>12 and rail[0].distance_to(Vector3(303.81,5.32,-139.33))<.3 and absf(rail[-1].y-13.3)<.1:
+			sando_ends += rail.size()
+		if rail.size()>12 and rail[-1].distance_to(Vector3(292.49,16.69,-161.73))<.3 and absf(rail[0].y-13.8)<.1:
+			sando_ends += rail.size()
+		continuous = sando_ends==66
 		if rail[0].distance_to(Vector3(133.39,52.156,-185.36))<.12:
 			sea_connected = rail.size()==62 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
 			for j in range(rail.size()):

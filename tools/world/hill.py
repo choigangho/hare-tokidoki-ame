@@ -30,6 +30,7 @@ import north_ridge
 import roof_lane
 import sando
 import school_front
+import upper_lane
 import ridge_forks
 import quay
 import market
@@ -184,6 +185,8 @@ def hill(world, read, src, routes, dest):
             if name=='LN100':
                 # 아래쪽 부채꼴 단은 곧은 단으로 바꾼다.
                 lips = [p for p in lips if p[2]>school_front.TOP_Z+.01]+school_front.lips()
+            if name=='LN073':
+                runs = upper_lane.open_rail(runs)
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
             result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs],**extra))
             if ridge:

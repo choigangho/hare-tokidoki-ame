@@ -361,7 +361,8 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 	var posts := PackedVector3Array()
 	for i in range(1,pts.size()-1):
 		var p := pts[i]
-		if east and (p.x<324 or p.x>454):
+		# 건널목부터 x 353까지는 RailWalk.gd가 갈색 울타리를 세운다.
+		if east and (p.x<353 or p.x>454):
 			continue
 		if not east and (p.x<198.8 or p.x>304.):
 			continue
