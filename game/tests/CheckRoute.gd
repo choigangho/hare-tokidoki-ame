@@ -4284,11 +4284,22 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	if edges.size()!=50:
-		push_error("[town] 육교·공원·역·선로 앞 스물다섯 곳 진열창과 화단 확인 필요")
+	# 역 북쪽 네 점포의 옛 진열대는 새 전면·자전거·화분 경계로 교체했다.
+	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
+	var row := town.get_node("NorthRow") as NorthRow
+	if row.first_edge!=42 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size():
+		push_error("[town] 기존 21곳 진열창과 역 북쪽 경계 등록 확인 필요")
 		failed = true
 		return
-	for i in range(0,edges.size(),2):
+	walker.reset()
+	for j in range(0,row.limits.size(),2):
+		var at := row.limits[j].lerp(row.limits[j+1],.5)
+		walker.foot_y = row.position.y
+		if not walker.near_obstacle(at):
+			push_error("[town] 역 북쪽 장애물 충돌 누락 "+str(at))
+			failed = true
+			return
+	for i in range(0,row.first_edge,2):
 		var edge := edges[i+1]-edges[i]
 		var normal := edge.normalized().rotated(PI/2)
 		var middle := edges[i]+edge*.5
@@ -4310,7 +4321,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역·선로 앞 스물다섯 곳 진열창과 화단 접근 검사 통과")
+	print("[town] 육교·공원·역·선로 앞 기존 21곳 접근과 역 북쪽 경계 충돌 통과")
 
 func check_loop(route: Array) -> void:
 	var walker := town.walker

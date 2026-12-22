@@ -7,10 +7,11 @@ const SASH := "55504b"
 const GLASS := "384850"
 const POST := "858781"
 const FENCE_Z := 5.14
-const SHOPS := ["B2320","B2321","B2322","B2324","B2400"]
+const SHOPS := ["B2320","B2321","B2322","B2324","B2400","B2401"]
 var beds := []
 var setback := 0.
-var limits: PackedVector2Array
+var limits := PackedVector2Array()
+var first_edge := 0
 
 func part_material(tint: String) -> Material:
 	if tint=="glass_shop":
@@ -34,7 +35,7 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 	name = "NorthRow"
 	position = ORIGIN
 	rotation.y = .25
-	limits = edges
+	first_edge = edges.size()
 	# 물러난 셔터와 가게 앞의 기존 보행 격자 빈칸을 경사에 따라 잇는다.
 	for j in 24:
 		var x := -10.9+j
@@ -43,6 +44,7 @@ func street(edges: PackedVector2Array,landings: Array[Dictionary]) -> void:
 				"half":.501,"depth":2.45,"top":ORIGIN.y+.006*x})
 	shops()
 	rail_edge()
+	edges.append_array(limits)
 	skyline()
 	finish_parts()
 
