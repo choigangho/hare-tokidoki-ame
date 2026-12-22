@@ -306,6 +306,8 @@ func plant_groups(trees: Array) -> void:
 			batches[key] = []
 		var turn: float = tree[5]
 		var extent: Vector3 = tree[4] if tree[4] is Vector3 else Vector3.ONE*float(tree[4])
+		if species=="kusu" or species=="kaki":
+			extent = preload("res://world/districts/west/SchoolParking.gd").canopy(p,extent)
 		if species=="shrub" and p.distance_squared_to(Vector3(231.327,2.949,-53.802))<.01:
 			p = Vector3(230.05,3.05,-54.04)
 			extent *= .58
