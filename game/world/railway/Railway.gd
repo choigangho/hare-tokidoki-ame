@@ -61,7 +61,11 @@ func crossing(i: int) -> void:
 		var foot := Vector3(x,0,DEPTH[i]*sign_side)
 		if i==1:
 			foot.y -= .32*sign_side
-		stand.piece(foot+Vector3.UP*.41,Vector3(.32,1.46,.28),"cfa641")
+		var north_gate := i==0 and sign_side<0.
+		stand.piece(foot+Vector3.UP*.41,Vector3(.32,1.46,.28),"e27c28" if north_gate else "cfa641")
+		if north_gate:
+			for k in 4:
+				stand.piece(foot+Vector3(0,.21+.221*k,-.145),Vector3(.35,.094,.014),"302e2b",Basis(Vector3.BACK,.52))
 		stand.piece(foot+Vector3.UP*1.098,Vector3(.36,.17,.32),"414640")
 		var arm := Parts.new()
 		stand.add_child(arm)
@@ -81,6 +85,17 @@ func crossing(i: int) -> void:
 	if i==0:
 		for point: Vector3 in SIGNALS:
 			var signal_at := stand.to_local(point)
+			if point==SIGNALS[0]:
+				# 경보기만 통로 위의 가로대 끝으로 뺀다. 차단봉 축과 열리는 폭은 그대로 둔다.
+				var mount := signal_at
+				signal_at += basis_rail.inverse()*Vector3(.42,.09,-1.38)
+				stand.span(mount,signal_at,.073,.081,"363735")
+				stand.span(mount-Vector3.UP*.65,signal_at,.055,.065,"363735")
+				var lenses := {}
+				for side: float in [-1.,1.]:
+					stand.piece(signal_at+Vector3(side*.38,0,.105),Vector3(.34,.36,.095),"292426")
+					stand.tube(lenses,signal_at+Vector3(side*.38,0,.043),.121,.036,"672828",0.,PI*.5)
+				stand.finish_tubes(lenses,20)
 			beacon(i,signal_at,.38)
 			# 역 북쪽에서 선로 양편 경보등의 위치를 알리는 주황색 교차판.
 			stand.piece(signal_at+Vector3.UP*.43,Vector3(.079,.83,.079),"514d43")

@@ -602,6 +602,8 @@ func rail_edge() -> void:
 		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.86
 		boundary(bike.x-axis.x,bike.z-axis.z,bike.x+axis.x,bike.z+axis.z)
 	studio_rail(places,angles)
+	crossing_marker()
+	corner_shop()
 	# N326 남쪽 철망의 적색 소화전 표지.
 	var hydrant := to_local(Vector3(144.23,3.55,-41.15))
 	var signs := {}
@@ -882,3 +884,55 @@ func studio_rail(places: Array,angles: Array) -> void:
 		var wx := 166.+j*.182
 		var foot := to_local(Vector3(wx,3.72,-51.51-.616*(wx-166.)))
 		plant("fern",foot,.31+.15*cos(j),j*1.48)
+
+# N308. 기존 선로 경계 안쪽에만 망과 정지 표지를 둔다.
+func crossing_marker() -> void:
+	var pipes := {}
+	var base := to_local(Vector3(180.78,3.78,-59.67))
+	var yaw := PI+.64-.25
+	var frame := Basis(Vector3.UP,yaw)
+	var center := base+Vector3.UP*1.48
+	tube(pipes,base+Vector3.UP*.53-frame.z*.057,.032,1.32,"cfcbc0")
+	for tint in ["903222","edaa36"]:
+		var rim: bool = tint=="903222"
+		tube(pipes,Vector3.ZERO,.344 if rim else .312,.036 if rim else .014,tint,0.,PI*.5)
+		pipes[tint][-1] = Transform3D(frame,center+frame.z*(0. if rim else .024))*pipes[tint][-1]
+	letter("踏切",center+frame*Vector3(0,.136,.051),.116,"342e26",yaw,33.)
+	letter("とまれ",center+frame*Vector3(0,-.056,.051),.155,"902d1d",yaw,33.)
+	for turn: float in [-.57,.57]:
+		piece(center+Vector3.UP*.431,Vector3(.24,.039,.033),"e79731",frame*Basis(Vector3.BACK,turn))
+	finish_tubes(pipes,32)
+	for j in 5:
+		var a := Vector3(173.54,3.8,-56.01)+Vector3(1.505,.006,-.924)*j
+		var b := a+Vector3(1.505,.006,-.924)
+		for k in 3:
+			var at := a.lerp(b,.15+.31*k)
+			plant("fern",to_local(at+Vector3(0,-.035,-.14)),.97+.29*sin(j*3.+k),j+k*.81)
+		var step := to_local(b)-to_local(a)
+		for k in range(-6,23):
+			var start := k/23.
+			var low := maxf(start,0.)
+			var high := minf(1.,start+.27)
+			for slope: float in [-1.,1.]:
+				var left := to_local(a)+step*low+Vector3.UP*(.58+slope*(low-start-.135)*3.47)
+				var right := to_local(a)+step*high+Vector3.UP*(.58+slope*(high-start-.135)*3.47)
+				span(left,right,.007,.007,"898b84")
+
+# B2388의 앞면 왼쪽 기둥과 돌출된 상인방. 실내는 추정하지 않는다.
+func corner_shop() -> void:
+	var origin := to_local(Vector3(179.23,4.4,-70.59))
+	var yaw := atan2(3.37,5.39)-rotation.y
+	var face := Basis(Vector3.UP,yaw)
+	# 앞 화단 폭 안에서 위로 갈수록 좁아지는 관목과 줄기.
+	var root := origin+face*Vector3(3.36,-.26,.69)
+	span(root,root+Vector3.UP*2.58,.078,.083,"544333")
+	for j in 7:
+		plant("shrub",root+Vector3(.09*sin(j*3.),.52+.328*j,.085*cos(j*2.)),1.37-.137*j,j*2.27)
+	for x: float in [.53,3.15,5.93]:
+		var width := 1.06 if x<1. else .72
+		piece(origin+face*Vector3(x,4.11,.18),Vector3(width,3.11,.48),"d9c6ac",face)
+		piece(origin+face*Vector3(x,5.69,.18),Vector3(width+.065,.075,.54),"8e7c67",face)
+	piece(origin+face*Vector3(3.18,5.38,.09),Vector3(6.42,.41,.54),"d3bda0",face)
+	for j in 3:
+		letter("汐文堂"[j],origin+face*Vector3(.53,4.94-j*.81,.446),.69,"422d25",yaw,48.)
+	letter("文具",origin+face*Vector3(.53,2.91,.446),.225,"604c44",yaw,40.)

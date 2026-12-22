@@ -610,6 +610,7 @@ func build_house(house: Dictionary) -> void:
 	var z: float = house.z
 	var levels := 1 if house.id == "B2385" else 2
 	var old: bool = house.id in ["B2388","B2386"]
+	var corner_shop: bool = house.id=="B2388"
 	var h := levels*2.64
 	for i in range(house.poly.size()-1):
 		var pt: Array = house.poly[i]
@@ -625,21 +626,41 @@ func build_house(house: Dictionary) -> void:
 			out = -out
 		var base := z-2.0
 		beam(a-Vector3.UP*base/2,b-Vector3.UP*base/2,0.14,base,"afa391","Concrete034")
-		beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,0.09,h,"fbe8ca" if old else "e6e1cf","Plaster001")
+		if corner_shop and i==1:
+			beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,.09,h,"563c38","WoodSiding009")
+			# N308 측면의 낮은 박공. 앞 간판 뒤에 숨는 지붕 깊이는 추정.
+			var eaves := a+Vector3.UP*h
+			var back := b+Vector3.UP*h
+			var peak := eaves.lerp(back,.45)+Vector3.UP*1.03
+			var end := peak-out*4.72
+			surface(PackedVector3Array([eaves,peak,back]),PackedInt32Array([0,1,2,2,1,0]),"563c38","WoodSiding009")
+			for edge: Vector3 in [eaves,back]:
+				var far := roof[0] if edge==eaves else roof[3]
+				var lip := edge+out*.17
+				surface(PackedVector3Array([lip,peak+out*.17,end,far]),PackedInt32Array([0,1,2,0,2,3]),"393941","Concrete034")
+				beam(edge+out*.082,peak+out*.082,.21,.12,"373237")
+			surface(PackedVector3Array([roof[0],end,roof[3]]),PackedInt32Array([0,1,2]),"393941","Concrete034")
+			for j in 24:
+				var batten := a.lerp(b,(j+.5)/24.)+out*.054+Vector3.UP*h*.5
+				block(batten,Vector3(.024,h,.024),"453232")
+		else:
+			beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,0.09,h,"fbe8ca" if old else "e6e1cf","Plaster001")
 		for level in range(levels):
 			var origin := a+Vector3.UP*level*2.64
 			var end := b+Vector3.UP*level*2.64
 			var by_stair: bool = house.id == "B2386" and i in [0,1,5] and level == 0
-			var overhang := 0.16 if by_stair else 0.55
+			var overhang := 0.16 if by_stair or (corner_shop and i in [0,1]) else 0.55
 			var eave := Vector3.UP*2.58 + out*(overhang*0.5-0.075)
 			beam(origin+eave-d*0.075,end+eave+d*0.075,overhang,0.12,"424650")
-			if old and level == 0:
+			if old and level == 0 and not corner_shop:
 				var skirt := Vector3.UP*0.58 + out*0.06
 				beam(origin+skirt,end+skirt,0.06,1.16,"a0836b","WoodSiding009")
 			var n := floori(a.distance_to(b)/2.18)
 			for j in range(n):
 				var center := origin.lerp(end,(j+0.5)/n)+Vector3.UP*1.65
 				# 안쪽 계단과 맞닿은 벽은 1층 창이 층계참 아래에 묻힌다.
+				if corner_shop and i==1 and (level==0 or j!=0):
+					continue
 				if house.id=="B2386" and level==0 and i==0:
 					continue
 				add_child(alley_windows.build(house.id,i,level,j,center,out))

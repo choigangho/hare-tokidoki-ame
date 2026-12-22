@@ -94,8 +94,8 @@ func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float
 			wires.segment(p,lower_a.lerp(lower_b,t),.006)
 		last = p
 
-func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
-	var rusty := (b.x>127. and b.x<131.) or is_equal_approx(b.x,152.9) or is_equal_approx(b.x,180.85)
+func station_frame(a: Vector3,b: Vector3,deck: float,shared_post := false) -> void:
+	var rusty := (b.x>127. and b.x<131.) or is_equal_approx(b.x,152.9) or shared_post
 	if rusty and b.x<128.:
 		# 신호기 점검 사다리는 철망 안쪽 기둥에 붙인다.
 		for dx: float in [.21,.66]:
@@ -113,6 +113,8 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 		posts.append(mid)
 	for foot: Vector3 in posts:
 		station_posts.append(foot)
+		if shared_post and foot==b:
+			continue
 		var h := deck+1.23-foot.y
 		piece(foot+Vector3.UP*(h*.5-.16),Vector3(.18,h+.32,.18),"666762")
 		piece(foot+Vector3.UP*.18,Vector3(.42,.78,.42),"969489")
@@ -136,14 +138,13 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 
 # N326. 선로를 가로지르는 녹슨 보와 번호판. 접촉선 높이는 기존 선로를 따른다.
 func eastern_signal_frame() -> void:
-	# N311에서 보이는 건널목 서쪽 철골. 차단봉 밖에 양쪽 기둥을 둔다.
-	var west := Vector3(180.85,3.72,-58.88)
+	# N308·N311. 서쪽 끝은 기존 선로 전주에 묶고 통행 경계를 같은 중심에 둔다.
+	var west := Vector3(181.05374,3.711917,-60.645735)
 	var opposite := Vector3(189.1,3.55,-50.4)
-	station_frame(opposite,west,10.22)
-	for end: Vector3 in [west,opposite]:
-		piece(end+Vector3.UP*4.62,Vector3(.235,8.19,.235),"854631")
-		for k in 7:
-			piece(end+Vector3.UP*(1.11+k*1.17),Vector3(.287,.061,.287),"573b2f")
+	station_frame(opposite,west,10.22,true)
+	piece(opposite+Vector3.UP*4.62,Vector3(.235,8.19,.235),"854631")
+	for k in 7:
+		piece(opposite+Vector3.UP*(1.11+k*1.17),Vector3(.287,.061,.287),"573b2f")
 	var near := Vector3(152.9,3.51,-43.65)
 	var far := Vector3(166.,3.15,-28.)
 	station_frame(far,near,10.24)
