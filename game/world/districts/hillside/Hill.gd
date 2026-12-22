@@ -1555,7 +1555,7 @@ func bay_parapet(post: Vector3) -> void:
 		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
 		Vector3(112.21,30.,-75.42)]))
 	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
-	wall_boundary(edge.slice(0,-1))
+	wall_boundary(edge.slice(0,-3))
 	const Upper := preload("res://world/buildings/HighWindows.gd")
 	wall_boundary(Upper.boundary())
 	wall_boundary(PackedVector3Array([Upper.point(3.5,4.1,.02),Upper.point(3.5,4.1,.71),
@@ -1564,8 +1564,12 @@ func bay_parapet(post: Vector3) -> void:
 	for i in range(7,edge.size()-1):
 		var a := edge[i-1]
 		var b := edge[i]
-		var h := lerpf(.45,.22,(i-7.)/4.)
-		span(a+Vector3.UP*(h*.5-.05),b+Vector3.UP*(h*.5-.05),.153,h+.10,"878885")
+		var ha := lerpf(.54,.10,(i-7.)/5.)
+		var hb := lerpf(.54,.10,(i-6.)/5.)
+		var left := a+Vector3.UP*ha
+		var right := b+Vector3.UP*hb
+		span(left-Vector3.UP,right-Vector3.UP,.148,2.,"71736e")
+		span(left,right,.16,.04,"989992")
 	# N284. 기존 도로 높이를 따라 철계단 바깥의 콘크리트와 묵은 돌 띠를 잇는다.
 	var curb := edge.slice(7,12)
 	curb.append(Vector3(112.12,29.95,-76.82))

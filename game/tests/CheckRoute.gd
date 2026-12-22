@@ -1512,7 +1512,7 @@ func check_bay_lane() -> void:
 		if failed:
 			return
 	# 자동 경로가 다른 산길로 우회해도 두 담 사이 갈림길 통과는 직접 확인한다.
-	lookout_round_trip(PackedVector3Array([Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+	lookout_round_trip(PackedVector3Array([Vector3(112.51,0,-77.92),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62),start+side*.55,
 		start+axis*2.+side*.68,start+axis*10.95+side*.68,end-axis*.6]))
 	if not failed:
@@ -2368,7 +2368,7 @@ func check_port_fork() -> void:
 func check_bay_upper_entry() -> void:
 	var walker := town.walker
 	var entry := preload("res://world/buildings/HighWindows.gd")
-	for z: float in [.46,.58,.70]:
+	for z: float in [.46,.58,.70,.96]:
 		var start := entry.point(7.71,0.,z)
 		var end := entry.point(9.72,0.,z)
 		var at := Vector2(end.x,end.z)
@@ -2386,9 +2386,10 @@ func check_bay_upper_entry() -> void:
 		follow(PackedVector3Array([start,end,start,approach]))
 		if failed:
 			return
-	print("[town] 해협 계단 위 B2354 철제 다섯 단과 윗문 세 줄 왕복 통과")
+	print("[town] 해협 계단 위 B2354 철제 다섯 단과 윗문 네 줄 왕복 통과")
 
 func check_port_road() -> void:
+	const Upper := preload("res://world/buildings/HighWindows.gd")
 	check_bay_upper_entry()
 	if failed:
 		return
@@ -2401,13 +2402,13 @@ func check_port_road() -> void:
 		Vector3(90.37,0,-71.23),Vector3(91.36,0,-71.38),Vector3(92.04,0,-71.52),Vector3(93.35,0,-71.70),
 		Vector3(94.77,0,-72.03),Vector3(95.37,0,-72.03),Vector3(96.38,0,-72.13),Vector3(97.47,0,-72.22),
 		Vector3(98.49,0,-72.33),Vector3(99.61,0,-72.44),Vector3(100.49,0,-72.55),Vector3(101.34,0,-72.61),
-		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.69,0,-76.64),
-		Vector3(111.40,0,-76.91),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.55,0,-76.79),
+		Vector3(111.18,0,-77.16),Vector3(112.51,0,-77.92),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
 	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.84),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
 			Vector3(109.11,30.22,-75.01),Vector3(110.52,30.13,-75.67),
-			Vector3(111.48,30.04,-76.21),Vector3(112.12,29.95,-76.82)]:
+			Upper.point(9.1,4.4,Upper.OUTER),Upper.point(8.2,4.4,Upper.OUTER)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 인쇄소 동쪽 울타리 경계 누락 "+str(p))
 			failed = true
@@ -2457,10 +2458,10 @@ func check_port_road() -> void:
 	var inland := Vector3.UP.cross(bank_axis)
 	# N284 철제 참과 마름모 석축 밑선을 모두 막고 가운데는 비운다.
 	var pinch := Vector3(109.41,0,-72.95)+bank_axis*4.12
-	for offset: float in [1.04,1.60,2.16]:
+	for offset: float in [Upper.OUTER,1.945,2.53]:
 		var sample := pinch+inland*offset
 		var here := Vector2(sample.x,sample.z)
-		if walker.hill.blocked(here,30.02)!=(offset!=1.60) or (offset==1.60 and not is_finite(walker.height_at(here))):
+		if walker.hill.blocked(here,30.02)!=(offset!=1.945) or (offset==1.945 and not is_finite(walker.height_at(here))):
 			push_error("[town] N284 철제 계단 옆 통로와 양쪽 경계 확인 필요 "+str(here))
 			failed = true
 			return
@@ -2487,8 +2488,8 @@ func check_port_road() -> void:
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
 			var offset := shift*.46 if road[i].x>76. and i<road.size()-1 else shift
-			# N284는 석축과 철제 계단 사이 폭 1.12m를 따라 세 줄로 꺾는다.
-			if road[i].x>=110.6 and road[i].x<112.:
+			# N284는 석축과 철제 계단 사이 폭 1.17m를 따라 세 줄로 꺾는다.
+			if road[i].x>=110.5 and road[i].x<113.:
 				offset = shift*.28
 			if road[i].x>=76. and road[i].x<95.:
 				offset = shift*(.085 if road[i].x>=88. and road[i].x<92. else .17)

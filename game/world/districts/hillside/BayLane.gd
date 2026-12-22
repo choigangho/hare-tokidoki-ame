@@ -3,7 +3,7 @@ extends "res://world/buildings/Structure.gd"
 const F6 := preload("res://world/districts/hillside/F6Section.gd")
 const BRICK_START := F6.ORIGIN
 const BRICK_END := Vector3(107.29,30.22,-74.17)
-const POLE := Vector3(7.02,30.19,-1.39)
+const POLE := Vector3(4.57,30.08,-1.41)
 const RUN := Vector3(11.34,0,-12.75)
 const LEVELS := [29.13,29.12,29.11,29.08,29.05,28.99,28.90,28.78,28.65,28.50,28.34,28.18,28.02,27.85,27.68,27.50,27.32,27.15]
 const PAINT := "819792"
@@ -51,14 +51,16 @@ void fragment(){
 	float grit=grain(p*295.)-.5;
 	float rough=grain(p*22.)-.5;
 	vec2 warp=vec2(grain(p*3.7),grain(p*4.1+9.));
-	vec2 uv=vec2(p.x+p.y,p.x-p.y)/.335 + .062*rough + .029*fleck + .169*warp;
+	vec2 q=p+vec2(.105,.084)*(vec2(grain(p*1.7+3.),grain(p*1.32-3.))-.5);
+	vec2 uv=vec2(q.x+q.y,q.x-q.y)/.341 + .083*rough + .032*fleck + .21*warp;
 	float repair=1.-smoothstep(132.85,133.64,p.x+.38*grain(p*3.));
 	vec2 d=abs(fract(uv)-.5);
 	float edge=.5-max(d.x,d.y)-.2*max(0.,d.x+d.y-.84);
-	float seam=.016+.018*grain(p*2.)+.025*rough+.052*repair;
+	float seam=.014+.034*grain(p*2.)+.037*rough+.062*repair;
 	float a=max(.009,fwidth(uv.x)*.45);
 	float body=smoothstep(seam-a,seam+a,edge);
-	vec3 rock=mix(vec3(.041,.045,.051),vec3(.121,.111,.11),hash21(floor(uv)));
+	vec3 rock=mix(vec3(.041,.045,.051),vec3(.106,.106,.117),hash21(floor(uv)));
+	rock+=vec3(.035,.014,.002)*smoothstep(.68,.93,hash21(floor(uv)+31.));
 	vec3 mortar=vec3(.32,.34,.37)*(.29+.82*grain(p*1.4)+.39*rough+.32*fleck);
 	ALBEDO=mix(mortar*(.32+.82*repair),rock*(.69+.31*smoothstep(.04,.135,edge)),body)*(.92+.42*rough+.62*fleck+.43*grit+.27*grain(p*6.));
 	ROUGHNESS=.94;
@@ -282,7 +284,7 @@ func west_bank(beds: Array) -> PackedVector3Array:
 	var inv := frame.affine_inverse()
 	var last_post := Vector3.ZERO
 	var profile := [inv*Vector3(108.15,30.21,-76.29),Vector3(2.66,30.16,-2.91),
-		Vector3(4.12,30.02,-2.16),Vector3(5.57,29.86,-2.07),
+		Vector3(4.12,30.02,-2.53),Vector3(5.57,29.86,-2.07),
 		Vector3(9.18,29.5,-2.07),Vector3(10.24,29.4,-3.55)]
 	for i in range(1,profile.size()):
 		var a: Vector3 = profile[i-1]
@@ -348,7 +350,7 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	piece(local*Vector3(length-.58,29.91-slope_x*.58,.045),Vector3(1.16,1.22,.222),"848587",rake)
 	# 담 너머 비탈은 아래쪽 집을 가릴 만큼 자란 관목으로 잇는다.
 	for i in 24:
-		var crown := frame*Vector3(2.65+.123*i,30.32+.35*sin(i*1.9),1.55+.33*cos(i*2.56))
+		var crown := frame*Vector3(2.65+.094*i,30.08+.35*sin(i*1.9),1.55+.33*cos(i*2.56))
 		beds.append(["shrub",crown.x,crown.y,crown.z,1.02+.16*cos(i),i*1.37])
 	var cap := length/31.
 	for i in 31:
@@ -372,10 +374,11 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	edge.append(frame*Vector3(.5,29.84,-2.86))
 	for i in 8:
 		var x := .5+7.15*i/7.
-		if i==7:
-			for dx: float in [-.14,.14]:
-				edge.append(frame*(POLE+Vector3(dx,0,.13)))
-		edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
+		if i==4:
+			for dx: float in [-.21,.21]:
+				edge.append(frame*(POLE+Vector3(dx,0,.19)))
+		else:
+			edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
 		piece(local*Vector3(lerpf(.585,3.61,i/7.),32.084,-1.88),Vector3(.035,.64,.035),"794c3c",local.basis)
 	edge.append(frame*Vector3(7.65,30.22,-2.86))
 	for h: float in [31.805,32.26]:
@@ -447,7 +450,8 @@ func brick_verge(local: Transform3D,frame: Transform3D,ground: Callable,length: 
 # 석축 끝 전신주에서 산 쪽 두 집 처마로 이어지는 인입선.
 func service_pole(frame: Transform3D,pipes: Dictionary) -> void:
 	tube(pipes,frame*(POLE+Vector3.UP*3.18),.126,6.62,"85888a")
-	for h: float in [.71,1.62,3.52,4.4,5.59,6.12]:
+	piece(frame*(POLE+Vector3(0,.072,-.046)),Vector3(.44,.42,.43),"807c71",frame.basis)
+	for h: float in [.31,.38,.59,.71,.84,1.62,3.52,4.4,5.59,6.12]:
 		tube(pipes,frame*(POLE+Vector3.UP*h),.132,.042,IRON)
 	for i in 9:
 		var off := .186 if i%2 else -.186
