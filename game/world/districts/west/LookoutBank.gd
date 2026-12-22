@@ -783,8 +783,8 @@ static func stair_grain(grain: Texture2D) -> Texture2D:
 
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
-	# 넷째 단의 낮은 점검 덮개와 보수한 테두리.
-	var plate := Vector3(146.13,lips[6][2]+.014,-160.42)
+	# 여섯째 단의 낮은 점검 덮개와 보수한 테두리.
+	var plate := Vector3(146.13,lips[8][2]+.014,-160.42)
 	hill.piece(plate,Vector3(1.03,.008,.32),"817e74")
 	hill.piece(plate+Vector3.UP*.006,Vector3(.964,.007,.265),"4b4845")
 	hill.piece(plate+Vector3(.037,.011,0),Vector3(.116,.004,.256),"938e80")
@@ -803,7 +803,8 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 		var lip: Array = lips[i]
 		var width: float = lip[3]-lip[0]
 		# 아래 좁은 단의 돌 이음선을 위쪽 갈림까지 이어 넓은 쪽 보행면과 구분한다.
-		var seam := minf(width,lip[3]-WALL_X[i-2]+.93+.067*sin((i-3)*1.34))
+		var wall_x: float = WALL_X[maxi(0,i-4)]
+		var seam := minf(width,lip[3]-wall_x+.93+.067*sin((i-3)*1.34))
 		var n := ceili(width/.024)
 		var prev := PackedVector3Array()
 		var old := PackedColorArray()
@@ -816,7 +817,7 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			var notch := smoothstep(.61,.95,cos(21.*x+2.17*i))
 			var chip := .039+.013*sin(9.*x+i)+rng.randf_range(-.005,.005)-.014*notch-.008*worn
 			# 아래 디딤돌은 왼쪽 끝이 먼저 나온다. 실제 발판과의 차이는 6cm 이내다.
-			var lower := 1.-smoothstep(5.,9.,float(i))
+			var lower := 1.-smoothstep(7.,11.,float(i))
 			var skew := smoothstep(.08,1.,width*t)*(1.-smoothstep(.0,.22,edge))
 			chip += lower*(.024*skew)*(.89+.11*cos(i))
 			chip = clampf(chip,.024,.062)
@@ -824,17 +825,23 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			if i+1<lips.size():
 				back.x += (lips[i+1][3]-lip[3])*(1.-t)
 				back.z = front_z(lips[i+1],back.x)-.003
-			var band := PackedVector3Array([p+Vector3(0,-.18,.018),p+Vector3(0,-.019,chip),
+			var band := PackedVector3Array([p+Vector3(0,-.123 if i<9 else -.18,.018),p+Vector3(0,-.019,chip),
 				p+Vector3(0,.004-.012*notch,chip*.56),p+Vector3(0,.012,-.032),back])
 			var tone := Color(.87,.92,.94)*rng.randf_range(.81,1.1)*(.72+.28*sin(t*PI))
 			if edge>0.:
 				tone *= Color(.78,.75,.70)
 			else:
 				tone *= Color(1.88,1.88,1.71)
-				tone *= 1.-.34*lower*smoothstep(.18,.4,absf(edge+.51+.04*sin(i)))
+				# 아랫단은 담 아래 물길과 돌둑 가장자리를 남기고 가운데만 닳았다.
+				var track := x-wall_x+.53+.044*sin(i*2.1)+.018*sin(x*29.+i)
+				var wear := 1.-smoothstep(.23,.39,absf(track))
+				tone *= lerpf(1.,.54+wear*.82,lower)
 			tone *= 1.-.59*(1.-smoothstep(.006,.051,absf(edge)))
 			var repair := .46+.54*smoothstep(-.03,.04,sin(x*9.4+2.3*i)+.5*sin(x*17.8))
-			var colors := PackedColorArray([tone*.25,tone*(.26+.43*repair),tone*(.83-.31*notch),tone,tone*.76])
+			var surface := tone.lerp(tone*Color(1.08,1.05,.91),lower)
+			var patch := smoothstep(.38,.71,repair)*lower
+			var colors := PackedColorArray([tone*.25,tone*(.26+.43*repair),tone*(.83-.31*notch),
+				surface*(1.-.33*patch),surface*(.77+.17*patch)])
 			if j>0:
 				for k in 4:
 					for idx: int in [k,k+5,k+6,k,k+6,k+1]:

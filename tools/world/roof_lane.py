@@ -8,16 +8,19 @@ TURN = 158.93
 END = 163.59
 RUN = (END-TURN)/11
 RIGHT = [147.29,147.29,147.30,147.31,147.32,147.33,147.35,147.37,147.31,146.9,146.43]
-FLIGHT = [(TURN+i*RUN,37.31+i*.178,x) for i,x in enumerate(RIGHT)]
-# N142 아래 세 단은 왼쪽 돌둑에서 난간 쪽으로 비스듬히 뻗고 참에서 방향이 풀린다.
+# 난간 기둥은 기존 간격으로 두고 디딤돌은 점검 덮개 아래에서 따로 자른다.
+RAIL = [(TURN+i*RUN,37.31+i*.178,x) for i,x in enumerate(RIGHT)]
 PIVOT = 146.09
-SPLAY = [-.55, -.51, -.39, -.028, -.045, -.02, 0., 0., 0., 0., 0., 0.]
-# 오른쪽 끝은 난간 쪽으로 물러나고 넷째 단의 점검 덮개에서 다시 수평에 가까워진다.
-SETBACK = [.055, .136, .114, .012] + [0.] * 8
+# N142 아래를 향한 사진에서 왼쪽 돌둑과 오른쪽 손잡이 쪽 단 끝을 각각 읽었다.
+# 앞의 다섯 단은 12cm 안팎씩 오르며 위로 갈수록 비스듬한 각도가 풀린다.
+FLIGHT = [(158.22,37.24,147.29),(158.56,37.36,147.29),(158.90,37.48,147.29),
+          (159.26,37.60,147.30),(159.65,37.72,147.30)]
+FLIGHT += [(y+shift,h,x) for (y,h,x),shift in zip(RAIL[3:],[-.028,-.045,-.02,0.,0.,0.,0.,0.],strict=True)]
+SPLAY = [.63,.55,.49,.42,.29,.04,.045,.02]+[0.] * 6
 
 
 def nose(i, x):
-    return SETBACK[i] + (SPLAY[i]-SETBACK[i]) * np.clip((147.29-x)/(147.29-PIVOT), 0., 1.)
+    return SPLAY[i] * np.clip((x-PIVOT)/(147.29-PIVOT), 0., 1.)
 
 
 LANDING = [(143.33,146.08,157.83,TURN,37.31),
@@ -104,7 +107,8 @@ def paving(slab):
         # 보행면과 렌더의 모서리가 같은 선을 쓰도록 원판 자체를 변형한다.
         spans = [(LEFT,PIVOT),(PIVOT,right)] if SPLAY[i] or SPLAY[i+1] else [(LEFT,right)]
         for a,b in spans:
-            name,rgb,p,n,uv,t = block(a,b,y,y+RUN+.025,h)
+            end = FLIGHT[i+1][0] if i+1<len(FLIGHT) else END
+            name,rgb,p,n,uv,t = block(a,b,y,end+.025,h)
             front = -p[:,2] < y+RUN*.5
             p[:,2] -= np.where(front,nose(i,p[:,0]),nose(i+1,p[:,0]))
             a0,b0,c0 = p[t].transpose(1,0,2)
@@ -118,10 +122,10 @@ def details(world):
             [147.26,158.16,37.12,147.26,158.91,37.12,-1,0],
             [147.38,159.33,36.94,148.94,157.70,36.94,-.723,-.691]]
     for i,(y,h,right) in enumerate(FLIGHT):
-        lips.append([LEFT+.12 if i else PIVOT,y+.016+SPLAY[i],h,
+        lips.append([LEFT+.12 if i else PIVOT,y+.016,h,
                      right-.11,y+.016+nose(i,right-.11),h,0,1,PIVOT])
-    inside = [[LEFT+.14,y+.052+SPLAY[i],h] for i,(y,h,_) in enumerate(FLIGHT) if i]
-    edge = [[147.16,158.71,37.12]]+[[right-.13,y+.08,h] for y,h,right in FLIGHT]
+    inside = [[LEFT+.14,y+.052,h] for i,(y,h,_) in enumerate(FLIGHT) if i]
+    edge = [[147.16,158.71,37.12]]+[[right-.13,y+.08,h] for y,h,right in RAIL]
     edge.extend([[145.9,163.57,39.09],[145.56,163.92,39.15]])
     # 지붕 옆 난간은 골목을 따라 꺾는다. 집의 현관들은 반대편에 있다.
     pts = np.asarray(next(l['pts'] for l in world['lanes'] if l['id']=='LN074'))
