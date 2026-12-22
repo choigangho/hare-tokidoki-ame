@@ -171,7 +171,7 @@ def zone(world):
                        (222.54,21.6),(222.04,23.99)])
     market = market.union(park).union(LineString(PARK_RISE).buffer(1.16)).difference(rail.buffer(.32))
     crossing = crossing.union(LineString([CROSS-SEA*5,CROSS+SEA*7]).buffer(1.47))
-    return market.union(bank).union(street).union(crossing).union(landing).union(main[0]).union(main[1])
+    return market.union(bank).union(street).union(crossing).union(landing).union(east_walk()).union(main[0]).union(main[1])
 
 
 # 쉼터 동쪽 대기소. 난간 끝과 바닥, 기둥을 같은 좌표에서 만든다.
@@ -182,8 +182,18 @@ PROMENADE = (15.1,18.3,55.35)
 LIGHTS = [(-32.65,39.58),(49.6,41.05)]
 TREE_BEDS = [(77.3,32.8),(53.7,27.1),(84.1,23.7),(72.2,22.7),
              (56.6,17.2),(66.8,32.9),(59.3,35.9),(65.7,18.4)]
-BACK_EDGE = 8.1
+BACK_EDGE = 8.45
 SKEW = .104
+# 쉼터 동쪽으로 이어지는 바다 쪽 보도의 연석 선. 차선 바깥 30 cm를 따라가며 SeaSide.gd의 CURB와 같다.
+CURB_U = [17.7,18.,20.,22.,24.,26.,28.,30.,32.,36.,40.,44.]
+CURB_D = [5.25,5.25,5.29,5.65,6.16,6.68,7.19,7.70,7.93,8.34,8.76,9.19]
+WALK_END = 43.
+
+
+def east_walk():
+    u = np.linspace(17.6,WALK_END,40)
+    return Polygon([world_xy(a,b) for a,b in zip(u,np.interp(u,CURB_U,CURB_D)-.3)]+
+                   [world_xy(a,BACK_EDGE+SKEW*(a-HALF)) for a in u[::-1]])
 
 
 def east_landing(z,blocked,x0,y0,scale):
@@ -194,7 +204,7 @@ def east_landing(z,blocked,x0,y0,scale):
     back = BACK_EDGE+SKEW*(u-HALF)
     through = (d>GATE[0]+.22)&(d<GATE[1]-.22)
     entry = (u>HALF-.55)&(u<=HALF+.32)&through
-    pier = (u>HALF+.32)&(u<PIER_END-.27)&(d>back+.25)&(d<19.61)
+    pier = (u>HALF+.32)&(u<PIER_END-.27)&(d>back+.5)&(d<19.61)
     # 대기소 끝 울타리를 지나 흰 등표까지 돌아 들어가는 물가 산책로.
     low,high,end = PROMENADE
     gate = (u>=PIER_END-.27)&(u<PIER_END+.27)&(d>low+.24)&(d<high-.24)
@@ -202,6 +212,11 @@ def east_landing(z,blocked,x0,y0,scale):
     point = (u>46.39)&(u<end-.27)&(d>low+.27)&(d<44.61)
     floor = pier|entry|gate|path|point
     z[row+j[floor],col+i[floor]] = LEVEL+.025*(u[floor]>HALF)
+    curb = np.interp(u,CURB_U,CURB_D)
+    walk = (u>HALF-.6)&(u<WALK_END+.3)&(d>=curb)&(d<back+.2)
+    z[row+j[walk],col+i[walk]] = LEVEL+.03*np.clip((u[walk]-17.7)/.5,0,1)
+    shut = walk&((d>back-.5)|(u>WALK_END-.3))&(u>HALF-.2)
+    blocked[row+j[shut],col+i[shut]] = True
     x,y = SHELTERS[1]
     obstacles = (u>x-.21)&(u<x+15.21)&(d>y-2.26)&(d<y-1.02)
     for post in x+3*np.arange(6):
@@ -275,7 +290,7 @@ def paving(z,blocked,x0,y0,scale):
     top = (abs(u)<HALF-.23)&(d>=START)&(d<=END-.28)
     z[row+j[top],col+i[top]] = LEVEL
     # 바깥 연석, 화단, 벤치와 조명 지주를 실제 위치에서 비운다.
-    mask = ((abs(u)>HALF-.3)|(d>END-.36))&(d>=START)
+    mask = (((abs(u)>HALF-.3)&~((u>0)&(d<7.95)))|(d>END-.36))&(d>=START)
     # 돌담 앞에서 멈춘다. 배에 오르는 틈(SeaSide.gd LANDING)만 난간까지 간다.
     mask |= (abs(u)<=HALF)&(d>15.08)&~((u>.95)&(u<3.85))&(d<=END)
     mask &= abs(u)<=HALF+.17
@@ -404,7 +419,7 @@ def roadside(world,parts,box):
             c,s = vec/length
             box(x,y,d,length+.015,height,width,color)
             parts[-1] = (*parts[-1][:3],np.array([[c,0,s],[0,1,0],[-s,0,c]]))
-        for start,end in ([(21,36),(44,59),(62,75)] if sign<0 else [(21,43),(47,76),(83,102)]):
+        for start,end in ([(21,36),(44,59),(62,75)] if sign<0 else [(47,76),(83,102)]):
             run = np.linspace(start,end,int(np.ceil((end-start)/1.9))+1)
             for i,t in enumerate(run):
                 x,d = at(t)
@@ -599,7 +614,7 @@ def build(groups,world):
             color = ['94928d','9b9b93','919491','989490'][(i*7+j*3+i*j)%4]
             box(-17+2*i,-.037,START+(j+.5)*2.15,1.987,.074,2.138,color)
     for side in [-1,1]:
-        for a,b in [(START,GATE[0]),(GATE[1],END)]:
+        for a,b in [(8.25 if side>0 else START,GATE[0]),(GATE[1],END)]:
             box(side*17.91,.065,(a+b)/2,.18,.18,b-a,'958d81')
     box(0,.056,15.88,36,.17,.25,'b6b1a6')
     for x in PLANTERS:

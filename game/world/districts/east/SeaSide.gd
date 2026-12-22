@@ -13,6 +13,10 @@ const CAP_TOP := .84
 const LANDING := [.6,4.2]
 const STONES := ["stone_a","stone_b","stone_c"]
 const CAPSTONE := "stone_cap"
+# 쉼터 동쪽 보도. 연석은 차선을, 돌담은 6도 휜 울타리 선을 따른다. tools/world/quay.py와 같은 값이다.
+const CURB := [[17.7,5.25],[18.,5.25],[20.,5.29],[22.,5.65],[24.,6.16],[26.,6.68],[28.,7.19],[30.,7.70],[32.,7.93],[36.,8.34],[40.,8.76],[44.,9.19]]
+const EAST_WALL := 8.45
+const PIER_WALK_END := 43.
 const LAMP_GREEN := "7d8d86"
 const BUOYS := [[-14.5,19.8,.24,"d86a38"],[-13.2,21.6,.20,"dedbd0"],[-16.8,23.4,.22,"2d3133"],[-8.6,28.4,.24,"d86a38"],[-6.1,30.2,.20,"dedbd0"],
 	[-3.4,27.2,.18,"dedbd0"],[8.8,29.6,.24,"d86a38"],[10.6,31.0,.20,"2d3133"],[13.4,20.2,.22,"dedbd0"],[15.2,21.8,.22,"d86a38"],[24.6,25.2,.20,"dedbd0"],[27.4,27.6,.24,"d86a38"]]
@@ -39,6 +43,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	timber = village.surface_texture("Wood098")
 	pavement_strip(height)
 	sea_wall()
+	east_walk(height)
 	for u: float in [-14.6,12.8]:
 		harbor_lamp(Vector2(u,5.92))
 	lids()
@@ -73,8 +78,8 @@ func pavement_strip(height: Callable) -> void:
 	node.name = "HarborPavers"
 	node.mesh = tool.commit()
 	var mat := pavers()
-	mat.shader.code = mat.shader.code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.31,.295,.275),vec3(.43,.41,.375)","vec3(.33,.33,.325),vec3(.45,.45,.44)")
-	mat.set_shader_parameter("last",DECK_HALF*2.+1.0)
+	mat.shader.code = sea_code(mat.shader.code)
+	mat.set_shader_parameter("last",1000.)
 	node.material_override = mat
 	add_child(node)
 	# 연석과 도로 높이의 빗물받이
@@ -84,7 +89,7 @@ func pavement_strip(height: Callable) -> void:
 	for i in 37:
 		var u := lerpf(-DECK_HALF-.2,DECK_HALF+.2,i/36.)
 		var row := [spot(u,PAVE_OUT+.09,WALK_TOP+.013),spot(u,PAVE_OUT,WALK_TOP+.013),spot(u,PAVE_IN,WALK_TOP+.015),spot(u,CURB_OUT-.03,WALK_TOP+.015),spot(u,CURB_OUT-.03,WALK_TOP-.6)]
-		var far := spot(u,CURB_OUT-.40,0.)
+		var far := spot(u,CURB_OUT-.27,0.)
 		far.y = level(Vector2(far.x,far.z),height,cache)+.013
 		row.append(Vector3(row[4].x,far.y+.004,row[4].z))
 		row.append(far)
@@ -140,28 +145,108 @@ func sea_wall() -> void:
 		var u0: float = runs[i][0]
 		var u1: float = runs[i][1]
 		face_to(true)
-		masonry(-u1,-u0,.0,-STONE_IN,3831+i)
+		var land := wall
 		face_to(false)
-		masonry(u0,u1,.10,STONE_OUT,3841+i)
-		# 양 끝 마구리
-		for u: float in [u0,u1]:
-			var sign_x := 1. if u==u1 else -1.
-			b(u-sign_x*.03,CAP_LOW*.5,(STONE_IN+STONE_OUT)*.5,.06,CAP_LOW,STONE_OUT-STONE_IN-.02,"a39d92")
-		# 덮개돌. 이음새를 두고 살짝 내민다.
-		var count := roundi((u1-u0)/.78)
-		var z0 := STONE_IN-.045
-		var z1 := STONE_OUT+.045
-		for k in count:
-			var a := lerpf(u0,u1,float(k)/count)+.004-(.03 if k==0 else 0.)
-			var c := lerpf(u0,u1,float(k+1)/count)-.004+(.03 if k==count-1 else 0.)
-			var s := Vector2(k*.37,k*.61)
-			var e := .012
-			quad([Vector3(a+e,CAP_TOP,z1-e),Vector3(c-e,CAP_TOP,z1-e),Vector3(c-e,CAP_TOP,z0+e),Vector3(a+e,CAP_TOP,z0+e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.49),s+Vector2(0,-.49)],CAPSTONE)
-			quad([Vector3(a,CAP_LOW,z1),Vector3(c,CAP_LOW,z1),Vector3(c-e,CAP_TOP,z1-e),Vector3(a+e,CAP_TOP,z1-e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.12),s+Vector2(0,-.12)],CAPSTONE)
-			quad([Vector3(c,CAP_LOW,z0),Vector3(a,CAP_LOW,z0),Vector3(a+e,CAP_TOP,z0+e),Vector3(c-e,CAP_TOP,z0+e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.12),s+Vector2(0,-.12)],CAPSTONE)
-			quad([Vector3(c,CAP_LOW,z1),Vector3(c,CAP_LOW,z0),Vector3(c-e,CAP_TOP,z0+e),Vector3(c-e,CAP_TOP,z1-e)],[s,s+Vector2(.49,0),s+Vector2(.49,-.12),s+Vector2(0,-.12)],CAPSTONE)
-			quad([Vector3(a,CAP_LOW,z0),Vector3(a,CAP_LOW,z1),Vector3(a+e,CAP_TOP,z1-e),Vector3(a+e,CAP_TOP,z0+e)],[s,s+Vector2(.49,0),s+Vector2(.49,-.12),s+Vector2(0,-.12)],CAPSTONE)
+		stone_run(land,wall,u0,u1,STONE_IN,STONE_OUT,3831+i)
 	wall = Transform3D.IDENTITY
+
+func stone_run(land: Transform3D,sea: Transform3D,u0: float,u1: float,inner: float,outer: float,seed_index: int) -> void:
+	wall = land
+	masonry(-u1,-u0,.0,-inner,seed_index)
+	wall = sea
+	masonry(u0,u1,.10,outer,seed_index+10)
+	# 양 끝 마구리
+	for u: float in [u0,u1]:
+		var sign_x := 1. if u==u1 else -1.
+		b(u-sign_x*.03,CAP_LOW*.5,(inner+outer)*.5,.06,CAP_LOW,outer-inner-.02,"a39d92")
+	# 덮개돌. 이음새를 두고 살짝 내민다.
+	var count := roundi((u1-u0)/.78)
+	var z0 := inner-.045
+	var z1 := outer+.045
+	for k in count:
+		var a := lerpf(u0,u1,float(k)/count)+.004-(.03 if k==0 else 0.)
+		var c := lerpf(u0,u1,float(k+1)/count)-.004+(.03 if k==count-1 else 0.)
+		var s := Vector2(k*.37,k*.61)
+		var e := .012
+		quad([Vector3(a+e,CAP_TOP,z1-e),Vector3(c-e,CAP_TOP,z1-e),Vector3(c-e,CAP_TOP,z0+e),Vector3(a+e,CAP_TOP,z0+e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.49),s+Vector2(0,-.49)],CAPSTONE)
+		quad([Vector3(a,CAP_LOW,z1),Vector3(c,CAP_LOW,z1),Vector3(c-e,CAP_TOP,z1-e),Vector3(a+e,CAP_TOP,z1-e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.12),s+Vector2(0,-.12)],CAPSTONE)
+		quad([Vector3(c,CAP_LOW,z0),Vector3(a,CAP_LOW,z0),Vector3(a+e,CAP_TOP,z0+e),Vector3(c-e,CAP_TOP,z0+e)],[s,s+Vector2(c-a,0),s+Vector2(c-a,-.12),s+Vector2(0,-.12)],CAPSTONE)
+		quad([Vector3(c,CAP_LOW,z1),Vector3(c,CAP_LOW,z0),Vector3(c-e,CAP_TOP,z0+e),Vector3(c-e,CAP_TOP,z1-e)],[s,s+Vector2(.49,0),s+Vector2(.49,-.12),s+Vector2(0,-.12)],CAPSTONE)
+		quad([Vector3(a,CAP_LOW,z0),Vector3(a,CAP_LOW,z1),Vector3(a+e,CAP_TOP,z1-e),Vector3(a+e,CAP_TOP,z0+e)],[s,s+Vector2(.49,0),s+Vector2(.49,-.12),s+Vector2(0,-.12)],CAPSTONE)
+
+func curb_at(u: float) -> float:
+	for i in CURB.size()-1:
+		if u<=CURB[i+1][0]:
+			return lerpf(CURB[i][1],CURB[i+1][1],clampf((u-CURB[i][0])/(CURB[i+1][0]-CURB[i][0]),0.,1.))
+	return CURB[-1][1]
+
+func wall_line(u: float) -> float:
+	return EAST_WALL+BEND_RATE*(u-18.)
+
+func east_walk(height: Callable) -> void:
+	wall = Transform3D.IDENTITY
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cache := {}
+	var last := []
+	var before := []
+	for i in 53:
+		var u := lerpf(DECK_HALF,PIER_WALK_END+.12,i/52.)
+		var y := WALK_TOP+lerpf(.011,.042,clampf((u-DECK_HALF)/.5,0.,1.))
+		var curb := curb_at(u)
+		var row := []
+		for j in 9:
+			var d := lerpf(curb+.17,wall_line(u)-.17,j/8.)
+			row.append([spot(u,d,y),Vector2(u-DECK_HALF+2.8,d-wall_line(u)-5.58)])
+		var far := spot(u,curb-.24,0.)
+		far.y = level(Vector2(far.x,far.z),height,cache)+.013
+		var edge := spot(u,curb-.03,0.)
+		var line_ := [spot(u,curb+.17,y+.004),Vector3(edge.x,y+.004,edge.z),Vector3(edge.x,y-.6,edge.z),Vector3(edge.x,far.y+.004,edge.z),far]
+		if i:
+			for j in 8:
+				for pair: Array in [[last,j],[row,j],[row,j+1],[last,j],[row,j+1],[last,j+1]]:
+					tool.set_normal(Vector3.UP)
+					tool.set_uv(pair[0][pair[1]][1])
+					tool.add_vertex(pair[0][pair[1]][0])
+			var x0 := (i-1)*.49
+			var x1 := i*.49
+			for item: Array in [[0,1,.2,.40],[1,2,.40,1.0],[3,4,1.1,1.31]]:
+				quad([before[item[1]],line_[item[1]],line_[item[0]],before[item[0]]],[Vector2(x0,item[3]),Vector2(x1,item[3]),Vector2(x1,item[2]),Vector2(x0,item[2])],KERB)
+				quad([line_[item[1]],before[item[1]],before[item[0]],line_[item[0]]],[Vector2(x1,item[3]),Vector2(x0,item[3]),Vector2(x0,item[2]),Vector2(x1,item[2])],KERB)
+		last = row
+		before = line_
+	var node := MeshInstance3D.new()
+	node.name = "HarborPaversEast"
+	node.mesh = tool.commit()
+	var mat := pavers()
+	mat.shader.code = sea_code(mat.shader.code)
+	mat.set_shader_parameter("last",PIER_WALK_END-DECK_HALF+2.4)
+	node.material_override = mat
+	add_child(node)
+	# 휜 울타리 선 위의 돌담
+	var from := spot(18.08,wall_line(18.08),WALK_TOP+.02)
+	var to := spot(PIER_WALK_END+.1,wall_line(PIER_WALK_END+.1),WALK_TOP+.02)
+	var way := (to-from).normalized()
+	stone_run(Transform3D(Basis(-way,Vector3.UP,(-way).cross(Vector3.UP)),from),Transform3D(Basis(way,Vector3.UP,way.cross(Vector3.UP)),from),0.,from.distance_to(to),-.20,.20,3871)
+	wall = Transform3D.IDENTITY
+	harbor_lamp(Vector2(29.5,curb_at(29.5)+.42))
+	# 보도가 끝나는 곳의 쇠기둥과 사슬
+	var tops := []
+	for k in 3:
+		var p := spot(PIER_WALK_END,lerpf(curb_at(PIER_WALK_END)+.25,wall_line(PIER_WALK_END)-.35,k/2.),WALK_TOP+.03)
+		rod(p,p+Vector3.UP*.78,.045,"4a5452")
+		rod(p+Vector3.UP*.78,p+Vector3.UP*.84,.058,"d8b13a")
+		tops.append(p+Vector3.UP*.68)
+	for k in 2:
+		var a: Vector3 = tops[k]
+		for n in range(1,9):
+			var t := n/8.
+			var next: Vector3 = (tops[k] as Vector3).lerp(tops[k+1],t)-Vector3.UP*.5*t*(1.-t)
+			rod(a,next,.011,"6d726c")
+			a = next
+
+func sea_code(code: String) -> String:
+	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.31,.295,.275),vec3(.43,.41,.375)","vec3(.33,.33,.325),vec3(.45,.45,.44)")
 
 # 회녹색 주물 가로등
 func harbor_lamp(at: Vector2) -> void:

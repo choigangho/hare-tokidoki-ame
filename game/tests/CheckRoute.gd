@@ -4634,7 +4634,7 @@ func check_east_landing() -> void:
 		[Vector2(41.3,16.7),Vector2(48,16.7),Vector2(48,24),Vector2(49,33),
 		Vector2(49,39.4),Vector2(47.58,39.23),Vector2(47.58,43.28),Vector2(51.85,43.36),
 		Vector2(51.85,40.6),Vector2(51.31,17.5),Vector2(48.2,16.7)],
-		[Vector2(22,13.42),Vector2(22,10.6),Vector2(30,10.9),Vector2(40.7,11.33),Vector2(40.7,14.32)]
+		[Vector2(22,13.42),Vector2(22,10.6),Vector2(30,10.9),Vector2(40.7,11.7),Vector2(40.7,14.32)]
 	]:
 		var path := PackedVector3Array()
 		for p: Vector2 in route:
@@ -5173,7 +5173,8 @@ func check_quay() -> void:
 	# 연석 양쪽에서 차도로 오르내리고, 돌담과 배 앞 난간을 뚫지 않는다.
 	path.clear()
 	for pt: Vector2 in [Vector2(0,6.4),Vector2(-12.,6.6),Vector2(-12.,3.6),Vector2(-12.,6.6),
-			Vector2(9.,6.6),Vector2(9.,3.8),Vector2(9.,6.6),Vector2(2.4,7.2),Vector2(2.4,15.2)]:
+			Vector2(9.,6.6),Vector2(9.,3.8),Vector2(9.,6.6),Vector2(16.,6.8),Vector2(20.,7.1),Vector2(30.,8.75),
+			Vector2(36.,9.),Vector2(36.,7.2),Vector2(36.,9.),Vector2(42.2,9.75),Vector2(30.,8.75),Vector2(20.,7.1),Vector2(2.4,7.2),Vector2(2.4,15.2)]:
 		path.append(dock.to_global(Vector3(pt.x,0,pt.y)))
 	walker.reset()
 	walker.foot_y = dock.position.y
@@ -5181,13 +5182,13 @@ func check_quay() -> void:
 	follow(path)
 	path.reverse()
 	follow(path)
-	for pt: Vector2 in [Vector2(-9.,15.3),Vector2(-3.,15.6),Vector2(8.,15.3),Vector2(2.4,15.8)]:
+	for pt: Vector2 in [Vector2(-9.,15.3),Vector2(-3.,15.6),Vector2(8.,15.3),Vector2(2.4,15.8),Vector2(26.,9.28),Vector2(38.,10.53),Vector2(43.,10.)]:
 		var p := dock.to_global(Vector3(pt.x,0,pt.y))
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):
 			push_error("[town] 바닷가 돌담 속을 걸음 "+str(pt))
 			failed = true
 	if not failed:
-		print("[town] 바다 쪽 보도 연석·돌담·배 앞 틈 왕복 통과")
+		print("[town] 바다 쪽 보도 동쪽 끝까지 연석·돌담·배 앞 틈 왕복 통과")
 	path.clear()
 	for pt: Vector2 in [Vector2(0,5.95),Vector2(0,-6.32),Vector2(-7.2,-6.32),
 			Vector2(-7.2,-7.02),Vector2(-7.2,-6.32),Vector2(-11.7,-6.32),

@@ -41,7 +41,8 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 	for sign_x: float in [-1,1]:
 		var start := Vector3(sign_x*half,0,road)
 		if data.has("gate") and (sign_x>0. or data.has("west_back")):
-			barrier(start,Vector3(sign_x*half,0,data.gate[0]),true)
+			# 동쪽은 바다 쪽 보도가 이어지므로 돌담(SeaSide.gd) 뒤에서 시작한다.
+			barrier(Vector3(start.x,0,data.back_edge) if sign_x>0. else start,Vector3(sign_x*half,0,data.gate[0]),true)
 			barrier(Vector3(sign_x*half,0,data.gate[1]),Vector3(sign_x*half,0,shore),true)
 		else:
 			barrier(start,Vector3(sign_x*half,0,shore),true)
@@ -94,9 +95,7 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 			landing.timber = timber
 			landing.build(pair[0]>0.)
 			waiting.append_array(landing.transform*landing.seats)
-		var back := Vector3(18.,.025,data.back_edge)
 		var end := Vector3(data.pier_end,.025,data.back_edge+(data.pier_end-18.)*data.skew)
-		barrier(back,end,false)
 		if data.has("promenade"):
 			var entrance := Vector3(end.x,.025,data.promenade[0])
 			var exit_post := Vector3(end.x,.025,data.promenade[1])
