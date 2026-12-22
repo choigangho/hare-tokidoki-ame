@@ -8,8 +8,8 @@ const ALONG := Vector2(.9285,-.3714)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
 	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(269.3,78.05),Vector2(270.6,77.65),
-	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.85,83.3),Vector2(291.95,86.6),
-	Vector2(298.5,89.1),Vector2(302.3,90.9),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
+	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.44,84.32),Vector2(291.54,87.62),
+	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
 const SHUTTER := "0#b0a283"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
@@ -26,6 +26,8 @@ const ROOF := "3d4143"
 const PANE := "2c3638"
 var grain: Texture2D
 var gothic := FontFile.new()
+# 눈높이 1.5 m로 잰 높이를 1.87 m로 고치는 배율. 바닥에 놓는 물건은 low()를 부른 뒤 놓는다.
+var tall := 1.
 var wall := Transform3D.IDENTITY
 
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
@@ -47,7 +49,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.75,-76.75),1.],[Vector2(280.35,-81.1),1.],[Vector2(292.0,-85.95),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
+	for spot: Array in [[Vector2(269.75,-76.75),1.],[Vector2(280.35,-81.1),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
 		var flat: Vector2 = spot[0]
 		var y: float = height.call(flat)
 		if not is_finite(y):
@@ -57,7 +59,7 @@ func posts(height: Callable) -> PackedVector3Array:
 		feet.append(foot)
 		# 길 안쪽으로 뻗는 팔
 		var out := Vector3(-ALONG.y,0,ALONG.x)*(spot[1] as float)
-		column(tubes,foot,3.28+5.3-y,out)
+		column(tubes,foot,3.28+(6.6 if flat.x>285. else 5.3)-y,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
 	return feet
@@ -73,7 +75,7 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	# 처마보다 바깥에 선 기둥은 처마까지 가로대를 뻗는다.
 	var s := (foot.x-278.6)*-ALONG.y+(foot.z+78.)*ALONG.x
 	var a := (foot.x-278.6)*ALONG.x+(foot.z+78.)*ALONG.y
-	var reach := maxf(-s-2.3-lean(a),s-3.3+lean(a))
+	var reach := maxf(-s-(2.95 if a>5. else 2.3)-lean(a),s-(3.6 if a>5. else 3.3)+lean(a))
 	if reach>.05:
 		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
 	street_disc(foot,out)
@@ -191,8 +193,11 @@ func face(house: Dictionary,side: int,z: float) -> float:
 	var from := Vector3(a[0],z,-float(a[1]))
 	var axis := Vector3(b[0],z,-float(b[1]))-from
 	var x := axis.normalized()
-	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),from)
+	wall = Transform3D(Basis(x,Vector3.UP*tall,x.cross(Vector3.UP)),from)
 	return axis.length()
+
+func low() -> void:
+	wall.basis.y = Vector3.UP
 
 func b(x: float,y: float,z: float,w: float,h: float,d: float,tint: String) -> void:
 	piece(wall*Vector3(x,y,z),Vector3(w,h,d),tint,wall.basis)
@@ -226,7 +231,7 @@ func cooler(x: float,y: float,z: float) -> void:
 
 # 벽에 붙은 글자
 func paint(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
-	letter(words,wall*Vector3(x,y,z),metres,tint,atan2(wall.basis.z.x,wall.basis.z.z),70.)
+	letter(words,wall*Vector3(x,y,z),metres*wall.basis.y.length(),tint,atan2(wall.basis.z.x,wall.basis.z.z),70.)
 
 # 띄워 붙인 글자. 뒤에 어두운 그림자를 한 겹 둔다.
 func raised(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
