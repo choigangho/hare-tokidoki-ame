@@ -1576,6 +1576,22 @@ func bay_parapet(post: Vector3) -> void:
 		var b := edge[i]
 		var h := lerpf(.45,.22,(i-7.)/4.)
 		span(a+Vector3.UP*(h*.5-.05),b+Vector3.UP*(h*.5-.05),.153,h+.10,"878885")
+	# N284. 기존 도로 높이를 따라 철계단 바깥의 콘크리트와 묵은 돌 띠를 잇는다.
+	var curb := edge.slice(7,12)
+	curb.append(Vector3(112.12,29.95,-76.82))
+	curb.append(Vector3(112.88,29.87,-77.51))
+	for i in range(1,curb.size()):
+		var a := curb[i-1]
+		var b := curb[i]
+		var along := (b-a).normalized()
+		var outward := Vector3.UP.cross(along).normalized()
+		var curb_axes := Basis(along,along.cross(outward),-outward)
+		var length := a.distance_to(b)
+		piece((a+b)*.5+outward*.104+Vector3.UP*.032,Vector3(length+.015,.106,.22),"948e82",curb_axes)
+		for j in 5:
+			var width := .147+.025*sin(7.*i+4.*j)
+			var p := a.lerp(b,(j+.5)/5.)+outward*(.212+width*.5)
+			piece(p+Vector3.UP*.015,Vector3(length*.2-.005,.101,width),["766e62","675c51","847462"][(i+j)%3],curb_axes)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74

@@ -41,7 +41,7 @@ var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 func part_material(tint: String) -> Material:
 	if tint=="817e74":
 		return pavement
-	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL,"d6d3c8"]:
+	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL,"aaa399"]:
 		var painted := pavement.duplicate() as ShaderMaterial
 		painted.set_shader_parameter("surface_type",4)
 		painted.set_shader_parameter("paint",Color(tint))
@@ -103,7 +103,7 @@ func upper_entry() -> void:
 		piece(Vector3(10.28-.117*i,TOP+.42,1.04),Vector3(.022,.86,.022),STEEL)
 		piece(Vector3(10.28,TOP+.42,.14+.10*i),Vector3(.022,.86,.022),STEEL)
 	# N284. 미장 현관 안에서 세로 무늬창과 문 위 채광창을 따로 낸다.
-	piece(Vector3(mid,TOP+1.4,.079),Vector3(1.78,3.05,.11),"dedcd3")
+	piece(Vector3(mid,TOP+1.33,.079),Vector3(1.78,2.66,.078),"dedcd3")
 	var door := mid+.077
 	piece(Vector3(door,TOP+1.04,.165),Vector3(.81,2.1,.077),METAL)
 	piece(Vector3(door,TOP+1.025,.211),Vector3(.746,2.01,.036),"e5e4dc")
@@ -131,9 +131,9 @@ func upper_entry() -> void:
 		var low := FOOT if x<LANDING else TOP
 		piece(Vector3(x,low+.035,1.04),Vector3(.088,.067,.083),METAL)
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
-	for i in 19:
+	for i in range(-1,19):
 		var y := 4.94+i*.184
-		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"d6d3c8",Basis(Vector3.RIGHT,-.046))
+		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"aaa399",Basis(Vector3.RIGHT,-.046))
 	# 계단 옆 미닫이창은 배관 위에 두고 창턱에 물끊기를 낸다.
 	piece(Vector3(11.83,6.61,.065),Vector3(.72,.82,.081),DARK)
 	for i in 2:
@@ -146,18 +146,18 @@ func upper_entry() -> void:
 	# 창문 아래 돌출부는 얕은 판벽으로 감싸 파이프가 벽을 뚫지 않게 한다.
 	piece(Vector3(7.79,6.37,.166),Vector3(1.46,3.73,.29),"c9c6ba")
 	for j in 20:
-		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),"d6d3c8")
+		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),"aaa399")
 	for x: float in [7.02,8.545]:
 		piece(Vector3(x,6.715,.18),Vector3(.09,2.86,.34),"c9c6ba")
-	piece(Vector3(10.917,6.625,.153),Vector3(.58,3.19,.215),"dedcd3")
+	piece(Vector3(10.875,6.63,.089),Vector3(.51,2.66,.058),"dedcd3")
 	var overhang := Basis(Vector3.RIGHT,.115)
-	piece(Vector3(10.12,8.20,.56),Vector3(6.82,.128,1.18),"62564d",overhang)
-	piece(Vector3(10.12,8.134,1.13),Vector3(6.88,.164,.09),"423c39")
-	for i in 28:
-		piece(Vector3(6.8+i*.243,8.285,.56),Vector3(.246,.064,1.21),"504e4c",overhang)
-		piece(Vector3(6.8+i*.243,8.333,.56),Vector3(.066,.061,1.23),"413f3e",overhang)
-	for i in 18:
-		piece(Vector3(6.85+i*.385,8.14,.55),Vector3(.049,.061,1.12),"514841",overhang)
+	piece(Vector3(10.79,7.86,.94),Vector3(8.16,.128,1.96),"62564d",overhang)
+	piece(Vector3(10.79,7.75,1.88),Vector3(8.22,.164,.09),"423c39")
+	for i in 34:
+		piece(Vector3(6.8+i*.243,7.945,.94),Vector3(.246,.064,1.99),"504e4c",overhang)
+		piece(Vector3(6.8+i*.243,7.993,.94),Vector3(.066,.061,2.01),"413f3e",overhang)
+	for i in 21:
+		piece(Vector3(6.85+i*.385,7.8,.93),Vector3(.049,.061,1.88),"514841",overhang)
 	piece(Vector3(mid-.72,TOP+1.89,.213),Vector3(.123,.192,.16),METAL)
 	piece(Vector3(mid-.72,TOP+1.88,.302),Vector3(.087,.123,.034),"ede1bc")
 
@@ -296,7 +296,7 @@ func west_return() -> void:
 	var end := start+axis*length
 	piece(mid+Vector3.UP*3.87-side*.95,Vector3(length,8.22,1.86),"bab6ac",frame)
 	for i in 33:
-		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"d6d3c8",frame*Basis(Vector3.RIGHT,-.05))
+		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"aaa399",frame*Basis(Vector3.RIGHT,-.05))
 	var pitch := frame*Basis(Vector3.RIGHT,.23)
 	piece(mid-side*.92+Vector3.UP*8.286,Vector3(length+.33,.112,2.57),"444443",pitch)
 	piece(mid+side*.326+Vector3.UP*7.986,Vector3(length+.37,.11,.099),TRIM,frame)

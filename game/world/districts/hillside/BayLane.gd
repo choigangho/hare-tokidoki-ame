@@ -414,7 +414,7 @@ func brick_verge(local: Transform3D,frame: Transform3D,ground: Callable,length: 
 
 # 석축 끝 전신주에서 산 쪽 두 집 처마로 이어지는 인입선.
 func service_pole(frame: Transform3D,pipes: Dictionary) -> void:
-	tube(pipes,frame*(POLE+Vector3.UP*3.18),.126,6.62,"938e80")
+	tube(pipes,frame*(POLE+Vector3.UP*3.18),.126,6.62,"85888a")
 	for h: float in [.71,1.62,3.52,4.4,5.59,6.12]:
 		tube(pipes,frame*(POLE+Vector3.UP*h),.132,.042,IRON)
 	for i in 9:
@@ -517,7 +517,7 @@ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 	var pole := local*Vector3(1.12,-F6.DROP,1.326)
 	# 콘크리트 전주에 달린 점검 덮개와 고정띠.
 	var pipes := {}
-	tube(pipes,pole+Vector3.UP*3.72,.086,8.04,"b5b2a4")
+	tube(pipes,pole+Vector3.UP*3.72,.086,8.04,"939699")
 	for h: float in [.43,.48,1.84,2.63,3.12,3.18]:
 		tube(pipes,pole+Vector3.UP*h,.089,.013,"64665f")
 	piece(pole+local.basis*Vector3(.091,1.45,0.),Vector3(.024,.268,.085),"817e74",local.basis)
