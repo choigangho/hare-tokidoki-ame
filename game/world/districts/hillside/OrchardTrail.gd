@@ -88,3 +88,24 @@ func garden(hill: Node3D,ground: Callable) -> void:
 				continue
 			var species := "meadow" if patch>1.05 else ("foxtail" if j%3==1 else "sedge")
 			plants.append([species,at.x,h-.056,at.y,rng.randf_range(.52,1.02),rng.randf()*TAU])
+
+# N185. 계단 오른쪽 돌담 뒤, 낮은 풀 사이로 중간과 위쪽에만 키 큰 관목이 모인다.
+func bank(hill: Node3D,plants: Array) -> void:
+	var roots := [
+		Vector3(85.53,47.59,-126.38),Vector3(85.48,47.82,-126.88),
+		Vector3(85.66,48.05,-127.42),Vector3(85.49,48.36,-128.14),
+		Vector3(85.54,48.56,-128.65),Vector3(85.25,48.78,-129.38),
+		Vector3(85.08,49.01,-130.02),Vector3(85.04,49.23,-130.55)]
+	for i in roots.size():
+		var root: Vector3 = roots[i]
+		var rise := .64 if i in [3,6] else .14
+		var fork := root+Vector3(-.08,rise,.11*sin(i))
+		hill.span(root-Vector3.UP*.29,fork,.053,.046,"544334")
+		for j in 5:
+			var angle := 2.4*j+.83*i
+			var tip := fork+Vector3(.29*cos(angle),.13*j-.26,.31*sin(angle))
+			hill.span(fork,tip,.022,.021,"64533d")
+			plants.append(["shrub",tip.x,tip.y,tip.z,.34+.115*cos(i+j),angle])
+		for j in 3:
+			var p := root+Vector3(-.17-.09*sin(j+i),-.12+.09*cos(i*j),.17*(j-1))
+			plants.append(["shrub",p.x,p.y,p.z,.208+.083*sin(i+j),i*.74+j])
