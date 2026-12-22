@@ -3,7 +3,6 @@ import numpy as np
 
 # 문, 앞 방향, 내려가는 쪽, 참 폭의 절반, 깊이, 참 아래 단 수, 단 높이
 SHOPS = {
-    'B2487.left': ([288.14142,17.6,-160.01717],[.9083023,0,-.41831434],1,.59,1.31,3,.154),
     'B2109': ([327.2495,22.5,-232.4914],[.22354269,0,.9746941],1,.62,1.32,5,.185),
     'B2297.2': ([24.89636,18.65,-62.57882],[-.9358661,0,-.35235578],-1,.68,1.01,1,.16),
     'B2297.3': ([32.99675,23.9,-76.26141],[-.77475595,0,-.6322603],-1,.61,1.04,4,.163),
@@ -37,7 +36,6 @@ def surfaces(slab):
             a = sign*(half+RUN*j-.028)
             b = sign*(half+RUN*(j+1))
             yield slab(origin,front,min(a,b),max(a,b),-.035,depth,-SILL-rise*(j+1),1.45)
-    yield slab([285.8064,17.6,-165.08716],[.9083062,0,-.41830605],-.6,.49,-.03,.67,-.125)
 
 
 def existing_steps(ground,read,tmp,draw,additions):
@@ -97,8 +95,6 @@ def routes():
     result['B2380'] = [(BAY_BASE+BAY_SIDE*x+BAY_FRONT*d-[0,h,0]).tolist()
                        for x,d,h in [(-.32,1.52,0),(.27,.847,.145),(.82,.76,0),(3.44,.69,0),(9.54,.78,0)]]
     result['B1996'] = [(WIDE+NORMAL*d-[0,h,0]).tolist() for d,h in [(1.6,0),(.71,.43),(.43,.215)]]
-    result['B2487'] = [(np.array([285.8064,17.6-h,-165.08716])+np.array([.9083062,0,-.41830605])*d).tolist()
-                       for d,h in [(1.38,0),(.45,.125)]]
     for key,(left,right,edge,level,rise,count) in FRONT_STEPS.items():
         x = (left+right)*.5
         path = [[x,0,-edge+RUN*count+.5]]

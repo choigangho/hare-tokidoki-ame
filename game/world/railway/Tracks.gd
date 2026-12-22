@@ -10,6 +10,7 @@ const SPACING := 0.60
 
 var gravel: Texture2D
 var edge := PackedVector2Array()
+var fence_posts := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
 	if tint==BED and gravel:
@@ -176,14 +177,14 @@ func gantry(world: Dictionary) -> void:
 	station_wires(spans,world)
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
-	var masts_left: Array[Vector3] = [WEST_MAST,MAST]
+	var masts_left: Array[Vector3] = [WEST_MAST,MAST,EAST_MAST]
 	var mast := Vector3.ZERO
 	var feeder := PackedVector3Array()
 	for i in range(1,north.size()):
 		var p := north[i]
 		var big := false
 		# 육교 앞뒤에서는 사진의 받침 자리에만 세운다.
-		if p.x>222. and p.x<292.:
+		if p.x>222. and p.x<EAST_MAST.x+2.:
 			if masts_left.is_empty() or p.x<masts_left[0].x-5.:
 				continue
 			mast = masts_left.pop_front()
@@ -201,6 +202,7 @@ func gantry(world: Dictionary) -> void:
 				q = v
 		var side := p.direction_to(q)
 		var low := p.x>220 and p.x<284
+		var last_mast := mast==EAST_MAST
 		var h := 4.41 if low else 5.28
 		var a := p-side*1.86
 		var b := q+side*1.86
@@ -218,7 +220,16 @@ func gantry(world: Dictionary) -> void:
 				station_posts.append(b)
 				feeder = tall_pole(a,b)
 			else:
-				tension_mast(a,b,h,Vector4(5.75,7.95,6.35,6.80),true)
+				if last_mast:
+					# 곧은 격자보가 높이 걸린다. 받침은 보도 위로 드러난 콘크리트 덩어리다.
+					tension_mast(a,b,h,Vector4(8.0,9.0,8.0,8.7),false,true)
+					var across := a.direction_to(b)
+					var base := Basis.looking_at(Vector3(across.x,0.,across.z))
+					piece(b+Vector3.UP*.18,Vector3(.86,1.5,.86),"77736a",base)
+					piece(b+Vector3.UP*.94,Vector3(.88,.03,.88),"8a867b",base)
+					station_posts.append(b)
+				else:
+					tension_mast(a,b,h,Vector4(5.75,7.95,6.35,6.80),true)
 				var next := tall_pole(a,b)
 				for k in 2:
 					var prev := feeder[k]
@@ -252,6 +263,8 @@ func gantry(world: Dictionary) -> void:
 const DARK_WIRE := "383b3b"
 # N226. 보도 가장자리 콘크리트 받침 위의 전차선 기둥 자리
 const MAST := Vector3(275.74,4.3,-112.57)
+# N193. 보도와 울타리 사이의 콘크리트 받침 위에 선다(추정)
+const EAST_MAST := Vector3(300.35,4.3,-126.55)
 # N264·N268·N272 세 사진의 방위가 만나는 자리. 북쪽 가는 기둥은 N223·N264·N232 방위의 가운데다.
 const WEST_MAST := Vector3(241.62,4.0,-88.62)
 const WEST_POLE := Vector3(235.15,4.1,-98.7)
@@ -277,9 +290,9 @@ func tall_pole(foot: Vector3,other: Vector3) -> PackedVector3Array:
 
 # 굵은 콘크리트 기둥에서 붉은 격자보가 선로 너머 가는 기둥으로 내려가며 좁아진다. 옆에는 전선을 당기는 바퀴와 추가 달린다.
 # beam: 굵은 기둥 쪽 아래·위 높이, 가는 기둥 쪽 아래·위 높이
-func tension_mast(far: Vector3,near: Vector3,wire: float,beam: Vector4,wheel: bool) -> void:
-	var red := "9c4a35" if wheel else "4d3f38"
-	var red_dark := "7c3f31" if wheel else "40352f"
+func tension_mast(far: Vector3,near: Vector3,wire: float,beam: Vector4,wheel: bool,rusty := wheel) -> void:
+	var red := "9c4a35" if rusty else "4d3f38"
+	var red_dark := "7c3f31" if rusty else "40352f"
 	var masts := {}
 	var top := 9.7
 	tube(masts,near+Vector3.UP*(top*.5),.19,top,"84807a")
@@ -350,7 +363,7 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 		var p := pts[i]
 		if east and (p.x<324 or p.x>454):
 			continue
-		if not east and (p.x<198.8 or p.x>297):
+		if not east and (p.x<198.8 or p.x>304.):
 			continue
 		var outward := (pts[i+1]-pts[i-1]).cross(Vector3.UP).normalized()
 		if outward.z<0:
@@ -363,10 +376,24 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 		wire_fence(posts)
 		return
 	# 큰길 옆(x 232~300)은 사진처럼 녹슨 가로대 울타리다. 서쪽은 철망 그대로 둔다.
+	# 동쪽 끝은 건널목 포장 앞에서 멈춘다.
+	const END_X := 304.55
+	if posts[0].x<END_X:
+		var dir := posts[0]-posts[1]
+		if dir.x>0.:
+			var end := posts[0]+dir*((END_X-posts[0].x)/dir.x)
+			if end.distance_to(posts[0])<.5:
+				posts[0] = end
+				edge[0] = Vector2(end.x,end.z)
+			else:
+				posts.insert(0,end)
+				edge.insert(0,Vector2(end.x,end.z))
+	fence_posts = posts.duplicate()
+	fence_posts.reverse()
 	var run := PackedVector3Array()
 	var pipe := false
 	for at in posts:
-		var next := at.x>232. and at.x<300.
+		var next := at.x>232. and at.x<306.
 		run.append(at)
 		if run.size()==1:
 			pipe = next
@@ -387,13 +414,16 @@ func fence_run(posts: PackedVector3Array,pipe: bool) -> void:
 func pipe_fence(posts: PackedVector3Array) -> void:
 	for i in posts.size():
 		var at := posts[i]
-		piece(at+Vector3.UP*.47,Vector3(.075,1.28,.075),"54453a")
+		piece(at+Vector3.UP*.42,Vector3(.075,1.38,.075),"54453a")
 		piece(at+Vector3.UP*1.125,Vector3(.10,.035,.10),"63503f")
 		if i==0:
 			continue
 		var last := posts[i-1]
-		span(last-Vector3.UP*.16,at-Vector3.UP*.16,.16,.54,"767167")
-		for y: float in [.30,.68,1.05]:
+		# 동쪽(N193)은 받침이 낮아 맨 아래 가로대가 발목 높이까지 내려온다.
+		var bare := minf(last.x,at.x)>284.
+		var sink := .43 if bare else .16
+		span(last-Vector3.UP*sink,at-Vector3.UP*sink,.16,.54,"6b665c" if bare else "767167")
+		for y: float in ([.02,.53,1.05] if bare else [.30,.68,1.05]):
 			span(last+Vector3.UP*y,at+Vector3.UP*y,.045,.05,"5f4b3c")
 
 func wire_fence(posts: PackedVector3Array) -> void:

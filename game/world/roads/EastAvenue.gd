@@ -36,6 +36,11 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	for i in range(line.size()):
 		var along := line[mini(i+1,line.size()-1)]-line[maxi(0,i-1)]
 		sides.append(along.cross(Vector3.DOWN).normalized())
+	# 앞 구간의 마지막 방향을 이어받아 선로 쪽 연석과 흰 선이 어긋나지 않게 한다.
+	var before := get_parent().get_node_or_null("Avenue") as HareAvenue
+	if before:
+		for i in 6:
+			sides[i] = before.sides[-1].lerp(sides[i],i/6.).normalized()
 	# 샛길이 합류하는 지점은 도로 가운데와 양옆의 높이가 다르다.
 	for i in range(line.size()):
 		var levels := Vector3.ONE*line[i].y
@@ -49,11 +54,22 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	var fork := junctions[1]
 	for i in range(line.size()-1):
 		if i<fork-9 or i>=fork+4:
-			strip(i,0,.135,.021,.017,"cf963e")
+			lane_line(i,0,.135+.055*drift(i),.021,.017,"cf963e")
 		for sign_d: float in [-1.,1.]:
 			if sign_d<0 and (abs(i+.5-junctions[0])<3 or abs(i+.5-fork)<3 or abs(i+.5-junctions[2])<3.5):
 				continue
-			strip(i,sign_d*3.83,.13,.023,.016,PAINT)
+			lane_line(i,1 if sign_d>0. else -1,.13,.023,.016,PAINT)
+			if sign_d>0. and i<STRAIGHT.y:
+				# 선로 쪽은 빗물받이 없이 1 m 블록 연석만 있다(N193·N186).
+				var from := point_at(i,north(i,2))
+				var to := point_at(i+1,north(i+1,2))
+				var gap := (to-from).normalized()*.008
+				# 건널목으로 오르는 경사 앞은 연석을 낮춘다.
+				if i>=16 and i<20:
+					from.y -= .085
+					to.y -= .085
+				span(from+gap+sides[i]*.05+Vector3.UP*.05,to-gap+sides[i+1]*.05+Vector3.UP*.05,.24,.18,"88867c")
+				continue
 			strip(i,sign_d*4.16,.38,.014,.019,"88867c")
 			if i<fork-7 or (i>=fork-4 and not (i==fork-4 and sign_d<0)):
 				strip(i,sign_d*4.44,.19,.047,.114,"b2ae9e")
@@ -107,7 +123,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var base := point_at(i,4.92)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
-	for interval: Array in [[4,12],[16,30],[32,36],[39,55],[57,60],[69,79],[82,86],[88,101],[105,114]]:
+	# 건널목 양쪽 보도에는 난간이 없다(N193·N186).
+	for interval: Array in [[32,36],[39,55],[57,60],[69,79],[82,86],[88,101],[105,114]]:
 		rail(interval[0],interval[1])
 	add_child(repairs)
 	repairs.build_shop(stone)
@@ -136,6 +153,22 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	walker.pots.append_array(barber.build())
 	walker.lamp_posts.append(barber.to_global(Vector3(.16,.1,.439)))
 	finish_parts()
+
+# 육교 쪽에서 1.2 m 치우쳐 온 차선은 건널목을 지나 지도 중심선으로 돌아온다. 돌아오는 구간은 추정이다.
+const STRAIGHT := Vector2i(20,40)
+
+func drift(i: int) -> float:
+	return 1.-smoothstep(STRAIGHT.x,STRAIGHT.y,i)
+
+# 0 주황 선, 1 선로 쪽 흰 선, 2 선로 쪽 연석, -1 남쪽 흰 선
+func north(i: int,which: int) -> float:
+	if which== -1:
+		return lerpf(-2.4,-3.83,smoothstep(0,13,i))
+	var wide := .5*smoothstep(0,10,i)
+	return lerpf([0.,3.83,4.44][which],[1.2,4.67+wide,5.45+wide][which],drift(i))
+
+func lane_line(i: int,which: int,w: float,y: float,h: float,tint: String) -> void:
+	span(point_at(i,north(i,which))+Vector3.UP*y,point_at(i+1,north(i+1,which))+Vector3.UP*y,w,h,tint)
 
 func point_at(i: int,d: float) -> Vector3:
 	var p := line[i]+sides[i]*d

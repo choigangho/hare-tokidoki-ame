@@ -342,34 +342,3 @@ func verge(height_at: Callable) -> void:
 	patch_mesh.mesh = grass.mesh_from_faces()
 	patch_mesh.visibility_range_end = 42.
 	add_child(patch_mesh)
-
-# LN059의 낮은 돌담 위. 운동장 화단과 같은 꽃을 쓰되 별도 묶음으로 그린다.
-func gym_verge(height_at: Callable) -> void:
-	position = Vector3(272.,18.56,-164.)
-	var rng := leaves.rng
-	rng.seed = 5908
-	var along := Vector2(1.,-.28).normalized()
-	var uphill := along.orthogonal()
-	for i in range(90):
-		var distance_m := -.03+i*.186
-		var axis := Vector2(263.8,-160.9)+along*distance_m
-		var p := axis+uphill*rng.randf_range(1.33,1.83)
-		var h: float = height_at.call(p)
-		if not is_finite(h) or h<18.37 or h>18.9:
-			continue
-		var base := Vector3(p.x,h-.063,p.y)-position
-		if i in [14,17,19,22,53,56,59,61,65,72,75]:
-			sunflower(base,rng.randf_range(.87,1.57))
-		if (i>26 and i<39) or i%6==1:
-			continue
-		for j in range(3):
-			var root := base+Vector3(rng.randf_range(-.11,.11),-.024,rng.randf_range(-.11,.11))
-			for k in range(12):
-				var dir := Vector3.RIGHT.rotated(Vector3.UP,2.4*k+i)
-				var color := Color("40532b").lerp(Color("96a540"),rng.randf())
-				leaves.leaf(root,dir,rng.randf_range(.13,.41),.189,.019,color)
-			pin(root,.28,.021)
-	finish_vines()
-	finish_parts()
-	for child in get_children():
-		child.visibility_range_end = 49.

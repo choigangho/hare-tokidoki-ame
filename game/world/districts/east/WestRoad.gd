@@ -290,7 +290,8 @@ func fence_at(i: int) -> float:
 # 담 밑에는 콘크리트 배수 덮개가 한 줄 있고, 벤치 동쪽부터 육교 기둥 앞까지 담을 세운다.
 func railside(height: Callable) -> void:
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
-	for i in range(43,112):
+	# 103번 동쪽은 RailWalk.gd의 보도다.
+	for i in range(43,103):
 		var rows: Array = [[],[]]
 		for k in 2:
 			var from: Vector3 = avenue.line[i+k]

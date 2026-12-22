@@ -1,4 +1,4 @@
-"""학교 앞 문구점과 동쪽 골목. 가게 모서리 기준으로 계단·보행면을 맞춘다."""
+"""학교 앞 갈색 널벽 집(옛 문구점 자리)과 동쪽 골목. 집 모서리 기준으로 계단·보행면을 맞춘다."""
 import numpy as np
 from thresholds import slab
 
@@ -32,9 +32,12 @@ def pads():
     for i in range(6):
         edge = 2.48-.5*i
         yield slab(A,N,-2.55,.015,edge-.5 if i<5 else -.82,edge,19.025+.155*i,1.8)
-    yield slab(A,N,0,11.55,-.05,1.25,19.17,2.)
-    for i in range(3):
-        yield slab(A,N,.38,3.06,1.25+.35*i,1.6+.35*i,19.02-.15*i,1.1)
+    # 현관 앞은 축대를 파고 네 단으로 오른다. 나머지 축대에는 오르지 못한다.
+    yield slab(A,N,0,4.2,-.05,1.25,19.17,2.)
+    yield slab(A,N,4.2,6.6,-.05,.55,19.17,2.)
+    yield slab(A,N,6.6,11.55,-.05,1.25,19.17,2.)
+    for i in range(4):
+        yield slab(A,N,4.2,6.6,.55+.35*i,.9+.35*i,18.975-.195*i,1.3)
 
 
 def paving(z,mask,x0,y0,scale):
@@ -44,10 +47,7 @@ def paving(z,mask,x0,y0,scale):
     dx,dz = ix/scale+x0-A[0],-iy/scale-y0-A[2]
     x,d = dx*R[0]+dz*R[2],dx*N[0]+dz*N[2]
     lane = (x>-2.4)&(x<-.14)&(d>-.82)&(d<2.48)
-    porch = (x>.12)&(x<11.4)&(d>.32)&(d<1.25)
-    stair = (x>.4)&(x<3.04)&(d>=1.25)&(d<2.3)
-    for area,level in [(lane,19.025+.155*np.minimum(5,np.floor((2.48-d)/.5))),
-                       (porch,np.full_like(x,19.17)),(stair,19.02-.15*np.floor((d-1.25)/.35))]:
+    for area,level in [(lane,19.025+.155*np.minimum(5,np.floor((2.48-d)/.5)))]:
         z[iy[area],ix[area]] = level[area]
         mask[iy[area],ix[area]] = False
 
