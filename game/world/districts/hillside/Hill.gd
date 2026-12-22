@@ -46,8 +46,6 @@ const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
 const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.gd")
 var hydrangea_house: HydrangeaHouse
-var lookout_walls: Array[Rect2] = []
-var lookout_yard := PackedVector2Array()
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -227,14 +225,16 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN134" and record.has("route"):
 			preload("res://world/districts/west/LookoutBank.gd").corner(self,tile_beds)
 		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
-			preload("res://world/districts/west/LookoutBank.gd").treads(self,record.lips,aggregate)
+			preload("res://world/districts/west/LookoutBank.gd").upper_siding(self,tile_beds)
+		if record.lane=="lookout_bend":
+			preload("res://world/districts/west/LookoutBend.gd").build(self,record)
 		for lip: Array in record.lips:
-			if record.lane=="LN074" and lip[7]==1 and lip[2]>37.2:
-				continue # 돌계단 코는 treads에서 함께 만든다.
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
 			var slope := Vector3(lip[6],0,-lip[7])
 			var offset := slope*0.052-Vector3.UP*0.009
+			if record.lane=="lookout_bend":
+				continue
 			span(a+offset,b+offset,0.106,0.029,"nosing")
 		for xy: Array in record.get("trunks",[]):
 			if record.lane=="bath_path":
@@ -328,7 +328,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
-				lookout_bed()
 				preload("res://world/districts/west/LookoutBank.gd").trail_verge(self,tile_beds,points)
 				continue
 			if (record.lane=="LN064" and points.size()==88) or (record.lane=="LN047" and points.size()>22 and absf(points[20][0]-89.256)<.02):
@@ -1405,11 +1404,6 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		bounds = Rect2(p,Vector2.ZERO) if path.is_empty() else bounds.expand(p)
 		path.append(foot)
 	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
-	var n142 := roof_lane and path[0].distance_squared_to(Vector3(147.16,37.12,-158.71))<.001
-	if n142:
-		preload("res://world/districts/west/LookoutBank.gd").bend_wall(path)
-		for point in path:
-			bounds = bounds.expand(Vector2(point.x,point.z))
 	var source := path.duplicate()
 	if not entry and not bank and not farm:
 		for i in range(1,path.size()-1):
@@ -1419,10 +1413,6 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	if path.size()==2 and gate==[0,1] and not sea:
 		path.insert(1,path[0].lerp(path[1],.5))
 		gate = [0,2]
-	if path[0].distance_squared_to(Vector3(147.3795,36.76,-159.8645))<.001:
-		preload("res://world/districts/west/LookoutBank.gd").lower_bank(self,path,tile_beds)
-		for point in path:
-			bounds = bounds.expand(Vector2(point.x,point.z))
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
 	if sea:
@@ -1469,9 +1459,6 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		if last_index<path.size()-1:
 			wood_rail(path.slice(last_index),roof_lane)
 		return
-	if n142:
-		preload("res://world/districts/west/LookoutBank.gd").stair_wall(self,path,tile_beds)
-		path = path.slice(9)
 	wood_rail(path,roof_lane)
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
@@ -1536,36 +1523,6 @@ func orchard_corner() -> void:
 			add_child(plant)
 
 # LN143 끝단과 층계참 사이의 삼각형 턱. 화단 아래는 낮은 쪽 포장까지 받친다.
-func lookout_bed() -> void:
-	# 아랫골목 난간이 내려가는 동안 참은 수평이다. 계단 쪽에서 보이는
-	# 두 판의 톱니 모양 이음매를 수직 벽으로 닫고 끝 기둥을 받친다.
-	for row: Vector3 in [Vector3(149.18,.39,158.13),Vector3(149.582,.414,157.963),
-			Vector3(150.119,.66,157.856)]:
-		var depth := row.z-157.532
-		var middle := Vector3(row.x,36.509,-157.532-depth*.5)
-		lookout_walls.append(Rect2(row.x-row.y*.5,-row.z,row.y,depth).grow(.18))
-		piece(middle,Vector3(row.y,.961,depth),"938e80")
-		piece(middle+Vector3.UP*.505,Vector3(row.y-.003,.079,depth+.025),"9d9586")
-	var at := Vector3(148.67,37.848,-154.397)
-	var axes := Basis(Vector3.UP,-.138)
-	piece(at-Vector3.UP*.456,Vector3(1.15,.716,.69),"938e80",axes)
-	piece(at-Vector3.UP*.071,Vector3(1.11,.089,.671),"534332",axes)
-	for side: float in [-1.,1.]:
-		piece(at+axes*Vector3(0,-.048,.315*side),Vector3(1.18,.132,.089),"9d9586",axes)
-		piece(at+axes*Vector3(.542*side,-.048,0),Vector3(.094,.132,.544),"9d9586",axes)
-	var grass := HareBorder.new().build(false,false)
-	var flowers := HareBorder.new().build(true,false)
-	for i in 5:
-		var plant := MeshInstance3D.new()
-		plant.mesh = flowers if i==1 or i==3 else grass
-		plant.position = at+axes*Vector3((i-2)*.204,-.04,.107*cos(2.8*i))
-		plant.rotation.y = i*1.713
-		plant.scale = Vector3.ONE*(.86+.17*sin(i*2.))
-		plant.visibility_range_end = 48.
-		add_child(plant)
-		for side: float in [-1.,1.]:
-			porch_pots.append(at+axes*Vector3((i-2)*.225,-.446,.173*side))
-
 # 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
 func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 	if continuous_base:
@@ -1712,14 +1669,6 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
-	const Lookout := preload("res://world/districts/west/LookoutBank.gd")
-	if at.x>146.9 and at.x<150.6 and at.y< -158. and at.y> -164.4 and not lookout_yard.is_empty():
-		if Geometry2D.is_point_in_polygon(at,lookout_yard):
-			return true
-	if Lookout.GABLE.grow(.19).has_point(at) or Lookout.TERRACE.grow(.16).has_point(at):
-		return true
-	if at.x>143. and at.x<146.4 and at.y< -157. and at.y> -161. and Lookout.spur_blocked(at):
-		return true
 	const TREE := preload("res://world/districts/west/LookoutBank.gd").BANK_TREE
 	if absf(height-TREE.y)<1.25 and at.distance_squared_to(Vector2(TREE.x,TREE.z))<.36*.36:
 		return true
@@ -1753,10 +1702,6 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if absf(at.x-314.5)<9. and absf(at.y+282.5)<4.7 and thread_row.blocked(at):
 		return true
-	if absf(at.x-149.7)<1. and absf(at.y+157.8)<.6 and absf(height-36.7)<1.:
-		for wall in lookout_walls:
-			if wall.has_point(at):
-				return true
 	if QuayRise.AREA.has_point(at) and QuayRise.blocked(at,height):
 		return true
 	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:

@@ -32,6 +32,7 @@ import east_doors
 import citrus_lane
 import camera_lane
 import roof_lane
+import lookout_bend
 import ridge_forks
 import summit
 import north_ridge
@@ -156,6 +157,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_climb.pave_rows(paths,X0,Y0,SCALE,bay_stairs.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,tile_pass.courses(tmp/"world_v11.json"))
     east_climb.pave_rows(paths,X0,Y0,SCALE,ridge_link.courses())
+    east_climb.pave_rows(paths,X0,Y0,SCALE,lookout_bend.courses(tmp/'world_v11.json'))
     # 집터로 보행 범위를 넓히지 않고 기존 길에서 꺼진 부분만 메운다.
     for grid in (z,paths):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
@@ -190,6 +192,7 @@ def build_walk(read, tmp, plan, dest, additions):
     extra = extra.union(bay_stairs.area(tmp/"world_v11.json").difference(homes))
     extra = extra.union(tile_pass.area(tmp/"world_v11.json").difference(homes))
     extra = extra.union(ridge_link.area().difference(homes))
+    extra = extra.union(lookout_bend.area(tmp/'world_v11.json').difference(homes))
     # 학교 뒤 윗집 LN135. 지도에 남은 계단과 B1972 문 앞 세 단의 참만 잇는다.
     school_end = next(l for l in world['lanes'] if l['id']=='LN135')
     spine = LineString(np.asarray(school_end['pts'])[:,:2])
