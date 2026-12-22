@@ -2,7 +2,8 @@
 
   python tools/photo/assist.py plan N347 N350 N357 --note "역 지하도"          가까운 지점을 한 구간으로 묶어 설계(1~5곳)
   python tools/photo/assist.py part N284 --item "135도 문 위 처마" --heading 135 90 \\
-      --renders 렌더폴더 --code game/world/districts/west/Some.gd             그 부품의 코드만 받기
+      --renders 렌더폴더 --code game/world/districts/west/Some.gd:roof,eave   그 함수만 보내고 코드 받기
+  python tools/photo/assist.py part ... --numbers                             코드 없이 좌표·치수와 근거만 받기(먼저 써 볼 것)
   끝에 --dry-run 을 붙이면 보내지 않고 예상 비용만 본다.
 
 사진과 결과는 맥의 ~/.cache/onomichi 에만 둔다. 상한과 장부는 review.py와 함께 쓴다. 사용법은 docs/world/CLAUDE_REVIEW.md."""
@@ -21,6 +22,7 @@ import review
 ROOT = Path(__file__).resolve().parents[2]
 PART_MODEL = 'claude-fable-5-2'
 PLAN_OUTPUT, PART_OUTPUT = 24000, 64000    # part는 3.4만~4만을 써서 4만에서 한 번 잘렸다
+WHOLE = 8000                                # 이보다 긴 파일은 함수를 골라야 보낸다
 
 COMMON = """- 보이는 것과 짐작한 것을 나눠 적습니다. 가려져 안 보이는 것은 "안 보임"이라고 적습니다.
 - 사진에서 읽은 크기는 어림입니다. 미터로 단정하지 말고 문 높이, 층 높이, 길 폭에 견준 비율로 적고, 미터를 적을 때는 무엇을 기준으로 삼았는지 함께 적습니다.
@@ -49,6 +51,15 @@ PART = """당신은 일본 비탈 마을을 재현하는 Godot 4 게임의 모�
 
 """+COMMON
 
+NUMBERS = """당신은 일본 비탈 마을을 재현하는 Godot 4 게임의 측량 담당입니다. 맞지 않는 부품 하나의 위치와 치수만 고칩니다. 그림은 왼쪽이 원본, 오른쪽이 지금 렌더이고 화각은 90도입니다.
+
+- 코드를 짜지 않습니다. 표로 적습니다: 바꿀 값(함수와 변수 또는 숫자가 있는 줄), 지금 값, 새 값, 근거(어느 방향, 그림 안의 백분율).
+- 받은 코드의 좌표계와 지금 값을 기준으로, 렌더에서 보이는 크기와 원본의 비율로 새 값을 셈합니다. 셈은 한 줄로 보입니다.
+- 두 방향의 값이 어긋나면 둘 다 적고 어느 쪽을 믿을지 말합니다. 촬영 자리 문제로 보이면 새 값을 내지 말고 그렇게 말합니다.
+- 숫자로 풀리지 않고 모양을 새로 짜야 하면 그렇게 말합니다.
+
+"""+COMMON
+
 
 def image(raw):
     return {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg',
@@ -57,6 +68,44 @@ def image(raw):
 
 def say(text):
     return {'type': 'text', 'text': text}
+
+
+def pieces(text):
+    """GDScript를 머리말(함수 앞의 선언)과 {함수 이름: 코드}로 나눈다. 함수 위에 붙은 주석도 함께 담는다."""
+    lines = text.splitlines()
+    starts = []
+    for i, line in enumerate(lines):
+        m = re.match(r'(?:static )?func (\w+)', line)
+        if m:
+            while i and lines[i-1].startswith(('#', '@')):
+                i -= 1
+            starts.append((i, m[1]))
+    ends = [i for i, _ in starts[1:]]+[len(lines)]
+    return ('\n'.join(lines[:starts[0][0]] if starts else lines),
+            {name: '\n'.join(lines[i:end]).rstrip() for (i, name), end in zip(starts, ends)})
+
+
+def code(spec):
+    """'파일.gd' 또는 '파일.gd:함수,함수'를 보낼 글로 바꾼다."""
+    name, _, wanted = spec.partition(':')
+    path = (ROOT/name).resolve()
+    if not path.is_relative_to(ROOT/'game') or path.suffix != '.gd' or not path.is_file():
+        review.stop(f'{name}: game 폴더에 있는 .gd 파일만 보낼 수 있습니다.')
+    text = path.read_text()
+    head, functions = pieces(text)
+    listing = ', '.join(f'{k}({len(v)}자)' for k, v in functions.items())
+    if not wanted:
+        if len(text) > WHOLE:
+            review.stop(f'{name}: {len(text)}자라서 필요한 함수만 고르세요. 예: {name}:{next(iter(functions), "함수")}\n{listing}')
+        return f'파일 {name}\n```gdscript\n{text}\n```'
+    wanted = wanted.split(',')
+    missing = [w for w in wanted if w not in functions]
+    if missing:
+        review.stop(f'{name}에 없는 함수: {", ".join(missing)}\n{listing}')
+    others = [v.splitlines() for k, v in functions.items() if k not in wanted]
+    signatures = '\n'.join(next(x for x in lines if 'func ' in x and not x.startswith('#')) for lines in others)
+    return (f'파일 {name} (일부)\n```gdscript\n{head}\n\n'+'\n\n'.join(functions[w] for w in wanted)
+            +f'\n```\n같은 파일의 다른 함수(내용은 보내지 않음)\n```gdscript\n{signatures}\n```')
 
 
 def index():
@@ -79,7 +128,7 @@ def plan(a):
             heading = int(photo.stem.split('_h')[1][:3])
             content += [say(f'{point} 방향 {heading}도'), image(photo.read_bytes())]
             tokens += 23*23                          # 640x640
-    content.append(say('위 구간의 설계를 적어 주세요.'+(f'\n\n참고: {a.note}' if a.note else '')))
+    content.append(say('위 구간의 설계를 적어 주세요.'+(f'\n\n참고: {a.note}' if a.note else '')+review.keep(a.points, a.keep)))
     return '-'.join(a.points), 'plan', content, tokens, dict(model=review.MODEL, system=PLAN, max_tokens=PLAN_OUTPUT)
 
 
@@ -89,7 +138,7 @@ def part(a):
         review.stop('part에는 지점 하나와 --item, --heading, --renders, --code가 필요합니다.')
     past = [json.loads(p.read_text())['answer'] for p in sorted((review.HOME/point).glob('*.json'))]
     big = [x for x in past if any(i['severity'] == '큼' for i in x['issues'])]
-    if len(big) < 2 and not a.early:
+    if len(big) < 2 and not a.early and not a.numbers:
         review.stop(f'"큼"이 나온 검사가 {len(big)}번뿐입니다. 두 번 고쳐도 남을 때 쓰는 비싼 도구입니다. 그래도 필요하면 --early 를 붙이세요.')
     pairs, _ = review.find_pairs(point, a.renders.expanduser())
     content, tokens = [say(f'지점 {point}. 맡은 부품: {a.item}')], 0
@@ -101,15 +150,15 @@ def part(a):
         sheet.save(raw, 'JPEG', quality=92)
         content += [say(f'방향 {heading}도'), image(raw.getvalue())]
         tokens += review.tokens_of(sheet)
-    for name in a.code:
-        path = (ROOT/name).resolve()
-        if not path.is_relative_to(ROOT/'game') or path.suffix != '.gd':
-            review.stop(f'{name}: game 폴더의 .gd 파일만 보낼 수 있습니다.')
-        content.append(say(f'파일 {path.relative_to(ROOT)}\n```gdscript\n{path.read_text()}\n```'))
+    content += [say(code(spec)) for spec in a.code]
     if past:
         content.append(say('지난 검사:\n'+json.dumps(past[-1]['issues'], ensure_ascii=False)))
-    content.append(say(f'"{a.item}"만 고치는 코드를 적어 주세요.'+(f'\n\n지금까지 해 본 것: {a.note}' if a.note else '')))
-    return point, 'part', content, tokens, dict(model=PART_MODEL, system=PART, max_tokens=PART_OUTPUT)
+    want = '의 위치와 치수만' if a.numbers else '만 고치는 코드를'
+    content.append(say(f'"{a.item}"{want} 적어 주세요.'+(f'\n\n지금까지 해 본 것: {a.note}' if a.note else '')+review.keep([point], a.keep)))
+    if a.numbers:
+        return point, 'numbers', content, tokens, dict(model=review.MODEL, system=NUMBERS, max_tokens=PLAN_OUTPUT)
+    # 높음에서는 답의 약 9할이 생각하는 데 쓰여 한 번에 1.3~1.7달러였다.
+    return point, 'part', content, tokens, dict(model=PART_MODEL, system=PART, max_tokens=PART_OUTPUT, effort='medium')
 
 
 def main():
@@ -120,7 +169,9 @@ def main():
     cli.add_argument('--item', help='맡길 부품 하나')
     cli.add_argument('--heading', type=int, nargs='+', help='그 부품이 보이는 방향')
     cli.add_argument('--renders', type=Path)
-    cli.add_argument('--code', nargs='+', help='그 부품을 만드는 .gd 파일')
+    cli.add_argument('--code', nargs='+', help='그 부품을 만드는 파일.gd:함수,함수')
+    cli.add_argument('--numbers', action='store_true', help='코드 없이 좌표·치수와 근거만')
+    cli.add_argument('--keep', default='', help='원본과 달라도 지킬 통로·입구. 지점별로 기억하고, - 를 주면 지움')
     cli.add_argument('--early', action='store_true', help='검사 두 번 전이라도 맡기기')
     cli.add_argument('--dry-run', action='store_true')
     a = cli.parse_args()
