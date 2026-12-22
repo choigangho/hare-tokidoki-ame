@@ -34,8 +34,18 @@ class Blob:
         s.radii = None if radii is None else np.asarray(radii, float)
         s.axes = np.eye(3) if axes is None else np.asarray(axes, float)
         s.squash = np.asarray(squash, float)
+        s.bound()
+
+    def bound(s):
         r = (s.radii.max() if s.radii is not None else max(s.ra, s.rb)*s.squash.max())
         s.lo, s.hi = np.minimum(s.a, s.b)-r, np.maximum(s.a, s.b)+r
+
+    def grow(s, move, size):
+        """통째로 옮기고 키운다. move 는 점을 옮기는 함수, size 는 배율."""
+        s.a, s.b, s.k = move(s.a), move(s.b), s.k*size
+        s.ra, s.rb = s.ra*size, s.rb*size
+        s.radii = None if s.radii is None else s.radii*size
+        s.bound()
 
     def dist(s, p):
         q = (p-s.a) @ s.axes
@@ -207,7 +217,7 @@ def skin(sculpt, V, T, bones, reach=.006, rounds=10):
     for b in sculpt.blobs:
         if b.op == 'add' and b.weight > 0:
             j = bones.index(b.bone)
-            D[:, j] = np.minimum(D[:, j], b.dist(V)/b.weight)
+            D[:, j] = np.minimum(D[:, j], b.dist(V)/b.weight+getattr(b, 'shy', 0))   # shy: 이웃 뼈에 살을 양보하는 거리
     best = D.min(1, keepdims=True)
     W = np.exp(-((D-best)/reach)**2*2)
     W /= W.sum(1, keepdims=True)

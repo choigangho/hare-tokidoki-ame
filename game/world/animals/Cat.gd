@@ -1,7 +1,7 @@
 class_name HareCat extends Node3D
 ## 동네 고양이 한 마리. 모형은 tools/animals/cat.py가 만들고 앞은 -Z다.
 const Model := preload("res://world/animals/Model.gd")
-const LAYERS := 12
+const LAYERS := 16
 const FUR_FAR := 7.
 const COATS := {
 	"고등어": {},
@@ -17,6 +17,7 @@ var skeleton: Skeleton3D
 var skin: MeshInstance3D
 var fur: Array[MeshInstance3D] = []
 var paints: Array[ShaderMaterial] = []
+var eyes: ShaderMaterial
 var gaze: SkeletonModifier3D
 var now := "idle"              # 지금 하는 동작
 var goal := "idle"             # 가려는 동작
@@ -47,7 +48,7 @@ func dress(coat: String,seed := 0.) -> void:
 		if i>0:
 			skeleton.add_child(shell)
 		fur.append(shell)
-	var eyes := ShaderMaterial.new()
+	eyes = ShaderMaterial.new()
 	eyes.shader = preload("res://shaders/CatEye.gdshader")
 	for key in ["iris","inner"]:
 		if look.has(key):
@@ -145,4 +146,6 @@ func follow() -> void:
 		var v := skin.get_blend_shape_value(k)
 		for i in range(1,fur.size()):
 			fur[i].set_blend_shape_value(k,v)
-	paints[0].set_shader_parameter("blink",skin.get_blend_shape_value(skin.find_blend_shape_by_name("blink")))
+	var shut := skin.get_blend_shape_value(skin.find_blend_shape_by_name("blink"))
+	paints[0].set_shader_parameter("blink",shut)
+	eyes.set_shader_parameter("blink",shut)

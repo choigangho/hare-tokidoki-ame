@@ -141,9 +141,10 @@ def build(name):
     for label, fine in animal.LEVELS:
         V, T = sc.surface(s, *animal.grid(fine))
         N = sc.unit(s.grad(V))
-        top, w = sc.skin(s, V, T, animal.NAMES)
-        color, rim, lay = animal.paint(V, N, top, w)
-        a = attributes(g, V, N, top, w, lay, color, V[:, :2], np.stack([V[:, 2], rim], 1))
+        top, w = sc.skin(s, V, T, animal.NAMES, **getattr(animal, "SKIN", {}))
+        color, rim, lay, *home = animal.paint(V, N, top, w)
+        home = home[0] if home else V                # 무늬를 계산하는 자리
+        a = attributes(g, V, N, top, w, lay, color, home[:, :2], np.stack([home[:, 2], rim], 1))
         d = correctives(animal, s, V, T, N, top, w)
         shapes = list(d)
         targets = [dict(POSITION=g.acc(g3(x), 'VEC3', 34962, bounds=True)) for x in d.values()]

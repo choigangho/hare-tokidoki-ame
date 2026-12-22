@@ -3,10 +3,8 @@ shader_type spatial;
 varying vec3 rest;
 varying vec3 way;
 varying vec4 mask;
-varying float rim;
 void vertex() {
 	rest = vec3(UV,UV2.x);
-	rim = UV2.y;
 	mask = COLOR;
 	way = vec3(-TANGENT.z,TANGENT.y,TANGENT.x);
 }
@@ -18,13 +16,19 @@ void fragment() {
 	vec3 flesh = leather*(.86+.2*noise3(rest*900.));
 	tint = mix(tint,flesh,smoothstep(.25,.62,mask.b));
 	// 눈가의 검은 테. 눈을 감으면 가늘게 모인 선이 된다
-	vec3 e = vec3(rest.x-.2375,rest.y-.3035,abs(rest.z)-.0195);
-	float line = smoothstep(.0013,.0004,abs(e.y+.0032-.30*(-e.x*.4+e.z*.92)-15.*e.z*e.z))*smoothstep(.0115,.0095,length(e.xz));
-	float dark = mix(smoothstep(.35,.75,rim),line,smoothstep(.4,.9,blink));
-	tint = mix(tint,vec3(.035,.026,.022),dark*.93);
+	vec3 e = vec3(rest.x-.2350,rest.y-.3005,abs(rest.z)-.0225);
+	float line = smoothstep(.0013,.0004,abs(e.y+.0032-.30*(-e.x*.4+e.z*.92)-15.*e.z*e.z))*smoothstep(.0148,.0120,length(e.xz));
+	vec3 look = normalize(vec3(1.,.02,.40));
+	float round_eye = length((e-look*dot(e,look))*vec3(1.,1.08,1.));
+	float ring = smoothstep(.0141,.0130,round_eye)*step(length(e),.0300);
+	float dark = mix(ring,line,smoothstep(.4,.9,blink));
+	tint = mix(tint,vec3(.055,.036,.028),dark*.9);
 	// 입술 사이 골
-	float lips = smoothstep(.0011,.0004,length(vec2(rest.y-.2742+max(0.,.2665-rest.x)*.09,0.)))*step(.2460,rest.x)*step(abs(rest.z),.0185)*step(rest.y,.279);
-	tint = mix(tint,tint*.35,lips);
+	float w = abs(rest.z);
+	float curve = .2746-.0032*sin(PI*clamp(w/.0125,0.,1.15));
+	float lips = smoothstep(.0009,.0003,abs(rest.y-curve))*smoothstep(.0142,.0120,w)*step(.2440,rest.x);
+	lips = max(lips,smoothstep(.0008,.0003,w)*step(.2746,rest.y)*step(rest.y,.2850)*step(.2560,rest.x)*.8);
+	tint = mix(tint,vec3(.16,.09,.08),lips*.85);
 	ALBEDO = tint;
 	ROUGHNESS = mix(.88,.48,smoothstep(.4,.8,mask.b)*step(.262,rest.x));
 	SPECULAR = .25;
@@ -36,4 +40,8 @@ void fragment() {
 	float det = dot(dx,r1);
 	vec3 grad = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2);
 	NORMAL = normalize(abs(det)*NORMAL-grad*.6);
+	// 감은 눈꺼풀은 펴진 면을 따라 빛을 받는다
+	vec3 flat_side = normalize(cross(dx,dy));
+	flat_side *= dot(flat_side,VIEW)<0. ? -1. : 1.;
+	NORMAL = normalize(mix(NORMAL,flat_side,smoothstep(.0185,.0165,round_eye)*step(length(e),.0300)*smoothstep(.2,.7,blink)));
 }
