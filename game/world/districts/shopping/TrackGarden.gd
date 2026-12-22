@@ -19,7 +19,7 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("timber",timber)
 		return mat
 	var material := super.part_material(tint) as StandardMaterial3D
-	if tint in [STONE,"946253","75493e"]:
+	if tint in [STONE,"896151","684a40"]:
 		material.albedo_texture = cement
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true
@@ -178,8 +178,8 @@ func plant_group(mesh: Mesh,plants: Array[Transform3D]) -> void:
 # N312·N319. 현관과 마당은 살리고 도로에서 보이는 여섯 층의 발코니를 덧댄다.
 # B2432 앞면 길이 20.07m. 안쪽 깊이와 뒷창 위치는 추정.
 func balcony() -> void:
-	const BRICK := "946253"
-	const DARK := "75493e"
+	const BRICK := "896151"
+	const DARK := "684a40"
 	const FRAME := "604d47"
 	const PANE := "35373b"
 	const STEP := 2.69
@@ -237,7 +237,8 @@ func covered_walk() -> void:
 	for j in range(0,13,3):
 		var x := 2.25+1.38*j
 		var z := -fence_depth(x)
-		piece(Vector3(x,1.87,z),Vector3(.121,3.72,.121),"81766d")
+		if j!=12:
+			piece(Vector3(x,1.87,z),Vector3(.121,3.72,.121),"81766d")
 		span(Vector3(x,2.78,z),Vector3(x,3.62,-4.58),.098,.1,"81766d")
 	# 깊은 창틀과 유리문은 기존 화단 뒤 벽 쪽에만 둔다.
 	for j in 5:
@@ -257,6 +258,13 @@ func frontage() -> void:
 	for x: float in [4.1,7.65,8.87,11.96,14.01,15.21]:
 		var crown := Basis(Vector3.UP,x).scaled(Vector3(1.56,2.7+.44*sin(x),1.56))
 		gear.put("pot_shrub",Transform3D(crown,Vector3(x,.04,-1.32)))
+	# N314. 골목 입구는 비워 두고 마지막 기둥을 변압기 지지대로 쓴다.
+	var pole := Transform3D(Basis(Vector3.UP,PI*.5)*1.07,Vector3(18.81,.11,-fence_depth(18.81)))
+	gear.put("pole",pole)
+	gear.put("pole_trans",pole)
+	var corner := to_local(Vector3(213.7,3.18,-49.35))
+	for h: float in [5.78,6.15]:
+		gear.wire(pole*Vector3(.22,h,0),corner+Vector3.UP*h,.09,.021)
 	gear.finish()
 	# 녹색 세로 깃발과 잎사귀 무늬
 	var post := Vector3(17.13,.09,-2.72)

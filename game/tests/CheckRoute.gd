@@ -6469,6 +6469,14 @@ func check_train() -> void:
 		if not passed or rail.closed[i] or rail.blocks(Vector2(point.x,point.z)):
 			push_error("[town] 열차 통과 후 건널목 열림 실패")
 			failed = true
+	# N314. 열차가 지나간 뒤 보호판은 남고 차단봉 안쪽 양 끝은 열린다.
+	for side: float in [-1.,1.]:
+		var p := Vector2(rail.CENTERS[0].x,rail.CENTERS[0].z)
+		var guard := p+Vector2(rail.GUARD_X*side,rail.GUARD_Z).rotated(-rail.ANGLES[0])
+		var lane := p+Vector2(rail.WIDTH[0]*side,rail.GUARD_Z).rotated(-rail.ANGLES[0])
+		if not rail.blocks(guard) or rail.blocks(lane):
+			push_error("[town] 건널목 보호판과 열린 차단기 사이 통로 확인")
+			failed = true
 	rail.elapsed = initial
 	rail.advance(0.,town.walker.eye)
 	if not failed:

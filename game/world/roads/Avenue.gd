@@ -18,13 +18,13 @@ var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e"]:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","497f8d","556e70"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","497f8d","556e70"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -65,10 +65,9 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		lamp(base,sides[i] if i==14 else -sides[i])
 		walker.lamp_posts.append(base)
 	crossing(walker)
-	# N312의 교차로 중앙에서 역 방향 유도선까지.
-	for i in range(0,6,2):
-		var a := line[i]+Vector3.UP*.023
-		span(a,a.lerp(line[i+1]+Vector3.UP*.023,.87),.147,.013,PAINT)
+	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
+	for i in 6:
+		strip(i,0,.13,.023,.014,"cf963e")
 	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
 	for i in 6:
 		edge(i,-1.)
@@ -211,15 +210,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var b := points[i+1]
 		var side := sides_at[i]
 		var next := sides_at[i+1]
-		# N312 큰길에서 건널목을 가로지르는 짧은 점선. 양끝 기존 실선과 잇는다.
-		if j==42:
-			var start := a+side*.96
-			var end := points[-1]
-			for dash in 6:
-				var left := start.lerp(end,dash/6.)
-				var right := start.lerp(end,(dash+.5)/6.)
-				span(left+Vector3.UP*.023,right+Vector3.UP*.023,.147,.013,PAINT)
-		if j<42 and (j<15 or j>=19):
+		if j<15 or j>=19:
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)
 			var db := station_offset(j+1)
@@ -475,11 +466,7 @@ func florist_corner(walker: Walk) -> void:
 	finish_tubes(tubes,24)
 	for i in range(6,14):
 		strip(i,-5.08,.294,.019,.022,"d9b14b")
-	# 선로 옆의 청색 정차 표시와 백선
-	for i in range(6,21):
-		strip(i,2.34,.1,.019,.012,PAINT)
-		if i in [12,13]:
-			strip(i,3.07,1.29,.017,.012,"497f8d")
+	bicycle_lane(walker)
 	rail_corner(walker)
 
 # 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
@@ -516,3 +503,41 @@ func rail_corner(walker: Walk) -> void:
 	clumps.mesh = grass.mesh_from_faces()
 	clumps.visibility_range_end = 57.
 	add_child(clumps)
+
+# N314·N307. 선로 쪽 회전 유도 점선은 자전거 차로 입구에서 실선으로 바뀐다.
+func bicycle_lane(walker: Walk) -> void:
+	for k in range(1,8):
+		var pos := line[0]+sides[0]*3.75+(line[0]-line[1])*k
+		var end := pos+(line[1]-line[0])*.52
+		pos.y = walker.height_at(Vector2(pos.x,pos.z))
+		end.y = walker.height_at(Vector2(end.x,end.z))
+		if is_finite(pos.y) and is_finite(end.y):
+			span(pos+Vector3.UP*.029,end+Vector3.UP*.029,.193,.013,PAINT)
+	for i in range(0,21):
+		var d := 3.75-1.41*smoothstep(11.,21.,i)
+		var d2 := 3.75-1.41*smoothstep(11.,21.,i+1)
+		var a := line[i]+sides[i]*d+Vector3.UP*.019
+		var b := line[i+1]+sides[i+1]*d2+Vector3.UP*.019
+		if i<9:
+			var tip := a.lerp(b,.51)
+			a.y = walker.height_at(Vector2(a.x,a.z))+.026
+			tip.y = walker.height_at(Vector2(tip.x,tip.z))+.026
+			if is_finite(a.y) and is_finite(tip.y):
+				span(a,tip,.196,.012,PAINT)
+		else:
+			span(a,b,.107,.012,PAINT)
+		if i>=8 and i<=15:
+			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"497f8d" if i>=14 else "556e70")
+	var mark := StopMark.new()
+	add_child(mark)
+	mark.load_type()
+	var back := (line[10]-line[14]).normalized()
+	mark.basis = Basis(Vector3.UP.cross(back).normalized()*.88,Vector3.UP,back*.52)
+	var paint := part_material(PAINT)
+	for j in 3:
+		var i := 13-j
+		var center := line[i]+sides[i]*(4.61-1.41*smoothstep(11.,21.,i))
+		var rise := func(at: Vector2) -> float:
+			var offset := Vector3(at.x,center.y,at.y)-center
+			return center.y+offset.dot(back)*back.y+.039
+		mark.paint_glyph("自転車"[j],center,paint,rise)

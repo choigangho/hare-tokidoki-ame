@@ -3,6 +3,9 @@ class_name HareRailway extends Node3D
 const Sound := preload("res://world/railway/RailSound.gd")
 const Car := preload("res://world/buildings/Local.gd")
 const Parts := preload("res://world/buildings/Structure.gd")
+const GUARD_X := 6.81
+const GUARD_Z := 6.16
+const GUARD_LENGTH := 3.76
 const SPEED := 11.5
 const PERIOD := 108.
 const CENTERS := [Vector3(190.13,3.69,-58.58),Vector3(304.37,4.97,-134.03)]
@@ -83,6 +86,14 @@ func crossing(i: int) -> void:
 			stand.piece(foot+Vector3.UP*2.15,Vector3(.83,.315,.21),"23282b")
 			beacon(i,foot+Vector3(0,2.15,.112*sign_side),.223)
 	if i==0:
+		for side: float in [-1.,1.]:
+			var mid := Vector3(side*GUARD_X,-.07,GUARD_Z)
+			stand.piece(mid+Vector3.DOWN*.23,Vector3(GUARD_LENGTH+.23,.22,.25),"ce9432")
+			for dx: float in [-.87,.87]:
+				stand.piece(mid+Vector3(dx,.07,0),Vector3(.09,.64,.09),"565552")
+			stand.piece(mid+Vector3.UP*.236,Vector3(GUARD_LENGTH,.35,.14),"eac263")
+			for k in 11:
+				stand.piece(mid+Vector3((k-5)*.329,.236,0),Vector3(.159,.354,.156),"302e29",Basis(Vector3.BACK,-side*.51))
 		for point: Vector3 in SIGNALS:
 			var signal_at := stand.to_local(point)
 			if point==SIGNALS[0]:
@@ -97,6 +108,9 @@ func crossing(i: int) -> void:
 					stand.tube(lenses,signal_at+Vector3(side*.38,0,.043),.121,.036,"672828",0.,PI*.5)
 				stand.finish_tubes(lenses,20)
 			beacon(i,signal_at,.38)
+			# 남쪽 두 곳은 기존 철도 모델에 교차판이 있어 점멸등만 맞춘다.
+			if point==SIGNALS[2] or point==SIGNALS[3]:
+				continue
 			# 역 북쪽에서 선로 양편 경보등의 위치를 알리는 주황색 교차판.
 			stand.piece(signal_at+Vector3.UP*.43,Vector3(.079,.83,.079),"514d43")
 			for tilt: float in [-.65,.65]:
@@ -127,6 +141,12 @@ func inside(i: int,point: Vector3) -> bool:
 	return absf(local.x)<WIDTH[i]+.42 and absf(local.z)<DEPTH[i]+.15
 
 func blocks(at: Vector2) -> bool:
+	# N314 남쪽 양옆 보호판은 차단기가 열렸을 때도 남는다.
+	var rel := at-Vector2(CENTERS[0].x,CENTERS[0].z)
+	if rel.length_squared()<130.:
+		var local := rel.rotated(ANGLES[0])
+		if absf(absf(local.x)-GUARD_X)<GUARD_LENGTH*.5+.2 and absf(local.y-GUARD_Z)<.33:
+			return true
 	for i in range(2):
 		if closed[i] and inside(i,Vector3(at.x,CENTERS[i].y,at.y)):
 			return true
