@@ -68,6 +68,8 @@ func blocked(at: Vector2) -> bool:
 				return true
 	var p := local_point(at)
 	var flat := Vector2(p.x,p.z)
+	if (p.x>=6.82 and p.x<8.46 or p.x>9.87 and p.x<=11.87) and p.z>1.4 and p.z<wall_depth(p.x)+.24:
+		return true
 	if SIDE_GATE.grow(.13).has_point(flat) or RECESS.grow(.14).has_point(flat) or BOARDS.grow(.14).has_point(flat):
 		return true
 	if EAVE.grow(.18).has_point(flat) or EAVE_TREE.distance_squared_to(flat)<.27*.27:
@@ -193,6 +195,7 @@ func build(hill: Node3D) -> void:
 	stepped_blocks()
 	yard_eave(hill.tile_beds)
 	passage(hill.tile_beds)
+	descent_wall(hill.tile_beds)
 	if DisplayServer.get_name()!="headless":
 		bend_stones(hill.aggregate)
 	finish_parts()
@@ -223,29 +226,38 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 			plants.append(["fern",p.x,p.y,p.z,.38+.08*sin(j),i+1.3*j])
 	# 아래쪽 계단 너머에서 뻗은 나무 사이로 바다를 남긴다.
 	var base := Vector3(10.96,-1.64,4.63)
-	var trunk := base+Vector3(-.57,3.98,.08)
+	var trunk := base+Vector3(-.57,3.85,.45)
 	span(base,trunk,.19,.16,"534739")
 	for i in 9:
-		var split := trunk+Vector3(1.26*cos(i*2.4),.39+.23*i,1.21*sin(i*2.4))
+		var split := trunk+Vector3(1.26*cos(i*2.4),.39+.23*i,1.03*sin(i*2.4))
 		span(trunk,split,.078,.069,"514338")
 		for j in 5:
-			var ray := Vector3(.84*cos(i+j*2.4),.19+.3*cos(j+i),.87*sin(i+j*2.4))
+			var ray := Vector3(.84*cos(i+j*2.4),.19+.3*cos(j+i),.69*sin(i+j*2.4))
 			var tip := split+ray
-			span(split,tip,.036,.032,"514338")
+			span(split,tip-Vector3.UP*.17,.036,.032,"514338")
 			var p := transform*tip
 			plants.append(["shrub",p.x,p.y,p.z,.79+.21*sin(j+i),i*.91+j])
 	# 난간 바깥 비탈에서 자라 계단 쪽으로 기운 잎과 잔가지.
-	for j in range(6,14):
+	for j in range(3,14):
 		var x := 6.31+j*.41
-		var h := 2.04-.373*(x-5.24)
-		var root := Vector3(x,h-.92,3.94+.14*cos(j))
-		var fork := Vector3(x+.14*sin(j),h+.21,4.02)
+		var h := 2.19-.373*(x-5.24)+.12*sin(j*1.75)
+		var root := Vector3(x,h-.92,3.81+.14*cos(j))
+		var fork := Vector3(x+.14*sin(j),h+.32,3.72)
 		span(root,fork,.061,.064,"584232")
 		for k in 4:
 			var tip := fork+Vector3(.34*cos(j+k*2.4),.22*k+.22*sin(j),.23*sin(k*2.4))
 			span(fork,tip,.028,.027,"514338")
 			var p := transform*tip
-			plants.append(["shrub",p.x,p.y,p.z,.55+.16*sin(j*2.+k),k*.92+j])
+			plants.append(["shrub",p.x,p.y,p.z,.41+.115*sin(j*2.+k),k*.92+j])
+		if j>=4:
+			var runner := fork+Vector3(.06,.17,-.42)
+			span(fork,runner,.019,.02,"514338")
+			for k in 3+j%4:
+				var down := runner+Vector3(.045*cos(k),-.128,.018*sin(k))
+				span(runner,down,.014,.013,"544236")
+				var leaf := transform*down
+				plants.append(["shrub",leaf.x,leaf.y,leaf.z,.19+.045*sin(j+k),j+k*.83])
+				runner = down
 	# 윗길의 붉은 골판과 기단, 기단을 따라 꺾이는 빗물관.
 	var rim := RIM
 	var axis := RUN.normalized()
@@ -535,3 +547,79 @@ func passage_rail(hill: Node3D,run: Array) -> void:
 	lower.push_front(rail_point(BOARDS.end.x,1.43,3.2))
 	hill.fence(upper)
 	hill.fence(lower)
+
+
+# N197 내리막. 쪽문을 남기고 계단을 따라 낮아지는 왼쪽 담을 잇는다.
+func wall_depth(x: float) -> float:
+	return 1.62+.074*(x-6.82)
+
+func descent_wall(plants: Array) -> void:
+	var axis := Vector3(1,0,.074).normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	for i in 9:
+		var width := .41 if i<4 else .4
+		var x := 6.82+width*(i+.5) if i<4 else 9.87+width*(i-3.5)
+		var top := 3.02-.2*i if i<4 else 1.55-.20*(i-4)
+		var cap := Vector3(x,top,wall_depth(x))
+		piece(cap-Vector3.UP*1.14,Vector3(width+.002,2.27,.152),"stone",frame)
+		for j in 10:
+			var face := cap+frame.z*.066-Vector3.UP*(.124+.2*j)
+			piece(face,Vector3(width-.004,.194,.08),"stone",frame)
+		piece(cap,Vector3(width+.009,.072,.251),"rim",frame)
+		var root := cap-frame.z*.28-Vector3.UP*1.27
+		var fork := root+Vector3(.076*cos(i),1.36,.042)
+		span(root,fork,.047,.055,"514338")
+		for j in 5:
+			var leaf := fork+Vector3(.23*cos(i+j*2.4),.16*j,.2*sin(j*2.4+i))
+			span(fork,leaf,.022,.026,"514338")
+			var pos := transform*leaf
+			plants.append(["shrub",pos.x,pos.y,pos.z,.34+.09*sin(j+i),i+j*.73])
+		if i in [0,2,4,7]:
+			var trail := cap+Vector3(0,.028,.11)
+			for k in 5+i%4:
+				var next := cap+Vector3(.064*sin(i+k),-.088*k,.14)
+				span(trail,next,.011,.014,"534834")
+				trail = next
+				var pos := transform*next
+				plants.append(["shrub",pos.x,pos.y,pos.z,.136-.008*k,i+.91*k])
+
+# N197의 긴 내리막은 기존 보행면과 단별 폭을 따라 닳은 회색 포장으로 덮는다.
+func descent_finish(lips: Array,grain: Texture2D) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/PressSteps.gdshader")
+	material.set_shader_parameter("grain",grain)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(material)
+	for i in range(1,16):
+		var lip: Array = lips[i]
+		var above: Array = lips[i-1]
+		var y: float = lip[2]+.009
+		var a := Vector3(lip[0],y,-lip[1])
+		var b := Vector3(lip[3],y,-lip[4])
+		var c := Vector3(above[3],y,-above[4])
+		var d := Vector3(above[0],y,-above[1])
+		var prev := PackedVector3Array()
+		for j in 17:
+			var t := j/16.
+			var front := a.lerp(b,t)
+			var back := d.lerp(c,t)
+			var chip := .012+.011*sin(i+j*2.4)
+			var band := PackedVector3Array([front-Vector3.UP*.017,front+front.direction_to(back)*chip,front.lerp(back,.09),back])
+			if j>0:
+				var wear := .62+.36*sin(t*PI)+.05*cos(j+i)
+				for k in 3:
+					for idx: int in [k,k+1,k+5,k,k+5,k+4]:
+						var point := prev[idx] if idx<4 else band[idx-4]
+						var tint := Color("aeb0a9").srgb_to_linear()*wear*float([.36,.73,1.,.77][idx%4])
+						tint.a = 1.
+						surface.set_color(tint)
+						surface.set_uv(Vector2(point.x,point.z))
+						surface.add_vertex(to_local(point))
+			prev = band
+	surface.generate_normals()
+	var finish := MeshInstance3D.new()
+	finish.mesh = surface.commit()
+	add_child(finish)
