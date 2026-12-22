@@ -102,6 +102,49 @@ void fragment() {
 }"""
 	return board_code
 
+# 잎과 꽃잎. 상자 대신 마름모 두 면으로 그려 면 수를 1/6로 줄인다. 그림자는 속 덩어리가 대신 드리운다.
+var cards := {}
+func card(p: Vector3,extent: Vector3,tint: String,axes := Basis.IDENTITY) -> void:
+	# 가장 얇은 축이 앞을 보게 돌린다.
+	var thin := extent.min_axis_index()
+	var turn := axes
+	var size := Vector2(extent.x,extent.y)
+	if thin==0:
+		turn = axes*Basis(Vector3.UP,PI*.5)
+		size = Vector2(extent.z,extent.y)
+	elif thin==1:
+		turn = axes*Basis(Vector3.RIGHT,PI*.5)
+		size = Vector2(extent.x,extent.z)
+	if not cards.has(tint):
+		cards[tint] = []
+	cards[tint].append(Transform3D(turn*Basis.from_scale(Vector3(size.x*1.35,size.y*1.35,size.x*2.7)),p))
+
+func finish_cards(label: String,reach: float) -> void:
+	for tint: String in cards:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Vector3 in [Vector3(0,.5,0),Vector3(.5,.06,.08),Vector3(0,-.5,0),Vector3(0,.5,0),Vector3(0,-.5,0),Vector3(-.5,.06,.08)]:
+			tool.add_vertex(q)
+		tool.generate_normals()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(tint)
+		mat.roughness = .85
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		tool.set_material(mat)
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = tool.commit()
+		batch.instance_count = cards[tint].size()
+		for i in batch.instance_count:
+			batch.set_instance_transform(i,cards[tint][i])
+		var node := MultiMeshInstance3D.new()
+		node.name = label
+		node.multimesh = batch
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = reach
+		add_child(node)
+	cards.clear()
+
 func frame(origin: Vector3,x: Vector3) -> void:
 	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),origin)
 

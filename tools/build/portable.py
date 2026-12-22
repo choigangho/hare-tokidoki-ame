@@ -52,7 +52,7 @@ def files():
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # LaneShore.gd와 LaneMouth.gd의 벽·돌·천막
-    for key in ('p_siding_stone','p_lithin','p_spandrel','p_stone_riser','p_shikkui','p_conc_broom','p_tw_brick_stretcher','p_asphalt_patched','p_block_cmu','p_granite_tread'):
+    for key in ('p_siding_stone','p_lithin','p_spandrel','p_stone_riser','p_shikkui','p_conc_broom','p_tw_brick_stretcher','p_asphalt_patched','p_block_cmu','p_granite_tread','p_tin_rust','p_stone_rubble'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # PlazaHouse.gd의 기와

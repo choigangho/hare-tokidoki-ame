@@ -1,0 +1,118 @@
+"""신사 아랫마당(ShrineYard.gd). 돌문을 지나는 돌단과 모래 마당. a는 돌문 가운데에서 동쪽, b는 안쪽이다."""
+import json
+import numpy as np
+from shapely import LineString,Polygon,contains_xy,unary_union
+
+GATE = np.array([274.55,194.9]); A = np.array([.9375,.3481]); B = np.array([-.3481,.9375])
+TREADS = [(-1.75,-1.40,23.55),(-1.40,-1.05,23.70),(-1.05,1.0,23.90),(1.0,5.9,24.08),(5.9,6.26,24.238),(6.26,6.62,24.396),(6.62,6.98,24.554),(6.98,7.34,24.712),(7.34,7.70,24.87),(7.70,8.35,25.03)]
+
+
+def spot(a,b):
+    return GATE+a*A+b*B
+
+
+AREA = Polygon([spot(-2.95,-1.72),spot(2.95,-1.72),spot(2.95,8.1),spot(-2.95,8.1)])
+# 모래가 드러난 마당
+WEST_COURT = Polygon([(262.2,203.4),(267.6,199.8),(271.2,201.9),(274.2,203.4),(276.8,204.8),(277.0,209.3),(279.6,211.3),(287.8,213.4),(291.0,219.2),(287.6,221.4),(279.0,216.2),(270.2,212.9),(263.8,214.3),(260.4,209.0)])
+EAST_COURT = Polygon([(285.6,213.2),(290.6,213.3),(291.2,211.6),(291.9,206.6),(296.6,206.6),(300.6,208.6),(303.6,211.6),(304.4,216.4),(304.0,220.6),(300.2,219.9),(296.6,218.6),(292.6,218.6),(291.4,220.6),(287.0,219.4)])
+COURT = unary_union([WEST_COURT,EAST_COURT])
+# 동쪽 문(ShrineEast.gd). a는 문에서 골목 쪽으로 내려가는 길이, b는 그 왼쪽(북)이다.
+EXIT = np.array([302.45,219.0]); DOWN = np.array([.982,.1889]); LEFT = np.array([-.1889,.982])
+EXIT_TOP,EXIT_LOW,EXIT_COUNT,EXIT_RUN,EXIT_AT = 25.25,23.38,12,.31,.45
+
+
+def door(a,b):
+    return EXIT+a*DOWN+b*LEFT
+
+
+EXIT_AREA = Polygon([door(.40,-1.12),door(4.35,-1.12),door(4.35,1.12),door(.40,1.12)])
+# 手水舎(B2089). 네 모서리의 가운데와 긴 쪽 방향
+BASIN = np.array([290.65,209.26]); BASIN_U = np.array([.953,.303]); BASIN_V = np.array([-.303,.953])
+# 마당 동쪽과 남쪽을 두르는 기와 담
+EDGE = [LineString([(305.55,218.4),(305.4,216.8),(305.45,213.),(305.3,208.7),(302.4,207.5),(298.5,206.3),(294.5,205.0),(291.4,204.1),(288.2,203.7)]),
+        LineString([(304.95,220.75),(304.6,224.2),(303.3,226.9),(301.7,228.0)])]
+BEDS = [LineString([(268.4,212.6),(272.2,211.6),(276.4,213.6),(281.5,215.8)]),LineString([(277.3,204.2),(277.2,208.6)]),LineString([(261.8,203.8),(266.4,200.4)]),
+        LineString([(286.8,213.9),(288.3,214.0),(289.6,214.2)]),LineString([(304.4,215.6),(304.5,212.6),(304.2,209.9),(302.,208.6)]),LineString([(297.6,207.2),(293.4,205.9)])]
+# 배전 석축 앞의 꽃밭
+FLOWERS = Polygon([(293.9,219.4),(296.6,219.7),(300.2,221.1),(302.4,222.3),(301.8,226.3),(299.4,226.2),(293.6,223.7)])
+
+
+def paving(z,mask,x0,y0,scale):
+    left,low = 268,191
+    iy,ix = np.indices((14*scale,14*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    e = np.stack([ix/scale+x0,iy/scale+y0],-1)-GATE; a,b = e@A,e@B
+    shut = (abs(a)<3.2)&(b>-.75)&(b<8.0)
+    mask[iy[shut],ix[shut]] = True
+    level = np.full(a.shape,np.nan)
+    for lo,hi,h in TREADS:
+        wide = 1.32 if -.75<=lo+1e-6 or hi<=1.0 and lo>-1.1 else 2.8
+        if hi>1.0:
+            wide = 2.15
+        level[(b>=lo)&(b<hi)&(abs(a)<wide)] = h
+    # 앞 디딤단은 돌문 기둥 바깥까지 넓다.
+    level[(b>=-1.05)&(b<-.85)&(abs(a)<2.8)] = 23.90
+    ok = np.isfinite(level)
+    z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
+    z,mask = exit_steps(z,mask,x0,y0,scale)
+
+
+def exit_steps(z,mask,x0,y0,scale):
+    left,low = 286,202
+    iy,ix = np.indices((28*scale,23*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    p = np.stack([ix/scale+x0,iy/scale+y0],-1)
+    # 담과 手水舎의 물그릇, 기둥
+    shut = np.zeros(ix.shape,bool)
+    for line in EDGE:
+        shut |= contains_xy(line.buffer(.36),p[...,0],p[...,1])
+    q = p-BASIN; u,v = q@BASIN_U,q@BASIN_V
+    shut |= (abs(u)<1.15)&(abs(v)<.72)
+    shut |= (abs(abs(u)-1.62)<.24)&(abs(abs(v)-2.0)<.24)
+    e = p-EXIT; a,b = e@DOWN,e@LEFT
+    shut |= (a>-.2)&(a<4.45)&(abs(b)<1.5)
+    mask[iy[shut],ix[shut]] = True
+    level = np.full(a.shape,np.nan)
+    rise = (EXIT_TOP-EXIT_LOW)/EXIT_COUNT
+    lane = (abs(b)<.84)&(a>-.3)&(a<4.75)
+    level[lane] = EXIT_TOP-rise*np.clip(np.floor((a[lane]-EXIT_AT)/EXIT_RUN)+1,0,EXIT_COUNT)
+    deck = (abs(u)<2.2)&(abs(v)<2.6)&~shut
+    level[deck] = 25.50
+    ok = np.isfinite(level)
+    z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
+    return z,mask
+
+
+def wear(field,scale,origin):
+    """숲길 자국(trails.py)에 마당을 더한다. 가장자리 60 cm에 걸쳐 흐려진다."""
+    import shapely
+    l,b,r,t = COURT.bounds
+    x0,x1 = int((l-1-origin[0])*scale),int((r+1-origin[0])*scale); y0,y1 = int((b-1-origin[1])*scale),int((t+1-origin[1])*scale)
+    y,x = np.mgrid[y0:y1,x0:x1]
+    p = shapely.points(x/scale+origin[0],y/scale+origin[1])
+    edge = shapely.distance(COURT.boundary,p)*np.where(shapely.contains(COURT,p),1,-1)
+    wave = .22*np.sin(x/scale*2.3)+.18*np.sin(y/scale*3.1+x/scale)
+    field[y0:y1,x0:x1] = np.maximum(field[y0:y1,x0:x1],np.clip((edge+.25+wave)/.62,0,1)*.93)
+
+
+def plants(path):
+    rows = json.loads(path.read_text()); rng = np.random.default_rng(58)
+    zone = AREA.buffer(.5).union(EXIT_AREA.buffer(.5)).union(Polygon([BASIN+u*BASIN_U+v*BASIN_V for u,v in [(-2.6,-3),(2.6,-3),(2.6,3),(-2.6,3)]]))
+    inner = COURT.buffer(-.15)
+    keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not (r[0] in ('sedge','bloom','ajisai','shrub') and contains_xy(inner,r[1],-r[3]))]
+    print('[town12] 신사 아랫마당의 풀',len(rows)-len(keep),'포기 제거')
+    # 길을 막던 감나무 두 그루는 꽃밭과 담 옆으로 옮겨 작게 심는다.
+    for r in keep:
+        for old,new,size in [((290.96,215.98),(296.3,221.9),.46),((301.05,216.96),(303.3,214.2),.62)]:
+            if r[0]=='kaki' and abs(r[1]-old[0])<.1 and abs(-r[3]-old[1])<.1:
+                r[1],r[3],r[4] = new[0],-new[1],size
+    for _ in range(150):
+        x,y = rng.uniform([293.6,219.4],[302.4,226.3])
+        if not contains_xy(FLOWERS,x,y) or np.hypot(x-298.19,y-223.92)<.9:
+            continue
+        kind = rng.choice(['sedge','fern','ajisai','shrub'],p=[.42,.34,.12,.12])
+        keep.append([str(kind),*np.round([x,25.27,-y,rng.uniform(.3,.5) if kind=='shrub' else rng.uniform(.6,1.05),rng.uniform(-3,3)],3).tolist()])
+    for line in BEDS:
+        for t in np.arange(0,line.length,.34):
+            x,y = np.array(line.interpolate(t).coords[0])+rng.normal(0,.28,2)
+            kind = rng.choice(['shrub','ajisai','fern','sedge'],p=[.34,.16,.25,.25])
+            keep.append([str(kind),*np.round([x,25.27 if x>287.5 else 25.18 if y>210 else 25.05,-y,rng.uniform(.45,.85) if kind=='shrub' else rng.uniform(.7,1.2),rng.uniform(-3,3)],3).tolist()])
+    path.write_text(json.dumps(keep,separators=(',',':')))

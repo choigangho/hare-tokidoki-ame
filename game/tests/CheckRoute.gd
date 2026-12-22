@@ -169,6 +169,7 @@ func run() -> void:
 		check_rail_walk()
 		check_sando()
 		check_upper_lane()
+		check_shrine_east()
 		check_school_steps()
 		check_tile_path()
 		check_repair_shop()
@@ -1889,10 +1890,35 @@ func check_upper_lane() -> void:
 			route.reverse()
 	print("[town] 돌계단 동쪽 집 앞길과 돌단, 위 골목 세 줄 왕복 통과")
 
+# 돌문에서 마당을 지나 동쪽 문의 돌계단으로 골목까지, 그리고 手水舎 바닥까지 걷는다.
+func check_shrine_east() -> void:
+	var walker := town.walker
+	var ways := [[Vector2(275.2,193.2),Vector2(273.6,197.6),Vector2(272.0,202.0),Vector2(270.8,206.0),Vector2(276.4,210.9),Vector2(282.6,213.9),Vector2(287.8,216.1),Vector2(293.4,216.8),Vector2(300.4,218.6),Vector2(303.4,219.2),Vector2(306.4,219.75),Vector2(307.7,219.9),Vector2(307.9,217.4)],
+		[Vector2(297.4,217.3),Vector2(293.6,212.6),Vector2(292.5,210.9),Vector2(291.0,211.0)]]
+	for way: Array in ways:
+		for shift: float in [-.2,0.,.2]:
+			var route := PackedVector3Array()
+			for p: Vector2 in way:
+				route.append(Vector3(p.x-shift*.35,0,-p.y-shift*.94))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 신사 동쪽 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	print("[town] 신사 돌문과 마당, 手水舎, 동쪽 돌계단 세 줄 왕복 통과")
+
 func check_stationery() -> void:
 	var walker := town.walker
 	var line := PackedVector2Array([Vector2(285.4,-168.17),Vector2(282.15,-180.92),
-		Vector2(283.69,-182.24),Vector2(285.13,-182.62),Vector2(295.75,-187.43),
+		Vector2(283.69,-182.24),Vector2(285.13,-182.62),Vector2(293.70,-186.61),Vector2(295.88,-187.14),Vector2(297.02,-187.05),Vector2(298.82,-187.68),Vector2(300.29,-188.07),
 		Vector2(302.31,-188.13),Vector2(309.3,-189.36),Vector2(311.15,-190.17)])
 	for offset: float in [0.,-.18,.18]:
 		var route := PackedVector3Array()
@@ -1917,6 +1943,19 @@ func check_stationery() -> void:
 	follow(PackedVector3Array([door+front*.42,start]))
 	if failed:
 		return
+	# 골목 끝의 여섯 단과 윗마당 문
+	for offset: float in [0.,-.15,.15]:
+		var route := PackedVector3Array()
+		for item: Vector2 in [Vector2(11.2,1.25),Vector2(12.9,1.5),Vector2(15.4,1.5),Vector2(17.1,1.5)]:
+			route.append(Vector3(285.14+item.x*.91-(item.y+offset)*.4147,0,-181.28-item.x*.4147-(item.y+offset)*.91))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+		for direction in range(2):
+			follow(route)
+			if failed:
+				return
+			route.reverse()
 	print("[town] 학교 앞길 LN051·동쪽 LN062 세 줄 왕복과 갈색 집 현관 계단 통과")
 
 func check_side_gym() -> void:
