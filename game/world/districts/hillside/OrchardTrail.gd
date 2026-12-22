@@ -110,6 +110,29 @@ func bank(hill: Node3D,plants: Array) -> void:
 			var p := root+Vector3(-.17-.09*sin(j+i),-.12+.09*cos(i*j),.17*(j-1))
 			plants.append(["shrub",p.x,p.y,p.z,.208+.083*sin(i+j),i*.74+j])
 	stair_edge(hill,plants)
+	hedge(hill,plants)
+
+# N185 골목에서 아랫집 지붕을 가리는 울타리. 난간 바깥 비탈의 뿌리 높이는 추정.
+func hedge(hill: Node3D,plants: Array) -> void:
+	for i in 6:
+		var t := i/5.
+		var foot := Vector3(84.78+2.28*t,46.34-.21*t,-123.47+1.42*t)
+		var height := 3.81+.34*sin(i*1.64)-.31*t
+		var tip := foot+Vector3(.075*cos(i),height,.082*sin(i))
+		hill.span(foot-Vector3.UP*1.85,tip,.084,.079,"544334")
+		# 낮은 곁가지는 지붕 쪽으로 뻗어 골목 쪽 난간을 비운다.
+		for k in 3:
+			var limb := foot+Vector3(-.19+.09*sin(i),.66+.55*k,.24)
+			hill.span(foot.lerp(tip,.11+.13*k),limb,.024,.021,"544334")
+			plants.append(["shrub",limb.x,limb.y-.15,limb.z,.42+.06*cos(i+k),i+k*.87])
+		for j in 8:
+			var f := j/8.
+			var angle := 2.4*j+i*.77
+			var twig := foot.lerp(tip,f)
+			var end := twig+Vector3(.17*cos(angle),.26,.17*sin(angle))
+			hill.span(twig,end,.027,.024,"64533d")
+			plants.append(["shrub",end.x,end.y-.21,end.z,.49-.19*f*f+.05*sin(i+j),angle])
+
 
 # N185와 N191 사이. 사진에 가린 골판 뒤쪽과 전주 높이는 추정.
 const POST := Vector3(85.09,47.44,-126.67)
