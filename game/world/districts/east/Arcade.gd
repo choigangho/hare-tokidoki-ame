@@ -4,15 +4,15 @@ extends "res://world/districts/east/HighStreet.gd"
 const WEST := -27.0
 const EAST := 34.0
 const PARTS := [WEST,-17.5,-8.,5.,20.,EAST]
-const EAVE := 5.3
-const RIM := 7.0
-const CROWN := 7.45
+var EAVE := 5.3
+var RIM := 7.0
+var CROWN := 7.45
 # 북쪽 처마, 유리 북쪽 끝, 용마루, 유리 남쪽 끝, 남쪽 처마
-const NORTH := -2.3
-const GLASS_N := -.85
-const RIDGE := .5
-const GLASS_S := 1.85
-const SOUTH := 3.3
+var NORTH := -2.3
+var GLASS_N := -.85
+var RIDGE := .5
+var GLASS_S := 1.85
+var SOUTH := 3.3
 const SOFFIT := "bfae90"
 const FRAME := "7fae52"
 const EDGE_TINT := "a7b58c"
@@ -33,21 +33,36 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	straight = wall
 	for k in PARTS.size()-1:
 		turn_at(PARTS[k])
+		wide(PARTS[k]>4.)
 		section(PARTS[k]-(.0 if k==0 else .06),PARTS[k+1])
+	wide(false)
 	turn_at(WEST)
 	mouth()
 	crossing()
 	stair_cover()
 	lights()
 	wall = straight
+	wide(true)
 	pendant()
 	columns(height)
+	wide(false)
 
 # 꺾이는 곳 서쪽이면 틀을 북쪽으로 조금 돌린다.
 func turn_at(a: float) -> void:
 	wall = straight
 	if a<BEND-.1:
 		wall = straight*Transform3D(Basis.IDENTITY,Vector3(BEND,0,0))*Transform3D(Basis(Vector3.UP,-atan(LEAN)),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(-BEND,0,0))
+
+# N269·N265 단면. 눈높이 1.87 m로 다시 쟀다.
+func wide(on: bool) -> void:
+	EAVE = 6.6 if on else 5.3
+	RIM = 8.7 if on else 7.0
+	CROWN = 9.25 if on else 7.45
+	NORTH = -2.95 if on else -2.3
+	GLASS_N = -1.1 if on else -.85
+	RIDGE = .6 if on else .5
+	GLASS_S = 2.2 if on else 1.85
+	SOUTH = 3.6 if on else 3.3
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -181,19 +196,19 @@ func pendant() -> void:
 	var node := MeshInstance3D.new()
 	node.name = "ArcadePendant"
 	node.mesh = ring
-	node.transform = Transform3D(Basis.from_scale(Vector3(1,.35,1)),wall*Vector3(X,6.15,RIDGE))
+	node.transform = Transform3D(Basis.from_scale(Vector3(1,.35,1)),wall*Vector3(X,7.6,RIDGE))
 	add_child(node)
 	for k in 4:
 		var dir := Vector3(cos(k*PI/2),0,sin(k*PI/2))
-		var high := roof_at(RIDGE+dir.z*.7)-6.2
-		b(X+dir.x*.7,6.15+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
+		var high := roof_at(RIDGE+dir.z*.7)-7.65
+		b(X+dir.x*.7,7.6+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
 	close("ArcadePendant_")
 
 # 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽)
 func stair_cover() -> void:
 	const A := -14.6
 	const Z := -8.7
-	const NEAR := Vector2(NORTH-.05,5.05)
+	var NEAR := Vector2(-2.35,5.05)
 	const FAR := Vector2(-6.5,4.55)
 	var brown := "4a3d33"
 	for i in 6:
@@ -288,7 +303,8 @@ func lights() -> void:
 		var lamp := OmniLight3D.new()
 		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
 		turn_at(at)
-		lamp.position = wall*Vector3(at,5.4,RIDGE)
+		wide(at>5.)
+		lamp.position = wall*Vector3(at,EAVE+.1,RIDGE)
 		lamp.light_color = Color("ffdcae")
 		lamp.light_energy = 2.4
 		lamp.omni_range = 9.
@@ -302,10 +318,11 @@ func columns(height: Callable) -> void:
 	var tubes := {}
 	var spots := []
 	for s: float in SOUTH_POSTS:
-		spots.append(Vector3(s,0,SOUTH-.1))
+		spots.append(Vector3(s,0,3.22))
 	for s: float in NORTH_POSTS:
 		spots.append(Vector3(s,0,NORTH-.05))
 	for spot: Vector3 in spots:
+		wide(spot.x>5.)
 		var p := saved*spot
 		var y: float = height.call(Vector2(p.x,p.z))
 		if not is_finite(y):

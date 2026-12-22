@@ -19,8 +19,11 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 			# 이 구간의 길 높이는 3.25~3.29 m다.
 			face(house,4,3.24)
 			board_shop()
+			tall = 1.25
+			face(house,4,3.24)
 			relief_shop()
 			narrow_shop()
+			tall = 1.
 		elif house.id=="B2498":
 			screen_shop(face(house,0,3.36))
 
