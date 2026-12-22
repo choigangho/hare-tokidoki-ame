@@ -231,7 +231,42 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 		if not east:
 			edge.append(Vector2(at.x,at.z))
 		posts.append(at)
-	wire_fence(posts)
+	if east:
+		wire_fence(posts)
+		return
+	# 큰길 옆(x 232~284)은 사진처럼 녹슨 가로대 울타리다. 서쪽은 철망 그대로 둔다.
+	var run := PackedVector3Array()
+	var pipe := false
+	for at in posts:
+		var next := at.x>232. and at.x<284.
+		run.append(at)
+		if run.size()==1:
+			pipe = next
+		elif next!=pipe:
+			# 종류가 바뀌는 기둥은 양쪽이 함께 쓴다.
+			fence_run(run,pipe)
+			run = PackedVector3Array([at])
+			pipe = next
+	fence_run(run,pipe)
+
+func fence_run(posts: PackedVector3Array,pipe: bool) -> void:
+	if pipe:
+		pipe_fence(posts)
+	else:
+		wire_fence(posts)
+
+# N264·N253 선로 옆의 낡은 갈색 강관 울타리. 기둥 간격은 추정이다.
+func pipe_fence(posts: PackedVector3Array) -> void:
+	for i in posts.size():
+		var at := posts[i]
+		piece(at+Vector3.UP*.47,Vector3(.075,1.28,.075),"54453a")
+		piece(at+Vector3.UP*1.125,Vector3(.10,.035,.10),"63503f")
+		if i==0:
+			continue
+		var last := posts[i-1]
+		span(last-Vector3.UP*.16,at-Vector3.UP*.16,.16,.54,"767167")
+		for y: float in [.30,.68,1.05]:
+			span(last+Vector3.UP*y,at+Vector3.UP*y,.045,.05,"5f4b3c")
 
 func wire_fence(posts: PackedVector3Array) -> void:
 	var panels: Array[Transform3D] = []

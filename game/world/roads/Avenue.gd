@@ -58,7 +58,8 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
 		wide(i)
-	for i: int in [14,37,62,89,112]:
+	# 육교 서쪽(62번)은 N253·N264·N268 어느 사진에도 가로등이 없다.
+	for i: int in [14,37,89,112]:
 		var base := lamp_base(i)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
@@ -106,8 +107,10 @@ func wide(i: int) -> void:
 	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
 	if i>=46 and i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
-	lane_strip(i,2,-.28,0.38,0.003,0.016,"88867c")
-	lane_strip(i,2,0.,0.19,0.026,0.103,"b2ae9e")
+	if i<44 or i>=86:
+		lane_strip(i,2,-.28,0.38,0.003,0.016,"88867c")
+	# 선로 쪽은 어른 발목 높이의 도톰한 블록 연석이다(N253·N264).
+	lane_strip(i,2,.05,0.24,0.05,0.18,"b2ae9e")
 	if i%6==2:
 		var mid := lane(i,2)-sides[i]*.28
 		drain_lid(mid,mid.lerp(lane(i+1,2)-sides[i+1]*.28,0.5),i)
@@ -117,7 +120,7 @@ func wide(i: int) -> void:
 		lane_strip(i,-2,0.,0.19,0.026,0.103,"b2ae9e")
 
 func lamp_base(i: int) -> Vector3:
-	return lane(i,2)+sides[i]*.55 if i==62 else point_at(i,4.82)
+	return point_at(i,4.82)
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
 	span(point_at(i,d)+Vector3.UP*y,point_at(i+1,d)+Vector3.UP*y,w,h,tint)

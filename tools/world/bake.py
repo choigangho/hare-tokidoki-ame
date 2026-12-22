@@ -69,6 +69,7 @@ import shrine
 import school
 import gym_stairs
 import rail_lane
+import rail_walk
 import grove_steps
 import east_steps
 import east_climb
@@ -194,6 +195,8 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = port_fork.fork(pos,normals,uv,triangles)
             if path.name=='SM_Terrain.glb' and m['name']=='W_ishizumi':
                 pos = port_fork.corner(pos)
+            if path.name=="SM_Terrain.glb":
+                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos)
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)

@@ -152,7 +152,6 @@ func fence(a: Vector3,b: Vector3) -> void:
 
 func pier(tubes: Dictionary,x: float,r: float,top: float) -> void:
 	tube(tubes,Vector3(x,(top+2.2)*.5,0),r,top-2.2,PAINT)
-	tube(tubes,Vector3(x,top-.05,0),r+.10,.10,SHADE)
 
 func deck() -> void:
 	var far := length+START
