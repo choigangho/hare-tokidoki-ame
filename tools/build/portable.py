@@ -51,6 +51,8 @@ def files():
         yield project/'assets/textures/gen'/f'p_kawara_ibushi_{channel}.png'
     # BayLane.gd의 골목 바닥 알갱이
     yield project/'assets/textures/gen/asphalt_Color.png'
+    # TeaLane.gd의 자갈 공터
+    yield project/'assets/textures/gen/gravel_Color.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):

@@ -21,7 +21,7 @@ HOUSE = Polygon([(306.9,177.3),(289.9,170.8),(285.1,181.3),(294.2,185.3),(294.6,
 
 def raze(parts):
     """헐린 B2485의 옥상 난간과 벽에 붙은 기기. 벽과 지붕은 뒤에서 걷지만 이것들은 먼저 다른 모양으로 바뀌어 허공에 남았다."""
-    zone = HOUSE.buffer(1.)
+    zone = HOUSE.buffer(1.).union(Polygon([(312.4,181.4),(311.4,181.2),(311.8,179.5),(307.5,178.2),(303.9,187.4),(310.3,188.7)]).buffer(1.))
     for i,(k,rgb,p,n,uv,t) in enumerate(parts):
         size = {'H_ac':30}.get(k,6)
         if k not in ('H_parapet','H_parapet_cap','H_meter','H_ac','H_frame','H_gutter') or not len(t) or t.size%size:
@@ -30,7 +30,7 @@ def raze(parts):
         gone = contains_xy(zone,v[...,0],-v[...,2]).all(1)&(v[...,1]>18.).all(1)
         if gone.any():
             parts[i] = k,rgb,p,n,uv,q[~gone].reshape(-1,3)
-            print('[town12] 헐린 B2485의 부속',k,gone.sum(),'벌 제거')
+            print('[town12] 헐린 B2485·B2503의 부속',k,gone.sum(),'벌 제거')
 
 
 def lower(name,pos):
