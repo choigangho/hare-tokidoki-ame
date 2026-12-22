@@ -24,7 +24,7 @@ const STAIR_FOOT := Vector2(263.186,-82.874)
 const STAIR_UP := Vector2(-.2599,-.9656)
 # 큰길 중심선 번호마다 선로 철망까지의 거리(CheckRoute의 track_edge와 같은 줄)
 const FENCE := [Vector2(43,10.01),Vector2(49,9.75),Vector2(55,9.53),Vector2(64,9.42),Vector2(73,9.31),Vector2(76,9.04),
-	Vector2(79,8.76),Vector2(82,8.58),Vector2(88,8.34)]
+	Vector2(79,8.76),Vector2(82,8.58),Vector2(88,8.34),Vector2(94,8.07),Vector2(100,7.96),Vector2(117,8.0)]
 var feet := PackedVector3Array()
 var tubes := {}
 
@@ -210,13 +210,13 @@ func fence_at(i: int) -> float:
 # 담 밑에는 콘크리트 배수 덮개가 한 줄 있고, 벤치 동쪽부터 육교 기둥 앞까지 담을 세운다.
 func railside(height: Callable) -> void:
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
-	for i in range(43,96):
+	for i in range(43,112):
 		var rows: Array = [[],[]]
 		for k in 2:
 			var from: Vector3 = avenue.line[i+k]
 			var side: Vector3 = avenue.sides[i+k]
 			var far := fence_at(i+k)-.08
-			for d: float in [7.24,far-.86,far-.40,far]:
+			for d: float in [minf(7.24,far-1.5),far-.86,far-.40,far]:
 				var q := from+side*d
 				var h: float = height.call(Vector2(q.x,q.z))
 				q.y = (h if is_finite(h) and h<from.y+.5 else from.y)+.012

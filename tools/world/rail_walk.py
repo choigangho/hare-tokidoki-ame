@@ -1,4 +1,4 @@
-"""큰길 선로 쪽 보도. N253·N268·N264 사진에서는 연석부터 담까지 한 높이의 포장이다.
+"""큰길 선로 쪽 보도. N253·N268·N264·N226 사진에서는 연석부터 담까지 한 높이의 포장이다.
 지도 지형은 도로에서 8 m 떨어진 곳부터 40 cm쯤 솟아 있어 철망 앞까지 도로 높이로 낮춘다."""
 import json
 from functools import lru_cache
@@ -7,7 +7,7 @@ import numpy as np
 START = (242.28,79.08)
 WEST,EAST = (199.83,45.39),(294.82,114.11)
 # Avenue.gd의 중심선 번호. 양 끝 세 칸에서 원래 높이로 돌아간다.
-FROM,TO = 43.,95.
+FROM,TO = 43.,112.
 
 
 @lru_cache
@@ -28,7 +28,7 @@ def local(path,pos):
     line = centre(path)
     q = np.stack([pos[:,0],-pos[:,2]],1).astype(float)
     best = np.full(len(q),np.inf); index,out,level = np.zeros((3,len(q)))
-    for i in range(int(FROM)-6,int(TO)+6):
+    for i in range(int(FROM)-6,min(int(TO)+6,len(line)-1)):
         a = line[i,:2]; u = line[i+1,:2]-a; size = np.linalg.norm(u); u /= size
         t = np.clip((q-a)@u,0,size); r = q-a-t[:,None]*u; d = np.hypot(*r.T); hit = d<best
         best[hit] = d[hit]; index[hit] = i+t[hit]/size; out[hit] = (r@np.array((-u[1],u[0])))[hit]
@@ -39,7 +39,7 @@ def local(path,pos):
 def grade(path,name,pos):
     if name not in ('T_ground','W_ishizumi') or not len(pos):
         return pos
-    hit = np.flatnonzero((pos[:,0]>225)&(pos[:,0]<285)&(pos[:,2]<-64)&(pos[:,2]>-120)&(pos[:,1]<5.5))
+    hit = np.flatnonzero((pos[:,0]>225)&(pos[:,0]<300)&(pos[:,2]<-64)&(pos[:,2]>-130)&(pos[:,1]<5.5))
     if not len(hit):
         return pos
     index,out,level = local(path,pos[hit])
