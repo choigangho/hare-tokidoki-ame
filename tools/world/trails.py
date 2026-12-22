@@ -14,7 +14,7 @@ from ground import X0, Y0, SCALE, VOID, draw
 
 # 선로 쪽 포장 끝~넓은 계단, 윗골목~산비탈 돌계단
 ENDS = [
-    ('HARBOR_VIEW',((246.5,111.5),(296.125,150))),
+    ('HARBOR_VIEW',((245.9,115.),(296.125,150))),
     ('HARBOR_VIEW',((275.25,193.5),(219.25,234.5))),
     ('JINJA',((275.25,193.5),(290.375,222.0))),
 ]
@@ -32,7 +32,8 @@ def trails(routes, heights, trees, dest, paths):
         a,b = map(Point,ends)
         i,j = path.project(a),path.project(b)
         if max(path.distance(a),path.distance(b))>1 or j<=i:
-            raise ValueError(f'{route} 숲길 연결 위치 확인 필요')
+            near = [np.round(p,1).tolist() for p in path.coords if min(a.distance(Point(p)),b.distance(Point(p)))<16]
+            raise ValueError(f'{route} 숲길 연결 위치 확인 필요 {path.distance(a):.2f} {path.distance(b):.2f} m, 근처 {near}')
         way = np.asarray(substring(path,i,j).coords)
         distance = np.r_[0,np.linalg.norm(np.diff(way,axis=0),axis=1).cumsum()]
         marks = np.arange(0,distance[-1],.0625)

@@ -4,6 +4,8 @@ const StairPath := preload("res://world/roads/StairPath.gd")
 var surfaces: Dictionary = {}
 var camera := Camera3D.new()
 var sunlight := DirectionalLight3D.new()
+# 햇빛 받은 바닥에서 위로 되비치는 약한 빛. 그림자를 만들지 않는다.
+var bounce := DirectionalLight3D.new()
 var compact_shadows := false
 var fine_detail := false
 var previous_compact := false
@@ -103,13 +105,14 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.shadow_blur = 1.05
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
 
-# 고도, 방위, 직사광, 세기, 하늘빛, 세기, 안개색, 끝 거리, 안개 농도, 구름 비율
+# 고도, 방위, 직사광, 세기, 하늘빛, 세기, 안개색, 끝 거리, 안개 농도, 구름 비율, 바닥 되비침, 세기, 노출
+# 맑은 날은 거리 사진 다섯 곳과 견주어 그늘의 푸른 기를 빼고 바닥에서 되튀는 빛을 더했다.
 const AIR := [
-	[-47.,-32.,"ffe1ab",2.22,"bcd5ef",.48,"a4c7e2",570.,.36,.0],
-	[-52.,-32.,"ffefd8",.54,"d3dee7",.68,"b9c7d2",348.,.52,.68],
-	[-52.,-32.,"d3e0ee",.18,"b4cbe1",.62,"9baec6",236.,.79,.91],
-	[-36.,-48.,"ffdda2",1.92,"bfe0eb",.56,"c0d7dc",360.,.43,.28],
-	[-23.,-68.,"ffb36a",3.14,"c0bade",.43,"e6ac9e",410.,.52,.12]
+	[-47.,-32.,"ffe4b6",2.30,"d0d5d6",.42,"a4c7e2",570.,.36,.0,"e8cfa6",.24,1.40],
+	[-52.,-32.,"ffefd8",.54,"d6dbdf",.66,"b9c7d2",348.,.52,.68,"d9d2c4",.06,1.34],
+	[-52.,-32.,"d3e0ee",.18,"b4cbe1",.62,"9baec6",236.,.79,.91,"000000",0.,1.32],
+	[-36.,-48.,"ffdda2",1.92,"cbdadd",.50,"c0d7dc",360.,.43,.28,"e8cfa0",.20,1.37],
+	[-23.,-68.,"ffb36a",3.14,"c3bbd6",.41,"e6ac9e",410.,.52,.12,"e8a878",.16,1.34]
 ]
 var air_index := 0
 
@@ -122,6 +125,11 @@ func set_air(index: int) -> void:
 	sunlight.light_energy = a[3]
 	env.ambient_light_color = Color(a[4])
 	env.ambient_light_energy = a[5]
+	env.tonemap_exposure = a[12]
+	bounce.rotation_degrees = Vector3(68,a[1]+180.,0)
+	bounce.light_color = Color(a[10])
+	bounce.light_energy = a[11]
+	bounce.visible = a[11]>0.
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 15.
 	env.fog_depth_end = a[7]
@@ -159,11 +167,16 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		env.tonemap_mode = Environment.TONE_MAPPER_AGX
 		env.tonemap_exposure = 1.32
 		env.adjustment_contrast = 1.06
-		env.adjustment_saturation = 1.045
+		env.adjustment_saturation = 1.03
 	camera.environment = env
 	add_child(camera)
 	var sun := sunlight
 	add_child(sun)
+	bounce.visible = false
+	bounce.shadow_enabled = false
+	bounce.light_specular = 0.
+	bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(bounce)
 	sun.rotation_degrees = Vector3(-49,28,0)
 	if DisplayServer.get_name()!="headless":
 		var clouds := cloud_field()
@@ -187,6 +200,8 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519"])
 	var house_begin := get_child_count()
 	for house: Dictionary in world["houses"]:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:

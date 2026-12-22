@@ -19,7 +19,7 @@ func cylinder(at: Vector3,r: float,h: float,tint: String,disc:=false) -> void:
 		node.rotation.x = PI/2
 	add_child(node)
 
-func build(player: Camera3D,base: Vector3,angle: float,wall := false) -> void:
+func build(player: Camera3D,base: Vector3,angle: float,wall := false,bare := false) -> void:
 	eye = player
 	position = base
 	rotation.y = angle
@@ -33,7 +33,7 @@ func build(player: Camera3D,base: Vector3,angle: float,wall := false) -> void:
 		cylinder(Vector3(0,2.52,0),.045,.56,ORANGE)
 		for y: float in [2.37,2.67]:
 			piece(Vector3(0,y,-.056),Vector3(.07,.058,.115),"726e61")
-	else:
+	elif not bare:
 		cylinder(Vector3(0,-.64,0),.175,1.72,"a39e91")
 		cylinder(Vector3(0,1.47,0),.047,2.78,ORANGE)
 		for y: float in [.85,1.04,1.23]:

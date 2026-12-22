@@ -1,0 +1,68 @@
+"""본통 북쪽 집들의 앞선을 사진에서 잰 길 폭에 맞춘다.
+지도 집터는 9.2~9.3 m 였다. N290·N277·N269·N265를 눈높이 1.87 m로 다시 재니 7.7~8.0 m다.
+남쪽 앞선은 맞으므로 북쪽 집만 길 쪽으로 늘인다. 뒤쪽 벽은 그대로 둔다. 여러 번 불러도 결과가 같다."""
+import json
+import numpy as np
+
+OUT = np.array((.375,-.927))  # 북쪽 집에서 길 쪽
+# 집: (지도 집터의 앞벽 두 끝, 길 쪽으로 옮기는 거리)
+FRONT = {
+    'B2495': ((269.64,79.85),(273.69,81.74),1.6),
+    'B2497': ((274.06,81.74),(279.34,83.88),1.4),
+    'B2498': ((279.59,84.25),(282.78,85.51),1.4),
+    'B2499': ((283.03,85.64),(290.76,88.78),1.4),
+    'B2500': ((291.13,88.79),(297.52,91.31),1.4),
+    'B2526': ((298.02,91.07),(301.58,92.58),.9),
+}
+
+# 남쪽 집은 앞선이 맞아 그대로 두고, 높인 앞면(HighStreet.gd의 tall)에 맞춰 처마만 올린다.
+LIFT = {'B2501':1.4,'B2566':1.15}
+
+
+def push(key,points,slack=1.3):
+    """지도 앞벽에서 slack 안에 있는 꼭짓점만 옮긴다. 이미 옮긴 꼭짓점은 건드리지 않는다."""
+    a,b,step = FRONT[key]
+    a,b = np.array(a),np.array(b)
+    u = (b-a)/np.linalg.norm(b-a)
+    n = np.array((u[1],-u[0]))
+    moved = []
+    for p in points:
+        d = (np.array(p[:2])-a)@n
+        q = np.array(p[:2])+OUT*step if -slack<d<.6 else np.array(p[:2])
+        moved.append([round(float(q[0]),3),round(float(q[1]),3),*p[2:]])
+    return moved
+
+
+def houses(items):
+    for h in items:
+        if h['id'] in FRONT:
+            h['poly'] = push(h['id'],h['poly'])
+            door = h.get('door')
+            if door:
+                for key in ('at','lane_at'):
+                    if key in door:
+                        door[key] = push(h['id'],[door[key]])[0]
+    return items
+
+
+def looks(items):
+    for h in items:
+        if h['id'] in LIFT:
+            h['lift'] = LIFT[h['id']]
+        if h['id'] not in FRONT:
+            continue
+        for piece in h['pieces']:
+            before = np.array(piece['poly'])
+            piece['poly'] = push(h['id'],piece['poly'])
+            after = np.array(piece['poly'])
+            # 용마루 방향의 길이와 폭도 늘어난 만큼 맞춘다.
+            u = np.array(piece['u']); v = np.array((-u[1],u[0]))
+            for key,axis in (('L',u),('W',v)):
+                piece[key] = round(float(piece[key]+np.ptp(after@axis)-np.ptp(before@axis)),2)
+    return items
+
+
+def world(path):
+    data = json.loads(path.read_text())
+    houses(data['houses'])
+    path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))

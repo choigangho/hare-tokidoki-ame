@@ -3,6 +3,7 @@ uniform sampler2D stones : source_color, filter_linear_mipmap_anisotropic, repea
 uniform bool base = false;
 varying vec2 ground;
 varying vec2 local_m;
+varying float east;
 void vertex() {
 	// 침목마다 놓인 상자만 아래로 넓힌다. 두 선로 사이의 바탕은 원래 지형 그대로 둔다.
 	local_m = VERTEX.xz*vec2(.62,2.91);
@@ -13,12 +14,16 @@ void vertex() {
 		world.z = -19.80;
 		VERTEX = (inverse(MODEL_MATRIX)*vec4(world,1.)).xyz;
 	}
+	// 육교 부근 자갈은 쇳가루로 붉게 녹슬었다(N232·N264·N268·N272).
+	east = smoothstep(224.,238.,world.x);
 	ground = world.xz*.39+world.y*vec2(.12,.19);
 }
 void fragment() {
 	vec3 rock = texture(stones,ground).rgb;
 	float luma = dot(rock,vec3(.3,.56,.14));
 	vec3 stone = mix(rock,vec3(luma),.44)*vec3(.96,.89,.84);
+	float patch_rust = .55+.45*smoothstep(.12,.42,texture(stones,ground*.13).g);
+	stone = mix(stone,vec3(luma)*vec3(1.22,.66,.34),east*patch_rust*.85);
 	if (base) {
 		ALBEDO = stone*.75;
 	} else {

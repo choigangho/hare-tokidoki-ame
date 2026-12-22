@@ -8,6 +8,11 @@ from shop_steps import WIDE
 from thresholds import axes, slab, UPPER
 
 
+# 새 가게 앞면이 덮은 옛 문. 디딤돌을 놓지 않는다.
+COVERED = [np.array((278.894,-82.156)),np.array((300.671,-91.201)),
+           np.array((263.052,-66.620)),np.array((267.389,-63.405))]
+
+
 def survey(read, tmp, height):
     from ground import X0,Y0,W,H,SCALE,VOID
     _,_,pos,normals,_,tris = next(part for part in read(tmp/'home/SM_Houses.glb') if part[0]=='H_door')
@@ -39,6 +44,9 @@ def survey(read, tmp, height):
         delta = origin[1]-probe[np.isfinite(probe)]
         row = dict(id=index,at=origin.astype(float).round(5).tolist(),width=width,front=front.tolist())
         rows.append(row)
+        if any(np.linalg.norm(origin[[0,2]]-at)<.05 for at in COVERED):
+            row['status']='덮인 문'
+            continue
         upper = next((key for key,(at,*_) in UPPER.items() if np.linalg.norm(origin-at)<.025),None)
         if upper:
             row.update(status='위층 연결',lane=upper,drop=-.012)

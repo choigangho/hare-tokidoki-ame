@@ -51,6 +51,9 @@ from kit import _glb_out
 from plant import rail_cut, plant, banks
 from trails import trails
 import shop_steps
+import car_park
+import plaza
+import avenue_shops
 import summit
 import west_view
 import west_lane
@@ -70,6 +73,7 @@ import shrine
 import school
 import gym_stairs
 import rail_lane
+import rail_walk
 import grove_steps
 import east_steps
 import east_climb
@@ -81,6 +85,8 @@ import shrine_rise
 import stationery
 import east_doors
 import camera_lane
+import high_street
+import street_line
 import hillside
 from orchard import orchard
 from laundry import laundry
@@ -116,6 +122,7 @@ def generate_homes(tmp,env):
     data = json.loads(pads.read_text())
     homes = {h['id']:h for h in data['houses']}
     bay_stairs.setback(data["houses"])
+    street_line.houses(data["houses"])
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
     # 아래층 길과 평면에서만 닿은 옹벽 위 점포는 만들지 않는다. 지도상의 주택 현관을 쓴다.
@@ -130,7 +137,7 @@ def generate_homes(tmp,env):
     pads.write_text(json.dumps(data,ensure_ascii=False))
     look = base/'data/house_look.json'
     source = json.loads(look.read_text())
-    source['houses'] = [h for h in source['houses'] if h['id'] not in ALLEY]
+    source['houses'] = street_line.looks([h for h in source['houses'] if h['id'] not in ALLEY])
     look.write_text(json.dumps(source, ensure_ascii=False))
     subprocess.run([sys.executable, '-c',
                     'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
@@ -192,6 +199,9 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = port_fork.fork(pos,normals,uv,triangles)
             if path.name=='SM_Terrain.glb' and m['name']=='W_ishizumi':
                 pos = port_fork.corner(pos)
+            if path.name=="SM_Terrain.glb":
+                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos)
+            pos = rail_walk.tower_foot(m["name"],pos)
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
                 pos,normals = descent.school_turn(m['name'],pos,normals,triangles)
@@ -292,11 +302,16 @@ def read(path, *, street=False, scatter=False):
             pos,triangles = rooftops.port_canopy(m["name"],pos,triangles)
         if not scatter:
             pos = market_fork.seat(m['name'],pos)
+            if not street:
+                pos,normals,uv,triangles = car_park.clear(m['name'],pos,normals,uv,triangles)
+                pos,normals,uv,triangles = plaza.clear(m['name'],pos,normals,uv,triangles)
         yield m['name'], m['pbrMetallicRoughness']['baseColorFactor'][:3], pos, normals, uv, triangles
 
     if path.name=='SM_Paths.glb' and not street:
         yield from landings()
         yield from port_steps.paving()
+        yield from car_park.paving()
+        yield from plaza.paving()
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
@@ -450,7 +465,8 @@ def surfaces(path,parts=None):
                 if name=='W_kenchi' or tuple(p) not in joints:
                     joints[tuple(p)] = d
     for part in (read(path) if parts is None else parts):
-        if path.name=='SM_Paths.glb' and part[0]=='R_asphalt':
+        # 도랑은 마을 전체 도로망에만 놓는다. 주차장과 광장 바닥(car_park·plaza)은 뺀다.
+        if path.name=='SM_Paths.glb' and part[0]=='R_asphalt' and np.ptp(part[2][:,0])>100:
             name,rgb,pos,normals,uv,tris = part
             road = pos[tris[normals[tris[:,0],1]>.55]]
             world = json.loads(path.with_name('world_v11.json').read_text())
@@ -589,10 +605,14 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
         for name, rgb, pos, normal, uv, triangles in chain(surfaces(path,parts),extra if path.name=="SM_Paths.glb" else ()):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
-            pos = rail_lane.lower(name,pos)
+                triangles = high_street.clear(name,pos,triangles)
+                triangles = avenue_shops.clear(name,pos,triangles)
+                pos = high_street.lower_roof(name,pos)
+            elif path.name=='SM_Story.glb':
+                triangles = high_street.open_shed(pos,triangles)
+            pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
-            pos = shop_steps.seat_b2490(name,pos)
             pos = stationery.seat(name,pos)
             pos = quay.lower(name,gym_stairs.lower(name,pos))
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
@@ -733,6 +753,7 @@ def build_glb(dest, groups):
 
     slots = {}
     count = 0
+    avenue_shops.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -776,11 +797,14 @@ def refresh_homes(tmp):
     path = tmp/'home/data/pads.json'
     houses = json.loads(path.read_text())['houses']
     current = next(h['poly'] for h in houses if h['id']=='B2367')
-    desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
+    world = json.loads((tmp/'world_v11.json').read_text())['houses']
+    desired = bay_stairs.setback(world)
+    fronts = {h['id']:h['poly'] for h in street_line.houses(world) if h['id'] in street_line.FRONT}
+    aligned = all(h['poly']==fronts[h['id']] for h in houses if h['id'] in fronts)
     version = tmp/'home/facade.sha256'
     residential = {h['id'] for h in houses if (h.get('door') or {}).get('residential')}
     separate = {h['id'] for h in houses if (h.get('door') or {}).get('separate_steps')}
-    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired
+    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired and aligned
             and version.exists() and version.read_text()==facade_version()):
         return
     with TemporaryDirectory() as scratch:
@@ -793,6 +817,7 @@ def refresh_homes(tmp):
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
+    street_line.world(tmp/"world_v11.json")
     # 묘목 배치 순서는 굴착 전 지형을 기준으로 유지한다.
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
@@ -817,12 +842,14 @@ def bake(tmp):
     orchard(read(tmp/"SM_Terrain.glb"),world,heights,tmp)
     rail_lane.garden(tmp/"trees.json")
     grove_steps.garden(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
-    camera_lane.garden(tmp/"trees.json")
     banks(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json",ridge=True,north=True)
     trees = tmp/"trees.json"
     garden = list(west_view.garden(read(tmp/"SM_Terrain.glb")))
     trees.write_text(json.dumps(json.loads(trees.read_text())+garden,separators=(',',':')))
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
+    car_park.weed(trees)
+    plaza.weed(trees)
+    avenue_shops.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')
@@ -842,7 +869,7 @@ def bake(tmp):
     shrine.garden(tmp/"trees.json")
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
-    shaded = dict(world,houses=world['houses']+north_loop.home_sites())
+    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
@@ -853,7 +880,7 @@ def bake(tmp):
     bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
-    trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
+    trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(high_street.seat_plants(json.loads(trees.read_text())+bank)+high_street.bank_grass()),tmp/"world_v11.json"),separators=(",",":")))
     lookout_bend.garden(trees,tmp/'world_v11.json')
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)

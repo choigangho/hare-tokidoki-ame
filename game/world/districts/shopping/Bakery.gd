@@ -31,11 +31,8 @@ func build(house: Dictionary,walker: HareWalk) -> void:
 		walker.shop_edges.append(Vector2(p.x,p.z))
 	box(2.91,2.62,.974,5.64,.19,.038,RED)
 	box(2.91,2.56,.996,5.63,.01,.008,CREAM)
-	letter("自 家 製 パ ン",Vector3(2.91,2.64,1),.102,CREAM)
 	box(2.88,3.96,.148,4.72,1.12,.095,TRIM)
 	box(2.88,3.96,.203,4.61,1.02,.029,CREAM)
-	letter("坂 風 パ ン 店",Vector3(2.88,4.04,.23),.48,RED)
-	letter("食パン　・　菓子パン",Vector3(2.88,3.63,.23),.133,TRIM)
 	for x: float in [1.17,4.58]:
 		span(Vector3(x,4.64,0),Vector3(x,4.75,.53),.037,.036,TRIM)
 		box(x,4.7,.54,.28,.091,.23,"506660")
@@ -44,8 +41,6 @@ func build(house: Dictionary,walker: HareWalk) -> void:
 	box(5.56,3.95,.37,.145,1.12,.53,TRIM)
 	for sign_side: float in [-1,1]:
 		box(5.56+sign_side*.074,3.95,.37,.012,1.035,.51,RED)
-		letter("パ\nン",Vector3(5.56+sign_side*.086,3.95,.37),.302,CREAM,sign_side*PI/2)
-	letter("営業中",Vector3(5.26,1.07,.112),.083,PAPER)
 	box(5.26,1.07,.087,.38,.147,.035,RED)
 	var pane := QuadMesh.new()
 	pane.size = Vector2(4.53,1.61)
@@ -150,7 +145,6 @@ func case_window(x: float,index: int) -> void:
 		box(x+(j-2.5)*.232,2.125,.154,.226,.45,.035,"ce935b" if j%2 else "bc814b")
 	if index==1:
 		box(x,2.1,.22,1.01,.29,.044,TRIM)
-		letter("焼きたて",Vector3(x,2.1,.25),.135,CREAM)
 	box(x,1.87,.31,1.49,.066,.39,TRIM)
 	box(x,2.33,.345,1.08,.035,.075,LAMP)
 	for row in range(3):

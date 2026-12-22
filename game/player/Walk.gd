@@ -55,10 +55,8 @@ const WestRise := preload("res://world/districts/west/WestRise.gd")
 var west_rise: WestRise
 var railway: Railway
 var bridge: Bridge
-var water_gate: Node3D
 var tea: Node3D
 var cycle_yard: Node3D
-var gallery: Node3D
 const StairPorch := preload("res://world/districts/hillside/StairPorch.gd")
 const LanePorch := preload("res://world/districts/hillside/LanePorch.gd")
 const Bindery := preload("res://world/districts/shopping/Bindery.gd")
@@ -380,8 +378,6 @@ func height_at(flat: Vector2) -> float:
 			ground = preload("res://world/districts/harbor/SailRow.gd").floor_at(flat,ground)
 	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:
 		ground = preload("res://world/districts/shopping/Barber.gd").floor_at(flat,ground)
-	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
-		ground = gallery.gallery_floor(flat,ground)
 	if hill and absf(flat.x-272.53)<1.7:
 		ground = preload("res://world/districts/harbor/HarborGarden.gd").floor_at(flat,ground)
 	if hill and absf(flat.x-202.)<4. and absf(flat.y+199.)<4.:
@@ -524,8 +520,6 @@ func near_obstacle(at: Vector2) -> bool:
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
 		return true
 	if cycle_yard and cycle_yard.blocked(at):
-		return true
-	if water_gate and water_gate.blocked(at):
 		return true
 	if tide_cafe and Rect2(166.,-119.,12.,8.).has_point(at) and tide_cafe.blocked(at):
 		return true

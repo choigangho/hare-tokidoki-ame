@@ -146,19 +146,10 @@ func _ready() -> void:
 				shop.stone = village.surfaces.get("Concrete034")
 				var width := shop.build(house,side)
 				walker.pots.append_array(shop.pots)
-				if house.id=="B2491" and side==1:
-					walker.gallery = shop
-				var depth := .42 if house.id=="B2492" else (.28 if side==2 else .19)
+				var depth := .42 if house.id=="B2492" else .12
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,depth))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
-		if full and house.id in ["B2566","B2567"]:
-			var windows := preload("res://world/districts/harbor/PortWindows.gd").new()
-			add_child(windows)
-			windows.concrete = village.surfaces.get("Concrete034")
-			windows.timber = village.surface_texture("Wood098")
-			windows.build(house)
-			walker.port_windows.append(windows)
 		if full and house.id=="B2232":
 			walker.bindery = preload("res://world/districts/shopping/Bindery.gd").new()
 			add_child(walker.bindery)
@@ -183,9 +174,6 @@ func _ready() -> void:
 			add_child(balcony)
 			balcony.hillside(house)
 		if full and house.id=="B2559":
-			var rack := preload("res://world/buildings/DryingRack.gd").new()
-			add_child(rack)
-			rack.build(house)
 			var fish_shop := preload("res://world/districts/harbor/FishShop.gd").new()
 			add_child(fish_shop)
 			fish_shop.timber = village.surface_texture("Wood098")
@@ -225,10 +213,6 @@ func _ready() -> void:
 			lane.name = "BakeryLane"
 			add_child(lane)
 			lane.furnish(house,walker)
-			var flats := preload("res://world/districts/shopping/CycleFlats.gd").new()
-			flats.name = "CycleFlats"
-			add_child(flats)
-			flats.furnish(house,walker,village)
 		if full and house.id=="B2558":
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
@@ -352,9 +336,9 @@ func _ready() -> void:
 		var grove := Grove.new()
 		add_child(grove)
 		grove.build()
-		walker.water_gate = preload("res://world/districts/harbor/WaterGate.gd").new()
-		add_child(walker.water_gate)
-		walker.water_gate.build(world.channel.portal.stair)
+		var culvert := preload("res://world/districts/harbor/WaterGate.gd").new()
+		add_child(culvert)
+		culvert.build(world.channel.portal.stair)
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -511,9 +495,57 @@ func _ready() -> void:
 		var park := WestPark.new()
 		add_child(park)
 		park.build(village.surface_texture("Wood098"),walker.height_at,village.surface_texture("Concrete048"))
-		var bridge_yard := preload("res://world/roads/BridgeYard.gd").new()
-		add_child(bridge_yard)
-		bridge_yard.build()
+		var car_park := preload("res://world/roads/CarPark.gd").new()
+		car_park.name = "CarPark"
+		add_child(car_park)
+		car_park.lay(village)
+		var plaza := preload("res://world/roads/Plaza.gd").new()
+		plaza.name = "Plaza"
+		add_child(plaza)
+		plaza.lay(village)
+		if DisplayServer.get_name() != "headless":
+			var plaza_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
+			add_child(plaza_mirror)
+			plaza_mirror.build(camera,plaza.mirror_foot(),-PI*.5,false,true)
+		var high_street := preload("res://world/districts/east/HighStreet.gd").new()
+		high_street.name = "HighStreet"
+		add_child(high_street)
+		high_street.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(high_street.posts(walker.height_at))
+		var street_mouth := preload("res://world/districts/east/StreetMouth.gd").new()
+		street_mouth.name = "StreetMouth"
+		add_child(street_mouth)
+		street_mouth.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_mouth.posts(walker.height_at))
+		var street_mid := preload("res://world/districts/east/StreetMid.gd").new()
+		street_mid.name = "StreetMid"
+		add_child(street_mid)
+		street_mid.build(world,village,walker.height_at)
+		var street_east := preload("res://world/districts/east/StreetEast.gd").new()
+		street_east.name = "StreetEast"
+		add_child(street_east)
+		street_east.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_east.feet)
+		var stair_corner := preload("res://world/districts/east/StairCorner.gd").new()
+		stair_corner.name = "StairCorner"
+		add_child(stair_corner)
+		stair_corner.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(stair_corner.feet)
+		var back_lane := preload("res://world/districts/east/BackLane.gd").new()
+		back_lane.name = "BackLane"
+		add_child(back_lane)
+		back_lane.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(back_lane.feet)
+		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
+		lane_south.name = "LaneSouth"
+		add_child(lane_south)
+		lane_south.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(lane_south.feet)
+		var arcade := preload("res://world/districts/east/Arcade.gd").new()
+		arcade.name = "Arcade"
+		add_child(arcade)
+		arcade.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(arcade.feet)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
@@ -601,6 +633,26 @@ func _ready() -> void:
 		avenue.name = "Avenue"
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		var west_road := preload("res://world/districts/east/WestRoad.gd").new()
+		west_road.name = "WestRoad"
+		add_child(west_road)
+		west_road.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(west_road.feet)
+		var backs := preload("res://world/districts/east/AvenueBacks.gd").new()
+		backs.name = "AvenueBacks"
+		add_child(backs)
+		backs.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(backs.feet)
+		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
+		shops.name = "AvenueShops"
+		add_child(shops)
+		shops.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(shops.feet)
+		var hall := preload("res://world/districts/east/WhiteHall.gd").new()
+		hall.name = "WhiteHall"
+		add_child(hall)
+		hall.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(hall.feet)
 		walker.east_avenue = preload("res://world/roads/EastAvenue.gd").new()
 		add_child(walker.east_avenue)
 		walker.east_avenue.stone = village.surfaces.get("Concrete034")
@@ -614,20 +666,11 @@ func _ready() -> void:
 		bank.timber = sail_row.timber
 		bank.plaster = village.surfaces.get("Concrete034")
 		bank.hillside()
-		var yard := preload("res://world/districts/station/CycleYard.gd").new()
-		add_child(yard)
-		var foot := avenue.branch_point(walker,11.5,9.8)
-		var front := avenue.branch_point(walker,10.5,9.8)-foot
-		front.y = 0
-		yard.build(foot,front.normalized(),village)
-		walker.cycle_yard = yard
-		if has_node("CycleFlats"):
-			village.plant_groups(get_node("CycleFlats").verge(walker))
+		if full:
 			var tree_lane := TreeLane.new()
 			tree_lane.name = "TreeLane"
 			add_child(tree_lane)
 			tree_lane.build(village,walker)
-		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",yard.to_global(Vector3(.39,.09,-.025)),1.03,1.35)
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
@@ -654,6 +697,10 @@ func _ready() -> void:
 				add_child(bridge)
 				bridge.build(item,village.surface_texture("Concrete048"))
 				bridge.join_approach(walker.hill.rails,walker.fence[-1])
+				var rail_bank := preload("res://world/districts/east/RailBank.gd").new()
+				rail_bank.name = "RailBank"
+				add_child(rail_bank)
+				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
@@ -1579,14 +1626,16 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 		var flat := Vector2(at.x,at.z)
 		edge.append(flat)
 		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
-		if i>0:
+		# 육교 쪽(x>230.2)의 난간은 RailBank.gd가 그린다.
+		var drawn := ridge or west_track or last.x<230.2 or i==0
+		if i>0 and drawn:
 			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
 			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")
 			for height: float in [0.42,0.72,1.075]:
 				var off := Vector3.UP*height
 				var width := 0.048 if height>1 else 0.027
 				rail.span(last+off,at+off,width,width,"798e89" if height>1 else "526660")
-		if ridge or i%2==0:
+		if ridge or (i%2==0 and drawn):
 			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
 			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
 			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")

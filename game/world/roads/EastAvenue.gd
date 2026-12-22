@@ -102,7 +102,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var idx := fork-9 if side>0 else fork+3
 		var p := line[idx]+Vector3.UP*.028
 		span(p+sides[idx]*side*.13,p+sides[idx]*side*3.81,.32,.017,PAINT)
-	for i: int in [13,37,61,81,104,122,137]:
+	# N199 사진의 선로 쪽 보도에는 가로등이 없다(13번).
+	for i: int in [37,61,81,104,122,137]:
 		var base := point_at(i,4.92)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
