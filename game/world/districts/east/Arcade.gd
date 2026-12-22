@@ -1,8 +1,9 @@
 extends "res://world/districts/east/HighStreet.gd"
-## 본통 아케이드 시험 구간(N277 앞뒤 약 24 m). N277·N290 사진에서 길 방향 선의 기울기로 단면을 쟀다.
+## 본통 아케이드. 서쪽 입구(N297·N295)부터 N265 동쪽까지. N277·N290 사진에서 길 방향 선의 기울기로 단면을 쟀다.
 ## 눈높이 1.5 m 가정. X는 길을 따라 동쪽, Z는 남쪽 가게 쪽이고 원점은 N277이다.
-const WEST := -8.7
-const EAST := 15.4
+const WEST := -27.0
+const EAST := 34.0
+const PARTS := [WEST,-17.5,-8.,5.,20.,EAST]
 const EAVE := 5.3
 const RIM := 7.0
 const CROWN := 7.45
@@ -12,31 +13,44 @@ const GLASS_N := -.85
 const RIDGE := .5
 const GLASS_S := 1.85
 const SOUTH := 3.3
-const SOFFIT := "d0bf9f"
+const SOFFIT := "bfae90"
 const FRAME := "7fae52"
 const EDGE_TINT := "a7b58c"
 const CLERESTORY := "35424a"
-# 남쪽 기둥 자리(길을 따라). 북쪽 셋은 HighStreet.gd의 기둥을 잇는다.
-const SOUTH_POSTS := [1.4,8.7,13.2]
+# 남쪽 기둥 자리(길을 따라). 나머지는 HighStreet.gd와 StreetMouth.gd의 기둥을 잇는다.
+const SOUTH_POSTS := [1.4,8.7,13.2,24.4,33.2]
+const NORTH_POSTS := [28.9]
 var feet := PackedVector3Array()
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
+	load_type()
 	var x := Vector3(ALONG.x,0,ALONG.y)
 	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(278.6,3.28,-78.0))
-	var mid := (WEST+EAST)*.5
-	var run := EAST-WEST
+	# 한 덩어리에 닿는 조명 수를 줄이고 안 보이는 칸을 그리지 않도록 나눈다.
+	for k in PARTS.size()-1:
+		section(PARTS[k],PARTS[k+1])
+	mouth()
+	crossing()
+	pendant()
+	stair_cover()
+	lights()
+	columns(height)
+
+func section(west: float,east: float) -> void:
+	var mid := (west+east)*.5
+	var run := east-west
 	slab(mid,run,Vector2(NORTH,EAVE),Vector2(GLASS_N,RIM),SOFFIT)
 	slab(mid,run,Vector2(GLASS_S,RIM),Vector2(SOUTH,EAVE),SOFFIT)
 	# 위에서 보이는 바깥 지붕판
-	slab(mid,run+.1,Vector2(NORTH-.06,EAVE+.07),Vector2(GLASS_N-.02,RIM+.08),"8b908f")
-	slab(mid,run+.1,Vector2(GLASS_S+.02,RIM+.08),Vector2(SOUTH+.06,EAVE+.07),"8b908f")
+	slab(mid,run,Vector2(NORTH-.06,EAVE+.07),Vector2(GLASS_N-.02,RIM+.08),"8b908f")
+	slab(mid,run,Vector2(GLASS_S+.02,RIM+.08),Vector2(SOUTH+.06,EAVE+.07),"8b908f")
 	# 골판 천장의 얕은 줄
 	for k in range(1,9):
 		var t := k/9.
-		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(NORTH,GLASS_N,t)+.03,run,.012,.02,"bdb196")
-		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(SOUTH,GLASS_S,t)-.03,run,.012,.02,"bdb196")
+		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(NORTH,GLASS_N,t)+.03,run,.012,.02,"a89a7e")
+		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(SOUTH,GLASS_S,t)-.03,run,.012,.02,"a89a7e")
 	for z: float in [NORTH,SOUTH]:
 		b(mid,EAVE-.03,z,run,.22,.14,EDGE_TINT)
 	for z: float in [GLASS_N,GLASS_S]:
@@ -46,18 +60,17 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 		b(mid,(RIM+CROWN)*.5-.02,z,run,.05,.05,FRAME)
 	var ribs := roundi(run/2.)
 	for i in ribs+1:
-		var at := lerpf(WEST+.05,EAST-.05,float(i)/ribs)
+		var at := lerpf(west+.05,east-.05,float(i)/ribs)
 		bar(Vector3(at,RIM,GLASS_N),Vector3(at,CROWN-.03,RIDGE),.10,FRAME)
 		bar(Vector3(at,CROWN-.03,RIDGE),Vector3(at,RIM,GLASS_S),.10,FRAME)
 		if i<ribs:
 			at += run/ribs*.5
 			bar(Vector3(at,RIM+.02,GLASS_N),Vector3(at,CROWN-.01,RIDGE),.035,"a9b9a0")
 			bar(Vector3(at,CROWN-.01,RIDGE),Vector3(at,RIM+.02,GLASS_S),.035,"a9b9a0")
-	clerestory(run)
-	close("ArcadeRoof_")
+	close("ArcadeRoof%d_" % roundi(west))
+	clerestory(west,east)
 	panes(mid,run)
-	tubes_of_light(run)
-	columns(height)
+	tubes_of_light(west,run)
 
 # 단면의 두 점(길 가로, 높이)을 잇는 긴 판
 func slab(x: float,run: float,from: Vector2,to: Vector2,tint: String) -> void:
@@ -66,40 +79,174 @@ func slab(x: float,run: float,from: Vector2,to: Vector2,tint: String) -> void:
 	piece(wall*Vector3(x,c.y,c.x),Vector3(run,.06,d.length()),tint,wall.basis*Basis(Vector3.RIGHT,-atan2(d.y,d.x)))
 
 # 처마와 가게 벽 사이로 하늘이 보이는 어두운 살 유리
-func clerestory(run: float) -> void:
+func clerestory(west: float,east: float) -> void:
+	var run := east-west
 	for side: float in [-1.,1.]:
 		var z := NORTH if side<0 else SOUTH
 		var count := roundi(run/.9)
 		for i in count+1:
-			var at := lerpf(WEST,EAST,float(i)/count)
+			var at := lerpf(west,east,float(i)/count)
 			bar(Vector3(at,EAVE+.05,z),Vector3(at,EAVE+.85,z+side*.36),.035,CLERESTORY)
 		for t: float in [.5,1.]:
-			b((WEST+EAST)*.5,EAVE+.05+.8*t,z+side*.36*t,run,.04,.04,CLERESTORY)
+			b((west+east)*.5,EAVE+.05+.8*t,z+side*.36*t,run,.04,.04,CLERESTORY)
+	var before := get_child_count()
+	close("ArcadeSash%d_" % roundi(west))
+	# 가는 살의 그림자가 가게 벽에 진한 줄로 지지 않게 한다.
+	for i in range(before,get_child_count()):
+		var mesh := get_child(i) as GeometryInstance3D
+		if mesh:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# 세로 골판으로 막은 입구 박공과 바깥 간판(N297 서쪽, N272 남동쪽)
+func roof_at(z: float) -> float:
+	if z<GLASS_N: return remap(z,NORTH,GLASS_N,EAVE,RIM)
+	if z<RIDGE: return remap(z,GLASS_N,RIDGE,RIM,CROWN)
+	if z<GLASS_S: return remap(z,RIDGE,GLASS_S,CROWN,RIM)
+	return remap(z,GLASS_S,SOUTH,RIM,EAVE)
+
+func mouth() -> void:
+	var count := 40
+	var step := (SOUTH-NORTH)/count
+	for i in count:
+		var z := NORTH+(i+.5)*step
+		var top := roof_at(z)+.04
+		b(WEST+(.0 if i%2 else .025),(EAVE+top)*.5,z,.04,top-EAVE,step,"b9bcaf" if i%2 else "aeb1a4")
+	b(WEST,EAVE-.03,(NORTH+SOUTH)*.5,.14,.22,SOUTH-NORTH+.14,EDGE_TINT)
+	b(WEST-.17,EAVE+.75,RIDGE,.14,1.12,6.3,"e2e1da")
+	for y: float in [.17,1.33]:
+		b(WEST-.17,EAVE+y,RIDGE,.17,.05,6.36,"8b928f")
+	close("ArcadeMouth_")
+	bold("汐 見 本 通 り",wall*Vector3(WEST-.25,EAVE+.75,RIDGE),.80,"33403f",facing(-1),160.,5)
+
+# 멀리서도 읽히도록 같은 색 테두리로 획을 굵게 한다.
+func bold(words: String,at: Vector3,metres: float,tint: String,angle: float,limit: float,weight: int) -> void:
+	letter(words,at,metres,tint,angle,limit)
+	var label := get_child(get_child_count()-1) as Label3D
+	label.outline_size = weight
+	label.outline_modulate = Color(tint)
+
+# 길을 따라 서쪽(-1)이나 동쪽(1)을 보는 글자의 방향
+func facing(side: float) -> float:
+	return atan2(ALONG.x*side,ALONG.y*side)
+
+# 육교 앞 네거리 위의 가로 안내판. 가운데에 둥근 시계(N277 서쪽)
+func crossing() -> void:
+	const X := -10.0
+	const Y := 4.98
+	for z: float in [-1.0,2.2]:
+		b(X,Y,z,.10,.56,2.3,"29334f")
+		for side: float in [-1.,1.]:
+			b(X,Y+.27*side,z,.12,.03,2.3,"d5d7d2")
+	for z: float in [-1.8,-.3,1.5,2.9]:
+		b(X,Y+.45,z,.03,.40,.03,GREEN)
+	b(X,Y+.62,.55,.06,.06,5.7,GREEN)
+	var tubes := {}
+	var saved := wall
+	var hub := saved*Vector3(X,Y,.6)
+	wall = Transform3D.IDENTITY
+	tube(tubes,hub,.50,.17,"4d5653",PI/2,0.)
+	tube(tubes,hub,.44,.19,"efeee6",PI/2,0.)
+	finish_tubes(tubes,28)
+	wall = saved
+	# tube는 북쪽을 향해 눕는다. 길 방향으로 돌린다.
+	for side: float in [-1.,1.]:
+		b(X+side*.11,Y+.155,.6,.025,.31,.025,"2c302f")
+		bar(Vector3(X+side*.11,Y,.6),Vector3(X+side*.11,Y+.10,.6+side*.20),.03,"2c302f")
+	close("ArcadeCrossing_")
+	for side: float in [-1.,1.]:
+		var x := X+side*.065
+		bold("山手小径 入口",wall*Vector3(x,Y,-1.0),.30,"f0efe6",facing(side),70.,9)
+		bold("汐見本通り",wall*Vector3(x,Y,2.2),.33,"f0efe6",facing(side),70.,9)
+
+# 천장에 매단 납작한 고리 장식(N265 동쪽)
+func pendant() -> void:
+	const X := 31.4
+	var ring := TorusMesh.new()
+	ring.inner_radius = .42
+	ring.outer_radius = 1.05
+	ring.rings = 40
+	ring.ring_segments = 14
+	ring.material = part_material("7f8481")
+	var node := MeshInstance3D.new()
+	node.name = "ArcadePendant"
+	node.mesh = ring
+	node.transform = Transform3D(Basis.from_scale(Vector3(1,.35,1)),wall*Vector3(X,6.15,RIDGE))
+	add_child(node)
+	for k in 4:
+		var dir := Vector3(cos(k*PI/2),0,sin(k*PI/2))
+		var high := roof_at(RIDGE+dir.z*.7)-6.2
+		b(X+dir.x*.7,6.15+high*.5,RIDGE+dir.z*.7,.02,high,.02,"7d8783")
+	close("ArcadePendant_")
+
+# 육교 계단 앞을 덮는 물결 투명판과 갈색 뼈대(N290 북쪽)
+func stair_cover() -> void:
+	const A := -14.6
+	const Z := -8.7
+	const NEAR := Vector2(NORTH-.05,5.05)
+	const FAR := Vector2(-7.2,4.55)
+	var brown := "4a3d33"
+	for i in 6:
+		var at := lerpf(A,Z,i/5.)
+		bar(Vector3(at,NEAR.y,NEAR.x),Vector3(at,FAR.y,FAR.x),.07,brown)
+	for k in 6:
+		var p := NEAR.lerp(FAR,k/5.)
+		b((A+Z)*.5,p.y,p.x,Z-A,.05,.05,brown)
+	close("StairCover_")
+	var tin := glass_material(Color(.80,.81,.76,.86),.22)
+	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,Z-A,tin,"StairCoverSheet",false)
+	sheet(NEAR+Vector2(0,.06),FAR+Vector2(0,.06),(A+Z)*.5,Z-A,tin,"StairCoverSheet",true)
+
+func glass_material(tint: Color,glow: float) -> StandardMaterial3D:
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = tint
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = .55
+	if glow>0.:
+		glass.emission_enabled = true
+		glass.emission = Color(.84,.88,.87)
+		glass.emission_energy_multiplier = glow
+	return glass
+
+# 두 점 사이 판 하나. under면 아래에서만, 아니면 위에서만 보인다.
+func sheet(from: Vector2,to: Vector2,x: float,run: float,material: Material,title: String,under: bool) -> void:
+	var d := to-from
+	var c := (from+to)*.5
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(run,d.length())
+	plane.material = material
+	var turn := Basis(Vector3.RIGHT,-atan2(d.y,d.x))
+	if (turn.y.y>0)==under:
+		turn = turn*Basis(Vector3.RIGHT,PI)
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = plane
+	node.transform = Transform3D(wall.basis*turn,wall*Vector3(x,c.y,c.x))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	if under:
+		return
+	# 뿌연 유리는 직사광을 흩뜨린다. 반투명 재질은 그림자를 만들지 않으므로 그림자만 내는 판을 둔다.
+	var shade := PlaneMesh.new()
+	shade.size = plane.size
+	var solid := StandardMaterial3D.new()
+	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shade.material = solid
+	var veil := MeshInstance3D.new()
+	veil.name = title+"Shade"
+	veil.mesh = shade
+	veil.transform = node.transform
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(veil)
 
 func panes(x: float,run: float) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(.93,.95,.94,.80)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glass.roughness = .55
-	glass.emission_enabled = true
-	glass.emission = Color(.84,.88,.87)
-	glass.emission_energy_multiplier = .42
+	var inside := glass_material(Color(.93,.95,.94,.80),.42)
+	var outside := glass_material(Color(.60,.65,.64,.86),0.)
 	for pair: Array in [[Vector2(GLASS_N,RIM+.03),Vector2(RIDGE,CROWN+.02)],[Vector2(RIDGE,CROWN+.02),Vector2(GLASS_S,RIM+.03)]]:
-		var d: Vector2 = pair[1]-pair[0]
-		var c: Vector2 = (pair[0]+pair[1])*.5
-		var plane := PlaneMesh.new()
-		plane.size = Vector2(run,d.length())
-		plane.material = glass
-		var node := MeshInstance3D.new()
-		node.name = "ArcadeGlass"
-		node.mesh = plane
-		node.transform = Transform3D(wall.basis*Basis(Vector3.RIGHT,-atan2(d.y,d.x)),wall*Vector3(x,c.y,c.x))
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+		sheet(pair[0],pair[1],x,run,inside,"ArcadeGlass",true)
+		sheet(pair[0],pair[1],x,run,outside,"ArcadeGlassTop",false)
 
 # 경사 천장 가운데 두 줄. 등은 1.2 m 길이로 끊어 단다.
-func tubes_of_light(run: float) -> void:
+func tubes_of_light(west: float,run: float) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("fff3d8")
 	glow.emission_enabled = true
@@ -114,7 +261,7 @@ func tubes_of_light(run: float) -> void:
 	var count := roundi(run/2.)
 	rods.instance_count = count*2
 	for i in count:
-		var at := WEST+(i+.5)*run/count
+		var at := west+(i+.5)*run/count
 		for k in 2:
 			var z := lerpf(NORTH,GLASS_N,.55)+.06 if k==0 else lerpf(SOUTH,GLASS_S,.55)-.06
 			rods.set_instance_transform(i*2+k,wall*Transform3D(Basis(Vector3.RIGHT,-.865 if k==0 else .865),Vector3(at,lerpf(EAVE,RIM,.55)-.07,z)))
@@ -123,11 +270,14 @@ func tubes_of_light(run: float) -> void:
 	node.multimesh = rods
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	for i in 4:
+
+func lights() -> void:
+	const COUNT := 7
+	for i in COUNT:
 		var lamp := OmniLight3D.new()
-		lamp.position = wall*Vector3(WEST+(i+.5)*run/4.,5.6,RIDGE)
+		lamp.position = wall*Vector3(lerpf(WEST,EAST,(i+.5)/COUNT),5.4,RIDGE)
 		lamp.light_color = Color("ffdcae")
-		lamp.light_energy = 2.2
+		lamp.light_energy = 2.4
 		lamp.omni_range = 9.
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 45.
@@ -137,15 +287,20 @@ func tubes_of_light(run: float) -> void:
 func columns(height: Callable) -> void:
 	var saved := wall
 	var tubes := {}
+	var spots := []
 	for s: float in SOUTH_POSTS:
-		var p := saved*Vector3(s,0,SOUTH-.1)
+		spots.append(Vector3(s,0,SOUTH-.1))
+	for s: float in NORTH_POSTS:
+		spots.append(Vector3(s,0,NORTH-.05))
+	for spot: Vector3 in spots:
+		var p := saved*spot
 		var y: float = height.call(Vector2(p.x,p.z))
 		if not is_finite(y):
 			push_error("[town] 아케이드 기둥 자리의 바닥 높이 없음 "+str(p))
 			continue
 		p.y = y
 		feet.append(p)
-		column(tubes,p,saved.origin.y+EAVE-y,-saved.basis.z)
+		column(tubes,p,saved.origin.y+EAVE-y,saved.basis.z*(-1. if spot.z>0 else 1.))
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
 	close("ArcadePosts_")

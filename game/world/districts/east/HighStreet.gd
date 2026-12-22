@@ -1,5 +1,5 @@
 extends "res://world/buildings/Shop.gd"
-## N290 둘레의 상점가 바닥과 앞면. 원본의 지붕은 게임 설정(열린 번화가)에 따라 만들지 않는다.
+## N290 둘레의 상점가 바닥과 앞면. 원본의 지붕은 Arcade.gd에서 만든다.
 ## 벽 위치는 기존 집 윤곽을 쓰고, 칸 나눔과 마감은 N290·N297·N277 수평 사진에서 읽었다.
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
@@ -39,7 +39,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	record_row(homes.B2566)
 	slat_house(homes.B2501)
 
-# 원본의 초록 기둥은 지붕을 받친다. Arcade.gd의 지붕 밑은 처마까지 올리고, 나머지는 같은 색 가로등으로 세운다.
+# 원본의 초록 기둥은 지붕을 받친다. Arcade.gd의 처마까지 올린다.
 func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
@@ -54,10 +54,7 @@ func posts(height: Callable) -> PackedVector3Array:
 		feet.append(foot)
 		# 길 안쪽으로 뻗는 팔
 		var out := Vector3(-ALONG.y,0,ALONG.x)*(spot[1] as float)
-		if flat.x>269. and flat.x<293.5:
-			column(tubes,foot,3.28+5.3-y,out)
-		else:
-			mast(tubes,foot,out)
+		column(tubes,foot,3.28+5.3-y,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
 	return feet
@@ -70,6 +67,11 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	for i in int(high/.5):
 		piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
 	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
+	# 처마보다 바깥에 선 기둥은 처마까지 가로대를 뻗는다.
+	var s := (foot.x-278.6)*-ALONG.y+(foot.z+78.)*ALONG.x
+	var reach := maxf(-s-2.3,s-3.3)
+	if reach>.05:
+		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
 	street_disc(foot,out)
 
 func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
@@ -83,8 +85,12 @@ func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 	piece(foot+out*1.02+Vector3.UP*4.68,Vector3(.17,.05,.62),"e9e4d2",Basis.looking_at(out))
 	street_disc(foot,out)
 
-# 둥근 거리 표지. 글자는 비운다.
+# 둥근 거리 표지. 거리 이름은 지어낸 것이다.
 func street_disc(foot: Vector3,out: Vector3) -> void:
+	if typeface.data.is_empty():
+		load_type()
+	for side: float in [-1.,1.]:
+		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.125,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
 	var plate := foot+out*.42+Vector3.UP*3.05
 	span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
 	var disc := CylinderMesh.new()
