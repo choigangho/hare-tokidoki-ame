@@ -1729,6 +1729,8 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if absf(at.x-60.8)<2.2 and absf(at.y+89.3)<1.9 and absf(height-33.6)<.8 and preload("res://world/districts/harbor/PortTerrace.gd").blocked(at):
 		return true
+	if absf(at.y+127.6)<1.6 and orchard_trail.edge_blocked(at):
+		return true
 	if absf(at.x-82.6)<.77 and absf(at.y+127.57)<1.:
 		for bed: Rect2 in ORCHARD_BEDS:
 			if bed.grow(.16).has_point(at):
