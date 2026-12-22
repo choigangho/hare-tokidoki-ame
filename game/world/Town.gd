@@ -513,6 +513,11 @@ func _ready() -> void:
 		var bridge_yard := preload("res://world/roads/BridgeYard.gd").new()
 		add_child(bridge_yard)
 		bridge_yard.build()
+		var high_street := preload("res://world/districts/east/HighStreet.gd").new()
+		high_street.name = "HighStreet"
+		add_child(high_street)
+		high_street.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(high_street.posts(walker.height_at))
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
