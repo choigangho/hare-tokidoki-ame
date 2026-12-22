@@ -191,6 +191,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,upper_lane.RECESS)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -509,6 +510,8 @@ def surfaces(path,parts=None):
             low = [83.08,79.07,-201.72]
             high = [86.18,79.34,-198.75]
             old = ((pos>=low)&(pos<=high)).all(1)
+            # 신사 手水舎(B2089)는 ShrineEast.gd에서 기둥과 지붕을 갖춰 짓는다.
+            old |= ((pos>=[287.2,28.,-213.1])&(pos<=[294.1,28.4,-205.4])).all(1)
             # 서쪽 지도 밖 집은 원경으로 교체돼 차양만 허공에 남는다.
             old |= ((pos>=[-44.,5.30,0.1])&(pos<=[-26.45,5.76,33.3])).all(1)
             # B2426은 상점 차양과 떨어져 차도 위로 길게 뜬 지도 윤곽이다.

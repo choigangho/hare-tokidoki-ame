@@ -47,7 +47,7 @@ func steps_up() -> void:
 		var b1: float = item[1]
 		var y: float = item[2]
 		var deep := b1-b0
-		var wide := 5.7 if b0<-1. and deep<.5 else 5.6
+		var wide := 6.02 if b1<1.1 else 5.6
 		# 넓은 바닥은 판석을 여러 줄로 나눈다.
 		var rows := maxi(1,roundi(deep/.75))
 		for r in rows:
@@ -99,7 +99,7 @@ func ground_y(p: Vector2) -> float:
 	return last_y
 
 # 긴 판석을 세 줄로 이어 간 길
-func slab_way(points: Array) -> void:
+func slab_way(points: Array,sink := 0.) -> void:
 	for k in points.size()-1:
 		var from: Vector2 = points[k]
 		var to: Vector2 = points[k+1]
@@ -114,8 +114,8 @@ func slab_way(points: Array) -> void:
 					break
 				var a := from+u*s+n*((row-1)*.43)
 				var c := from+u*(s+size-.02)+n*((row-1)*.43)
-				var p := Vector3(a.x,ground_y(a)-.022,-a.y)
-				var q := Vector3(c.x,ground_y(c)-.022,-c.y)
+				var p := Vector3(a.x,ground_y(a)-.022-sink,-a.y)
+				var q := Vector3(c.x,ground_y(c)-.022-sink,-c.y)
 				span(p,q,.415,.11,SLABS[rng.randi()%4])
 				s += size
 
