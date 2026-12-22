@@ -157,8 +157,7 @@ func run() -> void:
 		check_citrus_loop()
 		check_sail_row()
 		check_sail_lane()
-		check_cycle_yard()
-		check_cycle_flats()
+		check_white_hall()
 		check_tree_lane()
 		check_bank_stairs(routes["BANK_ENTRY"])
 		check_studio()
@@ -3415,67 +3414,29 @@ func check_bank_stairs(entry: Array) -> void:
 		return
 	print("[town] 녹나무에서 둔덕 여덟 단·정류장·횡단보도·부두 끝까지 세 줄 왕복 통과")
 
-func check_cycle_flats() -> void:
-	var flats := town.get_node_or_null("CycleFlats") as Node3D
-	if not flats:
-		push_error("[town] 자전거 보관소 뒤 공동주택 누락")
+# 흰 건물 앞 넓은 포장을 동쪽 어귀에서 탑 앞까지 세 줄로 걷고, 계단·탑·화단이 막히는지 본다.
+func check_white_hall() -> void:
+	var hall := town.get_node_or_null("WhiteHall") as Node3D
+	if not hall:
+		push_error("[town] 본통 어귀 흰 건물 누락")
 		failed = true
 		return
 	var walker := town.walker
-	# 보관소 뒤쪽 기둥에서 벽 쪽으로 꺾인 뒤 수국 화분을 돌아 나온다.
-	for offset: float in [-.204,0.,.204]:
+	var base: Transform3D = hall.wall
+	for z: float in [2.7,3.3,3.9]:
 		var route := PackedVector3Array()
-		for point: Vector2 in flats.PATH:
-			route.append(flats.to_global(Vector3(point.x,0,point.y+offset)))
+		for x: float in [-1.5,3.,7.,11.,14.5]:
+			route.append(base*Vector3(x,0,z))
 		lookout_round_trip(route)
 		if failed:
 			return
-	for x: float in [12.7,12.94,13.18]:
-		lookout_round_trip(PackedVector3Array([flats.to_global(Vector3(x,0,1.7)),flats.to_global(Vector3(x,0,-.23))]))
-		if failed:
-			return
-	for local: Vector3 in [Vector3(12.94,0,-.53),Vector3(12.62,0,-.55),Vector3(13.21,0,-.55),
-			Vector3(3.62,0,.36),Vector3(4.32,0,.36),Vector3(5.03,0,.36),Vector3(7.51,0,.51)]:
-		var p := flats.to_global(local)
+	for at: Vector2 in [Vector2(1.2,1.45),Vector2(3.4,1.45),Vector2(5.8,1.45),Vector2(8.6,1.3),Vector2(10.8,1.3),Vector2(12.,.3),Vector2(15.1,.3)]:
+		var p := base*Vector3(at.x,0,at.y)
 		if not walker.near_obstacle(Vector2(p.x,p.z)):
-			push_error("[town] 공동주택 수돗가·화분·실외기 경계 누락 "+str(local))
+			push_error("[town] 흰 건물 계단·탑 충돌 누락 "+str(at))
 			failed = true
 			return
-	print("[town] 식당과 빵집 사이 공동주택 뒤뜰 세 줄 왕복·수돗가와 나팔꽃 경계 통과")
-
-func check_cycle_yard() -> void:
-	var walker := town.walker
-	var yard := walker.cycle_yard
-	if not yard:
-		push_error("[town] 공동주택 화단과 자전거 보관소 누락")
-		failed = true
-		return
-	for at: Vector2 in [Vector2(0,0),Vector2(4.98,.7),Vector2(5.94,.61),Vector2(7.96,.72),Vector2(6.52,-.45)]:
-		var p := yard.to_global(Vector3(at.x,0,at.y))
-		if not walker.near_obstacle(Vector2(p.x,p.z)):
-			push_error("[town] 화단·자전거·기둥 충돌 누락 "+str(at))
-			failed = true
-			return
-	# 빵집 옆에서 화단 뒤로 들어가 보관소 빈 칸까지 걸어갔다 돌아나온다.
-	var path := PackedVector3Array()
-	# 돌 화단의 동쪽 끝을 돌아 들어간다.
-	path.append(Vector3(246.2,walker.height_at(Vector2(246.2,-69.6)),-69.6))
-	for at: Vector2 in [Vector2(-2.34,-2.25),Vector2(3.21,-1.88),Vector2(3.3,2.67),Vector2(6.93,2.66),Vector2(6.93,.46)]:
-		var p := yard.to_global(Vector3(at.x,0,at.y))
-		p.y = walker.height_at(Vector2(p.x,p.z))
-		if not p.is_finite():
-			push_error("[town] 화단 옆 보행면 누락")
-			failed = true
-			return
-		path.append(p)
-	walker.reset()
-	walker.foot_y = path[0].y
-	walker.eye = path[0]+Vector3.UP*walker.EYE
-	follow(path)
-	path.reverse()
-	follow(path)
-	if not failed:
-		print("[town] 공동주택 화단 둘레와 자전거 보관소 빈 칸 왕복 통과")
+	print("[town] 흰 건물 앞 포장 세 줄 왕복과 계단·탑 경계 통과")
 
 func check_citrus_loop() -> void:
 	var walker := town.walker

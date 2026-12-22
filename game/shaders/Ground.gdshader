@@ -11,8 +11,6 @@ uniform vec2 orchard_trail[11];
 uniform vec2 chime_path[7];
 uniform vec2 park_trail[20];
 uniform vec2 station_path[11];
-uniform mat4 cycle_yard;
-uniform vec2 flats_path[9];
 uniform vec2 tree_lane[16];
 uniform vec2 net_path[10];
 uniform vec2 meadow[17];
@@ -346,30 +344,6 @@ void fragment() {
 			float shade = length(vec2(max(0.,abs(p.x-216.15)-.78),p.y-164.1));
 			float tracks = .83*(1.-smoothstep(.18,1.21,lane+.41*(noise-.23)));
 			worn = max(worn,max(tracks,.93*(1.-smoothstep(.69,1.94,min(sand,shade)))));
-		}
-		// 빵집 옆 화단과 자전거 보관소 사이에서 흙이 드러난 길이 보도로 합쳐진다.
-		if (ground_pos.x>229. && ground_pos.x<247. && ground_pos.y> -70. && ground_pos.y< -53.) {
-			vec2 yard_pos = (cycle_yard*vec4(ground_pos.x,0.,ground_pos.y,1.)).xz;
-			float aisle = path_distance(yard_pos,vec2(3.23,-2.34),vec2(3.14,2.63));
-			aisle = min(aisle,path_distance(yard_pos,vec2(3.14,2.63),vec2(3.82,4.12)));
-			float wheels = length(vec2(max(0.,abs(yard_pos.x-6.46)-1.69),yard_pos.y-2.1));
-			float approach = 1.-smoothstep(.18,1.09,min(aisle,wheels)+.28*(noise-.26));
-			worn = max(worn,.76*approach);
-			vec2 edge = abs(yard_pos-vec2(.445,-.06))-vec2(1.765,.97);
-			vec2 pad_edge = abs(yard_pos-vec2(6.525,.585))-vec2(2.255,1.215);
-			float dist = min(length(max(edge,vec2(0.))),length(max(pad_edge,vec2(0.))));
-			occlusion = max(occlusion,.58*(1.-smoothstep(0.,.24,dist)));
-		}
-		// 자전거 보관소 뒤로 사람들이 밟아 잔디가 걷힌 자리. 벽과 화분 사이에서 좁아진다.
-		if (ground_pos.x>223. && ground_pos.x<251. && ground_pos.y> -64. && ground_pos.y< -52.) {
-			vec2 scuff = ground_pos+.072*sin(ground_pos.yx*2.9)+.053*cos(ground_pos*.98);
-			float track = 3.;
-			for (int i=1;i<9;i++) {
-				track = min(track,path_distance(scuff,flats_path[i-1],flats_path[i]));
-			}
-			float width = .39+.23*smoothstep(.3,2.6,distance(ground_pos,flats_path[4]));
-			float margin = track+.51*(noise-.27)+.056*sin(ground_pos.x*3.);
-			worn = max(worn,.92*(1.-smoothstep(.07,width,margin)));
 		}
 		if (ground_pos.x>229. && ground_pos.x<256. && ground_pos.y> -57. && ground_pos.y< -26.) {
 			vec2 scuff = ground_pos+.09*sin(ground_pos.yx*2.1)+.045*cos(ground_pos*.93);
