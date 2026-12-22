@@ -54,10 +54,18 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 				var mid := center+slope.x*dx+Vector3.UP*(.304+.21*j)
 				hill.piece(mid,Vector3(length/courses-.006,.199,.132),"938e80" if (i+k+j)%4 else "9d9586",slope)
 		hill.piece(center+Vector3.UP*.856,Vector3(length-.004,.068,.174),"9d9586",slope)
-		if i>=4:
-			var root := center+outside*.32-Vector3.UP*.47
-			beds.append(["fern",root.x,root.y,root.z,.32+.07*cos(i),i*2.4])
-			beds.append(["shrub",root.x+.06,root.y-.31,root.z,.33+.06*sin(i),i*.68])
+		# 아래 갈림길은 비우고 담의 바깥 돌 틈에서만 잎이 흘러내린다.
+		for k in 3:
+			if (i==4 and k<2) or (i==7 and k==2):
+				continue
+			var root := center+slope.x*((k-1)*length*.31)+outside*.31
+			var level := -.12+.11*sin(i*1.73+k*.71)
+			for layer in range(1+(i*5+k*2)%3):
+				var at := root+outside*(.043*layer)+Vector3.UP*(level-layer*.31)
+				var phase := 2.34*i+1.7*k+layer
+				beds.append(["shrub",at.x,at.y-.2,at.z,.22+.035*cos(phase),phase])
+			if i%3!=0:
+				beds.append(["fern",root.x+.06,root.y+level,root.z,.24+.06*cos(i+k),i*2.4+k])
 
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
@@ -91,6 +99,11 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			var edge := width*t-seam
 			var worn := smoothstep(-.34,-.13,edge)*(1.-smoothstep(-.11,.01,edge))
 			var chip := maxf(.019,rng.randf_range(.021,.036)+.011*sin(5.*t*width+i)-.008*worn)
+			# 아래 디딤돌은 왼쪽 끝이 먼저 나온다. 실제 발판과의 차이는 6cm 이내다.
+			var lower := 1.-smoothstep(5.,9.,float(i))
+			var skew := smoothstep(.08,1.,width*t)*(1.-smoothstep(.0,.22,edge))
+			chip += lower*(.024*skew)*(.89+.11*cos(i))
+			chip = clampf(chip,.024,.06)
 			var back := p-Vector3(0,-.009,depth+.003)
 			if i+1<lips.size():
 				back.x += (lips[i+1][3]-lip[3])*(1.-t)
@@ -100,9 +113,10 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			if edge>0.:
 				tone *= Color(.78,.75,.70)
 			else:
-				tone *= Color(1.27,1.22,1.13)
+				tone *= Color(1.42,1.39,1.28)
+				tone *= 1.-.34*lower*smoothstep(.18,.4,absf(edge+.51+.04*sin(i)))
 			tone *= 1.-.59*(1.-smoothstep(.006,.051,absf(edge)))
-			var colors := PackedColorArray([tone*.31,tone*.52,tone*.87,tone,tone*.68])
+			var colors := PackedColorArray([tone*.23,tone*.41,tone*.83,tone,tone*.63])
 			if j>0:
 				for k in 4:
 					for idx: int in [k,k+5,k+6,k,k+6,k+1]:
