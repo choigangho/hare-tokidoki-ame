@@ -179,8 +179,8 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 	# 사진에서 지붕 사이로 보이는 수관. 뿌리는 계단 밖 두 흙비탈의 지표 높이에서 추정.
 	# 가까운 나무는 낮은 가지가 보행자 얼굴에 닿지 않도록 난간 위에서 갈라진다.
 	var root_base := Vector3(153.05,32.34,-162.65)
-	var bend := root_base+Vector3(.11,2.32,-.04)
-	var fork := root_base+Vector3(-.19,4.13,-.12)
+	var bend := root_base+Vector3(.11,1.83,-.04)
+	var fork := root_base+Vector3(-.19,2.86,-.12)
 	hill.span(root_base,bend,.171,.155,"56493a")
 	hill.span(bend,fork,.128,.139,"56493a")
 	for j in 9:
@@ -214,11 +214,11 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var mid := front+inward*(depth*.5)
 		hill.piece(Vector3(mid.x,level-h*.5,mid.z),Vector3(len_x+.085,h,depth),"ridge_stone",basis)
 		hill.piece(Vector3(mid.x,level+.018,mid.z),Vector3(len_x+.083,.064,depth),"89755d",basis)
-		if i>=8 and i<=18:
+		if i>=12 and i<=18:
 			var crown := front+inward*minf(depth*.65,.39)
 			var size := .41+.14*sin(1.14*i)
 			beds.append(["shrub",crown.x,level-.14,crown.z,size,i*1.81])
-			if i in [9,12,16]:
+			if i in [12,16]:
 				beds.append(["fern",front.x,level-.06,front.z,.52,i*2.03])
 		if i<=3:
 			continue
@@ -231,7 +231,7 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			var angle := i*2.77+j*1.64
 			var root := front+along*(j-1)*.106+inward*.07
 			root.y = level-.33-.33*j+.105*sin(angle)
-			if (j==2 and i%4==1) or (j==0 and i in [6,7,12]):
+			if (j==2 and i%4==1) or (j==0 and i in [6,7,12]) or (i<10 and j!=1):
 				continue
 			beds.append(["shrub",root.x,root.y,root.z,.26+.073*cos(angle),angle])
 		if i%3!=0:
@@ -448,16 +448,32 @@ static func gable(hill: Node3D,beds: Array) -> void:
 	panel.mesh = face.commit()
 	hill.add_child(panel)
 	hill.piece(Vector3(x,44.53,center.y),Vector3(.16,.17,depth+.59),"414746")
-	hill.piece(Vector3(x,41.77,z+.026),Vector3(1.94,1.24,.081),"7c7971")
-	hill.piece(Vector3(x,41.77,z+.078),Vector3(1.82,1.13,.03),"5b6268")
-	for dx: float in [-.924,0.,.924]:
-		hill.piece(Vector3(x+dx,41.77,z+.109),Vector3(.047,1.16,.066),"d4d4c9")
-	for y: float in [41.19,42.02,42.35]:
-		hill.piece(Vector3(x,y,z+.114),Vector3(1.91,.048,.057),"d4d4c9")
-	hill.piece(Vector3(x,41.11,z+.102),Vector3(2.02,.076,.245),"b5b0a2")
-	hill.piece(Vector3(x,42.55,z+.125),Vector3(2.16,.085,.42),"626457",Basis(Vector3.RIGHT,.1))
-	for i in 5:
-		hill.piece(Vector3(x+.064*(i-2),43.63,z+.02),Vector3(.043,.33,.044),"48443d")
+	# N142 정면. 왼쪽으로 치우친 두 짝 창과 창 아래의 실외기.
+	var sill := Vector3(x-.235,41.49,z)
+	hill.piece(sill+Vector3(0,.62,.03),Vector3(1.72,1.22,.08),"736c62")
+	for side_x: float in [-1.,1.]:
+		hill.piece(sill+Vector3(.399*side_x,.62,.077),Vector3(.793,1.10,.03),
+			"666565" if side_x<0 else "404958")
+	for dx: float in [-.81,0.,.81]:
+		hill.piece(sill+Vector3(dx,.62,.107),Vector3(.044,1.17,.059),"bdbfb7")
+	for dy: float in [.052,1.185]:
+		hill.piece(sill+Vector3(0,dy,.11),Vector3(1.67,.049,.056),"cbccc1")
+	hill.piece(sill+Vector3(0,-.026,.114),Vector3(1.89,.096,.263),"a7a599")
+	hill.piece(sill+Vector3(0,1.38,.153),Vector3(2.04,.081,.48),"57554e",Basis(Vector3.RIGHT,.12))
+	hill.piece(sill+Vector3(0,1.355,.38),Vector3(2.04,.085,.045),"b7b6a7")
+	var unit := Vector3(x-.65,40.39,z+.208)
+	hill.piece(unit,Vector3(.74,.49,.34),"b6b8af")
+	for i in 11:
+		hill.piece(unit+Vector3(-.084,.037*(i-5),.181),Vector3(.431,.021,.018),"505853")
+	for dx: float in [-.235,.235]:
+		hill.piece(unit+Vector3(dx,-.265,0),Vector3(.081,.055,.39),"6f7069")
+		hill.span(unit+Vector3(dx,-.265,.138),unit+Vector3(dx,-.472,-.171),.038,.034,"676862")
+	for dx: float in [-.243,-.084,.075]:
+		hill.piece(unit+Vector3(dx,0,.195),Vector3(.018,.413,.016),"94988d")
+	hill.span(unit+Vector3(.37,-.128,0),Vector3(x+1.22,40.29,z+.09),.046,.043,"69665f")
+	hill.piece(Vector3(x,43.63,z+.02),Vector3(.28,.33,.044),"39362f")
+	for i in 3:
+		hill.piece(Vector3(x+.089*(i-1),43.63,z+.055),Vector3(.024,.36,.035),"a09c8b")
 	# 윗길에서 보이는 옆면은 좁은 미닫이창, 뒷면은 환기창으로 추정했다.
 	var side := GABLE.position.x
 	hill.piece(Vector3(side-.024,41.38,center.y),Vector3(.065,1.27,1.52),"6d6960")
