@@ -33,6 +33,36 @@
 - main.tscn이 본편 시작 장면이다. 일반 가정집은 실내만 출입을 제한한다. 마당과 현관 앞, 집 사이 틈도 담과 단차를 넘어가지 않고 걸어갈 수 있으면 들어간다. 길과 야외 지면의 높이를 12.5cm 간격으로 계산해 출발점에 연결된 보행면을 사용한다. 굽은 계단은 장면에서 별도로 이어 붙인다. 학교 육교와 아래 차도는 현재 발 높이에 맞춰 두 층을 구분한다. 다른 입체 교차와 장식물 충돌은 아직 일부만 처리한다.
 - Alley 장면은 계단만 확인하는 별도 검사 장면이다. 숫자 1~5로 시점을 바꾼다.
 
+## 함께 쓰는 거리 소품
+
+실외기, 온수기, 가스통, 계량기, 환기구처럼 여러 골목에 반복되는 물건은 `game/assets/props/street/`에 있다. 이름과 설명, 크기는 그 폴더의 `street.json`에서 확인한다. 배치와 걷는 판정은 각 구역 파일에서 정한다.
+
+```gdscript
+var gear := HareStreetProps.new()
+add_child(gear)
+gear.put("ac_blocks",wall*Transform3D(Basis.IDENTITY,Vector3(1.2,0,.12)))
+gear.put("ac_round",wall*Transform3D(Basis.IDENTITY,Vector3(1.2,.075,.12)),"e8dfc8")
+gear.pipe([Vector3(3,3.6,.06),Vector3(3,.4,.06),Vector3(3.4,.1,.06)],.038,"b5ae9c")
+gear.finish()
+```
+
+- 벽에 붙는 것은 z=0이 벽면이고 +Z가 바깥이다. 바닥에 놓는 것은 y=0이 바닥이다. 단위는 m다.
+- 마지막 색은 도장한 면에만 곱한다. 같은 물건을 여럿 놓을 때 조금씩 바꾼다.
+- `pipe`는 홈통과 배관을 점 목록으로 잇고 모서리를 둥글린다. `HareStreetProps.bounds("ac_round")`는 크기를 돌려준다.
+- 전봇대는 `pole`에 `pole_guard`(줄무늬 보호판), `pole_trans`(변압기), `pole_lamp`(보안등)를 같은 자리에 겹쳐 놓는다. 나무 전봇대는 `pole_wood`다. 완금은 로컬 x, 전선은 z 방향이다.
+- `link(전봇대1,전봇대2)`는 두 전봇대를 모든 전선으로 잇는다. 나무 전봇대끼리는 세 번째 인수에 `"pole_wood"`를 준다. 집으로 가는 선은 `wire(시작,끝,처짐)`, 버팀줄은 `guy(위,땅)`으로 만든다.
+- `bike_city`, `bike_sport`, `scooter`는 길이 방향이 로컬 x이고 +x가 앞이다. 색 인수로 차체 색을 바꾼다.
+- 화분은 `pot_`, `planter_`, `foam_box`로 시작한다. `row(시작,끝,바깥 방향,seed)`는 벽 밑을 따라 크기와 방향을 바꿔 가며 늘어놓고 `[위치, 반지름]` 목록을 돌려준다. `pot_ivy`는 아래로 늘어지므로 선반이나 담 위에 둔다.
+- `mirror`, `mirror_twin`(볼록거울), `sign_stop`(止まれ), `sign_hydrant`(消火栓), `vending`, `vending_old`, `vending_bin`, `postbox`는 앞이 +Z다. 거울에 비친 풍경은 그려 넣은 그림이라 실제 골목을 비추지 않는다. 앞서 만든 `SM_P_` 모델 대신 이것을 쓴다.
+- 집 앞 물건은 `mailbox`, `mailbox_old`, `mailbox_post`, `intercom`, `umbrella_stand`, `umbrella`, `broom_bamboo`, `broom_set`, `bucket`, `bucket_zinc`, `watering_can`, `tap_post`, `tap_wall`, `hose_coil`이다. 빗자루와 `umbrella`는 z=0인 벽에 기댄 모양이다.
+- 빨래는 받침(`dry_stand` 둘 또는 벽의 `dry_bracket` 둘), 장대(`dry_pole`, `dry_bamboo`), 걸리는 것(`hang_towels`, `hang_sheet`, `hang_shirts`, `hang_pinch`, `hang_futon`) 순서로 놓는다. 걸리는 것과 장대는 장대 가운데가 원점이라 같은 높이에 놓으면 맞는다. 바람에 흔들리지는 않는다.
+- 가게 앞과 골목 구석: `crate`, `crate_empty`(0.30m 간격으로 쌓음), `boxes`, `bench`, `stool`, `cone` 둘과 `cone_bar`(2.0m), `trash_net`, `trash_board`, `tarp`, `drum`.
+- 길바닥: `manhole`, `manhole_plain`, `lid_hydrant`, `drain`, `gutter`와 `gutter_grate`(0.605m 간격으로 이음), `ramp`. 길을 파지 않고 2~8mm 위에 얹는다. 비탈에서는 길 기울기에 맞춰 눕히고, 길 면이 고르지 않아 묻히면 몇 mm 올린다.
+- 신사: `torii`(안쪽 폭 3.0m), `torii_red`(1.25m), `lantern_stone`, `komainu_a`(입을 벌림, 참배객이 볼 때 오른쪽), `komainu_un`(다문 입, 왼쪽), `chozu`, `ema_rack`, `offering_box`, `shimenawa`, `nobori`, `jizo`, `fence_stone`(1.50m 간격으로 이음). 현판과 깃발의 신사 이름은 지어낸 朝霧社다.
+- 항구: `rope_coil`, `net_pile`, `buoys`, `octopus_pots`, `fish_box`(0.20m 간격으로 쌓음), `fish_rack`, `bollard_sea`, `tire_fender`(안벽 윗모서리가 원점), `lifebuoy`.
+- 13m(전봇대는 약 23m)보다 멀면 가벼운 모델로 바뀐다. 한 파일에서 `finish`는 한 번만 부르면 된다.
+- 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`, 빨래는 `street_laundry.py`, 가게 앞은 `street_shop.py`, 길바닥은 `street_ground.py`, 신사는 `street_shrine.py`, 항구는 `street_harbor.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
+
 ## 맥에서 다른 작업을 하면서 화면 감수하기
 
 저장소 루트에서 다음 명령을 실행하면 Godot 4.8의 내장 화면에 Metal로 그린다. 게임 창을 열지 않고 소리와 사용자 입력을 끈다. 에디터에서 직접 F5로 실행하면 평소처럼 조작할 수 있다.

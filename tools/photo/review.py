@@ -1,8 +1,9 @@
 """원본 거리 사진과 렌더를 8방향씩 짝지어 클로드에게 검사받는다. 파일을 고치지 않는다.
 
   python tools/photo/review.py N284 --renders 렌더폴더 --note "석축을 앞으로 당김"
+  python tools/photo/review.py N284 --renders 렌더폴더 --keep "지하도 입구 앞 폭 2m는 비워 둠"
   python tools/photo/review.py N284 --renders 렌더폴더 --dry-run    보내지 않고 짝 그림과 예상 비용만
-  python tools/photo/review.py --spend                              이번 달에 쓴 금액
+  python tools/photo/review.py --spend                              이번 크레딧 기간에 쓴 금액
 
 렌더 이름은 N284_090_0.png 또는 N284_h090_p+00.png. 끝낸 값: 0 통과, 1 고칠 것 있음, 2 검사 못 함.
 사진과 결과는 맥의 ~/.cache/onomichi 에만 둔다. 사용법은 docs/world/CLAUDE_REVIEW.md."""
@@ -26,8 +27,10 @@ CACHE = Path.home()/'.cache/onomichi'
 HOME = CACHE/'claude-review'
 MODEL = 'claude-opus-5-6'
 MAX_OUTPUT = 24000
-CAP = 50.0                        # 한 달에 쓸 달러. 달력 기준이라 크레딧이 채워지는 날과 다를 수 있다.
-PRICE = {MODEL: (4., 20.)}        # 100만 토큰당 입력, 출력(2026-12)
+CAP = 95.0                        # 아래 기간에 모두 합쳐 쓸 달러(사용자가 정함). 크레딧 100달러에서 어림 오차 몫을 뺐다.
+BEGIN = '2026-12-22'              # 크레딧 기간. 새 크레딧을 받으면 사용자에게 물어 세 값을 함께 고친다.
+END = '2027-01-09T13:00:00'       # 만료(맥 시각). 이때부터는 보내지 않는다.
+PRICE = {MODEL: (4., 20.), 'claude-fable-5-2': (8., 40.)}   # 100만 토큰당 입력, 출력(2026-12)
 OTHER = (5., 25.)                 # 거절됐을 때 대신 답하는 모델의 값으로 넉넉히 잡는다.
 LEVEL = range(0, 360, 45)
 SIZE = 640
@@ -46,13 +49,14 @@ SYSTEM = """당신은 일본 비탈 마을을 재현하는 게임의 감수자�
 
 등급
 - 큼: 걸어가는 사람이 바로 알아볼 차이. 구조나 배치가 다름, 주요 물건이 없거나 엉뚱한 자리에 있음, 주요 물건의 크기가 약 25% 넘게 다름, 넓은 면의 색이나 재질이 다른 종류로 보임.
-- 중간: 나란히 놓으면 보이는 차이.
+- 중간: 나란히 놓으면 보이는 차이. 걸어서 갈 수 없는 먼 배경(선로 너머, 먼 건물과 숲)은 하늘선이 크게 다르지 않으면 여기까지입니다.
 - 작음: 확대해야 보이는 차이.
 
 차이로 세지 않는 것
 - 하늘, 구름, 날씨, 햇빛과 그림자, 노출, 사람과 차, 화면 귀퉁이의 저작권 표시.
 - 실제 상호와 로고를 지어낸 이름으로 바꾸거나 비운 것. 원본의 상호는 답에 옮겨 적지 않습니다.
 - 게임 그림체에서 오는 나뭇잎과 거친 정도의 작은 차이.
+- "게임에서 지킬 것"으로 받은 통로, 입구, 계단 때문에 생긴 차이. 그 자리를 막거나 좁히는 고치기도 제안하지 않습니다.
 - 그늘 때문에 어두운 것과 재질의 색이 다른 것을 구분합니다. 구분이 안 되면 확신을 낮음으로 적습니다.
 
 답하는 법
@@ -131,8 +135,16 @@ def ledger():
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def spent(month):
-    return sum(row['usd'] for row in ledger() if row['time'].startswith(month))
+def period():
+    return [row for row in ledger() if BEGIN <= row['time'] < END]
+
+
+def spent():
+    return sum(row['usd'] for row in period())
+
+
+def show_spend():
+    print(f'{BEGIN} ~ {END[:16]}: {len(period())}번, ${spent():.2f} / ${CAP:.0f}')
 
 
 def record(point, usd, why, usage=None):
@@ -146,16 +158,76 @@ def cost(model, tokens_in, tokens_out):
     return (tokens_in*a+tokens_out*b)/1e6
 
 
-def ask(content):
-    """검사 요청을 보내고 (결과 메시지)를 돌려준다."""
-    client = anthropic.Anthropic()
-    with client.beta.messages.stream(
-        model=MODEL, max_tokens=MAX_OUTPUT, system=SYSTEM,
-        messages=[{'role': 'user', 'content': content}],
-        output_config={'effort': 'high', 'format': {'type': 'json_schema', 'schema': SCHEMA}},
+def keep(points, text=''):
+    """게임에서 지킬 통로 등을 지점별로 기억하고, 요청에 붙일 글을 돌려준다. '-'를 주면 지운다."""
+    lines = []
+    for point in points:
+        path = HOME/point/'keep.txt'
+        if text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('' if text == '-' else text+'\n')
+        if path.exists() and path.read_text().strip():
+            lines.append(f'- {point}: {path.read_text().strip()}')
+    return '\n\n게임에서 지킬 것(원본과 달라도 그대로 둠):\n'+'\n'.join(lines) if lines else ''
+
+
+def ask(content, model=MODEL, system=SYSTEM, schema=SCHEMA, max_tokens=MAX_OUTPUT, effort='high'):
+    """요청을 보내고 메시지를 돌려준다. schema가 없으면 글로 답한다."""
+    output = {'effort': effort}
+    if schema:
+        output['format'] = {'type': 'json_schema', 'schema': schema}
+    with anthropic.Anthropic().beta.messages.stream(
+        model=model, max_tokens=max_tokens, system=system,
+        messages=[{'role': 'user', 'content': content}], output_config=output,
         betas=['server-side-fallback-2026-07-01'], fallbacks='default',
     ) as stream:
         return stream.get_final_message()
+
+
+def worst_cost(model, tokens, max_tokens):
+    return cost(model, tokens, max_tokens)+cost('대신 답하는 모델', tokens, max_tokens)
+
+
+def send(label, worst, content, **options):
+    """기간과 상한을 확인하고 보낸 뒤 비용을 적는다. (메시지, 달러)를 돌려준다."""
+    global anthropic
+    try:
+        import anthropic
+    except ImportError:
+        stop('클로드 공식 라이브러리(anthropic)가 없습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
+    with open(HOME/'lock', 'w') as lock:          # 두 AI가 동시에 불러도 상한을 넘지 않게 한 번에 하나만
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not BEGIN <= datetime.now().isoformat() < END:
+            stop(f'크레딧 기간({BEGIN} ~ {END[:16]})이 아니라서 보내지 않았습니다. 새 기간과 상한을 사용자에게 물어보세요.')
+        used = spent()
+        if used+worst > CAP:
+            stop(f'상한에 걸려 보내지 않았습니다: 쓴 돈 ${used:.2f} + 최대 ${worst:.2f} > ${CAP:.0f}')
+        try:
+            message = ask(content, **options)
+        except anthropic.AuthenticationError:
+            stop('로그인이 안 되었거나 만료됐습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
+        except anthropic.RateLimitError:
+            stop('요청이 많거나 조직의 월 한도에 걸렸습니다. 잠시 뒤 다시 하세요.')
+        except anthropic.APIStatusError as e:
+            stop(f'클로드 API 오류 {e.status_code}: {e.message}')
+        except Exception as e:
+            why = f'{e} {e.__cause__ or ""}'
+            if 'authentication' in why.lower() or 'credentials' in why.lower():
+                stop('로그인 정보를 찾지 못했습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
+            if type(e.__cause__).__name__ != 'ConnectError':      # 보내기도 전에 끊긴 것이 아니면 돈이 나갔을 수 있다.
+                record(label, worst, '연결 끊김(실제 비용을 몰라 최대로 적음)')
+            stop(f'클로드에 연결하지 못했습니다. 인터넷과 실행 권한을 확인하세요: {type(e).__name__} {why}')
+        u = message.usage
+        tokens_in = u.input_tokens+(u.cache_creation_input_tokens or 0)+(u.cache_read_input_tokens or 0)
+        usd = cost(message.model, tokens_in, u.output_tokens)
+        record(label, usd, message.stop_reason, {'model': message.model, 'in': tokens_in, 'out': u.output_tokens})
+    if message.stop_reason != 'end_turn':
+        stop(f'쓸 수 있는 답이 오지 않았습니다({message.stop_reason}). 비용 ${usd:.3f}은 기록했습니다.')
+    return message, usd
+
+
+def text_of(message):
+    return next(b.text for b in reversed(message.content) if b.type == 'text')
 
 
 def verdict(answer, headings):
@@ -187,7 +259,7 @@ def report(point, answer, ok, reasons, usd, total):
         out += ['', '**지난 검사 항목**', *[f"- {p['state']}: {p['item']}" for p in answer['previous']]]
     if answer['matches']:
         out += ['', '**맞는 점(건드리지 말 것)**', *[f'- {t}' for t in answer['matches']]]
-    return '\n'.join(out+['', f'비용 약 ${usd:.3f}, 이번 달 ${total:.2f} / ${CAP:.0f}. 크기는 눈으로 읽은 어림값.'])
+    return '\n'.join(out+['', f'비용 약 ${usd:.3f}, 이번 기간 ${total:.2f} / ${CAP:.0f}. 크기는 눈으로 읽은 어림값.'])
 
 
 def main():
@@ -195,15 +267,14 @@ def main():
     cli.add_argument('point', nargs='?')
     cli.add_argument('--renders', type=Path)
     cli.add_argument('--note', default='', help='이번에 바꾼 것')
+    cli.add_argument('--keep', default='', help='원본과 달라도 지킬 통로·입구. 지점별로 기억하고, - 를 주면 지움')
     cli.add_argument('--dry-run', action='store_true')
     cli.add_argument('--again', action='store_true', help='지난번과 같은 렌더라도 다시 검사')
     cli.add_argument('--spend', action='store_true')
     a = cli.parse_args()
     HOME.mkdir(parents=True, exist_ok=True)
-    month = datetime.now().strftime('%Y-%m')
     if a.spend:
-        rows = [r for r in ledger() if r['time'].startswith(month)]
-        print(f'{month}: {len(rows)}번, ${spent(month):.2f} / ${CAP:.0f}')
+        show_spend()
         return 0
     if not a.point or not re.fullmatch(r'N\d+', a.point) or not a.renders:
         cli.error('지점 이름(N284)과 --renders 폴더가 필요합니다.')
@@ -240,10 +311,11 @@ def main():
         ask_for += ' 지난 검사는 없으니 previous는 비워 두세요.'
     if a.note:
         ask_for += '\n\n만든 사람이 적은 변경: '+a.note
+    ask_for += keep([a.point], a.keep)
     content.append({'type': 'text', 'text': ask_for})
 
     tokens += len(SYSTEM)+len(json.dumps(SCHEMA, ensure_ascii=False))+len(ask_for)*2+2000   # 넉넉한 어림
-    worst = cost(MODEL, tokens, MAX_OUTPUT)+cost('대신 답하는 모델', tokens, MAX_OUTPUT)
+    worst = worst_cost(MODEL, tokens, MAX_OUTPUT)
     if a.dry_run:
         print(f'{a.point}: {len(pairs)}쌍, 입력 약 {tokens} 토큰(${cost(MODEL, tokens, 0):.3f}). '
               f'출력까지 최대 ${worst:.2f}. 짝 그림 {folder}')
@@ -251,41 +323,11 @@ def main():
     if last and last['digest'] == digest and not a.again:
         stop('지난 검사와 똑같은 렌더입니다. 고친 뒤 다시 찍거나, 일부러 다시 하려면 --again 을 붙이세요.')
 
-    global anthropic
-    try:
-        import anthropic
-    except ImportError:
-        stop('클로드 공식 라이브러리(anthropic)가 없습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
-    with open(HOME/'lock', 'w') as lock:          # 두 AI가 동시에 불러도 상한을 넘지 않게 한 번에 하나만
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        used = spent(month)
-        if used+worst > CAP:
-            stop(f'이번 달 상한에 걸려 보내지 않았습니다: 쓴 돈 ${used:.2f} + 최대 ${worst:.2f} > ${CAP:.0f}')
-        began = time.time()
-        try:
-            message = ask(content)
-        except anthropic.AuthenticationError:
-            stop('로그인이 안 되었거나 만료됐습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
-        except anthropic.RateLimitError:
-            stop('요청이 많거나 조직의 월 한도에 걸렸습니다. 잠시 뒤 다시 하세요.')
-        except anthropic.APIStatusError as e:
-            stop(f'클로드 API 오류 {e.status_code}: {e.message}')
-        except Exception as e:
-            why = f'{e} {e.__cause__ or ""}'
-            if 'authentication' in why.lower() or 'credentials' in why.lower():
-                stop('로그인 정보를 찾지 못했습니다. docs/world/CLAUDE_REVIEW.md의 준비를 보세요.')
-            if type(e.__cause__).__name__ != 'ConnectError':      # 보내기도 전에 끊긴 것이 아니면 돈이 나갔을 수 있다.
-                record(a.point, worst, '연결 끊김(실제 비용을 몰라 최대로 적음)')
-            stop(f'클로드에 연결하지 못했습니다. 인터넷과 실행 권한을 확인하세요: {type(e).__name__} {why}')
-        u = message.usage
-        tokens_in = u.input_tokens+(u.cache_creation_input_tokens or 0)+(u.cache_read_input_tokens or 0)
-        usd = cost(message.model, tokens_in, u.output_tokens)
-        record(a.point, usd, message.stop_reason, {'model': message.model, 'in': tokens_in, 'out': u.output_tokens})
-    if message.stop_reason != 'end_turn':
-        stop(f'쓸 수 있는 답이 오지 않았습니다({message.stop_reason}). 비용 ${usd:.3f}은 기록했습니다.')
-    answer = json.loads(next(b.text for b in reversed(message.content) if b.type == 'text'))
+    began = time.time()
+    message, usd = send(a.point, worst, content)
+    answer = json.loads(text_of(message))
     ok, reasons = verdict(answer, {h for h, p in pairs if p == 0})
-    text = report(a.point, answer, ok, reasons, usd, spent(month))
+    text = report(a.point, answer, ok, reasons, usd, spent())
     name = folder/datetime.now().strftime('%Y%m%d_%H%M%S')
     name.with_suffix('.json').write_text(json.dumps(
         {'digest': digest, 'ok': ok, 'note': a.note, 'renders': str(a.renders), 'seconds': round(time.time()-began),
