@@ -123,7 +123,9 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N291_090_0": add_view.call(Vector2(102.85,-73.22),59.,0.)
 		"N292_270_0": add_view.call(Vector2(103.93,-73.64),233.,0.)
 		"N289_090_0": add_view.call(Vector2(107.95,-75.25),75.,0.)
-		"N284_090_0": add_view.call(Vector2(109.48,-76.19),84.,0.)
+		# B2353과 B2354의 모서리 및 철제 계단참. 보행 가능한 위치에서 맞춘다.
+		"N284_000_0","N284_045_0","N284_090_0","N284_135_0","N284_180_0","N284_225_0","N284_270_0","N284_315_0":
+			add_view.call(Vector2(110.04,-75.69),fposmod(float(key.get_slice("_",1))-5.,360.),0.)
 		"N271_270_0": add_view.call(Vector2(116.32,-81.84),270.,0.)
 		# 교문과 축대 사이 거리 차이가 있어 돌담 대조용 근접 시점은 따로 둔다.
 		"bank_steps": add_view.call(Vector2(178.63,-150.64),260.,0.)
@@ -202,11 +204,12 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N299_090_0": add_view.call(Vector2(80.5,-70.41),199.,0.)
 		"N299_000_0": add_view.call(Vector2(80.5,-70.41),109.,0.)
 		"N299_180_0": add_view.call(Vector2(80.5,-70.41),289.,0.)
-		"N300_000_0": add_view.call(Vector2(83.05,-70.28),133.,0.)
-		"N300_180_0": add_view.call(Vector2(83.05,-70.28),313.,0.)
-		"N287_270_0": add_view.call(Vector2(89.22,-71.12),242.,0.)
-		"N287_270_-25": add_view.call(Vector2(89.22,-71.12),242.,-25.)
-		"N287_090_0": add_view.call(Vector2(89.22,-71.12),62.,0.)
+		# 골판 너머 회벽집 양 끝과 창틀을 기준으로 방향을 보정했다.
+		"N300_000_0","N300_045_0","N300_090_0","N300_135_0","N300_180_0","N300_225_0","N300_270_0","N300_315_0":
+			add_view.call(Vector2(82.44,-70.13),fposmod(float(key.get_slice("_",1))+120.,360.),0.)
+		# 붉은 집 모서리와 석축 양 끝을 대조했다. 기존 보정값을 유지한다.
+		"N287_000_0","N287_045_0","N287_090_0","N287_135_0","N287_180_0","N287_225_0","N287_270_0","N287_315_0","N287_270_-25":
+			add_view.call(Vector2(89.22,-71.12),fposmod(float(key.get_slice("_",1))-28.,360.),float(key.get_slice("_",2)))
 		"F6_270_0": add_view.call(Vector2(93.55,-72.09),246.,0.,31.20)
 		"F6_315_-25": add_view.call(Vector2(93.55,-72.09),291.,-25.,31.20)
 		"F6_315_0": add_view.call(Vector2(93.55,-72.09),291.,0.,31.20)
