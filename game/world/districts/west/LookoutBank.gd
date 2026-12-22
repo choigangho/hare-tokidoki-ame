@@ -44,6 +44,8 @@ static func bend_wall(path: PackedVector3Array) -> void:
 static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	spur(hill,beds)
 	yard_slope(hill,path,beds)
+	if DisplayServer.get_name()!="headless":
+		trailing_leaves(hill,path)
 	gable(hill,beds)
 	# 얇은 검은 손잡이는 담 안쪽에 붙이고 위쪽 목재 난간과 잇는다.
 	var pipes := {}
@@ -90,6 +92,33 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			if i%3!=0:
 				beds.append(["fern",root.x+.06,root.y+level,root.z,.24+.06*cos(i+k),i*2.4+k])
 
+# 사진의 넓은 잎은 담을 따라 뻗은 줄기마다 붙인다. 아랫길 발판 쪽으로는 늘이지 않는다.
+static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
+	var vine := preload("res://world/nature/Glory.gd").new()
+	vine.position = path[2]
+	vine.rotation.y = -.63
+	hill.add_child(vine)
+	var rng := vine.leaves.rng
+	rng.seed = 142045
+	for i in 24:
+		var t := float(i)/23.
+		var base := path[2].lerp(path[7],t)+Vector3(.29+1.63*t,.056+.107*sin(t*5.)+.058*cos(i*1.8),.05)
+		var last := vine.to_local(base-Vector3(.12,.24,.04))
+		var count := 7+roundi(2.*sin(i*1.87))
+		for j in count:
+			var f := float(j+1)/count
+			var reach := (.17+.12*sin(i*2.24))*sin(f*PI)+.055*sin(j*2.41+i)
+			var tip := vine.to_local(base+Vector3(reach+.40*t,.14*sin(f*PI)-f*(.99+.18*cos(i)),.09*cos(i*1.63+j)+.28*t))
+			vine.span(last,tip,.008,.009,"4f6541")
+			var side := 1. if (i+j)%2 else -1.
+			var stem := tip+Vector3(side*.075,.064,.085)
+			vine.span(tip,stem,.005,.005,"6c7e45")
+			var tint := Color("21573b").lerp(Color("74a85b"),rng.randf_range(.12,.72)-f*.11)
+			vine.heart(stem,rng.randf_range(.117,.212),tint,side,rng.randf_range(-.91,.96))
+			last = tip
+	vine.finish_vines()
+	vine.finish_parts()
+
 # 꺾인 담 뒤부터 아래쪽 돌축대까지 한 장으로 연결해 단 사이로 바닥이 보이지 않게 한다.
 static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	if DisplayServer.get_name()=="headless":
@@ -119,10 +148,10 @@ static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 					st.set_uv(Vector2(q.x,q.z-q.y)*.69)
 					st.add_vertex(q)
 		if i>=4 and i<9:
-			var root := b-Vector3(.03,.38,0.)
+			var root := b-Vector3(.02,.31,0.)
 			for j in 3:
 				var phase := 1.92*i+j*2.35
-				beds.append(["shrub",root.x+.07*sin(phase),root.y-.26*j,root.z+.13*(j-1),.272+.054*sin(phase),phase])
+				beds.append(["shrub",root.x+.07*sin(phase),root.y-.26*j,root.z+.13*(j-1),.196+.048*sin(phase),phase])
 		if i in [8,9,10,11]:
 			var root := lip.lerp(b,.19+.05*sin(i))
 			beds.append(["shrub",root.x,root.y-.12,root.z,.32+.07*sin(i),i*1.68])
@@ -356,6 +385,14 @@ static func spur(hill: Node3D,beds: Array) -> void:
 		if i>0:
 			for h: float in [.12,.35,.58,.82]:
 				hill.span(WHITE_RAIL[i-1]+Vector3.UP*h,p+Vector3.UP*h,.033,.035,"e2e4dd")
+	# 원석과 보수한 디딤돌 사이를 잇는 얇은 물길 턱. 돌둑의 기존 막힘 안에 둔다.
+	for i in range(1,SPUR.size()):
+		var a: Vector3 = SPUR[i-1]+Vector3(.136,-.082,0.)
+		var b: Vector3 = SPUR[i]+Vector3(.136,-.082,0.)
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var run := (b-a).dot(axis)
+		var frame := Basis((b-a)/run,Vector3.UP,axis.cross(Vector3.UP))
+		hill.piece((a+b)*.5-Vector3.UP*.085,Vector3(run+.026,.28,.108),"938e80",frame)
 	var base := FOOT.get_center()
 	hill.piece(Vector3(base.x,37.8,base.y),Vector3(FOOT.size.x,.72,FOOT.size.y),"ridge_stone")
 	hill.tube(tubes,Vector3(base.x,40.77,base.y),.105,5.28,"969994")
@@ -377,11 +414,12 @@ static func front_z(lip: Array,x: float) -> float:
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 	# 넷째 단의 낮은 점검 덮개와 보수한 테두리.
-	var plate := Vector3(146.20,lips[6][2]+.014,-160.43)
-	hill.piece(plate,Vector3(.72,.008,.305),"817e74")
-	hill.piece(plate+Vector3.UP*.006,Vector3(.655,.007,.255),"4b4845")
-	for i in 16:
-		hill.piece(plate+Vector3(-.296+i*.039,.01,0),Vector3(.009,.004,.214),"625d55")
+	var plate := Vector3(146.13,lips[6][2]+.014,-160.42)
+	hill.piece(plate,Vector3(1.03,.008,.32),"817e74")
+	hill.piece(plate+Vector3.UP*.006,Vector3(.964,.007,.265),"4b4845")
+	hill.piece(plate+Vector3(.037,.011,0),Vector3(.116,.004,.256),"938e80")
+	for i in 4:
+		hill.piece(plate+Vector3(.314+.086*(i%2),.011,.058 if i<2 else -.058),Vector3(.022,.004,.019),"282a28")
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = grain
 	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
