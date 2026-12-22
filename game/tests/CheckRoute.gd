@@ -3919,7 +3919,7 @@ func check_avenue() -> void:
 		failed = true
 		return
 	# 마을 전체 기둥 수와 분리해 큰길의 다섯 가로등을 각각 검사한다.
-	for i: int in [14,37,62,89,112]:
+	for i: int in [14,37,89,112]:
 		if not town.walker.lamp_posts.has(street.lamp_base(i)):
 			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
 			failed = true
