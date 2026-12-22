@@ -145,6 +145,15 @@ func east_side() -> void:
 	var turn := Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x))
 	for at: float in [23.3,34.6]:
 		var foot := spot(at,reach(fence,at)+.78,.30)
+		if at>30.:
+			# 동쪽 것은 사람 키만 한 흰 상자다(N173·N181).
+			piece(foot+Vector3.UP*.10,Vector3(1.35,.36,.80),"8a857a",turn)
+			piece(foot+Vector3.UP*1.16,Vector3(1.18,1.80,.62),"d3d6d2",turn)
+			piece(foot+Vector3.UP*2.08,Vector3(1.26,.06,.70),"b9bdb9",turn)
+			piece(foot+Vector3.UP*1.16+turn.z*.315,Vector3(.02,1.66,.012),"8f9490",turn)
+			for x: float in [-.52,.52]:
+				piece(foot+Vector3.UP*1.3+turn*Vector3(x,0,.32),Vector3(.04,.16,.03),"5a5e5c",turn)
+			continue
 		piece(foot+Vector3.UP*.10,Vector3(.92,.30,.62),"8a857a",turn)
 		piece(foot+Vector3.UP*.80,Vector3(.78,1.12,.48),"b9bdb9",turn)
 		piece(foot+Vector3.UP*1.385,Vector3(.86,.05,.56),"a5a9a5",turn)
@@ -159,9 +168,39 @@ func east_side() -> void:
 		piece(mast+Vector3.UP*(4.50+k*.38)-turn.x*.24,Vector3(.24,.02,.28),"1d1f20",turn)
 	for k in 12:
 		piece(mast+turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
+	warning_lights(turn)
 	var masts := {}
 	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
 	finish_tubes(masts,14)
+
+# 건널목 경보등과 들어 올린 차단봉. 차단봉은 늘 올라가 있어 길을 막지 않는다.
+func warning_lights(turn: Basis) -> void:
+	var tubes := {}
+	for item: Array in [[Vector3(307.93,4.55,-130.72),1.],[Vector3(301.55,4.95,-139.35),-1.]]:
+		var foot: Vector3 = item[0]
+		var look := turn*Basis(Vector3.UP,0. if item[1]>0. else PI)
+		piece(foot+Vector3.UP*1.95+look.z*.16,Vector3(1.02,.07,.07),"2a2c2d",look)
+		for x: float in [-.36,.36]:
+			var lamp := foot+Vector3.UP*1.95+look*Vector3(x,0,.20)
+			piece(lamp,Vector3(.36,.36,.06),"1e2021",look)
+			for part: Array in [[.115,.09,"a8322a"],[.075,.105,"d2574a"]]:
+				if not tubes.has(part[2]):
+					tubes[part[2]] = []
+				tubes[part[2]].append(Transform3D(look*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(part[0],part[1],part[0])),lamp+look.z*.02))
+			piece(lamp+Vector3.UP*.17+look.z*.10,Vector3(.30,.02,.20),"1e2021",look)
+	for foot: Vector3 in [spot(15.55,8.95,.28),spot(19.75,18.55,.55)]:
+		piece(foot+Vector3.UP*.45,Vector3(.42,.95,.40),"2f3130",turn)
+		for k in 4:
+			piece(foot+Vector3.UP*(.12+k*.22)+turn.z*.205,Vector3(.42,.11,.01),"d8a928",turn)
+		for k in 12:
+			var h := 1.0+k*.38
+			if not tubes.has("d8a928"):
+				tubes["d8a928"] = []
+				tubes["262828"] = []
+			tubes["262828" if k%2 else "d8a928"].append(Transform3D(Basis.from_scale(Vector3(.036,.38,.036)),foot+Vector3.UP*h+turn.x*.16))
+		piece(foot+Vector3.UP*2.9+turn.x*.16,Vector3(.05,.62,.30),"c44a38",turn)
+		feet.append(foot)
+	finish_tubes(tubes,14)
 
 func pavement() -> ShaderMaterial:
 	var shader := Shader.new()

@@ -760,6 +760,7 @@ def build_glb(dest, groups):
     slots = {}
     count = 0
     avenue_shops.trim(groups)
+    avenue_corner.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
