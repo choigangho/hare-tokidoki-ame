@@ -18,13 +18,13 @@ var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","497f8d","556e70"]:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","305671"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","497f8d","556e70"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","305671"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -62,7 +62,19 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89·112번)은 N226·N207·N220 사진에 가로등이 없다.
 	for i: int in [14,37]:
 		var base := lamp_base(i)
-		lamp(base,sides[i] if i==14 else -sides[i])
+		if i==14:
+			var top := base+Vector3.UP*5.01
+			var stem := top
+			piece((base+top)*.5,Vector3(.092,5.01,.092),"4c4540")
+			for j in range(1,7):
+				var angle := j*PI/12.
+				var end := top+Vector3.UP*sin(angle)*.87+sides[i+1]*(1.-cos(angle))*1.14
+				span(stem,end,.076,.076,"4c4540")
+				stem = end
+			span(stem,stem+sides[i+1]*.55,.29,.13,STEEL)
+			span(stem-Vector3.UP*.075,stem+sides[i+1]*.49-Vector3.UP*.075,.24,.051,"ebe4cb")
+		else:
+			lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
 	crossing(walker)
 	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
@@ -146,7 +158,7 @@ func wide(i: int) -> void:
 
 func lamp_base(i: int) -> Vector3:
 	if i==14:
-		return point_at(i,-4.91)
+		return point_at(i+1,-4.91)
 	return lane(i,2)+sides[i]*.38 if i>=OPEN.x and i<OPEN.y else point_at(i,4.82)
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
@@ -526,8 +538,17 @@ func bicycle_lane(walker: Walk) -> void:
 				span(a,tip,.196,.012,PAINT)
 		else:
 			span(a,b,.107,.012,PAINT)
-		if i>=8 and i<=15:
-			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"497f8d" if i>=14 else "556e70")
+		if i>=8 and i<=18:
+			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"305671")
+	# N307·N305 사이. 중앙선과 양쪽 가장자리 선을 피해서 끊어 칠한다.
+	for i: int in [18,21]:
+		var origin := line[i]+Vector3.UP*.024
+		for j in range(-5,4):
+			var at := origin+sides[i]*(j+.5)*.68
+			span(at-sides[i]*.198,at+sides[i]*.198,.14,.01,PAINT)
+	for i: int in [19,23]:
+		var stop := line[i]+Vector3.UP*.023
+		span(stop-sides[i]*.16,stop-sides[i]*3.72,.36,.011,PAINT)
 	var mark := StopMark.new()
 	add_child(mark)
 	mark.load_type()
@@ -535,7 +556,7 @@ func bicycle_lane(walker: Walk) -> void:
 	mark.basis = Basis(Vector3.UP.cross(back).normalized()*.88,Vector3.UP,back*.52)
 	var paint := part_material(PAINT)
 	for j in 3:
-		var i := 13-j
+		var i := 16-j
 		var center := line[i]+sides[i]*(4.61-1.41*smoothstep(11.,21.,i))
 		var rise := func(at: Vector2) -> float:
 			var offset := Vector3(at.x,center.y,at.y)-center

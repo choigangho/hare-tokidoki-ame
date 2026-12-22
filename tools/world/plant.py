@@ -59,8 +59,7 @@ def plant(terrain, plan, dest):
         result.append([name, round(float(x),3), round(float(z)-0.05,3), round(float(y),3),
                        round(float(rng.uniform(0.70,1.14)),3),round(float(rng.uniform(-3.14,3.14)),3)])
     # 선로 옆에 직접 놓은 녹나무도 렌더와 보행 판정에 같은 좌표를 쓴다.
-    for x,z,y in [(174,2.85,-32),(163,2.85,-34),
-                  (212,2.85,-46)]:
+    for x,z,y in [(174,2.85,-32),(163,2.85,-34)]:
         result.append(['kusu',x,z,y,round(.61+(x*.16)%.31,3),0])
     # 선로 옆 흰 차선에서 B2432 현관 옆 흙띠로 옮긴 녹나무.
     result.append(["kusu",201.362,2.86,-32.866,.69,1.32])

@@ -178,14 +178,16 @@ func plant_group(mesh: Mesh,plants: Array[Transform3D]) -> void:
 # N312·N319. 현관과 마당은 살리고 도로에서 보이는 여섯 층의 발코니를 덧댄다.
 # B2432 앞면 길이 20.07m. 안쪽 깊이와 뒷창 위치는 추정.
 func balcony() -> void:
-	const BRICK := "896151"
-	const DARK := "684a40"
+	const BRICK := "65514a"
+	const DARK := "574840"
 	const FRAME := "604d47"
 	const PANE := "35373b"
 	const STEP := 2.69
 	var roof := 4.06+6.*STEP
 	piece(Vector3(10.04,(roof+4.)*.5,4.66),Vector3(20.08,roof-4.,9.59),DARK)
 	piece(Vector3(18.69,(roof+3.6)*.5,-.98),Vector3(2.8,roof-3.6,1.9),BRICK)
+	# N307에서 햇빛을 받는 샛길 쪽 옆벽은 발코니보다 밝다.
+	piece(Vector3(20.09,(roof+4.)*.5,3.77),Vector3(.036,roof-4.,11.4),"d5b39e")
 	piece(Vector3(10.04,roof,3.72),Vector3(20.43,.29,11.72),BRICK)
 	piece(Vector3(10.04,roof+.18,3.72),Vector3(20.5,.084,11.8),"b29887")
 	for floor_id in 6:
@@ -222,11 +224,11 @@ func covered_walk() -> void:
 	const MID := 14.86
 	const SKIN := "dacbc5"
 	piece(Vector3(MID,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
-	piece(Vector3(MID,4.34,-4.73),Vector3(LENGTH,1.52,.146),SKIN)
-	for h: float in [3.58,5.1]:
+	piece(Vector3(MID,4.09,-4.73),Vector3(LENGTH,1.02,.146),SKIN)
+	for h: float in [3.58,4.6]:
 		piece(Vector3(MID,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
 	for j in 266:
-		piece(Vector3(-11.63+j*.2,4.34,-4.814),Vector3(.023,1.48,.027),"bdada9")
+		piece(Vector3(-11.63+j*.2,4.09,-4.814),Vector3(.023,.98,.027),"bdada9")
 	for j in 14:
 		var x := -10.95+j*3.8
 		piece(Vector3(x,3.59,-2.46),Vector3(.137,.21,4.33),"595550")

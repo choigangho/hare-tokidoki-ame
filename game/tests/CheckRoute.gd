@@ -5337,8 +5337,12 @@ func check_market_fork() -> void:
 				failed = true
 				return
 			previous = h
-	if is_finite(foot.height_at(Vector2(212.,-46.))):
-		push_error("[town] 꽃집 앞 녹나무 줄기 통과")
+	# N307에서 확인한 열린 보도. 옛 보호판 자리에 걸림이나 구멍이 없어야 한다.
+	var clear := Vector2(212.,-46.)
+	foot.foot_y = 3.13
+	var pavement := foot.height_at(clear)
+	if not is_finite(pavement) or absf(pavement-foot.foot_y)>.12 or foot.near_obstacle(clear):
+		push_error("[town] 꽃집 앞 보도 막힘 또는 단차")
 		failed = true
 		return
 	foot.foot_y = 3.13

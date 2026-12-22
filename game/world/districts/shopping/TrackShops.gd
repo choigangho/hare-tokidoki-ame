@@ -44,7 +44,14 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
 	shutter_edge()
-	street_tree()
+	# N307에서 차양 너머로 보이는 짙은 판벽과 처마 밑의 긴 창.
+	piece(Vector3(9.63,5.22,-1.86),Vector3(4.94,3.08,3.48),"513f38")
+	piece(Vector3(9.63,6.83,-1.72),Vector3(5.22,.16,4.12),"383537",Basis(Vector3.RIGHT,.048))
+	piece(Vector3(9.63,5.37,-.092),Vector3(4.29,1.21,.07),"262729")
+	for i in 7:
+		piece(Vector3(7.5+.71*i,5.37,-.04),Vector3(.055,1.22,.061),"64544b")
+	for y: float in [4.75,5.67,5.97]:
+		piece(Vector3(9.63,y,-.033),Vector3(4.37,.058,.063),"75635b")
 	florist(house,edges)
 	for run: Vector3 in [Vector3(.024,2.962,.455),Vector3(3.,4.19,.16),
 			Vector3(4.25,4.56,.516),Vector3(4.59,9.11,.16),Vector3(9.15,13.59,.712)]:
@@ -131,25 +138,6 @@ func shutter_edge() -> void:
 		piece(Vector3(x,.789,.176),Vector3(.203,.059,.044),INK)
 		piece(Vector3(x,.786,.198),Vector3(.167,.023,.016),STONE)
 
-func street_tree() -> void:
-	# 골목 앞 보도 높이 3.13m. 흙 위에 네 조각으로 끼운 주철 보호판.
-	var center := to_local(Vector3(212.,3.13,-46.))
-	var iron := "55534b"
-	tube(rounds,center+Vector3.DOWN*.04,.79,.092,"49382a")
-	for i in 32:
-		var frame := Basis(Vector3.UP,TAU*i/32.)
-		var ray := frame.z
-		piece(center+ray*.558+Vector3.UP*.015,Vector3(.019,.024,.441),iron,frame)
-		for r: float in [.35,.426,.505,.59,.677,.761]:
-			piece(center+ray*r+Vector3.UP*.017,Vector3(r*.199,.022,.025),iron,frame)
-	for i in 4:
-		var axis := Basis(Vector3.UP,PI*.5*i)
-		piece(center+axis.z*.566+Vector3.UP*.017,Vector3(.055,.024,.454),iron,axis)
-		tube(rounds,center+axis.z*.719+Vector3.UP*.031,.018,.009,STONE)
-		for j in range(-3,4):
-			var edge := axis*Basis(Vector3.UP,TAU*j/28.)
-			piece(center+edge.z*.824+Vector3.DOWN*.04,Vector3(.183,.142,.096),STONE,edge)
-
 func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	# 골목에서 돌아서면 보이는 꽃집 옆창. 두 창 사이에 벽등과 작은 상호판을 단다.
 	var corner: Array = house.poly[4]
@@ -165,11 +153,8 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 		piece(origin+wall*Vector3(x,1.61,.026),Vector3(.075,3.22,.05),"382e2a",wall)
 	# 골목 폭은 건드리지 않고 기존 지붕 위로 보이는 부분만 추정한다.
 	var upper := face-wall.z*1.74
-	piece(upper+Vector3.UP*4.98,Vector3(length,3.18,3.54),"ad8d66",wall)
+	piece(upper+Vector3.UP*4.98,Vector3(length,3.18,3.54),"bfb4a5",wall)
 	piece(upper+Vector3.UP*6.62,Vector3(length+.19,.15,3.74),"51433e",wall)
-	for i in 42:
-		var rib := origin+wall*Vector3((i+.5)*length/42.,5.25,.047)
-		piece(rib,Vector3(.026,2.58,.042),"80644c",wall)
 	var sign_at := origin+wall*Vector3(3.52,1.64,.036)
 	piece(sign_at,Vector3(.54,.726,.064),TEAL,wall)
 	piece(sign_at+wall.z*.034,Vector3(.493,.679,.013),PAPER,wall)
