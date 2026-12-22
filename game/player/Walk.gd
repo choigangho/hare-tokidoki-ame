@@ -324,6 +324,9 @@ func height_at(flat: Vector2) -> float:
 		ground = PortPass.floor_at(flat,ground)
 	if hill and preload("res://world/districts/harbor/PortTerrace.gd").STEP.has_point(flat):
 		ground = preload("res://world/districts/harbor/PortTerrace.gd").step_height(flat.y)
+	const PressBend := preload("res://world/districts/harbor/PressBend.gd")
+	if hill and PressBend.FOOTPRINT.has_point(flat):
+		ground = PressBend.step_floor(flat,ground)
 	if hill and flat.x>65.5 and flat.x<71.8 and flat.y> -100.04 and flat.y< -85.5:
 		ground = hill.harbor_turn.floor_at(flat,ground)
 	if hill and absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9:
