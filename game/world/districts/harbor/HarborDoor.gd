@@ -149,6 +149,7 @@ func build(hill: Node3D) -> void:
 	piece(Vector3(10.483,.038,.706),Vector3(.801,.025,.156),"42433d")
 	for i in 18:
 		piece(Vector3(10.107+i*.044,.054,.706),Vector3(.019,.018,.155),"82827b")
+	landing_greenery(hill.tile_beds,beds)
 	finish_parts()
 
 func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool) -> void:
@@ -157,3 +158,70 @@ func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool
 	piece(Vector3(x,h-.568,(start+stop)*.5),Vector3(width,1.136,stop-start+.002),"paving")
 	if nose:
 		piece(Vector3(x,h-.009,start+.067),Vector3(.106,.029,width-.113),"strip",Basis(Vector3.UP,PI*.5))
+
+# N197. 목조집 쪽문의 양옆은 비우고 기존 계단식 화단에서 잎이 흘러내리도록 한다.
+func landing_greenery(plants: Array,beds: Array) -> void:
+	for i in range(1,beds.size()-1):
+		var row: Array = beds[i]
+		var root := Vector3((row[0]+row[1])*.5,row[2],row[3]-.62)
+		var fork := root+Vector3(.11*sin(i),.39+.17*cos(i),.06)
+		span(root,fork,.077,.066,"54483b")
+		for j in 6:
+			var tip := fork+Vector3(.37*cos(j*2.4),.18+.24*j,.28*sin(j*2.4))
+			span(fork,tip,.026,.027,"514338")
+			var p := transform*tip
+			plants.append(["shrub",p.x,p.y,p.z,.54+.17*sin(j+i),i+j*.74])
+		for j in 4:
+			var p := transform*(root+Vector3(.19*j-.31,.15*sin(i+j),.48))
+			plants.append(["fern",p.x,p.y,p.z,.38+.08*sin(j),i+1.3*j])
+	# 아래쪽 계단 너머에서 뻗은 나무 사이로 바다를 남긴다.
+	var base := Vector3(10.96,-1.64,4.63)
+	var trunk := base+Vector3(-.57,3.98,.08)
+	span(base,trunk,.19,.16,"534739")
+	for i in 9:
+		var split := trunk+Vector3(1.26*cos(i*2.4),.39+.23*i,1.21*sin(i*2.4))
+		span(trunk,split,.078,.069,"514338")
+		for j in 5:
+			var ray := Vector3(.84*cos(i+j*2.4),.19+.3*cos(j+i),.87*sin(i+j*2.4))
+			var tip := split+ray
+			span(split,tip,.036,.032,"514338")
+			var p := transform*tip
+			plants.append(["shrub",p.x,p.y,p.z,.79+.21*sin(j+i),i*.91+j])
+	# 난간 바깥 비탈에서 자라 계단 쪽으로 기운 잎과 잔가지.
+	for j in 14:
+		var x := 6.31+j*.41
+		var h := 2.04-.373*(x-5.24)
+		var root := Vector3(x,h-.92,3.94+.14*cos(j))
+		var fork := Vector3(x+.14*sin(j),h+.21,4.02)
+		span(root,fork,.061,.064,"584232")
+		for k in 4:
+			var tip := fork+Vector3(.34*cos(j+k*2.4),.22*k+.22*sin(j),.23*sin(k*2.4))
+			span(fork,tip,.028,.027,"514338")
+			var p := transform*tip
+			plants.append(["shrub",p.x,p.y,p.z,.55+.16*sin(j*2.+k),k*.92+j])
+	# 윗길의 붉은 골판과 기단, 기단을 따라 꺾이는 빗물관.
+	var rim := Vector3(3.99,2.3,3.63)
+	var axis := Vector3(-.30,0,.95).normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	for j in 3:
+		var mid := rim+axis*(.41+j*.82)+Vector3.UP*j*.21
+		piece(mid-Vector3.UP*.61,Vector3(.84,2.54,.33),"stone",frame)
+		piece(mid+Vector3.UP*1.14,Vector3(.83,1.04,.042),"80584e",frame)
+		for k in 17:
+			var rib := mid+axis*(k-8)*.048-frame.z*.024
+			piece(rib+Vector3.UP*1.14,Vector3(.019,1.04,.019),"9d7568" if k%3 else "925f50",frame)
+		piece(mid+Vector3.UP*1.67,Vector3(.84,.043,.075),"594542",frame)
+		var root := mid+frame.z*.36-Vector3.UP*.48
+		var fork := root+Vector3.UP*1.87+axis*.09
+		span(root,fork,.068,.064,"594539")
+		for k in 5:
+			var branch := fork+axis*(.36*sin(k+j))+frame.z*.086+Vector3.UP*(.27+.25*k)
+			span(fork,branch,.031,.031,"514338")
+			var pos := transform*branch
+			plants.append(["shrub",pos.x,pos.y,pos.z,.76+.16*sin(j-k),j*.92+k])
+	var elbow := rim-frame.z*.242+axis*.098+Vector3.UP*.43
+	var tubes := {}
+	tube(tubes,elbow-Vector3.UP*.48,.065,.96,"888883")
+	tube(tubes,elbow,.093,.126,"787c7a")
+	tube(tubes,elbow+axis*.232,.061,.49,"959892",PI*.5,atan2(axis.z,-axis.x))
+	finish_tubes(tubes)

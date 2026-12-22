@@ -1,0 +1,153 @@
+extends RefCounted
+## 서부 F6의 원본 대조용 추정 시점과 연결 구간 촬영 순서.
+const Walk := preload("res://player/Walk.gd")
+
+static func configure(town,air_count: int) -> void:
+	var views: Array = town.views
+	var camera: Camera3D = town.camera
+	var walker = town.walker
+	# 인쇄소에서 목조집까지 굽이마다 양방향을 보행 눈높이로 찍는다.
+	if "--f6" in OS.get_cmdline_user_args():
+		views.clear()
+		var lane := PackedVector2Array([Vector2(79.39,-70.51),Vector2(88.38,-70.70),
+			Vector2(93.35,-71.36),Vector2(99.36,-72.31)])
+		for direction: int in [1,-1]:
+			for step in range(lane.size()-1):
+				var i := step if direction>0 else lane.size()-1-step
+				var p := lane[i]
+				var aim := lane[i+direction]
+				var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
+				views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
+	if "--high-windows" in OS.get_cmdline_user_args():
+		views.clear()
+		for aim: Array in [[110.43,76.93,114.1,78.2,30.45],[109.68,76.18,112.04,75.47,31.36],
+				[115.42,80.05,113.6,77.6,30.25],[117.84,83.62,114.9,79.42,30.55],
+				[110.43,76.93,109.92,73.85,29.56],[112.74,77.66,111.66,75.12,31.03],
+				[111.4,75.55,113.4,78.2,30.43],[120.48,81.19,119.8,80.56,27.35]]:
+			var flat := Vector2(aim[0],-aim[1])
+			var h: float = walker.height_at(flat)
+			assert(is_finite(h),str(flat))
+			views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+	if "--brick-bend" in OS.get_cmdline_user_args():
+		views.clear()
+		for aim: Array in [[99.36,72.31,104.03,73.68,31.1],[103.25,73.38,108.32,75.4,31.5],
+				[109.68,76.18,106.1,71.6,30.94],[110.43,76.93,105.2,74.1,31.25],
+				[104.03,73.68,99.36,72.31,31.05]]:
+			var flat := Vector2(aim[0],-aim[1])
+			var h: float = walker.height_at(flat)
+			assert(is_finite(h),str(flat))
+			views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+	if "--press-bend" in OS.get_cmdline_user_args():
+		views.clear()
+		for aim: Array in [[67.7,77.92,64.8,82.6,32.55],[65.13,80.42,64.8,85.45,33.46],
+				[64.88,84.97,65.1,80.59,31.88],[62.16,81.81,67.6,79.18,32.61],
+				[69.49,75.85,64.56,81.11,32.53]]:
+			var flat := Vector2(aim[0],-aim[1])
+			var h: float = walker.height_at(flat)
+			assert(is_finite(h),str(flat))
+			views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+	if "--fork-light" in OS.get_cmdline_user_args():
+		views.clear()
+		camera.fov = 59.
+		town.add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
+		town.add_reference_view(Vector2(93.55,-72.09),-68.,4.)
+		town.add_reference_view(Vector2(93.55,-72.09),35.,-9.)
+		town.add_reference_view(Vector2(92.81,-71.4),-7.,1.)
+		town.add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+		views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+	if "--air-study" in OS.get_cmdline_user_args():
+		views.clear()
+		camera.fov = 55.
+		for i in air_count:
+			views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+			town.add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
+	if "--n288" in OS.get_cmdline_user_args():
+		views.clear()
+		camera.fov = 90.
+		# N287과 N291 쪽 통행로를 기준으로 원본 방위를 한 번만 회전한다.
+		var flat := Vector2(93.55,-72.09)
+		var heading := -24.
+		var args := OS.get_cmdline_user_args()
+		var angles := [Vector2(0,0),Vector2(315,-25),Vector2(0,-25),Vector2(45,-25)]
+		if "--west-fit" in args:
+			angles = [Vector2(270,0),Vector2(270,-25),Vector2(315,-25)]
+		if "--bed" in args:
+			angles = [Vector2(315,-25),Vector2(270,0)]
+		if "--ring" in args:
+			angles.clear()
+			for i in 8:
+				angles.append(Vector2(i*45,0))
+		elif "--sides" in args:
+			angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+		for angle: Vector2 in angles:
+			town.add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y,31.20)
+		if "--bed" in args:
+			town.add_reference_view(Vector2(89.83,-73.49),103.,-48.)
+			town.add_reference_view(Vector2(93.05,-73.05),288.,-38.)
+		if "--west-fit" in args:
+			town.add_reference_view(Vector2(90.37,-71.27),268.,-18.)
+			town.add_reference_view(Vector2(85.39,-70.38),104.,-16.)
+		if "--landing" in args:
+			town.add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+	if "--upper-fork" in OS.get_cmdline_user_args():
+		views.clear()
+		const Steps := preload("res://world/districts/harbor/GardenSteps.gd")
+		for aim: Vector3 in [Vector3(0,7.5,14),Vector3(4.95,7.5,13),Vector3(10.82,179,-19),Vector3(10.82,7.5,-8)]:
+			var foot := Steps.FOOT+Steps.UPHILL*Steps.TURN+Steps.RIGHT*aim.x
+			town.add_reference_view(Vector2(foot.x,foot.z),aim.y,aim.z)
+		camera.fov = 90.
+		town.add_reference_view(Vector2(93.55,-72.09),246.,0.)
+		town.add_reference_view(Vector2(93.55,-72.09),291.,0.)
+	if "--press-reference" in OS.get_cmdline_user_args():
+		if "--n288" not in OS.get_cmdline_user_args():
+			views.clear()
+		camera.fov = 90.
+		if "--survey" in OS.get_cmdline_user_args():
+			town.add_reference_view(Vector2(65.8,-80.2),90.,0.)
+			town.add_reference_view(Vector2(65.8,-80.2),135.,-25.)
+			town.add_reference_view(Vector2(67.7,-77.),315.,-25.)
+		else:
+			town.add_reference_view(Vector2(64.38,-80.76),-43.5,0.,33.39)
+			town.add_reference_view(Vector2(64.38,-80.76),1.5,-25.,33.39)
+			town.add_reference_view(Vector2(65.67,-80.53),91.,-25.,33.33)
+	if "--garden-steps" in OS.get_cmdline_user_args():
+		views.clear()
+		for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.88,72.04,90.3,75.1,31.9],
+				[89.32,73.48,93.55,72.09,30.92],[90.37,70.96,93.55,72.09,31.3],
+				[93.04,71.18,93.61,72.68,30.13],[94.28,71.58,93.55,72.09,30.52]]:
+			var flat := Vector2(aim[0],-aim[1])
+			views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+
+static func select(key: String,add_view: Callable) -> bool:
+	match key:
+		"N197_000_0": add_view.call(Vector2(77.21,-117.91),12.,0.)
+		"N197_180_0": add_view.call(Vector2(77.21,-117.91),192.,0.)
+		"N197_180_-25": add_view.call(Vector2(77.21,-117.91),192.,-25.)
+		"N281_315_-25": add_view.call(Vector2(66.12,-79.94),103.,-25.,33.36)
+		"N281_135_0": add_view.call(Vector2(66.12,-79.94),283.,0.,33.36)
+		"N276_090_0": add_view.call(Vector2(64.38,-81.16),315.,0.,33.42)
+		"N276_135_-25": add_view.call(Vector2(64.38,-81.16),360.,-25.,33.42)
+		"N294_270_0": add_view.call(Vector2(88.52,-71.06),283.,0.)
+		"N294_270_-25": add_view.call(Vector2(88.52,-71.06),283.,-25.)
+		"N294_090_0": add_view.call(Vector2(88.52,-71.06),103.,0.)
+		"N299_270_0": add_view.call(Vector2(80.5,-70.41),19.,0.)
+		"N299_090_0": add_view.call(Vector2(80.5,-70.41),199.,0.)
+		"N299_000_0": add_view.call(Vector2(80.5,-70.41),109.,0.)
+		"N299_180_0": add_view.call(Vector2(80.5,-70.41),289.,0.)
+		"N300_000_0": add_view.call(Vector2(83.05,-70.28),133.,0.)
+		"N300_180_0": add_view.call(Vector2(83.05,-70.28),313.,0.)
+		"N287_270_0": add_view.call(Vector2(90.42,-70.98),242.,0.)
+		"N287_270_-25": add_view.call(Vector2(90.42,-70.98),242.,-25.)
+		"N287_090_0": add_view.call(Vector2(90.42,-70.98),62.,0.)
+		"F6_270_0": add_view.call(Vector2(93.55,-72.09),246.,0.,31.20)
+		"F6_315_-25": add_view.call(Vector2(93.55,-72.09),291.,-25.,31.20)
+		"F6_315_0": add_view.call(Vector2(93.55,-72.09),291.,0.,31.20)
+		"F6_000_-25": add_view.call(Vector2(93.55,-72.09),336.,-25.,31.20)
+		"F6_135_0": add_view.call(Vector2(93.55,-72.09),111.,0.,31.20)
+		"F6_135_-25": add_view.call(Vector2(93.55,-72.09),111.,-25.,31.20)
+		"F6_090_0": add_view.call(Vector2(93.55,-72.09),66.,0.,31.20)
+		"F6_180_0": add_view.call(Vector2(93.55,-72.09),156.,0.,31.20)
+		"inside": add_view.call(Vector2(96.82,-72.16),82.,-16.)
+		"back": add_view.call(Vector2(100.12,-72.47),270.,-12.)
+		_: return false
+	return true
