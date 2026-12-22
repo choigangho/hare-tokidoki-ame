@@ -4,8 +4,6 @@ const WOOD := "77503a"
 const DARK := "392e29"
 const GOODS := ["a95433","ac9062","456461","b6a989","534861","854440",PAPER]
 const SIGNS := {
-	"citrus":["島のみかん　日向屋","bc682f"],
-	"cloth":["染 と 布　　汐乃","344655"],
 	"books":["古 本　　坂の栞","864335"],
 	"clay":["うつわ　　凪窯","46695b"],
 	"laundry":["水洗い・乾燥　　波まち","307980"],
@@ -37,14 +35,13 @@ func build(data: Dictionary) -> void:
 	load_type()
 	var sign_data: Array = SIGNS[data.shop]
 	var tint: String = sign_data[1]
-	var citrus: bool = data.shop=="citrus"
-	depth = 0.33 if citrus else (0.09 if data.shop=="boat" else 0.25)
+	depth = 0.09 if data.shop=="boat" else 0.25
 	piece(Vector3(0,1.14,0),Vector3(width,2.28,0.05),DARK)
 	for side: int in [-1,1]:
 		var x := side*width/2
 		piece(Vector3(x,1.14,0.05),Vector3(0.09,2.28,0.11),WOOD)
 		span(Vector3(x,2.2,0),Vector3(x,2.39,0.77),0.025,0.026,INK)
-	var count := 21 if citrus else 1
+	var count := 1
 	var strip := (width+1.10)/count
 	for i in range(count):
 		var x := 0.45+strip*(i+0.5-count*0.5)
@@ -86,7 +83,7 @@ func build(data: Dictionary) -> void:
 			lamp.rotation.x = -1.18
 			lamp.spot_angle = 64.0
 			lamp.light_color = Color("ffdda7")
-			lamp.light_energy = 1.24 if citrus else 2.3
+			lamp.light_energy = 2.3
 			lamp.spot_range = 2.12
 			lamp.distance_fade_enabled = true
 			lamp.distance_fade_begin = 14
@@ -107,46 +104,22 @@ func display(kind: String,tint: String) -> void:
 			break
 		x += step/2
 		piece(Vector3(x,1.45,0.04),Vector3(step-0.045,1.59,0.02),"524638")
-		if kind=="citrus":
-			for i in range(12):
-				piece(Vector3(x,2.21-i*0.046,0.113),Vector3(step-0.046,0.041,0.036),"a58252")
-			var lemon := j%3==0
-			if j==1 or j==3:
-				piece(Vector3(x,1.69,0.15),Vector3(0.40,0.54,0.016),PAPER)
-				letter("島育ち" if lemon else "朝採り",Vector3(x,1.79,0.163),0.096,"953821")
-				letter("レモン" if lemon else "温州みかん",Vector3(x,1.59,0.163),0.066,INK)
-			crates(x,step,base,j,lemon)
-		elif kind=="cloth":
-			for i in range(5):
-				var roll := x+(i-2)*step*.17
-				var h := .635+.055*sin(i*1.76+j)
-				piece(Vector3(roll,.7+h*.5,.147),Vector3(step*.16,h,.145),GOODS[(j*2+i)%7])
-				piece(Vector3(roll,.866,.221),Vector3(step*.16,.08,.006),PAPER)
-				piece(Vector3(roll,.867,.225),Vector3(.046,.023,.004),tint)
-				piece(Vector3(roll,.703+h,.144),Vector3(.036,.025,.035),WOOD)
-			dyed_cloth(x,step,j)
-		else:
-			for level in range(5 if kind=="books" else 3):
-				var y := base+level*(0.336 if kind=="books" else 0.44)
-				piece(Vector3(x,y,0.144),Vector3(step-0.045,0.034,0.21),WOOD)
-				if kind=="books":
-					book_row(x,step,y,j,level)
-				else:
-					var title := kiln.row(x,y+.017,j,level)
-					if level==0:
-						for k in range(9):
-							piece(Vector3(x+(k-4)*step*.104,base*.5,.215),Vector3(step*.099,base-.055,.022),WOOD)
-					piece(Vector3(x,y-.016,.255),Vector3(.182,.064,.011),PAPER)
-					letter(title,Vector3(x,y-.016,.262),.037,INK,0.,8.)
+		for level in range(5 if kind=="books" else 3):
+			var y := base+level*(0.336 if kind=="books" else 0.44)
+			piece(Vector3(x,y,0.144),Vector3(step-0.045,0.034,0.21),WOOD)
+			if kind=="books":
+				book_row(x,step,y,j,level)
+			else:
+				var title := kiln.row(x,y+.017,j,level)
+				if level==0:
+					for k in range(9):
+						piece(Vector3(x+(k-4)*step*.104,base*.5,.215),Vector3(step*.099,base-.055,.022),WOOD)
+				piece(Vector3(x,y-.016,.255),Vector3(.182,.064,.011),PAPER)
+				letter(title,Vector3(x,y-.016,.262),.037,INK,0.,8.)
 	if kiln:
 		kiln.show_on(self,timber)
-	if kind=="citrus" or kind=="cloth":
-		piece(Vector3(0,base,0.14),Vector3(width-0.10,0.04,0.21),DARK)
-
 	if kind=="books":
 		blade_sign(width*.5+.85,"古\n本",tint)
-	elif kind=="cloth":
-		blade_sign(2.567,"汐\n乃",tint)
 
 func blade_sign(x: float,words: String,tint: String) -> void:
 	for side: int in [-1,1]:
@@ -193,62 +166,6 @@ func book_cover(at: Vector3,index: int) -> void:
 	for i in range(6):
 		piece(sun,Vector3(.044,.012,.002),"bc682f" if index<4 else "ac9062",Basis(Vector3.BACK,i*PI/6))
 	piece(at+Vector3(.006,.035,.006),Vector3(.18,.003,.002),PAPER)
-
-func dyed_cloth(x: float,step: float,index: int) -> void:
-	var cloth := QuadMesh.new()
-	cloth.size = Vector2(step-.029,.835)
-	cloth.subdivide_width = 11
-	cloth.subdivide_depth = 9
-	var dye := ShaderMaterial.new()
-	dye.shader = preload("res://shaders/DyedCloth.gdshader")
-	dye.set_shader_parameter("panel",float(index))
-	cloth.material = dye
-	var curtain := MeshInstance3D.new()
-	curtain.mesh = cloth
-	curtain.position = Vector3(x,1.782,.24)
-	curtain.extra_cull_margin = .18
-	curtain.visibility_range_end = 62.
-	add_child(curtain)
-	piece(Vector3(x,2.201,.235),Vector3(step,.035,.041),WOOD)
-
-func crates(x: float,step: float,base: float,j: int,lemon: bool) -> void:
-	for side: int in [-1,1]:
-		piece(Vector3(x+side*(step/2-0.047),base+0.21,0.18),Vector3(0.025,0.42,0.285),WOOD)
-	var fruit := SphereMesh.new()
-	fruit.radial_segments = 12
-	fruit.rings = 4
-	var peel := part_material("e9bd40" if lemon else "ed8322") as StandardMaterial3D
-	peel.vertex_color_use_as_albedo = true
-	fruit.material = peel
-	var batch := MultiMesh.new()
-	batch.use_colors = true
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = fruit
-	batch.instance_count = 42+2*4
-	for row in range(2):
-		var y := base+0.08+row*0.27
-		piece(Vector3(x,y,0.185),Vector3(step-0.067,0.12,0.28),"b28351")
-		for i in range(21):
-			var at := Vector3(x+(i%7-3)*0.096,y+0.069+rng.randf_range(-0.007,0.007),0.277-floorf(i/7.0)*0.09)
-			batch.set_instance_color(row*21+i,Color.WHITE*rng.randf_range(0.74,1.0))
-			var shape := Vector3(.087,.082,.103) if lemon else Vector3(.095,.083,.092)
-			batch.set_instance_transform(row*21+i,Transform3D(Basis.from_scale(shape),at))
-		# 몇 알만 비스듬히 얹어 상자마다 과일 더미의 윤곽을 달리한다.
-		for k in range(4):
-			var slot := 42+row*4+k
-			var dx := ((k+j*2+row)%6-2.5)*.096
-			var dz := .142 if (k+j)%2 else .232
-			var at := Vector3(x+dx,y+.128,dz)
-			batch.set_instance_transform(slot,Transform3D(Basis.from_scale(Vector3(.093,.08,.09)),at))
-			batch.set_instance_color(slot,Color.WHITE*rng.randf_range(.84,1.))
-			piece(at+Vector3.UP*.04,Vector3(.016,.005,.014),"6d7736")
-			if (k+row+j)%4==0:
-				piece(at+Vector3(.021,.046,0),Vector3(.052,.004,.019),"708243",Basis(Vector3.BACK,.33))
-	piece(Vector3(x,base+0.08,0.328),Vector3(0.28,0.106,0.01),PAPER)
-	letter("レモン" if lemon else "みかん",Vector3(x,base+0.08,0.336),0.062,INK)
-	var pile := MultiMeshInstance3D.new()
-	pile.multimesh = batch
-	add_child(pile)
 
 func laundry() -> void:
 	piece(Vector3(0,1.13,.043),Vector3(width-.09,2.24,.031),"608383")
