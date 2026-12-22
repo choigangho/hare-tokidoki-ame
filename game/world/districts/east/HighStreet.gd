@@ -6,8 +6,8 @@ const ALONG := Vector2(.9285,-.3714)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
 	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(269.3,78.05),Vector2(270.6,77.65),
-	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.85,83.3),Vector2(291.95,86.62),
-	Vector2(293.2,79.6),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
+	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.85,83.3),Vector2(291.95,86.6),
+	Vector2(298.5,89.1),Vector2(302.3,90.9),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
 const SHUTTER := "0#a5a196"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
@@ -44,7 +44,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.75,-76.75),1.],[Vector2(280.35,-81.1),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
+	for spot: Array in [[Vector2(269.75,-76.75),1.],[Vector2(280.35,-81.1),1.],[Vector2(292.0,-85.95),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
 		var flat: Vector2 = spot[0]
 		var y: float = height.call(flat)
 		if not is_finite(y):
@@ -95,8 +95,8 @@ func paving(village: Node3D,height: Callable) -> void:
 	tool.set_normal(Vector3.UP)
 	const CELL := .5
 	var levels := {}
-	for i in range(460,590):
-		for j in range(-180,-107):
+	for i in range(460,612):
+		for j in range(-184,-107):
 			var a := Vector2(i,j)*CELL
 			var square := PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)])
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(square,outline):
