@@ -857,7 +857,7 @@ def bake(tmp):
     shrine.garden(tmp/"trees.json")
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
-    shaded = dict(world,houses=[h for h in world['houses'] if h['id']!='B2490']+north_loop.home_sites())
+    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
