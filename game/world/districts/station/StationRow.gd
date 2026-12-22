@@ -42,6 +42,7 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 		"B2322":
 			home(edges)
 		"B2403":
+			position.y = 3.43
 			var toys := preload("res://world/districts/station/PaperToys.gd").new()
 			add_child(toys)
 			toys.fit(timber,typeface,edges)

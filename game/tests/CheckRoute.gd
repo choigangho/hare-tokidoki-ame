@@ -7266,20 +7266,32 @@ func check_station_cases() -> void:
 
 func check_paper_toys() -> void:
 	var shop := town.get_node_or_null("StationRowB2403") as Node3D
-	var wheels := shop.find_child("Pinwheels",true,false) as MultiMeshInstance3D if shop else null
-	if not wheels or wheels.multimesh.instance_count!=12:
-		push_error("[town] 종이 장난감 가게 바람개비 누락")
+	if not shop:
+		push_error("[town] N338 장난감 가게 누락")
 		failed = true
 		return
+	for edge: Vector2 in [Vector2(2.48,.67),Vector2(6.02,.34)]:
+		var at := shop.to_global(Vector3(edge.x,0,edge.y))
+		var front := shop.to_global(Vector3(edge.x,0,1.63))
+		var y := town.walker.height_at(Vector2(front.x,front.z))
+		town.walker.foot_y = y
+		if not is_finite(y) or absf(y-front.y)>.1 or not town.walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] N338 셔터와 주차면 높이·충돌 오류")
+			failed = true
+			return
 	for d: float in [-.18,0.,.18]:
 		var path := PackedVector3Array([Vector3(118.,0,-36.57-d),Vector3(122.1,0,-39.12-d)])
 		for x: float in [-1.,.33,2.22,4.42,6.64,8.55,9.3]:
-			path.append(shop.to_global(Vector3(x,0,1.29+d)))
+			path.append(shop.to_global(Vector3(x,0,1.63+d)))
 		path.append(Vector3(138.,0,-45.18-d))
 		lookout_round_trip(path)
 		if failed:
 			return
-	print("[town] 염색집에서 바람개비 열두 개와 육각연 진열대 앞까지 세 줄 왕복 통과")
+	# 철망 쪽은 자전거 뒷바퀴를 따라 이어지는 보행 폭도 확인한다.
+	lookout_round_trip(PackedVector3Array([Vector3(124.7,0,-35.61),Vector3(128.45,0,-36.99),Vector3(134.,0,-39.36)]))
+	if failed:
+		return
+	print("[town] 염색집에서 N338 셔터와 주차면 앞까지 세 줄 및 자전거 옆 왕복 통과")
 
 func check_studio_street() -> void:
 	var tea := town.get_node_or_null("StationRowB2406") as Node3D

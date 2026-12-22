@@ -266,23 +266,16 @@ func north_parking() -> void:
 		plant("kaki",Vector3(11.4+k*2.6,8.67,-17.),1.42-.09*k,1.51*k)
 	piece(Vector3(10.32,4.86,-10.04),Vector3(.12,11.4,9.12),"fafaf6")
 	piece(Vector3(21.67,5.96,-11.42),Vector3(4.58,13.28,8.78),"e2e2de")
-	# 종이 장난감 가게로 꺾어 걷는 길을 비우고 상층만 앞으로 내민다.
-	piece(Vector3(22.28,7.84,-6.06),Vector3(3.36,9.52,2.08),"e2e2de")
-	piece(Vector3(22.28,1.21,-6.58),Vector3(3.36,3.76,1.08),"e2e2de")
+	# N338 쪽 전면은 PaperToys에서 옆집과 같은 축으로 세운다.
 	for j in 19:
-		piece(Vector3(20.59,3.98+j*.45,-6.06),Vector3(.025,.014,2.08),"afafaa")
 		piece(Vector3(19.37,3.98+j*.45,-11.42),Vector3(.025,.014,8.75),"afafaa")
 	for z: float in [-9.7,-13.71]:
 		piece(Vector3(19.32,7.61,z),Vector3(.14,.9,.84),"a7a7a1")
 		piece(Vector3(19.24,7.61,z),Vector3(.03,.73,.69),GLASS)
-	setback = .94
-	for level in [4.7,7.4,10.15]:
+	for level in [7.4,10.15]:
+		setback = 2.95
 		window(22.26,level,2.7,1.66,3)
 	setback = 1.96
-	panel(22.26,1.51,3.1,3.04,"655c51",.12)
-	window(21.65,1.43,1.39,2.52,2,.22)
-	window(23.11,1.67,.98,1.8,1,.22)
-	piece(Vector3(22.26,2.95,FRONT-setback+.7),Vector3(3.44,.12,1.39),"decfb3",Basis(Vector3.RIGHT,.21))
 	boundary(10.36,-5.19,10.36,-14.87)
 	boundary(19.38,-14.87,19.38,-6.96)
 	boundary(19.38,-6.96,20.6,-6.96)
@@ -506,6 +499,33 @@ func rail_edge() -> void:
 		angles.append(PI+.116*sin(j*2.7))
 		var run := Basis(Vector3.UP,angles[-1])*Vector3.BACK*.9
 		boundary(x-run.x,z-run.z,x+run.x,z+run.z)
+	# N338. 128.45m에서 꺾이는 선로 경계를 따라 자전거 바퀴를 안쪽에 둔다.
+	for j in 15:
+		var wx := 124.74+j*.653
+		var wz := -34.01-(wx-128.45)*(.323 if wx<128.45 else .435)
+		var h := 3.415+.005*(wx-128.)
+		var foot := to_local(Vector3(wx,h,wz))
+		for k in 3:
+			plant("fern",foot+Vector3(k*.21,0,-.135),.22+.14*absf(sin(j+k)),j*.61+k)
+		# 철망 발치에서 길 안쪽으로 눕는 풀잎. 자전거 앞 통로는 비운다.
+		for k in 32:
+			var t := j*32+k
+			var root := foot+Vector3(k*.02,-.035,.11*sin(t*.73))
+			var blade := Vector3(.13*cos(t*3.5),.19+.27*absf(sin(t*.067)),.18*sin(t*1.38))
+			piece(root+blade*.5,Vector3(.029,blade.length(),.009),["738344","536a36","44592e","a69d52"][t%4],Basis(Quaternion(Vector3.UP,blade.normalized())))
+		if j in [0,3,4,10,13]:
+			continue
+		var center := foot+Vector3(-.12,0,-1.03+.058*sin(j))
+		var turn := PI+.12+.21*sin(j*1.9)
+		places.append(center)
+		angles.append(turn)
+		var edge := Basis(Vector3.UP,turn)*Vector3.BACK*.87
+		boundary(center.x-edge.x,center.z-edge.z,center.x+edge.x,center.z+edge.z)
+	# 줄무늬 전주와 의자 앞.
+	var post := to_local(Vector3(125.923,3.43,-41.771))
+	boundary(post.x-.13,post.z,post.x+.13,post.z)
+	var bench := to_local(Vector3(126.84,3.43,-42.11))
+	boundary(bench.x-.79,bench.z+.07,bench.x+.79,bench.z-.07)
 	bicycles(places,angles,["242632","333634","542e32","223448","616264"])
 	var pipes := {}
 	for j in 119:
@@ -557,12 +577,10 @@ func rail_edge() -> void:
 			var pt := start.lerp(end,t)-Vector3.UP*2.46*t*(1.-t)
 			span(prev,pt,.029,.029,"333134")
 			prev = pt
-	var corner := Vector3(23.8,.16,-3.7)
-	tube(pipes,corner+Vector3.UP*2.76,.108,5.62,POST)
-	boundary(23.69,-3.7,23.91,-3.7)
+	var corner := post
 	for j in 3:
 		var a := Vector3(4.53,7.91-.41*j,-3.31)
-		var b := corner+Vector3.UP*(5.42-.39*j)
+		var b := corner+Vector3.UP*(5.4+.22*j)
 		tube(pipes,b,.127,.068,SASH)
 		for k in 12:
 			var t := k/12.
@@ -671,7 +689,7 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	return extent
 
 static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
-	if a.x<66. or b.x>117. or (a.x>90. and (a.z> -23. or b.z> -23.)):
+	if a.x<66. or b.x>135. or (a.x>90. and (a.z> -23. or b.z> -23.)):
 		return false
 	rail.piece(a+Vector3.UP*.58,Vector3(.057,1.25,.057),POST)
 	for h: float in [.09,1.12]:

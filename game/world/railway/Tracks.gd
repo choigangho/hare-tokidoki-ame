@@ -74,8 +74,8 @@ const WireSpan := preload("res://world/roads/WireSpan.gd")
 # 역 구내에서는 측선이 갈라진다. 바깥 기둥은 양쪽 울타리 안에 두고
 # 긴 가로보의 가운데 기둥은 승강장 지붕을 함께 받친다.
 const STATION_FRAMES := [
-	[Vector3(143.26,3.28,-18.39),Vector3(133.31,3.23,-32.66)],
-	[Vector3(136.21,3.33,-12.84),Vector3(123.12,3.23,-30.64)],
+	[Vector3(143.26,3.28,-18.39),Vector3(130.24,3.15,-25.10)],
+	[Vector3(136.21,3.33,-12.84),Vector3(127.59,3.15,-24.60)],
 	[Vector3(102.0,3.17,8.45),Vector3(87.39,3.06,-19.13)],
 	[Vector3(74.05,3.29,23.74),Vector3(60.51,2.95,-1.24)],
 	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)],
@@ -94,6 +94,17 @@ func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float
 		last = p
 
 func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
+	var rusty := b.x>127. and b.x<131.
+	if rusty and b.x<128.:
+		# 신호기 점검 사다리는 철망 안쪽 기둥에 붙인다.
+		for dx: float in [.21,.66]:
+			piece(b+Vector3(dx,2.66,-.11),Vector3(.041,5.36,.042),"736c5d")
+		for k in 17:
+			piece(b+Vector3(.435,.19+k*.308,-.1),Vector3(.49,.039,.045),"8d826e")
+		piece(b+Vector3(-.22,4.91,0),Vector3(.61,.09,.09),"484a46")
+		piece(b+Vector3(-.38,4.94,0),Vector3(.18,.99,.41),"e0ddd1")
+		for y in [4.63,4.94,5.25]:
+			piece(b+Vector3(-.49,y,0),Vector3(.24,.23,.29),"282a29")
 	var posts := [a,b]
 	if a.distance_to(b)>27.:
 		var mid := a+a.direction_to(b)*14.7
@@ -107,16 +118,20 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 		piece(foot+Vector3.UP*(h-.21),Vector3(.29,.10,.29),"454944")
 	a.y = deck
 	b.y = deck
-	var rise := Vector3.UP*.62
+	# 신호기 쪽은 횡단선으로 매달아 옆 철골 보와 겹치지 않게 한다.
+	if rusty and b.x<128.:
+		span(a,b,.046,.046,"514943")
+		return
+	var rise := Vector3.UP*(.89 if rusty else .62)
 	for end: Vector3 in [a,b]:
 		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
 	for dy: Vector3 in [Vector3.ZERO,rise]:
-		span(a+dy,b+dy,.126,.094,"53524f")
+		span(a+dy,b+dy,.126,.094,"824934" if rusty else "53524f")
 	var count := ceili(a.distance_to(b)/.68)
 	for j in count:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
-		span(start,end,.046,.042,"504f4b")
+		span(start,end,.046,.042,"8f5433" if rusty else "504f4b")
 
 func station_wires(wires: WireSpan,world: Dictionary) -> void:
 	# 건널목 구역의 마지막 접촉선·조가선·양쪽 급전선 단면 중심.
