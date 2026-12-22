@@ -3096,7 +3096,18 @@ func check_sweets_bend() -> void:
 
 func check_bath_path() -> void:
 	var walker := town.walker
-	if walker.hill.lemon_trees.size()!=16:
+	# 운동장 아래 주차장으로 바꾼 곳에 옛 줄기 충돌이 남지 않아야 한다.
+	for p: Vector2 in [Vector2(183.4,-145.7),Vector2(186.55,-146.36),Vector2(182.86,-141.93),
+			Vector2(184.17,-138.85),Vector2(187.45,-138.33)]:
+		if walker.hill.lemon_trees.has(p):
+			push_error("[town] 학교 아래 주차장에 옛 줄기 충돌이 남음")
+			failed = true
+			return
+	lookout_round_trip(PackedVector3Array([Vector3(190.35,0,-143.66),Vector3(187.85,0,-143.66),
+		Vector3(187.85,0,-146.2),Vector3(187.85,0,-134.61)]))
+	if failed:
+		return
+	if walker.hill.lemon_trees.size()!=11:
 		push_error("[town] 목욕탕 샛길 레몬나무 누락")
 		failed = true
 		return

@@ -33,6 +33,7 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	gate_light(hill)
 	cover_bank(hill)
 	bank_plants(hill.tile_beds)
+	preload("res://world/districts/west/SchoolParking.gd").build(hill)
 	preload("res://world/districts/west/SchoolBankSteps.gd").build(hill)
 
 static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array[Transform3D]) -> void:

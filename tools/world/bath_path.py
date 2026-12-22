@@ -119,6 +119,12 @@ def plant(source,world,folder,scatter):
         h = ground[round((b-Y0)*SCALE),round((a-X0)*SCALE)]
         if h!=VOID and not clear.intersects(Point(a,b)):
             plants.append([kind,a,round(float(h)-.21,3),-b,size,yaw])
+    # N148 교정 아래 주차면. 나무를 먼저 배치한 뒤 빼서 다른 구간의 난수 순서를 유지한다.
+    def parking(x, z):
+        return -147.1 < z < -134 and 178.35 + .34 * (146.7 + z) < x < 188.75
+
+    plants = [row for row in plants if not parking(row[1], row[3])]
+    record['trunks'] = [[a,b] for a,b in record['trunks'] if not parking(a,-b)]
     (folder/'trees.json').write_text(json.dumps(plants,separators=(',',':')))
     (folder/'hill.json').write_text(json.dumps(records,separators=(',',':')))
 
