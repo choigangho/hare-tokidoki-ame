@@ -122,6 +122,7 @@ static func select(key: String,add_view: Callable) -> bool:
 	match key:
 		"N185_000_0": add_view.call(Vector2(83.13,-125.67),31.,0.)
 		"N185_180_0": add_view.call(Vector2(83.13,-125.67),211.,0.)
+		"N191_315_-25": add_view.call(Vector2(77.79,-119.94),27.,-25.)
 		"N191_000_0": add_view.call(Vector2(77.79,-119.94),72.,0.)
 		"N191_090_-25": add_view.call(Vector2(77.79,-119.94),162.,-25.)
 		"N191_180_0": add_view.call(Vector2(77.79,-119.94),252.,0.)

@@ -329,7 +329,7 @@ func height_at(flat: Vector2) -> float:
 		ground = PressBend.step_floor(flat,ground)
 	if hill and flat.x>65.5 and flat.x<71.8 and flat.y> -100.04 and flat.y< -85.5:
 		ground = hill.harbor_turn.floor_at(flat,ground)
-	if hill and absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9:
+	if hill and (absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9 or hill.harbor_door.BEND.has_point(flat)):
 		ground = hill.harbor_door.floor_at(flat,ground)
 	if hill and absf(flat.x-83.)<5. and absf(flat.y+139.)<6.:
 		ground = hill.rain_row.floor_at(flat,ground)
