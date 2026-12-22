@@ -1735,7 +1735,7 @@ func blocked(at: Vector2,height: float) -> bool:
 		for bed: Rect2 in ORCHARD_BEDS:
 			if bed.grow(.16).has_point(at):
 				return true
-	if absf(at.x-78.7)<4. and absf(at.y+117.5)<6. and harbor_door.blocked(at):
+	if absf(at.x-77.7)<5. and absf(at.y+117.5)<6. and harbor_door.blocked(at):
 		return true
 	if absf(at.x-70.84)<1.3 and preload("res://world/districts/harbor/HarborSeat.gd").blocked(at):
 		return true

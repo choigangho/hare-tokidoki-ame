@@ -67,6 +67,9 @@ func blocked(at: Vector2) -> bool:
 			if at.distance_squared_to(nearest)<.22*.22:
 				return true
 	var p := local_point(at)
+	var flat := Vector2(p.x,p.z)
+	if EAVE.grow(.18).has_point(flat) or EAVE_TREE.distance_squared_to(flat)<.27*.27:
+		return true
 	if p.x<.02 or p.x>11.88 or p.z<-.04:
 		return false
 	if absf(p.x-DOOR)<HALF:
@@ -186,6 +189,7 @@ func build(hill: Node3D) -> void:
 		piece(Vector3(10.107+i*.044,.054,.706),Vector3(.019,.018,.155),"82827b")
 	landing_greenery(hill.tile_beds,beds)
 	stepped_blocks()
+	yard_eave(hill.tile_beds)
 	piece(to_local(SLAB-Vector3.UP*SIZE.y*.5),SIZE,"827e72",basis.inverse()*slab_frame())
 	piece(to_local(LOWER-Vector3.UP*LOWER_SIZE.y*.5),LOWER_SIZE,"8b877b",basis.inverse()*slab_frame(true))
 	finish_parts()
@@ -226,7 +230,7 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 			var p := transform*tip
 			plants.append(["shrub",p.x,p.y,p.z,.79+.21*sin(j+i),i*.91+j])
 	# 난간 바깥 비탈에서 자라 계단 쪽으로 기운 잎과 잔가지.
-	for j in 14:
+	for j in range(6,14):
 		var x := 6.31+j*.41
 		var h := 2.04-.373*(x-5.24)
 		var root := Vector3(x,h-.92,3.94+.14*cos(j))
@@ -323,3 +327,67 @@ func tin_return(a: Vector3,b: Vector3,low: float,high: float) -> void:
 	piece((a+b)*.5-Vector3.UP*.76,Vector3(run.length()+.01,1.88,.21),"stone",frame)
 	span(a+Vector3.UP*low,b+Vector3.UP*high,.078,.047,"514845")
 	piece(b+Vector3.UP*high*.5,Vector3(.068,high,.068),"774536",frame)
+
+# N191에서 내려다보는 붉은 골판 지붕과 N197의 검은 판벽.
+# 사진 밖의 뒤쪽 깊이와 기둥 위치는 추정. 아래 마당으로 가는 통로는 열어 둔다.
+const EAVE := Rect2(4.94,4.11,3.38,1.01)
+const EAVE_TREE := Vector2(4.37,5.03)
+
+func yard_eave(plants: Array) -> void:
+	var mid := EAVE.get_center()
+	var slope := Vector3(0,.46,1.29)
+	var frame := Basis(Vector3.RIGHT,slope.normalized().cross(Vector3.RIGHT),slope.normalized())
+	var center := Vector3(mid.x,3.53,mid.y)
+	var lip := center-slope*.5
+	var ridge := center+slope*.5
+	piece(center,Vector3(3.72,.056,slope.length()),"934d3c",frame)
+	for j in 57:
+		var rib := center+Vector3((j-28.)*.065,.034,0)
+		piece(rib,Vector3(.022,.024,slope.length()+.016),"b86951" if j%8 else "9c5742",frame)
+	piece(lip-Vector3.UP*.056,Vector3(3.77,.116,.083),"4c4037")
+	piece(ridge,Vector3(3.78,.138,.117),"76382f",frame)
+	for side: float in [-1.,1.]:
+		piece(center+Vector3(side*1.84,-.067,0),Vector3(.078,.148,slope.length()),"5e4335",frame)
+		for z: float in [EAVE.position.y,EAVE.end.y]:
+			var top := 3.27 if z==EAVE.position.y else 3.62
+			piece(Vector3(mid.x+side*1.63,top*.5-.43,z),Vector3(.115,top+.86,.115),"493c31")
+	for j in 31:
+		piece(Vector3(mid.x+(j-15.)*.11,1.24,EAVE.position.y),Vector3(.109,4.09,.078),"473a31" if j%4 else "544337")
+	for y: float in [1.63,3.08]:
+		piece(Vector3(mid.x,y,EAVE.position.y-.05),Vector3(3.41,.079,.048),"372f29")
+
+	piece(Vector3(mid.x,1.37,EAVE.end.y),Vector3(EAVE.size.x,4.56,.085),"473a31")
+	for side: float in [-1.,1.]:
+		for i in 13:
+			var t := (i+.5)/13.
+			var z := EAVE.position.y+t*EAVE.size.y
+			var h := 3.27+t*.36
+			piece(Vector3(mid.x+1.65*side,(h-.86)*.5,z),Vector3(.08,h+.86,.077),"514337")
+	# 골판과 낮은 지붕 사이에 뿌리 내린 가지가 처마 끝으로 뻗는다.
+	var foot := Vector3(EAVE_TREE.x,-.81,EAVE_TREE.y)
+	var fork := foot+Vector3(-.13,4.52,-.07)
+	span(foot,fork,.157,.164,"504234")
+	for j in 8:
+		var tip := fork+Vector3(.62*cos(j*2.4),.36+j*.22,.95*sin(j*2.4))
+		span(fork,tip,.063,.052,"4c4033")
+		for k in 4:
+			var leaf := tip+Vector3(.57*cos(k*2.4+j),.19*k,.62*sin(k*2.4+j))
+			span(tip,leaf,.028,.022,"514338")
+			var pos := transform*leaf
+			plants.append(["shrub",pos.x,pos.y,pos.z,.78+.17*sin(k+j),j+k*.84])
+
+	for j in 8:
+		var trail := lip+Vector3(-1.66+.19*j,-.062,-.046)
+		for k in 2+j%4:
+			var point := transform*trail
+			plants.append(["shrub",point.x,point.y,point.z,.074+.023*cos(j+k),k+j*.82])
+			var lower := trail+Vector3(.031*sin(k+j),-.083,.007)
+			span(trail,lower,.009,.008,"49442b")
+			trail = lower
+	var bough := fork+Vector3(.89,.31,.32)
+	span(fork,bough,.086,.061,"504234")
+	for j in 6:
+		var tip := bough+Vector3(.18*j-.33,.27+.28*sin(j*2.),.24*cos(j))
+		span(bough,tip,.027,.029,"514338")
+		var pos := transform*tip
+		plants.append(["shrub",pos.x,pos.y,pos.z,.48+.07*j,j*1.64])
