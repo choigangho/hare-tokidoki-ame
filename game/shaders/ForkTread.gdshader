@@ -2,6 +2,7 @@ shader_type spatial;
 // 물이 고이는 양끝은 짙고 가운데는 발걸음으로 골재가 드러난다.
 uniform sampler2D cement : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool garden = false;
 varying vec3 p;
 varying vec3 local;
 varying float top;
@@ -26,6 +27,12 @@ void fragment(){
 	float edge = smoothstep(.44,.5,local.z)*top;
 	color *= 1.-.36*damp+.21*edge;
 	ALBEDO = color*(.61+.53*top);
+	if (garden) {
+		float grit2 = texture(rock,uv*7.3).g;
+		ALBEDO *= vec3(1.38,1.19,1.02)*clamp(.75+grit2*3.8,.7,1.55);
+		ALBEDO *= mix(.62,1.18,top);
+		EMISSION = ALBEDO*vec3(.076,.05,.034);
+	}
 	float relief = speck+.5*grit;
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 	vec3 a = cross(dy,NORMAL), b = cross(NORMAL,dx);

@@ -67,6 +67,14 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
+	if tint=="58483d":
+		var soil := StandardMaterial3D.new()
+		soil.albedo_texture = tread.get_shader_parameter("rock")
+		soil.albedo_color = Color(1.23,1.09,.84)
+		soil.uv1_triplanar = true
+		soil.uv1_world_triplanar = true
+		soil.uv1_scale = Vector3.ONE*2.4
+		return soil
 	if tint==WHITE or tint=="e1d6b8":
 		return paint
 	if tint=="b5b2a4":
@@ -78,7 +86,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	paint.shader = preload("res://shaders/Patina.gdshader")
 	paint.set_shader_parameter("grain",cement)
 	paint.set_shader_parameter("noise_tex",cement)
-	paint.set_shader_parameter("paint",Color("e6dfcd"))
+	paint.set_shader_parameter("paint",Color("ffffff"))
 	paint.set_shader_parameter("surface_type",4)
 	plaster.shader = preload("res://shaders/Patina.gdshader")
 	plaster.set_shader_parameter("grain",cement)
@@ -88,6 +96,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	plaster.set_shader_parameter("site_a",FOOT+Vector3.UP*2.16)
 	tread.shader = preload("res://shaders/ForkTread.gdshader")
 	tread.set_shader_parameter("rock",rock)
+	tread.set_shader_parameter("garden",true)
 	tread.set_shader_parameter("cement",cement)
 	transform = Transform3D(Basis(RIGHT,Vector3.UP,-UPHILL),FOOT)
 	var tubes := {}
@@ -106,7 +115,7 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	piece(Vector3(-.64,TOP+.066,-LENGTH-.48),Vector3(.15,.31,.96),"938e80")
 	# N288의 꺾인 돌담. 두 계단 사이의 모서리까지 두 면이 같은 높이로 만난다.
 	var stone := preload("res://world/districts/harbor/ForkStone.gd").new()
-	var corners := [Vector3(.81,0,-2.84),Vector3(.81,0,.807),Vector3(1.155,0,.732)]
+	var corners := [Vector3(.81,0,-2.84),Vector3(.81,0,.515),Vector3(1.155,0,.88)]
 	for i in range(corners.size()-1):
 		var a: Vector3 = corners[i]
 		var b: Vector3 = corners[i+1]
@@ -115,21 +124,19 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 		var basis_wall := Basis(axis,Vector3.UP,out)
 		var mid := (a+b)*.5
 		var width := a.distance_to(b)
-		if i==1:
-			# 목조집 쪽은 참 높이에서 돌담이 끝난다.
-			piece(mid-out*.154+Vector3.UP*.39,Vector3(width+.014,1.88,.306),"3c3833",basis_wall)
-			stone.face(a,b,1.33)
-			piece(mid-out*.15+Vector3.UP*1.36,Vector3(width+.014,.067,.364),"938e80",basis_wall)
-			continue
 		piece(mid-out*.154+Vector3.UP*.74,Vector3(width+.014,2.84,.306),"3c3833",basis_wall)
 		stone.face(a,b,2.16)
 		piece(mid-out*.17+Vector3.UP*2.431,Vector3(width+.032,.544,.288),"b5b2a4",basis_wall)
 		piece(mid-out*.17+Vector3.UP*2.729,Vector3(width+.042,.068,.401),"444d4c",basis_wall)
+		if i==1:
+			continue
 		for j in ceili(width/.2):
 			var ridge := a+axis*(j+.5)*width/ceili(width/.2)-out*.17+Vector3.UP*2.767
 			tube(tubes,ridge,.044,.452,"535c60",PI*.5)
 			tube(tubes,ridge+out*.225,.049,.024,"374349",PI*.5)
 			tube(tubes,ridge+out*.239,.029,.006,"6b706e",PI*.5)
+	# 빗물관 아래 두 기단 사이의 배수 홈. 디딤판보다 낮게 잇는다.
+	piece(Vector3(.69,-.117,1.139),Vector3(1.24,.16,.73),"tread",Basis(Vector3.UP,.15))
 	stone.finish(self,rock,cement)
 	if DisplayServer.get_name()!="headless":
 		preload("res://world/districts/harbor/ForkGarden.gd").new().build(self)
@@ -148,11 +155,14 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	for i in 3:
 		var t := (i+.5)*BED_START/3.
 		piece(Vector3(CURB_OUT-.121-i*.043,t*BED_GRADE-.48,-t),Vector3(.252+i*.086,1.,BED_START/3.+.003),"817e74")
+	# 화단 앞의 낮은 돌 받침은 첫 단 옆에만 남는다.
+	piece(Vector3(-.852,.076,-.165),Vector3(.261,.214,.308),"tread",Basis(Vector3.UP,.097))
+	piece(Vector3(-.915,.218,-.479),Vector3(.366,.31,.297),"tread",Basis(Vector3.UP,-.125))
 	piece(Vector3(.688,TOP*.5-.427,-LENGTH*.5),Vector3(.247,1.22,LENGTH),"817e74",slope)
 	piece(Vector3(.688,-.292,.126),Vector3(.247,.742,.252),"817e74",slope)
 	# 공통 진입부의 바닥. 돌 수선 자국과 같은 높이를 쓴다.
 	piece(to_local(Vector3(93.55,29.332,-72.51)),Vector3(2.33,.53,1.98),"tread",basis.inverse())
-	piece(Vector3(-.91,TOP+.49,-3.36),Vector3(.4,1.15,.09),"58483d")
+	piece(Vector3(-.91,TOP+.49,-3.36),Vector3(.4,1.15,.09),"584739")
 	for t: float in [.12,1.5,2.88]:
 		var h := .76+t*RISE/RUN
 		tube(tubes,Vector3(.55,h-.39,-t),.014,.78,WHITE)
@@ -172,12 +182,16 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	# 꺾이는 참 바깥쪽의 낮은 담.
 	piece(Vector3(-.49,TOP+.43,-4.09),Vector3(1.91,1.56,.21),"b5b2a4")
 	piece(Vector3(-.49,TOP+1.24,-4.09),Vector3(1.96,.076,.29),"444d4c")
-	piece(Vector3(-.49,TOP+.19,-3.904),Vector3(1.91,.62,.158),"ridge_stone")
+	piece(Vector3(-.49,TOP+.19,-3.904),Vector3(1.91,.62,.158),"938e80")
+	for row in 3:
+		for col in 5:
+			var x := -.49+.377*(col-2)
+			piece(Vector3(x,TOP+.081+row*.161,-3.818),Vector3(.373,.157,.024),"817e74" if (row+col)%4 else "938e80")
 	piece(Vector3(-1.023,TOP+.35,-3.07),Vector3(.54,1.50,.167),"b5b2a4")
 	piece(Vector3(-1.023,TOP+1.105,-3.07),Vector3(.57,.076,.29),"444d4c")
 	for i in 8:
-		piece(Vector3(-.769,TOP+.82,-2.919-.122*i),Vector3(.066,1.62,.118),"685447" if i%3 else "58483d")
-	for h: float in [.19,1.42]:
+		piece(Vector3(-.769,TOP+.54,-2.919-.122*i),Vector3(.066,1.079,.118),"685447" if i%3 else "584739")
+	for h: float in [.19,1.04]:
 		piece(Vector3(-.727,TOP+h,-3.36),Vector3(.047,.082,.97),"493c31")
 	piece(Vector3(-.683,TOP+.87,-3.66),Vector3(.04,.19,.038),"444d4c")
 	house_return(tubes)
@@ -250,21 +264,21 @@ func stone_patch() -> void:
 	surface.set_material(mat)
 	var prev := PackedVector3Array()
 	for row in 18:
-		var z := .215+row*.068
-		var x := 1.465-1.39*z+.025*sin(row*.9)
+		var z := -.013+row*.068
+		var x := 1.37-1.24*z+.025*sin(row*.9)
 		var line := PackedVector3Array()
 		for j in 27:
-			var offset := (j-13)*.078+.018*(row%2)
-			line.append(Vector3(x+offset+rng.randf_range(-.021,.021),0,z+rng.randf_range(-.018,.018)))
+			var offset := (j-13)*.086+.018*(row%2)
+			line.append(Vector3(minf(x,.48)+offset+rng.randf_range(-.021,.021),0,z+rng.randf_range(-.018,.018)))
 		if row>0:
 			for j in 26:
-				var worn := absf(j-12.5+.66*sin(row*1.36))+.69*maxi(0,row-16)+rng.randf_range(-.55,.55)
-				if worn>12.7 or line[j].x>.77 or line[j].z>1.345-.22*line[j].x:
+				var worn := absf((line[j].x-x)/.086+.5+.66*sin(row*1.36))+rng.randf_range(-.55,.55)
+				if line[j].x<-.59 or line[j].x>.84 or line[j].z>1.345-.22*line[j].x:
 					continue
 				var corners := [prev[j],prev[j+1],line[j+1],line[j]]
 				var center: Vector3 = (corners[0]+corners[1]+corners[2]+corners[3])*.25
-				var fade := smoothstep(.65,2.33,worn)
-				var grout := Color("c4b7a7").lerp(Color("393438"),fade)
+				var fade := smoothstep(.55,1.77,worn)
+				var grout := Color("d8cfc1").lerp(Color("514944"),fade)
 				var color := Color("705d4c").lerp(Color("444046"),rng.randf()).darkened(.23*fade)
 				var ring := PackedVector3Array()
 				for i in 4:
@@ -276,7 +290,7 @@ func stone_patch() -> void:
 					for f: float in [rng.randf_range(.09,.32),rng.randf_range(.68,.91)]:
 						ring.append(center.lerp(a.lerp(b,f),rng.randf_range(.69,.94)))
 				for i in 8:
-					surface.set_color(color.lightened(.055))
+					surface.set_color(color.lightened(.022))
 					surface.add_vertex(center+Vector3.UP*.011)
 					surface.set_color(color)
 					surface.add_vertex(ring[i]+Vector3.UP*.007)

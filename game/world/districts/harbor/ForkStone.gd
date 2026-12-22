@@ -26,7 +26,7 @@ func face(start: Vector3,end: Vector3,height: float) -> void:
 	var outward := axis.cross(Vector3.UP)
 	front = outward
 	var shape := PackedVector2Array([Vector2(0,-.42),Vector2(length,-.42),Vector2(length,height),Vector2(0,height)])
-	var half := .267
+	var half := .225
 	for row in range(-2,ceili(height/half)+1):
 		for column in range(-1,ceili(length/(half*2.))+1):
 			var center := Vector2((column*2+absi(row)%2)*half,row*half)
@@ -39,14 +39,14 @@ func face(start: Vector3,end: Vector3,height: float) -> void:
 					pivot += pt
 				pivot /= poly.size()
 				var tint := Color(rng.randf_range(.14,.87),rng.randf(),1.)
-				var depth := rng.randf_range(.019,.039)
+				var depth := rng.randf_range(.012,.024)
 				var rim := PackedVector3Array()
 				var toe := PackedVector3Array()
 				for j in poly.size():
 					for t: float in [.036,.22,.55,.81,.964]:
 						var p: Vector2 = poly[j].lerp(poly[(j+1)%poly.size()],t)
 						toe.append(start+axis*p.x+Vector3.UP*p.y-outward*.007)
-						var chip := rng.randf_range(.13,.25) if rng.randf()<.12 else rng.randf_range(.044,.117)
+						var chip := rng.randf_range(.13,.25) if rng.randf()<.12 else rng.randf_range(.027,.072)
 						p = p.lerp(pivot,chip)
 						rim.append(start+axis*p.x+Vector3.UP*p.y+outward*(depth+rng.randf_range(-.014,.008)))
 				var crown := start+axis*pivot.x+Vector3.UP*pivot.y+outward*(depth+.009)

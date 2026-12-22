@@ -39,7 +39,10 @@ varying vec2 bank_profile;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	// F6 두 계단 사이의 흙이 빗물관 아래 돌 포장을 뚫지 않게 한다.
-	if (p.x>88.95 && p.x<95.85 && p.z< -72.37 && p.z> -78.65) {
+	if (soil && p.x>87.9 && p.x<90.1 && p.z< -71.9 && p.z> -74.1) {
+		// N288 돌계단의 첫 참 아래로 지면 격자를 내린다.
+		VERTEX.y -= max(0.,p.y-31.08);
+	} else if (p.x>88.95 && p.x<95.85 && p.z< -72.37 && p.z> -78.65) {
 		vec2 rel = p.xz-vec2(93.251,-74.317);
 		float side = dot(rel,vec2(.768842,-.639439));
 		float run = dot(rel,vec2(-.639439,-.768842));
