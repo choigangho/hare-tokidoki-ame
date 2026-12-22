@@ -516,6 +516,10 @@ func _ready() -> void:
 		add_child(street_mouth)
 		street_mouth.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(street_mouth.posts(walker.height_at))
+		var street_mid := preload("res://world/districts/east/StreetMid.gd").new()
+		street_mid.name = "StreetMid"
+		add_child(street_mid)
+		street_mid.build(world,village,walker.height_at)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
