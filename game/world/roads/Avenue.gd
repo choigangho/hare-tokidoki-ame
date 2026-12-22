@@ -105,7 +105,10 @@ func point_at(i: int,d: float) -> Vector3:
 
 func edge(i: int,sign_side: float) -> void:
 	strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
-	strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
+	if sign_side>0 and i>=16 and i<35:
+		strip(i,4.16,.21,.003,.016,"625f59")
+	else:
+		strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
 	strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
 	if i%6==2:
 		var mid := point_at(i,sign_side*4.16)
@@ -480,6 +483,34 @@ func florist_corner(walker: Walk) -> void:
 		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	bicycle_lane(walker)
 	rail_corner(walker)
+	cycle_posts(walker)
+
+# N305·N307. 보도 끝 반사봉과 그 뒤의 선로 철기둥은 서로 떨어져 있다.
+func cycle_posts(walker: Walk) -> void:
+	var tubes := {}
+	for i: int in [19,23,31]:
+		var base := point_at(i,4.44)+Vector3.UP*.072
+		walker.lamp_posts.append(base)
+		if i!=31:
+			tube(tubes,base+Vector3.UP*.48,.034,.96,"efeee1")
+			tube(tubes,base+Vector3.UP*.57,.036,.73,"d39b31")
+			tube(tubes,base+Vector3.UP*.94,.037,.065,"fbf3d8")
+			continue
+		var dir := (line[i-1]-line[i]).normalized()
+		dir.y = 0.
+		var frame := Basis.looking_at(-dir)
+		var center := base+Vector3.UP*2.58
+		tube(tubes,base+Vector3.UP*1.28,.044,2.6,STEEL)
+		for tint: String in ["e0dfd1","32709d"]:
+			var blue := tint=="32709d"
+			tube(tubes,Vector3.ZERO,.309 if blue else .342,.043,tint,0.,PI*.5)
+			tubes[tint][-1] = Transform3D(frame,center+frame.z*(.036 if blue else 0.))*tubes[tint][-1]
+		var face := center+frame.z*.064
+		piece(face,Vector3(.072,.43,.012),PAINT,frame)
+		for side: float in [-1.,1.]:
+			span(face+Vector3.UP*.217,face+frame.x*side*.141+Vector3.UP*.057,.068,.014,PAINT)
+		piece(center-Vector3.UP*.467,Vector3(.58,.16,.061),PAINT,frame)
+	finish_tubes(tubes,24)
 
 # 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
 func rail_corner(walker: Walk) -> void:
@@ -538,7 +569,7 @@ func bicycle_lane(walker: Walk) -> void:
 				span(a,tip,.196,.012,PAINT)
 		else:
 			span(a,b,.107,.012,PAINT)
-		if i>=8 and i<=18:
+		if i>=8 and i<=19:
 			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"305671")
 	# N307·N305 사이. 중앙선과 양쪽 가장자리 선을 피해서 끊어 칠한다.
 	for i: int in [18,21]:

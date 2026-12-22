@@ -44,6 +44,16 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
 	shutter_edge()
+	# N305 135도. 셔터 위 낮은 기와 처마와 뒤로 들어간 창.
+	piece(Vector3(4.1,5.19,-1.84),Vector3(6.08,2.92,3.41),"98816d")
+	piece(Vector3(4.1,5.82,-.101),Vector3(5.36,1.07,.09),"3d3834")
+	for i in 9:
+		piece(Vector3(1.54+i*.64,5.82,-.02),Vector3(.055,1.12,.084),"705a48")
+	var slope := Basis(Vector3.RIGHT,.22)
+	piece(Vector3(4.1,6.61,-.62),Vector3(6.26,.116,2.14),"414144",slope)
+	for i in 34:
+		piece(Vector3(1.05+i*.184,6.67,-.62),Vector3(.054,.062,2.15),"5c5c5c",slope)
+	piece(Vector3(4.1,6.37,.45),Vector3(6.29,.105,.122),"353436")
 	# N307에서 차양 너머로 보이는 짙은 판벽과 처마 밑의 긴 창.
 	piece(Vector3(9.63,5.22,-1.86),Vector3(4.94,3.08,3.48),"513f38")
 	piece(Vector3(9.63,6.83,-1.72),Vector3(5.22,.16,4.12),"383537",Basis(Vector3.RIGHT,.048))

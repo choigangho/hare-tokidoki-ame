@@ -43,6 +43,15 @@ func build(house: Dictionary) -> void:
 			var depth := .39 if y>0 else .127
 			piece(Vector3(pipe_x,y,depth),Vector3(.102,.059,.097),"909184")
 			piece(Vector3(pipe_x,y,depth*.5),Vector3(.044,.045,depth),BRONZE)
+	# N305·N307에서 보이는 흰 상부와 가로창. 비탈 쪽 문과 기초는 유지한다.
+	var mid := length_m*.5
+	piece(Vector3(mid,3.98,.39),Vector3(length_m,3.47,1.16),"dddcd4")
+	piece(Vector3(mid,5.74,.37),Vector3(length_m+.15,.14,1.37),"a49e93")
+	for x: float in [4.39,10.75]:
+		piece(Vector3(x,4.04,1.),Vector3(3.61,1.48,.087),"514f4c")
+		for j in 4:
+			piece(Vector3(x+(j-1.5)*.88,4.04,1.055),Vector3(.81,1.34,.029),"444d55" if j%2 else "56616a")
+		piece(Vector3(x,3.28,1.04),Vector3(3.74,.077,.23),"b7b2a8")
 	finish_parts()
 
 func window(x: float,w: float,i: int) -> void:

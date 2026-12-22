@@ -4279,6 +4279,33 @@ func check_avenue() -> void:
 			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
 			failed = true
 			return
+	# N305. 차로 표시가 끝나는 두 반사봉과 직진 표지판 안쪽으로 왕복한다.
+	var sidewalk := PackedVector3Array()
+	var cycle_walker := town.walker
+	cycle_walker.reset()
+	for i in range(17,34):
+		var pos := street.point_at(i,4.44)
+		if i in [19,23,31]:
+			cycle_walker.foot_y = pos.y
+			if not cycle_walker.near_obstacle(Vector2(pos.x,pos.z)):
+				push_error("[town] N305 보도 경계 기둥 충돌 누락 %d"%i)
+				failed = true
+				return
+		var at := pos+street.sides[i]*.95
+		var ground := cycle_walker.height_at(Vector2(at.x,at.z))
+		if not is_finite(ground) or absf(ground-pos.y)>.23:
+			push_error("[town] N305 보도 단차 %d %s"%[i,ground])
+			failed = true
+			return
+		sidewalk.append(Vector3(at.x,ground,at.z))
+	cycle_walker.foot_y = sidewalk[0].y
+	cycle_walker.eye = sidewalk[0]+Vector3.UP*cycle_walker.EYE
+	follow(sidewalk)
+	sidewalk.reverse()
+	follow(sidewalk)
+	if failed:
+		return
+	print("[town] N305 반사봉과 직진 표지 안쪽 보도 왕복 통과")
 	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
 	var clearance := INF
 	var edges := PackedVector3Array()
