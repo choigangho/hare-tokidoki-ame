@@ -58,8 +58,8 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
 		wide(i)
-	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89번)은 N226 사진에 가로등이 없다.
-	for i: int in [14,37,112]:
+	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89·112번)은 N226·N207·N220 사진에 가로등이 없다.
+	for i: int in [14,37]:
 		var base := lamp_base(i)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
