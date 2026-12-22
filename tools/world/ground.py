@@ -47,6 +47,7 @@ import school_front
 import school_pass
 import avenue_corner
 import upper_lane
+import gym_lane
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -262,6 +263,7 @@ def build_walk(read, tmp, plan, dest, additions):
     school_pass.paving(z,obstacles,X0,Y0,SCALE)
     avenue_corner.paving(z,obstacles,X0,Y0,SCALE)
     upper_lane.paving(z,obstacles,X0,Y0,SCALE)
+    gym_lane.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)

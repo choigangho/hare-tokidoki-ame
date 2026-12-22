@@ -714,6 +714,11 @@ func _ready() -> void:
 		add_child(school_pass)
 		school_pass.build_pass(village,walker.height_at)
 		walker.lamp_posts.append_array(school_pass.feet)
+		var gym_lane := preload("res://world/districts/east/GymLane.gd").new()
+		gym_lane.name = "GymLane"
+		add_child(gym_lane)
+		gym_lane.build_gym_lane(village,walker.height_at)
+		walker.lamp_posts.append_array(gym_lane.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)
