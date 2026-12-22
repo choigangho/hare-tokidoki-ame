@@ -116,14 +116,15 @@ static func cover_bank(hill: Node3D) -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mat := StandardMaterial3D.new()
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = .66
+	mat.roughness = .54
 	mat.vertex_color_use_as_albedo = true
 	surface.set_material(mat)
 	var pipes := {}
-	for s: float in [0.,.82,2.4,3.71,4.63]:
-		var at := bank_lip(s)
-		hill.tube(pipes,at+Vector3(-.1,-.79,0),.018,1.66,"51574a")
-		hill.span(at+Vector3(-.1,.044,0),at+Vector3(.016,-.05,0),.012,.013,"343830")
+	for s: float in [0.,.97,2.4,3.71,4.63]:
+		var at := cloth_top(s)
+		hill.tube(pipes,at+Vector3(-.1,-.94,0),.018,1.96,"51574a")
+		hill.span(at+Vector3(-.1,.044,0),at+Vector3(.056,-.05,0),.012,.013,"343830")
+		hill.piece(at+Vector3(.056,-.051,0),Vector3(.024,.049,.042),"676956")
 	for i in 24:
 		var s := .17+i*.19+.07*sin(i*8.)
 		if i in [3,4,11,14,15,20]:
@@ -131,8 +132,8 @@ static func cover_bank(hill: Node3D) -> void:
 		var at := bank_lip(s)
 		hill.tile_beds.append(["fern",at.x+.015,24.65+.137*s,at.z,(.32 if s<.85 else .55+.18*sin(4.*i)),i*2.12])
 	# 두 폭의 겹침은 앞쪽 천만 길 쪽으로 빼서 접힌 자락을 분리한다.
-	var second := drape(surface,0.,.84,22,true,0)
-	drape(surface,.8,4.68,96,false,second)
+	var second := drape(surface,0.,.99,48,true,0)
+	drape(surface,.94,4.68,144,false,second)
 	surface.generate_normals()
 	var cover := MeshInstance3D.new()
 	cover.mesh = surface.commit()
@@ -143,32 +144,43 @@ static func bank_lip(s: float) -> Vector3:
 	var y := 26.32+.10*s+.19*smoothstep(2.15,3.6,s)
 	return Vector3(176.648-.055*s,y,-150.88-s)
 
+# 지주는 담 위로 올려 묶되 담턱에 뿌리내린 풀의 높이는 고정한다.
+static func cloth_top(s: float) -> Vector3:
+	return bank_lip(s)+Vector3.UP*(.35-.17*smoothstep(.9,3.5,s))
+
 static func drape(surface: SurfaceTool,start: float,end: float,steps: int,long_end: bool,base: int) -> int:
 	for i in range(steps+1):
 		var u := float(i)/steps
 		var s := lerpf(start,end,u)
-		var lip := bank_lip(s)
+		var lip := cloth_top(s)
 		if long_end:
 			lip.z += .018*pow(1.-u,4.)
-		var drop := 1.34+.09*sin(u*PI) if long_end else .8-.14*u+.035*sin(4.6*s)+.025*sin(11.*s)+.19*exp(-55.*(s-3.7)*(s-3.7))
-		for j in 21:
-			var v := maxf(0.,(j-4.)/16.)
+		var drop := 1.52+.28*u+.128*sin(u*PI)-.12*pow(1.-u,5.) if long_end else .95-.18*u+.035*sin(4.6*s)+.025*sin(11.*s)+.19*exp(-55.*(s-3.7)*(s-3.7))
+		for j in 33:
+			var v := maxf(0.,(j-4.)/28.)
 			var wrap := maxf(0.,1.-j*.25)
-			var wave := sin(19.*s+v*3.+sin(s*9.))+.53*sin(47.*s-v*6.)+.24*sin(63.*s+v*9.)
-			var x := -.54*wrap+.022*wave*(.48+v)+.038*sin(PI*v)
+			# 고정점에서 퍼지는 사선 주름과 아래로 처지는 자락을 겹친다.
+			var fan := s+.135*v*sin(3.6*s)+.042*sin(5.*v+2.*s)
+			var crease := sin(23.*fan)+.41*sin(48.*fan+v*3.1)
+			var fold := exp(-pow((u+.63*v-.75)*8.,2.)) if long_end else 0.
+			var pull := smoothstep(.0,.18,v)*(1.-wrap)
+			var x := -.54*wrap+.025*(1.-wrap)+.022*crease*(.36+v)+.04*sin(PI*v)
+			var z := -.033*sin(v*5.+s*3.)*v
 			if long_end:
-				x += .083*v-.075*pow(1.-u,6.)*(1.-wrap)
-			var p := lip+Vector3(x,-drop*v-.14*wrap*wrap+.006*wave,-.027*sin(v*5.+s*3.)*v)
-			var shade := .96+.035*sin(33.*s+j*1.4)+.018*wave
-			if j==20 or i==0 or i==steps:
-				shade *= .72
-			surface.set_color(Color(.116*shade,.204*shade,.86*shade))
+				x += .052*v+.082*fold*pull-.072*pow(1.-u,6.)*(1.-wrap)
+				z += .07*sin(PI*v)*(1.-u)-.105*pow(v,3.)*pow(1.-u,3.)
+			var sag := .028*sin(4.*s)*v+.009*crease*v+.032*fold*pull
+			var p := lip+Vector3(x,-drop*v-.14*wrap*wrap+sag,z)
+			var shade := 1.05+.107*crease-.32*fold*pull+.039*sin(33.*s+j*1.4)
+			if j==32 or i==0 or i==steps:
+				shade *= .71
+			surface.set_color(Color(.134*shade,.227*shade,.87*shade))
 			surface.add_vertex(p)
 			if i>0 and j>0:
-				var k := base+i*21+j
-				for index: int in [k-22,k-21,k,k-22,k,k-1]:
+				var k := base+i*33+j
+				for index: int in [k-34,k,k-33,k-34,k-1,k]:
 					surface.add_index(index)
-	return base+(steps+1)*21
+	return base+(steps+1)*33
 
 # 방수포에서 운동장 쪽으로 본 통로. 굽이에서 좁아졌다가 위쪽 집 앞에서 다시 벌어진다.
 static func lane_edge(line: PackedVector3Array,turn_count: int) -> PackedVector3Array:
@@ -184,8 +196,8 @@ static func bank_plants(beds: Array) -> void:
 	for i in 17:
 		var s := .13+i*.34
 		var lip := bank_lip(s)
-		var root := lip+Vector3(-.57-.19*sin(i*2.4),-.31-.27*cos(s*1.1),.04*sin(i))
-		var size := .47+.18*sin(i*2.03)-.10*cos(1.3*s)
+		var root := lip+Vector3(-.89-.08*sin(i*2.4),-.31-.27*cos(s*1.1),.04*sin(i))
+		var size := .41+.14*sin(i*2.03)-.10*cos(1.3*s)
 		beds.append(["shrub",root.x,root.y,root.z,size,2.37*i])
 		if i%3!=1:
 			beds.append(["sedge",lip.x-.23,lip.y-.22,lip.z,.82+.22*sin(i),i*1.64])
