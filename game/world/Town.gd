@@ -503,9 +503,10 @@ func _ready() -> void:
 		var park := WestPark.new()
 		add_child(park)
 		park.build(village.surface_texture("Wood098"),walker.height_at,village.surface_texture("Concrete048"))
-		var bridge_yard := preload("res://world/roads/BridgeYard.gd").new()
-		add_child(bridge_yard)
-		bridge_yard.build()
+		var car_park := preload("res://world/roads/CarPark.gd").new()
+		car_park.name = "CarPark"
+		add_child(car_park)
+		car_park.lay(village)
 		var high_street := preload("res://world/districts/east/HighStreet.gd").new()
 		high_street.name = "HighStreet"
 		add_child(high_street)
