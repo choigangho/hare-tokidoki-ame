@@ -495,6 +495,30 @@ void fragment() {
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
+		// N149. 교문에서 넓어지는 다진 흙 운동장. 관찰원과 벤치 아래는 잔디를 남긴다.
+		if (ground_pos.x>181. && ground_pos.x<229. && ground_pos.y< -152. && ground_pos.y> -199. && bank_profile.x>22.8) {
+			vec2 yard_m = vec2(ground_pos.x,-ground_pos.y);
+			float west = yard_m.x-191.3-.16*(yard_m.y-164.);
+			float east = 221.8-yard_m.x-.13*(yard_m.y-166.);
+			float south = yard_m.y-159.1-.09*(yard_m.x-190.);
+			float north = 191.6+.21*(yard_m.x-194.)-yard_m.y;
+			float apron = min(min(west,east),min(south,north));
+			float along = clamp((yard_m.y-154.)/8.,0.,1.);
+			float mouth = path_distance(yard_m,vec2(184.65,154.35),vec2(193.,163.4));
+			float corner = min(5.1-abs(yard_m.x-189.35),4.7-abs(yard_m.y-161.7));
+			apron = max(max(apron,corner),min(1.68+along*3.55-mouth,yard_m.y-153.45));
+			float scuff = texture(earth_tex,ground_pos*.102).r;
+			float dust = smoothstep(-.65,1.05,apron+1.7*(scuff-.28)+.88*(grain-.25));
+			float fleck = clamp(.68+.43*noise+.54*grain+.22*scuff,.68,1.24);
+			vec3 sand = vec3(.445,.363,.266)*fleck;
+			sand *= clamp(.89+.46*scuff,.83,1.12);
+			sand *= 1.-.105*worn-.13*(1.-smoothstep(.1,2.4,apron));
+			// 교문 안쪽의 닳은 포장에는 마사토가 덮인 자국이 불규칙하게 남는다.
+			float seam_m = yard_m.y-156.7+.24*(yard_m.x-185.)+1.8*(noise-.26)+.9*(grain-.25);
+			vec3 sealed = vec3(.128,.127,.124)*(.62+grain+.54*noise);
+			sand = mix(sealed,sand,smoothstep(-.65,.75,seam_m));
+			base = mix(base,sand,dust*upward*smoothstep(22.8,23.21,bank_profile.x));
+		}
 	}
 	// 목욕탕 동쪽 급경사의 미끄럼 방지 원형 홈. 멀리서는 윤곽을 흐린다.
 	if (!soil && !yard && upward>.78 && ground_pos.x>199. && ground_pos.x<207.) {

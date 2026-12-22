@@ -294,7 +294,10 @@ func verge(height_at: Callable) -> void:
 				for blade in range(13):
 					var dir := Vector3.RIGHT.rotated(Vector3.UP,blade*2.4+k)
 					var tint := Color("425728").lerp(Color("a4a54c"),rng.randf())
-					grass.leaf(at,dir,length_m*rng.randf_range(.57,1.2),.19,.013,tint)
+					# 다른 화단의 난수 순서를 지키면서 운동장 쪽 풀잎만 비운다.
+					var blade_length := length_m*rng.randf_range(.57,1.2)
+					if p.y<=9. or (p.y<=15.5 and p.x<=1.65):
+						grass.leaf(at,dir,blade_length,.19,.013,tint)
 	# 낮은 울타리 안쪽의 수국. 서쪽 흙길 입구와 녹나무 밑은 비운다.
 	var bloom := preload("res://world/buildings/Border.gd").new().build(true,false)
 	var bush := preload("res://world/buildings/Border.gd").new().build(false,false)
