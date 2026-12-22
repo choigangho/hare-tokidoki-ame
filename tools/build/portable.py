@@ -29,6 +29,10 @@ def files():
         yield project/'assets/fonts'/name
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
+    # BackLane.gd의 벽과 바닥
+    for key in ('p_kakunami','p_siding_wood','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):
+        for channel in ('Color','NormalGL'):
+            yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # BayLane.gd의 골목 바닥 알갱이
     yield project/'assets/textures/gen/asphalt_Color.png'
     cc0 = project/'assets/textures/cc0'

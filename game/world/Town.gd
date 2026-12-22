@@ -151,7 +151,7 @@ func _ready() -> void:
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,depth))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
-		if full and house.id in ["B2566","B2567"]:
+		if full and house.id=="B2567":
 			var windows := preload("res://world/districts/harbor/PortWindows.gd").new()
 			add_child(windows)
 			windows.concrete = village.surfaces.get("Concrete034")
@@ -524,6 +524,11 @@ func _ready() -> void:
 		street_east.name = "StreetEast"
 		add_child(street_east)
 		street_east.build(world,village,walker.height_at)
+		var back_lane := preload("res://world/districts/east/BackLane.gd").new()
+		back_lane.name = "BackLane"
+		add_child(back_lane)
+		back_lane.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(back_lane.feet)
 		var arcade := preload("res://world/districts/east/Arcade.gd").new()
 		arcade.name = "Arcade"
 		add_child(arcade)
