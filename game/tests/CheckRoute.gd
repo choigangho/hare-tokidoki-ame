@@ -3140,7 +3140,7 @@ func check_bath_path() -> void:
 func check_garden_turn() -> void:
 	const Steps := preload("res://world/districts/west/SchoolBankSteps.gd")
 	for side: float in [-.16,0.,.16]:
-		lookout_round_trip(PackedVector3Array([Steps.point(-.45,side,0),Steps.point(3.95,side,0),
+		lookout_round_trip(PackedVector3Array([Steps.point(-Steps.APPROACH-.26,side,0),Steps.point(3.95,side,0),
 			Steps.point(3.95,-1.39,0)]))
 		if failed:
 			return
