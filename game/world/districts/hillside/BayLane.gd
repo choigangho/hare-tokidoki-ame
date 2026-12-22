@@ -32,7 +32,7 @@ func part_material(tint: String) -> Material:
 			return finish.call("817e74")
 		var shaded := masonry.duplicate() as ShaderMaterial
 		if tint=="west_block":
-			shaded.set_shader_parameter("paint",Color("66584a"))
+			shaded.set_shader_parameter("paint",Color("ab9a87"))
 		else:
 			shaded.set_shader_parameter("surface_type",2)
 			shaded.set_shader_parameter("paint",Color(tint.trim_prefix("west_wood_")))
@@ -44,6 +44,11 @@ func part_material(tint: String) -> Material:
 			wall.set_shader_parameter(tint,true)
 			return wall
 		return finish.call("938e80")
+	if tint=="zinc" or tint=="zinc_fold":
+		var sheet := StandardMaterial3D.new()
+		sheet.albedo_color = Color("a7b8b9" if tint=="zinc" else "9fb2b6")
+		sheet.roughness = .77
+		return sheet
 	if tint=="brick":
 		var brick := StandardMaterial3D.new()
 		brick.albedo_texture = brick_texture("Color")
@@ -491,16 +496,22 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		var top := 32.49 if i<12 else 31.38
 		var height := top-a.y+.55
 		# 석축 밑동이 길 쪽으로 나오고 흰 담은 안쪽으로 물러난다.
-		var lean := Basis(axes.x,Vector3.UP-side*.16,side)
-		piece(base+Vector3.UP*(height*.5-.55)-side*(.41+.08*height),
-			Vector3(length+.13,height,.996),"ridge_stone",lean)
-		var sill := base+Vector3.UP*(top-a.y)-side*.56
+		var batter := .205 if i>=9 else .16
+		var lean := Basis(axes.x,Vector3.UP-side*batter,side)
+		piece(base+Vector3.UP*(height*.5-.55)-side*((.34 if i>=9 else .405)+.5*batter*height),
+			Vector3(length+.13,height,.996),"garden_bank" if i>=9 else "ridge_stone",lean)
+		var sill := base+Vector3.UP*(top-a.y)-side*(.37 if i>=9 and i<12 else .56)
 		piece(sill+Vector3.UP*.478,Vector3(length+.045,.96,.25),"b5b2a4",axes)
 		piece(sill+Vector3.UP*.096,Vector3(length+.047,.19,.267),"938e80",axes)
 		piece(sill+Vector3.UP*.989,Vector3(length+.055,.079,.39),"444d4c",axes)
 		for j in 5:
 			piece(sill+axes.x*length*(j-2)*.2+Vector3.UP*1.035,
 				Vector3(.055,.054,.41),"64665f",axes)
+		if i>=9 and i<12:
+			for k in 4:
+				var y := .24+.42*k+.095*sin(i+k)
+				var at := to_global(a+run*(.22+.44*absf(sin(i*1.8+k)))+Vector3.UP*y-side*((.55+y)*batter-.158))
+				beds.append(["fern",at.x,at.y,at.z,.145+.035*sin(k),k*2.1+i])
 		if i in [1,3,6,10,12]:
 			var p := to_global(a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04))
 			beds.append(["fern",p.x,p.y,p.z,.29+.05*sin(i),i*2.1])
@@ -533,22 +544,44 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			for h: float in [.18,.84]:
 				span(a+Vector3.UP*h+side*.104,a+run+Vector3.UP*(h+dy)+side*.104,.076,.086,"625140")
 			continue
-		var top := 32.14-.144*floori((i-SHEETS-1)*.8)
-		var cap := a+run*.5+Vector3.UP*(top-a.y)
-		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"493c31",axes)
-		for row in 8:
-			var mid := cap+side*.079-Vector3.UP*(.1+row*.2)
-			var count := 3 if row%2==0 else 4
-			for j in count:
-				var x0 := maxf(0.,j-.5*(row%2))/3.
-				var x1 := minf(3.,j+1.-.5*(row%2))/3.
-				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"west_block",axes)
-		if i<SHEETS+7:
-			piece(cap+side*.293-Vector3.UP*.4,Vector3(length+.03,.68,.283),"493c31",axes)
-			var p := to_global(a+run*.61+side*.31)
-			beds.append(["shrub",p.x,top-.24,p.z,.39+.085*cos(i*1.6),i*1.4])
-			beds.append(["fern",p.x,top-.025,p.z-.26,.35,i*.83])
+		# N287 서쪽 원본에서 첫 두 장은 낮게 끝나고 담 위로 수관이 열린다.
+		var top := 31.66+.023*(13-i)
+		if i==13:
+			block_run(a,axes,.61,top)
+			block_run(a+axes.x*.61,axes,.188,top-.245)
+			block_run(a+axes.x*.798,axes,length-.798,top-1.14)
+		else:
+			block_run(a,axes,length,top)
+		# 낮은 담 너머 뿌리가 닿는 비탈과 관목의 흙받이.
+		piece(a+run*.5+side*1.36-Vector3.UP*1.19,Vector3(length+.16,1.22,2.68),"58483d",axes)
+		piece(a+run*.27+side*.75+Vector3.UP*(top-a.y-1.32),Vector3(length*.53,1.84,.78),"493c31",axes)
+		var p := to_global(a+run*.34+side*.62)
+		beds.append(["shrub",p.x,top-.26,p.z,.27+.06*cos(i*1.6),i*1.4])
+		beds.append(["fern",p.x,top-.046,p.z-.39,.17,i*.83])
 	return [ridge,garden]
+
+func block_run(a: Vector3,axes: Basis,length: float,top: float) -> void:
+	var cap := a+Vector3.UP*(top-a.y)
+	var side := axes.z
+	piece(cap+axes.x*length*.5+side*.054-Vector3.UP*2.04,Vector3(length-.012,2.84,.092),"817e74",axes)
+	var count := maxi(1,roundi(length/.37))
+	var unit := length/count
+	for row in 9:
+		var stagger := .5 if row%2==1 and count>1 else 0.
+		for j in count+int(stagger>0.):
+			var left := maxf(0.,j-stagger)*unit
+			var right := minf(count,j+1.-stagger)*unit
+			var center := cap+axes.x*((left+right)*.5)+side*.055-Vector3.UP*(.092+row*.184)
+			var width := right-left-.006
+			if row>0:
+				piece(center,Vector3(width,.176,.11),"west_block",axes)
+				continue
+			# 맨 윗단의 빈 구멍 두 개. 가까이 내려다볼 때 안쪽 벽이 보인다.
+			for sign_z: float in [-1.,1.]:
+				piece(center+side*.042*sign_z,Vector3(width,.176,.026),"west_block",axes)
+			for k in range(-1,2):
+				piece(center+axes.x*k*(width*.5-.014),Vector3(.028,.176,.059),"west_block",axes)
+			piece(center-Vector3.UP*.063,Vector3(width-.048,.045,.055),"493c31",axes)
 
 # 푸른 골판의 골과 못에서 흐른 녹. 패널마다 윗선이 조금씩 내려간다.
 func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
@@ -561,12 +594,12 @@ func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
 	for h: float in [.28,1.41]:
 		piece(center+side*.061+Vector3.UP*h,Vector3(length+.036,.062,.057),"4c4036",axes)
 	var panel := center+Vector3.UP*(height*.5-.076)
-	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"526266",axes)
+	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"zinc",axes)
 	var ribs := roundi(length/.068)
 	for j in ribs:
 		var foot := start+run*((j+.5)/ribs)
 		var seam := foot+Vector3.UP*(height*.5-.076)
-		piece(seam,Vector3(.026,height+.152,.017),"525e60",axes)
+		piece(seam,Vector3(.026,height+.152,.017),"zinc_fold",axes)
 		if (j+index)%4!=0:
 			continue
 		for h: float in [.28,1.41]:
@@ -589,6 +622,8 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 		for k in range(0 if j==1 else 1,n+1):
 			var q := edge[j-1]+delta*float(k)/n
 			var width := .30+.036*sin(q.x*2.5)+.005*cos(q.x*15.)
+			if not east and q.x<90.5:
+				width += .082*smoothstep(85.,87.,q.x)*(1.-smoothstep(89.8,90.5,q.x))
 			if east:
 				width = .234+.014*sin(q.x*2.5)+.10*smoothstep(99.35,100.55,q.x)
 			var row := PackedVector3Array()
@@ -606,6 +641,9 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 			if not prev.is_empty():
 				for i in 8:
 					var shade: Color = [Color("534d43"),Color("978b7b"),Color("726656"),Color("74625a"),Color("6b5c57"),Color("71615a"),Color("716158"),Color("504739")][i]
+					if not east:
+						var light := 1.-smoothstep(89.,92.4,q.x)
+						shade = shade.lerp(Color("b7a08c" if i<2 else "8e7874"),light*.68)
 					if east and i in [3,4,5]:
 						shade = Color("594e4c").lerp(Color("776c65"),smoothstep(97.,100.8,q.x))
 					if east and i>=6:
@@ -656,12 +694,12 @@ void fragment(){
 	float shade=mix(.71,1.,smoothstep(89.,93.5,pos.x));
 	if (west) {
 		// 나무 아래 벽 가장자리의 간접광과 드문 빛 틈.
-		float cover = 1.-smoothstep(89.1,93.35,pos.x);
+		float cover = smoothstep(85.6,89.,pos.x)*(1.-smoothstep(89.1,93.35,pos.x));
 		float opening = smoothstep(.13,.29,wet+.49*grain.g);
 		float canopy = texture(aggregate,uv*.32+grain.gb*.09).g;
 		float rim = smoothstep(.09,.22,canopy+.16*grain.r);
 		shade *= mix(1.,.29+.21*opening+.28*rim,cover);
-		shade *= .85+.15*smoothstep(91.,93.6,pos.x);
+		shade *= mix(1.88,1.,smoothstep(85.,89.,pos.x))+.11*smoothstep(91.,93.6,pos.x);
 	}
 	ALBEDO=COLOR.rgb*(.66+grain*3.7+wet*1.1+fleck*.39)*shade;
 	ROUGHNESS=clamp(.56+wet*2.,.53,.98);

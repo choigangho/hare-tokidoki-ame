@@ -91,16 +91,16 @@ func build(parent: Node3D) -> void:
 	for j in 17:
 		leaf_light = .49+.17*sin(j*2.38)
 		var x := 82.6+j*.61+.18*sin(j*4.6)
-		var z := -69.21-maxf(0.,x-85.)*.16
+		var z := -69.21-maxf(0.,x-85.)*.118
 		var root := parent.to_local(Vector3(x,30.95-maxf(0.,x-86.)*.17,z))
 		var reach := parent.basis.inverse()*Vector3(.18*sin(j),0,-1.)
-		var crown := root+Vector3.UP*(3.28+.42*sin(j*1.74))+reach*(.92+.43*sin(j))
-		stem(root,crown,.042+.033*sin(j*1.26))
+		var crown := root+Vector3.UP*(3.77+.42*sin(j*1.74))+reach*(.57+.32*sin(j))
+		stem(root-Vector3.UP*1.08,crown,.042+.033*sin(j*1.26))
 		for k in 6:
 			var b := crown+Vector3.RIGHT.rotated(Vector3.UP,k*2.4)*.9+Vector3.UP*(.6*sin(k+j))
 			stem(crown,b,.032)
 			shrub(b,.86,.68,10)
-		shrub(root+Vector3.UP*1.49+reach*.31,.96,.49,14)
+		shrub(root+Vector3.UP*1.49-reach*.14,.85,.36,14)
 	# 이어진 판자 울타리 뒤에서 골목을 덮는 잎.
 	for j in 11:
 		leaf_light = .42 if j<4 else 1.
@@ -108,7 +108,7 @@ func build(parent: Node3D) -> void:
 		var base := parent.to_local(Vector3(x,29.63,-70.11-.137*(x-92.)))
 		shrub(base,2.35+.33*sin(j*3.7),.46,11)
 		# 담에서 길 쪽으로 늘어진 아래층 잎.
-		var lip := base+parent.basis.inverse()*Vector3(0,1.58,-.56 if j>=8 else -.095)
+		var lip := base+parent.basis.inverse()*Vector3(0,1.58,-.56 if j>=8 else .22)
 		stem(base,lip,.028)
 		if j<3 or j>=8:
 			shrub(lip,-1.23+.26*sin(j*2.),.36,9)
@@ -167,14 +167,17 @@ func build(parent: Node3D) -> void:
 	leaf_light = 1.
 	# 서쪽 머리 위로 뻗은 가지와 계단참 회벽 위 생울타리.
 	for j in 4:
-		var root := Vector3(-.98+j*.36,2.78,-4.33)
+		var root := Vector3(-.98+j*.36,3.01,-4.53)
 		shrub(root,.84,.42,8)
 	# 골목 건너편에서 자라 올라 지붕처럼 겹치는 수관. 끝으로 갈수록 작아진다.
 	for j in 8:
 		var x := 93.15-1.17*j
-		var root := parent.to_local(Vector3(x,29.49+.19*j,-70.04+.14*j))
-		var joint := root+Vector3(-.13,1.92+.23*sin(j),.21)
-		stem(root-Vector3.UP*.36,joint,.128)
+		var root := parent.to_local(Vector3(x,29.49+.19*j,-70.04+.14*j+.42*smoothstep(1.,3.,j)))
+		var lift := 1.8 if j>=2 and j<=6 else 0.
+		var joint := root+Vector3(-.13,1.92+.23*sin(j)+lift,.21)
+		var knee := root.lerp(joint,.4)+Vector3(.14*sin(j),0,.12*cos(j))
+		stem(root-Vector3.UP*1.16,knee,.098)
+		stem(knee,joint,.079)
 		for k in 3:
 			var angle := k*2.4+j*1.71
 			var elbow := joint+Vector3(.58+.54*sin(angle),.67+.14*k,.72*cos(angle))
@@ -183,7 +186,7 @@ func build(parent: Node3D) -> void:
 			stem(elbow,tip,.048)
 			shrub(tip,1.43,.97,11)
 			shrub(elbow,.94,.67,5)
-		shrub(root,2.04,.62,10)
+		shrub(root+parent.basis.inverse()*Vector3(0,0,lift*.43),2.04,.62,10)
 	for j in 9:
 		var x := 1.11+j*.89
 		shrub(Vector3(x,parent.upper_height(x)+.94,-4.87),1.07,.41,7)
@@ -238,6 +241,7 @@ func build(parent: Node3D) -> void:
 	canopy_edge(frame)
 	bed_cover(parent)
 	west_canopy(parent)
+	block_garden(parent)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh.commit()
 	var mat := ShaderMaterial.new()
@@ -274,10 +278,10 @@ func west_canopy(parent: Node3D) -> void:
 	for j in 9:
 		var x := 85.72+j*.63
 		var root := parent.to_local(Vector3(x,30.98-.16*(x-85.),-69.51-.12*(x-85.)))
-		var fork := root+parent.basis.inverse()*Vector3(.27*cos(j),1.81+.22*sin(j),-.42)
-		stem(root,fork,.071)
+		var fork := root+parent.basis.inverse()*Vector3(.27*cos(j),3.48+.38*sin(j),.48)
+		stem(root-Vector3.UP*1.18,fork,.054)
 		for k in 3:
-			var tip := fork+parent.basis.inverse()*Vector3(.42*cos(k*2.3+j),.68+.31*sin(j+k),-.56-.15*k)
+			var tip := fork+parent.basis.inverse()*Vector3(.42*cos(k*2.3+j),.68+.31*sin(j+k),-.36-.13*k)
 			stem(fork,tip,.026)
 			leaf_light = .42+.27*cos(k*1.73+j)
 			shrub(tip,.47,.44,6)
@@ -335,11 +339,11 @@ func bed_cover(parent: Node3D) -> void:
 	# 담 모서리에서 옆 골목을 향해 뻗는 가지.
 	for j in 6:
 		var root := Vector3(-1.28,parent.TOP+.87,-3.28-j*.31)
-		var tip := root+Vector3(-.57-.22*sin(j),.21+.21*sin(j*2.),.14)
+		var tip := root+Vector3(-.37-.15*sin(j),.39+.21*sin(j*2.),.11)
 		stem(root,tip,.029)
 		leaf_light = .39+.18*cos(j)
-		shrub(tip,.48,.49,11)
-		shrub(tip,-.45,.37,7)
+		shrub(tip,.43,.33,11)
+		shrub(tip,-.17,.19,7)
 	leaf_light = 1.
 
 func canopy_edge(frame: Transform3D) -> void:
@@ -369,4 +373,56 @@ func canopy_edge(frame: Transform3D) -> void:
 				var start := fork.lerp(tip,.54+.057*k)
 				var up := Vector3.UP+Vector3.RIGHT*.38*sin(k)
 				broad_leaf(start,ray*length,up,tone.srgb_to_linear()*(.48+k*.095),length*(.094 if slim else .236))
+	leaf_light = 1.
+
+# N287 판자담 끝에서 보이는 뿌리와 블록 위로 넘어온 작은 가지.
+func block_garden(parent: Node3D) -> void:
+	rng.seed = 287270
+	for j in 6:
+		var x := 89.37-.99*j
+		var z := -70.69+.13*j
+		var root := parent.to_local(Vector3(x+.42,29.31+.15*j,z+.54))
+		var fork := parent.to_local(Vector3(x+.18,31.26+.09*j,z+.37))
+		stem(root,fork,.069)
+		for k in 7:
+			var end := parent.to_local(Vector3(x+.41*cos(k*2.3),31.76+.055*j+.18*sin(j+k),z+.42+.07*cos(k*1.8)))
+			stem(fork,end,.014)
+			leaf_light = .59+.34*sin(j*1.4+k)
+			spray(end,Vector3(.08,.052,.14*sin(k)),.79,false)
+			if k%3==1:
+				shrub(end,.24,.15,4)
+		if j==0:
+			leaf_light = .41
+			for k in 6:
+				var branch := root+parent.basis.inverse()*Vector3(.08*cos(k),.38+k*.26,.02*sin(k))
+				stem(root,branch,.024)
+				shrub(branch,.34,.18,4)
+	leaf_light = 1.
+
+	# 담 윗면을 따라 난 잎은 앞쪽으로 몇 가닥만 떨어진다.
+	for j in 22:
+		var t := rng.randf_range(.1,4.42)
+		var x := 89.81-t
+		var z := -70.69+.13*maxf(0.,t-.46)
+		var height := 31.68+.045*floorf(t+.55)
+		var a := parent.to_local(Vector3(x,height,z+.15))
+		var b := parent.to_local(Vector3(x+.05,height+.078,z-.02))
+		stem(a,b,.005)
+		leaf_light = rng.randf_range(.52,1.3)
+		spray(b,Vector3(.076,.018,-.036),.52,true)
+		if j%3==0:
+			var end := b+parent.basis.inverse()*Vector3(-.09,-.16,-.076)
+			spray(b,end-b,.48,false)
+	leaf_light = 1.
+
+	# 계단참 모서리의 가지는 골목 위에서 끝나도록 해 서쪽 시선을 비운다.
+	for j in 6:
+		var root := parent.to_local(Vector3(89.78+.13*j,29.95,-70.11))
+		var fork := root+parent.basis.inverse()*Vector3(.23*sin(j),2.06,.09)
+		var tip := parent.to_local(Vector3(89.98+.12*cos(j),32.34+.17*sin(j*2.),-71.49-.093*j))
+		stem(root,fork,.039)
+		stem(fork,tip,.018)
+		leaf_light = .33+.16*cos(j)
+		shrub(tip,.48,.36,7)
+		shrub(tip,-.32,.31,5)
 	leaf_light = 1.
