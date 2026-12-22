@@ -23,33 +23,13 @@ def shift_door(pos):
 
 
 def pads():
-    # 옮긴 현관 아래, 예전 첫 단이 차지하던 길바닥을 양옆 포장 높이에 맞춘다.
-    front = np.array([.37,0,.92903])
-    patch = slab(np.array([294.55,0,-186.91]),front,-.05,.97,-.52,.07,20.75)
-    v = patch[2]
-    v[:,1] -= .087*(v[:,0]-294.55)
-    yield patch
-    for i in range(6):
-        edge = 2.48-.5*i
-        yield slab(A,N,-2.55,.015,edge-.5 if i<5 else -.82,edge,19.025+.155*i,1.8)
+    # 골목 어귀의 여섯 단은 길을 완만하게 고르며 없앴다(shrine_lane.py).
     # 현관 앞은 축대를 파고 네 단으로 오른다. 나머지 축대에는 오르지 못한다.
     yield slab(A,N,0,4.2,-.05,1.25,19.17,2.)
     yield slab(A,N,4.2,6.6,-.05,.55,19.17,2.)
     yield slab(A,N,6.6,11.55,-.05,1.25,19.17,2.)
     for i in range(4):
         yield slab(A,N,4.2,6.6,.55+.35*i,.9+.35*i,18.975-.195*i,1.3)
-
-
-def paving(z,mask,x0,y0,scale):
-    iy,ix = np.indices((18*scale,13*scale))
-    iy += (168-y0)*scale
-    ix += (279-x0)*scale
-    dx,dz = ix/scale+x0-A[0],-iy/scale-y0-A[2]
-    x,d = dx*R[0]+dz*R[2],dx*N[0]+dz*N[2]
-    lane = (x>-2.4)&(x<-.14)&(d>-.82)&(d<2.48)
-    for area,level in [(lane,19.025+.155*np.minimum(5,np.floor((2.48-d)/.5)))]:
-        z[iy[area],ix[area]] = level[area]
-        mask[iy[area],ix[area]] = False
 
 
 def seat(name,pos):
