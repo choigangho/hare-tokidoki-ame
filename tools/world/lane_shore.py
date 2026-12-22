@@ -2,6 +2,7 @@
 import json
 import numpy as np
 import quay
+import sea_tower
 from shapely import LineString,Polygon,contains_xy,unary_union
 
 # 벽의 왼쪽 끝, 오른쪽 끝(골목에서 볼 때), 정리할 구간, 걷는 구간
@@ -18,7 +19,7 @@ SITES = [Polygon([(277.45,22.5),(285.42,27.1),(282.17,32.73),(275.69,29.87)]),
 MOUTH = Polygon([(274.62,34.35),(277.45,22.5),(274.55,20.82),(272.03,31.25),(271.3,34.3)])
 BUILT = unary_union(SITES)
 # 바닷가 보도와 골목 끝 콘크리트 바닥. 풀밭이 뚫고 나오지 않게 낮춘다.
-SHORE = Polygon([quay.world_xy(u,d) for u,d in [(-13,-8.7),(13.75,-8.7),(13.75,-4.95),(-13,-4.95)]])
+SHORE = unary_union([quay.walk_area().buffer(.15),sea_tower.FOOT.buffer(.3),sea_tower.ALLEY])
 SEA_FRONTS = unary_union([LineString([(278.1,22.88),(285.42,27.1)]),LineString([(267.88,16.97),(274.,20.5)])]).buffer(.72,cap_style='flat')
 
 
@@ -48,7 +49,7 @@ def trim(name,pos,triangles):
     if name in ('W_ditch_lid','R_conc_stair','W_ishizumi') and len(triangles):
         # 수국밭과 회벽집 바다 쪽 현관에 있던 덮개·계단·돌담
         c = pos[triangles].mean(axis=1)
-        old = contains_xy(BUILT.union(MOUTH).buffer(.12),c[:,0],-c[:,2])&(c[:,1]<3.7)
+        old = contains_xy(BUILT.union(MOUTH).union(SHORE).buffer(.12),c[:,0],-c[:,2])&(c[:,1]<3.7)
         return triangles[~old]
     # 책방 기초에 붙어 있던 옛 계단
     if name in ('H_sf_sign','H_sf_stripe') and len(triangles):
@@ -88,10 +89,11 @@ def paving(z,mask,x0,y0,scale):
     # 보도 쪽은 낮은 천막이 눈에 걸리지 않게 앞을 조금 더 비운다.
     shut = contains_xy(BUILT.buffer(.2).union(SEA_FRONTS),x,y)
     mask[iy[shut],ix[shut]] = True
+    sea_tower.paving(z,mask,x0,y0,scale)
 
 
 def weed(path):
-    zone = BUILT.union(MOUTH).buffer(.35)
+    zone = BUILT.union(MOUTH).union(SHORE).buffer(.35)
     rows = json.loads(path.read_text())
     keep = [r for r in rows if not contains_xy(zone.buffer(2. if r[0] in ('kaki','kusu') else 0.),r[1],-r[3])]
     print('[town12] 뒷골목 어귀 건물 자리의 식물',len(rows)-len(keep),'포기 제거')

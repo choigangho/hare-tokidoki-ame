@@ -8,14 +8,14 @@ const WALK_BACK := -8.5
 const WALK_FRONT := -4.93
 const CURVE := 3.3
 const DROP := .19
-const SIDES := [[-13.,-.1,-1.],[13.75,3.5,1.]]
+const SIDES := [[-13.,-.1,-1.],[44.6,3.5,1.]]
+const BEND_RATE := .104
 const CREAM_IRON := "d8d0b4"
-const POLE_WEST := Vector2(-9.4,-5.4)
-const POLE_EAST := Vector2(30.8,-5.7)
+const POLES := [Vector2(-9.4,-5.4),Vector2(24.9,-3.32),Vector2(40.4,-1.72)]
 
 func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	for item: Array in SIDES:
-		pavement(item[0],item[1],item[2])
+		pavement(item[0],item[1],item[2],height)
 	mouth(height)
 	skins()
 	wall = Transform3D.IDENTITY
@@ -27,22 +27,39 @@ func spot(u: float,d: float,y: float) -> Vector3:
 	var p := SHORE_AT+u*SHORE_X+d*Vector2(SHORE_X.y,-SHORE_X.x)
 	return Vector3(p.x,y,-p.y)
 
-# 모서리에서 along만큼 들어온 곳의 앞 연석 위치
-func rim(along: float) -> float:
-	var t := clampf(1.-along/CURVE,0.,1.)
-	return WALK_BACK+(WALK_FRONT-WALK_BACK)*sqrt(1.-t*t)
+func near_line(u: float) -> float:
+	return WALK_BACK+BEND_RATE*maxf(0.,u-12.5)
 
-func top(along: float,d: float) -> float:
-	var r := Vector2(maxf(0.,1.-along/CURVE),(d-WALK_BACK)/(WALK_FRONT-WALK_BACK)).length()
-	return WALK_TOP-DROP*clampf((3.6-along)/1.6,0.,1.)*clampf(1.-(1.-r)*3.4/1.5,0.,1.)
+func road_line(u: float) -> float:
+	return WALK_FRONT+BEND_RATE*maxf(0.,u-5.5)
 
-func pavement(outer: float,inner: float,side: float) -> void:
+func top(u: float,d: float,round_from: float) -> float:
+	var back := near_line(u)
+	var r := Vector2(maxf(0.,1.-round_from/CURVE),(d-back)/(road_line(u)-back)).length()
+	return WALK_TOP-DROP*clampf((3.6-round_from)/1.6,0.,1.)*clampf(1.-(1.-r)*3.4/1.5,0.,1.)
+
+func pavement(outer: float,inner: float,side: float,height: Callable) -> void:
+	var length := absf(outer-inner)
+	var closed := side>0.
 	var stops := PackedFloat32Array()
 	for i in 23:
 		stops.append(CURVE*(1.-cos(PI*.5*i/22.)))
-	var length := absf(outer-inner)
-	for i in range(1,9):
-		stops.append(lerpf(CURVE,length,i/8.))
+	var last := length-(CURVE if closed else 0.)
+	var count := ceili((last-CURVE)/1.1)
+	for i in range(1,count+1):
+		stops.append(lerpf(CURVE,last,float(i)/count))
+	if closed:
+		for i in range(1,23):
+			stops.append(length-CURVE*(1.-sin(PI*.5*i/22.)))
+	# 연석 바깥 선. x는 모서리에서 잰 길이, y는 바다 쪽 거리
+	var rim := PackedVector2Array()
+	var ends := PackedFloat32Array()
+	for a: float in stops:
+		var from_end := minf(a,length-a) if closed else a
+		var t := clampf(1.-from_end/CURVE,0.,1.)
+		var u := inner+side*a
+		ends.append(from_end)
+		rim.append(Vector2(a,lerpf(near_line(u),road_line(u),sqrt(1.-t*t))))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const ROWS := 14
@@ -50,57 +67,56 @@ func pavement(outer: float,inner: float,side: float) -> void:
 		for j in ROWS:
 			var cell := []
 			for pair: Array in [[i,j],[i+1,j],[i+1,j+1],[i,j+1]]:
-				var along: float = stops[pair[0]]
-				var d := lerpf(WALK_BACK,rim(along),float(pair[1])/ROWS)
-				cell.append([along,d])
+				var u := inner+side*stops[pair[0]]
+				cell.append([u,lerpf(near_line(u),rim[pair[0]].y,float(pair[1])/ROWS),stops[pair[0]],ends[pair[0]]])
 			for k: int in ([0,1,2,0,2,3] if side>0. else [0,2,1,0,3,2]):
 				var at: Array = cell[k]
 				tool.set_normal(Vector3.UP)
-				tool.set_uv(Vector2(at[0],at[1]))
-				tool.add_vertex(spot(inner+side*at[0],at[1],top(at[0],at[1])))
+				tool.set_uv(Vector2(at[2],at[1]-road_line(at[0])+WALK_FRONT))
+				tool.add_vertex(spot(at[0],at[1],top(at[0],at[1],at[3])))
 	var node := MeshInstance3D.new()
 	node.name = "SeaPavers"
 	node.mesh = tool.commit()
-	node.material_override = pavers()
+	var mat := pavers()
+	mat.set_shader_parameter("last",length-1.55 if closed else 1000.)
+	node.material_override = mat
 	add_child(node)
-	# 연석. 윗면과 차도 쪽 옆면을 잇는다.
+	# 연석 윗면과 옆면, 그 앞의 콘크리트 빗물받이
 	wall = Transform3D.IDENTITY
+	var rows := []
+	var cache := {}
+	for i in stops.size():
+		var tangent := (rim[mini(i+1,rim.size()-1)]-rim[maxi(i-1,0)]).normalized()
+		var out := Vector2(-tangent.y,tangent.x)
+		var p := rim[i]
+		var u := inner+side*p.x
+		var inside := p-out*.17
+		inside.y = maxf(inside.y,near_line(u))
+		var y := top(u,p.y,ends[i])+.012
+		var far := spot(inner+side*(p.x+out.x*.48),p.y+out.y*.48,0.)
+		far.y = level(Vector2(far.x,far.z),height,cache)+.014
+		var foot := spot(u,p.y,far.y+.006)
+		rows.append([spot(inner+side*inside.x,inside.y,top(u,inside.y,ends[i])+.012),spot(u,p.y,y),spot(u,p.y,y-.45),foot,far])
 	var run := 0.
 	for i in stops.size()-1:
-		var a: float = stops[i]
-		var c: float = stops[i+1]
-		var from := Vector2(a,rim(a))
-		var to := Vector2(c,rim(c))
-		var step := from.distance_to(to)
-		var row := []
-		for item: Array in [[from,a],[to,c]]:
-			var p: Vector2 = item[0]
-			var t := clampf(1.-(item[1] as float)/CURVE,0.,1.)
-			var out := Vector2(-t/CURVE,sqrt(1.-t*t)/(WALK_FRONT-WALK_BACK)).normalized()
-			var inside := p-out*.17
-			inside.y = maxf(inside.y,WALK_BACK)
-			var y := top(p.x,p.y)+.012
-			row.append([spot(inner+side*inside.x,inside.y,top(inside.x,inside.y)+.012),spot(inner+side*p.x,p.y,y),spot(inner+side*p.x,p.y,y-.45)])
-		var uv := [Vector2(run,0),Vector2(run+step,0),Vector2(run+step,.17),Vector2(run,.17)]
-		var low := [Vector2(run,.17),Vector2(run+step,.17),Vector2(run+step,.62),Vector2(run,.62)]
-		if side>0.:
-			quad([row[1][0],row[0][0],row[0][1],row[1][1]],uv,KERB)
-			quad([row[1][1],row[0][1],row[0][2],row[1][2]],low,KERB)
-		else:
-			quad([row[0][0],row[1][0],row[1][1],row[0][1]],uv,KERB)
-			quad([row[0][1],row[1][1],row[1][2],row[0][2]],low,KERB)
+		var step := rim[i].distance_to(rim[i+1])
+		var a: Array = rows[i+1] if side>0. else rows[i]
+		var c: Array = rows[i] if side>0. else rows[i+1]
+		quad([a[0],c[0],c[1],a[1]],[Vector2(run,0),Vector2(run+step,0),Vector2(run+step,.17),Vector2(run,.17)],KERB)
+		quad([a[1],c[1],c[2],a[2]],[Vector2(run,.17),Vector2(run+step,.17),Vector2(run+step,.62),Vector2(run,.62)],KERB)
+		if ends[i]>1.2:
+			quad([a[3],c[3],c[4],a[4]],[Vector2(run,.7),Vector2(run+step,.7),Vector2(run+step,1.18),Vector2(run,1.18)],KERB)
 		run += step
-	# 바깥 끝 옆면
-	var e := spot(outer,WALK_BACK,top(length,WALK_BACK))
-	var f := spot(outer,WALK_FRONT,top(length,WALK_FRONT)+.012)
-	var drop := Vector3.DOWN*.45
-	var face := [e,f,f+drop,e+drop] if side<0. else [f,e,e+drop,f+drop]
-	quad(face,[Vector2(0,0),Vector2(3.57,0),Vector2(3.57,.45),Vector2(0,.45)],KERB)
+	if not closed:
+		var e := spot(outer,WALK_BACK,WALK_TOP)
+		var f := spot(outer,WALK_FRONT,WALK_TOP+.012)
+		quad([e,f,f+Vector3.DOWN*.45,e+Vector3.DOWN*.45],[Vector2(0,0),Vector2(3.57,0),Vector2(3.57,.45),Vector2(0,.45)],KERB)
 
 func pavers() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
 varying vec2 at;
+uniform float last = 1000.;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void vertex() { at = UV; }
 void fragment() {
@@ -118,8 +134,8 @@ void fragment() {
 	tone = mix(tone,vec3(.38,.325,.28),step(.86,hash(cell+7.3)));
 	tone *= mix(1.,.45,seam);
 	// 유도블록. 모서리 끝 60 cm는 점, 나머지는 긴 줄이다.
-	float guide = step(-6.80,at.y)*step(at.y,-6.50)*step(1.55,at.x);
-	float dots = step(at.x,2.15)*step(1.55,at.x)*step(-6.95,at.y)*step(at.y,-6.35);
+	float guide = step(-6.80,at.y)*step(at.y,-6.50)*step(1.55,at.x)*step(at.x,last);
+	float dots = (step(at.x,2.15)*step(1.55,at.x)+step(last-.60,at.x)*step(at.x,last))*step(-6.95,at.y)*step(at.y,-6.35);
 	vec2 tile = fract(vec2(at.x-1.55,at.y+6.80)/.30)*.30;
 	float gap = 1.-smoothstep(.003,.006+wide,min(min(tile.x,.30-tile.x),min(tile.y,.30-tile.y)));
 	float line = smoothstep(.022,.014,abs(fract(tile.y/.075)-.5)*.075)*smoothstep(.0,.02,min(tile.x,.30-tile.x));
@@ -155,7 +171,7 @@ func mouth(height: Callable) -> void:
 				uv.append(Vector2(u,d))
 			quad(row,uv,KERB)
 	var turn := Basis(Vector3(SHORE_X.x,0,-SHORE_X.y),Vector3.UP,Vector3(SHORE_X.y,0,SHORE_X.x))
-	for at: Vector2 in [Vector2(.45,-7.15),Vector2(2.95,-7.15)]:
+	for at: Vector2 in [Vector2(.45,-7.15),Vector2(2.95,-7.15),Vector2(16.4,-3.52),Vector2(30.2,-2.09)]:
 		var p := spot(at.x,at.y,0.)
 		p.y = level(Vector2(p.x,p.z),height,cache)
 		piece(p+Vector3.UP*.018,Vector3(.56,.03,.40),"8d8a80",turn)
@@ -197,32 +213,52 @@ func strand(a: Vector3,c: Vector3,slack: float,w: float) -> void:
 		last = next
 
 func poles(height: Callable) -> void:
-	var west := spot(POLE_WEST.x,POLE_WEST.y,WALK_TOP)
-	var east := spot(POLE_EAST.x,POLE_EAST.y,0.)
-	east.y = level(Vector2(east.x,east.z),height,{})
-	var along := (east-west)*Vector3(1,0,1)
-	along = along.normalized()
-	var across := along.cross(Vector3.UP)
-	var turn := Basis(across,Vector3.UP,across.cross(Vector3.UP))
-	for p: Vector3 in [west,east]:
-		feet.append(p)
-		post(p,turn)
-	for y: float in [8.9,9.7,10.6]:
-		for x: float in [-.85,-.45,.45,.85]:
-			var lift := across*x+Vector3.UP*(y+.20)
-			strand(west+lift,east+lift,.85+absf(x)*.18,.020)
-	# 낮은 통신선 다발
-	for k in 3:
-		var lift := across*(.18+k*.07)+Vector3.UP*(7.1-k*.22)
-		strand(west+lift,east+lift,.80+k*.09,.032 if k==1 else .020)
+	var foot := []
+	for at: Vector2 in POLES:
+		foot.append(spot(at.x,at.y,WALK_TOP))
+	var across := []
+	for i in foot.size():
+		var way: Vector3 = (foot[mini(i+1,foot.size()-1)]-foot[maxi(i-1,0)])*Vector3(1,0,1)
+		across.append(way.normalized().cross(Vector3.UP))
+		var side: Vector3 = across[i]
+		feet.append(foot[i])
+		post(foot[i],Basis(side,Vector3.UP,side.cross(Vector3.UP)))
+	for i in foot.size()-1:
+		var a: Vector3 = foot[i]
+		var c: Vector3 = foot[i+1]
+		var slack := a.distance_to(c)/40.
+		for y: float in [8.9,9.7,10.6]:
+			for x: float in [-.85,-.45,.45,.85]:
+				strand(a+across[i]*x+Vector3.UP*(y+.20),c+across[i+1]*x+Vector3.UP*(y+.20),(.85+absf(x)*.18)*slack,.024)
+		# 낮은 통신선 다발
+		for k in 3:
+			var lift := Vector3.UP*(7.1-k*.22)
+			strand(a+across[i]*(.18+k*.07)+lift,c+across[i+1]*(.18+k*.07)+lift,(.80+k*.09)*slack,.034 if k==1 else .024)
+	# 가운데 전봇대의 노란 줄무늬, 변압기, 주차 금지 표지, 보안등
+	var mid: Vector3 = foot[1]
+	var turn := Basis(across[1],Vector3.UP,(across[1] as Vector3).cross(Vector3.UP))
+	rod(mid+Vector3.UP*.45,mid+Vector3.UP*1.15,.182,"d9a92c")
+	for k in 8:
+		var way := Vector3(cos(TAU*k/8.),0,sin(TAU*k/8.))
+		piece(mid+way*.172+Vector3.UP*.80,Vector3(.055,.70,.055),"25272a",Basis(Vector3.UP,-TAU*k/8.))
+	rod(mid-turn.x*.42+Vector3.UP*7.75,mid-turn.x*.42+Vector3.UP*8.55,.24,"a7aba7")
+	for sign: float in [-1.,1.]:
+		var plate := mid+turn.z*sign*.20+Vector3.UP*3.05
+		rod(plate-turn.z*.01,plate+turn.z*.01,.30,"b23a34")
+		rod(plate-turn.z*.014,plate+turn.z*.014,.245,"2d4f93")
+		piece(plate,Vector3(.055,.50,.034),"b23a34",Basis(turn.z,PI*.25)*turn)
+	piece(mid+turn.x*.55+Vector3.UP*5.6,Vector3(.72,.10,.20),"e4e2d6",turn)
 	# 집으로 내려가는 인입선과 골목을 비스듬히 건너는 선
+	var west: Vector3 = foot[0]
 	var bakery := Vector3(270.6,9.3,-18.35)
 	var corner := Vector3(274.50,8.9,-20.95)
 	var fish := Vector3(285.2,8.55,-27.1)
+	var tower := Vector3(294.9,9.0,-31.1)
 	for k in 2:
 		var gap := Vector3.UP*k*.16
-		strand(west-across*.45+Vector3.UP*8.6+gap,bakery+gap,.18,.018)
-		strand(west+across*.45+Vector3.UP*8.2+gap,corner+gap,.30,.018)
-		strand(east-across*.45+Vector3.UP*8.2+gap,fish+gap,.45,.018)
+		strand(west-across[0]*.45+Vector3.UP*8.6+gap,bakery+gap,.18,.022)
+		strand(west+across[0]*.45+Vector3.UP*8.2+gap,corner+gap,.30,.022)
+		strand(mid-across[1]*.45+Vector3.UP*8.2+gap,fish+gap,.30,.022)
+		strand(mid-across[1]*.45+Vector3.UP*7.4+gap,tower+gap,.06,.022)
 	for k in 4:
-		strand(corner+Vector3.UP*(k*.17-.1),Vector3(274.70+.05*k,8.20-k*.16,-34.1),.22+k*.07,.020)
+		strand(corner+Vector3.UP*(k*.17-.1),Vector3(274.70+.05*k,8.20-k*.16,-34.1),.22+k*.07,.022)

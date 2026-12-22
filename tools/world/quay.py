@@ -17,17 +17,37 @@ LAMP_DEPTH = 5.92
 PLANTERS = [-7.3,9.55]
 TARGET = CENTER+N*14.8
 # 보도 양 끝. 골목 쪽 모서리는 사진처럼 둥글고, 그 둘레 1.5 m 안에서 19 cm 낮아진다. 모습은 SeaWalk.gd가 그린다.
-WALKS = [(-13.,-.1,-1.),(13.75,3.5,1.)]
+# 동쪽은 해안도로를 따라 6도 휘며 동쪽 골목 앞까지 이어지고, 그 끝 모서리도 둥글다.
+WALKS = [(-13.,-.1,-1.),(44.6,3.5,1.)]
+BEND = .104
 BACK, FRONT = -8.5, -4.93
 RAMP, DROP, CURVE = 1.5, .19, 3.3
 STOP = dict(shelter=[-7.2,-7.45], pole=[-4.24,-5.52], bike=[-10.66,-7.7], post=[-1.3,-7.85])
 
 
+def back(u):
+    return BACK+BEND*np.maximum(0,np.asarray(u,float)-12.5)
+
+
+def front(u):
+    return FRONT+BEND*np.maximum(0,np.asarray(u,float)-5.5)
+
+
+def walk_area(margin=0.):
+    """양쪽 보도의 바깥 윤곽. margin은 차도 쪽으로 더 넓히는 폭이다."""
+    u = np.array([-13,5.5,12.5,44.6])
+    return Polygon([world_xy(a,b) for a,b in zip(u,back(u))]+[world_xy(a,b) for a,b in zip(u[::-1],front(u[::-1])+margin)])
+
+
 def shore_walk(u,d,inner,outer,sign):
     along = (u-inner)*sign
+    length = abs(outer-inner)
+    ends = (along>=0)&(along<length)
+    if sign>0:
+        along = np.minimum(along,length-along)
     t = np.clip(1-along/CURVE,0,1)
-    deep = (d-BACK)/(FRONT-BACK)
-    inside = (along>=0)&(along<abs(outer-inner))&(deep>=0)&(deep<=np.sqrt(1-t*t))
+    deep = (d-back(u))/(front(u)-back(u))
+    inside = ends&(deep>=0)&(deep<=np.sqrt(1-t*t))
     drop = np.clip((3.6-along)/1.6,0,1)*np.clip(1-(1-np.hypot(t,deep))*3.4/RAMP,0,1)
     return inside,LEVEL-DROP*drop
 
@@ -131,8 +151,8 @@ def zone(world):
     street = street.union(LineString(east_lane(world)[:,:2]).buffer(1.32))
     landing = Polygon([world_xy(u,d) for u,d in [(-17.88,5.32),(-17.88,15.8),(17.88,15.8),(17.88,5.32)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
-    pavement = Polygon([world_xy(u,d) for u,d in [(-13,BACK),(13.75,BACK),(13.75,-3),(-13,-3)]])
-    crossing = crossing.union(pavement)
+    import sea_tower
+    crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY)
     main = [LineString(np.array(r['pts'])[:,:2]).buffer(min(5.05,r['w']*.45),cap_style=2)
             for r in world['roads'] if r['w']>10 and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05]
     # 뒤쪽 난간을 돌아 정류장의 서쪽 끝으로 들어간다.
@@ -263,9 +283,16 @@ def paving(z,blocked,x0,y0,scale):
         mask |= (abs(u-x)<1.25)&(abs(d-9.35)<1.25)
     for x in LAMPS:
         mask |= (u-x)**2+(d-LAMP_DEPTH)**2<.32**2
+    east_row,east_col = (2-y0)*scale,(264-x0)*scale
+    jj,ii = np.indices((46*scale,56*scale))
+    wide = np.stack([ii/scale+x0+east_col/scale,jj/scale+y0+east_row/scale],axis=-1)-CENTER
+    uu,dd = wide@T,wide@N
+    # 연석 앞 빗물받이는 차도 높이로 맞춘다.
+    gutter = (uu>13.)&(uu<44.6)&(dd>back(uu))&(dd<front(uu)+.9)
+    z[east_row+jj[gutter],east_col+ii[gutter]] = 2.165-.0016*np.clip(uu[gutter]-13.,0,25)
     for outer,inner,sign in WALKS:
-        walk,height = shore_walk(u,d,inner,outer,sign)
-        z[row+j[walk],col+i[walk]] = height[walk]
+        walk,height = shore_walk(uu,dd,inner,outer,sign)
+        z[east_row+jj[walk],east_col+ii[walk]] = height[walk]
     # 둔덕에서 보도 뒤로 접근할 때 정류장 철책을 관통하지 않게 한다.
     mask |= (u>=-12.9)&(u<=-8.)&(abs(d+8.436)<.16)
     for key,w,l in [('pole',.44,.44),('bike',1.12,.51),('post',.45,.45)]:
@@ -357,7 +384,7 @@ def horizon(world):
         yield stripe(0,4.91,0,'R_asphalt',[.345,.345,.353])
         for offset in [-4.29,4.29]:
             yield stripe(offset,.063,.014,'Paint',[.82,.81,.76])
-        yield stripe(0,.069,.014,'Paint',[.88,.59,.22])
+        yield stripe(0,.069,.014,'Paint',[.82,.81,.76])
 
 
 def roadside(world,parts,box):
@@ -547,7 +574,10 @@ def drain(source,world):
     for sign,pts,side,edge in lanes(world):
         yield project(tri,pts-side*4.29,.063,'Paint',[.82,.81,.76])
         yield project(tri,pts+side*edge[:,None],.063,'Paint',[.82,.81,.76])
-        yield project(tri,pts,.069,'Paint',[.88,.59,.22])
+        yield project(tri,pts,.075,'Paint',[.82,.81,.76])
+        # 사진의 파란 자전거 길 표시. 바깥 흰 선 안쪽에 붙는다.
+        for blue in (pts-side*4.11,pts+side*(edge-.18)[:,None]):
+            yield project(tri,blue,.085,'Paint',[.19,.34,.53])
         yield project(tri,np.array([pts[0],pts[0]+side[0]*sign*4.29]),.175,'Paint',[.86,.85,.78])
     yield project(q[(x>258)&(x<281)&(z> -74)&(z< -17)].astype(float),road)
 
@@ -623,7 +653,7 @@ def edges(source,world,dest):
     from shapely import contains_xy, union_all
     import json
     rows = json.loads(dest.read_text())
-    walk = Polygon([world_xy(u,d) for u,d in [(-13,BACK),(13.75,BACK),(13.75,FRONT),(-13,FRONT)]])
+    walk = walk_area()
     excluded = union_all([walk.buffer(.16)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
                           for r in world['roads'] if len(r['pts'])>1]+
                          [Polygon(h['poly']).buffer(.31) for h in world['houses']])

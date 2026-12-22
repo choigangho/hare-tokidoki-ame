@@ -503,7 +503,8 @@ def surfaces(path,parts=None):
         if path.name=='SM_Buildings.glb' and part[0]=='W_ditch_lid':
             # 기본 수로의 덮개가 도로를 비스듬히 가로지르던 상점길은 실제 도로에 맞춰 다시 얹는다.
             for part in quay.drain(read(path.with_name('SM_Paths.glb')),json.loads(path.with_name('world_v11.json').read_text())):
-                yield (*part[:5],lane_shore.trim('W_ditch_lid',part[2],part[5]))
+                # 도로 페인트는 덮개가 아니므로 자르지 않는다.
+                yield part if part[0]=='Paint' else (*part[:5],lane_shore.trim('W_ditch_lid',part[2],part[5]))
             continue
         if path.name=='SM_Buildings.glb' and part[0]=='steel_deck':
             yield descent.covers(read(path.with_name('SM_Paths.glb')))
