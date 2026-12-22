@@ -14,6 +14,7 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 		Vector3(202,23.41,-156.87)])
 	var panels: Array[Transform3D] = []
 	wing(hill,west,-1.,panels)
+	stone_bank(hill,east)
 	wing(hill,east,1.,panels)
 	side_net(hill,rail,west[-1],panels)
 	var mat := ShaderMaterial.new()
@@ -35,6 +36,87 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	bank_plants(hill.tile_beds)
 	preload("res://world/districts/west/SchoolParking.gd").build(hill)
 	preload("res://world/districts/west/SchoolBankSteps.gd").build(hill)
+
+# 운동장 쪽 경계는 남기고 길 쪽 석축은 내리막에 붙인다. 양면의 발 높이가 다르다.
+static func stone_bank(hill: Node3D,path: PackedVector3Array) -> void:
+	var lip := [-154.56,-154.39,-154.38,-154.48,-154.52,-154.45,-154.29,-154.16,-154.04,-154.28,-155.45,-156.87]
+	var foot := [22.94,22.66,22.39,22.07,21.78,21.49,21.22,20.97,20.71,20.5,20.28,20.14]
+	hill.wall_boundary(path.duplicate())
+	var edge := PackedVector3Array()
+	var stones := SurfaceTool.new()
+	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in path.size():
+		path[i].z = lip[i]
+		edge.append(Vector3(path[i].x,foot[i],path[i].z))
+		if i==0:continue
+		var a := path[i-1]
+		var b := path[i]
+		var run := b-a
+		var n := run.cross(Vector3.UP).normalized()
+		var span := run.slide(Vector3.UP).length()
+		var basis := Basis(run/span,Vector3.UP,n)
+		var depth := b.y-edge[i].y+.34
+		hill.piece((a+b)*.5-Vector3.UP*depth*.5-n*.215,Vector3(span+.04,depth,.61),"ridge_stone",basis)
+		if i>=2 and i<=8:
+			for row in range(ceili(depth/.18)):
+				for col in 4:
+					quarry_face(stones,path,8*(i-1)+2*col+row%2,row)
+		# 길이 꺾이는 끝의 긴 대각선은 짧은 충돌선 두 개로 잇는다.
+		if span>1.65:
+			edge.insert(edge.size()-1,edge[-2].lerp(edge[-1],.5))
+	for i in range(path.size()-1,0,-1):
+		if path[i].distance_to(path[i-1])>1.72:
+			path.insert(i,path[i-1].lerp(path[i],.5))
+	hill.wall_boundary(edge)
+	var rock := MeshInstance3D.new()
+	stones.generate_normals()
+	rock.mesh = stones.commit()
+	var finish := StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo = true
+	finish.vertex_color_is_srgb = true
+	finish.albedo_texture = hill.aggregate
+	finish.albedo_color = Color(1.01,1.09,1.22)
+	finish.roughness = .95
+	rock.material_override = finish
+	hill.add_child(rock)
+	var lamp := Vector3(188.36,22.42,-154.09)
+	var tubes := {}
+	hill.porch_pots.append(lamp)
+	hill.tube(tubes,lamp+Vector3.UP*.073,.155,.22,POST)
+	hill.tube(tubes,lamp+Vector3.UP*.58,.097,.87,"975e56")
+	hill.tube(tubes,lamp+Vector3.UP*2.35,.055,2.74,"a57368")
+	for h: float in [.19,.25,.92,.99,1.09,3.61]:
+		hill.tube(tubes,lamp+Vector3.UP*h,.115 if h<1. else .071,.039,"85554c")
+	var cap := lamp+Vector3(.02,3.98,.53)
+	hill.span(lamp+Vector3.UP*3.68,cap,.058,.058,"975e56")
+	hill.tube(tubes,cap,.188,.067,"85554c")
+	hill.tube(tubes,cap-Vector3.UP*.11,.126,.17,"eee1c4")
+	hill.finish_tubes(tubes,12)
+
+# 이웃 돌끼리 같은 꼭짓점을 쓰고 모서리를 조금씩 깎아 줄눈을 남긴다.
+static func corner(path: PackedVector3Array,x: int,y: int) -> Vector3:
+	var i := floori(x/8.)
+	var at := path[i].lerp(path[i+1],(x%8)/8.)
+	var seed := x*47+y*129
+	return at+Vector3(.057*sin(seed),-.18*y+(.055*cos(seed*3) if y else 0.),.113)
+
+static func quarry_face(mesh: SurfaceTool,path: PackedVector3Array,x: int,y: int) -> void:
+	var rim := [corner(path,x-1,y),corner(path,x,y-1),corner(path,x+1,y),corner(path,x,y+1)]
+	if y==0:rim.remove_at(1)
+	var key := x*17+y*31
+	var center := corner(path,x,y)+Vector3.BACK*(.034+.019*cos(key))
+	var color := Color("afa99d")*(.87+.12*sin(key))
+	for i in rim.size():
+		var a: Vector3 = rim[i]
+		var b: Vector3 = rim[(i+1)%rim.size()]
+		var cut := a.lerp(b,.48+.17*cos(key+i))
+		cut.z += .016+.012*sin(key+i)
+		for pair in [[a,cut],[cut,b]]:
+			for pt: Vector3 in [center,pair[0],pair[1]]:
+				var v := pt.lerp(center,.057)
+				mesh.set_color(color)
+				mesh.set_uv(Vector2(v.x,v.y)*1.42)
+				mesh.add_vertex(v)
 
 static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array[Transform3D]) -> void:
 	var post := path[0]
@@ -60,7 +142,7 @@ static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array
 		var mid := (a+b)*.5
 		hill.piece(mid+Vector3.UP*(low*.5-.25),Vector3(span_m+.018,low+.5,.168),POST,slope)
 		hill.piece(mid+Vector3.UP*low,Vector3(span_m-.008,.068,.197),"9d9586",slope)
-		if side>0 and i<=4:
+		if side>0 and i<=8:
 			# 학교 정문 옆의 다섯 단 블록은 경사와 평행하게 쌓인다.
 			for row in 5:
 				var h := .1+row*.2
