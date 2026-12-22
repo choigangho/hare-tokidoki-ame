@@ -35,6 +35,7 @@ def files():
         yield project/'assets/props'/f'SM_P_{key}.glb'
     for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt','PretendardJP-Medium.otf','OFL_Pretendard.txt'):
         yield project/'assets/fonts'/name
+    yield project/'assets/textures/gen'/'p_conc_broom_Color.png'
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
     # BayLane.gd의 골목 바닥 알갱이
