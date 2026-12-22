@@ -61,6 +61,7 @@ func build(house: Dictionary,wood: Texture2D,stone: Texture2D) -> void:
 	beds()
 	balcony()
 	covered_walk()
+	frontage()
 	finish_parts()
 	finish_tubes(pipes)
 	for node: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
@@ -117,6 +118,8 @@ func fence() -> void:
 		var p := Vector3(x,.012+i*.008,-fence_depth(x))
 		piece(p+Vector3.UP*.376,Vector3(.079,.904,.079),POST)
 		piece(p+Vector3.UP*.834,Vector3(.091,.026,.091),RAIL)
+		if i==11:
+			continue # 자판기 앞 한 칸은 보도에서 열어 둔다.
 		if i==12:
 			for j in 3:
 				piece(p+Vector3(0,.19+j*.23,1.39),Vector3(.046,.113,2.8),BOARDS[j])
@@ -147,7 +150,7 @@ func beds() -> void:
 		batch.append(Transform3D(Basis(Vector3.UP,i*1.7)*1.13,pos))
 	for i in 34:
 		var x := 2.87+i*.465
-		if absf(x-6.06)<.56:
+		if absf(x-6.06)<.56 or x>17.35:
 			continue
 		var batch := blooms if i%11 in [0,1,2,6,7] else leaves
 		var rot := Basis(Vector3.UP,i*2.39)*(1.45+.44*sin(i*1.37))
@@ -218,11 +221,11 @@ func covered_walk() -> void:
 	const LENGTH := 41.8
 	const SKIN := "dacbc5"
 	piece(Vector3(9.16,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
-	piece(Vector3(9.16,4.08,-4.73),Vector3(LENGTH,1.,.146),SKIN)
-	for h: float in [3.58,4.58]:
+	piece(Vector3(9.16,4.34,-4.73),Vector3(LENGTH,1.52,.146),SKIN)
+	for h: float in [3.58,5.1]:
 		piece(Vector3(9.16,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
-	for j in 167:
-		piece(Vector3(-11.63+j*.25,4.08,-4.814),Vector3(.023,.96,.027),"bdada9")
+	for j in 209:
+		piece(Vector3(-11.63+j*.2,4.34,-4.814),Vector3(.023,1.48,.027),"bdada9")
 	for j in 11:
 		var x := -10.95+j*3.8
 		piece(Vector3(x,3.59,-2.46),Vector3(.137,.21,4.33),"595550")
@@ -241,3 +244,20 @@ func covered_walk() -> void:
 		for k in 4:
 			piece(Vector3(x+(k-1.5)*.998,1.62,-.423),Vector3(.049,2.37,.055),"ae9c85")
 		piece(Vector3(x,1.02,-.412),Vector3(3.11,.052,.062),"79675a")
+
+# 차양 아래 마지막 칸은 자판기 전면까지 기존 화단 경계 안에 둔다.
+func frontage() -> void:
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	gear.put("vending",Transform3D(Basis(Vector3.UP,PI),Vector3(18.11,.11,-2.27)),"284a96")
+	for x: float in [4.1,7.65,8.87,11.96,14.01,15.21]:
+		var crown := Basis(Vector3.UP,x).scaled(Vector3(1.56,2.7+.44*sin(x),1.56))
+		gear.put("pot_shrub",Transform3D(crown,Vector3(x,.04,-1.32)))
+	gear.finish()
+	# 녹색 세로 깃발과 잎사귀 무늬
+	var post := Vector3(17.13,.09,-2.72)
+	tube(pipes,post+Vector3.UP*1.35,.021,2.7,"dbd8c9")
+	piece(post+Vector3(.28,1.69,0),Vector3(.52,1.91,.026),"528642")
+	for k in 4:
+		var side := 1. if k%2 else -1.
+		piece(post+Vector3(.28+.064*side,1.2+.33*k,-.021),Vector3(.118,.297,.02),"ebefca",Basis(Vector3.BACK,-side*.54))

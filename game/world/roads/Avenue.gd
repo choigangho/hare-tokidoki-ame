@@ -14,6 +14,7 @@ var stop_sign: StopMark
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
 
+var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
@@ -68,7 +69,12 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	for i in range(0,6,2):
 		var a := line[i]+Vector3.UP*.023
 		span(a,a.lerp(line[i+1]+Vector3.UP*.023,.87),.147,.013,PAINT)
+	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
+	for i in 6:
+		edge(i,-1.)
+		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	station_road(roads,walker)
+	station_lights(walker)
 	shore_branch(roads,walker)
 	finish_parts()
 
@@ -225,7 +231,7 @@ func station_road(roads: Array,walker: Walk) -> void:
 				if j==11:
 					walker.station_garden.paving.append(b+next*5.22+Vector3.UP*.104)
 		for sign_side: float in [-1.,1.]:
-			if sign_side<0. and (j>=-19 and j<=3 or j>=42):
+			if sign_side<0. and (j>=-19 and j<=3):
 				continue
 			if sign_side>0. and j>=36:
 				continue
@@ -235,10 +241,19 @@ func station_road(roads: Array,walker: Walk) -> void:
 			# 흰 선이 기존 건널목의 바깥 선과 만나는 쪽으로 벌어진다.
 			var da := d+3.86*smoothstep(26,36,j) if sign_side>0. else d
 			var db := d+3.86*smoothstep(26,36,j+1) if sign_side>0. else d
+			# 두 중심선의 접점에서 끝점을 공유해 연석 틈을 없앤다.
+			if sign_side<0. and i==points.size()-2:
+				span(a+sa*da+Vector3.UP*.011,point_at(0,-3.83)+Vector3.UP*.011,.148,.012,PAINT)
+				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"88867c")
+				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"b2ae9e")
+				span(a+sa*4.93+Vector3.UP*.019,point_at(0,-5.08)+Vector3.UP*.019,.294,.022,"d9b14b")
+				continue
 			var end := b+sb*db
 			if sign_side>0. and j==35:
 				end = Vector3(184.684,3.025,-40.072)
 			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
+			if sign_side<0. and j>=42:
+				span(a+sa*4.93+Vector3.UP*.019,b+sb*4.93+Vector3.UP*.019,.294,.022,"d9b14b")
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
 				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
 				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"b2ae9e")
@@ -354,3 +369,70 @@ func station_sign(foot: Vector3) -> void:
 	for side: float in [-1.,1.]:
 		piece(arrow+Vector3(.156,.031*side,.033),Vector3(.122,.03,.027),red,Basis(Vector3.BACK,-side*.55))
 	finish_tubes(round_parts,24)
+
+# N319. 차량 신호등의 기둥은 횡단보도 바깥에 두고 철도 차단기 동작과 분리한다.
+func station_lights(walker: Walk) -> void:
+	var along := Vector3(.67,0,-.74236).normalized()
+	var across := along.cross(Vector3.UP)
+	var center := Vector3(192.7,3.07,-37.49)-across*.56
+	station_crossing = PackedVector3Array([center-across*6.19,center+across*6.19])
+	for k in 10:
+		var mid := center+across*((k-5.)*.826)
+		var start := mid-along*1.71
+		var end := mid+along*1.71
+		start.y = walker.height_at(Vector2(start.x,start.z))
+		end.y = walker.height_at(Vector2(end.x,end.z))
+		if is_finite(start.y) and is_finite(end.y):
+			span(start+Vector3.UP*.019,end+Vector3.UP*.019,.442,.012,PAINT)
+	var tubes := {}
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	var poles: Array[Transform3D] = []
+	for side: float in [-1.,1.]:
+		var base := center+across*side*6.94+along*(1.87 if side<0. else -10.8)
+		base.y = walker.height_at(Vector2(base.x,base.z))
+		if not is_finite(base.y):
+			push_error("N319 신호등 바닥 누락")
+			continue
+		walker.lamp_posts.append(base)
+		if side<0.:
+			tube(tubes,base+Vector3.UP*3.42,.099,7.02,"54524e")
+		else:
+			# 상점 쪽은 신호를 전봇대에 함께 단다.
+			for pos: Vector3 in [base,Vector3(211.35,0,-47.21)]:
+				pos.y = walker.height_at(Vector2(pos.x,pos.z))
+				if not is_finite(pos.y):
+					push_error("N319 전봇대 접지 누락")
+					continue
+				if pos!=base:
+					walker.lamp_posts.append(pos)
+				var post := Transform3D(Basis(-across,Vector3.UP,along),pos)
+				gear.put("pole",post)
+				gear.put("pole_trans",post)
+				poles.append(post)
+			if poles.size()==2:
+				gear.link(poles[0],poles[1])
+		for j in 9:
+			tube(tubes,base+Vector3.UP*(.142+j*.177),.107,.175,"e6b442" if j%2 else "322e2a")
+		var mount := base+Vector3.UP*5.46
+		var signal_at := mount-across*side*(2.91 if side<0. else 1.74)
+		var axes := Basis(-across,Vector3.UP,along)
+		span(mount,signal_at,.078,.091,STEEL)
+		span(mount+Vector3.UP*.54,signal_at,.036,.04,STEEL)
+		piece(signal_at+along*.15,Vector3(1.41,.49,.19),"343a39",axes)
+		for j in 3:
+			var eye := signal_at+along*.273-across*(j-1)*.45
+			var tint := "37c995" if j==0 else "222827"
+			tube(tubes,Vector3.ZERO,.163,.054,tint,0.,PI*.5)
+			tubes[tint][-1] = Transform3D(axes,eye)*tubes[tint][-1]
+			piece(eye+Vector3.UP*.187+along*.09,Vector3(.38,.046,.33),"323b37",axes)
+		if side<0.:
+			var disc := mount+across*1.31+along*.12
+			tube(tubes,Vector3.ZERO,.433,.059,"29629c",0.,PI*.5)
+			tubes["29629c"][-1] = Transform3D(axes,disc)*tubes["29629c"][-1]
+			var arrow := disc+along*.038
+			piece(arrow,Vector3(.09,.55,.017),"eeeae0",axes)
+			for turn: float in [-1.,1.]:
+				span(arrow+Vector3.UP*.273,arrow+across*turn*.163+Vector3.UP*.083,.093,.049,"eeeae0")
+	finish_tubes(tubes,24)
+	gear.finish()

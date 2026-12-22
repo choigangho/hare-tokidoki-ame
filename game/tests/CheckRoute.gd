@@ -4231,6 +4231,9 @@ func check_avenue() -> void:
 		push_error("[town] 큰길 또는 육교 자료 누락")
 		failed = true
 		return
+	lookout_round_trip(street.station_crossing.duplicate())
+	if failed:
+		return
 	# 마을 전체 기둥 수와 분리해 큰길의 가로등을 각각 검사한다.
 	for i: int in [14,37]:
 		if not town.walker.lamp_posts.has(street.lamp_base(i)):

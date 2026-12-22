@@ -554,17 +554,22 @@ void fragment() {
 		float crossway = dot(junction,vec2(.678,.735));
 		float amount = (1.-smoothstep(10.,18.,abs(along)))*(1.-smoothstep(5.,7.25,abs(crossway)));
 		base *= mix(vec3(1.),vec3(.49,.59,.72),amount);
-		// 두 사진에서 맞춰 본 교통섬 끝. 단차 없이 도색하고 선로 쪽은 열어 둔다.
+		// N312에서 보이는 둥근 끝을 N319 신호등과 건널목까지 잇는 낮은 판석 보도.
 		vec2 tip = ground_pos-vec2(192.56,-47.47);
 		float edge = length(vec2(max(tip.x-.12*clamp(tip.y,0.,1.),0.),min(tip.y,0.)))-1.16;
-		edge = max(edge,-tip.x*.92-tip.y-1.23);
+		edge = max(edge,-tip.x*.92-tip.y-3.22);
 		edge = max(edge,tip.x+.65*tip.y-2.43);
 		edge = max(edge,tip.x+.99*tip.y-3.37);
+		edge = max(edge,-tip.x-4.43);
+		edge = max(edge,crossway+5.64);
 		float px = max(.005,fwidth(edge));
-		float mask = smoothstep(190.29,190.55,ground_pos.x)*smoothstep(-1.36,-1.14,tip.x+tip.y);
 		float fleck = texture(asphalt,ground_pos*1.24).r;
-		base = mix(base,vec3(.215,.222,.228)*(.68+fleck*1.53),mask*(1.-smoothstep(-px,px,edge)));
-		base = mix(base,vec3(.57,.54,.48),mask*(1.-smoothstep(.05,.074+px,abs(edge))));
+		vec2 slab = vec2(along,crossway)/vec2(.58,.39);
+		vec2 seam = abs(fract(slab+.5)-.5);
+		vec2 fill = smoothstep(vec2(.006),vec2(.024)+fwidth(slab),seam);
+		vec3 paving = vec3(.152,.158,.164)*(.68+fleck*1.53)*(.78+.22*fill.x*fill.y);
+		base = mix(base,paving,1.-smoothstep(-px,px,edge));
+		base = mix(base,vec3(.26,.26,.25),1.-smoothstep(.05,.074+px,abs(edge)));
 	}
 	// N312 두 선로 사이의 덧씌운 아스팔트. 레일 위 금속판은 RailFinish에서 처리한다.
 	if (!soil && has_asphalt && upward>.85 && ground_pos.x>182. && ground_pos.x<202. && ground_pos.y< -47. && ground_pos.y> -69.) {
