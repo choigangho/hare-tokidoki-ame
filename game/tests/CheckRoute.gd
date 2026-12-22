@@ -4290,8 +4290,8 @@ func check_port_windows() -> void:
 					push_error("[town] 상점 진열창과 통행 공간 겹침 "+str(flat))
 					failed = true
 					return
-	if count!=4:
-		push_error("[town] 금붕어 가게·감귤 가게·범포 공방 진열창 누락")
+	if count!=3:
+		push_error("[town] 금붕어 가게·범포 공방 진열창 누락")
 		failed = true
 		return
 	var tea := walker.tea
@@ -4299,7 +4299,7 @@ func check_port_windows() -> void:
 		push_error("[town] 단팥집 입구 누락")
 		failed = true
 		return
-	for x: float in [8.23,8.62,9.01]:
+	for x: float in [tea.DOOR-.39,tea.DOOR,tea.DOOR+.39]:
 		var approach := PackedVector3Array()
 		for z: float in [1.52,1.30,1.115,.885,.655,.405]:
 			var p := tea.to_global(Vector3(x,0,z))
@@ -4313,7 +4313,7 @@ func check_port_windows() -> void:
 		walker.foot_y = approach[0].y
 		walker.eye = approach[0]+Vector3.UP*walker.EYE
 		follow(approach)
-		if absf(walker.foot_y-tea.position.y-.45)>.005:
+		if absf(walker.foot_y-tea.position.y-tea.TOP)>.005:
 			push_error("[town] 단팥집 윗참 진입 실패")
 			failed = true
 			return
@@ -4377,7 +4377,7 @@ func check_book_steps() -> void:
 
 func check_market() -> void:
 	var hill := town.walker.hill
-	var missing := ["citrus","cloth","books","clay","boat","bells","laundry","mural"]
+	var missing := ["books","clay","boat","bells","laundry","mural"]
 	for shop in hill.shops:
 		missing.erase(String(shop.name))
 		if shop.name=="clay":
@@ -4417,7 +4417,7 @@ func check_market() -> void:
 			if not hill.blocked(Vector2(p.x,p.z),p.y-0.6):
 				push_error("[town] 가게 진열대 통과 "+str(shop.name))
 				failed = true
-	if not missing.is_empty() or hill.shops.size()!=8:
+	if not missing.is_empty() or hill.shops.size()!=6:
 		push_error("[town] 해안길 가게 배치 확인 "+str(missing))
 		failed = true
 

@@ -1,5 +1,5 @@
 extends "res://world/buildings/Shop.gd"
-## 귤 가게 옆 세 진열창. 골목을 향하는 벽을 따라 기존 차양 아래에 맞춘다.
+## 범포 공방의 두 진열창. 골목을 향하는 벽을 따라 기존 차양 아래에 맞춘다.
 const OAK := "825b42"
 const TRIM := "46352b"
 const SEA := "345760"
@@ -12,22 +12,16 @@ var rounds: Dictionary = {}
 var cases: Array[Vector2] = []
 
 func build(house: Dictionary) -> void:
-	var preserves: bool = house.id=="B2566"
-	var edge := 3 if preserves else 1
-	var a: Array = house.poly[edge+1]
-	var b: Array = house.poly[edge]
+	var a: Array = house.poly[2]
+	var b: Array = house.poly[1]
 	position = Vector3(a[0],house.z+.45,-float(a[1]))
 	var axis := (Vector3(b[0],position.y,-float(b[1]))-position).normalized()
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	load_type()
-	if preserves:
-		window(8.505,5.07,6)
-		marmalade()
-	else:
-		window(1.88,3.16,4)
-		window(5.635,3.16,4)
-		workroom()
-		totes()
+	window(1.88,3.16,4)
+	window(5.635,3.16,4)
+	workroom()
+	totes()
 	finish_parts()
 	for tint: String in rounds:
 		var tube := CylinderMesh.new()
@@ -114,37 +108,6 @@ func window(cx: float,w: float,panes: int) -> void:
 	glass.position = Vector3(cx,1.322,.315)
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(glass)
-
-func marmalade() -> void:
-	box(8.505,2.33,.877,5.14,.165,.042,"b76832")
-	letter("島のジャム　　と　　果実水",Vector3(8.505,2.332,.905),.116,PAPER)
-	for bay in range(6):
-		var x := 8.505+(bay-2.5)*.845
-		if bay in [0,5]:
-			for j in range(27):
-				box(x,1.86-j*.043,.226,.788,.039,.023,WHEAT if j%4 else OAK)
-			for dx: float in [-.28,.28]:
-				box(x,1.298,.243,.012,1.18,.012,TRIM)
-			continue
-		var juice := bay==2 or bay==4
-		for row in range(3):
-			var y := .538+.343*row
-			box(x,y,.2,.82,.046,.201,OAK)
-			for j in range(5):
-				if (j+bay*3+row*2)%11==0:
-					continue
-				var sx := x+(j-2)*.144
-				var tint: String = ["ce6c24",WHEAT,RED][(bay+row)%3]
-				var h := .192 if juice else .122
-				var w := .087 if juice else .116
-				cylinder(Vector3(sx,y+.023+h*.5,.213),w,h,tint)
-				cylinder(Vector3(sx,y+.025+h*.5,.213),w+.003,.052,PAPER)
-				if juice:
-					cylinder(Vector3(sx,y+.244,.213),.044,.065,tint)
-				cylinder(Vector3(sx,y+(.281 if juice else .15),.213),.051 if juice else .119,.021,TRIM)
-				box(sx,y+.025+h*.5,.217+w*.5,.022,.021,.004,RED)
-		box(x,1.732,.143,.643,.194,.026,PAPER)
-		letter(["甘夏","レモン","いちじく","みかん"][bay-1],Vector3(x,1.732,.162),.112,TRIM)
 
 func workroom() -> void:
 	box(1.88,2.796,.122,2.73,.367,.045,SEA)
