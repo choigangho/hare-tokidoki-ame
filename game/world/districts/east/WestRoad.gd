@@ -12,11 +12,11 @@ const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0)
 	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
 const BOLLARDS := [Vector2(243.05,-71.2),Vector2(241.1,-70.15),Vector2(239.1,-68.95),Vector2(237.1,-67.6),
 	Vector2(235.15,-66.2),Vector2(233.2,-64.75)]
-# 화단의 큰길 쪽 앞선. 사진에서는 하나로 길지만, 자전거 보관소 앞은 드나들도록 비운다.
-const BEDS := [[Vector2(244.35,-69.0),Vector2(240.75,-66.8)],[Vector2(233.7,-61.9),Vector2(230.9,-59.95)]]
+# 화단의 큰길 쪽 앞선
+const BEDS := [[Vector2(244.35,-69.0),Vector2(230.9,-59.95)]]
 const BED_WIDTH := 1.35
 const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vector2(244.35,68.95),
-	Vector2(240.0,66.3),Vector2(238.6,65.35),Vector2(241.4,60.6),Vector2(242.5,60.0),Vector2(247.35,61.95),
+	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
 var feet := PackedVector3Array()
