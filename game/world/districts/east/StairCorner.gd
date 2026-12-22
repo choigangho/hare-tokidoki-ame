@@ -50,17 +50,6 @@ func post_signs(height: Callable) -> void:
 	finish_tubes(tubes,12)
 	close("StairSigns_")
 
-# 걷는 사람 그림. at은 몸 가운데, size는 키.
-func walker(at: Vector3,size: float,tint:="f0f1ee") -> void:
-	disc(at+Vector3(0,size*.42,0),size*.10,.006,tint)
-	var hip := at-Vector3(0,size*.05,0)
-	var neck := at+Vector3(0,size*.27,0)
-	var w := size*.13
-	b(at.x,at.y+size*.11,at.z,w*1.2,size*.34,.006,tint)
-	for side: float in [-1.,1.]:
-		bar(hip,hip+Vector3(side*size*.17,-size*.42,0),w*.75,tint)
-		bar(neck,neck+Vector3(side*size*.20,-size*.24,0),w*.55,tint)
-
 # 계단 옆 비스듬한 벽에 붙인 벽보와 계량기 관
 func notices(house: Dictionary) -> void:
 	var w := face(house,1,3.35)

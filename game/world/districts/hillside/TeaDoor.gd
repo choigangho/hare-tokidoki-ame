@@ -5,6 +5,10 @@ const TOP := .40
 const HALF := .728
 const DEPTH := [.54,.77,1.,1.23]
 const RISE := .185
+# 금붕어 어항을 들여다보는 붉은 디딤 두 단(N306 H180). 높이는 골목 바닥에서 잰다.
+const RED_AT := 3.72
+const RED_BASE := -.155
+const RED_DEPTH := [.74,1.03]
 const WOOD := "734632"
 const GLOW := "f2c98d"
 const STRIPE_BLUE := "3f6487"
@@ -13,8 +17,13 @@ const STRIPE_GOLD := "bf9a45"
 
 var concrete: Texture2D
 var center: Vector2
+var red := Vector2(INF,INF)
 
 func floor_at(flat: Vector2,ground: float) -> float:
+	if flat.distance_squared_to(red)<1.3:
+		var q := to_local(Vector3(flat.x,position.y,flat.y))
+		if absf(q.x-RED_AT)<=.62 and q.z>=.40 and q.z<=RED_DEPTH[1]:
+			return position.y+RED_BASE+(.36 if q.z<=RED_DEPTH[0] else .18)
 	if flat.distance_squared_to(center)>1.1:
 		return ground
 	var p := to_local(Vector3(flat.x,position.y,flat.y))
@@ -28,7 +37,7 @@ func part_material(tint: String) -> Material:
 	if timber and tint in [INK,WOOD]:
 		return joinery(tint)
 	var mat := super.part_material(tint) as StandardMaterial3D
-	if tint in ["3f5f4d","55806a"] and concrete:
+	if tint in ["3f5f4d","55806a","8d2a2e","b33a3c"] and concrete:
 		mat.albedo_texture = concrete
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
@@ -55,6 +64,14 @@ func build(house: Dictionary) -> void:
 		piece(mid-Vector3.UP*.035,Vector3(2.*HALF,.07,front-back),"55806a")
 		for d: float in [.038,.055]:
 			piece(Vector3(DOOR,y+.001,front-d),Vector3(1.39,.002,.007),"3f5f4d")
+	var spot := to_global(Vector3(RED_AT,0,.72))
+	red = Vector2(spot.x,spot.z)
+	for i in 2:
+		var back: float = .43 if i==0 else RED_DEPTH[0]
+		var front: float = RED_DEPTH[i]
+		var y := RED_BASE+(.36 if i==0 else .18)
+		piece(Vector3(RED_AT,(y-.5)*.5-.012,(front+back)*.5-.01),Vector3(1.21,y+.5,front-back),"8d2a2e")
+		piece(Vector3(RED_AT,y-.02,(front+back)*.5),Vector3(1.24,.04,front-back+.012),"b33a3c")
 	piece(Vector3(DOOR,1.483,.133),Vector3(1.24,2.06,.029),INK)
 	for i in range(17):
 		piece(Vector3(DOOR+(i-8)*.075,1.483,.168),Vector3(.046 if i%8==0 else .023,2.06,.035),WOOD)

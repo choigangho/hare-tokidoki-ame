@@ -52,7 +52,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[Vector2(265.15,-69.05),-1.]]:
+	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[Vector2(263.65,-67.70),-1.]]:
 		var flat: Vector2 = spot[0]
 		var y := level(flat,height,{})
 		if not is_finite(y):
@@ -270,6 +270,17 @@ func disc(at: Vector3,r: float,h: float,tint: String) -> void:
 	node.mesh = plate
 	node.transform = wall*Transform3D(Basis(Vector3.RIGHT,PI/2),at)
 	add_child(node)
+
+# 걷는 사람 그림. at은 몸 가운데, size는 키.
+func walker(at: Vector3,size: float,tint:="f0f1ee") -> void:
+	disc(at+Vector3(0,size*.42,0),size*.10,.006,tint)
+	var hip := at-Vector3(0,size*.05,0)
+	var neck := at+Vector3(0,size*.27,0)
+	var w := size*.13
+	b(at.x,at.y+size*.11,at.z,w*1.2,size*.34,.006,tint)
+	for side: float in [-1.,1.]:
+		bar(hip,hip+Vector3(side*size*.17,-size*.42,0),w*.75,tint)
+		bar(neck,neck+Vector3(side*size*.20,-size*.24,0),w*.55,tint)
 
 # 원본 소품에 색이 비어 있어 부품마다 칠한다.
 func bike_finish() -> Dictionary:

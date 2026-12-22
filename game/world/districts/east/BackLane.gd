@@ -13,11 +13,11 @@ const MOSS := "moss"
 # 재질: 직접 만든 그림 이름, 그림 한 장의 길이(m), 곱하는 색
 const SKINS := {
 	TIN: ["p_spandrel",1.4,"7a5b43"],
-	BOARD: ["p_siding_wood",2.3,"93727c"],
+	BOARD: ["p_siding_wood",2.3,"6e6a70"],
 	PINK: ["p_mortar_spray",2.4,"c5a09d"],
 	MORTAR: ["p_mortar_old",2.6,"a9a8a4"],
 	TILE: ["p_tw_n45_akacha",1.05,"ffd2a8"],
-	SLAB: ["paving",1.9,"c9cabc"],
+	SLAB: ["paving",1.9,"dfe0dc"],
 	MOSS: ["p_conc_broom",1.3,"8f957b"]
 }
 # 받아 둔 퀵셀 재질. 파일은 재배포할 수 없어 저장소에 없고, 없으면 위의 그림을 쓴다.
@@ -39,6 +39,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			boards(house,height)
 		elif house.id=="B2566":
 			rust(house,height)
+	mouth(height)
 	lane(height)
 	skins()
 
@@ -82,10 +83,12 @@ func skins() -> void:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(from[2])
 		if skin==TILE:
-			mat.albedo_color = Color(1.75,1.45,.80)
+			mat.albedo_color = Color(1.25,1.10,.74)
 		mat.albedo_texture = picture(from[0],"Color",false,scanned)
 		mat.normal_enabled = true
 		mat.normal_texture = picture(from[0],"Normal" if scanned else "NormalGL",true,scanned)
+		if skin==BOARD:
+			mat.normal_scale = 2.2
 		mat.roughness = .86
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		tool.set_material(mat)
@@ -190,7 +193,7 @@ func boards(house: Dictionary,height: Callable) -> void:
 	bay(6.95,8.25,-.35,3.52,FACE,.50,BOARD)
 	b(7.6,3.56,.33,1.46,.07,.50,DARK)
 	window(7.72,2.72,.78,.72,.50,"3c3734")
-	b(7.22,1.52,.60,.48,.88,.20,"aeaba1")
+	b(7.22,1.52,.60,.48,.88,.20,"98958d")
 	b(7.22,1.84,.705,.34,.05,.012,"4a4a48")
 	pipe([Vector3(7.12,1.08,.58),Vector3(7.12,.72,.58),Vector3(6.85,.72,.58)],.03,PVC)
 	pipe([Vector3(7.32,1.08,.58),Vector3(7.32,.60,.58),Vector3(8.2,.62,.58)],.022,PVC)
@@ -241,7 +244,68 @@ func boards(house: Dictionary,height: Callable) -> void:
 	b(13.72,1.70,.353,.30,.04,.012,"6b8f86")
 	outdoor(12.35,3.22,.33,.86,.66)
 	pipe([Vector3(12.9,3.35,.30),Vector3(13.3,3.55,.17),Vector3(13.3,5.9,.17),Vector3(12.95,6.1,.17)],.035,STEELY)
+	menu_board(height)
 	close("BackBoards_")
+
+# 단팥집 입간판(N306 H180). 붉은 디딤은 TeaDoor.gd에 있다.
+func menu_board(height: Callable) -> void:
+	var y := stand(4.84,.66,height)
+	for side: float in [-1.,1.]:
+		piece(wall*Vector3(4.84+side*.085,y+.42,.66),Vector3(.025,.86,.46),"5b4031",wall.basis*Basis(Vector3.BACK,side*.12))
+		piece(wall*Vector3(4.84+side*.100,y+.45,.66),Vector3(.012,.66,.38),"26302c",wall.basis*Basis(Vector3.BACK,side*.12))
+	flag("本日の甘味\n\nおしるこ\n豆かん\n葛もち",4.84,y+.45,.66,.125,.075,"e6e2d2",0)
+
+# --- 골목 어귀 ----------------------------------------------------------
+
+# 아케이드 처마 밑을 막은 반투명 골판 띠와 기둥의 보행자 표지, 세워 둔 자전거.
+# 띠의 두 끝은 N306 H000의 방위와 아케이드 방향으로 구했다. 높이는 눈높이 2 m로 잰 추정값이다.
+func mouth(height: Callable) -> void:
+	var a := Vector3(263.10,BASE,-66.20)
+	var c := Vector3(266.10,BASE,-67.40)
+	var x := a.direction_to(c)
+	var w := a.distance_to(c)
+	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),a)
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(w,.82)
+	var film := StandardMaterial3D.new()
+	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	film.albedo_color = Color(.70,.76,.76,.62)
+	film.cull_mode = BaseMaterial3D.CULL_DISABLED
+	film.roughness = .55
+	sheet.material = film
+	var node := MeshInstance3D.new()
+	node.name = "BackFilm"
+	node.mesh = sheet
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3(w*.5,5.16,0))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	var folds := roundi(w/.076)
+	for i in folds:
+		b((i+.5)*w/folds,5.16,.008,.018,.82,.012,"a9b3b1")
+	for y: float in [4.78,5.16,5.54]:
+		b(w*.5,y,-.03,w,.035,.035,"4c5552")
+	rod(Vector3(-.10,5.66,.04),Vector3(w+.10,5.60,.04),.055,"4a524f")
+	pipe([Vector3(-.02,5.62,.06),Vector3(-.02,4.6,.10),Vector3(-.02,3.4,.12)],.040,"8f9a93")
+	close("BackFilm_")
+	# 기둥의 둥근 보행자 표지. 골목 안쪽을 본다.
+	var post := Vector2(263.65,-67.70)
+	var out := Vector3(.30,0,.95).normalized()
+	x = Vector3.UP.cross(out)
+	wall = Transform3D(Basis(x,Vector3.UP,out),Vector3(post.x,level(post,height,{}),post.y))
+	disc(Vector3(.0,3.62,.12),.30,.02,"e8e9e6")
+	disc(Vector3(.0,3.62,.127),.275,.02,"2d5f9e")
+	walker(Vector3(-.08,3.62,.142),.30)
+	walker(Vector3(.10,3.58,.142),.22)
+	b(.0,3.20,.12,.42,.11,.02,"e8e9e6")
+	close("BackSign_")
+	wall = Transform3D.IDENTITY
+	for item: Array in [[Vector2(262.78,-67.98),.30,"3f5f8a"],[Vector2(263.02,-68.62),.44,"3a3533"]]:
+		var flat: Vector2 = item[0]
+		var y: float = level(flat,height,{})
+		var paint_job := bike_finish()
+		(paint_job.P_bike_frame as StandardMaterial3D).albedo_color = Color(item[2] as String)
+		prop("bicycle",Vector3(flat.x,y,flat.y),1.,Basis(Vector3.UP,item[1])*Basis(Vector3.RIGHT,.07),paint_job)
+		feet.append(Vector3(flat.x,y,flat.y))
 
 # --- 동쪽: 회벽 모퉁이와 갈색 골함석 -------------------------------------
 
