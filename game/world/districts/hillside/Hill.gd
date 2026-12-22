@@ -309,6 +309,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN013" and points==record.rails[0]:
 				harbor_door.bend_verge(self,points)
+			if record.lane=="LN011" and points==record.rails[1]:
+				harbor_door.passage_rail(self,points)
+				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
 				continue

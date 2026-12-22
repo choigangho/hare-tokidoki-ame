@@ -68,6 +68,8 @@ func blocked(at: Vector2) -> bool:
 				return true
 	var p := local_point(at)
 	var flat := Vector2(p.x,p.z)
+	if SIDE_GATE.grow(.13).has_point(flat) or RECESS.grow(.14).has_point(flat) or BOARDS.grow(.14).has_point(flat):
+		return true
 	if EAVE.grow(.18).has_point(flat) or EAVE_TREE.distance_squared_to(flat)<.27*.27:
 		return true
 	if p.x<.02 or p.x>11.88 or p.z<-.04:
@@ -190,6 +192,7 @@ func build(hill: Node3D) -> void:
 	landing_greenery(hill.tile_beds,beds)
 	stepped_blocks()
 	yard_eave(hill.tile_beds)
+	passage(hill.tile_beds)
 	if DisplayServer.get_name()!="headless":
 		bend_stones(hill.aggregate)
 	finish_parts()
@@ -205,6 +208,8 @@ func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool
 func landing_greenery(plants: Array,beds: Array) -> void:
 	for i in range(1,beds.size()-1):
 		var row: Array = beds[i]
+		if i==5 or i==6:
+			continue
 		var root := Vector3((row[0]+row[1])*.5,row[2],row[3]-(.94 if i<4 else .62))
 		var fork := root+Vector3(.11*sin(i),.39+.17*cos(i),.06)
 		span(root,fork,.077,.066,"54483b")
@@ -377,7 +382,7 @@ func yard_eave(plants: Array) -> void:
 			plants.append(["shrub",pos.x,pos.y,pos.z,.78+.17*sin(k+j),j+k*.84])
 
 	for j in 8:
-		var trail := lip+Vector3(-1.66+.19*j,-.062,-.046)
+		var trail := lip+Vector3(.51+.156*j,-.062,-.046)
 		for k in 2+j%4:
 			var point := transform*trail
 			plants.append(["shrub",point.x,point.y,point.z,.074+.023*cos(j+k),k+j*.82])
@@ -459,3 +464,74 @@ func bend_stones(grain: Texture2D) -> void:
 	var stone_mesh := MeshInstance3D.new()
 	stone_mesh.mesh = mesh.commit()
 	add_child(stone_mesh)
+
+
+# N197. 사진에 잡힌 유리블록과 낮은 판담. 가려진 안쪽 길이는 추정.
+const SIDE_GATE := Rect2(4.15,1.56,.78,.15)
+const RECESS := Rect2(4.91,1.25,1.91,.46)
+const BOARDS := Rect2(4.59,3.09,2.42,1.04)
+
+func passage(plants: Array) -> void:
+	var x := RECESS.get_center().x
+	# 윗길 블록담과 창 사이의 짧은 문과 문설주.
+	for px: float in [4.2,4.865]:
+		piece(Vector3(px,2.54,1.64),Vector3(.113,1.58,.154),"rim")
+	for y: float in [2.19,2.77,3.07]:
+		piece(Vector3(4.53,y,1.682),Vector3(.63,.041,.039),"655e50")
+	for j in 10:
+		piece(Vector3(4.28+j*.056,2.62,1.676),Vector3(.019,.87,.028),"8b806b")
+	piece(Vector3(x,2.73,1.43),Vector3(RECESS.size.x,3.62,.39),"b9ab91")
+	piece(Vector3(x,4.54,1.44),Vector3(2.02,.085,.6),"645b4d")
+	piece(Vector3(x,3.12,1.633),Vector3(1.23,1.58,.046),"504f48")
+	for col in 7:
+		for row in 9:
+			var cell := Vector3(x+(col-3)*.172,3.12+(row-4)*.172,1.658)
+			piece(cell,Vector3(.168,.168,.054),"9a9b8b")
+			piece(cell+Vector3.BACK*.024,Vector3(.142,.142,.031),"3d4f4a" if (row+2*col)%5 else "334241")
+			piece(cell+Vector3(.009,.059,.041),Vector3(.123,.012,.006),"b6b9a6")
+			if (row+col*3)%4!=0:
+				var shine := Vector3(.032*sin(row+col),-.017,.041)
+				piece(cell+shine,Vector3(.046,.064,.004),"627269" if row>3 else "53605b",Basis(Vector3.BACK,.19*sin(row+col)))
+			piece(cell+Vector3(-.061,.004,.041),Vector3(.01,.124,.006),"848d81")
+	piece(Vector3(x,2.31,1.66),Vector3(1.31,.074,.129),"rim")
+	for j in 9:
+		var base := Vector3(x-.81+.2*j,4.49,1.66)
+		for k in 4+(j*5)%7:
+			var pos := transform*(base+Vector3(.054*sin(j+k),-.102*k,.028))
+			plants.append(["shrub",pos.x,pos.y,pos.z,.122+.026*cos(k),.74*j+k])
+	var slope := Vector3(BOARDS.size.x,-.42,0)
+	var cap := Vector3(BOARDS.get_center().x,3.13,3.139)
+	span(cap-slope*.5,cap+slope*.5,.186,.092,"765448")
+	for j in 22:
+		var top := cap+slope*((j+.5)/22.-.5)
+		piece(top-Vector3.UP*1.08,Vector3(.109,2.16,.086),"443931" if j%3 else "4c4036")
+		piece(top-Vector3.UP*.074,Vector3(.109,.11,.152),"895947")
+		if j%4==0:
+			piece(top+Vector3(0,-1.09,.074),Vector3(.084,2.14,.086),"453a33")
+	# 판담과 기존 지붕의 높이 차를 경사진 골판으로 잇는다.
+	for j in 38:
+		var start := cap+slope*((j+.5)/38.-.5)
+		var stop := Vector3(start.x,3.292,4.085)
+		var frame := Basis.looking_at(stop-start)
+		piece((start+stop)*.5,Vector3(.067,.047,start.distance_to(stop)),"96533f",frame)
+		span(start+Vector3.UP*.029,stop+Vector3.UP*.029,.018,.019,"be7459")
+	for side: float in [-1.,1.]:
+		var beam := cap+slope*.5*side
+		var end := Vector3(beam.x,3.24,4.08)
+		span(beam,end,.082,.099,"504235")
+		for j in 9:
+			var pt := beam.lerp(end,(j+.5)/9.)
+			piece(pt-Vector3.UP*1.12,Vector3(.066,2.24,.106),"4b3b31" if j%3 else "594639")
+	for j in 15:
+		var at := cap+slope*(.46*sin(j*.31))
+		var leaf := transform*(at+Vector3(0,-.077*cos(j),-.089))
+		plants.append(["shrub",leaf.x,leaf.y,leaf.z,.115+.046*sin(j),j*.94])
+
+# 판담 안으로 손잡이가 뚫고 나오지 않도록 양쪽 끝을 옆판에 붙인다.
+func passage_rail(hill: Node3D,run: Array) -> void:
+	var upper := run.slice(0,6)
+	upper.append(rail_point(BOARDS.position.x,2.14,3.47))
+	var lower := run.slice(12)
+	lower.push_front(rail_point(BOARDS.end.x,1.43,3.2))
+	hill.fence(upper)
+	hill.fence(lower)
