@@ -12,6 +12,28 @@ const BREEDS := {
 	"회색": {"model":"grey","ground":"74787f","mark":"5d6067","pale":"8b8f96","striped":.30,"whites":0.,"leather":"5f5458","iris":"b06f28","inner":"a07a30"},
 	"검정": {"model":"black","ground":"242022","mark":"151214","pale":"2a2527","whites":0.,"striped":.4,"leather":"2a2426","iris":"b8942f","inner":"8f9638"},
 }
+## 성격. 표정과 몸가짐은 모형에, 사람을 대하는 태도는 여기에 있다.
+## see 알아채는 거리, turn 고개를 돌리는 정도, quick 돌리는 빠르기, look 바라보는 시간과 딴청 부리는 시간(초),
+## wide 가까울 때 동공, soft 눈인사(천천히 깜박임) 사이 시간, tempo 동작 빠르기, rest 한 자세로 지내는 시간 배율,
+## near 이만큼 다가오면 바꾸는 자세와 거리
+const TEMPERS := {
+	# 붙임성 좋은 토박이: 끝까지 바라보고 눈인사를 자주 하며, 다가가면 일어나 꼬리를 세운다
+	"고등어": {"see":5.,"turn":1.,"quick":1.4,"look":[9.,2.],"wide":.86,"soft":5.,"tempo":1.,"rest":1.,"near":["idle",2.]},
+	# 새침데기: 힐끗 보고 고개를 돌린 채 곁눈으로 살핀다
+	"삼색": {"see":4.2,"turn":.75,"quick":2.2,"look":[1.8,6.5],"wide":.52,"soft":0.,"tempo":1.,"rest":.9,"near":["sit",1.6]},
+	# 느긋한 대장: 고개는 거의 두고 눈만 굴리며 길게 눈을 감았다 뜬다. 다가가도 그대로다
+	"치즈": {"see":3.4,"turn":.35,"quick":.5,"look":[6.,8.],"wide":.72,"soft":7.,"tempo":.78,"rest":2.,"near":[]},
+	# 겁 많은 순둥이: 멀리서부터 동그란 눈으로 지켜보고 몸을 낮춘다. 한참 곁에 있으면 마음을 놓는다
+	"회색": {"see":6.,"turn":.8,"quick":2.6,"look":[7.,1.2],"wide":1.,"soft":0.,"tempo":1.,"rest":1.4,"near":["loaf",2.6],"shy":9.},
+	# 호기심쟁이: 가장 멀리서 알아보고 고개를 이쪽저쪽 갸웃하며, 다가가면 일어나 살핀다
+	"검정": {"see":7.5,"turn":1.,"quick":3.2,"look":[8.,1.6],"wide":.80,"soft":0.,"tempo":1.1,"rest":.6,"near":["idle",2.4],"tip":.17},
+}
+var temper := {}
+var clock := 0.                # 바라보기와 딴청을 번갈아 세는 시계
+var company := 0.              # 사람이 곁에 머문 시간
+var pupil := .8
+var squint := 0.
+var wink := 3.                 # 다음 눈인사까지 남은 시간
 var body: Node3D
 var player: AnimationPlayer
 var skeleton: Skeleton3D
@@ -35,13 +57,16 @@ const UP := ["","idle","stand_up","rise","wake"]
 
 func dress(kind: String,seed := 0.) -> void:
 	breed = kind
+	temper = TEMPERS[kind]
 	var look: Dictionary = BREEDS[breed].duplicate()
 	body = Model.fetch("cat_"+look.model)
 	shape = body.get_meta("look")
 	pace = shape.pace
+	pupil = shape.pupil
 	look.erase("model")
 	add_child(body)
 	player = body.find_children("*","AnimationPlayer",true,false)[0]
+	player.deterministic = true     # 동작에 없는 뼈는 앞 동작의 값이 남지 않고 처음 자세로 돌아간다
 	skeleton = body.find_children("*","Skeleton3D",true,false)[0]
 	skin = skeleton.get_node("Skin")
 	var hide := paint(preload("res://shaders/CatSkin.gdshader"),look,seed)
@@ -83,6 +108,7 @@ func dress(kind: String,seed := 0.) -> void:
 	skin.visibility_range_end = 90.
 	gaze = preload("res://world/animals/Gaze.gd").new()
 	skeleton.add_child(gaze)
+	player.speed_scale = temper.tempo
 
 func stay(clip: String) -> void:
 	now = clip
@@ -121,8 +147,29 @@ func advance() -> void:
 
 func watch(point: Vector3,close: bool,delta: float) -> void:
 	gaze.target = point
-	var calm := now in ["idle","sit","loaf"] and close
-	gaze.amount = move_toward(gaze.amount,1. if calm else 0.,delta*1.4)
+	var calm := close and now in ["idle","sit","loaf"]
+	clock = clock+delta if calm else 0.
+	company = company+delta if calm else maxf(0.,company-delta)
+	var turn: Array = temper.look
+	var facing: bool = calm and fmod(clock,turn[0]+turn[1])<turn[0]
+	gaze.amount = move_toward(gaze.amount,float(temper.turn) if facing else 0.,delta*float(temper.quick))
+	# 고개를 돌린 뒤에도 눈동자는 사람을 따라간다
+	gaze.eyes = move_toward(gaze.eyes,1. if calm else 0.,delta*4.)
+	var tip := 0.
+	if facing and temper.has("tip"):
+		tip = float(temper.tip)*(1. if fmod(clock,5.2)<2.6 else -1.)
+	gaze.tip = lerpf(gaze.tip,tip,1.-exp(-5.*delta))
+	# 낯을 가리는 고양이는 한참 곁에 있으면 동공이 가라앉고 눈인사를 시작한다
+	var eased: bool = temper.has("shy") and company>float(temper.get("shy",0.))
+	var want: float = temper.wide if calm and not eased else (.70 if eased else float(shape.pupil))
+	pupil = lerpf(pupil,want,1.-exp(-3.*delta))
+	var often: float = 6. if eased else float(temper.soft)
+	if calm and often>0. and squint<=0.:
+		wink -= delta
+		if wink<0.:
+			wink = often
+			squint = 1.
+	squint = maxf(0.,squint-delta/1.9)
 
 func lean(angle: float,delta: float) -> void:
 	tilt = lerpf(tilt,clampf(angle,-.6,.6),1.-exp(-7.*delta))
@@ -141,6 +188,8 @@ func fit_eyes(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("eye_tilt",shape.tilt)
 	mat.set_shader_parameter("eye_open",shape.open)
 	mat.set_shader_parameter("eye_heavy",shape.heavy)
+	mat.set_shader_parameter("eye_slant",shape.slant)
+	mat.set_shader_parameter("smile",shape.smile)
 
 func paint(shader: Shader,look: Dictionary,seed: float) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -171,4 +220,8 @@ func follow() -> void:
 		for i in range(1,fur.size()):
 			fur[i].set_blend_shape_value(k,v)
 	var shut := eyes_mesh.get_blend_shape_value(0)
-	eyes.set_shader_parameter("blink",shut)
+	# 눈인사: 반쯤 감았다가 잠깐 다 감고 천천히 뜬다
+	eyes.set_shader_parameter("blink",maxf(shut,smoothstep(0.,.45,squint)*smoothstep(1.,.65,squint)))
+	eyes.set_shader_parameter("pupil",pupil)
+	if gaze:
+		eyes.set_shader_parameter("look",gaze.glance)

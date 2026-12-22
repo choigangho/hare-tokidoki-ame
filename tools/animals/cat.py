@@ -33,26 +33,40 @@ BASE = dict(
     eye=(.2350, .3005, .0225), half=.0148, tilt=6., open=.98, heavy=.12,    # 눈 자리, 반너비, 눈꼬리 각도, 눈 높이, 처진 윗눈꺼풀
     tail=1., tail_r=(.0215, .0175),
     fur=.028, coat=.0190, ruff=.0065, tail_fur=.0190, cheek_fur=.0125, leg_fur=.0062, tuft=0.,
+    # 성격. 눈꺼풀 기울기(+는 눈꼬리가 처져 순하고 -는 앞머리가 눌려 새침하다), 입꼬리(m), 평소 동공
+    slant=0., smile=0., pupil=.80,
+    # 몸가짐: 목 숙임, 머리(끄덕임, 돌림, 갸웃), 귀 돌림과 눕힘, 앉을 때 등 세우기, 설 때 꼬리 들기,
+    # 두리번거림, 꼬리 까딱임, 귀 움직임, 눈 깜박이는 길이
+    neck_down=0., look=(0, 0, 0), ear_turn=0., ear_lay=0., upright=0., tail_up=0., stir=1., flick=1., twitch=1., blink=1.,
 )
 BREEDS = {
     # 고등어: 통통한 동네 토박이
-    'tabby': dict(),
+    # 붙임성 좋고 태평하다. 꼬리를 세우고 고개를 살짝 기울여 반긴다
+    'tabby': dict(slant=.10, smile=.0013, pupil=.76, look=(3, 0, 5), tail_up=34., blink=1.5),
     # 삼색: 꼬리가 방울처럼 짧은 일본 고양이. 가볍고 귀가 크고 눈꼬리가 올라갔다
     'calico': dict(girth=.86, tall=.022, neck=.88, limb=.88, wide=.004, head=(1.30, 1.27, 1.24), shift=(-.012, .000, 0),
                    ear=((.196, .3285, .0270), (.199, .3700, .0400), .0240), half=.0148, tilt=7., open=.94, heavy=.10,
-                   tail=.30, tail_r=(.0230, .0250), tail_fur=.0260, coat=.0165, cheek_fur=.0095),
+                   tail=.30, tail_r=(.0230, .0250), tail_fur=.0260, coat=.0165, cheek_fur=.0095,
+                   # 새침하다. 턱을 들고 고개를 옆으로 돌린 채 곁눈으로 본다
+                   slant=-.13, smile=-.0008, pupil=.62, neck_down=-5., look=(8, 17, 0), ear_turn=8., upright=5., stir=.6, flick=2., twitch=1.4),
     # 치즈: 목도리 털과 붓 같은 꼬리를 두른 큰 장모
     'ginger': dict(girth=1.06, neck=1.12, limb=1.08, wide=.011, head=(1.36, 1.38, 1.44), cheek=.0035,
-                   ear=((.196, .3270, .0300), (.199, .3560, .0425), .0230), half=.0146, tilt=5., open=.90, heavy=.24,
-                   tail=1.04, tail_r=(.0240, .0230), fur=.046, coat=.0290, ruff=.0170, tail_fur=.0420, cheek_fur=.0230, leg_fur=.0095, tuft=.012),
+                   ear=((.196, .3270, .0300), (.199, .3560, .0425), .0230), half=.0146, tilt=5., open=.92, heavy=.38,
+                   tail=1.04, tail_r=(.0240, .0230), fur=.046, coat=.0290, ruff=.0170, tail_fur=.0420, cheek_fur=.0230, leg_fur=.0095, tuft=.012,
+                   # 느긋한 대장. 목을 묻고 반쯤 감은 눈으로 거의 움직이지 않는다
+                   slant=.16, smile=.0003, pupil=.70, neck_down=11., look=(-3, 0, 0), ear_lay=7., upright=-4., stir=.4, flick=.35, twitch=.4, blink=2.6),
     # 회색: 귀가 접힌 둥근 머리, 짧은 코, 벨벳처럼 빽빽한 털
     'grey': dict(girth=1.02, tall=-.010, neck=1.08, limb=1.10, wide=.010, head=(1.32, 1.42, 1.52), shift=(-.022, -.006, 0), cheek=.0045,
                  ear=((.193, .3355, .0275), (.2240, .3385, .0400), .0215), fold=1., eye=(.2350, .3000, .0232), half=.0150, tilt=3., open=1.02, heavy=.06,
-                 tail=.86, tail_r=(.0230, .0205), coat=.0145, ruff=.0020, tail_fur=.0145, cheek_fur=.0095),
+                 tail=.86, tail_r=(.0230, .0205), coat=.0145, ruff=.0020, tail_fur=.0145, cheek_fur=.0095,
+                 # 겁이 많고 순하다. 몸을 낮추고 올려다보며 작게 자주 두리번거린다
+                 slant=.20, smile=-.0003, pupil=.92, neck_down=13., look=(5, -5, -4), ear_lay=9., upright=-7., tail_up=-10., stir=.7, flick=.5, twitch=1.6),
     # 검정: 날렵한 단모. 다리와 꼬리가 길고 귀가 크다
     'black': dict(girth=.77, tall=.034, neck=.78, limb=.80, wide=.000, head=(1.26, 1.20, 1.14), shift=(-.006, .004, 0),
                   ear=((.196, .3275, .0275), (.199, .3700, .0420), .0275), half=.0146, tilt=10., open=.88, heavy=.12,
-                  tail=1.16, tail_r=(.0150, .0110), coat=.0085, ruff=.0010, tail_fur=.0090, cheek_fur=.0060, leg_fur=.0045),
+                  tail=1.16, tail_r=(.0150, .0110), coat=.0085, ruff=.0010, tail_fur=.0090, cheek_fur=.0060, leg_fur=.0045,
+                  # 호기심이 많다. 목을 빼고 고개를 갸웃하며 귀를 앞으로 세운다
+                  slant=-.05, smile=.0005, pupil=.50, neck_down=8., look=(9, 0, 13), ear_turn=-8., upright=3., tail_up=12., stir=1.7, flick=1.6, twitch=1.5, blink=.8),
 }
 FLOOR, HIP = .03, .15                                 # 이 사이가 늘거나 줄어 다리 길이가 달라진다
 
@@ -99,7 +113,7 @@ def use(key):
         BONES.append((f'ear{side}', 'head', tuple(grown(np.array(C['ear'][0])*[1, 1, s]))))
     NAMES = [b[0] for b in BONES]
     REST = {b[0]: np.array(b[2], float) for b in BONES}
-    LOOK = dict(fur=FUR, eye=EYE.tolist(), half=C['half'], tilt=C['tilt'], open=C['open'], heavy=C['heavy'], pace=WALK['speed'])
+    LOOK = dict(fur=FUR, eye=EYE.tolist(), half=C['half'], tilt=C['tilt'], open=C['open'], heavy=C['heavy'], slant=C['slant'], smile=C['smile'], pupil=C['pupil'], pace=WALK['speed'])
     FIT = {'sit': (-.108, 36, -14), 'loaf': (-.110, 34, -22), 'curl': (-.082, 6, -14)}
     fit()
 
@@ -258,7 +272,7 @@ def grid(fine=1.):
 # ---------------------------------------------------------------- 자세
 def stand():
     p = dict(at=(0, 0, 0), pelvis=(0, 0, 0), loin=(0, 0, 0), back=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0),
-             tail=(0, 0, 0, 0, 0, 0), ears=(0, 0), scapL=0, scapR=0, breath=0, blink=0, sit=0, loaf=0, curl=0)
+             tail=(0, 0, 0, 0, 0, 0), ears=(0, 0), lay=0, scapL=0, scapR=0, breath=0, blink=0, sit=0, loaf=0, curl=0)
     for side, z in (('L', -1), ('R', 1)):
         p['fore'+side] = (.103, .013, (.037+WIDE)*z, 0, 0)
         p['hind'+side] = (-.168, .013, (.042+WIDE)*z, 0, 0)
@@ -271,8 +285,14 @@ def pose(**k):
     return p
 
 
+def waiting():
+    p = stand()
+    p['tail'] = (C['tail_up'], 0, 0, 0, 0, 0)
+    return p
+
+
 def sitting(**k):
-    return pose(**{**dict(at=(.030, FIT['sit'][0], 0), pelvis=(FIT['sit'][1], 0, 0), loin=(-2, 0, 0), back=(-12, 0, 0), chest=(-12, 0, 0), neck=(8, 0, 0),
+    return pose(**{**dict(at=(.030, FIT['sit'][0], 0), pelvis=(FIT['sit'][1], 0, 0), loin=(-2, 0, 0), back=(-12+C['upright']*.5, 0, 0), chest=(-12+C['upright']*.5, 0, 0), neck=(8, 0, 0),
         tail=(FIT['sit'][2], 34, 0, 0, 24, 0), sit=1,
         foreL=(.108, .013, -.024, 0, 0), foreR=(.108, .013, .024, 0, 0),
         hindL=(-.022+1.6*max(0, C['tall']), .021, -.082, 66, 16), hindR=(-.022+1.6*max(0, C['tall']), .021, .082, 66, -16)), **k})
@@ -349,37 +369,50 @@ def walking(t):
     p['head'] = (-3+1.8*wave(t, 2, .02), 1.2*wave(t, 1, .1), 1.2*wave(t, 1, .2))
     p['tail'] = (16+2*wave(t, 2, .3), 8*wave(t, 1, .1), 0, 5+.6*wave(t, 2, .1), 3*wave(t, 1, .80), 0)
     p['breath'] = .5+.5*wave(t, 2, .45)
+    p['tail'] = np.array(p['tail'], float)+[C['tail_up'], 0, 0, 0, 0, 0]
+    carry(p, .45)
     return p
 
 
-def living(base, t, breaths=2, tail=1., head=1.):
+def living(base, t, breaths=2, tail=1., head=1., poise=1.):
+    """숨쉬고 두리번거리는 몸짓에 종류마다 다른 몸가짐을 얹는다. 잘 때는 얹지 않는다."""
     p = {k: np.array(v, float) for k, v in base.items()}
     p['breath'] = .5+.5*wave(t, breaths)
     p['neck'] = p['neck']+[.6*wave(t, breaths, .1), 0, 0]
-    p['ears'] = np.array([16*bump(t, .33, .035)+5*wave(t), -14*bump(t, .71, .03)+4*wave(t, 1, .3)])*head
-    p['head'] = p['head']+np.array([1.6*wave(t, 1, .2), 5*wave(t, 1, .55), 1.5*wave(t, 1, .8)])*head
-    p['tail'] = p['tail']+np.array([0, 2*wave(t, 1), 0, .6*wave(t, 2, .2), 1.4*wave(t, 1, .3), 9*bump(t, .5, .16)-7*bump(t, .62, .12)])*tail
+    p['ears'] = np.array([16*bump(t, .33, .035)+5*wave(t), -14*bump(t, .71, .03)+4*wave(t, 1, .3)])*head*C['twitch']
+    p['head'] = p['head']+np.array([1.6*wave(t, 1, .2), 5*wave(t, 1, .55), 1.5*wave(t, 1, .8)])*head*C['stir']
+    p['tail'] = p['tail']+np.array([0, 2*wave(t, 1), 0, .6*wave(t, 2, .2), 1.4*wave(t, 1, .3), (9*bump(t, .5, .16)-7*bump(t, .62, .12))*C['flick']])*tail
     if base['blink'] == 0:
-        p['blink'] = max(bump(t, .21, .018), bump(t, .80, .02))
+        p['blink'] = max(bump(t, .21, .018*C['blink']), bump(t, .80, .02*C['blink']))
+        carry(p, poise)
     return p
+
+
+def carry(p, k=1.):
+    """종류마다 다른 머리·목·귀의 몸가짐."""
+    p['neck'] = np.array(p['neck'], float)+[-C['neck_down']*k, 0, 0]
+    p['head'] = np.array(p['head'], float)+np.array(C['look'], float)*k
+    p['ears'] = np.array(p['ears'], float)+C['ear_turn']*k
+    p['lay'] = C['ear_lay']*k
 
 
 def grooming(t):
     """앞발을 들어 핥고 귀 뒤를 두 번 문지른다."""
     base = sitting()
-    p = living(base, t, 3, 1, 0)
     up = ease(min(1, t/.14))*ease(min(1, (1-t)/.14))
+    p = living(base, t, 3, 1, 0, 1-up)
+    held = p['head']*(1-up)
     lick = bump(t, .30, .16)
     wipe = bump(t, .66, .20)
     x, y, z, _, _ = base['foreR']
     way = min(1, 1.6*wipe)
     aim = FIT['lick']*(1-way)+FIT['wipe']*way+[0, .010*wave(t, 14)*lick+.018*wave(t, 7)*wipe, 0]
     p['foreR'] = np.concatenate([np.array([x, y, z])*(1-up)+aim*up, [-70*up-20*wipe, -24*up]])
-    p['head'] = np.array([-26*up+5*wave(t, 14, .2)*lick, 6*up, 10*up+12*wipe])
+    p['head'] = held+np.array([-26*up+5*wave(t, 14, .2)*lick, 6*up, 10*up+12*wipe])
     p['neck'] = p['neck']+[-22*up, 0, 0]
     p['at'] = p['at']+[-.004*up, 0, -.008*up]
     p['blink'] = up
-    p['ears'] = np.array([4., 18*wipe])
+    p['ears'] = p['ears']+[4.*up, 18*wipe]
     return p
 
 
@@ -400,11 +433,11 @@ ROLL = [('hindL', .1, .6, .010), ('hindR', .1, .6, .010), ('foreL', .15, .6, .01
 
 # 이름: (길이 초, 반복, 함수)
 CLIPS = {
-    'idle': (6., True, lambda t: living(stand(), t)),
+    'idle': (6., True, lambda t: living(waiting(), t)),
     'walk': (WALK['seconds'], True, walking),
-    'sit_down': (1.3, False, lambda t: between(living(stand(), 0), living(sitting(), 0), t, DOWN)),
+    'sit_down': (1.3, False, lambda t: between(living(waiting(), 0), living(sitting(), 0), t, DOWN)),
     'sit': (8., True, lambda t: living(sitting(), t, 3)),
-    'stand_up': (1.1, False, lambda t: between(living(stand(), 0), living(sitting(), 0), 1-t, DOWN)),
+    'stand_up': (1.1, False, lambda t: between(living(waiting(), 0), living(sitting(), 0), 1-t, DOWN)),
     'groom': (7., True, grooming),
     'lie_down': (1.6, False, lambda t: between(living(sitting(), 0), living(loafing(), 0), t, FOLD)),
     'loaf': (9., True, lambda t: living(loafing(), t, 3, .5, .8)),
@@ -437,7 +470,7 @@ def eyeplane(A):
 
 def mouth(az):
     """입술 선의 높이. CatSkin.gdshader 와 같은 식이다."""
-    return .2746-.0032*np.sin(np.pi*np.clip(az/.0125, 0, 1.15))
+    return .2746-.0032*np.sin(np.pi*np.clip(az/.0125, 0, 1.15))+C['smile']*(az/.0125)**2
 
 
 def paint(V, N, top, w):
