@@ -53,8 +53,8 @@ func floor_at(at: Vector2,ground: float) -> float:
 	return ground
 
 # 골판 모서리와 계단 사이의 실제 통로를 남긴다. 좌표는 N191 사진에서 추정.
-const TURN := Vector3(77.38,44.52,-121.63)
-const END := Vector3(77.22,44.65,-122.32)
+const TURN := Vector3(77.38,44.52,-121.53)
+const END := Vector3(76.89,44.65,-121.91)
 const RIM := Vector3(3.99,2.3,3.63)
 const RUN := Vector3(-.30,0,.95)
 
@@ -190,8 +190,8 @@ func build(hill: Node3D) -> void:
 	landing_greenery(hill.tile_beds,beds)
 	stepped_blocks()
 	yard_eave(hill.tile_beds)
-	piece(to_local(SLAB-Vector3.UP*SIZE.y*.5),SIZE,"827e72",basis.inverse()*slab_frame())
-	piece(to_local(LOWER-Vector3.UP*LOWER_SIZE.y*.5),LOWER_SIZE,"8b877b",basis.inverse()*slab_frame(true))
+	if DisplayServer.get_name()!="headless":
+		bend_stones(hill.aggregate)
 	finish_parts()
 
 func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool) -> void:
@@ -391,3 +391,71 @@ func yard_eave(plants: Array) -> void:
 		span(bough,tip,.027,.029,"514338")
 		var pos := transform*tip
 		plants.append(["shrub",pos.x,pos.y,pos.z,.48+.07*j,j*1.64])
+
+# N191에서 N185로 꺾이는 곳. 가려진 난간 안쪽 돌턱은 추정하며 서쪽 돌담길 입구를 비운다.
+func bend_verge(hill: Node3D,rail: Array) -> void:
+	var line := PackedVector3Array()
+	for i in [0,1,3,4,5,6,7,8]:
+		var r: Array = rail[i]
+		var offset := Vector3(.12,0,.36) if i<4 else Vector3(.25,0,.21)
+		line.append(Vector3(r[0],r[2],-r[1])+offset)
+	hill.wall_boundary(line)
+	for i in range(1,line.size()):
+		var a := line[i-1]
+		var b := line[i]
+		var run := (b-a)*Vector3(1,0,1)
+		var side := run.normalized().cross(Vector3.UP)
+		var frame := Basis(run.normalized(),Vector3.UP,side)
+		var top := a.lerp(b,.5)-side*.148+Vector3.UP*(.27+.09*sin(1.74*i))
+		hill.piece(top-Vector3.UP*.52,Vector3(run.length()+.036,1.,.31),"ridge_stone",frame)
+		hill.piece(top,Vector3(run.length()+.021,.064,.308),"665b49",frame)
+		var root := top-side*.04
+		var tip := root+Vector3(-.11,.21+.13*cos(i),.09)
+		hill.span(root,tip,.048,.037,"514433")
+		for j in 4:
+			var leaf := tip+Vector3(.18*cos(j*2.4+i),.11*j,.16*sin(j*2.4+i))
+			hill.span(tip,leaf,.021,.023,"584338")
+			hill.tile_beds.append(["shrub",leaf.x,leaf.y,leaf.z,.31+.12*sin(i+j),i+j*.86])
+		var fern := top+side*.14
+		hill.tile_beds.append(["fern",fern.x,fern.y,fern.z,.36+.12*cos(i),i*.73])
+
+# 두 디딤돌의 보행 높이는 고정하고 가장자리만 불규칙하게 깎는다.
+func bend_stones(grain: Texture2D) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/PressSteps.gdshader")
+	mat.set_shader_parameter("grain",grain)
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_material(mat)
+	for lower: bool in [false,true]:
+		var center := LOWER if lower else SLAB
+		var size := LOWER_SIZE if lower else SIZE
+		var axes := slab_frame(lower)
+		var color := Color("abaea8" if lower else "a6aaa4").srgb_to_linear()
+		var corners := [Vector3(1,0,1),Vector3(-1,0,1),Vector3(-1,0,-1),Vector3(1,0,-1)]
+		var prev := PackedVector3Array()
+		var light := [.27,.47,.68,.88,1.]
+		for n in 81:
+			var side := floori(n/20.)%4
+			var f := (n%20)*.05
+			var delta: Vector3 = corners[side].lerp(corners[(side+1)%4],f)*size*.5
+			var chip := .009+.016*pow(sin(n*TAU*13./80.+int(lower)),4.)+.012*pow(1.-sin(f*PI),5.)
+			var edge := center+axes*delta
+			var inset := (center-edge).normalized()
+			var band := PackedVector3Array([edge-Vector3.UP*size.y,edge-Vector3.UP*chip,
+				edge+inset*chip-Vector3.UP*.004,edge+inset*.071,center])
+			if n>0:
+				for k in 4:
+					var indices := [k,k+5,k+6] if k==3 else [k,k+5,k+6,k,k+6,k+1]
+					for idx: int in indices:
+						var q := prev[idx] if idx<5 else band[idx-5]
+						var tint: Color = color*light[idx%5]
+						tint.a = 1.
+						mesh.set_color(tint)
+						mesh.set_uv(Vector2(q.x,q.z-q.y))
+						mesh.add_vertex(to_local(q))
+			prev = band
+	mesh.generate_normals()
+	var stone_mesh := MeshInstance3D.new()
+	stone_mesh.mesh = mesh.commit()
+	add_child(stone_mesh)
