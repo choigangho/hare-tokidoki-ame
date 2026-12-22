@@ -126,6 +126,8 @@ static func select(key: String,add_view: Callable) -> bool:
 			add_view.call(Vector2(106.17,-31.083),fposmod(float(key.get_slice("_",1))-1.,360.),0.,5.34)
 		"N350_000_0", "N350_045_0", "N350_090_0", "N350_135_0", "N350_180_0", "N350_225_0", "N350_270_0", "N350_315_0":
 			add_view.call(Vector2(102.018,-29.92),fposmod(float(key.get_slice("_",1))-1.,360.),0.,5.32)
+		"N359_000_0", "N359_045_0", "N359_090_0", "N359_135_0", "N359_180_0", "N359_225_0", "N359_270_0", "N359_315_0":
+			add_view.call(Vector2(80.3,-24.),float(key.get_slice("_",1)),0.,5.17)
 		"N357_000_0", "N357_045_0", "N357_090_0", "N357_135_0", "N357_180_0", "N357_225_0", "N357_270_0", "N357_315_0":
 			add_view.call(Vector2(88.896,-26.745),fposmod(float(key.get_slice("_",1)),360.),0.,5.22)
 		"N291_090_0": add_view.call(Vector2(102.85,-73.22),59.,0.)

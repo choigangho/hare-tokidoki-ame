@@ -7180,6 +7180,19 @@ func check_station_cases() -> void:
 		push_error("[town] 역 북쪽 점포 누락")
 		failed = true
 		return
+	var diner := town.get_node("StationRowB2315") as Node3D
+	for x: float in [1.75,4.1,5.94]:
+		var near := diner.to_global(Vector3(x,0,1.61))
+		var front := diner.to_global(Vector3(x,0,1.09))
+		var height := town.walker.height_at(Vector2(near.x,near.z))
+		town.walker.foot_y = height
+		if not is_finite(height) or absf(height-near.y)>.18 or not town.walker.near_obstacle(Vector2(front.x,front.z)):
+			push_error("[town] N359 식당 경계 또는 발 높이 오류 "+str(near)+" y="+str(height))
+			failed = true
+			return
+		lookout_round_trip(PackedVector3Array([diner.to_global(Vector3(x,0,3.0)),near]))
+		if failed:
+			return
 	# N357에서 N347까지 세 줄로 왕복하고 두 점포와 셔터 앞을 드나든다.
 	for d: float in [-.18,0.,.18]:
 		var path := PackedVector3Array([Vector3(74.,0,-25.66-d)])

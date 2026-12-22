@@ -108,14 +108,14 @@ func balcony(x: float,w: float,base := 4.75) -> void:
 		panel(x+w*(float(i)/count-.5),base+.59,.016,.89,"9caaa9",.311)
 
 func shops() -> void:
-	for item in [[-17.05,8.15,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[7.37,5.96,10.6,"919599"]]:
+	for item in [[-16.75,7.55,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[7.37,5.96,10.6,"919599"]]:
 		var x: float = item[0]
 		var w: float = item[1]
 		var h: float = item[2]
 		setback = 1.4 if x>5. else (1.24 if x> -12. else 0.)
 		var depth := 6.42 if x< -12. or x> -2. else 4.98
 		if x< -12.:
-			panel(-18.25,4.76,5.75,3.18,item[3],-3.2,6.42)
+			panel(-17.95,4.76,5.15,3.18,item[3],-3.2,6.42)
 			panel(-14.18,4.,2.39,2.03,"544f48",-4.5,3.74)
 			panel(-14.18,5.06,2.45,.17,"353637",-4.5,4.28)
 			h = 3.23
@@ -199,13 +199,33 @@ func shops() -> void:
 		piece(blade+Vector3(0,dy,-.65),Vector3(.09,.085,.52),"623c31")
 	setback = 0.
 	store(-16.01,5.28,false)
-	for j in 72:
-		panel(-21.08+j*.079,4.82,.016,2.82,"c4bfb9",.042)
+	# 골목 안쪽 목재 옆벽과 돌턱 앞 충돌선. 전주 앞 보행선은 비운다.
+	panel(-20.54,1.27,.028,3.8,"49382f",-3.2,6.42)
+	boundary(-22.16,-3.78,-20.52,-3.93)
+	# 서점 서쪽의 실외기와 계량기. 출입문 앞은 비운다.
+	for sx: float in [-20.36,-19.76]:
+		panel(sx,.073,.134,.46,"938c7d",.29,.412)
+	panel(-20.06,.62,.83,.65,"d7d3c9",.29,.49)
+	for k in 17:
+		panel(-20.42+.044*k,.62,.016,.57,"898b80",.55)
+	panel(-20.18,1.43,.31,.47,"a8a69e",.15,.18)
+	panel(-20.18,1.51,.24,.13,"414744",.251)
+	panel(-19.36,1.17,.51,2.23,"59463b",.09)
+	for k in 11:
+		panel(-19.57+.041*k,1.18,.024,2.18,"856550",.14)
+	for j in 4:
+		var pot := Vector3(-18.97+.36*j,.24,FRONT+.52)
+		piece(pot,Vector3(.33,.49,.35),"deded6")
+		plant("shrub",pot+Vector3.UP*(.51+.22*j),.42+.08*j,j*.87)
+	for j in 14:
+		plant("fern",Vector3(-18.94+j*.37,3.48+.19*sin(j),FRONT+.91),.35+.16*sin(j*3.3),j*1.6)
+	for j in 64:
+		panel(-20.48+j*.079,4.82,.016,2.82,"c4bfb9",.042)
 	window(-17.23,4.57,3.32,1.44,1)
 	for dx: float in [-1.15,1.15]:
 		panel(-17.23+dx,4.57,.052,1.39,SASH,.21)
-	panel(-16.93,3.27,7.89,.39,"e1e1dc",.38,.92)
-	panel(-18.25,6.28,5.94,.23,"383a3b",.39,1.24)
+	panel(-16.68,3.27,7.39,.39,"e1e1dc",.38,.92)
+	panel(-17.95,6.28,5.34,.23,"383a3b",.39,1.24)
 	# 두 집 사이의 작은 금속 지붕과 받침.
 	panel(-12.21,.78,1.06,1.71,"42352e",-.64)
 	for side: float in [-.47,.47]:
@@ -470,9 +490,9 @@ func rail_edge() -> void:
 	for j in 93:
 		var x := -22.+.478*j+.026*sin(j*4.1)
 		# 기존 지하도 계단 진입부를 비운다.
-		if x> -11. and x< -6.8 or j in [1,58,65,69,71,74,75,77,80,81,82,84,86,89,90]:
+		if x> -11. and x< -6.8 or j in [0,1,58,65,69,71,74,75,77,80,81,82,84,86,89,90]:
 			continue
-		if absf(x+6.65)<.4 or absf(x+18.09)<.69 or absf(x+5.3)<.47:
+		if absf(x+6.65)<.4 or absf(x+20.8)<.49 or absf(x+5.3)<.47:
 			continue
 		var z := maxf(2.28,verge(x)-1.05)+.053*sin(j*1.37)
 		if j in [73,76,79,83]:
@@ -506,17 +526,37 @@ func rail_edge() -> void:
 	plant("shrub",Vector3(-5.3,.27,verge(-5.3)-.3),.36,1.1)
 	boundary(-.2,FENCE_Z-.56,1.2,FENCE_Z-.56)
 	boundary(-5.6,verge(-5.3)-.44,-5.,verge(-5.3)-.44)
-	piece(Vector3(-18.09,.61,3.41),Vector3(.74,1.52,.41),"d7d8d6")
-	piece(Vector3(-18.09,1.41,3.41),Vector3(.82,.09,.47),CREAM)
-	piece(Vector3(-18.09,.69,3.18),Vector3(.04,1.27,.04),SASH)
-	boundary(-18.66,3.16,-17.52,3.16)
+	piece(Vector3(-20.8,.39,3.51),Vector3(.56,1.06,.32),"d7d8d6")
+	piece(Vector3(-20.8,.95,3.51),Vector3(.61,.06,.36),CREAM)
+	piece(Vector3(-20.8,.45,3.34),Vector3(.03,.85,.025),SASH)
+	boundary(-21.08,3.33,-20.52,3.33)
 	# 굽이 바로 앞 작은 안내판은 철망 안쪽으로 붙인다.
-	tube(pipes,Vector3(-24.08,3.12,3.78),.106,6.94,"746f69")
-	for dx: float in [-.61,.61]:
-		tube(pipes,Vector3(-25.22+dx,.94,3.65),.046,2.22,SASH)
-	for y in [.86,1.67]:
-		piece(Vector3(-25.22,y,3.64),Vector3(1.47,.77,.088),"d3d2cc")
-	boundary(-25.93,3.55,-23.98,3.55)
+	tube(pipes,Vector3(-22.15,3.12,3.45),.067,6.94,"725c48")
+	piece(Vector3(-24.,.73,3.64),Vector3(.78,.56,.06),"c7b190")
+	letter("月極",Vector3(-24.,.75,3.6),.154,"49392c",PI)
+	boundary(-24.4,3.55,-23.6,3.55)
+	boundary(-22.24,3.38,-22.06,3.38)
+	# 주차장 모서리 변압기와 처진 전선.
+	var mast := Vector3(-40.,0,3.53)
+	tube(pipes,mast+Vector3.UP*6.37,.156,13.36,POST)
+	boundary(-40.16,3.38,-39.84,3.38)
+	for side: float in [-1.,1.]:
+		tube(pipes,mast+Vector3(0,8.96,.49*side),.28,.93,"626765")
+		piece(mast+Vector3(0,8.42,.36*side),Vector3(.31,.12,.83),SASH)
+		piece(mast+Vector3(0,11.91+side*.62,0),Vector3(.14,.14,2.28),SASH)
+	for j in 2:
+		var disc := mast+Vector3(.19,4.82-.72*j,0)
+		tube(pipes,disc,.314,.075,"96403a",PI*.5)
+		tube(pipes,disc+Vector3.RIGHT*.043,.267,.016,"305579" if j else "e3ded3",PI*.5)
+	for j in 4:
+		var start := mast+Vector3(0,11.40+1.24*(j%2),-.86+.54*j)
+		var end := Vector3(-22.15,6.44-j*.22,3.45)
+		var prev := start
+		for k in range(1,13):
+			var t := k/12.
+			var pt := start.lerp(end,t)-Vector3.UP*2.46*t*(1.-t)
+			span(prev,pt,.029,.029,"333134")
+			prev = pt
 	var corner := Vector3(23.8,.16,-3.7)
 	tube(pipes,corner+Vector3.UP*2.76,.108,5.62,POST)
 	boundary(23.69,-3.7,23.91,-3.7)
@@ -528,25 +568,38 @@ func rail_edge() -> void:
 			var t := k/12.
 			var u := (k+1)/12.
 			span(a.lerp(b,t)-Vector3.UP*2.18*t*(1.-t),a.lerp(b,u)-Vector3.UP*2.18*u*(1.-u),.032,.032,"252529")
-	var poles := [Vector3(-21.,-.16,-2.82),Vector3(4.53,.03,-3.31),
+	var poles := [Vector3(-21.04,-.16,-2.89),Vector3(4.53,.03,-3.31),
 			Vector3(-6.65,-.04,4.27),Vector3(17.,.08,4.14)]
 	for i in poles.size():
 		var p: Vector3 = poles[i]
-		tube(pipes,p+Vector3.UP*4.5,.124,9.44,POST)
+		var lift := 2.86 if i==2 else 0.
+		tube(pipes,p+Vector3.UP*(4.5+lift*.5),.124,9.44+lift,POST)
 		boundary(p.x-.09,p.z,p.x+.09,p.z)
 		for h: float in [1.01,2.15,5.76,6.31,8.56]:
-			tube(pipes,p+Vector3.UP*h,.134,.052,"45494a")
-		piece(p+Vector3.UP*8.4,Vector3(.079,.08,1.64),SASH)
+			tube(pipes,p+Vector3.UP*(h+lift if h>5. else h),.134,.052,"45494a")
+		piece(p+Vector3.UP*(8.4+lift),Vector3(.079,.08,1.64),SASH)
+		if i==0:
+			tube(pipes,p+Vector3.UP*.96,.137,.69,"d6ad48")
+			for k in 8:
+				var turn := k*PI*.25
+				piece(p+Vector3(.137*sin(turn),.96,.137*cos(turn)),Vector3(.051,.71,.014),"282823",Basis(Vector3.UP,turn))
 		if i==0 or i==2:
 			continue
 		for line in 4:
 			var old := p
 			for k in 13:
 				var t := k/12.
-				var q := p.lerp(poles[i-1],t)+Vector3(0,8.53-line*.48-3.1*t*(1.-t),line*.36-.56)
+				var q := p.lerp(poles[i-1],t)+Vector3(0,8.53+(2.86*t if i==3 else 0.)-line*.48-3.1*t*(1.-t),line*.36-.56)
 				if k>0:
 					span(old,q,.021,.021,"26282b")
 				old=q
+	# 역 서쪽 자전거 줄 끝의 그물, 함과 선로 너머 주차면.
+	for j in 25:
+		var x := -23.59+.048*j
+		var sag := .075*sin(j*PI/24.)
+		piece(Vector3(x,.724-sag,3.56),Vector3(.022,.66,.019),"389e83")
+		for h in 6:
+			piece(Vector3(x,.42+.123*h-sag,3.55),Vector3(.05,.024,.018),"59ae92")
 	var board := Vector3(-3.14,1.84,verge(-3.14)-.08)
 	for dx: float in [-.25,.25]:
 		tube(pipes,Vector3(board.x+dx,1.08,board.z+.03),.028,2.49,"9a5a32")
@@ -618,7 +671,7 @@ static func canopy(p: Vector3,extent: Vector3) -> Vector3:
 	return extent
 
 static func mesh_fence(rail: HareStructure,a: Vector3,b: Vector3) -> bool:
-	if a.x<80. or b.x>117. or a.z> -23. or b.z> -23.:
+	if a.x<66. or b.x>117. or (a.x>90. and (a.z> -23. or b.z> -23.)):
 		return false
 	rail.piece(a+Vector3.UP*.58,Vector3(.057,1.25,.057),POST)
 	for h: float in [.09,1.12]:

@@ -35,8 +35,12 @@ func build(house: Dictionary,wood: Texture2D,edges: PackedVector2Array) -> void:
 			var cases := preload("res://world/districts/station/StationCases.gd").new()
 			add_child(cases)
 			cases.fit(house.id=="B2321",timber,typeface,edges)
-		"B2315","B2322":
-			home(house.id=="B2315",edges)
+		"B2315":
+			position.y = 3.115
+			station_diner(edges)
+			west_upper_storeys()
+		"B2322":
+			home(edges)
 		"B2403":
 			var toys := preload("res://world/districts/station/PaperToys.gd").new()
 			add_child(toys)
@@ -167,54 +171,143 @@ func cloth() -> void:
 			for n in 3:
 				piece(Vector3(x,2.-h+.025*n,.176),Vector3(.47,.009,.014),CREAM)
 
-func home(west: bool,edges: PackedVector2Array) -> void:
-	var x := 5.022 if west else 3.365
-	var depth := .47 if west else .344
+func home(edges: PackedVector2Array) -> void:
+	var x := 3.365
+	var depth := .344
 	for u: float in [x-1.06,x+1.06]:
 		var foot := to_global(Vector3(u,0,depth))
 		edges.append(Vector2(foot.x,foot.z))
 	var pots := HareBorder.new().build(true)
-	for i in (4 if west else 3):
+	for i in 3:
 		var pot := MeshInstance3D.new()
 		pot.mesh = pots
-		pot.position = Vector3(x+(i-(1.5 if west else 1.))*.51,-.45,depth*.53)
-		pot.scale = Vector3.ONE*((.73 if west else .56)+.078*cos(i*3.44))
+		pot.position = Vector3(x+(i-1.)*.51,-.45,depth*.53)
+		pot.scale = Vector3.ONE*(.56+.078*cos(i*3.44))
 		pot.rotation.y = i*2.17
 		add_child(pot)
-	if west:
-		# 수국 옆 작은 욕실 창의 빗물받이와 거실 창 아래의 창살.
-		for cx: float in [1.675,x]:
-			var w := 1.134 if cx<2. else 2.048
-			var h := 2.066 if cx<2. else 2.14
-			piece(Vector3(cx,h,.242),Vector3(w,.052,.521),NAVY,Basis(Vector3.RIGHT,.136))
-			for side: float in [-.42,.42]:
-				var a := Vector3(cx+side*w,h-.305,.043)
-				span(a,a+Vector3(0,.238,.39),.032,.028,WALNUT)
-		for y: float in [.79,1.29]:
-			piece(Vector3(x,y,.242),Vector3(1.914,.039,.043),NAVY)
-			for side: float in [-.902,.902]:
-				piece(Vector3(x+side,y,.119),Vector3(.04,.037,.26),NAVY)
-		for j in 14:
-			piece(Vector3(x-.826+j*.127,1.042,.24),Vector3(.024,.51,.024),CEDAR)
-		var laundry := preload("res://world/districts/hillside/RidgeLaundry.gd").new()
-		add_child(laundry)
-		laundry.position = Vector3(3.311,2.758,.054)
-		laundry.cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
-		laundry.towel(1.028,.516,.891,Color("f5dec1"),Color("7c8782"))
-		laundry.towel(1.631,.447,.748,Color("8faea9"),Color("e1e5d5"))
-		laundry.towel(2.297,.624,.978,Color("e7e3ce"),Color("bb7659"))
-		laundry.finish_cloth()
-		laundry.finish_parts()
-		tube(rounds,Vector3(x,4.852,.579),.019,2.741,"96948b",PI*.5)
-		for side: float in [-1.116,1.116]:
-			var p := Vector3(x+side,4.813,.022)
-			span(p,p+Vector3.BACK*.621,.038,.052,NAVY)
-			span(p-Vector3.UP*.346,p+Vector3.BACK*.469,.031,.032,NAVY)
-	else:
-		for i in 19:
-			piece(Vector3(x,2.095-i*.031,.191+i*.002),Vector3(1.843,.027,.019),CEDAR if i%3 else "b9976b")
-		for offset: float in [-.801,-.371,.371,.801]:
-			span(Vector3(x+offset,2.112,.199),Vector3(x+offset,1.519,.237),.014,.012,WALNUT)
-		for side: float in [-.782,.782]:
-			piece(Vector3(x+side,2.114,.099),Vector3(.038,.036,.232),NAVY)
-		piece(Vector3(x,1.51,.231),Vector3(1.89,.042,.046),WALNUT)
+	for i in 19:
+		piece(Vector3(x,2.095-i*.031,.191+i*.002),Vector3(1.843,.027,.019),CEDAR if i%3 else "b9976b")
+	for offset: float in [-.801,-.371,.371,.801]:
+		span(Vector3(x+offset,2.112,.199),Vector3(x+offset,1.519,.237),.014,.012,WALNUT)
+	for side: float in [-.782,.782]:
+		piece(Vector3(x+side,2.114,.099),Vector3(.038,.036,.232),NAVY)
+	piece(Vector3(x,1.51,.231),Vector3(1.89,.042,.046),WALNUT)
+
+# N359. 기존 B2315 앞면의 작은 덮밥집. 입구와 셔터 사이에 목재 기둥을 둔다.
+func station_diner(edges: PackedVector2Array) -> void:
+	for x: float in [.12,6.65]:
+		var foot := to_global(Vector3(x,0,1.09))
+		edges.append(Vector2(foot.x,foot.z))
+	# 옆 건물과 맞닿는 윗층 아래로 출입구를 뒤로 물린다.
+	piece(Vector3(7.73,4.72,.04),Vector3(2.10,4.02,.48),"a17e58")
+	piece(Vector3(7.73,2.74,.09),Vector3(2.09,.19,.79),WALNUT)
+	piece(Vector3(7.65,1.29,-.55),Vector3(2.12,2.82,.12),"332720")
+	for x: float in [6.78,8.40]:
+		piece(Vector3(x,1.34,.32),Vector3(.11,2.78,.16),WALNUT)
+	piece(Vector3(3.36,3.24,.09),Vector3(6.71,6.68,.38),"b18b6d")
+	piece(Vector3(3.4,.028,.58),Vector3(6.62,.24,1.17),"a19682")
+	for x: float in [.15,3.32,6.55]:
+		piece(Vector3(x,1.56,.81),Vector3(.14,2.86,.16),WALNUT)
+		piece(Vector3(x,.22,.81),Vector3(.18,.22,.19),"72665a")
+	piece(Vector3(1.73,1.46,.33),Vector3(2.93,2.62,.11),"8c8378")
+	for j in 44:
+		piece(Vector3(1.73,.24+.056*j,.403),Vector3(2.91,.013,.017),"5d5954")
+	for j in 33:
+		piece(Vector3(.27+j*.091,2.48,.723),Vector3(.091,.057,.97),"86624c" if j%3 else "aa815b",Basis(Vector3.RIGHT,.4))
+	piece(Vector3(1.77,.55,.81),Vector3(2.72,.105,.49),CEDAR)
+	for x: float in [.53,2.97]:
+		piece(Vector3(x,.345,.81),Vector3(.087,.415,.44),WALNUT)
+	piece(Vector3(4.94,1.46,.32),Vector3(3.05,2.71,.08),"392820")
+	for j in 17:
+		piece(Vector3(3.55+j*.17,1.24,.394),Vector3(.163,2.14,.071),CEDAR if j%4 else "794432")
+	for x: float in [3.48,4.68,5.76,6.32]:
+		piece(Vector3(x,1.29,.46),Vector3(.095,2.27,.084),WALNUT)
+	# 옛 기단보다 앞에 문지방과 하단 널판을 맞춘다.
+	piece(Vector3(4.91,.177,.715),Vector3(3.12,.093,.49),WALNUT)
+	for j in 14:
+		if j<3 or j>7:
+			piece(Vector3(3.58+.2*j,.474,.925),Vector3(.194,.54,.057),"774130" if j%3 else "653826")
+	# 문짝은 중간 턱 없이 문지방까지 이어진다.
+	piece(Vector3(4.58,1.28,.912),Vector3(1.12,2.18,.13),"41271e")
+	piece(Vector3(4.58,1.25,.99),Vector3(.932,2.06,.06),"883f29")
+	for j in 6:
+		piece(Vector3(4.20+j*.152,1.25,1.024),Vector3(.007,2.05,.009),"5d3020")
+	piece(Vector3(4.58,1.58,1.039),Vector3(.56,.60,.04),"4d3025")
+	piece(Vector3(4.58,1.58,1.062),Vector3(.469,.506,.015),"293634")
+	piece(Vector3(4.22,1.09,1.061),Vector3(.045,.21,.08),"b89553")
+	for y: float in [2.39,2.86]:
+		piece(Vector3(4.96,y,.54),Vector3(3.22,.18,.46),WALNUT)
+	piece(Vector3(3.36,3.1,.81),Vector3(6.95,.15,1.25),WALNUT,Basis(Vector3.RIGHT,.21))
+	for j in 38:
+		tube(rounds,Vector3(.024+j*.18,3.209,.81),.086,1.31,"413e3a" if j%3 else "524c46",0.,PI*.5+.21)
+		tube(rounds,Vector3(.024+j*.18,3.066,1.46),.071,.04,"433d38",0.,PI*.5)
+	piece(Vector3(4.96,4.49,.38),Vector3(2.76,2.08,.16),WALNUT)
+	piece(Vector3(4.96,4.49,.48),Vector3(2.41,1.94,.055),"372d25")
+	piece(Vector3(5.16,3.94,1.04),Vector3(2.99,1.21,.18),"41342a")
+	piece(Vector3(5.16,3.94,1.144),Vector3(2.9,1.12,.047),"b01d2a")
+	letter("汐待ち丼",Vector3(5.16,3.99,1.18),.48,"fff5df")
+	letter("駅 裏 食 堂",Vector3(5.16,3.56,1.18),.145,"f9e6c2")
+	for x: float in [4.02,6.23]:
+		span(Vector3(x,4.84,.46),Vector3(x,4.72,1.41),.042,.04,"5c352c")
+		tube(rounds,Vector3(x,4.65,1.41),.105,.136,"843933")
+		tube(rounds,Vector3(x,4.57,1.41),.099,.028,"f4d59c")
+	for j in 2:
+		piece(Vector3(1.7,3.83+j*.86,.44),Vector3(2.46,.73,.11),"dfd6c3")
+		letter("朝の定食" if j else "魚 と ごはん",Vector3(1.7,3.84+j*.86,.52),.25,"43392d")
+	# 냉음료 자판기. 캔과 선택 단추는 한 줄씩 따로 둔다.
+	piece(Vector3(5.923,1.07,.754),Vector3(.836,1.84,.63),"dedcce")
+	piece(Vector3(5.923,1.55,1.08),Vector3(.754,.66,.039),"434a51")
+	for j in 3:
+		for i in 7:
+			var x := 5.63+i*.098
+			var y := 1.36+j*.205
+			tube(rounds,Vector3(x,y,1.109),.037,.13,["b4773e","497d88","bbb698","a74131"][(i+2*j)%4])
+			piece(Vector3(x,y-.087,1.123),Vector3(.063,.024,.028),"ece2c4")
+	letter("朝しずく",Vector3(5.923,1.10,1.09),.123,"ae3b32")
+	piece(Vector3(5.923,.447,1.082),Vector3(.55,.22,.05),"343637")
+	for j in 7:
+		piece(Vector3(5.64+.092*j,.257,1.08),Vector3(.045,.112,.019),"a24f3d")
+
+	for k in 5:
+		var y := .67+.026*k
+		piece(Vector3(5.92,y,1.081),Vector3(.73-.096*k,.016,.023),"b95a45")
+	for j in 2:
+		piece(Vector3(5.24,.573,.841),Vector3(.39-.057*j,.82+j*.03,.36),"85877c" if j else "c1c1b1")
+	piece(Vector3(5.24,.829,1.034),Vector3(.24,.14,.013),"4c554e")
+	for k in 5:
+		piece(Vector3(.486+k*1.29,.008,1.37),Vector3(1.267,.045,.363),"87533c" if k%2 else "795141")
+	# 2층의 오래된 간판과 돌출 배기 덕트.
+	piece(Vector3(3.42,5.88,.49),Vector3(6.26,1.19,.225),"865544")
+	piece(Vector3(3.42,5.88,.616),Vector3(6.15,1.08,.048),"ded4bd")
+	letter("汐待ち丼　魚と季節のごはん",Vector3(3.4,5.89,.649),.343,"604234")
+	for k in 24:
+		var h := .052+.25*absf(sin(6.72*k))
+		piece(Vector3(.46+k*.253,6.405-h*.5,.651),Vector3(.023,h,.012),"a57051")
+	piece(Vector3(.22,3.9,.698),Vector3(.42,3.55,.46),"814538")
+	piece(Vector3(.22,5.72,.87),Vector3(.44,.37,.76),"674437",Basis(Vector3.RIGHT,.34))
+
+# 식당 서쪽 B2314와 B2312. 사진에서 보이는 층수에 맞추고 뒤쪽 깊이는 기존 필지를 따른다.
+func west_upper_storeys() -> void:
+	var axes := basis.inverse()
+	for i in 2:
+		var x := 69.37 if i==0 else 63.37
+		var z := -27.74 if i==0 else -28.12
+		var w := 5.98 if i==0 else 4.88
+		var h := 11.95 if i==0 else 12.72
+		var base := to_local(Vector3(x,3.14,z))
+		var tint := "bb936b" if i==0 else "ddd2b9"
+		piece(base+axes*Vector3(0,(h+3.)*.5,-2.91),Vector3(w,h-3.,5.82),tint,axes)
+		piece(base+axes*Vector3(0,h,-2.91),Vector3(w+.14,.16,6.05),"706b63",axes)
+		for k in 3:
+			var y := 4.61+k*(h-3.)/3.
+			piece(base+axes*Vector3(0,y-1.31,.079),Vector3(w,.24,.17),"ac572f" if i else "947355",axes)
+			for j in 2:
+				var cx := w*(j-.5)*.484
+				var win := base+axes*Vector3(cx,y,.103)
+				piece(win,Vector3(w*.384,1.61,.16),"6a5c4c",axes)
+				piece(win+axes.z*.09,Vector3(w*.355,1.44,.024),"475353" if (k+j)%2 else "575857",axes)
+				piece(win+axes.z*.12,Vector3(.062,1.48,.07),"aaa497",axes)
+				piece(win+axes*Vector3(0,-.81,.08),Vector3(w*.4,.082,.25),"d4cbb9",axes)
+		if i==0:
+			for k in 44:
+				piece(base+axes*Vector3(0,3.14+.197*k,.007),Vector3(w,.012,.013),"976f50",axes)

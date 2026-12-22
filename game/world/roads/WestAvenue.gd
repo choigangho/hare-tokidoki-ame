@@ -100,6 +100,17 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var x := 59.+j
 		var depth := 5.7-.29*j
 		piece(Vector3(x,2.99+.007*j,-16.85-.055*j+depth*.5),Vector3(1.001,.19,depth),"north_lot")
+	# 철도 쪽 빈터는 난간 바깥에 두고 진입로와 분리한다.
+	var axes := Basis(Vector3.UP,.18)
+	var center := Vector3(72.7,3.08,-15.92)
+	piece(center,Vector3(10.1,.17,4.67),"north_lot",axes)
+	for j in 5:
+		piece(center+axes*Vector3(-4.88+j*2.44,.093,0),Vector3(.081,.012,4.14),PAINT,axes)
+	for j in [0,1,3]:
+		var van := preload("res://world/roads/KeiVan.gd").new()
+		add_child(van)
+		van.build(Color(["e2e0d7","888f92","434948","505965"][j]))
+		van.transform = Transform3D(axes,center+axes*Vector3(-3.66+j*2.44,.086,.04))
 	park_approach(roads,walker)
 	finish_parts()
 
