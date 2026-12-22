@@ -19,6 +19,9 @@ const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vec
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
+# 큰길 중심선 번호마다 선로 철망까지의 거리(CheckRoute의 track_edge와 같은 줄)
+const FENCE := [Vector2(43,10.01),Vector2(49,9.75),Vector2(55,9.53),Vector2(64,9.42),Vector2(73,9.31),Vector2(76,9.04),
+	Vector2(79,8.76),Vector2(82,8.58),Vector2(88,8.34)]
 var feet := PackedVector3Array()
 var tubes := {}
 
@@ -36,6 +39,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	drain(height)
 	pole(height)
 	bench(height)
+	railside(height)
 	finish_tubes(tubes,14)
 	close("WestRoad_")
 
@@ -188,3 +192,49 @@ func bench(height: Callable) -> void:
 		piece(p+u*x+Vector3.UP*.20,Vector3(.09,.40,.44),"b9b4a8",turn)
 		piece(p+u*x+rail*.28+Vector3.UP*.60,Vector3(.06,.46,.05),"b9b4a8",turn)
 	block_line(p-u*.8,p+u*.8)
+
+func fence_at(i: int) -> float:
+	for k in range(1,FENCE.size()):
+		if i<=FENCE[k].x:
+			return lerpf(FENCE[k-1].y,FENCE[k].y,(i-FENCE[k-1].x)/(FENCE[k].x-FENCE[k-1].x))
+	return FENCE[-1].y
+
+# 선로 쪽 보도. 풀밭을 낡은 포장으로 덮고, 벤치 동쪽부터 육교 기둥 앞까지 콘크리트 담을 세운다.
+func railside(height: Callable) -> void:
+	var avenue := get_parent().get_node("Avenue") as HareAvenue
+	for i in range(43,88):
+		var rows: Array = [[],[]]
+		for k in 2:
+			var from: Vector3 = avenue.line[i+k]
+			var side: Vector3 = avenue.sides[i+k]
+			var far := fence_at(i+k)-.12
+			var start := far
+			# 한 단 높은 자리의 시작을 찾는다.
+			while start>5.2:
+				var q := from+side*start
+				var h: float = height.call(Vector2(q.x,q.z))
+				if is_finite(h) and h<from.y+.2:
+					break
+				start -= .06
+			for j in 5:
+				var q := from+side*lerpf(start+.10,far,j/4.)
+				var h: float = height.call(Vector2(q.x,q.z))
+				if not is_finite(h):
+					h = (rows[k][-1] as Vector3).y-.022 if j else from.y+.36
+				rows[k].append(Vector3(q.x,h+.022,q.z))
+		for j in 4:
+			var a: Vector3 = ((rows[0][j] as Vector3)+(rows[0][j+1] as Vector3))*.5
+			var b2: Vector3 = ((rows[1][j] as Vector3)+(rows[1][j+1] as Vector3))*.5
+			var wide := maxf((rows[0][j] as Vector3).distance_to(rows[0][j+1]),(rows[1][j] as Vector3).distance_to(rows[1][j+1]))
+			span(a,b2,wide+.03,.03,"77756f" if j else "a19d91")
+	var prev := Vector3.ZERO
+	for i in range(50,75):
+		var q: Vector3 = avenue.line[i]+avenue.sides[i]*(fence_at(i)-.24)
+		q.y = avenue.line[i].y+.36
+		var tall := lerpf(.35,.95,smoothstep(50,54,i))
+		if i>50:
+			var mid := Vector3.UP*tall*.5
+			span(prev+mid,q+mid,.26,tall+.1,"77736a" if i%5 else "6d6a62")
+			span(prev+Vector3.UP*(tall+.03),q+Vector3.UP*(tall+.03),.32,.09,"8b877c")
+			block_line(prev,q)
+		prev = q

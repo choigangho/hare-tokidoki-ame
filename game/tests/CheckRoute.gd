@@ -236,7 +236,7 @@ func run() -> void:
 				var bridge := town.walker.bridge
 				for location: Vector3 in [Vector3(bridge.length+3.6,0,1.55), Vector3(bridge.length+7.4,0,1.55),
 						Vector3(bridge.length+bridge.END+2.6,0,1.55), Vector3(bridge.length+bridge.END+2.6,0,bridge.SHIFT),
-						Vector3(bridge.length+bridge.LAND_B,0,bridge.SHIFT), Vector3(bridge.length+bridge.START,0,0), Vector3(-1,0,0)]:
+						Vector3(bridge.length+bridge.LAND_B,0,bridge.SHIFT), Vector3(bridge.length+bridge.START,0,0), Vector3(17.2,0,1.2), Vector3(14.45,0,2.4), Vector3(11.7,0,1.2), Vector3(-1,0,0)]:
 					points.append(bridge.to_global(location))
 				points.append(Vector3(245,0,-118))
 				points.append(Vector3(239,0,-126.68))
