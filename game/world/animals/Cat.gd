@@ -6,11 +6,11 @@ const FUR_FAR := 7.
 const FUR_NEAR := 3.2
 ## 다섯 종류. 체형·귀·털·꼬리·눈매는 모형(tools/animals/cat.py의 BREEDS)에, 빛깔은 여기에 있다.
 const BREEDS := {
-	"고등어": {"model":"tabby"},
-	"삼색": {"model":"calico","striped":0.,"patched":1.,"patch_a":"bd7440","patch_b":"433b3b","share":.47,"pale":"d9d0c2","leather":"d99a90","iris":"8a9a55","inner":"6a8a62"},
-	"치즈": {"model":"ginger","ground":"b98050","mark":"9a5a30","pale":"d6c8b0","leather":"d58f80","iris":"a8712c","inner":"8c7a34"},
-	"회색": {"model":"grey","ground":"74787f","mark":"5d6067","pale":"8b8f96","striped":.30,"whites":0.,"leather":"5f5458","iris":"b06f28","inner":"a07a30"},
-	"검정": {"model":"black","ground":"242022","mark":"151214","pale":"2a2527","whites":0.,"striped":.4,"leather":"2a2426","iris":"b8942f","inner":"8f9638"},
+	"고등어": {"model":"tabby","iris":"8aa148","inner":"5f7f3c"},          # 올리브빛 연두
+	"삼색": {"model":"calico","striped":0.,"patched":1.,"patch_a":"bd7440","patch_b":"433b3b","share":.47,"pale":"d9d0c2","leather":"d99a90","iris":"6ba79a","inner":"4f8a86"},   # 맑은 청록
+	"치즈": {"model":"ginger","ground":"b98050","mark":"9a5a30","pale":"d6c8b0","leather":"d58f80","iris":"d99a2e","inner":"b98a34"},   # 꿀 같은 호박색
+	"회색": {"model":"grey","ground":"74787f","mark":"5d6067","pale":"8b8f96","striped":.30,"whites":0.,"leather":"5f5458","iris":"b4602c","inner":"94502a"},   # 짙은 구리색
+	"검정": {"model":"black","ground":"242022","mark":"151214","pale":"2a2527","whites":0.,"striped":.4,"leather":"2a2426","iris":"e2cf3a","inner":"b9c23e"},   # 밝은 레몬색
 }
 ## 성격. 표정과 몸가짐은 모형에, 사람을 대하는 태도는 여기에 있다.
 ## see 알아채는 거리, turn 고개를 돌리는 정도, quick 돌리는 빠르기, look 바라보는 시간과 딴청 부리는 시간(초),
@@ -18,15 +18,15 @@ const BREEDS := {
 ## near 이만큼 다가오면 바꾸는 자세와 거리
 const TEMPERS := {
 	# 붙임성 좋은 토박이: 끝까지 바라보고 눈인사를 자주 하며, 다가가면 일어나 꼬리를 세운다
-	"고등어": {"see":5.,"turn":1.,"quick":1.4,"look":[9.,2.],"wide":.86,"soft":5.,"tempo":1.,"rest":1.,"near":["idle",2.]},
+	"고등어": {"see":5.,"turn":1.,"quick":1.4,"look":[9.,2.],"wide":.76,"soft":5.,"tempo":1.,"rest":1.,"near":["idle",2.]},
 	# 새침데기: 힐끗 보고 고개를 돌린 채 곁눈으로 살핀다
-	"삼색": {"see":4.2,"turn":.75,"quick":2.2,"look":[1.8,6.5],"wide":.52,"soft":0.,"tempo":1.,"rest":.9,"near":["sit",1.6]},
+	"삼색": {"see":4.2,"turn":.75,"quick":2.2,"look":[1.8,6.5],"wide":.46,"soft":0.,"tempo":1.,"rest":.9,"near":["sit",1.6]},
 	# 느긋한 대장: 고개는 거의 두고 눈만 굴리며 길게 눈을 감았다 뜬다. 다가가도 그대로다
-	"치즈": {"see":3.4,"turn":.35,"quick":.5,"look":[6.,8.],"wide":.72,"soft":7.,"tempo":.78,"rest":2.,"near":[]},
+	"치즈": {"see":3.4,"turn":.35,"quick":.5,"look":[6.,8.],"wide":.62,"soft":7.,"tempo":.78,"rest":2.,"near":[]},
 	# 겁 많은 순둥이: 멀리서부터 동그란 눈으로 지켜보고 몸을 낮춘다. 한참 곁에 있으면 마음을 놓는다
-	"회색": {"see":6.,"turn":.8,"quick":2.6,"look":[7.,1.2],"wide":1.,"soft":0.,"tempo":1.,"rest":1.4,"near":["loaf",2.6],"shy":9.},
+	"회색": {"see":6.,"turn":.8,"quick":2.6,"look":[7.,1.2],"wide":.96,"soft":0.,"tempo":1.,"rest":1.4,"near":["loaf",2.6],"shy":9.},
 	# 호기심쟁이: 가장 멀리서 알아보고 고개를 이쪽저쪽 갸웃하며, 다가가면 일어나 살핀다
-	"검정": {"see":7.5,"turn":1.,"quick":3.2,"look":[8.,1.6],"wide":.80,"soft":0.,"tempo":1.1,"rest":.6,"near":["idle",2.4],"tip":.17},
+	"검정": {"see":7.5,"turn":1.,"quick":3.2,"look":[8.,1.6],"wide":.66,"soft":0.,"tempo":1.1,"rest":.6,"near":["idle",2.4],"tip":.17},
 }
 var temper := {}
 var clock := 0.                # 바라보기와 딴청을 번갈아 세는 시계
@@ -161,7 +161,7 @@ func watch(point: Vector3,close: bool,delta: float) -> void:
 	gaze.tip = lerpf(gaze.tip,tip,1.-exp(-5.*delta))
 	# 낯을 가리는 고양이는 한참 곁에 있으면 동공이 가라앉고 눈인사를 시작한다
 	var eased: bool = temper.has("shy") and company>float(temper.get("shy",0.))
-	var want: float = temper.wide if calm and not eased else (.70 if eased else float(shape.pupil))
+	var want: float = temper.wide if calm and not eased else (.62 if eased else float(shape.pupil))
 	pupil = lerpf(pupil,want,1.-exp(-3.*delta))
 	var often: float = 6. if eased else float(temper.soft)
 	if calm and often>0. and squint<=0.:

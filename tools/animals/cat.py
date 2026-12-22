@@ -42,31 +42,31 @@ BASE = dict(
 BREEDS = {
     # 고등어: 통통한 동네 토박이
     # 붙임성 좋고 태평하다. 꼬리를 세우고 고개를 살짝 기울여 반긴다
-    'tabby': dict(slant=.10, smile=.0013, pupil=.76, look=(3, 0, 5), tail_up=34., blink=1.5),
-    # 삼색: 꼬리가 방울처럼 짧은 일본 고양이. 가볍고 귀가 크고 눈꼬리가 올라갔다
-    'calico': dict(girth=.86, tall=.022, neck=.88, limb=.88, wide=.004, head=(1.30, 1.27, 1.24), shift=(-.012, .000, 0),
+    'tabby': dict(slant=.10, smile=.0013, pupil=.66, look=(3, 0, 5), tail_up=34., blink=1.5),
+    # 삼색: 꼬리가 방울처럼 짧은 일본 고양이. 뚱뚱하고 볼이 통통하며 귀가 크고 눈꼬리가 올라갔다
+    'calico': dict(girth=1.16, tall=.004, neck=1.08, limb=1.02, wide=.013, head=(1.33, 1.32, 1.40), shift=(-.014, .000, 0), cheek=.0035,
                    ear=((.196, .3285, .0270), (.199, .3700, .0400), .0240), half=.0148, tilt=7., open=.94, heavy=.10,
                    tail=.30, tail_r=(.0230, .0250), tail_fur=.0260, coat=.0165, cheek_fur=.0095,
                    # 새침하다. 턱을 들고 고개를 옆으로 돌린 채 곁눈으로 본다
-                   slant=-.13, smile=-.0008, pupil=.62, neck_down=-5., look=(8, 17, 0), ear_turn=8., upright=5., stir=.6, flick=2., twitch=1.4),
+                   slant=-.13, smile=-.0008, pupil=.52, neck_down=-5., look=(8, 17, 0), ear_turn=8., upright=5., stir=.6, flick=2., twitch=1.4),
     # 치즈: 목도리 털과 붓 같은 꼬리를 두른 큰 장모
     'ginger': dict(girth=1.06, neck=1.12, limb=1.08, wide=.011, head=(1.36, 1.38, 1.44), cheek=.0035,
                    ear=((.196, .3270, .0300), (.199, .3560, .0425), .0230), half=.0146, tilt=5., open=.92, heavy=.38,
                    tail=1.04, tail_r=(.0240, .0230), fur=.046, coat=.0290, ruff=.0170, tail_fur=.0420, cheek_fur=.0230, leg_fur=.0095, tuft=.012,
                    # 느긋한 대장. 목을 묻고 반쯤 감은 눈으로 거의 움직이지 않는다
-                   slant=.16, smile=.0003, pupil=.70, neck_down=11., look=(-3, 0, 0), ear_lay=7., upright=-4., stir=.4, flick=.35, twitch=.4, blink=2.6),
+                   slant=.16, smile=.0003, pupil=.60, neck_down=11., look=(-3, 0, 0), ear_lay=7., upright=-4., stir=.4, flick=.35, twitch=.4, blink=2.6),
     # 회색: 귀가 접힌 둥근 머리, 짧은 코, 벨벳처럼 빽빽한 털
     'grey': dict(girth=1.02, tall=-.010, neck=1.08, limb=1.10, wide=.010, head=(1.32, 1.42, 1.52), shift=(-.022, -.006, 0), cheek=.0045,
                  ear=((.193, .3355, .0275), (.2240, .3385, .0400), .0215), fold=1., eye=(.2350, .3000, .0232), half=.0150, tilt=3., open=1.02, heavy=.06,
                  tail=.86, tail_r=(.0230, .0205), coat=.0145, ruff=.0020, tail_fur=.0145, cheek_fur=.0095,
                  # 겁이 많고 순하다. 몸을 낮추고 올려다보며 작게 자주 두리번거린다
-                 slant=.20, smile=-.0003, pupil=.92, neck_down=13., look=(5, -5, -4), ear_lay=9., upright=-7., tail_up=-10., stir=.7, flick=.5, twitch=1.6),
+                 slant=.20, smile=-.0003, pupil=.84, neck_down=13., look=(5, -5, -4), ear_lay=9., upright=-7., tail_up=-10., stir=.7, flick=.5, twitch=1.6),
     # 검정: 날렵한 단모. 다리와 꼬리가 길고 귀가 크다
     'black': dict(girth=.77, tall=.034, neck=.78, limb=.80, wide=.000, head=(1.26, 1.20, 1.14), shift=(-.006, .004, 0),
                   ear=((.196, .3275, .0275), (.199, .3700, .0420), .0275), half=.0146, tilt=10., open=.88, heavy=.12,
                   tail=1.16, tail_r=(.0150, .0110), coat=.0085, ruff=.0010, tail_fur=.0090, cheek_fur=.0060, leg_fur=.0045,
                   # 호기심이 많다. 목을 빼고 고개를 갸웃하며 귀를 앞으로 세운다
-                  slant=-.05, smile=.0005, pupil=.50, neck_down=8., look=(9, 0, 13), ear_turn=-8., upright=3., tail_up=12., stir=1.7, flick=1.6, twitch=1.5, blink=.8),
+                  slant=-.05, smile=.0005, pupil=.42, neck_down=8., look=(9, 0, 13), ear_turn=-8., upright=3., tail_up=12., stir=1.7, flick=1.6, twitch=1.5, blink=.8),
 }
 FLOOR, HIP = .03, .15                                 # 이 사이가 늘거나 줄어 다리 길이가 달라진다
 
