@@ -70,6 +70,8 @@ void fragment() {
 	col = mix(col,vec3(.105,.10,.094)*(.7+.7*speck)*(1.-.35*min(ring,1.)),cover);
 	col *= 1.-.55*joint*(1.-cover)*(1.-drain);
 	col *= .86+.34*broad;
+	// N269·N265·N277 사진의 누런 기를 맞춘다.
+	col *= vec3(1.34,1.19,.97);
 	ALBEDO = col;
 	ROUGHNESS = mix(.74,.9,speck);
 }

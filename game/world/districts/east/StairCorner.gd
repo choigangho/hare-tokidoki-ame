@@ -50,18 +50,6 @@ func post_signs(height: Callable) -> void:
 	finish_tubes(tubes,12)
 	close("StairSigns_")
 
-func disc(at: Vector3,r: float,h: float,tint: String) -> void:
-	var plate := CylinderMesh.new()
-	plate.top_radius = r
-	plate.bottom_radius = r
-	plate.height = h
-	plate.radial_segments = 32
-	plate.material = part_material(tint)
-	var node := MeshInstance3D.new()
-	node.mesh = plate
-	node.transform = wall*Transform3D(Basis(Vector3.RIGHT,PI/2),at)
-	add_child(node)
-
 # 걷는 사람 그림. at은 몸 가운데, size는 키.
 func walker(at: Vector3,size: float,tint:="f0f1ee") -> void:
 	disc(at+Vector3(0,size*.42,0),size*.10,.006,tint)
@@ -93,17 +81,5 @@ func bikes(height: Callable) -> void:
 			push_error("[town] 계단 발치 자전거 자리의 바닥 높이 없음 "+str(flat))
 			continue
 		var turn := Basis(Vector3.UP,item[1])*Basis(Vector3.RIGHT,.07)
-		prop("bicycle",Vector3(flat.x,y,flat.y),1.,turn,paint())
+		prop("bicycle",Vector3(flat.x,y,flat.y),1.,turn,bike_finish())
 		feet.append(Vector3(flat.x,y,flat.y))
-
-# 원본 소품에 색이 비어 있어 부품마다 칠한다.
-func paint() -> Dictionary:
-	var out := {}
-	for item: Array in [["P_tire","25262a",.9,0.],["P_chrome","b9bcbc",.35,.6],["P_bike_frame","3f5f8a",.4,.2],["P_saddle","5a3a28",.7,0.],
-			["P_grip","4a2f22",.8,0.],["P_basket","77706a",.7,.2],["P_rack","8f9393",.45,.5],["P_fender","aeb2b2",.4,.5]]:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(item[1])
-		mat.roughness = item[2]
-		mat.metallic = item[3]
-		out[item[0]] = mat
-	return out

@@ -1,6 +1,6 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## N277 둘레 본통 가게. 남쪽은 흰 판벽집·청록 셔터집·좁은 가게, 북쪽은 흰 세로살집이다.
-## 칸 나눔과 높이는 N277 수평 사진의 벽 밑선에서 쟀다(눈높이 1.5 m 가정). 간판은 크기와 자리만 두고 글자는 비운다.
+## 칸 나눔과 높이는 N277 수평 사진의 벽 밑선에서 쟀다(눈높이 1.5 m 가정). 간판 상호는 모두 지어냈다.
 const BOARDS := "2#b7b1a2"
 const TIMBER := "5b3423"
 const FASCIA := "b98d5c"
@@ -13,6 +13,7 @@ const LATTICE := "a3402f"
 func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
+	load_type()
 	for house: Dictionary in world.houses:
 		if house.id=="B2501":
 			# 이 구간의 길 높이는 3.25~3.29 m다.
@@ -83,6 +84,8 @@ func board_shop() -> void:
 	# 옆으로 내민 빈 간판
 	b(11.92,3.62,.52,.14,1.22,.62,"d9d5cb")
 	b(11.92,3.62,.52,.15,1.02,.46,"a8443a")
+	raised("お好み焼　ともしび",m,2.46,.222,.44,"f3efe4")
+	flag("鉄\n板\n焼",11.92,3.62,.52,.075,.29,"f1ece0",5)
 	close("Board_")
 
 # 붉은 팔각 살창 기둥, 물결 살창, 청록 셔터 세 짝
@@ -122,6 +125,9 @@ func relief_shop() -> void:
 	# 세로로 단 빈 간판
 	b(8.20,4.10,.46,.16,1.95,.56,"9a94ab")
 	b(8.20,4.10,.46,.17,1.70,.40,"a9a3b6")
+	flag("鞄\nミ\nナ\nカ\nミ",8.20,4.10,.46,.085,.31,"c23a34",9)
+	block("ミナカミ",R-.75,2.46,.248,.25,"ece8da",6)
+	block("かばん",R-1.62,2.56,.248,.15,"b8433a",4)
 	close("Relief_")
 
 # 좁은 가게: 어두운 파란 셔터, 나무 간판, 작은 창, 갈색 널
@@ -143,6 +149,9 @@ func narrow_shop() -> void:
 	b(m-.1,4.02,.13,2.5,.09,.12,"9c988c")
 	b(m-.1,4.82,.09,2.4,1.32,.05,"4#8a6a45")
 	b(L-.02,3.85,.40,.13,3.1,.50,"6f9d80")
+	raised("くだもの　日和",m,2.415,.222,.23,"efe8d6")
+	paint("くだものの\n日和",m+.55,2.83,.282,.19,"28382f")
+	flag("く\nだ\nも\nの\n日\n和",L-.02,3.85,.40,.065,.40,"1f4a38",6)
 	close("Narrow_")
 
 # 북쪽: 흰 세로살을 두른 2층과 셔터 한 짝

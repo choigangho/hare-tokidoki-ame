@@ -133,15 +133,6 @@ func hooded(x: float,y: float,w: float,h: float) -> void:
 	b(x,y+h*.5+.17,.21,w+.34,.04,.36,FLASH)
 	b(x,y-h*.5-.08,.13,w+.16,.04,.14,FLASH)
 
-# 벽에 붙은 글자
-func paint(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
-	letter(words,wall*Vector3(x,y,z),metres,tint,atan2(wall.basis.z.x,wall.basis.z.z),70.)
-
-# 띄워 붙인 글자. 뒤에 어두운 그림자를 한 겹 둔다.
-func raised(words: String,x: float,y: float,z: float,metres: float,tint: String) -> void:
-	paint(words,x+.012,y-.014,z-.008,metres,"2d3336")
-	paint(words,x,y,z,metres,tint)
-
 func tin_tower(house: Dictionary) -> void:
 	const TOP := 11.0
 	const Z := 3.2

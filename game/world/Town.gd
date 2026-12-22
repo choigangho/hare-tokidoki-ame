@@ -524,6 +524,7 @@ func _ready() -> void:
 		street_east.name = "StreetEast"
 		add_child(street_east)
 		street_east.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_east.feet)
 		var stair_corner := preload("res://world/districts/east/StairCorner.gd").new()
 		stair_corner.name = "StairCorner"
 		add_child(stair_corner)
