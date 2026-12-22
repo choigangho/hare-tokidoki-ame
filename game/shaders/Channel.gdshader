@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, fog_disabled;
+render_mode unshaded;
 uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D relief : hint_default_black, filter_linear, repeat_disable;
 uniform vec4 ferry;

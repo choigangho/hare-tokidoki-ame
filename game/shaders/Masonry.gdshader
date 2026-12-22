@@ -3,6 +3,7 @@ shader_type spatial;
 
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // 굽은 담의 옆면에는 첫 단면부터 쌓아 온 거리를 사용한다.
+uniform bool east_bank = false;
 uniform bool along_path = false;
 // 첫 배수구의 좌표와 관 간격. 배수구가 없는 벽은 그대로 둔다.
 uniform vec3 outlets = vec3(0.);
@@ -11,6 +12,10 @@ varying float upright;
 
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	// F6에 새로 쌓은 석축 앞에서는 지형 경계의 기존 돌벽도 포장 아래로 내린다.
+	if (!east_bank && p.x>91.65 && p.x<95.7 && p.z< -72.38 && p.z> -75.2 && p.y<31.18) {
+		VERTEX.y -= max(0.,p.y-29.49);
+	}
 	vec3 n = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	wall = stone_plane(p,n);
 	upright = 1.-step(.7071,abs(n.y));
@@ -33,6 +38,9 @@ void fragment() {
 	float run = smoothstep(.075,.174,wash.g+.35*(grit.g-.11));
 	vec2 p = wall*vec2(2.72,3.95) + .68*vec2(grit.r,sand.b)+.48*wash.rg;
 	p.x += .16*sin(p.y*1.3);
+	if (east_bank) {
+		p += (grit.gb + wash.rg * .6 - vec2(.2)) * vec2(1.4,1.8);
+	}
 	vec2 base = floor(p);
 	vec2 f = fract(p);
 	float first = 9.;
@@ -75,6 +83,11 @@ void fragment() {
 		float stain = (1.-smoothstep(.012,spread,dx))*smoothstep(-.03,.012,down);
 		stain *= 1.-smoothstep(.11,.57+.14*sin(round(slot)*2.9),down);
 		ALBEDO *= 1.-stain*clamp(.56-sand.g,.15,.54);
+	}
+	if (east_bank) {
+		vec3 lime = vec3(.34,.295,.25)*(.62+grit*2.25+sand*1.25);
+		ALBEDO = mix(ALBEDO*1.85,lime,.44) * clamp(.63 + sand.r * 2.6 + grit.b * 1.35,.62,1.55);
+		EMISSION = ALBEDO*.081;
 	}
 	ROUGHNESS = .95;
 }

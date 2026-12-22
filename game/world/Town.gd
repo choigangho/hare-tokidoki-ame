@@ -46,13 +46,54 @@ func pot(at: Vector3,radius: float,color: String) -> void:
 	super.pot(at,radius,color)
 	walker.pots.append(at)
 
+var measure_f6 := false
+
+func mark_f6(stage: String) -> void:
+	if measure_f6:
+		print("[timing] ",stage," ",Time.get_ticks_msec())
+
+func capture_f6(village: Districts) -> void:
+	port_facades(village)
+	port_houses(village)
+	limit_distant_details()
+	preview = true
+	mark_f6("ready")
+	await capture_views(village,false,true)
+
 func _ready() -> void:
-	build_alley(true)
+	var args_f6 := OS.get_cmdline_user_args()
+	var cells := args_f6.find("--f6-cells")
+	var fast := cells>=0 and "--f6-fast" in args_f6
+	measure_f6 = cells>=0
+	mark_f6("start")
+	build_alley(true,fast)
+	mark_f6("alley")
 	var village := Districts.new()
 	village.name = "Districts"
+	if cells>=0:
+		if cells+1>=args_f6.size() or not args_f6[cells+1].is_absolute_path() or not (
+			"--shot" in args_f6 and "--n288" in args_f6 and args_f6.find("--select-east")>cells+1
+		):
+			get_tree().quit(2)
+			return
+		village.local_folder = args_f6[cells+1]
 	var full := village.build()
+	mark_f6("cells")
+	if cells>=0 and not full:
+		get_tree().quit(2)
+		return
 	if full:
 		add_child(village)
+		if fast:
+			print("[f6] fast")
+			# N288은 보행 높이만 사용한다. LN144와 역 시설은 촬영 시야 밖이다.
+			walker.load_map()
+			if walker.heightmap.is_empty():
+				get_tree().quit(2)
+				return
+			build_hills(village,-1,true)
+			await capture_f6(village)
+			return
 		walker.pots.append_array(village.pots)
 		# LN092 바다 쪽 포장 끝에서 9 cm 안쪽. 굽이의 넓어진 모서리도 따라간다.
 		road_fence(PackedVector3Array([
@@ -78,6 +119,7 @@ func _ready() -> void:
 		track_line.concrete = village.surface_texture("Concrete048")
 	track_line.build_track_posts()
 	walker.lamp_posts.append_array(PowerLine.TRACK_POSTS)
+	mark_f6("tracks")
 	var bay_index := -1
 	for house: Dictionary in world.houses:
 		if house.id=="B2367":
@@ -103,19 +145,10 @@ func _ready() -> void:
 				shop.stone = village.surfaces.get("Concrete034")
 				var width := shop.build(house,side)
 				walker.pots.append_array(shop.pots)
-				if house.id=="B2491" and side==1:
-					walker.gallery = shop
-				var depth := .42 if house.id=="B2492" else (.28 if side==2 else .19)
+				var depth := .42 if house.id=="B2492" else .12
 				for x: float in [.13,width-.13]:
 					var pt := shop.to_global(Vector3(x,0,depth))
 					walker.shop_edges.append(Vector2(pt.x,pt.z))
-		if full and house.id in ["B2566","B2567"]:
-			var windows := preload("res://world/districts/harbor/PortWindows.gd").new()
-			add_child(windows)
-			windows.concrete = village.surfaces.get("Concrete034")
-			windows.timber = village.surface_texture("Wood098")
-			windows.build(house)
-			walker.port_windows.append(windows)
 		if full and house.id=="B2232":
 			walker.bindery = preload("res://world/districts/shopping/Bindery.gd").new()
 			add_child(walker.bindery)
@@ -140,9 +173,6 @@ func _ready() -> void:
 			add_child(balcony)
 			balcony.hillside(house)
 		if full and house.id=="B2559":
-			var rack := preload("res://world/buildings/DryingRack.gd").new()
-			add_child(rack)
-			rack.build(house)
 			var fish_shop := preload("res://world/districts/harbor/FishShop.gd").new()
 			add_child(fish_shop)
 			fish_shop.timber = village.surface_texture("Wood098")
@@ -182,10 +212,6 @@ func _ready() -> void:
 			lane.name = "BakeryLane"
 			add_child(lane)
 			lane.furnish(house,walker)
-			var flats := preload("res://world/districts/shopping/CycleFlats.gd").new()
-			flats.name = "CycleFlats"
-			add_child(flats)
-			flats.furnish(house,walker,village)
 		if full and house.id=="B2558":
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
@@ -255,37 +281,12 @@ func _ready() -> void:
 		beam(a-Vector3.UP*.046,b-Vector3.UP*.046,.12,.134,"aaa8a0","Concrete034")
 	backdrop(full)
 	walker.configure(world,line,stair_start,landing,full)
+	mark_f6("roads")
 	if full:
-		walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
-		add_child(walker.hill)
-		walker.hill.masonry = village.finish("Masonry")
-		walker.west_rise = preload("res://world/districts/west/WestRise.gd").new()
-		add_child(walker.west_rise)
-		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
-		walker.hill.harbor_turn.road_material = village.finish("Paving")
-		walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at)
-		village.plant_groups(walker.hill.orchard_trail.plants)
-		walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
-		add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
-		# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
-		if bay_index>=0 and not walker.hill.bay_house.is_empty():
-			house_polys[bay_index] = walker.hill.bay_house
-			walker.homes[bay_index] = walker.hill.bay_house
-			var garden_data := ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/"
-			var rooftops := preload("res://world/districts/harbor/BayRoofs.gd").new()
-			add_child(rooftops)
-			rooftops.build()
-			village.plant_groups(walker.hill.tile_beds)
-			for root_at: Vector3 in walker.hill.bay_shrubs:
-				plant(garden_data,"shrub",root_at,.29+.106*sin(3.*root_at.z),.95)
-			for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
-					Vector4(122.41,12.95,-61.58,.79),Vector4(123.22,12.93,-61.18,.68),
-					Vector4(124.03,12.81,-60.81,.84),Vector4(124.62,12.81,-60.99,.48),
-					Vector4(125.39,12.36,-60.87,.75),Vector4(126.48,11.64,-60.92,.62)]:
-				plant(garden_data,"shrub",Vector3(bed.x,bed.y,bed.z),bed.w*.56,.94)
-			plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
-			for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
-				plant(garden_data,"shrub",root_at,.83,1.58)
+		build_hills(village,bay_index,false)
+		if cells>=0:
+			await capture_f6(village)
+			return
 		walker.hill.school_plots.verge(walker.height_at)
 		var tile_garden := preload("res://world/districts/hillside/TileGarden.gd").new()
 		add_child(tile_garden)
@@ -334,9 +335,9 @@ func _ready() -> void:
 		var grove := Grove.new()
 		add_child(grove)
 		grove.build()
-		walker.water_gate = preload("res://world/districts/harbor/WaterGate.gd").new()
-		add_child(walker.water_gate)
-		walker.water_gate.build(world.channel.portal.stair)
+		var culvert := preload("res://world/districts/harbor/WaterGate.gd").new()
+		add_child(culvert)
+		culvert.build(world.channel.portal.stair)
 		seat_hint = Label.new()
 		walking_fov = camera.fov
 		seat_hint.text = "E"
@@ -435,15 +436,7 @@ func _ready() -> void:
 		stone_lane.name = "StoneLane"
 		add_child(stone_lane)
 		stone_lane.build(village.finish("Masonry"))
-		var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
-		add_child(port_house)
-		port_house.build()
-		var high_windows := preload("res://world/buildings/HighWindows.gd").new()
-		add_child(high_windows)
-		high_windows.build(village.surface_texture("Wood098"))
-		var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
-		add_child(print_shop)
-		print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
+		port_facades(village)
 		var noodles := preload("res://world/districts/shopping/NoodleShop.gd").new()
 		add_child(noodles)
 		noodles.timber = village.surface_texture("Wood098")
@@ -452,16 +445,7 @@ func _ready() -> void:
 		add_child(coffee)
 		coffee.timber = village.surface_texture("Wood098")
 		coffee.build()
-		var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
-		add_child(lower_house)
-		lower_house.downhill(village.finish("Masonry"))
-		for upper: bool in [false,true]:
-			var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
-			add_child(link_home)
-			link_home.link_house(upper)
-		var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
-		add_child(ridge_windows)
-		ridge_windows.build()
+		port_houses(village)
 		var verge := preload("res://world/districts/west/WestVerge.gd").new()
 		add_child(verge)
 		verge.build(village.finish("Masonry"),walker.west_edge)
@@ -510,9 +494,57 @@ func _ready() -> void:
 		var park := WestPark.new()
 		add_child(park)
 		park.build(village.surface_texture("Wood098"),walker.height_at,village.surface_texture("Concrete048"))
-		var bridge_yard := preload("res://world/roads/BridgeYard.gd").new()
-		add_child(bridge_yard)
-		bridge_yard.build()
+		var car_park := preload("res://world/roads/CarPark.gd").new()
+		car_park.name = "CarPark"
+		add_child(car_park)
+		car_park.lay(village)
+		var plaza := preload("res://world/roads/Plaza.gd").new()
+		plaza.name = "Plaza"
+		add_child(plaza)
+		plaza.lay(village)
+		if DisplayServer.get_name() != "headless":
+			var plaza_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
+			add_child(plaza_mirror)
+			plaza_mirror.build(camera,plaza.mirror_foot(),-PI*.5,false,true)
+		var high_street := preload("res://world/districts/east/HighStreet.gd").new()
+		high_street.name = "HighStreet"
+		add_child(high_street)
+		high_street.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(high_street.posts(walker.height_at))
+		var street_mouth := preload("res://world/districts/east/StreetMouth.gd").new()
+		street_mouth.name = "StreetMouth"
+		add_child(street_mouth)
+		street_mouth.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_mouth.posts(walker.height_at))
+		var street_mid := preload("res://world/districts/east/StreetMid.gd").new()
+		street_mid.name = "StreetMid"
+		add_child(street_mid)
+		street_mid.build(world,village,walker.height_at)
+		var street_east := preload("res://world/districts/east/StreetEast.gd").new()
+		street_east.name = "StreetEast"
+		add_child(street_east)
+		street_east.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(street_east.feet)
+		var stair_corner := preload("res://world/districts/east/StairCorner.gd").new()
+		stair_corner.name = "StairCorner"
+		add_child(stair_corner)
+		stair_corner.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(stair_corner.feet)
+		var back_lane := preload("res://world/districts/east/BackLane.gd").new()
+		back_lane.name = "BackLane"
+		add_child(back_lane)
+		back_lane.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(back_lane.feet)
+		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
+		lane_south.name = "LaneSouth"
+		add_child(lane_south)
+		lane_south.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(lane_south.feet)
+		var arcade := preload("res://world/districts/east/Arcade.gd").new()
+		arcade.name = "Arcade"
+		add_child(arcade)
+		arcade.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(arcade.feet)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
@@ -596,6 +628,26 @@ func _ready() -> void:
 		avenue.name = "Avenue"
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		var west_road := preload("res://world/districts/east/WestRoad.gd").new()
+		west_road.name = "WestRoad"
+		add_child(west_road)
+		west_road.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(west_road.feet)
+		var backs := preload("res://world/districts/east/AvenueBacks.gd").new()
+		backs.name = "AvenueBacks"
+		add_child(backs)
+		backs.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(backs.feet)
+		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
+		shops.name = "AvenueShops"
+		add_child(shops)
+		shops.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(shops.feet)
+		var hall := preload("res://world/districts/east/WhiteHall.gd").new()
+		hall.name = "WhiteHall"
+		add_child(hall)
+		hall.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(hall.feet)
 		walker.east_avenue = preload("res://world/roads/EastAvenue.gd").new()
 		add_child(walker.east_avenue)
 		walker.east_avenue.stone = village.surfaces.get("Concrete034")
@@ -609,20 +661,11 @@ func _ready() -> void:
 		bank.timber = sail_row.timber
 		bank.plaster = village.surfaces.get("Concrete034")
 		bank.hillside()
-		var yard := preload("res://world/districts/station/CycleYard.gd").new()
-		add_child(yard)
-		var foot := avenue.branch_point(walker,11.5,9.8)
-		var front := avenue.branch_point(walker,10.5,9.8)-foot
-		front.y = 0
-		yard.build(foot,front.normalized(),village)
-		walker.cycle_yard = yard
-		if has_node("CycleFlats"):
-			village.plant_groups(get_node("CycleFlats").verge(walker))
+		if full:
 			var tree_lane := TreeLane.new()
 			tree_lane.name = "TreeLane"
 			add_child(tree_lane)
 			tree_lane.build(village,walker)
-		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",yard.to_global(Vector3(.39,.09,-.025)),1.03,1.35)
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
@@ -649,6 +692,10 @@ func _ready() -> void:
 				add_child(bridge)
 				bridge.build(item,village.surface_texture("Concrete048"))
 				bridge.join_approach(walker.hill.rails,walker.fence[-1])
+				var rail_bank := preload("res://world/districts/east/RailBank.gd").new()
+				rail_bank.name = "RailBank"
+				add_child(rail_bank)
+				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
@@ -856,6 +903,121 @@ func _ready() -> void:
 				[Vector3(384,42.56,220),Vector3(344,14,275)]])
 			var pier := Vector2(285.95,-1.1)
 			views.append([Vector3(pier.x,walker.height_at(pier)+Walk.EYE,pier.y),Vector3(379,5,270)])
+		if "--f6" in OS.get_cmdline_user_args():
+			# 인쇄소에서 목조집까지 굽이마다 양방향을 보행 눈높이로 찍는다.
+			if not full:
+				push_error("[town] F6 촬영 전에 전체 지도를 생성하세요.")
+				get_tree().quit(1)
+				return
+			views.clear()
+			var lane := PackedVector2Array([Vector2(79.39,-70.51),Vector2(88.38,-70.70),
+				Vector2(93.35,-71.36),Vector2(99.36,-72.31)])
+			for direction: int in [1,-1]:
+				for step in range(lane.size()-1):
+					var i := step if direction>0 else lane.size()-1-step
+					var p := lane[i]
+					var aim := lane[i+direction]
+					var eye := Vector3(p.x,walker.height_at(p)+Walk.EYE,p.y)
+					views.append([eye,Vector3(aim.x,walker.height_at(aim)+Walk.EYE-.35,aim.y)])
+		if "--high-windows" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[110.43,76.93,114.1,78.2,30.45],[109.68,76.18,112.04,75.47,31.36],
+					[115.42,80.05,113.6,77.6,30.25],[117.84,83.62,114.9,79.42,30.55],
+					[110.43,76.93,109.92,73.85,29.56],[112.74,77.66,111.66,75.12,31.03],
+					[111.4,75.55,113.4,78.2,30.43],[120.48,81.19,119.8,80.56,27.35]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				assert(is_finite(h),str(flat))
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+		if "--brick-bend" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[99.36,72.31,104.03,73.68,31.1],[103.25,73.38,108.32,75.4,31.5],
+					[109.68,76.18,106.1,71.6,30.94],[110.43,76.93,105.2,74.1,31.25],
+					[104.03,73.68,99.36,72.31,31.05]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				assert(is_finite(h),str(flat))
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+		if "--press-bend" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[67.7,77.92,64.8,82.6,32.55],[65.13,80.42,64.8,85.45,33.46],
+					[64.88,84.97,65.1,80.59,31.88],[62.16,81.81,67.6,79.18,32.61],
+					[69.49,75.85,64.56,81.11,32.53]]:
+				var flat := Vector2(aim[0],-aim[1])
+				var h := walker.height_at(flat)
+				assert(is_finite(h),str(flat))
+				views.append([Vector3(flat.x,h+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
+		if "--fork-light" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			camera.fov = 59.
+			add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
+			add_reference_view(Vector2(93.55,-72.09),-68.,4.)
+			add_reference_view(Vector2(93.55,-72.09),35.,-9.)
+			add_reference_view(Vector2(92.81,-71.4),-7.,1.)
+			add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+			views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+		if "--air-study" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			camera.fov = 55.
+			for i in AIR.size():
+				views.append([Vector3(92.,47.,-82.),Vector3(79.,28.,-25.)])
+				add_reference_view(Vector2(93.63,-71.69),-27.,-4.)
+		if "--n288" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			camera.fov = 90.
+			# N287과 N291 쪽 통행로를 기준으로 원본 방위를 한 번만 회전한다.
+			var flat := Vector2(93.55,-72.09)
+			var heading := -24.
+			var args := OS.get_cmdline_user_args()
+			var angles := [Vector2(0,0),Vector2(315,-25),Vector2(0,-25),Vector2(45,-25)]
+			if "--west-fit" in args:
+				angles = [Vector2(270,0),Vector2(270,-25),Vector2(315,-25)]
+			if "--bed" in args:
+				angles = [Vector2(315,-25),Vector2(270,0)]
+			if "--ring" in args:
+				angles.clear()
+				for i in 8:
+					angles.append(Vector2(i*45,0))
+			elif "--sides" in args:
+				angles = [Vector2(270,0),Vector2(135,0),Vector2(0,0)]
+			for angle: Vector2 in angles:
+				add_reference_view(flat,wrapf(heading+angle.x,0.,360.),angle.y,31.20)
+			if "--bed" in args:
+				add_reference_view(Vector2(89.83,-73.49),103.,-48.)
+				add_reference_view(Vector2(93.05,-73.05),288.,-38.)
+			if "--west-fit" in args:
+				add_reference_view(Vector2(90.37,-71.27),268.,-18.)
+				add_reference_view(Vector2(85.39,-70.38),104.,-16.)
+			if "--landing" in args:
+				add_reference_view(Vector2(89.32,-73.48),96.,-25.)
+		if "--upper-fork" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			const Steps := preload("res://world/districts/harbor/GardenSteps.gd")
+			for aim: Vector3 in [Vector3(0,7.5,14),Vector3(4.95,7.5,13),Vector3(10.82,179,-19),Vector3(10.82,7.5,-8)]:
+				var foot := Steps.FOOT+Steps.UPHILL*Steps.TURN+Steps.RIGHT*aim.x
+				add_reference_view(Vector2(foot.x,foot.z),aim.y,aim.z)
+			camera.fov = 90.
+			add_reference_view(Vector2(93.55,-72.09),246.,0.)
+			add_reference_view(Vector2(93.55,-72.09),291.,0.)
+		if "--press-reference" in OS.get_cmdline_user_args() and full:
+			if "--n288" not in OS.get_cmdline_user_args():
+				views.clear()
+			camera.fov = 90.
+			if "--survey" in OS.get_cmdline_user_args():
+				add_reference_view(Vector2(65.8,-80.2),90.,0.)
+				add_reference_view(Vector2(65.8,-80.2),135.,-25.)
+				add_reference_view(Vector2(67.7,-77.),315.,-25.)
+			else:
+				add_reference_view(Vector2(64.38,-80.76),-43.5,0.,33.39)
+				add_reference_view(Vector2(64.38,-80.76),1.5,-25.,33.39)
+				add_reference_view(Vector2(65.67,-80.53),91.,-25.,33.33)
+		if "--garden-steps" in OS.get_cmdline_user_args() and full:
+			views.clear()
+			for aim: Array in [[93.35,71.06,93.46,73.8,31.72],[92.88,72.04,90.3,75.1,31.9],
+					[89.32,73.48,93.55,72.09,30.92],[90.37,70.96,93.55,72.09,31.3],
+					[93.04,71.18,93.61,72.68,30.13],[94.28,71.58,93.55,72.09,30.52]]:
+				var flat := Vector2(aim[0],-aim[1])
+				views.append([Vector3(flat.x,walker.height_at(flat)+Walk.EYE,flat.y),Vector3(aim[2],aim[4],-aim[3])])
 		if "--harbor" in OS.get_cmdline_user_args():
 			views.clear()
 			for xy: Vector2 in [Vector2(92,88.625),Vector2(84.875,134),Vector2(94,174.875),Vector2(92.875,187.75),Vector2(158.625,215),Vector2(280.875,275.75)]:
@@ -1015,21 +1177,117 @@ func _ready() -> void:
 				[Vector3(216,49,-42),Vector3(181,7,-86)],
 				[Vector3(194,15,-62),Vector3(153,8,-87)],
 				[Vector3(88,94,-208),Vector3(188,1,-63)]])
-		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
-		for i in range(views.size()):
-			if ferry_test:
-				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
-			show_view(i)
-			await get_tree().create_timer(0.24).timeout
-			await RenderingServer.frame_post_draw
-			var result := get_viewport().get_texture().get_image().save_png(folder.path_join("hare-town-%d.png" % i))
-			if result != OK:
-				push_error("[town] 화면 저장 실패 " + folder)
-				get_tree().quit(1)
-				return
-		get_tree().quit()
+		await capture_views(village,ferry_test,full)
 	elif not agent_render and DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
+	walker.hill = preload("res://world/districts/hillside/Hill.gd").new()
+	add_child(walker.hill)
+	walker.hill.masonry = village.finish("Masonry")
+	if not local_shot:
+		walker.west_rise = preload("res://world/districts/west/WestRise.gd").new()
+		add_child(walker.west_rise)
+		walker.west_rise.build(world.lanes,walker.hill,village.surface_texture("Concrete048"),walker.hill.masonry)
+	walker.hill.harbor_turn.road_material = village.finish("Paving")
+	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
+	mark_f6("hill")
+	village.plant_groups(walker.hill.orchard_trail.plants)
+	walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
+	add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))
+	# 구운 집이 안쪽으로 물러난 경우에만 같은 윤곽으로 보행 경계를 갱신한다.
+	if (local_shot or bay_index>=0) and not walker.hill.bay_house.is_empty():
+		if not local_shot:
+			house_polys[bay_index] = walker.hill.bay_house
+			walker.homes[bay_index] = walker.hill.bay_house
+		var garden_data := ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/"
+		var rooftops := preload("res://world/districts/harbor/BayRoofs.gd").new()
+		add_child(rooftops)
+		rooftops.build()
+		village.plant_groups(walker.hill.tile_beds)
+		for root_at: Vector3 in walker.hill.bay_shrubs:
+			plant(garden_data,"shrub",root_at,.29+.106*sin(3.*root_at.z),.95)
+		for bed: Vector4 in [Vector4(121.35,15.55,-62.57,.78),Vector4(121.16,15.56,-63.06,.65),
+				Vector4(122.41,12.95,-61.58,.79),Vector4(123.22,12.93,-61.18,.68),
+				Vector4(124.03,12.81,-60.81,.84),Vector4(124.62,12.81,-60.99,.48),
+				Vector4(125.39,12.36,-60.87,.75),Vector4(126.48,11.64,-60.92,.62)]:
+			plant(garden_data,"shrub",Vector3(bed.x,bed.y,bed.z),bed.w*.56,.94)
+		plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
+		for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
+			plant(garden_data,"shrub",root_at,.83,1.58)
+
+func port_facades(village: Districts) -> void:
+	var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+	add_child(port_house)
+	port_house.build()
+	var high_windows := preload("res://world/buildings/HighWindows.gd").new()
+	add_child(high_windows)
+	high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
+	var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
+	add_child(print_shop)
+	print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
+
+func port_houses(village: Districts) -> void:
+	var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+	add_child(lower_house)
+	lower_house.downhill(village.finish("Masonry"))
+	for upper: bool in [false,true]:
+		var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
+		add_child(link_home)
+		link_home.link_house(upper)
+	var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
+	add_child(ridge_windows)
+	ridge_windows.build()
+
+func capture_views(village: Districts,ferry_test: bool,full: bool) -> void:
+	var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
+	var selection := OS.get_cmdline_user_args()
+	var pick := selection.find("--select-east")
+	var names := PackedStringArray()
+	if pick>=0:
+		if pick+2>=selection.size():
+			get_tree().quit(2)
+			return
+		folder = selection[pick+1]
+		if DirAccess.make_dir_absolute(folder)!=OK:
+			get_tree().quit(2)
+			return
+		views.clear()
+		camera.fov = 90.
+		for key in selection.slice(pick+2):
+			match key:
+				"F6_135_0": add_reference_view(Vector2(93.55,-72.09),111.,0.,31.20)
+				"F6_135_-25": add_reference_view(Vector2(93.55,-72.09),111.,-25.,31.20)
+				"F6_090_0": add_reference_view(Vector2(93.55,-72.09),66.,0.,31.20)
+				"F6_180_0": add_reference_view(Vector2(93.55,-72.09),156.,0.,31.20)
+				"inside": add_reference_view(Vector2(96.82,-72.16),82.,-16.)
+				"back": add_reference_view(Vector2(100.12,-72.47),270.,-12.)
+				_:
+					get_tree().quit(2)
+					return
+			names.append(key)
+	for i in range(views.size()):
+		if ferry_test:
+			village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
+		if "--air-study" in OS.get_cmdline_user_args() and full:
+			set_air(floori(i*.5)%AIR.size())
+		show_view(i)
+		if pick<0:
+			await get_tree().create_timer(0.24).timeout
+		elif i==0:
+			await RenderingServer.frame_post_draw
+			mark_f6("warm")
+		await RenderingServer.frame_post_draw
+		mark_f6("draw")
+		var result := get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png" if pick>=0 else "hare-town-%d.png" % i))
+		mark_f6("save")
+		if result != OK:
+			push_error("[town] 화면 저장 실패 " + folder)
+			get_tree().quit(1)
+			return
+	if "--f6-fast" in selection:
+		print("[f6] saved ",names.size())
+	get_tree().quit()
 
 # 자기 표시 거리가 없는 작은 소품만 대상으로 삼는다. 긴 난간과 집은 유지한다.
 func limit_distant_details() -> void:
@@ -1188,6 +1446,14 @@ func route_views() -> void:
 			views.append([at,aim])
 			print("[town] 시점 ", views.size()-1," ",id," ",at)
 
+func add_reference_view(flat: Vector2,heading: float,pitch: float,height := -INF) -> void:
+	var h := height if is_finite(height) else walker.height_at(flat)+Walk.EYE
+	print("[F6] ",flat," ",h," ",heading," ",pitch)
+	assert(is_finite(h))
+	var eye := Vector3(flat.x,h,flat.y)
+	var ray := Vector3.FORWARD.rotated(Vector3.RIGHT,deg_to_rad(pitch))
+	views.append([eye,eye+ray.rotated(Vector3.UP,-deg_to_rad(heading))])
+
 func show_view(i: int) -> void:
 	camera.position = views[i][0]
 	camera.look_at(views[i][1])
@@ -1215,6 +1481,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif event.keycode == KEY_G:
+			set_fine_detail(not fine_detail)
+		elif event.keycode == KEY_F7:
+			set_air((air_index+1)%AIR.size())
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:
@@ -1467,14 +1737,16 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 		var flat := Vector2(at.x,at.z)
 		edge.append(flat)
 		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
-		if i>0:
+		# 육교 쪽(x>230.2)의 난간은 RailBank.gd가 그린다.
+		var drawn := ridge or west_track or last.x<230.2 or i==0
+		if i>0 and drawn:
 			rail.span(last-Vector3.UP*0.087,at-Vector3.UP*0.087,0.212,0.40,"8a8477")
 			rail.span(last+Vector3.UP*0.128,at+Vector3.UP*0.128,0.227,0.04,"b4ad9c")
 			for height: float in [0.42,0.72,1.075]:
 				var off := Vector3.UP*height
 				var width := 0.048 if height>1 else 0.027
 				rail.span(last+off,at+off,width,width,"798e89" if height>1 else "526660")
-		if ridge or i%2==0:
+		if ridge or (i%2==0 and drawn):
 			rail.piece(at+Vector3.UP*0.61,Vector3(0.066,0.96,0.066),"536c67")
 			rail.piece(at+Vector3.UP*0.177,Vector3(0.118,0.067,0.118),"464b45")
 			rail.piece(at+Vector3.UP*1.08,Vector3(0.078,0.067,0.078),"8b9c91")

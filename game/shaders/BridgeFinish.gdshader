@@ -28,13 +28,17 @@ void fragment() {
 		ROUGHNESS = .58+rust*.32;
 	} else {
 		float side = 1.1-abs(p.z);
-		if (p.x>corner-1.1) {
-			side = min(1.1-(p.x-corner),min(1.1+p.z,max(1.1-p.z,p.x-corner+1.1)));
-		}
+		if (p.x>corner) side = 1.4-abs(p.z+.25);
 		float edge = 1.-smoothstep(.07,.35,side+.14*(broad-.17));
 		float stain = edge*(.17+.45*grime);
 		vec3 stone = tint*(.13+1.51*broad+fine*.82);
 		ALBEDO = mix(stone,vec3(.084,.069,.055),stain);
 		ROUGHNESS = .92;
 	}
+	// 밑면은 하늘빛이 들지 않는다. 사진(N241)에서 흰 기둥의 약 3할 밝기다. 환경광만으로는 어두워지지 않아 색을 낮춘다.
+	float under = smoothstep(.2,.8,-face.y);
+	float damp = smoothstep(.30,.42,.65*drip+.35*broad);
+	float joint = 1.-smoothstep(.008,.022,abs(fract(p.x/2.4)-.5)*2.4);
+	ALBEDO *= mix(vec3(1.),vec3(.30,.285,.26)*(.8+.6*broad)*(1.-.30*damp)*(1.-.35*joint),under);
+	SPECULAR = mix(.5,.1,under);
 }

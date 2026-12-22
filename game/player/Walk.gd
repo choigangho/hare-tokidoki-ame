@@ -4,6 +4,8 @@ const EavesWalk := preload("res://world/districts/hillside/EavesWalk.gd")
 const MarketPark := preload("res://world/districts/harbor/MarketPark.gd")
 const FlowerBoat := preload("res://world/districts/harbor/FlowerBoat.gd")
 const ShoreSteps := preload("res://world/districts/harbor/ShoreSteps.gd")
+const HighWindows := preload("res://world/buildings/HighWindows.gd")
+const GardenSteps := preload("res://world/districts/harbor/GardenSteps.gd")
 const PortPass := preload("res://world/districts/harbor/PortPass.gd")
 const SLIDE_ANGLES := [0.0,0.52,-0.52,1.05,-1.05,1.38,-1.38]
 const EYE := 1.56
@@ -51,10 +53,8 @@ const WestRise := preload("res://world/districts/west/WestRise.gd")
 var west_rise: WestRise
 var railway: Railway
 var bridge: Bridge
-var water_gate: Node3D
 var tea: Node3D
 var cycle_yard: Node3D
-var gallery: Node3D
 const StairPorch := preload("res://world/districts/hillside/StairPorch.gd")
 const LanePorch := preload("res://world/districts/hillside/LanePorch.gd")
 const Bindery := preload("res://world/districts/shopping/Bindery.gd")
@@ -268,13 +268,23 @@ func height_at(flat: Vector2) -> float:
 				h = lerpf(a.y,b.y,t)
 		if is_finite(h) or heightmap.is_empty():
 			return h
-	if hill and flat.x>93. and flat.x<103. and absf(flat.y+72.5)<1.5:
+	if hill and HighWindows.AREA.has_point(flat):
+		var upper_step := HighWindows.floor_at(flat)
+		if is_finite(upper_step):
+			return upper_step
+	if hill and flat.x>93. and flat.x<103. and absf(flat.y+73.5)<2.4:
 		var first_step := preload("res://world/districts/harbor/PortSteps.gd").floor_at(flat)
 		if is_finite(first_step):
 			return first_step
+	if hill and GardenSteps.AREA.has_point(flat):
+		var garden_step := GardenSteps.floor_at(flat)
+		if is_finite(garden_step):
+			return garden_step
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if hill and is_finite(ground):
+		ground = preload("res://world/districts/hillside/F6Section.gd").road_level(flat,ground)
 	if not is_finite(ground):
 		for step in shop_landings:
 			var offset: Vector2 = flat-step.origin
@@ -357,8 +367,6 @@ func height_at(flat: Vector2) -> float:
 			ground = preload("res://world/districts/harbor/SailRow.gd").floor_at(flat,ground)
 	if east_avenue and flat.x>343. and flat.x<349. and absf(flat.y+131.)<2.:
 		ground = preload("res://world/districts/shopping/Barber.gd").floor_at(flat,ground)
-	if gallery and absf(flat.x-gallery.position.x)<5. and absf(flat.y-gallery.position.z)<5.:
-		ground = gallery.gallery_floor(flat,ground)
 	if hill and absf(flat.x-272.53)<1.7:
 		ground = preload("res://world/districts/harbor/HarborGarden.gd").floor_at(flat,ground)
 	if hill and absf(flat.x-202.)<4. and absf(flat.y+199.)<4.:
@@ -430,6 +438,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if hill and GardenSteps.AREA.has_point(at) and GardenSteps.blocked(at):
+		return true
 	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
 		return true
 	if shore_entry and ShoreSteps.AREA.has_point(at) and ShoreSteps.blocked(at):
@@ -497,8 +507,6 @@ func near_obstacle(at: Vector2) -> bool:
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
 		return true
 	if cycle_yard and cycle_yard.blocked(at):
-		return true
-	if water_gate and water_gate.blocked(at):
 		return true
 	if tide_cafe and Rect2(166.,-119.,12.,8.).has_point(at) and tide_cafe.blocked(at):
 		return true

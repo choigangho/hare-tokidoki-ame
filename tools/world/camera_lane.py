@@ -1,6 +1,4 @@
 """LN030·031·116. 카메라 가게 앞 골목을 기준으로 육교에서 귤 가게까지 내려가는 돌길."""
-import json
-
 import numpy as np
 from entries import solids
 
@@ -46,9 +44,8 @@ def paving(z,mask,x0,y0,scale):
         z[row[path],col[path]] = h
     if mask is None:
         return
-    # 화단과 집터의 좁은 틈에 발이 빠지지 않도록 경계석 안쪽은 비운다.
+    # 낮아지는 계단과 동쪽 집 사이의 막다른 틈으로 발이 들어가지 않게 비운다.
     bed = (x>.11)&(x<6.98)&(d>SIDE-.14)&(d<4.49)
-    bed |= (x>6.6)&(x<7.65)&(d>3.41)&(d<5.01)
     mask[row[bed],col[bed]] = True
 
 
@@ -73,31 +70,14 @@ def build(groups):
                 box(x+sign*w*.35,SIDE-.145,h-.002,.027,.084,.008,(.045,.052,.05))
         if a<.62 or a>5:
             box(a+.045,(start+edge)/2,h+.002,.046,edge-start-.06,.006,(.223,.222,.204))
-    # 돌담은 집을 따라 낮아지며 끝난다. 골목 바깥으로 돌출된 옛 삼각 면을 함께 감싼다.
+    # N290 사진에서 계단은 동쪽 집에 붙는다. 옛 화단 자리는 집 벽까지 같은 높이의 콘크리트로 채운다.
     for i in range(14):
-        x = .31+i*.481
-        depth = min(1.44,1.64-.165*x)
-        box(x,SIDE+depth/2,3.692,.481,depth,.72,(.138,.106,.077))
-        box(x,SIDE+.077,3.724,.472,.154,.55,(.214,.204,.184))
-        box(x,SIDE+.077,3.757,.477,.173,.05,(.343,.331,.302))
-        if i in (0,13):
-            box(x+(-.16 if i==0 else .16),SIDE+depth/2,3.74,.14,depth,.61,(.28,.26,.224))
-    # 마지막 집 모서리의 돌받침. 선홈통 옆까지 마감한다.
-    box(7.17,4.29,3.697,.53,1.46,.69,(.215,.2,.17))
-    for i in range(3):
-        box(7.17,3.795+.48*i,3.749,.544,.472,.086,(.35,.332,.286))
-    box(7.605,4.91,3.705,.35,.98,.69,(.27,.25,.218))
+        x = .31+i*.52
+        h = next((q[3] for q in BAYS if q[0]<=x<q[1]),BAYS[-1][3])
+        depth = 1.98-.137*x
+        tone = .262+.011*(i%3)
+        box(x,SIDE+depth/2,h-.006,.514,depth,.6,(tone,tone*.985,tone*.94))
+    # 마지막 집 모서리의 기초
+    box(7.42,4.29,3.42,.5,1.5,.62,(.255,.25,.238))
     axes = np.array([[X[0],0,-X[1]],[0,1,0],[-D[0],0,D[1]]])
     solids(groups,np.array([ORIGIN[0],0,-ORIGIN[1]]),axes,parts,'Paving')
-
-
-def garden(path):
-    plants = json.loads(path.read_text())
-    rng = np.random.default_rng(116)
-    for i in range(22):
-        x = .46+i*.279
-        d = SIDE+.36+rng.uniform(0,max(.02,.69-.11*x))
-        p = ORIGIN+x*X+d*D
-        kind = 'ajisai' if i in (1,4,5,12,17) else 'sedge'
-        plants.append([kind,p[0],3.682,-p[1],rng.uniform(.77,1.13),rng.uniform(0,6.28)])
-    path.write_text(json.dumps(plants,separators=(',',':')))

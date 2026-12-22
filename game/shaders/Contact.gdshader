@@ -3,6 +3,8 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 
 #include "res://shaders/CloudField.gdshaderinc"
 uniform vec3 sun_ray;
+uniform float sun_strength = 1.;
+uniform bool fine_detail = false;
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -39,6 +41,18 @@ void fragment(){
 		float s = small.y*VIEWPORT_SIZE.y*pixel*1.4142;
 		shade += crease(SCREEN_UV,unpack_z,z,small,s)
 			+ crease(SCREEN_UV,unpack_z,z,small*vec2(1.,-1.),s);
+		// 높은 해상도에서는 같은 거리를 대각선과 가로세로로 교차해 계단과 난간 밑을 부드럽게 한다.
+		if (fine_detail) {
+			vec2 diag = floor(span*.7071+.5)/VIEWPORT_SIZE;
+			float dr = diag.y*VIEWPORT_SIZE.y*pixel*1.4142;
+			vec2 near_uv = floor(span*.59+.5)/VIEWPORT_SIZE;
+			float nr = near_uv.y*VIEWPORT_SIZE.y*pixel;
+			shade += crease(SCREEN_UV,unpack_z,z,diag,dr)
+				+ crease(SCREEN_UV,unpack_z,z,diag*vec2(1.,-1.),dr)
+				+ crease(SCREEN_UV,unpack_z,z,vec2(near_uv.x,0.),nr)
+				+ crease(SCREEN_UV,unpack_z,z,vec2(0.,near_uv.y),nr);
+			shade *= .55;
+		}
 	}
 	ALBEDO = vec3(.009,.018,.038);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
@@ -49,5 +63,22 @@ void fragment(){
 	vec2 uv = cloud_at(world,sun_ray,TIME);
 	float cover = textureLod(summer_clouds,uv,3.4).r;
 	float shade_cloud = smoothstep(.466,.686,cover)*(1.-smoothstep(230.,1100.,range_m));
-	ALPHA = 1.-(1.-contact)*(1.-.31*shade_cloud);
+	float shadow = 1.-(1.-contact)*(1.-.28*shade_cloud*sun_strength);
+	// 해를 바라볼 때만 하늘이 열린 방향을 깊이 버퍼에서 샘플링한다.
+	float beam = 0.;
+	vec3 light = mat3(VIEW_MATRIX)*sun_ray;
+	if (fine_detail && light.z<-.42 && sun_strength>.01 && z<120.) {
+		vec4 clip = PROJECTION_MATRIX*vec4(light,0.);
+		vec2 sun = clip.xy/clip.w*.5+.5;
+		vec2 step_uv = (sun-SCREEN_UV)*.036;
+		float open_sky = 0.;
+		for (int i=1;i<=16;i++) {
+			vec2 uv2 = SCREEN_UV+step_uv*float(i);
+			if (any(lessThan(uv2,vec2(.002))) || any(greaterThan(uv2,vec2(.998)))) break;
+			open_sky += 1.-step(.000001,textureLod(depth_map,uv2,0.).r);
+		}
+		beam = open_sky*.009*sun_strength*smoothstep(1.,13.,z)*smoothstep(.53,1.,dot(normalize(ray),light));
+	}
+	ALPHA = shadow+beam*(1.-shadow);
+	ALBEDO = mix(ALBEDO,vec3(1.,.79,.45),beam/max(.001,ALPHA));
 }

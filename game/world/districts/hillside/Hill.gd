@@ -75,15 +75,7 @@ func part_material(tint: String) -> Material:
 		return strip
 	return super.part_material(tint)
 
-func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable()) -> void:
-	aggregate = cement
-	var file := "res://generated/hill.json"
-	if not FileAccess.file_exists(file):
-		push_warning("[town] 전망길 마감 자료 없음")
-		return
-	landing_texture = concrete
-	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	curbs.set_smooth_group(-1)
+func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	school_door_rail()
 	var quay_shops := preload("res://world/districts/harbor/QuayShops.gd").new()
 	add_child(quay_shops)
@@ -110,12 +102,24 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	bath_fence.trellis()
 	rails.append(PackedVector3Array(bath_fence.FORK))
 	limits.append(Rect2(215.7,-132.5,6.6,4.8))
+
+func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null,f6_only := false) -> void:
+	aggregate = cement
+	var file := "res://generated/hill.json"
+	if not FileAccess.file_exists(file):
+		push_warning("[town] 전망길 마감 자료 없음")
+		return
+	landing_texture = concrete
+	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	curbs.set_smooth_group(-1)
+	if f6_only:
+		# 사전 생성한 노드의 수명은 유지하되 원거리 형상 생성을 생략한다.
+		for child in [rain_row,thread_row,harbor_door,bath_fence,school_plots,wash]:
+			add_child(child)
+	else:
+		build_neighbours(timber,cement)
 	var records: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	join_landings(records)
-	# 인쇄소 동쪽, 철길이 내려다보이는 차도 아스팔트 가장자리에서 22 cm 물린 자리.
-	port_barrier([[77.16,69.67,31.26],[78.21,69.49,31.24],[79.25,69.34,31.21],[80.30,69.24,31.18],
-		[81.35,69.20,31.15],[82.35,69.17,31.12],[83.34,69.13,31.08],[84.39,69.09,31.03],
-		[85.48,69.12,30.96],[86.55,69.26,30.88],[87.54,69.40,30.76],[88.53,69.53,30.61],[89.52,69.66,30.42]])
 	bay_parapet(BayLane.BRICK_START)
 	tile_beds.append_array([["kaki",79.96,27.79,-65.,.98,1.24],["lemon",86.,26.84,-66.,1.08,.7],
 		["shrub",79.,28.6,-67.,.88,2.],["shrub",80.,27.84,-66.,.84,1.],
@@ -125,6 +129,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var extension: Array = []
 	var turn: Array = []
 	for record: Dictionary in records:
+		if f6_only and record.lane not in ["bay_stairs","port_link","LN011_port","tile_pass"]:
+			continue
 		if record.lane=="ridge_link":
 			var gable := preload("res://world/districts/hillside/RidgeGable.gd").new()
 			add_child(gable)
@@ -155,12 +161,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var lane := BayLane.new()
 			add_child(lane)
 			for edge in lane.build(tile_beds,part_material,ground):
-				var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
-				for point in edge:
-					bounds = bounds.expand(Vector2(point.x,point.z))
-				rails.append(edge)
-				limits.append(bounds.grow(.35))
+				wall_boundary(edge)
 			leaves.verge(lane.shade_frame(),ground)
+			for at: Vector3 in lane.verge_leaves:
+				leaves.deposit(at)
 			for i in record.setback.size()-1:
 				var xy: Array = record.setback[i]
 				bay_house.append(Vector2(xy[0],xy[1]))
@@ -288,7 +292,18 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var tiles := preload("res://world/roads/ChannelTiles.gd").new()
 			add_child(tiles)
 			tiles.build(timber)
+		if record.lane=="LN011_port":
+			var bend := preload("res://world/districts/harbor/PressBend.gd").new()
+			add_child(bend)
+			wall_boundary(bend.build(part_material,tile_beds,timber))
 		for points: Array in record.rails:
+			if record.lane=="LN011_port" and points!=record.rails[-1]:
+				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
+				var edge := PackedVector3Array()
+				for row: Array in points:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
 				continue
@@ -363,15 +378,42 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			porch(record.lips[-1])
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)
-	fence(port_steps.build(concrete),true)
-	for p: Vector3 in [Vector3(91.,30.76,-73.),Vector3(91.6,30.63,-73.18),Vector3(92.1,30.66,-73.5),
-			Vector3(92.63,30.33,-73.33),Vector3(93.,30.35,-73.55),Vector3(93.4,30.59,-74.04),
-			Vector3(94.,30.65,-74.42),Vector3(94.4,30.59,-74.48),Vector3(94.91,30.68,-74.87),
-			Vector3(94.35,31.03,-75.14),Vector3(93.48,31.62,-75.49),Vector3(92.95,31.37,-74.77),
-			Vector3(94.,31.52,-75.72),Vector3(93.6,31.89,-76.13)]:
-		var kind := "fern" if p.x>93. or p.z< -74. else "ajisai"
-		tile_beds.append([kind,p.x,p.y-.072,p.z,.79+.18*sin(p.x*6.8),p.x*5.2])
+	wall_boundary(port_steps.build(concrete,rock))
+	var annex := PackedVector3Array()
+	for pt: Vector2 in [Vector2(.52,.62),Vector2(.52,1.39),Vector2(1.81,1.39),Vector2(3.11,1.45),Vector2(3.11,.62)]:
+		annex.append(port_steps.transform*Vector3(pt.x,.32,pt.y))
+	wall_boundary(annex)
+	var garden_steps := preload("res://world/districts/harbor/GardenSteps.gd").new()
+	add_child(garden_steps)
+	garden_steps.build(part_material,rock,concrete)
+	tile_beds.append(["kusu",89.26,29.91,-69.32,.93,1.8])
+	for local: Vector3 in [Vector3(.769,1.78,.29),Vector3(.771,1.47,.15),Vector3(.775,1.98,.24)]:
+		var at := garden_steps.transform*local
+		tile_beds.append(["fern",at.x,at.y,at.z,.34,local.y*7.])
+	leaves.rng.seed = 288
+	if ground.is_valid():
+		for j in 180:
+			var x := leaves.rng.randf_range(90.3,98.4)
+			var side := -1. if j%3==0 else 1.
+			var z := -71.4-.134*(x-93.55)+side*leaves.rng.randf_range(.34,.68)
+			var y: float = ground.call(Vector2(x,z))
+			if is_finite(y) and absf(y-29.6)<.74:
+				leaves.deposit(Vector3(x,y,z))
+	for i in 87:
+		var x := leaves.rng.randf_range(.51,garden_steps.END)
+		var y := garden_steps.upper_height(x)
+		var z := -garden_steps.TURN+leaves.rng.randf_range(.32,.46)*(-1 if i%3 else 1)
+		leaves.deposit(garden_steps.transform*Vector3(x,y,z))
+	for k in 38:
+		var i: int = [0,2,3,6,10][k%5]
+		var x := leaves.rng.randf_range(.16,.44)*(-1 if k%3 else 1)
+		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
+	if not f6_only:
+		build_outskirts(concrete,ground,extension,turn)
+	finish_hill()
+
+func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
 	gym_lane()
 	stationery_lane()
 	east_bridges()
@@ -438,6 +480,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	var stand := FruitStand.new()
 	add_child(stand)
 	stand.build()
+
+func finish_hill() -> void:
 	curbs.generate_normals()
 	var stone := MeshInstance3D.new()
 	stone.mesh = curbs.commit()
@@ -482,6 +526,13 @@ func inn_landing() -> void:
 		var x := -1.835+.11*j
 		vines.tendril(vines,Vector3(x,.023,-.6),.44+.345*sin(j*.46)+.034*j,j*.71,true)
 	vines.finish_bank()
+
+func wall_boundary(edge: PackedVector3Array) -> void:
+	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
+	for p in edge:
+		bounds = bounds.expand(Vector2(p.x,p.z))
+	rails.append(edge)
+	limits.append(bounds.grow(.35))
 
 func landing_rail(edge: PackedVector3Array) -> void:
 	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
@@ -1558,14 +1609,10 @@ func bay_parapet(post: Vector3) -> void:
 		Vector3(110.05,30.17,-75.44),
 		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
 		Vector3(112.21,30.,-75.42)]))
-	var bounds := Rect2(Vector2(post.x,post.z),Vector2.ZERO)
-	for p in edge:
-		bounds = bounds.expand(Vector2(p.x,p.z))
-	rails.append(edge)
-	limits.append(bounds.grow(.35))
-	# 창살 아래로 돌아가는 끝단은 배수로 위의 낮은 턱만 남긴다.
+	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
+	wall_boundary(edge.slice(0,-1))
+	wall_boundary(preload("res://world/buildings/HighWindows.gd").boundary())
 	curb_run(edge.slice(6,-1),false,.74)
-	curb_run(edge.slice(-2),false,.16)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74

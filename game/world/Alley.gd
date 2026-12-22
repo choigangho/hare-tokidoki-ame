@@ -4,7 +4,12 @@ const StairPath := preload("res://world/roads/StairPath.gd")
 var surfaces: Dictionary = {}
 var camera := Camera3D.new()
 var sunlight := DirectionalLight3D.new()
+# 햇빛 받은 바닥에서 위로 되비치는 약한 빛. 그림자를 만들지 않는다.
+var bounce := DirectionalLight3D.new()
 var compact_shadows := false
+var fine_detail := false
+var previous_compact := false
+var contact_material: ShaderMaterial
 var plants: Dictionary = {}
 var world: Dictionary
 
@@ -62,8 +67,24 @@ func add_contact_shade(clouds: Texture2D) -> void:
 	shade.set_shader_parameter("summer_clouds",clouds)
 	shade.set_shader_parameter("sun_ray",sunlight.global_basis.z)
 	shade.render_priority = -120
+	contact_material = shade
 	screen.material_override = shade
 	camera.add_child(screen)
+
+# 기기별 기본값과 사용자가 고른 그림자 크기는 고화질을 끄면 복원한다.
+func set_fine_detail(enabled: bool) -> void:
+	if enabled==fine_detail:
+		return
+	if enabled:
+		previous_compact = compact_shadows
+	fine_detail = enabled
+	var viewport := get_viewport()
+	viewport.scaling_3d_scale = 1.5 if enabled else 1.
+	viewport.mesh_lod_threshold = .5 if enabled else 1.
+	if contact_material:
+		contact_material.set_shader_parameter("fine_detail",enabled)
+	set_compact_shadows(false if enabled else previous_compact)
+	print("[town] 고화질 ",enabled)
 
 # 전체 마을의 나무와 그림자 거리는 그대로 두고 첫 두 구간을 눈앞 계단에 집중한다.
 func set_compact_shadows(enabled: bool) -> void:
@@ -74,9 +95,56 @@ func set_compact_shadows(enabled: bool) -> void:
 	sunlight.directional_shadow_split_3 = .42 if enabled else .5
 	sunlight.directional_shadow_blend_splits = enabled
 	sunlight.shadow_blur = .83 if enabled else 1.3
+	sunlight.directional_shadow_max_distance = 48.
+	if fine_detail and not enabled:
+		sunlight.directional_shadow_max_distance = 72.
+		sunlight.directional_shadow_split_1 = .065
+		sunlight.directional_shadow_split_2 = .16
+		sunlight.directional_shadow_split_3 = .41
+		sunlight.directional_shadow_blend_splits = true
+		sunlight.shadow_blur = 1.05
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
 
-func build_alley(in_town: bool) -> void:
+# 고도, 방위, 직사광, 세기, 하늘빛, 세기, 안개색, 끝 거리, 안개 농도, 구름 비율, 바닥 되비침, 세기, 노출
+# 맑은 날은 거리 사진 다섯 곳과 견주어 그늘의 푸른 기를 빼고 바닥에서 되튀는 빛을 더했다.
+const AIR := [
+	[-47.,-32.,"ffe4b6",2.30,"d0d5d6",.42,"a4c7e2",570.,.36,.0,"e8cfa6",.24,1.40],
+	[-52.,-32.,"ffefd8",.54,"d6dbdf",.66,"b9c7d2",348.,.52,.68,"d9d2c4",.06,1.34],
+	[-52.,-32.,"d3e0ee",.18,"b4cbe1",.62,"9baec6",236.,.79,.91,"000000",0.,1.32],
+	[-36.,-48.,"ffdda2",1.92,"cbdadd",.50,"c0d7dc",360.,.43,.28,"e8cfa0",.20,1.37],
+	[-23.,-68.,"ffb36a",3.14,"c3bbd6",.41,"e6ac9e",410.,.52,.12,"e8a878",.16,1.34]
+]
+var air_index := 0
+
+func set_air(index: int) -> void:
+	air_index = index
+	var a: Array = AIR[index]
+	var env := camera.environment
+	sunlight.rotation_degrees = Vector3(a[0],a[1],0)
+	sunlight.light_color = Color(a[2])
+	sunlight.light_energy = a[3]
+	env.ambient_light_color = Color(a[4])
+	env.ambient_light_energy = a[5]
+	env.tonemap_exposure = a[12]
+	bounce.rotation_degrees = Vector3(68,a[1]+180.,0)
+	bounce.light_color = Color(a[10])
+	bounce.light_energy = a[11]
+	bounce.visible = a[11]>0.
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 15.
+	env.fog_depth_end = a[7]
+	env.fog_depth_curve = .87
+	env.fog_density = a[8]
+	env.fog_light_color = Color(a[6])
+	env.fog_sky_affect = .06
+	env.fog_sun_scatter = .12
+	env.sky.sky_material.set_shader_parameter("overcast",a[9])
+	env.sky.sky_material.set_shader_parameter("dusk",index==4)
+	if contact_material:
+		contact_material.set_shader_parameter("sun_ray",sunlight.global_basis.z)
+		contact_material.set_shader_parameter("sun_strength",clampf((a[3]-.6)*.55,0.,1.))
+
+func build_alley(in_town: bool,lighting_only := false) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -87,18 +155,28 @@ func build_alley(in_town: bool) -> void:
 	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.fog_sky_affect = 0.05
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b7cfea")
-	env.ambient_light_energy = 0.445
+	env.ambient_light_color = Color("c9d8e5") if in_town else Color("b7cfea")
+	env.ambient_light_energy = .55 if in_town else .445
 	env.fog_enabled = true
-	env.fog_density = 0.00105 if in_town else 0.00143
+	env.fog_density = .00165 if in_town else 0.00143
 	env.fog_light_color = Color("9bbcd1") if in_town else Color("afd1e9")
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.075
 	env.adjustment_saturation = 1.10
+	if in_town:
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = 1.32
+		env.adjustment_contrast = 1.06
+		env.adjustment_saturation = 1.03
 	camera.environment = env
 	add_child(camera)
 	var sun := sunlight
 	add_child(sun)
+	bounce.visible = false
+	bounce.shadow_enabled = false
+	bounce.light_specular = 0.
+	bounce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(bounce)
 	sun.rotation_degrees = Vector3(-49,28,0)
 	if DisplayServer.get_name()!="headless":
 		var clouds := cloud_field()
@@ -106,17 +184,24 @@ func build_alley(in_town: bool) -> void:
 		if in_town:
 			add_contact_shade(clouds)
 	sun.light_color = Color("ffeacb")
-	sun.light_energy = 2.02
+	sun.light_energy = 1.64 if in_town else 2.02
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 48
 	sun.shadow_blur = 1.3
 	if in_town and DisplayServer.get_name()!="headless":
 		var args := OS.get_cmdline_user_args()
+		set_air(["--cloudy","--rain-air","--clearing","--dusk"].find_custom(func(flag): return flag in args)+1)
 		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
+		if "--fine-detail" in args:
+			set_fine_detail(true)
+	if lighting_only:
+		return
 	var data := ProjectSettings.globalize_path("res://").path_join("assets/map/")
 	world = JSON.parse_string(FileAccess.get_file_as_string(data + "world_v11.json"))
+	# 헐고 주차장으로 바꾼 가게(roads/CarPark.gd)와 새로 지은 흰 집(roads/PlazaHouse.gd). 원본 지도에는 굽기용으로 남아 있다.
+	world.houses = world.houses.filter(func(house: Dictionary) -> bool: return house.id not in ["B2490","B2396","B2494","B2518","B2519"])
 	var house_begin := get_child_count()
 	for house: Dictionary in world["houses"]:
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:

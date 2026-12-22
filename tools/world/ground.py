@@ -14,6 +14,8 @@ import needle_lane
 import port_link
 import upper_bend
 import shop_walk
+import car_park
+import plaza
 import market_fork
 import struct
 import zlib
@@ -134,7 +136,7 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(paths,v,tri)
             if key=='R_conc_stair':
                 crest = crest.union(north_ridge.step_area(v,tri))
-    from shop_steps import existing_steps, shop_bank
+    from shop_steps import existing_steps
     existing_steps(paths,read,tmp,draw,additions)
     # 북서쪽 능선은 지도에 있는 공공 계단과 포장 구간만 연다. 비탈과 집터는 제외한다.
     east_climb.pave_rows(paths,X0,Y0,SCALE,shrine_rise.courses())
@@ -176,7 +178,7 @@ def build_walk(read, tmp, plan, dest, additions):
             draw(z,v,tri)
     court = shrine.court()
     homes = unary_union([Polygon(a['poly']).buffer(.24).difference(court) if a['id']=='B2086'
-                         else Polygon(a['poly']).buffer(.24) for a in world['houses']])
+                         else Polygon(a['poly']).buffer(.24) for a in world['houses'] if a['id'] not in ('B2490','B2396')])
     def polygons(key):
         return unary_union([Polygon(p['ext'],p.get('holes',[])).buffer(0) for p in network[key]])
     no_rail = polygons('rail').difference(polygons('crossings').buffer(.18))
@@ -250,7 +252,8 @@ def build_walk(read, tmp, plan, dest, additions):
     quay.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
-    shop_bank(obstacles,X0,Y0,SCALE)
+    car_park.block(obstacles,X0,Y0,SCALE)
+    plaza.block(obstacles,z,X0,Y0,SCALE)
     camera_lane.paving(z,obstacles,X0,Y0,SCALE)
     summit.clear_foot(obstacles,X0,Y0,SCALE)
     z[obstacles] = VOID

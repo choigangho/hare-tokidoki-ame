@@ -10,20 +10,25 @@ var contact_map: Vector4
 var signed_margin := false
 var surfaces: Dictionary = {}
 var cell_count := 0
+var local_folder := ""
 
 func build() -> bool:
 	var folder := ProjectSettings.globalize_path("res://generated/")
+	var meshes := folder if local_folder.is_empty() else local_folder
 	if not FileAccess.file_exists(folder+"trees.json"):
 		return false
 	for key: String in PARTS:
-		if not FileAccess.file_exists(folder+key+".glb"):
+		if not FileAccess.file_exists(meshes.path_join(key+".glb")):
 			push_warning("[town] 전체 마을 자료가 없어 첫 구역만 표시합니다. tools/world/bake.py 실행 필요")
 			return false
 	load_contact(folder+"contact.bin")
 	for key: String in PARTS:
-		if not read_part(folder+key+".glb"):
+		if not read_part(meshes.path_join(key+".glb")):
 			return false
-	if FileAccess.file_exists(folder+"Coast.glb"):
+	if not local_folder.is_empty() and FileAccess.file_exists(meshes.path_join("Coast.glb")):
+		if not read_part(meshes.path_join("Coast.glb")):
+			return false
+	if local_folder.is_empty() and FileAccess.file_exists(folder+"Coast.glb"):
 		read_part(folder+"Coast.glb")
 		var water := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
@@ -51,7 +56,7 @@ func build() -> bool:
 		add_child(tug)
 		tug.build(channel)
 	grove(folder+"trees.json")
-	print("[town] 전체 마을 묶음 ",cell_count)
+	print("[town] ", "전체 마을" if local_folder.is_empty() else "F6", " 묶음 ",cell_count)
 	return true
 
 func read_part(path: String) -> bool:
@@ -68,6 +73,8 @@ func read_part(path: String) -> bool:
 		var node := MeshInstance3D.new()
 		node.name = label
 		node.mesh = (meshes[i] as GLTFMesh).mesh.get_mesh()
+		if kind in ["Paving","Masonry","Soil"]:
+			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
 		node.material_override = finish(kind)
 		node.visibility_range_end = RANGE.get(kind, 340.0)
 		node.visibility_range_end_margin = 6.0
@@ -246,6 +253,8 @@ func plant_groups(trees: Array) -> void:
 	var batches: Dictionary = {}
 	for tree: Array in trees:
 		var p := Vector3(tree[1],tree[2],tree[3])
+		if not local_folder.is_empty() and Vector2(p.x-94.,p.z+72.).length()>100.:
+			continue
 		if p.x>83. and p.x<88. and absf(p.z+142.)<3. and preload("res://world/districts/hillside/RainRow.gd").on_steps(p):
 			continue
 		if p.x>87. and p.x<90. and absf(p.z+147.6)<1.4 and preload("res://world/districts/hillside/OrchardTrail.gd").distance_to_path(Vector2(p.x,p.z))<.78:
@@ -255,6 +264,11 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		# F6 윗계단 양옆 감나무의 가지가 보행 높이를 침범하지 않도록 옮긴다.
+		if species=="kaki" and p.distance_squared_to(Vector3(87.475,32.154,-75.802))<.01:
+			p = Vector3(86.13,32.24,-75.81)
+		elif species=="kaki" and p.distance_squared_to(Vector3(92.096,34.908,-81.986))<.01:
+			p = Vector3(93.18,34.61,-81.57)
 		# B2317의 지붕과 통로를 비우고, 감나무와 관목은 공원 가장자리로 옮긴다.
 		if species=="kaki" and p.distance_squared_to(Vector3(51.607,3.186,-4.046))<.01:
 			p = Vector3(-21.,2.86,12.3)

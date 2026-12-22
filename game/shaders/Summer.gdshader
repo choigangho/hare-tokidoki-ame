@@ -1,6 +1,8 @@
 shader_type sky;
 #include "res://shaders/CloudField.gdshaderinc"
 
+uniform float overcast = 0.;
+uniform bool dusk = false;
 void sky() {
 	float h = max(EYEDIR.y,0.);
 	float glow = max(0.,dot(EYEDIR,LIGHT0_DIRECTION));
@@ -27,5 +29,6 @@ void sky() {
 		glow *= 1.-.066*edge;
 	}
 	air += vec3(1.,.84,.62)*(.102*pow(glow,9.)+1.3*pow(glow,620.));
-	COLOR = air;
+	if (dusk) air = mix(air, mix(vec3(1.,.48,.26), vec3(.23,.215,.405),smoothstep(.0,.54,h)),.66);
+	COLOR = mix(air,vec3(.52,.61,.72)*(.94-.48*h),overcast);
 }
