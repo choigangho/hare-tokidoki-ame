@@ -428,6 +428,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	leaves.finish(self)
 	if not f6_only:
 		build_outskirts(concrete,ground,extension,turn)
+		var bend_house := preload("res://world/districts/west/SchoolBendHouse.gd").new()
+		add_child(bend_house)
+		bend_house.build(self,timber)
 		preload("res://world/districts/west/SchoolLaneBank.gd").build(self,rock)
 	finish_hill()
 
