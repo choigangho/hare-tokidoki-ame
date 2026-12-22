@@ -17,6 +17,10 @@ const LOAF := "loaf"
 const STONE_FOOT := "pink_stone"
 const PILLAR := "pillar"
 const RED := "red"
+const KERB := "kerb"
+# 모서리에서 두 벽이 만나게 벽을 늘리는 비율: 꺾인 각도 절반의 탄젠트
+const EAST_TURN := 1.34
+const WEST_TURN := .75
 const OLIVE := "olive"
 const JOINT := "a9aaa4"
 const IVORY := "d8d3c4"
@@ -31,11 +35,13 @@ func source(skin: String) -> Array:
 		LOAF:
 			return ["p_mortar_spray",2.6,"e6d7b2"]
 		STONE_FOOT:
-			return ["p_stone_rubble",.85,"ffe3cc"]
+			return ["p_siding_stone",.95,"f2c9a6"]
 		PILLAR:
 			return ["p_lithin",.9,"c4a594"]
 		RED:
 			return ["p_shikkui",3.2,"b0283a"]
+		KERB:
+			return ["p_conc_broom",1.6,"cfc8b8"]
 		OLIVE:
 			return ["p_shikkui",3.2,"68714a"]
 	return super.source(skin)
@@ -57,7 +63,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	bakery_lane(height)
 	bakery_front(height)
 	bakery_top()
-	pave(height,[WEST_TOP+Vector2(-.75,3.2),WEST_TOP,WEST_END+Vector2(-.02,-.1)],[EAST_TOP+Vector2(-.05,.25),EAST_TOP,EAST_END],34.6,22.5,[Vector2(273.4,31.6),Vector2(275.7,24.0)])
+	pave(height,[WEST_TOP+Vector2(-.75,3.2),WEST_TOP,WEST_END+Vector2(-.02,-.1)],[EAST_TOP+Vector2(-.05,.25),EAST_TOP,EAST_END],34.6,22.5,[Vector2(273.4,31.6),Vector2(275.7,24.0)],KERB,.03)
 	apron(height)
 	skins()
 
@@ -179,8 +185,8 @@ func canopy(x0: float,x1: float,low_edge: float,high_edge: float,out: float,skin
 	var long := Vector2(deep,high_edge-low_edge).length()
 	var lo0 := x0-from_corner*out
 	var lo1 := x1+to_corner*out
-	var hi0 := x0-from_corner*FACE
-	var hi1 := x1+to_corner*FACE
+	var hi0 := x0-from_corner*(FACE+.02)
+	var hi1 := x1+to_corner*(FACE+.02)
 	quad([Vector3(lo0,low_edge,out),Vector3(lo1,low_edge,out),Vector3(hi1,high_edge,FACE+.02),Vector3(hi0,high_edge,FACE+.02)],[Vector2(lo0,long),Vector2(lo1,long),Vector2(hi1,0),Vector2(hi0,0)],skin)
 	if from_corner==0.:
 		quad([Vector3(x0,low_edge,FACE),Vector3(x0,low_edge,out),Vector3(x0,high_edge,FACE+.03),Vector3(x0,high_edge,FACE)],[Vector2(0,0),Vector2(deep,0),Vector2(.03,1),Vector2(0,1)],skin)
@@ -189,13 +195,13 @@ func canopy(x0: float,x1: float,low_edge: float,high_edge: float,out: float,skin
 	# 천 안쪽
 	quad([Vector3(lo1,low_edge-.005,out-.01),Vector3(lo0,low_edge-.005,out-.01),Vector3(hi0,high_edge-.01,FACE+.005),Vector3(hi1,high_edge-.01,FACE+.005)],[Vector2(lo1,long),Vector2(lo0,long),Vector2(hi0,0),Vector2(hi1,0)],skin)
 	b((lo0+lo1)*.5,low_edge-.05,out-.005,lo1-lo0,.12,.012,hem)
-	rod(Vector3(lo0,low_edge-.02,out-.05),Vector3(lo1,low_edge-.02,out-.05),.020,"b9bcb8")
+	rod(Vector3(lo0+.10*from_corner,low_edge-.02,out-.05),Vector3(lo1-.10*to_corner,low_edge-.02,out-.05),.020,"b9bcb8")
 	var tilt := wall.basis*Basis(Vector3.RIGHT,atan2(high_edge-low_edge,deep))
 	var count := maxi(1,roundi((x1-x0)/1.55))
 	for i in range(1,count):
 		var x := lerpf(x0,x1,float(i)/count)
 		piece(wall*Vector3(x,(low_edge+high_edge)*.5+.004,(FACE+out)*.5+.004),Vector3(.030,.008,long),shade,tilt)
-	for i in count+1:
+	for i in range(1 if from_corner>0. else 0,count if to_corner>0. else count+1):
 		var x := lerpf(x0+.05,x1-.05,float(i)/count)
 		bar(Vector3(x,low_edge-.02,FACE+.02),Vector3(x,low_edge-.03,out-.05),.022,"9da19e")
 
@@ -214,7 +220,7 @@ func fish_lane(height: Callable) -> void:
 	const TOP := 6.62
 	const LILAC := "aaa6a4"
 	var w := EAST_TOP.distance_to(EAST_END)
-	clad(FROM,w,2.20,TOP,FACE,WHITE_TILE)
+	clad(FROM,w+FACE*EAST_TURN,2.20,TOP,FACE,WHITE_TILE)
 	joints(FROM+.02,w-.01,2.42,TOP-.10,FACE+.006,[Rect2(7.70,3.55,1.32,.62),Rect2(6.60,2.3,.80,4.3)])
 	b((FROM+w)*.5,TOP+.02,.06,w-FROM+.1,.10,.24,"b6b6b0")
 	# 우묵한 뒷문
@@ -266,15 +272,8 @@ func fish_lane(height: Callable) -> void:
 			b(x,.17+k*.066,.206,.31,.030,.016,"8f918c")
 		b(x,1.02,.21,.33,.06,.02,"c0c0ba")
 	disc(Vector3(7.13,1.0,.22),.028,.05,"77797a")
-	# 셔터 두 칸
-	b(9.60,1.10,.12,3.9,2.3,.04,SHADE)
-	b(7.72,1.05,.20,.12,2.24,.14,"b9b9b3")
-	for i in 2:
-		shutter(7.78+i*1.86,1.84,.02,1.78,"0#b3b4b0",.17)
-	b(9.63,1.02,.24,.07,2.06,.06,"cfd0cb")
-	b(9.60,1.93,.31,3.8,.30,.03,"8f8c88")
-	b(9.60,-.03,.26,3.8,.10,.30,"7f7e77")
-	clad(11.44,w,-.35,2.30,FACE,WHITE_TILE)
+	fishmonger(height)
+	clad(11.44,w+FACE*EAST_TURN,-.35,2.30,FACE,WHITE_TILE)
 	quad([Vector3(11.44,-.35,.02),Vector3(11.44,-.35,FACE),Vector3(11.44,2.3,FACE),Vector3(11.44,2.3,.02)],[Vector2(0,.35),Vector2(.1,.35),Vector2(.1,-2.3),Vector2(0,-2.3)],WHITE_TILE)
 	canopy(7.52,w,1.86,2.80,.52,RED,"8f2030","8c1f2f",0.,1.33)
 	cloth_words("魚しず",8.75,.44,1.86,2.80,.52,.36,"f3efe6",7)
@@ -285,12 +284,105 @@ func fish_lane(height: Callable) -> void:
 	b(8.08,3.86,.195,.52,.42,.006,"9fb0b2")
 	close("MouthFish_")
 
+# 문을 연 생선 가게(N360, 2025년 사진). 유리 진열대와 냉장고, 나무문 앞 의자들.
+func fishmonger(height: Callable) -> void:
+	const CHERRY := "8f4c28"
+	const DEEP := "743a1d"
+	const STEEL := "b7bab7"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 360
+	b(9.60,1.0,.12,3.84,2.2,.04,"2b2622")
+	b(7.76,1.0,.20,.10,2.2,.16,"8b857a")
+	b(9.60,1.99,.22,3.8,.20,.12,DEEP)
+	# 진열대 뒤 창과 물건
+	b(8.72,1.56,.15,1.72,.72,.02,"4a534e")
+	for x: float in [7.90,8.46,9.02,9.56]:
+		b(x,1.56,.17,.05,.74,.04,"a9aaa3")
+	b(8.72,1.24,.26,1.74,.04,.24,STEEL)
+	for i in 12:
+		var h := rng.randf_range(.09,.24)
+		b(7.98+i*.135,1.26+h*.5,.27+rng.randf()*.05,rng.randf_range(.07,.12),h,.08,["a43b30","d8cdb2","71543a","c9893f","e6e2d6"][i%5])
+	b(8.12,1.56,.20,.26,.20,.012,"d9bd84")
+	paint("本日の魚",8.12,1.58,.21,.050,"4a2f1d")
+	# 유리 진열대
+	b(8.49,.23,.42,1.02,.50,.56,STEEL)
+	b(8.49,.03,.43,.98,.10,.56,"4a4d4b")
+	b(8.49,.79,.40,1.00,.62,.50,"cfd8d6")
+	b(8.49,1.12,.41,1.06,.05,.58,"c9ccc8")
+	for y: float in [.50,.80]:
+		b(8.49,y,.66,.98,.02,.03,"8f9694")
+		for i in 6:
+			b(8.08+i*.165,y+.045,.665,.14,.055,.02,"eceee9")
+			b(8.08+i*.165,y+.085,.668,.11,.035,.02,["9fb2b8","c77a5e","8197a1","d9b59a"][rng.randi()%4])
+	for x: float in [7.99,8.49,8.99]:
+		b(x,.80,.675,.020,.62,.02,STEEL)
+	# 흰 냉장고
+	b(9.37,.61,.42,.62,1.20,.54,"e2e3df")
+	for side: float in [-.145,.145]:
+		b(9.37+side,.72,.695,.26,.84,.012,"8d9d9b")
+		for k in 3:
+			b(9.37+side,.42+k*.27,.703,.24,.014,.008,"dfe3e0")
+			for i in 3:
+				b(9.37+side+(i-1)*.075,.485+k*.27,.703,.055,.11,.006,["c9533f","e7d9a7","5b7f6b","dad8cf"][rng.randi()%4])
+	b(9.37,.13,.695,.50,.14,.012,"55595a")
+	b(9.37,1.17,.695,.58,.07,.012,"c4473a")
+	# 나무문 세 짝
+	b(10.58,1.0,.17,1.76,2.10,.06,CHERRY)
+	for i in 3:
+		var x := 9.99+i*.585
+		b(x,1.27,.205,.44,1.12,.015,"6b5f4e")
+		b(x,1.63,.212,.42,.30,.006,"8d7c60")
+		b(x,1.02,.212,.40,.05,.006,"b98a55")
+		b(x+.08,.90,.212,.05,.20,.006,"5a3b26")
+		b(x,.38,.207,.42,.48,.02,DEEP)
+		b(x-.29,1.0,.215,.05,2.0,.03,DEEP)
+		disc(Vector3(x-.06,1.66,.218),.045,.006,"f0dca8")
+	b(10.24,1.02,.235,.035,.34,.04,"3a3029")
+	b(9.99,1.32,.216,.20,.26,.006,"e8e4d8")
+	# 바닥 깔개의 물고기
+	b(10.02,.030,.98,.78,.014,.60,"d6d3c9")
+	for i in 11:
+		var t := (i-5)/5.
+		b(9.98+t*.24,.040,.98,.050,.006,.36*sqrt(maxf(.06,1.-t*t)),"26272a")
+	b(10.29,.040,.98,.05,.006,.24,"26272a")
+	b(10.24,.040,.98,.07,.006,.10,"26272a")
+	b(9.80,.044,.93,.03,.006,.03,"d6d3c9")
+	# OPEN 판, 칠판을 올린 걸상 둘, 차림판, 의자 둘
+	b(10.56,.12,.66,.30,.17,.03,"211d1a")
+	block("OPEN",10.56,.12,.678,.085,"efe9da",3)
+	for i in 2:
+		var x := 10.86+i*.36
+		b(x,.44,.42,.30,.045,.28,["8a5a38","9c3f38"][i])
+		for lx: float in [-.11,.11]:
+			for lz: float in [-.10,.10]:
+				b(x+lx,.21,.42+lz,.03,.43,.03,"6e452b")
+		b(x,.62,.36,.24,.30,.02,"5d3d28")
+		b(x,.62,.372,.20,.25,.01,"242b29")
+		for k in 4:
+			b(x-.01,.70-k*.05,.379,.13-.02*(k%2),.010,.004,"b9c0b6")
+	b(11.56,.62,.27,.44,.92,.03,"7a5233")
+	b(11.56,.64,.288,.38,.80,.012,"d8cfae")
+	for i in 6:
+		b(11.47+(i%2)*.18,.90-(i/2)*.22,.297,.15,.13,.006,["a86a45","c3a05f","7f8c72"][i%3])
+	for i in 2:
+		var x := 11.30+i*.58
+		b(x,.45,.66,.40,.045,.38,"c9b49b")
+		b(x,.45,.66,.42,.025,.40,"3b3634")
+		b(x,.74,.46,.40,.16,.025,"8a5f3c")
+		for lx: float in [-.18,.18]:
+			bar(Vector3(x+lx,0.,.84),Vector3(x+lx,.44,.80),.022,"2f2d2c")
+			bar(Vector3(x+lx,0.,.44),Vector3(x+lx,.82,.45),.022,"2f2d2c")
+	b(12.02,1.18,.23,.20,.30,.16,"2b3436")
+	b(12.02,1.24,.315,.13,.03,.006,"8fa39f")
+	for at: Vector2 in [Vector2(8.25,.42),Vector2(8.75,.42),Vector2(9.37,.42),Vector2(11.04,.42),Vector2(11.30,.60),Vector2(11.88,.60)]:
+		stand(at.x,at.y,height)
+
 # 바다 쪽 흰 앞면(N374 H315, N378 H000)
 func fish_front() -> void:
 	var w := line(EAST_END,SEA_END,GRADE)
 	const TOP := 6.62
 	const LIFT := .20
-	clad(0.,w,-.35,TOP,FACE,WHITE_TILE)
+	clad(-FACE*EAST_TURN,w+FACE,-.35,TOP,FACE,WHITE_TILE)
 	joints(.02,w-.02,3.18,TOP-.10,FACE+.006,[Rect2(2.95,4.12,2.2,1.6),Rect2(6.45,3.98,1.95,1.75)])
 	b(w*.5,TOP+.02,.06,w+.2,.10,.24,"b6b6b0")
 	# 넓은 나무 틀 창. 안쪽에 진열이 비친다.
@@ -335,9 +427,9 @@ func fish_front() -> void:
 	b(7.42,5.70,.34,1.98,.06,.44,"8f918c")
 	close("MouthFront_")
 	w = line(SEA_END,BACK_END,GRADE)
-	clad(0.,w,-.35,TOP,.0,WHITE_TILE)
-	window(2.2,4.7,1.2,1.0,-.02,ALU)
-	window(4.6,1.7,.8,.7,-.02,ALU)
+	clad(-FACE,w+FACE,-.35,TOP,FACE,WHITE_TILE)
+	window(2.2,4.7,1.2,1.0,FACE,ALU)
+	window(4.6,1.7,.8,.7,FACE,ALU)
 	w = line(BACK_END,SPLIT,GRADE)
 	clad(0.,w,-.35,TOP,.0,WHITE_TILE)
 	roof([EAST_END,SEA_END,BACK_END,SPLIT],GRADE+TOP,"a5a49c")
@@ -390,16 +482,18 @@ func railing(x: float,y: float,w: float,high: float) -> void:
 func bakery_lane(height: Callable) -> void:
 	var w := line(WEST_END,WEST_TOP,GRADE)
 	const TOP := 11.60
-	clad(0.,5.72,.48,TOP,FACE,LOAF)
+	clad(-FACE*WEST_TURN,5.72,.48,TOP,FACE,LOAF)
+	clad(-(FACE+.01)*WEST_TURN,.26,.50,2.10,FACE+.01,PILLAR)
 	clad(5.72,w+.10,-.35,TOP,FACE,LOAF)
-	clad(0.,5.72,-.35,.50,.19,STONE_FOOT)
-	b(2.86,.52,.19,5.74,.06,.16,"cfc0a4")
+	clad(-.19*WEST_TURN,5.72,-.35,.50,.19,STONE_FOOT)
+	stones(-.14,5.72,.0,.49,.19,361)
+	b(2.80,.52,.19,5.90,.06,.16,"cfc0a4")
 	# 진열창 둘과 골진 기둥
 	b(1.08,1.27,.15,1.60,1.50,.05,IVORY)
-	b(1.08,1.27,.185,1.48,1.38,.02,"77878a")
-	tree_mark(Vector3(1.10,1.62,.205),.17)
-	block("麦ふね製パン",1.10,1.36,.206,.115,"2f6b45",4)
-	notices(.44,1.72,.66,1.14,361)
+	b(1.08,1.27,.185,1.48,1.38,.02,"cfcabb")
+	tree_mark(Vector3(1.10,1.44,.205),.16)
+	block("麦ふね製パン",1.10,1.18,.206,.115,"2f6b45",4)
+	notices(.44,1.72,.64,.98,361)
 	bay(1.90,2.44,.52,2.10,FACE,.17,PILLAR)
 	b(4.05,1.27,.15,3.16,1.50,.05,IVORY)
 	b(4.05,1.27,.185,3.04,1.38,.02,"2f3a3d")
@@ -489,6 +583,22 @@ func bakery_lane(height: Callable) -> void:
 	ivy(w,height)
 	close("MouthBakery_")
 
+# 켜를 맞춰 쌓은 분홍빛 자연석. 돌마다 길이와 색, 튀어나온 정도가 조금씩 다르다.
+func stones(x0: float,x1: float,y0: float,y1: float,z: float,seed_index: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_index
+	var rows := roundi((y1-y0)/.092)
+	var high := (y1-y0)/rows
+	for j in rows:
+		var x := x0
+		while x<x1-.02:
+			var w := minf(rng.randf_range(.12,.30),x1-x)
+			if x1-x-w<.09:
+				w = x1-x
+			var tint: String = ["d9ae8e","e4c3a2","c99a7c","dcb898","cfa68c","e8cfb4","b98f78"][rng.randi()%7]
+			b(x+w*.5,y0+(j+.5)*high+rng.randf_range(-.004,.004),z+.008,w-.014,high-.014,rng.randf_range(.035,.060),tint)
+			x += w
+
 func tree_mark(at: Vector3,r: float) -> void:
 	for k: Array in [[0.,.35,.62],[-.55,.0,.50],[.55,.0,.50],[0.,.0,.60]]:
 		disc(at+Vector3(k[0]*r,k[1]*r+r*.4,0),r*k[2],.004,"2f7a4b")
@@ -531,7 +641,8 @@ func bakery_front(height: Callable) -> void:
 	var w := line(BAKERY[1],WEST_END,GRADE)
 	const TOP := 11.60
 	const LIFT := .20
-	clad(0.,w,-.35,TOP,FACE,LOAF)
+	clad(-FACE,w+FACE*WEST_TURN,-.35,TOP,FACE,LOAF)
+	clad(7.40,w+(FACE+.01)*WEST_TURN,.82,2.10,FACE+.01,PILLAR)
 	# 정류장 지붕에 가리지 않게 문을 동쪽으로 조금 옮겼다.
 	b(2.72,.90+LIFT,.15,.92,1.90,.05,"cfc4a6")
 	b(2.72,.90+LIFT,.185,.74,1.74,.02,"3b4442")
@@ -545,8 +656,9 @@ func bakery_front(height: Callable) -> void:
 	for x: float in [4.92,5.92]:
 		b(x,1.26+LIFT,.205,.05,1.06,.04,IVORY)
 	notices(4.12,6.70,.80+LIFT,1.22+LIFT,378)
-	clad(3.95,w-.02,-.35,.62+LIFT,.19,STONE_FOOT)
-	b(5.80,.65+LIFT,.20,3.72,.07,.18,"cfc0a4")
+	clad(3.95,w+.19*WEST_TURN,-.35,.62+LIFT,.19,STONE_FOOT)
+	stones(3.95,w+.14,.16,.62+LIFT,.19,378)
+	b(5.87,.65+LIFT,.20,3.72,.07,.18,"cfc0a4")
 	bay(6.92,7.40,.66+LIFT,2.10,FACE,.18,PILLAR)
 	canopy(-.02,w,1.88,2.66,.60,OLIVE,"59613f","555d3d",0.,.75)
 	cloth_words("麦ふね製パン",3.30,.45,1.88,2.66,.60,.32,"f1ecdc",7)
@@ -566,11 +678,11 @@ func bakery_front(height: Callable) -> void:
 	close("MouthSea_")
 	for i in range(1,4):
 		var long := line(BAKERY[i+1],BAKERY[i],GRADE)
-		clad(0.,long,-.35,TOP,.0,LOAF)
+		clad(-FACE,long+FACE,-.35,TOP,FACE,LOAF)
 		if i<3:
 			for level_up: float in [0.,2.75,5.50]:
-				window(long*.35,4.5+level_up,1.3,1.1,-.02,ALU)
-				window(long*.72,4.6+level_up,.8,.8,-.02,ALU)
+				window(long*.35,4.5+level_up,1.3,1.1,FACE,ALU)
+				window(long*.72,4.6+level_up,.8,.8,FACE,ALU)
 	close("MouthRear_")
 
 func bakery_top() -> void:
@@ -597,5 +709,5 @@ func apron(height: Callable) -> void:
 		var row := []
 		# 윗변은 앞 구간이 끝난 y 22.5
 		for p: Vector2 in [a,c,Vector2(lerpf(274.14,277.45,(i+1)/5.),22.5),Vector2(lerpf(274.14,277.45,i/5.),22.5)]:
-			row.append(Vector3(p.x,level(Vector2(p.x,-p.y),height,cache)+.022,-p.y))
+			row.append(Vector3(p.x,level(Vector2(p.x,-p.y),height,cache)+.052,-p.y))
 		quad(row,[a,c,Vector2(row[2].x,22.5),Vector2(row[3].x,22.5)],SLAB)

@@ -1,6 +1,7 @@
 """뒷골목 남쪽 끝(N328·N337). 서쪽 두 집 앞의 옛 돌턱을 낮추고 벽 밑까지 걷게 한다."""
 import json
 import numpy as np
+import quay
 from shapely import LineString,Polygon,contains_xy,unary_union
 
 # 벽의 왼쪽 끝, 오른쪽 끝(골목에서 볼 때), 정리할 구간, 걷는 구간
@@ -16,6 +17,8 @@ SITES = [Polygon([(277.45,22.5),(285.42,27.1),(282.17,32.73),(275.69,29.87)]),
          Polygon([(274.55,20.82),(267.88,16.97),(264.9,22.1),(267.,30.2),(272.03,31.25)])]
 MOUTH = Polygon([(274.62,34.35),(277.45,22.5),(274.55,20.82),(272.03,31.25),(271.3,34.3)])
 BUILT = unary_union(SITES)
+# 바닷가 보도와 골목 끝 콘크리트 바닥. 풀밭이 뚫고 나오지 않게 낮춘다.
+SHORE = Polygon([quay.world_xy(u,d) for u,d in [(-13,-8.7),(13.75,-8.7),(13.75,-4.95),(-13,-4.95)]])
 SEA_FRONTS = unary_union([LineString([(278.1,22.88),(285.42,27.1)]),LineString([(267.88,16.97),(274.,20.5)])]).buffer(.72,cap_style='flat')
 
 
@@ -27,7 +30,7 @@ def local(a,b,x,y):
 
 def lower(name,pos):
     if name in ('T_terrace','T_ground') and len(pos):
-        hit = contains_xy(BUILT.union(MOUTH.buffer(.4)),pos[:,0],-pos[:,2])&(pos[:,1]>1.9)&(pos[:,1]<3.6)
+        hit = contains_xy(BUILT.union(MOUTH.buffer(.4)).union(SHORE),pos[:,0],-pos[:,2])&(pos[:,1]>1.9)&(pos[:,1]<3.6)
         if hit.any():
             pos = pos.copy(); pos[hit,1] = 1.9
     if name not in ('T_terrace','T_ground','W_ishizumi') or not len(pos):

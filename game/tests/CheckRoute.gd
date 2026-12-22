@@ -4524,7 +4524,32 @@ func check_lane_mouth() -> void:
 		follow(path)
 		path.reverse()
 		follow(path)
+	# 둥근 모서리를 지나 양쪽 벽돌 보도로 오르내린다. 가로등과 전봇대는 막는다.
+	var sea := town.get_node("SeaWalk")
+	for foot: Vector3 in sea.feet:
+		walker.foot_y = foot.y
+		if not walker.near_obstacle(Vector2(foot.x,foot.z)):
+			push_error("[town] 바닷가 보도 기둥 충돌 누락 %s"%foot)
+			failed = true
+			return
+	for goal: Array in [[Vector2(-2.2,-6.6),Vector2(-5.,-6.4)],[Vector2(5.6,-6.7),Vector2(12.5,-6.5)]]:
+		var path := PackedVector3Array()
+		for uv: Vector2 in [Vector2(1.7,-8.6),Vector2(1.7,-7.2),goal[0],goal[1]]:
+			var at: Vector3 = sea.spot(uv.x,uv.y,0.)
+			at.y = walker.height_at(Vector2(at.x,at.z))
+			if not is_finite(at.y):
+				push_error("[town] 바닷가 보도 바닥 누락 %s"%uv)
+				failed = true
+				return
+			path.append(at)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		follow(path)
+		path.reverse()
+		follow(path)
 	if not failed:
+		print("[town] 바닷가 둥근 보도 양쪽 왕복·기둥 %d개 통과"%sea.feet.size())
 		print("[town] 뒷골목 어귀 물건 %d개·건물 속 다섯 곳·세 줄 왕복 통과"%lane.feet.size())
 
 func check_quay_seats() -> void:
@@ -5123,7 +5148,7 @@ func check_quay() -> void:
 		push_error("[town] 항구 정류장이 없습니다")
 		failed = true
 	for pt: Vector2 in [Vector2(-7.2,-7.75),Vector2(-6,-7),Vector2(-10.66,-7.7),Vector2(-4.24,-5.52),
-			Vector2(6.2,-7.49),Vector2(0,16.2),Vector2(-14.6,5.92),Vector2(12.8,5.92),Vector2(18.1,8),Vector2(-18.1,11),
+			Vector2(-1.3,-7.85),Vector2(0,16.2),Vector2(-14.6,5.92),Vector2(12.8,5.92),Vector2(18.1,8),Vector2(-18.1,11),
 			Vector2(-10,10.8),Vector2(6.8,10.8),Vector2(-7.3,9.35),Vector2(9.55,9.35)]:
 		var p := dock.to_global(Vector3(pt.x,0,pt.y))
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):

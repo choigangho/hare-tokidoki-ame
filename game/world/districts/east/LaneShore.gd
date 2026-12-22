@@ -605,7 +605,7 @@ func garden_bed(height: Callable,village: Node3D) -> void:
 # --- 바닥 ---------------------------------------------------------------
 
 # 북쪽 구간과 같은 판석을 벽 밑까지 잇는다.
-func pave(height: Callable,left: Array,right: Array,first: float,final: float,lids: Array) -> void:
+func pave(height: Callable,left: Array,right: Array,first: float,final: float,lids: Array,edge:=MOSS,rise:=0.) -> void:
 	wall = Transform3D.IDENTITY
 	const GUTTER := .60
 	var cache := {}
@@ -619,11 +619,11 @@ func pave(height: Callable,left: Array,right: Array,first: float,final: float,li
 		var row := []
 		var middle := level(a.lerp(c,.5),height,cache)
 		for t: Vector2 in [a,a.move_toward(c,GUTTER),a.lerp(c,.4),a.lerp(c,.6),c.move_toward(a,GUTTER),c]:
-			row.append(Vector3(t.x,clampf(level(t,height,cache),middle-.03,middle+.03)+.022,t.y))
+			row.append(Vector3(t.x,clampf(level(t,height,cache),middle-.03,middle+.03)+.022+rise*clampf((25.-y)/2.5,0.,1.),t.y))
 		if i>0:
 			var next := run+(row[2] as Vector3).distance_to(last[2])
 			for k in 5:
-				var skin := MOSS if k==0 or k==4 else SLAB
+				var skin: String = edge if k==0 or k==4 else SLAB
 				var u0 := a.distance_to(Vector2(row[k].x,row[k].z))
 				var u1 := a.distance_to(Vector2(row[k+1].x,row[k+1].z))
 				quad([row[k],row[k+1],last[k+1],last[k]],[Vector2(u0,next),Vector2(u1,next),Vector2(u1,run),Vector2(u0,run)],skin)
@@ -633,6 +633,6 @@ func pave(height: Callable,left: Array,right: Array,first: float,final: float,li
 	for p: Vector2 in lids:
 		var flat := Vector2(p.x,-p.y)
 		var y := level(flat,height,cache)
-		tube(tubes,Vector3(flat.x,y+.022,flat.y),.30,.012,"4c4d49")
-		tube(tubes,Vector3(flat.x,y+.026,flat.y),.25,.012,"5d5e58")
+		tube(tubes,Vector3(flat.x,y+.022+rise,flat.y),.30,.012,"4c4d49")
+		tube(tubes,Vector3(flat.x,y+.026+rise,flat.y),.25,.012,"5d5e58")
 	finish_tubes(tubes,24)
