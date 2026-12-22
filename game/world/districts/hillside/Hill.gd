@@ -222,6 +222,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			upper_entry(record.deck,record.lane)
 		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
+		if record.lane=="LN011":
+			harbor_door.descent_finish(record.lips,aggregate)
 		for lip: Array in record.lips:
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
