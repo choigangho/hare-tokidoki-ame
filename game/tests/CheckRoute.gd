@@ -3907,7 +3907,8 @@ func check_station_garden() -> void:
 		failed = true
 		return
 	var bank := garden.get_node_or_null("StationBank") as MeshInstance3D
-	if not bank or not closed_bank(bank.mesh):
+	var east_bank := garden.get_node_or_null("StationBankEast") as MeshInstance3D
+	if not bank or not east_bank or not closed_bank(bank.mesh) or not closed_bank(east_bank.mesh):
 		push_error("[town] 역 남쪽 돌담이나 갓돌의 열린 이음매")
 		failed = true
 		return
@@ -3928,6 +3929,12 @@ func check_station_garden() -> void:
 			Vector3(123.,0,6.25+offset),Vector3(125.3,0,3.26+offset),Vector3(131.,0,1.41+offset)])
 		for xy: Vector2 in garden.TRAIL.slice(1):
 			trail.append(Vector3(xy.x,0,xy.y+offset))
+			if xy==Vector2(142.8,-9.76):
+				var landing: Vector3 = garden.LAWN+garden.LAWN_SIDE*offset
+				trail.append(landing+garden.LAWN_UP*3.56)
+				trail.append(landing-garden.LAWN_UP*.92)
+				trail.append(landing+garden.LAWN_UP*3.56)
+				trail.append(Vector3(xy.x,0,xy.y+offset))
 		trail.append(Vector3(174.,0,-24.19+offset))
 		trail.append(Vector3(186.14,0,-37.74+offset))
 		trail.append(Vector3(196.89,0,-49.45))
@@ -3986,7 +3993,15 @@ func check_station_loop(north: Array) -> void:
 	town.toggle_seat()
 	west.reverse()
 	follow(west)
-	follow(PackedVector3Array([side,door,window,door,side,across,stop_front,stop.BASE+stop.FACE*.58]))
+	follow(PackedVector3Array([side,door,window,door,side,across]))
+	if not walker.near_obstacle(Vector2(162.89,2.31)):
+		push_error("[town] 역 앞 생선가게 난간 충돌 누락")
+		failed = true
+	var south := PackedVector3Array(preload("res://world/districts/station/StationEdge.gd").WALK_ROUTE)
+	follow(south)
+	south.reverse()
+	follow(south)
+	follow(PackedVector3Array([across,stop_front,stop.BASE+stop.FACE*.58]))
 	for post: Vector3 in preload("res://world/districts/station/StationEdge.gd").POSTS:
 		var flat := Vector2(post.x,post.z)
 		if is_finite(walker.grid_height(flat)) and (not walker.near_obstacle(flat) or absf(walker.grid_height(flat)-post.y)>.08):

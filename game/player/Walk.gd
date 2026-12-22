@@ -33,6 +33,7 @@ var press: Press
 const TideCafe := preload("res://world/districts/shopping/TideCafe.gd")
 var tide_cafe: TideCafe
 var bath: Bath
+const StationEdge := preload("res://world/districts/station/StationEdge.gd")
 const StationGarden := preload("res://world/districts/station/StationGarden.gd")
 var station_garden: StationGarden
 var hill: Hill
@@ -289,6 +290,14 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
+		ground = station_garden.paving_height(flat,ground)
+	if station_garden and StationGarden.LAWN_AREA.has_point(flat):
+		var stair := StationGarden.lawn_height(flat)
+		if is_finite(stair):
+			return stair
+	if station_garden and not is_finite(ground) and StationEdge.WALK_AREA.has_point(flat):
+		ground = StationEdge.edge_height(flat)
 	if hill and is_finite(ground):
 		ground = preload("res://world/districts/hillside/F6Section.gd").road_level(flat,ground)
 	if not is_finite(ground):
@@ -449,6 +458,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if station_garden and StationEdge.WALK_AREA.has_point(at) and StationEdge.by_kerb(at):
+		return true
 	if hill and SchoolParking.AREA.has_point(at) and SchoolParking.blocked(at):
 		return true
 	if hill and GardenSteps.AREA.has_point(at) and GardenSteps.blocked(at):

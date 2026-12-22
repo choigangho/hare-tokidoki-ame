@@ -740,16 +740,19 @@ func skyline() -> void:
 		var opening := shed+axes_shed*Vector3(-2.+k*2.,1.8,-1.47)
 		piece(opening,Vector3(1.55,1.06,.08),"8a8d89",axes_shed)
 		piece(opening-axes_shed.z*.05,Vector3(1.43,.95,.05),"4e5659",axes_shed)
-	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[136.,27.,16.,5,"b1afa5"],[153.,21.,17.6,3,"9c9284"]]:
+	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[143.3,34.3,16.,5,"bbb9b2"]]:
 		var floors: int = house[3]
 		var w: float = house[2]
-		var level_h := 4.32 if floors==3 else 3.03
+		var level_h := 3.03
 		var h := floors*level_h
 		var base := to_local(Vector3(house[0],2.6,house[1]))
 		var axes := basis.inverse()
+		# N382 역 앞 차도와 자전거 지붕 뒤쪽 선에 맞춘 서쪽 건물.
+		if floors==5:
+			axes = axes*Basis(Vector3.UP,deg_to_rad(46.))
 		piece(base+Vector3.UP*h*.5,Vector3(w,h,9.),house[4],axes)
 		piece(base+Vector3.UP*h,Vector3(w+.36,.28,9.34),CREAM,axes)
-		if floors==5 and house[0]==136.:
+		if floors==5:
 			var tower := base-axes.x*5.35-axes.z*3.3
 			piece(tower+Vector3.UP*(h*.5+1.96),Vector3(4.31,h+4.12,4.21),"cdcac4",axes)
 			piece(tower+Vector3.UP*(h+4.1),Vector3(4.68,.23,4.59),CREAM,axes)
@@ -767,10 +770,6 @@ func skyline() -> void:
 		for level in floors:
 			var mid := base+Vector3.UP*(level_h*(level+.58))-axes.z*4.56
 			piece(mid-Vector3.UP*.86,Vector3(w+.08,.13,.43),"77685c",axes)
-			if floors==3:
-				piece(mid+Vector3.UP*1.29,Vector3(w+.5,.29,.49),CREAM,axes)
-				for j in 9:
-					piece(mid+axes.x*(j-4)*w/8.,Vector3(.25,level_h,.44),"b3a99e",axes)
 			for j in 3:
 				piece(mid-axes.x*(w*.5+.03)+axes.z*(1.4+2.76*j),Vector3(.097,1.61,1.27),GLASS,axes)
 			for j in 8:

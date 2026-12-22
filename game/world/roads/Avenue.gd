@@ -191,10 +191,27 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var b := points[i+1]
 		var side := sides_at[i]
 		var next := sides_at[i+1]
-		if j<42 and (j< -19 or j>2) and (j<15 or j>=19):
-			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,"cf963e")
-		if j>=-18 and j<1 and i%4<2:
-			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,PAINT)
+		if j<42 and (j<15 or j>=19):
+			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
+			var da := station_offset(j)
+			var db := station_offset(j+1)
+			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.14,.013,"cf963e")
+		if j== -5:
+			var forward := a.direction_to(b)
+			var bend := a+side*1.12+Vector3.UP*.024
+			for k in 10:
+				var t := PI*k/10.
+				var t2 := PI*(k+1)/10.
+				span(bend+(forward*sin(t)+side*cos(t))*.42,bend+(forward*sin(t2)+side*cos(t2))*.42,.123,.012,"cf963e")
+			for sign_side: float in [-1.,1.]:
+				var tip := bend+side*.42*sign_side
+				span(tip,tip-forward*2.47,.123,.012,"cf963e")
+		if j>=-29 and j<12:
+			station_paving(a,b,side,next)
+			if walker.station_garden:
+				walker.station_garden.paving.append(a+side*5.22+Vector3.UP*.104)
+				if j==11:
+					walker.station_garden.paving.append(b+next*5.22+Vector3.UP*.104)
 		for sign_side: float in [-1.,1.]:
 			if sign_side<0. and (j>=-19 and j<=3 or j>=42):
 				continue
@@ -222,7 +239,11 @@ func station_road(roads: Array,walker: Walk) -> void:
 		if j in [-57,-32,-6,12,32]:
 			var sign_side := -1. if j==32 else 1.
 			var foot := a+side*(4.78*sign_side)
-			lamp(foot,-side*sign_side)
+			if j== -6:
+				foot += Vector3(-.48,0,.48)
+				station_sign(foot)
+			else:
+				lamp(foot,-side*sign_side)
 			walker.lamp_posts.append(foot)
 	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
 	var cross_index := first+17
@@ -268,3 +289,56 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 			var center := walker.point(raw[10+i*2])-side*1.126
 			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
 		return
+
+func station_offset(j: int) -> float:
+	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
+
+func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
+	for k in 4:
+		var d := 4.47+k*.602
+		span(a+side*d+Vector3.UP*.045,b+next*d+Vector3.UP*.045,.598,.099,"847d72")
+		for j in 2:
+			var low := (a+side*d).lerp(b+next*d,j*.5+.012)
+			var high := (a+side*d).lerp(b+next*d,(j+1)*.5-.012)
+			span(low+Vector3.UP*.09,high+Vector3.UP*.09,.585,.027,"a59f94" if (k+j)%3 else "999086")
+	span(a+side*3.78+Vector3.UP*.045,b+next*3.78+Vector3.UP*.045,.37,.204,"a8a194")
+
+func station_sign(foot: Vector3) -> void:
+	var round_parts := {}
+	tube(round_parts,foot+Vector3.UP*3.58,.115,7.24,"92948c")
+	for i in 2:
+		var disc := foot+Vector3(-.41+i*.116,6.17-i*1.04,.147)
+		span(disc-Vector3.BACK*.095,foot+Vector3.UP*(6.17-i*1.04),.057,.064,STEEL)
+		tube(round_parts,disc,.452,.065,"aa4234",0.,PI*.5)
+		tube(round_parts,disc+Vector3.BACK*.039,.365,.024,PAINT if i==0 else "436bab",0.,PI*.5)
+		if i==1:
+			piece(disc+Vector3.BACK*.061,Vector3(.565,.057,.021),"aa4234",Basis(Vector3.BACK,-.76))
+		else:
+			# 두 숫자를 칠한 제한 속도 표지.
+			for x: float in [.038,.151]:
+				piece(disc+Vector3(x,0,.066),Vector3(.031,.191,.019),STEEL)
+			for y: float in [-.095,.095]:
+				piece(disc+Vector3(.094,y,.066),Vector3(.132,.031,.019),STEEL)
+			piece(disc+Vector3(-.059,0,.066),Vector3(.031,.224,.019),STEEL)
+			piece(disc+Vector3(-.101,-.03,.066),Vector3(.156,.031,.019),STEEL)
+			piece(disc+Vector3(-.124,.044,.066),Vector3(.032,.16,.019),STEEL,Basis(Vector3.BACK,-.57))
+	var board := foot+Vector3(.41,4.12,.03)
+	var red := "9a3631"
+	var ink := "30465b"
+	piece(foot+Vector3(0,4.13,0),Vector3(1.11,.093,.093),STEEL)
+	piece(foot+Vector3(-.26,4.12,0),Vector3(.29,.51,.29),"747774")
+	piece(board,Vector3(.593,.95,.087),red)
+	piece(board+Vector3(0,.123,.054),Vector3(.51,.591,.026),"ccd5da")
+	var center := board+Vector3(0,.12,.089)
+	tube(round_parts,center+Vector3.UP*.163,.043,.033,ink,0.,PI*.5)
+	span(center+Vector3(-.014,.1,0),center+Vector3(.029,-.062,0),.062,.062,ink)
+	for side: float in [-1.,1.]:
+		span(center+Vector3(.028,-.061,0),center+Vector3(.132*side,-.211,0),.028,.033,ink)
+		span(center+Vector3(0,.081,0),center+Vector3(.127*side,.015,0),.031,.032,ink)
+	piece(center+Vector3.BACK*.04,Vector3(.684,.042,.023),red,Basis(Vector3.BACK,-.83))
+	var arrow := board+Vector3(0,-.349,.057)
+	piece(arrow,Vector3(.59,.232,.033),PAINT)
+	piece(arrow+Vector3.BACK*.03,Vector3(.403,.037,.025),red)
+	for side: float in [-1.,1.]:
+		piece(arrow+Vector3(.156,.031*side,.033),Vector3(.122,.03,.027),red,Basis(Vector3.BACK,-side*.55))
+	finish_tubes(round_parts,24)
