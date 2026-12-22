@@ -37,6 +37,10 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import rail_east
+import rail_side
+import sando
+import school_front
+import school_pass
 import bath_path
 import grove
 
@@ -173,9 +177,10 @@ def read(path, *, street=False, scatter=False):
         if path.name in ('SM_Houses.glb','SM_Paths.glb','SM_Walls.glb','SM_Terrain.glb'):
             triangles = lane_shore.trim(m['name'],pos,triangles)
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
-            triangles = trim(path.name,m['name'],pos,normals,triangles)
+            triangles = school_front.trim(m['name'],pos,sando.trim(m['name'],pos,trim(path.name,m['name'],pos,normals,triangles)))
             if not scatter:
-                pos = lane_shore.lower(m['name'],pos)
+                pos = school_front.lower(m['name'],sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))))
+                pos,normals,uv,triangles = school_pass.cut(m['name'],school_pass.lower(m['name'],pos),normals,uv,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -585,9 +590,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             shrine.build(groups)
             shrine.wings(groups,path,read(path))
             school.build(groups,read(path))
-            gym_stairs.build(groups)
             rail_lane.build(groups)
-            grove_steps.build(groups)
             camera_lane.build(groups)
             quay.build(groups,json.loads(path.with_name("world_v11.json").read_text()))
         parts = None
@@ -607,6 +610,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
                 triangles = avenue_shops.clear(name,pos,triangles)
+                triangles = school_front.clear(name,pos,sando.clear(name,pos,triangles))
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
@@ -614,7 +618,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
             pos = stationery.seat(name,pos)
-            pos = quay.lower(name,gym_stairs.lower(name,pos))
+            pos = quay.lower(name,pos)
             if name == 'BG_river' or (path.name=='SM_Paths.glb' and name=='H_rail'):
                 continue
             if name=='T_terrace' and path.name=='SM_Paths.glb':
@@ -853,6 +857,10 @@ def bake(tmp):
     avenue_shops.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    rail_side.shrubs(trees,world)
+    sando.plants(trees)
+    school_front.plants(trees)
+    school_pass.plants(trees)
     grove.clear(tmp/'trees.json')
     gym_stairs.clear_buried(tmp/'trees.json')
     east_doors.garden(tmp/"trees.json",read)

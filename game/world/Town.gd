@@ -292,9 +292,6 @@ func _ready() -> void:
 		var tile_garden := preload("res://world/districts/hillside/TileGarden.gd").new()
 		add_child(tile_garden)
 		tile_garden.terrace(village.finish("Blockwork"),village.surface_texture("Concrete048"))
-		var gym_plants := Garden.new()
-		add_child(gym_plants)
-		gym_plants.gym_verge(walker.height_at)
 		var school_line := PowerLine.new()
 		add_child(school_line)
 		school_line.concrete = village.surface_texture("Concrete048")
@@ -591,9 +588,6 @@ func _ready() -> void:
 		var gym_notes := preload("res://world/districts/school/GymNotes.gd").new()
 		add_child(gym_notes)
 		gym_notes.build()
-		var stationery := preload("res://world/districts/shopping/Stationery.gd").new()
-		add_child(stationery)
-		stationery.build()
 		var clock_shop := preload("res://world/districts/east/ClockShop.gd").new()
 		add_child(clock_shop)
 		clock_shop.build()
@@ -696,6 +690,35 @@ func _ready() -> void:
 		add_child(sail_row)
 		sail_row.timber = village.surface_texture("Wood098")
 		sail_row.build(world.roads,walker)
+		var shrine_steps := preload("res://world/districts/east/ShrineSteps.gd").new()
+		shrine_steps.name = "ShrineSteps"
+		add_child(shrine_steps)
+		shrine_steps.build_steps(walker.hill.shrine_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(shrine_steps.feet)
+		var school_front := preload("res://world/districts/east/SchoolFront.gd").new()
+		school_front.name = "SchoolFront"
+		add_child(school_front)
+		school_front.build_front(walker.hill.school_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(school_front.feet)
+		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
+		alley_row.name = "AlleyRow"
+		add_child(alley_row)
+		alley_row.build_row(village)
+		var tile_path := preload("res://world/districts/east/TilePath.gd").new()
+		tile_path.name = "TilePath"
+		add_child(tile_path)
+		tile_path.build_path(village,walker.height_at)
+		walker.lamp_posts.append_array(tile_path.feet)
+		var school_pass := preload("res://world/districts/east/SchoolPass.gd").new()
+		school_pass.name = "SchoolPass"
+		add_child(school_pass)
+		school_pass.build_pass(village,walker.height_at)
+		walker.lamp_posts.append_array(school_pass.feet)
+		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
+		big_steps.name = "BigSteps"
+		add_child(big_steps)
+		big_steps.build_big(walker.hill.big_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(big_steps.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber
@@ -710,12 +733,18 @@ func _ready() -> void:
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
 				crossing = Vector2(role.at[0],-float(role.at[1]))
+		var rail_posts := PackedVector3Array()
 		for rail_line: Dictionary in world.rails:
 			var tracks := Tracks.new()
 			add_child(tracks)
 			tracks.build(rail_line,crossing,village.ballast_texture())
 			if not tracks.edge.is_empty():
 				walker.track_edge = tracks.edge
+				rail_posts = tracks.fence_posts
+		var rail_walk := preload("res://world/districts/east/RailWalk.gd").new()
+		rail_walk.name = "RailWalk"
+		add_child(rail_walk)
+		rail_walk.build(avenue,walker.east_avenue,rail_posts,village.surfaces.get("Asphalt031"))
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)
@@ -1128,7 +1157,7 @@ func _ready() -> void:
 				var end := Vector3(b[0],b[1],b[2])
 				var along := Vector3(a[0]-b[0],0,a[2]-b[2]).normalized()
 				var side := along.cross(Vector3.UP)
-				if key in ["B2487.left","B2109"]:
+				if key=="B2109":
 					side = -side
 				for spot: Vector2 in [Vector2(3.15,1.06),Vector2(2.72,-1.04)]:
 					var eye := end+along*spot.x+side*spot.y

@@ -1,19 +1,14 @@
-"""LN039 녹나무 쉼터 건너편. 좁은 아래 입구에서 넓은 윗골목까지."""
+"""LN039 학교 앞 큰 계단. N179·N189 사진처럼 아래 입구부터 넓게 오른다. 디딤돌과 담은 BigSteps.gd가 덧댄다."""
 import json
 import numpy as np
-from entries import solids
 
 FOOT, HEAD = 239.22, 233.54
-SOUTH, NORTH = 132.28, 134.36
+SOUTH, NORTH = 130.2, 134.62
 COUNT = 14
 RUN = (FOOT-HEAD)/COUNT
 LEVELS = np.linspace(11.56,13.92,COUNT)
-# 기존 계단이 윗집 앞에서 부채처럼 벌어지는 자리에 계단식 화단을 둔다.
-# 동쪽 끝, 서쪽 끝, 외곽, 담 높이
-BEDS = [(236.55,235.67,131.04,12.94),(235.67,234.52,130.47,13.37),
-        (234.52,233.44,130.32,13.79),(233.44,232.33,130.54,13.95),
-        (237.66,236.4,134.98,12.88),(236.4,235.27,135.54,13.55),
-        (235.27,234.05,135.82,13.99),(234.05,232.73,136.09,14.34)]
+# 계단 위 층계참. N179 사진처럼 아래 계단과 같은 폭으로 잇는다.
+TERRACE = (231.75,HEAD+.02,130.5,135.2); TERRACE_Z = 13.93
 CUT = [(HEAD,FOOT,SOUTH,NORTH)]
 
 
@@ -53,6 +48,8 @@ def steps():
     yield slab([224.52,0,-160.327],[-.940865,0,.338782],-.79,.79,-.08,1.74,22.958,1.47)
     yield slab(BASE,FRONT,-2.35,.093,-.022,1.354,18.14,1.32)
     yield slab(BASE,FRONT,-1.477,.093,1.329,3.014,18.24,1.54)
+    west,east,low,high = TERRACE
+    yield slab([east,0,0],[1,0,0],low,high,west-east,0,TERRACE_Z,TERRACE_Z-10.65)
     for i,h in enumerate(LEVELS):
         x = FOOT-i*RUN
         # 마지막 단은 윗길의 사선 경계 밑까지 한 장으로 잇는다.
@@ -75,9 +72,12 @@ def paving(grid,block,x0,y0,scale):
     grid[iy[down],ix[down]] = 22.79
     iy,ix = np.mgrid[(129-y0)*scale:(137-y0)*scale,(232-x0)*scale:(240-x0)*scale]
     x,y = ix/scale+x0,iy/scale+y0
-    for east,west,edge,h in BEDS:
-        bed = (x>=west)&(x<=east)&(y>=min(edge,NORTH))&(y<=max(edge,SOUTH))
-        block[iy[bed],ix[bed]] = True
+    west,east,low,high = TERRACE
+    flat = (x>west)&(x<east)&(y>low+.12)&(y<high-.12)
+    # 윗길로 비스듬히 오르는 기존 바닥은 남기고 빈 자리만 채운다.
+    was = grid[iy[flat],ix[flat]]
+    grid[iy[flat],ix[flat]] = np.where((was>TERRACE_Z-.02)&(was<14.8),was,TERRACE_Z)
+    block[iy[flat],ix[flat]] = False
     inside = (x>=HEAD)&(x<=FOOT)&(y>SOUTH+.08)&(y<NORTH-.08)
     index = np.clip(np.floor((FOOT-x)/RUN).astype(int),0,COUNT-1)
     grid[iy[inside],ix[inside]] = LEVELS[index[inside]]
@@ -105,50 +105,9 @@ def details():
                 route=[[FOOT-(i+.5)*RUN,(SOUTH+NORTH)/2,h] for i,h in enumerate(LEVELS)])
 
 
-def build(groups):
-    parts = []
-    def box(x,y,z,w,d,h,tint):
-        parts.append(([x-236,z,133-y],[w,h,d],tint,np.eye(3)))
-    for east,west,edge,h in BEDS:
-        inner = SOUTH if edge<SOUTH else NORTH
-        x,y = (east+west)/2,(inner+edge)/2
-        w,d = east-west,abs(inner-edge)
-        stone,cap = (.214,.197,.176),(.345,.329,.294)
-        box(x,y,(h+10)/2,w,d,h-10,stone)
-        box(x,y,h+.008,w-.12,d-.12,.026,(.105,.07,.045))
-        for s in (-1,1):
-            box(x+s*(w-.075)/2,y,h+.03,.075,d-.16,.117,cap)
-            box(x,y+s*(d-.08)/2,h+.03,w,.08,.117,cap)
-    # 아래 네 단 북쪽 절토면. 돌을 계단 뒤로 충분히 물리고 갓만 비탈에 맞춰 기울인다.
-    for j in range(4):
-        box(239.035-j*.4,134.455,11.58+.134*j,.406,.211,1.065,stone)
-    tilt = np.arctan(.335)
-    c,s = np.cos(tilt),np.sin(tilt)
-    parts.append(([2.423,12.438,-1.452],[1.694,.101,.229],cap,
-                  [[c,-s,0],[s,c,0],[0,0,1]]))
-    # 차도에서 보이는 옆면은 앞돌 아래의 단차를 한 장의 기울어진 판으로 가린다.
-    tilt = np.arctan((LEVELS[1]-LEVELS[0])/RUN)
-    c,s = np.cos(tilt),np.sin(tilt)
-    parts.append(([1.826,11.58,.73],[2.625,.99,.083],(.277,.267,.248),
-                  [[c,-s,0],[s,c,0],[0,0,1]]))
-    solids(groups,np.array([236.,0,-133.]),np.eye(3),parts,'Paving')
-
-
 def garden(dest,source):
     plants = json.loads(dest.read_text())
     rng = np.random.default_rng(39)
-    for k,(east,west,edge,h) in enumerate(BEDS):
-        inner = SOUTH if edge<SOUTH else NORTH
-        nx = max(2,round((east-west)/.246))
-        ny = max(2,round(abs(inner-edge)/.261))
-        for i in range(nx):
-            for j in range(ny):
-                x = west+.19+(east-west-.38)*i/(nx-1)+rng.uniform(-.05,.05)
-                y = min(edge,inner)+.19+(abs(inner-edge)-.38)*j/(ny-1)+rng.uniform(-.05,.05)
-                bloom = (i+2*j+k)%5==1 and (k%3 or j%2)
-                size = rng.uniform(.75,1.27) if bloom else rng.uniform(.59,1.15)
-                plants.append(['ajisai' if bloom else 'sedge',*np.round(
-                    [x,h+.008,-y,size,rng.uniform(-3,3)],3)])
     # 찻집 뒤로 좁아지는 비탈만 심는다. 지면 위 뿌리 높이는 잘린 흙 삼각형에서 얻는다.
     from hillside import scatter
     from shapely import Polygon,box

@@ -1,5 +1,5 @@
 extends "res://world/buildings/Shop.gd"
-## 체육관 계단참. 기존 다섯 종이의 중심과 폭, 높이에 그림과 글씨를 맞춘다.
+## 체육관 앞마당 동쪽 벽. 기존 다섯 종이의 중심과 폭, 높이에 그림과 글씨를 맞춘다.
 const NAVY := "244560"
 const CORAL := "bb5e42"
 const IVORY := "fff1ce"
@@ -7,7 +7,8 @@ const LEAF := "396d60"
 const PIN := "626963"
 
 func build() -> void:
-	position = Vector3(241.08,20.58,-164.078)
+	var outward := Vector3(-.9656,0,.26)
+	transform = Transform3D(Basis(Vector3.UP.cross(outward),Vector3.UP,outward),Vector3(245.75,19.75,-174.42))
 	load_type()
 	var sheets := [[-.84,.082,.363,.54],[-.414,-.033,.384,.608],[.052,.155,.393,.462],
 		[.486,.088,.331,.571],[.885,-.078,.275,.403]]
@@ -57,7 +58,7 @@ func build() -> void:
 		piece(Vector3(x,-.092,.009),Vector3(.049,.115,.005),LEAF)
 		piece(Vector3(x,-.105,.013),Vector3(.037,.074,.005),IVORY)
 		piece(Vector3(x,-.09,.017),Vector3(.04,.013,.003),LEAF)
-	door()
+	board()
 	finish_parts()
 	for child in get_children():
 		if child is MultiMeshInstance3D:
@@ -71,16 +72,9 @@ func disc(x: float,y: float,r: float,tint: String) -> void:
 	for j in range(4):
 		piece(Vector3(x,y,.008),Vector3(1.86*r,.76*r,.003),tint,Basis(Vector3.BACK,j*PI/4.))
 
-func door() -> void:
-	var outward := Vector3(-.967427,0,.253149)
-	var frame := Basis(Vector3(.253149,0,.967427),Vector3.UP,outward)
-	var at := Vector3(245.35,19.01,-163.05)-position
-	var angle := atan2(outward.x,outward.z)
-	var sign_at := at+frame*Vector3(0,2.31,.285)
-	piece(sign_at,Vector3(.92,.234,.045),LEAF,frame)
-	letter("体 育 館",sign_at+outward*.028,.142,IVORY,angle,26.)
-	for x: float in [-.51,.51]:
-		piece(at+frame*Vector3(x,1.04,.199),Vector3(.97,.028,.013),IVORY,frame)
-		piece(at+frame*Vector3(x,.16,.162),Vector3(.97,.195,.02),PIN,frame)
-	piece(at+frame*Vector3(.56,1.54,.184),Vector3(.265,.158,.017),IVORY,frame)
-	letter("土足厳禁",at+frame*Vector3(.56,1.54,.197),.049,CORAL,angle,9.)
+# 초록 틀과 지붕이 달린 게시함
+func board() -> void:
+	const PIPE := "425448"
+	piece(Vector3(0,0,-.075),Vector3(2.36,1.19,.10),PIPE)
+	piece(Vector3(0,0,-.024),Vector3(2.23,1.065,.02),"203a2f")
+	piece(Vector3(0,.64,.02),Vector3(2.52,.084,.36),PIPE)

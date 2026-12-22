@@ -28,6 +28,8 @@ import four_steps
 import shrine_rise
 import north_ridge
 import roof_lane
+import sando
+import school_front
 import ridge_forks
 import quay
 import market
@@ -78,6 +80,8 @@ def hill(world, read, src, routes, dest):
                 if name=="LN040" and i<8:
                     continue
                 z = z0+dz*(i+(dz>0))
+                if name=='LN100' and z<school_front.TOP_Z-.01:
+                    continue
                 k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
                 # 첫 디딤판의 아래 절반은 새 층계참이다. 위 단과 접하는 쪽을 찾는다.
@@ -176,8 +180,12 @@ def hill(world, read, src, routes, dest):
                 lips.extend([[summit.FORK_LEFT+.04,y+.014,h,summit.FORK_RIGHT-.04,y+.014,h,0,1]
                              for y,h in summit.FORK[1:]])
                 runs[0] = [[summit.FORK_LEFT+.115,y+.02,h] for y,h in summit.FORK[1:]]+runs[0][1:]
+            extra = dict(middle=[np.round(r,4).tolist() for r in sando.middle(lips)]) if name=='LN073' else {}
+            if name=='LN100':
+                # 아래쪽 부채꼴 단은 곧은 단으로 바꾼다.
+                lips = [p for p in lips if p[2]>school_front.TOP_Z+.01]+school_front.lips()
             print('[town12]',name,len(lips),'단 경계, 난간',list(map(len,runs)))
-            result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs]))
+            result.append(dict(lane=name,lips=np.round(lips,4).tolist(),rails=[np.round(r,4).tolist() for r in runs],**extra))
             if ridge:
                 walk = np.array([line.interpolate((a+b)/2).coords[0] for a,b in zip(edges,edges[1:])])
                 if name=='LN136':
