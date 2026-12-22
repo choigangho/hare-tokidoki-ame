@@ -84,14 +84,42 @@ static func bank(hill: Node3D) -> void:
 	# 난간 너머 흙비탈과 입구 옹벽 사이에 드러난 흙을 따라 작은 관목을 심는다.
 	for i in 12:
 		var s := i*.41
-		var d := 1.16+.21*cos(i*1.8)
+		var d := 1.43+.13*cos(i*1.8)
 		var root := point(s,d,24.01+.36*s-.29*(d-1.16))
-		hill.tile_beds.append(["shrub",root.x,root.y,root.z,.45+.19*cos(i*2.3),i*1.43])
+		hill.tile_beds.append(["shrub",root.x,root.y,root.z,.39+.12*cos(i*2.3),i*1.43])
 	for i in 5:
 		var root := point(-1.35+i*.28,-1.16,25.64+.12*sin(i))
 		hill.tile_beds.append(["fern",root.x,root.y,root.z,.68+.24*sin(2.*i),i*1.08])
 	var tree := point(6.27,.16,27.35)
 	hill.tile_beds.append(["kusu",tree.x,tree.y,tree.z,.41,2.11])
+	thicket(hill)
+
+# N148·149 흰집과 윗참 사이. 비탈의 높이에 맞춰 가지가 처마 위로 겹치되 계단 쪽은 비운다.
+static func thicket(hill: Node3D) -> void:
+	for row: Array in [
+		[171.03,28.21,-144.12,.19,.52,1.73],
+		[171.91,26.77,-142.78,.20,.39,-.46],
+		[172.54,25.96,-144.13,.13,.48,2.45],
+		[173.18,25.37,-143.08,.105,.27,.56]]:
+		var crown := Vector3(row[3],row[4],row[3])
+		hill.tile_beds.append(["kusu",row[0],row[1],row[2],crown,row[5]])
+		hill.farm_trees.append(Vector2(row[0],row[2]))
+	# 높은 쪽의 드러난 흙에서 아래 문 옆까지. 지형 표본 사이를 따라 낮은 풀을 섞는다.
+	var roots := PackedVector3Array([
+		Vector3(170.4,28.44,-145.32),Vector3(171.5,27.57,-144.56),
+		Vector3(172.4,26.43,-144.87),Vector3(172.97,25.75,-143.37),
+		Vector3(173.86,25.31,-144.29),Vector3(174.29,25.04,-143.24)])
+	for i in range(roots.size()-1):
+		for j in 4:
+			var n := i*4+j
+			var root := roots[i].lerp(roots[i+1],j*.25)
+			root.z += .29*sin(2.37*n)
+			# 계단 쪽 잎이 디딤판을 뚫지 않게 난간 바깥으로 물린다.
+			var shift := maxf(0.,1.68-(root-START).dot(SIDE))
+			root += SIDE*shift
+			root.y -= .42*shift
+			var size_m := .55+.23*cos(n*1.4)
+			hill.tile_beds.append(["fern" if n%3==1 else "shrub",root.x,root.y-.14,root.z,size_m,2.41*n])
 
 # 사진에서는 파란 천 끝을 지나야 첫 단이 나온다. 비탈을 잘라 좁은 진입로를 낸다.
 static func approach(hill: Node3D) -> void:
