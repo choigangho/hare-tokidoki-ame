@@ -2009,10 +2009,10 @@ func check_bridge() -> void:
 				return
 	for side: float in [-1.,1.]:
 		var rail := b.grip_path(side)
-		for i: int in [2,4,5]:
+		for i: int in [2,3,5]:
 			for j in range(21):
 				var grip := rail[i].lerp(rail[i+1],j/20.)
-				var inside: float = side*(b.HALF-.134) if i==2 else b.SHIFT+side*(b.WIDE-.10)
+				var inside: float = (b.HEAD_W if side>0 else b.HEAD_E)-side*.084 if i<5 else b.SHIFT+side*(b.WIDE-.10)
 				if absf(grip.y-b.step_height(grip.x)-.85)>.002 or absf(grip.z-inside)>.002:
 					push_error("[town] 육교 손잡이가 층계참과 어긋남 %s"%grip)
 					failed = true
@@ -2022,6 +2022,11 @@ func check_bridge() -> void:
 		for local: Vector3 in [Vector3(-1.2,0,side*.64),Vector3(b.length+b.LAND_A+.1,0,side*.64),
 				Vector3(b.length+b.LAND_B-.1,0,b.SHIFT+side*.92),Vector3(b.length+b.END+1.2,0,b.SHIFT+side*.92)]:
 			path.append(b.to_global(local))
+		if side>0:
+			# 서쪽으로 넓어진 계단머리의 바깥 줄로도 내려간다.
+			path[1] = b.to_global(Vector3(b.length+b.LAND_A+.5,0,1.35))
+			path.insert(1,b.to_global(Vector3(b.length+b.START-.4,0,1.35)))
+			path.insert(1,b.to_global(Vector3(b.length+b.START-3.2,0,.64)))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
 		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
@@ -3933,7 +3938,8 @@ func check_avenue() -> void:
 			# 걷는 높이로 내려오는 것은 두 원기둥이다. 계단 자체는 연석 위를 지나지 않는다.
 			for at: Vector2 in bridge.COLUMNS:
 				clearance = minf(clearance,Vector2(p.x-bridge.length,p.z).distance_to(at)-.215-.095)
-	if clearance<0.65:
+	# 사진의 기둥은 연석 바로 곁에 선다. 차도 안으로만 들어가지 않으면 된다.
+	if clearance<0.35:
 		push_error("[town] 계단 옆 연석 간격 부족 " + str(clearance))
 		failed = true
 	print("[town] 계단 옆 연석 최소 간격 %.2f m" % clearance)
