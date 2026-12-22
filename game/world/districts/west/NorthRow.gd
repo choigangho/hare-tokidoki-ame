@@ -740,7 +740,7 @@ func skyline() -> void:
 		var opening := shed+axes_shed*Vector3(-2.+k*2.,1.8,-1.47)
 		piece(opening,Vector3(1.55,1.06,.08),"8a8d89",axes_shed)
 		piece(opening-axes_shed.z*.05,Vector3(1.43,.95,.05),"4e5659",axes_shed)
-	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[136.,27.,16.,5,"b1afa5"],[153.,21.,17.6,3,"9c9284"],[176.,2.,23.,5,"995e4f"]]:
+	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[136.,27.,16.,5,"b1afa5"],[153.,21.,17.6,3,"9c9284"]]:
 		var floors: int = house[3]
 		var w: float = house[2]
 		var level_h := 4.32 if floors==3 else 3.03

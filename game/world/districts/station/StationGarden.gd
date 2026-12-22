@@ -14,6 +14,23 @@ const TRIM := "c2d2b5"
 const SHADE := "2e4844"
 const ZINC := "828b81"
 const TREES := [
+	# 선로 철망과 산책로 사이의 생울타리.
+	["shrub",139.00,3.41,-12.07,2.48,0.00],
+	["shrub",140.39,3.41,-13.12,2.74,0.80],
+	["shrub",141.78,3.41,-14.28,2.18,1.60],
+	["shrub",143.17,3.41,-15.35,2.58,2.40],
+	["shrub",144.56,3.41,-16.23,2.67,3.20],
+	["shrub",145.95,3.41,-16.99,2.16,4.00],
+	["shrub",147.34,3.41,-17.80,2.67,4.80],
+	["shrub",148.73,3.41,-18.80,2.58,5.60],
+	["shrub",150.12,3.41,-19.94,2.18,6.40],
+	["shrub",151.51,3.41,-21.06,2.74,7.20],
+	["shrub",152.90,3.41,-22.00,2.48,8.00],
+	["shrub",154.29,3.41,-22.77,2.22,8.80],
+	["shrub",155.68,3.41,-23.55,2.79,9.60],
+	["shrub",157.07,3.41,-24.49,2.38,10.40],
+	["shrub",158.46,3.41,-25.61,2.30,11.20],
+	["shrub",159.85,3.41,-26.75,2.80,12.00],
 	["kaki",76.51,3.41,26.23,.92,.14],["kusu",81.5,3.52,25.96,.94,2.32],
 	["kaki",85.97,3.72,26.42,1.07,2.35],["kusu",89.18,3.85,26.13,.77,1.28],
 	["kaki",96.44,4.04,26.07,.94,1.56],["kaki",99.7,3.91,26.33,.74,.08],
@@ -134,6 +151,7 @@ func build(wood: Texture2D,stone: Material,height_at: Callable,cement: Texture2D
 	load_type()
 	edge(TRACK,false,height_at)
 	edge(BANK,true,height_at,cement)
+	road_rail(height_at)
 	var bench := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(bench)
 	bench.build()
@@ -410,3 +428,23 @@ func sunflower(mesh: HareBorder,tip: Vector3,index: int) -> void:
 		mesh.face(tip+a*.05,left,right,Color("ec8e19"),Color("ffd34a"))
 		mesh.face(tip+a*.05,right,tip+b*.05,Color("ec8e19"),Color("ffb721"))
 		mesh.face(left,right,outer,Color("ffd34a"),Color("ffe77c"))
+
+# 횡단보도 앞에서 끝나는 세 줄 난간. 벤치 쪽 보도와 차도를 나눈다.
+func road_rail(height_at: Callable) -> void:
+	var a := Vector2(148.1,5.51)
+	var b := Vector2(173.32,-21.58)
+	bounds.append(PackedVector2Array([a,b]))
+	var prev := Vector3.ZERO
+	for i in 17:
+		var p := a.lerp(b,i/16.)
+		var foot := Vector3(p.x,height_at.call(p),p.y)
+		if not is_finite(foot.y):
+			# 보행 격자 밖 차도 가장자리는 역 앞길 중심선 표고를 따른다.
+			foot.y = 2.91+.045*clampf(absf(p.x-157.26)/15.,0.,1.)
+		posts.append(foot)
+		tube(tubes,foot+Vector3.UP*.43,.043,1.05,"393b3a")
+		tube(tubes,foot+Vector3.UP*.055,.077,.16,"78756b")
+		if i>0:
+			for level: float in [.31,.61,.91]:
+				span(prev+Vector3.UP*level,foot+Vector3.UP*level,.043,.045,"373936")
+		prev = foot

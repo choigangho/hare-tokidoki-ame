@@ -490,7 +490,7 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if west_rise and west_rise.AREA.has_point(at) and west_rise.in_house(at):
 		return true
-	if station_garden and absf(at.x-183.)<10. and absf(at.y+15.)<10. and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
+	if station_garden and Rect2(166.,-25.,27.,28.).has_point(at) and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
 		return true
 	if station_garden and absf(at.x-177.54)<4. and absf(at.y+30.43)<4. and preload("res://world/districts/station/StationStop.gd").blocked(at):
 		return true
