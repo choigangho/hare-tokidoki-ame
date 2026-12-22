@@ -221,10 +221,6 @@ func _ready() -> void:
 			lane.name = "BakeryLane"
 			add_child(lane)
 			lane.furnish(house,walker)
-			var flats := preload("res://world/districts/shopping/CycleFlats.gd").new()
-			flats.name = "CycleFlats"
-			add_child(flats)
-			flats.furnish(house,walker,village)
 		if full and house.id=="B2558":
 			var bakery := preload("res://world/districts/shopping/Bakery.gd").new()
 			bakery.name = "Bakery"
@@ -608,6 +604,11 @@ func _ready() -> void:
 		add_child(west_road)
 		west_road.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(west_road.feet)
+		var hall := preload("res://world/districts/east/WhiteHall.gd").new()
+		hall.name = "WhiteHall"
+		add_child(hall)
+		hall.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(hall.feet)
 		walker.east_avenue = preload("res://world/roads/EastAvenue.gd").new()
 		add_child(walker.east_avenue)
 		walker.east_avenue.stone = village.surfaces.get("Concrete034")
@@ -621,20 +622,11 @@ func _ready() -> void:
 		bank.timber = sail_row.timber
 		bank.plaster = village.surfaces.get("Concrete034")
 		bank.hillside()
-		var yard := preload("res://world/districts/station/CycleYard.gd").new()
-		add_child(yard)
-		var foot := avenue.branch_point(walker,11.5,9.8)
-		var front := avenue.branch_point(walker,10.5,9.8)-foot
-		front.y = 0
-		yard.build(foot,front.normalized(),village)
-		walker.cycle_yard = yard
-		if has_node("CycleFlats"):
-			village.plant_groups(get_node("CycleFlats").verge(walker))
+		if full:
 			var tree_lane := TreeLane.new()
 			tree_lane.name = "TreeLane"
 			add_child(tree_lane)
 			tree_lane.build(village,walker)
-		plant(ProjectSettings.globalize_path("res://assets/map/").simplify_path()+"/","kaki",yard.to_global(Vector3(.39,.09,-.025)),1.03,1.35)
 		var crossing := Vector2(305,-135)
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
