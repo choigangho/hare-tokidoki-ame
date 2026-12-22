@@ -22,6 +22,10 @@ BLOCKS = [Polygon([place(*p) for p in ring]) for ring in [[(20.5,0),(28.3,0),(28
 # 벽돌 건물과 동쪽 골목 사이의 포장한 모서리(N353). 보도에서 골목으로 바로 돌아 들어간다.
 CORNER = Polygon([place(*p) for p in [(28.35,-.02),(29.2,-.02),(29.6,3.3),(32.6,3.3),(33.0,1.7),(33.1,-4.4),(28.35,-4.4)]])
 PINE = (30.15,-2.5)
+# 동쪽 골목 건너편 빈터(SeaLoft.gd). 주차 칸, 기둥 위 나무 집, 크림색 가게.
+LOFT = Polygon([place(*p) for p in [(38.75,0),(38.75,-4.35),(55.7,-4.35),(55.7,0)]])
+# 떠 있는 집 아래에서 걷는 칸과 주차 칸의 빈 자리(왼쪽, 오른쪽, 안쪽, 바깥쪽)
+UNDER = [(43.2,46.35,-1.35,1.7),(46.45,50.0,-.45,1.7),(38.95,41.95,.45,1.7)]
 
 
 def corner_height(s,q):
@@ -42,7 +46,7 @@ PORCH = [(.6,3.15,-2.75),(3.15,8.2,-.70)]
 
 def paving(z,mask,x0,y0,scale):
     left,low = 276,20
-    iy,ix = np.indices((36*scale,44*scale))
+    iy,ix = np.indices((44*scale,76*scale))
     iy += (low-y0)*scale; ix += (left-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
     delta = np.stack([x,y],axis=-1)-place(0,0)
@@ -72,5 +76,15 @@ def paving(z,mask,x0,y0,scale):
     mask[iy[corner],ix[corner]] = False
     solid |= (s>28.3)&(s<32.75)&(q>-4.45)&(q<-3.95)
     solid |= np.hypot(s-PINE[0],q-PINE[1])<.62
+    # 동쪽 골목 건너편. 집과 차가 있는 줄은 막고 처마 밑과 보도만 연다.
+    line = np.select([s<38.5,s<55.95,s<61.2],[2.82,1.62,3.0],3.0)
+    solid |= (s>34.4)&(s<62.6)&(q>-4.7)&(q<line)
+    for a,b,deep,near in UNDER:
+        under = (s>a)&(s<b)&(q>deep)&(q<near)
+        z[iy[under],ix[under]] = quay.LEVEL+.02
+        solid &= ~under
+        mask[iy[under],ix[under]] = False
+    open_ = (s>38.7)&(s<55.7)&(q>=1.62)&(q<4.2)
+    mask[iy[open_],ix[open_]] = False
     shut = solid&~porch
     mask[iy[shut],ix[shut]] = True

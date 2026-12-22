@@ -8,10 +8,10 @@ const WALK_BACK := -8.5
 const WALK_FRONT := -4.93
 const CURVE := 3.3
 const DROP := .19
-const SIDES := [[-13.,-.1,-1.],[44.6,3.5,1.]]
+const SIDES := [[-13.,-.1,-1.],[44.6,3.5,1.],[76.,48.75,1.]]
 const BEND_RATE := .104
 const CREAM_IRON := "d8d0b4"
-const POLES := [Vector2(-9.4,-5.4),Vector2(24.9,-3.32),Vector2(40.4,-1.72)]
+const POLES := [Vector2(-9.4,-5.4),Vector2(24.9,-3.32),Vector2(40.4,-1.72),Vector2(57.,.02)]
 
 func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	for item: Array in SIDES:
@@ -21,6 +21,7 @@ func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	street_lamp(Vector2(5.6,-5.55))
 	street_lamp(Vector2(36.6,-2.10))
+	street_lamp(Vector2(65.5,.90))
 	poles(height)
 	close("SeaWalk_")
 

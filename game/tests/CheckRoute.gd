@@ -4526,7 +4526,7 @@ func check_lane_mouth() -> void:
 		follow(path)
 	# 둥근 모서리를 지나 양쪽 벽돌 보도로 오르내린다. 가로등과 전봇대는 막는다.
 	var sea := town.get_node("SeaWalk")
-	for foot: Vector3 in sea.feet+town.get_node("SeaTower").feet+town.get_node("SeaLot").feet+town.get_node("SeaSide").feet:
+	for foot: Vector3 in sea.feet+town.get_node("SeaTower").feet+town.get_node("SeaLot").feet+town.get_node("SeaLoft").feet+town.get_node("SeaSide").feet:
 		walker.foot_y = foot.y
 		if not walker.near_obstacle(Vector2(foot.x,foot.z)):
 			push_error("[town] 바닷가 보도 기둥 충돌 누락 %s"%foot)
@@ -4537,6 +4537,7 @@ func check_lane_mouth() -> void:
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(29.6,-5.4),Vector2(30.0,-9.3),Vector2(27.6,-9.6),Vector2(27.0,-8.4),Vector2(25.0,-8.6)],
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(33.2,-4.9),Vector2(33.9,-12.6)],
 			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(41.57,-3.67),Vector2(43.91,-3.93),Vector2(44.55,-6.27),Vector2(45.85,-6.24),Vector2(46.27,-8.31),Vector2(48.06,-8.12),Vector2(48.6,-12.29)],
+			[Vector2(5.6,-6.7),Vector2(12.5,-6.5),Vector2(24.,-5.),Vector2(40.,-3.3),Vector2(43.2,.6),Vector2(49.6,.9),Vector2(52.6,-.75),Vector2(58.3,-.2),Vector2(58.6,-3.0),Vector2(58.3,-.2),Vector2(62.2,.2),Vector2(62.0,-2.0),Vector2(62.2,.2),Vector2(66.,.6),Vector2(73.5,1.45)],
 			[Vector2(5.6,-6.7),Vector2(13.4,-7.4),Vector2(13.6,-11.4)],
 			[Vector2(5.6,-6.7),Vector2(15.9,-7.3),Vector2(16.3,-10.3)],[Vector2(5.6,-6.7),Vector2(19.8,-6.8),Vector2(19.8,-8.1)]]:
 		var path := PackedVector3Array()
