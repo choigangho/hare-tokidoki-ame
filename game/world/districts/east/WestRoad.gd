@@ -19,6 +19,8 @@ const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vec
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
 const POLE := Vector2(248.95,-63.35)
+const STAIR_FOOT := Vector2(263.186,-82.874)
+const STAIR_UP := Vector2(-.2599,-.9656)
 # 큰길 중심선 번호마다 선로 철망까지의 거리(CheckRoute의 track_edge와 같은 줄)
 const FENCE := [Vector2(43,10.01),Vector2(49,9.75),Vector2(55,9.53),Vector2(64,9.42),Vector2(73,9.31),Vector2(76,9.04),
 	Vector2(79,8.76),Vector2(82,8.58),Vector2(88,8.34)]
@@ -57,13 +59,17 @@ func at(flat: Vector2,height: Callable) -> Vector3:
 func block_line(a: Vector3,c: Vector3) -> void:
 	var count := maxi(1,ceili(a.distance_to(c)/.4))
 	for i in count+1:
-		feet.append(a.lerp(c,float(i)/count))
+		var foot := a.lerp(c,float(i)/count)
+		# 막는 점은 높이를 가리지 않는다. 육교 계단 바로 밑에서는 계단을 걷는 사람까지 막으므로 뺀다.
+		if absf((Vector2(foot.x,foot.z)-STAIR_FOOT).cross(STAIR_UP))>1.75:
+			feet.append(foot)
 
 func guard(height: Callable) -> void:
 	var prev := Vector3.ZERO
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
 	var run := PackedVector2Array()
-	for i in range(70,avenue.KERB_BACK,-2):
+	# 육교 기둥 앞까지. 그 동쪽은 AvenueBacks.gd의 검은 난간이다.
+	for i in range(78,avenue.KERB_BACK,-2):
 		var q := avenue.lane(i,-2)
 		run.append(Vector2(q.x,q.z))
 	run.append_array(PackedVector2Array(RAIL))
