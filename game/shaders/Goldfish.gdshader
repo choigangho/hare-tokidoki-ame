@@ -1,30 +1,39 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+#include "Goldfish.gdshaderinc"
 varying vec3 point;
-varying flat float pattern;
+varying vec3 face;
+varying flat float who;
 void vertex() {
 	point = VERTEX;
-	pattern = mod(float(INSTANCE_ID),5.);
-	float bend = smoothstep(.0,.115,-VERTEX.x);
-	VERTEX.z += sin(TIME*7.8+float(INSTANCE_ID)*2.4+VERTEX.x*25.)*.026*bend;
+	face = NORMAL;
+	who = float(INSTANCE_ID);
+	VERTEX = swim(VERTEX,who,0.,0.);
 }
 void fragment() {
 	vec3 p = point;
-	float glint = smoothstep(.008,.022,p.y);
-	vec3 tint = vec3(.98,.135,.018);
-	float patch = sin(p.x*103.+pattern)+.44*sin(p.y*127.+p.x*58.);
-	if (pattern==1. || pattern==4.) {
-		tint = mix(vec3(.99,.86,.63),vec3(.98,.07,.012),smoothstep(-.1,.12,patch));
-	} else if (pattern==2.) {
-		tint = vec3(.99,.405,.052);
-	} else if (pattern==3.) {
-		tint = mix(vec3(.047,.076,.085),vec3(.72,.15,.032),smoothstep(.67,1.,patch));
-	}
-	tint = mix(tint,vec3(1.,.76,.38),.36*step(.32,COLOR.g));
-	tint *= .72+.29*smoothstep(-.021,.016,p.y);
-	tint += glint*vec3(.14,.084,.04);
-	float eye = length(p.xy-vec2(.039,.006));
-	tint = mix(tint,vec3(.012,.008,.003),1.-smoothstep(.0037,.0057,eye));
-	tint += vec3(.9)*(1.-smoothstep(.0007,.0019,length(p.xy-vec2(.04,.007))));
+	vec3 tint = koi(p,who);
+	tint = mix(tint,vec3(.90,.66,.40),smoothstep(-.004,-.022,p.y)*.42);
+	// 기왓장처럼 어긋나게 겹친 비늘. 머리에는 없다
+	float scaled = smoothstep(.030,.022,p.x)*smoothstep(-.062,-.050,p.x);
+	vec2 q = vec2(p.x/.0046,p.y/.0052);
+	q.y += .5*mod(floor(q.x),2.);
+	vec2 f = fract(q)-vec2(1.,.5);
+	float r = length(f*vec2(.92,1.35));
+	float rim = smoothstep(.70,.92,r);
+	tint *= 1.-scaled*rim*.42;
+	tint += scaled*(1.-rim)*smoothstep(.75,.2,r)*vec3(.10,.065,.022);
+	float line = smoothstep(.0008,.0003,abs(p.y-.0045-.05*max(0.,p.x)))*scaled;
+	tint *= 1.-.3*line;
+	// 눈: 금빛 테와 검은 눈동자
+	vec2 e = (p.xy-vec2(.0465,.0040))/.0052;
+	float eye = length(e);
+	float side = step(.0105,abs(p.z));
+	vec3 ball = mix(vec3(.004),mix(vec3(.80,.55,.16),vec3(.32,.17,.05),smoothstep(.70,.98,eye)),smoothstep(.56,.64,eye));
+	tint = mix(tint,ball,side*smoothstep(1.04,.96,eye));
 	ALBEDO = tint;
+	METALLIC = .12*scaled;
+	ROUGHNESS = mix(.34,.06,side*step(eye,1.));
+	SPECULAR = .6;
+	// 수조 등이 비추는 만큼 밝힌다
+	EMISSION = tint*(.40+.22*face.y);
 }
