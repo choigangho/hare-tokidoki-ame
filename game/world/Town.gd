@@ -744,6 +744,11 @@ func _ready() -> void:
 		add_child(gate_lane)
 		gate_lane.build_gate(village,walker.height_at)
 		walker.lamp_posts.append_array(gate_lane.feet)
+		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
+		hill_end.name = "HillEnd"
+		add_child(hill_end)
+		hill_end.build_hill_end(village,walker.height_at)
+		walker.lamp_posts.append_array(hill_end.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)
