@@ -7,7 +7,7 @@ const BRANCH := Vector3(.653,0,.7574)
 const STOP_T := 10.55
 const STOP_D := -4.1
 # 본통 어귀 앞에서 차로가 달라지는 구간
-const OPEN := Vector2i(36,92)
+const OPEN := Vector2i(36,117)
 const KERB_BACK := 60
 const StopMark := preload("res://world/roads/StopMark.gd")
 var stop_sign: StopMark
@@ -58,8 +58,8 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
 		wide(i)
-	# 육교 서쪽(62번)은 N253·N264·N268 어느 사진에도 가로등이 없다.
-	for i: int in [14,37,89,112]:
+	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89번)은 N226 사진에 가로등이 없다.
+	for i: int in [14,37,112]:
 		var base := lamp_base(i)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
@@ -91,12 +91,17 @@ func drain_lid(a: Vector3,b: Vector3,i: int) -> void:
 # 본통 어귀 앞에서는 차로가 셋이다. 주황 선과 양쪽 끝선을 사진 자리로 서서히 옮긴다.
 # 0 주황 선, 1 차로를 나누는 점선, 2 선로 쪽 연석, -1 남쪽 흰 선, -2 난간 밑 남쪽 연석.
 func lane(i: int,which: int) -> Vector3:
+	# 육교 동쪽(N226)은 차도가 지도 중심선보다 선로 쪽으로 1.2 m 치우친다. 선로 쪽 보도는 약 2.6 m만 남는다.
+	var past := smoothstep(70,88,i)*(1.-smoothstep(103,116,i))
 	var near := smoothstep(36,54,i)
 	var far := 1.-smoothstep(76,92,i)
 	if which<0:
 		var plain := point_at(i,-3.83 if which==-1 else -4.44)
+		if which==-1:
+			plain = plain.lerp(line[i]-sides[i]*2.4,past)
 		return plain.lerp(line[i]+sides[i]*(-2.55 if which==-1 else -3.15),smoothstep(36,46,i)*(1.-smoothstep(58,78,i)))
 	var base := point_at(i,[0.,2.5,4.44][which])
+	base = base.lerp(line[i]+sides[i]*([1.2,3.,5.45][which] as float),past)
 	return base.lerp(line[i]+sides[i]*([1.9,4.5,7.1][which] as float),near*far)
 
 func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: String) -> void:
@@ -107,10 +112,12 @@ func wide(i: int) -> void:
 	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
 	if i>=46 and i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
-	if i<44 or i>=86:
+	if i<44 or i>=110:
 		lane_strip(i,2,-.28,0.38,0.003,0.016,"88867c")
 	# 선로 쪽은 어른 발목 높이의 도톰한 블록 연석이다(N253·N264).
-	lane_strip(i,2,.05,0.24,0.05,0.18,"b2ae9e")
+	lane_strip(i,2,.05,0.24,0.05,0.18,"88867c")
+	if i>=80:
+		lane_strip(i,2,-.78,.14,.011,.014,PAINT)
 	if i%6==2:
 		var mid := lane(i,2)-sides[i]*.28
 		drain_lid(mid,mid.lerp(lane(i+1,2)-sides[i+1]*.28,0.5),i)
@@ -120,7 +127,7 @@ func wide(i: int) -> void:
 		lane_strip(i,-2,0.,0.19,0.026,0.103,"b2ae9e")
 
 func lamp_base(i: int) -> Vector3:
-	return point_at(i,4.82)
+	return lane(i,2)+sides[i]*.38 if i>=OPEN.x and i<OPEN.y else point_at(i,4.82)
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
 	span(point_at(i,d)+Vector3.UP*y,point_at(i+1,d)+Vector3.UP*y,w,h,tint)
