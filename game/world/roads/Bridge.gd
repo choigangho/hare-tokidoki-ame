@@ -1,7 +1,8 @@
 class_name HareBridge extends "res://world/buildings/Shop.gd"
 ## 학교 쪽 길의 끝에서 상점길 쪽으로 +X. 상판 끝에서 같은 방향으로 곧장 상점길까지 내려간다.
 ## N290 H315에서 단 앞선 14점을 맞춰 단높이 15~16 cm, 디딤 약 29 cm, 폭 약 2.6 m, 아랫단 28개를 읽었다.
-## 윗단 수와 상판 높이는 게임 지형에 맞춘 값이다. 카메라 가게 앞을 비우려고 폭은 2.5 m로 두고 동쪽으로 붙였다.
+## 윗단 수와 상판 높이는 게임 지형에 맞춘 값이다. 사진의 계단은 서쪽 집에 거의 붙지만 카메라 가게 문 앞을 걸을 수 있게
+## 폭은 2.5 m로 두고 동쪽 집과 함께 0.56 m 떼었다. 계단머리와 길가 기둥은 N241·N247·N254에서 쟀다.
 const TOP := 9.58
 const LOW := 3.36
 const HALF := 1.10
@@ -30,7 +31,14 @@ const TILE := "tile"
 const STEP := "step"
 const DARK := "4f534e"
 const CONCRETE := "b4ad9a"
-const COLUMNS := [Vector2(.4,-.92),Vector2(.4,.62)]
+# 계단머리와 윗단은 아랫단보다 서쪽으로 넓고, 양 끝을 연석 곁의 원기둥이 받친다.
+const HEAD_E := -1.50
+const HEAD_W := 1.80
+const HEAD_MID := (HEAD_E+HEAD_W)*.5
+const HEAD_HALF := (HEAD_W-HEAD_E)*.5
+const FLARE := 4.2
+const COLUMN := .28
+const COLUMNS := [Vector2(-2.05,-1.60),Vector2(-1.55,1.90)]
 # 선로 옆 기둥 위에서 상판이 양쪽으로 둥글게 넓어진다. N268 기둥과 난간 끝의 방위 차로 크기를 추정했다.
 const PIER := 14.45
 const BULGE := 2.2
@@ -80,8 +88,13 @@ func build(record: Dictionary,surface: Texture2D) -> void:
 func half_at(x: float) -> float:
 	return HALF+BULGE*smoothstep(6.,1.6,absf(x-PIER))
 
+# 상판 가장자리. 계단머리로 갈수록 기둥 폭까지 벌어진다.
+func rim_at(x: float,side: float) -> float:
+	var head := (HEAD_W if side>0 else HEAD_E)+side*.05
+	return lerpf(side*half_at(x),head,smoothstep(length+START-FLARE,length+START-.5,x))
+
 func edge_at(x: float,side: float) -> Vector3:
-	return Vector3(x,TOP,side*half_at(x))
+	return Vector3(x,TOP,rim_at(x,side))
 
 # 넓어지는 곡선을 따라가는 난간. 살은 가운데가 S자로 휜다.
 func curved_fence(side: float,from: float,to: float) -> void:
@@ -147,8 +160,8 @@ func deck() -> void:
 	for side: float in [-1.,1.]:
 		curved_fence(side,.60,far)
 	for j in range(1,9):
-		var h := half_at(j*3)-.08
-		piece(Vector3(j*3,TOP+.005,0),Vector3(.022,.005,h*2),DARK)
+		var h := (rim_at(j*3,1)-rim_at(j*3,-1))*.5-.08
+		piece(Vector3(j*3,TOP+.005,(rim_at(j*3,1)+rim_at(j*3,-1))*.5),Vector3(.022,.005,h*2),DARK)
 	var tubes := {}
 	pier(tubes,PIER,.36,TOP-.86)
 	for x: float in [5.75,7.05]:
@@ -207,21 +220,25 @@ func shell(from: float,to: float) -> void:
 		for i in count+1:
 			var x := lerpf(from,to,float(i)/count)
 			xs.append(x)
-			var h := half_at(x)
+			var h := (rim_at(x,1)-rim_at(x,-1))*.5
+			var mid := (rim_at(x,1)+rim_at(x,-1))*.5
 			if part==0:
-				rings.append(PackedVector2Array([Vector2(-h+.04,TOP+.004),Vector2(h-.04,TOP+.004)]))
+				rings.append(PackedVector2Array([Vector2(mid-h+.04,TOP+.004),Vector2(mid+h-.04,TOP+.004)]))
 			else:
 				var o := h+.06
-				rings.append(PackedVector2Array([Vector2(o-.12,TOP+.02),Vector2(o,TOP+.02),Vector2(o,TOP-.48),Vector2(o-.06,TOP-.60),
+				var ring := PackedVector2Array([Vector2(o-.12,TOP+.02),Vector2(o,TOP+.02),Vector2(o,TOP-.48),Vector2(o-.06,TOP-.60),
 					Vector2(o-.22,TOP-.68),Vector2(h*.35,TOP-.84),Vector2(-h*.35,TOP-.84),Vector2(-o+.22,TOP-.68),
-					Vector2(-o+.06,TOP-.60),Vector2(-o,TOP-.48),Vector2(-o,TOP+.02),Vector2(-o+.12,TOP+.02)]))
+					Vector2(-o+.06,TOP-.60),Vector2(-o,TOP-.48),Vector2(-o,TOP+.02),Vector2(-o+.12,TOP+.02)])
+				for k in ring.size():
+					ring[k].x += mid
+				rings.append(ring)
 		for i in count:
 			for k in rings[i].size()-1:
 				var p := [Vector3(xs[i],rings[i][k].y,rings[i][k].x),Vector3(xs[i+1],rings[i+1][k].y,rings[i+1][k].x),
 					Vector3(xs[i+1],rings[i+1][k+1].y,rings[i+1][k+1].x),Vector3(xs[i],rings[i][k+1].y,rings[i][k+1].x)]
 				var normal: Vector3 = (p[2]-p[0]).cross(p[1]-p[0]).normalized()
 				# 윗면은 위로, 나머지는 상판 가운데에서 바깥으로 향한다.
-				var out: Vector3 = Vector3.UP if part==0 else ((p[0]+p[2])*.5-Vector3((xs[i]+xs[i+1])*.5,TOP-.35,0))
+				var out: Vector3 = Vector3.UP if part==0 else ((p[0]+p[2])*.5-Vector3((xs[i]+xs[i+1])*.5,TOP-.35,(rim_at(xs[i],1)+rim_at(xs[i],-1))*.5))
 				var order := [0,1,2,0,2,3]
 				if normal.dot(out)<0:
 					normal = -normal
@@ -241,8 +258,8 @@ func stairs() -> void:
 		var x := length+(START if flight==0 else LAND_B)
 		var high := TOP if flight==0 else MID
 		var count := UPPER if flight==0 else LOWER
-		var half := HALF-.05 if flight==0 else WIDE
-		var mid := 0. if flight==0 else SHIFT
+		var half := HEAD_HALF if flight==0 else WIDE
+		var mid := HEAD_MID if flight==0 else SHIFT
 		var run := count*TREAD
 		for i in count:
 			var h := high-(i+1)*RISE
@@ -262,25 +279,31 @@ func stairs() -> void:
 			span(a+z-Vector3.UP*.30,b+z-Vector3.UP*.30,SKIRT,.80,PAINT)
 			span(a+z-Vector3.UP*.72,b+z-Vector3.UP*.72,skin+.03,.035,SHADE)
 	var center := length+(LAND_A+LAND_B)*.5
-	var broad := (WIDE+SKIRT)*2
-	piece(Vector3(center,MID-.14,SHIFT),Vector3(REST+.004,.28,WIDE*2),TILE)
-	piece(Vector3(center,MID-.52,SHIFT),Vector3(REST+.12,.50,broad),PAINT)
+	var broad := (HEAD_HALF+SKIRT)*2
+	piece(Vector3(center,MID-.14,HEAD_MID),Vector3(REST+.004,.28,HEAD_HALF*2),TILE)
+	piece(Vector3(center,MID-.52,HEAD_MID),Vector3(REST+.12,.50,broad),PAINT)
 	for side: float in [-1,1]:
-		var z := SHIFT+side*(WIDE+SKIRT*.5)
+		var z := HEAD_MID+side*(HEAD_HALF+SKIRT*.5)
 		var from := Vector3(length+LAND_A,MID,z)
 		fence(from,Vector3(length+LAND_B,MID,z))
 		span(from-Vector3.UP*.3,Vector3(length+LAND_B,MID-.3,z),SKIRT,.80,PAINT)
-	# 윗단보다 넓은 참의 동쪽 끝은 짧은 난간으로 막는다.
-	fence(Vector3(length+LAND_A,MID,SHIFT-WIDE-SKIRT*.5),Vector3(length+LAND_A,MID,-HALF))
+	# 아랫단보다 넓은 참의 서쪽 끝은 짧은 난간으로 막는다.
+	var a := Vector3(length+LAND_B,MID,SHIFT+WIDE+SKIRT*.5)
+	var b := Vector3(length+LAND_B,MID,HEAD_W+SKIRT*.5)
+	fence(a,b)
+	span(a-Vector3.UP*.3,b-Vector3.UP*.3,SKIRT,.80,PAINT)
 	columns()
 	foot()
 
 func columns() -> void:
-	# N247 H180. 길가의 흰 원기둥 두 개가 꺾이는 곳을 받친다.
+	# N247 H180. 길가의 흰 원기둥 두 개가 계단머리의 양 끝을 받친다.
 	var tubes := {}
 	for at: Vector2 in COLUMNS:
-		tube(tubes,Vector3(length+at.x,(MID-.7+2.6)*.5,at.y),.215,MID-.7-2.6,PAINT)
-		tube(tubes,Vector3(length+at.x,3.62,at.y),.232,.09,SHADE)
+		var top := step_height(length+at.x)-.35
+		tube(tubes,Vector3(length+at.x,(top+2.6)*.5,at.y),COLUMN,top-2.6,PAINT)
+		tube(tubes,Vector3(length+at.x,3.62,at.y),COLUMN+.017,.09,SHADE)
+	# 동쪽 기둥의 푸른 번호판. 숫자는 비운다.
+	piece(Vector3(length+COLUMNS[0].x-COLUMN,5.0,COLUMNS[0].y),Vector3(.02,.24,.26),"35568f")
 	finish_tubes(tubes,20)
 
 func foot() -> void:
@@ -317,22 +340,23 @@ func floor_for(flat: Vector2, feet: float, ground: float) -> float:
 			var near := Geometry2D.get_closest_point_to_segment(pt,approach[i],approach[i+1])
 			if pt.distance_squared_to(near)<.29*.29:
 				return -INF
-	if x < -0.2 or x > length+END+.45 or absf(z)>half_at(x)+1.1:
+	if x < -0.2 or x > length+END+.45 or absf(z)>maxf(half_at(x),HEAD_W)+1.1:
 		return ground
 	var d := x-length
 	# 돌기둥 옆으로 들어서는 폭은 계단 안쪽과 같다.
 	var lower := d>=LAND_A+.2 and d<=END
 	var on_lower := lower and absf(z-SHIFT)<WIDE-.23
-	var on_upper := x>=.25 and d<LAND_A+.4 and absf(z)<half_at(x)-.23
+	var on_upper := x>=.25 and d<LAND_A+.4 and z>rim_at(x,-1)+.23 and z<rim_at(x,1)-.23
+	var on_rest := d>=LAND_A and d<LAND_B-.23 and z>HEAD_E+.18 and z<HEAD_W-.18
 	var level := step_height(x)
 	if on_upper and absf(feet-TOP)<.3 and Vector2(x-PIER,z).length()<LAMP:
 		return -INF
-	if (on_lower or on_upper) and absf(feet-level)<=0.30:
+	if (on_lower or on_upper or on_rest) and absf(feet-level)<=0.30:
 		return level
 	if Vector2(x-PIER,z).length()<.62:
 		return -INF
 	for at: Vector2 in COLUMNS:
-		if Vector2(d,z).distance_squared_to(at)<.5*.5 and feet<MID-1.:
+		if Vector2(d,z).distance_squared_to(at)<.56*.56 and feet<MID-1.:
 			return -INF
 	# 상판 밑의 차도와 계단 밑의 골목은 독립된 높이를 유지한다. 낮은 거더 밑은 막는다.
 	# 발치를 지나면 양옆 돌기둥만 남는다.
@@ -342,13 +366,13 @@ func floor_for(flat: Vector2, feet: float, ground: float) -> float:
 		return -INF
 	return ground
 
-# 상판에서 발치까지 양쪽에 이어지는 손잡이. 참에서 넓은 아랫단 쪽으로 벌어진다.
+# 상판에서 발치까지 양쪽에 이어지는 손잡이. 참 끝에서 아랫단 폭으로 꺾인다.
 func grip_path(side: float) -> PackedVector3Array:
-	var z := side*(HALF-.134)
+	var z := (HEAD_W if side>0 else HEAD_E)-side*.084
 	var out := SHIFT+side*(WIDE-.10)
 	return PackedVector3Array([Vector3(length+START-.3,TOP+.66,z),Vector3(length+START-.3,TOP+.85,z),
 		Vector3(length+START,TOP+.85,z),Vector3(length+LAND_A,MID+.85,z),
-		Vector3(length+LAND_A+.24,MID+.85,out),Vector3(length+LAND_B,MID+.85,out),
+		Vector3(length+LAND_B-.12,MID+.85,z),Vector3(length+LAND_B,MID+.85,out),
 		Vector3(length+END-.34,step_height(length+END-.34)+.85,out)])
 
 func handrail() -> void:
@@ -370,7 +394,7 @@ func handrail() -> void:
 	var ends: Array[Transform3D] = []
 	for side: float in [-1.,1.]:
 		var path := grip_path(side)
-		span(path[0],Vector3(length+START-.3,TOP+.66,side*HALF),.041,.041,SHADE)
+		span(path[0],Vector3(length+START-.3,TOP+.66,rim_at(length+START-.3,side)),.041,.041,SHADE)
 		for i in path.size():
 			var at := path[i]
 			ends.append(Transform3D(Basis.IDENTITY,at))
@@ -380,13 +404,13 @@ func handrail() -> void:
 			var dir := start.direction_to(at)
 			var axis := Basis.IDENTITY if absf(dir.y)>.999 else Basis(Vector3.UP.cross(dir).normalized(),Vector3.UP.angle_to(dir))
 			tubes.append(Transform3D(axis*Basis.from_scale(Vector3(1,start.distance_to(at),1)),(start+at)*.5))
-		for i: int in [1,2,4,5]:
+		for i: int in [1,2,3,5]:
 			var line_a := path[i]
 			var line_b := path[i+1]
-			var offset := Vector3(0,0,side*(.134 if i<3 else .16))
+			var offset := Vector3(0,0,side*(.134 if i<4 else .16))
 			var spans := maxi(1,ceili(line_a.distance_to(line_b)/1.52))
 			for j in range(spans+1):
-				if j==0 and i in [2,5]:
+				if j==0 and i in [2,3]:
 					continue
 				var at := line_a.lerp(line_b,float(j)/spans)
 				piece(at-Vector3.UP*.063,Vector3(.032,.127,.032),SHADE)
@@ -407,7 +431,7 @@ func handrail() -> void:
 
 func details() -> void:
 	# 층계가 시작되는 곳마다 마모된 밝은 끝선
-	piece(Vector3(length+START-.04,TOP+.006,0),Vector3(.069,.01,2.07),"c8b77d")
+	piece(Vector3(length+START-.04,TOP+.006,HEAD_MID),Vector3(.069,.01,HEAD_HALF*2),"c8b77d")
 	piece(Vector3(length+LAND_B-.04,MID+.004,SHIFT),Vector3(.069,.01,WIDE*2),"c8b77d")
 
 func join_approach(rails: Array,road_end: Vector2) -> void:
