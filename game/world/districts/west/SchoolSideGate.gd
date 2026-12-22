@@ -32,6 +32,14 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hill.add_child(wire)
 	gate_light(hill)
+	# 학교 담의 작은 두 색 안내판. 실재 표식은 쓰지 않는다.
+	var board := Vector3(186.91,23.83,-154.307)
+	var mount := Basis(Vector3.UP,-.124)
+	hill.piece(board,Vector3(.64,.35,.023),"ebe9da",mount)
+	hill.piece(board+mount*Vector3(0,-.113,.014),Vector3(.63,.111,.006),"218570",mount)
+	for i in 3:
+		hill.piece(board+mount*Vector3(.076,.112-i*.053,.014),Vector3(.39-i*.044,.02,.006),"285668",mount)
+	hill.piece(board+mount*Vector3(-.21,.062,.014),Vector3(.097,.097,.006),"218570",mount.rotated(mount.z,.785))
 	cover_bank(hill)
 	bank_plants(hill.tile_beds)
 	preload("res://world/districts/west/SchoolParking.gd").build(hill)
@@ -328,3 +336,22 @@ static func side_net(hill: Node3D,rail: PackedVector3Array,corner: Vector3,panel
 		var center := (a+b)*.5+Vector3.UP*((HEIGHT+.08)*.5)
 		panels.append(Transform3D(Basis(run,Vector3.UP*(HEIGHT-.08),normal),center))
 		a = b
+
+# 기존 노면을 따라가되 같은 재질을 쓰는 이웃 셀에는 덧칠하지 않는다.
+static func pave(node: MeshInstance3D,materials: Dictionary) -> void:
+	if materials.has("SchoolSlope"):
+		node.material_override = materials.SchoolSlope
+		return
+	var ground := node.material_override as ShaderMaterial
+	if not ground:return
+	var image := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/p_conc_broom_Color.png"))
+	if not image:return
+	image.generate_mipmaps()
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://shaders/SchoolSlope.gdshader")
+	surface.set_shader_parameter("broom",ImageTexture.create_from_image(image))
+	for key in ["contact_tex","contact_map","cement_tex"]:
+		surface.set_shader_parameter(key,ground.get_shader_parameter(key))
+	node.material_override = ground.duplicate()
+	node.material_override.next_pass = surface
+	materials.SchoolSlope = node.material_override

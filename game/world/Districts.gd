@@ -76,6 +76,8 @@ func read_part(path: String) -> bool:
 		if kind in ["Paving","Masonry","Soil"]:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
 		node.material_override = finish(kind)
+		if label in ["Paving_3_-4","Paving_4_-4"]:
+			preload("res://world/districts/west/SchoolSideGate.gd").pave(node,materials)
 		node.visibility_range_end = RANGE.get(kind, 340.0)
 		node.visibility_range_end_margin = 6.0
 		if kind == "Coast":
