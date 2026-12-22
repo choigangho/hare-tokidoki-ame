@@ -1,13 +1,10 @@
 extends "res://world/buildings/Shop.gd"
-## 육교 계단 쪽의 중고 카메라 진열장과 출입문, 본통 어귀 창고의 벽.
+## 육교 계단 쪽의 중고 카메라 진열장과 출입문.
 const WOOD := "684836"
 const DARK := "392d26"
 const RIM := "ae8655"
 const GLASS := "38484a"
 const CLOTH := "345558"
-# 전시함 앞의 단은 지형 격자의 모서리를 덮는다. 실물과 발판이 같은 폭을 쓴다.
-const STEPS := [Rect2(-.35,.04,4.08,.848),Rect2(-.35,.888,4.08,.315)]
-const LEVELS := [-.178,-.315]
 var stone: Texture2D
 var pots := PackedVector3Array()
 
@@ -30,22 +27,16 @@ func build(house: Dictionary,side: int) -> float:
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	load_type()
 	var w := along.length()
-	var high := 2.4 if house.id=="B2491" else 5.4
-	# 본통 쪽 벽은 StreetMouth.gd의 골함석과 셔터가 맡는다.
-	if (house.id=="B2491" and side==0) or (house.id=="B2492" and side==3):
+	var high := 5.4
+	# 창고와 본통 쪽 벽은 StreetMouth.gd의 골함석과 셔터가 맡는다.
+	if house.id=="B2491" or (house.id=="B2492" and side==3):
 		return w
 	for x: float in [.057,w-.057]:
 		block(x,high*.5,.032,.113,high,.094,DARK)
 	block(w*.5,high-.05,.086,w,.143,.197,WOOD)
-	if house.id=="B2491":
-		if side==2:
-			store(w)
-		elif side==1:
-			shed_wall(w)
-	else:
-		block(w*.5,2.72,.062,w,.17,.123,DARK)
-		upper(w*.5)
-		display(w)
+	block(w*.5,2.72,.062,w,.17,.123,DARK)
+	upper(w*.5)
+	display(w)
 	finish_parts()
 	for child in get_children():
 		if child is GeometryInstance3D:
@@ -150,24 +141,6 @@ func display(w: float) -> void:
 	block(w*.5,2.956,.123,3.46,.558,.144,"ead9b3")
 	letter("カメラ　 霧 屋　 珈琲",Vector3(w*.5,2.96,.203),.246,INK)
 
-func store(w: float) -> void:
-	for i in range(29):
-		block((i+.5)*w/29,1.177,.061,w/29-.011,2.36,.07,WOOD if i%3 else "76543d")
-	block(w*.5,1.094,.122,1.89,2.21,.076,DARK)
-	for i in range(2):
-		var x := w*.5+(i-.5)*.913
-		block(x,1.067,.168+i*.02,.88,2.12,.044,"665345")
-		block(x,1.676,.21,.784,.641,.028,"708181")
-		for j in range(5):
-			block(x-.32+j*.16,1.674,.238,.025,.66,.033,DARK)
-		block(x+(.336 if i==0 else -.336),.995,.235,.035,.201,.044,RIM)
-	block(w*.5,2.227,.17,2.44,.087,.397,"414d46")
-	block(w*.5,-.09,.126,2.117,.171,.315,"918570")
-	plant(Vector3(.457,-.032,.292),.97)
-	plant(Vector3(3.525,-.084,.26),.77)
-	block(.589,1.395,.147,.438,.267,.052,"d2c7a8")
-	letter("霧屋倉庫",Vector3(.589,1.395,.18),.076,INK)
-
 func plant(at: Vector3,factor: float) -> void:
 	if at.y<.1:
 		pots.append(to_global(at))
@@ -219,77 +192,3 @@ func postcard(x: float,y: float,z: float,i: int) -> void:
 		block(x-.10+.02*j,level+h*.5,z+.021,.0201,h,.004,"506467")
 	block(x+.024,level-.019,z+.022,.059,.01,.005,PAPER)
 	block(x+.016,level-.008,z+.022,.021,.012,.005,PAPER)
-
-func shed_wall(w: float) -> void:
-	var center := w*.5
-	for i in range(27):
-		block((i+.5)*w/27,1.18,.043,w/27-.008,2.36,.064,["684836","77513b","684836","634433","714a35"][i%5])
-		if i%3==0:
-			block((i+1)*w/27,1.17,.085,.033,2.34,.031,DARK)
-	block(center,.035,.088,w,.086,.091,WOOD)
-	block(center,-.285,.025,w,.55,.092,"827b6c")
-	# 선홈통 아래에 좁은 배수 뚜껑을 놓는다.
-	block(w-.16,-.464,.313,.271,.063,.316,"424440")
-	for i in range(7):
-		block(w-.16,-.429,.184+i*.042,.262,.012,.019,"787e72")
-	exhibit(center)
-	stone_steps()
-	# 물받이 끝에서 옆길 모서리로 내린다.
-	block(center,2.405,.228,w+.36,.079,.115,"65706a")
-	for i in range(6):
-		block(.23+i*.725,2.364,.167,.033,.035,.223,DARK)
-	block(w-.162,2.318,.22,.128,.121,.123,"58615a")
-	span(Vector3(w-.162,2.29,.22),Vector3(w-.162,2.07,.132),.072,.072,"65706a")
-	block(w-.162,.873,.132,.074,2.41,.074,"65706a")
-	for y: float in [.19,1.93]:
-		block(w-.162,y,.123,.094,.051,.113,DARK)
-	span(Vector3(w-.162,-.32,.132),Vector3(w-.162,-.402,.21),.073,.07,"65706a")
-
-func exhibit(x: float) -> void:
-	block(x,1.19,.115,3.16,1.33,.1,DARK)
-	block(x,1.19,.173,3.05,1.222,.028,"d4c4a2")
-	for i in range(3):
-		var cx := x+(i-1)*.985
-		var panel := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(.864,.822)
-		var paint := ShaderMaterial.new()
-		paint.shader = preload("res://shaders/ChannelPrint.gdshader")
-		paint.set_shader_parameter("sheet",float(i))
-		quad.material = paint
-		panel.mesh = quad
-		panel.position = Vector3(cx,1.26,.192)
-		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(panel)
-		letter(["坂 の 屋 根","朝 の 渡 し","向 こ う 岸"][i],Vector3(cx,.739,.196),.061,INK)
-	for side: float in [-1,1]:
-		block(x+side*1.55,1.19,.18,.064,1.32,.073,WOOD)
-		block(x+side*.494,1.19,.2,.034,1.24,.034,WOOD)
-	block(x,.55,.171,3.24,.063,.168,WOOD)
-	block(x,1.867,.204,3.31,.068,.347,"495954")
-	block(x,1.822,.308,3.06,.022,.053,"e4cc8b")
-	block(x,2.077,.103,1.58,.247,.054,DARK)
-	letter("霧 屋　ま ち の 画 廊",Vector3(x,2.083,.137),.111,PAPER)
-
-func stone_steps() -> void:
-	for i in range(STEPS.size()):
-		var step: Rect2 = STEPS[i]
-		var top: float = LEVELS[i]
-		var c := step.get_center()
-		block(c.x,top-.224,c.y,step.size.x,.41,step.size.y,"655f58")
-		for j in range(6):
-			var sx := step.size.x/6
-			var x := step.position.x+sx*(j+.5)
-			block(x,top-.064,c.y,sx-.008,.128,step.size.y+.014,"988e7e" if (i+j)%3 else "8d8478")
-			block(x,top-.01,step.end.y+.008,sx-.009,.018,.008,"b4aa97")
-			# 멀리서 여러 가는 홈이 점멸하지 않도록 넓은 미끄럼 방지 띠를 한 줄로 넣는다.
-			block(x,top+.0005,step.end.y-.061,sx-.076,.002,.042,"807768")
-
-func gallery_floor(at: Vector2,ground: float) -> float:
-	if not is_finite(ground):
-		return ground
-	var p := to_local(Vector3(at.x,position.y,at.y))
-	for i in range(STEPS.size()):
-		if STEPS[i].has_point(Vector2(p.x,p.z)):
-			return maxf(ground,position.y+LEVELS[i])
-	return ground
