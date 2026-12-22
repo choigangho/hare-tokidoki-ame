@@ -1,6 +1,7 @@
 """원본 거리 사진과 렌더를 8방향씩 짝지어 클로드에게 검사받는다. 파일을 고치지 않는다.
 
   python tools/photo/review.py N284 --renders 렌더폴더 --note "석축을 앞으로 당김"
+  python tools/photo/review.py N284 --renders 렌더폴더 --keep "지하도 입구 앞 폭 2m는 비워 둠"
   python tools/photo/review.py N284 --renders 렌더폴더 --dry-run    보내지 않고 짝 그림과 예상 비용만
   python tools/photo/review.py --spend                              이번 크레딧 기간에 쓴 금액
 
@@ -48,13 +49,14 @@ SYSTEM = """당신은 일본 비탈 마을을 재현하는 게임의 감수자�
 
 등급
 - 큼: 걸어가는 사람이 바로 알아볼 차이. 구조나 배치가 다름, 주요 물건이 없거나 엉뚱한 자리에 있음, 주요 물건의 크기가 약 25% 넘게 다름, 넓은 면의 색이나 재질이 다른 종류로 보임.
-- 중간: 나란히 놓으면 보이는 차이.
+- 중간: 나란히 놓으면 보이는 차이. 걸어서 갈 수 없는 먼 배경(선로 너머, 먼 건물과 숲)은 하늘선이 크게 다르지 않으면 여기까지입니다.
 - 작음: 확대해야 보이는 차이.
 
 차이로 세지 않는 것
 - 하늘, 구름, 날씨, 햇빛과 그림자, 노출, 사람과 차, 화면 귀퉁이의 저작권 표시.
 - 실제 상호와 로고를 지어낸 이름으로 바꾸거나 비운 것. 원본의 상호는 답에 옮겨 적지 않습니다.
 - 게임 그림체에서 오는 나뭇잎과 거친 정도의 작은 차이.
+- "게임에서 지킬 것"으로 받은 통로, 입구, 계단 때문에 생긴 차이. 그 자리를 막거나 좁히는 고치기도 제안하지 않습니다.
 - 그늘 때문에 어두운 것과 재질의 색이 다른 것을 구분합니다. 구분이 안 되면 확신을 낮음으로 적습니다.
 
 답하는 법
@@ -156,9 +158,22 @@ def cost(model, tokens_in, tokens_out):
     return (tokens_in*a+tokens_out*b)/1e6
 
 
-def ask(content, model=MODEL, system=SYSTEM, schema=SCHEMA, max_tokens=MAX_OUTPUT):
+def keep(points, text=''):
+    """게임에서 지킬 통로 등을 지점별로 기억하고, 요청에 붙일 글을 돌려준다. '-'를 주면 지운다."""
+    lines = []
+    for point in points:
+        path = HOME/point/'keep.txt'
+        if text:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('' if text == '-' else text+'\n')
+        if path.exists() and path.read_text().strip():
+            lines.append(f'- {point}: {path.read_text().strip()}')
+    return '\n\n게임에서 지킬 것(원본과 달라도 그대로 둠):\n'+'\n'.join(lines) if lines else ''
+
+
+def ask(content, model=MODEL, system=SYSTEM, schema=SCHEMA, max_tokens=MAX_OUTPUT, effort='high'):
     """요청을 보내고 메시지를 돌려준다. schema가 없으면 글로 답한다."""
-    output = {'effort': 'high'}
+    output = {'effort': effort}
     if schema:
         output['format'] = {'type': 'json_schema', 'schema': schema}
     with anthropic.Anthropic().beta.messages.stream(
@@ -252,6 +267,7 @@ def main():
     cli.add_argument('point', nargs='?')
     cli.add_argument('--renders', type=Path)
     cli.add_argument('--note', default='', help='이번에 바꾼 것')
+    cli.add_argument('--keep', default='', help='원본과 달라도 지킬 통로·입구. 지점별로 기억하고, - 를 주면 지움')
     cli.add_argument('--dry-run', action='store_true')
     cli.add_argument('--again', action='store_true', help='지난번과 같은 렌더라도 다시 검사')
     cli.add_argument('--spend', action='store_true')
@@ -295,6 +311,7 @@ def main():
         ask_for += ' 지난 검사는 없으니 previous는 비워 두세요.'
     if a.note:
         ask_for += '\n\n만든 사람이 적은 변경: '+a.note
+    ask_for += keep([a.point], a.keep)
     content.append({'type': 'text', 'text': ask_for})
 
     tokens += len(SYSTEM)+len(json.dumps(SCHEMA, ensure_ascii=False))+len(ask_for)*2+2000   # 넉넉한 어림
