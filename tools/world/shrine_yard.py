@@ -17,20 +17,20 @@ WEST_COURT = Polygon([(262.2,203.4),(267.6,199.8),(271.2,201.9),(274.2,203.4),(2
 EAST_COURT = Polygon([(285.6,213.2),(290.6,213.3),(291.2,211.6),(291.9,206.6),(296.6,206.6),(300.6,208.6),(303.6,211.6),(304.4,216.4),(304.0,220.6),(300.2,219.9),(296.6,218.6),(292.6,218.6),(291.4,220.6),(287.0,219.4)])
 COURT = unary_union([WEST_COURT,EAST_COURT])
 # 동쪽 문(ShrineEast.gd). a는 문에서 골목 쪽으로 내려가는 길이, b는 그 왼쪽(북)이다.
-EXIT = np.array([302.45,219.0]); DOWN = np.array([.982,.1889]); LEFT = np.array([-.1889,.982])
-EXIT_TOP,EXIT_LOW,EXIT_COUNT,EXIT_RUN,EXIT_AT = 25.25,23.38,12,.31,.45
+EXIT = np.array([302.45,219.0]); DOWN = np.array([.743,.6693]); LEFT = np.array([-.6693,.743])
+EXIT_TOP,EXIT_LOW,EXIT_COUNT,EXIT_RUN,EXIT_AT = 25.25,22.62,16,.34,.45
+EXIT_END = EXIT_AT+EXIT_COUNT*EXIT_RUN
 
 
 def door(a,b):
     return EXIT+a*DOWN+b*LEFT
 
 
-EXIT_AREA = Polygon([door(.40,-1.12),door(4.35,-1.12),door(4.35,1.12),door(.40,1.12)])
+EXIT_AREA = Polygon([door(.40,-1.12),door(4.3,-1.12),door(EXIT_END+.05,-.98),door(EXIT_END+.05,1.12),door(.40,1.12)])
 # 手水舎(B2089). 네 모서리의 가운데와 긴 쪽 방향
 BASIN = np.array([290.65,209.26]); BASIN_U = np.array([.953,.303]); BASIN_V = np.array([-.303,.953])
 # 마당 동쪽과 남쪽을 두르는 기와 담
-EDGE = [LineString([(305.55,218.4),(305.4,216.8),(305.45,213.),(305.3,208.7),(302.4,207.5),(298.5,206.3),(294.5,205.0),(291.4,204.1),(288.2,203.7)]),
-        LineString([(304.95,220.75),(304.6,224.2),(303.3,226.9),(301.7,228.0)])]
+EDGE = [LineString([(306.2,220.9),(306.3,220.),(306.5,218.5),(306.9,217.),(307.35,215.4),(307.85,213.9),(308.4,212.4),(308.3,210.5),(306.6,209.2),(305.3,208.7),(302.4,207.5),(298.5,206.3),(294.5,205.0),(291.4,204.1),(288.2,203.7)])]
 BEDS = [LineString([(268.4,212.6),(272.2,211.6),(276.4,213.6),(281.5,215.8)]),LineString([(277.3,204.2),(277.2,208.6)]),LineString([(261.8,203.8),(266.4,200.4)]),
         LineString([(286.8,213.9),(288.3,214.0),(289.6,214.2)]),LineString([(304.4,215.6),(304.5,212.6),(304.2,209.9),(302.,208.6)]),LineString([(297.6,207.2),(293.4,205.9)])]
 # 배전 석축 앞의 꽃밭
@@ -68,11 +68,11 @@ def exit_steps(z,mask,x0,y0,scale):
     shut |= (abs(u)<1.15)&(abs(v)<.72)
     shut |= (abs(abs(u)-1.62)<.24)&(abs(abs(v)-2.0)<.24)
     e = p-EXIT; a,b = e@DOWN,e@LEFT
-    shut |= (a>-.2)&(a<4.45)&(abs(b)<1.5)
+    shut |= (a>-.2)&(a<EXIT_END)&(b<1.5)&(b>np.where(a<4.2,-1.5,-1.0))
     mask[iy[shut],ix[shut]] = True
     level = np.full(a.shape,np.nan)
     rise = (EXIT_TOP-EXIT_LOW)/EXIT_COUNT
-    lane = (abs(b)<.84)&(a>-.3)&(a<4.75)
+    lane = (abs(b)<.86)&(a>-.3)&(a<EXIT_END+.25)
     level[lane] = EXIT_TOP-rise*np.clip(np.floor((a[lane]-EXIT_AT)/EXIT_RUN)+1,0,EXIT_COUNT)
     deck = (abs(u)<2.2)&(abs(v)<2.6)&~shut
     level[deck] = 25.50

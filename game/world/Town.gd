@@ -747,6 +747,21 @@ func _ready() -> void:
 		add_child(shrine_lane)
 		shrine_lane.build_lane(village,walker.height_at)
 		walker.lamp_posts.append_array(shrine_lane.feet)
+		var tea_lane := preload("res://world/districts/east/TeaLane.gd").new()
+		tea_lane.name = "TeaLane"
+		add_child(tea_lane)
+		tea_lane.build_tea(village,walker.height_at)
+		walker.lamp_posts.append_array(tea_lane.feet)
+		var gate_lane := preload("res://world/districts/east/GateLane.gd").new()
+		gate_lane.name = "GateLane"
+		add_child(gate_lane)
+		gate_lane.build_gate(village,walker.height_at)
+		walker.lamp_posts.append_array(gate_lane.feet)
+		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
+		hill_end.name = "HillEnd"
+		add_child(hill_end)
+		hill_end.build_hill_end(village,walker.height_at)
+		walker.lamp_posts.append_array(hill_end.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)

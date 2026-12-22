@@ -65,6 +65,9 @@ import upper_lane
 import gym_lane
 import shrine_yard
 import shrine_lane
+import tea_lane
+import gate_lane
+import hill_end
 import summit
 import west_view
 import west_lane
@@ -196,6 +199,8 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
+                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -639,10 +644,11 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
                 triangles = upper_lane.clear(name,pos,hill_terrace.clear(name,pos,avenue_corner.clear(name,pos,avenue_shops.clear(name,pos,triangles))))
-                triangles = school_front.clear(name,pos,sando.clear(name,pos,triangles))
+                triangles = gate_lane.clear(name,pos,tea_lane.clear(name,pos,school_front.clear(name,pos,sando.clear(name,pos,triangles))))
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
+                triangles = tea_lane.raze(pos,triangles)
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
@@ -919,6 +925,9 @@ def bake(tmp):
     gym_lane.plants(trees)
     shrine_yard.plants(trees)
     shrine_lane.plants(trees)
+    tea_lane.plants(trees)
+    gate_lane.plants(trees)
+    hill_end.plants(trees)
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
     shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())

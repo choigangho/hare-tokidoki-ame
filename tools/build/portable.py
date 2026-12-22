@@ -63,6 +63,8 @@ def files():
     # N142 모퉁이의 닳은 콘크리트와 아스팔트 덧댐
     for name in ('p_asphalt_patched_Color','p_conc_rough_Color'):
         yield project/'assets/textures/gen'/f'{name}.png'
+    # TeaLane.gd의 자갈 공터
+    yield project/'assets/textures/gen/gravel_Color.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
     yield cc0/'CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg'
