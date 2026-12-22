@@ -24,10 +24,12 @@ const SKIRT := .15
 const DEPTH := .84
 const PAINT := "cdd5da"
 const SHADE := "aab1ad"
-const RAIL := "c3d3d4"
-const RIM := "d6d9d2"
+const RAIL := "b3cdc9"
+const RIM := "a9c7c4"
 const SLAB := "898782"
 const TILE := "tile"
+const DECK := "deck"
+const WOOD := "6d6e73"
 const STEP := "step"
 const DARK := "4f534e"
 const CONCRETE := "b4ad9a"
@@ -42,14 +44,18 @@ const COLUMNS := [Vector2(-2.05,-1.60),Vector2(-1.55,1.90)]
 # 선로 옆 기둥 위에서 상판이 양쪽으로 둥글게 넓어진다. N268 기둥과 난간 끝의 방위 차로 크기를 추정했다.
 const PIER := 14.45
 const BULGE := 2.2
-const LAMP := .34
+# N239. 의자 셋은 등을 두르고 계단 쪽 하나는 바깥으로 뻗는다. 사진의 모서리를 바닥에 되비추어 쟀다.
+# 등에서 의자 안쪽까지, 의자 폭, 의자 길이.
+const SEAT_IN := .61
+const SEAT_W := .43
+const SEAT_L := 1.06
 var length := 0.0
 
 var grain: Texture2D
 var approach := PackedVector2Array()
 
 func part_material(tint: String) -> Material:
-	if grain and tint in [TILE,STEP]:
+	if grain and tint in [TILE,STEP,DECK]:
 		var tile := ShaderMaterial.new()
 		tile.shader = preload("res://shaders/StairTile.gdshader")
 		tile.set_shader_parameter("grain",grain)
@@ -58,6 +64,7 @@ func part_material(tint: String) -> Material:
 		tile.set_shader_parameter("base",LOW)
 		if tint==TILE:
 			tile.set_shader_parameter("cell",.196)
+		tile.set_shader_parameter("deck",tint==DECK)
 		return tile
 	if grain and tint in [SLAB,CONCRETE,PAINT,SHADE,RAIL]:
 		var mat := ShaderMaterial.new()
@@ -96,7 +103,7 @@ func rim_at(x: float,side: float) -> float:
 func edge_at(x: float,side: float) -> Vector3:
 	return Vector3(x,TOP,rim_at(x,side))
 
-# 넓어지는 곡선을 따라가는 난간. 살은 가운데가 S자로 휜다.
+# 넓어지는 곡선을 따라가는 난간. 살마다 한 번 꺾이고, 꺾이는 높이가 물결처럼 이어진다(N239).
 func curved_fence(side: float,from: float,to: float) -> void:
 	var line := PackedVector3Array()
 	var count := ceili((to-from)/.12)
@@ -105,33 +112,31 @@ func curved_fence(side: float,from: float,to: float) -> void:
 	var total := 0.
 	for i in count:
 		total += line[i].distance_to(line[i+1])
-	for i in range(0,count,4):
+	for i in range(0,count,2):
 		var a := line[i]
-		var b := line[mini(i+4,count)]
-		span(a+Vector3.UP*.06,b+Vector3.UP*.06,.115,.13,PAINT)
-		span(a+Vector3.UP*1.13,b+Vector3.UP*1.13,.10,.05,RIM)
-		span(a+Vector3.UP*.21,b+Vector3.UP*.21,.042,.041,RAIL)
-	var gap := total/roundi(total/.152)
+		var b := line[mini(i+2,count)]
+		span(a+Vector3.UP*.075,b+Vector3.UP*.075,.15,.17,PAINT)
+		span(a+Vector3.UP*1.12,b+Vector3.UP*1.12,.15,.055,RIM)
+		span(a+Vector3.UP*1.085,b+Vector3.UP*1.085,.07,.03,RAIL)
+	var gap := total/roundi(total/.143)
 	var walked := 0.
 	var next := 0.
 	var index := 0
 	for i in count:
 		var step := line[i].distance_to(line[i+1])
 		var u := line[i].direction_to(line[i+1])
+		var axes := Basis(u,Vector3.UP,u.cross(Vector3.UP))
 		while next<=walked+step+.0001:
 			var p := line[i]+u*(next-walked)
-			if index%10==0:
-				piece(p+Vector3.UP*.565,Vector3(.07,1.13,.07),RAIL,Basis(u,Vector3.UP,u.cross(Vector3.UP)))
+			if index%11==0:
+				piece(p+Vector3.UP*.60,Vector3(.105,1.0,.075),RAIL,axes)
 			else:
-				var way := 1. if index%2 else -1.
-				var knots := [p+Vector3.UP*.21,p+Vector3.UP*.47,p+u*way*.045+Vector3.UP*.60,p-u*way*.045+Vector3.UP*.76,p+Vector3.UP*.89,p+Vector3.UP*1.11]
-				for k in 5:
-					var a: Vector3 = knots[k]
-					var b: Vector3 = knots[k+1]
-					if absf(a.x-b.x)+absf(a.z-b.z)<.001:
-						piece((a+b)*.5,Vector3(.024,b.y-a.y,.024),RAIL)
-					else:
-						span(a,b,.024,.024,RAIL)
+				# 안쪽에서 보아 오른쪽으로 갈수록 내려간다.
+				var knee := .60+.31*cos(next*3.05*side)
+				var shift := u*side*.036
+				piece(p-shift+Vector3.UP*(1.09+knee+.035)*.5,Vector3(.028,1.055-knee,.032),RAIL,axes)
+				piece(p+shift+Vector3.UP*(.15+knee-.035)*.5,Vector3(.028,knee-.185,.032),RAIL,axes)
+				span(p-shift*1.25+Vector3.UP*(knee+.052),p+shift*1.25+Vector3.UP*(knee-.052),.036,.036,RAIL)
 			index += 1
 			next += gap
 		walked += step
@@ -158,9 +163,6 @@ func deck() -> void:
 	shell(.28,far)
 	for side: float in [-1.,1.]:
 		curved_fence(side,.60,far)
-	for j in range(1,9):
-		var h := (rim_at(j*3,1)-rim_at(j*3,-1))*.5-.08
-		piece(Vector3(j*3,TOP+.005,(rim_at(j*3,1)+rim_at(j*3,-1))*.5),Vector3(.022,.005,h*2),DARK)
 	var tubes := {}
 	pier(tubes,PIER,.36,TOP-.86)
 	for x: float in [5.75,7.05]:
@@ -168,22 +170,9 @@ func deck() -> void:
 	# 가운데 기둥의 푸른 번호판. 숫자는 비운다.
 	for side: float in [-1.,1.]:
 		piece(Vector3(PIER+.2,5.35,side*.335),Vector3(.26,.34,.02),"35568f",Basis(Vector3.UP,side*.0))
-	# 넓은 자리 한가운데의 둥근 등
-	tube(tubes,Vector3(PIER,TOP+1.75,0),.045,3.5,SHADE)
-	tube(tubes,Vector3(PIER,TOP+.12,0),.10,.24,SHADE)
-	tube(tubes,Vector3(PIER,TOP+3.52,0),.13,.08,DARK)
 	finish_tubes(tubes,20)
-	var globe := SphereMesh.new()
-	globe.radius = .21
-	globe.height = .42
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color("efece0")
-	glow.roughness = .35
-	globe.material = glow
-	var node := MeshInstance3D.new()
-	node.mesh = globe
-	node.position = Vector3(PIER,TOP+3.75,0)
-	add_child(node)
+	lamp()
+	seats()
 	# 전차선 위로 나온 검은 보호판
 	for side: float in [-1.,1.]:
 		for k in 4:
@@ -207,6 +196,116 @@ func deck() -> void:
 	for z: float in [-1.11,-.16,.79,1.74,2.69]:
 		for y: float in [5.16,6.74,8.32]:
 			piece(Vector3(3.392,y,z),Vector3(.022,.092,.092),DARK)
+
+# 반지름과 높이를 차례로 적은 옆모습을 한 바퀴 돌린다.
+func turned(profile: Array,at: Vector3,mat: Material) -> void:
+	const SIDES := 24
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in profile.size():
+		var p: Vector2 = profile[k]
+		var before: Vector2 = profile[maxi(k-1,0)]
+		var after: Vector2 = profile[mini(k+1,profile.size()-1)]
+		var slope := (after-before).normalized()
+		for i in SIDES+1:
+			var way := Vector3(cos(TAU*i/SIDES),0,sin(TAU*i/SIDES))
+			tool.set_normal((way*slope.y-Vector3.UP*slope.x).normalized())
+			tool.set_uv(Vector2(float(i)/SIDES,p.y))
+			tool.add_vertex(way*p.x+Vector3.UP*p.y)
+	for k in profile.size()-1:
+		for i in SIDES:
+			var a := k*(SIDES+1)+i
+			var c := a+SIDES+1
+			for q: int in [a,a+1,c,a+1,c+1,c]:
+				tool.add_index(q)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.position = at
+	add_child(node)
+
+func hoop(at: Vector3,radius: float,thick: float,mat: Material) -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = radius-thick
+	ring.outer_radius = radius+thick
+	ring.rings = 40
+	ring.ring_segments = 8
+	var node := MeshInstance3D.new()
+	node.mesh = ring
+	node.material_override = mat
+	node.position = at
+	add_child(node)
+
+# 넓은 자리 한가운데의 장식등. 항아리 모양 밑동, 꼬인 윗대, 달걀 모양 갓과 가는 테를 N239에서 읽었다.
+func lamp() -> void:
+	var base := Vector3(PIER,TOP,0)
+	var pale := StandardMaterial3D.new()
+	pale.albedo_color = Color("c3dbcf")
+	pale.roughness = .5
+	var shape := [Vector2(.23,.0),Vector2(.23,.03),Vector2(.215,.09),Vector2(.165,.17),Vector2(.115,.23),Vector2(.095,.27),
+		Vector2(.10,.36),Vector2(.105,.56),Vector2(.095,.62),Vector2(.118,.64),Vector2(.118,.67),Vector2(.08,.72),Vector2(.066,.95),
+		Vector2(.078,.98),Vector2(.066,1.01),Vector2(.062,1.12),Vector2(.074,1.15),Vector2(.060,1.18),Vector2(.052,3.13)]
+	for i in 6:
+		shape.append(Vector2(.064,3.20+i*.13))
+		shape.append(Vector2(.043,3.265+i*.13))
+	shape.append(Vector2(.043,4.02))
+	turned(shape,base,pale)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("3b3a40")
+	dark.roughness = .55
+	turned([Vector2(.047,3.98),Vector2(.047,4.20),Vector2(.10,4.24),Vector2(.125,4.30),Vector2(.12,4.33)],base,dark)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color("efece0")
+	glow.roughness = .3
+	var egg := []
+	for i in 15:
+		var turn := lerpf(-1.1,PI*.5,i/14.)
+		egg.append(Vector2(maxf(cos(turn),.0)*(.225 if turn<0. else .218),4.55+sin(turn)*(.27 if turn<0. else .31)))
+	turned(egg,base,glow)
+	hoop(base+Vector3.UP*4.49,.34,.006,dark)
+	for i in 3:
+		hoop(base+Vector3.UP*(4.70+i*.028),.196-i*.014,.0025,dark)
+	# 밑동을 두른 둥근 보호대 세 겹
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("aeb4bb")
+	steel.roughness = .38
+	steel.metallic = .35
+	for h: float in [.20,.47,.75]:
+		hoop(base+Vector3.UP*h,.46,.014,steel)
+	for i in 8:
+		var way := Vector3(cos(TAU*(i+.5)/8),0,sin(TAU*(i+.5)/8))
+		piece(base+way*.46+Vector3.UP*.375,Vector3(.022,.75,.022),SHADE,Basis(Vector3.UP,-TAU*(i+.5)/8))
+		if i%2==0:
+			span(base+way*.09+Vector3.UP*.655,base+way*.46+Vector3.UP*.75,.05,.012,RIM)
+
+# 등을 두른 등받이 없는 나무 의자. 앉는 살은 긴 쪽으로 놓인다.
+func seats() -> void:
+	for q in 4:
+		var turn := Basis(Vector3.UP,q*PI*.5)
+		var home := Vector3(PIER,TOP,0)
+		if q==1:
+			# 계단 쪽 의자는 긴 쪽이 등을 향한다.
+			turn = Basis.IDENTITY
+			home += Vector3(1.08,0,-.08-SEAT_IN-SEAT_W*.5)
+		var at := func(x: float,y: float,z: float) -> Vector3: return home+turn*Vector3(x,y,z)
+		var middle := SEAT_IN+SEAT_W*.5
+		for i in 8:
+			piece(at.call(0,.405,SEAT_IN+.03+i*(SEAT_W-.06)/7.),Vector3(SEAT_L-.12,.03,.040),WOOD,turn)
+		for side: float in [-1.,1.]:
+			var x := side*(SEAT_L*.5-.04)
+			piece(at.call(x,.405,middle),Vector3(.08,.075,SEAT_W+.04),WOOD,turn)
+			for leg: float in [-1.,1.]:
+				piece(at.call(x,.19,middle+leg*(SEAT_W*.5-.02)),Vector3(.07,.38,.075),WOOD,turn)
+			piece(at.call(x,.13,middle),Vector3(.045,.05,SEAT_W-.08),WOOD,turn)
+		piece(at.call(0,.355,middle),Vector3(SEAT_L-.16,.05,.05),WOOD,turn)
+
+# 등과 의자가 막는 자리. 어깨가 걸리지 않게 18 cm 여유를 둔다.
+func seated(x: float,z: float) -> bool:
+	const ROOM := .18
+	x -= PIER
+	var far := SEAT_IN+SEAT_W+ROOM
+	var wide := SEAT_L*.5+ROOM
+	return (absf(x)<wide and absf(z)<far) or (x<0. and x> -far and absf(z)<wide) or (x>0. and x<1.08+wide and absf(z+.08)<SEAT_W*.5+ROOM)
 
 # 상판의 윗면·옆판·아랫면. 옆판 아래는 안쪽으로 둥글게 말린다.
 func shell(from: float,to: float) -> void:
@@ -244,11 +343,14 @@ func shell(from: float,to: float) -> void:
 					order.reverse()
 				for q: int in order:
 					tool.set_normal(normal)
+					# 가장자리 타일 줄을 그릴 수 있게 왼쪽 끝에서의 거리와 폭을 넘긴다.
+					var at_x: float = p[q].x
+					tool.set_uv(Vector2(p[q].z-rim_at(at_x,-1),rim_at(at_x,1)-rim_at(at_x,-1)))
 					tool.add_vertex(p[q])
 		var node := MeshInstance3D.new()
 		node.name = "DeckTop" if part==0 else "DeckShell"
 		node.mesh = tool.commit()
-		node.material_override = part_material(TILE if part==0 else PAINT)
+		node.material_override = part_material(DECK if part==0 else PAINT)
 		add_child(node)
 
 func stairs() -> void:
@@ -348,7 +450,7 @@ func floor_for(flat: Vector2, feet: float, ground: float) -> float:
 	var on_upper := x>=.25 and d<LAND_A+.4 and z>rim_at(x,-1)+.23 and z<rim_at(x,1)-.23
 	var on_rest := d>=LAND_A and d<LAND_B-.23 and z>HEAD_E+.18 and z<HEAD_W-.18
 	var level := step_height(x)
-	if on_upper and absf(feet-TOP)<.3 and Vector2(x-PIER,z).length()<LAMP:
+	if on_upper and absf(feet-TOP)<.3 and seated(x,z):
 		return -INF
 	if (on_lower or on_upper or on_rest) and absf(feet-level)<=0.30:
 		return level
