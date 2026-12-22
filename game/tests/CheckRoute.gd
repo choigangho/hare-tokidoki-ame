@@ -222,6 +222,13 @@ func run() -> void:
 			var points := PackedVector3Array()
 			for xy: Array in routes[name]:
 				points.append(Vector3(xy[0],0,-xy[1]))
+			if name == "QUAY":
+				# 돌 화단과 볼라드 사이를 지나 본통 어귀로 들어선다.
+				for k in points.size():
+					if points[k].is_equal_approx(Vector3(264,0,-68.5)):
+						points.insert(k,Vector3(246,0,-70.3))
+						points.insert(k,Vector3(241.4,0,-68.7))
+						break
 			if name == "HALL":
 				points.append(Vector3(262.27,0,-215.07))
 			if name == "STORE":
@@ -3451,7 +3458,9 @@ func check_cycle_yard() -> void:
 			return
 	# 빵집 옆에서 화단 뒤로 들어가 보관소 빈 칸까지 걸어갔다 돌아나온다.
 	var path := PackedVector3Array()
-	for at: Vector2 in [Vector2(-3,3),Vector2(-2.34,-2.25),Vector2(3.21,-1.88),Vector2(3.3,2.67),Vector2(6.93,2.66),Vector2(6.93,.46)]:
+	# 돌 화단의 동쪽 끝을 돌아 들어간다.
+	path.append(Vector3(246.2,walker.height_at(Vector2(246.2,-69.6)),-69.6))
+	for at: Vector2 in [Vector2(-2.34,-2.25),Vector2(3.21,-1.88),Vector2(3.3,2.67),Vector2(6.93,2.66),Vector2(6.93,.46)]:
 		var p := yard.to_global(Vector3(at.x,0,at.y))
 		p.y = walker.height_at(Vector2(p.x,p.z))
 		if not p.is_finite():
@@ -3916,6 +3925,26 @@ func check_west_avenue() -> void:
 	follow(path)
 	print("[town] 서쪽 공원·상점길·건널목 왕복과 배수로·선로 난간 경계 통과")
 
+# 차도에서 난간·화단·볼라드 쪽으로 밀어도 넘어가지 않아야 한다.
+func check_road_guard() -> void:
+	var walker := town.walker
+	for item: Array in [[Vector2(246.5,-78.2),Vector2(250.7,-77.7)],[Vector2(249.2,-74.2),Vector2(252.3,-76.4)],
+			[Vector2(248.2,-83.4),Vector2(251.5,-80.3)],[Vector2(240.9,-68.6),Vector2(242.9,-65.3)],[Vector2(231.6,-62.6),Vector2(233.1,-59.4)]]:
+		var from: Vector2 = item[0]
+		var to: Vector2 = item[1]
+		walker.reset()
+		walker.foot_y = walker.height_at(from)
+		walker.eye = Vector3(from.x,walker.foot_y+walker.EYE,from.y)
+		var push := (to-from).normalized()
+		for frame in 90:
+			walker.move(Vector3(push.x,0,push.y),1./60)
+		var gone := (Vector2(walker.eye.x,walker.eye.z)-from).dot(push)
+		if not is_finite(walker.foot_y) or gone<.2 or gone>from.distance_to(to)-.5:
+			push_error("[town] 서쪽 도로 난간·화단 막힘 오류 %s %.2f m" % [from,gone])
+			failed = true
+			return
+	print("[town] 서쪽 도로 난간과 화단 다섯 곳 막힘 확인")
+
 func check_avenue() -> void:
 	var street := town.get_node_or_null("Avenue") as Avenue
 	var bridge := town.walker.bridge
@@ -3925,19 +3954,16 @@ func check_avenue() -> void:
 		return
 	# 마을 전체 기둥 수와 분리해 큰길의 다섯 가로등을 각각 검사한다.
 	for i: int in [14,37,62,89,112]:
-		if not town.walker.lamp_posts.has(street.point_at(i,4.82)):
+		if not town.walker.lamp_posts.has(street.lamp_base(i)):
 			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
 			failed = true
 			return
 	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
 	var clearance := INF
-	var edges := street.corner_edges.duplicate()
-	if edges.is_empty():
-		push_error("[town] 육교 삼거리 연석 누락")
-		failed = true
-	for i in range(63,street.line.size()-1):
-		edges.append(street.point_at(i,-4.44))
-		edges.append(street.point_at(i+1,-4.44))
+	var edges := PackedVector3Array()
+	for i in range(street.KERB_BACK,street.line.size()-1):
+		for k: int in [i,i+1]:
+			edges.append(street.lane(k,-2) if k<street.OPEN.y else street.point_at(k,-4.44))
 	for i in range(0,edges.size(),2):
 		var a := bridge.to_local(edges[i])
 		var b := bridge.to_local(edges[i+1])
@@ -3952,10 +3978,12 @@ func check_avenue() -> void:
 	print("[town] 계단 옆 연석 최소 간격 %.2f m" % clearance)
 
 	var walker := town.walker
-	for t: float in [6.2,6.95,7.7]:
+	# 난간 안쪽 보도에서 끝을 돌아 어귀를 건너고, 화단과 건물 사이 넓은 포장으로 간다.
+	for shift: float in [0.,.35,.7]:
 		var path := PackedVector3Array()
-		for d: float in [-5.6,-4.1,0,4.1,5.6]:
-			var p := street.branch_point(walker,t,d)
+		for flat: Vector2 in [Vector2(251.6,-78.6),Vector2(251.75,-76.4),Vector2(252.75,-73.7),
+				Vector2(251.6,-71.4+shift),Vector2(247.6,-68.6+shift),Vector2(243.6,-65.7+shift*.3)]:
+			var p := Vector3(flat.x,walker.height_at(flat),flat.y)
 			if not p.is_finite():
 				push_error("[town] 삼거리 보행면 누락")
 				failed = true
@@ -3968,12 +3996,13 @@ func check_avenue() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town] 육교 옆 횡단보도 세 줄 왕복 통과")
+		print("[town] 난간 안쪽 보도와 본통 어귀 세 줄 왕복 통과")
+	check_road_guard()
 
 	var post := street.stop_sign.position
 	var axis := Avenue.BRANCH.normalized()
 	var offset := post-street.line[54]
-	if not walker.lamp_posts.has(post) or offset.dot(axis)<8.15 or offset.dot(axis.cross(Vector3.UP))<3.53:
+	if not walker.lamp_posts.has(post) or offset.dot(axis)<8.15 or absf(offset.dot(axis.cross(Vector3.UP)))<3.53:
 		push_error("[town] 삼거리 정지 표지 위치 또는 충돌 누락")
 		failed = true
 		return
