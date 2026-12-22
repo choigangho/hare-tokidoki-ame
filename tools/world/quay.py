@@ -19,7 +19,7 @@ PLANTERS = [-7.3,9.55]
 TARGET = CENTER+T*2.4+N*14.8
 # 보도 양 끝. 골목 쪽 모서리는 사진처럼 둥글고, 그 둘레 1.5 m 안에서 19 cm 낮아진다. 모습은 SeaWalk.gd가 그린다.
 # 동쪽은 해안도로를 따라 6도 휘며 동쪽 골목 앞까지 이어지고, 그 끝 모서리도 둥글다.
-WALKS = [(-13.,-.1,-1.),(44.6,3.5,1.)]
+WALKS = [(-13.,-.1,-1.),(44.6,3.5,1.),(76.,48.75,1.)]
 BEND = .104
 BACK, FRONT = -8.5, -4.93
 RAMP, DROP, CURVE = 1.5, .19, 3.3
@@ -38,6 +38,17 @@ def walk_area(margin=0.):
     """양쪽 보도의 바깥 윤곽. margin은 차도 쪽으로 더 넓히는 폭이다."""
     u = np.array([-13,5.5,12.5,44.6])
     return Polygon([world_xy(a,b) for a,b in zip(u,back(u))]+[world_xy(a,b) for a,b in zip(u[::-1],front(u[::-1])+margin)])
+
+
+def far_walk(margin=0.):
+    """동쪽 골목 건너편으로 이어지는 보도(SeaLoft.gd 앞). margin을 주면 앞 차도까지 넓힌다."""
+    u = np.array([48.75,76.])
+    walk = Polygon([world_xy(a,b) for a,b in zip(u,back(u))]+[world_xy(a,b) for a,b in zip(u[::-1],front(u[::-1]))])
+    if not margin:
+        return walk
+    # 골목 어귀의 차도와 겹치게 시작해야 걷는 자리가 끊기지 않는다.
+    u = np.array([45.5,75.4])
+    return walk.union(Polygon([world_xy(a,b) for a,b in zip(u,front(u)-.1)]+[world_xy(a,b) for a,b in zip(u[::-1],front(u[::-1])+margin)]))
 
 
 def shore_walk(u,d,inner,outer,sign):
@@ -153,7 +164,7 @@ def zone(world):
     landing = Polygon([world_xy(u,d) for u,d in [(-17.88,4.4),(-17.88,15.8),(17.88,15.8),(17.88,4.4)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
     import sea_tower
-    crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY).union(sea_tower.LOT).union(sea_tower.CORNER)
+    crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY).union(sea_tower.LOT).union(sea_tower.CORNER).union(far_walk(9.9)).union(sea_tower.LOFT)
     main = [LineString(np.array(r['pts'])[:,:2]).buffer(min(5.05,r['w']*.45),cap_style=2)
             for r in world['roads'] if r['w']>10 and np.linalg.norm(np.array(r['pts'][0][:2])-CENTER)<.05]
     # 뒤쪽 난간을 돌아 정류장의 서쪽 끝으로 들어간다.
@@ -302,11 +313,11 @@ def paving(z,blocked,x0,y0,scale):
     for x in LAMPS:
         mask |= (u-x)**2+(d-LAMP_DEPTH)**2<.32**2
     east_row,east_col = (2-y0)*scale,(264-x0)*scale
-    jj,ii = np.indices((46*scale,56*scale))
+    jj,ii = np.indices((60*scale,86*scale))
     wide = np.stack([ii/scale+x0+east_col/scale,jj/scale+y0+east_row/scale],axis=-1)-CENTER
     uu,dd = wide@T,wide@N
     # 연석 앞 빗물받이는 차도 높이로 맞춘다.
-    gutter = (uu>13.)&(uu<44.6)&(dd>back(uu))&(dd<front(uu)+.9)
+    gutter = (uu>13.)&((uu<44.6)|(uu>49.)&(uu<76.))&(dd>back(uu))&(dd<front(uu)+.9)
     z[east_row+jj[gutter],east_col+ii[gutter]] = 2.165-.0016*np.clip(uu[gutter]-13.,0,25)
     for outer,inner,sign in WALKS:
         walk,height = shore_walk(uu,dd,inner,outer,sign)
@@ -672,7 +683,7 @@ def edges(source,world,dest):
     rows = json.loads(dest.read_text())
     import sea_tower
     walk = walk_area()
-    excluded = union_all([walk.buffer(.16),sea_tower.CORNER.buffer(.12)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
+    excluded = union_all([walk.buffer(.16),far_walk().buffer(.16),sea_tower.LOFT.buffer(.2),sea_tower.CORNER.buffer(.12)]+[LineString(np.array(r['pts'])[:,:2]).buffer(r['w']*.5+.16)
                           for r in world['roads'] if len(r['pts'])>1]+
                          [Polygon(h['poly']).buffer(.31) for h in world['houses']])
     _,_,p,_,_,t = next(part for part in source if part[0]=='T_ground')

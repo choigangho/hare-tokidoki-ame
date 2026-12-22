@@ -565,6 +565,11 @@ func _ready() -> void:
 		add_child(sea_lot)
 		sea_lot.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(sea_lot.feet)
+		var sea_loft := preload("res://world/districts/east/SeaLoft.gd").new()
+		sea_loft.name = "SeaLoft"
+		add_child(sea_loft)
+		sea_loft.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_loft.feet)
 		var sea_side := preload("res://world/districts/east/SeaSide.gd").new()
 		sea_side.name = "SeaSide"
 		add_child(sea_side)
