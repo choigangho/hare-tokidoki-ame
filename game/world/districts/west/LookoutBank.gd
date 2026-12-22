@@ -34,9 +34,23 @@ static func trail_verge(hill: Node3D,beds: Array,rail: Array) -> void:
 # N142. 두 계단 사이의 난간 바깥에 얇은 블록담이 붙어 있다.
 # 실제 난간의 꺾임과 충돌선을 따라가고 모서리가 좁아지는 첫 단에는 돌 받침만 둔다.
 static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
+	spur(hill,beds)
+	gable(hill,beds)
+	# 얇은 검은 손잡이는 담 안쪽에 붙이고 위쪽 목재 난간과 잇는다.
+	var pipes := {}
+	for i in [0,3,6,9]:
+		var p := path[i]-Vector3.RIGHT*.067
+		hill.tube(pipes,p+Vector3.UP*.408,.024,.97,"323534")
+		hill.tube(pipes,p+Vector3.UP*.045,.051,.047,"53534c")
+	var top := path[9]+Vector3.UP*.88
+	hill.span(top-Vector3.RIGHT*.067,top,.04,.04,"323534")
+	hill.finish_tubes(pipes)
 	for i in range(1,10):
 		var a := path[i-1]
 		var b := path[i]
+		for h: float in [.41,.88]:
+			var inset := Vector3(-.067,h,0.)
+			hill.span(a+inset,b+inset,.038,.038,"303431")
 		var run := (b-a).slide(Vector3.UP)
 		var length := run.length()
 		var axis := run.normalized()
@@ -67,8 +81,146 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			if i%3!=0:
 				beds.append(["fern",root.x+.06,root.y+level,root.z,.24+.06*cos(i+k),i*2.4+k])
 
+# N142 위쪽 난간 뒤 흰 박공. 뒤쪽 깊이는 B2339 지붕과 윗길 사이에서 추정했다.
+const GABLE := Rect2(145.86,-166.68,2.46,2.24)
+
+const TERRACE := Rect2(148.32,-166.5,.72,2.14)
+
+static func gable(hill: Node3D,beds: Array) -> void:
+	var center := GABLE.get_center()
+	var x := center.x
+	var z := GABLE.end.y
+	var width := GABLE.size.x
+	var depth := GABLE.size.y
+	hill.piece(Vector3(x,37.52,center.y),Vector3(width+.09,4.96,depth+.09),"ridge_stone")
+	hill.piece(Vector3(x,41.62,center.y),Vector3(width,3.27,depth),"e3e0cc")
+	hill.piece(Vector3(x,40.04,center.y),Vector3(width+.058,.13,depth+.053),"938e80")
+	# 앞뒤 박공 삼각면은 처마 안쪽까지 채운다.
+	var face := SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	face.set_material(hill.part_material("e3e0cc"))
+	for sign_x: float in [1.,-1.]:
+		var end := center.y+sign_x*depth*.5
+		for pt: Vector3 in [Vector3(x-width*.5*sign_x,43.25,end),Vector3(x,44.43,end),Vector3(x+width*.5*sign_x,43.25,end)]:
+			face.add_vertex(pt)
+		var slope := Basis(Vector3.BACK,-sign_x*.755)
+		hill.piece(Vector3(x+sign_x*.71,43.81,center.y),Vector3(1.99,.134,depth+.5),"454a4c",slope)
+		hill.piece(Vector3(x+sign_x*.71,43.75,z+.235),Vector3(2.,.16,.075),"747879",slope)
+		for j in 11:
+			var offset := (j+.5)*.13
+			hill.piece(Vector3(x+sign_x*offset,44.58-.941*offset,center.y),Vector3(.195,.048,depth+.51),"51585b",slope)
+		hill.piece(Vector3(x+sign_x*1.39,43.06,center.y),Vector3(.105,.12,depth+.53),"434a4a")
+		hill.piece(Vector3(x+sign_x*1.253,41.03,z+.013),Vector3(.064,4.12,.066),"8b8b80")
+	face.generate_normals()
+	var panel := MeshInstance3D.new()
+	panel.mesh = face.commit()
+	hill.add_child(panel)
+	hill.piece(Vector3(x,44.53,center.y),Vector3(.16,.17,depth+.59),"414746")
+	hill.piece(Vector3(x,41.77,z+.026),Vector3(1.94,1.24,.081),"7c7971")
+	hill.piece(Vector3(x,41.77,z+.078),Vector3(1.82,1.13,.03),"5b6268")
+	for dx: float in [-.924,0.,.924]:
+		hill.piece(Vector3(x+dx,41.77,z+.109),Vector3(.047,1.16,.066),"d4d4c9")
+	for y: float in [41.19,42.02,42.35]:
+		hill.piece(Vector3(x,y,z+.114),Vector3(1.91,.048,.057),"d4d4c9")
+	hill.piece(Vector3(x,41.11,z+.102),Vector3(2.02,.076,.245),"b5b0a2")
+	hill.piece(Vector3(x,42.55,z+.125),Vector3(2.16,.085,.42),"626457",Basis(Vector3.RIGHT,.1))
+	for i in 5:
+		hill.piece(Vector3(x+.064*(i-2),43.63,z+.02),Vector3(.043,.33,.044),"48443d")
+	# 윗길에서 보이는 옆면은 좁은 미닫이창, 뒷면은 환기창으로 추정했다.
+	var side := GABLE.position.x
+	hill.piece(Vector3(side-.024,41.38,center.y),Vector3(.065,1.27,1.52),"6d6960")
+	hill.piece(Vector3(side-.06,41.38,center.y),Vector3(.026,1.16,1.41),"424e52")
+	for offset: float in [-.716,0.,.716]:
+		hill.piece(Vector3(side-.083,41.38,center.y+offset),Vector3(.05,1.22,.042),"aaa89d")
+	for y: float in [40.78,41.61,41.98]:
+		hill.piece(Vector3(side-.084,y,center.y),Vector3(.045,.04,1.48),"b9b7ac")
+	for i in 11:
+		hill.piece(Vector3(side-.126,41.17,center.y-.65+.13*i),Vector3(.018,.82,.019),"605e56")
+	for y: float in [40.81,41.54]:
+		hill.piece(Vector3(side-.116,y,center.y),Vector3(.035,.036,1.55),"69675e")
+	hill.piece(Vector3(side-.104,42.13,center.y),Vector3(.27,.062,1.67),"696c65",Basis(Vector3.BACK,.13))
+	hill.piece(Vector3(x,41.87,GABLE.position.y-.024),Vector3(.98,.56,.068),"514f48")
+	for i in 7:
+		hill.piece(Vector3(x,41.64+.074*i,GABLE.position.y-.077),Vector3(1.,.036,.083),"a6a597",Basis(Vector3.RIGHT,-.32))
+	# 우측 비탈은 좁은 돌 축대 위에만 심어 나무 아래로 빈틈이 보이지 않게 한다.
+	var bed := TERRACE.get_center()
+	hill.piece(Vector3(bed.x,37.13,bed.y),Vector3(TERRACE.size.x,4.64,TERRACE.size.y),"ridge_stone")
+	hill.piece(Vector3(bed.x,39.47,bed.y),Vector3(.75,.09,2.2),"817e74")
+	for i in 7:
+		beds.append(["shrub",bed.x+.09*sin(i),39.42,z-.31*i,.41+.10*cos(i),i*2.3])
+		beds.append(["fern",bed.x+.28,39.47,z-.31*i,.33,i*1.63])
+
+# N142 왼쪽 갈림. 돌둑이 끝나는 지점에서 위쪽 참으로 돌아 나갈 수 있다.
+const SPUR := [Vector3(145.87,37.46,-157.82), Vector3(145.84,37.54,-158.36),
+	Vector3(145.71,37.69,-158.97), Vector3(145.44,37.84,-159.46)]
+const WHITE_RAIL := [Vector3(144.13,37.45,-157.94),Vector3(145.54,37.53,-158.51),Vector3(145.33,37.83,-159.44)]
+const FOOT := Rect2(144.61,-160.41,.58,.52)
+const BED := Rect2(144.1,-159.53,1.27,1.1)
+
+static func spur_blocked(at: Vector2) -> bool:
+	if FOOT.grow(.16).has_point(at) or BED.grow(.15).has_point(at):
+		return true
+	return near_line(at,WHITE_RAIL,.19) or near_line(at,SPUR,.32)
+
+static func near_line(at: Vector2,line: Array,radius: float) -> bool:
+	for i in range(1,line.size()):
+		var a: Vector3 = line[i-1]
+		var b: Vector3 = line[i]
+		var near := Geometry2D.get_closest_point_to_segment(at,Vector2(a.x,a.z),Vector2(b.x,b.z))
+		if near.distance_squared_to(at)<radius*radius:
+			return true
+	return false
+
+static func spur(hill: Node3D,beds: Array) -> void:
+	var tubes := {}
+	for i in range(1,SPUR.size()):
+		var a: Vector3 = SPUR[i-1]
+		var b: Vector3 = SPUR[i]
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var run := (b-a).dot(axis)
+		var side := axis.cross(Vector3.UP)
+		var basis := Basis(axis+Vector3.UP*(b.y-a.y)/run,Vector3.UP,side)
+		hill.piece((a+b)*.5-Vector3.UP*.32,Vector3(run+.04,.52,.29),"ridge_stone",basis)
+		for j in 3:
+			var at := a.lerp(b,(j+.5)/3.)
+			var angle := sin(2.31*j+i*7.)
+			hill.piece(at-Vector3.UP*(.075+.022*angle),Vector3(run/3.+.022,.18,.33+.07*angle),
+				"ridge_stone",basis*Basis(Vector3.UP,angle*.16))
+			if j==1:
+				beds.append(["fern",at.x-.17,at.y-.11,at.z,.21,i*2.1])
+	# 흰 난간은 돌둑 끝에서 왼쪽으로 꺾인다.
+	for i in WHITE_RAIL.size():
+		var p: Vector3 = WHITE_RAIL[i]
+		hill.tube(tubes,p+Vector3.UP*.21,.027,1.27,"deded6")
+		if i>0:
+			for h: float in [.12,.35,.58,.82]:
+				hill.span(WHITE_RAIL[i-1]+Vector3.UP*h,p+Vector3.UP*h,.033,.035,"e2e4dd")
+	var base := FOOT.get_center()
+	hill.piece(Vector3(base.x,37.8,base.y),Vector3(FOOT.size.x,.72,FOOT.size.y),"ridge_stone")
+	hill.tube(tubes,Vector3(base.x,40.77,base.y),.105,5.28,"969994")
+	for y: float in [38.28,39.53,39.63,41.1]:
+		hill.tube(tubes,Vector3(base.x,y,base.y),.111,.032,"656662")
+	hill.piece(Vector3(base.x,39.26,base.y+.108),Vector3(.064,.26,.018),"d0d1c8")
+	var soil := BED.get_center()
+	hill.piece(Vector3(soil.x,37.41,soil.y),Vector3(BED.size.x,.43,BED.size.y),"ridge_stone")
+	hill.piece(Vector3(soil.x,37.62,soil.y),Vector3(BED.size.x-.04,.054,BED.size.y-.04),"76644b")
+	for i in 7:
+		beds.append(["shrub",144.74+.21*cos(i),37.63,-159.27+.16*sin(i),.32,i*1.6])
+		beds.append(["fern",144.22+i*.17,37.62,-158.77+.14*sin(i*3.7),.23+.09*cos(i),i*2.6])
+	hill.finish_tubes(tubes)
+
+static func front_z(lip: Array,x: float) -> float:
+	var pivot: float = lip[8] if lip.size()>8 else lip[0]
+	return -lerpf(lip[1],lip[4],clampf((x-pivot)/(lip[3]-pivot),0.,1.))
+
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
+	# 넷째 단의 낮은 점검 덮개와 보수한 테두리.
+	var plate := Vector3(146.52,lips[6][2]+.014,-160.43)
+	hill.piece(plate,Vector3(.72,.008,.305),"817e74")
+	hill.piece(plate+Vector3.UP*.006,Vector3(.655,.007,.255),"4b4845")
+	for i in 16:
+		hill.piece(plate+Vector3(-.296+i*.039,.01,0),Vector3(.009,.004,.214),"625d55")
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = grain
 	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
@@ -87,7 +239,6 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 	for i in range(3,lips.size()):
 		var lip: Array = lips[i]
 		var width: float = lip[3]-lip[0]
-		var depth: float = lips[i+1][1]-lip[1] if i+1<lips.size() else .38
 		# 아래 좁은 단의 돌 이음선을 위쪽 갈림까지 이어 넓은 쪽 보행면과 구분한다.
 		var seam := minf(width,1.09+.053*(i-3)+.085*sin((i-3)*.85))
 		var n := ceili(width/.038)
@@ -95,7 +246,8 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 		var old := PackedColorArray()
 		for j in n+1:
 			var t := float(j)/n
-			var p := Vector3(lip[3]-width*t,lip[2],-lip[1])
+			var x: float = lip[3]-width*t
+			var p := Vector3(x,lip[2],front_z(lip,x))
 			var edge := width*t-seam
 			var worn := smoothstep(-.34,-.13,edge)*(1.-smoothstep(-.11,.01,edge))
 			var chip := maxf(.019,rng.randf_range(.021,.036)+.011*sin(5.*t*width+i)-.008*worn)
@@ -104,19 +256,21 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			var skew := smoothstep(.08,1.,width*t)*(1.-smoothstep(.0,.22,edge))
 			chip += lower*(.024*skew)*(.89+.11*cos(i))
 			chip = clampf(chip,.024,.06)
-			var back := p-Vector3(0,-.009,depth+.003)
+			var back := p+Vector3(0,.009,-.383)
 			if i+1<lips.size():
 				back.x += (lips[i+1][3]-lip[3])*(1.-t)
+				back.z = front_z(lips[i+1],back.x)-.003
 			var band := PackedVector3Array([p+Vector3(0,-.18,.018),p+Vector3(0,-.019,chip),
 				p+Vector3(0,.004,chip*.56),p+Vector3(0,.012,-.032),back])
 			var tone := Color(.87,.92,.94)*rng.randf_range(.81,1.1)*(.72+.28*sin(t*PI))
 			if edge>0.:
 				tone *= Color(.78,.75,.70)
 			else:
-				tone *= Color(1.42,1.39,1.28)
+				tone *= Color(1.68,1.66,1.53)
 				tone *= 1.-.34*lower*smoothstep(.18,.4,absf(edge+.51+.04*sin(i)))
 			tone *= 1.-.59*(1.-smoothstep(.006,.051,absf(edge)))
-			var colors := PackedColorArray([tone*.23,tone*.41,tone*.83,tone,tone*.63])
+			var repair := .46+.54*smoothstep(-.03,.04,sin(x*9.4+2.3*i)+.5*sin(x*17.8))
+			var colors := PackedColorArray([tone*.25,tone*(.36+.26*repair),tone*.83,tone,tone*.73])
 			if j>0:
 				for k in 4:
 					for idx: int in [k,k+5,k+6,k,k+6,k+1]:

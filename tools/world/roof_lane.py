@@ -9,6 +9,15 @@ END = 163.59
 RUN = (END-TURN)/11
 RIGHT = [147.29,147.29,147.30,147.31,147.32,147.33,147.35,147.37,147.31,146.9,146.43]
 FLIGHT = [(TURN+i*RUN,37.31+i*.178,x) for i,x in enumerate(RIGHT)]
+# N142 아래 세 단은 왼쪽 돌둑에서 난간 쪽으로 비스듬히 뻗고 참에서 방향이 풀린다.
+PIVOT = 146.09
+SPLAY = [-.29, -.22, -.11, .035, -.045, -.02, 0., 0., 0., 0., 0., 0.]
+
+
+def nose(i, x):
+    return SPLAY[i] * np.clip((147.29-x)/(147.29-PIVOT), 0., 1.)
+
+
 LANDING = [(143.33,146.08,157.83,TURN,37.31),
            (146.08,147.28,158.11,159.02,37.12),
            (147.28,149.04,157.50,159.46,36.94)]
@@ -89,8 +98,17 @@ def paving(slab):
     yield block(149.03,150.61,156.44,157.85,36.35)
     yield block(147.26,147.34,158.86,162.48,37.05)
 
-    for y,h,right in FLIGHT:
-        yield block(LEFT,right,y,y+RUN+.025,h)
+    for i,(y,h,right) in enumerate(FLIGHT):
+        # 보행면과 렌더의 모서리가 같은 선을 쓰도록 원판 자체를 변형한다.
+        spans = [(LEFT,PIVOT),(PIVOT,right)] if SPLAY[i] or SPLAY[i+1] else [(LEFT,right)]
+        for a,b in spans:
+            name,rgb,p,n,uv,t = block(a,b,y,y+RUN+.025,h)
+            front = -p[:,2] < y+RUN*.5
+            p[:,2] -= np.where(front,nose(i,p[:,0]),nose(i+1,p[:,0]))
+            a0,b0,c0 = p[t].transpose(1,0,2)
+            face = np.cross(b0-a0,c0-a0)
+            face /= np.linalg.norm(face,axis=1,keepdims=True)
+            yield name,rgb,p,face.repeat(3,axis=0),uv,t
 
 
 def details(world):
@@ -98,8 +116,9 @@ def details(world):
             [147.26,158.16,37.12,147.26,158.91,37.12,-1,0],
             [147.38,159.33,36.94,148.94,157.70,36.94,-.723,-.691]]
     for i,(y,h,right) in enumerate(FLIGHT):
-        lips.append([LEFT+.12 if i else 146.09,y+.016,h,right-.11,y+.016,h,0,1])
-    inside = [[LEFT+.14,y+.052,h] for y,h,_ in FLIGHT[1:]]
+        lips.append([LEFT+.12 if i else PIVOT,y+.016+SPLAY[i],h,
+                     right-.11,y+.016+nose(i,right-.11),h,0,1,PIVOT])
+    inside = [[LEFT+.14,y+.052+SPLAY[i],h] for i,(y,h,_) in enumerate(FLIGHT) if i]
     edge = [[147.16,158.71,37.12]]+[[right-.13,y+.08,h] for y,h,right in FLIGHT]
     edge.extend([[145.9,163.57,39.09],[145.56,163.92,39.15]])
     # 지붕 옆 난간은 골목을 따라 꺾는다. 집의 현관들은 반대편에 있다.
