@@ -16,7 +16,7 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	edges(records.LN039.lips)
 	upper_edges(records.LN039_upper.lips)
 	# 석축 뒤로 땅이 비는 곳을 메운다.
-	prism([Vector2(231.6,135.6),Vector2(239.3,134.95),Vector2(239.9,136.6),Vector2(240.0,138.2),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
+	prism([Vector2(231.6,135.6),Vector2(238.2,135.35),Vector2(239.1,136.7),Vector2(239.7,138.4),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
 	close("BigSteps_")
 	map_board()
 	red_lamp()
