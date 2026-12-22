@@ -15,7 +15,8 @@ BENCHES = [-10.,6.8]
 LAMPS = [-14.6,12.8]
 LAMP_DEPTH = 5.92
 PLANTERS = [-7.3,9.55]
-TARGET = CENTER+N*14.8
+# 돌담 사이, 난간이 남은 배 앞 틈에서 끝난다.
+TARGET = CENTER+T*2.4+N*14.8
 # 보도 양 끝. 골목 쪽 모서리는 사진처럼 둥글고, 그 둘레 1.5 m 안에서 19 cm 낮아진다. 모습은 SeaWalk.gd가 그린다.
 # 동쪽은 해안도로를 따라 6도 휘며 동쪽 골목 앞까지 이어지고, 그 끝 모서리도 둥글다.
 WALKS = [(-13.,-.1,-1.),(44.6,3.5,1.)]
@@ -149,7 +150,7 @@ def zone(world):
     # 집 사이 좁은 길은 차도 안쪽으로 제한한다. 집과 계단의 장애물 검사는 기존 마을과 같다.
     street = LineString(coast_road(world)).buffer(1.32)
     street = street.union(LineString(east_lane(world)[:,:2]).buffer(1.32))
-    landing = Polygon([world_xy(u,d) for u,d in [(-17.88,5.32),(-17.88,15.8),(17.88,15.8),(17.88,5.32)]])
+    landing = Polygon([world_xy(u,d) for u,d in [(-17.88,4.4),(-17.88,15.8),(17.88,15.8),(17.88,4.4)]])
     crossing = Polygon([world_xy(u,d) for u,d in [(-3.3,-7.7),(3.3,-7.7),(3.3,6),(-3.3,6)]])
     import sea_tower
     crossing = crossing.union(walk_area(1.93)).union(sea_tower.FOOT.buffer(.05)).union(sea_tower.ALLEY).union(sea_tower.LOT)
@@ -274,7 +275,9 @@ def paving(z,blocked,x0,y0,scale):
     top = (abs(u)<HALF-.23)&(d>=START)&(d<=END-.28)
     z[row+j[top],col+i[top]] = LEVEL
     # 바깥 연석, 화단, 벤치와 조명 지주를 실제 위치에서 비운다.
-    mask = ((abs(u)>HALF-.3)|(d>END-.36)|((d<START+.22)&(abs(u)>2.32)))&(d>=START)
+    mask = ((abs(u)>HALF-.3)|(d>END-.36))&(d>=START)
+    # 돌담 앞에서 멈춘다. 배에 오르는 틈(SeaSide.gd LANDING)만 난간까지 간다.
+    mask |= (abs(u)<=HALF)&(d>15.08)&~((u>.95)&(u<3.85))&(d<=END)
     mask &= abs(u)<=HALF+.17
     mask &= ~((d>GATE[0]+.22)&(d<GATE[1]-.22))
     for x in BENCHES:
@@ -596,7 +599,6 @@ def build(groups,world):
             color = ['94928d','9b9b93','919491','989490'][(i*7+j*3+i*j)%4]
             box(-17+2*i,-.037,START+(j+.5)*2.15,1.987,.074,2.138,color)
     for side in [-1,1]:
-        box(side*10.25,.045,START+.12,15.5,.126,.23,'aba497')
         for a,b in [(START,GATE[0]),(GATE[1],END)]:
             box(side*17.91,.065,(a+b)/2,.18,.18,b-a,'958d81')
     box(0,.056,15.88,36,.17,.25,'b6b1a6')

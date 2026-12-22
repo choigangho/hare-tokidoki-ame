@@ -272,7 +272,7 @@ func run() -> void:
 						check_press()
 			if name=="QUAY":
 				var here := Vector2(town.walker.eye.x,-town.walker.eye.z)
-				if here.distance_to(Vector2(286.23,.603))>.34 or absf(town.walker.foot_y-2.32)>.012:
+				if here.distance_to(Vector2(288.31,1.803))>.34 or absf(town.walker.foot_y-2.32)>.012:
 					push_error("[town] 상점길에서 바닷가 난간까지 닿지 않음")
 					failed = true
 			if name == "GYM" and (absf(town.walker.foot_y-19.01)>.01 or town.walker.eye.x<243.5):
@@ -4526,7 +4526,7 @@ func check_lane_mouth() -> void:
 		follow(path)
 	# 둥근 모서리를 지나 양쪽 벽돌 보도로 오르내린다. 가로등과 전봇대는 막는다.
 	var sea := town.get_node("SeaWalk")
-	for foot: Vector3 in sea.feet+town.get_node("SeaTower").feet+town.get_node("SeaLot").feet:
+	for foot: Vector3 in sea.feet+town.get_node("SeaTower").feet+town.get_node("SeaLot").feet+town.get_node("SeaSide").feet:
 		walker.foot_y = foot.y
 		if not walker.near_obstacle(Vector2(foot.x,foot.z)):
 			push_error("[town] 바닷가 보도 기둥 충돌 누락 %s"%foot)
@@ -4554,7 +4554,7 @@ func check_lane_mouth() -> void:
 		path.reverse()
 		follow(path)
 	if not failed:
-		print("[town] 바닷가 둥근 보도·동쪽 골목 앞·흰 상가 기둥 층·옆 틈·주차장 왕복, 기둥 %d개 통과"%(sea.feet.size()+town.get_node("SeaTower").feet.size()+town.get_node("SeaLot").feet.size()))
+		print("[town] 바닷가 둥근 보도·동쪽 골목 앞·흰 상가 기둥 층·옆 틈·주차장 왕복, 기둥 %d개 통과"%(sea.feet.size()+town.get_node("SeaTower").feet.size()+town.get_node("SeaLot").feet.size()+town.get_node("SeaSide").feet.size()))
 		print("[town] 뒷골목 어귀 물건 %d개·건물 속 다섯 곳·세 줄 왕복 통과"%lane.feet.size())
 
 func check_quay_seats() -> void:
@@ -5169,6 +5169,24 @@ func check_quay() -> void:
 	follow(path)
 	path.reverse()
 	follow(path)
+	# 연석 양쪽에서 차도로 오르내리고, 돌담과 배 앞 난간을 뚫지 않는다.
+	path.clear()
+	for pt: Vector2 in [Vector2(0,6.4),Vector2(-12.,6.6),Vector2(-12.,3.6),Vector2(-12.,6.6),
+			Vector2(9.,6.6),Vector2(9.,3.8),Vector2(9.,6.6),Vector2(2.4,7.2),Vector2(2.4,15.2)]:
+		path.append(dock.to_global(Vector3(pt.x,0,pt.y)))
+	walker.reset()
+	walker.foot_y = dock.position.y
+	walker.eye = path[0]+Vector3.UP*walker.EYE
+	follow(path)
+	path.reverse()
+	follow(path)
+	for pt: Vector2 in [Vector2(-9.,15.3),Vector2(-3.,15.6),Vector2(8.,15.3),Vector2(2.4,15.8)]:
+		var p := dock.to_global(Vector3(pt.x,0,pt.y))
+		if is_finite(walker.height_at(Vector2(p.x,p.z))):
+			push_error("[town] 바닷가 돌담 속을 걸음 "+str(pt))
+			failed = true
+	if not failed:
+		print("[town] 바다 쪽 보도 연석·돌담·배 앞 틈 왕복 통과")
 	path.clear()
 	for pt: Vector2 in [Vector2(0,5.95),Vector2(0,-6.32),Vector2(-7.2,-6.32),
 			Vector2(-7.2,-7.02),Vector2(-7.2,-6.32),Vector2(-11.7,-6.32),
