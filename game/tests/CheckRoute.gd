@@ -72,6 +72,7 @@ func run() -> void:
 		var errors := failed
 		failed = false
 		check_kites()
+		check_cats()
 		check_ferry()
 		check_tug()
 		check_train()
@@ -5865,6 +5866,41 @@ func check_door_paths(shops: Dictionary) -> void:
 	if not failed:
 		print("[town] 비탈집 9곳·상점 계단 10곳과 앞 골목 13곳 왕복 통과")
 
+func check_cats() -> void:
+	var cats := town.get_node_or_null("Cats") as HareCats
+	if not cats or cats.residents.size()!=5:
+		push_error("[town] 고양이 자리 누락")
+		failed = true
+		return
+	var walker := town.walker
+	for one in cats.residents:
+		var cat: HareCat = one.cat
+		var flat := Vector2(cat.position.x,cat.position.z)
+		if absf(walker.height_at(flat)-cat.position.y)>.01 or walker.near_obstacle(flat):
+			push_error("[town] 고양이 발밑 또는 자리 오류 "+cat.breed+str(cat.position))
+			failed = true
+			return
+		for clip in ["idle","walk","sit","groom","loaf","sleep","sit_down","stand_up","lie_down","rise","curl_up","wake"]:
+			if not cat.player.has_animation(clip):
+				push_error("[town] 고양이 동작 누락 "+clip)
+				failed = true
+				return
+	# 골목 고양이가 앞장서는 길에 끊긴 바닥이 없는지 본다.
+	var path: PackedVector2Array = cats.residents[0].path
+	var last := walker.height_at(path[0])
+	for i in range(1,path.size()):
+		var n := maxi(1,ceili(path[i].distance_to(path[i-1])/.05))
+		for k in range(1,n+1):
+			var h := walker.height_at(path[i-1].lerp(path[i],float(k)/n))
+			if not is_finite(h) or absf(h-last)>.301:
+				push_error("[town] 고양이 길 바닥 오류 %d %.3f"%[i,h-last])
+				failed = true
+				return
+			last = h
+	for one in cats.residents:
+		print("[town] 고양이 ",one.cat.breed," 자리 ",one.cat.position)
+	print("[town] 고양이 다섯 마리 자리·동작 열두 가지와 앞장서는 골목길 통과")
+
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite
 	if not flock or flock.birds.size()!=3:
@@ -5883,10 +5919,10 @@ func check_kites() -> void:
 			var bird := flock.birds[i]
 			var v := (bird.position-previous[i])*20.
 			previous[i] = bird.position
-			var flex: Vector2 = bird.material_override.get_shader_parameter("flex")
-			if absf(flex.x)>.24:
+			# 날갯짓과 활공은 뼈대 동작으로 바뀌었다. 어느 동작을 하고 있는지 센다.
+			if flock.players[i].assigned_animation=="flap":
 				strokes[i] += 1
-			if absf(flex.x)<.05 and absf(flex.y+.084)<.001:
+			else:
 				glide[i] += 1
 			if not bird.transform.is_finite() or v.length()<5. or v.length()>13. or -bird.basis.z.dot(v.normalized())<.996 or bird.basis.y.y<.75:
 				push_error("[town] 솔개 비행 속도 또는 방향 오류 "+str(i)+" "+str(v))
