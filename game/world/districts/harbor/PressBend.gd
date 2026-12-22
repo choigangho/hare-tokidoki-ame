@@ -5,8 +5,17 @@ const CORNER := Vector3(66.09,0,-82.18)
 var timber: Texture2D
 var finish: Callable
 var pipes := {}
+var screen_edge := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
+	if tint=="press_stone":
+		var rock := finish.call("ridge_stone") as ShaderMaterial
+		if not rock:
+			return finish.call("ridge_stone")
+		var stone := rock.duplicate() as ShaderMaterial
+		stone.set_shader_parameter("garden_bank",true)
+		stone.set_shader_parameter("bend_bank",true)
+		return stone
 	if timber and tint in ["665548","736252","51483f","774938"]:
 		var board := super.part_material(tint) as StandardMaterial3D
 		board.albedo_texture = timber
@@ -20,6 +29,7 @@ func build(material_for: Callable,beds: Array,wood: Texture2D) -> PackedVector3A
 	timber = wood
 	finish = material_for
 	west_screen()
+	lower_screen(beds)
 	# 길을 따라 꺾인 담이 계단 옆에서 높아진다.
 	tiled_wall(ENTRY,CORNER,32.65,33.64,.31)
 	tiled_wall(Vector3(66.09,0,-81.60),Vector3(66.09,0,-83.56),33.01,34.11)
@@ -48,7 +58,7 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 	var axis := run.normalized()
 	var out := axis.cross(Vector3.UP)
 	var frame := Transform3D(Basis(axis,Vector3.UP,out),a.lerp(b,.5))
-	piece(frame*Vector3(0,sill-1.82,0),Vector3(length+.09,3.64,.47),"ridge_stone",frame.basis)
+	piece(frame*Vector3(0,sill-1.82,0),Vector3(length+.09,3.64,.47),"press_stone",frame.basis)
 	piece(frame*Vector3(0,(sill+top)*.5,0),Vector3(length+.036,top-sill,.231),"b5b2a4",frame.basis)
 	piece(frame*Vector3(0,sill+.052,0),Vector3(length+.04,.106,.253),"938e80",frame.basis)
 	# 두 담이 만나는 안쪽에서는 낮은 쪽 기와만 모서리 앞에서 끝낸다.
@@ -66,8 +76,8 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 		piece(frame*Vector3(x,top+.153,0),Vector3(pitch-.004,.084,.153),"444d4c",frame.basis)
 
 func west_screen() -> void:
-	piece(Vector3(63.828,31.97,-83.97),Vector3(.387,3.27,3.12),"ridge_stone")
-	piece(Vector3(63.427,31.97,-82.57),Vector3(.82,3.27,.35),"ridge_stone")
+	piece(Vector3(63.828,31.97,-83.97),Vector3(.387,3.27,3.12),"press_stone")
+	piece(Vector3(63.427,31.97,-82.57),Vector3(.82,3.27,.35),"press_stone")
 	for i in 4:
 		var y := 33.702+.181*i
 		var tint := "665548" if i%2 else "736252"
@@ -81,10 +91,46 @@ func west_screen() -> void:
 	# 표기가 닳은 원판과 아래로 번진 녹 자국.
 	tube(pipes,Vector3(63.68,33.34,-82.362),.187,.045,"764139",0.,PI*.5)
 	tube(pipes,Vector3(63.68,33.34,-82.335),.169,.014,"864f4c",0.,PI*.5)
-	piece(Vector3(63.68,33.91,-82.37),Vector3(.047,.803,.037),"76695a")
+	piece(Vector3(63.68,34.55,-82.37),Vector3(.072,2.10,.069),"76695a")
 	for dx: float in [-.068,.068]:
 		span(Vector3(63.68,33.61,-82.341),Vector3(63.68+dx,33.50,-82.329),.008,.008,"51483f")
 		tube(pipes,Vector3(63.68+dx,33.49,-82.324),.012,.015,"51483f",0.,PI*.5)
 	for i in 5:
 		var h := .25+.086*sin(i*4.)+.12*i
 		piece(Vector3(63.655+i*.012,33.17-h*.5,-82.393),Vector3(.01,h,.008),"774938")
+
+# N276에서 원판 맞은편으로 이어지는 골판. 아래쪽 집과 길 사이 비탈 끝을 따른다.
+func lower_screen(beds: Array) -> void:
+	screen_edge = PackedVector3Array([
+		Vector3(61.45,31.38,-80.97),Vector3(62.,31.36,-80.71),
+		Vector3(63.,31.33,-80.22),Vector3(64.,31.29,-79.78),
+		Vector3(65.,31.24,-79.12),Vector3(66.,31.18,-78.41),
+		Vector3(66.36,31.14,-78.01)])
+	for i in range(1,screen_edge.size()):
+		var a := screen_edge[i-1]
+		var b := screen_edge[i]
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var back := axis.cross(Vector3.UP)
+		var frame := Basis(axis,Vector3.UP,back)
+		var length := (b-a).dot(axis)
+		var mid := (a+b)*.5
+		var high := 1.61+.12*sin(i*1.43)
+		var tint := "859396" if i%3 else "747e80"
+		piece(mid+back*.04-Vector3.UP*1.32,Vector3(length+.06,2.95,.18),"ridge_stone",frame)
+		piece(mid+Vector3.UP*(high*.5-.06),Vector3(length+.022,high+.12,.028),tint,frame)
+		var n := roundi(length/.058)
+		for j in n:
+			var p := mid+axis*length*((j+.5)/n-.5)-back*.014
+			piece(p+Vector3.UP*(high*.5-.06),Vector3(.023,high+.12,.012),"7d898b",frame)
+			if (j+7*i)%6==0:
+				var stain := .062+.16*absf(sin(j+i))
+				piece(p+Vector3.UP*(high-.17-stain*.5)-back*.008,Vector3(.009,stain,.005),"774938",frame)
+		piece(a-back*.026+Vector3.UP*.68,Vector3(.057,1.84,.064),"774938",frame)
+		if i<3:
+			for y: float in [.38,1.18]:
+				span(a-back*.057+Vector3.UP*y,b-back*.057+Vector3.UP*y,.032,.042,"774938")
+		for j in 3:
+			var root := a.lerp(b,(j+.5)/3.)+back*(.55+.11*cos(i+j))
+			var top := root+Vector3.UP*(1.33+.24*sin(i*2.+j))
+			piece((root+top-Vector3.UP*.85)*.5,Vector3(.065,top.y-root.y+.85,.057),"51483f",frame)
+			beds.append(["shrub",top.x,top.y-.22,top.z,.62+.15*cos(i+j),i+j*.82])
