@@ -127,14 +127,14 @@ class Street(Prop):
         V2 = [(c[0] + (R + d - .0025) * math.cos(a), c[1] + y * .97, c[2] + (R + d - .0025) * math.sin(a)) for a in A for y, d in prof]
         s.add(mat, V2, F[:, ::-1], UV, smooth=True)
 
-    def path(s, mat, pts, r, n=10, bend=None, caps=True):
+    def path(s, mat, pts, r, n=10, bend=None, caps=True, steps=6):
         """꺾이는 곳을 둥글린 관. 단면 틀을 앞에서 뒤로 넘겨 비틀리지 않게 한다."""
         pts = [np.asarray(p, float) for p in pts]; bend = r * 2.2 if bend is None else bend
         line = [pts[0]]
         for a, b, c in zip(pts, pts[1:], pts[2:]):
             la, lc = np.linalg.norm(a - b), np.linalg.norm(c - b); k = min(bend, la * .48, lc * .48)
             p, q = b + (a - b) / la * k, b + (c - b) / lc * k
-            line += [(1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q for t in np.linspace(0, 1, 6)]
+            line += [(1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q for t in np.linspace(0, 1, steps)]
         line.append(pts[-1]); L = np.array(line)
         T = np.gradient(L, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
         x = np.cross(T[0], [0, 0, 1.]) if abs(T[0][2]) < .9 else np.cross(T[0], [1., 0, 0]); x /= np.linalg.norm(x)
