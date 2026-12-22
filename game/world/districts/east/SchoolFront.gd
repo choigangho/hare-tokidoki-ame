@@ -19,7 +19,7 @@ const CREAM_STEEL := "6#d8d3bd"
 const CREAM_WALL := "2#cdc7b4"
 const RAIL_BLACK := "2c2f33"
 const PIPE_BLUE := "5f93b5"
-const WALL_LINE := [Vector2(262.0,161.9),Vector2(270.5,164.25),Vector2(276.0,165.62),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
+const WALL_LINE := [Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
 var level_of: Callable
@@ -290,6 +290,7 @@ func school_wall() -> void:
 	# 마당 흙
 	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),
 		Vector2(281.7,173.1),Vector2(280.15,175.3),Vector2(279.1,176.7),Vector2(278.6,178.3),Vector2(276.9,181.4),Vector2(275.3,182.6),Vector2(270.6,185.),Vector2(274.4,167.6)],17.0,18.78,"s#8d8470")
+	prism([Vector2(270.6,164.5),Vector2(276.,165.8),Vector2(280.5,167.1),Vector2(282.9,168.1),Vector2(283.55,168.8),Vector2(283.1,170.5),Vector2(281.9,172.8),Vector2(273.3,172.6),Vector2(274.4,167.6)],17.0,19.28,"s#8d8470")
 	run_wall(WALL_LINE,rng,true)
 	run_wall(REST_LINE,rng,false)
 	# 시멘트 문기둥과 붉은 쇠문
@@ -308,6 +309,10 @@ func school_wall() -> void:
 	for i in 2:
 		span(a.lerp(c,.1+i*.45)+Vector3.UP*.05,a.lerp(c,.35+i*.45)+Vector3.UP*1.2,.02,.02,"8a4634")
 	feet.append(a.lerp(c,.5))
+
+# 골목 쪽은 사람 키만큼 높고 문 쪽으로 갈수록 낮아진다(N117·N110·N107).
+func wall_top(p: Vector2) -> float:
+	return lerpf(19.55,18.92,smoothstep(168.5,176.2,p.y))
 
 func run_wall(line: Array,rng: RandomNumberGenerator,rough: bool) -> void:
 	var panels: Array[Transform3D] = []
@@ -329,12 +334,12 @@ func run_wall(line: Array,rng: RandomNumberGenerator,rough: bool) -> void:
 			var road := road_at(mid+out*.75)
 			if is_nan(road):
 				road = 17.9
-			var top := 19.12 if rough else 18.98
+			var top := wall_top(mid) if rough else 18.98
 			var step := a.distance_to(c)
 			var center := Vector3(mid.x,0,-mid.y)
 			# 위는 거푸집 콘크리트, 아래는 거친 돌
 			var seam := maxf(road+.06,top-.52) if rough else road-.1
-			piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#73716a",turn)
+			piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#5b5a55",turn)
 			piece(center+Vector3.UP*(top+.02),Vector3(step+.02,.05,.28),"s#858279",turn)
 			if rough:
 				var x := -step*.5
@@ -343,11 +348,11 @@ func run_wall(line: Array,rng: RandomNumberGenerator,rough: bool) -> void:
 					var y := road-.2
 					while y<seam-.02:
 						var h := minf(rng.randf_range(.22,.38),seam-y)
-						piece(center+x_axis*(x+w*.5)+Vector3(out.x,0,-out.y)*rng.randf_range(.03,.10)+Vector3.UP*(y+h*.5),Vector3(w-.02,h-.02,.24),["s#7d705d","s#6f6454","s#87796a","s#665d50"][rng.randi()%4],turn)
+						piece(center+x_axis*(x+w*.5)+Vector3(out.x,0,-out.y)*rng.randf_range(.03,.10)+Vector3.UP*(y+h*.5),Vector3(w-.02,h-.02,.24),["s#655c4e","s#5a5246","s#6d6355","s#524b41"][rng.randi()%4],turn)
 						y += h
 					x += w
 			# 철망
-			var tint := "a9aca6" if k>4 or not rough else "8b5a40"
+			var tint := "a9aca6" if k>7 or not rough else "9aa7a6"
 			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)
