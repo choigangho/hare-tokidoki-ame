@@ -188,22 +188,22 @@ func block_wall() -> void:
 		var u := (c-a)*Vector3(1,0,1)
 		u = u.normalized()
 		var side := u.cross(Vector3.UP)*-1.
-		line.append((LANE_LINE[i] as Vector3)+side*1.62)
+		line.append((LANE_LINE[i] as Vector3)+side*1.42)
 	for i in line.size()-1:
 		var a: Vector3 = line[i]
 		var c: Vector3 = line[i+1]
 		var turn := turn_of(Vector2(a.x,-a.z),Vector2(c.x,-c.z))
 		var long := Vector2(c.x-a.x,c.z-a.z).length()
 		var mid := (a+c)*.5
-		var base := minf(a.y,c.y)+.55
-		var top := 19.55 if i>=4 else (20.25 if i>=2 else 20.95)
+		var base := minf(a.y,c.y)-.25
+		var top := 19.25 if i>=4 else (19.85 if i>=2 else 20.40)
 		var rows := maxi(1,roundi((top-base)/.20))
 		piece(Vector3(mid.x,(base+top)*.5,mid.z),Vector3(long+.05,top-base,.15),"4a4842",turn)
 		var cols := maxi(1,roundi(long/.40))
 		for r in rows:
 			for k in cols:
 				var x := (k+.5)*long/cols-long*.5
-				piece(Vector3(mid.x,base+(r+.5)*(top-base)/rows,mid.z)+turn*Vector3(x,0,0),Vector3(long/cols-.012,(top-base)/rows-.012,.175),["5d5e5b","575856","636460","525351"][(r*3+k*5+i)%4],turn)
+				piece(Vector3(mid.x,base+(r+.5)*(top-base)/rows,mid.z)+turn*Vector3(x,0,0),Vector3(long/cols-.012,(top-base)/rows-.012,.175),["4d4e49","474843","55564f","43443f"][(r*3+k*5+i)%4],turn)
 		piece(Vector3(mid.x,top+.04,mid.z),Vector3(long+.05,.08,.22),"67645c",turn)
 
 # 골목 바닥: 벽 밑의 검은 물길, 붉은 타일을 붙인 자리, 이음매
