@@ -5198,7 +5198,7 @@ func check_ridge() -> void:
 	if not north:
 		push_error("[town] 북서쪽 50단 계단 경계 누락")
 		failed = true
-	if segments!=17 or total<807:
+	if segments!=18 or total<819:
 		push_error("[town] 서쪽 비탈길 계단 누락 %d구간 %d개 경계"%[segments,total])
 		failed = true
 	if not failed:
