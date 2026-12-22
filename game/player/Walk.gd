@@ -371,8 +371,6 @@ func height_at(flat: Vector2) -> float:
 		ground = preload("res://world/districts/harbor/HarborGarden.gd").floor_at(flat,ground)
 	if hill and absf(flat.x-202.)<4. and absf(flat.y+199.)<4.:
 		ground = hill.wash.floor_at(flat,ground)
-	if hill and hill.book_steps:
-		ground = hill.book_steps.floor_at(flat,ground)
 	if tea:
 		ground = tea.floor_at(flat,ground)
 	if hill and Rect2(233.,-46.,15.,14.).has_point(flat):

@@ -67,7 +67,6 @@ func build(stone: Texture2D) -> void:
 		var turn := Vector3(.866,0,-.5)*side
 		border(near_end,near_end+turn*(4.2 if side<0 else 2.4),0)
 	porch()
-	lane_window()
 	finish_parts()
 
 func porch() -> void:
@@ -132,45 +131,6 @@ func doorway(frame: Basis) -> void:
 		piece(lamp+Vector3.UP*y,Vector3(.179,.044,.208),trim,frame)
 	for x: float in [-.073,.073]:
 		piece(lamp+SIDE*x+FACE*.072,Vector3(.013,.302,.014),trim,frame)
-
-func lane_window() -> void:
-	# 골목에 면한 창. 처마 쪽을 고정하고 아래쪽은 유리에서 살짝 떼어 둔다.
-	var axis := Vector3(1.68,0,7.59).normalized()
-	var out := Vector3.UP.cross(axis)
-	var frame := Basis(-axis,Vector3.UP,out)
-	var corner := Vector3(271.86,5.57,-31.39)
-	var head := corner-axis*1.945+out*.134
-	var cord := "53463c"
-	for dx: float in [-.75,.75]:
-		piece(head+axis*dx-out*.058,Vector3(.038,.046,.166),cord,frame)
-	piece(head,Vector3(1.897,.043,.04),cord,frame)
-	for j in range(2):
-		var anchor := head+axis*(j-.5)*.914
-		var count := 30 if j==0 else 37
-		var drop := out*.0026-Vector3.UP*.021
-		var bottom := anchor+drop*count
-		for k in range(count):
-			piece(anchor+drop*(k+.74),Vector3(.894,.018,.015),["ba935e","ad814d","c3a470"][(j+k)%3],frame)
-		piece(bottom,Vector3(.909,.051,.061),"9a7346",frame)
-		for dx: float in [-.395,-.135,.135,.395]:
-			var shift := axis*dx+out*.012
-			span(anchor+shift,bottom+shift,.008,.009,cord)
-	# 1층 창받침에서 화단까지 수국 색을 잇는다.
-	var shelf := corner-axis*1.945-Vector3.UP*1.31+out*.156
-	piece(shelf,Vector3(1.87,.039,.296),"665446",frame)
-	for dx: float in [-.69,.69]:
-		var base := shelf+axis*dx
-		span(base-out*.157-Vector3.UP*.32,base+out*.104-Vector3.UP*.021,.033,.031,cord)
-		piece(base-out*.033-Vector3.UP*.042,Vector3(.043,.05,.323),cord,frame)
-	var flowers := preload("res://world/buildings/Border.gd").new().build(true)
-	for j in range(4):
-		var pot := MeshInstance3D.new()
-		pot.mesh = flowers
-		pot.position = shelf+axis*[-.72,-.421,.235,.65][j]+Vector3.UP*.032
-		pot.scale = Vector3.ONE*[.52,.41,.52,.48][j]
-		pot.rotation.y = j*1.64
-		pot.visibility_range_end = 42.
-		add_child(pot)
 
 func border(a: Vector3,b: Vector3,seed_index: int) -> void:
 	var count := maxi(1,roundi(a.distance_to(b)/.54))
