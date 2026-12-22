@@ -100,15 +100,18 @@ static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
 	hill.add_child(vine)
 	var rng := vine.leaves.rng
 	rng.seed = 142045
-	for i in 24:
-		var t := float(i)/23.
+	for i in 36:
+		var t := float(i%24)/23.
 		var base := path[2].lerp(path[7],t)+Vector3(.29+1.63*t,.056+.107*sin(t*5.)+.058*cos(i*1.8),.05)
 		var last := vine.to_local(base-Vector3(.12,.24,.04))
+		# 축대 앞쪽은 줄기가 담 밖으로 퍼진 뒤 아래로 처진다.
+		if i>=24:
+			base += Vector3(.12+.39*t,-.16,.21+.67*t)
 		var count := 7+roundi(2.*sin(i*1.87))
 		for j in count:
 			var f := float(j+1)/count
 			var reach := (.17+.12*sin(i*2.24))*sin(f*PI)+.055*sin(j*2.41+i)
-			var tip := vine.to_local(base+Vector3(reach+.40*t,.14*sin(f*PI)-f*(.99+.18*cos(i)),.09*cos(i*1.63+j)+.28*t))
+			var tip := vine.to_local(base+Vector3(reach+.40*t,.14*sin(f*PI)-f*(1.16+.22*cos(i)),.09*cos(i*1.63+j)+.28*t+.30*f))
 			vine.span(last,tip,.008,.009,"4f6541")
 			var side := 1. if (i+j)%2 else -1.
 			var stem := tip+Vector3(side*.075,.064,.085)
@@ -420,16 +423,17 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 	hill.piece(plate+Vector3(.037,.011,0),Vector3(.116,.004,.256),"938e80")
 	for i in 4:
 		hill.piece(plate+Vector3(.314+.086*(i%2),.011,.058 if i<2 else -.058),Vector3(.022,.004,.019),"282a28")
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = grain
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/WeatheredSteps.gdshader")
+	var stone := grain
 	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
 	if FileAccess.file_exists(local):
 		var img := Image.load_from_file(ProjectSettings.globalize_path(local))
 		if img and not img.is_empty():
 			img.generate_mipmaps()
-			mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = .94
+			stone = ImageTexture.create_from_image(img)
+	mat.set_shader_parameter("stone",stone)
+	var depths := PackedFloat32Array([-.18,-.019,0.,.055,.38])
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	mesh.set_material(mat)
@@ -479,6 +483,7 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 						tint.a = 1.
 						mesh.set_color(tint)
 						mesh.set_uv(Vector2(q.x,q.z-q.y)*.85)
+						mesh.set_uv2(Vector2(-edge+(width/n if idx<5 else 0.),depths[idx%5]))
 						mesh.add_vertex(q)
 			prev = band
 			old = colors
