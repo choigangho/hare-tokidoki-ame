@@ -7,3 +7,5 @@ __pycache__/
 /legacy/local/
 /source/local/
 # 본편 지도는 game/generated/.gitignore에서 관리한다.
+# Fab 표준 라이선스는 에셋 재배포를 금지한다. 맥에서만 복사해 쓴다.
+/game/assets/fab/
