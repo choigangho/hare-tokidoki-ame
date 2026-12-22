@@ -1,0 +1,137 @@
+--- /dev/null
++++ b/game/world/districts/hillside/F6Section.gd
+@@ -0,0 +1,39 @@
++extends RefCounted
++## N288 H135. 벽돌담 원점에서 서쪽 거리, 판자담 위치, 석축 위치, 담 뒤 식재 거리(m).
++## 네 번째 값은 담을 옮겨도 유지하는 간격이다.
++const ORIGIN := Vector3(101.51,29.79,-71.88)
++const GRADE := -.054
++const ROWS := [
++	[0.,.015,1.49,.305],
++	[.84,.0,1.39,.1556],
++	[1.72,.31,1.42,.3248],
++	[2.84,.69,1.56,.5256],
++	[3.86,.82,1.69,.4924],
++	[4.94,.97,1.85,.4696],
++	[5.95,1.06,2.055,.398],
++	[6.53,1.115,2.19,.3602],
++]
++# 계단 아래 축대만 판자담보다 먼저 끝난다.
++const HEEL := Vector2(6.26,-.34)
++
++static func frame() -> Transform3D:
++	var west := Vector3(-5.93,0,1.38).normalized()
++	return Transform3D(Basis(west,Vector3.UP,west.cross(Vector3.UP)),ORIGIN)
++
++static func edge(side: int) -> PackedVector3Array:
++	var points := PackedVector3Array()
++	var axes := frame()
++	for row in ROWS:
++		points.append(axes*Vector3(row[0],GRADE*row[0],row[side]))
++	if side==2:
++		points[-1] = axes*Vector3(HEEL.x,HEEL.y,ROWS[-1][2])
++	return points
++
++static func planting(u: float) -> float:
++	for i in range(1,ROWS.size()):
++		var a: Array = ROWS[i-1]
++		var b: Array = ROWS[i]
++		if u<=b[0]:
++			return lerpf(a[1]-a[3],b[1]-b[3],clampf(inverse_lerp(a[0],b[0],u),0.,1.))
++	# 담을 지난 가지는 계단 입구 쪽으로 이어진다.
++	return ROWS[-1][1]-ROWS[-1][3]+.16*(u-ROWS[-1][0])
+--- a/game/world/districts/hillside/BayLane.gd
++++ b/game/world/districts/hillside/BayLane.gd
+@@ -1,6 +1,7 @@
+ extends "res://world/buildings/Structure.gd"
+ ## 해협 계단 위 갈림길부터 염색집까지. x는 내리막 거리, +z는 바다 쪽.
+-const BRICK_START := Vector3(101.51,29.79,-71.88)
++const F6 := preload("res://world/districts/hillside/F6Section.gd")
++const BRICK_START := F6.ORIGIN
+ const BRICK_END := Vector3(107.29,30.22,-74.17)
+ const POLE := Vector3(7.81,30.19,-1.74)
+ const RUN := Vector3(11.34,0,-12.75)
+@@ -302,22 +303,13 @@
+ 
+ # 벽돌담이 끝나면 낡은 판자 울타리와 나무 그늘 뒤로 여덟 단이 드러난다.
+ func shade_frame() -> Transform3D:
+-	var west := Vector3(-5.93,0,1.38).normalized()
+-	return Transform3D(Basis(west,Vector3.UP,west.cross(Vector3.UP)),BRICK_START)
++	return F6.frame()
+ 
+ func shaded_turn(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
+ 	var frame := shade_frame()
+ 	var local := global_transform.affine_inverse()*frame
+-	var fence := PackedVector3Array()
+-	var bank := PackedVector3Array()
+-	# N288 H135 P0/P-25, 원점은 벽돌담 모서리. 각 단면은 서쪽 거리, 판자담, 석축.
+-	var sections := [[0.,.015,1.49],[.84,.0,1.39],[1.72,.31,1.42],[2.84,.69,1.56],
+-		[3.86,.82,1.69],[4.94,.97,1.85],[5.95,1.06,2.055],[6.53,1.115,2.25]]
+-	for row in sections:
+-		var y: float = -.054*row[0]
+-		fence.append(frame*Vector3(row[0],y,row[1]))
+-		bank.append(frame*Vector3(row[0],y,row[2]))
+-	bank[-1] = frame*Vector3(6.26,-.34,2.19)
++	var fence := F6.edge(1)
++	var bank := F6.edge(2)
+ 	for i in range(1,fence.size()):
+ 		var a := to_local(fence[i-1])
+ 		var b := to_local(fence[i])
+@@ -371,7 +363,7 @@
+ 		west_paving(inner,ground,true)
+ 		var marks := PackedVector3Array()
+ 		for x: float in [6.57,7.24]:
+-			var pos := frame*Vector3(x,0.,1.262+(x-6.57)*.028)
++			var pos := frame*Vector3(x,0.,F6.ROWS[-1][1]+.147+(x-6.57)*.028)
+ 			pos.y = ground.call(Vector2(pos.x,pos.z))+.10
+ 			piece(to_local(pos+Vector3.UP*.024),Vector3(.253,.048,.253),"2b3542",local.basis)
+ 			cone(global_transform.affine_inverse(),pos)
+@@ -451,7 +443,7 @@
+ 		garden.append(Vector3(c.x,c.y,cuts[i][1]))
+ 	if ground.is_valid() and DisplayServer.get_name()!="headless":
+ 		west_paving(garden,ground)
+-	garden.append(shade_frame()*Vector3(6.53,-.353,1.115))
++	garden.append(F6.edge(1)[-1])
+ 	# 충돌선과 식생은 지도 좌표, 담과 골판의 위치·방향은 BayLane 내부 좌표다.
+ 	for i in range(1,ridge.size()):
+ 		var a := to_local(ridge[i-1])
+--- a/game/world/districts/harbor/ForkGarden.gd
++++ b/game/world/districts/harbor/ForkGarden.gd
+@@ -1,5 +1,6 @@
+ extends RefCounted
+ ## 돌담 틈의 덩굴과 좁은 비탈 화단. 줄기, 잎맥, 마른 잎을 한 메시로 묶는다.
++const F6 := preload("res://world/districts/hillside/F6Section.gd")
+ var leaf_light := 1.0
+ var mesh := SurfaceTool.new()
+ var rng := RandomNumberGenerator.new()
+@@ -131,7 +132,8 @@
+ 	for j in 23:
+ 		leaf_light = .59+.29*sin(j*1.42)
+ 		var u := 1.44+j*.251
+-		var root := parent.to_local(Vector3(101.51-.974*u-.227*(-.29+.16*u),29.63-.054*u,-71.88+.227*u-.974*(-.29+.16*u)))
++		var d := F6.planting(u)
++		var root := parent.to_local(F6.ORIGIN+Vector3(-.974*u-.227*d,-.16+F6.GRADE*u,.227*u-.974*d))
+ 		var out := parent.basis.inverse()*Vector3(.227,0,.974)
+ 		var trunk := root+out*.29
+ 		var joint := trunk+Vector3.UP*(1.43+.29*sin(j))+out*.27*smoothstep(5.6,6.5,u)
+--- a/game/tests/CheckRoute.gd
++++ b/game/tests/CheckRoute.gd
+@@ -2368,13 +2368,14 @@
+ 				push_error("[town] 벽돌담 굽이의 통행 경계 오류 "+str(q))
+ 				failed = true
+ 				return
+-	var west := Vector3(-5.93,0,1.38).normalized()
+-	for section in [[.84,.0,1.39],[1.72,.31,1.42],[2.84,.69,1.56],[3.86,.82,1.69],[4.94,.97,1.85],[5.95,1.06,2.055]]:
++	const Section := preload("res://world/districts/hillside/F6Section.gd")
++	for i in range(1,Section.ROWS.size()-1):
++		var section: Array = Section.ROWS[i]
+ 		var x: float = section[0]
+-		var foot := brick+west*x-Vector3.UP*(.054*x)
++		var foot := brick+Section.frame().basis.x*x+Vector3.UP*(Section.GRADE*x)
+ 		for t: float in [0.,.5,1.]:
+ 			var d := lerpf(section[1],section[2],t)
+-			var q := foot+west.cross(Vector3.UP)*d
++			var q := foot+Section.frame().basis.z*d
+ 			var at := Vector2(q.x,q.z)
+ 			if walker.hill.blocked(at,foot.y)!=(t!=.5):
+ 				push_error("[town] 녹나무 아래 판자담 통행 경계 오류 "+str(q))

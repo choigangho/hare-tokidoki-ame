@@ -1,0 +1,241 @@
+--- a/game/world/Town.gd
++++ b/game/world/Town.gd
+@@ -50,7 +50,19 @@
+ 	build_alley(true)
+ 	var village := Districts.new()
+ 	village.name = "Districts"
++	var args_f6 := OS.get_cmdline_user_args()
++	var cells := args_f6.find("--f6-cells")
++	if cells>=0:
++		if cells+1>=args_f6.size() or not args_f6[cells+1].is_absolute_path() or not (
++			"--shot" in args_f6 and "--n288" in args_f6 and args_f6.find("--select-east")>cells+1
++		):
++			get_tree().quit(2)
++			return
++		village.local_folder = args_f6[cells+1]
+ 	var full := village.build()
++	if cells>=0 and not full:
++		get_tree().quit(2)
++		return
+ 	if full:
+ 		add_child(village)
+ 		walker.pots.append_array(village.pots)
+@@ -286,6 +298,13 @@
+ 			plant(garden_data,"kaki",Vector3(146.94,4.55,-59.83),.64)
+ 			for root_at: Vector3 in [Vector3(147.75,4.54,-59.13),Vector3(147.78,4.56,-60.71),Vector3(147.86,5.14,-71.39)]:
+ 				plant(garden_data,"shrub",root_at,.83,1.58)
++		if cells>=0:
++			port_facades(village)
++			port_houses(village)
++			limit_distant_details()
++			preview = true
++			await capture_views(village,false,true)
++			return
+ 		walker.hill.school_plots.verge(walker.height_at)
+ 		var tile_garden := preload("res://world/districts/hillside/TileGarden.gd").new()
+ 		add_child(tile_garden)
+@@ -435,15 +454,7 @@
+ 		stone_lane.name = "StoneLane"
+ 		add_child(stone_lane)
+ 		stone_lane.build(village.finish("Masonry"))
+-		var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+-		add_child(port_house)
+-		port_house.build()
+-		var high_windows := preload("res://world/buildings/HighWindows.gd").new()
+-		add_child(high_windows)
+-		high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
+-		var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
+-		add_child(print_shop)
+-		print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
++		port_facades(village)
+ 		var noodles := preload("res://world/districts/shopping/NoodleShop.gd").new()
+ 		add_child(noodles)
+ 		noodles.timber = village.surface_texture("Wood098")
+@@ -452,16 +463,7 @@
+ 		add_child(coffee)
+ 		coffee.timber = village.surface_texture("Wood098")
+ 		coffee.build()
+-		var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
+-		add_child(lower_house)
+-		lower_house.downhill(village.finish("Masonry"))
+-		for upper: bool in [false,true]:
+-			var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
+-			add_child(link_home)
+-			link_home.link_house(upper)
+-		var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
+-		add_child(ridge_windows)
+-		ridge_windows.build()
++		port_houses(village)
+ 		var verge := preload("res://world/districts/west/WestVerge.gd").new()
+ 		add_child(verge)
+ 		verge.build(village.finish("Masonry"),walker.west_edge)
+@@ -1130,51 +1132,77 @@
+ 				[Vector3(216,49,-42),Vector3(181,7,-86)],
+ 				[Vector3(194,15,-62),Vector3(153,8,-87)],
+ 				[Vector3(88,94,-208),Vector3(188,1,-63)]])
+-		var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
+-		var selection := OS.get_cmdline_user_args()
+-		var pick := selection.find("--select-east")
+-		var names := PackedStringArray()
+-		if pick>=0:
+-			if pick+2>=selection.size():
+-				get_tree().quit(2)
+-				return
+-			folder = selection[pick+1]
+-			if DirAccess.make_dir_absolute(folder)!=OK:
+-				get_tree().quit(2)
+-				return
+-			views.clear()
+-			camera.fov = 90.
+-			for key in selection.slice(pick+2):
+-				match key:
+-					"F6_135_0": add_reference_view(Vector2(93.55,-72.09),111.,0.,31.20)
+-					"F6_135_-25": add_reference_view(Vector2(93.55,-72.09),111.,-25.,31.20)
+-					"F6_090_0": add_reference_view(Vector2(93.55,-72.09),66.,0.,31.20)
+-					"F6_180_0": add_reference_view(Vector2(93.55,-72.09),156.,0.,31.20)
+-					"inside": add_reference_view(Vector2(96.82,-72.16),82.,-16.)
+-					"back": add_reference_view(Vector2(100.12,-72.47),270.,-12.)
+-					_:
+-						get_tree().quit(2)
+-						return
+-				names.append(key)
+-		for i in range(views.size()):
+-			if ferry_test:
+-				village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
+-			if "--air-study" in OS.get_cmdline_user_args() and full:
+-				set_air(floori(i*.5)%AIR.size())
+-			show_view(i)
+-			if pick<0:
+-				await get_tree().create_timer(0.24).timeout
+-			elif i==0:
+-				await RenderingServer.frame_post_draw
+-			await RenderingServer.frame_post_draw
+-			var result := get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png" if pick>=0 else "hare-town-%d.png" % i))
+-			if result != OK:
+-				push_error("[town] 화면 저장 실패 " + folder)
+-				get_tree().quit(1)
+-				return
+-		get_tree().quit()
++		await capture_views(village,ferry_test,full)
+ 	elif not agent_render and DisplayServer.get_name() != "headless":
+ 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
++
++func port_facades(village: Districts) -> void:
++	var port_house := preload("res://world/districts/harbor/PortHouse.gd").new()
++	add_child(port_house)
++	port_house.build()
++	var high_windows := preload("res://world/buildings/HighWindows.gd").new()
++	add_child(high_windows)
++	high_windows.build(village.surface_texture("Wood098"),walker.hill.part_material("817e74"))
++	var print_shop := preload("res://world/districts/harbor/PortPrint.gd").new()
++	add_child(print_shop)
++	print_shop.build(village.surface_texture("Wood098"),village.surface_texture("Concrete034"))
++
++func port_houses(village: Districts) -> void:
++	var lower_house := preload("res://world/districts/harbor/PortHouse.gd").new()
++	add_child(lower_house)
++	lower_house.downhill(village.finish("Masonry"))
++	for upper: bool in [false,true]:
++		var link_home := preload("res://world/districts/harbor/PortHouse.gd").new()
++		add_child(link_home)
++		link_home.link_house(upper)
++	var ridge_windows := preload("res://world/districts/hillside/RidgeWindows.gd").new()
++	add_child(ridge_windows)
++	ridge_windows.build()
++
++func capture_views(village: Districts,ferry_test: bool,full: bool) -> void:
++	var folder := OS.get_user_data_dir() if OS.get_name()=="Windows" else "/tmp"
++	var selection := OS.get_cmdline_user_args()
++	var pick := selection.find("--select-east")
++	var names := PackedStringArray()
++	if pick>=0:
++		if pick+2>=selection.size():
++			get_tree().quit(2)
++			return
++		folder = selection[pick+1]
++		if DirAccess.make_dir_absolute(folder)!=OK:
++			get_tree().quit(2)
++			return
++		views.clear()
++		camera.fov = 90.
++		for key in selection.slice(pick+2):
++			match key:
++				"F6_135_0": add_reference_view(Vector2(93.55,-72.09),111.,0.,31.20)
++				"F6_135_-25": add_reference_view(Vector2(93.55,-72.09),111.,-25.,31.20)
++				"F6_090_0": add_reference_view(Vector2(93.55,-72.09),66.,0.,31.20)
++				"F6_180_0": add_reference_view(Vector2(93.55,-72.09),156.,0.,31.20)
++				"inside": add_reference_view(Vector2(96.82,-72.16),82.,-16.)
++				"back": add_reference_view(Vector2(100.12,-72.47),270.,-12.)
++				_:
++					get_tree().quit(2)
++					return
++			names.append(key)
++	for i in range(views.size()):
++		if ferry_test:
++			village.get_node("Ferry").sample_time([43.,53.,43.,0.,36.,78.,132.][i%7])
++		if "--air-study" in OS.get_cmdline_user_args() and full:
++			set_air(floori(i*.5)%AIR.size())
++		show_view(i)
++		if pick<0:
++			await get_tree().create_timer(0.24).timeout
++		elif i==0:
++			await RenderingServer.frame_post_draw
++		await RenderingServer.frame_post_draw
++		var result := get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png" if pick>=0 else "hare-town-%d.png" % i))
++		if result != OK:
++			push_error("[town] 화면 저장 실패 " + folder)
++			get_tree().quit(1)
++			return
++	get_tree().quit()
+ 
+ # 자기 표시 거리가 없는 작은 소품만 대상으로 삼는다. 긴 난간과 집은 유지한다.
+ func limit_distant_details() -> void:
+--- a/game/world/Districts.gd
++++ b/game/world/Districts.gd
+@@ -10,20 +10,25 @@
+ var signed_margin := false
+ var surfaces: Dictionary = {}
+ var cell_count := 0
++var local_folder := ""
+ 
+ func build() -> bool:
+ 	var folder := ProjectSettings.globalize_path("res://generated/")
++	var meshes := folder if local_folder.is_empty() else local_folder
+ 	if not FileAccess.file_exists(folder+"trees.json"):
+ 		return false
+ 	for key: String in PARTS:
+-		if not FileAccess.file_exists(folder+key+".glb"):
++		if not FileAccess.file_exists(meshes.path_join(key+".glb")):
+ 			push_warning("[town] 전체 마을 자료가 없어 첫 구역만 표시합니다. tools/world/bake.py 실행 필요")
+ 			return false
+ 	load_contact(folder+"contact.bin")
+ 	for key: String in PARTS:
+-		if not read_part(folder+key+".glb"):
++		if not read_part(meshes.path_join(key+".glb")):
+ 			return false
+-	if FileAccess.file_exists(folder+"Coast.glb"):
++	if not local_folder.is_empty() and FileAccess.file_exists(meshes.path_join("Coast.glb")):
++		if not read_part(meshes.path_join("Coast.glb")):
++			return false
++	if local_folder.is_empty() and FileAccess.file_exists(folder+"Coast.glb"):
+ 		read_part(folder+"Coast.glb")
+ 		var water := MeshInstance3D.new()
+ 		var plane := PlaneMesh.new()
+@@ -51,7 +56,7 @@
+ 		add_child(tug)
+ 		tug.build(channel)
+ 	grove(folder+"trees.json")
+-	print("[town] 전체 마을 묶음 ",cell_count)
++	print("[town] ", "전체 마을" if local_folder.is_empty() else "F6", " 묶음 ",cell_count)
+ 	return true
+ 
+ func read_part(path: String) -> bool:
+@@ -246,6 +251,8 @@
+ 	var batches: Dictionary = {}
+ 	for tree: Array in trees:
+ 		var p := Vector3(tree[1],tree[2],tree[3])
++		if not local_folder.is_empty() and Vector2(p.x-94.,p.z+72.).length()>100.:
++			continue
+ 		if p.x>83. and p.x<88. and absf(p.z+142.)<3. and preload("res://world/districts/hillside/RainRow.gd").on_steps(p):
+ 			continue
+ 		if p.x>87. and p.x<90. and absf(p.z+147.6)<1.4 and preload("res://world/districts/hillside/OrchardTrail.gd").distance_to_path(Vector2(p.x,p.z))<.78:
