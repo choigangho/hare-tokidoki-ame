@@ -685,7 +685,7 @@ func _ready() -> void:
 				var rail_bank := preload("res://world/districts/east/RailBank.gd").new()
 				rail_bank.name = "RailBank"
 				add_child(rail_bank)
-				rail_bank.build(walker.fence,walker.height_at)
+				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
