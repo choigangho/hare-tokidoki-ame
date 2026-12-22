@@ -19,6 +19,9 @@ func load_type() -> void:
 		push_error("[town] 간판 글꼴을 읽지 못함")
 
 func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0,limit:=85.) -> void:
+	# 글꼴을 부르지 않고 글자를 쓰면 리눅스 검사에서 오류가 난다. 비어 있으면 여기서 부른다.
+	if typeface.data.is_empty():
+		load_type()
 	var label := Label3D.new()
 	label.font = typeface
 	label.font_size = 100
