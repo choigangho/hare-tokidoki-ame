@@ -224,6 +224,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			leaves.scatter(record.lips,ground)
 		if record.lane=="LN011":
 			harbor_door.descent_finish(record.lips,aggregate)
+		if record.lane=="LN134" and record.has("route"):
+			preload("res://world/districts/west/LookoutBank.gd").corner(self,tile_beds)
 		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
 			preload("res://world/districts/west/LookoutBank.gd").treads(self,record.lips,aggregate)
 		for lip: Array in record.lips:
@@ -1734,6 +1736,9 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	const TREE := preload("res://world/districts/west/LookoutBank.gd").BANK_TREE
+	if absf(height-TREE.y)<1.25 and at.distance_squared_to(Vector2(TREE.x,TREE.z))<.36*.36:
+		return true
 	if PianoFoot.AREA.has_point(at) and height<5. and PianoFoot.blocked(at):
 		return true
 	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):

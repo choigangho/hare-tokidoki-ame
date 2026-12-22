@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # 맥 전용 Fab 파일은 묶지 않고 배포판에서 쓸 대체 재질을 검사한다.
 LOCAL_FALLBACKS = {
+    'assets/fab/RustyCorrugated/T_teckfepq_1k_B.png': 'assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg',
     'assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg': 'assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg',
 }
 
@@ -39,6 +40,7 @@ def files():
     yield project/'assets/textures/gen/asphalt_Color.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
+    yield cc0/'CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
         yield cc0/key/f'{key}_1K-JPG_Color.jpg'
 
