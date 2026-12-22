@@ -61,6 +61,9 @@ import avenue_shops
 import avenue_corner
 import hill_terrace
 import upper_lane
+import gym_lane
+import shrine_yard
+import shrine_lane
 import summit
 import west_view
 import west_lane
@@ -187,6 +190,10 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],school_pass.lower(m['name'],pos),normals,uv,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],upper_lane.lower(m['name'],pos),normals,uv,triangles,upper_lane.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,upper_lane.RECESS)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -505,6 +512,8 @@ def surfaces(path,parts=None):
             low = [83.08,79.07,-201.72]
             high = [86.18,79.34,-198.75]
             old = ((pos>=low)&(pos<=high)).all(1)
+            # 신사 手水舎(B2089)는 ShrineEast.gd에서 기둥과 지붕을 갖춰 짓는다.
+            old |= ((pos>=[287.2,28.,-213.1])&(pos<=[294.1,28.4,-205.4])).all(1)
             # 서쪽 지도 밖 집은 원경으로 교체돼 차양만 허공에 남는다.
             old |= ((pos>=[-44.,5.30,0.1])&(pos<=[-26.45,5.76,33.3])).all(1)
             # B2426은 상점 차양과 떨어져 차도 위로 길게 뜬 지도 윤곽이다.
@@ -603,6 +612,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
         if path.name=="SM_Houses.glb":
             canopy(groups)
             parts = list(read(path))
+            shrine_lane.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -887,6 +897,9 @@ def bake(tmp):
     shrine.garden(tmp/"trees.json")
     hill_terrace.plants(trees)
     upper_lane.plants(trees)
+    gym_lane.plants(trees)
+    shrine_yard.plants(trees)
+    shrine_lane.plants(trees)
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
     shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())

@@ -9,7 +9,7 @@ const WEST_LINE := [Vector2(239.42,155.2),Vector2(239.4,158.),Vector2(239.45,161
 const EAST_LINE := [Vector2(243.2,157.),Vector2(243.3,160.),Vector2(243.3,163.),Vector2(243.2,166.),Vector2(243.1,168.5),Vector2(243.05,169.75)]
 const NORTH_LINE := [Vector2(243.95,184.05),Vector2(246.1,184.75),Vector2(248.3,185.45),Vector2(249.94,186.1),Vector2(252.24,187.1),Vector2(255.0,188.3)]
 const ROAD_LINE := [Vector2(243.95,184.05),Vector2(243.25,185.95),Vector2(243.3,188.),Vector2(243.35,189.5),Vector2(242.4,192.4),Vector2(241.8,194.4)]
-const GULLY_LINE := [Vector2(243.45,175.),Vector2(244.0,178.3),Vector2(244.6,181.2),Vector2(244.95,181.75),Vector2(248.93,183.1),Vector2(252.4,184.2),Vector2(252.5,180.6)]
+const GULLY_LINE := [Vector2(243.45,175.),Vector2(244.0,178.3),Vector2(244.6,181.2),Vector2(244.95,181.75),Vector2(248.93,183.1),Vector2(252.6,184.55)]
 const STAIR_FOOT := Vector2(242.15,175.2)
 const STAIR_UP := Vector2(.1644,.9864)
 const STAIR_SIDE := Vector2(.9864,-.1644)
@@ -100,7 +100,7 @@ func tile_sheet(rows: Array,title: String) -> void:
 	node.name = title
 	node.mesh = tool.commit()
 	var mat := tile_material()
-	if title!="PassPaving":
+	if not title in ["PassPaving","GymLaneTiles"]:
 		# 북쪽 계단의 타일은 비탈보다 밝다.
 		mat.set_shader_parameter("base",Vector3(.335,.325,.305))
 	node.material_override = mat
@@ -373,33 +373,37 @@ func temple_wall() -> void:
 		var facing := 1. if side==0 else -1.
 		var low := func(p: Vector2) -> float: return (lerpf(21.8,22.6,clampf((p.x-244.)/4.5,0.,1.)) if side==0 else lerpf(21.9,22.85,clampf((p.y-184.)/3.,0.,1.)))
 		var top := func(p: Vector2) -> float: return 24.75+.035*absf(p.x-243.95)+.02*(p.y-184.)
-		stones(line,low,top,facing,.07,"")
-		for k in line.size()-1:
-			var a: Vector2 = line[k]
-			var c: Vector2 = line[k+1]
-			var turn := turn_of(a,c)
-			var m := (a+c)*.5
-			var y: float = top.call(m)
-			var shift := turn.z*-facing*.17
-			var long := a.distance_to(c)
-			piece(Vector3(m.x,y+.42,-m.y)+shift,Vector3(long+.10,.92,.30),"2#e0d5b8",turn)
-			piece(Vector3(m.x,y-.02,-m.y)+shift,Vector3(long+.12,.10,.40),"s#5d5950",turn)
-			piece(Vector3(m.x,y+.91,-m.y)+shift,Vector3(long+.12,.07,.62),"3b2f27",turn)
-			for s: float in [-1.,1.]:
-				var slant := turn*Basis(Vector3.RIGHT,s*.42)
-				piece(Vector3(m.x,y+1.03,-m.y)+shift+turn.z*s*.20,Vector3(long+.14,.05,.46),TILE,slant)
-			var tiles := int(long/.24)
-			for j in tiles:
-				var p := a.lerp(c,(j+.5)/tiles)
-				for s: float in [-1.,1.]:
-					var slant := turn*Basis(Vector3.RIGHT,s*.42)
-					piece(Vector3(p.x,y+1.075,-p.y)+shift+turn.z*s*.20,Vector3(.075,.05,.47),"4a4e52",slant)
-			piece(Vector3(m.x,y+1.17,-m.y)+shift,Vector3(long+.14,.13,.17),"33373a",turn)
+		plaster_wall(line,low,top,facing)
 	var post := Vector3(244.12,21.72,-183.62)
 	piece(post+Vector3.UP*.75,Vector3(.21,1.5,.21),"s#9a958a",Basis(Vector3.UP,.3))
 	piece(post+Vector3.UP*1.53,Vector3(.15,.08,.15),"s#a19c90",Basis(Vector3.UP,.3))
 	piece(post+Vector3.UP*.04,Vector3(.44,.16,.44),"s#7f7b71",Basis(Vector3.UP,.3))
 	feet.append(post)
+
+# 막돌 석축 위에 크림색 흙벽과 기와를 얹은 담
+func plaster_wall(line: Array,low: Callable,top: Callable,facing: float) -> void:
+	stones(line,low,top,facing,.07,"")
+	for k in line.size()-1:
+		var a: Vector2 = line[k]
+		var c: Vector2 = line[k+1]
+		var turn := turn_of(a,c)
+		var m := (a+c)*.5
+		var y: float = top.call(m)
+		var shift := turn.z*-facing*.17
+		var long := a.distance_to(c)
+		piece(Vector3(m.x,y+.42,-m.y)+shift,Vector3(long+.10,.92,.30),"2#e0d5b8",turn)
+		piece(Vector3(m.x,y-.02,-m.y)+shift,Vector3(long+.12,.10,.40),"s#5d5950",turn)
+		piece(Vector3(m.x,y+.91,-m.y)+shift,Vector3(long+.12,.07,.62),"3b2f27",turn)
+		for s: float in [-1.,1.]:
+			var slant := turn*Basis(Vector3.RIGHT,s*.42)
+			piece(Vector3(m.x,y+1.03,-m.y)+shift+turn.z*s*.20,Vector3(long+.14,.05,.46),TILE,slant)
+		var tiles := int(long/.24)
+		for j in tiles:
+			var p := a.lerp(c,(j+.5)/tiles)
+			for s: float in [-1.,1.]:
+				var slant := turn*Basis(Vector3.RIGHT,s*.42)
+				piece(Vector3(p.x,y+1.075,-p.y)+shift+turn.z*s*.20,Vector3(.075,.05,.47),"4a4e52",slant)
+		piece(Vector3(m.x,y+1.17,-m.y)+shift,Vector3(long+.14,.13,.17),"33373a",turn)
 
 # 체육관 앞마당: 벽돌 문기둥, 연두색 쇠문, 네 단 위의 유리문, 위층 작은 창 둘
 func yard_front() -> void:
