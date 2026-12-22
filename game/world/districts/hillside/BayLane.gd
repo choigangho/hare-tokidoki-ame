@@ -26,11 +26,22 @@ func brick_texture(channel: String) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 func part_material(tint: String) -> Material:
-	if tint=="east_bank":
+	if tint=="west_block" or tint.begins_with("west_wood_"):
+		var masonry := finish.call("938e80") as ShaderMaterial
+		if not masonry:
+			return finish.call("817e74")
+		var shaded := masonry.duplicate() as ShaderMaterial
+		if tint=="west_block":
+			shaded.set_shader_parameter("paint",Color("66584a"))
+		else:
+			shaded.set_shader_parameter("surface_type",2)
+			shaded.set_shader_parameter("paint",Color(tint.trim_prefix("west_wood_")))
+		return shaded
+	if tint in ["east_bank","garden_bank"]:
 		var stone := finish.call("ridge_stone") as ShaderMaterial
 		if stone:
 			var wall := stone.duplicate() as ShaderMaterial
-			wall.set_shader_parameter("east_bank",true)
+			wall.set_shader_parameter(tint,true)
 			return wall
 		return finish.call("938e80")
 	if tint=="brick":
@@ -472,12 +483,12 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		var base := a+run*.5
 		var length := run.length()
 		if i>SHEETS+4:
-			var height := 1.34 if i==SHEETS+5 else .78
-			# 화단 쪽 뒤면을 턱 밖으로 제한한다. 길 쪽 밑동만 비스듬하게 뻗는다.
-			var lean := Basis(axes.x,Vector3.UP-side*.055,side)
-			piece(base+Vector3.UP*(height*.5-.30)-side*.073,Vector3(length+.016,height+.60,.126),"ridge_stone",lean)
+			# 화단의 경사 석축 아래에서 노면을 따라가는 낮은 기초.
+			var delta_y := ridge[i].y-ridge[i-1].y
+			var footing := Basis(axes.x+Vector3.UP*delta_y/length,Vector3.UP,side)
+			piece(base+Vector3.UP*(delta_y*.5-.24)-side*.145,Vector3(length+.022,.56,.24),"garden_bank",footing)
 			continue
-		var top := 32.49
+		var top := 32.49 if i<12 else 31.38
 		var height := top-a.y+.55
 		# 석축 밑동이 길 쪽으로 나오고 흰 담은 안쪽으로 물러난다.
 		var lean := Basis(axes.x,Vector3.UP-side*.16,side)
@@ -490,7 +501,7 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		for j in 5:
 			piece(sill+axes.x*length*(j-2)*.2+Vector3.UP*1.035,
 				Vector3(.055,.054,.41),"64665f",axes)
-		if i in [1,3,6,10,12,13,15]:
+		if i in [1,3,6,10,12]:
 			var p := to_global(a+run*.44-side*(height*.16-.11)+Vector3.UP*(top-a.y-.04))
 			beds.append(["fern",p.x,p.y,p.z,.29+.05*sin(i),i*2.1])
 	for i in range(1,garden.size()):
@@ -509,14 +520,14 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			for j in count:
 				var foot := a+(run+Vector3.UP*(garden[i].y-garden[i-1].y))*((j+.5)/count)
 				var h := 1.02+.043*sin(i*12.5+j*3.91)
-				piece(foot+side*.085+Vector3.UP*(h*.5-.23),Vector3(length/count-.004,h+.46,.059),["554439","68503d","584436"][(i+j)%3],axes)
+				piece(foot+side*.085+Vector3.UP*(h*.5-.23),Vector3(length/count-.004,h+.46,.059),["west_wood_786253","west_wood_826850","west_wood_685442"][(i+j)%3],axes)
 			var dy := garden[i].y-garden[i-1].y
 			var base := a+Vector3.UP*1.02
 			var end := base+run+Vector3.UP*dy
 			span(base,end,.108,.085,"684932")
 			for k in 19:
 				var v := base.lerp(end,(k+.5)/19.)
-				piece(v+Vector3.UP*(.044+.002*sin(k*5.3)),Vector3(length/19.+.008,.009,.088),"a68d6e" if k%4 else "817e74",axes)
+				piece(v+Vector3.UP*(.044+.002*sin(k*5.3)),Vector3(length/19.+.008,.009,.088),"west_wood_b9a385" if k%4 else "817e74",axes)
 				if (k+i)%5!=0:
 					piece(v-side*.057,Vector3(length/19.,.036+.022*sin(k),.006),"628080" if k%3 else "817e74",axes)
 			for h: float in [.18,.84]:
@@ -524,14 +535,14 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			continue
 		var top := 32.14-.144*floori((i-SHEETS-1)*.8)
 		var cap := a+run*.5+Vector3.UP*(top-a.y)
-		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"817e74",axes)
+		piece(cap+side*.094-Vector3.UP*1.62,Vector3(length+.014,3.24,.144),"493c31",axes)
 		for row in 8:
 			var mid := cap+side*.079-Vector3.UP*(.1+row*.2)
 			var count := 3 if row%2==0 else 4
 			for j in count:
 				var x0 := maxf(0.,j-.5*(row%2))/3.
 				var x1 := minf(3.,j+1.-.5*(row%2))/3.
-				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"938e80",axes)
+				piece(mid+run*((x0+x1)*.5-.5),Vector3(length*(x1-x0)-.008,.19,.158),"west_block",axes)
 		if i<SHEETS+7:
 			piece(cap+side*.293-Vector3.UP*.4,Vector3(length+.03,.68,.283),"493c31",axes)
 			var p := to_global(a+run*.61+side*.31)
@@ -550,12 +561,12 @@ func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
 	for h: float in [.28,1.41]:
 		piece(center+side*.061+Vector3.UP*h,Vector3(length+.036,.062,.057),"4c4036",axes)
 	var panel := center+Vector3.UP*(height*.5-.076)
-	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"819398",axes)
+	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"526266",axes)
 	var ribs := roundi(length/.068)
 	for j in ribs:
 		var foot := start+run*((j+.5)/ribs)
 		var seam := foot+Vector3.UP*(height*.5-.076)
-		piece(seam,Vector3(.026,height+.152,.017),"74868b",axes)
+		piece(seam,Vector3(.026,height+.152,.017),"525e60",axes)
 		if (j+index)%4!=0:
 			continue
 		for h: float in [.28,1.41]:
@@ -633,6 +644,7 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 	shader.code = """
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool west;
 uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 pos;
 void vertex(){pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
@@ -642,6 +654,15 @@ void fragment(){
 	float wet=texture(aggregate,uv*.19+grain.r*.17).r;
 	float fleck=fract(sin(dot(floor(uv*285.),vec2(78.23,57.61)))*4715.);
 	float shade=mix(.71,1.,smoothstep(89.,93.5,pos.x));
+	if (west) {
+		// 나무 아래 벽 가장자리의 간접광과 드문 빛 틈.
+		float cover = 1.-smoothstep(89.1,93.35,pos.x);
+		float opening = smoothstep(.13,.29,wet+.49*grain.g);
+		float canopy = texture(aggregate,uv*.32+grain.gb*.09).g;
+		float rim = smoothstep(.09,.22,canopy+.16*grain.r);
+		shade *= mix(1.,.29+.21*opening+.28*rim,cover);
+		shade *= .85+.15*smoothstep(91.,93.6,pos.x);
+	}
 	ALBEDO=COLOR.rgb*(.66+grain*3.7+wet*1.1+fleck*.39)*shade;
 	ROUGHNESS=clamp(.56+wet*2.,.53,.98);
 }
@@ -649,6 +670,7 @@ void fragment(){
 	mat.shader = shader
 	var aggregate := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/asphalt_Color.png"))
 	aggregate.generate_mipmaps()
+	mat.set_shader_parameter("west",not east)
 	mat.set_shader_parameter("aggregate",ImageTexture.create_from_image(aggregate))
 	surface.set_material(mat)
 	var node := MeshInstance3D.new()

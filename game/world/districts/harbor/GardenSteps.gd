@@ -12,6 +12,7 @@ const TOP := COUNT*RISE
 const BED_START := .73
 const CURB_OUT := -.715
 const BED_OUT := -1.12
+const BANK_LEAN := .49
 const BED_GRADE := RISE/RUN
 const SOIL := .104
 const AREA := Rect2(88.,-85.,7.,15.)
@@ -67,6 +68,13 @@ static func blocked(at: Vector2) -> bool:
 	return (across>.49 and across<.90) or (across<-.49 and across>=-.79) or (along>LENGTH+.78 and absf(across)<=.49)
 
 func part_material(tint: String) -> Material:
+	if tint=="garden_bank":
+		var stone := finish.call("ridge_stone") as ShaderMaterial
+		if not stone:
+			return finish.call("817e74")
+		var bank := stone.duplicate() as ShaderMaterial
+		bank.set_shader_parameter("garden_bank",true)
+		return bank
 	if tint=="58483d":
 		var soil := StandardMaterial3D.new()
 		soil.albedo_texture = tread.get_shader_parameter("rock")
@@ -150,7 +158,9 @@ func build(material_for: Callable,rock: Texture2D,cement: Texture2D) -> void:
 	piece(Vector3(center,level+SOIL-1.45,-mid),Vector3(bed_width,2.84,span_z),"817e74",slope)
 	piece(Vector3(center,level+SOIL-.021,-mid),Vector3(bed_width,.042,span_z),"58483d",slope)
 	piece(Vector3(BED_OUT-.045,level+.096,-mid),Vector3(.10,.14,span_z),"938e80",slope)
-	piece(Vector3(BED_OUT-.045,level-1.38,-mid),Vector3(.10,2.84,span_z),"ridge_stone",slope)
+	# 위는 화단 턱에 물리고 아래는 길 쪽으로 기울어진 축대.
+	var bank := Basis(Vector3.RIGHT,Vector3(BANK_LEAN,1,0),slope.z)
+	piece(Vector3(BED_OUT-.045-BANK_LEAN*1.38,level-1.38,-mid),Vector3(.10,2.84,span_z),"garden_bank",bank)
 	piece(Vector3(center-.05,BED_START*BED_GRADE-.03,-BED_START),Vector3(bed_width+.10,.35,.074),"938e80")
 	for i in 3:
 		var t := (i+.5)*BED_START/3.
