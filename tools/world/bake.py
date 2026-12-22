@@ -193,7 +193,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
-                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_lane.AREA)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)

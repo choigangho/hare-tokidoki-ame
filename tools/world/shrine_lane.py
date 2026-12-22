@@ -33,6 +33,17 @@ def raze(parts):
             print('[town12] 헐린 B2485의 부속',k,gone.sum(),'벌 제거')
 
 
+def lower(name,pos):
+    # 어귀에서 옛 계단 자리로 말려 올라가던 찻길과 흙을 새 포장 밑으로 눕힌다.
+    if name not in ('R_roji','R_asphalt','R_conc_plain','T_ground','T_terrace','W_ishizumi') or not len(pos):
+        return pos
+    e = np.stack([pos[:,0],-pos[:,2]],-1)-AT; s,d = e@U,e@N
+    hit = (s>-4.9)&(s<-.7)&(d>-2.2)&(d<2.0)&(pos[:,1]>18.54)&(pos[:,1]<19.6)
+    if hit.any():
+        pos = pos.copy(); pos[hit,1] = 18.54
+    return pos
+
+
 def paving(z,mask,x0,y0,scale):
     left,low = 280,177
     iy,ix = np.indices((16*scale,24*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
@@ -43,6 +54,9 @@ def paving(z,mask,x0,y0,scale):
     level = np.full(s.shape,np.nan)
     lane = (s>-3.3)&(s<16.7)&(d>np.where(s<-.45,.02,mid-np.interp(s,[10.2,11.5],[.72,1.0])))&(d<np.where(s>13.2,np.minimum(mid+.72,.72),mid+.72))
     level[lane] = np.interp(s[lane],RISE_S,RISE_Z)
+    # 찻길 쪽 비탈
+    skirt = (s>-3.4)&(s<-1.3)&(d<=.02)&(d>-.95)
+    level[skirt] = 18.60+(np.interp(s[skirt],RISE_S,RISE_Z)-18.60)*np.clip((d[skirt]+.95)/.97,0,1)
     foot = np.interp(FOOT,RISE_S,RISE_Z)
     steps = (s>12.5)&(s<GATE+.9)&(d>1.0)&(d<2.05)
     level[steps] = foot+(LANDING-foot)/COUNT*np.clip(np.floor((s[steps]-FOOT)/RUN)+1,0,COUNT)

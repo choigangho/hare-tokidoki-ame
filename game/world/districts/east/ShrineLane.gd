@@ -110,6 +110,11 @@ func pavement() -> void:
 		var e := Vector3(from,y0,north.call(from))
 		cells.append([[a,c,d,e],[Vector2(a.x,a.z),Vector2(c.x,c.z),Vector2(d.x,d.z),Vector2(e.x,e.z)]])
 		from = to
+	# 어귀에서 찻길로 비스듬히 내려간다.
+	var rim := [[Vector3(-1.28,lane_y(-1.28)+.012,-.02),Vector3(-1.28,18.53,1.0)],[Vector3(-3.38,18.74,-.02),Vector3(-4.1,18.53,.9)],[Vector3(-3.38,18.74,-2.42),Vector3(-4.5,18.55,-2.5)]]
+	for i in 2:
+		var q := [rim[i][1],rim[i][0],rim[i+1][0],rim[i+1][1]]
+		cells.append([q,q.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
 	sheet(cells,gen("p_mortar_old",2.2,true,"9c978b"),"LanePaving")
 	# 벽 밑 턱과 물길, 쇠 덮개
 	for i in 20:
@@ -121,9 +126,8 @@ func pavement() -> void:
 		grate(p,Vector2(-.4147,.91),Vector2(1.0,.20))
 	# 헐린 집터와 어귀의 틈. 비워 두면 땅 밑이 비쳐 보인다.
 	prism([Vector2(301.0,186.6),Vector2(304.4,187.7),Vector2(308.2,178.0),Vector2(306.9,177.2),Vector2(298.0,173.7)],15.8,19.0,"s#6b6860")
-	prism([Vector2(281.9,184.8),Vector2(284.7,184.8),Vector2(285.3,180.2),Vector2(281.7,180.4)],17.6,18.58,"s#6b6860")
+	prism([Vector2(281.9,184.8),Vector2(284.7,184.8),Vector2(285.3,180.2),Vector2(283.4,179.2),Vector2(280.9,180.2)],17.6,18.56,"s#6b6860")
 	# 어귀의 이음턱
-	b(-3.38,18.62,-1.15,.12,.20,2.2,"s#77746a")
 
 func flat(points: Array) -> Array:
 	return points.map(func(p: Vector2) -> Vector2: return at(p.x,p.y))
