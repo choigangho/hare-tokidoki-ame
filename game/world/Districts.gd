@@ -5,6 +5,8 @@ const RANGE := {"Soil": 680.0, "Entry": 67.0, "Laundry": 67.0, "Appliance": 67.0
 const TEXTURES := {"Timber":"Concrete048", "School":"Concrete048", "Court":"Gravel023", "Shrine":"Concrete048", "Wall":"Concrete048", "Facade":"Plaster001", "Paving":"Concrete034", "Soil":"Ground037"}
 var materials: Dictionary = {}
 var pots := PackedVector3Array()
+# 매미가 우는 녹나무 밑동
+var camphors := PackedVector3Array()
 var contact_texture: Texture2D
 var contact_map: Vector4
 var signed_margin := false
@@ -263,6 +265,8 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		if species=="kusu":
+			camphors.append(p)
 		# F6 윗계단 양옆 감나무의 가지가 보행 높이를 침범하지 않도록 옮긴다.
 		if species=="kaki" and p.distance_squared_to(Vector3(87.475,32.154,-75.802))<.01:
 			p = Vector3(86.13,32.24,-75.81)

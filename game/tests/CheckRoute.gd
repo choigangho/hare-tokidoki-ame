@@ -82,6 +82,7 @@ func run() -> void:
 		check_cats()
 		check_birds()
 		check_swarm()
+		check_voices()
 		check_ferry()
 		check_tug()
 		check_train()
@@ -6095,6 +6096,39 @@ func check_swarm() -> void:
 				failed = true
 				return
 	print("[town] 곤충 ",swarm.bugs.size(),"마리 30초 비행 통과")
+
+# 소리: 파일이 모두 읽히고, 매미가 다가가면 그쳤다가 다시 우는지 본다.
+func check_voices() -> void:
+	var voices := town.get_node_or_null("Voices") as HareVoices
+	if not voices or voices.trees.size()<4:
+		push_error("[town] 동물 소리 또는 매미 나무 누락")
+		failed = true
+		return
+	for kind: String in HareVoices.SOUNDS:
+		for clip: AudioStream in voices.clips[kind]:
+			if clip==null or clip.get_length()<.1:
+				push_error("[town] 동물 소리 파일 오류 "+kind)
+				failed = true
+				return
+	var walker := town.walker
+	var held := walker.eye
+	var ear: AudioStreamPlayer3D = voices.trees[0].ear
+	var foot: Vector3 = voices.trees[0].foot
+	var heard := PackedFloat32Array()
+	for gap: float in [12.,2.,12.]:
+		walker.eye = foot+Vector3(gap,walker.EYE,0)
+		var peak := -80.
+		for i in 1800:
+			voices._process(.05)
+			if i>40:
+				peak = maxf(peak,ear.volume_db)
+		heard.append(peak)
+	walker.eye = held
+	if heard[0]< -25. or heard[1]> -55. or heard[2]< -25.:
+		push_error("[town] 매미가 울고 그치는 흐름 오류 "+str(heard))
+		failed = true
+		return
+	print("[town] 동물 소리 ",HareVoices.SOUNDS.size(),"종류와 매미 나무 ",voices.trees.size(),"그루 통과")
 
 func check_kites() -> void:
 	var flock := town.get_node_or_null("Districts/Kites") as HareKite

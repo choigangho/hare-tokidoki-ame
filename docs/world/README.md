@@ -221,4 +221,5 @@ A single 4:5 portrait, edge-to-edge faded sepia silver gelatin wedding photo fro
 - 작은 새는 참새·비둘기·갈매기·동박새·할미새·제비 여섯 종류다. 모양과 무늬는 `bird.py`의 `BREEDS`, 겁내는 거리와 빠르기는 `Birds.gd`의 `HABITS`에 있다. 무리를 놓는 곳은 `Birds.gd`의 `build()`이고, 바라는 곳 둘레에서 실제 바닥을 찾아 앉힌다.
 - 놀란 새는 전깃줄(`SchoolLine.gd`의 `runs`), 부두 난간(`Quay.gd`의 `rails`), 감나무 가지(`BOUGHS`)로 날아간다. 이 셋을 옮기면 앉는 자리도 따라간다. 감나무 모형을 새로 만들면 `BOUGHS`를 다시 잰다.
 - 잠자리(고추잠자리·밀잠자리)와 나비(흰나비·푸른나비·호랑나비)는 `Swarm.gd`의 `SITES`에 적은 곳에서 떠돈다. 날갯짓은 `Insect.gdshader`가 그린다.
+- 동물 소리는 `game/world/animals/Voices.gd`가 낸다. 소리마다 크기와 들리는 거리는 `SOUNDS`, 우는 사이는 `Birds.gd`의 `HABITS`(`talk`)에서 고친다. 매미는 실제 녹나무에서 울고 사람이 나무 밑에 오면 그친다. 파일은 `python3 tools/audio/make_animals.py`가 원본 녹음에서 잘라 만들고, 출처는 `game/assets/audio/animals/CREDITS.md`에 있다. 참새와 할미새 녹음은 CC BY라 게임 크레딧에 이름을 넣어야 한다. 까마귀 소리는 넣지 않는다.
 - 녹나무 쉼터는 고양이 두 마리로 이미 무거워 새와 곤충을 두지 않는다.

@@ -3,6 +3,10 @@ class_name HareCats extends Node3D
 const Cat := preload("res://world/animals/Cat.gd")
 const Walk := preload("res://player/Walk.gd")
 const NEAR := 45.
+const Voices := preload("res://world/animals/Voices.gd")
+## 다가온 사람에게 야옹 하고 아는 체하는 고양이와 그 목소리
+const GREET := {"고등어":0,"검정":1}
+var voices: Voices
 var walker: Walk
 var residents: Array[Dictionary] = []
 
@@ -101,7 +105,19 @@ func _process(delta: float) -> void:
 		if gap>=NEAR:
 			continue
 		live(one,gap,delta)
+		if voices:
+			speak(one,gap,delta)
 		cat.watch(walker.eye-Vector3.UP*.12,gap<float(cat.temper.see) and not one.moving,delta)
+
+## 붙임성 있는 둘은 만나면 한 번 야옹 하고, 느긋한 치즈는 곁에 가만히 있으면 골골거린다.
+func speak(one: Dictionary,gap: float,delta: float) -> void:
+	var cat: Cat = one.cat
+	one["mute"] = float(one.get("mute",0.))-delta
+	if GREET.has(cat.breed) and one.mute<0. and gap<2.6 and cat.goal!="sleep":
+		one.mute = 55.
+		voices.say("meow",cat.global_position+Vector3.UP*.25,0.,GREET[cat.breed])
+	if cat.breed=="치즈":
+		voices.purr(cat,gap<1.7 and cat.goal in ["loaf","sleep","sit"],delta)
 
 func live(one: Dictionary,gap: float,delta: float) -> void:
 	var cat: Cat = one.cat
