@@ -7,6 +7,7 @@ const POST := "9b9a92"
 const GRID := "464846"
 const COBBLE := "8f897b"
 const PINK := "cf8f86"
+const PAVING := "454543"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
 	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
@@ -205,42 +206,41 @@ func fence_at(i: int) -> float:
 			return lerpf(FENCE[k-1].y,FENCE[k].y,(i-FENCE[k-1].x)/(FENCE[k].x-FENCE[k-1].x))
 	return FENCE[-1].y
 
-# 선로 쪽 보도. 풀밭을 낡은 포장으로 덮고, 벤치 동쪽부터 육교 기둥 앞까지 콘크리트 담을 세운다.
+# 선로 쪽 보도. 연석부터 철망까지 한 높이의 낡은 아스팔트다(땅은 tools/world/rail_walk.py가 낮춘다).
+# 담 밑에는 콘크리트 배수 덮개가 한 줄 있고, 벤치 동쪽부터 육교 기둥 앞까지 담을 세운다.
 func railside(height: Callable) -> void:
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
-	for i in range(43,88):
+	for i in range(43,96):
 		var rows: Array = [[],[]]
 		for k in 2:
 			var from: Vector3 = avenue.line[i+k]
 			var side: Vector3 = avenue.sides[i+k]
-			var far := fence_at(i+k)-.12
-			var start := far
-			# 한 단 높은 자리의 시작을 찾는다.
-			while start>5.2:
-				var q := from+side*start
+			var far := fence_at(i+k)-.08
+			for d: float in [7.24,far-.86,far-.40,far]:
+				var q := from+side*d
 				var h: float = height.call(Vector2(q.x,q.z))
-				if is_finite(h) and h<from.y+.2:
-					break
-				start -= .06
-			for j in 5:
-				var q := from+side*lerpf(start+.10,far,j/4.)
-				var h: float = height.call(Vector2(q.x,q.z))
-				if not is_finite(h):
-					h = (rows[k][-1] as Vector3).y-.022 if j else from.y+.36
-				rows[k].append(Vector3(q.x,h+.022,q.z))
-		for j in 4:
+				q.y = (h if is_finite(h) and h<from.y+.5 else from.y)+.012
+				(rows[k] as Array).append(q)
+		for j in 3:
+			var lid := j==1 and i>=52 and i<76
 			var a: Vector3 = ((rows[0][j] as Vector3)+(rows[0][j+1] as Vector3))*.5
-			var b2: Vector3 = ((rows[1][j] as Vector3)+(rows[1][j+1] as Vector3))*.5
+			var c: Vector3 = ((rows[1][j] as Vector3)+(rows[1][j+1] as Vector3))*.5
 			var wide := maxf((rows[0][j] as Vector3).distance_to(rows[0][j+1]),(rows[1][j] as Vector3).distance_to(rows[1][j+1]))
-			span(a,b2,wide+.03,.03,"77756f" if j else "a19d91")
+			span(a,c,wide+.03,.03,PAVING)
+			if lid:
+				# 덮개는 한 장에 60 cm쯤이고 사이가 벌어져 있다.
+				for part in 2:
+					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"7f7c73")
 	var prev := Vector3.ZERO
 	for i in range(50,75):
 		var q: Vector3 = avenue.line[i]+avenue.sides[i]*(fence_at(i)-.24)
-		q.y = avenue.line[i].y+.36
-		var tall := lerpf(.35,.95,smoothstep(50,54,i))
+		q.y = avenue.line[i].y
+		var tall := lerpf(.40,1.02,smoothstep(50,54,i))
 		if i>50:
 			var mid := Vector3.UP*tall*.5
-			span(prev+mid,q+mid,.26,tall+.1,"77736a" if i%5 else "6d6a62")
-			span(prev+Vector3.UP*(tall+.03),q+Vector3.UP*(tall+.03),.32,.09,"8b877c")
+			span(prev+mid,q+mid,.26,tall+.1,["686257","625d52","6d675b"][i%3])
+			# 밑동의 젖은 얼룩
+			span(prev+Vector3.UP*.09,q+Vector3.UP*.09,.268,.20,"4d493f")
+			span(prev+Vector3.UP*(tall+.03),q+Vector3.UP*(tall+.03),.285,.07,"787265")
 			block_line(prev,q)
 		prev = q
