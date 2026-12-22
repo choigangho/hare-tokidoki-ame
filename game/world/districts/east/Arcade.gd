@@ -289,9 +289,11 @@ func lights() -> void:
 		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
 		turn_at(at)
 		lamp.position = wall*Vector3(at,EAVE+.1,RIDGE)
-		lamp.light_color = Color("ffdcae")
-		lamp.light_energy = 2.4
-		lamp.omni_range = 9.
+		lamp.light_color = Color("fff0dc")
+		# 지붕으로 드는 낮빛까지 맡는다. N277·N290 사진의 밝기에 맞췄다.
+		lamp.light_energy = 2.3
+		lamp.omni_attenuation = .7
+		lamp.omni_range = 11.
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 45.
 		lamp.distance_fade_length = 15.
