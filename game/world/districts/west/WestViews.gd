@@ -125,7 +125,7 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N289_090_0": add_view.call(Vector2(107.95,-75.25),75.,0.)
 		# B2353과 B2354의 모서리 및 철제 계단참. 보행 가능한 위치에서 맞춘다.
 		"N284_000_0","N284_045_0","N284_090_0","N284_135_0","N284_180_0","N284_225_0","N284_270_0","N284_315_0":
-			add_view.call(Vector2(110.04,-75.69),fposmod(float(key.get_slice("_",1))-5.,360.),0.)
+			add_view.call(Vector2(109.12,-76.24),fposmod(float(key.get_slice("_",1))+8.,360.),0.)
 		"N271_270_0": add_view.call(Vector2(116.32,-81.84),270.,0.)
 		# 교문과 축대 사이 거리 차이가 있어 돌담 대조용 근접 시점은 따로 둔다.
 		"bank_steps": add_view.call(Vector2(178.63,-150.64),260.,0.)

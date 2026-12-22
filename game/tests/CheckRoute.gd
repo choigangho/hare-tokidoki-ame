@@ -2416,7 +2416,8 @@ func check_port_road() -> void:
 	var brick := Vector3(101.51,29.79,-71.88)
 	var bend := Vector3(5.78,.43,-2.29)
 	var uphill := Vector3.UP.cross(bend).normalized()
-	var pole := brick+bend.slide(Vector3.UP).normalized()*7.81+uphill*1.74
+	var pole_foot := preload("res://world/districts/hillside/BayLane.gd").POLE
+	var pole := brick+bend.slide(Vector3.UP).normalized()*pole_foot.x-uphill*pole_foot.z
 	if not walker.hill.blocked(Vector2(pole.x,pole.z),30.19):
 		push_error("[town] 벽돌담 앞 전신주 충돌 누락")
 		failed = true

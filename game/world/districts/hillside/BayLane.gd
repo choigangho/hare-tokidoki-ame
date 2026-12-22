@@ -3,7 +3,7 @@ extends "res://world/buildings/Structure.gd"
 const F6 := preload("res://world/districts/hillside/F6Section.gd")
 const BRICK_START := F6.ORIGIN
 const BRICK_END := Vector3(107.29,30.22,-74.17)
-const POLE := Vector3(7.81,30.19,-1.74)
+const POLE := Vector3(7.02,30.19,-1.39)
 const RUN := Vector3(11.34,0,-12.75)
 const LEVELS := [29.13,29.12,29.11,29.08,29.05,28.99,28.90,28.78,28.65,28.50,28.34,28.18,28.02,27.85,27.68,27.50,27.32,27.15]
 const PAINT := "819792"
@@ -17,7 +17,7 @@ func grade(x: float) -> float:
 var finish: Callable
 var verge_leaves := PackedVector3Array()
 
-func brick_texture(channel: String) -> Texture2D:
+static func brick_texture(channel: String) -> Texture2D:
 	var path := "res://assets/textures/gen/p_tw_brick_english_%s.png"%channel
 	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 	if not img:
@@ -25,7 +25,49 @@ func brick_texture(channel: String) -> Texture2D:
 	img.generate_mipmaps(channel=="NormalGL")
 	return ImageTexture.create_from_image(img)
 
+# B2353 비탈의 마름모 줄눈. 두껍게 덧바른 회색 모르타르와 마모된 모서리.
+func diamond_bank() -> Material:
+	var mat := ShaderMaterial.new()
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+varying vec2 face;
+void vertex(){
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	face = vec2(dot(p.xz,vec2(.8,-.6)),p.y);
+}
+float hash21(vec2 q){
+	vec3 p = fract(q.xyx*vec3(.1031,.103,.0973));
+	p += dot(p,p.yzx+33.33);
+	return fract((p.x+p.y)*p.z);
+}
+float grain(vec2 p){
+	vec2 i=floor(p), f=smoothstep(vec2(0.),vec2(1.),fract(p));
+	return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),f.x),f.y);
+}
+void fragment(){
+	vec2 p=face;
+	float fleck=grain(p*75.)-.5;
+	float grit=grain(p*295.)-.5;
+	float rough=grain(p*22.)-.5;
+	vec2 uv=vec2(p.x+p.y,p.x-p.y)/.48 + .042*rough + .022*fleck + .067*grain(p*4.);
+	vec2 d=abs(fract(uv)-.5);
+	float edge=.5-max(d.x,d.y)-.2*max(0.,d.x+d.y-.84);
+	float seam=.017+.037*grain(p*2.)+.019*rough;
+	float a=max(.009,fwidth(uv.x)*.45);
+	float body=smoothstep(seam-a,seam+a,edge);
+	vec3 rock=mix(vec3(.041,.045,.051),vec3(.139,.123,.119),hash21(floor(uv)));
+	vec3 mortar=vec3(.32,.34,.37)*(.29+.82*grain(p*1.4)+.39*rough+.32*fleck);
+	ALBEDO=mix(mortar,rock*(.69+.31*smoothstep(.04,.135,edge)),body)*(.92+.42*rough+.62*fleck+.43*grit+.27*grain(p*6.));
+	ROUGHNESS=.94;
+}
+"""
+	mat.shader=shader
+	return mat
+
 func part_material(tint: String) -> Material:
+	if tint=="diamond_bank":
+		return diamond_bank()
 	if tint=="west_block" or tint.begins_with("west_wood_"):
 		var masonry := finish.call("938e80") as ShaderMaterial
 		if not masonry:
@@ -52,17 +94,20 @@ func part_material(tint: String) -> Material:
 		sheet.roughness = .77
 		return sheet
 	if tint=="brick":
-		var brick := StandardMaterial3D.new()
-		brick.albedo_texture = brick_texture("Color")
-		brick.normal_texture = brick_texture("NormalGL")
-		brick.normal_enabled = true
-		brick.uv1_triplanar = true
-		brick.uv1_world_triplanar = true
-		brick.uv1_scale = Vector3.ONE*.47
-		brick.albedo_color = Color("c29378")
-		brick.roughness = .89
-		return brick
+		return brick_finish(tint)
 	return finish.call(tint)
+
+static func brick_finish(tint: String) -> Material:
+	var brick := StandardMaterial3D.new()
+	brick.albedo_texture = brick_texture("Color")
+	brick.normal_texture = brick_texture("NormalGL")
+	brick.normal_enabled = true
+	brick.uv1_triplanar = true
+	brick.uv1_world_triplanar = true
+	brick.uv1_scale = Vector3.ONE*(.82 if tint=="rose_tile" else .47)
+	brick.albedo_color = Color("bd7776" if tint=="rose_tile" else "c29378")
+	brick.roughness = .89
+	return brick
 
 func build(beds: Array, material_for: Callable, ground: Callable) -> Array[PackedVector3Array]:
 	finish = material_for
@@ -102,6 +147,11 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 		tube(pipes,foot+Vector3.UP*.917,.042,.016,IRON)
 		prev = foot
 	window_guards()
+	# 밭 위 담 바로 뒤로 보이는 가는 인입주. 발은 석축 안쪽에 둔다.
+	var mast := Vector3(113.79,29.76,-79.92)
+	tube(pipes,to_local(mast+Vector3.UP*3.8),.062,7.6,"716c65")
+	for h: float in [5.42,6.84,7.28]:
+		piece(to_local(mast+Vector3.UP*h),Vector3(.84,.044,.06),IRON)
 	var wall := terrace(beds)
 	var west := west_bank(beds)
 	var bend := brick_bend(beds,pipes,ground)
@@ -215,7 +265,7 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		# 길 쪽 발밑은 기존 경계에 맞추고 석축과 윗돌은 집 쪽으로 물린다.
 		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
 		var setback := (center.y-(a.y+b.y)*.5)*.18
-		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==4 else .095),1.9+lift,.44),"ridge_stone",axes*lean)
+		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==4 else .095),1.9+lift,.44),"diamond_bank" if i<=4 else "ridge_stone",axes*lean)
 		piece(local*(center-side*(.34+setback+.09*lift)+Vector3.UP*(.986+.5*lift)),Vector3(run.length()+(.18 if i==4 else .118),.084,.384),"938e80",axes)
 		if i<=3:
 			var top := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(1.05+.5*lift))
@@ -254,11 +304,18 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	# 벽돌담 첫머리도 낮아진 노면으로 내리고 먼 끝 높이는 유지한다.
 	var slope_x := F6.DROP/length
 	var rake := local.basis*Basis(Vector3(1.,slope_x,0.),Vector3.UP,Vector3.BACK)
-	piece(local*Vector3(length*.5,30.12-F6.DROP*.5,.045),Vector3(length,1.64,.222),"brick",rake)
+	var split := length-1.16
+	piece(local*Vector3(split*.5,30.12-F6.DROP+slope_x*split*.5,.045),Vector3(split,1.64,.222),"brick",rake)
+	piece(local*Vector3(length-.58,29.91-slope_x*.58,.045),Vector3(1.16,1.22,.222),"848587",rake)
+	# 담 너머 비탈은 아래쪽 집을 가릴 만큼 자란 관목으로 잇는다.
+	for i in 24:
+		var crown := frame*Vector3(2.65+.123*i,30.32+.35*sin(i*1.9),1.55+.33*cos(i*2.56))
+		beds.append(["shrub",crown.x,crown.y,crown.z,1.02+.16*cos(i),i*1.37])
 	var cap := length/31.
 	for i in 31:
 		var color: String = ["734639","794c3c","865344"][(i*7+i/4)%3]
-		piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),color,rake)
+		if (i+.5)*cap<split:
+			piece(local*Vector3((i+.5)*cap,30.963+.003*sin(i)-F6.DROP*(1.-(i+.5)/31.),.045),Vector3(cap-.005,.072,.264),color,rake)
 	if ground.is_valid():
 		brick_verge(local,frame,ground,length)
 	# 굽이 안쪽 돌담과 철책. 양 끝은 집 쪽으로 되접는다.
@@ -269,11 +326,11 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	edge.append(frame*Vector3(.5,29.84,-2.86))
 	for i in 8:
 		var x := .5+7.15*i/7.
+		if i==7:
+			for dx: float in [-.14,.14]:
+				edge.append(frame*(POLE+Vector3(dx,0,.13)))
 		edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
 		piece(local*Vector3(lerpf(.585,7.565,i/7.),32.084,-1.88),Vector3(.035,.64,.035),"794c3c",local.basis)
-	# 모서리에서 전신주 바깥을 감싸 돌아간다.
-	edge.append(frame*(POLE+Vector3(.1,0,.09)))
-	edge.append(frame*(POLE+Vector3(.1,0,-.09)))
 	edge.append(frame*Vector3(7.65,30.22,-2.86))
 	for h: float in [31.805,32.26]:
 		piece(local*Vector3(4.075,h,-1.88),Vector3(7.18,.034,.034),"794c3c",local.basis)

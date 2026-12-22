@@ -1566,9 +1566,16 @@ func bay_parapet(post: Vector3) -> void:
 		Vector3(112.21,30.,-75.42)]))
 	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
 	wall_boundary(edge.slice(0,-1))
-	wall_boundary(preload("res://world/buildings/HighWindows.gd").boundary())
+	const Upper := preload("res://world/buildings/HighWindows.gd")
+	wall_boundary(Upper.boundary())
+	wall_boundary(PackedVector3Array([Upper.point(3.5,4.1,.02),Upper.point(3.5,4.1,.71),
+		Upper.point(6.6,4.1,.71),Upper.point(6.6,4.1,.02)]))
 	# 철제 계단 앞에서는 아랫집 옆벽이 드러나도록 난간 밑으로 낮아진다.
-	curb_run(edge.slice(6,-1),false,.72,.24)
+	for i in range(7,edge.size()-1):
+		var a := edge[i-1]
+		var b := edge[i]
+		var h := lerpf(.45,.22,(i-7.)/4.)
+		span(a+Vector3.UP*(h*.5-.05),b+Vector3.UP*(h*.5-.05),.153,h+.10,"878885")
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74

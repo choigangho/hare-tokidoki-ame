@@ -67,6 +67,8 @@ func build(wood: Texture2D,concrete: Material) -> void:
 	light(1.76,2.38,true)
 	light(5.04,1.42,false)
 	upper_entry()
+	upper_bay()
+	west_return()
 	add_child(windows.finish())
 	utility_wall()
 	drain()
@@ -121,14 +123,14 @@ func upper_entry() -> void:
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
 	for i in 15:
 		var y := 4.94+i*.184
-		piece(Vector3(9.99,y,.018),Vector3(5.36,.178,.047),"d6d3c8",Basis(Vector3.RIGHT,-.046))
+		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"d6d3c8",Basis(Vector3.RIGHT,-.046))
 	# 계단 옆 미닫이창은 배관 위에 두고 창턱에 물끊기를 낸다.
-	piece(Vector3(11.33,6.38,.065),Vector3(1.32,.91,.081),METAL)
+	piece(Vector3(11.83,6.61,.065),Vector3(.72,.82,.081),DARK)
 	for i in 2:
-		var x := 11.02+.62*i
-		windows.panel(x,6.38,.114+i*.019,.587,.808,i*.39,4)
-		piece(Vector3(x-.303,6.38,.107+i*.019),Vector3(.033,.855,.046),DARK)
-	piece(Vector3(11.33,5.903,.095),Vector3(1.39,.051,.211),METAL,Basis(Vector3.RIGHT,.1))
+		var x := 11.66+.34*i
+		windows.panel(x,6.61,.114+i*.019,.304,.742,i*.39,4)
+		piece(Vector3(x-.161,6.61,.107+i*.019),Vector3(.028,.787,.046),DARK)
+	piece(Vector3(11.83,6.185,.095),Vector3(.78,.04,.137),METAL,Basis(Vector3.RIGHT,.1))
 	piece(Vector3(6.38,7.63,.04),Vector3(12.72,.117,.104),TRIM)
 	piece(Vector3(mid,TOP+2.20,.30),Vector3(1.18,.054,.64),STEEL,Basis(Vector3.RIGHT,.09))
 	piece(Vector3(mid-.65,TOP+1.84,.135),Vector3(.143,.23,.15),METAL)
@@ -231,3 +233,65 @@ func flowers() -> void:
 		node.rotation.y = site.x*5.
 		node.scale = Vector3.ONE*site.z
 		add_child(node)
+
+# N284. 철제 계단 너머 이웃집은 윗층이 골목 쪽으로 내민다.
+func upper_bay() -> void:
+	var face := 6.6
+	# 긴 기와 처마를 가로지르는 부분은 이웃집 윗벽 안에서 닫는다.
+	piece(Vector3(5.05,7.31,.87),Vector3(3.1,1.64,.4),"d5c9b6")
+	piece(Vector3(5.05,6.46,.86),Vector3(3.17,.084,.48),"928576")
+	piece(Vector3(5.05,4.32,.728),Vector3(3.1,.32,.062),"88857b")
+	for x: float in [3.66,4.61,5.48,6.41]:
+		piece(Vector3(x,5.47,.716),Vector3(.021,1.94,.019),"b8b1a4")
+	piece(Vector3(5.05,5.91,.355),Vector3(3.1,4.56,.71),"d5c9b6")
+	piece(Vector3(5.05,8.21,.56),Vector3(3.45,.145,1.4),"514e4b")
+	piece(Vector3(5.05,8.13,1.24),Vector3(3.52,.105,.105),METAL)
+	piece(Vector3(face+.024,6.11,.58),Vector3(.056,3.64,.047),"beb29d")
+	for z: float in [.07,.68]:
+		piece(Vector3(face+.041,6.12,z),Vector3(.067,3.93,.072),"8e867d")
+	piece(Vector3(face+.26,5.11,.42),Vector3(.53,.06,1.04),"736a60")
+	piece(Vector3(face+.189,5.43,.42),Vector3(.33,.58,.86),"c0b7a5")
+	for i in 11:
+		piece(Vector3(face+.361,5.43,.10+i*.051),Vector3(.016,.433,.023),"686463")
+	for y: float in [5.37,5.52]:
+		piece(Vector3(face+.37,y,.353),Vector3(.019,.014,.59),"aca398")
+	var pipes := {}
+	tube(pipes,Vector3(face+.088,6.34,.656),.042,3.57,"958e86")
+	finish_tubes(pipes)
+
+# 남서 끝에서 좁아지는 집터를 따라 판벽을 접는다. 가려진 뒤쪽 깊이는 추정.
+func west_return() -> void:
+	var x0 := 11.13
+	var axis := Vector3(3.21,0,1.42).normalized()
+	var side := axis.cross(Vector3.UP)
+	var frame := Basis(axis,Vector3.UP,side)
+	var start := Vector3(x0,0,.125)
+	var length := 3.51
+	var mid := start+axis*length*.5
+	var end := start+axis*length
+	piece(mid+Vector3.UP*3.6-side*.95,Vector3(length,7.68,1.86),"bab6ac",frame)
+	for i in 30:
+		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"d6d3c8",frame*Basis(Vector3.RIGHT,-.05))
+	var pitch := frame*Basis(Vector3.RIGHT,.23)
+	piece(mid-side*.92+Vector3.UP*7.74,Vector3(length+.33,.112,2.57),"444443",pitch)
+	piece(mid+side*.326+Vector3.UP*7.44,Vector3(length+.37,.11,.099),TRIM,frame)
+	for i in 25:
+		piece(start+axis*(i*.152-.069)-side*.92+Vector3.UP*7.802,Vector3(.047,.034,2.56),"514f4e",pitch)
+	var window := start+axis*1.89+Vector3.UP*6.73
+	piece(window+side*.06,Vector3(.88,.925,.081),DARK,frame)
+	for i in [-1,1]:
+		piece(window+side*.112+axis*(.203*i),Vector3(.369,.825,.026),"394449",frame)
+	piece(window+side*.145-Vector3.UP*.484,Vector3(1.,.051,.19),METAL,frame)
+	var pipes := {}
+	for x: float in [.13,2.18,3.39]:
+		var pipe := start+axis*x+side*.087
+		tube(pipes,pipe+Vector3.UP*4.34,.039,3.01,METAL)
+		span(pipe+Vector3.UP*5.84,pipe+Vector3.UP*5.91-side*.095,.076,.076,METAL)
+		for y: float in [3.44,5.45]:
+			tube(pipes,pipe+Vector3.UP*y,.05,.041,EDGE)
+	for x: float in [.44,1.62,2.81]:
+		var p := start+axis*x+side*.07
+		piece(p+Vector3.UP*3.67,Vector3(.49,.72,.097),"3e4041",frame)
+		piece(p+Vector3.UP*4.34,Vector3(.32,.18,.134),TRIM,frame)
+	tube(pipes,end+Vector3.UP*4.93+side*.067,.056,5.06,TRIM)
+	finish_tubes(pipes)
