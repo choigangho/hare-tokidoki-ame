@@ -6,6 +6,7 @@ import zlib
 import numpy as np
 import bath_path
 import grove
+import shrine_yard
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from shapely import LineString, Point
@@ -15,8 +16,8 @@ from ground import X0, Y0, SCALE, VOID, draw
 # 선로 쪽 포장 끝~넓은 계단, 윗골목~산비탈 돌계단
 ENDS = [
     ('HARBOR_VIEW',((245.9,115.),(294.75,149.75))),
-    ('HARBOR_VIEW',((275.25,193.5),(219.25,234.5))),
-    ('JINJA',((275.25,193.5),(290.375,222.0))),
+    ('HARBOR_VIEW',((271.7,202.7),(219.25,234.5))),
+    ('JINJA',((271.7,202.7),(290.375,222.0))),
 ]
 ORIGIN = np.array([180.,100.])
 WIDTH, HEIGHT = 1040,1120
@@ -67,6 +68,7 @@ def trails(routes, heights, trees, dest, paths):
     d,idx = cKDTree(curve).query(points)
     patch[:] = np.clip((.815+.064*np.sin(idx*.12)-d)/.57,0,1).reshape(patch.shape)
     grove.wear(field,SCALE,ORIGIN)
+    shrine_yard.wear(field,SCALE,ORIGIN)
     raw = np.rint(field*255).astype('u1').tobytes()
     dest.write_bytes(struct.pack('<4sII',b'TR12',WIDTH,HEIGHT)+zlib.compress(raw))
     old = json.loads(trees.read_text())

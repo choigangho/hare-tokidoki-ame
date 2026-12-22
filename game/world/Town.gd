@@ -719,6 +719,11 @@ func _ready() -> void:
 		add_child(gym_lane)
 		gym_lane.build_gym_lane(village,walker.height_at)
 		walker.lamp_posts.append_array(gym_lane.feet)
+		var shrine_yard := preload("res://world/districts/east/ShrineYard.gd").new()
+		shrine_yard.name = "ShrineYard"
+		add_child(shrine_yard)
+		shrine_yard.build_yard(village,walker.height_at)
+		walker.lamp_posts.append_array(shrine_yard.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)
