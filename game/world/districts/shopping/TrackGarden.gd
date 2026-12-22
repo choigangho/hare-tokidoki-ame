@@ -10,6 +10,7 @@ const ENTRY := Rect2(.215,0.,1.94,2.58)
 var cement: Texture2D
 var timber: Texture2D
 var pipes := {}
+var canopy_post: Vector3
 
 func part_material(tint: String) -> Material:
 	if tint in BOARDS or tint==POST:
@@ -223,19 +224,41 @@ func covered_walk() -> void:
 	const LENGTH := 53.2
 	const MID := 14.86
 	const SKIN := "dacbc5"
-	piece(Vector3(MID,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
-	piece(Vector3(MID,4.09,-4.73),Vector3(LENGTH,1.02,.146),SKIN)
-	for h: float in [3.58,4.6]:
-		piece(Vector3(MID,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
+	# 전봇대 뒤 이음에서 식당 쪽 앞판과 밑면이 한 단 낮아진다.
+	const DROP := .76
+	const JOINT := 30.06
+	const TRIM := .34
+	for east: bool in [false,true]:
+		var start := JOINT if east else MID-LENGTH*.5
+		var end := MID+LENGTH*.5 if east else JOINT
+		var x := (start+end)*.5
+		var drop := DROP if east else 0.
+		piece(Vector3(x,3.78-drop,-2.48),Vector3(end-start,.177,4.51),"887971")
+		var cut := TRIM if east else 0.
+		piece(Vector3(x,4.09-drop-cut*.5,-4.73),Vector3(end-start,1.02-cut,.146),SKIN)
+		for h: float in [3.58,4.6-cut]:
+			piece(Vector3(x,h-drop,-4.73),Vector3(end-start,.065,.22),"b7aa9f")
+	piece(Vector3(JOINT,3.42,-2.48),Vector3(.098,.83,4.51),"887971")
+	# N303 샛길 쪽 끝막이와 빗물관. 보행 충돌은 큰길의 기둥 목록에 등록한다.
+	var cap := Vector3(MID+LENGTH*.5,0,-4.67)
+	canopy_post = to_global(cap)
+	piece(cap+Vector3.UP*(4.079-DROP-TRIM*.5),Vector3(.067,1.04-TRIM,.33),SKIN)
+	piece(cap+Vector3.UP*1.441,Vector3(.123,2.96,.139),"b6b3ac")
+	piece(cap+Vector3(-.158,1.73,-.024),Vector3(.072,3.48,.079),"944232")
+	for y: float in [.36,2.52,3.27]:
+		piece(cap+Vector3(-.073,y,-.024),Vector3(.257,.036,.111),"827870")
 	for j in 266:
-		piece(Vector3(-11.63+j*.2,4.09,-4.814),Vector3(.023,.98,.027),"bdada9")
+		var x := -11.63+j*.2
+		var cut := TRIM if x>=JOINT else 0.
+		piece(Vector3(x,4.09-(DROP if x>=JOINT else 0.)-cut*.5,-4.814),Vector3(.023,.98-cut,.027),"bdada9")
 	for j in 14:
 		var x := -10.95+j*3.8
-		piece(Vector3(x,3.59,-2.46),Vector3(.137,.21,4.33),"595550")
-		piece(Vector3(x+1.23,3.642,-3.48),Vector3(1.34,.082,.27),"efe6cf")
+		var dy := DROP if x>=JOINT else 0.
+		piece(Vector3(x,3.59-dy,-2.46),Vector3(.137,.21,4.33),"595550")
+		piece(Vector3(x+1.23,3.642-dy,-3.48),Vector3(1.34,.082,.27),"efe6cf")
 		if j>=10:
-			span(Vector3(x,3.62,-4.61),Vector3(x,4.92,-.36),.053,.054,"625a53")
-			piece(Vector3(x,4.37,-.36),Vector3(.135,1.36,.118),"625a53")
+			span(Vector3(x,3.62-dy,-4.61),Vector3(x,4.92-dy,-.36),.053,.054,"625a53")
+			piece(Vector3(x,4.37-dy,-.36),Vector3(.135,1.36,.118),"625a53")
 	for j in range(0,13,3):
 		var x := 2.25+1.38*j
 		var z := -fence_depth(x)

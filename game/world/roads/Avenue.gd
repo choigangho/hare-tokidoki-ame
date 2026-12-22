@@ -18,13 +18,13 @@ var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","305671"]:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","305671"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -59,23 +59,19 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
 		wide(i)
-	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89·112번)은 N226·N207·N220 사진에 가로등이 없다.
-	for i: int in [14,37]:
-		var base := lamp_base(i)
-		if i==14:
-			var top := base+Vector3.UP*5.01
-			var stem := top
-			piece((base+top)*.5,Vector3(.092,5.01,.092),"4c4540")
-			for j in range(1,7):
-				var angle := j*PI/12.
-				var end := top+Vector3.UP*sin(angle)*.87+sides[i+1]*(1.-cos(angle))*1.14
-				span(stem,end,.076,.076,"4c4540")
-				stem = end
-			span(stem,stem+sides[i+1]*.55,.29,.13,STEEL)
-			span(stem-Vector3.UP*.075,stem+sides[i+1]*.49-Vector3.UP*.075,.24,.051,"ebe4cb")
-		else:
-			lamp(base,-sides[i])
-		walker.lamp_posts.append(base)
+	# N303 북쪽 보도에는 직진 표지만 남고 가로등은 식당 쪽에 있다.
+	var base := lamp_base(14)
+	var top := base+Vector3.UP*5.01
+	var stem := top
+	piece((base+top)*.5,Vector3(.092,5.01,.092),"4c4540")
+	for j in range(1,7):
+		var angle := j*PI/12.
+		var end := top+Vector3.UP*sin(angle)*.87+sides[15]*(1.-cos(angle))*1.14
+		span(stem,end,.076,.076,"4c4540")
+		stem = end
+	span(stem,stem+sides[15]*.55,.29,.13,STEEL)
+	span(stem-Vector3.UP*.075,stem+sides[15]*.49-Vector3.UP*.075,.24,.051,"ebe4cb")
+	walker.lamp_posts.append(base)
 	crossing(walker)
 	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
 	for i in 6:
@@ -104,7 +100,17 @@ func point_at(i: int,d: float) -> Vector3:
 	return pos
 
 func edge(i: int,sign_side: float) -> void:
-	strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
+	if sign_side>0 and i>=25 and i<36:
+		if i%3!=1:
+			strip(i,3.19,.112,.011,.014,PAINT)
+	else:
+		strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
+	if sign_side<0 and i>=23 and i<36:
+		var start := point_at(i,-4.44)-sides[i]*1.55*smoothstep(23.,26.,i)*(1.-smoothstep(32.,36.,i))
+		var end := point_at(i+1,-4.44)-sides[i+1]*1.55*smoothstep(23.,26.,i+1)*(1.-smoothstep(32.,36.,i+1))
+		span(start+Vector3.UP*.026,end+Vector3.UP*.026,.19,.103,"918e83")
+		span(start+sides[i]*.2+Vector3.UP*.009,end+sides[i+1]*.2+Vector3.UP*.009,.189,.012,"625f59")
+		return
 	if sign_side>0 and i>=16 and i<35:
 		strip(i,4.16,.21,.003,.016,"625f59")
 	else:
@@ -484,6 +490,9 @@ func florist_corner(walker: Walk) -> void:
 	bicycle_lane(walker)
 	rail_corner(walker)
 	cycle_posts(walker)
+	# B2432 차양 북동쪽 끝. 샛길 입구를 막지 않는 기둥 한 곳.
+	if walker.track_garden:
+		walker.lamp_posts.append(walker.track_garden.canopy_post)
 
 # N305·N307. 보도 끝 반사봉과 그 뒤의 선로 철기둥은 서로 떨어져 있다.
 func cycle_posts(walker: Walk) -> void:
@@ -593,3 +602,20 @@ func bicycle_lane(walker: Walk) -> void:
 			var offset := Vector3(at.x,center.y,at.y)-center
 			return center.y+offset.dot(back)*back.y+.039
 		mark.paint_glyph("自転車"[j],center,paint,rise)
+	# N303. 상점 앞의 반대 방향 자전거 도색은 샛길 앞에서 끝난다.
+	var facing := line[27].direction_to(line[31])
+	var other := StopMark.new()
+	add_child(other)
+	other.typeface = mark.typeface
+	other.basis = Basis(Vector3.UP.cross(facing).normalized()*.71,Vector3.UP,facing*.4)
+	for i in range(25,33):
+		var a := line[i]-sides[i]*4.98+Vector3.UP*.018
+		var b := line[i+1]-sides[i+1]*4.98+Vector3.UP*.018
+		span(a,b,.98,.008,"476575")
+	for j in 3:
+		var i := 27+j
+		var center := line[i]-sides[i]*4.98
+		var rise := func(at: Vector2) -> float:
+			var offset := Vector3(at.x,center.y,at.y)-center
+			return center.y+offset.dot(facing)*facing.y+.021
+		other.paint_glyph("自転車"[j],center,part_material("b2ae9e"),rise)

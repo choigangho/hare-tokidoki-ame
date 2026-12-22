@@ -4324,11 +4324,10 @@ func check_avenue() -> void:
 	if failed:
 		return
 	# 마을 전체 기둥 수와 분리해 큰길의 가로등을 각각 검사한다.
-	for i: int in [14,37]:
-		if not town.walker.lamp_posts.has(street.lamp_base(i)):
-			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
-			failed = true
-			return
+	if not town.walker.lamp_posts.has(street.lamp_base(14)) or town.walker.lamp_posts.has(street.lamp_base(37)):
+		push_error("[town] 큰길 식당 앞 가로등 또는 선로 쪽 옛 충돌 확인")
+		failed = true
+		return
 	# N305. 차로 표시가 끝나는 두 반사봉과 직진 표지판 안쪽으로 왕복한다.
 	var sidewalk := PackedVector3Array()
 	var cycle_walker := town.walker
@@ -4663,6 +4662,27 @@ func check_track_shops() -> void:
 		push_error("[town] 선로 맞은편 점포 누락")
 		failed = true
 		return
+	# N303 차양 끝의 두 관은 붙어 있다. 한쪽은 샛길로, 다른 쪽은 점포 앞으로 통한다.
+	var garden := town.walker.track_garden
+	if not garden:
+		push_error("[town] N303 차양 연결 누락")
+		failed = true
+		return
+	var post := garden.canopy_post
+	var flat := Vector2(post.x,post.z)
+	var ground := town.walker.height_at(flat)
+	town.walker.foot_y = post.y
+	if not is_finite(ground) or absf(ground-post.y)>.25 or not town.walker.near_obstacle(flat):
+		push_error("[town] N303 차양 끝 기둥 접지·충돌 누락 "+str(ground))
+		failed = true
+		return
+	var inside := PackedVector3Array()
+	for i in 7:
+		inside.append(garden.to_global(Vector3(38.4+i*.69,0,-3.78)))
+	lookout_round_trip(inside)
+	if failed:
+		return
+	print("[town] N303 차양 끝 기둥과 샛길 쪽 왕복 통과")
 	# 사선 건물의 계단 끝과 12.5cm 보행 격자 사이에 틈이 없어야 한다.
 	for i in 339:
 		for d: float in [.958,.981,1.006,1.049]:

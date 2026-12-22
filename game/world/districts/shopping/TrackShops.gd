@@ -43,7 +43,7 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 		for x: float in [3.291,3.997]:
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
-	shutter_edge()
+	fruit_window()
 	# N305 135도. 셔터 위 낮은 기와 처마와 뒤로 들어간 창.
 	piece(Vector3(4.1,5.19,-1.84),Vector3(6.08,2.92,3.41),"98816d")
 	piece(Vector3(4.1,5.82,-.101),Vector3(5.36,1.07,.09),"3d3834")
@@ -111,14 +111,13 @@ func diner() -> void:
 	piece(Vector3(2.512,1.534,.462),Vector3(.336,.812,.073),WALNUT)
 	piece(Vector3(2.512,1.534,.505),Vector3(.28,.76,.021),PAPER)
 	letter("本\n日\nの\n定\n食",Vector3(2.512,1.55,.529),.097,INK)
-	piece(Vector3(2.374,3.905,.117),Vector3(3.95,.936,.155),WALNUT)
-	for i in 5:
-		piece(Vector3(2.374,3.564+i*.172,.201),Vector3(3.83,.169,.034),CEDAR)
-	letter("ゆ う な ぎ 食 堂",Vector3(2.374,3.918,.232),.446,CREAM)
-	for x: float in [.964,3.79]:
-		span(Vector3(x,4.387,.005),Vector3(x,4.515,.474),.028,.03,INK)
-		piece(Vector3(x,4.502,.51),Vector3(.238,.091,.163),BLUE)
-		piece(Vector3(x,4.454,.51),Vector3(.192,.021,.132),GLOW)
+	# N303. 차양 아래로 보이는 주황색 법랑 띠와 유리 양옆의 가는 테두리.
+	const ENAMEL := "be5726"
+	piece(Vector3(2.27,2.795,.98),Vector3(4.45,.438,.15),ENAMEL)
+	for x: float in [.096,2.918,4.427]:
+		piece(Vector3(x,1.511,.406),Vector3(.105,2.238,.072),ENAMEL)
+	piece(Vector3(1.502,.59,.474),Vector3(2.82,.348,.027),ENAMEL)
+	letter("ゆうなぎ食堂",Vector3(2.26,2.795,1.071),.257,CREAM)
 	# 출입구 천과 등은 바깥 기둥 쪽에 붙인다.
 	piece(Vector3(3.638,2.526,.198),Vector3(1.37,.048,.098),CEDAR)
 	for i in 3:
@@ -139,14 +138,26 @@ func diner() -> void:
 	lamp.material_override = mat
 	light.add_child(lamp)
 
-func shutter_edge() -> void:
-	piece(Vector3(6.848,2.766,.968),Vector3(4.451,.205,.034),"a55142")
-	for i in 13:
-		piece(Vector3(4.752+i*.342,2.766,.99),Vector3(.151,.205,.015),PAPER)
-	piece(Vector3(6.386,.52,.152),Vector3(3.226,.086,.079),INK)
-	for x: float in [5.397,7.346]:
-		piece(Vector3(x,.789,.176),Vector3(.203,.059,.044),INK)
-		piece(Vector3(x,.786,.198),Vector3(.167,.023,.016),STONE)
+# 기존 문턱 안쪽에 놓은 청과점. 오른쪽 한 칸은 미닫이문이다.
+func fruit_window() -> void:
+	piece(Vector3(6.85,2.797,.998),Vector3(4.4,.468,.12),TEAL)
+	letter("坂の実 青果店",Vector3(6.85,2.795,1.073),.249,PAPER)
+	piece(Vector3(6.85,1.57,.172),Vector3(4.37,2.184,.032),"293a39")
+	for i in 6:
+		piece(Vector3(4.716+i*.853,1.56,.217),Vector3(.048,2.25,.064),"9c9c90")
+	for y: float in [.51,2.26,2.62]:
+		piece(Vector3(6.85,y,.215),Vector3(4.34,.058,.059),"969680")
+	for j in 2:
+		var y := .79+.45*j
+		piece(Vector3(6.38,y,.251),Vector3(3.28,.109,.102),CEDAR)
+		for i in 16:
+			var color: String = ["c5762b","d4b24b","7b9344","aa4839"][((i>>2)+j)%4]
+			var fruit := Vector3(4.89+i*.199,y+.109+.012*sin(i*3.4+j),.242)
+			tube(rounds,fruit,.076,.086,color)
+			tube(rounds,fruit+Vector3.UP*.051,.054,.034,color)
+			if i%2:
+				piece(fruit+Vector3.UP*.073,Vector3(.041,.012,.029),"556737")
+	piece(Vector3(8.39,1.36,.263),Vector3(.027,.336,.062),PAPER)
 
 func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	# 골목에서 돌아서면 보이는 꽃집 옆창. 두 창 사이에 벽등과 작은 상호판을 단다.
