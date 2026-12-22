@@ -1660,6 +1660,9 @@ func port_barrier(points: Array) -> void:
 	finish_tubes(pipes,10)
 
 func bank_fence(path: PackedVector3Array) -> void:
+	if path.size()>1 and path[0].distance_to(Vector3(178.54,24.56,-148.61))<.1:
+		preload("res://world/districts/west/SchoolParking.gd").overlook(self,path)
+		return
 	var up := Vector3.UP
 	for i in range(path.size()):
 		var foot := path[i]
