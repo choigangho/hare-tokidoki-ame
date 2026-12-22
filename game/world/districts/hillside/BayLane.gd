@@ -205,14 +205,16 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var run := Vector3(b.x-a.x,0,b.z-a.z)
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := local.basis*Basis(run.normalized(),Vector3.UP,side)
-		var center := Vector3((a.x+b.x)*.5,30.1,(a.z+b.z)*.5)
+		# N289부터 N271까지 윗집의 기단이 골목을 가린다. 양 끝은 계단 쪽으로 접는다.
+		var lift := .68 if i==2 else .53
+		var center := Vector3((a.x+b.x)*.5,30.1+lift*.5,(a.z+b.z)*.5)
 		# 길 쪽 발밑은 기존 경계에 맞추고 석축과 윗돌은 집 쪽으로 물린다.
 		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
 		var setback := (center.y-(a.y+b.y)*.5)*.18
-		piece(local*(center-side*(.22+setback)),Vector3(run.length()+.04,1.9,.44),"ridge_stone",axes*lean)
-		piece(local*(center-side*(.34+setback)+Vector3.UP*.986),Vector3(run.length()+.042,.084,.384),"938e80",axes)
+		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==2 else .055),1.9+lift,.44),"ridge_stone",axes*lean)
+		piece(local*(center-side*(.34+setback+.09*lift)+Vector3.UP*(.986+.5*lift)),Vector3(run.length()+(.46 if i==2 else .058),.084,.384),"938e80",axes)
 		if i==2:
-			var fence := local*(center-side*(.38+setback))
+			var fence := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(.5*lift))
 			for j in 19:
 				piece(fence+axes*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
 			for h: float in [1.117,1.73]:
@@ -269,6 +271,23 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 			span(local*last,local*next,.015,.015,"794c3c")
 			last = next
 	# 담 너머 잎이 낮은 전망 틈으로 넘어가지 않게 한다.
+	# N291·N292. 판담 쪽에서 시작한 잎이 벽돌담을 따라 점차 낮아진다.
+	for i in 12:
+		var foot := Vector3(.22+i*.389,30.78,.48+.054*cos(i))
+		var tip := foot+Vector3(.16*sin(i),.52-.037*i+.14*cos(i*1.7),-.24)
+		span(local*foot,local*tip,.039,.036,"514338")
+		for j in 4:
+			var sprig := tip+Vector3(.22*cos(j+i),.14*j,.21*sin(j*2.4+i))
+			span(local*tip,local*sprig,.018,.018,"514338")
+			var pos := frame*sprig
+			beds.append(["shrub",pos.x,pos.y,pos.z,.47+.14*sin(i+j),i+j*.87])
+		var runner := tip
+		for k in 2+i%4:
+			var leaf := Vector3(foot.x+.08*sin(k+i),30.99-.121*k,.05+.035*sin(i))
+			span(local*runner,local*leaf,.013,.014,"514338")
+			var p := frame*leaf
+			beds.append(["shrub",p.x,p.y,p.z,.233-.025*k,i+k*.77])
+			runner = leaf
 	piece(local*Vector3(2.61,29.14,.65),Vector3(4.94,3.28,1.),"ridge_stone",local.basis)
 	piece(local*Vector3(2.61,30.79,.65),Vector3(4.94,.04,1.),"493c31",local.basis)
 	for i in 8:
