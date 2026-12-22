@@ -702,6 +702,16 @@ func tin_panel(start: Vector3,run: Vector3,axes: Basis,index: int) -> void:
 		piece(center+side*.061+Vector3.UP*h,Vector3(length+.036,.062,.057),"4c4036",axes)
 	var panel := center+Vector3.UP*(height*.5-.076)
 	piece(panel+side*.018,Vector3(length+.018,height+.152,.026),"zinc",axes)
+	# N299 서쪽 처마 아래에는 골판 한 칸 안쪽으로 작은 닫힌 문이 보인다.
+	if index==2:
+		var width := length-.17
+		var jamb := center-side*.023+Vector3.UP*(height-.11)
+		piece(jamb,Vector3(width+.065,.04,.036),"4c4036",axes)
+		piece(jamb+Vector3.UP*.021,Vector3(width+.091,.012,.047),"865c47",axes)
+		for edge: float in [-.5,.5]:
+			var post := jamb+axes.x*width*edge
+			piece(post-Vector3.UP*.68,Vector3(.024,1.36,.028),"4c4036",axes)
+			piece(post-Vector3.UP*.68-side*.015,Vector3(.013,1.36,.009),"817e74",axes)
 	var ribs := roundi(length/.045)
 	for j in ribs:
 		var foot := start+run*((j+.5)/ribs)
