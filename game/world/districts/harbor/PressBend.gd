@@ -8,6 +8,15 @@ var pipes := {}
 var screen_edge := PackedVector3Array()
 
 func part_material(tint: String) -> Material:
+	if tint=="press_plaster":
+		var cement := finish.call("938e80") as ShaderMaterial
+		if not cement:
+			return finish.call("b5b2a4")
+		var plaster := ShaderMaterial.new()
+		plaster.shader = preload("res://shaders/PressSteps.gdshader")
+		plaster.set_shader_parameter("grain",cement.get_shader_parameter("grain"))
+		plaster.set_shader_parameter("plaster",true)
+		return plaster
 	if tint=="press_stone":
 		var rock := finish.call("ridge_stone") as ShaderMaterial
 		if not rock:
@@ -29,7 +38,17 @@ func build(material_for: Callable,beds: Array,wood: Texture2D) -> PackedVector3A
 	timber = wood
 	finish = material_for
 	west_screen()
+	flank_stones()
 	lower_screen(beds)
+	# 기와 너머 비탈의 나무는 담 바깥으로 가는 가지만 내민다.
+	for i in 5:
+		var root := ENTRY.lerp(CORNER,(i+.36)/5.)+Vector3(.86,31.88,-.71)
+		var fork := root+Vector3(.09*sin(i),1.55+.21*cos(i),.19)
+		span(root-Vector3.UP*.48,fork,.103,.111,"51483f")
+		for j in 4:
+			var tip := fork+Vector3(.59*sin(j*2.4+i)-.34,.53+.28*j,.42*cos(j*2.4)+.25)
+			span(fork,tip,.042,.035,"665548")
+			beds.append(["shrub",tip.x,tip.y-.12,tip.z,.61+.11*sin(i+j),i*.73+j])
 	# 길을 따라 꺾인 담이 계단 옆에서 높아진다.
 	tiled_wall(ENTRY,CORNER,32.65,33.64,.31)
 	tiled_wall(Vector3(66.09,0,-81.60),Vector3(66.09,0,-83.56),33.01,34.11)
@@ -59,7 +78,7 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 	var out := axis.cross(Vector3.UP)
 	var frame := Transform3D(Basis(axis,Vector3.UP,out),a.lerp(b,.5))
 	piece(frame*Vector3(0,sill-1.82,0),Vector3(length+.09,3.64,.47),"press_stone",frame.basis)
-	piece(frame*Vector3(0,(sill+top)*.5,0),Vector3(length+.036,top-sill,.231),"b5b2a4",frame.basis)
+	piece(frame*Vector3(0,(sill+top)*.5,0),Vector3(length+.036,top-sill,.231),"press_plaster",frame.basis)
 	piece(frame*Vector3(0,sill+.052,0),Vector3(length+.04,.106,.253),"938e80",frame.basis)
 	# 두 담이 만나는 안쪽에서는 낮은 쪽 기와만 모서리 앞에서 끝낸다.
 	frame.origin -= axis*trim_end*.5
@@ -70,6 +89,12 @@ func tiled_wall(a: Vector3,b: Vector3,sill: float,top: float,trim_end := 0.) -> 
 	var pitch := length/count
 	for i in count:
 		var x := (i+.5)*pitch-length*.5
+		var tip := frame*Vector3(x,top+.103,-.24)
+		for j in 5:
+			var angle := (j-2)*.36
+			var joint := frame.basis*Basis(Vector3.BACK,angle)
+			var pos := tip+axis*(sin(angle)*.133)+Vector3.UP*(.09-cos(angle)*.133)
+			piece(pos,Vector3(.055,.026,.057),"383c39" if i%3 else "454746",joint)
 		for side: float in [-1.,1.]:
 			var tile := frame.basis*Basis(Vector3.BACK,side*.24)
 			piece(frame*Vector3(x+side*pitch*.25,top+.072,0),Vector3(pitch*.533,.045,.493),"505654" if i%4 else "474c4a",tile)
@@ -89,15 +114,15 @@ func west_screen() -> void:
 			piece(Vector3(63.94,y,z),Vector3(.013,.02,.02),"444d4c")
 	piece(Vector3(63.85,34.355,-83.97),Vector3(.157,.055,3.17),"51483f")
 	# 표기가 닳은 원판과 아래로 번진 녹 자국.
-	tube(pipes,Vector3(63.68,33.34,-82.362),.187,.045,"764139",0.,PI*.5)
-	tube(pipes,Vector3(63.68,33.34,-82.335),.169,.014,"864f4c",0.,PI*.5)
-	piece(Vector3(63.68,34.55,-82.37),Vector3(.072,2.10,.069),"76695a")
+	tube(pipes,Vector3(63.76,33.34,-82.362),.187,.045,"764139",0.,PI*.5)
+	tube(pipes,Vector3(63.76,33.34,-82.335),.169,.014,"a46060",0.,PI*.5)
+	piece(Vector3(63.76,34.55,-82.37),Vector3(.072,2.10,.069),"76695a")
 	for dx: float in [-.068,.068]:
-		span(Vector3(63.68,33.61,-82.341),Vector3(63.68+dx,33.50,-82.329),.008,.008,"51483f")
-		tube(pipes,Vector3(63.68+dx,33.49,-82.324),.012,.015,"51483f",0.,PI*.5)
+		span(Vector3(63.76,33.61,-82.341),Vector3(63.76+dx,33.50,-82.329),.008,.008,"51483f")
+		tube(pipes,Vector3(63.76+dx,33.49,-82.324),.012,.015,"51483f",0.,PI*.5)
 	for i in 5:
 		var h := .25+.086*sin(i*4.)+.12*i
-		piece(Vector3(63.655+i*.012,33.17-h*.5,-82.393),Vector3(.01,h,.008),"774938")
+		piece(Vector3(63.735+i*.012,33.17-h*.5,-82.389),Vector3(.01,h,.008),"774938")
 
 # N276에서 원판 맞은편으로 이어지는 골판. 아래쪽 집과 길 사이 비탈 끝을 따른다.
 func lower_screen(beds: Array) -> void:
@@ -134,3 +159,79 @@ func lower_screen(beds: Array) -> void:
 			var top := root+Vector3.UP*(1.33+.24*sin(i*2.+j))
 			piece((root+top-Vector3.UP*.85)*.5,Vector3(.065,top.y-root.y+.85,.057),"51483f",frame)
 			beds.append(["shrub",top.x,top.y-.22,top.z,.62+.15*cos(i+j),i+j*.82])
+
+# N276. 기존 단의 각도와 높이를 그대로 따라 표면에 얇은 보수층을 얹는다.
+func worn_steps(lips: Array,grain: Texture2D) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/PressSteps.gdshader")
+	mat.set_shader_parameter("grain",grain)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(mat)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 276135
+	for i in lips.size():
+		var row: Array = lips[i]
+		var forward := Vector3(row[6],0,-row[7])
+		var a := Vector3(row[0],row[2],-row[1])-forward*.014
+		var b := Vector3(row[3],row[5],-row[4])-forward*.014
+		var axis := a.direction_to(b)
+		a -= axis*.025
+		b += axis*.025
+		var prev := PackedVector3Array()
+		var colors := PackedColorArray()
+		var base := Color("afbac1").srgb_to_linear()*rng.randf_range(.96,1.23)
+		for j in 31:
+			var t := j/30.
+			var p := a.lerp(b,t)
+			var wear := sin(t*PI)
+			var chip := rng.randf_range(.003,.024)
+			var depth := .31-.058*t
+			var band := PackedVector3Array([
+				p-forward*.009-Vector3.UP*.173,
+				p-forward*(chip+.003)-Vector3.UP*.016,
+				p-forward*chip+Vector3.UP*.002,
+				p+forward*.041+Vector3.UP*.012,
+				p+forward*.148+Vector3.UP*.011,
+				p+Vector3.FORWARD*depth+Vector3.UP*.009])
+			var tint := base*rng.randf_range(.71,1.12)*(.68+.32*wear)
+			var shades := PackedColorArray([tint*.17,tint*.29,tint*.49,tint*.98,tint*.90,tint*.51])
+			if j>0:
+				for k in 5:
+					for idx: int in [k,k+6,k+7,k,k+7,k+1]:
+						var q := prev[idx] if idx<6 else band[idx-6]
+						var color := colors[idx] if idx<6 else shades[idx-6]
+						color.a = 1.
+						surface.set_smooth_group(-1 if k<3 else 3)
+						surface.set_color(color)
+						surface.set_uv(Vector2(q.x,q.z-q.y))
+						surface.add_vertex(q)
+			prev = band
+			colors = shades
+	surface.generate_normals()
+	var stone := MeshInstance3D.new()
+	stone.mesh = surface.commit()
+	add_child(stone)
+
+# 양쪽 측구 안쪽에 기울여 쌓은 막돌. 윗단으로 가며 옹벽과 만나게 한다.
+func flank_stones() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 276
+	for side: float in [-1.,1.]:
+		var left := side<0.
+		var x := 64. if left else 65.84
+		var start := 82.41 if left else 81.67
+		var length := 85.58-start
+		for i in 8:
+			var z := start+length*(i+.5)/8.
+			var toe := 31.35+2.11*i/8.
+			var top := 33.575 if left else (33.01 if z<83.56 else 33.94)
+			var height := top-toe
+			if height<.1:
+				continue
+			var lean := Basis(Vector3.RIGHT,Vector3.UP+Vector3.RIGHT*side*.106,Vector3.BACK)
+			var inset := .003+rng.randf_range(-.009,.013)
+			var center := Vector3(x+side*(inset+.053*height),toe+height*.5,-z)
+			piece(center,Vector3(.307,height,length/8.+.071),"press_stone",lean)
