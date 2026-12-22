@@ -119,12 +119,12 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var p := line[idx]+Vector3.UP*.028
 		span(p+sides[idx]*side*.13,p+sides[idx]*side*3.81,.32,.017,PAINT)
 	# N199 사진의 선로 쪽 보도에는 가로등이 없다(13번).
-	for i: int in [37,61,81,104,122,137]:
+	for i: int in [81,104,122,137]:
 		var base := point_at(i,4.92)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
 	# 건널목 양쪽 보도에는 난간이 없다(N193·N186).
-	for interval: Array in [[32,36],[39,55],[57,60],[69,79],[82,86],[88,101],[105,114]]:
+	for interval: Array in [[69,79],[82,86],[88,101],[105,114]]:
 		rail(interval[0],interval[1])
 	add_child(repairs)
 	repairs.build_shop(stone)
@@ -154,8 +154,8 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	walker.lamp_posts.append(barber.to_global(Vector3(.16,.1,.439)))
 	finish_parts()
 
-# 육교 쪽에서 1.2 m 치우쳐 온 차선은 건널목을 지나 지도 중심선으로 돌아온다. 돌아오는 구간은 추정이다.
-const STRAIGHT := Vector2i(20,40)
+# 육교 쪽에서 1.2 m 치우쳐 온 차선은 건널목 동쪽(N184·N187)까지 이어지고 x 335~350에서 지도 중심선으로 돌아온다. 돌아오는 구간은 추정이다.
+const STRAIGHT := Vector2i(44,60)
 
 func drift(i: int) -> float:
 	return 1.-smoothstep(STRAIGHT.x,STRAIGHT.y,i)

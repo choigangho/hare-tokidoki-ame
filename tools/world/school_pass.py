@@ -48,7 +48,7 @@ NORTHERN = [CORNER,(248.3,185.45),(249.94,186.1),(252.24,187.1),(255.0,188.3)]
 WESTERN = [CORNER,(243.25,185.95),(243.3,188.),(243.35,189.5),(242.4,192.4),(241.8,194.4)]
 
 
-def cut(name,pos,normals,uv,tri):
+def cut(name,pos,normals,uv,tri,area=None):
     """통로 자리에 걸친 면만 정확히 잘라 낸다. 세로 면은 가운데가 들어오면 뺀다."""
     if not len(tri) or name.startswith('BG_'):
         return pos,normals,uv,tri
@@ -56,8 +56,9 @@ def cut(name,pos,normals,uv,tri):
         # 교사 터의 옛 옹벽 가운데 체육관 서쪽 턱 위로 솟은 부분
         m = pos[tri].mean(1)
         tri = tri[~(contains_xy(BANK.buffer(.35),m[:,0],-m[:,2])&(m[:,1]>18.5)&(m[:,1]<23.4))]
+    area = AREA if area is None else area
     q = pos[tri]
-    x0,y0,x1,y1 = AREA.bounds
+    x0,y0,x1,y1 = area.bounds
     near = np.flatnonzero((q[...,0].max(1)>x0)&(q[...,0].min(1)<x1)&(-q[...,2].min(1)>y0)&(-q[...,2].max(1)<y1))
     if not len(near):
         return pos,normals,uv,tri
@@ -67,14 +68,14 @@ def cut(name,pos,normals,uv,tri):
         a,b,c = flat
         twice = (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
         if abs(twice)<1e-4:
-            if contains_xy(AREA,*flat.mean(0)):
+            if contains_xy(area,*flat.mean(0)):
                 drop.append(i)
             continue
         face = Polygon(flat)
-        if not face.intersects(AREA):
+        if not face.intersects(area):
             continue
         drop.append(i)
-        rest = face.difference(AREA)
+        rest = face.difference(area)
         if rest.area<1e-4:
             continue
         data = np.concatenate((q[i],normals[tri[i]],uv[tri[i]]),axis=1).astype(float)

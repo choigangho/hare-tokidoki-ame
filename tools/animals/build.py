@@ -1,4 +1,4 @@
-"""동물 모형을 게임이 읽는 glb 로 만든다.   python3 tools/animals/build.py [cat kite goldfish | tabby calico ginger grey black]
+"""동물 모형을 게임이 읽는 glb 로 만든다.   python3 tools/animals/build.py [cat bird kite goldfish insect | tabby calico … | sparrow pigeon gull]
 
 한 파일에 살갗, 털 받침(성긴 살갗), 눈, 수염, 뼈대, 동작을 넣는다. 앞은 Godot 규칙대로 -Z.
 """
@@ -214,9 +214,10 @@ def build(name, breed=None):
 
 if __name__ == '__main__':
     want = []
-    for n in sys.argv[1:] or ['cat', 'kite', 'goldfish']:
-        breeds = list(importlib.import_module('cat').BREEDS)
-        want += [('cat', b) for b in breeds] if n == 'cat' else [('cat', n)] if n in breeds else [(n, None)]
+    kinds = {b: m for m in ('cat', 'bird', 'insect') for b in importlib.import_module(m).BREEDS}
+    for n in sys.argv[1:] or ['cat', 'bird', 'kite', 'goldfish', 'insect']:
+        family = [(m, b) for b, m in kinds.items() if m == n]
+        want += family or [(kinds.get(n, n), n if n in kinds else None)]
     if len(want) > 1:
         with ProcessPoolExecutor(min(len(want), os.cpu_count() or 1)) as pool:
             for job in [pool.submit(build, *x) for x in want]:

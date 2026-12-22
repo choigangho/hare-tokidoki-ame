@@ -1,6 +1,7 @@
 """비탈의 ㄱ자 교사와 체육관. 원래 벽마다 남은 유리 띠가 창틀의 기준선이다."""
 import numpy as np
 import school_pass
+import hill_terrace
 from entries import solids
 
 UP = np.array([0.,1.,0.])
@@ -49,7 +50,7 @@ def replace(source):
             t = t[~school_band(p[t])]
         if name=='B_school':
             name = 'B_rc'
-        t = school_pass.story(name,p,t)
+        t = hill_terrace.story(name,p,school_pass.story(name,p,t))
         if len(t):
             yield name,rgb,p,n,uv,t
 

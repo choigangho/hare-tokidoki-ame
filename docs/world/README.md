@@ -212,9 +212,14 @@ A single 4:5 portrait, edge-to-edge faded sepia silver gelatin wedding photo fro
 
 ## 마을 동물
 
-고양이·솔개·금붕어는 `python3 tools/animals/build.py [cat kite goldfish]`가 numpy만으로 만들어 `game/assets/animals/`에 넣는다. 치수·무늬·자세·동작은 `tools/animals/cat.py`, `kite.py`, `goldfish.py`에서 고친다.
+고양이·작은 새·곤충·솔개·금붕어는 `python3 tools/animals/build.py [cat bird insect kite goldfish]`가 numpy만으로 만들어 `game/assets/animals/`에 넣는다. 치수·무늬·자세·동작은 `tools/animals/`의 `cat.py`, `bird.py`, `insect.py`, `kite.py`, `goldfish.py`에서 고친다.
 
 - 고양이는 다섯 종류다: 고등어(`tabby`), 꼬리 짧은 삼색(`calico`), 장모 치즈(`ginger`), 귀 접힌 회색(`grey`), 날렵한 검정(`black`). 체형·귀·털·꼬리·눈매는 `cat.py`의 `BREEDS`, 빛깔은 `Cat.gd`의 `BREEDS`에 있다. `build.py grey`처럼 하나만 만들 수 있다. 앉는 높이와 꼬리 각도, 털 고를 때 앞발 자리는 `fit()`이 종류마다 스스로 찾는다.
 - 얼굴은 실제 크기로 빚어 `head` 배율로 키운다. 눈은 얼굴에 붙은 막 위에 셰이더로 그리며, 눈매와 털 길이, 걷는 빠르기는 glb에 실려 `Cat.gd`가 셰이더에 넘긴다. 입과 코의 자리(`mouth`, 코)를 옮기면 `CatLids.gdshaderinc`의 같은 식도 고친다.
 - 성격은 두 곳에 나눠 있다. 가만히 있을 때의 표정과 몸가짐(눈꺼풀 기울기 `slant`, 입꼬리 `smile`, 동공, 목·머리·귀·꼬리)은 `cat.py`의 `BREEDS`, 사람이 다가올 때의 태도(알아채는 거리, 바라보는 시간, 눈인사, 바꾸는 자세)는 `Cat.gd`의 `TEMPERS`다. 고등어는 붙임성, 삼색은 새침, 치즈는 느긋, 회색은 겁 많음, 검정은 호기심이다. 값은 조금씩만 달리해 과장하지 않는다.
 - 고양이가 있는 자리와 하루는 `game/world/animals/Cats.gd`에 있다.
+- 작은 새는 참새·비둘기·갈매기·동박새·할미새·제비 여섯 종류다. 모양과 무늬는 `bird.py`의 `BREEDS`, 겁내는 거리와 빠르기는 `Birds.gd`의 `HABITS`에 있다. 무리를 놓는 곳은 `Birds.gd`의 `build()`이고, 바라는 곳 둘레에서 실제 바닥을 찾아 앉힌다.
+- 놀란 새는 전깃줄(`SchoolLine.gd`의 `runs`), 부두 난간(`Quay.gd`의 `rails`), 감나무 가지(`BOUGHS`)로 날아간다. 이 셋을 옮기면 앉는 자리도 따라간다. 감나무 모형을 새로 만들면 `BOUGHS`를 다시 잰다.
+- 잠자리(고추잠자리·밀잠자리)와 나비(흰나비·푸른나비·호랑나비)는 `Swarm.gd`의 `SITES`에 적은 곳에서 떠돈다. 날갯짓은 `Insect.gdshader`가 그린다.
+- 동물 소리는 `game/world/animals/Voices.gd`가 낸다. 소리마다 크기와 들리는 거리는 `SOUNDS`, 우는 사이는 `Birds.gd`의 `HABITS`(`talk`)에서 고친다. 매미는 실제 녹나무에서 울고 사람이 나무 밑에 오면 그친다. 파일은 `python3 tools/audio/make_animals.py`가 원본 녹음에서 잘라 만들고, 출처는 `game/assets/audio/animals/CREDITS.md`에 있다. 참새와 할미새 녹음은 CC BY라 게임 크레딧에 이름을 넣어야 한다. 까마귀 소리는 넣지 않는다.
+- 녹나무 쉼터는 고양이 두 마리로 이미 무거워 새와 곤충을 두지 않는다.
