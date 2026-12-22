@@ -486,8 +486,8 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 		[284.3,267.27,36.58]],true)
 	fence([[283.145,267.218,36.679],[283.005,266.61,36.679],[282.863,265.886,36.679]],true)
 	lane_notices()
-	school_rail(extension,turn)
-	preload("res://world/districts/west/SchoolSideGate.gd").build(self)
+	var school_line := school_rail(extension,turn)
+	preload("res://world/districts/west/SchoolSideGate.gd").build(self,school_line)
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
@@ -981,7 +981,7 @@ func lane_notices() -> void:
 		porch_pots.append(pot.position)
 
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
-func school_rail(extension: Array,turn: Array) -> void:
+func school_rail(extension: Array,turn: Array) -> PackedVector3Array:
 	var line := PackedVector3Array()
 	var bounds := Rect2()
 	var posts := [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
@@ -991,6 +991,7 @@ func school_rail(extension: Array,turn: Array) -> void:
 	posts.append_array(extension)
 	for row: Array in turn+posts:
 		line.append(Vector3(row[0],row[1],-row[2]))
+	line = preload("res://world/districts/west/SchoolSideGate.gd").lane_edge(line,turn.size())
 	var barrier := preload("res://world/districts/school/SchoolBarrier.gd").new()
 	add_child(barrier)
 	var edge := barrier.build(line,turn.size(),aggregate)
@@ -999,6 +1000,7 @@ func school_rail(extension: Array,turn: Array) -> void:
 		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.46))
+	return line.slice(6,14) if turn.size()>=15 else PackedVector3Array()
 
 # 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
 func bath_sign(path: PackedVector3Array) -> void:

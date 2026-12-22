@@ -4,7 +4,7 @@ const GREEN := "34554a"
 const PIPE := "628080"
 const POST := "938e80"
 
-static func build(hill: Node3D) -> void:
+static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	var west := PackedVector3Array([Vector3(182.45,23.32,-153.97),Vector3(181.15,23.45,-154.2),
 		Vector3(180.4,23.79,-154.4),Vector3(179.62,24.29,-154.56)])
 	var east := PackedVector3Array([Vector3(185.82,23.14,-154.56),Vector3(187.18,23.17,-154.96),
@@ -15,6 +15,7 @@ static func build(hill: Node3D) -> void:
 	var panels: Array[Transform3D] = []
 	wing(hill,west,-1.,panels)
 	wing(hill,east,1.,panels)
+	side_net(hill,rail,west[-1],panels)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/LineMesh.gdshader")
 	var net := QuadMesh.new()
@@ -31,6 +32,7 @@ static func build(hill: Node3D) -> void:
 	hill.add_child(wire)
 	gate_light(hill)
 	cover_bank(hill)
+	bank_plants(hill.tile_beds)
 
 static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array[Transform3D]) -> void:
 	var post := path[0]
@@ -165,3 +167,44 @@ static func drape(surface: SurfaceTool,start: float,end: float,steps: int,long_e
 				for index: int in [k-22,k-21,k,k-22,k,k-1]:
 					surface.add_index(index)
 	return base+(steps+1)*21
+
+# 방수포에서 운동장 쪽으로 본 통로. 굽이에서 좁아졌다가 위쪽 집 앞에서 다시 벌어진다.
+static func lane_edge(line: PackedVector3Array,turn_count: int) -> PackedVector3Array:
+	if turn_count<15:
+		return line
+	var inset := [0.15,.52,.56,.56,.54,.49,.35,.19,.07]
+	for i in inset.size():
+		line[6+i].x -= inset[i]
+	return line
+
+static func bank_plants(beds: Array) -> void:
+	# 담턱은 낮게 비우고, 중간에 비친 집과 끝의 우거진 가지를 나눈다.
+	for i in 17:
+		var s := .13+i*.34
+		var lip := bank_lip(s)
+		var root := lip+Vector3(-.57-.19*sin(i*2.4),-.31-.27*cos(s*1.1),.04*sin(i))
+		var size := .47+.18*sin(i*2.03)-.10*cos(1.3*s)
+		beds.append(["shrub",root.x,root.y,root.z,size,2.37*i])
+		if i%3!=1:
+			beds.append(["sedge",lip.x-.23,lip.y-.22,lip.z,.82+.22*sin(i),i*1.64])
+	for tree: Vector3 in [Vector3(175.18,26.41,-152.25),Vector3(175.32,26.71,-155.25)]:
+		beds.append(["kusu",tree.x,tree.y,tree.z,.41 if tree.z< -154. else .31,tree.z])
+
+# 길과 운동장의 단차를 따라 기존 난간의 교정 쪽에 철망을 붙인다.
+static func side_net(hill: Node3D,rail: PackedVector3Array,corner: Vector3,panels: Array[Transform3D]) -> void:
+	if rail.is_empty():
+		return
+	var offset := Vector3(.055,0.,0.)
+	const HEIGHT := 3.86
+	# 교문 쪽 마지막 지주에서 굽이까지 그물을 이어 빈 틈을 막는다.
+	var a := corner+Vector3.UP*(4.45-HEIGHT)
+	hill.wall_boundary(PackedVector3Array([corner,rail[0]+offset]))
+	for i in rail.size():
+		var b := rail[i]+offset
+		hill.piece(b+Vector3.UP*(HEIGHT*.5),Vector3(.052,HEIGHT,.052),PIPE)
+		hill.span(a+Vector3.UP*HEIGHT,b+Vector3.UP*HEIGHT,.044,.044,PIPE)
+		var run := b-a
+		var normal := run.cross(Vector3.UP).normalized()
+		var center := (a+b)*.5+Vector3.UP*((HEIGHT+.08)*.5)
+		panels.append(Transform3D(Basis(run,Vector3.UP*(HEIGHT-.08),normal),center))
+		a = b
