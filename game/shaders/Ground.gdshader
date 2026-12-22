@@ -190,6 +190,42 @@ void fragment() {
 		if (dot(lid,lid)<.32) {
 			base = iron_cover(base,lid,px,grain,wear,roughness);
 		}
+		// 육교 북쪽 광장. 화강석 네모돌을 엇갈려 깔고 가운데에 큰 돌판 띠를 놓는다(plaza.py와 같은 축).
+		if (UV.y < -600.) {
+			vec2 rel = ground_pos-vec2(249.33,-112.91);
+			vec2 p = vec2(dot(rel,vec2(.7988,-.6016)),dot(rel,vec2(-.6016,-.7988)));
+			bool band = p.x>-.10 && p.x<1.66 && p.y>2.45;
+			bool mat = abs(p.x-.77)<.93 && p.y>.12 && p.y<1.98;
+			vec2 unit = band ? vec2(.5867,.60) : (mat ? vec2(.465,.465) : vec2(.236,.121));
+			vec2 q = p-(band ? vec2(-.10,2.45) : (mat ? vec2(-.16,.12) : vec2(0.)));
+			float row = floor(q.y/unit.y);
+			if (band) q.y += .3*mod(floor(q.x/unit.x),2.);
+			else if (!mat) q.x += unit.x*(.5*mod(row,2.)+.10*sin(row*2.4));
+			row = floor(q.y/unit.y);
+			vec2 id = vec2(floor(q.x/unit.x),row);
+			vec2 cell = (fract(q/unit)-.5)*unit;
+			float r0 = fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
+			float r1 = fract(sin(dot(id,vec2(39.35,11.14)))*24634.6);
+			bool large = band || mat;
+			vec2 gap = unit*.5-abs(cell)-(large ? .003 : .006+.003*r1);
+			gap += (large ? .001 : .007)*(texture(asphalt,ground_pos*2.7).r-.19);
+			float inner = min(gap.x,gap.y);
+			float joint = 1.-smoothstep(-px*.5,.004+px*.5,inner);
+			float speck = texture(asphalt,ground_pos*1.9).r-.19;
+			vec3 stone = mix(vec3(.196,.212,.236),vec3(.232,.208,.198),smoothstep(.55,.85,r0));
+			stone = mix(stone,vec3(.140,.155,.178),step(.80,r1));
+			stone *= .78+.40*fract(r1*7.3+r0);
+			if (large) stone = vec3(.292,.304,.318)*(.93+.12*r1);
+			stone *= 1.+fade*(large ? .7 : 1.5)*speck;
+			stone *= .80+.20*film+.5*(mottling-.36);
+			base = mix(stone,(large ? vec3(.12,.12,.12) : vec3(.050,.050,.050))*(.8+speck),joint*(large ? .75 : .88));
+			// 모서리가 닳은 네모돌의 볼록한 윗면
+			vec2 lean = sign(cell)*(1.-smoothstep(vec2(0.),vec2(large ? .008 : .026),gap));
+			vec2 tip = (lean.x*vec2(.7988,-.6016)+lean.y*vec2(-.6016,-.7988))*(large ? .16 : .42);
+			tip += (vec2(r0,r1)-.5)*(large ? .01 : .07);
+			NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(tip.x,0.,tip.y,0.)).xyz*upward*(1.-smoothstep(.01,.05,px)));
+			roughness = .80+.12*joint;
+		}
 	}
 	// 마당과 돌담 윗면. 집터 안으로 갈수록 굵은 흙에서 골재가 드러난 콘크리트로 바뀐다.
 	if (yard) {

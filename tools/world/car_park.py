@@ -78,7 +78,7 @@ def paving():
     a = np.linspace(YARD-.9,EAST+.9,37); d = np.linspace(BACK-.15,.95,12)
     A,D = np.meshgrid(a,d)
     # 바깥 가장자리는 원래 길 밑으로 조금 숨긴다.
-    y = level(A,D)-.03*np.clip((D+.3)/.6,0,1)-.04*np.clip((A-EAST)/.5,0,1)-.05*np.clip((YARD-A)/.5,0,1)
+    y = level(A,D)-.03*np.clip((D+.3)/.6,0,1)-.10*np.clip((A-EAST)/.5,0,1)-.05*np.clip((YARD-A)/.5,0,1)
     # UV.y -512는 차도 재질 표식, UV.x는 담까지의 거리다(descent.asphalt_uv).
     p = np.stack([ORIGIN[0]+A*U[0]+D*N[0],y,ORIGIN[1]+A*U[1]+D*N[1]],2).reshape(-1,3)
     i = (np.arange(11)[:,None]*37+np.arange(36)).ravel()

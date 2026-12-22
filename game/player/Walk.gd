@@ -53,7 +53,6 @@ const WestRise := preload("res://world/districts/west/WestRise.gd")
 var west_rise: WestRise
 var railway: Railway
 var bridge: Bridge
-var water_gate: Node3D
 var tea: Node3D
 var cycle_yard: Node3D
 var gallery: Node3D
@@ -511,8 +510,6 @@ func near_obstacle(at: Vector2) -> bool:
 	if ridge_bounds.has_point(at) and near_fence(at,ridge_edge):
 		return true
 	if cycle_yard and cycle_yard.blocked(at):
-		return true
-	if water_gate and water_gate.blocked(at):
 		return true
 	if tide_cafe and Rect2(166.,-119.,12.,8.).has_point(at) and tide_cafe.blocked(at):
 		return true
