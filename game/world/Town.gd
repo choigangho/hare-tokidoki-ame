@@ -548,6 +548,7 @@ func _ready() -> void:
 			var school_mirror := preload("res://world/districts/west/SchoolMirror.gd").new()
 			add_child(school_mirror)
 			school_mirror.attach(camera)
+			school_mirror.junction(camera)
 			var hill_mirror := preload("res://world/districts/hillside/BendMirror.gd").new()
 			add_child(hill_mirror)
 			hill_mirror.build(camera,Vector3(25.89,75.71,-220.98),.81)
