@@ -239,14 +239,14 @@ def build(D, OUT, *, close_storeys=False):
         # 조각
         PC = []
         if flat:
-            PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR, mat, (1, 0)))
+            PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR + o.get("lift", 0), mat, (1, 0)))
         else:
             main = max(o["pieces"], key=lambda p: Polygon(p["poly"]).area)
             mc = Polygon(main["poly"]).centroid.coords[0]
             for p in o["pieces"]:
                 pg = Polygon(p["poly"]).buffer(0)
                 if pg.is_empty or pg.area < 1.0: continue
-                ze = zf + p["floors"] * FLOOR
+                ze = zf + p["floors"] * FLOOR + o.get("lift", 0)
                 # N289. 아랫길 현관 높이는 유지하고 윗길 철제 계단참 위에 문과 처마 여유를 둔다.
                 if close_storeys and o["id"] == "B2354":
                     ze = z + 7.78

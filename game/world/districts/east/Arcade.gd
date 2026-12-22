@@ -1,18 +1,18 @@
 extends "res://world/districts/east/HighStreet.gd"
 ## 본통 아케이드. 서쪽 입구(N297·N295)부터 N265 동쪽까지. N277·N290 사진에서 길 방향 선의 기울기로 단면을 쟀다.
-## 눈높이 1.5 m 가정. X는 길을 따라 동쪽, Z는 남쪽 가게 쪽이고 원점은 N277이다.
+## 눈높이 1.87 m로 다시 쟀다(PHOTO_METHOD.md 2.3절). X는 길을 따라 동쪽, Z는 남쪽 가게 쪽이고 원점은 N277이다.
 const WEST := -27.0
 const EAST := 34.0
 const PARTS := [WEST,-17.5,-8.,5.,20.,EAST]
-var EAVE := 5.3
-var RIM := 7.0
-var CROWN := 7.45
+const EAVE := 6.6
+const RIM := 8.7
+const CROWN := 9.25
 # 북쪽 처마, 유리 북쪽 끝, 용마루, 유리 남쪽 끝, 남쪽 처마
-var NORTH := -2.3
-var GLASS_N := -.85
-var RIDGE := .5
-var GLASS_S := 1.85
-var SOUTH := 3.3
+const NORTH := -2.95
+const GLASS_N := -1.1
+const RIDGE := .6
+const GLASS_S := 2.2
+const SOUTH := 3.6
 const SOFFIT := "bfae90"
 const FRAME := "7fae52"
 const EDGE_TINT := "a7b58c"
@@ -33,36 +33,21 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	straight = wall
 	for k in PARTS.size()-1:
 		turn_at(PARTS[k])
-		wide(PARTS[k]>4.)
 		section(PARTS[k]-(.0 if k==0 else .06),PARTS[k+1])
-	wide(false)
 	turn_at(WEST)
 	mouth()
 	crossing()
 	stair_cover()
 	lights()
 	wall = straight
-	wide(true)
 	pendant()
 	columns(height)
-	wide(false)
 
 # 꺾이는 곳 서쪽이면 틀을 북쪽으로 조금 돌린다.
 func turn_at(a: float) -> void:
 	wall = straight
 	if a<BEND-.1:
 		wall = straight*Transform3D(Basis.IDENTITY,Vector3(BEND,0,0))*Transform3D(Basis(Vector3.UP,-atan(LEAN)),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(-BEND,0,0))
-
-# N269·N265 단면. 눈높이 1.87 m로 다시 쟀다.
-func wide(on: bool) -> void:
-	EAVE = 6.6 if on else 5.3
-	RIM = 8.7 if on else 7.0
-	CROWN = 9.25 if on else 7.45
-	NORTH = -2.95 if on else -2.3
-	GLASS_N = -1.1 if on else -.85
-	RIDGE = .6 if on else .5
-	GLASS_S = 2.2 if on else 1.85
-	SOUTH = 3.6 if on else 3.3
 
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
@@ -158,20 +143,20 @@ func facing(side: float) -> float:
 # 육교 앞 네거리 위의 가로 안내판. 가운데에 둥근 시계(N277 서쪽)
 func crossing() -> void:
 	const X := -10.0
-	const Y := 4.98
-	for z: float in [-1.0,2.2]:
-		b(X,Y,z,.10,.56,2.3,"29334f")
+	const Y := 5.95
+	for z: float in [-1.35,2.65]:
+		b(X,Y,z,.10,.70,2.9,"29334f")
 		for side: float in [-1.,1.]:
-			b(X,Y+.27*side,z,.12,.03,2.3,"d5d7d2")
-	for z: float in [-1.8,-.3,1.5,2.9]:
-		b(X,Y+.45,z,.03,.40,.03,GREEN)
-	b(X,Y+.62,.55,.06,.06,5.7,GREEN)
+			b(X,Y+.34*side,z,.12,.03,2.9,"d5d7d2")
+	for z: float in [-2.4,-.5,1.8,3.7]:
+		b(X,Y+.52,z,.03,.40,.03,GREEN)
+	b(X,Y+.72,.65,.06,.06,6.9,GREEN)
 	var tubes := {}
 	var saved := wall
-	var hub := saved*Vector3(X,Y,.6)
+	var hub := saved*Vector3(X,Y,.65)
 	wall = Transform3D.IDENTITY
-	tube(tubes,hub,.50,.17,"4d5653",PI/2,0.)
-	tube(tubes,hub,.44,.19,"efeee6",PI/2,0.)
+	tube(tubes,hub,.60,.17,"4d5653",PI/2,0.)
+	tube(tubes,hub,.53,.19,"efeee6",PI/2,0.)
 	finish_tubes(tubes,28)
 	wall = saved
 	# tube는 북쪽을 향해 눕는다. 길 방향으로 돌린다.
@@ -181,8 +166,8 @@ func crossing() -> void:
 	close("ArcadeCrossing_")
 	for side: float in [-1.,1.]:
 		var x := X+side*.065
-		bold("山手小径 入口",wall*Vector3(x,Y,-1.0),.30,"f0efe6",facing(side),70.,9)
-		bold("汐見本通り",wall*Vector3(x,Y,2.2),.33,"f0efe6",facing(side),70.,9)
+		bold("山手小径 入口",wall*Vector3(x,Y,-1.35),.38,"f0efe6",facing(side),70.,9)
+		bold("汐見本通り",wall*Vector3(x,Y,2.65),.42,"f0efe6",facing(side),70.,9)
 
 # 천장에 매단 납작한 고리 장식(N265 동쪽)
 func pendant() -> void:
@@ -208,8 +193,8 @@ func pendant() -> void:
 func stair_cover() -> void:
 	const A := -14.6
 	const Z := -8.7
-	var NEAR := Vector2(-2.35,5.05)
-	const FAR := Vector2(-6.5,4.55)
+	const NEAR := Vector2(NORTH-.05,6.2)
+	const FAR := Vector2(-7.9,5.55)
 	var brown := "4a3d33"
 	for i in 6:
 		var at := lerpf(A,Z,i/5.)
@@ -303,7 +288,6 @@ func lights() -> void:
 		var lamp := OmniLight3D.new()
 		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
 		turn_at(at)
-		wide(at>5.)
 		lamp.position = wall*Vector3(at,EAVE+.1,RIDGE)
 		lamp.light_color = Color("ffdcae")
 		lamp.light_energy = 2.4
@@ -318,13 +302,12 @@ func columns(height: Callable) -> void:
 	var tubes := {}
 	var spots := []
 	for s: float in SOUTH_POSTS:
-		spots.append(Vector3(s,0,3.22))
+		spots.append(Vector3(s,0,SOUTH))
 	for s: float in NORTH_POSTS:
 		spots.append(Vector3(s,0,NORTH-.05))
 	for spot: Vector3 in spots:
-		wide(spot.x>5.)
 		var p := saved*spot
-		var y: float = height.call(Vector2(p.x,p.z))
+		var y := level(Vector2(p.x,p.z),height,{})
 		if not is_finite(y):
 			push_error("[town] 아케이드 기둥 자리의 바닥 높이 없음 "+str(p))
 			continue
