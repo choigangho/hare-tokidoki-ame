@@ -176,9 +176,21 @@ func gantry(world: Dictionary) -> void:
 	station_wires(spans,world)
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
+	var placed := false
 	for i in range(1,north.size()):
 		var p := north[i]
-		if p.x<204 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
+		var big := false
+		# 육교 동쪽에서는 사진의 받침 자리에만 세운다.
+		if p.x>262. and p.x<292. and not placed:
+			placed = true
+			for j in range(1,north.size()):
+				var v := Geometry3D.get_closest_point_to_segment(MAST,north[j-1],north[j])
+				if j==1 or v.distance_squared_to(MAST)<p.distance_squared_to(MAST):
+					p = v
+			big = true
+		elif p.x>262. and p.x<292.:
+			continue
+		elif p.x<204 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
 			continue
 		var q := pair[0]
 		for j in range(1,pair.size()):
@@ -191,12 +203,15 @@ func gantry(world: Dictionary) -> void:
 		var a := p-side*1.86
 		var b := q+side*1.86
 		var tint := "585754"
-		for foot: Vector3 in [a,b]:
+		if big:
+			b = Vector3(MAST.x,q.y,MAST.z)
+			tension_mast(a,b,h)
+		for foot: Vector3 in ([] if big else [a,b]):
 			piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
 			piece(foot+Vector3.UP*0.22,Vector3(0.41,0.88,0.41),"827c70")
-		for y: float in [h+0.38,h+0.81]:
+		for y: float in ([] if big else [h+0.38,h+0.81]):
 			span(a+Vector3.UP*y,b+Vector3.UP*y,0.097,0.077,tint)
-		var count := ceili(a.distance_to(b)/0.49)
+		var count := 0 if big else ceili(a.distance_to(b)/0.49)
 		for j in range(count):
 			var base := a.lerp(b,float(j)/count)
 			var tip := a.lerp(b,float(j+1)/count)
@@ -214,6 +229,72 @@ func gantry(world: Dictionary) -> void:
 	finish_parts()
 
 const DARK_WIRE := "383b3b"
+# N226. 보도 가장자리 콘크리트 받침 위의 전차선 기둥 자리
+const MAST := Vector3(275.74,4.3,-112.57)
+
+# 굵은 콘크리트 기둥에서 붉은 격자보가 선로 너머 가는 기둥으로 내려가며 좁아진다. 옆에는 전선을 당기는 바퀴와 추가 달린다.
+func tension_mast(far: Vector3,near: Vector3,wire: float) -> void:
+	const RED := "9c4a35"
+	const RED_DARK := "7c3f31"
+	var masts := {}
+	var top := 9.7
+	tube(masts,near+Vector3.UP*(top*.5),.19,top,"84807a")
+	for i in 7:
+		tube(masts,near+Vector3.UP*(1.9+i*1.05),.197,.035,"b7b4ab")
+	tube(masts,far+Vector3.UP*3.6,.11,7.2,"8b8983")
+	piece(far+Vector3.UP*.22,Vector3(.5,.88,.5),"827c70")
+	var u := near.direction_to(far)
+	u.y = 0.
+	u = u.normalized()
+	var side := u.cross(Vector3.UP)
+	var reach := Vector2(near.x,near.z).distance_to(Vector2(far.x,far.z))
+	var n := 9
+	for wing: float in [-.17,.17]:
+		var prev_low := Vector3.ZERO
+		var prev_high := Vector3.ZERO
+		for i in n+1:
+			var t := float(i)/n
+			var at := near+u*(.18+t*(reach-.25))+side*wing
+			var low := at+Vector3.UP*(lerpf(5.75,6.35,smoothstep(0.,.28,t)))
+			var high := at+Vector3.UP*lerpf(7.95,6.80,t)
+			if i>0:
+				span(prev_low,low,.07,.07,RED)
+				span(prev_high,high,.07,.07,RED)
+				span(prev_low if i%2 else prev_high,high if i%2 else low,.035,.035,RED_DARK)
+			prev_low = low
+			prev_high = high
+	for i in n+1:
+		var t := float(i)/n
+		var at := near+u*(.18+t*(reach-.25))+Vector3.UP*lerpf(7.95,6.80,t)
+		span(at-side*.17,at+side*.17,.035,.035,RED_DARK)
+	for y: float in [5.75,7.95]:
+		tube(masts,near+Vector3.UP*y,.215,.20,RED)
+	# 전선을 매단 봉
+	for d: float in [1.95,reach-1.9]:
+		var hang := near+u*d
+		piece(hang+Vector3.UP*(wire+6.5)*.5,Vector3(.045,6.5-wire,.045),DARK_WIRE)
+	# 당김 바퀴와 추. 선로를 따라 동쪽을 본다.
+	var along := side if side.x>0. else -side
+	var hub := near+along*.95+Vector3.UP*6.15
+	span(near+along*.15+Vector3.UP*6.75,hub+Vector3.UP*.05,.06,.06,"7d8486")
+	span(near+along*.15+Vector3.UP*5.55,hub-Vector3.UP*.05,.05,.05,"7d8486")
+	for r: float in [.50,.22]:
+		for i in 20:
+			var a := TAU*i/20.
+			var c := TAU*(i+1)/20.
+			span(hub+along*cos(a)*r+Vector3.UP*sin(a)*r,hub+along*cos(c)*r+Vector3.UP*sin(c)*r,.05,.035,"7d8486")
+	for i in 3:
+		var a := PI*i/3.
+		span(hub-(along*cos(a)+Vector3.UP*sin(a))*.5,hub+(along*cos(a)+Vector3.UP*sin(a))*.5,.03,.025,"7d8486")
+	for x: float in [.42,.54]:
+		piece(near+along*x+Vector3.UP*4.67,Vector3(.018,2.65,.018),DARK_WIRE)
+	tube(masts,near+along*.48+Vector3.UP*2.75,.17,1.25,"3f4040")
+	var pull := hub+along*7.5-Vector3.UP*.55
+	span(hub+Vector3.UP*.4,pull,.022,.022,DARK_WIRE)
+	for i in 5:
+		var bead := (hub+Vector3.UP*.4).lerp(pull,.18+i*.018)
+		piece(bead,Vector3(.11,.11,.11),"cfc9bb" if i%2==0 else "a8553c")
+	finish_tubes(masts,18)
 
 # 두 건널목 사이의 낮은 철망. 선로를 기준으로 도로 쪽에만 놓는다.
 func boundary(pts: PackedVector3Array,east := false) -> void:
@@ -234,11 +315,11 @@ func boundary(pts: PackedVector3Array,east := false) -> void:
 	if east:
 		wire_fence(posts)
 		return
-	# 큰길 옆(x 232~284)은 사진처럼 녹슨 가로대 울타리다. 서쪽은 철망 그대로 둔다.
+	# 큰길 옆(x 232~300)은 사진처럼 녹슨 가로대 울타리다. 서쪽은 철망 그대로 둔다.
 	var run := PackedVector3Array()
 	var pipe := false
 	for at in posts:
-		var next := at.x>232. and at.x<284.
+		var next := at.x>232. and at.x<300.
 		run.append(at)
 		if run.size()==1:
 			pipe = next

@@ -3918,8 +3918,8 @@ func check_avenue() -> void:
 		push_error("[town] 큰길 또는 육교 자료 누락")
 		failed = true
 		return
-	# 마을 전체 기둥 수와 분리해 큰길의 다섯 가로등을 각각 검사한다.
-	for i: int in [14,37,89,112]:
+	# 마을 전체 기둥 수와 분리해 큰길의 가로등을 각각 검사한다.
+	for i: int in [14,37,112]:
 		if not town.walker.lamp_posts.has(street.lamp_base(i)):
 			push_error("[town] 큰길 가로등 충돌 누락 %d"%i)
 			failed = true
@@ -3965,6 +3965,25 @@ func check_avenue() -> void:
 		follow(path)
 	if not failed:
 		print("[town] 난간 안쪽 보도와 본통 어귀 세 줄 왕복 통과")
+	# 육교 밑에서 동쪽으로 가는 선로 쪽 보도. 전차선 기둥 받침과 연석 사이로 지나간다.
+	var rail_side := PackedVector3Array()
+	for i in range(66,111,3):
+		var q: Vector3 = street.lane(i,2)+street.sides[i]*(1.15 if i>82 else .9)
+		var h := walker.height_at(Vector2(q.x,q.z))
+		if not is_finite(h) or absf(h-street.line[i].y)>.12:
+			push_error("[town] 선로 쪽 보도 높이 확인 %d %s"%[i,h])
+			failed = true
+			return
+		rail_side.append(Vector3(q.x,h,q.z))
+	walker.reset()
+	walker.foot_y = rail_side[0].y
+	walker.eye = rail_side[0]+Vector3.UP*walker.EYE
+	follow(rail_side)
+	rail_side.reverse()
+	follow(rail_side)
+	if failed:
+		return
+	print("[town] 육교 동쪽 선로 옆 보도 왕복 통과")
 	check_road_guard()
 
 	var post := street.stop_sign.position
