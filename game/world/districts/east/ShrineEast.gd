@@ -61,6 +61,7 @@ func build_east(village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	stump_shelter()
 	ground_flowers()
+	finish_cards("BedFlowers",60.)
 	# 기울어 자란 녹나무를 받치는 통나무
 	span(Vector3(300.3,25.1,-221.6),Vector3(298.5,28.4,-223.6),.13,.13,"8d857a")
 	piece(Vector3(300.35,25.27,-221.55),Vector3(.42,.16,.42),"s#8f8c84")
@@ -281,7 +282,7 @@ func ground_flowers() -> void:
 			var leaf := i%5<3
 			var size := Vector3(.045,.010,.09) if leaf else Vector3(.032,.012,.032)
 			var tint: String = ["48692f","5a7d3a","3d5a2a"][i%3] if leaf else [["d98fb8","c670a4","e6b3cd"],["8d74b8","75599f","a893cc"]][patch[2]][i%3]
-			piece(Vector3(p.x,25.27+lift+(0. if leaf else .05),-p.y),size,tint,turn)
+			card(Vector3(p.x,25.27+lift+(0. if leaf else .05),-p.y),size,tint,turn)
 
 # 옛 신목의 그루터기를 덮은 함석지붕과 글 없는 나무 기둥
 func stump_shelter() -> void:

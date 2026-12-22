@@ -159,7 +159,7 @@ func garden_pines(trees: Array) -> void:
 					var h := sqrt(rng.randf())
 					var up := sqrt(maxf(0.,1.-h*h))*(1. if rng.randf()<.8 else -.7)
 					var lean := Basis(Vector3(rng.randf_range(-1,1),.2,rng.randf_range(-1,1)).normalized(),rng.randf_range(-.9,.9))
-					piece(center+Vector3(cos(a)*h*r,up*r*.42,sin(a)*h*r),Vector3(.016,rng.randf_range(.10,.19),.030)*size,["3d5c2e","4a6e36","34532a","5a7c40"][q%4],lean)
+					card(center+Vector3(cos(a)*h*r,up*r*.42,sin(a)*h*r),Vector3(.016,rng.randf_range(.10,.19),.030)*size,["3d5c2e","4a6e36","34532a","5a7c40"][q%4],lean)
 	var core := MultiMesh.new()
 	core.transform_format = MultiMesh.TRANSFORM_3D
 	core.mesh = ball
@@ -171,6 +171,7 @@ func garden_pines(trees: Array) -> void:
 	mat.roughness = 1.
 	var node := MultiMeshInstance3D.new()
 	node.name = "GardenPines"
+	finish_cards("PineNeedles",80.)
 	node.multimesh = core
 	node.material_override = mat
 	add_child(node)

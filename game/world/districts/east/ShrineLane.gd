@@ -37,7 +37,7 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	upper_steps()
 	close("LaneWall_")
 	flowers()
-	close("LaneFlower_")
+	finish_cards("LanePetals",75.)
 	tin_roof()
 	# 남쪽 집의 뒷벽. x는 동쪽 끝(s=10)에서 서쪽으로 잰다.
 	frame(FORK_AT+FORK_X*10.,BACK_X)
@@ -243,9 +243,9 @@ func clump(s: float,y: float,wide: float,tall: float,deep: float,count: int,bloo
 		if dice.randf()<share*(1.-.35*r):
 			for m in 3:
 				var off := Vector3(dice.randf_range(-.024,.024),dice.randf_range(-.024,.024),.03)
-				piece(wall*(p+off),Vector3(.020,.020,.008),bloom[(i+m)%bloom.size()],turn*Basis(Vector3.BACK,m*1.1))
+				card(wall*(p+off),Vector3(.020,.020,.008),bloom[(i+m)%bloom.size()],turn*Basis(Vector3.BACK,m*1.1))
 		else:
-			piece(wall*p,Vector3(.026,.046,.006),["3c5a2a","4d7034","2f4a24","5d7f3e"][i%4],turn)
+			card(wall*p,Vector3(.026,.046,.006),["3c5a2a","4d7034","2f4a24","5d7f3e"][i%4],turn)
 
 func flowers() -> void:
 	var cores := []
