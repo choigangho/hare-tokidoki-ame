@@ -9,6 +9,8 @@ const RIB := "6#a5a397"
 const CLOTHS := "8f7f52"
 const YELLOW := "d9a520"
 const BLUE := "2f5f9e"
+# 육교 계단과 골함석집 사이의 나무 전봇대
+const POLE := Vector2(260.1,-84.36)
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
 const GUIDE := [[Vector2(254.35,-65.0),Vector2(256.75,-66.0)],[Vector2(256.75,-66.0),Vector2(254.45,-72.35)]]
 
@@ -26,6 +28,9 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
 			tin_tower(house)
+		elif house.id=="B2492":
+			tin_shed(house)
+			road_pole(height)
 		elif house.id=="B2559":
 			south_row(house)
 	guide(height)
@@ -51,6 +56,7 @@ func posts(height: Callable) -> PackedVector3Array:
 			continue
 		feet.append(banner(tubes,Vector3(flat.x,y,flat.y),item[1],item[2]))
 	feet.append_array(arch(tubes,height))
+	feet.append(Vector3(POLE.x,height.call(POLE),POLE.y))
 	finish_tubes(tubes,12)
 	close("MouthPosts_")
 	return feet
@@ -278,3 +284,57 @@ func window(x: float,y: float,w: float,h: float,panes: int) -> void:
 	for i in panes+1:
 		b(x-w*.5+w*i/panes,y,.195,.045,h,.04,"b9b5a8")
 	b(x,y-h*.5-.07,.22,w+.18,.05,.16,"8d887b")
+
+# 골함석집 동쪽의 낮은 집. 큰길 쪽 벽만 N268 H045·H090 사진에서 읽었다.
+func tin_shed(house: Dictionary) -> void:
+	const TOP := 5.2
+	var w := face(house,3,3.35)
+	b(w*.5+.35,TOP*.5-.1,.03,w-.66,TOP+.2,.06,TIN)
+	# 동쪽 모서리에는 누렇게 바랜 옛 벽이 남아 있다.
+	b(.35,TOP*.5-.1,.035,.74,TOP+.2,.07,MORTAR)
+	b(w*.5,TOP+.02,.12,w+.16,.26,.24,"3#6b5541")
+	b(w*.5,TOP+.17,.16,w+.22,.05,.34,"33363a")
+	shutter(1.38,2.5,.0,2.52,SHUTTER,.075)
+	# 글자 없는 옛 간판 틀
+	for y: float in [2.82,4.62]:
+		bar(Vector3(.10,y,.34),Vector3(4.55,y,.34),.05,"dfe1de")
+	for x: float in [.10,1.05,2.10,3.35,4.55]:
+		b(x,3.72,.34,.05,1.85,.05,"dfe1de")
+	for x: float in [.10,2.10,4.55]:
+		for y: float in [2.82,4.62]:
+			bar(Vector3(x,y,.06),Vector3(x,y,.34),.04,"b9bcb8")
+	# 처마에서 내려오는 물받이 관
+	bar(Vector3(.82,5.02,.10),Vector3(1.25,5.02,.10),.10,"cfd2ce")
+	bar(Vector3(.82,0,.10),Vector3(.82,5.0,.10),.09,"5f6970")
+	cooler(4.2,4.95,.24)
+	b(4.72,1.75,.13,.34,.42,.18,"3f474c")
+	bar(Vector3(4.72,1.95,.10),Vector3(4.72,5.0,.10),.03,"33383b")
+	for x: float in [.38,.66]:
+		b(x,.50,.24,.25,1.0,.25,"a8aca9")
+		b(x,1.04,.24,.12,.09,.12,"7d8380")
+	close("TinShed_")
+
+func road_pole(height: Callable) -> void:
+	wall = Transform3D.IDENTITY
+	var foot := Vector3(POLE.x,height.call(POLE),POLE.y)
+	if not is_finite(foot.y):
+		push_error("[town] 골함석집 옆 전봇대 자리의 바닥 높이 없음")
+		return
+	var tubes := {}
+	for i in 5:
+		tube(tubes,foot+Vector3.UP*(1.+i*2.),.15-i*.011,2.03,"544c43")
+	finish_tubes(tubes,14)
+	var top := foot+Vector3.UP*9.6
+	piece(top,Vector3(.09,.09,1.3),"4b4640")
+	# 서쪽 어귀 전봇대로 이어지는 전선
+	var next := Vector3(248.95,3.1+10.35,-63.35)
+	for k: float in [-.5,.5]:
+		var a := top+Vector3(0,.12,k)
+		var c := next+Vector3(k,0,0)
+		var last := a
+		for i in range(1,13):
+			var t := i/12.
+			var q := a.lerp(c,t)-Vector3.UP*sin(PI*t)*.7
+			span(last,q,.024,.024,"2a2b2c")
+			last = q
+	close("RoadPole_")
