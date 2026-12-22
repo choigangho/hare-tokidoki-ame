@@ -118,6 +118,6 @@
    - **만든 AI 표시**: 작성자는 사용자 이름 그대로 두고, 메시지 맨 끝에 빈 줄 하나를 두고 실제로 작업한 AI를 적는다. 함께 만들었으면 줄을 나눠 모두 적는다. 다른 AI의 이름을 쓰지 않는다.
      - Codex(챗지피티·아스트라): `Co-Authored-By: Codex <codex@openai.com>`
      - Claude: `Co-Authored-By: Claude <noreply@anthropic.com>`(모델 이름을 붙여도 된다)
-     - Antigravity: `Co-Authored-By: Antigravity <noreply@google.com>`
-   - 2026-12-22에 이 표시를 과거 커밋에도 넣어 main과 열린 PR 가지의 커밋 번호가 바뀌었다. 그 전에 받은 가지는 새 이력에 합치지 말고 새 가지로 옮긴다. 이 강제 푸시는 사용자가 허락한 한 번이며, 앞으로도 강제 푸시는 하지 않는다.
+     - Antigravity: `Co-Authored-By: Antigravity <334007313+antigravity-for-github[bot]@users.noreply.github.com>`
+   - 2026-12-22에 이 표시를 과거 커밋에도 넣어 main과 열린 PR 가지의 커밋 번호가 바뀌었다. 그 전에 받은 가지는 새 이력에 합치지 말고 새 가지로 옮긴다. 같은 날 빠진 Codex 표시 19개와 Antigravity 주소 37개를 고치며 커밋 번호가 한 번 더 바뀌었다. 강제 푸시는 사용자가 이 두 번만 허락했으며, 앞으로도 강제 푸시는 하지 않는다.
 5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. F6 작업은 각자 가지와 PR에 올리고, "main에 합치기" 조건을 채운 뒤 합친다. 그 밖의 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
