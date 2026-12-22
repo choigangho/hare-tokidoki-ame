@@ -4,7 +4,8 @@ shader_type spatial;
 uniform vec3 iris : source_color = vec3(.62,.50,.20);
 uniform vec3 inner : source_color = vec3(.36,.44,.18);
 uniform vec3 liner : source_color = vec3(.11,.070,.050);
-uniform float pupil : hint_range(0.,1.) = .80;   // 어두울수록 넓어진다
+uniform float pupil : hint_range(0.,1.) = .80;   // 어둡거나 놀라면 넓어진다
+uniform vec2 look = vec2(0.);                    // 눈동자가 쏠린 쪽(고양이의 오른쪽, 위쪽)
 varying float side;
 
 float fleck(float x) {
@@ -35,7 +36,7 @@ void fragment() {
 	}
 	float lit = smoothstep(px,-px,max(over,under))*step(past,0.)*(1.-smoothstep(.92,.98,blink));
 	// 홍채
-	vec2 q = p-vec2(-.02,.03);
+	vec2 q = p-vec2(-.02+look.x*side,.03+look.y);
 	q.y /= max(.8,eye_open*.96);
 	float r = length(q)/.93;
 	float a = atan(q.y,q.x);

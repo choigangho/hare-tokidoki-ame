@@ -62,7 +62,7 @@ def solve(cat, p):
         put('nape', R['neck'])
     put('head', H)
     for side, z in (('L', -1), ('R', 1)):
-        put('ear'+side, H @ turn((0, 1, 0), p['ears'][0 if z < 0 else 1]*-z))
+        put('ear'+side, H @ turn((0, 1, 0), p['ears'][0 if z < 0 else 1]*-z) @ turn((1, 0, 0), p['lay']*z))
     a = p['tail']
     n = sum(b[0].startswith('tail') for b in cat.BONES)
     for i in range(1, n+1):
