@@ -192,7 +192,7 @@ func timber_row() -> void:
 		var z: float = item[2]
 		var eave: float = item[3]
 		prism([at(x0,z),at(x1,z),at(x1,-6.1),at(x0,-6.1)],6.6,eave,BLACK_WOOD)
-		ridge_roof(x0-.35,x1+.35,z+.75,-6.7,eave,item[4],TILE,ROOF_RIB)
+		ridge_roof(x0-.35,x1+.35,z+.75,-6.7,eave,item[4],TILE if x0<5. else "36465a",ROOF_RIB if x0<5. else "43556b")
 		for x: float in [x0+.06,x1-.06]:
 			for k in 5:
 				var t := (k+.5)/5.

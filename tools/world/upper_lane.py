@@ -15,6 +15,10 @@ def spot(s,d):
 
 
 AREA = Polygon([spot(-1.2,.32),spot(22.6,.22),spot(22.6,1.42),spot(18.3,1.6),spot(-1.2,1.6)])
+# 석축 가운데의 대문과 화강암 다섯 단(LaneEnd.gd)
+GATE = np.array([335.95,178.0]); GU = np.array([.888,.46]); GN = np.array([-.46,.888])
+RECESS = Polygon([GATE+GU*a+GN*b for a,b in [(-.1,-.02),(3.15,-.02),(3.15,3.9),(-.1,3.9)]])
+LANE_X,LANE_Z = [322,326,330,334,338,340,342,344],[16.32,16.05,15.55,15.15,14.87,14.75,14.45,14.1]
 # 골목 북쪽 석축 위. 큰 나무 대신 사람 키만 한 덤불이 이어진다.
 HEDGE = LineString([(321.0,172.9),(322.5,172.75),(324.9,173.35),(329.6,175.65),(334.6,178.2),(340.,180.8)])
 
@@ -29,6 +33,17 @@ def clear(name,pos,tri):
     e = np.stack([q[...,0],-q[...,2]],-1)-a; s,d = e@u,e@n
     gone |= (s>-.4).all(1)&(s<8.7).all(1)&(d>.03).all(1)&(d<1.6).all(1)&(q[...,1]>15.2).all(1)&(q[...,1]<20.1).all(1)
     return tri[~gone]
+
+
+def lower(name,pos):
+    # 대문 동쪽 석축(LaneEnd.gd) 앞으로 흘러내린 풀 비탈
+    if name not in ('T_ground','W_ishizumi') or not len(pos):
+        return pos
+    line = LineString([(338.6,179.5),(340.4,180.5),(342.1,181.2),(343.2,181.5)])
+    hit = contains_xy(line.buffer(.75),pos[:,0],-pos[:,2])&(pos[:,1]>14.2)&(pos[:,1]<17.4)
+    if hit.any():
+        pos = pos.copy(); pos[hit,1] = 14.1
+    return pos
 
 
 def open_rail(runs):
@@ -63,21 +78,33 @@ def paving(z,mask,x0,y0,scale):
     # 아파트 현관 다리의 옆이 트인 자리
     link = (d>.30)&(d<1.36)&(s>=STAIR+COUNT*RUN)&(s<23.75)
     level[link] = 16.22
+    # 대문 앞 화강암 단. 문은 닫혀 있다.
+    ok = np.isfinite(level)
+    z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
+    left,low = 333,176
+    iy,ix = np.indices((8*scale,9*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    e = np.stack([ix/scale+x0,iy/scale+y0],-1)-GATE; a,b = e@GU,e@GN
+    level = np.full(a.shape,np.nan)
+    shut = (a>-.2)&(a<3.25)&(b>-.05)&(b<4.); mask[iy[shut],ix[shut]] = True
+    steps = (a>.22)&(a<2.83)&(b>-.35)&(b<2.0)
+    level[steps] = 14.93+.155*np.clip(np.floor((b[steps]-.05)/.33)+1,0,5)
     ok = np.isfinite(level)
     z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
 
 
 def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(118)
-    zone = AREA.buffer(.5)
+    zone = AREA.buffer(.5).union(RECESS.buffer(.3))
     tall = HEDGE.buffer(3.2)
-    keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not (r[0] in ('kusu','lemon') and 315.5<r[1]<334 and 172<-r[3]<180) and not (r[0] in ('sedge','ajisai') and contains_xy(HEDGE.buffer(.8),r[1],-r[3]))]
+    keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not (r[0] in ('kusu','lemon') and 315.5<r[1]<346 and 170.5<-r[3]<180.5) and not (r[0] in ('sedge','ajisai') and contains_xy(HEDGE.buffer(.8),r[1],-r[3]))]
     near = [(r[1],-r[3],r[2]) for r in rows if contains_xy(tall,r[1],-r[3]) and 16.3<r[2]<19.6]
     print('[town12] 위 골목 자리의 나무와 풀',len(rows)-len(keep),'포기 제거')
     p = np.array(near)
     for t in np.arange(.3,HEDGE.length,.62):
         at = np.array(HEDGE.interpolate(t).coords[0]); k = np.argsort(np.hypot(*(p[:,:2]-at).T))[:3]
-        h = float(np.median(p[k,2]))
+        if 335.<at[0]<339.8:
+            continue
+        h = max(float(np.median(p[k,2])),float(np.interp(at[0],LANE_X,LANE_Z))+2.0)
         for side in (0.,.75):
             keep.append(['shrub',*np.round([at[0]-.42*side+rng.uniform(-.12,.12),h-.32,-(at[1]+.85*side+rng.uniform(-.12,.12)),rng.uniform(.8,1.1),rng.uniform(-3,3)],3).tolist()])
     path.write_text(json.dumps(keep,separators=(',',':')))

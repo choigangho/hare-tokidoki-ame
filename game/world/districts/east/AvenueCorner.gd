@@ -29,6 +29,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	pavement_marks(height)
 	rails_white(height)
 	bank_wall()
+	road_poles(height)
 	gear.finish()
 	close("CornerSmall_")
 
@@ -439,6 +440,30 @@ func rails_white(height: Callable) -> void:
 	for tint: String in masts:
 		keep[tint.left(6)] = keep.get(tint.left(6),[])+masts[tint]
 	finish_tubes(keep,18)
+
+# 남쪽 보도의 전봇대 둘. 샛길 모퉁이의 큰 전봇대(AvenueShops.gd line_pole)에서 전선이 이어진다.
+func road_poles(height: Callable) -> void:
+	var u := Vector2(.907,.4213)
+	var n := Vector2(-u.y,u.x)
+	var base := Vector2(310.77,121.76)
+	var turn := Basis(Vector3.UP,atan2(u.x,-u.y))
+	var frames: Array[Transform3D] = []
+	for t: float in [24.4,44.6]:
+		var foot := ground_at(base+u*t+n*-4.92,height)
+		frames.append(Transform3D(turn,foot))
+		feet.append(foot)
+	gear.put("pole",frames[0])
+	gear.put("pole_trans",frames[0])
+	gear.put("pole",frames[1])
+	gear.link(frames[0],frames[1])
+	var old := ground_at(Vector2(310.3,115.95),height)
+	var across := Vector3(-n.x,0,n.y)
+	var points: Array = HareStreetProps.ANCHORS["pole"]
+	var tops := [[-.82,11.34],[.42,11.34],[.82,11.34],[-.42,10.54],[-.2,10.54],[.42,10.54],[.1,7.4],[.1,7.1],[-.1,6.9]]
+	for i in points.size():
+		var item: Array = points[i]
+		var end: Vector3 = frames[0]*(item[0] as Vector3)
+		gear.wire(old+across*float(tops[i][0])+Vector3.UP*float(tops[i][1]),end,.45+.08*(i%3),item[1])
 
 # 돌계단 동쪽 비탈을 받치는 거친 콘크리트 블록 옹벽(N184·N187 북쪽)
 func bank_wall() -> void:

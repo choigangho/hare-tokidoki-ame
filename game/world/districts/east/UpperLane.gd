@@ -240,7 +240,8 @@ func poles(height: Callable) -> void:
 		frames.append(Transform3D(Basis(Vector3.UP,item[2]),Vector3(p.x,item[1],-p.y)))
 		feet.append(Vector3(p.x,item[1],-p.y))
 	for i in 3:
-		gear.put("pole_trans" if i==1 else "pole",frames[i])
+		gear.put("pole",frames[i])
+	gear.put("pole_trans",frames[1])
 	gear.link(frames[0],frames[1])
 	gear.link(frames[1],frames[2])
 	# 거울은 굽이를 마주 본다.
