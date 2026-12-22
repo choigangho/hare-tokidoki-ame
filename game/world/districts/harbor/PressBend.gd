@@ -51,6 +51,11 @@ func build(material_for: Callable,beds: Array,wood: Texture2D) -> PackedVector3A
 			beds.append(["shrub",tip.x,tip.y-.12,tip.z,.61+.11*sin(i+j),i*.73+j])
 	# 길을 따라 꺾인 담이 계단 옆에서 높아진다.
 	tiled_wall(ENTRY,CORNER,32.65,33.64,.31)
+	# N281과 N299 양쪽에 이어지는 기와 담. 사진 사이 구간은 기존 측구 곡선으로 추정.
+	var ridge := PackedVector3Array([Vector3(77.49,0,-72.18),Vector3(75.21,0,-73.06),
+		Vector3(73.16,0,-74.29),Vector3(71.52,0,-75.99),ENTRY])
+	for i in range(1,ridge.size()):
+		tiled_wall(ridge[i-1],ridge[i],32.31+.085*i,33.36+.07*i)
 	tiled_wall(Vector3(66.09,0,-81.60),Vector3(66.09,0,-83.56),33.01,34.11)
 	tiled_wall(Vector3(66.104,0,-83.54),Vector3(66.104,0,-85.57),33.94,34.94)
 	# 보행 영역 밖이라 구운 지면에서 뿌리마다 높이를 읽어 두었다.
@@ -65,6 +70,10 @@ func build(material_for: Callable,beds: Array,wood: Texture2D) -> PackedVector3A
 	finish_parts()
 	var front := ENTRY.direction_to(CORNER).cross(Vector3.UP)*.235
 	var edge := PackedVector3Array()
+	for i in range(1,ridge.size()):
+		var offset := ridge[i-1].direction_to(ridge[i]).cross(Vector3.UP)*.235
+		for j in 3:
+			edge.append(ridge[i-1].lerp(ridge[i],j/3.)-offset+Vector3.UP*(31.27-.07*i))
 	var segments := ceili(ENTRY.distance_to(CORNER)/1.4)
 	for i in segments+1:
 		var t := float(i)/segments

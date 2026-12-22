@@ -516,8 +516,6 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		if i<=14:
 			ridge.append(Vector3(c.x,c.y,cuts[i][0]))
 		garden.append(Vector3(c.x,c.y,cuts[i][1]))
-	if ground.is_valid() and DisplayServer.get_name()!="headless":
-		west_paving(garden,ground)
 	garden.append(F6.edge(1)[-1])
 	# 충돌선과 식생은 지도 좌표, 담과 골판의 위치·방향은 BayLane 내부 좌표다.
 	for i in range(1,ridge.size()):
@@ -633,6 +631,24 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			span(tip,leaf,.017,.016,"584436")
 			var pos := to_global(leaf)
 			beds.append(["shrub",pos.x,pos.y,pos.z,.52+.09*cos(j*2.+k),j*1.74+k])
+	# N299 서쪽으로 이어지는 골판담. 사진에 안 잡힌 끝은 인쇄소 앞 화분과 통행선을 피해 추정.
+	for q: Vector3 in [Vector3(76.4,31.26,-70.32),Vector3(75.46,31.22,-70.59),
+			Vector3(74.53,31.14,-70.96),Vector3(73.65,31.11,-71.31)]:
+		var a := to_local(q)
+		var run := (to_local(garden[0])-a).slide(Vector3.UP)
+		var axis := run.normalized()
+		var back := axis.cross(Vector3.UP)
+		var frame := Basis(axis,Vector3.UP,back)
+		tin_panel(a,run,frame,0)
+		piece(a+back*.045+Vector3.UP*.65,Vector3(.084,1.62,.093),"493c31",frame)
+		piece(a+run*.5+back*.088+Vector3.UP*1.38,Vector3(run.length()+.03,.051,.073),"584436",frame)
+		var root := a+run*.42+back*.44
+		piece(root+Vector3.UP*.51,Vector3(.054,1.36,.048),"514338",frame)
+		var shrub := to_global(root)
+		beds.append(["shrub",shrub.x,q.y+.93,shrub.z,.53+.17*sin(q.x*4.),q.x])
+		garden.insert(0,q)
+	if ground.is_valid() and DisplayServer.get_name()!="headless":
+		west_paving(garden.slice(0,garden.size()-1),ground)
 	return [ridge,garden]
 
 func block_run(a: Vector3,axes: Basis,length: float,top: float) -> void:
@@ -745,7 +761,9 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 				width = .234+.014*sin(q.x*2.5)+.10*smoothstep(99.35,100.55,q.x)
 			var row := PackedVector3Array()
 			for d: float in [-.024,.052,width,width+.014,.43,.49+.051*sin(q.x*1.5),.78,1.14,1.31]:
-				var p := Vector3(q.x,q.y,q.z-d)
+				# 골판담이 시작되는 굽이의 포장은 맞은편 배수로 앞에서 끝난다.
+				var apron := (.78-.13*smoothstep(73.65,76.4,q.x))*(1.-smoothstep(77.02,78.41,q.x)) if not east else 0.
+				var p := Vector3(q.x,q.y,q.z-d-apron*maxf(d-.43,0.)/.88)
 				if east and q.x<95.:
 					p.z-=maxf(d-.78,0.)*.41
 				var y: float = ground.call(Vector2(p.x,p.z))
@@ -763,8 +781,8 @@ func west_paving(edge: PackedVector3Array,ground: Callable,east := false) -> voi
 						shade = shade.lerp(Color("b7a08c" if i<2 else "8e7874"),light*.68)
 						var bend := smoothstep(78.,80.,q.x)*(1.-smoothstep(84.,87.8,q.x))
 						shade = shade.lerp(Color("d4cbb1" if i<2 else "b4a399"),bend*.76)
-						var join := smoothstep(77.38,78.66,q.x+.037*i)
-						shade = Color("4b4745").lerp(shade,join)
+						var join := smoothstep(73.66,75.25,q.x+.037*i)
+						shade = Color("313238").lerp(shade,join)
 					if east and i in [3,4,5]:
 						shade = Color("594e4c").lerp(Color("776c65"),smoothstep(97.,100.8,q.x))
 					if east and i>=6:
