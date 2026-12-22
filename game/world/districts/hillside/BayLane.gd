@@ -533,7 +533,7 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			var footing := Basis(axes.x+Vector3.UP*delta_y/length,Vector3.UP,side)
 			piece(base+Vector3.UP*(delta_y*.5-.24)-side*.145,Vector3(length+.022,.56,.24),"garden_bank",footing)
 			continue
-		var top := 32.39 if i<12 else 31.38
+		var top := 32.39 if i<12 else 31.78
 		if i<8:
 			top -= .13*(1.-smoothstep(3.,8.,i))
 		var height := top-a.y+.55
@@ -552,8 +552,14 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 			for face: float in [-1.,1.]:
 				var tile := Basis(axes.x-Vector3.UP*face*.53,Vector3.UP,side)
 				piece(crown+axes.x*(.059*face)-Vector3.UP*.021,Vector3(.052,.038,.425),"545856",tile)
-		if i>=9 and i<12:
-			for k in 4:
+		if i==12:
+			# 계단 화단이 끝나는 자리에서 석축과 회벽 사이의 틈을 메운다.
+			var corner := sill+axes.x*(length*.5+.065)
+			piece(corner-Vector3.UP*.65-side*.095,Vector3(.23,1.31,.61),"garden_bank",lean)
+			piece(corner+Vector3.UP*.461-side*.126,Vector3(.18,.953,.498),"b5b2a4",axes)
+			piece(corner+Vector3.UP*.978-side*.126,Vector3(.221,.088,.556),"444d4c",axes)
+		if i>=9 and i<=12:
+			for k in range(3 if i==12 else 4):
 				var y := .24+.42*k+.095*sin(i+k)
 				var at := to_global(a+run*(.22+.44*absf(sin(i*1.8+k)))+Vector3.UP*y-side*((.55+y)*batter-.158))
 				beds.append(["fern",at.x,at.y,at.z,.145+.035*sin(k),k*2.1+i])
