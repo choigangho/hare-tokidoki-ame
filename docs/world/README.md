@@ -55,8 +55,9 @@ gear.finish()
 - 화분은 `pot_`, `planter_`, `foam_box`로 시작한다. `row(시작,끝,바깥 방향,seed)`는 벽 밑을 따라 크기와 방향을 바꿔 가며 늘어놓고 `[위치, 반지름]` 목록을 돌려준다. `pot_ivy`는 아래로 늘어지므로 선반이나 담 위에 둔다.
 - `mirror`, `mirror_twin`(볼록거울), `sign_stop`(止まれ), `sign_hydrant`(消火栓), `vending`, `vending_old`, `vending_bin`, `postbox`는 앞이 +Z다. 거울에 비친 풍경은 그려 넣은 그림이라 실제 골목을 비추지 않는다. 앞서 만든 `SM_P_` 모델 대신 이것을 쓴다.
 - 집 앞 물건은 `mailbox`, `mailbox_old`, `mailbox_post`, `intercom`, `umbrella_stand`, `umbrella`, `broom_bamboo`, `broom_set`, `bucket`, `bucket_zinc`, `watering_can`, `tap_post`, `tap_wall`, `hose_coil`이다. 빗자루와 `umbrella`는 z=0인 벽에 기댄 모양이다.
+- 빨래는 받침(`dry_stand` 둘 또는 벽의 `dry_bracket` 둘), 장대(`dry_pole`, `dry_bamboo`), 걸리는 것(`hang_towels`, `hang_sheet`, `hang_shirts`, `hang_pinch`, `hang_futon`) 순서로 놓는다. 걸리는 것과 장대는 장대 가운데가 원점이라 같은 높이에 놓으면 맞는다. 바람에 흔들리지는 않는다.
 - 13m(전봇대는 약 23m)보다 멀면 가벼운 모델로 바뀐다. 한 파일에서 `finish`는 한 번만 부르면 된다.
-- 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
+- 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`, 빨래는 `street_laundry.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
 
 ## 맥에서 다른 작업을 하면서 화면 감수하기
 
