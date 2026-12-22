@@ -22,7 +22,27 @@ func part_material(tint: String) -> Material:
 func local_point(at: Vector2) -> Vector3:
 	return (Vector3(at.x,BASE.y,at.y)-BASE)*basis
 
+# N191의 안쪽 모서리는 두 단이 한 격자에 겹쳐 34cm가 된다. 낮은 쪽에 돌 두 장을 받친다.
+const BEND := Rect2(77.5,-122.8,2.6,2.6)
+const SLAB := Vector3(78.74,44.785,-121.78)
+const ACROSS := Vector3(.83,0,.56)
+const SIZE := Vector3(2.20,.51,.79)
+const LOWER := Vector3(79.05,44.555,-121.06)
+const LOWER_SIZE := Vector3(1.64,.42,.84)
+
+func slab_frame(lower := false) -> Basis:
+	var x := Vector3(.91,0,.41).normalized() if lower else ACROSS.normalized()
+	return Basis(x,Vector3.UP,x.cross(Vector3.UP))
+
 func floor_at(at: Vector2,ground: float) -> float:
+	if BEND.has_point(at):
+		var q := (Vector3(at.x,SLAB.y,at.y)-SLAB)*slab_frame()
+		if absf(q.x)<=SIZE.x*.5 and absf(q.z)<=SIZE.z*.5:
+			return maxf(ground,SLAB.y)
+		q = (Vector3(at.x,LOWER.y,at.y)-LOWER)*slab_frame(true)
+		if absf(q.x)<=LOWER_SIZE.x*.5 and absf(q.z)<=LOWER_SIZE.z*.5:
+			return maxf(ground,LOWER.y)
+		return ground
 	var p := local_point(at)
 	if p.z>.01 and absf(p.x-DOOR)<HALF:
 		for i in STOPS.size():
@@ -166,6 +186,8 @@ func build(hill: Node3D) -> void:
 		piece(Vector3(10.107+i*.044,.054,.706),Vector3(.019,.018,.155),"82827b")
 	landing_greenery(hill.tile_beds,beds)
 	stepped_blocks()
+	piece(to_local(SLAB-Vector3.UP*SIZE.y*.5),SIZE,"827e72",basis.inverse()*slab_frame())
+	piece(to_local(LOWER-Vector3.UP*LOWER_SIZE.y*.5),LOWER_SIZE,"8b877b",basis.inverse()*slab_frame(true))
 	finish_parts()
 
 func tread(left: float,right: float,start: float,stop: float,h: float,nose: bool) -> void:
