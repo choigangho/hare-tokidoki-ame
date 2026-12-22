@@ -116,9 +116,9 @@
    - 자기 작업 가지: main보다 뒤처져 있어도 묻지 않고 올린다. 원격의 같은 가지에 내게 없는 커밋이 있으면 멈추고 물어본다. 강제 푸시는 하지 않는다.
    - main에 직접 올릴 때: `git rev-list --left-right --count HEAD...origin/main` 이 `0 0`·`N 0` 이 아니면 멈추고 물어본다.
 4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
-   - **만든 AI 표시**: 작성자는 사용자 이름 그대로 두고, 메시지 맨 끝에 빈 줄 하나를 두고 실제로 작업한 AI를 적는다. 함께 만들었으면 줄을 나눠 모두 적는다. 다른 AI의 이름을 쓰지 않는다.
+   - **만든 AI 표시**: 작성자(author)는 언제나 사용자로 두고 AI를 작성자로 올리지 않는다. 클라우드에서는 커밋하기 전에 `git config user.name`과 `git config user.email`이 사용자 것인지 확인하고, AI로 되어 있으면 `git log`에 있는 사용자의 최근 이름과 주소로 그 저장소에만 설정한다. 메시지 맨 끝에 빈 줄 하나를 두고 실제로 작업한 AI를 적는다. 함께 만들었으면 줄을 나눠 모두 적는다. 다른 AI의 이름을 쓰지 않는다.
      - Codex(챗지피티·아스트라): `Co-Authored-By: Codex <codex@openai.com>`
      - Claude: `Co-Authored-By: Claude <noreply@anthropic.com>`(모델 이름을 붙여도 된다)
      - Antigravity: `Co-Authored-By: Antigravity <334007313+antigravity-for-github[bot]@users.noreply.github.com>`
-   - 2026-12-22에 이 표시를 과거 커밋에도 넣어 main과 열린 PR 가지의 커밋 번호가 바뀌었다. 그 전에 받은 가지는 새 이력에 합치지 말고 새 가지로 옮긴다. 같은 날 빠진 Codex 표시 19개와 Antigravity 주소 37개를 고치며 커밋 번호가 한 번 더 바뀌었다. 강제 푸시는 사용자가 이 두 번만 허락했으며, 앞으로도 강제 푸시는 하지 않는다.
+   - 2026-12-22에 이 표시를 과거 커밋에도 넣어 main과 열린 PR 가지의 커밋 번호가 바뀌었다. 그 전에 받은 가지는 새 이력에 합치지 말고 새 가지로 옮긴다. 같은 날 빠진 Codex 표시 19개와 Antigravity 주소 37개를 고치며 커밋 번호가 한 번 더 바뀌었다. 같은 날 작성자가 Claude로만 된 커밋(main 327개)을 사용자 + Claude로 고치며 세 번째로 바뀌었다. 강제 푸시는 사용자가 이 세 번만 허락했으며, 앞으로도 강제 푸시는 하지 않는다.
 5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. F6 작업은 각자 가지와 PR에 올리고, "main에 합치기" 조건을 채운 뒤 합친다. 그 밖의 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
