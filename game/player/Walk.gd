@@ -298,6 +298,8 @@ func height_at(flat: Vector2) -> float:
 				break
 	if hill and MusicWindow.AREA.has_point(flat):
 		ground = MusicWindow.height(flat,ground)
+	if hill and SchoolParking.BAY_RECT.has_point(flat):
+		ground = SchoolParking.bay_floor(flat,ground)
 	if hill and SchoolParking.AREA.has_point(flat):
 		ground = SchoolParking.floor_at(flat,ground)
 	if hill and SchoolBankSteps.AREA.has_point(flat):
