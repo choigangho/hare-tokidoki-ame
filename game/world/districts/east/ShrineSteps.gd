@@ -161,7 +161,8 @@ func parapet(lips: Array) -> void:
 		var c := Vector3(lip[3],lip[5],-lip[4])
 		var out := c.direction_to(a)
 		var p := a+out*.02
-		if i>0:
+		# 집 앞길(UpperLane.gd)로 들어가는 자리는 담을 끊는다.
+		if i>0 and not (minf(prev.y,p.y)>13.2 and maxf(prev.y,p.y)<13.9):
 			span(prev+Vector3.UP*-.02,p+Vector3.UP*-.02,.27,.66,CEMENT)
 			span(prev+Vector3.UP*.325,p+Vector3.UP*.325,.30,.05,"s#6a6458")
 			if i>38:

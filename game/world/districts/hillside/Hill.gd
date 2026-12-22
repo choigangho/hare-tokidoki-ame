@@ -36,6 +36,7 @@ var sea_top := Handrail.new(.89,.052,.045,.008)
 var sea_low := Handrail.new(.35,.022,.023,0.)
 var sea_high := Handrail.new(.61,.022,.023,0.)
 var curbs := SurfaceTool.new()
+var fence_style := ""
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
 var bay_shrubs := PackedVector3Array()
@@ -1326,9 +1327,11 @@ func east_bridges() -> void:
 	fence([[312.88,189.45,19.39],[313.24,188.65,19.2],[313.66,187.73,19.07],
 		[313.98,186.54,18.91],[314.23,185.58,18.82],[314.49,184.61,18.72],
 		[314.74,183.65,18.61],[315,182.68,18.47],[315.26,181.72,18.37],[315.54,180.65,18.24]],false,true)
+	fence_style = "pipe"
 	fence([[313.75,180.07,18.25],[313.98,179.23,18.12],[314.34,178.29,17.93],
 		[314.66,177.36,17.65],[315,176.4,17.39],[315.34,175.46,17.14],
 		[315.66,174.53,16.95],[316,173.57,16.74],[316.34,172.63,16.57]],false,false,false,false,true)
+	fence_style = "mesh"
 	# 언덕 위 집들을 낮추며 현관 다리는 비탈 위 아파트 하나만 남겼다(HillTerrace.gd).
 	var path := [[317.63,168.3,16.25]]
 	var joins := [[[320.9,167.62,16.35],[321.7,167.99,16.35],[322.45,168.35,16.31],[323.76,168.95,16.21],[324.95,169.5,16.12],[326.15,170.05,16.03],
@@ -1353,9 +1356,16 @@ func east_bridges() -> void:
 				path = [corner]
 				path.append_array(joins[i])
 			# 현관 쪽은 세로살을 넣고 상판 아래 보를 벽체까지 뻗는다.
-			entry_rail(a,b,true,true)
-			rails.append(PackedVector3Array([a,a.lerp(b,.5),b]))
-			limits.append(Rect2(Vector2(a.x,a.z),Vector2.ZERO).expand(Vector2(b.x,b.z)).grow(.35))
+			# 서쪽은 집 앞길에서 올라오는 돌단(UpperLane.gd)이 닿는 만큼 비운다.
+			var parts: Array = [[a,a.lerp(b,.5),b]]
+			if sign_x>0:
+				parts = [[a,a+front*.68],[b.lerp(a,(a.distance_to(b)-2.12)/a.distance_to(b)),b]]
+			for part: Array in parts:
+				entry_rail(part[0],part[-1],true,true)
+				rails.append(PackedVector3Array(part))
+				var low: Vector3 = part[0]
+				var high: Vector3 = part[-1]
+				limits.append(Rect2(Vector2(low.x,low.z),Vector2.ZERO).expand(Vector2(high.x,high.z)).grow(.35))
 			span(a-Vector3.UP*.27-front*.17,b-Vector3.UP*.27,.125,.165,"575c57")
 		var frame := Basis(axis,Vector3.UP,front)
 		var eave := door+Vector3.UP*2.235+front*.405
@@ -1368,6 +1378,7 @@ func east_bridges() -> void:
 			span(anchor+Vector3.UP*1.91,anchor+Vector3.UP*2.18+front*.665,.037,.052,"625349")
 		piece(door+Vector3.UP*2.104+front*.113,Vector3(.35,.053,.16),"e2d9b9",frame)
 	fence(path,false,false,false,false,true)
+	fence_style = ""
 
 func gym_lane() -> void:
 	# 갈림길 콘크리트 판의 배수 홈과 좁은 쇠덮개.
@@ -1425,6 +1436,9 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		gate = [0,2]
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if fence_style!="":
+		lane_fence(path,fence_style=="mesh")
+		return
 	if sea:
 		if not gate.is_empty():
 			var start_index := 0
@@ -1470,6 +1484,29 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 			wood_rail(path.slice(last_index),roof_lane)
 		return
 	wood_rail(path,roof_lane)
+
+# 콘크리트 턱 위의 검은 철망(N118·N113)이나 굵은 흰 관 두 줄(N109·N105)
+func lane_fence(path: PackedVector3Array,mesh_kind: bool) -> void:
+	const BLACK_IRON := "2a2c2d"
+	for i in path.size():
+		var foot := path[i]
+		if mesh_kind:
+			piece(foot+Vector3.UP*.52,Vector3(.05,1.02,.05),BLACK_IRON)
+		else:
+			piece(foot+Vector3.UP*.40,Vector3(.085,.84,.085),"d6d5cd")
+		if i==0:
+			continue
+		var last := path[i-1]
+		span(last-Vector3.UP*.06,foot-Vector3.UP*.06,.24,.34,"8d897f")
+		if not mesh_kind:
+			for h: float in [.38,.74]:
+				span(last+Vector3.UP*h,foot+Vector3.UP*h,.085,.085,"dcdbd3")
+			continue
+		for h: float in [.18,.42,.66,.98]:
+			span(last+Vector3.UP*h,foot+Vector3.UP*h,.026 if h<.9 else .04,.026 if h<.9 else .04,BLACK_IRON)
+		var n := maxi(2,roundi(last.distance_to(foot)/.16))
+		for k in range(1,n):
+			piece(last.lerp(foot,float(k)/n)+Vector3.UP*.56,Vector3(.010,.86,.010),BLACK_IRON)
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
 	curb_run(path,roof_lane)

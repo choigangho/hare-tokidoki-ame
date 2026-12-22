@@ -7,7 +7,7 @@ const BLACK_WOOD := "4#2f2a27"
 const BLACK_PLAIN := "2#3a3330"
 const WHITE_SHEET := "6#d9dad6"
 const WHITE_BOARD := "2#d3d2cb"
-const PINK_WALL := "2#a5786a"
+const PINK_WALL := "2#8f8475"
 const BRICK_BASE := "2#6d4c3e"
 const COTTAGE := "2#cdc3ab"
 const ROOF_RIB := "4a4e52"
@@ -123,7 +123,7 @@ func extrude_gable(w: float,eave: float,peak: float,z: float) -> void:
 		var t := (k+.5)/5.
 		b(w*.5,lerpf(eave,peak,t),z-.03,w*(1.-t),(peak-eave)/5.,.03,"3a3330")
 
-# 뒤채. 아래 두 층은 검은 널벽, 맨 위층은 분홍 벽이고 위 골목 높이에 문이 있다.
+# 뒤채. 아래 두 층은 검은 널벽, 맨 위층은 회갈색 벽이고 위 골목 높이에 문이 있다.
 func apartment_rear() -> void:
 	frame(Vector3(316.8,0,-156.45),Vector3(6.8,0,-3.35)/7.581)
 	const W := 7.58

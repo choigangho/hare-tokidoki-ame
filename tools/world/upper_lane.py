@@ -1,0 +1,83 @@
+"""참배 돌계단 동쪽의 집 앞길과 위 골목(UpperLane.gd). N137·N127·N118·N113·N109·N105.
+s는 B2505 남서 모서리에서 동쪽으로, d는 언덕 아래쪽으로 잰다."""
+import json
+import numpy as np
+from shapely import LineString,Polygon,contains_xy,unary_union
+
+AT = np.array([297.5,156.4]); U = np.array([.9024,.4309]); N = np.array([.4309,-.9024])
+LEVEL = 14.35
+FIRST = [(-1.95,-1.30,13.64),(-1.30,-.95,13.82),(-.95,-.60,14.0),(-.60,-.25,14.18)]
+STAIR,COUNT,RUN,RISE = 18.3,11,.40,.17
+
+
+def spot(s,d):
+    return AT+s*U+d*N
+
+
+AREA = Polygon([spot(-1.2,.32),spot(22.6,.22),spot(22.6,1.42),spot(18.3,1.6),spot(-1.2,1.6)])
+# 골목 북쪽 석축 위. 큰 나무 대신 사람 키만 한 덤불이 이어진다.
+HEDGE = LineString([(321.0,172.9),(322.5,172.75),(324.9,173.35),(329.6,175.65),(334.6,178.2),(340.,180.8)])
+
+
+def clear(name,pos,tri):
+    if not len(tri) or not name.startswith('H_'):
+        return tri
+    q = pos[tri]; e = np.stack([q[...,0],-q[...,2]],-1)-AT; s,d = e@U,e@N
+    gone = (s>-.4).all(1)&(s<20.4).all(1)&(d>.03).all(1)&(d<2.2).all(1)&(q[...,1]>13.6).all(1)&(q[...,1]<18.4).all(1)
+    # 동쪽 박공벽 앞으로 나온 창틀과 현관 부속
+    a = np.array([317.6,167.9]); u = np.array([-.4472,.8944]); n = np.array([.8944,.4472])
+    e = np.stack([q[...,0],-q[...,2]],-1)-a; s,d = e@u,e@n
+    gone |= (s>-.4).all(1)&(s<8.7).all(1)&(d>.03).all(1)&(d<1.6).all(1)&(q[...,1]>15.2).all(1)&(q[...,1]<20.1).all(1)
+    return tri[~gone]
+
+
+def open_rail(runs):
+    """돌계단 오른쪽 담을 집 앞길 폭만큼 끊는다."""
+    out = []
+    for run in runs:
+        run = np.asarray(run)
+        gap = (run[:,2]>13.4)&(run[:,2]<13.7)&(run[:,0]>295.)
+        if gap.any() and not gap.all():
+            i = np.flatnonzero(gap)
+            out += [run[:i[0]],run[i[-1]+1:]]
+        else:
+            out.append(run)
+    return out
+
+
+def paving(z,mask,x0,y0,scale):
+    left,low = 293,152
+    iy,ix = np.indices((18*scale,30*scale))
+    iy += (low-y0)*scale; ix += (left-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    e = np.stack([x,y],-1)-AT; s,d = e@U,e@N
+    shut = (s>-1.2)&(s<22.9)&(d>.0)&(d<1.95)
+    mask[iy[shut],ix[shut]] = True
+    level = np.full(x.shape,np.nan)
+    lane = (d>.36)&(d<1.60)
+    for a,b,h in FIRST:
+        level[lane&(s>=a)&(s<b)] = h
+    level[lane&(s>=-.25)&(s<STAIR)] = LEVEL
+    climb = (d>.26)&(d<1.36)&(s>=STAIR)&(s<STAIR+COUNT*RUN+.15)
+    level[climb] = LEVEL+RISE*np.clip(np.floor((s[climb]-STAIR)/RUN)+1,1,COUNT)
+    # 아파트 현관 다리의 옆이 트인 자리
+    link = (d>.30)&(d<1.36)&(s>=STAIR+COUNT*RUN)&(s<23.75)
+    level[link] = 16.22
+    ok = np.isfinite(level)
+    z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
+
+
+def plants(path):
+    rows = json.loads(path.read_text()); rng = np.random.default_rng(118)
+    zone = AREA.buffer(.5)
+    tall = HEDGE.buffer(3.2)
+    keep = [r for r in rows if not contains_xy(zone,r[1],-r[3]) and not (r[0] in ('kusu','lemon') and 315.5<r[1]<334 and 172<-r[3]<180) and not (r[0] in ('sedge','ajisai') and contains_xy(HEDGE.buffer(.8),r[1],-r[3]))]
+    near = [(r[1],-r[3],r[2]) for r in rows if contains_xy(tall,r[1],-r[3]) and 16.3<r[2]<19.6]
+    print('[town12] 위 골목 자리의 나무와 풀',len(rows)-len(keep),'포기 제거')
+    p = np.array(near)
+    for t in np.arange(.3,HEDGE.length,.62):
+        at = np.array(HEDGE.interpolate(t).coords[0]); k = np.argsort(np.hypot(*(p[:,:2]-at).T))[:3]
+        h = float(np.median(p[k,2]))
+        for side in (0.,.75):
+            keep.append(['shrub',*np.round([at[0]-.42*side+rng.uniform(-.12,.12),h-.32,-(at[1]+.85*side+rng.uniform(-.12,.12)),rng.uniform(.8,1.1),rng.uniform(-3,3)],3).tolist()])
+    path.write_text(json.dumps(keep,separators=(',',':')))
