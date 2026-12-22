@@ -1404,6 +1404,11 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		bounds = Rect2(p,Vector2.ZERO) if path.is_empty() else bounds.expand(p)
 		path.append(foot)
 	# 단마다 폭이 달라지는 곳은 지주를 단 밖으로 보내지 않는 범위에서 완만하게 잇는다.
+	var n142 := roof_lane and path[0].distance_squared_to(Vector3(147.16,37.12,-158.71))<.001
+	if n142:
+		preload("res://world/districts/west/LookoutBank.gd").bend_wall(path)
+		for point in path:
+			bounds = bounds.expand(Vector2(point.x,point.z))
 	var source := path.duplicate()
 	if not entry and not bank and not farm:
 		for i in range(1,path.size()-1):
@@ -1461,12 +1466,12 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		if last_index<path.size()-1:
 			wood_rail(path.slice(last_index),roof_lane)
 		return
+	if n142:
+		preload("res://world/districts/west/LookoutBank.gd").stair_wall(self,path,tile_beds)
+		path = path.slice(9)
 	wood_rail(path,roof_lane)
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
-	if roof_lane and path[0].distance_squared_to(Vector3(147.16,37.12,-158.71))<.001:
-		preload("res://world/districts/west/LookoutBank.gd").stair_wall(self,path,tile_beds)
-		path = path.slice(9)
 	curb_run(path,roof_lane)
 	wood_top.run(path)
 	wood_bar.run(path)
