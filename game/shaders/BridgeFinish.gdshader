@@ -28,9 +28,7 @@ void fragment() {
 		ROUGHNESS = .58+rust*.32;
 	} else {
 		float side = 1.1-abs(p.z);
-		if (p.x>corner-1.1) {
-			side = min(1.1-(p.x-corner),min(1.1+p.z,max(1.1-p.z,p.x-corner+1.1)));
-		}
+		if (p.x>corner) side = 1.4-abs(p.z+.25);
 		float edge = 1.-smoothstep(.07,.35,side+.14*(broad-.17));
 		float stain = edge*(.17+.45*grime);
 		vec3 stone = tint*(.13+1.51*broad+fine*.82);

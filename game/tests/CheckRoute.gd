@@ -228,7 +228,9 @@ func run() -> void:
 				points.append(Vector3(281.28,0,-211.55))
 			if name == "RIKKYO":
 				var bridge := town.walker.bridge
-				for location: Vector3 in [Vector3(23,0,1), Vector3(24,0,14.8), Vector3(bridge.length,0,14.8), Vector3(bridge.length,0,0), Vector3(-1,0,0)]:
+				for location: Vector3 in [Vector3(bridge.length+3.6,0,1.55), Vector3(bridge.length+7.4,0,1.55),
+						Vector3(bridge.length+bridge.END+2.6,0,1.55), Vector3(bridge.length+bridge.END+2.6,0,bridge.SHIFT),
+						Vector3(bridge.length+bridge.LAND_B,0,bridge.SHIFT), Vector3(bridge.length+bridge.START,0,0), Vector3(-1,0,0)]:
 					points.append(bridge.to_global(location))
 				points.append(Vector3(245,0,-118))
 				points.append(Vector3(239,0,-126.68))
@@ -2001,17 +2003,18 @@ func check_bridge() -> void:
 				return
 	for side: float in [-1.,1.]:
 		var rail := b.grip_path(side)
-		for i in range(3,6):
+		for i: int in [2,4,5]:
 			for j in range(21):
 				var grip := rail[i].lerp(rail[i+1],j/20.)
-				if absf(grip.y-b.step_height(grip.z)-.85)>.002 or absf(grip.x-b.length-side*(b.HALF-.134))>.002:
+				var inside: float = side*(b.HALF-.134) if i==2 else b.SHIFT+side*(b.WIDE-.10)
+				if absf(grip.y-b.step_height(grip.x)-.85)>.002 or absf(grip.z-inside)>.002:
 					push_error("[town] 육교 손잡이가 층계참과 어긋남 %s"%grip)
 					failed = true
 					return
-		# 같은 쪽 난간을 따라 모퉁이를 돌아가며 보행선과 기둥 간섭을 본다.
+		# 같은 쪽 난간을 따라 참에서 벌어지는 아랫단까지 보행선과 기둥 간섭을 본다.
 		var path := PackedVector3Array()
-		for local: Vector3 in [Vector3(-1.2,0,-side*.64),Vector3(b.length+side*.64,0,-side*.64),
-				Vector3(b.length+side*.64,0,b.END+.75)]:
+		for local: Vector3 in [Vector3(-1.2,0,side*.64),Vector3(b.length+b.LAND_A+.1,0,side*.64),
+				Vector3(b.length+b.LAND_B-.1,0,b.SHIFT+side*.92),Vector3(b.length+b.END+1.2,0,b.SHIFT+side*.92)]:
 			path.append(b.to_global(local))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
@@ -2028,7 +2031,7 @@ func check_bridge() -> void:
 	for upper: bool in [true,false]:
 		var path := PackedVector3Array()
 		if upper:
-			for point: Vector3 in [Vector3(b.length,0,b.END+1.2),Vector3(b.length,0,0),Vector3(-1.2,0,0)]:
+			for point: Vector3 in [Vector3(b.length+b.END+2.4,0,b.SHIFT),Vector3(b.length+b.LAND_B,0,b.SHIFT),Vector3(b.length+b.START,0,0),Vector3(-1.2,0,0)]:
 				path.append(b.to_global(point))
 		else:
 			for point: Vector3 in [Vector3(22,0,8),Vector3(22,0,-8)]:
@@ -3940,9 +3943,9 @@ func check_avenue() -> void:
 		var b := bridge.to_local(edges[i+1])
 		for j in range(11):
 			var p := a.lerp(b,j/10.0)
-			var dx := maxf(0,absf(p.x-bridge.length)-bridge.HALF-0.07)
-			var dz := absf(p.z-clampf(p.z,-bridge.HALF,bridge.END))
-			clearance = minf(clearance,Vector2(dx,dz).length()-0.095)
+			# 걷는 높이로 내려오는 것은 두 원기둥이다. 계단 자체는 연석 위를 지나지 않는다.
+			for at: Vector2 in bridge.COLUMNS:
+				clearance = minf(clearance,Vector2(p.x-bridge.length,p.z).distance_to(at)-.215-.095)
 	if clearance<0.65:
 		push_error("[town] 계단 옆 연석 간격 부족 " + str(clearance))
 		failed = true
@@ -4079,11 +4082,12 @@ func check_camera_lane() -> void:
 	var start := Vector2(261.22,-83.7)
 	var axis := Vector2(2.51,4.03).normalized()
 	var outward := Vector2(axis.y,-axis.x)
-	for offset: float in [1.33,2.04,2.87]:
+	# 가게 벽은 계단과 나란하지 않다. 계단 난간에서 같은 거리로 걷도록 벽에서 떨어진 값을 줄여 간다.
+	for line: float in [1.31,1.41,1.51]:
 		var path := PackedVector3Array()
 		for i in range(87):
 			var x := -.35+i*.1
-			var p := start+axis*x+outward*offset
+			var p := start+axis*x+outward*(line-.108*x)
 			var h := walker.height_at(p)
 			if not is_finite(h) or (not path.is_empty() and absf(h-path[-1].y)>.151):
 				push_error("[town] 카메라 골목 포장 단차 %s 높이 %.3f"%[p,h])
@@ -4117,6 +4121,9 @@ func check_kiriya() -> void:
 		var normal := edge.normalized().rotated(PI/2)
 		var middle := edges[i]+edge*.5
 		var start := middle+normal*1.15
+		# 카메라 진열장 앞은 1.15 m 뒤가 바로 육교 계단 옆판이다.
+		if not is_finite(walker.bridge.floor_for(start,3.45,3.45)):
+			start = middle+normal*.72
 		walker.reset()
 		walker.foot_y = walker.height_at(start)
 		if not is_finite(walker.foot_y):
@@ -4174,8 +4181,8 @@ func check_kiriya() -> void:
 		print("[town] 빵집 진열장과 옆문 골목 왕복 통과")
 	# 창고 앞에서 커피 창을 지나 모서리를 돌아 진열장 앞으로 들어간다.
 	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
-		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.58,0,-82.37),
-		Vector3(265,0,-80),Vector3(265,0,-74),Vector3(264,0,-68.5),Vector3(266.375,0,-61.125)])
+		Vector3(260.85,0,-85.13),Vector3(262.31,0,-84.68),Vector3(263.41,0,-82.45),
+		Vector3(264.62,0,-79.90),Vector3(265,0,-74),Vector3(264,0,-68.5),Vector3(266.375,0,-61.125)])
 	walker.reset()
 	walker.foot_y = walker.height_at(Vector2(way[0].x,way[0].z))
 	walker.eye = way[0]+Vector3.UP*(walker.foot_y+walker.EYE)
