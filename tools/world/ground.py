@@ -41,6 +41,7 @@ import north_ridge
 
 import numpy as np
 import rail_east
+import rail_side
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -252,6 +253,7 @@ def build_walk(read, tmp, plan, dest, additions):
     east_doors.paving(z,obstacles,X0,Y0,SCALE)
     east_steps.paving(z,obstacles,X0,Y0,SCALE)
     quay.paving(z,obstacles,X0,Y0,SCALE)
+    rail_side.paving(z,obstacles,X0,Y0,SCALE)
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)

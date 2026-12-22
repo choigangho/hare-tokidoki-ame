@@ -37,6 +37,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import rail_east
+import rail_side
 import bath_path
 import grove
 
@@ -175,7 +176,7 @@ def read(path, *, street=False, scatter=False):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = trim(path.name,m['name'],pos,normals,triangles)
             if not scatter:
-                pos = lane_shore.lower(m['name'],pos)
+                pos = rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -853,6 +854,7 @@ def bake(tmp):
     avenue_shops.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
+    rail_side.shrubs(trees,world)
     grove.clear(tmp/'trees.json')
     gym_stairs.clear_buried(tmp/'trees.json')
     east_doors.garden(tmp/"trees.json",read)

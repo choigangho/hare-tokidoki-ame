@@ -92,7 +92,8 @@ func drain_lid(a: Vector3,b: Vector3,i: int) -> void:
 # 0 주황 선, 1 차로를 나누는 점선, 2 선로 쪽 연석, -1 남쪽 흰 선, -2 난간 밑 남쪽 연석.
 func lane(i: int,which: int) -> Vector3:
 	# 육교 동쪽(N226)은 차도가 지도 중심선보다 선로 쪽으로 1.2 m 치우친다. 선로 쪽 보도는 약 2.6 m만 남는다.
-	var past := smoothstep(70,88,i)*(1.-smoothstep(103,116,i))
+	# 치우친 채로 EastAvenue.gd의 건널목 앞까지 이어진다(N193).
+	var past := smoothstep(70,88,i)
 	var near := smoothstep(36,54,i)
 	var far := 1.-smoothstep(76,92,i)
 	if which<0:
@@ -112,7 +113,7 @@ func wide(i: int) -> void:
 	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
 	if i>=46 and i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
-	if i<44 or i>=110:
+	if i<44:
 		lane_strip(i,2,-.28,0.38,0.003,0.016,"88867c")
 	# 선로 쪽은 어른 발목 높이의 도톰한 블록 연석이다(N253·N264).
 	lane_strip(i,2,.05,0.24,0.05,0.18,"88867c")

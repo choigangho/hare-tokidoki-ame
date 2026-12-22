@@ -155,6 +155,7 @@ func run() -> void:
 		check_avenue_shops()
 		check_back_lane()
 		check_east_avenue()
+		check_rail_walk()
 		check_repair_shop()
 		check_citrus_loop()
 		check_sail_row()
@@ -3603,7 +3604,7 @@ func check_sail_lane() -> void:
 func check_east_avenue() -> void:
 	var walker := town.walker
 	var road := walker.east_avenue as EastAvenue
-	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=9:
+	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=7:
 		push_error("[town] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
@@ -3680,7 +3681,42 @@ func check_east_avenue() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 아홉 줄 통과")
+	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
+
+# 선로 쪽 보도에서 건널목 포장까지. 울타리와 전차선 기둥 받침은 막혀 있어야 한다.
+func check_rail_walk() -> void:
+	var walker := town.walker
+	var walk := town.get_node("RailWalk")
+	for shift: float in [.45,.9,1.35]:
+		var path := PackedVector3Array()
+		for t: float in [-16.,-12.,-8.,-4.,0.,4.,8.,12.,15.6,17.5,17.6]:
+			var p: Vector3 = walk.spot(t,8.3 if t>17.55 else walk.reach(walk.kerb,t)+(minf(shift,.5) if t>15.5 else shift))
+			p.y = walker.height_at(Vector2(p.x,p.z))
+			if not is_finite(p.y):
+				push_error("[town] 선로 쪽 보도 바닥 없음 "+str(p))
+				failed = true
+				return
+			if t> -11. and t<12. and absf(p.y-walk.top(t))>.03:
+				push_error("[town] 선로 쪽 보도의 보이는 높이와 발 높이 차이 "+str(p))
+				failed = true
+				return
+			path.append(p)
+		walker.reset()
+		walker.foot_y = path[0].y
+		walker.eye = path[0]+Vector3.UP*walker.EYE
+		for direction in 2:
+			follow(path)
+			if failed:
+				return
+			path.reverse()
+	for t: float in [-10.,-4.,2.,8.,14.]:
+		var p: Vector3 = walk.spot(t,walk.reach(walk.fence,t))
+		walker.foot_y = walk.top(t)
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 선로 울타리 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 선로 쪽 보도 세 줄 왕복과 울타리 충돌 통과")
 
 func check_repair_shop() -> void:
 	var walker := town.walker
@@ -5992,8 +6028,8 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 19개와 육교 서쪽 보도의 전차선 기둥(N264) 하나
-	if posts.size()!=20:
+	# 역 구내 19개와 큰길 보도의 전차선 기둥 둘(N264·N193)
+	if posts.size()!=21:
 		push_error("[town] 역 구내 지지대 누락")
 		failed = true
 		return

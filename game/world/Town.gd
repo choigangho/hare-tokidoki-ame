@@ -705,12 +705,18 @@ func _ready() -> void:
 		for role: Dictionary in world.roles:
 			if role.id == "SANDO_X":
 				crossing = Vector2(role.at[0],-float(role.at[1]))
+		var rail_posts := PackedVector3Array()
 		for rail_line: Dictionary in world.rails:
 			var tracks := Tracks.new()
 			add_child(tracks)
 			tracks.build(rail_line,crossing,village.ballast_texture())
 			if not tracks.edge.is_empty():
 				walker.track_edge = tracks.edge
+				rail_posts = tracks.fence_posts
+		var rail_walk := preload("res://world/districts/east/RailWalk.gd").new()
+		rail_walk.name = "RailWalk"
+		add_child(rail_walk)
+		rail_walk.build(avenue,walker.east_avenue,rail_posts,village.surfaces.get("Asphalt031"))
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)
