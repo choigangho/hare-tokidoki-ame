@@ -7,14 +7,14 @@ const NEAR := 62.
 enum {STAND,HOP,AIR}
 ## 감나무(TR_kaki) 가지 위에서 발을 디딜 수 있는 곳. 나무 크기 1일 때의 자리다.
 const BOUGHS := [Vector3(.604,3.789,.905),Vector3(-.219,3.961,-1.086),Vector3(-.528,2.57,.017),Vector3(-.936,3.522,1.167)]
-## 겁내는 거리, 나는 빠르기, 땅에서 옮겨 다니는 빠르기와 한 번에 가는 거리
+## 겁내는 거리, 나는 빠르기, 땅에서 옮겨 다니는 빠르기와 한 번에 가는 거리, 한 마리가 우는 사이(초)
 const HABITS := {
-	"sparrow":{"shy":3.4,"speed":6.2,"pace":.42,"reach":.9,"gap":.17},
-	"pigeon":{"shy":2.1,"speed":7.,"pace":.38,"reach":1.6,"gap":.34},
-	"gull":{"shy":4.2,"speed":6.6,"pace":.4,"reach":1.6,"gap":.75},
-	"wagtail":{"shy":3.,"speed":6.,"pace":.85,"reach":2.6,"gap":.3},
-	"whiteeye":{"shy":2.4,"speed":5.4,"pace":.3,"reach":.6,"gap":.2},
-	"swallow":{"shy":3.,"speed":9.,"pace":.2,"reach":.5,"gap":.24}}
+	"sparrow":{"shy":3.4,"speed":6.2,"pace":.42,"reach":.9,"gap":.17,"talk":[2.5,10.]},
+	"pigeon":{"shy":2.1,"speed":7.,"pace":.38,"reach":1.6,"gap":.34,"talk":[6.,20.]},
+	"gull":{"shy":4.2,"speed":6.6,"pace":.4,"reach":1.6,"gap":.75,"talk":[10.,32.]},
+	"wagtail":{"shy":3.,"speed":6.,"pace":.85,"reach":2.6,"gap":.3,"talk":[5.,16.]},
+	"whiteeye":{"shy":2.4,"speed":5.4,"pace":.3,"reach":.6,"gap":.2,"talk":[]},
+	"swallow":{"shy":3.,"speed":9.,"pace":.2,"reach":.5,"gap":.24,"talk":[5.,20.]}}
 ## 맴도는 새: 중심(항구는 부두 기준), 반지름, 각속도, 위아래 폭
 const LOOPS := [
 	["gull","quay",Vector3(3.,9.5,31.),Vector2(21.,13.),.31,2.1,3],
@@ -33,13 +33,17 @@ class One extends RefCounted:
 	var wait := 0.
 	var flee := -1.             # 0보다 크면 그만큼 뒤에 날아오른다
 	var landing := 0.           # 내려앉아 바라볼 방향
+	var talk := 0.              # 다음에 울 때까지
 	var bold := 0.              # 막 옮겨 앉은 높은 자리에서 버티는 시간
 
+const Voices := preload("res://world/animals/Voices.gd")
+var voices: Voices
 var walker: Walk
 var flocks: Array[Dictionary] = []
 var loops: Array[Dictionary] = []
 var roofs: Array[Dictionary] = []
 var seconds := 0.
+var howl := 12.                 # 갈매기가 다시 길게 울 수 있는 때
 var rng := RandomNumberGenerator.new()
 
 ## wires 는 [시작, 끝, 처짐], rails 는 [시작, 끝] 의 목록이다.
@@ -73,7 +77,7 @@ func build(town_walker: Walk,houses: Array,wires: Array,dock: Node3D) -> void:
 		var turn: float = dock.global_rotation.y if row[1]=="quay" else 0.
 		for i in int(row[6]):
 			var bird := hatch(row[0])
-			loops.append({"bird":bird,"center":center,"turn":turn,"radii":row[3],"rate":row[4]*(1.-.06*i),"sway":row[5],"seed":i*2.17+loops.size()*.61})
+			loops.append({"bird":bird,"center":center,"turn":turn,"radii":row[3],"rate":row[4]*(1.-.06*i),"sway":row[5],"kind":row[0],"talk":rng.randf_range(1.,9.),"seed":i*2.17+loops.size()*.61})
 	sample_loops(0.)
 
 func hatch(kind: String) -> Bird:
@@ -118,6 +122,8 @@ func flock(kind: String,many: int,home: Vector2,radius: float,seats: PackedVecto
 		group.birds.append(one)
 		settle(one,Vector3(seat.x,seat.y,seat.z),seat.w if one.high else rng.randf()*TAU)
 		one.wait = rng.randf_range(.5,5.)
+		if not habit.talk.is_empty():
+			one.talk = rng.randf_range(0.,habit.talk[1])
 
 ## 자리 하나를 고른다. w 는 바라볼 방향이고 자리가 없으면 INF 다. away 가 있으면 거기서 먼 곳을 고르고, 없으면 그중 가장 먼 곳이다.
 func pick(group: Dictionary,high: bool,away: Vector3) -> Vector4:
@@ -239,8 +245,35 @@ func launch(group: Dictionary,one: One,high: bool,away: Vector3) -> bool:
 		one.clock = 0.
 		one.span = maxf(.35,(bend[0].distance_to(bend[1])+bend[1].distance_to(bend[2])+bend[2].distance_to(bend[3]))/float(group.habit.speed))
 		one.bird.play("fly",.08)
+		flutter(group,one)
 		return true
 	return false
+
+## 날갯소리. 비둘기가 떼로 놀라면 우르르 나는 소리를 한 번 내고, 나머지는 한 마리씩 낸다.
+func flutter(group: Dictionary,one: One) -> void:
+	if voices==null:
+		return
+	var at := one.bird.position
+	if group.kind=="pigeon" and group.calm<1.5:
+		if seconds-float(group.get("rush",-9.))>3. and group.birds.size()>2:
+			group["rush"] = seconds
+			voices.say("flock",at)
+		return
+	if group.kind in ["pigeon","gull"]:
+		voices.say("wing",at)
+	else:
+		voices.say("flit",at,3. if group.calm<1.5 else -3.)
+
+## 평소의 울음. 막 놀란 무리는 잠시 조용하다가 다시 재잘거린다.
+func chatter(group: Dictionary,one: One) -> void:
+	var span: Array = group.habit.talk
+	one.talk = rng.randf_range(span[0],span[1])
+	if voices==null or (group.calm<4. and group.kind!="gull"):
+		return
+	# 참새는 한 마리가 두세 번 이어 짹짹거리기도 한다
+	if group.kind=="sparrow" and rng.randf()<.45:
+		one.talk = rng.randf_range(.16,.5)
+	voices.say(group.kind,one.bird.position+Vector3.UP*.1)
 
 func soar(one: One,delta: float) -> void:
 	one.clock += delta
@@ -301,6 +334,9 @@ func live(group: Dictionary,foot: Vector3,delta: float) -> void:
 				one.flee = .02+maxf(0.,gap-closest)*.12+rng.randf()*.22
 	for one: One in group.birds:
 		one.bold -= delta
+		one.talk -= delta
+		if one.talk<0. and not habit.talk.is_empty():
+			chatter(group,one)
 		if one.state==AIR:
 			soar(one,delta)
 			continue
@@ -394,3 +430,10 @@ func sample_loops(t: float) -> void:
 		turn_to(bird,Basis.looking_at(after-before,pull))
 		var beat := fposmod(t+loop.seed*3.1,2.3 if bird.kind=="swallow" else 7.4)<(1.1 if bird.kind=="swallow" else 2.6)
 		bird.play("fly" if beat else "glide",.25)
+		if voices and t>float(loop.talk):
+			loop.talk = t+(rng.randf_range(7.,24.) if loop.kind=="gull" else rng.randf_range(4.,14.))
+			# 길게 우는 소리는 하나뿐이라 드물게만 낸다
+			var long: bool = loop.kind=="gull" and t>howl and rng.randf()<.3
+			if long:
+				howl = t+rng.randf_range(50.,110.)
+			voices.say("gull_long" if long else loop.kind,center)
