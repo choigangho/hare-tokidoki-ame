@@ -25,7 +25,7 @@ void fragment() {
 	float edge = wash(p)*.52 + wash(p*3.1)*.23 + wash(p*8.7)*.15 + dust*.1;
 	float rain = wash(p*vec2(10.,.45));
 	float peel = smoothstep(.53,.57,edge*.92+.08*rain);
-	vec3 render = mix(vec3(.47,.381,.274),vec3(.67,.585,.46),edge);
-	ALBEDO = mix(render,vec3(.303,.297,.267),peel)*(.68+.35*dust+.21*rain);
+	vec3 render = mix(vec3(.276,.243,.214),vec3(.438,.391,.35),edge);
+	ALBEDO = mix(render,vec3(.205,.199,.186),peel)*(.64+.32*dust+.32*rain);
 	ROUGHNESS = .94;
 }

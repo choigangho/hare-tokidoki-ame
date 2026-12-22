@@ -7,8 +7,6 @@ const TREES := [
 	["ajisai",-18.84,2.765,-23.63,1.21,2.17],["sedge",-18.51,2.751,-23.16,.84,1.75],
 	["sedge",-17.33,2.765,-21.94,1.32,1.62],["sedge",-17.68,2.751,-21.55,1.29,2.17],
 	["meadow",-17.67,2.757,-21.34,1.1,.67],["meadow",-18.32,2.765,-20.74,1.16,1.82],
-	["kusu",61.43,2.99,-14.32,0.68,-0.27],["kaki",69.35,2.98,-16.02,0.80,-2.69],
-	["kaki",80.32,3.03,-18.35,0.56,-0.25],["kaki",127.84,3.26,-32.03,0.52,-1.57],
 	["sedge",59.22,2.82,-16.88,0.74,2.15],["sedge",60.19,2.82,-17.28,1.13,-1.46],
 	["meadow",62.23,2.87,-17.08,1.12,-0.73],["meadow",63.26,2.90,-17.07,1.09,-2.89],
 	["sedge",64.24,2.91,-17.13,1.05,1.22],["meadow",69.20,2.93,-17.93,0.80,1.06],
@@ -28,6 +26,16 @@ var covers := PackedVector3Array()
 var guard := PackedVector3Array()
 var shop_line := PackedVector3Array()
 var track_line := PackedVector3Array()
+
+func part_material(tint: String) -> Material:
+	if tint!="north_lot":
+		return super.part_material(tint)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/Avenue.gdshader")
+	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("paint",Color("767474"))
+	mat.set_shader_parameter("stripe",false)
+	return mat
 
 func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	grain = asphalt
@@ -61,6 +69,15 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		if p.x>=57. and p.x<149.:
 			var row := smoothstep(97.,102.,p.x)*(1.-smoothstep(109.,115.,p.x))
 			var foot := p-side*(4.025+1.9*row)
+			# 울타리 앞의 자전거 면은 차도 경사에 맞추되 계단 입구는 건너뛴다.
+			if foot.x>79. and foot.x<115. and (foot.x<93.4 or foot.x>97.):
+				var end := line[i+1]
+				var t := smoothstep(97.,102.,end.x)*(1.-smoothstep(109.,115.,end.x))
+				var width_a := 4.025+1.9*row
+				var width_b := 4.025+1.9*t
+				var a := p-side*(width_a+1.18)*.5
+				var b := end-v*(width_b+1.18)*.5
+				span(a,b,maxf(width_a,width_b)-1.2,.045,"north_lot")
 			# 5장 역 지하도 앞의 대기 공간. 선로 쪽으로 돌아 나와 건물 쪽 접근로를 비운다.
 			if foot.x>=93.4 and foot.x<96.8:
 				if guard[-1].x<93.4:
@@ -85,6 +102,11 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			if edge==track_line and edge[i].x>80. and edge[i].x<117.:
 				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
+	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.
+	for j in 13:
+		var x := 59.+j
+		var depth := 5.7-.29*j
+		piece(Vector3(x,2.99+.007*j,-16.85-.055*j+depth*.5),Vector3(1.001,.19,depth),"north_lot")
 	park_approach(roads,walker)
 	finish_parts()
 

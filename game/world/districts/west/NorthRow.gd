@@ -78,7 +78,7 @@ func balcony(x: float,w: float,base := 4.75) -> void:
 		panel(x+w*(float(i)/count-.5),base+.59,.016,.89,"9caaa9",.311)
 
 func shops() -> void:
-	for item in [[-17.05,8.15,6.35,"e7e2d7"],[-6.96,8.84,10.1,"washed_render"],[ .94,6.91,13.85,"554339"],[8.07,7.36,10.6,"747e8e"]]:
+	for item in [[-17.05,8.15,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[8.07,7.36,10.6,"747e8e"]]:
 		var x: float = item[0]
 		var w: float = item[1]
 		var h: float = item[2]
@@ -112,8 +112,11 @@ func shops() -> void:
 	piece(Vector3(13.85,.12,-7.53),Vector3(4.2,.237,6.06),"6b6968",Basis(Vector3.RIGHT,.033))
 	boundary(11.75,-5.99,15.95,-5.99)
 	setback = 1.24
-	shutter(-9.52,2.11,"a4a39f")
-	shutter(-6.24,4.21,"989898")
+	shutter(-9.52,2.11,"777571")
+	for j in 2:
+		shutter(-7.29+2.1*j,2.04,"747473")
+	panel(-7.32,2.91,6.62,.4,"adaaa1",.33,.32)
+	panel(-7.32,3.09,6.62,.084,"86503c",.31,.38)
 	for k in 17:
 		var r := -11.18+fmod(k*3.672,6.9)
 		panel(r,2.81,.034+.096*absf(sin(k)),.043+.086*absf(cos(k*4.)),"906449",.412)
@@ -121,11 +124,11 @@ func shops() -> void:
 		for j in 2:
 			var x := -9.26+4.22*j
 			if i==1:
-				window(x,7.95,2.25,1.96,3)
+				window(x,8.16,1.78,1.55,3)
 			else:
-				panel(x,4.72,2.13,1.92,"af8c65",.24)
+				panel(x+.18,4.87,1.76,1.92,"885e45",.24)
 				for k in 31:
-					panel(x,3.82+.06*k,2.14,.012,"907354",.27)
+					panel(x+.18,3.97+.06*k,1.77,.017,"573e32",.27)
 	var drains := {}
 	tube(drains,Vector3(-11.18,4.94,FRONT-1.09),.052,10.04,"786a5b")
 	for j in 8:
@@ -136,7 +139,7 @@ func shops() -> void:
 	for j in 3:
 		panel(-3.32,.09+j*.145,1.27,.145,"a19c92",.69-j*.21,.34)
 	boundary(-4.,FRONT-.38,-2.68,FRONT-.38)
-	window(-3.39,4.32,.86,.69,2)
+	window(-3.17,5.18,.74,.56,2)
 	panel(-3.45,1.28,1.02,2.47,"767a77",.18)
 	panel(-3.45,1.22,.88,2.21,"929fa4",.22)
 	for k in 3:
@@ -163,9 +166,9 @@ func shops() -> void:
 	for j in 116:
 		panel(4.43+.063*j,6.66,.017,7.14,"656978",.078,.033)
 	setback = 1.24
-	panel(.94,8.62,6.91,10.48,CREAM,.06)
+	panel(1.39,8.62,6.01,10.48,CREAM,.06)
 	for j in 63:
-		panel(.94,3.48+.162*j,6.91,.012,"bfbab1",.095)
+		panel(1.39,3.48+.162*j,6.01,.012,"bfbab1",.095)
 	for j in 3:
 		window(1.19,6.08+3.*j,3.99,2.01,4)
 		if j==0:
@@ -176,6 +179,15 @@ func shops() -> void:
 		else:
 			panel(1.19,4.97+3.*j,4.4,.09,SASH,.23)
 	store(1.32,4.84,true)
+	# 꽃집과 옆집 경계의 양면 돌출 간판. 가게 안쪽이 아닌 길 양편에서 읽힌다.
+	var blade := Vector3(-1.58,3.78,FRONT-setback+.83)
+	piece(blade,Vector3(.19,2.55,.96),"754c39")
+	for side: float in [-1.,1.]:
+		piece(blade+Vector3.RIGHT*.099*side,Vector3(.018,2.46,.88),"e3e0d7")
+		for k in 4:
+			letter("青凪花店"[k],blade+Vector3(.116*side,.81-.54*k,0),.42,"394c48",side*PI*.5)
+	for dy: float in [-1.,1.]:
+		piece(blade+Vector3(0,dy,-.65),Vector3(.09,.085,.52),"623c31")
 	setback = 0.
 	store(-16.01,5.28,false)
 	for j in 72:
@@ -204,8 +216,8 @@ func store(x: float,w: float,blue: bool) -> void:
 	if blue:
 		shop_front(x,w)
 		panel(x,.056,w+.5,.183,"b79676",.81,.41)
-		panel(x,3.38,w+.63,.98,"665c58",.38,.34)
-		panel(x,3.9,w+.75,.06,"4a4340",.37,.56)
+		panel(x,3.38,w+1.14,.98,"524641",.38,.34)
+		panel(x,3.9,w+1.18,.06,"4a4340",.37,.56)
 		for j in 83:
 			var tall := absi(j-41)>33
 			panel(x+(j-41)*.066,1.98 if tall else 3.38,.021,3.74 if tall else .94,"544b48",.56)
@@ -305,10 +317,10 @@ func store(x: float,w: float,blue: bool) -> void:
 		plant("shrub",Vector3(x-2.5,.031,FRONT+.61),.7,2.5)
 	boundary(x-w*.5,FRONT+.82-setback,x+w*.5,FRONT+.82-setback)
 	if blue:
-		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w-.58,.081,1.18),"7597a1",Basis(Vector3.RIGHT,.21))
-		for j in 27:
-			panel(x+(j-13.)*.156,2.57,.159,.19,"6795a6",1.16)
-			panel(x+(j-13.)*.156,2.48,.121,.047,"6893a5",1.16)
+		piece(Vector3(x,2.77,FRONT+.59-setback),Vector3(w+.43,.081,1.18),"7597a1",Basis(Vector3.RIGHT,.21))
+		for j in 34:
+			panel(x+(j-16.5)*.156,2.57,.159,.19,"6795a6",1.16)
+			panel(x+(j-16.5)*.156,2.48,.121,.047,"6893a5",1.16)
 	else:
 		panel(x+.12,2.97,5.84,1.02,"f0f0ec",.5,.82)
 		for j in 6:
@@ -361,25 +373,26 @@ func verge(x: float) -> float:
 func rail_edge() -> void:
 	var places := []
 	var angles := []
-	for j in 46:
-		var x := -22.+.746*j+.047*sin(j*4.1)
+	for j in 71:
+		var x := -22.+.478*j+.026*sin(j*4.1)
 		# 기존 지하도 계단 진입부를 비운다.
-		if x> -11. and x< -7.4 or j in [1,37,42,44]:
+		if x> -11. and x< -6.8 or j in [1,58,65,69]:
 			continue
 		if absf(x+6.65)<.4 or absf(x+18.09)<.69 or absf(x+5.3)<.47:
 			continue
-		var z := maxf(2.28,verge(x)-1.19)+.075*sin(j*1.37)
+		var z := maxf(2.28,verge(x)-1.05)+.053*sin(j*1.37)
 		if absf(x-.5)<.97:
 			z -= .39
-		var at := Vector3(x,.006*x,z)
+		var at := Vector3(x,.006*x+.018,z)
 		places.append(at)
-		angles.append(.23*sin(j*2.7))
-		boundary(x,z-.89,x,z+.91)
-	bicycles(places,angles,["303745","494a48","7e3539","374c5c","928f87"])
+		angles.append(PI+.116*sin(j*2.7))
+		var run := Basis(Vector3.UP,angles[-1])*Vector3.BACK*.9
+		boundary(x-run.x,z-run.z,x+run.x,z+run.z)
+	bicycles(places,angles,["242632","333634","542e32","223448","616264"])
 	var pipes := {}
 	for j in 119:
 		var x := -22.+j*.29
-		if x> -11. and x< -7.4:
+		if x> -11. and x< -6.8:
 			continue
 		var base := Vector3(x,.006*x,verge(x)-.12+.07*sin(j*2.3))
 		for stem in 6:
@@ -440,6 +453,15 @@ func rail_edge() -> void:
 
 # 역 뒤 저층부와 옥탑. 선로에서 보이는 면 외의 깊이와 뒷면은 추정.
 func skyline() -> void:
+	# 서쪽 굽이 너머의 흰 부속동. 철망과 선로 사이 빈터 뒤에 둔다.
+	var shed := to_local(Vector3(62.,2.89,-12.82))
+	var axes_shed := basis.inverse()*Basis(Vector3.UP,.07)
+	piece(shed+Vector3.UP*1.6,Vector3(6.4,3.42,2.88),"dfdeda",axes_shed)
+	piece(shed+Vector3.UP*3.34,Vector3(6.66,.18,3.11),"b7b9b8",axes_shed)
+	for k in 3:
+		var opening := shed+axes_shed*Vector3(-2.+k*2.,1.8,-1.47)
+		piece(opening,Vector3(1.55,1.06,.08),"8a8d89",axes_shed)
+		piece(opening-axes_shed.z*.05,Vector3(1.43,.95,.05),"4e5659",axes_shed)
 	for house in [[37.8,35.2,16.4,6,"806d64"],[88.,46.,13.,4,"b7ac9d"],[136.,27.,16.,5,"b1afa5"],[153.,21.,17.6,3,"9c9284"],[176.,2.,23.,5,"995e4f"]]:
 		var floors: int = house[3]
 		var w: float = house[2]
