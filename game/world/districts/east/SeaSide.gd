@@ -17,6 +17,7 @@ const CAPSTONE := "stone_cap"
 const CURB := [[17.7,5.25],[18.,5.25],[20.,5.29],[22.,5.65],[24.,6.16],[26.,6.68],[28.,7.19],[30.,7.70],[32.,7.93],[36.,8.34],[40.,8.76],[44.,9.19]]
 const EAST_WALL := 8.45
 const PIER_WALK_END := 43.
+const ROAD_PAINT := "road_paint"
 const LAMP_GREEN := "7d8d86"
 const BUOYS := [[-14.5,19.8,.24,"d86a38"],[-13.2,21.6,.20,"dedbd0"],[-16.8,23.4,.22,"2d3133"],[-8.6,28.4,.24,"d86a38"],[-6.1,30.2,.20,"dedbd0"],
 	[-3.4,27.2,.18,"dedbd0"],[8.8,29.6,.24,"d86a38"],[10.6,31.0,.20,"2d3133"],[13.4,20.2,.22,"dedbd0"],[15.2,21.8,.22,"d86a38"],[24.6,25.2,.20,"dedbd0"],[27.4,27.6,.24,"d86a38"]]
@@ -29,13 +30,15 @@ var clock := 0.
 func source(skin: String) -> Array:
 	match skin:
 		"stone_a":
-			return ["p_granite_tread",1.3,"e6e6e6"]
+			return ["p_mortar_spray",1.6,"c8b7a2"]
 		"stone_b":
-			return ["p_granite_tread",1.1,"c6c8ca"]
+			return ["p_mortar_spray",1.3,"b0a393"]
 		"stone_c":
-			return ["p_granite_tread",1.5,"f4efe6"]
+			return ["p_mortar_spray",1.8,"d6c8b3"]
 		CAPSTONE:
-			return ["p_granite_tread",.9,"ffffff"]
+			return ["p_mortar_spray",1.2,"d3ccbf"]
+		ROAD_PAINT:
+			return ["p_mortar_spray",2.2,"e4e2d8"]
 	return super.source(skin)
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
@@ -44,6 +47,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	pavement_strip(height)
 	sea_wall()
 	east_walk(height)
+	diamonds(height)
 	for u: float in [-14.6,12.8]:
 		harbor_lamp(Vector2(u,5.92))
 	lids()
@@ -246,18 +250,78 @@ func east_walk(height: Callable) -> void:
 			a = next
 
 func sea_code(code: String) -> String:
-	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.31,.295,.275),vec3(.43,.41,.375)","vec3(.33,.33,.325),vec3(.45,.45,.44)")
+	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.31,.295,.275),vec3(.43,.41,.375)","vec3(.35,.35,.35),vec3(.47,.47,.465)").replace("vec3(.38,.325,.28)","vec3(.37,.355,.345)").replace("vec3(.35,.23,.09),vec3(.46,.32,.14)","vec3(.37,.29,.20),vec3(.46,.375,.265)")
 
 # 회녹색 주물 가로등
+# 등이 둘 달린 가로등. 두 등은 도로를 따라 놓인다.
 func harbor_lamp(at: Vector2) -> void:
 	var p := spot(at.x,at.y,WALK_TOP)
 	feet.append(p)
-	for item: Array in [[0.,.10,.21],[.10,.78,.125],[.78,.86,.155],[.86,1.5,.082],[1.5,1.56,.105],[1.56,3.75,.066],[3.75,3.83,.12],[4.34,4.42,.23],[4.42,4.58,.14],[4.58,4.72,.035]]:
+	for item: Array in [[0.,.07,.25],[.07,.16,.21],[.16,.22,.18],[.22,.95,.135],[.95,1.01,.165],[1.01,1.10,.14],[1.10,1.17,.11],[1.17,3.72,.062],[3.72,3.79,.085],[3.79,4.02,.045],[4.02,4.08,.065]]:
 		rod(p+Vector3.UP*(item[0] as float),p+Vector3.UP*(item[1] as float),item[2],LAMP_GREEN)
-	rod(p+Vector3.UP*3.83,p+Vector3.UP*4.34,.160,"efe9d2")
-	for k in 6:
-		var out := Vector3(cos(TAU*k/6.),0,sin(TAU*k/6.))*.168
-		rod(p+out+Vector3.UP*3.80,p+out+Vector3.UP*4.37,.013,LAMP_GREEN)
+	# 밑동의 세로 홈
+	for k in 10:
+		var out := Vector3(cos(TAU*k/10.),0,sin(TAU*k/10.))*.135
+		rod(p+out+Vector3.UP*.24,p+out+Vector3.UP*.92,.020,"8f9e96")
+	var along := Vector3(SHORE_X.x,0,-SHORE_X.y).rotated(Vector3.UP,.10)
+	for side: float in [-1.,1.]:
+		var arm := p+along*side*.56+Vector3.UP*3.82
+		rod(p+Vector3.UP*3.80,arm,.026,LAMP_GREEN)
+		var last := p+along*side*.05+Vector3.UP*3.50
+		for k in range(1,6):
+			var t := k/5.
+			var next := p+along*side*lerpf(.05,.42,t)+Vector3.UP*(3.50+.30*sin(t*PI*.5))
+			rod(last,next,.017,LAMP_GREEN)
+			last = next
+		rod(arm-Vector3.UP*.16,arm-Vector3.UP*.07,.018,LAMP_GREEN)
+		rod(arm-Vector3.UP*.07,arm+Vector3.UP*.05,.042,LAMP_GREEN)
+		rod(arm+Vector3.UP*.05,arm+Vector3.UP*.26,.030,LAMP_GREEN)
+		rod(arm+Vector3.UP*.26,arm+Vector3.UP*.30,.10,LAMP_GREEN)
+		lantern(arm+Vector3.UP*.30)
+
+# 위가 넓은 네모 등갓. 유리 네 면, 모서리 살, 뾰족한 뚜껑
+func lantern(foot: Vector3) -> void:
+	var turn := Basis(Vector3.UP,atan2(SHORE_X.y,SHORE_X.x)+.10+PI*.25)
+	for item: Array in [[.135,.215,.40,.20,"efe9d2"],[.29,.05,.13,.465,LAMP_GREEN]]:
+		var cone := CylinderMesh.new()
+		cone.bottom_radius = item[0]
+		cone.top_radius = item[1]
+		cone.height = item[2]
+		cone.radial_segments = 4
+		cone.rings = 1
+		var node := MeshInstance3D.new()
+		node.name = "HarborLantern"
+		node.mesh = cone
+		node.material_override = part_material(item[4])
+		add_child(node)
+		node.transform = Transform3D(turn,foot+Vector3.UP*(item[3] as float))
+	for k in 4:
+		var out := turn*Vector3(sin(TAU*k/4.),0,cos(TAU*k/4.))
+		rod(foot+out*.14,foot+out*.225+Vector3.UP*.40,.013,LAMP_GREEN)
+	rod(foot+Vector3.UP*.52,foot+Vector3.UP*.62,.024,LAMP_GREEN)
+
+# 횡단보도가 앞에 있다는 차도의 마름모 표시
+func diamonds(height: Callable) -> void:
+	wall = Transform3D.IDENTITY
+	var cache := {}
+	for at: Vector2 in [Vector2(43.,6.62),Vector2(60.,8.62)]:
+		var way := Vector2(1.,BEND_RATE).normalized()
+		var across := Vector2(-way.y,way.x)
+		var outer := []
+		var inner := []
+		for corner: Vector2 in [Vector2(-2.5,0),Vector2(0,.75),Vector2(2.5,0),Vector2(0,-.75)]:
+			for item: Array in [[outer,1.,1.],[inner,.74,.62]]:
+				var uv := at+way*corner.x*(item[1] as float)+across*corner.y*(item[2] as float)
+				var p := spot(uv.x,uv.y,0.)
+				p.y = level(Vector2(p.x,p.z),height,cache)+.016
+				(item[0] as Array).append(p)
+		for k in 4:
+			var n := (k+1)%4
+			var face := [outer[k],outer[n],inner[n],inner[k]]
+			var up: Vector3 = (face[1]-face[0]).cross(face[2]-face[0])
+			if up.y<0.:
+				face.reverse()
+			quad(face,[Vector2(0,0),Vector2(2.5,0),Vector2(2.,.3),Vector2(.4,.3)],ROAD_PAINT)
 
 # 보도의 둥근 맨홀과 연석 앞 빗물받이 쇠판
 func lids() -> void:
