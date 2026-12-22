@@ -30,6 +30,7 @@ static func build(hill: Node3D) -> void:
 	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	hill.add_child(wire)
 	gate_light(hill)
+	cover_bank(hill)
 
 static func wing(hill: Node3D,path: PackedVector3Array,side: float,panels: Array[Transform3D]) -> void:
 	var post := path[0]
@@ -99,3 +100,68 @@ static func gate_light(hill: Node3D) -> void:
 	hill.tube(pipes,cap-Vector3.UP*.103,.132,.15,"dcd6bd")
 	hill.tube(pipes,cap-Vector3.UP*.19,.083,.038,"784a40")
 	hill.finish_tubes(pipes,12)
+
+# 서쪽 돌담의 방수포. 모퉁이 한 폭은 길게, 나머지는 석축이 보이게 걷어 올린다.
+static func cover_bank(hill: Node3D) -> void:
+	var edge := PackedVector3Array()
+	for s: float in [0.,1.17,2.34,3.51,4.68]:
+		var lip := bank_lip(s)
+		edge.append(Vector3(lip.x,24.65+.137*s,lip.z))
+	hill.wall_boundary(edge)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = .66
+	mat.vertex_color_use_as_albedo = true
+	surface.set_material(mat)
+	var pipes := {}
+	for s: float in [0.,.82,2.4,3.71,4.63]:
+		var at := bank_lip(s)
+		hill.tube(pipes,at+Vector3(-.1,-.79,0),.018,1.66,"51574a")
+		hill.span(at+Vector3(-.1,.044,0),at+Vector3(.016,-.05,0),.012,.013,"343830")
+	for i in 24:
+		var s := .17+i*.19+.07*sin(i*8.)
+		if i in [3,4,11,14,15,20]:
+			continue
+		var at := bank_lip(s)
+		hill.tile_beds.append(["fern",at.x+.015,24.65+.137*s,at.z,(.32 if s<.85 else .55+.18*sin(4.*i)),i*2.12])
+	# 두 폭의 겹침은 앞쪽 천만 길 쪽으로 빼서 접힌 자락을 분리한다.
+	var second := drape(surface,0.,.84,22,true,0)
+	drape(surface,.8,4.68,96,false,second)
+	surface.generate_normals()
+	var cover := MeshInstance3D.new()
+	cover.mesh = surface.commit()
+	hill.add_child(cover)
+	hill.finish_tubes(pipes,8)
+
+static func bank_lip(s: float) -> Vector3:
+	var y := 26.32+.10*s+.19*smoothstep(2.15,3.6,s)
+	return Vector3(176.648-.055*s,y,-150.88-s)
+
+static func drape(surface: SurfaceTool,start: float,end: float,steps: int,long_end: bool,base: int) -> int:
+	for i in range(steps+1):
+		var u := float(i)/steps
+		var s := lerpf(start,end,u)
+		var lip := bank_lip(s)
+		if long_end:
+			lip.z += .018*pow(1.-u,4.)
+		var drop := 1.34+.09*sin(u*PI) if long_end else .8-.14*u+.035*sin(4.6*s)+.025*sin(11.*s)+.19*exp(-55.*(s-3.7)*(s-3.7))
+		for j in 21:
+			var v := maxf(0.,(j-4.)/16.)
+			var wrap := maxf(0.,1.-j*.25)
+			var wave := sin(19.*s+v*3.+sin(s*9.))+.53*sin(47.*s-v*6.)+.24*sin(63.*s+v*9.)
+			var x := -.54*wrap+.022*wave*(.48+v)+.038*sin(PI*v)
+			if long_end:
+				x += .083*v-.075*pow(1.-u,6.)*(1.-wrap)
+			var p := lip+Vector3(x,-drop*v-.14*wrap*wrap+.006*wave,-.027*sin(v*5.+s*3.)*v)
+			var shade := .96+.035*sin(33.*s+j*1.4)+.018*wave
+			if j==20 or i==0 or i==steps:
+				shade *= .72
+			surface.set_color(Color(.116*shade,.204*shade,.86*shade))
+			surface.add_vertex(p)
+			if i>0 and j>0:
+				var k := base+i*21+j
+				for index: int in [k-22,k-21,k,k-22,k,k-1]:
+					surface.add_index(index)
+	return base+(steps+1)*21
