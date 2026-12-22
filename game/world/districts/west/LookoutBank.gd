@@ -30,3 +30,91 @@ static func trail_verge(hill: Node3D,beds: Array,rail: Array) -> void:
 			hill.span(tip,sprig,.017,.018,"64533d")
 			beds.append(["shrub",sprig.x,sprig.y-.17,sprig.z,.51+.12*sin(angle),angle])
 		beds.append(["fern",p.x+.06,p.y-.14,p.z+.38,.46+.08*sin(p.x*4.),p.x])
+
+# N142. 두 계단 사이의 난간 바깥에 얇은 블록담이 붙어 있다.
+# 실제 난간의 꺾임과 충돌선을 따라가고 모서리가 좁아지는 첫 단에는 돌 받침만 둔다.
+static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
+	for i in range(1,10):
+		var a := path[i-1]
+		var b := path[i]
+		var run := (b-a).slide(Vector3.UP)
+		var length := run.length()
+		var axis := run.normalized()
+		var outside := axis.cross(Vector3.UP)
+		var slope := Basis(axis+Vector3.UP*(b.y-a.y)/length,Vector3.UP,outside)
+		var center := (a+b)*.5+outside*.116
+		hill.piece(center-Vector3.UP*.32,Vector3(length+.014,1.06,.19),"ridge_stone",slope)
+		if i==1:
+			continue
+		hill.piece(center+Vector3.UP*.51,Vector3(length+.012,.65,.113),"817e74",slope)
+		for j in 3:
+			var courses := 2 if j%2==0 else 1
+			for k in courses:
+				var dx := ((k+.5)/courses-.5)*length
+				var mid := center+slope.x*dx+Vector3.UP*(.304+.21*j)
+				hill.piece(mid,Vector3(length/courses-.006,.199,.132),"938e80" if (i+k+j)%4 else "9d9586",slope)
+		hill.piece(center+Vector3.UP*.856,Vector3(length-.004,.068,.174),"9d9586",slope)
+		if i>=4:
+			var root := center+outside*.32-Vector3.UP*.47
+			beds.append(["fern",root.x,root.y,root.z,.32+.07*cos(i),i*2.4])
+			beds.append(["shrub",root.x+.06,root.y-.31,root.z,.33+.06*sin(i),i*.68])
+
+# N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
+static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = grain
+	var local := "res://assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg"
+	if FileAccess.file_exists(local):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(local))
+		if img and not img.is_empty():
+			img.generate_mipmaps()
+			mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = .94
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_material(mat)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 142
+	for i in range(3,lips.size()):
+		var lip: Array = lips[i]
+		var width: float = lip[3]-lip[0]
+		var depth: float = lips[i+1][1]-lip[1] if i+1<lips.size() else .38
+		# 아래 좁은 단의 돌 이음선을 위쪽 갈림까지 이어 넓은 쪽 보행면과 구분한다.
+		var seam := minf(width,1.09+.053*(i-3)+.085*sin((i-3)*.85))
+		var n := ceili(width/.038)
+		var prev := PackedVector3Array()
+		var old := PackedColorArray()
+		for j in n+1:
+			var t := float(j)/n
+			var p := Vector3(lip[3]-width*t,lip[2],-lip[1])
+			var edge := width*t-seam
+			var worn := smoothstep(-.34,-.13,edge)*(1.-smoothstep(-.11,.01,edge))
+			var chip := maxf(.019,rng.randf_range(.021,.036)+.011*sin(5.*t*width+i)-.008*worn)
+			var back := p-Vector3(0,-.009,depth+.003)
+			if i+1<lips.size():
+				back.x += (lips[i+1][3]-lip[3])*(1.-t)
+			var band := PackedVector3Array([p+Vector3(0,-.18,.018),p+Vector3(0,-.019,chip),
+				p+Vector3(0,.004,chip*.56),p+Vector3(0,.012,-.032),back])
+			var tone := Color(.87,.92,.94)*rng.randf_range(.81,1.1)*(.72+.28*sin(t*PI))
+			if edge>0.:
+				tone *= Color(.78,.75,.70)
+			else:
+				tone *= Color(1.27,1.22,1.13)
+			tone *= 1.-.59*(1.-smoothstep(.006,.051,absf(edge)))
+			var colors := PackedColorArray([tone*.31,tone*.52,tone*.87,tone,tone*.68])
+			if j>0:
+				for k in 4:
+					for idx: int in [k,k+5,k+6,k,k+6,k+1]:
+						var q := prev[idx] if idx<5 else band[idx-5]
+						var tint := old[idx] if idx<5 else colors[idx-5]
+						tint.a = 1.
+						mesh.set_color(tint)
+						mesh.set_uv(Vector2(q.x,q.z-q.y)*.85)
+						mesh.add_vertex(q)
+			prev = band
+			old = colors
+	mesh.generate_normals()
+	var steps := MeshInstance3D.new()
+	steps.mesh = mesh.commit()
+	hill.add_child(steps)

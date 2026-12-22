@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / 'game'
 sys.path.insert(0, str(ROOT / 'tools/build'))
-from portable import files
+from portable import LOCAL_FALLBACKS, files
 
 
 def check(full):
@@ -35,6 +35,9 @@ def check(full):
         for target in re.findall(r'["\x27]res://([^"\x27]+)["\x27]', path.read_text()):
             if '..' in Path(target).parts or target.startswith('/'):
                 problems.append(f'게임 폴더 밖 참조 {rel} → {target}')
+            elif target in LOCAL_FALLBACKS:
+                if GAME / target in paths or GAME / LOCAL_FALLBACKS[target] not in paths:
+                    problems.append(f'로컬 전용 재질과 대체 경로 확인 {rel} → {target}')
             elif not target.endswith('/') and '%' not in target and GAME / target not in paths:
                 problems.append(f'실행 묶음에 없는 경로 {rel} → {target}')
     return problems

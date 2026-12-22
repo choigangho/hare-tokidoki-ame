@@ -224,7 +224,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			leaves.scatter(record.lips,ground)
 		if record.lane=="LN011":
 			harbor_door.descent_finish(record.lips,aggregate)
+		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
+			preload("res://world/districts/west/LookoutBank.gd").treads(self,record.lips,aggregate)
 		for lip: Array in record.lips:
+			if record.lane=="LN074" and lip[7]==1 and lip[1]>158.94:
+				continue # 돌계단 코는 treads에서 함께 만든다.
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
 			var slope := Vector3(lip[6],0,-lip[7])
@@ -1494,6 +1498,8 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	wood_rail(path,roof_lane)
 
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
+	if roof_lane and path[0].distance_squared_to(Vector3(147.16,37.12,-158.71))<.001:
+		preload("res://world/districts/west/LookoutBank.gd").stair_wall(self,path,tile_beds)
 	curb_run(path,roof_lane)
 	wood_top.run(path)
 	wood_bar.run(path)
