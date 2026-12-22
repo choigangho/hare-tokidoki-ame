@@ -32,7 +32,20 @@ func floor_at(at: Vector2,ground: float) -> float:
 				return BASE.y+float(HEIGHTS[i])
 	return ground
 
+# 골판 모서리와 계단 사이의 실제 통로를 남긴다. 좌표는 N191 사진에서 추정.
+const TURN := Vector3(77.38,44.52,-121.63)
+const END := Vector3(77.22,44.65,-122.32)
+const RIM := Vector3(3.99,2.3,3.63)
+const RUN := Vector3(-.30,0,.95)
+
+var tin_edges := PackedVector2Array()
+
 func blocked(at: Vector2) -> bool:
+	if at.x<77.65 and at.y< -120.2:
+		for i in range(1,tin_edges.size()):
+			var nearest := Geometry2D.get_closest_point_to_segment(at,tin_edges[i-1],tin_edges[i])
+			if at.distance_squared_to(nearest)<.22*.22:
+				return true
 	var p := local_point(at)
 	if p.x<.02 or p.x>11.88 or p.z<-.04:
 		return false
@@ -203,8 +216,8 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 			var p := transform*tip
 			plants.append(["shrub",p.x,p.y,p.z,.55+.16*sin(j*2.+k),k*.92+j])
 	# 윗길의 붉은 골판과 기단, 기단을 따라 꺾이는 빗물관.
-	var rim := Vector3(3.99,2.3,3.63)
-	var axis := Vector3(-.30,0,.95).normalized()
+	var rim := RIM
+	var axis := RUN.normalized()
 	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	for j in 3:
 		var mid := rim+axis*(.41+j*.82)+Vector3.UP*j*.21
@@ -222,6 +235,24 @@ func landing_greenery(plants: Array,beds: Array) -> void:
 			span(fork,branch,.031,.031,"514338")
 			var pos := transform*branch
 			plants.append(["shrub",pos.x,pos.y,pos.z,.76+.16*sin(j-k),j*.92+k])
+	tin_edges.clear()
+	for point: Vector3 in [transform*(rim+axis*2.46),transform*rim,TURN,END]:
+		tin_edges.append(Vector2(point.x,point.z))
+	var corner := transform.affine_inverse()*TURN
+	tin_return(rim,corner,1.67,2.11)
+	tin_return(corner,transform.affine_inverse()*END,2.11,1.94)
+	# 담 위로 넘어와 골을 타고 처지는 덩굴.
+	var stem := corner+Vector3.UP*2.06
+	span(stem+axis*.4-Vector3.UP*.68,stem,.033,.035,"514338")
+	for j in 4:
+		var tip := stem.lerp(rim+Vector3.UP*1.67,.035+.19*j)+Vector3.UP*.13
+		span(stem,tip,.018,.017,"514338")
+		for k in 5-j:
+			var next := tip+Vector3(.034*cos(j+k),-.117,-.053*sin(j+k*.7))
+			span(tip,next,.012,.013,"594539")
+			var leaf := transform*next
+			plants.append(["shrub",leaf.x,leaf.y,leaf.z,.19-.019*k,.9*k+j])
+			tip = next
 	var elbow := rim-frame.z*.242+axis*.098+Vector3.UP*.43
 	var tubes := {}
 	tube(tubes,elbow-Vector3.UP*.48,.065,.96,"888883")
@@ -248,3 +279,25 @@ func stepped_blocks() -> void:
 				piece(center+frame.z*.11+axis*side*.164,Vector3(.011,.144,.015),"aaa591",frame)
 				piece(center+frame.z*.11+Vector3.UP*side*.067,Vector3(.334,.010,.015),"aaa591",frame)
 		piece(mid+frame.z*.019+Vector3.UP*top,Vector3(.40,.071,.258),"rim",frame)
+
+# 굽이에서 안쪽으로 돌아가는 녹슨 골판. 경사를 따라 세로 골의 길이가 달라진다.
+func tin_return(a: Vector3,b: Vector3,low: float,high: float) -> void:
+	var run := (b-a)*Vector3(1,0,1)
+	var axis := run.normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	var count := ceili(run.length()/.05)
+	var width := run.length()/count
+	for j in count:
+		var t := (j+.5)/count
+		var base := a.lerp(b,t)
+		var h := lerpf(low,high,t)
+		var center := base+Vector3.UP*(h+.13)*.5
+		piece(center,Vector3(width+.001,h-.13,.033),"a46b5b" if j%7 else "925f50",frame)
+		piece(center,Vector3(.016,h-.13,.061),"ba8270" if j%4 else "925f50",frame)
+		if j%5==1:
+			for y: float in [.31,1.06]:
+				piece(base+Vector3.UP*y,Vector3(.018,.018,.077),"593f35",frame)
+	span(a+Vector3.UP*.13,b+Vector3.UP*.13,.216,.12,"rim")
+	piece((a+b)*.5-Vector3.UP*.76,Vector3(run.length()+.01,1.88,.21),"stone",frame)
+	span(a+Vector3.UP*low,b+Vector3.UP*high,.078,.047,"514845")
+	piece(b+Vector3.UP*high*.5,Vector3(.068,high,.068),"774536",frame)
