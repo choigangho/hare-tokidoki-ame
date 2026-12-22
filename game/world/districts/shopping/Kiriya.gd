@@ -31,14 +31,17 @@ func build(house: Dictionary,side: int) -> float:
 	load_type()
 	var w := along.length()
 	var high := 2.4 if house.id=="B2491" else 5.4
+	# 본통 쪽 벽은 StreetMouth.gd의 골함석과 셔터가 맡는다.
+	if house.id=="B2491" and side==0:
+		return w
 	for x: float in [.057,w-.057]:
 		block(x,high*.5,.032,.113,high,.094,DARK)
 	block(w*.5,high-.05,.086,w,.143,.197,WOOD)
 	if house.id=="B2491":
 		if side==2:
 			store(w)
-		else:
-			shed_wall(w,side==1)
+		elif side==1:
+			shed_wall(w)
 	else:
 		block(w*.5,2.72,.062,w,.17,.123,DARK)
 		upper(w*.5)
@@ -258,7 +261,7 @@ func postcard(x: float,y: float,z: float,i: int) -> void:
 	block(x+.024,level-.019,z+.022,.059,.01,.005,PAPER)
 	block(x+.016,level-.008,z+.022,.021,.012,.005,PAPER)
 
-func shed_wall(w: float,front: bool) -> void:
+func shed_wall(w: float) -> void:
 	var center := w*.5
 	for i in range(27):
 		block((i+.5)*w/27,1.18,.043,w/27-.008,2.36,.064,["684836","77513b","684836","634433","714a35"][i%5])
@@ -266,37 +269,22 @@ func shed_wall(w: float,front: bool) -> void:
 			block((i+1)*w/27,1.17,.085,.033,2.34,.031,DARK)
 	block(center,.035,.088,w,.086,.091,WOOD)
 	block(center,-.285,.025,w,.55,.092,"827b6c")
-	if front:
-		# 선홈통 아래에 좁은 배수 뚜껑을 놓는다.
-		block(w-.16,-.464,.313,.271,.063,.316,"424440")
-		for i in range(7):
-			block(w-.16,-.429,.184+i*.042,.262,.012,.019,"787e72")
-		exhibit(center)
-		stone_steps()
-		# 물받이 끝에서 옆길 모서리로 내린다.
-		block(center,2.405,.228,w+.36,.079,.115,"65706a")
-		for i in range(6):
-			block(.23+i*.725,2.364,.167,.033,.035,.223,DARK)
-		block(w-.162,2.318,.22,.128,.121,.123,"58615a")
-		span(Vector3(w-.162,2.29,.22),Vector3(w-.162,2.07,.132),.072,.072,"65706a")
-		block(w-.162,.873,.132,.074,2.41,.074,"65706a")
-		for y: float in [.19,1.93]:
-			block(w-.162,y,.123,.094,.051,.113,DARK)
-		span(Vector3(w-.162,-.32,.132),Vector3(w-.162,-.402,.21),.073,.07,"65706a")
-	else:
-		block(center,1.55,.097,2.42,.802,.066,DARK)
-		for i in range(3):
-			var x := center+(i-1)*.772
-			block(x,1.55,.129,.736,.695,.033,"546861" if i!=1 else "627477")
-			for j in range(5):
-				block(x+(j-2)*.142,1.55,.171,.026,.71,.036,WOOD)
-		block(center,1.12,.148,2.54,.061,.208,"55473b")
-		piece(Vector3(center,2.03,.19),Vector3(2.7,.049,.439),CLOTH,Basis(Vector3.RIGHT,.13))
-		for x: float in [center-1.16,center+1.16]:
-			span(Vector3(x,1.801,.104),Vector3(x,1.995,.377),.033,.042,DARK)
-		block(.52,.66,.142,.317,.461,.176,"777e73")
-		block(.52,.74,.237,.22,.106,.021,GLASS)
-		block(.52,.033,.151,.032,.818,.033,"636860")
+	# 선홈통 아래에 좁은 배수 뚜껑을 놓는다.
+	block(w-.16,-.464,.313,.271,.063,.316,"424440")
+	for i in range(7):
+		block(w-.16,-.429,.184+i*.042,.262,.012,.019,"787e72")
+	exhibit(center)
+	stone_steps()
+	# 물받이 끝에서 옆길 모서리로 내린다.
+	block(center,2.405,.228,w+.36,.079,.115,"65706a")
+	for i in range(6):
+		block(.23+i*.725,2.364,.167,.033,.035,.223,DARK)
+	block(w-.162,2.318,.22,.128,.121,.123,"58615a")
+	span(Vector3(w-.162,2.29,.22),Vector3(w-.162,2.07,.132),.072,.072,"65706a")
+	block(w-.162,.873,.132,.074,2.41,.074,"65706a")
+	for y: float in [.19,1.93]:
+		block(w-.162,y,.123,.094,.051,.113,DARK)
+	span(Vector3(w-.162,-.32,.132),Vector3(w-.162,-.402,.21),.073,.07,"65706a")
 
 func exhibit(x: float) -> void:
 	block(x,1.19,.115,3.16,1.33,.1,DARK)
