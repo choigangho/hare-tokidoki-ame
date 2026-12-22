@@ -15,7 +15,8 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 	timber = village.surface_texture("Wood098")
 	for house: Dictionary in world.houses:
 		if house.id=="B2501":
-			face(house,4,2.98)
+			# 이 구간의 길 높이는 3.25~3.29 m다.
+			face(house,4,3.24)
 			board_shop()
 			relief_shop()
 			narrow_shop()
