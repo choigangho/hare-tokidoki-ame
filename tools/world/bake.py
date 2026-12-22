@@ -219,6 +219,8 @@ def read(path, *, street=False, scatter=False):
                 pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
                 if not scatter:
                     pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[bath_path.CUT])
+            if not scatter and m['name'] in ('T_ground','W_ishizumi','W_kenchi','R_informal','R_roji'):
+                pos,normals,uv,triangles = school.bank_entry(pos,normals,uv,triangles,summit._cut_boxes)
             if not scatter and m['name'] in ('W_ishizumi','W_kenchi','W_kiso','T_terrace','T_ground','R_roji'):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)

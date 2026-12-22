@@ -1,6 +1,7 @@
 extends RefCounted
 ## N148 방수포 왼쪽의 돌계단. 사진 밖 윗참은 기존 집 기초 높이에 맞춘 추정이다.
-const AREA := Rect2(172.,-151.,6.5,5.)
+const AREA := Rect2(170.,-151.,8.5,7.)
+const APPROACH := 1.96
 const START := Vector3(177.72,24.57,-149.60)
 const UPHILL := Vector3(-.83205,0,.55470)
 const SIDE := Vector3(.55470,0,.83205)
@@ -10,23 +11,26 @@ const EDGES := [0.,.267,.515,.77,1.015,1.255,1.515,1.792,2.067,2.32,2.58,2.825,3
 const END := 4.56
 
 static func point(s: float,d: float,y: float) -> Vector3:
-	return START+UPHILL*s+SIDE*d+Vector3.UP*(y-START.y)
+	return START+UPHILL*(s+APPROACH)+SIDE*d+Vector3.UP*(y-START.y)
 
 static func level(i: int) -> float:
 	return lerpf(START.y,TOP,float(i+1)/EDGES.size())
 
 static func floor_at(p: Vector2,base: float) -> float:
 	var delta := Vector3(p.x,0,p.y)-START
-	var s := delta.dot(UPHILL)
+	var s := delta.dot(UPHILL)-APPROACH
 	var d := delta.dot(SIDE)
-	if s<0. or s>END or d>.55 or d<(-1.94 if s>=EDGES[-1] else -.55):
+	if s< -APPROACH or s>END or d>.55 or d<(-1.94 if s>=EDGES[-1] else -.55):
 		return base
+	if s<0.:
+		return START.y+.022
 	for i in range(EDGES.size()-1,-1,-1):
 		if s>=EDGES[i]:
 			return level(i)
 	return base
 
 static func build(hill: Node3D) -> void:
+	approach(hill)
 	var left := PackedVector3Array()
 	var right := PackedVector3Array()
 	for i in EDGES.size():
@@ -36,7 +40,7 @@ static func build(hill: Node3D) -> void:
 		var length: float = (END if last else EDGES[i+1])-s
 		var middle := s+length*.5
 		var depth := y-24.38
-		hill.piece(point(middle,0,y-depth*.5-.046),Vector3(length+.001,depth-.092,1.107),"ridge_stone",FRAME)
+		hill.piece(point(middle,0,y-depth*.5-.046),Vector3(length+.001,depth-.092,1.138),"ridge_stone",FRAME)
 		hill.piece(point(middle-.011,0,y-.046),Vector3(length+.019,.092,1.133+.012*sin(i)),"938e80",FRAME)
 		left.append(point(s,-.57,y))
 		right.append(point(s,.57,y))
@@ -65,16 +69,84 @@ static func build(hill: Node3D) -> void:
 		previous = grip
 	hill.finish_tubes(pipes,10)
 	bank(hill)
+	veranda(hill)
 
 static func bank(hill: Node3D) -> void:
 	# 계단 오른쪽의 옹벽은 집 기초와 사이에 좁은 흙자리를 남긴다.
 	for i in 4:
-		var s := .99+.66*i
-		var cap := 26.14+.34*i
-		hill.piece(point(s,-1.03,(cap+24.37)*.5),Vector3(.66,cap-24.37,.84),"ridge_stone",FRAME)
-		hill.piece(point(s,-1.03,cap),Vector3(.655,.055,.81),"817e74",FRAME)
+		var s := .45+.82*i
+		var cap := 26.2+.29*i
+		hill.piece(point(s,-1.03,(cap+24.37)*.5),Vector3(.82,cap-24.37,.84),"ridge_stone",FRAME)
+		hill.piece(point(s,-1.03,cap),Vector3(.815,.055,.81),"817e74",FRAME)
 		for j in 3:
 			var root := point(s+.2*(j-1),-1.18+.10*sin(i+j),cap-.11)
 			hill.tile_beds.append(["fern" if j==1 else "shrub",root.x,root.y,root.z,.235+.085*sin(2.2*i+j),i+1.64*j])
-	var tree := point(7.12,-.08,26.16)
+	# 난간 너머 흙비탈과 입구 옹벽 사이에 드러난 흙을 따라 작은 관목을 심는다.
+	for i in 12:
+		var s := i*.41
+		var d := 1.16+.21*cos(i*1.8)
+		var root := point(s,d,24.01+.36*s-.29*(d-1.16))
+		hill.tile_beds.append(["shrub",root.x,root.y,root.z,.45+.19*cos(i*2.3),i*1.43])
+	for i in 5:
+		var root := point(-1.35+i*.28,-1.16,25.64+.12*sin(i))
+		hill.tile_beds.append(["fern",root.x,root.y,root.z,.68+.24*sin(2.*i),i*1.08])
+	var tree := point(6.27,.16,27.35)
 	hill.tile_beds.append(["kusu",tree.x,tree.y,tree.z,.41,2.11])
+
+# 사진에서는 파란 천 끝을 지나야 첫 단이 나온다. 비탈을 잘라 좁은 진입로를 낸다.
+static func approach(hill: Node3D) -> void:
+	hill.piece(point(-APPROACH*.5,0,24.48),Vector3(APPROACH,.224,1.15),"west_landing",FRAME)
+	hill.piece(point(-.95,-.64,25.19),Vector3(1.99,1.68,.2),"ridge_stone",FRAME)
+	hill.piece(point(-.95,-.64,26.04),Vector3(1.99,.066,.218),"817e74",FRAME)
+	hill.piece(point(-.95,.615,24.43),Vector3(2.,.59,.16),"817e74",FRAME)
+	for side: float in [-.57,.57]:
+		hill.wall_boundary(PackedVector3Array([point(-APPROACH,side,24.59),point(-1.,side,24.59),point(0.,side,24.59)]))
+	var pipes := {}
+	for s: float in [-1.93,-1.]:
+		hill.tube(pipes,point(s,.57,25.01),.029,.84,"758e89")
+	for height: float in [24.99,25.43]:
+		hill.span(point(-1.93,.57,height),point(0.,.57,height),.043,.04,"758e89")
+	hill.finish_tubes(pipes,10)
+
+# 계단 오른쪽에서 보이는 낮은 목조 창과 얕은 처마. 안쪽 구조는 추정이다.
+static func veranda(hill: Node3D) -> void:
+	const TIMBER := "45392e"
+	const HEAD := 29.57
+	const FACE := -1.57
+	var center := 1.02
+	hill.piece(point(center,-2.09,26.64),Vector3(4.42,1.06,1.03),"ridge_stone",FRAME)
+	hill.piece(point(center,-2.09,28.35),Vector3(4.41,2.37,1.01),"a19b84",FRAME)
+	hill.piece(point(center,-2.07,HEAD),Vector3(4.86,.088,1.66),TIMBER,FRAME)
+	var roof := Basis(UPHILL,.18)*FRAME
+	hill.piece(point(center,-2.09,HEAD+.205),Vector3(4.92,.095,1.76),"414440",roof)
+	for i in 29:
+		hill.piece(point(center-2.38+.17*i,-2.09,HEAD+.257),Vector3(.045,.035,1.77),"54564f",roof)
+	for i in 7:
+		var s := center-2.16+.72*i
+		hill.piece(point(s,FACE,28.35),Vector3(.065,2.41,.085),TIMBER,FRAME)
+		if i==6:
+			break
+		hill.piece(point(s+.36,FACE,28.83),Vector3(.68,1.16,.043),"505f5e",FRAME)
+		for j in range(1 if i%2 else 2):
+			hill.piece(point(s+.36+.137*j,FACE+.029,28.83),Vector3(.021,1.16,.027),TIMBER,FRAME)
+	for y: float in [27.28,28.22,28.77,29.19,29.45]:
+		hill.piece(point(center,FACE+.039,y),Vector3(4.48,.048,.073),TIMBER,FRAME)
+	for i in 4:
+		var d := -1.68-.24*i
+		hill.piece(point(-1.206,d,28.35),Vector3(.05,2.33,.032),TIMBER,FRAME)
+	hill.piece(point(-1.211,-2.054,28.85),Vector3(.033,1.12,.93),"536260",FRAME)
+	for y: float in [28.25,28.78,29.44]:
+		hill.piece(point(-1.24,-2.057,y),Vector3(.061,.044,1.04),TIMBER,FRAME)
+	var ivy := preload("res://world/nature/BankPlants.gd").new()
+	hill.add_child(ivy)
+	ivy.leaves.rng.seed = 148
+	var facade := Basis(-UPHILL,Vector3.UP,SIDE)
+	var end_wall := Basis(-SIDE,Vector3.UP,-UPHILL)
+	for i in 15:
+		var s := -1.32+.084*i
+		ivy.tendril(ivy,point(s,-1.23,HEAD+.08),.83+.46*sin(i*.78)+.21*cos(i*1.27),i*.87,true,facade)
+	for i in 9:
+		ivy.tendril(ivy,point(-1.43,-1.33-.10*i,HEAD+.12),.52+.24*cos(i*1.09),i*1.35,true,end_wall)
+	for i in 10:
+		ivy.tendril(ivy,point(-1.81+i*.108,-.53,26.09),.31+.21*cos(i*.81),i*1.12,true,facade)
+	ivy.finish_bank()
