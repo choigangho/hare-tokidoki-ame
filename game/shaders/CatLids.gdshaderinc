@@ -5,6 +5,8 @@ uniform float eye_half = .0150;
 uniform float eye_tilt = 9.;
 uniform float eye_open = 1.;
 uniform float eye_heavy = .06;
+uniform float eye_slant = 0.;    // +는 눈꼬리가 처져 순하고 -는 눈 앞머리가 눌려 새침하다
+uniform float smile = 0.;        // 입꼬리가 올라간 높이(m)
 uniform float blink = 0.;
 
 vec2 eye_plane(vec3 rest) {
@@ -24,7 +26,7 @@ float lip_line(vec3 rest) {
 	if (rest.x<.244 || w>.0140) {
 		return 1.;
 	}
-	float d = abs(rest.y-(.2746-.0032*sin(PI*clamp(w/.0125,0.,1.15))));
+	float d = abs(rest.y-(.2746-.0032*sin(PI*clamp(w/.0125,0.,1.15))+smile*w*w/.00015625));
 	return rest.y>.2746 && rest.y<.2860 && rest.x>.254 ? min(d,w) : d;
 }
 
@@ -40,7 +42,7 @@ float nose_leather(vec3 rest) {
 // (윗눈꺼풀, 아랫눈꺼풀)의 높이. 위는 눈꼬리 쪽이 높고 아래는 눈 앞머리 쪽이 깊다
 vec2 lids(float u,float shut) {
 	float s = max(0.,1.-u*u);
-	float top = eye_open*(.86*pow(s,.52)+.05*u*s)*(1.-eye_heavy);
+	float top = eye_open*(.86*pow(s,.52)+.05*u*s)*(1.-eye_heavy)-eye_slant*u*s;
 	float low = -eye_open*(.74*pow(s,.62)-.10*u*s);
 	float fold = -.16-.34*s;
 	return mix(vec2(top,low),vec2(fold),shut);

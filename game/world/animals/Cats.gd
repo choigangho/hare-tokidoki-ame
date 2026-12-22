@@ -89,7 +89,7 @@ func settle(coat: String,at: Vector2,facing: Vector2,start: String,day: Array,se
 	cat.position = Vector3(at.x,h,at.y)
 	cat.rotation.y = atan2(-facing.x,-facing.y)
 	cat.stay(start)
-	residents.append({"cat":cat,"day":day,"hour":0,"wait":14.+seed*5.,"path":path,"leg":0,"moving":false})
+	residents.append({"cat":cat,"day":day,"hour":0,"wait":14.+seed*5.,"path":path,"leg":0,"moving":false,"met":false})
 
 func _process(delta: float) -> void:
 	if walker==null:
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 		if gap>=NEAR:
 			continue
 		live(one,gap,delta)
-		cat.watch(walker.eye-Vector3.UP*.12,gap<4.2 and not one.moving,delta)
+		cat.watch(walker.eye-Vector3.UP*.12,gap<float(cat.temper.see) and not one.moving,delta)
 
 func live(one: Dictionary,gap: float,delta: float) -> void:
 	var cat: Cat = one.cat
@@ -117,10 +117,21 @@ func live(one: Dictionary,gap: float,delta: float) -> void:
 	if cat.goal=="sleep" and gap<1.5:
 		cat.head_for("loaf")
 		one.wait = 12.
+	# 다가온 사람을 성격대로 맞는다. 떠나면 하던 대로 돌아간다
+	var near: Array = cat.temper.near
+	if not near.is_empty() and cat.goal!="sleep":
+		if gap<float(near[1]):
+			if not one.met:
+				one.met = true
+				cat.head_for(near[0])
+			return
+		if one.met and gap>float(near[1])+1.:
+			one.met = false
+			one.wait = 4.
 	one.wait -= delta
-	if one.wait<0. and gap>1.5:
+	if one.wait<0. and gap>1.5 and not one.met:
 		one.hour = (one.hour+1)%one.day.size()
-		one.wait = 7. if one.day[one.hour]=="groom" else 22.
+		one.wait = 7. if one.day[one.hour]=="groom" else 22.*float(cat.temper.rest)
 		cat.head_for(one.day[one.hour])
 
 ## 길을 따라 걷는다. 사람이 4 m 넘게 처지면 멈춰 앉아 돌아본다.
@@ -149,6 +160,7 @@ func stroll(one: Dictionary,gap: float,delta: float) -> void:
 		cat.lean(atan2(ahead-behind,.34),delta)
 	if one.leg>=path.size()-1 or gap>4.2:
 		one.moving = false
+		one.met = false
 		one.wait = 20.
-		cat.player.speed_scale = 1.
+		cat.player.speed_scale = cat.temper.tempo
 		cat.head_for("sit")
