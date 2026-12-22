@@ -53,7 +53,7 @@ func build(town_walker: Walk,houses: Array,wires: Array,dock: Node3D) -> void:
 	var lines := strung(wires)
 	flock("sparrow",7,Vector2(-4.2,-14.),3.2,lines,17.)
 	flock("sparrow",5,Vector2(188.,-177.),2.8,lines,19.)
-	flock("pigeon",5,Vector2(147.,12.),3.6,lines,17.)
+	flock("pigeon",5,Vector2(156.5,-9.6),3.2,lines,20.)
 	flock("wagtail",1,Vector2(111.7,14.84),6.,PackedVector4Array(),0.)
 	flock("swallow",4,Vector2(220.,-127.),0.,lines,9.)
 	flock("whiteeye",3,Vector2(116.5,12.),0.,boughs([[115.55,3.65,15.36,.9,1.78],[118.28,3.99,5.72,.8,-1.01],[128.36,3.24,11.93,.92,.73]]),15.)

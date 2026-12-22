@@ -6015,10 +6015,13 @@ func check_cats() -> void:
 # 새: 땅에 앉은 새의 발밑, 앉을 자리, 놀라 날아올랐다가 돌아오는 길을 본다.
 func check_birds() -> void:
 	var birds := town.get_node_or_null("Birds") as HareBirds
-	if not birds or birds.flocks.size()!=10 or birds.loops.size()!=9:
+	if not birds:
 		push_error("[town] 새 무리 누락")
 		failed = true
 		return
+	if birds.flocks.size()!=10 or birds.loops.size()!=9:
+		push_error("[town] 새 무리 수 오류 %d %d"%[birds.flocks.size(),birds.loops.size()])
+		failed = true
 	var walker := town.walker
 	var held := walker.eye
 	for group in birds.flocks:

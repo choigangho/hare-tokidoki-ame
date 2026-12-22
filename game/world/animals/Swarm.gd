@@ -97,8 +97,16 @@ func drift(bug: Dictionary,delta: float) -> void:
 			at += Vector3(sin(now*1.7),.6*sin(now*2.3+1.),cos(now*1.4))*.035*loose
 		else:
 			at += Vector3(.16*sin(now*2.1)+.07*sin(now*5.3),.10*sin(now*6.1)+.07*sin(now*2.7),.16*cos(now*1.7))*loose
+		# 두 자리 사이에 턱이 있으면 그 위로 넘어간다
+		var ground := walker.height_at(Vector2(at.x,at.z))
+		if is_finite(ground):
+			at.y = maxf(at.y,ground+.05)
 	var step := at-body.position
 	body.position = body.position.lerp(at,1.-exp(-14.*delta))
+	if not resting:
+		var below := walker.height_at(Vector2(body.position.x,body.position.z))
+		if is_finite(below):
+			body.position.y = maxf(body.position.y,below+.01)
 	if not resting and (not dragon or t<1.):
 		var heading := way if dragon else step
 		if Vector2(heading.x,heading.z).length()>(.05 if dragon else .002):
