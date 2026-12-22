@@ -83,6 +83,7 @@ func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	add_child(rain_row)
 	rain_row.build(cement)
 	orchard_corner()
+	orchard_trail.bank(self,tile_beds)
 	add_child(thread_row)
 	thread_row.build_row(timber,cement,masonry,tile_beds)
 	quay_steps()
