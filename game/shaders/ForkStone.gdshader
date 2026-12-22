@@ -22,9 +22,9 @@ void fragment() {
 	float moss = smoothstep(.08,.23,patch+run*.78+.22*fleck);
 	vec3 base = mix(vec3(.125,.115,.10),vec3(.255,.241,.214),COLOR.r);
 	base *= (.13+raw*7.5+fleck*4.4+grain*1.14)*(.71+.37*worn);
-	base = mix(base,vec3(.078,.082,.045),moss*.48);
+	base = mix(base,vec3(.078,.082,.045),moss*.17);
 	base *= mix(vec3(1.),vec3(.49,.47,.415),wet);
-	base = mix(vec3(.074,.067,.060)*(.46+grain+fleck*2.2),base,edge);
+	base = mix(vec3(.074,.067,.060)*(.46+grain+fleck*2.2),base,mix(.55,1.,edge));
 	// 비탈 계단의 바닥선을 따라 젖은 줄눈과 잔이끼가 이어진다.
 	float along = dot(p.xz-vec2(93.251,-74.317),vec2(-.639439,-.768842));
 	float sill = max(0.,along*.6+.15);
@@ -33,13 +33,15 @@ void fragment() {
 	float lichen = smoothstep(.27,.58,run+grain*.45+fleck*.78+.24*damp+.18*(1.-edge));
 	base = mix(base,vec3(.085,.126,.037)*(.61+fleck*4.),lichen*.72);
 	base *= (1.-.51*damp)*(.72+.28*smoothstep(0.,.13,31.76-p.y));
-	base *= mix(vec3(.88,.93,1.),vec3(1.18,1.05,.91),COLOR.g);
+	base *= mix(vec3(.98,.94,.93),vec3(1.1,1.,.94),COLOR.g);
 	float relief = raw.g+.46*fleck;
 	vec3 n = normalize(NORMAL);
 	vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
 	vec3 a = cross(dy,n), b = cross(n,dx);
 	float det = dot(dx,a);
 	NORMAL = normalize(max(abs(det),.0000001)*n - sign(det)*.038*(dFdx(relief)*a+dFdy(relief)*b));
+	float mineral = texture(rock,q*6.1).g;
+	base *= vec3(1.18,.96,.94)*clamp(.67+mineral*4.2+grain*.8,.63,1.5);
 	ALBEDO = base;
 	ROUGHNESS = .86-.35*damp-.12*wet;
 	// 골목의 밝은 바닥에서 올라오는 따뜻한 반사광.

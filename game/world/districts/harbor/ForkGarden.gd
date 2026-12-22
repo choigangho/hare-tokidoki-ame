@@ -234,6 +234,7 @@ func build(parent: Node3D) -> void:
 		leaf_light = .36+.22*sin(j*1.32)
 		shrub(elbow,-.64+.20*sin(j*2.4),.087,3)
 	canopy_edge(frame)
+	bed_cover(parent)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh.commit()
 	var mat := ShaderMaterial.new()
@@ -264,6 +265,54 @@ func broad_leaf(base: Vector3,ray: Vector3,up: Vector3,tint: Color,width: float)
 				facet(rim,edge,next,n,tint*.65,tint)
 			rib = next
 			rim = edge
+
+func bed_cover(parent: Node3D) -> void:
+	# 이 화단만 별도 난수열을 써 다른 골목의 가지 위치를 보존한다.
+	rng.seed = 315288
+	# 바람에 날린 가느다란 마른 잎이 턱과 디딤판 끝에 고인다.
+	for i in 310:
+		var t := rng.randf_range(.06,parent.LENGTH-.02)
+		var in_bed := i<170
+		var x := rng.randf_range(parent.BED_OUT+.04,parent.CURB_OUT-.04) if in_bed else rng.randf_range(-.545,.545)
+		if in_bed:
+			t = lerpf(parent.BED_START+.04,parent.LENGTH-.04,t/parent.LENGTH)
+		else:
+			t = floorf(t/parent.RUN)*parent.RUN+rng.randf_range(.047,.181)
+		var y: float = parent.SOIL+parent.BED_GRADE*t if in_bed else ceilf(t/parent.RUN)*parent.RISE
+		var a := Vector3(x,y+.006,-t)
+		var d := Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(.014,.047)
+		if in_bed:
+			d.y = -parent.BED_GRADE*d.z
+		var wing := d.cross(Vector3.UP)*.14
+		var tint := Color("966635").lerp(Color("e5c18a"),rng.randf()).srgb_to_linear()
+		facet(a-d,a+wing,a+d,Vector3.UP,tint*.5,tint)
+		facet(a-d,a+d,a-wing,Vector3.UP,tint*.7,tint)
+	for i in 128:
+		var t := rng.randf_range(parent.BED_START+.043,parent.LENGTH-.042)
+		var x := rng.randf_range(parent.BED_OUT+.034,parent.CURB_OUT-.034)
+		var root := Vector3(x,parent.SOIL+parent.BED_GRADE*t+.006,-t)
+		var size := rng.randf_range(.024,.061)
+		leaf_light = rng.randf_range(.79,1.52)
+		for k in 6:
+			var dir := Vector3(1.,rng.randf_range(.17,.9),0.).rotated(Vector3.UP,k*2.4+i)
+			dir.y -= parent.BED_GRADE*dir.z
+			leaf(root,dir,size,Vector3.UP)
+	# 담 뒤의 낮게 다듬은 수관.
+	for i in 8:
+		var root := Vector3(-1.36+i*.27,parent.TOP+.63,-4.36)
+		leaf_light = .55+.17*cos(i)
+		var tip := root+Vector3(.06*sin(i),1.02+.095*cos(i*1.45),.28)
+		stem(root,tip,.048)
+		shrub(tip,.42,.46,15)
+	# 담 모서리에서 옆 골목을 향해 뻗는 가지.
+	for j in 6:
+		var root := Vector3(-1.28,parent.TOP+.87,-3.28-j*.31)
+		var tip := root+Vector3(-.57-.22*sin(j),.21+.21*sin(j*2.),.14)
+		stem(root,tip,.029)
+		leaf_light = .39+.18*cos(j)
+		shrub(tip,.48,.49,11)
+		shrub(tip,-.45,.37,7)
+	leaf_light = 1.
 
 func canopy_edge(frame: Transform3D) -> void:
 	rng.seed = 288135
