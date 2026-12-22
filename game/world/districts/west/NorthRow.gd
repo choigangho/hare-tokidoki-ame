@@ -778,6 +778,9 @@ func skyline() -> void:
 				piece(mid+axes.x*(j-3.5)*w/8.,Vector3(w*.087,level_h*.49,.068),GLASS,axes)
 
 static func canopy(p: Vector3,extent: Vector3) -> Vector3:
+	# N312. 화단과 꽃집 옆의 줄기는 원래 경계에 두고 처마 아래로 낮춘다.
+	if p.distance_squared_to(Vector3(201.362,2.86,-32.866))<.01 or p.distance_squared_to(Vector3(212.,2.85,-46.))<.01:
+		return extent*Vector3(.31,.22,.31)
 	# 역 정원 산책로와 줄기는 유지하고 철길 사이로 보이는 수관만 낮춘다.
 	if p.distance_squared_to(Vector3(163.,2.85,-34.))<.01 or p.distance_squared_to(Vector3(174.,2.85,-32.))<.01:
 		return extent*Vector3(.46,.39,.46)
@@ -930,9 +933,24 @@ func corner_shop() -> void:
 		plant("shrub",root+Vector3(.09*sin(j*3.),.52+.328*j,.085*cos(j*2.)),1.37-.137*j,j*2.27)
 	for x: float in [.53,3.15,5.93]:
 		var width := 1.06 if x<1. else .72
-		piece(origin+face*Vector3(x,4.11,.18),Vector3(width,3.11,.48),"d9c6ac",face)
+		piece(origin+face*Vector3(x,4.11,.18),Vector3(width,3.11,.48),"eee7d9",face)
 		piece(origin+face*Vector3(x,5.69,.18),Vector3(width+.065,.075,.54),"8e7c67",face)
 	piece(origin+face*Vector3(3.18,5.38,.09),Vector3(6.42,.41,.54),"d3bda0",face)
 	for j in 3:
 		letter("汐文堂"[j],origin+face*Vector3(.53,4.94-j*.81,.446),.69,"422d25",yaw,48.)
 	letter("文具",origin+face*Vector3(.53,2.91,.446),.225,"604c44",yaw,40.)
+	# N312 역광의 위층은 간판보다 뒤에 있다. 옆 박공과 맞닿는 깊이는 추정.
+	var upper := origin+face*Vector3(3.11,6.1,-2.39)
+	piece(upper,Vector3(5.82,2.71,3.47),"916c56",face)
+	piece(upper+Vector3.UP*1.37,Vector3(6.59,.145,4.72),"494644",face)
+	piece(upper+Vector3.UP*1.26,Vector3(6.48,.106,4.61),"655344",face)
+	for i in 4:
+		var sash := upper+face*Vector3(-2.03+i*1.17,.39,1.764)
+		piece(sash,Vector3(1.15,1.19,.097),"54423b",face)
+		piece(sash+face.z*.057,Vector3(1.035,1.06,.039),"63676a" if i!=1 else "ad9b88",face)
+		piece(sash+face.z*.09,Vector3(.042,1.07,.041),"524139",face)
+	for i in 9:
+		piece(upper+face*Vector3(-2.74+.691*i,1.16,2.025),Vector3(.065,.105,.61),"4b3830",face)
+	# 1층 입구 위의 녹색 천막은 옆길과 화단 사이만 덮는다.
+	piece(origin+face*Vector3(2.63,2.19,.479),Vector3(2.32,.089,1.013),"39765a",face*Basis(Vector3.RIGHT,.22))
+	piece(origin+face*Vector3(2.63,1.976,.957),Vector3(2.33,.234,.055),"2f614b",face)

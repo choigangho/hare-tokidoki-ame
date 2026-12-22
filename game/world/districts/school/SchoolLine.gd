@@ -380,13 +380,21 @@ static func track_mesh(src: ArrayMesh,wires: WireSpan) -> ArrayMesh:
 			wires.collect(src.surface_get_arrays(j))
 			changed[j] = []
 			continue
-		if key not in ["X_paint~v","X_conc_pole~v","F_joint~v","F_hole~v","X_steel~v","F_kerb~v","F_granite~v","W_kiso~v"]:
+		if key not in ["F_line_white~v","X_paint~v","X_conc_pole~v","F_joint~v","F_hole~v","X_steel~v","F_kerb~v","F_granite~v","W_kiso~v"]:
 			continue
 		var data := src.surface_get_arrays(j)
 		var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 		var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
 		var keep := PackedInt32Array()
 		for i in range(0,indices.size(),3):
+			# N312. 차단기 남쪽 길을 가로지르는 옛 도색 두 면만 제외한다.
+			if key=="F_line_white~v":
+				var a := vertices[indices[i]]
+				var b := vertices[indices[i+1]]
+				var c := vertices[indices[i+2]]
+				var center := (a+b+c)/3.
+				if center.x>193. and center.x<197. and center.z> -55. and center.z< -52. and maxf(a.distance_to(b),b.distance_to(c))>9.:
+					continue
 			if vertices[indices[i]].x<154. and old_border(key,(vertices[indices[i]]+vertices[indices[i+1]]+vertices[indices[i+2]])/3.):
 				continue
 			if key in ["X_paint~v","X_conc_pole~v"] and post_face(vertices[indices[i]],vertices[indices[i+1]],vertices[indices[i+2]],key=="X_paint~v"):

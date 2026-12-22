@@ -611,6 +611,7 @@ func build_house(house: Dictionary) -> void:
 	var levels := 1 if house.id == "B2385" else 2
 	var old: bool = house.id in ["B2388","B2386"]
 	var corner_shop: bool = house.id=="B2388"
+	var pale: bool = house.id=="B2392" or corner_shop
 	var h := levels*2.64
 	for i in range(house.poly.size()-1):
 		var pt: Array = house.poly[i]
@@ -644,14 +645,14 @@ func build_house(house: Dictionary) -> void:
 				var batten := a.lerp(b,(j+.5)/24.)+out*.054+Vector3.UP*h*.5
 				block(batten,Vector3(.024,h,.024),"453232")
 		else:
-			beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,0.09,h,"fbe8ca" if old else "e6e1cf","Plaster001")
+			beam(a+Vector3.UP*h/2,b+Vector3.UP*h/2,0.09,h,"fffefa" if pale else ("fbe8ca" if old else "e6e1cf"),"Plaster001")
 		for level in range(levels):
 			var origin := a+Vector3.UP*level*2.64
 			var end := b+Vector3.UP*level*2.64
 			var by_stair: bool = house.id == "B2386" and i in [0,1,5] and level == 0
-			var overhang := 0.16 if by_stair or (corner_shop and i in [0,1]) else 0.55
+			var overhang := 0.16 if by_stair or (pale and i in [0,1]) else 0.55
 			var eave := Vector3.UP*2.58 + out*(overhang*0.5-0.075)
-			beam(origin+eave-d*0.075,end+eave+d*0.075,overhang,0.12,"424650")
+			beam(origin+eave-d*0.075,end+eave+d*0.075,overhang,0.12,"c9c6ba" if pale else "424650")
 			if old and level == 0 and not corner_shop:
 				var skirt := Vector3.UP*0.58 + out*0.06
 				beam(origin+skirt,end+skirt,0.06,1.16,"a0836b","WoodSiding009")
@@ -664,7 +665,7 @@ func build_house(house: Dictionary) -> void:
 				if house.id=="B2386" and level==0 and i==0:
 					continue
 				add_child(alley_windows.build(house.id,i,level,j,center,out))
-		block(a+d*0.2+out*0.16+Vector3.UP*h/2,Vector3(0.073,h,0.073),"605950")
+		block(a+d*0.2+out*0.16+Vector3.UP*h/2,Vector3(0.073,h,0.073),"d4d0bd" if pale else "605950")
 
 func pot(at: Vector3, radius: float, color: String) -> void:
 	var mesh := CylinderMesh.new()

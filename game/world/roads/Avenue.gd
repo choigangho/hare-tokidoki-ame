@@ -64,6 +64,10 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
 	crossing(walker)
+	# N312의 교차로 중앙에서 역 방향 유도선까지.
+	for i in range(0,6,2):
+		var a := line[i]+Vector3.UP*.023
+		span(a,a.lerp(line[i+1]+Vector3.UP*.023,.87),.147,.013,PAINT)
 	station_road(roads,walker)
 	shore_branch(roads,walker)
 	finish_parts()
@@ -191,6 +195,14 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var b := points[i+1]
 		var side := sides_at[i]
 		var next := sides_at[i+1]
+		# N312 큰길에서 건널목을 가로지르는 짧은 점선. 양끝 기존 실선과 잇는다.
+		if j==42:
+			var start := a+side*.96
+			var end := points[-1]
+			for dash in 6:
+				var left := start.lerp(end,dash/6.)
+				var right := start.lerp(end,(dash+.5)/6.)
+				span(left+Vector3.UP*.023,right+Vector3.UP*.023,.147,.013,PAINT)
 		if j<42 and (j<15 or j>=19):
 			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
 			var da := station_offset(j)

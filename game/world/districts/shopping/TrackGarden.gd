@@ -19,11 +19,11 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("timber",timber)
 		return mat
 	var material := super.part_material(tint) as StandardMaterial3D
-	if tint==STONE:
+	if tint in [STONE,"946253","75493e"]:
 		material.albedo_texture = cement
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true
-		material.albedo_color = Color(.82,.82,.79)
+		material.albedo_color = Color(.82,.82,.79) if tint==STONE else Color(tint)*1.44
 	return material
 
 func local_point(at: Vector2) -> Vector2:
@@ -60,10 +60,11 @@ func build(house: Dictionary,wood: Texture2D,stone: Texture2D) -> void:
 	fence()
 	beds()
 	balcony()
+	covered_walk()
 	finish_parts()
 	finish_tubes(pipes)
 	for node: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
-		node.visibility_range_end = 74.
+		node.visibility_range_end = 145. if node is MultiMeshInstance3D else 74.
 		node.visibility_range_end_margin = 5.
 
 # 흙띠를 가로질러 안쪽 좁은 콘크리트 골목으로 이어지는 판석.
@@ -171,27 +172,72 @@ func plant_group(mesh: Mesh,plants: Array[Transform3D]) -> void:
 	node.multimesh = batch
 	add_child(node)
 
+# N312·N319. 현관과 마당은 살리고 도로에서 보이는 여섯 층의 발코니를 덧댄다.
+# B2432 앞면 길이 20.07m. 안쪽 깊이와 뒷창 위치는 추정.
 func balcony() -> void:
-	# 두 칸의 윗창 아래에 장대 대신 이불을 내다 널 수 있는 폭 좁은 난간.
-	var center := Vector3(11.47,3.614,0)
-	piece(center+Vector3(0,-.058,-.451),Vector3(5.33,.118,.933),STONE)
-	for h: float in [.09,1.038]:
-		piece(center+Vector3(0,h,-.865),Vector3(5.26,.048,.046),RAIL)
-		for side: float in [-2.59,2.59]:
-			piece(center+Vector3(side,h,-.44),Vector3(.042,.048,.88),RAIL)
-	for i in 41:
-		var post := i%10==0
-		var w := .048 if post else .017
-		var x := (i-20)*.1295
-		piece(center+Vector3(x,.526,-.865),Vector3(w,1.045,w),RAIL)
-		if post:
-			span(center+Vector3(x,-.54,0),center+Vector3(x,-.113,-.792),.057,.06,RAIL)
-	for side: float in [-2.59,2.59]:
-		for i in 7:
-			piece(center+Vector3(side,.53,-.079-.115*i),Vector3(.022,1.,.022),RAIL)
-	var quilt := preload("res://world/districts/school/GymBalcony.gd").new()
-	add_child(quilt)
-	quilt.position = center
-	quilt.drape(.726,1.499,1.14,.105,Color("eee6d2"),Color("578088"))
-	quilt.drape(-.599,.682,.823,.059,Color("afc6cb"),Color("455f6c"))
-	quilt.finish_parts()
+	const BRICK := "946253"
+	const DARK := "75493e"
+	const FRAME := "604d47"
+	const PANE := "35373b"
+	const STEP := 2.69
+	var roof := 4.06+6.*STEP
+	piece(Vector3(10.04,(roof+4.)*.5,4.66),Vector3(20.08,roof-4.,9.59),DARK)
+	piece(Vector3(18.69,(roof+3.6)*.5,-.98),Vector3(2.8,roof-3.6,1.9),BRICK)
+	piece(Vector3(10.04,roof,3.72),Vector3(20.43,.29,11.72),BRICK)
+	piece(Vector3(10.04,roof+.18,3.72),Vector3(20.5,.084,11.8),"b29887")
+	for floor_id in 6:
+		var y := 4.06+floor_id*STEP
+		piece(Vector3(8.59,y,-1.02),Vector3(17.46,.23,2.18),BRICK)
+		piece(Vector3(8.59,y+1.15,-2.045),Vector3(17.46,.07,.17),"c3b0a0")
+		piece(Vector3(.018,y+STEP*.5,-.94),Vector3(.21,STEP,1.95),DARK)
+		for bay in 4:
+			var x := 2.15+4.31*bay
+			piece(Vector3(x,y+.573,-2.015),Vector3(4.265,1.104,.125),BRICK)
+			piece(Vector3(x,y+1.22,-.175),Vector3(2.51,2.18,.135),FRAME)
+			piece(Vector3(x,y+1.22,-.252),Vector3(2.36,2.04,.046),PANE)
+			piece(Vector3(x,y+1.22,-.292),Vector3(.046,2.06,.047),"b49c86")
+			piece(Vector3(x+1.51,y+2.29,-.26),Vector3(.36,.203,.17),"c2af91")
+			piece(Vector3(x,y+1.49,9.49),Vector3(1.57,1.04,.092),PANE)
+			if bay:
+				piece(Vector3(x-2.15,y+1.33,-.78),Vector3(.089,2.41,1.42),"c8af92")
+		for side: float in [-.04,20.12]:
+			for j in 3:
+				piece(Vector3(side,y+1.53,1.42+j*3.),Vector3(.094,1.17,1.52),FRAME)
+				piece(Vector3(side+(.055 if side>0 else -.055),y+1.53,1.42+j*3.),Vector3(.044,1.04,1.39),PANE)
+	# 최상층 계단실은 외벽이 발코니 끝까지 나와 작은 창을 받친다.
+	piece(Vector3(15.55,roof-1.33,-1.05),Vector3(5.53,2.65,2.08),BRICK)
+	for j in 4:
+		var pane := Vector3(13.46+1.36*j,roof-1.56,-2.134)
+		piece(pane,Vector3(1.18,.64,.094),FRAME)
+		piece(pane-Vector3.BACK*.062,Vector3(1.09,.54,.046),"787573")
+		piece(pane-Vector3.BACK*.1,Vector3(.044,.54,.042),FRAME)
+
+# 보행로와 샛길은 비우고 수국 울타리 기둥에서 보도 위로 내민다.
+func covered_walk() -> void:
+	# 서쪽 ShoreRow 차양과 끝만 겹치고 꽃집 앞은 기존 벽 기울기를 따른다.
+	const LENGTH := 41.8
+	const SKIN := "dacbc5"
+	piece(Vector3(9.16,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
+	piece(Vector3(9.16,4.08,-4.73),Vector3(LENGTH,1.,.146),SKIN)
+	for h: float in [3.58,4.58]:
+		piece(Vector3(9.16,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
+	for j in 167:
+		piece(Vector3(-11.63+j*.25,4.08,-4.814),Vector3(.023,.96,.027),"bdada9")
+	for j in 11:
+		var x := -10.95+j*3.8
+		piece(Vector3(x,3.59,-2.46),Vector3(.137,.21,4.33),"595550")
+		piece(Vector3(x+1.23,3.642,-3.48),Vector3(1.34,.082,.27),"efe6cf")
+	for j in range(0,13,3):
+		var x := 2.25+1.38*j
+		var z := -fence_depth(x)
+		piece(Vector3(x,1.87,z),Vector3(.121,3.72,.121),"81766d")
+		span(Vector3(x,2.78,z),Vector3(x,3.62,-4.58),.098,.1,"81766d")
+	# 깊은 창틀과 유리문은 기존 화단 뒤 벽 쪽에만 둔다.
+	for j in 5:
+		var x := 4.12+j*3.25
+		piece(Vector3(x,1.81,-.24),Vector3(3.25,3.54,.20),"54453e")
+		piece(Vector3(x,1.64,-.366),Vector3(3.08,2.31,.064),"293537")
+		piece(Vector3(x,2.98,-.39),Vector3(3.15,.24,.12),"907968")
+		for k in 4:
+			piece(Vector3(x+(k-1.5)*.998,1.62,-.423),Vector3(.049,2.37,.055),"ae9c85")
+		piece(Vector3(x,1.02,-.412),Vector3(3.11,.052,.062),"79675a")

@@ -547,6 +547,39 @@ void fragment() {
 			base *= .63+.37*smoothstep(0.,.014+width,joint);
 		}
 	}
+	// B2432 앞 교차로는 보도까지 같은 포장색이 번지지 않게 차도 안에서만 어둡게 한다.
+	if (!soil && has_asphalt && UV.y< -511. && ground_pos.x>178. && ground_pos.x<222.) {
+		vec2 junction = ground_pos-vec2(199.83,-45.39);
+		float along = dot(junction,vec2(.735,-.678));
+		float crossway = dot(junction,vec2(.678,.735));
+		float amount = (1.-smoothstep(10.,18.,abs(along)))*(1.-smoothstep(5.,7.25,abs(crossway)));
+		base *= mix(vec3(1.),vec3(.49,.59,.72),amount);
+		// 두 사진에서 맞춰 본 교통섬 끝. 단차 없이 도색하고 선로 쪽은 열어 둔다.
+		vec2 tip = ground_pos-vec2(192.56,-47.47);
+		float edge = length(vec2(max(tip.x-.12*clamp(tip.y,0.,1.),0.),min(tip.y,0.)))-1.16;
+		edge = max(edge,-tip.x*.92-tip.y-1.23);
+		edge = max(edge,tip.x+.65*tip.y-2.43);
+		edge = max(edge,tip.x+.99*tip.y-3.37);
+		float px = max(.005,fwidth(edge));
+		float mask = smoothstep(190.29,190.55,ground_pos.x)*smoothstep(-1.36,-1.14,tip.x+tip.y);
+		float fleck = texture(asphalt,ground_pos*1.24).r;
+		base = mix(base,vec3(.215,.222,.228)*(.68+fleck*1.53),mask*(1.-smoothstep(-px,px,edge)));
+		base = mix(base,vec3(.57,.54,.48),mask*(1.-smoothstep(.05,.074+px,abs(edge))));
+	}
+	// N312 두 선로 사이의 덧씌운 아스팔트. 레일 위 금속판은 RailFinish에서 처리한다.
+	if (!soil && has_asphalt && upward>.85 && ground_pos.x>182. && ground_pos.x<202. && ground_pos.y< -47. && ground_pos.y> -69.) {
+		vec2 rel = ground_pos-vec2(192.35,-56.16);
+		float s = dot(rel,vec2(.816,-.577));
+		float d = dot(rel,vec2(-.577,-.816));
+		float edge = abs(s+.54)-3.23;
+		if (edge<.6 && d> -2.5 && d<9.) {
+			float grit = texture(asphalt,ground_pos*.78).r;
+			float fade = smoothstep(-2.5,-1.3,d)*(1.-smoothstep(7.8,9.,d));
+			float band = 1.-smoothstep(.055,.07+fwidth(s),abs(edge));
+			vec3 asphalt_tone = vec3(.076,.083,.094)*clamp(.43+grit*3.,.61,1.39);
+			base = mix(base,mix(asphalt_tone,vec3(.56,.327,.048),band),fade*(1.-smoothstep(.42,.6,edge)));
+		}
+	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
 	ROUGHNESS = roughness;
 }
