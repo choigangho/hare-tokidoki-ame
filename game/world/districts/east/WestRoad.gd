@@ -60,7 +60,7 @@ func block_line(a: Vector3,c: Vector3) -> void:
 	var count := maxi(1,ceili(a.distance_to(c)/.4))
 	for i in count+1:
 		var foot := a.lerp(c,float(i)/count)
-		# 막는 점은 높이를 가리지 않는다. 육교 계단 바로 밑에서는 계단을 걷는 사람까지 막으므로 뺀다.
+		# 막는 점은 위아래 1.8 m까지 막는다. 육교 계단 바로 밑에서는 계단을 걷는 사람까지 걸리므로 뺀다.
 		if absf((Vector2(foot.x,foot.z)-STAIR_FOOT).cross(STAIR_UP))>1.75:
 			feet.append(foot)
 

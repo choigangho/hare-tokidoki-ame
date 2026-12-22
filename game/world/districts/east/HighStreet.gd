@@ -39,7 +39,7 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	record_row(homes.B2566)
 	slat_house(homes.B2501)
 
-# 원본의 초록 기둥은 지붕을 받친다. 지붕이 없는 게임에서는 같은 자리에 같은 색 가로등으로 세운다.
+# 원본의 초록 기둥은 지붕을 받친다. Arcade.gd의 지붕 밑은 처마까지 올리고, 나머지는 같은 색 가로등으로 세운다.
 func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
@@ -54,10 +54,23 @@ func posts(height: Callable) -> PackedVector3Array:
 		feet.append(foot)
 		# 길 안쪽으로 뻗는 팔
 		var out := Vector3(-ALONG.y,0,ALONG.x)*(spot[1] as float)
-		mast(tubes,foot,out)
+		if flat.x>269. and flat.x<293.5:
+			column(tubes,foot,3.28+5.3-y,out)
+		else:
+			mast(tubes,foot,out)
 	finish_tubes(tubes,12)
 	close("Posts_")
 	return feet
+
+# 지붕을 받치는 쌍기둥
+func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
+	for x: float in [-.075,.075]:
+		var q := foot+Vector3(ALONG.x,0,ALONG.y)*x
+		tube(tubes,q+Vector3.UP*high*.5,.055,high,GREEN)
+	for i in int(high/.5):
+		piece(foot+Vector3.UP*(.35+i*.5),Vector3(.17,.035,.05),GREEN,Basis.looking_at(out))
+	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
+	street_disc(foot,out)
 
 func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 	for x: float in [-.075,.075]:
@@ -68,7 +81,10 @@ func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
 	span(foot+Vector3.UP*4.62,foot+out*1.05+Vector3.UP*4.74,.06,.07,GREEN)
 	piece(foot+out*1.02+Vector3.UP*4.68,Vector3(.17,.05,.62),"e9e4d2",Basis.looking_at(out))
-	# 둥근 거리 표지. 글자는 비운다.
+	street_disc(foot,out)
+
+# 둥근 거리 표지. 글자는 비운다.
+func street_disc(foot: Vector3,out: Vector3) -> void:
 	var plate := foot+out*.42+Vector3.UP*3.05
 	span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
 	var disc := CylinderMesh.new()
