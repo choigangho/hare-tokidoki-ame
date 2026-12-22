@@ -6379,10 +6379,22 @@ func check_press() -> void:
 	climb.append_array(spur)
 	spur.reverse()
 	climb.append_array(spur)
-	if town.walker.hill.farm_trees.size()!=3+town.walker.hill.orchard_trail.LEMONS.size():
-		push_error("[town] 과수원 샛길 나무 누락")
+	# 학교 비탈 나무도 같은 충돌 목록을 쓴다. 과수원은 실제 심은 위치별로 확인한다.
+	var orchard: Array = []
+	for record: Dictionary in records:
+		if record.lane=="orchard_path":
+			orchard.append_array(record.trunks)
+	if orchard.is_empty():
+		push_error("[town] 과수원 샛길 식재 기록 누락")
 		failed = true
 		return
+	orchard.append_array(town.walker.hill.orchard_trail.LEMONS)
+	for tree: Array in orchard:
+		var root := Vector2(tree[0],-tree[1])
+		if not town.walker.hill.farm_trees.has(root):
+			push_error("[town] 과수원 샛길 나무 누락 "+str(root))
+			failed = true
+			return
 	for trunk: Vector2 in town.walker.hill.farm_trees:
 		if not town.walker.hill.blocked(trunk,town.walker.height_at(trunk)):
 			push_error("[town] 과수원 샛길의 줄기 충돌 누락")
