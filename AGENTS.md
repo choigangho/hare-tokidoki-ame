@@ -48,6 +48,8 @@
 
 1. 임시 파일 지우고 `git status` 확인. 바꾼 파일만 `git add -- 파일들`.
 2. 큰 파일(수십 MB↑, `*.glb`, `game/generated/`)·비밀값이 없는지 확인.
-3. `git fetch origin` 후 `git rev-list --left-right --count HEAD...origin/main` 이 `0 0`·`N 0` 이 아니면 멈추고 물어봄.
+3. 먼저 `git fetch origin`.
+   - 자기 작업 가지: main보다 뒤처져 있어도 묻지 않고 올린다. 원격의 같은 가지에 내게 없는 커밋이 있으면 멈추고 물어본다. 강제 푸시는 하지 않는다.
+   - main에 직접 올릴 때: `git rev-list --left-right --count HEAD...origin/main` 이 `0 0`·`N 0` 이 아니면 멈추고 물어본다.
 4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
 5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. F6 실험도 각자 가지와 PR로 올리고 main에 바로 넣지 않는다. 그 밖의 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
