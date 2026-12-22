@@ -3641,7 +3641,7 @@ func check_sail_lane() -> void:
 func check_east_avenue() -> void:
 	var walker := town.walker
 	var road := walker.east_avenue as EastAvenue
-	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=7:
+	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=5:
 		push_error("[town] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
@@ -3718,7 +3718,7 @@ func check_east_avenue() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 일곱 줄 통과")
+	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 다섯 줄 통과")
 
 # 참배 돌계단은 가운데 손잡이 양쪽으로 오르내린다. 손잡이 사이 틈으로는 건너갈 수 있다.
 func check_sando() -> void:

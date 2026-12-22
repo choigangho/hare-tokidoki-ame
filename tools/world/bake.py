@@ -58,6 +58,7 @@ import shop_steps
 import car_park
 import plaza
 import avenue_shops
+import avenue_corner
 import summit
 import west_view
 import west_lane
@@ -179,6 +180,7 @@ def read(path, *, street=False, scatter=False):
         if path.name in ('SM_Terrain.glb','SM_Paths.glb','SM_Walls.glb') and not street:
             triangles = school_front.trim(m['name'],pos,sando.trim(m['name'],pos,trim(path.name,m['name'],pos,normals,triangles)))
             if not scatter:
+                pos = avenue_corner.lower(m['name'],pos)
                 pos = school_front.lower(m['name'],sando.lower(m['name'],rail_side.lower(m['name'],lane_shore.lower(m['name'],pos))))
                 pos,normals,uv,triangles = school_pass.cut(m['name'],school_pass.lower(m['name'],pos),normals,uv,triangles)
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -609,7 +611,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
-                triangles = avenue_shops.clear(name,pos,triangles)
+                triangles = avenue_corner.clear(name,pos,avenue_shops.clear(name,pos,triangles))
                 triangles = school_front.clear(name,pos,sando.clear(name,pos,triangles))
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
@@ -855,6 +857,7 @@ def bake(tmp):
     plaza.weed(trees)
     lane_shore.weed(trees)
     avenue_shops.weed(trees)
+    avenue_corner.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     rail_side.shrubs(trees,world)

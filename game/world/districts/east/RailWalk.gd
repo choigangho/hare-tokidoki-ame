@@ -1,12 +1,15 @@
 extends "res://world/buildings/Structure.gd"
-## 큰길 선로 쪽 보도(N193·N186). 블록 연석, 아스팔트, 울타리 밑 콘크리트 판 띠, 울타리 뒤의 마른 풀.
+## 큰길 선로 쪽 보도(N193·N186·N182·N184). 건널목 서쪽과 동쪽 두 토막이다. 블록 연석, 아스팔트, 울타리 밑 콘크리트 판 띠, 울타리 뒤의 마른 풀.
 ## t는 x=294.82에서 동쪽으로 잰 거리, d는 선로 쪽 거리다. 높이는 tools/world/rail_side.py와 같은 식을 쓴다.
 const ORIGIN := Vector2(294.82,114.11)
 const AXIS := Vector2(.90165,.43246)
 const FROM := -14.45
 const TO := 15.9
-const LEVEL_T := [-24.,-12.,-6.,0.,3.,6.,9.,12.,15.,18.]
-const LEVEL_Y := [3.84,3.95,4.01,4.06,4.075,4.10,4.14,4.17,4.185,4.20]
+const LEVEL_T := [-24.,-12.,-6.,0.,3.,6.,9.,12.,15.,18.,21.,27.,33.,39.,45.,51.,57.,63.]
+const LEVEL_Y := [3.84,3.95,4.01,4.06,4.075,4.10,4.14,4.17,4.185,4.20,4.223,4.273,4.33,4.382,4.442,4.491,4.541,4.581]
+# 건널목 동쪽 토막. 울타리는 연석에서 REACH만큼 떨어져 선다(N184·N187).
+const EAST := Vector2(19.05,60.)
+const REACH := 2.45
 const RAISE := .10
 # 건널목 포장의 서쪽 끝과 동쪽 끝
 const RAMP := Vector2(16.05,18.95)
@@ -14,6 +17,7 @@ const BAND := .92
 var grain: Texture2D
 var kerb := PackedVector2Array()
 var fence := PackedVector2Array()
+var feet := PackedVector3Array()
 
 static func frame(at: Vector2) -> Vector2:
 	var q := at-ORIGIN
@@ -25,7 +29,7 @@ static func top(t: float) -> float:
 		if t<LEVEL_T[i]:
 			y = lerpf(LEVEL_Y[i-1],LEVEL_Y[i],clampf((t-LEVEL_T[i-1])/(LEVEL_T[i]-LEVEL_T[i-1]),0.,1.))
 			break
-	return y+RAISE*smoothstep(FROM,FROM+2.,t)*(1.-smoothstep(TO-2.,TO,t))
+	return y+RAISE*(smoothstep(FROM,FROM+2.,t)*(1.-smoothstep(TO-2.,TO,t))+smoothstep(EAST.x,EAST.x+2.,t)*(1.-smoothstep(EAST.y-2.,EAST.y,t)))
 
 func spot(t: float,d: float,lift := 0.) -> Vector3:
 	var p := ORIGIN+AXIS*t+Vector2(-AXIS.y,AXIS.x)*d
@@ -42,7 +46,7 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	for i in range(98,117):
 		var p := avenue.lane(i,2)+avenue.sides[i]*.10
 		kerb.append(frame(Vector2(p.x,-p.z)))
-	for i in range(1,20):
+	for i in range(1,64):
 		var p: Vector3 = east.point_at(i,east.north(i,2)+.10)
 		kerb.append(frame(Vector2(p.x,-p.z)))
 	for p in posts:
@@ -50,18 +54,21 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	if fence.size()<4 or fence[0].x>fence[-1].x:
 		push_error("[town] 선로 울타리 자료 확인")
 		return
-	surface()
+	surface(FROM,TO)
+	ramps()
+	east_side()
 	finish_parts()
-	weeds()
+	weeds(-22.,13.4,620,193)
+	weeds(20.6,EAST.y-1.,700,184)
 
-func surface() -> void:
+func surface(first: float,last: float) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
-	var count := ceili((TO-FROM)/.5)
+	var count := ceili((last-first)/.5)
 	for i in count:
 		var row := []
-		for t: float in [FROM+i*.5,minf(TO,FROM+(i+1)*.5)]:
+		for t: float in [first+i*.5,minf(last,first+(i+1)*.5)]:
 			var back := reach(fence,t)
 			row.append([t,reach(kerb,t),back])
 		var cell := [[row[0][0],row[0][1],row[0][2]],[row[1][0],row[1][1],row[1][2]],[row[1][0],row[1][2],row[1][2]],[row[0][0],row[0][2],row[0][2]]]
@@ -70,15 +77,24 @@ func surface() -> void:
 			tool.set_uv(Vector2(c[0],c[2]-c[1]))
 			tool.add_vertex(spot(c[0],c[1],.006))
 	var node := MeshInstance3D.new()
-	node.name = "RailWalkTop"
+	node.name = "RailWalkTop" if first<0. else "RailWalkEast"
 	node.mesh = tool.commit()
 	node.material_override = pavement()
 	add_child(node)
 	# 울타리 뒤 흙. 자갈 도상 밑까지 이어진다.
 	for i in count:
-		var t := minf(TO,FROM+(i+1)*.5)
-		var from := FROM+i*.5
+		var t := minf(last,first+(i+1)*.5)
+		var from := first+i*.5
 		span(spot(from,reach(fence,from)+.52,.04),spot(t,reach(fence,t)+.52,.04),1.04,.18,["57492f","51452f","5d4f35"][i%3])
+
+func ramps() -> void:
+	# 연석에서 경사까지의 콘크리트 바닥
+	for i in 7:
+		var t := lerpf(TO-.38,EAST.x+.38,i/7.)
+		var next := lerpf(TO-.38,EAST.x+.38,(i+.99)/7.)
+		var m := (spot(t,7.13,0.)+spot(next,7.13,0.))*.5
+		m.y = 4.158
+		piece(m,Vector3(next-t,.16,2.26),["837d71","7b766b","888275"][i%3],Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x)))
 	# 건널목 포장으로 오르는 완만한 콘크리트 경사
 	var slope := SurfaceTool.new()
 	slope.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -106,6 +122,46 @@ func surface() -> void:
 	add_child(wedge)
 	# 건널목 포장의 서쪽 옆면
 	span(spot(TO+.08,7.1,-.26),spot(TO+.08,9.95,.20),.22,.5,"8a857a")
+
+# 건널목 동쪽. 갈색 강관 울타리, 회색 기기함 둘, 건널목 옆 신호기
+func east_side() -> void:
+	var line := PackedVector3Array()
+	var t := EAST.x+.9
+	while t<EAST.y:
+		fence.append(Vector2(t,reach(kerb,t)+REACH))
+		line.append(spot(t,reach(kerb,t)+REACH,.10))
+		t += 1.98
+	surface(EAST.x,EAST.y-.2)
+	var pipes := HareTracks.new()
+	pipes.name = "EastFence"
+	add_child(pipes)
+	pipes.pipe_fence(line)
+	pipes.finish_parts()
+	for i in line.size()-1:
+		for k in 6:
+			feet.append(line[i].lerp(line[i+1],k/6.))
+	# 건널목 포장의 동쪽 옆면
+	span(spot(RAMP.y+.14,7.1,-.26),spot(RAMP.y+.14,9.95,.20),.22,.5,"8a857a")
+	var turn := Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x))
+	for at: float in [23.3,34.6]:
+		var foot := spot(at,reach(fence,at)+.78,.30)
+		piece(foot+Vector3.UP*.10,Vector3(.92,.30,.62),"8a857a",turn)
+		piece(foot+Vector3.UP*.80,Vector3(.78,1.12,.48),"b9bdb9",turn)
+		piece(foot+Vector3.UP*1.385,Vector3(.86,.05,.56),"a5a9a5",turn)
+		piece(foot+Vector3.UP*.82+turn.z*.246,Vector3(.70,1.0,.012),"c6cac5",turn)
+		piece(foot+Vector3.UP*.86+turn*Vector3(.27,0,.258),Vector3(.03,.14,.02),"5a5e5c",turn)
+	# 세 등짜리 철도 신호기와 뒤의 콘크리트 전봇대
+	var mast := spot(21.0,reach(fence,21.)+.62,.2)
+	piece(mast+Vector3.UP*2.5,Vector3(.10,5.0,.10),"7d817d")
+	piece(mast+Vector3.UP*4.75-turn.x*.05,Vector3(.16,1.25,.42),"26292a",turn)
+	for k in 3:
+		piece(mast+Vector3.UP*(4.36+k*.38)-turn.x*.15,Vector3(.05,.24,.24),["8e2f28","8a6a2a","2c5a48"][k],turn)
+		piece(mast+Vector3.UP*(4.50+k*.38)-turn.x*.24,Vector3(.24,.02,.28),"1d1f20",turn)
+	for k in 12:
+		piece(mast+turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
+	var masts := {}
+	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
+	finish_tubes(masts,14)
 
 func pavement() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -147,14 +203,14 @@ void fragment() {
 	return mat
 
 # 울타리와 자갈 사이에 무릎에서 허리까지 자란 풀. 가을 사진처럼 마른 이삭을 섞는다.
-func weeds() -> void:
+func weeds(first: float,last: float,amount: int,key: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 193
+	rng.seed = key
 	var under := preload("res://world/nature/Understory.gd").new()
 	var meshes: Array[Mesh] = [under.foxtail(),under.meadow(),preload("res://world/buildings/Border.gd").new().build(false,false)]
 	var spots: Array = [[],[],[]]
-	for i in 620:
-		var t := rng.randf_range(-22.,13.4)
+	for i in amount:
+		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
 		if patch<rng.randf_range(-1.9,.1):
 			continue
@@ -171,7 +227,7 @@ func weeds() -> void:
 		for i in batch.instance_count:
 			batch.set_instance_transform(i,spots[kind][i])
 		var node := MultiMeshInstance3D.new()
-		node.name = "RailWeeds%d"%kind
+		node.name = "RailWeeds%d_%d"%[key,kind]
 		node.multimesh = batch
 		node.visibility_range_end = 90.
 		add_child(node)
