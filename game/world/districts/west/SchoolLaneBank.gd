@@ -94,10 +94,15 @@ static func stone(st: SurfaceTool,c: PackedVector3Array,d: PackedFloat32Array,x:
 				st.add_vertex(pos)
 
 # 맞은편 집 하부. 동쪽 기초의 두 모서리를 따라 문턱을 높인다.
-static func lattice(hill: Node3D) -> void:
+static func house_frame() -> Transform3D:
 	var along := Vector3(-3.80,0,-9.78).normalized()
 	var frame := Basis(along,Vector3.UP,along.cross(Vector3.UP))
-	var start := Vector3(215.74,16.19,-142.03)+frame.z*.49
+	return Transform3D(frame,Vector3(215.74,16.19,-142.03)+frame.z*.49)
+
+static func lattice(hill: Node3D) -> void:
+	var home := house_frame()
+	var frame := home.basis
+	var start := home.origin
 	var edge := PackedVector3Array()
 	for i in 9:
 		edge.append(start+frame*Vector3(i*1.24,minf(i*.235,1.26),.285))
@@ -108,19 +113,18 @@ static func lattice(hill: Node3D) -> void:
 	hill.piece(start+frame*Vector3(4.96,4.26,.32),Vector3(10.04,.13,.92),DARK,frame)
 	for end: float in [0.,9.92]:
 		hill.piece(start+frame*Vector3(end,1.99,-.25),Vector3(.12,4.58,.88),"d4cbb4",frame)
-	for i in 9:
+	for i in 5:
 		hill.piece(start+frame*Vector3(i*1.24,2.11,.236),Vector3(.108,4.34,.125),WOOD,frame)
-	for i in 8:
-		var base := [.38,.71,1.,1.18,1.29,1.34,1.39,1.42][i] as float
+	for i in 4:
+		var base := [.38,.71,1.,1.18][i] as float
 		var x := i*1.24+.62
-		var slats := i in [1,2,3]
-		var high := 3.08 if i<4 else 3.44
+		var high := 3.08
 		var mid := (base+high)*.5
 		hill.piece(start+frame*Vector3(x,base*.5-.15,.215),Vector3(1.23,base+.3,.132),"817e74",frame)
 		if i>0:
-			hill.piece(start+frame*Vector3(x,mid,.227),Vector3(1.14,high-base,.062),"182123" if slats else "986c4d",frame)
+			hill.piece(start+frame*Vector3(x,mid,.227),Vector3(1.14,high-base,.062),"182123",frame)
 			for j in 9:
-				hill.piece(start+frame*Vector3(x+(j-4)*.125,mid,.304),Vector3(.059 if slats else .018,high-base,.092),"a48264" if slats else DARK,frame)
+				hill.piece(start+frame*Vector3(x+(j-4)*.125,mid,.304),Vector3(.047,high-base,.092),"775943",frame)
 			for t: float in [.08,.64,.95]:
 				hill.piece(start+frame*Vector3(x,lerpf(base,high,t),.28),Vector3(1.17,.047,.061),DARK,frame)
 		else:
