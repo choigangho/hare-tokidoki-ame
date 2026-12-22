@@ -393,6 +393,8 @@ func stairs() -> void:
 	var b := Vector3(length+LAND_B,MID,HEAD_W+SKIRT*.5)
 	fence(a,b)
 	span(a-Vector3.UP*.3,b-Vector3.UP*.3,SKIRT,.80,PAINT)
+	# 상판과 계단 보의 높이가 달라 드러나는 흰 끝면을 가로보로 받친다.
+	piece(Vector3(length+START,TOP-.68,HEAD_MID),Vector3(.36,.40,(HEAD_HALF+SKIRT)*2-.02),"4b4943")
 	columns()
 	foot()
 
