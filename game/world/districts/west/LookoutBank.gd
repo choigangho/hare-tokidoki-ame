@@ -31,10 +31,19 @@ static func trail_verge(hill: Node3D,beds: Array,rail: Array) -> void:
 			beds.append(["shrub",sprig.x,sprig.y-.17,sprig.z,.51+.12*sin(angle),angle])
 		beds.append(["fern",p.x+.06,p.y-.14,p.z+.38,.46+.08*sin(p.x*4.),p.x])
 
+# N142 점검 덮개를 지나며 왼쪽으로 굽는 담. 보행 경계와 손잡이에 같은 선을 쓴다.
+const WALL_X := [147.04,147.01,146.97,146.91,146.78,146.58,146.37,146.16,
+	145.99,145.87,145.79,145.72,145.63]
+
+static func bend_wall(path: PackedVector3Array) -> void:
+	for i in WALL_X.size():
+		path[i].x = WALL_X[i]
+
 # N142. 두 계단 사이의 난간 바깥에 얇은 블록담이 붙어 있다.
 # 실제 난간의 꺾임과 충돌선을 따라가고 모서리가 좁아지는 첫 단에는 돌 받침만 둔다.
 static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	spur(hill,beds)
+	yard_slope(hill,path,beds)
 	gable(hill,beds)
 	# 얇은 검은 손잡이는 담 안쪽에 붙이고 위쪽 목재 난간과 잇는다.
 	var pipes := {}
@@ -69,10 +78,10 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 				hill.piece(mid,Vector3(length/courses-.006,.199,.132),"938e80" if (i+k+j)%4 else "9d9586",slope)
 		hill.piece(center+Vector3.UP*.856,Vector3(length-.004,.068,.174),"9d9586",slope)
 		# 아래 갈림길은 비우고 담의 바깥 돌 틈에서만 잎이 흘러내린다.
+		if i>=4:
+			continue
 		for k in 3:
-			if (i==4 and k<2) or (i==7 and k==2):
-				continue
-			var root := center+slope.x*((k-1)*length*.31)+outside*.31
+			var root := center+slope.x*((k-1)*length*.31)+outside*.37
 			var level := -.12+.11*sin(i*1.73+k*.71)
 			for layer in range(1+(i*5+k*2)%3):
 				var at := root+outside*(.043*layer)+Vector3.UP*(level-layer*.31)
@@ -80,6 +89,51 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 				beds.append(["shrub",at.x,at.y-.2,at.z,.22+.035*cos(phase),phase])
 			if i%3!=0:
 				beds.append(["fern",root.x+.06,root.y+level,root.z,.24+.06*cos(i+k),i*2.4+k])
+
+# 꺾인 담 뒤부터 아래쪽 돌축대까지 한 장으로 연결해 단 사이로 바닥이 보이지 않게 한다.
+static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var soil := StandardMaterial3D.new()
+	var grain := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Ground037/Ground037_1K-JPG_Color.jpg"))
+	grain.generate_mipmaps()
+	soil.albedo_texture = ImageTexture.create_from_image(grain)
+	soil.albedo_color = Color("a9a4ad")
+	soil.roughness = .95
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(soil)
+	var prev := PackedVector3Array()
+	for i in range(2,14):
+		var a := path[i]+Vector3(.075,.154,0.)
+		var b := Vector3(minf(147.24+.21*(i-2),148.46),minf(a.y+.08,38.31),a.z)
+		# 윗단 뒤쪽 모서리까지 덮은 다음 축대 쪽으로 낮춘다.
+		var edge := 147.39-.39*maxi(0,i-9)
+		var lip := Vector3(minf(b.x-.052,maxf(a.x+.13,edge)),a.y+.032,a.z)
+		var row := PackedVector3Array([a,lip,b,b-Vector3.UP*1.08,a-Vector3.UP*1.08])
+		if i>2:
+			var n := row.size()
+			for k in range(n-1):
+				for idx: int in [k,k+n,k+n+1,k,k+n+1,k+1]:
+					var q := prev[idx] if idx<n else row[idx-n]
+					st.set_uv(Vector2(q.x,q.z-q.y)*.69)
+					st.add_vertex(q)
+		if i>=4 and i<9:
+			var root := b-Vector3(.03,.38,0.)
+			for j in 3:
+				var phase := 1.92*i+j*2.35
+				beds.append(["shrub",root.x+.07*sin(phase),root.y-.26*j,root.z+.13*(j-1),.272+.054*sin(phase),phase])
+		if i in [8,9,10,11]:
+			var root := lip.lerp(b,.19+.05*sin(i))
+			beds.append(["shrub",root.x,root.y-.12,root.z,.32+.07*sin(i),i*1.68])
+		if i>=7 and i%2:
+			var site := a.lerp(lip,.65+.14*cos(i))
+			beds.append(["fern",site.x,site.y-.09,site.z,.31,i*2.3])
+		prev = row
+	st.generate_normals()
+	var slope := MeshInstance3D.new()
+	slope.mesh = st.commit()
+	hill.add_child(slope)
 
 # N142 두 갈래 사이의 흙마당. 아랫길의 기존 난간 뒤에만 돌을 쌓는다.
 static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
@@ -323,7 +377,7 @@ static func front_z(lip: Array,x: float) -> float:
 # N142. 기존 보행 높이는 유지하고 닳은 단 코와 어두운 수직면을 한 면망으로 잇는다.
 static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 	# 넷째 단의 낮은 점검 덮개와 보수한 테두리.
-	var plate := Vector3(146.52,lips[6][2]+.014,-160.43)
+	var plate := Vector3(146.20,lips[6][2]+.014,-160.43)
 	hill.piece(plate,Vector3(.72,.008,.305),"817e74")
 	hill.piece(plate+Vector3.UP*.006,Vector3(.655,.007,.255),"4b4845")
 	for i in 16:
@@ -347,8 +401,8 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 		var lip: Array = lips[i]
 		var width: float = lip[3]-lip[0]
 		# 아래 좁은 단의 돌 이음선을 위쪽 갈림까지 이어 넓은 쪽 보행면과 구분한다.
-		var seam := minf(width,1.09+.053*(i-3)+.085*sin((i-3)*.85))
-		var n := ceili(width/.038)
+		var seam := minf(width,lip[3]-WALL_X[i-2]+.93+.067*sin((i-3)*1.34))
+		var n := ceili(width/.024)
 		var prev := PackedVector3Array()
 		var old := PackedColorArray()
 		for j in n+1:
@@ -357,27 +411,28 @@ static func treads(hill: Node3D,lips: Array,grain: Texture2D) -> void:
 			var p := Vector3(x,lip[2],front_z(lip,x))
 			var edge := width*t-seam
 			var worn := smoothstep(-.34,-.13,edge)*(1.-smoothstep(-.11,.01,edge))
-			var chip := maxf(.019,rng.randf_range(.021,.036)+.011*sin(5.*t*width+i)-.008*worn)
+			var notch := smoothstep(.61,.95,cos(21.*x+2.17*i))
+			var chip := .039+.013*sin(9.*x+i)+rng.randf_range(-.005,.005)-.014*notch-.008*worn
 			# 아래 디딤돌은 왼쪽 끝이 먼저 나온다. 실제 발판과의 차이는 6cm 이내다.
 			var lower := 1.-smoothstep(5.,9.,float(i))
 			var skew := smoothstep(.08,1.,width*t)*(1.-smoothstep(.0,.22,edge))
 			chip += lower*(.024*skew)*(.89+.11*cos(i))
-			chip = clampf(chip,.024,.06)
+			chip = clampf(chip,.024,.062)
 			var back := p+Vector3(0,.009,-.383)
 			if i+1<lips.size():
 				back.x += (lips[i+1][3]-lip[3])*(1.-t)
 				back.z = front_z(lips[i+1],back.x)-.003
 			var band := PackedVector3Array([p+Vector3(0,-.18,.018),p+Vector3(0,-.019,chip),
-				p+Vector3(0,.004,chip*.56),p+Vector3(0,.012,-.032),back])
+				p+Vector3(0,.004-.012*notch,chip*.56),p+Vector3(0,.012,-.032),back])
 			var tone := Color(.87,.92,.94)*rng.randf_range(.81,1.1)*(.72+.28*sin(t*PI))
 			if edge>0.:
 				tone *= Color(.78,.75,.70)
 			else:
-				tone *= Color(1.68,1.66,1.53)
+				tone *= Color(1.88,1.88,1.71)
 				tone *= 1.-.34*lower*smoothstep(.18,.4,absf(edge+.51+.04*sin(i)))
 			tone *= 1.-.59*(1.-smoothstep(.006,.051,absf(edge)))
 			var repair := .46+.54*smoothstep(-.03,.04,sin(x*9.4+2.3*i)+.5*sin(x*17.8))
-			var colors := PackedColorArray([tone*.25,tone*(.36+.26*repair),tone*.83,tone,tone*.73])
+			var colors := PackedColorArray([tone*.25,tone*(.26+.43*repair),tone*(.83-.31*notch),tone,tone*.76])
 			if j>0:
 				for k in 4:
 					for idx: int in [k,k+5,k+6,k,k+6,k+1]:
