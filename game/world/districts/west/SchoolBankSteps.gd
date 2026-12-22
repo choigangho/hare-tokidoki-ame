@@ -14,7 +14,16 @@ static func point(s: float,d: float,y: float) -> Vector3:
 	return START+UPHILL*(s+APPROACH)+SIDE*d+Vector3.UP*(y-START.y)
 
 static func level(i: int) -> float:
-	return lerpf(START.y,TOP,float(i+1)/EDGES.size())
+	return lerpf(START.y,TOP,float(i+1)/EDGES.size())+RISE[i]
+
+# 단마다 다른 앞선과 가운데가 닳은 정도를 보행과 메시가 함께 쓴다.
+const RISE := [.004,-.009,.006,.012,-.006,-.003,.008,-.004,.011,-.007,.004,.009,-.004,0.]
+const SKEW := [.042,.024,-.017,-.033,.015,.048,.022,-.013,-.042,-.028,.012,.031,.018,0.]
+const WIDTH := .57
+
+static func edge(i: int,d: float) -> float:
+	var u := clampf(d/WIDTH,-1.,1.)
+	return EDGES[i]+SKEW[i]*u+(.012+.007*sin(i*1.7))*(1.-absf(u))
 
 static func floor_at(p: Vector2,base: float) -> float:
 	var delta := Vector3(p.x,0,p.y)-START
@@ -22,34 +31,83 @@ static func floor_at(p: Vector2,base: float) -> float:
 	var d := delta.dot(SIDE)
 	if s< -APPROACH or s>END or d>.55 or d<(-1.94 if s>=EDGES[-1] else -.55):
 		return base
-	if s<0.:
+	if s<edge(0,d):
 		return START.y+.022
 	for i in range(EDGES.size()-1,-1,-1):
-		if s>=EDGES[i]:
+		if s>=edge(i,d):
 			return level(i)
 	return base
 
+# 디딤면에서 단의 앞면까지 결을 이어 주고 발길이 덜 닿는 양쪽 끝을 어둡게 한다.
+static func stone_vertex(mesh: SurfaceTool,v: Vector3,shade: float,side := false) -> void:
+	var rel := v-START
+	var d := rel.dot(SIDE)
+	var s := rel.dot(UPHILL)
+	var tone := shade*(1.-.23*smoothstep(.29,.58,absf(d)))+.046*sin(15.*d+4.3*s)
+	mesh.set_color(Color(tone,tone*.965,tone*.89))
+	mesh.set_uv((Vector2(s,rel.y) if side else Vector2(d,s+rel.y))*.61)
+	mesh.add_vertex(v)
+
+# 앞 모서리는 중앙에서 조금 더 둥글게 깎고 디딤판 뒤는 다음 단과 맞물린다.
+static func stone_steps(hill: Node3D) -> void:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_smooth_group(-1)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_texture = hill.aggregate
+	stone.vertex_color_use_as_albedo = true
+	stone.roughness = .93
+	mesh.set_material(stone)
+	const TONES := [.34,.67,.94,1.,.62]
+	for i in EDGES.size():
+		var y := level(i)
+		var low := level(i-1) if i>0 else 24.56
+		var previous := PackedVector3Array()
+		for j in 9:
+			var d := WIDTH*(j*.25-1.)
+			var s := edge(i,d)
+			var back := END if i==EDGES.size()-1 else edge(i+1,d)
+			var wear := .009+.015*(1.-absf(d/WIDTH))+.003*sin(i*2.7+j)
+			var profile := PackedVector3Array([point(s,d,low),point(s,d,y-wear),
+				point(s+wear*.38,d,y-wear*.33),point(s+wear,d,y),point(back,d,y)])
+			if j>0:
+				for k in 4:
+					for idx in [0,1,3,0,3,2]:
+						var n: int = k+(idx>>1)
+						var v := profile[n] if idx%2 else previous[n]
+						stone_vertex(mesh,v,TONES[n]*(.94+.06*sin(4.2*i)))
+			if j==0 or j==8:
+				var rim := PackedVector3Array([point(s,d,24.38),profile[1],profile[2],profile[3],profile[4],point(back,d,24.38)])
+				if j==8:
+					rim.reverse()
+				for k in range(1,rim.size()-1):
+					for v: Vector3 in [rim[0],rim[k],rim[k+1]]:
+						stone_vertex(mesh,v,.55,true)
+			previous = profile
+	mesh.generate_normals()
+	var stairs := MeshInstance3D.new()
+	stairs.mesh = mesh.commit()
+	hill.add_child(stairs)
+
 static func build(hill: Node3D) -> void:
+	stone_steps(hill)
 	approach(hill)
 	var left := PackedVector3Array()
 	var right := PackedVector3Array()
 	for i in EDGES.size():
-		var s: float = EDGES[i]
+		var s := edge(i,-WIDTH)
 		var y := level(i)
 		var last := i==EDGES.size()-1
-		var length: float = (END if last else EDGES[i+1])-s
+		var length: float = (END if last else edge(i+1,-WIDTH))-s
 		var middle := s+length*.5
-		var depth := y-24.38
-		hill.piece(point(middle,0,y-depth*.5-.046),Vector3(length+.001,depth-.092,1.138),"ridge_stone",FRAME)
-		hill.piece(point(middle-.011,0,y-.046),Vector3(length+.019,.092,1.133+.012*sin(i)),"938e80",FRAME)
-		left.append(point(s,-.57,y))
-		right.append(point(s,.57,y))
+		left.append(point(edge(i,-WIDTH),-WIDTH,y))
+		right.append(point(edge(i,WIDTH),WIDTH,y))
 		if not last:
-			hill.piece(point(middle,-.58,y-.08),Vector3(length,.44,.12),"817e74",FRAME)
+			hill.piece(point(middle,-.603,y-.152),Vector3(length+.002,.40,.124),"817e74",FRAME)
 	# 윗참의 짧은 꺾임을 집 쪽으로 연장한다.
 	var width: float = END-EDGES[-1]
 	hill.piece(point(END-width*.5,-1.245,26.16),Vector3(width,2.,1.39),"ridge_stone",FRAME)
-	hill.piece(point(END-width*.5,-1.245,TOP-.09),Vector3(width,.18,1.39),"west_landing",FRAME)
+	hill.piece(point(END-width*.5,-1.245,TOP-.09),Vector3(width,.18,1.37),"west_landing",FRAME)
 	left.append(point(EDGES[-1],-1.92,TOP))
 	right.append(point(END,.57,TOP))
 	right.append(point(END,-.6,TOP))
@@ -58,8 +116,10 @@ static func build(hill: Node3D) -> void:
 	hill.wall_boundary(right)
 	var pipes := {}
 	var previous := Vector3.ZERO
-	for i: int in [0,4,8,11,13,14,15,16]:
+	for i: int in [0,4,8,11,13,14]:
 		var foot := right[i]
+		if i<14:
+			foot += UPHILL*.078-SIDE*.036
 		hill.tube(pipes,foot+Vector3.UP*.367,.026,.91,"758e89")
 		hill.tube(pipes,foot+Vector3.UP*.035,.045,.074,"537374")
 		var grip := foot+Vector3.UP*.82
@@ -71,13 +131,30 @@ static func build(hill: Node3D) -> void:
 	bank(hill)
 	veranda(hill)
 
+# 윗참 뒤는 담으로 막히고 통로는 집 쪽으로 꺾인다. 아래 모서리는 기존 충돌선에 둔다.
+static func landing_wall(hill: Node3D) -> void:
+	var slope := Basis(SIDE,.135)*Basis(-SIDE,Vector3.UP,-UPHILL)
+	var toe := point(END,-.50,TOP)
+	var crest := toe+slope.y*2.96
+	hill.piece(toe+slope.y*.94-slope.z*.39,Vector3(2.97,4.04,.78),"ridge_stone",slope)
+	hill.piece(crest-slope.z*.40,Vector3(3.04,.105,.86),"817e74",slope)
+	var ivy := preload("res://world/nature/BankPlants.gd").new()
+	hill.add_child(ivy)
+	ivy.leaves.rng.seed = 149
+	for i in 23:
+		var x := -1.39+.121*i
+		var length := .54+.27*sin(i*.87)+1.46*exp(-pow((x+.59)*2.65,2.))
+		ivy.tendril(ivy,crest+slope.x*x+slope.z*.035,length,i*.84,true,slope)
+	ivy.finish_bank()
+
 static func bank(hill: Node3D) -> void:
+	landing_wall(hill)
 	# 계단 오른쪽의 옹벽은 집 기초와 사이에 좁은 흙자리를 남긴다.
 	for i in 4:
 		var s := .45+.82*i
-		var cap := 26.2+.29*i
+		var cap := 26.12+.31*i
 		hill.piece(point(s,-1.03,(cap+24.37)*.5),Vector3(.82,cap-24.37,.84),"ridge_stone",FRAME)
-		hill.piece(point(s,-1.03,cap),Vector3(.815,.055,.81),"817e74",FRAME)
+		hill.piece(point(s,-1.03,cap),Vector3(.815,.055,.836),"817e74",FRAME)
 		for j in 3:
 			var root := point(s+.2*(j-1),-1.18+.10*sin(i+j),cap-.11)
 			hill.tile_beds.append(["fern" if j==1 else "shrub",root.x,root.y,root.z,.235+.085*sin(2.2*i+j),i+1.64*j])
@@ -123,7 +200,7 @@ static func thicket(hill: Node3D) -> void:
 
 # 사진에서는 파란 천 끝을 지나야 첫 단이 나온다. 비탈을 잘라 좁은 진입로를 낸다.
 static func approach(hill: Node3D) -> void:
-	hill.piece(point(-APPROACH*.5,0,24.48),Vector3(APPROACH,.224,1.15),"west_landing",FRAME)
+	hill.piece(point((.06-APPROACH)*.5,0,24.48),Vector3(APPROACH+.06,.224,1.15),"west_landing",FRAME)
 	hill.piece(point(-.95,-.64,25.19),Vector3(1.99,1.68,.2),"ridge_stone",FRAME)
 	hill.piece(point(-.95,-.64,26.04),Vector3(1.99,.066,.218),"817e74",FRAME)
 	hill.piece(point(-.95,.615,24.43),Vector3(2.,.59,.16),"817e74",FRAME)
@@ -133,7 +210,7 @@ static func approach(hill: Node3D) -> void:
 	for s: float in [-1.93,-1.]:
 		hill.tube(pipes,point(s,.57,25.01),.029,.84,"758e89")
 	for height: float in [24.99,25.43]:
-		hill.span(point(-1.93,.57,height),point(0.,.57,height),.043,.04,"758e89")
+		hill.span(point(-1.93,.57,height),point(.078+SKEW[0],.534,height),.043,.04,"758e89")
 	hill.finish_tubes(pipes,10)
 
 # 계단 오른쪽에서 보이는 낮은 목조 창과 얕은 처마. 안쪽 구조는 추정이다.
