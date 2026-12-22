@@ -194,7 +194,11 @@ func west_bank(beds: Array) -> PackedVector3Array:
 	var frame := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(109.41,0,-72.95))
 	var local := global_transform.affine_inverse()*frame
 	var edge := PackedVector3Array()
-	var profile := [Vector3(4.3,30.,-3.68),Vector3(5.57,29.86,-2.07),
+	# N289 철제 계단 맞은편은 전주 옆부터 좁아진다. 기존 석축의 두 끝을 잇는다.
+	var inv := frame.affine_inverse()
+	var last_post := Vector3.ZERO
+	var profile := [inv*Vector3(108.15,30.21,-76.29),inv*Vector3(109.38,30.16,-76.96),
+		inv*Vector3(110.65,30.02,-77.73),Vector3(5.57,29.86,-2.07),
 		Vector3(9.18,29.5,-2.07),Vector3(10.24,29.4,-3.55)]
 	for i in range(1,profile.size()):
 		var a: Vector3 = profile[i-1]
@@ -206,15 +210,29 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := local.basis*Basis(run.normalized(),Vector3.UP,side)
 		# N289부터 N271까지 윗집의 기단이 골목을 가린다. 양 끝은 계단 쪽으로 접는다.
-		var lift := .68 if i==2 else .53
+		var lift: float = [0.,1.51,1.38,1.16,.88,.78][i]
 		var center := Vector3((a.x+b.x)*.5,30.1+lift*.5,(a.z+b.z)*.5)
 		# 길 쪽 발밑은 기존 경계에 맞추고 석축과 윗돌은 집 쪽으로 물린다.
 		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
 		var setback := (center.y-(a.y+b.y)*.5)*.18
-		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==2 else .055),1.9+lift,.44),"ridge_stone",axes*lean)
-		piece(local*(center-side*(.34+setback+.09*lift)+Vector3.UP*(.986+.5*lift)),Vector3(run.length()+(.46 if i==2 else .058),.084,.384),"938e80",axes)
-		if i==2:
+		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==4 else .095),1.9+lift,.44),"ridge_stone",axes*lean)
+		piece(local*(center-side*(.34+setback+.09*lift)+Vector3.UP*(.986+.5*lift)),Vector3(run.length()+(.18 if i==4 else .118),.084,.384),"938e80",axes)
+		if i<=3:
+			var top := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(1.05+.5*lift))
+			for j in 7:
+				var post := top+axes*Vector3((j/6.-.5)*run.length(),0,0)
+				piece(post+Vector3.UP*.269,Vector3(.026,.608,.026),"794c3c",axes)
+				if j==0 and i>1:
+					for y: float in [.08,.56]:
+						span(last_post+Vector3.UP*y,post+Vector3.UP*y,.031,.031,"794c3c")
+				last_post = post
+			for y: float in [.08,.56]:
+				piece(top+Vector3.UP*y,Vector3(run.length()+.018,.031,.031),"794c3c",axes)
+		if i==4:
 			var fence := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(.5*lift))
+			for y: float in [.08,.56]:
+				var start := fence+axes*Vector3(-1.746,1.05+y,0)
+				span(last_post+Vector3.UP*y,start,.031,.031,"794c3c")
 			for j in 19:
 				piece(fence+axes*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
 			for h: float in [1.117,1.73]:
