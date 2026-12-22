@@ -36,15 +36,16 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 	var half := float(data.half)-.106
 	var shore := float(data.end)-.115
 	var road := float(data.start)+.115
-	barrier(Vector3(-half,0,shore),Vector3(half,0,shore),true)
+	# 돌담과 연석은 SeaSide.gd가 만든다. 배에 오르는 틈에만 난간을 둔다.
+	barrier(Vector3(.6,0,shore),Vector3(4.2,0,shore),true)
 	for sign_x: float in [-1,1]:
 		var start := Vector3(sign_x*half,0,road)
 		if data.has("gate") and (sign_x>0. or data.has("west_back")):
-			barrier(start,Vector3(sign_x*half,0,data.gate[0]),true)
+			# 동쪽은 바다 쪽 보도가 이어지므로 돌담(SeaSide.gd) 뒤에서 시작한다.
+			barrier(Vector3(start.x,0,data.back_edge) if sign_x>0. else start,Vector3(sign_x*half,0,data.gate[0]),true)
 			barrier(Vector3(sign_x*half,0,data.gate[1]),Vector3(sign_x*half,0,shore),true)
 		else:
 			barrier(start,Vector3(sign_x*half,0,shore),true)
-		barrier(start,Vector3(sign_x*2.6,0,road),false)
 	if data.has("west_back"):
 		# 해안 건물 윤곽 (248.54, -58.03)의 긴 변과 짧은 변. 현관은 시장을 향한다.
 		var house := preload("res://world/districts/harbor/SailRow.gd").new()
@@ -94,9 +95,7 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 			landing.timber = timber
 			landing.build(pair[0]>0.)
 			waiting.append_array(landing.transform*landing.seats)
-		var back := Vector3(18.,.025,data.back_edge)
 		var end := Vector3(data.pier_end,.025,data.back_edge+(data.pier_end-18.)*data.skew)
-		barrier(back,end,false)
 		if data.has("promenade"):
 			var entrance := Vector3(end.x,.025,data.promenade[0])
 			var exit_post := Vector3(end.x,.025,data.promenade[1])
@@ -116,8 +115,6 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 				sign.letter("朝霧港東灯台" if point[0]>0. else "朝霧港西灯台",plate,.047,WHITE,PI,25.)
 		else:
 			barrier(end,Vector3(end.x,.025,19.89),false)
-	for x: float in data.lamps:
-		lamp(Vector3(x,0,data.lamp_depth))
 	life_ring.inner_radius = .228
 	life_ring.outer_radius = .367
 	life_ring.rings = 64
@@ -125,8 +122,8 @@ func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -
 	var enamel := ShaderMaterial.new()
 	enamel.shader = preload("res://shaders/Buoy.gdshader")
 	life_ring.material = enamel
-	for x: float in [-12.,4.,15.5]:
-		ring(Vector3(x,.84,shore-.107))
+	for x: float in [-12.,5.4,15.5]:
+		ring(Vector3(x,.46,15.275))
 	for x: float in [-15,-8,-4,0,4,8,12,16]:
 		piece(Vector3(x,-1.08,shore+.18),Vector3(.29,2.16,.23),RUBBER)
 	finish_parts()
@@ -303,17 +300,6 @@ func ring(at: Vector3) -> void:
 			if k:
 				span(last,point,.016,.016,"d2c4a6")
 			last = point
-
-func lamp(at: Vector3) -> void:
-	piece(at+Vector3.UP*.285,Vector3(.24,.59,.24),IRON)
-	piece(at+Vector3.UP*2.22,Vector3(.102,4.44,.102),IRON)
-	var top := at+Vector3.UP*4.31
-	span(top,top+Vector3.BACK*.83,.071,.071,IRON)
-	span(top-Vector3.UP*.46,top+Vector3.BACK*.47,.047,.047,IRON)
-	top += Vector3.BACK*.797
-	piece(top,Vector3(.49,.109,.49),IRON)
-	piece(top-Vector3.UP*.15,Vector3(.29,.224,.29),"ffe8b9")
-	piece(top-Vector3.UP*.278,Vector3(.332,.043,.332),IRON)
 
 func panel(mesh: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3,color: String) -> void:
 	mesh.set_color(Color(color).srgb_to_linear())

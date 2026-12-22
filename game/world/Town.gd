@@ -541,6 +541,41 @@ func _ready() -> void:
 		add_child(lane_south)
 		lane_south.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(lane_south.feet)
+		var lane_shore := preload("res://world/districts/east/LaneShore.gd").new()
+		lane_shore.name = "LaneShore"
+		add_child(lane_shore)
+		lane_shore.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(lane_shore.feet)
+		var lane_mouth := preload("res://world/districts/east/LaneMouth.gd").new()
+		lane_mouth.name = "LaneMouth"
+		add_child(lane_mouth)
+		lane_mouth.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(lane_mouth.feet)
+		var sea_walk := preload("res://world/districts/east/SeaWalk.gd").new()
+		sea_walk.name = "SeaWalk"
+		add_child(sea_walk)
+		sea_walk.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_walk.feet)
+		var sea_tower := preload("res://world/districts/east/SeaTower.gd").new()
+		sea_tower.name = "SeaTower"
+		add_child(sea_tower)
+		sea_tower.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_tower.feet)
+		var sea_lot := preload("res://world/districts/east/SeaLot.gd").new()
+		sea_lot.name = "SeaLot"
+		add_child(sea_lot)
+		sea_lot.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_lot.feet)
+		var sea_loft := preload("res://world/districts/east/SeaLoft.gd").new()
+		sea_loft.name = "SeaLoft"
+		add_child(sea_loft)
+		sea_loft.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_loft.feet)
+		var sea_side := preload("res://world/districts/east/SeaSide.gd").new()
+		sea_side.name = "SeaSide"
+		add_child(sea_side)
+		sea_side.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(sea_side.feet)
 		var arcade := preload("res://world/districts/east/Arcade.gd").new()
 		arcade.name = "Arcade"
 		add_child(arcade)
