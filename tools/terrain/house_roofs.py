@@ -24,11 +24,11 @@ BIG = 1e4
 PITCH = {"H_roof_kawara_blue": 54.0, "H_roof_kawara_a": 24.0, "H_roof_kawara_b": 24.0, "H_roof_kawara_red": 24.0, "H_roof_slate_a": 21.0, "H_roof_slate_b": 21.0,
          "H_roof_metal_brown": 19.0, "H_roof_metal_blue": 19.0, "H_roof_metal_green": 19.0, "H_roof_tin": 17.0}
 EAVE_OV = {"kawara": 0.6, "slate": 0.5, "metal": 0.45, "tin": 0.35}
-EXTRA_COLS = {"H_roof_kawara_blue": "#315575", "H_wall_mortar_chalk": "#e1dfd4", "H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
+EXTRA_COLS = {"H_wall_siding_rose": "#e3c9c1", "H_roof_kawara_blue": "#315575", "H_wall_mortar_chalk": "#e1dfd4", "H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
               "H_parapet_cap": "#9b9891"}
 WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b", 1.5), ("H_wall_wood_a", 1.5), ("H_wall_wood_b", 1.2), ("H_wall_tin", 0.6)]
 # N142 모퉁이에서 8방향으로 보이는 집. 사진의 벽 색에 가장 가까운 재질을 고른다.
-FACADE = {"B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_a",
+FACADE = {"B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_rose",
           "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c"}
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
 WALLS_RC = [("B_rc", 3), ("H_wall_mortar_c", 1.5), ("H_wall_tile", 1.2), ("H_wall_siding_c", 0.8)]

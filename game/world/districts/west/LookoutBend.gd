@@ -32,6 +32,7 @@ static func build(hill: Node3D,record: Dictionary) -> void:
 	treads(hill,record.lips)
 	patches(hill,record)
 	low_house(hill)
+	valley_eave(hill)
 	rubble(hill,record.rim)
 	gourds(hill,record.soil)
 
@@ -350,15 +351,18 @@ static func rubble(hill: Node3D,rim: Array) -> void:
 			var flat := a.lerp(b,(j+.5)/count)
 			var low: float = lerpf(35.9,33.6,clampf((-flat.y-155.)/8.6,0.,1.))
 			for row in 9:
-				var r := rng.randf_range(.09,.155)
+				var r := rng.randf_range(.135,.19)
 				var y := low+.08+row*.2+rng.randf_range(-.04,.04)
 				if y+r*.86>lerpf(float(rim[i-1][2]),float(rim[i][2]),(j+.5)/count)+.10:
 					break
 				var pos := Vector3(flat.x+axis.x*(.11 if row%2 else 0.)+out.x*.005,y,flat.y+axis.y*(.11 if row%2 else 0.)+out.y*.005)
-				Bank.fieldstone(st,rng,pos,frame*Basis(Vector3.UP,rng.randf_range(-.5,.5))*Basis.from_scale(Vector3(r*rng.randf_range(.8,1.35),.055,r*rng.randf_range(.65,.95))))
+				Bank.fieldstone(st,rng,pos,frame*Basis(Vector3.UP,rng.randf_range(-.5,.5))*Basis.from_scale(Vector3(r*rng.randf_range(.8,1.35),.055,r*rng.randf_range(.74,.98))))
 	st.generate_normals()
 	var stones := MeshInstance3D.new()
 	stones.mesh = st.commit()
+	# 밭 아래 붉은 갈색 막돌에만 적용한다. 흰 난간 옆의 돌은 그대로 둔다.
+	var material := stones.mesh.surface_get_material(0) as StandardMaterial3D
+	material.albedo_color = Color("d4b4a0")
 	hill.add_child(stones)
 
 # 모퉁이 밭을 덮은 호박잎. 얕은 깔때기 꼴의 큰 잎을 층지게 겹친다.
@@ -409,3 +413,56 @@ static func gourds(hill: Node3D,points: Array) -> void:
 	var leaves := MultiMeshInstance3D.new()
 	leaves.multimesh = batch
 	hill.add_child(leaves)
+
+# 밭 위쪽의 세로 살. 기존 윗길 난간의 굽이와 충돌선을 그대로 따른다.
+static func field_fence(hill: Node3D,path: PackedVector3Array) -> void:
+	for i in range(1,19):
+		var a := path[i-1]
+		var b := path[i]
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var out := axis.cross(Vector3.UP)
+		var frame := Basis(axis,Vector3.UP,out)
+		var n := ceili((b-a).dot(axis)/.096)
+		for j in n:
+			var p := a.lerp(b,(j+.5)/n)+out*.057
+			var h := 1.01+.026*cos(i*3.4+j)
+			var tone: String = ["655046","725242","553d36","70584c","604635"][(i*7+j)%5]
+			hill.piece(p+Vector3.UP*(.116+h*.5),Vector3(.054,h,.033),tone,frame)
+		for y: float in [.22,1.07]:
+			var offset := out*.033+Vector3.UP*y
+			hill.span(a+offset,b+offset,.044,.046,"48382e")
+		if i<4 or i%3==0:
+			hill.piece(a+Vector3.UP*.62,Vector3(.078,1.16,.081),"514239",frame)
+
+# 남쪽 B2343. 계곡 쪽 1층을 덮는 낮은 기와와 덧댄 함석. 가려진 깊이는 추정했다.
+static func valley_eave(hill: Node3D) -> void:
+	var corner := Vector3(152.76,35.36,-151.44)
+	var axis := Vector3(-4.49,0,7.52).normalized()
+	var out := axis.cross(Vector3.UP)
+	var wall := Basis(axis,Vector3.UP,out)
+	var length := 7.06
+	var edge := out*1.23-Vector3.UP*.47
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(tiles())
+	for q: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
+		st.set_uv(Vector2(q.x*length,q.y*1.3)*.67)
+		st.add_vertex(corner+axis*(q.x*length-.14)+edge*q.y-out*.037)
+	st.generate_normals()
+	st.generate_tangents()
+	var roof := MeshInstance3D.new()
+	roof.mesh = st.commit()
+	hill.add_child(roof)
+	var end := corner+edge-axis*.14-out*.037
+	hill.span(end,end+axis*length,.10,.092,"4e4640")
+	for j in 7:
+		var p := corner+axis*(j*(length-.24)/6.)
+		hill.span(p-Vector3.UP*.085,p+edge-Vector3.UP*.086,.079,.125,"534239")
+		hill.piece(p+Vector3.UP*.56+out*.07,Vector3(.093,1.18,.103),"544030",wall)
+	for j in 17:
+		var at := end+axis*(.5+j)*.38
+		var lip := out*(.82+.045*sin(2.4*j))-Vector3.UP*.213
+		var plate := Basis(axis,lip.normalized().cross(axis),lip.normalized())
+		var tint: String = ["755145","7f5747","544841","644943"][(j*7)%4]
+		hill.piece(at+lip*.5-Vector3.UP*.047,Vector3(.379,.034,lip.length()),tint,plate)
+		hill.span(at,at+lip,.024,.029,"694b40")

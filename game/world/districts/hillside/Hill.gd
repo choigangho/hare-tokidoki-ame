@@ -1415,6 +1415,8 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		gate = [0,2]
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if roof_lane and path.size()>=19 and path[0].distance_squared_to(Vector3(146.42,37.70,-155.06))<.001 and DisplayServer.get_name()!="headless":
+		preload("res://world/districts/west/LookoutBend.gd").field_fence(self,path)
 	if sea:
 		if not gate.is_empty():
 			var start_index := 0
