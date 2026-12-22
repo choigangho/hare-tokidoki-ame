@@ -21,10 +21,10 @@ from glb import Mesh, write_glb, hexc  # noqa: E402
 FLOOR, BASE = 2.8, 0.45
 T_ROOF = 0.12
 BIG = 1e4
-PITCH = {"H_roof_kawara_a": 24.0, "H_roof_kawara_b": 24.0, "H_roof_kawara_red": 24.0, "H_roof_slate_a": 21.0, "H_roof_slate_b": 21.0,
+PITCH = {"H_roof_kawara_blue": 54.0, "H_roof_kawara_a": 24.0, "H_roof_kawara_b": 24.0, "H_roof_kawara_red": 24.0, "H_roof_slate_a": 21.0, "H_roof_slate_b": 21.0,
          "H_roof_metal_brown": 19.0, "H_roof_metal_blue": 19.0, "H_roof_metal_green": 19.0, "H_roof_tin": 17.0}
 EAVE_OV = {"kawara": 0.6, "slate": 0.5, "metal": 0.45, "tin": 0.35}
-EXTRA_COLS = {"H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
+EXTRA_COLS = {"H_roof_kawara_blue": "#315575", "H_wall_mortar_chalk": "#e1dfd4", "H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
               "H_parapet_cap": "#9b9891"}
 WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b", 1.5), ("H_wall_wood_a", 1.5), ("H_wall_wood_b", 1.2), ("H_wall_tin", 0.6)]
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
@@ -238,7 +238,16 @@ def build(D, OUT, *, close_storeys=False):
         wmat = wchoice(r1, WALLS_RC if flat else (WALLS_OLD if old else WALLS_NEW))
         # 조각
         PC = []
-        if flat:
+        if close_storeys and o["id"] == "B2375":
+            # N148·149. 주차장에서 보이는 좁고 급한 파란 박공과 뒤쪽 낮은 기와를 나눈다.
+            # 맞닿는 처마는 위 껍질 계산으로 잇고 기존 문과 집터는 그대로 쓴다.
+            wmat = "H_wall_mortar_chalk"
+            axis = (-.837, -.547)
+            front = Polygon([(175.05,141.62), (177.43,137.84), (167.64,130.99), (164.89,135.01)])
+            rear = Polygon([(176.7,137.34), (179.71,132.46), (167.7,124.6), (164.82,129.12)])
+            PC.append(Piece(front, "gable", zf+2.82, "H_roof_kawara_blue", axis))
+            PC.append(Piece(rear, "hip", zf+2.62, "H_roof_kawara_b", axis))
+        elif flat:
             PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR, mat, (1, 0)))
         else:
             main = max(o["pieces"], key=lambda p: Polygon(p["poly"]).area)
