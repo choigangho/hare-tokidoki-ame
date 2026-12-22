@@ -4395,11 +4395,11 @@ func check_camera_lane() -> void:
 func check_kiriya() -> void:
 	var walker := town.walker
 	var edges := walker.shop_edges
-	# 역 북쪽 네 점포의 옛 진열대는 새 전면·자전거·화분 경계로 교체했다.
+	# N318 다다미 진열대를 벽창으로 교체해 기존 진열대 한 곳을 뺐다.
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
-	if row.first_edge!=42 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size():
-		push_error("[town] 기존 21곳 진열창과 역 북쪽 경계 등록 확인 필요")
+	if row.first_edge!=40 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size():
+		push_error("[town] 기존 20곳 진열창과 역 북쪽 경계 등록 확인 필요")
 		failed = true
 		return
 	walker.reset()
@@ -4432,7 +4432,7 @@ func check_kiriya() -> void:
 				push_error("[town] 상점 앞 접근 오류 %d %.2f m" % [i,gap])
 				failed = true
 				return
-	print("[town] 육교·공원·역·선로 앞 기존 21곳 접근과 역 북쪽 경계 충돌 통과")
+	print("[town] 육교·공원·역·선로 앞 기존 20곳 접근과 역 북쪽 경계 충돌 통과")
 
 func check_loop(route: Array) -> void:
 	var walker := town.walker
@@ -7418,13 +7418,14 @@ func check_studio_street() -> void:
 		push_error("[town] N335 실외기 경계나 배수로 발 높이 오류")
 		failed = true
 		return
-	lookout_round_trip(PackedVector3Array([Vector3(134.,0,-39.36),Vector3(139.,0,-41.65),Vector3(144.27,0,-44.14),Vector3(149.,0,-46.35)]))
+	lookout_round_trip(PackedVector3Array([Vector3(134.,0,-39.36),Vector3(139.,0,-41.65),Vector3(144.27,0,-44.14),Vector3(149.,0,-46.35),
+		Vector3(155.,0,-49.14),Vector3(160.,0,-51.77),Vector3(165.,0,-54.32)]))
 	if failed:
 		return
 	for d: float in [-.16,0.,.16]:
 		var path := PackedVector3Array([Vector3(133.18,0,-43.26-d)])
 		for store: Node3D in [tea,printer,mats]:
-			var door := 8.48 if store==tea else (4.42 if store==printer else 3.906)
+			var door := 8.48 if store==tea else (4.42 if store==printer else 2.88)
 			var end := 11.77 if store==tea else (5.04 if store==printer else 13.1)
 			for p: Vector2 in [Vector2(.23,1.56),Vector2(door,1.56),Vector2(door,.49),
 					Vector2(door,1.56),Vector2(end,1.56)]:

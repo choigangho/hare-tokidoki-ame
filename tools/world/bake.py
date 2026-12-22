@@ -49,7 +49,7 @@ PLAN = ROOT / 'tools/terrain'
 OUT = ROOT / 'game/generated'
 # B2404는 해협 계단이 창 앞을 가로질러 아래층 점포로 드나들 수 없다.
 RESIDENTIAL = ('B2231','B2243','B2377','B2393','B2404')
-NORTH_ROW = {"B2320", "B2321", "B2322", "B2324", "B2400", "B2401", "B2403", "B2406", "B2410"}
+NORTH_ROW = {"B2320", "B2321", "B2322", "B2324", "B2400", "B2401", "B2403", "B2406", "B2410", "B2411"}
 ALLEY = NORTH_ROW | {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out

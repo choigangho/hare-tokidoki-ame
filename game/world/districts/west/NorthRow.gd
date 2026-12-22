@@ -552,6 +552,38 @@ func rail_edge() -> void:
 	piece(electric+Vector3.UP*.289,Vector3(.55,.046,.37),"b7b7b5")
 	for dx: float in [-.14,.14]:
 		piece(electric+Vector3(dx,-.68,0),Vector3(.04,.94,.04),SASH)
+	# N318에서 인쇄소 모퉁이에 겹쳐 보이는 콘크리트 전주.
+	var shop_post := to_local(Vector3(151.07,3.64,-51.71))
+	var column := {}
+	tube(column,shop_post+Vector3.UP*4.41,.135,9.01,"afa897")
+	for h: float in [.33,.64,3.91,4.73,6.13]:
+		tube(column,shop_post+Vector3.UP*h,.151,.064,"55524e")
+	piece(shop_post+Vector3(.16,4.65,0),Vector3(.28,.72,.32),"9a958a")
+	finish_tubes(column,16)
+	boundary(shop_post.x-.134,shop_post.z,shop_post.x+.134,shop_post.z)
+	for j in 4:
+		var start := shop_post+Vector3.UP*(5.32+.35*j)
+		for k in 14:
+			var u := (k+1)/14.
+			var end := shop_post.lerp(to_local(Vector3(173.54,3.8,-62.88)),u)+Vector3.UP*(5.32+.35*j-2.21*u*(1.-u))
+			span(start,end,.021,.021,"373533")
+			start = end
+	# 북쪽 선로를 따라 낮은 풀과 자전거가 이어진다.
+	for j in 68:
+		var wx := 150.4+.234*j
+		var wz := -43.05-.533*(wx-150.4)
+		var foot := to_local(Vector3(wx,3.59+.007*(wx-150.),wz))
+		plant("fern",foot,.33+.17*sin(j),j*2.1)
+		if j%3==0:
+			plant("shrub",foot+Vector3.UP*.22,.24+.1*sin(j*.4),j*.52)
+		if j not in [5,12,40,56,59,62,65]:
+			continue
+		var bike := foot+Vector3(-.32,.05,-1.12)
+		var yaw := PI+.57+.22*sin(j*1.3)
+		places.append(bike)
+		angles.append(yaw)
+		var axis := Basis(Vector3.UP,yaw)*Vector3.BACK*.86
+		boundary(bike.x-axis.x,bike.z-axis.z,bike.x+axis.x,bike.z+axis.z)
 	# N326 남쪽 철망의 적색 소화전 표지.
 	var hydrant := to_local(Vector3(144.23,3.55,-41.15))
 	var signs := {}

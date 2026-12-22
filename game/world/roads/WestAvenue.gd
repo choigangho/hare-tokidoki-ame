@@ -87,7 +87,14 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			if i>0 and (p.x<80. or (p.x>117. and p.x<130.)):
 				channel(covers[-1],cover,i)
 			covers.append(cover)
-	shop_line.append(Vector3(151.248,3.659,-52.25))
+	shop_line.append(Vector3(151.248,3.692,-51.14))
+	# N318의 다다미 가게 옆 닳은 흰 선. 사진관 앞에 이르러 끊긴다.
+	for j in 28:
+		var start := Vector3(151.248+.483*j,3.705+.0039*j,-51.14-.268*j)
+		var end := start+Vector3(.482,.0039,-.268)
+		if j%6==3:
+			end = start.lerp(end,.72)
+		span(start,end,.108+.018*cos(j),.014,PAINT)
 	track_line.append(Vector3(150.369,3.598,-43.698))
 	for edge: PackedVector3Array in [shop_line,track_line]:
 		for i in range(1,edge.size()):
