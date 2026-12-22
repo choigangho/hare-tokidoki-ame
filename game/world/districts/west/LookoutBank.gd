@@ -44,8 +44,6 @@ static func bend_wall(path: PackedVector3Array) -> void:
 static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	spur(hill,beds)
 	yard_slope(hill,path,beds)
-	if DisplayServer.get_name()!="headless":
-		trailing_leaves(hill,path)
 	gable(hill,beds)
 	# 얇은 검은 손잡이는 담 안쪽에 붙이고 위쪽 목재 난간과 잇는다.
 	var pipes := {}
@@ -100,24 +98,26 @@ static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
 	hill.add_child(vine)
 	var rng := vine.leaves.rng
 	rng.seed = 142045
-	for i in 36:
-		var t := float(i%24)/23.
-		var base := path[2].lerp(path[7],t)+Vector3(.29+1.63*t,.056+.107*sin(t*5.)+.058*cos(i*1.8),.05)
-		var last := vine.to_local(base-Vector3(.12,.24,.04))
-		# 축대 앞쪽은 줄기가 담 밖으로 퍼진 뒤 아래로 처진다.
-		if i>=24:
-			base += Vector3(.12+.39*t,-.16,.21+.67*t)
-		var count := 7+roundi(2.*sin(i*1.87))
+	for i in 69:
+		var segment := 1+i/6
+		var a := path[segment-1]
+		var b := path[segment]
+		var outward := (b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
+		var base := a.lerp(b,(.5+i%6)/6.)-outward*(.115 if segment<=2 else .29)
+		base.y = 38.215+.046*sin(i*1.78)-.094*maxi(0,3-segment)
+		var last := vine.to_local(base-Vector3.UP*.075)
+		var count := 6+roundi(2.*sin(i*1.87))
+		var drop := minf(base.y-b.y-.42,.82+.31*cos(i*1.44))
 		for j in count:
 			var f := float(j+1)/count
-			var reach := (.17+.12*sin(i*2.24))*sin(f*PI)+.055*sin(j*2.41+i)
-			var tip := vine.to_local(base+Vector3(reach+.40*t,.14*sin(f*PI)-f*(1.16+.22*cos(i)),.09*cos(i*1.63+j)+.28*t+.30*f))
+			var reach := .16+.099*sin(i*2.24)+.048*sin(j*2.41+i)
+			var tip := vine.to_local(base+outward*(.13+reach*sqrt(f))+Vector3(.047*cos(i*1.63+j),.11*sin(f*PI)-f*drop,.03*sin(i+j)))
 			vine.span(last,tip,.008,.009,"4f6541")
 			var side := 1. if (i+j)%2 else -1.
 			var stem := tip+Vector3(side*.075,.064,.085)
 			vine.span(tip,stem,.005,.005,"6c7e45")
 			var tint := Color("21573b").lerp(Color("74a85b"),rng.randf_range(.12,.72)-f*.11)
-			vine.heart(stem,rng.randf_range(.117,.212),tint,side,rng.randf_range(-.91,.96))
+			vine.heart(stem,rng.randf_range(.1,.195),tint,side,rng.randf_range(-.91,.96))
 			last = tip
 	vine.finish_vines()
 	vine.finish_parts()
@@ -170,6 +170,10 @@ static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 # N142 두 갈래 사이의 흙마당. 아랫길의 기존 난간 뒤에만 돌을 쌓는다.
 static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	upper_rooms(hill)
+	# 윗참의 좁은 입구를 남기고 부채꼴로 벌어지는 단 안쪽을 흙마당으로 돌린다.
+	var width := PackedFloat32Array([.27,.36,.44,.49,.53,.51,.47,.42,.35,.26,.16,.07])
+	for i in width.size():
+		path[i] += Vector3(.736,0,.677)*width[i]
 	# 사진에서 지붕 사이로 보이는 수관. 뿌리는 계단 밖 두 흙비탈의 지표 높이에서 추정.
 	# 가까운 나무는 낮은 가지가 보행자 얼굴에 닿지 않도록 난간 위에서 갈라진다.
 	var root_base := Vector3(153.05,32.34,-162.65)
@@ -190,7 +194,7 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		beds.append(["fern",153.05+.13*i,32.37-.015*i,-162.65-.18*i,.34+.12*cos(i),1.91*i])
 	beds.append(["kusu",163.90,29.61,-173.40,Vector3(1.06,1.59,1.12),2.21])
 	beds.append(["kaki",162.70,30.01,-172.85,Vector3(.77,1.44,.83),.23])
-	for i in range(2,mini(22,path.size())):
+	for i in range(1,mini(22,path.size())):
 		var a := path[i-1]
 		var b := path[i]
 		var along := (b-a).slide(Vector3.UP).normalized()
@@ -199,7 +203,9 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var len_x := (b-a).dot(along)
 		var front := (a+b)*.5+inward*.19
 		var level := 38.21-.042*maxi(0,i-9)-.125*maxi(0,i-16)+.035*sin(i*1.3)
-		var depth := minf(1.15,.22+.19*(i-2))
+		var depth := minf(1.15,.22+.19*(i-2))+maxf(.0,.57-.076*absf(i-5.))
+		if i<=2:
+			depth = .095+.108*i
 		if i>15:
 			depth = maxf(.24,1.15-.19*(i-15))
 		var h := level-front.y+.39
@@ -228,6 +234,25 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			beds.append(["shrub",root.x,root.y,root.z,.26+.073*cos(angle),angle])
 		if i%3!=0:
 			beds.append(["fern",front.x,level-.18,front.z,.37+.13*cos(i),i*2.1])
+	# 돌담과 층계참 사이의 삼각형 모서리. 마지막 구간은 계단 바깥으로 낮아진다.
+	var toe := Vector3(147.31,36.97,-158.94)
+	var joint_foot := path[0].lerp(toe,.46)+Vector3(.046,0.,.028)
+	path.insert(0,joint_foot)
+	path.insert(0,toe)
+	for i in 2:
+		var a := path[i]
+		var b := path[i+1]
+		var axis := (b-a).slide(Vector3.UP).normalized()
+		var inward := Vector3.UP.cross(axis)
+		var frame := Basis(axis,Vector3.UP,-inward)
+		var mid := a.lerp(b,.5)+inward*(.10+.04*i)
+		hill.piece(Vector3(mid.x,37.29+.06*i,mid.z),Vector3(.447,1.23+.12*i,.17+.1*i),"ridge_stone",frame)
+		var incline := Basis((b-a).slide(Vector3.UP).normalized()+Vector3.UP*.31,Vector3.UP,-inward)
+		hill.piece(Vector3(mid.x,37.98+.131*i,mid.z),Vector3(.456,.122,.175+.097*i),"756c53",incline)
+		beds.append(["fern",mid.x,37.955+.131*i,mid.z,.18+.045*i,1.45*i])
+	if DisplayServer.get_name()!="headless":
+		trailing_leaves(hill,path)
+
 	# 계단 쪽에서 보이는 마당의 뒤쪽 틈을 채운다.
 	hill.piece(Vector3(147.91,36.44,-163.47),Vector3(1.53,3.44,1.81),"ridge_stone")
 	hill.piece(Vector3(147.91,38.18,-163.47),Vector3(1.54,.074,1.83),"8d7a65")
