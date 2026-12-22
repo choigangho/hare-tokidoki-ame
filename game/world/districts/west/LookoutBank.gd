@@ -100,26 +100,35 @@ static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
 	hill.add_child(vine)
 	var rng := vine.leaves.rng
 	rng.seed = 142045
-	for i in 69:
+	# 끝단은 골목을 향해 꺾어 담의 정면까지 덩굴을 늘인다.
+	var edge := path.duplicate()
+	edge.insert(0,path[0]+Vector3(-.185,.035,.038))
+	for i in 75:
 		var segment := 1+i/6
-		var a := path[segment-1]
-		var b := path[segment]
+		var a := edge[segment-1]
+		var b := edge[segment]
 		var outward := (b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
-		var base := a.lerp(b,(.5+i%6)/6.)-outward*(.115 if segment<=2 else .29)
-		base.y = 38.215+.046*sin(i*1.78)-.094*maxi(0,3-segment)
+		var base := a.lerp(b,(.5+i%6)/6.)-outward*(.115 if segment<=3 else .29)
+		base.y = 38.215+.046*sin(i*1.78)-.067*maxi(0,4-segment)
+		if segment==1:
+			base += Vector3(-.055,.059,-.035)
 		var last := vine.to_local(base-Vector3.UP*.075)
 		var count := 6+roundi(2.*sin(i*1.87))
 		var drop := minf(base.y-b.y-.42,.82+.31*cos(i*1.44))
+		if segment<=3:
+			drop *= .39+.19*sin(2.3*i)
 		for j in count:
 			var f := float(j+1)/count
 			var reach := .16+.099*sin(i*2.24)+.048*sin(j*2.41+i)
+			if segment<=2:
+				reach *= .48
 			var tip := vine.to_local(base+outward*(.13+reach*sqrt(f))+Vector3(.047*cos(i*1.63+j),.11*sin(f*PI)-f*drop,.03*sin(i+j)))
 			vine.span(last,tip,.008,.009,"4f6541")
 			var side := 1. if (i+j)%2 else -1.
-			var stem := tip+Vector3(side*.075,.064,.085)
+			var stem := tip+Vector3(side*.075,.064,.085 if segment>1 else .015)
 			vine.span(tip,stem,.005,.005,"6c7e45")
 			var tint := Color("21573b").lerp(Color("74a85b"),rng.randf_range(.12,.72)-f*.11)
-			vine.heart(stem,rng.randf_range(.1,.195),tint,side,rng.randf_range(-.91,.96))
+			vine.heart(stem,rng.randf_range(.086,.158)*(.78 if segment<=2 else 1.),tint,side,rng.randf_range(-.91,.96))
 			last = tip
 	vine.finish_vines()
 	vine.finish_parts()
@@ -237,8 +246,8 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		if i%3!=0:
 			beds.append(["fern",front.x,level-.18,front.z,.37+.13*cos(i),i*2.1])
 	# 돌담과 층계참 사이의 삼각형 모서리. 마지막 구간은 계단 바깥으로 낮아진다.
-	var toe := Vector3(147.31,36.97,-158.94)
-	var joint_foot := path[0].lerp(toe,.46)+Vector3(.046,0.,.028)
+	var toe := Vector3(147.28,37.06,-158.36)
+	var joint_foot := Vector3(147.53,36.94,-158.81)
 	path.insert(0,joint_foot)
 	path.insert(0,toe)
 	for i in 2:
@@ -247,12 +256,45 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var axis := (b-a).slide(Vector3.UP).normalized()
 		var inward := Vector3.UP.cross(axis)
 		var frame := Basis(axis,Vector3.UP,-inward)
-		var mid := a.lerp(b,.5)+inward*(.10+.04*i)
-		hill.piece(Vector3(mid.x,37.29+.06*i,mid.z),Vector3(.447,1.23+.12*i,.17+.1*i),"ridge_stone",frame)
+		var mid := a.lerp(b,.5)+inward*(.092+.049*i)
+		var run := (b-a).dot(axis)
+		hill.piece(Vector3(mid.x,37.29+.06*i,mid.z),Vector3(run+.045,1.23+.12*i,.17+.1*i),"ridge_stone",frame)
 		var incline := Basis((b-a).slide(Vector3.UP).normalized()+Vector3.UP*.31,Vector3.UP,-inward)
-		hill.piece(Vector3(mid.x,37.98+.131*i,mid.z),Vector3(.456,.122,.175+.097*i),"756c53",incline)
+		hill.piece(Vector3(mid.x,37.98+.131*i,mid.z),Vector3(run+.052,.122,.175+.097*i),"756c53",incline)
 		beds.append(["fern",mid.x,37.955+.131*i,mid.z,.18+.045*i,1.45*i])
 	if DisplayServer.get_name()!="headless":
+		# 난간 충돌선 안에서 끝돌을 돌려 계단 입구 쪽까지 잇는다.
+		var st := stone_mesh()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 142158
+		# 블록담과 흙마당 사이를 잇는 낮은 돌턱.
+		for j in 5:
+			var lip := toe+Vector3(-.101+.024*j,.873+.04*j,-.105-.164*j)
+			fieldstone(st,rng,lip,Basis.from_scale(Vector3(.097,.122,.134)))
+			beds.append(["fern",lip.x+.047,lip.y+.053,lip.z,.18+.045*cos(1.4*j),1.67*j])
+		# 돌담 마지막 모서리에는 크기가 다른 돌을 담 쪽으로 돌려 쌓는다.
+		for row in 5:
+			var at := toe+Vector3(-.086,.062+.183*row,-.006)
+			var frame := Basis(Vector3.UP,rng.randf_range(-.41,.32))
+			fieldstone(st,rng,at,frame*Basis.from_scale(Vector3(.161,.129,.148)))
+		for i in 4:
+			var a := path[i]
+			var b := path[i+1]
+			var along := (b-a).slide(Vector3.UP).normalized()
+			var out := along.cross(Vector3.UP)
+			var run := (b-a).dot(along)
+			var frame := Basis(along,Vector3.UP,out)
+			for layer in 5:
+				var count := ceili(run/(.24 if layer%2 else .33))
+				for j in count:
+					var at := a.lerp(b,(j+.5)/count)+out*rng.randf_range(.008,.065)
+					at.y = 37.03+.197*layer+.098*mini(i,2)+rng.randf_range(-.042,.042)
+					var size := Vector3(.61*run/count,rng.randf_range(.114,.16),rng.randf_range(.085,.151))
+					fieldstone(st,rng,at,frame*Basis.from_scale(size))
+		st.generate_normals()
+		var stones := MeshInstance3D.new()
+		stones.mesh = st.commit()
+		hill.add_child(stones)
 		trailing_leaves(hill,path)
 
 	# 계단 쪽에서 보이는 마당의 뒤쪽 틈을 채운다.
@@ -591,8 +633,31 @@ static func near_line(at: Vector2,line: Array,radius: float) -> bool:
 			return true
 	return false
 
+# 돌의 밑면은 비탈에 묻고, 윗면과 옆면의 모서리를 따로 깎는다.
+static func fieldstone(st: SurfaceTool,rng: RandomNumberGenerator,center: Vector3,frame: Basis) -> void:
+	var tint := Color("bfa88a").lerp(Color("fffdf3"),rng.randf())
+	var n := rng.randi_range(5,8)
+	var rings := PackedVector3Array()
+	var lean := rng.randf_range(-.42,.42)
+	for k in n:
+		var theta := (k+rng.randf_range(-.22,.22))*TAU/n
+		var rim := Vector3(cos(theta),0,sin(theta))*rng.randf_range(.86,1.09)
+		var top := rim*rng.randf_range(.49,.83)
+		top.y = .84+lean*top.x+rng.randf_range(-.16,.16)
+		rings.append(center+frame*(rim*.79-Vector3.UP))
+		rings.append(center+frame*(rim+Vector3.UP*rng.randf_range(-.37,.34)))
+		rings.append(center+frame*top)
+	for k in n:
+		var a := k*3
+		var b := ((k+1)%n)*3
+		for idx: int in [a,b,a+1,b,b+1,a+1,a+1,b+1,a+2,b+1,b+2,a+2,a+2,b+2,-1]:
+			var q := rings[idx] if idx>=0 else center+frame*Vector3.UP
+			st.set_color(tint*(1.48 if idx<0 or idx%3==2 else (.96 if idx%3==1 else .38)))
+			st.set_uv(Vector2(q.x-.61*q.y,q.z-.46*q.y)*1.48)
+			st.add_vertex(q)
+
 # 둑의 비탈과 각진 원석. 길 쪽 돌출은 기존 막힘 안에 둔다.
-static func spur_rocks(hill: Node3D) -> void:
+static func stone_mesh() -> SurfaceTool:
 	var rock := StandardMaterial3D.new()
 	var grain := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"))
 	grain.generate_mipmaps()
@@ -603,6 +668,10 @@ static func spur_rocks(hill: Node3D) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(rock)
 	st.set_smooth_group(-1)
+	return st
+
+static func spur_rocks(hill: Node3D) -> void:
+	var st := stone_mesh()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 142315
 	for i in range(1,SPUR.size()):
@@ -612,30 +681,17 @@ static func spur_rocks(hill: Node3D) -> void:
 		var side := axis.cross(Vector3.UP)
 		var run := (b-a).dot(axis)
 		var count := 3 if i==3 else 2
+		var frame := Basis((b-a)/run,Vector3.UP,side)
 		for j in count:
-			var pos := a.lerp(b,(j+.5)/count)-Vector3.UP*rng.randf_range(.055,.115)
-			var rings := PackedVector3Array()
-			for layer in 3:
-				var scale_x := .59 if layer==1 else rng.randf_range(.33,.48)
-				for k in 7:
-					var theta := (k+rng.randf_range(-.21,.21))*TAU/7.
-					var dx := cos(theta)*scale_x*run/count
-					var dz := sin(theta)*(.201 if layer==1 else rng.randf_range(.107,.163))
-					rings.append(pos+(b-a)*dx/run+side*dz+Vector3.UP*((layer-1)*.112+rng.randf_range(-.049,.049)))
-			var tint := Color("ffffff").lerp(Color("cac8c0"),rng.randf())
-			for k in 7:
-				var next := (k+1)%7
-				for idx: int in [k,next,k+7,next,next+7,k+7,k+7,next+7,k+14,next+7,next+14,k+14]:
-					var q := rings[idx]
-					st.set_color(tint)
-					st.set_uv(Vector2(q.x-.61*q.y,q.z-.46*q.y)*1.48)
-					st.add_vertex(q)
-				if k>0 and k<6:
-					for idx: int in [14,14+k,15+k]:
-						var q := rings[idx]
-						st.set_color(tint)
-						st.set_uv(Vector2(q.x-.61*q.y,q.z-.46*q.y)*1.48)
-						st.add_vertex(q)
+			var pos := a.lerp(b,(j+.5)/count)-Vector3.UP*.044
+			var rise := rng.randf_range(.151,.223)
+			var size := Vector3(run*(.52+.079*sin(i*4.1+j))/count,rise,rng.randf_range(.149,.215))
+			fieldstone(st,rng,pos,frame*Basis(Vector3.UP,.17*sin(i+j))*Basis.from_scale(size))
+		# 흰 난간 발밑은 흙 사이로 작은 돌이 불규칙하게 드러난다.
+		for j in 14:
+			var pos := a.lerp(b,rng.randf_range(.04,.96))-side*rng.randf_range(.145,.393)
+			var r := rng.randf_range(.023,.093)
+			fieldstone(st,rng,pos-Vector3.UP*.008,frame*Basis.from_scale(Vector3(r,.64*r,.89*r)))
 	st.generate_normals()
 	var stones := MeshInstance3D.new()
 	stones.mesh = st.commit()
