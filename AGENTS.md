@@ -121,4 +121,4 @@
      - Claude: `Co-Authored-By: Claude <noreply@anthropic.com>`(모델 이름을 붙여도 된다)
      - Antigravity: `Co-Authored-By: Antigravity <334007313+antigravity-for-github[bot]@users.noreply.github.com>`
    - 2026-12-22에 이 표시를 과거 커밋에도 넣어 main과 열린 PR 가지의 커밋 번호가 바뀌었다. 그 전에 받은 가지는 새 이력에 합치지 말고 새 가지로 옮긴다. 같은 날 빠진 Codex 표시 19개와 Antigravity 주소 37개를 고치며 커밋 번호가 한 번 더 바뀌었다. 같은 날 작성자가 Claude로만 된 커밋(main 327개)을 사용자 + Claude로 고치며 세 번째로 바뀌었다. 강제 푸시는 사용자가 이 세 번만 허락했으며, 앞으로도 강제 푸시는 하지 않는다.
-5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. F6 작업은 각자 가지와 PR에 올리고, "main에 합치기" 조건을 채운 뒤 합친다. 그 밖의 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락).
+5. 클라우드·병렬 스레드: 자기 `claude/...` 가지 + **PR**. F6 작업은 각자 가지와 PR에 올리고, "main에 합치기" 조건을 채운 뒤 합친다. 그 밖의 맥 작업: 한 단계마다 검사 → 커밋 → `git push origin HEAD:main`(사용자 허락). PR을 합칠지 말지는 매번 묻지 않고 AI가 정한다(2026-12-23 사용자 결정). 검사를 통과하고 충돌이 없는 자기 PR은 바로 합친다. "사용자에게 먼저 보일 것"과 답을 기다리는 큰 변경은 그대로 먼저 묻는다.

@@ -20,7 +20,7 @@ import review
 
 ROOT = Path(__file__).resolve().parents[2]
 PART_MODEL = 'claude-fable-5-2'
-PLAN_OUTPUT, PART_OUTPUT = 24000, 40000
+PLAN_OUTPUT, PART_OUTPUT = 24000, 64000    # part는 3.4만~4만을 써서 4만에서 한 번 잘렸다
 
 COMMON = """- 보이는 것과 짐작한 것을 나눠 적습니다. 가려져 안 보이는 것은 "안 보임"이라고 적습니다.
 - 사진에서 읽은 크기는 어림입니다. 미터로 단정하지 말고 문 높이, 층 높이, 길 폭에 견준 비율로 적고, 미터를 적을 때는 무엇을 기준으로 삼았는지 함께 적습니다.
