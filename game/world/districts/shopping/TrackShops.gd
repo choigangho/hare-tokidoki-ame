@@ -157,6 +157,19 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	var origin := to_local(Vector3(start[0],house.z,-float(start[1])))
 	var right := origin.direction_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
 	var wall := Basis(right,Vector3.UP,right.cross(Vector3.UP))
+	# N313에서 보이는 샛길 옆면. 기존 창과 화분 뒤에 판벽을 맞춘다.
+	var length := origin.distance_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
+	var face := origin+wall.x*length*.5
+	piece(face+wall*Vector3(0,1.61,.006),Vector3(length,3.21,.018),"544239",wall)
+	for x: float in [.12,2.88,4.08,length-.15]:
+		piece(origin+wall*Vector3(x,1.61,.026),Vector3(.075,3.22,.05),"382e2a",wall)
+	# 골목 폭은 건드리지 않고 기존 지붕 위로 보이는 부분만 추정한다.
+	var upper := face-wall.z*1.74
+	piece(upper+Vector3.UP*4.98,Vector3(length,3.18,3.54),"ad8d66",wall)
+	piece(upper+Vector3.UP*6.62,Vector3(length+.19,.15,3.74),"51433e",wall)
+	for i in 42:
+		var rib := origin+wall*Vector3((i+.5)*length/42.,5.25,.047)
+		piece(rib,Vector3(.026,2.58,.042),"80644c",wall)
 	var sign_at := origin+wall*Vector3(3.52,1.64,.036)
 	piece(sign_at,Vector3(.54,.726,.064),TEAL,wall)
 	piece(sign_at+wall.z*.034,Vector3(.493,.679,.013),PAPER,wall)
@@ -166,6 +179,10 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	tube(rounds,sign_at+wall*Vector3(0,.525,.179),.105,.049,TEAL)
 	tube(rounds,sign_at+wall*Vector3(0,.483,.179),.068,.058,GLOW)
 	for s: Vector2 in [Vector2(1.66,1.94),Vector2(4.956,1.09)]:
+		var pane := origin+wall*Vector3(s.x,1.69,.026)
+		piece(pane,Vector3(s.y-.11,1.32,.014),"333733",wall)
+		for j in 9:
+			piece(pane+wall*Vector3((j-4)*(s.y-.16)/9.,0,.013),Vector3(.018,1.31,.019),"685f51",wall)
 		var ledge := origin+wall*Vector3(s.x,.96,.16)
 		piece(ledge,Vector3(s.y,.067,.325),CEDAR,wall)
 		piece(ledge+wall*Vector3(0,.091,.154),Vector3(s.y,.152,.034),TEAL,wall)

@@ -4447,11 +4447,19 @@ func check_kiriya() -> void:
 	# N318 다다미 진열대를 벽창으로 교체해 기존 진열대 한 곳을 뺐다.
 	const NorthRow := preload("res://world/districts/west/NorthRow.gd")
 	var row := town.get_node("NorthRow") as NorthRow
-	if row.first_edge!=40 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size():
-		push_error("[town] 기존 20곳 진열창과 역 북쪽 경계 등록 확인 필요")
+	if row.first_edge!=40 or row.limits.is_empty() or edges.size()!=row.first_edge+row.limits.size()+2:
+		push_error("[town] 기존 20곳 진열창·역 북쪽 경계·꽃집 앞 난간 등록 확인 필요")
 		failed = true
 		return
 	walker.reset()
+	# 역 북쪽 경계를 등록한 뒤 붙는 꽃집 앞 난간 양 끝과 가운데.
+	for t: float in [.05,.5,.95]:
+		var guard := edges[-2].lerp(edges[-1],t)
+		walker.foot_y = walker.height_at(guard)
+		if not is_finite(walker.foot_y) or not walker.near_obstacle(guard):
+			push_error("[town] 꽃집 앞 난간 접지·충돌 누락 "+str(guard))
+			failed = true
+			return
 	for j in range(0,row.limits.size(),2):
 		var at := row.limits[j].lerp(row.limits[j+1],.5)
 		walker.foot_y = row.position.y

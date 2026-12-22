@@ -218,18 +218,22 @@ func balcony() -> void:
 # 보행로와 샛길은 비우고 수국 울타리 기둥에서 보도 위로 내민다.
 func covered_walk() -> void:
 	# 서쪽 ShoreRow 차양과 끝만 겹치고 꽃집 앞은 기존 벽 기울기를 따른다.
-	const LENGTH := 41.8
+	const LENGTH := 53.2
+	const MID := 14.86
 	const SKIN := "dacbc5"
-	piece(Vector3(9.16,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
-	piece(Vector3(9.16,4.34,-4.73),Vector3(LENGTH,1.52,.146),SKIN)
+	piece(Vector3(MID,3.78,-2.48),Vector3(LENGTH,.177,4.51),"887971")
+	piece(Vector3(MID,4.34,-4.73),Vector3(LENGTH,1.52,.146),SKIN)
 	for h: float in [3.58,5.1]:
-		piece(Vector3(9.16,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
-	for j in 209:
+		piece(Vector3(MID,h,-4.73),Vector3(LENGTH,.065,.22),"b7aa9f")
+	for j in 266:
 		piece(Vector3(-11.63+j*.2,4.34,-4.814),Vector3(.023,1.48,.027),"bdada9")
-	for j in 11:
+	for j in 14:
 		var x := -10.95+j*3.8
 		piece(Vector3(x,3.59,-2.46),Vector3(.137,.21,4.33),"595550")
 		piece(Vector3(x+1.23,3.642,-3.48),Vector3(1.34,.082,.27),"efe6cf")
+		if j>=10:
+			span(Vector3(x,3.62,-4.61),Vector3(x,4.92,-.36),.053,.054,"625a53")
+			piece(Vector3(x,4.37,-.36),Vector3(.135,1.36,.118),"625a53")
 	for j in range(0,13,3):
 		var x := 2.25+1.38*j
 		var z := -fence_depth(x)

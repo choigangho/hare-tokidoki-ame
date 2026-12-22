@@ -62,7 +62,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89·112번)은 N226·N207·N220 사진에 가로등이 없다.
 	for i: int in [14,37]:
 		var base := lamp_base(i)
-		lamp(base,-sides[i])
+		lamp(base,sides[i] if i==14 else -sides[i])
 		walker.lamp_posts.append(base)
 	crossing(walker)
 	# N312의 교차로 중앙에서 역 방향 유도선까지.
@@ -75,6 +75,7 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	station_road(roads,walker)
 	station_lights(walker)
+	florist_corner(walker)
 	shore_branch(roads,walker)
 	finish_parts()
 
@@ -82,7 +83,14 @@ func point_at(i: int,d: float) -> Vector3:
 	# 육교 하단이 사선으로 도로와 가까워진다. 차선 양쪽을 서서히 좁혀 계단 앞을 비운다.
 	var bend := smoothstep(40,62,i)*(1.0-smoothstep(63,87,i))
 	var shift := lerpf(2.66,1.26,clampf((d+4.44)/8.88,0,1))
-	return line[i]+sides[i]*(d+bend*shift)
+	# 건널목 앞 선로 쪽 보도만 좁히고 육교 앞에서 기존 연석을 잇는다.
+	if d>=3.8 and i>=6 and i<21:
+		d += 1.78*(1.-smoothstep(10,21,i))
+	var pos := line[i]+sides[i]*(d+bend*shift)
+	if i in [6,7] and d>5.9:
+		# 건널목으로 약간 솟은 포장에 묻히는 연석 끝을 맞춘다.
+		pos.y += .079 if i==6 else .027
+	return pos
 
 func edge(i: int,sign_side: float) -> void:
 	strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
@@ -138,6 +146,8 @@ func wide(i: int) -> void:
 		lane_strip(i,-2,0.,0.19,0.026,0.103,"b2ae9e")
 
 func lamp_base(i: int) -> Vector3:
+	if i==14:
+		return point_at(i,-4.91)
 	return lane(i,2)+sides[i]*.38 if i>=OPEN.x and i<OPEN.y else point_at(i,4.82)
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
@@ -399,7 +409,7 @@ func station_lights(walker: Walk) -> void:
 			tube(tubes,base+Vector3.UP*3.42,.099,7.02,"54524e")
 		else:
 			# 상점 쪽은 신호를 전봇대에 함께 단다.
-			for pos: Vector3 in [base,Vector3(211.35,0,-47.21)]:
+			for pos: Vector3 in [base,Vector3(213.7,0,-49.35)]:
 				pos.y = walker.height_at(Vector2(pos.x,pos.z))
 				if not is_finite(pos.y):
 					push_error("N319 전봇대 접지 누락")
@@ -436,3 +446,73 @@ func station_lights(walker: Walk) -> void:
 				span(arrow+Vector3.UP*.273,arrow+across*turn*.163+Vector3.UP*.083,.093,.049,"eeeae0")
 	finish_tubes(tubes,24)
 	gear.finish()
+
+# N313. 건널목 입구는 열어 두고 꽃집 앞의 짧은 난간만 보행 경계로 쓴다.
+func florist_corner(walker: Walk) -> void:
+	var tubes := {}
+	var a := point_at(6,-4.69)
+	var b := point_at(13,-4.69)
+	var forward := a.direction_to(b)
+	var normal := forward.cross(Vector3.DOWN).normalized()
+	var frame := Basis(Vector3.UP.cross(normal).normalized(),Vector3.UP,normal).orthonormalized()
+	for p: Vector3 in [a,b]:
+		walker.shop_edges.append(Vector2(p.x,p.z))
+	for h: float in [.26,.54,.79]:
+		span(a+Vector3.UP*h,b+Vector3.UP*h,.043,.042,"464039")
+	for i in 5:
+		tube(tubes,a.lerp(b,i*.25)+Vector3.UP*.38,.032,.84,"494438")
+	var at := a+Vector3.UP*2.69
+	tube(tubes,a+Vector3.UP*1.37,.032,2.78,"dedacf")
+	tube(tubes,Vector3.ZERO,.343,.053,"32669b",0.,PI*.5)
+	tubes["32669b"][-1] = Transform3D(frame,at)*tubes["32669b"][-1]
+	var arrow := at+normal*.035
+	var tip := arrow-frame.x*.216+Vector3.UP*.093
+	var elbow := arrow+frame.x*.077+Vector3.UP*.093
+	span(elbow,elbow-Vector3.UP*.292,.059,.061,"f7f3df")
+	span(tip,elbow,.06,.061,"f7f3df")
+	for side: float in [-1.,1.]:
+		span(tip,tip+frame.x*.121+Vector3.UP*.119*side,.061,.06,"f7f3df")
+	finish_tubes(tubes,24)
+	for i in range(6,14):
+		strip(i,-5.08,.294,.019,.022,"d9b14b")
+	# 선로 옆의 청색 정차 표시와 백선
+	for i in range(6,21):
+		strip(i,2.34,.1,.019,.012,PAINT)
+		if i in [12,13]:
+			strip(i,3.07,1.29,.017,.012,"497f8d")
+	rail_corner(walker)
+
+# 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
+func rail_corner(walker: Walk) -> void:
+	var tip := Vector3(198.41,3.23,-55.94)
+	var start := point_at(6,4.44)
+	var control := start+(start-point_at(7,4.44)).normalized()*3.07
+	var last := start
+	var stripe := point_at(6,3.83)
+	for i in range(1,13):
+		var t := i/12.
+		var a := start.lerp(control,t)
+		var b := control.lerp(tip,t)
+		var next := a.lerp(b,t)
+		var y := walker.height_at(Vector2(next.x,next.z))
+		if is_finite(y):
+			next.y = maxf(y,lerpf(start.y,tip.y,t))+.035*sin(t*PI)
+		var paint := next+a.direction_to(b).cross(Vector3.DOWN)*.61
+		span(last+Vector3.UP*.026,next+Vector3.UP*.026,.19,.103,"b2ae9e")
+		span(stripe+Vector3.UP*.011,paint+Vector3.UP*.011,.12,.014,PAINT)
+		stripe = paint
+		last = next
+	var grass := preload("res://world/buildings/Border.gd").new()
+	grass.rng.seed = 313
+	for i in 104:
+		var t := i/103.
+		var root := Vector3(198.75,3.19,-56.83).lerp(Vector3(212.8,3.48,-67.42),t)
+		root.z += grass.rng.randf_range(-.17,.21)
+		var tint := Color("806541").lerp(Color("c99252"),grass.rng.randf())
+		var height := grass.rng.randf_range(.42,.98)*(.85+.22*sin(i*.4))
+		for j in 13:
+			grass.leaf(root,Vector3.RIGHT.rotated(Vector3.UP,j*2.39+i),height,grass.rng.randf_range(.09,.32),.019,tint)
+	var clumps := MeshInstance3D.new()
+	clumps.mesh = grass.mesh_from_faces()
+	clumps.visibility_range_end = 57.
+	add_child(clumps)
