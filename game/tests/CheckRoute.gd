@@ -5897,6 +5897,8 @@ func check_cats() -> void:
 				failed = true
 				return
 			last = h
+	for one in cats.residents:
+		print("[town] 고양이 ",one.cat.breed," 자리 ",one.cat.position)
 	print("[town] 고양이 다섯 마리 자리·동작 열두 가지와 앞장서는 골목길 통과")
 
 func check_kites() -> void:
