@@ -179,6 +179,8 @@ func high_stones() -> void:
 		var a: Vector2 = HIGH_EDGE[i]
 		var c: Vector2 = HIGH_EDGE[i+1]
 		span(Vector3(a.x,HIGH_TOP[i]+.03,-a.y),Vector3(c.x,HIGH_TOP[i+1]+.03,-c.y),.62,.16,"s#b9b5a8")
+	# 북동쪽 끝에서 찻길 턱과 만나는 자리
+	piece(Vector3(309.62,20.45,-203.55),Vector3(.95,.95,.75),"s#a39f93",Basis(Vector3.UP,.72))
 	var blocks := gen("p_block_cmu",3.0,true,"d9dbda")
 	strip_sheet(HOME_EDGE,HOME_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.1),HOME_TOP,-1.,.06,blocks,"TeaHomeWall")
 	for i in HOME_EDGE.size()-1:
