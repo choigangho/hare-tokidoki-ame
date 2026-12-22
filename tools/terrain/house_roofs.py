@@ -247,6 +247,11 @@ def build(D, OUT, *, close_storeys=False):
             rear = Polygon([(176.7,137.34), (179.71,132.46), (167.7,124.6), (164.82,129.12)])
             PC.append(Piece(front, "gable", zf+2.82, "H_roof_kawara_blue", axis))
             PC.append(Piece(rear, "hip", zf+2.62, "H_roof_kawara_b", axis))
+        elif close_storeys and o["id"] == "B2380":
+            # N148·149에서 흰집 뒤로 솟던 박공을 낮춘다. 반대쪽 찻집 입구와 툇마루는 그대로 둔다.
+            # 주차장 쪽 끝에서도 처마가 내려오도록 긴 지붕의 네 면을 기울인다.
+            roof = g.minimum_rotated_rectangle
+            PC.append(Piece(roof, "hip", zf + 2 * FLOOR, "H_roof_kawara_b", (1, 0)))
         elif flat:
             PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR, mat, (1, 0)))
         else:
