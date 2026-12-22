@@ -6,6 +6,7 @@ uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform bool east_bank = false;
 uniform bool garden_bank = false;
 uniform bool bend_bank = false;
+uniform vec3 rock_tint = vec3(1.);
 uniform bool along_path = false;
 // 첫 배수구의 좌표와 관 간격. 배수구가 없는 벽은 그대로 둔다.
 uniform vec3 outlets = vec3(0.);
@@ -96,7 +97,7 @@ void fragment() {
 		if (bend_bank) {
 			// 굽이의 거친 석축. 돌 가장자리의 얕은 파임과 물때를 살린다.
 			float lip = (1.-smoothstep(.014,.12+blur,edge))*near_weight;
-			ALBEDO *= (1.09 + .35*(tone-.5) + lip*(face.y*.72-.07));
+			ALBEDO *= rock_tint * (1.09 + .35*(tone-.5) + lip*(face.y*.72-.07));
 			ALBEDO = mix(ALBEDO,vec3(.09,.103,.045),lip*smoothstep(.13,.27,wash.g+grit.r)*.27);
 		}
 		EMISSION = ALBEDO*.081;
