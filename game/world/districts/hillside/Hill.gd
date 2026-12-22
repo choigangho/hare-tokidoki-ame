@@ -385,6 +385,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
+			preload("res://world/districts/west/LookoutBank.gd").plant(tile_beds)
 			porch(record.lips[-1])
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)

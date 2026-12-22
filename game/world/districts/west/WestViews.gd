@@ -125,6 +125,10 @@ static func select(key: String,add_view: Callable) -> bool:
 		"N289_090_0": add_view.call(Vector2(107.95,-75.25),75.,0.)
 		"N284_090_0": add_view.call(Vector2(109.48,-76.19),84.,0.)
 		"N271_270_0": add_view.call(Vector2(116.32,-81.84),270.,0.)
+		# 전망길 갈림과 윗집 층계 방향으로 추정. 같은 자리의 V07은 색인 화각 40도로 별도 촬영한다.
+		"N114_135_0": add_view.call(Vector2(98.9,-169.7),267.,0.)
+		"V07_000_0": add_view.call(Vector2(98.9,-169.7),132.,0.)
+		"N112_135_0": add_view.call(Vector2(109.4,-172.3),254.,0.)
 		"N185_000_0": add_view.call(Vector2(83.67,-125.74),24.,0.)
 		"N185_180_0": add_view.call(Vector2(83.67,-125.74),204.,0.)
 		"N191_315_-25": add_view.call(Vector2(77.79,-119.94),34.,-25.)
