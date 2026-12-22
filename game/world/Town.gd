@@ -781,8 +781,14 @@ func _ready() -> void:
 		for child in get_children():
 			if child is PowerLine:
 				wires.append_array((child as PowerLine).runs)
+		var voices := preload("res://world/animals/Voices.gd").new()
+		voices.name = "Voices"
+		add_child(voices)
+		voices.build(walker,village.camphors)
+		(get_node("Cats") as HareCats).voices = voices
 		var birds := preload("res://world/animals/Birds.gd").new()
 		birds.name = "Birds"
+		birds.voices = voices
 		add_child(birds)
 		birds.build(walker,world.houses,wires,walker.hill.get_node_or_null("Quay"))
 		var swarm := preload("res://world/animals/Swarm.gd").new()

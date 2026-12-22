@@ -37,6 +37,7 @@
 | 시오리 모델 — VRoid | VRoid 약관 | 🟡 | 가지 — 5-5절 |
 | 애드온 — godot-vrm·MToon | MIT | 문구 동봉 | 가지 — 6절 |
 | 소리 — OGA 발소리 묶음 + 상류 녹음 | **CC BY 3.0** | **있음** | 예 — 3-4절 |
+| 소리 — 동물(xeno-canto 참새·할미새) | **CC BY 4.0** | **있음**: Latal(XC896245), Noé Ferrari(XC989901), 편집함 | 예 — `game/assets/audio/animals/CREDITS.md`(나머지 동물 소리는 CC0) |
 | 글꼴 4종 | SIL OFL 1.1 | 저작권 문구 + 라이선스 전문을 같이 배포 | 예(UI, main 에 `OFL_*.txt` 동봉) — 4절 |
 | Godot 엔진 | MIT | 있음(저작권·라이선스 문구) | 예 — 6절 |
 | 직접 만든 것(집·지형·소품 glb·카메라·비 텍스처·간판 글씨·UI·스팀 그림) | 우리 것 | — | 예 — 7절 |
