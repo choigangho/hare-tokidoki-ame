@@ -81,6 +81,113 @@ static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			if i%3!=0:
 				beds.append(["fern",root.x+.06,root.y+level,root.z,.24+.06*cos(i+k),i*2.4+k])
 
+# N142 두 갈래 사이의 흙마당. 아랫길의 기존 난간 뒤에만 돌을 쌓는다.
+static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
+	upper_rooms(hill)
+	for i in range(2,16):
+		var a := path[i-1]
+		var b := path[i]
+		var along := (b-a).slide(Vector3.UP).normalized()
+		var inward := Vector3.UP.cross(along)
+		var basis := Basis(along,Vector3.UP,-inward)
+		var len_x := (b-a).dot(along)
+		var front := (a+b)*.5+inward*.19
+		var level := 38.21-.09*maxi(0,i-9)+.035*sin(i*1.3)
+		var depth := minf(1.15,.22+.19*(i-2))
+		var h := level-front.y+.39
+		var mid := front+inward*(depth*.5)
+		hill.piece(Vector3(mid.x,level-h*.5,mid.z),Vector3(len_x+.085,h,depth),"ridge_stone",basis)
+		hill.piece(Vector3(mid.x,level+.018,mid.z),Vector3(len_x+.083,.064,depth),"89755d",basis)
+		if i<=3:
+			continue
+		for layer in range(ceili(h/.34)):
+			var stone := front+inward*(.066+.016*sin(layer*2.3+i))
+			stone.y = level-.17-.34*layer
+			hill.piece(stone,Vector3(len_x+.016,.344,.176),"ridge_stone",
+				basis*Basis(Vector3.UP,.064*cos(i+layer*2.)))
+		for j in 3:
+			var angle := i*2.77+j*1.64
+			var root := front+along*(j-1)*.106+inward*.07
+			root.y = level-.33-.33*j+.105*sin(angle)
+			if (j==2 and i%4==1) or (j==0 and i in [6,7,12]):
+				continue
+			beds.append(["shrub",root.x,root.y,root.z,.26+.073*cos(angle),angle])
+		if i%3!=0:
+			beds.append(["fern",front.x,level-.18,front.z,.37+.13*cos(i),i*2.1])
+	# 계단 쪽에서 보이는 마당의 뒤쪽 틈을 채운다.
+	hill.piece(Vector3(147.91,36.44,-163.47),Vector3(1.53,3.44,1.81),"ridge_stone")
+	hill.piece(Vector3(147.91,38.18,-163.47),Vector3(1.54,.074,1.83),"8d7a65")
+	for i in 5:
+		beds.append(["fern",147.51+.16*i,38.17,-163.92+.11*cos(i),.22+.04*sin(i),i*2.1])
+	# 축대 끝의 짧은 울타리. 내리막 난간보다 안쪽으로 물린다.
+	var start := Vector3(148.91,38.19,-164.24)
+	var end := Vector3(149.87,37.77,-164.58)
+	hill.span(start-Vector3.UP*.28,end-Vector3.UP*.28,.31,.61,"ridge_stone")
+	for j in 12:
+		var foot := start.lerp(end,j/11.)
+		hill.piece(foot+Vector3.UP*.55,Vector3(.025,1.24,.025),"56463e")
+	for y: float in [.11,1.14]:
+		hill.span(start+Vector3.UP*y,end+Vector3.UP*y,.035,.038,"493d34")
+	# 흰집 담 아래 낡은 세로 살과 철제 기둥.
+	for i in 5:
+		var x := 147.04+i*.49
+		hill.piece(Vector3(x,38.9,-164.26),Vector3(.062,1.58,.066),"4b4740")
+		if i==4:
+			break
+		for j in 6:
+			hill.piece(Vector3(x+.05+.078*j,38.91,-164.26),Vector3(.059,1.27,.042),
+				"6c574a" if (i+j)%3 else "58483e")
+	for y: float in [38.36,39.44]:
+		hill.piece(Vector3(148.02,y,-164.30),Vector3(2.02,.057,.053),"4b4740")
+
+# B2339의 계단 쪽 높은 부분. 뒤쪽 방 길이는 기존 지붕의 용마루를 따라 추정.
+static func upper_rooms(hill: Node3D) -> void:
+	var axis := Vector3(3.12,0,3.65).normalized()
+	var f := Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(149.56,39.42,-167.47))
+	var put := func(x:float,y:float,z:float,w:float,h:float,d:float,c:String,rot:=Basis.IDENTITY):
+		hill.piece(f*Vector3(x,y,z),Vector3(w,h,d),c,f.basis*rot)
+	put.call(0.,1.48,-2.4,4.22,5.16,4.8,"d9d6c1")
+	put.call(0.,4.12,-2.4,4.82,.18,5.46,"484748")
+	put.call(0.,4.24,-2.4,4.65,.085,5.28,"696761")
+	# 지붕의 얇은 이음과 빗물받이. 기존 지붕 바깥쪽 처마와 겹치지 않게 한다.
+	for i in 14:
+		put.call(-2.21+.34*i,4.292,-2.4,.022,.026,5.28,"5b5b57")
+	for side: float in [-1.,1.]:
+		put.call(2.37*side,4.02,-2.4,.092,.11,5.45,"454543")
+		put.call(2.16*side,1.65,-.24,.074,4.68,.074,"79776c")
+		put.call(2.26*side,3.94,-.24,.28,.073,.074,"79776c")
+		for y: float in [.33,1.73,3.52]:
+			put.call(2.15*side,y,-.24,.124,.036,.103,"544e46")
+	put.call(2.15,-.21,-2.4,.13,.14,4.82,"514d49")
+	put.call(0.,1.97,.16,4.64,.103,.82,"54473f",Basis(Vector3.RIGHT,.14))
+	for i in 2:
+		var y := 1.27+1.64*i
+		var half := .68 if i else .49
+		put.call(.03,y,.024,3.53,2.*half+.1,.075,"655449")
+		put.call(.03,y,.076,3.42,2.*half-.02,.04,"49494e" if i else "3e4546")
+		for j in 5:
+			put.call(-1.69+j*.86,y,.107,.039,2.*half+.04,.05,"ada797")
+		for dy: float in [-half,.47*half,half]:
+			put.call(.03,y+dy,.113,3.48,.035,.04,"b7b3a4")
+		put.call(2.12,y,-2.3,.07,2.*half,2.1,"624f44")
+		put.call(2.16,y,-2.3,.04,2.*half-.1,1.96,"52565a")
+		for j in 3:
+			put.call(2.19,y,-3.28+.98*j,.04,2.*half-.07,.044,"aca595")
+		put.call(2.21,y+half+.07,-2.3,.46,.07,2.34,"63584d")
+	# 윗창 앞의 얕은 철제 발코니.
+	put.call(.28,2.1,.36,2.73,.081,.74,"564335")
+	for x: float in [-.98,.25,1.55]:
+		hill.span(f*Vector3(x,1.65,.05),f*Vector3(x,2.07,.62),.046,.047,"504239")
+	put.call(-1.41,2.54,.24,.68,.47,.39,"cbc9b8")
+	for j in 7:
+		put.call(-1.46,2.38+j*.052,.441,.43,.022,.019,"68655e")
+	for j in 19:
+		put.call(-1.03+.146*j,2.54,.703,.019,.85,.023,"583f37")
+	for y: float in [2.24,2.96]:
+		put.call(.28,y,.703,2.71,.04,.04,"503e37")
+		for x: float in [-1.04,1.6]:
+			put.call(x,y,.36,.036,.043,.69,"503e37")
+
 # N142 위쪽 난간 뒤 흰 박공. 뒤쪽 깊이는 B2339 지붕과 윗길 사이에서 추정했다.
 const GABLE := Rect2(145.86,-166.68,2.46,2.24)
 
