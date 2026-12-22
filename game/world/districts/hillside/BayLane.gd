@@ -614,6 +614,19 @@ func stone_alley(beds: Array,ground: Callable) -> Array[PackedVector3Array]:
 		var p := to_global(a+run*.34+side*.62)
 		beds.append(["shrub",p.x,top-.26,p.z,.27+.06*cos(i*1.6),i*1.4])
 		beds.append(["fern",p.x,top-.046,p.z-.39,.17,i*.83])
+	# N287 남쪽 판담 뒤로 비치는 밝은 바닥을 낮은 관목으로 가린다.
+	for j in 11:
+		var x := 89.18+.29*j
+		var z := -68.76+.18*sin(j*1.83)
+		var base_y := 30.12-.17*(x-90.)
+		var root_pos := to_local(Vector3(x,base_y,z))
+		var tip := root_pos+Vector3(.18*cos(j),1.08+.32*sin(j*1.59),.16*sin(j))
+		span(root_pos-Vector3.UP*.74,tip,.038,.04,"493c31")
+		for k in 3:
+			var leaf := tip+Vector3(.24*cos(k*2.+j),.31*k,.23*sin(k*2.+j))
+			span(tip,leaf,.017,.016,"584436")
+			var pos := to_global(leaf)
+			beds.append(["shrub",pos.x,pos.y,pos.z,.52+.09*cos(j*2.+k),j*1.74+k])
 	return [ridge,garden]
 
 func block_run(a: Vector3,axes: Basis,length: float,top: float) -> void:
