@@ -347,6 +347,7 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 	if DisplayServer.get_name()!="headless":
 		# 난간 충돌선 안에서 끝돌을 돌려 계단 입구 쪽까지 잇는다.
 		allotment(hill,path,beds)
+		preload("res://world/districts/west/LowerGable.gd").build(hill)
 		var st := stone_mesh()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 142158
