@@ -272,7 +272,7 @@ def build(D, OUT, *, close_storeys=False):
                 ze = zf + p["floors"] * FLOOR + o.get("lift", 0)
                 # N289. 아랫길 현관 높이는 유지하고 윗길 철제 계단참 위에 문과 처마 여유를 둔다.
                 if close_storeys and o["id"] == "B2354":
-                    ze = z + 7.78
+                    ze = z + 8.38
                 outside = pg.difference(g.buffer(0.05, join_style=2))
                 if not outside.is_empty and outside.area > 0.05 and CTX.blocked(outside.buffer(0.7), ze - 1.0, ze + 3.0):
                     # 조각(볼록 껍질)이 윤곽 밖 골목 쪽으로 나오고 그 골목이 처마 높이 → 윤곽대로 자른 평지붕으로

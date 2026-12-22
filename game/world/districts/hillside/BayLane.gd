@@ -50,15 +50,17 @@ void fragment(){
 	float fleck=grain(p*75.)-.5;
 	float grit=grain(p*295.)-.5;
 	float rough=grain(p*22.)-.5;
-	vec2 uv=vec2(p.x+p.y,p.x-p.y)/.48 + .042*rough + .022*fleck + .067*grain(p*4.);
+	vec2 warp=vec2(grain(p*3.7),grain(p*4.1+9.));
+	vec2 uv=vec2(p.x+p.y,p.x-p.y)/.335 + .062*rough + .029*fleck + .169*warp;
+	float repair=1.-smoothstep(132.85,133.64,p.x+.38*grain(p*3.));
 	vec2 d=abs(fract(uv)-.5);
 	float edge=.5-max(d.x,d.y)-.2*max(0.,d.x+d.y-.84);
-	float seam=.017+.037*grain(p*2.)+.019*rough;
+	float seam=.016+.018*grain(p*2.)+.025*rough+.052*repair;
 	float a=max(.009,fwidth(uv.x)*.45);
 	float body=smoothstep(seam-a,seam+a,edge);
-	vec3 rock=mix(vec3(.041,.045,.051),vec3(.139,.123,.119),hash21(floor(uv)));
+	vec3 rock=mix(vec3(.041,.045,.051),vec3(.121,.111,.11),hash21(floor(uv)));
 	vec3 mortar=vec3(.32,.34,.37)*(.29+.82*grain(p*1.4)+.39*rough+.32*fleck);
-	ALBEDO=mix(mortar,rock*(.69+.31*smoothstep(.04,.135,edge)),body)*(.92+.42*rough+.62*fleck+.43*grit+.27*grain(p*6.));
+	ALBEDO=mix(mortar*(.32+.82*repair),rock*(.69+.31*smoothstep(.04,.135,edge)),body)*(.92+.42*rough+.62*fleck+.43*grit+.27*grain(p*6.));
 	ROUGHNESS=.94;
 }
 """
@@ -247,8 +249,8 @@ func west_bank(beds: Array) -> PackedVector3Array:
 	# N289 철제 계단 맞은편은 전주 옆부터 좁아진다. 기존 석축의 두 끝을 잇는다.
 	var inv := frame.affine_inverse()
 	var last_post := Vector3.ZERO
-	var profile := [inv*Vector3(108.15,30.21,-76.29),inv*Vector3(109.38,30.16,-76.96),
-		inv*Vector3(110.65,30.02,-77.73),Vector3(5.57,29.86,-2.07),
+	var profile := [inv*Vector3(108.15,30.21,-76.29),Vector3(2.66,30.16,-2.91),
+		Vector3(4.12,30.02,-2.16),Vector3(5.57,29.86,-2.07),
 		Vector3(9.18,29.5,-2.07),Vector3(10.24,29.4,-3.55)]
 	for i in range(1,profile.size()):
 		var a: Vector3 = profile[i-1]
@@ -260,33 +262,38 @@ func west_bank(beds: Array) -> PackedVector3Array:
 		var side := run.normalized().cross(Vector3.UP)
 		var axes := local.basis*Basis(run.normalized(),Vector3.UP,side)
 		# N289부터 N271까지 윗집의 기단이 골목을 가린다. 양 끝은 계단 쪽으로 접는다.
-		var lift: float = [0.,1.51,1.38,1.16,.88,.78][i]
+		# 갓돌과 기단이 같은 경사를 공유하도록 두 끝 높이를 보간한다.
+		var heights := [0.,1.67,1.49,1.28,1.08,.88,.78]
+		var lift: float = (heights[i]+heights[i+1])*.5
+		var fall: float = (heights[i+1]-heights[i])/run.length()
+		var rake := Basis(Vector3(1.,fall,0.),Vector3.UP,Vector3.BACK)
 		var center := Vector3((a.x+b.x)*.5,30.1+lift*.5,(a.z+b.z)*.5)
 		# 길 쪽 발밑은 기존 경계에 맞추고 석축과 윗돌은 집 쪽으로 물린다.
 		var lean := Basis(Vector3.RIGHT,Vector3(0,1,-.18),Vector3.BACK)
 		var setback := (center.y-(a.y+b.y)*.5)*.18
-		piece(local*(center-side*(.22+setback)),Vector3(run.length()+(.42 if i==4 else .095),1.9+lift,.44),"diamond_bank" if i<=4 else "ridge_stone",axes*lean)
-		piece(local*(center-side*(.34+setback+.09*lift)+Vector3.UP*(.986+.5*lift)),Vector3(run.length()+(.18 if i==4 else .118),.084,.384),"938e80",axes)
+		var seam := .66 if i==1 else 0.
+		piece(local*(center-side*(.22+setback)-run.normalized()*seam*.5),Vector3(run.length()+seam+(.42 if i==4 else .095),1.9+lift,.44),"diamond_bank" if i<=4 else "ridge_stone",axes*lean*rake)
+		piece(local*(center-side*(.31+setback+.09*lift)+Vector3.UP*(.958+.5*lift)),Vector3(run.length()+(.18 if i==4 else .118),.035,.244),"69645d",axes*rake)
 		if i<=3:
 			var top := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(1.05+.5*lift))
 			for j in 7:
-				var post := top+axes*Vector3((j/6.-.5)*run.length(),0,0)
+				var post := top+axes*rake*Vector3((j/6.-.5)*run.length(),0,0)
 				piece(post+Vector3.UP*.269,Vector3(.026,.608,.026),"794c3c",axes)
 				if j==0 and i>1:
 					for y: float in [.08,.56]:
 						span(last_post+Vector3.UP*y,post+Vector3.UP*y,.031,.031,"794c3c")
 				last_post = post
 			for y: float in [.08,.56]:
-				piece(top+Vector3.UP*y,Vector3(run.length()+.018,.031,.031),"794c3c",axes)
+				piece(top+Vector3.UP*y,Vector3(run.length()+.018,.031,.031),"794c3c",axes*rake)
 		if i==4:
 			var fence := local*(center-side*(.38+setback+.09*lift)+Vector3.UP*(.5*lift))
 			for y: float in [.08,.56]:
-				var start := fence+axes*Vector3(-1.746,1.05+y,0)
+				var start := fence+axes*rake*Vector3(-1.746,1.05+y,0)
 				span(last_post+Vector3.UP*y,start,.031,.031,"794c3c")
 			for j in 19:
-				piece(fence+axes*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
+				piece(fence+axes*rake*Vector3((j-9)*.194,1.377,0),Vector3(.019,.732,.019),"794c3c",axes)
 			for h: float in [1.117,1.73]:
-				piece(fence+Vector3.UP*h,Vector3(3.54,.033,.032),"794c3c",axes)
+				piece(fence+Vector3.UP*h,Vector3(3.54,.033,.032),"794c3c",axes*rake)
 	edge.append(frame*profile[-1])
 	piece(local*Vector3(7.375,30.07,-3.1),Vector3(3.65,1.9,1.37),"ridge_stone",local.basis)
 	for x: float in [5.82,6.11,6.36,7.98,8.43,8.81]:
@@ -322,7 +329,14 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	var edge := PackedVector3Array()
 	# N291·N292. 발밑의 경계는 남기고 석축 머리를 산 쪽으로 약 30 cm 물린다.
 	var slope := Basis(Vector3.RIGHT,Vector3(0,1,-.17),Vector3.BACK)
-	piece(local*Vector3(4.075,30.56-F6.DROP*.5,-2.285),Vector3(7.15,2.44+F6.DROP,1.34),"ridge_stone",local.basis*slope)
+	piece(local*Vector3(2.075,30.56-F6.DROP*.5,-2.285),Vector3(3.15,2.44+F6.DROP,1.34),"ridge_stone",local.basis*slope)
+	# 전신주 뒤 모퉁이까지 높아지는 석축. 보행면 쪽 밑선은 기존 경계를 따른다.
+	var rising := Basis(Vector3(1.,.25,0.),Vector3.UP,Vector3.BACK)
+	piece(local*Vector3(5.64,30.87,-2.52),Vector3(4.16,2.67,1.34),"diamond_bank",local.basis*slope*rising)
+	for i in 16:
+		var x := 3.68+i*.26
+		var root := frame*Vector3(x,31.68+.25*(x-3.55),-2.55-.23*sin(i))
+		beds.append(["shrub",root.x,root.y,root.z,.72+.17*cos(i*3.7),i*1.8])
 	edge.append(frame*Vector3(.5,29.84,-2.86))
 	for i in 8:
 		var x := .5+7.15*i/7.
@@ -330,13 +344,13 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 			for dx: float in [-.14,.14]:
 				edge.append(frame*(POLE+Vector3(dx,0,.13)))
 		edge.append(frame*Vector3(x,29.84+.4*i/7.,-1.52))
-		piece(local*Vector3(lerpf(.585,7.565,i/7.),32.084,-1.88),Vector3(.035,.64,.035),"794c3c",local.basis)
+		piece(local*Vector3(lerpf(.585,3.61,i/7.),32.084,-1.88),Vector3(.035,.64,.035),"794c3c",local.basis)
 	edge.append(frame*Vector3(7.65,30.22,-2.86))
 	for h: float in [31.805,32.26]:
-		piece(local*Vector3(4.075,h,-1.88),Vector3(7.18,.034,.034),"794c3c",local.basis)
+		piece(local*Vector3(2.1,h,-1.88),Vector3(3.09,.034,.034),"794c3c",local.basis)
 	# 가는 철봉 한 쌍을 위에서 둥글게 잇는다.
-	for i in 21:
-		var x := .585+(i+.5)*6.98/21.
+	for i in 9:
+		var x := .585+(i+.5)*3.02/9.
 		for dx: float in [-.124,.124]:
 			piece(local*Vector3(x+dx,32.045,-1.88),Vector3(.015,.55,.015),"794c3c",local.basis)
 		var last := Vector3(x+.124,32.32,-1.88)
@@ -368,7 +382,7 @@ func brick_bend(beds: Array,pipes: Dictionary,ground: Callable) -> PackedVector3
 	for i in 8:
 		var p := frame*Vector3(.44+.58*i,30.72,1.05+.04*sin(i))
 		beds.append(["shrub",p.x,p.y,p.z,.68+.07*cos(i*2.),i*1.61])
-	for x: float in [.585,7.565]:
+	for x: float in [.585,3.61]:
 		for h: float in [31.805,32.26]:
 			piece(local*Vector3(x,h,-2.355),Vector3(.034,.034,.98),"794c3c",local.basis)
 		for i in 7:

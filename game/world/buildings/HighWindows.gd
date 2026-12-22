@@ -102,18 +102,28 @@ func upper_entry() -> void:
 	for i in 9:
 		piece(Vector3(10.28-.117*i,TOP+.42,1.04),Vector3(.022,.86,.022),STEEL)
 		piece(Vector3(10.28,TOP+.42,.14+.10*i),Vector3(.022,.86,.022),STEEL)
-	# 젖빛 유리와 한쪽 손잡이, 차양 아래 현관등.
-	piece(Vector3(mid,TOP+1.04,.086),Vector3(.976,2.1,.165),METAL)
-	piece(Vector3(mid,TOP+1.025,.182),Vector3(.88,2.01,.052),"d6d3c8")
+	# N284. 미장 현관 안에서 세로 무늬창과 문 위 채광창을 따로 낸다.
+	piece(Vector3(mid,TOP+1.4,.079),Vector3(1.78,3.05,.11),"dedcd3")
+	var door := mid+.077
+	piece(Vector3(door,TOP+1.04,.165),Vector3(.81,2.1,.077),METAL)
+	piece(Vector3(door,TOP+1.025,.211),Vector3(.746,2.01,.036),"e5e4dc")
 	for i in 7:
-		piece(Vector3(mid+.046,TOP+.46+i*.213,.212),Vector3(.60,.14,.014),METAL)
-		windows.panel(mid+.046,TOP+.46+i*.213,.222,.57,.115,i*.17,4)
-	piece(Vector3(mid-.34,TOP+.98,.268),Vector3(.026,.31,.028),METAL)
+		piece(Vector3(door+.034,TOP+.46+i*.213,.236),Vector3(.53,.14,.014),METAL)
+		windows.panel(door+.034,TOP+.46+i*.213,.245,.51,.112,i*.17,4)
+	piece(Vector3(door-.31,TOP+.98,.289),Vector3(.026,.31,.028),METAL)
 	for y: float in [.84,1.12]:
-		piece(Vector3(mid-.34,TOP+y,.23),Vector3(.043,.041,.092),EDGE)
-	piece(Vector3(mid,TOP+.21,.221),Vector3(.345,.075,.044),METAL)
-	piece(Vector3(mid,TOP+.213,.245),Vector3(.289,.023,.008),DARK)
-	piece(Vector3(mid,TOP+.26,.247),Vector3(.366,.021,.093),EDGE,Basis(Vector3.RIGHT,.18))
+		piece(Vector3(door-.31,TOP+y,.253),Vector3(.043,.041,.092),EDGE)
+	piece(Vector3(door,TOP+.21,.246),Vector3(.345,.075,.044),METAL)
+	piece(Vector3(door,TOP+.213,.27),Vector3(.289,.023,.008),DARK)
+	piece(Vector3(door,TOP+.26,.272),Vector3(.366,.021,.093),EDGE,Basis(Vector3.RIGHT,.18))
+	piece(Vector3(door,TOP+2.234,.175),Vector3(.812,.31,.084),METAL)
+	windows.panel(door,TOP+2.234,.223,.745,.232,.43,4)
+	var side_light := door-.56
+	piece(Vector3(side_light,TOP+1.19,.175),Vector3(.214,1.82,.084),METAL)
+	windows.panel(side_light,TOP+1.19,.223,.167,1.75,.38,4)
+	for i in 18:
+		for sign_x: float in [-1.,1.]:
+			piece(Vector3(side_light+.04*sign_x,TOP+.38+i*.095,.238),Vector3(.013,.127,.015),EDGE,Basis(Vector3.BACK,.68*sign_x))
 	for i in 4:
 		for z: float in [.206,.954]:
 			piece(Vector3(START+.023+i*RUN,FOOT+.006+RISE*(i+1),z),Vector3(.016,.008,.019),METAL)
@@ -121,7 +131,7 @@ func upper_entry() -> void:
 		var low := FOOT if x<LANDING else TOP
 		piece(Vector3(x,low+.035,1.04),Vector3(.088,.067,.083),METAL)
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
-	for i in 15:
+	for i in 19:
 		var y := 4.94+i*.184
 		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"d6d3c8",Basis(Vector3.RIGHT,-.046))
 	# 계단 옆 미닫이창은 배관 위에 두고 창턱에 물끊기를 낸다.
@@ -131,10 +141,25 @@ func upper_entry() -> void:
 		windows.panel(x,6.61,.114+i*.019,.304,.742,i*.39,4)
 		piece(Vector3(x-.161,6.61,.107+i*.019),Vector3(.028,.787,.046),DARK)
 	piece(Vector3(11.83,6.185,.095),Vector3(.78,.04,.137),METAL,Basis(Vector3.RIGHT,.1))
-	piece(Vector3(6.38,7.63,.04),Vector3(12.72,.117,.104),TRIM)
-	piece(Vector3(mid,TOP+2.20,.30),Vector3(1.18,.054,.64),STEEL,Basis(Vector3.RIGHT,.09))
-	piece(Vector3(mid-.65,TOP+1.84,.135),Vector3(.143,.23,.15),METAL)
-	piece(Vector3(mid-.65,TOP+1.83,.214),Vector3(.107,.154,.03),"ede1bc")
+	piece(Vector3(6.38,8.28,.04),Vector3(12.72,.117,.104),TRIM)
+	# 원래 처마와 같은 방향으로 서까래와 처마 밑판을 연속해서 잇는다.
+	# 창문 아래 돌출부는 얕은 판벽으로 감싸 파이프가 벽을 뚫지 않게 한다.
+	piece(Vector3(7.79,6.37,.166),Vector3(1.46,3.73,.29),"c9c6ba")
+	for j in 20:
+		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),"d6d3c8")
+	for x: float in [7.02,8.545]:
+		piece(Vector3(x,6.715,.18),Vector3(.09,2.86,.34),"c9c6ba")
+	piece(Vector3(10.917,6.625,.153),Vector3(.58,3.19,.215),"dedcd3")
+	var overhang := Basis(Vector3.RIGHT,.115)
+	piece(Vector3(10.12,8.20,.56),Vector3(6.82,.128,1.18),"62564d",overhang)
+	piece(Vector3(10.12,8.134,1.13),Vector3(6.88,.164,.09),"423c39")
+	for i in 28:
+		piece(Vector3(6.8+i*.243,8.285,.56),Vector3(.246,.064,1.21),"504e4c",overhang)
+		piece(Vector3(6.8+i*.243,8.333,.56),Vector3(.066,.061,1.23),"413f3e",overhang)
+	for i in 18:
+		piece(Vector3(6.85+i*.385,8.14,.55),Vector3(.049,.061,1.12),"514841",overhang)
+	piece(Vector3(mid-.72,TOP+1.89,.213),Vector3(.123,.192,.16),METAL)
+	piece(Vector3(mid-.72,TOP+1.88,.302),Vector3(.087,.123,.034),"ede1bc")
 
 func light(x: float,w: float,screen: bool) -> void:
 	var y := 5.212
@@ -180,11 +205,11 @@ func utility_wall() -> void:
 			piece(Vector3(x,h,.046),Vector3(.048,.031,.114),METAL)
 	piece(Vector3(11.45,4.32,.098),Vector3(.214,.181,.137),"929790")
 	piece(Vector3(11.45,4.344,.172),Vector3(.137,.049,.014),"283539")
-	tube(tubes,Vector3(11.04,4.285,.131),.056,2.61,METAL)
-	for h: float in [3.57,4.81,5.47]:
+	tube(tubes,Vector3(11.04,4.015,.131),.056,2.07,METAL)
+	for h: float in [3.57,4.81]:
 		tube(tubes,Vector3(11.04,h,.131),.063,.044,"929790")
 		piece(Vector3(11.04,h,.066),Vector3(.036,.04,.131),METAL)
-	tube(tubes,Vector3(11.04,5.605,.131),.098,.035,"929790")
+	tube(tubes,Vector3(11.04,5.057,.131),.098,.035,"929790")
 	finish_tubes(tubes,10)
 
 func drain() -> void:
@@ -269,14 +294,14 @@ func west_return() -> void:
 	var length := 3.51
 	var mid := start+axis*length*.5
 	var end := start+axis*length
-	piece(mid+Vector3.UP*3.6-side*.95,Vector3(length,7.68,1.86),"bab6ac",frame)
-	for i in 30:
+	piece(mid+Vector3.UP*3.87-side*.95,Vector3(length,8.22,1.86),"bab6ac",frame)
+	for i in 33:
 		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"d6d3c8",frame*Basis(Vector3.RIGHT,-.05))
 	var pitch := frame*Basis(Vector3.RIGHT,.23)
-	piece(mid-side*.92+Vector3.UP*7.74,Vector3(length+.33,.112,2.57),"444443",pitch)
-	piece(mid+side*.326+Vector3.UP*7.44,Vector3(length+.37,.11,.099),TRIM,frame)
+	piece(mid-side*.92+Vector3.UP*8.286,Vector3(length+.33,.112,2.57),"444443",pitch)
+	piece(mid+side*.326+Vector3.UP*7.986,Vector3(length+.37,.11,.099),TRIM,frame)
 	for i in 25:
-		piece(start+axis*(i*.152-.069)-side*.92+Vector3.UP*7.802,Vector3(.047,.034,2.56),"514f4e",pitch)
+		piece(start+axis*(i*.152-.069)-side*.92+Vector3.UP*8.348,Vector3(.047,.034,2.56),"514f4e",pitch)
 	var window := start+axis*1.89+Vector3.UP*6.73
 	piece(window+side*.06,Vector3(.88,.925,.081),DARK,frame)
 	for i in [-1,1]:

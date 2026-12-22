@@ -2401,8 +2401,8 @@ func check_port_road() -> void:
 		Vector3(90.37,0,-71.23),Vector3(91.36,0,-71.38),Vector3(92.04,0,-71.52),Vector3(93.35,0,-71.70),
 		Vector3(94.77,0,-72.03),Vector3(95.37,0,-72.03),Vector3(96.38,0,-72.13),Vector3(97.47,0,-72.22),
 		Vector3(98.49,0,-72.33),Vector3(99.61,0,-72.44),Vector3(100.49,0,-72.55),Vector3(101.34,0,-72.61),
-		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.43,0,-76.93),
-		Vector3(111.51,0,-77.37),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
+		Vector3(104.03,0,-73.68),Vector3(108.32,0,-75.4),Vector3(110.69,0,-76.64),
+		Vector3(111.40,0,-76.91),Vector3(112.74,0,-77.66),Vector3(115.42,0,-80.05),
 		Vector3(116.05,0,-81.43),Vector3(117.84,0,-83.62)])
 	for p: Vector3 in [Vector3(77.25,31.26,-69.89),Vector3(85.43,30.97,-69.84),
 			Vector3(101.51,29.79,-71.88),Vector3(108.19,30.23,-74.59),
@@ -2455,6 +2455,15 @@ func check_port_road() -> void:
 	# B2354 맞은편의 새 석축은 눈에 보이는 면과 충돌 경계가 일치해야 한다.
 	var bank_axis := Vector3(9.53,0,-8.57).normalized()
 	var inland := Vector3.UP.cross(bank_axis)
+	# N284 철제 참과 마름모 석축 밑선을 모두 막고 가운데는 비운다.
+	var pinch := Vector3(109.41,0,-72.95)+bank_axis*4.12
+	for offset: float in [1.04,1.60,2.16]:
+		var sample := pinch+inland*offset
+		var here := Vector2(sample.x,sample.z)
+		if walker.hill.blocked(here,30.02)!=(offset!=1.60) or (offset==1.60 and not is_finite(walker.height_at(here))):
+			push_error("[town] N284 철제 계단 옆 통로와 양쪽 경계 확인 필요 "+str(here))
+			failed = true
+			return
 	for x: float in [5.6,6.5,7.4,8.3,9.15]:
 		var face := Vector3(109.41,0,-72.95)+bank_axis*x+inland*2.07
 		var at := Vector2(face.x,face.z)
@@ -2478,6 +2487,9 @@ func check_port_road() -> void:
 		for i in range(road.size()):
 			var axis := road[mini(i+1,road.size()-1)]-road[maxi(0,i-1)]
 			var offset := shift*.46 if road[i].x>76. and i<road.size()-1 else shift
+			# N284는 석축과 철제 계단 사이 폭 1.12m를 따라 세 줄로 꺾는다.
+			if road[i].x>=110.6 and road[i].x<112.:
+				offset = shift*.28
 			if road[i].x>=76. and road[i].x<95.:
 				offset = shift*(.085 if road[i].x>=88. and road[i].x<92. else .17)
 			if road[i].x>=95. and road[i].x<101.:
