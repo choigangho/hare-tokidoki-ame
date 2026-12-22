@@ -170,7 +170,27 @@ static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 # N142 두 갈래 사이의 흙마당. 아랫길의 기존 난간 뒤에만 돌을 쌓는다.
 static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	upper_rooms(hill)
-	for i in range(2,16):
+	# 사진에서 지붕 사이로 보이는 수관. 뿌리는 계단 밖 두 흙비탈의 지표 높이에서 추정.
+	# 가까운 나무는 낮은 가지가 보행자 얼굴에 닿지 않도록 난간 위에서 갈라진다.
+	var root_base := Vector3(153.05,32.34,-162.65)
+	var bend := root_base+Vector3(.11,2.32,-.04)
+	var fork := root_base+Vector3(-.19,4.13,-.12)
+	hill.span(root_base,bend,.171,.155,"56493a")
+	hill.span(bend,fork,.128,.139,"56493a")
+	for j in 9:
+		var angle := 2.4*j
+		var reach := .75+.24*cos(j*1.78)
+		var tip := fork+Vector3(cos(angle)*reach,.41+.143*j,sin(angle)*reach)
+		var joint := fork.lerp(bend,.075*(j%3))
+		var elbow := joint.lerp(tip,.58)-Vector3.UP*.11
+		hill.span(joint,elbow,.064,.074,"514330")
+		hill.span(elbow,tip,.037,.04,"604934")
+		beds.append(["shrub",tip.x,tip.y-.24,tip.z,.62+.14*sin(j*2.11),angle])
+	for i in 5:
+		beds.append(["fern",153.05+.13*i,32.37-.015*i,-162.65-.18*i,.34+.12*cos(i),1.91*i])
+	beds.append(["kusu",163.90,29.61,-173.40,Vector3(1.06,1.59,1.12),2.21])
+	beds.append(["kaki",162.70,30.01,-172.85,Vector3(.77,1.44,.83),.23])
+	for i in range(2,mini(22,path.size())):
 		var a := path[i-1]
 		var b := path[i]
 		var along := (b-a).slide(Vector3.UP).normalized()
@@ -178,12 +198,20 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var basis := Basis(along,Vector3.UP,-inward)
 		var len_x := (b-a).dot(along)
 		var front := (a+b)*.5+inward*.19
-		var level := 38.21-.09*maxi(0,i-9)+.035*sin(i*1.3)
+		var level := 38.21-.042*maxi(0,i-9)-.125*maxi(0,i-16)+.035*sin(i*1.3)
 		var depth := minf(1.15,.22+.19*(i-2))
+		if i>15:
+			depth = maxf(.24,1.15-.19*(i-15))
 		var h := level-front.y+.39
 		var mid := front+inward*(depth*.5)
 		hill.piece(Vector3(mid.x,level-h*.5,mid.z),Vector3(len_x+.085,h,depth),"ridge_stone",basis)
 		hill.piece(Vector3(mid.x,level+.018,mid.z),Vector3(len_x+.083,.064,depth),"89755d",basis)
+		if i>=8 and i<=18:
+			var crown := front+inward*minf(depth*.65,.39)
+			var size := .41+.14*sin(1.14*i)
+			beds.append(["shrub",crown.x,level-.14,crown.z,size,i*1.81])
+			if i in [9,12,16]:
+				beds.append(["fern",front.x,level-.06,front.z,.52,i*2.03])
 		if i<=3:
 			continue
 		for layer in range(ceili(h/.34)):
