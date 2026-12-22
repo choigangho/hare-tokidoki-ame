@@ -31,7 +31,9 @@ def files():
         yield project/'assets/fonts'/name
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
-    for animal in ('cat_tabby','cat_calico','cat_ginger','cat_grey','cat_black','kite','goldfish'):
+    for animal in ('cat_tabby','cat_calico','cat_ginger','cat_grey','cat_black','kite','goldfish',
+                   'bird_sparrow','bird_pigeon','bird_gull','bird_whiteeye','bird_wagtail','bird_swallow',
+                   'insect_reddragon','insect_bluedragon','insect_whitefly','insect_bluefly','insect_swallowfly'):
         yield project/'assets/animals'/f'{animal}.glb'
     # BackLane.gd의 벽과 바닥
     for key in ('p_kakunami','p_siding_wood','p_wood_fade','p_siding_rib','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):

@@ -772,6 +772,19 @@ func _ready() -> void:
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
+		# 전선과 난간이 모두 놓인 뒤에 새가 앉을 자리를 고른다.
+		var wires: Array[Array] = []
+		for child in get_children():
+			if child is PowerLine:
+				wires.append_array((child as PowerLine).runs)
+		var birds := preload("res://world/animals/Birds.gd").new()
+		birds.name = "Birds"
+		add_child(birds)
+		birds.build(walker,world.houses,wires,walker.hill.get_node_or_null("Quay"))
+		var swarm := preload("res://world/animals/Swarm.gd").new()
+		swarm.name = "Swarm"
+		add_child(swarm)
+		swarm.build(walker)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
 	preview = "--shot" in OS.get_cmdline_user_args()

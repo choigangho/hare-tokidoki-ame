@@ -21,6 +21,8 @@ var moorings: Array[MeshInstance3D] = []
 var anchors := PackedVector3Array()
 var fenders: Array[MeshInstance3D] = []
 var cleats := PackedVector3Array()
+# 새가 앉는 난간 윗면의 두 끝(부두 기준)
+var rails: Array[Array] = []
 
 func build(data: Dictionary,timber: Texture2D = null,cement: Texture2D = null) -> void:
 	position = Vector3(data.center[0],data.height,-float(data.center[1]))
@@ -264,6 +266,7 @@ func barrier(a: Vector3,b: Vector3,water: bool) -> void:
 	var steps := ceili(a.distance_to(b)/1.84)
 	var up := Vector3.UP
 	var high := 1.035 if water else .82
+	rails.append([a+up*(high+.026),b+up*(high+.026)])
 	for i in range(steps+1):
 		var foot := a.lerp(b,float(i)/steps)
 		piece(foot+up*high*.52,Vector3(.071,high,.071),IRON)
