@@ -339,7 +339,7 @@ func bed_cover(parent: Node3D) -> void:
 	# 담 모서리에서 옆 골목을 향해 뻗는 가지.
 	for j in 6:
 		var root := Vector3(-1.28,parent.TOP+.87,-3.28-j*.31)
-		var tip := root+Vector3(-.37-.15*sin(j),.39+.21*sin(j*2.),.11)
+		var tip := root+Vector3(.065-.12*sin(j),.91+.17*sin(j*2.),-.12)
 		stem(root,tip,.029)
 		leaf_light = .39+.18*cos(j)
 		shrub(tip,.43,.33,11)
@@ -432,7 +432,7 @@ func block_garden(parent: Node3D) -> void:
 	for j in 6:
 		var root := parent.to_local(Vector3(89.78+.13*j,29.95,-70.11))
 		var fork := root+parent.basis.inverse()*Vector3(.23*sin(j),2.06,.09)
-		var tip := parent.to_local(Vector3(89.98+.12*cos(j),32.78+.14*sin(j*2.),-71.33-.072*j))
+		var tip := parent.to_local(Vector3(90.24+.21*cos(j),33.42+.18*sin(j*2.),-71.06-.053*j))
 		stem(root,fork,.039)
 		stem(fork,tip,.018)
 		leaf_light = .33+.16*cos(j)
