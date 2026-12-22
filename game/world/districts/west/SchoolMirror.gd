@@ -26,3 +26,27 @@ func attach(player: Camera3D) -> void:
 		piece(Vector3(0,h,.11),Vector3(.048,.056,.23),"727774")
 	finish_parts()
 	build_lens(.095)
+
+# N163 삼거리. 돌담의 굽은 면에서 거울까지 뻗은 짧은 팔.
+func junction(player: Camera3D) -> void:
+	var bend := preload("res://world/districts/hillside/BendMirror.gd").new()
+	get_parent().add_child(bend)
+	bend.eye = player
+	bend.scale = Vector3.ONE*.76
+	bend.rotation.y = -1.17
+	bend.position = Vector3(221.8,16.42,-136.83)-Vector3.UP*2.52*bend.scale.y
+	for h: float in [2.37,2.67]:
+		bend.piece(Vector3(0,h,-.16),Vector3(.075,.066,.54),ORANGE)
+	bend.cylinder(Vector3.UP*2.52,.041,.43,ORANGE)
+	bend.finish_parts()
+	bend.build_lens(.22)
+	var pole := preload("res://world/districts/hillside/BendMirror.gd").new()
+	get_parent().add_child(pole)
+	pole.eye = player
+	pole.scale = Vector3.ONE*.76
+	pole.rotation.y = 1.94
+	pole.position = preload("res://world/districts/west/SchoolLaneBank.gd").POLE+Vector3.UP*(2.46-2.52*.76)
+	for h: float in [2.37,2.67]:
+		pole.piece(Vector3(0,h,.138),Vector3(.079,.066,.235),ORANGE)
+	pole.finish_parts()
+	pole.build_lens(.17)
