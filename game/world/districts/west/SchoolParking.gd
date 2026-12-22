@@ -112,6 +112,7 @@ static func build(hill: Node3D) -> void:
 		var b: Vector3 = corners[i+1]
 		hill.span(a-Vector3.UP*.22,b-Vector3.UP*.22,.055,.436,"817e74")
 	compact(hill)
+	fork_bay(hill)
 	var wall := PackedVector3Array()
 	var frame := Basis(Vector3(.34,0,1).normalized(),Vector3.UP,Vector3(-1,0,.34).normalized())
 	for i in 10:
@@ -152,23 +153,25 @@ static func build(hill: Node3D) -> void:
 
 # 마지막 칸의 작은 차. 기울어진 바닥에 바퀴 네 개를 붙인다.
 static func compact(hill: Node3D) -> void:
-	const BODY := "282f35"
-	const GLASS := "394853"
 	var frame := Basis(Vector3.RIGHT,atan(FALL))
 	var at := surface(west(LAST)+2.69,LAST)
-	hill.piece(at+frame.y*.53,Vector3(3.78,.55,1.62),BODY,frame)
-	hill.piece(at+frame.y*.815-frame.x*.28,Vector3(3.18,.105,1.6),BODY,frame)
+	hatchback(hill,at,frame,"282f35")
+
+static func hatchback(hill: Node3D,at: Vector3,frame: Basis,paint: String,tall := false) -> void:
+	const GLASS := "394853"
+	hill.piece(at+frame.y*.53,Vector3(3.78,.55,1.62),paint,frame)
+	hill.piece(at+frame.y*.815-frame.x*.28,Vector3(3.18,.105,1.6),paint,frame)
 	hill.piece(at+frame.y*1.066-frame.x*.31,Vector3(2.34,.52,1.49),GLASS,frame)
-	hill.piece(at+frame.y*1.374-frame.x*.37,Vector3(2.26,.106,1.52),BODY,frame)
+	hill.piece(at+frame.y*1.374-frame.x*.37,Vector3(2.26,.106,1.52),paint,frame)
 	for side: float in [-1.,1.]:
 		var bumper := at+frame.x*1.894*side
 		hill.piece(bumper+frame.y*.397,Vector3(.06,.146,1.55),"3b4044",frame)
 		hill.piece(bumper+frame.y*.545,Vector3(.03,.15,.31),"cfccb6",frame)
 		for sign_z: float in [-1.,1.]:
-			hill.piece(bumper+frame*Vector3(0,.687,sign_z*.573),Vector3(.037,.117,.37),"bcbeb7" if side>0 else "933932",frame)
+			hill.piece(bumper+frame*Vector3(0,.687,sign_z*.573),Vector3(.037,.117,.19 if tall and side<0 else .37),"bcbeb7" if side>0 else "933932",frame)
 		for x: float in [-1.44,-.31,.78]:
-			hill.piece(at+frame*Vector3(x,1.1,side*.747),Vector3(.081,.505,.034),BODY,frame)
-		hill.piece(at+frame*Vector3(.77,.975,side*.84),Vector3(.17,.11,.225),BODY,frame)
+			hill.piece(at+frame*Vector3(x,1.1,side*.747),Vector3(.081,.505,.034),paint,frame)
+		hill.piece(at+frame*Vector3(.77,.975,side*.84),Vector3(.17,.11,.225),paint,frame)
 		for x: float in [-1.18,1.19]:
 			var axle := at+frame*Vector3(x,.29,side*.759)
 			for hub in [false,true]:
@@ -183,3 +186,101 @@ static func compact(hill: Node3D) -> void:
 				wheel.transform = Transform3D(frame*Basis(Vector3.RIGHT,PI*.5),axle+frame.z*side*(.104 if hub else 0.))
 				hill.add_child(wheel)
 	hill.piece(at+frame*Vector3(1.064,1.07,0),Vector3(.725,.065,1.51),GLASS,frame*Basis(Vector3.BACK,-.82))
+
+# N180 삼거리. 갈라지는 두 길 중 높은 쪽의 주차칸을 바깥으로 내어 보행로를 남긴다.
+const BAY_RECT := Rect2(215.,-133.,6.1,6.3)
+const FORK_AT := Vector2(221.62,-134.11)
+const UPHILL := Vector2(-.793107,.609082)
+const SIDE := Vector2(.609082,.793107)
+const GRADE := .166
+
+static func bay_at(s: float,d: float) -> Vector3:
+	var pos := FORK_AT+UPHILL*s+SIDE*d
+	return Vector3(pos.x,14.515+(s-5.5)*GRADE,pos.y)
+
+static func bay_floor(at: Vector2,base: float) -> float:
+	var s := (at-FORK_AT).dot(UPHILL)
+	var d := (at-FORK_AT).dot(SIDE)
+	if s<3.25 or s>7.75 or d<.32 or d>2.53:return base
+	return bay_at(s,d).y
+
+static func car_at(at: Vector2,height: float) -> bool:
+	var delta := at-FORK_AT
+	var s := delta.dot(UPHILL)
+	return absf(s-5.5)<2.12 and absf(delta.dot(SIDE)-1.42)<1.04 and absf(height-bay_at(s,0).y)<1.1
+
+static func fork_bay(hill: Node3D) -> void:
+	var mat := StandardMaterial3D.new()
+	for path: String in ["res://assets/fab/DriedAsphalt/T_tkdhffqaw_1K_B.jpg","res://assets/textures/cc0/Asphalt031/Asphalt031_1K-JPG_Color.jpg"]:
+		if not FileAccess.file_exists(path):continue
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img and not img.is_empty():
+			img.generate_mipmaps()
+			mat.albedo_texture = ImageTexture.create_from_image(img)
+			break
+	mat.albedo_color = Color("989ba4") if mat.albedo_texture else Color("464852")
+	mat.roughness = .91
+	var along := bay_at(4.,0.).direction_to(bay_at(5.,0.))
+	var side := Vector3(SIDE.x,0,SIDE.y)
+	var frame := Basis(along,along.cross(side),-side)
+	var center := bay_at(5.5,1.425)
+	var asphalt := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(4.5*sqrt(1.+GRADE*GRADE),.087,2.21)
+	mesh.material = mat
+	asphalt.mesh = mesh
+	asphalt.transform = Transform3D(frame,center-Vector3.UP*.043)
+	hill.add_child(asphalt)
+	hill.piece(center-Vector3.UP*.96,Vector3(mesh.size.x,1.82,2.2),"ridge_stone",frame)
+	for offset: float in [.43,2.41]:
+		hill.span(bay_at(3.36,offset)+Vector3.UP*.012,bay_at(7.65,offset)+Vector3.UP*.012,.046,.008,"cac6b9")
+	hatchback(hill,bay_at(5.5,1.42),frame,"839fa1",true)
+	# 세로 후미등과 뒤창, 손잡이는 N180에 보이는 작은 차에만 단다.
+	var car := bay_at(5.5,1.42)
+	hill.piece(car+frame*Vector3(-1.866,1.384,0),Vector3(.203,.059,1.49),"719095",frame)
+	hill.piece(car+frame*Vector3(-1.938,1.354,0),Vector3(.029,.034,.47),"982f2c",frame)
+	hill.piece(car+frame*Vector3(-1.901,.318,0),Vector3(.115,.086,1.50),"516062",frame)
+	hill.piece(car+frame*Vector3(-1.67,1.066,0),Vector3(.425,.509,1.475),"233239",frame)
+	hill.piece(car+frame*Vector3(-1.702,1.36,0),Vector3(.463,.109,1.51),"829da0",frame)
+	hill.piece(car+frame*Vector3(-1.894,.824,0),Vector3(.053,.083,1.47),"758e89",frame)
+	hill.piece(car+frame*Vector3(-1.912,.702,0),Vector3(.034,.041,.42),"252d2f",frame)
+	hill.piece(car+frame*Vector3(-1.891,.938,.112),Vector3(.024,.027,.63),"1f2829",frame*Basis(Vector3.RIGHT,.145))
+	for side_sign: float in [-1.,1.]:
+		hill.piece(car+frame*Vector3(-1.891,1.035,.684*side_sign),Vector3(.058,.58,.116),"ad312b",frame)
+		hill.piece(car+frame*Vector3(-1.925,.906,.684*side_sign),Vector3(.014,.086,.113),"ebc8ac",frame)
+		for x: float in [-1.51,-.4,.73]:
+			hill.piece(car+frame*Vector3(x,.56,side_sign*.812),Vector3(.012,.46,.006),"4d6265",frame)
+		hill.piece(car+frame*Vector3(-.31,.354,side_sign*.817),Vector3(1.84,.057,.027),"4d6265",frame)
+		for x: float in [-1.17,-.081]:
+			hill.piece(car+frame*Vector3(x,.734,side_sign*.819),Vector3(.203,.034,.03),"445859",frame)
+	var pipes := {}
+	for s: float in [3.33,7.67]:
+		var end := bay_at(s,1.19)
+		hill.porch_pots.append(end)
+		hill.tube(pipes,end+Vector3.UP*.32,.061,.68,"c7802e")
+		for y: float in [.48,.57]:
+			hill.tube(pipes,end+Vector3.UP*y,.064,.037,"eee6d5")
+	hill.finish_tubes(pipes,12)
+	garden_wall(hill)
+
+# 길 건너 화단의 석축과 네 단짜리 담. 수거대 쪽에서 짧게 꺾어 잇는다.
+static func garden_wall(hill: Node3D) -> void:
+	var line := PackedVector3Array([Vector3(217.18,14.15,-134.31),Vector3(218.06,14.09,-133.98)])
+	for i in 6:
+		line.append(bay_at(2.75+i*1.09,-1.285))
+	hill.wall_boundary(line)
+	for i in range(1,line.size()):
+		var a := line[i-1]
+		var b := line[i]
+		var axis := (b-a).slide(Vector3.UP)
+		var width := axis.length()
+		var inward := axis.cross(Vector3.UP).normalized()
+		var frame := Basis((b-a)/width,Vector3.UP,inward)
+		var center := (a+b)*.5
+		hill.piece(center+inward*.207+Vector3.UP*.36,Vector3(width+.038,1.49,.58),"ridge_stone",frame)
+		hill.piece(center+inward*.065+Vector3.UP*1.532,Vector3(width+.02,.876,.179),"736e64",frame)
+		for row in 4:
+			for col in 3:
+				var p := a.lerp(b,(col+.5)/3.)+inward*.065+Vector3.UP*(1.212+.211*row)
+				hill.piece(p,Vector3(width/3.-.009,.201,.213),"938e80" if (row+i+col)%5 else "817e74",frame)
+		hill.piece(center+inward*.065+Vector3.UP*1.976,Vector3(width+.027,.055,.245),"817e74",frame)

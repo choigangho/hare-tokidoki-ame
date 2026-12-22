@@ -101,8 +101,7 @@ func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	harbor_door.build(self)
 	add_child(bath_fence)
 	bath_fence.trellis()
-	rails.append(PackedVector3Array(bath_fence.FORK))
-	limits.append(Rect2(215.7,-132.5,6.6,4.8))
+	wall_boundary(PackedVector3Array(bath_fence.fork_edge))
 
 func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null,f6_only := false) -> void:
 	aggregate = cement
