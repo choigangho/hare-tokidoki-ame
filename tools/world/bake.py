@@ -56,6 +56,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import lookout_bend
 import rooftops
 import window_view
 from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
@@ -283,6 +284,8 @@ def read(path, *, street=False, scatter=False):
                 hit = (x>75.25)&(x<78.6)&(z<-253.15)&(z>-254.12)&(h>100.59)
                 pos = pos.copy()
                 pos[hit,1] = 100.58
+        if path.name in ('SM_Terrain.glb','SM_Walls.glb','SM_Paths.glb') and not street and not scatter:
+            pos,normals,uv,triangles = lookout_bend.cut(path.with_name('world_v11.json'),m['name'],pos,normals,uv,triangles,summit._cut_boxes)
         if path.name=='SM_Houses.glb':
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
@@ -306,6 +309,7 @@ def read(path, *, street=False, scatter=False):
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()
+        yield from lookout_bend.pads(path.with_name('world_v11.json'))
         yield from west_descent.pads()
         yield from west_loop.pads()
         yield from needle_lane.pads(path.with_name("world_v11.json"))
@@ -323,6 +327,7 @@ def read(path, *, street=False, scatter=False):
         yield from citrus_lane.paving(world)
         yield rail_east.pavement(world)
     if path.name=='SM_Walls.glb' and not street:
+        yield from lookout_bend.walls(path.with_name('world_v11.json'))
         yield abutment()
         yield from harbor_wall()
         yield from port_steps.wall()
@@ -849,6 +854,7 @@ def bake(tmp):
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(json.loads(trees.read_text())+bank,tmp/"world_v11.json"),separators=(",",":")))
+    lookout_bend.garden(trees,tmp/'world_v11.json')
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)

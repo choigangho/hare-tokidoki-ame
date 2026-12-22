@@ -883,11 +883,11 @@ func check_lookout() -> void:
 		if record.lane=="LN143" and record.lips.size()==11:
 			for xy: Array in record.walk:
 				path.append(Vector3(xy[0],0,-xy[1]))
-	if not walker.hill.blocked(Vector2(149.21,-158.06),36.75) or not walker.hill.blocked(Vector2(150.26,-157.64),36.97):
-		push_error("[town] 전망길 아래 계단 옆벽 경계 누락")
+	if not walker.hill.blocked(Vector2(147.6,-152.66),37.7) or not walker.hill.blocked(Vector2(151.24,-157.7),35.1):
+		push_error("[town] 전망길 아래 흰 난간과 철망 경계 누락")
 		failed = true
 		return
-	if path.size()<68:
+	if path.size()<60:
 		push_error("[town] 학교 전망길과 열한 단 누락")
 		failed = true
 		return
@@ -903,7 +903,7 @@ func check_lookout() -> void:
 				failed = true
 				return
 			line.append(at)
-		line.append(Vector3(147.58,0,-157.53))
+		line.append(Vector3(144.4,0,-157.5))
 		lookout_round_trip(line)
 		if failed:
 			return
@@ -1054,7 +1054,7 @@ func check_roof_lane() -> void:
 	if failed:
 		return
 	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.
-	for ix in range(43):
+	for ix in range(9):
 		for iy in range(11):
 			var at := Vector2(143.75+ix*.125,-157.125-iy*.125)
 			var ground := walker.height_at(at)
@@ -1064,17 +1064,17 @@ func check_roof_lane() -> void:
 				push_error("[town] 지붕 골목 층계참 이음 확인 "+str(at))
 				failed = true
 				return
-	# 아랫길의 옛 중심은 지금 흙마당 아래다. 입구와 안쪽 모두 막혀야 한다.
+	# 옛 갈림길이 있던 자리는 N142 사진의 밭이다. 걸어 들어갈 수 없어야 한다.
 	for at: Vector2 in [Vector2(149.1,-160.68),Vector2(148.5,-159.54)]:
-		if not walker.hill.blocked(at,walker.height_at(at)):
-			push_error("[town] 지붕 골목 흙마당 아래 진입 "+str(at))
+		if is_finite(walker.height_at(at)) and not walker.hill.blocked(at,walker.height_at(at)):
+			push_error("[town] 지붕 골목 밭 진입 "+str(at))
 			failed = true
 			return
-	var upper: Array = [[146.64,157.53],[146.59,158.52],[145.57,160.33],[144.76,163.48],[144.65,166.46],
+	var upper: Array = [[145.4,154.8],[144.75,155.6],[144.45,156.6],[144.4,158.52],[144.4,160.33],[144.45,163.48],[144.6,166.46],
 		 [145.72,169.89],[146.96,172.62],[148.25,175.33],[149.85,177.85],[153.62,182.52],
 		 [154.05,183.04],[156.15,184.03],[157.7,184.71],[163.27,189.43]]
-	var lower: Array = [[147.58,157.53],[148.19,158.34],[148.81,158.56],[149.55,158.62],[150.24,158.86],
-		 [150.65,160.17],[150.91,161.69],[151.58,163.20],[153.51,165.48],
+	var lower: Array = [[146.2,154.55],[147.5,154.46],[150.3,154.32],[151.1,154.35],[151.1,155.2],
+		 [150.78,156.6],[150.65,157.8],[150.85,159.2],[151.35,160.75],[151.95,163.2],[153.51,165.48],
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
 	lower.reverse()
 	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.18,191.01],

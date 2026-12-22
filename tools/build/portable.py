@@ -40,6 +40,9 @@ def files():
         yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
     # BayLane.gd의 골목 바닥 알갱이
     yield project/'assets/textures/gen/asphalt_Color.png'
+    # N142 모퉁이의 닳은 콘크리트, 아스팔트 덧댐, 박공 기와.
+    for name in ('p_asphalt_patched_Color','p_conc_rough_Color','p_kawara_ibushi_Color','p_kawara_ibushi_NormalGL'):
+        yield project/'assets/textures/gen'/f'{name}.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
     yield cc0/'CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg'
