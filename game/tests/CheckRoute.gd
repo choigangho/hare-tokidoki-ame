@@ -172,6 +172,13 @@ func run() -> void:
 		check_shrine_east()
 		check_tea_lane()
 		check_hill_end()
+		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+		# [구역 E11]
+		# [구역 E14]
+		# [구역 E15]
+		# [구역 E35]
+		# [구역 E42]
+		# [구역 끝]
 		check_school_steps()
 		check_tile_path()
 		check_repair_shop()
@@ -1957,6 +1964,14 @@ func check_hill_end() -> void:
 				return
 			route.reverse()
 	print("[town] 언덕 동쪽 끝 스물두 단 세 줄 왕복 통과")
+
+# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+# [구역 E11]
+# [구역 E14]
+# [구역 E15]
+# [구역 E35]
+# [구역 E42]
+# [구역 끝]
 
 func check_stationery() -> void:
 	var walker := town.walker
