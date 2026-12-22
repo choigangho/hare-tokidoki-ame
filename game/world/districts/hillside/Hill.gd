@@ -47,6 +47,7 @@ var pass_house: PassHouse
 const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.gd")
 var hydrangea_house: HydrangeaHouse
 var lookout_walls: Array[Rect2] = []
+var lookout_yard := PackedVector2Array()
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -1712,6 +1713,9 @@ func farm_fence(path: PackedVector3Array) -> void:
 
 func blocked(at: Vector2,height: float) -> bool:
 	const Lookout := preload("res://world/districts/west/LookoutBank.gd")
+	if at.x>146.9 and at.x<150.6 and at.y< -158. and at.y> -164.4 and not lookout_yard.is_empty():
+		if Geometry2D.is_point_in_polygon(at,lookout_yard):
+			return true
 	if Lookout.GABLE.grow(.19).has_point(at) or Lookout.TERRACE.grow(.16).has_point(at):
 		return true
 	if at.x>143. and at.x<146.4 and at.y< -157. and at.y> -161. and Lookout.spur_blocked(at):

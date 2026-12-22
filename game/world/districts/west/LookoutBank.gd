@@ -108,15 +108,15 @@ static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
 		var a := edge[segment-1]
 		var b := edge[segment]
 		var outward := (b-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
-		var base := a.lerp(b,(.5+i%6)/6.)-outward*(.115 if segment<=3 else .29)
-		base.y = 38.215+.046*sin(i*1.78)-.067*maxi(0,4-segment)
+		var base := a.lerp(b,(.5+i%6)/6.)-outward*(.115 if segment<=3 else .205)
+		base.y = 38.343+.051*sin(i*1.78)-.067*maxi(0,4-segment)
 		if segment==1:
 			base += Vector3(-.055,.059,-.035)
 		var last := vine.to_local(base-Vector3.UP*.075)
-		var count := 6+roundi(2.*sin(i*1.87))
+		var count := 8+roundi(2.*sin(i*1.87))
 		var drop := minf(base.y-b.y-.42,.82+.31*cos(i*1.44))
 		if segment<=3:
-			drop *= .39+.19*sin(2.3*i)
+			drop *= .46+.19*sin(2.3*i)
 		for j in count:
 			var f := float(j+1)/count
 			var reach := .16+.099*sin(i*2.24)+.048*sin(j*2.41+i)
@@ -133,19 +133,26 @@ static func trailing_leaves(hill: Node3D,path: PackedVector3Array) -> void:
 	vine.finish_vines()
 	vine.finish_parts()
 
+static func yard_soil(hill: Node3D) -> StandardMaterial3D:
+	if hill.has_meta("n142_soil"):
+		return hill.get_meta("n142_soil")
+	var soil := StandardMaterial3D.new()
+	var grain := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Gravel023/Gravel023_1K-JPG_Color.jpg"))
+	grain.generate_mipmaps()
+	soil.albedo_texture = ImageTexture.create_from_image(grain)
+	soil.albedo_color = Color("aa9987")
+	soil.roughness = .96
+	soil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hill.set_meta("n142_soil",soil)
+	return soil
+
 # 꺾인 담 뒤부터 아래쪽 돌축대까지 한 장으로 연결해 단 사이로 바닥이 보이지 않게 한다.
 static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
-	var soil := StandardMaterial3D.new()
-	var grain := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/cc0/Ground037/Ground037_1K-JPG_Color.jpg"))
-	grain.generate_mipmaps()
-	soil.albedo_texture = ImageTexture.create_from_image(grain)
-	soil.albedo_color = Color("a9a4ad")
-	soil.roughness = .95
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_material(soil)
+	st.set_material(yard_soil(hill))
 	var prev := PackedVector3Array()
 	for i in range(2,14):
 		var a := path[i]+Vector3(.075,.154,0.)
@@ -159,7 +166,7 @@ static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			for k in range(n-1):
 				for idx: int in [k,k+n,k+n+1,k,k+n+1,k+1]:
 					var q := prev[idx] if idx<n else row[idx-n]
-					st.set_uv(Vector2(q.x,q.z-q.y)*.69)
+					st.set_uv(Vector2(q.x,q.z-maxf(0.,38.21-q.y))*.94)
 					st.add_vertex(q)
 		if i>=4 and i<9:
 			var root := b-Vector3(.02,.31,0.)
@@ -178,13 +185,81 @@ static func yard_slope(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 	slope.mesh = st.commit()
 	hill.add_child(slope)
 
+# 아랫길의 휘는 축대와 블록담 사이. 집 쪽으로 조금씩 높아지는 한 장의 흙면.
+static func allotment(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_material(yard_soil(hill))
+	var edge := PackedVector3Array([Vector3(147.16,37.99,-158.65)])
+	for i in range(1,15):
+		var p := path[i]
+		var inward := Vector3.UP.cross((path[i+1]-path[i-1]).slide(Vector3.UP).normalized())
+		p += inward*.098
+		p.y = 38.31-.19*maxf(0.,(3.-i)*.5)-.045*maxi(0,i-10)+.024*sin(i*1.8)
+		edge.append(p)
+	edge.append_array(PackedVector3Array([Vector3(149.62,38.07,-163.58),
+		Vector3(148.59,38.25,-163.99),Vector3(147.31,38.27,-163.99),Vector3(147.11,38.26,-161.39)]))
+	var center := Vector3(148.57,38.325,-160.96)
+	# 흙이 드러난 중앙을 비우고 비탈 끝을 따라 잔돌과 낮은 풀을 띄엄띄엄 둔다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 142045
+	var gravel := stone_mesh()
+	for j in range(2,12):
+		var a := edge[j]
+		var b := edge[j+1]
+		for k in 7:
+			var at := a.lerp(b,rng.randf()).lerp(center,rng.randf_range(.012,.152))
+			var size := rng.randf_range(.018,.067)
+			fieldstone(gravel,rng,at,Basis.from_scale(Vector3(size,.64*size,.92*size)))
+		if j in [3,4,7,8,9,11]:
+			var foot := a.lerp(b,.45)
+			beds.append(["shrub",foot.x,foot.y-.135,foot.z,.26+.073*cos(2.5*j),1.78*j])
+	gravel.generate_normals()
+	var pebbles := MeshInstance3D.new()
+	pebbles.mesh = gravel.commit()
+	hill.add_child(pebbles)
+	for i in edge.size():
+		var a := edge[i]
+		var b := edge[(i+1)%edge.size()]
+		var c := a-Vector3.UP*.54
+		var d := b-Vector3.UP*.54
+		for q: Vector3 in [center,a,b,a,c,b,c,d,b]:
+			st.set_uv(Vector2(q.x,q.z-maxf(0.,38.21-q.y))*.94)
+			st.add_vertex(q)
+	st.generate_normals()
+	var patch := MeshInstance3D.new()
+	patch.mesh = st.commit()
+	hill.add_child(patch)
+	# 흙마당 가운데 남은 수도와 느슨하게 감긴 호스. 돌담 바깥으로 나오지 않는다.
+	var tap := Vector3(148.19,38.32,-161.06)
+	hill.piece(tap,Vector3(.19,.104,.17),"716e61")
+	hill.piece(tap+Vector3.UP*.177,Vector3(.036,.345,.036),"595951")
+	hill.span(tap+Vector3.UP*.342,tap+Vector3(.12,.34,.038),.033,.032,"898877")
+	hill.piece(tap+Vector3(.063,.386,.023),Vector3(.084,.019,.022),"605849")
+	var end := tap+Vector3(.12,.34,.038)
+	for j in 5:
+		var t := (j+1)*.2
+		var p := tap+Vector3(.12+.158*t,.34*(1.-t)+.023*t,.038+.083*t)
+		hill.span(end,p,.022,.022,"686e9b")
+		end = p
+	for j in 34:
+		var theta := j*.29
+		var p := center+Vector3(.121+.415*sin(theta)+j*.008,.012+.008*cos(theta*1.7),.205-.173*cos(theta))
+		hill.span(end,p,.023,.021,"777daf")
+		end = p
+
+
 # N142 두 갈래 사이의 흙마당. 아랫길의 기존 난간 뒤에만 돌을 쌓는다.
 static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	upper_rooms(hill)
 	# 윗참의 좁은 입구를 남기고 부채꼴로 벌어지는 단 안쪽을 흙마당으로 돌린다.
-	var width := PackedFloat32Array([.27,.36,.44,.49,.53,.51,.47,.42,.35,.26,.16,.07])
-	for i in width.size():
-		path[i] += Vector3(.736,0,.677)*width[i]
+	# 오른쪽 난간을 따라 계단을 돌고 흙마당은 그 안쪽까지 이어진다.
+	var rim := [Vector2(148.14,-159.14),Vector2(148.85,-159.21),Vector2(149.32,-159.25),
+		Vector2(149.65,-159.40),Vector2(149.93,-159.71),Vector2(150.05,-160.15),
+		Vector2(150.13,-160.60),Vector2(150.20,-161.04),Vector2(150.26,-161.50),
+		Vector2(150.29,-161.94),Vector2(150.30,-162.32),Vector2(150.31,-162.68)]
+	for i in rim.size():
+		path[i] = Vector3(rim[i].x,path[i].y,rim[i].y)
 	# 사진에서 지붕 사이로 보이는 수관. 뿌리는 계단 밖 두 흙비탈의 지표 높이에서 추정.
 	# 가까운 나무는 낮은 가지가 보행자 얼굴에 닿지 않도록 난간 위에서 갈라진다.
 	var root_base := Vector3(153.05,32.34,-162.65)
@@ -212,14 +287,14 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var inward := Vector3.UP.cross(along)
 		var basis := Basis(along,Vector3.UP,-inward)
 		var len_x := (b-a).dot(along)
-		var front := (a+b)*.5+inward*.19
-		var level := 38.21-.042*maxi(0,i-9)-.125*maxi(0,i-16)+.035*sin(i*1.3)
+		var front := (a+b)*.5+inward*(.036 if i<=9 else .19)
+		var level := 38.16-.10*maxi(0,2-i)-.042*maxi(0,i-9)-.125*maxi(0,i-16)+.035*sin(i*1.3)
 		var depth := minf(1.15,.22+.19*(i-2))+maxf(.0,.57-.076*absf(i-5.))
 		if i<=2:
-			depth = .095+.108*i
+			depth = .32+.22*i
 		if i>15:
 			depth = maxf(.24,1.15-.19*(i-15))
-		var h := level-front.y+.39
+		var h := level-front.y+.53
 		var mid := front+inward*(depth*.5)
 		hill.piece(Vector3(mid.x,level-h*.5,mid.z),Vector3(len_x+.085,h,depth),"ridge_stone",basis)
 		hill.piece(Vector3(mid.x,level+.018,mid.z),Vector3(len_x+.083,.064,depth),"89755d",basis)
@@ -247,9 +322,16 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 			beds.append(["fern",front.x,level-.18,front.z,.37+.13*cos(i),i*2.1])
 	# 돌담과 층계참 사이의 삼각형 모서리. 마지막 구간은 계단 바깥으로 낮아진다.
 	var toe := Vector3(147.28,37.06,-158.36)
-	var joint_foot := Vector3(147.53,36.94,-158.81)
+	var joint_foot := Vector3(147.66,36.94,-158.91)
 	path.insert(0,joint_foot)
 	path.insert(0,toe)
+	# 마당이 덮은 옛 계단 안쪽에서도 발을 놓을 수 없게 같은 축대 윤곽을 쓴다.
+	var outline := PackedVector2Array()
+	for foot in path.slice(0,15):
+		outline.append(Vector2(foot.x,foot.z))
+	outline.append_array(PackedVector2Array([Vector2(149.62,-163.58),Vector2(148.59,-163.99),
+		Vector2(147.31,-163.99),Vector2(147.11,-161.39),Vector2(147.16,-158.65)]))
+	hill.lookout_yard = outline
 	for i in 2:
 		var a := path[i]
 		var b := path[i+1]
@@ -260,10 +342,11 @@ static func lower_bank(hill: Node3D,path: PackedVector3Array,beds: Array) -> voi
 		var run := (b-a).dot(axis)
 		hill.piece(Vector3(mid.x,37.29+.06*i,mid.z),Vector3(run+.045,1.23+.12*i,.17+.1*i),"ridge_stone",frame)
 		var incline := Basis((b-a).slide(Vector3.UP).normalized()+Vector3.UP*.31,Vector3.UP,-inward)
-		hill.piece(Vector3(mid.x,37.98+.131*i,mid.z),Vector3(run+.052,.122,.175+.097*i),"756c53",incline)
+		hill.piece(Vector3(mid.x,37.915+.066*i,mid.z),Vector3(run+.052,.122,.175+.097*i),"756c53",incline)
 		beds.append(["fern",mid.x,37.955+.131*i,mid.z,.18+.045*i,1.45*i])
 	if DisplayServer.get_name()!="headless":
 		# 난간 충돌선 안에서 끝돌을 돌려 계단 입구 쪽까지 잇는다.
+		allotment(hill,path,beds)
 		var st := stone_mesh()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 142158
