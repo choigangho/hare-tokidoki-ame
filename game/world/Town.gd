@@ -524,6 +524,11 @@ func _ready() -> void:
 		street_east.name = "StreetEast"
 		add_child(street_east)
 		street_east.build(world,village,walker.height_at)
+		var arcade := preload("res://world/districts/east/Arcade.gd").new()
+		arcade.name = "Arcade"
+		add_child(arcade)
+		arcade.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(arcade.feet)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
