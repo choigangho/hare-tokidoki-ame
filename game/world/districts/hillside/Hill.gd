@@ -1418,10 +1418,12 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 	if path.size()==2 and gate==[0,1] and not sea:
 		path.insert(1,path[0].lerp(path[1],.5))
 		gate = [0,2]
-	rails.append(path)
-	limits.append(bounds.grow(0.35))
 	if path[0].distance_squared_to(Vector3(147.3795,36.76,-159.8645))<.001:
 		preload("res://world/districts/west/LookoutBank.gd").lower_bank(self,path,tile_beds)
+		for point in path:
+			bounds = bounds.expand(Vector2(point.x,point.z))
+	rails.append(path)
+	limits.append(bounds.grow(0.35))
 	if sea:
 		if not gate.is_empty():
 			var start_index := 0
