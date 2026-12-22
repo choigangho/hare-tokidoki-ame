@@ -1831,11 +1831,10 @@ func check_east_bridges() -> void:
 			if failed:
 				return
 			route.reverse()
-	for door: Array in [[326.365,16.05,-168.291,-.487,-.874,.79],[331.,15.47,-170.715,-.455,-.891,.79],
-			[337.392,14.91,-173.995,-.455,-.891,.64]]:
+	for door: Array in [[319.86,16.22,-164.48,-.442,-.897,.73]]:
 		var at := Vector3(door[0],door[1],door[2])
 		var front := Vector3(door[3],0,door[4])
-		var start := at+front*2.65
+		var start := at+front*3.75
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(start.x,start.z))
 		walker.eye = Vector3(start.x,walker.foot_y+walker.EYE,start.z)
@@ -1851,7 +1850,7 @@ func check_east_bridges() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] LN112·LN048 내리막 세 줄과 현관 다리 세 곳 왕복 통과")
+	print("[town] LN112·LN048 내리막 세 줄과 아파트 현관 다리 왕복 통과")
 
 func check_stationery() -> void:
 	var walker := town.walker
@@ -3643,7 +3642,7 @@ func check_sail_lane() -> void:
 func check_east_avenue() -> void:
 	var walker := town.walker
 	var road := walker.east_avenue as EastAvenue
-	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=5:
+	if not road or road.junctions!=PackedInt32Array([17,73,87,115]) or road.guards.size()!=4:
 		push_error("[town] 철길 앞 큰길 연결 확인")
 		failed = true
 		return
@@ -3720,7 +3719,7 @@ func check_east_avenue() -> void:
 		follow(PackedVector3Array([start]))
 		if failed:
 			return
-	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 다섯 줄 통과")
+	print("[town] 철길 앞 큰길 양쪽 보도·이발소 세 단 왕복과 난간 네 줄 통과")
 
 # 참배 돌계단은 가운데 손잡이 양쪽으로 오르내린다. 손잡이 사이 틈으로는 건너갈 수 있다.
 func check_sando() -> void:

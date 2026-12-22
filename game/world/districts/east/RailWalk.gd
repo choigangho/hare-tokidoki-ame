@@ -5,10 +5,10 @@ const ORIGIN := Vector2(294.82,114.11)
 const AXIS := Vector2(.90165,.43246)
 const FROM := -14.45
 const TO := 15.9
-const LEVEL_T := [-24.,-12.,-6.,0.,3.,6.,9.,12.,15.,18.,21.,27.,33.,39.,45.,51.,57.,63.]
-const LEVEL_Y := [3.84,3.95,4.01,4.06,4.075,4.10,4.14,4.17,4.185,4.20,4.223,4.273,4.33,4.382,4.442,4.491,4.541,4.581]
+const LEVEL_T := [-24.,-12.,-6.,0.,3.,6.,9.,12.,15.,18.,21.,27.,33.,39.,45.,51.,57.,63.,66.]
+const LEVEL_Y := [3.84,3.95,4.01,4.06,4.075,4.10,4.14,4.17,4.185,4.20,4.223,4.273,4.33,4.382,4.442,4.491,4.541,4.581,4.60]
 # 건널목 동쪽 토막. 울타리는 연석에서 REACH만큼 떨어져 선다(N184·N187).
-const EAST := Vector2(19.05,60.)
+const EAST := Vector2(19.05,64.6)
 const REACH := 2.45
 const RAISE := .10
 # 건널목 포장의 서쪽 끝과 동쪽 끝
@@ -46,7 +46,7 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	for i in range(98,117):
 		var p := avenue.lane(i,2)+avenue.sides[i]*.10
 		kerb.append(frame(Vector2(p.x,-p.z)))
-	for i in range(1,64):
+	for i in range(1,68):
 		var p: Vector3 = east.point_at(i,east.north(i,2)+.10)
 		kerb.append(frame(Vector2(p.x,-p.z)))
 	for p in posts:

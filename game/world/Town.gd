@@ -751,6 +751,10 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
+		hill_terrace.name = "HillTerrace"
+		add_child(hill_terrace)
+		hill_terrace.build_hill(village,walker.height_at)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)

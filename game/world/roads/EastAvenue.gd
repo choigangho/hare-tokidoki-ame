@@ -119,12 +119,12 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		var p := line[idx]+Vector3.UP*.028
 		span(p+sides[idx]*side*.13,p+sides[idx]*side*3.81,.32,.017,PAINT)
 	# N199 사진의 선로 쪽 보도에는 가로등이 없다(13번).
-	for i: int in [61,81,104,122,137]:
+	for i: int in [81,104,122,137]:
 		var base := point_at(i,4.92)
 		lamp(base,-sides[i])
 		walker.lamp_posts.append(base)
 	# 건널목 양쪽 보도에는 난간이 없다(N193·N186).
-	for interval: Array in [[61,64],[69,79],[82,86],[88,101],[105,114]]:
+	for interval: Array in [[69,79],[82,86],[88,101],[105,114]]:
 		rail(interval[0],interval[1])
 	add_child(repairs)
 	repairs.build_shop(stone)
