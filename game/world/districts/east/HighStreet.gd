@@ -5,8 +5,8 @@ const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
-	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(268.9,80.25),Vector2(269.7,79.95),
-	Vector2(273.8,81.9),Vector2(279.4,84.05),Vector2(282.9,85.62),Vector2(291.,88.95),
+	Vector2(265.75,77.05),Vector2(268.62,78.44),Vector2(269.3,78.05),Vector2(270.6,77.65),
+	Vector2(274.72,79.55),Vector2(280.35,81.72),Vector2(283.85,83.3),Vector2(291.95,86.62),
 	Vector2(293.2,79.6),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
 const SHUTTER := "0#a5a196"
 const STEEL := "0#8d8d84"
@@ -44,7 +44,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.62,-78.42),1.],[Vector2(278.95,-82.95),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
+	for spot: Array in [[Vector2(269.75,-76.75),1.],[Vector2(280.35,-81.1),1.],[Vector2(273.55,-72.55),-1.],[Vector2(265.15,-69.05),-1.]]:
 		var flat: Vector2 = spot[0]
 		var y: float = height.call(flat)
 		if not is_finite(y):

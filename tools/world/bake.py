@@ -81,6 +81,7 @@ import stationery
 import east_doors
 import camera_lane
 import high_street
+import street_line
 import hillside
 from orchard import orchard
 from laundry import laundry
@@ -116,6 +117,7 @@ def generate_homes(tmp,env):
     data = json.loads(pads.read_text())
     homes = {h['id']:h for h in data['houses']}
     bay_stairs.setback(data["houses"])
+    street_line.houses(data["houses"])
     for key,(origin,_) in SLOPE.items():
         homes[key]['door']['z'] = origin[1]
     # 아래층 길과 평면에서만 닿은 옹벽 위 점포는 만들지 않는다. 지도상의 주택 현관을 쓴다.
@@ -130,7 +132,7 @@ def generate_homes(tmp,env):
     pads.write_text(json.dumps(data,ensure_ascii=False))
     look = base/'data/house_look.json'
     source = json.loads(look.read_text())
-    source['houses'] = [h for h in source['houses'] if h['id'] not in ALLEY]
+    source['houses'] = street_line.looks([h for h in source['houses'] if h['id'] not in ALLEY])
     look.write_text(json.dumps(source, ensure_ascii=False))
     subprocess.run([sys.executable, '-c',
                     'import sys, house_roofs as h; h.HERE=sys.argv[1]; h.build(h.HERE+"/data",h.HERE,close_storeys=True)',
@@ -773,11 +775,14 @@ def refresh_homes(tmp):
     path = tmp/'home/data/pads.json'
     houses = json.loads(path.read_text())['houses']
     current = next(h['poly'] for h in houses if h['id']=='B2367')
-    desired = bay_stairs.setback(json.loads((tmp/'world_v11.json').read_text())['houses'])
+    world = json.loads((tmp/'world_v11.json').read_text())['houses']
+    desired = bay_stairs.setback(world)
+    fronts = {h['id']:h['poly'] for h in street_line.houses(world) if h['id'] in street_line.FRONT}
+    aligned = all(h['poly']==fronts[h['id']] for h in houses if h['id'] in fronts)
     version = tmp/'home/facade.sha256'
     residential = {h['id'] for h in houses if (h.get('door') or {}).get('residential')}
     separate = {h['id'] for h in houses if (h.get('door') or {}).get('separate_steps')}
-    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired
+    if (separate == SEPARATE_STEPS and residential.issuperset(RESIDENTIAL) and current == desired and aligned
             and version.exists() and version.read_text()==facade_version()):
         return
     with TemporaryDirectory() as scratch:
@@ -790,6 +795,7 @@ def refresh_homes(tmp):
 def bake(tmp):
     files = {'Land':['Terrain','Walls','Buildings','Story'], 'Roads':['Paths'], 'Homes':['Houses']}
     OUT.mkdir(exist_ok=True)
+    street_line.world(tmp/"world_v11.json")
     # 묘목 배치 순서는 굴착 전 지형을 기준으로 유지한다.
     plant(read(tmp/"SM_Terrain.glb",scatter=True), PLAN/"data", tmp/"trees.json")
     steps = []
