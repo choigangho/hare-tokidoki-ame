@@ -109,3 +109,42 @@ func bank(hill: Node3D,plants: Array) -> void:
 		for j in 3:
 			var p := root+Vector3(-.17-.09*sin(j+i),-.12+.09*cos(i*j),.17*(j-1))
 			plants.append(["shrub",p.x,p.y,p.z,.208+.083*sin(i+j),i*.74+j])
+	stair_edge(hill,plants)
+
+# N185와 N191 사이. 사진에 가린 골판 뒤쪽과 전주 높이는 추정.
+const POST := Vector3(85.09,47.44,-126.67)
+const SCREEN := Rect2(83.177,-128.9,.058,2.47)
+
+func edge_blocked(at: Vector2) -> bool:
+	return at.distance_squared_to(Vector2(POST.x,POST.z))<.32*.32 or SCREEN.grow(.145).has_point(at)
+
+func stair_edge(hill: Node3D,plants: Array) -> void:
+	var pipes := {}
+	hill.tube(pipes,POST+Vector3.UP*3.82,.157,8.48,"858988")
+	hill.tube(pipes,POST+Vector3.UP*.02,.202,.62,"706d63")
+	for y: float in [.52,1.04,1.59,2.68,6.64,7.63]:
+		hill.tube(pipes,POST+Vector3.UP*y,.166,.034,"575a55")
+		hill.piece(POST+Vector3(-.163,y,.02),Vector3(.043,.064,.076),"757669")
+	hill.tube(pipes,POST+Vector3(.065,3.37,.156),.021,6.83,"585851")
+	hill.piece(POST+Vector3(-.145,1.32,.078),Vector3(.012,.361,.103),"cbc6ad",Basis(Vector3.UP,.5))
+	hill.piece(POST+Vector3.UP*7.55,Vector3(1.56,.077,.078),"514d46")
+	for side: float in [-1.,1.]:
+		hill.tube(pipes,POST+Vector3(side*.64,7.68,0),.048,.21,"77796c")
+	hill.finish_tubes(pipes,20)
+	for i in 3:
+		var mid := Vector3(SCREEN.get_center().x,47.25+i*.29,-126.84-.82*i)
+		hill.piece(mid+Vector3.UP*.63,Vector3(.033,1.75,.822),"986156" if i!=1 else "88564d")
+		for j in 16:
+			var rib := mid+Vector3(.018,.63,(j-7.5)*.05125)
+			hill.piece(rib,Vector3(.029,1.75,.019),"b67964" if j%5 else "834e43")
+			if j%4==0:
+				for y: float in [-.41,.49]:
+					hill.piece(rib+Vector3(.019,y,0),Vector3(.014,.021,.022),"533931")
+		hill.piece(mid+Vector3.UP*1.518,Vector3(.084,.043,.843),"56534d")
+		hill.piece(mid+Vector3(0,.6,.398),Vector3(.069,1.84,.04),"764836")
+		hill.piece(mid-Vector3.UP*.27,Vector3(.132,.32,.825),"ridge_stone")
+		for j in 5:
+			var root := mid+Vector3(-.43,-.36,.24*sin(i+j))
+			var tip := root+Vector3(.16,1.74+.16*j,.16*cos(j*2.4))
+			hill.span(root,tip,.033,.027,"584738")
+			plants.append(["shrub",tip.x,tip.y,tip.z,(.28 if i==0 else .51)+.08*cos(i+j),i+j*.92])
