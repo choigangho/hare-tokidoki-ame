@@ -228,7 +228,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
 			preload("res://world/districts/west/LookoutBank.gd").treads(self,record.lips,aggregate)
 		for lip: Array in record.lips:
-			if record.lane=="LN074" and lip[7]==1 and lip[1]>158.94:
+			if record.lane=="LN074" and lip[7]==1 and lip[2]>37.2:
 				continue # 돌계단 코는 treads에서 함께 만든다.
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])
@@ -1464,6 +1464,7 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 func wood_rail(path: PackedVector3Array,roof_lane: bool) -> void:
 	if roof_lane and path[0].distance_squared_to(Vector3(147.16,37.12,-158.71))<.001:
 		preload("res://world/districts/west/LookoutBank.gd").stair_wall(self,path,tile_beds)
+		path = path.slice(9)
 	curb_run(path,roof_lane)
 	wood_top.run(path)
 	wood_bar.run(path)
@@ -1701,6 +1702,11 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	const Lookout := preload("res://world/districts/west/LookoutBank.gd")
+	if Lookout.GABLE.grow(.19).has_point(at) or Lookout.TERRACE.grow(.16).has_point(at):
+		return true
+	if at.x>143. and at.x<146.4 and at.y< -157. and at.y> -161. and Lookout.spur_blocked(at):
+		return true
 	const TREE := preload("res://world/districts/west/LookoutBank.gd").BANK_TREE
 	if absf(height-TREE.y)<1.25 and at.distance_squared_to(Vector2(TREE.x,TREE.z))<.36*.36:
 		return true
