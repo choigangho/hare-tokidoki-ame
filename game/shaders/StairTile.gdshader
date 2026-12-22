@@ -6,6 +6,7 @@ uniform float rise = .1555;
 uniform float base = 3.36;
 uniform float cell = .128;
 uniform bool flat_tile = false;
+uniform bool deck = false;
 varying vec3 p;
 varying vec3 face;
 
@@ -32,6 +33,30 @@ void fragment() {
 	vec3 dark = tread ? vec3(.225,.24,.26) : vec3(.125,.10,.082);
 	vec3 col = mix(dark,pale,mix(light,.5,far));
 	col = mix(col,vec3(.13,.125,.12),joint*(1.-far)*.7);
+	if (deck) {
+		// N239. 큰 흰 정사각형 사이에 어두운 띠가 지나고 띠가 만나는 칸은 작은 베이지색이다.
+		const float MODULE = .30;
+		const float WIDE = .195;
+		vec2 at = fract(p.xz/MODULE)*MODULE;
+		vec2 fuzz = fwidth(p.xz)*.7+.0012;
+		vec2 band = smoothstep(vec2(WIDE)-fuzz,vec2(WIDE)+fuzz,at)*(1.-smoothstep(vec2(MODULE)-fuzz,vec2(MODULE),at));
+		vec2 id = floor(p.xz/MODULE);
+		float tone = fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
+		vec3 square = vec3(.36,.405,.44)*(.93+.12*tone);
+		vec3 strip = vec3(.088,.083,.095)*(.90+.2*tone);
+		vec3 dot_tile = vec3(.36,.33,.285);
+		col = mix(mix(square,strip,band.x+band.y-2.*band.x*band.y),dot_tile,band.x*band.y);
+		vec2 line = min(min(at,MODULE-at),abs(at-WIDE));
+		float seam = 1.-smoothstep(.002,.002+max(fuzz.x,fuzz.y),min(line.x,line.y));
+		float away = smoothstep(.08,.25,max(fuzz.x,fuzz.y));
+		col = mix(col,vec3(.17,.165,.165),seam*.55*(1.-away));
+		col = mix(col,vec3(.225,.245,.265),away);
+		// 난간 밑을 따라가는 황토색 세로 타일 한 줄
+		float side = min(UV.x,UV.y-UV.x)-.075;
+		float edge = 1.-smoothstep(.095,.095+max(fuzz.x,fuzz.y),side);
+		float cut = smoothstep(.44,.49,abs(fract(p.x/.10)-.5));
+		col = mix(col,mix(vec3(.20,.145,.10),vec3(.13,.11,.09),cut*(1.-away)),edge);
+	}
 	float dirt = smoothstep(.2,.42,broad*.7+fine*.3);
 	ALBEDO = col*(.72+.55*fine+.3*broad)*mix(.84,1.,dirt);
 	ROUGHNESS = .82;

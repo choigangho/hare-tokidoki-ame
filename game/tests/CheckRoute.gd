@@ -2019,14 +2019,14 @@ func check_bridge() -> void:
 					return
 		# 같은 쪽 난간을 따라 참에서 벌어지는 아랫단까지 보행선과 기둥 간섭을 본다.
 		var path := PackedVector3Array()
-		for local: Vector3 in [Vector3(-1.2,0,side*.64),Vector3(b.length+b.LAND_A+.1,0,side*.64),
+		for local: Vector3 in [Vector3(-1.2,0,side*.64),Vector3(b.PIER-3.,0,side*.95),Vector3(b.PIER,0,side*2.2),Vector3(b.PIER+3.,0,side*.95),Vector3(b.length+b.LAND_A+.1,0,side*.64),
 				Vector3(b.length+b.LAND_B-.1,0,b.SHIFT+side*.92),Vector3(b.length+b.END+1.2,0,b.SHIFT+side*.92)]:
 			path.append(b.to_global(local))
 		if side>0:
 			# 서쪽으로 넓어진 계단머리의 바깥 줄로도 내려간다.
-			path[1] = b.to_global(Vector3(b.length+b.LAND_A+.5,0,1.35))
-			path.insert(1,b.to_global(Vector3(b.length+b.START-.4,0,1.35)))
-			path.insert(1,b.to_global(Vector3(b.length+b.START-3.2,0,.64)))
+			path[4] = b.to_global(Vector3(b.length+b.LAND_A+.5,0,1.35))
+			path.insert(4,b.to_global(Vector3(b.length+b.START-.4,0,1.35)))
+			path.insert(4,b.to_global(Vector3(b.length+b.START-3.2,0,.64)))
 		walker.reset()
 		walker.foot_y = walker.height_at(Vector2(path[0].x,path[0].z))
 		walker.eye = path[0]+Vector3.UP*(walker.foot_y+walker.EYE)
@@ -2042,7 +2042,7 @@ func check_bridge() -> void:
 	for upper: bool in [true,false]:
 		var path := PackedVector3Array()
 		if upper:
-			for point: Vector3 in [Vector3(b.length+b.END+2.4,0,b.SHIFT),Vector3(b.length+b.LAND_B,0,b.SHIFT),Vector3(b.length+b.START,0,0),Vector3(-1.2,0,0)]:
+			for point: Vector3 in [Vector3(b.length+b.END+2.4,0,b.SHIFT),Vector3(b.length+b.LAND_B,0,b.SHIFT),Vector3(b.length+b.START,0,0),Vector3(b.PIER,0,2.1),Vector3(-1.2,0,0)]:
 				path.append(b.to_global(point))
 		else:
 			for point: Vector3 in [Vector3(22,0,8),Vector3(22,0,-8)]:
