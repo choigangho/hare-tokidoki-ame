@@ -3,10 +3,11 @@ extends "res://world/districts/east/ShrineYard.gd"
 ## 사진의 종루 자리는 설계(STORY_BLD_v11 2절)대로 手水舎로 짓고, 판석 길은 동쪽 문과 돌계단을 지나 골목으로 내려간다.
 ## 바닥 자리는 tools/world/shrine_yard.py와 같다. 바위는 Fab 원본(Japanese Mossy Boulder)의 모양이 있으면 쓰고 없으면 둥근 돌로 대신한다.
 const EXIT_AT := Vector3(302.45,0,-219.0)
-const EXIT_AXIS := Vector3(.982,0,-.1889)
+const EXIT_AXIS := Vector3(.743,0,-.6693)
 const EXIT_TOP := 25.25
-const EXIT_LOW := 23.38
-const EXIT_STEPS := 12
+const EXIT_LOW := 22.62
+const EXIT_STEPS := 16
+const EXIT_RUN := .34
 const WASH_AT := Vector3(290.65,0,-209.26)
 const WASH_AXIS := Vector3(.953,0,-.303)
 const DECK := 25.50
@@ -17,8 +18,7 @@ const ROOF_G := 1.42
 const ROOF_H := 1.95
 const OLD_WOOD := "4a392c"
 const DEEP_WOOD := "3a2c22"
-const EDGE_SOUTH := [Vector2(305.55,218.4),Vector2(305.4,216.8),Vector2(305.45,213.),Vector2(305.3,208.7),Vector2(302.4,207.5),Vector2(298.5,206.3),Vector2(294.5,205.0),Vector2(291.4,204.1),Vector2(288.2,203.7)]
-const EDGE_NORTH := [Vector2(301.7,228.0),Vector2(303.3,226.9),Vector2(304.6,224.2),Vector2(304.95,220.75)]
+const EDGE_SOUTH := [Vector2(306.2,220.9),Vector2(306.3,220.),Vector2(306.5,218.5),Vector2(306.9,217.),Vector2(307.35,215.4),Vector2(307.85,213.9),Vector2(308.4,212.4),Vector2(308.3,210.5),Vector2(306.6,209.2),Vector2(305.3,208.7),Vector2(302.4,207.5),Vector2(298.5,206.3),Vector2(294.5,205.0),Vector2(291.4,204.1),Vector2(288.2,203.7)]
 const EAST_WAYS := [
 	[Vector2(284.6,215.2),Vector2(287.8,215.9),Vector2(293.4,216.8),Vector2(297.4,217.3),Vector2(301.9,218.9)],
 	[Vector2(294.3,217.1),Vector2(291.6,220.3)],
@@ -48,7 +48,6 @@ func build_east(village: Node3D,height: Callable) -> void:
 	var low := func(_p: Vector2) -> float: return 24.75
 	var top := func(_p: Vector2) -> float: return 25.32
 	mason.plaster_wall(EDGE_SOUTH,low,top,1.)
-	mason.plaster_wall(EDGE_NORTH,low,top,1.)
 	frame(EXIT_AT,EXIT_AXIS)
 	exit_stairs(mason)
 	exit_gate()
@@ -82,22 +81,26 @@ func exit_stairs(mason: Node3D) -> void:
 			b(-.62+.52*(row+.5),EXIT_TOP-.14,(k-1)*.59,.51,.30,.58,SLABS[(row*2+k)%4])
 	for k in range(1,EXIT_STEPS+1):
 		var y := EXIT_TOP-rise*k
-		var long := .31 if k<EXIT_STEPS else .62
-		var x := .45+(k-1)*.31+long*.5
+		var long := EXIT_RUN if k<EXIT_STEPS else EXIT_RUN+.12
+		var x := .45+(k-1)*EXIT_RUN+long*.5
 		var split := rng.randf_range(-.35,.35)
-		b(x,y-.40,(-.86+split)*.5,long+.03,.80,split+.86-.012,SLABS[k%4])
-		b(x,y-.40,(.86+split)*.5,long+.03,.80,.86-split-.012,SLABS[(k+2)%4])
+		b(x,y-.40,(-.96+split)*.5,long+.03,.80,split+.96-.012,SLABS[k%4])
+		b(x,y-.40,(.96+split)*.5,long+.03,.80,.96-split-.012,SLABS[(k+2)%4])
 	var line := func(points: Array) -> Array: return points.map(func(p: Vector2) -> Vector2: return at(p.x,p.y))
-	var base := func(_p: Vector2) -> float: return 23.2
-	var north: Array = line.call([Vector2(.30,-1.10),Vector2(1.6,-1.10),Vector2(2.9,-1.10),Vector2(4.34,-1.10)])
-	mason.plaster_wall(north,base,func(_p: Vector2) -> float: return 25.30,1.)
-	var south: Array = line.call([Vector2(4.34,1.10),Vector2(2.9,1.10),Vector2(1.6,1.10),Vector2(.30,1.10)])
-	mason.stones(south,base,func(_p: Vector2) -> float: return 25.30,1.,.05,"s#8a867b")
-	# 남쪽 난간과 가운데 손잡이
-	for x: float in [.5,1.7,2.9,4.0]:
-		b(x,25.95,1.14,.05,.75,.05,DEEP_WOOD)
-	for y: float in [25.95,26.30]:
-		b(2.25,y,1.14,3.6,.05,.05,DEEP_WOOD)
+	# 양쪽 석축 위의 흙벽 담. 남쪽은 골목 모퉁이에서 꺾이고 북쪽은 GateLane.gd의 긴 석축으로 이어진다.
+	var base := func(_p: Vector2) -> float: return 22.5
+	var crest := func(_p: Vector2) -> float: return 25.32
+	mason.plaster_wall(line.call([Vector2(.30,-1.12),Vector2(1.7,-1.12),Vector2(3.1,-1.12),Vector2(4.5,-1.12),Vector2(5.9,-1.12)]),base,crest,1.)
+	mason.plaster_wall(line.call([Vector2(4.15,1.12),Vector2(2.9,1.12),Vector2(1.6,1.12),Vector2(.30,1.12)]),base,crest,1.)
+	# 담이 끝난 아래쪽은 골목과 맞닿는 낮은 턱
+	bar(Vector3(4.0,22.78,1.10),Vector3(6.05,22.28,1.08),.86,"s#7f7b71")
+	# 남쪽으로 치우친 쇠 손잡이
+	var end := .45+EXIT_STEPS*EXIT_RUN
+	for t: float in [0.,.34,.67,1.]:
+		var x := lerpf(.40,end-.1,t)
+		var y := lerpf(EXIT_TOP,EXIT_LOW+.1,t)
+		b(x,y+.42,.70,.05,.90,.05,"4f3a30")
+	bar(Vector3(.35,EXIT_TOP+.88,.70),Vector3(end-.05,EXIT_LOW+.98,.70),.055,"4f3a30")
 
 func exit_gate() -> void:
 	for side: float in [-1.,1.]:

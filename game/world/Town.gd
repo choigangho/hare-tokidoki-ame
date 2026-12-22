@@ -739,6 +739,11 @@ func _ready() -> void:
 		add_child(tea_lane)
 		tea_lane.build_tea(village,walker.height_at)
 		walker.lamp_posts.append_array(tea_lane.feet)
+		var gate_lane := preload("res://world/districts/east/GateLane.gd").new()
+		gate_lane.name = "GateLane"
+		add_child(gate_lane)
+		gate_lane.build_gate(village,walker.height_at)
+		walker.lamp_posts.append_array(gate_lane.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)

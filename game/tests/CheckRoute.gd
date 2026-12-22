@@ -1887,7 +1887,8 @@ func check_upper_lane() -> void:
 # 돌문에서 마당을 지나 동쪽 문의 돌계단으로 골목까지, 그리고 手水舎 바닥까지 걷는다.
 func check_shrine_east() -> void:
 	var walker := town.walker
-	var ways := [[Vector2(275.2,193.2),Vector2(273.6,197.6),Vector2(272.0,202.0),Vector2(270.8,206.0),Vector2(276.4,210.9),Vector2(282.6,213.9),Vector2(287.8,216.1),Vector2(293.4,216.8),Vector2(300.4,218.6),Vector2(303.4,219.2),Vector2(306.4,219.75),Vector2(307.7,219.9),Vector2(307.9,217.4)],
+	var ways := [[Vector2(275.2,193.2),Vector2(273.6,197.6),Vector2(272.0,202.0),Vector2(270.8,206.0),Vector2(276.4,210.9),Vector2(282.6,213.9),Vector2(287.8,216.1),Vector2(293.4,216.8),Vector2(300.4,218.35),Vector2(302.15,219.0),Vector2(303.0,219.75),Vector2(306.55,222.95),Vector2(307.35,223.35),Vector2(307.8,222.4),Vector2(307.8,221.0),Vector2(307.9,218.6)],
+		[Vector2(307.2,224.2),Vector2(306.7,226.0),Vector2(305.6,230.0),Vector2(304.4,235.4),Vector2(303.7,238.6),Vector2(303.55,241.0),Vector2(303.55,243.6),Vector2(303.8,245.2)],
 		[Vector2(297.4,217.3),Vector2(293.6,212.6),Vector2(292.5,210.9),Vector2(291.0,211.0)]]
 	for way: Array in ways:
 		for shift: float in [-.2,0.,.2]:

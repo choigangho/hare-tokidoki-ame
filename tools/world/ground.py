@@ -51,6 +51,7 @@ import gym_lane
 import shrine_yard
 import shrine_lane
 import tea_lane
+import gate_lane
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -266,6 +267,7 @@ def build_walk(read, tmp, plan, dest, additions):
     avenue_corner.paving(z,obstacles,X0,Y0,SCALE)
     upper_lane.paving(z,obstacles,X0,Y0,SCALE)
     gym_lane.paving(z,obstacles,X0,Y0,SCALE)
+    gate_lane.paving(z,obstacles,X0,Y0,SCALE)
     shrine_yard.paving(z,obstacles,X0,Y0,SCALE)
     shrine_lane.paving(z,obstacles,X0,Y0,SCALE)
     tea_lane.paving(z,obstacles,X0,Y0,SCALE)
