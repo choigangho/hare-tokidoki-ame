@@ -718,6 +718,7 @@ def _(p, far):
 
 
 import street_plants  # noqa: E402,F401  화분
+import street_home  # noqa: E402,F401  집 앞 물건
 import street_signs  # noqa: E402,F401  거울·표지·자판기·우체통
 
 
