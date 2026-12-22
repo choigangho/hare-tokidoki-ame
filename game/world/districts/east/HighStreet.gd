@@ -81,19 +81,22 @@ func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 	node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
 	add_child(node)
 
+func outline_points() -> Array:
+	return EDGE
+
 # --- 바닥 ---------------------------------------------------------------
 
 func paving(village: Node3D,height: Callable) -> void:
 	var outline := PackedVector2Array()
-	for p: Vector2 in EDGE:
+	for p: Vector2 in outline_points():
 		outline.append(Vector2(p.x,-p.y))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	const CELL := .5
 	var levels := {}
-	for i in range(505,590):
-		for j in range(-180,-126):
+	for i in range(474,590):
+		for j in range(-180,-118):
 			var a := Vector2(i,j)*CELL
 			var square := PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)])
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(square,outline):

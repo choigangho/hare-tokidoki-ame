@@ -603,6 +603,11 @@ func _ready() -> void:
 		avenue.name = "Avenue"
 		add_child(avenue)
 		avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
+		var west_road := preload("res://world/districts/east/WestRoad.gd").new()
+		west_road.name = "WestRoad"
+		add_child(west_road)
+		west_road.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(west_road.feet)
 		walker.east_avenue = preload("res://world/roads/EastAvenue.gd").new()
 		add_child(walker.east_avenue)
 		walker.east_avenue.stone = village.surfaces.get("Concrete034")
