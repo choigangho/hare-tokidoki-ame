@@ -53,6 +53,7 @@ from trails import trails
 import shop_steps
 import car_park
 import plaza
+import avenue_shops
 import summit
 import west_view
 import west_lane
@@ -597,6 +598,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             if path.name=='SM_Houses.glb':
                 pos = rooftops.seat_gable(name,pos)
                 triangles = high_street.clear(name,pos,triangles)
+                triangles = avenue_shops.clear(name,pos,triangles)
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
@@ -743,6 +745,7 @@ def build_glb(dest, groups):
 
     slots = {}
     count = 0
+    avenue_shops.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -838,6 +841,7 @@ def bake(tmp):
     hillside.sea_bend(read(tmp/"SM_Terrain.glb"),world,trees)
     car_park.weed(trees)
     plaza.weed(trees)
+    avenue_shops.weed(trees)
     bath_path.plant(read(tmp/'SM_Terrain.glb'),world,tmp,hillside.scatter)
     rail_cut(read(tmp/"SM_Terrain.glb"),world,tmp/"trees.json")
     grove.clear(tmp/'trees.json')

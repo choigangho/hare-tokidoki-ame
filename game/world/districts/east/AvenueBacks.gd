@@ -285,6 +285,7 @@ func speed_mark(t: float,height: Callable) -> void:
 		ahead = -ahead
 	letter("40",at,1.5,"cf963e")
 	var sign := get_child(-1) as Label3D
+	sign.font = gothic
 	sign.outline_size = 9
 	sign.outline_modulate = sign.modulate
 	var right := ahead.cross(Vector3.UP).normalized()
