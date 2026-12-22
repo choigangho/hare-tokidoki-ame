@@ -97,6 +97,7 @@ func brown_house(house: Dictionary) -> void:
 	var inner_east := east+(Vector2(p[4][0],p[4][1])-east).normalized()*6.4
 	var w := face(house,2,3.75)
 	prism([west,east,inner_east,inner_west],3.4,15.6,MAUVE)
+	west_gable(inner_west,west)
 	b(w*.5,6.0,.06,w+.04,12.1,.12,MAUVE)
 	b(w*.5,1.42,.10,w+.02,2.86,.18,WHITE_TILE)
 	shutter(.74,2.40,.0,2.40,"0#bdbcb4",.20)
@@ -175,6 +176,20 @@ func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
 		feet.append(Vector3(p.x,3.88,-p.y)+wall.basis.z*-.25)
 
 # 찻집 문 옆을 덮은 덩굴과 벽 밑의 화분들
+# 육교 너머로 보이는 4층집 옆벽. 큰길 쪽이 한 단 높고 끝에 어두운 갓을 씌웠다(N268 H045).
+func west_gable(from: Vector2,to: Vector2) -> void:
+	var saved := wall
+	face({"poly":[[from.x,from.y],[to.x,to.y]]},0,3.4)
+	var w := from.distance_to(to)
+	const TINT := "2#75695f"
+	b(w*.5,6.1,.03,w+.04,12.2,.06,TINT)
+	b(w*.5,12.22,.02,w+.10,.07,.20,"3f3b39")
+	var x := w*.21 if (wall*Vector3(0,0,0)).distance_to(Vector3(to.x,3.4,-to.y))<1. else w*.79
+	b(x,12.85,-.45,w*.40,1.20,.90,TINT)
+	b(x,13.48,-.45,w*.40+.10,.07,1.0,"3f3b39")
+	b(w*.5,11.1,.17,.62,.46,.26,"a5a49d")
+	wall = saved
+
 func greenery(w: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 226

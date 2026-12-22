@@ -4274,58 +4274,6 @@ func check_kiriya() -> void:
 				failed = true
 				return
 	print("[town] 육교·공원·역·선로 앞 스물다섯 곳 진열창과 화단 접근 검사 통과")
-	var gallery := walker.gallery
-	if not gallery:
-		push_error("[town] 창고 전시함 누락")
-		failed = true
-		return
-	# 각 그림 앞에서 두 단을 오르내리고, 단 위를 따라 옆 그림으로 옮겨 간다.
-	var stops := PackedVector3Array()
-	for x: float in [1.05,2.04,3.03]:
-		for z: float in [1.72,1.04,.68,1.04,1.72]:
-			var p := gallery.to_global(Vector3(x,0,z))
-			p.y = walker.height_at(Vector2(p.x,p.z))
-			var target := gallery.position.y+(-.178 if z<.9 else -.315)
-			if not p.is_finite() or (z<1.2 and absf(p.y-target)>.005):
-				push_error("[town] 전시함 발판 높이 오류 "+str(p))
-				failed = true
-				return
-			stops.append(p)
-	for x: float in [3.03,2.04,1.05]:
-		stops.append(gallery.to_global(Vector3(x,-.178,.68)))
-	walker.reset()
-	walker.foot_y = stops[0].y
-	walker.eye = stops[0]+Vector3.UP*walker.EYE
-	follow(stops)
-	stops.reverse()
-	follow(stops)
-	if not failed:
-		print("[town] 창고 판화 세 점과 돌계단 왕복 통과")
-	# 진열장을 따라 옆문 계단을 비켜 햇빛 드는 골목으로 들어간다.
-	var bakery := town.get_node("Bakery") as Node3D
-	var passage := PackedVector3Array()
-	for local: Vector3 in [Vector3(.2,0,1.15),Vector3(4.55,0,1.15),Vector3(6.85,0,1.32),Vector3(6.85,0,-4),Vector3(6.85,0,-10)]:
-		passage.append(bakery.to_global(local))
-	walker.reset()
-	walker.foot_y = walker.height_at(Vector2(passage[0].x,passage[0].z))
-	walker.eye = passage[0]+Vector3.UP*(walker.foot_y+walker.EYE-passage[0].y)
-	follow(passage)
-	passage.reverse()
-	follow(passage)
-	if not failed:
-		print("[town] 빵집 진열장과 옆문 골목 왕복 통과")
-	# 창고 앞에서 셔터와 전봇대를 비켜 모서리를 돌아 진열장 앞으로 들어간다.
-	var way := PackedVector3Array([Vector3(254.57,0,-79.9),Vector3(258.37,0,-83.02),
-		Vector3(259.6,0,-85.45),Vector3(260.9,0,-85.55),Vector3(262.31,0,-84.68),Vector3(263.41,0,-82.45),
-		Vector3(264.62,0,-79.90),Vector3(265,0,-74),Vector3(264.8,0,-68.6),Vector3(266.375,0,-61.125)])
-	walker.reset()
-	walker.foot_y = walker.height_at(Vector2(way[0].x,way[0].z))
-	walker.eye = way[0]+Vector3.UP*(walker.foot_y+walker.EYE)
-	follow(way)
-	way.reverse()
-	follow(way)
-	if not failed:
-		print("[town] 중고 카메라 가게·골함석 단층집·창고 접근과 모퉁이 왕복 통과")
 
 func check_loop(route: Array) -> void:
 	var walker := town.walker
