@@ -7183,7 +7183,7 @@ func check_station_cases() -> void:
 	# N357에서 N347까지 세 줄로 왕복하고 두 점포와 셔터 앞을 드나든다.
 	for d: float in [-.18,0.,.18]:
 		var path := PackedVector3Array([Vector3(74.,0,-25.66-d)])
-		for x: float in [-21.9,-16.,-13.9,-10.,-6.,.62,8.27,11.34,12.]:
+		for x: float in [-21.9,-16.,-13.9,-10.,-6.,.62,8.27,9.86,12.]:
 			var lane := row.to_global(Vector3(x,0,-.51+d))
 			path.append(lane)
 			if x< -21. or x>11.75:
@@ -7206,7 +7206,14 @@ func check_station_cases() -> void:
 		lookout_round_trip(path)
 		if failed:
 			return
-	print("[town] 역 북쪽 점포와 셔터 앞 세 줄 왕복 통과")
+	for x: float in [11.5,13.8,16.1]:
+		var bay := PackedVector3Array()
+		for z: float in [-1.,-3.,-5.,-9.,-13.3]:
+			bay.append(row.to_global(Vector3(x,0,z)))
+		lookout_round_trip(bay)
+		if failed:
+			return
+	print("[town] 역 북쪽 점포·셔터와 주차장 세 줄 왕복 통과")
 
 func check_paper_toys() -> void:
 	var shop := town.get_node_or_null("StationRowB2403") as Node3D
@@ -7216,7 +7223,7 @@ func check_paper_toys() -> void:
 		failed = true
 		return
 	for d: float in [-.18,0.,.18]:
-		var path := PackedVector3Array([Vector3(118.,0,-36.57-d)])
+		var path := PackedVector3Array([Vector3(118.,0,-36.57-d),Vector3(122.1,0,-39.12-d)])
 		for x: float in [-1.,.33,2.22,4.42,6.64,8.55,9.3]:
 			path.append(shop.to_global(Vector3(x,0,1.29+d)))
 		path.append(Vector3(138.,0,-45.18-d))

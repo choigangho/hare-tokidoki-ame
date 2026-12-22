@@ -202,6 +202,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if hill and Rect2(108.,-50.,14.,16.).has_point(flat):
+		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
+		if is_finite(parking):
+			return parking
 	if market_park and MarketPark.AREA.has_point(flat):
 		var stair := MarketPark.floor_at(flat)
 		if is_finite(stair):

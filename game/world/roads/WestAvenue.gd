@@ -15,8 +15,8 @@ const TREES := [
 	["ajisai",97.50,3.21,-24.13,1.34,1.58],["ajisai",98.57,3.23,-23.94,1.18,-1.75],
 	["meadow",99.51,3.25,-24.30,0.91,-3.00],["sedge",101.42,3.23,-25.02,1.08,-1.66],
 	["meadow",105.23,3.25,-26.22,1.02,1.57],["meadow",107.31,3.22,-26.35,1.03,-2.64],
-	["shrub",121.83,3.30,-31.03,0.79,3.09],["shrub",122.76,3.26,-31.36,1.03,-0.04],
-	["shrub",123.84,3.21,-31.25,1.03,-1.37],["shrub",126.73,3.29,-32.20,0.93,2.12],
+	["sedge",121.83,3.30,-31.03,0.79,3.09],["meadow",122.76,3.26,-31.36,1.03,-0.04],
+	["sedge",123.84,3.21,-31.25,1.03,-1.37],["meadow",126.73,3.29,-32.20,0.93,2.12],
 	["meadow",127.61,3.32,-32.73,1.17,-0.05],["sedge",130.04,3.35,-33.34,0.99,1.11],
 	["ajisai",130.80,3.32,-34.15,1.25,-2.12],["sedge",139.11,3.40,-37.76,0.93,1.73],
 	["ajisai",140.14,3.44,-37.88,1.35,1.94],["ajisai",141.09,3.44,-38.25,1.17,1.71],
@@ -33,7 +33,7 @@ func part_material(tint: String) -> Material:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
-	mat.set_shader_parameter("paint",Color("767474"))
+	mat.set_shader_parameter("paint",Color("615e5d"))
 	mat.set_shader_parameter("stripe",false)
 	return mat
 
@@ -63,21 +63,13 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		# 얼음 가게 계단 앞에서 보행 폭을 확보하고 건널목의 기존 도색으로 돌아간다.
 		var pinch := smoothstep(41.,60.,p.x)*(1.-smoothstep(68.,81.,p.x))
 		var width := lerpf(2.22,2.62,smoothstep(116.,141.,p.x))-.53*pinch
-		shop_line.append(p+side*(width+.98*smoothstep(150.,152.8,p.x)))
+		var lot := smoothstep(107.,112.,p.x)*(1.-smoothstep(122.,125.,p.x))
+		shop_line.append(p+side*(width-.79*lot+.98*smoothstep(150.,152.8,p.x)))
 		if p.x<148.:
 			track_line.append(p-side*(3.11+.18*pinch+.73*smoothstep(141.,149.,p.x)))
 		if p.x>=57. and p.x<149.:
 			var row := smoothstep(97.,102.,p.x)*(1.-smoothstep(109.,115.,p.x))
 			var foot := p-side*(4.025+1.9*row)
-			# 울타리 앞의 자전거 면은 차도 경사에 맞추되 계단 입구는 건너뛴다.
-			if foot.x>79. and foot.x<115. and (foot.x<93.4 or foot.x>97.):
-				var end := line[i+1]
-				var t := smoothstep(97.,102.,end.x)*(1.-smoothstep(109.,115.,end.x))
-				var width_a := 4.025+1.9*row
-				var width_b := 4.025+1.9*t
-				var a := p-side*(width_a+1.18)*.5
-				var b := end-v*(width_b+1.18)*.5
-				span(a,b,maxf(width_a,width_b)-1.2,.045,"north_lot")
 			# 5장 역 지하도 앞의 대기 공간. 선로 쪽으로 돌아 나와 건물 쪽 접근로를 비운다.
 			if foot.x>=93.4 and foot.x<96.8:
 				if guard[-1].x<93.4:
@@ -102,6 +94,7 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 			if edge==track_line and edge[i].x>80. and edge[i].x<117.:
 				continue
 			span(edge[i-1]+Vector3.UP*.009,edge[i]+Vector3.UP*.009,.145,.012,PAINT)
+	parking_strip()
 	# 철망 너머 주차 공터. 선로로 갈수록 폭이 줄어드는 삼각형 땅.
 	for j in 13:
 		var x := 59.+j
@@ -109,6 +102,31 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 		piece(Vector3(x,2.99+.007*j,-16.85-.055*j+depth*.5),Vector3(1.001,.19,depth),"north_lot")
 	park_approach(roads,walker)
 	finish_parts()
+
+# 양 끝점을 공유해 굽이에서 직사각형 포장이 톱니처럼 튀어나오지 않게 한다.
+func parking_strip() -> void:
+	var strip := SurfaceTool.new()
+	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var previous := PackedVector3Array()
+	for i in range(1,line.size()-1):
+		var p := line[i]
+		if p.x<78. or p.x>117. or (p.x>92.4 and p.x<96.):
+			previous.clear()
+			continue
+		var axis := (line[i+1]-line[i-1]).normalized()
+		var side := Vector3.DOWN.cross(axis).normalized()
+		var apron := smoothstep(97.,102.,p.x)*(1.-smoothstep(109.,115.,p.x))
+		var at := p+Vector3.UP*.02
+		var edge := PackedVector3Array([at+side*1.47,at+side*(4.01+1.9*apron)])
+		if not previous.is_empty():
+			for v in [previous[0],edge[0],edge[1],previous[0],edge[1],previous[1]]:
+				strip.set_normal(Vector3.UP)
+				strip.add_vertex(v)
+		previous = edge
+	strip.set_material(part_material("north_lot"))
+	var pavement := MeshInstance3D.new()
+	pavement.mesh = strip.commit()
+	add_child(pavement)
 
 func channel(a: Vector3,b: Vector3,i: int) -> void:
 	var axis := (b-a).normalized()

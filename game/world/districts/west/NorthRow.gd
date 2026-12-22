@@ -14,6 +14,36 @@ var limits := PackedVector2Array()
 var first_edge := 0
 
 func part_material(tint: String) -> Material:
+	if tint=="net_wall" or tint=="lot":
+		var material := ShaderMaterial.new()
+		var shader := Shader.new()
+		shader.code = """
+shader_type spatial;
+uniform bool net;
+varying vec3 pos;
+void vertex(){pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+float rnd(vec2 p){return fract(sin(dot(p,vec2(31.1,72.7)))*4361.7);}
+float grain(vec2 p){
+	vec2 q=floor(p),t=smoothstep(vec2(0.),vec2(1.),fract(p));
+	return mix(mix(rnd(q),rnd(q+vec2(1,0)),t.x),mix(rnd(q+vec2(0,1)),rnd(q+1.),t.x),t.y);
+}
+void fragment(){
+	vec2 p=net?vec2(dot(pos.xz,vec2(.969,-.247)),pos.y):pos.xz;
+	float wet=grain(p*vec2(1.35,.6))*.55+grain(p*4.)*.3+grain(p*13.)*.15;
+	float grit=grain(p*185.);
+	vec3 c=net?mix(vec3(.032,.066,.052),vec3(.14,.21,.17),smoothstep(.3,.69,wet)):vec3(.049,.05,.052);
+	ALBEDO=c*(.36+.63*wet+.57*grit);
+	if(net){
+		vec2 uv=p*vec2(12.,14.)+vec2(.34*sin(p.y*1.8),.78*sin(p.x*2.+wet));
+		float line=min(abs(fract(uv.x)-.5),abs(fract(uv.y)-.5));
+		ALBEDO=mix(ALBEDO,vec3(.013,.062,.048),.55*(1.-smoothstep(.035,.16,line)));
+	}
+	ROUGHNESS=.93;
+}
+"""
+		material.shader = shader
+		material.set_shader_parameter("net",tint=="net_wall")
+		return material
 	if tint=="glass_shop":
 		var pane := StandardMaterial3D.new()
 		pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -78,7 +108,7 @@ func balcony(x: float,w: float,base := 4.75) -> void:
 		panel(x+w*(float(i)/count-.5),base+.59,.016,.89,"9caaa9",.311)
 
 func shops() -> void:
-	for item in [[-17.05,8.15,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[8.07,7.36,10.6,"747e8e"]]:
+	for item in [[-17.05,8.15,6.35,"e7e2d7"],[-6.51,9.74,10.1,"washed_render"],[1.39,6.01,13.85,"554339"],[7.37,5.96,10.6,"919599"]]:
 		var x: float = item[0]
 		var w: float = item[1]
 		var h: float = item[2]
@@ -93,24 +123,7 @@ func shops() -> void:
 		panel(x,h,w+.12,.16,"534d49",.04,.26)
 		boundary(x-w*.5,FRONT+.29-setback,x+w*.5,FRONT+.29-setback)
 	setback = 0.
-	# 옛 점포가 있던 자리에는 빈 마당과 뒤쪽 창고를 남긴다.
-	# 다음 집은 원래 본체(B2401)를 남겨 두고 도로 쪽 얇은 전면만 덧댄다.
-	panel(13.85,2.04,4.19,5.08,"a5a39e",-8.62,3.11)
-	panel(18.35,3.63,4.78,8.22,"afb4bc",-1.48,1.96)
-	for j in 8:
-		panel(15.99+j*.67,8.29,.051,1.11,"889198",-.56)
-	panel(18.35,8.84,4.76,.06,"869296",-.56)
-	setback = .5
-	for y in [1.48,4.28,6.62]:
-		window(17.22,y,1.33,1.23,2)
-		window(19.44,y,1.33,1.23,2)
-		panel(18.38,y+.74,4.82,.087,"818791",.12,.37)
-		piece(Vector3(15.93,y+.39,-5.77),Vector3(.084,.78,.61),SASH)
-		piece(Vector3(15.883,y+.39,-5.77),Vector3(.023,.69,.52),GLASS)
-	boundary(15.95,FRONT-.31,20.77,FRONT-.31)
-	# 빈터 입구의 포장과 옛 집터 사이를 잇는다.
-	piece(Vector3(13.85,.12,-7.53),Vector3(4.2,.237,6.06),"6b6968",Basis(Vector3.RIGHT,.033))
-	boundary(11.75,-5.99,15.95,-5.99)
+	north_parking()
 	setback = 1.24
 	shutter(-9.52,2.11,"777571")
 	for j in 2:
@@ -145,7 +158,9 @@ func shops() -> void:
 	for k in 3:
 		panel(-2.79,.98+.34*k,.17,.24,"81796f",.21,.26)
 	setback = 1.4
-	shutter(8.27,4.1,"757e8c")
+	shutter(8.16,3.91,"858990")
+	for j in 48:
+		panel(8.16,.13+.054*j,3.89,.009,"777984",.199,.008)
 	# 문: 스테인리스 틀과 문짝. 셔터와 함께 오른쪽으로 옮김.
 	panel(5.64,1.4,.98,2.91,"b6babd",.11)
 	panel(5.67,1.26,.86,2.55,"c2c3c4",.15)
@@ -153,18 +168,12 @@ func shops() -> void:
 	panel(5.67,.67,.44,.08,"656967",.18)
 	panel(5.34,1.2,.039,.46,SASH,.2)
 	panel(6.16,1.4,.12,2.91,"b6babd",.2)
-	# 셔터 오른쪽 스테인리스 기둥. 건물 오른쪽 끝 x=11.75까지.
-	panel(11.035,1.4,1.43,2.91,"999da4",.2,.12)
-	# 셔터 상자 높이의 띠를 문 위와 기둥 위로 잇는다.
+	panel(10.22,1.4,.26,2.91,"898e92",.2,.12)
 	panel(5.27,2.86,1.71,.23,"969aa2",.25,.31)
-	panel(11.083,2.86,1.335,.23,"969aa2",.25,.31)
-	window(8.26,5.3,4.05,1.5,4,.21)
-	window(8.26,8.79,4.05,1.98,4)
-	# 빈터 쪽 옆벽 경계.
-	boundary(11.75,FRONT-1.11,11.75,FRONT-7.81)
-
-	for j in 116:
-		panel(4.43+.063*j,6.66,.017,7.14,"656978",.078,.033)
+	window(7.96,5.3,3.91,1.5,4,.21)
+	window(7.96,8.79,3.91,1.98,4)
+	for j in 94:
+		panel(4.43+.063*j,6.66,.017,7.14,"777e85",.078,.033)
 	setback = 1.24
 	panel(1.39,8.62,6.01,10.48,CREAM,.06)
 	for j in 63:
@@ -211,6 +220,91 @@ func shops() -> void:
 	panel(-12.12,.29,.23,.77,"washed_render",.42,.23)
 	panel(-12.12,.73,.18,.15,"washed_render",.42,.18)
 	boundary(-12.68,FRONT+.55,-11.62,FRONT+.55)
+
+# N344. 315도 셔터 모서리와 45도 흰 벽 사이 4면. 옹벽 뒤는 추정.
+static func shutter_outline() -> PackedVector2Array:
+	var shape := PackedVector2Array()
+	for v: Vector2 in [Vector2(4.39,-5.48),Vector2(10.34,-5.48),Vector2(10.34,-14.6),Vector2(4.39,-14.6)]:
+		var pos := Vector2(ORIGIN.x,ORIGIN.z)+v.rotated(-.25)
+		shape.append(Vector2(pos.x,-pos.y))
+	return shape
+
+static func parking_floor(flat: Vector2) -> float:
+	var local := (flat-Vector2(ORIGIN.x,ORIGIN.z)).rotated(.25)
+	if local.x<10.36 or local.x>19.38 or local.y< -14.87 or local.y> -2.84:
+		return -INF
+	if local.y> -4.10:
+		return ORIGIN.y+.184-.16*(local.y+3.48)
+	return ORIGIN.y+.521-.043*(local.y+9.54)
+
+func north_parking() -> void:
+	for i in 10:
+		piece(Vector3(10.385,5.,-5.54-i*.92),Vector3(.011,10.42,.013),"cbcfcf")
+	piece(Vector3(10.41,6.8,-12.39),Vector3(.11,1.23,1.39),"acada8")
+	piece(Vector3(10.49,6.8,-12.39),Vector3(.06,1.06,1.21),GLASS)
+	for k in 3:
+		plant("kaki",Vector3(11.4+k*2.6,8.67,-17.),1.42-.09*k,1.51*k)
+	piece(Vector3(10.32,4.86,-10.04),Vector3(.12,11.4,9.12),"fafaf6")
+	piece(Vector3(21.67,5.96,-11.42),Vector3(4.58,13.28,8.78),"e2e2de")
+	# 종이 장난감 가게로 꺾어 걷는 길을 비우고 상층만 앞으로 내민다.
+	piece(Vector3(22.28,7.84,-6.06),Vector3(3.36,9.52,2.08),"e2e2de")
+	piece(Vector3(22.28,1.21,-6.58),Vector3(3.36,3.76,1.08),"e2e2de")
+	for j in 19:
+		piece(Vector3(20.59,3.98+j*.45,-6.06),Vector3(.025,.014,2.08),"afafaa")
+		piece(Vector3(19.37,3.98+j*.45,-11.42),Vector3(.025,.014,8.75),"afafaa")
+	for z: float in [-9.7,-13.71]:
+		piece(Vector3(19.32,7.61,z),Vector3(.14,.9,.84),"a7a7a1")
+		piece(Vector3(19.24,7.61,z),Vector3(.03,.73,.69),GLASS)
+	setback = .94
+	for level in [4.7,7.4,10.15]:
+		window(22.26,level,2.7,1.66,3)
+	setback = 1.96
+	panel(22.26,1.51,3.1,3.04,"655c51",.12)
+	window(21.65,1.43,1.39,2.52,2,.22)
+	window(23.11,1.67,.98,1.8,1,.22)
+	piece(Vector3(22.26,2.95,FRONT-setback+.7),Vector3(3.44,.12,1.39),"decfb3",Basis(Vector3.RIGHT,.21))
+	boundary(10.36,-5.19,10.36,-14.87)
+	boundary(19.38,-14.87,19.38,-6.96)
+	boundary(19.38,-6.96,20.6,-6.96)
+	boundary(20.6,-6.96,20.6,-5.83)
+	boundary(20.6,-5.83,23.94,-5.83)
+	boundary(10.36,-14.87,19.38,-14.87)
+	var grade := Basis(Vector3.RIGHT,.043)
+	piece(Vector3(15.48,.401,-9.54),Vector3(10.24,.24,10.91),"lot",grade)
+	for k in 3:
+		piece(Vector3(12.67+2.3*k,.602,-11.25),Vector3(.089,.012,5.46),"c1c0b6",grade)
+	for j in 8:
+		piece(Vector3(10.94+j*1.15,.76,-14.03),Vector3(.57,.134,.18),"aaa9a3",grade)
+	var car := preload("res://world/roads/KeiVan.gd").new()
+	add_child(car)
+	car.build(Color("292b3c"))
+	car.transform = Transform3D(grade*Basis(Vector3.UP,PI).scaled(Vector3(1.,.85,1.)),Vector3(18.42,.636,-12.18))
+	boundary(17.64,-10.45,19.21,-10.45)
+	boundary(17.64,-10.45,17.64,-13.92)
+	boundary(17.64,-13.92,19.21,-13.92)
+	piece(Vector3(15.48,.091,-3.48),Vector3(10.24,.186,1.29),"lot",Basis(Vector3.RIGHT,.16))
+	for j in 16:
+		piece(Vector3(10.69+.64*j,.205+.001*j,-3.55),Vector3(.626,.056,.59),"a45346" if j%3 else "96483b",Basis(Vector3.RIGHT,.16))
+	piece(Vector3(15.47,2.99,-15.26),Vector3(10.3,6.18,.55),"net_wall")
+	for j in 8:
+		var x := 10.67+1.31*j
+		var y := 6.04+.14*sin(2.2*j)
+		span(Vector3(x,y,-14.93),Vector3(x+1.31,6.04+.14*sin(2.2*(j+1)),-14.93),.065,.08,"345044")
+		for k in 6:
+			plant("fern",Vector3(x+.18*sin(k*1.7),y-.21*k,-14.9),.19+.08*cos(j+k),k*1.2)
+	piece(Vector3(15.47,7.62,-16.04),Vector3(10.27,3.5,.38),"57564e")
+	for j in 11:
+		var start := 10.06+.31*sin(5.1*j)
+		for k in 18:
+			var w := .61+.1*sin(4.7*k+j)
+			piece(Vector3(start+w*.5,6.21+j*.294,-15.61+.064*sin(k*j)),Vector3(w-.007,.31,.58),["636250","7d7967","54574c"][(k+2*j)%3],Basis(Vector3.BACK,.094*sin(k+j)))
+			start += w
+	for k in 19:
+		var x := 10.39+k*.56
+		plant("shrub",Vector3(x,8.81+.6*sin(k),-15.55),1.22+.32*sin(4.*k),k*1.5)
+		if k%3==0:
+			plant("kaki",Vector3(x,8.58,-16.3),1.06+.19*cos(k),k*1.7)
+	setback = 0.
 
 func store(x: float,w: float,blue: bool) -> void:
 	if blue:
@@ -373,14 +467,18 @@ func verge(x: float) -> float:
 func rail_edge() -> void:
 	var places := []
 	var angles := []
-	for j in 71:
+	for j in 93:
 		var x := -22.+.478*j+.026*sin(j*4.1)
 		# 기존 지하도 계단 진입부를 비운다.
-		if x> -11. and x< -6.8 or j in [1,58,65,69]:
+		if x> -11. and x< -6.8 or j in [1,58,65,69,71,74,75,77,80,81,82,84,86,89,90]:
 			continue
 		if absf(x+6.65)<.4 or absf(x+18.09)<.69 or absf(x+5.3)<.47:
 			continue
 		var z := maxf(2.28,verge(x)-1.05)+.053*sin(j*1.37)
+		if j in [73,76,79,83]:
+			continue
+		if x>11.:
+			z = 2.25-.087*(x-11.)+.07*sin(j*1.37)
 		if absf(x-.5)<.97:
 			z -= .39
 		var at := Vector3(x,.006*x+.018,z)
@@ -419,6 +517,17 @@ func rail_edge() -> void:
 	for y in [.86,1.67]:
 		piece(Vector3(-25.22,y,3.64),Vector3(1.47,.77,.088),"d3d2cc")
 	boundary(-25.93,3.55,-23.98,3.55)
+	var corner := Vector3(23.8,.16,-3.7)
+	tube(pipes,corner+Vector3.UP*2.76,.108,5.62,POST)
+	boundary(23.69,-3.7,23.91,-3.7)
+	for j in 3:
+		var a := Vector3(4.53,7.91-.41*j,-3.31)
+		var b := corner+Vector3.UP*(5.42-.39*j)
+		tube(pipes,b,.127,.068,SASH)
+		for k in 12:
+			var t := k/12.
+			var u := (k+1)/12.
+			span(a.lerp(b,t)-Vector3.UP*2.18*t*(1.-t),a.lerp(b,u)-Vector3.UP*2.18*u*(1.-u),.032,.032,"252529")
 	var poles := [Vector3(-21.,-.16,-2.82),Vector3(4.53,.03,-3.31),
 			Vector3(-6.65,-.04,4.27),Vector3(17.,.08,4.14)]
 	for i in poles.size():

@@ -128,8 +128,8 @@ func _ready() -> void:
 			bay_index = house_polys.size()
 		if house.id in ["B2385","B2386","B2388","B2390","B2392"]:
 			continue
-		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다.
-		if full and house.id == "B2086":
+		# B2086은 마당까지 포함한다. 건물과 계단 경계는 보행면에 따로 구웠다. B2401은 N344 주차면으로 열었다.
+		if full and house.id in ["B2086","B2401"]:
 			continue
 		if full and house.id not in NorthRow.SHOPS and house.id in preload("res://world/districts/station/StationRow.gd").HOUSES:
 			var station_row := preload("res://world/districts/station/StationRow.gd").new()
@@ -264,6 +264,8 @@ func _ready() -> void:
 		for j in range(house.poly.size()-1):
 			var p: Array = house.poly[j]
 			shape.append(Vector2(p[0],p[1]))
+		if full and house.id=="B2400":
+			shape = NorthRow.shutter_outline()
 		house_polys.append(shape)
 	for poly in house_polys:
 		walker.add_home(poly)

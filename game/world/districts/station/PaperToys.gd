@@ -16,6 +16,13 @@ func part_material(tint: String) -> Material:
 func fit(wood: Texture2D,font: FontFile,edges: PackedVector2Array) -> void:
 	timber = wood
 	typeface = font
+	# N344에서 보이는 상부는 밝은 회벽과 목재 창틀로 잇는다.
+	piece(Vector3(4.43,4.04,.19),Vector3(8.81,3.21,.17),"d9cdb6")
+	for x: float in [2.21,6.64]:
+		piece(Vector3(x,4.06,.31),Vector3(2.68,1.55,.12),BARK)
+		for i in 4:
+			piece(Vector3(x+(i-1.5)*.657,4.06,.395),Vector3(.615,1.42,.064),"495251")
+		piece(Vector3(x,4.91,.49),Vector3(2.96,.085,.56),"46474a",Basis(Vector3.RIGHT,.15))
 	for x: float in [2.215,6.64]:
 		for side: float in [-1.,1.]:
 			var end := x+1.9*side
