@@ -213,34 +213,48 @@ static func approach(hill: Node3D) -> void:
 		hill.span(point(-1.93,.57,height),point(.078+SKEW[0],.534,height),.043,.04,"758e89")
 	hill.finish_tubes(pipes,10)
 
+# 창 아래 두 줄의 블록과 그 위 구멍이 난 장식 한 줄. 모서리에서 짧은 면으로 돌아간다.
+static func screen(hill: Node3D,origin: Vector3,axis: Vector3,frame: Basis,count: int) -> void:
+	for i in count:
+		var at := origin+axis*(.2+.4*i)
+		for j in 2:
+			hill.piece(at+Vector3.UP*(j*.19),Vector3(.396,.186,.135),"9d9586" if (i+j)%3 else "938e80",frame)
+		hill.piece(at+Vector3.UP*.383,Vector3(.399,.2,.049),"514c41",frame)
+		for h: float in [.292,.471]:
+			hill.piece(at+Vector3.UP*h,Vector3(.399,.032,.14),"9d9586",frame)
+		for x: float in [-.18,0.,.18]:
+			hill.piece(at+axis*x+Vector3.UP*.38,Vector3(.034,.153,.135),"938e80",frame)
+		for sign_x: float in [-1.,1.]:
+			hill.piece(at+axis*.09*sign_x+Vector3.UP*.38,Vector3(.031,.213,.125),"9d9586",Basis(frame.z,sign_x*.75)*frame)
+
 # 계단 오른쪽에서 보이는 낮은 목조 창과 얕은 처마. 안쪽 구조는 추정이다.
 static func veranda(hill: Node3D) -> void:
 	const TIMBER := "45392e"
-	const HEAD := 29.57
+	const HEAD := 28.87
 	const FACE := -1.57
 	var center := 1.02
-	hill.piece(point(center,-2.09,26.64),Vector3(4.42,1.06,1.03),"ridge_stone",FRAME)
-	hill.piece(point(center,-2.09,28.35),Vector3(4.41,2.37,1.01),"a19b84",FRAME)
+	hill.piece(point(center,-2.09,26.475),Vector3(4.56,.73,1.15),"ridge_stone",FRAME)
+	hill.piece(point(center,-2.09,27.83),Vector3(4.41,2.08,1.01),"a19b84",FRAME)
+	screen(hill,point(-1.18,-1.525,26.925),UPHILL,FRAME,11)
+	screen(hill,point(-1.25,-1.46,26.925),-SIDE,Basis(-SIDE,Vector3.UP,-UPHILL),3)
 	hill.piece(point(center,-2.07,HEAD),Vector3(4.86,.088,1.66),TIMBER,FRAME)
-	var roof := Basis(UPHILL,.18)*FRAME
+	var roof := Basis(UPHILL,-.18)*FRAME
 	hill.piece(point(center,-2.09,HEAD+.205),Vector3(4.92,.095,1.76),"414440",roof)
 	for i in 29:
 		hill.piece(point(center-2.38+.17*i,-2.09,HEAD+.257),Vector3(.045,.035,1.77),"54564f",roof)
 	for i in 7:
 		var s := center-2.16+.72*i
-		hill.piece(point(s,FACE,28.35),Vector3(.065,2.41,.085),TIMBER,FRAME)
+		hill.piece(point(s,FACE,28.13),Vector3(.065,1.47,.085),TIMBER,FRAME)
 		if i==6:
 			break
-		hill.piece(point(s+.36,FACE,28.83),Vector3(.68,1.16,.043),"505f5e",FRAME)
+		hill.piece(point(s+.36,FACE,28.12),Vector3(.68,1.4,.043),"505f5e" if i%3 else "66716c",FRAME)
 		for j in range(1 if i%2 else 2):
-			hill.piece(point(s+.36+.137*j,FACE+.029,28.83),Vector3(.021,1.16,.027),TIMBER,FRAME)
-	for y: float in [27.28,28.22,28.77,29.19,29.45]:
+			hill.piece(point(s+.36+.137*j,FACE+.029,28.12),Vector3(.021,1.4,.027),TIMBER,FRAME)
+	hill.piece(point(-1.211,-2.08,28.12),Vector3(.033,1.4,1.01),"536260",FRAME)
+	for i in 5:
+		hill.piece(point(-1.23,-1.59-.247*i,28.12),Vector3(.056,1.45,.032),TIMBER,FRAME)
+	for y: float in [27.44,27.98,28.47,28.79]:
 		hill.piece(point(center,FACE+.039,y),Vector3(4.48,.048,.073),TIMBER,FRAME)
-	for i in 4:
-		var d := -1.68-.24*i
-		hill.piece(point(-1.206,d,28.35),Vector3(.05,2.33,.032),TIMBER,FRAME)
-	hill.piece(point(-1.211,-2.054,28.85),Vector3(.033,1.12,.93),"536260",FRAME)
-	for y: float in [28.25,28.78,29.44]:
 		hill.piece(point(-1.24,-2.057,y),Vector3(.061,.044,1.04),TIMBER,FRAME)
 	var ivy := preload("res://world/nature/BankPlants.gd").new()
 	hill.add_child(ivy)
@@ -252,6 +266,9 @@ static func veranda(hill: Node3D) -> void:
 		ivy.tendril(ivy,point(s,-1.23,HEAD+.08),.83+.46*sin(i*.78)+.21*cos(i*1.27),i*.87,true,facade)
 	for i in 9:
 		ivy.tendril(ivy,point(-1.43,-1.33-.10*i,HEAD+.12),.52+.24*cos(i*1.09),i*1.35,true,end_wall)
+	for i in 8:
+		var root := point(-1.46+.085*i,-1.09+.16*sin(i),25.36+.08*i)
+		hill.tile_beds.append(["fern" if i%2==0 else "shrub",root.x,root.y,root.z,.42+.12*cos(i),2.38*i])
 	for i in 10:
 		ivy.tendril(ivy,point(-1.81+i*.108,-.53,26.09),.31+.21*cos(i*.81),i*1.12,true,facade)
 	ivy.finish_bank()
