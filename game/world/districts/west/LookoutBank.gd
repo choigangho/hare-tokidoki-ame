@@ -43,6 +43,8 @@ static func bend_wall(path: PackedVector3Array) -> void:
 # 실제 난간의 꺾임과 충돌선을 따라가고 모서리가 좁아지는 첫 단에는 돌 받침만 둔다.
 static func stair_wall(hill: Node3D,path: PackedVector3Array,beds: Array) -> void:
 	spur(hill,beds)
+	if DisplayServer.get_name()!="headless":
+		upper_siding(hill,beds)
 	yard_slope(hill,path,beds)
 	gable(hill,beds)
 	# 얇은 검은 손잡이는 담 안쪽에 붙이고 위쪽 목재 난간과 잇는다.
@@ -479,6 +481,77 @@ static func gable(hill: Node3D,beds: Array) -> void:
 	for i in 7:
 		beds.append(["shrub",bed.x+.09*sin(i),39.42,z-.31*i,.41+.10*cos(i),i*2.3])
 		beds.append(["fern",bed.x+.28,39.47,z-.31*i,.33,i*1.63])
+
+# N142 전주 뒤의 B2338. 현관으로 꺾이기 전 두 벽만 기존 창틀 높이에 맞춘다.
+static func upper_siding(hill: Node3D,beds: Array) -> void:
+	var corner := Vector3(140.96,39.75,-160.05)
+	var turn := Vector3(142.41,39.75,-162.77)
+	var axis := (turn-corner).normalized()
+	var frame := Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
+	var f := Transform3D(frame,corner)
+	var end := Vector3(143.03,39.75,-162.41)
+	var side := (end-turn).normalized()
+	var wrap := Basis(side,Vector3.UP,side.cross(Vector3.UP))
+	for i in 21:
+		var y := .486+.131*i
+		var tint := "d3c5ad" if i%4 else "cabfae"
+		hill.piece(turn.lerp(end,.5)+Vector3.UP*y+wrap.z*.031,Vector3(.735,.128,.056),tint,wrap)
+		if y>1.23 and y<2.49:
+			for x: float in [.332,2.751]:
+				hill.piece(f*Vector3(x,y,.034),Vector3(.66,.128,.052),tint,frame)
+		else:
+			hill.piece(f*Vector3(1.54,y,.034),Vector3(3.08,.128,.052),tint,frame)
+	for x: float in [.04,3.065]:
+		hill.piece(f*Vector3(x,1.81,.069),Vector3(.088,2.79,.074),"e5ded0",frame)
+	for x: float in [.681,1.542,2.402]:
+		hill.piece(f*Vector3(x,1.85,.089),Vector3(.055,1.19,.048),"cec4af",frame)
+	for y: float in [1.261,2.446]:
+		hill.piece(f*Vector3(1.54,y,.084),Vector3(1.83,.066,.07),"ded8c9",frame)
+	hill.piece(f*Vector3(1.54,2.57,.16),Vector3(2.04,.07,.39),"655c50",frame*Basis(Vector3.RIGHT,.12))
+	# 창 아래 실외기와 그릴. 계단 위 차양과 닿지 않도록 벽에 붙인다.
+	hill.piece(f*Vector3(1.30,.747,.262),Vector3(.81,.514,.378),"c8c7bc",frame)
+	for j in 14:
+		hill.piece(f*Vector3(1.17,.555+.029*j,.458),Vector3(.466,.016,.025),"666864",frame)
+	for x: float in [.99,1.19,1.38]:
+		hill.piece(f*Vector3(x,.743,.478),Vector3(.014,.419,.014),"bdbdb0",frame)
+	for x: float in [1.01,1.59]:
+		hill.piece(f*Vector3(x,.463,.24),Vector3(.09,.06,.46),"827f77",frame)
+		hill.span(f*Vector3(x,.19,.017),f*Vector3(x,.45,.394),.046,.04,"736c63")
+	hill.span(f*Vector3(1.71,.70,.26),f*Vector3(2.92,.70,.26),.041,.04,"cfcabd")
+	hill.span(f*Vector3(2.92,.70,.26),f*Vector3(2.92,.08,.018),.041,.04,"cfcabd")
+
+	# 집터 끝의 돌면은 옆 통로를 침범하지 않도록 기존 옹벽에서 3cm 이내로 내민다.
+	var ends := [Vector3(143.35,39.75,-157.8),Vector3(143.39,39.75,-160.45),
+		Vector3(143.42,39.75,-162.14),Vector3(143.46,39.75,-162.46)]
+	for i in range(1,ends.size()):
+		var a: Vector3 = ends[i-1]
+		var b: Vector3 = ends[i]
+		var run := a.distance_to(b)
+		var edge := (b-a)/run
+		var normal := edge.cross(Vector3.UP)
+		var basis := Basis(edge,Vector3.UP,normal)
+		var mid := (a+b)*.5
+		hill.piece(mid-Vector3.UP*1.38,Vector3(run+.006,2.76,.054),"ridge_stone",basis)
+		hill.piece(mid-Vector3.UP*.044,Vector3(run+.004,.092,.12),"9d9586",basis)
+		for j in ceili(run/.47):
+			var p := a+edge*(.19+j*.47)
+			if p.distance_to(a)<run-.06:
+				hill.piece(p-Vector3.UP*.042+normal*.061,Vector3(.008,.088,.004),"635e55",basis)
+
+	# 현관참 옆 물받이는 계단의 유효 폭을 비워 둔다.
+	var pipes := {}
+	var drain := Vector3(143.397,38.57,-157.83)
+	hill.tube(pipes,drain,.034,2.42,"a19f92")
+	for h: float in [-.9,.02,.97]:
+		hill.tube(pipes,drain+Vector3.UP*h,.042,.041,"63615c")
+	hill.span(drain+Vector3.UP*1.185,Vector3(143.19,39.86,-157.83),.067,.066,"9b998c")
+	hill.finish_tubes(pipes)
+	# 집 사이 좁은 틈의 흙을 따라 자란 관목. 창과 아홉 단 입구는 가리지 않는다.
+	hill.piece(Vector3(142.77,39.785,-159.56),Vector3(.69,.103,1.21),"75634f")
+	for j in 6:
+		var z := -159.05-.191*j
+		beds.append(["shrub",142.72+.14*cos(j*1.8),39.74,z,.29+.11*cos(j*.95),j*2.17])
+		beds.append(["fern",143.03,39.81,z,.32+.10*sin(j*2.3),j*.84])
 
 # N142 왼쪽 갈림. 돌둑이 끝나는 지점에서 위쪽 참으로 돌아 나갈 수 있다.
 const SPUR := [Vector3(145.87,37.39,-157.82), Vector3(145.84,37.63,-158.36),
