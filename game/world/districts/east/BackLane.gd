@@ -359,46 +359,75 @@ func rust(house: Dictionary,height: Callable) -> void:
 	pipe([Vector3(8.02,3.5,.17),Vector3(8.02,.14,.17),Vector3(6.3,.16,.17)],.018,GREY)
 	outdoor(5.35,stand(5.35,.40,height)+.10,.40,.76,.56)
 	# 살창
-	b(8.75,2.40,.15,1.16,.90,.05,"3a2c22")
-	b(8.75,2.40,.18,1.04,.78,.02,"2a3032")
+	b(8.90,2.56,.15,1.32,.90,.05,"3a2c22")
+	b(8.90,2.56,.18,1.20,.78,.02,"2a3032")
 	for i in 11:
-		b(8.27+i*.096,2.40,.22,.030,.84,.03,"33251d")
-	for y: float in [2.0,2.80]:
-		b(8.75,y,.22,1.14,.045,.05,"33251d")
+		b(8.36+i*.108,2.56,.22,.034,.86,.03,"33251d")
+	for y: float in [2.14,2.98]:
+		b(8.90,y,.22,1.30,.045,.05,"33251d")
+	south_end()
 	for item: Array in [[6.15,4.86,1.6,.82],[9.9,4.9,.9,.8]]:
 		window(item[0],item[1],item[2],item[3],FACE,"3b332d")
 		b(item[0],item[1]+item[3]*.5+.10,.28,item[2]+.3,.045,.34,DARK)
 	bundle(.3,w,3.50,.21)
 	close("BackRust_")
 	# 벽에 붙어 선 전봇대
-	var y := stand(9.72,.32,height)
-	var foot := wall*Vector3(9.72,y,.32)
+	var y := stand(8.60,.34,height)
+	var foot := wall*Vector3(8.60,y,.34)
 	var saved := wall
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	tube(tubes,foot+Vector3.UP*4.1,.135,8.2,"8f8f89")
+	tube(tubes,foot+Vector3.UP*4.1,.095,8.2,"8f8f89")
 	for h: float in [2.2,4.4,6.3]:
-		tube(tubes,foot+Vector3.UP*h,.142,.05,"5d5f5c")
+		tube(tubes,foot+Vector3.UP*h,.101,.05,"5d5f5c")
 	finish_tubes(tubes,16)
 	wall = saved
-	b(9.72,7.4,.32,.10,.10,1.1,"6b6f6c")
+	b(8.60,7.4,.34,.10,.10,1.1,"6b6f6c")
 	close("BackPole_")
+
+# 온수기, 배관 다발, 흰 벽과 유리문(N310 H090·H135)
+func south_end() -> void:
+	b(9.13,1.86,.24,.44,.62,.22,"c9c8be")
+	b(9.13,2.05,.355,.34,.035,.012,"4a4a48")
+	b(9.13,1.62,.355,.30,.05,.012,"8d8d86")
+	b(9.28,1.70,.357,.09,.05,.010,"a4372f")
+	for x: float in [9.02,9.10,9.24]:
+		pipe([Vector3(x,1.55,.24),Vector3(x,-.05,.22)],.026,PVC)
+	b(9.50,1.98,.22,.19,.26,.15,"b5b3a7")
+	b(9.50,2.02,.30,.12,.09,.012,"4d5554")
+	pipe([Vector3(9.50,3.3,.18),Vector3(9.50,.3,.18)],.018,STEELY)
+	pipe([Vector3(9.68,-.05,.20),Vector3(9.68,3.08,.20),Vector3(10.05,3.12,.20),Vector3(10.05,3.62,.20),Vector3(10.7,3.62,.20)],.042,PVC)
+	pipe([Vector3(9.79,-.05,.20),Vector3(9.79,2.92,.20),Vector3(10.6,2.98,.20),Vector3(10.6,3.9,.20)],.036,PVC)
+	b(10.36,1.24,.17,.72,2.36,.06,"b5b1ab")
+	b(10.36,1.30,.27,.40,.30,.15,"2a2826")
+	b(10.36,1.42,.35,.40,.03,.02,"4a4744")
+	b(10.10,2.24,.21,.14,.08,.012,"3d5a86")
+	hood(10.56,2.30,.20,.13)
+	b(11.02,1.22,.17,.62,2.32,.06,DARK)
+	b(11.02,1.40,.20,.50,1.76,.02,"53605d")
+	for i in 3:
+		b(10.86+i*.16,1.40,.22,.022,1.76,.02,DARK)
+	for i in 6:
+		b(11.02,.56+i*.34,.22,.50,.022,.02,DARK)
+	b(10.75,1.52,.23,.05,.30,.05,"6d4630")
+	piece(wall*Vector3(10.7,2.66,.40),Vector3(1.55,.05,.58),"353838",wall.basis*Basis(Vector3.RIGHT,.34))
+	b(11.0,-.02,.36,.66,.20,.44,"84847c")
 
 # --- 바닥 ---------------------------------------------------------------
 
 # 양쪽 벽 밑은 이끼 낀 콘크리트, 가운데는 물길을 덮은 회색 판석이다.
 func lane(height: Callable) -> void:
 	wall = Transform3D.IDENTITY
-	var left := [Vector2(262.87,67.14),Vector2(266.58,53.43),Vector2(267.11,49.75)]
-	var right := [Vector2(265.82,68.28),Vector2(269.38,57.51),Vector2(269.38,56.9),Vector2(270.94,49.55)]
+	var left := [Vector2(262.87,67.14),Vector2(266.58,53.43),Vector2(267.11,49.75),Vector2(267.9,49.5),Vector2(268.89,44.74)]
+	var right := [Vector2(265.82,68.28),Vector2(269.38,57.51),Vector2(269.38,56.9),Vector2(270.94,49.55),Vector2(271.19,49.18),Vector2(272.09,44.74)]
 	const STEP := .5
 	const GUTTER := .52
 	var cache := {}
 	var last := []
 	var run := 0.
-	var count := 37
+	var count := 47
 	for i in count+1:
-		var y := lerpf(67.55,49.75,float(i)/count)
+		var y := lerpf(67.55,44.80,float(i)/count)
 		var a := Vector2(edge_x(left,y),-y)
 		var c := Vector2(edge_x(right,y),-y)
 		var row := []

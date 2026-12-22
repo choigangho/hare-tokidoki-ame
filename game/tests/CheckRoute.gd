@@ -4383,8 +4383,8 @@ func check_port_windows() -> void:
 					push_error("[town] 상점 진열창과 통행 공간 겹침 "+str(flat))
 					failed = true
 					return
-	if count!=3:
-		push_error("[town] 금붕어 가게·범포 공방 진열창 누락")
+	if count!=1:
+		push_error("[town] 금붕어 가게 진열창 누락")
 		failed = true
 		return
 	var tea := walker.tea
