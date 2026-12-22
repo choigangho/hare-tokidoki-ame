@@ -1,6 +1,8 @@
 extends "res://world/buildings/Shop.gd"
 ## N290 둘레의 상점가 바닥과 앞면. 원본의 지붕은 Arcade.gd에서 만든다.
 ## 벽 위치는 기존 집 윤곽을 쓰고, 칸 나눔과 마감은 N290·N297·N277 수평 사진에서 읽었다.
+const BEND := 5.
+const LEAN := .05
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
@@ -69,10 +71,15 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	tube(tubes,foot+Vector3.UP*.16,.15,.32,"65706a")
 	# 처마보다 바깥에 선 기둥은 처마까지 가로대를 뻗는다.
 	var s := (foot.x-278.6)*-ALONG.y+(foot.z+78.)*ALONG.x
-	var reach := maxf(-s-2.3,s-3.3)
+	var a := (foot.x-278.6)*ALONG.x+(foot.z+78.)*ALONG.y
+	var reach := maxf(-s-2.3-lean(a),s-3.3+lean(a))
 	if reach>.05:
 		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
 	street_disc(foot,out)
+
+# 아케이드 지붕은 N277 동쪽 5 m부터 서쪽으로 갈수록 북쪽 집에 다가간다(N297 사진, 입구에서 약 1.5 m).
+func lean(a: float) -> float:
+	return maxf(0.,BEND-a)*LEAN
 
 func mast(tubes: Dictionary,foot: Vector3,out: Vector3) -> void:
 	for x: float in [-.075,.075]:

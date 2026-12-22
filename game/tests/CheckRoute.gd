@@ -3942,8 +3942,9 @@ func check_avenue() -> void:
 	# 난간 안쪽 보도에서 끝을 돌아 어귀를 건너고, 화단과 건물 사이 넓은 포장으로 간다.
 	for shift: float in [0.,.35,.7]:
 		var path := PackedVector3Array()
-		for flat: Vector2 in [Vector2(251.6,-78.6),Vector2(251.75,-76.4),Vector2(252.75,-73.7),
-				Vector2(251.6,-71.4+shift),Vector2(247.6,-68.6+shift),Vector2(243.6,-65.7+shift*.3)]:
+		# 어귀의 지붕 기둥과 파란 아치는 가게 쪽으로 돌아간다.
+		for flat: Vector2 in [Vector2(251.6,-78.6),Vector2(251.75,-76.4),Vector2(252.75,-73.95),
+				Vector2(254.35,-72.75),Vector2(253.6,-70.9+shift),Vector2(251.2,-70.6+shift),Vector2(247.6,-68.6+shift),Vector2(243.6,-65.7+shift*.3)]:
 			var p := Vector3(flat.x,walker.height_at(flat),flat.y)
 			if not p.is_finite():
 				push_error("[town] 삼거리 보행면 누락")
