@@ -20,7 +20,7 @@
 - F6 상점가에는 사진에 있는 아케이드를 허용한다. 첫 구간은 전후를 보여 주고 비를 맞는 장면(c3_10)을 살린다.
 - 마을 전반이나 이야기 장소·줄거리가 바뀌는 안은 작은 구간의 전후 화면을 먼저 사용자에게 보여 준다. 답을 기다리는 동안 독립된 작업을 진행한다.
 - 기존 모델과 재질, `~/hare-cache/FabLibrary`, `game/assets/textures/gen`, `game/assets/props`를 활용한다. 적합한 것이 없으면 직접 만든다. 쓴 Fab 묶음은 진행표에 남긴다.
-- F6는 장면의 완성도를 높이고 8 GB 맥에서 부드럽게 걷도록 최적화한다. 본편 실행과 검사는 [README](README.md), 제작은 [마을](docs/world/README.md)과 [GDScript](docs/work/GODOT.md)를 참고한다.
+- F6는 장면의 완성도를 먼저 챙긴다. 8 GB 맥에서 30fps 아래로 내려가지 않으면 된다(2026-12-23 사용자 결정). 60fps를 맞추려고 모습을 덜어 내지 않는다. 본편 실행과 검사는 [README](README.md), 제작은 [마을](docs/world/README.md)과 [GDScript](docs/work/GODOT.md)를 참고한다.
 
 ## 동서 협업과 보고
 
