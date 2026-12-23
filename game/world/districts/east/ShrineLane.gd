@@ -144,11 +144,11 @@ func tile_face(tool: SurfaceTool,at: Array,normals: Array,out: Vector3) -> void:
 		tool.set_normal(normals[k])
 		tool.add_vertex(at[k])
 
-func tiled(tool: SurfaceTool,title: String) -> void:
+func tiled(tool: SurfaceTool,title: String,rough := .55) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
-	mat.roughness = .55
+	mat.roughness = rough
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = tool.commit()
