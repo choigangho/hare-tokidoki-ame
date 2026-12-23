@@ -789,6 +789,12 @@ func _ready() -> void:
 		stone_niche.build_niche(village)
 		walker.lamp_posts.append_array(stone_niche.feet)
 		# [구역 E35]
+		for part: Array in [[preload("res://world/districts/east/PassClimb.gd"),"PassClimb","build_climb"],[preload("res://world/districts/east/ShrineFork.gd"),"ShrineFork","build_fork"]]:
+			var place: Node3D = part[0].new()
+			place.name = part[1]
+			add_child(place)
+			place.call(part[2],village,walker.height_at)
+			walker.lamp_posts.append_array(place.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
