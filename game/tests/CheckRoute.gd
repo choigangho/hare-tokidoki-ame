@@ -173,6 +173,7 @@ func run() -> void:
 		check_tea_lane()
 		check_hill_end()
 		# [구역 E01]
+		check_stair_parking()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		check_school_road()
@@ -2019,6 +2020,24 @@ func check_hill_end() -> void:
 	print("[town] 위 골목 어귀의 비탈과 계단 왕복 통과")
 
 # [구역 E01]
+# 육교 계단 발치. 세워 둔 자전거와 스쿠터는 막고, 그 사이로 계단을 오르내리는 길은 비어 있어야 한다.
+func check_stair_parking() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("StairCorner").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 계단 앞 자전거·칠판 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(268.5,-73.8),Vector2(267.5,-76.6),Vector2(267.25,-79.6)],[Vector2(262.4,-74.0),Vector2(266.2,-75.0),Vector2(271.2,-76.4)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 육교 계단 앞 두 줄 왕복 통과")
+
 # [구역 E02]
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # N172 큰 계단 밑 찻길과 N129 학교 옆길. 넓어진 폭을 세 줄로 오가고 석축·난간으로는 못 들어간다.
