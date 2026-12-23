@@ -166,6 +166,9 @@ void fragment() {
 	t = unpack(t,range.y);
 	s *= s;
 	float r = unpack(texture(map_safe,at).rrr,range.z).r;
+	// 옆에서 거의 모서리로 보이는 세로 면(창 옆면 따위)은 한 화소보다 가늘어 볕이 흰 점선으로 끊긴다. 그만큼 눕혀 볼 때만 볕을 뺀다.
+	float lean = abs(dot(normalize(spot-eye),n));
+	s *= mix(smoothstep(.01,.06,lean),1.,smoothstep(.3,.7,abs(n.y)));
 	vec3 light = d*day+t*tube*lamp.x+s*sun+r*safe;
 	vec3 color = base*light;
 	// 한 화소보다 가는 모서리는 비침을 끈다. 켜 두면 멀리서 흰 점선으로 끊어져 보인다.

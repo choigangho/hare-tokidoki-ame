@@ -66,11 +66,16 @@ func crossing(i: int) -> void:
 		if i==1:
 			foot.y -= .32*sign_side
 		var north_gate := i==0 and sign_side<0.
-		stand.piece(foot+Vector3.UP*.41,Vector3(.32,1.46,.28),"e27c28" if north_gate else "cfa641")
+		if i==1:
+			# 참배길 쪽은 차단봉 받침이 따로 있어 경보기 기둥의 콘크리트 기초만 둔다.
+			stand.piece(foot+Vector3.UP*.02,Vector3(.34,.68,.34),"8a857a")
+			stand.piece(foot+Vector3.UP*.8,Vector3(.10,1.0,.10),"454e48")
+		else:
+			stand.piece(foot+Vector3.UP*.41,Vector3(.32,1.46,.28),"e27c28" if north_gate else "cfa641")
+			stand.piece(foot+Vector3.UP*1.098,Vector3(.36,.17,.32),"414640")
 		if north_gate:
 			for k in 4:
 				stand.piece(foot+Vector3(0,.21+.221*k,-.145),Vector3(.35,.094,.014),"302e2b",Basis(Vector3.BACK,.52))
-		stand.piece(foot+Vector3.UP*1.098,Vector3(.36,.17,.32),"414640")
 		var arm := Parts.new()
 		stand.add_child(arm)
 		arms.append(arm)
@@ -91,8 +96,19 @@ func crossing(i: int) -> void:
 		if i==1:
 			stand.piece(foot+Vector3.UP*1.52,Vector3(.078,2.29,.078),"454e48")
 			for angle: float in [-.68,.68]:
-				stand.piece(foot+Vector3.UP*2.65,Vector3(1.04,.124,.055),"edbb3a",Basis(Vector3.BACK,angle))
-			stand.piece(foot+Vector3.UP*2.15,Vector3(.83,.315,.21),"23282b")
+				var arms_axes := Basis(Vector3.BACK,angle)
+				# 노랑과 검정이 번갈아 드는 교차판
+				for k in 7:
+					stand.piece(foot+Vector3.UP*2.65+arms_axes.x*(k-3)*.149,Vector3(.149,.124,.055),"edbb3a" if k%2==0 else "26292a",arms_axes)
+			stand.piece(foot+Vector3.UP*2.15,Vector3(.62,.07,.07),"3a3e3b")
+			# 꺼져 있을 때도 보이는 둥근 판과 어두운 붉은 유리, 그 위의 챙
+			var plates := {}
+			for j: float in [-1.,1.]:
+				var disc := foot+Vector3(j*.223,2.15,.062*sign_side)
+				stand.tube(plates,disc,.205,.035,"1f2224",0.,PI*.5)
+				stand.tube(plates,disc+Vector3(0,0,.03*sign_side),.112,.05,"6b211d",0.,PI*.5)
+				stand.piece(disc+Vector3(0,.125,.09*sign_side),Vector3(.22,.014,.17),"1f2224")
+			stand.finish_tubes(plates,18)
 			beacon(i,foot+Vector3(0,2.15,.112*sign_side),.223)
 	if i==0:
 		for side: float in [-1.,1.]:
