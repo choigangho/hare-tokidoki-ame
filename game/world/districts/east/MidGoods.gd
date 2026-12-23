@@ -60,12 +60,10 @@ func archive(height: Callable) -> void:
 
 # 북쪽: 기둥에 묶은 우측통행 표지(N277 H000)와 셔터 앞 화분(H045)
 func north(height: Callable) -> void:
-	var post := Vector3.INF
-	for foot: Vector3 in (get_parent().get_node("Arcade") as Node).get("feet"):
-		if Vector2(foot.x-280.96,foot.z+82.21).length()<Vector2(post.x-280.96,post.z+82.21).length():
-			post = foot
+	# HighStreet.gd의 posts()가 세우는 북쪽 기둥 자리
+	var post := Vector3(280.75,level(Vector2(280.75,-82.04),height,{}),-82.04)
 	var out := Vector3(-ALONG.y,0,ALONG.x)
-	gear.put("mouth_keep_right",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)-.30),post+Vector3.UP*2.72+out*.17))
+	gear.put("mouth_keep_right",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)-.30),post+Vector3.UP*2.58+out*.17-Vector3(ALONG.x,0,ALONG.y)*.20))
 	for pot: Array in [["pot_camellia",283.98,-83.24,1.05,.4],["pot_geranium",284.36,-83.06,1.1,1.9],["pot_shrub",284.62,-83.36,.95,2.8]]:
 		var at := Vector2(pot[1],pot[2])
 		var foot := Vector3(at.x,level(at,height,{})+.014,at.y)

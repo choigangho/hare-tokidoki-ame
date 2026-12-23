@@ -76,7 +76,7 @@ def _(p, far):
 
 @prop('mouth_rope_post', '줄을 거는 은색 기둥. 높이 0.92 m, 둥근 받침. 띠는 감겨 있다')
 def _(p, far):
-    n = 14 if far else 36; p.mat('chrome', '#ffffff', .22, .75, tex=paint('#b4b6b4', 311, 128, streak=.18, dirt=.35, edge=.03, fade=.10)); p.mat('red', '#a3262b', .55); p.mat('black', '#1d1e20', .6)
+    n = 14 if far else 36; p.mat('chrome', '#ffffff', .42, .15, tex=paint('#9a9b98', 311, 128, streak=.18, dirt=.35, edge=.03, fade=.10)); p.mat('red', '#a3262b', .55); p.mat('black', '#1d1e20', .6)
     p.lathe('black', [(.158, 0), (.158, .006)], n=n, cap1=False); p.lathe('chrome', [(.162, .005), (.163, .010), (.158, .017), (.120, .026), (.060, .036), (.036, .044), (.031, .054), (.0255, .060)], n=n, cap0=False, cap1=False)
     p.lathe('chrome', [(.0255, .055), (.0255, .800), (.031, .806), (.031, .815)], n=n // 2, cap0=False); p.lathe('black', [(.031, .815), (.031, .893), (.028, .897)], n=n // 2, cap0=False); p.lathe('chrome', [(.031, .893), (.032, .900), (.030, .914), (.018, .921), (0.001, .923)], n=n // 2, cap0=False, cap1=False)
     p.rbox('red', -.016, .016, -.0345, -.026, .826, .884, r=.003, seg=1)
