@@ -48,7 +48,7 @@ void fragment() {
 	vec2 px = max(fwidth(q),vec2(.0006));
 	float joint = max(1.-smoothstep(.003,.004+px.x,near.x),1.-smoothstep(.003,.004+px.y,near.y));
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
-	vec3 col = mix(vec3(.066,.062,.057),vec3(.215,.20,.18),speck)*(.86+.18*id+.40*fine);
+	vec3 col = mix(vec3(.092,.087,.080),vec3(.215,.20,.18),speck)*(.86+.18*id+.40*fine);
 	col *= mix(1.,.86,side);
 	// 계단 쪽으로 건너는 띠. 길 방향으로 눕고 끝이 조금씩 어긋난다.
 	float pale = 0.;
@@ -73,8 +73,8 @@ void fragment() {
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
 	// 서쪽 어귀(N295·N297)로 갈수록 푸른 회색이 된다.
 	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
-	vec3 inner = mix(vec3(1.68,1.66,1.60),vec3(1.46,1.31,1.09),smoothstep(5.,18.,q.x));
-	col *= mix(vec3(1.80,1.90,2.02),inner,smoothstep(-15.,-2.,q.x));
+	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
+	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	ALBEDO = col;
 	ROUGHNESS = mix(.74,.9,speck);
 }
