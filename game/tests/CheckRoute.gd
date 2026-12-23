@@ -1467,6 +1467,19 @@ func check_rail_landing() -> void:
 			failed = true
 			return
 	print("[town] N224·225 대문 앞 세 줄 왕복과 담·철문 충돌 통과")
+	# 목욕탕 뒤 내리막에서 삼거리를 돌아 선로 계단 아래까지 중간 초기화 없이 왕복한다.
+	var through := HareBath.Lane.centerline()
+	var lower := HareBath.Lane.lower_route()
+	for point in lower:
+		if (point-through[-1]).dot(HareBath.Lane.OUT)>.1 and (lane[-1]-point).dot(HareBath.Lane.OUT)>.1:
+			through.append(point)
+	lane.reverse()
+	through.append_array(lane)
+	for t: float in [13.76,12.55,10.02,8.4,5.9,2.41,.72]:
+		through.append(stair.to_global(Vector3(0,0,-t)))
+	follow_three_lines(through,.12)
+	if failed: return
+	print("[town] 목욕탕 뒤에서 삼거리·대문을 거쳐 선로 계단 아래까지 연속 세 줄 왕복 통과")
 	# 보행 격자에 들어 있지 않은 집 장식도 실제 배치한 부재마다 확인한다.
 	var pieces: Array[AABB] = []
 	# 그래픽 장치가 없으면 MultiMesh가 단위 변환만 반환한다.

@@ -942,7 +942,7 @@ func ring_bank(f: HareStructure,stone: Texture2D) -> void:
 	bank.mesh = face.commit()
 	bank.material_override = mat
 	f.add_child(bank)
-	f.piece(Vector3(11.957,-.81,-.758),Vector3(.198,1.734,.265),"4a4642")
+	f.piece(Vector3(11.957,-.81,-.786),Vector3(.198,1.734,.209),"4a4642")
 	f.piece(Vector3(16.554,-.759,-.866),Vector3(.644,2.83,.367),"4b443f")
 	for j in 12:
 		var x := 16.21+.058*sin(j*4.)
@@ -1001,13 +1001,15 @@ func garden_steps(f: HareStructure,stone: Texture2D) -> void:
 		var depth := RUN if j<COUNT-1 else .986
 		var cx := edge-depth*.5
 		var h := height+1.96
-		f.piece(Vector3(cx,height-h*.5,-1.043),Vector3(depth+.001,h,.976),"393435" if j%3 else "3f393a")
-		f.piece(Vector3(cx+.006,height-.019,-1.043),Vector3(depth+.012,.038,.967),["5a5250","56504d","625b58","544e49"][j%4])
-		f.piece(Vector3(edge+.013,height-.032,-1.046),Vector3(.018,.029,.96),"494342",Basis(Vector3.BACK,-.31))
+		# 윗참과 문틀을 물려 골목 쪽 석축과 상단 블록을 드러낸다.
+		var inset := .094 if j==COUNT-1 else 0.
+		f.piece(Vector3(cx,height-h*.5,-1.043-inset),Vector3(depth+.001,h,.976-inset*2.),"393435" if j%3 else "3f393a")
+		f.piece(Vector3(cx+.006,height-.019,-1.043-inset),Vector3(depth+.012,.038,.967-inset*2.),["5a5250","56504d","625b58","544e49"][j%4])
+		f.piece(Vector3(edge+.013,height-.032,-1.046-inset),Vector3(.018,.029,.96-inset*2.),"494342",Basis(Vector3.BACK,-.31))
 	# 윗참의 목문과 짧은 처마.
-	f.piece(Vector3(11.1,1.432,-1.18),Vector3(.14,2.02,1.18),"211a17")
+	f.piece(Vector3(11.1,1.432,-1.25),Vector3(.14,2.02,1.04),"211a17")
 	for k in 15:
-		f.piece(Vector3(11.183,1.41,-1.63+.07*k),Vector3(.034,1.89,.063),"382523" if k%3 else "2a1d19")
+		f.piece(Vector3(11.183,1.41,-1.71+.066*k),Vector3(.034,1.89,.063),"382523" if k%3 else "2a1d19")
 	f.piece(Vector3(11.255,2.484,-1.17),Vector3(.811,.103,1.51),"241e20",Basis(Vector3.BACK,-.18))
 	f.span(Vector3(12.267,1.165,-1.78),Vector3(12.104,2.34,-1.67),.131,.113,"322b28")
 	f.span(Vector3(12.104,2.34,-1.67),Vector3(11.66,3.165,-1.69),.101,.088,"322b28")
@@ -1116,7 +1118,7 @@ func east_exit(f: HareStructure,stone: Texture2D,asphalt: Material) -> void:
 	var turn := HareStructure.new()
 	turn.name = "LowerBathTurn"
 	f.add_child(turn)
-	lower_turn(turn)
+	lower_turn(turn,stone)
 	turn.finish_parts()
 
 func exit_bank(f: HareStructure,stone: Texture2D) -> void:
@@ -1277,7 +1279,7 @@ func red_siding(f: HareStructure) -> void:
 		f.piece(Vector3(18.899,h,.704),Vector3(.12,.044,.084),"453937")
 
 # N204 모서리부터 지붕과 창은 수평으로 두고 석축만 아래 도로를 따라 높아진다.
-func lower_turn(f: HareStructure) -> void:
+func lower_turn(f: HareStructure,stone: Texture2D) -> void:
 	# 붉은 외벽의 끝에서 함석이 어두운 갈색으로 꺾인다.
 	f.piece(Vector3(19.042,-2.642,1.06),Vector3(.392,2.43,.856),"762f26")
 	f.piece(Vector3(19.041,-1.414,1.073),Vector3(.476,.108,1.096),"2b2423")
@@ -1317,11 +1319,33 @@ func lower_turn(f: HareStructure) -> void:
 	f.piece(Vector3(20.728,-3.288,2.545),Vector3(.171,.047,1.352),"36363b")
 	f.piece(Vector3(20.761,-1.765,2.788),Vector3(.044,.038,2.16),"a9a8ab")
 	# 돌담을 한 번 접어 길모퉁이까지 돌린다.
-	f.piece(Vector3(18.982,-2.17,-.967),Vector3(.54,3.212,.772),"3e3734")
-	for j in 9:
-		for k in 2:
-			f.piece(Vector3(18.864+k*.263,-.755-.317*j,-.565),Vector3(.247,.301,.079),"544a45" if (j+k)%3 else "4b433f",Basis(Vector3.BACK,.05*sin(j+k)))
-		f.piece(Vector3(19.248,-.748-.317*j,-.973),Vector3(.087,.297,.735),"574c46" if j%2 else "49433d")
+	f.piece(Vector3(18.999,-2.17,-.95),Vector3(.562,3.212,.806),"3e3734")
+	# 한 돌의 앞면과 돌아간 면이 모서리에서 같은 꼭짓점을 공유한다.
+	var bank := SurfaceTool.new()
+	bank.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 203
+	var top := -.619
+	for row in 10:
+		var low := top-rng.randf_range(.287,.377)
+		var joint := rng.randf_range(18.928,19.089)
+		var corner := Vector3(19.287,0,-.54)
+		var split := Vector3(corner.x,0,rng.randf_range(-1.154,-.849))
+		var tint := Color("302e34").lerp(Color("514c4b"),rng.randf())
+		corner_stone(bank,Vector3(18.744,0,corner.z),Vector3(joint-.012,0,corner.z),top,low,tint.darkened(.2),rng)
+		corner_stone(bank,Vector3(joint,0,corner.z),corner,top,low,tint,rng)
+		corner_stone(bank,corner,split,top,low,tint,rng)
+		corner_stone(bank,split-Vector3.BACK*.011,Vector3(corner.x,0,-1.37),top,low,tint.lightened(.08),rng)
+		top = low
+	bank.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = stone
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var end_wall := MeshInstance3D.new()
+	end_wall.mesh = bank.commit()
+	end_wall.material_override = mat
+	f.add_child(end_wall)
 	f.piece(Vector3(18.992,-.604,-.945),Vector3(.654,.151,.873),"28677c",Basis(Vector3.BACK,.042))
 	# 짧은 석축 위의 사선 손잡이는 좁은 길로 벌어지지 않게 붙인다.
 	for row in 6:
@@ -1344,3 +1368,15 @@ func lower_turn(f: HareStructure) -> void:
 	f.finish_tubes(tubes,12)
 	f.span(Vector3(20.556,1.693,-.29),Vector3(20.95,-.722,2.83),.015,.015,"24232a")
 	f.span(Vector3(20.556,2.492,-.29),Vector3(19.029,-.538,2.004),.013,.013,"29272a")
+
+func corner_stone(mesh: SurfaceTool,a: Vector3,b: Vector3,top: float,low: float,tint: Color,rng: RandomNumberGenerator) -> void:
+	var normal := a.direction_to(b).cross(Vector3.UP)
+	var mid := a.lerp(b,rng.randf_range(.38,.63))+Vector3.UP*(top+low)*.5+normal*rng.randf_range(.008,.024)
+	var rim := [a+Vector3.UP*(top-.006),a+Vector3.UP*(low+.005),
+			a.lerp(b,.31)+Vector3.UP*(low+.012)+normal*.016,b+Vector3.UP*(low+.005),
+			b+Vector3.UP*(top-.006),a.lerp(b,.64)+Vector3.UP*(top-.015)+normal*.011]
+	for k in rim.size():
+		for pt: Vector3 in [mid,rim[(k+1)%rim.size()],rim[k]]:
+			mesh.set_color(tint if pt==mid else tint.darkened(.28))
+			mesh.set_uv(Vector2(pt.x-pt.z,pt.y)*1.31)
+			mesh.add_vertex(pt)
