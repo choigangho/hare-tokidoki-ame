@@ -12,6 +12,8 @@ const WAYS := [
 	[Vector2(270.5,206.0),Vector2(272.3,208.7),Vector2(276.4,210.9),Vector2(282.6,213.6),Vector2(286.9,217.4),Vector2(289.0,220.4)],
 	[Vector2(270.5,206.0),Vector2(266.8,208.9),Vector2(263.4,212.7)]]
 const NEEDLES := ["3d5c2e","4a6e36","34532a","5a7c40"]
+const PineBark := preload("res://world/districts/east/PineBark.gd")
+var pine_bark: ShaderMaterial
 ## 마당에 선 녹나무 세 그루의 밑동과 줄기 굵기. 자리는 game/generated/trees.json과 같다.
 const CAMPHORS := [[Vector3(273.758,25.035,-205.908),.46],[Vector3(298.506,25.318,-209.74),.54],[Vector3(298.19,25.36,-223.92),.60]]
 var rng := RandomNumberGenerator.new()
@@ -384,39 +386,12 @@ func camphor_foot(foot: Vector3,r: float) -> void:
 			continue
 		card(Vector3(p.x,y+.012,-p.y),Vector3(.034,.058,.004)*rng.randf_range(.8,1.3),["8a6a35","6f4a26","9a8a3e","5d7a35"][k%4],Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,-PI*.5+rng.randf_range(-.22,.22)))
 
-# 마디 없이 휘어 오르는 소나무 줄기. 밑동은 조금 벌어진다.
+# 마디 없이 휘어 오르는 소나무 줄기. 껍질과 뿌리는 PineBark.gd가 만든다.
 func pine_trunk(spine: Array,low: float,high: float) -> void:
-	const SIDES := 12
-	const PARTS := 6
-	var line := PackedVector3Array()
-	for k in spine.size()-1:
-		for i in PARTS:
-			line.append((spine[k] as Vector3).cubic_interpolate(spine[k+1],spine[maxi(k-1,0)],spine[mini(k+2,spine.size()-1)],float(i)/PARTS))
-	line.append(spine[-1])
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in line.size():
-		var t := float(i)/(line.size()-1)
-		var way := line[maxi(i-1,0)].direction_to(line[mini(i+1,line.size()-1)])
-		var side := way.cross(Vector3.BACK).normalized()
-		var up := side.cross(way)
-		var r := lerpf(low,high,t)*(1.+.45*pow(maxf(0.,1.-t*5.),2.))
-		for j in SIDES+1:
-			var angle := TAU*j/SIDES
-			var knot := 1.+.10*sin(angle*3.+i*1.3)+.09*sin(angle*5.-i*2.1)
-			tool.set_uv(Vector2(float(j)/SIDES,t*4.))
-			tool.add_vertex(line[i]+(side*cos(angle)+up*sin(angle))*r*knot)
-	for i in line.size()-1:
-		for j in SIDES:
-			var a := i*(SIDES+1)+j
-			for q: int in [a,a+1,a+SIDES+2,a,a+SIDES+2,a+SIDES+1]:
-				tool.add_index(q)
-	tool.generate_normals()
-	tool.set_material(part_material("s#46392f"))
-	var node := MeshInstance3D.new()
+	if not pine_bark:
+		pine_bark = PineBark.bark("6a5748","3f332a",13.,10.)
+	var node := PineBark.trunk(spine,low,high,(spine[0] as Vector3).y+.3,pine_bark)
 	node.name = "PineTrunk"
-	node.mesh = tool.commit()
-	node.visibility_range_end = 140.
 	add_child(node)
 
 # 접시 갓을 씌운 가로등과 글 없는 돌기둥
