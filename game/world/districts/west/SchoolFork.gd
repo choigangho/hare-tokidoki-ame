@@ -37,6 +37,7 @@ static func worn_flight(hill: HareHill,lips: Array) -> void:
 	marks.finish()
 
 static func bank(hill: HareHill) -> void:
+	white_house(hill)
 	# 왼쪽 샛길과 오른쪽 부채꼴 첫 단 사이에서 길 쪽으로 낮아진다.
 	var rim := PackedVector3Array([Vector3(171.38,29.23,-183.35),Vector3(172.65,29.18,-183.35),
 		Vector3(173.38,28.69,-183.34),Vector3(174.16,28.27,-183.33),
@@ -370,6 +371,14 @@ static func stair_boards(hill: HareHill,edge: PackedVector3Array) -> void:
 
 static func surface(tint: String) -> Material:
 	var mat := StandardMaterial3D.new()
+	if tint=="school_white":
+		mat.albedo_texture = HarePictures.gen("p_plaster_smooth","Color")
+		mat.normal_enabled = true
+		mat.normal_texture = HarePictures.gen("p_plaster_smooth","NormalGL")
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE*.41
+		return mat
 	var rock := tint=="school_rock"
 	var key := "p_stone_ishigaki" if rock else "p_wood_vertical"
 	mat.albedo_texture = HarePictures.gen(key,"Color")
@@ -484,3 +493,75 @@ static func folded_roof(hill: HareHill) -> void:
 	mat.roughness = .72
 	mat.albedo_color = Color(.66,.717,.838)
 	hill.add_child(roof)
+
+# N098 45·90도. 함석담과 툇마루 사이 흰 집. 보이지 않는 뒤쪽 폭은 윗길을 남겨 추정.
+static func white_house(hill: HareHill) -> void:
+	var corner := Vector3(174.62,28.56,-181.96)
+	var base := PackedVector3Array([corner,Vector3(174.62,28.56,-179.39),
+		Vector3(171.97,29.36,-179.39),Vector3(171.97,29.36,-181.96),corner])
+	hill.wall_boundary(base)
+	hill.wall_boundary(PackedVector3Array([Vector3(174.81,27.57,-181.82),Vector3(174.81,27.57,-180.94)]))
+	if DisplayServer.get_name()=="headless":
+		return
+	hill.piece(Vector3(173.295,27.89,-180.675),Vector3(2.65,2.24,2.57),"ridge_stone")
+	hill.piece(Vector3(173.22,31.24,-180.675),Vector3(2.5,4.56,2.57),"school_white")
+	# 교정 쪽으로 물을 흘리는 낮은 지붕. 처마 아래까지 벽 높이를 맞춘다.
+	for i in 10:
+		var height := .044*(9-i)
+		hill.piece(Vector3(172.095+.25*i,33.49+height*.5,-180.675),Vector3(.25,.071+height,2.57),"school_white")
+	var pitch := Basis(Vector3.BACK,-.174)
+	hill.piece(Vector3(173.22,33.72,-180.675),Vector3(3.18,.095,3.05),"dbd5c5",pitch)
+	hill.piece(Vector3(173.22,33.79,-180.675),Vector3(3.23,.066,3.09),"5b4940",pitch)
+	hill.piece(Vector3(174.797,33.49,-180.675),Vector3(.104,.101,3.13),"53493d")
+	for i in 4:
+		var y := 28.27+.204*i
+		for j in 6:
+			hill.piece(Vector3(174.57,y,-181.743+.427*j),Vector3(.132,.199,.422),"9d9586" if (i+j)%3 else "938e80")
+	hill.piece(Vector3(174.558,29.019,-180.675),Vector3(.215,.076,2.62),"817e74")
+	for i in 3:
+		var z := -181.04+.64*i
+		hill.piece(Vector3(174.491,30.15,z),Vector3(.048,.814,.537),"494340")
+		hill.piece(Vector3(174.519,30.15,z),Vector3(.018,.748,.464),"879495")
+		hill.piece(Vector3(174.551,29.732,z),Vector3(.163,.044,.552),"ada99e")
+		hill.piece(Vector3(174.531,30.15,z),Vector3(.031,.759,.022),"c5c4b9")
+	for x: float in [172.48,173.21]:
+		hill.piece(Vector3(x,32.1,-181.986),Vector3(.715,1.09,.068),"494440")
+		hill.piece(Vector3(x,32.1,-182.025),Vector3(.63,1.,.018),"6a797d")
+	hill.piece(Vector3(172.845,31.539,-182.042),Vector3(1.55,.066,.22),"a49c8c")
+	# 전기함에서 내려오는 두 가닥과 흰 빗물받이.
+	var pipes := {}
+	hill.tube(pipes,Vector3(174.554,31.21,-180.72),.041,4.35,"c8c4b8")
+	for y: float in [29.26,30.95,32.93]:
+		hill.tube(pipes,Vector3(174.554,y,-180.72),.049,.043,"77756e")
+	hill.span(Vector3(174.554,33.37,-180.72),Vector3(174.792,33.48,-180.72),.079,.079,"c8c4b8")
+	var box := Vector3(174.553,30.1,-181.591)
+	hill.piece(box,Vector3(.16,.66,.437),"999a91")
+	hill.piece(box+Vector3.RIGHT*.088,Vector3(.031,.633,.408),"cdcabe")
+	hill.piece(box+Vector3(.112,.046,.15),Vector3(.027,.087,.018),"494741")
+	for dz: float in [-.105,.097]:
+		hill.tube(pipes,box+Vector3(.006,-.696,dz),.021,.749,"c9c4b5")
+		hill.tube(pipes,box+Vector3(.006,-.381,dz),.038,.095,"746d5f")
+	hill.tube(pipes,Vector3(174.01,32.04,-182.033),.027,2.98,"423e38")
+	for y: float in [30.86,32.33,33.41]:
+		hill.piece(Vector3(174.01,y,-181.997),Vector3(.072,.032,.108),"645f55")
+	hill.piece(Vector3(174.01,31.28,-182.063),Vector3(.148,.21,.119),"383635")
+	hill.finish_tubes(pipes,10)
+	var marks := HareMarks.new(2341098)
+	hill.add_child(marks)
+	marks.strip("foot",PackedVector3Array([Vector3(174.47,29.05,-181.94),Vector3(174.47,29.05,-179.4)]),Vector3.RIGHT,.38,.96)
+	for z: float in [-181.72,-180.94,-180.66,-179.64]:
+		marks.put("drip",Vector3(174.47,29.72,z),Vector3.RIGHT,Vector2(.26,.58),.59)
+		marks.put("stain",Vector3(174.638,28.45+.14*sin(z*7.),z),Vector3.RIGHT,Vector2(.47+.11*sin(z*3.),.62),.61)
+	marks.finish()
+	# 사진의 동네 안내도는 실제 지명 없이 골목과 운동장만 표시한다.
+	var board := Vector3(174.805,28.53,-181.38)
+	for dz: float in [-.358,.358]:
+		hill.piece(board+Vector3(0,-.577,dz),Vector3(.041,1.832,.041),"9c9e94")
+	hill.piece(board,Vector3(.043,.64,.876),"6d746e")
+	hill.piece(board+Vector3.RIGHT*.026,Vector3(.014,.603,.832),"d5d1bb")
+	hill.piece(board+Vector3(.035,.205,0),Vector3(.01,.111,.8),"ccbc84")
+	hill.piece(board+Vector3(.036,-.072,.2),Vector3(.012,.238,.235),"97ad99")
+	for dz: float in [-.265,-.128,.028]:
+		hill.piece(board+Vector3(.036,-.061,dz),Vector3(.011,.347,.012),"948879")
+	for dy: float in [-.16,.037]:
+		hill.piece(board+Vector3(.039,dy,-.143),Vector3(.008,.012,.422),"948879")

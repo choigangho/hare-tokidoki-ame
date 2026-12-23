@@ -1150,6 +1150,17 @@ func check_roof_lane() -> void:
 		follow_three_lines(path,.12)
 		if failed:
 			return
+	# 흰 집 기단 앞에서 학교 담과 자전거 사이를 지나 두 계단까지 왕복한다.
+	follow_three_lines(PackedVector3Array([Vector3(175.49,0,-178.16),Vector3(175.54,0,-180.6),
+		Vector3(175.62,0,-182.82),Vector3(175.65,0,-184.95)]),.17)
+	if failed:
+		return
+	for at: Vector3 in [Vector3(174.81,27.55,-181.38),Vector3(174.63,27.46,-180.53),Vector3(172.39,29.44,-181.96),
+			Vector3(171.98,29.63,-180.94)]:
+		if not walker.hill.blocked(Vector2(at.x,at.z),at.y):
+			push_error("[town] 학교 흰 집 기단 경계 "+str(at))
+			failed = true
+			return
 	# N098 샛길의 함석담과 석축 사이 아홉 단을 확인한다.
 	for i in 9:
 		var x := 172.895+.27*i

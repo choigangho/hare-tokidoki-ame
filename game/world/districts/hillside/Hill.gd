@@ -55,7 +55,7 @@ const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.g
 var hydrangea_house: HydrangeaHouse
 
 func part_material(tint: String) -> Material:
-	if tint in ["school_rock","school_oak","school_ash"]:
+	if tint in ["school_rock","school_oak","school_ash","school_white"]:
 		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:
 		return masonry
