@@ -4,7 +4,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 간판은 크기와 자리를 사진에 맞추고 상호는 지어냈다.
 const TIN := "6#586a7e"
 const FLASH := "465361"
-const BOARD := "3#74462f"
+const BOARD := "3#5d3b2b"
 const MORTAR := "2#b39a6d"
 const RIB := "6#a5a397"
 const CLOTHS := "8f7f52"
@@ -255,7 +255,7 @@ func south_row(house: Dictionary) -> void:
 	b(m*.5,3.67,.13,m+.02,.05,.20,"5a3a2b")
 	b(m*.5,2.58,.10,m,.24,.14,"2#b8a888")
 	b(m*.5,1.24,.04,m,2.52,.08,"2#a89a7e")
-	b(m*.5,.34,.055,m,.72,.09,"5#9a4b30")
+	b(m*.5,.34,.055,m,.72,.09,"5#7d4a38")
 	shutter(.12,1.05,.05,2.20,STEEL,.09)
 	b(1.52,2.26,.09,.36,.32,.04,PANE)
 	for i in 4:
@@ -355,7 +355,7 @@ func road_pole(height: Callable) -> void:
 	piece(top,Vector3(.09,.09,1.3),"4b4640")
 	# 서쪽 어귀 전봇대로 이어지는 전선
 	var next := Vector3(248.95,3.1+10.35,-63.35)
-	for k: float in [-.5,.5]:
+	for k: float in [-.5,.0,.5]:
 		var a := top+Vector3(0,.12,k)
 		var c := next+Vector3(k,0,0)
 		var last := a
