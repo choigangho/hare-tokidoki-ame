@@ -24,9 +24,11 @@ func build_row(village: Node3D) -> void:
 	blue_fence()
 	white_shed()
 	brown_end()
+	row_odds()
 	close("AlleyRow_")
 	frame(Vector3(253.7,0,-154.9),Vector3(-.9294,0,.3688))
 	west_end()
+	west_odds()
 	close("AlleyWest_")
 	gallery()
 	close("SchoolGallery_")
@@ -44,6 +46,71 @@ func pipe_at(points: Array,r: float,tint: String) -> void:
 	for p: Vector3 in points:
 		line.append(wall*p)
 	gear.pipe(line,r,tint)
+
+# 골목 집 창가와 문가의 살림. 이름은 지어냈다.
+func row_odds() -> void:
+	var odds := HareHouseOdds.new(wall)
+	odds.frost(3.36,4.54,19.0,19.71,.108,2,3)
+	odds.frost(22.58,23.52,19.19,19.71,-.088,2,5)
+	odds.frost(25.39,26.11,19.19,19.71,-.088,1,8)
+	odds.frost(32.05,32.95,18.64,19.46,-.532,2,11,"d8c9a2")
+	# 주황 집의 미닫이: 젖빛 유리 아래쪽과 안쪽 커튼
+	for i in 2:
+		var x := 15.31+i*.88
+		odds.frost(x-.38,x+.38,18.60,19.82,.098,1,14+i,"e2ddd0")
+		odds.box(Vector3(x,18.30,.098),Vector3(.76,.44,.004),"8b8f8c")
+		for k in 6:
+			odds.box(Vector3(x,18.13+k*.07,.102),Vector3(.74,.012,.006),"a5a9a5")
+	odds.rod(Vector3(15.66,18.95,.115),Vector3(15.66,19.10,.115),.012,.012,"d2d4cf",6)
+	odds.plate(Vector3(16.80,19.28,.062))
+	block_name("浜 岡",Vector3(16.80,19.28,.075),.055)
+	# 붉은 문: 테를 두른 판, 편지 구멍, 도어 렌즈
+	for item: Array in [[19.16,.72],[18.22,.40]]:
+		for y: float in [-.5,.5]:
+			odds.box(Vector3(24.12,item[0]+item[1]*y,-.072),Vector3(.60,.018,.012),"923a38")
+		for x: float in [-.30,.30]:
+			odds.box(Vector3(24.12+x,item[0],-.072),Vector3(.018,item[1],.012),"923a38")
+	odds.rod(Vector3(24.12,19.22,-.075),Vector3(24.12,19.22,-.060),.014,.012,"3a2a28",10)
+	odds.box(Vector3(24.12,18.545,-.058),Vector3(.24,.026,.008),"6b5428")
+	odds.box(Vector3(24.40,19.06,-.072),Vector3(.09,.06,.004),"e9e4d2")
+	odds.box(Vector3(24.40,19.075,-.069),Vector3(.075,.018,.003),"c2463a")
+	odds.plate(Vector3(24.72,19.22,-.115),Vector2(.24,.10),"d9d4c6")
+	block_name("三 枝",Vector3(24.72,19.22,-.10),.060)
+	hang("intercom",24.72,18.72,-.12)
+	hang("mailbox_old",25.10,18.42,-.12)
+	# 회색 널벽 집의 알루미늄 문과 갈색 집의 벽
+	odds.door_metal(Vector3(8.42,17.95,.140),.94,-1.)
+	hang("intercom",9.12,19.12,.08)
+	hang("mailbox",9.42,18.88,.08,"9a4a38")
+	odds.crack(Vector3(31.55,19.75,-.545),Vector2(.25,-1.),1.25,21)
+	odds.crack(Vector3(33.05,18.58,-.545),Vector2(-.3,-1.),.8,22)
+	odds.patch(Vector3(31.35,18.28,-.547),Vector2(.62,.44),23,"9b9a93")
+	hang("vent_round",31.45,19.55,-.55)
+	odds.plate(Vector3(31.05,18.95,-.46))
+	block_name("小 鳥",Vector3(31.05,18.95,-.447),.052)
+	odds.done("AlleyOdds")
+	add_child(odds)
+
+func west_odds() -> void:
+	var odds := HareHouseOdds.new(wall)
+	odds.frost(2.07,3.07,17.0,17.70,.158,2,31)
+	odds.frost(4.67,6.57,16.83,17.50,.158,3,33,"b9c4cc")
+	odds.frost(7.25,10.55,16.40,16.90,.058,5,35)
+	odds.door_metal(Vector3(3.86,15.36,.176),.88,1.)
+	odds.box(Vector3(3.86,15.62,.178),Vector3(.74,.30,.006),"858d95")
+	odds.plate(Vector3(4.50,16.52,.142),Vector2(.24,.10),"d9d4c6")
+	block_name("西 尾",Vector3(4.50,16.52,.156),.060)
+	hang("intercom",4.50,16.28,.13)
+	hang("mailbox",4.92,16.00,.13,"4a6a72")
+	odds.crack(Vector3(5.85,16.45,.137),Vector2(.2,-1.),1.05,41,"7d6d48")
+	odds.crack(Vector3(4.55,15.80,.137),Vector2(-.1,-1.),.6,42,"7d6d48")
+	odds.crack(Vector3(9.6,16.25,.027),Vector2(.35,-1.),1.3,45,"8d8b84")
+	odds.patch(Vector3(9.35,15.05,.026),Vector2(.80,.52),46,"b5b3aa")
+	odds.done("AlleyWestOdds")
+	add_child(odds)
+
+func block_name(words: String,at: Vector3,metres: float) -> void:
+	letter(words.replace(" ","\n") if metres<.056 else words,wall*at,metres*1.25,"33291f",atan2(wall.basis.z.x,wall.basis.z.z),24.)
 
 # 집터 바닥과 집 앞 시멘트 바닥
 func floors() -> void:
