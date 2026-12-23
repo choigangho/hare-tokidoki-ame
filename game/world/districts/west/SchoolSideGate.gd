@@ -19,21 +19,12 @@ static func build(hill: Node3D,rail: PackedVector3Array) -> void:
 	wing(hill,west,-1.,panels)
 	stone_bank(hill,east)
 	wing(hill,east,1.,panels)
-	side_net(hill,rail,west[-1],panels)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/LineMesh.gdshader")
-	var net := QuadMesh.new()
-	net.material = mat
-	var batch := MultiMesh.new()
-	batch.mesh = net
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.instance_count = panels.size()
-	for i in panels.size():
-		batch.set_instance_transform(i,panels[i])
-	var wire := MultiMeshInstance3D.new()
-	wire.multimesh = batch
-	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hill.add_child(wire)
+	side_net(hill,rail.slice(0,8),west[-1],panels)
+	mesh_panels(hill,panels,false)
+	if rail.size()>=15:
+		panels.clear()
+		court(hill,rail.slice(-15),panels)
+		mesh_panels(hill,panels,true)
 	gate_light(hill)
 	# 학교 담의 작은 두 색 안내판. 실재 표식은 쓰지 않는다.
 	var board := Vector3(186.91,23.83,-154.307)
@@ -397,3 +388,63 @@ static func pave(node: MeshInstance3D,materials: Dictionary) -> void:
 	node.material_override = ground.duplicate()
 	node.material_override.next_pass = surface
 	materials.SchoolSlope = node.material_override
+
+# 운동장 옆 굽이에서 높은 공막이 그물이 끝나고 계단 쪽은 낮은 세 줄 난간으로 이어진다.
+static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Transform3D]) -> void:
+	var tubes := {}
+	var lamp := line[9]
+	for i in line.size():
+		var p := line[i]
+		var tint := "935849" if i in [8,11,12] else "909fa1"
+		hill.tube(tubes,p+Vector3.UP*.58,.024,1.05,tint)
+		if i in [0,3,5,7,9]:
+			hill.tube(tubes,p+Vector3(.07,2.27,0),.065,4.54,"d2c8a4")
+		if i==0:
+			continue
+		var a := line[i-1]
+		hill.span(a,p,.21,.34,"787369")
+		for h: float in [1.09,.69,.31]:
+			hill.span(a+Vector3.UP*h,p+Vector3.UP*h,.04,.04,tint)
+		if i<=9:
+			var run := p-a
+			var center := (a+p)*.5+Vector3(.07,2.35,0)
+			panels.append(Transform3D(Basis(run,Vector3.UP*4.38,run.cross(Vector3.UP).normalized()),center))
+			hill.span(a+Vector3(.07,4.54,0),p+Vector3(.07,4.54,0),.05,.05,"d2c8a4")
+	# 분홍 가로등 받침을 난간 꺾임에 걸치고 기둥은 통로 밖에 둔다.
+	lamp += Vector3(.015,0,.28)
+	hill.piece(lamp+Vector3.UP*.04,Vector3(.4,.22,.4),"85796b")
+	for band: Array in [[.22,.18,.21],[.37,.14,.11],[.84,.115,.88],[1.3,.15,.06],[1.39,.12,.12],[3.23,.062,3.62],[5.04,.093,.12]]:
+		hill.tube(tubes,lamp+Vector3.UP*band[0],band[1],band[2],"a06559")
+	hill.span(lamp+Vector3.UP*5.,lamp+Vector3(-.75,5.22,0),.066,.07,"8e5c50")
+	hill.piece(lamp+Vector3(-.78,5.2,0),Vector3(.52,.105,.21),"786e64")
+	hill.piece(lamp+Vector3(-.78,5.14,0),Vector3(.43,.035,.18),"fff2cb")
+	hill.finish_tubes(tubes)
+	var row := preload("res://world/districts/station/CycleYard.gd").new()
+	hill.add_child(row)
+	var bikes := [Vector3(177.57,27.21,-175.6),Vector3(177.49,27.21,-177.64),
+		Vector3(177.38,27.29,-179.95),Vector3(177.17,27.46,-182.05),
+		Vector3(176.78,27.65,-184.02),Vector3(176.74,27.68,-186.12)]
+	var angles := [.06,-.04,.07,.18,.09,-.06]
+	row.bicycles(bikes,angles,["514c43","527b83","683e32","588a9e","a13532","43515d"])
+	row.finish_parts()
+	for i in bikes.size():
+		var p: Vector3 = bikes[i]
+		var axle := Basis(Vector3.UP,angles[i])*Vector3.FORWARD*.81
+		hill.wall_boundary(PackedVector3Array([p-axle,p+axle]))
+
+static func mesh_panels(hill: Node3D,panels: Array[Transform3D],ball_net: bool) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/LineMesh.gdshader")
+	mat.set_shader_parameter("ball_net",ball_net)
+	var net := QuadMesh.new()
+	net.material = mat
+	var batch := MultiMesh.new()
+	batch.mesh = net
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.instance_count = panels.size()
+	for i in panels.size():
+		batch.set_instance_transform(i,panels[i])
+	var wire := MultiMeshInstance3D.new()
+	wire.multimesh = batch
+	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hill.add_child(wire)

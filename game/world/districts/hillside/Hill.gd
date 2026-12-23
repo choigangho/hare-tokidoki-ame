@@ -1033,7 +1033,7 @@ func school_rail(extension: Array,turn: Array) -> PackedVector3Array:
 		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.46))
-	return line.slice(6,14) if turn.size()>=15 else PackedVector3Array()
+	return line.slice(6,turn.size()+15) if turn.size()>=15 else PackedVector3Array()
 
 # 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
 func bath_sign(path: PackedVector3Array) -> void:

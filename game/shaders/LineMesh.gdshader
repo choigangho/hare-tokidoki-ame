@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform bool ball_net = false;
 varying vec2 fence_uv;
 
 void vertex(){
@@ -8,13 +9,14 @@ void vertex(){
 }
 
 void fragment(){
-	vec2 p = vec2(fence_uv.x+fence_uv.y,fence_uv.x-fence_uv.y)/.091;
+	vec2 p = ball_net ? fence_uv/.054 : vec2(fence_uv.x+fence_uv.y,fence_uv.x-fence_uv.y)/.091;
 	vec2 w = fwidth(p);
 	vec2 edge = abs(fract(p+.5)-.5);
 	vec2 wire = 1.-smoothstep(vec2(.021),vec2(.024)+min(w*.42,vec2(.084)),edge);
+	if (ball_net) wire = 1.-smoothstep(vec2(.011),vec2(.014)+min(w*.23,vec2(.052)),edge);
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.46,1.12,max(w.x,w.y)));
 	if (cover<.47) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = vec3(.052,.111,.095);
+	ALBEDO = ball_net ? vec3(.137,.146,.135) : vec3(.052,.111,.095);
 	ROUGHNESS = .69;
 }
