@@ -197,13 +197,17 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 		tri.call(rings[-1][i],tip,rings[-1][j])
 
 # 물때가 흘러내린 콘크리트 담 한 칸. 아래 두 점 위로 high만큼 세우고 윗변은 기울기를 따른다.
-static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: float,rng: RandomNumberGenerator,tone:="aca28e",grime:="4c483c") -> void:
+static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: float,rng: RandomNumberGenerator,tone:="aca28e",grime:="4c483c",moss:=0.) -> void:
 	var out := (c-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
-	var n := maxi(1,ceili(a.distance_to(c)/.17))
-	var rows := maxi(3,ceili(high/.11))
+	var n := maxi(1,ceili(a.distance_to(c)/(.075 if moss>0. else .17)))
+	var rows := maxi(3,ceili(high/(.055 if moss>0. else .11)))
 	var clean := Color(tone)
 	var dirt := Color(grime)
 	var soot := []
+	var blots := FastNoiseLite.new()
+	blots.seed = 72
+	blots.frequency = 2.4
+	blots.fractal_octaves = 4
 	for i in n+1:
 		soot.append(rng.randf_range(.18,.50)+(.25 if rng.randf()<.3 else 0.))
 	for face: float in [-1.,1.]:
@@ -214,7 +218,13 @@ static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: floa
 			for j in rows+1:
 				var t := float(j)/rows
 				var wet := smoothstep(1.-soot[i] as float,1.02,t)*.85+.28*smoothstep(.16,0.,t)
-				line.append([foot+Vector3.UP*high*t,clean.lerp(dirt,clampf(wet+rng.randf_range(-.09,.09),0.,1.))])
+				var at := foot+Vector3.UP*high*t
+				var shade := clean.lerp(dirt,clampf(wet+rng.randf_range(-.09,.09),0.,1.))
+				if moss>0.:
+					# 이끼는 윗변에서 얼룩덜룩하게 번지고 아래로 갈수록 드문드문해진다.
+					var blot := .5+.95*blots.get_noise_3d(at.x,at.y*.55,at.z)
+					shade = shade.lerp(Color("2b281e"),moss*smoothstep(.92-.60*t,1.16-.50*t,blot+rng.randf_range(-.10,.10)))
+				line.append([at,shade])
 			grid.append(line)
 		st.set_normal(out*face)
 		for i in n:

@@ -31,6 +31,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	wall = Transform3D.IDENTITY
 	black_rail()
 	gutter()
+	road_cracks()
 	signs()
 	pines([[Vector3(230.55,14.05,-131.55),1.25],[Vector3(228.75,14.15,-131.75),.95]])
 	round_bush(Vector3(238.35,19.95,-156.75),.78)
@@ -43,7 +44,7 @@ func crest(i: int,t: float) -> Vector3:
 
 # 붉은 기가 도는 화강암 갓돌. 길이와 앞뒤 자리가 돌마다 조금씩 다르고 앞으로 6cm 나온다.
 func coping(village: Node3D) -> void:
-	const TONES := ["93806f","8a786b","9b8a7b","84766a"]
+	const TONES := ["94807a","8a7973","9c8a82","857872"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
@@ -71,14 +72,14 @@ func stone_parapet(village: Node3D) -> void:
 		var inward := Vector3.UP.cross((c-a).slide(Vector3.UP)).normalized()
 		var lift := inward*.17+Vector3.UP*.165
 		var high := .92 if i<3 else .66
-		StoneFace.cement(st,a+lift,c+lift,high,.17,rng)
+		StoneFace.cement(st,a+lift,c+lift,high,.17,rng,"8f8773","423d30",.95)
 		if i==0:
 			posts.append([a+lift,1.04])
 		posts.append([a.lerp(c,.5)+lift,high+.13])
 		posts.append([c+lift,(high if i!=2 else .92)+.13])
 	for row: Array in posts:
 		var p: Vector3 = row[0]
-		StoneFace.cement(st,p-Vector3(.13,.1,0),p+Vector3(.13,-.1,0),(row[1] as float)+.1,.30,rng,"b3a894")
+		StoneFace.cement(st,p-Vector3(.13,.1,0),p+Vector3(.13,-.1,0),(row[1] as float)+.1,.30,rng,"968d79","423d30",.8)
 	StoneFace.cement_done(st,self,village,"SchoolParapet")
 
 # 석축 뒤의 흙과 화단. 계단 쪽은 갓돌 뒤를 시멘트로 메운다.
@@ -92,6 +93,41 @@ func soil() -> void:
 		span(a-Vector3.UP*.4,c-Vector3.UP*.4,.28,.95,"s#6d695f")
 	# 석축이 끝나는 자리의 마구리 돌
 	piece(Vector3(239.02,11.42,-129.93),Vector3(.26,1.15,.44),"s#6f665d")
+
+# 아스팔트의 실금(N172 h315). 길을 비스듬히 건너는 굵은 금 하나와 잔금 몇 가닥이다. 자리는 추정이다.
+func road_cracks() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 315
+	for item: Array in [[Vector2(231.2,-129.2),Vector2(-.75,.66),3.1,.010],[Vector2(230.9,-129.6),Vector2(-.96,.12),3.0,.010],[Vector2(229.4,-129.4),Vector2(-.8,.6),1.6,.007],[Vector2(233.6,-128.7),Vector2(-.85,.5),2.4,.008],[Vector2(232.4,-127.9),Vector2(.5,.85),1.0,.006],[Vector2(228.6,-129.0),Vector2(-.2,.95),1.7,.007]]:
+		var last: Vector2 = item[0]
+		var n := int((item[2] as float)/.06)
+		for i in n:
+			var next := last+(item[1] as Vector2).rotated(rng.randf_range(-.95,.95))*.06
+			var side := (next-last).orthogonal().normalized()*(item[3] as float)*rng.randf_range(.5,1.1)*(1.-.6*i/n)
+			var pts := []
+			for p: Vector2 in [last-side,last+side,next+side,next-side]:
+				var y: float = level_of.call(p)
+				if is_finite(y):
+					pts.append(Vector3(p.x,y+.05,p.y))
+			if pts.size()==4:
+				for k: int in [0,2,1,0,3,2]:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(pts[k])
+			last = next
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("121314")
+	mat.roughness = 1.
+	mat.metallic_specular = 0.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.name = "RoadCracks"
+	node.mesh = st.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 30.
+	add_child(node)
 
 # --- 흰 집 쪽 -------------------------------------------------------------
 
