@@ -241,6 +241,8 @@ void fragment() {
 			vec3 stone = mix(vec3(.236,.240,.246),vec3(.264,.254,.244),smoothstep(.45,.9,r0));
 			stone = mix(stone,vec3(.190,.191,.194),step(.80,r1));
 			stone *= .87+.24*fract(r1*7.3+r0);
+			// 사진(N189)의 돌은 옅은 모래빛이 돈다.
+			stone *= vec3(.95,.905,.84);
 			if (large) stone = vec3(.322,.324,.322)*(.93+.12*r1);
 			stone *= 1.+fade*(large ? .7 : 1.5)*speck;
 			stone *= .80+.20*film+.5*(mottling-.36);
