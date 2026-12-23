@@ -4,11 +4,12 @@ class_name HareStepsMarks
 const MOSSY := Color("39432c")
 const SOOT := Color("4a463c")
 
-static func build(parent: Node3D,home: Transform3D,feet: Array,tops: Array,height: Callable) -> void:
+static func build(parent: Node3D,home: Transform3D,feet: Array,tops: Array,stone_tops: Array,height: Callable) -> void:
 	var marks := HareMarks.new(172)
 	marks.name = "StepsMarks"
 	parent.add_child(marks)
 	low_wall(marks,feet,tops)
+	parapet(marks,stone_tops)
 	white_house(marks,home)
 	garage(marks,home)
 	corner_house(marks)
@@ -47,6 +48,29 @@ static func low_wall(marks: HareMarks,feet: Array,tops: Array) -> void:
 			var p := a.lerp(c,t)
 			p.y = lerpf(tops[i],tops[i+1],t)-.05
 			marks.put("drip",p,out,Vector2(rng.randf_range(.45,.8),rng.randf_range(.55,1.0)),rng.randf_range(.8,1.3),0.,MOSSY)
+
+# 석축 위 콘크리트 담(N172 h000·h315): 윗선을 따라 짙게 앉은 이끼와 갓돌 위에 고인 흙. 높이와 두께는 SchoolRoad.gd의 stone_parapet과 같다.
+static func parapet(marks: HareMarks,tops: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 315
+	for i in tops.size()-1:
+		var a: Vector3 = tops[i]
+		var c: Vector3 = tops[i+1]
+		var inward := Vector3.UP.cross((c-a).slide(Vector3.UP)).normalized()
+		var face := inward*.085+Vector3.UP*.165
+		var high := .92 if i<3 else .66
+		var n := ceili(a.distance_to(c)/.5)
+		var rim := PackedVector3Array()
+		var foot := PackedVector3Array()
+		for k in n+1:
+			var p := a.lerp(c,lerpf(.03,.97,float(k)/n))+face
+			rim.append(p+Vector3.UP*(high-.01))
+			foot.append(p+Vector3.UP*.01)
+		marks.strip("cap",rim,-inward,high*.72,1.7)
+		marks.strip("foot",foot,-inward,.26,.8)
+		for k in maxi(1,roundi(a.distance_to(c)/.8)):
+			var p := a.lerp(c,rng.randf_range(.12,.88))+face
+			marks.put("stain",p+Vector3.UP*(high-.24),-inward,Vector2(rng.randf_range(.5,.9),.42),1.2,0.,Color("2e2c1f"))
 
 # 흰 집 북쪽: 창턱, 환기구, 빗물관 옆의 옅은 물때와 벽 밑의 흙
 static func white_house(marks: HareMarks,home: Transform3D) -> void:
@@ -91,5 +115,6 @@ static func corner_house(marks: HareMarks) -> void:
 	# 낡은 널벽(N160 h090): 밑단의 검은 때와 처마 밑 물때
 	var plank := Transform3D(Basis(Vector3(.1577,0,.9875),Vector3.UP,Vector3(.1577,0,.9875).cross(Vector3.UP)),Vector3(243.2,0,-150.4))
 	marks.strip("foot",PackedVector3Array([plank*Vector3(10.2,14.52,.155),plank*Vector3(11.1,14.52,.155),plank*Vector3(12.02,14.52,.155)]),plank.basis.z,.75,1.1)
-	marks.put("stain",plank*Vector3(10.7,15.7,.155),plank.basis.z,Vector2(.9,1.3),.8,0.,Color("4c4a2c"))
-	marks.put("stain",plank*Vector3(11.6,15.3,.155),plank.basis.z,Vector2(.8,1.1),.7,0.,Color("4c4a2c"))
+	marks.strip("cap",PackedVector3Array([plank*Vector3(10.2,17.36,.155),plank*Vector3(11.1,17.36,.155),plank*Vector3(12.02,17.36,.155)]),plank.basis.z,1.1,.8)
+	for item: Array in [[10.55,16.6,.45,1.5],[11.05,16.9,.40,1.7],[11.62,16.4,.50,1.4]]:
+		marks.put("drip",plank*Vector3(item[0],item[1],.155),plank.basis.z,Vector2(item[2],item[3]),.55,0.,Color("4c4a34"))

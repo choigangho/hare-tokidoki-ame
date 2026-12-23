@@ -36,7 +36,6 @@ func build_row(village: Node3D) -> void:
 	close("SchoolGallery_")
 	wall = Transform3D.IDENTITY
 	alley_pole()
-	tall_palm(Vector3(245.3,19.1,-156.9))
 	finish_tubes(tubes,12)
 	gear.finish()
 
