@@ -357,6 +357,11 @@ def lights(r):
                 for e in (-1,1): r.box('paint',e*.615,-.105,s*.045,.022,.05,.032,'e6e6de',.003,'Y')
         u = np.array([1.2,0,0]) if yaw==0 else np.array([0,0,1.2]); v = np.array([0,0,.13]) if yaw==0 else np.array([-.13,0,0])
         out.append(dict(kind=1,o=np.array([x,y-.112,z])-u/2-v/2,u=u,v=v,n=(0,-1,0),rgb=np.array((1.,.985,.93))*7.))
+        # 갓 없는 등이라 옆과 천장으로도 퍼진다.
+        for k in (-1,1):
+            side = np.array([0,0,k*1.]) if yaw==0 else np.array([k*1.,0,0]); w = np.array([0,.06,0])+side*.03
+            n = np.cross(u,w); n = n/np.linalg.norm(n); n = n if n[1]>0 else -n; n = n*.5+side*.866
+            out.append(dict(kind=1,o=np.array([x,y-.15,z])+side*.14-u/2-w/2,u=u,v=w,n=tuple(n/np.linalg.norm(n)),rgb=np.array((1.,.96,.92))*4.))
     for y,h in zip(FLOOR,TOP):
         fitting(-6.0,y+h,6.9); fitting(-2.4,y+h,6.9)
         if y>0: fitting(-5.7,y+h,2.2)

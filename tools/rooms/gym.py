@@ -62,11 +62,11 @@ def reveal(r,a,b,c,d,deep=.20,tint=CREAM):
 
 
 def window(r,a,b,c,d,n=4,rail=None,frost=False,seed=0):
-    """+z 를 보는 알루미늄 창. 유리는 따로 그린다."""
+    """+z 를 보는 알루미늄 창. 유리는 따로 그린다. 볕을 받는 모서리가 멀리서 흰 점선이 되지 않게 깎지 않는다."""
     z = -.15; reveal(r,a,b,c,d)
-    for x in np.linspace(a,b,n+1): r.box('metal',np.clip(x,a+.02,b-.02),c,z,.045,d-c,.06,'b3bab6',.003,'yYz',density=.4)
+    for x in np.linspace(a,b,n+1): r.box('metal',np.clip(x,a+.02,b-.02),c,z,.045,d-c,.06,'b3bab6',0,'yYz',density=.4)
     rows = [c,*([rail] if rail else []),d]
-    for y in rows: r.box('metal',(a+b)/2,min(y,d-.04),z,b-a,.04,.07,'b3bab6',.003,'z',density=.4)
+    for y in rows: r.box('metal',(a+b)/2,min(y,d-.04),z,b-a,.04,.07,'b3bab6',0,'z',density=.4)
     old = r.object; r.object = 'frost' if frost else 'panes'; x = np.linspace(a,b,n+1)
     for lo,hi in zip(rows,rows[1:]):
         for j in range(n): r.face('frost' if frost else 'pane',(x[j],lo+.02,z),(x[j+1]-x[j],0,0),(0,hi-lo-.03,0),'dfe6e0',uv=(seed*7+j,hi-lo,seed*7+j+.9,0))
@@ -85,7 +85,7 @@ def shell(r):
         for h in LOWS:
             window(r,*far(h),.10,2.45,3,1.75,True); a,b = far(h)
             # 공을 막는 나무 살
-            for y in (.42,.86,1.30,1.74,2.18): r.box('wood',(a+b)/2,y,.03,b-a+.10,.055,.035,OAK,.004,'xX',density=.5)
+            for y in (.42,.86,1.30,1.74,2.18): r.box('wood',(a+b)/2,y,.03,b-a+.10,.055,.035,OAK,0,'xX',density=.5)
     # 문이 있는 서쪽 벽, 비상문이 있는 동쪽 벽
     with r.place(0,0,WIDE,90):
         far = lambda h: (WIDE-h[1],WIDE-h[0])

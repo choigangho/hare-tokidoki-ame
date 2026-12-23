@@ -23,9 +23,7 @@ const BUOYS := [[-14.5,19.8,.24,"d86a38"],[-13.2,21.6,.20,"dedbd0"],[-16.8,23.4,
 	[-3.4,27.2,.18,"dedbd0"],[8.8,29.6,.24,"d86a38"],[10.6,31.0,.20,"2d3133"],[13.4,20.2,.22,"dedbd0"],[15.2,21.8,.22,"d86a38"],[24.6,25.2,.20,"dedbd0"],[29.2,29.6,.24,"d86a38"],[-15.4,30.4,.20,"d86a38"],[-12.6,31.8,.18,"dedbd0"],[17.6,28.0,.20,"d86a38"],[24.0,33.4,.22,"2d3133"]]
 const BOATS := [[-11.8,24.6,.16,1.],[11.4,25.4,-.10,.92],[20.2,29.8,.22,1.06],[-18.2,27.4,-.12,.88],[-9.4,33.2,.30,1.10],[14.8,32.6,-.24,1.02],[27.0,26.4,.08,.90],[31.4,33.0,-.18,1.12]]
 const TAR := "tar"
-const PATCH := "patch"
-# 차도를 다시 메운 자리 [u, d, 길이, 너비]와 도로를 가로지르는 금의 u
-const PATCHES := [[14.5,-1.35,5.4,.95],[31.,2.05,7.2,1.10],[47.5,1.10,3.2,1.6],[-9.5,2.3,4.6,.85]]
+# 도로를 가로지르는 금의 u
 const CRACKS := [-12.6,-6.4,9.2,19.6,25.3,37.8,42.1,52.4]
 const LIDS := [[1.75,-5.95,"manhole"],[7.6,-1.9,"manhole_plain"],[12.2,2.35,"manhole"],[27.6,-.65,"manhole"],[40.6,3.55,"manhole_plain"]]
 
@@ -42,9 +40,7 @@ func source(skin: String) -> Array:
 		"stone_c":
 			return ["p_mortar_spray",1.8,"d6c8b3"]
 		TAR:
-			return ["p_asphalt_fine",1.3,"2f343b"]
-		PATCH:
-			return ["p_asphalt_fine",1.6,"666f7b"]
+			return ["p_asphalt_fine",1.3,"20242a"]
 		CAPSTONE:
 			return ["p_mortar_spray",1.2,"d3ccbf"]
 		ROAD_PAINT:
@@ -263,7 +259,7 @@ func east_walk(height: Callable) -> void:
 			a = next
 
 func sea_code(code: String) -> String:
-	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.178,.150,.134),vec3(.262,.220,.196)","vec3(.205,.207,.210),vec3(.300,.300,.300)").replace("vec3(.245,.172,.138)","vec3(.225,.214,.206)").replace("vec3(.35,.23,.09),vec3(.46,.32,.14)","vec3(.27,.205,.135),vec3(.35,.275,.185)")
+	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.110,.096,.087),vec3(.168,.145,.130)","vec3(.120,.121,.123),vec3(.180,.180,.180)").replace("vec3(.160,.116,.094)","vec3(.137,.130,.125)").replace("vec3(.26,.170,.068),vec3(.35,.24,.105)","vec3(.20,.150,.095),vec3(.26,.200,.130)")
 
 # 회녹색 주물 가로등
 # 등이 둘 달린 가로등. 두 등은 도로를 따라 놓인다.
@@ -367,29 +363,12 @@ func road_strip(line_: Array,wide: float,skin: String,lift: float,height: Callab
 			run = next
 		last = row
 
-# 메운 자국, 역청으로 때운 금, 맨홀. 도로가 u 12.5부터 살짝 휘어 d도 함께 옮긴다.
+# 역청으로 때운 금과 맨홀
 func road_wear(height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	var cache := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 378
-	for item: Array in PATCHES:
-		var count := ceili((item[2] as float)/.5)
-		var body := []
-		var sides := [[],[]]
-		for i in count+1:
-			var u: float = item[0]+item[2]*i/count
-			var at := Vector2(u,item[1]+BEND_RATE*maxf(0.,u-12.5))
-			body.append(at)
-			for k in 2:
-				(sides[k] as Array).append(at+Vector2(-BEND_RATE if u>12.5 else 0.,1.).normalized()*(k-.5)*(item[3] as float))
-		road_strip(body,item[3],PATCH,.007,height,cache)
-		for k in 2:
-			road_strip(sides[k],.045,TAR,.010,height,cache)
-		for u: float in [item[0],item[0]+item[2]]:
-			var d: float = item[1]+BEND_RATE*maxf(0.,u-12.5)
-			var half := Vector2(-BEND_RATE if u>12.5 else 0.,1.).normalized()*(item[3] as float)*.5
-			road_strip([Vector2(u,d)-half,Vector2(u,d),Vector2(u,d)+half],.045,TAR,.010,height,cache)
 	for u0: float in CRACKS:
 		var line_ := []
 		var u := u0
