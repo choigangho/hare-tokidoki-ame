@@ -7,9 +7,13 @@ const FLAG_POST := Vector2(259.35,-75.05)
 const SOUTH_POST := Vector2(255.3,-64.6)
 var feet := PackedVector3Array()
 var gear := HareStreetProps.new()
+var marks := HareMarks.new(297)
 
 func build_mouth(world: Dictionary,height: Callable) -> void:
 	add_child(gear)
+	marks.name = "MouthMarks"
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.006
+	add_child(marks)
 	street(height)
 	posts_gear(height)
 	rail_end(height)
@@ -19,6 +23,7 @@ func build_mouth(world: Dictionary,height: Callable) -> void:
 		elif house.id=="B2559":
 			ramen(house,height)
 	gear.finish()
+	marks.finish()
 	wall = Transform3D.IDENTITY
 
 ## out 은 물건의 앞(+Z)이 바라보는 쪽이다. blocks 는 걸을 때 막을 자리(물건의 좌우 거리)다.
@@ -29,18 +34,38 @@ func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array
 	for x: float in blocks:
 		feet.append(foot+turn.x*x)
 
+## 물건 둘레 바닥에 앉은 때. 비질이 닿지 않는 자리라 조금 짙다. 앞에서 벗어난 거리는 물건 기준(오른쪽, 앞).
+func grime(flat: Vector2,out: Vector2,shift: Vector2,size: Vector2,strength := 1.,tint := Color("463f34")) -> void:
+	out = out.normalized()
+	var p := flat+Vector2(out.y,-out.x)*shift.x+out*shift.y
+	marks.put("stain",Vector3(p.x,0,p.y),Vector3.UP,size,strength*.55,atan2(out.x,out.y),tint)
+
 func street(height: Callable) -> void:
 	var south := Vector2(-ALONG.y,ALONG.x)
 	stand("flag_bag",Vector2(255.95,-73.55),south,height,[0.])
 	stand("flag_tape",Vector2(263.25,-76.45),Vector2(-.60,.80),height,[0.])
 	stand("base_white",Vector2(262.35,-76.42),south.rotated(.3),height,[],0.,"f4f0e6")
 	stand("arch_sign",Vector2(252.9,-72.15),Vector2(.62,.78),height,[-.36,0.,.36])
+	# 흰 물통 받침은 거리 사진에도 깃발 없이 놓여 있다.
+	grime(Vector2(255.95,-73.55),south,Vector2(.07,-.05),Vector2(.62,.56),1.5)
+	grime(Vector2(263.25,-76.45),Vector2(-.60,.80),Vector2(.05,-.04),Vector2(.60,.54),1.3)
+	grime(Vector2(262.35,-76.42),south,Vector2(.04,-.06),Vector2(.78,.60),1.3)
+	# 아치 안내판 오른발 앞의 흰 칠(N297 H315)과 쇠 발 끝에서 묻어난 녹
+	var arch := Vector2(252.9,-72.15)
+	var face_out := Vector2(.62,.78).normalized()
+	var right := Vector2(face_out.y,-face_out.x)
+	stand("mouth_box_mark",arch+right*.20+face_out*.50,face_out,height,[])
+	for x: float in [-.375,.375]:
+		for z: float in [-.33,.33]:
+			grime(arch,face_out,Vector2(x,z),Vector2(.20,.24),1.1,Color("5d3a22"))
 	# 받침 없이 기둥에 묶은 깃발
 	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south,height,[])
 
 func posts_gear(height: Callable) -> void:
+	var south_side := Vector2(-ALONG.y,ALONG.x)
 	for flat: Vector2 in [NORTH_POST,FLAG_POST,SOUTH_POST]:
 		stand("post_sleeve",flat,Vector2(.4+flat.y*.7,1.).normalized(),height,[])
+		grime(flat,south_side,Vector2.ZERO,Vector2(.82,.76),1.5)
 	var west := -ALONG
 	stand("siamese",NORTH_POST+west*.05,west,height,[])
 	stand("post_notice",NORTH_POST,Vector2(.80,.60),height,[])
@@ -63,6 +88,9 @@ func rail_end(height: Callable) -> void:
 	stand("sign_walk",Vector2(post.x,post.z),Vector2(-.60,.80),height,[])
 	stand("hydrant_hoop",Vector2(250.22,-75.02),Vector2(.80,.60),height,[],.10)
 	stand("info_arch",Vector2(251.72,-73.18),Vector2(.91,.41),height,[-.24,0.,.24])
+	grime(Vector2(post.x,post.z),Vector2(-.60,.80),Vector2.ZERO,Vector2(.34,.32),1.3)
+	for x: float in [-.24,.24]:
+		grime(Vector2(251.72,-73.18),Vector2(.91,.41),Vector2(x,0.),Vector2(.24,.24),1.2,Color("5d3a22"))
 
 func hang(key: String,x: float,y: float,z: float,turn := 0.,tint := "ffffff") -> void:
 	gear.put(key,Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(x,y,z)),tint)
@@ -77,6 +105,9 @@ func tower(house: Dictionary,height: Callable) -> void:
 	hang("ticket_machine",1.30,ground(1.30,.35,height),-.30)
 	for x: float in [1.0,1.30,1.60]:
 		feet.append(wall*Vector3(x,ground(x,.2,height),.14))
+	var front := Vector2(wall.basis.z.x,wall.basis.z.z)
+	var p := wall*Vector3(1.30,0,.31)
+	grime(Vector2(p.x,p.z),front,Vector2.ZERO,Vector2(1.30,.30),.85)
 	var w := face(house,1,3.2)
 	hang("flood_box",.62,4.36,.10)
 	hang("cable_coil",w-.16,4.25,.10)
@@ -100,3 +131,4 @@ func ramen(house: Dictionary,height: Callable) -> void:
 	stand("ramen_board",Vector2(p.x,p.z),side.rotated(.25),height,[-.2,.2])
 	p = wall*Vector3(5.72,0,.62)
 	stand("base_white",Vector2(p.x,p.z),side,height,[0.])
+	grime(Vector2(p.x,p.z),side,Vector2(-.04,-.05),Vector2(.78,.60),1.3)
