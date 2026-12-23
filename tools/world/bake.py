@@ -960,6 +960,7 @@ def bake(tmp):
     trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(high_street.seat_plants(json.loads(trees.read_text())+bank)+high_street.bank_grass()),tmp/"world_v11.json"),separators=(",",":")))
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)
+    trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")

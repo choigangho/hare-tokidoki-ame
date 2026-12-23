@@ -176,6 +176,7 @@ func run() -> void:
 		# [구역 E11]
 		# [구역 E14]
 		# [구역 E15]
+		check_plaza_front()
 		# [구역 E35]
 		# [구역 E42]
 		# [구역 끝]
@@ -1969,6 +1970,48 @@ func check_hill_end() -> void:
 # [구역 E11]
 # [구역 E14]
 # [구역 E15]
+# 벤치 서쪽 선로 보도의 평탄, 은행 앞 쉼터의 담·바위·화분, 주차장 서쪽 돌단과 줄.
+func check_plaza_front() -> void:
+	var walker := town.walker
+	var avenue := town.get_node("Avenue") as HareAvenue
+	for d: float in [5.4,7.3,9.2]:
+		var route := PackedVector3Array()
+		for i in range(31,46,2):
+			var q: Vector3 = avenue.line[i]+avenue.sides[i]*d
+			var h := walker.height_at(Vector2(q.x,q.z))
+			if not is_finite(h) or absf(h-avenue.line[i].y)>.16:
+				push_error("[town] 선로 쪽 서쪽 보도 턱 %s %.2f %.2f"%[i,d,h-avenue.line[i].y])
+				failed = true
+				return
+			route.append(q)
+		lookout_round_trip(route)
+		if failed:
+			return
+	var front := town.get_node("PlazaFront")
+	for at: Vector2 in [Vector2(2.,.1),Vector2(8.,.1),Vector2(14.,.6),Vector2(2.03,1.32),Vector2(3.95,2.25),Vector2(6.45,3.05),Vector2(15.35,1.75)]:
+		var p: Vector3 = front.spot(at.x,at.y)
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 은행 앞 쉼터 충돌 누락 "+str(at))
+			failed = true
+			return
+	# 화분과 은행 사이 넓은 돌판, 화분과 낮은 담 사이 잔돌 포장
+	for run: Array in [[Vector2(.2,4.6),Vector2(5.,4.6),Vector2(10.,4.0),Vector2(15.4,3.7)],[Vector2(4.95,1.5),Vector2(5.4,2.3),Vector2(8.3,1.6),Vector2(8.3,1.4)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(front.spot(at.x,at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	var niche := town.get_node("StoneNiche")
+	for at: Vector2 in [Vector2(-3.,-3.8),Vector2(-1.1,-3.1),Vector2(-6.,-3.75),Vector2(-2.2,-.95),Vector2(-8.6,-4.3)]:
+		var p: Vector3 = niche.spot(at.x,at.y)
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)) and is_finite(walker.height_at(Vector2(p.x,p.z))):
+			push_error("[town] 주차장 서쪽 돌담·줄 충돌 누락 "+str(at))
+			failed = true
+			return
+	print("[town] 서쪽 선로 보도 세 줄·은행 앞 쉼터 두 줄 왕복과 돌담 경계 통과")
+
 # [구역 E35]
 # [구역 E42]
 # [구역 끝]
@@ -2328,7 +2371,7 @@ func check_car_park() -> void:
 			failed = true
 			return
 	var path := PackedVector3Array()
-	for at: Vector2 in [Vector2(-6.,2.2),Vector2(-2.6,.2),Vector2(-3.4,-2.6),Vector2(1.6,-3.6),Vector2(3.4,-1.),Vector2(6.,.8),
+	for at: Vector2 in [Vector2(-6.,2.2),Vector2(-2.6,.2),Vector2(1.6,-.2),Vector2(1.5,-2.5),Vector2(-3.4,-2.2),Vector2(1.5,-2.5),Vector2(3.4,-1.),Vector2(6.,.8),
 			Vector2(9.6,-.9),Vector2(9.6,-3.7),Vector2(11.7,-3.4),Vector2(13.3,-.6)]:
 		var p: Vector3 = lot.spot(at.x,at.y)
 		var h := walker.height_at(Vector2(p.x,p.z))
@@ -3643,7 +3686,8 @@ func check_white_hall() -> void:
 	var base: Transform3D = hall.wall
 	for z: float in [2.7,3.3,3.9]:
 		var route := PackedVector3Array()
-		for x: float in [-1.5,3.,7.,11.,14.5]:
+		# 바깥 줄은 전화 부스 앞에서 돌아선다.
+		for x: float in [-1.5,3.,7.,11.,14.5 if z<3.5 else 12.6]:
 			route.append(base*Vector3(x,0,z))
 		lookout_round_trip(route)
 		if failed:
@@ -4314,7 +4358,7 @@ func check_avenue() -> void:
 		var path := PackedVector3Array()
 		# 어귀의 지붕 기둥과 파란 아치는 가게 쪽으로 돌아간다.
 		for flat: Vector2 in [Vector2(251.6,-78.6),Vector2(251.75,-76.4),Vector2(252.75,-73.95),
-				Vector2(254.35,-72.75),Vector2(253.6,-70.9+shift),Vector2(251.2,-70.6+shift),Vector2(247.6,-68.6+shift),Vector2(243.6,-65.7+shift*.3)]:
+				Vector2(254.35,-72.75),Vector2(253.6,-70.9+shift),Vector2(251.2,-70.6+shift),Vector2(247.6,-67.6+shift*.6),Vector2(246.5,-64.9+shift*.3),Vector2(243.2,-62.6+shift*.3)]:
 			var p := Vector3(flat.x,walker.height_at(flat),flat.y)
 			if not p.is_finite():
 				push_error("[town] 삼거리 보행면 누락")

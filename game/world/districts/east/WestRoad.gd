@@ -1,21 +1,16 @@
 extends "res://world/districts/east/HighStreet.gd"
-## N272·N293·N268 본통 서쪽 도로. 흰 난간과 연석, 볼라드, 돌 화단, 넓은 포장, 전봇대.
+## N272·N293·N268 본통 서쪽 도로. 흰 난간과 연석, 볼라드, 넓은 포장, 전봇대. 은행 앞 쉼터는 PlazaFront.gd에 있다.
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
 const WHITE := "e3e4e0"
 const KERB := "a9a598"
 const POST := "9b9a92"
 const GRID := "464846"
-const COBBLE := "8f897b"
 const PINK := "cf8f86"
-const PAVING := "454543"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
 const RAIL := [Vector2(248.35,-79.05),Vector2(248.3,-78.1),Vector2(248.65,-77.0),Vector2(249.35,-75.85),
 	Vector2(250.35,-74.8),Vector2(251.6,-73.95)]
 const BOLLARDS := [Vector2(243.05,-71.2),Vector2(241.1,-70.15),Vector2(239.1,-68.95),Vector2(237.1,-67.6),
-	Vector2(235.15,-66.2),Vector2(233.2,-64.75)]
-# 화단의 큰길 쪽 앞선
-const BEDS := [[Vector2(244.35,-69.0),Vector2(230.9,-59.95)]]
-const BED_WIDTH := 1.35
+	Vector2(235.15,-66.2),Vector2(233.2,-64.75),Vector2(231.25,-63.3),Vector2(229.3,-61.85)]
 const PLAZA := [Vector2(253.6,72.9),Vector2(249.9,71.35),Vector2(246.3,69.7),Vector2(244.35,68.95),
 	Vector2(230.9,59.95),Vector2(232.4,54.2),Vector2(234.0,54.9),Vector2(247.35,60.98),
 	Vector2(249.75,62.35),Vector2(255.15,64.5)]
@@ -25,7 +20,7 @@ const WALL_FROM := 54
 const STAIR_FOOT := Vector2(263.186,-82.874)
 const STAIR_UP := Vector2(-.2599,-.9656)
 # 큰길 중심선 번호마다 선로 철망까지의 거리(CheckRoute의 track_edge와 같은 줄)
-const FENCE := [Vector2(43,10.01),Vector2(49,9.75),Vector2(55,9.53),Vector2(64,9.42),Vector2(73,9.31),Vector2(76,9.04),
+const FENCE := [Vector2(27,10.66),Vector2(36,10.30),Vector2(43,10.01),Vector2(49,9.75),Vector2(55,9.53),Vector2(64,9.42),Vector2(73,9.31),Vector2(76,9.04),
 	Vector2(79,8.76),Vector2(82,8.58),Vector2(88,8.34),Vector2(94,8.07),Vector2(100,7.96),Vector2(117,8.0)]
 var feet := PackedVector3Array()
 var tubes := {}
@@ -36,17 +31,13 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	guard(height)
 	bollards(height)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 272
-	for bed: Array in BEDS:
-		flower_bed(bed[0],bed[1],rng,height)
 	paving(village,height)
 	drain(height)
 	pole(height)
 	bench(height)
 	road_signs(height)
 	tower_slab(height)
-	railside(height)
+	railside(height,village.surfaces.get("Asphalt031"))
 	finish_tubes(tubes,14)
 	close("WestRoad_")
 
@@ -102,45 +93,6 @@ func bollards(height: Callable) -> void:
 		tube(tubes,p+Vector3.UP*.70,.103,.05,"c7c5bb")
 		tube(tubes,p+Vector3.UP*.815,.085,.03,"8a897f")
 		feet.append(p)
-
-func flower_bed(from: Vector2,to: Vector2,rng: RandomNumberGenerator,height: Callable) -> void:
-	var stones := ["8f897b","a39d8e","7d786c","989184","b0aa9b"]
-	var a := at(from,height)
-	var c := at(to,height)
-	var u := a.direction_to(c)
-	u.y = 0.
-	u = u.normalized()
-	var back := Vector3(u.z,0,-u.x)
-	if back.z<0:
-		back = -back
-	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
-	var length := Vector2(a.x,a.z).distance_to(Vector2(c.x,c.z))
-	var middle := (a+c)*.5
-	piece(middle+back*BED_WIDTH*.5+Vector3.UP*.18,Vector3(length,.62,BED_WIDTH-.16),"5c574c",turn)
-	piece(middle+back*BED_WIDTH*.5+Vector3.UP*.50,Vector3(length-.3,.02,BED_WIDTH-.55),"4a4033",turn)
-	for z: float in [.12,BED_WIDTH-.12]:
-		piece(middle+back*z+Vector3.UP*.545,Vector3(length+.06,.10,.28),"a39e90",turn)
-		var side := -1. if z<.5 else 1.
-		for row in 3:
-			var count := int(length/.19)
-			for k in count:
-				var x := (k+.5+(.5 if row%2 else 0.))*length/count-length*.5
-				if absf(x)>length*.5-.05:
-					continue
-				piece(middle+u*x+back*(z+side*(.055+rng.randf()*.018))+Vector3.UP*(.09+row*.165),
-					Vector3(length/count-.022,.145,.10),stones[rng.randi()%5],turn)
-	block_line(a+back*.2,c+back*.2)
-	block_line(a+back*(BED_WIDTH-.2),c+back*(BED_WIDTH-.2))
-	# 화단의 낮은 풀
-	for k in int(length*5.):
-		var q := a.lerp(c,rng.randf_range(.04,.96))+back*rng.randf_range(.38,BED_WIDTH-.38)
-		var h := rng.randf_range(.12,.27)
-		piece(q+Vector3.UP*(.50+h*.5),Vector3(rng.randf_range(.16,.32),h,rng.randf_range(.14,.28)),
-			["4f6638","5f7541","6d7d49"][rng.randi()%3],Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.3,.3)))
-	for e: Vector3 in [a,c]:
-		piece(e+back*BED_WIDTH*.5+Vector3.UP*.545,Vector3(.28,.10,BED_WIDTH+.05),"a39e90",turn)
-		piece(e+back*BED_WIDTH*.5+Vector3.UP*.25,Vector3(.16,.52,BED_WIDTH-.02),COBBLE,turn)
-		block_line(e,e+back*BED_WIDTH)
 
 # 포장과 차도 사이의 쇠 배수 덮개
 func drain(height: Callable) -> void:
@@ -288,30 +240,46 @@ func fence_at(i: int) -> float:
 
 # 선로 쪽 보도. 연석부터 철망까지 한 높이의 낡은 아스팔트다(땅은 tools/world/rail_walk.py가 낮춘다).
 # 담 밑에는 콘크리트 배수 덮개가 한 줄 있고, 벤치 동쪽부터 육교 기둥 앞까지 담을 세운다.
-func railside(height: Callable) -> void:
+func railside(height: Callable,asphalt: Texture2D) -> void:
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
+	var top := SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# 103번 동쪽은 RailWalk.gd의 보도다.
-	for i in range(43,103):
+	for i in range(28,103):
 		var rows: Array = [[],[]]
 		for k in 2:
 			var from: Vector3 = avenue.line[i+k]
 			var side: Vector3 = avenue.sides[i+k]
 			var far := fence_at(i+k)-.08
-			for d: float in [minf(7.24,far-1.5),far-.86,far-.40,far]:
+			# 연석 바로 안쪽부터 한 포장으로 잇는다.
+			var start := (avenue.lane(i+k,2)-from).dot(side)+.22 if i+k>36 else 4.60
+			for d: float in [minf(start,far-1.),far-.86,far-.40,far]:
 				var q := from+side*d
 				var h: float = height.call(Vector2(q.x,q.z))
 				q.y = (h if is_finite(h) and h<from.y+.5 else from.y)+.012
 				(rows[k] as Array).append(q)
 		for j in 3:
-			var lid := j==1 and i>=52 and i<76
+			var lid := j==1 and i<76
 			var a: Vector3 = ((rows[0][j] as Vector3)+(rows[0][j+1] as Vector3))*.5
 			var c: Vector3 = ((rows[1][j] as Vector3)+(rows[1][j+1] as Vector3))*.5
-			var wide := maxf((rows[0][j] as Vector3).distance_to(rows[0][j+1]),(rows[1][j] as Vector3).distance_to(rows[1][j+1]))
-			span(a,c,wide+.03,.03,PAVING)
+			for v: Vector3 in [rows[0][j],rows[0][j+1],rows[1][j],rows[0][j+1],rows[1][j+1],rows[1][j]]:
+				top.set_normal(Vector3.UP)
+				top.set_uv(Vector2(v.x,v.z)*.34)
+				top.add_vertex(v+Vector3.UP*.012)
 			if lid:
 				# 덮개는 한 장에 60 cm쯤이고 사이가 벌어져 있다.
 				for part in 2:
-					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"7f7c73")
+					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"2#6f6c64")
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = asphalt
+	paint.albedo_color = Color(.60,.605,.61)
+	paint.roughness = .95
+	var walk := MeshInstance3D.new()
+	walk.name = "RailSide"
+	walk.mesh = top.commit()
+	walk.material_override = paint
+	walk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(walk)
 	var prev := Vector3.ZERO
 	for i in range(WALL_FROM,75):
 		var q: Vector3 = avenue.line[i]+avenue.sides[i]*(fence_at(i)-.24)

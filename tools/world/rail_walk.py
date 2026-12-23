@@ -7,7 +7,8 @@ import numpy as np
 START = (242.28,79.08)
 WEST,EAST = (199.83,45.39),(294.82,114.11)
 # Avenue.gd의 중심선 번호. 양 끝 세 칸에서 원래 높이로 돌아간다.
-FROM,TO = 43.,112.
+# N293·N282·N283에서 보도는 벤치 서쪽으로도 철망까지 평평하게 이어진다(서쪽 끝은 x 221쯤).
+FROM,TO = 27.,112.
 
 
 @lru_cache
@@ -39,7 +40,7 @@ def local(path,pos):
 def grade(path,name,pos):
     if name not in ('T_ground','W_ishizumi') or not len(pos):
         return pos
-    hit = np.flatnonzero((pos[:,0]>225)&(pos[:,0]<300)&(pos[:,2]<-64)&(pos[:,2]>-130)&(pos[:,1]<5.5))
+    hit = np.flatnonzero((pos[:,0]>214)&(pos[:,0]<300)&(pos[:,2]<-58)&(pos[:,2]>-130)&(pos[:,1]<5.5))
     if not len(hit):
         return pos
     index,out,level = local(path,pos[hit])
@@ -53,6 +54,15 @@ def grade(path,name,pos):
     target = level-(.02 if name=='T_ground' else .12)
     pos[hit[use],1] = (pos[hit,1]+(target-pos[hit,1])*ease)[use]
     return pos
+
+
+def clear_plants(path,plants):
+    """벤치 서쪽 새 포장 자리에 심긴 풀을 뺀다."""
+    if not plants:
+        return plants
+    index,out,_ = local(path,np.array([p[1:4] for p in plants],float))
+    keep = ~((index>FROM+.5)&(index<47)&(out>4.2)&(out<10.75))
+    return [p for p,k in zip(plants,keep) if k]
 
 
 # 골함석 3층집(B2491)의 도로 쪽 벽. N268 사진에서 포장이 벽까지 평평하다.
