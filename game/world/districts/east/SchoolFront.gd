@@ -500,38 +500,89 @@ func gate_top() -> void:
 func pines(trees := [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.6),.85]]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 103
-	var ball := SphereMesh.new()
-	ball.radius = 1.
-	ball.height = 2.
-	ball.radial_segments = 20
-	ball.rings = 10
-	var pads := []
+	const BARK := ["54463a","5f5042","4a3e34"]
+	const NEEDLES := ["3c5e2d","4a6e36","30502a","5f8040"]
+	var lumps: Array[Transform3D] = []
+	var tufts := {}
+	for tint in NEEDLES:
+		tufts[tint] = []
 	for tree: Array in trees:
 		var foot: Vector3 = tree[0]
 		var size: float = tree[1]
-		span(foot-Vector3.UP*.4,foot+Vector3(.1,2.3,.05)*size,.16,.16,"57483a")
-		for pad: Array in [[Vector3(-.35,.75,.35),.80],[Vector3(.45,1.25,-.1),.85],[Vector3(-.30,1.75,-.15),.78],[Vector3(.12,2.35,.05),.95]]:
-			pads.append([foot+(pad[0] as Vector3)*size,(pad[1] as float)*size])
+		var turn := rng.randf()*TAU
+		# 굽은 줄기
+		var spine := [foot-Vector3.UP*.4]
+		for k in 5:
+			spine.append(foot+(Vector3.UP*(.35+k*.52)+Vector3(cos(turn+k*2.1),0,sin(turn+k*2.1))*.17)*size)
+		for k in spine.size()-1:
+			var thick := lerpf(.17,.06,k/4.)*size
+			span(spine[k],spine[k+1],thick,thick,BARK[k%3])
+		# 가지마다 납작한 잎 뭉치 네댓 개를 단다. 위로 갈수록 짧다.
+		for k in 11:
+			var t := .48+k*.052
+			var level := t*(spine.size()-1)
+			var n := mini(int(level),spine.size()-2)
+			var root: Vector3 = (spine[n] as Vector3).lerp(spine[n+1],minf(1.,level-n))
+			var angle := turn+k*2.4
+			var reach := lerpf(1.0,.30,smoothstep(.48,1.,t))*size*rng.randf_range(.85,1.1)
+			if k==10:
+				reach = .04
+			var tip := root+Vector3(cos(angle)*reach,.12*size,sin(angle)*reach)
+			span(root,tip,.05*size,.05*size,BARK[k%3])
+			for m in 5:
+				var off := Vector3(cos(m*1.57+k),0,sin(m*1.57+k))*(.25*size if m else 0.)
+				var r := rng.randf_range(.22,.31)*size
+				var center := tip+off+Vector3.UP*rng.randf_range(-.04,.06)*size
+				lumps.append(Transform3D(Basis.from_scale(Vector3(r*.36,r*.12,r*.36)),center))
+				for q in 46:
+					var a := rng.randf()*TAU
+					var h := sqrt(rng.randf())
+					var up := sqrt(maxf(0.,1.-h*h))*(1. if rng.randf()<.56 else -.8)
+					var out := Vector3(cos(a)*(h+.15),up*.75+.12,sin(a)*(h+.15)).normalized()
+					var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
+					var long := rng.randf_range(.12,.18)*size
+					tufts[NEEDLES[rng.randi()%4]].append(Transform3D(Basis(side,out,side.cross(out)).scaled_local(Vector3.ONE*long),center+Vector3(cos(a)*h*r*.72,up*r*.20,sin(a)*h*r*.72)))
+	var ball := SphereMesh.new()
+	ball.radius = 1.
+	ball.height = 2.
+	ball.radial_segments = 12
+	ball.rings = 6
+	needles(ball,lumps,"2b4322",true)
+	for tint: String in tufts:
+		needles(needle_tuft(),tufts[tint],tint,false)
+
+# 부챗살로 벌어진 솔잎 한 다발. 뿌리는 원점이고 길이는 1이다.
+func needle_tuft() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 7:
+		var turn := Basis(Vector3.UP,TAU*i/7.+.4*sin(i*2.3))*Basis(Vector3.RIGHT,.30+.62*fmod(i*.618,1.))
+		for q: Vector3 in [Vector3(-.055,0,0),Vector3(.055,0,0),Vector3(0,.8+.2*sin(i*1.7),0)]:
+			st.set_normal((turn*Vector3.UP+Vector3.UP).normalized())
+			st.add_vertex(turn*q)
+	return st.commit()
+
+func needles(mesh: Mesh,spots: Array,tint: String,shadow: bool) -> void:
+	if spots.is_empty():
+		return
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = spots.size()
+	for i in spots.size():
+		many.set_instance_transform(i,spots[i])
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("2f4a24")
+	mat.albedo_color = Color(tint)
 	mat.roughness = 1.
-	var core := MultiMesh.new()
-	core.transform_format = MultiMesh.TRANSFORM_3D
-	core.mesh = ball
-	core.instance_count = pads.size()
-	for i in pads.size():
-		var r: float = pads[i][1]
-		core.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(r,.26*r+.05,r)*.93),pads[i][0]))
-		for k in 420:
-			var a := rng.randf()*TAU
-			var t := sqrt(rng.randf())
-			var up := sqrt(maxf(0.,1.-t*t))*(1. if rng.randf()<.86 else -.8)
-			var at_pad: Vector3 = (pads[i][0] as Vector3)+Vector3(cos(a)*t*r,up*(.26*r+.05),sin(a)*t*r)
-			var lean := Basis(Vector3(rng.randf_range(-1,1),rng.randf_range(-.2,.2),rng.randf_range(-1,1)).normalized(),rng.randf_range(-.7,.7))
-			piece(at_pad,Vector3(.012,rng.randf_range(.08,.15),.024),["3f6230","4b7038","36562b","5b7d42"][k%4],lean)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var node := MultiMeshInstance3D.new()
-	node.multimesh = core
+	node.name = "Needles"
+	node.multimesh = many
 	node.material_override = mat
+	node.visibility_range_end = 160. if shadow else 90.
+	# 그림자는 속 뭉치가 대신 드리운다.
+	if not shadow:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 # 계단 왼쪽의 흰 콘크리트 전봇대
