@@ -407,8 +407,9 @@ func run_wall(line: Array,rough: bool) -> void:
 			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)
-			for y: float in [.10,1.34]:
-				span(g+Vector3.UP*y,h+Vector3.UP*y,.035,.035,tint)
+			# 아래 틀은 넓은 띠쇠다.
+			span(g+Vector3.UP*.10,h+Vector3.UP*.10,.020 if rough else .035,.085 if rough else .035,tint)
+			span(g+Vector3.UP*1.34,h+Vector3.UP*1.34,.035,.050 if rough else .035,tint)
 			panels.append(Transform3D(Basis(h-g,Vector3.UP*1.24,(h-g).cross(Vector3.UP).normalized()),(g+h)*.5+Vector3.UP*.72))
 			var points := ceili(step/.35)
 			for j in points:
@@ -425,6 +426,7 @@ func run_wall(line: Array,rough: bool) -> void:
 	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/LineMesh.gdshader")
+	mat.set_shader_parameter("paint",Vector3(.075,.185,.175))
 	var quad_mesh := QuadMesh.new()
 	quad_mesh.material = mat
 	var batch := MultiMesh.new()

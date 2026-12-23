@@ -162,11 +162,26 @@ def _(p, far):
     PROPS['bike_city'][0](p, far); p.mat('navy', '#ffffff', .50, tex=cloth('#1d2d4b', 871, .22), double=True)
     high = lambda x: 1.09 - .06 * smooth(x, .60, .90) - .07 * smooth(x, .30, .14) + .015 * math.sin(17 * x); wide = lambda x: .275; low = lambda a: .52 + .09 * math.sin(2 * a + .7) + .06 * math.sin(5 * a)
     cover(p, 'navy', .14, .93, wide, high, low, 40 if far else 132, 8 if far else 26, 872, .040, 11, lambda x, y: .04 * math.exp(-((x - .3) / .07) ** 2 - ((abs(y) - .2) / .06) ** 2), 3.2)
+    # 뒤 짐받이에 묶은 녹슨 철망 바구니와 헌 신문 뭉치, 손잡이에 걸린 지팡이
+    p.mat('wire', '#6a4a37', .8, .2); p.mat('paper', '#ffffff', .95, tex=paint('#a9a08c', 873, 128, streak=.1, dirt=.7)); p.mat('rag', '#ffffff', .95, tex=cloth('#7f6f62', 874, .3, 128), double=True); p.mat('cane', '#5a3020', .45); w = .0032; m = 4 if far else 6
+    x0, x1, z0, z1 = -.86, -.40, .757, .985; flare = lambda z: 1 + .16 * (z - z0) / (z1 - z0); cx = (x0 + x1) / 2; hx = (x1 - x0) / 2; hy = .165
+    loop = lambda z: [(cx + a * hx * flare(z), b * hy * flare(z), z + .006 * math.sin(7 * a + 3 * b)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))]
+    for z, q in ((z0, w), (z0 + .075, w * .8), (z0 + .15, w * .8), (z1, .0055)): p.path('wire', loop(z), q, n=m, bend=.02)
+    kx, ky = (5, 4) if far else (11, 8)
+    for k in range(kx):
+        x = cx + hx * (2 * k / (kx - 1) - 1); t = cx + (x - cx) * flare(z1)
+        p.path('wire', [(t, -hy * flare(z1), z1), (x, -hy, z0), (x, hy, z0), (t, hy * flare(z1), z1)], w * .75, n=m, bend=.01)
+    for k in range(ky):
+        y = hy * (2 * k / (ky - 1) - 1); t = y * flare(z1); p.path('wire', [(cx - hx * flare(z1), t, z1), (x0, y, z0), (x1, y, z0), (cx + hx * flare(z1), t, z1)], w * .75, n=m, bend=.01)
+    for k in range(5):
+        with p.at(cx - .05 + .012 * (k % 2), .01 * (k % 3 - 1), z0 + .008 + .026 * k, yaw=4 * math.sin(k * 2.7)): p.rbox('paper', -.15, .15, -.115, .115, 0, .022, r=.006, seg=1)
+    cover(p, 'rag', cx - .02, cx + .26, lambda x: .10, lambda x: z0 + .20 + .02 * math.sin(30 * x), lambda a: z0 + .07 + .04 * math.sin(3 * a), 18 if far else 40, 4 if far else 9, 875, .022, 7)
+    p.path('cane', [(.17, .262, .60), (.155, .275, 1.00), (.150, .277, 1.035), (.115, .279, 1.055), (.080, .281, 1.035), (.075, .283, .985)], .0095, n=7 if far else 12, bend=.03)
 
 
 @prop('school_tin_screen', '녹슨 갈색 골함석 가림판과 기둥, 콘크리트 토막. 폭 0.46 m, 높이 1.95 m')
 def _(p, far):
-    s = 1 if far else 2; p.mat('tin', '#ffffff', .75, .1, tex=paint('#6e4227', 881, 512, streak=.7, rust=.55, dirt=.4, fade=.12), double=True); p.mat('post', '#ffffff', .9, tex=wood('#54402f', 882, 128, 512, grey=.3)); p.mat('conc', '#ffffff', .95, tex=paint('#8a8880', 883, 128, streak=.3, dirt=.6)); p.mat('nail', '#5b534b', .5, .4)
+    s = 1 if far else 2; p.mat('tin', '#ffffff', .75, .1, tex=paint('#5d3f2b', 881, 512, streak=.6, rust=.30, dirt=.5, fade=.14), double=True); p.mat('post', '#ffffff', .9, tex=wood('#54402f', 882, 128, 512, grey=.3)); p.mat('conc', '#ffffff', .95, tex=paint('#8a8880', 883, 128, streak=.3, dirt=.6)); p.mat('nail', '#5b534b', .5, .4)
     p.rbox('conc', -.26, .26, -.07, .07, 0, .34, r=.010, seg=s)
     with p.at(-.055, -.035, .28, roll=-.7): rib(p, 'tin', .34, 1.62, 5 if far else 11, .008, 2)
     with p.at(.13, -.050, .24, roll=.8): rib(p, 'tin', .20, 1.68, 3 if far else 6, .008, 2)
@@ -241,3 +256,71 @@ def _(p, far):
             t = 45 if (i + j) % 2 else -45
             with p.at(-.138 + .0345 * i, -.138 + .0345 * j, .0068, yaw=t): p.rbox('iron', -.012, .012, -.0028, .0028, 0, .0022, r=.001, seg=1)
     for x in (-.12, .12): p.rbox('dark', x - .016, x + .016, -.006, .006, .005, .0095, r=.002, seg=1)
+
+
+# ---------------------------------------------------------------- 자전거 자리의 묵은 잡동사니
+@prop('school_slats', '비바람에 닳은 깔판. 폭 1.7 m, 깊이 0.95 m, 윗면 높이 0.055 m. 널이 들쭉날쭉하고 하나는 부러졌다')
+def _(p, far):
+    rng = np.random.default_rng(941); tones = ('#554b40', '#463c33', '#63594d', '#3d342d'); x = -.83
+    for k, c in enumerate(tones): p.mat(f'slat{k}', '#ffffff', .95, tex=wood(c, 942 + k, 128, 512, grey=.5, dirt=.5))
+    for y in (-.34, .02, .36): p.rbox('slat3', -.84, .84, y - .03, y + .03, 0, .033, r=.003, seg=1)
+    k = 0
+    while x < .80:
+        w = rng.uniform(.070, .125); a, b = -.46 + rng.uniform(-.03, .05), .46 + rng.uniform(-.06, .03); b = .06 if k == 5 else b; t = rng.uniform(.015, .021)
+        with p.at(x + w / 2, 0, .033, yaw=rng.uniform(-1.6, 1.6), roll=rng.uniform(-1.5, 1.5)): p.rbox(f'slat{k * 7 % 4}', -w / 2, w / 2, a, b, 0, t, r=.004, seg=1 if far else 2)
+        x += w + rng.uniform(.008, .030); k += 1
+    with p.at(-.05, .30, .040, yaw=17, pitch=3): p.rbox('slat1', -.045, .045, -.17, .16, 0, .017, r=.004, seg=1)
+
+
+@prop('school_tin_back', '벽에 덧댄 잿빛 골함석 두 장과 각목 틀. 폭 0.62 m, 높이 1.85 m')
+def _(p, far):
+    s = 1 if far else 2; p.mat('zinc', '#ffffff', .6, .2, tex=paint('#767b7b', 951, 512, streak=.5, rust=.40, dirt=.55, fade=.05), double=True); p.mat('frame', '#ffffff', .95, tex=wood('#4a3a2e', 952, 128, 512, grey=.35))
+    with p.at(.01, -.030, .02, roll=.8): rib(p, 'zinc', .56, 1.02, 7 if far else 15, .008, 2)
+    with p.at(-.02, -.044, .92, roll=-1.2): rib(p, 'zinc', .54, .90, 7 if far else 14, .008, 2)
+    for x in (-.29, .29): p.rbox('frame', x - .022, x + .022, -.022, -.001, 0, 1.85, r=.004, seg=s)
+    for z in (.95, 1.80): p.rbox('frame', -.31, .31, -.075, -.052, z - .022, z + .022, r=.004, seg=s)
+
+
+@prop('school_rag_rope', '벽 못에 걸어 둔 헌 천과 새끼줄 타래. 폭 0.2 m, 길이 0.85 m. z 의 0 은 못')
+def _(p, far):
+    rng = np.random.default_rng(961); p.mat('rag', '#ffffff', .95, tex=cloth('#8b7c62', 962, .3, 256), double=True); p.mat('rope', '#ffffff', .95, tex=paint('#77684c', 963, 128, streak=.3, dirt=.6)); p.mat('nail', '#4d443d', .6, .5); n = 10 if far else 22
+    p.seg('nail', (0, .002, 0), (0, -.07, .012), .004, n=6)
+    p.loft('rag', [np.array([(cx + (w + .010 * math.sin(3 * a + z * 9)) * math.cos(a), -.040 + (d + .007 * math.sin(4 * a + z * 13)) * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]) for z, cx, w, d in ((.012, 0, .006, .006), (-.02, 0, .026, .020), (-.10, .004, .045, .026), (-.26, .008, .050, .030), (-.45, .0, .062, .034), (-.62, -.010, .056, .030), (-.70, -.014, .066, .032), (-.72, -.014, .040, .015))][::-1])
+    for k in range(3 if far else 7):
+        L = .62 + .20 * rng.random(); d = .020 + .012 * k; x = .05 + .008 * k; a = rng.uniform(-.02, .02); p.path('rope', [(0, -.055 - .002 * k, .004), (x, -.05, -.10), (x + a, -.045, -L + .08), (x - d, -.045, -L), (x - 2 * d, -.050, -L + .08), (-.01, -.058, -.10), (0, -.055 - .002 * k, .004)], .0065, n=5 if far else 7, bend=.05)
+
+
+@prop('school_umbrella', '반쯤 접힌 헌 파란 우산. 길이 0.86 m. 세워서 기대 쓴다')
+def _(p, far):
+    p.mat('blue', '#ffffff', .6, tex=cloth('#2f6384', 971, .3, 256), double=True); p.mat('steel', '#6d6a66', .5, .5); p.mat('grip', '#2a2624', .6); n = 24 if far else 64
+    p.seg('steel', (0, 0, .06), (0, 0, .86), .0045, n=7); p.path('grip', [(0, 0, .74), (0, 0, .84), (.012, 0, .875), (.045, 0, .875), (.058, 0, .84)], .010, n=8 if far else 12, bend=.02)
+    ring = lambda z, q, k, lift: np.array([((q * (1 - k * abs(math.sin(4 * a)) ** .7)) * math.cos(a), (q * (1 - k * abs(math.sin(4 * a)) ** .7)) * math.sin(a), z + lift * abs(math.sin(4 * a))) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]])
+    p.loft('blue', [ring(z, q, k, l) for z, q, k, l in ((.08, .004, 0, 0), (.10, .022, .1, 0), (.22, .055, .35, .01), (.40, .090, .5, .02), (.55, .118, .55, .04), (.60, .125, .55, .06))])
+    for k in range(8): a = k * math.pi / 4; p.path('steel', [(0, 0, .10), (.118 * math.cos(a), .118 * math.sin(a), .55), (.129 * math.cos(a), .129 * math.sin(a), .625)], .0022, n=4)
+
+
+@prop('school_old_tools', '벽에 기댄 녹슨 삽과 괭이, 갈색 널빤지. 폭 0.5 m, 높이 1.05 m. 벽은 y=0.24')
+def _(p, far):
+    n = 7 if far else 12; s = 1 if far else 2; p.mat('shaft', '#ffffff', .85, tex=wood('#6b5238', 981, 64, 256, grey=.3)); p.mat('iron', '#ffffff', .85, .2, tex=paint('#5b3a2a', 982, 256, streak=.4, rust=.8, dirt=.4), double=True); p.mat('board', '#ffffff', .95, tex=wood('#543726', 983, 128, 512, grey=.2, dirt=.5))
+    with p.at(.12, .02, 0, pitch=-12, roll=-2): p.rbox('board', -.12, .12, -.012, .012, 0, .78, r=.004, seg=s)
+    # 자루를 아래로 세운 삽: 날이 위로 간다.
+    with p.at(-.12, -.03, 0, pitch=-11, roll=3):
+        p.seg('shaft', (0, 0, 0), (0, 0, .78), .0145, n=n); p.lathe_at('iron', 0, 0, .72, [(.017, 0), (.022, .01), (.018, .12), (.006, .15)], n)
+        p.loft('iron', [oval((0, .012 - .03 * math.sin(3.1 * t), .80 + .25 * t), X, Y, w, .0035, 12 if far else 26, 2.4) for t, w in ((0, .035), (.08, .088), (.35, .098), (.65, .092), (.85, .066), (1., .012))])
+    with p.at(.02, -.05, 0, pitch=-13, roll=-4):
+        p.seg('shaft', (0, 0, 0), (0, 0, .98), .013, n=n); p.lathe_at('iron', 0, 0, .925, [(.016, 0), (.024, .004), (.024, .040), (.016, .044)], n); p.path('iron', [(0, -.015, .945), (0, -.09, .950), (0, -.15, .90)], .009, n=n, bend=.04); p.rbox('iron', -.055, .055, -.158, -.150, .79, .91, r=.003, seg=1)
+
+
+@prop('school_pail', '볕에 누렇게 바랜 플라스틱 들통. 지름 0.28 m, 높이 0.33 m')
+def _(p, far):
+    n = 18 if far else 44; p.mat('pail', '#ffffff', .55, tex=paint('#98936f', 991, 256, streak=.6, dirt=.9), double=True); p.mat('steel', '#7a6a5c', .5, .4)
+    p.lathe('pail', [(.098, 0), (.102, .004), (.106, .03), (.131, .285), (.139, .288), (.141, .322), (.137, .328), (.129, .322), (.103, .02), (.002, .016)], n=n)
+    for x in (-1, 1): p.rbox('pail', x * .142 - .010, x * .142 + .010, -.016, .016, .270, .312, r=.004, seg=1)
+    p.path('steel', [(-.146, 0, .295), (-.13, -.075, .272), (-.06, -.142, .255), (.06, -.142, .255), (.13, -.075, .272), (.146, 0, .295)], .0028, n=6, bend=.05)
+
+
+@prop('school_blue_sack', '물건을 담아 묶은 파란 비닐 자루. 폭 0.42 m, 높이 0.34 m')
+def _(p, far):
+    p.mat('sack', '#ffffff', .35, tex=cloth('#255a86', 995, .28, 256), double=True); p.mat('cord', '#b7b09c', .9)
+    cover(p, 'sack', -.21, .21, lambda x: .125, lambda x: .29 + .02 * math.sin(14 * x) + .05 * math.exp(-((x - .04) / .06) ** 2), lambda a: .004, 28 if far else 72, 6 if far else 18, 996, .026, 9, None, 3.)
+    p.path('cord', [(.04 + .035 * math.cos(a), .03 * math.sin(a), .325 + .004 * math.sin(3 * a)) for a in np.linspace(0, 6.6, 9 if far else 20)], .004, n=5)
