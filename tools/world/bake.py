@@ -72,6 +72,7 @@ import hill_end
 # [구역 E14]
 # [구역 E15]
 # [구역 E35]
+import shrine_fork
 # [구역 E42]
 # [구역 끝]
 import summit
@@ -211,6 +212,9 @@ def read(path, *, street=False, scatter=False):
                 # [구역 E14]
                 # [구역 E15]
                 # [구역 E35]
+                for area in (shrine_fork.AREA,shrine_fork.BANK):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                triangles = shrine_fork.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -632,6 +636,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             canopy(groups)
             parts = list(read(path))
             shrine_lane.raze(parts)
+            shrine_fork.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -942,6 +947,7 @@ def bake(tmp):
     # [구역 E14]
     # [구역 E15]
     # [구역 E35]
+    shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     # [구역 E42]
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
@@ -953,7 +959,7 @@ def bake(tmp):
     bank.extend(rail_lane.embankment(read(tmp/"SM_Terrain.glb"),world))
     bank.extend(hillside.tile_bank(read(tmp/"SM_Terrain.glb")))
     bank.extend(hillside.ridge_bank(read(tmp/"SM_Terrain.glb"),world))
-    bank.extend(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world))
+    bank.extend(shrine_fork.clear(hillside.school_pass_garden(read(tmp/"SM_Terrain.glb"),world)))
     bank.extend(hillside.school_west_garden(read(tmp/"SM_Terrain.glb")))
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))

@@ -754,6 +754,12 @@ func _ready() -> void:
 		# [구역 E14]
 		# [구역 E15]
 		# [구역 E35]
+		for part: Array in [[preload("res://world/districts/east/PassClimb.gd"),"PassClimb","build_climb"],[preload("res://world/districts/east/ShrineFork.gd"),"ShrineFork","build_fork"]]:
+			var place: Node3D = part[0].new()
+			place.name = part[1]
+			add_child(place)
+			place.call(part[2],village,walker.height_at)
+			walker.lamp_posts.append_array(place.feet)
 		# [구역 E42]
 		# [구역 끝]
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()

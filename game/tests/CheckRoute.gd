@@ -177,6 +177,7 @@ func run() -> void:
 		# [구역 E14]
 		# [구역 E15]
 		# [구역 E35]
+		check_shrine_fork()
 		# [구역 E42]
 		# [구역 끝]
 		check_school_steps()
@@ -629,10 +630,6 @@ func check_school_pass() -> void:
 	for record: Dictionary in records:
 		if record.lane!="LN126":
 			continue
-		if record.lips.size()!=24 or record.rails.size()!=4:
-			push_error("[town] 학교 뒤 고개 디딤판·난간 누락")
-			failed = true
-			return
 		for xy: Array in record.walk:
 			path.append(Vector3(xy[0],0,-xy[1]))
 	if path.size()<97:
@@ -675,7 +672,7 @@ func check_school_pass() -> void:
 		push_error("[town] 고개 나팔꽃 화단 경계 누락")
 		failed = true
 		return
-	print("[town] LN148에서 LN126 고개 24단을 넘어 신사 갈림길까지 세 줄 왕복 통과")
+	print("[town] LN148에서 LN126 고개 비탈길을 넘어 신사 갈림길까지 세 줄 왕복 통과")
 
 func check_bank_entry() -> void:
 	var porch := town.walker.bank_entry
@@ -1970,6 +1967,27 @@ func check_hill_end() -> void:
 # [구역 E14]
 # [구역 E15]
 # [구역 E35]
+# 고갯길의 석축·골함석 담·블록 옹벽은 뚫리지 않고, 길 한가운데의 높이는 담을 그린 선과 맞아야 한다.
+func check_shrine_fork() -> void:
+	var climb: Node3D = town.get_node("PassClimb")
+	var fork: Node3D = town.get_node("ShrineFork")
+	for line: Array in [climb.BIG_STONES.slice(1),climb.TIN_LINE,fork.BLOCK_LINE]:
+		for i in line.size()-1:
+			for k in 6:
+				var p := (line[i] as Vector2).lerp(line[i+1],(k+.5)/6.)
+				var h := town.walker.height_at(Vector2(p.x,-p.y))
+				if is_finite(h) and not town.walker.hill.blocked(Vector2(p.x,-p.y),h):
+					push_error("[town] 신사 위 고갯길 담이 뚫림 "+str(p)+" "+str(h))
+					failed = true
+	for i in climb.WAY_Y.size()-1:
+		var mid := (climb.WAY_N[i]+climb.WAY_S[i]) as Vector2*.5
+		var h := town.walker.height_at(Vector2(mid.x,-mid.y))
+		if i>0 and absf(h-climb.WAY_Y[i])>.05:
+			push_error("[town] 신사 위 고갯길 높이 "+str(mid)+" "+str(h))
+			failed = true
+	if not failed:
+		print("[town] 신사 위 고갯길의 담과 노면 높이 통과")
+
 # [구역 E42]
 # [구역 끝]
 
@@ -6565,7 +6583,7 @@ func check_shrine_rise() -> void:
 func check_ridge_decks() -> void:
 	var walker := town.walker
 	var hill := walker.hill
-	if hill.ridge_decks.size()!=2:
+	if hill.ridge_decks.size()!=1:
 		push_error("[town] 능선 위층 다리 누락")
 		failed = true
 		return
@@ -6573,10 +6591,8 @@ func check_ridge_decks() -> void:
 	var foot := walker.foot_y
 	var speed := walker.speed
 	for deck in hill.ridge_decks:
-		var west := deck.position.x<100.
 		var path := PackedVector3Array([Vector3(92.15,0,-207.67),Vector3(92.89,0,-207.67),
-			Vector3(93.83,0,-207.18),Vector3(94.183,0,-206.717)]) if west else PackedVector3Array([
-			Vector3(283.7,0,-268.34),Vector3(283.7,0,-267.29),Vector3(283.76,0,-266.43)])
+			Vector3(93.83,0,-207.18),Vector3(94.183,0,-206.717)])
 		path.append(deck.to_global(Vector3(0,0,.534)))
 		var h := walker.height_at(Vector2(path[0].x,path[0].z))
 		walker.speed = Vector2.ZERO
@@ -6600,7 +6616,7 @@ func check_ridge_decks() -> void:
 	walker.foot_y = foot
 	walker.speed = speed
 	if not failed:
-		print("[town] LN147 나무 옆 다리와 LN028 계단 위 미닫이 왕복 통과")
+		print("[town] LN147 나무 옆 다리 왕복 통과")
 
 func check_bindery() -> void:
 	var walker := town.walker
