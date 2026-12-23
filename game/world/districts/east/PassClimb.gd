@@ -112,12 +112,12 @@ void fragment() {
 	float fine = texture(grain,w*2.7).r-.37;
 	float wash = texture(grain,w*vec2(1.7,.17)).r-.37;
 	float broad = texture(grain,w*vec2(.45,.21)).r-.37;
-	vec2 step_size = vec2(.304,.46);
+	vec2 step_size = vec2(.208,.31);
 	vec2 cell = floor(q/step_size);
-	vec2 c = (q/step_size-cell)*step_size-vec2(.152,.40);
+	vec2 c = (q/step_size-cell)*step_size-vec2(.104,.25);
 	float dice = hash(cell+floor(own*97.));
-	float nail = 1.-smoothstep(.012,.026,length(c));
-	float run = step(c.y,0.)*(1.-smoothstep(.003,.009+.007*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.03,.05+.30*dice*dice,-c.y));
+	float nail = 1.-smoothstep(.008,.017,length(c));
+	float run = step(c.y,0.)*(1.-smoothstep(.003,.007+.009*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.04,.09+.36*dice*dice,-c.y));
 	float halo = step(c.y,.01)*(1.-smoothstep(.0,.035,abs(c.x)))*(1.-smoothstep(.0,.22,-c.y))*.35;
 	float stain = clamp(nail+run*(.45+.55*dice)+halo*dice,0.,1.);
 	stain = max(stain,smoothstep(.10,.20,wash+.10*fine)*.34);
@@ -126,7 +126,7 @@ void fragment() {
 	stain = max(stain,(1.-smoothstep(.0,.022,q.x))*(.35+1.3*max(wash,0.)));
 	vec3 paint = COLOR.rgb*COLOR.rgb*(.95+.95*fine+.85*wash+.35*broad);
 	vec3 iron = mix(vec3(.045,.026,.018),vec3(.20,.085,.035),hash(cell+own*31.));
-	float valley = .5+.5*cos(q.x/.076*6.28318);
+	float valley = .5+.5*cos(q.x/.052*6.28318);
 	ALBEDO = mix(paint,iron,stain*.92)*mix(1.,.74+.26*valley,near);
 	ROUGHNESS = mix(.55,.92,stain);
 }"""
@@ -297,12 +297,14 @@ func climb_parapet() -> void:
 
 # 돌마다 입체로 쌓은 석축 한 면
 func carved(line: Array,foot: Callable,top: Callable,corners: Array,near: Array,title: String) -> void:
-	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.50,near)
+	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.66,near)
 	face.roundness = .45
+	face.sunned = 1.
+	face.quoin = Vector3(.55,1.05,.68)
 	# 붉은 돌은 드문드문 하나씩만
 	face.tones = ["c3bfa9","b9b5a3","cbc4ab","aeaca0","c4bca2","b3b0a4","c9bb98","a7a59a","bcb6a3","b6b2a1","c1baa8","aca899","c6c0ae","b0ac9d","bfb7a0","a9a698","c8bfa3","b7ae98","c2a686"]
 	face.backing()
-	face.fill(.40,corners,.003,.022)
+	face.fill(.31,corners,.003,.020)
 	face_up(face,title)
 
 # 모서리에 번갈아 물린 네모난 큰 돌. 벽면에 바짝 붙인 얇은 면이고 돌 바깥은 비친다.
@@ -345,7 +347,7 @@ func tin_fence() -> void:
 			var p := a.lerp(c,t)
 			var foot := up_y(p.x)
 			var high := 1.66+.05*sin(p.x*5.1)
-			var tint := "b9c7bb"
+			var tint := "a0ada6"
 			if p.x>257.6:
 				tint = "8a4a40"
 				high = 1.78
@@ -359,6 +361,11 @@ func tin_fence() -> void:
 			# 옆 장과 한 골씩 겹치고, 장마다 조금씩 기울거나 키가 다르다.
 			var jut := .011*(k%2)+.004*sin(p.x*9.)
 			tin_sheet(tool,Vector3(p.x,foot-.04,-p.y)+turn.z*jut,turn*Basis(Vector3.BACK,.006*sin(p.x*7.3)),wide+.06,high+.02*sin(p.x*11.),Color(tint))
+			# 길과 담 사이로 난 좁고 어두운 틈
+			if p.x<257.6:
+				var g0 := a.lerp(c,float(k)/count)
+				var g1 := a.lerp(c,(k+1.)/count)
+				span(Vector3(g0.x,up_y(g0.x)+.012,-g0.y)-turn.z*.055,Vector3(g1.x,up_y(g1.x)+.012,-g1.y)-turn.z*.055,.12,.04,"25241f")
 			# 담 안쪽 기둥과 가로대, 밑을 받치는 콘크리트
 			if k%2==0:
 				piece(Vector3(p.x,foot+high*.5-.3,-p.y)+turn.z*.085,Vector3(.07,high+.5,.07),"w#6b5a48",turn)
@@ -367,6 +374,28 @@ func tin_fence() -> void:
 			if p.x>266.2 and p.x<278.1:
 				piece(Vector3(p.x,foot+high*.80,-p.y)-turn.z*.022,Vector3(wide+.03,.05,.015),"9db4c4",turn)
 	tin_up(tool,"PassTinSheets")
+	bamboo_back()
+
+# 담 뒤를 채우는 짙은 대숲. 앞줄은 구운 마을의 대나무이고, 그 뒤에 같은 모형을 그늘진 빛깔로, 그림자 없이 세운다.
+func bamboo_back() -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = (load("res://world/nature/Bamboo.gd").new() as HareBamboo).grove(false)
+	many.instance_count = 10
+	for i in many.instance_count:
+		var x := 247.9+i*.95
+		var back := 3.2+1.3*(i%3)+.4*sin(i*2.3)
+		var turn := Basis(Vector3.UP,i*2.4).scaled(Vector3.ONE*(1.05+.16*sin(i*1.7)))
+		many.set_instance_transform(i,Transform3D(turn,Vector3(x,up_y(x)-1.6,-TIN_LINE[2].y+back)))
+		var deep := .50+.07*(i%3)
+		many.set_instance_color(i,Color(deep*.95,deep,deep*.80))
+	var node := MultiMeshInstance3D.new()
+	node.name = "PassBamboo"
+	node.multimesh = many
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 45.
+	add_child(node)
 
 func tin_up(tool: SurfaceTool,title: String) -> void:
 	var node := MeshInstance3D.new()
@@ -380,9 +409,9 @@ func tin_up(tool: SurfaceTool,title: String) -> void:
 
 # 골을 실제로 접은 함석 한 장. at은 밑변 가운데이고 길 쪽은 -z다. 점의 UV는 장 안의 미터 자리다.
 func tin_sheet(tool: SurfaceTool,at: Vector3,way: Basis,wide: float,high: float,tint: Color) -> void:
-	const PITCH := .076
-	const DEEP := .0095
-	var cols := ceili(wide/PITCH*6.)
+	const PITCH := .052
+	const DEEP := .0080
+	var cols := ceili(wide/PITCH*5.)
 	var dice_of := absf(sin(at.x*12.9))
 	var rows := []
 	for i in cols+1:
@@ -398,11 +427,11 @@ func tin_sheet(tool: SurfaceTool,at: Vector3,way: Basis,wide: float,high: float,
 			tool.set_uv2(Vector2(dice_of,0))
 			tool.add_vertex(at+q[0][0]+way*Vector3(0,q[1],0))
 	# 못 머리
-	for y in range(int((high-.40)/.46)+1):
-		for k in int((wide-.10)/.304)+1:
-			var x := .152+k*.304
+	for y in range(int((high-.25)/.31)+1):
+		for k in int((wide-.10)/.208)+1:
+			var x := .104+k*.208
 			if x<wide-.03:
-				piece(at+way*Vector3(x-wide*.5,.40+y*.46,-DEEP-.003),Vector3(.017,.017,.008),"3b2a20",way*Basis(Vector3.BACK,PI/4.))
+				piece(at+way*Vector3(x-wide*.5,.25+y*.31,-DEEP-.003),Vector3(.014,.014,.007),"3b2a20",way*Basis(Vector3.BACK,PI/4.))
 
 # --- 서쪽 어귀 --------------------------------------------------------------
 
@@ -587,7 +616,7 @@ func climb_green() -> void:
 			var spot := at_wall+Vector3(n.x,0,-n.y)*.05+Vector3(dice.randfn()*far,dice.randfn()*far*.9-.04,dice.randfn()*.03)
 			sprig(spot,front+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.1,.6),dice.randf_range(-.6,.6)),PI*.5*dice.randi()+dice.randf(),dice.randf_range(.30,.62),leafy(LEAF))
 	# 골함석 담에 걸린 덩굴
-	for q: Array in [[241.3,244.4,.80,7600],[244.4,245.9,1.0,3200],[247.2,248.4,1.15,3400],[251.7,252.8,.5,1500]]:
+	for q: Array in [[241.3,244.4,.80,7600],[244.4,245.9,1.0,4200],[247.2,248.5,1.15,5200],[251.7,252.8,.5,1500]]:
 		var ends := []
 		for x: float in [q[0],q[1]]:
 			for i in TIN_LINE.size()-1:
@@ -607,12 +636,12 @@ func climb_green() -> void:
 		card(Vector3(p.x,up_y(p.x)+.024+dice.randf()*.012,-p.y),Vector3(.026,.004,.052),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.25,.25),dice.randf()*TAU,dice.randf_range(-.25,.25))))
 	# 한곳에 쓸어 모아 둔 잎 더미
 	var heap := Vector2(248.1,259.72)
-	for i in 520:
+	for i in 1300:
 		var a := dice.randf()*TAU
 		var d := sqrt(dice.randf())
 		var p := heap+Vector2(cos(a)*.62,sin(a)*.34)*d*(1.+.16*sin(a*3.))
 		var lift := .13*(1.-d*d)*sqrt(dice.randf())
-		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.030,.004,.056),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
+		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.026,.004,.050),["7d5a3a","92704c","5f4530","a08058"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
 	# 석축 밑에 쌓인 잎과 잎이 넓은 풀
 	for i in 420:
 		var p := foot_of(244.4+dice.randf()*11.4)+Vector2(0,-.16-absf(dice.randfn())*.10)

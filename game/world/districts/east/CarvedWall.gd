@@ -18,6 +18,10 @@ var drip := 0.
 var rise := .3
 ## 1이면 둘레가 둥근 막돌, 작을수록 다듬어 빈틈없이 맞춘 돌이다.
 var roundness := 1.
+## 볕에 바랜 윗부분의 누런 빛. 0이면 없다.
+var sunned := 0.
+## 모서리에 물리는 큰 돌의 키와 긴 쪽, 짧은 쪽 폭
+var quoin := Vector3(.47,.86,.50)
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -79,7 +83,8 @@ func grime(q: Vector2) -> Color:
 	if drip>0.:
 		var fall := .25+1.1*maxf(0.,noise.get_noise_2d(w.x*4.+w.z*3.,7.))
 		dark = maxf(dark,drip*(1.-smoothstep(fall*.3,fall,top_at(q.x)-q.y)))
-	return Color(1.-dark,1.-dark*.98,1.-dark*.94)
+	var warm := sunned*smoothstep(1.2,2.8,h+1.2*noise.get_noise_3d(w.x*1.8,w.y*1.8,w.z*1.8))*(1.-dark)
+	return Color(1.-dark,1.-dark*.98-warm*.05,1.-dark*.94-warm*.20)
 
 # 점 셋이 모이면 바깥에서 보이는 차례로 넣는다.
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
@@ -106,11 +111,11 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 	var keys: Array[Rect2] = []
 	for side: int in corners:
 		var s := total*side
-		var count := roundi((top_at(s)-floor_at(s))/.47)
+		var count := roundi((top_at(s)-floor_at(s))/quoin.x)
 		var tall := (top_at(s)-floor_at(s))/count
 		for j in count:
 			# 두 면에서 긴 쪽과 짧은 쪽이 서로 엇갈린다.
-			var wide := (.86 if (j+side)%2==0 else .50)+.05*sin(j*2.7+side)
+			var wide := (quoin.y if (j+side)%2==0 else quoin.z)+.05*sin(j*2.7+side)
 			keys.append(Rect2(0. if side==0 else total-wide,floor_at(s)+j*tall,wide,tall))
 			corner(keys[-1],side,j,gap,bulge)
 	var sites: Array[Vector2] = []
