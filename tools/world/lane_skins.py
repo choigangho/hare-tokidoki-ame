@@ -3,6 +3,7 @@
 - p_stone_yatsumi: 네모난 자연석을 비스듬히 쌓고 흰 모르타르로 메운 벽. 한 변 2.5 m로 이어 붙는다.
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
+- p_stone_grain: 줄눈 없는 화강암 결. CarvedWall.gd가 입체로 쌓는 돌에 입힌다. 한 변 1.6 m로 이어 붙는다.
 - p_stone_aged: 비스듬히 쌓은 누런 막돌(N017). 틈이 좁고 흙과 이끼가 끼었으며 검은 물때가 앉았다. 한 변 3 m로 이어 붙는다.
 - p_conc_streaked: 검은 물때가 흘러내린 난간벽 시멘트(N017). 한 변 2.4 m로 이어 붙는다.
 - p_asphalt_worn: 닳아서 굵은 자갈이 드러난 비탈길 아스팔트(N017). 한 변 1.6 m로 이어 붙는다.
@@ -241,6 +242,26 @@ def aged():
     save('p_stone_aged',joint*(1-mix)+color*mix,slope(height,metre,True))
 
 
+def grain():
+    # 줄눈 없는 화강암 결. 돌의 색은 CarvedWall.gd가 점 색으로 곱하므로 밝고 옅게 둔다.
+    n,size = 1024,1.6
+    rng = np.random.default_rng(23)
+    broad = noise(rng,(n,n),[(90,1.),(30,.6)],True)
+    lump = noise(rng,(n,n),[(22,1.),(9,.6)],True)
+    chip = noise(rng,(n,n),[(4.5,1.),(2.2,.6)],True)
+    fine = noise(rng,(n,n),[(1.3,.9),(.6,.6)],True)
+    # 정으로 떼어 낸 면의 각진 자국
+    ridge = -np.abs(noise(rng,(n,n),[(16,1.),(7,.4)],True))
+    color = np.array([222,219,211],float)/255*(1+.055*broad+.05*lump+.06*chip+.075*fine)[...,None]
+    dark = np.clip(fine-1.35,0,1)[...,None]*.55
+    color = color*(1-dark)+np.array([70,66,60],float)/255*dark
+    stain = np.clip(.55*broad+.45*lump+.40*chip-.30,0,1)[...,None]*.72
+    color = color*(1-stain)+np.array([104,102,95],float)/255*stain
+    warm = np.clip(noise(rng,(n,n),[(48,1.),(14,.6)],True)-.75,0,1)[...,None]*.25
+    color = color*(1-warm)+np.array([205,168,112],float)/255*warm
+    save('p_stone_grain',color,slope(.0035*ridge+.0022*lump+.0016*chip+.0004*fine,size/n,True))
+
+
 def streaked():
     n,size = 1024,2.4
     rng = np.random.default_rng(18)
@@ -419,6 +440,7 @@ if __name__=='__main__':
     quoin()
     ishigaki()
     aged()
+    grain()
     streaked()
     worn()
     blocks()

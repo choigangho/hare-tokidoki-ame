@@ -1,0 +1,253 @@
+extends RefCounted
+## 돌 하나하나가 튀어나온 석축 면. 벽을 (따라간 거리, 높이)로 펴서 돌을 나누고 다시 비스듬한 벽에 붙인다.
+## 돌은 둘레가 깎이고 가운데가 부푼 덩어리라 옆에서 봐도 울퉁불퉁하고, 틈은 뒤로 물러난 어두운 면이 보인다.
+## 재질은 p_stone_grain(줄눈 없는 화강암 결)이고 돌마다의 색과 물때는 점 색으로 넣는다.
+const TONES := ["cfc6a8","c2bca6","d2c9ae","b2afa2","c8be9f","b8b5a8","cdbb92","aaa89d","c1baa5","c9aa80","bbb6a4","c6bfaa"]
+var line: Array
+var low: Array
+var high: Array
+var outs: Array
+var ends: Array[float] = []
+var lean: float
+var soot: float
+var facing: float
+var held := []
+var dice := RandomNumberGenerator.new()
+var noise := FastNoiseLite.new()
+var tool := SurfaceTool.new()
+
+## line은 (x, -z) 점들, inward는 담 쪽 방향의 부호, lean은 밑이 앞으로 나오는 거리다. near는 앞뒤로 이어지는 점이다.
+func _init(points: Array,bottom: Array,top: Array,inward: float,slant: float,seed_index: int,dark := 0.,near := []) -> void:
+	line = points
+	low = bottom
+	high = top
+	lean = slant
+	soot = dark
+	facing = inward
+	dice.seed = seed_index
+	noise.seed = 7
+	noise.frequency = .55
+	var run := 0.
+	for i in line.size():
+		if i>0:
+			run += (line[i-1] as Vector2).distance_to(line[i])
+		ends.append(run)
+		var from: Vector2 = line[i-1] if i>0 else (near[0] if near and near[0] else 2.*line[0]-line[1])
+		var to: Vector2 = line[i+1] if i<line.size()-1 else (near[1] if near.size()>1 and near[1] else 2.*line[i]-line[i-1])
+		var u: Vector2 = (line[i]-from).normalized()
+		var w: Vector2 = (to-line[i]).normalized()
+		var n := Vector2(-u.y,u.x)
+		var m := Vector2(-w.y,w.x)
+		outs.append((n+m)/maxf(1.+n.dot(m),.7)*inward)
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+func part(s: float) -> int:
+	for i in range(1,ends.size()-1):
+		if s<ends[i]:
+			return i-1
+	return ends.size()-2
+
+func floor_at(s: float) -> float:
+	var i := part(s)
+	return lerpf(low[i],low[i+1],clampf((s-ends[i])/(ends[i+1]-ends[i]),0.,1.))
+
+func top_at(s: float) -> float:
+	var i := part(s)
+	return lerpf(high[i],high[i+1],clampf((s-ends[i])/(ends[i+1]-ends[i]),0.,1.))
+
+func spot(q: Vector2,lift: float) -> Vector3:
+	var i := part(q.x)
+	var f := clampf((q.x-ends[i])/(ends[i+1]-ends[i]),0.,1.)
+	var v := (q.y-lerpf(low[i],low[i+1],f))/(lerpf(high[i],high[i+1],f)-lerpf(low[i],low[i+1],f))
+	var p: Vector2 = (line[i] as Vector2).lerp(line[i+1],f)+(outs[i] as Vector2).lerp(outs[i+1],f)*(lean*(1.-v)+lift)
+	return Vector3(p.x,q.y,-p.y)
+
+# 밑과 군데군데에 앉은 검은 물때
+func grime(q: Vector2) -> Color:
+	var h := q.y-floor_at(q.x)-.3
+	var dark := soot*(1.-smoothstep(.4,2.5,h+2.2*noise.get_noise_2d(q.x*2.6,q.y*1.8)))
+	dark = maxf(dark,soot*.85*smoothstep(.05,.34,noise.get_noise_2d(q.x*2.4+40.,q.y*1.3)))
+	return Color(1.-dark,1.-dark*.98,1.-dark*.94)
+
+# 점 셋이 모이면 바깥에서 보이는 차례로 넣는다.
+func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
+	var g := grime(q)
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
+	if held.size()<3:
+		return
+	if facing<0.:
+		held.reverse()
+	for point: Array in held:
+		tool.set_color(point[0])
+		tool.set_uv(point[1])
+		tool.add_vertex(point[2])
+	held.clear()
+
+## corners에는 모서리가 있는 끝(0은 앞, 1은 뒤)을 적는다. 그 자리에는 네모난 큰 돌이 번갈아 물린다.
+func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
+	var total: float = ends[-1]
+	var region := PackedVector2Array()
+	for i in ends.size():
+		region.append(Vector2(ends[i],low[i]))
+	for i in range(ends.size()-1,-1,-1):
+		region.append(Vector2(ends[i],high[i]))
+	var keys: Array[Rect2] = []
+	for side: int in corners:
+		var s := total*side
+		var count := roundi((top_at(s)-floor_at(s))/.47)
+		var tall := (top_at(s)-floor_at(s))/count
+		for j in count:
+			# 두 면에서 긴 쪽과 짧은 쪽이 서로 엇갈린다.
+			var wide := (.86 if (j+side)%2==0 else .50)+.05*sin(j*2.7+side)
+			keys.append(Rect2(0. if side==0 else total-wide,floor_at(s)+j*tall,wide,tall))
+			corner(keys[-1],side,j,gap,bulge)
+	var sites: Array[Vector2] = []
+	var step := size*.60
+	var base := INF
+	var peak := -INF
+	for q in region:
+		base = minf(base,q.y)
+		peak = maxf(peak,q.y)
+	for j in range(-1,ceili((peak-base)/step)+2):
+		for k in range(-1,ceili(total/size)+2):
+			if dice.randf()<.07:
+				continue
+			sites.append(Vector2((k+(.5 if j%2 else 0.))*size+dice.randf_range(-.24,.24)*size,base+j*step+dice.randf_range(-.20,.20)*size))
+	for a in sites:
+		var cell := PackedVector2Array([a+Vector2(-1,-1)*size,a+Vector2(1,-1)*size,a+Vector2(1,1)*size,a+Vector2(-1,1)*size])
+		for c in sites:
+			if c!=a and a.distance_squared_to(c)<4.*size*size:
+				cell = halve(cell,(a+c)*.5,c-a)
+		var shapes: Array = Geometry2D.intersect_polygons(cell,region)
+		for r in keys:
+			if not r.grow(size).has_point(a):
+				continue
+			var left := []
+			for shape: PackedVector2Array in shapes:
+				left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
+			shapes = left
+		for shape: PackedVector2Array in shapes:
+			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
+				stone(inner,bulge)
+
+func halve(cell: PackedVector2Array,at: Vector2,way: Vector2) -> PackedVector2Array:
+	var left := PackedVector2Array()
+	for i in cell.size():
+		var a := cell[i]
+		var c := cell[(i+1)%cell.size()]
+		var da := (a-at).dot(way)
+		var dc := (c-at).dot(way)
+		if da<=0.:
+			left.append(a)
+		if (da<0. and dc>0.) or (da>0. and dc<0.):
+			left.append(a.lerp(c,da/(da-dc)))
+	return left
+
+func tone_of() -> Color:
+	var tone := Color(TONES[dice.randi()%TONES.size()] as String)
+	var gain := dice.randf_range(.82,1.08)
+	return Color(tone.r*gain,tone.g*gain,tone.b*gain)
+
+# 둘레를 잘게 나누고 뾰족한 귀를 깎아, 틈에서 솟아 가운데가 부푼 돌을 만든다.
+func stone(shape: PackedVector2Array,bulge: float) -> void:
+	var area := 0.
+	var mid := Vector2.ZERO
+	for i in shape.size():
+		var a := shape[i]
+		var c := shape[(i+1)%shape.size()]
+		area += a.cross(c)*.5
+		mid += (a+c)*a.cross(c)/6.
+	if absf(area)<.004:
+		return
+	mid /= area
+	var rim := PackedVector2Array()
+	for i in shape.size():
+		var a := shape[i]
+		var c := shape[(i+1)%shape.size()]
+		var parts := maxi(1,roundi(a.distance_to(c)/.10))
+		for k in parts:
+			rim.append(a.lerp(c,float(k)/parts))
+	var soft := PackedVector2Array()
+	for i in rim.size():
+		soft.append(rim[i]*.80+(rim[i-1]+rim[(i+1)%rim.size()])*.10+Vector2(dice.randf_range(-.005,.005),dice.randf_range(-.005,.005)))
+	if area<0.:
+		soft.reverse()
+	var tone := tone_of()
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var shift := Vector2(dice.randf(),dice.randf())*4.
+	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))
+	var high_of := bulge*dice.randf_range(.65,1.25)*clampf(sqrt(absf(area))/.36,.45,1.15)
+	# 고리마다 [안으로 들어간 거리, 솟은 정도, 색]
+	var rings := []
+	for ring: Array in [[0.,-.050,dim],[.004,high_of*.35,tone.lerp(dim,.22)],[.017,high_of*.82,tone],[.075,high_of,tone]]:
+		var row := []
+		for q in soft:
+			var far := q.distance_to(mid)
+			var p := q.move_toward(mid,minf(ring[0],far*.62))
+			var rise: float = ring[1]
+			if rise>0.:
+				rise += (p-mid).dot(tilt)+.030*noise.get_noise_2d(p.x*13.+shift.x*9.,p.y*13.)
+			# 옆면은 앞면의 그림이 늘어나지 않게 파고든 깊이만큼 그림 자리를 밀어 준다.
+			row.append([p,maxf(rise,.004) if ring[1]>0. else rise,ring[2],(q-mid).normalized()*(.06 if ring[1]<0. else .02 if ring[0]<.01 else 0.)])
+		rings.append(row)
+	for r in 3:
+		for i in soft.size():
+			var j := (i+1)%soft.size()
+			for q: Array in [rings[r][i],rings[r][j],rings[r+1][j],rings[r][i],rings[r+1][j],rings[r+1][i]]:
+				put(q[0],q[1],q[2],shift,q[3])
+	for i in soft.size():
+		for q: Array in [rings[3][i],rings[3][(i+1)%soft.size()],[mid,high_of*1.04,tone]]:
+			put(q[0],q[1],q[2],shift)
+
+# 모서리를 감싸는 네모난 돌의 한 면. 모서리 쪽은 옆면과 이어지도록 깎지 않는다.
+func corner(r: Rect2,side: int,j: int,gap: float,bulge: float) -> void:
+	var dice_keep := dice.state
+	dice.seed = 900+j
+	var tone := tone_of()
+	var shift := Vector2(dice.randf(),dice.randf())*4.
+	dice.state = dice_keep
+	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
+	var us := [0.,.05,.25,.55,.80,.93,.985,1.]
+	var vs := [0.,.03,.11,.35,.65,.89,.97,1.]
+	var grid := []
+	for v: float in vs:
+		var row := []
+		for u: float in us:
+			var from := u*(r.size.x-gap)
+			var q := Vector2(r.position.x+from if side==0 else r.end.x-from,r.position.y+gap*.5+v*(r.size.y-gap))
+			var edge := minf(minf(v,1.-v)*r.size.y,(1.-u)*r.size.x)
+			var rise := -.055
+			if edge>.001:
+				rise = bulge*.9*(1.-exp(-edge/.022))+.014*noise.get_noise_2d(from*9.*(1. if side==0 else -1.),q.y*11.)
+				if u==0.:
+					rise -= .006
+			row.append([q,rise,dim if edge<=.001 else tone])
+		grid.append(row)
+	for a in vs.size()-1:
+		for b in us.size()-1:
+			var c := [grid[a][b],grid[a][b+1],grid[a+1][b+1],grid[a+1][b]]
+			if side==1:
+				c = [c[1],c[0],c[3],c[2]]
+			for q: Array in [c[0],c[1],c[2],c[0],c[2],c[3]]:
+				put(q[0],q[1],q[2],shift)
+
+## 돌 뒤로 물러나 틈을 채우는 흙과 이끼
+func backing() -> void:
+	for i in ends.size()-1:
+		var parts := maxi(1,roundi((ends[i+1]-ends[i])/.5))
+		for k in parts:
+			var s0 := lerpf(ends[i],ends[i+1],float(k)/parts)
+			var s1 := lerpf(ends[i],ends[i+1],float(k+1)/parts)
+			for j in 6:
+				var c := []
+				for q: Vector2 in [Vector2(s0,j),Vector2(s1,j),Vector2(s1,j+1),Vector2(s0,j+1)]:
+					c.append(Vector2(q.x,lerpf(floor_at(q.x),top_at(q.x),q.y/6.)))
+				for q: Vector2 in [c[0],c[1],c[2],c[0],c[2],c[3]]:
+					var moss := smoothstep(-.05,.3,noise.get_noise_2d(q.x*3.,q.y*3.+9.))
+					put(q,-.045,Color(.40,.36,.27).lerp(Color(.31,.36,.17),moss),Vector2.ZERO)
+
+func mesh() -> ArrayMesh:
+	tool.index()
+	tool.generate_normals()
+	tool.generate_tangents()
+	return tool.commit()
