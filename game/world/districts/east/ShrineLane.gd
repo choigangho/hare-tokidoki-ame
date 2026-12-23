@@ -2,6 +2,7 @@ extends "res://world/districts/east/SchoolPass.gd"
 ## 참배 돌계단 위에서 동쪽으로 갈라지는 골목. N096·N091·N086 사진에서 읽었다. 높이와 물건 자리는 추정이다.
 ## 북쪽은 꽃이 늘어진 석축과 블록담, 남쪽은 녹슨 함석지붕을 인 낮은 집의 뒷벽이고, 끝에서 여섯 단이 윗마당 문으로 오른다.
 ## s는 널벽 집의 북서 모서리에서 동쪽, 벽 좌표의 z는 남쪽이다. 바닥 자리는 tools/world/shrine_lane.py와 같다.
+const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 const FORK_AT := Vector3(285.14,0,-181.28)
 const FORK_X := Vector3(.91,0,-.4147)
 const BACK_X := Vector3(-.91,0,.4147)
@@ -87,6 +88,18 @@ func cutout(key: String,tint: String,depth: float) -> ShaderMaterial:
 	mat.set_shader_parameter("tint",Color(tint))
 	mat.set_shader_parameter("dent_depth",depth)
 	return mat
+
+# 다 쌓은 면을 돌결 재질로 세운다.
+func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) -> void:
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = face.mesh()
+	var skin := gen(key,size,true)
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
+	skin.normal_scale = 1.3
+	node.material_override = skin
+	add_child(node)
 
 # 네모판의 앞뒤를 뒤집는다. 뒷면이 밖을 보면 햇빛이 닿을 자리에도 그늘이 진다.
 func turned(cells: Array) -> Array:

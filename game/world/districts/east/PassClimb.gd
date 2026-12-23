@@ -10,7 +10,6 @@ const BIG_TOP := [36.35,36.40,36.80,37.25,37.80,38.35]
 const TIN_LINE := [Vector2(241.2,258.05),Vector2(244.5,258.4),Vector2(250.,259.55),Vector2(256.,260.85),Vector2(261.,261.95),Vector2(264.5,262.05),Vector2(267.5,261.),Vector2(271.,259.5),Vector2(275.1,261.05),Vector2(278.05,263.8),Vector2(280.1,265.5),Vector2(282.1,266.55)]
 const ROAD_END := [Vector2(241.25,258.05),Vector2(239.9,257.72),Vector2(238.3,257.55),Vector2(237.5,257.74)]
 const LEAF := ["47702f","5a8638","6d9943","3b5e29","7da64c"]
-const CarvedWall := preload("res://world/districts/east/CarvedWall.gd")
 static var nail_code: Shader
 static var tin_code: Shader
 var masses: Array[Transform3D] = []
@@ -303,18 +302,6 @@ func carved(line: Array,foot: Callable,top: Callable,corners: Array,near: Array,
 	face.backing()
 	face.fill(.43,corners)
 	face_up(face,title)
-
-# 다 쌓은 면을 돌결 재질로 세운다.
-func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) -> void:
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = face.mesh()
-	var skin := gen(key,size,true)
-	skin.vertex_color_use_as_albedo = true
-	skin.vertex_color_is_srgb = true
-	skin.normal_scale = 1.3
-	node.material_override = skin
-	add_child(node)
 
 # 모서리에 번갈아 물린 네모난 큰 돌. 벽면에 바짝 붙인 얇은 면이고 돌 바깥은 비친다.
 func corner_stones(at: Vector2,before: Vector2,after: Vector2,low: float,high: float) -> void:

@@ -20,6 +20,7 @@ func build_back(village: Node3D,height: Callable) -> void:
 	add_child(gear)
 	cracked_path()
 	bank_wall()
+	terrace_stones()
 	close("BackBank_")
 	frame(Vector3(303.08,0,-259.77),Vector3(.276,0,.961))
 	white_gable()
@@ -43,7 +44,7 @@ func path_y(p: Vector2) -> float:
 	return y if is_finite(y) else 26.05
 
 func cracked_path() -> void:
-	var skin := gen("p_conc_rough",2.6,true,"c9c5b8")
+	var skin := gen("p_conc_pebbled",1.2,true,"b3b0a8")
 	var cells := []
 	var run := 0.
 	for i in PATH_MID.size()-1:
@@ -51,8 +52,8 @@ func cracked_path() -> void:
 		var c: Vector2 = PATH_MID[i+1]
 		var u := (c-a).normalized()
 		var n := Vector2(-u.y,u.x)
-		var ya := path_y(a)+.045
-		var yc := path_y(c)+.045
+		var ya := path_y(a)+.058
+		var yc := path_y(c)+.058
 		var long := a.distance_to(c)
 		cells.append([[Vector3(a.x-n.x*.98,ya,-a.y+n.y*.98),Vector3(c.x-n.x*.98,yc,-c.y+n.y*.98),Vector3(c.x+n.x*.98,yc,-c.y-n.y*.98),Vector3(a.x+n.x*.98,ya,-a.y-n.y*.98)],
 			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.96),Vector2(run,1.96)]])
@@ -68,7 +69,7 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.050,-m.y),Vector3(next.x,path_y(next)+.050,-next.y),.012,.004,"2b2924")
+			span(Vector3(m.x,path_y(m)+.063,-m.y),Vector3(next.x,path_y(next)+.063,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
@@ -103,6 +104,20 @@ func bank_wall() -> void:
 			card(Vector3(p.x-.03-.05*dice.randf(),y+.07-long*f,-p.y+dice.randf_range(-.13,.13)*(1.-f*.6)),Vector3(.032,.060,.006),["5d7f3b","76964c","4b6b31"][j%3],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),-PI*.5+dice.randf_range(-.8,.8),dice.randf_range(2.4,3.8))))
 	# 돌계단 갈림길 밑으로 땅이 비치던 틈
 	prism([Vector2(299.2,260.2),Vector2(300.4,259.0),Vector2(301.6,259.2),Vector2(302.9,262.2),Vector2(301.9,267.6),Vector2(299.2,267.6)],23.0,26.5,"s#55512f")
+
+# 사거리 계단 서쪽에 층층이 쌓인 석축. 구워 둔 담 앞면에 돌을 하나씩 입힌다.
+func terrace_stones() -> void:
+	for item: Array in [
+		[[Vector2(291.3,259.79),Vector2(294.4,259.79),Vector2(297.64,259.79)],[25.7,25.7,25.7],[28.72,28.72,28.72]],
+		[[Vector2(294.9,260.61),Vector2(297.10,260.61)],[28.5,28.5],[30.13,30.13]],
+		[[Vector2(294.9,261.36),Vector2(296.75,261.36)],[29.9,29.9],[31.30,31.30]],
+		[[Vector2(289.85,259.78),Vector2(290.72,259.57),Vector2(291.68,259.62),Vector2(293.59,259.71),Vector2(294.54,259.755),Vector2(295.01,259.78)],[30.7,29.9,28.7,28.7,28.7,28.7],[32.25,32.25,32.07,32.0,31.70,31.55]]]:
+		var face := CarvedWall.new(item[0],item[1],item[2],-1.,.05,hash(item[1]),.26)
+		face.tones = ["cdc5b3","bdb6a6","d8cfbb","b3aea1","c5bba6","b8b3a7"]
+		face.drip = .2
+		face.backing()
+		face.fill(.46,[],.008,.045)
+		face_up(face,"BackTerraceStones")
 
 # 이층집 서쪽 박공. 흰 가로 널과 층 사이의 기와 눈썹지붕. x는 북쪽 끝에서 남쪽으로
 func white_gable() -> void:
