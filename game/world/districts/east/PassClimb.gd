@@ -297,9 +297,12 @@ func climb_parapet() -> void:
 
 # 돌마다 입체로 쌓은 석축 한 면
 func carved(line: Array,foot: Callable,top: Callable,corners: Array,near: Array,title: String) -> void:
-	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.70,near)
+	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.50,near)
+	face.roundness = .45
+	# 붉은 돌은 드문드문 하나씩만
+	face.tones = ["c3bfa9","b9b5a3","cbc4ab","aeaca0","c4bca2","b3b0a4","c9bb98","a7a59a","bcb6a3","b6b2a1","c1baa8","aca899","c6c0ae","b0ac9d","bfb7a0","a9a698","c8bfa3","b7ae98","c2a686"]
 	face.backing()
-	face.fill(.43,corners)
+	face.fill(.40,corners,.003,.022)
 	face_up(face,title)
 
 # 모서리에 번갈아 물린 네모난 큰 돌. 벽면에 바짝 붙인 얇은 면이고 돌 바깥은 비친다.
