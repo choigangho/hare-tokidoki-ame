@@ -104,7 +104,6 @@ func carport() -> void:
 	film([Vector3(.05,2.77,.12),Vector3(W+.35,2.41,.12),Vector3(W+.35,2.41,-3.25),Vector3(.05,2.77,-3.25)],"55616ab8")
 	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5+.5),Vector3(1.95,.02,-1.0)),"3f8a96")
 	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5-.06),Vector3(.42,.02,-1.1)),"4a4440")
-	gear.put("scooter",wall*Transform3D(Basis(Vector3.UP,PI*.5+.42),Vector3(3.0,.02,-1.35)),"8f9494")
 	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,PI*.5+.42),Vector3(3.0,.02,-1.35)))
 	for p: Vector3 in [Vector3(.42,0,-.5),Vector3(.42,0,-1.1),Vector3(.42,0,-1.7),Vector3(1.7,0,-.5),Vector3(2.0,0,-1.1),Vector3(2.3,0,-1.7),Vector3(2.7,0,-.8),Vector3(3.0,0,-1.4),Vector3(3.3,0,-2.0)]:
 		feet.append(wall*p)

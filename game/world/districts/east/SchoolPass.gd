@@ -35,11 +35,20 @@ const RAIL_STEEL := "b4b8b8"
 const GALVANIZED := "9da2a2"
 const StoneFace := preload("res://world/districts/east/StoneFace.gd")
 var fences: Array[Transform3D] = []
+var tan_rubble: ShaderMaterial
+
+func part_material(tint: String) -> Material:
+	return tan_rubble if tint=="tan_rubble" else super.part_material(tint)
 
 func build_pass(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
+	# 절 담 밑의 볕에 바랜 황갈색 막돌(N102)
+	tan_rubble = rubble.duplicate()
+	var sunned := Shader.new()
+	sunned.code = tan_rubble.shader.code.replace("	ROUGHNESS = .95;","	ALBEDO *= vec3(1.44,1.25,1.0);\n	ROUGHNESS = .95;")
+	tan_rubble.shader = sunned
 	level_of = height
 	gear = HareStreetProps.new()
 	gear.name = "PassGear"
@@ -149,7 +158,7 @@ func grate(p: Vector3,up: Vector2,size: Vector2,rise := 0.) -> void:
 		piece(p+turn*Vector3(-size.x*.5+.03+i*.05,.012,0),Vector3(.018,.014,size.y),"565a5c",turn)
 
 # 막돌 벽. 줄을 1.1m 안팎으로 나누어 아래로 갈수록 조금 나오게 쌓는다.
-func stones(line: Array,low: Callable,top: Callable,facing: float,lean: float,cap: String) -> void:
+func stones(line: Array,low: Callable,top: Callable,facing: float,lean: float,cap: String,kind := "rubble") -> void:
 	for k in line.size()-1:
 		var from: Vector2 = line[k]
 		var to: Vector2 = line[k+1]
@@ -162,7 +171,7 @@ func stones(line: Array,low: Callable,top: Callable,facing: float,lean: float,ca
 			var y0: float = low.call(m)-.45
 			var y1: float = top.call(m)
 			var tilt := turn*Basis(Vector3.RIGHT,-lean*facing)
-			piece(Vector3(m.x,(y0+y1)*.5,-m.y),Vector3(a.distance_to(c)+.14,y1-y0,.46),"rubble",tilt)
+			piece(Vector3(m.x,(y0+y1)*.5,-m.y),Vector3(a.distance_to(c)+.14,y1-y0,.46),kind,tilt)
 			if cap!="":
 				piece(Vector3(m.x,y1+.14,-m.y)-turn.z*facing*(lean*(y1-y0)*.5),Vector3(a.distance_to(c)+.04,.34,.40),cap,turn)
 
@@ -194,8 +203,11 @@ func west_stones(village: Node3D) -> void:
 		var inward := Vector3(-u.y,0,-u.x)
 		var y0 := pass_low(p)
 		var y1 := west_top(p)
-		bases.append(Vector3(p.x,y0,-p.y))
-		tops.append(Vector3(p.x,y1,-p.y)+inward*LEAN_WEST*(y1-y0))
+		# 갈림길 모퉁이에서는 돌면을 세우고 조금 내어 뒤의 흙이 비어져 나오지 않게 한다.
+		var upright := smoothstep(180.2,182.4,p.y)
+		var face := Vector3(p.x,0,-p.y)-inward*.20*upright
+		bases.append(face+Vector3.UP*y0)
+		tops.append(face+Vector3.UP*y1+inward*LEAN_WEST*(y1-y0)*(1.-upright))
 		if i==0:
 			continue
 		# 갓돌과 벽 속
@@ -227,7 +239,10 @@ func west_stones(village: Node3D) -> void:
 	for i in range(3,9):
 		var a: Vector2 = WEST_LINE[i]
 		var c: Vector2 = WEST_LINE[i+1]
-		prism([a,c,c+Vector2(-1.1,0),a+Vector2(-1.1,0)],20.5,23.12,"s#6f6a5c")
+		# 뒤로 누운 돌면보다 앞으로 나오지 않게 기운 만큼 물린다.
+		var ia := Vector2(-LEAN_WEST*(west_top(a)-pass_low(a))-.22,0)
+		var ic := Vector2(-LEAN_WEST*(west_top(c)-pass_low(c))-.22,0)
+		prism([a+ia,c+ic,c+Vector2(-1.3,0),a+Vector2(-1.3,0)],20.5,23.12,"s#6f6a5c")
 	# 교사 마당의 초록 철망
 	fence_line([WEST_LINE[8]+Vector2(-.25,0),WEST_LINE[9]+Vector2(-.25,0),WEST_LINE[10]+Vector2(-.28,-.05),WEST_LINE[11]+Vector2(-.25,0)],
 		[23.2,23.2,23.2,23.2],1.25,FENCE_GREEN)
@@ -474,7 +489,16 @@ func temple_wall() -> void:
 
 # 막돌 석축 위에 크림색 흙벽과 기와를 얹은 담
 func plaster_wall(line: Array,low: Callable,top: Callable,facing: float) -> void:
-	stones(line,low,top,facing,.07,"")
+	stones(line,low,top,facing,.07,"","tan_rubble")
+	var feet_line := []
+	var tops_line := []
+	for p: Vector2 in line:
+		var y0: float = low.call(p)
+		var y1: float = top.call(p)
+		var out := turn_of(line[0],line[1]).z*facing
+		feet_line.append(Vector3(p.x,y0,-p.y)+out*(.24+.035*(y1-y0)))
+		tops_line.append(Vector3(p.x,y1,-p.y)+out*(.24-.035*(y1-y0)))
+	StoneFace.weeds(self,feet_line,tops_line,facing,14,102)
 	for k in line.size()-1:
 		var a: Vector2 = line[k]
 		var c: Vector2 = line[k+1]
