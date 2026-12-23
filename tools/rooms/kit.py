@@ -8,6 +8,8 @@ import struct
 import numpy as np
 
 DENSITY = 24.          # 빛 그림 1m 의 칸 수
+FLAT = ('lino','board','slab','plank')
+LAP = .01
 
 
 def linear(tint):
@@ -78,6 +80,10 @@ class Room:
         """o 에서 du(오른쪽) × dv(위)로 펼친 네모. 앞면은 du × dv 쪽이다. uv 를 비우면 m 단위."""
         o,du,dv = (np.asarray(v,float) for v in (o,du,dv))
         n = np.cross(du,dv); n /= np.linalg.norm(n)
+        if mat in FLAT and uv is None:
+            # 바닥과 천장은 벽 속으로 조금 밀어 넣는다. 딱 맞대면 멀리서 이음매에 하얀 점이 샌다.
+            a,b = du/np.linalg.norm(du)*LAP,dv/np.linalg.norm(dv)*LAP
+            o,du,dv,shift = o-a-b,du+2*a,dv+2*b,(shift[0]-LAP,shift[1]-LAP)
         p = np.array([[o,o+du],[o+dv,o+du+dv]])
         if uv is None:
             a,b = np.linalg.norm(du),np.linalg.norm(dv)
@@ -102,8 +108,14 @@ class Room:
             if np.cross(u,v)[axis]*sign<0:
                 u = -u
             c = (lo+hi)/2; c[axis] = hi[axis] if sign>0 else lo[axis]
-            su,sv = (hi-lo)[ua]/2-b,(hi-lo)[va]/2-b
-            p = np.array([[c-u*su-v*sv,c+u*su-v*sv],[c-u*su+v*sv,c+u*su+v*sv]])
+            # 옆면을 안 만드는 쪽은 모서리를 깎지 않고 끝까지 댄다. 안 그러면 그 폭만큼 틈이 생겨 바깥이 비친다.
+            def ends(k,way):
+                small,large = 'xyz'[k] in skip,'XYZ'[k] in skip
+                if way<0: small,large = large,small
+                half = (hi-lo)[k]/2
+                return half-b*(not small),half-b*(not large)
+            (u0,u1),(v0,v1) = ends(ua,u[ua]),ends(va,1)
+            p = np.array([[c-u*u0-v*v0,c+u*u1-v*v0],[c-u*u0+v*v1,c+u*u1+v*v1]])
             # 나뭇결은 grain 축을 따라간다. 면마다 시작을 달리해 같은 무늬가 이어지지 않게 한다.
             seed = (x*3.71+y*1.93+z*2.57+axis*.37)%7.
             q = np.stack([p@e[along],p@e[va if ua==along else ua]],-1) if along!=axis else np.stack([p@u,p@v],-1)

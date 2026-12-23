@@ -4,7 +4,7 @@
 창은 tools/world/school.py 가 그리는 바깥 창틀 자리에 맞춘다.
 """
 import numpy as np
-from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,wall_x,sashes,frames,stool,desk,chair,umbrella,plant
+from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,wall_x,sashes,frames,stool,desk,chair,umbrella,plant,cabinet,shelf,telescope,globe
 
 BASE = 24.06                             # 1층 마루의 세계 높이
 FLOOR = [0.,3.04,6.64,10.24]
@@ -19,6 +19,7 @@ PORCH,STEP = -.12,3.90                   # 신 신는 바닥의 높이와 마루
 DOOR = (-7.55,-3.77)
 BAY = (-7.205,-3.93)                     # 홀의 창
 SHAFT = (-3.49,-.225)                    # 계단실 창
+TONE = ['5c8a68','c08f3c','4f7f9c','a85c48']   # 층마다 다른 색. 벽의 띠와 층 표시에 쓴다
 TREAD,LINO = 'a7a396','7f8d78'
 
 
@@ -69,13 +70,13 @@ def stairway(r):
             r.box('terrazzo',m,y-h,(z0+z1)/2,b-a,h,z1-z0,TREAD,.006,'yxX'+('z' if side==0 else 'Z'))
             q = z1-.025 if side==0 else z0+.025; r.box('vinyl',m,y-.004,q,b-a-.06,.009,.045,'4b5450',.002,'y')
         # 계단 밑면과 옆판
-        a,b = SIDE[0]; r.face('plaster',(b,FLOOR[i]-.13,EDGE),(a-b-.045,0,0),slope,CEIL)
-        a,b = SIDE[1]; r.face('plaster',(a,mid-.13,LAND),(b-a+.045,0,0),up,CEIL)
-        x = WELL[1]; r.face('paint',(x-.045,mid-.13,LAND),-slope,(0,.38,0),'c3bfae'); r.face('paint',(x+.004,FLOOR[i]-.13,EDGE),slope,(0,.38,0),'c3bfae'); r.face('paint',(x-.045,FLOOR[i]+.25,EDGE),(.049,0,0),slope,'c3bfae')
-        x = WELL[0]; r.face('paint',(x+.045,FLOOR[i+1]-.13,EDGE),-up,(0,.38,0),'c3bfae'); r.face('paint',(x-.004,mid-.13,LAND),up,(0,.38,0),'c3bfae'); r.face('paint',(x+.045,mid+.25,LAND),(-.049,0,0),up,'c3bfae')
+        a,b = SIDE[0]; r.face('plaster',(b,FLOOR[i]-.18,EDGE),(a-b-.045,0,0),slope,CEIL)
+        a,b = SIDE[1]; r.face('plaster',(a,mid-.18,LAND),(b-a+.045,0,0),up,CEIL)
+        x = WELL[1]; r.face('paint',(x-.045,mid-.18,LAND),-slope,(0,.43,0),'c3bfae'); r.face('paint',(x+.004,FLOOR[i]-.18,EDGE),slope,(0,.43,0),'c3bfae'); r.face('paint',(x-.045,FLOOR[i]+.25,EDGE),(.049,0,0),slope,'c3bfae')
+        x = WELL[0]; r.face('paint',(x+.045,FLOOR[i+1]-.18,EDGE),-up,(0,.43,0),'c3bfae'); r.face('paint',(x-.004,mid-.18,LAND),up,(0,.43,0),'c3bfae'); r.face('paint',(x+.045,mid+.25,LAND),(-.049,0,0),up,'c3bfae')
         # 계단참
-        r.face('lino',(MID1,mid,LAND),(SOUTH-MID1,0,0),(0,0,-LAND),LINO); r.face('plaster',(MID1,mid-.13,0),(SOUTH-MID1,0,0),(0,0,LAND),CEIL)
-        r.face('paint',(MID1,mid-.13,LAND),(SOUTH-MID1,0,0),(0,.13,0),'c3bfae'); r.box('paint',(MID1+SOUTH)/2,mid-.13,.06,SOUTH-MID1,.13,.10,'c3bfae',.004,'xXyY')
+        r.face('lino',(MID1,mid,LAND),(SOUTH-MID1,0,0),(0,0,-LAND),LINO); r.face('plaster',(MID1,mid-.18,0),(SOUTH-MID1,0,0),(0,0,LAND),CEIL)
+        r.face('paint',(MID1,mid-.18,LAND),(SOUTH-MID1,0,0),(0,.18,0),'c3bfae'); r.box('paint',(MID1+SOUTH)/2,mid-.18,.06,SOUTH-MID1,.18,.10,'c3bfae',.004,'xXyY')
         # 걸레받이 삼아 칠한 아래쪽 벽. 계단을 따라 기운다.
         r.face('paint',(SOUTH-.004,mid,LAND),-slope,(0,.95,0),DADO); r.face('paint',(MID1+.004,FLOOR[i+1],EDGE),-up,(0,.95,0),DADO)
         r.face('paint',(SOUTH-.004,mid,0),(0,0,LAND),(0,.95,0),DADO); r.face('paint',(MID1+.004,mid,LAND),(0,0,-LAND),(0,.95,0),DADO)
@@ -206,6 +207,10 @@ def halls(r,at):
                 s = SILL[i]-y; wall_z(r,0,NORTH,MID0,1,[(BAY[0],BAY[1],s,s+1.9)],y1=h); reveal(r,*BAY,s,s+1.9)
             # 걸레받이
             r.box('wood',NORTH+.012,0,(z0+BACK)/2,.024,.095,BACK-z0,DARK,.004,'yxzZ',grain='z'); r.box('wood',(NORTH+FIRE)/2,0,BACK-.012,FIRE-NORTH,.095,.024,DARK,.004,'yxXZ')
+            # 층마다 색이 다른 띠
+            q = .004; w = .045; r.face('paint',(NORTH+q,.95,BACK),(0,0,z0-BACK),(0,w,0),TONE[i]); r.face('paint',(MID0-q,.95,z0),(0,0,EDGE-z0),(0,w,0),TONE[i])
+            r.face('paint',(SOUTH-q,.95,EDGE),(0,0,JOG-EDGE),(0,w,0),TONE[i]); r.face('paint',(SOUTH,.95,JOG-q),(FIRE-SOUTH,0,0),(0,w,0),TONE[i])
+            for c,d in ((FIRE,-4.385),(-6.415,NORTH)): r.face('paint',(c,.95,BACK-q),(d-c,0,0),(0,w,0),TONE[i])
             # 보
             r.box('plaster',(NORTH+SOUTH)/2,h-.26,EDGE+.12,SOUTH-NORTH,.26,.24,CREAM,.010,'YxX',density=.7)
             with r.place(FIRE,0,(JOG+BACK)/2,-90): firedoor(r,at,('staff','library','physics','lab')[i],i==3)
@@ -261,6 +266,63 @@ def genkan(r,at):
     r.level = None
 
 
+def framed(r,at,name,z,y,w,h):
+    """북쪽 벽에 건 액자"""
+    with r.place(NORTH,y,z,90):
+        r.box('wood',0,0,.012,w+.07,h+.07,.022,PALE,.004,'z'); r.face('pic',(-w/2,.035,.0236),(w,0,0),(0,h,0),uv=at[name])
+
+
+def library(r,at):
+    """2층. 도서실 앞이라 낮은 책장과 돌려줄 책을 실은 수레가 있다."""
+    with r.place(NORTH,0,3.75,90):
+        shelf(r,-1.6,1.6,at,21)
+        for k,(x,t) in enumerate(((-1.25,'7a3a32'),(-.98,'3c5468'),(-.70,'52664e'))):
+            with r.place(x,.728,.26,0,-14): r.box('card',0,0,0,.17,.235,.022,t,.003); r.face('pic',(-.06,.07,.0115),(.12,0,0),(0,.12,0),uv=at[f'cover{k}'])
+        r.box('wood',.35,.728,.28,.40,.05,.26,OAK,.004); [r.box('card',.22+j*.085,.778,.28,.07,.17-.02*(j%2),.20,['8f7a4c','6d3f3a','44606e','c4b48c'][j],.002) for j in range(4)]
+        plant(r,1.25,.728,.27,.8)
+    framed(r,at,'bookpost',3.05,1.42,.42,.56); framed(r,at,'week',4.45,1.46,.60,.44)
+    with r.place(SOUTH-.32,0,5.5,-90):
+        for y in (.16,.52,.88): r.box('worn',0,y,0,.88,.022,.40,OAK,.004); r.box('wood',0,y+.022,-.19,.84,.05,.016,PALE,.002)
+        for sx in (-1,1):
+            r.box('wood',sx*.44,.10,0,.024,1.02,.40,PALE,.005,grain='y')
+            for sz in (-1,1): r.tube('leather',[(sx*.38-.014,.045,sz*.15),(sx*.38+.014,.045,sz*.15)],.045,'2a2c2c',12,caps=True)
+        g = np.random.default_rng(8)
+        for y in (.182,.542,.902):
+            q = -.41
+            while q<(.36 if y<.8 else .02):
+                t,h = g.uniform(.02,.045),g.uniform(.17,.25); r.box('card',q+t/2,y,-.02,t-.002,h,.17,['7a3a32','3c5468','52664e','c4b484','d6cebe','48425a','a0703c'][int(g.integers(7))],.002); q += t
+        r.solid(-.46,-.21,.46,.21)
+    stool(r,-4.3,3.6)
+
+
+def science(r,at):
+    """3층. 이과실 앞이라 표본장과 모형을 내놓았다."""
+    for z,k in ((2.55,41),(3.80,42)): cabinet(r,NORTH+.23,z,90,at,k)
+    framed(r,at,'strata',4.95,1.30,.50,.70); framed(r,at,'rocks',5.62,1.30,.52,.70)
+    with r.place(SOUTH-.30,0,5.5,-90):
+        r.box('worn',0,.70,0,1.20,.03,.50,'b0885a',.006); [r.box('metal',sx*.55,0,sz*.20,.03,.70,.03,GREY,.003,'yY') for sx in (-1,1) for sz in (-1,1)]; r.box('metal',0,.62,.22,1.07,.05,.02,GREY,.002)
+        globe(r,-.32,.73,0); r.solid(-.62,-.26,.62,.26)
+        # 분자 모형과 물이 든 플라스크
+        c = np.array([.12,.80,.02]); pts = [c+.085*np.array([np.cos(a),.25*np.sin(2*a)+.25,np.sin(a)]) for a in np.arange(6)*np.pi/3]
+        for j,p in enumerate(pts):
+            r.lathe('gloss',p[0],p[1]-.024,p[2],[(.024*np.sin(t)+.0005,.024-.024*np.cos(t)) for t in np.linspace(0,np.pi,7)],'2c2e30' if j%2 else 'b0382e',10); r.tube('metal',[p,pts[(j+1)%6]],.005,'b9bdb8',6)
+        r.box('card',.42,.73,.02,.24,.035,.18,'3c5468',.003); r.box('card',.42,.765,.01,.22,.03,.17,'c4b484',.003)
+
+
+def atelier(r,at):
+    """4층. 미술실과 지학실 앞. 학생 그림과 망원경"""
+    for k,z in enumerate((1.62,2.42,3.22,4.02,4.82,5.62)): framed(r,at,f'paint{k}',z,1.34,.56,.42)
+    with r.place(NORTH+.004,1.86,4.15,90): r.face('pic',(-.55,.0,0),(1.10,0,0),(0,.15,0),uv=at['show'])
+    telescope(r,-7.25,8.35)
+    # 이젤과 그리다 만 그림
+    with r.place(SOUTH-.42,0,5.7,-72):
+        for s in (-1,1): r.tube('wood',[(s*.30,0,.16),(s*.06,1.62,-.06)],.014,PALE,7,caps=True)
+        r.tube('wood',[(0,0,-.38),(0,1.50,-.06)],.014,PALE,7,caps=True); r.box('wood',0,.74,.10,.62,.03,.07,PALE,.004)
+        with r.place(0,.77,.09,0,-8): r.box('card',0,0,0,.66,.50,.02,'d8d0bc',.002); r.face('pic',(-.32,.01,.0108),(.64,0,0),(0,.48,0),uv=at['paint0'])
+        r.solid(-.32,-.36,.32,.2)
+    stool(r,-1.25,5.35,20); r.solid(-1.40,5.20,-1.10,5.50)
+
+
 def upper(r,at):
     mid = sum(BAY)/2
     for i in (1,2,3):
@@ -281,8 +343,7 @@ def upper(r,at):
                 r.box('paint',0,0,.24,.90,1.78,.46,'8d9c98',.006,'yz'); [r.box('metal',s*.05,.88,.475,.02,.12,.02,STEEL,.003,'z') for s in (-1,1)]; r.box('metal',0,.03,.4705,.006,1.72,.002,'4a5552',.0005,'z')
                 for s in (-1,1): r.box('metal',s*.22,1.52,.471,.24,.012,.003,'5d6a66',.001,'z'); r.box('metal',s*.22,1.47,.471,.24,.012,.003,'5d6a66',.001,'z')
                 r.face('pic',(-.35,1.12,.4712),(.24,0,0),(0,.064,0),uv=at['shut']); r.solid(-.47,0,.47,.48)
-            if i==1: stool(r,-4.3,3.6)
-            if i==3: stool(r,-7.4,3.7,20); stool(r,-7.0,4.05,50)
+            (library,science,atelier)[i-1](r,at)
         r.level = None
 
 
@@ -300,7 +361,7 @@ def lights(r):
         fitting(-6.0,y+h,6.9); fitting(-2.4,y+h,6.9)
         if y>0: fitting(-5.7,y+h,2.2)
     for x in (-6.80,-4.65): fitting(x,TOP[0],2.0,90)
-    for i in range(2): fitting(-1.8,flights(i+1)[3]-.13,.80)
+    for i in range(2): fitting(-1.8,flights(i+1)[3]-.18,.80)
     fitting(-1.8,HIGH,1.6)
     return out
 
