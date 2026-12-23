@@ -1,0 +1,241 @@
+extends RefCounted
+## 줄눈이 깊은 자연석 석축과 얼룩진 콘크리트 담. N172·N180·N129 사진에서 읽었다.
+## 돌은 마름모로 엇갈려 쌓은 자리를 흔들어 나누고, 하나씩 모서리를 깎아 앞면을 조금 부풀린다.
+## 같은 자리에는 늘 같은 돌이 나온다.
+const WARM := ["8c877e","9a958b","7f7b74","a39c90","8f8377","74716b","968e84","88847c"]
+const GREY := ["85857f","95948c","74746f","a09c90","8b867a","6b6c69","9a9284","7f7d75"]
+static var skins := {}
+
+# 결은 사진 재질 하나를 쓰고 색은 돌마다 다르게 곱한다.
+static func skin(village: Node3D,key: String,gain: float,metres: float,bump: float) -> StandardMaterial3D:
+	var name := "%s %.2f %.2f"%[key,gain,metres]
+	if skins.has(name) and is_instance_valid(skins[name]):
+		return skins[name]
+	var mat := StandardMaterial3D.new()
+	var picture: Texture2D = village.surface_texture(key)
+	if picture:
+		mat.albedo_texture = picture
+		var relief: Image = picture.get_image()
+		relief = relief.duplicate()
+		relief.clear_mipmaps()
+		relief.resize(512,512)
+		relief.convert(Image.FORMAT_RGBA8)
+		relief.bump_map_to_normal_map(bump)
+		relief.generate_mipmaps(true)
+		mat.normal_enabled = true
+		mat.normal_texture = ImageTexture.create_from_image(relief)
+	mat.albedo_color = Color(gain,gain,gain)
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE/metres
+	mat.roughness = .95
+	mat.metallic_specular = .2
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	skins[name] = mat
+	return mat
+
+# feet와 tops는 같은 수의 점이다. 앞면은 진행 방향의 side 쪽(1이면 오른쪽)을 본다.
+static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172) -> void:
+	var run := [0.]
+	for i in range(1,feet.size()):
+		run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
+	var region := PackedVector2Array()
+	for i in feet.size():
+		region.append(Vector2(run[i],feet[i].y-.18))
+	for i in range(feet.size()-1,-1,-1):
+		region.append(Vector2(run[i],tops[i].y))
+	var spot := func(p: Vector2,push: float) -> Vector3:
+		var i := 1
+		while i<run.size()-1 and p.x>run[i]:
+			i += 1
+		var t := clampf((p.x-run[i-1])/(run[i]-run[i-1]),0.,1.)
+		var low: Vector3 = feet[i-1].lerp(feet[i],t)
+		var high: Vector3 = tops[i-1].lerp(tops[i],t)
+		var k := (p.y-low.y)/maxf(high.y-low.y,.05)
+		var at := low.lerp(high,k)
+		# 꺾이는 자리에서는 두 면의 방향을 섞어 돌이 벌어지지 않게 한다.
+		var out := normal_at(feet,i,side)
+		if t<.5 and i>1:
+			out = out.lerp(normal_at(feet,i-1,side),.5-t).normalized()
+		elif t>.5 and i<run.size()-1:
+			out = out.lerp(normal_at(feet,i+1,side),t-.5).normalized()
+		return Vector3(at.x,p.y,at.z)+out*push
+	var stones := SurfaceTool.new()
+	stones.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 깬 돌의 각이 살도록 면마다 법선을 따로 둔다.
+	stones.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var low_y := INF
+	var high_y := -INF
+	for p: Vector2 in region:
+		low_y = minf(low_y,p.y)
+		high_y = maxf(high_y,p.y)
+	var wide := size*1.42
+	var tall := size*.71
+	var columns := ceili((run[-1] as float)/wide)+4
+	var rows := ceili((high_y-low_y)/tall)+5
+	var seats := []
+	for j in rows:
+		for i in columns:
+			seats.append(Vector2((i-1.5+.5*(j&1))*wide+rng.randf_range(-.21,.21)*wide,low_y+(j-2)*tall+rng.randf_range(-.40,.40)*tall))
+	for j in range(1,rows-1):
+		for i in range(1,columns-1):
+			var me: Vector2 = seats[j*columns+i]
+			var cell := PackedVector2Array([me+Vector2(-wide,-wide),me+Vector2(wide,-wide),me+Vector2(wide,wide),me+Vector2(-wide,wide)])
+			for dj in range(-2,3):
+				for di in range(-1,2):
+					var k := (j+dj)*columns+i+di
+					if (di==0 and dj==0) or j+dj<0 or j+dj>=rows:
+						continue
+					cell = halve(cell,me,seats[k])
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
+				stone(stones,part,spot,side,size,tones,rng)
+	stones.generate_normals()
+	stones.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = stones.commit()
+	node.material_override = skin(village,"Rock020",3.35,.8,2.6)
+	node.visibility_range_end = 160.
+	parent.add_child(node)
+	# 줄눈 속의 어두운 흙
+	var back := SurfaceTool.new()
+	back.begin(Mesh.PRIMITIVE_TRIANGLES)
+	back.set_color(Color("2f2b24"))
+	for i in range(1,run.size()):
+		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),-.055),spot.call(Vector2(run[i-1],tops[i-1].y),-.055),
+			spot.call(Vector2(run[i],tops[i].y),-.055),spot.call(Vector2(run[i],feet[i].y-.3),-.055)]
+		var out := normal_at(feet,i,side)
+		back.set_normal(out)
+		for k: int in ([0,1,2,0,2,3] if (q[1]-q[0]).cross(q[2]-q[0]).dot(out)<0. else [0,2,1,0,3,2]):
+			back.add_vertex(q[k])
+	var fill := MeshInstance3D.new()
+	fill.name = label+"Back"
+	fill.mesh = back.commit()
+	var dark := StandardMaterial3D.new()
+	dark.vertex_color_use_as_albedo = true
+	dark.vertex_color_is_srgb = true
+	dark.roughness = 1.
+	fill.material_override = dark
+	fill.visibility_range_end = 160.
+	parent.add_child(fill)
+
+static func normal_at(feet: Array,i: int,side: float) -> Vector3:
+	var along: Vector3 = feet[i]-feet[i-1]
+	along.y = 0.
+	return along.normalized().cross(Vector3.UP)*side
+
+# 두 돌의 가운데를 지나는 선으로 자른다.
+static func halve(cell: PackedVector2Array,me: Vector2,other: Vector2) -> PackedVector2Array:
+	var n := other-me
+	var limit := n.dot((me+other)*.5)
+	var out := PackedVector2Array()
+	for i in cell.size():
+		var a := cell[i]
+		var c := cell[(i+1)%cell.size()]
+		var da := n.dot(a)-limit
+		var dc := n.dot(c)-limit
+		if da<=0.:
+			out.append(a)
+		if (da<0. and dc>0.) or (da>0. and dc<0.):
+			out.append(a.lerp(c,da/(da-dc)))
+	return out
+
+static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator) -> void:
+	var center := Vector2.ZERO
+	var area := 0.
+	for i in cell.size():
+		center += cell[i]
+		area += cell[i].cross(cell[(i+1)%cell.size()])*.5
+	center /= cell.size()
+	if absf(area)<size*size*.008:
+		return
+	# 짧은 변은 합치고 긴 변은 나눠 울퉁불퉁하게 한다.
+	var ring := PackedVector2Array()
+	for i in cell.size():
+		var a := cell[i]
+		var c := cell[(i+1)%cell.size()]
+		if a.distance_to(c)<size*.10 and cell.size()>4:
+			continue
+		ring.append(a)
+		var n := int(a.distance_to(c)/(size*.42))
+		for k in n:
+			var p := a.lerp(c,(k+1.)/(n+1.))
+			ring.append(p.move_toward(center,rng.randf_range(-.004,.05)*size))
+	if ring.size()<3:
+		return
+	var tone := Color(tones[rng.randi()%tones.size()]).lightened(rng.randf_range(0.,.20)).darkened(rng.randf_range(0.,.16))
+	var tilt := Vector2(rng.randf_range(-.07,.07),rng.randf_range(-.07,.07))
+	var bulge := rng.randf_range(.012,.040)
+	var rings := []
+	for step: Array in [[.010,-.070,.42],[.024,-.006,.80],[.075,.72,1.],[.50,1.,1.]]:
+		var row := []
+		for p: Vector2 in ring:
+			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.8,1.25),p.distance_to(center)*.8))
+			var push: float = step[1] if step[1]<0. else bulge*step[1]+tilt.dot(q-center)+rng.randf_range(-.009,.009)
+			row.append([spot.call(q,push),tone.darkened(1.-step[2])])
+		rings.append(row)
+	var tip := [spot.call(center,bulge+rng.randf_range(0.,.012)),tone]
+	var turn := (side>0.)==(area>0.)
+	var tri := func(a: Array,c: Array,d: Array) -> void:
+		for v: Array in ([a,c,d] if turn else [a,d,c]):
+			st.set_color(v[1])
+			st.set_uv(Vector2(v[0].x+v[0].z,v[0].y))
+			st.add_vertex(v[0])
+	for i in ring.size():
+		var j := (i+1)%ring.size()
+		for r in rings.size()-1:
+			tri.call(rings[r][i],rings[r+1][i],rings[r+1][j])
+			tri.call(rings[r][i],rings[r+1][j],rings[r][j])
+		tri.call(rings[-1][i],tip,rings[-1][j])
+
+# 물때가 흘러내린 콘크리트 담 한 칸. 아래 두 점 위로 high만큼 세우고 윗변은 기울기를 따른다.
+static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: float,rng: RandomNumberGenerator,tone:="aca28e",grime:="4c483c") -> void:
+	var out := (c-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
+	var n := maxi(1,ceili(a.distance_to(c)/.17))
+	var rows := maxi(3,ceili(high/.11))
+	var clean := Color(tone)
+	var dirt := Color(grime)
+	var soot := []
+	for i in n+1:
+		soot.append(rng.randf_range(.18,.50)+(.25 if rng.randf()<.3 else 0.))
+	for face: float in [-1.,1.]:
+		var grid := []
+		for i in n+1:
+			var foot := a.lerp(c,float(i)/n)+out*face*thick*.5
+			var line := []
+			for j in rows+1:
+				var t := float(j)/rows
+				var wet := smoothstep(1.-soot[i] as float,1.02,t)*.85+.28*smoothstep(.16,0.,t)
+				line.append([foot+Vector3.UP*high*t,clean.lerp(dirt,clampf(wet+rng.randf_range(-.09,.09),0.,1.))])
+			grid.append(line)
+		st.set_normal(out*face)
+		for i in n:
+			for j in rows:
+				var q := [grid[i][j],grid[i][j+1],grid[i+1][j+1],grid[i+1][j]]
+				for k: int in ([0,2,1,0,3,2] if face<0. else [0,1,2,0,2,3]):
+					st.set_color(q[k][1])
+					st.set_uv(Vector2.ZERO)
+					st.add_vertex(q[k][0])
+	# 윗면과 양 끝
+	var top := out*thick*.5
+	var lids := [[a+Vector3.UP*high-top,a+Vector3.UP*high+top,c+Vector3.UP*high+top,c+Vector3.UP*high-top,Vector3.UP],
+		[a-top,a+top,a+top+Vector3.UP*high,a-top+Vector3.UP*high,(a-c).normalized()],[c+top,c-top,c-top+Vector3.UP*high,c+top+Vector3.UP*high,(c-a).normalized()]]
+	for q: Array in lids:
+		st.set_normal(q[4])
+		st.set_color(clean.lerp(dirt,.55))
+		var flip: bool = (q[1]-q[0]).cross(q[2]-q[0]).dot(q[4])<0.
+		for k: int in ([0,1,2,0,2,3] if flip else [0,2,1,0,3,2]):
+			st.add_vertex(q[k])
+
+static func cement_done(st: SurfaceTool,parent: Node3D,village: Node3D,label: String,granite:=false) -> void:
+	st.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = skin(village,"Rock020",3.0,.7,1.6) if granite else skin(village,"Concrete034",1.55,1.6,3.0)
+	node.visibility_range_end = 160.
+	parent.add_child(node)
