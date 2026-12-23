@@ -67,17 +67,25 @@ func lid(key: String,at: Vector3,yaw: float) -> void:
 	var mid := maxf(y.call(at.x,at.z),maxf((east+west)*.5,(south+north)*.5))
 	gear.put(key,Transform3D(Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,yaw),Vector3(at.x,mid+.004,at.z)))
 
-# 갈색 집 동쪽의 비가림 밑(N132·N128)
+# 갈색 집 동쪽의 비가림 밑(N132·N128). 지붕 앞쪽이 처지므로 y 19.3 아래에 둔다.
 func bike_nook(house: Transform3D) -> void:
-	const FLOOR := 17.53
+	const FLOOR := 17.52
+	const DECK := FLOOR+.055
+	hang(house,"school_slats",Vector3(27.88,FLOOR,-.23))
 	var screen := hang(house,"school_tin_screen",Vector3(26.42,17.40,-.14),PI*.5)
 	feet.append(screen.origin)
-	hang(house,"school_boards",Vector3(26.72,FLOOR-.02,-.26))
-	hang(house,"school_tin_lean",Vector3(27.02,FLOOR-.02,-.12),.30)
-	hang(house,"school_ride_toy",Vector3(26.80,FLOOR-.01,.05),1.25)
-	hang(house,"school_bike_tarp",Vector3(27.98,FLOOR,-.44),PI-.06,"d8b63a")
-	hang(house,"bike_city",Vector3(27.80,FLOOR,-.13),PI+.10,"7c1022")
-	hang(house,"bucket_zinc",Vector3(28.44,FLOOR,.10),.7)
+	hang(house,"school_tin_back",Vector3(26.72,FLOOR,-.655))
+	hang(house,"school_rag_rope",Vector3(26.62,19.22,-.57))
+	hang(house,"school_boards",Vector3(26.58,FLOOR,-.25),.12)
+	# 짙은 골판은 뒤로도 옆으로도 기울었다.
+	gear.put("school_tin_lean",house*Transform3D(Basis(Vector3.BACK,-.15)*Basis(Vector3.UP,.04)*Basis(Vector3.RIGHT,.075),Vector3(26.80,FLOOR,-.12)).scaled_local(Vector3(1,.86,1)))
+	hang(house,"school_ride_toy",Vector3(26.99,FLOOR+.012,.08),.06)
+	gear.put("school_umbrella",house*Transform3D(Basis(Vector3.BACK,.22)*Basis(Vector3.RIGHT,-.20),Vector3(26.62,FLOOR,-.02)))
+	hang(house,"school_bike_tarp",Vector3(27.98,DECK,-.44),PI-.06,"c2920f")
+	hang(house,"bike_city",Vector3(27.92,DECK,-.13),PI-.04,"7c1022")
+	hang(house,"school_blue_sack",Vector3(28.10,DECK,-.27),.2)
+	hang(house,"school_pail",Vector3(28.46,DECK,.11),.7)
+	hang(house,"school_old_tools",Vector3(28.72,FLOOR,-.44),-.1)
 	hang(house,"school_water_pipe",Vector3(28.10,18.25,-.66))
 
 # 학교 담 위 철망 안쪽에 늘어선 녹슨 깡통(N128 h000)
