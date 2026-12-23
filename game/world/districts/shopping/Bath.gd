@@ -10,6 +10,7 @@ const INDIGO := "264564"
 const VERMILION := "ac4233"
 const FRAME := "603e2e"
 
+const Lane := preload("res://world/districts/west/BathLane.gd")
 var porch: HareBath
 
 func part_material(tint: String) -> Material:
@@ -24,7 +25,10 @@ func part_material(tint: String) -> Material:
 		mat.emission_energy_multiplier = .22 if tint==PAPER else .92
 	return mat
 
-func build(house: Dictionary) -> void:
+func build(house: Dictionary,grain: Texture2D) -> void:
+	var lane := Lane.new()
+	add_child(lane)
+	lane.build(grain)
 	var outline := PackedVector3Array()
 	for pt: Array in house.poly:
 		var at := Vector3(pt[0],house.z+4.8,-float(pt[1]))
@@ -73,7 +77,8 @@ func floor_at(at: Vector2,ground: float) -> float:
 
 func retaining() -> void:
 	# 목욕탕 모서리와 경사진 도로 사이. 옹벽 몸통은 단차 아래까지 내린다.
-	var a := Vector3(201.961,0,-110.83)
+	# N200 아래 도로로 트인 내리막 북쪽까지만 남긴다.
+	var a := Vector3(201.961,0,-110.83).lerp(Vector3(200.452,0,-115.05),.436)
 	var b := Vector3(200.452,0,-115.05)
 	var axis := a.direction_to(b)
 	var out := axis.cross(Vector3.UP)
@@ -86,7 +91,7 @@ func retaining() -> void:
 			piece(point+out*.045,Vector3(length_m/6.-.009,.398,.082),"908a7c" if (i+j)%3 else "868276",axes)
 	span(a+Vector3.UP*16.224,b+Vector3.UP*16.224,.214,.113,"a6a294")
 	# 선로 쪽에서 올려다볼 때 건물 밑이 열려 보이지 않도록 끝단도 닫는다.
-	piece(Vector3(200.75,14.925,-112.04),Vector3(1.70,2.56,1.458),"817c70")
+	piece(Vector3(200.563,14.925,-113.312),Vector3(1.511,2.56,.492),"817c70",axes)
 	piece(Vector3(199.925,15.65,-117.55),Vector3(1.146,2.55,1.046),"817c70")
 
 func nearest(points: PackedVector3Array,at: Vector3) -> Vector3:

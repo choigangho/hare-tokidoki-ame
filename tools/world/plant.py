@@ -59,8 +59,7 @@ def plant(terrain, plan, dest):
         result.append([name, round(float(x),3), round(float(z)-0.05,3), round(float(y),3),
                        round(float(rng.uniform(0.70,1.14)),3),round(float(rng.uniform(-3.14,3.14)),3)])
     # 선로 옆에 직접 놓은 녹나무도 렌더와 보행 판정에 같은 좌표를 쓴다.
-    for x,z,y in [(173,3.38,-67),(178,3.41,-70.55),(174,2.85,-32),(163,2.85,-34),
-                  (212,2.85,-46)]:
+    for x,z,y in [(174,2.85,-32),(163,2.85,-34)]:
         result.append(['kusu',x,z,y,round(.61+(x*.16)%.31,3),0])
     # 선로 옆 흰 차선에서 B2432 현관 옆 흙띠로 옮긴 녹나무.
     result.append(["kusu",201.362,2.86,-32.866,.69,1.32])
@@ -84,6 +83,12 @@ def plant(terrain, plan, dest):
     # 신사 갈림길의 나무는 석등과 지붕 앞을 비우고 양쪽에 둔다.
     result.extend([['kusu',298.19,25.36,-223.92,1.15,1.32],
                    ['sakura',277.25,25.77,-219.1,1.03,2.73]])
+    # N149. 입구에서 교사까지 이어지는 운동장과 진입부는 비운다.
+    # 다른 구역의 난수 순서를 유지하고 보행 지도에도 같은 빈터가 남도록 배치 후 거른다.
+    result = [r for r in result if not (
+        (183 < r[1] < 190 and -163 < r[3] < -157) or
+        (192 < r[1] < 219 and -183 < r[3] < -162)
+    )]
     # 학교에서 육교로 내려가는 굽이. 두 나무 사이로 선로와 바다가 보인다.
     # 물길 점검 계단과 문 앞을 가리지 않도록 감나무 두 그루를 비탈 안쪽으로 옮긴다.
     result = [row for row in result if not (row[0]=='kaki' and 251<row[1]<252 and -121<row[3]<-120)]

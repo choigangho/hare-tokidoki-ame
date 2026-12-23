@@ -65,6 +65,7 @@ func part_material(tint: String) -> Material:
 		if tint==TILE:
 			tile.set_shader_parameter("cell",.196)
 		tile.set_shader_parameter("deck",tint==DECK)
+		tile.set_shader_parameter("calm",.6)
 		return tile
 	if grain and tint in [SLAB,CONCRETE,PAINT,SHADE,RAIL]:
 		var mat := ShaderMaterial.new()

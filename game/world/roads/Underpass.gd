@@ -163,10 +163,20 @@ func stair(z: float,count: int,top: float) -> void:
 			span(corner,Vector3(corner.x,1.13,z-outer*.9),.052,.052,METAL)
 		else:
 			span(a,Vector3(X+.81,1.13,z-outer*.9),.052,.052,METAL)
+		# 선로 북쪽에는 낮은 안전 난간을 두고 밖에서 승강장이 보이게 한다.
+		if z<0.:
+			for j in 13:
+				piece(Vector3(middle+length*(j/12.-.5),top+.72,depth),Vector3(.036,.69,.038),EDGE)
+			piece(Vector3(middle,top+1.06,depth),Vector3(length,.056,.052),EDGE)
+			continue
 		# 얇은 금속 지붕과 네모 기둥
 		for x: float in [X-.76,middle+.35,end-.13]:
 			piece(Vector3(x,wall_top+1.07,depth),Vector3(.088,2.19,.088),METAL)
 		piece(Vector3(middle,top+2.47,depth),Vector3(length+.49,.15,.109),METAL)
+	if z<0.:
+		piece(Vector3(end-.31,top+.73,z-.98),Vector3(.062,.47,.84),METAL)
+		letter("地下道",Vector3(end-.272,top+.73,z-.98),.164,PAPER,PI*.5,43.)
+		return
 	piece(Vector3(middle,top+2.59,z),Vector3(length+.62,.104,2.34),EDGE)
 	piece(Vector3(middle,top+2.495,z),Vector3(1.56,.067,.18),LIGHT)
 	piece(Vector3(end+.09,top+2.26,z),Vector3(.132,.417,2.17),METAL)

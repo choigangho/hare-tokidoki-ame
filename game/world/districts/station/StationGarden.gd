@@ -14,6 +14,23 @@ const TRIM := "c2d2b5"
 const SHADE := "2e4844"
 const ZINC := "828b81"
 const TREES := [
+	# 선로 철망과 산책로 사이의 생울타리.
+	["shrub",139.00,3.41,-12.07,2.48,0.00],
+	["shrub",140.39,3.41,-13.12,2.74,0.80],
+	["shrub",141.78,3.41,-14.28,2.18,1.60],
+	["shrub",143.17,3.41,-15.35,2.58,2.40],
+	["shrub",144.56,3.41,-16.23,2.67,3.20],
+	["shrub",145.95,3.41,-16.99,2.16,4.00],
+	["shrub",147.34,3.41,-17.80,2.67,4.80],
+	["shrub",148.73,3.41,-18.80,2.58,5.60],
+	["shrub",150.12,3.41,-19.94,2.18,6.40],
+	["shrub",151.51,3.41,-21.06,2.74,7.20],
+	["shrub",152.90,3.41,-22.00,2.48,8.00],
+	["shrub",154.29,3.41,-22.77,2.22,8.80],
+	["shrub",155.68,3.41,-23.55,2.79,9.60],
+	["shrub",157.07,3.41,-24.49,2.38,10.40],
+	["shrub",158.46,3.41,-25.61,2.30,11.20],
+	["shrub",159.85,3.41,-26.75,2.80,12.00],
 	["kaki",76.51,3.41,26.23,.92,.14],["kusu",81.5,3.52,25.96,.94,2.32],
 	["kaki",85.97,3.72,26.42,1.07,2.35],["kusu",89.18,3.85,26.13,.77,1.28],
 	["kaki",96.44,4.04,26.07,.94,1.56],["kaki",99.7,3.91,26.33,.74,.08],
@@ -29,7 +46,7 @@ const TREES := [
 	["shrub",115.98,3.09,18.34,1.07,2.01],["shrub",116.91,3.08,17.83,1.16,1.01],
 	["shrub",132.,3.75,-6.,.79,.36],["kaki",137.,3.68,-10.,.81,1.9],
 	["shrub",139.,4.08,-3.,.86,.51],["kusu",143.,4.13,-5.,.74,-1.3],
-	["shrub",145.,3.99,-7.,.94,-.9],["kaki",154.,3.33,-12.,.86,.82],
+	["kaki",154.,3.33,-12.,.86,.82],
 	["shrub",155.,3.45,-23.,.83,.21],["shrub",157.,3.47,-24.,1.1,1.34],
 	["kaki",161.,3.61,-24.,.78,1.71],["shrub",164.,3.57,-26.,.77,.54],
 	["shrub",168.,3.34,-30.,.68,.71],["shrub",170.,3.26,-31.,.9,1.61],
@@ -42,6 +59,7 @@ var masonry: Material
 var tubes := {}
 var bounds: Array[PackedVector2Array] = []
 var posts := PackedVector3Array()
+var paving := PackedVector3Array()
 # 흙길 가운데로 자란 두 그루는 같은 비탈의 길 가장자리로 옮긴다.
 const OLD_PERSIMMON := Vector3(166.489,3.48,-25.619)
 const PERSIMMON := Vector3(164.5,3.32,-28.5)
@@ -133,7 +151,10 @@ func build(wood: Texture2D,stone: Material,height_at: Callable,cement: Texture2D
 	masonry = stone
 	load_type()
 	edge(TRACK,false,height_at)
-	edge(BANK,true,height_at,cement)
+	edge(BANK.slice(0,7)+[Vector2(146.1,-3.12)],true,height_at,cement)
+	edge([Vector2(148.7,-5.57)]+BANK.slice(7),true,height_at,cement)
+	lawn_steps()
+	road_rail(height_at)
 	var bench := preload("res://world/railway/TrainSeat.gd").new()
 	add_child(bench)
 	bench.build()
@@ -172,6 +193,8 @@ func flower_bank(height_at: Callable) -> void:
 			if not is_finite(h) or h<3.12:
 				continue
 			var k := 1 if rng.randf()<.38 else 0
+			if xy.x>146. and xy.y> -12.:
+				continue
 			var axes := Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*rng.randf_range(1.03,1.63))
 			patches[k].append(Transform3D(axes,Vector3(xy.x,h-.055,xy.y)))
 	for k in 2:
@@ -234,7 +257,7 @@ func bank_mesh(path: PackedVector3Array,cement: Texture2D) -> void:
 			length_at = end
 		builder.commit(mesh)
 	var bank := MeshInstance3D.new()
-	bank.name = "StationBank"
+	bank.name = "StationBankEast" if has_node("StationBank") else "StationBank"
 	bank.mesh = mesh
 	add_child(bank)
 
@@ -410,3 +433,70 @@ func sunflower(mesh: HareBorder,tip: Vector3,index: int) -> void:
 		mesh.face(tip+a*.05,left,right,Color("ec8e19"),Color("ffd34a"))
 		mesh.face(tip+a*.05,right,tip+b*.05,Color("ec8e19"),Color("ffb721"))
 		mesh.face(left,right,outer,Color("ffd34a"),Color("ffe77c"))
+
+# 횡단보도 앞에서 끝나는 세 줄 난간. 벤치 쪽 보도와 차도를 나눈다.
+func road_rail(height_at: Callable) -> void:
+	var a := Vector2(148.1,5.51)
+	var b := Vector2(173.32,-21.58)
+	bounds.append(PackedVector2Array([a,b]))
+	var prev := Vector3.ZERO
+	for i in 17:
+		var p := a.lerp(b,i/16.)
+		var foot := Vector3(p.x,height_at.call(p),p.y)
+		if not is_finite(foot.y):
+			# 보행 격자 밖 차도 가장자리는 역 앞길 중심선 표고를 따른다.
+			foot.y = 2.91+.045*clampf(absf(p.x-157.26)/15.,0.,1.)
+		posts.append(foot)
+		tube(tubes,foot+Vector3.UP*.43,.043,1.05,"393b3a")
+		tube(tubes,foot+Vector3.UP*.055,.077,.16,"78756b")
+		if i>0:
+			for level: float in [.31,.61,.91]:
+				span(prev+Vector3.UP*level,foot+Vector3.UP*level,.043,.045,"373936")
+		prev = foot
+
+# N382 잔디 비탈. 기존 산책길과 벤치를 유지하고 담 사이로 다섯 단을 잇는다.
+const LAWN := Vector3(147.4,3.25,-4.34)
+const LAWN_AREA := Rect2(142.,-9.,8.,8.)
+const LAWN_UP := Vector3(-.686,0,-.728)
+const LAWN_SIDE := Vector3(.728,0,-.686)
+const RISERS := [.148,.306,.451,.61,.758]
+const EDGES := [-.18,.297,.802,1.28,1.785,2.95]
+
+static func lawn_height(at: Vector2) -> float:
+	var offset := Vector3(at.x,0,at.y)-LAWN
+	if absf(offset.dot(LAWN_SIDE))>1.48:
+		return -INF
+	var depth := offset.dot(LAWN_UP)
+	if depth< -1.12 or depth>3.86:
+		return -INF
+	if depth<EDGES[0]:
+		return LAWN.y
+	for i in RISERS.size():
+		if depth<EDGES[i+1]:
+			return LAWN.y+RISERS[i]
+	return LAWN.y+RISERS[-1]
+
+func lawn_steps() -> void:
+	var axes := Basis(-LAWN_SIDE,Vector3.UP,LAWN_UP)
+	for i in RISERS.size():
+		var pos: Vector3 = LAWN+LAWN_UP*((EDGES[i]+EDGES[i+1])*.5)
+		var h: float = RISERS[i]
+		piece(pos+Vector3.UP*(h-.33),Vector3(3.25,.66,EDGES[i+1]-EDGES[i]),"aca899",axes)
+		piece(LAWN+LAWN_UP*(EDGES[i]+.034)+Vector3.UP*(h-.016),Vector3(3.24,.036,.072),"dad4c4",axes)
+	for sign_side: float in [-1.,1.]:
+		var end := LAWN+LAWN_SIDE*sign_side*1.676
+		span(end-LAWN_UP*.27,end+LAWN_UP*2.24+Vector3.UP*.77,.211,.54,"aaa89d")
+		span(end+LAWN_UP*2.24+Vector3.UP*.77,end+LAWN_UP*2.94+Vector3.UP*.77,.211,.54,"aaa89d")
+		bounds.append(PackedVector2Array([Vector2(end.x,end.z),Vector2(end.x,end.z)+Vector2(LAWN_UP.x,LAWN_UP.z)*2.94]))
+
+# 보도와 동일한 중심선을 따라 발 높이를 판석 윗면에 맞춘다.
+func paving_height(at: Vector2,ground: float) -> float:
+	for i in range(1,paving.size()):
+		var a := paving[i-1]
+		var b := paving[i]
+		var d := Vector2(b.x-a.x,b.z-a.z)
+		var p := at-Vector2(a.x,a.z)
+		var t := p.dot(d)/d.length_squared()
+		if t>=0. and t<=1. and (p-d*t).length_squared()<1.44:
+			return lerpf(a.y,b.y,t)
+	return ground

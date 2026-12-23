@@ -13,6 +13,17 @@ float hash(vec2 c) {
 	return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);
 }
 
+float cloud(vec2 q) {
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
+
+float rough_stone(vec2 q) {
+	return .30*cloud(q*2.1)+.28*cloud(q*7.3+9.)+.24*cloud(q*23.+3.)+.18*cloud(q*71.+5.);
+}
+
 void fragment() {
 	float fine = texture(grain,UV*1.3).r;
 	float broad = texture(grain,g.xz*.21+g.y*.13).r;
@@ -39,15 +50,24 @@ void fragment() {
 		float t = UV.y;
 		float edge = t+.16*(wave-.5)+.05*(texture(grain,g.xz*.9).r-.5);
 		float warm = 1.-smoothstep(.40,.47,edge);
-		vec3 cold = mix(vec3(.17,.185,.20),vec3(.37,.39,.41),fine);
-		vec3 sand = mix(vec3(.24,.215,.17),vec3(.42,.385,.315),fine);
-		col = mix(cold,sand,warm)*(.78+.42*broad);
+		vec3 cold = mix(vec3(.24,.265,.29),vec3(.45,.48,.51),fine);
+		vec3 sand = mix(vec3(.30,.275,.225),vec3(.50,.465,.39),fine);
+		float lump = rough_stone(g.xz);
+		col = mix(cold,sand,warm)*(.78+.42*broad)*(.52+.94*lump);
+		// 결을 따라 앉은 때와 물이 고였던 검은 자국(N296 H315)
+		float stain = smoothstep(.60,.68,rough_stone(g.xz*1.3+4.));
+		col = mix(col,vec3(.085,.085,.08),stain*.6);
+		vec3 step_x = (VIEW_MATRIX*vec4(1.,0.,0.,0.)).xyz;
+		vec3 step_z = (VIEW_MATRIX*vec4(0.,0.,1.,0.)).xyz;
+		float near_by = clamp(1.5-max(fwidth(g.x),fwidth(g.z))*40.,0.,1.);
+		NORMAL = normalize(NORMAL-near_by*1.6*(step_x*(rough_stone(g.xz+vec2(.03,0.))-lump)+step_z*(rough_stone(g.xz+vec2(0.,.03))-lump))/.12);
 		// 두 면이 만나는 깨진 턱
 		col *= 1.-.45*exp(-pow((edge-.44)/.018,2.));
 		float px = max(fwidth(UV.x),fwidth(UV.y));
-		float a = abs(UV.x-.34-.07*(t-.5)-.008*sin(t*11.));
-		float b = abs(UV.x-.67+.11*(t-.5)-.007*sin(t*8.));
-		float c = UV.x>.36 ? 1. : abs(t-.56-.10*UV.x);
+		float jag = .035*(cloud(g.xz*4.)-.5)+.012*(cloud(g.xz*19.)-.5);
+		float a = abs(UV.x-.34-.07*(t-.5)-jag);
+		float b = abs(UV.x-.67+.11*(t-.5)+jag);
+		float c = UV.x>.36 ? 1. : abs(t-.56-.10*UV.x-jag);
 		joint = 1.-smoothstep(.0012,.003+px*.7,min(min(a,b),c));
 		col = mix(col,vec3(.04),joint*.8);
 		ROUGHNESS = .9;
@@ -76,9 +96,9 @@ void fragment() {
 		float px = max(fwidth(UV.x),fwidth(UV.y));
 		joint = 1.-smoothstep(.004,.008+px,min(near.x,near.y));
 		joint *= clamp(1.4-px*13.,.0,1.);
-		col = mix(vec3(.165,.160,.150),vec3(.33,.32,.30),hash(id)*.7+.3*fine);
+		col = mix(vec3(.215,.225,.235),vec3(.43,.44,.445),hash(id)*.7+.3*fine);
 		col *= .74+.5*broad;
-		col = mix(col,vec3(.055,.053,.047),joint*.75);
+		col = mix(col,vec3(.10,.10,.095),joint*.62);
 		ROUGHNESS = .84;
 	}
 	ALBEDO = col;

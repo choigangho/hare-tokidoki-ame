@@ -1,10 +1,10 @@
 extends "res://world/buildings/Structure.gd"
 ## 역 건너편 배경 승강장. B2325 지붕 아래, 본선과 측선 사이의 곡선을 따른다.
 const EDGE := "aaa79c"
-const BEAM := "576664"
+const BEAM := "c1b49d"
 const LIGHT := "e1dfce"
-const FLOOR := 3.91
-const ROOF := 6.134
+const FLOOR := 4.27
+const ROOF := 7.69
 const AXIS := [Vector3(107.,FLOOR,-12.31),Vector3(100.,FLOOR,-8.5),
 	Vector3(90.,FLOOR,-3.07),Vector3(80.,FLOOR,2.31),Vector3(70.,FLOOR,7.56),
 	Vector3(60.,FLOOR,12.72),Vector3(50.,FLOOR,17.71),Vector3(40.,FLOOR,22.61),
@@ -49,6 +49,24 @@ func ceiling(outline: Array) -> void:
 		span(a+Vector3.UP*.07,b+Vector3.UP*.07,.164,.041,LIGHT)
 
 func build(world: Dictionary) -> void:
+	# 지붕 동쪽은 선로가 모이므로 끝으로 갈수록 폭을 줄인다.
+	var start: Vector3 = AXIS[0]
+	var along := start.direction_to(Vector3(119.,FLOOR,-18.84))
+	var normal := along.cross(Vector3.UP)
+	for k in 14:
+		var a := start+along*k
+		var w := 5.28-.10*k
+		span(a-Vector3.UP*.62,a+along-Vector3.UP*.62,w,1.24,"a6a397" if k%3 else "969383")
+		span(a-Vector3.UP*.065,a+along-Vector3.UP*.065,w+.12,.13,LIGHT)
+		for side: float in [-1.,1.]:
+			var lip := a+normal*side*w*.5-Vector3.UP*.25
+			span(lip,lip+along,.044,.23,"c0bcb2")
+			for j in 3:
+				var stain := lip+along*(.16+j*.32)+normal*.028*side-Vector3.UP*.22
+				var drop := .23+.32*absf(sin(k*1.8+j*2.3))
+				piece(stain-Vector3.UP*(drop*.5-.1),Vector3(.074,drop,.02),"938f87",Basis(along,Vector3.UP,normal))
+			var stripe := a+normal*side*(w*.5-.39)+Vector3.UP*.008
+			span(stripe,stripe+along,.19,.014,"b8a66a")
 	for canopy: Dictionary in world.canopies:
 		if canopy.id=="B2325":
 			ceiling(canopy.poly)
@@ -59,7 +77,13 @@ func build(world: Dictionary) -> void:
 		var axis := a.direction_to(b)
 		var side := axis.cross(Vector3.UP)
 		var basis_deck := Basis(axis,Vector3.UP,side)
-		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.74,1.24,"817f76")
+		# 역 북쪽 길에서 보이는 밝은 처마와 승강장 끝의 보강재.
+		var ridge := (a+b)*.5+Vector3.UP*(ROOF-FLOOR)
+		for j in 13:
+			piece(ridge+side*(j-6)*.5-Vector3.UP*.084,Vector3(a.distance_to(b),.078,.052),BEAM,basis_deck)
+		for sign_z: float in [-1.,1.]:
+			piece(ridge+side*3.27*sign_z,Vector3(a.distance_to(b)+.08,.21,.14),"e3d7c3",basis_deck)
+		span(a-Vector3.UP*.62,b-Vector3.UP*.62,5.74,1.24,"b3afa4")
 		if i>1:
 			piece(a-Vector3.UP*.63,Vector3(.26,1.24,5.74),"817f76",basis_deck)
 		for sign_side: float in [-1.,1.]:
@@ -69,7 +93,7 @@ func build(world: Dictionary) -> void:
 		for j in 2:
 			var p := a.lerp(b,.15+.5*j)
 			var top := p+Vector3.UP*(ROOF-FLOOR-.07)
-			piece((top+p)*.5,Vector3(.15,top.y-p.y,.17),BEAM,basis_deck)
+			piece((top+p)*.5,Vector3(.21,top.y-p.y,.22),BEAM,basis_deck)
 			piece(p+Vector3.UP*.19,Vector3(.29,.38,.32),EDGE,basis_deck)
 			span(top-side*3.28,top+side*3.28,.114,.15,BEAM)
 			for sign_side: float in [-1.,1.]:

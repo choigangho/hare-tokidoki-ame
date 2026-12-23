@@ -6,6 +6,16 @@ import argparse
 ROOT = Path(__file__).resolve().parents[2]
 
 
+# 맥 전용 Fab 파일은 묶지 않고 배포판에서 쓸 대체 재질을 검사한다.
+LOCAL_FALLBACKS = {
+    'assets/fab/DriedAsphalt/T_tkdhffqaw_1K_B.jpg': 'assets/textures/cc0/Asphalt031/Asphalt031_1K-JPG_Color.jpg',
+    'assets/fab/RustyCorrugated/T_teckfepq_1k_B.png': 'assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg',
+    'assets/fab/StoneSurface/T_rfyhr1p0_1K_B.jpg': 'assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg',
+    'assets/fab/ConcreteBlock/T_ugsifevlw_1K_B.jpg': 'assets/textures/cc0/Concrete048/Concrete048_1K-JPG_Color.jpg',
+    'assets/fab/Gravel/T_omfrI0_1K_B.jpg': 'assets/textures/cc0/Gravel023/Gravel023_1K-JPG_Color.jpg',
+}
+
+
 def files():
     project = ROOT/'game'
     for folder in ('world','player','shaders','tests','prints'):
@@ -23,12 +33,13 @@ def files():
     yield world/'mesh/finish/SM_Finish_C1.glb'
     for tree in ('kusu','kaki','sakura','shrub'):
         yield world/'trees'/f'TR_{tree}.glb'
-    for key in ('camera_old','club_camera','bicycle','busstop_shelter','film_new','postbox_round','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
+    for key in ('camera_old','club_camera','bicycle','gomi_station','busstop_shelter','film_new','postbox_round','wedding_frame_easel','umbrella_black_closed','umbrella_vinyl_closed'):
         yield project/'assets/props'/f'SM_P_{key}.glb'
     # 두 구역이 함께 쓰는 거리 소품(StreetProps.gd)
     yield from sorted((project/'assets/props/street').glob('*.glb'))
     for name in ('ShipporiMincho-Regular-JIS.ttf','OFL_ShipporiMincho.txt','PretendardJP-Medium.otf','OFL_Pretendard.txt'):
         yield project/'assets/fonts'/name
+    yield project/'assets/textures/gen'/'p_conc_broom_Color.png'
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_tw_brick_english_{channel}.png'
     for animal in ('cat_tabby','cat_calico','cat_ginger','cat_grey','cat_black','kite','goldfish',
@@ -52,8 +63,8 @@ def files():
     for key in ('p_siding_stone','p_lithin','p_spandrel','p_stone_riser','p_shikkui','p_conc_broom','p_tw_brick_stretcher','p_asphalt_patched','p_block_cmu','p_granite_tread','p_tin_rust','p_stone_rubble'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
-    # HillEnd.gd의 석축과 모서리돌, TeaLane.gd의 문 유리
-    for key in ('p_stone_yatsumi','p_stone_quoin','p_glass_leaf'):
+    # 골목 석축과 모서리돌, TeaLane.gd의 문 유리(tools/world/lane_skins.py)
+    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # PlazaHouse.gd의 기와
@@ -61,10 +72,14 @@ def files():
         yield project/'assets/textures/gen'/f'p_kawara_ibushi_{channel}.png'
     # BayLane.gd의 골목 바닥 알갱이
     yield project/'assets/textures/gen/asphalt_Color.png'
+    # N142 모퉁이의 닳은 콘크리트와 아스팔트 덧댐
+    for name in ('p_asphalt_patched_Color','p_conc_rough_Color'):
+        yield project/'assets/textures/gen'/f'{name}.png'
     # TeaLane.gd의 자갈 공터
     yield project/'assets/textures/gen/gravel_Color.png'
     cc0 = project/'assets/textures/cc0'
     yield cc0/'SOURCES.md'
+    yield cc0/'CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
         yield cc0/key/f'{key}_1K-JPG_Color.jpg'
     # [구역 E01]

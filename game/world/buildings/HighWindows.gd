@@ -8,6 +8,8 @@ const ORIGIN := Vector3(118.94,25.55,-81.52)
 const WEST := Vector3(-.74360,0,.66862)
 const OUT := Vector3(-.66862,0,-.74360)
 const AREA := Rect2(110.,-78.,4.,4.)
+const OUTER := 1.36
+const CENTER := (.12+OUTER)*.5
 const START := 8.13
 const RUN := .26
 const RISE := .18
@@ -22,7 +24,7 @@ static func floor_at(at: Vector2) -> float:
 	var d := Vector3(at.x,0,at.y)-ORIGIN
 	var x := d.dot(WEST)
 	var z := d.dot(OUT)
-	if x<7.5 or x>10.3 or z<.12 or z>1.04:
+	if x<7.5 or x>10.3 or z<.12 or z>OUTER:
 		return -INF
 	if x<START:
 		return ORIGIN.y+FOOT+(x-START)*.10
@@ -32,8 +34,8 @@ static func point(x: float,y: float,z: float) -> Vector3:
 	return ORIGIN+WEST*x+Vector3.UP*y+OUT*z
 
 static func boundary() -> PackedVector3Array:
-	return PackedVector3Array([point(START,FOOT,1.04),point(LANDING,TOP,1.04),
-		point(10.3,TOP,1.04),point(10.3,TOP,.12),point(LANDING,TOP,.12),
+	return PackedVector3Array([point(START,FOOT,OUTER),point(LANDING,TOP,OUTER),
+		point(10.3,TOP,OUTER),point(10.3,TOP,.12),point(LANDING,TOP,.12),
 		point(START,FOOT,.12),point(7.5,FOOT,.12)])
 
 var windows := preload("res://world/buildings/AlleyWindow.gd").new()
@@ -41,7 +43,7 @@ var windows := preload("res://world/buildings/AlleyWindow.gd").new()
 func part_material(tint: String) -> Material:
 	if tint=="817e74":
 		return pavement
-	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL,"d6d3c8"]:
+	if pavement is ShaderMaterial and tint in [STEEL,EDGE,METAL,"aaa399"]:
 		var painted := pavement.duplicate() as ShaderMaterial
 		painted.set_shader_parameter("surface_type",4)
 		painted.set_shader_parameter("paint",Color(tint))
@@ -67,6 +69,8 @@ func build(wood: Texture2D,concrete: Material) -> void:
 	light(1.76,2.38,true)
 	light(5.04,1.42,false)
 	upper_entry()
+	upper_bay()
+	west_return()
 	add_child(windows.finish())
 	utility_wall()
 	drain()
@@ -79,60 +83,83 @@ func build(wood: Texture2D,concrete: Material) -> void:
 # N289. 아랫집 지붕과 윗길 사이 철제 계단. 길에서 오른쪽으로 돌아 진입한다.
 func upper_entry() -> void:
 	var mid := (LANDING+10.3)*.5
-	piece(Vector3(mid,TOP-.07,.58),Vector3(10.3-LANDING,.14,.98),STEEL)
+	piece(Vector3(mid,TOP-.07,CENTER),Vector3(10.3-LANDING,.14,OUTER-.06),STEEL)
 	for x: float in [LANDING+.04,10.25]:
-		piece(Vector3(x,4.71,.99),Vector3(.064,1.16,.064),STEEL)
-		span(Vector3(x,4.48,.14),Vector3(x,TOP-.1,.94),.06,.06,METAL)
+		piece(Vector3(x,4.71,OUTER-.05),Vector3(.064,1.16,.064),STEEL)
+		span(Vector3(x,4.48,.14),Vector3(x,TOP-.1,OUTER-.1),.06,.06,METAL)
 	for i in 4:
 		var x := START+RUN*i
 		var y := FOOT+RISE*(i+1)
-		piece(Vector3(x+RUN*.5,y-.024,.58),Vector3(RUN+.012,.048,.902),STEEL)
-		piece(Vector3(x+.026,y,.58),Vector3(.05,.007,.894),EDGE)
-	for z: float in [.12,1.04]:
+		piece(Vector3(x+RUN*.5,y-.024,CENTER),Vector3(RUN+.012,.048,OUTER-.138),STEEL)
+		piece(Vector3(x+.026,y,CENTER),Vector3(.05,.007,OUTER-.146),EDGE)
+	for z: float in [.12,OUTER]:
 		span(Vector3(START,FOOT+.04,z),Vector3(LANDING,TOP-.14,z),.052,.166,STEEL)
 		for i in [0,2,4]:
 			piece(Vector3(START+.04+RUN*i,FOOT+.52+RISE*i,z),Vector3(.039,1.01,.039),STEEL)
 		for h: float in [.55,1.02]:
 			span(Vector3(START+.04,FOOT+h,z),Vector3(LANDING+.04,TOP+h-RISE,z),.039,.04,EDGE)
 	for h: float in [TOP+.085,TOP+.84]:
-		piece(Vector3(mid,h,1.04),Vector3(1.14,.045,.045),STEEL)
-		piece(Vector3(10.28,h,.58),Vector3(.045,.045,.95),STEEL)
+		piece(Vector3(mid,h,OUTER),Vector3(1.14,.045,.045),STEEL)
+		piece(Vector3(10.28,h,CENTER),Vector3(.045,.045,OUTER-.09),STEEL)
 	for i in 9:
-		piece(Vector3(10.28-.117*i,TOP+.42,1.04),Vector3(.022,.86,.022),STEEL)
-		piece(Vector3(10.28,TOP+.42,.14+.10*i),Vector3(.022,.86,.022),STEEL)
-	# 젖빛 유리와 한쪽 손잡이, 차양 아래 현관등.
-	piece(Vector3(mid,TOP+1.04,.086),Vector3(.976,2.1,.165),METAL)
-	piece(Vector3(mid,TOP+1.025,.182),Vector3(.88,2.01,.052),"d6d3c8")
+		piece(Vector3(10.28-.117*i,TOP+.42,OUTER),Vector3(.022,.86,.022),STEEL)
+		piece(Vector3(10.28,TOP+.42,.14+(OUTER-.24)*i/8.),Vector3(.022,.86,.022),STEEL)
+	# N284. 미장 현관 안에서 세로 무늬창과 문 위 채광창을 따로 낸다.
+	piece(Vector3(mid,TOP+1.33,.079),Vector3(1.78,2.66,.078),"dedcd3")
+	var door := mid+.077
+	piece(Vector3(door,TOP+1.04,.165),Vector3(.81,2.1,.077),METAL)
+	piece(Vector3(door,TOP+1.025,.211),Vector3(.746,2.01,.036),"e5e4dc")
 	for i in 7:
-		piece(Vector3(mid+.046,TOP+.46+i*.213,.212),Vector3(.60,.14,.014),METAL)
-		windows.panel(mid+.046,TOP+.46+i*.213,.222,.57,.115,i*.17,4)
-	piece(Vector3(mid-.34,TOP+.98,.268),Vector3(.026,.31,.028),METAL)
+		piece(Vector3(door+.034,TOP+.46+i*.213,.236),Vector3(.53,.14,.014),METAL)
+		windows.panel(door+.034,TOP+.46+i*.213,.245,.51,.112,i*.17,4)
+	piece(Vector3(door-.31,TOP+.98,.289),Vector3(.026,.31,.028),METAL)
 	for y: float in [.84,1.12]:
-		piece(Vector3(mid-.34,TOP+y,.23),Vector3(.043,.041,.092),EDGE)
-	piece(Vector3(mid,TOP+.21,.221),Vector3(.345,.075,.044),METAL)
-	piece(Vector3(mid,TOP+.213,.245),Vector3(.289,.023,.008),DARK)
-	piece(Vector3(mid,TOP+.26,.247),Vector3(.366,.021,.093),EDGE,Basis(Vector3.RIGHT,.18))
+		piece(Vector3(door-.31,TOP+y,.253),Vector3(.043,.041,.092),EDGE)
+	piece(Vector3(door,TOP+.21,.246),Vector3(.345,.075,.044),METAL)
+	piece(Vector3(door,TOP+.213,.27),Vector3(.289,.023,.008),DARK)
+	piece(Vector3(door,TOP+.26,.272),Vector3(.366,.021,.093),EDGE,Basis(Vector3.RIGHT,.18))
+	piece(Vector3(door,TOP+2.234,.175),Vector3(.812,.31,.084),METAL)
+	windows.panel(door,TOP+2.234,.223,.745,.232,.43,4)
+	var side_light := door-.56
+	piece(Vector3(side_light,TOP+1.19,.175),Vector3(.214,1.82,.084),METAL)
+	windows.panel(side_light,TOP+1.19,.223,.167,1.75,.38,4)
+	for i in 18:
+		for sign_x: float in [-1.,1.]:
+			piece(Vector3(side_light+.04*sign_x,TOP+.38+i*.095,.238),Vector3(.013,.127,.015),EDGE,Basis(Vector3.BACK,.68*sign_x))
 	for i in 4:
-		for z: float in [.206,.954]:
+		for z: float in [.206,OUTER-.086]:
 			piece(Vector3(START+.023+i*RUN,FOOT+.006+RISE*(i+1),z),Vector3(.016,.008,.019),METAL)
 	for x: float in [START+.04,LANDING+.04,10.28]:
 		var low := FOOT if x<LANDING else TOP
-		piece(Vector3(x,low+.035,1.04),Vector3(.088,.067,.083),METAL)
+		piece(Vector3(x,low+.035,OUTER),Vector3(.088,.067,.083),METAL)
 	# 얇은 가로 외장재와 처마 그늘 속 물끊기.
-	for i in 15:
+	for i in range(-1,19):
 		var y := 4.94+i*.184
-		piece(Vector3(9.99,y,.018),Vector3(5.36,.178,.047),"d6d3c8",Basis(Vector3.RIGHT,-.046))
+		piece(Vector3(9.99,y,.018),Vector3(5.36,.184,.047),"aaa399",Basis(Vector3.RIGHT,-.046))
 	# 계단 옆 미닫이창은 배관 위에 두고 창턱에 물끊기를 낸다.
-	piece(Vector3(11.33,6.38,.065),Vector3(1.32,.91,.081),METAL)
+	piece(Vector3(11.83,6.61,.065),Vector3(.72,.82,.081),DARK)
 	for i in 2:
-		var x := 11.02+.62*i
-		windows.panel(x,6.38,.114+i*.019,.587,.808,i*.39,4)
-		piece(Vector3(x-.303,6.38,.107+i*.019),Vector3(.033,.855,.046),DARK)
-	piece(Vector3(11.33,5.903,.095),Vector3(1.39,.051,.211),METAL,Basis(Vector3.RIGHT,.1))
-	piece(Vector3(6.38,7.63,.04),Vector3(12.72,.117,.104),TRIM)
-	piece(Vector3(mid,TOP+2.20,.30),Vector3(1.18,.054,.64),STEEL,Basis(Vector3.RIGHT,.09))
-	piece(Vector3(mid-.65,TOP+1.84,.135),Vector3(.143,.23,.15),METAL)
-	piece(Vector3(mid-.65,TOP+1.83,.214),Vector3(.107,.154,.03),"ede1bc")
+		var x := 11.66+.34*i
+		windows.panel(x,6.61,.114+i*.019,.304,.742,i*.39,4)
+		piece(Vector3(x-.161,6.61,.107+i*.019),Vector3(.028,.787,.046),DARK)
+	piece(Vector3(11.83,6.185,.095),Vector3(.78,.04,.137),METAL,Basis(Vector3.RIGHT,.1))
+	piece(Vector3(6.38,8.28,.04),Vector3(12.72,.117,.104),TRIM)
+	# 현관 위 처마는 사진처럼 얕게 내고 평판으로 막는다.
+	# 창문 아래 돌출부는 얕은 판벽으로 감싸 파이프가 벽을 뚫지 않게 한다.
+	piece(Vector3(7.79,6.37,.166),Vector3(1.46,3.73,.29),"c9c6ba")
+	for j in 20:
+		piece(Vector3(7.79,4.94+j*.17,.331),Vector3(1.47,.168,.041),"aaa399")
+	for x: float in [7.02,8.545]:
+		piece(Vector3(x,6.715,.18),Vector3(.09,2.86,.34),"c9c6ba")
+	piece(Vector3(10.875,6.63,.089),Vector3(.51,2.66,.058),"dedcd3")
+	var overhang := Basis(Vector3.RIGHT,.115)
+	piece(Vector3(10.79,7.92,.59),Vector3(8.16,.086,1.23),"8d8984",overhang)
+	piece(Vector3(10.79,7.84,1.2),Vector3(8.22,.085,.074),"423c39")
+	for i in 34:
+		piece(Vector3(6.8+i*.243,7.985,.59),Vector3(.246,.042,1.24),"504e4c",overhang)
+		piece(Vector3(6.8+i*.243,8.024,.59),Vector3(.066,.047,1.25),"413f3e",overhang)
+	piece(Vector3(mid-.72,TOP+1.89,.213),Vector3(.123,.192,.16),METAL)
+	piece(Vector3(mid-.72,TOP+1.88,.302),Vector3(.087,.123,.034),"ede1bc")
 
 func light(x: float,w: float,screen: bool) -> void:
 	var y := 5.212
@@ -178,11 +205,11 @@ func utility_wall() -> void:
 			piece(Vector3(x,h,.046),Vector3(.048,.031,.114),METAL)
 	piece(Vector3(11.45,4.32,.098),Vector3(.214,.181,.137),"929790")
 	piece(Vector3(11.45,4.344,.172),Vector3(.137,.049,.014),"283539")
-	tube(tubes,Vector3(11.04,4.285,.131),.056,2.61,METAL)
-	for h: float in [3.57,4.81,5.47]:
+	tube(tubes,Vector3(11.04,4.015,.131),.056,2.07,METAL)
+	for h: float in [3.57,4.81]:
 		tube(tubes,Vector3(11.04,h,.131),.063,.044,"929790")
 		piece(Vector3(11.04,h,.066),Vector3(.036,.04,.131),METAL)
-	tube(tubes,Vector3(11.04,5.605,.131),.098,.035,"929790")
+	tube(tubes,Vector3(11.04,5.057,.131),.098,.035,"929790")
 	finish_tubes(tubes,10)
 
 func drain() -> void:
@@ -231,3 +258,65 @@ func flowers() -> void:
 		node.rotation.y = site.x*5.
 		node.scale = Vector3.ONE*site.z
 		add_child(node)
+
+# N284. 철제 계단 너머 이웃집은 윗층이 골목 쪽으로 내민다.
+func upper_bay() -> void:
+	var face := 6.6
+	# 긴 기와 처마를 가로지르는 부분은 이웃집 윗벽 안에서 닫는다.
+	piece(Vector3(5.05,7.31,.87),Vector3(3.1,1.64,.4),"d5c9b6")
+	piece(Vector3(5.05,6.46,.86),Vector3(3.17,.084,.48),"928576")
+	piece(Vector3(5.05,4.32,.728),Vector3(3.1,.32,.062),"88857b")
+	for x: float in [3.66,4.61,5.48,6.41]:
+		piece(Vector3(x,5.47,.716),Vector3(.021,1.94,.019),"b8b1a4")
+	piece(Vector3(5.05,5.91,.355),Vector3(3.1,4.56,.71),"d5c9b6")
+	piece(Vector3(5.05,8.21,.56),Vector3(3.45,.145,1.4),"514e4b")
+	piece(Vector3(5.05,8.13,1.24),Vector3(3.52,.105,.105),METAL)
+	piece(Vector3(face+.024,6.11,.58),Vector3(.056,3.64,.047),"beb29d")
+	for z: float in [.07,.68]:
+		piece(Vector3(face+.041,6.12,z),Vector3(.067,3.93,.072),"8e867d")
+	piece(Vector3(face+.26,5.11,.42),Vector3(.53,.06,1.04),"736a60")
+	piece(Vector3(face+.189,5.43,.42),Vector3(.33,.58,.86),"c0b7a5")
+	for i in 11:
+		piece(Vector3(face+.361,5.43,.10+i*.051),Vector3(.016,.433,.023),"686463")
+	for y: float in [5.37,5.52]:
+		piece(Vector3(face+.37,y,.353),Vector3(.019,.014,.59),"aca398")
+	var pipes := {}
+	tube(pipes,Vector3(face+.088,6.34,.656),.042,3.57,"958e86")
+	finish_tubes(pipes)
+
+# 남서 끝에서 좁아지는 집터를 따라 판벽을 접는다. 가려진 뒤쪽 깊이는 추정.
+func west_return() -> void:
+	var x0 := 11.13
+	var axis := Vector3(3.21,0,1.42).normalized()
+	var side := axis.cross(Vector3.UP)
+	var frame := Basis(axis,Vector3.UP,side)
+	var start := Vector3(x0,0,.125)
+	var length := 3.51
+	var mid := start+axis*length*.5
+	var end := start+axis*length
+	piece(mid+Vector3.UP*3.87-side*.95,Vector3(length,8.22,1.86),"bab6ac",frame)
+	for i in 33:
+		piece(mid+Vector3.UP*(2.15+.181*i),Vector3(length,.181,.051),"aaa399",frame*Basis(Vector3.RIGHT,-.05))
+	var pitch := frame*Basis(Vector3.RIGHT,.23)
+	piece(mid-side*.92+Vector3.UP*8.286,Vector3(length+.33,.112,2.57),"444443",pitch)
+	piece(mid+side*.326+Vector3.UP*7.986,Vector3(length+.37,.11,.099),TRIM,frame)
+	for i in 25:
+		piece(start+axis*(i*.152-.069)-side*.92+Vector3.UP*8.348,Vector3(.047,.034,2.56),"514f4e",pitch)
+	var window := start+axis*1.89+Vector3.UP*6.73
+	piece(window+side*.06,Vector3(.88,.925,.081),DARK,frame)
+	for i in [-1,1]:
+		piece(window+side*.112+axis*(.203*i),Vector3(.369,.825,.026),"394449",frame)
+	piece(window+side*.145-Vector3.UP*.484,Vector3(1.,.051,.19),METAL,frame)
+	var pipes := {}
+	for x: float in [.13,2.18,3.39]:
+		var pipe := start+axis*x+side*.087
+		tube(pipes,pipe+Vector3.UP*4.34,.039,3.01,METAL)
+		span(pipe+Vector3.UP*5.84,pipe+Vector3.UP*5.91-side*.095,.076,.076,METAL)
+		for y: float in [3.44,5.45]:
+			tube(pipes,pipe+Vector3.UP*y,.05,.041,EDGE)
+	for x: float in [.44,1.62,2.81]:
+		var p := start+axis*x+side*.07
+		piece(p+Vector3.UP*3.67,Vector3(.49,.72,.097),"3e4041",frame)
+		piece(p+Vector3.UP*4.34,Vector3(.32,.18,.134),TRIM,frame)
+	tube(pipes,end+Vector3.UP*4.93+side*.067,.056,5.06,TRIM)
+	finish_tubes(pipes)

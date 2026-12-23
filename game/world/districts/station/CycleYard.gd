@@ -118,7 +118,7 @@ func shelter() -> void:
 	bicycles()
 
 func bicycles(places := [Vector3(4.98,.05,.69),Vector3(5.94,.05,.61),Vector3(7.96,.05,.72)],
-		angles := [.13,-.06,-.17]) -> void:
+		angles := [.13,-.06,-.17],colors := ["703e35","56736d","c6b389"]) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var file := ProjectSettings.globalize_path("res://assets/props/SM_P_bicycle.glb").simplify_path()
@@ -130,7 +130,6 @@ func bicycles(places := [Vector3(4.98,.05,.69),Vector3(5.94,.05,.61),Vector3(7.9
 	for j in range(mesh.get_surface_count()-1,-1,-1):
 		if mesh.surface_get_material(j).resource_name=="P_basket":
 			mesh.surface_remove(j)
-	var colors := ["703e35","56736d","c6b389"]
 	for i in range(places.size()):
 		var bike := MeshInstance3D.new()
 		bike.mesh = mesh
