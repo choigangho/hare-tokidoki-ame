@@ -40,7 +40,6 @@ func build_path(village: Node3D,height: Callable) -> void:
 	canopy()
 	close("TileHouse_")
 	wall = Transform3D.IDENTITY
-	cycles()
 	finish_tubes(tubes,12)
 	gear.finish()
 
@@ -535,18 +534,3 @@ func canopy() -> void:
 	node.material_override = skin
 	node.transform = wall
 	add_child(node)
-
-# 집 기단 앞과 석축 모서리에 줄지어 세운 자전거
-func cycles() -> void:
-	var tints := ["4f7f86","2f3438","b5bcc0","345a86","8a3a36","5b6b4a"]
-	var house := Transform3D(Basis(HOUSE_S,Vector3.UP,HOUSE_S.cross(Vector3.UP)),HOUSE_NW)
-	for i in 6:
-		var p := house*Vector3(9.5+i*.52,0,.92)
-		var y := floor_y(Vector2(p.x,-p.z),12.8)
-		var turn := Basis(Vector3.UP,HOUSE_S.signed_angle_to(Vector3.RIGHT,Vector3.UP)*-1.+.62+.05*sin(i*3.1))
-		gear.put("bike_city" if i%3 else "bike_sport",Transform3D(turn,Vector3(p.x,y+.03,p.z)),tints[i])
-		feet.append(Vector3(p.x,y,p.z))
-	var foot_level := floor_y(Vector2(241.6,154.2),14.7)
-	for i in 2:
-		gear.put("bike_city",Transform3D(Basis(Vector3.UP,1.25),Vector3(242.75-.05*i,foot_level+.03,-153.4-i*.75)),["c9ccca","3f5f8a"][i])
-		feet.append(Vector3(242.75,foot_level,-153.4-i*.75))
