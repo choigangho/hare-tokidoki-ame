@@ -66,7 +66,6 @@ func run() -> void:
 	var occluders: HareOccluders = town.get_node("Occluders")
 	var parts := [
 		["모두 그리기",func() -> void: occluders.switch(false),func() -> void: occluders.switch(true)],
-		["부재 하나씩",func() -> void: look.batch.switch(false),func() -> void: look.batch.switch(true)],
 		["젖은 바닥 셈",func() -> void: look.finish.set_wet(0.),func() -> void: look.finish.set_wet(wet)],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],
@@ -102,7 +101,7 @@ func run() -> void:
 
 ## 앞으로 얼마나 더 그려도 되는지 어림한다. 눈앞에 잔 삼각형과 작은 물건을 더 놓아 늘어난 시간을 잰다.
 func budget(frames: int,rounds: int) -> void:
-	var paint: ShaderMaterial = town.fresh_look.finish.painted(false,false)
+	var paint := town.fresh_look.finish.coat(StandardMaterial3D.new())
 	var front := town.camera.global_transform
 	var ball := SphereMesh.new()
 	ball.radius = .05

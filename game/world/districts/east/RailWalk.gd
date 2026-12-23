@@ -235,9 +235,7 @@ func barriers(turn: Basis) -> void:
 
 # 건널목 서쪽 울타리에 묶은 주황색 경고판과 뒷면이 보이는 흰 판(N186)
 func warning_boards(turn: Basis) -> void:
-	var gothic := FontFile.new()
-	if gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
-		push_error("[town] 건널목 경고판 글꼴 누락")
+	var gothic := HareFonts.of(HareFonts.GOTHIC)
 	var face := spot(14.55,reach(fence,14.55)-.07,.86)
 	piece(face,Vector3(.62,.74,.02),"b8691f",turn)
 	for y: float in [-.36,.36]:

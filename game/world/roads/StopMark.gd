@@ -8,9 +8,7 @@ const STEEL := "717a78"
 func build(at: Vector3,axis: Vector3) -> void:
 	position = at
 	basis = Basis(Vector3.UP.cross(axis),Vector3.UP,axis)
-	var font_path := ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path()
-	if typeface.load_dynamic_font(font_path)!=OK:
-		load_type()
+	typeface = HareFonts.of(HareFonts.GOTHIC)
 	var pipe := CylinderMesh.new()
 	pipe.height = 2.71
 	pipe.top_radius = .036

@@ -17,6 +17,8 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 		mat.albedo_texture = picture
 		var relief: Image = picture.get_image()
 		relief = relief.duplicate()
+		if relief.is_compressed():
+			relief.decompress()
 		relief.clear_mipmaps()
 		relief.resize(512,512)
 		relief.convert(Image.FORMAT_RGBA8)
