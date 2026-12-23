@@ -258,8 +258,9 @@ def art():
         clubs=notice('部員募集',['写真部  地学室へ','（雨の日がおすすめ）','','天文部  屋上にて','毎週木曜  晴れたら'],tone=(226,234,226)))
 
 
-def atlas():
-    pics = art(); im = Image.new('RGB',(SIZE,TALL),(200,198,190)); at = {}
+def sheet(pics):
+    """그림들을 한 장에 담고 이름마다 자리를 돌려준다."""
+    im = Image.new('RGB',(SIZE,TALL),(200,198,190)); at = {}
     # 가장 낮은 자리부터 채운다.
     sky = np.zeros(SIZE//4,int)
     for name in sorted(pics,key=lambda n:(-pics[n].width,-pics[n].height)):
@@ -268,6 +269,10 @@ def atlas():
         assert y+p.height<=TALL,name
         im.paste(p,(x*4,y)); sky[x:x+w] = y+p.height+8; at[name] = [(x*4+1)/SIZE,(y+1)/TALL,(x*4+p.width-1)/SIZE,(y+p.height-1)/TALL]
     return im,at
+
+
+def atlas():
+    return sheet(art())
 
 
 if __name__=='__main__':
