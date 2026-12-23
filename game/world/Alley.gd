@@ -69,6 +69,7 @@ func add_contact_shade(clouds: Texture2D) -> void:
 	shade.render_priority = -120
 	contact_material = shade
 	screen.material_override = shade
+	screen.layers = HareCover.SCREEN
 	camera.add_child(screen)
 
 # 기기별 기본값과 사용자가 고른 그림자 크기는 고화질을 끄면 복원한다.

@@ -10,6 +10,24 @@ const VIEWS := [
 	[Vector2(262.62,-160.64),1.6,150.,2.],
 	[Vector2(259.57,-159.44),1.6,82.,0.],
 	[Vector2(251.6,-156.0),1.6,75.,2.],
+	# 신사 아랫마당
+	[Vector2(290,-218),1.6,237.0,2.],
+	# 상점가 지붕 밑
+	[Vector2(270,-79),1.6,95.7,3.],
+	# 시장과 상점가 입구
+	[Vector2(265,-75),1.6,247.4,3.],
+	# 부두로 가는 길
+	[Vector2(274,-30),1.6,164.7,0.],
+	# 학교 앞 비탈
+	[Vector2(242,-141),1.6,174.8,-2.],
+	# 차고 앞 큰길
+	[Vector2(241,-154),1.6,0.0,14.],
+	# 신사 뒤 석축
+	[Vector2(293,-215),1.6,336.4,6.],
+	# 역 앞
+	[Vector2(106,20),1.6,48.2,2.],
+	# 언덕 전망
+	[Vector2(94,-174.875),1.6,173.7,-12.],
 ]
 
 func _initialize() -> void:
@@ -28,35 +46,32 @@ func run() -> void:
 	root.add_child(town)
 	town.preview = true
 	town.set_physics_process(false)
-	var look: HareLook
 	var last := -1
 	var was_fresh := false
 	# 클라우드에서는 그래픽 메모리를 본체와 나눠 쓴다. 보이지 않을 먼 물건은 그리기 전에 지운다.
 	if "--near" in OS.get_cmdline_user_args():
-		trim(town,HareLook.TRIAL.grow(float(option("--near","60"))))
+		var keep: AABB
+		for i in VIEWS.size():
+			if only=="" or str(i) in only.split(","):
+				aim(town,i)
+				var spot := AABB(town.camera.position,Vector3.ZERO)
+				keep = spot if keep==AABB() else keep.merge(spot)
+		trim(town,keep.grow(float(option("--near","60"))))
 	print("[look] 메모리 ",OS.get_static_memory_usage()/1048576," MB")
 	print("[look] 준비 ",Time.get_ticks_msec())
 	for mode: String in option("--modes","before,after").split(","):
 		var weather: int = {"cloudy":1,"wet":2,"clearing":3,"dusk":4}.get(mode.get_slice("@",0).get_slice("_",0),0)
 		var fresh := not mode.ends_with("before")
-		if fresh and not look:
-			look = HareLook.new()
-			town.add_child(look)
-			look.build(town)
-		elif look and not fresh:
-			look.leave()
-			look = null
-		if look:
-			var tune := option("--tune","")
-			if tune!="" and "@" in mode:
-				HareLook.AIR[weather] = JSON.parse_string(FileAccess.get_file_as_string(tune))[int(mode.get_slice("@",1))]
-			look.set_weather(weather)
-		else:
-			town.set_air(weather)
-		# 반사 상자는 화면에 들어온 동안에만 한 면씩 찍힌다. 모든 시점을 작게 두 번 돌며 셰이더 준비도 함께 기다린다.
+		if fresh!=(town.fresh_look!=null):
+			town.toggle_look()
+		var tune := option("--tune","")
+		if fresh and tune!="" and "@" in mode:
+			HareLook.AIR[weather] = JSON.parse_string(FileAccess.get_file_as_string(tune))[int(mode.get_slice("@",1))]
+		town.set_air(weather)
+		# 모든 시점을 작게 돌며 셰이더 준비를 기다린다.
 		root.scaling_3d_scale = .25
 		if weather!=last or fresh!=was_fresh:
-			for turn in 2:
+			for turn in 1:
 				for i in VIEWS.size():
 					if only=="" or str(i) in only.split(","):
 						aim(town,i)
@@ -69,6 +84,11 @@ func run() -> void:
 			if only!="" and str(i) not in only.split(","):
 				continue
 			var ground := aim(town,i)
+			# 따라다니는 반사 상자가 이 자리를 다 찍을 때까지 기다린다.
+			root.scaling_3d_scale = .25
+			for k in 34 if fresh else 3:
+				await RenderingServer.frame_post_draw
+			root.scaling_3d_scale = 1.
 			for k in 2:
 				await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(out.path_join("%s_%d.png" % [mode,i]))

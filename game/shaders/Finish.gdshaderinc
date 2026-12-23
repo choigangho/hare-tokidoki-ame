@@ -1,7 +1,10 @@
 // 마을 전체가 함께 쓰는 마감. world/Finish.gd 가 구역 셰이더의 끝에 이어 붙인다.
-uniform sampler2D finish_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D finish_grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+// 요철(r, g)과 결(b). 셋 다 .5 가 평균이다. 면마다 한 번만 읽도록 한 장에 모았다.
+uniform sampler2D finish_detail : filter_linear_mipmap, repeat_enable;
 uniform float finish_wet = 0.;
+// 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
+uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
+uniform vec4 finish_area = vec4(0.);
 
 vec2 finish_plane(vec3 p,vec3 n) {
 	vec3 a = abs(n);
@@ -22,51 +25,64 @@ float finish_noise(vec2 p) {
 	return mix(mix(finish_hash(i),finish_hash(i+vec2(1.,0.)),f.x),mix(finish_hash(i+vec2(0.,1.)),finish_hash(i+1.),f.x),f.y);
 }
 
+// 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
+float finish_open(vec3 p,vec3 n) {
+	if (finish_area.z==0.) return 1.;
+	vec2 at = p.xz+n.xz*.22+.35*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	float open = 0.;
+	for (int i=0;i<4;i++) {
+		vec2 uv = (at+vec2(i%2==0 ? -.2 : .2,i<2 ? -.2 : .2)-finish_area.xy)*finish_area.z;
+		open += step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
+	}
+	return open*.25;
+}
+
 // 한 색으로 칠한 면의 손때와 빗자국. 평균 밝기는 바꾸지 않는다.
 float finish_tone(vec3 p,vec3 n,float amount) {
 	vec2 q = finish_plane(p,n);
-	float broad = texture(finish_grain,q*.23).g;
-	float fine = texture(finish_grain,q*1.9).g;
-	float run = texture(finish_grain,q*vec2(1.3,.12)).g;
-	float mean = textureLod(finish_grain,vec2(.5),9.).g;
-	return 1.+amount*clamp((broad-mean)*1.3+(fine-mean)*.55+(run-mean)*1.0*(1.-abs(n.y))+.16*(finish_noise(q*.9)-.5),-.3,.25);
+	float broad = texture(finish_detail,q*.23+.41).b-.5;
+	float run = texture(finish_detail,q*vec2(1.3,.12)).b-.5;
+	return 1.+amount*clamp(broad*.95+run*.70*(1.-abs(n.y)),-.3,.25);
 }
 
 void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular) {
-	vec3 p = (to_world*vec4(vertex,1.)).xyz;
-	vec3 n = normalize((to_world*vec4(normal,0.)).xyz);
-	float range_m = length(vertex);
-	float near = 1.-smoothstep(9.,34.,range_m);
-	vec2 q = finish_plane(p,n);
-	// 거친 면일수록 결이 깊다. 매끈한 칠과 쇠는 거의 평평하게 둔다.
-	float coarse = smoothstep(.45,.92,rough);
-	vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
-	side = normalize(side-n*dot(side,n));
-	vec3 up = cross(n,side);
-	vec2 bump = texture(finish_relief,q*.62).xy*2.-1.;
-	bump += .6*(texture(finish_relief,q*2.3+.37).xy*2.-1.);
-	n = normalize(n+(side*bump.x+up*bump.y)*mix(.05,.60,coarse)*near);
 	// 재질마다 들쭉날쭉하던 흑백의 끝을 실제 물건의 범위로 모은다.
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
-	float grain = texture(finish_grain,q*.83).g-textureLod(finish_grain,vec2(.5),9.).g;
-	rough = clamp(rough+grain*.35,.05,1.);
-	if (finish_wet>0.) {
+	float near = 1.-smoothstep(9.,30.,length(vertex));
+	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
+	if (near<=0. && finish_wet<=0.) return;
+	vec3 p = (to_world*vec4(vertex,1.)).xyz;
+	vec3 n = normalize(mat3(to_world)*normal);
+	vec2 q = finish_plane(p,n);
+	float coarse = smoothstep(.45,.92,rough);
+	if (near>0.) {
+		// 거친 면일수록 결이 깊다. 매끈한 칠과 쇠는 거의 평평하게 둔다.
+		vec3 detail = texture(finish_detail,q*.83).rgb-.5;
+		vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
+		side = normalize(side-n*dot(side,n));
+		vec3 up = cross(n,side);
+		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near);
+		rough = clamp(rough+detail.b*.12*near,.05,1.);
+	}
+	float wet = finish_wet>0. ? finish_wet*finish_open(p,n) : 0.;
+	if (wet>0.) {
 		float flat_up = smoothstep(.55,.95,n.y);
 		// 낮고 평평한 곳에만 얕게 고인다. 벽은 세로로 젖은 줄이 진다.
-		float dip = .62*finish_noise(p.xz*.58)+.26*finish_noise(p.xz*1.9+7.)+.12*finish_noise(p.xz*6.3);
-		float pool = flat_up*smoothstep(.50,.64,dip)*smoothstep(.35,1.,finish_wet);
-		float streak = smoothstep(.35,.75,.6*finish_noise(q*vec2(4.7,.35))+.4*finish_noise(q*vec2(15.,.9)));
-		float damp = finish_wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
+		float dip = .66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.);
+		float pool = flat_up*smoothstep(.47,.60,dip)*smoothstep(.35,1.,wet);
+		float streak = flat_up<.5 ? smoothstep(.35,.75,finish_noise(q*vec2(6.,.5))) : 0.;
+		float damp = wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
 		// 물을 먹는 재질일수록 짙어진다.
-		albedo *= mix(1.,mix(.86,.58,coarse),damp);
-		rough = mix(rough,mix(rough*.55,.20,flat_up),damp);
-		rough = mix(rough,.045,pool);
+		albedo *= mix(1.,mix(.88,.60,coarse),damp);
+		rough = mix(rough,mix(rough*.6,.19,flat_up),damp);
+		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));
-		// 고인 물은 바닥색을 삼키고 하늘과 담을 되비춘다.
-		albedo *= 1.-.45*pool;
-		specular = mix(mix(specular,mix(.5,.8,flat_up),damp),1.,pool);
+		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
+		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
+		albedo = mix(albedo,vec3(.36,.39,.42),.75*pool*graze*graze);
+		specular = mix(specular,1.,max(damp*flat_up,pool));
 	}
-	normal = normalize((to_view*vec4(n,0.)).xyz);
+	normal = normalize(mat3(to_view)*n);
 }

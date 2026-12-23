@@ -3,54 +3,60 @@ class_name HareFinish extends RefCounted
 ## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
 ## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
 const SHARED := "res://shaders/Finish.gdshaderinc"
-const STEM := "res://assets/textures/cc0/%s/%s_1K-JPG_%s.jpg"
+const LEAF := preload("res://shaders/Canopy.gdshader")
+const DETAIL := "res://assets/textures/gen/finish_detail.png"
+# 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
+const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
 var coated: Array[ShaderMaterial] = []
 var swaps: Dictionary = {}
+var paints: Dictionary = {}
+var fitted: Dictionary = {}
+var detail := load(DETAIL) as Texture2D
 var codes: Dictionary = {}
-var pictures: Dictionary = {}
 var restore: Array = []
+# 잎처럼 마감하지 않은 물체. 비를 가리는 지붕을 찾을 때 뺀다.
+var airy: Array[GeometryInstance3D] = []
+var leafy := false
 
-## bounds 안에 걸친 물체만 바꾼다.
-func apply(root: Node,bounds: AABB) -> int:
+## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
+func apply(root: Node) -> int:
 	var count := 0
 	for node: GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
 		if not (node is MeshInstance3D or node is MultiMeshInstance3D):
 			continue
-		var box := node.global_transform*node.get_aabb()
-		if not bounds.intersects(box):
-			continue
+		var before := count
+		leafy = false
 		if node.material_override:
 			var fresh := coat(node.material_override)
 			if fresh:
-				restore.append([node,-1,node.material_override])
-				node.material_override = fresh
+				if fresh!=node.material_override:
+					restore.append([node,-1,node.material_override])
+					node.material_override = fresh
 				count += 1
-			continue
-		if node is MeshInstance3D:
+		elif node is MeshInstance3D:
 			var shape := (node as MeshInstance3D).mesh
 			for i in (shape.get_surface_count() if shape else 0):
-				var before: Material = (node as MeshInstance3D).get_active_material(i)
-				var fresh := coat(before)
+				var old: Material = (node as MeshInstance3D).get_active_material(i)
+				var fresh := coat(old)
 				if fresh:
-					restore.append([node,i,(node as MeshInstance3D).get_surface_override_material(i)])
-					(node as MeshInstance3D).set_surface_override_material(i,fresh)
+					if fresh!=old:
+						restore.append([node,i,(node as MeshInstance3D).get_surface_override_material(i)])
+						(node as MeshInstance3D).set_surface_override_material(i,fresh)
 					count += 1
 		else:
+			# 여러 번 놓은 물체는 메시의 재질을 바로 바꾼다. 같은 메시를 나눠 쓰는 곳도 함께 바뀐다.
 			var group := (node as MultiMeshInstance3D).multimesh
-			# 여러 재질을 쓰는 소품은 다른 구역과 메시를 나눠 쓰므로 복사해서 바꾼다.
-			if not group or not group.mesh:
-				continue
-			var shape := group.mesh.duplicate() as Mesh
-			var changed := false
-			for i in shape.get_surface_count():
-				var fresh := coat(shape.surface_get_material(i))
+			var shape := group.mesh if group else null
+			for i in (shape.get_surface_count() if shape else 0):
+				var old := shape.surface_get_material(i)
+				var fresh := coat(old)
 				if fresh:
-					shape.surface_set_material(i,fresh)
-					changed = true
-			if changed:
-				restore.append([group,-2,group.mesh])
-				group.mesh = shape
-				count += 1
+					if fresh!=old:
+						restore.append([shape,-2-i,old])
+						shape.surface_set_material(i,fresh)
+					count += 1
+		if count==before or leafy:
+			airy.append(node)
 	return count
 
 ## 비가 오면 1, 마르면 0. 비 갠 직후는 그 사이.
@@ -58,25 +64,32 @@ func set_wet(amount: float) -> void:
 	for mat in coated:
 		mat.set_shader_parameter("finish_wet",amount)
 
-func undo() -> void:
-	for item: Array in restore:
-		match item[1]:
-			-1: item[0].material_override = item[2]
-			-2: item[0].mesh = item[2]
-			_: item[0].set_surface_override_material(item[1],item[2])
-	restore.clear()
+## 위에서 내려다본 지붕 높이. 처마와 상점가 지붕 밑은 비에 젖지 않는다.
+func set_cover(map: Texture2D,area: Vector4) -> void:
+	for mat in coated:
+		mat.set_shader_parameter("finish_cover",map)
+		mat.set_shader_parameter("finish_area",area)
 
-func picture(key: String,kind: String) -> Texture2D:
-	var path := ProjectSettings.globalize_path(STEM % [key,key,kind])
-	if not pictures.has(path):
-		var image := Image.load_from_file(path)
-		if image:
-			image.generate_mipmaps(kind=="NormalGL")
-		pictures[path] = ImageTexture.create_from_image(image) if image else null
-	return pictures[path]
+func undo() -> void:
+	for i in range(restore.size()-1,-1,-1):
+		var item: Array = restore[i]
+		if not is_instance_valid(item[0]):
+			continue
+		if item[0] is ShaderMaterial:
+			item[0].shader = item[2]
+		elif item[0] is Mesh:
+			item[0].surface_set_material(-2-int(item[1]),item[2])
+		elif item[1]==-1:
+			item[0].material_override = item[2]
+		else:
+			item[0].set_surface_override_material(item[1],item[2])
+	restore.clear()
 
 func coat(before: Material) -> ShaderMaterial:
 	if not before:
+		return null
+	if before is ShaderMaterial and before.shader==LEAF:
+		leafy = true
 		return null
 	if swaps.has(before):
 		return swaps[before]
@@ -87,8 +100,11 @@ func coat(before: Material) -> ShaderMaterial:
 		after = replace(before)
 	swaps[before] = after
 	if after:
-		after.set_shader_parameter("finish_relief",picture("Concrete034","NormalGL"))
-		after.set_shader_parameter("finish_grain",picture("Concrete048","Color"))
+		# 같은 메시를 나눠 쓰는 다른 물체에서 다시 만나도 한 번만 입힌다.
+		swaps[after] = after
+	if after and after not in fitted:
+		fitted[after] = true
+		after.set_shader_parameter("finish_detail",detail)
 		coated.append(after)
 	return after
 
@@ -98,15 +114,15 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 		return null
 	var code := source.shader.code
 	if not codes.has(code):
-		codes[code] = joined(code)
+		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(code,source.shader.resource_path.get_base_dir())
 	if not codes[code]:
 		return null
-	var after := source.duplicate() as ShaderMaterial
-	after.shader = codes[code]
-	return after
+	restore.append([source,0,source.shader])
+	source.shader = codes[code]
+	return source
 
-func joined(code: String) -> Shader:
-	for word: String in ["unshaded","ALPHA","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
+func joined(code: String,folder: String) -> Shader:
+	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
 		if code.contains(word):
 			return null
 	var start := code.find("void fragment")
@@ -129,16 +145,26 @@ func joined(code: String) -> Shader:
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+"\n#include \"%s\"\n" % SHARED+text.substr(head)
+	# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
+	if folder.begins_with("res://"):
+		text = RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
 	var shader := Shader.new()
 	shader.code = text
 	return shader
 
 # 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
 func replace(source: StandardMaterial3D) -> ShaderMaterial:
-	if source.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or source.emission_enabled \
+	if source.backlight_enabled or source.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or source.emission_enabled \
 			or source.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED or source.billboard_mode!=BaseMaterial3D.BILLBOARD_DISABLED:
 		return null
+	# 값이 똑같은 칠은 재질 하나를 나눠 쓴다. 상자마다 재질을 따로 만든 곳이 많다.
+	var key := [source.albedo_color,source.roughness,source.metallic,source.metallic_specular,source.cull_mode,source.albedo_texture,
+			source.normal_texture if source.normal_enabled else null,source.normal_scale,source.uv1_scale,source.uv1_offset,source.uv1_triplanar,
+			source.uv1_world_triplanar,source.vertex_color_use_as_albedo,source.vertex_color_is_srgb]
+	if paints.has(key):
+		return paints[key]
 	var after := ShaderMaterial.new()
+	paints[key] = after
 	after.shader = preload("res://shaders/Surface.gdshader") if source.cull_mode!=BaseMaterial3D.CULL_DISABLED else both_sides()
 	after.set_shader_parameter("tint",source.albedo_color)
 	after.set_shader_parameter("rough",source.roughness)
@@ -150,7 +176,7 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("uv_offset",source.uv1_offset)
 	if source.albedo_texture:
 		after.set_shader_parameter("skin",source.albedo_texture)
-		after.set_shader_parameter("mapping",2 if source.uv1_triplanar else 1)
+		after.set_shader_parameter("mapping",1 if not source.uv1_triplanar else 2 if source.uv1_world_triplanar else 3)
 	if source.normal_enabled and source.normal_texture and not source.uv1_triplanar:
 		after.set_shader_parameter("dents",source.normal_texture)
 		after.set_shader_parameter("dent_depth",source.normal_scale)

@@ -28,34 +28,33 @@ float crease(vec2 uv, vec2 unpack_z, float z, vec2 offset, float radius){
 	return max(0., slope.x+slope.y-.075) * fade;
 }
 
-vec3 spot_at(vec2 uv,vec2 unpack_z,mat4 inverse_view){
-	vec3 ray = (inverse_view*vec4(uv*2.-1.,1.,1.)).xyz;
-	return ray*distance_at(uv,unpack_z);
+// lens 는 화면 끝의 기울기. 행렬을 곱하지 않고 깊이만으로 자리를 되살린다.
+vec3 spot_at(vec2 uv,vec2 unpack_z,vec2 lens){
+	return vec3((uv*2.-1.)*lens,-1.)*distance_at(uv,unpack_z);
 }
 
 // 화면에서 깊이로 되살린 면 위에 반구를 얹고, 둘레의 물체가 가린 만큼 센다.
-float enclosed(vec2 uv,vec2 unpack_z,mat4 inverse_view,vec2 pixel,vec2 screen,float focal){
-	vec3 c = spot_at(uv,unpack_z,inverse_view);
-	vec3 r = spot_at(uv+vec2(pixel.x,0.),unpack_z,inverse_view)-c;
-	vec3 l = c-spot_at(uv-vec2(pixel.x,0.),unpack_z,inverse_view);
-	vec3 u = spot_at(uv+vec2(0.,pixel.y),unpack_z,inverse_view)-c;
-	vec3 d = c-spot_at(uv-vec2(0.,pixel.y),unpack_z,inverse_view);
+float enclosed(vec2 uv,vec2 unpack_z,vec2 lens,vec2 pixel,vec2 screen){
+	vec3 c = spot_at(uv,unpack_z,lens);
+	vec3 r = spot_at(uv+vec2(pixel.x,0.),unpack_z,lens)-c;
+	vec3 l = c-spot_at(uv-vec2(pixel.x,0.),unpack_z,lens);
+	vec3 u = spot_at(uv+vec2(0.,pixel.y),unpack_z,lens)-c;
+	vec3 d = c-spot_at(uv-vec2(0.,pixel.y),unpack_z,lens);
 	vec3 n = normalize(cross(abs(r.z)<abs(l.z) ? r : l,abs(u.z)<abs(d.z) ? u : d));
 	n *= dot(n,c)>0. ? -1. : 1.;
 	// 방향은 고정하고 거리만 한 칸 안에서 흔든다. 점무늬가 눈에 띄지 않는다.
 	float jitter = fract(52.9829189*fract(dot(screen,vec2(.06711056,.00583715))));
-	float reach = min(1.5*focal/-c.z,.30);
+	float reach = min(.75/(abs(lens.y)*-c.z),.30);
 	float sum = 0.;
-	for (int i=0;i<20;i++) {
-		float t = (float(i)+.25+.5*jitter)/20.;
+	for (int i=0;i<10;i++) {
+		float t = (float(i)+.25+.5*jitter)/10.;
 		float a = float(i)*2.39996+.35*jitter;
 		vec2 at = uv+vec2(cos(a)*pixel.x/pixel.y,sin(a))*reach*t*t;
-		if (any(lessThan(at,vec2(0.))) || any(greaterThan(at,vec2(1.)))) continue;
-		vec3 v = spot_at(at,unpack_z,inverse_view)-c;
+		vec3 v = spot_at(clamp(at,0.,1.),unpack_z,lens)-c;
 		float far = dot(v,v);
-		sum += max(0.,dot(v,n)*inversesqrt(far+.0001)-.10)*(1.-smoothstep(1.2,5.,far))*(1.-smoothstep(0.,.0004,-dot(v,n)-.02));
+		sum += max(0.,dot(v,n)*inversesqrt(far+.0001)-.10)*(1.-smoothstep(1.2,5.,far));
 	}
-	return sum/20.;
+	return sum/10.;
 }
 
 void fragment(){
@@ -88,9 +87,9 @@ void fragment(){
 	}
 	ALBEDO = vec3(.009,.018,.038);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
-	if (wide_shade>0. && z<60.) {
-		float dim = enclosed(SCREEN_UV,unpack_z,INV_PROJECTION_MATRIX,1./VIEWPORT_SIZE,FRAGCOORD.xy,PROJECTION_MATRIX[1].y*.5);
-		float open_part = 1.-clamp(dim*wide_shade,0.,.62)*(1.-smoothstep(30.,60.,z));
+	if (wide_shade>0. && z<45.) {
+		float dim = enclosed(SCREEN_UV,unpack_z,vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),1./VIEWPORT_SIZE,FRAGCOORD.xy);
+		float open_part = 1.-clamp(dim*wide_shade,0.,.62)*(1.-smoothstep(25.,45.,z));
 		contact = 1.-(1.-contact)*open_part;
 	}
 	// 깊이 버퍼의 한 점에서 해를 향해 올려다본 구름을 읽는다.
