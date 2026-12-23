@@ -138,13 +138,13 @@ void fragment() {
 	float wear = texture(grain,at*vec2(.107,.151)).r;
 	// 연석 쪽은 보도의 아스팔트가 그대로 지나가고 그 안쪽만 오래된 콘크리트다(N186).
 	vec3 road = vec3(.046,.048,.051)*(.62+1.05*grit+.9*scuff)*mix(.86,1.12,smoothstep(.12,.3,wear));
-	vec3 slab = vec3(.113,.111,.106)*(.80+.22*grit+.42*scuff);
+	vec3 slab = vec3(.079,.079,.078)*(.80+.22*grit+.42*scuff);
 	// 물이 고였다 마른 얼룩과 바퀴가 닿는 두 줄
 	slab *= mix(.72,1.05,smoothstep(.10,.30,wear+.12*(scuff-.2)));
 	slab *= 1.-.16*(smoothstep(.45,.1,abs(at.x-16.8))+smoothstep(.45,.1,abs(at.x-18.2)));
 	// 양옆과 울타리 밑에 쌓인 흙
 	float rim = min(at.x-reach.x,reach.y-at.x)+.3*(scuff-.2);
-	slab = mix(slab,vec3(.088,.080,.063)*(.8+.6*grit),.65*(1.-smoothstep(.0,.5,rim))*smoothstep(7.1,7.9,at.y));
+	slab = mix(slab,vec3(.066,.061,.049)*(.8+.6*grit),.65*(1.-smoothstep(.0,.5,rim))*smoothstep(7.1,7.9,at.y));
 	float px = max(fwidth(at.x),fwidth(at.y));
 	float edge = 1.-smoothstep(-.01-px,.01+px,at.y-6.98-.05*(scuff-.2));
 	// 이어 친 줄과 가로로 간 금
@@ -311,7 +311,7 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 	rng.seed = key
 	# Understory는 만들 때마다 앞의 잎을 품고 있어 종류마다 새로 만든다.
 	var plants := preload("res://world/nature/Understory.gd")
-	var meshes: Array[Mesh] = [plants.new().dry_weed(),plants.new().foxtail(),plants.new().dry_weed()]
+	var meshes: Array[Mesh] = [plants.new().dry_weed(),plants.new().foxtail(),plants.new().build(false,false)]
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
@@ -319,9 +319,9 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 		if patch<rng.randf_range(-1.7,.5):
 			continue
 		var out := .16+.52*rng.randf()
-		var kind := 0 if rng.randf()<.62 else (1 if rng.randf()<.45 else 2)
+		var kind := 0 if rng.randf()<.60 else (1 if rng.randf()<.40 else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
-		var size: float = rng.randf_range(.8,1.4)*[1.72,1.2,1.05][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
+		var size: float = rng.randf_range(.8,1.4)*[1.72,1.45,1.6][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:
