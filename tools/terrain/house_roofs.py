@@ -245,16 +245,16 @@ def build(D, OUT, *, close_storeys=False):
         if close_storeys and o["id"] == "B1967":
             # N060. 위층 문과 다리를 살리는 작은 박공 뒤로 낮은 기와지붕이 겹친다.
             wmat = "H_wall_mortar_chalk"
-            front = Polygon([(163.59,205.44), (165.98,203.49), (169.86,208.24), (167.47,210.19)])
-            PC.append(Piece(front, "gable", 42.04, "H_roof_kawara_b", (.633, .774)))
+            front = Polygon([(163.59,205.44), (165.04,204.26), (167.56,207.35), (166.11,208.53)])
+            PC.append(Piece(front, "gable", 42.01, "H_roof_kawara_b", (.633, .774)))
             porch = Polygon([(163.98,205.61), (163.73,208.76), (166.04,208.95), (166.29,205.8)])
-            PC.append(Piece(porch, "hip", 42.04, "H_roof_kawara_a", (-.08, .997)))
-            PC.append(Piece(g.convex_hull, "hip", 39.84, "H_roof_kawara_a", (.6494, .7604)))
+            PC.append(Piece(porch, "hip", 41.97, "H_roof_kawara_a", (-.08, .997)))
+            PC.append(Piece(g.convex_hull, "hip", 38.94, "H_roof_kawara_a", (.6494, .7604)))
         elif close_storeys and o["id"] == "B1970":
             # N067에서 올려다본 윗집과 N060에서 내려다본 같은 집의 처마 높이.
             # 오목한 집터를 그대로 지붕으로 쓰면 앞쪽 기와 면이 뒤집혀 밑판이 보인다.
             main = Polygon([(162.35,190.59), (165.89,193.69), (160.26,202.23), (154.12,199.47)])
-            PC.append(Piece(main, "hip", 40.13, "H_roof_kawara_b", (.6756, -.7373)))
+            PC.append(Piece(main, "hip", 39.84, "H_roof_kawara_b", (.6756, -.7373)))
             PC.append(Piece(g.intersection(Polygon([(154,198),(158.4,198),(158.4,202),(154,202)])).convex_hull,
                             "hip", 40.13, "H_roof_kawara_a", (.6756, -.7373)))
         elif close_storeys and o["id"] == "B2356":

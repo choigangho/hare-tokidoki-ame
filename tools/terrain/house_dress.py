@@ -305,8 +305,9 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats, *,
                 busy.append((u - 0.2, u + 0.2)); stats["vent"] = stats.get("vent", 0) + 1
         if rng.random() < 0.5 and top > zf + 1.6:                          # 가스관 + 계량기(땅에서 올라옴)
             u = L * rng.uniform(0.1, 0.9)
-            if free_u(u, 0.25):
-                zm = max(g0, zf) + 1.1
+            zm = max(g0, zf) + 1.1
+            # 학교 위 B1970은 뒷비탈이 처마보다 높다. 관까지 벽에 붙는 곳만 설치한다.
+            if free_u(u, 0.25) and (hid != "B1970" or zm + .8 <= top):
                 W.panel(M, "H_gutter", u - 0.015, u + 0.015, g0 - 0.05, zm, 0.02, 0.05)
                 W.panel(M, "H_meter", u - 0.12, u + 0.12, zm, zm + 0.28, 0.0, 0.1)
                 W.panel(M, "H_frame", u - 0.12, u + 0.12, zm + 0.28, zm + 0.31, 0.0, 0.12)
