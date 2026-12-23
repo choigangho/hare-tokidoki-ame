@@ -95,10 +95,10 @@ void fragment() {
 		vec2 cell = uv/vec2(.91,.455);
 		// 짧은 벌레 자국과 바늘구멍. 멀어지면 평균 밝기로 옅어진다.
 		vec2 w = uv+vec2(noise(uv*38.),noise(uv*38.+9.))*.016;
-		float worm = smoothstep(.73,.82,noise(w*vec2(150.,88.)));
-		float pin = smoothstep(.80,.88,noise(uv*165.+4.));
-		float show = clamp(1.6-px*105.,0.,1.);
-		base *= 1.-mix(.05,.36*max(worm,pin*.8),show);
+		float worm = smoothstep(.73,.82,noise(w*vec2(235.,140.)));
+		float pin = smoothstep(.80,.88,noise(uv*270.+4.));
+		float show = clamp(1.6-px*165.,0.,1.);
+		base *= 1.-mix(.05,.30*max(worm,pin*.8),show);
 		base *= 1.+.16*relief(uv,px,.012);
 		base *= .955+.09*hash(floor(cell));
 		base *= 1.-.32*max(seam(cell.x,.0032),seam(cell.y,.0064));
@@ -110,7 +110,7 @@ void fragment() {
 		float a = noise(uv*1.3)*.6+noise(uv*4.1)*.4;
 		base *= .965+.07*a;
 		// 롤러로 바른 결. 가까이서는 좁쌀 같은 돌기, 조금 떨어지면 세로로 지나간 자국이 보인다.
-		base *= 1.+(kind==7 ? .16 : .22)*relief(uv,px,.0055)+(kind==7 ? .10 : .16)*relief(uv,px,.017);
+		base *= 1.+(kind==7 ? .10 : .12)*relief(uv,px,.0055)+(kind==7 ? .06 : .07)*relief(uv,px,.017);
 		base *= 1.+.030*(noise(uv*vec2(26.,1.1))-.5)*clamp(1.6-px*26.,0.,1.);
 		if(kind==7) {
 			float chip = smoothstep(.80,.83,noise(uv*13.)*.7+noise(uv*47.)*.3+.10*smoothstep(.22,.0,spot.y));

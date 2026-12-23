@@ -94,7 +94,7 @@ static void shade(int i){
       float u=(a+uni(&s))/g,v=(b+uni(&s))/g,d[3]; for(int k=0;k<3;k++) d[k]=L->o[k]+u*L->u[k]+v*L->v[k]-o[k];
       float r2=dot(d,d),r=sqrtf(r2); for(int k=0;k<3;k++)d[k]/=r; float c=dot(d,n),e=-dot(d,L->n); if(L->kind==2) e=fabsf(e)*.5f+.5f; if(c<=0||e<=0) continue;
       if(trace(o,d,r-.012f,&h,1)) continue;
-      float w=c*e*L->area/(r2+.0004f)/(g*g)/3.14159265f;
+      /* 등에 바싹 붙은 천장이 타 버리면 되비친 빛이 벽에 점으로 튄다 */ float w=c*e*L->area/(r2+(L->kind==1?.03f:.0004f))/(g*g)/3.14159265f;
       if(L->kind==0){ float q[3]; sky(d,q); for(int k=0;k<3;k++) acc[k]+=q[k]*w; } else if(L->kind==3) for(int k=0;k<3;k++) acc[k]+=L->rgb[k]*w; else if(L->kind==1) for(int k=0;k<3;k++) acc[3+k]+=L->rgb[k]*w; else acc[9]+=w*L->rgb[0]; } }
   /* 해. 조금씩 흔들어 그림자 가장자리를 부드럽게 한다 */
   { float c=dot(sun,n); if(c>0){ int hit=0,m=24; for(int a=0;a<m;a++){ float d[3]; for(int k=0;k<3;k++) d[k]=sun[k]+(uni(&s)-.5f)*.012f; float q=1.f/sqrtf(dot(d,d)); for(int k=0;k<3;k++)d[k]*=q; if(!trace(o,d,1e6f,&h,1)) hit++; } float e=c*hit/m; acc[6]+=e; acc[7]+=e; acc[8]+=e; } }
