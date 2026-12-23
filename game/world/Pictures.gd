@@ -13,7 +13,9 @@ static func file(path: String,normals := false) -> ImageTexture:
 	if not image:
 		return null
 	image.generate_mipmaps(normals)
-	return keep(key,image)
+	var picture := keep(key,image)
+	picture.set_meta("file",path)
+	return picture
 
 static func gen(key: String,channel: String) -> ImageTexture:
 	return file(ProjectSettings.globalize_path("res://assets/textures/gen/%s_%s.png" % [key,channel]),channel!="Color")
