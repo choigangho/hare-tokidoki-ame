@@ -109,16 +109,14 @@ func lit_row(w: float) -> void:
 	for item: Array in [[.55,1.35],[.92,1.35],[.72,.72],[1.45,1.45],[1.82,1.45],[1.62,.78]]:
 		b(item[0],item[1],.13,.30,.42,.012,BLANK)
 	# 문
-	b(3.30,.98,.08,1.56,1.94,.03,PANE)
-	for x: float in [2.52,3.30,4.08]:
+	b(3.30,.98,.08,1.56,1.94,.03,"dfe6e2")
+	for x: float in [2.52,4.08]:
 		b(x,.98,.13,.07,1.96,.07,"aeb1ad")
 	b(3.30,1.93,.13,1.62,.07,.07,"aeb1ad")
 	shutter(4.18,2.54,.0,1.94,SHUTTER,.11)
 	b(w*.5+.45,2.14,.34,w-1.45,.30,.58,"eceee6")
 	b(w*.5+.45,1.97,.34,w-1.42,.04,.60,"9b9d97")
 	b(3.45,2.60,.36,2.02,.58,.10,"e4e4da")
-	for x: float in [2.02,4.92]:
-		b(x,2.55,.35,.82,.48,.08,"4a8a66")
 	# 2층 긴 창과 난간
 	b(3.16,3.72,.10,3.90,1.10,.03,"7f8a8a")
 	frame(3.16,3.72,3.98,1.18,.14,.06,"b7b9b3")
@@ -132,9 +130,7 @@ func lit_row(w: float) -> void:
 	rails(5.86,3.55,.70,.66,.17,.14,.025,IRON)
 	cooler(5.98,2.92,.30)
 	block("しらなみ薬局",3.45,2.60,.418,.30,"d9552e",6)
-	for x: float in [2.02,4.92]:
-		b(x,2.55,.394,.30,.09,.012,"f1f3ec")
-		b(x,2.55,.394,.09,.30,.012,"f1f3ec")
+	drug_front(w)
 	# 옆으로 내민 초록 십자
 	for item: Array in [[.72,.25],[.25,.72]]:
 		b(.62,3.30,.80,.13,item[1]+.07,item[0]+.07,"eef2ea")
@@ -146,13 +142,78 @@ func lit_row(w: float) -> void:
 			b(item[0],item[1]-.06-k*.045,.138,.22-k*.03,.014,.006,"77756d")
 	close("Lit_")
 
+func shine(from: Vector2,to: Vector2,z: float,tint: String,strength: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(tint)
+	mat.emission_enabled = true
+	mat.emission = Color(tint)
+	mat.emission_energy_multiplier = strength
+	var box := BoxMesh.new()
+	box.size = Vector3(to.x-from.x,to.y-from.y,.012)
+	box.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "DrugLight"
+	node.mesh = box
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((from.x+to.x)*.5,(from.y+to.y)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+# 불 켜진 약국 앞(N265): 비스듬히 잘린 초록 십자 간판, 네 칸 등, 약 선반이 보이는 열린 문. 상품은 추정이다.
+func drug_front(w: float) -> void:
+	shine(Vector2(2.46,2.33),Vector2(4.44,2.87),.408,"fbf3e2",.55)
+	var x0 := .95+.06
+	var wide := (w-1.51)/4.
+	for i in 4:
+		shine(Vector2(x0+i*wide+.03,2.01),Vector2(x0+(i+1)*wide-.03,2.27),.637,"f1f4f2",.75)
+	var goods := HareShopDisplay.new(wall)
+	# 양 끝의 초록 판. 바깥 변이 비스듬하고 회색 띠가 십자로 나눈다.
+	for side: float in [-1.,1.]:
+		var near := 3.45+side*1.01
+		var far := near+side*1.02
+		var top := near+side*.72
+		for item: Array in [[.36,"b9bdb6",0.],[.372,"2f9a5a",.05]]:
+			var pad: float = item[2]
+			var shape := [Vector3(near+side*pad,2.31+pad,item[0]),Vector3(far-side*pad*1.6,2.31+pad,item[0]),Vector3(top-side*pad*.6,2.90-pad,item[0]),Vector3(near+side*pad,2.90-pad,item[0])]
+			goods.tool.set_color(Color(item[1]))
+			goods.quad(shape,Vector3.BACK)
+		goods.box(Vector3(near+side*.44,2.60,.376),Vector3(.84,.10,.006),"c3c7c0")
+		goods.box(Vector3(near+side*.40,2.60,.376),Vector3(.12,.52,.006),"c3c7c0")
+	# 문 안의 흰 선반과 약 상자
+	shine(Vector2(2.58,.10),Vector2(3.58,1.90),.098,"e6efe9",.42)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 265
+	var tints := ["d8483c","f0efe8","3f7fb8","e8c23c","5aa06a","f3e6d4","c9628a","e8e4da","4a5a8a","e88a3a"]
+	for row in 5:
+		var y := .34+row*.29
+		goods.box(Vector3(3.08,y-.012,.125),Vector3(.98,.018,.05),"f2f3ee")
+		var x := 2.62
+		while x<3.50:
+			var bw := rng.randf_range(.04,.10)
+			var bh := rng.randf_range(.09,.21)
+			goods.box(Vector3(x+bw*.5,y+bh*.5,.128),Vector3(bw-.006,bh,.035),tints[rng.randi()%tints.size()])
+			x += bw+(.0 if rng.randf()<.8 else .05)
+	goods.box(Vector3(3.05,1.80,.150),Vector3(.62,.16,.012),"e4e04a")
+	goods.box(Vector3(3.05,1.80,.158),Vector3(.50,.05,.004),"c23a34")
+	goods.box(Vector3(2.76,.20,.40),Vector3(.32,.20,.28),"2f78b8")
+	goods.box(Vector3(2.76,.306,.40),Vector3(.27,.012,.23),"24619a")
+	# 오른쪽 유리문 한 짝과 붙인 안내
+	goods.box(Vector3(3.86,.99,.105),Vector3(.40,1.78,.012),"5f6d6c")
+	for i in 7:
+		goods.box(Vector3(3.74+(i%2)*.21,.42+(i/2)*.36,.114),Vector3(.13,.17,.004),tints[(i*3)%10])
+	goods.box(Vector3(3.62,.98,.135),Vector3(.05,1.94,.06),"a5a9a5")
+	goods.box(Vector3(2.46,1.22,.155),Vector3(.09,.62,.008),"e9ece8")
+	goods.box(Vector3(2.46,.70,.155),Vector3(.09,.30,.008),"4f7fb0")
+	goods.done("DrugStore")
+	stand([Vector3(2.76,0,.40)])
+	add_child(goods)
+
 # 북쪽 좁은 집: 큰 빈 간판 두른 앞면
 func board_front(w: float) -> void:
 	b(w*.5,1.0,.05,w+.04,2.2,.10,"2#a39a86")
 	b(w*.5,4.30,.05,w+.04,2.4,.10,"6#b9b19c")
 	b(w*.5,5.52,.08,w+.10,.08,.20,"8d8776")
 	for i in 2:
-		shutter(.34+i*1.58,1.58,.0,1.96,STEEL,.11)
+		shutter(.34+i*1.58,1.58,.0,1.96,"0#a89c82",.11)
 	b(w*.5,2.72,.20,w-.10,1.38,.30,"d9d0ae")
 	for side: float in [-1.,1.]:
 		b(w*.5+side*(w*.5-.42),2.36,.36,.72,.22,.02,"2f6bb0")
