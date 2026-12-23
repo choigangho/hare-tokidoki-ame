@@ -35,7 +35,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 		turn_at(PARTS[k])
 		section(PARTS[k]-(.0 if k==0 else .06),PARTS[k+1])
 	turn_at(WEST)
-	mouth()
+	west_gable()
 	crossing()
 	stair_cover()
 	lights()
@@ -129,6 +129,29 @@ func mouth(at:=WEST,side:=-1.) -> void:
 		b(at+side*.17,EAVE+y,RIDGE,.17,.05,6.36,"8b928f")
 	close("ArcadeMouth_")
 	bold("汐 見 本 通 り",wall*Vector3(at+side*.25,EAVE+.75,RIDGE),.80,"33403f",facing(side),160.,5)
+
+# 큰길에서 보이는 서쪽 입구. 지붕 폭을 다 덮는 완만한 박공에 흰 골판을 대고 글자를 바로 붙인다(N293·N296 H135).
+func west_gable() -> void:
+	const SIDE := 8.05
+	const PEAK := 9.52
+	const OVER := .16
+	const COUNT := 56
+	var from := NORTH-OVER
+	var to := SOUTH+OVER
+	var step := (to-from)/COUNT
+	for i in COUNT:
+		var z := from+(i+.5)*step
+		var top := lerpf(PEAK,SIDE,(RIDGE-z)/(RIDGE-from) if z<RIDGE else (z-RIDGE)/(to-RIDGE))
+		b(WEST-(.10 if i%2 else .12),(EAVE+top)*.5,z,.05,top-EAVE,step,"d3d5d2" if i%2 else "dcdedb")
+	for end: float in [from,to]:
+		bar(Vector3(WEST-.10,SIDE,end),Vector3(WEST-.10,PEAK,RIDGE),.13,"c3c7c4")
+		b(WEST-.10,(EAVE+SIDE)*.5,end,.13,SIDE-EAVE,.08,"c3c7c4")
+	b(WEST-.10,EAVE-.04,(from+to)*.5,.20,.20,to-from+.06,"5c7a55")
+	# 박공 뒤로 접혀 지붕에 닿는 양옆 막음판
+	for end: float in [from,to]:
+		b(WEST+.22,EAVE+.70,end,.62,1.40,.05,"b6bab6")
+	close("ArcadeMouth_")
+	bold("汐 見 本 通 り",wall*Vector3(WEST-.17,EAVE+1.12,RIDGE),1.0,"262c33",facing(-1.),160.,9)
 
 # 지붕이 끝나는 동쪽 입구. 안에서도 잘린 단면 대신 테두리와 살이 보이게 마감한다.
 func east_mouth() -> void:
