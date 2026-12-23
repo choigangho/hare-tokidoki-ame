@@ -187,9 +187,35 @@ func east_gable() -> void:
 		var turn := wall.basis*Basis(Vector3.BACK,-side*.34)
 		piece(wall*Vector3(4.9+side*1.48,18.42,.36),Vector3(3.15,.06,.80),"6#7f8a90",turn)
 		piece(wall*Vector3(4.9+side*1.48,18.36,.74),Vector3(3.15,.16,.05),"3b3836",turn)
-		b(4.9+side*.95,18.05,.26,1.5,.34,.20,BROWN_SHEET)
-	b(4.9,18.42,.26,1.4,.42,.20,BROWN_SHEET)
+	# 지붕 기울기를 따라 잘게 나눠 벽 위 끝이 계단처럼 보이지 않게 한다.
+	for i in 28:
+		var x := 2.2+i*.2
+		var high := 18.88-absf(x-4.9)*.354
+		b(x,(17.9+high)*.5,.26,.202,high-17.9,.20,BROWN_SHEET)
 	hang("meter_dial",7.95,17.6,.18)
+	# 넓은 벽: 두 번째 창과 빨래 받침, 환기구, 덧바른 자국과 실금(추정)
+	pane(4.75,5.95,19.25,20.05,.18,2,"7d4a3a")
+	b(5.35,20.20,.42,1.5,.05,.55,"6a5a4c")
+	for x: float in [4.70,6.00]:
+		b(x,20.12,.30,.05,.12,.30,"5a4a3e")
+	var odds := HareHouseOdds.new(wall)
+	odds.frost(1.0,2.0,18.80,19.60,.198,2,51)
+	odds.frost(4.80,5.90,19.30,20.0,.198,2,53,"d8c9a2")
+	for i in 7:
+		odds.box(Vector3(4.80+i*.183,19.62,.30),Vector3(.022,.86,.022),"5a3a2c")
+	for y: float in [19.24,20.0]:
+		odds.box(Vector3(5.35,y,.30),Vector3(1.24,.03,.03),"5a3a2c")
+	odds.crack(Vector3(3.55,21.10,.175),Vector2(.2,-1.),1.9,56,"7a5546")
+	odds.crack(Vector3(3.80,20.05,.175),Vector2(.9,-.5),.7,57,"7a5546")
+	odds.crack(Vector3(6.85,20.15,.175),Vector2(-.15,-1.),1.3,58,"7a5546")
+	odds.patch(Vector3(3.15,19.35,.174),Vector2(.72,.50),59,"bd8e7a")
+	odds.patch(Vector3(7.25,19.10,.174),Vector2(.55,.80),60,"b4836f")
+	odds.done("GableOdds")
+	add_child(odds)
+	hang("vent_hood",2.55,20.05,.17)
+	hang("vent_round",6.55,19.75,.17)
+	gear.pipe([wall*Vector3(.18,20.30,.24),wall*Vector3(.18,17.2,.24)],.045,"6a4a3e")
+	gear.pipe([wall*Vector3(7.95,17.95,.20),wall*Vector3(7.95,19.9,.20),wall*Vector3(6.65,20.55,.20)],.014,"4a4038",false)
 
 # 골목 동쪽의 블록 담. 아래는 막돌이고 북쪽으로 갈수록 두 번 높아진다.
 func block_wall() -> void:

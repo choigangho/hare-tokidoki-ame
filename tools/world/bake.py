@@ -975,7 +975,7 @@ def bake(tmp):
     hill_terrace.plants(trees)
     upper_lane.plants(trees)
     gym_lane.plants(trees)
-    shrine_yard.plants(trees)
+    shrine_yard.plants(trees,read(tmp/"SM_Terrain.glb"))
     shrine_lane.plants(trees)
     tea_lane.plants(trees)
     gate_lane.plants(trees)

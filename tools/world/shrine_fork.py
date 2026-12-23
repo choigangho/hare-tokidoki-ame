@@ -87,10 +87,10 @@ def walk():
     return [list(line.interpolate(t).coords[0]) for t in np.linspace(0,line.length,98)]
 
 
-def grounds(source):
+def grounds(source,box=(236,306,240,292)):
     """땅의 삼각형에서 높이를 읽는다."""
     p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
-    q = p[t]; q = q[((q[...,0].max(1)>236)&(q[...,0].min(1)<306)&(q[...,2].max(1)>-292)&(q[...,2].min(1)<-240))]
+    q = p[t]; q = q[((q[...,0].max(1)>box[0])&(q[...,0].min(1)<box[1])&(q[...,2].max(1)>-box[3])&(q[...,2].min(1)<-box[2]))]
     a,b,c = q[:,0],q[:,1],q[:,2]; v,w = b-a,c-a; det = v[:,0]*w[:,2]-v[:,2]*w[:,0]
     flat = abs(det)>1e-6; a,v,w,det = a[flat],v[flat],w[flat],det[flat]
 

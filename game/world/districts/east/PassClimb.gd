@@ -414,10 +414,29 @@ func climb_green() -> void:
 		var side := turn_of(Vector2(ends[0].x,-ends[0].z),Vector2(ends[1].x,-ends[1].z)).z*-1.
 		drape(ends[0],ends[1],side,q[2],q[3],fresh)
 	# 담 밑에 모인 마른 잎
-	for i in 900:
+	for i in 620:
 		var x := 244.6+pow(dice.randf(),1.4)*13.
 		var k := 0
 		while k<WAY_S.size()-2 and x>WAY_S[k+1].x:
 			k += 1
 		var p := (WAY_S[k] as Vector2).lerp(WAY_S[k+1],(x-WAY_S[k].x)/(WAY_S[k+1].x-WAY_S[k].x))+Vector2(-.05,.95)*absf(dice.randfn())*.22
 		card(Vector3(p.x,up_y(p.x)+.024+dice.randf()*.012,-p.y),Vector3(.026,.004,.052),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.25,.25),dice.randf()*TAU,dice.randf_range(-.25,.25))))
+	# 한곳에 쓸어 모아 둔 잎 더미
+	var heap := Vector2(248.1,259.72)
+	for i in 520:
+		var a := dice.randf()*TAU
+		var d := sqrt(dice.randf())
+		var p := heap+Vector2(cos(a)*.62,sin(a)*.34)*d*(1.+.16*sin(a*3.))
+		var lift := .13*(1.-d*d)*sqrt(dice.randf())
+		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.030,.004,.056),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
+	# 석축 밑에 줄지은 잡초
+	for i in 46:
+		var x := 244.4+dice.randf()*11.4
+		var k := 0
+		while k<WAY_N.size()-2 and x>WAY_N[k+1].x:
+			k += 1
+		var p := (WAY_N[k] as Vector2).lerp(WAY_N[k+1],(x-WAY_N[k].x)/(WAY_N[k+1].x-WAY_N[k].x))+Vector2(0,.06-absf(dice.randfn())*.07)
+		var high := dice.randf_range(.07,.22)
+		for m in 11:
+			var turn := Basis(Vector3.UP,dice.randf()*TAU)*Basis(Vector3.RIGHT,dice.randf_range(.1,.85))
+			card(Vector3(p.x,up_y(p.x)+.01,-p.y)+turn.y*high*.45,Vector3(.009,high,.003),fresh[(i+m)%5],turn)
