@@ -221,10 +221,10 @@ func west_stones(village: Node3D) -> void:
 		piece(core,Vector3(Vector2(to.x-from.x,to.z-from.z).length()+.14,high-low,.42),"s#5f5a52",Basis(flat,Vector3.UP,flat.cross(Vector3.UP))*Basis(Vector3.RIGHT,-LEAN_WEST))
 	StoneFace.wall(self,village,bases,tops,1.,.35,StoneFace.GREY,"PassStoneWest",129)
 	StoneFace.weeds(self,bases,tops,1.,90,129)
-	# 교사 높이로 솟은 석축 뒤를 채운다.
+	# 교사 높이로 솟은 석축 뒤를 채운다. 뒤로 누운 돌면보다 앞으로 나오지 않게 물린다.
 	for i in range(1,3):
-		var a: Vector2 = WEST_LINE[i]+Vector2(-.55,.5 if i==1 else 0.)
-		var c: Vector2 = WEST_LINE[i+1]+Vector2(-.55,0)
+		var a: Vector2 = WEST_LINE[i]+Vector2(-.85,.5 if i==1 else 0.)
+		var c: Vector2 = WEST_LINE[i+1]+Vector2(-.85,0)
 		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
 	# 낮은 단 위의 회색 난간 울타리
 	fence_line([Vector2(238.75,154.9),Vector2(238.78,156.5)],[19.2,19.2],1.0,GALVANIZED)
