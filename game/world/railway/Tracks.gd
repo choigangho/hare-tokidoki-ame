@@ -289,8 +289,8 @@ func gantry(world: Dictionary) -> void:
 				feeder = tall_pole(a,b)
 			else:
 				if last_mast:
-					# 곧은 격자보가 높이 걸린다. 받침은 보도 위로 드러난 콘크리트 덩어리다.
-					tension_mast(a,b,h,Vector4(8.0,9.0,8.0,8.7),false,true)
+					# 곧은 격자보가 높이 걸린다. N186 사진처럼 검은 갈색이다. 받침은 보도 위로 드러난 콘크리트 덩어리다.
+					tension_mast(a,b,h,Vector4(8.0,9.0,8.0,8.7),false)
 					var across := a.direction_to(b)
 					var base := Basis.looking_at(Vector3(across.x,0.,across.z))
 					piece(b+Vector3.UP*.18,Vector3(.86,1.5,.86),"77736a",base)
