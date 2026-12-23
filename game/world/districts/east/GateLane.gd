@@ -303,9 +303,7 @@ func zinc_house() -> void:
 		b(x,23.0,.62,.05,.85,.05,"5a3a2c")
 	tin_window(10.7,27.05,.12,2.1,1.35)
 	pipe_at([Vector3(11.75,28.2,.22),Vector3(11.75,25.6,.22),Vector3(11.75,25.4,.12),Vector3(11.75,22.75,.12)],.048,PVC)
-	b(9.85,23.0,.45,.62,.22,.24,"d9d7cc")
-	for i in 3:
-		b(9.66+i*.19,23.14,.45,.13,.12,.13,["6a7f4a","7c8f58","58703f"][i])
+	gear.put("planter_flowers",wall*Transform3D(Basis.IDENTITY,Vector3(9.85,22.89,.45)),"efe6d8")
 	hang("meter_box",8.62,24.6,.14)
 	for x: float in [8.4,9.0,9.6,10.4,11.3]:
 		feet.append(wall*Vector3(x,22.6,.55))
