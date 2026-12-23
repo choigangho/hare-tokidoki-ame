@@ -93,16 +93,16 @@ func yard(height: Callable) -> void:
 	stripe(39.15,-3.9,41.75,-3.9)
 	bay(YARD_LEFT,BOX_LEFT,-.3,.85,LINE_BACK-.12,LINE_BACK+.10,CMU)
 	b((YARD_LEFT+BOX_LEFT)*.5,.87,LINE_BACK,BOX_LEFT-YARD_LEFT,.05,.28,"b9b6ac")
-	# 카페 쪽 쇠그물 울타리와 주황색 기둥
+	# 카페 쪽 울타리. 칠이 벗겨져 녹슨 말뚝에 네모 철망을 걸었다.
 	for i in 5:
 		var q := -3.6+i*1.2
-		rod(Vector3(42.15,0,q),Vector3(42.15,1.12,q),.022,"8e958f")
-		if i:
-			for y: float in [.12,.62,1.10]:
-				bar(Vector3(42.15,y,q-1.2),Vector3(42.15,y,q),.022,"8e958f")
-			for k in 9:
-				bar(Vector3(42.15,.12,q-1.2+k*.13),Vector3(42.15,1.10,q-1.2+k*.13+.13),.007,"9aa19b")
-				bar(Vector3(42.15,.12,q-1.2+k*.13+.13),Vector3(42.15,1.10,q-1.2+k*.13),.007,"9aa19b")
+		rod(Vector3(42.15,0,q),Vector3(42.15,1.62,q),.027,"7a4a35")
+		for item: Array in [[.18,.34],[.62,.71],[1.02,1.30]]:
+			rod(Vector3(42.15,item[0]+.04*(i%3),q),Vector3(42.15,item[1]+.04*(i%2),q),.029,"b9b1a2")
+	for i in 14:
+		bar(Vector3(42.17,.10+i*.11,-3.6),Vector3(42.17,.10+i*.11,1.2),.005,"8b8a83")
+	for i in 44:
+		bar(Vector3(42.17,.06,-3.55+i*.11),Vector3(42.17,1.55,-3.55+i*.11),.005,"8b8a83")
 	for item: Array in [[39.0,1.45,.62],[42.15,1.50,2.05]]:
 		rod(Vector3(item[0],0,item[1]),Vector3(item[0],item[2],item[1]),.045,"d9722f")
 		stand(item[0],item[1],height)
@@ -182,7 +182,7 @@ func porch(height: Callable) -> void:
 		rod(Vector3(x,UNDER-.16,-.3),Vector3(x,UNDER-.02,-.3),.075,"2d2f30")
 		rod(Vector3(x,UNDER-.175,-.3),Vector3(x,UNDER-.155,-.3),.06,"fff0cf")
 	# 남색 차림판. 그림은 지어낸 등대 표시다.
-	line(spot_at(42.95,-.62),spot_at(42.95,.55),STREET)
+	line(spot_at(42.95,-2.85),spot_at(42.95,-1.68),STREET)
 	b(.55,.68,.0,1.18,1.36,.05,"223142")
 	b(.55,1.38,.0,1.24,.05,.08,"6d4a2c")
 	b(.24,.62,.03,.10,.44,.006,"dfe4e2")
@@ -198,12 +198,16 @@ func porch(height: Callable) -> void:
 		disc(Vector3(.80,item[0],.062),.08,.004,item[2])
 	stand(.2,.0,height)
 	stand(.95,.0,height)
-	# 울타리 앞의 긴 토분, 기둥 옆 고깔, 문 옆 우산꽂이
+	# 울타리 앞의 긴 토분과 문 옆 우산꽂이
 	line(FRONT_WEST,FRONT_EAST,STREET)
-	for q: float in [.93,-1.0]:
-		put("planter_flowers",42.82,.02,q,"b9694a",PI*.5)
-	put("cone",43.12,.02,1.58)
-	stand(43.12,1.58,height)
+	for i in 4:
+		put(["planter_flowers","planter_empty","planter_flowers","planter_flowers"][i],42.72,.02,.92-i*.70,["b9694a","c27a58","a85c40","b9694a"][i],PI*.5+[.03,-.05,.02,-.02][i])
+	# 울타리 밑에 깔린 흰 자갈
+	var white := RandomNumberGenerator.new()
+	white.seed = 3272
+	for i in 320:
+		var r := white.randf_range(.030,.058)
+		piece(wall*Vector3(42.38+white.randfn(0.,.085),.040+r*.25,white.randf_range(-2.4,1.15)),Vector3(r*1.4,r*.8,r),["eceae3","d9d6cd","f4f2ec","c9c6bd"][white.randi()%4],Basis(Vector3.UP,white.randf()*TAU))
 	put("umbrella_stand",46.30,.02,-1.72)
 	# 문 양옆 화분
 	line(FRONT_WEST,FRONT_EAST,STREET)

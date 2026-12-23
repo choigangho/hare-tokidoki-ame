@@ -2,8 +2,8 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 육교 동쪽 큰길에서 보이는 본통 북쪽 집들의 뒷면과 보도 난간. N247·N230·N241·N226 사진에서 쟀다.
 ## 카메라는 집터 모서리 방향으로 맞췄다(N247 눈높이 약 2.0 m, N230 약 1.65 m, 추정).
 const CREAM := "2#c9c09f"
-const MAUVE := "2#a68d78"
-const BEIGE := "2#c2ab8b"
+const MAUVE := "2#a8948b"
+const BEIGE := "2#c6b7a6"
 const WHITE_TILE := "1#cfcdc6"
 const ALU := "b9bab3"
 const RUST := "6f5244"
@@ -67,6 +67,21 @@ func pane(x0: float,x1: float,low: float,high: float,z: float,sheets: int,tint:=
 		b(m,at,z+.03,x1-x0+.05,.05,.06,tint)
 	b(m,low-.05,z+.06,x1-x0+.12,.04,.14,"8d8977")
 
+# 유리에 비치는 커튼. 짝마다 조금씩 덜 닫히고 주름이 진다.
+func curtain(x0: float,x1: float,low: float,high: float,z: float,sheets: int,tint: String,seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var one := (x1-x0)/sheets
+	for i in sheets:
+		var from := x0+one*i+.03
+		var wide := (one-.06)*(1. if rng.randf()<.6 else rng.randf_range(.55,.85))
+		if i%2==1:
+			from += one-.06-wide
+		var folds := maxi(3,roundi(wide/.085))
+		for k in folds:
+			var tone := Color(tint).darkened(.07*float(k%2)+rng.randf()*.07)
+			b(from+(k+.5)*wide/folds,(low+high)*.5+.01,z+.020,wide/folds+.002,high-low-.05,.006,tone.to_html(false))
+
 # 크림색 2층집: 위층 긴 창 셋, 아래층 문과 작은 창, 바닥 환기창
 func cream_house(house: Dictionary) -> void:
 	var w := face(house,3,3.70)
@@ -80,6 +95,8 @@ func cream_house(house: Dictionary) -> void:
 	pane(2.52,3.26,1.30,2.08,.16,2)
 	pane(4.74,5.38,1.54,2.06,.16,2)
 	pane(1.80,2.25,.32,.82,.16,2,BLACK)
+	curtain(.10,1.67,3.58,4.50,.16,2,"8c8f88",41)
+	curtain(1.84,3.57,3.58,4.50,.16,2,"8c8f88",42)
 	for x: float in [.42,2.66]:
 		b(x,2.28,.19,.24,.14,.09,"3a3936")
 	b(3.95,1.06,.165,.80,1.92,.05,"98968c")
@@ -105,9 +122,9 @@ func brown_house(house: Dictionary) -> void:
 	for y: float in [3.22,6.62,9.72]:
 		for k in 5:
 			var t := (k-2)/2.
-			b(w*.5,y+t*.26,.13+.13*sqrt(maxf(0.,1.-t*t)),w+.04,.135,.16,"8d7362")
-		b(w*.5,y-.34,.17,w+.04,.03,.02,"6b5344")
-	b(w*.5,12.0,.08,w+.10,.16,.26,"7a6257")
+			b(w*.5,y+t*.26,.13+.13*sqrt(maxf(0.,1.-t*t)),w+.04,.135,.16,"96827a")
+		b(w*.5,y-.34,.17,w+.04,.03,.02,"6f5c55")
+	b(w*.5,12.0,.08,w+.10,.16,.26,"7d6a63")
 	for y: float in [4.05,7.05]:
 		var high := y+(2.15 if y<5 else 2.25)
 		b(w*.5,(y+high)*.5,.13,4.90,high-y,.03,"7c8a86" if y<5 else "5b666a")
@@ -115,8 +132,9 @@ func brown_house(house: Dictionary) -> void:
 			b(.60+i*.97,(y+high)*.5,.16,.06,high-y,.06,"54504b")
 		for at: float in [y,y+.72,high]:
 			b(w*.5,at,.16,4.92,.05,.06,"54504b")
+		curtain(.60,5.45,y+.76,high-.02,.128,5,"858c8b",int(y))
 	for x: float in [.20,w-.18]:
-		b(x,7.6,.16,.36,8.8,.16,"9c8371")
+		b(x,7.6,.16,.36,8.8,.16,"9f8b83")
 	b(w-.04,5.9,.26,.09,11.6,.09,"54433b")
 	b(5.66,1.30,.26,.24,.34,.16,"5a5c57")
 	# 깃발 광고는 글자 없이 색만 둔다.
@@ -136,9 +154,15 @@ func brown_house(house: Dictionary) -> void:
 func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
 	var w := face(house,2,3.93)
 	b(w*.5,3.62,.07,w+.04,7.36,.16,BEIGE)
-	b(w*.5,7.30,.08,w+.10,.08,.26,"8d7b62")
+	b(w*.5,7.30,.08,w+.10,.08,.26,"95877a")
 	pane(.55,2.25,2.86,4.10,.16,2)
 	pane(3.92,6.60,2.86,4.14,.16,4)
+	curtain(.55,2.25,2.86,4.10,.16,2,"8f9490",31)
+	curtain(3.92,6.60,2.86,4.14,.16,4,"8f9490",32)
+	# 미장 이음매
+	for x: float in [2.42,4.72,7.02]:
+		b(x,5.0,.153,.014,4.5,.006,"a08f80")
+	b(w*.5,4.75,.153,w,.014,.006,"a08f80")
 	for item: Array in [[1.40,2.10,4.36],[5.26,3.10,4.40]]:
 		b(item[0],item[2],.28,item[1],.07,.36,"5d4a38")
 	b(w*.5+.2,2.12,.24,w-.5,.07,.26,"5d4a38")
@@ -151,7 +175,20 @@ func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
 	b(4.77,1.36,.20,.18,.50,.02,PANE)
 	b(4.05,3.05-.62,.18,.22,.16,.08,"4a3a30")
 	cooler(6.98,2.72,.32)
-	b(.03,3.5,.20,.09,7.0,.09,"5b3f34")
+	# 물받이 깔때기에서 꺾여 내려오는 홈통
+	b(.62,5.62,.26,.24,.20,.20,"4a352d")
+	bar(Vector3(.62,5.55,.24),Vector3(.62,5.30,.24),.085,"5b3f34")
+	bar(Vector3(.62,5.32,.24),Vector3(.15,5.04,.20),.085,"5b3f34")
+	b(.14,2.5,.20,.085,5.0,.085,"5b3f34")
+	for y: float in [.6,2.3,4.0]:
+		b(.14,y,.18,.13,.04,.11,"4a352d")
+	bar(Vector3(5.20,.92,.19),Vector3(w-.1,.92,.19),.05,"cdc2b1")
+	bar(Vector3(6.98,2.70,.19),Vector3(6.98,2.20,.19),.045,"d8d4c8")
+	place_prop("meter_box",Vector3(5.28,1.62,.16))
+	place_prop("vent_round",Vector3(7.72,1.9,.16))
+	b(.62,.42,.17,.72,.42,.03,"35322e")
+	for i in 7:
+		b(.62,.25+i*.055,.19,.72,.012,.012,"5b564f")
 	block("茶・茶道具",2.35,6.22,.17,.40,"35513b",9)
 	for i in 4:
 		block("小瀬茶舗"[i],3.75+i*.92,5.55,.17,.64,"35513b",12)
@@ -164,7 +201,7 @@ func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
 	w = a.distance_to(c)
 	prism([c,a,Vector2(280.55,91.95),Vector2(277.05,90.55)],3.5,11.75,BEIGE)
 	b(w*.5,3.90,.05,w+.02,7.94,.10,BEIGE)
-	b(w*.5,7.86,.06,w+.08,.08,.24,"8d7b62")
+	b(w*.5,7.86,.06,w+.08,.08,.24,"95877a")
 	pane(1.26,2.60,3.46,4.44,.11,2)
 	b(1.94,4.74,.24,1.80,.07,.36,"5d4a38")
 	b(w*.5,2.60,.14,w,.07,.14,"5d4a38")
@@ -175,7 +212,6 @@ func tea_back(house: Dictionary,neighbor: Dictionary) -> void:
 		var p := a.lerp(c,i/10.)
 		feet.append(Vector3(p.x,3.88,-p.y)+wall.basis.z*-.25)
 
-# 찻집 문 옆을 덮은 덩굴과 벽 밑의 화분들
 # 육교 너머로 보이는 4층집 옆벽. 큰길 쪽이 한 단 높고 끝에 어두운 갓을 씌웠다(N268 H045).
 func west_gable(from: Vector2,to: Vector2) -> void:
 	var saved := wall
@@ -190,38 +226,39 @@ func west_gable(from: Vector2,to: Vector2) -> void:
 	b(w*.5,11.1,.17,.62,.46,.26,"a5a49d")
 	wall = saved
 
+# 찻집 벽 밑에 드문드문 선 화분과 물통(N230 H135)
 func greenery(w: float) -> void:
+	for item: Array in [["planter_empty",1.45,.0,"ffffff"],["pot_shrub",2.35,.5,"5a6a8c"],["bucket",2.86,.0,"4a6fae"],
+			["bucket_zinc",3.22,.9,"ffffff"],["bucket_zinc",3.56,.2,"d6dcdc"],["bucket",3.90,1.4,"dfe3e4"],
+			["pot_camellia",5.50,.3,"5a6a8c"],["pot_jade",5.86,.0,"ffffff"],["pot_shrub",6.30,1.9,"4d5870"],["pot_geranium",6.80,.7,"5a6a8c"],
+			["pot_camellia",7.25,2.2,"4d5870"],["pot_shrub",7.80,.9,"5a6a8c"]]:
+		if item[1]>w-.2:
+			continue
+		var at := Vector3(item[1],.02,.48)
+		place_prop(item[0],at,item[2],item[3])
+		feet.append(wall*at)
+	# 담을 타고 올라간 마른 줄기와 잎 몇 장
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 226
-	var greens := ["43562f","566b38","6b7d42","374a2b"]
-	for i in 260:
-		var t := rng.randf()
-		var x := lerpf(5.25,w-.25,t)
-		var top := 2.35-.55*absf(t-.45)
-		var y := lerpf(1.25+.5*sin(t*9.),top,sqrt(rng.randf()))
-		piece(wall*Vector3(x,y,.30+rng.randf()*.22),Vector3(rng.randf_range(.10,.20),rng.randf_range(.07,.14),.03),
-			greens[rng.randi()%4],wall.basis*Basis.from_euler(Vector3(rng.randf_range(-.9,.4),rng.randf_range(-.8,.8),rng.randf()*3.)))
-	for item: Array in [[2.45,.95,"8a5a43"],[3.0,.55,"a39c8e"],[5.4,.6,"8a5a43"],[5.95,.42,"5f5c57"],[6.5,.5,"b7afa0"],[7.2,.75,"8a5a43"],[7.75,1.2,"cfc9bc"]]:
-		var x: float = item[0]
-		b(x,.14,.62,.26,.26,.26,item[2])
-		for i in 34:
-			var high: float = item[1]
-			var up := rng.randf()
-			var spread := .10+.16*sin(PI*minf(1.,up+.2))
-			piece(wall*Vector3(x+rng.randfn(0.,spread),.28+up*high,.62+rng.randfn(0.,spread*.7)),Vector3(.13,.09,.025),
-				greens[rng.randi()%4],wall.basis*Basis.from_euler(Vector3(rng.randf_range(-1.,.5),rng.randf()*TAU,rng.randf_range(-.6,.6))))
-	b(3.55,.24,.58,.62,.42,.40,"34393d")
-	b(4.15,.20,.58,.42,.34,.34,"a8adad")
+	for x: float in [2.30,6.35]:
+		var from := Vector3(x,.75,.42)
+		for i in 5:
+			var to := from+Vector3(rng.randf_range(-.12,.14),.26,-.03)
+			bar(from,to,.014,"6a5242")
+			for k in 3:
+				piece(wall*(to+Vector3(rng.randfn(0.,.08),rng.randfn(0.,.07),.02)),Vector3(.08,.05,.01),
+					["566b38","7a5a34","6b7d42"][rng.randi()%3],wall.basis*Basis.from_euler(Vector3(rng.randf(),rng.randf(),rng.randf()*3.)))
+			from = to
 
 # N226 찻집 옆의 흰 3층집: 층마다 창 두 짝과 살 난간, 옥상 난간과 유리 지붕
 func white_block(house: Dictionary) -> void:
-	const WHITEWASH := "2#d9d3c2"
+	const WHITEWASH := "2#d3d2ca"
 	const FRAME := "8c8b85"
 	const HIGH := 10.45
 	var ground := 3.95
 	var w := face(house,4,ground)
 	# 구워 둔 벽과 가게 앞장식을 덮을 만큼 앞으로 낸다.
-	const OUT := .50
+	const OUT := .63
 	var corner := func(x: float,z: float) -> Vector2:
 		var p := wall*Vector3(x,0,z)
 		return Vector2(p.x,-p.z)
@@ -229,15 +266,22 @@ func white_block(house: Dictionary) -> void:
 	b(w*.5,HIGH+.03,OUT-.05,w+.06,.09,.20,"b8b3a5")
 	var z := OUT+.03
 	b(w-.16,HIGH*.5,z,.34,HIGH,.10,"cbc5b5")
+	# 찻집과의 틈으로 나온 옛 지붕 모서리를 덮는 기둥
+	b(w+.13,HIGH*.5,OUT-.33,.28,HIGH,.66,WHITEWASH)
 	for y: float in [3.55,6.95]:
 		b(w*.5,y,z,w-.05,.03,.03,"aca696")
 	for y: float in [4.55,7.95]:
 		for x0: float in [.35,3.45]:
 			pane(x0,x0+2.75,y,y+1.05,z,4,FRAME)
-			for i in 21:
-				b(x0+i*2.75/20.,y-.28,z+.10,.03,.50,.02,"b6ab8b")
-			for at: float in [y-.52,y-.04]:
-				b(x0+1.375,at,z+.10,2.82,.035,.03,"a59b7d")
+			curtain(x0,x0+2.75,y,y+1.05,z,4,"85796a" if x0<1. else "8f8e87",int(y*10.+x0))
+			# 창 아랫도리를 막은 쇠 난간
+			for i in 19:
+				b(x0+i*2.75/18.,y+.14,z+.17,.018,.50,.018,"564a43")
+			for at: float in [y-.10,y+.40]:
+				b(x0+1.375,at,z+.17,2.86,.03,.035,"564a43")
+			for x: float in [x0-.03,x0+2.78]:
+				b(x,y+.40,z+.09,.025,.025,.17,"564a43")
+				b(x,y-.10,z+.09,.025,.025,.17,"564a43")
 	# 아래층의 살창 둘, 문, 실외기, 우편함
 	for item: Array in [[.25,3.30],[4.65,6.15]]:
 		pane(item[0],item[1],1.38,2.25,z,3,FRAME)
@@ -248,7 +292,28 @@ func white_block(house: Dictionary) -> void:
 	b(4.05,1.42,z+.03,.58,1.05,.02,PANE)
 	b(4.05,.06,z+.20,1.0,.14,.42,"98958a")
 	cooler(2.55,3.10,z+.18)
-	b(5.05,.42,z+.10,.42,.62,.24,"4a4c4b")
+	# 살창에 드리운 발, 도장이 벗겨진 자국, 전기선과 계량기
+	b(1.55,1.80,z+.115,.92,.86,.02,"5b4c47")
+	b(2.40,1.80,z+.115,.50,.86,.02,"8c6f50")
+	b(5.05,.42,z+.02,.50,.62,.05,"8f8f8a")
+	b(5.05,.42,z+.05,.42,.54,.02,"2f3130")
+	for i in 6:
+		b(4.87+i*.072,.42,z+.065,.012,.54,.01,"6b6d6b")
+	place_prop("meter_box",Vector3(5.42,1.22,z))
+	place_prop("vent_round",Vector3(4.70,2.62,z))
+	place_prop("vent_round",Vector3(.55,2.72,z))
+	for run: Array in [[Vector3(5.42,1.62,z+.03),Vector3(5.42,2.75,z+.03)],[Vector3(5.42,2.75,z+.03),Vector3(3.05,2.75,z+.03)],
+			[Vector3(5.42,.85,z+.03),Vector3(5.42,.10,z+.03)],[Vector3(3.10,3.0,z+.03),Vector3(3.35,3.0,z+.03)],
+			[Vector3(3.35,3.0,z+.03),Vector3(3.35,1.0,z+.03)],[Vector3(3.35,1.0,z+.03),Vector3(.30,1.0,z+.03)]]:
+		bar(run[0],run[1],.035,"c9c7be")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2493
+	for i in 9:
+		var from := Vector3(rng.randf_range(.4,w-.6),rng.randf_range(1.,9.8),z-.026)
+		for k in 5:
+			var to := from+Vector3(rng.randf_range(-.10,.10),-rng.randf_range(.10,.26),0.)
+			bar(from,to,.008,"9b978c")
+			from = to
 	b(w-.40,HIGH*.5,z+.09,.07,HIGH-.4,.07,"8c6f61")
 	# 옥상 난간
 	var rail := "4b5257"
@@ -343,5 +408,33 @@ func pole(t: float,height: Callable) -> void:
 	for h: float in [2.6,5.4,7.6]:
 		tube(masts,p+Vector3.UP*h,.182,.06,"6f726f")
 	finish_tubes(masts,16)
+	# 차가 오는 동쪽을 보는 주차 금지·보행자 표지와 노란 현수막(N215 H225). 현수막 글은 지어냈다.
+	var east := (avenue.lane(k+1,-2)-avenue.lane(k,-2)).normalized()
+	if east.x<0.:
+		east = -east
+	east = Vector3(east.x,0,east.z).normalized()
+	wall = Transform3D(Basis(Vector3.UP.cross(east),Vector3.UP,east),p)
+	var road := signf((avenue.sides[k] as Vector3).dot(wall.basis.x))
+	b(-road*.12,3.35,.20,.36,1.9,.012,"dfb52e")
+	for i in 4:
+		block("交通安全"[i],-road*.12,4.01-i*.44,.212,.27,"a8322b",3)
+	for h: float in [2.42,4.28]:
+		b(-road*.06,h,.19,.46,.03,.03,"6f726f")
+	const RED := "a8262c"
+	const BLUE := "234f96"
+	for h: float in [3.55,2.90]:
+		disc(Vector3(road*.44,h,.17),.30,.02,"8d908f")
+		b(road*.20,h,.14,.40,.04,.04,"6f726f")
+	disc(Vector3(road*.44,3.55,.186),.298,.012,RED)
+	disc(Vector3(road*.44,3.55,.194),.235,.010,BLUE)
+	bar(Vector3(road*.44-.17,3.72,.202),Vector3(road*.44+.17,3.38,.202),.05,RED)
+	disc(Vector3(road*.44,2.90,.186),.298,.012,"e8e8e4")
+	disc(Vector3(road*.44,2.90,.194),.275,.010,BLUE)
+	walker(Vector3(road*.44-.08,2.90,.202),.34)
+	walker(Vector3(road*.44+.10,2.86,.202),.24)
+	# 길 쪽에 붙은 번호표
+	for h: float in [3.5,3.12]:
+		b(road*.176,h,0.,.012,.32,.09,"dfe1dc")
+	wall = Transform3D.IDENTITY
 	for s in 3:
 		feet.append(p)

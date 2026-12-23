@@ -5,6 +5,7 @@ extends "res://world/districts/east/TeaLane.gd"
 const WEST_LINE_G := [Vector2(305.75,223.95),Vector2(305.31,225.69),Vector2(304.7,228.3),Vector2(303.95,231.5),Vector2(303.2,234.7),Vector2(302.6,237.3),Vector2(302.3,239.2),Vector2(302.25,241.2),Vector2(302.45,243.3),Vector2(302.6,244.2)]
 const EAST_LINE_G := [Vector2(307.97,226.36),Vector2(305.27,237.98),Vector2(305.12,239.2),Vector2(304.95,241.4),Vector2(304.75,243.0),Vector2(304.75,244.2)]
 const TILE_END := 244.2
+const CORNER_POLE := Transform3D(Vector3(.995,0,-.0998),Vector3.UP,Vector3(.0998,0,.995),Vector3(305.20,23.06,-246.78))
 const ZINC := "r#c9cfcb"
 const STAINED := "2#b9b5a8"
 const CREAM_HOUSE := "2#d9c59a"
@@ -353,7 +354,7 @@ func lamp_and_pole() -> void:
 	piece(box+Vector3.UP*.45,Vector3(.52,.88,.30),"r#7d2f27",Basis(Vector3.UP,PI*.5+.23))
 	piece(box+Vector3.UP*.92,Vector3(.58,.06,.36),"6e2b24",Basis(Vector3.UP,PI*.5+.23))
 	feet.append(box)
-	var far := Transform3D(Basis(Vector3.UP,.10),Vector3(305.20,23.06,-246.78))
+	var far := CORNER_POLE
 	gear.put("pole",far)
 	feet.append(far.origin)
 	gear.link(pole,far)

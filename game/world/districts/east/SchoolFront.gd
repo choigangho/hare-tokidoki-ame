@@ -549,7 +549,7 @@ func pines(trees := [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.
 	rng.seed = 103
 	const BARK := ["54463a","5f5042","4a3e34"]
 	const NEEDLES := ["3c5e2d","4a6e36","30502a","5f8040"]
-	var lumps: Array[Transform3D] = []
+	var shades: Array[Transform3D] = []
 	var tufts := {}
 	for tint in NEEDLES:
 		tufts[tint] = []
@@ -580,7 +580,7 @@ func pines(trees := [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.
 				var off := Vector3(cos(m*1.57+k),0,sin(m*1.57+k))*(.25*size if m else 0.)
 				var r := rng.randf_range(.22,.31)*size
 				var center := tip+off+Vector3.UP*rng.randf_range(-.04,.06)*size
-				lumps.append(Transform3D(Basis.from_scale(Vector3(r*.36,r*.12,r*.36)),center))
+				shades.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(r*.95,r*.30,r*.95)),center))
 				for q in 46:
 					var a := rng.randf()*TAU
 					var h := sqrt(rng.randf())
@@ -589,12 +589,7 @@ func pines(trees := [[Vector3(283.3,20.2,-185.9),1.05],[Vector3(282.0,21.4,-188.
 					var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
 					var long := rng.randf_range(.12,.18)*size
 					tufts[NEEDLES[rng.randi()%4]].append(Transform3D(Basis(side,out,side.cross(out)).scaled_local(Vector3.ONE*long),center+Vector3(cos(a)*h*r*.72,up*r*.20,sin(a)*h*r*.72)))
-	var ball := SphereMesh.new()
-	ball.radius = 1.
-	ball.height = 2.
-	ball.radial_segments = 12
-	ball.rings = 6
-	needles(ball,lumps,"2b4322",true)
+	needles(leaf_shade(34,.17),shades,"2b4322",true)
 	for tint: String in tufts:
 		needles(needle_tuft(),tufts[tint],tint,false)
 
@@ -607,6 +602,21 @@ func needle_tuft() -> ArrayMesh:
 		for q: Vector3 in [Vector3(-.055,0,0),Vector3(.055,0,0),Vector3(0,.8+.2*sin(i*1.7),0)]:
 			st.set_normal((turn*Vector3.UP+Vector3.UP).normalized())
 			st.add_vertex(turn*q)
+	return st.commit()
+
+# 잎 다발 속을 채우고 그림자를 드리우는 어두운 흩은 잎. 둥근 뭉치와 달리 바닥에 동그란 점이 지지 않는다.
+func leaf_shade(count: int,size: float) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for i in count:
+		var out := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()*pow(rng.randf(),.42)
+		var turn := Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.8,.8))
+		var long := size*rng.randf_range(.9,1.7)
+		for q: Vector3 in [Vector3(-size*.45,0,-long*.4),Vector3(size*.45,0,-long*.4),Vector3(0,0,long)]:
+			st.add_vertex(out+turn*q)
 	return st.commit()
 
 func needles(mesh: Mesh,spots: Array,tint: String,shadow: bool) -> void:
@@ -627,9 +637,8 @@ func needles(mesh: Mesh,spots: Array,tint: String,shadow: bool) -> void:
 	node.multimesh = many
 	node.material_override = mat
 	node.visibility_range_end = 160. if shadow else 90.
-	# 그림자는 속 뭉치가 대신 드리운다.
-	if not shadow:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 그림자는 leaf_shade가 대신 드리운다.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 # 계단 왼쪽의 흰 콘크리트 전봇대

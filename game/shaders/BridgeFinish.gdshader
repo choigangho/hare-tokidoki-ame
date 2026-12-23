@@ -23,7 +23,7 @@ void fragment() {
 	float grime = smoothstep(.256,.392,drip*.7+broad*.3);
 	if (painted) {
 		float scuff = smoothstep(.347,.415,.4*drip+.37*fine+.23*broad);
-		float rust = scuff*(.36+.5*(1.-smoothstep(.045,.32,abs(p.y-9.72))));
+		float rust = scuff*(.30+.16*(1.-smoothstep(.045,.32,abs(p.y-9.72))));
 		ALBEDO = mix(tint*(.49+fine*.91+broad*.54),vec3(.245,.092,.039),rust);
 		ROUGHNESS = .58+rust*.32;
 	} else {
@@ -39,6 +39,6 @@ void fragment() {
 	float under = smoothstep(.2,.8,-face.y);
 	float damp = smoothstep(.30,.42,.65*drip+.35*broad);
 	float joint = 1.-smoothstep(.008,.022,abs(fract(p.x/2.4)-.5)*2.4);
-	ALBEDO *= mix(vec3(1.),vec3(.30,.285,.26)*(.8+.6*broad)*(1.-.30*damp)*(1.-.35*joint),under);
+	ALBEDO *= mix(vec3(1.),vec3(.60,.595,.62)*(.8+.45*broad)*(1.-.30*damp)*(1.-.35*joint),under);
 	SPECULAR = mix(.5,.1,under);
 }

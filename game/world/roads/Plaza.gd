@@ -77,15 +77,15 @@ func stone_end() -> void:
 	var top := func(_a: float) -> float: return 12.18
 	skin(6.42,8.95,[[foot,-2.42],[top,-2.92]],false,.075,"DarkStones")
 	var dark := get_child(-1).material_override as ShaderMaterial
-	dark.set_shader_parameter("rock_dark",Vector3(.060,.050,.040))
-	dark.set_shader_parameter("rock_light",Vector3(.175,.145,.110))
-	dark.set_shader_parameter("moss_amount",.15)
-	for i in 13:
-		var y := 9.62+i*.2
+	dark.set_shader_parameter("rock_dark",Vector3(.19,.172,.15))
+	dark.set_shader_parameter("rock_light",Vector3(.40,.36,.30))
+	dark.set_shader_parameter("moss_amount",.06)
+	for i in 52:
+		var y := 9.55+i*.05
 		var front := lerpf(-2.38,-2.90,clampf((y-9.7)/2.45,0.,1.))
-		b(6.37,y,(front-4.45)*.5,.14,.205,front+4.25,"2#c0c1bf")
-		b(6.36,y,front-.05,.17,.205,.16,"2#8e8a80")
-		b(8.93,y,(front-3.1)*.5,.10,.21,front+3.1,"2#5d5344")
+		b(6.37,y,(front-4.45)*.5,.14,.052,front+4.25,"2#b1afa8")
+		b(6.36,y,front-.05,.17,.052,.16,"2#8e8a80")
+		b(8.93,y,(front-3.1)*.5,.10,.053,front+3.1,"2#6b6153")
 	b(7.65,12.2,-3.3,2.6,.07,.85,"2#77705f")
 
 # 소화 호스를 넣는 빨간 철 상자
