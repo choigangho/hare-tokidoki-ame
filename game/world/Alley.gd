@@ -90,7 +90,6 @@ func set_fine_detail(enabled: bool) -> void:
 func set_compact_shadows(enabled: bool) -> void:
 	compact_shadows = enabled
 	RenderingServer.directional_shadow_atlas_set_size(2048 if enabled else 4096,false)
-	sunlight.directional_shadow_split_1 = .075 if enabled else .1
 	sunlight.directional_shadow_split_2 = .18 if enabled else .2
 	sunlight.directional_shadow_split_3 = .42 if enabled else .5
 	sunlight.directional_shadow_blend_splits = enabled
@@ -98,12 +97,22 @@ func set_compact_shadows(enabled: bool) -> void:
 	sunlight.directional_shadow_max_distance = 48.
 	if fine_detail and not enabled:
 		sunlight.directional_shadow_max_distance = 72.
-		sunlight.directional_shadow_split_1 = .065
 		sunlight.directional_shadow_split_2 = .16
 		sunlight.directional_shadow_split_3 = .41
 		sunlight.directional_shadow_blend_splits = true
 		sunlight.shadow_blur = 1.05
+	set_few_shadows(air_index in [1,2] and not fine_detail)
 	print("[town] 햇빛 그림자 ",2048 if enabled else 4096)
+
+# 비·흐린 날은 그림자가 옅어 네 번 나눠 그리나 두 번 나눠 그리나 똑같아 보인다. 맥에서 1.7ms 준다.
+func set_few_shadows(enabled: bool) -> void:
+	sunlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if enabled else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	if enabled:
+		sunlight.directional_shadow_split_1 = .25
+	elif fine_detail and not compact_shadows:
+		sunlight.directional_shadow_split_1 = .065
+	else:
+		sunlight.directional_shadow_split_1 = .075 if compact_shadows else .1
 
 # 고도, 방위, 직사광, 세기, 하늘빛, 세기, 안개색, 끝 거리, 안개 농도, 구름 비율, 바닥 되비침, 세기, 노출
 # 맑은 날은 거리 사진 다섯 곳과 견주어 그늘의 푸른 기를 빼고 바닥에서 되튀는 빛을 더했다.
@@ -123,6 +132,7 @@ func set_air(index: int) -> void:
 	sunlight.rotation_degrees = Vector3(a[0],a[1],0)
 	sunlight.light_color = Color(a[2])
 	sunlight.light_energy = a[3]
+	set_few_shadows(index in [1,2] and not fine_detail)
 	env.ambient_light_color = Color(a[4])
 	env.ambient_light_energy = a[5]
 	env.tonemap_exposure = a[12]
