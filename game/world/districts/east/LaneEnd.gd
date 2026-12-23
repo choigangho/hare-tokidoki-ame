@@ -63,9 +63,9 @@ func high_walls() -> void:
 			for j in 2:
 				var p := a.lerp(c,(k+.5)/count)
 				piece(Vector3(p.x,lane_level(p)+.02,-p.y)+out+turn.z*(j*.28-.14),Vector3(.265,.03,.265),["64403a","5b3833","6d463e"][(k+j)%3],turn)
-	# 석축에 묻힌 검은 관과 물구멍
+	# 석축 앞으로 내려오는 물받이 관과 물구멍. HillEnd.gd의 새 돌면보다 앞에 있어야 끝까지 보인다.
 	var pipe := WALL_EAST[1] as Vector2
-	gear.pipe([Vector3(pipe.x,lane_level(pipe)+1.9,-pipe.y+.34),Vector3(pipe.x+.02,lane_level(pipe)+.1,-pipe.y+.42)],.05,"2b2d2f")
+	gear.pipe([Vector3(pipe.x,lane_level(pipe)+1.9,-pipe.y+.44),Vector3(pipe.x+.02,lane_level(pipe)+.04,-pipe.y+.60)],.04,"8d9190")
 	for i in 6:
 		var p := (WALL_WEST[i] as Vector2).lerp(WALL_WEST[i+1],.5)
 		piece(Vector3(p.x,lane_level(p)+.62,-p.y+.27),Vector3(.09,.09,.10),"23211e")
