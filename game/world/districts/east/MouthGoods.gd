@@ -36,7 +36,7 @@ func street(height: Callable) -> void:
 	stand("base_white",Vector2(262.35,-76.42),south.rotated(.3),height,[],0.,"f4f0e6")
 	stand("arch_sign",Vector2(252.9,-72.15),Vector2(.62,.78),height,[-.36,0.,.36])
 	# 받침 없이 기둥에 묶은 깃발
-	stand("flag_money",FLAG_POST+ALONG*.20+south*.12,south,height,[])
+	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south,height,[])
 
 func posts_gear(height: Callable) -> void:
 	for flat: Vector2 in [NORTH_POST,FLAG_POST,SOUTH_POST]:
