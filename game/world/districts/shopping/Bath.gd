@@ -10,6 +10,7 @@ const INDIGO := "264564"
 const VERMILION := "ac4233"
 const FRAME := "603e2e"
 
+const Lane := preload("res://world/districts/west/BathLane.gd")
 var porch: HareBath
 
 func part_material(tint: String) -> Material:
@@ -24,7 +25,10 @@ func part_material(tint: String) -> Material:
 		mat.emission_energy_multiplier = .22 if tint==PAPER else .92
 	return mat
 
-func build(house: Dictionary) -> void:
+func build(house: Dictionary,grain: Texture2D) -> void:
+	var lane := Lane.new()
+	add_child(lane)
+	lane.build(grain)
 	var outline := PackedVector3Array()
 	for pt: Array in house.poly:
 		var at := Vector3(pt[0],house.z+4.8,-float(pt[1]))

@@ -96,6 +96,11 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
+		follow_three_lines(HareBath.Lane.centerline(),.14)
+		if not HareBath.Lane.edges_hold(town.walker):
+			failed = true
+		if not failed:
+			print("[town] 목욕탕 굴뚝 뒤 N214 세 줄 왕복·네 경계 통과")
 		check_sweets_bend()
 		check_bath_junction()
 		check_west_park()

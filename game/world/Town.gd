@@ -243,7 +243,7 @@ func _ready() -> void:
 		if house.id == "B2381" and full:
 			var bath := preload("res://world/districts/shopping/Bath.gd").new()
 			add_child(bath)
-			bath.build(house)
+			bath.build(house,village.surface_texture("Concrete048"))
 			walker.bath = bath
 			walker.pots.append(Vector3(194.76,19.32,-122.32))
 		if house.id == "B2397" and full:
