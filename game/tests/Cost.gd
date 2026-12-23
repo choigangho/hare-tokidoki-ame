@@ -1,6 +1,6 @@
 extends SceneTree
 ## 한 자리에서 하나씩 꺼 보며 무엇이 프레임 시간을 쓰는지 잰다. 창이나 가상 화면이 필요하다.
-## --at x,z,방위 (기본은 시장 앞 사거리), --air 2(비), --rounds 4, --frames 45
+## --at x,z,방위 (기본은 신사 옆 갈림길), --air 2(비), --rounds 4, --frames 45
 ## 맥이 뜨거워지며 느려지는 몫이 한쪽에 몰리지 않게, 켠 것과 끈 것을 번갈아 여러 번 잰다.
 const Town := preload("res://world/Town.gd")
 var town: Town
@@ -37,9 +37,10 @@ func run() -> void:
 	town.set_physics_process(false)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var at := option("--at","265,-75,247.4").split_floats(",")
+	var at := option("--at","296.6,-264.2,250").split_floats(",")
 	var spot := Vector2(at[0],at[1])
 	town.camera.position = Vector3(spot.x,town.walker.height_at(spot)+1.6,spot.y)
+	town.camera.fov = 75.
 	town.camera.rotation = Vector3(0,-deg_to_rad(at[2]),0)
 	var air := int(option("--air","2"))
 	town.set_air(air)
@@ -51,6 +52,8 @@ func run() -> void:
 	for i in 90:
 		await RenderingServer.frame_post_draw
 	look.set_process(false)
+	# 열차와 동물이 지나가며 시간을 흔들지 않게 멈춘다.
+	town.process_mode = Node.PROCESS_MODE_DISABLED
 	var env: Environment = town.camera.environment
 	var wet: float = HareLook.AIR[air][8]
 	var masks := [look.probes[0].reflection_mask,look.probes[1].reflection_mask]
