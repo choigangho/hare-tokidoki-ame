@@ -149,6 +149,14 @@ func paving(village: Node3D,height: Callable) -> void:
 					for p: Vector2 in pts:
 						tool.set_normal(Vector3.UP)
 						tool.add_vertex(Vector3(p.x,level(p,height,levels)+.014,p.y))
+	var node := MeshInstance3D.new()
+	node.name = "Paving"
+	node.mesh = tool.commit()
+	node.material_override = slab_material(village)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+func slab_material(village: Node3D) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/StreetSlab.gdshader")
 	mat.set_shader_parameter("grain",village.surface_texture("Concrete034"))
@@ -156,12 +164,7 @@ func paving(village: Node3D,height: Callable) -> void:
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
 	mat.set_shader_parameter("iron",ORIGIN+Vector2(.75,.82))
-	var node := MeshInstance3D.new()
-	node.name = "Paving"
-	node.mesh = tool.commit()
-	node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	return mat
 
 # 집 벽에 붙은 칸은 보행 지도가 비어 있다. 가장 가까운 길의 높이를 벽 밑까지 잇는다.
 func level(p: Vector2,height: Callable,cache: Dictionary) -> float:

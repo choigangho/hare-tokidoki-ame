@@ -147,7 +147,10 @@ func west_wall(village: Node3D) -> void:
 		var count := maxi(1,roundi(a.distance_to(c)/.62))
 		for k in count:
 			var p := a.lerp(c,(k+.5)/count)
-			piece(Vector3(p.x,top+.12,-p.y)-turn.z*.02,Vector3(a.distance_to(c)/count-.02,.26+.03*sin(k*2.+i),.34),["s#76685a","s#6b5f52","s#7d6f60"][(i+k)%3],turn)
+			# 모퉁이 둘레는 네모 돌을 세 줄 얹고(N179), 안쪽은 한 줄이다.
+			for row in (3 if i<11 else 1):
+				var shift := (.5 if row%2 else 0.)*a.distance_to(c)/count*(.6 if k<count-1 else .3)
+				piece(Vector3(p.x,top+.12+row*.25,-p.y)-turn.z*(.02+.03*row+.012*sin(k*5.+i+row))+turn.x*shift,Vector3(a.distance_to(c)/count-.02,.25+.02*sin(k*2.+i+row),.34),["s#76685a","s#6b5f52","s#7d6f60","s#847a6c"][(i+k+row*2)%4],turn*Basis(Vector3.UP,.02*sin(k*3.+row+i)))
 		# 앞면은 돌을 하나씩 쌓는다. 꺾인 자리는 두 칸의 방향을 섞는다.
 		for end: Array in ([[a,line[i-1] if i>0 else a,c]] if i<line.size()-2 else [[a,line[i-1],c],[c,a,c]]):
 			var p: Vector2 = end[0]
