@@ -33,6 +33,10 @@ func part_material(tint: String) -> Material:
 	mat.albedo_color = Color({GLASS:"30383a",CLEAR:"b59a80a8"}[tint])
 	mat.metallic_specular = .8
 	mat.roughness = .12
+	if tint==GLASS:
+		# 맑은 날 창이 파란 판처럼 보이지 않게 반사를 줄인다.
+		mat.metallic_specular = .45
+		mat.roughness = .22
 	if tint==CLEAR:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.roughness = .45
