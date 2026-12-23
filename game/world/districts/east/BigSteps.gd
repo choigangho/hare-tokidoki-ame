@@ -13,8 +13,8 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 		return
 	granite(records.LN039.lips,village,"BigGranite")
 	granite(records.LN039_upper.lips,village,"BigGraniteUpper")
-	edges(records.LN039.lips)
-	upper_edges(records.LN039_upper.lips)
+	edges(records.LN039.lips,village)
+	upper_edges(records.LN039_upper.lips,village)
 	# 석축 뒤로 땅이 비는 곳을 메운다.
 	prism([Vector2(231.6,135.6),Vector2(238.2,135.35),Vector2(239.1,136.7),Vector2(239.7,138.4),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
 	close("BigSteps_")
@@ -29,8 +29,9 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 
 # 광장의 네모돌을 계단 발치와 타일 길까지 이어 깐다(N189). 옛 아스팔트 조각과 도랑 덮개가 그 밑에 남는다.
 # 무늬는 Ground.gdshader가 땅의 자리로 그리므로 광장 돌과 줄이 맞는다.
-const APRON := [Vector2(237.32,128.62),Vector2(239.02,129.62),Vector2(239.16,132.0),Vector2(242.2,131.4),Vector2(242.62,130.6),Vector2(242.82,129.5),
-	Vector2(242.74,128.1),Vector2(242.62,127.0),Vector2(243.08,125.3),Vector2(242.6,125.4)]
+# 첫 변과 끝 변은 가운데 판석 띠의 줄눈(Ground.gdshader의 p.x 1.66)을 그대로 따라가 옛 돌을 모두 덮는다.
+const APRON := [Vector2(242.29,125.01),Vector2(240.13,127.89),Vector2(238.16,129.41),Vector2(238.08,129.80),Vector2(239.1,129.86),Vector2(239.16,132.0),Vector2(242.2,131.4),Vector2(242.62,130.6),Vector2(242.82,129.5),
+	Vector2(242.74,128.1),Vector2(242.62,127.0),Vector2(243.08,125.3)]
 
 func ground_y(p: Vector2,fallback: float) -> float:
 	var y: float = level_of.call(Vector2(p.x,-p.y))
@@ -57,27 +58,38 @@ func apron(village: Node3D) -> void:
 					if ((tri[1]-tri[0]) as Vector2).cross(tri[2]-tri[0])>0.:
 						tri.reverse()
 					for q: Vector2 in tri:
-						# 광장 돌과 만나는 남서쪽 끝은 얇게 붙인다.
-						var gap := q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[-1]))
-						st.add_vertex(Vector3(q.x,ground_y(q,11.1)+lerpf(.005,.022,clampf(gap/.5,0.,1.)),-q.y))
+						# 판석 띠와 만나는 끝은 종잇장만큼만 띄운다.
+						var gap := minf(q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[1])),q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[-1])))
+						st.add_vertex(Vector3(q.x,ground_y(q,11.1)+lerpf(.007,.022,smoothstep(.05,.8,gap)),-q.y))
 	var node := MeshInstance3D.new()
 	node.name = "PlazaApron"
 	node.mesh = st.commit()
 	node.material_override = village.finish("Paving")
 	add_child(node)
-	# 풀밭과 만나는 낮은 돌 테두리
-	for i in range(3,8):
-		var a: Vector2 = APRON[i]
-		var c: Vector2 = APRON[i+1]
-		var n := maxi(1,roundi(a.distance_to(c)/.6))
-		for k in n:
-			var from := a.lerp(c,float(k)/n)
-			var to := a.lerp(c,(k+.97)/n)
-			span(Vector3(from.x,ground_y(from,11.1)+.01,-from.y),Vector3(to.x,ground_y(to,11.1)+.01,-to.y),.13,.10,["s#8d8a83","s#97938b","s#827f79"][(i+k)%3])
+	# 풀밭과 만나는 낮은 돌 테두리. 꺾이는 자리를 둥글게 이어 돌 사이가 벌어지지 않는다.
+	var path := PackedVector2Array()
+	for i in range(6,11):
+		for k in 8:
+			path.append((APRON[i] as Vector2).cubic_interpolate(APRON[i+1],APRON[i-1] if i>6 else APRON[i],APRON[mini(i+2,11)],k/8.))
+	path.append(APRON[11])
+	var edging := SurfaceTool.new()
+	edging.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 189
+	for k in path.size()/2:
+		var from := path[k*2]
+		var to := path[mini(k*2+2,path.size()-1)]
+		var out := (to-from).normalized().orthogonal()*-.045
+		if out.x<0.:
+			out = -out
+		var a := Vector3(from.x+out.x,ground_y(from,11.1)-.05,-from.y-out.y)
+		var c := Vector3(to.x+out.x,ground_y(to,11.1)-.05,-to.y-out.y)
+		Stones.block(edging,Transform3D(Basis.looking_at(c-a),(a+c)*.5),Vector3(.20,.24,a.distance_to(c)+.004),Color(["8d8a83","97938b","827f79"][k%3]),rng,.014)
+	Stones.blocks_done(edging,self,village,"ApronEdge",true)
 
 # 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
-const GRAIN := ["8d8680","968d85","7f7a75","a0968c","88807c","918a86"]
-const PATCH := "d6d1c4"
+const GRAIN := ["969189","a09a91","8a857d","a69f95","918b84","9b958d"]
+const PATCH := "cbc8bf"
 
 func granite(lips: Array,village: Node3D,label: String) -> void:
 	var st := SurfaceTool.new()
@@ -103,7 +115,7 @@ func granite(lips: Array,village: Node3D,label: String) -> void:
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = st.commit()
-	node.material_override = Stones.skin(village,"Rock020",3.1,.42,2.2)
+	node.material_override = Stones.speckle(village)
 	add_child(node)
 
 func quad_of(st: SurfaceTool,q: Array,tones: Array,out: Vector3) -> void:
@@ -136,9 +148,8 @@ func slab(st: SurfaceTool,from: Vector3,to: Vector3,up: Vector3,deep: float,tone
 func mortar(st: SurfaceTool,at: Vector3,along: Vector3,up: Vector3,deep: float,rng: RandomNumberGenerator) -> void:
 	var tone := Color(PATCH).darkened(rng.randf()*.14)
 	var tones := [tone,tone,tone,tone]
-	var wide := rng.randf_range(.012,.030)
-	# 흘러내린 자락은 셋에 하나만 넓게 퍼진다.
-	var foot := rng.randf_range(.05,.11) if rng.randf()<.33 else rng.randf_range(.010,.030)
+	var wide := rng.randf_range(.007,.018)
+	var foot := wide*rng.randf_range(.8,1.7)
 	var drop := rng.randf_range(.06,.17)
 	var lift := Vector3.UP*.022
 	var face := -up*.042
@@ -156,17 +167,39 @@ func foot_of(lip: Array,k: int) -> Vector3:
 	return Vector3(lip[k*3],lip[k*3+2],-lip[k*3+1])
 
 # 아래 계단의 석축 쪽. 도로 쪽 석축과 담은 SchoolRoad.gd가 놓는다.
-func edges(lips: Array) -> void:
+func edges(lips: Array,village: Node3D) -> void:
 	var out := (foot_of(lips[0],0)-foot_of(lips[0],1)).normalized()
 	# 석축 쪽의 길고 넓은 화강암 갓돌
 	var side := -out
 	var low := foot_of(lips[0],1)+side*.30+Vector3(.15,.06,0)
 	var high := foot_of(lips[-1],1)+side*.30+Vector3(0,.10,0)
-	for i in 5:
-		span(low.lerp(high,i/5.),low.lerp(high,(i+.985)/5.),.40,.26,STONE[(i*2)%5])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 391
+	curb(st,low,high,Vector2(.40,.26),1.15,rng)
+	Stones.blocks_done(st,self,village,"BigCurb",true)
+
+# 두 점 사이를 길이가 조금씩 다른 돌로 잇는다. size는 너비와 두께다.
+func curb(st: SurfaceTool,a: Vector3,c: Vector3,size: Vector2,long: float,rng: RandomNumberGenerator) -> void:
+	var n := maxi(1,roundi(a.distance_to(c)/long))
+	var cuts := [0.]
+	for k in range(1,n):
+		cuts.append((k+rng.randf_range(-.16,.16))/n)
+	cuts.append(1.)
+	var turn := Basis.looking_at(c-a)
+	for k in n:
+		var from := a.lerp(c,cuts[k])
+		var to := a.lerp(c,cuts[k+1])
+		var off := turn*Vector3(rng.randf_range(-.008,.008),rng.randf_range(-.006,.006),0)
+		Stones.block(st,Transform3D(turn,(from+to)*.5+off),Vector3(size.x,size.y,from.distance_to(to)-.010),Color(GRAIN[rng.randi()%6]),rng)
 
 # 위쪽 굽은 계단의 낮은 담. 막는 선은 옛 난간 자리와 같다.
-func upper_edges(lips: Array) -> void:
+func upper_edges(lips: Array,village: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 392
 	for k in 2:
 		var prev := Vector3.ZERO
 		for i in range(0,lips.size(),2):
@@ -177,8 +210,9 @@ func upper_edges(lips: Array) -> void:
 			var p := a+out.normalized()*.27
 			if i>0 and not (k==0 and i>=20 and i<=23):
 				span(prev+Vector3.UP*.08,p+Vector3.UP*.08,.30,.72,"rubble")
-				span(prev+Vector3.UP*.47,p+Vector3.UP*.47,.36,.09,STONE[(i>>1)%5])
+				curb(st,prev+Vector3.UP*.47,p+Vector3.UP*.47,Vector2(.38,.11),.9,rng)
 			prev = p
+	Stones.blocks_done(st,self,village,"UpperCurb",true)
 
 # 지붕을 얹은 마을 지도판, 물확 화단과 작은 돌기둥
 func map_board() -> void:

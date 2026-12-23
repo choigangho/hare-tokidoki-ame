@@ -9,6 +9,8 @@ const STONE_FEET := [Vector3(227.95,12.42,-130.80),Vector3(229.5,12.15,-130.42),
 const STONE_TOPS := [Vector3(227.95,14.30,-131.08),Vector3(229.5,14.20,-130.70),Vector3(231.6,14.12,-130.26),Vector3(233.7,14.08,-130.03),Vector3(236.4,12.96,-129.93),Vector3(238.95,11.86,-129.80)]
 const CURB_FEET := [Vector3(234.04,11.24,-125.99),Vector3(231.9,11.56,-125.85),Vector3(229.4,11.99,-126.45),Vector3(227.4,12.31,-126.75)]
 const CURB_TOPS := [12.72,12.80,12.86,12.90]
+# N172 사진의 돌은 물기 먹은 잿빛이라 공통 색보다 어둡다.
+const STONE_TONES := ["6b6863","767368","615f5b","7d7970","6f6a5d","595751","736f67","68665f"]
 const TEAL := "2#7f9c9f"
 const TEAL_CAP := "2#93adae"
 const TEAL_FLOOR := "2#8a9d9c"
@@ -20,7 +22,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
 	level_of = height
-	StoneFace.wall(self,village,STONE_FEET,STONE_TOPS,1.,.33,StoneFace.WARM,"SchoolStone",172)
+	StoneFace.wall(self,village,STONE_FEET,STONE_TOPS,1.,.33,STONE_TONES,"SchoolStone",172)
 	StoneFace.weeds(self,STONE_FEET,STONE_TOPS,1.,22,172)
 	coping(village)
 	stone_parapet(village)
@@ -73,14 +75,14 @@ func stone_parapet(village: Node3D) -> void:
 		var inward := Vector3.UP.cross((c-a).slide(Vector3.UP)).normalized()
 		var lift := inward*.17+Vector3.UP*.165
 		var high := .92 if i<3 else .66
-		StoneFace.cement(st,a+lift,c+lift,high,.17,rng,"8f8773","423d30",.95)
+		StoneFace.cement(st,a+lift,c+lift,high,.17,rng,"7f796a","3f3b2f",.95)
 		if i==0:
-			posts.append([a+lift,1.04])
-		posts.append([a.lerp(c,.5)+lift,high+.13])
-		posts.append([c+lift,(high if i!=2 else .92)+.13])
+			posts.append([a+lift,.99])
+		posts.append([a.lerp(c,.5)+lift,high+.07])
+		posts.append([c+lift,(high if i!=2 else .92)+.07])
 	for row: Array in posts:
 		var p: Vector3 = row[0]
-		StoneFace.cement(st,p-Vector3(.13,.1,0),p+Vector3(.13,-.1,0),(row[1] as float)+.1,.30,rng,"968d79","423d30",.8)
+		StoneFace.cement(st,p-Vector3(.13,.1,0),p+Vector3(.13,-.1,0),(row[1] as float)+.1,.30,rng,"857f70","3f3b2f",.9)
 	StoneFace.cement_done(st,self,village,"SchoolParapet")
 
 # 석축 뒤의 흙과 화단. 계단 쪽은 갓돌 뒤를 시멘트로 메운다.

@@ -38,7 +38,7 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 	return mat
 
 # feet와 tops는 같은 수의 점이다. 앞면은 진행 방향의 side 쪽(1이면 오른쪽)을 본다.
-static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172) -> void:
+static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: float,size:=.42,tones: Array=WARM,label:="StoneFace",seed_value:=172,dome:=0.) -> void:
 	var run := [0.]
 	for i in range(1,feet.size()):
 		run.append(run[-1]+Vector2(feet[i].x-feet[i-1].x,feet[i].z-feet[i-1].z).length())
@@ -110,7 +110,7 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 					cell.append(place.call(Vector2(above[k],lines[j+1])))
 			cell.append(place.call(Vector2(x0,lines[j+1])))
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
-				stone(stones,part,spot,side,size,tones,rng)
+				stone(stones,part,spot,side,size,tones,rng,dome)
 	stones.generate_normals()
 	stones.generate_tangents()
 	var node := MeshInstance3D.new()
@@ -144,12 +144,71 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	parent.add_child(fill)
 
+# 모서리를 깎은 다듬돌 하나. 여덟 귀를 조금씩 흔들고 끌 자국만큼 면을 기울인다. turn의 원점이 가운데다.
+static func block(st: SurfaceTool,turn: Transform3D,extent: Vector3,tone: Color,rng: RandomNumberGenerator,bevel:=.020) -> void:
+	var half := extent*.5
+	var corner := {}
+	for x: int in [-1,1]:
+		for y: int in [-1,1]:
+			for z: int in [-1,1]:
+				var s := Vector3(x,y,z)
+				var p := s*half-s*Vector3(rng.randf(),rng.randf(),rng.randf())*bevel*.7
+				var cut := bevel*rng.randf_range(.6,1.5)
+				corner[s] = [turn*(p-s*Vector3(0,cut,cut)),turn*(p-s*Vector3(cut,0,cut)),turn*(p-s*Vector3(cut,cut,0))]
+	var shade := tone.lightened(rng.randf()*.10).darkened(rng.randf()*.12)
+	var edge := shade.lightened(.07)
+	var dark := shade.darkened(.32)
+	var put := func(ring: Array,out: Vector3,tones: Array) -> void:
+		st.set_normal((turn.basis*out).normalized())
+		for k in range(1,ring.size()-1):
+			var way: int = 1 if ((ring[k] as Vector3)-(ring[0] as Vector3)).cross((ring[k+1] as Vector3)-(ring[0] as Vector3)).dot(turn.basis*out)<0. else -1
+			for j: int in ([0,k,k+1] if way>0 else [0,k+1,k]):
+				st.set_color(tones[j])
+				st.add_vertex(ring[j])
+	for axis in 3:
+		var u := (axis+1)%3
+		var v := (axis+2)%3
+		for d: int in [-1,1]:
+			var ring := []
+			var tones := []
+			for pair: Array in [[-1,-1],[1,-1],[1,1],[-1,1]]:
+				var s := Vector3.ZERO
+				s[axis] = d
+				s[u] = pair[0]
+				s[v] = pair[1]
+				ring.append(corner[s][axis])
+				tones.append(dark if s.y<0. else shade)
+			var out := Vector3.ZERO
+			out[axis] = d
+			put.call(ring,out,tones)
+		# 이 축과 나란한 모서리 넷
+		for pair: Array in [[-1,-1],[1,-1],[1,1],[-1,1]]:
+			var s := Vector3.ZERO
+			s[u] = pair[0]
+			s[v] = pair[1]
+			var a := s
+			var c := s
+			a[axis] = -1
+			c[axis] = 1
+			var tones := [edge,edge,edge,edge] if s.y>=0. else [dark,dark,dark,dark]
+			put.call([corner[a][u],corner[c][u],corner[c][v],corner[a][v]],s,tones)
+	for s: Vector3 in corner:
+		put.call(corner[s],s,[edge,edge,edge] if s.y>0. else [dark,dark,dark])
+
+static func blocks_done(st: SurfaceTool,parent: Node3D,village: Node3D,label: String,granite:=false) -> void:
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = speckle(village) if granite else skin(village,"Rock020",3.1,.55,2.4)
+	node.visibility_range_end = 160.
+	parent.add_child(node)
+
 static func normal_at(feet: Array,i: int,side: float) -> Vector3:
 	var along: Vector3 = feet[i]-feet[i-1]
 	along.y = 0.
 	return along.normalized().cross(Vector3.UP)*side
 
-static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator) -> void:
+static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator,dome:=0.) -> void:
 	var center := Vector2.ZERO
 	var area := 0.
 	for i in cell.size():
@@ -177,7 +236,12 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 	var tilt := Vector2(rng.randf_range(-.07,.07),rng.randf_range(-.07,.07))
 	var bulge := rng.randf_range(.006,.020)
 	var rings := []
-	for step: Array in [[.008,-.055,.36],[.017,-.008,.70],[.052,.75,1.]]:
+	var profile := [[.008,-.055,.36],[.017,-.008,.70],[.052,.75,1.]]
+	if dome>0.:
+		# 모서리가 둥글게 닳고 배가 나온 돌. 줄눈이 넓고 깊다.
+		bulge = rng.randf_range(.035,.075)*dome
+		profile = [[.020,-.055,.30],[.036,-.022,.52],[.075,.38,.80],[.17,.72,.96],[.33,.94,1.]]
+	for step: Array in profile:
 		var row := []
 		for p: Vector2 in ring:
 			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.8,1.25),p.distance_to(center)*.8))
@@ -305,3 +369,59 @@ static func weeds(parent: Node3D,feet: Array,tops: Array,side: float,count: int,
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 32.
 	parent.add_child(node)
+
+# 굵은 알갱이가 보이는 화강암. 흰 장석, 검은 운모, 분홍 알갱이를 땅의 자리로 뿌리고 멀어지면 평균색으로 녹인다.
+static func speckle(village: Node3D) -> ShaderMaterial:
+	if skins.has("speckle") and is_instance_valid(skins["speckle"]):
+		return skins["speckle"]
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 at;
+varying vec3 face;
+varying vec3 tone;
+void vertex() {
+	at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	face = abs(normalize(mat3(MODEL_MATRIX)*NORMAL));
+	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
+}
+float toss(vec2 c) { return fract(sin(dot(mod(c,vec2(4096.)),vec2(12.9898,78.233)))*43758.5453); }
+vec3 chips(vec2 p,out float bump) {
+	vec2 cell = floor(p);
+	float near = 9.;
+	vec2 mine = vec2(0.);
+	for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) {
+		vec2 c = cell+vec2(float(i),float(j));
+		float d = length(c+vec2(toss(c),toss(c+37.))-p);
+		if (d<near) { near = d; mine = c; }
+	}
+	float k = toss(mine+91.);
+	bump = k<.24 ? 0. : .5+.5*k;
+	return k<.20 ? vec3(.42,.41,.41) : (k<.45 ? vec3(1.10,.94,.85) : (k<.75 ? vec3(.98,.96,.93) : vec3(1.34,1.32,1.28)));
+}
+void fragment() {
+	vec2 p = face.y>.6 ? at.xz : (face.x>face.z ? at.zy : at.xy);
+	float bump;
+	vec3 fleck = chips(p*175.,bump);
+	float px = max(length(dFdx(at)),length(dFdy(at)))*175.;
+	float fade = 1.-smoothstep(.8,2.8,px);
+	float broad = texture(grain,p*.31).r+texture(grain,p.yx*.83+.37).r;
+	vec3 col = tone*mix(vec3(.95,.945,.93),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
+	float worn = texture(grain,p*.09+.21).r;
+	col *= clamp(.66+.9*broad,.62,1.25)*(.82+.9*worn);
+	ALBEDO = col;
+	ROUGHNESS = .92;
+	SPECULAR = .25;
+	vec3 sx = dFdx(VERTEX);
+	vec3 sy = dFdy(VERTEX);
+	vec3 r1 = cross(sy,NORMAL);
+	vec3 r2 = cross(NORMAL,sx);
+	float det = dot(sx,r1);
+	vec3 slope = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)*.0011;
+	NORMAL = normalize(mix(NORMAL,normalize(abs(det)*NORMAL-slope),fade));
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("grain",village.surface_texture("Concrete048"))
+	skins["speckle"] = mat
+	return mat
