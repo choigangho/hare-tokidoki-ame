@@ -13,6 +13,7 @@ const REACH := 2.45
 const RAISE := .10
 # 건널목 포장의 서쪽 끝과 동쪽 끝
 const RAMP := Vector2(16.05,18.95)
+const FLARE := .9
 const BAND := .92
 var grain: Texture2D
 var kerb := PackedVector2Array()
@@ -87,32 +88,48 @@ func surface(first: float,last: float) -> void:
 		var from := first+i*.5
 		span(spot(from,reach(fence,from)+.52,.04),spot(t,reach(fence,t)+.52,.04),1.04,.18,["57492f","51452f","5d4f35"][i%3])
 
+# 건널목으로 오르는 경사의 높이. 양옆은 90 cm에 걸쳐 보도로 내려온다. tools/world/rail_side.py와 같은 식이다.
+func slope_at(t: float,d: float) -> Vector3:
+	var side := 1.-smoothstep(0.,1.,maxf(RAMP.x-t,t-RAMP.y)/FLARE)
+	var rise := clampf((d-6.2)/1.7,0.,1.)*side
+	var p := spot(t,d,.014)
+	p.y = lerpf(p.y,4.578,rise)
+	return p
+
+# 연석에서 건널목 포장까지 한 장으로 오르는 콘크리트. 포장 양옆의 빈 자리도 함께 메운다.
 func ramps() -> void:
-	# 연석에서 경사까지의 콘크리트 바닥
-	for i in 7:
-		var t := lerpf(TO-.38,EAST.x+.38,i/7.)
-		var next := lerpf(TO-.38,EAST.x+.38,(i+.99)/7.)
-		var m := (spot(t,7.13,0.)+spot(next,7.13,0.))*.5
-		m.y = 4.158
-		piece(m,Vector3(next-t,.16,2.26),["837d71","7b766b","888275"][i%3],Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x)))
-	# 건널목 포장으로 오르는 완만한 콘크리트 경사
 	var slope := SurfaceTool.new()
 	slope.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var low := [spot(RAMP.x-.12,6.2,.012),spot(RAMP.y+.12,6.2,.012)]
-	var high := [spot(RAMP.x,7.9,0.),spot(RAMP.y,7.9,0.)]
-	for p in 2:
-		high[p].y = 4.578
-	var base := [spot(RAMP.x-.12,7.9,.0),spot(RAMP.y+.12,7.9,.0)]
-	for tri: Array in [[low[0],high[0],low[1]],[low[1],high[0],high[1]],[low[0],base[0],high[0]],[low[1],high[1],base[1]]]:
-		slope.set_normal((tri[1]-tri[0]).cross(tri[2]-tri[0]).normalized()*-1.)
-		for q: Vector3 in [tri[0],tri[2],tri[1]]:
-			slope.add_vertex(q)
+	var across := PackedFloat32Array()
+	for i in 7:
+		across.append(lerpf(RAMP.x-FLARE,RAMP.x,i/6.))
+	across.append((RAMP.x+RAMP.y)*.5)
+	for i in 7:
+		across.append(lerpf(RAMP.y,RAMP.y+FLARE,i/6.))
+	var deep := PackedFloat32Array([5.99,6.2,6.63,7.05,7.48,7.9,8.5,9.2,9.92])
+	for i in across.size()-1:
+		var middle := across[i]>=RAMP.x-.01 and across[i+1]<=RAMP.y+.01
+		for k in deep.size()-1:
+			# 7.9 m 안쪽의 가운데는 이미 있는 건널목 포장이다.
+			if middle and deep[k]>=7.89:
+				continue
+			for c: Vector2i in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
+				var t := across[i+c.x]
+				var d := deep[k+c.y]
+				# 바퀴와 발이 닿지 않는 가장자리에는 때가 남는다.
+				var worn := .74+.26*clampf(minf(t-RAMP.x+FLARE,RAMP.y+FLARE-t)/1.3,0.,1.)
+				slope.set_color(Color(worn,worn*.985,worn*.955))
+				slope.set_smooth_group(0)
+				slope.add_vertex(slope_at(t,d))
+	slope.index()
+	slope.generate_normals()
 	var wedge := MeshInstance3D.new()
 	wedge.name = "CrossingRamp"
 	wedge.mesh = slope.commit()
 	var cement := StandardMaterial3D.new()
 	cement.albedo_texture = grain
-	cement.albedo_color = Color(1.35,1.24,1.07)
+	cement.albedo_color = Color(.78,.765,.73)
+	cement.vertex_color_use_as_albedo = true
 	cement.uv1_triplanar = true
 	cement.uv1_world_triplanar = true
 	cement.uv1_scale = Vector3.ONE*.8
@@ -120,8 +137,6 @@ func ramps() -> void:
 	cement.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wedge.material_override = cement
 	add_child(wedge)
-	# 건널목 포장의 서쪽 옆면
-	span(spot(TO+.08,7.1,-.26),spot(TO+.08,9.95,.20),.22,.5,"8a857a")
 
 # 건널목 동쪽. 갈색 강관 울타리, 회색 기기함 둘, 건널목 옆 신호기
 func east_side() -> void:
@@ -140,8 +155,6 @@ func east_side() -> void:
 	for i in line.size()-1:
 		for k in 6:
 			feet.append(line[i].lerp(line[i+1],k/6.))
-	# 건널목 포장의 동쪽 옆면
-	span(spot(RAMP.y+.14,7.1,-.26),spot(RAMP.y+.14,9.95,.20),.22,.5,"8a857a")
 	var turn := Basis(Vector3(AXIS.x,0,-AXIS.y),Vector3.UP,Vector3(AXIS.y,0,AXIS.x))
 	for at: float in [23.3,34.6]:
 		var foot := spot(at,reach(fence,at)+.78,.30)
@@ -159,16 +172,17 @@ func east_side() -> void:
 		piece(foot+Vector3.UP*1.385,Vector3(.86,.05,.56),"a5a9a5",turn)
 		piece(foot+Vector3.UP*.82+turn.z*.246,Vector3(.70,1.0,.012),"c6cac5",turn)
 		piece(foot+Vector3.UP*.86+turn*Vector3(.27,0,.258),Vector3(.03,.14,.02),"5a5e5c",turn)
-	# 세 등짜리 철도 신호기와 뒤의 콘크리트 전봇대
+	# 붉은 등만 켜진 세 등짜리 철도 신호기와 뒤의 콘크리트 전봇대
 	var mast := spot(21.0,reach(fence,21.)+.62,.2)
 	piece(mast+Vector3.UP*2.5,Vector3(.10,5.0,.10),"7d817d")
 	piece(mast+Vector3.UP*4.75-turn.x*.05,Vector3(.16,1.25,.42),"26292a",turn)
 	for k in 3:
-		piece(mast+Vector3.UP*(4.36+k*.38)-turn.x*.15,Vector3(.05,.24,.24),["8e2f28","8a6a2a","2c5a48"][k],turn)
+		piece(mast+Vector3.UP*(4.36+k*.38)-turn.x*.15,Vector3(.05,.24,.24),["b8352a","2c2415","14241e"][k],turn)
 		piece(mast+Vector3.UP*(4.50+k*.38)-turn.x*.24,Vector3(.24,.02,.28),"1d1f20",turn)
 	for k in 12:
 		piece(mast+turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
 	barriers(turn)
+	warning_boards(turn)
 	var masts := {}
 	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
 	finish_tubes(masts,14)
@@ -180,6 +194,29 @@ func barriers(turn: Basis) -> void:
 		for k in 4:
 			piece(foot+Vector3.UP*(.12+k*.22)+turn.z*.205,Vector3(.42,.11,.01),"d8a928",turn)
 		feet.append(foot)
+
+# 건널목 서쪽 울타리에 묶은 주황색 경고판과 뒷면이 보이는 흰 판(N186)
+func warning_boards(turn: Basis) -> void:
+	var gothic := FontFile.new()
+	if gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
+		push_error("[town] 건널목 경고판 글꼴 누락")
+	var face := spot(14.55,reach(fence,14.55)-.07,.86)
+	piece(face,Vector3(.62,.74,.02),"d88a2c",turn)
+	for y: float in [-.36,.36]:
+		piece(face+turn*Vector3(0,y,.012),Vector3(.62,.02,.006),"3a3026",turn)
+	for row: Array in [["危険",.17,.26],["線路内",-.06,.13],["立入禁止",-.22,.13]]:
+		var text := Label3D.new()
+		text.text = row[0]
+		text.font = gothic
+		text.font_size = 96
+		text.pixel_size = row[2]/96.
+		text.modulate = Color("2d241c")
+		text.outline_size = 0
+		text.shaded = true
+		text.double_sided = false
+		text.transform = Transform3D(turn,face+turn*Vector3(0,row[1],.014))
+		add_child(text)
+	piece(spot(13.3,reach(fence,13.3)-.06,.80),Vector3(.52,.50,.015),"c9ccc8",turn)
 
 # 차단기 받침의 바닥. 서남쪽과 동북쪽 모서리다.
 static func gate_feet() -> Array[Vector3]:
@@ -234,17 +271,19 @@ void fragment() {
 func weeds(first: float,last: float,amount: int,key: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = key
-	var under := preload("res://world/nature/Understory.gd").new()
-	var meshes: Array[Mesh] = [under.foxtail(),under.meadow(),preload("res://world/buildings/Border.gd").new().build(false,false)]
+	# Understory는 만들 때마다 앞의 잎을 품고 있어 종류마다 새로 만든다.
+	var plants := preload("res://world/nature/Understory.gd")
+	var meshes: Array[Mesh] = [plants.new().dry_weed(),plants.new().foxtail(),plants.new().dry_weed()]
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
-		if patch<rng.randf_range(-1.9,.1):
+		if patch<rng.randf_range(-1.1,.9):
 			continue
 		var out := .16+.52*rng.randf()
-		var kind := 0 if rng.randf()<.42 else (1 if rng.randf()<.45 else 2)
-		var size: float = rng.randf_range(.9,1.6)*[1.25,1.2,1.15][kind]
+		var kind := 0 if rng.randf()<.62 else (1 if rng.randf()<.45 else 2)
+		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
+		var size: float = rng.randf_range(.8,1.4)*[1.42,1.05,.85][kind]*(.72+.30*clampf(patch+.6,0.,1.9))
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:

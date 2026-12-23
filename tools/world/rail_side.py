@@ -82,6 +82,10 @@ def paving(z,mask,x0,y0,scale):
     ramp = (t>16.05)&(t<18.95)&(d>6.2)&(d<8.6)
     z[iy[ramp],ix[ramp]] = 4.20+.378*np.clip((d[ramp]-6.2)/1.7,0,1)
     mask[iy[ramp],ix[ramp]] = False
+    # 경사 양옆은 90 cm에 걸쳐 보도로 내려온다(RailWalk.gd slope_at). 막힌 칸은 그대로 둔다.
+    out = np.clip(np.maximum(16.05-t,t-18.95)/.9,0,1)
+    side = (out>0)&(out<1)&(d>6.2)&(d<8.6)&~mask[iy,ix]
+    z[iy[side],ix[side]] = np.maximum(z[iy[side],ix[side]],4.20+(.378*np.clip((d-6.2)/1.7,0,1)*(1-out*out*(3-2*out)))[side])
 
 
 # 참배 돌계단 양옆에서 풀바닥만 드러나던 자리(동, 북, 바닥 높이). 왼쪽은 덤불, 오른쪽은 풀포기.

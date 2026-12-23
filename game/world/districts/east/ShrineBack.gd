@@ -5,7 +5,7 @@ extends "res://world/districts/east/CornerEast.gd"
 const BANK_LINE := [Vector2(303.30,250.35),Vector2(302.80,252.0),Vector2(302.35,253.8),Vector2(301.95,255.5),Vector2(301.60,257.0),Vector2(301.05,258.8)]
 const BANK_BACK := [Vector2(305.95,249.0),Vector2(305.4,251.1),Vector2(304.8,253.2),Vector2(304.25,255.3),Vector2(303.65,257.4),Vector2(303.15,259.4)]
 const BANK_TOP := [26.75,27.0,27.05,27.1,27.25,27.6]
-const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.45,256.5)]
+const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.42,256.66)]
 const END_LINE := [Vector2(346.6,258.25),Vector2(347.35,258.5),Vector2(347.95,259.3),Vector2(347.75,260.6),Vector2(347.35,262.2)]
 const LITTER := ["8a7347","a08a58","6d5a38","75713f"]
 
@@ -51,8 +51,8 @@ func cracked_path() -> void:
 		var c: Vector2 = PATH_MID[i+1]
 		var u := (c-a).normalized()
 		var n := Vector2(-u.y,u.x)
-		var ya := path_y(a)+.03
-		var yc := path_y(c)+.03
+		var ya := path_y(a)+.045
+		var yc := path_y(c)+.045
 		var long := a.distance_to(c)
 		cells.append([[Vector3(a.x-n.x*.98,ya,-a.y+n.y*.98),Vector3(c.x-n.x*.98,yc,-c.y+n.y*.98),Vector3(c.x+n.x*.98,yc,-c.y-n.y*.98),Vector3(a.x+n.x*.98,ya,-a.y-n.y*.98)],
 			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.96),Vector2(run,1.96)]])
@@ -68,7 +68,7 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.035,-m.y),Vector3(next.x,path_y(next)+.035,-next.y),.012,.004,"2b2924")
+			span(Vector3(m.x,path_y(m)+.050,-m.y),Vector3(next.x,path_y(next)+.050,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
@@ -171,7 +171,6 @@ func bamboo() -> void:
 # 옹벽 위 덤불. 잔잎을 그린 잔가지 판(p_sprig)을 둥글게 두른다. 길 쪽으로는 옹벽 윗면을 넘지 않는다.
 const SPRIGS := [["4a7038","5a8444","6b9450","3f6032"],["7aac4a","93c257","a9d266","689442"]]
 var clumps: Array[Transform3D] = []
-var sprigs := {}
 func thicket() -> void:
 	# 옹벽 선을 따라 잰 자리, 안쪽 깊이, 가운데 높이, 크기, 색(0 짙은 상록수, 1 둥근 철쭉)
 	for q: Array in [[.25,.66,27.95,Vector3(.85,.95,.75),0],[.85,.80,28.35,Vector3(.95,1.35,.90),0],[1.30,.58,27.75,Vector3(.70,.75,.70),0],
@@ -190,11 +189,8 @@ func thicket() -> void:
 			var edge := (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t).x+.05
 			if at.x<edge or at.y<27.05:
 				continue
-			var turn := Basis.looking_at(-(out+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.2,.9),dice.randf_range(-.6,.6))).normalized(),Vector3(.01,1,.02))*Basis(Vector3.BACK,dice.randf()*TAU)
-			var tint: String = SPRIGS[q[4]][dice.randi()%4]
-			if not sprigs.has(tint):
-				sprigs[tint] = []
-			sprigs[tint].append(Transform3D(turn.scaled(Vector3.ONE*dice.randf_range(.75,1.25)),at))
+			var face := out+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.2,.9),dice.randf_range(-.6,.6))
+			sprig(at,face,dice.randf()*TAU,dice.randf_range(.75,1.25),SPRIGS[q[4]][dice.randi()%4])
 	# 덤불 사이로 비스듬히 선 마른 대
 	for i in 46:
 		var t := dice.randf()*4.9
@@ -211,49 +207,5 @@ func thicket() -> void:
 	core.albedo_color = Color("131d0e")
 	core.roughness = 1.
 	ball.material = core
-	scatter(ball,clumps,"BackThicketCore",GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	var some: Array[Transform3D] = []
-	for tint: String in sprigs:
-		var items: Array[Transform3D] = []
-		items.assign(sprigs[tint])
-		scatter(sprig_mesh(tint),items,"BackThicket",GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		for i in range(0,items.size(),4):
-			some.append(items[i])
-	# 그림자는 네 가지에 하나만 드리운다.
-	scatter(sprig_mesh("4a7038"),some,"BackThicketShade",GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-
-func scatter(mesh: Mesh,items: Array[Transform3D],label: String,shadow: GeometryInstance3D.ShadowCastingSetting) -> void:
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = mesh
-	batch.instance_count = items.size()
-	for i in items.size():
-		batch.set_instance_transform(i,items[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = label
-	node.multimesh = batch
-	node.cast_shadow = shadow
-	node.visibility_range_end = 70.
-	add_child(node)
-
-# 가운데가 바깥으로 살짝 접힌 잔가지 한 장. 법선을 덤불 바깥으로 모아 종이처럼 각지지 않게 한다.
-func sprig_mesh(tint: String) -> Mesh:
-	const HALF := .17
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for s: float in [-1.,1.]:
-		for q: Vector2 in [Vector2(0,-1),Vector2(0,1),Vector2(1,1),Vector2(0,-1),Vector2(1,1),Vector2(1,-1)]:
-			tool.set_normal(Vector3(q.x*s*.45,q.y*.3,1.).normalized())
-			tool.set_uv(Vector2(.5+q.x*s*.5,.5-q.y*.5))
-			tool.add_vertex(Vector3(q.x*s*HALF,q.y*HALF,-.05*q.x-.03*q.y*q.y))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = HarePictures.gen("p_sprig","Color")
-	mat.albedo_color = Color(tint)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = .5
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.roughness = .85
-	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	tool.set_material(mat)
-	return tool.commit()
+	sprig_batch(ball,clumps,"BackThicketCore",GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	finish_sprigs("BackThicket")
