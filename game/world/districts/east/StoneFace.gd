@@ -5,6 +5,8 @@ extends RefCounted
 const WARM := ["7f7c77","8c8982","72706c","959088","827972","686764","88827b","7b7974"]
 # 분홍빛 도는 갈색, 잿빛, 드문 흰 화강암이 섞인 낡은 석축
 const OLD := ["6f6a66","5f5e5d","776c67","686461","85807b","555453","a7a6a3","6f6764","7c7571","5c5b5a"]
+# 볕이 덜 들어 갈색으로 묵은 체육관 쪽 석축(N129 h045)
+const RUST := ["5f5851","575049","675f57","4f4943","625a52","5a534c","4a4540","6b635b"]
 const GREY := ["85857f","95948c","74746f","a09c90","8b867a","6b6c69","9a9284","7f7d75"]
 static var skins := {}
 
@@ -306,14 +308,15 @@ void fragment() {
 	mat2 roll = mat2(vec2(cos(spin),sin(spin)),vec2(-sin(spin),cos(spin)));
 	vec2 at = roll*UV/.62+shift;
 	vec3 body = texture(rock,at).rgb;
-	float light = dot(body,vec3(.3,.5,.2))*(.25+3.9*texture(grain,UV*2.7+shift.yx).r);
-	float broad = texture(grain,UV*.11+.3).r*2.6;
-	float patchy = texture(grain,UV*.47+.7).r*2.6;
-	float streak = texture(grain,vec2(UV.x*.55,UV.y*.05)).r*2.6;
-	vec3 col = tone*mix(vec3(light),body,.18)*mix(vec3(1.),vec3(.97,1.,1.05),.8)*9.2;
+	float light = dot(body,vec3(.3,.5,.2))*(1.7+(texture(grain,UV*2.7+shift.yx).r-.37)*13.);
+	// Concrete048은 밝기 폭이 좁아 평균(.37)에서 벗어난 만큼을 키워 얼룩으로 쓴다.
+	float broad = clamp(.5+(texture(grain,UV*.11+.3).r-.37)*9.,0.,1.);
+	float patchy = clamp(.5+(texture(grain,UV*.47+.7).r-.37)*9.,0.,1.);
+	float streak = clamp(.5+(texture(grain,vec2(UV.x*.55,UV.y*.05)).r-.37)*9.,0.,1.);
+	vec3 col = tone*mix(vec3(light),body,.18)*mix(vec3(1.),vec3(.97,1.,1.05),.8)*8.3;
 	col *= .72+.55*patchy;
 	// 흰 지의류
-	float fleck = smoothstep(.56,.80,texture(grain,UV*3.1+shift).r*2.6*(.55+light*1.5));
+	float fleck = smoothstep(.55,.95,.5+(texture(grain,UV*3.1+shift).r-.37)*8.);
 	col = mix(col,vec3(.36,.36,.33),fleck*.5*smoothstep(.25,.75,UV2.y));
 	// 윗변에서 흘러내린 물때와 밑동의 이끼
 	float soot = smoothstep(.52-.42*streak,1.05,UV2.x)*(.55+.6*patchy);
