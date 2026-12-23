@@ -220,6 +220,8 @@ void fragment() {
 	vec3 base = mix(slab,road,edge);
 	base *= 1.-.45*(1.-smoothstep(.0,.02+px,abs(at.y-band)))*(1.-smoothstep(.03,.10,px));
 	ALBEDO = base;
+	EMISSION = base*.45*edge;
+	SPECULAR = mix(.5,.18,edge);
 	ROUGHNESS = .9;
 }"""
 	var mat := ShaderMaterial.new()

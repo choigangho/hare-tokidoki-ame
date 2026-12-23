@@ -82,6 +82,7 @@ float inside_court(vec2 p, vec2 ring[15]) {
 }
 
 void fragment() {
+	float lift = 0.;
 	float roughness = .87;
 	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
@@ -163,8 +164,9 @@ void fragment() {
 		base *= 1.+fade*1.2*(grain-.19);
 		base = mix(base,vec3(.128,.104,.08)*(.44+grain+film*.7),shoulder*.81);
 		base *= mix(vec3(1.),vec3(1.18,1.09,.98),dust*.72);
-		// 볕을 받아도 거리 사진처럼 어두운 회색에 머문다.
-		base *= vec3(.39,.43,.49);
+		// 볕을 받아도 거리 사진처럼 어두운 회색에 머물고, 그늘에서도 새까맣게 뭉치지 않게 조금 띄운다.
+		base *= vec3(.32,.35,.38);
+		lift = .45;
 		roughness = .78+.14*dust+.06*pits;
 		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.
 		vec2 delta = ground_pos-vec2(47.16,-95.03);
@@ -214,6 +216,7 @@ void fragment() {
 		}
 		// 육교 북쪽 광장. 화강석 네모돌을 엇갈려 깔고 가운데에 큰 돌판 띠를 놓는다(plaza.py와 같은 축).
 		if (UV.y < -600.) {
+			lift = 0.;
 			vec2 rel = ground_pos-vec2(249.33,-112.91);
 			vec2 p = vec2(dot(rel,vec2(.7988,-.6016)),dot(rel,vec2(-.6016,-.7988)));
 			bool band = p.x>-.10 && p.x<1.66 && p.y>2.45;
@@ -613,5 +616,8 @@ void fragment() {
 		}
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
+	EMISSION = ALBEDO*lift;
+	// 아스팔트는 잔 요철이 볕을 흩어 거의 번들거리지 않는다. 젖으면 Finish 가 다시 올린다.
+	SPECULAR = lift>0. ? .18 : .5;
 	ROUGHNESS = roughness;
 }
