@@ -24,6 +24,7 @@ func build() -> void:
 	low_corner()
 	back_path()
 	gear.finish()
+	goods_marks()
 
 func turned(at: Vector3,yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,yaw),at)
@@ -54,7 +55,7 @@ func bundle(a: Vector3,c: Vector3,sag: float) -> void:
 func fork_pole() -> void:
 	gear.put("pole_steel",turned(FORK_POLE,.68))
 	gear.put("lamp_tilt",turned(FORK_POLE+Vector3.UP*4.5,.7))
-	gear.put("cable_coil",turned(FORK_POLE+Vector3(.05,5.35,.07),.9))
+	gear.put("cable_loop",turned(FORK_POLE+Vector3(.05,5.35,.07),.9))
 	feet.append(FORK_POLE)
 	gear.put("pole",turned(BED_POLE,1.45))
 	# 고갯길에서 올라와 갈림길을 지나 신사 쪽으로 내려가는 전선
@@ -158,3 +159,27 @@ func back_path() -> void:
 	gear.wire(bed*Vector3(.22,5.30,0),INTAKE+Vector3.UP*6.2,.25,.018)
 	gear.wire(corner*Vector3(.32,8.74,.21),bed*Vector3(.56,8.74,.21),.35,.016)
 	gear.wire(corner*Vector3(-.32,8.74,.21),bed*Vector3(-.56,8.74,.21),.40,.016)
+
+# --- 물건에서 흘러내린 자국 --------------------------------------------------
+
+func goods_marks() -> void:
+	var marks := HareMarks.new(1200)
+	marks.name = "LaneGoodsMarks"
+	add_child(marks)
+	# 실외기 받침 밑의 녹물과 그 아래 문에 떨어진 물때
+	var x := Vector3(.832,0,-.555)
+	var house := Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(276.61,0,-270.77))
+	for q: Array in [[4.43,.62],[5.01,.85]]:
+		marks.put("rust",house*Vector3(q[0],43.55,.09),house.basis.z,Vector2(.17,q[1]))
+	marks.put("drip",house*Vector3(4.86,41.98,.08),house.basis.z,Vector2(.6,1.2),.8)
+	# 위성 접시 받침 밑
+	x = Vector3(.613,0,.790)
+	var hut := Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(283.35,0,-278.0))
+	marks.put("rust",hut*Vector3(4.95,39.56,-.05),hut.basis.z,Vector2(.16,.55))
+	# 쇠기둥 발치에 번진 녹물
+	marks.put("stain",FORK_POLE+Vector3(.12,.08,.16),Vector3.UP,Vector2(.55,.55),.7,.6,Color("3d2a1c"))
+	# 함지와 팻말 밑의 옹벽으로 넘친 흙물
+	var bank := Vector3(-.965,.12,.24)
+	marks.put("drip",Vector3(301.36,27.02,-257.7),bank,Vector2(.7,.8))
+	marks.put("drip",Vector3(301.95,26.95,-255.42),bank,Vector2(.6,.7),.8)
+	marks.finish()

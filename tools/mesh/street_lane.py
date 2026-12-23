@@ -159,7 +159,7 @@ def _(p, far):
     for q in (-1, 1): p.path('black', [(q * .30, .04, -.17), (q * .42, .05, -.24), (q * .50, .02, -.12), (q * .56, 0, -.01)], .007, n=6, bend=.08)
 
 
-@prop('cable_coil', '전봇대에 걸어 둔 여분 전선 뭉치. 지름 0.40 m. 거는 자리가 원점이다')
+@prop('cable_loop', '전봇대에 걸어 둔 여분 전선 뭉치. 지름 0.40 m. 거는 자리가 원점이다')
 def _(p, far):
     metals(p); coil(p, 'black', (0, -.02, 0), .15, .19, .0065, 2 if far else 5, 7, 9 if far else 22, 3 if far else 6)
     if not far:
