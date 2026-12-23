@@ -120,15 +120,15 @@ func storehouse() -> void:
 	const DEEP := 6.3
 	const EAVE := 17.1
 	const PEAK := 18.9
-	prism([at(-.1,.12),at(W,.12),at(W,-DEEP),at(-.1,-DEEP)],9.6,EAVE,"2#cdc6b4")
+	prism([at(-.1,.12),at(W,.12),at(W,-DEEP),at(-.1,-DEEP)],9.6,EAVE,"2#a5a39a")
 	for k in 8:
 		var t := (k+.5)/8.
-		b(W*.5,lerpf(EAVE,PEAK,t),.10,W*(1.-t)+.1,(PEAK-EAVE)/8.+.01,.10,"6#a08a6d")
-		b(W*.5,lerpf(EAVE,PEAK,t),-DEEP+.05,W*(1.-t),(PEAK-EAVE)/8.+.01,.10,"6#a08a6d")
-	b(W*.5,16.75,.17,W+.1,.75,.05,"6#a08a6d")
+		b(W*.5,lerpf(EAVE,PEAK,t),.10,W*(1.-t)+.1,(PEAK-EAVE)/8.+.01,.10,"6#8f8a74")
+		b(W*.5,lerpf(EAVE,PEAK,t),-DEEP+.05,W*(1.-t),(PEAK-EAVE)/8.+.01,.10,"6#8f8a74")
+	b(W*.5,16.75,.17,W+.1,.75,.05,"6#8f8a74")
 	b(W*.5,16.36,.20,W+.14,.08,.12,"6f6558")
 	gable_roof(W*.5,W*.5,PEAK,EAVE,-DEEP-.3,.5,"6a6d6c","7b6a56")
-	b(W*.5,15.30,.24,W+.1,.10,.30,"8f8878")
+	b(W*.5,15.30,.36,W+.3,.22,.56,"s#8f8d84")
 	# 검은 가림천을 친 입구와 셔터 상자, 옆의 살문
 	b(2.55,14.05,.15,1.75,2.05,.06,"1f1e1c")
 	for i in 12:
@@ -139,7 +139,7 @@ func storehouse() -> void:
 		b(3.7+i*.175,14.15,.21,.03,1.9,.03,"b9b8ae")
 	b(2.6,12.98,.34,2.4,.09,.42,"8a7a63")
 	for i in 14:
-		b(4.6,12.6+i*.31,.125,9.2,.012,.012,"aaa593")
+		b(4.6,12.6+i*.31,.125,9.2,.012,.012,"7b7a73")
 	pipe_at([Vector3(.7,13.35,.75),Vector3(4.6,12.55,.75),Vector3(7.8,11.75,.75)],.024,"9fa3a2")
 	for x: float in [.7,2.65,4.6,6.2,7.8]:
 		pipe_at([Vector3(x,13.35-(x-.7)*.225,.75),Vector3(x,12.1-(x-.7)*.225,.75)],.022,"9fa3a2")
