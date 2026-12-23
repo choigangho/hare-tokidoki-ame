@@ -3,6 +3,8 @@ shader_type sky;
 
 uniform float overcast = 0.;
 uniform bool dusk = false;
+// 하늘빛을 모을 때만 쓴다. 지평선 아래를 햇빛 받은 땅빛으로 채운다.
+uniform float ground_light = 0.;
 void sky() {
 	float h = max(EYEDIR.y,0.);
 	float glow = max(0.,dot(EYEDIR,LIGHT0_DIRECTION));
@@ -31,4 +33,8 @@ void sky() {
 	air += vec3(1.,.84,.62)*(.102*pow(glow,9.)+1.3*pow(glow,620.));
 	if (dusk) air = mix(air, mix(vec3(1.,.48,.26), vec3(.23,.215,.405),smoothstep(.0,.54,h)),.66);
 	COLOR = mix(air,vec3(.52,.61,.72)*(.94-.48*h),overcast);
+	if (AT_CUBEMAP_PASS && ground_light>0. && EYEDIR.y<0.) {
+		vec3 earth = vec3(.30,.265,.215)*(dusk ? vec3(1.,.74,.62) : vec3(1.))*mix(1.,.62,overcast);
+		COLOR = mix(COLOR,earth,ground_light*smoothstep(0.,.10,-EYEDIR.y));
+	}
 }
