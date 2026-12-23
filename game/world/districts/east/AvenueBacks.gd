@@ -268,6 +268,8 @@ func white_block(house: Dictionary) -> void:
 	b(w-.16,HIGH*.5,z,.34,HIGH,.10,"cbc5b5")
 	# 찻집과의 틈으로 나온 옛 지붕 모서리를 덮는 기둥
 	b(w+.13,HIGH*.5,OUT-.33,.28,HIGH,.66,WHITEWASH)
+	# 약국과의 좁은 틈. 구워 둔 옆벽의 처마와 계량기가 비어져 나오지 않게 채운다. 사진에서도 두 집은 맞붙어 있다.
+	b(-.31,HIGH*.5,OUT-.34-2.9,.64,HIGH,5.8,WHITEWASH)
 	for y: float in [3.55,6.95]:
 		b(w*.5,y,z,w-.05,.03,.03,"aca696")
 	for y: float in [4.55,7.95]:

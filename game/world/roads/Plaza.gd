@@ -192,7 +192,7 @@ func curb() -> void:
 
 # 검은 철망. 광장을 등진 틀이라 x가 음수로 간다.
 func fence() -> void:
-	mesh_run(func(t: float) -> Vector3: return Vector3(-lerpf(1.75,9.0,t),ground(lerpf(1.75,9.0,t),0.)+.18,-FENCE),4,72,1.18,BLACK)
+	mesh_run(func(t: float) -> Vector3: return Vector3(-lerpf(1.75,9.0,t),ground(lerpf(1.75,9.0,t),0.)+.18,-FENCE),4,58,1.18,BLACK,.115)
 
 func mesh_run(point: Callable,posts_n: int,bars: int,high: float,tint: String,gap:=.125) -> void:
 	for i in posts_n+1:
@@ -200,14 +200,14 @@ func mesh_run(point: Callable,posts_n: int,bars: int,high: float,tint: String,ga
 		b(p.x,p.y+high*.5,p.z,.055,high+.04,.055,tint)
 	for i in bars+1:
 		var p: Vector3 = point.call(float(i)/bars)
-		b(p.x,p.y+high*.5,p.z,.009,high-.06,.009,tint)
+		b(p.x,p.y+high*.5,p.z,.009,high-.06,.006,tint)
 	var rows := roundi((high-.06)/gap)
 	for i in posts_n:
 		var p: Vector3 = point.call(float(i)/posts_n)
 		var q: Vector3 = point.call(float(i+1)/posts_n)
 		for k in rows+1:
 			var y := .03+(high-.06)*k/rows
-			bar(p+Vector3.UP*y,q+Vector3.UP*y,.012 if k%rows else .026,tint)
+			bar(p+Vector3.UP*y,q+Vector3.UP*y,.008 if k%rows else .026,tint)
 
 func boards() -> void:
 	var y := ground(6.7,0.)+1.02
