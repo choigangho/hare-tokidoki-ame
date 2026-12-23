@@ -28,6 +28,7 @@ def column(d, k, text, x, y, px, fill, bold=0., step=1.06, serif=False):
     for i, ch in enumerate(text):
         cy = y + i * px * step
         if ch in 'ー〜': d.rounded_rectangle([(x - px * .055) * k, (cy - px * .36) * k, (x + px * .055) * k, (cy + px * .36) * k], px * .05 * k, fill=fill)
+        elif ch in '。、': word(d, k, ch, x + px * .62, cy - px * .62, px, fill, bold, serif)
         else: word(d, k, ch, x, cy, px, fill, bold, serif)
 
 

@@ -13,6 +13,7 @@ uniform vec2 pane = vec2(0.);     // 창 시작, 폭
 uniform bool shop = false;        // 학교가 아닌 작은 방
 uniform vec4 boxes[2];            // 방 둘의 x·z 처음과 끝
 uniform vec4 bulbs[6];            // 매단 등의 자리
+uniform vec4 nook = vec4(0.);     // 뒷방에 매단 등의 자리. w 가 0 이면 없다
 uniform vec4 wins[8];             // z=0 벽의 창. x·y 처음과 끝
 uniform vec3 warm = vec3(1.);     // 등 색
 uniform bool arena = false;       // 체육관
@@ -34,8 +35,16 @@ float band(float x,float a,float b,float w) {
 vec3 lamplight(vec3 p,vec3 ray,float soft) {
 	int i = p.z>boxes[1].y ? 1 : 0;
 	vec3 seen = i==1 ? safe*.05 : day*.03+tube*lit.x*.09*smoothstep(-.6,.5,ray.y);
-	if(i==1)
+	if(i==1) {
+		if(nook.w<.5) return seen;
+		// 뒷방: 밝은 벽 띠와 매단 등 하나
+		seen += safe*.17*smoothstep(-.9,-.1,ray.y)*(1.-smoothstep(.30,.80,ray.y));
+		vec3 to = nook.xyz-p;
+		float far = length(to);
+		float r = .05+soft*.34*min(far,2.5);
+		seen += safe*step(0.,dot(ray,to))*(1.-smoothstep(r*.30,r*1.3,length(cross(ray,to))))*3.*(.006/(r*r+.0025));
 		return seen;
+	}
 	if(ray.z<-.001 && p.z>.02) {
 		vec3 hit = p-ray*p.z/ray.z;
 		float s = .02+soft*min(length(hit-p),4.)*.55;
