@@ -35,7 +35,8 @@ var wood_bar := Handrail.new(.48,.024,.024,0.)
 var sea_top := Handrail.new(.89,.052,.045,.008)
 var sea_low := Handrail.new(.35,.022,.023,0.)
 var sea_high := Handrail.new(.61,.022,.023,0.)
-var curbs := SurfaceTool.new()
+# 난간(Handrail.gd)처럼 48m 칸으로 나눠, 보이지 않는 갓돌은 그림자에도 그리지 않는다.
+var curbs: Dictionary = {}
 var fence_style := ""
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
@@ -112,8 +113,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		push_warning("[town] 전망길 마감 자료 없음")
 		return
 	landing_texture = concrete
-	curbs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	curbs.set_smooth_group(-1)
 	if f6_only:
 		# 사전 생성한 노드의 수명은 유지하되 원거리 형상 생성을 생략한다.
 		for child in [rain_row,thread_row,harbor_door,bath_fence,school_plots,wash]:
@@ -520,12 +519,14 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 	stand.build()
 
 func finish_hill() -> void:
-	curbs.generate_normals()
-	var stone := MeshInstance3D.new()
-	stone.mesh = curbs.commit()
-	stone.material_override = part_material("9d9586")
-	add_child(stone)
-	curbs = null
+	var curb_stone := part_material("9d9586")
+	for key: Vector2i in curbs:
+		curbs[key].generate_normals()
+		var stone := MeshInstance3D.new()
+		stone.mesh = curbs[key].commit()
+		stone.material_override = curb_stone
+		add_child(stone)
+	curbs.clear()
 	wood_top.finish(self,part_material("725744"))
 	wood_bar.finish(self,part_material("586561"))
 	sea_top.finish(self,part_material("628080"))
@@ -1391,8 +1392,13 @@ func curb_section(path: PackedVector3Array,i: int,roof_lane: bool,top_height: fl
 	return PackedVector3Array([top-edge,top+edge,bottom+edge,bottom-edge])
 
 func curb_face(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	var key := Vector2i(floori((a.x+c.x)*.5/Handrail.CELL),floori((a.z+c.z)*.5/Handrail.CELL))
+	if not curbs.has(key):
+		curbs[key] = SurfaceTool.new()
+		curbs[key].begin(Mesh.PRIMITIVE_TRIANGLES)
+		curbs[key].set_smooth_group(-1)
 	for point: Vector3 in [a,b,c,a,c,d]:
-		curbs.add_vertex(point)
+		curbs[key].add_vertex(point)
 
 func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115,end_height: float = -1.) -> void:
 	var prev := curb_section(path,0,roof_lane,top_height)

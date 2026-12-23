@@ -910,6 +910,8 @@ func _ready() -> void:
 		swarm.build(walker)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
+		if "--old-look" not in OS.get_cmdline_user_args():
+			toggle_look()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
 	if preview:
@@ -1565,6 +1567,24 @@ func reset() -> void:
 	camera.position = walker.eye
 	camera.look_at(views[0][1])
 
+# 재질과 조명의 기준(HareLook)을 켜고 끈다. 비교할 때만 끈다.
+var fresh_look: HareLook
+func toggle_look() -> void:
+	if fresh_look:
+		fresh_look.leave()
+		fresh_look = null
+		set_air(air_index)
+		return
+	fresh_look = HareLook.new()
+	add_child(fresh_look)
+	fresh_look.build(self)
+	set_air(air_index)
+
+func set_air(index: int) -> void:
+	super.set_air(index)
+	if fresh_look:
+		fresh_look.set_weather(index)
+
 func _input(event: InputEvent) -> void:
 	if preview or agent_render:
 		return
@@ -1580,6 +1600,8 @@ func _input(event: InputEvent) -> void:
 			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F7:
 			set_air((air_index+1)%AIR.size())
+		elif event.keycode == KEY_F8:
+			toggle_look()
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:

@@ -103,4 +103,16 @@ void fragment() {
 		EMISSION = ALBEDO*.081;
 	}
 	ROUGHNESS = .95;
+	// 줄눈은 들어가고 돌의 배는 나온다. 가까이에서만 빛의 방향을 따라 돌린다.
+	float seen = near_weight*(1.-smoothstep(12.,26.,length(VERTEX)));
+	if (seen>0.) {
+		float h = .034*smoothstep(0.,.17,edge)+.05*grit.g+.02*sand.g;
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec3 a = cross(dy,NORMAL);
+		vec3 b = cross(NORMAL,dx);
+		float area = dot(dx,a);
+		vec3 lean = sign(area)*(dFdx(h)*a+dFdy(h)*b);
+		NORMAL = normalize(abs(area)*NORMAL-lean*seen);
+	}
 }

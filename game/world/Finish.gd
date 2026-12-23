@@ -1,0 +1,229 @@
+class_name HareFinish extends RefCounted
+## 마을 재질의 공통 마감. 구역 파일이 만든 재질을 그대로 두고, 화면에 나온 뒤 같은 기준을 덧입힌다.
+## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
+## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
+const SHARED := "res://shaders/Finish.gdshaderinc"
+# 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
+const LIGHT := "res://shaders/FinishLight.gdshaderinc"
+const LEAF := preload("res://shaders/Canopy.gdshader")
+const DETAIL := "res://assets/textures/gen/finish_detail.png"
+# 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
+const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+var coated: Array[ShaderMaterial] = []
+var swaps: Dictionary = {}
+var paints: Dictionary = {}
+var fitted: Dictionary = {}
+var detail := relief()
+var codes: Dictionary = {}
+var restore: Array = []
+# 비를 막지 않는 잎과, 깊이에 찍히지 않지만 비는 막는 유리. 비를 가리는 지붕을 찾을 때 따로 다룬다.
+var airy: Array[GeometryInstance3D] = []
+var clear: Array[GeometryInstance3D] = []
+var leafy := false
+var glassy := false
+
+# assets 는 엔진이 들여오지 않는 폴더라 그림을 바로 읽는다.
+static func relief() -> Texture2D:
+	var img := Image.load_from_file(DETAIL)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
+func apply(root: Node) -> int:
+	var count := 0
+	for node: GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
+		if not (node is MeshInstance3D or node is MultiMeshInstance3D):
+			continue
+		var before := count
+		leafy = false
+		glassy = false
+		if node.material_override:
+			var fresh := coat(node.material_override)
+			if fresh:
+				if fresh!=node.material_override:
+					restore.append([node,-1,node.material_override])
+					node.material_override = fresh
+				count += 1
+		elif node is MeshInstance3D:
+			var shape := (node as MeshInstance3D).mesh
+			for i in (shape.get_surface_count() if shape else 0):
+				var old: Material = (node as MeshInstance3D).get_active_material(i)
+				var fresh := coat(old)
+				if fresh:
+					if fresh!=old:
+						restore.append([node,i,(node as MeshInstance3D).get_surface_override_material(i)])
+						(node as MeshInstance3D).set_surface_override_material(i,fresh)
+					count += 1
+		else:
+			# 여러 번 놓은 물체는 메시의 재질을 바로 바꾼다. 같은 메시를 나눠 쓰는 곳도 함께 바뀐다.
+			var group := (node as MultiMeshInstance3D).multimesh
+			var shape := group.mesh if group else null
+			for i in (shape.get_surface_count() if shape else 0):
+				var old := shape.surface_get_material(i)
+				var fresh := coat(old)
+				if fresh:
+					if fresh!=old:
+						restore.append([shape,-2-i,old])
+						shape.surface_set_material(i,fresh)
+					count += 1
+		if glassy and not leafy:
+			var box := (node.global_transform*node.get_aabb()).size
+			if minf(box.x,box.z)>.6:
+				clear.append(node)
+		elif leafy or count==before:
+			airy.append(node)
+	return count
+
+## 비가 오면 1, 마르면 0. 비 갠 직후는 그 사이.
+func set_wet(amount: float) -> void:
+	for mat in coated:
+		mat.set_shader_parameter("finish_wet",amount)
+
+## 위에서 내려다본 지붕 높이. 처마와 상점가 지붕 밑은 비에 젖지 않는다.
+func set_cover(map: Texture2D,area: Vector4) -> void:
+	for mat in coated:
+		mat.set_shader_parameter("finish_cover",map)
+		mat.set_shader_parameter("finish_area",area)
+
+func undo() -> void:
+	for i in range(restore.size()-1,-1,-1):
+		var item: Array = restore[i]
+		if not is_instance_valid(item[0]):
+			continue
+		if item[0] is ShaderMaterial:
+			item[0].shader = item[2]
+		elif item[0] is Mesh:
+			item[0].surface_set_material(-2-int(item[1]),item[2])
+		elif item[1]==-1:
+			item[0].material_override = item[2]
+		else:
+			item[0].set_surface_override_material(item[1],item[2])
+	restore.clear()
+
+func coat(before: Material) -> ShaderMaterial:
+	if not before:
+		return null
+	if before is ShaderMaterial and before.shader==LEAF:
+		leafy = true
+		return null
+	if before is StandardMaterial3D and before.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not before.albedo_texture:
+		glassy = true
+		return null
+	if swaps.has(before):
+		return swaps[before]
+	var after: ShaderMaterial = null
+	if before is ShaderMaterial:
+		after = extend(before)
+	elif before is StandardMaterial3D:
+		after = replace(before)
+	swaps[before] = after
+	if after:
+		# 같은 메시를 나눠 쓰는 다른 물체에서 다시 만나도 한 번만 입힌다.
+		swaps[after] = after
+	if after and after not in fitted:
+		fitted[after] = true
+		after.set_shader_parameter("finish_detail",detail)
+		coated.append(after)
+	return after
+
+# 구역 셰이더의 fragment 끝에 공통 마감을 이어 붙인다. 원래 무늬 계산은 그대로 쓴다.
+func extend(source: ShaderMaterial) -> ShaderMaterial:
+	if not source.shader:
+		return null
+	var code := source.shader.code
+	if not codes.has(code):
+		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(code,source.shader.resource_path.get_base_dir())
+	if not codes[code]:
+		return null
+	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
+	var kind := source.shader.resource_path.get_file().get_basename()
+	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
+		source.set_shader_parameter("finish_drain",1.)
+	restore.append([source,0,source.shader])
+	source.shader = codes[code]
+	return source
+
+func joined(code: String,folder: String) -> Shader:
+	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
+		if code.contains(word):
+			return null
+	var start := code.find("void fragment")
+	if start<0:
+		return null
+	var depth := 0
+	var end := -1
+	for i in range(code.find("{",start),code.length()):
+		if code[i]=="{":
+			depth += 1
+		elif code[i]=="}":
+			depth -= 1
+			if depth==0:
+				end = i
+				break
+	if end<0:
+		return null
+	var glossy := not code.contains("ROUGHNESS")
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);\n\tfinish_shine = SPECULAR;\n"
+	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
+	var head := text.find(";",text.find("shader_type"))+1
+	text = text.substr(0,head)+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
+	# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
+	if folder.begins_with("res://"):
+		text = RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
+	var shader := Shader.new()
+	shader.code = text
+	return shader
+
+# 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
+func replace(source: StandardMaterial3D) -> ShaderMaterial:
+	if source.backlight_enabled or source.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or source.emission_enabled \
+			or source.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED or source.billboard_mode!=BaseMaterial3D.BILLBOARD_DISABLED:
+		return null
+	# 값이 똑같은 칠은 재질 하나를 나눠 쓴다. 상자마다 재질을 따로 만든 곳이 많다.
+	var key := [source.albedo_color,source.roughness,source.metallic,source.metallic_specular,source.cull_mode,source.albedo_texture,
+			source.normal_texture if source.normal_enabled else null,source.normal_scale,source.uv1_scale,source.uv1_offset,source.uv1_triplanar,
+			source.uv1_world_triplanar,source.vertex_color_use_as_albedo,source.vertex_color_is_srgb]
+	if paints.has(key):
+		return paints[key]
+	var after := ShaderMaterial.new()
+	paints[key] = after
+	var needs := PackedStringArray()
+	if source.albedo_texture:
+		needs.append("SKIN")
+		after.set_shader_parameter("skin",source.albedo_texture)
+		after.set_shader_parameter("mapping",1 if not source.uv1_triplanar else 2 if source.uv1_world_triplanar else 3)
+		after.set_shader_parameter("uv_scale",source.uv1_scale)
+		after.set_shader_parameter("uv_offset",source.uv1_offset)
+		if source.normal_enabled and source.normal_texture:
+			needs.append("DENTS")
+			after.set_shader_parameter("dents",source.normal_texture)
+			after.set_shader_parameter("dent_depth",source.normal_scale)
+	elif is_glass(source):
+		needs.append("GLASS")
+	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
+	after.set_shader_parameter("tint",source.albedo_color)
+	after.set_shader_parameter("rough",source.roughness)
+	after.set_shader_parameter("metal",source.metallic)
+	after.set_shader_parameter("shine",source.metallic_specular)
+	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
+	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
+	return after
+
+static func is_glass(source: StandardMaterial3D) -> bool:
+	var c := source.albedo_color
+	return not source.albedo_texture and c.to_html(false) in ["5d6462","4a4f55","4a5250"]
+
+# 공통 셰이더에서 필요한 부분만 켠 것. 종류마다 하나만 만든다.
+var surfaces: Dictionary = {}
+func surface(needs: PackedStringArray,both_sides: bool) -> Shader:
+	var key := "+".join(needs)+("|" if both_sides else "")
+	if not surfaces.has(key):
+		var head := "shader_type spatial;\n"
+		if both_sides:
+			head += "render_mode cull_disabled;\n"
+		for word in needs:
+			head += "#define "+word+"\n"
+		var shader := Shader.new()
+		shader.code = (preload("res://shaders/Surface.gdshader") as Shader).code.replace("shader_type spatial;\n",head)
+		surfaces[key] = shader
+	return surfaces[key]

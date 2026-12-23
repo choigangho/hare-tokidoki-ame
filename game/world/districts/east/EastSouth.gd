@@ -200,14 +200,13 @@ func umbrella_shop() -> void:
 	wrap_up(0,W,7.5,DEEP,"tile")
 	for i in 3:
 		b(.65+i*.985,1.36,-.05,.93,2.68,.03,"0#a79e89")
-		b(.65+i*.985,.12,-.030,.92,.22,.012,"5f7263")
 	for x: float in [.17,1.15,2.13,3.11]:
 		b(x,1.36,-.02,.06,2.70,.08,"a89c84")
 	b(1.64,2.72,-.01,3.0,.06,.10,"a89c84")
 	b(1.72,3.20,.03,3.44,.86,.06,WHITE)
 	b(1.72,3.66,.10,3.50,.10,.20,WHITE)
 	b(1.72,3.58,.07,3.46,.07,.14,"c4bdac")
-	block("傘と日傘　はやせ",1.72,3.20,.068,.30,"3a5a48",8)
+	old_shutter()
 	shut_notes([[1.63,1.60]],-.028,"定休日 水曜",[.65,1.635,2.62],.90,"UmbrellaNotes")
 	sash(.76,2.32,3.76,5.50,-.04,2,"dcd8cb","6d7a7a",.05)
 	b(1.54,4.62,.0,1.5,.05,.06,"dcd8cb")
@@ -256,6 +255,28 @@ func umbrella_shop() -> void:
 	for y: float in [4.6,6.4]:
 		b(8.35,y,.06,.08,.08,.30,IRON)
 	close("Umbrella_")
+
+# 낡은 세 짝 셔터(N242): 골마다 앉은 때, 아래쪽에 벗겨지다 남은 초록 칠, 기둥 옆으로 흐른 녹
+func old_shutter() -> void:
+	var odds := HareHouseOdds.new(wall)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 242
+	for i in 3:
+		var mid := .65+i*.985
+		for k in 32:
+			odds.box(Vector3(mid,.06+k*.083,-.0335),Vector3(.915,.016,.003),"857a63" if k>6 else "6f6350")
+		# 초록 칠은 아래로 갈수록 촘촘하고 칸마다 높이가 다르다.
+		var reach: float = [.42,.26,.50][i]
+		for k in 90:
+			var up := rng.randf()*rng.randf()
+			var wide := rng.randf_range(.03,.17)*(1.15-up)
+			var x := clampf(mid+rng.randf_range(-.45,.45),mid-.455+wide*.5,mid+.455-wide*.5)
+			odds.box(Vector3(x,.045+up*reach,-.0325+.0004*(k%5)),Vector3(wide,rng.randf_range(.008,.026),.002),["3f6a50","4c755a","35593f","5a7a62"][k%4])
+		for k in 26:
+			var x := mid+(rng.randf_range(.36,.45) if k%2 else -rng.randf_range(.36,.45))
+			odds.box(Vector3(x,rng.randf()*rng.randf()*1.3+.05,-.0305),Vector3(rng.randf_range(.006,.022),rng.randf_range(.02,.11),.002),["85694c","8f7656","77593f"][k%3])
+	odds.done("OldShutter")
+	add_child(odds)
 
 # --- 흰 타공막 아래로 뚫린 통로(N242 남동, N233 남서) ---------------------------
 
@@ -364,12 +385,8 @@ func dress_shop() -> void:
 	for x: float in [.78,4.02]:
 		gear.put("ac_round",wall*Transform3D(Basis.IDENTITY,Vector3(x,3.14,.10)))
 	# 2층 유리와 둥글게 자른 나무 벽
-	lit(.36,5.64,3.18,5.0,-DEEP+.03,glow("7d8a8c",.16))
-	b(1.95,3.98,-.18,2.9,1.55,.02,"c9c5b6")
-	b(2.55,4.05,-.15,.62,.50,.03,"c9403a")
-	b(2.55,4.18,-.14,1.04,.22,.03,"c9403a")
-	b(2.35,3.62,-.14,.34,.36,.03,"d9b24a")
-	b(3.20,3.68,-.14,.42,.46,.03,"3a3a44")
+	lit(.36,5.64,3.18,5.0,-DEEP+.03,glow("46525a",.14))
+	kimono_window()
 	for x: float in [.38,.98,3.12,4.18]:
 		b(x,4.10,-.06,.06,1.86,.06,"4d5450")
 	b(3.0,4.98,-.05,5.3,.07,.08,"4d5450")
@@ -471,6 +488,50 @@ func dress_goods() -> void:
 	goods.done("DressGoods")
 	add_child(goods)
 	block("新柄",2.27,1.68,-.048,.075,"2a2826",4)
+
+# 2층 창에 펼쳐 건 붉은 기모노와 유카타(N233). 양옆은 묶은 흰 커튼이다. 무늬는 추정이다.
+const KIMONO := [Vector2(-.07,1),Vector2(0,.93),Vector2(.07,1),Vector2(.50,.97),Vector2(.50,.52),Vector2(.17,.58),Vector2(.18,0),Vector2(-.18,0),Vector2(-.17,.58),Vector2(-.50,.52),Vector2(-.50,.97)]
+
+func kimono_window() -> void:
+	var goods := HareShopDisplay.new(wall)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 51
+	# 아래 허리벽과 뒤쪽의 어두운 유리에 비친 아케이드 뼈대
+	goods.box(Vector3(2.05,3.30,-.19),Vector3(2.15,.24,.02),"a9a690")
+	for i in 5:
+		goods.box(Vector3(1.10+i*.48,4.28,-.215),Vector3(.018,1.30,.004),"66757a")
+	for y: float in [3.95,4.35,4.75]:
+		goods.box(Vector3(2.05,y,-.214),Vector3(2.10,.016,.004),"66757a")
+	# 커튼 네 짝
+	for item: Array in [[.42,.96,1.],[1.02,1.34,1.],[2.80,3.08,-1.],[3.20,3.44,1.]]:
+		var n := 7
+		for i in n:
+			var x: float = lerpf(item[0],item[1],(i+.5)/n)
+			goods.box(Vector3(x,4.09,-.175+.012*(i%2)),Vector3((item[1]-item[0])/n+.004,1.72,.012),"cfcbbb" if i%2 else "bdb9a8")
+	goods.box(Vector3(2.05,4.90,-.17),Vector3(2.10,.16,.02),"c6c2b0")
+	# 유카타: 흰 바탕에 남색 무늬
+	goods.cloth(Vector3(1.62,3.52,-.16),Vector2(.80,.98),KIMONO,"cfccbd",.04)
+	for i in 46:
+		var sleeve := i%2==0
+		var x := rng.randf_range(-.36,.36) if sleeve else rng.randf_range(-.11,.11)
+		var y := rng.randf_range(.60,.93) if sleeve else rng.randf_range(.03,.60)
+		goods.ball(Vector3(1.62+x,3.52+y*.98,-.148+.04*(1.-absf(x)/.40)*.8),Vector3(.017,.021,.004),["5a7690","3f5a78","8d8a6c"][i%3])
+	# 붉은 기모노: 흰 매화 무늬와 짙은 띠
+	goods.cloth(Vector3(2.36,3.50,-.13),Vector2(.94,1.06),KIMONO,"b32f38",.045)
+	for i in 40:
+		var sleeve := i%2==0
+		var x := rng.randf_range(-.42,.42) if sleeve else rng.randf_range(-.13,.13)
+		var y := rng.randf_range(.62,.93) if sleeve else rng.randf_range(.03,.60)
+		goods.ball(Vector3(2.36+x,3.50+y*1.06,-.115+.045*(1.-absf(x)/.47)*.8),Vector3(.020,.020,.004)*rng.randf_range(.7,1.5),["ead9d2","e0a8a0","d8b35a"][i%3])
+	goods.rod(Vector3(1.86,4.555,-.15),Vector3(2.86,4.555,-.15),.010,.010,"5a4030",6)
+	# 접어 세운 천 둘: 주황 동그라미와 둥근 무늬
+	goods.box(Vector3(1.98,3.52,-.10),Vector3(.30,.44,.012),"d6d1bf")
+	goods.ball(Vector3(1.98,3.50,-.095),Vector3(.075,.075,.004),"c98a48")
+	goods.box(Vector3(2.78,3.50,-.10),Vector3(.28,.42,.012),"3a3330")
+	for item: Array in [[.115,"d8d2c0"],[.085,"3a3330"],[.055,"c9803a"]]:
+		goods.ball(Vector3(2.78,3.52,-.095+.004*(.12-float(item[0]))*30.),Vector3(item[0],item[0],.004),item[1])
+	goods.done("KimonoWindow")
+	add_child(goods)
 
 # 끝이 뾰족한 잎을 타원 안에 흩는다.
 func leaves(goods: HareShopDisplay,at: Vector3,spread: Vector3,count: int,long: float,tints: Array,rng: RandomNumberGenerator) -> void:
