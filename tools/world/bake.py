@@ -251,7 +251,7 @@ def read(path, *, street=False, scatter=False):
             if path.name=='SM_Terrain.glb' and m['name']=='W_ishizumi':
                 pos = port_fork.corner(pos)
             if path.name=="SM_Terrain.glb":
-                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos)
+                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos,scatter)
             pos = rail_walk.tower_foot(m["name"],pos)
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
@@ -982,6 +982,7 @@ def bake(tmp):
     trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(high_street.seat_plants(json.loads(trees.read_text())+bank)+high_street.bank_grass()),tmp/"world_v11.json"),separators=(",",":")))
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)
+    trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
