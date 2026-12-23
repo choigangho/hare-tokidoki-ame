@@ -65,7 +65,7 @@ func run() -> void:
 	await school()
 	await kiriya()
 	await gym()
-	boiler()
+	await boiler()
 	quit(1 if failed else 0)
 
 # 바깥 문 앞에 세우고 그 문으로 들어간다.
@@ -197,11 +197,11 @@ func gym() -> void:
 	walk(porch,"다시 유리문")
 	await go(0,before,"유리문")
 
-# 바깥 문은 아직 없다. 위 참에 세워 계단으로 내려가 뒷문까지 갔다가 되돌아온다.
+# 뒤채 박공의 철문으로 들어가 계단을 내려가 뒷문까지 갔다가 되돌아 나온다.
 func boiler() -> void:
 	region = Rect2i(-2,-2,42,58)
-	check(rooms.load_room("boiler"),"보일러실 만들기")
-	rooms.stand(Vector3(1.81,2.9,.45),Vector3(0,0,1))
+	var before := get_node_count()
+	await come("boiler",0,"보일러실 철문")
 	check(absf(rooms.foot_in()-2.9)<.01,"위 참 높이 %.2f" % rooms.foot_in())
 	push([Vector2(1.81,.45)],Rect2(1.1,0,2.7,5.4),2.9)
 	rooms.stand(Vector3(1.81,2.9,.45),Vector3(0,0,1))
@@ -217,4 +217,4 @@ func boiler() -> void:
 	walk(Vector2(3.31,.5),"다시 계단 위")
 	walk(Vector2(1.81,.45),"위 문")
 	check(absf(rooms.foot_in()-2.9)<.01,"위 참으로 돌아옴")
-	rooms.drop_room()
+	await go(0,before,"철문")

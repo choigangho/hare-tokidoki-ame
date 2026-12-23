@@ -80,7 +80,7 @@ def listed():
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # 골목 석축과 모서리돌, TeaLane.gd의 문 유리(tools/world/lane_skins.py)
-    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_stone_aged','p_conc_streaked','p_glass_leaf'):
+    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_stone_aged','p_conc_streaked','p_asphalt_worn','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # ShrineBack.gd의 덤불 잔가지

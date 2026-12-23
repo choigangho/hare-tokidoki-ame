@@ -224,6 +224,8 @@ func build(grain: Texture2D) -> void:
 	front.transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),PATH[9])
 	Rear.build(front,stone)
 	Rear.lane(front,asphalt,stone)
+	# 뒤채 동쪽 박공의 보일러실 문
+	preload("res://world/rooms/BoilerDoor.gd").fit(front)
 	rock_wall(front,stone)
 	yard_face(front,stone)
 	long_bank(front,stone)
