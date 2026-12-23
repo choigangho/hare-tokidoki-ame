@@ -1457,7 +1457,7 @@ func check_rail_landing() -> void:
 			push_error("[town] N244~246 계단 옆 경계 누락 "+str(probe))
 			failed = true
 			return
-	# N224·225. 목욕탕 쪽 난간부터 대문과 블록담 사이를 지나 38단 위 참까지.
+	# N224·225. 목욕탕 쪽 난간부터 대문과 블록담 사이를 지나 36단 위 참까지.
 	var lane := PackedVector3Array()
 	for t: float in [19.18,20.17,21.12,22.49,23.58,24.47]:
 		lane.append(stair.to_global(Vector3(-.055*maxf(t-21.,0.),0,-t)))
@@ -1478,7 +1478,7 @@ func check_rail_landing() -> void:
 			through.append(point)
 	lane.reverse()
 	through.append_array(lane)
-	for t: float in [13.76,12.55,10.02,9.3,6.9,2.41,.72]:
+	for t: float in [13.76,12.55,10.02,9.5,8.12,7.69,6.9,2.41,.72]:
 		through.append(stair.to_global(Vector3(0,0,-t)))
 	follow_three_lines(through,.12)
 	if failed: return
@@ -1496,7 +1496,7 @@ func check_rail_landing() -> void:
 					pieces.append(box)
 	for offset: float in [-.25,0.,.25]:
 		var line := PackedVector3Array([stair.to_global(Vector3(offset,0,-.72))])
-		for run: Array in [[.86,2.41,6.08,6.95,5],[6.9,9.3,6.95,8.7,10],[10.02,12.55,8.7,10.55,10],[13.76,18.69,10.55,12.81,13]]:
+		for run: Array in [[.86,2.41,6.08,6.95,5],[6.9,7.69,6.95,7.15,1],[7.69,8.12,7.15,7.35,1],[8.12,9.5,7.35,8.7,6],[10.02,12.55,8.7,10.55,10],[13.76,18.69,10.55,12.81,13]]:
 			var count: int = run[4]
 			for j in count:
 				var t := lerpf(run[0],run[1],(j+.5)/count)
@@ -1522,6 +1522,13 @@ func check_rail_landing() -> void:
 				push_error("[town] N256 긴 참 높이 오류")
 				failed = true
 				return
+		for point: Vector2 in [Vector2(7.04,7.15),Vector2(7.54,7.15),Vector2(7.85,7.35),Vector2(9.79,8.7)]:
+			var foot := stair.to_global(Vector3(offset,0,-point.x))
+			var height := town.walker.height_at(Vector2(foot.x,foot.z))
+			if not is_finite(height) or absf(height-point.y)>.025:
+				push_error("[town] N257 문 앞 긴 두 단 또는 위 참 높이 오류 "+str(point))
+				failed = true
+				return
 		line.append(stair.to_global(Vector3(offset,0,-20.18-offset)))
 		line.append(stair.to_global(Vector3(-1.06,0,-20.18-offset)))
 		lookout_round_trip(line)
@@ -1540,7 +1547,7 @@ func check_rail_landing() -> void:
 				push_error("[town] N256 옹벽 통과 가능 "+str(wall))
 				failed = true
 				return
-	print("[town] 선로 계단 38단 높이와 윗집 현관 세 줄 왕복 통과")
+	print("[town] 선로 계단 36단 높이와 윗집 현관 세 줄 왕복 통과")
 
 func check_bath_corner() -> void:
 	var bend := PackedVector3Array([Vector3(202.53,0,-114.19),Vector3(201.41,0,-117.17),
@@ -7350,18 +7357,26 @@ func check_rail_lane() -> void:
 		failed = true
 	var last := 6.08
 	var count := 0
+	var inner := 0
 	for i in range(193):
 		var at := Vector2(210.38,-85.50).lerp(Vector2(205.72,-104.10),i/192.)
 		var h := town.walker.height_at(at)
-		if not is_finite(h) or h-last>.205 or h-last< -.05:
+		# N257의 긴 두 단 바로 위 여섯 단만 22.5cm. 보행 지도는 cm 단위다.
+		var t := at.distance_to(Vector2(210.38,-85.50))
+		var inside := t>=8.04 and t<=9.48
+		var rise := h-last
+		if inside and rise>.12:
+			inner+=1
+		var invalid := absf(rise-.225)>.006 if inside and rise>.12 else rise>.205
+		if not is_finite(h) or invalid or rise< -.05:
 			push_error("[town] 샛골목 단차 오류 "+str(at))
 			failed = true
 			break
 		if h-last>.12:
 			count+=1
 		last = h
-	if count!=38:
-		push_error("[town] 샛골목 단 수 오류 "+str(count))
+	if count!=36 or inner!=6:
+		push_error("[town] 샛골목 단 수 오류 "+str(count)+" 안쪽 "+str(inner))
 		failed = true
 
 func check_press() -> void:

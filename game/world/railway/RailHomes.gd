@@ -281,14 +281,18 @@ func inner_lane(plants: Array) -> void:
 		var z := -4.73-.437*i
 		piece(Vector3(.695,y-.81,z),Vector3(.144,1.62,.437),PLASTER)
 		piece(Vector3(.695,y,z),Vector3(.158,.046,.437),"888278")
-	for i in 5:
-		piece(Vector3(.711,7.234+.172*i,-7.268-i*.24),Vector3(.169,1.612,.24),PLASTER)
-	# 홈줄이 남아 있던 안쪽 열 단에 마모된 덧면을 맞춘다.
-	for i in 10:
-		var y := 6.95+.175*(i+1)
-		var t := 6.9+i*.24
-		piece(Vector3(0,y+.004,-t-.12),Vector3(1.194,.012,.236),PLASTER)
-		piece(Vector3(0,y-.081,-t-.009),Vector3(1.20,.167,.016),PLASTER)
+	# N245·257. 현관까지의 높이는 유지하고 긴 두 디딤판 다음부터 간격을 좁힌다.
+	for flight: Array in [[6.9,7.69,6.95,7.15,1],[7.69,8.12,7.15,7.35,1],[8.12,9.50,7.35,8.70,6]]:
+		var n: int = flight[4]
+		var depth := (float(flight[1])-float(flight[0]))/n
+		var rise := (float(flight[3])-float(flight[2]))/n
+		for i in n:
+			var y := float(flight[2])+rise*(i+1)
+			var t := float(flight[0])+i*depth
+			piece(Vector3(0,y+.004,-t-depth*.5),Vector3(1.194,.012,depth-.004),PLASTER)
+			piece(Vector3(0,y-rise*.5,-t-.009),Vector3(1.20,rise-.004,.016),PLASTER)
+			if t<8.6:
+				piece(Vector3(.711,y-.17,-t-depth*.5),Vector3(.169,1.43,depth),PLASTER)
 	# 왼쪽 낡은 목조 옆문과 창 위 작은 처마.
 	piece(Vector3(-.86,8.37,-5.165),Vector3(.34,3.02,4.49),"493129")
 	for i in 13:
@@ -335,11 +339,10 @@ func inner_lane(plants: Array) -> void:
 func tin_panels() -> void:
 	var mat := StandardMaterial3D.new()
 	var file := "res://assets/fab/RustyCorrugated/T_teckfepq_1k_B.png"
-	var img := Image.new()
-	if not FileAccess.file_exists(file) or img.load(ProjectSettings.globalize_path(file))!=OK:
-		img.load(ProjectSettings.globalize_path("res://assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg"))
-	img.generate_mipmaps()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
+	if FileAccess.file_exists(file):
+		mat.albedo_texture = HarePictures.file(ProjectSettings.globalize_path(file))
+	if not mat.albedo_texture:
+		mat.albedo_texture = HarePictures.file(ProjectSettings.globalize_path("res://assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg"))
 	mat.albedo_color = Color(1.21,.67,.36)
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = .84

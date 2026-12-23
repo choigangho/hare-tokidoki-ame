@@ -9,7 +9,9 @@ AXIS /= np.linalg.norm(AXIS)
 RIGHT = np.array([AXIS[1],-AXIS[0]])
 HALF = .737
 # 거리, 높이, 단 수. 현관 앞에서는 턱 없이 옆으로 비킬 수 있도록 한다.
-FLIGHTS = [(0.86,2.41,6.08,6.95,5), (6.90,9.30,6.95,8.70,10), (10.02,12.55,8.70,10.55,10),
+# N245·257. 문 앞 두 단은 간격이 넓고 그 뒤부터 여섯 단이 이어진다.
+FLIGHTS = [(0.86,2.41,6.08,6.95,5), (6.90,7.69,6.95,7.15,1),
+           (7.69,8.12,7.15,7.35,1), (8.12,9.50,7.35,8.70,6), (10.02,12.55,8.70,10.55,10),
            (13.76,18.69,10.55,12.81,13)]
 START,END = .44,19.23
 
@@ -110,8 +112,9 @@ def build(groups):
             box(side*.674,(a+b)/2,h+.007,.124,b-a,.022,cap)
 
     last = START
-    for j,(a,b,lo,hi,n) in enumerate(FLIGHTS):
-        slab(last,a,lo)
+    for a,b,lo,hi,n in FLIGHTS:
+        if a>last:
+            slab(last,a,lo)
         last = b
         run,rise = (b-a)/n,(hi-lo)/n
         for i in range(n):
@@ -122,14 +125,14 @@ def build(groups):
             for offset in (.039,.060,.081):
                 box(0,t+offset,h+.001,1.19,.008,.003,seam)
         # N256 입구 다섯 단은 콘크리트 담을 따라 오른 뒤 N257의 긴 참과 안쪽 담으로 이어진다.
-        if j in (0,1):
+        if hi<=8.70:
             continue
         # 동쪽 집 옆의 낙차를 따라 세우고 현관 앞에서는 끊는다.
         x = .665
         angle = np.arctan2(hi-lo,b-a)
         # B2395의 여닫이문은 참보다 네 단 아래에서 시작한다. 마지막 기둥과
         # 손잡이, 하부 턱을 같은 단에서 끝내고 문 앞은 옆으로 열어 둔다.
-        stop = n-4 if j==2 else n
+        stop = n-4 if a==10.02 else n
         end = a+stop*run
         mid = lo+(stop+1)*rise/2
         length = np.hypot(stop*run,stop*rise)
