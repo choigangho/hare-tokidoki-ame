@@ -32,6 +32,7 @@ func build_hill(village: Node3D,height: Callable) -> void:
 	cottage()
 	wall = Transform3D.IDENTITY
 	bank_foot()
+	stair_ivy()
 	mesh_panels()
 	finish_tubes(tubes,12)
 	gear.finish()
@@ -360,3 +361,36 @@ func bank_foot() -> void:
 		var t := 33.6+i*.69
 		var p := o+u*t+n*(18.75+.35*sin(i*2.3))
 		plant(border,Vector3(p.x,float(top_at.call(p))-.05,-p.y),1.25+.45*sin(i*1.9))
+
+# 참배 돌계단 동쪽 낮은 담의 바깥면을 덮는 담쟁이. 빈터에서 맨 콘크리트만 보이던 자리다.
+# 점은 담 바깥 윗모서리(동, 높이, 남)로, ShrineSteps.gd parapet과 같은 디딤돌 끝에서 얻었다.
+const IVY_EDGE := [Vector3(302.32,7.69,-143.05),Vector3(301.45,8.71,-144.84),Vector3(300.23,9.73,-147.37),Vector3(299.27,10.75,-149.36),Vector3(298.45,11.77,-151.05),Vector3(297.67,12.78,-152.66)]
+# 담을 따라 잰 자리, 폭, 늘어지는 길이
+const IVY := [[1.2,1.1,.5],[3.1,1.9,.85],[5.0,.8,.55],[6.6,2.3,1.05],[8.7,1.2,.7],[10.2,1.3,1.0]]
+
+func stair_ivy() -> void:
+	var ivy := preload("res://world/nature/BankPlants.gd").new()
+	ivy.name = "StairIvy"
+	add_child(ivy)
+	var rng: RandomNumberGenerator = ivy.leaves.rng
+	rng.seed = 16473
+	var from := 0.
+	for i in range(1,IVY_EDGE.size()):
+		var a: Vector3 = IVY_EDGE[i-1]
+		var c: Vector3 = IVY_EDGE[i]
+		var along := (a-c)*Vector3(1,0,1)
+		var width := along.length()
+		along = along.normalized()
+		# x는 담을 따라, z는 바깥(빈터 쪽)
+		var axes := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+		if axes.z.x<0.:
+			axes = Basis(-along,Vector3.UP,-axes.z)
+		var count := ceili(width/.10)
+		for k in count:
+			var t := (k+.5)/count
+			for patch: Array in IVY:
+				var u: float = absf(from+t*width-patch[0])*2./patch[1]
+				if u<1.:
+					ivy.tendril(ivy,a.lerp(c,t)-Vector3.UP*.02,patch[2]*(1.-.65*u*u)*rng.randf_range(.5,1.25),rng.randf()*TAU,true,axes)
+		from += width
+	ivy.finish_bank()
