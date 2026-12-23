@@ -134,14 +134,21 @@ LOW = [(274.29, 80.257),(270.24, 78.367),(268.88, 78.967),(265.5,87.18),(270.16,
 def lower_roof(name,pos):
     if not name.startswith('H_') or not len(pos):
         return pos
-    q = np.stack([pos[:,0],-pos[:,2]],axis=1); hit = pos[:,1]>9.35
+    q = np.stack([pos[:,0],-pos[:,2]],axis=1); near = pos[:,1]>9.05
     for i,(a,b) in enumerate(zip(LOW,LOW[1:]+LOW[:1])):
         a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u)
         # 이웃 B2497과 맞닿은 변은 이웃 벽을 건드리지 않는다.
-        hit &= (q-a)@np.array((-u[1],u[0]))<(.42 if i==4 else .95)
-    if not hit.any():
+        near &= (q-a)@np.array((-u[1],u[0]))<(.42 if i==4 else .95)
+    if not near.any():
         return pos
+    hit = near&(pos[:,1]>9.35)
     pos = pos.copy(); pos[hit,1] = 9.35+(pos[hit,1]-9.35)*.02
+    # 길과 계단 쪽 세 변은 새 앞면(StairFront.gd)이 지붕 위까지 올라간다. 밖으로 나온 옛 처마를 벽까지 당긴다.
+    for a,b in zip(LOW[:3],LOW[1:4]):
+        a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u); out = np.array((-u[1],u[0]))
+        over = np.where(near,np.maximum((q-a)@out-.03,0),0)
+        q = q-over[:,None]*out
+    pos[near,0] = q[near,0]; pos[near,2] = -q[near,1]
     return pos
 
 

@@ -361,7 +361,7 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 # --- 나무 ---------------------------------------------------------------
 
 # 한 장씩 겹쳐 올린 가로 널. 아래쪽이 앞으로 나오고 이음매가 줄마다 어긋난다.
-func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := .016,vary := .12) -> void:
+func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := .016,vary := .12,skin := "wood") -> void:
 	var base := Color(tint)
 	var count := ceili((area[3]-area[2])/pitch)
 	for i in count:
@@ -390,10 +390,10 @@ func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := 
 				var lift := z+dice.randf_range(-.0015,.0015)
 				var u := Vector3(stop-x-.003,0,0)
 				# 겉면, 아래 두께, 마구리
-				patch("wood",Vector3(x,y0,lift+thick),u,Vector3(0,y1-y0+.006,-thick*.85),shown,.4,seed)
-				patch("wood",Vector3(x,y0,lift),u,Vector3(0,0,thick),shown.darkened(.55),.6,seed)
-				patch("wood",Vector3(stop-.003,y0,lift+thick),Vector3(0,0,-thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
-				patch("wood",Vector3(x,y0,lift),Vector3(0,0,thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
+				patch(skin,Vector3(x,y0,lift+thick),u,Vector3(0,y1-y0+.006,-thick*.85),shown,.4,seed)
+				patch(skin,Vector3(x,y0,lift),u,Vector3(0,0,thick),shown.darkened(.55),.6,seed)
+				patch(skin,Vector3(stop-.003,y0,lift+thick),Vector3(0,0,-thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
+				patch(skin,Vector3(x,y0,lift),Vector3(0,0,thick),Vector3(0,y1-y0,0),shown.darkened(.5),1.,seed)
 				for px: float in [x+.035,stop-.04]:
 					stud(Vector3(px,y0+.032,lift+thick*.82),.0045,shown.darkened(.6),"bare")
 				x = stop
