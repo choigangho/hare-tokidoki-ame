@@ -37,6 +37,18 @@ BEDS = [LineString([(268.4,212.6),(272.2,211.6),(276.4,213.6),(281.5,215.8)]),Li
 FLOWERS = Polygon([(293.9,219.4),(296.6,219.7),(300.2,221.1),(302.4,222.3),(301.8,226.3),(299.4,226.2),(293.6,223.7)])
 
 
+def lower(name,pos):
+    """윗마당 턱 앞에서 둔덕처럼 부푼 마당을 고르고, 턱 바로 앞 3m만 비탈로 남긴다."""
+    if name!='T_ground':
+        return pos
+    x,y = pos[:,0],-pos[:,2]
+    near = (x>280.9)&(x<292.6)&(y>214)&(y<222.05)&(pos[:,1]>25)&(pos[:,1]<26.2)
+    if near.any():
+        pos = pos.copy()
+        pos[near,1] = np.minimum(pos[near,1],np.interp(y[near],[218.8,220,221,222],[25.40,25.54,25.71,25.9]))
+    return pos
+
+
 def paving(z,mask,x0,y0,scale):
     left,low = 268,191
     iy,ix = np.indices((14*scale,14*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
