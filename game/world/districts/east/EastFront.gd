@@ -183,6 +183,30 @@ func film(points: Array,tint: String) -> void:
 	for k: int in [0,2,1,0,3,2]:
 		panes_of[tint].add_vertex(wall*(points[k] as Vector3))
 
+# 닫힌 셔터의 살림: 종이 안내문, 우편구, 자물쇠와 손잡이, 밑단의 고무띠.
+# notes는 안내문의 [x,y], panels는 셔터 짝의 가운데 x, broad는 한 짝의 폭이다.
+func shut_notes(notes: Array,z: float,words: String,panels: Array,broad: float,label: String) -> void:
+	var odds := HareShopDisplay.new(wall)
+	for i in notes.size():
+		odds.paper(Vector3(notes[i][0],notes[i][1],z),Vector2(.32,.24),i+panels.size()*7,"eceae2",.62)
+		block(words,notes[i][0],notes[i][1]+.045,z+.008,minf(.055,.27/words.length()),"8a2f28" if i==0 else "3a3833",2)
+	broad = minf(broad,1.60)
+	for i in panels.size():
+		var x: float = panels[i]
+		odds.box(Vector3(x,.72,z),Vector3(.20,.055,.010),"5c5b55")
+		odds.box(Vector3(x,.735,z+.010),Vector3(.13,.014,.016),"b5b5ae")
+		odds.box(Vector3(x+.17,.72,z+.004),Vector3(.045,.045,.012),"8d8a7e")
+		odds.box(Vector3(x,.022,z+.012),Vector3(broad-.03,.044,.03),"3a3936")
+	if panels.is_empty():
+		odds.done(label)
+		add_child(odds)
+		return
+	var slot: float = panels[-1]
+	odds.box(Vector3(slot,1.12,z),Vector3(.30,.085,.014),"a9aaa4")
+	odds.box(Vector3(slot,1.12,z+.009),Vector3(.24,.030,.006),"3a3b39")
+	odds.done(label)
+	add_child(odds)
+
 # 창틀과 유리. 뒤에 어두운 판이나 커튼을 둔다.
 func sash(x0: float,x1: float,y0: float,y1: float,z: float,count: int,tint: String,back := "39464b",thick := .05) -> void:
 	var m := (x0+x1)*.5
