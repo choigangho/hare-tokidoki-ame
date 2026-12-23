@@ -105,9 +105,6 @@ func tower(house: Dictionary,height: Callable) -> void:
 	hang("ticket_machine",1.30,ground(1.30,.35,height),-.30)
 	for x: float in [1.0,1.30,1.60]:
 		feet.append(wall*Vector3(x,ground(x,.2,height),.14))
-	var front := Vector2(wall.basis.z.x,wall.basis.z.z)
-	var p := wall*Vector3(1.30,0,.31)
-	grime(Vector2(p.x,p.z),front,Vector2.ZERO,Vector2(1.30,.30),.85)
 	var w := face(house,1,3.2)
 	hang("flood_box",.62,4.36,.10)
 	hang("cable_coil",w-.16,4.25,.10)
