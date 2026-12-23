@@ -49,6 +49,15 @@ const VIEWS := {
 		steps=[Vector3(1.5,1.56,3.4),Vector3(3.4,1.5,.8)],
 		bath=[Vector3(1.6,1.56,1.2),Vector3(3.3,1.4,5.2)],
 	},
+	backstairs={
+		top=[Vector3(.62,10.51,18.6),Vector3(.7,6.6,11.)],
+		middle=[Vector3(.60,7.47,12.4),Vector3(.72,3.6,5.)],
+		moss=[Vector3(.98,1.56,1.62),Vector3(.0,1.12,.80)],
+		foot=[Vector3(.62,1.56,.55),Vector3(.68,4.6,8.)],
+		rest=[Vector3(.62,4.60,7.2),Vector3(.75,2.2,1.0)],
+		end=[Vector3(.70,1.95,2.4),Vector3(.62,1.0,.0)],
+		back=[Vector3(.75,10.0,17.2),Vector3(.68,9.9,19.5)],
+	},
 	gym={
 		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],
 		lost=[Vector3(-2.3,1.41,10.3),Vector3(-.3,.8,10.0)],
@@ -91,6 +100,8 @@ func run() -> void:
 		room.transform = HareRooms.frame(which)
 		town.add_child(room)
 		room.build(which)
+		if room.facts.get("closed",false):
+			town.camera.cull_mask = HareRoom.INSIDE
 	else:
 		town = Town.new()
 		root.add_child(town)
