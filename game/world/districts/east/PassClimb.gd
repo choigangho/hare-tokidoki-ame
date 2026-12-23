@@ -302,10 +302,12 @@ func low_house() -> void:
 	wall = Transform3D.IDENTITY
 
 # 바깥 네모(x0..x1, z0..z1)의 처마에서 안쪽 네모까지 오르는 네 면의 기와지붕
-func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,tint := "c4c8c8") -> void:
+func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,shade := Color(.315,.325,.335)) -> void:
 	var outer := [Vector3(x0,eave,z1),Vector3(x1,eave,z1),Vector3(x1,eave,z0),Vector3(x0,eave,z0)]
 	var inner := [Vector3(u0,peak,v1),Vector3(u1,peak,v1),Vector3(u1,peak,v0),Vector3(u0,peak,v0)]
-	var cells := []
+	var under := []
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 4:
 		var j := (i+1)%4
 		var a: Vector3 = outer[i]
@@ -315,18 +317,19 @@ func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: f
 		var u := (c-a).normalized()
 		var v := (e-a)-u*(e-a).dot(u)
 		var up := v.normalized()
-		var uv := func(p: Vector3) -> Vector2: return Vector2((p-a).dot(u),-(p-a).dot(up))
-		cells.append([[a,c,d,e],[uv.call(a),uv.call(c),uv.call(d),uv.call(e)]])
+		var long := v.length()
+		var spot := func(p: Vector3) -> Vector2: return Vector2((p-a).dot(u),long-(p-a).dot(up))
+		pantiles(tool,wall*(a+v),wall.basis*u,wall.basis*-up,a.distance_to(c),long,4,PackedVector2Array([spot.call(a),spot.call(c),spot.call(d),spot.call(e)]),shade)
+		# 처마 밑에서 기와 뒷면이 비치지 않게 막는 널
+		under.append([[a,c,d,e].map(func(p: Vector3) -> Vector3: return p-Vector3.UP*.03),[spot.call(a),spot.call(c),spot.call(d),spot.call(e)]])
 		# 처마 끝과 추녀마루
 		bar(a-Vector3.UP*.05,c-Vector3.UP*.05,.10,"4a4640")
-		bar(a+Vector3.UP*.07,e+Vector3.UP*.07,.15,"3a3e42")
-	var skin := gen("p_kawara_ibushi",1.8,true)
-	# 볕에서 골마다 희푸르게 번쩍이지 않게 이웃 기와의 밝기와 거칠기에 맞춘다.
-	skin.albedo_color = Color(tint)*Color(1.72,1.66,1.56)
-	skin.roughness = .92
-	skin.metallic_specular = .22
-	skin.normal_scale = .6
-	sheet(cells,skin,"PassTiles")
+		bar(a+Vector3.UP*.09,e+Vector3.UP*.09,.17,"3a3e42")
+	tiled(tool,"PassTiles",.85)
+	var board := StandardMaterial3D.new()
+	board.albedo_color = Color("6b5c4c")
+	board.roughness = .95
+	sheet(under,board,"PassEaves")
 
 # --- 풀과 덩굴 --------------------------------------------------------------
 
