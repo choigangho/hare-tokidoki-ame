@@ -50,7 +50,8 @@ void fragment() {
 		float s = fract(q.y/.165);
 		float show = clamp(1.5-fwidth(q.y)/.08,0.,1.);
 		float brick = floor(q.y/.165);
-		col *= .78+.44*fract(sin(brick*41.3+floor(q.x/.55+brick*.37)*17.1)*917.);
+		// 널 한 장은 1.8 m. 짧고 얼룩덜룩하면 벽돌로 보인다.
+		col *= .90+.20*fract(sin(brick*41.3+floor(q.x/1.82+brick*.37)*17.1)*917.);
 		col *= mix(1.,.5+.6*smoothstep(0.,.18,s),show);
 		bump = -.18*show;
 	} else if (kind==4) {
