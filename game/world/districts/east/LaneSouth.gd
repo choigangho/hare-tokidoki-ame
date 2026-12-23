@@ -116,11 +116,12 @@ func drapery(x0: float,x1: float,y0: float,y1: float,z: float,seed_index: int) -
 	var tint := Color.WHITE
 	for i in count+1:
 		var x := lerpf(x0,x1,float(i)/count)
-		var t := x*TAU/.115+seed_index*1.7
+		# 주름 폭이 고르지 않게 박자를 조금씩 민다.
+		var t := x*TAU/.098+seed_index*1.7+1.1*sin(x*7.3+seed_index)
 		var deep := z+.011*sin(t+.8*sin(t*.31))+.004*sin(t*2.3)
 		var next := Vector3(x,0,deep)
 		# 그늘진 골목이라 햇빛만으로는 주름이 안 보인다. 골 안쪽을 어둡게 칠한다.
-		var shade := Color("6f7467").lerp(Color("c3c8b6"),smoothstep(-.013,.012,deep-z))
+		var shade := Color("454a40").lerp(Color("8f9482"),smoothstep(-.013,.012,deep-z))
 		if i:
 			for item: Array in [[last,y0,tint],[next,y1,shade],[next,y0,shade],[last,y0,tint],[last,y1,tint],[next,y1,shade]]:
 				var at: Vector3 = item[0]

@@ -400,7 +400,7 @@ func fish_front() -> void:
 	for i in 22:
 		b(1.75+i*.245,.02+LIFT,.24,.235,.12,.22,["8f5a45","a06a52","7f4e3d"][i%3])
 	for item: Array in [[1.35,.30],[1.78,.36],[6.55,.34],[6.95,.30]]:
-		b(item[0],.16+LIFT,.42,.26,.24,.24,"a3603f" if item[1]>.32 else "cfcabd")
+		put("pot_geranium" if item[1]>.32 else "pot_shrub",item[0],.04+LIFT,.42,"ffffff",item[0]*2.3,.80 if item[1]>.32 else .52)
 	# 오른쪽 셔터와 계량기
 	b(7.72,1.12+LIFT,.14,1.36,2.24,.04,SHADE)
 	shutter(7.06,1.32,LIFT-.02,1.66+LIFT,"0#c2bfb4",.17)
