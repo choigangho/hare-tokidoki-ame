@@ -148,9 +148,6 @@ func lane_paving() -> void:
 			cell.append([Vector3(right,y,-n),Vector2(n,right)])
 		rows.append([cell[0],cell[2],cell[3],cell[1]])
 	tile_sheet(rows,"PassPaving")
-	# 배수구 덮개
-	for run: float in [9.0,17.2]:
-		grate(lane_at(run)+Vector3(-.10,.016,0),Vector2(.0,1.),Vector2(.75,.42),lane_height(-lane_at(run).z+.4)-lane_height(-lane_at(run).z-.4))
 
 func grate(p: Vector3,up: Vector2,size: Vector2,rise := 0.) -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(up.y,-up.x))*Basis(Vector3.RIGHT,atan2(rise,.8))
@@ -232,10 +229,6 @@ func west_stones(village: Node3D) -> void:
 		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
 	# 낮은 단 위의 회색 난간 울타리
 	fence_line([Vector2(238.75,154.9),Vector2(238.78,156.5)],[19.2,19.2],1.0,GALVANIZED)
-	# 흰 빗물관. 벽을 따라 눕고 이음매가 셋이다.
-	var foot := Vector3(line_x(WEST_LINE,160.1)+.13,lane_height(160.1)+.02,-160.1)
-	var head := Vector3(line_x(WEST_LINE,160.35)-LEAN_WEST*5.9+.13,22.8,-160.35)
-	drain_pipe(foot,head,.058,[.44,.80])
 	# 콘크리트 턱과 벽 사이를 흙으로 채운다. 밖은 교사 옆 마당이다.
 	for i in range(3,9):
 		var a: Vector2 = WEST_LINE[i]
@@ -249,10 +242,6 @@ func west_stones(village: Node3D) -> void:
 		[23.2,23.2,23.2,23.2],1.25,FENCE_GREEN)
 	# 석축을 타고 내려오는 검은 빗물관
 	gear.pipe([Vector3(240.72,22.95,-176.0),Vector3(240.98,21.3,-175.5),Vector3(241.05,19.3,-174.9),Vector3(241.0,18.25,-174.7)],.065,"24282c")
-	# 어귀의 낮은 손잡이
-	for p: Vector2 in [Vector2(239.95,162.6),Vector2(239.98,163.6)]:
-		piece(Vector3(p.x,lane_height(p.y)+.42,-p.y),Vector3(.045,.86,.045),"5d4c42")
-	span(Vector3(239.95,lane_height(162.6)+.85,-162.6),Vector3(239.98,lane_height(163.6)+.85,-163.6),.05,.05,"5d4c42")
 
 # 곧은 굵은 관. joints는 이음매 자리(0~1)다.
 func drain_pipe(foot: Vector3,head: Vector3,r: float,joints: Array,tint:="d5d6d0") -> void:
@@ -297,9 +286,6 @@ func east_ledge(village: Node3D) -> void:
 	for i in tops.size()-1:
 		StoneFace.cement(st,tops[i]+Vector3(.12,-.02,0),tops[i+1]+Vector3(.12,-.02,0),.42,.26,rng,"8b8474","3f3b2f",.9)
 	StoneFace.cement_done(st,self,village,"PassParapet")
-	# 관 두 개: 곧게 내려오는 것과 벽 위에서 비스듬히 뻗은 짧은 것
-	drain_pipe(Vector3(243.03,lane_height(159.3)+.02,-159.3),Vector3(243.25,18.5,-159.55),.055,[.93])
-	drain_pipe(Vector3(242.62,lane_height(165.7)+.02,-165.7),Vector3(243.2,18.35,-166.1),.045,[.95])
 	for k in EAST_LINE.size()-1:
 		var a: Vector2 = EAST_LINE[k]
 		var c: Vector2 = EAST_LINE[k+1]
@@ -309,13 +295,6 @@ func east_ledge(village: Node3D) -> void:
 		# 턱 안쪽 바닥
 		var back := 246.2-(m.y-160.)*.262
 		prism([a+Vector2(.5,0),Vector2(back+.3,a.y),Vector2(back-.2,c.y),c+Vector2(.5,0)],17.6,18.80,"s#77736a")
-	fence_line(EAST_LINE.map(func(p: Vector2) -> Vector2: return p+Vector2(.30,0)),[TOP,TOP,TOP,TOP,TOP,TOP],1.3,GALVANIZED)
-	# 체육관 벽의 관과 계량기함
-	for y: float in [21.35,21.52]:
-		span(Vector3(245.98,y,-160.2),Vector3(243.75,y,-168.7),.05,.05,"a08f7d")
-	for i in 3:
-		var p := Vector3(245.3-i*.13,21.35,-162.8-i*.5)
-		piece(p,Vector3(.16,.42,.30),["c9c0a2","6b3f34","6b3f34"][i],Basis(Vector3.UP,.26))
 
 func fence_line(line: Array,base: Array,tall: float,tint: String) -> void:
 	for k in line.size()-1:
@@ -682,16 +661,3 @@ func furniture() -> void:
 	tubes["aab6bb"] = tubes.get("aab6bb",[])
 	(tubes["9c5236"] as Array).append(Transform3D(look*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(.36,.05,.36)),top+Vector3.UP*1.25))
 	(tubes["aab6bb"] as Array).append(Transform3D(look*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(.32,.06,.32)),top+Vector3.UP*1.25+look.z*.012))
-	# 기둥 옆에 세운 자전거
-	var y := lane_height(164.6)
-	gear.put("bike_city",Transform3D(Basis(Vector3.UP,1.62),Vector3(242.78,y+.02,-164.6)),"3b4146")
-	feet.append(Vector3(242.78,y,-164.3))
-	feet.append(Vector3(242.78,y,-164.9))
-	# 동쪽 석축에 기대 세운 자전거 셋(N129)
-	for row: Array in [[Vector2(242.42,161.75),1.95,"10209a"],[Vector2(242.68,160.25),1.45,"d9a321"],[Vector2(242.66,158.35),1.70,"2f55b8"]]:
-		var p: Vector2 = row[0]
-		var h := lane_height(p.y)
-		var pitch := Basis(Vector3.RIGHT,-atan(.187))
-		gear.put("bike_city",Transform3D(pitch*Basis(Vector3.UP,row[1])*Basis(Vector3.BACK,.07),Vector3(p.x,h+.02,-p.y)),row[2])
-		for d: float in [-.42,.42]:
-			feet.append(Vector3(p.x,h,-p.y+d))

@@ -115,7 +115,7 @@ func cycles() -> void:
 	for i in 6:
 		var p := house*Vector3(9.5+i*.52,0,.92)
 		var foot := ground(p.x,p.z,12.8)
-		stand("bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
+		stand("school_bike_child" if i==2 else "bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
 		feet.append(foot)
 	for i in 2:
 		var foot := ground(242.75-.05*i,-153.4-i*.75,14.7)
