@@ -466,11 +466,10 @@ func texture_path(key: String) -> String:
 func surface_texture(key: String) -> Texture2D:
 	if surfaces.has(key):
 		return surfaces[key]
-	var img := Image.load_from_file(texture_path(key))
+	var img := HarePictures.file(texture_path(key))
 	if not img:
 		return null
-	img.generate_mipmaps()
-	surfaces[key] = ImageTexture.create_from_image(img)
+	surfaces[key] = img
 	return surfaces[key]
 
 func gray_map(file: String,header: String,width: int) -> Texture2D:

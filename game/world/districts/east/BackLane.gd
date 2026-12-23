@@ -99,6 +99,10 @@ func skins() -> void:
 
 func picture(key: String,channel: String,normal: bool,scanned: bool) -> Texture2D:
 	var path := fab_path(key,channel) if scanned else ProjectSettings.globalize_path("res://assets/textures/gen/%s_%s.png" % [key,channel])
+	var ticket := path+("|back" if scanned else "")+("|n" if normal else "")
+	var ready := HarePictures.known(ticket)
+	if ready:
+		return ready
 	var image := Image.load_from_file(path)
 	if not image:
 		push_error("[town] 뒷골목 재질 없음 "+key)
@@ -114,7 +118,7 @@ func picture(key: String,channel: String,normal: bool,scanned: bool) -> Texture2
 		# 사진의 벽은 고른 갈색이라 붉은 줄과 회색 줄의 차이를 누른다.
 		image.adjust_bcs(1.25,.42,.12)
 	image.generate_mipmaps(normal)
-	return ImageTexture.create_from_image(image)
+	return HarePictures.keep(ticket,image)
 
 # 벽 앞에 놓인 물건은 걸을 때 막는다.
 func stand(x: float,z: float,height: Callable) -> float:

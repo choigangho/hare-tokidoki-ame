@@ -59,6 +59,10 @@ def files():
     for key in ('p_siding_stone','p_lithin','p_spandrel','p_stone_riser','p_shikkui','p_conc_broom','p_tw_brick_stretcher','p_asphalt_patched','p_block_cmu','p_granite_tread','p_tin_rust','p_stone_rubble'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
+    # HillEnd.gd의 석축과 모서리돌, TeaLane.gd의 문 유리
+    for key in ('p_stone_yatsumi','p_stone_quoin','p_glass_leaf'):
+        for channel in ('Color','NormalGL'):
+            yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # PlazaHouse.gd의 기와
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_kawara_ibushi_{channel}.png'

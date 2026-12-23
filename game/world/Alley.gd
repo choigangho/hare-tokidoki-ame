@@ -20,10 +20,9 @@ func material(tint: String, tex: String) -> StandardMaterial3D:
 		mat.albedo_color = Color(tint)
 		if tex != "":
 			var path := ProjectSettings.globalize_path("res://").path_join("assets/textures/cc0/%s/%s_1K-JPG_Color.jpg" % [tex, tex])
-			var img := Image.load_from_file(path)
+			var img := HarePictures.file(path)
 			if img:
-				img.generate_mipmaps()
-				mat.albedo_texture = ImageTexture.create_from_image(img)
+				mat.albedo_texture = img
 				mat.uv1_triplanar = true
 				mat.uv1_world_triplanar = true
 				mat.uv1_scale = Vector3.ONE * 0.45

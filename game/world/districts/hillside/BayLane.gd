@@ -18,12 +18,7 @@ var finish: Callable
 var verge_leaves := PackedVector3Array()
 
 static func brick_texture(channel: String) -> Texture2D:
-	var path := "res://assets/textures/gen/p_tw_brick_english_%s.png"%channel
-	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-	if not img:
-		return null
-	img.generate_mipmaps(channel=="NormalGL")
-	return ImageTexture.create_from_image(img)
+	return HarePictures.gen("p_tw_brick_english",channel)
 
 # B2353 비탈의 마름모 줄눈. 두껍게 덧바른 회색 모르타르와 마모된 모서리.
 func diamond_bank() -> Material:
@@ -971,10 +966,8 @@ void fragment(){
 }
 """
 	mat.shader = shader
-	var aggregate := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/asphalt_Color.png"))
-	aggregate.generate_mipmaps()
 	mat.set_shader_parameter("west",not east)
-	mat.set_shader_parameter("aggregate",ImageTexture.create_from_image(aggregate))
+	mat.set_shader_parameter("aggregate",HarePictures.gen("asphalt","Color"))
 	surface.set_material(mat)
 	var node := MeshInstance3D.new()
 	node.mesh = surface.commit()

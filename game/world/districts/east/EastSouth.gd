@@ -167,14 +167,31 @@ func liquor_shop() -> void:
 	b(1.79,2.88,-.04,3.16,.06,.16,WHITE)
 	b(.62,1.40,-.08,.80,3.0,.20,WHITE)
 	b(.74,2.02,.025,.10,.16,.02,"8f8a7c")
-	shutter(1.04,.62,.0,2.60,"0#7a5a40",-.20)
+	shutter(1.04,.62,.0,2.60,"0#5b4a3a",-.20)
 	b(2.24,1.35,-DEEP+.03,1.24,2.8,.03,"1f2422")
-	for i in 4:
-		b(1.90+i*.24,1.10+.12*(i%2),-DEEP+.06,.17,.50,.02,["6b4a2e","a9894e","4f6a4a","8a3a2e"][i])
+	b(3.12,1.35,-DEEP+.03,.56,2.8,.03,"8f897c")
 	for x: float in [1.68,2.26,2.82]:
 		b(x,1.35,-.10,.045,2.76,.05,"a9aca6")
 	b(2.25,2.72,-.10,1.18,.05,.05,"a9aca6")
-	glaze(1.70,2.82,.05,2.70,-.10,"9fb4b830")
+	# 불 꺼진 안쪽(N252): 유리 너머로 술병 선반이 희미하게 보인다.
+	var inside := HareShopDisplay.new(wall)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 252
+	for row in 4:
+		var y := .55+row*.42
+		inside.box(Vector3(2.25,y-.01,-.165),Vector3(1.06,.016,.05),"3a322a")
+		for i in 13:
+			if rng.randf()<.2:
+				continue
+			var x := 1.78+i*.079
+			var tall_one := rng.randf_range(.15,.24)
+			var tint: String = ["2c4034","4a3524","5a4a2c","27322f","6a5a44"][rng.randi()%5]
+			inside.rod(Vector3(x,y,-.165),Vector3(x,y+tall_one,-.165),.023,.021,tint,6)
+			inside.rod(Vector3(x,y+tall_one,-.165),Vector3(x,y+tall_one+.08,-.165),.010,.009,tint,5)
+			inside.box(Vector3(x,y+tall_one*.45,-.140),Vector3(.034,.06,.003),["8d8570","7a3c30","6f7a70"][rng.randi()%3])
+	inside.done("LiquorShelf")
+	add_child(inside)
+	glaze(1.70,2.82,.05,2.70,-.10,"26303020")
 	b(2.02,1.2,-.05,.03,.34,.05,"d5d7d2")
 	b(2.44,.22,.05,.34,.40,.30,"b08a58")
 	b(1.95,.012,.36,.42,.02,.28,"3a6a9a")
