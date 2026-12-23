@@ -42,9 +42,9 @@ func source(skin: String) -> Array:
 		"stone_c":
 			return ["p_mortar_spray",1.8,"d6c8b3"]
 		TAR:
-			return ["p_asphalt_fine",1.3,"55565a"]
+			return ["p_asphalt_fine",1.3,"2f343b"]
 		PATCH:
-			return ["p_asphalt_fine",1.6,"bcbbba"]
+			return ["p_asphalt_fine",1.6,"666f7b"]
 		CAPSTONE:
 			return ["p_mortar_spray",1.2,"d3ccbf"]
 		ROAD_PAINT:
@@ -263,7 +263,7 @@ func east_walk(height: Callable) -> void:
 			a = next
 
 func sea_code(code: String) -> String:
-	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.255,.205,.178),vec3(.365,.295,.255)","vec3(.35,.35,.35),vec3(.47,.47,.465)").replace("vec3(.335,.225,.175)","vec3(.37,.355,.345)").replace("vec3(.35,.23,.09),vec3(.46,.32,.14)","vec3(.37,.29,.20),vec3(.46,.375,.265)")
+	return code.replace("vec2(.20,.10)","vec2(.30,.15)").replace("vec3(.178,.150,.134),vec3(.262,.220,.196)","vec3(.205,.207,.210),vec3(.300,.300,.300)").replace("vec3(.245,.172,.138)","vec3(.225,.214,.206)").replace("vec3(.35,.23,.09),vec3(.46,.32,.14)","vec3(.27,.205,.135),vec3(.35,.275,.185)")
 
 # 회녹색 주물 가로등
 # 등이 둘 달린 가로등. 두 등은 도로를 따라 놓인다.
