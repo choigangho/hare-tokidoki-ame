@@ -14,9 +14,11 @@ var fitted: Dictionary = {}
 var detail := load(DETAIL) as Texture2D
 var codes: Dictionary = {}
 var restore: Array = []
-# 잎처럼 마감하지 않은 물체. 비를 가리는 지붕을 찾을 때 뺀다.
+# 비를 막지 않는 잎과, 깊이에 찍히지 않지만 비는 막는 유리. 비를 가리는 지붕을 찾을 때 따로 다룬다.
 var airy: Array[GeometryInstance3D] = []
+var clear: Array[GeometryInstance3D] = []
 var leafy := false
+var glassy := false
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
@@ -26,6 +28,7 @@ func apply(root: Node) -> int:
 			continue
 		var before := count
 		leafy = false
+		glassy = false
 		if node.material_override:
 			var fresh := coat(node.material_override)
 			if fresh:
@@ -55,7 +58,11 @@ func apply(root: Node) -> int:
 						restore.append([shape,-2-i,old])
 						shape.surface_set_material(i,fresh)
 					count += 1
-		if count==before or leafy:
+		if glassy and not leafy:
+			var box := (node.global_transform*node.get_aabb()).size
+			if minf(box.x,box.z)>.6:
+				clear.append(node)
+		elif leafy or count==before:
 			airy.append(node)
 	return count
 
@@ -91,6 +98,9 @@ func coat(before: Material) -> ShaderMaterial:
 	if before is ShaderMaterial and before.shader==LEAF:
 		leafy = true
 		return null
+	if before is StandardMaterial3D and before.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not before.albedo_texture:
+		glassy = true
+		return null
 	if swaps.has(before):
 		return swaps[before]
 	var after: ShaderMaterial = null
@@ -117,6 +127,10 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 		codes[code] = null if source.shader.resource_path.get_file().get_basename() in ALIVE else joined(code,source.shader.resource_path.get_base_dir())
 	if not codes[code]:
 		return null
+	# 풀밭과 자갈 마당, 선로 바닥에는 물이 고이지 않는다.
+	var kind := source.shader.resource_path.get_file().get_basename()
+	if kind in ["Court","TrackBed"] or kind=="Ground" and source.get_shader_parameter("soil"):
+		source.set_shader_parameter("finish_drain",1.)
 	restore.append([source,0,source.shader])
 	source.shader = codes[code]
 	return source
@@ -165,31 +179,43 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 		return paints[key]
 	var after := ShaderMaterial.new()
 	paints[key] = after
-	after.shader = preload("res://shaders/Surface.gdshader") if source.cull_mode!=BaseMaterial3D.CULL_DISABLED else both_sides()
+	var needs := PackedStringArray()
+	if source.albedo_texture:
+		needs.append("SKIN")
+		after.set_shader_parameter("skin",source.albedo_texture)
+		after.set_shader_parameter("mapping",1 if not source.uv1_triplanar else 2 if source.uv1_world_triplanar else 3)
+		after.set_shader_parameter("uv_scale",source.uv1_scale)
+		after.set_shader_parameter("uv_offset",source.uv1_offset)
+		if source.normal_enabled and source.normal_texture:
+			needs.append("DENTS")
+			after.set_shader_parameter("dents",source.normal_texture)
+			after.set_shader_parameter("dent_depth",source.normal_scale)
+	elif is_glass(source):
+		needs.append("GLASS")
+	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
 	after.set_shader_parameter("tint",source.albedo_color)
 	after.set_shader_parameter("rough",source.roughness)
 	after.set_shader_parameter("metal",source.metallic)
 	after.set_shader_parameter("shine",source.metallic_specular)
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
-	after.set_shader_parameter("uv_scale",source.uv1_scale)
-	after.set_shader_parameter("uv_offset",source.uv1_offset)
-	if source.albedo_texture:
-		after.set_shader_parameter("skin",source.albedo_texture)
-		after.set_shader_parameter("mapping",1 if not source.uv1_triplanar else 2 if source.uv1_world_triplanar else 3)
-	if source.normal_enabled and source.normal_texture:
-		after.set_shader_parameter("dents",source.normal_texture)
-		after.set_shader_parameter("dent_depth",source.normal_scale)
-	after.set_shader_parameter("glass",is_glass(source))
 	return after
 
 static func is_glass(source: StandardMaterial3D) -> bool:
 	var c := source.albedo_color
 	return not source.albedo_texture and c.to_html(false) in ["5d6462","4a4f55","4a5250"]
 
-var twofold: Shader
-func both_sides() -> Shader:
-	if not twofold:
-		twofold = Shader.new()
-		twofold.code = (preload("res://shaders/Surface.gdshader") as Shader).code.replace("shader_type spatial;","shader_type spatial;\nrender_mode cull_disabled;")
-	return twofold
+# 공통 셰이더에서 필요한 부분만 켠 것. 종류마다 하나만 만든다.
+var surfaces: Dictionary = {}
+func surface(needs: PackedStringArray,both_sides: bool) -> Shader:
+	var key := "+".join(needs)+("|" if both_sides else "")
+	if not surfaces.has(key):
+		var head := "shader_type spatial;\n"
+		if both_sides:
+			head += "render_mode cull_disabled;\n"
+		for word in needs:
+			head += "#define "+word+"\n"
+		var shader := Shader.new()
+		shader.code = (preload("res://shaders/Surface.gdshader") as Shader).code.replace("shader_type spatial;\n",head)
+		surfaces[key] = shader
+	return surfaces[key]

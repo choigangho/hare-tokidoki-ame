@@ -2,6 +2,8 @@
 // 요철(r, g)과 결(b). 셋 다 .5 가 평균이다. 면마다 한 번만 읽도록 한 장에 모았다.
 uniform sampler2D finish_detail : filter_linear_mipmap, repeat_enable;
 uniform float finish_wet = 0.;
+// 풀과 흙, 자갈은 물이 스며들어 고이지도 번들거리지도 않는다(1).
+uniform float finish_drain = 0.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -28,10 +30,14 @@ float finish_noise(vec2 p) {
 // 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
 float finish_open(vec3 p,vec3 n) {
 	if (finish_area.z==0.) return 1.;
-	vec2 at = p.xz+n.xz*.22+.9*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	vec2 at = p.xz+n.xz*.22;
+	// 지붕이 높을수록 비가 멀리 들이쳐 마른 자리의 가장자리가 흐려진다.
+	float gap = textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.-p.y;
+	float spread = clamp(gap*.13,.2,1.1);
+	at += 2.*spread*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
 	float open = 0.;
 	for (int i=0;i<4;i++) {
-		vec2 uv = (at+vec2(i%2==0 ? -.4 : .4,i<2 ? -.4 : .4)-finish_area.xy)*finish_area.z;
+		vec2 uv = (at+vec2(i%2==0 ? -spread : spread,i<2 ? -spread : spread)-finish_area.xy)*finish_area.z;
 		open += step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
 	}
 	return open*.25;
@@ -40,9 +46,9 @@ float finish_open(vec3 p,vec3 n) {
 // 한 색으로 칠한 면의 손때와 빗자국. 평균 밝기는 바꾸지 않는다.
 float finish_tone(vec3 p,vec3 n,float amount) {
 	vec2 q = finish_plane(p,n);
-	float broad = texture(finish_detail,q*.23+.41).b-.5;
-	float run = texture(finish_detail,q*vec2(1.3,.12)).b-.5;
-	return 1.+amount*clamp(broad*.95+run*.70*(1.-abs(n.y)),-.3,.25);
+	// 벽은 위아래로 길게 늘여 빗물 자국처럼 읽는다.
+	float mark = texture(finish_detail,q*mix(vec2(.62,.13),vec2(.23),abs(n.y))+.41).b-.5;
+	return 1.+amount*clamp(mark*1.25,-.3,.25);
 }
 
 void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular) {
@@ -50,12 +56,13 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
 	albedo = mix(albedo,vec3(lum),.10*smoothstep(.25,.6,(max(albedo.r,max(albedo.g,albedo.b))-min(albedo.r,min(albedo.g,albedo.b)))));
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
-	float near = 1.-smoothstep(9.,30.,length(vertex));
+	float near = 1.-smoothstep(6.,18.,length(vertex));
 	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
 	if (near<=0. && finish_wet<=0.) return;
 	vec3 p = (to_world*vec4(vertex,1.)).xyz;
 	vec3 n = normalize(mat3(to_world)*normal);
 	vec2 q = finish_plane(p,n);
+	float lie = n.y;
 	float coarse = smoothstep(.45,.92,rough);
 	if (near>0.) {
 		// 거친 면일수록 결이 깊다. 매끈한 칠과 쇠는 거의 평평하게 둔다.
@@ -71,18 +78,20 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		float flat_up = smoothstep(.55,.95,n.y);
 		// 낮고 평평한 곳에만 얕게 고인다. 벽은 세로로 젖은 줄이 진다.
 		float dip = .66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.);
-		float pool = flat_up*smoothstep(.47,.60,dip)*smoothstep(.35,1.,wet);
+		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
+		float level = smoothstep(.975,.996,lie)*mix(.45,1.,1.-smoothstep(8.,30.,length(vertex)));
+		float pool = level*smoothstep(.54,.66,dip)*smoothstep(.35,1.,wet)*(1.-finish_drain);
 		float streak = flat_up<.5 ? smoothstep(.35,.75,finish_noise(q*vec2(6.,.5))) : 0.;
 		float damp = wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
 		// 물을 먹는 재질일수록 짙어진다.
 		albedo *= mix(1.,mix(.88,.60,coarse),damp);
-		rough = mix(rough,mix(rough*.6,.19,flat_up),damp);
+		rough = mix(rough,mix(rough*.6,mix(.19,.62,finish_drain),flat_up),damp);
 		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
-		albedo = mix(albedo,vec3(.36,.39,.42),.75*pool*graze*graze);
-		specular = mix(specular,1.,max(damp*flat_up,pool));
+		albedo = mix(albedo,vec3(.24,.27,.30),.35*pool*graze*graze);
+		specular = mix(specular,1.,max(damp*flat_up*(1.-finish_drain),pool));
 	}
 	normal = normalize(mat3(to_view)*n);
 }

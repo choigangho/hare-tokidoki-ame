@@ -10,7 +10,7 @@ static var AIR := [
 	[.45,.72,"c8bdcf",1.08,1.6,1.0,1.06,1.04,0.,1.6],
 ]
 # 이만큼 움직이면 반사를 새로 찍는다(m). 상자는 그보다 넉넉해야 한다.
-const STEP := 7.
+const STEP := 9.
 const BOX := Vector3(32,18,32)
 # 여섯 면을 한 프레임에 하나씩 찍고 흐린 단계까지 만드는 데 드는 프레임
 const SHOOT := 9
@@ -29,7 +29,8 @@ func build(target: Node3D) -> void:
 		probe.size = BOX
 		probe.box_projection = true
 		probe.enable_shadows = false
-		probe.max_distance = 70.
+		probe.max_distance = 45.
+		probe.mesh_lod_threshold = 6.
 		probe.blend_distance = 5.
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		# 화면 전체에 씌우는 그늘 판은 찍지 않는다.
@@ -47,7 +48,7 @@ func build(target: Node3D) -> void:
 func shelter() -> void:
 	var cover := HareCover.new()
 	add_child(cover)
-	var map := await cover.take(finish.airy)
+	var map := await cover.take(finish.airy,finish.clear)
 	if map and is_inside_tree():
 		finish.set_cover(map,Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0))
 
