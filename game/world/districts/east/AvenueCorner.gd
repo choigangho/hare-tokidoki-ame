@@ -557,14 +557,21 @@ func pavement_marks(height: Callable) -> void:
 	var turn := Basis(Vector3(u.x,0,-u.y),Vector3.UP,Vector3(u.y,0,u.x))
 	var put_tile := func(t: float,d: float,dots: bool) -> void:
 		var p := ground_at(base+u*t+n*d,height)+Vector3.UP*.012
-		piece(p,Vector3(.292,.03,.292),["c2a14a","b89a49","c9a850"][absi(int(t*7.))%3],turn)
+		# 블록마다 바닥 기울기를 따라 눕혀 이웃과 턱이 지지 않게 한다.
+		var ahead := ground_at(base+u*(t+.15)+n*d,height)-ground_at(base+u*(t-.15)+n*d,height)
+		var back := ground_at(base+u*t+n*(d-.15),height)-ground_at(base+u*t+n*(d+.15),height)
+		var lay := turn
+		if absf(ahead.y)<.06 and absf(back.y)<.06:
+			var up := back.cross(ahead).normalized()
+			lay = Basis(ahead.normalized(),up,ahead.normalized().cross(up))
+		piece(p,Vector3(.292,.03,.292),["c2a14a","b89a49","c9a850"][absi(int(t*7.))%3],lay)
 		if dots:
 			for i in 4:
 				for j in 4:
-					piece(p+turn*Vector3((i-1.5)*.068,.018,(j-1.5)*.068),Vector3(.030,.010,.030),"d3b45e",turn)
+					piece(p+lay*Vector3((i-1.5)*.068,.018,(j-1.5)*.068),Vector3(.030,.010,.030),"d3b45e",lay)
 		else:
 			for j in 4:
-				piece(p+turn*Vector3(0,.018,(j-1.5)*.068),Vector3(.26,.010,.024),"d3b45e",turn)
+				piece(p+lay*Vector3(0,.018,(j-1.5)*.068),Vector3(.26,.010,.024),"d3b45e",lay)
 	# 모퉁이 동쪽의 유도선과 건너기 전의 멈춤 자리
 	var t := 6.6
 	while t<34.6:
