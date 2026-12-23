@@ -117,9 +117,9 @@ func nook_steps() -> void:
 	prism([bend[0]+Vector2(-.3,0),bend[1]+Vector2(-.3,0),bend[2]+Vector2(-.3,0),bend[3]+Vector2(-.32,.05),bend[5]+Vector2(-.3,-.1),bend[5]+Vector2(-1.1,-.4),Vector2(301.3,245.8),Vector2(301.3,243.1)],21.8,25.75,"s#5f5b45")
 	# 오른쪽은 윗집을 받치는 석축. 골목 석축의 첫 모서리로 이어진다.
 	var right := [nook_at(.86,3.4),nook_at(.86,1.7),nook_at(.86,.35),Vector2(304.80,246.85)]
-	granite(right,[25.3,23.7,22.9,22.9],[26.7,26.1,25.0,24.78],-1.,.06,4,"NookRight")
+	granite(right,[25.3,23.7,22.9,22.9],[26.7,26.1,25.0,24.78],-1.,.08,4,"NookRight","p_stone_ishigaki","ffffff",[null,TURN_NORTH[1]])
 	for i in 3:
-		span(Vector3(right[i].x,[26.76,26.16,25.06][i],-right[i].y),Vector3(right[i+1].x,[26.16,25.06,24.86][i],-right[i+1].y),.30,.14,"s#a29e92")
+		span(Vector3(right[i].x,[26.76,26.16,25.06][i],-right[i].y),Vector3(right[i+1].x,[26.16,25.06,24.90][i],-right[i+1].y),.26,.10,"s#a29e92")
 	# 담 너머로 늘어진 억새
 	for i in 420:
 		var root := Vector3(301.95+dice.randf()*.45,25.95,-243.9-dice.randf()*1.6)
@@ -141,7 +141,7 @@ func nook_steps() -> void:
 func turn_wall() -> void:
 	var low := TURN_NORTH.map(func(p: Vector2) -> float: return turn_y(p.x)-.12)
 	var top := TURN_NORTH.map(func(p: Vector2) -> float: return turn_y(p.x)+1.72)
-	granite(TURN_NORTH,low,top,-1.,.18,3,"CornerStones")
+	granite(TURN_NORTH,low,top,-1.,.08,3,"CornerStones","p_stone_ishigaki","ffffff",[nook_at(.86,.35),null])
 	for i in TURN_NORTH.size()-1:
 		var a: Vector2 = TURN_NORTH[i]
 		var c: Vector2 = TURN_NORTH[i+1]
@@ -168,8 +168,8 @@ func fence_patchwork() -> void:
 			var n := int(long/.23)
 			for i in n:
 				var h := tall+.05*sin(i*2.3)
-				piece(m+turn.x*((i+.5)*long/n-long*.5)+Vector3.UP*(h-tall)*.5,Vector3(long/n-.012,h,.025),["6f4a33","7a5339","654330","825b40"][(i*3)%4],turn)
-			piece(m+turn.z*-.03,Vector3(long,.05,.05),"54382a",turn)
+				piece(m+turn.x*((i+.5)*long/n-long*.5)+Vector3.UP*(h-tall)*.5,Vector3(long/n-.012,h,.025),["5d4c40","675548","554539","6e5c4d"][(i*3)%4],turn)
+			piece(m+turn.z*-.03,Vector3(long,.05,.05),"4a3a30",turn)
 		elif item[3]=="clear":
 			var plate := StandardMaterial3D.new()
 			plate.albedo_color = Color(.80,.68,.52,.62)
@@ -303,7 +303,7 @@ func kitchen_garden() -> void:
 
 # 전봇대(GateLane.gd)에 단 볼록거울과 글 없는 돌기둥, 담에 붙인 붉은 널
 func corner_mirror() -> void:
-	var at_pole := Vector3(305.02,25.95,-247.02)
+	var at_pole := Vector3(305.20,25.95,-246.78)
 	var turn := Basis(Vector3.UP,PI+.35)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color("9fb3bd")
@@ -329,8 +329,8 @@ func corner_mirror() -> void:
 	ring.transform = Transform3D(turn*Basis(Vector3.RIGHT,PI*.5),at_pole+turn.z*.30)
 	add_child(ring)
 	for i in 4:
-		tube(tubes,Vector3(305.02,23.75+i*.13,-247.02),.19,.13,["d8b13a","26282a"][i%2])
-	piece(Vector3(305.55,23.55,-247.22),Vector3(.19,.95,.19),"s#8f8b80",Basis(Vector3.UP,.5))
-	piece(Vector3(305.55,24.06,-247.22),Vector3(.12,.07,.12),"s#99958a",Basis(Vector3.UP,.5))
-	feet.append(Vector3(305.45,23.1,-247.2))
+		tube(tubes,Vector3(305.20,23.75+i*.13,-246.78),.19,.13,["d8b13a","26282a"][i%2])
+	piece(Vector3(305.68,23.55,-247.05),Vector3(.19,.95,.19),"s#8f8b80",Basis(Vector3.UP,.5))
+	piece(Vector3(305.68,24.06,-247.05),Vector3(.12,.07,.12),"s#99958a",Basis(Vector3.UP,.5))
+	feet.append(Vector3(305.62,23.1,-247.0))
 	piece(Vector3(302.52,26.1,-243.6),Vector3(.03,.55,1.0),"8e3f25",Basis(Vector3.UP,-.08))

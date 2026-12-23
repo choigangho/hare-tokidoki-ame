@@ -108,7 +108,7 @@ func east_walls() -> void:
 	coping(a,1.80,.30,.18)
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
 	var m := shifted(1.95,4,9)
-	granite(m,over(m,-.12),over(m,2.45),-1.,.16,7,"EastStonesB")
+	granite(m,over(m,-.12),over(m,2.45),-1.,.16,4,"EastStonesB","p_stone_yatsumi","eae5dc")
 	coping(m,2.56,.34,.24,"s#a8a498")
 	# 동쪽 마당 뒤와 앞
 	var back := shifted(2.32,9,12)
