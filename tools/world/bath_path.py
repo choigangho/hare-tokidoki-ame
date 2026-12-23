@@ -187,8 +187,8 @@ def junction_wall():
                 ('W_ishizumi',-.033,.47,-.055,1.94),
                 ('W_kiso',-.06,.49,.022,.093),
                 ('Drain',-.438,-.052,.036,.23)]:
-            # 아래쪽 기존 돌담은 그대로 두고 갓과 배수판만 연결한다.
-            if kind=='W_ishizumi' and EDGE[i,0]>=227.94:
+            # 그 동쪽은 큰 계단을 받치는 석축(school_road.py)이 대신한다.
+            if EDGE[i,0]>=227.94:
                 continue
             _,rgb,v,_,uv,t = slab([0,0,0],[0,0,1],left,right,0,d,top,depth)
             x,y,z = v.T

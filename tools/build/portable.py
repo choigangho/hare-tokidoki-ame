@@ -73,6 +73,9 @@ def files():
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     # [구역 E11]
     # [구역 E14]
+    for key in ('p_tile_square','p_tw_m50_beige','p_alc'):
+        for channel in ('Color','NormalGL'):
+            yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # [구역 E15]
     # [구역 E35]
     # [구역 E42]

@@ -2,6 +2,8 @@ extends "res://world/roads/CarPark.gd"
 ## 광장 옆 하늘색 담 위의 흰 2층집. 옛 B2396을 헐고 2025년 N198·N189·N223·N238·N180 사진에서 읽었다.
 ## 좌표 틀은 Plaza.gd와 같다: x 길을 따라 북서쪽(s), z 길 쪽(o). 두 촬영점의 방위가 만나는 자리로 쟀다.
 ## 집 뒤(서쪽)와 1층 남쪽은 사진에 가려 추정이다.
+## 북쪽 끝은 N172 사진에서 읽었다. 예전 자리는 찻길로 2 m쯤 나와 있어 집 틀을 SHIFT만큼 남서쪽으로 옮기고 북쪽을 줄였다.
+const SHIFT := Vector3(-1.2,0,-.2)
 const BLUE := "2#8ba7b1"
 const BLUE_CAP := "2#a4bac0"
 const BLACK := "24262a"
@@ -38,8 +40,8 @@ func part_material(tint: String) -> Material:
 func raise(village: Node3D,frame: Transform3D,road_height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
-	base = frame
-	road = road_height
+	base = frame*Transform3D(Basis.IDENTITY,SHIFT)
+	road = func(a: float,d: float) -> float: return road_height.call(a+SHIFT.x,d)
 	wall = base
 	yard_walls()
 	garage()
@@ -51,6 +53,11 @@ func raise(village: Node3D,frame: Transform3D,road_height: Callable) -> void:
 	south_side()
 	north_side()
 	west_side()
+
+# 옆 찻길(SchoolRoad.gd)이 함께 쓰는 집 틀. Plaza.gd의 wall_frame에 SHIFT를 더한 것이다.
+static func home() -> Transform3D:
+	var along := Vector3(-.6016,0,-.7988).normalized()
+	return Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),Vector3(249.33,0,-112.91))*Transform3D(Basis.IDENTITY,SHIFT)
 
 # 상자를 두 모서리로 놓는다.
 func box(x0: float,x1: float,y0: float,y1: float,z0: float,z1: float,tint: String) -> void:
@@ -86,16 +93,16 @@ func fence(from: Vector3,to: Vector3,high: float,gap:=.085) -> void:
 
 func yard_walls() -> void:
 	# 길가의 낮은 담. 윗면은 수평이고 길이 오르는 만큼 낮아 보인다.
-	box(7.62,13.75,9.7,12.88,-3.25,-3.01,BLUE)
-	box(7.58,13.78,12.88,12.94,-3.30,-2.97,BLUE_CAP)
-	box(7.62,7.86,11.6,12.88,-5.2,-3.2,BLUE)
-	box(7.58,7.90,12.88,12.94,-5.2,-3.2,BLUE_CAP)
+	box(8.82,13.75,9.7,12.88,-3.25,-3.01,BLUE)
+	box(8.78,13.78,12.88,12.94,-3.30,-2.97,BLUE_CAP)
+	box(8.82,9.06,11.6,12.88,-5.2,-3.2,BLUE)
+	box(8.78,9.10,12.88,12.94,-5.2,-3.2,BLUE_CAP)
 	for y: float in [11.52,12.13]:
-		box(8.96,13.75,y-.012,y+.012,-3.02,-3.003,"3a4649")
+		box(9.2,13.75,y-.012,y+.012,-3.02,-3.003,"3a4649")
 	b(12.98,12.60,-3.0,.36,.20,.05,"33322f")
 	b(13.45,12.60,-3.0,.22,.10,.02,"d8d8d2")
 	# 안쪽 마당과 한 단 높은 집터
-	box(7.35,10.6,11.7,12.86,-25.5,-3.2,"2#6d6a52")
+	box(8.55,10.6,11.7,12.86,-25.5,-3.2,"2#6d6a52")
 	box(10.5,13.75,11.7,12.86,-5.0,-3.2,"2#6d6a52")
 	box(10.55,14.98,11.0,13.62,-5.12,-4.9,BLUE)
 	box(10.55,10.77,12.4,13.62,-12.4,-5.0,BLUE)
@@ -104,11 +111,11 @@ func yard_walls() -> void:
 	box(10.7,14.7,12.5,FLOOR-.03,-20.6,-5.0,"2#98958a")
 	# 옛 집이 서 있던 빈 자리의 뒤뜰
 	box(10.6,23.6,12.0,12.97,-25.3,-19.9,"2#7b786b")
-	box(22.5,24.4,11.9,12.97,-25.3,-14.0,"2#7b786b")
+	box(22.5,25.6,11.9,12.97,-25.3,-13.4,"2#7b786b")
 	fence(Vector3(10.66,13.67,-5.01),Vector3(14.93,13.67,-5.01),.55)
 	fence(Vector3(10.66,13.67,-5.01),Vector3(10.66,13.67,-8.2),.55)
 	# 담 밑 배수 도랑의 쇠살 덮개와 차고 앞 붉은 철판
-	var a := 8.98
+	var a := 10.2
 	while a<20.:
 		var from := Vector3(a,road.call(a,-2.75)+.02,-2.80)
 		var to := Vector3(a+.46,road.call(a+.46,-2.75)+.02,-2.80)
@@ -177,7 +184,8 @@ func hydrant() -> void:
 
 func body() -> void:
 	# 본채, 발코니 밑, 현관 옆방
-	box(14.6,22.6,10.9,EAVE,-20.,-5.7,WHITE)
+	box(14.6,18.5,10.9,EAVE,-20.,-5.7,WHITE)
+	north_porch()
 	box(13.0,14.7,12.3,EAVE,-20.,-10.5,BEIGE)
 	box(13.0,14.7,12.3,16.5,-10.5,-5.78,WHITE)
 	box(12.6,14.7,12.3,16.08,-8.2,-5.5,WHITE)
@@ -202,36 +210,42 @@ func body() -> void:
 	for i in 7:
 		var z := lerpf(-5.38,-10.66,(i+.5)/7.)
 		span(wall*Vector3(12.6,outer+.04,z),wall*Vector3(14.58,inner+.04,z),.70,.012,CLEAR)
-	# 북쪽 욕실채
-	box(22.5,23.65,11.6,18.25,-14.2,-9.35,WHITE)
-	box(22.5,23.1,11.6,17.85,-9.4,-8.25,WHITE)
-	box(22.5,23.70,18.22,18.30,-14.25,-9.30,SOFFIT)
-	box(22.5,23.15,17.82,17.90,-9.4,-8.20,SOFFIT)
-	box(22.5,23.68,11.6,12.95,-14.23,-9.32,"2#93a3a6")
-	box(22.5,23.13,11.6,12.85,-9.4,-8.22,"2#93a3a6")
-	# 북쪽 길가의 낮은 블록담과 푸른 난간
-	var line := [Vector3(22.72,0,-7.3),Vector3(25.3,0,-10.4),Vector3(24.5,0,-14.6)]
-	var top := [12.62,13.05,13.25]
-	for i in 2:
-		var from: Vector3 = line[i]
-		var to: Vector3 = line[i+1]
-		span(wall*(from+Vector3.UP*(top[i]-.65)),wall*(to+Vector3.UP*(top[i+1]-.65)),.15,1.3,"2#8d8a80")
-		for h: float in [.28,.52]:
-			bar(from+Vector3.UP*(top[i]+h),to+Vector3.UP*(top[i+1]+h),.045,"43535f")
-		for k in 4:
-			var p := from.lerp(to,k/3.)
-			b(p.x,lerpf(top[i],top[i+1],k/3.)+.26,p.z,.05,.58,.05,"43535f")
-	box(22.6,25.2,11.6,12.55,-14.6,-10.2,"2#7b786b")
+
+# 북쪽 끝. 길 쪽 모서리에는 기둥만 남긴 지붕 덮인 발코니가 있고, 그 뒤로 벽이 세 번 물러난다.
+func north_porch() -> void:
+	const PORCH := 20.3
+	box(18.45,PORCH,10.9,13.60,-8.4,-5.7,WHITE)
+	box(18.45,PORCH,16.35,EAVE,-8.4,-5.7,WHITE)
+	box(18.45,18.95,13.6,16.4,-5.92,-5.7,WHITE)
+	box(PORCH-.24,PORCH,13.6,16.4,-5.94,-5.7,WHITE)
+	box(18.48,18.52,13.6,16.35,-8.4,-5.9,"2#cfc8bb")
+	box(18.95,PORCH-.24,14.42,14.50,-5.86,-5.74,BRONZE)
+	for i in 8:
+		b(19.03+i*.135,14.02,-5.80,.02,.82,.02,BRONZE)
+	b(19.6,16.31,-7.0,.32,.05,.13,"3a3b3b")
+	# 물러난 벽 셋
+	box(18.45,21.75,10.9,EAVE,-20.,-8.4,WHITE)
+	box(21.70,23.4,10.9,EAVE,-20.,-8.85,WHITE)
+	box(23.35,24.35,10.9,16.62,-14.,-8.35,WHITE)
+	box(23.30,24.45,16.60,16.70,-14.1,-8.25,SOFFIT)
+	for i in 6:
+		b(24.38,16.78,-8.5-i*.95,.24,.10,.80,"4b4f53")
+		b(23.45+i*.17,16.78,-8.32,.15,.10,.20,"4b4f53")
+	# 벽 밑의 옥색 칠
+	for row: Array in [[18.5,21.77,-8.38],[21.70,23.42,-8.83],[23.35,24.37,-8.33]]:
+		box(row[0],row[1],11.2,13.10,-9.4,row[2],"2#8ba3a6")
+	box(23.4,24.37,11.2,13.10,-14.02,-9.3,"2#8ba3a6")
 
 # --- 기와지붕 ------------------------------------------------------------
 
 func roofs() -> void:
 	tiles = SurfaceTool.new()
 	tiles.begin(Mesh.PRIMITIVE_TRIANGLES)
-	box(14.0,23.2,EAVE-.02,EAVE+.10,-20.6,-5.1,SOFFIT)
+	box(14.0,20.9,EAVE-.02,EAVE+.10,-20.6,-5.1,SOFFIT)
+	box(20.8,23.95,EAVE-.02,EAVE+.10,-20.6,-8.35,SOFFIT)
 	box(12.4,14.05,EAVE-.02,EAVE+.10,-20.6,-9.95,SOFFIT)
-	hip(14.0,23.2,-20.6,-5.1,EAVE+.10)
-	hip(12.4,23.2,-20.6,-9.95,EAVE+.10)
+	hip(14.0,20.9,-20.6,-5.1,EAVE+.10)
+	hip(12.4,23.95,-20.6,-8.35,EAVE+.10)
 	# 현관채: 낮은 기와지붕과 작은 박공
 	box(11.0,13.05,16.42,16.52,-12.5,-8.1,WOODEN)
 	hip(10.7,15.2,-12.8,-7.8,16.52,.34,13.0)
@@ -359,19 +373,14 @@ func road_side() -> void:
 	window(16.6,18.5,14.55,15.98,2,BRONZE,LACE)
 	b(17.55,16.34,.26,2.35,.055,.56,VERDIGRIS)
 	b(17.55,16.29,.24,2.27,.05,.50,WHITE)
-	# 차고 위로 난 가로 살창
-	b(21.35,15.62,.012,1.6,.42,.03,"1f1d1b")
-	for i in 5:
-		b(21.35,15.46+i*.08,.04,1.6,.022,.03,WHITE_PIPE)
 	# 벽 이음매, 홈통, 배관
-	for x: float in [16.35,18.95,20.75]:
+	for x: float in [16.35,18.62]:
 		b(x,16.6,.003,.012,4.6,.006,"b3b1a8")
 	b(14.70,16.4,.07,.075,5.0,.075,WHITE_PIPE)
 	b(14.70,18.86,.22,.10,.14,.42,WHITE_PIPE)
 	b(15.35,14.65,.05,.05,1.1,.05,"8d8f8b")
 	b(15.35,15.22,.09,.10,.12,.14,"8d8f8b")
-	b(22.52,15.2,.07,.075,7.4,.075,WHITE_PIPE)
-	b(18.6,EAVE+.02,.64,9.2,.10,.10,"9aa39d")
+	b(17.45,EAVE+.02,.64,6.9,.10,.10,"9aa39d")
 	close("HouseRoad_")
 	aim("road",-5.5)
 	window(12.92,13.30,14.70,15.82,1,BRONZE)
@@ -425,26 +434,41 @@ func south_side() -> void:
 	b(-10.3,13.60,.55,3.9,.14,1.3,"2#85827a")
 	close("HouseEntry_")
 
+# 살을 댄 청동색 창
+func barred(x0: float,x1: float,low: float,high: float) -> void:
+	window(x0,x1,low,high,2,BRONZE,LACE)
+	for y: float in [low-.06,(low+high)*.5,high+.06]:
+		b((x0+x1)*.5,y,.15,x1-x0+.18,.035,.035,"4a3b30")
+	for i in 8:
+		b(lerpf(x0-.05,x1+.05,i/7.),(low+high)*.5,.15,.022,high-low+.16,.022,"4a3b30")
+
 func north_side() -> void:
-	aim("north",22.6)
-	window(6.3,7.9,16.95,17.55,2,BRONZE)
-	b(6.05,14.7,.07,.075,8.2,.075,WHITE_PIPE)
-	b(6.05,17.4,.10,.22,.24,.18,"8d8f8b")
+	aim("road",-8.4)
+	# 발코니 안쪽의 좁고 긴 창과 굵은 빗물관
+	b(20.62,15.15,.012,.34,1.62,.03,GLASS)
+	for i in 7:
+		b(20.62,14.42+i*.24,.05,.40,.03,.03,"3b3a38")
+	for x: float in [20.43,20.81]:
+		b(x,15.15,.04,.04,1.70,.05,BRONZE)
+	b(21.62,16.0,.09,.095,5.9,.095,"857a6c")
+	for y: float in [13.9,15.6,17.3]:
+		b(21.62,y,.07,.14,.05,.12,"6f6559")
+	b(21.68,13.03,.14,.13,.12,.20,"857a6c")
+	b(22.2,EAVE+.02,.10,3.4,.10,.10,"9aa39d")
+	close("HouseNorth_")
+	aim("road",-8.85)
+	barred(22.05,23.1,14.65,15.9)
+	b(22.6,16.55,.10,.34,.28,.20,"d9d3c2")
+	b(22.6,16.50,.205,.24,.16,.01,"3a3530")
+	b(22.55,13.0,.03,.34,.16,.02,"3b4244")
+	close("HouseBath_")
+	aim("road",-8.35)
+	barred(23.48,24.22,14.1,15.05)
+	close("HouseAnnex_")
+	aim("north",23.4)
 	window(15.6,17.6,16.7,18.0,3,BRONZE,LACE)
 	window(16.0,17.2,14.4,15.6,2,BRONZE)
-	close("HouseNorth_")
-	aim("north",23.1)
-	window(8.5,8.95,14.75,15.75,1,BRONZE)
-	b(8.72,15.9,.12,.62,.05,.26,VERDIGRIS)
-	close("HouseBath_")
-	aim("north",23.65)
-	window(9.75,10.75,14.4,15.6,2,BRONZE)
-	for i in 9:
-		b(9.72+i*.13,15.0,.11,.02,1.3,.02,"4c4a46")
-	for y: float in [14.45,15.55]:
-		b(10.24,y,.11,1.1,.03,.03,"4c4a46")
-	b(12.0,15.6,.003,.012,5.2,.006,"b3b1a8")
-	close("HouseAnnex_")
+	close("HouseBack_")
 
 func west_side() -> void:
 	aim("west",-20.)
