@@ -152,7 +152,7 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	mat.set_shader_parameter("stone",grain)
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
-	mat.set_shader_parameter("iron",ORIGIN+Vector2(.75,.82))
+	mat.set_shader_parameter("iron",ORIGIN+Vector2(2.,1.75))
 	return mat
 
 # 집 벽에 붙은 칸은 보행 지도가 비어 있다. 가장 가까운 길의 높이를 벽 밑까지 잇는다.
