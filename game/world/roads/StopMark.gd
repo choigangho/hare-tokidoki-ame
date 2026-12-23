@@ -5,10 +5,14 @@ const WHITE := "f5f2de"
 const BACK := "828b89"
 const STEEL := "717a78"
 
-func build(at: Vector3,axis: Vector3) -> void:
+# 자리와 글꼴만 잡는다. 표지는 구역 파일이 따로 세우고 노면 글자만 그릴 때 쓴다.
+func stand(at: Vector3,axis: Vector3) -> void:
 	position = at
 	basis = Basis(Vector3.UP.cross(axis),Vector3.UP,axis)
 	typeface = HareFonts.of(HareFonts.GOTHIC)
+
+func build(at: Vector3,axis: Vector3) -> void:
+	stand(at,axis)
 	var pipe := CylinderMesh.new()
 	pipe.height = 2.71
 	pipe.top_radius = .036

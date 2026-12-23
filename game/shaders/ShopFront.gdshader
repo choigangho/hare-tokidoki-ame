@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 // 상점가 앞면 마감. 벽마다 정한 틀의 x(가로), y(높이)로 무늬를 이어 붙인다.
-// 0 셔터, 1 흰 판재, 2 거친 미장, 3 가로 널, 4 세로 살, 5 작은 벽돌 타일, 6 세로 골함석
+// 0 셔터, 1 흰 판재, 2 거친 미장, 3 가로 널, 4 세로 살, 5 작은 벽돌 타일, 6 세로 골함석, 7 아케이드 천장의 잔골 철판
 uniform int kind;
 uniform vec3 tint : source_color;
 uniform mat4 wall_inverse;
@@ -69,6 +69,15 @@ void fragment() {
 		lean = cos(q.x*TAU/.11)*.42*show;
 		col = mix(col,vec3(.19,.12,.075),smoothstep(.40,.52,drip*.7+broad*.3)*.35);
 		rough = .52;
+	} else if (kind==7) {
+		// 5.5 cm 마다 얕은 골, 2 m 마다 판 이음매. 유리 쪽 위로 갈수록 빗물이 샌 자국이 남았다.
+		col = tint*(.86+.20*fine+.22*broad);
+		float seam = groove(q.x+.31,2.,.007);
+		col *= 1.-.34*groove(q.x,.055,.009);
+		col *= 1.-.55*seam;
+		float leak = smoothstep(.40,.56,texture(grain,vec2(q.x*.42,q.y*.09)).r);
+		col = mix(col,col*vec3(.74,.64,.50),leak*.55);
+		rough = .62;
 	}
 	// 바닥에서 튄 물자국
 	col *= mix(.72,1.,smoothstep(-.2,.42,q.y+broad*.3));

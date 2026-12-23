@@ -25,6 +25,9 @@ const CORD := "333539"
 const PALE := "c7c5b4"
 const CONCRETE := "85837c"
 const MARKED := LOWER_POSTS[2]
+# 큰 계단 발치의 가는 강관 전봇대. 기둥은 StepsProps.gd가 세우고 여기서는 전선만 잇는다.
+const STEEL_POST := LOWER_POSTS[3]
+const STEEL_PINS := [Vector3(.55,9.08,.157),Vector3(-.20,9.08,.157),Vector3(-.55,9.08,.157)]
 var concrete: Texture2D
 var rings: Dictionary = {}
 var strands := SurfaceTool.new()
@@ -252,6 +255,9 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 		address(foot,frame.x,"湯町",6,false)
 	return offset
 
+static func steel_post() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP,-PI*.25),STEEL_POST)
+
 func begin_line() -> void:
 	shadows = HareStructure.new()
 	add_child(shadows)
@@ -271,6 +277,15 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 		var across := frame.x
 		# 서쪽 처마 옆 한 곳만 윗부분을 도로 쪽으로 비켜 올린다.
 		var port := foot in PORT_POSTS
+		if foot==STEEL_POST:
+			var steel := steel_post()
+			for j in range(5):
+				var end: Vector3 = steel*(STEEL_PINS[j] if j<3 else Vector3(-.13,[6.60,6.10][j-3],0))
+				cable(previous[j],end,.36+.045*j if j<3 else .55+.16*(j-3),.021 if j<3 else .037,1 if j==4 else 0)
+			var eave: Vector3 = homes[i]
+			piece(eave,Vector3(.14,.22,.15),STEEL)
+			cable(steel*Vector3(-.13,5.42,0),eave,.19,.022)
+			continue
 		var offset := mast(foot,frame,(53 if port else (17 if foot in POSTS else 32))+i)
 		if foot==PORT_POSTS[1]:
 			address(foot,frame.x,"海岸",7,false)
@@ -296,7 +311,7 @@ func build(posts: Array = POSTS,homes: Array = HOMES) -> void:
 				if j==4:
 					if foot==POSTS[2] or foot==LOWER_POSTS[1]:
 						fitting = 2
-					elif foot==POSTS[4] or foot==LOWER_POSTS[3]:
+					elif foot==POSTS[4]:
 						fitting = 1
 				cable(previous[j],points[j],sag,.021 if j<3 else .037,fitting)
 		previous = points

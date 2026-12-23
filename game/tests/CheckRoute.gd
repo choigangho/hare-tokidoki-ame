@@ -184,6 +184,7 @@ func run() -> void:
 		# [구역 E01]
 		check_stair_parking()
 		check_street_goods()
+		check_mouth_goods()
 		check_shop_backs()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
@@ -2196,6 +2197,26 @@ func check_street_goods() -> void:
 		if failed:
 			return
 	print("[town] 본통 가게 앞 세 줄 왕복 통과")
+
+# 상점가 서쪽 입구. 깃발과 안내판은 막고, 광장에서 들어오는 길과 골함석집 모퉁이를 도는 길은 비어 있어야 한다.
+func check_mouth_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("MouthGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 상점가 입구 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for run: Array in [[Vector2(247.0,-67.6),Vector2(255.0,-70.9),Vector2(263.0,-74.0),Vector2(268.5,-75.6)],
+			[Vector2(247.8,-65.0),Vector2(256.2,-67.7),Vector2(264.0,-70.8)],
+			[Vector2(255.0,-70.9),Vector2(254.2,-73.0),Vector2(252.9,-75.6),Vector2(251.6,-78.6)]]:
+		var route := PackedVector3Array()
+		for at: Vector2 in run:
+			route.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 상점가 입구 물건 사이 세 줄 왕복 통과")
 
 # 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
 func check_shop_backs() -> void:

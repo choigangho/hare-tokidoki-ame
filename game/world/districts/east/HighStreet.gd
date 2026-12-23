@@ -9,7 +9,7 @@ const ALONG := Vector2(.9285,-.3714)
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
 	Vector2(265.75,77.05),Vector2(268.3,79.0),Vector2(268.93,79.02),Vector2(270.26,78.47),
 	Vector2(274.38,80.38),Vector2(279.94,82.74),Vector2(283.44,84.32),Vector2(291.54,87.62),
-	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
+	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2),Vector2(255.15,64.5)]
 const SHUTTER := "0#b0a283"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
@@ -19,7 +19,7 @@ const LAP := "3#3b302a"
 const SLAT := "4#5a3b27"
 const PLASTER := "2#a39f93"
 const BRICK := "5#c4beb0"
-const GREEN := "2f5b4a"
+const GREEN := "24503f"
 const PIPE := "d8d6cb"
 const IRON := "3b3a36"
 const ROOF := "3d4143"
@@ -39,7 +39,6 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id in ["B2492","B2495","B2497","B2566","B2501"]:
 			homes[house.id] = house
-	corner_shop(homes.B2492)
 	stair_shop(homes.B2495)
 	tall = 1.25
 	white_shop(homes.B2497)
