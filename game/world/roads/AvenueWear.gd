@@ -59,7 +59,7 @@ func face(a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint: Color) -> void:
 func patch(i0: float,i1: float,d: float,wide: float,dark: float) -> void:
 	var steps := maxi(1,ceili(i1-i0))
 	dark -= .37
-	var tone := Color(dark,dark*.995,dark*.985)
+	var tone := Color(dark*.49,dark*.53,dark*.58)
 	var tar := Color(.13,.13,.14)
 	var h := wide*.5
 	for k in steps:

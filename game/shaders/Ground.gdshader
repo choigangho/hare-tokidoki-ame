@@ -160,6 +160,8 @@ void fragment() {
 		base *= 1.+fade*1.2*(grain-.19);
 		base = mix(base,vec3(.128,.104,.08)*(.44+grain+film*.7),shoulder*.81);
 		base *= mix(vec3(1.),vec3(1.18,1.09,.98),dust*.72);
+		// 볕을 받아도 거리 사진처럼 어두운 회색에 머문다.
+		base *= vec3(.39,.43,.49);
 		roughness = .78+.14*dust+.06*pits;
 		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.
 		vec2 delta = ground_pos-vec2(47.16,-95.03);

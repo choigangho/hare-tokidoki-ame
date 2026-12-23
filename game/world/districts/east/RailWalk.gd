@@ -202,7 +202,7 @@ void fragment() {
 	float scuff = texture(grain,at*.283).r;
 	float wear = texture(grain,at*vec2(.107,.151)).r;
 	float px = max(fwidth(at.x),fwidth(at.y));
-	vec3 road = vec3(.092,.090,.088)*(.62+1.05*grit+.9*scuff);
+	vec3 road = vec3(.046,.048,.051)*(.62+1.05*grit+.9*scuff);
 	road *= mix(.86,1.12,smoothstep(.12,.3,wear));
 	// 울타리 밑의 콘크리트 판. 줄마다 어긋나게 놓이고 색이 조금씩 다르다.
 	vec2 size = vec2(.60,.305);
@@ -211,7 +211,7 @@ void fragment() {
 	vec2 f = fract(p)*size;
 	vec2 e = min(f,size-f);
 	float seam = (1.-smoothstep(.004,.006+px,min(e.x,e.y)))*(1.-smoothstep(.03,.10,px));
-	vec3 slab = vec3(.150,.143,.129)*(.70+.22*hash(floor(p))+.75*grit+.55*scuff);
+	vec3 slab = vec3(.112,.109,.102)*(.70+.22*hash(floor(p))+.75*grit+.55*scuff);
 	slab *= mix(1.,.42,seam);
 	// 울타리 밑에 쌓인 흙과 이끼
 	float dirt = 1.-smoothstep(.02,.30,at.y+.35*(scuff-.2));

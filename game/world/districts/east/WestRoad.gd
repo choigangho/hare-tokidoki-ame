@@ -272,7 +272,7 @@ func railside(height: Callable,asphalt: Texture2D) -> void:
 					span(a.lerp(c,part*.5+.02)+Vector3.UP*.012,a.lerp(c,part*.5+.48)+Vector3.UP*.012,.36,.03,"2#6f6c64")
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = asphalt
-	paint.albedo_color = Color(.60,.605,.61)
+	paint.albedo_color = Color(.49,.505,.525)
 	paint.roughness = .95
 	var walk := MeshInstance3D.new()
 	walk.name = "RailSide"
