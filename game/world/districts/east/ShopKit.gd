@@ -3,7 +3,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## face()로 벽을 고르고 아래 함수로 모양을 쌓은 뒤 done()으로 재질마다 한 덩어리로 묶는다.
 ## 좌표는 벽 왼쪽 끝이 원점, 오른쪽이 x, 위가 y(바닥 0), 길 쪽이 z. 단위는 미터.
 # 골이 파인 판은 멀어지면 한 줄이 한 점보다 가늘어 어른거린다. 이 거리 밖에서는 평평한 판에 골을 그린 것으로 바꾼다.
-const RIB_NEAR := 15.
+const RIB_NEAR := 9.5
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.],
 	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "amber": [5,0.], "cloth": [6,0.],
