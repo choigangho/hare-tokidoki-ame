@@ -54,6 +54,7 @@ import tea_lane
 import gate_lane
 import hill_end
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+import school_road
 # [구역 E11]
 import shrine_corner
 import corner_east
@@ -285,6 +286,7 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine_lane.paving(z,obstacles,X0,Y0,SCALE)
     tea_lane.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    school_road.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E11]
     shrine_corner.paving(z,obstacles,X0,Y0,SCALE)
     corner_east.paving(z,obstacles,X0,Y0,SCALE)

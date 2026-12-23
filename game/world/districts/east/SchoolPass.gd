@@ -31,6 +31,8 @@ const GYM_BEIGE := "2#a8947c"
 const PALE_GREEN := "8fb59a"
 const FENCE_GREEN := "3f8273"
 const RAIL_STEEL := "b4b8b8"
+const GALVANIZED := "9da2a2"
+const StoneFace := preload("res://world/districts/east/StoneFace.gd")
 var fences: Array[Transform3D] = []
 
 func build_pass(village: Node3D,height: Callable) -> void:
@@ -42,8 +44,8 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	gear.name = "PassGear"
 	add_child(gear)
 	lane_paving()
-	west_stones()
-	east_ledge()
+	west_stones(village)
+	east_ledge(village)
 	close("PassWall_")
 	overpass()
 	close("PassBeam_")
@@ -100,6 +102,9 @@ func tile_sheet(rows: Array,title: String) -> void:
 	node.name = title
 	node.mesh = tool.commit()
 	var mat := tile_material()
+	if title=="PassPaving":
+		# 학교 옆길은 푸른 기가 도는 회색이다(N129).
+		mat.set_shader_parameter("base",Vector3(.205,.222,.240))
 	if not title in ["PassPaving","GymLaneTiles"]:
 		# 북쪽 계단의 타일은 비탈보다 밝다.
 		mat.set_shader_parameter("base",Vector3(.335,.325,.305))
@@ -165,12 +170,57 @@ func pass_low(p: Vector2) -> float:
 		return lane_height(p.y)
 	return minf(STAIR_TOP,STAIR_LOW+(p.y-175.2)/6.3*(STAIR_TOP-STAIR_LOW))
 
+# 남쪽 끝은 난간이 선 낮은 단이고, 157m 언저리에서 곡선을 그리며 교사 높이로 솟는다(N129).
 func west_top(p: Vector2) -> float:
-	return lerpf(18.6,22.85,smoothstep(155.5,162.5,p.y))
+	return lerpf(19.05,22.85,smoothstep(156.4,158.3,p.y))
 
-func west_stones() -> void:
-	# 줄은 북쪽으로 가고 길은 오른쪽이다. turn.z가 길 쪽을 본다.
-	stones(WEST_LINE,pass_low,west_top,1.,.055,"s#75716a")
+# N129. 돌 하나하나를 따로 놓은 석축면. 위로 갈수록 LEAN만큼 뒤로 눕는다.
+func west_stones(village: Node3D) -> void:
+	const LEAN_WEST := .115
+	var line: Array[Vector2] = []
+	for i in WEST_LINE.size()-1:
+		var a: Vector2 = WEST_LINE[i]
+		var c: Vector2 = WEST_LINE[i+1]
+		var count := maxi(1,ceili(a.distance_to(c)/(.45 if a.y<158.5 else 1.2)))
+		for k in count:
+			line.append(a.lerp(c,float(k)/count))
+	line.append(WEST_LINE[-1])
+	var bases := []
+	var tops := []
+	for i in line.size():
+		var p := line[i]
+		var u := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
+		var inward := Vector3(-u.y,0,-u.x)
+		var y0 := pass_low(p)
+		var y1 := west_top(p)
+		bases.append(Vector3(p.x,y0,-p.y))
+		tops.append(Vector3(p.x,y1,-p.y)+inward*LEAN_WEST*(y1-y0))
+		if i==0:
+			continue
+		# 갓돌과 벽 속
+		var from: Vector3 = tops[i-1]
+		var to: Vector3 = tops[i]
+		var n := maxi(1,roundi(from.distance_to(to)/.75))
+		for k in n:
+			span(from.lerp(to,float(k)/n)+inward*.16+Vector3.UP*.07,from.lerp(to,(k+.985)/n)+inward*.16+Vector3.UP*.07,.36,.15,["s#7d7870","s#736e66","s#87827a"][(i+k)%3])
+		var core: Vector3 = (from+to+bases[i-1]+bases[i])*.25+inward*.34
+		var low: float = minf((bases[i-1] as Vector3).y,(bases[i] as Vector3).y)-.4
+		var high := minf(from.y,to.y)
+		var flat := (to-from).slide(Vector3.UP).normalized()
+		core.y = (low+high)*.5
+		piece(core,Vector3(Vector2(to.x-from.x,to.z-from.z).length()+.14,high-low,.42),"s#5f5a52",Basis(flat,Vector3.UP,flat.cross(Vector3.UP))*Basis(Vector3.RIGHT,-LEAN_WEST))
+	StoneFace.wall(self,village,bases,tops,1.,.46,StoneFace.GREY,"PassStoneWest",129)
+	# 교사 높이로 솟은 석축 뒤를 채운다.
+	for i in range(1,3):
+		var a: Vector2 = WEST_LINE[i]+Vector2(-.55,.5 if i==1 else 0.)
+		var c: Vector2 = WEST_LINE[i+1]+Vector2(-.55,0)
+		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
+	# 낮은 단 위의 회색 난간 울타리
+	fence_line([Vector2(238.75,154.9),Vector2(238.78,156.5)],[19.2,19.2],1.0,GALVANIZED)
+	# 흰 빗물관. 벽을 따라 눕고 이음매가 셋이다.
+	var foot := Vector3(line_x(WEST_LINE,160.1)+.13,lane_height(160.1)+.02,-160.1)
+	var head := Vector3(line_x(WEST_LINE,160.35)-LEAN_WEST*5.9+.13,22.8,-160.35)
+	drain_pipe(foot,head,.058,[.44,.80])
 	# 콘크리트 턱과 벽 사이를 흙으로 채운다. 밖은 교사 옆 마당이다.
 	for i in range(3,9):
 		var a: Vector2 = WEST_LINE[i]
@@ -186,22 +236,61 @@ func west_stones() -> void:
 		piece(Vector3(p.x,lane_height(p.y)+.42,-p.y),Vector3(.045,.86,.045),"5d4c42")
 	span(Vector3(239.95,lane_height(162.6)+.85,-162.6),Vector3(239.98,lane_height(163.6)+.85,-163.6),.05,.05,"5d4c42")
 
-# 체육관 쪽: 낮은 돌 기단, 콘크리트 턱, 철망
-func east_ledge() -> void:
-	const TOP := 18.98
-	var low := func(p: Vector2) -> float: return lane_height(p.y)
-	stones(EAST_LINE,low,func(_p: Vector2) -> float: return TOP-.55,-1.,.05,"")
+# 곧은 굵은 관. joints는 이음매 자리(0~1)다.
+func drain_pipe(foot: Vector3,head: Vector3,r: float,joints: Array,tint:="d5d6d0") -> void:
+	var way := (head-foot).normalized()
+	var side := way.cross(Vector3.BACK).normalized()
+	var ring := func(a: Vector3,c: Vector3,wide: float,color: String) -> void:
+		if not tubes.has(color):
+			tubes[color] = []
+		tubes[color].append(Transform3D(Basis(side*wide,c-a,side.cross(way)*wide),(a+c)*.5))
+	ring.call(foot,head,r,tint)
+	for t: float in joints:
+		var p := foot.lerp(head,t)
+		ring.call(p-way*.07,p+way*.07,r*1.14,tint)
+		ring.call(p+way*.075,p+way*.10,r*1.05,"4c4a46")
+	feet.append(foot)
+
+# 체육관 쪽: 자연석 기단, 얇은 콘크리트 턱, 회색 철망(N129)
+func east_ledge(village: Node3D) -> void:
+	const TOP := 19.5
+	const LEAN_EAST := .075
+	# 어귀의 굽은 담(SchoolFront.gd)까지 같은 돌로 잇는다.
+	var line: Array[Vector2] = [Vector2(247.9,154.68),Vector2(245.95,153.87),Vector2(244.5,153.40),Vector2(243.48,153.82),Vector2(243.01,155.1),Vector2(242.93,156.2)]
+	for i in EAST_LINE.size()-1:
+		line.append(EAST_LINE[i])
+		line.append(((EAST_LINE[i] as Vector2)+EAST_LINE[i+1])*.5)
+	line.append(EAST_LINE[-1])
+	var bases := []
+	var tops := []
+	for i in line.size():
+		var p := line[i]
+		var u := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
+		var y0 := lane_height(p.y)
+		var y1 := TOP-.40
+		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
+		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
+	StoneFace.wall(self,village,bases,tops,-1.,.42,StoneFace.WARM,"PassStoneEast",130)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	for i in tops.size()-1:
+		StoneFace.cement(st,tops[i]+Vector3(.12,-.02,0),tops[i+1]+Vector3(.12,-.02,0),.42,.26,rng)
+	StoneFace.cement_done(st,self,village,"PassParapet")
+	# 관 두 개: 곧게 내려오는 것과 벽 위에서 비스듬히 뻗은 짧은 것
+	drain_pipe(Vector3(243.03,lane_height(159.3)+.02,-159.3),Vector3(243.25,18.5,-159.55),.055,[.93])
+	drain_pipe(Vector3(242.62,lane_height(165.7)+.02,-165.7),Vector3(243.2,18.35,-166.1),.045,[.95])
 	for k in EAST_LINE.size()-1:
 		var a: Vector2 = EAST_LINE[k]
 		var c: Vector2 = EAST_LINE[k+1]
 		var turn := turn_of(a,c)
 		var m := (a+c)*.5
-		piece(Vector3(m.x+.06,TOP-.27,-m.y),Vector3(a.distance_to(c)+.05,.56,.26),CONCRETE,turn)
-		piece(Vector3(m.x+.04,TOP+.02,-m.y),Vector3(a.distance_to(c)+.05,.05,.32),"s#8a867b",turn)
+		piece(Vector3(m.x+.40,(TOP+14.8)*.5-.05,-m.y),Vector3(a.distance_to(c)+.05,TOP-14.8,.30),"s#5f5a52",turn)
 		# 턱 안쪽 바닥
 		var back := 246.2-(m.y-160.)*.262
-		prism([a,Vector2(back+.3,a.y),Vector2(back-.2,c.y),c],17.6,18.80,"s#77736a")
-	fence_line(EAST_LINE.map(func(p: Vector2) -> Vector2: return p+Vector2(.08,0)),[TOP,TOP,TOP,TOP,TOP,TOP],1.3,FENCE_GREEN)
+		prism([a+Vector2(.5,0),Vector2(back+.3,a.y),Vector2(back-.2,c.y),c+Vector2(.5,0)],17.6,18.80,"s#77736a")
+	fence_line(EAST_LINE.map(func(p: Vector2) -> Vector2: return p+Vector2(.30,0)),[TOP,TOP,TOP,TOP,TOP,TOP],1.3,GALVANIZED)
 	# 체육관 벽의 관과 계량기함
 	for y: float in [21.35,21.52]:
 		span(Vector3(245.98,y,-160.2),Vector3(243.75,y,-168.7),.05,.05,"a08f7d")
@@ -491,3 +580,11 @@ func furniture() -> void:
 	gear.put("bike_city",Transform3D(Basis(Vector3.UP,1.62),Vector3(242.78,y+.02,-164.6)),"3b4146")
 	feet.append(Vector3(242.78,y,-164.3))
 	feet.append(Vector3(242.78,y,-164.9))
+	# 동쪽 석축에 기대 세운 자전거 셋(N129)
+	for row: Array in [[Vector2(242.42,161.75),1.95,"10209a"],[Vector2(242.68,160.25),1.45,"d9a321"],[Vector2(242.66,158.35),1.70,"2f55b8"]]:
+		var p: Vector2 = row[0]
+		var h := lane_height(p.y)
+		var pitch := Basis(Vector3.RIGHT,-atan(.187))
+		gear.put("bike_city",Transform3D(pitch*Basis(Vector3.UP,row[1])*Basis(Vector3.BACK,.07),Vector3(p.x,h+.02,-p.y)),row[2])
+		for d: float in [-.42,.42]:
+			feet.append(Vector3(p.x,h,-p.y+d))

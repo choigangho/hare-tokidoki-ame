@@ -173,6 +173,7 @@ func run() -> void:
 		check_tea_lane()
 		check_hill_end()
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+		check_school_road()
 		# [구역 E11]
 		check_shrine_corner()
 		check_corner_east()
@@ -1974,6 +1975,44 @@ func check_hill_end() -> void:
 	print("[town] 언덕 동쪽 끝 스물두 단 세 줄 왕복 통과")
 
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+# N172 큰 계단 밑 찻길과 N129 학교 옆길. 넓어진 폭을 세 줄로 오가고 석축·난간으로는 못 들어간다.
+func check_school_road() -> void:
+	var walker := town.walker
+	for row: Array in [[[Vector2(226.4,129.2),Vector2(229.0,128.6),Vector2(231.8,128.0),Vector2(235.4,127.95),Vector2(238.2,127.6)],[-.95,0.,.95]],
+		[[Vector2(241.1,155.6),Vector2(240.9,158.5),Vector2(240.95,162.0),Vector2(241.2,166.0)],[-.8,0.,.55]]]:
+		for shift: float in row[1]:
+			var route := PackedVector3Array()
+			for p: Vector2 in row[0]:
+				route.append(Vector3(p.x+(shift if p.y>150. else 0.),0,-p.y-(shift if p.y<150. else 0.)))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 큰 계단 밑 길 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	# 선 자리(x, 북쪽 y)에서 미는 방향과 넘지 말아야 할 선
+	for push: Array in [[Vector2(231.8,128.2),Vector2(0,1),129.75],[Vector2(236.5,128.4),Vector2(0,1),129.70],[Vector2(231.8,128.2),Vector2(0,-1),126.05],[Vector2(240.9,159.6),Vector2(1,0),243.1],[Vector2(240.9,157.0),Vector2(-1,0),239.45]]:
+		var at: Vector2 = push[0]
+		var way: Vector2 = push[1]
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(at.x,-at.y))
+		walker.eye = Vector3(at.x,walker.foot_y+walker.EYE,-at.y)
+		for i in 240:
+			walker.move(Vector3(way.x,0,-way.y),1./60)
+		var reached := Vector2(walker.eye.x,-walker.eye.z).dot(way.abs())
+		if (reached-push[2])*(way.x+way.y)>0.:
+			push_error("[town] 큰 계단 밑 길 벽 통과 %s → %s"%[at,walker.eye])
+			failed = true
+			return
+	print("[town] 큰 계단 밑 찻길과 학교 옆길 세 줄 왕복·벽 충돌 통과")
+
 # [구역 E11]
 # 신사 북동쪽 모퉁이를 돌아 동쪽 골목까지, 모퉁이에서 신사 뒤 윗길로 오르는 열다섯 단까지 걷는다.
 func check_shrine_corner() -> void:
