@@ -7,7 +7,7 @@ from science import DARK,STEEL
 from boiler import iron_door
 from backstairs_art import WIDE as PANEL,TALL as PANEL_H
 
-SUN = (0,1,0)
+SUN = (0,-1,0)      # 젖빛 지붕이라 볕이 바로 들지 않는다. 위로 두면 지붕을 뺀 채 재어 디딤판이 하얗게 탄다.
 W = 1.36
 RISE,RUN = .179,.27
 FLIGHTS = (17,16,17)
@@ -54,8 +54,8 @@ def steps(r):
         n = FLIGHTS[(i-1)//2]
         for k in range(n):
             y = c+(k+1)*RISE; z = a+k*RUN; t = ('7b786f','767369','807c73')[int(rng.integers(3))]
-            # 앞 모서리가 닳아 조금 밝다.
-            r.box('slab',m,y-RISE,z+RUN/2+.01,w,RISE,RUN+.02,t,.010,'xXyZ'); r.box('slab',m,y-.0005,z+.030,w-.02,.003,.028,'97948a',0,'yxXZz')
+            # 앞 모서리가 닳아 조금 밝다. 아래 문에서 멀리 올려다보는 단은 모서리를 깎지 않는다(가는 면이 흰 점선으로 끊긴다).
+            r.box('slab',m,y-RISE,z+RUN/2+.01,w,RISE,RUN+.02,t,.010 if i==1 else 0,'xXyZ'); r.box('slab',m,y-.0005,z+.030,w-.02,.003,.028,'8b887e',0,'yxXZz')
             floors.append((-.1,z,W+.1,z+RUN+.02 if k<n-1 else z+RUN,round(y,3)))
     return floors
 
@@ -116,7 +116,7 @@ def ends(r,at):
     def wall(m,w,h,top,tint):
         a,b = m-w/2,m+w/2
         r.face('plaster',(-.02,-.05,0),(a+.02,0,0),(0,top,0),tint,density=.8); r.face('plaster',(b,-.05,0),(W+.08-b,0,0),(0,top,0),tint,density=.8); r.face('plaster',(a,h,0),(w,0,0),(0,top-h-.05,0),tint,density=.8)
-    wall(.62,.80,1.86,ROOM+.6,CONC2); iron_door(r,.62,0,.80,1.86,'6a5a4c',1)
+    wall(.62,.80,1.86,ROOM+.6,CONC2); iron_door(r,.62,0,.80,1.86,'5e6d66',-1)
     with r.place(W,HIGH,LONG,180): wall(W-.62,.82,1.95,ROOM+.6,CONC2); iron_door(r,W-.62,0,.82,1.95,'5f6f6c',-1); r.face('pic',(W-.62-.15,2.06,.003),(.30,0,0),(0,.0986,0),uv=at['way'])
     with r.place(0,HIGH,LONG-.15,90): r.face('pic',(.10,1.42,.004),(.30,0,0),(0,.092,0),uv=at['step'])
 

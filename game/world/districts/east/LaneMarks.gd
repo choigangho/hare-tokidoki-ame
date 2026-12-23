@@ -4,9 +4,10 @@ const BANK_A := Vector3(.76,.09,.64)
 const BANK_B := Vector3(.46,.09,.88)
 const SHED := Vector3(-.95,0,.31)
 
-static func build(parent: Node3D) -> void:
+static func build(parent: Node3D,ground: Callable) -> void:
 	var marks := HareMarks.new(97)
 	marks.name = "LaneMarks"
+	marks.ground = ground
 	parent.add_child(marks)
 	# 석축 윗선에서 내려온 물때와 벽 밑의 이끼
 	var top := PackedVector3Array([Vector3(345.86,16.33,-182.76),Vector3(346.25,16.33,-183.21),Vector3(346.78,16.33,-183.80)])
