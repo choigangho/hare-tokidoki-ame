@@ -3,8 +3,9 @@
 - p_stone_yatsumi: 네모난 자연석을 비스듬히 쌓고 흰 모르타르로 메운 벽. 한 변 2.5 m로 이어 붙는다.
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
+- p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
 - p_glass_leaf: 옛 미닫이의 잎무늬 유리. 한 변 0.6 m로 이어 붙는다.
-python3 tools/world/lane_skins.py 로 다시 만들고, HillEnd.gd, TeaLane.gd, ShrineCorner.gd가 쓴다."""
+python3 tools/world/lane_skins.py 로 다시 만들고, 동부 골목 스크립트가 쓴다."""
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -186,6 +187,29 @@ def ishigaki():
     save('p_stone_ishigaki',joint*(1-mix)+color*mix,slope(height,metre,True))
 
 
+def blocks():
+    n,size = 1024,2.4
+    rng = np.random.default_rng(35)
+    metre = size/n
+    y,x = np.mgrid[0:n,0:n]*metre
+    row = (y/.2).astype(int)
+    u = (x+.2*(row%2))%size
+    col = (u/.4).astype(int)
+    fx,fy = u%.4,y%.2
+    inside = np.minimum(np.minimum(fx,.4-fx),np.minimum(fy,.2-fy))-.0045
+    tone = np.array([156,150,137],float)/255*rng.uniform(.91,1.07,(12,6))[row,col][...,None]
+    broad = noise(rng,(n,n),[(60,1.),(18,.5)],True)
+    grit = noise(rng,(n,n),[(2.2,.8),(.7,.9)],True)
+    # 빗물 자국은 세로로 길고 자리마다 짙기가 다르다.
+    drip = gaussian_filter(rng.standard_normal((n,n)),(110,5),mode='wrap')
+    drip = np.clip(drip/drip.std()-.3,0,2.2)
+    color = tone*(1+.055*broad+.05*grit-.075*drip)[...,None]
+    joint = np.array([112,106,94],float)/255*(1+.06*broad+.05*grit-.06*drip)[...,None]
+    mix = np.clip(inside/.003+.5,0,1)[...,None]
+    height = np.clip(inside/.006,0,1)*.0035+.0005*grit
+    save('p_block_stained',joint*(1-mix)+color*mix,slope(height,metre,True))
+
+
 def glass():
     """바늘잎처럼 갈라진 결마다 조금씩 다른 쪽을 보는 유리. 빛이 조각조각 갈린다."""
     n,size = 512,.6
@@ -223,4 +247,5 @@ if __name__=='__main__':
     wall()
     quoin()
     ishigaki()
+    blocks()
     glass()

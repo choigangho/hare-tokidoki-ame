@@ -109,7 +109,7 @@ func nook_steps() -> void:
 	var bend := [Vector2(302.40,243.1),Vector2(302.62,244.3),Vector2(302.85,245.3),nook_at(-.86,.0),nook_at(-.86,1.7),nook_at(-.86,3.4)]
 	var mid := [24.95,24.98,25.02,25.08,26.15,26.75]
 	granite(bend,[22.9,22.9,22.9,22.9,23.7,25.3],mid,-1.,.24,4,"NookStones")
-	var skin := gen("p_block_cmu",3.0,true,"d3d0c4")
+	var skin := gen("p_block_stained",2.4,true)
 	for side: float in [-1.,1.]:
 		strip_sheet(bend.map(func(p: Vector2) -> Vector2: return p+Vector2(-.10-side*.07,-.02)),mid.map(func(y: float) -> float: return y-.04),[26.45,26.42,26.40,26.40,27.0,27.45],side*-1.,0.,skin,"CornerBlocks")
 	for i in bend.size()-1:

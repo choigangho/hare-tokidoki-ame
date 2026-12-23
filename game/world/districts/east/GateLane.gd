@@ -172,7 +172,7 @@ func west_wall_high() -> void:
 			for j in int(long/.24):
 				piece(m+Vector3.UP*26.715+turn.z*s*.20+turn.x*((j+.5)*.24-long*.5),Vector3(.075,.05,.47),"4a4e52",slant)
 		piece(m+Vector3.UP*26.81,Vector3(long+.08,.13,.17),"33373a",turn)
-	var blocks := gen("p_block_cmu",3.0,true,"d3d0c4")
+	var blocks := gen("p_block_stained",2.4,true)
 	var tail := WEST_LINE_G.slice(4)
 	for side: float in [-1.,1.]:
 		strip_sheet(tail.map(func(p: Vector2) -> Vector2: return p+Vector2(-.12+side*-.07,0)),tail.map(func(_p: Vector2) -> float: return 25.35),tail.map(func(p: Vector2) -> float: return tail_top(p.y)),side*-1.,0.,blocks,"GateBlocks")
