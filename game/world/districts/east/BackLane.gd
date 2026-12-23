@@ -14,7 +14,7 @@ const MOSS := "moss"
 const DRAWN := {
 	"lap": [0,"41383a"],
 	"plaster": [1,"9b9b97"],
-	"ribs": [2,"665240"],
+	"ribs": [2,"64503c"],
 	"blush": [3,"c5a09d"],
 	"flags": [4,"8f8c84"],
 	"mossy": [5,"85837a"]
