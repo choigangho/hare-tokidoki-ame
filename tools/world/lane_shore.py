@@ -10,6 +10,10 @@ ROWS = [
     ((269.6,39.3),(268.4,44.6),(-.25,5.55),(-.25,5.5)),
     ((271.9,31.4),(270.2,39.0),(.35,8.0),(1.2,8.0)),
 ]
+# 동쪽 다다미 가게와 밥집 앞의 시멘트 턱. LaneShore.gd의 STEP_LINE과 같은 선이다(벽 쪽 북쪽 끝, 남쪽 끝, 폭, 높이).
+STEP = [(272.98,40.45),(273.10,40.),(274.60,34.88)]
+STEP_WIDE = .46
+STEP_HIGH = .12
 # 골목 가운데의 기존 발 높이
 LEVEL = ([20.5,23.,25.,27.,29.,31.,35.,39.5,45.],[2.09,2.11,2.13,2.16,2.20,2.24,2.32,2.37,2.42])
 # LaneMouth.gd의 건물 셋(생선 가게, 밥집, 빵집)과 그 사이 골목
@@ -80,6 +84,9 @@ def paving(z,mask,x0,y0,scale):
         area = (s>lo)&(s<hi)&(d>near)&(d<1.35)
         z[iy[area],ix[area]] = np.interp(y[area],*LEVEL)
         mask[iy[area],ix[area]] = False
+    edge = LineString(STEP)
+    area = contains_xy(unary_union([edge.buffer(STEP_WIDE,cap_style='flat')]),x,y)
+    z[iy[area],ix[area]] = np.interp(y[area],*LEVEL)+STEP_HIGH
     left,low = 263,15
     iy,ix = np.indices((23*scale,24*scale))
     iy += (low-y0)*scale; ix += (left-x0)*scale

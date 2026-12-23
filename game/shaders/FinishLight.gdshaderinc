@@ -5,7 +5,7 @@ const float FINISH_PEAK = 1.7;
 void light() {
 	vec3 fl_h = normalize(VIEW+LIGHT);
 	float fl_nl = clamp(dot(NORMAL,LIGHT),0.,1.);
-	float fl_nv = max(dot(NORMAL,VIEW),1e-4);
+	float fl_nv = clamp(dot(NORMAL,VIEW),1e-4,1.);
 	float fl_lh = clamp(dot(LIGHT,fl_h),0.,1.);
 	vec3 fl_power = LIGHT_COLOR*ATTENUATION*fl_nl;
 	float fl_edge = 2.*fl_lh*fl_lh*ROUGHNESS-.5;
