@@ -386,6 +386,9 @@ func stairs() -> void:
 	var broad := (HEAD_HALF+SKIRT)*2
 	piece(Vector3(center,MID-.14,HEAD_MID),Vector3(REST+.004,.28,HEAD_HALF*2),TILE)
 	piece(Vector3(center,MID-.52,HEAD_MID),Vector3(REST+.12,.50,broad),PAINT)
+	# 참과 계단 보가 꺾이는 두 이음매의 틈을 어두운 받침으로 가린다.
+	for at: Array in [[LAND_A,HEAD_MID,broad],[LAND_B,SHIFT,(WIDE+SKIRT)*2]]:
+		piece(Vector3(length+(at[0] as float),MID-.79,at[1]),Vector3(.26,.13,(at[2] as float)-.03),"2f2c29")
 	for side: float in [-1,1]:
 		var z := HEAD_MID+side*(HEAD_HALF+SKIRT*.5)
 		var from := Vector3(length+LAND_A,MID,z)

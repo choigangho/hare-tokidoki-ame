@@ -133,11 +133,11 @@ func mouth(at:=WEST,side:=-1.) -> void:
 # 큰길에서 보이는 서쪽 입구. 지붕 폭을 다 덮는 완만한 박공에 흰 골판을 대고 글자를 바로 붙인다(N293·N296 H135).
 func west_gable() -> void:
 	# 사진처럼 낮고 넓게 보이도록 지붕보다 옆으로 내밀고, 뒤로 유리 지붕의 등이 조금 보이게 둔다.
-	const SIDE := 7.72
+	const SIDE := 7.62
 	const PEAK := 9.02
 	const COUNT := 64
-	var from := NORTH-.50
-	var to := SOUTH+.90
+	var from := NORTH-.95
+	var to := SOUTH+1.75
 	var step := (to-from)/COUNT
 	for i in COUNT:
 		var z := from+(i+.5)*step
@@ -151,7 +151,7 @@ func west_gable() -> void:
 	for end: float in [from,to]:
 		b(WEST+.22,EAVE+.54,end,.62,1.08,.05,"b6bab6")
 	close("ArcadeMouth_")
-	bold("汐見本通り",wall*Vector3(WEST-.17,EAVE+.98,RIDGE+.2),1.02,"262c33",facing(-1.),160.,9)
+	bold("汐見本通り",wall*Vector3(WEST-.17,EAVE+.98,RIDGE+.35),1.12,"262c33",facing(-1.),160.,9)
 
 # 지붕이 끝나는 동쪽 입구. 안에서도 잘린 단면 대신 테두리와 살이 보이게 마감한다.
 func east_mouth() -> void:
