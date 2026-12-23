@@ -158,6 +158,7 @@ func run() -> void:
 		check_car_park()
 		check_grove_steps()
 		check_garden_turn()
+		check_west_court()
 		check_school_garden()
 		check_playground()
 		check_school_wash()
@@ -3923,6 +3924,31 @@ func check_garden_turn() -> void:
 		if failed:
 			return
 	print("[town] 교정 서쪽 굽이 672곳 단차·울타리와 세 줄 왕복 통과")
+
+func check_west_court() -> void:
+	var path := PackedVector3Array([Vector3(176.87,0,-173.8),Vector3(176.3,0,-179.3),
+		Vector3(175.8,0,-184),Vector3(175.79,0,-189),Vector3(176.55,0,-196)])
+	follow_three_lines(path,.23)
+	if failed:
+		return
+	const Court := preload("res://world/districts/west/CourtStairs.gd")
+	var corner := Court.START+Court.ALONG
+	corner.y = 0.
+	var along := -Court.ALONG.normalized()
+	var out := Vector3.UP.cross(along)
+	var edge := corner+out*3.92
+	follow_three_lines(PackedVector3Array([edge,edge+along*4.5,edge+along*8.8]),.18)
+	if failed:
+		return
+	for point: Vector3 in [corner+along*4.+out*Court.FRONT,corner+along*.27+out*1.57,corner+along*8.67+out*2.,
+			Vector3(177.57,0,-175.6),Vector3(177.49,0,-177.64),Vector3(177.38,0,-179.95),
+			Vector3(177.17,0,-182.05),Vector3(176.78,0,-184.02),Vector3(176.74,0,-186.12)]:
+		var p := Vector2(point.x,point.z)
+		if not town.walker.hill.blocked(p,town.walker.height_at(p)):
+			push_error("[town] 학교 옥외 계단·자전거 경계 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 학교 옆길과 운동장 옥외 계단 앞 세 줄 왕복·자전거 경계 통과")
 
 func check_school_garden() -> void:
 	var walker := town.walker
