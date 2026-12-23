@@ -22,6 +22,7 @@ func build_house(village: Node3D,house: Transform3D) -> void:
 	door()
 	windows()
 	pipes()
+	bay()
 	eaves()
 	done("AlleyCream",70.)
 	begin(138)
@@ -110,28 +111,14 @@ func bars(x0: float,x1: float,count: int,low: float,high: float) -> void:
 		for x: float in [x0+.10,x1-.10]:
 			solid("bare",x,y,(OUT+FRONT)*.5-.01,.036,.036,OUT-FRONT-.02,"8b8f92",.003)
 
+# 굵은 홈통, 전선 상자, 가스 계량기는 AlleyProps.gd에서 놓는다.
 func pipes() -> void:
-	# 처마에서 꺾여 내려오는 굵은 홈통. 이음매마다 고리가 있고 아래쪽은 새 관이다.
-	pipe([Vector3(2.62,4.30,.88),Vector3(2.66,3.98,.84),Vector3(2.98,3.42,.40),Vector3(2.99,3.20,.385),Vector3(2.99,2.05,.385)],.044,"86816f","plain",12,.05)
-	pipe([Vector3(2.99,2.08,.385),Vector3(2.99,.72,.385)],.050,"bdb59c","plain",12)
-	for p: Vector3 in [Vector3(2.685,3.94,.81),Vector3(2.95,3.47,.44)]:
-		solid("plain",p.x,p.y,p.z,.108,.05,.108,"6b6757",.016)
-	solid("plain",2.99,2.08,.385,.112,.07,.112,"8f7a4c",.02)
-	solid("bare",2.99,1.45,.26,.03,.03,.26,"8d897c",.003)
 	# 처마 밑으로 나란히 지나는 관 두 줄과 큰 창을 돌아가는 관
 	pipe([Vector3(.0,3.60,.20),Vector3(6.75,3.52,.20)],.026,"a59569","plain",8)
 	pipe([Vector3(.0,3.66,.27),Vector3(4.42,3.61,.27)],.020,"9a8a60","plain",8)
 	pipe([Vector3(4.42,3.52,.17),Vector3(4.42,1.86,.17),Vector3(4.50,1.80,.17),Vector3(6.72,1.76,.17),Vector3(6.78,1.68,.17),Vector3(6.78,.2,.17)],.024,"b0a071","plain",8,.05)
 	for x: float in [4.9,5.7,6.5]:
 		solid("plain",x,1.785,.165,.03,.07,.05,"a3946a",.004)
-	# 벽의 전선 상자와 창살에 둘둘 감아 둔 전선
-	solid("plain",3.62,3.33,FRONT+.03,.15,.24,.06,"625a4a",.008)
-	solid("plain",3.62,3.26,FRONT+.065,.07,.07,.03,"3f3b33",.006)
-	var line := [Vector3(3.62,3.24,.21),Vector3(3.63,3.10,.24),Vector3(3.58,2.98,.29),Vector3(3.44,2.90,.33),Vector3(3.24,2.89,.36)]
-	for i in 15:
-		var t := i*TAU/7.
-		line.append(Vector3(3.17+cos(t)*(.17-.004*i),2.93+sin(t)*(.055-.001*i),.362+.004*(i%3)))
-	pipe(line,.0075,"77766f","plain",6)
 
 # 박공 밑 납작한 처마. 밑면은 때가 타 누런 갈색이고 끝에 어두운 물끊기가 있다.
 func eaves() -> void:
@@ -175,3 +162,11 @@ func white_wall() -> void:
 		stud(Vector3(spot.x,spot.y,.228),.007,Color("8b8a84"),"steel")
 	# 벽을 세로로 지나는 이음매
 	solid("plain",8.42,1.2,.026,.012,3.2,.006,"7f7c72",.002)
+
+# 스쿠터가 선 칸의 안쪽. 그늘이 깊어 어둡고 붉은 널문이 조금 보인다.
+func bay() -> void:
+	patch("plain",Vector3(.0,1.10,.034),Vector3(1.42,0,0),Vector3(0,1.70,0),Color("14110e"),.4)
+	for i in 5:
+		solid("wood",.36+i*.105,1.92,.040,.100,1.50,.012,["3a1f17","331b14","40231a"][i%3],.002)
+	solid("wood",.05,1.95,.05,.09,1.72,.04,"2c2019",.003)
+	solid("mortar",1.39,1.95,.08,.07,1.72,.12,CREAM,.005)
