@@ -106,6 +106,11 @@ vec3 painted(vec3 base,vec2 at,vec2 px,float wear) {
 	return mix(base,vec3(0.050,0.195,0.122),green*wear);
 }
 
+// 달아오른 정도(0~1)를 빛깔로. 검붉은색에서 주황, 노랑으로 간다
+vec3 heat(float hot) {
+	return mix(vec3(.30,.022,.002),mix(vec3(.85,.17,.018),vec3(1.35,.74,.22),smoothstep(.45,1.,hot)),smoothstep(.05,.5,hot))*hot;
+}
+
 void fragment() {
 	vec3 n = normalize(facing);
 	vec3 base = tint;
@@ -396,6 +401,21 @@ void fragment() {
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
 		vec3 seen = mirror(spot,ray,soft)*open*shine;
 		color = color*(1.-.62*metal)+seen*mix(vec3(.045+.75*edge),base*1.9+.10*edge,metal);
+	}
+	if(kind==23) {
+		// 숯과 타는 장작. 검은 겉이 갈라진 사이로 속이 달아오른다
+		float hot = cloud(uv*vec2(15.,11.)+3.)+.05*sin(TIME*1.1+spot.x*23.)*sin(TIME*.7+spot.z*31.);
+		float split = 1.-smoothstep(.0,.10,abs(noise(uv*vec2(34.,19.)+hot)-.5));
+		hot = clamp(smoothstep(.50,.86,hot)+.45*split*smoothstep(.34,.58,hot),0.,1.);
+		color = color*.07+heat(hot)*safe.r*.52;
+	} else if(kind==24) {
+		// 아궁이 안쪽 벽 앞의 불길. uv 는 m, 밑에서 0
+		float rise = TIME*.55;
+		float sway = (noise(vec2(uv.y*7.-rise*5.,2.))-.5)*.10*uv.y/.3;
+		float tongue = cloud(vec2((uv.x+sway)*13.,uv.y*6.-rise*3.));
+		float tall = .16+.20*noise(vec2(uv.x*7.,rise*1.3));
+		float burn = clamp(tongue*1.5+.25-uv.y/tall,0.,1.);
+		color = color*.35+heat(burn)*safe.r*.55;
 	}
 	ALBEDO = color*gain;
 }
