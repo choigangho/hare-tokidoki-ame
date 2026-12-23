@@ -173,23 +173,21 @@ func east_side() -> void:
 	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
 	finish_tubes(masts,14)
 
-# 들어 올린 차단봉 둘. 붉은 경보등은 열차가 지날 때 켜지는 것이 이미 있어 따로 달지 않는다.
-# 차단봉은 늘 올라가 있어 길을 막지 않는다.
+# 차단기 받침 둘. 여기서 오르내리는 차단봉과 붉은 경보등은 열차에 맞춰 Railway.gd가 움직인다.
 func barriers(turn: Basis) -> void:
-	var tubes := {}
-	for foot: Vector3 in [spot(15.55,8.95,.28),spot(19.75,18.55,.55)]:
+	for foot: Vector3 in gate_feet():
 		piece(foot+Vector3.UP*.45,Vector3(.42,.95,.40),"2f3130",turn)
 		for k in 4:
 			piece(foot+Vector3.UP*(.12+k*.22)+turn.z*.205,Vector3(.42,.11,.01),"d8a928",turn)
-		for k in 12:
-			var h := 1.0+k*.38
-			if not tubes.has("d8a928"):
-				tubes["d8a928"] = []
-				tubes["262828"] = []
-			tubes["262828" if k%2 else "d8a928"].append(Transform3D(Basis.from_scale(Vector3(.036,.38,.036)),foot+Vector3.UP*h+turn.x*.16))
-		piece(foot+Vector3.UP*2.9+turn.x*.16,Vector3(.05,.62,.30),"c44a38",turn)
 		feet.append(foot)
-	finish_tubes(tubes,14)
+
+# 차단기 받침의 바닥. 서남쪽과 동북쪽 모서리다.
+static func gate_feet() -> Array[Vector3]:
+	var rows: Array[Vector3] = []
+	for item: Vector3 in [Vector3(15.55,8.95,.28),Vector3(19.75,18.55,.55)]:
+		var p := ORIGIN+AXIS*item.x+Vector2(-AXIS.y,AXIS.x)*item.y
+		rows.append(Vector3(p.x,top(item.x)+item.z,-p.y))
+	return rows
 
 func pavement() -> ShaderMaterial:
 	var shader := Shader.new()

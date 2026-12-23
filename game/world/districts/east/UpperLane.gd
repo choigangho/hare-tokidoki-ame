@@ -32,6 +32,7 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	east_gable()
 	close("LaneGable_")
 	wall = Transform3D.IDENTITY
+	path_stones()
 	block_wall()
 	paving_bits(height)
 	poles(height)
@@ -46,8 +47,10 @@ func front_path() -> void:
 		b(-.3+i*1.86+.93,PATH_Y-.10,.98,1.85,.22,1.36,["s#87837a","s#7e7a71","s#8d897f"][i%3])
 	for i in 4:
 		b(-1.55+i*.35+.10,13.64+i*.18-.12,.98,.62,.27,1.34,["s#8f8b81","s#837f75"][i%2])
-	b(8.4,PATH_Y-1.75,1.72,19.9,3.5,.24,"s#6b675d")
-	b(8.4,PATH_Y+.06,1.72,19.9,.14,.30,"s#85817a")
+	b(8.4,PATH_Y-3.9,1.72,19.9,7.8,.24,"s#6b675d")
+	# 아파트 바깥 계단(HillTerrace.gd)이 올라오는 1.3m는 턱과 난간을 끊는다.
+	b(7.27,PATH_Y+.06,1.72,17.64,.14,.30,"s#85817a")
+	b(17.91,PATH_Y+.06,1.72,.88,.14,.30,"s#85817a")
 	# 벽 밑의 턱과 배수 홈
 	b(8.6,PATH_Y+.05,.26,18.0,.16,.20,"s#77736a")
 	var prev := Vector3.ZERO
@@ -55,7 +58,7 @@ func front_path() -> void:
 		var x := -.2+i*1.36
 		var top := Vector3(x,PATH_Y+.86+.05*sin(i*2.3),1.72+.05*sin(i*1.3))
 		bar(Vector3(x,PATH_Y+.05,1.72),top,.045,"8c8b84" if i%3 else "74553f")
-		if i>0:
+		if i>0 and i!=13:
 			bar(prev,top,.045,"9a9992")
 			bar(prev-Vector3.UP*.42,top-Vector3.UP*.44,.036,"8c8b84")
 		prev = top
@@ -78,6 +81,14 @@ func front_path() -> void:
 	prism([at(19.75,.20),at(22.9,.20),at(23.1,-1.7),at(21.6,-2.2),at(19.8,-.1)],12.6,16.15,"s#6f6b61")
 	# 돌단 아래쪽의 낮은 함석지붕
 	piece(wall*Vector3(20.4,15.45,2.05),Vector3(4.6,.05,1.15),"6#5c4334",wall.basis*Basis(Vector3.BACK,.36)*Basis(Vector3.RIGHT,.18))
+
+# 집 앞길을 받치는 석축. 아파트 옆 빈터에서 올려다보인다.
+func path_stones() -> void:
+	var axis := Vector2(HOUSE_AXIS.x,-HOUSE_AXIS.z)
+	var line := []
+	for i in 9:
+		line.append(Vector2(HOUSE_AT.x,-HOUSE_AT.z)+axis*lerpf(1.6,18.2,i/8.)+Vector2(axis.y,-axis.x)*1.98)
+	stones(line,func(_p: Vector2) -> float: return 8.7,func(_p: Vector2) -> float: return PATH_Y-.22,1.,.05,"")
 
 # 크림색 벽과 네 짝 알루미늄 창. 서쪽 끝은 검은 유약 벽돌이다(N137).
 func cream_part() -> void:
@@ -145,8 +156,9 @@ func brown_part() -> void:
 		bar(Vector3(x,PATH_Y,1.60),Vector3(x,17.35,1.66),.07,"6b4a38")
 		b(x,PATH_Y+.08,1.60,.24,.16,.24,"s#8a867b")
 	for y: float in [15.75,16.45]:
-		bar(Vector3(13.4,y,1.80),Vector3(18.7,y+.08,1.80),.035,"4b9a80")
-	hang("hang_towels",16.6,16.45,1.80)
+		bar(Vector3(13.75,y,1.80),Vector3(16.02,y+.05,1.80),.035,"4b9a80")
+	bar(Vector3(15.95,PATH_Y+.1,1.76),Vector3(15.95,17.2,1.76),.05,"6b4a38")
+	hang("hang_towels",14.95,16.45,1.80)
 
 # 골목에서 보이는 분홍 박공벽과 그 앞의 갈색 골판(N109·N105)
 func east_gable() -> void:

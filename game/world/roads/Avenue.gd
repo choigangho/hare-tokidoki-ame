@@ -111,7 +111,7 @@ func lane_strip(i: int,which: int,shift: float,w: float,y: float,h: float,tint: 
 func wide(i: int) -> void:
 	lane_strip(i,0,0.,0.19,0.011,0.014,"cf963e")
 	lane_strip(i,-1,0.,0.13,0.011,0.014,PAINT)
-	if i>=46 and i<80 and i%4<2:
+	if i<80 and i%4<2:
 		lane_strip(i,1,0.,0.13,0.011,0.014,PAINT)
 	if i<44:
 		lane_strip(i,2,-.28,0.38,0.003,0.016,"88867c")

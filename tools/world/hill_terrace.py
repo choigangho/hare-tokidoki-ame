@@ -61,6 +61,48 @@ def plants(path):
     # 빈터의 마른 풀과 덤불
     for _ in range(60):
         x,y = rng.uniform(309.5,319.5),rng.uniform(146.,158.5)
-        if contains_xy(OLD[1].buffer(1.),x,y) and not contains_xy(OLD[2].buffer(3.4),x,y):
+        if contains_xy(OLD[1].buffer(1.),x,y) and not contains_xy(OLD[2].buffer(3.4),x,y) and not contains_xy(APPROACH,x,y):
             keep.append(['sedge' if rng.random()<.8 else 'shrub',round(x,3),8.66,round(-y,3),round(rng.uniform(.5,.9),3),round(rng.uniform(-3,3),3)])
     path.write_text(json.dumps(keep,separators=(',',':')))
+
+
+# 아파트 서쪽 외복도와 두 계단(HillTerrace.gd outer_stairs). a는 북쪽 끝에서 선로 쪽으로, b는 벽에서 바깥으로 잰다.
+STAIR = np.array([314.3,161.6]); ALONG = np.array([5.9,-12.2])/np.hypot(5.9,12.2); OUT = np.array([ALONG[1],-ALONG[0]])
+DECK,YARD,TOP = 11.87,8.70,14.35
+LOW_X,LOW_RUN,LOW_STEPS = 9.6,.23,17
+HIGH_X,HIGH_RUN,HIGH_STEPS = .95,.25,14
+TURN,FOOT = HIGH_X+(HIGH_STEPS-1)*HIGH_RUN,LOW_X+(LOW_STEPS-1)*LOW_RUN
+
+
+def spot(a,b):
+    return STAIR+a*ALONG+b*OUT
+
+
+APPROACH = Polygon([spot(10.4,1.2),spot(14.6,1.2),spot(14.4,9.4),spot(9.6,9.4)])
+
+
+def stairs(z,mask,x0,y0,scale):
+    """빈터에서 외복도를 지나 위쪽 집 앞길까지. 집 앞길의 막힌 자리를 다시 열어야 하므로 upper_lane.paving 다음에 부른다."""
+    left,low = 305,143
+    iy,ix = np.indices((22*scale,18*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    e = np.stack([ix/scale+x0,iy/scale+y0],-1)-STAIR; a,b = e@ALONG,e@OUT
+    mask[iy,ix] |= (a>-.8)&(a<14.9)&(b>-.2)&(b<1.6)
+    level = np.full(a.shape,np.nan)
+    lane = (b>.10)&(b<1.22)
+    level[lane&(a>-1.15)&(a<HIGH_X)] = TOP
+    up = lane&(a>=HIGH_X)&(a<TURN)
+    level[up] = TOP-(TOP-DECK)*(np.floor((a[up]-HIGH_X)/HIGH_RUN)+1)/HIGH_STEPS
+    level[lane&(a>=TURN)&(a<LOW_X)] = DECK
+    down = lane&(a>=LOW_X)&(a<FOOT)
+    level[down] = DECK-(DECK-YARD)*(np.floor((a[down]-LOW_X)/LOW_RUN)+1)/LOW_STEPS
+    level[lane&(a>=FOOT)&(a<14.45)] = YARD
+    slab = (b>=1.22)&(b<3.5)&(a<14.45)&((a>FOOT)|((b>1.50)&(a>1.3)))
+    level[slab] = YARD
+    # 시멘트 바닥에서 빈터까지. 지형이 있으면 그 높이를 쓰고 없으면 메운 흙 높이를 쓴다.
+    yard = (b>=3.5)&(b<9.4)&(a>4.)&(a<14.3)
+    ground = z[iy,ix][yard]
+    level[yard] = np.where((ground>8.6)&(ground<9.4),ground,8.60)
+    ok = np.isfinite(level)
+    z[iy[ok],ix[ok]] = level[ok]
+    clear = ok&~(yard&~contains_xy(APPROACH,e[...,0]+STAIR[0],e[...,1]+STAIR[1]))
+    mask[iy[clear],ix[clear]] = False

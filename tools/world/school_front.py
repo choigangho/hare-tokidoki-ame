@@ -126,8 +126,11 @@ def lower(name,pos):
         big = contains_xy(BIG.buffer(.25),x,y)&(pos[:,1]>10.9)&(pos[:,1]<14.8)
         if big.any():
             pos = pos.copy(); pos[big,1] = 10.8
-    if hit.any() or yard.any():
+    # 계단 앞바닥(SchoolFront.gd stairs) 위로 솟는 옛 흙과 포장
+    front = (s<=-COUNT*RUN+.1)&(s>-6.6)&(d>-HALF-.6)&(d<HALF+.15)&(pos[:,1]>18.4)&(pos[:,1]<19.9)
+    if hit.any() or yard.any() or front.any():
         pos = pos.copy()
+        pos[front,1] = np.minimum(pos[front,1],np.interp(s[front],[-6.6,-5.6,-COUNT*RUN],[18.52,18.50,18.74]))
         pos[hit,1] = np.minimum(pos[hit,1],18.75); pos[yard,1] = np.minimum(pos[yard,1],17.7 if name=='W_ishizumi' else 18.3)
     return pos
 

@@ -3,6 +3,7 @@ s는 B2505 남서 모서리에서 동쪽으로, d는 언덕 아래쪽으로 잰�
 import json
 import numpy as np
 from shapely import LineString,Polygon,contains_xy,unary_union
+import hill_terrace
 
 AT = np.array([297.5,156.4]); U = np.array([.9024,.4309]); N = np.array([.4309,-.9024])
 LEVEL = 14.35
@@ -90,6 +91,8 @@ def paving(z,mask,x0,y0,scale):
     level[steps] = 14.93+.155*np.clip(np.floor((b[steps]-.05)/.33)+1,0,5)
     ok = np.isfinite(level)
     z[iy[ok],ix[ok]] = level[ok]; mask[iy[ok],ix[ok]] = False
+    # 집 앞길 난간 사이로 아파트 바깥 계단이 올라온다.
+    hill_terrace.stairs(z,mask,x0,y0,scale)
 
 
 def plants(path):

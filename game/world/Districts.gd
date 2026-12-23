@@ -396,6 +396,8 @@ func tree_lods(species: String) -> Array[Mesh]:
 		return [preload("res://world/nature/Understory.gd").new().meadow()]
 	if species=="lemon":
 		return [preload("res://world/nature/Lemon.gd").new().tree(false), preload("res://world/nature/Lemon.gd").new().tree(true)]
+	if species=="bamboo":
+		return [preload("res://world/nature/Bamboo.gd").new().grove(false), preload("res://world/nature/Bamboo.gd").new().grove(true)]
 	if species in ["bloom","sedge","ajisai"]:
 		return [preload("res://world/buildings/Border.gd").new().build(species!="sedge",species=="bloom")]
 	var path := ProjectSettings.globalize_path("res://assets/map/trees/TR_%s.glb" % species).simplify_path()
