@@ -37,6 +37,7 @@ func build_climb(village: Node3D,height: Callable) -> void:
 	climb_green()
 	finish_cards("PassLeaves",70.)
 	finish_masses("PassGreen")
+	finish_sprigs("PassSprigs")
 	finish_tubes(tubes,12)
 	gear.finish()
 	close("PassSmall_")
@@ -144,8 +145,8 @@ func climb_paving() -> void:
 				strip(slab,a.lerp(d,share),c.lerp(e,share),e,d,y0+.012,y1+.012,0.)
 			else:
 				strip(pale,a,c,e,d,y0,y1,0.)
-	sheet(tar,bright("p_asphalt_fine",2.1,Color(1.25,1.23,1.17)),"PassTar")
-	sheet(slab,bright("p_conc_broom",1.5,Color(1.18,1.15,1.08)),"PassSlab")
+	sheet(tar,bright("p_asphalt_fine",2.1,Color(.62,.62,.61)),"PassTar")
+	sheet(slab,bright("p_conc_broom",1.5,Color(.92,.90,.85)),"PassSlab")
 	sheet(pale,bright("p_conc_rough",2.4,Color(1.35,1.30,1.18)),"PassPale")
 	# 미끄럼을 막는 가로 홈
 	for i in range(1,4):
@@ -177,10 +178,10 @@ func big_stones() -> void:
 	var top := func(p: Vector2) -> float:
 		var t := clampf((p.x-243.9)/12.05,0.,1.)*4.
 		return lerpf(BIG_TOP[1+mini(int(t),3)],BIG_TOP[2+mini(int(t),3)],t-mini(int(t),3))
-	# 돌 줄은 담 앞면보다 조금 안쪽이라 두께의 반을 물린다.
-	stones(BIG_STONES.map(func(p: Vector2) -> Vector2: return p+Vector2(.10,.20)),foot,top,1.,.055,"")
+	# 비스듬히 쌓은 막돌. 밑이 앞으로 나온다.
+	granite(BIG_STONES,BIG_STONES.map(foot),BIG_STONES.map(top),-1.,.22,7,"PassAged","p_stone_aged","d2cec2")
 	# 물때가 흘러내린 콘크리트 난간벽
-	var cement := bright("p_conc_form",1.8,Color(1.25,1.24,1.18))
+	var cement := bright("p_conc_streaked",2.4,Color(.74,.74,.73))
 	for side: float in [-1.,1.]:
 		var line := []
 		for i in BIG_STONES.size():
@@ -335,25 +336,29 @@ func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: f
 
 # 잎을 두른 둥근 덩어리. 안쪽은 어두운 속, 겉은 잎 조각이다.
 func bush(center: Vector3,extent: Vector3,count: int,tints: Array,size := 1.) -> void:
-	masses.append(Transform3D(Basis.from_scale(extent*.70),center))
-	for i in count:
+	masses.append(Transform3D(Basis.from_scale(extent*.62),center))
+	for i in count/7:
 		var out := Vector3(dice.randfn(),absf(dice.randfn())*1.1-.35,dice.randfn()).normalized()
-		var rag := 1.+.15*sin(out.x*7.+center.x*3.)+.13*sin(out.z*9.+out.y*5.)+dice.randf_range(-.10,.14)
-		var turn := Basis.looking_at(-(out+Vector3(dice.randf_range(-.5,.5),dice.randf_range(-.2,.7),dice.randf_range(-.5,.5))).normalized(),Vector3(.01,1,.02))*Basis(Vector3.BACK,dice.randf()*TAU)
-		var shade: String = tints[dice.randi()%tints.size()]
-		card(center+out*extent*rag,Vector3(.050,.080,.004)*size*dice.randf_range(.75,1.3),shade,turn)
+		var rag := 1.+.15*sin(out.x*7.+center.x*3.)+.13*sin(out.z*9.+out.y*5.)
+		var face := out+Vector3(dice.randf_range(-.5,.5),dice.randf_range(-.2,.8),dice.randf_range(-.5,.5))
+		sprig(center+out*extent*rag*dice.randf_range(.66,1.),face,dice.randf()*TAU,(.55+.45*size)*dice.randf_range(.75,1.2),leafy(tints))
+
+# 잔가지 그림은 바탕이 조금 어두워 색을 그만큼 올린다.
+func leafy(tints: Array) -> String:
+	var c := Color(tints[dice.randi()%tints.size()] as String)
+	return Color(minf(c.r*1.2,1.),minf(c.g*1.12,1.),minf(c.b*1.3,1.)).to_html(false)
 
 # 담 위에 얹혀 앞으로 늘어지는 덩굴. 점은 담 윗면, out은 길 쪽이다.
 func drape(a: Vector3,c: Vector3,out: Vector3,fall: float,count: int,tints: Array) -> void:
-	for i in count:
+	for i in count/9:
 		var t := dice.randf()
 		var edge := minf(1.,minf(t,1.-t)*7.)
 		var hang_low := fall*edge*(.35+.65*absf(sin(t*a.distance_to(c)*3.3+a.x)))
 		var down := pow(dice.randf(),1.5)
 		var p := a.lerp(c,t)+Vector3.UP*(.14*edge*(1.-down*3.) if down<.33 else -hang_low*(down-.33)*1.5)
 		p += out*(.05+.10*dice.randf()*edge)
-		var turn := Basis.looking_at(-(out+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.1,.8),dice.randf_range(-.6,.6))).normalized(),Vector3(.01,1,.02))*Basis(Vector3.BACK,PI+dice.randf_range(-.7,.7))
-		card(p,Vector3(.024,.034,.004)*dice.randf_range(.7,1.3),tints[dice.randi()%tints.size()],turn)
+		var face := out+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.1,.8),dice.randf_range(-.6,.6))
+		sprig(p,face,PI+dice.randf_range(-.9,.9),dice.randf_range(.45,.8),leafy(tints))
 
 func finish_masses(label: String) -> void:
 	var ball := SphereMesh.new()
@@ -368,7 +373,7 @@ func finish_masses(label: String) -> void:
 	for i in masses.size():
 		batch.set_instance_transform(i,masses[i])
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("2f4a20")
+	mat.albedo_color = Color("16220f")
 	mat.roughness = 1.
 	var node := MultiMeshInstance3D.new()
 	node.name = label
@@ -376,6 +381,13 @@ func finish_masses(label: String) -> void:
 	node.material_override = mat
 	add_child(node)
 	masses.clear()
+
+# 석축 발치의 자리
+func foot_of(x: float) -> Vector2:
+	var k := 0
+	while k<WAY_N.size()-2 and x>WAY_N[k+1].x:
+		k += 1
+	return (WAY_N[k] as Vector2).lerp(WAY_N[k+1],(x-WAY_N[k].x)/(WAY_N[k+1].x-WAY_N[k].x))
 
 func climb_green() -> void:
 	var fresh := ["5f8f38","75a545","8bb955","4b7630","3b6128"]
@@ -403,8 +415,12 @@ func climb_green() -> void:
 		var y := lerpf(foot,top,pow(dice.randf(),1.3)*.9)
 		var out := .22*(1.-(y-foot)/(top-foot))+.05
 		var at_wall := Vector3(p.x+n.x*out,y,-p.y-n.y*out)
-		for m in 26:
-			card(at_wall+Vector3(dice.randfn(),dice.randfn()-.3,dice.randfn())*Vector3(.085,.07,.045),Vector3(.026,.044,.004),LEAF[(m+i)%5],Basis.from_euler(Vector3(dice.randf_range(-1.2,.4),dice.randf()*TAU,dice.randf()*TAU)))
+		var front := Vector3(n.x,.25,-n.y)
+		var full := 3+dice.randi()%6 if i%4 else 13
+		for m in full:
+			var far := .035+.012*full
+			var spot := at_wall+Vector3(n.x,0,-n.y)*.05+Vector3(dice.randfn()*far,dice.randfn()*far*.9-.04,dice.randfn()*.03)
+			sprig(spot,front+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.1,.6),dice.randf_range(-.6,.6)),PI*.5*dice.randi()+dice.randf(),dice.randf_range(.30,.62),leafy(LEAF))
 	# 골함석 담에 걸린 덩굴
 	for q: Array in [[241.4,243.7,.80,6500],[244.2,245.3,1.0,3000],[247.3,248.2,1.1,2700],[251.9,252.6,.5,1200]]:
 		var ends := []
@@ -432,6 +448,16 @@ func climb_green() -> void:
 		var p := heap+Vector2(cos(a)*.62,sin(a)*.34)*d*(1.+.16*sin(a*3.))
 		var lift := .13*(1.-d*d)*sqrt(dice.randf())
 		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.030,.004,.056),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
+	# 석축 밑에 쌓인 잎과 잎이 넓은 풀
+	for i in 420:
+		var p := foot_of(244.4+dice.randf()*11.4)+Vector2(0,-.16-absf(dice.randfn())*.10)
+		card(Vector3(p.x,up_y(p.x)+.02+dice.randf()*.02,-p.y),Vector3(.026,.004,.052),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.4,.4),dice.randf()*TAU,dice.randf_range(-.4,.4))))
+	for i in 15:
+		var p := foot_of(244.5+(i+dice.randf())*.74)+Vector2(0,-.10)
+		var r := dice.randf_range(.09,.20)
+		for m in 9:
+			var out := Vector3(dice.randfn(),absf(dice.randfn())+.2,absf(dice.randfn())+.2).normalized()
+			sprig(Vector3(p.x,up_y(p.x)+.03,-p.y)+out*r*Vector3(1.2,1.1,.6),out+Vector3.UP*.4,dice.randf()*TAU,dice.randf_range(.35,.68),leafy(LEAF))
 	# 석축 밑에 줄지은 잡초
 	for i in 46:
 		var x := 244.4+dice.randf()*11.4
