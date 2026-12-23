@@ -1761,7 +1761,7 @@ func _physics_process(delta: float) -> void:
 	var direction := walk_direction()
 	if rooms and rooms.inside():
 		rooms.move(direction,delta)
-		seat_hint.visible = rooms.action()!=""
+		seat_hint.visible = not rooms.action().is_empty()
 		return
 	if sit_time>0. or sitting:
 		if walker.railway:
@@ -1775,7 +1775,7 @@ func _physics_process(delta: float) -> void:
 		walker.move(direction,delta)
 	if seat_hint:
 		var deck := walker.market_park!=null and not walker.market_park.riding and Walk.MarketPark.on_deck(walker.eye)
-		seat_hint.visible = sit_time==0. and (deck or near_bench() or rooms.action()!="")
+		seat_hint.visible = sit_time==0. and (deck or near_bench() or not rooms.action().is_empty())
 
 func school_road(roads: Array) -> void:
 	var lower := PackedVector3Array()

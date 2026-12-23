@@ -2,6 +2,7 @@
 
     python3 tools/rooms/make.py science            # 완성(광선 1024 개, 몇 분)
     python3 tools/rooms/make.py science --quick    # 배치만 볼 때
+    python3 tools/rooms/make.py stairs --samples 400   # 큰 방은 조금 덜 재도 고르다
 NumPy, SciPy, Pillow 와 C 컴파일러(cc)가 필요하다.
 """
 import argparse
@@ -60,13 +61,13 @@ def trace(room,lamps,sun,samples,passes):
 
 
 def main():
-    cli = argparse.ArgumentParser(); cli.add_argument('name'); cli.add_argument('--quick',action='store_true'); cli.add_argument('--out',type=Path,default=OUT); opts = cli.parse_args()
+    cli = argparse.ArgumentParser(); cli.add_argument('name'); cli.add_argument('--quick',action='store_true'); cli.add_argument('--samples',type=int,default=1024); cli.add_argument('--out',type=Path,default=OUT); opts = cli.parse_args()
     plan = importlib.import_module(opts.name); art = importlib.import_module(opts.name+'_art')
     opts.out.mkdir(parents=True,exist_ok=True); path = lambda end: opts.out/(opts.name+end)
     pics,at = art.atlas(); pics.save(path('_art.jpg'),quality=90,subsampling=0)
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
     room.write(path('.glb'))
-    out = trace(room,lamps,plan.SUN,64 if opts.quick else 1024,3 if opts.quick else 6)
+    out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6)
     # 제곱근으로 담아 어두운 곳의 단계를 살린다. 셰이더가 RANGE 를 곱해 되돌린다.
     facts['range'] = [1.6,1.6,1.]
     for name,part,top in (('day',slice(0,3),1.6),('tube',slice(3,6),1.6),('sun',slice(6,9),1.)):

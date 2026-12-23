@@ -2,8 +2,8 @@ extends "res://world/districts/east/HighStreet.gd"
 ## N297 본통 서쪽 어귀. 골함석 3층집, 갈색 널벽집과 모르타르집, 노란 점자 줄.
 ## N297 카메라를 다시 맞추고(눈높이 2.05 m) 벽을 정면으로 펴서 칸을 쟀다. 골함석집의 전체 높이는 N293·N264 사진에서 쟀다.
 ## 간판은 크기와 자리를 사진에 맞추고 상호는 지어냈다.
-const TIN := "6#59626a"
-const FLASH := "4a5258"
+const TIN := "6#586a7e"
+const FLASH := "465361"
 const BOARD := "3#74462f"
 const MORTAR := "2#b39a6d"
 const RIB := "6#a5a397"
@@ -120,16 +120,19 @@ func guide(height: Callable) -> void:
 
 # --- 골함석 3층집 --------------------------------------------------------
 
-func sash(x: float,y: float,w: float,h: float,inside: String,panes:=2) -> void:
-	b(x,y,.075,w+.12,h+.12,.05,"70726c")
+func sash(x: float,y: float,w: float,h: float,inside: String,panes:=2,frame:="8d8e86") -> void:
+	b(x,y,.075,w+.12,h+.12,.05,frame)
 	b(x,y,.095,w,h,.03,inside)
 	for i in panes+1:
-		b(x-w*.5+w*i/panes,y,.12,.045,h,.045,"8d8e86")
+		b(x-w*.5+w*i/panes,y,.12,.045,h,.045,frame)
 	for k: float in [-.5,.5]:
-		b(x,y+k*h,.12,w+.04,.045,.05,"8d8e86")
+		b(x,y+k*h,.12,w+.04,.045,.05,frame)
 
 func hooded(x: float,y: float,w: float,h: float) -> void:
-	sash(x,y,w,h,"6f7c80")
+	sash(x,y,w,h,PANE,2,"4d5459")
+	# 유리 안쪽에 반쯤 내린 누런 가리개
+	b(x-w*.24,y+h*.12,.115,w*.42,h*.70,.006,"6f6b58")
+	b(x+w*.25,y+h*.28,.115,w*.40,h*.36,.006,"5f5d50")
 	b(x,y+h*.5+.17,.21,w+.34,.04,.36,FLASH)
 	b(x,y-h*.5-.08,.13,w+.16,.04,.14,FLASH)
 

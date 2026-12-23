@@ -28,7 +28,8 @@ class Room:
     def __init__(self):
         self.parts = {}      # (물체, 재질) -> 배열 묶음
         self.charts = []     # 빛 그림 칸
-        self.solids = []     # 걷는 판정: x0,z0,x1,z1
+        self.solids = []     # 걷는 판정: x0,z0,x1,z1. 여러 층이면 뒤에 아래·위 높이를 더한다
+        self.level = None    # 지금 만드는 층의 (아래, 위) 높이
         self.at = np.zeros(3)
         self.spin = np.eye(3)
         self.object = 'room'
@@ -49,7 +50,7 @@ class Room:
 
     def solid(self,x0,z0,x1,z1):
         p = np.array([[x,0,z] for x in (x0,x1) for z in (z0,z1)])@self.spin.T+self.at
-        self.solids.append([*p[:,[0,2]].min(0).round(3).tolist(),*p[:,[0,2]].max(0).round(3).tolist()])
+        self.solids.append([*p[:,[0,2]].min(0).round(3).tolist(),*p[:,[0,2]].max(0).round(3).tolist(),*(self.level or ())])
 
     def grid(self,mat,p,n,uv,tint,density=1.,size=None,chart=True):
         """p[행][열] 격자. 바깥쪽에서 볼 때 열은 오른쪽, 행은 위쪽."""
