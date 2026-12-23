@@ -54,6 +54,7 @@ func dress(wall: Material,grain: Texture2D) -> Array:
 			var at := to_global(Vector3(1.129+.36*(i%3),h+.021,-t+.158-.35*floorf(i/3.)))
 			plants.append(["ajisai" if i==1+j else "sedge",at.x,at.y,at.z,.66+.047*i,i*1.87+j])
 	drainage()
+	middle_landing()
 	finish_parts()
 	finish_tubes(pipes)
 	window_rack()
@@ -163,7 +164,7 @@ func foot_lane(plants: Array) -> void:
 			piece(Vector3(side*.628,h-.15,-1.015-i*.31),Vector3(.156,.41,.31),WORN)
 			piece(Vector3(side*.625,h+.019,-.843-i*.31),Vector3(.145,.089,.044),WORN)
 		piece(Vector3(0,h+.006,-1.015-i*.31),Vector3(1.112,.012,.308),WORN)
-		piece(Vector3(0,h-.083,-.842-i*.31),Vector3(1.33,.176,.02),WORN)
+		piece(Vector3(0,h-.083,-.871-i*.31),Vector3(1.33,.176,.02),WORN)
 	piece(Vector3(0,6.954,-3.53),Vector3(1.146,.012,2.24),WORN)
 	tube(pipes,Vector3(-.13,6.962,-2.74),.074,.008,"44403b")
 	piece(Vector3(.73,6.76,-2.69),Vector3(.205,1.4,3.88),PLASTER)
@@ -287,7 +288,7 @@ func inner_lane(plants: Array) -> void:
 		var y := 6.95+.175*(i+1)
 		var t := 5.9+i*.25
 		piece(Vector3(0,y+.004,-t-.125),Vector3(1.194,.012,.246),PLASTER)
-		piece(Vector3(0,y-.081,-t+.012),Vector3(1.20,.167,.016),PLASTER)
+		piece(Vector3(0,y-.081,-t-.009),Vector3(1.20,.167,.016),PLASTER)
 	# 왼쪽 낡은 목조 옆문과 창 위 작은 처마.
 	piece(Vector3(-.86,8.37,-5.165),Vector3(.34,3.02,4.49),"493129")
 	for i in 13:
@@ -295,18 +296,18 @@ func inner_lane(plants: Array) -> void:
 	piece(Vector3(-.667,8.71,-6.218),Vector3(.06,.378,1.05),"292321")
 	for j in 6:
 		piece(Vector3(-.63,8.71,-5.838-.151*j),Vector3(.025,.29,.124),"443932" if j%2 else "392f2b")
-	piece(Vector3(-.624,9.315,-4.52),Vector3(.269,.021,3.41),"4d322a",Basis(Vector3.BACK,-.23))
-	piece(Vector3(-.487,9.287,-4.52),Vector3(.024,.043,3.41),"6c392b")
-	piece(Vector3(-.553,10.034,-6.918),Vector3(.54,.059,1.426),"52362b",Basis(Vector3.BACK,-.19))
+	piece(Vector3(-.624,9.575,-4.52),Vector3(.269,.021,3.41),"4d322a",Basis(Vector3.BACK,-.23))
+	piece(Vector3(-.487,9.547,-4.52),Vector3(.024,.043,3.41),"6c392b")
+	piece(Vector3(-.553,10.264,-6.918),Vector3(.54,.059,1.426),"52362b",Basis(Vector3.BACK,-.19))
 	for i in 11:
-		piece(Vector3(-.639,9.173,-3.075-i*.413),Vector3(.057,.171,.038),"4d372e")
+		piece(Vector3(-.639,9.303,-3.075-i*.413),Vector3(.057,.431,.038),"4d372e")
 	piece(Vector3(-.793,9.918,-4.93),Vector3(.22,1.231,4.19),"b3a998")
 	piece(Vector3(-.667,9.945,-4.93),Vector3(.06,.71,3.92),"362b26")
 	for j in 24:
 		var z := -3.11-j*.158
-		piece(Vector3(-.51,9.833,z),Vector3(.017,.53,.017),"302d2b")
-		piece(Vector3(-.586,9.571,z),Vector3(.166,.017,.017),"302d2b")
-	piece(Vector3(-.511,10.101,-4.946),Vector3(.034,.03,3.827),"302d2b")
+		piece(Vector3(-.572,9.833,z),Vector3(.017,.53,.017),"302d2b")
+		piece(Vector3(-.617,9.571,z),Vector3(.104,.017,.017),"302d2b")
+	piece(Vector3(-.573,10.101,-4.946),Vector3(.034,.03,3.827),"302d2b")
 	piece(Vector3(-.675,8.143,-2.841),Vector3(.155,2.31,.114),"30211b")
 	if DisplayServer.get_name()!="headless":
 		tin_panels()
@@ -417,3 +418,89 @@ func meter_wall() -> void:
 	tube(pipes,Vector3(1.006,11.312,-6.475),.056,4.686,"f2f2ec")
 	for y: float in [7.837,8.891,10.175]:
 		tube(pipes,Vector3(1.006,y,-6.475 if y>9. else -6.032),.068,.044,"a2a4a8")
+
+# N244·246. 현관 양옆의 집터는 높이가 같아도 계단에서는 서로 다른 층으로 보인다.
+func middle_landing() -> void:
+	var shade := "432e31"
+	piece(Vector3(1.287,11.882,-12.03),Vector3(.495,2.717,2.314),shade)
+	piece(Vector3(1.481,11.887,-10.922),Vector3(.913,2.706,.126),shade)
+	for i in 29:
+		piece(Vector3(1.032,10.616+i*.089,-12.034),Vector3(.022,.078,2.286),"60454a" if i%4 else "5a4146")
+	# 8도 돌아간 기존 벽을 덮되 문 앞에서 계단 쪽으로 나오지 않는다.
+	piece(Vector3(.998,11.606,-12.423),Vector3(.097,2.098,1.087),"2b2526")
+	for t: float in [12.178,12.668]:
+		piece(Vector3(.939,11.613,-t),Vector3(.028,1.928,.457),"3a2b2a")
+		piece(Vector3(.921,11.757,-t),Vector3(.018,1.282,.098),"252228")
+	piece(Vector3(.894,11.567,-12.496),Vector3(.054,.282,.033),"a2927f")
+	piece(Vector3(.91,11.603,-13.041),Vector3(.156,2.164,.174),"473439")
+	piece(Vector3(.941,12.043,-11.593),Vector3(.177,.183,.367),"383235")
+	piece(Vector3(.921,12.472,-11.609),Vector3(.168,.193,.239),"d0c5a9")
+	piece(Vector3(.892,10.573,-12.391),Vector3(.335,.053,1.336),STONE)
+	var pitch := Basis(Vector3.BACK,.201)
+	piece(Vector3(1.053,13.004,-12.098),Vector3(1.667,.146,3.432),"805f4b",pitch)
+	piece(Vector3(1.053,13.102,-12.098),Vector3(1.746,.076,3.495),"492e31",pitch)
+	for j in 26:
+		piece(Vector3(1.046,13.157,-10.423-j*.134),Vector3(1.767,.052,.054),"613d3b",pitch)
+	piece(Vector3(.192,12.903,-12.097),Vector3(.116,.124,3.579),"382526")
+	tube(pipes,Vector3(.89,11.748,-13.392),.042,2.464,"463233")
+	span(Vector3(.89,12.976,-13.392),Vector3(.207,12.874,-13.392),.067,.07,"463233")
+	# 두 자전거는 현관과 계단 가운데를 비워 서로 반대편에 둔다.
+	var cycles := preload("res://world/districts/station/CycleYard.gd").new()
+	add_child(cycles)
+	cycles.bicycles([Vector3(1.704,10.548,-10.204),Vector3(1.461,10.551,-14.435)],
+			[-1.475,3.055],["284778","a82e29"])
+	cycles.finish_parts()
+	piece(Vector3(1.524,10.513,-14.424),Vector3(.49,.068,2.067),STONE)
+	piece(Vector3(-.111,10.562,-13.175),Vector3(.599,.013,.394),"393433",Basis(Vector3.UP,.057))
+	# 서쪽 담은 화단 아래 석축에서 윗집의 어두운 널벽으로 이어진다.
+	piece(Vector3(-1.238,11.25,-14.986),Vector3(.91,2.574,4.38),"706761")
+	piece(Vector3(-1.12,12.868,-15.52),Vector3(.654,.711,5.389),PLASTER)
+	piece(Vector3(-1.108,14.149,-15.564),Vector3(.479,1.855,5.48),"392d29")
+	for j in 42:
+		piece(Vector3(-.861,14.153,-12.907-j*.127),Vector3(.051,1.845,.119),"483932" if j%3 else "3b302c")
+	piece(Vector3(-1.142,15.424,-15.551),Vector3(.474,.734,5.409),"cdcac4")
+	for j in 5:
+		piece(Vector3(-.881,15.423,-12.869-j*1.331),Vector3(.131,.78,.069),"332c2c")
+	piece(Vector3(-1.052,15.83,-15.554),Vector3(.902,.113,5.612),"302927")
+	for j in 3:
+		piece(Vector3(-.779,12.637+j*.23,-15.532),Vector3(.049,.219,5.375),"9f9991")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 246
+	for row in 6:
+		var t := 12.802
+		while t<15.88:
+			var width := minf(15.89-t,rng.randf_range(.35,.633))
+			if 15.89-t-width<.17:
+				width = 15.89-t
+			var y := 12.352-row*.375
+			var p := Vector3(-.754+rng.randf_range(-.016,.018),y,-t-.5*width)
+			piece(p,Vector3(.169,.362+rng.randf_range(-.024,.015),width-.012),WORN,Basis(Vector3.RIGHT,rng.randf_range(-.085,.072)))
+			t += width
+	var ivy := preload("res://world/districts/shopping/DyeBend.gd").new()
+	add_child(ivy)
+	ivy.position = Vector3(-.727,13.265,-13.314)
+	ivy.rotation.y = PI*.5
+	ivy.leaves.rng.seed = 244
+	ivy.spill(0,0,0,11,1.481)
+	ivy.finish_bank()
+	# 처마 아래 기둥과 윗층 환기창. 난간 뒤 물받이는 노출한다.
+	piece(Vector3(1.119,11.756,-13.237),Vector3(.49,2.449,.327),"544040")
+	piece(Vector3(1.571,13.986,-12.432),Vector3(1.109,1.731,2.883),"d5c5ad")
+	piece(Vector3(.986,13.987,-12.891),Vector3(.081,.667,.751),"433a36")
+	for j in 12:
+		piece(Vector3(.942,13.694+.053*j,-12.891),Vector3(.057,.031,.704),"676265",Basis(Vector3.BACK,.241))
+	tube(pipes,Vector3(.834,12.28,-15.56),.038,3.422,"83888e")
+	for h: float in [11.285,11.905]:
+		piece(Vector3(.903,h,-15.559),Vector3(.213,.255,.184),"b6b3a9")
+	span(Vector3(.834,13.971,-15.56),Vector3(1.51,14.233,-13.473),.026,.026,"383737")
+	# N245. 계량기 옆 낡은 함석 차양, 열린 배수로의 옆턱.
+	piece(Vector3(1.108,7.704,-6.397),Vector3(.251,.999,.324),PLASTER)
+	piece(Vector3(-.599,9.125,-5.292),Vector3(.399,.043,1.084),"7f4526",Basis(Vector3.BACK,-.334))
+	piece(Vector3(-.627,7.961,-5.671),Vector3(.024,1.583,.532),"825036")
+	for i in 8:
+		piece(Vector3(-.61,7.96,-5.429-i*.066),Vector3(.016,1.57,.014),"673a27")
+	piece(Vector3(-.628,7.87,-4.955),Vector3(.034,1.733,.624),"291d1a")
+	piece(Vector3(-.603,7.78,-5.222),Vector3(.026,1.535,.094),"412922")
+	piece(Vector3(-.604,7.814,-4.758),Vector3(.038,1.622,.209),"684431")
+	for j in 12:
+		piece(Vector3(-.586,9.131,-4.78-j*.092),Vector3(.421,.024,.03),"9a572c",Basis(Vector3.BACK,-.334))

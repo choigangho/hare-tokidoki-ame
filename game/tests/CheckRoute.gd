@@ -1447,6 +1447,13 @@ func check_rail_landing() -> void:
 			return
 	print("[town] N274 돌계단 15단 세 줄 왕복·돌담과 전봇대 충돌 통과")
 	var stair := town.get_node("RailLanding") as Node3D
+	# N244~246. 양쪽 자전거와 돌담, 계량기 아래는 계단 보행면 밖이다.
+	for probe: Vector2 in [Vector2(1.704,10.204),Vector2(1.461,14.435),Vector2(-.732,13.58),Vector2(.937,5.79)]:
+		var point := stair.to_global(Vector3(probe.x,0,-probe.y))
+		if is_finite(town.walker.height_at(Vector2(point.x,point.z))):
+			push_error("[town] N244~246 계단 옆 경계 누락 "+str(probe))
+			failed = true
+			return
 	# N224·225. 목욕탕 쪽 난간부터 대문과 블록담 사이를 지나 38단 위 참까지.
 	var lane := PackedVector3Array()
 	for t: float in [19.18,20.17,21.12,22.49,23.58,24.47]:
