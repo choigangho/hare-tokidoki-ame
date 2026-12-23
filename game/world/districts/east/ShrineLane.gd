@@ -78,6 +78,16 @@ func gen(key: String,size: float,normal: bool,tint := "ffffff") -> StandardMater
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
+# 둘레를 오려 낸 돌 재질
+func cutout(key: String,tint: String,depth: float) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/Cutout.gdshader")
+	mat.set_shader_parameter("skin",HarePictures.gen(key,"Color"))
+	mat.set_shader_parameter("dents",HarePictures.gen(key,"NormalGL"))
+	mat.set_shader_parameter("tint",Color(tint))
+	mat.set_shader_parameter("dent_depth",depth)
+	return mat
+
 # 네모판의 앞뒤를 뒤집는다. 뒷면이 밖을 보면 햇빛이 닿을 자리에도 그늘이 진다.
 func turned(cells: Array) -> Array:
 	return cells.map(func(cell: Array) -> Array: return cell.map(func(row: Array) -> Array: return [row[1],row[0],row[3],row[2]]))
