@@ -28,6 +28,9 @@ NORTH = Polygon([(303.2,187.15),(310.5,188.62),(310.42,189.2),(303.1,187.75)])
 # 언덕 아래 기와집 B2119의 서쪽과 남쪽 면
 FACES = [(np.array([314.86,192.75]),np.array([.409,-.912]),np.array([-.912,-.409]),11.11),(np.array([319.41,182.61]),np.array([.914,.405]),np.array([.405,-.914]),9.9)]
 
+# 공터 동쪽 집 B2113 앞의 낮은 채. 평평한 지붕과 앞벽을 걷고 TeaLane.gd의 lot_house가 박공과 헛간으로 짓는다.
+ANNEX = Polygon([(311.6,208.75),(312.75,208.2),(316.05,198.75),(316.4,198.1),(315.9,196.2),(311.6,196.2)])
+
 
 def raze(pos,tri):
     # 찻집의 옛 몸체는 이야기 건물 묶음에 들어 있다.
@@ -47,6 +50,11 @@ def clear(name,pos,tri):
         if any(k in name for k in ('roof','ridge','soffit','fascia','gutter')):
             hit[:] = False
         gone |= hit
+    # 앞벽과 그 부속은 전부, 남쪽 문 둘레는 지붕 판과 처마만 걷는다.
+    near = contains_xy(ANNEX,x,y).all(1)
+    front = (x<313.05).all(1)&(y>197.0).all(1)&(q[...,1]>20.9).all(1)
+    front |= name.startswith('H_wall')&(x<312.75).all(1)&(q[...,1]>20.9).all(1)
+    gone |= near&(front|(q[...,1]>23.55).all(1))&(q[...,1]<24.7).all(1)
     return tri[~gone]
 
 
