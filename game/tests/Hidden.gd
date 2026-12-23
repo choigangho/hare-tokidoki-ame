@@ -1,5 +1,6 @@
 extends SceneTree
 ## 가려진 물건을 덜 그려도 화면이 똑같은지 견준다. 창이나 가상 화면이 필요하다.
+## --batch 를 붙이면 작은 부재를 묶어 그린 화면(Batch.gd)을 하나씩 그린 화면과 견준다.
 ## 길(routes.json)을 따라 걸으며 네 방향을 본다. --every 24(걸음 간격), --scatter 60(걸을 수 있는 아무 자리), --part 0/4(나눠 돌리기), --at x,z,방위;…, --out 폴더
 const Town := preload("res://world/Town.gd")
 # 이보다 많은 화소가 다르면 적는다. 먼 잎 한두 점은 눈에 띄지 않는다.
@@ -72,6 +73,7 @@ func run() -> void:
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	town.sunlight.shadow_enabled = false
 	town.process_mode = Node.PROCESS_MODE_DISABLED
+	var batch: HareBatch = town.fresh_look.batch if town.fresh_look and "--batch" in OS.get_cmdline_user_args() else null
 	var out := option("--out","")
 	var failed := 0
 	var worst := 0.
@@ -87,7 +89,9 @@ func run() -> void:
 		town.camera.fov = 75.
 		var shots: Array[Image] = []
 		for i in 2:
-			root.use_occlusion_culling = i==1
+			if batch:
+				batch.switch(i==1)
+			root.use_occlusion_culling = i==1 or batch!=null
 			shots.append(await shoot())
 			draws[i] += drawn(RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 			faces[i] += drawn(RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
@@ -101,7 +105,8 @@ func run() -> void:
 					bad += 1
 		var share := float(bad)/(shots[0].get_width()*shots[0].get_height())
 		worst = maxf(worst,share)
-		if share>ALLOWED:
+		# 묶은 부재는 제 거리보다 조금 더 멀리까지 남는다.
+		if share>ALLOWED*(3. if batch else 1.):
 			failed += 1
 			print("[hidden] %.2f,%.2f,%.0f 화면의 %.3f%% 가 다름" % [spot[0],spot[1],spot[2],share*100.])
 			if out!="":

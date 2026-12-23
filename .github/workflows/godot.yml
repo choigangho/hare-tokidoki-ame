@@ -67,3 +67,14 @@ jobs:
           python tools/validation/check.py --full
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckRoute.gd -- --districts 2>&1 | tee route.log
           if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error' route.log; then exit 1; fi
+      - name: 숨은 물건과 묶은 부재의 화면 비교
+        if: inputs.full
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri
+          for kind in "--old-look" "--batch"; do
+            xvfb-run -a -s "-screen 0 640x360x24" "$HOME/godot/$BIN" --path game --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 640x360 --script res://tests/Hidden.gd -- $kind --scatter 40 --part ${{ github.run_number }}/9 2>&1 | tee hidden.log
+            grep -q '다른 곳 0,' hidden.log
+          done
+          "$HOME/godot/$BIN" --headless --fixed-fps 10 --path game --script res://tests/CheckBatch.gd 2>&1 | tee batch.log
+          grep -q '움직인 파일 0' batch.log

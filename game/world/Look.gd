@@ -17,6 +17,7 @@ const SHOOT := 9
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var probes: Array[ReflectionProbe] = []
+var batch: HareBatch
 var town: Node3D
 var shown := 0
 var waited := -1
@@ -43,6 +44,11 @@ func build(target: Node3D) -> void:
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	shelter()
+	if "--no-batch" not in OS.get_cmdline_user_args():
+		batch = HareBatch.new()
+		batch.name = "Batch"
+		add_child(batch)
+		batch.build(target,finish)
 
 func shelter() -> void:
 	var cover := HareCover.new()
@@ -96,6 +102,8 @@ func set_weather(index: int) -> void:
 		town.contact_material.set_shader_parameter("wide_shade",a[9])
 
 func leave() -> void:
+	if batch:
+		batch.undo()
 	finish.undo()
 	var env: Environment = town.camera.environment
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

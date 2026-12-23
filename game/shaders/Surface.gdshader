@@ -1,15 +1,22 @@
 shader_type spatial;
 #include "res://shaders/Finish.gdshaderinc"
 // 색 하나로 칠하던 부재의 공통 재질. Finish.gd 가 쓰임에 따라 SKIN(그림을 입힌 면), DENTS(그림의 요철), GLASS(창유리)를 정의한다.
+// PAINT는 Batch.gd가 여러 부재를 한 메시로 묶은 것이다. 색과 거칠기를 재질 대신 정점에서 읽는다.
 // 가장 많은 단색 면이 쓰지 않는 그림과 접선을 계산하지 않도록 나눠 둔다.
 uniform vec4 tint : source_color = vec4(1.);
+#ifndef PAINT
 uniform float rough = .8;
 uniform float metal = 0.;
 uniform float shine = .5;
+#endif
 uniform bool vertex_tint = false;
 uniform bool vertex_srgb = false;
 varying vec3 place;
 varying vec3 facing;
+#ifdef PAINT
+varying flat vec3 coat;
+varying flat vec3 gloss;
+#endif
 #ifdef SKIN
 uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // 1 메시 좌표, 2 마을 좌표, 3 물체 좌표
@@ -35,11 +42,22 @@ void vertex() {
 	cloth_place = mapping==2 ? place : VERTEX;
 	cloth_facing = mapping==2 ? facing : NORMAL;
 #endif
+#ifdef PAINT
+	coat = CUSTOM0.rgb;
+	gloss = vec3(UV,CUSTOM0.a);
+#endif
 	if (vertex_srgb) COLOR.rgb = pow(COLOR.rgb,vec3(2.2));
 }
 
 void fragment() {
+#ifdef PAINT
+	vec3 col = coat;
+	float rough = gloss.x;
+	float shine = gloss.y;
+	float metal = gloss.z;
+#else
 	vec3 col = tint.rgb;
+#endif
 	if (vertex_tint) col *= COLOR.rgb;
 #ifdef SKIN
 	if (mapping==1) {

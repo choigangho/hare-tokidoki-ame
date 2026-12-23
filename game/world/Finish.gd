@@ -249,6 +249,17 @@ static func is_glass(source: StandardMaterial3D) -> bool:
 	var c := source.albedo_color
 	return not source.albedo_texture and c.to_html(false) in ["5d6462","4a4f55","4a5250"]
 
+## 여러 부재를 한 메시로 묶을 때 쓰는 재질. 색과 거칠기는 정점이 갖는다.
+func painted(glass: bool,both_sides: bool) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = surface(PackedStringArray(["PAINT","GLASS"] if glass else ["PAINT"]),both_sides)
+	mat.set_shader_parameter("finish_detail",detail)
+	if aged:
+		mat.set_shader_parameter("finish_tread",ways)
+		mat.set_shader_parameter("finish_ways",ways_area)
+	coated.append(mat)
+	return mat
+
 # 공통 셰이더에서 필요한 부분만 켠 것. 종류마다 하나만 만든다.
 var surfaces: Dictionary = {}
 func surface(needs: PackedStringArray,both_sides: bool) -> Shader:
