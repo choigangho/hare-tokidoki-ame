@@ -51,8 +51,8 @@ func cracked_path() -> void:
 		var c: Vector2 = PATH_MID[i+1]
 		var u := (c-a).normalized()
 		var n := Vector2(-u.y,u.x)
-		var ya := path_y(a)+.03
-		var yc := path_y(c)+.03
+		var ya := path_y(a)+.045
+		var yc := path_y(c)+.045
 		var long := a.distance_to(c)
 		cells.append([[Vector3(a.x-n.x*.98,ya,-a.y+n.y*.98),Vector3(c.x-n.x*.98,yc,-c.y+n.y*.98),Vector3(c.x+n.x*.98,yc,-c.y-n.y*.98),Vector3(a.x+n.x*.98,ya,-a.y-n.y*.98)],
 			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.96),Vector2(run,1.96)]])
@@ -68,7 +68,7 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.035,-m.y),Vector3(next.x,path_y(next)+.035,-next.y),.012,.004,"2b2924")
+			span(Vector3(m.x,path_y(m)+.050,-m.y),Vector3(next.x,path_y(next)+.050,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
