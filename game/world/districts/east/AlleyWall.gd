@@ -6,7 +6,7 @@ const SHELF := .235
 const FACE := .135
 
 # nodes는 [바닥 자리(Vector3, y는 0), 바깥 방향, 돌 윗변, 턱 윗변]이다. 진행 방향의 오른쪽이 골목이다.
-static func build(parent: Node3D,nodes: Array) -> void:
+static func build(parent: Node3D,nodes: Array,gain:=1.) -> void:
 	var points := refine(nodes)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -52,6 +52,7 @@ static func build(parent: Node3D,nodes: Array) -> void:
 	node.name = "SchoolParapetWall"
 	node.mesh = st.commit()
 	node.material_override = skin()
+	(node.material_override as ShaderMaterial).set_shader_parameter("gain",gain)
 	parent.add_child(node)
 
 # 길이 12 cm마다 나누고 누적 거리를 붙인다.
@@ -74,6 +75,7 @@ static func refine(nodes: Array) -> Array:
 static func skin() -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """shader_type spatial;
+uniform float gain = 1.;
 uniform sampler2D grit : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying float aw_up;
@@ -113,6 +115,7 @@ void fragment() {
 	// 볕과 비를 바로 받는 윗면은 밝고 이끼가 드문드문하다.
 	float aw_lid = smoothstep(.6,.95,aw_up);
 	col = mix(col,mix(vec3(.185,.178,.160),vec3(.055,.062,.032),smoothstep(.55,.9,aw_patch)*.75)*mix(1.,aw_sand,.4),aw_lid*.85);
+	col *= gain;
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	NORMAL_MAP = texture(relief,UV/.34).rgb;
 	NORMAL_MAP_DEPTH = mix(.45,1.1,COLOR.g);
