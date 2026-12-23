@@ -46,6 +46,10 @@ def files():
                    'bird_sparrow','bird_pigeon','bird_gull','bird_whiteeye','bird_wagtail','bird_swallow',
                    'insect_reddragon','insect_bluedragon','insect_whitefly','insect_bluefly','insect_swallowfly'):
         yield project/'assets/animals'/f'{animal}.glb'
+    # 실내(world/rooms)
+    for path in sorted((project/'assets/rooms').iterdir()):
+        if path.suffix in ('.glb','.png','.jpg','.json'):
+            yield path
     # 동물 소리(Voices.gd)
     yield from sorted((project/'assets/audio/animals').glob('*.ogg'))
     yield project/'assets/audio/animals/CREDITS.md'
@@ -60,7 +64,7 @@ def files():
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # 골목 석축과 모서리돌, TeaLane.gd의 문 유리(tools/world/lane_skins.py)
-    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_glass_leaf'):
+    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # PlazaHouse.gd의 기와

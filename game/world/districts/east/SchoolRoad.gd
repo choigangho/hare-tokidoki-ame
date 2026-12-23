@@ -21,6 +21,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	rubble = village.finish("Masonry")
 	level_of = height
 	StoneFace.wall(self,village,STONE_FEET,STONE_TOPS,1.,.33,StoneFace.WARM,"SchoolStone",172)
+	StoneFace.weeds(self,STONE_FEET,STONE_TOPS,1.,22,172)
 	coping(village)
 	stone_parapet(village)
 	close("SchoolStoneCap_")

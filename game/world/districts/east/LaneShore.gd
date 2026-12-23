@@ -13,6 +13,7 @@ const SHADE := "3a332e"
 const EDGING := "574a4f"
 const MULLION := "6f6a62"
 const CLOTH := "b9c4b4"
+const GROOVED := "grooved_tin"
 const SEA := "3f93a8"
 
 func source(skin: String) -> Array:
@@ -23,6 +24,8 @@ func source(skin: String) -> Array:
 			return ["p_conc_broom",1.4,"cbc6b8"]
 		MOSS:
 			return ["p_conc_broom",1.3,"a9ac8a"]
+		GROOVED:
+			return ["p_tin_rust",1.3,"d8d8d2"]
 		ASH:
 			return ["p_mortar_spray",2.4,"8e8c85"]
 		CREAM:
@@ -321,6 +324,7 @@ func diner(w: float,from: float,top: float,height: Callable) -> void:
 	b(1.8+w*.5,top+.04,.08,w-from+.2,.10,.26,"6b665e")
 	var mid := (from+w)*.5+.05
 	b(mid,1.0,.15,w-from-.24,2.08,.05,"2a2422")
+	b(mid,.14,.20,w-from-.12,.44,.07,"57524a")
 	for i in 4:
 		b(from+.28+i*.42,1.12,.19,.36,1.60,.02,"4b4a42" if i%2 else "524f46")
 		b(from+.07+i*.42+.0,1.0,.21,.05,2.04,.05,"3c2c25")
@@ -328,16 +332,60 @@ func diner(w: float,from: float,top: float,height: Callable) -> void:
 	block("月見食堂",mid+.10,2.22,.478,.19,"e4e0d2",5)
 	disc(Vector3(from+.30,2.22,.478),.085,.01,"e4e0d2")
 	disc(Vector3(from+.335,2.24,.482),.070,.01,"231f1e")
-	piece(wall*Vector3(mid,2.62,.50),Vector3(w-from+.05,.035,.80),"8d9190",wall.basis*Basis(Vector3.RIGHT,.24))
-	b(from+.20,1.38,.27,.28,.38,.20,"b5b2a4")
+	tin_awning(from-.02,w+.03)
+	put("meter_box",from+.20,1.46,FACE+.06,"d8d3bf")
+	pipe([Vector3(from+.20,1.24,.24),Vector3(from+.20,.04,.24)],.018,"8c877b")
+	pipe([Vector3(from+.06,6.3,.21),Vector3(from+.06,2.86,.21)],.036,"b9b6aa")
+	pipe([Vector3(from+.20,3.6,.20),Vector3(from+.20,1.86,.20)],.018,"8c877b")
 	window(4.72,3.42,1.02,1.05,FACE,"3a3633")
 	# 음식 견본을 넣는 낮은 진열대
 	b(mid+.18,stand(mid+.18,.46,height)+.32,.46,.98,.64,.44,"30271f")
-	b(mid+.18,.80,.44,.94,.36,.40,"77796f")
-	rod(Vector3(mid-.29,.96,.42),Vector3(mid+.65,.96,.42),.19,"8a8c80")
-	for i in 3:
-		b(mid-.12+i*.30,.34,.685,.24,.30,.008,["cdbf9d","d9d6ca","a9b6b0"][i])
+	sample_case(mid+.18)
+	put("broom_set",w-.22,.02,FACE+.02)
 	close("ShoreDiner_")
+
+# 골이 진 함석 차양. 벽에서 앞으로 기울고 아래에서 쇠 받침 둘이 받친다.
+func tin_awning(x0: float,x1: float) -> void:
+	const BACK := Vector2(2.74,.12)
+	const EDGE := Vector2(2.52,.92)
+	var count := roundi((x1-x0)/.0375)
+	var last := Vector2(x0,0.)
+	for i in range(1,count+1):
+		var next := Vector2(lerpf(x0,x1,float(i)/count),.011*sin(PI*i*.5))
+		var top_ := [Vector3(last.x,EDGE.x+last.y,EDGE.y),Vector3(next.x,EDGE.x+next.y,EDGE.y),Vector3(next.x,BACK.x+next.y,BACK.y),Vector3(last.x,BACK.x+last.y,BACK.y)]
+		var uv := [Vector2(last.x,.83),Vector2(next.x,.83),Vector2(next.x,0),Vector2(last.x,0)]
+		quad(top_,uv,GROOVED)
+		var under := [top_[1],top_[0],top_[3],top_[2]]
+		quad(under.map(func(p: Vector3) -> Vector3: return p-Vector3(0,.004,0)),[uv[1],uv[0],uv[3],uv[2]],GROOVED)
+		last = next
+	b((x0+x1)*.5,EDGE.x-.035,EDGE.y-.03,x1-x0,.035,.035,"6d6a62")
+	for x: float in [x0+.10,x1-.10]:
+		bar(Vector3(x,2.30,FACE),Vector3(x,EDGE.x-.04,EDGE.y-.05),.022,"6d6a62")
+
+# 둥근 유리 덮개를 씌운 음식 견본 진열대. 접시와 차림은 지어낸 것이다.
+func sample_case(x: float) -> void:
+	const Z := .44
+	const SIDES := 10
+	b(x,.665,Z,1.0,.05,.46,"4a3a2c")
+	b(x,.70,Z,.92,.02,.38,"d8cdb0")
+	for i in 5:
+		var at := Vector3(x-.36+i*.18,.725,Z+.05+.05*(i%2))
+		rod(at,at+Vector3(0,.016,0),.068,["ece6d6","34414a","ece6d6","7a3b2c","ece6d6"][i])
+		rod(at+Vector3(0,.016,0),at+Vector3(0,.04,0),.046,["b9762f","d9d2b8","5f7a3c","c9973f","a4482f"][i])
+	for i in 4:
+		b(x-.33+i*.22,.84,Z-.12,.17,.12,.008,["efe7d0","e2c98a","efe7d0","d9b7a0"][i])
+	# 유리는 살만 두고, 앞쪽으로 둥글게 휜 어두운 테를 두른다.
+	for side: float in [-.48,0.,.48]:
+		var arc := []
+		for k in SIDES+1:
+			var turn := PI*.5*k/SIDES
+			arc.append(Vector3(x+side,.70+.30*sin(turn),Z-.18+.38*cos(turn)))
+		for k in SIDES:
+			bar(arc[k],arc[k+1],.018,"8a8c80")
+	b(x,1.0,Z-.18,1.0,.025,.03,"8a8c80")
+	b(x,.71,Z+.20,1.0,.025,.03,"8a8c80")
+	for i in 3:
+		flyer(x-.30+i*.30,.36,Z+.246,.22,.31,[Vector2i(2,2),Vector2i(4,3),Vector2i(1,2)][i],.02*(i-1))
 
 # --- 서쪽 ---------------------------------------------------------------
 
