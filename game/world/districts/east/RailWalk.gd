@@ -59,8 +59,8 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	ramps()
 	east_side()
 	finish_parts()
-	weeds(-22.,13.4,620,193)
-	weeds(20.6,EAST.y-1.,700,184)
+	weeds(-22.,13.4,1050,193)
+	weeds(20.6,EAST.y-1.,1250,184)
 
 func surface(first: float,last: float) -> void:
 	var tool := SurfaceTool.new()
@@ -93,7 +93,8 @@ func slope_at(t: float,d: float) -> Vector3:
 	var side := 1.-smoothstep(0.,1.,maxf(RAMP.x-t,t-RAMP.y)/FLARE)
 	var rise := clampf((d-6.2)/1.7,0.,1.)*side
 	var p := spot(t,d,.014)
-	p.y = lerpf(p.y,4.578,rise)
+	# 걷는 높이 4.578보다 2 cm 높여 밑의 밝은 포장을 덮는다.
+	p.y = lerpf(p.y,4.60+.07*clampf(d-8.2,0.,1.),rise)
 	return p
 
 # 연석에서 건널목 포장까지 한 장으로 오르는 콘크리트. 포장 양옆의 빈 자리도 함께 메운다.
@@ -106,19 +107,17 @@ func ramps() -> void:
 	across.append((RAMP.x+RAMP.y)*.5)
 	for i in 7:
 		across.append(lerpf(RAMP.y,RAMP.y+FLARE,i/6.))
-	var deep := PackedFloat32Array([5.99,6.2,6.63,7.05,7.48,7.9,8.5,9.2,9.92])
+	var deep := PackedFloat32Array([5.99,6.2,6.63,7.05,7.48,7.9,8.2,8.7,9.2,9.92])
 	for i in across.size()-1:
 		var middle := across[i]>=RAMP.x-.01 and across[i+1]<=RAMP.y+.01
 		for k in deep.size()-1:
-			# 7.9 m 안쪽의 가운데는 이미 있는 건널목 포장이다.
-			if middle and deep[k]>=7.89:
+			# 9.2 m 안쪽의 가운데는 건널목 디딤판이다.
+			if middle and deep[k]>=9.19:
 				continue
 			for c: Vector2i in [Vector2i(0,0),Vector2i(1,1),Vector2i(1,0),Vector2i(0,0),Vector2i(0,1),Vector2i(1,1)]:
 				var t := across[i+c.x]
 				var d := deep[k+c.y]
-				# 바퀴와 발이 닿지 않는 가장자리에는 때가 남는다.
-				var worn := .74+.26*clampf(minf(t-RAMP.x+FLARE,RAMP.y+FLARE-t)/1.3,0.,1.)
-				slope.set_color(Color(worn,worn*.985,worn*.955))
+				slope.set_uv(Vector2(t,d))
 				slope.set_smooth_group(0)
 				slope.add_vertex(slope_at(t,d))
 	slope.index()
@@ -126,15 +125,42 @@ func ramps() -> void:
 	var wedge := MeshInstance3D.new()
 	wedge.name = "CrossingRamp"
 	wedge.mesh = slope.commit()
-	var cement := StandardMaterial3D.new()
-	cement.albedo_texture = grain
-	cement.albedo_color = Color(.78,.765,.73)
-	cement.vertex_color_use_as_albedo = true
-	cement.uv1_triplanar = true
-	cement.uv1_world_triplanar = true
-	cement.uv1_scale = Vector3.ONE*.8
-	cement.roughness = .92
-	cement.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 reach;
+varying vec2 at;
+void vertex() { at = UV; }
+void fragment() {
+	float grit = texture(grain,at*.86).r;
+	float scuff = texture(grain,at*.283).r;
+	float wear = texture(grain,at*vec2(.107,.151)).r;
+	// 연석 쪽은 보도의 아스팔트가 그대로 지나가고 그 안쪽만 오래된 콘크리트다(N186).
+	vec3 road = vec3(.046,.048,.051)*(.62+1.05*grit+.9*scuff)*mix(.86,1.12,smoothstep(.12,.3,wear));
+	vec3 slab = vec3(.113,.111,.106)*(.80+.22*grit+.42*scuff);
+	// 물이 고였다 마른 얼룩과 바퀴가 닿는 두 줄
+	slab *= mix(.72,1.05,smoothstep(.10,.30,wear+.12*(scuff-.2)));
+	slab *= 1.-.16*(smoothstep(.45,.1,abs(at.x-16.8))+smoothstep(.45,.1,abs(at.x-18.2)));
+	// 양옆과 울타리 밑에 쌓인 흙
+	float rim = min(at.x-reach.x,reach.y-at.x)+.3*(scuff-.2);
+	slab = mix(slab,vec3(.088,.080,.063)*(.8+.6*grit),.65*(1.-smoothstep(.0,.5,rim))*smoothstep(7.1,7.9,at.y));
+	float px = max(fwidth(at.x),fwidth(at.y));
+	float edge = 1.-smoothstep(-.01-px,.01+px,at.y-6.98-.05*(scuff-.2));
+	// 이어 친 줄과 가로로 간 금
+	float seam = 1.-smoothstep(.006,.012+px,abs(at.y-7.9+.05*(wear-.2)));
+	slab *= 1.-.5*seam;
+	vec3 base = mix(slab,road,edge);
+	base *= 1.-.4*(1.-smoothstep(.0,.025+px,abs(at.y-6.98)));
+	ALBEDO = base;
+	EMISSION = base*.45*edge;
+	SPECULAR = mix(.35,.18,edge);
+	ROUGHNESS = .92;
+}"""
+	var cement := ShaderMaterial.new()
+	cement.shader = shader
+	cement.set_shader_parameter("grain",grain)
+	cement.set_shader_parameter("reach",Vector4(RAMP.x-FLARE,RAMP.y+FLARE,0.,0.))
 	wedge.material_override = cement
 	add_child(wedge)
 
@@ -172,15 +198,27 @@ func east_side() -> void:
 		piece(foot+Vector3.UP*1.385,Vector3(.86,.05,.56),"a5a9a5",turn)
 		piece(foot+Vector3.UP*.82+turn.z*.246,Vector3(.70,1.0,.012),"c6cac5",turn)
 		piece(foot+Vector3.UP*.86+turn*Vector3(.27,0,.258),Vector3(.03,.14,.02),"5a5e5c",turn)
-	# 붉은 등만 켜진 세 등짜리 철도 신호기와 뒤의 콘크리트 전봇대
+	# 네 등짜리 철도 신호기와 뒤의 콘크리트 전봇대. 동쪽을 보고 위에서 둘째 붉은 등만 켜져 있다(N182).
 	var mast := spot(21.0,reach(fence,21.)+.62,.2)
 	piece(mast+Vector3.UP*2.5,Vector3(.10,5.0,.10),"7d817d")
-	piece(mast+Vector3.UP*4.75-turn.x*.05,Vector3(.16,1.25,.42),"26292a",turn)
-	for k in 3:
-		piece(mast+Vector3.UP*(4.36+k*.38)-turn.x*.15,Vector3(.05,.24,.24),["b8352a","2c2415","14241e"][k],turn)
-		piece(mast+Vector3.UP*(4.50+k*.38)-turn.x*.24,Vector3(.24,.02,.28),"1d1f20",turn)
+	piece(mast+Vector3.UP*4.72+turn.x*.10,Vector3(.10,1.42,.36),"1d2021",turn)
+	piece(mast+Vector3.UP*5.52+turn.x*.10,Vector3(.05,.22,.26),"83888a",turn)
+	var eyes := {}
+	var along := atan2(-AXIS.y,-AXIS.x)
+	for k in 4:
+		var eye := mast+Vector3.UP*(5.22-k*.335)+turn.x*.16
+		var round := Basis(Vector3.UP,PI-along)*Basis(Vector3.BACK,PI*.5)
+		for ring: Array in [[.155,.05,0.,"26292a"],[.115,.03,.02,"c8281f" if k==1 else "2b2c2a"]]:
+			if not eyes.has(ring[3]):
+				eyes[ring[3]] = []
+			eyes[ring[3]].append(Transform3D(round*Basis.from_scale(Vector3(ring[0],ring[1],ring[0])),eye+turn.x*ring[2]))
+		# 등 위쪽 반을 덮는 둥근 챙
+		for h in 7:
+			var a := PI*(h+.5)/7.
+			piece(eye+turn.x*.14+turn.z*cos(a)*.15+Vector3.UP*sin(a)*.15,Vector3(.24,.012,.072),"1d1f20",turn*Basis(Vector3.RIGHT,PI*.5-a))
+	finish_tubes(eyes,18)
 	for k in 12:
-		piece(mast+turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
+		piece(mast-turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
 	barriers(turn)
 	warning_boards(turn)
 	var masts := {}
@@ -201,7 +239,7 @@ func warning_boards(turn: Basis) -> void:
 	if gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
 		push_error("[town] 건널목 경고판 글꼴 누락")
 	var face := spot(14.55,reach(fence,14.55)-.07,.86)
-	piece(face,Vector3(.62,.74,.02),"d88a2c",turn)
+	piece(face,Vector3(.62,.74,.02),"b8691f",turn)
 	for y: float in [-.36,.36]:
 		piece(face+turn*Vector3(0,y,.012),Vector3(.62,.02,.006),"3a3026",turn)
 	for row: Array in [["危険",.17,.26],["線路内",-.06,.13],["立入禁止",-.22,.13]]:
@@ -278,12 +316,12 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 	for i in amount:
 		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
-		if patch<rng.randf_range(-1.1,.9):
+		if patch<rng.randf_range(-1.7,.5):
 			continue
 		var out := .16+.52*rng.randf()
 		var kind := 0 if rng.randf()<.62 else (1 if rng.randf()<.45 else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
-		var size: float = rng.randf_range(.8,1.4)*[1.42,1.05,.85][kind]*(.72+.30*clampf(patch+.6,0.,1.9))
+		var size: float = rng.randf_range(.8,1.4)*[1.72,1.2,1.05][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:

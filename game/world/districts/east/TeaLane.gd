@@ -651,8 +651,9 @@ func lot_house() -> void:
 
 # 크기가 제각각인 화강암을 맞물려 쌓은 석축. 돌은 재질(tools/world/lane_skins.py)로 그리고 면은 조금씩 배를 내민다.
 # low와 high는 꺾인 점마다의 높이, inward 쪽이 길을 보는 면, lean은 바닥이 앞으로 나온 거리, rows는 돌 단 수다.
+# soot는 발치에 낀 검은 물때의 짙기다.
 # near는 앞뒤로 이어지는 다른 석축의 점이다. 넣으면 두 석축이 모서리에서 틈 없이 만난다.
-func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: int,title: String,key := "p_stone_ishigaki",tint := "ffffff",near := []) -> void:
+func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: int,title: String,key := "p_stone_ishigaki",tint := "ffffff",near := [],soot := 0.) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 7
 	noise.frequency = .55
@@ -662,6 +663,7 @@ func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: 
 	# 재질 한 장은 2.6 m에 다섯 단이다.
 	var skin := gen(key,clampf(tall/rows*5.,2.0,3.2),true,tint)
 	skin.normal_scale = 1.2
+	skin.vertex_color_use_as_albedo = soot>0.
 	var run := absf(hash(title)%97)*.27
 	var outs := []
 	for i in line.size():
@@ -690,7 +692,13 @@ func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: 
 				var uvs := []
 				for q in 4:
 					uvs.append(Vector2(run+long*(k+(1. if q in [1,2] else 0.))/count,-points[q].y))
-				cells.append([points,uvs])
+				var cell := [points,uvs]
+				if soot>0.:
+					cell.append(points.map(func(p: Vector3) -> Color:
+						var h := p.y-lerpf(low[i],low[i+1],clampf(Vector2(p.x,-p.z).distance_to(a)/long,0.,1.))
+						var dark := soot*(1.-smoothstep(1.,3.3,h+1.9*noise.get_noise_2d(p.x*2.1+p.z*1.3,p.y*1.4)))
+						return Color(1.-dark,1.-dark*.97,1.-dark*.90)))
+				cells.append(cell)
 		run += long
 		# 크게 꺾이는 모서리에서는 면을 나눠 빛이 꺾이게 한다.
 		if i==line.size()-2 or (c-a).normalized().dot((line[i+2]-c).normalized())<.9:

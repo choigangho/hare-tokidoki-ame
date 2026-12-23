@@ -1543,6 +1543,7 @@ func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 	sea_low.run(path)
 	sea_high.run(path)
 	var up := Vector3.UP
+	var steep := 0.
 	var since := 0.
 	for i in range(path.size()):
 		var foot := path[i]
@@ -1552,7 +1553,10 @@ func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 			since += a.distance_to(foot)
 			if not continuous_base:
 				# 돌계단에서는 받침이 단마다 세모로 튀어나오지 않게 디딤판 밑으로 내린다.
-				var low := .36 if sunk_base and absf(foot.y-a.y)>.35*Vector2(foot.x-a.x,foot.z-a.z).length() else .104
+				# 가파른 단에서 참으로 넘어가는 완만한 칸도 함께 내려야 첫 단에 세모가 남지 않는다.
+				var fall := absf(foot.y-a.y)/maxf(Vector2(foot.x-a.x,foot.z-a.z).length(),.001)
+				var low := .36 if sunk_base and (fall>.35 or fall>.2 and steep>.4) else .104
+				steep = fall
 				span(a-up*low,foot-up*low,.177,.367,"938e80")
 		if end or (since>1.25 and foot.distance_to(path[-1])>.68):
 			piece(foot+up*.455,Vector3(.057,.93,.057),"537374")
