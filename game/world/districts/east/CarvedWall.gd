@@ -16,6 +16,8 @@ var soot: float
 var drip := 0.
 ## 줄의 밑이 땅에 묻힌 깊이
 var rise := .3
+## 1이면 둘레가 둥근 막돌, 작을수록 다듬어 빈틈없이 맞춘 돌이다.
+var roundness := 1.
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -244,17 +246,17 @@ func stone(shape: PackedVector2Array,bulge: float) -> void:
 			rim.append(a.lerp(c,float(k)/parts))
 	var soft := PackedVector2Array()
 	for i in rim.size():
-		soft.append(rim[i]*.80+(rim[i-1]+rim[(i+1)%rim.size()])*.10+Vector2(dice.randf_range(-.005,.005),dice.randf_range(-.005,.005)))
+		soft.append(rim[i].lerp((rim[i-1]+rim[(i+1)%rim.size()])*.5,.20*roundness)+Vector2(dice.randf_range(-.005,.005),dice.randf_range(-.005,.005)))
 	if area<0.:
 		soft.reverse()
 	var tone := tone_of()
 	var dim := Color(tone.r*.42,tone.g*.40,tone.b*.36)
 	var shift := Vector2(dice.randf(),dice.randf())*4.
-	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))
+	var tilt := Vector2(dice.randf_range(-.07,.07),dice.randf_range(-.07,.07))*roundness
 	var high_of := bulge*dice.randf_range(.65,1.25)*clampf(sqrt(absf(area))/.36,.45,1.15)
 	# 고리마다 [안으로 들어간 거리, 솟은 정도, 색]
 	var rings := []
-	for ring: Array in [[0.,-.050,dim],[.004,high_of*.35,tone.lerp(dim,.22)],[.017,high_of*.82,tone],[.075,high_of,tone]]:
+	for ring: Array in [[0.,-.050,dim],[.004*roundness,high_of*.35,tone.lerp(dim,.22)],[.017*roundness,high_of*.82,tone],[.075,high_of,tone]]:
 		var row := []
 		for q in soft:
 			var far := q.distance_to(mid)
