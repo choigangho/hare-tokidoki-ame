@@ -182,6 +182,7 @@ func run() -> void:
 		# [구역 E01]
 		check_stair_parking()
 		check_street_goods()
+		check_shop_backs()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		check_school_road()
@@ -2159,6 +2160,19 @@ func check_street_goods() -> void:
 		if failed:
 			return
 	print("[town] 본통 가게 앞 세 줄 왕복 통과")
+
+# 큰길에서 보이는 찻집과 흰 3층집 뒷벽 앞 보도. 화분을 놓은 뒤에도 두 줄로 오갈 수 있어야 한다.
+func check_shop_backs() -> void:
+	var walker := town.walker
+	for shift: float in [1.45,1.95]:
+		var route := PackedVector3Array()
+		for at: Vector2 in [Vector2(291.9,-103.3),Vector2(286.1,-99.8),Vector2(282.5,-97.6),Vector2(276.6,-93.9)]:
+			var p := at+Vector2(-.527,-.850)*shift
+			route.append(Vector3(p.x,walker.height_at(p),p.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 찻집 뒤 화분 옆 보도 두 줄 왕복 통과")
 
 # 육교 계단 발치. 세워 둔 자전거와 스쿠터는 막고, 그 사이로 계단을 오르내리는 길은 비어 있어야 한다.
 func check_stair_parking() -> void:
