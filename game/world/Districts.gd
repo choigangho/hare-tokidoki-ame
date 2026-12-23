@@ -387,6 +387,27 @@ func plant_groups(trees: Array) -> void:
 			if level==variants.size()-1 and level>0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
+			# 가까운 나무도 그림자는 한 단계 간단한 모양으로 드리운다. 햇빛 그림자는 네 번 그리므로 잎이 많은 나무일수록 크게 준다.
+			if level==0 and variants.size()>1 and heavy(variants[0]):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var plain := MultiMesh.new()
+				plain.transform_format = MultiMesh.TRANSFORM_3D
+				plain.mesh = variants[1]
+				plain.instance_count = items.size()
+				for j in items.size():
+					plain.set_instance_transform(j,items[j])
+				var shade := MultiMeshInstance3D.new()
+				shade.multimesh = plain
+				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				shade.visibility_range_end = node.visibility_range_end
+				add_child(shade)
+
+func heavy(mesh: Mesh) -> bool:
+	var faces := 0
+	for i in mesh.get_surface_count():
+		var data := mesh.surface_get_arrays(i)
+		faces += (data[Mesh.ARRAY_INDEX].size() if data[Mesh.ARRAY_INDEX] else data[Mesh.ARRAY_VERTEX].size())/3
+	return faces>1500
 
 func tree_lods(species: String) -> Array[Mesh]:
 	if species=="fern":
