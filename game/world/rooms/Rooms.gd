@@ -23,9 +23,9 @@ const PLACES := {
 		{to=["backstairs",0],enter=Vector3(2.36,0,.5),face=Vector3(0,0,1)},
 	]},
 	# 보일러실 뒷문에서 아래 길로 내려가는 계단
-	backstairs={origin=Vector3(181.149,7.06,-85.209),along=Vector3(-.9661,0,.2584),gates=[
+	backstairs={origin=Vector3(180.878,7.06,-85.137),along=Vector3(-.9661,0,.2584),gates=[
 		{to=["boiler",1],enter=Vector3(.74,8.95,18.95),face=Vector3(0,0,-1)},
-		{at=Vector3(180.70,7.05,-84.40),reach=.75,enter=Vector3(.62,0,.55),face=Vector3(0,0,1)},
+		{at=Vector3(180.42,7.05,-84.33),reach=.75,enter=Vector3(.62,0,.55),face=Vector3(0,0,1)},
 	]},
 	# 학교 밑 통로 옆 앞마당의 유리문
 	gym={origin=Vector3(245.085,18.85,-178.399),along=Vector3(.9660,0,-.2585),gates=[

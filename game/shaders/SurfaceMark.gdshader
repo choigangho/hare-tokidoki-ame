@@ -19,8 +19,8 @@ void fragment() {
 	float far = length(VERTEX);
 	if (far>48.) discard;
 	float ink = dot(texture(sheet,UV),pick);
-	// 묽은 곳은 바탕이 비치고 짙은 곳은 알갱이가 보인다.
-	ALBEDO = COLOR.rgb*mix(.72,1.18,ink)*mix(1.,.62,finish_wet);
+	// 빗날에는 바탕도 어두워지므로 본디 짙은 자국은 덜 어둡게 한다. 묽은 곳은 바탕이 비치고 짙은 곳은 알갱이가 보인다.
+	ALBEDO = COLOR.rgb*mix(.72,1.18,ink)*mix(1.,mix(.95,.62,smoothstep(.03,.16,max(COLOR.r,max(COLOR.g,COLOR.b)))),finish_wet);
 	// 여러 번 스민 것처럼 짙어져도 끝이 뭉툭하게 잘리지 않는다.
 	ALPHA = (1.-exp(-6.*ink*COLOR.a))*(1.-smoothstep(34.,48.,far));
 	ROUGHNESS = mix(rough,.45,finish_wet*.6);
