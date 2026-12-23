@@ -188,11 +188,6 @@ func west_wall(village: Node3D) -> void:
 	top_green.name = "WallTop"
 	add_child(top_green)
 	top_green.grow(crest,inward)
-	# 물 빼는 흰 관 두 줄
-	for t: float in [4.4,7.3]:
-		var p := route_at(t)+route_side(t)*(HALF_WEST-.06)
-		var y := floor_y(route_at(t),14.)
-		gear.pipe([Vector3(p.x-.10,y+3.5,-p.y),Vector3(p.x,y+.9,-p.y+.5),Vector3(p.x+.02,y+.05,-p.y+.68)],.04,"c9c8c2")
 
 # 집의 길 쪽. 북쪽부터 노란 커튼의 유리문, 흰 커튼의 큰 창, 널벽, 빛바랜 판벽 순서다.
 func brown_front() -> void:
@@ -235,8 +230,6 @@ func brown_front() -> void:
 		b(x,16.62,.12,.92,.42,.02,"8d8c7c")
 		b(x,16.40,.16,1.05,.06,.06,"4b3527")
 	b(2.15,14.30,.24,4.2,.08,.34,"s#9a978d")
-	# 북쪽 끝 작은 창
-	bar(Vector3(4.42,17.3,.32),Vector3(4.42,14.3,.32),.075,"9aa1aa")
 	# 흰 커튼을 친 큰 창
 	b(6.15,16.05,.12,2.95,1.85,.05,"3a2d26")
 	for i in 2:
@@ -247,11 +240,6 @@ func brown_front() -> void:
 		b(x,16.05,.18,.08,1.86,.06,"4a372c")
 	for y: float in [15.12,16.98]:
 		b(6.15,y,.18,3.0,.09,.09,"4a372c")
-	# 알림판. 내용은 알아볼 수 없는 종이만 붙인다.
-	b(7.15,14.90,.15,.72,.40,.03,"b99a5c")
-	for i in 3:
-		b(6.92+i*.22,14.92,.172,.18,.28,.005,["d9d8d0","cfd3cf","dcd6c6"][i])
-	hang("meter_dial",7.95,16.55,.10)
 	# 판벽 모서리와 처마를 받치는 빗대, 홈통
 	b(10.10,15.9,.15,.10,3.0,.14,"5a4030")
 	pipe_at([Vector3(12.0,19.2,.86),Vector3(12.05,17.2,.62),Vector3(12.05,16.6,.24),Vector3(12.05,12.75,.24)],.05,"8d979f")
