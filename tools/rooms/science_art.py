@@ -214,7 +214,7 @@ def spines():
     """책등 한 줄"""
     w,h = 760,200
     im = Image.new('RGB',(w,h),(40,34,28)); d = ImageDraw.Draw(im); x = 0
-    names = ['地学 I','地学基礎','日本の岩石','星の観察','天気図の読み方','化石図鑑','海岸の地形','火山','鉱物と結晶','理科年表','写真入門','気象','地層観察','天体写真','顕微鏡の使い方']
+    names = ['地学 I','地学基礎','日本の岩石','星の観察','天気図の読み方','化石図鑑','海岸の地形','火山','鉱物と結晶','観測の記録','写真入門','気象','地層観察','天体写真','顕微鏡の使い方']
     k = 0
     while x<w-20:
         t = int(rng.integers(22,52)); top = int(rng.integers(0,34)); col = [(122,58,50),(60,84,104),(82,102,78),(196,178,132),(214,206,190),(72,66,82),(160,112,60),(104,116,120)][int(rng.integers(8))]
@@ -258,8 +258,9 @@ def art():
         clubs=notice('部員募集',['写真部  地学室へ','（雨の日がおすすめ）','','天文部  屋上にて','毎週木曜  晴れたら'],tone=(226,234,226)))
 
 
-def atlas():
-    pics = art(); im = Image.new('RGB',(SIZE,TALL),(200,198,190)); at = {}
+def sheet(pics):
+    """그림들을 한 장에 담고 이름마다 자리를 돌려준다."""
+    im = Image.new('RGB',(SIZE,TALL),(200,198,190)); at = {}
     # 가장 낮은 자리부터 채운다.
     sky = np.zeros(SIZE//4,int)
     for name in sorted(pics,key=lambda n:(-pics[n].width,-pics[n].height)):
@@ -268,6 +269,10 @@ def atlas():
         assert y+p.height<=TALL,name
         im.paste(p,(x*4,y)); sky[x:x+w] = y+p.height+8; at[name] = [(x*4+1)/SIZE,(y+1)/TALL,(x*4+p.width-1)/SIZE,(y+p.height-1)/TALL]
     return im,at
+
+
+def atlas():
+    return sheet(art())
 
 
 if __name__=='__main__':

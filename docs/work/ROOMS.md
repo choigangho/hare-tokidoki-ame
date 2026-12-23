@@ -7,15 +7,16 @@
 | 방 | 장면 | 드나드는 곳 | 크기 |
 | --- | --- | --- | --- |
 | 지학실(사진부)·준비실(암실)·앞 복도 | c0_01~02, c2_01~04, c2_06, c2_12, c3_01, c5_01, c7_01~08 | 학교 현관 앞에서 E(1층 현관·계단을 만들 때까지 임시), 복도 끝 방화문에서 E | 4층, 11.1×6.8m, 천장 3.0m |
+| 霧屋(가게와 뒤 창고) | c3_09, c5_03, c6_07 | 육교 계단 쪽 앞문, 큰길 쪽 골함석 뒷문에서 E. 한쪽으로 들어가 다른 쪽으로 나갈 수 있다 | 가게 4.0×4.8m, 창고 3.7×3.5m |
 
-E로 준비실 문을 여닫고, 문 옆 스위치로 형광등이나 암실 안전등을 켠다. 흐리거나 비 오는 날에는 형광등이 켜져 있다.
+E로 준비실 문을 여닫고, 문 옆 스위치로 형광등이나 암실 안전등을 켠다. 흐리거나 비 오는 날에는 형광등이 켜져 있다. 霧屋는 전등이 늘 켜져 있고, 앞문 옆 창과 문이 젖빛이라 밖이 안 보인다. 장부 맨 위 이름은 「シオリ」다.
 
 ## 만드는 순서
 
 1. `tools/rooms/<방>.py`에 모양, `<방>_art.py`에 종이·간판 그림을 적는다. 가구 함수(`bench`, `cabinet` 등)는 다른 방에서도 쓴다.
 2. `python3 tools/rooms/make.py <방> --quick --out /tmp/방`으로 배치를 보고, 끝나면 `--quick` 없이 `game/assets/rooms/`에 만든다(4코어에서 약 4분).
-3. `game/world/rooms/Rooms.gd`의 `PLACES`에 문과 자리를 더한다.
-4. 그림은 `tests/Room.gd`(`--alone`이면 마을 없이 몇 초), 걷기는 `--headless --script res://tests/CheckRoom.gd`로 본다. 맥에서는 `python3 tools/agent/render.py --script res://tests/Room.gd -- --out /tmp/방`.
+3. `game/world/rooms/Rooms.gd`의 `PLACES`에 자리와 문(`gates`)을 더한다. 밖이 안 보이는 방은 모양 파일의 facts 에 `closed=True`를 적으면 안에 있는 동안 마을을 그리지 않는다.
+4. 그림은 `tests/Room.gd`(`--alone`이면 마을 없이 몇 초, `--room 방`으로 고른다), 걷기는 `--headless --script res://tests/CheckRoom.gd`로 본다. 맥에서는 `python3 tools/agent/render.py --script res://tests/Room.gd -- --out /tmp/방`.
 
 ## 빛
 

@@ -7,6 +7,8 @@
 #include <pthread.h>
 
 typedef struct { float lo[3],hi[3]; int a,b,n; } Node;   /* n>0 이면 잎, a 부터 n 개 */
+/* kind: 0 하늘이 보이는 창, 1 등, 2 따로 켜는 등(안전등·창고 전구), 3 젖빛 유리 */
+#define GLARE 2.5f
 typedef struct { float o[3],u[3],v[3],n[3]; float area; int kind; float rgb[3]; } Lamp;
 
 static const float *V; static const float *TUV; static const float *ALB; static const uint8_t *THIN;
@@ -86,12 +88,12 @@ static void shade(int i){
   if(close){ int g=fine?24:10; for(int a=0;a<g;a++) for(int b=0;b<g;b++){ float u=(a+uni(&s))/g,p=6.2831853f*(b+uni(&s))/g,r=sqrtf(u),z=sqrtf(1-u),d[3],q[3]; for(int k=0;k<3;k++) d[k]=t1[k]*r*cosf(p)+t2[k]*r*sinf(p)+n[k]*z; if(trace(o,d,1e6f,&h,1)) continue; sky(d,q); for(int k=0;k<3;k++) acc[k]+=q[k]/(g*g); } }
   for(int j=0;j<lamp_count;j++){ const Lamp*L=lamps+j; if(close&&!L->kind) continue; float mid[3],to=0; for(int k=0;k<3;k++){mid[k]=L->o[k]+.5f*(L->u[k]+L->v[k])-o[k];to+=mid[k]*n[k];}
     float reach=sqrtf(dot(L->u,L->u))+sqrtf(dot(L->v,L->v)); if(to<-reach) continue;
-    int g=L->kind==0?(fine?11:5):(fine?5:3); for(int a=0;a<g;a++) for(int b=0;b<g;b++){
+    int g=L->kind==0||L->kind==3?(fine?11:5):(fine?9:3); for(int a=0;a<g;a++) for(int b=0;b<g;b++){
       float u=(a+uni(&s))/g,v=(b+uni(&s))/g,d[3]; for(int k=0;k<3;k++) d[k]=L->o[k]+u*L->u[k]+v*L->v[k]-o[k];
       float r2=dot(d,d),r=sqrtf(r2); for(int k=0;k<3;k++)d[k]/=r; float c=dot(d,n),e=-dot(d,L->n); if(L->kind==2) e=fabsf(e)*.5f+.5f; if(c<=0||e<=0) continue;
       if(trace(o,d,r-.012f,&h,1)) continue;
       float w=c*e*L->area/(r2+.0004f)/(g*g)/3.14159265f;
-      if(L->kind==0){ float q[3]; sky(d,q); for(int k=0;k<3;k++) acc[k]+=q[k]*w; } else if(L->kind==1) for(int k=0;k<3;k++) acc[3+k]+=L->rgb[k]*w; else acc[9]+=w*L->rgb[0]; } }
+      if(L->kind==0){ float q[3]; sky(d,q); for(int k=0;k<3;k++) acc[k]+=q[k]*w; } else if(L->kind==3) for(int k=0;k<3;k++) acc[k]+=L->rgb[k]*w; else if(L->kind==1) for(int k=0;k<3;k++) acc[3+k]+=L->rgb[k]*w; else acc[9]+=w*L->rgb[0]; } }
   /* 해. 조금씩 흔들어 그림자 가장자리를 부드럽게 한다 */
   { float c=dot(sun,n); if(c>0){ int hit=0,m=24; for(int a=0;a<m;a++){ float d[3]; for(int k=0;k<3;k++) d[k]=sun[k]+(uni(&s)-.5f)*.012f; float q=1.f/sqrtf(dot(d,d)); for(int k=0;k<3;k++)d[k]*=q; if(!trace(o,d,1e6f,&h,1)) hit++; } float e=c*hit/m; acc[6]+=e; acc[7]+=e; acc[8]+=e; } }
   memcpy(direct+i*10,acc,sizeof acc); }
@@ -103,7 +105,8 @@ static void shade(int i){
     if(dot(m,d)>0){ if(!THIN[t]&&h.t<.25f) back++; if(!THIN[t]) continue; }
     const float*uv=TUV+t*6; float w0=1-h.u-h.v; int x=(int)((uv[0]*w0+uv[2]*h.u+uv[4]*h.v)*W),y=(int)((uv[1]*w0+uv[3]*h.u+uv[5]*h.v)*H);
     if(x<0)x=0; if(x>=W)x=W-1; if(y<0)y=0; if(y>=H)y=H-1; const float*L=light+(y*W+x)*10; const float*c=ALB+t*3;
-    for(int k=0;k<9;k++) acc[k]+=L[k]*c[k%3]*inv; acc[9]+=L[9]*c[0]*inv; }
+    /* 전구 바로 옆 갓 안쪽은 작고 아주 밝아서 드물게 맞으면 얼룩이 된다. 되비침에서는 밝기를 눌러 준다 */
+    for(int k=0;k<9;k++) acc[k]+=(k>2&&k<6?fminf(L[k],GLARE):L[k])*c[k%3]*inv; acc[9]+=fminf(L[9],GLARE)*c[0]*inv; }
   memcpy(out,acc,sizeof acc); state[py*W+px]= back>g*g*.22f?2:1;
 }
 static int next_job; static pthread_mutex_t lock=PTHREAD_MUTEX_INITIALIZER;

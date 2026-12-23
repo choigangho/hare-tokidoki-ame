@@ -647,6 +647,8 @@ def build(r,at):
     west = [[round(m-WEST_WIDE/2,4),round(min(m+WEST_WIDE/2,SOUTH-.05),4)] for m in WEST]
     walls = [(-.2,-.4,LAB+.2,.0),(-.12,0,0,DEEP),(NORTH-.1,DEEP,REAR[0],HALL0),(REAR[1],DEEP,SOUTH,HALL0),(LAB,0,PREP0,5.32),(LAB,6.26,PREP0,DEEP),(PREP0,-.4,PREP1,.06),
              (PREP1,0,PREP1+.1,DEEP),(NORTH-.1,HALL0,NORTH,HALL1),(SOUTH,HALL0,SOUTH+.1,HALL1),(NORTH,HALL1,SOUTH,HALL1+.1),(PREP0,4.98,PREP0+.30,5.62)]
-    facts = dict(windows=wins,west=west,sill=SILL,head=HEAD,top=TOP,lab=LAB,deep=DEEP,hall=[HALL0,HALL1],prep=[PREP0,PREP1],
-                 door=[LAB-.08,5.32,LAB+.02,6.26],slide=-.95,step=[LAB-1.16,.6,LAB,5.2,.14],walls=[[round(float(v),3) for v in w] for w in walls])
+    facts = dict(kind='school',tube=[1.,.985,.94],safe=[1.,.10,.03],lamps='dark',windows=wins,west=west,sill=SILL,head=HEAD,top=TOP,lab=LAB,deep=DEEP,hall=[HALL0,HALL1],prep=[PREP0,PREP1],
+                 door=[LAB-.08,5.32,LAB+.02,6.26],slide=-.95,step=[LAB-1.16,.6,LAB,5.2,.14],walls=[[round(float(v),3) for v in w] for w in walls],
+                 # 자리 x·z, 닿는 거리, 바라보는 쪽 x·z, 하는 일
+                 switches=[[LAB,5.79,1.35,0,0,'door'],[1.62,DEEP,1.,0,1,'light'],[PREP0,4.86,1.2,-1,0,'dark']])
     return lamps,facts

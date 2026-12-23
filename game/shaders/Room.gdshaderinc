@@ -10,8 +10,13 @@ uniform vec4 zone = vec4(0.);     // 지학실 끝, 깊이, 복도 벽, 준비�
 uniform vec4 high = vec4(0.);     // 창 아래·위, 천장, 창 간격
 uniform vec4 west = vec4(0.);     // 복도 창 시작, 간격, 폭, 개수
 uniform vec2 pane = vec2(0.);     // 창 시작, 폭
+uniform bool shop = false;        // 학교가 아닌 작은 방
+uniform vec4 boxes[2];            // 방 둘의 x·z 처음과 끝
+uniform vec4 bulbs[6];            // 매단 등의 자리
 
 vec4 lamps(vec3 p) {
+	if(shop)
+		return lit.xxxx;
 	return p.z>zone.y+.06 ? lit.yyyy : p.x>zone.w-.06 ? lit.zzzz : lit.xxxx;
 }
 
@@ -19,8 +24,27 @@ float band(float x,float a,float b,float w) {
 	return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
 }
 
+// 작은 방의 비침. 벽은 고르게, 매단 등은 둥근 빛으로 비친다.
+vec3 lamplight(vec3 p,vec3 ray,float soft) {
+	int i = p.z>boxes[1].y ? 1 : 0;
+	vec3 seen = i==1 ? safe*.05 : day*.03+tube*.09*smoothstep(-.6,.5,ray.y);
+	if(i==1)
+		return seen;
+	for(int k=0;k<6;k++) {
+		if(bulbs[k].w<.5) continue;
+		vec3 to = bulbs[k].xyz-p;
+		float far = length(to);
+		float r = .035+soft*.30*min(far,2.5);
+		float off = length(cross(ray,to));
+		seen += tube*vec3(1.,.74,.42)*step(0.,dot(ray,to))*(1.-smoothstep(r*.35,r*1.25,off))*3.*(.0035/(r*r+.0018));
+	}
+	return seen;
+}
+
 // 방을 상자로 보고 비친 자리에 창이나 형광등이 있는지 센다. 화면 비침보다 싸고 끊기지 않는다.
 vec3 mirror(vec3 p,vec3 ray,float soft) {
+	if(shop)
+		return lamplight(p,ray,soft);
 	bool hall = p.z>zone.y+.06;
 	bool prep = !hall && p.x>zone.w-.06;
 	vec3 lo = hall ? vec3(-.75,0.,zone.y+.12) : prep ? vec3(zone.w,0.,0.) : vec3(0.);

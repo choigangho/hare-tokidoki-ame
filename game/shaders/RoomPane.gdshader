@@ -56,6 +56,8 @@ void fragment() {
 		vec3 lab = day*mix(.085,.05,up)+tube*lit.x*.12;
 		vec3 hall = day*mix(.15,.11,up)+sun*.03+tube*lit.y*.10;
 		ALBEDO = mix(lab,hall,.5)*vec3(.88,.96,.92)*(.90+.10*cell)*gain;
+		if(shop)
+			ALBEDO = (day*.15*mix(.62,1.,smoothstep(.7,1.75,spot.y+.10*sin(spot.x*2.3+spot.z*1.7)+.05*sin(spot.x*5.1-spot.z*4.3)))+tube*vec3(1.,.74,.42)*.035)*vec3(.98,.97,.90)*(.93+.07*cell)*gain;
 		ALPHA = .94;
 	} else {
 		vec3 shine = mirror(spot,reflect(look,n),.03);

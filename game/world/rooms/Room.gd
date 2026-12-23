@@ -3,8 +3,10 @@ class_name HareRoom extends Node3D
 const FOLDER := "res://assets/rooms/"
 const GRAIN := "res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg"
 # 재질 이름: [무늬, 윤기, 비침이 번지는 정도]
+# 실내에만 쓰는 그리기 층
+const INSIDE := 1<<15
 const LOOKS := {
-	plank=[5,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
+	plank=[5,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
@@ -50,6 +52,7 @@ func build(key: String) -> bool:
 	for i in state.get_meshes().size():
 		var source := state.get_meshes()[i].mesh.get_mesh()
 		var node := MeshInstance3D.new()
+		node.layers = 1|INSIDE
 		node.name = String(state.json.meshes[i].name).capitalize()
 		node.mesh = source
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -58,6 +61,24 @@ func build(key: String) -> bool:
 		add_child(node)
 		if node.name==&"Door":
 			door = node
+	if facts.kind=="school":
+		school_windows()
+	else:
+		# 작은 가게는 방 둘의 상자와 등 자리만으로 비침을 셈한다.
+		var boxes := PackedVector4Array()
+		for row: Array in facts.boxes:
+			boxes.append(Vector4(row[0],row[1],row[2],row[3]))
+		var bulbs := PackedVector4Array()
+		for row: Array in facts.bulbs:
+			bulbs.append(Vector4(row[0],row[1],row[2],1))
+		bulbs.resize(6)
+		put("shop",true)
+		put("boxes",boxes)
+		put("bulbs",bulbs)
+		put("high",Vector4(0,0,facts.top,1))
+	return true
+
+func school_windows() -> void:
 	var windows: Array = facts.windows
 	var hall: Array = facts.west
 	var width: float = windows[0][1]-windows[0][0]
@@ -67,7 +88,6 @@ func build(key: String) -> bool:
 	put("high",Vector4(facts.sill,facts.head,facts.top,windows[1][0]-windows[0][0]))
 	put("pane",Vector2(windows[0][0],width))
 	put("west",Vector4(hall[0][0]-(gap-hall_width)*.5,gap,hall_width,hall.size()))
-	return true
 
 func skin(key: String,shared: Dictionary) -> Material:
 	if glows.has(key):
@@ -100,26 +120,29 @@ func put(key: String,value: Variant) -> void:
 
 func set_air(index: int) -> void:
 	air = index
-	lights = AIR[index][4]
+	lights = AIR[index][4] or facts.lamps=="on"
 	refresh()
 
 func refresh() -> void:
 	var a: Array = AIR[air]
-	var white := Color(1.,.985,.94)
+	var white: Array = facts.tube
+	var spare: Array = facts.safe
 	var day_color := Color(a[1]).srgb_to_linear()*float(a[0])
 	var sun_color := Color(a[3]).srgb_to_linear()*float(a[2])
 	put("day",Vector3(day_color.r,day_color.g,day_color.b))
 	put("sun",Vector3(sun_color.r,sun_color.g,sun_color.b))
-	put("tube",Vector3(white.r,white.g,white.b))
-	put("safe",Vector3(1.,.10,.03)*(1.9 if dark_lamp else 0.))
+	put("tube",Vector3(white[0],white[1],white[2]))
+	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp else 0.))
 	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
 	put("wet",a[5])
 	put("gain",GAIN)
 	for i in 3:
+		if not glows.has("tube%d" % i):
+			continue
 		var glow: StandardMaterial3D = glows["tube%d" % i]
 		var on: bool = not dark_lamp if i==2 else lights
-		glow.albedo_color = Color(3.,3.,2.9) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
-	(glows.safe as StandardMaterial3D).albedo_color = Color(2.6,.16,.05) if dark_lamp else Color(.10,.02,.015)
+		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind=="school" else Color(3.4,2.5,1.45)) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
+	(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*2.8 if dark_lamp else Color(.10,.02,.015)
 
 func look_from(world_eye: Vector3) -> void:
 	var local := global_transform.affine_inverse()*world_eye
@@ -129,6 +152,8 @@ func look_from(world_eye: Vector3) -> void:
 
 func slide_door(open: bool,quick := false) -> void:
 	opened = open
+	if not door:
+		return
 	var to: float = facts.slide if open else 0.
 	if quick:
 		door.position.z = to
