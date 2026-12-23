@@ -120,11 +120,25 @@ func rusty_part() -> void:
 	b(8.3,14.72,.10,4.8,.62,.08,"4#6b4b3a")
 	hang("vent_hood",9.1,16.2,.12)
 	hang("meter_dial",7.55,15.4,.12)
+	pane_life("RustyOdds",[[6.75,1.35,15.05,16.05,61,""],[8.35,1.45,15.05,16.05,63,"c9b28a"],[9.95,1.25,15.05,16.05,65,""]],.132)
+
+# 세 짝 창마다 젖빛 유리와 창가 살림, 커튼을 넣는다. 항목은 가운데, 폭, 아래, 위, 씨앗, 커튼 색(추정).
+func pane_life(title: String,items: Array,z: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	for item: Array in items:
+		var half: float = item[1]*.5
+		var part: float = (item[1]-.06)/3.
+		for i in 3:
+			var x: float = item[0]-half+.03+i*part
+			odds.frost(x+.03,x+part-.03,item[2]+.04,item[3]-.04,z,1,item[4]*7+i,item[5] if i!=1 else "")
+	odds.done(title)
+	add_child(odds)
 
 # 붉은 갈색 나무 기둥의 툇마루와 살만 남은 비가림(N127 서쪽)
 func veranda() -> void:
 	b(12.05,16.1,.06,2.7,3.5,.12,"2#b3a78e")
 	pane(10.95,13.15,14.95,16.35,.12,3,"8f8d86")
+	pane_life("VerandaOdds",[[12.05,2.2,14.95,16.35,67,"b9c2b0"]],.137)
 	b(12.05,14.72,.52,2.6,.10,.62,"6b3d30")
 	for x: float in [10.85,12.05,13.25]:
 		b(x,15.65,.86,.12,2.6,.12,POST_RED)
@@ -146,6 +160,7 @@ func brown_part() -> void:
 			b(14.86+i*.94+k*.18,15.42,.215,.028,2.0,.02,"c9c6b6")
 	b(15.6,16.62,.17,1.96,.30,.03,"6d7774")
 	pane(18.0,19.2,15.35,16.25,.17,2,"8f8d86")
+	pane_life("BrownOdds",[[18.6,1.2,15.35,16.25,69,""]],.187)
 	b(14.05,16.05,.21,.44,.20,.08,"a4442f")
 	hang("ac_round",18.55,14.42,.40)
 	pipe_at([Vector3(13.45,17.6,.24),Vector3(13.45,14.5,.24)],.045,"c4c0b2")

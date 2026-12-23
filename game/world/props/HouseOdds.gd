@@ -16,7 +16,7 @@ func frost(x0: float,x1: float,y0: float,y1: float,z: float,sheets: int,seed: in
 	var x := x0+.08
 	while x<x1-.10:
 		var wide := rng.randf_range(.055,.10)
-		var high := h*rng.randf_range(.24,.52)
+		var high := minf(h,.75)*rng.randf_range(.24,.52)
 		var tone := Color(["c25a48","4f7fa6","d9b24e","5f9a72","e6e2d6","b77fa0","6f6a62"][rng.randi()%7]).lerp(glass,.42)
 		if rng.randf()<.80:
 			box(Vector3(x+wide*.5,y0+.03+high*.42,z+.004),Vector3(wide,high*.84,.003),tone.to_html(false))
