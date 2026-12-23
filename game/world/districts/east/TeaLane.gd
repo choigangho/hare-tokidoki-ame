@@ -169,7 +169,7 @@ func strip_sheet(line: Array,low: Array,high: Array,inward: float,lean: float,ma
 		cells.append([[pick.call(a,low[i],lean),pick.call(c,low[i+1],lean),pick.call(c,high[i+1],0.),pick.call(a,high[i],0.)],
 			[Vector2(run,-low[i]),Vector2(run+long,-low[i+1]),Vector2(run+long,-high[i+1]),Vector2(run,-high[i])]])
 		run += long
-	sheet(cells,mat,title)
+	sheet(cells if inward>0. else turned(cells),mat,title)
 
 func high_stones() -> void:
 	var low := HIGH_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.1)
@@ -330,38 +330,33 @@ func tea_door() -> void:
 		b(x,SILL_Y+HIGH*.5,Z+.06,.10,HIGH,.10,"3b2a1f")
 	b(-.88,SILL_Y+HIGH+.04,Z+.05,1.80,.14,.14,"3b2a1f")
 	b(-.88,SILL_Y+.03,Z+.08,1.72,.07,.16,"4a3a2c")
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color("8f8a6c")
-	glass.albedo_texture = grain
-	glass.uv1_triplanar = true
-	glass.uv1_scale = Vector3.ONE*1.3
-	glass.albedo_color = Color(1.0,.92,.62)
-	glass.roughness = .22
-	glass.metallic_specular = .7
-	glass.emission_enabled = true
-	glass.emission = Color("d8a85c")
-	glass.emission_energy_multiplier = .05
-	# 윗부분은 맑은 유리다. 이야기 c4_03에서 문 앞에 선 사람이 비친다.
+	# 잎무늬 유리. 뒤가 비치지 않고 하늘빛을 뿌옇게 되돌린다.
+	var leaf_glass := gen("p_glass_leaf",.6,true,"cdc8b6")
+	leaf_glass.normal_scale = 2.4
+	leaf_glass.roughness = .30
+	leaf_glass.metallic_specular = .6
+	leaf_glass.emission_enabled = true
+	leaf_glass.emission = Color("d8a85c")
+	leaf_glass.emission_energy_multiplier = .04
+	# 오른쪽 문짝 윗부분은 갈아 끼운 맑은 유리다. 이야기 c4_03에서 문 앞에 선 사람이 비친다.
 	var clear := StandardMaterial3D.new()
 	clear.albedo_color = Color("1c211e")
 	clear.roughness = .05
 	clear.metallic_specular = .9
+	const WOOD := "3a2a1e"
 	for leaf in 2:
 		var mid := -1.30+leaf*.83
 		var z := Z+.055+leaf*.035
-		for part: Array in [[.12,.78,glass],[.78,2.08,clear]]:
-			var plate := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = Vector3(.74,part[1]-part[0],.015)
-			plate.mesh = box
-			plate.material_override = part[2]
-			plate.transform = wall*Transform3D(Basis.IDENTITY,Vector3(mid,SILL_Y+(part[0]+part[1])*.5,z))
-			plate.name = "TeaGlass"
-			add_child(plate)
+		for part: Array in [[.20,.98,leaf_glass],[.98,2.10,[leaf_glass,clear][leaf]]]:
+			var at := [Vector2(-.38,part[0]),Vector2(.38,part[0]),Vector2(.38,part[1]),Vector2(-.38,part[1])]
+			sheet(turned([[at.map(func(p: Vector2) -> Vector3: return Vector3(mid+p.x,SILL_Y+p.y,z)),at.map(func(p: Vector2) -> Vector2: return Vector2(mid+p.x+leaf*.23,-p.y))]]),part[2],"TeaGlass")
 		for x: float in [-.38,-.19,0.,.19,.38]:
-			b(mid+x,SILL_Y+1.10,z+.018,.055 if absf(x)>.3 else .034,2.02,.028,"4a3323")
-		for y: float in [.12,.40,.78,2.08]:
-			b(mid,SILL_Y+y,z+.02,.80,.055 if y!=.40 else .03,.030,"4a3323")
+			var wide := .055 if absf(x)>.3 else .026
+			b(mid+x,SILL_Y+1.10,z+.018,wide,2.02,.028,WOOD)
+		b(mid,SILL_Y+.13,z+.019,.80,.17,.030,WOOD)
+		b(mid,SILL_Y+.47,z+.018,.76,.022,.024,WOOD)
+		b(mid,SILL_Y+.98,z+.020,.80,.055,.030,WOOD)
+		b(mid,SILL_Y+2.09,z+.020,.80,.06,.030,WOOD)
 	# 문 위의 알전구, 작은 나무 간판, 영업 팻말
 	bar(Vector3(-.88,LOW_EAVE-.02,-.35),Vector3(-.88,LOW_EAVE-.20,-.35),.012,"24211e")
 	var bulb := SphereMesh.new()
@@ -387,25 +382,75 @@ func tea_door() -> void:
 	b(-1.30,SILL_Y+1.42,Z+.135,.24,.13,.012,"efe6cf")
 	paint("準備中",-1.30,SILL_Y+1.42,Z+.143,.060,"5a3324")
 
+func ledge_top(x: float) -> float:
+	return maxf(19.06,lerpf(19.06,19.62,(x-5.2)/2.3))
+
+# 벽 밑의 자연석 턱. 돌 위로 시멘트를 울퉁불퉁하게 발라 넘겼고, 그 안쪽 흙에 깨진 돌과 엎어 둔 화분이 놓였다(N100).
+func tea_ledge() -> void:
+	const FROM := .06
+	const STEP := .11
+	const COUNT := 68
+	var wave := FastNoiseLite.new()
+	wave.seed = 100
+	wave.frequency = 1.1
+	var stone := gen("p_stone_yatsumi",1.9,true)
+	stone.normal_scale = 1.6
+	var cement := gen("p_mortar_spray",1.4,true,"d8d2c4")
+	var soil := gen("p_mortar_spray",.7,true,"a08a6c")
+	var faces := [[],[],[]]
+	var rows := []
+	for i in COUNT+1:
+		var x := FROM+i*STEP
+		var low := lerpf(18.0,19.0,clampf(x/7.5,0.,1.))-.4
+		var top := ledge_top(x)+.03*wave.get_noise_1d(x*2.3)
+		var bulge := .69+.035*wave.get_noise_1d(x*1.7+40.)
+		# 시멘트가 흘러내린 아래 끝
+		var drip := top-.13-.10*(wave.get_noise_1d(x*2.9+90.)+.35)
+		rows.append([Vector3(x,low,bulge+.05),Vector3(x,drip,bulge),Vector3(x,drip+.005,bulge+.022),Vector3(x,top-.045,bulge+.004),
+			Vector3(x,top-.008,bulge-.05),Vector3(x,top,bulge-.11),Vector3(x,top-.012,.44+.03*wave.get_noise_1d(x*3.7+200.)),Vector3(x,top-.05,.40+.03*wave.get_noise_1d(x*3.7+200.)),Vector3(x,top-.03,0.)])
+	for i in COUNT:
+		for k in 8:
+			var points := [rows[i][k],rows[i+1][k],rows[i+1][k+1],rows[i][k+1]]
+			var uvs := points.map(func(p: Vector3) -> Vector2: return Vector2(p.x,-p.y-(.75-p.z)*(1. if k>3 else 0.)))
+			faces[0 if k==0 else (2 if k==7 else 1)].append([points,uvs])
+	# 문 쪽 옆면
+	var end: Array = rows[0]
+	for k in 7:
+		var side := [Vector3(FROM,end[k].y,0.),end[k],end[k+1],Vector3(FROM,end[k+1].y,0.)]
+		faces[0 if k==0 else 1].append([side,side.map(func(p: Vector3) -> Vector2: return Vector2(p.z,-p.y))])
+	for i in 3:
+		sheet(turned(faces[i]),[stone,cement,soil][i],"TeaLedge")
+	# 엎어 둔 테라코타 화분
+	var pot := MeshInstance3D.new()
+	var body := CylinderMesh.new()
+	body.top_radius = .095
+	body.bottom_radius = .135
+	body.height = .24
+	body.radial_segments = 20
+	body.rings = 1
+	pot.name = "TeaPot"
+	pot.mesh = body
+	pot.material_override = part_material("s#a3674f")
+	pot.transform = wall*Transform3D(Basis(Vector3(0,0,1),.05),Vector3(1.12,19.14,.26))
+	add_child(pot)
+	# 판돌, 붉은 벽돌, 흰 돌 조각. 놓인 방향과 기운 정도가 저마다 다르다.
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 77
+	for bit: Array in [[.62,.24,.30,.035,.24,"s#5c5f5e"],[.86,.42,.13,.06,.09,"s#a39b88"],[1.36,.22,.19,.09,.13,"s#cfcabd"],[1.42,.40,.24,.03,.17,"s#565a5a"],
+			[1.66,.30,.22,.06,.10,"s#b98f7c"],[1.60,.47,.16,.05,.09,"s#a8604c"],[2.42,.42,.21,.06,.10,"s#a8604c"],[2.50,.20,.14,.07,.11,"s#aaa18d"],
+			[3.42,.36,.20,.06,.10,"s#9a5a48"],[4.30,.30,.26,.05,.18,"s#6a6b66"],[4.62,.40,.15,.07,.11,"s#b3a995"],[5.0,.26,.21,.06,.10,"s#a8604c"]]:
+		var turn := Basis(Vector3.UP,luck.randf_range(-.9,.9))*Basis(Vector3.RIGHT,luck.randf_range(-.16,.16))*Basis(Vector3.BACK,luck.randf_range(-.14,.14))
+		piece(wall*Vector3(bit[0],ledge_top(bit[0])-.035+bit[3]*.5,bit[1]),Vector3(bit[2],bit[3],bit[4]),bit[5],wall.basis*turn)
+
 # 석축 위의 시멘트 턱, 문 앞의 네 단, 화분
 func tea_base() -> void:
 	for item: Array in [[.34,.86,18.46],[.06,.34,18.68],[-.22,.06,18.89],[-1.02,-.22,SILL_Y]]:
 		b(-.88,(17.6+item[2])*.5,(item[0]+item[1])*.5,1.62,item[2]-17.6,item[1]-item[0]+.02,["s#8d897e","s#99958a"][int(item[2]*10.)%2])
 	b(-1.85,18.35,.05,.34,1.6,1.3,"s#a5a196")
-	# 자연석 턱
-	for i in 15:
-		var x := .30+i*.50
-		var low := lerpf(18.0,19.0,clampf(x/7.5,0.,1.))
-		var top := 19.06+.03*sin(i*2.7)
-		if x>5.2:
-			top = maxf(top,lerpf(19.06,19.62,(x-5.2)/2.3))
-		b(x,(low-.4+top)*.5,.50+.03*sin(i*1.9),.52,top-low+.4,.40,"rubble")
-		b(x,top-.02,.33,.50,.10,.74,["s#a8a396","s#9b9689","s#b0ab9e"][i%3])
-	gear.put("pot_geranium",wall*Transform3D(Basis.from_scale(Vector3.ONE*1.1),Vector3(1.55,19.10,.36)),"efe6d8")
-	gear.put("planter_empty",wall*Transform3D(Basis(Vector3.UP,PI*.5),Vector3(2.5,19.12,.36)),"efe6d8")
-	gear.put("pot_shrub",wall*Transform3D(Basis.IDENTITY,Vector3(3.5,19.14,.34)),"dcd8cf")
-	for i in 5:
-		b(2.0+i*.27,19.13,.55,.22,.07,.13,["9a5443","8d4a3b","a86350"][i%3])
+	tea_ledge()
+	gear.put("pot_geranium",wall*Transform3D(Basis.from_scale(Vector3.ONE*1.1),Vector3(2.05,19.05,.34)),"efe6d8")
+	gear.put("planter_empty",wall*Transform3D(Basis(Vector3.UP,PI*.5+.05),Vector3(2.95,19.05,.32)),"efe6d8")
+	gear.put("pot_shrub",wall*Transform3D(Basis.IDENTITY,Vector3(3.8,19.06,.32)),"dcd8cf")
 	# 비탈길 쪽 갈색 골판의 이음과 작은 환기 덮개
 	b(1.5,20.4,.03,.06,2.4,.03,"5a3b26")
 	hang("vent_hood",2.45,20.95,.02,"b9b4a6")

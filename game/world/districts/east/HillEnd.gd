@@ -48,12 +48,24 @@ func rise_at(a: float,s: float) -> Vector2:
 
 # 옛 석축(LaneEnd.gd) 앞에 밝은 자연석 면을 덧대고 계단 모서리까지 잇는다.
 func corner_stones() -> void:
-	var skin := gen("p_stone_rubble",2.5,true,"f0e2cc")
-	skin.normal_scale = 1.4
+	var skin := gen("p_stone_yatsumi",2.5,true)
+	skin.normal_scale = 1.
 	var line := [Vector2(338.92,179.18),Vector2(340.52,180.12),Vector2(342.2,180.80),Vector2(343.25,181.12),rise_at(-.93,-.18),rise_at(-.93,2.4),rise_at(-.93,5.9)]
 	var low := [14.7,14.55,14.15,13.4,12.9,14.5,16.2]
 	var top := [16.75,16.65,16.42,16.42,16.42,16.75,17.35]
-	strip_sheet(line,low,top,-1.,.14,skin,"HillCorner")
+	var cells := []
+	var run := 0.
+	for i in line.size()-1:
+		var from := wall_edge(line,low,top,i)
+		var to := wall_edge(line,low,top,i+1)
+		var next: float = run+(line[i] as Vector2).distance_to(line[i+1])
+		cells.append([[from[0],to[0],to[1],from[1]],[Vector2(run,-low[i]),Vector2(next,-low[i+1]),Vector2(next,-top[i+1]),Vector2(run,-top[i])]])
+		run = next
+	cells = turned(cells)
+	# 꺾인 자리에서 빛도 꺾이도록 앞면, 비스듬한 면, 계단 쪽을 따로 만든다.
+	sheet(cells.slice(0,3),skin,"HillCorner")
+	sheet(cells.slice(3,4),skin,"HillCornerTurn")
+	sheet(cells.slice(4),skin,"HillCornerSide")
 	for i in range(2,line.size()-1):
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
@@ -62,72 +74,41 @@ func corner_stones() -> void:
 		var m := Vector3((a.x+c.x)*.5,0,-(a.y+c.y)*.5)-turn.z*.20
 		piece(m+Vector3.UP*((12.6+y)*.5),Vector3(a.distance_to(c)+.05,y-12.6,.36),"s#77736a",turn)
 		span(Vector3(a.x,top[i]+.38,-a.y)-turn.z*.16,Vector3(c.x,top[i+1]+.38,-c.y)-turn.z*.16,.34,.78,"s#a09c90")
-	quoin_stones()
+	quoin_stones(line,low,top,4)
 
-# 모서리돌. 사진처럼 네모나게 다듬은 돌이 벽과 거의 한 면으로 물리고, 길이가 앞면과 계단 쪽에서 번갈아 길어진다.
-func quoin_stones() -> void:
-	const COUNT := 9
-	const LOW := 13.0
-	const HIGH := 16.42
-	const TINTS := ["s#7d7b75","s#6f6f6b","s#86827a"]
-	var corner := rise_at(-.93,-.18)
-	var front := (Vector2(343.25,181.12)-corner).normalized()
-	var out_front := Vector2(-front.y,front.x)
-	var out_side := Vector2(RISE_UP.y,-RISE_UP.x)
-	var miter := (out_front+out_side)/(1.+out_front.dot(out_side))
-	var luck := RandomNumberGenerator.new()
-	luck.seed = 97
-	var tools := []
-	for tint in TINTS:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		# 모서리마다 면이 꺾여야 돌이 둥글게 휘어 보이지 않는다.
-		tool.set_smooth_group(-1)
-		tools.append(tool)
-	var tall := (HIGH-LOW)/COUNT
-	for i in COUNT:
-		var tool: SurfaceTool = tools[(i*2+i/3)%3]
-		var long: float = [.66,.42][i%2]+luck.randf_range(-.05,.05)
-		var deep: float = [.36,.60][i%2]+luck.randf_range(-.04,.04)
-		var proud := luck.randf_range(.006,.022)
-		var rows := []
-		for part: Array in [[.006,.05],[.022,.0],[tall-.022,.0],[tall-.006,.05]]:
-			var y: float = LOW+i*tall+part[0]
-			var back: float = part[1]
-			# 석축과 같이 아래로 갈수록 앞으로 나온다.
-			var c := corner+miter*(proud+.14*(1.-(y-12.9)/(HIGH-12.9))-back)
-			var row := []
-			for q: Vector2 in [c+front*long-out_front*.05,c+front*(long-.018),c+front*.014,c+RISE_UP*.014,c+RISE_UP*(deep-.018),c+RISE_UP*deep-out_side*.05]:
-				row.append(Vector3(q.x,y,-q.y))
-			rows.append(row)
-		for j in rows.size()-1:
-			for k in 5:
-				for v: Vector3 in [rows[j][k],rows[j+1][k+1],rows[j+1][k],rows[j][k],rows[j][k+1],rows[j+1][k+1]]:
-					tool.add_vertex(v)
-	for i in TINTS.size():
-		tools[i].generate_normals()
-		var node := MeshInstance3D.new()
-		node.name = "HillQuoin"
-		node.mesh = tools[i].commit()
-		node.material_override = part_material(TINTS[i])
-		add_child(node)
-	# 줄눈으로 보이는 모르타르. 돌 앞면보다 조금 들어간 한 장이 모서리를 돌아간다.
-	var fill := SurfaceTool.new()
-	fill.begin(Mesh.PRIMITIVE_TRIANGLES)
-	fill.set_smooth_group(-1)
-	var foot := corner+miter*.127
-	var head := corner-miter*.013
-	var edge := [front*.40,Vector2.ZERO,RISE_UP*.34]
-	for k in 2:
-		var p := [foot+edge[k],foot+edge[k+1],head+edge[k+1],head+edge[k]]
-		for q: int in [0,2,3,0,1,2]:
-			fill.add_vertex(Vector3(p[q].x,LOW if q<2 else HIGH,-p[q].y))
-	fill.generate_normals()
-	var joint := MeshInstance3D.new()
-	joint.name = "HillQuoinJoint"
-	joint.mesh = fill.commit()
-	joint.material_override = part_material("s#8f8b82")
-	add_child(joint)
+# 모서리돌. 사진처럼 다듬은 돌이 벽과 한 면으로 물리므로 벽에 붙는 얇은 면으로 그린다. 돌 바깥은 비친다.
+func quoin_stones(line: Array,low: Array,top: Array,turn: int) -> void:
+	const HALF := .85
+	const TALL := 3.42
+	var skin := gen("p_stone_quoin",1.,true)
+	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	skin.alpha_scissor_threshold = .5
+	skin.normal_scale = .9
+	skin.uv1_scale = Vector3.ONE
+	skin.texture_repeat = false
+	for side in 2:
+		var other := turn-1+side*2
+		var part := HALF/(line[turn] as Vector2).distance_to(line[other])
+		var corner := wall_edge(line,low,top,turn,.006)
+		var far := wall_edge(line,low,top,other,.006)
+		var ends := [corner,[corner[0].lerp(far[0],part),corner[1].lerp(far[1],part)]]
+		if side==0:
+			ends.reverse()
+		var u := side*.5
+		var v := func(p: Vector3) -> float: return (top[turn]-p.y)/TALL
+		sheet(turned([[[ends[0][0],ends[1][0],ends[1][1],ends[0][1]],
+			[Vector2(u,v.call(ends[0][0])),Vector2(u+.5,v.call(ends[1][0])),Vector2(u+.5,v.call(ends[1][1])),Vector2(u,v.call(ends[0][1]))]]]),skin,"HillQuoin")
+
+# 아래로 갈수록 앞으로 나오는 벽의 한 자리를 아래, 위 차례로 돌려준다. 꺾인 자리는 두 면이 만나는 데까지 나와 틈이 없다.
+func wall_edge(line: Array,low: Array,top: Array,i: int,out := 0.) -> Array:
+	var before := ((line[maxi(i,1)]-line[maxi(i,1)-1]) as Vector2).normalized()
+	var after := ((line[mini(i+1,line.size()-1)]-line[mini(i+1,line.size()-1)-1]) as Vector2).normalized()
+	var n := Vector2(before.y,-before.x)
+	var m := Vector2(after.y,-after.x)
+	var miter := (n+m)/(1.+n.dot(m))
+	var foot: Vector2 = line[i]+miter*(.14+out)
+	var head: Vector2 = line[i]+miter*out
+	return [Vector3(foot.x,low[i],-foot.y),Vector3(head.x,top[i],-head.y)]
 
 func rise_steps() -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(.958,.286))
@@ -162,7 +143,7 @@ func rise_steps() -> void:
 	gear.pipe([Vector3(a.x,RISE_LOW+.27,-a.y),Vector3(c.x,RISE_TOP+.10,-c.y)],.055,"a9b0b2",false)
 
 func bank_stones() -> void:
-	var skin := gen("p_stone_rubble",2.2,true,"c3c8d0")
+	var skin := gen("p_stone_rubble",2.2,true,"cfcabf")
 	skin.normal_scale = 1.6
 	strip_sheet(HIGH_LINE_E,HIGH_LOW_E,HIGH_TOP_E,-1.,.30,skin,"HillBank")
 	for i in HIGH_LINE_E.size()-1:
