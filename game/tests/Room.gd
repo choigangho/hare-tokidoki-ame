@@ -55,7 +55,6 @@ func run() -> void:
 		room.transform = HareRooms.frame(which)
 		town.add_child(room)
 		room.build(which)
-		root.msaa_3d = Viewport.MSAA_4X
 	else:
 		town = Town.new()
 		root.add_child(town)

@@ -59,15 +59,12 @@ func load_room(key: String) -> bool:
 	# 창이 모두 젖빛인 방은 밖이 안 보이므로 마을을 아예 그리지 않는다. 겹쳐 선 바깥 건물의 벽과 지붕도 함께 빠진다.
 	if room.facts.get("closed",false):
 		town.camera.cull_mask = HareRoom.INSIDE
-	# 가는 창살과 가구 모서리가 가까이 있어 방 안에서만 가장자리를 더 곱게 그린다.
-	get_viewport().msaa_3d = Viewport.MSAA_4X
 	return true
 
 func drop_room() -> void:
 	if room:
 		room.queue_free()
 		room = null
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		town.camera.cull_mask = outside_mask
 	place = ""
 
