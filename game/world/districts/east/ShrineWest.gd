@@ -318,6 +318,23 @@ func finish_mounds() -> void:
 	mat.albedo_color = Color("24371f")
 	mat.roughness = 1.
 	scatter("ShrineWestLeafCores",ball,mat,mounds,140.)
+	(get_child(-1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 공이 그대로 비치면 마당에 육각형 그늘이 진다. 그림자는 같은 자리에 흩은 잎 스물두 장이 대신 드리운다.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pick := RandomNumberGenerator.new()
+	pick.seed = 7
+	for i in 22:
+		var out := Vector3(pick.randfn(),pick.randfn(),pick.randfn()).normalized()
+		var turn := Basis(Vector3(pick.randfn(),pick.randfn(),pick.randfn()).normalized(),pick.randf()*TAU)
+		var size := pick.randf_range(.45,.75)
+		for q: Vector3 in [Vector3(0,.5,0),Vector3(.26,.05,0),Vector3(0,-.5,0),Vector3(0,.5,0),Vector3(0,-.5,0),Vector3(-.26,.05,0)]:
+			tool.add_vertex(out*pick.randf_range(.98,1.02)*lerpf(.25,1.15,float(i)/21.)+turn*q*size)
+	tool.generate_normals()
+	var shade := StandardMaterial3D.new()
+	shade.cull_mode = BaseMaterial3D.CULL_DISABLED
+	scatter("ShrineWestLeafShade",tool.commit(),shade,mounds,140.)
+	(get_child(-1) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	mounds.clear()
 
 # 둥그스름한 침엽수. 가지마다 길이를 크게 달리해 윤곽이 울퉁불퉁하고 사이로 하늘이 비친다.

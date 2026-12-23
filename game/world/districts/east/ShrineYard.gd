@@ -12,6 +12,8 @@ const WAYS := [
 	[Vector2(270.5,206.0),Vector2(272.3,208.7),Vector2(276.4,210.9),Vector2(282.6,213.6),Vector2(286.9,217.4),Vector2(289.0,220.4)],
 	[Vector2(270.5,206.0),Vector2(266.8,208.9),Vector2(263.4,212.7)]]
 const NEEDLES := ["3d5c2e","4a6e36","34532a","5a7c40"]
+## 마당에 선 녹나무 세 그루의 밑동과 줄기 굵기. 자리는 game/generated/trees.json과 같다.
+const CAMPHORS := [[Vector3(273.758,25.035,-205.908),.46],[Vector3(298.506,25.318,-209.74),.54],[Vector3(298.19,25.36,-223.92),.60]]
 var rng := RandomNumberGenerator.new()
 
 func build_yard(village: Node3D,height: Callable) -> void:
@@ -35,6 +37,9 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	for i in WAYS.size():
 		slab_way(WAYS[i],.012*i)
 	slab_way([Vector2(276.1,190.9),Vector2(275.15,193.1)])
+	for tree: Array in CAMPHORS:
+		camphor_foot(tree[0],tree[1])
+	finish_cards("YardLitter",38.,{"8a6a35":"leaf","6f4a26":"leaf","9a8a3e":"leaf","5d7a35":"leaf"})
 	front_lamp()
 	notice_board()
 	close("YardStone_")
@@ -329,6 +334,56 @@ func garden_pines(trees: Array) -> void:
 		shapes[tint] = "needles"
 	finish_cards("PineNeedles",80.,shapes)
 
+## 녹나무 밑동에서 땅으로 퍼지는 뿌리, 이끼, 떨어진 잎. 기둥처럼 땅에 꽂혀 보이던 줄기를 땅에 붙인다.
+func camphor_foot(foot: Vector3,r: float) -> void:
+	const SIDES := 7
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base := 0
+	for k in 9:
+		var a := TAU*k/9.+rng.randf_range(-.22,.22)
+		var far := rng.randf_range(2.0,3.1)
+		var bend := rng.randf_range(-.45,.45)
+		var ring := func(reach: float,h: float,turn: float) -> Vector3: return foot+Vector3(cos(a+turn)*r*reach,h,sin(a+turn)*r*reach)
+		var spine := [ring.call(.15,.50,0.),ring.call(.86,.22,0.),ring.call(lerpf(1.,far,.45),.055,bend*.4),ring.call(far,-.075,bend)]
+		var line := PackedVector3Array()
+		for i in 3:
+			for q in 4:
+				line.append((spine[i] as Vector3).cubic_interpolate(spine[i+1],spine[maxi(i-1,0)],spine[mini(i+2,3)],q/4.))
+		line.append(spine[3])
+		var thick := r*rng.randf_range(.24,.34)
+		for i in line.size():
+			var t := float(i)/(line.size()-1)
+			var way := line[maxi(i-1,0)].direction_to(line[mini(i+1,line.size()-1)])
+			var side := way.cross(Vector3.UP).normalized()
+			var up := side.cross(way)
+			for j in SIDES+1:
+				var turn := TAU*j/SIDES
+				var w := lerpf(thick,.025,t)*(1.+.13*sin(turn*3.+i*.9+k))
+				tool.set_uv(Vector2(float(j)/SIDES,t*3.))
+				tool.add_vertex(line[i]+(side*cos(turn)+up*sin(turn))*w)
+		for i in line.size()-1:
+			for j in SIDES:
+				var n := base+i*(SIDES+1)+j
+				for q: int in [n,n+1,n+SIDES+2,n,n+SIDES+2,n+SIDES+1]:
+					tool.add_index(q)
+		base += line.size()*(SIDES+1)
+	tool.generate_normals()
+	tool.set_material(part_material("s#5b4a3c"))
+	var node := MeshInstance3D.new()
+	node.name = "CamphorRoots"
+	node.mesh = tool.commit()
+	node.visibility_range_end = 60.
+	add_child(node)
+	for k in 230:
+		var a := rng.randf()*TAU
+		var d := r*1.2+3.4*pow(rng.randf(),.8)
+		var p := Vector2(foot.x+cos(a)*d,-foot.z+sin(a)*d)
+		var y := road_at(p)
+		if is_nan(y) or absf(y-foot.y)>.25:
+			continue
+		card(Vector3(p.x,y+.012,-p.y),Vector3(.034,.058,.004)*rng.randf_range(.8,1.3),["8a6a35","6f4a26","9a8a3e","5d7a35"][k%4],Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,-PI*.5+rng.randf_range(-.22,.22)))
+
 # 마디 없이 휘어 오르는 소나무 줄기. 밑동은 조금 벌어진다.
 func pine_trunk(spine: Array,low: float,high: float) -> void:
 	const SIDES := 12
@@ -387,7 +442,15 @@ func notice_board() -> void:
 	for x: float in [-.85,.85]:
 		piece(foot+turn*Vector3(x,1.05,0),Vector3(.10,2.1,.10),"3f2f25",turn)
 		feet.append(foot+turn*Vector3(x,0,0))
-	piece(foot+turn*Vector3(0,1.35,0),Vector3(1.62,1.05,.06),"4d3a2c",turn)
+	# 뒷면은 가로 널 여섯 장에 띠장 셋, 발치에는 가로대와 주춧돌
+	for i in 6:
+		piece(foot+turn*Vector3(0,.915+i*.174,.006*(i%2)),Vector3(1.62,.168,.045),["w#5a4433","w#4f3b2d","w#634b38"][i%3],turn)
+	for x: float in [-.55,0.,.55]:
+		piece(foot+turn*Vector3(x,1.35,-.045),Vector3(.07,1.05,.045),"w#46352a",turn)
+	for h: float in [.50,.80,1.90]:
+		piece(foot+turn*Vector3(0,h,0),Vector3(1.66,.075,.055),"w#46352a",turn)
+	for x: float in [-.85,.85]:
+		piece(foot+turn*Vector3(x,.03,0),Vector3(.26,.20,.26),"s#8f8c84",turn)
 	piece(foot+turn*Vector3(0,1.35,.035),Vector3(1.5,.93,.01),"23302c",turn)
 	for i in 5:
 		piece(foot+turn*Vector3(-.58+i*.29,1.36+.10*sin(i*2.),.045),Vector3(.23,.32+.05*(i%2),.006),["e4e0d2","b9cad6","e2d3a6","cfd8cc","e6dcd0"][i],turn)
