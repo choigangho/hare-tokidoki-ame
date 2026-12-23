@@ -364,16 +364,6 @@ func road_pole(height: Callable) -> void:
 			var q := a.lerp(c,t)-Vector3.UP*sin(PI*t)*.7
 			span(last,q,.024,.024,"2a2b2c")
 			last = q
-	# 그 아래에 겹쳐 지나가는 굵은 통신선 두 가닥
-	for item: Array in [[1.75,.050,.95],[2.35,.036,1.25]]:
-		var a := top-Vector3.UP*(item[0] as float)
-		var c := next-Vector3.UP*(3.4+(item[0] as float)*.5)
-		var last := a
-		for i in range(1,13):
-			var t := i/12.
-			var q := a.lerp(c,t)-Vector3.UP*sin(PI*t)*(item[2] as float)
-			span(last,q,item[1],item[1],"232425")
-			last = q
 	close("RoadPole_")
 
 # 霧屋의 길가 커피 창. 사진의 셔터 칸을 반쯤 걷어 올린 모습이다.
