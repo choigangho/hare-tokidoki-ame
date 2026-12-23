@@ -70,10 +70,12 @@ import hill_end
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # [구역 E11]
 # [구역 E14]
+import east_street
 # [구역 E15]
 # [구역 E35]
 import shrine_fork
 # [구역 E42]
+import shrine_west
 # [구역 끝]
 import summit
 import west_view
@@ -210,6 +212,7 @@ def read(path, *, street=False, scatter=False):
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
+                pos = east_street.lower(m['name'],pos)
                 # [구역 E15]
                 # [구역 E35]
                 for area in (shrine_fork.AREA,shrine_fork.BANK):
@@ -654,6 +657,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
+                pos,normal,uv,triangles = east_street.clear(name,pos,normal,uv,triangles)
                 # [구역 E15]
                 # [구역 E35]
                 # [구역 E42]
@@ -815,6 +819,7 @@ def build_glb(dest, groups):
     avenue_shops.trim(groups)
     avenue_corner.trim(groups)
     hill_terrace.trim(groups)
+    east_street.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -945,10 +950,12 @@ def bake(tmp):
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     # [구역 E11]
     # [구역 E14]
+    east_street.plants(trees)
     # [구역 E15]
     # [구역 E35]
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     # [구역 E42]
+    shrine_west.plants(trees)
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
