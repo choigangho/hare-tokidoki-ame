@@ -180,10 +180,9 @@ func build(grain: Texture2D) -> void:
 	asphalt.albedo_texture = grain
 	for file: String in ["res://assets/fab/DriedAsphalt/T_tkdhffqaw_1K_B.jpg","res://assets/textures/cc0/Asphalt031/Asphalt031_1K-JPG_Color.jpg"]:
 		if FileAccess.file_exists(file):
-			var img := Image.load_from_file(ProjectSettings.globalize_path(file))
-			if img and not img.is_empty():
-				img.generate_mipmaps()
-				asphalt.albedo_texture = ImageTexture.create_from_image(img)
+			var picture := HarePictures.file(ProjectSettings.globalize_path(file))
+			if picture:
+				asphalt.albedo_texture = picture
 				break
 	pavement.material_override = asphalt
 	add_child(pavement)
@@ -1228,8 +1227,10 @@ func exit_bank(f: HareStructure,stone: Texture2D) -> void:
 	for t: float in [.18,.82]:
 		var x := 16.757+t*2.064
 		var y := -.57-.37*t+.018*sin(t*8.)
-		var knot := Vector3(x+.037,y+.064,-.43)
-		f.span(Vector3(x,y+.121,-.607),knot,.003,.003,"633729")
+		var knot := Vector3(x+.037,y-.022,-.442)
+		var anchor := Vector3(x+.012,y+.037,-.561)
+		f.span(Vector3(x,y+.064,-.607),anchor,.003,.003,"633729")
+		f.span(anchor,knot,.003,.003,"633729")
 		f.span(knot,Vector3(x+.074,y-.146,-.433),.003,.003,"633729")
 		f.span(Vector3(x+.074,y-.146,-.433),Vector3(x+.227,y-.673,-.552),.003,.003,"623d30")
 
@@ -1241,11 +1242,10 @@ func red_siding(f: HareStructure) -> void:
 	var sheet := StandardMaterial3D.new()
 	var local := "res://assets/fab/RustyCorrugated/T_teckfepq_1k_B.png"
 	var fallback := "res://assets/textures/cc0/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg"
-	var img := Image.new()
-	if not FileAccess.file_exists(local) or img.load(ProjectSettings.globalize_path(local))!=OK:
-		img.load(ProjectSettings.globalize_path(fallback))
-	img.generate_mipmaps()
-	sheet.albedo_texture = ImageTexture.create_from_image(img)
+	if FileAccess.file_exists(local):
+		sheet.albedo_texture = HarePictures.file(ProjectSettings.globalize_path(local))
+	if not sheet.albedo_texture:
+		sheet.albedo_texture = HarePictures.file(ProjectSettings.globalize_path(fallback))
 	sheet.albedo_color = Color("ed7854")
 	sheet.roughness = .85
 	sheet.uv1_scale = Vector3(1.32,1.26,1.)
