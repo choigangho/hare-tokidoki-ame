@@ -9,7 +9,7 @@ const LOW_AT := Vector2(317.69,230.34)
 const LOW_U := Vector2(.975,.2235)
 const LOW_V := Vector2(-.2235,.975)
 const SAPLING := ["5d7f3b","76964c","4b6b31"]
-const BOARD_DARK := "6#3f3227"
+const BOARD_DARK := "6#2e241c"
 
 func build_east(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -179,7 +179,12 @@ func east_steps() -> void:
 	piece(Vector3(at.x-.2,27.7,-at.y-.80),Vector3(2.9,.09,1.2),"5b4a3a",turn*Basis(Vector3.RIGHT,.14))
 	piece(Vector3(at.x-.2,27.77,-at.y-.80),Vector3(2.95,.05,1.25),"43474b",turn*Basis(Vector3.RIGHT,.14))
 	var post := Vector3(335.15,24.3,-256.05)
-	gear.put("pole",Transform3D(Basis(Vector3.UP,.25),post))
+	var pole := Transform3D(Basis(Vector3.UP,1.871),post)
+	gear.put("pole",pole)
+	# 모퉁이 전봇대에서 골목을 따라 건너온 전선과 집으로 내린 인입선
+	gear.link(CORNER_POLE,pole)
+	for item: Array in [[pole,6.15,Vector3(337.75,28.05,-253.75),.10],[pole,5.78,Vector3(337.95,27.95,-253.80),.16],[CORNER_POLE,5.78,Vector3(332.45,28.15,-252.25),.85],[CORNER_POLE,5.30,Vector3(332.47,27.95,-252.05),1.0]]:
+		gear.wire(item[0]*Vector3(.22,item[1],0),item[2],item[3],.018)
 	for i in 5:
 		tube(tubes,post+Vector3.UP*(.75+i*.12),.19,.12,["d8b13a","26282a"][i%2])
 	feet.append(post)
