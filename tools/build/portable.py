@@ -39,7 +39,7 @@ def listed():
     for name in ('main.tscn','project.godot','generated/.gdignore','assets/.gdignore'):
         yield project/name
     yield ROOT/'docs/world/README.md'
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
+    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
     world = project/'assets/map'
     yield world/'world_v11.json'
@@ -70,6 +70,7 @@ def listed():
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/textures/gen/finish_detail.png'
     yield project/'assets/textures/gen/finish_grain.png'
+    yield project/'assets/textures/gen/surface_marks.png'
     # BackLane.gd의 벽과 바닥
     for key in ('p_kakunami','p_siding_wood','p_wood_fade','p_siding_rib','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):
         for channel in ('Color','NormalGL'):

@@ -63,7 +63,9 @@ func run() -> void:
 	var screens: Array = town.find_children("*","GeometryInstance3D",true,false).filter(func(n: GeometryInstance3D) -> bool: return n.layers&HareCover.SCREEN!=0 and n.visible)
 	var few := town.sunlight.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# 이름, 끄기, 되돌리기
+	var occluders: HareOccluders = town.get_node("Occluders")
 	var parts := [
+		["모두 그리기",func() -> void: occluders.switch(false),func() -> void: occluders.switch(true)],
 		["젖은 바닥 셈",func() -> void: look.finish.set_wet(0.),func() -> void: look.finish.set_wet(wet)],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],

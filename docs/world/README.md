@@ -14,7 +14,7 @@
 
 지도에서 같은 2.8m 폭으로 기록된 도로도 구간별로 현지 자료와 대조한다. 포장 폭과 담·처마 사이 간격, 캐릭터 중심이 움직일 수 있는 폭을 구분한다. 해협 윗길은 염색집 맞은편 블록담과 나팔꽃 집 석축을 길 쪽으로 내고, 좁은 곳에서 캐릭터 중심이 좌우 약 1~1.2m 범위로 움직이게 했다. 이 수치는 게임 안의 이동 범위이며 다른 골목의 목표 폭으로 쓰지 않는다. 세 줄 왕복 검사는 구간별 통로 중심과 양쪽 여유에 맞춘다.
 
-사진에서 카메라와 치수를 재고 렌더와 비교하는 방법은 [동부 작업 사례](PHOTO_METHOD.md)에 있다. 고친 결과를 클로드에게 검사받는 방법은 [따로](CLAUDE_REVIEW.md) 적었다.
+사진에서 카메라와 치수를 재고 렌더와 비교하는 방법은 [동부 작업 사례](PHOTO_METHOD.md)에 있다. 고친 결과를 클로드에게 검사받는 방법은 [따로](CLAUDE_REVIEW.md) 적었다. 벽과 바닥에 녹물·물때·금을 붙이는 방법은 [자국과 띠](MARKS.md)에 있다.
 
 ## 마을 생성과 실행
 
@@ -85,8 +85,11 @@ bin=~/Downloads/Godot.app/Contents/MacOS/Godot
 "$bin" --path game --script res://tests/Bench.gd
 "$bin" --path game --script res://tests/Bench.gd -- --summit --compact-shadows
 "$bin" --path game --script res://tests/Bench.gd -- --summit --full-shadows
+"$bin" --path game --script res://tests/Hidden.gd -- --old-look --every 24 --part 0/6
 "$bin" --path game -- --shot --overview
 ```
+
+집과 비탈 뒤에 완전히 숨은 물건은 그리지 않는다(`HareOccluders`). 가리는 면은 `tools/world/occluders.py`가 구운 집과 땅에서 뽑으며, 이 자료만 다시 만들 때는 그 파일을 바로 실행한다. `Hidden.gd`는 길을 따라 네 방향을 보며 숨은 것을 뺀 화면과 모두 그린 화면이 같은지 견준다. 집의 벽이나 지붕을 구운 뒤 엔진에서 숨기거나 뚫는다면 이 검사를 돌린다.
 
 계단 검사는 첫 굽은 계단과 가까운 집·석축의 겹침을 확인한다. 왕복 검사는 첫 구역, 학교 앞길, 상점길, 육교 위·아래, 서쪽 선로 옆길, 두 집 앞(B2371·B2372)에서 카메라 이동과 건물 윤곽을 확인한다. 성능 검사는 기본 13개 시점을 측정한다. --summit은 북서쪽 정상 일대 4개 시점만 측정한다. --compact-shadows는 2048, --full-shadows는 4096을 사용한다. 마지막 명령은 맥에서는 /tmp, Windows에서는 Godot 프로젝트의 사용자 데이터 폴더에 hare-town-0.png부터 9.png까지 기록한다. --overview 대신 --routes를 붙이면 보행 경로 눈높이 열여덟 곳을 담는다. --bridge는 육교 위아래 여섯 시점을 기록한다.
 
