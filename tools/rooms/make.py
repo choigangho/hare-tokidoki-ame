@@ -57,7 +57,7 @@ def trace(room,lamps,sun,samples,passes):
     for (obj,mat),q in room.parts.items():
         if obj in ('panes','frost') or mat in ('glass','clear','tube0','tube1','tube2','safe'):
             continue
-        t = q['t']; t = t[~stuck[q['m'][t[:,0]]]]; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0]]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
+        t = q['t']; t = t[~stuck[q['m'][t[:,0]]]]; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0],:3]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
     pos,uv,alb,thin = [np.ascontiguousarray(np.concatenate(a),dtype=d) for a,d in ((pos,'f4'),(uv,'f4'),(alb,'f4'),(thin,'u1'))]
     skip = np.array([c['key'][0] in ('panes','frost') for c in room.charts]); lit = ~np.repeat(skip,[c['w']*c['h'] for c in room.charts])
     texels = np.ascontiguousarray(room.texels[lit],dtype='f4'); owner = np.full((room.height,room.width),-1,'i4')
