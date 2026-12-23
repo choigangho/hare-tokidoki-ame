@@ -1447,6 +1447,19 @@ func check_rail_landing() -> void:
 			return
 	print("[town] N274 돌계단 15단 세 줄 왕복·돌담과 전봇대 충돌 통과")
 	var stair := town.get_node("RailLanding") as Node3D
+	# N224·225. 목욕탕 쪽 난간부터 대문과 블록담 사이를 지나 38단 위 참까지.
+	var lane := PackedVector3Array()
+	for t: float in [19.18,20.17,21.12,22.49,23.58,24.47]:
+		lane.append(stair.to_global(Vector3(-.055*maxf(t-21.,0.),0,-t)))
+	follow_three_lines(lane,.174)
+	if failed: return
+	for edge: Vector2 in [Vector2(-.665,21.33),Vector2(.665,21.62),Vector2(.785,23.25)]:
+		var at := stair.to_global(Vector3(edge.x,0,-edge.y))
+		if not town.walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] N224·225 대문·블록담·철문 경계 누락 "+str(edge))
+			failed = true
+			return
+	print("[town] N224·225 대문 앞 세 줄 왕복과 담·철문 충돌 통과")
 	# 보행 격자에 들어 있지 않은 집 장식도 실제 배치한 부재마다 확인한다.
 	var pieces: Array[AABB] = []
 	# 그래픽 장치가 없으면 MultiMesh가 단위 변환만 반환한다.

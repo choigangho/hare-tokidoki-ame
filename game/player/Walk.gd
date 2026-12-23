@@ -472,6 +472,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if Rect2(202.,-110.,6.,7.).has_point(at) and preload("res://world/railway/RailLanding.gd").at_gate(at):
+		return true
 	if hill and RailGarden.AREA.has_point(at) and RailGarden.by_bank(at):
 		return true
 	if Rect2(205.,-92.,10.,9.).has_point(at) and preload("res://world/railway/RailHomes.gd").at_foot_wall(at):
