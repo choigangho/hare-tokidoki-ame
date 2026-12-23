@@ -450,8 +450,10 @@ def routes(height,world,dest,stoops,stair_rails=()):
 
 if __name__=='__main__':
     from bake import read, PLAN, OUT, pack
+    from tread import tread
     import sys
     tmp = Path(sys.argv[1])
     steps = []
     build_walk(read,tmp,PLAN/'data',OUT/'walk.bin',steps)
+    tread(OUT/'walk.bin',OUT/'tread.bin')
     pack([tmp/'SM_Paths.glb'],OUT/'Roads.glb',steps)

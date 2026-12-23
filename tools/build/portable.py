@@ -7,6 +7,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def files():
+    """실행 자료와, 색 그림에 짝으로 있는 거칠기 그림(Finish.gd 가 읽는다)"""
+    seen = set()
+    for path in listed():
+        if path not in seen:
+            seen.add(path)
+            yield path
+        if '_Color.' in path.name:
+            pair = path.with_name(path.name.split('_Color.')[0]+'_ORM.jpg')
+            if pair.is_file() and pair not in seen:
+                seen.add(pair)
+                yield pair
+
+
+def listed():
     project = ROOT/'game'
     for folder in ('world','player','shaders','tests','prints'):
         for path in (project/folder).rglob('*'):
@@ -15,7 +29,7 @@ def files():
     for name in ('main.tscn','project.godot','generated/.gdignore','assets/.gdignore'):
         yield project/name
     yield ROOT/'docs/world/README.md'
-    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
+    for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
     world = project/'assets/map'
     yield world/'world_v11.json'
@@ -40,6 +54,7 @@ def files():
     yield project/'assets/audio/animals/CREDITS.md'
     # 공통 마감(Finish.gd)의 요철
     yield project/'assets/textures/gen/finish_detail.png'
+    yield project/'assets/textures/gen/finish_grain.png'
     # BackLane.gd의 벽과 바닥
     for key in ('p_kakunami','p_siding_wood','p_wood_fade','p_siding_rib','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):
         for channel in ('Color','NormalGL'):
