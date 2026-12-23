@@ -27,14 +27,38 @@ var tiles: SurfaceTool
 func part_material(tint: String) -> Material:
 	if tint not in [GLASS,LACE,CLEAR]:
 		return super.part_material(tint)
+	if tint==LACE:
+		return curtain()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color({GLASS:"30383a",LACE:"a5a79f",CLEAR:"b59a80a8"}[tint])
+	mat.albedo_color = Color({GLASS:"30383a",CLEAR:"b59a80a8"}[tint])
 	mat.metallic_specular = .8
 	mat.roughness = .12
 	if tint==CLEAR:
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.roughness = .45
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+# 유리 안쪽의 레이스 커튼. 주름은 땅의 자리로 그린다.
+func curtain() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+varying vec3 at;
+void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
+void fragment() {
+	float h = at.x*.62+at.z*.79;
+	float turn = h*58.+1.5*sin(h*11.)+.35*sin(at.y*2.3+h*5.);
+	float px = fwidth(turn);
+	float fold = mix(.5+.5*sin(turn),.5,smoothstep(1.2,3.,px));
+	float net = .5+.5*sin(at.y*170.)*sin(h*170.);
+	vec3 col = mix(vec3(.105,.112,.108),vec3(.40,.405,.385),.18+.82*pow(fold,.7));
+	col *= mix(.94,1.,mix(net,.5,smoothstep(.5,1.4,fwidth(at.y)*170.)));
+	ALBEDO = col*mix(1.,.8,smoothstep(.55,1.,fract(h*.71+.3)));
+	SPECULAR = .8;
+	ROUGHNESS = .12;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
 	return mat
 
 func raise(village: Node3D,frame: Transform3D,road_height: Callable) -> void:
@@ -156,8 +180,8 @@ func garage() -> void:
 	for x: float in [16.35,17.5,18.65]:
 		b(x,13.75,-2.972,.012,.44,.012,"a5a59e")
 	var y0: float = road.call(15.2,-2.8)+.30
-	var y1: float = road.call(19.8,-2.8)+.10
-	box(15.22,19.78,y1-.05,13.54,-3.24,-3.18,"0#aeb0ae")
+	# 셔터는 낮은 쪽 턱까지 내려 틈이 보이지 않는다.
+	box(15.22,19.78,y0-.06,13.54,-3.24,-3.18,"0#aeb0ae")
 	for x: float in [15.24,19.76]:
 		b(x,(y0+13.5)*.5,-3.14,.06,13.5-y0,.10,"8c8e8b")
 	# 셔터 앞의 경사진 콘크리트 턱

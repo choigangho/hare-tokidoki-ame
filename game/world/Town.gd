@@ -774,6 +774,11 @@ func _ready() -> void:
 		add_child(street_goods)
 		street_goods.build_goods(world,village,walker.height_at)
 		walker.lamp_posts.append_array(street_goods.feet)
+		var mouth_goods := preload("res://world/districts/east/MouthGoods.gd").new()
+		mouth_goods.name = "MouthGoods"
+		add_child(mouth_goods)
+		mouth_goods.build_mouth(world,walker.height_at)
+		walker.lamp_posts.append_array(mouth_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -834,6 +839,11 @@ func _ready() -> void:
 		add_child(big_steps)
 		big_steps.build_big(walker.hill.big_steps,village,walker.height_at)
 		walker.lamp_posts.append_array(big_steps.feet)
+		var steps_props := preload("res://world/districts/east/StepsProps.gd").new()
+		steps_props.name = "StepsProps"
+		add_child(steps_props)
+		steps_props.build(walker.height_at)
+		walker.lamp_posts.append_array(steps_props.feet)
 		var bank := preload("res://world/districts/east/EastBank.gd").new()
 		add_child(bank)
 		bank.timber = sail_row.timber

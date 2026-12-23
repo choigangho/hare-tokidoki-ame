@@ -721,10 +721,12 @@ import street_plants  # noqa: E402,F401  화분
 import street_harbor  # noqa: E402,F401  항구
 import street_home  # noqa: E402,F401  집 앞 물건
 import street_laundry  # noqa: E402,F401  빨래
+import street_mouth  # noqa: E402,F401  상점가 입구
 import street_ground  # noqa: E402,F401  길바닥
 import street_shop  # noqa: E402,F401  가게 앞과 골목 구석
 import street_shrine  # noqa: E402,F401  신사
 import street_signs  # noqa: E402,F401  거울·표지·자판기·우체통
+import street_school  # noqa: E402,F401  학교 큰 계단 발치
 
 
 def main():
