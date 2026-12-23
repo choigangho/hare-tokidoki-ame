@@ -150,12 +150,22 @@ func drain(length_m: float) -> void:
 
 # 학교 진입로의 기존 충돌선을 따라 은회색 방호판을 얹는다.
 static func guard(rail: HareStructure,a: Vector3,b: Vector3,i: int) -> bool:
-	if b.x<210. or b.x>229.8 or b.z> -81. or b.z< -98.:
+	if b.x<199. or b.x>229.8 or b.z> -75. or b.z< -98.:
 		return false
 	if i%2==0:
 		rail.piece(b+Vector3.UP*.35,Vector3(.092,.77,.092),"a7a9a4")
 		rail.piece(b+Vector3.UP*.05,Vector3(.18,.13,.18),"777671")
 	rail.span(a+Vector3.UP*.61,b+Vector3.UP*.61,.073,.255,"adb1af")
+	# 전봇대 옆 이음에만 빗물이 흐른 자국과 볼트가 남았다.
+	if b.x>205. and b.x<209.:
+		var normal := a.direction_to(b).cross(Vector3.DOWN).normalized()
+		var face := normal*.041
+		for j in 5:
+			var center := a.lerp(b,.95-.013*j*j-.042*sin(i*3.7+j))+face
+			var length_m := .011+.069*pow(absf(sin(1.71*i+4.49*j)),3.)
+			rail.piece(center+Vector3.UP*(.715-length_m*.5),Vector3(.019,length_m,.012),"956145",Basis.looking_at(normal))
+		for y: float in [.556,.684]:
+			rail.piece(a.lerp(b,.94)+face+Vector3.UP*y,Vector3(.032,.032,.032),"6b5140")
 	for y: float in [.5,.72]:
 		rail.span(a+Vector3.UP*y,b+Vector3.UP*y,.105,.045,"c4c6c2")
 	return true

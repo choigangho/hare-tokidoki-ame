@@ -254,6 +254,8 @@ func gantry(world: Dictionary) -> void:
 			h += 2.08
 		var tint := "463632" if west else "585754"
 		if west:
+			# N274 쪽 다리만 둑 쪽으로 벌리고 N307 반대편 다리와 접촉선은 보존한다.
+			a = Vector3(205.97,a.y,-77.62)
 			var upright := b+Vector3.UP*(h+.81)
 			# 밑동은 철망 안에 두고 0도와 45도에서 보이는 윗기둥 길이를 맞춘다.
 			const EXTENSION := 3.98
@@ -298,7 +300,14 @@ func gantry(world: Dictionary) -> void:
 						span(prev,at,.022,.022,DARK_WIRE)
 						prev = at
 		for foot: Vector3 in ([] if big else [a,b]):
-			piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
+			if west and foot==a:
+				var pipes := {}
+				tube(pipes,foot+Vector3.UP*(h/2+.34),.163,h+1.47,tint)
+				for band: float in [2.05,2.24,2.44,2.95,3.14,7.56]:
+					tube(pipes,foot+Vector3.UP*band,.17,.032,"898178")
+				finish_tubes(pipes)
+			else:
+				piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
 			piece(foot+Vector3.UP*0.22,Vector3(0.41,0.88,0.41),"827c70")
 		for y: float in ([] if big else [h+0.38,h+0.81]):
 			span(a+Vector3.UP*y,b+Vector3.UP*y,0.097,0.077,tint)
@@ -307,10 +316,14 @@ func gantry(world: Dictionary) -> void:
 			var base := a.lerp(b,float(j)/count)
 			var tip := a.lerp(b,float(j+1)/count)
 			span(base+Vector3.UP*(0.38+h+0.43*(j%2)),tip+Vector3.UP*(0.81+h-0.43*(j%2)),0.03,0.033,tint)
+			if west:
+				span(base+Vector3.UP*(h+.81-.43*(j%2)),tip+Vector3.UP*(h+.38+.43*(j%2)),.042,.042,tint)
 		var wires := PackedVector3Array([p+Vector3.UP*contact_height,q+Vector3.UP*contact_height])
 		for j in range(2):
 			var contact := wires[j]
 			if west:
+				var anchor := Geometry3D.get_closest_point_to_segment(contact,a,b)+Vector3.UP*(h+.38)
+				span(anchor,contact+Vector3.UP*(h-contact_height+.38),.055,.056,tint)
 				piece(contact+Vector3.UP*(.375+(h-contact_height)*.5),Vector3(.041,h-contact_height+.01,.041),tint)
 			piece(contact+Vector3.UP*0.19,Vector3(0.055,0.41,0.055),DARK_WIRE)
 			for ring in range(3):

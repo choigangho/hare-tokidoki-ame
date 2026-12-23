@@ -241,9 +241,7 @@ func foot_lane(plants: Array) -> void:
 			piece(Vector3(-.92-k*.415,8.04+j*.2,-.35),Vector3(.409,.191,.32),WORN)
 	for i in 5:
 		var pos := to_global(Vector3(-1.12-.48*i,8.52,-.51-.22*sin(i)))
-		plants.append(["shrub",pos.x,pos.y,pos.z,1.11+.24*sin(i*3.7),1.31*i])
-	var tree := to_global(Vector3(-1.16,8.41,-2.39))
-	plants.append(["kusu",tree.x,tree.y,tree.z,Vector3(.59,.56,.61),.65])
+		plants.append(["shrub",pos.x,pos.y,pos.z,(.74 if i<2 else .21)+.05*sin(i*3.7),1.31*i])
 	var vines := preload("res://world/districts/shopping/DyeBend.gd").new()
 	add_child(vines)
 	vines.position = Vector3(-.81,8.35,-.10)

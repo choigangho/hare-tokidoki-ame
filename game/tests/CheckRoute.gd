@@ -1395,6 +1395,25 @@ func check_tile_pass() -> void:
 
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
+	var bank := preload("res://world/railway/RailGarden.gd")
+	var side_path := PackedVector3Array([Vector3(204.61,0,-81.55),bank.FOOT+bank.EAST*.23])
+	for i in bank.COUNT:
+		var at := bank.FOOT-bank.EAST*((i+.5)*bank.RUN)
+		var floor_y := town.walker.height_at(Vector2(at.x,at.z))
+		if not is_finite(floor_y) or absf(floor_y-bank.FOOT.y-(i+1)*bank.RISE)>.015:
+			push_error("[town] N274 돌계단 발 높이 "+str(i))
+			failed = true
+			return
+		side_path.append(at)
+	side_path.append(bank.FOOT-bank.EAST*3.53)
+	follow_three_lines(side_path,.12)
+	if failed: return
+	for spot: Vector3 in [bank.POLE,bank.FOOT-bank.EAST+bank.OUT*.44,bank.FOOT+bank.EAST-bank.OUT*.48]:
+		if not town.walker.near_obstacle(Vector2(spot.x,spot.z)):
+			push_error("[town] N274 전봇대·난간·돌담 충돌 누락 "+str(spot))
+			failed = true
+			return
+	print("[town] N274 돌계단 15단 세 줄 왕복·돌담과 전봇대 충돌 통과")
 	var stair := town.get_node("RailLanding") as Node3D
 	# 보행 격자에 들어 있지 않은 집 장식도 실제 배치한 부재마다 확인한다.
 	var pieces: Array[AABB] = []
