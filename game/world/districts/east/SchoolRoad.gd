@@ -26,7 +26,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	coping(village)
 	stone_parapet(village)
 	close("SchoolStoneCap_")
-	soil()
+	soil(village)
 	low_wall(village)
 	house_ledge(village,home)
 	close("SchoolLow_")
@@ -86,16 +86,25 @@ func stone_parapet(village: Node3D) -> void:
 	StoneFace.cement_done(st,self,village,"SchoolParapet")
 
 # 석축 뒤의 흙과 화단. 계단 쪽은 갓돌 뒤를 시멘트로 메운다.
-func soil() -> void:
+func soil(village: Node3D) -> void:
 	prism([Vector2(227.95,131.22),Vector2(229.5,130.84),Vector2(231.6,130.42),Vector2(231.8,130.40),Vector2(231.8,132.4),Vector2(230.9,131.9),Vector2(229.4,132.0),Vector2(227.95,131.75)],10.8,14.13,"4b4233")
 	prism([Vector2(231.7,130.40),Vector2(233.6,130.2),Vector2(233.6,130.6),Vector2(231.7,130.6)],10.8,14.02,"s#7b776c")
 	var last := STONE_TOPS.size()-1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 239
 	for i in range(3,last):
-		var a := crest(i,0.)+Vector3(0,.10,-.30)
-		var c := crest(i,1.)+Vector3(0,.10,-.30)
-		span(a-Vector3.UP*.4,c-Vector3.UP*.4,.28,.95,"s#6d695f")
-	# 석축이 끝나는 자리의 마구리 돌
-	piece(Vector3(239.02,11.42,-129.93),Vector3(.26,1.15,.44),"s#6f665d")
+		var a := crest(i,0.)+Vector3(0,-.775,-.30)
+		var c := crest(i,1.)+Vector3(0,-.775,-.30)
+		StoneFace.cement(st,a,c,.95,.28,rng,"6f6a5e","3b382f",.35)
+	StoneFace.cement_done(st,self,village,"SchoolStairBack")
+	# 석축이 끝나는 자리의 마구리 돌 세 켜
+	var ends := SurfaceTool.new()
+	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row: Array in [[11.02,.40],[11.42,.38],[11.81,.38]]:
+		StoneFace.block(ends,Transform3D(Basis(Vector3.UP,rng.randf_range(-.03,.03)),Vector3(239.02,row[0],-130.0)),Vector3(.27,row[1],.62),Color(["a39d95","aca59b","99948d"][rng.randi()%3]),rng,.022)
+	StoneFace.blocks_done(ends,self,village,"SchoolStoneEnd")
 
 # 아스팔트의 실금(N172 h315). 길을 비스듬히 건너는 굵은 금 하나와 잔금 몇 가닥이다. 자리는 추정이다.
 func road_cracks() -> void:
