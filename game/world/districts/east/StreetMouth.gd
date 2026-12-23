@@ -14,6 +14,7 @@ const YELLOW := "d9a520"
 const BLUE := "2f5f9e"
 # 육교 계단과 골함석집 사이의 나무 전봇대
 const POLE := Vector2(260.1,-84.36)
+var marks: HareMarks
 # 점자 줄: 남쪽 집 앞에서 어귀를 가로질러 북쪽 모퉁이로
 const GUIDE := [[Vector2(244.6,-62.55),Vector2(256.4,-67.5)],[Vector2(256.4,-67.5),Vector2(254.0,-73.6)]]
 
@@ -73,6 +74,10 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	load_type()
+	marks = HareMarks.new(297)
+	marks.name = "MouthMarks"
+	marks.ground = height
+	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
 			tin_tower(house)
@@ -82,7 +87,23 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			road_pole(height)
 		elif house.id=="B2559":
 			south_row(house)
+	marks.finish()
 	guide(height)
+
+# 벽 좌표로 붙이는 공통 자국(docs/world/MARKS.md). [종류, x, y, z, 폭, 높이, 짙기]
+func soil(items: Array) -> void:
+	for m: Array in items:
+		marks.put(m[0],wall*Vector3(m[1],m[2],m[3]),wall.basis.z,Vector2(m[4],m[5]),m[6])
+
+# 벽을 따라 옆으로 이어지는 띠. [종류, 왼쪽, 오른쪽, y, z, 높이, 짙기]
+func hem(items: Array) -> void:
+	for m: Array in items:
+		marks.strip(m[0],PackedVector3Array([wall*Vector3(m[1],m[3],m[4]),wall*Vector3(m[2],m[3],m[4])]),wall.basis.z,m[5],m[6])
+
+# 가게 앞 바닥에 밴 얼룩. [x, 벽에서 나온 거리, 폭, 깊이, 짙기]
+func trodden(items: Array) -> void:
+	for m: Array in items:
+		marks.put("stain",wall*Vector3(m[0],.0,m[1]),Vector3.UP,Vector2(m[2],m[3]),m[4],m[0]*2.3)
 
 func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
@@ -220,6 +241,10 @@ func tin_front(house: Dictionary,top: float,z: float) -> void:
 	for i in 7:
 		clip(w-.17,.7+i*1.5,F+.03,.035,"55564f")
 	done("TinFront_")
+	soil([["drip",1.55,4.10,F,.8,1.05,.5],["drip",2.62,4.10,F,.9,.8,.42],["drip",.45,4.04,F,.9,1.1,.42],
+		["rust",.42,3.60,F,.16,.55,.5],["rust",.42,3.03,F,.15,.42,.5],["rust",3.10,4.12,F,.18,.7,.42],["rust",3.72,.46,F,.14,.40,.9]])
+	hem([["foot",.0,.55,-.12,F,.62,.9],["foot",3.50,w,-.10,F,.62,.9],["cap",.0,w,top-.05,F,1.2,.7]])
+	trodden([[1.0,F+.45,1.1,.7,.45],[2.35,F+.35,.9,.55,.4],[3.1,F+.8,1.3,.8,.3]])
 
 # 앞과 양옆에 세로 살을 촘촘히 댄 돌출창. 아래 한 뼘은 안으로 기운다.
 func lattice(x0: float,x1: float,y0: float,y1: float,z: float,out: float) -> void:
@@ -355,6 +380,12 @@ func exchange(house: Dictionary) -> void:
 			solid("steel",.17,1.98,.20,.24,.42,.13,"bcb8ab",.008)
 			pipe([Vector3(.17,2.18,.18),Vector3(.17,2.80,.18),Vector3(.30,2.86,.12)],.012,"4c4a44")
 		done("Exchange%d_"%side)
+		if front:
+			soil([["rust",.10,2.42,F,.13,.50,.8],["rust",w-.05,2.42,F,.13,.45,.8],["rust",w*.5,2.98,F,.14,.40,.7],["drip",w*.72,2.98,F,.7,.55,.7],
+				["drip",.55,2.98,F,.6,.5,.6],["paper",.20,1.72,F,.22,.26,.8]])
+			hem([["foot",.0,.34,-.16,F,.55,1.],["foot",w-.42,w,-.16,F,.55,1.]])
+		else:
+			soil([["rust",w*.45,2.99,.12,.16,.45,.8],["rust",w-.2,2.99,.12,.15,.40,.8],["drip",w*.7,2.99,.12,.8,.55,.7]])
 
 # 처마와 아케이드 지붕 사이를 막은 붉은 쇠살의 뿌연 유리
 func glazing(w: float) -> void:
@@ -450,6 +481,9 @@ func tin_tower(house: Dictionary) -> void:
 		hooded(w-.98,y,.86,1.05)
 	bar(Vector3(.05,4.05,.09),Vector3(w,4.05,.09),.035,FLASH)
 	done("TinRoad_")
+	soil([["rust",w-1.45,4.62,.10,.18,.8,.9],["rust",w-.52,4.62,.10,.18,.6,.9],["drip",w-.98,4.55,.10,.9,1.3,.7],
+		["drip",w-.98,7.85,.10,.9,1.6,.7],["rust",w*.35,2.70,.10,.20,.6,.7]])
+	hem([["foot",0.,w,-.10,.10,.75,1.],["moss",.2,w-.3,-.10,.10,.32,.6],["cap",0.,w,TOP-.05,.10,1.3,.8]])
 	w = face(house,2,Z)
 	begin(2495)
 	ledge(0.,w,TOP,2.6,.6)
@@ -470,6 +504,9 @@ func tin_tower(house: Dictionary) -> void:
 	for y: float in [5.75,8.95]:
 		hooded(w*.5,y,1.05,.62)
 	done("TinNorth_")
+	soil([["drip",w*.5,5.35,.10,1.1,1.5,.8],["drip",w*.5,8.55,.10,1.1,1.7,.7],["rust",w*.5-.5,5.35,.10,.2,.8,.9],
+		["rust",w*.24,2.70,.10,.2,.55,.7]])
+	hem([["foot",0.,w,.0,.10,.75,1.],["moss",.1,w-.1,.0,.10,.34,.7],["cap",0.,w,TOP-.05,.10,1.3,.8]])
 	w = face(house,3,Z)
 	b(w*.5,(TOP+2.6)*.5,.03,w+.06,TOP-2.6,.06,TIN)
 	close("TinEast_")
@@ -519,9 +556,16 @@ func south_row(house: Dictionary) -> void:
 	begin(2559)
 	sewing(m,TOP,F)
 	done("Sewing_")
+	soil([["rust",.34,2.28,.063,.12,.42,.7],["rust",1.14,2.27,.063,.13,.12,.7],["drip",1.1,4.34,F,1.0,.65,.7],["drip",2.2,4.34,F,.9,.6,.6],
+		["paper",.32,1.46,.063,.26,.30,.8],["paper",2.84,1.62,.063,.18,.24,.7]])
+	hem([["foot",.04,.60,-.05,.063,.55,1.],["foot",2.74,2.96,-.05,.063,.55,1.]])
 	begin(2560)
 	ramen(m,w,TOP,F)
 	done("Ramen_")
+	soil([["crack",6.80,5.10,F,1.0,1.3,.8],["crack",3.55,6.38,F,.8,.6,.7],["crack",5.75,6.35,F,.9,.7,.6],["drip",3.45,4.50,F,.5,.30,.45],
+		["drip",6.40,4.50,F,.6,1.0,.4],["drip",6.90,5.60,F,.6,1.3,.4],["rust",7.02,4.60,F,.15,.6,.8]])
+	hem([["cap",m+.05,w,TOP-.06,F,.55,.45],["foot",7.28,w,-.05,F,.5,1.]])
+	trodden([[m+1.0,F+.5,1.2,.75,.45],[m+2.3,F+.45,1.0,.6,.4],[m+3.2,F+1.0,1.4,.9,.3]])
 
 func sewing(m: float,top: float,f: float) -> void:
 	const BOARD_TINT := "553d33"

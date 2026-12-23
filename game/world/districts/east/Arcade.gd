@@ -13,9 +13,10 @@ const GLASS_N := -1.1
 const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
-const SOFFIT := "7#94897a"
-const FRAME := "7fae52"
-const EDGE_TINT := "a7b58c"
+# 사진의 천장은 그늘진 갈색이고 형광등만 밝다(N297 H045).
+const SOFFIT := "7#665b4c"
+const FRAME := "6c9a48"
+const EDGE_TINT := "82906a"
 const CLERESTORY := "35424a"
 # 남쪽 기둥 자리(길을 따라). 나머지는 HighStreet.gd와 StreetMouth.gd의 기둥을 잇는다.
 const SOUTH_POSTS := [1.4,8.7,13.2,24.4,35.3,44.9,49.2,57.7,70.4,80.2,85.2]
