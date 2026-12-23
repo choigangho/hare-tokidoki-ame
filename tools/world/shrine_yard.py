@@ -112,7 +112,11 @@ def wear(field,scale,origin):
         field[y0:y1,x0:x1] *= 1-np.clip((depth+.05)/.3,0,1)
 
 
-def plants(path):
+# 神輿庫 앞의 잔디 둔덕. 돌계단 옆으로 맨 풀밭만 보이던 자리다.
+KNOLL = Polygon([(276.0,198.0),(277.6,196.6),(283.4,198.6),(283.4,201.6),(280.6,203.4),(277.4,203.2)])
+
+
+def plants(path,source):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(58)
     zone = AREA.buffer(.5).union(EXIT_AREA.buffer(.5)).union(Polygon([BASIN+u*BASIN_U+v*BASIN_V for u,v in [(-2.6,-3),(2.6,-3),(2.6,3),(-2.6,3)]]))
     inner = COURT.buffer(-.15)
@@ -147,4 +151,17 @@ def plants(path):
             kind = str(rng.choice(['ajisai','shrub','fern','sedge'],p=[.56,.24,.14,.06] if deep else [.34,0,.34,.32]))
             size = rng.uniform(.38,.56) if kind=='shrub' else rng.uniform(.95,1.35) if kind=='ajisai' else rng.uniform(.7,1.1)
             keep.append([kind,*np.round([x,25.25,-y,size,rng.uniform(-3,3)],3).tolist()])
+    import shrine_fork
+    level = shrine_fork.grounds(source,(272,288,192,208)); spots = []
+    for _ in range(700):
+        x,y = rng.uniform(KNOLL.bounds[:2],KNOLL.bounds[2:])
+        if len(spots)>=64 or not contains_xy(KNOLL,x,y) or any(np.hypot(x-u,y-v)<.42 for u,v in spots):
+            continue
+        h = level(x,y)
+        if h is None:
+            continue
+        spots.append((x,y))
+        # 벽 쪽은 고사리와 떨기나무, 계단 쪽은 낮은 풀
+        kind = str(rng.choice(['fern','ajisai','sedge'],p=[.45,.25,.30] if y>200.6 or x>281.5 else [.30,.06,.64]))
+        keep.append([kind,*np.round([x,h-.03,-y,rng.uniform(.55,1.0),rng.uniform(-3,3)],3).tolist()])
     path.write_text(json.dumps(keep,separators=(',',':')))

@@ -117,9 +117,8 @@ func sports() -> void:
 		b(.50+i*(w-1.35)/4.,1.18,.10,.06,2.32,.07,"a7a8a2")
 	for y: float in [.10,2.02,2.36]:
 		b((w-.35)*.5,y,.10,w-1.29,.06,.07,"a7a8a2")
-	b(1.05,1.30,.075,.62,.86,.02,"b04a42")
-	b(1.05,1.30,.09,.48,.30,.02,"d9d6ca")
-	b(2.95,1.42,.09,.30,.40,.02,"dedbd0")
+	b(.90,1.30,.075,.62,.86,.02,"b04a42")
+	b(.90,1.30,.09,.48,.30,.02,"d9d6ca")
 	b(w-.42,1.22,.09,.50,2.44,.12,"b7b09d")
 	b(w-.42,1.75,.24,.36,.86,.20,"cdc9b8")
 	for i in 4:
@@ -127,9 +126,79 @@ func sports() -> void:
 	# 자판기 대신 우산꽂이와 빈 통만 둔다.
 	b(w-.35,.22,.48,.34,.44,.34,"b3b1a8")
 	b(w*.5,.06,.12,w,.16,.22,"8b877c")
+	sports_odds()
 	solid(w)
 	side_solid(w,3.9)
 	close("Sports_")
+
+# 운동구점 진열창(추정): 유니폼, 공, 세워 둔 방망이와 라켓. 상표는 없다.
+func sports_odds() -> void:
+	var odds := HareHouseOdds.new(wall)
+	for i in 3:
+		odds.box(Vector3(.90+i*.807,.42,.085),Vector3(.72,.03,.10),"8a7458")
+		odds.box(Vector3(.90+i*.807,.28,.075),Vector3(.72,.26,.04),"5f5140")
+	# 첫 칸: 포스터 아래의 공 상자
+	for i in 5:
+		odds.ball(Vector3(.62+i*.14,.50,.10),Vector3(.036,.036,.036),"ece8da")
+	for i in 4:
+		odds.ball(Vector3(.69+i*.14,.565,.10),Vector3(.036,.036,.036),"d6d94a" if i%2 else "ece8da")
+	# 둘째 칸: 등번호 유니폼과 축구공, 농구공
+	odds.rod(Vector3(1.38,1.86,.09),Vector3(2.04,1.86,.09),.010,.010,"a9aba6",6)
+	odds.cloth(Vector3(1.71,1.02,.075),Vector2(.62,.78),HareShopDisplay.SHIRT,"e6e4da",.045)
+	odds.ball(Vector3(1.52,.55,.12),Vector3(.11,.11,.10),"e9e7de","33363a")
+	odds.ball(Vector3(1.86,.56,.12),Vector3(.12,.12,.10),"b8683a","4a2f22")
+	# 셋째 칸: 방망이 셋과 라켓 둘
+	for i in 3:
+		odds.rod(Vector3(2.30+i*.10,.44,.12),Vector3(2.27+i*.11,.80,.09),.012,.014,"c9a56a" if i!=1 else "8f9496",8)
+		odds.rod(Vector3(2.27+i*.11,.80,.09),Vector3(2.25+i*.115,1.28,.085),.014,.032,"c9a56a" if i!=1 else "8f9496",10)
+	for item: Array in [[2.68,"2c6fa6"],[2.72,"b23a30"]]:
+		var x: float = item[0]
+		var y := 1.12 if item[1]=="2c6fa6" else .82
+		for k in 14:
+			var a := TAU*k/14.
+			var c := TAU*(k+1)/14.
+			odds.rod(Vector3(x+cos(a)*.10,y+sin(a)*.135,.10),Vector3(x+cos(c)*.10,y+sin(c)*.135,.10),.009,.009,item[1],5)
+		for k in 5:
+			odds.box(Vector3(x-.064+k*.032,y,.10),Vector3(.003,.23,.003),"d9d8ce")
+			odds.box(Vector3(x,y-.09+k*.045,.10),Vector3(.18,.003,.003),"d9d8ce")
+		odds.rod(Vector3(x,y-.135,.10),Vector3(x,y-.38,.10),.011,.015,"2f3032",6)
+	# 넷째 칸은 드나드는 문: 손잡이와 여는 시간 종이
+	odds.box(Vector3(3.02,1.05,.145),Vector3(.035,.34,.02),"c4c2b8")
+	odds.paper(Vector3(3.36,1.46,.066),Vector2(.30,.40),97,"efeadb",.45)
+	odds.done("SportsOdds")
+	add_child(odds)
+	block("練習球\n入荷",.90,1.30,.106,.115,"b04a42",4)
+	block("9",1.71,1.42,.135,.30,"2c4f7a",7)
+
+# 좁은 건물(추정): 교실 문에 붙인 시간표, 창 안의 커다란 주판, 위층 커튼
+func abacus_odds(w: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	odds.paper(Vector3(.64,1.42,.095),Vector2(.40,.54),98,"efeadb",.50)
+	odds.paper(Vector3(.64,.98,.095),Vector2(.30,.22),99,"e9d98c",.60)
+	odds.box(Vector3(1.05,1.05,.125),Vector3(.03,.30,.02),"b9b7ae")
+	# 창 안에 세운 주판: 테, 가름대, 알
+	var left := 2.02
+	var wide := w-.42-left
+	for y: float in [1.22,1.52,1.84]:
+		odds.box(Vector3(left+wide*.5,y,.105),Vector3(wide,.030,.03),"6a3f28")
+	for x: float in [left,left+wide]:
+		odds.box(Vector3(x,1.53,.105),Vector3(.035,.65,.03),"6a3f28")
+	for i in 11:
+		var x := left+wide*(i+.5)/11.
+		odds.box(Vector3(x,1.53,.096),Vector3(.006,.60,.004),"c9b48a")
+		for k in 5:
+			var y: float = [1.265,1.315,1.365,1.43,1.72][k]+(.05 if (i*3+k)%4==0 and k==3 else 0.)
+			odds.ball(Vector3(x,y,.104),Vector3(wide/26.,.021,.018),"a4622f")
+	odds.box(Vector3(left+wide*.77,1.06,.096),Vector3(wide*.40,.17,.006),"efe6b8")
+	for y: float in [2.83,5.73]:
+		for i in 3:
+			var x0 := .45+(w-.9)*i/3.+.04
+			var x1 := .45+(w-.9)*(i+1)/3.-.04
+			odds.frost(x0,x1,y+.30,y+2.0,.068,1,int(y*10.)+i,("c9c2a8" if y<4. else "a9b4ae") if i!=1 else "")
+	odds.done("AbacusOdds")
+	add_child(odds)
+	block("生徒募集",left+wide*.77,1.06,.104,.090,"b23a30",4)
+	block("教室は二階",.64,1.61,.101,.055,"2f6b60",3)
 
 # 비스듬한 노란 차양. 옆 삼각면까지 막힌 상자꼴이다.
 func awning(w: float) -> void:
@@ -201,6 +270,7 @@ func narrow() -> void:
 	b(w-.75,.42,.32,.74,.62,.30,"cfcbbd")
 	b(w*.5,.06,.20,w,.16,.42,"77736a")
 	b(.04,HIGH*.5,.64,.08,HIGH-.4,.08,"5b554c")
+	abacus_odds(w)
 	solid(w)
 	close("Narrow_")
 

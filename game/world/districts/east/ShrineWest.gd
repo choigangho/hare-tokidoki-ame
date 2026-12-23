@@ -9,6 +9,8 @@ const RACK_AT := Vector2(261.5,195.85)
 const OLD_WOOD := ["w#6b5a49","w#5f4f40","w#746251","w#665546"]
 const DARK_WOOD := ["w#4a3a2e","w#52412f","w#443529"]
 const ROCKS := ["s#77736a","s#68655d","s#807b6e","s#5e5b55"]
+const PineBark := preload("res://world/districts/east/PineBark.gd")
+const PETALS := ["b8324a","c9455c","a32a40","d0596e"]
 const LEAF_GREENS := ["4f7a35","5d8a3e","43692e","6b9648"]
 const CONIFER_GREENS := ["3a5228","30461f","466030","527038"]
 var props: HareStreetProps
@@ -43,7 +45,12 @@ func build_west(village: Node3D,height: Callable) -> void:
 	azalea(Vector2(273.4,211.9),.62)
 	azalea(Vector2(270.7,212.3),.46)
 	plum(Vector2(270.7,210.7))
-	finish_cards("ShrineBedLeaves",70.)
+	var shapes := {}
+	for tint: String in PETALS:
+		shapes[tint] = "flower"
+	for tint: String in LEAF_GREENS:
+		shapes[tint] = "leaf"
+	finish_cards("ShrineBedLeaves",70.,shapes)
 	finish_tubes(tubes,12)
 	finish_boulders()
 	finish_mounds()
@@ -221,6 +228,14 @@ func stone_row() -> void:
 	piece(stele+Vector3.UP*2.52,Vector3(.36,.10,.20),"s#8b8577",turn)
 	for off: float in [-.35,.35]:
 		feet.append(stele+Vector3(off,0,0))
+	# 사진의 비석은 막돌을 괸 위에 서 있고 돌 틈에 고사리가 자란다.
+	for i in 13:
+		var a := TAU*i/13.+.2
+		var r: float = [.13,.10,.16,.12,.08][i%5]
+		var p := ground(Vector2(267.25+cos(a)*.74,195.75+sin(a)*.63))
+		boulder(p+Vector3.UP*r*.45,Vector3(r*1.2,r*.85,r),i)
+	for item: Array in [[Vector2(266.42,196.28),.36],[Vector2(267.02,196.52),.27],[Vector2(268.02,196.36),.40],[Vector2(268.10,195.35),.30]]:
+		fern(item[0],item[1])
 	# 받침 돌담과 둥근 돌
 	for i in 5:
 		var p := ground(Vector2(265.0-i*.44,195.62+.10*sin(i*1.7)))
@@ -306,24 +321,37 @@ func scatter(label: String,shape: Mesh,mat: Material,places: Array,reach: float)
 	node.visibility_range_end = reach
 	add_child(node)
 
-# 잎 뭉치 속의 어두운 덩어리. 하늘이 비치지 않게 하고 그림자를 드리운다.
+# 잎 뭉치 속의 어두운 잎. 하늘이 비치지 않게 채우고 그림자도 드리운다. 매끈한 공을 넣으면 올려다볼 때 공이 보인다.
 func finish_mounds() -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 1.
-	ball.height = 2.
-	# 잎이 겉을 덮어 모난 윤곽이 보이지 않는다. 천삼백여 개라 한 개를 48면으로 줄인다.
-	ball.radial_segments = 6
-	ball.rings = 3
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pick := RandomNumberGenerator.new()
+	pick.seed = 7
+	for i in 26:
+		var out := Vector3(pick.randfn(),pick.randfn(),pick.randfn()).normalized()
+		var turn := Basis(Vector3(pick.randfn(),pick.randfn(),pick.randfn()).normalized(),pick.randf()*TAU)
+		var size := pick.randf_range(.75,1.15)
+		for q: Vector3 in [Vector3(0,.5,0),Vector3(.24,.05,0),Vector3(0,-.5,0),Vector3(0,.5,0),Vector3(0,-.5,0),Vector3(-.24,.05,0)]:
+			var p := out*lerpf(.15,.85,i/25.)+turn*q*size
+			# 잎마다 따로 번쩍이지 않게 뭉치 바깥쪽을 면 방향으로 삼는다.
+			tool.set_normal((p+Vector3.UP*.3).normalized())
+			tool.add_vertex(p)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("24371f")
+	mat.albedo_color = Color("2a3f24")
 	mat.roughness = 1.
-	scatter("ShrineWestLeafCores",ball,mat,mounds,140.)
+	mat.metallic_specular = 0.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	scatter("ShrineWestLeafCores",tool.commit(),mat,mounds,140.)
 	mounds.clear()
 
 # 둥그스름한 침엽수. 가지마다 길이를 크게 달리해 윤곽이 울퉁불퉁하고 사이로 하늘이 비친다.
 func conifer(foot: Vector3,high: float,wide: float,fine := 34) -> void:
+	var spine := [foot-Vector3.UP*.3]
 	for k in 6:
-		tube(tubes,foot+Vector3.UP*(high*(k+.5)/6.-.1),lerpf(.21,.04,k/5.)*high/9.,high/6.+.04,"4c3e33")
+		spine.append(foot+Vector3(.05*sin(k*2.1),high*(k+.4)/5.4,.05*cos(k*1.7)-.05))
+	var trunk := PineBark.trunk(spine,.24*high/9.,.035,foot.y,PineBark.bark("665345","3d3129",24.,2.6))
+	trunk.name = "ShrineConiferTrunk"
+	add_child(trunk)
 	var limbs := int(high*9.)
 	for k in limbs:
 		var t := (k+.5)/limbs
@@ -390,15 +418,37 @@ func azalea(p: Vector2,r: float) -> void:
 	var foot := ground(p)
 	for k in 5:
 		var off := Vector3(cos(k*1.3)*r*.5,r*.62+.10*r*(k%2),sin(k*1.3)*r*.5) if k else Vector3.UP*r*.86
-		mounds.append(Transform3D(Basis.from_scale(Vector3(r*.62,r*.54,r*.62)),foot+off))
-		for q in 190:
+		mounds.append(Transform3D(Basis.from_scale(Vector3(r*.47,r*.40,r*.47)),foot+off+Vector3.UP*r*.06))
+		for q in 150:
 			var a := luck.randf()*TAU
 			var up := luck.randf_range(-.35,1.)
 			var flat := sqrt(1.-up*up)
 			var n := Vector3(cos(a)*flat,up,sin(a)*flat)
 			var spot := foot+off+Vector3(n.x*r*.66,n.y*r*.58,n.z*r*.66)
-			var turn := Basis(Vector3.UP,luck.randf()*TAU)*Basis(Vector3.RIGHT,luck.randf_range(-1.2,1.2))
-			card(spot,Vector3(.05,.055,.01),["b8324a","c9455c","a32a40","d0596e"][q%4] if q%5 else LEAF_GREENS[q%4],turn)
+			# 꽃은 바깥을 보고 잎은 그 사이에 눕는다.
+			var side := n.cross(Vector3(.3,.2,1.)).normalized()
+			var turn := Basis(side,n.cross(side),n)*Basis.from_euler(Vector3(luck.randf_range(-.5,.5),luck.randf_range(-.5,.5),luck.randf()*TAU))
+			if q%2:
+				card(spot+n*.012,Vector3(.052,.052,.02),PETALS[q%4],turn)
+			else:
+				card(spot,Vector3(.040,.070,.01),LEAF_GREENS[q%4],turn)
+
+# 비석 밑의 고사리
+func fern(p: Vector2,long: float) -> void:
+	var foot := ground(p)
+	for i in 9:
+		var angle := i*2.4+p.x
+		var out := Vector3(cos(angle),0,sin(angle))
+		var side := Vector3(-out.z,0,out.x)
+		for j in 8:
+			var s := (j+1)/8.
+			var here := foot+out*long*s*.85+Vector3.UP*long*(1.25*s-1.05*s*s)
+			var way := (out*.85+Vector3.UP*(1.25-2.1*s)).normalized()
+			var size := long*.30*sin(PI*(s*.80+.16))
+			for hand: float in [-1.,1.]:
+				var leaf := (side*hand+way*.45).normalized()
+				var face := leaf.cross(way).normalized()*hand
+				card(here+leaf*size*.5,Vector3(.026,size,.006),["4f7a35","43692e","5d8a3e"][(i+j)%3],Basis(leaf.cross(face),leaf,face))
 
 # 잎이 거의 없는 밝은 가지의 매화나무
 func plum(p: Vector2) -> void:

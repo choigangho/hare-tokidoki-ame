@@ -8,6 +8,8 @@ const BLOCK_HIGH := [38.75,38.85,38.90,38.92,38.95,38.95,38.95,39.0,39.15,39.5]
 const STEP_LINE := [Vector2(284.52,272.9),Vector2(284.6,270.6),Vector2(286.2,268.75),Vector2(288.0,267.5),Vector2(290.0,266.95),Vector2(292.8,265.05)]
 const STEP_HIGH := [38.75,38.05,37.25,36.35,35.3]
 const STEP_LOW := [36.5,35.9,35.0,33.9,32.4]
+## 남쪽 낭떠러지의 흰 난간이 선 턱의 윗면
+const RAIL := [Vector3(281.2,36.70,-265.85),Vector3(282.9,36.62,-266.75),Vector3(284.4,36.55,-267.05),Vector3(285.75,35.25,-265.75),Vector3(287.1,35.05,-264.92),Vector3(289.1,33.95,-264.25),Vector3(289.85,33.80,-263.85),Vector3(291.5,32.90,-262.95),Vector3(293.1,32.05,-262.1)]
 const BLIND := "c9824a"
 const DARK_WOOD := "w#3f2f26"
 
@@ -253,8 +255,8 @@ func soil_strip(left: Array,right: Array,title: String) -> void:
 ## 옛 집터와 옹벽을 걷은 자리에서 계단·담 옆으로 바다가 비치던 틈
 func seams() -> void:
 	# 사거리로 내려가는 계단의 북쪽. 블록담 밑까지
-	soil_strip([Vector3(284.75,36.3,-270.65),Vector3(285.7,35.85,-269.5),Vector3(286.9,35.15,-268.5),Vector3(287.9,34.9,-267.75),Vector3(288.7,34.65,-267.45),Vector3(290.1,33.75,-267.1),Vector3(291.3,33.4,-266.3),Vector3(293.0,31.8,-265.1)],
-		[Vector3(284.3,36.35,-269.0),Vector3(285.2,35.85,-268.6),Vector3(286.4,35.15,-267.8),Vector3(287.4,34.9,-267.15),Vector3(288.3,34.65,-266.6),Vector3(289.9,33.75,-266.1),Vector3(290.9,33.4,-265.6),Vector3(293.2,31.8,-264.1)],"ForkSeamNorth")
+	soil_strip([Vector3(284.75,36.3,-270.65),Vector3(285.7,35.85,-269.5),Vector3(286.9,35.15,-268.5),Vector3(287.9,34.9,-267.75),Vector3(288.7,34.65,-267.45),Vector3(290.1,33.75,-267.1),Vector3(291.3,33.4,-266.3),Vector3(293.0,31.95,-265.1),Vector3(295.1,31.74,-265.05)],
+		[Vector3(284.3,36.35,-269.0),Vector3(285.2,35.85,-268.6),Vector3(286.4,35.15,-267.8),Vector3(287.4,34.9,-267.15),Vector3(288.3,34.65,-266.6),Vector3(289.9,33.75,-266.1),Vector3(290.9,33.4,-265.6),Vector3(293.2,31.8,-264.2),Vector3(294.4,31.70,-264.5)],"ForkSeamNorth")
 	# 같은 계단의 남쪽. 둔덕의 윗자락에 묻는다.
 	soil_strip([Vector3(280.9,36.3,-266.2),Vector3(283.0,36.3,-267.45),Vector3(284.4,36.2,-267.3),Vector3(284.9,35.75,-266.95),Vector3(285.6,35.15,-266.3),Vector3(286.5,34.9,-265.7),Vector3(287.5,34.65,-265.2),Vector3(289.1,33.7,-264.65),Vector3(290.2,33.4,-264.1),Vector3(293.2,31.75,-262.5)],
 		[Vector3(281.1,35.9,-264.9),Vector3(283.0,35.7,-265.7),Vector3(284.6,34.85,-265.5),Vector3(285.3,34.5,-265.2),Vector3(285.7,34.2,-264.9),Vector3(286.2,34.0,-264.6),Vector3(287.1,33.6,-264.1),Vector3(288.6,33.1,-263.5),Vector3(289.7,32.7,-262.9),Vector3(292.6,31.3,-261.3)],"ForkSeamSouth")
@@ -273,10 +275,26 @@ func seams() -> void:
 
 # --- 난간 아래의 기와지붕 ---------------------------------------------------
 
+## 옛집 현관길이 떠 있던 자리. 난간 턱 밑에서 신사 담 뒤까지 풀 비탈로 잇는다.
+func lower_bank() -> void:
+	var high := [Vector3(286.6,34.2,-265.2),Vector3(288.4,33.35,-264.35),Vector3(289.85,33.0,-263.75),Vector3(291.5,32.1,-262.85),Vector3(293.2,31.5,-261.95)]
+	var low := [Vector3(286.7,30.8,-262.2),Vector3(288.2,30.0,-260.5),Vector3(289.7,29.0,-258.5),Vector3(291.4,28.7,-258.6),Vector3(293.4,28.8,-259.2)]
+	var cells := []
+	for i in 4:
+		for k in 3:
+			var cell := []
+			for q: Array in [[i,k],[i+1,k],[i+1,k+1],[i,k+1]]:
+				var p: Vector3 = (high[q[0]] as Vector3).lerp(low[q[0]],q[1]/3.)
+				cell.append(p+Vector3.UP*([0.,.22,.12,0.][q[1]]+(.10*sin(q[0]*2.3) if q[1] in [1,2] else 0.)))
+			cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
+	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),"ForkLowerBank")
+	for q: Array in [[Vector3(288.6,32.4,-262.8),Vector3(.8,.5,.6)],[Vector3(290.8,31.2,-261.2),Vector3(.9,.55,.65)],[Vector3(292.3,30.4,-260.2),Vector3(.7,.5,.6)]]:
+		bush(q[0],q[1],700,["5f8f38","75a545","4b7630","3b6128"])
+
 func roofs_below() -> void:
 	# 집터의 흙
 	prism([Vector2(272.0,254.6),Vector2(272.0,258.6),Vector2(283.2,266.2),Vector2(290.9,259.2),Vector2(285.4,252.4),Vector2(277.1,250.2)],23.5,29.2,"s#5f5f48")
-	prism([Vector2(285.6,264.9),Vector2(290.4,263.4),Vector2(293.0,261.9),Vector2(290.6,258.9),Vector2(286.4,262.4)],25.,30.9,"s#5f5f48")
+	lower_bank()
 	# 길에서 지붕 쪽으로 내려가는 둔덕
 	var high := [Vector3(270.8,36.7,-259.2),Vector3(275.2,36.5,-260.7),Vector3(278.2,36.35,-263.5),Vector3(280.2,36.2,-265.2),Vector3(282.7,36.1,-266.3),Vector3(285.2,34.7,-265.7),Vector3(288.4,33.3,-264.0)]
 	var low := [Vector3(272.2,30.6,-253.6),Vector3(277.4,30.2,-255.2),Vector3(280.4,30.0,-257.6),Vector3(282.4,29.8,-259.8),Vector3(284.4,29.8,-261.6),Vector3(286.6,29.8,-262.9),Vector3(288.8,29.8,-261.9)]
@@ -324,8 +342,8 @@ func poles_and_pipes() -> void:
 	hang_wire(foot+Vector3(-.1,6.9,0),Vector3(280.9,44.7,-273.6),.10)
 	hang_wire(foot+Vector3(.15,6.7,0),Vector3(284.2,40.5,-277.2),.15)
 	# 남쪽 낭떠러지의 흰 가드 파이프. 부채꼴 계단을 따라 내려간다.
-	var rail := [Vector3(281.2,36.70,-265.85),Vector3(282.9,36.62,-266.75),Vector3(284.4,36.55,-267.05),Vector3(285.75,35.25,-265.75),Vector3(287.1,35.05,-264.92),Vector3(289.1,33.95,-264.25),Vector3(289.85,33.80,-263.85),Vector3(291.5,32.90,-262.95),Vector3(293.1,32.05,-262.1)]
-	for h: float in [.38,.80]:
+	var rail := RAIL
+	for h: float in [.30,.56,.82]:
 		gear.pipe(rail.map(func(p: Vector3) -> Vector3: return p+Vector3.UP*h),.028,"e6e8e6",false)
 	for i in rail.size():
 		gear.pipe([rail[i]-Vector3.UP*.35,rail[i]+Vector3.UP*.82],.032,"dfe1df",false)
@@ -342,6 +360,50 @@ func poles_and_pipes() -> void:
 
 # --- 풀 --------------------------------------------------------------------
 
+## N012 사진의 난간 둘레. 턱을 넘어 길로 번진 풀, 위쪽 난간을 감고 오르는 덩굴, 참의 때운 아스팔트
+func rail_weeds() -> void:
+	var grass := ["6f9a40","8aac4e","55803a","a0a856"]
+	for i in RAIL.size()-1:
+		var a: Vector3 = RAIL[i]
+		var c: Vector3 = RAIL[i+1]
+		var out := (c-a).cross(Vector3.UP).normalized()
+		var count := roundi(a.distance_to(c)*(20. if i<3 else 9.))
+		for k in count:
+			var p := a.lerp(c,dice.randf())
+			# 바깥쪽에 많고, 몇 포기는 턱 안쪽 길가로 넘어온다.
+			p += out*(dice.randf_range(.10,.34) if dice.randf()<.66 else -dice.randf_range(.14,.30))
+			var high := dice.randf_range(.10,.26)
+			for m in 13:
+				var turn := Basis(Vector3.UP,dice.randf()*TAU)*Basis(Vector3.RIGHT,dice.randf_range(.08,.75))
+				card(p+Vector3(dice.randfn()*.03,.02,dice.randfn()*.03)+turn.y*high*.45,Vector3(.009,high,.003),grass[(k+m)%4],turn)
+	# 덩굴은 윗참 쪽 세 칸에만. 아래로 갈수록 성글다.
+	for i in 3:
+		var a: Vector3 = RAIL[i]
+		var c: Vector3 = RAIL[i+1]
+		var out := (c-a).cross(Vector3.UP).normalized()
+		for k in [1500,1200,650][i]:
+			var t := dice.randf()
+			var clump := .5+.5*sin(t*9.+i*2.1)
+			if dice.randf()>.25+.75*clump:
+				continue
+			var h := .86*pow(dice.randf(),.75)*(.55+.45*clump)
+			card(a.lerp(c,t)+Vector3.UP*h+out*(dice.randfn()*.09+.03),Vector3(.040,.058,.004)*dice.randf_range(.7,1.35),LEAF[k%5],Basis.from_euler(Vector3(dice.randf_range(-1.,.5),dice.randf()*TAU,dice.randf_range(-.6,.6))))
+	# 배수관을 묻고 때운 자국. 참을 비스듬히 가로지른다.
+	var near := []
+	var far := []
+	for k in 9:
+		var t := k/8.
+		var p := Vector2(281.9,267.25).lerp(Vector2(283.9,268.75),t)
+		var side := Vector2(-.6,.8)
+		near.append(p-side*(.26+.05*sin(k*2.3)))
+		far.append(p+side*(.30+.06*sin(k*1.7+1.)))
+	var cells := []
+	for k in 8:
+		var q := [near[k],far[k],far[k+1],near[k+1]]
+		cells.append([q.map(func(p: Vector2) -> Vector3: return Vector3(p.x,level_of.call(Vector2(p.x,-p.y))+.045,-p.y)),q])
+	sheet(cells,bright("p_asphalt_fine",1.7,Color(.95,.93,.90)),"ForkPatch")
+
+
 func fork_green() -> void:
 	var fresh := ["5f8f38","75a545","8bb955","4b7630","3b6128"]
 	var dark := ["35582a","44702f","2c4a24","578238"]
@@ -353,6 +415,7 @@ func fork_green() -> void:
 	# 앞뜰 덤불. 계단 쪽 담 위로 조금 넘친다.
 	for q: Array in [[Vector3(285.7,37.0,-271.3),Vector3(1.05,.95,.95)],[Vector3(287.0,36.2,-269.9),Vector3(1.15,1.0,.9)],[Vector3(289.0,35.2,-268.6),Vector3(1.2,.95,.8)],[Vector3(291.2,34.4,-267.4),Vector3(1.1,.85,.8)],[Vector3(286.6,37.3,-272.6),Vector3(.95,.8,.7)]]:
 		bush(q[0],q[1],1900,dark if q[0].x<287.5 and q[0].y>36.8 else fresh)
+	rail_weeds()
 	# 남쪽 난간 밖의 무성한 풀
 	for q: Array in [[Vector3(281.4,36.1,-264.9),Vector3(1.0,.75,.6)],[Vector3(283.0,35.9,-265.7),Vector3(.9,.7,.55)],[Vector3(279.2,35.8,-262.9),Vector3(1.0,.8,.7)],[Vector3(284.6,35.6,-265.9),Vector3(.7,.75,.5)],[Vector3(277.7,36.3,-261.9),Vector3(1.0,.8,.7)],[Vector3(286.2,34.4,-264.6),Vector3(.9,.6,.5)]]:
 		bush(q[0],q[1],1500,fresh)

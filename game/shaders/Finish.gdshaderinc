@@ -7,6 +7,8 @@ uniform float finish_drain = 0.;
 // 위에서 본 지붕 높이(16을 더한 값)와 그 넓이(서쪽, 북쪽, 폭의 역수)
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
+// 빛을 셈할 때 쓰는 비침의 세기. fragment 끝에서 넘겨준다.
+varying float finish_shine;
 
 vec2 finish_plane(vec3 p,vec3 n) {
 	vec3 a = abs(n);
@@ -79,19 +81,20 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		// 낮고 평평한 곳에만 얕게 고인다. 벽은 세로로 젖은 줄이 진다.
 		float dip = .66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.);
 		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
-		float level = smoothstep(.975,.996,lie)*mix(.45,1.,1.-smoothstep(8.,30.,length(vertex)));
+		float far = smoothstep(8.,40.,length(vertex));
+		float level = smoothstep(.975,.996,lie)*(1.-.85*far);
 		float pool = level*smoothstep(.54,.66,dip)*smoothstep(.35,1.,wet)*(1.-finish_drain);
 		float streak = flat_up<.5 ? smoothstep(.35,.75,finish_noise(q*vec2(6.,.5))) : 0.;
 		float damp = wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
 		// 물을 먹는 재질일수록 짙어진다.
 		albedo *= mix(1.,mix(.88,.60,coarse),damp);
-		rough = mix(rough,mix(rough*.6,mix(.19,.62,finish_drain),flat_up),damp);
+		rough = mix(rough,mix(rough*.6,mix(mix(.19,.50,far),.62,finish_drain),flat_up),damp);
 		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));
 		// 좁은 골목에서는 담만 비쳐 물이 검은 얼룩으로 보인다. 비스듬히 볼수록 흐린 하늘빛을 조금 섞는다.
 		float graze = 1.-max(dot(view,mat3(to_view)*n),0.);
 		albedo = mix(albedo,vec3(.24,.27,.30),.35*pool*graze*graze);
-		specular = mix(specular,1.,max(damp*flat_up*(1.-finish_drain),pool));
+		specular = mix(specular,mix(1.,.22,far),max(damp*flat_up*(1.-finish_drain),pool));
 	}
 	normal = normalize(mat3(to_view)*n);
 }

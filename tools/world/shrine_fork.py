@@ -16,6 +16,14 @@ AREA = LANE.buffer(.12)
 STONES = [(243.95,265.2),(243.9,261.1),(247.2,261.7),(250.,262.25),(253.,262.85),(255.95,263.35)]
 FENCE = [(241.2,258.05),(244.5,258.4),(250.,259.55),(256.,260.85),(261.,261.95),(264.5,262.05),(267.5,261.),(271.,259.5),(275.1,261.05),(278.05,263.8),(280.1,265.5),(282.1,266.55)]
 BLOCKS = [(282.25,271.0),(280.7,270.55),(278.65,269.5),(276.7,267.6),(275.,265.7),(273.2,263.6),(271.,262.4),(268.3,263.5),(267.05,263.95),(266.9,265.6)]
+# 학교 뒤 찻길이 고개로 꺾이는 모퉁이. 비탈 앞에 비던 바닥과, 길 끝을 막는 턱과 난간
+CORNER = Polygon([(239.9,257.7),(239.9,259.3),(241.4,259.3),(241.4,258.05)])
+CURB = [(241.25,258.05),(239.9,257.72),(238.3,257.55),(237.5,257.74)]
+# 난간 아래로 떠 있던 옛집 현관길. 바다 쪽 비탈로 되돌린다.
+DOORWAY = Polygon([(289.3,259.3),(293.7,259.3),(293.7,262.0),(292.9,262.5),(289.3,262.9)])
+# 그 비탈의 윗줄과 아랫줄. ShrineFork.gd의 lower_bank와 같다.
+SLOPE_HIGH = [(286.6,265.2,34.2),(288.4,264.35,33.35),(289.85,263.75,33.0),(291.5,262.85,32.1),(293.2,261.95,31.5)]
+SLOPE_LOW = [(286.7,262.2,30.8),(288.2,260.5,30.0),(289.7,258.5,29.0),(291.4,258.6,28.7),(293.4,259.2,28.8)]
 # 옹벽 뒤. 옛 돌담과 흙을 걷고 새로 채운다.
 BANK = Polygon([*BLOCKS,(276.5,270.7),(281.3,274.3),(282.2,272.6)])
 HOUSES = {'B2073':[(252.1,255.),(239.2,252.),(238.1,256.9),(250.9,259.9)],
@@ -58,14 +66,18 @@ def height(x,y):
 
 
 def paving(z,mask,x0,y0,scale):
+    import four_steps
     left,low = 236,250
-    iy,ix = np.indices((26*scale,52*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
+    iy,ix = np.indices((26*scale,59*scale)); iy += (low-y0)*scale; ix += (left-x0)*scale
     x,y = ix/scale+x0,iy/scale+y0
+    turn = contains_xy(CORNER,x,y)
+    z[iy[turn],ix[turn]] = 33.21; mask[iy[turn],ix[turn]] = False
     lane = contains_xy(AREA,x,y)
     z[iy[lane],ix[lane]] = height(x[lane],y[lane]); mask[iy[lane],ix[lane]] = False
     shut = np.zeros(x.shape,bool)
-    for line,r in [(STONES,.22),(FENCE,.16),(BLOCKS,.24)]:
+    for line,r in [(STONES,.22),(FENCE,.16),(BLOCKS,.24),(CURB,.16)]:
         shut |= contains_xy(LineString(line).buffer(r,cap_style='flat'),x,y)
+    shut |= contains_xy(DOORWAY.difference(four_steps.zone().buffer(.05)),x,y)
     mask[iy[shut],ix[shut]] = True
 
 
@@ -75,10 +87,10 @@ def walk():
     return [list(line.interpolate(t).coords[0]) for t in np.linspace(0,line.length,98)]
 
 
-def grounds(source):
+def grounds(source,box=(236,306,240,292)):
     """땅의 삼각형에서 높이를 읽는다."""
     p,t = next((p,t) for k,_,p,_,_,t in source if k=='T_ground')
-    q = p[t]; q = q[((q[...,0].max(1)>236)&(q[...,0].min(1)<306)&(q[...,2].max(1)>-292)&(q[...,2].min(1)<-240))]
+    q = p[t]; q = q[((q[...,0].max(1)>box[0])&(q[...,0].min(1)<box[1])&(q[...,2].max(1)>-box[3])&(q[...,2].min(1)<-box[2]))]
     a,b,c = q[:,0],q[:,1],q[:,2]; v,w = b-a,c-a; det = v[:,0]*w[:,2]-v[:,2]*w[:,0]
     flat = abs(det)>1e-6; a,v,w,det = a[flat],v[flat],w[flat],det[flat]
 
@@ -112,7 +124,10 @@ def walls(name,pos,tri):
     # 남쪽 담 밑의 옛 턱과 디딤돌
     strip = LineString(FENCE).buffer(1.15).union(LineString([FENCE[-1],(284.4,266.3)]).buffer(.8)).difference(LANE.buffer(-.1))
     old = Polygon() if name.startswith('R_') else BANK.buffer(.6) if name=='T_terrace' else SITES.union(BANK.buffer(.6))
-    old = old.union(strip).difference(stairs)
+    old = old.union(strip)
+    if name.startswith('R_'):
+        old = old.union(DOORWAY)
+    old = old.difference(stairs)
     m = pos[tri].mean(1)
     return tri[~contains_xy(old,m[:,0],-m[:,2])]
 
@@ -148,6 +163,12 @@ def plants(path,source):
         h = level(x,y)
         if h is not None:
             put('bamboo',x,y,h-.05,rng.uniform(1.,1.4))
+    # 현관길을 걷은 비탈의 고사리와 풀
+    high,low = np.array(SLOPE_HIGH),np.array(SLOPE_LOW)
+    for _ in range(46):
+        i,u,v = rng.integers(4),rng.random(),rng.uniform(.08,.92)
+        x,y,h = (high[i]*(1-u)+high[i+1]*u)*(1-v)+(low[i]*(1-u)+low[i+1]*u)*v
+        put(str(rng.choice(['sedge','fern','fern'])),x,y,h-.05,rng.uniform(.35,.7))
     for x,y in MOUND:
         put('bamboo',x,y,36.2-1.03*LineString(FENCE).distance(Point(x,y)),rng.uniform(.95,1.2))
     for kind,x,h,y,size in TREES:
