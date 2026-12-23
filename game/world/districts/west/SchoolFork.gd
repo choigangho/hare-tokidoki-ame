@@ -86,7 +86,8 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 		ends.append(edge[i]+Vector3.UP.cross(axis).normalized()*.16)
 	# 널담이 함석집 앞에서 한 번 꺾여 아래 계단 난간의 바깥으로 이어진다.
 	var corner := PackedVector3Array([ends[-1],Vector3(169.26,33.62,-192.11),
-		Vector3(169.44,33.36,-191.62),Vector3(170.34,32.85,-191.62),Vector3(171.22,32.39,-191.62)])
+		Vector3(169.44,33.20,-191.62),Vector3(170.12,32.72,-191.14),
+		Vector3(171.11,31.93,-190.34),Vector3(171.78,31.12,-189.29)])
 	hill.wall_boundary(corner)
 	# N067 90·135도. 판자 안쪽 함의 앞면은 층계참을 향하고 아래 손잡이 밖에 놓인다.
 	var box := Vector3(169.02,33.31,-191.82)
@@ -95,6 +96,19 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 67023
+	# 옛 직각 참이 빠진 자리. 널담 아래를 함석집 기단까지 석축으로 받친다.
+	for i in range(1,corner.size()):
+		var a := corner[i-1]
+		var b := corner[i]
+		var axis := (b-a)*Vector3(1,0,1)
+		var basis := Basis.looking_at(axis)
+		var n := ceili(axis.length()/.33)
+		for j in n:
+			var p := a.lerp(b,(j+.5)/n)
+			var base := Vector3(p.x,(p.y+26.9)*.5,p.z)-basis.x*.32
+			hill.piece(base,Vector3(.73,p.y-26.9,axis.length()/n+.044),"school_rock",basis)
+	# 아래 공터에서 함석집 처마 밑으로 바다가 비치던 틈까지 기단을 잇는다.
+	hill.piece(Vector3(171.76,28.61,-190.86),Vector3(1.24,3.74,.65),"ridge_stone")
 	ends.append_array(corner.slice(1))
 	hill.piece(box+Vector3.UP*.31,Vector3(.215,.63,.333),"893c39")
 	hill.piece(box+Vector3(-.112,.449,0),Vector3(.019,.347,.31),"788486")

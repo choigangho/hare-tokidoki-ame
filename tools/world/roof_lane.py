@@ -78,16 +78,32 @@ def fan_slab(part):
 
 
 def paving(slab):
+    yield slab([0,0,0],[0,0,1],167.514,168.50,-192.41,-190.32,33.55,6.63)
+    for i,(start,end) in enumerate(zip(BEND[:-1],BEND[1:]),1):
+        # 단마다 두 변의 길이가 다르다. 앞판 밑을 이웃 단까지 겹쳐 틈을 막는다.
+        h = 33.55-i*BEND_RISE
+        name,rgb,p,_,uv,t = slab([0,0,0],[0,0,1],0,1,-1,0,h,h-26.92)
+        u = p[:,0,None]
+        v = -p[:,2,None]
+        back = start+(start-end)*.09
+        edge = back[0]+v*(back[1]-back[0])
+        lip = end[0]+v*(end[1]-end[0])
+        p[:,[0,2]] = (edge+u*(lip-edge))*[1,-1]
+        a,b,c = p[t].transpose(1,0,2)
+        face = np.cross(b-a,c-a)
+        face /= np.linalg.norm(face,axis=1,keepdims=True)
+        uv[:,0] *= np.linalg.norm((end-start).mean(0))
+        yield name,rgb,p,face.repeat(3,axis=0),uv,t
     for k,flight in enumerate(exits()):
-        for cheek in cheeks(slab,flight,k==1):
-            yield fan_slab(cheek) if k==2 else cheek
+        for cheek in cheeks(slab,flight):
+            yield cheek if k else fan_slab(cheek)
         for i,(a,b,c,d,z) in enumerate(flight):
-            if k==1 or (k==2 and i==0):
+            if not k and not i:
                 d += .026
             else:
                 a -= .026
             step = slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
-            yield fan_slab(step) if k==2 and i>0 else step
+            yield fan_slab(step) if not k and i else step
     # 차도 쪽에서 비탈 아래가 보이지 않게 기존 석축 뒤까지 기초를 잇는다.
     for a,b,c,d,z in [(167.24,169.33,190.05,192.48,32.62),
                       (168.17,170.74,189.18,191.42,31.12),
@@ -151,41 +167,43 @@ def details(world):
     return dict(lane='LN074',lips=lips,rails=[inside,np.round(edge,4).tolist()])
 
 
-# 차도로 내려가는 LN114 두 모퉁이와 LN053의 짧은 끝단.
-# 각 구간의 첫 판은 층계참이다. 난간과 계단 코도 같은 판의 끝에서 얻는다.
+# N067과 N098 사이. 제본소 현관 바깥을 휘어 돌며 아래 참에 닿는다.
+# 오른쪽과 왼쪽 단코를 따로 잡아 급히 직각으로 꺾이던 두 구간을 잇는다.
+BEND_KEYS = np.array([
+    [0,168.50,190.34,168.50,191.51],
+    [4,169.21,189.98,169.90,191.10],
+    [8,169.94,189.47,170.94,190.22],
+    [12,170.41,188.69,171.57,189.15],
+    [17,170.83,187.53,171.99,187.83],
+    [22,171.11,186.35,172.28,186.35]])
+BEND = np.array([np.interp(np.arange(23),BEND_KEYS[:,0],v)
+                 for v in BEND_KEYS[:,1:].T]).T.reshape(-1,2,2)
+BEND_RISE = (33.55-27.67)*25/32/23
+
+
 def exits():
     dz = (33.55-27.67)/32
-    east = [(167.54,168.50,190.32,192.41,33.55)]
-    east += [(168.50+(i-1)*.245,168.50+i*.245,190.34,191.51,33.55-i*dz)
-             for i in range(1,9)]
-    turn = [(170.46,171.63,190.34,191.51,33.55-9*dz)]
-    for i in range(1,16):
-        left = 170.46+.65*i/15
-        turn.append((left,left+1.17,190.34-.266*i,190.34-.266*(i-1),33.55-(9+i)*dz))
     foot = [(171.11,172.28,185.18,186.35,33.55-25*dz)]
     foot += [(172.28+(i-1)*.28,172.28+i*.28,185.18,186.35,33.55-(25+i)*dz)
              for i in range(1,7)]
     short = [(172.32,172.76,182.1,183.19,29.435)]
     short += [(172.76+(i-1)*.27,172.76+i*.27,182.1,183.19,29.435-i*.181)
               for i in range(1,10)]
-    return east,turn,foot,short
+    return foot,short
 
 
-def cheeks(slab,flight,south):
+def cheeks(slab,flight):
     # 경사진 몸통과 양옆 턱을 층계참 사이에 한 장씩 놓는다.
-    # 가운데 구간은 집 모서리를 피해 내려가므로 양 끝의 가로 위치가 다르다.
     a,b,c,d,top = flight[0]
     left,right,low,_,bottom = flight[-1]
-    length = c-low if south else right-b
-    width = b-a if south else d-c
-    drift = left-a if south else 0.
+    length = right-b
+    width = d-c
     rise = top-flight[1][-1]
     for lo,hi,offset in [(0,width,-.26),(-.035,.075,.11),(width-.075,width+.035,.11)]:
         edge = top-rise+offset
-        x0,x1,z0,z1 = (a+lo,a+hi,-c,-low) if south else (b,right,-c-hi,-c-lo)
+        x0,x1,z0,z1 = (b,right,-c-hi,-c-lo)
         name,rgb,p,n,uv,t = slab([0,0,0],[0,0,1],x0,x1,z0,z1,edge,edge-26.9)
-        ratio = (p[:,2]+c if south else p[:,0]-b)/length
-        p[:,0] += ratio*drift
+        ratio = (p[:,0]-b)/length
         p[:,1] -= ratio*(top-bottom)
         u,v,w = p[t].transpose(1,0,2)
         face = np.cross(v-u,w-u)
@@ -196,9 +214,16 @@ def cheeks(slab,flight,south):
 def exit_details():
     lips = []
     outside,inside,low,high = [],[],[],[]
+    for i,(a,b) in enumerate(BEND):
+        z = 33.55-i*BEND_RISE
+        side = (b-a)/np.linalg.norm(b-a)
+        up = np.array([-side[1],side[0]])
+        lips.append([*(a+.035*side+.014*up),z,*(b-.035*side+.014*up),z,*up])
+        inside.append([*(a+.105*side),z])
+        outside.append([*(b-.105*side),z])
     for k,flight in enumerate(exits()):
         for i,(a,b,c,d,z) in enumerate(flight):
-            if k==2 and i>0:
+            if not k and i>0:
                 left = fan_point(b-.014,c+.035)
                 right = fan_point(b-.014,d-.035)
                 dx,dy = np.subtract(right,left)
@@ -206,26 +231,14 @@ def exit_details():
                 lips.append([*left,z,*right,z,-dy/length,dx/length])
                 inside.append([*fan_point(b-.045,c+.105),z])
                 outside.append([*fan_point(b-.045,d-.105),z])
-            elif k==1:
-                lips.append([a+.035,c+.014,z,b-.035,c+.014,z,0,1])
-                outside.append([b-.105,c+.045,z])
-                if i>=1:
-                    inside.append([a+.105,c+.045,z])
             else:
-                y = 190.34 if k==0 else c
-                end = 191.51 if k==0 else d
-                lips.append([b-.014,y+.035,z,b-.014,end-.035,z,-1,0])
-                if k==3:
+                lips.append([b-.014,c+.035,z,b-.014,d-.035,z,-1,0])
+                if k:
                     low.append([b-.045,c+.105,z])
                     high.append([b-.045,d-.105,z])
-                elif k==0:
-                    outside.append([b-.045,end-.105,z])
-                    inside.append([b-.045,y+.105,z])
                 else:
                     inside.append([a+.105,c+.105,z])
                     inside.append([b-.045,c+.105,z])
-        if k==0:
-            outside.append([171.525,191.405,flight[-1][-1]-(33.55-27.67)/32])
     return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
 
 
