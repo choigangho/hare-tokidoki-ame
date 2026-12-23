@@ -114,7 +114,7 @@ func pole(height: Callable) -> void:
 	var p := at(POLE,height)
 	feet.append(p)
 	for i in 6:
-		tube(tubes,p+Vector3.UP*(.95+i*1.9),.165-i*.012,1.92,["6f6a61","6a655c","625d55","5b574f","55514a","4f4c46"][i])
+		tube(tubes,p+Vector3.UP*(.95+i*1.9),.165-i*.012,1.92,["56514a","504b45","49453f","433f3a","3d3a36","383632"][i])
 	var u := Vector3(.91,0,-.41)
 	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
 	var side := turn.z
@@ -123,7 +123,7 @@ func pole(height: Callable) -> void:
 		for x: float in [-.8,-.4,.4,.8]:
 			tube(tubes,p+u*x+Vector3.UP*(y+.12),.045,.17,"8f918b")
 	# 높이가 서로 어긋난 변압기와 개폐기, 그 사이의 상자(N293 H135)
-	for can: Array in [[-.62,8.15,.23,.80],[.40,8.65,.21,.74],[.05,7.35,.0,.0]]:
+	for can: Array in [[-.62,8.15,.23,.80],[.40,8.65,.21,.74],[.60,7.45,.19,.66],[-.05,7.15,.0,.0]]:
 		if can[2]==0.:
 			piece(p+side*.24+Vector3.UP*can[1],Vector3(.30,.62,.22),"6b706d",turn)
 			continue
@@ -133,11 +133,11 @@ func pole(height: Callable) -> void:
 		for k: float in [-.09,.09]:
 			tube(tubes,c+u*k+Vector3.UP*((can[3] as float)*.5+.13),.03,.16,"8f918b")
 		piece(p+u*(can[0] as float)*.5+Vector3.UP*((can[1] as float)-.28),Vector3(absf(can[0]),.07,.10),"4a4d4b",turn)
-	for arm: Array in [[-.72,10.55,.42],[.68,10.12,.36],[-.30,11.05,.34]]:
+	for arm: Array in [[-.72,10.55,.42],[.68,10.12,.36],[-.30,11.05,.34],[.34,10.75,.30],[-.55,9.55,.34]]:
 		piece(p+u*arm[0]+side*.16+Vector3.UP*arm[1],Vector3(arm[2],.30,.34),"43494b",turn*Basis(Vector3.BACK,.22*signf(arm[0])))
 	piece(p+side*.22+Vector3.UP*6.35,Vector3(.26,.70,.20),"747976",turn)
 	# 기기 사이로 처진 굵은 점퍼선
-	for loop: Array in [[-.8,10.9,-.62,8.75,.34],[.8,10.9,.40,9.2,.40],[-.4,9.8,-.66,8.75,-.22],[.4,10.3,.75,9.75,.30],[.05,7.7,.40,8.3,.26],[-.62,7.75,.0,6.7,-.24]]:
+	for loop: Array in [[-.8,10.9,-.62,8.75,.34],[.8,10.9,.40,9.2,.40],[-.4,9.8,-.66,8.75,-.22],[.4,10.3,.75,9.75,.30],[.05,7.7,.40,8.3,.26],[-.62,7.75,.0,6.7,-.24],[.6,9.8,.62,7.9,.42],[-.7,10.4,-.50,9.7,-.34],[.4,11.0,.34,10.9,.28],[.62,7.15,.05,6.2,.30],[-.8,9.8,-.05,7.4,-.46]]:
 		var a: Vector3 = p+u*loop[0]+side*.10+Vector3.UP*loop[1]
 		var c: Vector3 = p+u*loop[2]+side*.10+Vector3.UP*loop[3]
 		var prev := a
