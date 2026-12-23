@@ -35,7 +35,6 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	black_rail()
 	gutter()
 	road_cracks()
-	signs()
 	pines([[Vector3(230.55,14.05,-131.55),1.25],[Vector3(228.75,14.15,-131.75),.95]])
 	round_bush(Vector3(238.35,19.95,-156.75),.78)
 	finish_tubes(tubes,12)
@@ -271,24 +270,6 @@ func gutter() -> void:
 				span(p-side*.10+Vector3.UP*.045,q-side*.10+Vector3.UP*.045,.24,.13,TONES[n%3])
 				span(p+side*.14+Vector3.UP*.012,q+side*.14+Vector3.UP*.012,.26,.06,TONES[(n+1)%3])
 			n += 1
-
-# 석축 끝의 표지 기둥. 자전거·보행자 표지는 그림만 두고 글은 넣지 않는다.
-func signs() -> void:
-	var foot := Vector3(238.45,11.09,-129.42)
-	var y := road_at(Vector2(foot.x,-foot.z))
-	if not is_nan(y):
-		foot.y = y
-	tube(tubes,foot+Vector3.UP*1.45,.030,2.95,"a7aaa8")
-	tube(tubes,foot+Vector3.UP*.02,.09,.05,"7b7a74")
-	for row: Array in [[2.70,"2f63a6"],[2.18,"2f63a6"],[1.68,"d8dad6"]]:
-		for side: float in [0.,1.]:
-			var at := foot+Vector3(.040+.012*side,row[0],0)
-			if not tubes.has(row[1] if side else "9a9d9b"):
-				tubes[row[1] if side else "9a9d9b"] = []
-			tubes[row[1] if side else "9a9d9b"].append(Transform3D(Basis(Vector3(0,0,.21),Vector3(.012,0,0),Vector3(0,.21,0)),at))
-	piece(foot+Vector3(.062,2.74,0),Vector3(.006,.16,.07),"eef0ee")
-	piece(foot+Vector3(.062,2.20,0),Vector3(.006,.05,.24),"eef0ee")
-	feet.append(foot)
 
 # 학교 옆길 낮은 단 위의 둥글게 깎은 나무(N129)
 func round_bush(at: Vector3,r: float) -> void:
