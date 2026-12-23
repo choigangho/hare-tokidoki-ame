@@ -9,7 +9,7 @@ AXIS /= np.linalg.norm(AXIS)
 RIGHT = np.array([AXIS[1],-AXIS[0]])
 HALF = .737
 # 거리, 높이, 단 수. 현관 앞에서는 턱 없이 옆으로 비킬 수 있도록 한다.
-FLIGHTS = [(1.00,8.40,6.08,8.70,15), (10.02,12.55,8.70,10.55,10),
+FLIGHTS = [(0.86,2.41,6.08,6.95,5), (4.65,8.40,6.95,8.70,10), (10.02,12.55,8.70,10.55,10),
            (13.76,18.69,10.55,12.81,13)]
 START,END = .44,19.23
 
@@ -80,6 +80,7 @@ def paving(z,mask,x0,y0,scale):
     here = (t>=START)&(t<=END)
     side = here&(abs(x)<.98)&(t>.92)&(t<18.8)
     # 아래 집 실외기 받침과 화단 앞쪽으로 파고들지 않게 한다.
+    side |= (t>.54)&(t<4.65)&(abs(x)>.52)&(abs(x)<1.9)
     side |= (t>1.1)&(t<5.2)&(x>1.27)&(x<3.94)
     side |= (t>1.)&(t<4.9)&(x<-.76)&(x> -2.9)
     # 윗집 돌담과 발판이 만나는 선까지 옛 집터의 보행 높이를 걷어낸다.
@@ -118,12 +119,15 @@ def build(groups):
             box(0,t,h-.052,2*HALF,.023,.101,cap)
             for offset in (.039,.060,.081):
                 box(0,t+offset,h+.001,1.19,.008,.003,seam)
+        # N256 입구 다섯 단은 콘크리트 담을 따라 오른 뒤 긴 참에서 쉰다.
+        if j==0:
+            continue
         # 동쪽 집 옆의 낙차를 따라 세우고 현관 앞에서는 끊는다.
         x = .665
         angle = np.arctan2(hi-lo,b-a)
         # B2395의 여닫이문은 참보다 네 단 아래에서 시작한다. 마지막 기둥과
         # 손잡이, 하부 턱을 같은 단에서 끝내고 문 앞은 옆으로 열어 둔다.
-        stop = n-4 if j==1 else n
+        stop = n-4 if j==2 else n
         end = a+stop*run
         mid = lo+(stop+1)*rise/2
         length = np.hypot(stop*run,stop*rise)
@@ -187,6 +191,8 @@ def beds():
     for sign,count,start in [(-1,6,1.25),(1,4,2.15)]:
         for i in range(count):
             t = start+(i+.5)*1.12
+            if t<4.65:
+                continue
             yield sign*1.154,t,1.12,float(level(t))+.185
 
 

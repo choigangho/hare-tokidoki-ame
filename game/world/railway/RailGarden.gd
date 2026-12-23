@@ -38,26 +38,3 @@ func build() -> void:
 		piece(center,Vector3(.219,top-4.44,.428),"635e54")
 	piece(Vector3(195.04,6.16,-82.03),Vector3(1.38,3.65,.61),"635e54")
 	finish_parts()
-	foot_bed()
-
-func foot_bed() -> void:
-	var right := Vector3(18.60,0,-4.66).normalized()
-	var axes := Basis(right,Vector3.UP,right.cross(Vector3.UP))
-	var foot := Vector3(210.38,0,-85.50)
-	for row in [[1.2,-1.51,.79,1.33,6.86],[1.96,-1.011,.76,.796,7.245]]:
-		var p := foot+axes*Vector3(row[0],row[4],row[1])
-		var width: float = row[2]
-		var depth: float = row[3]
-		piece(p-Vector3.UP*.71,Vector3(width,1.38,depth),"827b70",axes)
-		piece(p-Vector3.UP*.018,Vector3(width-.08,.036,depth-.08),"564334",axes)
-		for sign_side: float in [-1,1]:
-			piece(p+axes.x*(width-.067)*sign_side*.5,Vector3(.073,.099,depth),STONE,axes)
-			piece(p+axes.z*(depth-.067)*sign_side*.5,Vector3(width-.14,.099,.073),STONE,axes)
-		for i in range(3):
-			var bush := MeshInstance3D.new()
-			bush.mesh = preload("res://world/buildings/Border.gd").new().build(i==1,false)
-			bush.position = p+axes.z*(i-1)*depth*.264+axes.x*(i%2-.5)*.224
-			bush.rotation.y = i*1.91
-			bush.scale = Vector3.ONE*(.87 if i==1 else 1.11)
-			add_child(bush)
-	finish_parts()
