@@ -6,6 +6,7 @@ import zlib
 import numpy as np
 import bath_path
 import grove
+import shrine_west
 import shrine_yard
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
@@ -75,6 +76,7 @@ def trails(routes, heights, trees, dest, paths):
     # [구역 E15]
     # [구역 E35]
     # [구역 E42]
+    shrine_west.wear(field,SCALE,ORIGIN)
     # [구역 끝]
     raw = np.rint(field*255).astype('u1').tobytes()
     dest.write_bytes(struct.pack('<4sII',b'TR12',WIDTH,HEIGHT)+zlib.compress(raw))

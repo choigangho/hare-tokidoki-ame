@@ -36,8 +36,8 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	front_lamp()
 	notice_board()
 	close("YardStone_")
-	garden_pines([[Vector3(278.6,22.9,-192.8),1.0],[Vector3(268.7,25.0,-201.0),1.35],[Vector3(265.6,25.0,-204.6),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
-	feet.append_array([Vector3(268.7,25.,-201.),Vector3(265.6,25.,-204.6),Vector3(276.7,25.05,-206.4)])
+	garden_pines([[Vector3(278.6,22.9,-192.8),1.0],[Vector3(263.4,25.0,-198.9),1.35],[Vector3(255.8,25.0,-204.9),1.1],[Vector3(276.7,25.05,-206.4),1.25]])
+	feet.append_array([Vector3(263.4,25.,-198.9),Vector3(255.8,25.,-204.9),Vector3(276.7,25.05,-206.4)])
 	finish_tubes(tubes,12)
 	close("YardSmall_")
 
@@ -135,9 +135,7 @@ func garden_pines(trees: Array) -> void:
 		for k in 5:
 			var side := Vector3(cos(bend+k*2.4),0,sin(bend+k*2.4))*.24
 			spine.append(foot+(Vector3.UP*(.75+k*.78)+side)*size)
-		for k in 5:
-			var thick := lerpf(.24,.09,k/4.)*size
-			span(spine[k],spine[k+1],thick,thick,["54463a","5d4e40"][k%2])
+		pine_trunk(spine,.155*size,.045*size)
 		for k in 13:
 			var t := .34+k*.054
 			var level: float = t*(spine.size()-1)
@@ -174,6 +172,41 @@ func garden_pines(trees: Array) -> void:
 	finish_cards("PineNeedles",80.)
 	node.multimesh = core
 	node.material_override = mat
+	add_child(node)
+
+# 마디 없이 휘어 오르는 소나무 줄기. 밑동은 조금 벌어진다.
+func pine_trunk(spine: Array,low: float,high: float) -> void:
+	const SIDES := 12
+	const PARTS := 6
+	var line := PackedVector3Array()
+	for k in spine.size()-1:
+		for i in PARTS:
+			line.append((spine[k] as Vector3).cubic_interpolate(spine[k+1],spine[maxi(k-1,0)],spine[mini(k+2,spine.size()-1)],float(i)/PARTS))
+	line.append(spine[-1])
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in line.size():
+		var t := float(i)/(line.size()-1)
+		var way := line[maxi(i-1,0)].direction_to(line[mini(i+1,line.size()-1)])
+		var side := way.cross(Vector3.BACK).normalized()
+		var up := side.cross(way)
+		var r := lerpf(low,high,t)*(1.+.45*pow(maxf(0.,1.-t*5.),2.))
+		for j in SIDES+1:
+			var angle := TAU*j/SIDES
+			var knot := 1.+.10*sin(angle*3.+i*1.3)+.09*sin(angle*5.-i*2.1)
+			tool.set_uv(Vector2(float(j)/SIDES,t*4.))
+			tool.add_vertex(line[i]+(side*cos(angle)+up*sin(angle))*r*knot)
+	for i in line.size()-1:
+		for j in SIDES:
+			var a := i*(SIDES+1)+j
+			for q: int in [a,a+1,a+SIDES+2,a,a+SIDES+2,a+SIDES+1]:
+				tool.add_index(q)
+	tool.generate_normals()
+	tool.set_material(part_material("s#46392f"))
+	var node := MeshInstance3D.new()
+	node.name = "PineTrunk"
+	node.mesh = tool.commit()
+	node.visibility_range_end = 140.
 	add_child(node)
 
 # 접시 갓을 씌운 가로등과 글 없는 돌기둥
