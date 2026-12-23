@@ -181,6 +181,7 @@ func run() -> void:
 		check_hill_end()
 		# [구역 E01]
 		check_stair_parking()
+		check_street_goods()
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		check_school_road()
@@ -2140,6 +2141,25 @@ func check_hill_end() -> void:
 	print("[town] 위 골목 어귀의 비탈과 계단 왕복 통과")
 
 # [구역 E01]
+# 본통 가게 앞에 내놓은 물건은 막고, 그 앞의 길은 양방향으로 비어 있어야 한다.
+func check_street_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("StreetGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 본통 가게 앞 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	for shift: float in [-1.6,0.,1.6]:
+		var route := PackedVector3Array()
+		for at: Vector2 in [Vector2(270.5,-74.6),Vector2(278.6,-78.0),Vector2(289.1,-82.1),Vector2(297.4,-85.6)]:
+			var p := at+Vector2(.383,.924)*shift
+			route.append(Vector3(p.x,walker.height_at(p),p.y))
+		lookout_round_trip(route)
+		if failed:
+			return
+	print("[town] 본통 가게 앞 세 줄 왕복 통과")
+
 # 육교 계단 발치. 세워 둔 자전거와 스쿠터는 막고, 그 사이로 계단을 오르내리는 길은 비어 있어야 한다.
 func check_stair_parking() -> void:
 	var walker := town.walker
