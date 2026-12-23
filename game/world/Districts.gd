@@ -78,6 +78,8 @@ func read_part(path: String) -> bool:
 		if kind in ["Paving","Masonry","Soil"]:
 			node.mesh = preload("res://world/districts/hillside/F6Section.gd").lower_surface(node.mesh)
 		node.material_override = finish(kind)
+		if label in ["Paving_3_-4","Paving_4_-4"]:
+			preload("res://world/districts/west/SchoolSideGate.gd").pave(node,materials)
 		node.visibility_range_end = RANGE.get(kind, 340.0)
 		node.visibility_range_end_margin = 6.0
 		if kind == "Coast":
@@ -309,7 +311,11 @@ func plant_groups(trees: Array) -> void:
 		if not batches.has(key):
 			batches[key] = []
 		var turn: float = tree[5]
-		var extent := Vector3.ONE*float(tree[4])
+		var extent: Vector3 = tree[4] if tree[4] is Vector3 else Vector3.ONE*float(tree[4])
+		if species in ["kusu","kaki","sakura"]:
+			extent = preload("res://world/districts/west/NorthRow.gd").canopy(p,extent)
+		if species=="kusu" or species=="kaki":
+			extent = preload("res://world/districts/west/SchoolParking.gd").canopy(p,extent)
 		if species=="shrub" and p.distance_squared_to(Vector3(231.327,2.949,-53.802))<.01:
 			p = Vector3(230.05,3.05,-54.04)
 			extent *= .58
@@ -335,9 +341,9 @@ func plant_groups(trees: Array) -> void:
 		# 전망 마루 아래의 두 녹나무. 높은 쪽 나무는 오른편에 남겨 항구를 감싼다.
 		if species=="kusu":
 			if p.distance_squared_to(Vector3(106.383,55.774,-164.665))<.01:
-				extent *= Vector3(.77,.68,.77)
+				extent *= Vector3(.70,.49,.70)
 			elif p.distance_squared_to(Vector3(103.902,55.228,-153.716))<.01:
-				extent *= Vector3(.86,.74,.86)
+				extent *= Vector3(.79,.54,.79)
 			elif p.distance_squared_to(Vector3(90.339,62.322,-163.761))<.01:
 				turn += .38
 		# 윗골목 뒤뜰의 녹나무는 비탈 아래에서 자라 잔디 쪽 가지를 높인다.

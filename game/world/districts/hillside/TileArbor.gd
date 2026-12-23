@@ -1,45 +1,37 @@
 extends "res://world/nature/Glory.gd"
+const TIN := "6e7976"
 ## B2353. 한쪽은 차도보다 높은 돌담 위, 다른 쪽은 아홉 단을 올라가며 보는 창.
 const CORNER := Vector3(113.51,31.05,-81.46)
-const RIM := "a87553"
-const CLAY := "905a42"
-const TIN := "6e7976"
 
 func plant() -> void:
 	var axis := Vector3(6.49,0,-3.99).normalized()
 	transform = Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),CORNER)
-	leaves.rng.seed = 2353
-	# 환기구와 전기 계량기 사이에만 지지대를 세운다.
-	for i in 3:
-		var x := -4.06+.61*i
-		piece(Vector3(x,.122,.313),Vector3(.552,.248,.278),CLAY)
-		piece(Vector3(x,.247,.313),Vector3(.592,.051,.329),RIM)
-		piece(Vector3(x,.273,.313),Vector3(.544,.01,.282),SOIL)
+	# N284에서 산 쪽으로 올려다보는 붉은 타일과 두 짝 창. 계단 쪽 창은 별도다.
+	var front := HareStructure.new()
+	add_child(front)
+	front.position.y = 1.14
+	var tile := preload("res://world/districts/hillside/BayLane.gd").brick_finish("rose_tile")
+	var skin := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(7.61,4.86,.09)
+	box.material = tile
+	skin.mesh = box
+	skin.position = Vector3(-3.805,2.45,.16)
+	add_child(skin)
+	for x: float in [-5.73,-2.23]:
+		front.piece(Vector3(x,2.16,.234),Vector3(2.56,1.72,.135),"793f38")
 		for side: float in [-1.,1.]:
-			piece(Vector3(x+side*.227,.044,.313),Vector3(.042,.084,.299),RIM)
-	var pipes := {}
-	for x: float in [-4.23,-3.44,-2.65]:
-		var post := Vector3(x,.246,.384)
-		var top := Vector3(x,2.93,.18)
-		tube(pipes,post.lerp(top,.5),.017,post.distance_to(top),WOOD,0.,atan2(top.z-post.z,top.y-post.y))
-		for y: float in [1.26,2.77]:
-			var z := .384-(y-.246)*.076
-			piece(Vector3(x,y,z*.5),Vector3(.027,.035,z+.026),FRAME)
-			tube(pipes,Vector3(x,y,z),.023,.035,FRAME)
-	for i in 7:
-		var y := .47+i*.38
-		tube(pipes,Vector3(-3.44,y,.386-(y-.246)*.076),.011,1.79,WOOD,PI*.5)
-	for i in 10:
-		var x := -4.22+i*.174
-		span(Vector3(x,.27,.372),Vector3(x,2.76,.19),.006,.006,"b4aa8d")
-		var tall: float = [1.64,2.37,2.54,1.84,1.22,.94,1.48,2.26,2.42,1.71][i]
-		climb(Vector3(x,.269,.377),tall,.074,i+1)
-	# 돌담의 빈 턱에는 화분이 밀려나지 않도록 낮은 턱을 둔다.
-	for i in 9:
-		piece(Vector3(-6.1+i*.497,.036,.556),Vector3(.49,.097,.104),"887f70")
-	finish_tubes(pipes,8)
-	finish_vines()
-	finish_parts()
+			front.piece(Vector3(x+.604*side,2.16,.312),Vector3(1.145,1.55,.043),"bec4c4")
+			for j in 12:
+				front.piece(Vector3(x+.604*side+(j-5.5)*.09,2.18,.337),Vector3(.034,1.48,.012),"a3a9aa")
+		front.piece(Vector3(x,1.31,.33),Vector3(2.67,.083,.36),"73372f")
+		for y: float in [1.42,1.94]:
+			front.piece(Vector3(x,y,.532),Vector3(2.54,.039,.039),"54403b")
+		for i in 16:
+			front.piece(Vector3(x+(i-7.5)*.162,1.68,.532),Vector3(.018,.55,.018),"54403b")
+		for side: float in [-1.,1.]:
+			front.piece(Vector3(x+1.24*side,1.94,.39),Vector3(.04,.04,.32),"54403b")
+	front.finish_parts()
 	stair_window()
 	for item: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
 		item.visibility_range_end = 45.
