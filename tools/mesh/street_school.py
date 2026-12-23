@@ -1,5 +1,5 @@
 """학교 앞 큰 계단 발치의 소품. 지붕 달린 마을 지도판, 공중전화, 블록 화단, 돌기둥, 붉은 갈고리등, 보행자 표지, 널 안내판,
-강관 전봇대와 버팀 기둥, 색 타일 판, 자전거 가로대, 길 끝 반사 기둥이다.
+강관 전봇대와 버팀 기둥, 색 타일 판, 길 끝 반사 기둥이다.
 
 형태는 거리 사진 N179·N189를 보고 잡았고 치수는 눈높이로 어림했다. 글과 지도 이름은 모두 지어냈으며 지도의 길은 tools/terrain/data 의 마을 자료를 그린다.
 """
@@ -158,11 +158,11 @@ def arch(w, top, r, n):
 @prop('phone_box', '반투명 덮개 안의 초록 공중전화. 폭 0.72 m, 깊이 0.62 m, 높이 2.02 m. 상표 없음')
 def _(p, far):
     n = 9 if far else 25; s = 1 if far else 3; m = 6 if far else 14
-    p.mat('steel', '#ffffff', .32, .65, tex=paint('#878c8b', 420, 256, streak=.22, dirt=.25, edge=.04, fade=.05)); p.mat('black', '#ffffff', .24, tex=paint('#222627', 421, 128, streak=.10, dirt=.05, edge=.02)); p.mat('rubber', '#15181a', .6); p.mat('conc', '#ffffff', .95, tex=stone_skin('#77756e', 422, 256, .15, .06)); p.mat('lime', '#ffffff', .36, tex=paint('#79b03f', 423, 256, streak=.10, dirt=.12, edge=.05, fade=.04)); p.mat('grey', '#5b625e', .5); p.mat('pale', '#d5d8d1', .4)
+    p.mat('steel', '#ffffff', .32, .65, tex=paint('#878c8b', 420, 256, streak=.22, dirt=.25, edge=.04, fade=.05)); p.mat('black', '#ffffff', .38, tex=paint('#222627', 421, 128, streak=.10, dirt=.05, edge=.02)); p.mat('rubber', '#15181a', .6); p.mat('conc', '#ffffff', .95, tex=stone_skin('#77756e', 422, 256, .15, .06)); p.mat('lime', '#ffffff', .36, tex=paint('#79b03f', 423, 256, streak=.10, dirt=.12, edge=.05, fade=.04)); p.mat('grey', '#5b625e', .5); p.mat('pale', '#d5d8d1', .4)
     p.mat('glass', '#8ea19f', .10, .0, alpha=.07); p.mat('shade', '#5f7371', .18, alpha=.26); p.mat('lamp', '#eeeadd', .4, emit='#4a463a')
     W, T, R, F, B = .345, 1.99, .325, -.30, .29; low = .52
     # 콘크리트 받침과 강판 기둥
-    p.rbox('conc', -.34, .34, -.28, .28, -.30, .06, r=.02, seg=s); p.rbox('steel', -.15, .15, .02, .22, .05, low, r=.012, seg=s); p.rbox('steel', -.19, .19, -.02, .26, .055, .075, r=.004, seg=1)
+    p.rbox('conc', -.34, .34, -.28, .28, -.30, .06, r=.02, seg=s); p.rbox('steel', -.15, .15, .02, .22, .05, low, r=.012, seg=s); p.rbox('rubber', -.19, .19, -.02, .26, .055, .075, r=.004, seg=1)
     p.rbox('steel', -W, W, F, B, low - .055, low, r=.016, seg=s)
     if not far: [bolt(p, 'steel', (x, -.02, .068), .008) for x in (-.16, .16)]
     # 뒤쪽에서 옆을 감싸는 둥근 투명판. 아래는 곧고 위는 반원이다.
@@ -456,17 +456,7 @@ def _(p, far):
             V = [(a, y + t[q], e) for q, (a, e) in enumerate(I)] + [(a, y + .003, e) for a, e in A] + [(a, -.168, e) for a, e in A]; F = [0, 1, 2, 0, 2, 3] + sum(([4 + q, 4 + (q + 1) % 4, (q + 1) % 4, 4 + q, (q + 1) % 4, q] for q in range(4)), []) + sum(([8 + q, 8 + (q + 1) % 4, 4 + (q + 1) % 4, 8 + q, 4 + (q + 1) % 4, 4 + q] for q in range(4)), []); p.add('tile', V, F, [f(q) for q in I] + [f(q) for q in A] * 2)
 
 
-# ---------------------------------------------------------------- 자전거 가로대와 길 끝 기둥
-@prop('rail_bike', '자전거를 막아 세우는 검은 갈색 쇠 가로대. 길이 1.50 m(로컬 x), 높이 0.98 m')
-def _(p, far):
-    s = 1 if far else 2; p.mat('iron', '#ffffff', .5, .25, tex=paint('#3a302b', 510, 256, streak=.2, rust=.55, dirt=.45, edge=.03)); p.mat('footing', '#ffffff', .95, tex=paint('#8a877f', 511, 128, dirt=.6, streak=0)); p.mat('zinc', '#777b79', .5, .4)
-    for x in (-.70, .70): p.rbox('iron', x - .034, x + .034, -.034, .034, -.1, .97, r=.006, seg=s); p.rbox('iron', x - .038, x + .038, -.038, .038, .965, .980, r=.005, seg=1); p.lathe_at('footing', x, 0, 0, [(.11, -.05), (.105, .012), (.05, .022)], 10 if far else 24)
-    for z in (.88, .62, .34):
-        p.rbox('iron', -.67, .67, -.019, .019, z - .026, z + .026, r=.005, seg=s)
-        if not far:
-            for x in (-.655, .655): p.box('iron', x - .02, x + .02, -.024, .024, z - .034, z + .034); bolt(p, 'zinc', (x, -.024, z), .005)
-
-
+# ---------------------------------------------------------------- 길 끝 기둥
 @prop('post_guide', '길 끝의 흰 반사 기둥. 높이 0.85 m. 주황 띠 두 줄')
 def _(p, far):
     n = 12 if far else 28; p.mat('white', '#ffffff', .45, tex=paint('#d4d3cb', 520, 256, streak=.3, dirt=.6, edge=0)); p.mat('amber', '#ffffff', .25, .1, tex=wear(Image.new('RGB', (128, 32), '#d2781f'), 521, .12, .2)); p.mat('rubber', '#ffffff', .8, tex=paint('#4a4b49', 522, 128, dirt=.6, streak=0, edge=0)); p.mat('zinc', '#8b8f8e', .5, .4)

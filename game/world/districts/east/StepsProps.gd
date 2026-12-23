@@ -94,7 +94,7 @@ func poles() -> void:
 	var out := way.cross(Vector3.UP).normalized()
 	gear.put("cable_joint",Transform3D(Basis(way,out.cross(way),out),last[0].lerp(last[1],t)-Vector3.UP*4.*.22*t*(1.-t)))
 
-# 갈색 집 기단 앞과 석축 모서리에 줄지어 세운 자전거, 줄 끝의 쇠 가로대
+# 갈색 집 기단 앞과 석축 모서리에 줄지어 세운 자전거
 func cycles() -> void:
 	var tints := ["4f7f86","2f3438","b5bcc0","345a86","8a3a36","5b6b4a"]
 	var house := Transform3D(Basis(HOUSE_S,Vector3.UP,HOUSE_S.cross(Vector3.UP)),HOUSE_NW)
@@ -104,10 +104,6 @@ func cycles() -> void:
 		var foot := ground(p.x,p.z,12.8)
 		stand("bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
 		feet.append(foot)
-	var end := house*Vector3(12.95,0,.92)
-	var rail := ground(end.x,end.z,12.5)
-	stand("rail_bike",rail,angle+PI*.5)
-	feet.append(rail)
 	for i in 2:
 		var foot := ground(242.75-.05*i,-153.4-i*.75,14.7)
 		stand("bike_city",foot+Vector3.UP*.03,1.25,["c9ccca","3f5f8a"][i])
