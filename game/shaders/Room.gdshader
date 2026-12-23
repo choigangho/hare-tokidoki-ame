@@ -21,6 +21,9 @@ void vertex() {
 	tint = COLOR.rgb*COLOR.rgb;
 }
 
+const float LOG_SPAN = 9.;
+uniform vec3 range = vec3(1.6,1.6,1.);
+
 float hash(vec2 p) {
 	return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);
 }
@@ -39,6 +42,19 @@ float seam(float x,float width) {
 	return (1.-smoothstep(width,width+w*1.2,d))*clamp(width*3./max(w,1e-5),0.,1.);
 }
 
+// 칠한 벽의 오톨도톨한 결. 위에서 빛이 비스듬히 스친다고 보고 밝고 어두운 쪽을 가른다.
+float relief(vec2 uv,float px,float size) {
+	float show = clamp(1.7-px/size*2.2,0.,1.);
+	if(show<=0.) return 0.;
+	vec2 p = uv/size;
+	return (noise(p)-noise(p+vec2(.22,.45)))*show;
+}
+
+// 빛 그림은 어두운 곳의 단계가 뭉개지지 않게 로그로 담았다(tools/rooms/make.py).
+vec3 unpack(vec3 v,float top) {
+	return (exp2(v*LOG_SPAN)-1.)/(exp2(LOG_SPAN)-1.)*top;
+}
+
 void fragment() {
 	vec3 n = normalize(facing);
 	vec3 base = tint;
@@ -46,6 +62,7 @@ void fragment() {
 	float shine = gloss;
 	float soft = blur;
 	float near = clamp(1.-fwidth(uv.x+uv.y)*90.,0.,1.);
+	float px = max(length(dFdx(uv)),length(dFdy(uv)));
 	if(kind==1 || kind==5 || kind==6) {
 		// 나무. 마룻널은 폭 9cm, 길이는 널마다 다르다.
 		vec2 q = uv;
@@ -76,17 +93,25 @@ void fragment() {
 	} else if(kind==3) {
 		// 벌레 먹은 무늬의 흡음 천장판 91×45cm
 		vec2 cell = uv/vec2(.91,.455);
-		float hole = smoothstep(.70,.80,noise(uv*vec2(95.,60.)))*near;
-		base *= 1.-.30*hole;
-		base *= .97+.05*hash(floor(cell));
+		// 짧은 벌레 자국과 바늘구멍. 멀어지면 평균 밝기로 옅어진다.
+		vec2 w = uv+vec2(noise(uv*38.),noise(uv*38.+9.))*.016;
+		float worm = smoothstep(.73,.82,noise(w*vec2(150.,88.)));
+		float pin = smoothstep(.80,.88,noise(uv*165.+4.));
+		float show = clamp(1.6-px*105.,0.,1.);
+		base *= 1.-mix(.05,.36*max(worm,pin*.8),show);
+		base *= 1.+.16*relief(uv,px,.012);
+		base *= .955+.09*hash(floor(cell));
 		base *= 1.-.32*max(seam(cell.x,.0032),seam(cell.y,.0064));
 		// 오래된 비 샌 자국 하나
 		float leak = length((spot.xz-vec2(9.6,1.3))*vec2(1.,1.25))+.10*noise(spot.xz*5.);
 		base = mix(base,base*vec3(.80,.70,.52),.55*smoothstep(.50,.42,leak)*(.35+.65*smoothstep(.30,.47,leak)));
 	} else if(kind==4 || kind==7) {
 		// 회벽과 페인트
-		float a = noise(uv*3.)*.5+noise(uv*11.)*.3+noise(uv*140.)*.2*near;
-		base *= .93+.14*a;
+		float a = noise(uv*1.3)*.6+noise(uv*4.1)*.4;
+		base *= .965+.07*a;
+		// 롤러로 바른 결. 가까이서는 좁쌀 같은 돌기, 조금 떨어지면 세로로 지나간 자국이 보인다.
+		base *= 1.+(kind==7 ? .16 : .22)*relief(uv,px,.0055)+(kind==7 ? .10 : .16)*relief(uv,px,.017);
+		base *= 1.+.030*(noise(uv*vec2(26.,1.1))-.5)*clamp(1.6-px*26.,0.,1.);
 		if(kind==7) {
 			float chip = smoothstep(.80,.83,noise(uv*13.)*.7+noise(uv*47.)*.3+.10*smoothstep(.22,.0,spot.y));
 			base = mix(base,vec3(.42,.38,.31),chip*.7);
@@ -122,6 +147,14 @@ void fragment() {
 		float a = noise(uv*vec2(7.,5.));
 		base *= .85+.5*a*noise(uv*40.);
 		soft += .22*a;
+	} else if(kind==16) {
+		// 벽돌 21×6cm. 한 줄씩 반 장 어긋난다.
+		float row = floor(uv.y/.07);
+		vec2 cell = vec2(uv.x/.22+.5*mod(row,2.),uv.y/.07);
+		float joint = max(seam(cell.x,.022),seam(cell.y,.07));
+		base *= .72+.50*hash(floor(cell)+3.);
+		base *= .88+.24*noise(uv*60.);
+		base = mix(base,vec3(.30,.28,.25),joint*.8);
 	}
 	float day_side = 1.;
 	vec4 lamp = lamps(spot);
@@ -129,13 +162,14 @@ void fragment() {
 	vec3 d = texture(map_day,at).rgb;
 	vec3 t = texture(map_tube,at).rgb;
 	vec3 s = texture(map_sun,at).rgb;
-	float r = texture(map_safe,at).r;
-	d *= d*1.6;
-	t *= t*1.6;
+	d = unpack(d,range.x);
+	t = unpack(t,range.y);
 	s *= s;
-	r *= r;
+	float r = unpack(texture(map_safe,at).rrr,range.z).r;
 	vec3 light = d*day+t*tube*lamp.x+s*sun+r*safe;
 	vec3 color = base*light;
+	// 한 화소보다 가는 모서리는 비침을 끈다. 켜 두면 멀리서 흰 점선으로 끊어져 보인다.
+	shine *= 1.-smoothstep(.12,.55,length(fwidth(facing)));
 	if(shine>.001) {
 		vec3 look = normalize(spot-eye);
 		vec3 m = n;
@@ -143,6 +177,9 @@ void fragment() {
 			m = normalize(n+vec3(noise(spot.xz*2.7)-.5,0.,noise(spot.zx*2.7+4.)-.5)*.009);
 		vec3 ray = reflect(look,m);
 		float edge = pow(1.-clamp(-dot(look,m),0.,1.),5.);
+		// 마루가 아니면 비스듬히 볼 때 번쩍이는 정도를 눌러 둔다. 가는 막대와 문틀 가장자리에 흰 점이 튀지 않는다.
+		if(kind!=5 && kind!=2)
+			edge = min(edge,.16);
 		// 어두운 틈에서는 비침도 죽는다.
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
 		color += mirror(spot,ray,soft)*(.045+.75*edge)*shine*open;
