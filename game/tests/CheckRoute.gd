@@ -2279,7 +2279,7 @@ func check_plaza_front() -> void:
 func check_shrine_fork() -> void:
 	var climb: Node3D = town.get_node("PassClimb")
 	var fork: Node3D = town.get_node("ShrineFork")
-	for line: Array in [climb.BIG_STONES.slice(1),climb.TIN_LINE,fork.BLOCK_LINE]:
+	for line: Array in [climb.BIG_STONES.slice(1),climb.TIN_LINE,climb.ROAD_END,fork.BLOCK_LINE]:
 		for i in line.size()-1:
 			for k in 6:
 				var p := (line[i] as Vector2).lerp(line[i+1],(k+.5)/6.)

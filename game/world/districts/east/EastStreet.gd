@@ -107,8 +107,7 @@ func sports_shop() -> void:
 	b(W*.5,1.2,-DEEP+.05,3.2,2.7,.04,"2e3230")
 	sash(.36,3.54,.02,2.10,-.52,4,"a9aca6","4c5550")
 	b(1.95,2.30,-.50,3.2,.36,.06,"c9c6ba")
-	for i in 5:
-		b(.75+i*.6,.62,-.42,.42,.52,.16,["3a5d8f","c8b23c","a33a30","e4e2da","2f6b4c"][i])
+	sports_goods()
 	b(W*.5,2.62,.16,W-.1,.22,.32,"b3ad9d")
 	# 2층 긴 창
 	sash(.64,3.28,4.88,6.22,-.16,4,"8f938f")
@@ -128,11 +127,58 @@ func sports_shop() -> void:
 	flag("み\nさ\nき",W-.22,3.80,.92,.112,.36,"f3ede0",7)
 	for y: float in [3.4,4.2]:
 		b(W-.22,y,.20,.05,.05,.40,IRON)
-	b(3.02,.30,.30,.62,.60,.42,"4a6a8a")
 	feet.append(wall*Vector3(3.02,0,.35))
 	close("Sports_")
 
 # --- 셔터 내린 1층과 초록 간판의 영어 학원 ----------------------------------
+
+# 유리문 앞 진열: 윗줄은 운동복, 가운데는 신발 두 칸, 아래는 공 그물통과 방망이통. 길에는 특가 수레.
+func sports_goods() -> void:
+	var goods := HareShopDisplay.new(wall)
+	goods.box(Vector3(1.95,2.02,-.30),Vector3(3.0,.022,.022),"b9bcb8")
+	var shirts := ["3a5d8f","e4e2da","a33a30","2f6b4c","d2b23f","2e3544","e4e2da"]
+	for i in shirts.size():
+		var x := .62+i*.44
+		goods.rod(Vector3(x,2.03,-.30),Vector3(x,1.95,-.30),.006,.006,"8d918d",5)
+		goods.cloth(Vector3(x,1.36,-.31),Vector2(.46,.60),HareShopDisplay.SHIRT,shirts[i],.05,.12*(i%3-1))
+		goods.box(Vector3(x,1.64,-.252),Vector3(.20,.035,.004),"f1efe6" if i in [0,2,3,5] else "3a5d8f")
+	for y: float in [.44,.80]:
+		goods.box(Vector3(1.32,y,-.27),Vector3(1.72,.025,.32),"c7bda5")
+		for i in 6:
+			goods.shoes(Vector3(.60+i*.29,y+.012,-.27),["e8e6de","3a5d8f","2c2f33","b9483a","e8e6de","4f7a5a"][(i+int(y*10.))%6],"efece2" if i%2 else "c98f4a")
+	for x: float in [.47,2.17]:
+		goods.box(Vector3(x,.42,-.27),Vector3(.03,.84,.32),"a89c82")
+	for i in 5:
+		goods.box(Vector3(.62+i*.33,.09,-.26),Vector3(.30,.13+.05*(i%2),.24),["d8743a","3a5d8f","e8e6de","2c2f33","b9483a"][i])
+	# 공을 담은 철망통
+	for i in 9:
+		var a := TAU*i/9.
+		goods.rod(Vector3(2.60+cos(a)*.27,0,-.28+sin(a)*.20),Vector3(2.60+cos(a)*.29,.62,-.28+sin(a)*.22),.007,.007,"a4a8a4",4)
+	for item: Array in [[-.12,.14,.02,.12,"f1efe8",""],[.12,.14,-.02,.12,"c8713a","3a2a22"],[.0,.35,.03,.12,"e5c84c","3a5d8f"],[-.11,.56,-.02,.12,"c8713a","3a2a22"],[.12,.57,.03,.12,"f1efe8","2f2f33"]]:
+		goods.ball(Vector3(2.60+item[0],item[1],-.28+item[2]),Vector3.ONE*(item[3] as float),item[4],item[5])
+	# 방망이통
+	goods.rod(Vector3(3.20,0,-.28),Vector3(3.20,.46,-.28),.15,.17,"4a5a4e",10)
+	for i in 5:
+		var a := TAU*i/5.
+		var top := Vector3(3.20+cos(a)*.16,.98+.03*(i%2),-.28+sin(a)*.10)
+		goods.rod(Vector3(3.20+cos(a)*.06,.40,-.28+sin(a)*.05),top,.018,.034,["c9a469","2c2f33","c9a469","b8bcbc","a33a30"][i])
+	# 길에 내놓은 특가 수레
+	for x: float in [2.74,3.30]:
+		for z: float in [.12,.46]:
+			goods.rod(Vector3(x,0,z),Vector3(x,.86 if z<.2 else .62,z),.013,.013,"8f9490",6)
+	for y: float in [.34,.62]:
+		goods.box(Vector3(3.02,y-.12,.29),Vector3(.58,.012,.36),"9aa09c")
+		for z: float in [.12,.46]:
+			goods.box(Vector3(3.02,y,z),Vector3(.58,.012,.012),"9aa09c")
+			goods.box(Vector3(3.02,y-.06,z),Vector3(.58,.010,.010),"9aa09c")
+	for i in 4:
+		goods.shoes(Vector3(2.82+i*.135,.51,.30),["3a5d8f","e8e6de","b9483a","2c2f33"][i])
+	for i in 8:
+		goods.ball(Vector3(2.80+(i%4)*.145,.27,.21+.15*(i/4)),Vector3.ONE*.062,["d9dc5a","f1efe8"][int(i%3==0)])
+	goods.paper(Vector3(3.02,.77,.13),Vector2(.44,.20),7,"e5c84c",1.2)
+	block("特価",3.02,.77,.142,.13,"b8322e",6)
+	goods.done("SportsGoods")
+	add_child(goods)
 
 func english_school() -> void:
 	plot(36.82,NORTH_LINE,true)
@@ -142,6 +188,7 @@ func english_school() -> void:
 	wrap_up(0,W,7.3,DEEP,"stain")
 	for i in 2:
 		shutter(.20+i*1.81,1.80,.0,2.34,"0#a39b86",-.22)
+	shut_notes([[1.10,1.55],[2.92,1.52]],-.198,"生徒募集中",[],1.8,"EnglishNotes")
 	b(W*.5,2.52,-.05,W-.3,.24,.30,"a29b8a")
 	b(W*.5-.12,3.42,.10,W-.55,1.16,.18,"cac5b7")
 	b(W*.5-.12,2.82,.10,W-.50,.05,.22,"9c978b")
@@ -216,9 +263,22 @@ func noodle_shop() -> void:
 	low()
 	easel(2.36,.62,.12,"262422","本日の品","efe8d5",41)
 	easel(3.52,.66,-.10,"262422","お品書き","efe8d5",42)
-	# 천을 덮은 받침
-	b(4.98,.62,.30,.78,1.24,.56,"dcc36a")
-	b(4.98,1.26,.30,.82,.03,.60,"e4cd78")
+	# 천을 덮은 받침. 앞자락에 주름이 지고 위에 국수 상자와 그릇을 얹었다.
+	b(4.98,.62,.30,.74,1.22,.52,"c9ae58")
+	b(4.98,1.24,.30,.82,.03,.60,"e4cd78")
+	var top := HareShopDisplay.new(wall)
+	for i in 13:
+		top.rod(Vector3(4.60+i*.063,.06+.02*(i%3),.565),Vector3(4.60+i*.063,1.24,.575),.030,.018,"dcc36a" if i%2 else "cfb45c",6)
+	for i in 8:
+		for x: float in [4.595,5.365]:
+			top.rod(Vector3(x,.07,.06+i*.068),Vector3(x,1.24,.06+i*.068),.030,.018,"d5bb62" if i%2 else "c6ab55",6)
+	for i in 3:
+		top.box(Vector3(5.12,1.30+i*.09,.28),Vector3(.38,.075,.30),"a87f4e")
+		top.box(Vector3(5.12,1.30+i*.09,.432),Vector3(.12,.022,.006),"4a3220")
+	for i in 5:
+		top.rod(Vector3(4.76,1.258+i*.032,.32),Vector3(4.76,1.30+i*.032,.32),.055,.095,"e9e2d0" if i%2 else "b8392f",10)
+	top.done("NoodleTop")
+	add_child(top)
 	b(4.66,1.42,.10,.34,1.5,.06,"b8302c")
 	feet.append_array([wall*Vector3(4.75,0,.30),wall*Vector3(5.2,0,.30)])
 	banner(5.72,.10,.35,"ひ\nさ\nご\n屋","c4302b","fbf0d0")

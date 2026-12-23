@@ -8,6 +8,7 @@ const WAY_Y := [33.22,33.35,34.95,36.75,38.02,38.40,37.95,37.32,37.10,36.98,36.8
 const BIG_STONES := [Vector2(243.95,265.2),Vector2(243.9,261.1),Vector2(247.2,261.7),Vector2(250.,262.25),Vector2(253.,262.85),Vector2(255.95,263.35)]
 const BIG_TOP := [36.35,36.40,36.80,37.25,37.80,38.35]
 const TIN_LINE := [Vector2(241.2,258.05),Vector2(244.5,258.4),Vector2(250.,259.55),Vector2(256.,260.85),Vector2(261.,261.95),Vector2(264.5,262.05),Vector2(267.5,261.),Vector2(271.,259.5),Vector2(275.1,261.05),Vector2(278.05,263.8),Vector2(280.1,265.5),Vector2(282.1,266.55)]
+const ROAD_END := [Vector2(241.25,258.05),Vector2(239.9,257.72),Vector2(238.3,257.55),Vector2(237.5,257.74)]
 const LEAF := ["47702f","5a8638","6d9943","3b5e29","7da64c"]
 static var nail_code: Shader
 var masses: Array[Transform3D] = []
@@ -30,6 +31,7 @@ func build_climb(village: Node3D,height: Callable) -> void:
 	tin_fence()
 	close("PassTin_")
 	low_corner()
+	road_end()
 	low_house()
 	close("PassLow_")
 	climb_green()
@@ -244,6 +246,22 @@ func tin_fence() -> void:
 
 # --- 서쪽 어귀 --------------------------------------------------------------
 
+## 찻길이 고개로 꺾이는 모퉁이. 비탈 앞에 비던 바닥을 잇고, 지붕 위로 트여 있던 길 끝을 턱과 흰 난간으로 막는다.
+## 줄은 tools/world/shrine_fork.py의 CORNER·CURB(여기서는 ROAD_END)와 같다. 사진이 없어 난간은 고개 너머의 것을 따랐다.
+func road_end() -> void:
+	var floor_line := [Vector2(240.02,257.7),Vector2(240.02,260.78),Vector2(241.15,260.78),Vector2(241.15,257.95)]
+	sheet([[floor_line.map(func(p: Vector2) -> Vector3: return Vector3(p.x,33.25,-p.y)),floor_line]],bright("p_conc_rough",2.4,Color(1.35,1.30,1.18)),"PassCorner")
+	prism([Vector2(239.8,257.62),Vector2(239.8,259.4),Vector2(241.3,259.4),Vector2(241.3,258.0)],30.0,33.19,"s#777265")
+	var line := ROAD_END
+	for i in line.size()-1:
+		var a := Vector3(line[i].x,32.05,-line[i].y)
+		var c := Vector3(line[i+1].x,32.05,-line[i+1].y)
+		span(a,c,.24,2.60,"s#8a8579")
+		for h: float in [33.72,34.10]:
+			gear.pipe([Vector3(a.x,h,a.z),Vector3(c.x,h,c.z)],.028,"e6e8e6",false)
+	for p: Vector2 in [Vector2(241.1,258.01),line[1],Vector2(239.1,257.635),line[2],Vector2(237.6,257.72)]:
+		gear.pipe([Vector3(p.x,33.3,-p.y),Vector3(p.x,34.12,-p.y)],.032,"dfe1df",false)
+
 # 아랫집 옆의 전봇대, 검은 난간, 쪽문
 func low_corner() -> void:
 	var pole := Vector3(242.4,33.2,-261.15)
@@ -303,8 +321,11 @@ func hip_tiles(x0: float,x1: float,z0: float,z1: float,u0: float,u1: float,v0: f
 		bar(a-Vector3.UP*.05,c-Vector3.UP*.05,.10,"4a4640")
 		bar(a+Vector3.UP*.07,e+Vector3.UP*.07,.15,"3a3e42")
 	var skin := gen("p_kawara_ibushi",1.8,true)
-	skin.albedo_color = Color(tint)*1.9
-	skin.roughness = .55
+	# 볕에서 골마다 희푸르게 번쩍이지 않게 이웃 기와의 밝기와 거칠기에 맞춘다.
+	skin.albedo_color = Color(tint)*Color(1.72,1.66,1.56)
+	skin.roughness = .92
+	skin.metallic_specular = .22
+	skin.normal_scale = .6
 	sheet(cells,skin,"PassTiles")
 
 # --- 풀과 덩굴 --------------------------------------------------------------
