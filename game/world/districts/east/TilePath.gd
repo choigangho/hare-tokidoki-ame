@@ -4,7 +4,7 @@ extends "res://world/districts/east/AlleyRow.gd"
 ## x는 집의 북쪽 모서리에서 남쪽으로, z는 길 쪽으로 잰다. 집 몸체와 지붕은 기존 B2482를 쓴다. 치수는 사진 비례로 추정했다.
 const HOUSE_NW := Vector3(243.2,0,-150.4)
 const HOUSE_S := Vector3(.1577,0,.9875)
-const DEEP_BROWN := "4#4a2c22"
+const DEEP_BROWN := "4#432e27"
 const PALE_SLAT := "4#86704f"
 # 길 가운데 선(동, 북)
 const ROUTE := [Vector2(240.2,131.6),Vector2(241.2,135.2),Vector2(241.9,137.6),Vector2(242.4,140.1),Vector2(242.3,142.6),Vector2(242.0,145.2),Vector2(241.7,147.7),Vector2(241.5,150.2),Vector2(241.3,152.6),Vector2(241.1,155.3)]
@@ -75,7 +75,7 @@ func paving_strip() -> void:
 		var row := []
 		# 동쪽은 집 기단까지 덮는다. 앞마당 쪽(첫 네 줄)은 난간 앞에서 멈춘다.
 		var east := 1.75 if p.y<136.8 else 2.35
-		for d: float in [HALF_WEST+.1,.75,0.,-.75,-1.35,-east]:
+		for d: float in [HALF_WEST+.28,1.3,.75,0.,-.75,-1.35,-east]:
 			var q := p+n*d
 			# 앞마당 쪽은 난간 밑의 턱을 넘어 풀밭 위에 뜨지 않게 당긴다.
 			while p.y<137.6 and d<-.8 and absf(floor_y(q,-9.)-middle)>.16:
@@ -84,10 +84,14 @@ func paving_strip() -> void:
 			var y := floor_y(q,middle) if absf(d)<1.4 else middle
 			if absf(y-middle)>.16:
 				y = middle
+			# 석축 밑에서는 옛 아스팔트가 비어져 나오지 않게 높은 쪽을 따르고 조금 더 덮는다.
+			if d>1.:
+				var near := floor_y(p+n*1.35,middle)
+				y = maxf(middle,near if absf(near-middle)<.16 else middle)+(.11 if d>1.4 else .035)
 			row.append([Vector3(q.x,y+.03,-q.y),Vector2(run,d)])
 		rows.append(row)
 	for i in steps:
-		for j in 5:
+		for j in 6:
 			var cell := [rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]]
 			for k: int in [0,1,2,0,2,3]:
 				tool.set_normal(Vector3.UP)
@@ -98,6 +102,19 @@ func paving_strip() -> void:
 	node.mesh = tool.commit()
 	node.material_override = tile_material()
 	add_child(node)
+	# 광장 네모돌과 만나는 자리의 화강암 띠, 울타리 첫 기둥 밑의 갓돌
+	var band := SurfaceTool.new()
+	band.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 131
+	for item: Array in [[Vector2(239.32,131.86),Vector2(242.28,131.04),5,.20,.0],[Vector2(242.34,131.02),Vector2(242.40,132.05),2,.20,.05]]:
+		for k in item[2]:
+			var a: Vector2 = (item[0] as Vector2).lerp(item[1],(k+.01)/item[2])
+			var c: Vector2 = (item[0] as Vector2).lerp(item[1],(k+.99)/item[2])
+			var from := Vector3(a.x,floor_y(a+Vector2(-.3,0) if a.x>242. else a,11.4)-.045+item[4],-a.y)
+			var to := Vector3(c.x,floor_y(c+Vector2(-.3,0) if c.x>242. else c,11.4)-.045+item[4],-c.y)
+			Stones.block(band,Transform3D(Basis.looking_at(to-from),(from+to)*.5),Vector3(item[3],.20,from.distance_to(to)),Color(["8d8f90","97999a","838688"][rng.randi()%3]),rng,.012)
+	Stones.blocks_done(band,self,surface_from,"TileBand",true)
 
 func tile_material() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -201,9 +218,8 @@ func brown_front() -> void:
 			b(x,(y-.4+14.42)*.5,.16,LONG/12.+.01,14.82-y,.34,"rubble")
 	b(LONG*.5+1.9,14.45,.20,LONG-3.8,.10,.42,"s#7d7a71")
 	b(LONG*.5,15.95,.04,LONG+.1,3.05,.12,DEEP_BROWN)
-	# 남쪽 끝 한 칸은 회반죽 이층이다(N179). 갈대발을 친 창이 아래위로 하나씩 있다.
-	b(11.1,15.95,.10,1.95,3.05,.10,MORTAR_WALL)
-	blind(11.15,16.0,.16,1.25,1.25)
+	# 남쪽 끝 한 칸은 볕에 바랜 세로 널벽이다(N160 h090).
+	planks(10.16,12.07,14.44,17.40,.13)
 	# 위층은 앞으로 나온다.
 	b(6.6,18.45,.36,11.0,1.95,.80,"2#9a8a6c")
 	b(6.6,17.44,.40,11.0,.10,.92,"5a4636")
@@ -212,8 +228,7 @@ func brown_front() -> void:
 	b(6.6,19.42,.40,11.1,.12,.95,"4a3b30")
 	for x: float in [2.6,6.6]:
 		pane(x-1.2,x+1.2,17.95,19.05,.77,3,"6b5a49")
-	b(10.75,18.45,.775,2.7,1.93,.03,MORTAR_WALL)
-	blind(10.75,18.52,.80,1.55,1.05)
+	planks(9.40,12.10,17.50,19.38,.775)
 	bar(Vector3(1.05,19.38,.88),Vector3(LONG+.1,19.38,.88),.10,"4a3c34")
 	# 유리문 네 짝
 	b(2.15,15.35,.11,4.15,2.10,.05,"2f2a25")
@@ -244,9 +259,25 @@ func brown_front() -> void:
 	b(10.10,15.9,.15,.10,3.0,.14,"5a4030")
 	pipe_at([Vector3(12.0,19.2,.86),Vector3(12.05,17.2,.62),Vector3(12.05,16.6,.24),Vector3(12.05,12.75,.24)],.05,"8d979f")
 	bar(Vector3(11.9,16.4,.15),Vector3(11.9,17.4,.80),.11,"6b4c2f")
-	b(9.05,14.22,.52,.75,.22,.42,"s#8d8878")
+	# 모서리 기둥 밑으로 튀어나온 주춧돌
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 160
+	Stones.block(st,wall*Transform3D(Basis(Vector3.UP,.10),Vector3(10.22,14.24,.46)),Vector3(.56,.30,.44),Color("7f6d55"),rng,.055)
+	Stones.blocks_done(st,self,surface_from,"HouseCornerStone")
 	south_end()
 	frame(HOUSE_NW,HOUSE_S)
+
+# 낡은 세로 널벽. 널마다 빛깔과 두께, 밑단이 조금씩 다르다.
+func planks(x0: float,x1: float,low: float,high: float,z: float) -> void:
+	const FADED := ["75634a","6b5a42","7e6a4d","65553f","716047"]
+	var n := roundi((x1-x0)/.155)
+	var wide := (x1-x0)/n
+	b((x0+x1)*.5,(low+high)*.5,z-.03,x1-x0,high-low,.05,"2f2519")
+	for i in n:
+		var drop := .012*((i*5)%3)
+		b(x0+(i+.5)*wide,(low+high-drop)*.5,z+.003*((i*7)%4),wide-.007,high-low+drop,.03,FADED[(i*3+i/4)%5])
 
 # 나무 틀에 갈대발을 내린 창. 발은 가운데가 조금 처지고 밑단이 창턱 위에 뜬다.
 func blind(x: float,y: float,z: float,wide: float,high: float) -> void:

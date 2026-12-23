@@ -292,6 +292,22 @@ def _(p, far):
                 with p.at(s * (R - .036), e * .0085, z, pitch=-90 * e): p.lathe('bolt', [(.0085, 0), (.0085, .005), (.0045, .007)], n=6, cap0=False)
 
 
+@prop('mouth_box_mark', '바닥에 흰 칠로 두른 매설함 자리. 0.52×0.46 m, 닳아서 군데군데 지워졌다. 바닥에 눕혀 쓴다', far=False)
+def _(p, far):
+    w, h = 832, 736; rng = np.random.default_rng(171)
+    im = Image.new('L', (w * 2, h * 2), 0); d = ImageDraw.Draw(im); a = 40
+    # 안쪽 귀퉁이는 롤러가 돌아가 둥글게 메워졌다.
+    d.polygon([(a, a), (2 * w - a - 60, a + 26), (2 * w - a, 2 * h - a - 30), (a + 34, 2 * h - a)], fill=255)
+    d.rounded_rectangle([a + 104, a + 110, 2 * w - a - 112, 2 * h - a - 120], 190, fill=0)
+    d.polygon([(w - 118, h - 96), (w + 104, h - 88), (w + 112, h + 92), (w - 108, h + 84)], fill=255)
+    m = np.asarray(im.resize((w, h), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2)), float) / 255
+    n = .45 * noise(w, h, 90, rng) + .30 * noise(w, h, 18, rng) + .25 * noise(w, h, 4, rng)
+    m *= np.clip((n - .30) * 9, 0, 1)
+    tone = (226 - 46 * noise(w, h, 40, rng) - 22 * noise(w, h, 5, rng))[..., None] * np.array([1., .985, .95])
+    art = Image.fromarray(np.dstack([tone, m * 255]).clip(0, 255).astype(np.uint8), 'RGBA').resize((416, 368), Image.LANCZOS)
+    p.mat('mark', '#ffffff', .85, tex=art, mask=True); p.face('mark', (-.26, -.23, .003), (1, 0, 0), (0, 1, 0), .52, .46, fit=True)
+
+
 # ---------------------------------------------------------------- 기둥에 달린 것
 
 @prop('siamese', '기둥에 묶은 붉은 송수구. 원점은 기둥 가운데의 바닥, 관은 앞(+Z)으로 0.15 m 나온다. 높이 2.3 m')

@@ -27,7 +27,7 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 # 광장의 네모돌을 계단 발치와 타일 길까지 이어 깐다(N189). 옛 아스팔트 조각과 도랑 덮개가 그 밑에 남는다.
 # 무늬는 Ground.gdshader가 땅의 자리로 그리므로 광장 돌과 줄이 맞는다.
 # 첫 변과 끝 변은 가운데 판석 띠의 줄눈(Ground.gdshader의 p.x 1.66)을 그대로 따라가 옛 돌을 모두 덮는다.
-const APRON := [Vector2(242.29,125.01),Vector2(240.13,127.89),Vector2(238.16,129.41),Vector2(238.08,129.80),Vector2(239.1,129.86),Vector2(239.16,132.0),Vector2(242.2,131.4),Vector2(242.62,130.6),Vector2(242.82,129.5),
+const APRON := [Vector2(242.29,125.01),Vector2(240.13,127.89),Vector2(238.16,129.41),Vector2(238.08,129.80),Vector2(239.17,129.86),Vector2(239.21,132.0),Vector2(242.2,131.4),Vector2(242.62,130.6),Vector2(242.82,129.5),
 	Vector2(242.74,128.1),Vector2(242.62,127.0),Vector2(243.08,125.3)]
 
 func ground_y(p: Vector2,fallback: float) -> float:
@@ -57,7 +57,9 @@ func apron(village: Node3D) -> void:
 					for q: Vector2 in tri:
 						# 판석 띠와 만나는 끝은 종잇장만큼만 띄운다.
 						var gap := minf(q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[1])),q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[-1])))
-						st.add_vertex(Vector3(q.x,ground_y(q,11.1)+lerpf(.007,.022,smoothstep(.05,.8,gap)),-q.y))
+						# 첫 단 밑으로 들어가는 자리는 단 앞의 바닥 높이를 쓴다.
+						var spot := q+Vector2(.24,0) if q.x<239.45 and q.y>129.8 else q
+						st.add_vertex(Vector3(q.x,ground_y(spot,11.1)+lerpf(.007,.022,smoothstep(.05,.8,gap)),-q.y))
 	var node := MeshInstance3D.new()
 	node.name = "PlazaApron"
 	node.mesh = st.commit()
@@ -85,7 +87,7 @@ func apron(village: Node3D) -> void:
 	Stones.blocks_done(edging,self,village,"ApronEdge",true)
 
 # 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
-const GRAIN := ["969189","a09a91","8a857d","a69f95","918b84","9b958d"]
+const GRAIN := ["8a8e92","95999c","7f8388","9a9da0","868a8e","909498"]
 const PATCH := "cbc8bf"
 
 func granite(lips: Array,village: Node3D,label: String) -> void:
@@ -96,6 +98,10 @@ func granite(lips: Array,village: Node3D,label: String) -> void:
 	for i in lips.size():
 		var a := foot_of(lips[i],0)
 		var c := foot_of(lips[i],1)
+		# 양 끝을 옆 담과 갓돌 밑으로 조금 넣어 밑바탕이 드러나지 않게 한다.
+		var over := (c-a).normalized()*.11
+		a -= over
+		c += over
 		var up := Vector3(lips[i][6],0,-lips[i][7]).normalized()
 		var deep := .42
 		if i+1<lips.size():
@@ -134,7 +140,7 @@ func slab(st: SurfaceTool,from: Vector3,to: Vector3,up: Vector3,deep: float,tone
 		var p := (from+along*.006).lerp(to-along*.006,float(i)/n)
 		var chip := rng.randf_range(0.,.012)+(.022 if rng.randf()<.08 else 0.)
 		# 앞면 아래, 앞면 위, 닳은 모서리, 디딤면 가운데, 안쪽 구석
-		rows.append([p-up*.035-Vector3.UP*.20,p-up*(.037-chip*.4)-Vector3.UP*(.016+chip),p-up*(.018-chip)+Vector3.UP*.012,
+		rows.append([p-up*.035-Vector3.UP*.29,p-up*(.037-chip*.4)-Vector3.UP*(.016+chip),p-up*(.018-chip)+Vector3.UP*.012,
 			p+up*deep*.55+Vector3.UP*rng.randf_range(.014,.019),p+up*(deep-.02)+Vector3.UP*.018])
 	var shade := [grime,tone,worn,tone,grime]
 	for i in n:

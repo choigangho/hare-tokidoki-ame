@@ -3,6 +3,8 @@
 - p_stone_yatsumi: 네모난 자연석을 비스듬히 쌓고 흰 모르타르로 메운 벽. 한 변 2.5 m로 이어 붙는다.
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
+- p_stone_grain: 줄눈 없는 화강암 결. CarvedWall.gd가 입체로 쌓는 돌에 입힌다. 한 변 1.6 m로 이어 붙는다.
+- p_conc_pebbled: 겉이 닳아 잔돌이 드러난 시멘트. WornSteps.gd의 계단. 한 변 1.2 m로 이어 붙는다.
 - p_stone_aged: 비스듬히 쌓은 누런 막돌(N017). 틈이 좁고 흙과 이끼가 끼었으며 검은 물때가 앉았다. 한 변 3 m로 이어 붙는다.
 - p_conc_streaked: 검은 물때가 흘러내린 난간벽 시멘트(N017). 한 변 2.4 m로 이어 붙는다.
 - p_asphalt_worn: 닳아서 굵은 자갈이 드러난 비탈길 아스팔트(N017). 한 변 1.6 m로 이어 붙는다.
@@ -241,6 +243,26 @@ def aged():
     save('p_stone_aged',joint*(1-mix)+color*mix,slope(height,metre,True))
 
 
+def grain():
+    # 줄눈 없는 화강암 결. 돌의 색은 CarvedWall.gd가 점 색으로 곱하므로 밝고 옅게 둔다.
+    n,size = 1024,1.6
+    rng = np.random.default_rng(23)
+    broad = noise(rng,(n,n),[(90,1.),(30,.6)],True)
+    lump = noise(rng,(n,n),[(22,1.),(9,.6)],True)
+    chip = noise(rng,(n,n),[(4.5,1.),(2.2,.6)],True)
+    fine = noise(rng,(n,n),[(1.3,.9),(.6,.6)],True)
+    # 정으로 떼어 낸 면의 각진 자국
+    ridge = -np.abs(noise(rng,(n,n),[(16,1.),(7,.4)],True))
+    color = np.array([222,219,211],float)/255*(1+.055*broad+.05*lump+.06*chip+.075*fine)[...,None]
+    dark = np.clip(fine-1.35,0,1)[...,None]*.55
+    color = color*(1-dark)+np.array([70,66,60],float)/255*dark
+    stain = np.clip(.55*broad+.45*lump+.40*chip-.30,0,1)[...,None]*.72
+    color = color*(1-stain)+np.array([104,102,95],float)/255*stain
+    warm = np.clip(noise(rng,(n,n),[(48,1.),(14,.6)],True)-.75,0,1)[...,None]*.25
+    color = color*(1-warm)+np.array([205,168,112],float)/255*warm
+    save('p_stone_grain',color,slope(.0035*ridge+.0022*lump+.0016*chip+.0004*fine,size/n,True))
+
+
 def streaked():
     n,size = 1024,2.4
     rng = np.random.default_rng(18)
@@ -266,7 +288,7 @@ def worn():
     inside = ((dist[:,1]-dist[:,0])/(n/side)).reshape(n,n)
     stone = np.clip(inside*3.2,0,1)
     shade = rng.normal(0,1,len(grid))[which]
-    broad = noise(rng,(n,n),[(80,1.),(26,.6)],True)
+    broad = noise(rng,(n,n),[(24,1.),(9,.7)],True)
     fine = noise(rng,(n,n),[(1.1,1.)],True)
     # 자갈 몇 알은 밝게 드러나고, 사이는 검은 아스팔트로 찬다.
     bare = np.clip(shade*.5+.18*broad+.25,0,1.4)*stone
@@ -274,6 +296,31 @@ def worn():
     color = np.dstack([level*1.01,level,level*.985])/255
     height = stone*(.0016+.0011*np.clip(shade,-1,2))+.0002*fine
     save('p_asphalt_worn',color,slope(height,size/n,True))
+
+
+def pebbled():
+    # 겉이 닳아 잔돌이 드러난 시멘트. 계단과 비탈길에 쓴다.
+    n,size = 1024,1.2
+    rng = np.random.default_rng(29)
+    side = 130
+    grid = (np.stack(np.meshgrid(np.arange(side),np.arange(side)),2).reshape(-1,2)+rng.uniform(0,1,(side*side,2)))*(n/side)
+    many = np.concatenate([grid+[a*n,b*n] for a in (-1,0,1) for b in (-1,0,1)])
+    y,x = np.mgrid[0:n,0:n].astype(float)
+    dist,near = cKDTree(many).query(np.stack([x,y],2).reshape(-1,2),k=2)
+    which = (near[:,0]%len(grid)).reshape(n,n)
+    stone = np.clip(((dist[:,1]-dist[:,0])/(n/side)).reshape(n,n)*2.6,0,1)
+    shade = rng.normal(0,1,len(grid))[which]
+    warm = rng.normal(0,1,len(grid))[which]
+    broad = noise(rng,(n,n),[(80,1.),(26,.6)],True)
+    lump = noise(rng,(n,n),[(14,1.),(5,.6)],True)
+    fine = noise(rng,(n,n),[(1.1,1.)],True)
+    # 덜 닳은 자리는 매끈한 시멘트가 남아 잔돌을 덮는다.
+    bare = np.clip(.55+.42*broad+.30*lump,0,1)*stone
+    color = np.array([186,180,166],float)/255*(1+.045*broad+.06*lump+.05*fine)[...,None]
+    grit = np.dstack([164+30*shade+9*warm,160+30*shade+3*warm,150+30*shade-7*warm])/255
+    color = color*(1-.62*bare[...,None])+grit*.62*bare[...,None]
+    color *= (1-.30*np.clip(.55+.42*broad+.30*lump,0,1)*(1-stone))[...,None]
+    save('p_conc_pebbled',color,slope(bare*(.0011+.0006*np.clip(shade,-1,2))+.0009*lump+.0002*fine,size/n,True))
 
 
 def blocks():
@@ -419,8 +466,10 @@ if __name__=='__main__':
     quoin()
     ishigaki()
     aged()
+    grain()
     streaked()
     worn()
+    pebbled()
     blocks()
     rust()
     bank()
