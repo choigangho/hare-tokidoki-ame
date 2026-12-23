@@ -74,6 +74,10 @@ func run() -> void:
 	town.sunlight.shadow_enabled = false
 	town.process_mode = Node.PROCESS_MODE_DISABLED
 	var batch: HareBatch = town.fresh_look.batch if town.fresh_look and "--batch" in OS.get_cmdline_user_args() else null
+	if batch:
+		# 묶은 부재는 제 거리보다 조금 더 멀리까지 남는다. 모양만 견주도록 양쪽 다 끝까지 그린다.
+		for node: GeometryInstance3D in batch.hidden+batch.get_children():
+			node.visibility_range_end = 0.
 	var out := option("--out","")
 	var failed := 0
 	var worst := 0.
@@ -105,8 +109,7 @@ func run() -> void:
 					bad += 1
 		var share := float(bad)/(shots[0].get_width()*shots[0].get_height())
 		worst = maxf(worst,share)
-		# 묶은 부재는 제 거리보다 조금 더 멀리까지 남는다.
-		if share>ALLOWED*(3. if batch else 1.):
+		if share>ALLOWED:
 			failed += 1
 			print("[hidden] %.2f,%.2f,%.0f 화면의 %.3f%% 가 다름" % [spot[0],spot[1],spot[2],share*100.])
 			if out!="":
