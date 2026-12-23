@@ -73,6 +73,7 @@ import hill_end
 # [구역 E15]
 # [구역 E35]
 # [구역 E42]
+import shrine_west
 # [구역 끝]
 import summit
 import west_view
@@ -943,6 +944,7 @@ def bake(tmp):
     # [구역 E15]
     # [구역 E35]
     # [구역 E42]
+    shrine_west.plants(trees)
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.

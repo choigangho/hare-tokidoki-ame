@@ -178,6 +178,7 @@ func run() -> void:
 		# [구역 E15]
 		# [구역 E35]
 		# [구역 E42]
+		check_shrine_west()
 		# [구역 끝]
 		check_school_steps()
 		check_tile_path()
@@ -1971,6 +1972,40 @@ func check_hill_end() -> void:
 # [구역 E15]
 # [구역 E35]
 # [구역 E42]
+# 돌단 위에서 의자 앞을 지나 비석 줄, 도구 선반과 작은 사당 앞, 녹나무 뒤 숲길로 가고 석등 사이로 社務所 앞까지
+func check_shrine_west() -> void:
+	var walker := town.walker
+	var ways := [
+		[Vector2(271.6,203.9),Vector2(268.2,203.2),Vector2(267.3,199.2),Vector2(265.4,197.2),Vector2(261.6,197.25),Vector2(260.3,198.2)],
+		[Vector2(271.6,203.9),Vector2(268.2,203.8),Vector2(264.6,205.0),Vector2(260.4,205.3),Vector2(256.4,203.0),Vector2(252.6,203.6)],
+		[Vector2(270.6,205.9),Vector2(267.0,208.4),Vector2(263.9,211.6)]]
+	for way: Array in ways:
+		for shift: float in [-.15,0.,.15]:
+			var route := PackedVector3Array()
+			for p: Vector2 in way:
+				route.append(Vector3(p.x+shift,0,-p.y))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 신사 마당 서쪽 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	# 의자, 비석, 사당 기단, 석등은 뚫고 지나가지 않는다.
+	walker.foot_y = 25.05
+	for p: Vector2 in [Vector2(265.62,200.25),Vector2(264.42,202.2),Vector2(267.25,195.75),Vector2(258.4,198.2),Vector2(265.35,212.95),Vector2(261.05,211.35)]:
+		if not walker.near_obstacle(Vector2(p.x,-p.y)):
+			push_error("[town] 신사 마당 서쪽 물건을 뚫고 지나감 "+str(p))
+			failed = true
+			return
+	print("[town] 신사 마당 서쪽 세 갈래 세 줄 왕복과 물건 충돌 통과")
+
 # [구역 끝]
 
 func check_stationery() -> void:
