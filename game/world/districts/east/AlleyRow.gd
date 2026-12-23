@@ -421,21 +421,34 @@ func wet_glass(x0: float,x1: float,y0: float,y1: float,z: float) -> void:
 # 갈색 집 동쪽의 자전거 자리(N132 h090): 비치는 골판 차양, 군데군데 벗겨진 벽, 기댄 널빤지
 func bike_nook() -> void:
 	const RUST := "4a3528"
-	const BACK := -1.30
+	# 기존 집의 널벽(-0.72) 바로 앞에 사진의 벗겨진 벽을 세운다.
+	const BACK := -.70
 	# 안쪽 낮은 집: 때 탄 크림색 벽과 푸른 기와
-	b(27.6,18.35,BACK,2.6,2.50,.10,"2#b3a78c")
-	shed_roof(26.35,28.88,BACK+.38,-3.6,19.66,20.55,"44546c","596a84",.24)
+	b(27.6,18.35,BACK-.01,2.6,2.50,.08,"2#8d8a82")
+	worn_wall(26.32,28.86,17.2,19.6,BACK+.035)
+	shed_roof(26.35,28.88,BACK+.38,-3.6,19.66,20.55,"39424f","4a5563",.24)
 	b(27.6,19.62,BACK+.40,2.5,.09,.08,GUTTER)
 	b(28.30,18.85,BACK+.055,.86,.70,.03,"2a2622")
-	for i in 5:
-		b(27.96+i*.17,18.85,BACK+.075,.12,.66,.02,["7a4a2c","6b3f26","84532f"][i%3])
+	# 갈대발을 댄 창 앞의 가는 나무 창살
+	b(28.12,18.88,BACK+.066,.46,.62,.012,"7a6446")
+	for i in 11:
+		b(28.12,18.60+i*.056,BACK+.074,.46,.008,.006,"4d3d2a")
+	for i in 9:
+		b(27.93+i*.093,18.85,BACK+.10,.026,.80,.026,"46342a")
 	for x: float in [27.86,28.74]:
 		b(x,18.85,BACK+.09,.05,.86,.05,"4f3b2c")
 	for y: float in [18.46,19.24]:
 		b(28.30,y,BACK+.09,.94,.05,.05,"4f3b2c")
 	for x: float in [27.55,28.8]:
 		b(x,18.40,BACK+.06,.08,2.40,.05,"5a4433")
-	b(27.10,18.70,BACK+.056,.80,1.30,.012,"b9bfba")
+	# 흐린 유리를 끼운 알루미늄 문(N128 h135)
+	b(26.86,18.45,BACK+.05,.78,1.98,.03,"a3a7a6")
+	b(26.86,18.86,BACK+.07,.68,.98,.012,"b4bfba")
+	b(26.86,17.94,BACK+.07,.68,.76,.012,"3a3f3e")
+	# 창 밑을 지나는 회색 수도관과 꼭지, 계량기 함
+	pipe_at([Vector3(27.42,18.12,BACK+.12),Vector3(27.42,18.30,BACK+.12),Vector3(28.78,18.36,BACK+.12),Vector3(28.78,17.5,BACK+.12)],.022,"7f8587")
+	pipe_at([Vector3(27.58,18.31,BACK+.12),Vector3(27.58,18.05,BACK+.14)],.018,"7f8587")
+	b(28.66,19.12,BACK+.12,.20,.30,.10,"9aa3a6")
 	# 녹슨 각관 틀에 얹은 반투명 골판
 	const LOW := 19.42
 	const HIGH := 19.86
@@ -454,11 +467,58 @@ func bike_nook() -> void:
 	b(27.6,17.44,.17,2.4,.08,.16,"s#6f6b62")
 	for i in 5:
 		b(27.05+i*.36,17.50,-.35,.30,.04,.90,["5d5347","4f473d"][i%2])
-	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,1.02),Vector3(27.72,17.53,-.42)),"c23558")
-	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,.86),Vector3(28.22,17.53,-.55)),"d8b63a")
+	# 푸른 방수포를 씌운 작은 자전거
+	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,.55).scaled(Vector3.ONE*.72),Vector3(27.22,17.53,-.18)),"2a3f63")
+	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,.30),Vector3(28.02,17.53,-.20)),"d8b63a")
 	tube(tubes,wall*Vector3(28.45,17.66,-.08),.095,.22,"9da07c")
-	b(26.95,17.72,-.72,.42,.34,.32,"6a5a48")
-	b(26.95,17.95,-.70,.46,.12,.36,"3d5a66")
+
+# 회벽이 군데군데 벗겨져 속이 드러난 벽(N128 h180). 위는 때 탄 크림색, 가운데는 회색 바탕과 황토, 아래는 시멘트다.
+func worn_wall(x0: float,x1: float,low: float,high: float,z: float) -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+varying vec3 at;
+uniform sampler2D grain: source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+float dice(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float wash(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(dice(i),dice(i+vec2(1,0)),f.x),mix(dice(i+vec2(0,1)),dice(i+vec2(1,1)),f.x),f.y);
+}
+void vertex() { at = VERTEX; }
+void fragment() {
+	vec2 p = at.xy;
+	float ragged = wash(p*5.)*.55+wash(p*13.)*.30+wash(p*37.)*.15;
+	float h = p.y+(ragged-.5)*.55;
+	float fine = texture(grain,p*.9).r;
+	vec3 cream = mix(vec3(.44,.42,.35),vec3(.33,.30,.23),smoothstep(.45,.85,wash(p*vec2(3.,1.2))));
+	vec3 base = mix(vec3(.105,.115,.125),vec3(.17,.175,.175),ragged);
+	vec3 mud = vec3(.30,.215,.125)*(.75+.5*wash(p*21.));
+	vec3 cement = mix(vec3(.20,.20,.19),vec3(.29,.285,.265),wash(p*2.3));
+	vec3 col = mix(mud,base,smoothstep(18.38,18.41,h));
+	col = mix(col,cream,smoothstep(18.62,18.64,h));
+	col = mix(cement,col,smoothstep(18.20,18.22,p.y+(ragged-.5)*.12));
+	col *= .78+.42*fine;
+	ALBEDO = col*mix(.62,1.,smoothstep(17.3,17.9,p.y));
+	ROUGHNESS = .95;
+	SPECULAR = .2;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("grain",grain)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3(x0,low,z),Vector3(x0,high,z),Vector3(x1,high,z),Vector3(x0,low,z),Vector3(x1,high,z),Vector3(x1,low,z)]:
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(v)
+	var node := MeshInstance3D.new()
+	node.name = "NookWall"
+	node.mesh = st.commit()
+	node.material_override = mat
+	node.transform = wall
+	add_child(node)
 
 # 비치는 골판. 한 장으로 골을 만들고 그늘은 옅게 진다.
 func clear_sheet(x0: float,x1: float,low: float,high: float,front: float,back: float) -> void:
@@ -471,7 +531,7 @@ func clear_sheet(x0: float,x1: float,low: float,high: float,front: float,back: f
 			st.add_vertex(wall*Vector3(lerpf(x0,x1,float(k[0])/n),lerpf(low,high,k[1])+ridge,lerpf(front,back,k[1])))
 	st.generate_normals()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("cfd6d4a8")
+	mat.albedo_color = Color("cfd0c4b8")
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = .35
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
