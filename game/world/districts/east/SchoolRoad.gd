@@ -306,7 +306,9 @@ func round_bush(at: Vector3,r: float) -> void:
 	node.mesh = ball
 	node.position = at
 	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	needles(leaf_shade(150,.13),[Transform3D(Basis.from_scale(Vector3.ONE*r*.95),at)],"2f4a24",true)
 	# 상자 잎 대신 솔잎과 같은 가벼운 다발을 겉에 두른다.
 	var tufts := {"3f6230":[],"4b7038":[],"36562b":[],"6b8a48":[]}
 	for i in 900:

@@ -7,6 +7,7 @@ const BANK_BACK := [Vector2(305.95,249.0),Vector2(305.4,251.1),Vector2(304.8,253
 const BANK_TOP := [26.75,27.0,27.05,27.1,27.25,27.6]
 const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.45,256.5)]
 const END_LINE := [Vector2(346.6,258.25),Vector2(347.35,258.5),Vector2(347.95,259.3),Vector2(347.75,260.6),Vector2(347.35,262.2)]
+const LITTER := ["8a7347","a08a58","6d5a38","75713f"]
 
 func build_back(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -31,7 +32,7 @@ func build_back(village: Node3D,height: Callable) -> void:
 	wall_end()
 	under_steps()
 	bamboo()
-	finish_cards("BackLeaves",70.)
+	finish_cards("BackLeaves",70.,{"5d7f3b":"leaf","76964c":"leaf","4b6b31":"leaf"})
 	finish_tubes(tubes,8)
 	gear.finish()
 	close("BackSmall_")
@@ -66,27 +67,39 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.035,-m.y),Vector3(next.x,path_y(next)+.035,-next.y),.012,.004,"4d4a41")
+			span(Vector3(m.x,path_y(m)+.035,-m.y),Vector3(next.x,path_y(next)+.035,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
-	var skin := gen("p_mortar_old",2.8,true,"b9b5a9")
+	var skin := gen("p_bank_mortar",3.0,true)
 	var low := BANK_LINE.map(func(p: Vector2) -> float: return 25.6 if p.y<256. else 26.0)
 	strip_sheet(BANK_LINE,low,BANK_TOP,1.,.16,skin,"BackWall")
 	for i in BANK_LINE.size()-1:
 		var a: Vector2 = BANK_LINE[i]
 		var c: Vector2 = BANK_LINE[i+1]
-		span(Vector3(a.x+.10,BANK_TOP[i]+.02,-a.y),Vector3(c.x+.10,BANK_TOP[i+1]+.02,-c.y),.28,.10,"s#97938a")
+		span(Vector3(a.x+.10,BANK_TOP[i]+.02,-a.y),Vector3(c.x+.10,BANK_TOP[i+1]+.02,-c.y),.20,.05,"s#6f6d62")
 		var b0: Vector2 = BANK_BACK[i]
 		var b1: Vector2 = BANK_BACK[i+1]
 		var y := minf(BANK_TOP[i],BANK_TOP[i+1])
 		prism([a+Vector2(.05,0),a.lerp(b0,.5),c.lerp(b1,.5),c+Vector2(.05,0)],24.6,y-.02,"s#5a5638")
 		prism([a.lerp(b0,.5),b0,b1,c.lerp(b1,.5)],24.6,y+.28,"s#55512f")
-	# 비탈에 박힌 돌과 흘러내린 시멘트
-	for i in 16:
-		var k := i%5
-		var p: Vector2 = (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],dice.randf())
-		piece(Vector3(p.x+.35+dice.randf()*.3,BANK_TOP[k]+.02,-p.y),Vector3(dice.randf_range(.2,.42),.22,dice.randf_range(.2,.36)),["s#8f8b7e","s#a19c8e"][i%2],Basis(Vector3.UP,dice.randf()*TAU))
+	# 흙 위에 쌓인 댓잎과 옹벽을 넘어 늘어진 풀
+	for i in 620:
+		var t := dice.randf()*4.98
+		var k := int(t)
+		var deep := dice.randf_range(.03,.62)
+		var p: Vector2 = (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t-k).lerp((BANK_BACK[k] as Vector2).lerp(BANK_BACK[k+1],t-k),deep)
+		var y: float = minf(BANK_TOP[k],BANK_TOP[k+1])+(.30 if deep>.5 else 0.)
+		card(Vector3(p.x,y+dice.randf_range(0.,.03),-p.y),Vector3(.030,.15,.006),LITTER[i%4],Basis.from_euler(Vector3(PI*.5+dice.randf_range(-.35,.35),dice.randf()*TAU,0)))
+	for i in 15:
+		var t := dice.randf()*4.98
+		var k := int(t)
+		var p: Vector2 = (BANK_LINE[k] as Vector2).lerp(BANK_LINE[k+1],t-k)
+		var y: float = lerpf(BANK_TOP[k],BANK_TOP[k+1],t-k)
+		var long := dice.randf_range(.18,.55)
+		for j in int(long*70.):
+			var f := dice.randf()
+			card(Vector3(p.x-.03-.05*dice.randf(),y+.07-long*f,-p.y+dice.randf_range(-.13,.13)*(1.-f*.6)),Vector3(.032,.060,.006),["5d7f3b","76964c","4b6b31"][j%3],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),-PI*.5+dice.randf_range(-.8,.8),dice.randf_range(2.4,3.8))))
 	# 돌계단 갈림길 밑으로 땅이 비치던 틈
 	prism([Vector2(299.2,260.2),Vector2(300.4,259.0),Vector2(301.6,259.2),Vector2(302.9,262.2),Vector2(301.9,267.6),Vector2(299.2,267.6)],23.0,27.2,"s#55512f")
 
