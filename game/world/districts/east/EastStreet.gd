@@ -594,6 +594,34 @@ func news_shop() -> void:
 		load_box(tail,.18,["e3c98a","5c6a60","d9763a","e0962f","d9763a"][i])
 		feet.append_array([wall*Vector3(x,0,.55),wall*Vector3(x,0,1.05),wall*Vector3(x+.1,0,1.55)])
 	close("News_")
+	news_mat()
+
+# 보급소 앞에 깐 검은 깔개(N233). 비탈진 바닥을 따라 놓는다.
+func news_mat() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cells := []
+	for i in 14:
+		var row := []
+		for j in 6:
+			var p := wall*Vector3(.30+i*.41,0,.10+j*.42)
+			row.append(Vector3(p.x,level(Vector2(p.x,p.z),ground,{})+.034,p.z))
+		cells.append(row)
+	for i in 13:
+		for j in 5:
+			for k: Array in [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]]:
+				tool.add_vertex(cells[k[0]][k[1]])
+	tool.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("3b3936")
+	mat.roughness = .97
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.name = "NewsMat"
+	node.mesh = tool.commit()
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 # 오토바이 뒤의 살 달린 배달 상자
 func load_box(at: Vector3,turn: float,tint: String) -> void:
