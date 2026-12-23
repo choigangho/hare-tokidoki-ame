@@ -264,7 +264,7 @@ static func at_foot_wall(flat: Vector2) -> bool:
 	var right := Vector2(18.60,-4.66).normalized()
 	var x := delta.dot(right)
 	var t := delta.dot(Vector2(right.y,-right.x))
-	if x<-.338 and x>-.76 and absf(t-5.39)<.224:
+	if x<-.338 and x>-.76 and absf(t-5.908)<.224:
 		return true
 	if x<-.56 and x> -3.57:
 		return t>.06 and t<2.25
@@ -274,20 +274,20 @@ static func at_foot_wall(flat: Vector2) -> bool:
 
 # N257. 긴 참의 아래쪽은 선로가 보이고 위쪽은 처마가 겹친다.
 func inner_lane(plants: Array) -> void:
-	piece(Vector3(0,6.955,-5.275),Vector3(1.185,.01,1.25),PLASTER)
-	piece(Vector3(-.186,6.961,-5.664),Vector3(.29,.004,.45),"534e48",Basis(Vector3.UP,.058))
+	piece(Vector3(0,6.955,-5.775),Vector3(1.185,.01,2.25),PLASTER)
+	piece(Vector3(-.182,6.961,-6.475),Vector3(.281,.004,.503),"534e48",Basis(Vector3.UP,.058))
 	for i in 6:
-		var y := 7.60+.162*maxi(0,i-1)
+		var y := 7.60+.125*maxi(0,i-3)
 		var z := -4.73-.437*i
 		piece(Vector3(.695,y-.81,z),Vector3(.144,1.62,.437),PLASTER)
 		piece(Vector3(.695,y,z),Vector3(.158,.046,.437),"888278")
 	for i in 5:
-		piece(Vector3(.711,7.63+.174*i,-7.275-i*.25),Vector3(.169,1.612,.25),PLASTER)
+		piece(Vector3(.711,7.234+.172*i,-7.268-i*.24),Vector3(.169,1.612,.24),PLASTER)
 	# 홈줄이 남아 있던 안쪽 열 단에 마모된 덧면을 맞춘다.
 	for i in 10:
 		var y := 6.95+.175*(i+1)
-		var t := 5.9+i*.25
-		piece(Vector3(0,y+.004,-t-.125),Vector3(1.194,.012,.246),PLASTER)
+		var t := 6.9+i*.24
+		piece(Vector3(0,y+.004,-t-.12),Vector3(1.194,.012,.236),PLASTER)
 		piece(Vector3(0,y-.081,-t-.009),Vector3(1.20,.167,.016),PLASTER)
 	# 왼쪽 낡은 목조 옆문과 창 위 작은 처마.
 	piece(Vector3(-.86,8.37,-5.165),Vector3(.34,3.02,4.49),"493129")
@@ -318,7 +318,7 @@ func inner_lane(plants: Array) -> void:
 		var at := to_global(Vector3(-1.024,8.604,-2.13-.142*i))
 		plants.append(["fern",at.x,at.y,at.z,.54+.088*sin(i),.98*i])
 	# 안전콘의 밑판도 세 줄 왕복 범위 밖에 둔다.
-	var base := Vector3(-.518,6.969,-5.39)
+	var base := Vector3(-.5,6.969,-5.908)
 	piece(base,Vector3(.239,.023,.246),"382e2a",Basis(Vector3.UP,.071))
 	for i in 4:
 		var cone := CylinderMesh.new()

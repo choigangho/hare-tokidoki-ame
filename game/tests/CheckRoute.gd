@@ -1475,7 +1475,7 @@ func check_rail_landing() -> void:
 			through.append(point)
 	lane.reverse()
 	through.append_array(lane)
-	for t: float in [13.76,12.55,10.02,8.4,5.9,2.41,.72]:
+	for t: float in [13.76,12.55,10.02,9.3,6.9,2.41,.72]:
 		through.append(stair.to_global(Vector3(0,0,-t)))
 	follow_three_lines(through,.12)
 	if failed: return
@@ -1493,7 +1493,7 @@ func check_rail_landing() -> void:
 					pieces.append(box)
 	for offset: float in [-.25,0.,.25]:
 		var line := PackedVector3Array([stair.to_global(Vector3(offset,0,-.72))])
-		for run: Array in [[.86,2.41,6.08,6.95,5],[5.9,8.4,6.95,8.7,10],[10.02,12.55,8.7,10.55,10],[13.76,18.69,10.55,12.81,13]]:
+		for run: Array in [[.86,2.41,6.08,6.95,5],[6.9,9.3,6.95,8.7,10],[10.02,12.55,8.7,10.55,10],[13.76,18.69,10.55,12.81,13]]:
 			var count: int = run[4]
 			for j in count:
 				var t := lerpf(run[0],run[1],(j+.5)/count)
@@ -1513,7 +1513,7 @@ func check_rail_landing() -> void:
 							failed = true
 							return
 				line.append(step)
-		for t: float in [2.53,3.52,4.42,5.03,5.73]:
+		for t: float in [2.53,3.52,4.42,5.03,5.73,6.25,6.81]:
 			var landing := stair.to_global(Vector3(offset,0,-t))
 			if absf(town.walker.height_at(Vector2(landing.x,landing.z))-6.95)>.025:
 				push_error("[town] N256 긴 참 높이 오류")
@@ -1524,7 +1524,7 @@ func check_rail_landing() -> void:
 		lookout_round_trip(line)
 		if failed:
 			return
-	for probe: Vector2 in [Vector2(-.52,5.39),Vector2(-.81,.18),Vector2(1.61,.42),Vector2(3.2,.52)]:
+	for probe: Vector2 in [Vector2(-.50,5.908),Vector2(-.81,.18),Vector2(1.61,.42),Vector2(3.2,.52)]:
 		var corner := stair.to_global(Vector3(probe.x,0,-probe.y))
 		if not town.walker.near_obstacle(Vector2(corner.x,corner.z)):
 			push_error("[town] N256·257 담 모서리 또는 안전콘 충돌 누락 "+str(probe))
