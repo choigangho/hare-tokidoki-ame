@@ -260,7 +260,10 @@ def build(R, zfloor_low, door_of=None):
                 # N216 두 외계단만큼 뒷벽을 들인다. 굴뚝은 원래 외곽으로 먼저 계산한다.
                 recess = rect_poly(np.array([184., 106.34]), np.array([.95152, .30759]),
                                    np.array([.30759, -.95152]), -7.46, .76, -2.76, .48)
-                g = g.difference(recess)
+                # 뒤채는 굴뚝 옆에 낮은 기와지붕으로 따로 세워 윗길로 통하는 틈을 낸다.
+                lane = rect_poly(np.array([184., 106.34]), np.array([.95152, .30759]),
+                                 np.array([.30759, -.95152]), -10., -4., -.32, 5.)
+                g = g.difference(recess.union(lane))
                 bath_outline = list(g.exterior.coords)
             if p.get("sub"):                                                       # 윤곽 = 경내 바닥(돌), 그 안에 작은 채들
                 cap(M, "S_gravel", g, z + 0.05); prism(M, "S_stone", g, zb - 0.2, z + 0.05)

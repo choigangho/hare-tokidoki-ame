@@ -1,11 +1,11 @@
 extends "res://world/buildings/Structure.gd"
-## 목욕탕 뒤 비탈길. 앞 굽이에서 굴뚝 뒤까지는 사진이 없는 연결부다.
+## 목욕탕 뒤 비탈길. 굴뚝 옆길은 N216, 앞 굽이에 닿는 길 끝은 추정이다.
 const Rear := preload("res://world/districts/west/BathSteps.gd")
 const PATH := [
 	Vector3(171.30,20.78,-112.6),Vector3(171.49,20.75,-111.5),
 	Vector3(173.82,20.04,-106.21),Vector3(175.43,19.61,-100.06),
 	Vector3(176.04,19.52,-99.62),Vector3(179.84,19.04,-99.98),
-	Vector3(181.12,18.94,-100.48),Vector3(180.64,18.76,-104.91),
+	Vector3(180.6321,18.94,-100.4379),Vector3(179.3861,18.76,-104.26),
 	Vector3(181.06,18.63,-105.39),Vector3(184.,18.30,-106.34),
 	Vector3(190.96,17.48,-108.59),Vector3(192.04,17.31,-108.94),
 	Vector3(193.79,17.04,-109.505),Vector3(195.36,16.79,-110.01),
@@ -52,7 +52,21 @@ static func rear_route() -> PackedVector3Array:
 		line.append(PATH[9]+AXIS*p.x+OUT*p.y+Vector3.UP*Rear.level(p.x))
 	return line
 
+static func chimney_route() -> PackedVector3Array:
+	var line := PackedVector3Array([PATH[8],PATH[7]])
+	for u: float in [-5.9,-7.19,-9.1,Rear.WEST]:
+		line.append(PATH[9]+AXIS*u+OUT*Rear.DEPTH+Vector3.UP*Rear.lane_height(u))
+	line.append(PATH[2])
+	return line
+
 static func edges_hold(walker: HareWalk) -> bool:
+	for u: float in [-6.12,-7.19,-8.84]:
+		for v: float in [.01,Rear.DEPTH,1.19]:
+			var foot: Vector3 = PATH[9]+AXIS*u+OUT*v
+			var y := walker.height_at(Vector2(foot.x,foot.z))
+			if (v==Rear.DEPTH and not is_equal_approx(y,PATH[9].y+Rear.lane_height(u))) or (v!=Rear.DEPTH and is_finite(y)):
+				push_error("[town] N216 굴뚝 옆 발 높이·담 경계 "+str(foot))
+				return false
 	for i in Rear.COUNT:
 		var u := Rear.FOOT-(i+.5)*Rear.RUN
 		var foot: Vector3 = PATH[9]+AXIS*u-OUT*.72
@@ -108,6 +122,8 @@ static func floor_at(p: Vector2) -> float:
 	var delta3 := Vector3(p.x,0.,p.y)-PATH[9]
 	var u := delta3.dot(AXIS)
 	var v := delta3.dot(OUT)
+	if u>=Rear.WEST and u<=Rear.EAST and absf(v-Rear.DEPTH)<=Rear.HALF:
+		return PATH[9].y+Rear.lane_height(u)
 	if u>=-7.19 and u<=-3.29 and v>=-1.10 and v<=-.355:
 		return PATH[9].y+Rear.level(u)
 	if u>=11.352 and u<=16.04:
@@ -169,7 +185,7 @@ func build(grain: Texture2D) -> void:
 					span(PATH[9]+AXIS*7.23+OUT*.69+Vector3.UP*(level-.81),row[4]+Vector3.UP*level,.046,.046,"c9c6bf")
 			if i>10:
 				east_segment(last,row,i)
-			if i>=3 and i<=8:
+			if i>=3 and i<=6:
 				for j in ceili(a.distance_to(PATH[i-1])/1.35):
 					var foot := row[4].lerp(last[4],float(j)/ceili(a.distance_to(PATH[i-1])/1.35))
 					piece(foot+Vector3.UP*.43,Vector3(.052,.91,.052),"69726e")
@@ -207,6 +223,7 @@ func build(grain: Texture2D) -> void:
 	add_child(front)
 	front.transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),PATH[9])
 	Rear.build(front,stone)
+	Rear.lane(front,asphalt,stone)
 	rock_wall(front,stone)
 	yard_face(front,stone)
 	long_bank(front,stone)

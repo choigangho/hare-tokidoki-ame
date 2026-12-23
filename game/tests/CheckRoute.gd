@@ -96,6 +96,7 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
+		follow_three_lines(HareBath.Lane.chimney_route(),.135)
 		follow_three_lines(HareBath.Lane.rear_route(),.125)
 		follow_three_lines(HareBath.Lane.centerline(),.14)
 		follow_three_lines(HareBath.Lane.stair_route(),.052)

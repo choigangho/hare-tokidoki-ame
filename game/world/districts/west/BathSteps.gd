@@ -59,7 +59,7 @@ static func build(f: HareStructure,stone: Texture2D) -> void:
 	for x: float in [-2.78,.24]:
 		f.piece(Vector3(x,1.36+(x+2.78)*.675-.39,-1.87),Vector3(.041,.87,.042),"a19f98")
 	# 윗참의 미닫이문은 마지막 단 뒤에 둔다.
-	f.piece(Vector3(-7.54,3.81,-.49),Vector3(.28,2.64,1.96),"756964")
+	f.piece(Vector3(-7.54,3.81,-.757),Vector3(.28,2.64,1.426),"756964")
 	f.piece(Vector3(-7.365,3.65,-.735),Vector3(.083,2.1,1.18),"393432")
 	for j in 2:
 		var z := -1.004+j*.55
@@ -138,6 +138,25 @@ static func greenery(f: HareStructure) -> void:
 				leaves.set_color(tint.lightened(.009 if signum==1. else 0.))
 				for pt: Vector3 in [leaf,spine+(side*signum)-Vector3.UP*.016,end]:
 					leaves.add_vertex(pt)
+	# 계단 틈의 작은 덩굴은 돌의 줄눈에서부터 굽어 내려온다.
+	rng.seed = 225
+	for j in 16:
+		var x := rng.randf_range(-7.29,-5.14)
+		var y := minf(2.56,.57+(FOOT-x)*.72)
+		var start := Vector3(x,y,-.012)
+		var length := rng.randf_range(.116,.53)
+		for k in 11:
+			var t := (k+1.)/11.
+			var tip := Vector3(x+.056*sin(t*4.+j),y-length*t,.033+.051*sin(t*PI))
+			f.span(start,tip,.005,.005,"38462a")
+			var signum := -1. if k%2 else 1.
+			var point := tip+Vector3(signum*rng.randf_range(.035,.11),rng.randf_range(-.082,.053),rng.randf_range(.016,.076))
+			var mid := tip.lerp(point,.51)
+			for side: float in [-1.,1.]:
+				leaves.set_color(Color("21381d").lerp(Color("5b7234"),rng.randf()))
+				for v: Vector3 in [tip,mid+Vector3(0.,.029*side,-.013),point]:
+					leaves.add_vertex(v)
+			start = tip
 	leaves.generate_normals()
 	var plant := MeshInstance3D.new()
 	plant.mesh = leaves.commit()
@@ -153,7 +172,8 @@ static func recess(poly: Array,origin: Vector3,axis: Vector3,outward: Vector3) -
 	for p: Array in poly:
 		shape.append(Vector2(p[0],p[1]))
 	var cut := PackedVector2Array()
-	for corner: Vector2 in [Vector2(-7.46,-2.76),Vector2(.76,-2.76),Vector2(.76,.48),Vector2(-7.46,.48)]:
+	for corner: Vector2 in [Vector2(-7.46,-2.76),Vector2(.76,-2.76),Vector2(.76,.48),
+			Vector2(-4.,.48),Vector2(-4.,5.),Vector2(-10.,5.),Vector2(-10.,-.32),Vector2(-7.46,-.32)]:
 		var at := origin+axis*corner.x+outward*corner.y
 		cut.append(Vector2(at.x,-at.z))
 	var ring := Geometry2D.clip_polygons(shape,cut)[0]
@@ -162,3 +182,104 @@ static func recess(poly: Array,origin: Vector3,axis: Vector3,outward: Vector3) -
 		result.append([p.x,p.y])
 	result.append(result[0])
 	return result
+
+# N216 서쪽. 굴뚝은 옛 자리에 두고 그 밑을 비켜 두 굽이를 잇는다.
+const EAST := -5.03
+const WEST := -9.94
+const DEPTH := .56
+const HALF := .32
+
+static func lane_height(u: float) -> float:
+	# 기존 포장 양쪽 끝까지는 각각 같은 높이. 참 안에서 경사가 꺾이지 않게 한다.
+	var t := clampf((-u-5.68)/3.54,0.,1.)
+	return .46+1.037*t
+
+static func lane(f: HareStructure,asphalt: Material,stone: Texture2D) -> void:
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edges := [-.06,.105,.235,.987,1.054,1.18]
+	var colors := ["99928a","aaa59e","8d8987","575654","a19c94"]
+	var cuts := [EAST-.55,-5.89,-7.13,-8.55,-9.25]
+	for i in range(1,cuts.size()):
+		var a: float = cuts[i-1]
+		var b: float = cuts[i]
+		for j in colors.size():
+			road.set_color(Color(colors[j]))
+			for k: int in [0,1,2,2,1,3]:
+				var x := a if k<2 else b
+				var z: float = edges[j+k%2]
+				if i==1 and k<2:
+					x = -5.73+.18*(z-.56)
+				road.set_uv(Vector2(x,z)*.73)
+				road.add_vertex(Vector3(x,lane_height(x)+.019,z))
+		for z: float in [.014,1.131]:
+			f.span(Vector3(a,lane_height(a)-.49,z),Vector3(b,lane_height(b)-.49,z),.104,1.01,"565151")
+	road.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = road.commit()
+	mesh.material_override = asphalt
+	f.add_child(mesh)
+	# 옆턱에서 윗집 문까지 돌을 단마다 끊어 붙인다.
+	steps_side(f)
+	var bank := HareStructure.new()
+	f.add_child(bank)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 216225
+	for j in 9:
+		var a := -7.68
+		var y := .431+j*.259
+		while a<FOOT:
+			var b := minf(FOOT,a+rng.randf_range(.29,.51))
+			if FOOT-b<.12:
+				b = FOOT
+			var top := minf(2.58,.64+maxf(0.,FOOT-b)*.718)
+			if y<top and y+.26>lane_height(b)-.18:
+				var h := minf(.248,top-y)
+				bank.piece(Vector3((a+b)*.5,y+h*.5,-.101),Vector3(b-a-.007,h,.234+rng.randf_range(-.017,.025)),["605a56","675f5a","534f4c"][rng.randi_range(0,2)],Basis(Vector3.BACK,rng.randf_range(-.026,.026)))
+			a = b
+	bank.finish_parts()
+	for child: MultiMeshInstance3D in bank.get_children():
+		var material := child.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+		material.albedo_texture = stone
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.albedo_color = material.albedo_color.lightened(.24)
+	boiler_house(f)
+
+static func steps_side(f: HareStructure) -> void:
+	# 계단 옆면의 줄눈 뒤를 막고 윗참 모서리에 빗물관을 고정한다.
+	f.piece(Vector3(-7.57,1.341,-.17),Vector3(.294,2.58,.283),"645c57")
+	for i in 12:
+		var x := FOOT-(i+.5)*RUN
+		var h := level(x)
+		f.piece(Vector3(x,h*.5-.18,-.11),Vector3(RUN,h+.37,.14),"736658")
+	f.piece(Vector3(-7.718,2.78,-.085),Vector3(.067,4.1,.071),"544b47")
+	for h: float in [1.47,2.64,4.63]:
+		f.piece(Vector3(-7.69,h,-.093),Vector3(.157,.046,.093),"7b7572")
+
+static func boiler_house(f: HareStructure) -> void:
+	# 굴뚝 북쪽 가장자리 z=1.21. 노면과 기와 사이에 빗물받이를 끼운다.
+	f.piece(Vector3(-7.36,-.01,2.65),Vector3(3.27,3.65,2.53),"473935")
+	for i in 39:
+		f.piece(Vector3(-8.94+i*.083,1.006,1.356),Vector3(.078,1.738,.048),"51403a" if i%3 else "443835")
+	for side: float in [-1.,1.]:
+		var turn := Basis(Vector3.RIGHT,side*.447)
+		for j in 6:
+			var z := side*(j+.5)*.25
+			var y := 2.53-absf(z)*.48
+			f.piece(Vector3(-7.36,y,2.65+z),Vector3(3.52,.053,.29),"34363b",turn)
+			for k in 16:
+				var x := -9.01+k*.22
+				f.piece(Vector3(x,y+.037,2.65+z),Vector3(.216,.041,.296),["555960","535861","494d56"][(j+k)%3],turn)
+				f.piece(Vector3(x-.091,y+.066,2.65+z),Vector3(.046,.032,.294),"60646a",turn)
+	f.piece(Vector3(-7.36,2.58,2.65),Vector3(3.59,.138,.163),"555761")
+	f.piece(Vector3(-7.36,1.794,1.171),Vector3(3.54,.079,.086),"343134")
+	for x: float in [-8.97,-5.76]:
+		f.piece(Vector3(x,1.,1.29),Vector3(.085,1.92,.087),"413a35")
+		for j in 6:
+			f.piece(Vector3(x,1.83+j*.115,2.65),Vector3(.087,.12,2.77-j*.44),"473b38")
+
+	for x in [-8.71,-6.04]:
+		f.piece(Vector3(x,1.42,1.303),Vector3(.41,.609,.057),"363838")
+		for j in 5:
+			f.piece(Vector3(x,1.186+j*.114,1.255),Vector3(.448,.045,.117),"7f7972",Basis(Vector3.RIGHT,-.31))
