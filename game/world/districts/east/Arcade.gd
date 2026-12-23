@@ -14,7 +14,7 @@ const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
 # 사진의 천장은 그늘진 갈색이고 형광등만 밝다(N297 H045).
-const SOFFIT := "7#665b4c"
+const SOFFIT := "7#5a5043"
 const FRAME := "6c9a48"
 const EDGE_TINT := "82906a"
 const CLERESTORY := "35424a"
