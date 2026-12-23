@@ -778,7 +778,23 @@ func _ready() -> void:
 			east_row.build(world,village,walker.height_at)
 			walker.lamp_posts.append_array(east_row.feet)
 		# [구역 E15]
+		var plaza_front := preload("res://world/districts/east/PlazaFront.gd").new()
+		plaza_front.name = "PlazaFront"
+		add_child(plaza_front)
+		plaza_front.build_front(village,walker.height_at)
+		walker.lamp_posts.append_array(plaza_front.feet)
+		var stone_niche := preload("res://world/districts/east/StoneNiche.gd").new()
+		stone_niche.name = "StoneNiche"
+		add_child(stone_niche)
+		stone_niche.build_niche(village)
+		walker.lamp_posts.append_array(stone_niche.feet)
 		# [구역 E35]
+		for part: Array in [[preload("res://world/districts/east/PassClimb.gd"),"PassClimb","build_climb"],[preload("res://world/districts/east/ShrineFork.gd"),"ShrineFork","build_fork"]]:
+			var place: Node3D = part[0].new()
+			place.name = part[1]
+			add_child(place)
+			place.call(part[2],village,walker.height_at)
+			walker.lamp_posts.append_array(place.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -817,6 +833,7 @@ func _ready() -> void:
 		rail_walk.name = "RailWalk"
 		add_child(rail_walk)
 		rail_walk.build(avenue,walker.east_avenue,rail_posts,village.surfaces.get("Asphalt031"))
+		plaza_front.fence_foot(rail_posts)
 		walker.lamp_posts.append_array(rail_walk.feet)
 		var corner := preload("res://world/districts/east/AvenueCorner.gd").new()
 		corner.name = "AvenueCorner"

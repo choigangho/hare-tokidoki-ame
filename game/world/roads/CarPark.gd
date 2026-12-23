@@ -8,6 +8,9 @@ const LINE := "d9d8d0"
 const RUST := "2#54403a"
 const TWIG := "5a4030"
 
+# 막돌 무늬의 잘기. 클수록 돌이 작다.
+var stone_scale := 1.3
+
 func ground(a: float,d: float) -> float:
 	var road: float = ROAD[1]
 	for i in range(2,ROAD.size(),2):
@@ -74,7 +77,7 @@ func skin(a0: float,a1: float,rows: Array,plain: bool,rough: float,label: String
 			var to: Array = rows[h[0]+1]
 			var y := lerpf(from[0].call(a),to[0].call(a),h[1])
 			var z := lerpf(from[1],to[1],h[1])+rng.randf_range(-rough,rough)
-			st.set_uv(Vector2(a,y-base)*(1. if plain else 1.3))
+			st.set_uv(Vector2(a,y-base)*(1. if plain else stone_scale))
 			st.set_color(Color(1. if plain else 0.,clampf((top-y)/4.,0.,1.),0.))
 			st.add_vertex(wall*Vector3(a,y,z))
 	var n := high.size()
@@ -96,16 +99,16 @@ func top_line(a: float) -> float:
 # 새로 부은 흰 콘크리트 옹벽. 서쪽 밑동은 두껍게 나오고 동쪽으로 갈수록 낮아진다.
 func white_wall() -> void:
 	var foot := func(a: float) -> float: return ground(a,-4.6)-.2
-	skin(.75,EAST,[[foot,-4.56],[top_line,-5.02]],true,0.,"WhiteWall")
-	var toe := func(a: float) -> float: return ground(a,-4.4)+lerpf(.95,.16,clampf((a-.45)/7.,0.,1.))
+	skin(-.05,EAST,[[foot,-4.56],[top_line,-5.02]],true,0.,"WhiteWall")
+	var toe := func(a: float) -> float: return ground(a,-4.4)+lerpf(.95,.16,clampf((a+.35)/7.8,0.,1.))
 	var toe_back := func(a: float) -> float: return toe.call(a)+.05
-	skin(.45,7.6,[[foot,-4.30],[toe,-4.36],[toe_back,-4.70]],true,0.,"Toe")
+	skin(-.35,7.6,[[foot,-4.30],[toe,-4.36],[toe_back,-4.70]],true,0.,"Toe")
 	# 위 두께와 서쪽 끝 면
 	for i in 12:
-		var a := lerpf(.75,EAST,(i+.5)/12.)
-		b(a,top_line(a)-.04,-5.14,(EAST-.75)/12.+.01,.09,.26,"2#c4c5c3")
-	b(.68,ground(.7,-4.6)+1.75,-5.02,.16,4.1,.42,"2#c0c1bf")
-	b(.42,ground(.4,-4.5)+.42,-4.62,.10,1.05,.62,"2#c0c1bf")
+		var a := lerpf(-.05,EAST,(i+.5)/12.)
+		b(a,top_line(a)-.04,-5.14,(EAST+.05)/12.+.01,.09,.26,"2#c4c5c3")
+	b(-.12,ground(-.1,-4.6)+1.75,-5.02,.16,4.1,.42,"2#c0c1bf")
+	b(-.38,ground(-.4,-4.5)+.42,-4.62,.10,1.05,.62,"2#c0c1bf")
 	b(EAST+.06,ground(EAST,-4.8)+.95,-4.96,.14,2.6,.50,"2#a19c90")
 	# 이음매, 틀 구멍, 물 빠짐 구멍
 	for i in 7:
@@ -127,18 +130,6 @@ func old_stones() -> void:
 	var foot := func(a: float) -> float: return ground(a,-4.6)-.3
 	var high := func(a: float) -> float: return lerpf(10.95,12.62,smoothstep(-13.,-9.4,a))
 	skin(-13.2,.78,[[foot,-4.62],[high,-5.22]],false,.045,"OldStones")
-	var ledge := func(a: float) -> float: return ground(a,-4.)+1.12
-	var ledge_back := func(a: float) -> float: return ledge.call(a)+.03
-	skin(-2.4,.55,[[foot,-3.98],[ledge,-4.08],[ledge_back,-4.9]],false,.03,"Ledge")
-	b(-2.38,ground(-2.4,-4.)+.45,-4.5,.10,1.35,1.0,"2#7d6b52")
-	# 돌단 위의 녹색 울타리와 그 뒤의 어두운 틈
-	for i in 23:
-		b(-2.3+i*.125,ledge.call(-1.)+.45,-4.2,.018,.85,.018,"27493c")
-	for h: float in [.08,.84]:
-		b(-.92,ledge.call(-1.)+h,-4.2,2.8,.035,.035,"27493c")
-	for a: float in [-1.75,-.75,.1]:
-		b(a,10.35,-4.86,.34,1.35,.14,"2a2722")
-		b(a+.27,10.35,-4.80,.16,1.45,.16,"2#99907c")
 	# 흰 옹벽 위 한 줄
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 223
@@ -196,7 +187,7 @@ func gutter() -> void:
 		span(spot(a,-.69)+Vector3.UP*.0,spot(a+w,-.69)+Vector3.UP*.0,.15,.09,"2#aca592")
 		a += w
 
-# 서쪽 빈터를 막은 접이식 나무 울타리와 가는 말뚝
+# 서쪽 빈터를 막은 접이식 나무 울타리. 갈색 말뚝과 줄, 돌단은 StoneNiche.gd에 있다.
 func lattice() -> void:
 	var from := Vector2(-4.6,-.95)
 	var to := Vector2(-4.6,-4.6)
@@ -213,4 +204,3 @@ func lattice() -> void:
 	for t: float in [0.,1.]:
 		var p := from.lerp(to,t)
 		piece(spot(p.x,p.y)+Vector3.UP*.52,Vector3(.05,1.04,.05),TWIG)
-	piece(spot(-1.9,-.95)+Vector3.UP*.5,Vector3(.055,1.0,.055),"6d4a38")

@@ -14,11 +14,13 @@ const ROOF_RIB := "4a4e52"
 const RAIL_DARK := "2f2b29"
 const FLAT := 8.65
 const ROW := 7.40
+var earth: Material
 
 func build_hill(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
+	earth = village.finish("Soil")
 	level_of = height
 	gear = HareStreetProps.new()
 	gear.name = "HillGear"
@@ -30,6 +32,7 @@ func build_hill(village: Node3D,height: Callable) -> void:
 	cottage()
 	wall = Transform3D.IDENTITY
 	bank_foot()
+	stair_ivy()
 	mesh_panels()
 	finish_tubes(tubes,12)
 	gear.finish()
@@ -37,14 +40,28 @@ func build_hill(village: Node3D,height: Callable) -> void:
 
 # 헐린 집터와 위 골목 옹벽 밑의 빈틈을 메우는 땅
 func grounds() -> void:
-	const SOIL := "s#625d49"
-	prism([Vector2(313.4,144.6),Vector2(325.6,151.0),Vector2(321.0,160.0),Vector2(306.4,158.6)],7.0,8.60,SOIL)
-	prism([Vector2(306.4,158.0),Vector2(321.5,159.5),Vector2(321.6,166.2),Vector2(313.2,162.4)],7.0,8.60,SOIL)
-	prism([Vector2(324.3,152.0),Vector2(345.6,158.8),Vector2(341.6,169.4),Vector2(320.6,160.2)],6.0,7.32,SOIL)
-	prism([Vector2(321.0,160.0),Vector2(342.0,169.0),Vector2(338.8,175.6),Vector2(319.6,166.6)],6.0,7.32,SOIL)
+	turf([Vector2(313.4,144.6),Vector2(325.6,151.0),Vector2(321.0,160.0),Vector2(306.4,158.6)],7.0,8.60)
+	turf([Vector2(306.4,158.0),Vector2(321.5,159.5),Vector2(321.6,166.2),Vector2(313.2,162.4)],7.0,8.60)
+	turf([Vector2(324.3,152.0),Vector2(345.6,158.8),Vector2(341.6,169.4),Vector2(320.6,160.2)],6.0,7.32)
+	turf([Vector2(321.0,160.0),Vector2(342.0,169.0),Vector2(338.8,175.6),Vector2(319.6,166.6)],6.0,7.32)
+	# 서쪽 빈터와 맞닿는 자리. 지형이 끊긴 틈으로 바다가 비치지 않게 낮은 흙을 깐다.
+	turf([Vector2(301.4,157.2),Vector2(306.8,160.4),Vector2(308.0,157.0),Vector2(304.2,154.2)],6.6,9.12)
+	turf([Vector2(306.0,159.9),Vector2(314.2,163.2),Vector2(315.0,158.0),Vector2(314.4,145.1),Vector2(312.7,144.2),Vector2(309.6,149.8),Vector2(306.6,156.0)],6.6,8.59)
 	# 지붕 뒤에서 골목 옹벽까지의 풀 턱
-	prism([Vector2(314.0,162.0),Vector2(321.4,165.6),Vector2(320.6,167.4),Vector2(313.0,164.8)],8.0,12.2,SOIL)
-	prism([Vector2(320.8,165.5),Vector2(338.7,174.3),Vector2(337.9,176.0),Vector2(320.2,167.4)],7.0,11.8,SOIL)
+	turf([Vector2(314.0,162.0),Vector2(321.4,165.6),Vector2(320.6,167.4),Vector2(313.0,164.8)],8.0,12.2)
+	turf([Vector2(320.8,165.5),Vector2(338.7,174.3),Vector2(337.9,176.0),Vector2(320.2,167.4)],7.0,11.8)
+
+# 옆 풀밭과 같은 흙으로 덮은 덩어리
+func turf(points: Array,low: float,high: float) -> void:
+	# 흙 재질은 뒷면을 그리지 않는다. 위에서 보아 시계 방향으로 맞춘다.
+	var area := 0.
+	for i in points.size():
+		area += (points[i-1] as Vector2).cross(points[i])
+	if area>0.:
+		points.reverse()
+	prism(points,low,high,"s#625d49")
+	if earth:
+		(get_child(-1) as MeshInstance3D).material_override = earth
 
 # 창 하나. 틀과 나눔살, 안쪽 커튼을 함께 놓는다.
 func sash(x: float,low: float,high: float,w: float,z: float,sheets: int,frame_tint := "b7b8b2",cloth := "9aa09c") -> void:
@@ -150,37 +167,105 @@ func apartment_rear() -> void:
 	b(6.3,17.4,-DEEP-.07,.62,1.0,.02,"8f9a94")
 	b(2.6,16.6,-DEEP+.05,1.5,1.0,.10,"58625f")
 	close("ApartmentRear_")
-	# 서쪽 옆벽을 따라 도는 외복도와 철계단. 2층 복도에 빨래를 넌다.
-	frame(Vector3(314.3,0,-161.6),Vector3(5.9,0,12.2)/13.552)
+	outer_stairs()
+
+# 서쪽 옆벽의 외복도와 철계단. 빈터에서 열일곱 단을 올라 2층 복도를 지나고, 다시 열네 단을 올라 위쪽 집 앞길(UpperLane.gd)로 나간다.
+# 이야기에서 두 사람이 지나가는 공용 계단이다. x는 북쪽 끝에서 선로 쪽으로, z는 벽에서 바깥으로 잰다. 걷는 자리는 tools/world/hill_terrace.py와 같다.
+const STAIR_AT := Vector3(314.3,0,-161.6)
+const STAIR_AXIS := Vector3(5.9,0,12.2)
+const DECK_Y := 11.87
+const YARD_Y := 8.70
+const TOP_Y := 14.35
+const LOW_X := 9.6
+const LOW_RUN := .23
+const LOW_STEPS := 17
+const HIGH_X := .95
+const HIGH_RUN := .25
+const HIGH_STEPS := 14
+const EDGE_Z := 1.28
+
+func outer_stairs() -> void:
+	frame(STAIR_AT,STAIR_AXIS/STAIR_AXIS.length())
 	const LONG := 13.55
-	for z: float in [.10,1.12]:
-		for i in 5:
-			b(1.1+i*2.3,10.2,z,.09,3.3,.09,RAIL_DARK)
-	b(5.6,11.82,.60,9.6,.10,1.25,"6b6f6d")
-	b(5.6,14.35,.62,9.8,.05,1.45,"6#7a7d7b")
-	for i in 5:
-		b(1.1+i*2.3,13.1,1.14,.06,2.5,.06,RAIL_DARK)
-	for y: float in [12.10,12.55,12.95]:
-		b(5.6,y,1.18,9.6,.04,.04,RAIL_DARK)
-	for i in 49:
-		b(.85+i*.196,12.5,1.18,.018,.86,.018,RAIL_DARK)
-	for x: float in [2.0,4.4,6.8,9.2]:
-		b(x,12.85,.06,.82,1.95,.05,"5c5148")
-		b(x,13.30,.095,.52,.62,.02,"8f9a94")
-		b(x-.62,13.2,.07,.34,.8,.04,"6f7672")
-	hang("hang_sheet",3.2,13.55,.95)
-	hang("hang_shirts",5.6,13.55,.95)
-	hang("hang_towels",8.0,13.55,.95)
-	for i in 17:
-		b(10.35+i*.20,11.72-i*.185,.60,.24,.035,1.05,"5f6361")
-	for z: float in [.10,1.12]:
-		bar(Vector3(10.3,11.75,z),Vector3(13.75,8.6,z),.07,RAIL_DARK)
-		bar(Vector3(10.3,12.75,z),Vector3(13.75,9.6,z),.05,RAIL_DARK)
-	for x: float in [2.2,5.2,8.2]:
-		b(x,9.7,.05,.84,2.0,.05,"5c5148")
+	const PLATE := "6b6f6d"
+	const TREAD := "5f6361"
+	var turn_x := HIGH_X+(HIGH_STEPS-1)*HIGH_RUN
+	# 빈터 쪽 시멘트 바닥
+	b(7.9,YARD_Y-.10,1.65,13.4,.20,3.7,"s#7d796f")
+	# 2층 복도 바닥과 받침, 위층 참
+	b((turn_x+LOW_X)*.5,DECK_Y-.05,.66,LOW_X-turn_x,.10,1.26,PLATE)
+	b((turn_x+LOW_X)*.5,DECK_Y-.17,EDGE_Z,LOW_X-turn_x,.16,.08,RAIL_DARK)
+	b(.06,TOP_Y-.05,.66,1.78,.10,1.26,PLATE)
+	b(.06,TOP_Y-.17,EDGE_Z,1.78,.16,.08,RAIL_DARK)
+	b(HIGH_X-.04,TOP_Y-.17,.66,.08,.16,1.26,RAIL_DARK)
+	# 아래 계단과 위 계단. 디딤판 앞에 닳은 논슬립을 댄다.
+	var step := func(x: float,y: float,run: float) -> void:
+		b(x+run*.5,y-.02,.66,run+.03,.04,1.14,TREAD)
+		b(x+run-.015,y-.045,.66,.03,.09,1.14,"4f5351")
+		b(x+run-.03,y+.003,.66,.045,.008,1.10,"8b8c86")
+	for i in LOW_STEPS-1:
+		step.call(LOW_X+i*LOW_RUN,lerpf(DECK_Y,YARD_Y,(i+1.)/LOW_STEPS),LOW_RUN)
+	for i in HIGH_STEPS-1:
+		step.call(HIGH_X+i*HIGH_RUN,lerpf(TOP_Y,DECK_Y,(i+1.)/HIGH_STEPS),HIGH_RUN)
+	var low_end := LOW_X+(LOW_STEPS-1)*LOW_RUN
+	for z: float in [.07,EDGE_Z-.03]:
+		bar(Vector3(LOW_X-.05,DECK_Y-.14,z),Vector3(low_end+.05,YARD_Y+.05,z),.10,RAIL_DARK)
+		bar(Vector3(HIGH_X-.02,TOP_Y-.14,z),Vector3(turn_x+.05,DECK_Y-.10,z),.10,RAIL_DARK)
+	# 바깥쪽 난간. 참과 복도, 두 계단이 한 줄로 이어진다.
+	var line := [Vector2(-.80,TOP_Y),Vector2(HIGH_X,TOP_Y),Vector2(turn_x,DECK_Y+.10),Vector2(LOW_X,DECK_Y),Vector2(low_end,YARD_Y+.12)]
+	for i in line.size()-1:
+		var a: Vector2 = line[i]
+		var c: Vector2 = line[i+1]
+		for h: float in [.12,.98]:
+			bar(Vector3(a.x,a.y+h,EDGE_Z),Vector3(c.x,c.y+h,EDGE_Z),.045,RAIL_DARK)
+		var count := int((c.x-a.x)/.14)
+		for k in count:
+			var t := (k+.5)/count
+			b(lerpf(a.x,c.x,t),lerpf(a.y,c.y,t)+.55,EDGE_Z,.016,.86,.016,RAIL_DARK)
+	b(low_end,YARD_Y+.55,EDGE_Z,.06,1.1,.06,RAIL_DARK)
+	# 벽 쪽 손잡이
+	bar(Vector3(LOW_X+.1,DECK_Y+.80,.09),Vector3(low_end-.35,YARD_Y+1.10,.09),.04,"7b6a58")
+	bar(Vector3(HIGH_X,TOP_Y+.82,.09),Vector3(turn_x,DECK_Y+.92,.09),.04,"7b6a58")
+	# 기둥
+	for x: float in [turn_x+.05,6.0,7.8,LOW_X-.05]:
+		b(x,(YARD_Y+14.40)*.5,EDGE_Z+.05,.08,14.40-YARD_Y,.08,RAIL_DARK)
+	for x: float in [HIGH_X-.05,2.55]:
+		var top := TOP_Y-.1 if x<1. else 12.95
+		b(x,(YARD_Y+top)*.5,EDGE_Z+.02,.08,top-YARD_Y,.08,RAIL_DARK)
+	# 복도 위의 골판 지붕
+	b((turn_x+LOW_X)*.5+.12,14.42,.78,LOW_X-turn_x+.35,.05,1.66,"6#7a7d7b")
+	b((turn_x+LOW_X)*.5+.12,14.36,1.55,LOW_X-turn_x+.35,.09,.05,RAIL_DARK)
+	b(6.1,14.30,.42,.62,.06,.13,"dfe0d6")
+	# 2층 문 둘과 창
+	for x: float in [5.15,7.25]:
+		b(x,DECK_Y+1.00,.06,.90,2.0,.06,"5c5148")
+		b(x,DECK_Y+1.42,.095,.52,.62,.02,"8f9a94")
+		b(x+.33,DECK_Y+.98,.105,.04,.12,.04,"b9bbb5")
+		b(x,DECK_Y+2.12,.10,1.0,.05,.18,"6b6f6d")
+		hang("meter_dial",x-.72,DECK_Y+1.55,.06)
+		hang("umbrella",x+.62,DECK_Y,.06)
+	# 난간 바깥 받침대에 건 빨래
+	for x: float in [4.7,6.95,9.2]:
+		bar(Vector3(x,13.62,EDGE_Z+.02),Vector3(x,13.62,EDGE_Z+.42),.03,"8b8c86")
+	bar(Vector3(4.5,13.60,EDGE_Z+.36),Vector3(9.4,13.60,EDGE_Z+.36),.03,"b9bbb5")
+	hang("hang_sheet",5.5,13.60,EDGE_Z+.36)
+	hang("hang_shirts",7.1,13.60,EDGE_Z+.36)
+	hang("hang_towels",8.5,13.60,EDGE_Z+.36)
+	# 아래층 문과 복도 밑에 둔 물건
+	for x: float in [2.2,5.0]:
+		b(x,YARD_Y+1.0,.05,.84,2.0,.05,"5c5148")
+		b(x,YARD_Y+1.42,.085,.50,.60,.02,"8f9a94")
 		hang("meter_dial",x+.75,10.3,.06)
-	hang("bike_city",LONG-3.6,FLAT,1.6,"4a6a7a")
-	b(LONG*.5+1.,FLAT-.05,1.6,LONG-1.,.20,3.6,"s#7d796f")
+	hang("ac_blocks",6.35,YARD_Y,.12)
+	hang("ac_round",6.35,YARD_Y+.075,.12,"e8dfc8")
+	hang("bike_city",8.2,YARD_Y,.75,"4a6a7a")
+	hang("crate",3.5,YARD_Y,.40)
+	hang("crate_empty",3.5,YARD_Y+.31,.40)
+	# 빈터 남쪽 끝, 선로로 떨어지는 석축 위의 낮은 쇠관 난간
+	for i in 6:
+		b(14.62,YARD_Y+.45,-.10+i*.72,.05,1.0,.05,"8c8b84")
+	for h: float in [.45,.93]:
+		bar(Vector3(14.62,YARD_Y+h,-.12),Vector3(14.62,YARD_Y+h,3.52),.045,"9a9992")
 	close("ApartmentStair_")
 
 # 검은 널벽 이층집 두 채. 동쪽 채가 한 단 뒤로 물러나 높다.
@@ -276,3 +361,36 @@ func bank_foot() -> void:
 		var t := 33.6+i*.69
 		var p := o+u*t+n*(18.75+.35*sin(i*2.3))
 		plant(border,Vector3(p.x,float(top_at.call(p))-.05,-p.y),1.25+.45*sin(i*1.9))
+
+# 참배 돌계단 동쪽 낮은 담의 바깥면을 덮는 담쟁이. 빈터에서 맨 콘크리트만 보이던 자리다.
+# 점은 담 바깥 윗모서리(동, 높이, 남)로, ShrineSteps.gd parapet과 같은 디딤돌 끝에서 얻었다.
+const IVY_EDGE := [Vector3(302.32,7.69,-143.05),Vector3(301.45,8.71,-144.84),Vector3(300.23,9.73,-147.37),Vector3(299.27,10.75,-149.36),Vector3(298.45,11.77,-151.05),Vector3(297.67,12.78,-152.66)]
+# 담을 따라 잰 자리, 폭, 늘어지는 길이
+const IVY := [[1.2,1.1,.5],[3.1,1.9,.85],[5.0,.8,.55],[6.6,2.3,1.05],[8.7,1.2,.7],[10.2,1.3,1.0]]
+
+func stair_ivy() -> void:
+	var ivy := preload("res://world/nature/BankPlants.gd").new()
+	ivy.name = "StairIvy"
+	add_child(ivy)
+	var rng: RandomNumberGenerator = ivy.leaves.rng
+	rng.seed = 16473
+	var from := 0.
+	for i in range(1,IVY_EDGE.size()):
+		var a: Vector3 = IVY_EDGE[i-1]
+		var c: Vector3 = IVY_EDGE[i]
+		var along := (a-c)*Vector3(1,0,1)
+		var width := along.length()
+		along = along.normalized()
+		# x는 담을 따라, z는 바깥(빈터 쪽)
+		var axes := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+		if axes.z.x<0.:
+			axes = Basis(-along,Vector3.UP,-axes.z)
+		var count := ceili(width/.10)
+		for k in count:
+			var t := (k+.5)/count
+			for patch: Array in IVY:
+				var u: float = absf(from+t*width-patch[0])*2./patch[1]
+				if u<1.:
+					ivy.tendril(ivy,a.lerp(c,t)-Vector3.UP*.02,patch[2]*(1.-.65*u*u)*rng.randf_range(.5,1.25),rng.randf()*TAU,true,axes)
+		from += width
+	ivy.finish_bank()
