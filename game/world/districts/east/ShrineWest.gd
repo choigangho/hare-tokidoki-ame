@@ -311,8 +311,9 @@ func finish_mounds() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 1.
 	ball.height = 2.
-	ball.radial_segments = 8
-	ball.rings = 4
+	# 잎이 겉을 덮어 모난 윤곽이 보이지 않는다. 천삼백여 개라 한 개를 48면으로 줄인다.
+	ball.radial_segments = 6
+	ball.rings = 3
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("24371f")
 	mat.roughness = 1.
