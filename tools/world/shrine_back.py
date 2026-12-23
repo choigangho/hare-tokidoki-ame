@@ -20,6 +20,14 @@ def clear(name,pos,tri):
         q = pos[tri]; m = q.mean(1)
         old = contains_xy(ENDCUT.buffer(.35),m[:,0],-m[:,2])&(m[:,1]>22.)&(m[:,1]<27.)
         tri = tri[~(old&(np.ptp(q[...,1],1)>.2))]
+    if name.startswith(('W_','T_')) and len(tri):
+        # 돌계단 왼쪽 석축 앞에 홀로 서 있던 얇은 돌판
+        q = pos[tri]
+        u = np.array([.9733,-.2297]); d = np.stack([q[...,0]-295.49,-q[...,2]-259.80],-1)
+        along,off = d@u,d@np.array([.2297,.9733])
+        slab = ((abs(off)<.04)&(along>-.05)&(along<1.8)&(q[...,1]>25.7)&(q[...,1]<29.6)).all(1)
+        if slab.any(): print('[town12] 돌계단 옆 돌판',name,int(slab.sum()))
+        tri = tri[~slab]
     return tri
 
 

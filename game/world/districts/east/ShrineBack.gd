@@ -102,7 +102,7 @@ func bank_wall() -> void:
 			var f := dice.randf()
 			card(Vector3(p.x-.03-.05*dice.randf(),y+.07-long*f,-p.y+dice.randf_range(-.13,.13)*(1.-f*.6)),Vector3(.032,.060,.006),["5d7f3b","76964c","4b6b31"][j%3],Basis.from_euler(Vector3(dice.randf_range(-.5,.5),-PI*.5+dice.randf_range(-.8,.8),dice.randf_range(2.4,3.8))))
 	# 돌계단 갈림길 밑으로 땅이 비치던 틈
-	prism([Vector2(299.2,260.2),Vector2(300.4,259.0),Vector2(301.6,259.2),Vector2(302.9,262.2),Vector2(301.9,267.6),Vector2(299.2,267.6)],23.0,27.2,"s#55512f")
+	prism([Vector2(299.2,260.2),Vector2(300.4,259.0),Vector2(301.6,259.2),Vector2(302.9,262.2),Vector2(301.9,267.6),Vector2(299.2,267.6)],23.0,26.5,"s#55512f")
 
 # 이층집 서쪽 박공. 흰 가로 널과 층 사이의 기와 눈썹지붕. x는 북쪽 끝에서 남쪽으로
 func white_gable() -> void:
@@ -140,7 +140,7 @@ func wall_end() -> void:
 	for i in END_LINE.size()-1:
 		var top := [25.22,25.25,25.30,25.65,26.3]
 		span(Vector3(END_LINE[i].x,top[i],-END_LINE[i].y),Vector3(END_LINE[i+1].x,top[i+1],-END_LINE[i+1].y),.30,.16,"s#a29e92")
-	prism([Vector2(345.4,257.9),Vector2(346.6,258.3),Vector2(347.3,258.6),Vector2(347.85,259.35),Vector2(347.65,260.6),Vector2(347.25,262.2),Vector2(345.0,261.8)],21.4,25.10,"s#5a5638")
+	prism([Vector2(345.35,258.35),Vector2(346.6,258.5),Vector2(347.25,258.75),Vector2(347.85,259.35),Vector2(347.65,260.6),Vector2(347.25,262.2),Vector2(345.0,261.8)],21.4,25.10,"s#5a5638")
 	prism([Vector2(347.0,258.2),Vector2(348.6,257.9),Vector2(348.9,259.0),Vector2(348.45,260.9),Vector2(347.5,260.9)],21.4,23.46,"s#87837a")
 
 # 신사 위로 오르는 계단들과 비탈 사이로 바다가 비치던 틈. 걷는 바닥보다 낮은 흙으로 받친다.
