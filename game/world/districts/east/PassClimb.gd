@@ -187,7 +187,7 @@ func climb_paving() -> void:
 				strip(pale,a,c,e,d,y0,y1,0.)
 	sheet(tar,bright("p_asphalt_worn",1.6,Color(.56,.59,.63)),"PassTar")
 	sheet(slab,bright("p_conc_broom",1.5,Color(.92,.90,.85)),"PassSlab")
-	sheet(pale,bright("p_conc_rough",2.4,Color(1.35,1.30,1.18)),"PassPale")
+	sheet(pale,bright("p_conc_pebbled",1.2,Color(.86,.84,.78)),"PassPale")
 	# 미끄럼을 막는 가로 홈
 	for i in range(1,4):
 		var from: Vector2 = WAY_N[i].lerp(WAY_S[i],.64)
@@ -233,13 +233,37 @@ func big_stones() -> void:
 	var way := turn_of(Vector2(256.,263.3),Vector2(260.,264.05))
 	for x: float in [-.05,1.35]:
 		piece(gate+way*Vector3(x,.75,0),Vector3(.13,2.5,.13),"w#4a3426",way)
-	piece(gate+way*Vector3(.65,.72,-.02),Vector3(1.28,2.1,.05),"w#5b3f2c",way)
-	piece(gate+way*Vector3(.65,1.93,0),Vector3(1.75,.12,.14),"w#4a3426",way)
+	# 두 짝 널문. 위쪽 칸은 세로 살이고 가운데에 띠장과 문고리가 있다.
+	for m in 2:
+		var x := .33+m*.64
+		piece(gate+way*Vector3(x,.72,.02),Vector3(.62,2.1,.02),"w#4d3526",way)
+		for k in 5:
+			piece(gate+way*Vector3(x-.245+k*.1225,.33,-.005),Vector3(.112,1.30,.022),["w#654731","w#5b3f2c","w#6e4f37"][(k+m)%3],way)
+		for k in 7:
+			piece(gate+way*Vector3(x-.255+k*.085,1.38,-.005),Vector3(.022,.68,.024),"w#5b3f2c",way)
+		for y: float in [-.28,1.0,1.74]:
+			piece(gate+way*Vector3(x,y,-.022),Vector3(.62,.075,.030),"w#573b29",way)
+		for side: float in [-.29,.29]:
+			piece(gate+way*Vector3(x+side,.72,-.020),Vector3(.055,2.1,.032),"w#573b29",way)
+	piece(gate+way*Vector3(.72,.92,-.05),Vector3(.03,.14,.03),"3a3633",way)
+	piece(gate+way*Vector3(.65,1.93,0),Vector3(1.85,.13,.14),"w#4a3426",way)
+	for x: float in [-.05,1.35]:
+		piece(gate+way*Vector3(x,2.03,0),Vector3(.10,.10,1.05),"w#4a3426",way)
+	# 서까래와 널 위에 기와를 이고 용마루를 얹는다.
+	var roof := SurfaceTool.new()
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side: float in [-1.,1.]:
-		piece(gate+way*Vector3(.65,2.16,side*.33),Vector3(2.05,.06,.76),TILE,way*Basis(Vector3.RIGHT,side*.42))
-		for k in 8:
-			piece(gate+way*Vector3(-.28+k*.265,2.20,side*.33),Vector3(.09,.05,.76),"4a4f53",way*Basis(Vector3.RIGHT,side*.42))
-	piece(gate+way*Vector3(.65,2.36,0),Vector3(2.1,.13,.17),"33373a",way)
+		var slope := way*Basis(Vector3.RIGHT,side*.42)
+		var down := slope*Vector3(0,0,side)
+		piece(gate+way*Vector3(.65,2.33,0)+down*.40,Vector3(2.02,.022,.80),"w#6b4d38",slope)
+		for k in 7:
+			piece(gate+way*Vector3(-.25+k*.30,2.295,0)+down*.39,Vector3(.045,.05,.78),"w#573b29",slope)
+		pantiles(roof,gate+way*Vector3(-.40,2.365,0),way.x,down,2.10,.86,6,PackedVector2Array(),Color(.30,.32,.34),.5)
+	tiled(roof,"PassGateTiles")
+	for k in 3:
+		piece(gate+way*Vector3(.65,2.41+k*.045,0),Vector3(2.12,.036,.20-.035*k),["4a4e51","3f4346","474b4e"][k],way)
+	for x: float in [-.42,1.72]:
+		piece(gate+way*Vector3(x,2.46,0),Vector3(.05,.19,.21),"3b3f42",way)
 
 # 물때가 흘러내린 콘크리트 난간벽. 판을 이어 세워 이음매가 있고, 판마다 조금씩 어긋난다.
 func climb_parapet() -> void:
@@ -278,10 +302,14 @@ func carved(line: Array,foot: Callable,top: Callable,corners: Array,near: Array,
 	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.70,near)
 	face.backing()
 	face.fill(.43,corners)
+	face_up(face,title)
+
+# 다 쌓은 면을 돌결 재질로 세운다.
+func face_up(face: CarvedWall,title: String,key := "p_stone_grain",size := 1.6) -> void:
 	var node := MeshInstance3D.new()
 	node.name = title
 	node.mesh = face.mesh()
-	var skin := gen("p_stone_grain",1.6,true)
+	var skin := gen(key,size,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
 	skin.normal_scale = 1.3
@@ -349,8 +377,11 @@ func tin_fence() -> void:
 			piece(Vector3(p.x,foot-2.80,-p.y)+turn.z*.14,Vector3(wide+.03,5.5,.24),["s#807b6e","s#777265"][k%2],turn)
 			if p.x>266.2 and p.x<278.1:
 				piece(Vector3(p.x,foot+high*.80,-p.y)-turn.z*.022,Vector3(wide+.03,.05,.015),"9db4c4",turn)
+	tin_up(tool,"PassTinSheets")
+
+func tin_up(tool: SurfaceTool,title: String) -> void:
 	var node := MeshInstance3D.new()
-	node.name = "PassTinSheets"
+	node.name = title
 	node.mesh = tool.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = tin_shader()

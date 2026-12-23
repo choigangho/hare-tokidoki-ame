@@ -36,6 +36,9 @@ TREES = [('kusu',291.8,34.7,272.6,.60),('kaki',247.6,36.9,263.35,.42),('kaki',25
 # 갈림길 바로 아래에 새로 쌓은 둔덕의 대나무
 MOUND = [(280.7,263.3),(279.3,261.9),(281.5,261.6),(277.8,261.0),(280.0,259.9),(276.3,259.4),(278.3,258.4),(274.6,258.0),(276.2,257.0)]
 SEA_TREES = Polygon([(288.5,251.8),(291.5,251.8),(294.8,255.),(294.,257.6),(291.8,257.2)])
+# 갈림길 돌계단 동쪽의 블록담(ShrineFork.gd의 STEP_LINE)
+STEPS = [(284.52,272.9),(284.6,270.6),(286.2,268.75),(288.0,267.5),(290.0,266.95),(292.8,265.05)]
+STUB = Polygon([(280.4,270.2),(281.6,270.2),(281.6,270.95),(280.4,270.95)])
 SITES = union_all([Polygon(p).buffer(1.35) for p in HOUSES.values()])
 
 
@@ -117,8 +120,12 @@ def clear(rows):
 
 def walls(name,pos,tri):
     """헐린 집터를 두르던 옛 옹벽. 돌계단 두 줄을 받치는 돌은 남긴다."""
-    if not name.startswith(('W_','R_','T_terrace')) or not len(tri):
+    if not name.startswith(('W_','R_','T_terrace','T_ground')) or not len(tri):
         return tri
+    if name in ('T_ground','R_conc_stair'):
+        # 블록 옹벽 앞에 기둥처럼 남은 흙과 디딤돌
+        m = pos[tri].mean(1)
+        return tri[~(contains_xy(STUB,m[:,0],-m[:,2])&(m[:,1]>(37.6 if name=='T_ground' else 36.4)))]
     import four_steps,shrine_rise
     stairs = four_steps.zone().union(shrine_rise.zone()).buffer(.25)
     # 남쪽 담 밑의 옛 턱과 디딤돌
@@ -128,6 +135,9 @@ def walls(name,pos,tri):
     if name.startswith('R_'):
         old = old.union(DOORWAY)
     old = old.difference(stairs)
+    # 돌계단 동쪽의 블록담 앞뒤에 삐져나온 옛 담
+    if not name.startswith('R_'):
+        old = old.union(LineString(STEPS).buffer(.75,cap_style='flat').difference(four_steps.zone().union(shrine_rise.zone()).buffer(.05)))
     m = pos[tri].mean(1)
     return tri[~contains_xy(old,m[:,0],-m[:,2])]
 
