@@ -1,4 +1,5 @@
 extends "res://world/districts/east/ShrineSteps.gd"
+const BikeCover := preload("res://world/props/BikeCover.gd")
 ## 학교 옹벽과 마주 보는 골목(LN059)의 집들. N117·N120·N126·N130 사진에서 읽었다.
 ## 동쪽부터 회색 널벽 집 뒤쪽, 둥근 까치발을 댄 주황 2층집, 푸른 골함석 담, 흰 널벽 별채, 갈색 2층집이다.
 ## x는 골목 동쪽 끝에서 서쪽으로, z는 골목 쪽으로 잰다. 자리는 tools/world/school_front.py의 ROW와 같다. 뒤쪽은 추정이다.
@@ -480,7 +481,7 @@ func clear_sheet(x0: float,x1: float,low: float,high: float,front: float,back: f
 
 # 골목 서쪽 끝(N139·N138). 크림색 박공집의 창살 창과 알루미늄 문, 그 옆 흰 벽 집의 나무 창살
 func west_end() -> void:
-	const CREAM_WALL2 := "2#c9b88c"
+	const CREAM_WALL2 := "2#b8ad92"
 	const EAVE := 18.35
 	const MID := 3.4
 	b(4.1,(13.4+EAVE)*.5,.06,5.4,EAVE-13.4,.14,CREAM_WALL2)
@@ -500,8 +501,13 @@ func west_end() -> void:
 	b(.72,16.6,-1.0,1.4,3.5,.06,"4#3f2e24")
 	b(.72,17.9,.02,1.4,.9,.14,CREAM_WALL2)
 	prism([at(-.1,.05),at(1.42,.05),at(1.42,-1.1),at(-.1,-1.1)],13.4,15.72,"s#6b6860")
-	gear.put("scooter",wall*Transform3D(Basis(Vector3.UP,1.35),Vector3(.75,15.72,-.35)),"b9bcc0")
-	hang("pot_shrub",-.35,15.95,.25)
+	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,1.35),Vector3(.75,15.66,-.35)),"858a90")
+	fan_palm(Vector3(-.02,15.83,.86))
+	apron()
+	# 처마 옆으로 올라가는 배기통과 초록 갓(N138 h225)
+	tube(tubes,wall*Vector3(11.12,18.15,.30),.075,2.3,"8f9391")
+	tube(tubes,wall*Vector3(11.12,19.34,.30),.125,.22,"4c6a55")
+	tube(tubes,wall*Vector3(11.12,19.47,.30),.095,.05,"8f9391")
 	# 창살을 댄 작은 창, 문, 긴 창
 	pane(2.02,3.12,16.95,17.75,.14,2,"a7abb0")
 	pane(4.62,6.62,16.78,17.55,.14,3,"a7abb0")
@@ -541,6 +547,40 @@ func west_end() -> void:
 	pipe_at([Vector3(8.05,15.75,.10),Vector3(8.05,15.70,.22),Vector3(8.05,15.35,.24)],.055,"9ba0a2")
 	pipe_at([Vector3(10.9,17.35,.5),Vector3(10.92,17.1,.2),Vector3(10.92,14.2,.12)],.05,"7f8790")
 	pipe_at([Vector3(6.88,17.6,.2),Vector3(6.88,14.9,.2)],.05,"7f8790")
+
+# 집 앞에 맨흙처럼 드러나던 띠를 덮는 시멘트 바닥. 골목 바닥의 높이를 따라간다.
+func apron() -> void:
+	const FALL := [Vector2(1.38,15.65),Vector2(2.,15.55),Vector2(3.,15.46),Vector2(4.,15.31),Vector2(5.,15.15),Vector2(6.,14.95),Vector2(7.,14.73),Vector2(8.,14.62),Vector2(9.,14.62),Vector2(11.05,14.62)]
+	# 덮개 씌운 스쿠터가 선 칸 앞은 칸 바닥과 높이를 맞춘다.
+	piece(wall*Vector3(.80,15.66,.47),Vector3(1.26,.16,.86),"s#77746c")
+	for i in FALL.size()-1:
+		var a: Vector2 = FALL[i]
+		var c: Vector2 = FALL[i+1]
+		var slope := atan2(c.y-a.y,c.x-a.x)
+		piece(wall*Vector3((a.x+c.x)*.5,(a.y+c.y)*.5-.035,.47),Vector3(a.distance_to(c)+.01,.12,.86),["s#77746c","s#7d7a71"][i%2],wall.basis*Basis(Vector3.BACK,slope))
+
+# 흰 화분에 심은 관음죽(N139 h090). 가는 줄기 끝마다 손바닥 모양 잎이 달린다.
+func fan_palm(foot: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90
+	tube(tubes,wall*(foot+Vector3.UP*.15),.17,.30,"d8d6cd")
+	tube(tubes,wall*(foot+Vector3.UP*.30),.185,.04,"e2e0d8")
+	tube(tubes,wall*(foot+Vector3.UP*.31),.155,.03,"3a3026")
+	for i in 13:
+		var turn := i*2.4
+		var lean := Vector3(cos(turn),0,sin(turn))
+		var root := foot+lean*rng.randf_range(.02,.11)+Vector3.UP*.30
+		var top := root+lean*rng.randf_range(.03,.16)+Vector3.UP*rng.randf_range(.45,1.55)
+		span(wall*root,wall*top,.014,.014,"5d5a34")
+		for j in 3:
+			var out := lean.rotated(Vector3.UP,j*2.1+rng.randf_range(-.4,.4))
+			var from := root.lerp(top,1.-j*.17)
+			var hub := from+out*rng.randf_range(.12,.22)+Vector3.UP*rng.randf_range(.04,.14)
+			span(wall*from,wall*hub,.007,.007,"6d7f3c")
+			for k in 7:
+				var bend := (k-3)*.36
+				var dir := (out.rotated(Vector3.UP,bend)+Vector3.UP*(.12-absf(bend)*.35)).normalized()
+				span(wall*hub,wall*(hub+dir*rng.randf_range(.20,.30)),.030,.005,["4f7a34","5f8c3c","6f9a48","436a2f"][(i+j+k)%4])
 
 # 옹벽 안쪽 마당에 선 종려나무
 func tall_palm(foot: Vector3) -> void:

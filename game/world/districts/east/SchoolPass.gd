@@ -210,6 +210,7 @@ func west_stones(village: Node3D) -> void:
 		core.y = (low+high)*.5
 		piece(core,Vector3(Vector2(to.x-from.x,to.z-from.z).length()+.14,high-low,.42),"s#5f5a52",Basis(flat,Vector3.UP,flat.cross(Vector3.UP))*Basis(Vector3.RIGHT,-LEAN_WEST))
 	StoneFace.wall(self,village,bases,tops,1.,.35,StoneFace.GREY,"PassStoneWest",129)
+	StoneFace.weeds(self,bases,tops,1.,90,129)
 	# 교사 높이로 솟은 석축 뒤를 채운다.
 	for i in range(1,3):
 		var a: Vector2 = WEST_LINE[i]+Vector2(-.55,.5 if i==1 else 0.)
@@ -271,12 +272,13 @@ func east_ledge(village: Node3D) -> void:
 		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
 	StoneFace.wall(self,village,bases,tops,-1.,.33,StoneFace.WARM,"PassStoneEast",130)
+	StoneFace.weeds(self,bases,tops,-1.,26,130)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 29
 	for i in tops.size()-1:
-		StoneFace.cement(st,tops[i]+Vector3(.12,-.02,0),tops[i+1]+Vector3(.12,-.02,0),.42,.26,rng)
+		StoneFace.cement(st,tops[i]+Vector3(.12,-.02,0),tops[i+1]+Vector3(.12,-.02,0),.42,.26,rng,"8b8474","3f3b2f",.9)
 	StoneFace.cement_done(st,self,village,"PassParapet")
 	# 관 두 개: 곧게 내려오는 것과 벽 위에서 비스듬히 뻗은 짧은 것
 	drain_pipe(Vector3(243.03,lane_height(159.3)+.02,-159.3),Vector3(243.25,18.5,-159.55),.055,[.93])
