@@ -314,10 +314,11 @@ void fragment() {
 	vec2 at = roll*UV/.62+shift;
 	// 굵은 화강암 알갱이. 평균(.29)으로 나눠 돌 색을 지킨다.
 	float light = dot(texture(rock,at).rgb,vec3(.3,.5,.2))/.29;
-	// Concrete048은 밝기 폭이 좁아 평균(.37)에서 벗어난 만큼을 키워 얼룩으로 쓴다. 잔금이 비치지 않게 흐린 단계를 읽는다.
-	float broad = clamp(.5+(textureLod(grain,UV*.11+.3,4.).r-.37)*9.,0.,1.);
-	float patchy = clamp(.5+(textureLod(grain,UV*.47+.7,4.5).r-.37)*9.,0.,1.);
-	float streak = clamp(.5+(textureLod(grain,vec2(UV.x*.55,UV.y*.05),5.).r-.37)*9.,0.,1.);
+	// 콘크리트 그림은 밝기 폭이 좁아 평균에서 벗어난 만큼을 키워 얼룩으로 쓴다. 잔금이 비치지 않게 흐린 단계를 읽는다.
+	float mean = max(textureLod(grain,vec2(.5),12.).r,.02);
+	float broad = clamp(.5+(textureLod(grain,UV*.11+.3,4.).r/mean-1.)*3.3,0.,1.);
+	float patchy = clamp(.5+(textureLod(grain,UV*.47+.7,4.5).r/mean-1.)*3.3,0.,1.);
+	float streak = clamp(.5+(textureLod(grain,vec2(UV.x*.55,UV.y*.05),5.).r/mean-1.)*3.3,0.,1.);
 	vec3 col = tone*mix(1.,light,.62)*vec3(.98,1.,1.04)*.98;
 	col *= .72+.55*patchy;
 	// 흰 지의류
