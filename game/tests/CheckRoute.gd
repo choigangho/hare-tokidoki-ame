@@ -172,6 +172,7 @@ func run() -> void:
 		check_shrine_east()
 		check_tea_lane()
 		check_hill_end()
+		check_shrine_corner()
 		check_school_steps()
 		check_tile_path()
 		check_repair_shop()
@@ -1196,8 +1197,12 @@ func check_north_loop() -> void:
 	incoming.reverse()
 	var back: Array = lanes.LN025.duplicate()
 	back.reverse()
+	# 신사 북동쪽은 낮춘 골목이라 열다섯 단으로 내려와 모퉁이를 돈다.
+	var down: Array = lanes.LN004.slice(19).filter(func(row: Array) -> bool: return row[1]>250.6)
+	down.append_array([[302.3,250.2],[302.5,249.6],[303.4,247.7],[303.95,245.9],[304.6,245.6],[306.0,246.5]])
+	back = back.filter(func(row: Array) -> bool: return row[0]>307.5)
 	for section: Array in [records_by_lane.east_upper.upper_walk,records_by_lane.north_loop.loop_walk,
-			lanes.LN106.slice(10,26),incoming,[[296.65,264.22]],arms[0],lanes.LN004.slice(19),back]:
+			lanes.LN106.slice(10,26),incoming,[[296.65,264.22]],arms[0],down,back]:
 		for row: Array in section:
 			line.append(Vector3(row[0],0,-row[1]))
 	line.append(line[0])
@@ -1957,6 +1962,31 @@ func check_hill_end() -> void:
 				return
 			route.reverse()
 	print("[town] 언덕 동쪽 끝 스물두 단 세 줄 왕복 통과")
+
+# 신사 북동쪽 모퉁이를 돌아 동쪽 골목까지, 모퉁이에서 신사 뒤 윗길로 오르는 열다섯 단까지 걷는다.
+func check_shrine_corner() -> void:
+	var walker := town.walker
+	var ways := [[Vector2(303.55,241.0),Vector2(303.7,243.4),Vector2(304.3,245.2),Vector2(306.0,246.5),Vector2(309.6,247.4),Vector2(313.6,248.5),Vector2(317.0,249.7),Vector2(320.6,250.8),Vector2(323.4,251.6)],
+		[Vector2(303.7,243.4),Vector2(303.95,245.9),Vector2(303.4,247.7),Vector2(302.5,249.6),Vector2(302.3,250.2)]]
+	for way: Array in ways:
+		for shift: float in [-.15,0.,.15]:
+			var route := PackedVector3Array()
+			for p: Vector2 in way:
+				route.append(Vector3(p.x+shift*.6,0,-p.y+shift*.6))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 신사 북동쪽 골목 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	print("[town] 신사 북동쪽 골목과 뒷길 열다섯 단 세 줄 왕복 통과")
 
 func check_stationery() -> void:
 	var walker := town.walker

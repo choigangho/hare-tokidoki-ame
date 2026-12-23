@@ -749,6 +749,11 @@ func _ready() -> void:
 		add_child(hill_end)
 		hill_end.build_hill_end(village,walker.height_at)
 		walker.lamp_posts.append_array(hill_end.feet)
+		var shrine_corner := preload("res://world/districts/east/ShrineCorner.gd").new()
+		shrine_corner.name = "ShrineCorner"
+		add_child(shrine_corner)
+		shrine_corner.build_corner(village,walker.height_at)
+		walker.lamp_posts.append_array(shrine_corner.feet)
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)
