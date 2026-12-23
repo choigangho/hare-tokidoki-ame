@@ -100,53 +100,54 @@ def strip_board(w=1536, h=250):
     return wear(supersample((w, h), go, 2), 402, .06, .14)
 
 
-@prop('board_map', '지붕 달린 마을 지도판. 폭 2.35 m, 높이 2.85 m. 길은 게임 마을 자료를 그렸고 이름은 지어냈다')
+@prop('board_map', '지붕 달린 마을 지도판. 폭 2.35 m, 높이 3.30 m. 길은 게임 마을 자료를 그렸고 이름은 지어냈다')
 def _(p, far):
     s = 1 if far else 3; m = 6 if far else 12; rng = np.random.default_rng(403)
     p.mat('post', '#ffffff', .82, tex=wood('#462f26', 404)); p.mat('beam', '#ffffff', .85, tex=wood('#3f2b22', 405, dirt=0)); p.mat('copper', '#ffffff', .62, .15, tex=verdigris(406)); p.mat('ridge', '#ffffff', .6, .15, tex=verdigris(407, 512, 128)); p.mat('zinc', '#8b8f8e', .45, .5); p.mat('steel', '#a9adab', .38, .55); p.mat('shoe', '#ffffff', .5, .4, tex=paint('#6f7672', 408, 128, rust=.35, dirt=.6)); p.mat('footing', '#ffffff', .95, tex=paint('#8f8c84', 409, 128, dirt=.5, streak=0))
     p.mat('map', '#ffffff', .30, tex=town_map()); p.mat('strip', '#ffffff', .32, tex=strip_board()); p.mat('back', '#ffffff', .7, tex=wood('#46322a', 410, 512, 256, dirt=0))
-    for x in (-.93, .93):
-        p.rbox('post', x - .058, x + .058, -.058, .058, .10, 2.44, r=.008, seg=s); p.rbox('shoe', x - .066, x + .066, -.066, .066, .02, .34, r=.006, seg=1); p.rbox('footing', x - .16, x + .16, -.16, .16, -.25, .035, r=.02, seg=s)
+    with p.at(0, 0, .45):  # 길에서 올려다보는 높이라 다리를 길게 두고 판을 올린다
+        for x in (-.93, .93):
+            p.rbox('post', x - .058, x + .058, -.058, .058, -.35, 2.44, r=.008, seg=s); p.rbox('shoe', x - .066, x + .066, -.066, .066, -.43, -.11, r=.006, seg=1); p.rbox('footing', x - .16, x + .16, -.16, .16, -.70, -.415, r=.02, seg=s)
+            if not far:
+                for z in (-.33, -.19): bolt(p, 'zinc', (x, -.066, z), .011)
+            # 지붕을 받치는 앞뒤 팔과 비스듬한 까치발
+            p.rbox('beam', x - .040, x + .040, -.40, .40, 2.375, 2.455, r=.006, seg=s)
+            for t in (-1, 1): p.bar('beam', (x, t * .05, 2.10), (x, t * .29, 2.40), .055, .060); p.bar('beam', (x, t * .35, 2.47), (x, t * .02, 2.655), .06, .05)
+            p.rbox('beam', x - .034, x + .034, -.034, .034, 2.44, 2.67, r=.004, seg=1)
+        for y, z in ((-.35, 2.485), (.35, 2.485), (0, 2.665)): p.rbox('beam', -1.13, 1.13, y - .032, y + .032, z - .035, z + .035, r=.006, seg=s)
+        for i in range(9):  # 처마 밑 서까래
+            x = -1.06 + 2.12 * i / 8
+            for t in (-1, 1): p.bar('beam', (x, t * .43, 2.505), (x, t * .01, 2.715), .036, .034)
+        # 처마에서 마루까지 다섯 줄로 겹친 동판. 판마다 이음이 어긋나고 끝이 조금씩 들린다.
+        rows, wide = 5, 2.34
+        for t in (-1, 1):
+            for r in range(rows):
+                a, b = r / rows, (r + 1.28) / rows; cuts = [0.] + [float(v) for v in np.clip(np.arange(1, 6) / 6 + (.08 if r % 2 else 0) + rng.uniform(-.015, .015, 5), 0, .97)] + [1.]
+                for u0, u1 in zip(cuts, cuts[1:]):
+                    x0, x1 = -wide / 2 + wide * u0 + .002, -wide / 2 + wide * u1 - .002; lift = .009 + rng.uniform(0, .006); f = lambda q, e: (t * (.490 * (1 - q)), 2.535 + .225 * q + e); n = 1 if far else 5; V, UV, F = [], [], []
+                    for i in range(n + 1):
+                        x = x0 + (x1 - x0) * i / n; wav = 0 if far else .003 * math.sin(x * 23 + r) + rng.uniform(-.0015, .0015)
+                        for q, e in ((a, lift + wav - .010), (a, lift + wav), (min(b, 1), .003)): y, z = f(q, e); V.append((x, y, z)); UV.append((x / wide + .5, 1 - q))
+                    for i in range(n):
+                        for j in (0, 1): q = [3 * i + j, 3 * (i + 1) + j, 3 * (i + 1) + j + 1, 3 * i + j + 1]; q = q if t < 0 else q[::-1]; F += [q[0], q[1], q[2], q[0], q[2], q[3]]
+                    p.add('copper', V, F, UV)
+            V = [(-wide / 2, t * .485, 2.528), (wide / 2, t * .485, 2.528), (wide / 2, 0, 2.752), (-wide / 2, 0, 2.752)]; p.add('back', V, [0, 2, 1, 0, 3, 2] if t < 0 else [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)]); p.add('copper', [(x, y, z + .004) for x, y, z in V], [0, 1, 2, 0, 2, 3] if t < 0 else [0, 2, 1, 0, 3, 2], [(0, 1), (1, 1), (1, 0), (0, 0)])
+            for x in (-1, 1): p.bar('beam', (x * (wide / 2 - .012), t * .487, 2.505), (x * (wide / 2 - .012), 0, 2.732), .022, .075)
+            p.bar('beam', (-wide / 2, t * .481, 2.512), (wide / 2, t * .481, 2.512), .020, .050)
+        # 마루: 두 토막을 이은 동판 덮개. 한쪽이 조금 들려 있다.
+        for x0, x1, dz in ((-wide / 2 - .03, .12, .0), (.08, wide / 2 + .03, .012)):
+            prof = [(-.085, 2.742), (-.080, 2.772), (-.035, 2.812), (.035, 2.812), (.080, 2.772), (.085, 2.742)]; V = [(x, y, z + dz) for x in (x0, x1) for y, z in prof]; k = len(prof); F = sum(([j, k + j, k + j + 1, j, k + j + 1, j + 1] for j in range(k - 1)), []); p.add('ridge', V, F, [(i, j / (k - 1)) for i in (0, 1) for j in range(k)])
+            for x, flip in ((x0, True), (x1, False)): p.add('ridge', [(x, y, z + dz) for y, z in prof], sum(([0, j, j + 1] if not flip else [0, j + 1, j] for j in range(1, k - 1)), []), [(.02 * j, .5) for j in range(k)])
+        # 판: 알루미늄 테 안의 지도, 그 아래 파란 띠
+        p.rbox('back', -.875, .875, -.002, .022, 1.205, 2.315, r=.004, seg=1); p.face('map', (-.852, -.006, 1.232), X, Z, 1.704, 1.062, fit=True)
+        for a, b, c, d in ((-.880, .880, 1.202, 1.234), (-.880, .880, 2.292, 2.324), (-.880, -.850, 1.202, 2.324), (.850, .880, 1.202, 2.324)): p.rbox('steel', a, b, -.018, .026, c, d, r=.004, seg=1)
+        p.rbox('steel', -.878, .878, -.012, .012, .912, 1.186, r=.003, seg=1); p.face('strip', (-.874, -.0135, .915), X, Z, 1.748, .268, fit=True)
         if not far:
-            for z in (.12, .26): bolt(p, 'zinc', (x, -.066, z), .011)
-        # 지붕을 받치는 앞뒤 팔과 비스듬한 까치발
-        p.rbox('beam', x - .040, x + .040, -.40, .40, 2.375, 2.455, r=.006, seg=s)
-        for t in (-1, 1): p.bar('beam', (x, t * .05, 2.10), (x, t * .29, 2.40), .055, .060); p.bar('beam', (x, t * .35, 2.47), (x, t * .02, 2.655), .06, .05)
-        p.rbox('beam', x - .034, x + .034, -.034, .034, 2.44, 2.67, r=.004, seg=1)
-    for y, z in ((-.35, 2.485), (.35, 2.485), (0, 2.665)): p.rbox('beam', -1.13, 1.13, y - .032, y + .032, z - .035, z + .035, r=.006, seg=s)
-    for i in range(9):  # 처마 밑 서까래
-        x = -1.06 + 2.12 * i / 8
-        for t in (-1, 1): p.bar('beam', (x, t * .43, 2.505), (x, t * .01, 2.715), .036, .034)
-    # 처마에서 마루까지 다섯 줄로 겹친 동판. 판마다 이음이 어긋나고 끝이 조금씩 들린다.
-    rows, wide = 5, 2.34
-    for t in (-1, 1):
-        for r in range(rows):
-            a, b = r / rows, (r + 1.28) / rows; cuts = [0.] + [float(v) for v in np.clip(np.arange(1, 6) / 6 + (.08 if r % 2 else 0) + rng.uniform(-.015, .015, 5), 0, .97)] + [1.]
-            for u0, u1 in zip(cuts, cuts[1:]):
-                x0, x1 = -wide / 2 + wide * u0 + .002, -wide / 2 + wide * u1 - .002; lift = .009 + rng.uniform(0, .006); f = lambda q, e: (t * (.490 * (1 - q)), 2.535 + .225 * q + e); n = 1 if far else 5; V, UV, F = [], [], []
-                for i in range(n + 1):
-                    x = x0 + (x1 - x0) * i / n; wav = 0 if far else .003 * math.sin(x * 23 + r) + rng.uniform(-.0015, .0015)
-                    for q, e in ((a, lift + wav - .010), (a, lift + wav), (min(b, 1), .003)): y, z = f(q, e); V.append((x, y, z)); UV.append((x / wide + .5, 1 - q))
-                for i in range(n):
-                    for j in (0, 1): q = [3 * i + j, 3 * (i + 1) + j, 3 * (i + 1) + j + 1, 3 * i + j + 1]; q = q if t < 0 else q[::-1]; F += [q[0], q[1], q[2], q[0], q[2], q[3]]
-                p.add('copper', V, F, UV)
-        V = [(-wide / 2, t * .485, 2.528), (wide / 2, t * .485, 2.528), (wide / 2, 0, 2.752), (-wide / 2, 0, 2.752)]; p.add('back', V, [0, 2, 1, 0, 3, 2] if t < 0 else [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)]); p.add('copper', [(x, y, z + .004) for x, y, z in V], [0, 1, 2, 0, 2, 3] if t < 0 else [0, 2, 1, 0, 3, 2], [(0, 1), (1, 1), (1, 0), (0, 0)])
-        for x in (-1, 1): p.bar('beam', (x * (wide / 2 - .012), t * .487, 2.505), (x * (wide / 2 - .012), 0, 2.732), .022, .075)
-        p.bar('beam', (-wide / 2, t * .481, 2.512), (wide / 2, t * .481, 2.512), .020, .050)
-    # 마루: 두 토막을 이은 동판 덮개. 한쪽이 조금 들려 있다.
-    for x0, x1, dz in ((-wide / 2 - .03, .12, .0), (.08, wide / 2 + .03, .012)):
-        prof = [(-.085, 2.742), (-.080, 2.772), (-.035, 2.812), (.035, 2.812), (.080, 2.772), (.085, 2.742)]; V = [(x, y, z + dz) for x in (x0, x1) for y, z in prof]; k = len(prof); F = sum(([j, k + j, k + j + 1, j, k + j + 1, j + 1] for j in range(k - 1)), []); p.add('ridge', V, F, [(i, j / (k - 1)) for i in (0, 1) for j in range(k)])
-        for x, flip in ((x0, True), (x1, False)): p.add('ridge', [(x, y, z + dz) for y, z in prof], sum(([0, j, j + 1] if not flip else [0, j + 1, j] for j in range(1, k - 1)), []), [(.02 * j, .5) for j in range(k)])
-    # 판: 알루미늄 테 안의 지도, 그 아래 파란 띠
-    p.rbox('back', -.875, .875, -.002, .022, 1.205, 2.315, r=.004, seg=1); p.face('map', (-.852, -.006, 1.232), X, Z, 1.704, 1.062, fit=True)
-    for a, b, c, d in ((-.880, .880, 1.202, 1.234), (-.880, .880, 2.292, 2.324), (-.880, -.850, 1.202, 2.324), (.850, .880, 1.202, 2.324)): p.rbox('steel', a, b, -.018, .026, c, d, r=.004, seg=1)
-    p.rbox('steel', -.878, .878, -.012, .012, .912, 1.186, r=.003, seg=1); p.face('strip', (-.874, -.0135, .915), X, Z, 1.748, .268, fit=True)
-    if not far:
-        for x in (-.865, .865):
-            for z in (1.22, 1.76, 2.30): bolt(p, 'zinc', (x, -.018, z), .006)
-            for z in (.95, 1.15): bolt(p, 'zinc', (x * .99, -.0136, z), .006)
-            for z in (1.35, 2.18, 1.05): p.box('zinc', x - .02, x + .02, .022, .040, z - .025, z + .025)
-    for z in (1.19, 2.335): p.rbox('beam', -.875, .875, -.026, .030, z - (.0 if z > 2 else .012), z + (.045 if z > 2 else .010), r=.004, seg=1)
+            for x in (-.865, .865):
+                for z in (1.22, 1.76, 2.30): bolt(p, 'zinc', (x, -.018, z), .006)
+                for z in (.95, 1.15): bolt(p, 'zinc', (x * .99, -.0136, z), .006)
+                for z in (1.35, 2.18, 1.05): p.box('zinc', x - .02, x + .02, .022, .040, z - .025, z + .025)
+        for z in (1.19, 2.335): p.rbox('beam', -.875, .875, -.026, .030, z - (.0 if z > 2 else .012), z + (.045 if z > 2 else .010), r=.004, seg=1)
 
 
 # ---------------------------------------------------------------- 공중전화
@@ -294,21 +295,21 @@ def fluted(p, mat, r0, r1, z0, z1, ribs, n, depth=.009):
 
 @prop('lamp_hook', '골이 난 주물 받침의 붉은 갈고리 가로등. 높이 4.45 m. 등은 로컬 +x 쪽')
 def _(p, far):
-    n = 14 if far else 36; m = 8 if far else 18; p.crease = math.cos(math.radians(50)); p.mat('red_paint', '#ffffff', .48, .10, tex=paint(RED, 450, 512, streak=.16, rust=.22, dirt=.25, edge=0, fade=.10)); p.mat('fine_paint', '#ffffff', .48, .10, tex=paint(RED, 451, 256, streak=.18, rust=.10, dirt=0, edge=0, fade=.10)); p.mat('footing', '#ffffff', .95, tex=paint('#8a877f', 452, 128, dirt=.6, streak=0)); p.mat('dark', '#1f1c1b', .7)
-    p.lathe('footing', [(.25, -.12), (.245, .010), (.17, .020)], n=n, cap0=False)
-    p.lathe('red_paint', [(.185, .010), (.185, .040), (.178, .050), (.160, .056), (.158, .085), (.148, .100), (.140, .130), (.143, .140)], n=n, cap0=False, cap1=False)
+    n = 14 if far else 36; m = 8 if far else 18; p.crease = math.cos(math.radians(50)); p.mat('red_paint', '#ffffff', .48, .10, tex=paint('#54332b', 450, 512, streak=.16, rust=.22, dirt=.25, edge=0, fade=.10)); p.mat('fine_paint', '#ffffff', .48, .10, tex=paint('#54332b', 451, 256, streak=.18, rust=.10, dirt=0, edge=0, fade=.10)); p.mat('footing', '#ffffff', .95, tex=paint('#8a877f', 452, 128, dirt=.6, streak=0)); p.mat('dark', '#1f1c1b', .7)
+    p.lathe('footing', [(.2, -.12), (.196, .010), (.136, .020)], n=n, cap0=False)
+    p.lathe('red_paint', [(.148, .010), (.148, .040), (.1424, .050), (.128, .056), (.1264, .085), (.1184, .100), (.112, .130), (.1144, .140)], n=n, cap0=False, cap1=False)
     if not far:
         for i in range(6):
-            with p.at(.168 * math.cos(i * math.pi / 3), .168 * math.sin(i * math.pi / 3), .050): p.lathe('dark', [(.013, 0), (.013, .012), (.007, .013), (.007, .024)], n=6, cap0=False)
-    fluted(p, 'red_paint', .136, .122, .14, .92, 22, 1 if far else 8)
-    p.lathe('red_paint', [(.128, .915), (.146, .928), (.150, .945), (.146, .962), (.130, .972), (.128, .985), (.136, .998), (.128, 1.012), (.108, 1.022)], n=n, cap0=False, cap1=False)
-    fluted(p, 'red_paint', .104, .086, 1.02, 1.60, 22, 1 if far else 8, .007)
-    p.lathe('red_paint', [(.090, 1.595), (.108, 1.608), (.111, 1.622), (.104, 1.636), (.088, 1.644), (.086, 1.690), (.092, 1.702), (.080, 1.716), (.056, 1.730)], n=n, cap0=False, cap1=False)
-    p.lathe('fine_paint', [(.053, 1.72), (.050, 2.6), (.045, 3.94)], n=n, cap0=False, cap1=False)
-    p.lathe('fine_paint', [(.046, 3.90), (.056, 3.905), (.056, 3.955), (.050, 3.965), (.034, 3.975), (.027, 3.99)], n=n, cap0=False, cap1=False)
+            with p.at(.134 * math.cos(i * math.pi / 3), .134 * math.sin(i * math.pi / 3), .050): p.lathe('dark', [(.013, 0), (.013, .012), (.007, .013), (.007, .024)], n=6, cap0=False)
+    fluted(p, 'red_paint', .109, .098, .14, .92, 22, 1 if far else 8)
+    p.lathe('red_paint', [(.1024, .915), (.1168, .928), (.12, .945), (.1168, .962), (.104, .972), (.1024, .985), (.1088, .998), (.1024, 1.012), (.0864, 1.022)], n=n, cap0=False, cap1=False)
+    fluted(p, 'red_paint', .083, .069, 1.02, 1.60, 22, 1 if far else 8, .007)
+    p.lathe('red_paint', [(.072, 1.595), (.0864, 1.608), (.0888, 1.622), (.0832, 1.636), (.0704, 1.644), (.0688, 1.690), (.0736, 1.702), (.064, 1.716), (.0448, 1.730)], n=n, cap0=False, cap1=False)
+    p.lathe('fine_paint', [(.0424, 1.72), (.04, 2.6), (.036, 3.94)], n=n, cap0=False, cap1=False)
+    p.lathe('fine_paint', [(.0368, 3.90), (.0448, 3.905), (.0448, 3.955), (.04, 3.965), (.0272, 3.975), (.0216, 3.99)], n=n, cap0=False, cap1=False)
     if not far:  # 점검 뚜껑과 나사
-        p.rbox('red_paint', -.050, .050, -.1445, -.118, .36, .60, r=.006, seg=2)
-        for z in (.385, .575): bolt(p, 'dark', (0, -.1445, z), .006)
+        p.rbox('red_paint', -.050, .050, -.1165, -.092, .36, .60, r=.006, seg=2)
+        for z in (.385, .575): bolt(p, 'dark', (0, -.1165, z), .006)
     c = .285; z = 4.03; hook = [(0, 0, 3.96), (0, 0, z)] + [(c - c * math.cos(a), 0, z + c * 1.18 * math.sin(a)) for a in np.linspace(.15, math.pi * .97, 9 if far else 26)]; p.path('fine_paint', hook, .0235, n=m, bend=.0, steps=2)
     ex, ez = hook[-1][0], hook[-1][2]
     with p.at(ex, 0, ez, roll=7):
@@ -372,7 +373,7 @@ def stripes(seed, n=12, w=512, h=256):
 
 def tube_pole(p, far, r, h, seed, base=1.05, wide=.62):
     """아연 도금 강관 기둥과 밑동의 노란 띠."""
-    n = p.N; p.mat('tube', '#ffffff', .42, .35, tex=paint('#b7bdbd', seed, 512, streak=.42, rust=.0, dirt=.0, edge=0, fade=.07)); p.mat('foot', '#ffffff', .5, .3, tex=paint('#aeb3b1', seed + 1, 256, streak=.35, rust=.30, dirt=.8, edge=0)); p.mat('stripe', '#ffffff', .5, tex=stripes(seed + 2)); p.mat('zinc_paint', '#ffffff', .5, .35, tex=paint('#8f9492', seed + 3, 128, rust=.35, streak=.3)); p.mat('black', '#ffffff', .55, tex=paint('#232627', seed + 4, 128, streak=.25, dirt=.2, edge=0))
+    n = p.N; p.mat('tube', '#ffffff', .42, .35, tex=paint('#a6acaa', seed, 512, streak=.62, rust=.07, dirt=.12, edge=0, fade=.10)); p.mat('foot', '#ffffff', .5, .3, tex=paint('#aeb3b1', seed + 1, 256, streak=.35, rust=.30, dirt=.8, edge=0)); p.mat('stripe', '#ffffff', .5, tex=stripes(seed + 2)); p.mat('zinc_paint', '#ffffff', .5, .35, tex=paint('#8f9492', seed + 3, 128, rust=.35, streak=.3)); p.mat('black', '#ffffff', .55, tex=paint('#232627', seed + 4, 128, streak=.25, dirt=.2, edge=0))
     p.lathe('foot', [(r(z), z) for z in (-.6, 0, .6, base + .02)], n=n, cap0=False, cap1=False); p.lathe('tube', [(r(z), z) for z in (base, h * .35, h * .6, h * .8, h - .02)] + [(r(h) - .012, h)], n=n, cap0=False)
     f = lambda z, k: (r(z) + k, z); p.lathe('stripe', [f(base, .001), f(base, .007), f(base + wide, .007), f(base + wide, .001)], n=n, cap0=False, cap1=False)
     p.lathe('zinc_paint', [f(h * .52 - .05, .001), f(h * .52 - .045, .006), f(h * .52 + .045, .006), f(h * .52 + .05, .001)], n=n, cap0=False, cap1=False)
