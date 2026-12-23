@@ -37,6 +37,7 @@ var sea_low := Handrail.new(.35,.022,.023,0.)
 var sea_high := Handrail.new(.61,.022,.023,0.)
 # 난간(Handrail.gd)처럼 48m 칸으로 나눠, 보이지 않는 갓돌은 그림자에도 그리지 않는다.
 var curbs: Dictionary = {}
+var sunk_base := false
 var fence_style := ""
 var rails: Array[PackedVector3Array] = []
 var bay_house := PackedVector2Array()
@@ -408,7 +409,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				LemonBend.build(self,points,record.gate)
 				continue
+			sunk_base = record.lane=="four_steps"
 			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			sunk_base = false
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://world/districts/hillside/RidgeSeat.gd").new()
 			add_child(ridge_seat)
@@ -1586,7 +1589,9 @@ func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 			var a := path[i-1]
 			since += a.distance_to(foot)
 			if not continuous_base:
-				span(a-up*.104,foot-up*.104,.177,.367,"938e80")
+				# 돌계단에서는 받침이 단마다 세모로 튀어나오지 않게 디딤판 밑으로 내린다.
+				var low := .36 if sunk_base and absf(foot.y-a.y)>.35*Vector2(foot.x-a.x,foot.z-a.z).length() else .104
+				span(a-up*low,foot-up*low,.177,.367,"938e80")
 		if end or (since>1.25 and foot.distance_to(path[-1])>.68):
 			piece(foot+up*.455,Vector3(.057,.93,.057),"537374")
 			piece(foot+up*.108,Vector3(.109,.08,.109),"66665c")
