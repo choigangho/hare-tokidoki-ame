@@ -1,7 +1,7 @@
 """신사 아랫마당(ShrineYard.gd). 돌문을 지나는 돌단과 모래 마당. a는 돌문 가운데에서 동쪽, b는 안쪽이다."""
 import json
 import numpy as np
-from shapely import LineString,Polygon,contains_xy,unary_union
+from shapely import LineString,Point,Polygon,contains_xy,unary_union
 
 GATE = np.array([274.55,194.9]); A = np.array([.9375,.3481]); B = np.array([-.3481,.9375])
 TREADS = [(-1.75,-1.40,23.55),(-1.40,-1.05,23.70),(-1.05,1.0,23.90),(1.0,5.9,24.08),(5.9,6.26,24.238),(6.26,6.62,24.396),(6.62,6.98,24.554),(6.98,7.34,24.712),(7.34,7.70,24.87),(7.70,8.35,25.03)]
@@ -35,6 +35,10 @@ BEDS = [LineString([(268.4,212.6),(272.2,211.6),(276.4,213.6),(281.5,215.8)]),Li
         LineString([(286.8,213.9),(288.3,214.0),(289.6,214.2)]),LineString([(304.4,215.6),(304.5,212.6),(304.2,209.9),(302.,208.6)]),LineString([(297.6,207.2),(293.4,205.9)])]
 # 배전 석축 앞의 꽃밭
 FLOWERS = Polygon([(293.9,219.4),(296.6,219.7),(300.2,221.1),(302.4,222.3),(301.8,226.3),(299.4,226.2),(293.6,223.7)])
+
+# 手水舎 앞, 판석 길 안쪽의 수국 화단(N054). 정자로 드는 판석 길은 비운다.
+WASH_BEDS = [Polygon([(286.5,214.5),(290.9,215.5),(290.75,213.3),(290.3,212.75),(288.6,212.5),(286.9,212.9)]),
+             Polygon([(293.0,215.8),(297.3,216.3),(297.4,214.2),(295.6,213.0),(293.6,212.6),(292.7,213.2)])]
 
 
 def lower(name,pos):
@@ -103,6 +107,9 @@ def wear(field,scale,origin):
     edge = shapely.distance(COURT.boundary,p)*np.where(shapely.contains(COURT,p),1,-1)
     wave = .22*np.sin(x/scale*2.3)+.18*np.sin(y/scale*3.1+x/scale)
     field[y0:y1,x0:x1] = np.maximum(field[y0:y1,x0:x1],np.clip((edge+.25+wave)/.62,0,1)*.93)
+    for bed in WASH_BEDS:
+        depth = shapely.distance(bed.boundary,p)*np.where(shapely.contains(bed,p),1,-1)
+        field[y0:y1,x0:x1] *= 1-np.clip((depth+.05)/.3,0,1)
 
 
 def plants(path):
@@ -127,4 +134,17 @@ def plants(path):
             x,y = np.array(line.interpolate(t).coords[0])+rng.normal(0,.28,2)
             kind = rng.choice(['shrub','ajisai','fern','sedge'],p=[.34,.16,.25,.25])
             keep.append([str(kind),*np.round([x,25.27 if x>287.5 else 25.18 if y>210 else 25.05,-y,rng.uniform(.45,.85) if kind=='shrub' else rng.uniform(.7,1.2),rng.uniform(-3,3)],3).tolist()])
+    rng = np.random.default_rng(54)
+    for bed in WASH_BEDS:
+        l,b,r,t = bed.bounds; inner = bed.buffer(-.22); spots = []
+        for _ in range(900):
+            x,y = rng.uniform([l,b],[r,t])
+            if len(spots)>=46 or not contains_xy(inner,x,y) or any(np.hypot(x-u,y-v)<.36 for u,v in spots):
+                continue
+            spots.append((x,y))
+            # 가운데는 키 큰 수국과 떨기나무, 가장자리는 낮은 풀
+            deep = bed.boundary.distance(Point(x,y))>.75
+            kind = str(rng.choice(['ajisai','shrub','fern','sedge'],p=[.56,.24,.14,.06] if deep else [.34,0,.34,.32]))
+            size = rng.uniform(.38,.56) if kind=='shrub' else rng.uniform(.95,1.35) if kind=='ajisai' else rng.uniform(.7,1.1)
+            keep.append([kind,*np.round([x,25.25,-y,size,rng.uniform(-3,3)],3).tolist()])
     path.write_text(json.dumps(keep,separators=(',',':')))

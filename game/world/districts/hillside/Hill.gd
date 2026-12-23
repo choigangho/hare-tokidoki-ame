@@ -319,6 +319,13 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					edge.append(Vector3(row[0],row[2],-row[1]))
 				wall_boundary(edge)
 				continue
+			if record.lane=="east_steps" and points in [record.rails[0],record.rails[2]]:
+				# 위 골목 어귀. 손잡이와 막돌담은 east/HillEnd.gd가 놓는다.
+				var edge := PackedVector3Array()
+				for row: Array in points:
+					edge.append(Vector3(row[0],row[2],-row[1]))
+				wall_boundary(edge)
+				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
 				continue
