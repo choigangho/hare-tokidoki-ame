@@ -750,6 +750,11 @@ func _ready() -> void:
 		hill_end.build_hill_end(village,walker.height_at)
 		walker.lamp_posts.append_array(hill_end.feet)
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
+		school_road.name = "SchoolRoad"
+		add_child(school_road)
+		school_road.build_road(village,walker.height_at,preload("res://world/roads/PlazaHouse.gd").home())
+		walker.lamp_posts.append_array(school_road.feet)
 		# [구역 E11]
 		# [구역 E14]
 		# [구역 E15]

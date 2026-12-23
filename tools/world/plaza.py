@@ -42,10 +42,10 @@ TERRACE = Polygon([world(6.7,-3.15),world(13.7,-3.15),world(13.7,-7.2),world(6.7
 # 담 위의 흰 2층집(PlazaHouse.gd). 옛 B2396의 윤곽과 새 집·마당·차고 자리 (s,o)
 OLD_HOUSE = Polygon([(11.56,-7.4),(11.35,-10.02),(9.09,-9.84),(8.79,-14.2),(11.06,-14.37),(10.31,-24.72),(23.45,-25.6),
                      (24.55,-11.15),(22.19,-11.06),(22.45,-8.1)])
-SITE = Polygon([(7.3,-3.2),(20.05,-3.2),(20.05,-5.7),(22.6,-5.7),(22.75,-7.4),(25.3,-10.4),(23.9,-14.6),(23.4,-25.6),(7.6,-25.6)])
-GARAGE = box(13.75,-5.6,20.0,-3.05)
-# 북쪽 길가의 낮은 블록담 (s,o)
-KERB = [(22.72,-7.3),(25.3,-10.4),(24.5,-14.6)]
+# 북쪽 가장자리는 찻길 옆 낮은 옹벽(school_road.py의 LOW)이다.
+KERB = [local(x,-y) for x,y in ((234.04,125.99),(231.9,125.85),(229.4,126.45),(227.4,126.75))]
+SITE = Polygon([(7.3,-3.2),(18.85,-3.2),*KERB,(24.6,-13.8),(23.4,-25.6),(7.6,-25.6)])
+GARAGE = box(12.55,-5.8,18.8,-3.25)
 
 
 def paved(s,o):
@@ -87,7 +87,7 @@ def clear(name,pos,normal,uv,tri):
             gone = np.repeat(gone.reshape(-1,2).all(1),2)
         return pos,normal,uv,tri[~gone]
     if name=='T_terrace':
-        return pos,normal,uv,tri[~(near&contains_xy(SITE.buffer(.15),s,o)&(mid[:,1]<14.2)&(((s<15.1)&(o>-12.6))|(o>-5.9)|(s>22.4)&(o>-9.2)))]
+        return pos,normal,uv,tri[~(near&contains_xy(SITE.buffer(.15),s,o)&(mid[:,1]<14.2)&(((s<15.1)&(o>-12.6))|(o>-5.9)|(s>18.4)))]
     if name=='R_conc_stair':
         # 물길 점검구로 내려가던 계단과 옛 집 뒷문 계단
         gone = near&(s>21.8)&(s<24.6)&(o<-7.6)&(o>-9.6)&(mid[:,1]>11.8)&(mid[:,1]<13.3)
@@ -196,7 +196,7 @@ def block(obstacles,z,x0,y0,scale):
     obstacles[row[floor],col[floor]] = False
     shut = (s>6.2)&(s<16.4)&(o<-2.8)&(o>-6)
     shut |= (s>6.3)&(s<8.95)&(o<-2.35)&(o>-4)
-    shut |= contains_xy(SITE.buffer(.06),s,o)|(contains_xy(OLD_HOUSE,s,o)&~contains_xy(SITE,s,o)&(s<23.))|contains_xy(LineString(KERB).buffer(.16),s,o)
+    shut |= contains_xy(SITE.buffer(.06),s,o)|(contains_xy(OLD_HOUSE,s,o)&~contains_xy(SITE,s,o)&(s<20.))|contains_xy(LineString(KERB).buffer(.16),s,o)
     shut |= (abs(s-8.)<.42)&(o<-1.95)&(o>-3)
     bars = [LineString([world(1.55,FENCE+.12),world(9.05,FENCE+.12)]),LineString([world(1.4,6.2),world(-1.25,3.4),world(-.75,2.3)]),
             LineString(SOUTH),LineString([world(1.55,FENCE+.12),SOUTH[0]]),LineString(BACK),LineString([BACK[0],(249.4,-127.5)])]

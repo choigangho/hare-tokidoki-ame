@@ -68,6 +68,7 @@ import tea_lane
 import gate_lane
 import hill_end
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+import school_road
 # [구역 E11]
 # [구역 E14]
 # [구역 E15]
@@ -207,6 +208,7 @@ def read(path, *, street=False, scatter=False):
                 for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+                pos,normals,uv,triangles = school_road.cut(m['name'],pos,normals,uv,triangles)
                 # [구역 E11]
                 # [구역 E14]
                 # [구역 E15]
@@ -349,6 +351,7 @@ def read(path, *, street=False, scatter=False):
         yield from port_steps.paving()
         yield from car_park.paving()
         yield from plaza.paving()
+        yield from school_road.road()
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
@@ -938,6 +941,7 @@ def bake(tmp):
     gate_lane.plants(trees)
     hill_end.plants(trees)
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    school_road.plants(trees)
     # [구역 E11]
     # [구역 E14]
     # [구역 E15]
