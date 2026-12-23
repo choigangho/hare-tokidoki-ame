@@ -343,7 +343,7 @@ def sack(r,at,x,z,s,yaw,seed):
         rows.append(np.stack([q*k*np.cos(-t)*1.10+lean[0]*h,0*t+y+.012*h**6*np.sin(5*t+f[5]),q*k*np.sin(-t)*.88+lean[1]*h],1)*s)
     p = np.array(rows); dt = np.gradient(p,axis=1); dt[:,0] = dt[:,-1] = p[:,1]-p[:,-2]; n = np.cross(dt,np.gradient(p,axis=0)); n /= np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-9)
     with r.place(x,.0 if x<S0+1 else .028,z,yaw):
-        r.grid('cloth',p,n,np.stack(np.broadcast_arrays(t[None]*.25,prof[:,1:]),-1),'a88a5c',density=1.6)
+        r.grid('burlap',p,n,np.stack(np.broadcast_arrays(t[None]*.28*s,np.cumsum(np.hypot(*np.diff(prof,axis=0,prepend=prof[:1]).T))[:,None]*s),-1),'b09a72',density=1.6)
         b = np.linspace(0,2*np.pi,19); r.tube('cloth',np.stack([.074*s*np.cos(b)+lean[0]*s,(.545+.004*np.sin(3*b))*s,.060*s*np.sin(b)+lean[1]*s],1),.006,'d2bf92',7); r.tube('cloth',[(.07*s,.545*s,.02*s),(.12*s,.50*s,.07*s),(.15*s,.43*s,.10*s)],.004,'d2bf92',6)
         # 앞면에 찍은 글씨는 천의 굽이를 따라간다.
         u0,v0,u1,v1 = at['bean']; a = np.linspace(-.36,.36,9); h = np.linspace(.13,.27,5); w = lambda ang,y: np.array([np.interp((-(np.pi/2)-ang)%(2*np.pi),t,p[int(np.abs(prof[:8,1]-y).argmin()),:,k]) for k in (0,2)])
@@ -408,10 +408,11 @@ def store(r,at):
             for y in (.12,.64,1.16,1.68):
                 r.box('metal',0,y,0,w,.026,d,'7d8481',.003); q = -w/2+.04
                 while q<w/2-.24:
-                    k = g.uniform(.24,.42); k = min(k,w/2-.04-q); t = g.uniform(.20,.42); r.box('card',q+k/2,y+.026,g.uniform(-.02,.02),k-.012,t,d-.08,(c:=['b08d5e','a5835a','9c8a68','6f7f82','c0a478'][int(g.integers(5))]),.006,'y')
+                    k = g.uniform(.24,.42); k = min(k,w/2-.04-q); t = g.uniform(.20,.42); r.box('card',q+k/2,y+.026,(o:=g.uniform(-.02,.02)),k-.012,t,d-.08,(c:=['b08d5e','a5835a','9c8a68','6f7f82','c0a478'][int(g.integers(5))]),.006,'y')
                     # 가운데로 만나는 뚜껑과 붙인 테이프, 손잡이 구멍
-                    m = q+k/2; e = d/2-.040; r.decal = True; r.face('paper',(m-.023,y+.026+t*.70,e+.0215),(.046,0,0),(0,t*.30-.004,0),'c8b07a'); r.face('paper',(m-.04,y+.026+t*.42,e+.0215),(.08,0,0),(0,.022,0),'2a2119') if t>.30 else None; r.decal = False
-                    if g.random()<.6: r.face('pic',(q+k/2-.07,y+.07,d/2-.0155),(.14,0,0),(0,.079,0),uv=at[['parts','lens','bean'][int(g.integers(3))]])
+                    m = q+k/2; e = o+d/2-.040; r.decal = True; r.face('paper',(m-.023,y+.026+t*.70,e+.0012),(.046,0,0),(0,t*.30-.004,0),'c8b07a'); r.face('paper',(m-.04,y+.026+t*.42,e+.0012),(.08,0,0),(0,.022,0),'2a2119') if t>.30 else None
+                    if g.random()<.6: r.face('pic',(q+k/2-.07,y+.045,e+.0018),(.14,0,0),(0,.079,0),uv=at[['parts','lens','bean'][int(g.integers(3))]])
+                    r.decal = False
                     q += k
             r.solid(-w/2,-d/2,w/2,d/2)
     rack(S0+.24,7.75,90,2.2,seed=1); rack(2.55,BACK1-.24,180,1.3,seed=2)
@@ -419,8 +420,21 @@ def store(r,at):
     with r.place(2.75,0,6.42,0):
         r.box('metal',0,0,0,.70,.05,.50,IRON,.006,'y')
         for sx in (-1,1): r.box('metal',sx*.27,.05,0,.05,.62,.36,IRON,.005,'yY')
-        r.tube('gloss',[(-.27,.92,0),(.27,.92,0)],.25,'3c4846',28,caps=True); r.tube('steel',[(.27,.92,0),(.30,.92,0)],.20,'9a8452',24,caps=True); r.tube('lens',[(.30,.96,0),(.304,.96,0)],.045,'171310',16,caps=True)
-        r.lathe('steel',-.05,1.16,0,[(.05,0),(.06,.06),(.17,.26),(.18,.27)],'a9aca8',20); r.lathe('steel',.52,.44,0,[(.001,0),(.21,.01),(.22,.10),(.21,.10),(.20,.02)],'a9aca8',24); r.lathe('paint',.52,.47,0,[(.20,0),(.12,.022),(.001,.028)],'3a2114',18); r.tube('metal',[(.52,0,0),(.52,.44,0)],.03,IRON,10)
+        r.tube('gloss',[(-.27,.92,0),(.27,.92,0)],.25,'3c4846',56,caps=True)
+        # 앞판: 둥근 테, 나사 여덟, 들여다보는 유리와 테, 콩을 쏟는 뚜껑과 손잡이
+        for q in (-.27,.27): b = np.linspace(0,2*np.pi,57); r.tube('steel',np.stack([0*b+q,.92+.250*np.cos(b),.250*np.sin(b)],1),.009,'56605d',8)
+        r.tube('steel',[(.27,.92,0),(.292,.92,0),(.30,.92,0)],[.202,.202,.194],'9a8452',56,caps=True)
+        for i in range(8): c,s = .177*np.cos(np.pi*(i+.5)/4),.177*np.sin(np.pi*(i+.5)/4); r.tube('steel',[(.299,.92+c,s),(.308,.92+c,s)],.009,'b9b3a0',6,caps=True,density=.5)
+        b = np.linspace(0,2*np.pi,33); r.tube('steel',np.stack([0*b+.304,.985+.050*np.cos(b),.050*np.sin(b)],1),.007,'c9b06c',8); r.tube('lens',[(.298,.985,0),(.304,.985,0)],.046,'171310',28,caps=True)
+        r.box('metal',.309,.775,0,.018,.085,.13,'4a4a46',.004); r.tube('metal',[(.315,.835,0),(.350,.845,0),(.385,.835,0)],.006,IRON,8,caps=True); r.tube('wood',[(.380,.836,0),(.450,.820,0)],[.012,.015],'4a2c1c',14,caps=True)
+        r.lathe('steel',-.05,1.16,0,[(.05,0),(.06,.06),(.17,.26),(.18,.27)],'a9aca8',48); r.lathe('steel',.52,.44,0,[(.001,0),(.200,.004),(.212,.014),(.224,.092),(.230,.098),(.226,.103),(.218,.098),(.205,.018)],'a9aca8',56)
+        # 식히는 그릇의 볶은 콩. 바탕 더미 위에 낱알을 얹는다.
+        r.lathe('leather',.52,.462,0,[(.205,0),(.16,.012),(.09,.024),(.001,.030)],'2c180e',40); g = np.random.default_rng(9); b = np.linspace(0,-2*np.pi,8); c = np.linspace(-.5,np.pi/2-.02,4)
+        for _ in range(460):
+            q,a,w,k = .192*np.sqrt(g.random()),g.uniform(0,6.28),g.uniform(0,180),g.uniform(.85,1.15)
+            with r.place(.52+q*np.cos(a),.462+.031*(1-(q/.21)**2),q*np.sin(a),w,g.uniform(-25,25)):
+                v = np.stack([np.cos(c)[:,None]*np.cos(b),np.broadcast_to(np.sin(c)[:,None],(4,8)),np.cos(c)[:,None]*np.sin(b)],-1); r.grid('leather',v*(.0092*k,.0058*k,.0066*k),v,v[...,:2]*.01,['4a2817','3c2013','5a3420'][int(g.integers(3))],density=.4)
+        r.tube('metal',[(.52,0,0),(.52,.44,0)],.03,IRON,10)
         r.tube('steel',[(-.30,1.08,-.10),(-.42,1.30,-.18),(-.42,HIGH,-.18)],.05,'8f9390',14)
         r.solid(-.48,-.30,.76,.30)
     # 콩 자루. 무게로 아래가 퍼지고 노끈으로 묶은 목에 주름이 모인다.
