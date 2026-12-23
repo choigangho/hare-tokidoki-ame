@@ -14,8 +14,9 @@ func build_shed(village: Node3D,house: Transform3D) -> void:
 	glass_door()
 	done("AlleyShed",70.)
 	var mat := sheet_skin()
+	# 사진처럼 골목 쪽이 들리고 벽 쪽으로 낮아져, 길에서 밑면이 보인다.
 	# 세 장이 서로 겹치고 저마다 다르게 기울고 처졌다. [왼쪽, 오른쪽, 앞 높이, 뒤 높이, 앞 끝, 비틀림, 처짐]
-	for item: Array in [[26.24,27.16,2.13,2.52,.50,.030,.050],[27.06,27.98,2.07,2.50,.40,-.045,.075],[27.90,28.88,2.15,2.55,.55,.040,.045]]:
+	for item: Array in [[26.24,27.16,2.42,2.12,.50,.030,.050],[27.06,27.98,2.36,2.10,.40,-.045,.075],[27.90,28.88,2.46,2.14,.55,.040,.045]]:
 		sheet(item,mat)
 
 func timbers() -> void:
@@ -23,20 +24,20 @@ func timbers() -> void:
 	for item: Array in [[26.60,.02],[28.62,-.025]]:
 		beam(Vector3(item[0],-.2,-.02),Vector3(item[0]+item[1],2.16,-.03),.062,.062)
 	# 앞뒤로 걸친 서까래
-	for item: Array in [[26.42,2.03,2.43],[27.10,1.99,2.42],[27.95,1.98,2.41],[28.72,2.05,2.45]]:
+	for item: Array in [[26.42,2.31,2.03],[27.10,2.26,2.01],[27.95,2.25,2.01],[28.72,2.33,2.05]]:
 		beam(Vector3(item[0],item[1],.40),Vector3(item[0]+.03,item[2],BACK),.045,.055)
 	# 가로대. 앞의 것은 길게 튀어나오고 가운데가 내려앉았다.
-	beam(Vector3(26.02,2.08,.36),Vector3(27.55,2.00,.33),.055,.075)
-	beam(Vector3(27.30,2.03,.29),Vector3(28.92,2.10,.38),.050,.070)
+	beam(Vector3(26.02,2.33,.36),Vector3(27.55,2.24,.33),.055,.075)
+	beam(Vector3(27.30,2.24,.29),Vector3(28.92,2.33,.38),.050,.070)
 	beam(Vector3(26.20,2.17,-.02),Vector3(28.86,2.15,-.04),.050,.070)
-	beam(Vector3(26.26,2.36,-.46),Vector3(28.80,2.34,-.44),.045,.055)
+	beam(Vector3(26.26,2.03,-.46),Vector3(28.80,2.02,-.44),.045,.055)
 	for item: Array in [[26.60,.32],[28.62,.30]]:
-		beam(Vector3(item[0],1.62,-.02),Vector3(item[0],2.03,item[1]),.036,.045)
+		beam(Vector3(item[0],1.62,-.02),Vector3(item[0],2.24,item[1]),.036,.045)
 	# 지붕 위에 눌러 둔 각목
-	beam(Vector3(26.34,2.35,-.12),Vector3(27.90,2.32,-.06),.036,.036)
+	beam(Vector3(26.34,2.31,-.12),Vector3(27.90,2.29,-.06),.036,.036)
 	# 벽을 따라 지나는 굵은 회색 관과 위쪽 도리
-	solid("wood",27.55,2.14,BACK+.04,2.6,.11,.09,"33291f",.005)
-	pipe([Vector3(26.36,1.40,BACK+.08),Vector3(26.36,1.96,BACK+.08),Vector3(27.74,1.98,BACK+.09)],.040,"8a8069","plain",10,.05)
+	solid("wood",27.55,1.96,BACK+.04,2.6,.11,.09,"33291f",.005)
+	pipe([Vector3(26.36,1.40,BACK+.08),Vector3(26.36,1.86,BACK+.08),Vector3(27.74,1.88,BACK+.09)],.040,"8a8069","plain",10,.05)
 
 func beam(a: Vector3,c: Vector3,wide: float,high: float) -> void:
 	var long := c-a
@@ -70,7 +71,7 @@ func sheet(item: Array,mat: ShaderMaterial) -> void:
 		var y := lerpf(item[2],item[3],v)+(u-.5)*float(item[5])*(1.-v*.5)
 		y -= float(item[6])*sin(PI*u)*(1.-v)+float(item[6])*.5*sin(PI*v)
 		y += .010*sin(x*TAU/.072)
-		return Vector3(x,y,lerpf(item[4],BACK+.02,v)+.035*sin(u*9.+x)*(1.-v))
+		return Vector3(x,y,lerpf(item[4],-.50,v)+.035*sin(u*9.+x)*(1.-v))
 	for i in across:
 		for j in DOWN:
 			for k: Array in [[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]]:
