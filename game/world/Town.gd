@@ -761,6 +761,10 @@ func _ready() -> void:
 		add_child(corner_east)
 		corner_east.build_east(village,walker.height_at)
 		walker.lamp_posts.append_array(corner_east.feet)
+		var shrine_back := preload("res://world/districts/east/ShrineBack.gd").new()
+		shrine_back.name = "ShrineBack"
+		add_child(shrine_back)
+		shrine_back.build_back(village,walker.height_at)
 		# [구역 E14]
 		# [구역 E15]
 		# [구역 E35]

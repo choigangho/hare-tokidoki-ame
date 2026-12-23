@@ -71,6 +71,7 @@ import hill_end
 # [구역 E11]
 import shrine_corner
 import corner_east
+import shrine_back
 # [구역 E14]
 # [구역 E15]
 # [구역 E35]
@@ -210,7 +211,7 @@ def read(path, *, street=False, scatter=False):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
-                for area in (shrine_corner.AREA,shrine_corner.STAIR,corner_east.AREA):
+                for area in (shrine_corner.AREA,shrine_corner.STAIR,corner_east.AREA,shrine_back.ENDCUT):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 # [구역 E14]
                 # [구역 E15]
@@ -670,7 +671,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E42]
                 # [구역 끝]
             # E11은 모든 묶음의 옛 옹벽을 걷으므로 위 갈래 밖에 둔다.
-            triangles = corner_east.clear(name,pos,shrine_corner.clear(name,pos,triangles))
+            triangles = shrine_back.clear(name,pos,corner_east.clear(name,pos,shrine_corner.clear(name,pos,triangles)))
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
@@ -948,6 +949,7 @@ def bake(tmp):
     # [구역 E11]
     shrine_corner.plants(trees)
     corner_east.plants(trees)
+    shrine_back.plants(trees)
     # [구역 E14]
     # [구역 E15]
     # [구역 E35]

@@ -57,6 +57,7 @@ import hill_end
 # [구역 E11]
 import shrine_corner
 import corner_east
+import shrine_back
 # [구역 E14]
 # [구역 E15]
 # [구역 E35]
@@ -286,6 +287,7 @@ def build_walk(read, tmp, plan, dest, additions):
     # [구역 E11]
     shrine_corner.paving(z,obstacles,X0,Y0,SCALE)
     corner_east.paving(z,obstacles,X0,Y0,SCALE)
+    shrine_back.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E14]
     # [구역 E15]
     # [구역 E35]

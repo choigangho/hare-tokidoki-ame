@@ -116,7 +116,7 @@ func east_walls() -> void:
 	var front := shifted(.92,8,12)
 	granite(front,over(front,-.12),over(front,1.22),-1.,.12,2,"EastStonesD")
 	coping(front,1.29,.30,.14,"s#aaa69b")
-	var c := shifted(.92,12,17)+[Vector2(346.45,258.7),Vector2(346.2,259.8)]
+	var c := shifted(.92,12,17)
 	granite(c,over(c,-.12),over(c,1.85),-1.,.14,4,"EastStonesE")
 	coping(c,1.92,.30,.16)
 	prism([Vector2(326.6,254.0),Vector2(327.35,253.95),Vector2(328.6,254.35),Vector2(328.2,255.5),Vector2(326.4,254.9)],21.6,24.9,"s#6b6860")
