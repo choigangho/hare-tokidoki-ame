@@ -27,6 +27,7 @@ const ROCKS := [
 	[Vector3(294.5,25.25,-219.9),.85,.4],[Vector3(295.9,25.25,-221.6),1.05,2.1],[Vector3(296.6,25.25,-220.1),.6,4.0],[Vector3(299.8,25.25,-221.5),.75,1.2],
 	[Vector3(294.6,25.3,-222.7),.9,3.3],[Vector3(301.4,25.25,-223.6),.95,5.2],[Vector3(288.0,25.25,-213.6),.55,2.6],[Vector3(290.5,25.25,-214.2),.5,.9],
 	[Vector3(303.9,25.25,-215.6),.6,1.7],[Vector3(302.6,25.25,-209.6),.8,4.4],[Vector3(296.2,25.25,-207.5),.7,.2]]
+const BED_LEAVES := ["48692f","5a7d3a","3d5a2a"]
 var scans := {}
 
 func build_east(village: Node3D,height: Callable) -> void:
@@ -60,7 +61,10 @@ func build_east(village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	stump_shelter()
 	ground_flowers()
-	finish_cards("BedFlowers",60.)
+	var shapes := {}
+	for tint: String in cards:
+		shapes[tint] = "leaf" if tint in BED_LEAVES else "flower"
+	finish_cards("BedFlowers",60.,shapes)
 	# 기울어 자란 녹나무를 받치는 통나무
 	span(Vector3(300.3,25.1,-221.6),Vector3(298.5,28.4,-223.6),.13,.13,"8d857a")
 	piece(Vector3(300.35,25.27,-221.55),Vector3(.42,.16,.42),"s#8f8c84")
@@ -283,8 +287,8 @@ func ground_flowers() -> void:
 			var lift: float = .05+.13*(1.-r/(patch[1]*1.25))+rng.randf()*.07
 			var turn := Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.8,.8))
 			var leaf := i%5<3
-			var size := Vector3(.045,.010,.09) if leaf else Vector3(.032,.012,.032)
-			var tint: String = ["48692f","5a7d3a","3d5a2a"][i%3] if leaf else [["d98fb8","c670a4","e6b3cd"],["8d74b8","75599f","a893cc"]][patch[2]][i%3]
+			var size := Vector3(.045,.010,.09) if leaf else Vector3(.040,.012,.040)
+			var tint: String = BED_LEAVES[i%3] if leaf else [["d98fb8","c670a4","e6b3cd"],["8d74b8","75599f","a893cc"]][patch[2]][i%3]
 			card(Vector3(p.x,25.27+lift+(0. if leaf else .05),-p.y),size,tint,turn)
 
 # 옛 신목의 그루터기를 덮은 함석지붕과 글 없는 나무 기둥

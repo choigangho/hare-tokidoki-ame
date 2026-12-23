@@ -19,6 +19,7 @@ const BLUE := "2f5f9c"
 const PVC := "ded9c6"
 const CREAM_GATE := "a3937c"
 const WOOD_FRAME := "5b4028"
+const LEAF_TINTS := ["3c5a2a","4d7034","2f4a24","5d7f3e"]
 var dice := RandomNumberGenerator.new()
 
 func build_lane(village: Node3D,height: Callable) -> void:
@@ -37,7 +38,10 @@ func build_lane(village: Node3D,height: Callable) -> void:
 	upper_steps()
 	close("LaneWall_")
 	flowers()
-	finish_cards("LanePetals",75.)
+	var shapes := {}
+	for tint: String in cards:
+		shapes[tint] = "leaf" if tint in LEAF_TINTS else "flower"
+	finish_cards("LanePetals",75.,shapes)
 	tin_roof()
 	# 남쪽 집의 뒷벽. x는 동쪽 끝(s=10)에서 서쪽으로 잰다.
 	frame(FORK_AT+FORK_X*10.,BACK_X)
@@ -245,11 +249,12 @@ func clump(s: float,y: float,wide: float,tall: float,deep: float,count: int,bloo
 		var p := center+Vector3(x*wide,h*tall,out*deep+dice.randf_range(-.03,.05))
 		var turn := wall.basis*Basis.from_euler(Vector3(dice.randf_range(-1.1,.3),dice.randf_range(-1.,1.),dice.randf()*TAU))
 		if dice.randf()<share*(1.-.35*r):
-			for m in 3:
-				var off := Vector3(dice.randf_range(-.024,.024),dice.randf_range(-.024,.024),.03)
-				card(wall*(p+off),Vector3(.020,.020,.008),bloom[(i+m)%bloom.size()],turn*Basis(Vector3.BACK,m*1.1))
+			# 꽃은 벽 바깥을 보고 조금씩 기운다.
+			var look := wall.basis*Basis.from_euler(Vector3(dice.randf_range(-.8,.2),dice.randf_range(-.6,.6),dice.randf()*TAU))
+			var size := dice.randf_range(.028,.042)
+			card(wall*(p+Vector3(0,0,.03)),Vector3(size,size,.008),bloom[i%bloom.size()],look)
 		else:
-			card(wall*p,Vector3(.026,.046,.006),["3c5a2a","4d7034","2f4a24","5d7f3e"][i%4],turn)
+			card(wall*p,Vector3(.032,.052,.006),LEAF_TINTS[i%4],turn)
 
 func flowers() -> void:
 	var cores := []
