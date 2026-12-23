@@ -1126,20 +1126,52 @@ func exit_bank(f: HareStructure,stone: Texture2D) -> void:
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 200
-	f.piece(Vector3(17.76,-2.635,-.896),Vector3(1.998,3.57,.592),"3f3834")
-	for row in range(-3,12):
-		for j in 5:
-			var x := 16.764+j*.466+.233*(row%2)+rng.randf_range(-.014,.014)
-			var y := -.91-row*.214+rng.randf_range(-.014,.014)
-			var mid := Vector3(x,y,-.569+rng.randf_range(-.016,.008))
-			var tint := Color("222129").lerp(Color("47404b"),rng.randf())
-			var rim := PackedVector3Array([Vector3(-.216,.002,0),Vector3(-.014,.205,0),Vector3(.209,.015,0),Vector3(.171,-.064,0),Vector3(-.007,-.209,0)])
-			for k in rim.size():
-				for pt: Vector3 in [Vector3(0,0,.035),rim[k],rim[(k+1)%rim.size()]]:
-					var p := Vector3(clampf(mid.x+pt.x,16.746,18.752),minf(y+pt.y,-.312-.30*(x-16.764)),mid.z+pt.z+.014*(-y-1.))
-					mesh.set_color(tint.darkened(.21 if k>1 else .02))
-					mesh.set_uv(Vector2(p.x,p.y)*1.45)
-					mesh.add_vertex(p)
+	# 이웃 돌이 꼭짓점을 공유하고 가장자리만 안으로 깎인다.
+	f.piece(Vector3(17.76,-2.852,-.896),Vector3(1.998,3.136,.592),"211e21")
+	var joints := {}
+	for row in range(-4,17):
+		for j in range(-1,14):
+			if (row+j)%2==0:
+				joints[Vector2i(j,row)] = Vector3(16.75+j*.17+rng.randf_range(-.026,.026),-.973-row*.16+rng.randf_range(-.022,.022),-.567)
+	for row in range(-3,16):
+		for j in 13:
+			if (row+j)%2==0:
+				continue
+			var center := Vector2i(j,row)
+			var rim := PackedVector3Array()
+			var mid := Vector3.ZERO
+			for d: Vector2i in [Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]:
+				var pt: Vector3 = joints[center+d]
+				pt.x = clampf(pt.x,16.746,18.752)
+				pt.y = minf(pt.y,-.612-.181*(pt.x-16.764))
+				rim.append(pt)
+				mid += pt*.25
+			if mid.y>-.6-.181*(mid.x-16.764):
+				continue
+			var tint := Color("13121b").lerp(Color("37313e"),rng.randf())
+			mid.z += rng.randf_range(.018,.038)
+			# 깨진 돌 모서리마다 깎인 길이와 깊이가 다르다.
+			var face := PackedVector3Array()
+			var edge := PackedVector3Array()
+			for k in 4:
+				var here := rim[k]
+				var inset := rng.randf_range(.032,.075)
+				var chip := rng.randf_range(.035,.21)
+				for next: int in [(k+3)%4,(k+1)%4]:
+					var cut := here.lerp(rim[next],chip*rng.randf_range(.46,1.))
+					var outer := cut.lerp(mid,inset)
+					outer.z = mid.z-rng.randf_range(.001,.014)
+					face.append(outer)
+					edge.append(here.lerp(rim[next],.008))
+			for k in 8:
+				var left := edge[k]
+				var right := edge[(k+1)%8]
+				var a := face[k]
+				var b := face[(k+1)%8]
+				for pt: Vector3 in [mid,a,b,a,left,right,a,right,b]:
+					mesh.set_color(tint.darkened(.56 if pt.z<-.562 else .02*k))
+					mesh.set_uv(Vector2(pt.x,pt.y)*.93)
+					mesh.add_vertex(pt)
 	mesh.generate_normals()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -1153,17 +1185,17 @@ func exit_bank(f: HareStructure,stone: Texture2D) -> void:
 	var cloth := SurfaceTool.new()
 	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var folds := PackedVector2Array([Vector2(-1.16,.08),Vector2(-.783,.079),Vector2(-.581,.02),Vector2(-.48,-.051),Vector2(-.503,-.159),Vector2(-.519,-.215)])
-	for j in 58:
+	for j in 126:
 		for row in folds.size()-1:
 			for k: int in [0,2,1,1,2,3]:
-				var t := (j+(k>>1))/58.
-				var x := 16.757+t*2.046
+				var t := (j+(k>>1))/126.
+				var x := 16.757+t*2.064
 				var r := row+k%2
-				var wave := .017*sin(t*94.+r*.504)+.012*sin(t*187.)
-				var y := -.277-.617*t+.047*sin(t*8.)+wave
+				var wave := .005*sin(t*94.+r*.504)+.003*sin(t*187.)+.002*cos(t*258.+r)
+				var y := -.57-.37*t+.018*sin(t*8.)+wave
 				var a := folds[r]
-				var p := Vector3(x,y+a.y+.017*sin(38.*t)*r/5.,a.x+wave+.028*sin(t*24.)*r/5.)
-				cloth.set_color(Color("042348").lerp(Color("0c436d"),.48+.46*cos(t*73.+r)))
+				var p := Vector3(x,y+a.y+.009*sin(38.*t)*r/5.,a.x+wave+.012*sin(t*24.)*r/5.+.018*exp(-pow((t-.167)*23.,2.)))
+				cloth.set_color(Color("021335").lerp(Color("063576"),.46+.24*cos(t*73.+r)+.13*sin(t*351.-r*1.4)))
 				cloth.add_vertex(p)
 	cloth.generate_normals()
 	var cover := StandardMaterial3D.new()
@@ -1180,24 +1212,26 @@ func exit_bank(f: HareStructure,stone: Texture2D) -> void:
 		for j in 2:
 			var z := -.721-j*.289
 			var axes := Basis(Vector3.RIGHT,.05*sin(row+j))
-			f.piece(Vector3(18.772,-1.063-row*.247,z),Vector3(.058,.234,.276),["3d3632","443c38","37353a"][(row+j)%3],axes)
+			f.piece(Vector3(18.772,-1.123-row*.247,z),Vector3(.058,.234,.276),["3d3632","443c38","37353a"][(row+j)%3],axes)
 	for j in 8:
-		f.piece(Vector3(18.811,-.977+.023*sin(j*1.42),-.561-j*.074),Vector3(.059,.246,.081),"124562",Basis(Vector3.BACK,.012*sin(j)))
+		f.piece(Vector3(18.811,-1.031+.009*sin(j*1.42),-.527-j*.079),Vector3(.059,.246,.083),"073258",Basis(Vector3.BACK,.012*sin(j)))
 
 	for j in 26:
 		var t := (j+.5)/26.
-		var x := 16.757+t*2.046
-		var y := -.277-.617*t+.047*sin(t*8.)
+		var x := 16.757+t*2.064
+		var y := -.57-.37*t+.018*sin(t*8.)
 		f.piece(Vector3(x,y-.441,-.879),Vector3(.084,.889,.558),"474139")
 		for blade in 25:
 			var lean := rng.randf_range(-.91,.91)
-			var h := rng.randf_range(.092,.352)
-			f.piece(Vector3(x+.063*sin(blade),y+.041+h*.32,-.875+.194*cos(j*3.+blade)),Vector3(.009,h,.012),["525629","374522","505334","333920"][blade%4],Basis(Vector3.RIGHT,lean)*Basis(Vector3.BACK,sin(blade)*.63))
+			var h := rng.randf_range(.082,.262)
+			f.piece(Vector3(x+.063*sin(blade),y+.041+h*.32,-.875+.194*cos(j*3.+blade)),Vector3(.004,h,.005),["525629","374522","505334","333920"][blade%4],Basis(Vector3.RIGHT,lean)*Basis(Vector3.BACK,sin(blade)*.63))
 	for t: float in [.18,.82]:
-		var x := 16.757+t*2.046
-		var y := -.277-.617*t+.047*sin(t*8.)
-		f.span(Vector3(x,y+.056,-.604),Vector3(x+.074,y-.203,-.421),.009,.009,"633729")
-		f.span(Vector3(x+.074,y-.203,-.421),Vector3(x+.227,y-.673,-.502),.008,.009,"623d30")
+		var x := 16.757+t*2.064
+		var y := -.57-.37*t+.018*sin(t*8.)
+		var knot := Vector3(x+.037,y+.064,-.43)
+		f.span(Vector3(x,y+.121,-.607),knot,.003,.003,"633729")
+		f.span(knot,Vector3(x+.074,y-.146,-.433),.003,.003,"633729")
+		f.span(Vector3(x+.074,y-.146,-.433),Vector3(x+.227,y-.673,-.552),.003,.003,"623d30")
 
 func red_siding(f: HareStructure) -> void:
 	# 골목이 낮아져도 창과 처마는 같은 높이로 이어진다.
