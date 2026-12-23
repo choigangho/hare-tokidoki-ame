@@ -94,7 +94,7 @@
   - **문제가 생기면**: main이 실행되지 않거나 전체 검사가 실패하면 합친 쪽이 먼저 고친다. 바로 못 고치면 `git revert -m 1`로 되돌린 PR을 합치고 사용자에게 알린다.
 
 - **여러 구역 동시 작업**(2026-12-23 사용자 결정): 동부는 구역마다 스레드가 하나씩 만들고, 합치기는 스레드 「구역별 작업 순서대로 합치기」 하나가 맡는다. 동부 구역 스레드는 PR만 올리고 직접 합치지 않는다. 서부는 위의 "main에 합치기"를 그대로 따른다.
-  - **공용 파일**: `Town.gd`·`CheckRoute.gd`·`bake.py`·`ground.py`·`portable.py`에 `# [구역 E14]` 같은 자리 표시가 있다. 불러오기·호출·검사는 자기 구역 줄 바로 아래에만 더하고 표시 줄은 지우거나 옮기지 않는다. 앞뒤 순서 때문에 다른 곳에 넣어야 하면 PR 본문에 적는다. 내용은 구역별 새 파일에 두고, 파일 이름이 다른 구역과 겹치지 않게 한다. 자리가 없는 구역은 합치기 스레드가 만든다.
+  - **공용 파일**: `Town.gd`·`CheckRoute.gd`·`bake.py`·`ground.py`·`trails.py`·`portable.py`에 `# [구역 E14]` 같은 자리 표시가 있다. 불러오기·호출·검사는 자기 구역 줄 바로 아래에만 더하고 표시 줄은 지우거나 옮기지 않는다. 앞뒤 순서 때문에 다른 곳에 넣어야 하면 PR 본문에 적는다. 내용은 구역별 새 파일에 두고, 파일 이름이 다른 구역과 겹치지 않게 한다. 자리가 없는 구역은 합치기 스레드가 만든다.
   - **공용 파일의 기존 줄**: `Walk.gd`·`Districts.gd`·`Alley.gd`·`Hill.gd`와 이미 있는 검사는 자기 구역에 필요한 줄만 고친다. 줄 정렬이나 정리는 하지 않는다.
   - **진행표**: `east.csv`·`east-grade.csv`는 자기 구역 행만 고친다. 표 전체를 다시 저장해 따옴표나 줄바꿈이 바뀌지 않게 한다.
   - **구역 스레드가 고치지 않는 파일**: 이 문서와 `docs/world/README.md`. 바꿀 것이 있으면 합치기 스레드에 알린다.
@@ -124,7 +124,7 @@
    - 자기 작업 가지: main보다 뒤처져 있어도 묻지 않고 올린다. 원격의 같은 가지에 내게 없는 커밋이 있으면 멈추고 물어본다. 강제 푸시는 하지 않는다.
    - main에 직접 올릴 때: `git rev-list --left-right --count HEAD...origin/main` 이 `0 0`·`N 0` 이 아니면 멈추고 물어본다.
 4. 커밋 메시지는 한국어로 자세히(무엇을 어디에).
-   - **만든 AI 표시**: 작성자(author)는 언제나 사용자로 두고 AI를 작성자로 올리지 않는다. 클라우드에서는 커밋하기 전에 `git config user.name`과 `git config user.email`이 사용자 것인지 확인하고, AI로 되어 있으면 `git log`에 있는 사용자의 최근 이름과 주소로 그 저장소에만 설정한다. 메시지 맨 끝에 빈 줄 하나를 두고 실제로 작업한 AI를 적는다. 함께 만들었으면 줄을 나눠 모두 적는다. 다른 AI의 이름을 쓰지 않는다.
+   - **만든 AI 표시**: 작성자(author)는 언제나 사용자로 두고 AI를 작성자로 올리지 않는다. 클라우드에서는 커밋하기 전에 `git config user.name`과 `git config user.email`이 사용자 것인지 확인하고, AI로 되어 있으면 이름은 `choigangho`, 주소는 GitHub 비공개 주소 `267498736+choigangho@users.noreply.github.com`으로 그 저장소에만 설정한다. 개인 메일이 든 커밋은 푸시가 거절될 수 있다(GH007). 계정의 메일 보호 설정은 끄지 않는다. 메시지 맨 끝에 빈 줄 하나를 두고 실제로 작업한 AI를 적는다. 함께 만들었으면 줄을 나눠 모두 적는다. 다른 AI의 이름을 쓰지 않는다.
      - Codex(챗지피티·아스트라): `Co-Authored-By: Codex <codex@openai.com>`
      - Claude: `Co-Authored-By: Claude <noreply@anthropic.com>`(모델 이름을 붙여도 된다)
      - Antigravity: `Co-Authored-By: Antigravity <334007313+antigravity-for-github[bot]@users.noreply.github.com>`
