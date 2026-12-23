@@ -342,12 +342,13 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN114":
 				var edge := edge_of(points)
-				if points in [record.rails[0],record.rails[1]]:
-					SchoolFork.handrail(self,edge)
-				else:
+				# 아래 샛길 양쪽만 벽이다. 옆문에서 나뉜 두 구간 모두 난간을 단다.
+				if points in [record.rails[2],record.rails[3]]:
 					wall_boundary(edge)
 					if points==record.rails[2]:
 						SchoolFork.screen_wall(self,edge)
+				else:
+					SchoolFork.handrail(self,edge)
 				continue
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.

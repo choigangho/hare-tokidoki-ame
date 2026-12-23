@@ -1160,6 +1160,22 @@ func check_roof_lane() -> void:
 			push_error("[town] 학교 굽은 계단 난간 누락 "+str(rail))
 			failed = true
 			return
+	# LN114 열두 번째 단에서 제본소 옆문까지 들어갔다 돌아온다.
+	var porch := PackedVector3Array([Vector3(170.875,0,-189.009),Vector3(170.285,0,-188.691),
+		Vector3(169.775,0,-188.415),Vector3(169.266,0,-189.357)])
+	follow_three_lines(porch,.07)
+	if failed:
+		return
+	for foot in porch:
+		var pad_height := walker.height_at(Vector2(foot.x,foot.z))
+		if not is_finite(pad_height) or absf(pad_height-31.128)>.05:
+			push_error("[town] 제본소 옆문 발판 높이 %s / %s" % [foot,pad_height])
+			failed = true
+			return
+	if not walker.hill.blocked(Vector2(170.116,-188.057),31.128):
+		push_error("[town] 제본소 옆문 절벽 쪽 난간 누락")
+		failed = true
+		return
 	# N067 제본소 뒤의 새 손잡이와 맞은편 석축 사이로 세 줄을 왕복한다.
 	follow_three_lines(PackedVector3Array([Vector3(164.25,0,-190.22),Vector3(166,0,-191),
 		Vector3(167.85,0,-191.74),Vector3(168.18,0,-191.01),Vector3(169.55,0,-190.54)]),.12)

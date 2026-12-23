@@ -239,7 +239,8 @@ def exit_details():
                 else:
                     inside.append([a+.105,c+.105,z])
                     inside.append([b-.045,c+.105,z])
-    return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
+    # 제본소 옆문 앞 11~13단은 통로다. 보행 경계와 렌더에 같은 틈을 낸다.
+    return dict(lane='LN114',rails=[outside,inside[:11],low,high,inside[14:]],lips=lips)
 
 
 def verge(path, terrain):
