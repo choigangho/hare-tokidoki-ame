@@ -250,6 +250,7 @@ func _ready() -> void:
 			var trackside := preload("res://world/railway/Trackside.gd").new()
 			add_child(trackside)
 			trackside.build(house)
+			walker.trackside = trackside
 		if house.id == "B2373" and full:
 			studio = PhotoStudio.new()
 			add_child(studio)
@@ -1786,6 +1787,9 @@ func road_fence(points: PackedVector3Array, ridge := false, west_track := false)
 		bounds = Rect2(flat,Vector2.ZERO) if i==0 else bounds.expand(flat)
 		# 육교 쪽(x>230.2)의 난간은 RailBank.gd가 그린다.
 		var drawn := ridge or west_track or last.x<230.2 or i==0
+		if i>0 and not ridge and not west_track and preload("res://world/railway/Trackside.gd").guard(rail,last,at,i):
+			last = at
+			continue
 		if i>0 and west_track and preload("res://world/districts/west/NorthRow.gd").mesh_fence(rail,last,at):
 			last = at
 			continue

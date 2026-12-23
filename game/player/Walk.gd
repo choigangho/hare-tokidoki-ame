@@ -87,6 +87,7 @@ var net_edge := PackedVector2Array()
 var market_park: MarketPark
 var shore_entry: ShoreSteps
 var net_rack := PackedVector2Array()
+var trackside: Node3D
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
@@ -203,6 +204,10 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if trackside and Rect2(212.,-99.,16.,14.).has_point(flat):
+		var entry_y: float = trackside.floor_at(flat)
+		if is_finite(entry_y):
+			return entry_y
 	if hill and Rect2(108.,-50.,14.,16.).has_point(flat):
 		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
 		if is_finite(parking):
@@ -458,6 +463,8 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if trackside and Rect2(212.,-99.,16.,14.).has_point(at) and trackside.blocked(at):
+		return true
 	if station_garden and StationEdge.WALK_AREA.has_point(at) and StationEdge.by_kerb(at):
 		return true
 	if hill and SchoolParking.AREA.has_point(at) and SchoolParking.blocked(at):

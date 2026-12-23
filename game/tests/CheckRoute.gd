@@ -196,6 +196,7 @@ func run() -> void:
 		check_camera_lane()
 		check_market()
 		check_lane_shore()
+		check_trackside()
 		check_track_shops()
 		check_port_windows()
 		check_fish()
@@ -4670,6 +4671,31 @@ func check_fish() -> void:
 		failed = true
 	else:
 		print("[town] 수조 두 곳 60초 유영과 최소 중심 간격 %.3f m 통과"%nearest)
+
+func check_trackside() -> void:
+	var row := town.walker.trackside
+	if not row:
+		push_error("[town] N260 벽돌집 누락")
+		failed = true
+		return
+	for depth: float in [1.8,2.24,2.77]:
+		lookout_round_trip(PackedVector3Array([row.to_global(Vector3(-.1,0,depth)),row.to_global(Vector3(15.6,0,depth))]))
+		if failed:
+			return
+	var entry := PackedVector3Array([row.to_global(Vector3(1.33,0,2.15))])
+	for j in 4:
+		var landing := row.to_global(Vector3(1.33,0,1.17-j*.235))
+		entry.append(landing)
+		if absf(town.walker.height_at(Vector2(landing.x,landing.z))-(6.63+.16*j))>.02:
+			push_error("[town] N260 현관 발 높이 "+str(j))
+			failed = true
+			return
+	lookout_round_trip(entry)
+	for probe: Vector2 in [Vector2(1.33,.31),Vector2(3.,1.),Vector2(11.5,1.)]:
+		var at := row.to_global(Vector3(probe.x,0,probe.y))
+		if not town.walker.near_obstacle(Vector2(at.x,at.z)):
+			push_error("[town] N260 문·벽·난간 충돌 누락 "+str(at))
+			failed = true
 
 func check_track_shops() -> void:
 	var row := town.walker.track_shops
