@@ -103,7 +103,9 @@ func build(grain: Texture2D) -> void:
 	var front := preload("res://world/buildings/Structure.gd").new()
 	add_child(front)
 	front.transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),PATH[9])
-	rock_wall(front,preload("res://world/districts/west/LookoutBank.gd").stair_grain(grain))
+	var stone := preload("res://world/districts/west/LookoutBank.gd").stair_grain(grain)
+	rock_wall(front,stone)
+	yard_face(front,stone)
 	shed(front)
 	works(front)
 	yard_greens(front)
@@ -266,19 +268,22 @@ func works(f: HareStructure) -> void:
 		f.piece(Vector3(2.63,.14,z),Vector3(1.14,.22,.041),"8ab0a6")
 		for x: float in [2.23,3.05]:
 			f.tube(tubes,Vector3(x,-.18,z),.16,.066,"2a2725",0.,PI/2.)
-	f.piece(Vector3(3.01,.307,1.24),Vector3(.31,.394,.42),"2c9381")
+	f.piece(Vector3(2.63,.088,1.19),Vector3(1.08,.024,.606),"568978")
+	for x: float in [2.07,3.19]:
+		f.piece(Vector3(x,.146,1.19),Vector3(.031,.225,.676),"90afa2")
+		f.piece(Vector3(x,.259,1.19),Vector3(.037,.033,.685),"c1be9b")
 	# 공사장 옆 난간을 다음 굽이 첫 지주까지 잇는다.
-	for x: float in [5.03,6.12,7.21]:
+	for x: float in [6.23,7.21]:
 		f.tube(tubes,Vector3(x,.46-x*.112,.69),.027,1.04,"c9c6bf")
 	for y: float in [.31,.63,.95]:
-		f.span(Vector3(5.,y-.56,.69),Vector3(7.23,y-.81,.69),.046,.046,"c9c6bf")
+		f.span(Vector3(6.2,y-.694,.69),Vector3(7.23,y-.81,.69),.046,.046,"c9c6bf")
 	for z: float in [.85,1.54]:
 		f.piece(Vector3(2.63,.259,z),Vector3(1.2,.029,.037),"c1be9b")
 		for x: float in [2.1,2.43,2.84,3.17]:
 			f.piece(Vector3(x,.162,z-.028),Vector3(.022,.196,.03),"4a796f")
-	f.piece(Vector3(3.012,.536,1.237),Vector3(.348,.044,.451),"468b7e")
+	f.piece(Vector3(3.012,.012,1.237),Vector3(.348,.044,.451),"468b7e")
 	for j in 6:
-		f.piece(Vector3(2.846,.238+j*.031,1.26),Vector3(.024,.014,.231),"29565a")
+		f.piece(Vector3(3.208,-.151+j*.031,1.26),Vector3(.024,.014,.231),"29565a")
 	f.finish_tubes(tubes)
 
 # N213. 배면의 목욕탕 벽 앞에 남은 틈으로 창과 낮은 마당 담을 나눈다.
@@ -287,7 +292,7 @@ func timber_home(f: HareStructure,tubes: Dictionary) -> void:
 	var sash := "99948b"
 	f.piece(Vector3(4.17,.49,-.986),Vector3(3.43,2.86,.19),"928880")
 	f.piece(Vector3(4.24,2.58,-.92),Vector3(3.27,1.63,.204),"443631")
-	for x: float in [2.59,3.53,4.88,5.92]:
+	for x: float in [2.59,3.53,4.837,5.92]:
 		f.piece(Vector3(x,1.55,-.794),Vector3(.072,3.62,.073),wood)
 	for x: float in [3.07,4.22,5.42]:
 		f.piece(Vector3(x,2.69,-.803),Vector3(.88,1.19,.074),"a88865")
@@ -296,33 +301,61 @@ func timber_home(f: HareStructure,tubes: Dictionary) -> void:
 			f.piece(Vector3(x-.406+i*.203,2.79,-.709),Vector3(.026,.9,.044),wood)
 		for y: float in [2.34,2.64,2.94,3.24]:
 			f.piece(Vector3(x,y,-.704),Vector3(.856,.028,.046),wood)
-	f.piece(Vector3(4.14,2.09,-.678),Vector3(2.12,.09,.207),wood)
+	# N213 문등 위는 기존 높이, N211 쪽만 낮춘 두 지붕.
+	f.piece(Vector3(3.69,2.09,-.678),Vector3(1.22,.09,.207),wood)
 	for y: float in [2.16,2.53]:
-		f.piece(Vector3(4.14,y,-.592),Vector3(2.12,.045,.049),wood)
-	for j in 13:
-		f.piece(Vector3(3.12+j*.17,2.34,-.592),Vector3(.034,.42,.037),wood)
-	for tier in 2:
-		var y := 1.88+tier*1.54
+		f.piece(Vector3(3.69,y,-.592),Vector3(1.22,.045,.049),wood)
+	for j in 8:
+		f.piece(Vector3(3.12+j*.163,2.34,-.592),Vector3(.034,.42,.037),wood)
+	f.piece(Vector3(5.082,1.628,-.809),Vector3(.651,.046,.197),wood)
+	f.piece(Vector3(5.082,1.899,-.851),Vector3(.621,.497,.06),"24272b")
+	for y: float in [1.665,1.804]:
+		f.piece(Vector3(5.082,y,-.73),Vector3(.633,.023,.022),wood)
+	for j in 10:
+		f.piece(Vector3(4.778+j*.0675,1.735,-.73),Vector3(.019,.15,.02),wood)
+	for roof: Vector3 in [Vector3(2.355,1.88,4.3),Vector3(4.3,1.52,5.945),Vector3(2.355,3.42,5.945)]:
 		for j in 3:
 			var z := -.765-.146*j
-			f.piece(Vector3(4.15,y+.071*j,z),Vector3(3.59,.064,.25),"343234",Basis(Vector3.RIGHT,.33))
+			var y := roof.y+.071*j
+			f.piece(Vector3((roof.x+roof.z)*.5,y,z),Vector3(roof.z-roof.x,.064,.25),"343234",Basis(Vector3.RIGHT,.33))
 			for k in 20:
-				f.tube(tubes,Vector3(2.41+.18*k,y+.038+.071*j,z),.031,.244,"484345",0.,PI*.5+.33)
-	f.tube(tubes,Vector3(4.15,1.862,-.60),.038,3.61,"793e2b",PI*.5)
+				var x := 2.41+.18*k
+				if x>=roof.x and x<roof.z:
+					f.tube(tubes,Vector3(x,y+.038,z),.031,.244,"484345",0.,PI*.5+.33)
+	f.tube(tubes,Vector3(3.3225,1.862,-.6),.038,1.955,"793e2b",PI*.5)
+	f.tube(tubes,Vector3(5.1275,1.45,-.6),.031,1.655,"793e2b",PI*.5)
+	f.tube(tubes,Vector3(4.3,1.657,-.6),.032,.412,"793e2b")
 	# 1층 알루미늄 문과 커튼, 실외기.
 	f.piece(Vector3(3.11,.65,-.863),Vector3(.501,1.565,.057),sash)
 	f.piece(Vector3(3.11,.895,-.827),Vector3(.416,.953,.021),"465256")
 	f.piece(Vector3(3.11,.15,-.827),Vector3(.416,.37,.021),"736f6b")
 	f.piece(Vector3(3.3,.583,-.79),Vector3(.035,.16,.059),wood)
 	f.piece(Vector3(3.16,1.712,-.793),Vector3(.115,.095,.094),"dfdac6")
-	for x: float in [4.24,5.43]:
-		f.piece(Vector3(x,1.021,-.846),Vector3(.974,.85,.06),sash)
+	# N211에서 마주 보는 동쪽 세대. 처마 밑에 매단 실외기와 미닫이창.
+	f.piece(Vector3(4.626,.424,-.858),Vector3(.376,1.51,.061),"888c93")
+	f.piece(Vector3(4.626,.931,-.815),Vector3(.301,.334,.023),"182329")
+	f.piece(Vector3(4.626,.204,-.816),Vector3(.301,1.06,.021),"626971")
+	f.piece(Vector3(4.748,.746,-.79),Vector3(.041,.042,.033),wood)
+	f.piece(Vector3(4.455,1.257,-.796),Vector3(.081,.118,.075),"d4d4d1")
+	for x: float in [4.396,4.837,5.543]:
+		f.piece(Vector3(x,.6635,-.852),Vector3(.047,1.653,.086),wood)
+	for i in 2:
+		var x := 5.125+i*.756
+		f.piece(Vector3(x,.994,-.85),Vector3(.63,.45,.06),"68696b" if i==0 else wood)
 		for j in 14:
-			f.piece(Vector3(x-.421+j*.064,1.02,-.806),Vector3(.064,.737,.017),"ada99f" if j%3 else "95928c")
-		f.piece(Vector3(x,1.02,-.783),Vector3(.029,.768,.027),"706d68")
-		f.piece(Vector3(x,1.624,-.744),Vector3(.57,.297,.239),"726653")
-		for j in 8:
-			f.piece(Vector3(x,1.525+.028*j,-.615),Vector3(.445,.017,.024),"383636")
+			f.piece(Vector3(x-.28+j*.043,1.,-.808),Vector3(.043,.395,.017),"939293" if j%3 else "79787a")
+		f.piece(Vector3(x,1.,-.786),Vector3(.025,.403,.026),"4b4749")
+		for y: float in [.788,1.214]:
+			f.piece(Vector3(x,y,-.791),Vector3(.624,.021,.041),sash)
+	f.piece(Vector3(5.013,1.349,-.76),Vector3(.225,.161,.161),"5d5048")
+	for j in 8:
+		f.piece(Vector3(5.013,1.283+.018*j,-.649),Vector3(.20,.012,.024),"28272a")
+	for x: float in [4.908,5.127]:
+		f.piece(Vector3(x,1.25,-.744),Vector3(.026,.031,.273),wood)
+	for j in 4:
+		f.piece(Vector3(5.59+.178*j,.994,-.756),Vector3(.02,.486,.03),wood)
+	f.piece(Vector3(5.88,.963,-.753),Vector3(.61,.024,.036),wood)
+	f.tube(tubes,Vector3(5.636,.329,-.624),.026,2.203,"83412a")
 	# 2.1m 지점의 돌담과 대문 사이. 흰 등받이와 갈색 가로살 문.
 	for k in 8:
 		f.piece(Vector3(2.51,-.29+k*.208,-.783),Vector3(.78,.201,.184),"64625f" if k%3 else "5e5b57")
@@ -333,28 +366,33 @@ func timber_home(f: HareStructure,tubes: Dictionary) -> void:
 		f.piece(Vector3(x,.21,-.584),Vector3(.046,1.12,.083),wood)
 	f.tube(tubes,Vector3(2.55,1.02,-.551),.019,2.72,"603931")
 	f.piece(Vector3(2.55,2.31,-.33),Vector3(.105,.061,.438),"c2c1bc")
-	f.piece(Vector3(3.71,.52,-.714),Vector3(.396,.08,.252),"d6d4c8")
+	f.piece(Vector3(5.412,.37,-.714),Vector3(.396,.08,.252),"d6d4c8")
 	for j in 6:
-		f.piece(Vector3(3.54+.067*j,.738,-.795),Vector3(.034,.415,.049),"d6d4c8")
-	f.piece(Vector3(3.71,.943,-.788),Vector3(.396,.057,.052),"d6d4c8")
+		f.piece(Vector3(5.242+.067*j,.588,-.795),Vector3(.034,.415,.049),"d6d4c8")
+	f.piece(Vector3(5.412,.793,-.788),Vector3(.396,.057,.052),"d6d4c8")
 	for j in 7:
 		f.piece(Vector3(2.136+j*.041,1.44,-.916),Vector3(.04,2.61,.041),"302923" if j%2 else "3e332e")
 		f.piece(Vector3(2.13+j*.051,1.81,-.763),Vector3(.046,.027,.441),"463a2e",Basis(Vector3.RIGHT,.21))
-	for j in 3:
+	for j in 4:
 		for k in 4:
-			f.piece(Vector3(6.07+.342*k,.746+.198*j,-.649),Vector3(.336,.19,.142),"747470")
+			f.piece(Vector3(6.07+.342*k,.55+.198*j,-.649),Vector3(.336,.19,.142),"747470")
 	f.piece(Vector3(6.599,1.276,-.649),Vector3(1.398,.088,.195),"84827b")
-	for row in 9:
-		for j in 10:
+	for row in 8:
+		for j in range(2,10):
 			var x := 3.52+j*.399
-			f.piece(Vector3(x,-.902+row*.196,-.609),Vector3(.394,.19,.148),"6e6b68" if (j+row)%3 else "76726e")
-	f.piece(Vector3(5.31,.804,-.605),Vector3(3.99,.074,.204),"585756")
+			f.piece(Vector3(x,-.902+row*.196,-.609),Vector3(.394,.19,.148),"323641" if (j+row)%3 else "373941")
+	for j in range(2,10):
+		f.piece(Vector3(3.52+j*.399,.608,-.605),Vector3(.396,.074,.204),"252635" if j%2 else "292a36")
+	for j in 13:
+		f.piece(Vector3(3.34+.06*j,.034,-.601+(j%2)*.013),Vector3(.062,.96,.033),"50382e" if j%2 else "342a24")
+	f.piece(Vector3(4.211,.747,-.75),Vector3(.19,.32,.159),"423b38")
+	f.piece(Vector3(4.211,.813,-.66),Vector3(.139,.04,.026),"1d2126")
 
 # N213 남쪽 가림막은 안쪽 골조와 하늘이 비치는 한 겹의 망이다.
 func scaffold(f: HareStructure,tubes: Dictionary) -> void:
 	var net := SurfaceTool.new()
 	net.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var corners := [Vector3(1.28,0,4.23),Vector3(4.69,0,4.23),Vector3(4.69,0,.76)]
+	var corners := [Vector3(1.28,0,3.945),Vector3(6.16,0,3.945),Vector3(6.16,0,.76)]
 	for side in 2:
 		var start: Vector3 = corners[side]
 		var finish: Vector3 = corners[side+1]
@@ -368,6 +406,8 @@ func scaffold(f: HareStructure,tubes: Dictionary) -> void:
 			for h: float in [.46,1.38,2.41,2.84]:
 				f.tube(tubes,post+Vector3.UP*h,.043,.05,"3e4049")
 			if j==4:
+				if side==1:
+					f.tube(tubes,post+Vector3(-.31,.902,0),.018,2.99,"535564")
 				continue
 			var end := post+step
 			for h: float in [.46,1.38,2.41]:
@@ -380,13 +420,27 @@ func scaffold(f: HareStructure,tubes: Dictionary) -> void:
 				f.piece(rib+Vector3.DOWN*.062,Vector3(.024,.52,.024),"592d28")
 			if (j+side)%2==0:
 				f.span(post+Vector3.UP*.48,end+Vector3.UP*2.44,.021,.022,"565564")
+			if side==1:
+				var offset := Vector3(-.31,0,0)
+				var edge := post+offset
+				f.tube(tubes,edge+Vector3.UP*.902,.018,2.99,"535564")
+				for h: float in [.032,.91,1.85]:
+					f.span(post+Vector3.UP*h,edge+Vector3.UP*h,.037,.032,"393c49")
+					f.span(edge+Vector3.UP*h,end+offset+Vector3.UP*h,.027,.031,"565965")
+					f.tube(tubes,edge+Vector3.UP*h,.037,.046,"34343b")
+				f.span(post+offset*.5+Vector3.UP*.872,end+offset*.5+Vector3.UP*.872,.292,.048,"54535b")
+				f.span(edge+Vector3.UP*.06,end+offset+Vector3.UP*1.854,.018,.023,"373845")
 			if side==0 and j==1:
 				continue
 			for i in 8:
 				var strip := PackedVector3Array()
 				for k in 2:
 					var t := (i+k)*.125
-					var base := post+step*t+inward*(.069+.034*sin(t*9.+j))
+					var base := post+step*t+inward*(.072+.049*sin(t*13.+j))
+					if side==1:
+						base.x += .174
+					else:
+						base.z -= .154
 					strip.append(base+Vector3.UP*(.215+.052*sin(t*PI)))
 					strip.append(base+Vector3.UP*(2.87-.117*sin(t*PI)))
 				for index: int in [0,1,2,2,1,3]:
@@ -394,25 +448,50 @@ func scaffold(f: HareStructure,tubes: Dictionary) -> void:
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = net.commit()
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(.71,.72,.78,.61)
+	material.albedo_color = Color(.59,.595,.63,.74)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cloth.material_override = material
 	f.add_child(cloth)
-	f.piece(Vector3(2.97,-2.48,2.42),Vector3(3.51,4.28,3.81),"443329")
+	f.piece(Vector3(3.705,-2.683,2.42),Vector3(4.98,4.28,3.81),"443329")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 213
-	for j in 115:
+	# 발판과 수레 아래 흙을 남기고 가운데를 파낸다.
+	f.piece(Vector3(3.707,-.464,1.053),Vector3(4.946,.248,1.11),"473426")
+	var earth := SurfaceTool.new()
+	earth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 15:
+		for i in 30:
+			for corner: int in [0,1,2,1,3,2]:
+				var x := 1.282+.1625*(i+corner%2)
+				var z := 1.508+.162*(j+(corner>>1))
+				var y := pit_height(x,z)
+				earth.set_color(Color("39291f").lerp(Color("6e5440"),clampf((y+.56)*4.6,0.,1.)))
+				earth.add_vertex(Vector3(x,y,z))
+	earth.generate_normals()
+	var fill := MeshInstance3D.new()
+	fill.mesh = earth.commit()
+	var soil := StandardMaterial3D.new()
+	soil.vertex_color_use_as_albedo = true
+	soil.albedo_color = Color("735e54")
+	soil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fill.material_override = soil
+	f.add_child(fill)
+	for j in 176:
 		var r := rng.randf_range(.036,.167)
-		var pos := Vector3(rng.randf_range(1.36,4.52),-.363,rng.randf_range(1.68,4.04))
+		var pos := Vector3(rng.randf_range(1.36,6.03),-.503,rng.randf_range(1.68,3.848))
+		pos.y = pit_height(pos.x,pos.z)
 		f.piece(pos,Vector3(r,r*.63,r*1.2),["664e40","47382b","352821","867561"][j%4],Basis.from_euler(pos*7.))
-	f.piece(Vector3(4.622,.264,.825),Vector3(.093,1.29,.094),"dbb949")
-	f.piece(Vector3(4.21,.235,.825),Vector3(.521,1.07,.039),"dddcd2")
-	f.piece(Vector3(4.21,.702,.798),Vector3(.53,.112,.027),"397e9b")
+	f.piece(Vector3(5.871,-.028,.825),Vector3(.093,.942,.094),"dbb949")
+	f.piece(Vector3(5.707,-.228,.825),Vector3(.371,.651,.039),"dddcd2")
+	f.piece(Vector3(5.707,.033,.798),Vector3(.378,.101,.027),"397e9b")
 	for k in 8:
-		f.piece(Vector3(4.17,.555-.082*k,.799),Vector3(.394-.037*(k%3),.023,.02),"676474")
-	f.span(Vector3(4.7,2.825,4.23),Vector3(4.71,3.06,.76),.015,.015,"484249")
+		f.piece(Vector3(5.689,-.051-.048*k,.799),Vector3(.259-.025*(k%3),.023,.02),"676474")
+	f.span(Vector3(6.17,2.825,3.945),Vector3(6.18,3.06,.76),.015,.015,"484249")
+
+func pit_height(x: float,z: float) -> float:
+	return -.473+.048*sin(x*5.+z*2.)+.034*cos(z*9.-x*4.)+.026*sin(x*15.+z*13.)+.13*clampf((1.93-z)*2.5,0.,1.)
 
 func yard_greens(f: HareStructure) -> void:
 	var vine := preload("res://world/nature/Glory.gd").new()
@@ -425,8 +504,19 @@ func yard_greens(f: HareStructure) -> void:
 		var angle := i*2.4
 		var pos := Vector3(2.15+.264*sin(angle),2.27+rng.randf_range(-.284,.467),-.832+.132*cos(angle))
 		vine.heart(pos,rng.randf_range(.082,.179),Color("233a25").lerp(Color("526735"),rng.randf()),sin(angle),angle)
+	for i in 116:
+		var pos := Vector3(6.58+rng.randf_range(0.,1.91),-.6+rng.randf_range(-.32,.432),1.31+rng.randf_range(-.28,.62))
+		vine.heart(pos,rng.randf_range(.088,.212),Color("213323").lerp(Color("516430"),rng.randf()),sin(i),i)
 	for i in 16:
-		vine.climb(Vector3(5.24+.12*i,-.876,.886),rng.randf_range(.27,1.06),.08,i)
+		vine.climb(Vector3(6.65+.12*i,-.876,1.04),rng.randf_range(.27,1.06),.08,i)
+	# 전봇대 너머 판자 뒤에만 가지가 보이도록 담 안에서 뻗는다.
+	for j in 5:
+		var root := Vector3(3.846+.068*j,.355,-.783)
+		var tip := Vector3(3.753+.099*j,1.65+.32*sin(j),-.711)
+		f.span(root,tip,.031,.034,"382f24")
+		for k in 41:
+			var pos := tip+Vector3(.195*sin(k),rng.randf_range(-.34,.18),.102*cos(k))
+			vine.heart(pos,rng.randf_range(.067,.154),Color("102213").lerp(Color("364628"),rng.randf()),sin(k),k)
 	vine.finish_vines()
 	vine.finish_parts()
 
@@ -478,3 +568,28 @@ func corner_blocks(f: HareStructure,grain: Texture2D) -> void:
 	node.mesh = blocks.commit()
 	node.material_override = mat
 	f.add_child(node)
+
+
+# 담 앞면의 결은 모서리를 지나서도 한 방향으로 이어진다.
+func yard_face(f: HareStructure,grain: Texture2D) -> void:
+	var face := SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	face.set_normal(Vector3.BACK)
+	for row in 8:
+		for j in range(2,10):
+			var x := 3.52+j*.399
+			var y := -.902+row*.196
+			var tint := Color("676977").lerp(Color("454650"),.5+.45*sin(j*8.+row*5.))
+			for index: int in [0,2,1,1,2,3]:
+				var pt := Vector3(x+(.195 if index%2 else -.195),y+(.093 if index>1 else -.093),-.533)
+				face.set_color(tint)
+				face.set_uv(Vector2(pt.x,pt.y)*.84)
+				face.add_vertex(pt)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = grain
+	material.albedo_color = Color("aebedb")
+	material.vertex_color_use_as_albedo = true
+	var wall := MeshInstance3D.new()
+	wall.mesh = face.commit()
+	wall.material_override = material
+	f.add_child(wall)
