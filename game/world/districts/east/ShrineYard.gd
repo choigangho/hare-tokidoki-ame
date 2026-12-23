@@ -11,6 +11,7 @@ const WAYS := [
 	[Vector2(271.75,202.5),Vector2(270.5,206.0)],
 	[Vector2(270.5,206.0),Vector2(272.3,208.7),Vector2(276.4,210.9),Vector2(282.6,213.6),Vector2(286.9,217.4),Vector2(289.0,220.4)],
 	[Vector2(270.5,206.0),Vector2(266.8,208.9),Vector2(263.4,212.7)]]
+const NEEDLES := ["3d5c2e","4a6e36","34532a","5a7c40"]
 var rng := RandomNumberGenerator.new()
 
 func build_yard(village: Node3D,height: Callable) -> void:
@@ -26,12 +27,13 @@ func build_yard(village: Node3D,height: Callable) -> void:
 	mason.timber = timber
 	mason.rubble = rubble
 	frame(GATE_AT,GATE_AXIS)
+	stone_gate()
 	steps_up()
 	side_walls(mason)
 	close("YardGate_")
 	wall = Transform3D.IDENTITY
-	for way: Array in WAYS:
-		slab_way(way)
+	for i in WAYS.size():
+		slab_way(WAYS[i],.012*i)
 	slab_way([Vector2(276.1,190.9),Vector2(275.15,193.1)])
 	front_lamp()
 	notice_board()
@@ -98,26 +100,194 @@ func ground_y(p: Vector2) -> float:
 		last_y = y
 	return last_y
 
-# 긴 판석을 세 줄로 이어 간 길
+# 긴 판석을 세 줄로 이어 간 길. 굽이는 둥글게 돌고, 세 줄이 같은 높이로 완만하게 오르내린다.
 func slab_way(points: Array,sink := 0.) -> void:
+	const STEP := .2
+	var line := PackedVector2Array()
 	for k in points.size()-1:
-		var from: Vector2 = points[k]
-		var to: Vector2 = points[k+1]
-		var u := (to-from).normalized()
-		var n := Vector2(-u.y,u.x)
-		var long := from.distance_to(to)
-		for row in 3:
-			var s := -.25 if k>0 else 0.
-			while s<long:
-				var size := minf(rng.randf_range(.85,1.45),long+.2-s)
-				if size<.15:
-					break
-				var a := from+u*s+n*((row-1)*.43)
-				var c := from+u*(s+size-.02)+n*((row-1)*.43)
-				var p := Vector3(a.x,ground_y(a)-.022-sink,-a.y)
-				var q := Vector3(c.x,ground_y(c)-.022-sink,-c.y)
-				span(p,q,.415,.11,SLABS[rng.randi()%4])
-				s += size
+		var parts := maxi(2,ceili((points[k] as Vector2).distance_to(points[k+1])/STEP))
+		for i in parts:
+			line.append((points[k] as Vector2).cubic_interpolate(points[k+1],points[maxi(k-1,0)],points[mini(k+2,points.size()-1)],float(i)/parts))
+	line.append(points[-1])
+	var side := PackedVector2Array()
+	var run := PackedFloat32Array([0.])
+	var ground := PackedFloat32Array()
+	for i in line.size():
+		var u := line[maxi(i-1,0)].direction_to(line[mini(i+1,line.size()-1)])
+		side.append(Vector2(-u.y,u.x))
+		if i>0:
+			run.append(run[-1]+line[i-1].distance_to(line[i]))
+		# 옆으로 기운 땅에서는 가장 높은 쪽과 평균의 가운데에 맞춘다.
+		var high := -INF
+		var mean := 0.
+		for d: float in [-.6,-.3,0.,.3,.6]:
+			var y := ground_y(line[i]+side[i]*d)
+			high = maxf(high,y)
+			mean += y/5.
+		ground.append((high+mean)*.5)
+	var level := PackedFloat32Array()
+	for i in line.size():
+		var sum := 0.
+		var weight := 0.
+		for j in range(maxi(i-7,0),mini(i+7,line.size()-1)+1):
+			var w := exp(-pow((i-j)/3.5,2.))
+			sum += ground[j]*w
+			weight += w
+		level.append(sum/weight+.032-sink)
+	var spot := func(s: float,d: float) -> Vector3:
+		var i := clampi(run.bsearch(s)-1,0,run.size()-2)
+		var t := clampf((s-run[i])/(run[i+1]-run[i]),0.,1.)
+		var p := line[i].lerp(line[i+1],t)+side[i].lerp(side[i+1],t)*d
+		return Vector3(p.x,lerpf(level[i],level[i+1],t),-p.y)
+	var tools := {}
+	for row in 3:
+		var d0 := (row-1.5)*.43+.007
+		var d1 := d0+.416
+		var s := 0.
+		while s<run[-1]-.02:
+			var end := s+rng.randf_range(.85,1.45)
+			if run[-1]-end<.45:
+				end = run[-1]
+			var tint: String = SLABS[rng.randi()%4]
+			if not tools.has(tint):
+				tools[tint] = SurfaceTool.new()
+				tools[tint].begin(Mesh.PRIMITIVE_TRIANGLES)
+			var parts := maxi(1,ceili((end-s)/.3))
+			for k in parts:
+				var s0 := lerpf(s,end-.014,float(k)/parts)
+				var s1 := lerpf(s,end-.014,float(k+1)/parts)
+				var a: Vector3 = spot.call(s0,d0)
+				var b1: Vector3 = spot.call(s1,d0)
+				var c: Vector3 = spot.call(s1,d1)
+				var e: Vector3 = spot.call(s0,d1)
+				var quads := [[a,b1,c,e],[e,c,c+Vector3.DOWN*.3,e+Vector3.DOWN*.3],[b1,a,a+Vector3.DOWN*.3,b1+Vector3.DOWN*.3]]
+				if k==0:
+					quads.append([a,e,e+Vector3.DOWN*.3,a+Vector3.DOWN*.3])
+				if k==parts-1:
+					quads.append([c,b1,b1+Vector3.DOWN*.3,c+Vector3.DOWN*.3])
+				for q: Array in quads:
+					quad(tools[tint],q)
+			s = end
+	for tint: String in tools:
+		var node := MeshInstance3D.new()
+		node.name = "YardSlabs"
+		node.mesh = tools[tint].commit()
+		node.material_override = part_material(tint)
+		node.visibility_range_end = 140.
+		add_child(node)
+
+# 평평한 네모 한 장. 점은 밖에서 보아 반시계로 준다.
+func quad(tool: SurfaceTool,q: Array) -> void:
+	tool.set_normal(((q[1] as Vector3)-q[0]).cross((q[2] as Vector3)-q[0]).normalized())
+	for k: int in [0,2,1,0,3,2]:
+		tool.add_vertex(q[k])
+
+# 통돌 두 기둥에 이맛돌을 얹은 문. 아래로 갈수록 두껍고, 바깥 어깨와 안쪽 겨드랑이가 둥글다.
+# 자리마다 [안쪽 점, 바깥 점, 두께 절반]을 두고 그 사이를 모서리가 닳은 네모로 잇는다.
+func stone_gate() -> void:
+	const FOOT := 23.2
+	var half := []
+	for i in 13:
+		var y := lerpf(FOOT,25.48,i/12.)
+		var t := (y-FOOT)/2.5
+		half.append([Vector2(lerpf(1.56,1.44,t),y),Vector2(lerpf(2.38,2.06,t),y),lerpf(.84,.74,t)])
+	# 기둥과 이맛돌 사이의 가는 이음
+	half.append([Vector2(1.455,25.50),Vector2(2.045,25.50),.715])
+	half.append([Vector2(1.44,25.52),Vector2(2.07,25.52),.76])
+	for i in 9:
+		var a := PI*.5*i/8.
+		var arm := Vector2(cos(a),sin(a))
+		half.append([Vector2(1.12+.32*arm.x,25.80+.32*arm.y),Vector2(1.44+.62*pow(arm.x,.5),25.95+.88*pow(arm.y,.5)),.77])
+	for x: float in [.96,.80,.64,.48,.32,.16]:
+		half.append([Vector2(x,26.115),Vector2(x*1.42,26.838),.77])
+	var line := half.duplicate()
+	line.append([Vector2(0,26.12),Vector2(0,26.845),.77])
+	for i in range(half.size()-1,-1,-1):
+		line.append([(half[i][0] as Vector2)*Vector2(-1,1),(half[i][1] as Vector2)*Vector2(-1,1),half[i][2]])
+	const CORNERS := [Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	const ROUND := .05
+	const SIDES := 16
+	var dent := FastNoiseLite.new()
+	dent.seed = 44
+	dent.frequency = .9
+	for i in line.size():
+		var inner: Vector2 = line[i][0]
+		var outer: Vector2 = line[i][1]
+		var mid := (inner+outer)*.5
+		var way := (outer-inner).normalized()
+		var wide := inner.distance_to(outer)*.5
+		var deep: float = line[i][2]
+		for k in SIDES:
+			var a := PI*.5*(k/4+(k%4)/3.)
+			var corner: Vector2 = CORNERS[k/4]
+			var u := corner.x*(wide-ROUND)+cos(a)*ROUND
+			var w := corner.y*(deep-ROUND)+sin(a)*ROUND
+			var p := Vector3(mid.x+way.x*u,mid.y+way.y*u,w)
+			p += Vector3(way.x*cos(a),way.y*cos(a),sin(a))*(dent.get_noise_3dv(p*1.3)*.028+dent.get_noise_3dv(p*6.)*.016)
+			tool.add_vertex(p-Vector3(0,FOOT,0))
+	for i in line.size()-1:
+		for k in SIDES:
+			var a := i*SIDES+k
+			var c := i*SIDES+(k+1)%SIDES
+			for q: int in [a,c,a+SIDES,c,c+SIDES,a+SIDES]:
+				tool.add_index(q)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = "YardGateStone"
+	node.mesh = tool.commit()
+	node.material_override = gate_stone()
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3(0,FOOT,0))
+	add_child(node)
+	# 문짝을 달던 나무틀
+	for z: float in [-.36,.36]:
+		b(0,26.06,z,2.5,.12,.16,"4a392c")
+
+# 둥근 면에서도 결이 늘어나지 않게 세 방향에서 입힌 화강암. 위에서 흐른 검은 물때와 밑동의 이끼가 있다.
+func gate_stone() -> ShaderMaterial:
+	var code := Shader.new()
+	code.code = """shader_type spatial;
+uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 p;
+varying vec3 n;
+float hash(vec3 q) { return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453); }
+float noise(vec3 q) {
+	vec3 i = floor(q);
+	vec3 f = fract(q);
+	f = f*f*(3.-2.*f);
+	return mix(mix(mix(hash(i),hash(i+vec3(1.,0.,0.)),f.x),mix(hash(i+vec3(0.,1.,0.)),hash(i+vec3(1.,1.,0.)),f.x),f.y),
+		mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x),mix(hash(i+vec3(0.,1.,1.)),hash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);
+}
+void vertex() { p = VERTEX; n = NORMAL; }
+void fragment() {
+	vec3 w = pow(abs(normalize(n)),vec3(4.));
+	w /= w.x+w.y+w.z;
+	float fine = texture(grain,p.zy*1.7).r*w.x+texture(grain,p.xz*1.7).r*w.y+texture(grain,p.xy*1.7).r*w.z;
+	float step_size = length(fwidth(p));
+	float near = 1.-smoothstep(.003,.014,step_size);
+	float broad = .55*noise(p*1.3+3.)+.30*noise(p*3.7)+.15*noise(p*9.);
+	vec3 col = mix(vec3(.205,.182,.142),vec3(.285,.262,.215),smoothstep(.25,.75,broad));
+	col *= .72+1.5*fine;
+	col *= mix(1.,mix(.62,1.34,hash(floor(p*150.))),.55*near);
+	float pit = smoothstep(.70,.80,noise(p*vec3(26.,19.,26.)));
+	col *= 1.-.35*pit*near;
+	// 이맛돌에서 흘러내린 검은 물때
+	float run = .6*noise(vec3(p.x*7.,p.y*.55,p.z*7.))+.4*noise(vec3(p.x*19.,p.y*1.1,p.z*19.));
+	float stain = smoothstep(.46,.80,run+.16*(p.y-2.)*.5)*smoothstep(.3,2.6,p.y);
+	stain = max(stain,smoothstep(.3,.9,n.y)*.85);
+	col = mix(col,vec3(.060,.055,.044),stain*.5);
+	// 희끗한 지의류와 밑동의 이끼
+	col = mix(col,vec3(.43,.43,.37),smoothstep(.66,.80,noise(p*11.+9.))*.28*(1.-stain));
+	col = mix(col,vec3(.085,.095,.045),smoothstep(.55,.85,noise(p*4.+5.)+.5*(1.-smoothstep(.55,1.3,p.y)))*.35);
+	ALBEDO = col;
+	ROUGHNESS = .95;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = code
+	mat.set_shader_parameter("grain",grain)
+	return mat
 
 # 가지마다 납작한 잎 뭉치를 단 정원 소나무. 줄기는 두 번 휘고 뭉치는 작은 덩어리 여럿으로 나눈다.
 func garden_pines(trees: Array) -> void:
@@ -151,13 +321,16 @@ func garden_pines(trees: Array) -> void:
 				var off := Vector3(cos(m*1.9+k),0,sin(m*1.9+k))*(.30*size if m else 0.)
 				var r := rng.randf_range(.27,.38)*size
 				var center := tip+off+Vector3.UP*rng.randf_range(-.03,.06)*size
-				lumps.append(Transform3D(Basis.from_scale(Vector3(r,r*.42,r)*.86),center))
-				for q in 120:
+				lumps.append(Transform3D(Basis.from_scale(Vector3(r*.74,r*.30,r*.74)),center))
+				# 솔잎은 다발째 위와 바깥으로 벌어진다.
+				for q in 46:
 					var a := rng.randf()*TAU
 					var h := sqrt(rng.randf())
-					var up := sqrt(maxf(0.,1.-h*h))*(1. if rng.randf()<.8 else -.7)
-					var lean := Basis(Vector3(rng.randf_range(-1,1),.2,rng.randf_range(-1,1)).normalized(),rng.randf_range(-.9,.9))
-					card(center+Vector3(cos(a)*h*r,up*r*.42,sin(a)*h*r),Vector3(.016,rng.randf_range(.10,.19),.030)*size,["3d5c2e","4a6e36","34532a","5a7c40"][q%4],lean)
+					var up := sqrt(maxf(0.,1.-h*h))*(1. if rng.randf()<.62 else -.75)
+					var out := Vector3(cos(a)*h,maxf(up,.05)*.9+.25,sin(a)*h).normalized()
+					var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
+					var tuft := rng.randf_range(.095,.145)*size
+					card(center+Vector3(cos(a)*h*r*.92,up*r*.38,sin(a)*h*r*.92),Vector3(tuft,tuft,tuft),NEEDLES[q%4],Basis(side,out,side.cross(out)))
 	var core := MultiMesh.new()
 	core.transform_format = MultiMesh.TRANSFORM_3D
 	core.mesh = ball
@@ -165,11 +338,14 @@ func garden_pines(trees: Array) -> void:
 	for i in lumps.size():
 		core.set_instance_transform(i,lumps[i])
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("2c4622")
+	mat.albedo_color = Color("20331a")
 	mat.roughness = 1.
 	var node := MultiMeshInstance3D.new()
 	node.name = "GardenPines"
-	finish_cards("PineNeedles",80.)
+	var shapes := {}
+	for tint in NEEDLES:
+		shapes[tint] = "needles"
+	finish_cards("PineNeedles",80.,shapes)
 	node.multimesh = core
 	node.material_override = mat
 	add_child(node)

@@ -181,7 +181,7 @@ func high_stones() -> void:
 		span(Vector3(a.x,HIGH_TOP[i]+.03,-a.y),Vector3(c.x,HIGH_TOP[i+1]+.03,-c.y),.62,.16,"s#b9b5a8")
 	# 북동쪽 끝에서 찻길 턱과 만나는 자리
 	piece(Vector3(309.62,20.45,-203.55),Vector3(.95,.95,.75),"s#a39f93",Basis(Vector3.UP,.72))
-	var blocks := gen("p_block_cmu",3.0,true,"d9dbda")
+	var blocks := gen("p_block_cmu",2.0,true,"d9dbda")
 	strip_sheet(HOME_EDGE,HOME_EDGE.map(func(_p: Vector2) -> float: return LOT_Y-.1),HOME_TOP,-1.,.06,blocks,"TeaHomeWall")
 	for i in HOME_EDGE.size()-1:
 		var a: Vector2 = HOME_EDGE[i]
@@ -191,7 +191,7 @@ func high_stones() -> void:
 # 골목 북쪽의 낮은 블록담과 네모 철망
 func lane_blocks() -> void:
 	const TOP := 20.74
-	var skin := gen("p_block_cmu",2.4,true,"c2c1b8")
+	var skin := gen("p_block_cmu",2.0,true,"c2c1b8")
 	var low := LANE_EDGE.map(func(p: Vector2) -> float: return 19.2 if p.y<193. else 19.6)
 	var top := LANE_EDGE.map(func(_p: Vector2) -> float: return TOP)
 	for side: float in [-1.,1.]:
@@ -250,7 +250,7 @@ void fragment() {
 
 # 비탈길 동쪽의 거뭇한 블록담. 북쪽으로 갈수록 한 단씩 높다.
 func slope_blocks() -> void:
-	var skin := gen("p_block_cmu",3.0,true,"9b998e")
+	var skin := gen("p_block_cmu",2.0,true,"9b998e")
 	var tops := [21.10,21.10,21.10,20.90,20.90,20.65,20.65]
 	for i in SLOPE_WALL.size()-1:
 		var a: Vector2 = SLOPE_WALL[i]
@@ -320,7 +320,7 @@ func tea_roofs() -> void:
 	gable_roof(5.25,2.25,HIGH_PEAK,HIGH_EAVE,-7.05,.52,TILE,"5b4636")
 	pipe_at([Vector3(7.75,HIGH_EAVE-.10,.5),Vector3(7.75,HIGH_EAVE-.14,-7.0)],.036,"b9b6aa")
 
-# 처마 밑 안으로 물러난 무늬유리 미닫이 두 짝
+# 처마 밑 안으로 물러난 미닫이 두 짝. 아래는 무늬유리, 위는 맑은 유리
 func tea_door() -> void:
 	const Z := -1.02
 	const HIGH := 2.18
@@ -340,17 +340,23 @@ func tea_door() -> void:
 	glass.emission_enabled = true
 	glass.emission = Color("d8a85c")
 	glass.emission_energy_multiplier = .05
+	# 윗부분은 맑은 유리다. 이야기 c4_03에서 문 앞에 선 사람이 비친다.
+	var clear := StandardMaterial3D.new()
+	clear.albedo_color = Color("1c211e")
+	clear.roughness = .05
+	clear.metallic_specular = .9
 	for leaf in 2:
 		var mid := -1.30+leaf*.83
 		var z := Z+.055+leaf*.035
-		var plate := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(.74,1.98,.015)
-		plate.mesh = box
-		plate.material_override = glass
-		plate.transform = wall*Transform3D(Basis.IDENTITY,Vector3(mid,SILL_Y+1.10,z))
-		plate.name = "TeaGlass"
-		add_child(plate)
+		for part: Array in [[.12,.78,glass],[.78,2.08,clear]]:
+			var plate := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(.74,part[1]-part[0],.015)
+			plate.mesh = box
+			plate.material_override = part[2]
+			plate.transform = wall*Transform3D(Basis.IDENTITY,Vector3(mid,SILL_Y+(part[0]+part[1])*.5,z))
+			plate.name = "TeaGlass"
+			add_child(plate)
 		for x: float in [-.38,-.19,0.,.19,.38]:
 			b(mid+x,SILL_Y+1.10,z+.018,.055 if absf(x)>.3 else .034,2.02,.028,"4a3323")
 		for y: float in [.12,.40,.78,2.08]:

@@ -487,22 +487,13 @@ func upper_house() -> void:
 	b(4.1,25.2,.13,.56,.40,.02,"6b6152")
 	bar(Vector3(9.0,21.6,.18),Vector3(9.0,26.1,.18),.08,"4b3a30")
 
-# 계단 꼭대기 길 건너의 콘크리트 틀. 안쪽은 기와지붕 문이다.
+# 계단 꼭대기 길 건너의 돌문. 몸체는 ShrineYard.gd가 짓고 여기서는 막는 자리만 적는다.
 func gate_top() -> void:
 	var x := Vector3(.9375,0,-.3481)
 	wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),Vector3(274.55,0,-194.9))
-	# 아래가 넓은 통돌 기둥과 묵직한 이맛돌. 가운데는 지나다닌다. 돌단은 ShrineYard.gd가 놓는다.
 	for side: float in [-1.,1.]:
-		var lean := wall.basis*Basis(Vector3.BACK,side*.075)
-		piece(wall*Vector3(side*1.86,24.65,0),Vector3(.62,3.4,1.5),"s#9c968a",lean)
-		piece(wall*Vector3(side*1.98,23.75,0),Vector3(.66,1.5,1.62),"s#938d81",lean)
-		b(side*1.45,26.0,0,.5,.30,1.5,"s#9c968a")
 		for z: float in [-.5,0.,.5]:
 			feet.append(wall*Vector3(side*1.9,23.5,z))
-	b(0,26.42,0,4.1,.60,1.68,"s#a39d90")
-	b(0,26.76,0,3.8,.14,1.5,"s#8a857a")
-	for z: float in [-.42,.42]:
-		b(0,26.09,z,3.0,.10,.16,"4a392c")
 	wall = Transform3D.IDENTITY
 
 # 층층이 다듬은 소나무
