@@ -176,8 +176,8 @@ func wide(i: int) -> void:
 		drain_lid(mid,mid.lerp(lane(i+1,2)-sides[i+1]*.28,0.5),i)
 	# 남쪽 연석은 볼라드 줄 앞에서 끝나고 난간 뒤에서 다시 시작한다.
 	if i>=KERB_BACK:
-		lane_strip(i,-2,.28,0.38,0.003,0.016,"88867c")
-		lane_strip(i,-2,0.,0.19,0.026,0.103,"b2ae9e")
+		lane_strip(i,-2,.28,0.38,0.003,0.016,"5b5954")
+		lane_strip(i,-2,0.,0.19,0.026,0.103,"8b887e")
 
 func lamp_base(i: int) -> Vector3:
 	if i==14:

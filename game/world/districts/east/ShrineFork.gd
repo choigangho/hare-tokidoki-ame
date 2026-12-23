@@ -84,7 +84,7 @@ func east_side() -> void:
 			piece(Vector3(p.x,foot-.62,-p.y)+turn.z*.10,Vector3(.88,1.6,.24),"s#837e70",turn)
 	piece(Vector3(283.98,38.75,-272.85),Vector3(.09,2.9,.09),"5d4033")
 	# 단단이 내려가는 블록담
-	var skin := gen("p_block_cmu",1.75,true,"d8d6cc")
+	var skin := gen("p_block_stained",2.4,true)
 	for i in STEP_LINE.size()-1:
 		var a: Vector2 = STEP_LINE[i]
 		var c: Vector2 = STEP_LINE[i+1]
@@ -213,7 +213,7 @@ func hut() -> void:
 		b(q[0],q[1]+.4,.35,.05,1.7,.05,"b3b7b6")
 	for i in 5:
 		b(5.375,37.55+i*.33,.35,.75,.045,.05,"b3b7b6")
-	hip_tiles(-.80,W+.80,-8.35,.80,2.3,W-2.3,-5.6,-2.0,40.35,42.05,"c9a58d")
+	hip_tiles(-.80,W+.80,-8.35,.80,2.3,W-2.3,-5.6,-2.0,40.35,42.05,Color(.36,.255,.20))
 	gable_roof(W*.5,.95,42.75,42.05,-6.0,-1.55,"8f5b45","6b4636")
 	pipe_at([Vector3(-.7,40.30,.88),Vector3(W+.7,40.24,.88)],.036,"8f928e")
 	pipe_at([Vector3(W+.6,40.2,.86),Vector3(W-.05,39.9,.08),Vector3(W-.05,37.6,.08)],.032,"8f928e")
