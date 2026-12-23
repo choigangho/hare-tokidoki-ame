@@ -50,15 +50,12 @@ func load_room(key: String) -> bool:
 	room.set_air(town.air_index)
 	# 화면 전체에 씌우는 그늘 판은 실내의 구운 빛을 다시 어둡게 한다.
 	town.camera.cull_mask &= ~HareCover.SCREEN
-	# 가는 창살과 가구 모서리가 가까이 있어 방 안에서만 가장자리를 더 곱게 그린다.
-	get_viewport().msaa_3d = Viewport.MSAA_4X
 	return true
 
 func drop_room() -> void:
 	if room:
 		room.queue_free()
 		room = null
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	place = ""
 	town.camera.cull_mask |= HareCover.SCREEN
 
