@@ -40,6 +40,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	stair_cover()
 	lights()
 	wall = straight
+	east_mouth()
 	pendant()
 	columns(height)
 
@@ -115,19 +116,32 @@ func roof_at(z: float) -> float:
 	if z<GLASS_S: return remap(z,RIDGE,GLASS_S,CROWN,RIM)
 	return remap(z,GLASS_S,SOUTH,RIM,EAVE)
 
-func mouth() -> void:
+func mouth(at:=WEST,side:=-1.) -> void:
 	var count := 40
 	var step := (SOUTH-NORTH)/count
 	for i in count:
 		var z := NORTH+(i+.5)*step
 		var top := roof_at(z)+.04
-		b(WEST+(.0 if i%2 else .025),(EAVE+top)*.5,z,.04,top-EAVE,step,"b9bcaf" if i%2 else "aeb1a4")
-	b(WEST,EAVE-.03,(NORTH+SOUTH)*.5,.14,.22,SOUTH-NORTH+.14,EDGE_TINT)
-	b(WEST-.17,EAVE+.75,RIDGE,.14,1.12,6.3,"e2e1da")
+		b(at-side*(.0 if i%2 else .025),(EAVE+top)*.5,z,.04,top-EAVE,step,"b9bcaf" if i%2 else "aeb1a4")
+	b(at,EAVE-.03,(NORTH+SOUTH)*.5,.14,.22,SOUTH-NORTH+.14,EDGE_TINT)
+	b(at+side*.17,EAVE+.75,RIDGE,.14,1.12,6.3,"e2e1da")
 	for y: float in [.17,1.33]:
-		b(WEST-.17,EAVE+y,RIDGE,.17,.05,6.36,"8b928f")
+		b(at+side*.17,EAVE+y,RIDGE,.17,.05,6.36,"8b928f")
 	close("ArcadeMouth_")
-	bold("汐 見 本 通 り",wall*Vector3(WEST-.25,EAVE+.75,RIDGE),.80,"33403f",facing(-1),160.,5)
+	bold("汐 見 本 通 り",wall*Vector3(at+side*.25,EAVE+.75,RIDGE),.80,"33403f",facing(side),160.,5)
+
+# 지붕이 끝나는 동쪽 입구. 안에서도 잘린 단면 대신 테두리와 살이 보이게 마감한다.
+func east_mouth() -> void:
+	mouth(EAST,1.)
+	for z: float in [-1.7,RIDGE,2.4]:
+		b(EAST-.06,(EAVE+roof_at(z))*.5,z,.06,roof_at(z)-EAVE,.07,FRAME)
+	b(EAST-.06,EAVE+.12,(NORTH+SOUTH)*.5,.07,.08,SOUTH-NORTH,FRAME)
+	b(EAST-.06,RIM-.05,(GLASS_N+GLASS_S)*.5,.07,.08,GLASS_S-GLASS_N,FRAME)
+	# 처마와 양쪽 가게 사이로 드러나던 틈
+	for side: float in [-1.,1.]:
+		var z := NORTH if side<0 else SOUTH
+		b(EAST,EAVE+.42,z+side*.20,.05,.86,.40,CLERESTORY)
+	close("ArcadeEastEnd_")
 
 # 멀리서도 읽히도록 같은 색 테두리로 획을 굵게 한다.
 func bold(words: String,at: Vector3,metres: float,tint: String,angle: float,limit: float,weight: int) -> void:

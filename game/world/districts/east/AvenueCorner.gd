@@ -485,9 +485,12 @@ func bank_wall() -> void:
 	for r in rows:
 		var y := LOW+(r+.5)*(TOP-LOW)/rows
 		var d := 18.42+(y-LOW)*.13
-		var t := FIRST-(.35 if r%2 else 0.)
+		# 모서리는 긴 돌과 짧은 돌을 한 단씩 엇갈려 옆면과 물린다.
+		var t := FIRST
 		while t<LAST:
 			var long := rng.randf_range(.62,.78)
+			if t==FIRST and r%2:
+				long = .40
 			var p: Vector2 = spot.call(t+long*.5,d+rng.randf_range(-.02,.02))
 			piece(Vector3(p.x,y,-p.y),Vector3(long-.022,(TOP-LOW)/rows-.02,.34),["2#7d7565","2#726b5c","2#86806f","2#6a6455"][rng.randi()%4],lean)
 			t += long
@@ -498,6 +501,15 @@ func bank_wall() -> void:
 	# 계단 쪽 옆면
 	for r in rows:
 		var y := LOW+(r+.5)*(TOP-LOW)/rows
-		for k in 3:
-			var p: Vector2 = spot.call(FIRST-.02,19.0+k*.78)
-			piece(Vector3(p.x,y,-p.y),Vector3(.30,(TOP-LOW)/rows-.02,.76),["2#7d7565","2#726b5c","2#86806f"][(r+k)%3],turn)
+		var d := 18.42+(y-LOW)*.13+(.17 if r%2 else -.17)
+		while d<21.9:
+			var long := minf(rng.randf_range(.62,.78),21.96-d)
+			if d<19. and r%2==0:
+				long = .42
+			var p: Vector2 = spot.call(FIRST+.13,d+long*.5)
+			piece(Vector3(p.x,y,-p.y),Vector3(.30,(TOP-LOW)/rows-.02,long-.022),["2#7d7565","2#726b5c","2#86806f","2#6a6455"][rng.randi()%4],turn)
+			d += long
+	# 옆면 위의 갓돌
+	var near: Vector2 = spot.call(FIRST+.13,19.3)
+	var far: Vector2 = spot.call(FIRST+.13,21.9)
+	span(Vector3(near.x,TOP+.06,-near.y),Vector3(far.x,TOP+.06,-far.y),.44,.16,"2#8b8576")

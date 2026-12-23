@@ -29,6 +29,7 @@ func build_back(village: Node3D,height: Callable) -> void:
 	close("BackSide_")
 	wall = Transform3D.IDENTITY
 	wall_end()
+	under_steps()
 	bamboo()
 	finish_cards("BackLeaves",70.)
 	finish_tubes(tubes,8)
@@ -127,6 +128,13 @@ func wall_end() -> void:
 		span(Vector3(END_LINE[i].x,top[i],-END_LINE[i].y),Vector3(END_LINE[i+1].x,top[i+1],-END_LINE[i+1].y),.30,.16,"s#a29e92")
 	prism([Vector2(345.4,257.9),Vector2(346.6,258.3),Vector2(347.3,258.6),Vector2(347.85,259.35),Vector2(347.65,260.6),Vector2(347.25,262.2),Vector2(345.0,261.8)],21.4,25.10,"s#5a5638")
 	prism([Vector2(347.0,258.2),Vector2(348.6,257.9),Vector2(348.9,259.0),Vector2(348.45,260.9),Vector2(347.5,260.9)],21.4,23.46,"s#87837a")
+
+# 신사 위로 오르는 계단들과 비탈 사이로 바다가 비치던 틈. 걷는 바닥보다 낮은 흙으로 받친다.
+func under_steps() -> void:
+	const SOIL_TINT := "s#55512f"
+	for item: Array in [[298.,304.6,287.4,290.6,35.3],[299.,304.6,284.4,287.5,34.4],[300.,304.2,282.4,284.5,33.6],[303.9,307.5,277.4,282.2,31.0],[297.6,298.9,256.9,260.2,25.6],[296.5,298.4,267.3,268.8,30.6]]:
+		prism([Vector2(item[0],item[2]),Vector2(item[1],item[2]),Vector2(item[1],item[3]),Vector2(item[0],item[3])],item[4]-5.,item[4],SOIL_TINT)
+	prism([Vector2(295.2,289.0),Vector2(297.6,290.6),Vector2(298.1,289.8),Vector2(295.8,288.2)],33.,37.8,SOIL_TINT)
 
 # 비탈 위로 기울어 선 대숲
 func bamboo() -> void:

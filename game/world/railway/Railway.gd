@@ -3,6 +3,7 @@ class_name HareRailway extends Node3D
 const Sound := preload("res://world/railway/RailSound.gd")
 const Car := preload("res://world/buildings/Local.gd")
 const Parts := preload("res://world/buildings/Structure.gd")
+const RailWalk := preload("res://world/districts/east/RailWalk.gd")
 const SPEED := 11.5
 const PERIOD := 108.
 const CENTERS := [Vector3(190.13,3.69,-58.58),Vector3(304.37,4.97,-134.03)]
@@ -67,10 +68,18 @@ func crossing(i: int) -> void:
 		stand.add_child(arm)
 		arms.append(arm)
 		arm.position = foot+Vector3(0,1.,-.18*sign_side)
-		var count := 22 if i==0 else 8
+		var count := 22 if i==0 else 11
 		var step: float = (WIDTH[i]*2-.18)/count
+		if i==1:
+			# 참배길 건널목의 차단봉은 RailWalk.gd의 받침에서 길 폭만큼 내려온다.
+			arm.position = stand.transform.affine_inverse()*(RailWalk.gate_feet()[0 if sign_side<0. else 1]+Vector3.UP*1.02)
+			arm.rotation.y = atan2(RailWalk.AXIS.y,RailWalk.AXIS.x)-ANGLES[i]
+			step = .38
 		for k in range(count):
-			arm.piece(Vector3(-sign_side*(k+.5)*step,0,0),Vector3(step,.087,.081),"efbf36" if k%2==0 else "2a302e")
+			arm.piece(Vector3(-sign_side*(k+.5)*step,0,0),Vector3(step,.087,.081) if i==0 else Vector3(step,.066,.066),"efbf36" if k%2==0 else "2a302e")
+		if i==1:
+			arm.piece(Vector3(-sign_side*1.9,-.02,0),Vector3(.30,.30,.09),"c44a38")
+			arm.piece(Vector3(sign_side*.20,0,0),Vector3(.36,.16,.12),"414640")
 		arm.finish_parts()
 		if i==1:
 			stand.piece(foot+Vector3.UP*1.52,Vector3(.078,2.29,.078),"454e48")
