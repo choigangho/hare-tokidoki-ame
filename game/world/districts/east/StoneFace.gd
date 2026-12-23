@@ -4,7 +4,7 @@ extends RefCounted
 ## 같은 자리에는 늘 같은 돌이 나온다.
 const WARM := ["7f7c77","8c8982","72706c","959088","827972","686764","88827b","7b7974"]
 # 분홍빛 도는 갈색, 잿빛, 드문 흰 화강암이 섞인 낡은 석축
-const OLD := ["6f6a66","5f5e5d","776c67","686461","85807b","555453","a7a6a3","6f6764","7c7571","5c5b5a"]
+const OLD := ["6f6a66","5f5e5d","776c67","686461","85807b","555453","6f6764","7c7571","5c5b5a"]
 # 볕이 덜 들어 갈색으로 묵은 체육관 쪽 석축(N129 h045)
 const RUST := ["5f5851","575049","675f57","4f4943","625a52","5a534c","4a4540","6b635b"]
 const GREY := ["85857f","95948c","74746f","a09c90","8b867a","6b6c69","9a9284","7f7d75"]
@@ -253,6 +253,11 @@ static func old_stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,si
 	if ring.size()<3:
 		return
 	var tone := Color(tones[rng.randi()%tones.size()]).lightened(rng.randf_range(0.,.10)).darkened(rng.randf_range(0.,.18))
+	# 밝은 화강암은 아래쪽에 몇 개씩 모여 있다(N136 h270).
+	var pale := sin(center.x*.83+run[-1]*1.7)*sin(center.x*.31+center.y*1.9+.8)
+	var share := clampf((center.y-feet[0].y)/maxf(tops[0].y-feet[0].y,.5),0.,1.)
+	if pale>.30 and share<.62 and rng.randf()<.75:
+		tone = tone.lerp(Color("98989a"),rng.randf_range(.35,.72))
 	var tilt := Vector2(rng.randf_range(-.10,.10),rng.randf_range(-.10,.10))
 	var bulge := rng.randf_range(.016,.042)
 	var own := rng.randf()
@@ -307,17 +312,17 @@ void fragment() {
 	float spin = UV2.y*6.283;
 	mat2 roll = mat2(vec2(cos(spin),sin(spin)),vec2(-sin(spin),cos(spin)));
 	vec2 at = roll*UV/.62+shift;
-	vec3 body = texture(rock,at).rgb;
-	float light = dot(body,vec3(.3,.5,.2))*(1.7+(texture(grain,UV*2.7+shift.yx).r-.37)*13.);
-	// Concrete048은 밝기 폭이 좁아 평균(.37)에서 벗어난 만큼을 키워 얼룩으로 쓴다.
-	float broad = clamp(.5+(texture(grain,UV*.11+.3).r-.37)*9.,0.,1.);
-	float patchy = clamp(.5+(texture(grain,UV*.47+.7).r-.37)*9.,0.,1.);
-	float streak = clamp(.5+(texture(grain,vec2(UV.x*.55,UV.y*.05)).r-.37)*9.,0.,1.);
-	vec3 col = tone*mix(vec3(light),body,.18)*mix(vec3(1.),vec3(.97,1.,1.05),.8)*8.3;
+	// 굵은 화강암 알갱이. 평균(.29)으로 나눠 돌 색을 지킨다.
+	float light = dot(texture(rock,at).rgb,vec3(.3,.5,.2))/.29;
+	// Concrete048은 밝기 폭이 좁아 평균(.37)에서 벗어난 만큼을 키워 얼룩으로 쓴다. 잔금이 비치지 않게 흐린 단계를 읽는다.
+	float broad = clamp(.5+(textureLod(grain,UV*.11+.3,4.).r-.37)*9.,0.,1.);
+	float patchy = clamp(.5+(textureLod(grain,UV*.47+.7,4.5).r-.37)*9.,0.,1.);
+	float streak = clamp(.5+(textureLod(grain,vec2(UV.x*.55,UV.y*.05),5.).r-.37)*9.,0.,1.);
+	vec3 col = tone*mix(1.,light,.62)*vec3(.98,1.,1.04)*.98;
 	col *= .72+.55*patchy;
 	// 흰 지의류
-	float fleck = smoothstep(.55,.95,.5+(texture(grain,UV*3.1+shift).r-.37)*8.);
-	col = mix(col,vec3(.36,.36,.33),fleck*.5*smoothstep(.25,.75,UV2.y));
+	float fleck = smoothstep(1.55,2.1,texture(rock,UV*.83+shift.yx).r/.29);
+	col = mix(col,vec3(.36,.36,.33),fleck*.45*smoothstep(.25,.75,UV2.y));
 	// 윗변에서 흘러내린 물때와 밑동의 이끼
 	float soot = smoothstep(.52-.42*streak,1.05,UV2.x)*(.55+.6*patchy);
 	float moss = smoothstep(.42,.0,UV2.x)*smoothstep(.40,.72,broad*.6+patchy*.45);
@@ -327,15 +332,15 @@ void fragment() {
 	vec3 bump = texture(relief,at).rgb;
 	bump.xy = ((bump.xy-.5)*roll)+.5;
 	NORMAL_MAP = bump;
-	NORMAL_MAP_DEPTH = 1.25;
+	NORMAL_MAP_DEPTH = .9;
 	ROUGHNESS = .95;
 	SPECULAR = .2;
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter("aged",aged)
-	mat.set_shader_parameter("rock",village.surface_texture("Rock020"))
-	mat.set_shader_parameter("relief",skin(village,"Rock020",3.35,.8,2.6).normal_texture)
+	mat.set_shader_parameter("rock",HarePictures.gen("gravel","Color"))
+	mat.set_shader_parameter("relief",HarePictures.gen("gravel","NormalGL"))
 	mat.set_shader_parameter("grain",village.surface_texture("Concrete048"))
 	skins[name] = mat
 	return mat
