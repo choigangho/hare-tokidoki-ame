@@ -11,19 +11,97 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	if not records.has("LN039") or not records.has("LN039_upper"):
 		push_error("[town] 큰 계단 자료 누락")
 		return
-	treads(records.LN039.lips)
-	treads(records.LN039_upper.lips)
+	granite(records.LN039.lips,village,"BigGranite")
+	granite(records.LN039_upper.lips,village,"BigGraniteUpper")
 	edges(records.LN039.lips)
 	upper_edges(records.LN039_upper.lips)
 	# 석축 뒤로 땅이 비는 곳을 메운다.
 	prism([Vector2(231.6,135.6),Vector2(238.2,135.35),Vector2(239.1,136.7),Vector2(239.7,138.4),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
 	close("BigSteps_")
 	map_board()
+	public_phone()
 	red_lamp()
 	# 길가 석축 위의 소나무는 SchoolRoad.gd에 있다.
-	pines([[Vector3(231.0,14.6,-137.4),1.1]])
+	pines([[Vector3(231.0,14.6,-137.4),1.1],[Vector3(235.3,15.2,-136.6),1.75],[Vector3(238.2,15.2,-137.2),1.45]])
 	finish_tubes(tubes,14)
 	close("BigStepsFoot_")
+
+# 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
+const GRAIN := ["8d8680","968d85","7f7a75","a0968c","88807c","918a86"]
+const PATCH := "d6d1c4"
+
+func granite(lips: Array,village: Node3D,label: String) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 179
+	for i in lips.size():
+		var a := foot_of(lips[i],0)
+		var c := foot_of(lips[i],1)
+		var up := Vector3(lips[i][6],0,-lips[i][7]).normalized()
+		var deep := .42
+		if i+1<lips.size():
+			var mid := (foot_of(lips[i+1],0)+foot_of(lips[i+1],1)-a-c)*.5
+			deep = clampf(absf(mid.dot(up))+.07,.3,.78)
+		var cuts := [0.,rng.randf_range(.24,.36),rng.randf_range(.58,.72),1.] if i%3 else [0.,rng.randf_range(.42,.58),1.]
+		for k in cuts.size()-1:
+			slab(st,a.lerp(c,cuts[k]),a.lerp(c,cuts[k+1]),up,deep,Color(GRAIN[rng.randi()%6]).lightened(rng.randf()*.08),rng)
+			if k>0:
+				mortar(st,a.lerp(c,cuts[k]),(c-a).normalized(),up,deep,rng)
+		if rng.randf()<.55:
+			mortar(st,a.lerp(c,rng.randf_range(.1,.9)),(c-a).normalized(),up,deep*.55,rng)
+	st.generate_tangents()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = Stones.skin(village,"Rock020",3.1,.42,2.2)
+	add_child(node)
+
+func quad_of(st: SurfaceTool,q: Array,tones: Array,out: Vector3) -> void:
+	var n: Vector3 = ((q[1]-q[0]) as Vector3).cross(q[2]-q[0]).normalized()
+	var flip := n.dot(out)>0.
+	st.set_normal(n if flip else -n)
+	for k: int in ([0,2,1,0,3,2] if flip else [0,1,2,0,2,3]):
+		st.set_color(tones[k])
+		st.set_uv(Vector2.ZERO)
+		st.add_vertex(q[k])
+
+func slab(st: SurfaceTool,from: Vector3,to: Vector3,up: Vector3,deep: float,tone: Color,rng: RandomNumberGenerator) -> void:
+	var along := (to-from).normalized()
+	var n := maxi(2,roundi(from.distance_to(to)/.16))
+	var worn := tone.lightened(.10)
+	var grime := tone.darkened(.38)
+	var rows := []
+	for i in n+1:
+		var p := (from+along*.006).lerp(to-along*.006,float(i)/n)
+		var chip := rng.randf_range(0.,.012)+(.022 if rng.randf()<.08 else 0.)
+		# 앞면 아래, 앞면 위, 닳은 모서리, 디딤면 가운데, 안쪽 구석
+		rows.append([p-up*.035-Vector3.UP*.20,p-up*(.037-chip*.4)-Vector3.UP*(.016+chip),p-up*(.018-chip)+Vector3.UP*.012,
+			p+up*deep*.55+Vector3.UP*rng.randf_range(.014,.019),p+up*(deep-.02)+Vector3.UP*.018])
+	var shade := [grime,tone,worn,tone,grime]
+	for i in n:
+		for j in 4:
+			quad_of(st,[rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]],[shade[j],shade[j+1],shade[j+1],shade[j]],-up if j==0 else Vector3.UP)
+
+# 이음매를 따라 번진 시멘트. 디딤면에서 앞면으로 흘러내린다.
+func mortar(st: SurfaceTool,at: Vector3,along: Vector3,up: Vector3,deep: float,rng: RandomNumberGenerator) -> void:
+	var tone := Color(PATCH).darkened(rng.randf()*.14)
+	var tones := [tone,tone,tone,tone]
+	var wide := rng.randf_range(.012,.030)
+	# 흘러내린 자락은 셋에 하나만 넓게 퍼진다.
+	var foot := rng.randf_range(.05,.11) if rng.randf()<.33 else rng.randf_range(.010,.030)
+	var drop := rng.randf_range(.06,.17)
+	var lift := Vector3.UP*.022
+	var face := -up*.042
+	quad_of(st,[at-along*wide-up*.028+lift,at-along*wide*.6+up*deep*.9+lift,at+along*wide*.6+up*deep*.9+lift,at+along*wide-up*.028+lift],tones,Vector3.UP)
+	var edges_at := []
+	for j in 5:
+		var t := j/4.
+		var half := lerpf(wide,foot,t*t)
+		var low := face-Vector3.UP*(-.008+t*drop)
+		edges_at.append([at-along*(half+rng.randf_range(-.006,.006))+low,at+along*(half*rng.randf_range(.6,1.))+low])
+	for j in 4:
+		quad_of(st,[edges_at[j+1][0],edges_at[j][0],edges_at[j][1],edges_at[j+1][1]],tones,-up)
 
 func foot_of(lip: Array,k: int) -> Vector3:
 	return Vector3(lip[k*3],lip[k*3+2],-lip[k*3+1])
@@ -70,11 +148,19 @@ func map_board() -> void:
 	piece(foot+look*Vector3(0,1.50,.054),Vector3(1.40,.018,.006),"4a4d50",look*Basis(Vector3.BACK,.05))
 	for i in 7:
 		piece(foot+look*Vector3(-.6+i*.2,1.82+.10*sin(i*2.1),.054),Vector3(.30,.014,.006),"d8b06a",look*Basis(Vector3.BACK,sin(i*1.7)))
-	for i in 16:
-		piece(foot+look*Vector3(-.62+fmod(i*.387,1.24),1.60+fmod(i*.231,.52),.056),Vector3(.045,.045,.006),["b8553f","6f8a55","5a6f8f"][i%3],look)
+	for i in 46:
+		var dot: float = .045 if i<16 else .022
+		piece(foot+look*Vector3(-.66+1.32*fposmod(sin(i*12.99)*437.58,1.),1.60+.56*fposmod(sin(i*78.23)*957.3,1.),.056),Vector3(dot,dot,.006),["b8553f","6f8a55","5a6f8f","8a7a5a"][i%4],look)
+	for item: Array in [[-.45,1.95,.44,.16],[.18,2.02,.52,.12],[.42,1.66,.34,.10]]:
+		piece(foot+look*Vector3(item[0],item[1],.0515),Vector3(item[2],item[3],.004),"a9c08e",look)
+	# 아래 흰 칸의 알아볼 수 없는 작은 글줄
+	for i in 24:
+		piece(foot+look*Vector3(-.62+(i%6)*.225,1.285-(i/6)*.018,.0555),Vector3(.15+.03*sin(i*2.),.006,.004),"6f7f86",look)
 	piece(foot+look*Vector3(0,1.02,.02),Vector3(1.55,.26,.06),"2f5f9c",look)
 	piece(foot+look*Vector3(-.12,1.02,.055),Vector3(1.05,.05,.006),"e6e9ea",look)
-	piece(foot+look*Vector3(.60,1.02,.055),Vector3(.20,.05,.006),"e6e9ea",look)
+	piece(foot+look*Vector3(.57,1.02,.055),Vector3(.18,.035,.006),"e6e9ea",look)
+	for side: float in [-1.,1.]:
+		piece(foot+look*Vector3(.645,1.02+side*.028,.055),Vector3(.095,.030,.006),"e6e9ea",look*Basis(Vector3.BACK,-side*.75))
 	for side: float in [-1.,1.]:
 		var turn := look*Basis(Vector3.RIGHT,side*.36)
 		piece(foot+look*Vector3(0,2.62,side*.24),Vector3(2.15,.06,.56),"5f7464",turn)
@@ -84,10 +170,13 @@ func map_board() -> void:
 	feet.append(foot)
 	feet.append(foot+look*Vector3(.7,0,0))
 	feet.append(foot+look*Vector3(-.7,0,0))
-	# 네모 돌 화단과 풀
+	# 네모 돌을 두 줄 쌓은 화단과 풀
 	var bed := foot+look*Vector3(1.25,0,-.10)
-	piece(bed+Vector3.UP*.30,Vector3(.80,.66,.70),"s#7d7b74",look)
-	piece(bed+Vector3.UP*.635,Vector3(.66,.02,.56),"4a4033",look)
+	for row in 3:
+		for i in 2:
+			piece(bed+look*Vector3((i-.5)*.42+(.06 if row%2 else -.05)*(1 if i else -1),.10+row*.225,0),Vector3(.425,.215,.74),["s#7d7b74","s#74726c","s#86837b"][(i+row)%3],look)
+	piece(bed+Vector3.UP*.33,Vector3(.82,.62,.70),"s#55534e",look)
+	piece(bed+Vector3.UP*.655,Vector3(.70,.02,.58),"4a4033",look)
 	plant(preload("res://world/buildings/Border.gd").new().build(false,false),bed+Vector3.UP*.62,1.15)
 	feet.append(bed)
 	# 작은 돌기둥. 글은 새기지 않았다.
@@ -95,6 +184,63 @@ func map_board() -> void:
 	piece(post+Vector3.UP*.42,Vector3(.20,.95,.20),"s#8f8c84",look)
 	piece(post+Vector3.UP*.91,Vector3(.14,.06,.14),"s#8f8c84",look)
 	feet.append(post)
+
+# 지도판 앞의 초록 공중전화(N179). 검은 테의 둥근 투명 덮개 안에 있다. 상표와 글은 넣지 않았다.
+func public_phone() -> void:
+	var foot := Vector3(239.62,11.45,-135.0)
+	var y := road_at(Vector2(240.6,134.4))
+	if not is_nan(y):
+		foot.y = y
+	var look := Basis(Vector3.UP,.62)
+	foot += look*Vector3(.36,0,.42)
+	const DARK := "24282a"
+	const LIME := "86b84c"
+	piece(foot+look*Vector3(0,.36,-.12),Vector3(.30,.74,.22),"s#8f8f8a",look)
+	piece(foot+look*Vector3(0,.76,0),Vector3(.60,.05,.50),"a3a7a6",look)
+	# 덮개의 테: 곧은 옆과 둥근 머리
+	for z: float in [-.25,.25]:
+		for x: float in [-.30,.30]:
+			piece(foot+look*Vector3(x,1.24,z),Vector3(.045,.98,.045),DARK,look)
+	for i in 10:
+		var a0 := PI*i/10.
+		var a1 := PI*(i+1)/10.
+		var p := Vector3(cos(a0)*.30,1.72+sin(a0)*.26,0)
+		var q := Vector3(cos(a1)*.30,1.72+sin(a1)*.26,0)
+		piece(foot+look*((p+q)*.5),Vector3(p.distance_to(q)+.02,.03,.56),DARK,look*Basis(Vector3.BACK,atan2(q.y-p.y,q.x-p.x)))
+	# 전화기
+	piece(foot+look*Vector3(.02,1.13,-.12),Vector3(.32,.52,.20),LIME,look)
+	piece(foot+look*Vector3(.02,.93,-.02),Vector3(.32,.14,.12),"78a742",look*Basis(Vector3.RIGHT,.35))
+	piece(foot+look*Vector3(-.10,1.18,.0),Vector3(.055,.30,.05),"3b4a36",look)
+	for h: float in [1.06,1.30]:
+		piece(foot+look*Vector3(-.10,h,.01),Vector3(.075,.07,.07),"3b4a36",look)
+	piece(foot+look*Vector3(.07,1.30,-.015),Vector3(.15,.07,.02),"35403a",look)
+	piece(foot+look*Vector3(.07,1.13,-.017),Vector3(.15,.18,.012),"b9beb8",look)
+	for i in 12:
+		piece(foot+look*Vector3(.022+(i%3)*.048,1.19-(i/3)*.040,-.008),Vector3(.032,.026,.012),"e7e8e2",look)
+	piece(foot+look*Vector3(.12,1.22,-.01),Vector3(.018,.06,.016),"2a2d2b",look)
+	var cord := foot+look*Vector3(-.10,1.03,.01)
+	for i in 6:
+		var t := i/6.
+		var s := (i+1)/6.
+		span(cord+look*Vector3(.14*t,-.12*sin(PI*t),.02),cord+look*Vector3(.14*s,-.12*sin(PI*s),.02),.014,.014,"4a4d4a")
+	# 투명한 옆과 뒤
+	var clear := StandardMaterial3D.new()
+	clear.albedo_color = Color(.78,.86,.86,.20)
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
+	clear.roughness = .12
+	for item: Array in [[Vector3(-.30,1.25,0),Vector3(.008,.94,.46)],[Vector3(.30,1.25,0),Vector3(.008,.94,.46)],[Vector3(0,1.33,-.25),Vector3(.56,1.10,.008)]]:
+		var box := BoxMesh.new()
+		box.size = item[1]
+		box.material = clear
+		var node := MeshInstance3D.new()
+		node.name = "PhoneGlass"
+		node.mesh = box
+		node.transform = Transform3D(look,foot+look*(item[0] as Vector3))
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = 45.
+		add_child(node)
+	feet.append(foot)
 
 # 왼쪽 아래 모서리의 붉은 갓등
 func red_lamp() -> void:

@@ -9,7 +9,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	begin(village,height)
 	fence_yard()
 	liquor_shop()
-	umbrella_shop()
+	umbrella_shop(village)
 	screen_passage()
 	dress_shop()
 	rubber_shop()
@@ -207,7 +207,7 @@ func liquor_shop() -> void:
 
 # --- 큰 격자 셔터와 흰 우산집(N242 남쪽) --------------------------------------
 
-func umbrella_shop() -> void:
+func umbrella_shop(village: Node3D) -> void:
 	plot(57.14,3.95,false)
 	const SPLIT := 3.46
 	const W := 7.84
@@ -271,7 +271,47 @@ func umbrella_shop() -> void:
 		label.rotation.y += side*PI*.5
 	for y: float in [4.6,6.4]:
 		b(8.35,y,.06,.08,.08,.30,IRON)
+	shutter_floor(village,-.02,7.62,3.74)
 	close("Umbrella_")
+
+# 포장 끝과 셔터 사이로 비어 보이던 맨땅을 같은 판석으로 벽 밑까지 잇는다(N242 h180).
+# 격자 셔터 밑에는 사진처럼 좁은 콘크리트 턱이 있다.
+func shutter_floor(village: Node3D,x0: float,x1: float,sill: float) -> void:
+	const OUT := .62
+	const RISE := .046
+	var cache := {}
+	var tops := []
+	var count := ceili((x1-x0)/.42)
+	for i in count+1:
+		var x := lerpf(x0,x1,float(i)/count)
+		var high := -INF
+		for z: float in [.20,.36,.52,.68]:
+			var p := wall*Vector3(x,0,z)
+			high = maxf(high,level(Vector2(p.x,p.z),ground,cache))
+		var edge_at := wall*Vector3(x,0,OUT)
+		tops.append(Vector3(x,high-wall.origin.y+RISE,level(Vector2(edge_at.x,edge_at.z),ground,cache)-wall.origin.y+.010))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for i in count:
+		var a: Vector3 = tops[i]
+		var c: Vector3 = tops[i+1]
+		# 바깥 끝은 원래 포장 높이로 내려 턱이 지지 않게 한다.
+		var rows := [[Vector3(a.x,a.z,OUT),Vector3(c.x,c.z,OUT)],[Vector3(a.x,a.y,OUT-.10),Vector3(c.x,c.y,OUT-.10)],[Vector3(a.x,a.y,-.12),Vector3(c.x,c.y,-.12)]]
+		for j in 2:
+			for p: Vector3 in [rows[j][0],rows[j+1][1],rows[j][1],rows[j][0],rows[j+1][0],rows[j+1][1]]:
+				tool.add_vertex(wall*p)
+		if (a.x+c.x)*.5>sill:
+			var up := Vector3.UP*.04
+			var pts := [Vector3(a.x,a.y,.15),Vector3(c.x,c.y,.15),Vector3(c.x,c.y,.15)+up,Vector3(a.x,a.y,.15)+up,Vector3(c.x,c.y,-.12)+up,Vector3(a.x,a.y,-.12)+up]
+			leaf([pts[0],pts[1],pts[2],pts[3]],[Vector2(a.x,0),Vector2(c.x,0),Vector2(c.x,.04),Vector2(a.x,.04)],"concrete")
+			leaf([pts[3],pts[2],pts[4],pts[5]],[Vector2(a.x,.04),Vector2(c.x,.04),Vector2(c.x,.31),Vector2(a.x,.31)],"concrete")
+	var node := MeshInstance3D.new()
+	node.name = "ShutterFloor"
+	node.mesh = tool.commit()
+	node.material_override = slab_material(village)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 # 낡은 세 짝 셔터(N242): 골마다 앉은 때, 아래쪽에 벗겨지다 남은 초록 칠, 기둥 옆으로 흐른 녹
 func old_shutter() -> void:
