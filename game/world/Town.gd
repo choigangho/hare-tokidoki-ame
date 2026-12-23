@@ -537,6 +537,10 @@ func _ready() -> void:
 		street_mid.name = "StreetMid"
 		add_child(street_mid)
 		street_mid.build(world,village,walker.height_at)
+		var tea_row := preload("res://world/districts/east/TeaRow.gd").new()
+		tea_row.name = "TeaRow"
+		add_child(tea_row)
+		tea_row.build(world,village,walker.height_at)
 		var street_east := preload("res://world/districts/east/StreetEast.gd").new()
 		street_east.name = "StreetEast"
 		add_child(street_east)
