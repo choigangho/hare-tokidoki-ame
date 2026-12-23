@@ -20,7 +20,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	timber = village.surface_texture("Wood098")
 	rubble = village.finish("Masonry")
 	level_of = height
-	StoneFace.wall(self,village,STONE_FEET,STONE_TOPS,1.,.44,StoneFace.WARM,"SchoolStone",172)
+	StoneFace.wall(self,village,STONE_FEET,STONE_TOPS,1.,.33,StoneFace.WARM,"SchoolStone",172)
 	coping(village)
 	stone_parapet(village)
 	close("SchoolStoneCap_")
@@ -270,7 +270,11 @@ func round_bush(at: Vector3,r: float) -> void:
 	node.position = at
 	node.material_override = mat
 	add_child(node)
-	for i in 1500:
-		var way := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
-		var lean := Basis(Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized(),rng.randf()*TAU)
-		piece(at+way*r*rng.randf_range(.86,1.04),Vector3(.055,.004,.03),["3f6230","4b7038","36562b","6b8a48"][i%4],lean)
+	# 상자 잎 대신 솔잎과 같은 가벼운 다발을 겉에 두른다.
+	var tufts := {"3f6230":[],"4b7038":[],"36562b":[],"6b8a48":[]}
+	for i in 900:
+		var out := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
+		var side := out.cross(Vector3(rng.randfn(),rng.randfn(),rng.randfn())).normalized()
+		tufts[tufts.keys()[i%4]].append(Transform3D(Basis(side,out,side.cross(out)).scaled_local(Vector3(1.9,1.,1.9)*rng.randf_range(.075,.11)),at+out*r*rng.randf_range(.84,.93)))
+	for tint: String in tufts:
+		needles(needle_tuft(),tufts[tint],tint,false)
