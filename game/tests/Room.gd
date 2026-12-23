@@ -1,18 +1,52 @@
 extends SceneTree
 ## 실내의 눈높이 그림을 찍는다. 창이나 가상 화면이 필요하다.
-## --out 폴더, --airs 0,2, --only door,board, --near(먼 물건을 지우고 찍기), --alone(마을 없이 방만)
+## --room kiriya, --out 폴더, --airs 0,2, --only door,board, --near(먼 물건을 지우고 찍기), --alone(마을 없이 방만)
 const Alley := preload("res://world/Alley.gd")
 const Town := preload("res://world/Town.gd")
 # 서는 자리와 보는 곳(방 좌표 m). 높이는 눈높이
 const VIEWS := {
-	door=[Vector3(1.0,1.56,6.35),Vector3(5.6,1.15,.0)],
-	board=[Vector3(1.5,1.56,3.6),Vector3(11.,1.35,3.0)],
-	club=[Vector3(2.35,1.5,2.6),Vector3(.2,1.15,1.1)],
-	window=[Vector3(2.5,1.5,1.35),Vector3(2.2,1.35,-4.)],
-	back=[Vector3(10.4,1.70,2.6),Vector3(.0,1.0,3.4)],
-	hall=[Vector3(-.2,1.56,7.95),Vector3(9.,1.25,7.7)],
-	dark=[Vector3(12.1,1.56,4.55),Vector3(14.3,1.15,1.2)],
-	bench=[Vector3(4.6,1.35,3.4),Vector3(3.0,.85,4.7)],
+	science={
+		door=[Vector3(1.0,1.56,6.35),Vector3(5.6,1.15,.0)],
+		board=[Vector3(1.5,1.56,3.6),Vector3(11.,1.35,3.0)],
+		club=[Vector3(2.35,1.5,2.6),Vector3(.2,1.15,1.1)],
+		window=[Vector3(2.5,1.5,1.35),Vector3(2.2,1.35,-4.)],
+		back=[Vector3(10.4,1.70,2.6),Vector3(.0,1.0,3.4)],
+		hall=[Vector3(-.2,1.56,7.95),Vector3(9.,1.25,7.7)],
+		dark=[Vector3(12.1,1.56,4.55),Vector3(14.3,1.15,1.2)],
+		bench=[Vector3(4.6,1.35,3.4),Vector3(3.0,.85,4.7)],
+	},
+	stairs={
+		shoes=[Vector3(-6.75,1.0,2.2),Vector3(-7.9,.65,2.1)],
+		board=[Vector3(-6.2,1.56,7.4),Vector3(-7.85,1.45,7.5)],
+		door=[Vector3(-5.05,1.44,.7),Vector3(-4.2,.9,8.)],
+		out=[Vector3(-4.4,1.56,7.6),Vector3(-5.9,.7,.0)],
+		first=[Vector3(-3.0,1.56,8.2),Vector3(-1.2,1.3,2.)],
+		landing=[Vector3(-2.7,6.40,.9),Vector3(-.9,7.2,5.)],
+		second=[Vector3(-2.2,4.60,6.4),Vector3(-7.,3.9,1.2)],
+		third=[Vector3(-2.4,8.20,7.4),Vector3(-6.6,7.4,1.2)],
+		down=[Vector3(-1.3,11.80,5.2),Vector3(-2.4,8.8,1.)],
+		fourth=[Vector3(-6.6,11.80,5.4),Vector3(-1.2,11.3,7.8)],
+	},
+	kiriya={
+		front=[Vector3(4.0,1.56,.75),Vector3(2.9,1.15,4.6)],
+		owner=[Vector3(3.95,1.5,3.9),Vector3(1.4,1.25,1.7)],
+		counter=[Vector3(3.75,1.5,2.5),Vector3(2.55,.95,2.75)],
+		nook=[Vector3(3.6,1.5,2.0),Vector3(5.9,1.05,3.9)],
+		through=[Vector3(4.2,1.56,4.6),Vector3(3.6,1.4,.0)],
+		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
+		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
+	},
+	gym={
+		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],
+		lost=[Vector3(-2.3,1.41,10.3),Vector3(-.3,.8,10.0)],
+		into=[Vector3(-.6,1.56,12.),Vector3(14.,2.2,8.)],
+		hall=[Vector3(1.2,1.56,15.6),Vector3(20.,3.2,5.)],
+		windows=[Vector3(12.6,1.56,12.4),Vector3(10.,4.8,.0)],
+		east=[Vector3(8.,1.56,9.1),Vector3(25.3,3.6,9.1)],
+		west=[Vector3(20.,1.56,6.),Vector3(.0,2.6,11.)],
+		store=[Vector3(.6,1.56,14.7),Vector3(-3.0,.7,16.4)],
+		tables=[Vector3(11.,1.56,13.4),Vector3(15.6,.8,17.2)],
+	},
 }
 
 func _initialize() -> void:
@@ -25,6 +59,7 @@ func option(flag: String,fallback: String) -> String:
 
 func run() -> void:
 	var out := option("--out","/tmp/room")
+	var which := option("--room","science")
 	var only := option("--only","")
 	DirAccess.make_dir_recursive_absolute(out)
 	var args := OS.get_cmdline_user_args()
@@ -40,9 +75,9 @@ func run() -> void:
 		env.adjustment_saturation = 1.03
 		town.camera.cull_mask &= ~HareCover.SCREEN
 		room = HareRoom.new()
-		room.transform = HareRooms.frame("science")
+		room.transform = HareRooms.frame(which)
 		town.add_child(room)
-		room.build("science")
+		room.build(which)
 	else:
 		town = Town.new()
 		root.add_child(town)
@@ -51,23 +86,23 @@ func run() -> void:
 		if "--near" in args:
 			# 클라우드에서는 보이지 않을 먼 물건을 지우고, 움직이는 것도 세운다. --old-look 이면 새 마감 없이 빨리, --finish 를 더하면 남은 것에만 마감을 입힌다.
 			town.process_mode = Node.PROCESS_MODE_DISABLED
-			trim(town,AABB(HareRooms.frame("science").origin,Vector3.ZERO).grow(float(option("--near","70"))))
+			trim(town,AABB(HareRooms.frame(which).origin,Vector3.ZERO).grow(float(option("--near","70"))))
 		if not town.fresh_look and "--finish" in args:
 			town.toggle_look()
 			town.fresh_look.process_mode = Node.PROCESS_MODE_ALWAYS
-		town.rooms.load_room("science")
+		town.rooms.load_room(which)
 		room = town.rooms.room
 	print("[room] 준비 ",Time.get_ticks_msec())
 	for air: String in option("--airs","0").split(","):
 		town.set_air(int(air))
 		room.set_air(int(air))
-		for key: String in VIEWS:
+		for key: String in VIEWS[which]:
 			if only!="" and key not in only.split(","):
 				continue
 			var frame: Transform3D = room.transform
 			town.camera.fov = 75.
-			town.camera.position = frame*VIEWS[key][0]
-			town.camera.look_at(frame*VIEWS[key][1])
+			town.camera.position = frame*VIEWS[which][key][0]
+			town.camera.look_at(frame*VIEWS[which][key][1])
 			room.look_from(town.camera.position)
 			# 따라다니는 반사 상자가 이 자리를 다 찍을 때까지 기다린다.
 			root.scaling_3d_scale = .25
