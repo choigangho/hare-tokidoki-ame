@@ -48,7 +48,7 @@ func rise_at(a: float,s: float) -> Vector2:
 
 # 옛 석축(LaneEnd.gd) 앞에 밝은 자연석 면을 덧대고 계단 모서리까지 잇는다.
 func corner_stones() -> void:
-	var skin := gen("p_stone_rubble",2.5,true,"dcdbdc")
+	var skin := gen("p_stone_rubble",2.5,true,"f0e2cc")
 	skin.normal_scale = 1.4
 	var line := [Vector2(338.92,179.18),Vector2(340.52,180.12),Vector2(342.2,180.80),Vector2(343.25,181.12),rise_at(-.93,-.18),rise_at(-.93,2.4),rise_at(-.93,5.9)]
 	var low := [14.7,14.55,14.15,13.4,12.9,14.5,16.2]
@@ -62,10 +62,72 @@ func corner_stones() -> void:
 		var m := Vector3((a.x+c.x)*.5,0,-(a.y+c.y)*.5)-turn.z*.20
 		piece(m+Vector3.UP*((12.6+y)*.5),Vector3(a.distance_to(c)+.05,y-12.6,.36),"s#77736a",turn)
 		span(Vector3(a.x,top[i]+.38,-a.y)-turn.z*.16,Vector3(c.x,top[i+1]+.38,-c.y)-turn.z*.16,.34,.78,"s#a09c90")
-	# 모서리의 화강암 토막
-	for i in 7:
-		var p := rise_at(-.99+.04*(i%2),-.12)
-		piece(Vector3(p.x,13.2+i*.47,-p.y),Vector3([.44,.36][i%2],.465,[.40,.50][i%2]),["s#a39d92","s#958f84","s#aca69b"][i%3],Basis(Vector3.UP,-.29))
+	quoin_stones()
+
+# 모서리돌. 사진처럼 네모나게 다듬은 돌이 벽과 거의 한 면으로 물리고, 길이가 앞면과 계단 쪽에서 번갈아 길어진다.
+func quoin_stones() -> void:
+	const COUNT := 9
+	const LOW := 13.0
+	const HIGH := 16.42
+	const TINTS := ["s#7d7b75","s#6f6f6b","s#86827a"]
+	var corner := rise_at(-.93,-.18)
+	var front := (Vector2(343.25,181.12)-corner).normalized()
+	var out_front := Vector2(-front.y,front.x)
+	var out_side := Vector2(RISE_UP.y,-RISE_UP.x)
+	var miter := (out_front+out_side)/(1.+out_front.dot(out_side))
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 97
+	var tools := []
+	for tint in TINTS:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# 모서리마다 면이 꺾여야 돌이 둥글게 휘어 보이지 않는다.
+		tool.set_smooth_group(-1)
+		tools.append(tool)
+	var tall := (HIGH-LOW)/COUNT
+	for i in COUNT:
+		var tool: SurfaceTool = tools[(i*2+i/3)%3]
+		var long: float = [.66,.42][i%2]+luck.randf_range(-.05,.05)
+		var deep: float = [.36,.60][i%2]+luck.randf_range(-.04,.04)
+		var proud := luck.randf_range(.006,.022)
+		var rows := []
+		for part: Array in [[.006,.05],[.022,.0],[tall-.022,.0],[tall-.006,.05]]:
+			var y: float = LOW+i*tall+part[0]
+			var back: float = part[1]
+			# 석축과 같이 아래로 갈수록 앞으로 나온다.
+			var c := corner+miter*(proud+.14*(1.-(y-12.9)/(HIGH-12.9))-back)
+			var row := []
+			for q: Vector2 in [c+front*long-out_front*.05,c+front*(long-.018),c+front*.014,c+RISE_UP*.014,c+RISE_UP*(deep-.018),c+RISE_UP*deep-out_side*.05]:
+				row.append(Vector3(q.x,y,-q.y))
+			rows.append(row)
+		for j in rows.size()-1:
+			for k in 5:
+				for v: Vector3 in [rows[j][k],rows[j+1][k+1],rows[j+1][k],rows[j][k],rows[j][k+1],rows[j+1][k+1]]:
+					tool.add_vertex(v)
+	for i in TINTS.size():
+		tools[i].generate_normals()
+		var node := MeshInstance3D.new()
+		node.name = "HillQuoin"
+		node.mesh = tools[i].commit()
+		node.material_override = part_material(TINTS[i])
+		add_child(node)
+	# 줄눈으로 보이는 모르타르. 돌 앞면보다 조금 들어간 한 장이 모서리를 돌아간다.
+	var fill := SurfaceTool.new()
+	fill.begin(Mesh.PRIMITIVE_TRIANGLES)
+	fill.set_smooth_group(-1)
+	var foot := corner+miter*.127
+	var head := corner-miter*.013
+	var edge := [front*.40,Vector2.ZERO,RISE_UP*.34]
+	for k in 2:
+		var p := [foot+edge[k],foot+edge[k+1],head+edge[k+1],head+edge[k]]
+		for q: int in [0,2,3,0,1,2]:
+			fill.add_vertex(Vector3(p[q].x,LOW if q<2 else HIGH,-p[q].y))
+	fill.generate_normals()
+	var joint := MeshInstance3D.new()
+	joint.name = "HillQuoinJoint"
+	joint.mesh = fill.commit()
+	joint.material_override = part_material("s#8f8b82")
+	add_child(joint)
 
 func rise_steps() -> void:
 	var turn := turn_of(Vector2.ZERO,Vector2(.958,.286))
