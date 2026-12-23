@@ -5,6 +5,7 @@ const HIGH_LANE := 2.38
 const LOW_LANE := 2.31
 const STACK := "brick"
 const ASH := "ash"
+const CEMENT := "cement"
 const CREAM := "cream"
 const RIBTAN := "ribtan"
 const PEBBLE := "pebble"
@@ -18,6 +19,10 @@ func source(skin: String) -> Array:
 	match skin:
 		STACK:
 			return ["p_siding_stone",.62,"f3dfb2"]
+		CEMENT:
+			return ["p_conc_broom",1.4,"cbc6b8"]
+		MOSS:
+			return ["p_conc_broom",1.3,"a9ac8a"]
 		ASH:
 			return ["p_mortar_spray",2.4,"8e8c85"]
 		CREAM:
@@ -63,9 +68,8 @@ func closed_shop(house: Dictionary,height: Callable) -> void:
 	clad(1.0,SEAM,-.35,TOP,FACE,ASH)
 	b(1.02,2.6,.18,.10,5.9,.12,"6d675d")
 	b(1.38,1.05,.20,.62,2.1,.10,"85827a")
-	b(1.42,1.42,.31,.30,.36,.14,"a9a598")
-	b(1.42,1.44,.385,.20,.17,.012,"4d5554")
-	pipe([Vector3(1.42,1.24,.30),Vector3(1.42,.02,.30)],.022,PVC)
+	put("meter_box",1.42,1.42,.25,"e6dfcc")
+	tubing([Vector3(1.42,1.02,.29),Vector3(1.42,.02,.29)],.020,"8f8b80")
 	pipe([Vector3(1.18,5.9,.23),Vector3(1.18,.02,.23)],.044,"8f8b80")
 	b(2.95,.99,.14,2.52,2.06,.04,SHADE)
 	for i in 3:
@@ -217,10 +221,7 @@ func tatami(house: Dictionary,height: Callable) -> void:
 		var a: float = posts[i]
 		var wide: float = posts[i+1]-a
 		var mid := a+wide*.5
-		# 커튼 주름은 앞뒤로 2 cm씩 어긋난다.
-		var folds := roundi(wide/.042)
-		for k in folds:
-			b(a+(k+.5)*wide/folds,1.20,.165+.010*(k%2),wide/folds,1.44,.014,["5f6456","575c4f","686b5c"][(k*2+i)%3])
+		drapery(a,a+wide,.48,1.92,.178,i)
 		b(mid,.22,.19,wide-.05,.46,.03,"77736d")
 		b(mid,.47,.205,wide,.05,.05,MULLION)
 		b(mid,1.93,.205,wide,.06,.05,MULLION)
@@ -387,9 +388,7 @@ func blue_awning(house: Dictionary,height: Callable,village: Node3D) -> void:
 		window(x,5.50,1.20,.84,FACE,"5d5a53")
 	# 북쪽 모서리의 굵은 배관과 계량기
 	pipe([Vector3(5.30,4.3,.22),Vector3(5.30,2.9,.22),Vector3(5.24,2.7,.34),Vector3(5.32,2.35,.24),Vector3(5.32,.05,.24)],.050,"8c877b")
-	b(5.36,1.12,.26,.26,.34,.17,"c3b7ad")
-	b(5.36,1.18,.35,.17,.13,.012,"4d5554")
-	b(5.36,.86,.25,.28,.16,.14,"b8aca2")
+	put("meter_gas",5.40,.42,FACE+.04,"efe2dc")
 	bundle(.2,w,2.90,.17)
 	leaves(.20,.44,.62,40,height)
 	var low := stand(4.86,.42,height)
@@ -518,13 +517,10 @@ func stucco(house: Dictionary,height: Callable,village: Node3D) -> void:
 	disc(Vector3(6.50,.74,.235),.032,.05,"b9b9b2")
 	b(6.80,-.10,.36,.90,.14,.44,"8a8880")
 	# 전기·가스 계량기와 배관
-	b(7.38,1.78,.24,.22,.40,.16,"6b6f70")
-	b(7.38,1.80,.325,.15,.24,.012,"9aa3a2")
-	pipe([Vector3(7.38,1.58,.20),Vector3(7.38,.05,.20)],.022,"57544f")
+	put("meter_box",7.38,1.78,FACE+.02,"b9bcbb")
+	tubing([Vector3(7.38,1.36,.19),Vector3(7.38,.05,.19)],.020,"57544f")
 	pipe([Vector3(7.62,6.2,.22),Vector3(7.62,3.0,.22),Vector3(7.70,2.7,.22),Vector3(7.70,.05,.22)],.050,"57524b")
-	b(6.17,.66,.31,.24,.32,.18,"d2cfc6")
-	b(6.17,.72,.405,.16,.11,.012,"5b615f")
-	pipe([Vector3(6.10,.84,.31),Vector3(6.10,1.06,.31),Vector3(6.36,1.06,.24),Vector3(6.36,.05,.24)],.026,"77797a")
+	put("meter_gas",6.20,.02,FACE+.02)
 	upper(w)
 	close("ShoreStucco_")
 	garden_bed(height,village)
@@ -608,6 +604,7 @@ func garden_bed(height: Callable,village: Node3D) -> void:
 func pave(height: Callable,left: Array,right: Array,first: float,final: float,lids: Array,edge:=MOSS,rise:=0.) -> void:
 	wall = Transform3D.IDENTITY
 	const GUTTER := .60
+	const SEAM := .07
 	var cache := {}
 	var last := []
 	var run := 0.
@@ -618,12 +615,17 @@ func pave(height: Callable,left: Array,right: Array,first: float,final: float,li
 		var c := Vector2(edge_x(right,y),-y)
 		var row := []
 		var middle := level(a.lerp(c,.5),height,cache)
-		for t: Vector2 in [a,a.move_toward(c,GUTTER),a.lerp(c,.4),a.lerp(c,.6),c.move_toward(a,GUTTER),c]:
+		# 벽 밑 콘크리트 띠, 이끼 낀 이음, 판석 순서로 놓는다.
+		for t: Vector2 in [a,a.move_toward(c,GUTTER-SEAM),a.move_toward(c,GUTTER),a.lerp(c,.4),a.lerp(c,.6),c.move_toward(a,GUTTER),c.move_toward(a,GUTTER-SEAM),c]:
 			row.append(Vector3(t.x,clampf(level(t,height,cache),middle-.03,middle+.03)+.022+rise*clampf((25.-y)/2.5,0.,1.),t.y))
+		for k: int in [0,1,6,7]:
+			row[k].y += .014
 		if i>0:
-			var next := run+(row[2] as Vector3).distance_to(last[2])
-			for k in 5:
-				var skin: String = edge if k==0 or k==4 else SLAB
+			var next := run+(row[3] as Vector3).distance_to(last[3])
+			for k in 7:
+				var skin: String = [CEMENT,MOSS,SLAB,SLAB,SLAB,MOSS,CEMENT][k]
+				if skin==CEMENT and edge!=MOSS:
+					skin = edge
 				var u0 := a.distance_to(Vector2(row[k].x,row[k].z))
 				var u1 := a.distance_to(Vector2(row[k+1].x,row[k+1].z))
 				quad([row[k],row[k+1],last[k+1],last[k]],[Vector2(u0,next),Vector2(u1,next),Vector2(u1,run),Vector2(u0,run)],skin)

@@ -7,6 +7,8 @@ uniform float base = 3.36;
 uniform float cell = .128;
 uniform bool flat_tile = false;
 uniform bool deck = false;
+// 세로 면의 밝고 어두운 칸을 얼마나 가깝게 섞을지
+uniform float calm = 0.;
 varying vec3 p;
 varying vec3 face;
 
@@ -31,6 +33,10 @@ void fragment() {
 	float far = smoothstep(.35,.9,max(px.x,px.y));
 	vec3 pale = tread ? vec3(.47,.49,.50) : vec3(.44,.39,.29);
 	vec3 dark = tread ? vec3(.225,.24,.26) : vec3(.125,.10,.082);
+	if (!tread) {
+		pale = mix(pale,vec3(.36,.34,.30),calm);
+		dark = mix(dark,vec3(.20,.19,.18),calm);
+	}
 	vec3 col = mix(dark,pale,mix(light,.5,far));
 	col = mix(col,vec3(.13,.125,.12),joint*(1.-far)*.7);
 	if (deck) {

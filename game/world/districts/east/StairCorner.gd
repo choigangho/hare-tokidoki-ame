@@ -1,5 +1,5 @@
 extends "res://world/districts/east/HighStreet.gd"
-## 육교 계단 발치(N290 H000·H045). 지붕 기둥의 보행자 표지와 길 안내판, 벽에 기댄 자전거, 벽보.
+## 육교 계단 발치(N290 H000·H045). 지붕 기둥의 보행자 표지와 길 안내판, 세워 둔 자전거와 스쿠터, 벽보.
 ## 표지는 일반 보행 표지만 쓰고 안내판의 이름은 지어냈다.
 const BLUE := "1f5aa8"
 const SHEET := "e9e7df"
@@ -62,13 +62,59 @@ func notices(house: Dictionary) -> void:
 	bar(Vector3(.10,.1,.085),Vector3(.101,3.0,.085),.04,"8b8f90")
 	close("StairNotices_")
 
+# 계단 앞에 세워 둔 자전거와 스쿠터(N290 H000·H315). +x가 앞이다.
+# 원본의 빨간 자전거와 스쿠터는 계단 왼쪽 앞인데, 霧屋로 가는 길을 막아 셔터 앞으로 옮겼다.
 func bikes(height: Callable) -> void:
-	for item: Array in [[Vector2(269.50,-78.17),-.415]]:
-		var flat: Vector2 = item[0]
-		var y: float = height.call(flat)
-		if not is_finite(y):
-			push_error("[town] 계단 발치 자전거 자리의 바닥 높이 없음 "+str(flat))
-			continue
-		var turn := Basis(Vector3.UP,item[1])*Basis(Vector3.RIGHT,.07)
-		prop("bicycle",Vector3(flat.x,y,flat.y),1.,turn,bike_finish())
-		feet.append(Vector3(flat.x,y,flat.y))
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	for item: Array in [["bike_city",Vector2(268.62,-77.40),2.10,"4b4a45"],["bike_city",Vector2(269.28,-77.98),1.86,"2f3b38"],
+			["bike_city",Vector2(263.60,-76.20),1.97,"b3323a"],["scooter",Vector2(264.32,-76.50),1.90,"3b3d40"]]:
+		var flat: Vector2 = item[1]
+		var y: float = level(flat,height,{})
+		gear.put(item[0],Transform3D(Basis(Vector3.UP,item[2]),Vector3(flat.x,y,flat.y)),item[3])
+		var ahead := Vector3(cos(item[2]),0,-sin(item[2]))
+		for side: float in [-.45,.45]:
+			feet.append(Vector3(flat.x,y,flat.y)+ahead*side)
+	gear.finish()
+	coffee_board(height)
+	grate(height)
+
+# 셔터집 모퉁이의 접이식 칠판. 글은 지어냈다.
+func coffee_board(height: Callable) -> void:
+	var foot := Vector3(264.50,level(Vector2(264.50,-77.95),height,{}),-77.95)
+	var out := Vector3(.50,0,.87).normalized()
+	wall = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),foot)
+	for side: float in [-1.,1.]:
+		var turn := wall.basis*Basis(Vector3.RIGHT,-side*.16)
+		for x: float in [-.24,.24]:
+			piece(wall*Vector3(x,.47,side*.10),Vector3(.035,.96,.03),"5a3a2a",turn)
+		for y: float in [.16,.92]:
+			piece(wall*Vector3(0,y,side*(.175-y*.16)),Vector3(.48,.04,.03),"5a3a2a",turn)
+		piece(wall*Vector3(0,.54,side*.092),Vector3(.45,.74,.018),"22292a",turn)
+	close("StairBoard_")
+	var saved := wall
+	wall.basis = wall.basis*Basis(Vector3.RIGHT,-.16)
+	wall.origin = saved*Vector3(0,.54,.104)
+	paint("珈琲",0,.20,.004,.150,"ece7d6")
+	paint("ほっとひと息\n奥の霧屋へどうぞ",0,-.03,.004,.050,"d9d3bd")
+	paint("いらっしゃい",0,-.24,.004,.050,"d8b06a")
+	wall = Transform3D.IDENTITY
+	feet.append(foot)
+
+# 계단 발치의 검은 쇠 덮개
+func grate(height: Callable) -> void:
+	var mid := Vector2(267.25,-78.15)
+	var axis := Vector3(ALONG.x,0,ALONG.y).normalized()
+	wall = Transform3D(Basis(axis,Vector3.UP,axis.cross(Vector3.UP)),Vector3(mid.x,0,mid.y))
+	var saved := wall
+	for item: Array in [[0.,1.06,.72],[-1.35,1.55,.24],[1.10,1.05,.24]]:
+		wall = saved
+		var at := saved*Vector3(item[0],0,0)
+		wall.origin = Vector3(at.x,level(Vector2(at.x,at.z),height,{})+.030,at.z)
+		b(0,0,0,item[1],.008,item[2],"15171a")
+		for i in roundi((item[1] as float)/.055):
+			b(-item[1]*.5+.0275+i*.055,.006,0,.014,.008,item[2],"4a4e52")
+		for i in roundi((item[2] as float)/.10)+1:
+			b(0,.006,-item[2]*.5+i*.10,item[1],.008,.012,"4a4e52")
+	close("StairGrate_")
+	wall = Transform3D.IDENTITY

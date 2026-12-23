@@ -8,8 +8,9 @@ const EAST_Y := [23.60,23.66,23.55,23.37,23.42,23.42,23.27,23.54]
 const LOW_AT := Vector2(317.69,230.34)
 const LOW_U := Vector2(.975,.2235)
 const LOW_V := Vector2(-.2235,.975)
+const SAPLING := ["5d7f3b","76964c","4b6b31"]
 const BOARD_DARK := "6#3f3227"
-const RED_FENCE := "r#6e4128"
+const RED_FENCE := "r#5a3a28"
 
 func build_east(village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -46,7 +47,10 @@ func build_east(village: Node3D,height: Callable) -> void:
 	close("EastRed_")
 	wall = Transform3D.IDENTITY
 	sapling()
-	finish_cards("EastLeaves",60.)
+	var shapes := {}
+	for tint: String in SAPLING:
+		shapes[tint] = "leaf"
+	finish_cards("EastLeaves",60.,shapes)
 	finish_tubes(tubes,12)
 	gear.finish()
 	close("EastSmall_")
@@ -107,9 +111,9 @@ func east_walls() -> void:
 	granite(a,over(a,-.12),over(a,1.72),-1.,.14,3,"EastStonesA")
 	coping(a,1.80,.30,.18)
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
-	var m := shifted(1.95,4,9)
-	granite(m,over(m,-.12),over(m,2.45),-1.,.16,7,"EastStonesB")
-	coping(m,2.56,.34,.24,"s#a8a498")
+	var m := shifted(1.83,4,9)
+	granite(m,over(m,-.12),over(m,2.45),-1.,.16,4,"EastStonesB","p_stone_yatsumi","eae5dc")
+	coping(shifted(1.92,4,9),2.56,.42,.24,"s#a8a498")
 	# 동쪽 마당 뒤와 앞
 	var back := shifted(2.32,9,12)
 	granite(back,back.map(func(_p: Vector2) -> float: return 24.45),back.map(func(_p: Vector2) -> float: return 25.35),-1.,.05,2,"EastStonesC")
@@ -136,12 +140,13 @@ func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,res
 		var y := low+rise*k
 		var long := .30 if k<count else rest
 		var p := foot+up*((k-1)*.30+long*.5)
-		piece(Vector3(p.x,y-.5,-p.y),Vector3(1.02,1.0,long+.02),["s#8d887b","s#817c70"][k%2],turn)
-		# 디딤돌은 크기가 다른 두세 장
+		piece(Vector3(p.x,y-.62,-p.y),Vector3(1.0,1.0,long+.02),"s#6f6858",turn)
+		# 한 단은 크기와 놓인 각도가 조금씩 다른 화강암 두 장이다. 발 높이는 그대로 둔다.
 		var cut := [.36,.62,.50,.44][k%4] as float
 		for part: Array in [[-.51,-.51+1.02*cut],[-.51+1.02*cut,.51]]:
-			var q: Vector2 = p+across*((part[0]+part[1])*.5)
-			piece(Vector3(q.x,y-.03,-q.y),Vector3(part[1]-part[0]-.012,.075,long+.045),["s#a39e92","s#969185","s#aea99c"][(k+int(part[0]>-.5))%3],turn)
+			var q: Vector2 = p+across*((part[0]+part[1])*.5)-up*(.012+.012*sin(k*2.3+part[0]*5.))
+			var skew := turn*Basis(Vector3.UP,.022*sin(k*3.1+part[1]*7.))
+			piece(Vector3(q.x,y+.008-rise*.52,-q.y),Vector3(part[1]-part[0]-.010,rise*1.04,long+.03),["s#94897a","s#857c6d","s#a0957f","s#8c8576"][(k*3+int(part[0]>-.5))%4],skew)
 
 func east_steps() -> void:
 	var foot := Vector2(330.50,255.42)
@@ -202,7 +207,7 @@ func east_fences() -> void:
 	fence_run(shifted(1.0,12,17),1.98,1.30,["4#4b4038","6#aeb0aa","r#b9bdb8","r#c2c5c0","r#b4b8b4"])
 	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
 	var red := shifted(-.96,0,5)
-	fence_run(red,-.35,1.78,[RED_FENCE,"r#653a25","r#7a4a30"])
+	fence_run(red,-.35,1.78,[RED_FENCE,"r#523326","r#634332"])
 
 func low_at(u: float,v: float) -> Vector2:
 	return LOW_AT+LOW_U*u+LOW_V*v
@@ -289,11 +294,17 @@ func low_house() -> void:
 		b(16.9,25.0+i*.17,-17.9+i*.28,3.3,.18,2.3-i*.56,"6#8d8d84")
 	b(16.9,23.9,-17.95,3.3,2.1,2.4,"6#8d8d84")
 	piece(wall*Vector3(16.9,25.42,-18.05),Vector3(3.7,.08,2.1),"4a3b30",wall.basis*Basis(Vector3.RIGHT,-lean))
-	turn = wall.basis*Basis(Vector3.RIGHT,-lean)
-	for i in 14:
-		for k in 7:
-			piece(wall*Vector3(15.18+i*.265,25.49+.012*k-(k-3.)*.29*sin(lean),-18.05-(k-3.)*.29*cos(lean)),Vector3(.25,.045,.31),["4b5054","43474c","53575a","3d4146"][(i*3+k*5)%4],turn)
-			piece(wall*Vector3(15.18+i*.265+.12,25.525+.012*k-(k-3.)*.29*sin(lean),-18.05-(k-3.)*.29*cos(lean)),Vector3(.075,.055,.31),"3b3f43",turn)
+	turn = wall.basis*Basis(Vector3.RIGHT,lean)
+	# 기와는 재질로 그리고 세로 줄과 처마 끝만 둥글게 세운다.
+	var reach := 2.06
+	var half := Vector3(0,-reach*.5*sin(lean),-reach*.5*cos(lean))
+	var mid := Vector3(16.9,25.50,-18.05)
+	var cell := [mid+half+Vector3(1.86,0,0),mid+half-Vector3(1.86,0,0),mid-half-Vector3(1.86,0,0),mid-half+Vector3(1.86,0,0)]
+	sheet([[cell,[Vector2(3.72,reach),Vector2(0,reach),Vector2.ZERO,Vector2(3.72,0)]]],tiles,"EastLeanRoof")
+	for i in 15:
+		var at := Vector3(15.05+i*.265,mid.y+.012,mid.z)
+		pipe_at([at+half*1.01,at-half],.036,["43474b","4b4f52","3d4145"][(i*5)%3])
+	b(16.9,mid.y+half.y-.035,mid.z+half.z+.01,3.72,.075,.05,"3d4145")
 	piece(wall*Vector3(16.9,25.06,-19.08),Vector3(3.6,.025,.42),"r#d2d4ce",wall.basis*Basis(Vector3.RIGHT,-.42))
 	# 앞뜰과 텃밭 쪽 바닥
 	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#6f6448")
@@ -391,6 +402,11 @@ func sapling() -> void:
 		var way := Vector3(dice.randf_range(-.5,.5),1.,dice.randf_range(-.35,.35))
 		var tip := root+Vector3(way.x*1.3,3.4+dice.randf()*.9,way.z*1.3)
 		span(root,tip,.03,.03,"6a5a42")
-		for k in 85:
-			var p := root.lerp(tip,dice.randf_range(.45,1.05))+Vector3(dice.randf_range(-.38,.38),dice.randf_range(-.15,.25),dice.randf_range(-.38,.38))
-			card(p,Vector3(.045,.10,.006),["5d7f3b","76964c","4b6b31"][k%3],Basis.from_euler(Vector3(dice.randf_range(-1.2,.5),dice.randf()*TAU,0)))
+		# 줄기 위쪽에서 잔가지가 갈라지고 잎은 가지를 따라 붙는다.
+		for j in 9:
+			var from := root.lerp(tip,.48+j*.062)
+			var out := Vector3(dice.randf_range(-1.,1.),dice.randf_range(.2,1.),dice.randf_range(-1.,1.)).normalized()*dice.randf_range(.25,.52)
+			span(from,from+out,.010,.010,"6a5a42")
+			for k in 22:
+				var p := from+out*dice.randf_range(.15,1.08)+Vector3(dice.randf_range(-.06,.06),dice.randf_range(-.06,.05),dice.randf_range(-.06,.06))
+				card(p,Vector3(.026,.058,.006),SAPLING[k%3],Basis.from_euler(Vector3(dice.randf_range(-1.5,.3),dice.randf()*TAU,dice.randf_range(-.5,.5))))
