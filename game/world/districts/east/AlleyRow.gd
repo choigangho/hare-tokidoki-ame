@@ -49,6 +49,10 @@ func pipe_at(points: Array,r: float,tint: String) -> void:
 		line.append(wall*p)
 	gear.pipe(line,r,tint)
 
+# 가는 쇠창살 한 가닥
+func rod(a: Vector3,c: Vector3,r: float) -> void:
+	gear.pipe([wall*a,wall*c],r,"b9bdbf",false)
+
 # 골목 집 창가와 문가의 살림. 이름은 지어냈다.
 func row_odds() -> void:
 	var odds := HareHouseOdds.new(wall)
@@ -501,7 +505,9 @@ func west_end() -> void:
 	b(.72,16.6,-1.0,1.4,3.5,.06,"4#3f2e24")
 	b(.72,17.9,.02,1.4,.9,.14,CREAM_WALL2)
 	prism([at(-.1,.05),at(1.42,.05),at(1.42,-1.1),at(-.1,-1.1)],13.4,15.72,"s#6b6860")
-	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,1.35),Vector3(.75,15.66,-.35)),"858a90")
+	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,-1.05),Vector3(.60,15.74,-.08)))
+	for p: Vector3 in [Vector3(.60,15.74,-.08),Vector3(.86,15.74,.36)]:
+		feet.append(wall*p)
 	fan_palm(Vector3(-.02,15.83,.86))
 	apron()
 	# 처마 옆으로 올라가는 배기통과 초록 갓(N138 h225)
@@ -511,21 +517,23 @@ func west_end() -> void:
 	# 창살을 댄 작은 창, 문, 긴 창
 	pane(2.02,3.12,16.95,17.75,.14,2,"a7abb0")
 	pane(4.62,6.62,16.78,17.55,.14,3,"a7abb0")
-	for i in 9:
-		b(2.0+i*.145,17.3,.34,.035,1.12,.035,"aab0b8")
-	for i in 16:
-		b(4.6+i*.137,17.12,.34,.035,1.10,.035,"aab0b8")
-	for item: Array in [[2.57,1.3,16.9,17.7],[5.62,2.2,16.72,17.5]]:
+	for i in 11:
+		rod(Vector3(2.0+i*.116,16.72,.33),Vector3(2.0+i*.116,17.86,.33),.012)
+	for i in 18:
+		rod(Vector3(4.6+i*.121,16.55,.33),Vector3(4.6+i*.121,17.68,.33),.012)
+	for item: Array in [[1.94,3.22,16.90,17.70],[4.54,6.72,16.72,17.50]]:
 		for y: float in [item[2],item[3]]:
-			b(item[0],y,.31,item[1],.04,.03,"aab0b8")
+			rod(Vector3(item[0],y,.31),Vector3(item[1],y,.31),.010)
+			for x: float in [item[0]+.02,item[1]-.02]:
+				rod(Vector3(x,y,.31),Vector3(x,y,.10),.010)
 	b(3.86,16.35,.15,.88,1.98,.05,"8f979f")
 	b(3.86,16.78,.18,.66,.92,.02,"4a5250")
 	for i in 12:
 		b(3.86,16.36+i*.077,.195,.66,.012,.01,"6f7874")
 	b(4.20,16.25,.20,.06,.06,.08,"d5d6d2")
-	for i in 7:
-		for row in 7:
-			b(1.52+i*.245+(.12 if row%2 else 0.),15.52+row*.105,.145,.225,.092,.02,["8d4a2c","a8683a","d6cfbf","7b3f28"][(i*3+row*5)%4])
+	for i in 11:
+		for row in 9:
+			b(1.49+i*.158+(.079 if row%2 else 0.),15.51+row*.080,.142,.150,.072,.018,["s#6b3a24","s#8a5532","s#cdc6b6","s#5a3020","s#a47a4c","s#d6d0c2","s#7a4329"][(i*5+row*3+i*row)%7])
 	b(5.7,16.55,.17,2.1,.05,.09,"b8a678")
 	pipe_at([Vector3(3.25,18.2,.72),Vector3(3.28,17.95,.45),Vector3(3.3,17.7,.18),Vector3(3.3,15.3,.18)],.045,"b8b2a0")
 	pipe_at([Vector3(.2,18.18,.18),Vector3(6.7,18.12,.18)],.028,"b8a678")
