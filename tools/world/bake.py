@@ -241,6 +241,7 @@ def read(path, *, street=False, scatter=False):
                 pos,triangles = tile_pass.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = west_descent.grade(m["name"],pos,triangles)
                 pos = needle_lane.grade(m["name"],pos)
+                pos,normals,uv,triangles = road_grade.bath_exit(pos,normals,uv,triangles,summit._cut_boxes)
                 pos = ridge_link.grade(m["name"],pos)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)

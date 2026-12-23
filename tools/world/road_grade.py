@@ -165,3 +165,25 @@ def bath_corner(kind, v, n, uv, tri):
     extra = np.arange(len(v),len(v)+len(verts),dtype=tri.dtype).reshape(-1,3)
     return (np.vstack([v,verts.astype(v.dtype)]),np.vstack([n,normal.repeat(3,axis=0).astype(n.dtype)]),
             np.vstack([uv,tex.astype(uv.dtype)]),np.vstack([tri[~old],extra]))
+
+
+def bath_exit(pos, normals, uv, tri, cut_boxes):
+    """목욕탕 뒤 골목의 경사로 폭만큼 옛 포장과 옹벽을 연다."""
+    x, _, z = pos.T
+    near = (x > 197.) & (x < 205.) & (z > -115.) & (z < -108.)
+    if not near.any():
+        return pos, normals, uv, tri
+    selected = near[tri].any(1)
+    ids, inverse = np.unique(tri[selected].ravel(), return_inverse=True)
+    origin = np.array([184., 0., -106.34])
+    basis = np.array([[.95152, 0., -.30759], [0., 1., 0.], [.30759, 0., .95152]])
+    local = (pos[ids]-origin)@basis.T
+    points, ns, tex, faces = cut_boxes(local, normals[ids], uv[ids],
+        inverse.reshape(-1, 3), [(16.38, 18.97, -.655, .655)])
+    extra = len(points)-len(ids)
+    if not extra and len(faces) == selected.sum():
+        return pos, normals, uv, tri
+    remap = np.concatenate((ids, np.arange(len(pos), len(pos)+extra)))
+    kept = np.vstack((tri[~selected], remap[faces])).astype(tri.dtype)
+    return (np.vstack((pos, (points[len(ids):]@basis+origin).astype(pos.dtype))),
+            np.vstack((normals, ns[len(ids):])), np.vstack((uv, tex[len(ids):])), kept)
