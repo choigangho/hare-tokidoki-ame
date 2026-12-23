@@ -76,10 +76,7 @@ func part_material(tint: String) -> Material:
 	if tint in BOARDS or tint==BEAM:
 		if not timber:
 			var file := ProjectSettings.globalize_path("res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg")
-			var img := Image.load_from_file(file)
-			if img:
-				img.generate_mipmaps()
-				timber = ImageTexture.create_from_image(img)
+			timber = HarePictures.file(file)
 		if timber:
 			mat.albedo_texture = timber
 			mat.albedo_color = mat.albedo_color*Color(1.05,1.40,1.88)
