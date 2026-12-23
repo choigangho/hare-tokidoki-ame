@@ -201,7 +201,7 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],upper_lane.lower(m['name'],pos),normals,uv,triangles,upper_lane.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,upper_lane.RECESS)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],gym_lane.lower(m['name'],pos),normals,uv,triangles,gym_lane.COURT)
-                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_yard.lower(m['name'],pos),normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
                 for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
