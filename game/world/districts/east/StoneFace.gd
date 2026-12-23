@@ -81,7 +81,7 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	var seats := []
 	for j in rows:
 		for i in columns:
-			seats.append(Vector2((i-1.5+.5*(j&1))*wide+rng.randf_range(-.21,.21)*wide,low_y+(j-2)*tall+rng.randf_range(-.40,.40)*tall))
+			seats.append(Vector2((i-1.5+.5*(j&1))*wide+rng.randf_range(-.21,.21)*wide,low_y+(j-2)*tall+rng.randf_range(-.30,.30)*tall))
 	for j in range(1,rows-1):
 		for i in range(1,columns-1):
 			var me: Vector2 = seats[j*columns+i]
@@ -101,6 +101,8 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	node.mesh = stones.commit()
 	node.material_override = skin(village,"Rock020",3.35,.8,2.6)
 	node.visibility_range_end = 160.
+	# 돌 하나하나 대신 뒤판이 그림자를 드리운다. 돌이 많아 그림자까지 그리면 학교 옆길이 느려진다.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	# 줄눈 속의 어두운 흙
 	var back := SurfaceTool.new()
@@ -122,6 +124,7 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	dark.roughness = 1.
 	fill.material_override = dark
 	fill.visibility_range_end = 160.
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	parent.add_child(fill)
 
 static func normal_at(feet: Array,i: int,side: float) -> Vector3:
@@ -172,7 +175,7 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 	var tilt := Vector2(rng.randf_range(-.07,.07),rng.randf_range(-.07,.07))
 	var bulge := rng.randf_range(.012,.040)
 	var rings := []
-	for step: Array in [[.010,-.070,.42],[.024,-.006,.80],[.075,.72,1.],[.50,1.,1.]]:
+	for step: Array in [[.010,-.070,.42],[.024,-.006,.80],[.085,.78,1.]]:
 		var row := []
 		for p: Vector2 in ring:
 			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.8,1.25),p.distance_to(center)*.8))
