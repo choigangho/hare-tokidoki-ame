@@ -132,7 +132,144 @@ func tile_office() -> void:
 		feet.append(wall*Vector3(x,0,-.02))
 	for i in 17:
 		feet.append(wall*Vector3(.2+i*.53,0,-1.5))
+	garage_odds(w,DEEP,LIFT)
 	close("TileOffice_")
+
+# 설계 사무소 차고의 살림(추정): 벽 선반과 도면통, 소화기, 타이어, 천장 등과 전선관, 바닥 선
+func garage_odds(w: float,deep: float,lift: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	var back := -deep+.17
+	# 두 칸의 천장 등과 전선관
+	for x: float in [2.2,7.0]:
+		for z: float in [-1.5,-4.2]:
+			odds.box(Vector3(x,lift-.115,z),Vector3(1.25,.05,.16),"d9d8cf")
+			odds.rod(Vector3(x-.58,lift-.155,z),Vector3(x+.58,lift-.155,z),.018,.018,"f4f2e6",8)
+		odds.rod(Vector3(x,lift-.10,-.4),Vector3(x,lift-.10,back),.014,.014,"a9a59a",6)
+	# 뒷벽 선반: 상자, 공구함, 세워 둔 도면통
+	for item: Array in [[.35,1.05],[4.55,1.15],[8.45,1.20]]:
+		for k in 3:
+			odds.box(Vector3(item[0]+item[1]*.5,.35+k*.62,back+.21),Vector3(item[1],.03,.40),"8f9490")
+		for x: float in [.02,item[1]-.02]:
+			for z: float in [.03,.39]:
+				odds.box(Vector3(item[0]+x,.90,back+z),Vector3(.035,1.80,.035),"6f7471")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 91
+	for start: float in [.40,4.60,8.50]:
+		for k in 3:
+			var x := start
+			while x<start+.82:
+				var wide := rng.randf_range(.18,.34)
+				var high := rng.randf_range(.16,.38)
+				var tint: String = ["b08a5a","a67f50","c9c3b2","4f6f86","8a4a3a","5f6b52"][rng.randi()%6]
+				odds.box(Vector3(x+wide*.5,.37+k*.62+high*.5,back+.20),Vector3(wide,high,.30),tint)
+				odds.box(Vector3(x+wide*.5,.37+k*.62+high*.55,back+.353),Vector3(wide*.45,high*.28,.004),"e4dfd0")
+				x += wide+rng.randf_range(.02,.07)
+	for i in 5:
+		odds.rod(Vector3(5.85+i*.10,.06,back+.22),Vector3(5.82+i*.11,1.0+.12*(i%3),back+.06),.038,.038,["d8d2c0","3f4a52","c9bfa4","8a3b2e","d8d2c0"][i],10)
+	# 가운데 벽: 소화기와 표지, 감아 건 호스
+	for side: float in [-1.,1.]:
+		var x := 4.35+side*.16
+		odds.rod(Vector3(x,.12,-1.35),Vector3(x,.52,-1.35),.075,.075,"b5362c",12)
+		odds.rod(Vector3(x,.52,-1.35),Vector3(x,.60,-1.35),.055,.022,"b5362c",10)
+		odds.box(Vector3(x,.62,-1.33),Vector3(.03,.03,.13),"2f3032")
+		odds.box(Vector3(4.35+side*.076,1.35,-1.35),Vector3(.006,.34,.12),"c23b30")
+		odds.box(Vector3(4.35+side*.080,1.35,-1.35),Vector3(.006,.28,.03),"efece2")
+		# 차가 긁은 자국과 모서리의 노랑 검정 띠
+		for k in 6:
+			odds.box(Vector3(4.35+side*.176,.30+k*.14,.0),Vector3(.006,.14,.30),("d0a63a" if k%2 else "33322e"))
+	# 동쪽 벽: 타이어 넷과 빗자루, 배전함
+	for k in 4:
+		odds.rod(Vector3(.56,.07+k*.19,-3.05),Vector3(.56,.24+k*.19,-3.05),.30,.30,"2b2c2d",16)
+		odds.rod(Vector3(.56,.235+k*.19,-3.05),Vector3(.56,.245+k*.19,-3.05),.17,.17,"77797a",12)
+	odds.rod(Vector3(.30,.10,-2.30),Vector3(.23,1.45,-2.36),.013,.013,"b08a5a",6)
+	odds.box(Vector3(.31,.12,-2.30),Vector3(.10,.20,.32),"8d7a4a")
+	odds.box(Vector3(.25,1.62,-1.30),Vector3(.10,.52,.38),"b9b8ae")
+	odds.box(Vector3(.305,1.62,-1.30),Vector3(.006,.46,.32),"c9c8be")
+	odds.rod(Vector3(.23,1.88,-1.30),Vector3(.23,lift-.12,-1.30),.014,.014,"a9a59a",6)
+	# 바닥의 칸 선, 바퀴 막이, 기름 자국
+	for x: float in [.85,3.45,5.35,8.05]:
+		odds.box(Vector3(x,.066,-3.3),Vector3(.07,.006,4.2),"c9c7bc")
+	for x: float in [2.0,6.6]:
+		for s: float in [-.45,.45]:
+			odds.box(Vector3(x+s,.11,-5.35),Vector3(.55,.10,.14),"a9a59a")
+	# 갈색 문의 손잡이와 문패, 우편함 글자
+	odds.rod(Vector3(8.80,1.05,.095),Vector3(8.80,1.05,.14),.016,.016,"c4c2b8",8)
+	odds.box(Vector3(9.12,1.62,.066),Vector3(.44,.15,.012),"d9d4c6")
+	odds.box(Vector3(9.70,1.68,.040),Vector3(.15,.022,.006),"4a4a46")
+	odds.box(Vector3(9.70,1.44,.040),Vector3(.022,.05,.010),"6a6a64")
+	odds.done("GarageOdds")
+	add_child(odds)
+	block("汐見設計",9.12,1.62,.078,.085,"3a3733",3)
+
+# 신문 보급소(추정): 셔터의 골과 얼룩, 모집 종이, 신문 뭉치, 비옷과 배달 구역 지도
+func news_odds(w: float,deep: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	for k in 25:
+		odds.box(Vector3(1.30,.14+k*.092,.118),Vector3(1.94,.010,.012),("8f938f" if k%2 else "a9ada9"))
+	odds.paper(Vector3(1.78,1.42,.128),Vector2(.34,.48),93,"efe6b8",.52)
+	odds.box(Vector3(.62,1.10,.128),Vector3(.30,.05,.010),"55585a")
+	odds.box(Vector3(.62,1.10,.134),Vector3(.24,.022,.006),"2c2e30")
+	# 오른쪽 벽 앞의 신문 뭉치. 끈으로 열십자를 묶었다.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 94
+	for item: Array in [[-2.7,4],[-3.35,6],[-4.0,3]]:
+		for k in int(item[1]):
+			var at := Vector3(w-.42+rng.randf_range(-.02,.02),.15+k*.165,item[0]+rng.randf_range(-.02,.02))
+			odds.box(at,Vector3(.40,.15,.54),["d5d0c2","cbc6b7","dedacd"][rng.randi()%3])
+			for j in 3:
+				odds.box(at+Vector3(-.201,-.045+j*.045,0),Vector3(.003,.006,.53),"9c978a")
+			odds.box(at,Vector3(.408,.156,.018),"3f74a8")
+			odds.box(at,Vector3(.018,.156,.548),"3f74a8")
+	# 벽걸이의 노란 비옷 셋과 헬멧
+	var turned := Basis(Vector3.UP,-PI*.5)
+	odds.box(Vector3(w-.17,1.86,-1.9),Vector3(.03,.07,1.5),"7a5a38")
+	var side_frame := odds.frame
+	odds.frame = wall*Transform3D(turned,Vector3(w-.20,0,-1.9))
+	for i in 3:
+		odds.cloth(Vector3(-.50+i*.48,.92,.02),Vector2(.44,.88),HareShopDisplay.SHIRT,["d9b23c","cfa732","3f5d7a"][i],.06)
+	odds.box(Vector3(-1.75,1.55,.02),Vector3(1.0,.74,.02),"8a6a44")
+	odds.box(Vector3(-1.75,1.55,.032),Vector3(.90,.64,.004),"e6e3d4")
+	for i in 5:
+		odds.box(Vector3(-2.12+i*.18,1.55,.036),Vector3(.010,.60,.002),"9aa7a0")
+		odds.box(Vector3(-1.75,1.32+i*.115,.036),Vector3(.86,.009,.002),"9aa7a0")
+	for i in 9:
+		odds.ball(Vector3(-2.10+fposmod(i*.37,.72),1.29+fposmod(i*.23,.52),.042),Vector3(.013,.013,.010),["c2463a","3f74a8","d9b23c"][i%3])
+	odds.frame = side_frame
+	for x: float in [4.0,6.5]:
+		odds.box(Vector3(x,2.76,-2.3),Vector3(1.25,.05,.16),"d9d8cf")
+		odds.rod(Vector3(x-.58,2.72,-2.3),Vector3(x+.58,2.72,-2.3),.018,.018,"f4f2e6",8)
+	# 위층 창의 커튼
+	for item: Array in [[1.35,3.75,5.35,1.05,"d8cfb4"],[4.75,3.75,5.45,1.25,"b7c3c4"],[1.35,6.55,8.05,1.05,"cbb79a"],[4.75,6.35,8.15,1.35,"d9d6ca"]]:
+		var half: float = item[3]*.5-.06
+		for s: float in [-1.,1.]:
+			for k in 4:
+				var x: float = item[0]+s*(half-.035-k*.06)
+				odds.box(Vector3(x,(item[1]+item[2])*.5,.214),Vector3(.058,item[2]-item[1]-.16,.006),(Color(item[4]).darkened(.10) if k%2 else Color(item[4])).to_html(false))
+	odds.done("NewsOdds")
+	add_child(odds)
+	block("配達員\n募集",1.78,1.56,.134,.085,"b23a30",4)
+
+# 널벽 집 문가(추정): 창가 살림, 살을 댄 문과 손잡이, 문패, 우편함, 갓등
+func board_odds(w: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	odds.frost(1.61,2.12,3.60,4.30,.188,1,95,"c9b99a")
+	odds.frost(2.18,2.69,3.60,4.30,.188,1,96)
+	for i in 5:
+		odds.box(Vector3(.22+i*.165,1.05,.19),Vector3(.022,1.98,.012),"4a3c33")
+	for y: float in [.35,1.05,1.80]:
+		odds.box(Vector3(.55,y,.193),Vector3(.82,.045,.014),"4a3c33")
+	odds.box(Vector3(.86,1.0,.205),Vector3(.045,.18,.014),"9a978c")
+	odds.rod(Vector3(.86,1.04,.21),Vector3(.86,1.04,.25),.012,.012,"b9b7ae",8)
+	odds.plate(Vector3(1.16,1.62,.185))
+	odds.box(Vector3(1.24,1.18,.23),Vector3(.30,.22,.12),"7d3a30")
+	odds.box(Vector3(1.24,1.30,.235),Vector3(.32,.02,.15),"6a3028")
+	odds.box(Vector3(1.24,1.22,.292),Vector3(.20,.022,.004),"2c2422")
+	odds.rod(Vector3(.55,2.42,.16),Vector3(.55,2.46,.36),.010,.010,"3a3c3d",6)
+	odds.rod(Vector3(.55,2.46,.36),Vector3(.55,2.36,.36),.03,.13,"4f6a5c",14)
+	odds.ball(Vector3(.55,2.34,.36),Vector3(.045,.055,.045),"f2ead0")
+	odds.done("BoardOdds")
+	add_child(odds)
+	letter("藤\n江",wall*Vector3(1.16,1.62,.198),.068,"33291f",atan2(wall.basis.z.x,wall.basis.z.z),24.)
 
 func van(title: String,paint_color: Color,at: Transform3D) -> void:
 	var body := preload("res://world/roads/KeiVan.gd").new()
@@ -183,6 +320,7 @@ func beige_block() -> void:
 	flag_sign(.02,3.9)
 	for i in 23:
 		feet.append(wall*Vector3(w*i/22.,0,-.05))
+	news_odds(w,DEEP)
 	close("NewsBlock_")
 
 # 모서리에서 옆으로 내민 세로 간판
@@ -227,6 +365,7 @@ func dark_house() -> void:
 	gear.pipe([wall*Vector3(w+.02,EAVE-.35,.32),wall*Vector3(w+.02,.05,.24)],.04,"6d6a63")
 	for i in 14:
 		feet.append(wall*Vector3(w*i/13.,0,.05))
+	board_odds(w)
 	close("DarkHouse_")
 
 # 박공집 앞 주차 칸과 珠算 교실 건물의 갈색 골판 옆벽
