@@ -109,7 +109,7 @@ func east_walls() -> void:
 	coping(a,1.80,.30,.18)
 	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
 	var m := shifted(1.83,4,9)
-	granite(m,over(m,-.12),over(m,2.45),-1.,.16,4,"EastStonesB","p_stone_yatsumi","c9ccd0")
+	granite(m,over(m,-.12),over(m,2.45),-1.,.16,4,"EastStonesB","p_stone_yatsumi","aeb6c2")
 	coping(shifted(1.92,4,9),2.56,.42,.24,"s#a8a498")
 	# 동쪽 마당 뒤와 앞
 	var back := shifted(2.32,9,12)
@@ -145,16 +145,26 @@ func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,res
 			var skew := turn*Basis(Vector3.UP,.022*sin(k*3.1+part[1]*7.))
 			piece(Vector3(q.x,y+.008-rise*.52,-q.y),Vector3(part[1]-part[0]-.010,rise*1.04,long+.03),["s#94897a","s#857c6d","s#a0957f","s#8c8576"][(k*3+int(part[0]>-.5))%4],skew)
 
+# 디딤돌 안쪽 틈에 난 작은 풀
+func step_weeds(foot: Vector2,up: Vector2,count: int,low: float,top: float) -> void:
+	var across := Vector2(up.y,-up.x)
+	for k: int in [1,2,3,5,6]:
+		var p := foot+up*(k*.30-.05)-across*(.36+.05*sin(k*4.))*signf(across.y)*-1.
+		var at := Vector3(p.x,low+(top-low)/count*k,-p.y)
+		for i in 16:
+			var turn := Basis.from_euler(Vector3(dice.randf_range(-1.2,-.2),dice.randf()*TAU,0))
+			card(at+Vector3(dice.randf_range(-.09,.09),dice.randf_range(.01,.07),dice.randf_range(-.07,.07)),Vector3(.022,.045,.006),SAPLING[i%3],turn)
+
 func east_steps() -> void:
 	var foot := Vector2(330.50,255.42)
 	var up := Vector2(-.940,-.341)
 	stone_flight(foot,up,8,23.42,25.34,.95)
 	var skirt := [foot+up*3.3+Vector2(.341,-.940)*.52,foot+up*1.6+Vector2(.341,-.940)*.52,foot+up*.0+Vector2(.341,-.940)*.52]
 	granite(skirt,[23.4,23.4,23.3],[25.36,24.72,23.72],-1.,.05,3,"EastSkirtA")
-	piece(Vector3(330.62,23.72,-254.93),Vector3(.42,.62,.40),"s#8f8a7e",Basis(Vector3.UP,.3))
 	var a := foot+Vector2(.341,-.940)*.40
 	var c := a+up*2.5
-	gear.pipe([Vector3(a.x,23.5,-a.y),Vector3(a.x,24.55,-a.y),Vector3(c.x,26.28,-c.y),Vector3(c.x,25.3,-c.y)],.022,"6a3f2c",false)
+	gear.pipe([Vector3(a.x,23.5,-a.y),Vector3(a.x,24.55,-a.y),Vector3(c.x,26.28,-c.y),Vector3(c.x,25.3,-c.y)],.020,"34363a",false)
+	step_weeds(foot,up,8,23.42,25.34)
 	foot = Vector2(332.62,255.86)
 	up = Vector2(.968,.252)
 	stone_flight(foot,up,5,23.37,24.57,1.0)
