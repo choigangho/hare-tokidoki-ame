@@ -18,6 +18,7 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	# 석축 뒤로 땅이 비는 곳을 메운다.
 	prism([Vector2(231.6,135.6),Vector2(238.2,135.35),Vector2(239.1,136.7),Vector2(239.7,138.4),Vector2(231.6,137.6)],10.6,15.2,"s#6f6a5c")
 	close("BigSteps_")
+	apron(village)
 	map_board()
 	public_phone()
 	red_lamp()
@@ -25,6 +26,54 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	pines([[Vector3(231.0,14.6,-137.4),1.1],[Vector3(235.3,15.2,-136.6),1.75],[Vector3(238.2,15.2,-137.2),1.45]])
 	finish_tubes(tubes,14)
 	close("BigStepsFoot_")
+
+# 광장의 네모돌을 계단 발치와 타일 길까지 이어 깐다(N189). 옛 아스팔트 조각과 도랑 덮개가 그 밑에 남는다.
+# 무늬는 Ground.gdshader가 땅의 자리로 그리므로 광장 돌과 줄이 맞는다.
+const APRON := [Vector2(237.32,128.62),Vector2(239.02,129.62),Vector2(239.16,132.0),Vector2(242.2,131.4),Vector2(242.62,130.6),Vector2(242.82,129.5),
+	Vector2(242.74,128.1),Vector2(242.62,127.0),Vector2(243.08,125.3),Vector2(242.6,125.4)]
+
+func ground_y(p: Vector2,fallback: float) -> float:
+	var y: float = level_of.call(Vector2(p.x,-p.y))
+	return y if is_finite(y) else fallback
+
+func apron(village: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	# UV.y -640은 돌 포장 표식이다(plaza.py).
+	st.set_uv(Vector2(3.,-640.))
+	st.set_color(Color(.47,.46,.445))
+	var ring := PackedVector2Array(APRON)
+	const CELL := .25
+	for i in 25:
+		for j in 29:
+			var low := Vector2(237.2+i*CELL,125.2+j*CELL)
+			var cell := PackedVector2Array([low,low+Vector2(CELL,0),low+Vector2(CELL,CELL),low+Vector2(0,CELL)])
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,ring):
+				var index := Geometry2D.triangulate_polygon(part)
+				for k in range(0,index.size(),3):
+					var tri := [part[index[k]],part[index[k+1]],part[index[k+2]]]
+					# 위에서 보아 시계 방향이 앞면이다. 북쪽이 -z라 평면의 방향과 뒤집힌다.
+					if ((tri[1]-tri[0]) as Vector2).cross(tri[2]-tri[0])>0.:
+						tri.reverse()
+					for q: Vector2 in tri:
+						# 광장 돌과 만나는 남서쪽 끝은 얇게 붙인다.
+						var gap := q.distance_to(Geometry2D.get_closest_point_to_segment(q,APRON[0],APRON[-1]))
+						st.add_vertex(Vector3(q.x,ground_y(q,11.1)+lerpf(.005,.022,clampf(gap/.5,0.,1.)),-q.y))
+	var node := MeshInstance3D.new()
+	node.name = "PlazaApron"
+	node.mesh = st.commit()
+	node.material_override = village.finish("Paving")
+	add_child(node)
+	# 풀밭과 만나는 낮은 돌 테두리
+	for i in range(3,8):
+		var a: Vector2 = APRON[i]
+		var c: Vector2 = APRON[i+1]
+		var n := maxi(1,roundi(a.distance_to(c)/.6))
+		for k in n:
+			var from := a.lerp(c,float(k)/n)
+			var to := a.lerp(c,(k+.97)/n)
+			span(Vector3(from.x,ground_y(from,11.1)+.01,-from.y),Vector3(to.x,ground_y(to,11.1)+.01,-to.y),.13,.10,["s#8d8a83","s#97938b","s#827f79"][(i+k)%3])
 
 # 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
 const GRAIN := ["8d8680","968d85","7f7a75","a0968c","88807c","918a86"]
