@@ -197,7 +197,7 @@ func gym() -> void:
 	walk(porch,"다시 유리문")
 	await go(0,before,"유리문")
 
-# 뒤채 박공의 철문으로 들어가 계단을 내려가 뒷문까지 갔다가 되돌아 나온다.
+# 뒤채 박공의 철문으로 들어가 뒷문, 뒷계단, 아래 길까지 나갔다가 되돌아 올라온다.
 func boiler() -> void:
 	region = Rect2i(-2,-2,42,58)
 	var before := get_node_count()
@@ -211,10 +211,38 @@ func boiler() -> void:
 	walk(Vector2(1.7,3.55),"가마 앞")
 	walk(Vector2(2.36,.6),"뒷문 앞")
 	push([Vector2(2.36,.6),Vector2(1.7,3.55)],Rect2(0,0,3.75,5.4))
-	rooms.stand(Vector3(2.36,0,.6),Vector3(0,0,1))
+	rooms.stand(Vector3(2.36,0,.6),Vector3(0,0,-1))
+	check(rooms.action()==["leave",1],"뒷문으로 뒷계단에 가기")
+	await rooms.leave(1)
+	check(rooms.place=="backstairs" and absf(rooms.foot_in()-8.95)<.01,"뒷계단 위 참에 섬")
+	region = Rect2i(-2,-2,20,200)
+	backstairs()
+	await go(1,before,"아래 길 철문")
+	await come("backstairs",1,"아래 길 철문")
+	walk(Vector2(.60,6.9),"첫 계단참")
+	walk(Vector2(.60,12.5),"둘째 계단참")
+	walk(Vector2(.60,18.9),"다시 위 참")
+	rooms.stand(Vector3(flat().x,8.95,flat().y),Vector3(0,0,1))
+	check(rooms.action()==["leave",0],"위 문으로 보일러실에 가기")
+	await rooms.leave(0)
+	check(rooms.place=="boiler" and absf(rooms.foot_in())<.01,"보일러실 뒷문 앞에 섬")
+	region = Rect2i(-2,-2,42,58)
 	walk(Vector2(3.31,4.45),"다시 계단 아래")
 	walk(Vector2(3.31,3.95),"첫 단")
 	walk(Vector2(3.31,.5),"다시 계단 위")
 	walk(Vector2(1.81,.45),"위 문")
 	check(absf(rooms.foot_in()-2.9)<.01,"위 참으로 돌아옴")
 	await go(0,before,"철문")
+
+# 위 참에서 아래 문까지 한 단씩 내려간다.
+func backstairs() -> void:
+	push([Vector2(.6,18.9)],Rect2(0,0,1.36,19.5),8.95)
+	rooms.stand(Vector3(.6,8.95,18.9),Vector3(0,0,-1))
+	walk(Vector2(.60,12.5),"둘째 계단참")
+	check(absf(rooms.foot_in()-5.907)<.01,"둘째 계단참 높이 %.2f" % rooms.foot_in())
+	walk(Vector2(.60,6.9),"첫 계단참")
+	check(absf(rooms.foot_in()-3.043)<.01,"첫 계단참 높이 %.2f" % rooms.foot_in())
+	walk(Vector2(.62,.55),"아래 문 앞")
+	check(absf(rooms.foot_in())<.01,"아래 바닥 높이 %.2f" % rooms.foot_in())
+	push([Vector2(.6,.55)],Rect2(0,0,1.36,19.5))
+	rooms.stand(Vector3(.62,0,.55),Vector3(0,0,-1))
