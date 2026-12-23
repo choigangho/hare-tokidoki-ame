@@ -63,6 +63,13 @@ func build(track: Dictionary,crossing: Vector2,texture: Texture2D) -> void:
 				span(last+top,p+top,0.075,0.032,CROWN)
 		last = p
 		valid = true
+	# 레일 머리와 침목이 이미 그림자를 드리운다. 그 아래 붙은 레일 몸통과 자갈 바닥은 그림자를 뺀다.
+	var tints := pieces.keys()
+	var before := get_child_count()
+	finish_parts()
+	for i in tints.size():
+		if tints[i] in [STEEL,BED]:
+			(get_child(before+i) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if track.id in ["w741234082","w679824249"]:
 		embankment(pts,track.id=="w741234082")
 	if track.id=="w741234082":

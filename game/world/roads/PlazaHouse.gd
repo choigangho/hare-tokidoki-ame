@@ -223,6 +223,7 @@ func north_porch() -> void:
 	for i in 8:
 		b(19.03+i*.135,14.02,-5.80,.02,.82,.02,BRONZE)
 	b(19.6,16.31,-7.0,.32,.05,.13,"3a3b3b")
+	porch_inside(PORCH)
 	# 물러난 벽 셋
 	box(18.45,21.75,10.9,EAVE,-20.,-8.4,WHITE)
 	box(21.70,23.4,10.9,EAVE,-20.,-8.85,WHITE)
@@ -235,6 +236,48 @@ func north_porch() -> void:
 	for row: Array in [[18.5,21.77,-8.38],[21.70,23.42,-8.83],[23.35,24.37,-8.33]]:
 		box(row[0],row[1],11.2,13.10,-9.4,row[2],"2#8ba3a6")
 	box(23.4,24.37,11.2,13.10,-14.02,-9.3,"2#8ba3a6")
+
+# 지붕 덮인 발코니의 안쪽. 널을 댄 천장, 유리문, 타일 바닥(추정)
+func porch_inside(end: float) -> void:
+	const BACK := -8.385
+	const CEILING := 16.335
+	const DECK := 13.60
+	for i in 17:
+		b((18.52+end)*.5,CEILING,-8.33+i*.152,end-18.54,.018,.138,"c9b48e" if i%3 else "bea77f")
+	for z: float in [-8.34,-5.95]:
+		b((18.52+end)*.5,CEILING-.035,z,end-18.54,.06,.05,"8a6f4e")
+	for x: float in [18.55,end-.03]:
+		b(x,CEILING-.035,-7.14,.05,.06,2.40,"8a6f4e")
+	# 뒷벽의 두 짝 유리문과 문턱, 위의 환기창
+	const L := 18.72
+	const R := 20.12
+	b((L+R)*.5,DECK+1.02,BACK+.012,R-L,2.0,.03,LACE)
+	for x: float in [L,(L+R)*.5,R]:
+		b(x,DECK+1.02,BACK+.04,.07,2.08,.07,BRONZE)
+	for y: float in [.05,.62,2.04]:
+		b((L+R)*.5,DECK+y,BACK+.04,R-L+.07,.07,.07,BRONZE)
+	b((L+R)*.5,DECK+.02,BACK+.12,R-L+.2,.05,.24,"2#a9a79e")
+	b((L+R)*.5,DECK+2.30,BACK+.012,R-L,.28,.03,GLASS)
+	for y: float in [2.14,2.46]:
+		b((L+R)*.5,DECK+y,BACK+.035,R-L+.07,.05,.06,BRONZE)
+	b((L+R)*.5+.10,DECK+1.0,BACK+.085,.03,.16,.03,"b9b6aa")
+	# 옆벽: 벽등, 우편함, 걸레받이
+	b(18.55,DECK+.06,-7.14,.03,.12,2.45,"2#8f8d84")
+	b(18.57,DECK+1.92,-7.75,.09,.24,.14,"e9e3cf")
+	b(18.56,DECK+2.06,-7.75,.12,.03,.18,BRONZE)
+	b(18.60,DECK+1.15,-6.65,.14,.30,.36,"4a4f50")
+	b(18.675,DECK+1.23,-6.65,.012,.03,.26,"c9c9c0")
+	# 타일 바닥과 신발, 화분
+	for i in 6:
+		for k in 8:
+			b(18.68+i*.295,DECK+.008,-8.22+k*.302,.283,.016,.290,"2#8d7f6e" if (i+k)%2 else "2#857766")
+	for k in 2:
+		b(19.30+k*.12,DECK+.045,-8.02,.085,.05,.24,"5b4336")
+	b(19.98,DECK+.16,-6.25,.24,.28,.24,"9b5e40")
+	for i in 14:
+		var way := Vector3(cos(i*2.4),1.35,sin(i*2.4)).normalized()
+		var root := Vector3(19.98,DECK+.28,-6.25)
+		bar(root,root+way*(.26+.04*(i%4)),.022,"4d6f38" if i%2 else "5f8344")
 
 # --- 기와지붕 ------------------------------------------------------------
 
