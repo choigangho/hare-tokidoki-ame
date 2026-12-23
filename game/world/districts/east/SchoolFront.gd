@@ -22,7 +22,11 @@ const PIPE_BLUE := "5f93b5"
 const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,154.1),Vector2(244.5,153.75),Vector2(245.9,154.2),Vector2(247.8,155.0),Vector2(250.1,155.9),Vector2(252.4,156.9),Vector2(254.5,157.9),Vector2(256.75,159.2),Vector2(258.95,160.6),Vector2(261.35,161.35),Vector2(271.1,164.08),Vector2(276.0,165.5),Vector2(280.6,166.98),Vector2(283.0,167.95),Vector2(283.75,168.75),
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
+const Stones := preload("res://world/districts/east/StoneFace.gd")
+# 푸른 기가 도는 거친 돌(N139·N138)
+const SLATE := ["6f7076","7c7b7c","62646b","85817c","737076","5b5e66","7a7570","68696c"]
 var level_of: Callable
+var ground_skin: Node3D
 var rubble: Material
 
 func part_material(tint: String) -> Material:
@@ -34,6 +38,7 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	level_of = height
+	ground_skin = village
 	rubble = village.finish("Masonry")
 	frame(HOUSE_AT,HOUSE_X)
 	timber_house()
@@ -352,6 +357,12 @@ func run_wall(line: Array,rough: bool) -> void:
 	var panels: Array[Transform3D] = []
 	# 길 높이를 못 읽는 곳은 바로 앞 칸의 높이를 쓴다. 첫 칸은 골목 서쪽 어귀다.
 	var known := 14.5 if rough else 18.5
+	var bases := []
+	var tops := []
+	var band := SurfaceTool.new()
+	band.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 139
 	for k in line.size()-1:
 		var from: Vector2 = line[k]
 		var to: Vector2 = line[k+1]
@@ -374,13 +385,21 @@ func run_wall(line: Array,rough: bool) -> void:
 			var step := a.distance_to(c)
 			var center := Vector3(mid.x,0,-mid.y)
 			# 위는 거푸집 콘크리트, 아래는 거친 돌
-			var seam := maxf(road+.06,top-.52) if rough else road-.1
+			# 서쪽 골목은 벽이 높아 콘크리트 띠도 넓게 보인다.
+			var seam := clampf(road+3.05,maxf(road+.06,top-1.45),maxf(road+.06,top-.52)) if rough else road-.1
 			piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#5b5a55",turn)
 			piece(center+Vector3.UP*(top+.02),Vector3(step+.02,.05,.28),"s#858279",turn)
 			if rough:
-				# 거친 막돌. 돌 무늬는 다른 석축과 같은 재질을 쓴다.
+				# 벽 속. 앞면의 거친 돌은 아래에서 하나씩 쌓는다.
 				var face := Vector3(out.x,0,-out.y)
-				piece(center+face*.05+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
+				piece(center-face*.02+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
+				if k>3:
+					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"8f8d86","45443f")
+				var last := k==line.size()-2 and i==count-1
+				# 어귀 쪽 다섯 칸은 SchoolPass.gd의 석축이 덮는다. 그 뒤로 조금 물려 잇는다.
+				for end: Vector2 in [] if k<5 else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
+					bases.append(Vector3(end.x,road-.08,-end.y)+face*.225)
+					tops.append(Vector3(end.x,seam+.02,-end.y)+face*.175)
 			# 철망
 			var tint := "a9aca6" if k>15 or not rough else "9aa7a6"
 			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
@@ -393,6 +412,9 @@ func run_wall(line: Array,rough: bool) -> void:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,road,-q.y))
+	if rough:
+		Stones.cement_done(band,self,ground_skin,"SchoolBand")
+		Stones.wall(self,ground_skin,bases,tops,1.,.40,SLATE,"SchoolStoneFace",139)
 	var end: Vector2 = line[-1]
 	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
 	var mat := ShaderMaterial.new()
