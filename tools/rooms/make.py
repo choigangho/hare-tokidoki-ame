@@ -83,6 +83,7 @@ def main():
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
     room.write(path('.glb'))
     out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6)
+    out[...,6:9] *= getattr(plan,'HAZE',1.)
     # 낮빛·등·안전등은 로그로, 해는 제곱근으로 담는다. range 는 그림마다 가장 밝은 값이다.
     tops = {}
     for name,part in (('day',slice(0,3)),('tube',slice(3,6)),('safe',9)):
