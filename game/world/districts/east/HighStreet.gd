@@ -19,7 +19,7 @@ const LAP := "3#3b302a"
 const SLAT := "4#5a3b27"
 const PLASTER := "2#a39f93"
 const BRICK := "5#c4beb0"
-const GREEN := "2f5b4a"
+const GREEN := "24503f"
 const PIPE := "d8d6cb"
 const IRON := "3b3a36"
 const ROOF := "3d4143"
@@ -39,7 +39,6 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id in ["B2492","B2495","B2497","B2566","B2501"]:
 			homes[house.id] = house
-	corner_shop(homes.B2492)
 	stair_shop(homes.B2495)
 	tall = 1.25
 	white_shop(homes.B2497)
