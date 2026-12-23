@@ -229,10 +229,10 @@ void fragment() {
 			float inner = min(gap.x,gap.y);
 			float joint = 1.-smoothstep(-px*.5,.004+px*.5,inner);
 			float speck = texture(asphalt,ground_pos*1.9).r-.19;
-			vec3 stone = mix(vec3(.196,.212,.236),vec3(.232,.208,.198),smoothstep(.55,.85,r0));
-			stone = mix(stone,vec3(.140,.155,.178),step(.80,r1));
-			stone *= .78+.40*fract(r1*7.3+r0);
-			if (large) stone = vec3(.292,.304,.318)*(.93+.12*r1);
+			vec3 stone = mix(vec3(.236,.240,.246),vec3(.264,.254,.244),smoothstep(.45,.9,r0));
+			stone = mix(stone,vec3(.190,.191,.194),step(.80,r1));
+			stone *= .87+.24*fract(r1*7.3+r0);
+			if (large) stone = vec3(.322,.324,.322)*(.93+.12*r1);
 			stone *= 1.+fade*(large ? .7 : 1.5)*speck;
 			stone *= .80+.20*film+.5*(mottling-.36);
 			base = mix(stone,(large ? vec3(.12,.12,.12) : vec3(.050,.050,.050))*(.8+speck),joint*(large ? .75 : .88));
