@@ -100,6 +100,61 @@ func sheet(cells: Array,mat: Material,title: String) -> void:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	add_child(node)
 
+# 물결진 기와를 한 장씩 겹쳐 인 지붕면. 용마루 끝점에서 along과 down으로 뻗는다.
+# keep을 주면 그 모양(along, down 거리) 안의 기와만 인다.
+func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide: float,long: float,parts: int,keep := PackedVector2Array(),shade := Color(.215,.232,.258)) -> void:
+	var up := down.cross(along).normalized()
+	if up.y<0.:
+		up = -up
+	var columns := int(round(wide/.265))
+	var rows := int(round(long/.235))
+	var w := wide/columns
+	var h := long/rows
+	var rises := []
+	var leans := []
+	for j in parts+1:
+		var t := float(j)/parts
+		rises.append(.021*(1.-cos(TAU*(t-.30)))+.007*(1.-t))
+		leans.append(.021*TAU*sin(TAU*(t-.30))/w)
+	for r in rows:
+		for c in columns:
+			var seed_at := sin(r*12.99+c*78.23)*43758.5
+			var tone := .86+.26*(seed_at-floorf(seed_at))
+			tool.set_color(Color(shade.r*tone,shade.g*tone,shade.b*tone))
+			var lift := .026+.006*sin(seed_at)
+			for j in parts:
+				var x0 := (c+float(j)/parts)*w
+				var x1 := (c+float(j+1)/parts)*w
+				if keep and not Geometry2D.is_point_in_polygon(Vector2((x0+x1)*.5,(r+.5)*h),keep):
+					continue
+				var n0 := (up-along*float(leans[j])-down*.10).normalized()
+				var n1 := (up-along*float(leans[j+1])-down*.10).normalized()
+				var a := from+along*x0+down*r*h+up*float(rises[j])
+				var b0 := from+along*x1+down*r*h+up*float(rises[j+1])
+				var c0 := b0+down*h+up*lift
+				var d := a+down*h+up*lift
+				tile_face(tool,[a,b0,c0,d],[n0,n1,n1,n0],up)
+				tile_face(tool,[d,c0,c0-up*(lift+.012),d-up*(lift+.012)],[down,down,down,down],down)
+
+func tile_face(tool: SurfaceTool,at: Array,normals: Array,out: Vector3) -> void:
+	var order := [0,1,2,0,2,3]
+	if ((at[1]-at[0]) as Vector3).cross(at[2]-at[0]).dot(out)>0.:
+		order = [0,2,1,0,3,2]
+	for k: int in order:
+		tool.set_normal(normals[k])
+		tool.add_vertex(at[k])
+
+func tiled(tool: SurfaceTool,title: String) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .55
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	node.material_override = mat
+	add_child(node)
+
 # 골목 바닥. 가운데는 거친 포장, 남쪽 벽 밑은 이끼 낀 시멘트 턱이다.
 func pavement() -> void:
 	var cells := []
