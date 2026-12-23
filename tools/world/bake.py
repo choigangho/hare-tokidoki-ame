@@ -70,6 +70,7 @@ import hill_end
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # [구역 E11]
 # [구역 E14]
+import east_street
 # [구역 E15]
 # [구역 E35]
 # [구역 E42]
@@ -209,6 +210,7 @@ def read(path, *, street=False, scatter=False):
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
+                pos = east_street.lower(m['name'],pos)
                 # [구역 E15]
                 # [구역 E35]
                 # [구역 E42]
@@ -649,6 +651,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
+                pos,normal,uv,triangles = east_street.clear(name,pos,normal,uv,triangles)
                 # [구역 E15]
                 # [구역 E35]
                 # [구역 E42]
@@ -810,6 +813,7 @@ def build_glb(dest, groups):
     avenue_shops.trim(groups)
     avenue_corner.trim(groups)
     hill_terrace.trim(groups)
+    east_street.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -940,6 +944,7 @@ def bake(tmp):
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     # [구역 E11]
     # [구역 E14]
+    east_street.plants(trees)
     # [구역 E15]
     # [구역 E35]
     # [구역 E42]
