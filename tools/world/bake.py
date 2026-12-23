@@ -137,7 +137,7 @@ SEPARATE_STEPS = {"B2487", "B2380"}
 
 def facade_version():
     digest = hashlib.sha256()
-    for name in ('house_dress.py', 'house_roofs.py'):
+    for name in ('house_dress.py', 'house_roofs.py', 'data/house_look.json'):
         digest.update((PLAN/name).read_bytes())
     return digest.hexdigest()
 
