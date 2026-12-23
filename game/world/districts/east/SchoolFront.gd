@@ -394,7 +394,7 @@ func run_wall(line: Array,rough: bool) -> void:
 				var face := Vector3(out.x,0,-out.y)
 				piece(center-face*.02+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
 				if k>3:
-					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"8f8d86","45443f")
+					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"7d7b74","393833",.75)
 				var last := k==line.size()-2 and i==count-1
 				# 어귀 쪽 다섯 칸은 SchoolPass.gd의 석축이 덮는다. 그 뒤로 조금 물려 잇는다.
 				for end: Vector2 in [] if k<5 else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
