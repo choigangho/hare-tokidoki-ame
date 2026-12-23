@@ -241,7 +241,7 @@ def read(path, *, street=False, scatter=False):
             if path.name=='SM_Terrain.glb' and m['name']=='W_ishizumi':
                 pos = port_fork.corner(pos)
             if path.name=="SM_Terrain.glb":
-                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos)
+                pos = rail_walk.grade(path.with_name("world_v11.json"),m["name"],pos,scatter)
             pos = rail_walk.tower_foot(m["name"],pos)
             pos = east_steps.grade(m['name'],lower(m['name'],pos))
             if (path.name,m['name']) in (('SM_Paths.glb','R_asphalt'),('SM_Terrain.glb','W_ishizumi')):
