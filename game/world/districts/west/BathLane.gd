@@ -1,10 +1,11 @@
 extends "res://world/buildings/Structure.gd"
-## 목욕탕 뒤 비탈길. 앞 굽이에서 굴뚝 뒤까지는 사진이 없는 연결부다.
+## 목욕탕 뒤 비탈길. 굴뚝 옆길은 N216, 앞 굽이에 닿는 길 끝은 추정이다.
+const Rear := preload("res://world/districts/west/BathSteps.gd")
 const PATH := [
 	Vector3(171.30,20.78,-112.6),Vector3(171.49,20.75,-111.5),
 	Vector3(173.82,20.04,-106.21),Vector3(175.43,19.61,-100.06),
 	Vector3(176.04,19.52,-99.62),Vector3(179.84,19.04,-99.98),
-	Vector3(181.12,18.94,-100.48),Vector3(180.64,18.76,-104.91),
+	Vector3(180.6321,18.94,-100.4379),Vector3(179.3861,18.76,-104.26),
 	Vector3(181.06,18.63,-105.39),Vector3(184.,18.30,-106.34),
 	Vector3(190.96,17.48,-108.59),Vector3(192.04,17.31,-108.94),
 	Vector3(193.79,17.04,-109.505),Vector3(195.36,16.79,-110.01),
@@ -45,13 +46,40 @@ static func lower_route() -> PackedVector3Array:
 		line.append(PATH[9]+AXIS*20.032+OUT*v)
 	return line
 
+static func rear_route() -> PackedVector3Array:
+	var line := PackedVector3Array()
+	for p: Vector2 in [Vector2(-3.25,0.),Vector2(-3.51,-.72),Vector2(-7.12,-.72)]:
+		line.append(PATH[9]+AXIS*p.x+OUT*p.y+Vector3.UP*Rear.level(p.x))
+	return line
+
+static func chimney_route() -> PackedVector3Array:
+	var line := PackedVector3Array([PATH[8],PATH[7]])
+	for u: float in [-5.9,-7.19,-9.1,Rear.WEST]:
+		line.append(PATH[9]+AXIS*u+OUT*Rear.DEPTH+Vector3.UP*Rear.lane_height(u))
+	line.append(PATH[2])
+	return line
+
 static func edges_hold(walker: HareWalk) -> bool:
+	for u: float in [-6.12,-7.19,-8.84]:
+		for v: float in [.01,Rear.DEPTH,1.19]:
+			var foot: Vector3 = PATH[9]+AXIS*u+OUT*v
+			var y := walker.height_at(Vector2(foot.x,foot.z))
+			if (v==Rear.DEPTH and not is_equal_approx(y,PATH[9].y+Rear.lane_height(u))) or (v!=Rear.DEPTH and is_finite(y)):
+				push_error("[town] N216 굴뚝 옆 발 높이·담 경계 "+str(foot))
+				return false
+	for i in Rear.COUNT:
+		var u := Rear.FOOT-(i+.5)*Rear.RUN
+		var foot: Vector3 = PATH[9]+AXIS*u-OUT*.72
+		var expected: float = PATH[9].y+Rear.START+Rear.RISE*(i+1)
+		if not is_equal_approx(walker.height_at(Vector2(foot.x,foot.z)),expected):
+			push_error("[town] N216 돌계단 발 높이 "+str(i+1))
+			return false
 	for corner: Vector2 in [Vector2(19.24,-1.),Vector2(19.34,1.2),Vector2(20.556,-.29),Vector2(20.94,2.7)]:
 		var point: Vector3 = PATH[9]+AXIS*corner.x+OUT*corner.y
 		if is_finite(walker.height_at(Vector2(point.x,point.z))):
 			push_error("[town] N204 측벽·전봇대 경계 누락 "+str(point))
 			return false
-	for edge: Vector2 in [Vector2(.1,-.67),Vector2(3.72,-.47),Vector2(2.65,.5)]:
+	for edge: Vector2 in [Vector2(-2.523,-1.12),Vector2(-5.1,-1.36),Vector2(-5.1,-.05),Vector2(.1,-.67),Vector2(3.72,-.47),Vector2(2.65,.5)]:
 		var p: Vector3 = PATH[9]+AXIS*edge.x+OUT*edge.y
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):
 			push_error("[town] N214 담·전봇대·수레·난간 경계 확인 "+str(p))
@@ -94,6 +122,10 @@ static func floor_at(p: Vector2) -> float:
 	var delta3 := Vector3(p.x,0.,p.y)-PATH[9]
 	var u := delta3.dot(AXIS)
 	var v := delta3.dot(OUT)
+	if u>=Rear.WEST and u<=Rear.EAST and absf(v-Rear.DEPTH)<=Rear.HALF:
+		return PATH[9].y+Rear.lane_height(u)
+	if u>=-7.19 and u<=-3.29 and v>=-1.10 and v<=-.355:
+		return PATH[9].y+Rear.level(u)
 	if u>=11.352 and u<=16.04:
 		if u>=15.575 and v>=-.981 and v<=.0:
 			return BASE
@@ -153,7 +185,7 @@ func build(grain: Texture2D) -> void:
 					span(PATH[9]+AXIS*7.23+OUT*.69+Vector3.UP*(level-.81),row[4]+Vector3.UP*level,.046,.046,"c9c6bf")
 			if i>10:
 				east_segment(last,row,i)
-			if i>=3 and i<=8:
+			if i>=3 and i<=6:
 				for j in ceili(a.distance_to(PATH[i-1])/1.35):
 					var foot := row[4].lerp(last[4],float(j)/ceili(a.distance_to(PATH[i-1])/1.35))
 					piece(foot+Vector3.UP*.43,Vector3(.052,.91,.052),"69726e")
@@ -190,6 +222,8 @@ func build(grain: Texture2D) -> void:
 	var front := preload("res://world/buildings/Structure.gd").new()
 	add_child(front)
 	front.transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),PATH[9])
+	Rear.build(front,stone)
+	Rear.lane(front,asphalt,stone)
 	rock_wall(front,stone)
 	yard_face(front,stone)
 	long_bank(front,stone)
@@ -242,8 +276,8 @@ func rock_wall(f: HareStructure,grain: Texture2D) -> void:
 	for i in 32:
 		var edge: Array[Vector3] = []
 		for j in 2:
-			var x := -3.39+(i+j)*.17
-			var top := clampf(1.84+(x+2.06)*.33,1.16,2.57)
+			var x := -3.01+(i+j)*.158
+			var top := clampf(.46+(x+3.01)*.677,.46,2.57)
 			edge.append(Vector3(x,-.49,-.588))
 			edge.append(Vector3(x,top,-.90))
 		for k: int in [0,1,2,2,1,3]:
@@ -254,11 +288,11 @@ func rock_wall(f: HareStructure,grain: Texture2D) -> void:
 		var cap := .14 if i<=21 else .31
 		var lift := Vector3(0,cap*.5,-.015)
 		f.span(edge[1]+lift,edge[3]+lift,.135,cap,"888680")
-		if i<=21:
+		if i>=3 and i<=21:
 			var foot := edge[1]+Vector3.BACK*.064
 			for level: float in [.59,1.03]:
 				f.span(foot+Vector3.UP*level,edge[3]+Vector3.UP*level+Vector3.BACK*.064,.045,.044,"d0d5d1")
-			if i%2==0:
+			if i==3 or i%2==0:
 				f.piece(foot+Vector3.UP*.561,Vector3(.026,.95,.027),"d0d5d1")
 	var stone := MeshInstance3D.new()
 	stone.mesh = face.commit()
@@ -314,18 +348,19 @@ func shed(f: HareStructure) -> void:
 		f.piece(Vector3(-1.71+j*.039,.08+j*.244,1.14+j*.072),Vector3(.51,.035,.078),"999691")
 	f.piece(Vector3(-1.82,.34,1.78),Vector3(.91,.62,.28),"2e475e")
 	f.piece(Vector3(-1.24,.13,1.12),Vector3(.36,.26,.33),"a47939")
-	var tiles := {}
+	# N216 처마에서 이어지는 완만한 물결. 두 면을 겹쳐 마루와 골의 높이를 달리한다.
 	for side: float in [-1.,1.]:
 		var turn := Basis(Vector3.RIGHT,side*.55)
 		for j in 6:
 			var z := side*(j+.5)*.243
-			var y := 2.54-.62*absf(z)+.021*sin(j*1.8)
-			f.piece(Vector3(-1.36,y,2.+z),Vector3(5.79,.047,.301),"573731",turn)
-			for k in 31:
-				f.piece(Vector3(-4.17+k*.187,y+.038,2.+z),Vector3(.169,.041,.31),["51323d","543439","5d4046"][(k*j+2*j+k*k)%3],turn)
-				f.tube(tiles,Vector3(-4.254+k*.187,y+.058,2.+z),.042,.317,"57393b",0.,PI*.5+side*.55)
-				f.piece(Vector3(-4.17+k*.187,y-.031,2.+z+side*.132),Vector3(.17,.028,.033),"492d2e",turn)
-	f.finish_tubes(tiles,8)
+			var y := 2.54-.62*absf(z)
+			f.piece(Vector3(-1.36,y,2.+z),Vector3(5.79,.047,.301),"462734",turn)
+			for k in 22:
+				var x := -4.123+k*.263
+				var tint: String = ["542c3a","552d36","603443"][(k+j*2)%3]
+				for wing: float in [-1.,1.]:
+					f.piece(Vector3(x+wing*.065,y+.037,2.+z),Vector3(.137,.036,.302),tint,turn*Basis(Vector3.BACK,.134*wing))
+				f.piece(Vector3(x,y-.026,2.+z+side*.13),Vector3(.258,.033,.038),"462734",turn)
 	for j in 8:
 		f.piece(Vector3(-3.94+j*.727,1.647,.536),Vector3(.022,.103,.112),"46312c")
 	f.piece(Vector3(-1.36,2.57,2.),Vector3(5.88,.16,.19),"613d34")
@@ -346,11 +381,12 @@ func works(f: HareStructure) -> void:
 	f.piece(Vector3(3.689,.99,-.409),Vector3(.088,.55,.023),"873d31")
 	for j in 5:
 		f.piece(Vector3(3.68,1.16-j*.075,-.395),Vector3(.049,.012,.006),"e9e0d0")
-	# 두 끝은 옹벽에 고정한 보조 기둥에서 받는다.
-	f.tube(tubes,Vector3(-3.1,2.65,-.72),.052,5.19,"514644")
+	# 서쪽 전선은 흰 문 앞을 가리지 않게 처마 끝에 짧은 지지대로 받친다.
+	f.tube(tubes,Vector3(-3.09,5.28,-1.17),.03,.62,"514644")
+	f.span(Vector3(-3.09,5.55,-1.17),Vector3(-3.09,5.55,-1.56),.044,.043,"514644")
 	f.tube(tubes,Vector3(7.02,1.63,-.78),.047,4.6,"625c51")
 	for y: float in [4.38,4.52]:
-		f.span(Vector3(-3.1,y+.65,-.72),Vector3(3.72,y,-.47),.012,.012,"302d2a")
+		f.span(Vector3(-3.09,y+.65,-1.17),Vector3(3.72,y,-.47),.012,.012,"302d2a")
 		f.span(Vector3(3.72,y,-.47),Vector3(7.02,y-.71,-.78),.012,.012,"302d2a")
 	timber_home(f,tubes)
 	scaffold(f,tubes)
