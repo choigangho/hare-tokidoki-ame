@@ -2,7 +2,7 @@ extends Node3D
 ## 신사 옆 고갯길(N017), 갈림길(N012), 신사 뒷길(N022)의 소품. 모양은 tools/mesh/street_lane.py 가 만든다.
 ## 건물과 담은 PassClimb·ShrineFork·ShrineBack 이 맡고, 여기서는 붙이거나 세우는 물건만 놓는다.
 const GateLane := preload("res://world/districts/east/GateLane.gd")
-const PVC := "b6b5ac"
+const PVC := "86857c"
 ## 전봇대 셋. 고갯길 아래, 갈림길, 신사 쪽 화단
 const LOW_POLE := Vector3(242.4,33.2,-261.15)
 const FORK_POLE := Vector3(281.98,36.5,-270.62)
@@ -87,7 +87,7 @@ func stair_drain() -> void:
 		var c: Vector3 = line[q[0]+1]
 		var p := a.lerp(c,q[1])
 		var half := a.direction_to(c)*.055
-		gear.pipe([p-half,p+half],.047,"a9a89f",false,14)
+		gear.pipe([p-half,p+half],.047,"77766e",false,14)
 
 	# 갈색 함석집 처마 밑의 위성 접시
 	var x := Vector3(.613,0,.790)
