@@ -55,7 +55,7 @@ def shell(r,at):
     r.face('plank',(GATE[0],0,Z0),(GATE[1]-GATE[0],0,0),(0,0,-Z0),'6f4c30')
     r.face('slab',(PASS[0],0,BACK0),(PASS[1]-PASS[0],0,0),(0,0,Z1-BACK0),'8b8880'); r.face('slab',(S0,0,BACK1),(S1-S0,0,0),(0,0,BACK0-BACK1),'8b8880')
     r.face('plaster',(X0,TOP,Z0),(X1-X0,0,0),(0,0,Z1-Z0),'cdbd9d',density=.7); r.face('plaster',(X1,TOP,TURN),(NOOK-X1,0,0),(0,0,Z1-TURN),'cdbd9d',density=.7)
-    r.face('wood',(S0,HIGH,BACK0),(S1-S0,0,0),(0,0,BACK1-BACK0),'6b4f38',density=.7)
+    r.face('wood',(S0-.01,HIGH-.002,BACK0-.01),(S1-S0+.02,0,0),(0,0,BACK1-BACK0+.02),'6b4f38',density=.7)
     # 벽. 방 안에서 볼 때 오른쪽에서 왼쪽으로
     wall(r,(X1,Z0),(X0,Z0),TOP,[(X1-GATE[1],X1-GATE[0],0,2.40),(X1-3.08,X1-1.02,.92,2.10)])
     wall(r,(X0,Z0),(X0,Z1),TOP,[(HATCH[0]-Z0,HATCH[1]-Z0,.95,2.10)])
@@ -178,13 +178,32 @@ def cup(r,x,y,z,tint,full=False):
     a = np.linspace(-1.3,1.3,8); r.tube('gloss',np.stack([x+.036+.020*np.cos(a),y+.036+.020*np.sin(a),0*a+z],1),.0042,tint,7)
 
 
+def loaf(r,mat,profile,w,tint):
+    """옆모습 (z, y)를 앞 아래에서 위를 넘어 뒤 아래까지 적어 폭 w 로 밀어낸 몸통"""
+    q = np.asarray(profile,float); s = np.r_[0,np.hypot(*np.diff(q,axis=0).T).cumsum()]; t = np.gradient(q,axis=0); n = np.stack([0*s,-t[:,0],t[:,1]],1); n /= np.linalg.norm(n,axis=1,keepdims=True)
+    p = np.stack([np.stack([0*s+x,q[:,1],q[:,0]],1) for x in (-w/2,w/2)],1); r.grid(mat,p,np.repeat(n[:,None],2,1),np.stack(np.broadcast_arrays([[0,w]],s[:,None]),-1),tint)
+    ring = np.r_[q,q[:1]]; m = ring[:-1].mean(0)
+    for k in (-1,1):
+        e = ring if k<0 else ring[::-1]; f = np.array([[(k*w/2,y,z) for z,y in e],[(k*w/2,m[1],m[0])]*len(e)]); r.grid(mat,f,np.broadcast_to((k*1.,0,0),f.shape),f[...,1:],tint)
+
+
 def register(r,x,y,z):
-    """기계식 금전 등록기"""
+    """기계식 금전 등록기. 둥근 뚜껑과 비스듬한 자판, 손님 쪽에도 금액 창이 있다."""
     with r.place(x,y,z,180):
-        r.box('gloss',0,0,0,.40,.13,.40,'5c4a3a',.010); r.box('steel',0,.035,.203,.34,.07,.006,BRASS,.002); r.box('gloss',0,.13,-.05,.38,.17,.24,'4d5f58',.022); r.box('gloss',0,.30,-.09,.32,.10,.12,'4d5f58',.018); r.box('lens',0,.325,-.029,.25,.05,.004,'1e2624',.001)
-        for i in range(5):
-            for j in range(4): r.lathe('gloss',-.13+.055*i,.135+.036*j,.10-.022*j,[(.006,0),(.006,.02),(.012,.022),(.012,.028),(.001,.030)],'e4dcc6' if i<4 else 'a8483e',9)
-        r.tube('steel',[(-.205,.18,-.03),(-.245,.20,.0),(-.245,.32,.05)],.008,'b2b7b4',8); r.lathe('gloss',-.245,.315,.05,[(.001,0),(.016,.01),(.016,.03),(.001,.04)],'2a2724',10)
+        r.box('gloss',0,0,-.02,.41,.125,.40,'5c4a3a',.012); r.box('gloss',0,.012,.181,.375,.098,.012,'6a5644',.005); r.tube('steel',[(-.05,.060,.187),(-.05,.060,.206),(.05,.060,.206),(.05,.060,.187)],.006,BRASS,8); r.lathe('steel',.14,.055,.188,[(.001,0),(.011,.0),(.011,.012),(.001,.013)],BRASS,12)
+        a = np.linspace(.15,1.,9)*np.pi; hood = [(-.085+.085*np.cos(k),.350+.080*np.sin(k)) for k in a]
+        loaf(r,'gloss',[(.150,.125),(.150,.140),(.140,.150),(.022,.285),(.010,.300),*hood,(-.180,.30),(-.200,.20),(-.205,.125)],.37,'4d5f58')
+        for s in (-1,1):          # 몸통보다 조금 큰 옆판
+            with r.place(s*.186): loaf(r,'gloss',[(.160,.125),(.158,.146),(.030,.296),(.008,.360),*[(-.085+.093*np.cos(k),.350+.088*np.sin(k)) for k in a[1:]],(-.188,.30),(-.208,.20),(-.213,.125)],.016,'3c4a45')
+        for i in range(6):
+            for k in range(4):
+                r.lathe('gloss',-.125+.050*i,.148+.0315*k,.126-.0275*k,[(.005,0),(.005,.018),(.013,.020),(.0135,.026),(.010,.029),(.001,.029)],'e4dcc6' if i<4 else 'a8483e' if i==4 else '2c2e2d',14)
+        for side,q in ((1,.004),(-1,-.186)):
+            r.box('steel',0,.322,q,.27,.062,.010,BRASS,.002); r.box('lens',0,.328,q+side*.0055,.25,.050,.003,'171c1b',.0005)
+            for i in range(4): r.box('paint',-.075+.05*i,.333,q+side*.0075,.030,.040,.002,'e6dfca',0)
+        r.box('steel',0,.165,-.206,.25,.085,.006,BRASS,.002); r.box('gloss',0,.176,-.2095,.215,.063,.002,'5c4a3a',.0005)
+        for q in (.140,.268): r.box('steel',0,q,-.2045+.012*(q>.2),.33,.006,.006,BRASS,.001)
+        r.tube('steel',[(-.195,.21,-.05),(-.232,.215,-.05),(-.240,.24,-.045),(-.240,.345,.035)],.008,'b2b7b4',10); r.lathe('gloss',-.240,.340,.038,[(.001,0),(.015,.006),(.018,.020),(.013,.034),(.001,.040)],'2a2724',14); r.tube('steel',[(-.186,.21,-.05),(-.204,.21,-.05)],.026,'8f9390',16,caps=True)
 
 
 def backbar(r,at):
@@ -316,6 +335,68 @@ def lamps(r):
     return out
 
 
+def sack(r,at,x,z,s,yaw,seed):
+    g = np.random.default_rng(seed); t = np.linspace(0,2*np.pi,49); f = g.uniform(0,6.28,6); lean = g.uniform(-.03,.03,2)
+    prof = np.array([(.03,.0),(.21,.004),(.262,.03),(.282,.10),(.284,.19),(.274,.29),(.252,.38),(.212,.455),(.150,.505),(.086,.530),(.062,.545),(.070,.562),(.104,.592),(.128,.630),(.122,.632),(.080,.590),(.001,.575)]); rows = []
+    for q,y in prof:
+        h = np.clip(y/.55,0,1); fold = .10*h**4*np.sin(17*t+f[0])+.05*h**3*np.sin(29*t+f[1]); sag = .045*np.sin(2*t+f[2])+.030*np.sin(3*t+f[3]+3*h)+.014*np.sin(7*t+f[4]+9*h); k = 1+(sag*(1-h**3)+fold)*min(1.,q/.05)
+        rows.append(np.stack([q*k*np.cos(-t)*1.10+lean[0]*h,0*t+y+.012*h**6*np.sin(5*t+f[5]),q*k*np.sin(-t)*.88+lean[1]*h],1)*s)
+    p = np.array(rows); dt = np.gradient(p,axis=1); dt[:,0] = dt[:,-1] = p[:,1]-p[:,-2]; n = np.cross(dt,np.gradient(p,axis=0)); n /= np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-9)
+    with r.place(x,.0 if x<S0+1 else .028,z,yaw):
+        r.grid('cloth',p,n,np.stack(np.broadcast_arrays(t[None]*.25,prof[:,1:]),-1),'a88a5c',density=1.6)
+        b = np.linspace(0,2*np.pi,19); r.tube('cloth',np.stack([.074*s*np.cos(b)+lean[0]*s,(.545+.004*np.sin(3*b))*s,.060*s*np.sin(b)+lean[1]*s],1),.006,'d2bf92',7); r.tube('cloth',[(.07*s,.545*s,.02*s),(.12*s,.50*s,.07*s),(.15*s,.43*s,.10*s)],.004,'d2bf92',6)
+        # 앞면에 찍은 글씨는 천의 굽이를 따라간다.
+        u0,v0,u1,v1 = at['bean']; a = np.linspace(-.36,.36,9); h = np.linspace(.13,.27,5); w = lambda ang,y: np.array([np.interp((-(np.pi/2)-ang)%(2*np.pi),t,p[int(np.abs(prof[:8,1]-y).argmin()),:,k]) for k in (0,2)])
+        q = np.array([[[*(w(-c,y)*1.012)[:1],y*s,(w(-c,y)*1.012)[1]] for c in a] for y in h]); r.thin = True; r.grid('pic',q,np.broadcast_to((0,0,1.),q.shape),np.stack(np.meshgrid(np.linspace(u0,u1,9),np.linspace(v1,v0,5)),-1),'ffffff'); r.thin = False
+        r.solid(-.28*s,-.25*s,.28*s,.25*s)
+
+
+def lived(r,at):
+    """벽에 걸고 매단 것들. 비어 보이던 자리를 채운다."""
+    g = np.random.default_rng(77)
+    def peg(x,y): r.tube('wood',[(x,y,.018),(x,y+.012,.075)],.008,OAK,8,caps=True)
+    def strap(x,y,drop,w,tint):
+        a = np.linspace(0,np.pi,9); pts = [(x-.012,y+.008,.05),*[(x-w*np.cos(k),y-drop+.03-w*.9*np.sin(k),.032+.01*np.sin(k)) for k in a],(x+.012,y+.008,.05)]; r.tube('leather',pts,.0065,tint,6)
+        for q in (1,-2): r.box('steel',pts[q][0],pts[q][1]+.05,pts[q][2],.018,.022,.008,'a9aca8',.001)
+    # 냉장고 옆 좁은 벽: 어깨끈과 고치는 값
+    with r.place(5.07,0,TURN,0):
+        r.box('wood',0,1.70,.010,.36,.07,.020,BEAM,.004,'z')
+        for i in range(4): peg(-.135+.09*i,1.728); strap(-.135+.09*i,1.728,[.42,.34,.46,.38][i],.030,['3a2a22','6b4a30','23272b','7a3b30'][i])
+        r.thin = True; r.face('pic',(-.13,1.90,.004),(.26,0,0),(0,.30,0),uv=at['fix']); r.thin = False
+    # 창고 오른쪽 벽: 앞치마와 가방, 위에 긴 선반
+    with r.place(S1,0,7.86,-90):
+        r.box('wood',0,1.50,.010,1.36,.08,.020,'6f5840',.004,'z')
+        for q in (-.58,-.30,.02,.34,.60): peg(q,1.535)
+        rows,cols = 12,17; b,h = np.meshgrid(np.linspace(-1,1,cols),np.linspace(0,1,rows)); top = np.clip((.80-h)/.28,0,1); wx = .085+.105*top*top*(3-2*top)
+        for c,tint in ((.60,'34506a'),(-.30,'7d6a4c')):
+            p = np.stack([c+b*wx,.86+.62*h-.02*b*b*h,.050+.018*np.sin(b*8+c)*(1.1-h)+.02*(1-b*b)],-1); n = np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)); n /= np.linalg.norm(n,axis=2,keepdims=True); r.thin = True; r.grid('cloth',p,n,p[...,:2],tint); r.thin = False
+            for s in (-1,1): r.tube('cloth',[(c+s*.055,1.475,.055),(c+s*.03,1.53,.055),(c,1.555,.05)],.005,tint,6)
+        r.box('leather',.02,1.14,.085,.27,.19,.12,'5a3d2a',.020); r.box('leather',.02,1.21,.149,.28,.125,.010,'4c3323',.004); r.box('steel',.02,1.205,.156,.035,.030,.006,BRASS,.002); r.tube('leather',[(-.11,1.29,.085),(-.03,1.49,.06),(.02,1.552,.05),(.07,1.49,.06),(.15,1.29,.085)],.007,'4c3323',7)
+        r.box('worn',0,1.98,.14,1.62,.026,.26,'8e7450',.004)
+        for q in (-.68,0,.68): r.box('metal',q,1.80,.012,.028,.18,.010,IRON,.002); r.tube('metal',[(q,1.81,.02),(q,1.975,.23)],.008,IRON,7)
+        q = -.76
+        for w,h,d,t in ((.20,.26,.20,'8c4230'),(.20,.26,.20,'4d5f58'),(.20,.22,.20,'c9b98e')): r.lathe('gloss',q+.10,2.006,.14,[(.001,0),(.092,.001),(.094,.008),(.094,h-.03),(.098,h-.028),(.098,h),(.001,h+.004)],t,26); r.box('paper',q+.10,2.06,.236,.09,.08,.002,'e0d6b8',0); q += .225
+        for i in range(6): y = 2.006+.048*(1 if i<4 else 2.6)-.01; x = .02+.085*(i if i<4 else i-3.5); r.tube('paper',[(x,y-.012,.02),(x,y-.012,.27)],.040,['d9cfb2','c9bd98','e2dac2'][i%3],16,caps=True)
+        r.box('card',.60,2.006,.14,.32,.20,.24,'a98a60',.006,'y'); r.box('paint',.60,2.207,.14,.05,.0015,.242,'c8b07a',0)
+    # 창고 뒷벽: 배달 달력, 빗자루와 쓰레받기
+    with r.place(3.86,0,BACK1,180):
+        r.thin = True; r.face('pic',(-.13,1.36,.004),(.27,0,0),(0,.378,0),uv=at['calendar']); r.face('pic',(.20,1.50,.004),(.20,0,0),(0,.15,0),uv=at['note']); r.thin = False
+        r.tube('wood',[(.33,.30,.10),(.35,1.42,.035)],.012,PALE,9,caps=True)
+        with r.place(.33,.02,.10,0,0,2):
+            for i in range(26): c = (i%13-6)/6; r.tube('cloth',[(c*.022,.30,.012*(i//13)-.006),(c*.075,.13,.02*(i//13)-.01),(c*.115+g.uniform(-.006,.006),g.uniform(0,.02),.026*(i//13)-.012)],.0055,['b08d4e','c09a58','9c7a40'][i%3],5)
+            for q in (.225,.265): r.box('cloth',0,q,0,.085-.6*(q-.225),.012,.040,'8c4230',.003)
+    # 전선관과 스위치 상자, 두꺼비집
+    r.tube('metal',[(3.60,HIGH-.02,BACK0+.022),(3.60,1.42,BACK0+.022)],.010,'8d938f',9)
+    r.box('gloss',3.60,1.28,BACK0+.020,.075,.13,.040,'cfc8b4',.006,'z'); r.box('gloss',3.60,1.325,BACK0+.044,.022,.040,.010,'8f8a7c',.002)
+    with r.place(S0,0,9.13,90): r.box('wood',0,1.66,.012,.36,.46,.024,'6f5840',.004,'z'); r.box('gloss',0,1.74,.060,.27,.31,.075,'c4bfae',.012); r.box('gloss',0,1.78,.100,.10,.09,.012,'2a2724',.003); r.tube('metal',[(0,2.05,.045),(0,HIGH-.02,.045)],.013,'8d938f',9); r.box('paper',.0,1.95,.0985,.18,.05,.001,'e6dfca',0)
+    # 얇은 서까래
+    for x in np.linspace(S0+.30,S1-.30,8): r.box('wood',x,HIGH-.055,(BACK0+BACK1)/2,.05,.055,BACK1-BACK0,'5d4835',.003,'zZY',grain='z')
+    # 바닥에 흘린 콩
+    for i in range(46):
+        a = g.uniform(0,6.28); d = .30+.34*g.random()**2; c = (3.27,6.42) if i<30 else (S1-.36,7.9); x,z = c[0]+d*np.cos(a),c[1]+d*np.sin(a)
+        if S0<x<S1-.04 and BACK0+.03<z<BACK1: r.lathe('gloss',x,.0,z,[(.001,0),(.006,.002),(.006,.005),(.001,.007)],['3a2114','4c2c18'][i%2],6)
+
+
 def store(r,at):
     """창고. 볶는 기계와 콩 자루, 부품 상자"""
     rng = np.random.default_rng(31)
@@ -327,7 +408,9 @@ def store(r,at):
             for y in (.12,.64,1.16,1.68):
                 r.box('metal',0,y,0,w,.026,d,'7d8481',.003); q = -w/2+.04
                 while q<w/2-.24:
-                    k = g.uniform(.24,.42); k = min(k,w/2-.04-q); t = g.uniform(.20,.42); r.box('card',q+k/2,y+.026,g.uniform(-.02,.02),k-.012,t,d-.08,['b08d5e','a5835a','9c8a68','6f7f82','c0a478'][int(g.integers(5))],.005,'y')
+                    k = g.uniform(.24,.42); k = min(k,w/2-.04-q); t = g.uniform(.20,.42); r.box('card',q+k/2,y+.026,g.uniform(-.02,.02),k-.012,t,d-.08,(c:=['b08d5e','a5835a','9c8a68','6f7f82','c0a478'][int(g.integers(5))]),.006,'y')
+                    # 가운데로 만나는 뚜껑과 붙인 테이프, 손잡이 구멍
+                    m = q+k/2; e = d/2-.040; r.decal = True; r.face('paper',(m-.023,y+.026+t*.70,e+.0215),(.046,0,0),(0,t*.30-.004,0),'c8b07a'); r.face('paper',(m-.04,y+.026+t*.42,e+.0215),(.08,0,0),(0,.022,0),'2a2119') if t>.30 else None; r.decal = False
                     if g.random()<.6: r.face('pic',(q+k/2-.07,y+.07,d/2-.0155),(.14,0,0),(0,.079,0),uv=at[['parts','lens','bean'][int(g.integers(3))]])
                     q += k
             r.solid(-w/2,-d/2,w/2,d/2)
@@ -340,12 +423,11 @@ def store(r,at):
         r.lathe('steel',-.05,1.16,0,[(.05,0),(.06,.06),(.17,.26),(.18,.27)],'a9aca8',20); r.lathe('steel',.52,.44,0,[(.001,0),(.21,.01),(.22,.10),(.21,.10),(.20,.02)],'a9aca8',24); r.lathe('paint',.52,.47,0,[(.20,0),(.12,.022),(.001,.028)],'3a2114',18); r.tube('metal',[(.52,0,0),(.52,.44,0)],.03,IRON,10)
         r.tube('steel',[(-.30,1.08,-.10),(-.42,1.30,-.18),(-.42,HIGH,-.18)],.05,'8f9390',14)
         r.solid(-.48,-.30,.76,.30)
-    # 콩 자루
-    for x,z,s,a in ((S0+.34,6.24,1.,10),(S1-.34,8.15,1.,50),(S1-.30,7.62,.85,-15)):
-        with r.place(x,0,z,a):
-            t = np.linspace(0,2*np.pi,25); prof = [(.05,.0),(.23,.02),(.27,.16),(.26,.36),(.21,.50),(.12,.56),(.15,.64)]; p = np.array([[[q*s*np.cos(-k)*(1.12+.05*np.sin(3*k+j)),y*s,q*s*np.sin(-k)*(.86+.05*np.cos(4*k+j))] for k in t] for j,(q,y) in enumerate(prof)])
-            n = np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)); n /= np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-9); n[:,-1] = n[:,0]; r.grid('cloth',p,n,np.stack(np.meshgrid(t*.25,np.array(prof)[:,1]),-1),'a88a5c')
-            r.face('pic',(-.10*s,.17*s,.262*s),(.20*s,0,0),(0,.113*s,0),uv=at['bean']); r.solid(-.28*s,-.25*s,.28*s,.25*s)
+    # 콩 자루. 무게로 아래가 퍼지고 노끈으로 묶은 목에 주름이 모인다.
+    for k,(x,z,s,a) in enumerate(((S0+.36,6.24,1.,10),(S1-.36,8.15,1.,50),(S1-.33,7.60,.85,-15))): sack(r,at,x,z,s,a,40+k)
+    for q in (-.62,-.44,-.26,-.08): r.box('worn',S1+q,.012,7.87,.13,.016,1.10,'8e7450',.003,grain='z')
+    r.solid(S1-.69,7.32,S1,8.42)
+    for q in (7.42,8.32): r.box('worn',S1-.35,0,q,.68,.014,.07,'7d6545',.002)
     # 벽에 세운 사다리와 삼각대, 양동이
     for s in (-.17,.17): r.box('wood',S1-.10,0,6.55+s,.05,2.2,.035,PALE,.003,'y',grain='y')
     for i in range(6): r.box('wood',S1-.10,.30+.34*i,6.55,.035,.03,.32,PALE,.003,grain='z')
@@ -365,7 +447,7 @@ def panes(r):
 
 
 def build(r,at):
-    shell(r,at); openings(r,at); counter(r,at); backbar(r,at); shelves(r,at); walls(r,at); store(r,at); panes(r); lights = lamps(r)
+    shell(r,at); openings(r,at); counter(r,at); backbar(r,at); shelves(r,at); walls(r,at); store(r,at); lived(r,at); panes(r); lights = lamps(r)
     a,b = GATE
     # 젖빛 유리는 바깥 빛을 고르게 퍼뜨린다. 진열장 뒤와 차양 밑은 그만큼 어둡다.
     lights += [dict(kind=3,o=(a+.10,.52,.122),u=(b-a-.2,0,0),v=(0,1.46,0),n=(0,0,1),rgb=(.42,.44,.46)),dict(kind=3,o=(a,2.14,.122),u=(b-a,0,0),v=(0,.26,0),n=(0,0,1),rgb=(.30,.31,.33)),

@@ -10,11 +10,12 @@ const STEP_HIGH := [38.75,38.05,37.25,36.35,35.3]
 const STEP_LOW := [36.5,35.9,35.0,33.9,32.4]
 ## 남쪽 낭떠러지의 흰 난간이 선 턱의 윗면
 const RAIL := [Vector3(281.2,36.70,-265.85),Vector3(282.9,36.62,-266.75),Vector3(284.4,36.55,-267.05),Vector3(285.75,35.25,-265.75),Vector3(287.1,35.05,-264.92),Vector3(289.1,33.95,-264.25),Vector3(289.85,33.80,-263.85),Vector3(291.5,32.90,-262.95),Vector3(293.1,32.05,-262.1)]
-const BLIND := "c9824a"
+const WornSteps := preload("res://world/districts/east/WornSteps.gd")
 const DARK_WOOD := "w#3f2f26"
 
 func build_fork(village: Node3D,height: Callable) -> void:
 	start(village,height,"ForkGear",1200)
+	worn_steps()
 	block_bank()
 	close("ForkBank_")
 	east_side()
@@ -29,7 +30,7 @@ func build_fork(village: Node3D,height: Callable) -> void:
 	close("ForkLow_")
 	wall = Transform3D.IDENTITY
 	seams()
-	poles_and_pipes()
+	guard_pipes()
 	fork_green()
 	finish_cards("ForkLeaves",70.)
 	finish_masses("ForkGreen")
@@ -41,11 +42,52 @@ func build_fork(village: Node3D,height: Callable) -> void:
 func block_skin(tint: String) -> StandardMaterial3D:
 	return gen("p_split_block",1.6,true,tint)
 
+# --- 닳은 계단 --------------------------------------------------------------
+
+func worn_steps() -> void:
+	var steps := WornSteps.new(41)
+	# 북쪽 능선으로 오르는 돌계단(shrine_rise.py)
+	steps.run([Vector2(284.30,269.42),Vector2(282.53,269.16)],36.61,[
+		[Vector2(284.37,270.06),Vector2(282.53,269.88),0,36.64],[Vector2(284.20,273.68),Vector2(282.32,273.04),9,38.17],
+		[Vector2(282.14,277.47),Vector2(280.32,276.47),9,39.72],[Vector2(281.49,278.68),Vector2(279.66,277.68),3,40.27],
+		[Vector2(280.46,280.58),Vector2(278.59,279.62),2,40.54],[Vector2(279.91,281.66),Vector2(278.03,280.72),0,40.59],
+		[Vector2(278.04,285.77),Vector2(276.09,284.91),18,43.75],[Vector2(277.73,286.46),Vector2(275.78,285.60),0,43.75]])
+	# 사거리로 내려가는 부채꼴 계단(four_steps.py의 west)
+	steps.run([Vector2(295.45,265.21),Vector2(295.45,263.24)],31.74,[
+		[Vector2(293.18,264.35),Vector2(293.18,262.16),0,31.97],[Vector2(290.72,266.02),Vector2(289.73,263.96),11,33.91],
+		[Vector2(289.91,266.35),Vector2(289.03,264.36),0,33.95],[Vector2(288.09,266.93),Vector2(287.04,265.02),7,35.08],
+		[Vector2(286.76,267.88),Vector2(285.68,265.86),0,35.18],[Vector2(284.30,269.42),Vector2(284.30,267.16),8,36.55],
+		[Vector2(283.1,269.32),Vector2(283.1,267.24),0,36.61]])
+	# 사거리 참과 남쪽 신사 뒷길, 동쪽과 북쪽으로 갈라지는 계단
+	steps.run([Vector2(297.85,263.24),Vector2(295.45,263.24)],31.74,[[Vector2(297.85,265.21),Vector2(295.45,265.21),0,31.74]])
+	steps.run([Vector2(295.45,263.24),Vector2(297.85,263.24)],31.74,[
+		[Vector2(298.29,259.06),Vector2(300.64,259.06),24,27.55],[Vector2(298.58,258.55),Vector2(300.86,258.55),0,27.55],
+		[Vector2(299.28,256.73),Vector2(301.40,256.73),7,26.43]])
+	steps.run([Vector2(297.85,263.24),Vector2(297.85,265.21)],31.74,[
+		[Vector2(298.51,263.73),Vector2(298.51,265.77),0,31.74],[Vector2(301.44,266.05),Vector2(301.44,268.35),8,30.46],
+		[Vector2(302.82,267.34),Vector2(301.56,268.89),0,30.32]])
+	steps.run([Vector2(297.85,265.21),Vector2(295.45,265.21)],31.74,[[Vector2(296.59,267.99),Vector2(294.5,267.99),10,33.34]])
+	var node := MeshInstance3D.new()
+	node.name = "ForkWornSteps"
+	node.mesh = steps.mesh()
+	var skin := gen("p_conc_pebbled",1.2,true)
+	skin.vertex_color_use_as_albedo = true
+	skin.normal_scale = 1.2
+	skin.albedo_color = Color(.80,.78,.73)
+	node.material_override = skin
+	add_child(node)
+
 # --- 서쪽 옹벽 --------------------------------------------------------------
 
 func block_bank() -> void:
 	var low := BLOCK_LINE.map(func(p: Vector2) -> float: return up_y(p.x)-.4)
-	strip_sheet(BLOCK_LINE,low,BLOCK_HIGH,1.,.16,block_skin("a9a598"),"ForkBlocks")
+	var face := CarvedWall.new(BLOCK_LINE,low,BLOCK_HIGH,1.,.16,31,.62)
+	face.tones = ["a6a294","9c988b","aea998","928f84","a19c8c","989587"]
+	face.mud = Color(.30,.29,.25)
+	face.backing()
+	face.drip = .5
+	face.courses(.405,.20,.006,.016)
+	face_up(face,"ForkBlocks")
 	for i in BLOCK_LINE.size()-1:
 		var a: Vector2 = BLOCK_LINE[i]
 		var c: Vector2 = BLOCK_LINE[i+1]
@@ -60,19 +102,29 @@ func block_bank() -> void:
 	sheet(cells,gen("p_conc_rough",2.6,true,"bdb6a4"),"ForkSlope")
 	# 집과 뒷마당이 앉는 단. 가장자리는 이웃 땅속까지 내린다.
 	prism([Vector2(281.2,273.8),Vector2(276.61,270.77),Vector2(271.6,267.0),Vector2(267.4,265.3),Vector2(261.9,274.2),Vector2(268.9,279.3),Vector2(275.8,283.6),Vector2(277.9,278.9)],34.5,39.76,"s#7b7768")
-	# 모서리의 막돌과 옹벽 끝
-	for i in 9:
-		var p := Vector3(282.42+.10*sin(i*2.),36.55+i*.26,-271.25-.22*(i%3))
-		piece(p,Vector3(.42,.30,.46),["s#8a8272","s#7a7264","s#9a917f"][i%3],Basis(Vector3.UP,i*1.3)*Basis(Vector3.RIGHT,.2*sin(i*4.)))
-	# 돌계단 서쪽을 받치는 막돌담
-	var rise := [Vector2(282.42,271.4),Vector2(281.75,273.7),Vector2(280.6,275.2)]
-	strip_sheet(rise,[36.6,37.4,38.4],[38.9,40.0,40.25],1.,.05,gen("p_stone_rubble",2.2,true,"c9c0ae"),"ForkRise")
+	# 돌계단 서쪽에 쌓은 누런 막돌담과 그 위를 채운 흙
+	var rise := [Vector2(282.38,270.7),Vector2(282.24,273.0),Vector2(281.35,274.75),Vector2(280.75,275.85)]
+	var rise_high := [38.75,39.45,39.95,40.2]
+	var stones := CarvedWall.new(rise,[36.4,37.5,38.6,39.2],rise_high,-1.,.10,47,.32)
+	stones.tones = ["cdb993","bfab88","d2c19f","b3a58c","c4b394","aba08c"]
+	stones.backing()
+	stones.fill(.36,[],.010,.060)
+	face_up(stones,"ForkRise")
+	var hold := [Vector2(281.5,271.0),Vector2(281.0,273.7),Vector2(280.45,274.75),Vector2(280.0,275.6)]
+	var hold_high := [38.85,39.72,39.76,39.95]
+	var fill := []
+	for i in 3:
+		var q := [rise[i],rise[i+1],hold[i+1],hold[i]]
+		fill.append([[Vector3(q[0].x,rise_high[i]+.01,-q[0].y),Vector3(q[1].x,rise_high[i+1]+.01,-q[1].y),Vector3(q[2].x,hold_high[i+1],-q[2].y),Vector3(q[3].x,hold_high[i],-q[3].y)],q])
+	sheet(fill,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),"ForkRiseSoil")
 
 # --- 돌계단 동쪽 ------------------------------------------------------------
 
 func east_side() -> void:
 	# 갈색 골함석 울타리
 	var line := [Vector2(283.95,272.9),Vector2(283.05,275.2),Vector2(281.95,277.6)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 2:
 		var turn := turn_of(line[i],line[i+1])
 		for k in 3:
@@ -80,27 +132,43 @@ func east_side() -> void:
 			var foot := lerpf(37.75,40.55,(p.y-272.9)/4.7)
 			# 비탈을 따라 윗면이 기울게 비튼다.
 			var skew := Basis(turn.x+Vector3.UP*.60,turn.y,turn.z)
-			piece(Vector3(p.x,foot+.65,-p.y),Vector3(.87,2.5,.03),"n#8a5242",skew)
-			piece(Vector3(p.x,foot+1.91,-p.y),Vector3(.88,.05,.07),"6b4636",skew)
+			tin_sheet(tool,Vector3(p.x,foot-.60,-p.y)+turn.z*.010*(k%2),skew,.92,2.5,Color("96594a"))
+			piece(Vector3(p.x,foot+1.91,-p.y)+turn.z*.02,Vector3(.88,.05,.07),"6b4636",skew)
+			piece(Vector3(p.x,foot+.65,-p.y)+turn.z*.05,Vector3(.88,.06,.05),"w#5d4033",skew)
 			piece(Vector3(p.x,foot-.62,-p.y)+turn.z*.10,Vector3(.88,1.6,.24),"s#837e70",turn)
+	tin_up(tool,"ForkTin")
 	piece(Vector3(283.98,38.75,-272.85),Vector3(.09,2.9,.09),"5d4033")
 	# 단단이 내려가는 블록담
-	var skin := gen("p_block_stained",2.4,true)
 	for i in STEP_LINE.size()-1:
 		var a: Vector2 = STEP_LINE[i]
 		var c: Vector2 = STEP_LINE[i+1]
 		var turn := turn_of(a,c)
-		var parts := maxi(1,roundi(a.distance_to(c)/1.2))
+		var parts := maxi(1,roundi(a.distance_to(c)/1.22))
 		for k in parts:
 			var p := a.lerp(c,float(k)/parts)
 			var q := a.lerp(c,float(k+1)/parts)
 			var fall: float = (STEP_HIGH[i+1]-STEP_HIGH[i] if i<4 else -1.0)
 			var top := snappedf(STEP_HIGH[i]+fall*(k+.5)/parts,.20)
-			for side: float in [-.075,.075]:
-				var off := Vector2(turn.z.x,-turn.z.z)*side
-				strip_sheet([p+off,q+off],[STEP_LOW[i]-1.5,STEP_LOW[i]-1.5],[top,top],signf(side),0.,skin,"ForkEastBlocks")
-			piece(Vector3((p.x+q.x)*.5,top+.02,-(p.y+q.y)*.5),Vector3(p.distance_to(q)+.02,.06,.20),"s#66635a",turn)
-			piece(Vector3(q.x,(top+STEP_LOW[i]-1.)*.5,-q.y),Vector3(.03,top-STEP_LOW[i]+1.,.16),"s#4c4a44",turn)
+			var low: float = STEP_LOW[i]-1.0
+			for side: float in [-1.,1.]:
+				var off := Vector2(turn.z.x,-turn.z.z)*.062*side
+				var face := CarvedWall.new([p+off,q+off],[low,low],[top,top],-side,0.,60+i*7+k,.46)
+				face.tones = ["b7b09c","a39d88","c4bca6","989280","ada48e","bdb39a"]
+				face.rise = top-low-1.3
+				face.mud = Color(.33,.31,.25)
+				face.drip = .42
+				face.courses(p.distance_to(q)/3.,.20,.0055,.011)
+				face_up(face,"ForkEastBlocks","p_conc_pebbled",1.2)
+			var mid := (p+q)*.5
+			piece(Vector3(mid.x,(top+low)*.5-.01,-mid.y),Vector3(p.distance_to(q)-.004,top-low-.02,.098),"s#45423a",turn)
+			# 구멍을 낸 덮개 블록
+			for m in 3:
+				var r := p.lerp(q,(m+.5)/3.)
+				var long := p.distance_to(q)/3.-.012
+				for side: float in [-1.,1.]:
+					piece(Vector3(r.x,top+.045,-r.y)+turn.z*side*.057,Vector3(long,.09,.030),"s#8f8a79",turn)
+				for x: float in [-.5,-.17,.17,.5]:
+					piece(Vector3(r.x,top+.045,-r.y)+turn.x*x*(long-.03),Vector3(.030,.088,.10),"s#878271",turn)
 	# 계단과 담 사이의 시멘트 턱
 	span(Vector3(284.46,36.28,-268.95),Vector3(284.30,37.86,-272.7),.26,.50,"7b776c")
 	# 계단과 갈색 집 사이의 흙
@@ -111,8 +179,6 @@ func east_side() -> void:
 		var cell := [inner[i],inner[i+1],outer[i+1],outer[i]]
 		cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
 	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),"ForkSideSoil")
-	# 계단 턱을 따라 내려오는 흰 배수관
-	gear.pipe([Vector3(283.75,38.1,-273.4),Vector3(284.28,36.95,-270.9),Vector3(284.42,36.72,-269.6),Vector3(286.0,35.45,-268.35)],.045,"d8d9d4",false)
 	# 앞뜰의 흙
 	prism([Vector2(284.6,270.6),Vector2(284.6,273.6),Vector2(287.2,273.0),Vector2(291.6,268.9),Vector2(292.7,265.3),Vector2(290.,267.05),Vector2(288.,267.6),Vector2(286.2,268.85)],31.0,34.6,"s#4f5a35")
 	prism([Vector2(284.62,270.9),Vector2(284.5,275.6),Vector2(287.4,273.0),Vector2(288.4,270.4),Vector2(286.3,269.3)],33.0,36.6,"s#4f5a35")
@@ -137,7 +203,7 @@ func blind_house() -> void:
 	b(4.72,43.1,.06,1.05,1.75,.06,"w#8a5a38")
 	for x: float in [4.18,5.26]:
 		b(x,42.2,.07,.07,5.0,.08,DARK_WOOD)
-	# 위층의 긴 창과 난간, 주황 발
+	# 위층의 긴 창과 난간. 발과 빨래, 실외기는 LaneGoods.gd 가 단다.
 	b(2.0,43.45,.03,3.55,1.75,.05,"33383a")
 	for x: float in [.25,1.12,2.0,2.88,3.75]:
 		b(x,43.45,.08,.055,1.75,.06,DARK_WOOD)
@@ -149,15 +215,6 @@ func blind_house() -> void:
 	b(2.0,42.40,.42,3.65,.05,.05,"b9b6aa")
 	for i in 5:
 		b(.25+i*.875,42.40,.24,.05,.05,.40,"8f8c82")
-	for q: Array in [[.98,1.42,1.06],[2.42,1.30,.96]]:
-		for k in 22:
-			if (k+1)*.048>q[2]:
-				break
-			b(q[0],44.24-k*.048,.36+.0045*k,q[1],.030,.012,[BLIND,"b9713d","d39456"][(k*5)%3])
-	# 널어 둔 흰 수건
-	b(1.75,42.75,.45,.55,.60,.02,"e8e7e0")
-	b(3.35,42.80,.45,.42,.52,.02,"cfd8dc")
-	hang("ac_slat",4.72,43.98,.10)
 	# 동쪽 옆벽과 원래의 미닫이. x는 북으로
 	frame(BLIND_A+BLIND_X*W,Vector3(-.5553,0,-.8317))
 	b(3.62,41.38,.03,1.75,2.20,.05,"3b2d25")
@@ -210,10 +267,6 @@ func hut() -> void:
 	prism([at(.05,-7.5),at(W-.05,-7.5),at(W-.05,-.05),at(.05,-.05)],37.6,40.42,"n#6b4238")
 	timber_window(3.9,39.25,1.0,.75)
 	b(1.6,38.65,-.02,.85,1.95,.06,"w#6b4a35")
-	for q: Array in [[5.0,37.7],[5.75,37.7]]:
-		b(q[0],q[1]+.4,.35,.05,1.7,.05,"b3b7b6")
-	for i in 5:
-		b(5.375,37.55+i*.33,.35,.75,.045,.05,"b3b7b6")
 	hip_tiles(-.80,W+.80,-8.35,.80,2.3,W-2.3,-5.6,-2.0,40.35,42.05,Color(.36,.255,.20))
 	gable_roof(W*.5,.95,42.75,42.05,-6.0,-1.55,"8f5b45","6b4636")
 	pipe_at([Vector3(-.7,40.30,.88),Vector3(W+.7,40.24,.88)],.036,"8f928e")
@@ -246,18 +299,18 @@ func hut() -> void:
 	wall = Transform3D.IDENTITY
 
 ## 두 줄 사이를 흙으로 잇는다. right는 left를 따라 걸을 때 오른쪽에 있는 줄이다.
-func soil_strip(left: Array,right: Array,title: String) -> void:
+func soil_strip(left: Array,right: Array,title: String,skin: Material = null) -> void:
 	var cells := []
 	for i in left.size()-1:
 		var cell := [left[i],left[i+1],right[i+1],right[i]]
 		cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
-	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),title)
+	sheet(cells,skin if skin else bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),title)
 
 ## 옛 집터와 옹벽을 걷은 자리에서 계단·담 옆으로 바다가 비치던 틈
 func seams() -> void:
 	# 사거리로 내려가는 계단의 북쪽. 블록담 밑까지
-	soil_strip([Vector3(284.75,36.3,-270.65),Vector3(285.7,35.85,-269.5),Vector3(286.9,35.15,-268.5),Vector3(287.9,34.9,-267.75),Vector3(288.7,34.65,-267.45),Vector3(290.1,33.75,-267.1),Vector3(291.3,33.4,-266.3),Vector3(293.0,31.95,-265.1),Vector3(295.1,31.74,-265.05)],
-		[Vector3(284.3,36.35,-269.0),Vector3(285.2,35.85,-268.6),Vector3(286.4,35.15,-267.8),Vector3(287.4,34.9,-267.15),Vector3(288.3,34.65,-266.6),Vector3(289.9,33.75,-266.1),Vector3(290.9,33.4,-265.6),Vector3(293.2,31.8,-264.2),Vector3(294.4,31.70,-264.5)],"ForkSeamNorth")
+	soil_strip([Vector3(284.75,36.95,-270.65),Vector3(285.7,36.55,-269.5),Vector3(286.9,35.75,-268.5),Vector3(287.9,35.25,-267.75),Vector3(288.7,34.65,-267.45),Vector3(290.1,33.75,-267.1),Vector3(291.3,33.4,-266.3),Vector3(293.0,31.95,-265.1),Vector3(295.1,31.74,-265.05)],
+		[Vector3(284.3,36.35,-269.0),Vector3(285.2,36.02,-268.6),Vector3(286.4,35.24,-267.8),Vector3(287.4,34.9,-267.15),Vector3(288.3,34.65,-266.6),Vector3(289.9,33.75,-266.1),Vector3(290.9,33.4,-265.6),Vector3(293.2,31.8,-264.2),Vector3(294.4,31.70,-264.5)],"ForkSeamNorth",bright("p_conc_pebbled",1.2,Color(.62,.61,.54)))
 	# 같은 계단의 남쪽. 둔덕의 윗자락에 묻는다.
 	soil_strip([Vector3(280.9,36.3,-266.2),Vector3(283.0,36.3,-267.45),Vector3(284.4,36.2,-267.3),Vector3(284.9,35.75,-266.95),Vector3(285.6,35.15,-266.3),Vector3(286.5,34.9,-265.7),Vector3(287.5,34.65,-265.2),Vector3(289.1,33.7,-264.65),Vector3(290.2,33.4,-264.1),Vector3(293.2,31.75,-262.5)],
 		[Vector3(281.1,35.9,-264.9),Vector3(283.0,35.7,-265.7),Vector3(284.6,34.85,-265.5),Vector3(285.3,34.5,-265.2),Vector3(285.7,34.2,-264.9),Vector3(286.2,34.0,-264.6),Vector3(287.1,33.6,-264.1),Vector3(288.6,33.1,-263.5),Vector3(289.7,32.7,-262.9),Vector3(292.6,31.3,-261.3)],"ForkSeamSouth")
@@ -326,28 +379,18 @@ func roofs_below() -> void:
 		b(1.1+i*1.55,33.2,.03,.5,.6,.05,"3a3d3c")
 	wall = Transform3D.IDENTITY
 
-# --- 전봇대, 흰 난간, 전선 --------------------------------------------------
+# --- 흰 난간 --------------------------------------------------
 
-func poles_and_pipes() -> void:
-	var foot := Vector3(281.98,36.5,-270.62)
-	gear.put("pole",Transform3D(Basis(Vector3.UP,1.45),foot))
-	for h: float in [1.55,2.1]:
-		tube(tubes,foot+Vector3.UP*h,.178,.34,"a5674e")
-	feet.append(foot)
-	# 신사 쪽 화단의 전봇대로 이어지는 전선과 집으로 들어가는 인입선
-	var near := Transform3D(Basis(Vector3.UP,1.45),foot)
-	var next := Transform3D(Basis(Vector3.UP,1.45),Vector3(294.6,32.2,-267.0))
-	gear.put("pole",next)
-	gear.link(near,next)
-	hang_wire(foot+Vector3(-.2,7.3,0),Vector3(242.4,40.6,-261.15),.9)
-	hang_wire(foot+Vector3(-.1,6.9,0),Vector3(280.9,44.7,-273.6),.10)
-	hang_wire(foot+Vector3(.15,6.7,0),Vector3(284.2,40.5,-277.2),.15)
+func guard_pipes() -> void:
 	# 남쪽 낭떠러지의 흰 가드 파이프. 부채꼴 계단을 따라 내려간다.
 	var rail := RAIL
 	for h: float in [.30,.56,.82]:
 		gear.pipe(rail.map(func(p: Vector3) -> Vector3: return p+Vector3.UP*h),.028,"e6e8e6",false)
 	for i in rail.size():
 		gear.pipe([rail[i]-Vector3.UP*.35,rail[i]+Vector3.UP*.82],.032,"dfe1df",false)
+	# 옹벽 모서리와 돌계단 사이의 시멘트 바닥
+	var apron := [Vector2(281.2,269.6),Vector2(281.2,270.95),Vector2(282.62,271.1),Vector2(282.62,269.2)]
+	sheet([[apron.map(func(p: Vector2) -> Vector3: return Vector3(p.x,36.635,-p.y)),apron]],bright("p_conc_pebbled",1.2,Color(.80,.78,.72)),"ForkApron")
 	# 돌계단 참과 비탈길 사이의 세모난 틈
 	prism([Vector2(281.9,266.6),Vector2(282.2,267.6),Vector2(284.4,267.5),Vector2(284.5,266.95),Vector2(282.9,266.65)],35.2,36.575,"8f8b80")
 	# 난간 밑의 콘크리트 턱

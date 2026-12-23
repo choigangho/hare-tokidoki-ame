@@ -7,7 +7,8 @@ from science import DARK,STEEL
 from boiler import iron_door
 from backstairs_art import WIDE as PANEL,TALL as PANEL_H
 
-SUN = (0,-1,0)      # 젖빛 지붕이라 볕이 바로 들지 않는다. 위로 두면 지붕을 뺀 채 재어 디딤판이 하얗게 탄다.
+SUN = (.12,.97,-.20)
+HAZE = .16                               # 젖빛 지붕을 지나며 옅어진 볕. 지붕은 빛 계산에서 빠지므로 그대로 두면 디딤판이 하얗게 탄다.
 W = 1.36
 RISE,RUN = .179,.27
 FLIGHTS = (17,16,17)

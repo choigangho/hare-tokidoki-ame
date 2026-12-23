@@ -36,6 +36,7 @@ class Room:
         self.spin = np.eye(3)
         self.object = 'room'
         self.thin = False
+        self.decal = False   # 테이프나 글씨처럼 면에 딱 붙은 것. 밑의 면에 그늘을 지우지 않는다
         self.recent = []     # 상자 하나가 막 만든 면들
 
     # 가구를 만들 자리를 옮긴다. with room.place(...): 안에서는 가구 기준 좌표를 쓴다.
@@ -66,7 +67,7 @@ class Room:
         base = part['count']
         color = np.broadcast_to(linear(tint),(rows*cols,3))
         j,i = np.mgrid[0:rows,0:cols]
-        self.charts.append(dict(w=w,h=h,p=p,n=n,thin=self.thin,key=(self.object,mat),
+        self.charts.append(dict(w=w,h=h,p=p,n=n,thin=self.thin,decal=self.decal,key=(self.object,mat),
                                 base=base,st=np.stack([i/max(cols-1,1),j/max(rows-1,1)],-1).reshape(-1,2)))
         part['p'].append(p.reshape(-1,3)); part['n'].append(n.reshape(-1,3)); part['uv'].append(np.asarray(uv,float).reshape(-1,2))
         part['c'].append(color); part['m'].append(np.full(rows*cols,len(self.charts)-1))
