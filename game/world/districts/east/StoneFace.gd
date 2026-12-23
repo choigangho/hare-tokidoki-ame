@@ -397,7 +397,7 @@ vec3 chips(vec2 p,out float bump) {
 	}
 	float k = toss(mine+91.);
 	bump = k<.24 ? 0. : .5+.5*k;
-	return k<.20 ? vec3(.42,.41,.41) : (k<.45 ? vec3(1.10,.94,.85) : (k<.75 ? vec3(.98,.96,.93) : vec3(1.34,1.32,1.28)));
+	return k<.20 ? vec3(.52,.51,.51) : (k<.45 ? vec3(1.10,.94,.85) : (k<.75 ? vec3(.98,.96,.93) : vec3(1.34,1.32,1.28)));
 }
 void fragment() {
 	vec2 p = face.y>.6 ? at.xz : (face.x>face.z ? at.zy : at.xy);
