@@ -291,12 +291,6 @@ void fragment() {
 
 # 가지마다 납작한 잎 뭉치를 단 정원 소나무. 줄기는 두 번 휘고 뭉치는 작은 덩어리 여럿으로 나눈다.
 func garden_pines(trees: Array) -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 1.
-	ball.height = 2.
-	ball.radial_segments = 14
-	ball.rings = 7
-	var lumps: Array[Transform3D] = []
 	for tree: Array in trees:
 		var foot: Vector3 = tree[0]
 		var size: float = tree[1]
@@ -321,34 +315,19 @@ func garden_pines(trees: Array) -> void:
 				var off := Vector3(cos(m*1.9+k),0,sin(m*1.9+k))*(.30*size if m else 0.)
 				var r := rng.randf_range(.27,.38)*size
 				var center := tip+off+Vector3.UP*rng.randf_range(-.03,.06)*size
-				lumps.append(Transform3D(Basis.from_scale(Vector3(r*.74,r*.30,r*.74)),center))
-				# 솔잎은 다발째 위와 바깥으로 벌어진다.
-				for q in 46:
+				# 솔잎은 다발째 위와 바깥으로 벌어진다. 올려다보면 드러나던 속의 공은 빼고 옆과 아래에도 두른다.
+				for q in 52:
 					var a := rng.randf()*TAU
 					var h := sqrt(rng.randf())
-					var up := sqrt(maxf(0.,1.-h*h))*(1. if rng.randf()<.62 else -.75)
-					var out := Vector3(cos(a)*h,maxf(up,.05)*.9+.25,sin(a)*h).normalized()
+					var up := sqrt(maxf(0.,1.-h*h))*(1. if q%5<3 else -.8)
+					var out := Vector3(cos(a)*maxf(h,.35),up*.9+.25 if up>0. else up*.35,sin(a)*maxf(h,.35)).normalized()
 					var side := out.cross(Vector3(sin(a*3.),.1,cos(a*3.))).normalized()
 					var tuft := rng.randf_range(.095,.145)*size
 					card(center+Vector3(cos(a)*h*r*.92,up*r*.38,sin(a)*h*r*.92),Vector3(tuft,tuft,tuft),NEEDLES[q%4],Basis(side,out,side.cross(out)))
-	var core := MultiMesh.new()
-	core.transform_format = MultiMesh.TRANSFORM_3D
-	core.mesh = ball
-	core.instance_count = lumps.size()
-	for i in lumps.size():
-		core.set_instance_transform(i,lumps[i])
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("20331a")
-	mat.roughness = 1.
-	var node := MultiMeshInstance3D.new()
-	node.name = "GardenPines"
 	var shapes := {}
 	for tint in NEEDLES:
 		shapes[tint] = "needles"
 	finish_cards("PineNeedles",80.,shapes)
-	node.multimesh = core
-	node.material_override = mat
-	add_child(node)
 
 # 마디 없이 휘어 오르는 소나무 줄기. 밑동은 조금 벌어진다.
 func pine_trunk(spine: Array,low: float,high: float) -> void:
