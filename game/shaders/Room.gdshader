@@ -155,6 +155,22 @@ void fragment() {
 		base *= .72+.50*hash(floor(cell)+3.);
 		base *= .88+.24*noise(uv*60.);
 		base = mix(base,vec3(.30,.28,.25),joint*.8);
+	} else if(kind==17) {
+		// 마대. 굵기가 고르지 않은 올이 5mm 간격으로 엇갈린다. 멀어지면 올은 옅어지고 굵은 올의 줄만 남는다.
+		vec2 q = uv+vec2(noise(uv*vec2(9.,30.)),noise(uv*vec2(30.,9.)+5.))*.0035;
+		vec2 cell = q/.005;
+		vec2 id = floor(cell);
+		vec2 f = fract(cell)-.5;
+		float warp = mod(id.x+id.y,2.);
+		float across = mix(f.y,f.x,warp);
+		float along = mix(f.x,f.y,warp);
+		float yarn = (1.-smoothstep(.22,.52,abs(across)+.10*hash(id)))*(1.-.45*smoothstep(.20,.50,abs(along)));
+		float show = clamp(1.5-px/.005*1.6,0.,1.);
+		base *= mix(1.,.46+.78*yarn,show);
+		float slub = noise(q*vec2(120.,5.))*.5+noise(q*vec2(5.,120.)+3.)*.5;
+		base *= .62+.76*slub;
+		// 쓸려 바랜 자리와 손때
+		base *= .84+.32*noise(uv*vec2(7.,5.)+1.);
 	}
 	float day_side = 1.;
 	vec4 lamp = lamps(spot);
