@@ -30,9 +30,10 @@ float finish_noise(vec2 p) {
 }
 
 // 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
-float finish_open(vec3 p,vec3 n) {
+float finish_open(vec3 p,vec3 n,float far) {
 	if (finish_area.z==0.) return 1.;
 	vec2 at = p.xz+n.xz*.22;
+	if (far>.99) return step(textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.,p.y+1.7);
 	// 지붕이 높을수록 비가 멀리 들이쳐 마른 자리의 가장자리가 흐려진다.
 	float gap = textureLod(finish_cover,(at-finish_area.xy)*finish_area.z,0.).r-16.-p.y;
 	float spread = clamp(gap*.13,.2,1.1);
@@ -75,16 +76,19 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near);
 		rough = clamp(rough+detail.b*.12*near,.05,1.);
 	}
-	float wet = finish_wet>0. ? finish_wet*finish_open(p,n) : 0.;
+	float far = smoothstep(8.,40.,length(vertex));
+	float wet = finish_wet;
+	if (wet>0.) wet *= finish_open(p,n,far);
 	if (wet>0.) {
 		float flat_up = smoothstep(.55,.95,n.y);
 		// 낮고 평평한 곳에만 얕게 고인다. 벽은 세로로 젖은 줄이 진다.
-		float dip = .66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.);
 		// 지붕이나 비탈에는 고이지 않는다. 멀리서는 하얗게 뭉치므로 옅어진다.
-		float far = smoothstep(8.,40.,length(vertex));
 		float level = smoothstep(.975,.996,lie)*(1.-.85*far);
-		float pool = level*smoothstep(.54,.66,dip)*smoothstep(.35,1.,wet)*(1.-finish_drain);
-		float streak = flat_up<.5 ? smoothstep(.35,.75,finish_noise(q*vec2(6.,.5))) : 0.;
+		float pool = level*smoothstep(.35,1.,wet)*(1.-finish_drain);
+		if (pool>0.) pool *= smoothstep(.54,.66,.66*finish_noise(p.xz*.58)+.34*finish_noise(p.xz*1.9+7.));
+		float streak = .35;
+		if (flat_up<.5 && far<.99) streak = smoothstep(.35,.75,finish_noise(q*vec2(6.,.5)));
+		streak *= 1.-step(.5,flat_up);
 		float damp = wet*(n.y<-.3 ? 0. : mix(.35+.4*streak,1.,flat_up));
 		// 물을 먹는 재질일수록 짙어진다.
 		albedo *= mix(1.,mix(.88,.60,coarse),damp);
