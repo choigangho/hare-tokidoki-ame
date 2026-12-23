@@ -89,7 +89,10 @@ void fragment(){
 			float chips = texture(repair,p*.86).r;
 			float fill = texture(repair,p.yx*.34).r;
 			float fleck = clamp(.81+2.9*(chips-.19)+1.78*(fill-.19),.48,1.3);
-			ALBEDO = mix(vec3(.028,.026,.025),vec3(.084,.086,.092),joint)*fleck*(.78+.66*grain);
+			ALBEDO = mix(vec3(.028,.026,.025),vec3(.036,.038,.042),joint)*fleck*(.78+.66*grain);
+			// 둘레 차도(Ground.gdshader)와 같은 규칙
+			EMISSION = ALBEDO*.45;
+			SPECULAR = .18;
 		} else {
 			float dirt = smoothstep(.25,.43,dust+.26*(grain-.3));
 			ALBEDO = tint*tint*speck*mix(vec3(.83,.81,.77),vec3(.54,.50,.43),dirt);

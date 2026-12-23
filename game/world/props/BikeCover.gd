@@ -33,7 +33,7 @@ static func drape(parent: Node3D,place: Transform3D,tint := "85888b") -> void:
 		for k in N+1:
 			var t := PI*k/N
 			var side := -signf(cos(t))*pow(absf(cos(t)),.62)
-			var up := pow(sin(t),.55)*close
+			var up := pow(maxf(sin(t),0.),.55)*close
 			var hem := .13+.02*sin(x*9.+side*2.)
 			var y := lerpf(hem,top,up)
 			var low := 1.-up
