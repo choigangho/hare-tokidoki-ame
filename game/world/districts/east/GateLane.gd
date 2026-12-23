@@ -99,54 +99,6 @@ func lane_tiles() -> void:
 	for item: Array in [[304.95,230.6],[303.95,235.2]]:
 		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.3),Vector3(item[0],walk_y(item[1])+.032,-item[1])))
 
-# 크기가 제각각인 화강암을 맞물려 쌓은 석축. 돌은 재질(tools/world/lane_skins.py)로 그리고 면은 조금씩 배를 내민다.
-# low와 high는 꺾인 점마다의 높이, inward 쪽이 길을 보는 면, lean은 바닥이 앞으로 나온 거리, rows는 돌 단 수다.
-# near는 앞뒤로 이어지는 다른 석축의 점이다. 넣으면 두 석축이 모서리에서 틈 없이 만난다.
-func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: int,title: String,key := "p_stone_ishigaki",tint := "ffffff",near := []) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 7
-	noise.frequency = .55
-	var tall := 0.
-	for i in line.size():
-		tall += (high[i]-low[i])/line.size()
-	# 재질 한 장은 2.6 m에 다섯 단이다.
-	var skin := gen(key,clampf(tall/rows*5.,2.0,3.2),true,tint)
-	skin.normal_scale = 1.2
-	var run := absf(hash(title)%97)*.27
-	var outs := []
-	for i in line.size():
-		var from: Vector2 = line[i-1] if i>0 else (near[0] if near and near[0] else 2.*line[0]-line[1])
-		var to: Vector2 = line[i+1] if i<line.size()-1 else (near[1] if near and near[1] else 2.*line[i]-line[i-1])
-		var u: Vector2 = (line[i]-from).normalized()
-		var w: Vector2 = (to-line[i]).normalized()
-		var n := Vector2(-u.y,u.x)
-		var m := Vector2(-w.y,w.x)
-		outs.append((n+m)/maxf(1.+n.dot(m),.7)*inward)
-	var cells := []
-	for i in line.size()-1:
-		var a: Vector2 = line[i]
-		var c: Vector2 = line[i+1]
-		var long := a.distance_to(c)
-		var count := maxi(1,roundi(long/.45))
-		var spot := func(f: float,v: float) -> Vector3:
-			var y := lerpf(lerpf(low[i],low[i+1],f),lerpf(high[i],high[i+1],f),v)
-			var p := a.lerp(c,f)
-			var swell := .045+.05*noise.get_noise_3d(p.x*3.,y*3.,p.y*3.)
-			p += (outs[i] as Vector2).lerp(outs[i+1],f)*(swell+lean*(1.-v))
-			return Vector3(p.x,y,-p.y)
-		for k in count:
-			for j in 4:
-				var points := [spot.call(float(k)/count,j*.25),spot.call((k+1.)/count,j*.25),spot.call((k+1.)/count,(j+1)*.25),spot.call(float(k)/count,(j+1)*.25)]
-				var uvs := []
-				for q in 4:
-					uvs.append(Vector2(run+long*(k+(1. if q in [1,2] else 0.))/count,-points[q].y))
-				cells.append([points,uvs])
-		run += long
-		# 크게 꺾이는 모서리에서는 면을 나눠 빛이 꺾이게 한다.
-		if i==line.size()-2 or (c-a).normalized().dot((line[i+2]-c).normalized())<.9:
-			sheet(cells if inward>0. else turned(cells),skin,title)
-			cells = []
-
 func west_wall_high() -> void:
 	var low := WEST_LINE_G.map(func(p: Vector2) -> float: return walk_y(p.y)-.15)
 	var top := WEST_LINE_G.map(func(p: Vector2) -> float: return 25.36 if p.y<235. else 25.45)

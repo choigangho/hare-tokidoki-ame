@@ -33,6 +33,7 @@ func build_fork(village: Node3D,height: Callable) -> void:
 	fork_green()
 	finish_cards("ForkLeaves",70.)
 	finish_masses("ForkGreen")
+	finish_sprigs("ForkSprigs")
 	finish_tubes(tubes,12)
 	gear.finish()
 	close("ForkSmall_")

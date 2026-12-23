@@ -3,6 +3,8 @@
 - p_stone_yatsumi: 네모난 자연석을 비스듬히 쌓고 흰 모르타르로 메운 벽. 한 변 2.5 m로 이어 붙는다.
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
+- p_stone_aged: 비스듬히 쌓은 누런 막돌(N017). 틈이 좁고 흙과 이끼가 끼었으며 검은 물때가 앉았다. 한 변 3 m로 이어 붙는다.
+- p_conc_streaked: 검은 물때가 흘러내린 난간벽 시멘트(N017). 한 변 2.4 m로 이어 붙는다.
 - p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
 - p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
 - p_bank_mortar: 비탈에 바른 시멘트가 낡아 얼룩지고 군데군데 벗겨진 옹벽(N022). 가로세로 3 m, 세로 끝이 바닥이다.
@@ -190,6 +192,67 @@ def ishigaki():
     save('p_stone_ishigaki',joint*(1-mix)+color*mix,slope(height,metre,True))
 
 
+def aged():
+    n,size = 1024,3.
+    rng = np.random.default_rng(17)
+    metre = size/n
+    y,x = np.mgrid[0:n,0:n]*metre
+    x = x+.010*noise(rng,(n,n),[(24,1.),(6,.45)],True)
+    y = y+.010*noise(rng,(n,n),[(24,1.),(6,.45)],True)
+    step = size/5
+    seeds = np.array([((i+half)*step+rng.uniform(-.125,.125),(j+half)*step+rng.uniform(-.115,.115))
+        for i in range(5) for j in range(5) for half in (0.,.5)])%size
+    count = len(seeds)
+    many = np.concatenate([seeds+[a*size,b*size] for a in (-1,0,1) for b in (-1,0,1)])
+    p = np.stack([x,y],2).reshape(-1,2)
+    near = cKDTree(many).query(p,k=7)[1]
+    first = many[near[:,0]]
+    edge = np.full(len(p),9.)
+    for k in range(1,7):
+        away = many[near[:,k]]-first
+        gap = ((first+away*.5-p)*away).sum(1)/np.linalg.norm(away,axis=1)
+        h = np.clip(.5+.5*(edge-gap)/.022,0,1)
+        edge = edge*(1-h)+gap*h-.022*h*(1-h)
+    which = near[:,0]%count
+    inside = (edge-rng.uniform(.002,.006,count)[which]).reshape(n,n)
+    lean = rng.uniform(-.085,.085,(count,2))
+    tilt = ((p-first)*lean[which]).sum(1).reshape(n,n)
+    tones = np.array([[168,152,120],[152,140,114],[178,161,127],[140,132,112],[163,148,119],[150,143,126],[172,150,112],[134,128,113],[158,146,121],[172,142,106]],float)/255
+    tone = (tones[rng.permutation(np.arange(count)%len(tones))]*rng.uniform(.88,1.08,(count,1)))[which].reshape(n,n,3)
+    lump = noise(rng,(n,n),[(30,1.)],True)
+    chip = noise(rng,(n,n),[(10,1.),(4,.6)],True)
+    fine = noise(rng,(n,n),[(1.7,.8),(.7,.7)],True)
+    face = np.clip(inside/.040,0,1)
+    face = np.sqrt(np.clip(face*(2-face),0,1))
+    height = face*(.030+tilt+.005*lump+.0042*chip)+.0008*fine
+    color = tone*(1+.075*chip+.07*fine+.05*lump)[...,None]
+    # 검은 물때는 넓게 번지며 돌의 거친 자리부터 앉는다.
+    cloud = noise(rng,(n,n),[(75,1.),(24,.45)],True)
+    drip = gaussian_filter(rng.standard_normal((n,n)),(70,9),mode='wrap')
+    soot = np.clip(.42*cloud+.30*drip/drip.std()+.16*chip-.06,0,1)[...,None]*.80
+    color = color*(1-soot)+np.array([66,65,60],float)/255*(1+.10*fine)[...,None]*soot
+    color *= (1-.45*np.exp(-np.maximum(inside,0)/.013))[...,None]
+    moss = np.clip(noise(rng,(n,n),[(34,1.),(9,.4)],True)-.2,0,1)[...,None]
+    joint = (np.array([58,54,44],float)*(1-moss)+np.array([84,98,50],float)*moss)/255*(1+.15*fine)[...,None]
+    creep = moss*np.exp(-np.maximum(inside,0)/.014)[...,None]*.6
+    color = color*(1-creep)+np.array([92,104,56],float)/255*creep
+    mix = np.clip(inside/.005+.5,0,1)[...,None]
+    save('p_stone_aged',joint*(1-mix)+color*mix,slope(height,metre,True))
+
+
+def streaked():
+    n,size = 1024,2.4
+    rng = np.random.default_rng(18)
+    broad = noise(rng,(n,n),[(70,1.),(20,.5)],True)
+    grit = noise(rng,(n,n),[(2.4,.8),(.8,.8)],True)
+    wide = gaussian_filter(rng.standard_normal((n,n)),(150,16),mode='wrap')
+    thin = gaussian_filter(rng.standard_normal((n,n)),(110,4),mode='wrap')
+    soot = np.clip(.40*wide/wide.std()+.22*thin/thin.std()+.18*broad+.12,0,1)[...,None]*.78
+    color = np.array([160,156,145],float)/255*(1+.05*broad+.05*grit)[...,None]
+    color = color*(1-soot)+np.array([68,67,62],float)/255*(1+.08*grit)[...,None]*soot
+    save('p_conc_streaked',color,slope(.0009*grit+.002*broad,size/n,True))
+
+
 def blocks():
     n,size = 1024,2.4
     rng = np.random.default_rng(35)
@@ -332,6 +395,8 @@ if __name__=='__main__':
     wall()
     quoin()
     ishigaki()
+    aged()
+    streaked()
     blocks()
     rust()
     bank()
