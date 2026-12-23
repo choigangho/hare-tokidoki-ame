@@ -17,6 +17,8 @@ const PLACES := {
 		{at=Vector3(263.95,3.45,-80.81),reach=.95,enter=Vector3(3.9,0,.62),face=Vector3(-.15,0,1)},
 		{at=Vector3(254.55,3.11,-74.02),reach=.95,enter=Vector3(4.55,0,9.05),face=Vector3(-.1,0,-1)},
 	]},
+	# 목욕탕 뒤 보일러실. 바깥 문 자리를 정하면 gates 에 적는다.
+	boiler={origin=Vector3(179.962,16.30,-101.090),along=Vector3(-.99525,0,.09739),gates=[]},
 	# 학교 밑 통로 옆 앞마당의 유리문
 	gym={origin=Vector3(245.085,18.85,-178.399),along=Vector3(.9660,0,-.2585),gates=[
 		{at=Vector3(245.12,18.70,-170.95),reach=1.0,enter=Vector3(-1.89,-.15,8.95),face=Vector3(0,0,1)},

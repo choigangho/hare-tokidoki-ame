@@ -45,6 +45,39 @@ vec2 drops(vec2 uv) {
 	return clamp(sum,0.,1.);
 }
 
+float hash1(vec2 p) {
+	return hash2(p).x;
+}
+
+float drift(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p-i;
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash1(i),hash1(i+vec2(1,0)),f.x),mix(hash1(i+vec2(0,1)),hash1(i+vec2(1,1)),f.x),f.y);
+}
+
+// 체육관 아래 창에 어리는 바깥. 담과 덤불은 흐린 그늘로, 볕은 흔들리는 나뭇잎 그림자로 비친다.
+vec3 yard(vec2 uv) {
+	float x = spot.x+spot.z*.7;
+	vec2 sway = vec2(sin(TIME*.55+x*.8),cos(TIME*.43+x))*.05;
+	float bush = .72+.80*drift(vec2(x*.75,3.))+.22*drift(vec2(x*2.6,9.)+sway);
+	float low = 1.-smoothstep(bush-.26,bush+.30,spot.y);
+	// 나무 줄기 몇 개가 서로 다른 굵기로 선다.
+	float trunk = smoothstep(.66,.86,drift(vec2(x*1.15+.12*spot.y,21.)))*.42;
+	float leaf = drift(vec2(x,spot.y)*2.1+sway*3.)*.6+drift(vec2(x,spot.y)*5.3-sway*5.)*.4;
+	float patches = smoothstep(.36,.62,leaf);
+	vec3 sky = day*vec3(.104,.112,.114)*(.72+.28*smoothstep(.4,2.3,spot.y));
+	vec3 green = day*vec3(.024,.036,.022);
+	vec3 seen = mix(sky,green,clamp(low*.88+trunk*(1.-low)+.30*(1.-patches)*smoothstep(1.,2.2,spot.y),0.,1.));
+	// 남쪽 창에만 볕이 든다.
+	seen += sun*vec3(.066,.061,.047)*patches*step(16.,spot.z)*(1.-.62*low)*(1.-trunk);
+	// 눌러 만든 유리의 잔무늬
+	float px = max(fwidth(uv.x),fwidth(uv.y));
+	float grit = drift(uv*85.)*.6+drift(uv*190.)*.4;
+	seen *= 1.+(grit-.5)*.42*clamp(1.5-px*110.,0.,1.);
+	return seen+tube*lit.x*warm*.030;
+}
+
 void fragment() {
 	vec3 look = normalize(spot-eye);
 	vec3 n = normalize(facing);
@@ -58,6 +91,8 @@ void fragment() {
 		ALBEDO = mix(lab,hall,.5)*vec3(.88,.96,.92)*(.90+.10*cell)*gain;
 		if(shop)
 			ALBEDO = (day*.15*mix(.62,1.,smoothstep(.7,1.75,spot.y+.10*sin(spot.x*2.3+spot.z*1.7)+.05*sin(spot.x*5.1-spot.z*4.3)))+tube*lit.x*warm*.035)*vec3(.98,.97,.90)*(.93+.07*cell)*gain;
+		if(arena)
+			ALBEDO = yard(UV)*gain;
 		ALPHA = .94;
 	} else {
 		vec3 shine = mirror(spot,reflect(look,n),.03);

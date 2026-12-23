@@ -26,6 +26,12 @@ const VIEWS := {
 		third=[Vector3(-2.4,8.20,7.4),Vector3(-6.6,7.4,1.2)],
 		down=[Vector3(-1.3,11.80,5.2),Vector3(-2.4,8.8,1.)],
 		fourth=[Vector3(-6.6,11.80,5.4),Vector3(-1.2,11.3,7.8)],
+		library=[Vector3(-4.0,4.60,6.6),Vector3(-7.85,4.0,3.4)],
+		cart=[Vector3(-3.6,4.60,7.4),Vector3(-.2,3.6,5.2)],
+		specimens=[Vector3(-4.0,8.20,6.4),Vector3(-7.85,7.5,3.4)],
+		model=[Vector3(-2.0,8.20,6.6),Vector3(-.3,7.3,5.4)],
+		paintings=[Vector3(-4.2,11.80,6.8),Vector3(-7.85,11.5,3.4)],
+		easel=[Vector3(-3.4,11.80,7.2),Vector3(-.4,11.0,5.6)],
 	},
 	kiriya={
 		front=[Vector3(4.0,1.56,.75),Vector3(2.9,1.15,4.6)],
@@ -35,6 +41,13 @@ const VIEWS := {
 		through=[Vector3(4.2,1.56,4.6),Vector3(3.6,1.4,.0)],
 		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
 		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
+	},
+	boiler={
+		top=[Vector3(1.75,4.40,.25),Vector3(1.5,1.6,4.6)],
+		fire=[Vector3(2.35,1.56,1.7),Vector3(1.0,1.15,4.4)],
+		wood=[Vector3(2.7,1.56,3.6),Vector3(.5,1.0,1.4)],
+		steps=[Vector3(1.5,1.56,3.4),Vector3(3.4,1.5,.8)],
+		bath=[Vector3(1.6,1.56,1.2),Vector3(3.3,1.4,5.2)],
 	},
 	gym={
 		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],
