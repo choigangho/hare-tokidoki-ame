@@ -86,15 +86,17 @@ func apron(village: Node3D) -> void:
 		Stones.block(edging,Transform3D(Basis.looking_at(c-a),(a+c)*.5),Vector3(.20,.24,a.distance_to(c)+.004),Color(["8d8a83","97938b","827f79"][k%3]),rng,.014)
 	Stones.blocks_done(edging,self,village,"ApronEdge",true)
 
-# 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
+# 모서리가 닳고 알갱이가 굵은 화강암 단(N179). 이음매와 단 구석, 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
 const GRAIN := ["8a8e92","95999c","7f8388","9a9da0","868a8e","909498"]
-const PATCH := "cbc8bf"
+const FRONT := ["756b63","7e756e","6d6560","7a7370"]
+const PATCH := "bfc0bc"
 
 func granite(lips: Array,village: Node3D,label: String) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 179
+	var before := []
 	for i in lips.size():
 		var a := foot_of(lips[i],0)
 		var c := foot_of(lips[i],1)
@@ -107,13 +109,24 @@ func granite(lips: Array,village: Node3D,label: String) -> void:
 		if i+1<lips.size():
 			var mid := (foot_of(lips[i+1],0)+foot_of(lips[i+1],1)-a-c)*.5
 			deep = clampf(absf(mid.dot(up))+.07,.3,.78)
+		var rise := .17
+		if i>0:
+			rise = clampf((a.y+c.y-before[0].y-before[1].y)*.5,.08,.27)
+		before = [a,c]
 		var cuts := [0.,rng.randf_range(.24,.36),rng.randf_range(.58,.72),1.] if i%3 else [0.,rng.randf_range(.42,.58),1.]
+		var phase := rng.randf()*TAU
 		for k in cuts.size()-1:
-			slab(st,a.lerp(c,cuts[k]),a.lerp(c,cuts[k+1]),up,deep,Color(GRAIN[rng.randi()%6]).lightened(rng.randf()*.08),rng)
+			slab(st,a,c,cuts[k],cuts[k+1],up,deep,phase,rng)
 			if k>0:
-				mortar(st,a.lerp(c,cuts[k]),(c-a).normalized(),up,deep,rng)
-		if rng.randf()<.55:
-			mortar(st,a.lerp(c,rng.randf_range(.1,.9)),(c-a).normalized(),up,deep*.55,rng)
+				mortar(st,a,c,cuts[k],phase,up,deep,rise,rng)
+				if rng.randf()<.6:
+					var way := -1. if rng.randf()<.5 else 1.
+					fillet(st,a,c,cuts[k],cuts[k]+way*rng.randf_range(.05,.2),phase,up,rise,rng)
+		if rng.randf()<.45:
+			mortar(st,a,c,rng.randf_range(.1,.9),phase,up,deep*.55,rise,rng)
+		if rng.randf()<.35:
+			var t := rng.randf_range(.08,.8)
+			fillet(st,a,c,t,t+rng.randf_range(.04,.12),phase,up,rise,rng)
 	st.generate_tangents()
 	var node := MeshInstance3D.new()
 	node.name = label
@@ -130,41 +143,114 @@ func quad_of(st: SurfaceTool,q: Array,tones: Array,out: Vector3) -> void:
 		st.set_uv(Vector2.ZERO)
 		st.add_vertex(q[k])
 
-func slab(st: SurfaceTool,from: Vector3,to: Vector3,up: Vector3,deep: float,tone: Color,rng: RandomNumberGenerator) -> void:
-	var along := (to-from).normalized()
-	var n := maxi(2,roundi(from.distance_to(to)/.16))
-	var worn := tone.lightened(.10)
-	var grime := tone.darkened(.38)
-	var rows := []
-	for i in n+1:
-		var p := (from+along*.006).lerp(to-along*.006,float(i)/n)
-		var chip := rng.randf_range(0.,.012)+(.022 if rng.randf()<.08 else 0.)
-		# 앞면 아래, 앞면 위, 닳은 모서리, 디딤면 가운데, 안쪽 구석
-		rows.append([p-up*.035-Vector3.UP*.29,p-up*(.037-chip*.4)-Vector3.UP*(.016+chip),p-up*(.018-chip)+Vector3.UP*.012,
-			p+up*deep*.55+Vector3.UP*rng.randf_range(.014,.019),p+up*(deep-.02)+Vector3.UP*.018])
-	var shade := [grime,tone,worn,tone,grime]
-	for i in n:
-		for j in 4:
-			quad_of(st,[rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]],[shade[j],shade[j+1],shade[j+1],shade[j]],-up if j==0 else Vector3.UP)
+# 단의 앞선은 자로 그은 듯 곧지 않다. 바깥으로만 0~2.2cm 내밀어 밑바탕이 드러나지 않는다.
+func sway(t: float,phase: float) -> float:
+	return .011+.007*sin(t*9.+phase)+.004*sin(t*23.+phase*2.7)
 
-# 이음매를 따라 번진 시멘트. 디딤면에서 앞면으로 흘러내린다.
-func mortar(st: SurfaceTool,at: Vector3,along: Vector3,up: Vector3,deep: float,rng: RandomNumberGenerator) -> void:
-	var tone := Color(PATCH).darkened(rng.randf()*.14)
+# 돌 하나. 줄을 촘촘히 놓고 법선을 부드럽게 이어 모서리가 닳아 둥글게 보인다.
+func slab(st: SurfaceTool,a: Vector3,c: Vector3,t0: float,t1: float,up: Vector3,deep: float,phase: float,rng: RandomNumberGenerator) -> void:
+	var along := (c-a).normalized()
+	var long := a.distance_to(c)
+	var n := maxi(3,roundi(long*(t1-t0)/.11))
+	var tone := Color(GRAIN[rng.randi()%6]).darkened(rng.randf_range(.0,.24)).lerp(Color("8f847b"),rng.randf()*.3)
+	var front := Color(FRONT[rng.randi()%4]).lerp(tone,rng.randf_range(0.,.35)).darkened(rng.randf_range(.04,.18))
+	var worn := tone.lightened(.12)
+	var grime := front.darkened(.38)
+	var set_out := rng.randf()*.007
+	var lean := rng.randf_range(-.003,.003)
+	var rows := []
+	var chip := .006
+	for i in n+1:
+		var t := lerpf(t0,t1,float(i)/n)
+		var p := a.lerp(c,t)+along*(.005 if i==0 else (-.005 if i==n else 0.))
+		var o := sway(t,phase)+set_out
+		# 이가 빠진 자리는 이웃까지 번지고, 돌 끝은 더 많이 닳는다.
+		chip = lerpf(chip,rng.randf_range(0.,.014),.6)
+		if rng.randf()<.09:
+			chip += rng.randf_range(.012,.026)
+		if i==0 or i==n:
+			chip = maxf(chip,rng.randf_range(.010,.028))
+		# 이보다 깊으면 밑바탕 단의 모서리가 드러난다.
+		chip = minf(chip,.020)
+		var h := lean*(float(i)/n-.5)*2.
+		var r := func(k: float) -> float: return rng.randf_range(-k,k)
+		rows.append([
+			p-up*(.035+o)-Vector3.UP*.29,
+			p-up*(.037+o+r.call(.004))-Vector3.UP*.15,
+			p-up*(.037+o-chip*.2)-Vector3.UP*(.034+chip),
+			p-up*(.034+o-chip*.5)-Vector3.UP*(.012+chip*.9),
+			p-up*(.020+o-chip*.95)+Vector3.UP*(.004-chip*.45),
+			p-up*(o-chip*.9)+Vector3.UP*(.020-chip*.10+h),
+			p+up*.028+Vector3.UP*(.026-chip*.03+h),
+			p+up*(.085+r.call(.02))+Vector3.UP*(.026+h+r.call(.0015)),
+			p+up*deep*.55+Vector3.UP*(.026+r.call(.002)),
+			p+up*(deep-.02)+Vector3.UP*.026])
+	var shade := [grime,front,front.darkened(.05),front.lerp(worn,.6),worn,worn.lerp(tone,.3),worn.lerp(tone,.6),tone,tone.darkened(.08),grime]
+	var last := shade.size()-1
+	var normals := []
+	for i in n+1:
+		var line := []
+		for j in last+1:
+			var u: Vector3 = rows[mini(i+1,n)][j]-rows[maxi(i-1,0)][j]
+			var v: Vector3 = rows[i][mini(j+1,last)]-rows[i][maxi(j-1,0)]
+			var normal := u.cross(v).normalized()
+			line.append(normal if normal.dot(Vector3.UP*.6-up)>0. else -normal)
+		normals.append(line)
+	for i in n:
+		for j in last:
+			var ids := [[i,j],[i,j+1],[i+1,j+1],[i+1,j]]
+			var face: Vector3 = ((rows[i][j+1]-rows[i][j]) as Vector3).cross(rows[i+1][j+1]-rows[i][j])
+			for k: int in ([0,2,1,0,3,2] if face.dot(normals[i][j])>0. else [0,1,2,0,2,3]):
+				var at: Array = ids[k]
+				st.set_normal(normals[at[0]][at[1]])
+				st.set_color(shade[at[1]])
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(rows[at[0]][at[1]])
+
+# 때운 시멘트의 색. 알파가 낮으면 돌 알갱이가 옅게 나온다(StoneFace.gd의 speckle).
+func cement(rng: RandomNumberGenerator) -> Color:
+	return Color(Color(PATCH).darkened(rng.randf_range(.10,.30)),.3)
+
+# 이음매를 따라 울퉁불퉁 번진 시멘트. 디딤면에서 앞면으로 흘러내려 아래 단에 고인다.
+func mortar(st: SurfaceTool,a: Vector3,c: Vector3,t: float,phase: float,up: Vector3,deep: float,rise: float,rng: RandomNumberGenerator) -> void:
+	var tone := cement(rng)
 	var tones := [tone,tone,tone,tone]
-	var wide := rng.randf_range(.007,.018)
-	var foot := wide*rng.randf_range(.8,1.7)
-	var drop := rng.randf_range(.06,.17)
-	var lift := Vector3.UP*.022
-	var face := -up*.042
-	quad_of(st,[at-along*wide-up*.028+lift,at-along*wide*.6+up*deep*.9+lift,at+along*wide*.6+up*deep*.9+lift,at+along*wide-up*.028+lift],tones,Vector3.UP)
-	var edges_at := []
-	for j in 5:
-		var t := j/4.
-		var half := lerpf(wide,foot,t*t)
-		var low := face-Vector3.UP*(-.008+t*drop)
-		edges_at.append([at-along*(half+rng.randf_range(-.006,.006))+low,at+along*(half*rng.randf_range(.6,1.))+low])
-	for j in 4:
-		quad_of(st,[edges_at[j+1][0],edges_at[j][0],edges_at[j][1],edges_at[j+1][1]],tones,-up)
+	var along := (c-a).normalized()
+	var at := a.lerp(c,t)
+	var wide := rng.randf_range(.010,.026)
+	var o := sway(t,phase)+.0075
+	var pool := rng.randf_range(1.2,3.4)
+	var drop := rise-.012 if rng.randf()<.7 else rise*rng.randf_range(.35,.8)
+	# 안쪽에서 앞으로, 모서리를 돌아 아래로 내려오는 가운데 줄
+	var spine := [[up*deep*.9+Vector3.UP*.031,.7],[up*deep*.62+Vector3.UP*.031,.9],[up*deep*.36+Vector3.UP*.031,.8],[up*.08+Vector3.UP*.031,1.1],
+		[-up*(o+.002)+Vector3.UP*.022,1.15],[-up*(.030+o)+Vector3.UP*.001,1.1],[-up*(.041+o)-Vector3.UP*.04,.9],
+		[-up*(.042+o)-Vector3.UP*drop*.62,1.],[-up*(.043+o)-Vector3.UP*drop*.88,pool*.75],[-up*(.044+o)-Vector3.UP*drop,pool]]
+	var line := []
+	var drift := 0.
+	for j in spine.size():
+		for k in 3 if j+1<spine.size() else 1:
+			var next: Array = spine[mini(j+1,spine.size()-1)]
+			var half: float = wide*lerpf(spine[j][1],next[1],k/3.)
+			var mid: Vector3 = at+(spine[j][0] as Vector3).lerp(next[0],k/3.)+along*drift
+			line.append([mid-along*half*rng.randf_range(.4,1.6),mid+along*half*rng.randf_range(.4,1.6)])
+			drift = clampf(drift+rng.randf_range(-.005,.005),-.012,.012)
+	for j in line.size()-1:
+		quad_of(st,[line[j][0],line[j+1][0],line[j+1][1],line[j][1]],tones,Vector3.UP if j<12 else Vector3.UP*.3-up)
+
+# 앞면이 아래 단과 만나는 구석을 메운 시멘트. 너비가 들쭉날쭉하고 양 끝이 가늘어진다.
+func fillet(st: SurfaceTool,a: Vector3,c: Vector3,t0: float,t1: float,phase: float,up: Vector3,rise: float,rng: RandomNumberGenerator) -> void:
+	t0 = clampf(t0,.03,.97)
+	t1 = clampf(t1,.03,.97)
+	var tone := cement(rng)
+	var n := maxi(3,roundi(a.distance_to(c)*absf(t1-t0)/.045))
+	var line := []
+	for i in n+1:
+		var t := lerpf(t0,t1,float(i)/n)
+		var full := sin(PI*clampf(float(i)/n*.8+.1,0.,1.))
+		var p := a.lerp(c,t)-up*(.036+sway(t,phase))-Vector3.UP*(rise-.030)
+		line.append([p-up*(.012+full*rng.randf_range(.018,.055)),p-up*.012+Vector3.UP*(.006+full*rng.randf_range(.008,.03))])
+	for i in n:
+		quad_of(st,[line[i][0],line[i][1],line[i+1][1],line[i+1][0]],[tone,tone,tone,tone],Vector3.UP-up)
 
 func foot_of(lip: Array,k: int) -> Vector3:
 	return Vector3(lip[k*3],lip[k*3+2],-lip[k*3+1])
