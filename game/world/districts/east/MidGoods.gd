@@ -55,6 +55,7 @@ func archive(height: Callable) -> void:
 	set_down("mouth_book_cart",17.95,.58,-.05,height,[-.45,-.15,.15,.4],Vector2(1.1,.65))
 	set_down("mouth_flyer_board",18.78,.46,.10,height,[-.25,0.,.25],Vector2(.8,.55))
 	set_down("mouth_step",19.60,.42,0.,height,[-.3,0.,.3],Vector2(.9,.55))
+	set_down("mouth_note_stand",19.17,.66,.12,height,[0.])
 	gear.put("mouth_photo_wall",Transform3D(wall.basis,wall*Vector3(17.02,.62,.17)))
 	gear.put("mouth_andon",Transform3D(wall.basis,wall*Vector3(15.93,4.05,.04)))
 
