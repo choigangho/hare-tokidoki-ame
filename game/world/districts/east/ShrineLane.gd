@@ -63,12 +63,10 @@ func lane_y(s: float) -> float:
 func gen(key: String,size: float,normal: bool,tint := "ffffff") -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	for channel: String in (["Color","NormalGL"] if normal else ["Color"]):
-		var image := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/%s_%s.png" % [key,channel]))
-		if not image:
+		var picture := HarePictures.gen(key,channel)
+		if not picture:
 			push_error("[town] 골목 재질 없음 "+key)
 			return mat
-		image.generate_mipmaps(channel!="Color")
-		var picture := ImageTexture.create_from_image(image)
 		if channel=="Color":
 			mat.albedo_texture = picture
 		else:

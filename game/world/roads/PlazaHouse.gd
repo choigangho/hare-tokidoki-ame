@@ -315,9 +315,7 @@ func roofs() -> void:
 	add_child(node)
 
 func picture(channel: String) -> Texture2D:
-	var image := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/p_kawara_ibushi_%s.png"%channel))
-	image.generate_mipmaps(channel!="Color")
-	return ImageTexture.create_from_image(image)
+	return HarePictures.gen("p_kawara_ibushi",channel)
 
 # 처마 안쪽 다각형 한 면. along은 처마 방향, up은 용마루 쪽(수평)이다.
 func slope(points: Array,along: Vector3,up: Vector3,pitch: float) -> void:

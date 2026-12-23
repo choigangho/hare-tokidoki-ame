@@ -524,7 +524,7 @@ void fragment() {
 			vec2 p = ground_pos+.10*sin(ground_pos.yx*2.3);
 			float cover = max(max(inside_court(p,sand_west),inside_court(p,sand_east)),inside_court(p,sand_garden));
 			float spread = smoothstep(-.12,.45,cover+.5*(noise-.27));
-			vec3 dust = vec3(.53,.505,.455)*(.62+rough*.55+grit*.62);
+			vec3 dust = vec3(.335,.32,.29)*(.62+rough*.55+grit*.62);
 			base = mix(base,dust,spread*upward);
 		}
 	}
