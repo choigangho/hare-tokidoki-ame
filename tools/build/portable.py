@@ -67,6 +67,8 @@ def files():
     for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
+    # ShrineBack.gd의 덤불 잔가지
+    yield project/'assets/textures/gen/p_sprig_Color.png'
     # PlazaHouse.gd의 기와
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_kawara_ibushi_{channel}.png'

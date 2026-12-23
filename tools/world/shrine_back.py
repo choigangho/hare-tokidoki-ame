@@ -35,11 +35,13 @@ def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(22)
     keep = [r for r in rows if not contains_xy(SOIL.buffer(.3).union(ENDCUT.buffer(.4)),r[1],-r[3])]
     front,back = LineString(BANK),LineString(WALL)
-    # 뒤에는 큰 떨기, 앞에는 늘어지는 풀과 수국
+    # 앞에는 늘어지는 풀과 수국. 뒤의 떨기는 잎이 잘아야 해서 ShrineBack.gd가 따로 만든다.
     for t in np.arange(.03,.98,.045):
         a,b = np.array(front.interpolate(t,True).coords[0]),np.array(back.interpolate(t,True).coords[0])
         for f,kinds,size in ((.22,('fern','sedge','ajisai'),(.5,.95)),(.42,('ajisai','fern','shrub'),(.6,1.0)),(.68,('shrub','shrub','ajisai'),(.9,1.35))):
             x,y = a+(b-a)*(f+rng.uniform(-.07,.07))
-            keep.append([str(rng.choice(kinds)),*np.round([x,27.05+.55*f+rng.uniform(-.06,.02),-y,rng.uniform(*size),rng.uniform(-3,3)],3).tolist()])
+            row = [str(rng.choice(kinds)),*np.round([x,27.05+.55*f+rng.uniform(-.06,.02),-y,rng.uniform(*size),rng.uniform(-3,3)],3).tolist()]
+            if row[0]!='shrub':
+                keep.append(row)
     print('[town12] 신사 뒷길의 풀과 떨기',len(keep)-len(rows),'포기 증가')
     path.write_text(json.dumps(keep,separators=(',',':')))
