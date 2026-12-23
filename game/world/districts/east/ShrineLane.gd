@@ -493,3 +493,54 @@ func east_shed() -> void:
 		b(s,22.8,1.70,1.85,1.18,.08,"b9b4a4")
 		b(s,22.8,1.67,1.68,1.0,.06,"39413f")
 		b(s,22.8,1.64,.05,1.0,.04,"c9c5b8")
+
+# 잔가지를 색별로 모아 두었다가 한 번에 놓는다. 그림자는 네 가지에 하나만 드리운다.
+var sprigs := {}
+func sprig(at: Vector3,out: Vector3,spin: float,size: float,tint: String) -> void:
+	if not sprigs.has(tint):
+		sprigs[tint] = []
+	var turn := Basis.looking_at(-out.normalized(),Vector3(.01,1,.02))*Basis(Vector3.BACK,spin)
+	sprigs[tint].append(Transform3D(turn.scaled(Vector3.ONE*size),at))
+
+func finish_sprigs(label: String) -> void:
+	var some: Array[Transform3D] = []
+	for tint: String in sprigs:
+		var items: Array[Transform3D] = []
+		items.assign(sprigs[tint])
+		sprig_batch(sprig_mesh(tint),items,label,GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		for i in range(0,items.size(),4):
+			some.append(items[i])
+	if some:
+		sprig_batch(sprig_mesh("4a7038"),some,label+"Shade",GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	sprigs.clear()
+
+func sprig_batch(mesh: Mesh,items: Array[Transform3D],label: String,shadow: GeometryInstance3D.ShadowCastingSetting) -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = items.size()
+	for i in items.size():
+		batch.set_instance_transform(i,items[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = label
+	node.multimesh = batch
+	node.cast_shadow = shadow
+	node.visibility_range_end = 70.
+	add_child(node)
+
+# 가운데가 바깥으로 살짝 접힌 잔가지 한 장. 법선을 덤불 바깥으로 모아 종이처럼 각지지 않게 한다.
+func sprig_mesh(tint: String) -> Mesh:
+	const HALF := .17
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s: float in [-1.,1.]:
+		for q: Vector2 in [Vector2(0,-1),Vector2(0,1),Vector2(1,1),Vector2(0,-1),Vector2(1,1),Vector2(1,-1)]:
+			tool.set_normal(Vector3(q.x*s*.45,q.y*.3,1.).normalized())
+			tool.set_uv(Vector2(.5+q.x*s*.5,.5-q.y*.5))
+			tool.add_vertex(Vector3(q.x*s*HALF,q.y*HALF,-.05*q.x-.03*q.y*q.y))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/Sprig.gdshader")
+	mat.set_shader_parameter("foliage",HarePictures.gen("p_sprig","Color"))
+	mat.set_shader_parameter("tint",Color(tint))
+	tool.set_material(mat)
+	return tool.commit()
