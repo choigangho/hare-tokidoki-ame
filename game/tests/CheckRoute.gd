@@ -179,6 +179,8 @@ func run() -> void:
 		check_shrine_east()
 		check_tea_lane()
 		check_hill_end()
+		# [구역 E01]
+		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		check_school_road()
 		# [구역 E11]
@@ -188,6 +190,7 @@ func run() -> void:
 		check_east_street()
 		# [구역 E15]
 		check_plaza_front()
+		# [구역 E25]
 		# [구역 E35]
 		check_shrine_fork()
 		# [구역 E42]
@@ -2128,6 +2131,8 @@ func check_hill_end() -> void:
 			route.reverse()
 	print("[town] 위 골목 어귀의 비탈과 계단 왕복 통과")
 
+# [구역 E01]
+# [구역 E02]
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # N172 큰 계단 밑 찻길과 N129 학교 옆길. 넓어진 폭을 세 줄로 오가고 석축·난간으로는 못 들어간다.
 func check_school_road() -> void:
@@ -2309,6 +2314,7 @@ func check_plaza_front() -> void:
 			return
 	print("[town] 서쪽 선로 보도 세 줄·은행 앞 쉼터 두 줄 왕복과 돌담 경계 통과")
 
+# [구역 E25]
 # [구역 E35]
 # 고갯길의 석축·골함석 담·블록 옹벽은 뚫리지 않고, 길 한가운데의 높이는 담을 그린 선과 맞아야 한다.
 func check_shrine_fork() -> void:

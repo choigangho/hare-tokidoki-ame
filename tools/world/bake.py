@@ -68,6 +68,8 @@ import shrine_lane
 import tea_lane
 import gate_lane
 import hill_end
+# [구역 E01]
+# [구역 E02]
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 import school_road
 # [구역 E11]
@@ -77,6 +79,7 @@ import shrine_back
 # [구역 E14]
 import east_street
 # [구역 E15]
+# [구역 E25]
 # [구역 E35]
 import shrine_fork
 # [구역 E42]
@@ -215,6 +218,8 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
                 for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                # [구역 E01]
+                # [구역 E02]
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 pos,normals,uv,triangles = school_road.cut(m['name'],pos,normals,uv,triangles)
                 # [구역 E11]
@@ -223,6 +228,7 @@ def read(path, *, street=False, scatter=False):
                 # [구역 E14]
                 pos = east_street.lower(m['name'],pos)
                 # [구역 E15]
+                # [구역 E25]
                 # [구역 E35]
                 for area in (shrine_fork.AREA,shrine_fork.BANK):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
@@ -680,11 +686,14 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 triangles = high_street.clear(name,pos,triangles)
                 triangles = upper_lane.clear(name,pos,hill_terrace.clear(name,pos,avenue_corner.clear(name,pos,avenue_shops.clear(name,pos,triangles))))
                 triangles = gate_lane.clear(name,pos,tea_lane.clear(name,pos,school_front.clear(name,pos,sando.clear(name,pos,triangles))))
+                # [구역 E01]
+                # [구역 E02]
                 # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
                 pos,normal,uv,triangles = east_street.clear(name,pos,normal,uv,triangles)
                 # [구역 E15]
+                # [구역 E25]
                 # [구역 E35]
                 # [구역 E42]
                 # [구역 끝]
@@ -692,10 +701,13 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
                 triangles = tea_lane.raze(pos,triangles)
+                # [구역 E01]
+                # [구역 E02]
                 # [구역 E06] 이야기 건물 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
                 # [구역 E15]
+                # [구역 E25]
                 # [구역 E35]
                 # [구역 E42]
                 # [구역 끝]
@@ -981,6 +993,8 @@ def bake(tmp):
     tea_lane.plants(trees)
     gate_lane.plants(trees)
     hill_end.plants(trees)
+    # [구역 E01]
+    # [구역 E02]
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     school_road.plants(trees)
     # [구역 E11]
@@ -990,6 +1004,7 @@ def bake(tmp):
     # [구역 E14]
     east_street.plants(trees)
     # [구역 E15]
+    # [구역 E25]
     # [구역 E35]
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     # [구역 E42]
