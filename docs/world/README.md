@@ -61,7 +61,6 @@ gear.finish()
 - 길바닥: `manhole`, `manhole_plain`, `lid_hydrant`, `drain`, `gutter`와 `gutter_grate`(0.605m 간격으로 이음), `ramp`. 길을 파지 않고 2~8mm 위에 얹는다. 비탈에서는 길 기울기에 맞춰 눕히고, 길 면이 고르지 않아 묻히면 몇 mm 올린다.
 - 신사: `torii`(안쪽 폭 3.0m), `torii_red`(1.25m), `lantern_stone`, `komainu_a`(입을 벌림, 참배객이 볼 때 오른쪽), `komainu_un`(다문 입, 왼쪽), `chozu`, `ema_rack`, `offering_box`, `shimenawa`, `nobori`, `jizo`, `fence_stone`(1.50m 간격으로 이음). 현판과 깃발의 신사 이름은 지어낸 朝霧社다.
 - 항구: `rope_coil`, `net_pile`, `buoys`, `octopus_pots`, `fish_box`(0.20m 간격으로 쌓음), `fish_rack`, `bollard_sea`, `tire_fender`(안벽 윗모서리가 원점), `lifebuoy`.
-- 상점가 입구(`street_mouth.py`): `flag_bag`, `flag_money`(기둥에 기대는 깃발), `flag_tape`, `base_white`, `ticket_machine`, `arch_sign`, `info_arch`, `sign_walk`, `hydrant_hoop`, `ramen_pillar`, `ramen_board`은 바닥에, `siamese`(송수구), `post_sleeve`, `post_notice`는 아케이드 쌍기둥 가운데에, `sign_spot`, `sign_spot_left`, `duct_box`, `flood_box`, `cable_coil`은 벽에 놓는다. 가게 이름이 적힌 것이 있어 다른 구역에서는 글을 확인하고 쓴다.
 - 13m(전봇대는 약 23m)보다 멀면 가벼운 모델로 바뀐다. 한 파일에서 `finish`는 한 번만 부르면 된다.
 - 모양을 고칠 때는 `tools/mesh/make_street.py`(화분은 `street_plants.py`, 표지와 자판기는 `street_signs.py`, 집 앞 물건은 `street_home.py`, 빨래는 `street_laundry.py`, 가게 앞은 `street_shop.py`, 길바닥은 `street_ground.py`, 신사는 `street_shrine.py`, 항구는 `street_harbor.py`)를 고치고 `python3 tools/mesh/make_street.py 이름`으로 다시 만든다. 치수는 흔한 규격이며 사진을 잰 값이 아니다.
 
