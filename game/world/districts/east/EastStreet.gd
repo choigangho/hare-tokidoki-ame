@@ -561,6 +561,16 @@ func news_shop() -> void:
 	b(3.48,.26,-.10,3.10,.54,.10,"8f8b80")
 	b(3.48,2.52,-.07,2.10,.10,.03,"d8d8d0")
 	b(5.44,1.36,-.16,.78,2.84,.04,"1f2321")
+	# 어두운 유리 안에 반쯤 친 회색 커튼(N233 북쪽)
+	var veil_in := HareShopDisplay.new(wall)
+	veil_in.box(Vector3(3.48,1.62,-.082),Vector3(2.98,2.12,.004),"232a29")
+	for i in 26:
+		var x := 2.02+i*.076
+		veil_in.box(Vector3(x,1.60,-.078),Vector3(.070,2.0,.004),["4c5653","3e4745","576260"][(i*7)%3])
+	for x: float in [2.92,3.95]:
+		veil_in.box(Vector3(x,1.66,-.070),Vector3(.05,2.2,.02),"5d625e")
+	veil_in.done("NewsCurtain")
+	add_child(veil_in)
 	frame_of(5.08,5.82,.04,2.72,-.12,.07,"4d5450")
 	b(5.20,1.2,-.08,.03,.5,.04,"b9bab3")
 	b(5.02,.72,.10,.11,1.44,.02,"eeece4")
@@ -630,10 +640,12 @@ func cycle_shop() -> void:
 	b(2.85,2.62,-.04,5.3,.22,.14,"b98f58")
 	for x: float in [.26,1.72,1.94,3.62,5.44]:
 		b(x,1.25,-.04,.08,2.6,.12,"b98f58")
-	for i in 4:
-		b(4.55,.55+i*.50,-.16,1.60,.035,.12,"6b4a2e")
-		for k in 5:
-			b(3.95+k*.30,.68+i*.50,-.15,.20,.20,.08,["c9463c","e8e4d8","3c6e8f","d9b24a","4a4a48"][(i+k)%5])
+	# 흰 등을 단 선반 둘에 세워 둔 자전거(N222 서쪽)
+	for y: float in [.72,1.52]:
+		b(4.54,y,-.15,1.66,.05,.14,"dcd8cc")
+		lit(3.74,5.34,y+.62,y+.67,-.17,glow("fff2d8",1.3))
+	for i in 6:
+		gear.put("bike_sport",wall*Transform3D(Basis.from_scale(Vector3(.52,.52,.22)),Vector3(4.06+(i%3)*.47,.75+(i/3)*.80,-.13)),["2b3034","7a3a2e","31505a","24282b","8a8d8c","5a4a34"][i])
 	for i in 3:
 		b(.98,.60+i*.46,-.16,1.2,.03,.12,"6b4a2e")
 		b(.70+i*.22,.74+i*.46,-.15,.26,.22,.08,["d9d4c4","7a9a5a","c9762e"][i])
@@ -648,7 +660,7 @@ func cycle_shop() -> void:
 	for i in 9:
 		var x := .75+i*.56
 		var key := "bike_city" if i%3 else "bike_sport"
-		gear.put(key,wall*Transform3D(Basis(Vector3.UP,PI*.5+rng.randf_range(-.16,.16)),Vector3(x,0,.92+rng.randf_range(-.06,.10))),["3a4650","b8bcbb","8a3a34","4f7a86","d9d4c6","3c3f3e","a8763a","6f8a74","e4e2da"][i])
+		gear.put(key,wall*Transform3D(Basis(Vector3.UP,PI*.5+rng.randf_range(-.16,.16)),Vector3(x,0,.92+rng.randf_range(-.06,.10))),["22272b","2f3a40","7a2f2a","2e5560","33363a","1f2326","9a5a2c","2a4a44","4a4f53"][i])
 		feet.append_array([wall*Vector3(x,0,.45),wall*Vector3(x,0,1.0),wall*Vector3(x,0,1.5)])
 	b(2.3,.62,1.58,.34,.26,.012,"efece2")
 	b(3.5,.60,1.60,.34,.26,.012,"efece2")
