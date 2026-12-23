@@ -53,6 +53,8 @@ const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.g
 var hydrangea_house: HydrangeaHouse
 
 func part_material(tint: String) -> Material:
+	if tint in ["school_rock","school_oak","school_ash"]:
+		return SchoolFork.surface(tint)
 	if tint=="ridge_stone" and masonry:
 		return masonry
 	if aggregate and tint in ["938e80","628080","758e89","537374","9d9586","817e74"]:
@@ -323,6 +325,9 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			wall_boundary(bend.screen_edge)
 			bend.worn_steps(aggregate)
 		for points: Array in record.rails:
+			if record.lane=="LN023":
+				SchoolFork.ridge(self,edge_of(points))
+				continue
 			if record.lane=="LN114":
 				var edge := edge_of(points)
 				if points in [record.rails[0],record.rails[1]]:
@@ -521,6 +526,7 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 	fence([[92.6,207.97,75.629],[93.05,208.05,75.629],[94.14,207.57,75.629],
 		[94.48,207.49,75.629],[94.52,207.125,75.629]],true)
 	SchoolFork.bank(self)
+	SchoolFork.buttress(self)
 	var school_line := school_rail(extension,turn)
 	preload("res://world/districts/west/SchoolSideGate.gd").build(self,school_line)
 	var court_stairs := preload("res://world/districts/west/CourtStairs.gd").new()

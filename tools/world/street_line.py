@@ -49,6 +49,12 @@ def looks(items):
     for h in items:
         if h['id'] in LIFT:
             h['lift'] = LIFT[h['id']]
+        # N067 계단에서 본 박공과 바로 앞 함석 지붕. 아래 차도와 현관은 그대로 둔다.
+        if h['id']=='B1996':
+            h['lift'] = 1.95
+        elif h['id']=='B1997':
+            h['lift'] = 2.93
+            h['roof_mat'] = 'H_roof_tin'
         if h['id'] not in FRONT:
             continue
         for piece in h['pieces']:

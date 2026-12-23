@@ -364,6 +364,18 @@ func check_school_landing() -> void:
 	var west := PackedVector3Array([Vector3(159.25,0,-205.125),Vector3(156,0,-204.625)])
 	var port := PackedVector3Array([Vector3(160.75,0,-205.375),Vector3(162,0,-204.25)])
 	check_three_arms(school,west,port,"LN120·LN036·LN023 학교 위")
+	if failed:
+		return
+	# N067 널담 안쪽부터 위 삼거리까지 양쪽 손잡이와 단 높이를 확인한다.
+	var stairs := PackedVector3Array([Vector3(167.94,0,-192.36),Vector3(167.89,0,-193.37),
+		Vector3(167.13,0,-195.4),Vector3(166.21,0,-197.22),Vector3(164.75,0,-199.73),
+		Vector3(162.51,0,-203.29),Vector3(161.19,0,-205.31),Vector3(160.75,0,-205.375)])
+	follow_three_lines(stairs,.16)
+	for p: Vector3 in [Vector3(169.3,33.88,-193.18),Vector3(167.74,35.21,-197.41)]:
+		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town] 학교 윗계단 널담 경계 누락 "+str(p))
+			failed = true
+			return
 
 func check_school_bridge() -> void:
 	var walker := town.walker

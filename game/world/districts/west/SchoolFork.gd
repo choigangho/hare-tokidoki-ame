@@ -75,3 +75,68 @@ static func screen_wall(hill: HareHill,edge: PackedVector3Array) -> void:
 			for h: float in [-.55,.88]:
 				var rust := rng.randf_range(.022,.3) if h<0 else rng.randf_range(.01,.07)
 				hill.piece(rib+Vector3(0,h-rust*.5,-.009),Vector3(.019,rust,.004),"84553f")
+
+# N067. 학교 쪽 옛 널담은 계단 바깥을 따라 돌고 손잡이는 그 안쪽을 지난다.
+static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
+	handrail(hill,edge)
+	hill.curb_run(edge,false)
+	if DisplayServer.get_name()=="headless":
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67023
+	var ends := PackedVector3Array()
+	for i in edge.size():
+		var axis := edge[mini(i+1,edge.size()-1)]-edge[maxi(0,i-1)]
+		ends.append(edge[i]+Vector3.UP.cross(axis).normalized()*.16)
+	for i in range(1,ends.size()):
+		var a := ends[i-1]
+		var b := ends[i]
+		var flat := (b-a)*Vector3(1,0,1)
+		var n := maxi(1,roundi(flat.length()/.123))
+		var basis := Basis.looking_at(flat)
+		for h: float in [.23,.81]:
+			hill.span(a+Vector3.UP*h,b+Vector3.UP*h,.042,.054,"4b413a")
+		for j in n:
+			var p := a.lerp(b,(j+.5)/n)
+			var height := rng.randf_range(1.18,1.27)
+			var size := Vector3(.032,height,flat.length()/n-.023)
+			var wood: String = ["school_oak","school_ash","school_oak"][rng.randi_range(0,2)]
+			hill.piece(p+Vector3.UP*(height*.5-.22)-basis.x*.033,size,wood,basis*Basis(Vector3.RIGHT,rng.randf_range(-.021,.021)))
+
+# 두 길 사이 주택 기초의 꺾인 모서리. 바깥면만 따라 붙여 양쪽 계단 폭을 보존한다.
+static func buttress(hill: HareHill) -> void:
+	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
+		Vector2(165.61,-192.79),
+		Vector2(165.97,-193.67),Vector2(165.82,-194.22),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
+	for i in range(1,trace.size()):
+		var a := trace[i-1]
+		var b := trace[i]
+		var base := a.lerp(b,.5)
+		var dir := Vector3(b.x-a.x,0,b.y-a.y)
+		var frame := Basis.looking_at(dir)
+		hill.piece(Vector3(base.x,35.23,base.y),Vector3(.193,3.67,dir.length()+.064),"school_rock",frame)
+		hill.piece(Vector3(base.x,37.075,base.y),Vector3(.265,.074,dir.length()+.104),"938e80",frame)
+
+	# 모서리 왼쪽 처마에서 내려온 빗물관이 아랫단 옆으로 꺾인다.
+	var pipes := {}
+	var bottom := Vector3(165.33,34.02,-192.12)
+	hill.tube(pipes,bottom+Vector3.UP*1.47,.042,2.94,"868988")
+	for h: float in [.42,1.79,2.76]:
+		hill.tube(pipes,bottom+Vector3.UP*h,.052,.05,"5b5851")
+		hill.piece(bottom+Vector3(-.07,h,-.065),Vector3(.032,.034,.15),"5b5851")
+	hill.finish_tubes(pipes,10)
+	hill.span(bottom+Vector3.UP*2.94,Vector3(165.18,37.27,-192.28),.078,.078,"868988")
+	hill.span(bottom,Vector3(165.78,33.81,-192.75),.077,.077,"686967")
+
+static func surface(tint: String) -> Material:
+	var mat := StandardMaterial3D.new()
+	var rock := tint=="school_rock"
+	var key := "p_stone_ishigaki" if rock else "p_sd_wood"
+	mat.albedo_texture = HarePictures.gen(key,"Color")
+	mat.normal_enabled = true
+	mat.normal_texture = HarePictures.gen(key,"NormalGL")
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE*.54 if rock else Vector3(.67,.53,.67)
+	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("7d7778" if tint=="school_oak" else "635e5e")
+	return mat
