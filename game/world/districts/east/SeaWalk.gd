@@ -13,6 +13,12 @@ const BEND_RATE := .104
 const CREAM_IRON := "d8d0b4"
 const POLES := [Vector2(-9.4,-5.4),Vector2(24.9,-3.32),Vector2(40.4,-1.72),Vector2(57.,.02)]
 
+func source(skin: String) -> Array:
+	if skin==KERB:
+		# 어두운 아스팔트 옆에서 뜨지 않게 때 탄 콘크리트 빛으로 낮춘다.
+		return ["p_conc_rough",1.6,"8f8c84"]
+	return super.source(skin)
+
 func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	for item: Array in SIDES:
 		pavement(item[0],item[1],item[2],height)
@@ -134,8 +140,8 @@ void fragment() {
 	float seam = 1.-smoothstep(.003,.003+max(.003,wide),min(edge.x,edge.y));
 	seam *= 1.-smoothstep(.02,.07,wide);
 	float n = hash(cell);
-	vec3 tone = mix(vec3(.178,.150,.134),vec3(.262,.220,.196),n);
-	tone = mix(tone,vec3(.245,.172,.138),step(.86,hash(cell+7.3)));
+	vec3 tone = mix(vec3(.110,.096,.087),vec3(.168,.145,.130),n);
+	tone = mix(tone,vec3(.160,.116,.094),step(.86,hash(cell+7.3)));
 	tone *= mix(1.,.45,seam);
 	// 유도블록. 모서리 끝 60 cm는 점, 나머지는 긴 줄이다.
 	float guide = step(-6.80,at.y)*step(at.y,-6.50)*step(1.55,at.x)*step(at.x,last);
@@ -146,7 +152,7 @@ void fragment() {
 	float dot_ = smoothstep(.021,.013,length((fract(tile/.06)-.5)*.06));
 	float raised = mix(line,dot_,dots);
 	float yellow = max(guide,dots);
-	vec3 ochre = mix(vec3(.35,.23,.09),vec3(.46,.32,.14),raised);
+	vec3 ochre = mix(vec3(.26,.170,.068),vec3(.35,.24,.105),raised);
 	ochre *= mix(1.,.55,gap)*(.90+.2*hash(floor(at/.30)));
 	tone = mix(tone,ochre,yellow);
 	ALBEDO = tone*(.94+.10*hash(floor(at*vec2(1.3,1.7))));
