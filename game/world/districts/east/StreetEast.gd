@@ -142,22 +142,6 @@ func lit_row(w: float) -> void:
 			b(item[0],item[1]-.06-k*.045,.138,.22-k*.03,.014,.006,"77756d")
 	close("Lit_")
 
-func shine(from: Vector2,to: Vector2,z: float,tint: String,strength: float) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(tint)
-	mat.emission_enabled = true
-	mat.emission = Color(tint)
-	mat.emission_energy_multiplier = strength
-	var box := BoxMesh.new()
-	box.size = Vector3(to.x-from.x,to.y-from.y,.012)
-	box.material = mat
-	var node := MeshInstance3D.new()
-	node.name = "DrugLight"
-	node.mesh = box
-	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((from.x+to.x)*.5,(from.y+to.y)*.5,z))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
 # 불 켜진 약국 앞(N265): 비스듬히 잘린 초록 십자 간판, 네 칸 등, 약 선반이 보이는 열린 문. 상품은 추정이다.
 func drug_front(w: float) -> void:
 	shine(Vector2(2.46,2.33),Vector2(4.44,2.87),.408,"fbf3e2",.55)
@@ -393,8 +377,9 @@ func green_window_shop() -> void:
 	palm(5.52,.44,.78,"e2dfd6",31)
 	palm(5.92,.48,.72,"dcd8cc",32)
 	var bike := Vector3(6.85,.0,.40)
-	prop("bicycle",wall*bike,1.,wall.basis*Basis(Vector3.RIGHT,-.05),bike_finish())
-	stand([Vector3(5.52,0,.44),Vector3(5.92,0,.48),bike-Vector3(.55,0,0),bike,bike+Vector3(.55,0,0)])
+	place_prop("bike_city",bike+Vector3(-.35,0,.02),.42,"2f3336")
+	place_prop("bike_city",bike+Vector3(.30,0,.10),.30,"24282b")
+	stand([Vector3(5.52,0,.44),Vector3(5.92,0,.48),bike-Vector3(.75,0,0),bike-Vector3(.25,0,0),bike+Vector3(.30,0,0),bike+Vector3(.80,0,0)])
 	close("Green_")
 
 # 남쪽: 검은 아래층과 흰 빈 간판

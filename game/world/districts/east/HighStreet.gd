@@ -29,6 +29,7 @@ var gothic := FontFile.new()
 # 눈높이 1.5 m로 잰 높이를 1.87 m로 고치는 배율. 바닥에 놓는 물건은 low()를 부른 뒤 놓는다.
 var tall := 1.
 var wall := Transform3D.IDENTITY
+var waiting := []
 
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -222,6 +223,14 @@ func close(label: String) -> void:
 	for i in range(before,get_child_count()):
 		get_child(i).name = label+str(i)
 		(get_child(i) as GeometryInstance3D).visibility_range_end = 140.
+	if not waiting.is_empty():
+		var goods := HareStreetProps.new()
+		goods.name = label+"Props"
+		add_child(goods)
+		for item: Array in waiting:
+			goods.put(item[0],item[1],item[2])
+		goods.finish()
+		waiting.clear()
 
 func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> void:
 	b(x+w*.5,(low+high)*.5,z,w-.05,high-low,.03,tint)
@@ -231,10 +240,28 @@ func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> v
 	b(x+w*.5,low+.72,z+.028,.16,.028,.02,"55544e")
 	b(x+w*.5,high+.13,z+.045,w+.06,.27,.17,PIPE)
 
+# 함께 쓰는 거리 소품을 벽 좌표에 놓는다. 벽의 높이 배율은 받지 않는다. close()가 한꺼번에 만든다.
+func place_prop(key: String,at: Vector3,turn := 0.,tint := "ffffff") -> void:
+	waiting.append([key,Transform3D(wall.basis.orthonormalized()*Basis(Vector3.UP,turn),wall*at),tint])
+
+func shine(from: Vector2,to: Vector2,z: float,tint: String,strength: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(tint)
+	mat.emission_enabled = true
+	mat.emission = Color(tint)
+	mat.emission_energy_multiplier = strength
+	var box := BoxMesh.new()
+	box.size = Vector3(to.x-from.x,to.y-from.y,.012)
+	box.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "DrugLight"
+	node.mesh = box
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((from.x+to.x)*.5,(from.y+to.y)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
 func cooler(x: float,y: float,z: float) -> void:
-	b(x,y,z,.78,.56,.29,"cfcbbd")
-	for i in 7:
-		b(x-.12,y-.19+i*.063,z+.15,.46,.016,.012,"8b897f")
+	place_prop("ac_round",Vector3(x,y-.28/wall.basis.y.length(),z),0.,"e9e6dc")
 	for side: float in [-1,1]:
 		b(x+side*.3,y-.33,z,.05,.1,.34,IRON)
 
