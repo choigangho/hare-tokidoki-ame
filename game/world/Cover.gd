@@ -10,7 +10,7 @@ const ONLY_HERE := 1<<16
 const SCREEN := 1<<17
 
 ## 찍은 그림을 돌려준다. 그릴 수 없는 환경이면 null.
-func take(airy: Array[GeometryInstance3D]) -> ImageTexture:
+func take(airy: Array[GeometryInstance3D],clear: Array[GeometryInstance3D]) -> ImageTexture:
 	size = Vector2i(PIXELS,PIXELS)
 	use_hdr_2d = true
 	positional_shadow_atlas_size = 0
@@ -39,16 +39,44 @@ func take(airy: Array[GeometryInstance3D]) -> ImageTexture:
 	eye.add_child(sheet)
 	sheet.position.z = -5.
 	eye.current = true
+	# 유리 지붕은 깊이를 남기지 않으므로 이 사진에만 보이는 불투명한 짝을 잠깐 세운다.
+	var solid := StandardMaterial3D.new()
+	solid.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	solid.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for node in clear:
+		var twin: GeometryInstance3D
+		if node is MeshInstance3D:
+			twin = MeshInstance3D.new()
+			twin.mesh = node.mesh
+		else:
+			twin = MultiMeshInstance3D.new()
+			twin.multimesh = node.multimesh
+		twin.material_override = solid
+		twin.layers = ONLY_HERE
+		twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(twin)
+		twin.global_transform = node.global_transform
 	var layers := PackedInt32Array()
 	for node in airy:
 		layers.append(node.layers)
 		node.layers = AIRY
+	# 멀면 숨기는 물체도 높은 카메라에 찍히도록 넓은 것만 잠깐 거리 제한을 푼다.
+	var ranges := {}
+	for node: GeometryInstance3D in get_tree().root.find_children("*","GeometryInstance3D",true,false):
+		if node.visibility_range_end>0. and node.visibility_range_end<300.:
+			var wide := (node.global_transform*node.get_aabb()).size
+			if minf(wide.x,wide.z)>.8:
+				ranges[node] = node.visibility_range_end
+				node.visibility_range_end = 0.
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	for i in airy.size():
 		if is_instance_valid(airy[i]):
 			airy[i].layers = layers[i]
+	for node: GeometryInstance3D in ranges:
+		if is_instance_valid(node):
+			node.visibility_range_end = ranges[node]
 	var image := get_texture().get_image()
 	queue_free()
 	if not image:
