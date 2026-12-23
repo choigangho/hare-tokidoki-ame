@@ -77,6 +77,7 @@ void fragment() {
 	ALBEDO = col*(.62+.25*(texture(finish_detail,q*.31).b-.5));
 	ROUGHNESS = .13;
 	SPECULAR = .62;
+	finish_shine = SPECULAR;
 #else
 	if (dot(VERTEX,VERTEX)<1200.) {
 #ifdef SKIN
@@ -87,5 +88,7 @@ void fragment() {
 	}
 	ALBEDO = col;
 	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);
+	finish_shine = SPECULAR;
 #endif
 }
+#include "res://shaders/FinishLight.gdshaderinc"

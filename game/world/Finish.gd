@@ -3,6 +3,8 @@ class_name HareFinish extends RefCounted
 ## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
 ## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
 const SHARED := "res://shaders/Finish.gdshaderinc"
+# 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
+const LIGHT := "res://shaders/FinishLight.gdshaderinc"
 const LEAF := preload("res://shaders/Canopy.gdshader")
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
@@ -11,7 +13,7 @@ var coated: Array[ShaderMaterial] = []
 var swaps: Dictionary = {}
 var paints: Dictionary = {}
 var fitted: Dictionary = {}
-var detail := load(DETAIL) as Texture2D
+var detail := relief()
 var codes: Dictionary = {}
 var restore: Array = []
 # 비를 막지 않는 잎과, 깊이에 찍히지 않지만 비는 막는 유리. 비를 가리는 지붕을 찾을 때 따로 다룬다.
@@ -19,6 +21,12 @@ var airy: Array[GeometryInstance3D] = []
 var clear: Array[GeometryInstance3D] = []
 var leafy := false
 var glassy := false
+
+# assets 는 엔진이 들여오지 않는 폴더라 그림을 바로 읽는다.
+static func relief() -> Texture2D:
+	var img := Image.load_from_file(DETAIL)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
@@ -155,10 +163,10 @@ func joined(code: String,folder: String) -> Shader:
 	if end<0:
 		return null
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,%s,SPECULAR);\n" % "ROUGHNESS"
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);\n\tfinish_shine = SPECULAR;\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
-	text = text.substr(0,head)+"\n#include \"%s\"\n" % SHARED+text.substr(head)
+	text = text.substr(0,head)+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
 	# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
 	if folder.begins_with("res://"):
 		text = RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
