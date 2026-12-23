@@ -42,10 +42,56 @@ AREA = Polygon(AREA.exterior)
 BANK = Polygon([(243.0,157.),(246.6,159.3),(243.9,170.),(243.0,170.)])
 # 옛 지붕 계단(교사 옆에서 LN099까지)
 OLD = Polygon([(240.5,178.5),(245.,178.5),(245.,188.),(240.5,188.)])
+# 서쪽 석축을 뚫고 나오던 교사 터의 옛 옹벽 자리
+OLD_BANK = LineString([(240.8,176.6),*WEST[8:9]]).buffer(.75,cap_style='flat')
 # 절의 담처럼 두른 돌담. 모퉁이에서 두 갈래로 이어진다.
 CORNER = (243.95,184.05)
 NORTHERN = [CORNER,(248.3,185.45),(249.94,186.1),(252.24,187.1),(255.0,188.3)]
 WESTERN = [CORNER,(243.25,185.95),(243.3,188.),(243.35,189.5),(242.4,192.4),(241.8,194.4)]
+
+
+def trim_walls(pos,normals,uv,tri,area):
+    """길이 가로지르는 긴 옛 옹벽 면을 길 밖만 남기고 자른다. 가운데만 보고 빼면 긴 면이 계단 위에 남는다."""
+    q = pos[tri]
+    x0,y0,x1,y1 = area.bounds
+    near = np.flatnonzero((q[...,0].max(1)>x0)&(q[...,0].min(1)<x1)&(-q[...,2].min(1)>y0)&(-q[...,2].max(1)<y1))
+    drop,rows = [],[]
+    for i in near:
+        flat = q[i][:,[0,2]].astype(float)*[1,-1]
+        far = np.array([np.linalg.norm(flat[k]-flat[(k+1)%3]) for k in range(3)])
+        k = int(far.argmax())
+        if far[k]<1e-3:
+            continue
+        start = flat[k]; way = (flat[(k+1)%3]-start)/far[k]
+        side = np.array([-way[1],way[0]])
+        if np.abs((flat-start)@side).max()>.02:
+            continue
+        inside = LineString([start,start+way*far[k]]).intersection(area)
+        spans = [g for g in getattr(inside,'geoms',[inside]) if g.length>min(.02,far[k]*.5)]
+        if not spans:
+            continue
+        drop.append(i)
+        along = np.stack([(flat-start)@way,q[i][:,1]],axis=1)
+        face = Polygon(along)
+        for g in spans:
+            u = sorted((np.array(g.coords)-start)@way)
+            face = face.difference(shapely.box(u[0],-99,u[-1],199))
+        if face.area<1e-4:
+            continue
+        data = np.concatenate((q[i],normals[tri[i]],uv[tri[i]]),axis=1).astype(float)
+        base = np.column_stack((along,np.ones(3)))
+        for part in shapely.constrained_delaunay_triangles(face).geoms:
+            p = np.array(part.exterior.coords)[:3]
+            made = np.column_stack((p,np.ones(3)))@np.linalg.inv(base)@data
+            turn = np.linalg.det(np.column_stack((p,np.ones(3))))
+            rows.append(made if turn*np.linalg.det(base)>0 else made[::-1])
+    keep = np.ones(len(tri),bool); keep[drop] = False
+    if not rows:
+        return pos,normals,uv,tri[keep]
+    data = np.vstack(rows).astype('f')
+    index = np.arange(len(pos),len(pos)+len(data),dtype=tri.dtype).reshape(-1,3)
+    return (np.vstack((pos,data[:,:3])),np.vstack((normals,data[:,3:6])),
+            np.vstack((uv,data[:,6:])),np.vstack((tri[keep],index)))
 
 
 def cut(name,pos,normals,uv,tri,area=None):
@@ -56,6 +102,8 @@ def cut(name,pos,normals,uv,tri,area=None):
         # 교사 터의 옛 옹벽 가운데 체육관 서쪽 턱 위로 솟은 부분
         m = pos[tri].mean(1)
         tri = tri[~(contains_xy(BANK.buffer(.35),m[:,0],-m[:,2])&(m[:,1]>18.5)&(m[:,1]<23.4))]
+    if area is None and (name.startswith('W_') or name=='T_terrace'):
+        pos,normals,uv,tri = trim_walls(pos,normals,uv,tri,unary_union([AREA,OLD_BANK]))
     area = AREA if area is None else area
     q = pos[tri]
     x0,y0,x1,y1 = area.bounds

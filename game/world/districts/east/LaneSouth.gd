@@ -225,9 +225,12 @@ func dark_house(house: Dictionary,height: Callable) -> void:
 	for i in posts.size()-1:
 		var mid: float = (posts[i]+posts[i+1])*.5
 		var wide: float = posts[i+1]-posts[i]-.07
-		b(mid,1.24,.155,wide,1.34,.02,GLASS)
+		frosted(mid,wide,.57,1.90,.160,i)
 		b(mid,.32,.165,wide,.42,.03,"3b2c26")
 		b(mid,.55,.18,wide,.05,.05,FRAME)
+		# 홈을 판 쇠 손잡이
+		var pull := mid+(wide*.5+.035)*(1. if i%2 else -1.)
+		b(pull,.86,.243,.022,.11,.006,"8f8468")
 	# 쪽문과 벽보, 계량기 둘
 	b(6.10,.98,.17,.84,1.90,.05,"3a2d28")
 	b(6.10,.98,.20,.70,1.74,.02,"46362f")
@@ -253,6 +256,43 @@ func dark_house(house: Dictionary,height: Callable) -> void:
 	bundle(.2,w,2.30,.17)
 	pipe([Vector3(.10,TOP-.1,.20),Vector3(.10,.05,.20)],.042,"6d675d")
 	close("LaneDark_")
+
+# 안에 흰 가리개를 친 유리 한 장. 아래 한 뼘은 맑은 유리라 어둡다.
+func frosted(x: float,wide: float,low: float,high: float,z: float,number: int) -> void:
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+// UV는 유리의 가로와 아래에서 잰 높이(m)
+uniform float number;
+uniform vec2 size;
+float hash(float n) { return fract(sin(n*91.7)*43758.5453); }
+void fragment() {
+	vec2 q = vec2(UV.x,1.-UV.y)*size;
+	float wave = sin(q.x*9.+number*2.1)*.5+sin(q.y*5.+number*1.3)*.5;
+	// 위로 갈수록 처마 그늘과 맞은편 벽이 비친다.
+	vec3 screen = mix(vec3(.300,.295,.268),vec3(.112,.110,.102),smoothstep(.35,1.25,q.y+.05*wave));
+	screen *= 1.+.10*(hash(number)-.5)+.03*wave;
+	float slat = abs(fract(q.y/.026)-.5)*2.;
+	screen *= mix(1.,.90+.10*smoothstep(.1,.35,slat),step(.5,hash(number+4.))*clamp(1.6-fwidth(q.y)/.010,0.,1.));
+	float edge = min(q.x,size.x-q.x);
+	screen *= mix(.62,1.,smoothstep(.0,.05,edge));
+	float clear_ = 1.-smoothstep(.168,.174,q.y);
+	ALBEDO = mix(screen,vec3(.020,.019,.018)+.02*smoothstep(.0,.17,q.y),clear_);
+	ROUGHNESS = .16;
+	SPECULAR = .55;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("number",float(number))
+	mat.set_shader_parameter("size",Vector2(wide,high-low))
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(wide,high-low)
+	sheet.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "Frosted%d"%number
+	node.mesh = sheet
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3(x,(low+high)*.5,z))
+	add_child(node)
 
 # 1층 위 좁은 기와 처마
 func pent(w: float) -> void:

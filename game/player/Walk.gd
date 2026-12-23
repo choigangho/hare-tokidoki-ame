@@ -556,6 +556,10 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if tide_cafe and Rect2(166.,-119.,12.,8.).has_point(at) and tide_cafe.blocked(at):
 		return true
+	if foot_y>26. and Rect2(126.,-101.,12.,10.).has_point(at) and HareDye.blocked(at):
+		return true
+	if foot_y>25. and Rect2(130.,-105.,8.,6.).has_point(at) and preload("res://world/districts/shopping/DyeBend.gd").blocked(at):
+		return true
 	if press and press.blocked(at):
 		return true
 	if railway and railway.blocks(at):
