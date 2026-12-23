@@ -923,6 +923,10 @@ func _ready() -> void:
 		swarm.build(walker)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
+		var occluders := HareOccluders.new()
+		occluders.name = "Occluders"
+		add_child(occluders)
+		occluders.build(self)
 		if "--old-look" not in OS.get_cmdline_user_args():
 			toggle_look()
 	preview = "--shot" in OS.get_cmdline_user_args()
