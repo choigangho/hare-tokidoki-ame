@@ -242,7 +242,17 @@ def build(D, OUT, *, close_storeys=False):
         wmat = FACADE.get(o["id"], wmat)
         # 조각
         PC = []
-        if close_storeys and o["id"] == "B2375":
+        if close_storeys and o["id"] == "B2356":
+            # N240~249 윗길에서 눈높이와 처마가 가까우며 용마루까지 기와가 보인다.
+            wmat = "H_wall_wood_b"
+            PC.append(Piece(g.minimum_rotated_rectangle, "hip", 28.91, "H_roof_kawara_b", (-.74, -.673)))
+        elif close_storeys and o["id"] == "B2361":
+            # N236. 윗길에서는 처마와 용마루만 보인다. 판화 공방은 아래층으로 내린다.
+            # 위층 현관에 붙었던 가게 외벽과 문이 기와를 뚫지 않게 한다.
+            axis = (.8667, .4989)
+            roof = Polygon([(157.43, 104.12), (159.44, 100.58), (149.39, 94.71), (147.36, 98.32)])
+            PC.append(Piece(roof, "gable", 23.32, "H_roof_kawara_b", axis))
+        elif close_storeys and o["id"] == "B2375":
             # N148·149. 주차장에서 보이는 좁고 급한 파란 박공과 뒤쪽 낮은 기와를 나눈다.
             # 맞닿는 처마는 위 껍질 계산으로 잇고 기존 문과 집터는 그대로 쓴다.
             wmat = "H_wall_mortar_chalk"
@@ -467,7 +477,11 @@ def build(D, OUT, *, close_storeys=False):
                 nn = np.array([-d[1], d[0]]) / L * 0.16
                 M.quad("H_parapet_cap", (*a, P.z_top + hpar), (*b, P.z_top + hpar), (*(b + nn), P.z_top + hpar), (*(a + nn), P.z_top + hpar))
         # 겉 부품(창·현관·실외기·프로판·발코니) — house_dress.py(v10 make_houses 부품)
-        house_dress.dress(M, CTX, o["id"], g, zf, z, None, eave_at, h.get("door"), old, flat, random.Random(hsh), stats)
+        if close_storeys and o["id"] == "B2361":  # 아래층은 Press.gd에서 마감한다.
+            continue
+        dye_lane = close_storeys and o["id"] == "B2356"
+        house_dress.dress(M, CTX, o["id"], g, zf, z, None, eave_at, None if dye_lane else h.get("door"),
+                          old, flat, random.Random(hsh), stats, dye_lane=dye_lane)
     plan = json.load(open(os.path.join(HERE, "..", "mesh", "mat_plan.json")))["slots"]
     cols = {}
     for k in M.parts:

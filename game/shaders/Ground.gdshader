@@ -82,6 +82,7 @@ float inside_court(vec2 p, vec2 ring[15]) {
 }
 
 void fragment() {
+	float lift = 0.;
 	float roughness = .87;
 	vec4 contact = texture(contact_tex,map_uv);
 	float occlusion = contact.r*upward;
@@ -163,6 +164,9 @@ void fragment() {
 		base *= 1.+fade*1.2*(grain-.19);
 		base = mix(base,vec3(.128,.104,.08)*(.44+grain+film*.7),shoulder*.81);
 		base *= mix(vec3(1.),vec3(1.18,1.09,.98),dust*.72);
+		// 볕을 받아도 거리 사진처럼 어두운 회색에 머물고, 그늘에서도 새까맣게 뭉치지 않게 조금 띄운다.
+		base *= vec3(.32,.35,.38);
+		lift = .45;
 		roughness = .78+.14*dust+.06*pits;
 		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.
 		vec2 delta = ground_pos-vec2(47.16,-95.03);
@@ -187,6 +191,7 @@ void fragment() {
 			tone_shift += close*relief*smoothstep(.0,.036,border);
 			tone_shift -= .36*(1.-smoothstep(.003,.008+px,joint))*fade;
 			base = mix(base,vec3(.213,.204,.184)*tone_shift,.78-.34*shoulder);
+			lift *= .22+.34*shoulder;
 		}
 		// 빵집 앞과 선로 옆길의 설비 위치는 연출 좌표다.
 		vec2 lid = ground_pos-vec2(249.783,-68.846);
@@ -212,6 +217,7 @@ void fragment() {
 		}
 		// 육교 북쪽 광장. 화강석 네모돌을 엇갈려 깔고 가운데에 큰 돌판 띠를 놓는다(plaza.py와 같은 축).
 		if (UV.y < -600.) {
+			lift = 0.;
 			vec2 rel = ground_pos-vec2(249.33,-112.91);
 			vec2 p = vec2(dot(rel,vec2(.7988,-.6016)),dot(rel,vec2(-.6016,-.7988)));
 			bool band = p.x>-.10 && p.x<1.66 && p.y>2.45;
@@ -572,13 +578,11 @@ void fragment() {
 			base *= .63+.37*smoothstep(0.,.014+width,joint);
 		}
 	}
-	// B2432 앞 교차로는 보도까지 같은 포장색이 번지지 않게 차도 안에서만 어둡게 한다.
+	// B2432 앞 교차로
 	if (!soil && has_asphalt && UV.y< -511. && ground_pos.x>178. && ground_pos.x<222.) {
 		vec2 junction = ground_pos-vec2(199.83,-45.39);
 		float along = dot(junction,vec2(.735,-.678));
 		float crossway = dot(junction,vec2(.678,.735));
-		float amount = (1.-smoothstep(10.,18.,abs(along)))*(1.-smoothstep(5.,7.25,abs(crossway)));
-		base *= mix(vec3(1.),vec3(.49,.59,.72),amount);
 		// N312에서 보이는 둥근 끝을 N319 신호등과 건널목까지 잇는 낮은 판석 보도.
 		vec2 tip = ground_pos-vec2(192.56,-47.47);
 		float edge = length(vec2(max(tip.x-.12*clamp(tip.y,0.,1.),0.),min(tip.y,0.)))-1.16;
@@ -594,6 +598,7 @@ void fragment() {
 		vec2 fill = smoothstep(vec2(.006),vec2(.024)+fwidth(slab),seam);
 		vec3 paving = vec3(.152,.158,.164)*(.68+fleck*1.53)*(.78+.22*fill.x*fill.y);
 		base = mix(base,paving,1.-smoothstep(-px,px,edge));
+		lift *= smoothstep(.05,.074+px,edge);
 		base = mix(base,vec3(.26,.26,.25),1.-smoothstep(.05,.074+px,abs(edge)));
 	}
 	// N312 두 선로 사이의 덧씌운 아스팔트. 레일 위 금속판은 RailFinish에서 처리한다.
@@ -606,10 +611,15 @@ void fragment() {
 			float grit = texture(asphalt,ground_pos*.78).r;
 			float fade = smoothstep(-2.5,-1.3,d)*(1.-smoothstep(7.8,9.,d));
 			float band = 1.-smoothstep(.055,.07+fwidth(s),abs(edge));
-			vec3 asphalt_tone = vec3(.076,.083,.094)*clamp(.43+grit*3.,.61,1.39);
-			base = mix(base,mix(asphalt_tone,vec3(.56,.327,.048),band),fade*(1.-smoothstep(.42,.6,edge)));
+			vec3 asphalt_tone = vec3(.033,.036,.040)*clamp(.43+grit*3.,.61,1.39);
+			float laid = fade*(1.-smoothstep(.42,.6,edge));
+			base = mix(base,mix(asphalt_tone,vec3(.56,.327,.048),band),laid);
+			lift = mix(lift,.45*(1.-band),laid);
 		}
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));
+	EMISSION = ALBEDO*lift;
+	// 아스팔트는 잔 요철이 볕을 흩어 거의 번들거리지 않는다. 젖으면 Finish 가 다시 올린다.
+	SPECULAR = mix(.5,.18,lift/.45);
 	ROUGHNESS = roughness;
 }

@@ -134,8 +134,8 @@ void fragment() {
 	float seam = 1.-smoothstep(.003,.003+max(.003,wide),min(edge.x,edge.y));
 	seam *= 1.-smoothstep(.02,.07,wide);
 	float n = hash(cell);
-	vec3 tone = mix(vec3(.255,.205,.178),vec3(.365,.295,.255),n);
-	tone = mix(tone,vec3(.335,.225,.175),step(.86,hash(cell+7.3)));
+	vec3 tone = mix(vec3(.178,.150,.134),vec3(.262,.220,.196),n);
+	tone = mix(tone,vec3(.245,.172,.138),step(.86,hash(cell+7.3)));
 	tone *= mix(1.,.45,seam);
 	// 유도블록. 모서리 끝 60 cm는 점, 나머지는 긴 줄이다.
 	float guide = step(-6.80,at.y)*step(at.y,-6.50)*step(1.55,at.x)*step(at.x,last);

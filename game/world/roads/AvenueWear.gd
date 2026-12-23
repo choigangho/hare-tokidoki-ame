@@ -25,10 +25,9 @@ func build(avenue: Node3D,grain: Texture2D) -> void:
 	node.mesh = tool.commit()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 120.
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = grain
-	mat.roughness = .96
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/RoadPatch.gdshader")
+	mat.set_shader_parameter("grain",grain)
 	node.material_override = mat
 	add_child(node)
 	var gear := HareStreetProps.new()
@@ -59,7 +58,7 @@ func face(a: Vector3,b: Vector3,c: Vector3,d: Vector3,tint: Color) -> void:
 func patch(i0: float,i1: float,d: float,wide: float,dark: float) -> void:
 	var steps := maxi(1,ceili(i1-i0))
 	dark -= .37
-	var tone := Color(dark,dark*.995,dark*.985)
+	var tone := Color(dark*.40,dark*.435,dark*.47)
 	var tar := Color(.13,.13,.14)
 	var h := wide*.5
 	for k in steps:
