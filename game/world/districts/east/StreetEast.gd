@@ -159,6 +159,13 @@ func board_front(w: float) -> void:
 	block("めがねの ひので",w*.5,2.86,.365,.40,"2a5fae",9)
 	block("検眼・修理",w*.5,2.36,.365,.21,"2a5fae",5)
 	b(w*.5,3.43,.21,w-.06,.05,.34,"a49c80")
+	var odds := HareShopDisplay.new(wall)
+	odds.paper(Vector3(1.10,1.20,.132),Vector2(.34,.20),61,"eceae2",.62)
+	odds.box(Vector3(2.72,.90,.132),Vector3(.30,.07,.014),"a9aaa4")
+	odds.box(Vector3(2.72,.90,.141),Vector3(.24,.025,.006),"3a3b39")
+	odds.done("GlassesNotes")
+	add_child(odds)
+	block("本日休業",1.10,1.24,.142,.055,"8a2f28",2)
 	close("Board2_")
 
 # 남쪽: 갈색 살무늬 간판과 흰 네 짝 창
@@ -343,4 +350,50 @@ func black_shop(w: float) -> void:
 	b(w*.5,3.98,.14,1.90,.03,.04,OAK)
 	raised("古書　灯火堂",w*.5,2.90,.285,minf(.40,(w-.4)/6.2),"3a3029")
 	paint("買取いたします",w*.5,2.46,.282,.17,"8a4636")
+	low()
+	book_carts(w)
 	close("Black_")
+
+# 문 양옆에 내놓은 헌책 수레와 벽의 책장. 문은 가리지 않는다.
+func book_carts(w: float) -> void:
+	var goods := HareShopDisplay.new(wall)
+	var door := w*.5+.35
+	var left := door-.66
+	# 왼쪽 벽에 붙인 네 단 책장
+	var mid := (left+.08)*.5
+	var wide := left-.10
+	for x: float in [mid-wide*.5,mid+wide*.5]:
+		goods.box(Vector3(x,.93,.24),Vector3(.03,1.74,.24),"7a5636")
+	goods.box(Vector3(mid,.93,.125),Vector3(wide,1.74,.012),"54381f")
+	for i in 5:
+		goods.box(Vector3(mid,.10+i*.42,.24),Vector3(wide,.026,.25),"8a6440")
+		if i<4:
+			goods.books(Vector3(mid-wide*.5+.03,.114+i*.42,.245),wide-.06-.10*(i%2),.31,11+i)
+	b(mid,.03,.24,wide,.06,.22,"4a3220")
+	# 문 오른쪽 백 엔 수레
+	var right := door+.66
+	var span_x := w-.04-right
+	if span_x>.34:
+		var c := right+span_x*.5
+		for x: float in [c-span_x*.44,c+span_x*.44]:
+			for z: float in [.17,.45]:
+				goods.rod(Vector3(x,0,z),Vector3(x,.70,z),.016,.016,"6a4a30",6)
+		goods.box(Vector3(c,.52,.31),Vector3(span_x*.94,.02,.32),"8a6440")
+		for z: float in [.155,.465]:
+			goods.box(Vector3(c,.60,z),Vector3(span_x*.94,.16,.016),"a07a4e")
+		goods.books(Vector3(c-span_x*.42,.53,.24),span_x*.84,.24,31,.12)
+		goods.books(Vector3(c-span_x*.42,.53,.38),span_x*.84,.22,32,.12)
+		goods.paper(Vector3(c,.60,.476),Vector2(minf(.26,span_x*.8),.13),5,"efe6cc",1.2)
+		block("百円",c,.60,.488,.085,"8a2f28",4)
+		stand([Vector3(c,0,.34)])
+	# 문에 건 영업 패와 손잡이, 유리 안쪽에 비치는 책장
+	for i in 3:
+		var y := .42+i*.36
+		goods.box(Vector3(door,y,.133),Vector3(.68,.016,.004),"3c2c1e")
+		goods.books(Vector3(door-.33,y+.008,.139),.66,.25,51+i,.010)
+	goods.box(Vector3(door-.40,1.02,.15),Vector3(.022,.34,.03),"b59a5a")
+	goods.paper(Vector3(door,1.52,.152),Vector2(.26,.13),6,"efe6cc",1.2)
+	block("営業中",door,1.52,.164,.075,"3a2f28",3)
+	goods.done("BookCarts")
+	add_child(goods)
+	stand([Vector3(mid,0,.22)])

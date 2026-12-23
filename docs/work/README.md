@@ -26,3 +26,15 @@ python3 tools/agent/handoff.py --close 항구
 - **#30 시험판**: 첫 만남과 방공호 장면이다. 이야기를 이식할 때 참고한다. 설명보다 뒤의 미완성 커밋이 들어 있다.
 - **#49 현장 표시**: F9로 자리·방향·화면을 저장하는 72줄짜리 도구다. 필요하면 `game/`에 맞춰 새로 옮긴다.
 - **#50·#51·#57·#58**: 지금은 쓰지 않는 관제실과 지적 게임용이다.
+
+## 공동 작성자
+
+커밋 작성자는 사용자로 두고 저장소에서 확인된 GitHub 비공개 주소를 사용한다. 클라우드에서 작성자가 AI로 설정돼 있으면 이 저장소에서만 사용자 계정과 비공개 주소를 설정한다. 메일 보호는 끄지 않는다.
+
+메시지 마지막에 빈 줄을 두고 실제 참여한 AI에 해당하는 줄만 붙인다.
+
+```text
+Co-Authored-By: Codex <codex@openai.com>
+Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: Antigravity <334007313+antigravity-for-github[bot]@users.noreply.github.com>
+```

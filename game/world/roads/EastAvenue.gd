@@ -153,6 +153,9 @@ func build(roads: Array,walker: Walk,asphalt: Texture2D) -> void:
 	walker.pots.append_array(barber.build())
 	walker.lamp_posts.append(barber.to_global(Vector3(.16,.1,.439)))
 	finish_parts()
+	var wear := HareAvenueWear.new()
+	add_child(wear)
+	wear.build(self,asphalt)
 
 # 육교 쪽에서 1.2 m 치우쳐 온 차선은 건널목 동쪽(N184·N187)까지 이어지고 x 335~350에서 지도 중심선으로 돌아온다. 돌아오는 구간은 추정이다.
 const STRAIGHT := Vector2i(44,60)
