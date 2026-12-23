@@ -35,6 +35,10 @@ def files():
                    'bird_sparrow','bird_pigeon','bird_gull','bird_whiteeye','bird_wagtail','bird_swallow',
                    'insect_reddragon','insect_bluedragon','insect_whitefly','insect_bluefly','insect_swallowfly'):
         yield project/'assets/animals'/f'{animal}.glb'
+    # 실내(world/rooms)
+    for path in sorted((project/'assets/rooms').iterdir()):
+        if path.suffix in ('.glb','.png','.jpg','.json'):
+            yield path
     # 동물 소리(Voices.gd)
     yield from sorted((project/'assets/audio/animals').glob('*.ogg'))
     yield project/'assets/audio/animals/CREDITS.md'

@@ -1,0 +1,136 @@
+class_name HareRoom extends Node3D
+## 실내 하나. tools/rooms 가 만든 모형과 빛 그림을 읽어 놓는다. 들어갈 때 만들고 나올 때 지운다.
+const FOLDER := "res://assets/rooms/"
+const GRAIN := "res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg"
+# 재질 이름: [무늬, 윤기, 비침이 번지는 정도]
+const LOOKS := {
+	plank=[5,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
+	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
+	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
+	cloth=[9,0.,0.],cloth2=[9,0.,0.],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
+}
+# 맑음, 흐림, 비, 여우비, 저녁: 낮빛 세기와 색, 해 세기와 색, 형광등, 유리의 물기
+const AIR := [
+	[1.30,"f4f7fb",1.9,"ffe6bd",false,0.],
+	[.95,"eef2f4",.25,"fff0da",true,0.],
+	[.62,"dfe9f1",0.,"ffffff",true,1.],
+	[1.10,"f1f5f2",1.4,"ffe2ae",false,.8],
+	[.62,"f6dccb",.9,"ffa45c",false,0.],
+]
+# 밖에 맞춘 노출에서 실내를 눈에 익은 밝기로 올린다.
+const GAIN := 3.0
+var facts: Dictionary
+var skins: Array[ShaderMaterial] = []
+var glows := {}
+var door: Node3D
+var opened := false
+var lights := false
+var dark_lamp := true
+var air := 0
+var seen_eye := Vector3.INF
+
+static func picture(file: String,mips := false) -> ImageTexture:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(file))
+	if mips:
+		image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+func build(key: String) -> bool:
+	var base := FOLDER+key
+	facts = JSON.parse_string(FileAccess.get_file_as_string(base+".json"))
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(base+".glb"),state)!=OK:
+		push_error("[room] 모형 읽기 실패 "+key)
+		return false
+	var shared := {art=picture(base+"_art.jpg",true),grain=picture(GRAIN,true)}
+	for part: String in ["day","tube","sun","safe"]:
+		shared["map_"+part] = picture(base+"_"+part+".png")
+	for i in state.get_meshes().size():
+		var source := state.get_meshes()[i].mesh.get_mesh()
+		var node := MeshInstance3D.new()
+		node.name = String(state.json.meshes[i].name).capitalize()
+		node.mesh = source
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for j in source.get_surface_count():
+			source.surface_set_material(j,skin(source.surface_get_material(j).resource_name,shared))
+		add_child(node)
+		if node.name==&"Door":
+			door = node
+	var windows: Array = facts.windows
+	var hall: Array = facts.west
+	var width: float = windows[0][1]-windows[0][0]
+	var gap: float = hall[1][0]-hall[0][0]
+	var hall_width: float = hall[0][1]-hall[0][0]
+	put("zone",Vector4(facts.lab,facts.deep,facts.hall[1],facts.prep[0]))
+	put("high",Vector4(facts.sill,facts.head,facts.top,windows[1][0]-windows[0][0]))
+	put("pane",Vector2(windows[0][0],width))
+	put("west",Vector4(hall[0][0]-(gap-hall_width)*.5,gap,hall_width,hall.size()))
+	return true
+
+func skin(key: String,shared: Dictionary) -> Material:
+	if glows.has(key):
+		return glows[key]
+	if key.begins_with("tube") or key=="safe":
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.disable_fog = true
+		glows[key] = glow
+		return glow
+	var mat := ShaderMaterial.new()
+	if key in ["pane","frost","glass","clear"]:
+		mat.shader = preload("res://shaders/RoomPane.gdshader")
+		mat.set_shader_parameter("kind",{pane=0,frost=1}.get(key,2))
+	else:
+		mat.shader = preload("res://shaders/Room.gdshader")
+		var look: Array = LOOKS[key]
+		mat.set_shader_parameter("kind",look[0])
+		mat.set_shader_parameter("gloss",look[1])
+		mat.set_shader_parameter("blur",look[2])
+		for map: String in shared:
+			mat.set_shader_parameter(map,shared[map])
+	glows[key] = mat
+	skins.append(mat)
+	return mat
+
+func put(key: String,value: Variant) -> void:
+	for mat in skins:
+		mat.set_shader_parameter(key,value)
+
+func set_air(index: int) -> void:
+	air = index
+	lights = AIR[index][4]
+	refresh()
+
+func refresh() -> void:
+	var a: Array = AIR[air]
+	var white := Color(1.,.985,.94)
+	var day_color := Color(a[1]).srgb_to_linear()*float(a[0])
+	var sun_color := Color(a[3]).srgb_to_linear()*float(a[2])
+	put("day",Vector3(day_color.r,day_color.g,day_color.b))
+	put("sun",Vector3(sun_color.r,sun_color.g,sun_color.b))
+	put("tube",Vector3(white.r,white.g,white.b))
+	put("safe",Vector3(1.,.10,.03)*(1.9 if dark_lamp else 0.))
+	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
+	put("wet",a[5])
+	put("gain",GAIN)
+	for i in 3:
+		var glow: StandardMaterial3D = glows["tube%d" % i]
+		var on: bool = not dark_lamp if i==2 else lights
+		glow.albedo_color = Color(3.,3.,2.9) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
+	(glows.safe as StandardMaterial3D).albedo_color = Color(2.6,.16,.05) if dark_lamp else Color(.10,.02,.015)
+
+func look_from(world_eye: Vector3) -> void:
+	var local := global_transform.affine_inverse()*world_eye
+	if not local.is_equal_approx(seen_eye):
+		seen_eye = local
+		put("eye",local)
+
+func slide_door(open: bool,quick := false) -> void:
+	opened = open
+	var to: float = facts.slide if open else 0.
+	if quick:
+		door.position.z = to
+	else:
+		create_tween().set_trans(Tween.TRANS_SINE).tween_property(door,"position:z",to,.75)

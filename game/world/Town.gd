@@ -32,6 +32,7 @@ const HarborStop := preload("res://world/roads/Stop.gd")
 var harbor_stop: HarborStop
 var waterfront: Quay
 var seat_hint: Label
+var rooms: HareRooms
 var walking_fov := 75.0
 var walker := Walk.new()
 var previous_eye := Vector3.ZERO
@@ -354,6 +355,10 @@ func _ready() -> void:
 		seat_hint.offset_right = 16
 		seat_hint.offset_top = -72
 		seat_hint.offset_bottom = -40
+		rooms = HareRooms.new()
+		rooms.name = "Rooms"
+		add_child(rooms)
+		rooms.build(self)
 		var dock := walker.hill.get_node_or_null("Quay") as Quay
 		if dock:
 			waterfront = dock
@@ -1661,6 +1666,8 @@ func show_view(i: int) -> void:
 	camera.look_at(views[i][1])
 
 func reset() -> void:
+	if rooms:
+		rooms.drop_room()
 	sitting = false
 	sit_time = 0.
 	if seat_hint:
@@ -1710,7 +1717,9 @@ func _input(event: InputEvent) -> void:
 		elif event.keycode == KEY_F6:
 			set_compact_shadows(not compact_shadows)
 		elif event.keycode == KEY_E:
-			if walker.market_park and Walk.MarketPark.on_deck(walker.eye):
+			if rooms and rooms.use():
+				pass
+			elif walker.market_park and Walk.MarketPark.on_deck(walker.eye):
 				walker.market_park.sit(walker.eye)
 			else:
 				toggle_seat()
@@ -1847,6 +1856,10 @@ func _physics_process(delta: float) -> void:
 	previous_eye = walker.eye
 	previous_sit = sit_time
 	var direction := walk_direction()
+	if rooms and rooms.inside():
+		rooms.move(direction,delta)
+		seat_hint.visible = rooms.action()!=""
+		return
 	if sit_time>0. or sitting:
 		if walker.railway:
 			walker.railway.advance(delta,walker.eye)
@@ -1859,7 +1872,7 @@ func _physics_process(delta: float) -> void:
 		walker.move(direction,delta)
 	if seat_hint:
 		var deck := walker.market_park!=null and not walker.market_park.riding and Walk.MarketPark.on_deck(walker.eye)
-		seat_hint.visible = sit_time==0. and (deck or near_bench())
+		seat_hint.visible = sit_time==0. and (deck or near_bench() or rooms.action()!="")
 
 func school_road(roads: Array) -> void:
 	var lower := PackedVector3Array()
