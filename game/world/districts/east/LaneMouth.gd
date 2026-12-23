@@ -34,7 +34,7 @@ func source(skin: String) -> Array:
 		WHITE_TILE:
 			return ["p_mortar_spray",2.4,"f7f8f8"]
 		LOAF:
-			return ["p_mortar_spray",2.6,"e6d7b2"]
+			return ["p_mortar_spray",2.6,"f8f7f4"]
 		STONE_FOOT:
 			return ["p_conc_rough",.95,"a8937f"]
 		PILLAR:
@@ -709,7 +709,7 @@ func bakery_front(height: Callable) -> void:
 	for level_up: float in [0.,2.75,5.50]:
 		panes(3.55,4.14+level_up,3.90,1.72,4)
 		railing(3.55,3.16+level_up,4.10,.84)
-		b(w*.5,5.42+level_up,.30,w,.16,.34,"c9ab70")
+		b(w*.5,5.42+level_up,.30,w,.16,.34,"ddd6c4")
 	outdoor(6.36,3.14,.40,.80,.62)
 	# 처마 없는 세로 물받이와 모서리 석물
 	pipe([Vector3(7.52,11.3,.22),Vector3(7.52,.1,.22)],.050,"d9ccaa")
