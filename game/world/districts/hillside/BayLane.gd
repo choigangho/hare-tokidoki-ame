@@ -183,6 +183,26 @@ func build(beds: Array, material_for: Callable, ground: Callable) -> Array[Packe
 	tube(pipes,to_local(mast+Vector3.UP*3.8),.062,7.6,"716c65")
 	for h: float in [5.42,6.84,7.28]:
 		piece(to_local(mast+Vector3.UP*h),Vector3(.84,.044,.06),IRON)
+	# 경사로 끝 난간의 바깥쪽에 회색 함석을 덧대 통로 폭과 기존 기둥은 유지한다.
+	for i in 2:
+		var x := 10.015+.95*i
+		var panel := Vector3(x,grade(x)+.627,1.49)
+		piece(panel,Vector3(.953,1.219,.038),"747c83")
+		for j in 19:
+			piece(panel+Vector3((j-9)*.05,0,-.023),Vector3(.017,1.206,.017),"808991")
+	# N255의 담 끝 실외기와 관은 길 바깥쪽으로 물린다.
+	piece(Vector3(9.15,31.03,-.39),Vector3(.936,.66,.42),"b2b1a6")
+	tube(pipes,Vector3(9.,31.03,-.166),.261,.052,"434542",0.,PI/2)
+	for i in 17:
+		var y := (i-8)*.03
+		piece(Vector3(9.,31.03+y,-.134),Vector3(2.*sqrt(.069-y*y),.011,.012),"a29e94")
+	for h: float in [28.85,29.94,30.57]:
+		tube(pipes,Vector3(8.472,h,-.036),.048,.043,IRON)
+		piece(Vector3(8.472,h,-.087),Vector3(.029,.037,.11),IRON)
+	for x: float in [8.81,9.49]:
+		piece(Vector3(x,30.672,-.39),Vector3(.087,.07,.503),IRON)
+	tube(pipes,Vector3(8.472,29.792,-.036),.042,2.79,"787977")
+	span(Vector3(8.472,31.17,-.036),Vector3(8.68,31.17,-.255),.069,.069,IRON)
 	var wall := terrace(beds)
 	var west := west_bank(beds)
 	var bend := brick_bend(beds,pipes,ground)
@@ -209,19 +229,37 @@ func window_guards() -> void:
 func eaves(pipes: Dictionary) -> void:
 	var frame := Basis(Vector3.UP,-.03)
 	# 두 창 위에 이은 얇은 함석 차양과 벽을 타고 측구로 내려오는 홈통.
-	var sill := Vector3(3.14,29.15,1.863)
+	# N267의 배관에서 N255 모서리까지 이어진 차양. 난간 쪽 통로는 비운다.
+	var sill := Vector3(6.75,29.79,1.971)
 	var slope := frame*Basis(Vector3.RIGHT,-.16)
-	piece(sill+frame*Vector3(0,1.13,-.23),Vector3(3.64,.042,.53),"938e80",slope)
-	piece(sill+frame*Vector3(0,1.066,-.49),Vector3(3.65,.068,.023),"735647",frame)
-	for x: float in [-1.68,0.,1.68]:
-		piece(sill+frame*Vector3(x,1.06,-.22),Vector3(.046,.063,.43),IRON,slope)
-	var base := Vector3(5.31,grade(5.31),1.79)
-	tube(pipes,base+Vector3.UP*1.35,.043,2.55,"918e85")
-	for h: float in [.31,1.72,2.51]:
-		tube(pipes,base+Vector3.UP*h,.052,.048,IRON)
-		piece(base+Vector3(0,h,.08),Vector3(.038,.034,.15),IRON)
-	tube(pipes,base+Vector3(0,2.6,.08),.043,.21,"918e85",0.,PI/2)
-	tube(pipes,base+Vector3(0,.1,-.08),.043,.2,"918e85",0.,PI/2)
+	piece(sill+frame*Vector3(0,0,-.19),Vector3(5.33,.042,.45),"857970",slope)
+	piece(sill+frame*Vector3(0,-.044,-.41),Vector3(5.34,.054,.027),"55453b",frame)
+	for j in 9:
+		piece(sill+frame*Vector3(-2.61+j*.65,.023,-.19),Vector3(.017,.021,.448),IRON,slope)
+	for i in 86:
+		piece(sill+frame*Vector3((i-42.5)*.06,-.445,-.143),Vector3(.059,.826,.036),"694327" if i%5 else "704e31",frame)
+	var vent := Vector3(7.14,29.995,1.944)
+	piece(vent,Vector3(.345,.341,.083),"342b28",frame)
+	for j in 4:
+		piece(vent+frame*Vector3(0,.115-j*.077,-.055),Vector3(.29,.061,.036),"242324",slope)
+	piece(vent+frame*Vector3(0,.19,-.073),Vector3(.429,.034,.224),"6b5648",slope)
+	var window := Vector3(5.555,30.934,1.909)
+	piece(window,Vector3(2.045,.482,.092),"9a9995",frame)
+	for side: float in [-1.,1.]:
+		piece(window+frame*Vector3(side*.497,0,-.061),Vector3(.957,.402,.036),"495d68",frame)
+	piece(window+frame*Vector3(0,-.252,-.071),Vector3(2.067,.044,.167),"848582",frame)
+	var base := Vector3(4.316,grade(4.316),1.591)
+	tube(pipes,base+Vector3.UP*1.017,.053,1.957,"9b9996")
+	for h: float in [.32,1.12,1.92]:
+		tube(pipes,base+Vector3.UP*h,.062,.047,IRON)
+		piece(base+Vector3(0,h,.154),Vector3(.038,.034,.326),IRON)
+	tube(pipes,base+Vector3(0,1.99,.142),.063,.343,"908a7e",0.,PI/2)
+	tube(pipes,base+Vector3(0,1.99,.271),.122,.065,"504539",0.,PI/2)
+	tube(pipes,base+Vector3(0,.075,-.083),.051,.218,"918e85",0.,PI/2)
+	for x: float in [2.95,5.02,6.55,8.53]:
+		piece(Vector3(x,30.69,1.751+.03*x),Vector3(.008,3.23,.019),"736960",frame)
+	piece(Vector3(5.3,30.106,1.75+.03*5.3),Vector3(8.59,.009,.021),"736960",frame)
+	span(vent+Vector3.UP*.15,base+Vector3.UP*1.82,.011,.011,"433b36")
 
 func terrace(beds: Array) -> PackedVector3Array:
 	# 갈림길에서 염색집까지 돌담 위로 바람구멍이 난 블록담이 이어진다.
@@ -230,7 +268,7 @@ func terrace(beds: Array) -> PackedVector3Array:
 	const START := 1.05
 	const END := START+24*.4
 	var middle := (START+END)*.5
-	piece(Vector3(middle,29.04,(FACE+BACK)*.5),Vector3(END-START,1.98,FACE-BACK),"ridge_stone")
+	piece(Vector3(middle,29.22,(FACE+BACK)*.5),Vector3(END-START,2.4,FACE-BACK),"diamond_bank")
 	var boundary := PackedVector3Array()
 	# 양 끝의 돌담 두께도 막는다.
 	for z: float in [BACK,-.9]:
@@ -241,19 +279,23 @@ func terrace(beds: Array) -> PackedVector3Array:
 	for z: float in [-.9,BACK]:
 		boundary.append(to_global(Vector3(END,grade(END),z)))
 	# 이음새 너머로 하늘이 새지 않도록 줄눈을 블록 면보다 안쪽에 둔다.
-	piece(Vector3(middle,30.33,FACE-.119),Vector3(END-START-.01,.604,.137),"605d54")
-	for i in 24:
+	piece(Vector3(middle,30.535,FACE-.126),Vector3(END-START,.23,.201),"ridge_stone")
+	piece(Vector3(middle-1.399,30.89,FACE-.146),Vector3(END-START-2.81,.48,.125),"554f49")
+	for i in 17:
 		var x := START+.2+i*.4
 		for row in 4:
-			var tint := "938e80" if (i+row*3)%7==1 else "817e74"
-			var at := Vector3(x,30.13+row*.2,FACE-.119)
-			if row==3 and i%3==1:
-				for dx: float in [-.16,.16]:
-					piece(at+Vector3.RIGHT*dx,Vector3(.075,.194,.16),tint)
+			var tint := "665e55" if (i+row*3)%7==1 else "595451"
+			var at := Vector3(x,30.73+row*.16,FACE-.119)
+			if row==3:
+				piece(at,Vector3(.202,.154,.16),tint)
+			elif row==1:
+				piece(at+Vector3(.1,0,0),Vector3(.195,.154,.16),tint)
+				piece(at-Vector3(.1,0,0),Vector3(.195,.154,.16),tint)
 			else:
-				piece(at,Vector3(.395,.194,.16),tint)
-		if i%2==0:
-			piece(Vector3(x+.2,30.866,FACE-.119),Vector3(.796,.072,.217),"817e74")
+				piece(at,Vector3(.395,.154,.16),tint)
+		if i%2==0 and i<16:
+			piece(Vector3(x+.2,31.326,FACE-.119),Vector3(.796,.072,.217),"55514c")
+	piece(Vector3(7.65,31.326,FACE-.119),Vector3(.397,.072,.217),"55514c")
 	for x: float in [1.73,2.04,4.79,7.86,8.02,8.32,9.21]:
 		var p := to_global(Vector3(x,grade(x)-.036,FACE+.043))
 		beds.append(["fern",p.x,p.y,p.z,.39+.13*sin(x*3.),x*4.])
