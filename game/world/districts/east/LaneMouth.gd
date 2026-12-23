@@ -610,7 +610,7 @@ func stones(x0: float,x1: float,y0: float,y1: float,z: float,seed_index: int) ->
 func pebble(x: float,y: float,w: float,h: float,z: float,tint: Color,rng: RandomNumberGenerator) -> void:
 	const SIDES := 14
 	var middle := Vector3(x+w*.5,y+h*.5,z)
-	var half := Vector2(w,h)*.5-Vector2.ONE*.006
+	var half := Vector2(w,h)*.5-Vector2.ONE*.002
 	var out := rng.randf_range(.030,.055)
 	var rings := []
 	for ring: Array in [[1.,0.],[.96,.55],[.80,.92]]:
@@ -620,7 +620,7 @@ func pebble(x: float,y: float,w: float,h: float,z: float,tint: Color,rng: Random
 			var c := cos(angle)
 			var s := sin(angle)
 			var wobble: float = 1.-.07*absf(sin(angle*2.5+x*31.+y*17.))
-			points.append(middle+Vector3(signf(c)*pow(absf(c),.45)*half.x*ring[0]*wobble,signf(s)*pow(absf(s),.45)*half.y*ring[0]*wobble,out*ring[1]))
+			points.append(middle+Vector3(signf(c)*pow(absf(c),.32)*half.x*ring[0]*wobble,signf(s)*pow(absf(s),.32)*half.y*ring[0]*wobble,out*ring[1]))
 		rings.append(points)
 	masonry_tool.set_smooth_group(0)
 	var faces := []

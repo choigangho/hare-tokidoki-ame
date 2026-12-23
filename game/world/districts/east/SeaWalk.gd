@@ -208,7 +208,8 @@ func post(p: Vector3,turn: Basis) -> void:
 		piece(p+Vector3.UP*(2.4+i*.55),Vector3(.44,.022,.022),"55585a",turn if i%2 else Basis(turn.z,Vector3.UP,-turn.x))
 
 func strand(a: Vector3,c: Vector3,slack: float,w: float) -> void:
-	things().wire(a,c,slack,w)
+	# 소품의 전선은 카메라를 보는 띠라 네모 막대보다 가늘어 보인다.
+	things().wire(a,c,slack,w*1.5)
 
 func poles(height: Callable) -> void:
 	var foot := []

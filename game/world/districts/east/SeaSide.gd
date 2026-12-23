@@ -27,7 +27,7 @@ const PATCH := "patch"
 # 차도를 다시 메운 자리 [u, d, 길이, 너비]와 도로를 가로지르는 금의 u
 const PATCHES := [[14.5,-1.35,5.4,.95],[31.,2.05,7.2,1.10],[47.5,1.10,3.2,1.6],[-9.5,2.3,4.6,.85]]
 const CRACKS := [-12.6,-6.4,9.2,19.6,25.3,37.8,42.1,52.4]
-const LIDS := [[1.75,-5.95,"manhole"],[6.4,-3.35,"manhole_plain"],[12.2,2.35,"manhole"],[27.6,-.65,"manhole"],[40.6,3.55,"manhole_plain"]]
+const LIDS := [[1.75,-5.95,"manhole"],[7.6,-1.9,"manhole_plain"],[12.2,2.35,"manhole"],[27.6,-.65,"manhole"],[40.6,3.55,"manhole_plain"]]
 
 var floats: Array[Node3D] = []
 var rest: Array[Vector3] = []
@@ -42,7 +42,7 @@ func source(skin: String) -> Array:
 		"stone_c":
 			return ["p_mortar_spray",1.8,"d6c8b3"]
 		TAR:
-			return ["p_asphalt_fine",1.3,"6a6a6c"]
+			return ["p_asphalt_fine",1.3,"55565a"]
 		PATCH:
 			return ["p_asphalt_fine",1.6,"bcbbba"]
 		CAPSTONE:
@@ -382,18 +382,19 @@ func road_wear(height: Callable) -> void:
 			var at := Vector2(u,item[1]+BEND_RATE*maxf(0.,u-12.5))
 			body.append(at)
 			for k in 2:
-				(sides[k] as Array).append(at+Vector2(0,(k-.5)*(item[3] as float)))
+				(sides[k] as Array).append(at+Vector2(-BEND_RATE if u>12.5 else 0.,1.).normalized()*(k-.5)*(item[3] as float))
 		road_strip(body,item[3],PATCH,.007,height,cache)
 		for k in 2:
 			road_strip(sides[k],.045,TAR,.010,height,cache)
 		for u: float in [item[0],item[0]+item[2]]:
 			var d: float = item[1]+BEND_RATE*maxf(0.,u-12.5)
-			road_strip([Vector2(u,d-item[3]*.5),Vector2(u,d),Vector2(u,d+item[3]*.5)],.045,TAR,.010,height,cache)
+			var half := Vector2(-BEND_RATE if u>12.5 else 0.,1.).normalized()*(item[3] as float)*.5
+			road_strip([Vector2(u,d)-half,Vector2(u,d),Vector2(u,d)+half],.045,TAR,.010,height,cache)
 	for u0: float in CRACKS:
 		var line_ := []
 		var u := u0
-		var d := road_line(u0)+.55
-		while d<curb_at(u0)-.45:
+		var d := road_line(u0)+1.3
+		while d<curb_at(u0)-1.2:
 			line_.append(Vector2(u,d))
 			d += rng.randf_range(.22,.42)
 			u += rng.randf_range(-.17,.17)

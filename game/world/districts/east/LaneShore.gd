@@ -22,7 +22,7 @@ func source(skin: String) -> Array:
 		CEMENT:
 			return ["p_conc_broom",1.4,"cbc6b8"]
 		MOSS:
-			return ["p_conc_broom",1.3,"85876f"]
+			return ["p_conc_broom",1.3,"a9ac8a"]
 		ASH:
 			return ["p_mortar_spray",2.4,"8e8c85"]
 		CREAM:
