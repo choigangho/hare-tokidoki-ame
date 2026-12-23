@@ -1645,6 +1645,10 @@ func check_dye_lane() -> void:
 			push_error("[town] 염색집 맞은편 전봇대나 석축 경계 누락")
 			failed = true
 			return
+	# 긴 순환길의 마지막 계단을 내려와 석축 모서리를 돌 때도 통과해야 한다.
+	lookout_round_trip(PackedVector3Array([Vector3(131.266,0,-99.794),Vector3(131.843,0,-99.118)]))
+	if failed:
+		return
 	var axis := HareDye.ALONG.normalized()
 	var side := Vector2(-axis.y,axis.x)
 	for shift: float in [-.24,0.,.24]:
