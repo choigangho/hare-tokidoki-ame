@@ -580,6 +580,9 @@ def surfaces(path,parts=None):
             continue
         if part[0] in ('T_ground','R_informal'):
             name, rgb, pos, normals, uv, tris = part
+            if name=='R_informal':
+                sod,tris = rail_side.sod(pos,normals,uv,tris)
+                yield sod
             if name=='T_ground':
                 yield from four_steps.terraces()
                 yield from four_steps.terraces(shrine_rise.beds())
