@@ -2,7 +2,7 @@ extends "res://world/buildings/Shop.gd"
 ## 학교 서쪽 비탈. 차도 안쪽의 기초와 골목 쪽 인입점은 각각 포장과 외벽에 맞춘다.
 const POSTS := [
 	Vector3(176.69,25.30,-155.80),Vector3(175.50,27.19,-173.55),
-	Vector3(174.27,27.68,-186.42),Vector3(179.84,27.47,-204.15),
+	Vector3(175.17,27.66,-187.75),Vector3(179.84,27.47,-204.15),
 	Vector3(195.10,27.27,-219.45)]
 const HOMES := [
 	Vector3(175.01,30.15,-158.31),Vector3(173.85,31.31,-171.84),
@@ -252,14 +252,25 @@ func mast(foot: Vector3,frame: Basis,number: int) -> Vector3:
 	if foot==POSTS[2]:
 		address(foot,frame.x,"西坂",12,false)
 		# 갈림의 흰 안내판은 아래에서 올라올 때 정면으로 읽힌다.
-		var board := Basis(Vector3.UP,.47)
-		var center := foot+board.z*.218+Vector3.UP*2.13
-		piece(center,Vector3(.28,.56,.066),"e0dfd5",board)
+		var board := Basis(Vector3.UP,.31)
+		var base := foot+board.z*.19
+		round_part(base+Vector3.UP*1.19,.031,2.42,"673e32")
+		for h: float in [.47,1.52]:
+			round_part(base+Vector3.UP*h,.039,.046,STEEL)
+		piece(base+Vector3.UP*.88,Vector3(.121,.286,.058),"372e27",board)
+		for side: float in [-1.,1.]:
+			piece(base+board.x*.044*side+board.z*.031+Vector3.UP*.88,Vector3(.023,.256,.007),"edb94b",board)
+		var center := foot+board.z*.265+Vector3.UP*2.29
+		piece(center,Vector3(.367,.666,.084),"c8cecb",board)
 		for i in 3:
-			letter("坂の上"[i],center+board.z*.036+Vector3.UP*(.12-i*.12),.088,"3e4544",.47,10.)
-		span(foot+Vector3.UP*3.75,foot+Vector3(-.63,3.97,.1),.043,.043,STEEL)
-		piece(foot+Vector3(-.74,3.92,.1),Vector3(.47,.108,.17),STEEL)
-		piece(foot+Vector3(-.74,3.86,.1),Vector3(.4,.027,.136),"d3d2bd")
+			letter("坂の上"[i],center+board.z*.048+Vector3.UP*(.146-i*.146),.127,"182327",.31,10.)
+			var glyph := get_child(-1) as Label3D
+			glyph.outline_modulate = glyph.modulate
+			glyph.outline_size = 3
+		span(foot+Vector3.UP*3.75,foot+Vector3(-.59,3.97,.1),.043,.043,STEEL)
+		var lamp := Basis(Vector3.FORWARD,.48)
+		piece(foot+Vector3(-.69,4.02,.1),Vector3(.63,.112,.17),STEEL,lamp)
+		piece(foot+Vector3(-.72,3.96,.1),Vector3(.56,.027,.136),"d3d2bd",lamp)
 	elif foot==LOWER_POSTS[0]:
 		address(foot,frame.x,"湯町",6,false)
 	return offset

@@ -869,7 +869,7 @@ func check_school_line() -> void:
 	# 글자가 선로와 집을 향하면 갈림길에서 동네 이름을 읽을 수 없다.
 	var line := preload("res://world/districts/school/SchoolLine.gd")
 	var approaches := {line.TRACK_POSTS[1]:Vector3(180.05,0,-63.65),
-		line.POSTS[2]:Vector3(176.64,0,-186.42),line.LOWER_POSTS[0]:Vector3(203.51,0,-122.67)}
+		line.POSTS[2]:Vector3(176.64,0,-187.75),line.LOWER_POSTS[0]:Vector3(203.51,0,-122.67)}
 	for node in town.get_children():
 		if node.get_script()!=line:
 			continue
@@ -1150,9 +1150,10 @@ func check_roof_lane() -> void:
 		follow_three_lines(path,.12)
 		if failed:
 			return
-	# 흰 집 기단 앞에서 학교 담과 자전거 사이를 지나 두 계단까지 왕복한다.
+	# 흰 집 기단 앞에서 학교 담과 자전거 사이를 지나 갈림계단과 전봇대 너머까지 왕복한다.
 	follow_three_lines(PackedVector3Array([Vector3(175.49,0,-178.16),Vector3(175.54,0,-180.6),
-		Vector3(175.62,0,-182.82),Vector3(175.65,0,-184.95)]),.17)
+		Vector3(175.62,0,-182.82),Vector3(175.65,0,-184.95),
+		Vector3(176.02,0,-187.75),Vector3(176.13,0,-190.4)]),.17)
 	if failed:
 		return
 	for at: Vector3 in [Vector3(174.81,27.55,-181.38),Vector3(174.63,27.46,-180.53),Vector3(172.39,29.44,-181.96),
