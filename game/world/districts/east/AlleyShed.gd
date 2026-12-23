@@ -47,7 +47,7 @@ func beam(a: Vector3,c: Vector3,wide: float,high: float) -> void:
 
 # 위는 흐린 유리, 아래는 어두운 유리인 낡은 알루미늄 미닫이
 func glass_door() -> void:
-	const X := 27.32
+	const X := 26.98
 	const Z := BACK+.06
 	patch("plain",Vector3(X-.38,.02,Z-.012),Vector3(.76,0,0),Vector3(0,1.90,0),Color("0f1110"),.4)
 	patch("plain",Vector3(X-.33,.98,Z),Vector3(.66,0,0),Vector3(0,.86,0),Color("8f9b96"),.2)

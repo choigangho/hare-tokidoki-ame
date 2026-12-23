@@ -351,24 +351,19 @@ func bike_nook() -> void:
 	worn_wall(26.32,28.86,17.2,19.6,BACK+.035)
 	shed_roof(26.35,28.88,BACK+.38,-3.6,19.66,20.55,"39424f","4a5563",.24)
 	b(27.6,19.62,BACK+.40,2.5,.09,.08,GUTTER)
-	b(28.30,18.85,BACK+.055,.86,.70,.03,"2a2622")
-	# 갈대발을 댄 창 앞의 가는 나무 창살
-	b(28.12,18.88,BACK+.066,.46,.62,.012,"7a6446")
-	for i in 11:
-		b(28.12,18.60+i*.056,BACK+.074,.46,.008,.006,"4d3d2a")
-	for i in 9:
-		b(27.93+i*.093,18.85,BACK+.10,.026,.80,.026,"46342a")
-	for x: float in [27.86,28.74]:
-		b(x,18.85,BACK+.09,.05,.86,.05,"4f3b2c")
-	for y: float in [18.46,19.24]:
-		b(28.30,y,BACK+.09,.94,.05,.05,"4f3b2c")
-	for x: float in [27.78,28.8]:
-		b(x,18.40,BACK+.06,.08,2.40,.05,"5a4433")
-	# 흐린 유리문과 골판 지붕은 AlleyShed.gd에서 만든다.
-	b(28.66,19.12,BACK+.12,.20,.30,.10,"9aa3a6")
-	b(27.6,17.44,.17,2.4,.08,.16,"s#6f6b62")
+	# 갈대발이 비뚤게 걸린 좁은 창과 굵은 나무 창살. 문과 창 사이에는 벗겨진 회벽이 넓게 보인다.
+	b(28.52,18.85,BACK+.055,.54,.74,.03,"1d1815")
+	piece(wall*Vector3(28.46,18.88,BACK+.068),Vector3(.36,.66,.010),"6b3d22",wall.basis*Basis(Vector3.BACK,.09))
+	for i in 15:
+		piece(wall*Vector3(28.31+i*.0215,18.88,BACK+.076),Vector3(.006,.64,.006),"83502e",wall.basis*Basis(Vector3.BACK,.09))
 	for i in 5:
-		b(27.05+i*.36,17.50,-.35,.30,.04,.90,["5d5347","4f473d"][i%2])
+		b(28.32+i*.105,18.85,BACK+.10,.034,.82,.030,["3a2a20","45332a"][i%2])
+	for y: float in [18.46,19.25]:
+		b(28.52,y,BACK+.09,.60,.055,.06,"3f2e24")
+	for x: float in [27.40,28.22,28.82]:
+		b(x,18.40,BACK+.07,.075,2.40,.07,"3f2e25")
+	# 흐린 유리문과 골판 지붕은 AlleyShed.gd에서 만든다.
+	b(27.6,17.44,.17,2.4,.08,.16,"s#6f6b62")
 
 # 회벽이 군데군데 벗겨져 속이 드러난 벽(N128 h180). 위는 때 탄 크림색, 가운데는 회색 바탕과 황토, 아래는 시멘트다.
 func worn_wall(x0: float,x1: float,low: float,high: float,z: float) -> void:
@@ -394,8 +389,8 @@ void fragment() {
 	vec3 base = mix(vec3(.105,.115,.125),vec3(.17,.175,.175),ragged);
 	vec3 mud = vec3(.30,.215,.125)*(.75+.5*wash(p*21.));
 	vec3 cement = mix(vec3(.20,.20,.19),vec3(.29,.285,.265),wash(p*2.3));
-	vec3 col = mix(mud,base,smoothstep(18.38,18.41,h));
-	col = mix(col,cream,smoothstep(18.62,18.64,h));
+	vec3 col = mix(mud,base,smoothstep(18.46,18.49,h));
+	col = mix(col,cream,smoothstep(18.78,18.80,h));
 	col = mix(cement,col,smoothstep(18.20,18.22,p.y+(ragged-.5)*.12));
 	col *= .78+.42*fine;
 	ALBEDO = col*mix(.50,.80,smoothstep(17.3,18.2,p.y))*mix(1.,.55,smoothstep(18.9,19.5,p.y));

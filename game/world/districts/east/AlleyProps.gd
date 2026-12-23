@@ -78,7 +78,7 @@ func bike_nook(house: Transform3D) -> void:
 	hang(house,"school_rag_rope",Vector3(26.62,19.22,-.57))
 	hang(house,"school_boards",Vector3(26.58,FLOOR,-.25),.12)
 	# 짙은 골판은 뒤로도 옆으로도 기울었다.
-	gear.put("school_tin_lean",house*Transform3D(Basis(Vector3.BACK,-.15)*Basis(Vector3.UP,.04)*Basis(Vector3.RIGHT,.075),Vector3(26.80,FLOOR,-.12)).scaled_local(Vector3(1,.86,1)))
+	gear.put("school_tin_lean",house*Transform3D(Basis(Vector3.BACK,-.15)*Basis(Vector3.UP,.04)*Basis(Vector3.RIGHT,.075),Vector3(26.76,FLOOR,-.12)).scaled_local(Vector3(1,.86,1)))
 	hang(house,"school_ride_toy",Vector3(26.99,FLOOR+.012,.08),.06)
 	gear.put("school_umbrella",house*Transform3D(Basis(Vector3.BACK,.22)*Basis(Vector3.RIGHT,-.20),Vector3(26.62,FLOOR,-.02)))
 	hang(house,"school_bike_tarp",Vector3(27.98,DECK,-.44),PI-.06,"c2920f")
