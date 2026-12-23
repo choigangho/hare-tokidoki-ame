@@ -13,9 +13,9 @@ void vertex() {
 
 void fragment() {
 	vec4 texel = texture(foliage,UV);
+	if (texel.a<cutoff) discard;
 	ALBEDO = texel.rgb;
-	ALPHA = texel.a;
-	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	ROUGHNESS = .93;
-	BACKLIGHT = transmission;
+	// 뒤에서 비친 해는 잎 색을 띠고 나온다. 색을 곱하지 않으면 마주 볼 때 허옇게 뜬다.
+	BACKLIGHT = texel.rgb*transmission*2.4;
 }

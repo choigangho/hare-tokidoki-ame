@@ -22,6 +22,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	beige_block()
 	dark_house()
 	yard()
+	yard_lip(height)
 	parking(height)
 	brick_tower()
 	wall = Transform3D.IDENTITY
@@ -367,6 +368,41 @@ func dark_house() -> void:
 		feet.append(wall*Vector3(w*i/13.,0,.05))
 	board_odds(w)
 	close("DarkHouse_")
+
+# 주차 칸 북쪽 테두리와 차도 사이의 콘크리트 턱받이. 솟아 보이던 맨땅을 덮고 길 높이로 완만하게 내려간다.
+func yard_lip(height: Callable) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var cells := []
+	for i in 25:
+		var x := lerpf(309.75,314.0,i/24.)
+		var row := []
+		# 가운데가 길 쪽으로 가장 넓다.
+		var reach := .10+.82*pow(sin(PI*clampf((x-309.6)/4.5,0.,1.)),.5)
+		for j in 7:
+			var y := lerpf(113.42,113.50+reach,j/6.)
+			var h: float = height.call(Vector2(x,-y))
+			h = h if is_finite(h) else 4.05
+			row.append(Vector3(x,maxf(h+.018,[4.158,4.158,4.158,4.158,4.150,4.115][j]) if j<6 else h+.004,-y))
+		cells.append(row)
+	for i in 24:
+		for j in 6:
+			for k: Array in [[i,j],[i,j+1],[i+1,j+1],[i,j],[i+1,j+1],[i+1,j]]:
+				var p: Vector3 = cells[k[0]][k[1]]
+				st.set_uv(Vector2(p.x,-p.z))
+				st.add_vertex(p)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = grain
+	mat.albedo_color = Color(.74,.76,.76)
+	mat.uv1_scale = Vector3.ONE*.6
+	mat.roughness = .95
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var lip := MeshInstance3D.new()
+	lip.name = "ParkingLip"
+	lip.mesh = st.commit()
+	lip.material_override = mat
+	add_child(lip)
 
 # 박공집 앞 주차 칸과 珠算 교실 건물의 갈색 골판 옆벽
 func yard() -> void:

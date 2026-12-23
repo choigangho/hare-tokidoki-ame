@@ -1,6 +1,9 @@
 extends RefCounted
 ## 계단 손잡이. 한 굽이의 앞뒤 토막은 같은 단면을 공유하며 양 끝에만 뚜껑을 붙인다.
-var surface := SurfaceTool.new()
+# 마을 끝에서 끝까지 한 덩어리로 묶으면 보이지 않는 난간까지 화면과 그림자에 그려진다. 48m 칸으로 나눈다.
+const CELL := 48.
+var cells: Dictionary = {}
+var surface: SurfaceTool
 var profile := PackedVector2Array()
 var rise: float
 var spans := 0
@@ -15,8 +18,15 @@ func _init(h: float,w: float,d: float,bevel: float) -> void:
 			Vector2(-x+bevel,-y),Vector2(-x,-y+bevel),Vector2(-x,y-bevel)])
 	else:
 		profile = PackedVector2Array([Vector2(-x,y),Vector2(x,y),Vector2(x,-y),Vector2(-x,-y)])
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_smooth_group(-1)
+
+func move_to(at: Vector3) -> void:
+	var key := Vector2i(floori(at.x/CELL),floori(at.z/CELL))
+	if not cells.has(key):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_smooth_group(-1)
+		cells[key] = tool
+	surface = cells[key]
 
 func section(path: PackedVector3Array,i: int) -> PackedVector3Array:
 	var p := path[i]
@@ -49,9 +59,11 @@ func run(path: PackedVector3Array) -> void:
 	var prev := section(path,0)
 	var start := prev.duplicate()
 	start.reverse()
+	move_to(path[0])
 	cap(start)
 	for i in range(1,path.size()):
 		var ring := section(path,i)
+		move_to((path[i-1]+path[i])*.5)
 		for j in ring.size():
 			var k := (j+1)%ring.size()
 			for pt: Vector3 in [prev[j],prev[k],ring[k],prev[j],ring[k],ring[j]]:
@@ -63,10 +75,13 @@ func run(path: PackedVector3Array) -> void:
 func finish(parent: Node3D,material: Material) -> void:
 	if not spans:
 		return
-	surface.generate_normals()
-	surface.index()
-	var node := MeshInstance3D.new()
-	node.mesh = surface.commit()
-	node.material_override = material
-	parent.add_child(node)
+	for key: Vector2i in cells:
+		surface = cells[key]
+		surface.generate_normals()
+		surface.index()
+		var node := MeshInstance3D.new()
+		node.mesh = surface.commit()
+		node.material_override = material
+		parent.add_child(node)
+	cells.clear()
 	surface = null
