@@ -205,6 +205,8 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if bath and Rect2(201.,-114.,6.,8.).has_point(flat) and HareBath.Lane.lower_blocked(flat):
+		return -INF
 	if bath and Rect2(170.,-113.2,33.,15.).has_point(flat):
 		var lane_y := HareBath.Lane.floor_at(flat)
 		if is_finite(lane_y):

@@ -27,7 +27,30 @@ static func centerline() -> PackedVector3Array:
 	line.append(PATH[9]+AXIS*20.14)
 	return line
 
+static func lower_blocked(p: Vector2) -> bool:
+	var delta := Vector3(p.x,0.,p.y)-PATH[9]
+	var u := delta.dot(AXIS)
+	var v := delta.dot(OUT)
+	if u>=18.75 and u<19.57 and v>.474 and v<5.127:
+		return true
+	if u>20.619 and u<22.28 and v>-.789 and v<4.05:
+		return true
+	if u>=18.69 and u<19.414 and v<-.471 and v> -1.528:
+		return true
+	return Vector2(u-20.556,v+.29).length_squared()<.308*.308
+
+static func lower_route() -> PackedVector3Array:
+	var line := PackedVector3Array()
+	for v: float in [-1.91,-.8,0.,.58,1.3,2.6,4.,5.31]:
+		line.append(PATH[9]+AXIS*20.032+OUT*v)
+	return line
+
 static func edges_hold(walker: HareWalk) -> bool:
+	for corner: Vector2 in [Vector2(19.24,-1.),Vector2(19.34,1.2),Vector2(20.556,-.29),Vector2(20.94,2.7)]:
+		var point: Vector3 = PATH[9]+AXIS*corner.x+OUT*corner.y
+		if is_finite(walker.height_at(Vector2(point.x,point.z))):
+			push_error("[town] N204 측벽·전봇대 경계 누락 "+str(point))
+			return false
 	for edge: Vector2 in [Vector2(.1,-.67),Vector2(3.72,-.47),Vector2(2.65,.5)]:
 		var p: Vector3 = PATH[9]+AXIS*edge.x+OUT*edge.y
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):
@@ -1090,6 +1113,11 @@ func east_exit(f: HareStructure,stone: Texture2D,asphalt: Material) -> void:
 	f.add_child(paving)
 	exit_bank(f,stone)
 	red_siding(f)
+	var turn := HareStructure.new()
+	turn.name = "LowerBathTurn"
+	f.add_child(turn)
+	lower_turn(turn)
+	turn.finish_parts()
 
 func exit_bank(f: HareStructure,stone: Texture2D) -> void:
 	var mesh := SurfaceTool.new()
@@ -1247,3 +1275,72 @@ func red_siding(f: HareStructure) -> void:
 	f.span(Vector3(18.922,-1.438,.704),Vector3(18.922,-3.397,.704),.051,.053,"472e26")
 	for h: float in [-1.59,-2.412,-3.186]:
 		f.piece(Vector3(18.899,h,.704),Vector3(.12,.044,.084),"453937")
+
+# N204 모서리부터 지붕과 창은 수평으로 두고 석축만 아래 도로를 따라 높아진다.
+func lower_turn(f: HareStructure) -> void:
+	# 붉은 외벽의 끝에서 함석이 어두운 갈색으로 꺾인다.
+	f.piece(Vector3(19.042,-2.642,1.06),Vector3(.392,2.43,.856),"762f26")
+	f.piece(Vector3(19.041,-1.414,1.073),Vector3(.476,.108,1.096),"2b2423")
+	f.piece(Vector3(18.872,-2.563,.603),Vector3(.806,.028,.034),"974637")
+	f.piece(Vector3(19.212,-2.025,.605),Vector3(.033,1.10,.036),"73392c")
+	f.piece(Vector3(18.974,-1.916,2.841),Vector3(.648,2.39,4.39),"362825")
+	for j in 59:
+		f.piece(Vector3(19.311,-1.916,.686+j*.074),Vector3(.028,2.39,.026),"493632" if j%4 else "422e2a")
+	for y: float in [-.733,-2.359,-3.069]:
+		f.piece(Vector3(19.342,y,2.835),Vector3(.086,.058,4.446),"534443")
+	f.piece(Vector3(19.045,-.659,2.84),Vector3(1.118,.106,4.613),"2f2928")
+	for j in 3:
+		f.piece(Vector3(19.351,-1.724,1.053+j*.476),Vector3(.044,.671,.454),"576368")
+	for y: float in [-1.355,-2.085]:
+		f.piece(Vector3(19.377,y,1.53),Vector3(.105,.058,1.535),"423631")
+	for j in 4:
+		f.piece(Vector3(19.379,-1.72,.817+j*.476),Vector3(.047,.71,.034),"443431")
+	f.piece(Vector3(18.897,-4.12,2.833),Vector3(.822,2.044,4.387),"514843")
+	# 맞은편 집의 회벽과 옆문. 기존 현관 쪽은 막지 않는다.
+	f.piece(Vector3(21.527,-2.92,1.639),Vector3(1.139,4.866,4.53),"70727a")
+	f.piece(Vector3(21.49,-.463,1.63),Vector3(1.49,.137,4.716),"353439")
+	f.piece(Vector3(21.463,-1.765,-.653),Vector3(1.177,.038,.049),"b9b7b5")
+	f.piece(Vector3(20.928,-1.765,1.65),Vector3(.048,.038,4.566),"b9b7b5")
+	f.piece(Vector3(20.913,-2.563,-.059),Vector3(.103,1.894,.781),"262528")
+	for j in 16:
+		f.piece(Vector3(20.845,-3.348+j*.105,-.059),Vector3(.044,.032,.698),"38353a")
+	f.piece(Vector3(20.807,-2.58,.166),Vector3(.099,.033,.148),"aaa39c")
+	f.piece(Vector3(20.91,-1.985,.607),Vector3(.106,.254,.269),"363337")
+	for j in 5:
+		f.piece(Vector3(20.848,-2.086+j*.048,.607),Vector3(.065,.019,.284),"bcbbba",Basis(Vector3.BACK,.3))
+	# 기존 처마는 돌출창 위에 그대로 두고 유리와 닿지 않게 창을 낮춘다.
+	f.piece(Vector3(20.913,-3.03,2.834),Vector3(.19,4.59,2.16),"70727a")
+	f.piece(Vector3(20.798,-2.941,2.537),Vector3(.087,.65,1.288),"242328")
+	for j in 2:
+		f.piece(Vector3(20.749,-2.943,2.238+j*.603),Vector3(.026,.578,.557),"596774")
+	f.piece(Vector3(20.722,-2.578,2.537),Vector3(.247,.047,1.417),"343435")
+	f.piece(Vector3(20.728,-3.288,2.545),Vector3(.171,.047,1.352),"36363b")
+	f.piece(Vector3(20.761,-1.765,2.788),Vector3(.044,.038,2.16),"a9a8ab")
+	# 돌담을 한 번 접어 길모퉁이까지 돌린다.
+	f.piece(Vector3(18.982,-2.17,-.967),Vector3(.54,3.212,.772),"3e3734")
+	for j in 9:
+		for k in 2:
+			f.piece(Vector3(18.864+k*.263,-.755-.317*j,-.565),Vector3(.247,.301,.079),"544a45" if (j+k)%3 else "4b433f",Basis(Vector3.BACK,.05*sin(j+k)))
+		f.piece(Vector3(19.248,-.748-.317*j,-.973),Vector3(.087,.297,.735),"574c46" if j%2 else "49433d")
+	f.piece(Vector3(18.992,-.604,-.945),Vector3(.654,.151,.873),"28677c",Basis(Vector3.BACK,.042))
+	# 짧은 석축 위의 사선 손잡이는 좁은 길로 벌어지지 않게 붙인다.
+	for row in 6:
+		for i in 11:
+			var z := .842+i*.394+.156*(row%2)
+			var y := -3.23-row*.264
+			if y> -3.59-.35*z:
+				f.piece(Vector3(19.325,y,z),Vector3(.049,.249,.38),["524940","64564a","554f4b"][(i+row*2)%3])
+	for i in 4:
+		var z := 1.785+i*1.02
+		f.piece(Vector3(19.435,-3.041-.356*z,z),Vector3(.036,.86,.039),"292427")
+	f.span(Vector3(19.435,-3.217,1.692),Vector3(19.435,-4.39,4.989),.046,.046,"332b2c")
+	var tubes := {}
+	f.tube(tubes,Vector3(20.556,-.312,-.29),.119,6.16,"646873")
+	for h: float in [-3.056,-2.913,-1.591,-.137,1.693,2.492]:
+		f.tube(tubes,Vector3(20.556,h,-.29),.128,.048,"383b45")
+	f.tube(tubes,Vector3(20.556,-2.984,-.29),.122,.116,"885439")
+	f.tube(tubes,Vector3(20.439,-.164,-.336),.013,3.825,"272530")
+	f.tube(tubes,Vector3(20.953,-1.995,-.639),.031,2.98,"989897")
+	f.finish_tubes(tubes,12)
+	f.span(Vector3(20.556,1.693,-.29),Vector3(20.95,-.722,2.83),.015,.015,"24232a")
+	f.span(Vector3(20.556,2.492,-.29),Vector3(19.029,-.538,2.004),.013,.013,"29272a")

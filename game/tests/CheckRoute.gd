@@ -98,6 +98,7 @@ func run() -> void:
 		check_bath_path()
 		follow_three_lines(HareBath.Lane.centerline(),.14)
 		follow_three_lines(HareBath.Lane.stair_route(),.052)
+		follow_three_lines(HareBath.Lane.lower_route(),.154)
 		if not HareBath.Lane.edges_hold(town.walker):
 			failed = true
 		if not failed:
