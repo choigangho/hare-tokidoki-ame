@@ -17,8 +17,8 @@ func build(house: Dictionary,wood: Texture2D,grain: Texture2D) -> void:
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	load_type()
 	var center := front.length()/2
-	letter("朝 霧 写 真 館",Vector3(center,7.91,0.099),0.84,INK)
-	letter("A S A G I R I    P H O T O    S T U D I O",Vector3(center,7.20,0.096),0.212,INK)
+	letter("柳 瀬 写 真 館",Vector3(center,7.91,0.099),0.84,INK)
+	letter("Y A N A S E    P H O T O    S T U D I O",Vector3(center,7.20,0.096),0.212,INK)
 	for side: float in [-1,1]:
 		letter("写\n真",Vector3(front.length()-0.4+side*0.077,4.4,0.45),0.435,"7b4537",side*PI/2)
 	# 기존 차양 앞의 빛바랜 천과 아래 접힌 봉제선
@@ -29,7 +29,17 @@ func build(house: Dictionary,wood: Texture2D,grain: Texture2D) -> void:
 		piece(Vector3(x,2.229,0.87),Vector3(0.229,0.016,0.012),"c1b899")
 		if i%5==0:
 			piece(Vector3(x-0.11,2.296,0.868),Vector3(0.009,0.176,0.006),"53685f")
-	letter("朝 霧 写 真 館",Vector3(1.3,2.323,0.875),0.103,PAPER)
+	letter("柳 瀬 写 真 館",Vector3(1.3,2.323,0.875),0.103,PAPER)
+	# N311 뒤쪽에서 보이는 어두운 이층 창과 빛바랜 판벽을 사진관 외벽에 반영한다.
+	for j in 18:
+		piece(Vector3(center,3.09+.181*j,.08),Vector3(7.92,.177,.087),"79574a" if j%4 else "694c40")
+	for x: float in [1.91,4.25,6.59]:
+		piece(Vector3(x,4.97,.147),Vector3(2.11,1.73,.129),"433735")
+		for pane in 3:
+			piece(Vector3(x+(pane-1)*.664,4.97,.226),Vector3(.611,1.56,.039),"49515a" if pane else "545a61")
+			piece(Vector3(x+(pane-1)*.664,5.42,.255),Vector3(.64,.042,.028),"352d2c")
+		piece(Vector3(x,4.1,.245),Vector3(2.22,.083,.34),"53423b")
+	piece(Vector3(center,5.98,.308),Vector3(8.15,.124,.731),"584b41",Basis(Vector3.RIGHT,.15))
 	door()
 	display()
 	finish_parts()
@@ -112,7 +122,7 @@ func door() -> void:
 	letter("休 業 中",Vector3(0.93,1.57,0.166),0.064,INK)
 	letter("しばらくお休みします",Vector3(0.93,1.51,0.166),0.031,INK)
 
-	letter("朝霧写真館",Vector3(0.93,1.454,0.166),0.025,INK)
+	letter("柳瀬写真館",Vector3(0.93,1.454,0.166),0.025,INK)
 
 func display() -> void:
 	# 유리 뒤 얕은 진열함. 기존 불투명 유리가 있는 벽에서 앞으로 36 cm까지.

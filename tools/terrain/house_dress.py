@@ -113,6 +113,27 @@ def fit_entry_window(wall, mesh, detail, slot, center, wc, zs, width, height, st
     return False
 
 
+def school_gable(mesh, wall, center, floor):
+    """N148 주차장 쪽 네 짝 창과 삼각 벽의 세로 통풍구."""
+    def panel(mat, left, right, low, high, depth):
+        wall.panel(mesh, mat, center+left, center+right, floor+low, floor+high, 0., depth)
+
+    panel("H_glass", -1.44, 1.44, .87, 2.05, .035)
+    for x in (-1.44, -.72, 0., .72, 1.44):
+        panel("H_gutter", x-.028, x+.028, .84, 2.08, .075)
+    for h in (.84, 2.02):
+        panel("H_gutter", -1.48, 1.48, h, h+.06, .08)
+    panel("H_sill", -1.53, 1.53, .79, .84, .13)
+    for x in (-1.73, 1.73):
+        panel("H_frame", x-.045, x+.045, 2.18, 2.38, .32)
+    panel("H_frame", -1.99, 1.99, 2.36, 2.46, .43)
+    panel("H_roof_kawara_blue", -2., 2., 2.46, 2.54, .46)
+    panel("H_frame", -.16, .16, 3.65, 4.55, .035)
+    for i in range(8):
+        low = 3.68 + .11*i
+        panel("H_grille", -.16, .16, low, low+.026, .068)
+
+
 def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
     """g = 집 윤곽, zf = 1층 바닥, top_of(p) = 그 자리 벽 윗단(처마), door = pads 문."""
     r = ring_ccw(g.simplify(0.15, preserve_topology=True))
@@ -206,6 +227,11 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                         W.panel(M, "H_trim", left, right, zl - 0.03, zl + 0.03, 0.0, 0.035)
         if w["party"]: continue
         if not flat: W.panel(M, "H_trim", 0.0, L, zf - 0.03, zf + 0.01, 0.0, 0.035)   # 土台水切り(기초와 벽 사이 쇠 띠)
+        if hid == "B2375" and np.linalg.norm((w["a"]+w["b"])/2 - [176.24, 139.73]) < .25:
+            school_gable(M, W, L/2, zf)
+            stats["win"] += 1
+            w["school_gable"] = True
+            continue
         if w.get("shop"):
             storefront.build(w["shop"], W, M, L, shop_floor, top, rng)
             # 가게 앞 디딤단(踏み段): 가게 바닥이 앞 길보다 높으면 문·셔터가 허공에 뜸(사용자 핀 "문 2개는 너무 높음") → 앞면 따라 콘크리트 단
@@ -261,7 +287,7 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
                         stats["win"] -= 1
     # 옆벽 살림 흔적(골목에서 보이는 벽): 환기 후드·가스관+계량기·전선관·給湯器·골목 화분 줄
     for w in walls:
-        if w["party"] or w["L"] < 1.6 or w.get("shop"): continue
+        if w["party"] or w["L"] < 1.6 or w.get("shop") or w.get("school_gable"): continue
         W, L, top = w["W"], w["L"], w["top"]
         busy = [(dwc - 1.3, dwc + 1.3)] if (w is dw and dwc is not None) else []
         if w.get("balc"): busy.append((w["balc"][0] - w["balc"][1] / 2 - 0.3, w["balc"][0] + w["balc"][1] / 2 + 0.3))
