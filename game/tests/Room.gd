@@ -45,6 +45,12 @@ const VIEWS := {
 		model=[Vector3(-2.0,8.20,6.6),Vector3(-.3,7.3,5.4)],
 		paintings=[Vector3(-4.2,11.80,6.8),Vector3(-7.85,11.5,3.4)],
 		easel=[Vector3(-3.4,11.80,7.2),Vector3(-.4,11.0,5.6)],
+		pair=[Vector3(-7.0,.95,2.6),Vector3(-7.7,.55,2.2)],
+		nosing=[Vector3(-1.0,1.50,4.9),Vector3(-1.0,.55,3.2)],
+		rail=[Vector3(-2.6,2.75,.75),Vector3(-1.75,2.2,1.9)],
+		basin=[Vector3(-5.0,4.65,1.5),Vector3(-5.8,3.75,.2)],
+		mat=[Vector3(-5.0,1.4,3.6),Vector3(-6.2,-.1,1.0)],
+		atom=[Vector3(-1.05,7.75,5.75),Vector3(-.3,7.42,5.5)],
 	},
 	kiriya={
 		front=[Vector3(4.0,1.56,.75),Vector3(2.9,1.15,4.6)],

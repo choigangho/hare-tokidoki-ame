@@ -4,7 +4,8 @@
 창은 tools/world/school.py 가 그리는 바깥 창틀 자리에 맞춘다.
 """
 import numpy as np
-from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,wall_x,sashes,frames,stool,desk,chair,umbrella,plant,cabinet,shelf,telescope,globe
+from scipy.interpolate import PchipInterpolator
+from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,SEATS,bump,away,dirt_wall,row,wall_x,sashes,frames,stool,desk,chair,umbrella,plant,cabinet,shelf,telescope,globe
 
 BASE = 24.06                             # 1층 마루의 세계 높이
 FLOOR = [0.,3.04,6.64,10.24]
@@ -23,13 +24,45 @@ TONE = ['5c8a68','c08f3c','4f7f9c','a85c48']   # 층마다 다른 색. 벽의 �
 TREAD,LINO = 'a7a396','7f8d78'
 
 
-def wall_z(r,z,x0,x1,face,holes=(),y1=3.0,low=DADO,high=CREAM,dado=.95,y0=0.):
+WAY = [(FIRE,7.9,-1.2,5.2),(-1.2,5.2,-1.0,EDGE),(-1.2,5.2,-2.6,EDGE),(FIRE,7.9,-5.4,8.2),(-5.4,8.2,-5.4,9.),(-2.2,6.4,-5.6,5.6),(-5.6,5.6,-5.6,1.2)]   # 홀에서 다닌 길
+
+
+def dirt_hall(p):
+    """홀의 비닐 바닥. 문과 계단을 오간 자리는 탁하고, 벽 밑에는 왁스가 누렇게 남았다."""
+    x,z = p[...,0],p[...,2]; way = np.max([bump(away(x,z,q),.46) for q in WAY],0)
+    edge = np.minimum(np.minimum(x-NORTH,np.where(z>JOG,FIRE,SOUTH)-x),np.minimum(BACK-z,np.where(x<MID0,np.minimum(z+.0,MID0-x+np.where(z>EDGE,9,0)),z-EDGE+9*(x>MID1)))).clip(0)
+    return (1+.04*way-.22*bump(edge,.07))[...,None]*(1-bump(edge,.30)[...,None]*np.array([0,.03,.14])),(.32+.45*way).clip(0,.9)
+
+
+def dirt_porch(p):
+    """신을 신는 바닥. 문간에는 모래와 빗물 자국, 신발장 밑에는 때"""
+    x,z = p[...,0],p[...,2]; sand = bump(z-.2,.9); under = np.maximum.reduce([bump(x-NORTH-.40,.10),bump(MID0-.40-x,.10),bump(abs(x+5.73)-.40,.10)])*(z>.8); wet = bump(np.hypot((x+5.66)*.55,z-1.0),.6)
+    return (1-.16*under-.12*wet)[...,None]*(1+sand[...,None]*np.array([.06,.03,-.06])),(.25+.35*wet+.35*under+.25*sand).clip(0,.9)
+
+
+def dirt_step(a,b,back):
+    """디딤판. 벽 쪽과 안쪽 구석에 때가 끼고 가운데는 발에 닳아 매끈하다."""
+    def dirt(p):
+        x,z = p[...,0],p[...,2]; side = np.minimum(x-a,b-x).clip(0); corner = np.maximum(bump(side,.09),.8*bump(z-back,.05)); mid = bump(np.abs(x-(a+b)/2),.36)
+        return (1-.34*corner+.07*mid)[...,None]*np.ones(3),(.18+.60*corner).clip(0,.9)
+    return dirt
+
+
+def on(line):
+    """벽의 때를 바닥 높이에 맞춘다. line 은 높이 또는 (z0,y0,z1,y1)"""
+    def dirt(p):
+        q = np.array(p); q[...,1] -= line if np.isscalar(line) else line[1]+(line[3]-line[1])*(p[...,2]-line[0])/(line[2]-line[0]); q[...,1] = np.clip(q[...,1],0,3); return dirt_wall(q)
+    return dirt
+
+
+def wall_z(r,z,x0,x1,face,holes=(),y1=3.0,low=DADO,high=CREAM,dado=.95,y0=0.,dirt=None):
     """z 에 선 벽. face=1 이면 +z 쪽이 방 안. holes 는 (x0,x1,y0,y1)."""
     def strip(a,b,c,d):
         for lo,hi,mat,tint in ((c,min(d,dado),'paint',low),(max(c,dado),d,'plaster',high)):
             if b-a>1e-4 and hi-lo>1e-4:
-                if face>0: r.face(mat,(a,lo,z),(b-a,0,0),(0,hi-lo,0),tint,shift=(a,lo))
-                else: r.face(mat,(b,lo,z),(a-b,0,0),(0,hi-lo,0),tint,shift=(-b,lo))
+                spot = ((a,lo,z),(b-a,0,0),(a,lo)) if face>0 else ((b,lo,z),(a-b,0,0),(-b,lo))
+                if dirt: r.rough(mat,spot[0],spot[1],(0,hi-lo,0),tint,dirt,shift=spot[2])
+                else: r.face(mat,spot[0],spot[1],(0,hi-lo,0),tint,shift=spot[2])
     x = x0
     for a,b,c,d in sorted(holes):
         strip(x,a,y0,y1); strip(a,b,y0,c); strip(a,b,d,y1); x = b
@@ -68,6 +101,7 @@ def stairway(r):
         for side,z0,z1,y in treads(i):
             a,b = SIDE[side]; m = (a+b)/2
             r.box('terrazzo',m,y-h,(z0+z1)/2,b-a,h,z1-z0,TREAD,.006,'yxX'+('z' if side==0 else 'Z'))
+            u0,u1 = (z0,z1-.05) if side==0 else (z0+.05,z1); r.decal = True; r.rough('terrazzo',(a,y+.0012,u1),(b-a,0,0),(0,0,u0-u1),TREAD,dirt_step(a,b,z0 if side==0 else z1),.09); r.decal = False
             q = z1-.025 if side==0 else z0+.025; r.box('vinyl',m,y-.004,q,b-a-.06,.009,.045,'4b5450',.002,'y')
         # 계단 밑면과 옆판
         a,b = SIDE[0]; r.face('plaster',(b,FLOOR[i]-.18,EDGE),(a-b-.045,0,0),slope,CEIL)
@@ -75,24 +109,24 @@ def stairway(r):
         x = WELL[1]; r.face('paint',(x-.045,mid-.18,LAND),-slope,(0,.43,0),'c3bfae'); r.face('paint',(x+.004,FLOOR[i]-.18,EDGE),slope,(0,.43,0),'c3bfae'); r.face('paint',(x-.045,FLOOR[i]+.25,EDGE),(.049,0,0),slope,'c3bfae')
         x = WELL[0]; r.face('paint',(x+.045,FLOOR[i+1]-.18,EDGE),-up,(0,.43,0),'c3bfae'); r.face('paint',(x-.004,mid-.18,LAND),up,(0,.43,0),'c3bfae'); r.face('paint',(x+.045,mid+.25,LAND),(-.049,0,0),up,'c3bfae')
         # 계단참
-        r.face('lino',(MID1,mid,LAND),(SOUTH-MID1,0,0),(0,0,-LAND),LINO); r.face('plaster',(MID1,mid-.18,0),(SOUTH-MID1,0,0),(0,0,LAND),CEIL)
+        r.rough('lino',(MID1,mid,LAND),(SOUTH-MID1,0,0),(0,0,-LAND),LINO,lambda p: ((1-.24*bump(np.minimum(np.minimum(p[...,0]-MID1,SOUTH-p[...,0]),p[...,2]),.09)-.08*bump(p[...,2]-.85,.4))[...,None]*np.ones(3),.35+.35*bump(p[...,2]-.85,.42)),density=1.4); r.face('plaster',(MID1,mid-.18,0),(SOUTH-MID1,0,0),(0,0,LAND),CEIL)
         r.face('paint',(MID1,mid-.18,LAND),(SOUTH-MID1,0,0),(0,.18,0),'c3bfae'); r.box('paint',(MID1+SOUTH)/2,mid-.18,.06,SOUTH-MID1,.18,.10,'c3bfae',.004,'xXyY')
         # 걸레받이 삼아 칠한 아래쪽 벽. 계단을 따라 기운다.
-        r.face('paint',(SOUTH-.004,mid,LAND),-slope,(0,.95,0),DADO); r.face('paint',(MID1+.004,FLOOR[i+1],EDGE),-up,(0,.95,0),DADO)
-        r.face('paint',(SOUTH-.004,mid,0),(0,0,LAND),(0,.95,0),DADO); r.face('paint',(MID1+.004,mid,LAND),(0,0,-LAND),(0,.95,0),DADO)
+        r.rough('paint',(SOUTH-.004,mid,LAND),-slope,(0,.95,0),DADO,on((LAND,mid,EDGE,FLOOR[i]))); r.rough('paint',(MID1+.004,FLOOR[i+1],EDGE),-up,(0,.95,0),DADO,on((LAND,mid,EDGE,FLOOR[i+1])))
+        r.rough('paint',(SOUTH-.004,mid,0),(0,0,LAND),(0,.95,0),DADO,on(mid)); r.rough('paint',(MID1+.004,mid,LAND),(0,0,-LAND),(0,.95,0),DADO,on(mid))
         # 난간
         for x,p,q in ((WELL[1]-.02,np.array([0,FLOOR[i],EDGE]),np.array([0,mid,LAND])),(WELL[0]+.02,np.array([0,mid,LAND]),np.array([0,FLOOR[i+1],EDGE]))):
             at = lambda t,y: tuple(p+(q-p)*t+[x,y,0])
-            r.tube('wood',[at(0,.93),at(1,.93)],.026,'8a5c36',10,caps=True); r.tube('metal',[at(0,.89),at(1,.89)],.012,'6d8079',6)
+            r.tube('wood',[at(0,.93),at(1,.93)],.026,'8a5c36',20,caps=True); r.tube('metal',[at(0,.89),at(1,.89)],.012,'6d8079',6)
             for k in range(15): t = (k+.5)/15; r.tube('metal',[at(t,.20),at(t,.89)],.0075,'6d8079',6)
             for t in (.0,1.): r.box('metal',x,at(t,0)[1]-.02,at(t,0)[2],.036,.98,.036,'6d8079',.003,'y')
-        r.tube('wood',[(WELL[1]-.02,mid+.93,LAND),(WELL[1]-.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND)],.026,'8a5c36',10)
+        r.tube('wood',[(WELL[1]-.02,mid+.93,LAND),(WELL[1]-.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND)],.026,'8a5c36',20)
         # 창 앞 막대. 참이 창 가운데를 지난다.
-        for y in (.45,.78,1.08): r.tube('steel',[(MID1,mid+y,.10),(SOUTH,mid+y,.10)],.016,'a9aeab',8)
+        for y in (.45,.78,1.08): r.tube('steel',[(MID1,mid+y,.10),(SOUTH,mid+y,.10)],.016,'a9aeab',16)
         for x in (-2.6,-1.05): r.tube('steel',[(x,mid,.10),(x,mid+1.08,.10)],.014,'a9aeab',8)
         # 벽 손잡이
         for x,p,q in ((SOUTH-.07,(FLOOR[i],EDGE),(mid,LAND)),(MID1+.07,(mid,LAND),(FLOOR[i+1],EDGE))):
-            r.tube('wood',[(x,p[0]+.80,p[1]),(x,q[0]+.80,q[1])],.019,'9a6b40',9,caps=True)
+            r.tube('wood',[(x,p[0]+.80,p[1]),(x,q[0]+.80,q[1])],.019,'9a6b40',18,caps=True)
             for t in (.1,.5,.9): y = p[0]+(q[0]-p[0])*t+.79; z = p[1]+(q[1]-p[1])*t; r.tube('metal',[(x,y,z),(x,y-.05,z),(x+(.07 if x>-1 else -.07),y-.05,z)],.007,STEEL,6)
     # 층 바닥의 옆면
     for i in (1,2,3): r.face('paint',(SOUTH,FLOOR[i]-.36,EDGE),(MID1-SOUTH,0,0),(0,.36,0),'c3bfae')
@@ -107,7 +141,7 @@ def stairway(r):
         r.box('wood',-.1,1.92,.02,.98,.06,.05,DARK,.004,'z')
     # 맨 위층 난간
     a,b = WELL[1]-.05,SOUTH; y = FLOOR[3]; z = EDGE+.03
-    r.tube('wood',[(a,y+1.05,z),(b,y+1.05,z)],.026,'8a5c36',10); r.tube('metal',[(a,y+.10,z),(b,y+.10,z)],.010,'6d8079',6)
+    r.tube('wood',[(a,y+1.05,z),(b,y+1.05,z)],.026,'8a5c36',20); r.tube('metal',[(a,y+.10,z),(b,y+.10,z)],.010,'6d8079',6)
     for k in range(16): x = a+(b-a)*(k+.5)/16; r.tube('metal',[(x,y+.10,z),(x,y+1.04,z)],.0075,'6d8079',6)
     for x in (a+.01,(a+b)/2): r.box('metal',x,y,z,.036,1.05,.036,'6d8079',.003,'y')
 
@@ -141,6 +175,15 @@ def extinguisher(r,at):
     r.tube('leather',[(0,.50,.04),(.07,.48,.07),(.095,.32,.07),(.09,.16,.05)],.010,'1c1c1b',8,caps=True); r.face('pic',(-.10,.98,-.136),(.20,0,0),(0,.064,0),uv=at['fire']); r.solid(-.1,-.14,.12,.1)
 
 
+def tap(r,x):
+    """벽에서 나와 둥글게 굽은 수도꼭지. 손잡이는 홈이 다섯 난 둥근 것이다."""
+    a = np.linspace(0,np.pi/2,9)[:,None]; bend = np.array([x,.86,.135])+np.array([0,0,1])*.040*np.sin(a)+np.array([0,1,0])*.040*(np.cos(a)-1)
+    r.lathe('steel',x,.868,.10,[(.015,0),(.012,.006),(.008,.010),(.008,.024)],'a9aeab',18)
+    r.tube('steel',[(x,.86,.004),(x,.86,.010),(x,.86,.011)],[.024,.024,.012],'a9aeab',22); r.tube('steel',np.r_[[[x,.86,.01],[x,.86,.10]],bend,[[x,.800,.175]]],.0115,'a9aeab',18,caps=True); r.lathe('steel',x,.796,.175,[(.007,0),(.0135,0),(.0135,.016),(.0115,.018)],'a9aeab',18)
+    a = np.linspace(0,-2*np.pi,41); k = .021+.003*np.cos(a*5); d = np.stack([np.cos(a),0*a,np.sin(a)],1); up = np.array([0,1.,0])
+    g = np.stack([[x,.892,.10]+d*k[:,None],[x,.902,.10]+d*k[:,None],[x,.905,.10]+d*k[:,None]*.8,[x,.906,.10]+d*.001]); n = np.stack([d,d*.8+up*.6,d*.2+up,0*d+up]); r.grid('steel',g,n/np.linalg.norm(n,axis=2,keepdims=True),g[...,[0,2]],'a9aeab')
+
+
 def sink(r,at,w):
     """+z 를 보는 수돗가. 창 아래에 붙인다."""
     r.box('terrazzo',0,.62,.26,w,.10,.52,'a9a69a',.014,'z')
@@ -148,21 +191,33 @@ def sink(r,at,w):
     for s in (-1,1): r.box('terrazzo',s*(w/2-.025),.72,.26,.05,.09,.42,'a9a69a',.012,'y')
     r.box('tile',0,0,.23,w-.2,.62,.40,'c9cdc4',.004,'yYz'); n = round(w/.7)
     for i in range(n):
-        x = (i+.5)*w/n-w/2; r.tube('steel',[(x,.86,.02),(x,.86,.14),(x,.845,.175),(x,.80,.18)],.012,'a9aeab',10,caps=True); r.lathe('steel',x,.872,.10,[(.010,0),(.010,.018),(.024,.022),(.024,.032),(.001,.034)],'a9aeab',10)
+        x = (i+.5)*w/n-w/2; tap(r,x)
+    for s in (-1,1): r.lathe('iron',s*w*.27,.7195,.26,[(.040,0),(.040,.003),(.030,.0035),(.027,.0015)],'a4a9a6',26); r.disc('paint',(s*w*.27,.7212,.26),(0,1,0),.027,'1a1b1a',20)
     r.box('soap',-w/4,.812,.495,.07,.024,.045,'d9c35e',.008); r.box('soap',w/3,.812,.495,.07,.024,.045,'dfe3d6',.008); r.solid(-w/2,0,w/2,.54)
 
 
 def shoe(r,tone,cap=None):
     """발끝이 +z 를 보는 신 한 짝"""
     z = np.array([-.122,-.115,-.07,-.01,.04,.085,.112,.120]); w = np.array([.014,.029,.033,.032,.038,.040,.027,.002]); h = np.array([.045,.066,.064,.060,.050,.040,.031,.003])
+    fine = np.sort(np.r_[z,np.array([-.095,-.04,.063,.100])]); w,h = PchipInterpolator(z,w)(fine),PchipInterpolator(z,h)(fine); z = fine
     def shell(rows,tint,k=1.):
-        t = np.linspace(-1,1,7); wide = w[rows]*k; tall = h[rows]*k
+        t = np.linspace(-1,1,9); wide = w[rows]*k; tall = h[rows]*k
         p = np.stack([np.stack([-t*a,np.sqrt(np.clip(1-t**4,0,1))*b,0*t+c],1) for a,b,c in zip(wide,tall,z[rows]*k)]); n = p-[0,.012,0]; n[...,2] *= .3; n /= np.linalg.norm(n,axis=-1,keepdims=True)
         r.grid('cloth',p,n,np.stack([p[...,0],p[...,2]],-1),tint,density=.6)
-    shell(slice(0,8),tone)
-    if cap: shell(slice(5,8),cap,1.02)
+    shell(slice(0,len(z)),tone)
+    if cap: shell(slice(len(z)-5,len(z)),cap,1.02)
+    # 고무창
+    ring = np.r_[np.stack([w+.002,0*w,z*1.015],1),np.stack([-w-.002,0*w,z*1.015],1)[::-1]]; ring = np.r_[ring,ring[:1]][::-1]; out = ring*[1,0,.35]; out /= np.linalg.norm(out,axis=1,keepdims=True)
+    r.grid('card',np.stack([ring,ring+[0,.011,0]]),np.stack([out,out]),np.zeros((2,len(ring),2)),'d8d2c0' if cap else '2a2420',density=.5)
     a = np.linspace(0,2*np.pi,11); top = lambda k: np.stack([.022*k*np.sin(a),0*a+.067,-.062+.044*k*np.cos(a)],1)
     r.grid('cloth',np.stack([top(1.),top(.01)]),np.broadcast_to((0,1.,0),(2,11,3)),np.zeros((2,11,2)),'2b2824' if not cap else '6f6a60',density=.5)
+
+
+def tag(r,x,y,z,k):
+    """칸 아래 널에 붙인 이름표. 바랜 정도가 다르고 몇 장은 떨어졌다."""
+    if .60<k<.70: return
+    r.decal = True; r.face('paper',(x-.026,y+.002,z),(.052,0,0),(0,.013,0),['ebe6d6','e2d8bc','d8ccaa'][int(k*97)%3])
+    r.face('paper',(x-.016-.004*np.sin(k*50),y+.0065,z+.0006),(.030+.006*np.sin(k*90),0,0),(0,.0035,0),'6c6a68'); r.decal = False
 
 
 def lockers(r,w,seed,h=1.62,d=.38):
@@ -174,7 +229,7 @@ def lockers(r,w,seed,h=1.62,d=.38):
     for j in range(rows):
         y = .07+j*e; r.box('wood',0,y,d/2,w,.018,d-.012,PALE,.002,'xXz')
         for i in range(n):
-            k = rng.random(); x = -w/2+(i+.5)*c; t = y+.018
+            k = rng.random(); x = -w/2+(i+.5)*c; t = y+.018; tag(r,x,y+.0005,d-.0055,k)
             if k<.38: continue
             tone = ['e8e6dc','dcdad0','efece2','3a342f','5a4334'][int(rng.integers(0,5))]; turn = rng.normal(0,5); back = rng.uniform(0,.05)
             for s in (-1,1):
@@ -194,17 +249,17 @@ def halls(r,at):
         r.level = (round(y-.2,3),round(y+1.6,3))
         with r.place(0,y,0):
             z0 = STEP if i==0 else 0.
-            r.face('lino',(NORTH,0,BACK),(MID0-NORTH,0,0),(0,0,z0-BACK),LINO); r.face('lino',(MID0,0,BACK),(SOUTH-MID0,0,0),(0,0,EDGE-BACK),LINO)
+            r.rough('lino',(NORTH,0,BACK),(MID0-NORTH,0,0),(0,0,z0-BACK),LINO,dirt_hall,density=1.4); r.rough('lino',(MID0,0,BACK),(SOUTH-MID0,0,0),(0,0,EDGE-BACK),LINO,dirt_hall)
             r.face('board',(NORTH,h,0),(MID0-NORTH,0,0),(0,0,BACK),CEIL,density=.6); r.face('board',(MID0,h,EDGE),(SOUTH-MID0,0,0),(0,0,BACK-EDGE),CEIL,density=.6)
             if i<3: r.face('paint',(MID1,h,EDGE),(SOUTH-MID1,0,0),(0,.001,0),CEIL)
             base = PORCH if i==0 else 0.
-            wall_x(r,NORTH,0,BACK,1,y1=h); wall_x(r,MID0,0,EDGE,-1,y1=h); wall_z(r,BACK,NORTH,FIRE,-1,y1=h)
-            r.face('plaster',(MID0,0,EDGE),(MID1-MID0,0,0),(0,h,0),CREAM); wall_x(r,SOUTH,EDGE,JOG,-1,y1=h); wall_z(r,JOG,FIRE,SOUTH,-1,y1=h); wall_x(r,FIRE,JOG,BACK,-1,y1=h)
+            soil = on(y); wall_x(r,NORTH,0,BACK,1,y1=h,dirt=soil); wall_x(r,MID0,0,EDGE,-1,y1=h,dirt=soil); wall_z(r,BACK,NORTH,FIRE,-1,y1=h,dirt=soil)
+            r.face('plaster',(MID0,0,EDGE),(MID1-MID0,0,0),(0,h,0),CREAM); wall_x(r,SOUTH,EDGE,JOG,-1,y1=h,dirt=soil); wall_z(r,JOG,FIRE,SOUTH,-1,y1=h,dirt=soil); wall_x(r,FIRE,JOG,BACK,-1,y1=h,dirt=soil)
             if i==0:
                 wall_z(r,0,NORTH,MID0,1,[(DOOR[0],DOOR[1],PORCH,2.22)],y1=h,y0=PORCH)
                 a,b = DOOR; r.face('plaster',(a,PORCH,0),(0,0,-OUT),(0,2.22-PORCH,0),CREAM); r.face('plaster',(b,PORCH,-OUT),(0,0,OUT),(0,2.22-PORCH,0),CREAM); r.face('plaster',(a,2.22,-OUT),(b-a,0,0),(0,0,OUT),CREAM)
             else:
-                s = SILL[i]-y; wall_z(r,0,NORTH,MID0,1,[(BAY[0],BAY[1],s,s+1.9)],y1=h); reveal(r,*BAY,s,s+1.9)
+                s = SILL[i]-y; wall_z(r,0,NORTH,MID0,1,[(BAY[0],BAY[1],s,s+1.9)],y1=h,dirt=soil); reveal(r,*BAY,s,s+1.9)
             # 걸레받이
             r.box('wood',NORTH+.012,0,(z0+BACK)/2,.024,.095,BACK-z0,DARK,.004,'yxzZ',grain='z'); r.box('wood',(NORTH+FIRE)/2,0,BACK-.012,FIRE-NORTH,.095,.024,DARK,.004,'yxXZ')
             # 층마다 색이 다른 띠
@@ -225,7 +280,7 @@ def halls(r,at):
 
 def genkan(r,at):
     r.level = (-.4,1.2)
-    r.face('terrazzo',(NORTH,PORCH,STEP),(MID0-NORTH,0,0),(0,0,-STEP-OUT),'9a988e'); r.box('worn',(NORTH+MID0)/2,-.05,STEP+.02,MID0-NORTH,.052,.11,OAK,.010,'xXZ'); r.face('paint',(MID0,PORCH,STEP),(NORTH-MID0,0,0),(0,.12,0),'8f8c80')
+    r.rough('terrazzo',(NORTH,PORCH,STEP),(MID0-NORTH,0,0),(0,0,-STEP-OUT),'9a988e',dirt_porch); r.box('worn',(NORTH+MID0)/2,-.05,STEP+.02,MID0-NORTH,.052,.11,OAK,.010,'xXZ'); r.face('paint',(MID0,PORCH,STEP),(NORTH-MID0,0,0),(0,.12,0),'8f8c80')
     r.box('felt',sum(DOOR)/2,PORCH,.62,2.6,.016,.80,'59605a',.004,'y')
     # 녹색 철문 네 짝. 유리는 젖빛이다.
     a,b = DOOR; w = (b-a)/4
@@ -242,6 +297,8 @@ def genkan(r,at):
         with r.place(-5.73,0,2.55,90): lockers(r,2.32,0)
         with r.place(-5.73,0,2.55,-90): lockers(r,2.32,4)
     for z in (1.37,3.73): r.box('wood',-5.73,PORCH,z,.78,1.64,.03,OAK,.004,'y',grain='y')
+    for x,z,k in ((-6.62,3.60,172),(-6.50,3.61,177)):          # 벗어 놓은 구두 한 켤레
+        with r.place(x,PORCH+.052,z,k): shoe(r,'3a2c24')
     slats(r,-7.40,-6.20,3.36,3.86,PORCH); slats(r,-5.25,-4.06,3.36,3.86,PORCH)
     r.box('gloss',-5.73,PORCH+1.62,2.4,.30,.004,.42,'7d6a3a',.001); plant(r,-5.73,PORCH+1.62,3.2,1.1)
     # 우산꽂이
@@ -251,7 +308,7 @@ def genkan(r,at):
             for k in range(6): r.tube('metal',[(-.30+k*.12,y,-.10),(-.30+k*.12,y,.10)],.005,'5e6a68',6)
         for sx in (-1,1):
             for s in (-1,1): r.tube('metal',[(sx*.30,0,s*.10),(sx*.30,.43,s*.10)],.009,'5e6a68',7)
-        umbrella(r,-.12,.03,.01,'e4e9e8',True); umbrella(r,.13,.03,-.01,'34506a'); r.solid(-.33,-.14,.33,.14)
+        umbrella(r,-.12,.03,.01,'e4e9e8',True); umbrella(r,.13,.03,-.01,'34506a'); umbrella(r,-.24,.03,-.02,'7a3f3a'); umbrella(r,.25,.03,.01,'2c2f2e'); r.solid(-.33,-.14,.33,.14)
     r.level = (-.2,1.6)
     # 마루 쪽
     with r.place(NORTH,1.02,7.55,90): board(r,at,2.1,[('guide',-.98,.17,.62,.667),('festa',-.28,.28,.36,.48),('lost',.16,.20,.36,.48),('health',.60,.30,.36,.48)])
@@ -290,7 +347,7 @@ def library(r,at):
         for y in (.182,.542,.902):
             q = -.41
             while q<(.36 if y<.8 else .02):
-                t,h = g.uniform(.02,.045),g.uniform(.17,.25); r.box('card',q+t/2,y,-.02,t-.002,h,.17,['7a3a32','3c5468','52664e','c4b484','d6cebe','48425a','a0703c'][int(g.integers(7))],.002); q += t
+                row(r,at,g,q,.36 if y<.8 else .02,y,.07,.26); break
         r.solid(-.46,-.21,.46,.21)
     stool(r,-4.3,3.6)
 
@@ -305,7 +362,7 @@ def science(r,at):
         # 분자 모형과 물이 든 플라스크
         c = np.array([.12,.80,.02]); pts = [c+.085*np.array([np.cos(a),.25*np.sin(2*a)+.25,np.sin(a)]) for a in np.arange(6)*np.pi/3]
         for j,p in enumerate(pts):
-            r.lathe('gloss',p[0],p[1]-.024,p[2],[(.024*np.sin(t)+.0005,.024-.024*np.cos(t)) for t in np.linspace(0,np.pi,7)],'2c2e30' if j%2 else 'b0382e',10); r.tube('metal',[p,pts[(j+1)%6]],.005,'b9bdb8',6)
+            r.lathe('gloss',p[0],p[1]-.024,p[2],[(.024*np.sin(t)+.0005,.024-.024*np.cos(t)) for t in np.linspace(0,np.pi,13)],'2c2e30' if j%2 else 'b0382e',24); r.tube('metal',[p,pts[(j+1)%6]],.005,'b9bdb8',12)
         r.box('card',.42,.73,.02,.24,.035,.18,'3c5468',.003); r.box('card',.42,.765,.01,.22,.03,.17,'c4b484',.003)
 
 
@@ -398,7 +455,9 @@ def frames_in(r):
 
 
 def build(r,at):
-    stairway(r); halls(r,at); genkan(r,at); upper(r,at); frames_in(r); panes(r); lamps = lights(r)
+    with r.old(.15): stairway(r); halls(r,at)
+    with r.old(.24): genkan(r,at); upper(r,at)
+    frames_in(r); panes(r); lamps = lights(r)
     for i in range(1,4):
         for a,b in (BAY,SHAFT): lamps.append(dict(kind=0,o=(a,SILL[i],-OUT),u=(b-a,0,0),v=(0,1.9,0),n=(0,0,1),rgb=(1,1,1)))
     a,b = SHAFT; y = flights(0)[3]; lamps.append(dict(kind=0,o=(a,y,-OUT),u=(b-a,0,0),v=(0,SILL[0]+1.9-y,0),n=(0,0,1),rgb=(1,1,1)))

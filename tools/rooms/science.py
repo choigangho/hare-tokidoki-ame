@@ -394,6 +394,20 @@ def cabinet(r,x,z,yaw,at,seed):
         r.solid(-w/2,-d/2,w/2,d/2)
 
 
+def row(r,at,rng,q,end,y,z,tall):
+    """책 한 줄. 한 권씩 꽂는다. 키와 두께, 꽂힌 깊이가 저마다 다르고 끝 권은 기댄다."""
+    u0,v0,u1,v1 = at['spines']; k = int(rng.integers(len(SPINES)))
+    while True:
+        e0,e1,cut,col = SPINES[k%len(SPINES)]; k += 1; t = (e1-e0)*.24/200; h = min(.24*(1-cut/200)*rng.uniform(.94,1.04),tall)
+        if q+t>end: break
+        last = q+t+.045>end and rng.random()<.7; deep = rng.uniform(.150,.185); f = rng.uniform(-.014,.012)
+        with r.place(q+(.016 if last else 0),y+(.002 if last else 0),z+f,0,0,rng.uniform(5,8) if last else 0):
+            r.face('pic',(0,0,0),(t,0,0),(0,h,0),uv=(u0+(u1-u0)*e0/760,v0+(v1-v0)*cut/200,u0+(u1-u0)*e1/760,v1),density=.7)
+            r.box('paper',t/2,.003,-deep/2-.002,t-.004,h-.008,deep-.004,'d9d0b8',0,'yzZxX',density=.5)
+            for x in (.0008,t-.0008): r.box('card',x,0,-deep/2,.0016,h,deep,'%02x%02x%02x'%col,0,'yz',density=.5)
+        q += t+.0008
+
+
 def shelf(r,a,b,at,seed,sink=False):
     """창 아래 낮은 장"""
     rng = np.random.default_rng(seed); w = b-a; x = (a+b)/2; d = .36; z = .115+d/2
@@ -406,16 +420,7 @@ def shelf(r,a,b,at,seed,sink=False):
         for y,room in ((.092,.28),(.394,.30)):
             kind = rng.integers(4)
             if kind<2:
-                u0,v0,u1,v1 = at['spines']; end = q0+rng.uniform(.55,.95)*c; q = q0; k = int(rng.integers(len(SPINES)))
-                while True:             # 한 권씩 꽂는다. 키와 두께, 꽂힌 깊이가 저마다 다르고 끝 권은 기댄다.
-                    e0,e1,cut,col = SPINES[k%len(SPINES)]; k += 1; t = (e1-e0)*.24/200; h = min(.24*(1-cut/200)*rng.uniform(.94,1.04),room-.03)
-                    if q+t>end: break
-                    last = q+t+.045>end and rng.random()<.7; deep = rng.uniform(.150,.185); f = .085+rng.uniform(-.014,.012)
-                    with r.place(q+(.016 if last else 0),y+(.002 if last else 0),z+f,0,0,rng.uniform(5,8) if last else 0):
-                        r.face('pic',(0,0,0),(t,0,0),(0,h,0),uv=(u0+(u1-u0)*e0/760,v0+(v1-v0)*cut/200,u0+(u1-u0)*e1/760,v1),density=.7)
-                        r.box('paper',t/2,.003,-deep/2-.002,t-.004,h-.008,deep-.004,'d9d0b8',0,'yzZxX',density=.5)
-                        for s in (.0008,t-.0008): r.box('card',s,0,-deep/2,.0016,h,deep,'%02x%02x%02x'%col,0,'yz',density=.5)
-                    q += t+.0008
+                row(r,at,rng,q0,q0+rng.uniform(.55,.95)*c,y,z+.085,room-.03)
             elif kind==2:
                 for j in range(2): r.box('card',q0+.15+j*.34,y,z,.30,.14+.05*j,.24,['b08d5e','a5835a'][j],.004,'y'); r.face('pic',(q0+.09+j*.34,y+.04,z+.121),(.12,0,0),(0,.055,0),uv=at['tag'])
             else:

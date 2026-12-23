@@ -133,10 +133,10 @@ void fragment() {
 		base *= 1.-.30*seam(uv.y/1.05+.2,.0022);
 		if(age>.004) {
 			// 신발이 오간 자리는 윤기가 죽고 검은 뒷굽 자국이 남는다
-			base *= 1.-age*.24*smoothstep(.36,.74,cloud(uv*vec2(2.1,4.3)+3.));
+			base *= 1.-age*.15*smoothstep(.36,.74,cloud(uv*vec2(2.1,4.3)+3.));
 			vec2 w = uv+vec2(noise(uv*2.3),noise(uv*2.3+5.))*.24;
-			float mark = max(smoothstep(.83,.89,noise(w*vec2(4.6,88.)))*smoothstep(.55,.70,noise(uv*3.1+2.)),smoothstep(.85,.91,noise(w.yx*vec2(5.2,74.)+9.))*smoothstep(.58,.72,noise(uv*3.7+8.)));
-			base *= 1.-age*.62*mark*clamp(1.5-px*62.,0.,1.);
+			float mark = max(smoothstep(.86,.93,noise(w*vec2(9.,130.)))*smoothstep(.58,.74,noise(uv*2.3+2.)),smoothstep(.87,.94,noise(w.yx*vec2(10.,115.)+9.))*smoothstep(.60,.76,noise(uv*2.7+8.)));
+			base *= 1.-age*.45*mark*clamp(1.5-px*62.,0.,1.);
 			shine *= 1.-.55*age;
 			soft += .22*age;
 		}
@@ -207,6 +207,14 @@ void fragment() {
 		float a = noise(uv*160.);
 		float b = noise(uv*95.+7.);
 		base *= 1.+near*(.30*step(.72,a)-.38*step(.74,b));
+		if(age>.004) {
+			// 구석과 모서리에 낀 검은 때, 물 흘린 얼룩
+			float film = cloud(uv*3.1+4.);
+			base *= mix(vec3(1.),vec3(.60,.56,.49),age*smoothstep(.30,.72,film));
+			base *= 1.-age*.22*smoothstep(.55,.62,cloud(uv*1.7+12.));
+			shine *= 1.-.5*age;
+			soft += .2*age;
+		}
 	} else if(kind==12) {
 		vec2 cell = uv/.098;
 		base *= .93+.13*hash(floor(cell));
@@ -215,8 +223,14 @@ void fragment() {
 		base *= .60+.75*noise(uv*21.)*(.6+.8*noise(uv*90.));
 	} else if(kind==14) {
 		// 지구본
-		float land = noise(uv*vec2(9.,11.))*.65+noise(uv*31.)*.35;
-		base = mix(base,mix(vec3(.55,.44,.22),vec3(.30,.40,.20),noise(uv*17.)),smoothstep(.52,.54,land));
+		vec2 w = uv+vec2(noise(uv*26.),noise(uv*26.+6.))*.018;
+		float land = noise(w*vec2(9.,11.))*.62+noise(w*27.)*.20+noise(w*71.)*.12+noise(w*180.)*.06;
+		float shore = smoothstep(.500,.506+px,land);
+		base *= 1.-.22*smoothstep(.41,.50,land)*(1.-shore);
+		base = mix(base,mix(vec3(.52,.43,.24),vec3(.33,.42,.22),smoothstep(.3,.7,noise(w*19.))),shore);
+		// 가는 해안선과 경위도
+		base *= 1.-.45*shore*(1.-smoothstep(.506,.522,land));
+		base *= 1.-.30*max(seam(uv.x/.0759,.008),seam(uv.y/.036,.014));
 	} else if(kind==15) {
 		// 실험대 상판. 긁히고 약품이 스민 검은 칠
 		float a = noise(uv*vec2(7.,5.));
