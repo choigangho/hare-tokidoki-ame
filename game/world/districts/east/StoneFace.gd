@@ -287,8 +287,8 @@ static func weeds(parent: Node3D,feet: Array,tops: Array,side: float,count: int,
 		var high: Vector3 = (tops[i] as Vector3).lerp(tops[i+1],t)
 		var along := ((feet[i+1] as Vector3)-(feet[i] as Vector3)).slide(Vector3.UP).normalized()
 		var out := along.cross(Vector3.UP)*side
-		var at := low.lerp(high,pow(rng.randf(),.55)*.97)-out*.006
-		var size := rng.randf_range(.04,.10)
+		var at := low.lerp(high,pow(rng.randf(),.55)*.97)+out*.022
+		var size := rng.randf_range(.06,.14)
 		for k in 4:
 			var root := at+along*rng.randf_range(-.8,.8)*size+Vector3.UP*rng.randf_range(-.55,.55)*size
 			many.set_instance_transform(n*4+k,Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out)*Basis(Vector3.BACK,rng.randf_range(-.9,.9)).scaled(Vector3.ONE*size*rng.randf_range(.55,1.15)),root))

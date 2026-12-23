@@ -20,6 +20,14 @@ def clear(name,pos,tri):
         q = pos[tri]; m = q.mean(1)
         old = contains_xy(ENDCUT.buffer(.35),m[:,0],-m[:,2])&(m[:,1]>22.)&(m[:,1]<27.)
         tri = tri[~(old&(np.ptp(q[...,1],1)>.2))]
+    if name.startswith(('W_','T_')) and len(tri):
+        # 돌계단 왼쪽 석축 앞에 홀로 서 있던 얇은 돌판
+        q = pos[tri]
+        u = np.array([.9733,-.2297]); d = np.stack([q[...,0]-295.49,-q[...,2]-259.80],-1)
+        along,off = d@u,d@np.array([.2297,.9733])
+        slab = ((abs(off)<.04)&(along>-.05)&(along<1.8)&(q[...,1]>25.7)&(q[...,1]<29.6)).all(1)
+        if slab.any(): print('[town12] 돌계단 옆 돌판',name,int(slab.sum()))
+        tri = tri[~slab]
     return tri
 
 
@@ -35,11 +43,13 @@ def plants(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(22)
     keep = [r for r in rows if not contains_xy(SOIL.buffer(.3).union(ENDCUT.buffer(.4)),r[1],-r[3])]
     front,back = LineString(BANK),LineString(WALL)
-    # 뒤에는 큰 떨기, 앞에는 늘어지는 풀과 수국
+    # 앞에는 늘어지는 풀과 수국. 뒤의 떨기는 잎이 잘아야 해서 ShrineBack.gd가 따로 만든다.
     for t in np.arange(.03,.98,.045):
         a,b = np.array(front.interpolate(t,True).coords[0]),np.array(back.interpolate(t,True).coords[0])
         for f,kinds,size in ((.22,('fern','sedge','ajisai'),(.5,.95)),(.42,('ajisai','fern','shrub'),(.6,1.0)),(.68,('shrub','shrub','ajisai'),(.9,1.35))):
             x,y = a+(b-a)*(f+rng.uniform(-.07,.07))
-            keep.append([str(rng.choice(kinds)),*np.round([x,27.05+.55*f+rng.uniform(-.06,.02),-y,rng.uniform(*size),rng.uniform(-3,3)],3).tolist()])
+            row = [str(rng.choice(kinds)),*np.round([x,27.05+.55*f+rng.uniform(-.06,.02),-y,rng.uniform(*size),rng.uniform(-3,3)],3).tolist()]
+            if row[0]!='shrub':
+                keep.append(row)
     print('[town12] 신사 뒷길의 풀과 떨기',len(keep)-len(rows),'포기 증가')
     path.write_text(json.dumps(keep,separators=(',',':')))

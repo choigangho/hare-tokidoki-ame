@@ -102,7 +102,8 @@ func sheet(cells: Array,mat: Material,title: String) -> void:
 
 # 물결진 기와를 한 장씩 겹쳐 인 지붕면. 용마루 끝점에서 along과 down으로 뻗는다.
 # keep을 주면 그 모양(along, down 거리) 안의 기와만 인다.
-func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide: float,long: float,parts: int,keep := PackedVector2Array(),shade := Color(.215,.232,.258)) -> void:
+# groove는 골과 겹친 자리를 어둡게 하는 정도다. 해가 안 드는 지붕에서도 물결이 보인다.
+func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide: float,long: float,parts: int,keep := PackedVector2Array(),shade := Color(.215,.232,.258),groove := 0.) -> void:
 	var up := down.cross(along).normalized()
 	if up.y<0.:
 		up = -up
@@ -112,15 +113,17 @@ func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide:
 	var h := long/rows
 	var rises := []
 	var leans := []
+	var dips := []
 	for j in parts+1:
 		var t := float(j)/parts
 		rises.append(.021*(1.-cos(TAU*(t-.30)))+.007*(1.-t))
+		dips.append(1.-groove*(.62*(1.-(1.-cos(TAU*(t-.30)))*.5)-.10))
 		leans.append(.021*TAU*sin(TAU*(t-.30))/w)
 	for r in rows:
 		for c in columns:
 			var seed_at := sin(r*12.99+c*78.23)*43758.5
 			var tone := .86+.26*(seed_at-floorf(seed_at))
-			tool.set_color(Color(shade.r*tone,shade.g*tone,shade.b*tone))
+			var tint := func(f: float) -> Color: return Color(shade.r*tone*f,shade.g*tone*f,shade.b*tone*f)
 			var lift := .026+.006*sin(seed_at)
 			for j in parts:
 				var x0 := (c+float(j)/parts)*w
@@ -133,14 +136,18 @@ func pantiles(tool: SurfaceTool,from: Vector3,along: Vector3,down: Vector3,wide:
 				var b0 := from+along*x1+down*r*h+up*float(rises[j+1])
 				var c0 := b0+down*h+up*lift
 				var d := a+down*h+up*lift
-				tile_face(tool,[a,b0,c0,d],[n0,n1,n1,n0],up)
-				tile_face(tool,[d,c0,c0-up*(lift+.012),d-up*(lift+.012)],[down,down,down,down],down)
+				var f0: float = dips[j]
+				var f1: float = dips[j+1]
+				var top := 1.-.32*groove
+				tile_face(tool,[a,b0,c0,d],[n0,n1,n1,n0],up,[tint.call(f0*top),tint.call(f1*top),tint.call(f1),tint.call(f0)])
+				tile_face(tool,[d,c0,c0-up*(lift+.012),d-up*(lift+.012)],[down,down,down,down],down,[tint.call(f0),tint.call(f1),tint.call(f1*(1.-.55*groove)),tint.call(f0*(1.-.55*groove))])
 
-func tile_face(tool: SurfaceTool,at: Array,normals: Array,out: Vector3) -> void:
+func tile_face(tool: SurfaceTool,at: Array,normals: Array,out: Vector3,tints: Array) -> void:
 	var order := [0,1,2,0,2,3]
 	if ((at[1]-at[0]) as Vector3).cross(at[2]-at[0]).dot(out)>0.:
 		order = [0,2,1,0,3,2]
 	for k: int in order:
+		tool.set_color(tints[k])
 		tool.set_normal(normals[k])
 		tool.add_vertex(at[k])
 

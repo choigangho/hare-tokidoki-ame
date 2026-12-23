@@ -54,6 +54,10 @@ float finish_tone(vec3 p,vec3 n,float amount) {
 	return 1.+amount*clamp(mark*1.25,-.3,.25);
 }
 
+#ifdef AGED
+#include "res://shaders/FinishAge.gdshaderinc"
+#endif
+
 void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 normal,inout vec3 albedo,inout float rough,inout float specular) {
 	// 재질마다 들쭉날쭉하던 흑백의 끝을 실제 물건의 범위로 모은다.
 	float lum = dot(albedo,vec3(.2126,.7152,.0722));
@@ -61,19 +65,28 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 	albedo = clamp(albedo,vec3(.018),vec3(.80));
 	float near = 1.-smoothstep(6.,18.,length(vertex));
 	// 멀고 마른 면은 결이 보이지 않으므로 여기서 끝낸다.
+#ifdef AGED
+	float fade = 1.-smoothstep(35.,60.,length(vertex));
+	if (fade<=0. && finish_wet<=0.) return;
+#else
 	if (near<=0. && finish_wet<=0.) return;
+#endif
 	vec3 p = (to_world*vec4(vertex,1.)).xyz;
 	vec3 n = normalize(mat3(to_world)*normal);
 	vec2 q = finish_plane(p,n);
 	float lie = n.y;
 	float coarse = smoothstep(.45,.92,rough);
+	float bite = 1.;
+#ifdef AGED
+	if (fade>0.) finish_age(p,n,q,coarse,fade,albedo,rough,specular,bite);
+#endif
 	if (near>0.) {
 		// 거친 면일수록 결이 깊다. 매끈한 칠과 쇠는 거의 평평하게 둔다.
 		vec3 detail = texture(finish_detail,q*.83).rgb-.5;
 		vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
 		side = normalize(side-n*dot(side,n));
 		vec3 up = cross(n,side);
-		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near);
+		n = normalize(n+(side*detail.x+up*detail.y)*mix(.12,1.15,coarse)*near*bite);
 		rough = clamp(rough+detail.b*.12*near,.05,1.);
 	}
 	float far = smoothstep(8.,40.,length(vertex));
