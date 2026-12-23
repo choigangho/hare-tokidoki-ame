@@ -8,7 +8,7 @@ const INSIDE := 1<<15
 # glTF 를 읽어 만든 면의 압축 형식
 const FORMAT := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 const LOOKS := {
-	plank=[5,.62,.16],panel=[5,.16,.35],line=[0,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
+	plank=[5,.62,.16],panel=[5,.16,.35],brick=[16,.08,.4],line=[0,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
@@ -63,6 +63,7 @@ func build(key: String) -> bool:
 		add_child(node)
 		if node.name==&"Door":
 			door = node
+	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.kind=="school":
 		school_windows()
 	else:
@@ -168,7 +169,15 @@ func refresh() -> void:
 		var on: bool = not dark_lamp if i==2 else lights
 		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind!="shop" else Color(3.4,2.5,1.45)) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
 	if glows.has("safe"):
-		(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*2.8 if dark_lamp else Color(.10,.02,.015)
+		(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*(1.5 if facts.get("flame",false) else 2.8) if dark_lamp else Color(.10,.02,.015)
+
+## 가마 불빛은 조금씩 일렁인다.
+func _process(_delta: float) -> void:
+	if not facts.get("flame",false):
+		return
+	var t := Time.get_ticks_msec()*.001
+	var beat := 1.9*(1.+.10*sin(t*7.3)*sin(t*3.1+1.)+.06*sin(t*17.7+2.*sin(t*2.3)))
+	put("safe",Vector3(facts.safe[0],facts.safe[1],facts.safe[2])*beat)
 
 func look_from(world_eye: Vector3) -> void:
 	var local := global_transform.affine_inverse()*world_eye

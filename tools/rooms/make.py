@@ -16,17 +16,36 @@ import time
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy.ndimage import uniform_filter
+from scipy.ndimage import convolve1d
 import kit
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1]/'game/assets/rooms'
 # 되비치는 색을 셀 때 쓰는 재질별 배율. 그림과 결이 있는 재질은 평균 밝기로 어림한다.
+SPAN = 9.                 # Room.gdshader 의 LOG_SPAN 과 같다
 GAIN = dict(pic=.55,chalk=.10,plank=.80,wood=.80,seat=.80,worn=.85,board=.92,stone=.9)
 
 
 class Lamp(ctypes.Structure):
     _fields_ = [('o',ctypes.c_float*3),('u',ctypes.c_float*3),('v',ctypes.c_float*3),('n',ctypes.c_float*3),('area',ctypes.c_float),('kind',ctypes.c_int),('rgb',ctypes.c_float*3)]
+
+
+def calm(a):
+    """큰 면의 잡티만 고른다. 그림자 경계는 밝기 차이로 가려 남긴다. 칸을 1·2·4 로 벌려 세 번 훑는다."""
+    for part in (slice(0,3),slice(3,6),slice(9,10)):
+        q = a[...,part]
+        for step,keep in ((1,.16),(2,.11),(4,.08)):
+            if min(q.shape[:2])<=4*step: break
+            k = np.zeros(4*step+1); k[::step] = np.array([1,4,6,4,1])/16
+            m = convolve1d(convolve1d(q,k,0,mode='nearest'),k,1,mode='nearest')
+            d = abs(m-q).max(-1,keepdims=True)/(m.max(-1,keepdims=True)+1e-4); w = np.exp(-(d/keep)**2); q[:] = q*(1-w)+m*w
+
+
+def packed(a,top):
+    """로그로 담아 어두운 곳도 한 단계가 3%를 넘지 않게 한다. 셰이더의 unpack 이 되돌린다."""
+    v = np.log2(1+np.clip(a/top,0,1)*(2**SPAN-1))/SPAN*255
+    v += np.random.default_rng(3).uniform(-.3,.3,a.shape[:2]+(1,)*(a.ndim-2))*(v>.5)
+    return v.round().clip(0,255).astype('u1')
 
 
 def trace(room,lamps,sun,samples,passes):
@@ -51,12 +70,8 @@ def trace(room,lamps,sun,samples,passes):
     sun = np.asarray(sun,'f4')
     code.bake(ptr(pos),ptr(uv),ptr(alb),ptr(thin),len(pos),ptr(texels),len(texels),ptr(owner),room.width,room.height,array,len(lamps),ptr(sun),samples,passes,os.cpu_count(),ptr(out))
     print(f'[rooms] 삼각형 {len(pos)} · 빛 그림 {room.width}x{room.height} · {time.time()-start:.0f}초')
-    # 큰 면의 잡티만 고른다. 그림자 경계는 밝기 차이로 가려 남긴다.
     for c in room.charts:
-        if min(c['w'],c['h'])<7: continue
-        k = (slice(c['y'],c['y']+c['h']),slice(c['x'],c['x']+c['w'])); a = out[k]
-        for part in (slice(0,3),slice(3,6),slice(9,10)):
-            q = a[...,part]; m = uniform_filter(q,(3,3,0),mode='nearest'); d = abs(m-q).max(-1,keepdims=True)/(m.max(-1,keepdims=True)+1e-4); w = np.exp(-(d/.16)**2); q[:] = q*(1-w)+m*w
+        if min(c['w'],c['h'])>=7: calm(out[c['y']:c['y']+c['h'],c['x']:c['x']+c['w']])
     return out
 
 
@@ -68,13 +83,13 @@ def main():
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
     room.write(path('.glb'))
     out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6)
-    # 제곱근으로 담아 어두운 곳의 단계를 살린다. 셰이더가 RANGE 를 곱해 되돌린다.
-    facts['range'] = [1.6,1.6,1.]
-    for name,part,top in (('day',slice(0,3),1.6),('tube',slice(3,6),1.6),('sun',slice(6,9),1.)):
-        a = np.sqrt(np.clip(out[...,part]/top,0,1))*255
-        a += np.random.default_rng(3).uniform(-.5,.5,a.shape[:2])[...,None]
-        Image.fromarray(a.round().clip(0,255).astype('u1')).save(path(f'_{name}.png'))
-    a = np.sqrt(np.clip(out[...,9],0,1))*255; Image.fromarray(a.round().astype('u1')).save(path('_safe.png'))
+    # 낮빛·등·안전등은 로그로, 해는 제곱근으로 담는다. range 는 그림마다 가장 밝은 값이다.
+    tops = {}
+    for name,part in (('day',slice(0,3)),('tube',slice(3,6)),('safe',9)):
+        a = out[...,part]; tops[name] = float(np.clip(np.percentile(a[a>0],99.95) if (a>0).any() else 1.,.05,1.6))
+        Image.fromarray(packed(a,tops[name])).save(path(f'_{name}.png'))
+    Image.fromarray((np.sqrt(np.clip(out[...,6:9],0,1))*255).round().astype('u1')).save(path('_sun.png'))
+    facts['range'] = [round(tops[k],4) for k in ('day','tube','safe')]
     facts['solids'] = room.solids
     path('.json').write_text(json.dumps(facts,separators=(',',':')))
     print('[rooms]',{p.name:p.stat().st_size//1024 for p in sorted(opts.out.glob(opts.name+'*'))},'KB')
