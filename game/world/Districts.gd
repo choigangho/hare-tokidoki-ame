@@ -152,6 +152,7 @@ func finish(kind: String) -> Material:
 		ground.set_shader_parameter("soil",kind=="Soil")
 		if kind=="Soil":
 			ground.set_shader_parameter("bedrock",surface_texture("Rock020"))
+			SandCourt.fit(ground)
 			ground.set_shader_parameter("orchard_trail",PackedVector2Array(preload("res://world/districts/hillside/OrchardTrail.gd").LINE))
 			ground.set_shader_parameter("chime_path",PackedVector2Array(preload("res://world/districts/west/ChimeLane.gd").PARK))
 			ground.set_shader_parameter("park_trail",PackedVector2Array(preload("res://world/districts/west/RailShade.gd").PATH))
@@ -386,6 +387,27 @@ func plant_groups(trees: Array) -> void:
 			if level==variants.size()-1 and level>0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
+			# 가까운 나무도 그림자는 한 단계 간단한 모양으로 드리운다. 햇빛 그림자는 네 번 그리므로 잎이 많은 나무일수록 크게 준다.
+			if level==0 and variants.size()>1 and heavy(variants[0]):
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var plain := MultiMesh.new()
+				plain.transform_format = MultiMesh.TRANSFORM_3D
+				plain.mesh = variants[1]
+				plain.instance_count = items.size()
+				for j in items.size():
+					plain.set_instance_transform(j,items[j])
+				var shade := MultiMeshInstance3D.new()
+				shade.multimesh = plain
+				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				shade.visibility_range_end = node.visibility_range_end
+				add_child(shade)
+
+func heavy(mesh: Mesh) -> bool:
+	var faces := 0
+	for i in mesh.get_surface_count():
+		var data := mesh.surface_get_arrays(i)
+		faces += (data[Mesh.ARRAY_INDEX].size() if data[Mesh.ARRAY_INDEX] else data[Mesh.ARRAY_VERTEX].size())/3
+	return faces>1500
 
 func tree_lods(species: String) -> Array[Mesh]:
 	if species=="fern":
@@ -413,7 +435,7 @@ func tree_lods(species: String) -> Array[Mesh]:
 		result.append(mesh)
 	return result
 
-# 먼 나무는 기존 재질을 유지한다. 줄기와 잎이 함께 들어 있는 모델은 잎에만 적용한다.
+# 줄기와 잎이 함께 들어 있는 모델은 잎에만 적용한다. 멀고 가까운 모델이 바뀌어도 잎빛이 같다.
 static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 	for i in range(mesh.get_surface_count()):
 		var mat := mesh.surface_get_material(i) as StandardMaterial3D
@@ -421,16 +443,13 @@ static func prepare_tree(mesh: Mesh, moving: bool) -> void:
 		mat.roughness = .93
 		if not mat.resource_name.begins_with("TRleaf"):
 			continue
-		if moving:
-			var leaf := ShaderMaterial.new()
-			leaf.shader = preload("res://shaders/Canopy.gdshader")
-			leaf.set_shader_parameter("foliage",mat.albedo_texture)
-			leaf.set_shader_parameter("canopy_height",maxf(.1,mesh.get_aabb().end.y))
-			leaf.set_shader_parameter("cutoff",mat.alpha_scissor_threshold)
-			mesh.surface_set_material(i,leaf)
-		else:
-			mat.backlight_enabled = true
-			mat.backlight = Color("596937")
+		var leaf := ShaderMaterial.new()
+		leaf.shader = preload("res://shaders/Canopy.gdshader")
+		leaf.set_shader_parameter("foliage",mat.albedo_texture)
+		# 먼 나무는 흔들리지 않는다.
+		leaf.set_shader_parameter("canopy_height",maxf(.1,mesh.get_aabb().end.y) if moving else 1e4)
+		leaf.set_shader_parameter("cutoff",mat.alpha_scissor_threshold)
+		mesh.surface_set_material(i,leaf)
 
 func ballast_texture() -> Texture2D:
 	return surface_texture("Rocks006" if FileAccess.file_exists(texture_path("Rocks006")) else "Gravel023")

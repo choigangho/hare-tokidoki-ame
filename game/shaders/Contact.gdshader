@@ -5,6 +5,8 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 uniform vec3 sun_ray;
 uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
+// 처마 밑, 벽 아래, 골목 안쪽처럼 하늘이 적게 보이는 곳의 넓은 그늘. 0이면 계산하지 않는다.
+uniform float wide_shade = 0.;
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -24,6 +26,35 @@ float crease(vec2 uv, vec2 unpack_z, float z, vec2 offset, float radius){
 	vec2 slope = dz * inversesqrt(dz*dz + vec2(radius*radius));
 	float fade = 1. - smoothstep(.085,.38,max(abs(dz.x),abs(dz.y)));
 	return max(0., slope.x+slope.y-.075) * fade;
+}
+
+// lens 는 화면 끝의 기울기. 행렬을 곱하지 않고 깊이만으로 자리를 되살린다.
+vec3 spot_at(vec2 uv,vec2 unpack_z,vec2 lens){
+	return vec3((uv*2.-1.)*lens,-1.)*distance_at(uv,unpack_z);
+}
+
+// 화면에서 깊이로 되살린 면 위에 반구를 얹고, 둘레의 물체가 가린 만큼 센다.
+float enclosed(vec2 uv,vec2 unpack_z,vec2 lens,vec2 pixel,vec2 screen){
+	vec3 c = spot_at(uv,unpack_z,lens);
+	vec3 r = spot_at(uv+vec2(pixel.x,0.),unpack_z,lens)-c;
+	vec3 l = c-spot_at(uv-vec2(pixel.x,0.),unpack_z,lens);
+	vec3 u = spot_at(uv+vec2(0.,pixel.y),unpack_z,lens)-c;
+	vec3 d = c-spot_at(uv-vec2(0.,pixel.y),unpack_z,lens);
+	vec3 n = normalize(cross(abs(r.z)<abs(l.z) ? r : l,abs(u.z)<abs(d.z) ? u : d));
+	n *= dot(n,c)>0. ? -1. : 1.;
+	// 방향은 고정하고 거리만 한 칸 안에서 흔든다. 점무늬가 눈에 띄지 않는다.
+	float jitter = fract(52.9829189*fract(dot(screen,vec2(.06711056,.00583715))));
+	float reach = min(.75/(abs(lens.y)*-c.z),.30);
+	float sum = 0.;
+	for (int i=0;i<10;i++) {
+		float t = (float(i)+.25+.5*jitter)/10.;
+		float a = float(i)*2.39996+.35*jitter;
+		vec2 at = uv+vec2(cos(a)*pixel.x/pixel.y,sin(a))*reach*t*t;
+		vec3 v = spot_at(clamp(at,0.,1.),unpack_z,lens)-c;
+		float far = dot(v,v);
+		sum += max(0.,dot(v,n)*inversesqrt(far+.0001)-.10)*(1.-smoothstep(1.2,5.,far));
+	}
+	return sum/10.;
 }
 
 void fragment(){
@@ -56,6 +87,11 @@ void fragment(){
 	}
 	ALBEDO = vec3(.009,.018,.038);
 	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
+	if (wide_shade>0. && z<45.) {
+		float dim = enclosed(SCREEN_UV,unpack_z,vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),1./VIEWPORT_SIZE,FRAGCOORD.xy);
+		float open_part = 1.-clamp(dim*wide_shade,0.,.62)*(1.-smoothstep(25.,45.,z));
+		contact = 1.-(1.-contact)*open_part;
+	}
 	// 깊이 버퍼의 한 점에서 해를 향해 올려다본 구름을 읽는다.
 	vec3 ray = (INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,1.,1.)).xyz;
 	vec3 world = (INV_VIEW_MATRIX*vec4(ray*z,1.)).xyz;
