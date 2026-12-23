@@ -126,12 +126,11 @@ func coat_material(skin: String) -> StandardMaterial3D:
 	for channel: String in ["Color","NormalGL"]:
 		var path := "%s_%s" % [from[0],channel]
 		if not ready_skins.has(path):
-			var image := Image.load_from_file(ProjectSettings.globalize_path("res://assets/textures/gen/%s.png" % path))
+			var image := HarePictures.gen(from[0],channel)
 			if not image:
 				push_error("[town] 동쪽 상점가 재질 없음 "+path)
 				return mat
-			image.generate_mipmaps(channel!="Color")
-			ready_skins[path] = ImageTexture.create_from_image(image)
+			ready_skins[path] = image
 		if channel=="Color":
 			mat.albedo_texture = ready_skins[path]
 		else:

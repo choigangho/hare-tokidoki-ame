@@ -24,9 +24,7 @@ var glassy := false
 
 # assets 는 엔진이 들여오지 않는 폴더라 그림을 바로 읽는다.
 static func relief() -> Texture2D:
-	var img := Image.load_from_file(DETAIL)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	return HarePictures.file(ProjectSettings.globalize_path(DETAIL))
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
