@@ -122,6 +122,14 @@ void fragment() {
 		float a = noise(uv*vec2(7.,5.));
 		base *= .85+.5*a*noise(uv*40.);
 		soft += .22*a;
+	} else if(kind==16) {
+		// 벽돌 21×6cm. 한 줄씩 반 장 어긋난다.
+		float row = floor(uv.y/.07);
+		vec2 cell = vec2(uv.x/.22+.5*mod(row,2.),uv.y/.07);
+		float joint = max(seam(cell.x,.022),seam(cell.y,.07));
+		base *= .72+.50*hash(floor(cell)+3.);
+		base *= .88+.24*noise(uv*60.);
+		base = mix(base,vec3(.30,.28,.25),joint*.8);
 	}
 	float day_side = 1.;
 	vec4 lamp = lamps(spot);

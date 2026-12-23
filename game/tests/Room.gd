@@ -36,6 +36,13 @@ const VIEWS := {
 		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
 		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
 	},
+	boiler={
+		top=[Vector3(1.75,4.40,.25),Vector3(1.5,1.6,4.6)],
+		fire=[Vector3(2.35,1.56,1.7),Vector3(1.0,1.15,4.4)],
+		wood=[Vector3(2.7,1.56,3.6),Vector3(.5,1.0,1.4)],
+		steps=[Vector3(1.5,1.56,3.4),Vector3(3.4,1.5,.8)],
+		bath=[Vector3(1.6,1.56,1.2),Vector3(3.3,1.4,5.2)],
+	},
 	gym={
 		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],
 		lost=[Vector3(-2.3,1.41,10.3),Vector3(-.3,.8,10.0)],
