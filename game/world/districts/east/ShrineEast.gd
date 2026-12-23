@@ -61,6 +61,7 @@ func build_east(village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	stump_shelter()
 	ground_flowers()
+	edge_weeds()
 	var shapes := {}
 	for tint: String in cards:
 		shapes[tint] = "leaf" if tint in BED_LEAVES else "flower"
@@ -292,6 +293,27 @@ func ground_flowers() -> void:
 			card(Vector3(p.x,25.27+lift+(0. if leaf else .05),-p.y),size,tint,turn)
 
 # 옛 신목의 그루터기를 덮은 함석지붕과 글 없는 나무 기둥
+# 석축 머리에 좁게 드러난 흙 띠를 늘어진 풀로 덮는다. 동쪽 골목에서 올려다보인다.
+func edge_weeds() -> void:
+	var pick := RandomNumberGenerator.new()
+	pick.seed = 219
+	for i in 7:
+		var a: Vector2 = EDGE_SOUTH[i]
+		var c: Vector2 = EDGE_SOUTH[i+1]
+		var way := (c-a).normalized()
+		var out := Vector3(-way.y,0,-way.x)
+		var s := .05
+		while s<a.distance_to(c):
+			var p := a+way*s
+			var foot := Vector3(p.x,24.80,-p.y)+out*pick.randf_range(.24,.32)
+			for k in pick.randi_range(2,7):
+				var lean := (out*pick.randf_range(.2,1.1)+Vector3(way.x,0,-way.y)*pick.randf_range(-.8,.8)+Vector3.UP*pick.randf_range(-.35,.9)).normalized()
+				var side := lean.cross(out+Vector3.UP*.4).normalized()
+				var long := pick.randf_range(.07,.24)
+				card(foot+lean*long*.45,Vector3(.016,long,.006),BED_LEAVES[k%3],Basis(side,lean,side.cross(lean)))
+			# 몇 포기씩 모여 나고 사이는 비운다.
+			s += pick.randf_range(.04,.12) if pick.randf()<.8 else pick.randf_range(.5,1.3)
+
 func stump_shelter() -> void:
 	var foot := Vector3(301.6,25.27,-213.3)
 	var turn := Basis(Vector3.UP,.6)
