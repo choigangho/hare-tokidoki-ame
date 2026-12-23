@@ -25,7 +25,8 @@ void finish_age(vec3 p,vec3 n,vec2 q,float coarse,float fade,inout vec3 albedo,i
 		rough = mix(rough,rough*(.55+.25*clamp(broken+.5,0.,1.)),trod*coarse);
 		specular = mix(specular,max(specular,.62),trod);
 		bite = 1.-.6*trod;
-		albedo *= 1.+.12*trod;
+		// 회색 보도는 닳아도 허옇게 뜨지 않게 하고, 까만 차도는 패인 자리의 때만큼 되돌려 전체 밝기를 지킨다.
+		albedo *= 1.+.12*trod*mix(.5,1.,smoothstep(.05,.16,albedo.g));
 		// 패인 자리에 남은 묵은 때
 		float pit = fade*coarse*smoothstep(.10,.55,broken+.5*(blot-.5));
 		albedo *= 1.-.26*pit;
@@ -39,10 +40,11 @@ void finish_age(vec3 p,vec3 n,vec2 q,float coarse,float fade,inout vec3 albedo,i
 		float fine = finish_noise(q*vec2(6.,4.)+5.);
 		float old = fade*coarse;
 		// 밝게 칠한 벽은 덜 묵었고, 같은 때도 훨씬 도드라지므로 옅게 앉힌다.
-		float stain = old*mix(1.,.40,smoothstep(.46,.66,dot(albedo,vec3(.333))));
+		float stain = old*mix(1.,.20,smoothstep(.34,.56,dot(albedo,vec3(.333))));
 		if (high>-.4 && high<1.3) {
 			// 비 오는 날 튄 흙과 바닥에서 올라온 물기
-			float by = old*(1.-smoothstep(1.2,2.4,-way.y));
+			// 길 한가운데의 계단 앞면은 발에 채고 쓸려 가장자리보다 깨끗하다.
+			float by = old*(1.-smoothstep(1.2,2.4,-way.y))*mix(1.,.45,smoothstep(.1,.8,way.y));
 			float splash = by*(1.-smoothstep(.05,.50,high-.55*(broad-.5)-.20*(fine-.5)-.55*broken))*mix(.4,1.,sky);
 			albedo *= mix(vec3(1.),vec3(.46,.42,.35),splash*.75);
 			float moss = by*(1.-smoothstep(.0,.20,high-.3*(broad-.4)-.35*broken))*smoothstep(.45,.62,fine+.4*broken)*sky;

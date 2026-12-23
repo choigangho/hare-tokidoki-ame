@@ -144,7 +144,7 @@ func climb_paving() -> void:
 				strip(slab,a.lerp(d,share),c.lerp(e,share),e,d,y0+.012,y1+.012,0.)
 			else:
 				strip(pale,a,c,e,d,y0,y1,0.)
-	sheet(tar,bright("p_asphalt_worn",1.6,Color(.84,.86,.88)),"PassTar")
+	sheet(tar,bright("p_asphalt_worn",1.6,Color(.56,.59,.63)),"PassTar")
 	sheet(slab,bright("p_conc_broom",1.5,Color(.92,.90,.85)),"PassSlab")
 	sheet(pale,bright("p_conc_rough",2.4,Color(1.35,1.30,1.18)),"PassPale")
 	# 미끄럼을 막는 가로 홈
@@ -178,7 +178,7 @@ func big_stones() -> void:
 		var t := clampf((p.x-243.9)/12.05,0.,1.)*4.
 		return lerpf(BIG_TOP[1+mini(int(t),3)],BIG_TOP[2+mini(int(t),3)],t-mini(int(t),3))
 	# 비스듬히 쌓은 막돌. 밑이 앞으로 나온다.
-	granite(BIG_STONES,BIG_STONES.map(foot),BIG_STONES.map(top),-1.,.22,7,"PassAged","p_stone_aged","ffffff",[],.74)
+	granite(BIG_STONES,BIG_STONES.map(foot),BIG_STONES.map(top),-1.,.22,7,"PassAged","p_stone_aged","ffffff",[],.62)
 	corner_stones(BIG_STONES[1],BIG_STONES[0],BIG_STONES[2],foot.call(BIG_STONES[1]),top.call(BIG_STONES[1]))
 	# 물때가 흘러내린 콘크리트 난간벽
 	var cement := bright("p_conc_streaked",2.4,Color(.80,.80,.79))
@@ -213,12 +213,7 @@ func big_stones() -> void:
 
 # 모서리에 번갈아 물린 네모난 큰 돌. 벽면에 바짝 붙인 얇은 면이고 돌 바깥은 비친다.
 func corner_stones(at: Vector2,before: Vector2,after: Vector2,low: float,high: float) -> void:
-	var skin := gen("p_stone_quoin",1.,true,"c9c5b4")
-	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	skin.alpha_scissor_threshold = .5
-	skin.normal_scale = 2.
-	skin.texture_repeat = false
-	skin.vertex_color_use_as_albedo = true
+	var skin := cutout("p_stone_quoin","d6d2c1",2.)
 	var u := (at-before).normalized()
 	var w := (after-at).normalized()
 	var miter := (Vector2(u.y,-u.x)+Vector2(w.y,-w.x))/(1.+u.dot(w))

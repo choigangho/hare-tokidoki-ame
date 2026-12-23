@@ -126,6 +126,12 @@ func coat(before: Material) -> ShaderMaterial:
 	if before is ShaderMaterial and before.shader==LEAF:
 		leafy = true
 		return null
+	# 덧붙인 자국은 셰이더를 그대로 두고 비에 젖는 정도만 받는다.
+	if before==HareMarks.paint:
+		if before not in coated:
+			coated.append(before)
+		glassy = true
+		return null
 	if before is StandardMaterial3D and before.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not before.albedo_texture:
 		glassy = true
 		return null
