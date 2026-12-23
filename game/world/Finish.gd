@@ -177,7 +177,7 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	if source.albedo_texture:
 		after.set_shader_parameter("skin",source.albedo_texture)
 		after.set_shader_parameter("mapping",1 if not source.uv1_triplanar else 2 if source.uv1_world_triplanar else 3)
-	if source.normal_enabled and source.normal_texture and not source.uv1_triplanar:
+	if source.normal_enabled and source.normal_texture:
 		after.set_shader_parameter("dents",source.normal_texture)
 		after.set_shader_parameter("dent_depth",source.normal_scale)
 	after.set_shader_parameter("glass",is_glass(source))

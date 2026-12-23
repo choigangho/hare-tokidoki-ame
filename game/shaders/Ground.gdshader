@@ -29,8 +29,9 @@ uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D weathering : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
 uniform bool has_sand;
-uniform vec2 sand_west[14];
-uniform vec2 sand_east[14];
+uniform vec2 sand_west[15];
+uniform vec2 sand_east[15];
+uniform vec2 sand_garden[15];
 varying vec2 ground_pos;
 varying vec2 map_uv;
 varying float upward;
@@ -62,6 +63,19 @@ float path_distance(vec2 point, vec2 a, vec2 b) {
 	vec2 dir = b-a;
 	float t = clamp(dot(point-a,dir)/dot(dir,dir),0.,1.);
 	return length(point-(a+t*dir));
+}
+
+// 고리 안쪽이면 가장자리까지의 거리, 바깥이면 음수
+float inside_court(vec2 p, vec2 ring[15]) {
+	float rim = 99.;
+	bool inside = false;
+	for (int i=0;i<15;i++) {
+		vec2 a = ring[i];
+		vec2 b = ring[(i+1)%15];
+		rim = min(rim,path_distance(p,a,b));
+		if ((a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) inside = !inside;
+	}
+	return inside ? rim : -rim;
 }
 
 void fragment() {
@@ -506,29 +520,11 @@ void fragment() {
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
 		// 신사 아랫마당은 비로 쓸어 둔 밝은 모래. 두 자리가 맞닿은 선은 지운다.
-		if (has_sand && ground_pos.x>259. && ground_pos.x<306. && ground_pos.y< -198. && ground_pos.y> -223.) {
+		if (has_sand && ground_pos.x>253. && ground_pos.x<306. && ground_pos.y< -193. && ground_pos.y> -223.) {
 			vec2 p = ground_pos+.10*sin(ground_pos.yx*2.3);
-			float rim = 9.;
-			bool inside;
-			inside = false;
-			for (int i=0;i<14;i++) {
-				vec2 a = sand_west[i];
-				vec2 b = sand_west[(i+1)%14];
-				rim = min(rim,path_distance(p,a,b));
-				if ((a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) inside = !inside;
-			}
-			float cover = inside ? rim : -rim;
-			rim = 9.;
-			inside = false;
-			for (int i=0;i<14;i++) {
-				vec2 a = sand_east[i];
-				vec2 b = sand_east[(i+1)%14];
-				rim = min(rim,path_distance(p,a,b));
-				if ((a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x) inside = !inside;
-			}
-			cover = max(cover,inside ? rim : -rim);
+			float cover = max(max(inside_court(p,sand_west),inside_court(p,sand_east)),inside_court(p,sand_garden));
 			float spread = smoothstep(-.12,.45,cover+.5*(noise-.27));
-			vec3 dust = vec3(.47,.435,.375)*(.62+rough*.55+grit*.62);
+			vec3 dust = vec3(.53,.505,.455)*(.62+rough*.55+grit*.62);
 			base = mix(base,dust,spread*upward);
 		}
 	}

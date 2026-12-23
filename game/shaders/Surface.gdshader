@@ -41,7 +41,14 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = shine;
-	if (dent_depth>0.) {
+	if (dent_depth>0. && mapping==2) {
+		// 마을 좌표로 입힌 그림은 가장 넓게 보이는 방향 하나에서만 요철을 읽는다.
+		vec3 n = normalize(facing);
+		vec3 side = abs(n.y)>.7 ? vec3(1.,0.,0.) : normalize(vec3(n.z,0.,-n.x));
+		side = normalize(side-n*dot(side,n));
+		vec2 dent = (texture(dents,finish_plane(place,n)*uv_scale.xy).rg*2.-1.)*dent_depth;
+		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+side*dent.x+cross(n,side)*dent.y));
+	} else if (dent_depth>0. && mapping<2) {
 		NORMAL_MAP = texture(dents,UV*uv_scale.xy+uv_offset.xy).rgb;
 		NORMAL_MAP_DEPTH = dent_depth;
 	}

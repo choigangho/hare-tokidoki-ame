@@ -24,7 +24,8 @@ static func skin(village: Node3D,key: String,gain: float,metres: float,bump: flo
 		relief.generate_mipmaps(true)
 		mat.normal_enabled = true
 		mat.normal_texture = ImageTexture.create_from_image(relief)
-	mat.albedo_color = Color(gain,gain,gain)
+	# Rock020 은 누런 돌이라 푸른 쪽을 더해 회색에 분홍빛이 조금 도는 화강암으로 맞춘다.
+	mat.albedo_color = Color(gain*.82,gain*.83,gain*.92) if key=="Rock020" else Color(gain,gain,gain)
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.uv1_triplanar = true

@@ -28,10 +28,10 @@ float finish_noise(vec2 p) {
 // 비가 닿으면 1, 지붕 밑이면 0. 들이치는 비만큼 가장자리는 흐리다.
 float finish_open(vec3 p,vec3 n) {
 	if (finish_area.z==0.) return 1.;
-	vec2 at = p.xz+n.xz*.22+.35*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
+	vec2 at = p.xz+n.xz*.22+.9*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
 	float open = 0.;
 	for (int i=0;i<4;i++) {
-		vec2 uv = (at+vec2(i%2==0 ? -.2 : .2,i<2 ? -.2 : .2)-finish_area.xy)*finish_area.z;
+		vec2 uv = (at+vec2(i%2==0 ? -.4 : .4,i<2 ? -.4 : .4)-finish_area.xy)*finish_area.z;
 		open += step(textureLod(finish_cover,uv,0.).r-16.,p.y+1.7);
 	}
 	return open*.25;
