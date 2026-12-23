@@ -172,8 +172,12 @@ func ledge() -> void:
 	for side: float in [4.14,6.66]:
 		b(side,18.55,.95,.14,1.25,.85,CEMENT)
 	# 흰 화분 상자, 의자, 양철통
-	for x: float in [7.35,7.95]:
-		b(x,SILL+.10,.85,.52,.17,.20,"d8d2c4")
+	var gear := HareStreetProps.new()
+	gear.name = "LedgePots"
+	add_child(gear)
+	for item: Array in [[7.40,"planter_flowers"],[8.12,"planter_flowers"],[9.35,"pot_geranium"],[9.75,"pot_jade"],[10.6,"pot_shrub"]]:
+		gear.put(item[1],wall*Transform3D(Basis(Vector3.UP,.06*sin(item[0]*9.)),Vector3(item[0],SILL+.02,.86)))
+	gear.finish()
 	b(4.55,SILL+.17,.30,.26,.34,.26,"b8a8a0")
 	b(4.55,SILL+.44,.32,.44,.04,.42,"8f9a96")
 	b(4.55,SILL+.70,.12,.44,.42,.03,"c9ccc7")
@@ -181,15 +185,36 @@ func ledge() -> void:
 		for sz: float in [.14,.50]:
 			b(4.55+sx,SILL+.22,sz,.022,.44,.022,"d5d6d0")
 	# 길가의 파란 긴 의자
+	# 쇠 다리 둘에 널 다섯 장을 얹었다. 앉는 자리는 칠이 닳아 나뭇결이 비친다.
+	var seat := HareShopDisplay.new(wall)
+	var base := -INF
 	for k in 2:
-		var p := wall*Vector3(7.2+k*1.5,0,1.95)
+		var x := 7.2+k*1.5
+		var p := wall*Vector3(x,0,1.95)
 		var y: float = level_of.call(Vector2(p.x,p.z))
-		b(7.2+k*1.5,y+.20,1.95,.06,.40,.36,"8b8f8f")
+		base = maxf(base,y)
 		feet.append(Vector3(p.x,y,p.z))
-		if k==1:
-			b(7.95,y+.50,1.95,1.95,.05,.38,"c9cdc9")
-			b(7.95,y+.80,1.74,1.95,.20,.04,"4f86b8")
-			feet.append(wall*Vector3(7.95,y,1.95))
+	for k in 2:
+		var x := 7.2+k*1.5
+		for z: float in [1.80,2.12]:
+			seat.rod(Vector3(x,base-.12,z+(.03 if z>2. else -.03)),Vector3(x,base+.44,z),.016,.016,"6d7475",7)
+		seat.rod(Vector3(x,base+.43,1.78),Vector3(x,base+.43,2.14),.016,.016,"6d7475",7)
+		seat.rod(Vector3(x,base+.16,1.80),Vector3(x,base+.16,2.12),.010,.010,"6d7475",6)
+		seat.rod(Vector3(x,base+.42,1.80),Vector3(x,base+.92,1.71),.016,.016,"6d7475",7)
+	seat.rod(Vector3(7.2,base+.16,1.96),Vector3(8.7,base+.16,1.96),.010,.010,"6d7475",6)
+	for i in 4:
+		seat.box(Vector3(7.95,base+.462,1.81+i*.098),Vector3(1.95,.030,.080),["7fa6bf","a9b7b8","b4bcb8","86a9c0"][i])
+	for i in 2:
+		seat.box(Vector3(7.95,base+.70+i*.145,1.765-i*.026),Vector3(1.95,.105,.026),"4f86b8" if i else "5a8cb9")
+	for k in 2:
+		for i in 6:
+			var at := Vector3(7.2+k*1.5,base+.479,1.81+i*.098) if i<4 else Vector3(7.2+k*1.5,base+.70+(i-4)*.145,1.781-(i-4)*.026)
+			seat.ball(at,Vector3(.010,.006,.010) if i<4 else Vector3(.010,.010,.006),"5c6263")
+	seat.done("LedgeBench")
+	seat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	seat.visibility_range_end = 110.
+	add_child(seat)
+	feet.append(wall*Vector3(7.95,base,1.95))
 
 # --- 체육관 --------------------------------------------------------------
 
