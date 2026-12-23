@@ -395,9 +395,10 @@ func stairs() -> void:
 	fence(a,b)
 	span(a-Vector3.UP*.3,b-Vector3.UP*.3,SKIRT,.80,PAINT)
 	# 상판과 계단 보의 높이가 달라 드러나는 흰 끝면을 가로보로 받친다.
-	piece(Vector3(length+START,TOP-.68,HEAD_MID),Vector3(.36,.40,(HEAD_HALF+SKIRT)*2-.02),"4b4943")
+	piece(Vector3(length+START,TOP-.68,HEAD_MID),Vector3(.36,.40,(HEAD_HALF+SKIRT)*2-.02),SHADE)
 	columns()
 	foot()
+	under_stairs()
 
 func columns() -> void:
 	# N247 H180. 길가의 흰 원기둥 두 개가 계단머리의 양 끝을 받친다.
@@ -409,6 +410,22 @@ func columns() -> void:
 	# 동쪽 기둥의 푸른 번호판. 숫자는 비운다.
 	piece(Vector3(length+COLUMNS[0].x-COLUMN,5.0,COLUMNS[0].y),Vector3(.02,.24,.26),"35568f")
 	finish_tubes(tubes,20)
+
+# 계단 밑 낮은 자리에 쌓아 둔 상자와 검은 울타리(N247 H180). 이곳은 머리가 닿아 원래 걷지 못한다.
+func under_stairs() -> void:
+	var goods := HareStreetProps.new()
+	goods.name = "UnderStairs"
+	add_child(goods)
+	var x := length+END-4.45
+	for item: Array in [["crate_empty",0.,-.95,4,"d98a5a"],["crate_empty",.05,-.42,3,"c9744a"],["crate",-.02,.72,3,"e8b08a"],["crate_empty",.42,.70,2,"7f8fa6"],["crate_empty",.46,-.90,1,"d98a5a"]]:
+		for i: int in item[3]:
+			goods.put(item[0],Transform3D(Basis(Vector3.UP,PI*.5+.05*sin(i*2.7+item[2]*9.)),Vector3(x+item[1],LOW-.03+i*.30,SHIFT+item[2])),item[4])
+	goods.put("drum",Transform3D(Basis.IDENTITY,Vector3(x+.12,LOW-.03,SHIFT+.12)),"b8443c")
+	goods.finish()
+	for h: float in [.18,.50,.82]:
+		span(Vector3(x-.34,LOW-.03+h,SHIFT-1.32),Vector3(x-.34,LOW-.03+h,SHIFT+.30),.03,.03,"26282b")
+	for i in 10:
+		piece(Vector3(x-.34,LOW+.40,SHIFT-1.32+i*.18),Vector3(.022,.84,.022),"26282b")
 
 func foot() -> void:
 	var x := length+END
