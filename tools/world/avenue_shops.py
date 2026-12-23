@@ -44,7 +44,7 @@ def clear(name,pos,tri):
 
 
 def trim(groups):
-    """흰 3층집(B2493)은 앞으로 50 cm 덮어 세웠다. 그 밖으로 나온 옛 차양과 간판을 뺀다."""
+    """흰 3층집(B2493)은 앞으로 63 cm 덮어 세웠다. 그 밖으로 나온 옛 차양과 간판을 뺀다."""
     cut = 0
     for key,rows in groups.items():
         if not 230<=key[0]*48+24<=340 or not -170<=key[1]*48+24<=-50:
@@ -52,7 +52,9 @@ def trim(groups):
         for i,row in enumerate(rows):
             verts,index = row[:2]
             q = np.asarray(verts)[np.asarray(index).reshape(-1,3)][...,:3]
-            gone = contains_xy(AWNING,q[...,0],-q[...,2]).all(1)&(q[...,1]>5.9).all(1)&(q[...,1]<9.5).all(1)
+            gone = contains_xy(AWNING,q[...,0],-q[...,2]).all(1)&(q[...,1]>5.9).all(1)&(q[...,1]<11.2).all(1)
+            # 옆으로 길게 나간 2층 처마의 홈통과 받침
+            gone |= contains_xy(AWNING.buffer(1.3),q[...,0],-q[...,2]).all(1)&(q[...,1]>9.2).all(1)&(q[...,1]<10.5).all(1)
             if gone.any():
                 cut += gone.sum(); rows[i] = (verts,np.asarray(index).reshape(-1,3)[~gone].ravel(),*row[2:])
     print('[town12] 흰 3층집 앞 옛 차양 삼각형',cut,'개 제거')

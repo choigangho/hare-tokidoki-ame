@@ -1,8 +1,8 @@
 extends RefCounted
 ## 줄눈이 깊은 자연석 석축과 얼룩진 콘크리트 담. N172·N180·N129 사진에서 읽었다.
-## 돌은 마름모로 엇갈려 쌓은 자리를 흔들어 나누고, 하나씩 모서리를 깎아 앞면을 조금 부풀린다.
+## 네모에 가까운 돌을 비스듬히 맞물려 쌓는다. 틈은 좁고 앞면은 거의 평평하다.
 ## 같은 자리에는 늘 같은 돌이 나온다.
-const WARM := ["8c877e","9a958b","7f7b74","a39c90","8f8377","74716b","968e84","88847c"]
+const WARM := ["7f7c77","8c8982","72706c","959088","827972","686764","88827b","7b7974"]
 const GREY := ["85857f","95948c","74746f","a09c90","8b867a","6b6c69","9a9284","7f7d75"]
 static var skins := {}
 
@@ -74,24 +74,41 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	for p: Vector2 in region:
 		low_y = minf(low_y,p.y)
 		high_y = maxf(high_y,p.y)
-	var wide := size*1.42
-	var tall := size*.71
-	var columns := ceili((run[-1] as float)/wide)+4
-	var rows := ceili((high_y-low_y)/tall)+5
-	var seats := []
-	for j in rows:
-		for i in columns:
-			seats.append(Vector2((i-1.5+.5*(j&1))*wide+rng.randf_range(-.21,.21)*wide,low_y+(j-2)*tall+rng.randf_range(-.30,.30)*tall))
-	for j in range(1,rows-1):
-		for i in range(1,columns-1):
-			var me: Vector2 = seats[j*columns+i]
-			var cell := PackedVector2Array([me+Vector2(-wide,-wide),me+Vector2(wide,-wide),me+Vector2(wide,wide),me+Vector2(-wide,wide)])
-			for dj in range(-2,3):
-				for di in range(-1,2):
-					var k := (j+dj)*columns+i+di
-					if (di==0 and dj==0) or j+dj<0 or j+dj>=rows:
-						continue
-					cell = halve(cell,me,seats[k])
+	# 네모난 돌을 벽돌처럼 반 칸씩 어긋나게 놓은 뒤 통째로 기울이고, 만나는 점을 함께 흔들어 틈 없이 맞물린다.
+	var turn := deg_to_rad(-39.)
+	var middle := Vector2((run[-1] as float)*.5,(low_y+high_y)*.5)
+	var reach := Vector2(run[-1],high_y-low_y).length()*.5+size*2.
+	var drift := FastNoiseLite.new()
+	drift.seed = seed_value
+	drift.frequency = .9/size
+	var place := func(p: Vector2) -> Vector2:
+		var q := p+Vector2(drift.get_noise_2d(p.x,p.y),drift.get_noise_2d(p.x+91.7,p.y-37.3))*size*.42
+		return middle+q.rotated(turn)
+	var lines := [-reach]
+	var joints := []
+	while (lines[-1] as float)<reach:
+		var row := []
+		var x := -reach-size*rng.randf_range(.0,1.2)
+		while x<reach+size:
+			row.append(x)
+			x += size*rng.randf_range(.82,1.52)
+		joints.append(row)
+		lines.append((lines[-1] as float)+size*rng.randf_range(.72,1.08))
+	for j in range(1,joints.size()-1):
+		for i in range(1,(joints[j] as Array).size()):
+			var x0: float = joints[j][i-1]
+			var x1: float = joints[j][i]
+			var cell := PackedVector2Array([place.call(Vector2(x0,lines[j]))])
+			for x: float in joints[j-1]:
+				if x>x0 and x<x1:
+					cell.append(place.call(Vector2(x,lines[j])))
+			cell.append(place.call(Vector2(x1,lines[j])))
+			cell.append(place.call(Vector2(x1,lines[j+1])))
+			var above: Array = joints[j+1]
+			for k in range(above.size()-1,-1,-1):
+				if above[k]>x0 and above[k]<x1:
+					cell.append(place.call(Vector2(above[k],lines[j+1])))
+			cell.append(place.call(Vector2(x0,lines[j+1])))
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(cell,region):
 				stone(stones,part,spot,side,size,tones,rng)
 	stones.generate_normals()
@@ -132,22 +149,6 @@ static func normal_at(feet: Array,i: int,side: float) -> Vector3:
 	along.y = 0.
 	return along.normalized().cross(Vector3.UP)*side
 
-# 두 돌의 가운데를 지나는 선으로 자른다.
-static func halve(cell: PackedVector2Array,me: Vector2,other: Vector2) -> PackedVector2Array:
-	var n := other-me
-	var limit := n.dot((me+other)*.5)
-	var out := PackedVector2Array()
-	for i in cell.size():
-		var a := cell[i]
-		var c := cell[(i+1)%cell.size()]
-		var da := n.dot(a)-limit
-		var dc := n.dot(c)-limit
-		if da<=0.:
-			out.append(a)
-		if (da<0. and dc>0.) or (da>0. and dc<0.):
-			out.append(a.lerp(c,da/(da-dc)))
-	return out
-
 static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: float,size: float,tones: Array,rng: RandomNumberGenerator) -> void:
 	var center := Vector2.ZERO
 	var area := 0.
@@ -164,18 +165,19 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 		var c := cell[(i+1)%cell.size()]
 		if a.distance_to(c)<size*.10 and cell.size()>4:
 			continue
-		ring.append(a)
+		# 모서리가 깨져 나간 자리에 작은 틈이 남는다.
+		ring.append(a.move_toward(center,rng.randf()*rng.randf()*.10*size))
 		var n := int(a.distance_to(c)/(size*.42))
 		for k in n:
 			var p := a.lerp(c,(k+1.)/(n+1.))
-			ring.append(p.move_toward(center,rng.randf_range(-.004,.05)*size))
+			ring.append(p.move_toward(center,rng.randf_range(-.004,.020)*size))
 	if ring.size()<3:
 		return
 	var tone := Color(tones[rng.randi()%tones.size()]).lightened(rng.randf_range(0.,.20)).darkened(rng.randf_range(0.,.16))
 	var tilt := Vector2(rng.randf_range(-.07,.07),rng.randf_range(-.07,.07))
-	var bulge := rng.randf_range(.012,.040)
+	var bulge := rng.randf_range(.006,.020)
 	var rings := []
-	for step: Array in [[.010,-.070,.42],[.024,-.006,.80],[.085,.78,1.]]:
+	for step: Array in [[.008,-.055,.36],[.017,-.008,.70],[.052,.75,1.]]:
 		var row := []
 		for p: Vector2 in ring:
 			var q := p.move_toward(center,minf(step[0]*size*rng.randf_range(.8,1.25),p.distance_to(center)*.8))
