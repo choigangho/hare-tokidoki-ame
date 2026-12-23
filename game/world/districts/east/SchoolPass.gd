@@ -363,7 +363,9 @@ func overpass() -> void:
 		piece(Vector3(m.x,(low+high)*.5,-m.y),Vector3(a.distance_to(c),high-low,thick),DARK_CONCRETE,turn_of(a,c))
 	# 바깥 두 면의 깊은 보와 안쪽의 가로 보
 	beam.call(corner+west*5.4,corner-west*.10,21.75,23.62,.42)
-	beam.call(corner-north*.1,corner+north*11.6,21.55,23.62,.40)
+	# 북쪽 끝은 석축 앞에 늘어지지 않게 계단 발치에서 얕아진다.
+	beam.call(corner-north*.1,corner+north*9.2,21.55,23.62,.40)
+	beam.call(corner+north*9.2,corner+north*11.6,22.95,23.62,.40)
 	for s: float in [3.4,6.8]:
 		var a := corner+north*s
 		beam.call(a,a+west*(5.0-s*.28),22.1,22.8,.34)

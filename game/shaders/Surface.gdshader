@@ -19,6 +19,10 @@ uniform vec3 uv_offset = vec3(0.);
 varying vec3 cloth_place;
 varying vec3 cloth_facing;
 #endif
+#ifdef MARKS
+// 그림마다 함께 만든 자료. r 틈의 그늘, g 거칠기, b 쇠의 정도
+uniform sampler2D marks : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 #ifdef DENTS
 uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float dent_depth = 1.;
@@ -50,6 +54,15 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = shine;
+#ifdef MARKS
+	{
+		vec3 kept = texture(marks,mapping==1 ? UV*uv_scale.xy+uv_offset.xy : finish_plane(place,normalize(facing))*uv_scale.xy).rgb;
+		ROUGHNESS = mix(rough,kept.g,.8);
+		METALLIC = max(metal,kept.b*.5);
+		SPECULAR = max(shine,.5);
+		col *= mix(1.,kept.r,.45);
+	}
+#endif
 #ifdef DENTS
 	{
 		// 가장 넓게 보이는 방향 하나에서만 요철을 읽는다. 메시 좌표로 입힌 그림은 그 좌표를 따른다.

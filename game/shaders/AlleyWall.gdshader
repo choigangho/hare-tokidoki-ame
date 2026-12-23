@@ -62,18 +62,19 @@ void fragment() {
 		col *= 1.+.09*e.x*e.y;
 		rough = .93;
 	} else if (kind==2) {
-		const float PITCH = .118;
+		const float PITCH = .076;
 		float s = fract(q.x/PITCH);
 		float show = clamp(1.6-px.x/(PITCH*.35),0.,1.);
 		float rib = smoothstep(.0,.10,s)*(1.-smoothstep(.16,.26,s));
-		float sheet = floor(q.x/.708);
+		float sheet = floor(q.x/.684);
 		float seam = abs(q.y-2.24-.06*(hash(vec2(sheet,7.))-.5));
 		float upper = step(2.24,q.y);
 		col *= 1.+.22*(hash(vec2(sheet,upper))-.5)+.10*fine+.16*broad;
-		col = mix(col,vec3(.105,.098,.090)*(1.+.3*drip),smoothstep(-.1,.7,mid+.5*drip)*(1.-upper)*.7);
+		// 아랫단은 칠이 바래 잿빛이 돈다.
+		col = mix(col,vec3(.098,.090,.080)*(1.+.3*drip+.12*fine),(.55+.35*smoothstep(-.5,.7,mid+.5*drip))*(1.-upper));
 		// 아래쪽에서 번진 녹
 		float rust = smoothstep(.15,.75,broad*.6+drip*.5)*smoothstep(1.3,.2,q.y);
-		col = mix(col,vec3(.21,.098,.038),rust*.75);
+		col = mix(col,vec3(.21,.098,.038),rust*.45);
 		col *= mix(1.,1.+.32*rib-.55*(1.-smoothstep(.0,.05,abs(s-.30))),show);
 		col *= 1.-.55*(1.-smoothstep(.005,.007+px.y,seam));
 		lean.x = show*(.55*(1.-smoothstep(.0,.05,abs(s-.03)))*-1.+.55*(1.-smoothstep(.0,.06,abs(s-.21))));

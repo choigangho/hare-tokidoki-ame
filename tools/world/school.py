@@ -51,6 +51,9 @@ def replace(source):
         if name=='B_school':
             name = 'B_rc'
         t = hill_terrace.story(name,p,school_pass.story(name,p,t))
+        if name=='H_found':
+            # 교사 밑 통로와 북쪽 계단 위에 떠 있던 기초 벽
+            p,n,uv,t = school_pass.trim_walls(p,n,uv,t,school_pass.unary_union([school_pass.AREA,school_pass.OLD_BANK]))
         if len(t):
             yield name,rgb,p,n,uv,t
 
