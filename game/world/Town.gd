@@ -752,6 +752,12 @@ func _ready() -> void:
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		# [구역 E11]
 		# [구역 E14]
+		for part: Array in [["EastStreet",preload("res://world/districts/east/EastStreet.gd")],["EastSouth",preload("res://world/districts/east/EastSouth.gd")]]:
+			var east_row: Node3D = part[1].new()
+			east_row.name = part[0]
+			add_child(east_row)
+			east_row.build(world,village,walker.height_at)
+			walker.lamp_posts.append_array(east_row.feet)
 		# [구역 E15]
 		# [구역 E35]
 		# [구역 E42]

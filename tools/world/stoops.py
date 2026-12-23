@@ -12,7 +12,8 @@ from thresholds import axes, slab, UPPER
 COVERED = [np.array((278.894,-82.156)),np.array((300.671,-91.201)),
            np.array((263.052,-66.620)),np.array((267.389,-63.405)),
            np.array((268.557,-44.081)),np.array((271.886,-45.546)),
-           np.array((272.731,-41.381)),np.array((273.387,-38.961))]
+           np.array((272.731,-41.381)),np.array((273.387,-38.961)),
+           np.array((318.630,-100.366)),np.array((321.708,-100.635))]
 
 
 def survey(read, tmp, height):
