@@ -723,6 +723,7 @@ import street_home  # noqa: E402,F401  집 앞 물건
 import street_laundry  # noqa: E402,F401  빨래
 import street_mouth  # noqa: E402,F401  상점가 입구
 import street_mid  # noqa: E402,F401  상점가 가운데
+import street_foot  # noqa: E402,F401  육교 계단 발치
 import street_ground  # noqa: E402,F401  길바닥
 import street_lane  # noqa: E402,F401  비탈 골목의 전봇대·쪽문·발
 import street_shop  # noqa: E402,F401  가게 앞과 골목 구석
