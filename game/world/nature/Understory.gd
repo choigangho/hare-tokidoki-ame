@@ -44,6 +44,30 @@ func meadow() -> ArrayMesh:
 			face(top,tip-edge,tip+edge,Color("dba840"),Color("fff6e2"))
 	return mesh_from_faces(.07,.048,.29)
 
+# 선로 울타리를 뚫고 자란 늦가을 잡초. 가는 줄기가 갈색으로 마르고 밑동에만 푸른 기가 남는다.
+func dry_weed() -> ArrayMesh:
+	rng.seed = 317
+	for i in 26:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996)
+		var tint := Color("5d6332").lerp(Color("8d7a49"),rng.randf())
+		leaf(axis*rng.randf_range(.01,.07),axis,rng.randf_range(.16,.42),rng.randf_range(.04,.17),.008,tint)
+	for i in 9:
+		var axis := Vector3.RIGHT.rotated(Vector3.UP,i*2.39996+.7)
+		var side := axis.cross(Vector3.UP)*.0028
+		var root := axis*rng.randf_range(.01,.05)
+		var top := root+axis*rng.randf_range(.03,.13)+Vector3.UP*rng.randf_range(.38,.58)
+		var stalk := Color("6b5836").lerp(Color("947a52"),rng.randf())
+		face(root-side,root+side,top+side*.5,stalk.darkened(.35),stalk)
+		face(root-side,top+side*.5,top-side*.5,stalk.darkened(.35),stalk)
+		# 줄기 위쪽에 성글게 붙은 마른 잔가지
+		for k in 5:
+			var from := root.lerp(top,.52+k*.11)
+			var out := Vector3.RIGHT.rotated(Vector3.UP,k*2.1+i)
+			var tip := from+out*rng.randf_range(.03,.06)+Vector3.UP*rng.randf_range(.025,.06)
+			var wide := out.cross(Vector3.UP)*.006
+			face(from,tip-wide,tip+wide,stalk.darkened(.2),stalk.lightened(.08))
+	return mesh_from_faces(.07,.045,.45)
+
 # 선로 둑의 강아지풀. 이삭은 줄기 쪽에서 휘어지고 끝으로 갈수록 가늘어진다.
 func foxtail() -> ArrayMesh:
 	rng.seed = 486

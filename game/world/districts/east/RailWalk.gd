@@ -182,6 +182,7 @@ func east_side() -> void:
 	for k in 12:
 		piece(mast+turn.x*.16+Vector3.UP*(.6+k*.36),Vector3(.28,.02,.02),"7d817d",turn)
 	barriers(turn)
+	warning_boards(turn)
 	var masts := {}
 	tube(masts,spot(20.2,reach(fence,20.2)+.75,4.0),.13,8.0,"8f8b80")
 	finish_tubes(masts,14)
@@ -193,6 +194,29 @@ func barriers(turn: Basis) -> void:
 		for k in 4:
 			piece(foot+Vector3.UP*(.12+k*.22)+turn.z*.205,Vector3(.42,.11,.01),"d8a928",turn)
 		feet.append(foot)
+
+# 건널목 서쪽 울타리에 묶은 주황색 경고판과 뒷면이 보이는 흰 판(N186)
+func warning_boards(turn: Basis) -> void:
+	var gothic := FontFile.new()
+	if gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
+		push_error("[town] 건널목 경고판 글꼴 누락")
+	var face := spot(14.55,reach(fence,14.55)-.07,.86)
+	piece(face,Vector3(.62,.74,.02),"d88a2c",turn)
+	for y: float in [-.36,.36]:
+		piece(face+turn*Vector3(0,y,.012),Vector3(.62,.02,.006),"3a3026",turn)
+	for row: Array in [["危険",.17,.26],["線路内",-.06,.13],["立入禁止",-.22,.13]]:
+		var text := Label3D.new()
+		text.text = row[0]
+		text.font = gothic
+		text.font_size = 96
+		text.pixel_size = row[2]/96.
+		text.modulate = Color("2d241c")
+		text.outline_size = 0
+		text.shaded = true
+		text.double_sided = false
+		text.transform = Transform3D(turn,face+turn*Vector3(0,row[1],.014))
+		add_child(text)
+	piece(spot(13.3,reach(fence,13.3)-.06,.80),Vector3(.52,.50,.015),"c9ccc8",turn)
 
 # 차단기 받침의 바닥. 서남쪽과 동북쪽 모서리다.
 static func gate_feet() -> Array[Vector3]:
@@ -247,17 +271,19 @@ void fragment() {
 func weeds(first: float,last: float,amount: int,key: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = key
-	var under := preload("res://world/nature/Understory.gd").new()
-	var meshes: Array[Mesh] = [under.foxtail(),under.meadow(),preload("res://world/buildings/Border.gd").new().build(false,false)]
+	# Understory는 만들 때마다 앞의 잎을 품고 있어 종류마다 새로 만든다.
+	var plants := preload("res://world/nature/Understory.gd")
+	var meshes: Array[Mesh] = [plants.new().dry_weed(),plants.new().foxtail(),plants.new().dry_weed()]
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
-		if patch<rng.randf_range(-1.9,.1):
+		if patch<rng.randf_range(-1.1,.9):
 			continue
 		var out := .16+.52*rng.randf()
-		var kind := 0 if rng.randf()<.42 else (1 if rng.randf()<.45 else 2)
-		var size: float = rng.randf_range(.9,1.6)*[1.25,1.2,1.15][kind]
+		var kind := 0 if rng.randf()<.62 else (1 if rng.randf()<.45 else 2)
+		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
+		var size: float = rng.randf_range(.8,1.4)*[1.42,1.05,.85][kind]*(.72+.30*clampf(patch+.6,0.,1.9))
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:
