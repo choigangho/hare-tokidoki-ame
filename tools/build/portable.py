@@ -70,6 +70,13 @@ def files():
     yield cc0/'CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
         yield cc0/key/f'{key}_1K-JPG_Color.jpg'
+    # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    # [구역 E11]
+    # [구역 E14]
+    # [구역 E15]
+    # [구역 E35]
+    # [구역 E42]
+    # [구역 끝]
 
 
 def pack(dest):
