@@ -62,7 +62,10 @@ void fragment() {
 	float broad = texture(grain,q*.37).r;
 	float blot = texture(grain,q*vec2(.9,.71)+3.1).r;
 	float near = 1.-smoothstep(.003,.012,length(fwidth(q)));
-	float speck = hash(floor(q*190.));
+	// 네모난 점이 드러나지 않게 알갱이 사이를 잇는다.
+	vec2 cell = floor(q*190.);
+	vec2 mid = smoothstep(vec2(0.),vec2(1.),fract(q*190.));
+	float speck = mix(mix(hash(cell),hash(cell+vec2(1.,0.)),mid.x),mix(hash(cell+vec2(0.,1.)),hash(cell+1.),mid.x),mid.y);
 	vec3 col = tint*(.92+2.1*(fine-.19)+1.7*(broad-.19));
 	col = mix(col,col*mix(.55,1.45,speck),.42*near);
 	float moss = smoothstep(.17,.27,blot+.03*(1.-abs(n.y)));
