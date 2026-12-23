@@ -5,6 +5,8 @@ class_name HareBridge extends "res://world/buildings/Shop.gd"
 ## 폭은 2.5 m로 두고 동쪽 집과 함께 0.56 m 떼었다. 계단머리와 길가 기둥은 N241·N247·N254에서 쟀다.
 const TOP := 9.58
 const LOW := 3.36
+# 계단 발치에서 이만큼은 밑이 창고처럼 막혀 있다. 이보다 안쪽은 원래도 동쪽이 막힌 자투리다.
+const STORE := 7.2
 const HALF := 1.10
 const UPPER := 12
 const LOWER := 28
@@ -421,7 +423,23 @@ func under_stairs() -> void:
 		for i: int in item[3]:
 			goods.put(item[0],Transform3D(Basis(Vector3.UP,PI*.5+.05*sin(i*2.7+item[2]*9.)),Vector3(x+item[1],LOW-.03+i*.30,SHIFT+item[2])),item[4])
 	goods.put("drum",Transform3D(Basis.IDENTITY,Vector3(x+.12,LOW-.03,SHIFT+.12)),"b8443c")
+	# 안쪽 끝의 높은 상자 더미와 붉은 철제 보관함(N247 H225)
+	var far := length+END-STORE+.75
+	for item: Array in [[.25,.10,6,"8f8078"],[.30,.58,5,"857469"],[.92,-.62,2,"8f8078"]]:
+		for i: int in item[2]:
+			goods.put("crate_empty",Transform3D(Basis(Vector3.UP,PI*.5+.05*sin(i*3.1+item[1]*7.)),Vector3(far+item[0],LOW-.03+i*.30,SHIFT+item[1])),"4f7488" if i==0 else item[3])
 	goods.finish()
+	piece(Vector3(far-.28,LOW+.62,SHIFT+1.02),Vector3(.62,1.24,.50),"7d3634")
+	piece(Vector3(far-.28,LOW+.62,SHIFT+.765),Vector3(.56,1.16,.012),"8b403c")
+	# 서쪽 옆과 안쪽을 막은 그을린 널벽. 뒤쪽 가게의 불빛이 계단 밑으로 비치지 않는다.
+	var boards := int((STORE-1.3)/.24)
+	for i in boards:
+		var d := END-STORE+(i+.5)*.24
+		var high := step_height(length+d)-DEPTH+.10-(LOW-.06)
+		piece(Vector3(length+d,LOW-.06+high*.5,SHIFT+WIDE+.04),Vector3(.232,high,.05),["2a2622","2f2a25","26231f"][i%3])
+	var depth := length+END-3.2
+	var tall := step_height(depth)-DEPTH+.10-(LOW-.06)
+	piece(Vector3(depth,LOW-.06+tall*.5,SHIFT),Vector3(.05,tall,WIDE*2.),"211e1b")
 	for h: float in [.18,.50,.82]:
 		span(Vector3(x-.34,LOW-.03+h,SHIFT-1.32),Vector3(x-.34,LOW-.03+h,SHIFT+.30),.03,.03,"26282b")
 	for i in 10:
@@ -484,6 +502,8 @@ func floor_for(flat: Vector2, feet: float, ground: float) -> float:
 	if d>END and d<END+.42:
 		return -INF if absf(absf(z-SHIFT)-WIDE-.095)<.36 else ground
 	if d>LAND_A and d<=END and absf(z-SHIFT)<WIDE+SKIRT+.22 and level-DEPTH-feet<1.82:
+		return -INF
+	if d>END-STORE and d<=END and absf(z-SHIFT)<WIDE+SKIRT+.12 and feet<LOW+1.:
 		return -INF
 	return ground
 
