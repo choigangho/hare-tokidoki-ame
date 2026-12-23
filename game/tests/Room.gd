@@ -49,6 +49,8 @@ const VIEWS := {
 		nosing=[Vector3(-1.0,1.50,4.9),Vector3(-1.0,.55,3.2)],
 		rail=[Vector3(-2.6,2.75,.75),Vector3(-1.75,2.2,1.9)],
 		basin=[Vector3(-5.0,4.65,1.5),Vector3(-5.8,3.75,.2)],
+		corner=[Vector3(-2.7,4.55,5.7),Vector3(-3.6,3.75,4.3)],
+		jamb=[Vector3(-2.2,4.55,7.0),Vector3(-.87,3.8,7.0)],
 		mat=[Vector3(-5.0,1.4,3.6),Vector3(-6.2,-.1,1.0)],
 		atom=[Vector3(-1.05,7.75,5.75),Vector3(-.3,7.42,5.5)],
 	},
@@ -102,6 +104,12 @@ const VIEWS := {
 		tables=[Vector3(11.,1.56,13.4),Vector3(15.6,.8,17.2)],
 		gear=[Vector3(-1.1,1.56,16.6),Vector3(-3.3,1.45,14.6)],
 		shelf=[Vector3(-1.0,1.56,15.0),Vector3(-3.4,1.6,16.8)],
+		floor=[Vector3(9.0,1.56,11.5),Vector3(12.6,.0,8.6)],
+		rim=[Vector3(3.6,1.56,9.1),Vector3(.6,3.2,9.1)],
+		pad=[Vector3(6.2,1.45,2.3),Vector3(4.6,.9,.1)],
+		wall=[Vector3(9.5,1.5,2.4),Vector3(11.5,1.2,.0)],
+		chairs=[Vector3(16.6,1.5,14.6),Vector3(18.4,.6,16.8)],
+		vault=[Vector3(-1.5,1.45,15.3),Vector3(-2.8,.7,14.7)],
 	},
 }
 

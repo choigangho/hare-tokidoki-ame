@@ -165,7 +165,7 @@ void fragment() {
 		if(kind==7) {
 			float chip = smoothstep(.80,.83,noise(uv*13.)*.7+noise(uv*47.)*.3+.10*smoothstep(.22,.0,spot.y));
 			// 낡은 정도를 적은 벽은 상한 자리에만 칠이 벗겨진다
-			base = mix(base,vec3(.42,.38,.31),chip*.7*(age>.004 ? smoothstep(.30,.60,age) : 1.));
+			base = mix(base,age>.004 ? vec3(.60,.54,.45) : vec3(.42,.38,.31),chip*.7*(age>.004 ? smoothstep(.30,.60,age) : 1.));
 		}
 		// 바닥 가까이 때가 탄다
 		base *= 1.-.16*smoothstep(.45,.0,spot.y)*noise(uv*vec2(4.,2.));
@@ -190,7 +190,7 @@ void fragment() {
 			float c1 = cloud((uv+vec2(.0,.0035))*6.5+4.)*.80+noise((uv+vec2(.0,.0035))*61.)*.20;
 			float bare = smoothstep(edge_of-.008,edge_of+.008+px*2.,c0);
 			float lip = smoothstep(edge_of-.008,edge_of+.008+px*2.,c1);
-			base = mix(base,vec3(.40,.37,.32)*(.80+.35*noise(uv*150.)*near+.10*a),bare*.88);
+			base = mix(base,(kind==7 ? vec3(.60,.54,.45) : vec3(.40,.37,.32))*(.80+.35*noise(uv*150.)*near+.10*a),bare*.88);
 			base *= 1.-.55*clamp(bare-lip,0.,1.)*near+.30*clamp(lip-bare,0.,1.)*near;
 		}
 	} else if(kind==8) {

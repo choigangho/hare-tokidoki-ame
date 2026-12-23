@@ -4,7 +4,7 @@
 창은 tools/world/school.py 가 그리는 바깥 창틀 자리에 맞춘다.
 """
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from kit import linear
 from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,SEATS,bump,away,dirt_wall,row,wall_x,sashes,frames,stool,desk,chair,umbrella,plant,cabinet,shelf,telescope,globe
 
 BASE = 24.06                             # 1층 마루의 세계 높이
@@ -48,10 +48,15 @@ def dirt_step(a,b,back):
     return dirt
 
 
+KNOCK = [(MID0,EDGE,.13),(MID1,EDGE,.13),(FIRE,JOG,.15),(FIRE,JOG+.12,.09),(FIRE,BACK-.12,.09),(-4.385,BACK,.12),(-6.415,BACK,.12),(BAY[0],0,.10),(BAY[1],0,.10),(MID0,3.12,.08),(MID0,2.08,.08)]   # 부딪히는 모서리와 문 옆: x, z, 번지는 폭
+
+
 def on(line):
     """벽의 때를 바닥 높이에 맞춘다. line 은 높이 또는 (z0,y0,z1,y1)"""
     def dirt(p):
-        q = np.array(p); q[...,1] -= line if np.isscalar(line) else line[1]+(line[3]-line[1])*(p[...,2]-line[0])/(line[2]-line[0]); q[...,1] = np.clip(q[...,1],0,3); return dirt_wall(q)
+        q = np.array(p); q[...,1] -= line if np.isscalar(line) else line[1]+(line[3]-line[1])*(p[...,2]-line[0])/(line[2]-line[0]); q[...,1] = np.clip(q[...,1],0,3); shade,wear = dirt_wall(q); x,y,z = q[...,0],q[...,1],q[...,2]
+        hit = np.max([bump(np.hypot(x-a,z-b),w*1.8) for a,b,w in KNOCK],0)*(np.exp(-y/.35)*.6+bump(y-.85,.42)); rail = 0 if np.isscalar(line) else bump(y-.80,.09)*(.5+.5*np.sin(z*5.3+x))
+        return shade*(1-.10*np.minimum(hit,1))[...,None],np.maximum(wear,np.maximum(.86*hit,.62*rail)).clip(0,.92)
     return dirt
 
 
@@ -196,21 +201,34 @@ def sink(r,at,w):
     r.box('soap',-w/4,.812,.495,.07,.024,.045,'d9c35e',.008); r.box('soap',w/3,.812,.495,.07,.024,.045,'dfe3d6',.008); r.solid(-w/2,0,w/2,.54)
 
 
-def shoe(r,tone,cap=None):
-    """발끝이 +z 를 보는 신 한 짝"""
-    z = np.array([-.122,-.115,-.07,-.01,.04,.085,.112,.120]); w = np.array([.014,.029,.033,.032,.038,.040,.027,.002]); h = np.array([.045,.066,.064,.060,.050,.040,.031,.003])
-    fine = np.sort(np.r_[z,np.array([-.095,-.04,.063,.100])]); w,h = PchipInterpolator(z,w)(fine),PchipInterpolator(z,h)(fine); z = fine
-    def shell(rows,tint,k=1.):
-        t = np.linspace(-1,1,9); wide = w[rows]*k; tall = h[rows]*k
-        p = np.stack([np.stack([-t*a,np.sqrt(np.clip(1-t**4,0,1))*b,0*t+c],1) for a,b,c in zip(wide,tall,z[rows]*k)]); n = p-[0,.012,0]; n[...,2] *= .3; n /= np.linalg.norm(n,axis=-1,keepdims=True)
-        r.grid('cloth',p,n,np.stack([p[...,0],p[...,2]],-1),tint,density=.6)
-    shell(slice(0,len(z)),tone)
-    if cap: shell(slice(len(z)-5,len(z)),cap,1.02)
-    # 고무창
-    ring = np.r_[np.stack([w+.002,0*w,z*1.015],1),np.stack([-w-.002,0*w,z*1.015],1)[::-1]]; ring = np.r_[ring,ring[:1]][::-1]; out = ring*[1,0,.35]; out /= np.linalg.norm(out,axis=1,keepdims=True)
-    r.grid('card',np.stack([ring,ring+[0,.011,0]]),np.stack([out,out]),np.zeros((2,len(ring),2)),'d8d2c0' if cap else '2a2420',density=.5)
-    a = np.linspace(0,2*np.pi,11); top = lambda k: np.stack([.022*k*np.sin(a),0*a+.067,-.062+.044*k*np.cos(a)],1)
-    r.grid('cloth',np.stack([top(1.),top(.01)]),np.broadcast_to((0,1.,0),(2,11,3)),np.zeros((2,11,2)),'2b2824' if not cap else '6f6a60',density=.5)
+# 신의 뼈대: 앞뒤 자리, 반폭, 높이. 뒤쪽 다섯은 발 넣는 구멍이 열려 있다.
+LAST = np.array([(-.124,.012,.064),(-.112,.026,.067),(-.078,.032,.060),(-.038,.031,.055),(-.004,.035,.063),(.006,.036,.062),(.034,.041,.051),(.062,.045,.043),(.085,.043,.040),(.106,.034,.034),(.118,.021,.025),(.124,.004,.012)])
+
+
+def shoe(r,kind,tone,trim=None):
+    """발끝이 +z 를 보는 신 한 짝. kind 는 실내화 indoor, 끈 없는 단화 loafer, 끈 구두 laced."""
+    shut = np.array([(1,.10),(1.,.50),(.86,.75),(.60,.93),(.30,.99),(0,1.)]); gape = np.array([(1,.10),(1.03,.55),(.92,1.),(.78,.97),(.66,.28),(0,.26)])
+    whole = lambda q: np.r_[q,(q*[-1,1])[:-1][::-1]]
+    p = np.array([[(x*w,y*h,z) for x,y in whole(gape if k<5 else shut)] for k,(z,w,h) in enumerate(LAST)])
+    n = np.cross(np.gradient(p,axis=1),np.gradient(p,axis=0)); n /= np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-9)
+    deep = np.ones(p.shape[:2]); deep[:5,3:8] = [.62,.30,.24,.30,.62]; ratio = lambda c: linear(c)/linear(tone)
+    shade = np.broadcast_to(deep[...,None],p.shape).copy(); zs = LAST[:,0]
+    def cut(z):      # z 자리의 단면 하나
+        k = min(np.searchsorted(zs,z)-1,len(zs)-2); f = (z-zs[k])/(zs[k+1]-zs[k]); return [q[k]*(1-f)+q[k+1]*f for q in (p,n,shade)]
+    if kind=='indoor': edge,front = .070,ratio(trim)             # 고무 앞코
+    else: edge,front = .068,np.ones(3)*.86
+    c = cut(edge); k = np.searchsorted(zs,edge); shade[k:] *= front; seam = [c[2]*(.8 if kind=='indoor' else .45),c[2]*front]
+    P,N,S = [np.concatenate(q) for q in ((p[:k],[c[0]]*2,p[k:]),(n[:k],[c[1]]*2,n[k:]),(shade[:k],seam,shade[k:]))]
+    r.grid('cloth' if kind=='indoor' else 'leather',P,N,np.stack([P[...,0],P[...,2]],-1),tone,density=.6,shade=S)
+    def strap(z0,z1,lift,tint,half=slice(None),mat='cloth'):        # 등을 가로지르는 띠
+        q = [cut(z) for z in (z0,z1)]; g = np.stack([v[0]+v[1]*lift for v in q])[:,half]; r.grid(mat,g,np.stack([v[1] for v in q])[:,half],g[...,[0,2]],tint,density=.5)
+    if kind=='indoor': strap(.010,.036,.0022,'c9c4b4')
+    elif kind=='loafer': strap(.020,.042,.0024,tone,mat='leather')
+    else:
+        for z in (.012,.025,.038,.051): strap(z,z+.0055,.0030,'8a8378',slice(3,8))
+    # 고무창과 굽
+    w = LAST[:,1]+.0055; z = LAST[:,0]*1.045; ring = np.r_[np.stack([w,0*w,z],1),np.stack([-w,0*w,z],1)[::-1]]; ring = np.r_[ring,ring[:1]][::-1]
+    out = ring*[1,0,.35]; out /= np.linalg.norm(out,axis=1,keepdims=True); r.grid('card',np.stack([ring,ring+[0,.012,0]]),np.stack([out,out]),np.zeros((2,len(ring),2)),'ddd7c6' if kind=='indoor' else '2a2420',density=.5)
 
 
 def tag(r,x,y,z,k):
@@ -233,7 +251,7 @@ def lockers(r,w,seed,h=1.62,d=.38):
             if k<.38: continue
             tone = ['e8e6dc','dcdad0','efece2','3a342f','5a4334'][int(rng.integers(0,5))]; turn = rng.normal(0,5); back = rng.uniform(0,.05)
             for s in (-1,1):
-                with r.place(x+s*.055,t,d-.17-back,turn+s*3): shoe(r,tone,['4f7a68','b25a4a','4a6a92'][seed%3] if tone[0] in 'de' else None)
+                with r.place(x+s*.055,t,d-.17-back,turn+s*3): shoe(r,'indoor',tone,['4f7a68','b25a4a','4a6a92'][seed%3]) if tone[0] in 'de' else shoe(r,'laced' if k>.72 else 'loafer',tone)
     r.solid(-w/2,0,w/2,d)
 
 
@@ -254,7 +272,7 @@ def halls(r,at):
             if i<3: r.face('paint',(MID1,h,EDGE),(SOUTH-MID1,0,0),(0,.001,0),CEIL)
             base = PORCH if i==0 else 0.
             soil = on(y); wall_x(r,NORTH,0,BACK,1,y1=h,dirt=soil); wall_x(r,MID0,0,EDGE,-1,y1=h,dirt=soil); wall_z(r,BACK,NORTH,FIRE,-1,y1=h,dirt=soil)
-            r.face('plaster',(MID0,0,EDGE),(MID1-MID0,0,0),(0,h,0),CREAM); wall_x(r,SOUTH,EDGE,JOG,-1,y1=h,dirt=soil); wall_z(r,JOG,FIRE,SOUTH,-1,y1=h,dirt=soil); wall_x(r,FIRE,JOG,BACK,-1,y1=h,dirt=soil)
+            r.rough('plaster',(MID0,0,EDGE),(MID1-MID0,0,0),(0,h,0),CREAM,soil); wall_x(r,SOUTH,EDGE,JOG,-1,y1=h,dirt=soil); wall_z(r,JOG,FIRE,SOUTH,-1,y1=h,dirt=soil); wall_x(r,FIRE,JOG,BACK,-1,y1=h,dirt=soil)
             if i==0:
                 wall_z(r,0,NORTH,MID0,1,[(DOOR[0],DOOR[1],PORCH,2.22)],y1=h,y0=PORCH)
                 a,b = DOOR; r.face('plaster',(a,PORCH,0),(0,0,-OUT),(0,2.22-PORCH,0),CREAM); r.face('plaster',(b,PORCH,-OUT),(0,0,OUT),(0,2.22-PORCH,0),CREAM); r.face('plaster',(a,2.22,-OUT),(b-a,0,0),(0,0,OUT),CREAM)
@@ -298,7 +316,7 @@ def genkan(r,at):
         with r.place(-5.73,0,2.55,-90): lockers(r,2.32,4)
     for z in (1.37,3.73): r.box('wood',-5.73,PORCH,z,.78,1.64,.03,OAK,.004,'y',grain='y')
     for x,z,k in ((-6.62,3.60,172),(-6.50,3.61,177)):          # 벗어 놓은 구두 한 켤레
-        with r.place(x,PORCH+.052,z,k): shoe(r,'3a2c24')
+        with r.place(x,PORCH+.052,z,k): shoe(r,'laced','4a3528')
     slats(r,-7.40,-6.20,3.36,3.86,PORCH); slats(r,-5.25,-4.06,3.36,3.86,PORCH)
     r.box('gloss',-5.73,PORCH+1.62,2.4,.30,.004,.42,'7d6a3a',.001); plant(r,-5.73,PORCH+1.62,3.2,1.1)
     # 우산꽂이
@@ -354,7 +372,7 @@ def library(r,at):
 
 def science(r,at):
     """3층. 이과실 앞이라 표본장과 모형을 내놓았다."""
-    for z,k in ((2.55,41),(3.80,42)): cabinet(r,NORTH+.23,z,90,at,k)
+    for z,k in ((2.55,41),(3.80,42)): cabinet(r,NORTH+.23,z,90,at,k,1)
     framed(r,at,'strata',4.95,1.30,.50,.70); framed(r,at,'rocks',5.62,1.30,.52,.70)
     with r.place(SOUTH-.30,0,5.5,-90):
         r.box('worn',0,.70,0,1.20,.03,.50,'b0885a',.006); [r.box('metal',sx*.55,0,sz*.20,.03,.70,.03,GREY,.003,'yY') for sx in (-1,1) for sz in (-1,1)]; r.box('metal',0,.62,.22,1.07,.05,.02,GREY,.002)

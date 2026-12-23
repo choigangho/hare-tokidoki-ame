@@ -371,7 +371,7 @@ def chair(r,x,z,yaw):
         r.solid(-.2,-.2,.2,.24)
 
 
-def cabinet(r,x,z,yaw,at,seed):
+def cabinet(r,x,z,yaw,at,seed,fine=True):
     """유리문 표본장. 돌마다 이름표가 놓였다."""
     rng = np.random.default_rng(seed)
     with r.place(x,0,z,yaw):
@@ -389,7 +389,7 @@ def cabinet(r,x,z,yaw,at,seed):
         for row,y in enumerate((.726,1.076,1.436)):
             for i in range(7):
                 q = -w/2+.12+i*.156; s = rng.uniform(.030,.052)
-                r.rock('rock',q,y,-.03+rng.uniform(-.05,.03),s,tones[int(rng.integers(10))],int(rng.integers(1e6)),rng.uniform(.55,.95),True)
+                r.rock('rock',q,y,-.03+rng.uniform(-.05,.03),s,tones[int(rng.integers(10))],int(rng.integers(1e6)),rng.uniform(.55,.95),fine)
                 r.face('pic',(q-.032,y+.002,.135),(.064,0,0),(0,.018,-.022),uv=at['tag'])
         r.solid(-w/2,-d/2,w/2,d/2)
 
