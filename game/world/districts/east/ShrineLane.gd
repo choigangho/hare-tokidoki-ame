@@ -83,11 +83,14 @@ func turned(cells: Array) -> Array:
 	return cells.map(func(cell: Array) -> Array: return cell.map(func(row: Array) -> Array: return [row[1],row[0],row[3],row[2]]))
 
 # 네모판들을 한 메시로. 줄마다 점 넷과 미터 단위 UV 넷이다.
+# 칸마다 네 점과 그림 자리를 준다. 세 번째로 점마다의 색을 주면 재질 색에 곱한다.
 func sheet(cells: Array,mat: Material,title: String) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for cell: Array in cells:
 		for k: int in [0,1,2,0,2,3]:
+			if cell.size()>2:
+				tool.set_color(cell[2][k])
 			tool.set_uv(cell[1][k])
 			tool.add_vertex(wall*(cell[0][k] as Vector3))
 	tool.generate_normals()
