@@ -78,6 +78,40 @@ vec3 yard(vec2 uv) {
 	return seen+tube*lit.x*warm*.030;
 }
 
+// 가게의 젖빛 창에 어리는 거리. 앞쪽은 육교로 오르는 계단, 옆은 큰길 건너 집들과 전봇대다.
+vec3 town(vec3 n) {
+	bool side = abs(n.x)>.5;
+	float u = side ? spot.z : spot.x;
+	float y = spot.y;
+	vec3 sky = day*vec3(.140,.143,.138)*mix(.86,1.05,smoothstep(1.,2.3,y));
+	vec3 seen = sky;
+	if(side) {
+		float roof = 1.50+.34*smoothstep(1.55,1.75,u)-.22*smoothstep(2.45,2.62,u)+.30*smoothstep(3.10,3.28,u);
+		float house = 1.-smoothstep(roof-.07,roof+.09,y);
+		vec3 wall = day*mix(vec3(.040,.037,.031),vec3(.029,.035,.037),smoothstep(2.4,2.7,u))*(.90+.22*drift(vec2(u*2.2,4.)));
+		// 창문 몇 개는 어둡고 하나는 불이 켜져 있다
+		wall *= 1.-.26*band(fract(u*1.9+.15),.28,.66,.13)*band(y,1.26,1.42,.05);
+		wall += tube*lit.x*warm*.028*band(u,3.38,3.56,.07)*band(y,1.46,1.62,.06);
+		seen = mix(seen,wall,house*.86);
+		seen = mix(seen,day*vec3(.078,.077,.073),(1.-smoothstep(1.02,1.16,y))*.9);
+		seen *= 1.-.42*band(u,2.13,2.19,.035);
+		seen *= 1.-.16*band(y,1.90+.05*u,1.915+.05*u,.018);
+		// 이따금 지나가는 차의 흐린 그림자
+		float car = mod(TIME*.85,17.)-2.;
+		seen *= 1.-.40*band(u,car,car+.95,.13)*band(y,.90,1.20,.06);
+	} else {
+		float step_y = 1.06+min(u-1.,2.35)*.33;
+		float stair = (1.-smoothstep(step_y-.05,step_y+.07,y))*mix(1.,.38,1.-smoothstep(step_y-.52,step_y-.30,y));
+		// 계단을 받치는 기둥
+		stair = max(stair,.92*max(band(u,2.30,2.42,.05),band(u,3.72,3.84,.05))*(1.-smoothstep(step_y-.05,step_y+.05,y)));
+		seen = mix(seen,day*vec3(.022,.026,.024)*(.9+.2*drift(vec2(u*1.7,7.))),stair*.85);
+		seen *= 1.-.45*band(y,step_y+.30,step_y+.335,.030);
+		seen *= 1.-.26*band(fract(u*3.4),.42,.52,.12)*band(y,step_y,step_y+.30,.04);
+		seen = mix(seen,day*vec3(.026,.040,.022),.60*smoothstep(.50,.72,drift(vec2(u,y)*2.3+vec2(sin(TIME*.4)*.04,3.)))*smoothstep(1.7,2.1,y)*smoothstep(2.6,1.6,u));
+	}
+	return seen;
+}
+
 void fragment() {
 	vec3 look = normalize(spot-eye);
 	vec3 n = normalize(facing);
@@ -91,6 +125,8 @@ void fragment() {
 		ALBEDO = mix(lab,hall,.5)*vec3(.88,.96,.92)*(.90+.10*cell)*gain;
 		if(shop)
 			ALBEDO = (day*.15*mix(.62,1.,smoothstep(.7,1.75,spot.y+.10*sin(spot.x*2.3+spot.z*1.7)+.05*sin(spot.x*5.1-spot.z*4.3)))+tube*lit.x*warm*.035)*vec3(.98,.97,.90)*(.93+.07*cell)*gain;
+		if(shop && street)
+			ALBEDO = (town(n)+tube*lit.x*warm*.035)*vec3(.98,.97,.92)*(.95+.05*cell)*gain;
 		if(arena)
 			ALBEDO = yard(UV)*gain;
 		ALPHA = .94;
@@ -98,6 +134,23 @@ void fragment() {
 		vec3 shine = mirror(spot,reflect(look,n),.03);
 		ALBEDO = shine*gain;
 		ALPHA = clamp(kind==2 ? .05+.6*edge : .035+.6*edge,0.,1.);
+		if(kind==2 && street) {
+			// 뿌연 막과 손자국, 닦다 만 둥근 줄
+			float px = max(fwidth(UV.x),fwidth(UV.y));
+			float film = .020*smoothstep(.30,.80,drift(UV*3.1)*.6+drift(UV*8.)*.4);
+			float arc = length(UV-vec2(.35,-.25));
+			film += .014*smoothstep(.55,.90,drift(vec2(arc*46.,atan(UV.y+.25,UV.x-.35)*1.5)))*smoothstep(.35,.6,drift(UV*2.+7.));
+			vec2 cell = UV/.052;
+			vec2 h = hash2(floor(cell)+3.);
+			vec2 q = (fract(cell)-.3-.4*h.yx)*.052;
+			q = mat2(vec2(.88,.47),vec2(-.47,.88))*q;
+			float print = (1.-smoothstep(.0050,.0085,length(q*vec2(1.,.72))))*step(h.x,.30*smoothstep(.60,.78,drift(UV*2.6+11.)));
+			print *= mix(.6,.45+.55*sin(length(q+vec2(.003,.0))*5200.),clamp(1.4-px*1500.,0.,1.));
+			float smear = film+.050*print*clamp(1.5-px*260.,0.,1.);
+			vec3 haze = (day*.075+tube*lit.x*warm*.085)*gain;
+			ALBEDO = (ALBEDO*ALPHA+haze*smear)/max(ALPHA+smear,1e-3);
+			ALPHA = clamp(ALPHA+smear,0.,1.);
+		}
 		if(kind==0 && wet>0.) {
 			vec2 w = drops(UV)*wet;
 			ALBEDO = mix(ALBEDO,day*mix(.25,1.15,w.x)*gain,clamp(w.x+w.y,0.,1.));

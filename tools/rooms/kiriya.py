@@ -45,7 +45,9 @@ def dirt_shop(p):
     x,y,z = p[...,0],p[...,1],p[...,2]
     if np.ptp(y)<.01:
         edge = np.minimum(np.minimum(x-X0,np.where(z<TURN,X1,NOOK)-x),np.minimum(Z1-z,z-Z0)).clip(0)
-        return (1-.34*bump(edge,.10)-.10*bump(edge,.4))[...,None]*np.ones(3),.25*bump(edge,.3)
+        # 앞문에서 계산대 앞을 지나 창고로 가는 길, 의자 앞, 주인이 서는 자리
+        lane = np.maximum(bump(x-3.66-.32*np.sin((z-1.)*.9)*(z<3.4)-.45*np.clip((z-3.6)/1.4,0,1),.30)*np.clip((5.4-z)/.4,0,1),np.maximum(.85*bump(np.hypot(x-3.42,(z-2.55)*.55),.34),.8*bump(x-1.86,.24)*bump(z-2.6,1.2)))
+        return (1-.34*bump(edge,.10)-.10*bump(edge,.4)+.24*lane)[...,None]*np.ones(3),(.75*lane).clip(0,.8)
     smoke = bump(TOP-y,.42); rail = bump(y-.98,.13); stove = (x<X0+.02)*bump(z-2.4,.55)*bump(y-2.3,.5)
     return (1-.13*smoke-.15*rail-.18*stove)[...,None]*(1-(.12*smoke+.08*rail+.10*stove)[...,None]*np.array([0,.4,1.])),(.07+.14*rail+.08*smoke+.12*stove)
 
@@ -101,6 +103,7 @@ def shell(r,at):
     for z0,z1,a,b,top in ((0,Z0,*GATE,2.40),(Z1,BACK0,*PASS,2.05),(BACK1,BACK1+.16,*REAR,2.06)):
         r.face('wood',(a,0,z1),(0,0,z0-z1),(0,top,0),WAIN); r.face('wood',(b,0,z0),(0,0,z1-z0),(0,top,0),WAIN); r.face('wood',(a,top,z0),(b-a,0,0),(0,0,z1-z0),WAIN)
     r.face('wood',(X0-.14,.95,HATCH[0]),(.14,0,0),(0,1.15,0),WAIN); r.face('wood',(X0,.95,HATCH[1]),(-.14,0,0),(0,1.15,0),WAIN); r.face('wood',(X0-.14,2.10,HATCH[0]),(.14,0,0),(0,0,HATCH[1]-HATCH[0]),WAIN)
+    r.face('wood',(1.02,.92,Z0),(0,0,-.14),(0,1.18,0),WAIN); r.face('wood',(3.08,.92,Z0-.14),(0,0,.14),(0,1.18,0),WAIN); r.face('wood',(1.02,2.10,Z0-.14),(2.06,0,0),(0,0,.14),WAIN)
     r.face('worn',(X0-.14,.95,HATCH[1]),(.14,0,0),(0,0,HATCH[0]-HATCH[1]),OAK)
     # 들보
     for z in (1.55,3.05,4.55): r.box('wood',(X0+(NOOK if z>TURN else X1))/2,TOP-.16,z,(NOOK if z>TURN else X1)-X0,.16,.13,BEAM,.008,'xXY')
@@ -124,9 +127,9 @@ def openings(r,at):
     # 진열창 뒤의 미닫이 창살
     for i in range(4):
         q = 1.02+2.06*(i+.5)/4; k = .02 if i%2 else -.02
-        for s in (-1,1): r.box('wood',q+s*.243,.92,Z0-.10+k,.035,1.18,.028,OAK,.003,grain='y')
-        for y in (.92,1.31,1.70,2.065): r.box('wood',q,y,Z0-.10+k,.46,.03,.022,OAK,.002)
-    r.box('worn',2.05,.88,Z0-.07,2.10,.04,.22,OAK,.004)
+        for s in (-1,1): r.box('wood',q+s*.243,.92,Z0-.10+k,.035,1.18,.028,OAK,0,grain='y')
+        for y in (.92,1.31,1.70,2.065): r.box('wood',q,y,Z0-.10+k,.46,.03,.022,OAK,0)
+    r.box('worn',2.05,.88,Z0-.07,2.10,.04,.22,OAK,0)
     # 커피 창의 틀 넷
     for i in range(5): r.box('wood',X0-.10,.95,HATCH[0]+.02+(HATCH[1]-HATCH[0]-.04)*i/4,.035,1.15,.045,'7b5233',.003,grain='y')
     for y in (.95,1.52,2.06): r.box('wood',X0-.10,y,sum(HATCH)/2,.030,.04,HATCH[1]-HATCH[0],'7b5233',.003,grain='z')
@@ -183,7 +186,11 @@ def counter(r,at):
     """진열장을 겸한 카운터. 손님 쪽은 유리, 주인 쪽은 열린 선반이다."""
     z0,z1 = 1.35,4.10; m = (z0+z1)/2; L = z1-z0; x = 2.72
     with r.place(x,0,m,90):          # 앞(손님 쪽)이 +z, 오른쪽이 앞문 쪽
-        r.wear = .22; r.box('worn',0,.93,0,L+.06,.045,.62,'86623f',.010); r.wear = 0.; r.box('wood',0,0,-.02,L-.06,.08,.46,'33261d',.003,'yY')
+        r.wear = .22; r.box('worn',0,.93,0,L+.06,.045,.62,'86623f',.010); r.wear = 0.
+        def rubbed(p):      # 손님 쪽 가장자리와 등록기 앞, 장부 앞이 가장 닳았다
+            q = p[...,0]-x; t = m-p[...,2]; edge = bump(.31-np.abs(q),.055); use = np.maximum.reduce([edge,.9*bump(np.hypot(t-.62,q-.16),.20),.75*bump(np.hypot(t+.25,q+.20),.22),.8*bump(np.hypot((t+.85)*.6,q-.15),.17)])
+            return (1+.16*use)[...,None]*np.array([1.,.97,.92]),(.16+.62*use).clip(0,.85)
+        r.decal = True; r.rough('bar',(-L/2-.018,.9762,.298),(L+.036,0,0),(0,0,-.596),'86623f',rubbed,.05); r.decal = False; r.box('wood',0,0,-.02,L-.06,.08,.46,'33261d',.003,'yY')
         r.box('wood',0,.08,0,L,.30,.54,WALNUT,.005,'y'); r.box('wood',0,.38,-.255,L,.55,.022,WALNUT,.003,'yY')
         for i in range(12): r.box('wood',-L/2+L*(i+.5)/12,.10,.275,L/12-.006,.26,.014,'7a5436',.002,'z',grain='y')
         for q in (-L/2+.02,0,L/2-.02): r.box('wood',q,.38,0,.04,.55,.54,WALNUT,.004,'yY',grain='y')
@@ -233,10 +240,10 @@ def register(r,x,y,z):
             for k in range(4):
                 r.lathe('gloss',-.125+.050*i,.148+.0315*k,.126-.0275*k,[(.005,0),(.005,.018),(.013,.020),(.0135,.026),(.010,.029),(.001,.029)],'e4dcc6' if i<4 else 'a8483e' if i==4 else '2c2e2d',14)
         for side,q in ((1,.004),(-1,-.186)):
-            r.box('steel',0,.322,q,.27,.062,.010,BRASS,.002); r.box('lens',0,.328,q+side*.0055,.25,.050,.003,'171c1b',.0005)
+            r.box('steel',0,.322,q,.27,.062,.010,BRASS,0); r.box('lens',0,.328,q+side*.0055,.25,.050,.003,'171c1b',.0005)
             for i in range(4): r.box('paint',-.075+.05*i,.333,q+side*.0075,.030,.040,.002,'e6dfca',0)
-        r.box('steel',0,.165,-.206,.25,.085,.006,BRASS,.002); r.box('gloss',0,.176,-.2095,.215,.063,.002,'5c4a3a',.0005)
-        for q in (.140,.268): r.box('steel',0,q,-.2045+.012*(q>.2),.33,.006,.006,BRASS,.001)
+        r.box('steel',0,.165,-.206,.25,.085,.006,BRASS,0); r.box('gloss',0,.176,-.2095,.215,.063,.002,'5c4a3a',.0005)
+        for q in (.140,.268): r.box('steel',0,q,-.2045+.012*(q>.2),.33,.006,.006,BRASS,0)
         r.tube('steel',[(-.195,.21,-.05),(-.232,.215,-.05),(-.240,.24,-.045),(-.240,.345,.035)],.008,'b2b7b4',10); r.lathe('gloss',-.240,.340,.038,[(.001,0),(.015,.006),(.018,.020),(.013,.034),(.001,.040)],'2a2724',14); r.tube('steel',[(-.186,.21,-.05),(-.204,.21,-.05)],.026,'8f9390',16,caps=True)
 
 
@@ -347,7 +354,14 @@ def walls(r,at):
     framed('photo0',3.10,1.55,Z1,.36,.24,180); framed('photo1',2.62,1.42,Z1,.30,.20,180); framed('photo3',2.62,1.72,Z1,.30,.20,180); pin('calendar',2.10,1.30,Z1,.27,.378,180); pin('contact',1.62,1.40,Z1,.24,.297,180)
     pin('tab',5.28,1.30,Z1,.42,.08,180); r.disc('pic',(5.28,1.92,Z1-.05),(0,0,-1),.135,seg=26,uv=at['clock']); r.tube('wood',[(5.28,1.92,Z1),(5.28,1.92,Z1-.053)],.150,WALNUT,26)
     # 손님 쪽 둥근 의자 둘
+    r.wear = .62
     for z,a in ((2.05,12),(3.05,40)): stool(r,3.34,z,a,.12); r.lathe('metal',3.34,.0,z,[(.16,0),(.16,.012),(.02,.03),(.02,.13)],IRON,16); r.solid(3.18,z-.15,3.50,z+.15)
+    r.wear = 0.
+    # 액자를 옮겨 건 자리. 벽이 덜 바래 네모나게 남고 못만 박혀 있다.
+    r.decal = True
+    for x,y,w,h in ((3.33,1.90,.26,.20),(2.14,1.80,.22,.28)): r.face('plaster',(x+w/2,y,Z1-.0012),(-w,0,0),(0,h,0),'e2d3b2',shift=(x*3,y)); r.lathe('metal',x,y+h-.03,Z1-.006,[(.001,0),(.004,.001),(.004,.004),(.001,.005)],IRON,6)
+    for x,y,w in ((3.10,1.84,.42),(2.62,1.67,.36),(2.62,1.97,.36)): r.rough('plaster',(x+w/2,y,Z1-.0012),(-w,0,0),(0,.07,0),'cbb996',lambda p,y=y: ((1-.10*np.exp(-(p[...,1]-y)/.02))[...,None]*np.ones(3),.1+0*p[...,0]),.02)
+    r.decal = False
     # 우산통
     r.lathe('gloss',4.62,0,.46,[(.10,0),(.115,.46),(.122,.47),(.108,.46),(.094,.02),(.001,.02)],'5f7f7a',18); r.solid(4.48,.30,4.78,.60)
     from science import umbrella
@@ -547,13 +561,17 @@ def panes(r):
 
 
 def build(r,at):
-    shell(r,at); openings(r,at); counter(r,at); backbar(r,at); shelves(r,at); walls(r,at); store(r,at); lived(r,at); panes(r); lights = lamps(r)
+    shell(r,at)
+    with r.old(.18): openings(r,at)
+    counter(r,at)
+    with r.old(.24): backbar(r,at); shelves(r,at)
+    walls(r,at); store(r,at); lived(r,at); panes(r); lights = lamps(r)
     a,b = GATE
     # 젖빛 유리는 바깥 빛을 고르게 퍼뜨린다. 진열장 뒤와 차양 밑은 그만큼 어둡다.
     lights += [dict(kind=3,o=(a+.10,.52,.122),u=(b-a-.2,0,0),v=(0,1.46,0),n=(0,0,1),rgb=(.42,.44,.46)),dict(kind=3,o=(a,2.14,.122),u=(b-a,0,0),v=(0,.26,0),n=(0,0,1),rgb=(.30,.31,.33)),
                dict(kind=3,o=(1.02,.92,Z0-.098),u=(2.06,0,0),v=(0,1.18,0),n=(0,0,1),rgb=(.20,.205,.21)),dict(kind=3,o=(X0-.098,.95,HATCH[0]),u=(0,0,HATCH[1]-HATCH[0]),v=(0,1.15,0),n=(1,0,0),rgb=(.40,.42,.45))]
     walls_ = [(X0-.2,Z0-.1,3.40,Z0),(4.40,Z0-.1,X1+.1,Z0),(3.3,-.1,3.40,Z0),(4.40,-.1,4.5,Z0),(3.3,0,4.5,.10),(X0-.1,Z0,X0,Z1),(X1,Z0,X1+.1,TURN),(X1,TURN-.1,NOOK,TURN),(NOOK,TURN,NOOK+.1,Z1),(X0,Z1,PASS[0],BACK0),(PASS[1],Z1,NOOK,BACK0),
               (S0-.1,BACK0,S0,BACK1),(S1,BACK0,S1+.1,BACK1),(S0,BACK1,S1,BACK1+.1)]
-    facts = dict(kind='shop',top=TOP,boxes=[[X0,Z0,NOOK,Z1],[S0,Z1,S1,BACK1]],nook=[3.3,2.31,7.55,1],warm=WARM,bulbs=[[2.72,1.79,1.80],[2.72,1.79,2.72],[2.72,1.79,3.64],[4.15,2.17,1.75],[4.75,2.17,3.75],[1.65,2.21,4.35]],
+    facts = dict(kind='shop',top=TOP,boxes=[[X0,Z0,NOOK,Z1],[S0,Z1,S1,BACK1]],nook=[3.3,2.31,7.55,1],hatch=[HATCH[0]+.02,.97,HATCH[1]-.02,2.06],wins=[[1.02,.94,3.08,2.06],[GATE[0]+.10,.52,GATE[1]-.10,1.98]],warm=WARM,bulbs=[[2.72,1.79,1.80],[2.72,1.79,2.72],[2.72,1.79,3.64],[4.15,2.17,1.75],[4.75,2.17,3.75],[1.65,2.21,4.35]],
                  walls=[[round(float(v),3) for v in w] for w in walls_],switches=[],tube=[1.,1.,1.],safe=[1.,.80,.56],lamps='on',closed=True)
     return lights,facts

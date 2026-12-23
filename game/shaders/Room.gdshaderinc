@@ -16,6 +16,8 @@ uniform vec4 bulbs[6];            // 매단 등의 자리
 uniform vec4 nook = vec4(0.);     // 뒷방에 매단 등의 자리. w 가 0 이면 없다
 uniform vec4 wins[8];             // z=0 벽의 창. x·y 처음과 끝
 uniform vec3 warm = vec3(1.);     // 등 색
+uniform bool street = false;      // 젖빛 창에 바깥 거리가 어리는 가게
+uniform vec4 hatch = vec4(0.);    // 가게 옆벽(boxes[0].x)의 창. z·y 처음과 끝
 uniform bool arena = false;       // 체육관
 uniform vec4 rows[3];             // 줄지은 창: 북쪽 위, 남쪽 위, 남쪽 아래의 시작·간격·폭·개수
 uniform vec4 levels = vec4(0.);    // 위 창의 아래·위, 아래 창의 아래·위
@@ -53,8 +55,13 @@ vec3 lamplight(vec3 p,vec3 ray,float soft) {
 			if(w.z<=w.x) continue;
 			float across = smoothstep(w.x-s,w.x+s,hit.x)*(1.-smoothstep(w.z-s,w.z+s,hit.x));
 			float along = smoothstep(w.y-s,w.y+s,hit.y)*(1.-smoothstep(w.w-s,w.w+s,hit.y));
-			seen += day*.9*across*along;
+			seen += day*(street ? .15 : .9)*across*along;
 		}
+	}
+	if(street && ray.x<-.001) {
+		vec3 hit = p+ray*(boxes[0].x-p.x)/ray.x;
+		float s = .02+soft*min(length(hit-p),4.)*.55;
+		seen += day*.15*band(hit.z,hatch.x,hatch.z,s)*band(hit.y,hatch.y,hatch.w,s);
 	}
 	for(int k=0;k<6;k++) {
 		if(bulbs[k].w<.5) continue;

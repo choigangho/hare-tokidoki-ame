@@ -70,7 +70,7 @@ void fragment() {
 	float soft = blur;
 	float near = clamp(1.-fwidth(uv.x+uv.y)*90.,0.,1.);
 	float px = max(length(dFdx(uv)),length(dFdy(uv)));
-	if(kind==1 || kind==5 || kind==6) {
+	if(kind==1 || kind==5 || kind==6 || kind==22) {
 		// 나무. 마룻널은 폭 9cm, 길이는 널마다 다르다.
 		vec2 q = uv;
 		float tone = 1.;
@@ -89,15 +89,40 @@ void fragment() {
 		shine *= .55+.6*g;
 		// 닳은 자리. 사람이 앉고 걷는 곳은 칠이 옅다.
 		float use = kind==5 ? noise(spot.xz*.9)*.6+noise(spot.xz*3.1)*.4 : noise(uv*vec2(5.,9.));
-		float worn = smoothstep(.45,.85,use)*(kind==6 ? .5 : kind==5 ? .30 : .06);
+		float worn = smoothstep(.45,.85,use)*(kind==6 || kind==22 ? .5 : kind==5 ? .30 : .06);
 		base = mix(base,vec3(dot(base,vec3(.4)))*vec3(1.25,1.12,.92),worn);
 		soft += worn*.25;
-		if(age>.004) {
+		if(kind==5 && age>.004) {
+			// 사람이 다닌 길. 칠이 닳아 옅고 매끈한 기가 없다
+			float tread = age*(.55+.45*smoothstep(.25,.70,cloud(spot.xz*vec2(5.,3.))));
+			base = mix(base,vec3(dot(base,vec3(.4,.42,.18)))*vec3(1.62,1.38,1.12),tread*.80);
+			base *= 1.-tread*.35*smoothstep(.74,.88,noise(uv*vec2(5.,240.)))*clamp(1.5-px*220.,0.,1.);
+			shine *= 1.-.65*tread;
+			soft += .15*tread;
+		} else if(age>.004) {
 			// 결을 따라 긁힌 자국, 손때, 볕과 먼지에 바랜 잿빛
 			base = mix(base,vec3(dot(base,vec3(.35,.45,.2)))*vec3(1.08,1.02,.92),age*(.25+.55*cloud(uv*vec2(2.1,7.))));
 			base *= 1.-age*.45*smoothstep(.70,.86,noise(uv*vec2(7.,310.)))*clamp(1.5-px*260.,0.,1.);
 			base *= 1.-age*.50*smoothstep(.40,.80,cloud(uv*vec2(3.3,8.)+5.));
 			shine *= 1.-.6*age;
+		}
+		if(kind==22) {
+			// 계산대: 컵이 남긴 둥근 자국과 닦다 생긴 잔줄
+			for(int k=0;k<2;k++) {
+				vec2 cell = spot.xz/(k==0 ? .23 : .31)+float(k)*7.3;
+				vec2 id = floor(cell);
+				float pick = hash(id+float(k)*13.);
+				if(pick>.40) continue;
+				vec2 q = (fract(cell)-.36-.28*vec2(hash(id+3.),hash(id+9.)))*(k==0 ? .23 : .31);
+				float r = .027+.010*hash(id+21.);
+				float turn = atan(q.y,q.x);
+				float line = abs(length(q)-r);
+				float ring = (1.-smoothstep(.0006,.0024+px,line))*smoothstep(.22,.52,noise(vec2(turn*1.7+pick*40.,pick*9.)));
+				base = mix(base,pick<.22 ? base*vec3(.46,.40,.36) : base*1.45+.012,ring*.62);
+				soft += ring*.15;
+			}
+			float swirl = noise(vec2(length(fract(spot.xz*1.7)-.5)*310.,3.));
+			soft += .10*swirl*near;
 		}
 	} else if(kind==2) {
 		// 비닐 바닥. 자잘한 얼룩무늬와 이어 붙인 자리

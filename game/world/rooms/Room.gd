@@ -12,7 +12,7 @@ const LOOKS := {
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],burlap=[17,0.,0.],
-	canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
+	bar=[22,.62,.17],canvas=[21,0.,0.],carton=[18,0.,0.],iron=[19,1.,.22],enamel=[20,1.1,.12],bean=[0,.55,.30],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
 	water=[0,2.2,.02],rock=[13,.12,.35],globe=[14,.8,.08],terrazzo=[11,.7,.12],tile=[12,1.0,.05],soap=[0,.6,.2],vinyl=[0,1.2,.08],
 }
 # 맑음, 흐림, 비, 여우비, 저녁: 낮빛 세기와 색, 해 세기와 색, 형광등, 유리의 물기
@@ -87,6 +87,9 @@ func build(key: String) -> bool:
 		var tone: Array = facts.get("warm",[1.,.74,.42] if facts.kind=="shop" else [1.,1.,1.])
 		put("warm",Vector3(tone[0],tone[1],tone[2]))
 		var nook: Array = facts.get("nook",[0.,0.,0.,0.])
+		var side: Array = facts.get("hatch",[0.,0.,0.,0.])
+		put("street",facts.has("hatch"))
+		put("hatch",Vector4(side[0],side[1],side[2],side[3]))
 		put("nook",Vector4(nook[0],nook[1],nook[2],nook[3]))
 		put("high",Vector4(0,0,facts.top,1))
 		if facts.kind=="gym":
