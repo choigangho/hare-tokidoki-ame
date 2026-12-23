@@ -157,6 +157,8 @@ static func buttress(hill: HareHill) -> void:
 		hill.piece(Vector3(base.x,35.23,base.y),Vector3(.193,3.67,dir.length()+.064),"school_rock",frame)
 		hill.piece(Vector3(base.x,37.075,base.y),Vector3(.265,.074,dir.length()+.104),"938e80",frame)
 
+	if DisplayServer.get_name()!="headless":
+		stair_wear(hill,trace)
 	# 모서리 왼쪽 처마에서 내려온 빗물관이 아랫단 옆으로 꺾인다.
 	var pipes := {}
 	var bottom := Vector3(165.33,35.32,-192.12)
@@ -181,6 +183,45 @@ static func buttress(hill: HareHill) -> void:
 		hill.tube(pipes,(a+b)*.5,.062,.034,"80796b",roll,pitch)
 		hill.span((a+b)*.5,(a+b)*.5+Vector3(-.14,0,-.12),.03,.035,"53504a")
 	hill.finish_tubes(pipes,10)
+
+# LN074 마지막 계단. 구운 길에서 드러난 단코 양 끝을 짚어 발판과 앞면을 따로 칠한다.
+static func stair_wear(hill: HareHill,trace: PackedVector2Array) -> void:
+	var marks := HareMarks.new(74067)
+	marks.name = "SchoolStairMarks"
+	hill.add_child(marks)
+	var lips: Array[Vector4] = [
+		Vector4(164.206,-191.177,164.907,-189.665),Vector4(164.593,-191.522,165.341,-189.884),
+		Vector4(164.871,-191.827,165.682,-190.056),Vector4(165.080,-192.124,166.030,-190.128),
+		Vector4(165.258,-192.376,166.335,-190.140),Vector4(165.447,-192.645,166.612,-190.150),
+		Vector4(165.590,-192.944,166.861,-190.160),Vector4(165.830,-192.998,167.121,-190.170),
+		Vector4(166.164,-192.825,167.456,-190.031),Vector4(166.498,-192.644,167.762,-189.983),
+		Vector4(166.824,-192.501,167.817,-190.446),Vector4(167.213,-192.261,167.824,-190.964),
+		Vector4(167.547,-192.124,167.883,-191.390)]
+	for i in lips.size():
+		var q := lips[i]
+		var y := 35.87-i*2.37/14.
+		var a := Vector3(q.x,y,q.y)
+		var b := Vector3(q.z,y,q.w)
+		var across := (b-a).normalized()
+		var down := Vector3.UP.cross(across)
+		var line := PackedVector3Array([a,b])
+		marks.strip("cap",line,down,.16,marks.rng.randf_range(.33,.68))
+		marks.strip("dust",line,Vector3.UP,.117,.54,-down,Color("969590"))
+		var at := a.lerp(b,marks.rng.randf_range(.37,.62))
+		if i%3!=1:
+			marks.put("stain",at-Vector3.UP*.084,down,Vector2(.47,.148),.43)
+		marks.put("lichen",at-down*.104,Vector3.UP,Vector2(.174,.52),.74,atan2(-across.x,-across.z))
+		if i in [3,6,9,11]:
+			marks.put("crack",at-Vector3.UP*.083,down,Vector2(.34,.16),1.5)
+	# 석축 윗돌에서 흐르는 빗물과 처마 아래 그늘.
+	for i in range(1,trace.size()):
+		var a := Vector3(trace[i-1].x,37.02,trace[i-1].y)
+		var b := Vector3(trace[i].x,37.02,trace[i].y)
+		var face := (b-a).cross(Vector3.UP).normalized()
+		var offset := face*.097
+		marks.strip("cap",PackedVector3Array([a+offset,b+offset]),face,.56,.63)
+		marks.put("drip",a.lerp(b,.48)+offset,face,Vector2(a.distance_to(b)*.78,1.6),.5)
+	marks.finish()
 
 # N067 225도. 손잡이 밖의 널판이 아래 기와와 계단 옆면 사이를 막는다.
 static func stair_boards(hill: HareHill,edge: PackedVector3Array) -> void:
