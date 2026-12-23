@@ -366,6 +366,16 @@ func check_school_landing() -> void:
 	check_three_arms(school,west,port,"LN120·LN036·LN023 학교 위")
 	if failed:
 		return
+	# 두 갈래가 만나는 N060에서 가로등을 가로지르지 않고 양쪽으로 지난다.
+	const Landing := preload("res://world/districts/west/SchoolLanding.gd")
+	for foot: Vector3 in [Landing.LAMP,Landing.POST,Landing.BOARD]:
+		if not town.walker.hill.blocked(Vector2(foot.x,foot.z),foot.y):
+			push_error("[town] 학교 위 가로등과 안내판 경계 누락 "+str(foot))
+			failed = true
+			return
+	follow_three_lines(school+west,.145)
+	if failed:
+		return
 	# N067 널담 안쪽부터 위 삼거리까지 양쪽 손잡이와 단 높이를 확인한다.
 	var stairs := PackedVector3Array([Vector3(167.94,0,-192.36),Vector3(167.89,0,-193.37),
 		Vector3(167.13,0,-195.4),Vector3(166.21,0,-197.22),Vector3(164.75,0,-199.73),

@@ -1,5 +1,6 @@
 class_name HareHill extends "res://world/buildings/Structure.gd"
 ## 전망길. 단을 가르는 선에서 높은 쪽으로 코를 두고 바깥 끝을 따라 난간을 잇는다.
+const SchoolLanding := preload("res://world/districts/west/SchoolLanding.gd")
 const SchoolFork := preload("res://world/districts/west/SchoolFork.gd")
 const BayLane := preload("res://world/districts/hillside/BayLane.gd")
 const LemonBend := preload("res://world/districts/hillside/LemonBend.gd")
@@ -326,6 +327,17 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			wall_boundary(bend.screen_edge)
 			bend.worn_steps(aggregate)
 		for points: Array in record.rails:
+			if record.lane=="LN036":
+				# 바위 옆은 나무 난간을 끊고 배수 턱만 잇는다.
+				fence(points.slice(0,-12))
+				var drain := edge_of(points.slice(-13))
+				wall_boundary(drain)
+				curb_run(drain,false)
+				continue
+			if record.lane=="sea_bend":
+				fence(points.slice(0,-17),false,false,false,false,true)
+				SchoolLanding.net(self,edge_of(points.slice(-18)))
+				continue
 			if record.lane=="LN023":
 				SchoolFork.ridge(self,edge_of(points))
 				continue
@@ -471,6 +483,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		leaves.deposit(garden_steps.transform*Vector3(x,(i+1)*garden_steps.RISE,-i*garden_steps.RUN-leaves.rng.randf_range(.08,.19)))
 	leaves.finish(self)
 	if not f6_only:
+		SchoolLanding.build(self,rock)
 		build_outskirts(concrete,ground,extension,turn)
 		var bend_house := preload("res://world/districts/west/SchoolBendHouse.gd").new()
 		add_child(bend_house)
