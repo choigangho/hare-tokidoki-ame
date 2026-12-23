@@ -6,10 +6,10 @@ const LEAN := .05
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
-const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
-	Vector2(265.75,77.05),Vector2(268.3,79.0),Vector2(268.93,79.02),Vector2(270.26,78.47),
+const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(263.95,77.02),
+	Vector2(265.0,77.70),Vector2(266.35,78.66),Vector2(268.45,80.02),Vector2(268.93,79.02),Vector2(270.26,78.47),
 	Vector2(274.38,80.38),Vector2(279.94,82.74),Vector2(283.44,84.32),Vector2(291.54,87.62),
-	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2),Vector2(255.15,64.5)]
+	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.86,68.22),Vector2(266.08,67.45),Vector2(262.87,66.95),Vector2(255.9,64.2),Vector2(255.15,64.5)]
 const SHUTTER := "0#b0a283"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
@@ -35,14 +35,6 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
 	timber = village.surface_texture("Wood098")
 	paving(village,height)
-	var homes := {}
-	for house: Dictionary in world.houses:
-		if house.id in ["B2495","B2566"]:
-			homes[house.id] = house
-	stair_shop(homes.B2495)
-	tall = 1.2
-	record_row(homes.B2566)
-	tall = 1.
 
 # 원본의 초록 기둥은 지붕을 받친다. Arcade.gd의 처마까지 올린다.
 func posts(height: Callable) -> PackedVector3Array:
@@ -385,91 +377,3 @@ func corner_shop(house: Dictionary) -> void:
 				bar(Vector3(x,4.98,.06),Vector3(x,4.98,.36),.03,PIPE)
 				bar(Vector3(x,2.92,.06),Vector3(x,2.92,.36),.03,PIPE)
 		close("Corner%d_"%side)
-
-# --- 육교 동쪽: 낡은 흰 옆벽, 셔터 세 칸과 움푹한 발코니 ------------------
-
-func stair_shop(house: Dictionary) -> void:
-	var w := face(house,0,3.38)
-	b(w*.5,1.42,.04,w+.06,2.86,.08,PANEL)
-	b(w*.5,4.35,.05,w+.08,3.02,.10,PLASTER)
-	for i in 3:
-		shutter(.34+i*1.29,1.27,.04,2.40,SHUTTER,.09)
-	b(w*.5,2.84,.10,w+.10,.10,.13,"a39b88")
-	# 발코니: 어두운 안쪽, 난간살, 갈색 차양
-	var c := 2.72
-	b(c,4.42,.12,2.30,1.36,.05,"a9a498")
-	b(c,4.42,.135,2.02,1.14,.04,PANE)
-	b(c,4.40,.16,.05,1.14,.03,IRON)
-	b(c,3.66,.30,2.44,.12,.46,PLASTER)
-	b(c,5.18,.34,2.52,.13,.54,PLASTER)
-	b(c,4.24,.50,2.36,.05,.05,IRON)
-	b(c,3.78,.50,2.36,.04,.04,IRON)
-	for i in 17:
-		b(c-1.14+i*.1425,4.01,.50,.045,.46,.045,"6b5a48")
-	piece(wall*Vector3(c+.2,3.42,.42),Vector3(1.9,.05,.62),"5d4334",wall.basis*Basis(Vector3.RIGHT,.42))
-	close("StairFront_")
-	# 모퉁이와 계단 쪽 옆벽
-	w = face(house,1,3.38)
-	b(w*.5,1.45,.04,w+.06,2.92,.08,STUCCO)
-	b(w*.5,4.35,.05,w+.06,3.02,.10,PLASTER)
-	for item: Array in [[.36,1.62,.24,.36,"b8b09b"],[.72,1.55,.30,.42,"d8d3c4"],[1.08,1.66,.22,.30,"8c5648"],[.55,1.08,.36,.26,"cfc8b4"]]:
-		b(item[0],item[1],.088,item[2],item[3],.008,item[4])
-	b(w*.5,2.93,.16,w+.1,.05,.26,"8a857a")
-	close("StairCorner_")
-	w = face(house,2,3.38)
-	b(w*.5,1.45,.03,w,2.92,.06,"4#c3c0b6")
-	for x: float in [w-1.15,w-1.72]:
-		b(x,1.55,.12,.30,.42,.18,"55594f")
-		b(x,2.33,.09,.03,1.14,.03,IRON)
-	b(w-2.3,1.38,.10,.26,.36,.14,"9d3a2c")
-	close("StairSide_")
-
-# --- 남쪽: 음반 가게와 미장 셔터집 ----------------------------------------
-
-func record_row(house: Dictionary) -> void:
-	# 남쪽 벽은 길에서 보면 동쪽 끝이 왼쪽이다.
-	var w := face(house,4,2.94)
-	var top := 5.72
-	var split := 4.25
-	# 음반 가게
-	b(split*.5,4.42,.09,split,2.98,.18,PANEL)
-	b(split*.5,1.40,.05,split,2.86,.10,PANEL)
-	b(split*.5+.02,2.78,.24,split-.18,.24,.30,"b8b9b2")
-	b(split*.5+.02,2.64,.40,split-.18,.03,.03,GREEN)
-	shutter(.36,1.76,.05,2.46,STEEL,.11)
-	shutter(2.12,1.76,.05,2.46,STEEL,.11)
-	b(2.12,1.25,.19,.10,2.42,.07,"5f605a")
-	# 왼쪽 위의 덧댄 판
-	b(1.12,4.55,.19,1.0,1.5,.02,"1#bdb9ab")
-	# 원본처럼 처마 위에 글자를 띄워 붙인다. 가게 이름은 지어냈다.
-	block("汐音レコード",2.30,3.22,.215,.27,"33302c",10)
-	raised("カセット  音楽テープ",2.28,3.62,.215,.105,"4a4640")
-	paint("音盤・楽譜・ビデオソフト",2.14,2.785,.396,.135,"2f5b4a")
-	# 미장한 셔터집: 좁은 창살문, 셔터, 실외기 두 대가 놓인 창
-	var x0 := split
-	var ww := w-split
-	b(x0+ww*.5,3.30,.06,ww,1.12,.12,STUCCO)
-	b(x0+ww*.5,1.40,.04,ww,2.86,.08,STUCCO)
-	b(x0+ww*.5,4.92,.03,ww,2.12,.06,PLASTER)
-	b(x0+ww*.5,top-.10,.17,ww+.05,.20,.36,"c8c2b4")
-	b(x0+ww*.5,top-.36,.10,ww+.03,.16,.22,"b9b2a2")
-	b(x0+.16,.98,.10,.20,2.0,.10,"5#a65a36")
-	b(x0+.70,1.12,.085,.82,2.16,.02,"26282a")
-	for i in 15:
-		b(x0+.70,.20+i*.135,.11,.76,.035,.03,"8f918b")
-	for x: float in [x0+.29,x0+1.11]:
-		b(x,1.12,.115,.045,2.2,.05,"8f918b")
-	shutter(x0+1.24,ww-1.36,.05,2.24,SHUTTER,.09)
-	# 셔터에 붙인 휴업 안내
-	b(x0+ww*.70,1.34,.150,.27,.32,.02,"2b2725")
-	b(x0+ww*.70,1.34,.162,.22,.27,.006,"e6e2d6")
-	paint("休業中",x0+ww*.70,1.38,.168,.062,"a3422f")
-	b(x0+ww*.70,1.27,.167,.15,.010,.004,"77736a")
-	b(x0+ww*.55,4.42,.075,2.5,.98,.05,PANE)
-	for i in 4:
-		b(x0+ww*.55-1.23+i*.82,4.42,.11,.05,1.0,.05,"6e6b62")
-	b(x0+ww*.55,3.92,.24,2.72,.05,.40,"8d887b")
-	b(x0+ww*.55,4.20,.44,2.72,.03,.03,IRON)
-	cooler(x0+1.42,4.24,.28)
-	cooler(x0+2.42,4.24,.28)
-	close("Record_")

@@ -36,6 +36,10 @@ void fragment() {
 	if (!tread) {
 		pale = mix(pale,vec3(.36,.34,.30),calm);
 		dark = mix(dark,vec3(.20,.19,.18),calm);
+		// 위 단으로 갈수록 갈색 타일이 푸른 회색으로 바뀐다(N290 H000).
+		float up = smoothstep(.6,2.2,p.y-base)*.7;
+		pale = mix(pale,vec3(.45,.46,.46),up);
+		dark = mix(dark,vec3(.150,.160,.175),up);
 	}
 	vec3 col = mix(dark,pale,mix(light,.5,far));
 	col = mix(col,vec3(.13,.125,.12),joint*(1.-far)*.7);
