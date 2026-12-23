@@ -125,12 +125,14 @@ func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: 
 	luck.seed = hash(title)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const TONES := ["a5a197","918f89","b3aea2","9d978a","86857f","aea593"]
+	const TONES := ["a2a29d","8f8f8b","aeaca5","99968d","848481","a8a398"]
+	# 돌의 너비는 단 높이에 맞춘다.
+	var tall_row := clampf((high[0]-low[0])/rows,.28,.62)
 	for r in rows:
 		var t := 0.
 		var skew := 0.
 		while t<total-.01:
-			var wide := luck.randf_range(.38,1.05)
+			var wide := luck.randf_range(.85,1.9)*tall_row
 			if total-t-wide<.3:
 				wide = total-t
 			var next := 0. if t+wide>total-.01 else luck.randf_range(-.13,.13)
@@ -145,7 +147,7 @@ func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: 
 				for u: float in us:
 					var s := clampf(t+skew*(v-.5)+(wide+(next-skew)*(v-.5))*u,0.,total)
 					var edge: bool = u<.02 or u>.98 or v<.05 or v>.95
-					var out := -.03 if edge else .03+proud+.06*noise.get_noise_2d(s*9.+r*9.,v*7.)
+					var out := -.03 if edge else .03+proud+.045*noise.get_noise_2d(s*9.+r*9.,v*7.)
 					row.append(place.call(s,lerpf(seam.call(r,s),seam.call(r+1,s),v),out))
 				grid.append(row)
 			for j in vs.size()-1:
@@ -182,7 +184,7 @@ void fragment() {
 	col = mix(col,col*mix(.6,1.4,hash(floor(q*170.))),.40*near);
 	col = mix(col,vec3(.06,.058,.042),smoothstep(.19,.29,blot)*.38);
 	// 쪼아 낸 거친 면
-	float h = .030*fine+.10*broad+.004*hash(floor(q*90.))*near;
+	float h = .018*fine+.07*broad+.004*hash(floor(q*90.))*near;
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 a = cross(dy,NORMAL);

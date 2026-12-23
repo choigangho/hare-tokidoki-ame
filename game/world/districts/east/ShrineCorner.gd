@@ -10,7 +10,7 @@ const NOOK_COUNT := 15
 const NOOK_RUN := .22
 const NOOK_LOW := 23.06
 const NOOK_TOP := 25.93
-const RED_SHEET := "6#8c4b31"
+const RED_SHEET := "6#85502f"
 const RED_BOARD := "4#74452c"
 
 func build_corner(village: Node3D,height: Callable) -> void:
@@ -329,7 +329,7 @@ func corner_mirror() -> void:
 	ring.transform = Transform3D(turn*Basis(Vector3.RIGHT,PI*.5),at_pole+turn.z*.30)
 	add_child(ring)
 	for i in 4:
-		tube(tubes,Vector3(305.02,23.75+i*.13,-247.02),.165,.13,["d8b13a","26282a"][i%2])
+		tube(tubes,Vector3(305.02,23.75+i*.13,-247.02),.19,.13,["d8b13a","26282a"][i%2])
 	piece(Vector3(305.55,23.55,-247.22),Vector3(.19,.95,.19),"s#8f8b80",Basis(Vector3.UP,.5))
 	piece(Vector3(305.55,24.06,-247.22),Vector3(.12,.07,.12),"s#99958a",Basis(Vector3.UP,.5))
 	feet.append(Vector3(305.45,23.1,-247.2))

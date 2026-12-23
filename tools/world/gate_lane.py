@@ -18,15 +18,15 @@ def height(y):
     return np.interp(y,LEVEL_Y,LEVEL_Z)
 
 
-def clear(name,pos,tri):
+def clear(name,pos,tri,faces=None,high=28.2):
     if not len(tri) or not name.startswith('H_'):
         return tri
     q = pos[tri]; x,y = q[...,0],-q[...,2]; gone = np.zeros(len(tri),bool)
     # 빨래 장대와 창틀은 벽에 닿은 면까지, 벽과 지붕은 앞으로 나온 것만 걷는다.
     near = .03 if any(k in name for k in ('wall','found','roof','ridge','soffit')) else -.04
-    for a,u,n,size,deep in FACES:
+    for a,u,n,size,deep in faces or FACES:
         e = np.stack([x,y],-1)-np.array(a); s,d = e@np.array(u),e@np.array(n)
-        hit = (s>-.4).all(1)&(s<size+.35).all(1)&(d>near).all(1)&(d<deep).all(1)&(q[...,1]>21.).all(1)&(q[...,1]<28.2).all(1)
+        hit = (s>-.4).all(1)&(s<size+.35).all(1)&(d>near).all(1)&(d<deep).all(1)&(q[...,1]>21.).all(1)&(q[...,1]<high).all(1)
         if any(k in name for k in ('soffit','fascia','gutter')) or ('roof' in name or 'ridge' in name):
             hit &= (q[...,1]<27.2).all(1)
         gone |= hit
