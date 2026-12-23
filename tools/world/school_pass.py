@@ -44,6 +44,8 @@ BANK = Polygon([(243.0,157.),(246.6,159.3),(243.9,170.),(243.0,170.)])
 OLD = Polygon([(240.5,178.5),(245.,178.5),(245.,188.),(240.5,188.)])
 # 서쪽 석축을 뚫고 나오던 교사 터의 옛 옹벽 자리
 OLD_BANK = LineString([(240.8,176.6),*WEST[8:9]]).buffer(.75,cap_style='flat')
+# 계단 옆 석축 속으로 파고들어 돌 사이로 비치던 흙과 옛 길 가장자리
+OLD_EDGE = LineString([(240.8,176.6),*WEST[8:9]]).buffer(.35,cap_style='flat')
 # 절의 담처럼 두른 돌담. 모퉁이에서 두 갈래로 이어진다.
 CORNER = (243.95,184.05)
 NORTHERN = [CORNER,(248.3,185.45),(249.94,186.1),(252.24,187.1),(255.0,188.3)]
@@ -104,7 +106,7 @@ def cut(name,pos,normals,uv,tri,area=None):
         tri = tri[~(contains_xy(BANK.buffer(.35),m[:,0],-m[:,2])&(m[:,1]>18.5)&(m[:,1]<23.4))]
     if area is None and (name.startswith('W_') or name=='T_terrace'):
         pos,normals,uv,tri = trim_walls(pos,normals,uv,tri,unary_union([AREA,OLD_BANK]))
-    area = AREA if area is None else area
+    area = unary_union([AREA,OLD_EDGE]) if area is None else area
     q = pos[tri]
     x0,y0,x1,y1 = area.bounds
     near = np.flatnonzero((q[...,0].max(1)>x0)&(q[...,0].min(1)<x1)&(-q[...,2].min(1)>y0)&(-q[...,2].max(1)<y1))
