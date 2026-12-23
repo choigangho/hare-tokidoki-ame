@@ -71,6 +71,9 @@ def listed():
     yield project/'assets/textures/gen/finish_detail.png'
     yield project/'assets/textures/gen/finish_grain.png'
     yield project/'assets/textures/gen/surface_marks.png'
+    # 낡은 석축의 화강암 알갱이(StoneFace.gd)
+    for channel in ('Color','NormalGL'):
+        yield project/'assets/textures/gen'/f'gravel_{channel}.png'
     # BackLane.gd의 벽과 바닥
     for key in ('p_kakunami','p_siding_wood','p_wood_fade','p_siding_rib','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):
         for channel in ('Color','NormalGL'):

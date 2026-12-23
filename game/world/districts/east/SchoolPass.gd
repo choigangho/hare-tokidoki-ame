@@ -73,6 +73,7 @@ func build_pass(village: Node3D,height: Callable) -> void:
 	gear.finish()
 	mesh_panels()
 	close("PassSmall_")
+	HarePassMarks.build(self,village,lane_height)
 
 func turn_of(a: Vector2,c: Vector2) -> Basis:
 	var u := (c-a).normalized()
@@ -219,12 +220,12 @@ func west_stones(village: Node3D) -> void:
 		var flat := (to-from).slide(Vector3.UP).normalized()
 		core.y = (low+high)*.5
 		piece(core,Vector3(Vector2(to.x-from.x,to.z-from.z).length()+.14,high-low,.42),"s#5f5a52",Basis(flat,Vector3.UP,flat.cross(Vector3.UP))*Basis(Vector3.RIGHT,-LEAN_WEST))
-	StoneFace.wall(self,village,bases,tops,1.,.35,StoneFace.GREY,"PassStoneWest",129)
+	StoneFace.wall(self,village,bases,tops,1.,.32,StoneFace.OLD,"PassStoneWest",129,1.,1.)
 	StoneFace.weeds(self,bases,tops,1.,90,129)
 	# 교사 높이로 솟은 석축 뒤를 채운다. 뒤로 누운 돌면보다 앞으로 나오지 않게 물린다.
 	for i in range(1,3):
-		var a: Vector2 = WEST_LINE[i]+Vector2(-.85,.5 if i==1 else 0.)
-		var c: Vector2 = WEST_LINE[i+1]+Vector2(-.85,0)
+		var a: Vector2 = WEST_LINE[i]+Vector2(-1.08,.7 if i==1 else 0.)
+		var c: Vector2 = WEST_LINE[i+1]+Vector2(-1.08,0)
 		prism([a,c,c+Vector2(-.75,0),a+Vector2(-.75,0)],18.4,22.86,"s#6f6a5c")
 	# 낮은 단 위의 회색 난간 울타리
 	fence_line([Vector2(238.75,154.9),Vector2(238.78,156.5)],[19.2,19.2],1.0,GALVANIZED)
@@ -276,7 +277,7 @@ func east_ledge(village: Node3D) -> void:
 		var y1 := TOP-.40
 		bases.append(Vector3(p.x-.32*smoothstep(156.4,156.9,p.y)*(1.-smoothstep(157.5,160.,p.y)),y0,-p.y))
 		tops.append((bases[i] as Vector3)+Vector3(u.y,0,u.x)*lerpf(.022,LEAN_EAST,smoothstep(157.,159.5,p.y))*(y1-y0)+Vector3.UP*(y1-y0))
-	StoneFace.wall(self,village,bases,tops,-1.,.33,StoneFace.WARM,"PassStoneEast",130)
+	StoneFace.wall(self,village,bases,tops,-1.,.29,StoneFace.RUST,"PassStoneEast",130,1.,1.)
 	StoneFace.weeds(self,bases,tops,-1.,26,130)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -348,12 +349,9 @@ func overpass() -> void:
 	for s: float in [3.4,6.8]:
 		var a := corner+north*s
 		beam.call(a,a+west*(5.0-s*.28),22.1,22.8,.34)
-	# 길가의 굵은 기둥
+	# 길가의 굵은 기둥. 모양은 PassMarks.gd가 만든다.
 	var foot := Vector3(242.72,0,-167.35)
 	var turn := Basis(Vector3.UP,.10)
-	piece(foot+Vector3.UP*19.55,Vector3(.78,5.4,1.35),DARK_CONCRETE,turn)
-	piece(foot+Vector3.UP*19.55,Vector3(.92,5.4,1.18),DARK_CONCRETE,turn)
-	piece(foot+Vector3(0,17.02,0),Vector3(1.02,.34,1.46),CONCRETE,turn)
 	feet.append(foot+Vector3.UP*17.0)
 	# 체육관 모퉁이 쪽 기둥
 	piece(Vector3(243.62,20.3,-169.2),Vector3(.42,3.4,.42),DARK_CONCRETE,turn)

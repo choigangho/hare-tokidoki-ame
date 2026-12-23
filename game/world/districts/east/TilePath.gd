@@ -37,7 +37,10 @@ func build_path(village: Node3D,height: Callable) -> void:
 	close("TileWall_")
 	frame(HOUSE_NW,HOUSE_S)
 	brown_front()
-	canopy()
+	var front := preload("res://world/districts/east/LaneHouse.gd").new()
+	front.name = "LaneHouse"
+	add_child(front)
+	front.build_house(village,wall)
 	close("TileHouse_")
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
@@ -162,6 +165,10 @@ func west_wall(village: Node3D) -> void:
 		if t>ROUTE.size()-1.05:
 			break
 		line.append(route_at(t)+route_side(t)*(HALF_WEST+.18))
+	# 학교 옆 석축(SchoolPass.gd)의 첫 점까지 잇는다.
+	# 끝은 안으로 굽혀 그 돌면 속에 묻는다.
+	for p: Vector2 in [Vector2(239.62,154.75),Vector2(239.44,155.35),Vector2(239.05,155.85),Vector2(238.55,156.15)]:
+		line.append(p)
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
@@ -197,7 +204,7 @@ func west_wall(village: Node3D) -> void:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
-	Stones.wall(self,village,bases,tops,1.,.40,DUSK,"TileStoneWest",160,1.)
+	Stones.wall(self,village,bases,tops,1.,.32,Stones.OLD,"TileStoneWest",160,1.,1.)
 	Stones.blocks_done(caps,self,village,"TileCrest")
 	# 갓돌 틈의 풀과 벽 위의 나무
 	Stones.weeds(self,crest,crest,1.,46,1791)
@@ -216,45 +223,21 @@ func brown_front() -> void:
 		var y: float = base.call(x)
 		if 14.42-y>.12:
 			b(x,(y-.4+14.42)*.5,.16,LONG/12.+.01,14.82-y,.34,"rubble")
-	b(LONG*.5+1.9,14.45,.20,LONG-3.8,.10,.42,"s#7d7a71")
+	b(LONG*.5+1.9,14.44,.18,LONG-3.8,.07,.36,"s#4a463e")
 	b(LONG*.5,15.95,.04,LONG+.1,3.05,.12,DEEP_BROWN)
 	# 남쪽 끝 한 칸은 볕에 바랜 세로 널벽이다(N160 h090).
 	planks(10.16,12.07,14.44,17.40,.13)
 	# 위층은 앞으로 나온다.
 	b(6.6,18.45,.36,11.0,1.95,.80,"2#9a8a6c")
-	b(6.6,17.44,.40,11.0,.10,.92,"5a4636")
+	b(6.6,17.44,.40,11.0,.10,.92,"33281f")
 	for i in 37:
-		b(1.2+i*.3,17.37,.40,.10,.05,.90,"6b5443")
+		b(1.2+i*.3,17.37,.40,.10,.05,.90,"3f3026")
 	b(6.6,19.42,.40,11.1,.12,.95,"4a3b30")
 	for x: float in [2.6,6.6]:
 		pane(x-1.2,x+1.2,17.95,19.05,.77,3,"6b5a49")
 	planks(9.40,12.10,17.50,19.38,.775)
 	bar(Vector3(1.05,19.38,.88),Vector3(LONG+.1,19.38,.88),.10,"4a3c34")
-	# 유리문 네 짝
-	b(2.15,15.35,.11,4.15,2.10,.05,"2f2a25")
-	for i in 4:
-		var x := .60+i*1.03
-		b(x,15.52,.145,.90,1.42,.015,["9a8544","a5904d"][i%2])
-		for k in 6:
-			b(x-.38+k*.152,15.52,.158,.03,1.40,.012,"86733a")
-		b(x,14.56,.145,.90,.44,.02,"8f98a3")
-		for off: float in [-.49,.49]:
-			b(x+off,15.33,.17,.055,2.06,.05,"4b4038")
-		for y: float in [14.32,14.80,16.26]:
-			b(x,y,.17,1.0,.055,.045,"4b4038")
-		b(x,16.62,.12,.92,.42,.02,"8d8c7c")
-		b(x,16.40,.16,1.05,.06,.06,"4b3527")
 	b(2.15,14.30,.24,4.2,.08,.34,"s#9a978d")
-	# 흰 커튼을 친 큰 창
-	b(6.15,16.05,.12,2.95,1.85,.05,"3a2d26")
-	for i in 2:
-		b(5.45+i*1.4,16.05,.15,1.33,1.72,.015,"b9b6ab")
-		for k in 7:
-			b(4.90+i*1.4+k*.18,16.05,.163,.05,1.70,.012,"a5a297")
-	for x: float in [4.72,6.15,7.58]:
-		b(x,16.05,.18,.08,1.86,.06,"4a372c")
-	for y: float in [15.12,16.98]:
-		b(6.15,y,.18,3.0,.09,.09,"4a372c")
 	# 판벽 모서리와 처마를 받치는 빗대, 홈통
 	b(10.10,15.9,.15,.10,3.0,.14,"5a4030")
 	pipe_at([Vector3(12.0,19.2,.86),Vector3(12.05,17.2,.62),Vector3(12.05,16.6,.24),Vector3(12.05,12.75,.24)],.05,"8d979f")
@@ -485,40 +468,3 @@ func maple() -> void:
 		node.material_override = mat
 		node.visibility_range_end = 70.
 		add_child(node)
-
-# 집 처마에서 석축까지 걸친 반투명 골판 지붕
-func canopy() -> void:
-	var from := -1.2
-	var to := 4.7
-	var reach := 3.55
-	for i in 7:
-		var x := lerpf(from,to,i/6.)
-		bar(Vector3(x,17.18,.10),Vector3(x,17.02,reach),.075,"4a3a2d")
-	for k in 5:
-		var z := .25+k*.8
-		bar(Vector3(from-.1,17.24-z*.045,z),Vector3(to+.1,17.24-z*.045,z),.05,"54432f")
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(.78,.72,.58,.62)
-	skin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
-	skin.roughness = .5
-	skin.emission_enabled = true
-	skin.emission = Color(.30,.27,.20)
-	var sheet := SurfaceTool.new()
-	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 118
-	for i in n:
-		var x0 := lerpf(from-.15,to+.15,float(i)/n)
-		var x1 := lerpf(from-.15,to+.15,float(i+1)/n)
-		var y0 := .016*sin(x0*42.)
-		var y1 := .016*sin(x1*42.)
-		var q := [Vector3(x0,17.30+y0,.05),Vector3(x1,17.30+y1,.05),Vector3(x1,17.12+y1,reach+.05),Vector3(x0,17.12+y0,reach+.05)]
-		for j: int in [0,1,2,0,2,3]:
-			sheet.set_normal(Vector3.UP)
-			sheet.add_vertex(q[j])
-	var node := MeshInstance3D.new()
-	node.name = "PathCanopy"
-	node.mesh = sheet.commit()
-	node.material_override = skin
-	node.transform = wall
-	add_child(node)
