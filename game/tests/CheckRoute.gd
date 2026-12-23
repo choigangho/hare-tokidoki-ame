@@ -96,6 +96,8 @@ func run() -> void:
 		check_bridge()
 		check_school_fence()
 		check_bath_path()
+		follow_three_lines(HareBath.Lane.chimney_route(),.135)
+		follow_three_lines(HareBath.Lane.rear_route(),.125)
 		follow_three_lines(HareBath.Lane.centerline(),.14)
 		follow_three_lines(HareBath.Lane.stair_route(),.052)
 		follow_three_lines(HareBath.Lane.lower_route(),.154)
@@ -1634,7 +1636,41 @@ func check_print_row() -> void:
 			return
 	print("[town] 판화 공방 맞은편 화분과 옆집 세 단·꺾인 문 앞 왕복 통과")
 
+func check_dye_lane() -> void:
+	const Bend := preload("res://world/districts/shopping/DyeBend.gd")
+	for test: Vector3 in [Bend.POST,Vector3(1.,0.,.84),Vector3(6.85,0.,.84)]:
+		var base := Bend.frame()*test
+		var side_at := Bend.frame()*(test+Vector3.BACK*.62)
+		if not Bend.blocked(Vector2(base.x,base.z)) or Bend.blocked(Vector2(side_at.x,side_at.z)):
+			push_error("[town] 염색집 맞은편 전봇대나 석축 경계 누락")
+			failed = true
+			return
+	# 긴 순환길의 마지막 계단을 내려와 석축 모서리를 돌 때도 통과해야 한다.
+	lookout_round_trip(PackedVector3Array([Vector3(131.266,0,-99.794),Vector3(131.843,0,-99.118)]))
+	if failed:
+		return
+	var axis := HareDye.ALONG.normalized()
+	var side := Vector2(-axis.y,axis.x)
+	for shift: float in [-.24,0.,.24]:
+		var path := PackedVector3Array()
+		for e: Array in HareDye.EDGE:
+			var rim := HareDye.START+axis*float(e[0])+side*float(e[2])
+			var at := rim+side*(.87+shift)
+			var h := town.walker.height_at(at)
+			if not is_finite(h) or not HareDye.blocked(rim-side*HareDye.INSET) or HareDye.blocked(at):
+				push_error("[town] 염색집 판담 경계 또는 보행면 누락 "+str(at))
+				failed = true
+				return
+			path.append(Vector3(at.x,0,at.y))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 염색집 판담 경계와 윗길 세 줄 왕복 통과")
+
 func check_bay_lane() -> void:
+	check_dye_lane()
+	if failed:
+		return
 	var hill := town.walker.hill
 	var start := Vector3(118.54,0,-84.34)
 	var end := Vector3(129.88,0,-97.09)
@@ -7634,13 +7670,17 @@ func check_press() -> void:
 		if not press.blocked(Vector2(mid.x,mid.z)):
 			push_error("[town] 공방 앞 난간 충돌 누락")
 			failed = true
+	for base: Vector3 in [HarePress.POLE,HarePress.BOOTH]:
+		if not press.blocked(Vector2(base.x,base.z)):
+			push_error("[town] 굽이의 철탑·설비 경계 누락")
+			failed = true
 	if not press.blocked(Vector2(press.box_at.x,press.box_at.z)):
-		push_error("[town] 우체통 충돌 누락")
+		push_error("[town] 호스함 충돌 누락")
 		failed = true
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·우체통 경계 통과")
+		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·호스함 경계 통과")
 
 func check_slope_shops() -> void:
 	const Row := preload("res://world/districts/hillside/SlopeShops.gd")

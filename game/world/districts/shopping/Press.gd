@@ -44,8 +44,9 @@ func build(roads: Array,ground_height: Callable) -> void:
 			return
 		edge[i].y = h
 	rail()
-	box_at = Vector3(148.556,23.134,-100.764)
-	postbox()
+	box_at = Vector3(147.65,23.12,-100.786)
+	hose_box()
+	service_corner()
 	finish_parts()
 	var shop := HarePress.new()
 	add_child(shop)
@@ -53,9 +54,17 @@ func build(roads: Array,ground_height: Callable) -> void:
 	shop.position = Vector3(157.43,22.47,-104.12)
 	shop.basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
 	frontage = shop.transform.affine_inverse()
-	shop.studio()
+	shop.roof_edge()
+	# 판화와 간판은 바다를 향한 아래층에 둔다. 윗길의 충돌은 위의 원래 축을 쓴다.
+	var lower := HarePress.new()
+	shop.add_child(lower)
+	lower.position = Vector3(10.34,-4.74,-4.13)
+	lower.rotation.y = PI
+	lower.studio()
 
 func blocked(pos: Vector2) -> bool:
+	if absf(pos.x-POLE.x)<.46 and absf(pos.y-POLE.z)<.46:
+		return true
 	if pos.x<136.6 or pos.x>158. or pos.y< -109. or pos.y> -99.:
 		return false
 	var at := Vector3(pos.x,0,pos.y)
@@ -70,12 +79,15 @@ func blocked(pos: Vector2) -> bool:
 	for pot: Vector3 in Corner.POTS:
 		if site.distance_squared_to(Vector2(pot.x,pot.z))<.405*.405:
 			return true
+	if absf(pos.x-BOOTH.x)<.57 and absf(pos.y-BOOTH.z)<.61:
+		return true
 	if pos.y< -105.:
 		return false
 	var p := frontage*at
 	if p.x>-.19 and p.x<10. and p.z>-.2 and p.z<.587:
 		return true
-	if pos.distance_squared_to(Vector2(box_at.x,box_at.z))<.515*.515:
+	var nearest := Vector2(clampf(pos.x,box_at.x-.368,box_at.x+.368),clampf(pos.y,box_at.z-.2,box_at.z+.17))
+	if pos.distance_squared_to(nearest)<.226*.226:
 		return true
 	for i in range(1,edge.size()):
 		var a := edge[i-1]
@@ -134,39 +146,108 @@ func rail() -> void:
 		piece(at+Vector3.UP*1.058,Vector3(.086,.065,.086),RIM)
 		if i==0: continue
 		var a := edge[i-1]
-		for h: float in [.298,.925,1.04]:
-			var off := Vector3.UP*h
-			span(a+off,at+off,.045,.039,TEAL if h<1. else RIM)
-		var count := ceili(a.distance_to(at)/.169)
-		for j in range(1,count):
-			piece(a.lerp(at,float(j)/count)+Vector3.UP*.61,Vector3(.019,.637,.019),TEAL)
+		# 설비 문 앞은 난간을 꺾어 양 문설주에서 끝낸다. 낮은 턱의 충돌은 유지한다.
+		if a.x<BOOTH.x+.44 and at.x>BOOTH.x-.44:
+			for side: float in [-1.,1.]:
+				var start := a if side<0. else at
+				var x := BOOTH.x+side*.44
+				if (start.x-x)*side<=0.:
+					continue
+				var end := a.lerp(at,(x-a.x)/(at.x-a.x))
+				piece(end+Vector3.UP*.54,Vector3(.064,1.06,.064),TEAL)
+				panel(start,end)
+				panel(end,Vector3(x,end.y,BOOTH.z-.405))
+		else:
+			panel(a,at)
 
-func postbox() -> void:
-	# 골목 쪽으로 투입구를 낸 주철 우체통. 우편 회사 표식은 넣지 않는다.
-	for band: Array in [[-.2,.082,.274,.27,"817d74"],[.08,.155,.16,.135,DARK],
-			[.15,.577,.09,.091,RED],[.54,.63,.18,.241,RED],[.62,1.313,.236,.236,RED],
-			[1.31,1.349,.269,.267,"923629"],[1.346,1.411,.27,.209,RED],[1.41,1.462,.21,.083,RED]]:
-		var mesh := CylinderMesh.new()
-		mesh.height = band[1]-band[0]
-		mesh.bottom_radius = band[2]
-		mesh.top_radius = band[3]
-		mesh.radial_segments = 24
-		mesh.material = part_material(band[4])
-		var part := MeshInstance3D.new()
-		part.position = box_at+Vector3.UP*(band[0]+band[1])*.5
-		part.mesh = mesh
-		add_child(part)
-	var rot := Basis(Vector3.UP,PI)
-	piece(box_at+Vector3(0,1.191,-.212),Vector3(.321,.157,.104),RED)
-	piece(box_at+Vector3(0,1.196,-.268),Vector3(.26,.054,.014),DARK)
-	piece(box_at+Vector3(0,1.27,-.248),Vector3(.354,.031,.147),"8e362b",Basis(Vector3.RIGHT,-.17))
-	piece(box_at+Vector3(0,.854,-.225),Vector3(.202,.256,.053),"943427")
-	piece(box_at+Vector3(0,.893,-.255),Vector3(.157,.121,.01),PAPER)
-	load_type()
-	letter("集 荷",box_at+Vector3(0,.92,-.266),.033,INK,PI)
-	letter("10時　16時",box_at+Vector3(0,.872,-.266),.023,INK,PI)
-	for i in range(4):
-		piece(box_at+rot*Vector3(.083*(1 if i%2 else -1),.755 if i<2 else .96,.259),Vector3.ONE*.012,BRASS)
+func panel(a: Vector3,at: Vector3) -> void:
+	for h: float in [.298,.925,1.04]:
+		var off := Vector3.UP*h
+		span(a+off,at+off,.045,.039,TEAL if h<1. else RIM)
+	var count := ceili(a.distance_to(at)/.169)
+	for j in range(1,count):
+		piece(a.lerp(at,float(j)/count)+Vector3.UP*.61,Vector3(.019,.637,.019),TEAL)
+
+# N228·231에서 겹쳐 보이는 철탑과 파란 문. 난간 밖에서 아래 집터까지 받친다.
+const POLE := Vector3(146.77,22.71,-97.82)
+const BOOTH := Vector3(149.17,22.64,-99.77)
+
+func service_corner() -> void:
+	var steel := "636679"
+	var legs: Array[Vector3] = []
+	for side: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+		var leg := POLE+Vector3(side.x*.235,0.,side.y*.235)
+		legs.append(leg)
+		piece(leg+Vector3.UP*1.09,Vector3(.042,13.3,.042),steel)
+		piece(leg-Vector3.UP*3.97,Vector3(.158,3.2,.158),"78726e")
+	for i in 4:
+		var a := legs[i]
+		var b := legs[(i+1)%4]
+		for n in 22:
+			var off := Vector3.UP*(n*.493-3.1)
+			span(a+off,b+off+Vector3.UP*.493,.023,.019,steel)
+			span(b+off,a+off+Vector3.UP*.493,.023,.019,steel)
+			if n%3==0:
+				span(a+off,b+off,.034,.028,"484957")
+	var tubes := {}
+	for y: float in [3.54,5.,6.19,7.32]:
+		piece(POLE+Vector3.UP*y,Vector3(1.81,.07,.08),DARK)
+		for side: float in [-1.,1.]:
+			span(POLE+Vector3(.22*side,y-.39,0.),POLE+Vector3(.74*side,y,0.),.037,.031,steel)
+			tube(tubes,POLE+Vector3(.765*side,y+.112,0.),.054,.17,"aaa896")
+	for x: float in [-.45,.45]:
+		var can := POLE+Vector3(x,5.58,-.19)
+		tube(tubes,can,.231,.88,"84847e")
+		for h: float in [-.45,.445]:
+			tube(tubes,can+Vector3.UP*h,.244,.049,DARK)
+		for i in 13:
+			var t := i*.48
+			piece(can+Vector3(cos(t)*.236,0.,sin(t)*.236),Vector3(.022,.685,.033),DARK)
+	finish_tubes(tubes)
+	for h: float in [3.54,6.19,7.32]:
+		var a := POLE+Vector3(-.761,h+.14,0.)
+		var b := Vector3(157.86,27.37,-104.3)
+		for i in 8:
+			var t := float(i)/8.
+			var u := t+.125
+			span(a.lerp(b,t)-Vector3.UP*(1.52*t*(1.-t)),a.lerp(b,u)-Vector3.UP*(1.52*u*(1.-u)),.011,.011,"302f35")
+	piece(Vector3(157.86,24.9,-104.3),Vector3(.071,5.05,.062),"565047")
+	piece(BOOTH+Vector3(0.,.12,-.712),Vector3(.904,.302,.72),"817d71")
+	piece(BOOTH-Vector3.UP*2.782,Vector3(.914,5.55,.842),"716d67")
+	piece(BOOTH+Vector3.UP*1.012,Vector3(.793,2.08,.756),"868e96")
+	piece(BOOTH+Vector3.UP*2.091,Vector3(.832,.127,.809),"d6d5bc")
+	piece(BOOTH+Vector3(0.,1.036,-.392),Vector3(.704,1.903,.046),"3b444d")
+	piece(BOOTH+Vector3(0.,1.036,-.429),Vector3(.638,1.833,.042),"315d85")
+	for j in 9:
+		piece(BOOTH+Vector3(-.25+j*.062,1.049,-.459),Vector3(.011,1.68,.015),"38688e")
+	piece(BOOTH+Vector3(-.255,1.016,-.487),Vector3(.044,.163,.049),"a49c89")
+	for side: float in [-1.,1.]:
+		for j in 4:
+			piece(BOOTH+Vector3(side*.402,1.044,-.24+j*.16),Vector3(.014,1.717,.027),"747b82")
+
+func hose_box() -> void:
+	# N231·236. 판문 두 짝과 경사진 덮개가 있는 소방 호스함.
+	piece(box_at+Vector3.UP*.646,Vector3(.734,1.104,.337),"842823")
+	for side: float in [-1.,1.]:
+		piece(box_at+Vector3(side*.268,.092,0),Vector3(.074,.311,.27),DARK)
+		piece(box_at+Vector3(side*.179,.652,-.185),Vector3(.351,1.037,.041),RED)
+		piece(box_at+Vector3(side*.043,.655,-.222),Vector3(.02,.122,.037),BRASS)
+		for h: float in [.293,.94]:
+			piece(box_at+Vector3(side*.339,h,-.212),Vector3(.035,.065,.014),BRASS)
+	piece(box_at+Vector3.UP*1.222,Vector3(.806,.063,.491),"a9322c",Basis(Vector3.RIGHT,-.36))
+	letter("ホース箱",box_at+Vector3(0,.971,-.232),.092,PAPER,PI)
+
+func roof_edge() -> void:
+	# 북쪽 물받이와 아래층 윗창. 길이 기울어 서쪽 끝에서는 거의 가려진다.
+	for i in 13:
+		piece(Vector3(.46+i*.882,-.343,.026),Vector3(.857,1.94,.064),"443832")
+		piece(Vector3(.04+i*.882,-.338,.082),Vector3(.055,1.995,.081),"2f2825")
+	piece(Vector3(5.73,.514,.262),Vector3(11.72,.136,.556),"392e29")
+	piece(Vector3(5.73,.526,.559),Vector3(11.72,.112,.105),"394641")
+	for x: float in [1.95,7.65]:
+		piece(Vector3(x,-.228,.183),Vector3(.084,1.421,.078),"546665")
+		span(Vector3(x,.456,.17),Vector3(x,.51,.621),.084,.09,"546665")
+	finish_parts()
 
 func studio() -> void:
 	load_type()
@@ -217,15 +298,6 @@ func studio() -> void:
 	piece(Vector3(8.95,2.94,.807),Vector3(.119,.782,.544),RED)
 	for h: float in [2.644,3.23]:
 		piece(Vector3(8.95,h,.414),Vector3(.064,.052,.382),DARK)
-	# 낮은 집 옆면과 돌출부 사이에 세로 판벽과 좁은 차양을 단다.
-	piece(Vector3(9.969,.531,-1.795),Vector3(.17,6.268,3.79),WOOD)
-	for j in range(22):
-		piece(Vector3(10.067,.536,-.015-j*.17),Vector3(.04,6.27,.164),WOOD if j%3 else "805c42")
-	for h: float in [-2.52,-.35,1.816,3.625]:
-		piece(Vector3(10.102,h,-1.8),Vector3(.094,.079,3.825),DARK)
-	piece(Vector3(10.115,3.706,-1.802),Vector3(.454,.082,3.89),TEAL,Basis(Vector3.BACK,-.16))
-	piece(Vector3(10.143,1.421,-1.872),Vector3(.118,3.695,.969),TEAL)
-	letter("海\n坂\n版\n画\n室",Vector3(10.211,1.49,-1.873),.471,PAPER,PI*.5)
 	for page in prints:
 		var node := MeshInstance3D.new()
 		node.mesh = page.commit()

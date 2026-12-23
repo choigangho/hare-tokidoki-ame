@@ -29,6 +29,7 @@ func build(house: Dictionary,grain: Texture2D) -> void:
 	var lane := Lane.new()
 	add_child(lane)
 	lane.build(grain)
+	house.poly = Lane.Rear.recess(house.poly,Lane.PATH[9],Lane.AXIS,Lane.OUT)
 	var outline := PackedVector3Array()
 	for pt: Array in house.poly:
 		var at := Vector3(pt[0],house.z+4.8,-float(pt[1]))

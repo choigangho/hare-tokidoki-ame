@@ -134,7 +134,7 @@ def school_gable(mesh, wall, center, floor):
         panel("H_grille", -.16, .16, low, low+.026, .068)
 
 
-def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
+def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats, *, dye_lane=False):
     """g = 집 윤곽, zf = 1층 바닥, top_of(p) = 그 자리 벽 윗단(처마), door = pads 문."""
     r = ring_ccw(g.simplify(0.15, preserve_topology=True))
     walls = []
@@ -142,6 +142,9 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats):
         L = float(np.linalg.norm(b - a))
         if L < 1.2: continue
         t = (b - a) / L; n = np.array([t[1], -t[0]])                    # 반시계 둘레 → 바깥 = 오른쪽
+        # 윗길의 옛 녹청 간판이 기와를 뚫지 않도록 Dye.gd가 맡은 긴 벽만 제외한다.
+        if dye_lane and L > 11 and n[0] < -0.5 and n[1] > 0.5:
+            continue
         W = LaneWall(F0, a, t, L, n)
         mids = [a + t * L * f for f in (0.2, 0.5, 0.8)]
         top = min(top_of(p) for p in mids)
