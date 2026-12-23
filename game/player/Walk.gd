@@ -33,17 +33,21 @@ var press: Press
 const TideCafe := preload("res://world/districts/shopping/TideCafe.gd")
 var tide_cafe: TideCafe
 var bath: Bath
+const StationEdge := preload("res://world/districts/station/StationEdge.gd")
 const StationGarden := preload("res://world/districts/station/StationGarden.gd")
 var station_garden: StationGarden
 var hill: Hill
 const RailYards := preload("res://world/districts/west/RailYards.gd")
 var rail_yards: RailYards
+const SchoolParking := preload("res://world/districts/west/SchoolParking.gd")
+const SchoolBankSteps := preload("res://world/districts/west/SchoolBankSteps.gd")
 const StoneCourt := preload("res://world/districts/west/StoneCourt.gd")
 const MusicWindow := preload("res://world/districts/west/MusicWindow.gd")
 const ParkStop := preload("res://world/districts/west/ParkStop.gd")
 const ChimeLane := preload("res://world/districts/west/ChimeLane.gd")
 const ParkCycles := preload("res://world/districts/west/ParkCycles.gd")
 var park_cycles: ParkCycles
+const RailGarden := preload("res://world/railway/RailGarden.gd")
 const RailShade := preload("res://world/districts/west/RailShade.gd")
 var shade_east := PackedVector2Array()
 var shade_edge := PackedVector2Array()
@@ -84,6 +88,7 @@ var net_edge := PackedVector2Array()
 var market_park: MarketPark
 var shore_entry: ShoreSteps
 var net_rack := PackedVector2Array()
+var trackside: Node3D
 var track_shops: Node3D
 var shop_edges := PackedVector2Array()
 var studio_front := PackedVector2Array()
@@ -200,6 +205,20 @@ func above_pass(flat: Vector2) -> bool:
 	return foot_y>2.65 and absf(flat.x-88.6)<1.2 and flat.y>14. and flat.y<18.99
 
 func height_at(flat: Vector2) -> float:
+	if bath and Rect2(201.,-114.,6.,8.).has_point(flat) and HareBath.Lane.lower_blocked(flat):
+		return -INF
+	if bath and Rect2(170.,-113.2,33.,15.).has_point(flat):
+		var lane_y := HareBath.Lane.floor_at(flat)
+		if is_finite(lane_y):
+			return lane_y
+	if trackside and Rect2(212.,-99.,16.,14.).has_point(flat):
+		var entry_y: float = trackside.floor_at(flat)
+		if is_finite(entry_y):
+			return entry_y
+	if hill and Rect2(108.,-50.,14.,16.).has_point(flat):
+		var parking := preload("res://world/districts/west/NorthRow.gd").parking_floor(flat)
+		if is_finite(parking):
+			return parking
 	if market_park and MarketPark.AREA.has_point(flat):
 		var stair := MarketPark.floor_at(flat)
 		if is_finite(stair):
@@ -283,6 +302,14 @@ func height_at(flat: Vector2) -> float:
 	if hill and ParkStop.DECK.has_point(flat):
 		return ParkStop.height(flat)
 	var ground := grid_height(flat)
+	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
+		ground = station_garden.paving_height(flat,ground)
+	if station_garden and StationGarden.LAWN_AREA.has_point(flat):
+		var stair := StationGarden.lawn_height(flat)
+		if is_finite(stair):
+			return stair
+	if station_garden and not is_finite(ground) and StationEdge.WALK_AREA.has_point(flat):
+		ground = StationEdge.edge_height(flat)
 	if hill and is_finite(ground):
 		ground = preload("res://world/districts/hillside/F6Section.gd").road_level(flat,ground)
 	if not is_finite(ground):
@@ -294,12 +321,20 @@ func height_at(flat: Vector2) -> float:
 				break
 	if hill and MusicWindow.AREA.has_point(flat):
 		ground = MusicWindow.height(flat,ground)
+	if hill and SchoolParking.BAY_RECT.has_point(flat):
+		ground = SchoolParking.bay_floor(flat,ground)
+	if hill and SchoolParking.AREA.has_point(flat):
+		ground = SchoolParking.floor_at(flat,ground)
+	if hill and SchoolBankSteps.AREA.has_point(flat):
+		ground = SchoolBankSteps.floor_at(flat,ground)
 	if hill and StoneCourt.AREA.has_point(flat):
 		ground = StoneCourt.floor_at(flat,ground)
 	if hill and ChimeLane.AREA.has_point(flat):
 		ground = ChimeLane.floor_at(flat,ground)
 	if park_cycles and ParkCycles.AREA.has_point(flat):
 		ground = ParkCycles.surface(flat,ground)
+	if hill and RailGarden.AREA.has_point(flat):
+		ground = RailGarden.floor_at(flat,ground)
 	if hill and RailShade.ZONE.has_point(flat):
 		ground = RailShade.floor_at(flat,ground)
 	if hill and ParkWalk.AREA.has_point(flat):
@@ -322,9 +357,12 @@ func height_at(flat: Vector2) -> float:
 		ground = PortPass.floor_at(flat,ground)
 	if hill and preload("res://world/districts/harbor/PortTerrace.gd").STEP.has_point(flat):
 		ground = preload("res://world/districts/harbor/PortTerrace.gd").step_height(flat.y)
+	const PressBend := preload("res://world/districts/harbor/PressBend.gd")
+	if hill and PressBend.FOOTPRINT.has_point(flat):
+		ground = PressBend.step_floor(flat,ground)
 	if hill and flat.x>65.5 and flat.x<71.8 and flat.y> -100.04 and flat.y< -85.5:
 		ground = hill.harbor_turn.floor_at(flat,ground)
-	if hill and absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9:
+	if hill and (absf(flat.x-77.)<1.8 and absf(flat.y+114.7)<1.9 or hill.harbor_door.BEND.has_point(flat)):
 		ground = hill.harbor_door.floor_at(flat,ground)
 	if hill and absf(flat.x-83.)<5. and absf(flat.y+139.)<6.:
 		ground = hill.rain_row.floor_at(flat,ground)
@@ -434,6 +472,18 @@ func near_fence(at: Vector2, edge: PackedVector2Array) -> bool:
 	return false
 
 func near_obstacle(at: Vector2) -> bool:
+	if Rect2(202.,-110.,6.,7.).has_point(at) and preload("res://world/railway/RailLanding.gd").at_gate(at):
+		return true
+	if hill and RailGarden.AREA.has_point(at) and RailGarden.by_bank(at):
+		return true
+	if Rect2(205.,-92.,10.,9.).has_point(at) and preload("res://world/railway/RailHomes.gd").at_foot_wall(at):
+		return true
+	if trackside and Rect2(212.,-99.,16.,14.).has_point(at) and trackside.blocked(at):
+		return true
+	if station_garden and StationEdge.WALK_AREA.has_point(at) and StationEdge.by_kerb(at):
+		return true
+	if hill and SchoolParking.AREA.has_point(at) and SchoolParking.blocked(at):
+		return true
 	if hill and GardenSteps.AREA.has_point(at) and GardenSteps.blocked(at):
 		return true
 	if market_park and MarketPark.AREA.has_point(at) and MarketPark.blocked(at):
@@ -473,7 +523,7 @@ func near_obstacle(at: Vector2) -> bool:
 		return true
 	if west_rise and west_rise.AREA.has_point(at) and west_rise.in_house(at):
 		return true
-	if station_garden and absf(at.x-183.)<10. and absf(at.y+15.)<10. and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
+	if station_garden and Rect2(166.,-25.,27.,28.).has_point(at) and preload("res://world/districts/harbor/ShoreRow.gd").blocked(at):
 		return true
 	if station_garden and absf(at.x-177.54)<4. and absf(at.y+30.43)<4. and preload("res://world/districts/station/StationStop.gd").blocked(at):
 		return true

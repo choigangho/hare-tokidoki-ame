@@ -1,0 +1,61 @@
+// 실내 셰이더가 함께 쓰는 빛의 세기와 비침
+uniform vec3 day = vec3(1.);
+uniform vec3 tube = vec3(0.);
+uniform vec3 sun = vec3(0.);
+uniform vec3 safe = vec3(0.);
+uniform float gain = 1.;
+uniform vec3 eye = vec3(0.);
+uniform vec4 lit = vec4(0.);      // 지학실·복도·준비실 형광등
+uniform vec4 zone = vec4(0.);     // 지학실 끝, 깊이, 복도 벽, 준비실 시작
+uniform vec4 high = vec4(0.);     // 창 아래·위, 천장, 창 간격
+uniform vec4 west = vec4(0.);     // 복도 창 시작, 간격, 폭, 개수
+uniform vec2 pane = vec2(0.);     // 창 시작, 폭
+
+vec4 lamps(vec3 p) {
+	return p.z>zone.y+.06 ? lit.yyyy : p.x>zone.w-.06 ? lit.zzzz : lit.xxxx;
+}
+
+float band(float x,float a,float b,float w) {
+	return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));
+}
+
+// 방을 상자로 보고 비친 자리에 창이나 형광등이 있는지 센다. 화면 비침보다 싸고 끊기지 않는다.
+vec3 mirror(vec3 p,vec3 ray,float soft) {
+	bool hall = p.z>zone.y+.06;
+	bool prep = !hall && p.x>zone.w-.06;
+	vec3 lo = hall ? vec3(-.75,0.,zone.y+.12) : prep ? vec3(zone.w,0.,0.) : vec3(0.);
+	vec3 hi = hall ? vec3(15.06,high.z,zone.z) : prep ? vec3(14.8,high.z,zone.y) : vec3(zone.x,high.z,zone.y);
+	vec3 safe_ray = mix(vec3(1e-4),ray,step(vec3(1e-4),abs(ray)));
+	vec3 far = (mix(lo,hi,step(vec3(0.),safe_ray))-p)/safe_ray;
+	float reach = min(far.x,min(far.y,far.z));
+	vec3 q = p+ray*reach;
+	float w = .015+soft*min(reach,4.)*.35;
+	vec3 room = day*.09+tube*lamps(p).x*.10;
+	if(prep)
+		room = tube*lit.z*.10+safe*.02;
+	vec3 seen = room;
+	float glass = 0.;
+	if(!hall && !prep && ray.z<0.) {
+		vec3 k = p+ray*far.z;
+		float side = band(mod(k.x,high.w),pane.x,pane.x+pane.y,w)*band(k.x,0.,zone.x,w);
+		// 세로 창틀이 끊어 준다.
+		float bar = abs(fract((mod(k.x,high.w)-pane.x)/pane.y*4.+.5)-.5)*pane.y/4.;
+		side *= mix(1.,smoothstep(.02,.03+w,bar),1.-smoothstep(.02,.20,w));
+		glass = side*band(k.y,high.x,high.y,w);
+	} else if(hall && ray.z>0.) {
+		vec3 k = p+ray*far.z;
+		float i = floor((k.x-west.x)/west.y);
+		glass = band(k.x-west.x-i*west.y,(west.y-west.z)*.5,(west.y+west.z)*.5,w)*band(k.y,high.x,high.y,w)*step(-.5,i)*step(i,west.w-.5);
+	}
+	seen = mix(seen,day*mix(.45,1.05,smoothstep(1.,2.2,q.y)),glass);
+	if(ray.y>0. && !prep) {
+		vec3 k = p+ray*far.y;
+		float lampy = 0.;
+		if(hall)
+			lampy = band(k.z,(zone.y+zone.z)*.5-.03,(zone.y+zone.z)*.5+.15,w)*max(band(k.x,4.7,5.9,w),max(band(k.x,9.,10.2,w),band(k.x,.5,1.7,w)));
+		else
+			lampy = band(mod(k.x,high.w),high.w*.5-.6,high.w*.5+.6,w)*max(band(k.z,1.68,1.82,w),band(k.z,4.78,4.92,w));
+		seen += tube*lamps(p).x*lampy*step(far.y,min(far.x,far.z))*4.*.07/(.07+w);
+	}
+	return seen;
+}

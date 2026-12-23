@@ -50,7 +50,6 @@ const PassHouse := preload("res://world/districts/hillside/PassHouse.gd")
 var pass_house: PassHouse
 const HydrangeaHouse := preload("res://world/districts/hillside/HydrangeaHouse.gd")
 var hydrangea_house: HydrangeaHouse
-var lookout_walls: Array[Rect2] = []
 
 func part_material(tint: String) -> Material:
 	if tint=="ridge_stone" and masonry:
@@ -87,6 +86,7 @@ func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	add_child(rain_row)
 	rain_row.build(cement)
 	orchard_corner()
+	orchard_trail.bank(self,tile_beds)
 	add_child(thread_row)
 	thread_row.build_row(timber,cement,masonry,tile_beds)
 	quay_steps()
@@ -104,8 +104,7 @@ func build_neighbours(timber: Texture2D,cement: Texture2D) -> void:
 	harbor_door.build(self)
 	add_child(bath_fence)
 	bath_fence.trellis()
-	rails.append(PackedVector3Array(bath_fence.FORK))
-	limits.append(Rect2(215.7,-132.5,6.6,4.8))
+	wall_boundary(PackedVector3Array(bath_fence.fork_edge))
 
 func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D = null,ground := Callable(),rock: Texture2D = null,f6_only := false) -> void:
 	aggregate = cement
@@ -214,6 +213,14 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			upper_entry(record.deck,record.lane)
 		if ground.is_valid() and record.lane in ["LN040","west_loop","ridge_link","tile_pass","bay_stairs","upper_bend","piano_lane","north_loop","LN143","LN098","LN029","four_steps","east_climb","east_ridge","east_upper"]:
 			leaves.scatter(record.lips,ground)
+		if record.lane=="LN011":
+			harbor_door.descent_finish(record.lips,aggregate)
+		if record.lane=="LN134" and record.has("route"):
+			preload("res://world/districts/west/LookoutBank.gd").corner(self,tile_beds)
+		if record.lane=="LN074" and DisplayServer.get_name()!="headless":
+			preload("res://world/districts/west/LookoutBank.gd").upper_siding(self,tile_beds)
+		if record.lane=="lookout_bend":
+			preload("res://world/districts/west/LookoutBend.gd").build(self,record)
 		if record.lane in ["LN039","LN039_upper"]:
 			# 학교 앞 큰 계단의 디딤돌과 담은 east/BigSteps.gd가 놓는다. 찻집 앞 난간만 여기서 그린다.
 			big_steps[record.lane] = record
@@ -243,6 +250,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var b := Vector3(lip[3],lip[5],-lip[4])
 			var slope := Vector3(lip[6],0,-lip[7])
 			var offset := slope*0.052-Vector3.UP*0.009
+			if record.lane=="lookout_bend":
+				continue
 			span(a+offset,b+offset,0.106,0.029,"nosing")
 		for xy: Array in record.get("trunks",[]):
 			if record.lane=="bath_path":
@@ -310,6 +319,8 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			var bend := preload("res://world/districts/harbor/PressBend.gd").new()
 			add_child(bend)
 			wall_boundary(bend.build(part_material,tile_beds,timber))
+			wall_boundary(bend.screen_edge)
+			bend.worn_steps(aggregate)
 		for points: Array in record.rails:
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
@@ -317,6 +328,11 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				for row: Array in points:
 					edge.append(Vector3(row[0],row[2],-row[1]))
 				wall_boundary(edge)
+				continue
+			if record.lane=="LN013" and points==record.rails[0]:
+				harbor_door.bend_verge(self,points)
+			if record.lane=="LN011" and points==record.rails[1]:
+				harbor_door.passage_rail(self,points)
 				continue
 			if record.lane=="east_steps" and points in [record.rails[0],record.rails[2]]:
 				# 위 골목 어귀. 손잡이와 막돌담은 east/HillEnd.gd가 놓는다.
@@ -330,7 +346,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
-				lookout_bed()
+				preload("res://world/districts/west/LookoutBank.gd").trail_verge(self,tile_beds,points)
 				continue
 			if (record.lane=="LN064" and points.size()==88) or (record.lane=="LN047" and points.size()>22 and absf(points[20][0]-89.256)<.02):
 				orchard_trail.join_stairs(self,record,points,record.lane=="LN064")
@@ -401,6 +417,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN071":
 			bath_sign(rails[-1])
 		if record.lane=="B1966":
+			preload("res://world/districts/west/LookoutBank.gd").plant(tile_beds)
 			porch(record.lips[-1])
 	var port_steps := preload("res://world/districts/harbor/PortSteps.gd").new()
 	add_child(port_steps)
@@ -437,6 +454,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 	leaves.finish(self)
 	if not f6_only:
 		build_outskirts(concrete,ground,extension,turn)
+		var bend_house := preload("res://world/districts/west/SchoolBendHouse.gd").new()
+		add_child(bend_house)
+		bend_house.build(self,timber)
+		preload("res://world/districts/west/SchoolLaneBank.gd").build(self,rock)
 	finish_hill()
 
 func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn: Array) -> void:
@@ -490,14 +511,8 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 	fence([[92.6,207.97,75.629],[93.05,208.05,75.629],[94.14,207.57,75.629],
 		[94.48,207.49,75.629],[94.52,207.125,75.629]],true)
 	lane_notices()
-	school_rail(extension,turn)
-	garden_wing(PackedVector3Array([Vector3(182.45,23.32,-153.97),Vector3(181.15,23.45,-154.2),
-		Vector3(180.4,23.79,-154.4),Vector3(179.62,24.29,-154.56)]))
-	garden_wing(PackedVector3Array([Vector3(185.82,23.14,-154.56),Vector3(187.18,23.17,-154.96),
-		Vector3(188.5,23.29,-155.38),Vector3(190,23.48,-156),Vector3(191.5,23.52,-156.45),
-		Vector3(193,23.58,-156.51),Vector3(194.5,23.55,-156.57),Vector3(196,23.49,-156.63),
-		Vector3(197.5,23.44,-156.69),Vector3(199,23.4,-156.75),Vector3(200.5,23.4,-156.81),
-		Vector3(202,23.41,-156.87)]))
+	var school_line := school_rail(extension,turn)
+	preload("res://world/districts/west/SchoolSideGate.gd").build(self,school_line)
 	forest_gate()
 	var stand := FruitStand.new()
 	add_child(stand)
@@ -998,45 +1013,8 @@ func lane_notices() -> void:
 		add_child(pot)
 		porch_pots.append(pot.position)
 
-# 관찰원 양쪽 문기둥과 낭떠러지 위의 청록색 울타리. 비탈 아래 차도와 높이가 다르다.
-func garden_wing(path: PackedVector3Array) -> void:
-	const STEEL := "44655d"
-	const STONE := "938979"
-	var bounds := Rect2(Vector2(path[0].x,path[0].z),Vector2.ZERO)
-	var at := path[0]
-	porch_pots.append(at)
-	var frame := Basis(Vector3.UP,.197)
-	for i in range(7):
-		piece(at+Vector3.UP*(i*.19-.031),Vector3(.412,.185,.407),STONE if i%3 else "8a8071",frame)
-	piece(at+Vector3.UP*.545,Vector3(.401,1.38,.4),"564e43",frame)
-	piece(at+Vector3.UP*1.239,Vector3(.484,.093,.48),"b8af9e",frame)
-	piece(at+Vector3.UP*.053,Vector3(.473,.21,.476),"777165",frame)
-	# 남빛 도기판의 해바라기 표식
-	piece(at+frame*Vector3(0,.925,.213),Vector3(.244,.244,.034),"304b55",frame)
-	for i in range(8):
-		var angle := TAU*i/8
-		var petal := Vector3(cos(angle),sin(angle),0)*.066
-		piece(at+frame*(Vector3(0,.925,.235)+petal),Vector3(.057,.023,.011),"edbc5b",frame*Basis(Vector3.BACK,angle))
-	piece(at+frame*Vector3(0,.925,.237),Vector3(.049,.049,.017),"e8dcb7",frame*Basis(Vector3.BACK,.785))
-	for i in range(1,path.size()):
-		var p := path[i]
-		var a := path[i-1]
-		bounds = bounds.expand(Vector2(p.x,p.z))
-		piece(p+Vector3.UP*.496,Vector3(.059,1.059,.059),STEEL)
-		piece(p+Vector3.UP*1.035,Vector3(.078,.044,.078),"82958b")
-		piece(p+Vector3.UP*.048,Vector3(.172,.285,.172),STONE)
-		span(a-Vector3.UP*.056,p-Vector3.UP*.056,.142,.334,STONE)
-		for y: float in [.214,.989]:
-			span(a+Vector3.UP*y,p+Vector3.UP*y,.053,.053,STEEL)
-		var bars := maxi(2,roundi(Vector2(p.x-a.x,p.z-a.z).length()/.137))
-		for j in range(1,bars):
-			var spot := a.lerp(p,float(j)/bars)
-			piece(spot+Vector3.UP*.602,Vector3(.021,.773,.021),"597b6c")
-	rails.append(path)
-	limits.append(bounds.grow(.54))
-
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
-func school_rail(extension: Array,turn: Array) -> void:
+func school_rail(extension: Array,turn: Array) -> PackedVector3Array:
 	var line := PackedVector3Array()
 	var bounds := Rect2()
 	var posts := [[178.39,27.,170],[178.31,27.13,172],[178.23,27.2,174],[178.14,27.21,176],
@@ -1046,6 +1024,7 @@ func school_rail(extension: Array,turn: Array) -> void:
 	posts.append_array(extension)
 	for row: Array in turn+posts:
 		line.append(Vector3(row[0],row[1],-row[2]))
+	line = preload("res://world/districts/west/SchoolSideGate.gd").lane_edge(line,turn.size())
 	var barrier := preload("res://world/districts/school/SchoolBarrier.gd").new()
 	add_child(barrier)
 	var edge := barrier.build(line,turn.size(),aggregate)
@@ -1054,6 +1033,7 @@ func school_rail(extension: Array,turn: Array) -> void:
 		bounds = bounds.expand(Vector2(p.x,p.z))
 	rails.append(edge)
 	limits.append(bounds.grow(.46))
+	return line.slice(6,14) if turn.size()>=15 else PackedVector3Array()
 
 # 고갯마루에서 계단으로 내려가는 방향. 길 안쪽에서 손잡이 아래에 보이게 단다.
 func bath_sign(path: PackedVector3Array) -> void:
@@ -1420,11 +1400,14 @@ func curb_face(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	for point: Vector3 in [a,b,c,a,c,d]:
 		curbs[key].add_vertex(point)
 
-func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115) -> void:
+func curb_run(path: PackedVector3Array,roof_lane: bool,top_height:=.115,end_height: float = -1.) -> void:
 	var prev := curb_section(path,0,roof_lane,top_height)
 	curb_face(prev[3],prev[2],prev[1],prev[0])
 	for i in range(1,path.size()):
-		var section := curb_section(path,i,roof_lane,top_height)
+		var h := top_height
+		if end_height>=0.:
+			h = lerpf(top_height,end_height,smoothstep(0.,float(path.size()-1),float(i)))
+		var section := curb_section(path,i,roof_lane,h)
 		for j in range(4):
 			var k := (j+1)%4
 			curb_face(prev[j],prev[k],section[k],section[j])
@@ -1451,6 +1434,8 @@ func fence(points: Array,entry := false,bank := false,farm := false,roof_lane :=
 		gate = [0,2]
 	rails.append(path)
 	limits.append(bounds.grow(0.35))
+	if roof_lane and path.size()>=19 and path[0].distance_squared_to(Vector3(146.42,37.70,-155.06))<.001 and DisplayServer.get_name()!="headless":
+		preload("res://world/districts/west/LookoutBend.gd").field_fence(self,path)
 	if fence_style!="":
 		lane_fence(path,fence_style=="mesh")
 		return
@@ -1585,36 +1570,6 @@ func orchard_corner() -> void:
 			add_child(plant)
 
 # LN143 끝단과 층계참 사이의 삼각형 턱. 화단 아래는 낮은 쪽 포장까지 받친다.
-func lookout_bed() -> void:
-	# 아랫골목 난간이 내려가는 동안 참은 수평이다. 계단 쪽에서 보이는
-	# 두 판의 톱니 모양 이음매를 수직 벽으로 닫고 끝 기둥을 받친다.
-	for row: Vector3 in [Vector3(149.18,.39,158.13),Vector3(149.582,.414,157.963),
-			Vector3(150.119,.66,157.856)]:
-		var depth := row.z-157.532
-		var middle := Vector3(row.x,36.509,-157.532-depth*.5)
-		lookout_walls.append(Rect2(row.x-row.y*.5,-row.z,row.y,depth).grow(.18))
-		piece(middle,Vector3(row.y,.961,depth),"938e80")
-		piece(middle+Vector3.UP*.505,Vector3(row.y-.003,.079,depth+.025),"9d9586")
-	var at := Vector3(148.67,37.848,-154.397)
-	var axes := Basis(Vector3.UP,-.138)
-	piece(at-Vector3.UP*.456,Vector3(1.15,.716,.69),"938e80",axes)
-	piece(at-Vector3.UP*.071,Vector3(1.11,.089,.671),"534332",axes)
-	for side: float in [-1.,1.]:
-		piece(at+axes*Vector3(0,-.048,.315*side),Vector3(1.18,.132,.089),"9d9586",axes)
-		piece(at+axes*Vector3(.542*side,-.048,0),Vector3(.094,.132,.544),"9d9586",axes)
-	var grass := HareBorder.new().build(false,false)
-	var flowers := HareBorder.new().build(true,false)
-	for i in 5:
-		var plant := MeshInstance3D.new()
-		plant.mesh = flowers if i==1 or i==3 else grass
-		plant.position = at+axes*Vector3((i-2)*.204,-.04,.107*cos(2.8*i))
-		plant.rotation.y = i*1.713
-		plant.scale = Vector3.ONE*(.86+.17*sin(i*2.))
-		plant.visibility_range_end = 48.
-		add_child(plant)
-		for side: float in [-1.,1.]:
-			porch_pots.append(at+axes*Vector3((i-2)*.225,-.446,.173*side))
-
 # 바다를 향한 계단. 손잡이는 경사에 맞추고 지주는 수직으로 세운다.
 func sea_fence(path: PackedVector3Array,continuous_base := false) -> void:
 	if continuous_base:
@@ -1655,9 +1610,37 @@ func bay_parapet(post: Vector3) -> void:
 		Vector3(110.99,30.09,-75.90),Vector3(111.48,30.04,-76.21),
 		Vector3(112.21,30.,-75.42)]))
 	# 마지막 꺾임은 철제 계단참 아래다. 지지벽만 남기고 보행 경계는 난간으로 옮긴다.
-	wall_boundary(edge.slice(0,-1))
-	wall_boundary(preload("res://world/buildings/HighWindows.gd").boundary())
-	curb_run(edge.slice(6,-1),false,.74)
+	wall_boundary(edge.slice(0,-3))
+	const Upper := preload("res://world/buildings/HighWindows.gd")
+	wall_boundary(Upper.boundary())
+	wall_boundary(PackedVector3Array([Upper.point(3.5,4.1,.02),Upper.point(3.5,4.1,.71),
+		Upper.point(5.05,4.1,.71),Upper.point(6.6,4.1,.71),Upper.point(6.6,4.1,.02)]))
+	# 철제 계단 앞에서는 아랫집 옆벽이 드러나도록 난간 밑으로 낮아진다.
+	for i in range(7,edge.size()-1):
+		var a := edge[i-1]
+		var b := edge[i]
+		var ha := lerpf(.54,.10,(i-7.)/5.)
+		var hb := lerpf(.54,.10,(i-6.)/5.)
+		var left := a+Vector3.UP*ha
+		var right := b+Vector3.UP*hb
+		span(left-Vector3.UP,right-Vector3.UP,.148,2.,"71736e")
+		span(left,right,.16,.04,"989992")
+	# N284. 기존 도로 높이를 따라 철계단 바깥의 콘크리트와 묵은 돌 띠를 잇는다.
+	var curb := edge.slice(7,12)
+	curb.append(Vector3(112.12,29.95,-76.82))
+	curb.append(Vector3(112.88,29.87,-77.51))
+	for i in range(1,curb.size()):
+		var a := curb[i-1]
+		var b := curb[i]
+		var along := (b-a).normalized()
+		var outward := Vector3.UP.cross(along).normalized()
+		var curb_axes := Basis(along,along.cross(outward),-outward)
+		var length := a.distance_to(b)
+		piece((a+b)*.5+outward*.104+Vector3.UP*.032,Vector3(length+.015,.106,.22),"948e82",curb_axes)
+		for j in 5:
+			var width := .147+.025*sin(7.*i+4.*j)
+			var p := a.lerp(b,(j+.5)/5.)+outward*(.212+width*.5)
+			piece(p+Vector3.UP*.015,Vector3(length*.2-.005,.101,width),["766e62","675c51","847462"][(i+j)%3],curb_axes)
 	# 아래에서 보이는 도로 단면을 덮고 담 너머에 아랫집 외벽 배관을 잇는다.
 	for i in range(1,edge.size()):
 		var drop := Vector3.DOWN*1.74
@@ -1722,6 +1705,9 @@ func port_barrier(points: Array) -> void:
 	finish_tubes(pipes,10)
 
 func bank_fence(path: PackedVector3Array) -> void:
+	if path.size()>1 and path[0].distance_to(Vector3(178.54,24.56,-148.61))<.1:
+		preload("res://world/districts/west/SchoolParking.gd").overlook(self,path)
+		return
 	var up := Vector3.UP
 	for i in range(path.size()):
 		var foot := path[i]
@@ -1757,6 +1743,9 @@ func farm_fence(path: PackedVector3Array) -> void:
 			span(prev+offset,p+offset,.037,.093,"896849")
 
 func blocked(at: Vector2,height: float) -> bool:
+	const TREE := preload("res://world/districts/west/LookoutBank.gd").BANK_TREE
+	if absf(height-TREE.y)<1.25 and at.distance_squared_to(Vector2(TREE.x,TREE.z))<.36*.36:
+		return true
 	if PianoFoot.AREA.has_point(at) and height<5. and PianoFoot.blocked(at):
 		return true
 	if absf(height-LemonBend.SEAT.y)<.6 and LemonBend.blocked(at):
@@ -1771,11 +1760,13 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if absf(at.x-60.8)<2.2 and absf(at.y+89.3)<1.9 and absf(height-33.6)<.8 and preload("res://world/districts/harbor/PortTerrace.gd").blocked(at):
 		return true
+	if absf(at.y+127.6)<1.6 and orchard_trail.edge_blocked(at):
+		return true
 	if absf(at.x-82.6)<.77 and absf(at.y+127.57)<1.:
 		for bed: Rect2 in ORCHARD_BEDS:
 			if bed.grow(.16).has_point(at):
 				return true
-	if absf(at.x-78.7)<4. and absf(at.y+117.5)<6. and harbor_door.blocked(at):
+	if absf(at.x-77.7)<5. and absf(at.y+117.5)<6. and harbor_door.blocked(at):
 		return true
 	if absf(at.x-70.84)<1.3 and preload("res://world/districts/harbor/HarborSeat.gd").blocked(at):
 		return true
@@ -1785,10 +1776,6 @@ func blocked(at: Vector2,height: float) -> bool:
 		return true
 	if absf(at.x-314.5)<9. and absf(at.y+282.5)<4.7 and thread_row.blocked(at):
 		return true
-	if absf(at.x-149.7)<1. and absf(at.y+157.8)<.6 and absf(height-36.7)<1.:
-		for wall in lookout_walls:
-			if wall.has_point(at):
-				return true
 	if QuayRise.AREA.has_point(at) and QuayRise.blocked(at,height):
 		return true
 	if at.x>270.84 and at.x<271.54 and at.y< -288.42 and at.y> -290.32:

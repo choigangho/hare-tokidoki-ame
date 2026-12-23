@@ -9,7 +9,9 @@ AXIS /= np.linalg.norm(AXIS)
 RIGHT = np.array([AXIS[1],-AXIS[0]])
 HALF = .737
 # 거리, 높이, 단 수. 현관 앞에서는 턱 없이 옆으로 비킬 수 있도록 한다.
-FLIGHTS = [(1.00,8.40,6.08,8.70,15), (10.02,12.55,8.70,10.55,10),
+# N245·257. 문 앞 두 단은 간격이 넓고 그 뒤부터 여섯 단이 이어진다.
+FLIGHTS = [(0.86,2.41,6.08,6.95,5), (6.90,7.69,6.95,7.15,1),
+           (7.69,8.12,7.15,7.35,1), (8.12,9.50,7.35,8.70,6), (10.02,12.55,8.70,10.55,10),
            (13.76,18.69,10.55,12.81,13)]
 START,END = .44,19.23
 
@@ -44,6 +46,8 @@ def lower(name,pos):
     if name=='R_conc_stair':
         hit &= ~((x<-.85)&(t>18.96))
     if name in ('W_ishizumi','W_kenchi','W_kiso','W_rc','T_ground','T_terrace'):
+        # N257 오른쪽 화단 밑의 옛 석축 한 면이 긴 참을 가로지르지 않게 한다.
+        hit |= (x>.4)&(x<1.32)&(t>5.71)&(t<FLIGHTS[1][0])
         # 서쪽 목조 주택의 옛 집터가 4번째 화단으로 튀어나오는 뿔을 새 석축 뒤로 묻는다.
         hit |= (x> -1.91)&(x<-.72)&(t>4.05)&(t<7.98)
         under = (x> -1.58)&(x<-.72)&(t>18.94)&(t<20.51)&(pos[:,1]<=13.16)
@@ -55,7 +59,7 @@ def lower(name,pos):
         hit |= (x>.4)&(x<1.63)&(t>10.4)&(t<12.43)
     if name=='T_ground':
         # 두 도로에서 갈라지는 기존 경사면의 뾰족한 모서리까지 화단 밑으로 묻는다.
-        hit |= (abs(x)<1.65)&(t>1.0)&(t<5.9)
+        hit |= (abs(x)<1.65)&(t>1.0)&(t<FLIGHTS[1][0])
         hit |= (x>.4)&(x<1.6)&(t>9.8)&(t<12.7)
 
     # B2395 욕실 창 밑 옛 경사로의 옹벽이 실외기와 배수로를 덮지 않게 한다.
@@ -80,6 +84,7 @@ def paving(z,mask,x0,y0,scale):
     here = (t>=START)&(t<=END)
     side = here&(abs(x)<.98)&(t>.92)&(t<18.8)
     # 아래 집 실외기 받침과 화단 앞쪽으로 파고들지 않게 한다.
+    side |= (t>.54)&(t<FLIGHTS[1][0])&(abs(x)>.52)&(abs(x)<1.9)
     side |= (t>1.1)&(t<5.2)&(x>1.27)&(x<3.94)
     side |= (t>1.)&(t<4.9)&(x<-.76)&(x> -2.9)
     # 윗집 돌담과 발판이 만나는 선까지 옛 집터의 보행 높이를 걷어낸다.
@@ -107,8 +112,9 @@ def build(groups):
             box(side*.674,(a+b)/2,h+.007,.124,b-a,.022,cap)
 
     last = START
-    for j,(a,b,lo,hi,n) in enumerate(FLIGHTS):
-        slab(last,a,lo)
+    for a,b,lo,hi,n in FLIGHTS:
+        if a>last:
+            slab(last,a,lo)
         last = b
         run,rise = (b-a)/n,(hi-lo)/n
         for i in range(n):
@@ -118,12 +124,15 @@ def build(groups):
             box(0,t,h-.052,2*HALF,.023,.101,cap)
             for offset in (.039,.060,.081):
                 box(0,t+offset,h+.001,1.19,.008,.003,seam)
+        # N256 입구 다섯 단은 콘크리트 담을 따라 오른 뒤 N257의 긴 참과 안쪽 담으로 이어진다.
+        if hi<=8.70:
+            continue
         # 동쪽 집 옆의 낙차를 따라 세우고 현관 앞에서는 끊는다.
         x = .665
         angle = np.arctan2(hi-lo,b-a)
         # B2395의 여닫이문은 참보다 네 단 아래에서 시작한다. 마지막 기둥과
         # 손잡이, 하부 턱을 같은 단에서 끝내고 문 앞은 옆으로 열어 둔다.
-        stop = n-4 if j==1 else n
+        stop = n-4 if a==10.02 else n
         end = a+stop*run
         mid = lo+(stop+1)*rise/2
         length = np.hypot(stop*run,stop*rise)
@@ -187,6 +196,8 @@ def beds():
     for sign,count,start in [(-1,6,1.25),(1,4,2.15)]:
         for i in range(count):
             t = start+(i+.5)*1.12
+            if t<7.2:
+                continue
             yield sign*1.154,t,1.12,float(level(t))+.185
 
 

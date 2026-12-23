@@ -41,7 +41,10 @@ varying vec2 bank_profile;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	// F6 두 계단 사이의 흙이 빗물관 아래 돌 포장을 뚫지 않게 한다.
-	if (p.x>88.95 && p.x<95.85 && p.z< -72.37 && p.z> -78.65) {
+	if (soil && p.x>87.9 && p.x<90.1 && p.z< -71.9 && p.z> -74.1) {
+		// N288 돌계단의 첫 참 아래로 지면 격자를 내린다.
+		VERTEX.y -= max(0.,p.y-31.08);
+	} else if (p.x>88.95 && p.x<95.85 && p.z< -72.37 && p.z> -78.65) {
 		vec2 rel = p.xz-vec2(93.251,-74.317);
 		float side = dot(rel,vec2(.768842,-.639439));
 		float run = dot(rel,vec2(-.639439,-.768842));
@@ -521,6 +524,30 @@ void fragment() {
 		float blend = smoothstep(.06,.96,worn+(noise-.28)*1.05+(grain-.27)*.76);
 		vec3 earth = vec3(.367,.283,.208)*(.21+rough*.77+grit*.48);
 		base = mix(base,earth,blend*upward*min(1.,worn*6.));
+		// N149. 교문에서 넓어지는 다진 흙 운동장. 관찰원과 벤치 아래는 잔디를 남긴다.
+		if (ground_pos.x>181. && ground_pos.x<229. && ground_pos.y< -152. && ground_pos.y> -199. && bank_profile.x>22.8) {
+			vec2 yard_m = vec2(ground_pos.x,-ground_pos.y);
+			float west = yard_m.x-191.3-.16*(yard_m.y-164.);
+			float east = 221.8-yard_m.x-.13*(yard_m.y-166.);
+			float south = yard_m.y-159.1-.09*(yard_m.x-190.);
+			float north = 191.6+.21*(yard_m.x-194.)-yard_m.y;
+			float apron = min(min(west,east),min(south,north));
+			float along = clamp((yard_m.y-154.)/8.,0.,1.);
+			float mouth = path_distance(yard_m,vec2(184.65,154.35),vec2(193.,163.4));
+			float corner = min(5.1-abs(yard_m.x-189.35),4.7-abs(yard_m.y-161.7));
+			apron = max(max(apron,corner),min(1.68+along*3.55-mouth,yard_m.y-153.45));
+			float scuff = texture(earth_tex,ground_pos*.102).r;
+			float dust = smoothstep(-.65,1.05,apron+1.7*(scuff-.28)+.88*(grain-.25));
+			float fleck = clamp(.68+.43*noise+.54*grain+.22*scuff,.68,1.24);
+			vec3 sand = vec3(.445,.363,.266)*fleck;
+			sand *= clamp(.89+.46*scuff,.83,1.12);
+			sand *= 1.-.105*worn-.13*(1.-smoothstep(.1,2.4,apron));
+			// 교문 안쪽의 닳은 포장에는 마사토가 덮인 자국이 불규칙하게 남는다.
+			float seam_m = yard_m.y-156.7+.24*(yard_m.x-185.)+1.8*(noise-.26)+.9*(grain-.25);
+			vec3 sealed = vec3(.128,.127,.124)*(.62+grain+.54*noise);
+			sand = mix(sealed,sand,smoothstep(-.65,.75,seam_m));
+			base = mix(base,sand,dust*upward*smoothstep(22.8,23.21,bank_profile.x));
+		}
 		// 신사 아랫마당은 비로 쓸어 둔 밝은 모래. 두 자리가 맞닿은 선은 지운다.
 		if (has_sand && ground_pos.x>253. && ground_pos.x<306. && ground_pos.y< -193. && ground_pos.y> -223.) {
 			vec2 p = ground_pos+.10*sin(ground_pos.yx*2.3);
@@ -545,6 +572,44 @@ void fragment() {
 			base = mix(base,vec3(.19,.184,.168),.45);
 			base *= 1.-(.31+q.y*1.95)*ring*visible;
 			base *= .63+.37*smoothstep(0.,.014+width,joint);
+		}
+	}
+	// B2432 앞 교차로는 보도까지 같은 포장색이 번지지 않게 차도 안에서만 어둡게 한다.
+	if (!soil && has_asphalt && UV.y< -511. && ground_pos.x>178. && ground_pos.x<222.) {
+		vec2 junction = ground_pos-vec2(199.83,-45.39);
+		float along = dot(junction,vec2(.735,-.678));
+		float crossway = dot(junction,vec2(.678,.735));
+		float amount = (1.-smoothstep(10.,18.,abs(along)))*(1.-smoothstep(5.,7.25,abs(crossway)));
+		base *= mix(vec3(1.),vec3(.49,.59,.72),amount);
+		// N312에서 보이는 둥근 끝을 N319 신호등과 건널목까지 잇는 낮은 판석 보도.
+		vec2 tip = ground_pos-vec2(192.56,-47.47);
+		float edge = length(vec2(max(tip.x-.12*clamp(tip.y,0.,1.),0.),min(tip.y,0.)))-1.16;
+		edge = max(edge,-tip.x*.92-tip.y-3.22);
+		edge = max(edge,tip.x+.65*tip.y-2.43);
+		edge = max(edge,tip.x+.99*tip.y-3.37);
+		edge = max(edge,-tip.x-4.43);
+		edge = max(edge,crossway+5.64);
+		float px = max(.005,fwidth(edge));
+		float fleck = texture(asphalt,ground_pos*1.24).r;
+		vec2 slab = vec2(along,crossway)/vec2(.58,.39);
+		vec2 seam = abs(fract(slab+.5)-.5);
+		vec2 fill = smoothstep(vec2(.006),vec2(.024)+fwidth(slab),seam);
+		vec3 paving = vec3(.152,.158,.164)*(.68+fleck*1.53)*(.78+.22*fill.x*fill.y);
+		base = mix(base,paving,1.-smoothstep(-px,px,edge));
+		base = mix(base,vec3(.26,.26,.25),1.-smoothstep(.05,.074+px,abs(edge)));
+	}
+	// N312 두 선로 사이의 덧씌운 아스팔트. 레일 위 금속판은 RailFinish에서 처리한다.
+	if (!soil && has_asphalt && upward>.85 && ground_pos.x>182. && ground_pos.x<202. && ground_pos.y< -47. && ground_pos.y> -69.) {
+		vec2 rel = ground_pos-vec2(192.35,-56.16);
+		float s = dot(rel,vec2(.816,-.577));
+		float d = dot(rel,vec2(-.577,-.816));
+		float edge = abs(s+.54)-3.23;
+		if (edge<.6 && d> -2.5 && d<9.) {
+			float grit = texture(asphalt,ground_pos*.78).r;
+			float fade = smoothstep(-2.5,-1.3,d)*(1.-smoothstep(7.8,9.,d));
+			float band = 1.-smoothstep(.055,.07+fwidth(s),abs(edge));
+			vec3 asphalt_tone = vec3(.076,.083,.094)*clamp(.43+grit*3.,.61,1.39);
+			base = mix(base,mix(asphalt_tone,vec3(.56,.327,.048),band),fade*(1.-smoothstep(.42,.6,edge)));
 		}
 	}
 	ALBEDO = base*(1.0-occlusion*vec3(0.96,0.94,0.88));

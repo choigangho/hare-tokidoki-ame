@@ -15,7 +15,7 @@ const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
 const GLOSS := "1#b9b9b4"
 const STUCCO := "2#8f8a7d"
-const LAP := "3#4b3527"
+const LAP := "3#3b302a"
 const SLAT := "4#5a3b27"
 const PLASTER := "2#a39f93"
 const BRICK := "5#c4beb0"
@@ -29,6 +29,7 @@ var gothic := FontFile.new()
 # 눈높이 1.5 m로 잰 높이를 1.87 m로 고치는 배율. 바닥에 놓는 물건은 low()를 부른 뒤 놓는다.
 var tall := 1.
 var wall := Transform3D.IDENTITY
+var waiting := []
 
 func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	grain = village.surface_texture("Concrete048")
@@ -222,6 +223,14 @@ func close(label: String) -> void:
 	for i in range(before,get_child_count()):
 		get_child(i).name = label+str(i)
 		(get_child(i) as GeometryInstance3D).visibility_range_end = 140.
+	if not waiting.is_empty():
+		var goods := HareStreetProps.new()
+		goods.name = label+"Props"
+		add_child(goods)
+		for item: Array in waiting:
+			goods.put(item[0],item[1],item[2])
+		goods.finish()
+		waiting.clear()
 
 func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> void:
 	b(x+w*.5,(low+high)*.5,z,w-.05,high-low,.03,tint)
@@ -231,10 +240,28 @@ func shutter(x: float,w: float,low: float,high: float,tint: String,z:=.075) -> v
 	b(x+w*.5,low+.72,z+.028,.16,.028,.02,"55544e")
 	b(x+w*.5,high+.13,z+.045,w+.06,.27,.17,PIPE)
 
+# 함께 쓰는 거리 소품을 벽 좌표에 놓는다. 벽의 높이 배율은 받지 않는다. close()가 한꺼번에 만든다.
+func place_prop(key: String,at: Vector3,turn := 0.,tint := "ffffff") -> void:
+	waiting.append([key,Transform3D(wall.basis.orthonormalized()*Basis(Vector3.UP,turn),wall*at),tint])
+
+func shine(from: Vector2,to: Vector2,z: float,tint: String,strength: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(tint)
+	mat.emission_enabled = true
+	mat.emission = Color(tint)
+	mat.emission_energy_multiplier = strength
+	var box := BoxMesh.new()
+	box.size = Vector3(to.x-from.x,to.y-from.y,.012)
+	box.material = mat
+	var node := MeshInstance3D.new()
+	node.name = "DrugLight"
+	node.mesh = box
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((from.x+to.x)*.5,(from.y+to.y)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
 func cooler(x: float,y: float,z: float) -> void:
-	b(x,y,z,.78,.56,.29,"cfcbbd")
-	for i in 7:
-		b(x-.12,y-.19+i*.063,z+.15,.46,.016,.012,"8b897f")
+	place_prop("ac_round",Vector3(x,y-.28/wall.basis.y.length(),z),0.,"e9e6dc")
 	for side: float in [-1,1]:
 		b(x+side*.3,y-.33,z,.05,.1,.34,IRON)
 
@@ -432,6 +459,10 @@ func record_row(house: Dictionary) -> void:
 	b(2.12,1.25,.19,.10,2.42,.07,"5f605a")
 	# 왼쪽 위의 덧댄 판
 	b(1.12,4.55,.19,1.0,1.5,.02,"1#bdb9ab")
+	# 원본처럼 처마 위에 글자를 띄워 붙인다. 가게 이름은 지어냈다.
+	block("汐音レコード",2.30,3.22,.215,.27,"33302c",10)
+	raised("カセット  音楽テープ",2.28,3.62,.215,.105,"4a4640")
+	paint("音盤・楽譜・ビデオソフト",2.14,2.785,.396,.135,"2f5b4a")
 	# 미장한 셔터집: 좁은 창살문, 셔터, 실외기 두 대가 놓인 창
 	var x0 := split
 	var ww := w-split
@@ -447,6 +478,11 @@ func record_row(house: Dictionary) -> void:
 	for x: float in [x0+.29,x0+1.11]:
 		b(x,1.12,.115,.045,2.2,.05,"8f918b")
 	shutter(x0+1.24,ww-1.36,.05,2.24,SHUTTER,.09)
+	# 셔터에 붙인 휴업 안내
+	b(x0+ww*.70,1.34,.150,.27,.32,.02,"2b2725")
+	b(x0+ww*.70,1.34,.162,.22,.27,.006,"e6e2d6")
+	paint("休業中",x0+ww*.70,1.38,.168,.062,"a3422f")
+	b(x0+ww*.70,1.27,.167,.15,.010,.004,"77736a")
 	b(x0+ww*.55,4.42,.075,2.5,.98,.05,PANE)
 	for i in 4:
 		b(x0+ww*.55-1.23+i*.82,4.42,.11,.05,1.0,.05,"6e6b62")

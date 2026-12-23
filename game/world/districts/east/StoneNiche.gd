@@ -65,7 +65,7 @@ func round_wall() -> void:
 			normals[i] = -normals[i]
 	const ROWS := 13
 	const BATTER := .62
-	for band: Array in [[-99.,-5.95,Vector3(.27,.205,.175),Vector3(.52,.42,.365),"RoundWallPink"],[-5.95,99.,Vector3(.20,.160,.115),Vector3(.43,.36,.27),"RoundWallTan"]]:
+	for band: Array in [[-99.,-5.95,Vector3(.35,.285,.255),Vector3(.66,.555,.50),"RoundWallPink"],[-5.95,99.,Vector3(.30,.255,.195),Vector3(.57,.495,.385),"RoundWallTan"]]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var ids := []
@@ -167,10 +167,11 @@ func niche() -> void:
 	skin(STEP_A,-.05,[[ledge,-4.50],[ledge_back,-4.95]],false,.02,"NicheLedgeEast")
 	var high := func(_a: float) -> float: return 12.0
 	skin(EDGE_A,-.02,[[ledge,-4.60],[high,-5.02]],false,.07,"NicheBack")
-	var back := get_node("NicheBack") as MeshInstance3D
-	var mat := back.material_override as ShaderMaterial
-	mat.set_shader_parameter("rock_dark",Vector3(.15,.105,.060))
-	mat.set_shader_parameter("rock_light",Vector3(.40,.30,.18))
+	for item: Array in [["NicheBack",Vector3(.25,.190,.120),Vector3(.52,.42,.275)],
+			["NicheLedge",Vector3(.29,.245,.185),Vector3(.56,.48,.365)],["NicheLedgeEast",Vector3(.27,.225,.165),Vector3(.52,.44,.33)]]:
+		var mat := (get_node(item[0] as String) as MeshInstance3D).material_override as ShaderMaterial
+		mat.set_shader_parameter("rock_dark",item[1])
+		mat.set_shader_parameter("rock_light",item[2])
 	# 비석 넷과 그 앞의 검은 돌
 	for item: Array in [[-3.65,.24,.80],[-3.10,.27,.88],[-2.55,.25,.74],[-1.98,.24,.82]]:
 		var a: float = item[0]
@@ -197,7 +198,7 @@ func niche() -> void:
 
 # 돌단 옆으로 오르는 막돌 계단 다섯 단. 위는 울타리로 막힌 자리라 걷지 않는다.
 func stairs() -> void:
-	var tones := ["2#958768","2#887a5e","2#a29374","2#7f7258"]
+	var tones := ["2#6f6858","2#625b4c","2#787060","2#5a5446","2#6b5f50"]
 	for k in 5:
 		var d := -3.10-k*.29
 		var y := ground(-1.1,d)
@@ -205,13 +206,24 @@ func stairs() -> void:
 		var a := STEP_A+.02
 		var part := 0
 		while a<STEP_END-.08:
-			var w := minf(rng.randf_range(.34,.55),STEP_END-a)
-			b(a+w*.5,y+rise*.5-.04+rng.randf_range(-.012,.012),d-.18,w-.018,rise+.08,.40+rng.randf()*.05,tones[(k+part)%4])
+			# 디딤돌은 크기와 앞선이 제각각이다. 밑에는 작은 돌을 괸다(N238 H315).
+			var w := minf(rng.randf_range(.24,.58),STEP_END-a)
+			if STEP_END-a-w<.14:
+				w = STEP_END-a
+			var turn := Basis(Vector3.UP,rng.randf_range(-.10,.10))*Basis(Vector3.BACK,rng.randf_range(-.05,.05))
+			var cap := rng.randf_range(.10,.14)
+			var out := rng.randf_range(-.035,.035)
+			piece(wall*Vector3(a+w*.5,y+rise-cap*.5+rng.randf_range(-.018,.012),d-.18+out),Vector3(w-.012,cap,.42),tones[(k*2+part)%5],wall.basis*turn)
+			var under := a
+			while under<a+w-.05:
+				var small := minf(rng.randf_range(.13,.24),a+w-under)
+				b(under+small*.5,y+(rise-cap)*.5-.03,d-.20+rng.randf_range(-.02,.02),small-.018,rise-cap+.04,.36,tones[rng.randi()%5])
+				under += small
 			a += w
 			part += 1
 	# 계단 양옆의 큰 돌
 	for item: Array in [[STEP_END+.10,-3.4,.34],[STEP_END+.14,-3.85,.72],[STEP_END+.12,-4.3,1.05]]:
-		b(item[0],ground(-.5,item[1])+(item[2] as float)*.5-.05,item[1],.26,item[2]+.1,.46,tones[rng.randi()%4])
+		b(item[0],ground(-.5,item[1])+(item[2] as float)*.5-.05,item[1],.26,item[2]+.1,.46,tones[rng.randi()%5])
 	guard_line(Vector2(STEP_A+.1,-3.02),Vector2(STEP_END+.1,-3.02))
 	guard_line(Vector2(STEP_END+.1,-3.02),Vector2(STEP_END+.2,-4.2))
 	guard_line(Vector2(STEP_A,-3.02),Vector2(STEP_A,-3.86))

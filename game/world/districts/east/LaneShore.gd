@@ -5,6 +5,7 @@ const HIGH_LANE := 2.38
 const LOW_LANE := 2.31
 const STACK := "brick"
 const ASH := "ash"
+const CEMENT := "cement"
 const CREAM := "cream"
 const RIBTAN := "ribtan"
 const PEBBLE := "pebble"
@@ -12,12 +13,19 @@ const SHADE := "3a332e"
 const EDGING := "574a4f"
 const MULLION := "6f6a62"
 const CLOTH := "b9c4b4"
+const GROOVED := "grooved_tin"
 const SEA := "3f93a8"
 
 func source(skin: String) -> Array:
 	match skin:
 		STACK:
 			return ["p_siding_stone",.62,"f3dfb2"]
+		CEMENT:
+			return ["p_conc_broom",1.4,"cbc6b8"]
+		MOSS:
+			return ["p_conc_broom",1.3,"a9ac8a"]
+		GROOVED:
+			return ["p_tin_rust",1.3,"d8d8d2"]
 		ASH:
 			return ["p_mortar_spray",2.4,"8e8c85"]
 		CREAM:
@@ -63,9 +71,8 @@ func closed_shop(house: Dictionary,height: Callable) -> void:
 	clad(1.0,SEAM,-.35,TOP,FACE,ASH)
 	b(1.02,2.6,.18,.10,5.9,.12,"6d675d")
 	b(1.38,1.05,.20,.62,2.1,.10,"85827a")
-	b(1.42,1.42,.31,.30,.36,.14,"a9a598")
-	b(1.42,1.44,.385,.20,.17,.012,"4d5554")
-	pipe([Vector3(1.42,1.24,.30),Vector3(1.42,.02,.30)],.022,PVC)
+	put("meter_box",1.42,1.42,.25,"e6dfcc")
+	tubing([Vector3(1.42,1.02,.29),Vector3(1.42,.02,.29)],.020,"8f8b80")
 	pipe([Vector3(1.18,5.9,.23),Vector3(1.18,.02,.23)],.044,"8f8b80")
 	b(2.95,.99,.14,2.52,2.06,.04,SHADE)
 	for i in 3:
@@ -217,10 +224,7 @@ func tatami(house: Dictionary,height: Callable) -> void:
 		var a: float = posts[i]
 		var wide: float = posts[i+1]-a
 		var mid := a+wide*.5
-		# 커튼 주름은 앞뒤로 2 cm씩 어긋난다.
-		var folds := roundi(wide/.042)
-		for k in folds:
-			b(a+(k+.5)*wide/folds,1.20,.165+.010*(k%2),wide/folds,1.44,.014,["5f6456","575c4f","686b5c"][(k*2+i)%3])
+		drapery(a,a+wide,.48,1.92,.178,i)
 		b(mid,.22,.19,wide-.05,.46,.03,"77736d")
 		b(mid,.47,.205,wide,.05,.05,MULLION)
 		b(mid,1.93,.205,wide,.06,.05,MULLION)
@@ -320,6 +324,7 @@ func diner(w: float,from: float,top: float,height: Callable) -> void:
 	b(1.8+w*.5,top+.04,.08,w-from+.2,.10,.26,"6b665e")
 	var mid := (from+w)*.5+.05
 	b(mid,1.0,.15,w-from-.24,2.08,.05,"2a2422")
+	b(mid,.14,.20,w-from-.12,.44,.07,"57524a")
 	for i in 4:
 		b(from+.28+i*.42,1.12,.19,.36,1.60,.02,"4b4a42" if i%2 else "524f46")
 		b(from+.07+i*.42+.0,1.0,.21,.05,2.04,.05,"3c2c25")
@@ -327,16 +332,60 @@ func diner(w: float,from: float,top: float,height: Callable) -> void:
 	block("月見食堂",mid+.10,2.22,.478,.19,"e4e0d2",5)
 	disc(Vector3(from+.30,2.22,.478),.085,.01,"e4e0d2")
 	disc(Vector3(from+.335,2.24,.482),.070,.01,"231f1e")
-	piece(wall*Vector3(mid,2.62,.50),Vector3(w-from+.05,.035,.80),"8d9190",wall.basis*Basis(Vector3.RIGHT,.24))
-	b(from+.20,1.38,.27,.28,.38,.20,"b5b2a4")
+	tin_awning(from-.02,w+.03)
+	put("meter_box",from+.20,1.46,FACE+.06,"d8d3bf")
+	pipe([Vector3(from+.20,1.24,.24),Vector3(from+.20,.04,.24)],.018,"8c877b")
+	pipe([Vector3(from+.06,6.3,.21),Vector3(from+.06,2.86,.21)],.036,"b9b6aa")
+	pipe([Vector3(from+.20,3.6,.20),Vector3(from+.20,1.86,.20)],.018,"8c877b")
 	window(4.72,3.42,1.02,1.05,FACE,"3a3633")
 	# 음식 견본을 넣는 낮은 진열대
 	b(mid+.18,stand(mid+.18,.46,height)+.32,.46,.98,.64,.44,"30271f")
-	b(mid+.18,.80,.44,.94,.36,.40,"77796f")
-	rod(Vector3(mid-.29,.96,.42),Vector3(mid+.65,.96,.42),.19,"8a8c80")
-	for i in 3:
-		b(mid-.12+i*.30,.34,.685,.24,.30,.008,["cdbf9d","d9d6ca","a9b6b0"][i])
+	sample_case(mid+.18)
+	put("broom_set",w-.22,.02,FACE+.02)
 	close("ShoreDiner_")
+
+# 골이 진 함석 차양. 벽에서 앞으로 기울고 아래에서 쇠 받침 둘이 받친다.
+func tin_awning(x0: float,x1: float) -> void:
+	const BACK := Vector2(2.74,.12)
+	const EDGE := Vector2(2.52,.92)
+	var count := roundi((x1-x0)/.0375)
+	var last := Vector2(x0,0.)
+	for i in range(1,count+1):
+		var next := Vector2(lerpf(x0,x1,float(i)/count),.011*sin(PI*i*.5))
+		var top_ := [Vector3(last.x,EDGE.x+last.y,EDGE.y),Vector3(next.x,EDGE.x+next.y,EDGE.y),Vector3(next.x,BACK.x+next.y,BACK.y),Vector3(last.x,BACK.x+last.y,BACK.y)]
+		var uv := [Vector2(last.x,.83),Vector2(next.x,.83),Vector2(next.x,0),Vector2(last.x,0)]
+		quad(top_,uv,GROOVED)
+		var under := [top_[1],top_[0],top_[3],top_[2]]
+		quad(under.map(func(p: Vector3) -> Vector3: return p-Vector3(0,.004,0)),[uv[1],uv[0],uv[3],uv[2]],GROOVED)
+		last = next
+	b((x0+x1)*.5,EDGE.x-.035,EDGE.y-.03,x1-x0,.035,.035,"6d6a62")
+	for x: float in [x0+.10,x1-.10]:
+		bar(Vector3(x,2.30,FACE),Vector3(x,EDGE.x-.04,EDGE.y-.05),.022,"6d6a62")
+
+# 둥근 유리 덮개를 씌운 음식 견본 진열대. 접시와 차림은 지어낸 것이다.
+func sample_case(x: float) -> void:
+	const Z := .44
+	const SIDES := 10
+	b(x,.665,Z,1.0,.05,.46,"4a3a2c")
+	b(x,.70,Z,.92,.02,.38,"d8cdb0")
+	for i in 5:
+		var at := Vector3(x-.36+i*.18,.725,Z+.05+.05*(i%2))
+		rod(at,at+Vector3(0,.016,0),.068,["ece6d6","34414a","ece6d6","7a3b2c","ece6d6"][i])
+		rod(at+Vector3(0,.016,0),at+Vector3(0,.04,0),.046,["b9762f","d9d2b8","5f7a3c","c9973f","a4482f"][i])
+	for i in 4:
+		b(x-.33+i*.22,.84,Z-.12,.17,.12,.008,["efe7d0","e2c98a","efe7d0","d9b7a0"][i])
+	# 유리는 살만 두고, 앞쪽으로 둥글게 휜 어두운 테를 두른다.
+	for side: float in [-.48,0.,.48]:
+		var arc := []
+		for k in SIDES+1:
+			var turn := PI*.5*k/SIDES
+			arc.append(Vector3(x+side,.70+.30*sin(turn),Z-.18+.38*cos(turn)))
+		for k in SIDES:
+			bar(arc[k],arc[k+1],.018,"8a8c80")
+	b(x,1.0,Z-.18,1.0,.025,.03,"8a8c80")
+	b(x,.71,Z+.20,1.0,.025,.03,"8a8c80")
+	for i in 3:
+		flyer(x-.30+i*.30,.36,Z+.246,.22,.31,[Vector2i(2,2),Vector2i(4,3),Vector2i(1,2)][i],.02*(i-1))
 
 # --- 서쪽 ---------------------------------------------------------------
 
@@ -387,9 +436,7 @@ func blue_awning(house: Dictionary,height: Callable,village: Node3D) -> void:
 		window(x,5.50,1.20,.84,FACE,"5d5a53")
 	# 북쪽 모서리의 굵은 배관과 계량기
 	pipe([Vector3(5.30,4.3,.22),Vector3(5.30,2.9,.22),Vector3(5.24,2.7,.34),Vector3(5.32,2.35,.24),Vector3(5.32,.05,.24)],.050,"8c877b")
-	b(5.36,1.12,.26,.26,.34,.17,"c3b7ad")
-	b(5.36,1.18,.35,.17,.13,.012,"4d5554")
-	b(5.36,.86,.25,.28,.16,.14,"b8aca2")
+	put("meter_gas",5.40,.42,FACE+.04,"efe2dc")
 	bundle(.2,w,2.90,.17)
 	leaves(.20,.44,.62,40,height)
 	var low := stand(4.86,.42,height)
@@ -518,13 +565,10 @@ func stucco(house: Dictionary,height: Callable,village: Node3D) -> void:
 	disc(Vector3(6.50,.74,.235),.032,.05,"b9b9b2")
 	b(6.80,-.10,.36,.90,.14,.44,"8a8880")
 	# 전기·가스 계량기와 배관
-	b(7.38,1.78,.24,.22,.40,.16,"6b6f70")
-	b(7.38,1.80,.325,.15,.24,.012,"9aa3a2")
-	pipe([Vector3(7.38,1.58,.20),Vector3(7.38,.05,.20)],.022,"57544f")
+	put("meter_box",7.38,1.78,FACE+.02,"b9bcbb")
+	tubing([Vector3(7.38,1.36,.19),Vector3(7.38,.05,.19)],.020,"57544f")
 	pipe([Vector3(7.62,6.2,.22),Vector3(7.62,3.0,.22),Vector3(7.70,2.7,.22),Vector3(7.70,.05,.22)],.050,"57524b")
-	b(6.17,.66,.31,.24,.32,.18,"d2cfc6")
-	b(6.17,.72,.405,.16,.11,.012,"5b615f")
-	pipe([Vector3(6.10,.84,.31),Vector3(6.10,1.06,.31),Vector3(6.36,1.06,.24),Vector3(6.36,.05,.24)],.026,"77797a")
+	put("meter_gas",6.20,.02,FACE+.02)
 	upper(w)
 	close("ShoreStucco_")
 	garden_bed(height,village)
@@ -608,6 +652,7 @@ func garden_bed(height: Callable,village: Node3D) -> void:
 func pave(height: Callable,left: Array,right: Array,first: float,final: float,lids: Array,edge:=MOSS,rise:=0.) -> void:
 	wall = Transform3D.IDENTITY
 	const GUTTER := .60
+	const SEAM := .07
 	var cache := {}
 	var last := []
 	var run := 0.
@@ -618,12 +663,17 @@ func pave(height: Callable,left: Array,right: Array,first: float,final: float,li
 		var c := Vector2(edge_x(right,y),-y)
 		var row := []
 		var middle := level(a.lerp(c,.5),height,cache)
-		for t: Vector2 in [a,a.move_toward(c,GUTTER),a.lerp(c,.4),a.lerp(c,.6),c.move_toward(a,GUTTER),c]:
+		# 벽 밑 콘크리트 띠, 이끼 낀 이음, 판석 순서로 놓는다.
+		for t: Vector2 in [a,a.move_toward(c,GUTTER-SEAM),a.move_toward(c,GUTTER),a.lerp(c,.4),a.lerp(c,.6),c.move_toward(a,GUTTER),c.move_toward(a,GUTTER-SEAM),c]:
 			row.append(Vector3(t.x,clampf(level(t,height,cache),middle-.03,middle+.03)+.022+rise*clampf((25.-y)/2.5,0.,1.),t.y))
+		for k: int in [0,1,6,7]:
+			row[k].y += .014
 		if i>0:
-			var next := run+(row[2] as Vector3).distance_to(last[2])
-			for k in 5:
-				var skin: String = edge if k==0 or k==4 else SLAB
+			var next := run+(row[3] as Vector3).distance_to(last[3])
+			for k in 7:
+				var skin: String = [CEMENT,MOSS,SLAB,SLAB,SLAB,MOSS,CEMENT][k]
+				if skin==CEMENT and edge!=MOSS:
+					skin = edge
 				var u0 := a.distance_to(Vector2(row[k].x,row[k].z))
 				var u1 := a.distance_to(Vector2(row[k+1].x,row[k+1].z))
 				quad([row[k],row[k+1],last[k+1],last[k]],[Vector2(u0,next),Vector2(u1,next),Vector2(u1,run),Vector2(u0,run)],skin)

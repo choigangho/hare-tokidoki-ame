@@ -14,7 +14,6 @@ const BRICKS := "red_brick"
 const TARMAC := "tarmac"
 const CMU := "cmu"
 const RUST := "rust_board"
-const KAWARA := "kawara"
 const PIER := "6b4738"
 const DUSK := "343b3d"
 const PALE := "d6d3c8"
@@ -181,8 +180,9 @@ func sash(x: float,y: float,w: float,h: float,count: int,z: float,seed_index: in
 		for v: float in [-.02,.52]:
 			b(x,y-h*.5+v,z+.30,w+.10,.03,.03,"2d2826")
 		b(x,y-h*.5-.06,z+.18,w+.12,.05,.30,"3a302b")
-		for i in 5:
-			b(x-w*.4+i*w*.2,y-h*.5+.05,z+.20,.20,.15,.17,["7b4a35","5f6b45","6d7a4c","8a5a40"][rng.randi()%4])
+		var pots := maxi(1,floori(w/.72))
+		for i in pots:
+			put("planter_flowers" if rng.randf()<.6 else "planter_empty",x+(i-(pots-1)*.5)*.70,y-h*.5-.03,z+.18,["b9785c","d8c9b0","a0694f"][rng.randi()%3],0.,.92)
 
 # 작은 차양
 func brow(x: float,y: float,w: float,out: float,tint: String) -> void:
@@ -311,9 +311,7 @@ func brick_front(height: Callable) -> void:
 	b(7.45,1.45,FACE+.06,.30,.44,.12,"8d918d")
 	# 화분과 낮은 차림판
 	for item: Array in [[.35,.30],[6.02,.26],[7.45,.24]]:
-		b(item[0],.17,.42,item[1],.30,item[1],"7a4a35")
-		for k in 4:
-			b(item[0]+[-.07,.08,.02,-.04][k],.42+.07*k,.42+[.05,-.05,.07,-.07][k],.16,.17,.16,["4f6b3c","5f7d45","456036","6b8a4e"][k])
+		put("pot_geranium" if item[0]>6. and item[0]<7. else "pot_aloe",item[0],.02,.42,"e8c9b4",item[0]*1.7)
 		stand(item[0],.42,height)
 	b(5.35,.48,.48,.46,.86,.04,"3a2a22")
 	b(5.35,.50,.505,.36,.66,.012,"27302c")

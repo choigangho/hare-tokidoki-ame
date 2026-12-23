@@ -198,7 +198,14 @@ func porch(height: Callable) -> void:
 		disc(Vector3(.80,item[0],.062),.08,.004,item[2])
 	stand(.2,.0,height)
 	stand(.95,.0,height)
-	# 화분과 우산꽂이
+	# 울타리 앞의 긴 토분, 기둥 옆 고깔, 문 옆 우산꽂이
+	line(FRONT_WEST,FRONT_EAST,STREET)
+	for q: float in [.93,-1.0]:
+		put("planter_flowers",42.82,.02,q,"b9694a",PI*.5)
+	put("cone",43.12,.02,1.58)
+	stand(43.12,1.58,height)
+	put("umbrella_stand",46.30,.02,-1.72)
+	# 문 양옆 화분
 	line(FRONT_WEST,FRONT_EAST,STREET)
 	for item: Array in [[44.75,-1.45,.19],[46.12,-.9,.16]]:
 		rod(Vector3(item[0],.02,item[1]),Vector3(item[0],.40,item[1]),item[2],"4a4f50")

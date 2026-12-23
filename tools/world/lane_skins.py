@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""골목 끝 석축(N094)과 찻집 문(N100)의 재질을 만든다.
+"""골목 석축과 찻집 문(N094·N100·N034)의 재질을 만든다.
 - p_stone_yatsumi: 네모난 자연석을 비스듬히 쌓고 흰 모르타르로 메운 벽. 한 변 2.5 m로 이어 붙는다.
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
+- p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
+- p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
+- p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
 - p_glass_leaf: 옛 미닫이의 잎무늬 유리. 한 변 0.6 m로 이어 붙는다.
-python3 tools/world/lane_skins.py 로 다시 만들고, HillEnd.gd와 TeaLane.gd가 쓴다."""
+python3 tools/world/lane_skins.py 로 다시 만들고, 동부 골목 스크립트가 쓴다."""
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -117,6 +120,117 @@ def quoin():
     save('p_stone_quoin',np.dstack([color,alpha]),slope(height,wide/w,False))
 
 
+def ishigaki():
+    n,size = 1024,2.6
+    rng = np.random.default_rng(34)
+    metre = size/n
+    y,x = np.mgrid[0:n,0:n]*metre
+    x = (x+.012*noise(rng,(n,n),[(26,1.),(6,.35)],True))%size
+    y = y+.012*noise(rng,(n,n),[(26,1.),(6,.35)],True)+.030*noise(rng,(n,n),[(95,1.)],True)
+    y = y%size
+    edges = np.cumsum([0.,.46,.58,.40,.62,.54])
+    edges = edges/edges[-1]*size
+    inside = np.full((n,n),-1.)
+    which = np.zeros((n,n),int)
+    lean = np.zeros((n,n))
+    spots = []
+    for r in range(5):
+        low,high = edges[r],edges[r+1]
+        tall = high-low
+        cuts = [0.]
+        while cuts[-1]<size-tall*.7:
+            cuts.append(cuts[-1]+tall*rng.choice([.75,1.05,1.35,1.9]))
+        cuts = np.array(cuts)/cuts[-1]*size+rng.uniform(0,size)
+        skew = rng.uniform(-.17,.17,len(cuts))
+        skew[-1] = skew[0]
+        for c in range(len(cuts)-1):
+            # 넓은 돌 가운데 몇은 위아래 두 장으로 나뉜다.
+            halves = [(low,high)]
+            if cuts[c+1]-cuts[c]<tall*1.2 and rng.random()<.30:
+                mid = low+tall*rng.uniform(.36,.64)
+                halves = [(low,mid),(mid,high)]
+            for a,b in halves:
+                t = (y-low)/tall-.5
+                u = (x-cuts[c]+size*.25)%size-size*.25
+                left = u-skew[c]*t*tall
+                right = (cuts[c+1]-cuts[c])+skew[c+1]*t*tall-u
+                gap = np.full((n,n),9.)
+                for d in (left,right,y-a,b-y):
+                    h = np.clip(.5+.5*(gap-d)/.075,0,1)
+                    gap = gap*(1-h)+d*h-.075*h*(1-h)
+                here = (gap>inside)&(y>=a)&(y<b)&(left>-.02)&(right>-.02)
+                inside[here] = gap[here]
+                which[here] = len(spots)
+                tip = rng.uniform(-.06,.06,2)
+                lean[here] = (u*tip[0]+(y-(a+b)/2)*tip[1])[here]
+                spots.append(1)
+    count = len(spots)
+    tones = np.array([[151,145,131],[136,134,126],[163,154,136],[128,127,120],[150,137,118],[143,141,134],[156,147,127]],float)/255
+    tone = (tones[rng.permutation(np.arange(count)%len(tones))]*rng.uniform(.90,1.08,(count,1)))[which]
+    inside = inside-.004
+    lump = noise(rng,(n,n),[(34,1.)],True)
+    chip = noise(rng,(n,n),[(11,1.),(5,.5)],True)
+    fine = noise(rng,(n,n),[(1.7,.7),(.7,.7)],True)
+    face = np.clip(inside/.045,0,1)
+    face = np.sqrt(np.clip(face*(2-face),0,1))
+    height = face*(.034+lean+.0045*lump+.0030*chip)+.0007*fine
+    stain = noise(rng,(n,n),[(40,1.),(14,.4)],True)
+    # 물때는 위에서 아래로 길게 번진다.
+    drip = gaussian_filter(rng.standard_normal((n,n)),(60,7),mode='wrap')
+    drip = np.clip(drip/drip.std()-.5,0,2)
+    color = tone*(1+.05*chip+.055*fine+.05*stain-.055*drip)[...,None]
+    color *= (1-.34*np.exp(-np.maximum(inside,0)/.012))[...,None]
+    joint = np.array([74,69,58],float)/255*(1+.12*fine)[...,None]
+    # 틈의 몇 군데에는 흙과 시멘트가 남아 밝다.
+    patch = np.clip(noise(rng,(n,n),[(30,1.)],True)-.9,0,1)[...,None]
+    joint = joint*(1-patch)+MORTAR*.86*patch
+    mix = np.clip(inside/.006+.5,0,1)[...,None]
+    save('p_stone_ishigaki',joint*(1-mix)+color*mix,slope(height,metre,True))
+
+
+def blocks():
+    n,size = 1024,2.4
+    rng = np.random.default_rng(35)
+    metre = size/n
+    y,x = np.mgrid[0:n,0:n]*metre
+    row = (y/.2).astype(int)
+    u = (x+.2*(row%2))%size
+    col = (u/.4).astype(int)
+    fx,fy = u%.4,y%.2
+    inside = np.minimum(np.minimum(fx,.4-fx),np.minimum(fy,.2-fy))-.0045
+    tone = np.array([156,150,137],float)/255*rng.uniform(.91,1.07,(12,6))[row,col][...,None]
+    broad = noise(rng,(n,n),[(60,1.),(18,.5)],True)
+    grit = noise(rng,(n,n),[(2.2,.8),(.7,.9)],True)
+    # 빗물 자국은 세로로 길고 자리마다 짙기가 다르다.
+    drip = gaussian_filter(rng.standard_normal((n,n)),(110,5),mode='wrap')
+    drip = np.clip(drip/drip.std()-.3,0,2.2)
+    color = tone*(1+.055*broad+.05*grit-.075*drip)[...,None]
+    joint = np.array([112,106,94],float)/255*(1+.06*broad+.05*grit-.06*drip)[...,None]
+    mix = np.clip(inside/.003+.5,0,1)[...,None]
+    height = np.clip(inside/.006,0,1)*.0035+.0005*grit
+    save('p_block_stained',joint*(1-mix)+color*mix,slope(height,metre,True))
+
+
+def rust():
+    n,size = 1024,1.92
+    rng = np.random.default_rng(33)
+    metre = size/n
+    x = np.mgrid[0:n,0:n][1]*metre
+    wave = np.cos(x/.064*2*np.pi)
+    broad = noise(rng,(n,n),[(70,1.),(24,.6)],True)
+    grit = noise(rng,(n,n),[(2.6,.7),(.8,.8)],True)
+    # 녹은 골을 따라 세로로 흐르고, 드물게 칠과 아연이 남아 있다.
+    run = gaussian_filter(rng.standard_normal((n,n)),(150,4),mode='wrap')
+    run = run/run.std()
+    spot = gaussian_filter(rng.standard_normal((n,n)),(15,4),mode='wrap')
+    spot = np.clip((spot/spot.std()-2.45)/.35,0,1)
+    dark = np.clip(.5+.30*run+.16*broad,0,1)[...,None]
+    color = np.array([116,74,54],float)/255*(1-dark)+np.array([74,49,41],float)/255*dark
+    color = color*(1+.09*wave+.05*grit)[...,None]
+    color = color*(1-.55*spot[...,None])+np.array([139,132,118],float)/255*.55*spot[...,None]
+    save('p_fence_rust',color,slope(.009*wave+.00008*grit,metre,True))
+
+
 def glass():
     """바늘잎처럼 갈라진 결마다 조금씩 다른 쪽을 보는 유리. 빛이 조각조각 갈린다."""
     n,size = 512,.6
@@ -153,4 +267,7 @@ def save(key,color,normal):
 if __name__=='__main__':
     wall()
     quoin()
+    ishigaki()
+    blocks()
+    rust()
     glass()

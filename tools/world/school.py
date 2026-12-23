@@ -233,3 +233,18 @@ def porch_wall(pos,caps):
     n /= np.linalg.norm(n,axis=1,keepdims=True)
     v = tri.reshape(-1,3)
     yield 'W_ishizumi',[.53,.49,.44],v,n.repeat(3,axis=0),v[:,:2],np.arange(len(v)).reshape(-1,3)
+
+
+def bank_entry(pos, normals, uv, triangles, clip):
+    """N148. 돌담 옆 통로와 아래 디딤판에 겹치는 비탈만 계단 축으로 자른다."""
+    origin = np.array([177.72, -149.60])
+    frame = np.array([[-3., 2.], [2., 3.]]) / np.sqrt(13.)
+    local = pos.copy()
+    local[:, [0, 2]] = (pos[:, [0, 2]] - origin) @ frame
+    cut, normals, uv, triangles = clip(local, normals, uv, triangles, [(.46, 3.72, -.565, .565)])
+    # 원래 꼭짓점은 그대로 두어 다른 구역의 정밀도를 유지한다.
+    new = cut[len(pos):]
+    if len(new):
+        new[:, [0, 2]] = new[:, [0, 2]] @ frame + origin
+        pos = np.vstack((pos, new))
+    return pos, normals, uv, triangles

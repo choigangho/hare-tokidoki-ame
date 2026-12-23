@@ -197,13 +197,17 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 		tri.call(rings[-1][i],tip,rings[-1][j])
 
 # 물때가 흘러내린 콘크리트 담 한 칸. 아래 두 점 위로 high만큼 세우고 윗변은 기울기를 따른다.
-static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: float,rng: RandomNumberGenerator,tone:="aca28e",grime:="4c483c") -> void:
+static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: float,rng: RandomNumberGenerator,tone:="aca28e",grime:="4c483c",moss:=0.) -> void:
 	var out := (c-a).slide(Vector3.UP).normalized().cross(Vector3.UP)
-	var n := maxi(1,ceili(a.distance_to(c)/.17))
-	var rows := maxi(3,ceili(high/.11))
+	var n := maxi(1,ceili(a.distance_to(c)/(.075 if moss>0. else .17)))
+	var rows := maxi(3,ceili(high/(.055 if moss>0. else .11)))
 	var clean := Color(tone)
 	var dirt := Color(grime)
 	var soot := []
+	var blots := FastNoiseLite.new()
+	blots.seed = 72
+	blots.frequency = 2.4
+	blots.fractal_octaves = 4
 	for i in n+1:
 		soot.append(rng.randf_range(.18,.50)+(.25 if rng.randf()<.3 else 0.))
 	for face: float in [-1.,1.]:
@@ -214,7 +218,13 @@ static func cement(st: SurfaceTool,a: Vector3,c: Vector3,high: float,thick: floa
 			for j in rows+1:
 				var t := float(j)/rows
 				var wet := smoothstep(1.-soot[i] as float,1.02,t)*.85+.28*smoothstep(.16,0.,t)
-				line.append([foot+Vector3.UP*high*t,clean.lerp(dirt,clampf(wet+rng.randf_range(-.09,.09),0.,1.))])
+				var at := foot+Vector3.UP*high*t
+				var shade := clean.lerp(dirt,clampf(wet+rng.randf_range(-.09,.09),0.,1.))
+				if moss>0.:
+					# 이끼는 윗변에서 얼룩덜룩하게 번지고 아래로 갈수록 드문드문해진다.
+					var blot := .5+.95*blots.get_noise_3d(at.x,at.y*.55,at.z)
+					shade = shade.lerp(Color("2b281e"),moss*smoothstep(.92-.60*t,1.16-.50*t,blot+rng.randf_range(-.10,.10)))
+				line.append([at,shade])
 			grid.append(line)
 		st.set_normal(out*face)
 		for i in n:
@@ -242,4 +252,54 @@ static func cement_done(st: SurfaceTool,parent: Node3D,village: Node3D,label: St
 	node.mesh = st.commit()
 	node.material_override = skin(village,"Rock020",3.0,.7,1.6) if granite else skin(village,"Concrete034",1.55,1.6,3.0)
 	node.visibility_range_end = 160.
+	parent.add_child(node)
+
+# 돌 틈에서 자란 풀. feet와 tops, side는 wall과 같고 위로 갈수록 자주 난다. 그림자는 지지 않는다.
+static func weeds(parent: Node3D,feet: Array,tops: Array,side: float,count: int,seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 13:
+		# 잎은 밖(+Z)으로 나왔다가 끝이 조금 처진다.
+		var turn := Basis(Vector3.BACK,(i-6)*.30+.25*sin(i*2.1))
+		var reach := .75+.25*sin(i*1.7)
+		var row := [[0.,.03,0.],[.36,.055,.34],[.70,.04,.52],[.94,0.,.40]]
+		for k in 3:
+			var a: Array = row[k]
+			var c: Array = row[k+1]
+			var q := [Vector3(-a[1],a[0]*reach,a[2]),Vector3(a[1],a[0]*reach,a[2]),Vector3(c[1],c[0]*reach,c[2]),Vector3(-c[1],c[0]*reach,c[2])]
+			for j: int in [0,2,1,0,3,2]:
+				st.set_normal((turn*Vector3(0,.6,.8)).normalized())
+				st.add_vertex(turn*(q[j] as Vector3))
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = st.commit()
+	# 한 자리에 네 포기씩 모여 난다.
+	many.instance_count = count*4
+	for n in count:
+		var i := rng.randi()%(feet.size()-1)
+		var t := rng.randf()
+		var low: Vector3 = (feet[i] as Vector3).lerp(feet[i+1],t)
+		var high: Vector3 = (tops[i] as Vector3).lerp(tops[i+1],t)
+		var along := ((feet[i+1] as Vector3)-(feet[i] as Vector3)).slide(Vector3.UP).normalized()
+		var out := along.cross(Vector3.UP)*side
+		var at := low.lerp(high,pow(rng.randf(),.55)*.97)-out*.006
+		var size := rng.randf_range(.04,.10)
+		for k in 4:
+			var root := at+along*rng.randf_range(-.8,.8)*size+Vector3.UP*rng.randf_range(-.55,.55)*size
+			many.set_instance_transform(n*4+k,Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out)*Basis(Vector3.BACK,rng.randf_range(-.9,.9)).scaled(Vector3.ONE*size*rng.randf_range(.55,1.15)),root))
+			many.set_instance_color(n*4+k,Color(["3a4f28","46602f","54703a","344623","5f6b3a"][rng.randi()%5]))
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MultiMeshInstance3D.new()
+	node.name = "WallWeeds"
+	node.multimesh = many
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 32.
 	parent.add_child(node)

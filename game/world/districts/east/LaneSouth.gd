@@ -11,9 +11,19 @@ const TILES := "4b5254"
 const RAIL := "73868e"
 const SHUT := "0#8d9294"
 const LEAF := "3f9a45"
+const KAWARA := "kawara"
+const FLYER := "flyer"
+const DUCT_CREAM := "c3b894"
+# 실외기, 계량기, 화분처럼 되풀이되는 물건은 함께 쓰는 거리 소품으로 놓는다.
+var kit: HareStreetProps
+var cloth: SurfaceTool
 
 func source(skin: String) -> Array:
 	match skin:
+		FLYER:
+			return ["p_atlas_poster",1.,"ffffff"]
+		KAWARA:
+			return ["p_kawara_ibushi",1.8,"b9bcb8"]
 		WOOD:
 			return ["p_siding_wood",2.0,"54443b"]
 		RIB:
@@ -30,7 +40,163 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			dark_house(house,height)
 		elif house.id=="B2560":
 			shutters(house)
+		elif house.id=="B2566":
+			rust_gear(house,height)
 	skins()
+
+# --- 함께 쓰는 소품 -------------------------------------------------------
+
+func things() -> HareStreetProps:
+	if not kit:
+		kit = HareStreetProps.new()
+		kit.name = "Gear"
+		add_child(kit)
+	return kit
+
+func skins() -> void:
+	var papers: SurfaceTool = sheets.get(FLYER)
+	sheets.erase(FLYER)
+	super.skins()
+	if papers:
+		papers.generate_normals()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = picture("p_atlas_poster","Color",false,false)
+		mat.roughness = .8
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		papers.set_material(mat)
+		var node := MeshInstance3D.new()
+		node.name = "Back_flyers"
+		node.mesh = papers.commit()
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = 60.
+		add_child(node)
+	if cloth:
+		painted_mesh(cloth,"Back_curtain")
+		cloth = null
+	if kit:
+		kit.finish()
+
+# 꼭짓점 색으로 칠한 메시
+func painted_mesh(tool: SurfaceTool,title: String) -> void:
+	tool.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = .9
+	tool.set_material(mat)
+	var node := MeshInstance3D.new()
+	node.name = title
+	node.mesh = tool.commit()
+	add_child(node)
+
+# 창에 붙인 안내지 한 장. 그림은 지어낸 동네 벽보 모음의 칸 번호다.
+func flyer(x: float,y: float,z: float,w: float,h: float,cell: Vector2i,lean:=0.) -> void:
+	var points := []
+	for p: Vector2 in [Vector2(-.5,-.5),Vector2(.5,-.5),Vector2(.5,.5),Vector2(-.5,.5)]:
+		var q := (p*Vector2(w,h)).rotated(lean)
+		points.append(Vector3(x+q.x,y+q.y,z))
+	var a := (Vector2(cell)+Vector2(.03,.03))/Vector2(8,5)
+	var c := (Vector2(cell)+Vector2(.97,.97))/Vector2(8,5)
+	quad(points,[Vector2(a.x,c.y),Vector2(c.x,c.y),Vector2(c.x,a.y),Vector2(a.x,a.y)],FLYER)
+
+# 관은 꺾이는 곳을 둥글리고 고정쇠를 단다.
+func pipe(points: Array,r: float,tint: String) -> void:
+	if r<.018:
+		super.pipe(points,r,tint)
+	else:
+		tubing(points,r,tint)
+
+# 앞뒤로 부드럽게 물결치는 커튼
+func drapery(x0: float,x1: float,y0: float,y1: float,z: float,seed_index: int) -> void:
+	var count := roundi((x1-x0)/.014)
+	if not cloth:
+		cloth = SurfaceTool.new()
+		cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last := Vector3.ZERO
+	var tint := Color.WHITE
+	for i in count+1:
+		var x := lerpf(x0,x1,float(i)/count)
+		# 주름 폭이 고르지 않게 박자를 조금씩 민다.
+		var t := x*TAU/.098+seed_index*1.7+1.1*sin(x*7.3+seed_index)
+		var deep := z+.011*sin(t+.8*sin(t*.31))+.004*sin(t*2.3)
+		var next := Vector3(x,0,deep)
+		# 그늘진 골목이라 햇빛만으로는 주름이 안 보인다. 골 안쪽을 어둡게 칠한다.
+		var shade := Color("454a40").lerp(Color("8f9482"),smoothstep(-.013,.012,deep-z))
+		if i:
+			for item: Array in [[last,y0,tint],[next,y1,shade],[next,y0,shade],[last,y0,tint],[last,y1,tint],[next,y1,shade]]:
+				var at: Vector3 = item[0]
+				cloth.set_color(item[2])
+				cloth.add_vertex(wall*Vector3(at.x,item[1],at.z))
+		last = next
+		tint = shade
+
+# 벽 좌표에 소품을 놓는다. turn은 세로축으로 돌리는 각도다.
+func put(key: String,x: float,y: float,z: float,tint:="ffffff",turn:=0.,size:=1.) -> void:
+	things().put(key,wall*Transform3D(Basis(Vector3.UP,turn).scaled(Vector3.ONE*size),Vector3(x,y,z)),tint)
+
+func tubing(points: Array,r: float,tint: String) -> void:
+	things().pipe(points.map(func(p: Vector3) -> Vector3: return wall*p),r,tint)
+
+# 상자로 만들던 실외기를 철망과 날개가 있는 소품으로 바꾼다. 크기와 자리는 그대로다.
+func outdoor(x: float,y: float,z: float,w:=.80,h:=.62) -> void:
+	var key := "ac_slat" if posmod(roundi(x*100.),5)==0 else "ac_round"
+	things().put(key,wall*Transform3D(Basis.from_scale(Vector3(w/.80,h/.56,1.)),Vector3(x,y-.03,z-.13)),["f4efe0","e4ddc9","ffffff"][posmod(roundi(x*7.),3)])
+
+# 골이 진 기와. x0~x1 폭에서 벽 쪽 (back,z0)부터 처마 끝 (edge,z1)까지 여러 단을 겹쳐 놓는다.
+func tiled(x0: float,x1: float,back: float,edge: float,z0: float,z1: float,rows: int) -> void:
+	const PITCH := .235
+	const BENDS := 8
+	const LIP := .030
+	var count := roundi((x1-x0)/PITCH)
+	var run := Vector2(z1-z0,edge-back)
+	var length := run.length()
+	# 비탈에 수직인 방향. 앞줄의 끝이 다음 줄 위로 올라온다.
+	var out := Vector2(-run.y,run.x)/length
+	for row in rows:
+		var t0 := maxf(0.,(row-.12)/rows)
+		var t1 := (row+1.)/rows
+		for i in count*BENDS:
+			var strip := []
+			for k: int in [i,i+1]:
+				var u := float(k)/BENDS
+				var f := u-floorf(u)
+				# 낮고 넓은 골 옆에 좁은 등이 솟는다.
+				var bump := .044*pow(maxf(0.,sin(PI*clampf((f-.58)/.42,0.,1.))),.8)-.014*sin(PI*clampf(f/.58,0.,1.))
+				strip.append([lerpf(x0,x1,u/count),bump])
+			var a: Array = strip[0]
+			var c: Array = strip[1]
+			var points := []
+			for item: Array in [[a,t1,LIP],[c,t1,LIP],[c,t0,.004],[a,t0,.004]]:
+				var lift: float = item[0][1]+item[2]
+				points.append(Vector3(item[0][0],back+run.y*item[1]+out.y*lift,z0+run.x*item[1]+out.x*lift))
+			var tile := float((i/BENDS)*7+row*3)*.31
+			quad(points,[Vector2(a[0]+tile,length*t1),Vector2(c[0]+tile,length*t1),Vector2(c[0]+tile,length*t0),Vector2(a[0]+tile,length*t0)],KAWARA)
+			var drop := Vector3(0,-.036,-.004)
+			quad([points[0]+drop,points[1]+drop,points[1],points[0]],[Vector2(a[0],.036),Vector2(c[0],.036),Vector2(c[0],0),Vector2(a[0],0)],KAWARA)
+
+# --- 골함석집 남쪽 끝(N310 H090·H135) -----------------------------------
+
+func rust_gear(house: Dictionary,height: Callable) -> void:
+	face(house,3,BASE)
+	put("heater",9.12,1.21,.13)
+	for x: float in [9.03,9.22]:
+		tubing([Vector3(x,1.30,.27),Vector3(x,1.12,.27),Vector3(x-.03,1.0,.23),Vector3(x-.03,-.08,.23)],.034,DUCT_CREAM)
+	tubing([Vector3(9.12,1.30,.24),Vector3(9.12,.55,.22),Vector3(9.12,.12,.22),Vector3(9.62,.10,.24),Vector3(9.62,-.08,.24)],.016,"8e8b80")
+	# 계량기는 눈높이에 달리고 회색 관이 위로 올라간다.
+	b(9.50,1.98,.23,.20,.24,.15,"cfcdc2")
+	b(9.50,2.12,.23,.16,.05,.12,"bdbbb0")
+	b(9.50,2.02,.310,.13,.08,.012,"4d5554")
+	b(9.50,1.91,.310,.10,.05,.008,"e9e6d8")
+	tubing([Vector3(9.44,2.12,.22),Vector3(9.44,3.55,.18)],.017,"85898a")
+	tubing([Vector3(9.56,2.12,.22),Vector3(9.56,2.34,.22),Vector3(9.38,2.42,.18),Vector3(9.38,.0,.18)],.014,"85898a")
+	# 천을 감은 굵은 냉매관 두 줄
+	tubing([Vector3(9.70,-.08,.21),Vector3(9.70,3.08,.21),Vector3(10.05,3.12,.21),Vector3(10.05,3.62,.21),Vector3(10.7,3.62,.21)],.046,DUCT_CREAM)
+	tubing([Vector3(9.82,-.08,.21),Vector3(9.82,2.92,.21),Vector3(10.6,2.98,.21),Vector3(10.6,3.9,.21)],.040,"b9ad8a")
+	for y: float in [.55,1.45,2.35]:
+		b(9.76,y,.20,.30,.022,.12,"77756b")
+	put("mailbox",10.36,1.17,.20,"4c4a48")
+	put("intercom",10.70,1.62,.20)
+	var _y := stand(9.12,.26,height)
 
 # --- 동쪽: 발코니가 달린 검은 목조집 ------------------------------------
 
@@ -68,10 +234,8 @@ func dark_house(house: Dictionary,height: Callable) -> void:
 	b(6.42,1.02,.23,.04,.16,.05,"9a968a")
 	b(6.02,1.52,.215,.30,.42,.008,"c9c3a8")
 	b(6.02,1.60,.22,.22,.12,.008,"6e8f86")
-	for item: Array in [[6.78,1.86],[6.80,1.36]]:
-		b(item[0],item[1],.23,.24,.32,.17,"a49f90")
-		b(item[0],item[1]+.03,.32,.14,.13,.012,"4d5554")
-	pipe([Vector3(6.80,2.05,.18),Vector3(6.80,.05,.18)],.02,PVC)
+	put("meter_dial",6.78,1.80,FACE+.01)
+	put("meter_box",6.80,1.12,FACE+.01,"e9e1cd",0.,.92)
 	# 껍질이 남은 통나무 기둥
 	for k in 5:
 		rod(Vector3(7.20+.012*(k%2),k*.40,.34),Vector3(7.20+.012*((k+1)%2),k*.40+.42,.34),.098+.008*(k%3),"58443a")
@@ -98,13 +262,7 @@ func pent(w: float) -> void:
 	var from := -.04
 	var to := w+.02
 	piece(wall*Vector3((from+to)*.5,(BACK+EDGE)*.5-.05,(FACE+OUT)*.5),Vector3(to-from,.045,OUT-FACE+.06),FRAME,wall.basis*Basis(Vector3.RIGHT,atan((BACK-EDGE)/(OUT-FACE))))
-	var count := roundi((to-from)/.21)
-	for i in count:
-		var x := lerpf(from,to,(i+.5)/count)
-		# 기와 한 줄은 볼록한 등과 낮은 골로 나뉜다.
-		rod(Vector3(x,BACK+.02,FACE),Vector3(x,EDGE+.02,OUT),.046,TILES)
-		piece(wall*Vector3(x+.105,(BACK+EDGE)*.5-.012,(FACE+OUT)*.5),Vector3(.13,.035,OUT-FACE+.04),"41484a",wall.basis*Basis(Vector3.RIGHT,atan((BACK-EDGE)/(OUT-FACE))))
-		rod(Vector3(x,EDGE+.02,OUT-.01),Vector3(x,EDGE+.013,OUT+.02),.050,"555c5d")
+	tiled(from,to,BACK,EDGE,FACE,OUT+.02,3)
 	b((from+to)*.5,BACK+.06,FACE+.05,to-from,.09,.12,TILES)
 
 # 하늘색 쇠난간. 살 몇 개는 사진처럼 휘어 있다.
@@ -146,9 +304,7 @@ func eave(w: float) -> void:
 	for i in 17:
 		var x := lerpf(.05,w-.05,i/16.)
 		piece(wall*Vector3(x,Y+.05,(FACE+OUT)*.5-.03),Vector3(.05,.06,OUT-FACE-.02),"43352d",wall.basis*tilt)
-	for i in 31:
-		var x := lerpf(-.12,w+.12,i/30.)
-		rod(Vector3(x,Y+.26,FACE),Vector3(x,Y+.01,OUT),.055,TILES)
+	tiled(-.14,w+.14,Y+.27,Y+.03,FACE,OUT+.03,3)
 	rod(Vector3(-.15,Y-.05,OUT+.05),Vector3(w+.15,Y-.09,OUT+.05),.055,"6b655a")
 
 func shelf(x: float,height: Callable) -> void:
