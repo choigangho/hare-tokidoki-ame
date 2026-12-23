@@ -78,6 +78,10 @@ func gen(key: String,size: float,normal: bool,tint := "ffffff") -> StandardMater
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
+# 네모판의 앞뒤를 뒤집는다. 뒷면이 밖을 보면 햇빛이 닿을 자리에도 그늘이 진다.
+func turned(cells: Array) -> Array:
+	return cells.map(func(cell: Array) -> Array: return cell.map(func(row: Array) -> Array: return [row[1],row[0],row[3],row[2]]))
+
 # 네모판들을 한 메시로. 줄마다 점 넷과 미터 단위 UV 넷이다.
 func sheet(cells: Array,mat: Material,title: String) -> void:
 	var tool := SurfaceTool.new()

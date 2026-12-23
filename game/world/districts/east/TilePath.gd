@@ -9,6 +9,9 @@ const PALE_SLAT := "4#86704f"
 # 길 가운데 선(동, 북)
 const ROUTE := [Vector2(240.2,131.6),Vector2(241.2,135.2),Vector2(241.9,137.6),Vector2(242.4,140.1),Vector2(242.3,142.6),Vector2(242.0,145.2),Vector2(241.7,147.7),Vector2(241.5,150.2),Vector2(241.3,152.6),Vector2(241.1,155.3)]
 const HALF_WEST := 1.52
+const Stones := preload("res://world/districts/east/StoneFace.gd")
+# 그늘진 갈색과 푸른 회색이 섞인 돌(N160·N154)
+const DUSK := ["7d756b","6f6a64","837a6d","68686a","76695c","8a8175","5f6166","74706a"]
 var rubble: Material
 var level_of: Callable
 
@@ -26,7 +29,7 @@ func build_path(village: Node3D,height: Callable) -> void:
 	gear.name = "TileGear"
 	add_child(gear)
 	paving_strip()
-	west_wall()
+	west_wall(village)
 	close("TileWall_")
 	frame(HOUSE_NW,HOUSE_S)
 	brown_front()
@@ -118,8 +121,10 @@ void fragment() {
 	return mat
 
 # 길 서쪽의 높은 석축. 큰 계단 쪽으로 꺾인다.
-func west_wall() -> void:
+func west_wall(village: Node3D) -> void:
 	var line := []
+	var bases := []
+	var tops := []
 	for corner: Vector2 in [Vector2(231.9,135.75),Vector2(234.0,135.3),Vector2(236.4,135.0),Vector2(238.6,134.95)]:
 		line.append(corner)
 	for i in 23:
@@ -138,16 +143,27 @@ func west_wall() -> void:
 		var low := floor_y(mid-Vector2(-u.y,u.x)*.8,12.) if i>3 else 11.4+(238.7-mid.x)*.42
 		# 아래로 갈수록 조금 나온다.
 		var lean := turn*Basis(Vector3.RIGHT,-.07)
-		piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.36),"rubble",lean)
+		piece(Vector3(mid.x,(low-.4+top)*.5,-mid.y),Vector3(a.distance_to(c)+.10,top-low+.4,.24),"rubble",lean)
 		var count := maxi(1,roundi(a.distance_to(c)/.62))
 		for k in count:
 			var p := a.lerp(c,(k+.5)/count)
-			piece(Vector3(p.x,top+.12,-p.y)-turn.z*.02,Vector3(a.distance_to(c)/count-.02,.26+.03*sin(k*2.+i),.34),["s#76685a","s#6b5f52","s#7d6f60"][(i+k)%3],turn)
+			# 모퉁이 둘레는 네모 돌을 세 줄 얹고(N179), 안쪽은 한 줄이다.
+			for row in (3 if i<11 else 1):
+				var shift := (.5 if row%2 else 0.)*a.distance_to(c)/count*(.6 if k<count-1 else .3)
+				piece(Vector3(p.x,top+.12+row*.25,-p.y)-turn.z*(.02+.03*row+.012*sin(k*5.+i+row))+turn.x*shift,Vector3(a.distance_to(c)/count-.02,.25+.02*sin(k*2.+i+row),.34),["s#76685a","s#6b5f52","s#7d6f60","s#847a6c"][(i+k+row*2)%4],turn*Basis(Vector3.UP,.02*sin(k*3.+row+i)))
+		# 앞면은 돌을 하나씩 쌓는다. 꺾인 자리는 두 칸의 방향을 섞는다.
+		for end: Array in ([[a,line[i-1] if i>0 else a,c]] if i<line.size()-2 else [[a,line[i-1],c],[c,a,c]]):
+			var p: Vector2 = end[0]
+			var way := ((end[2] as Vector2)-(end[1] as Vector2)).normalized()
+			var out := Vector3(way.y,0,way.x)
+			bases.append(Vector3(p.x,low-.1,-p.y)+out*(.20+.035*(top-low)))
+			tops.append(Vector3(p.x,top,-p.y)+out*(.20-.035*(top-low)))
 		var points := ceili(a.distance_to(c)/.35)
 		if i>3:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
+	Stones.wall(self,village,bases,tops,1.,.40,DUSK,"TileStoneWest",160)
 	# 물 빼는 흰 관 두 줄
 	for t: float in [4.4,7.3]:
 		var p := route_at(t)+route_side(t)*(HALF_WEST-.06)
@@ -180,15 +196,15 @@ func brown_front() -> void:
 	b(2.15,15.35,.11,4.15,2.10,.05,"2f2a25")
 	for i in 4:
 		var x := .60+i*1.03
-		b(x,15.52,.145,.90,1.42,.015,["b79f45","c2aa50"][i%2])
+		b(x,15.52,.145,.90,1.42,.015,["9a8544","a5904d"][i%2])
 		for k in 6:
-			b(x-.38+k*.152,15.52,.158,.03,1.40,.012,"a08a3a")
+			b(x-.38+k*.152,15.52,.158,.03,1.40,.012,"86733a")
 		b(x,14.56,.145,.90,.44,.02,"8f98a3")
 		for off: float in [-.49,.49]:
 			b(x+off,15.33,.17,.055,2.06,.05,"4b4038")
 		for y: float in [14.32,14.80,16.26]:
 			b(x,y,.17,1.0,.055,.045,"4b4038")
-		b(x,16.62,.12,.92,.42,.02,"5d5a50")
+		b(x,16.62,.12,.92,.42,.02,"8d8c7c")
 		b(x,16.40,.16,1.05,.06,.06,"4b3527")
 	b(2.15,14.30,.24,4.2,.08,.34,"s#9a978d")
 	# 북쪽 끝 작은 창

@@ -48,6 +48,10 @@ def files():
     for key in ('p_siding_stone','p_lithin','p_spandrel','p_stone_riser','p_shikkui','p_conc_broom','p_tw_brick_stretcher','p_asphalt_patched','p_block_cmu','p_granite_tread','p_tin_rust','p_stone_rubble'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
+    # HillEnd.gd의 석축과 모서리돌, TeaLane.gd의 문 유리
+    for key in ('p_stone_yatsumi','p_stone_quoin','p_glass_leaf'):
+        for channel in ('Color','NormalGL'):
+            yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # PlazaHouse.gd의 기와
     for channel in ('Color','NormalGL'):
         yield project/'assets/textures/gen'/f'p_kawara_ibushi_{channel}.png'
@@ -59,6 +63,8 @@ def files():
     yield cc0/'SOURCES.md'
     for key in ('Asphalt031','Asphalt026C','Gravel023','Rocks006','Concrete034','Concrete048','Rock020','Ground037','Plaster001','Wood098','WoodSiding009'):
         yield cc0/key/f'{key}_1K-JPG_Color.jpg'
+    # [구역 E01]
+    # [구역 E02]
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     # [구역 E11]
     # [구역 E14]
@@ -66,6 +72,7 @@ def files():
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # [구역 E15]
+    # [구역 E25]
     # [구역 E35]
     # [구역 E42]
     # [구역 끝]
