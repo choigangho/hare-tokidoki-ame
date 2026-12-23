@@ -5,7 +5,7 @@ extends "res://world/districts/east/CornerEast.gd"
 const BANK_LINE := [Vector2(303.30,250.35),Vector2(302.80,252.0),Vector2(302.35,253.8),Vector2(301.95,255.5),Vector2(301.60,257.0),Vector2(301.05,258.8)]
 const BANK_BACK := [Vector2(305.95,249.0),Vector2(305.4,251.1),Vector2(304.8,253.2),Vector2(304.25,255.3),Vector2(303.65,257.4),Vector2(303.15,259.4)]
 const BANK_TOP := [26.75,27.0,27.05,27.1,27.25,27.6]
-const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.45,256.5)]
+const PATH_MID := [Vector2(302.55,250.55),Vector2(301.95,251.9),Vector2(301.45,253.2),Vector2(301.0,254.5),Vector2(300.65,255.7),Vector2(300.42,256.66)]
 const END_LINE := [Vector2(346.6,258.25),Vector2(347.35,258.5),Vector2(347.95,259.3),Vector2(347.75,260.6),Vector2(347.35,262.2)]
 const LITTER := ["8a7347","a08a58","6d5a38","75713f"]
 
@@ -51,8 +51,8 @@ func cracked_path() -> void:
 		var c: Vector2 = PATH_MID[i+1]
 		var u := (c-a).normalized()
 		var n := Vector2(-u.y,u.x)
-		var ya := path_y(a)+.03
-		var yc := path_y(c)+.03
+		var ya := path_y(a)+.045
+		var yc := path_y(c)+.045
 		var long := a.distance_to(c)
 		cells.append([[Vector3(a.x-n.x*.98,ya,-a.y+n.y*.98),Vector3(c.x-n.x*.98,yc,-c.y+n.y*.98),Vector3(c.x+n.x*.98,yc,-c.y-n.y*.98),Vector3(a.x+n.x*.98,ya,-a.y-n.y*.98)],
 			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.96),Vector2(run,1.96)]])
@@ -68,7 +68,7 @@ func cracked_path() -> void:
 		var way := Vector2.from_angle(dice.randf_range(-.5,.9))
 		for k in 5:
 			var next := m+way.rotated(dice.randf_range(-.6,.6))*.24
-			span(Vector3(m.x,path_y(m)+.035,-m.y),Vector3(next.x,path_y(next)+.035,-next.y),.012,.004,"2b2924")
+			span(Vector3(m.x,path_y(m)+.050,-m.y),Vector3(next.x,path_y(next)+.050,-next.y),.012,.004,"2b2924")
 			m = next
 
 func bank_wall() -> void:
