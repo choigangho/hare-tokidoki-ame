@@ -152,6 +152,28 @@ def lower_roof(name,pos):
     return pos
 
 
+# 지붕 밑 새 앞면(TeaRow.gd·StreetMid.gd)을 가로지르는 옛 처마·물받이. 벽 선까지 당겨 앞면 뒤로 숨긴다.
+TUCK = [
+    ((302.53,83.26),(292.71,79.35)),
+    ((292.34,79.35),(273.43,71.42)),
+    front('B2499')[:2],
+    front('B2500')[:2],
+]
+
+
+def tuck(name,pos):
+    if not name.startswith('H_') or name.startswith(('H_wall','H_found')) or not len(pos):
+        return pos
+    for a,b in TUCK:
+        a = np.array(a); run = np.linalg.norm(np.array(b)-a); u = (np.array(b)-a)/run; out = np.array([u[1],-u[0]])
+        q = np.stack([pos[:,0],-pos[:,2]],axis=1)-a; x = q@u; d = q@out
+        hit = (x>-.9)&(x<run+.9)&(d>.02)&(d<1.05)&(pos[:,1]>8.2)&(pos[:,1]<10.95)
+        if hit.any():
+            pos = pos.copy(); move = d[hit]-.02
+            pos[hit,0] -= move*out[0]; pos[hit,2] += move*out[1]
+    return pos
+
+
 def open_shed(pos,triangles):
     if not len(triangles):
         return triangles

@@ -37,7 +37,8 @@ float grit(vec2 q,float size) {
 			vec2 at = vec2(float(x),float(y));
 			vec2 r = at+hash2(c+at)-f;
 			float d = dot(r,r);
-			float t = hash(c+at+17.);
+			// 검은 알과 밝은 알이 뚜렷이 갈리되 평균은 그대로다.
+			float t = smoothstep(.22,.78,hash(c+at+17.));
 			if (d<best) {
 				next = best;
 				other = tone;
@@ -79,7 +80,8 @@ void fragment() {
 	vec2 rel = g-origin;
 	vec2 across = vec2(-along.y,along.x);
 	vec2 q = vec2(dot(rel,along),dot(rel,across));
-	float speck = .70*grit(q,.011)+.30*mix(.5,cloud(q+.37,.037),clamp(1.7-max(fwidth(q.x),fwidth(q.y))/.037,0.,1.));
+	// 잔 알과 굵은 알을 겹친다. 굵은 알은 몇 걸음 떨어진 데서도 남는다.
+	float speck = .58*grit(q,.0068)+.42*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0145);
 	float fine = texture(grain,q*1.7).r;
 	float broad = texture(stone,q*.17).r;
 	float side = step(2.72,abs(q.y));
@@ -91,7 +93,7 @@ void fragment() {
 	vec2 px = max(fwidth(q),vec2(.0006));
 	float joint = max(1.-smoothstep(.003,.004+px.x,near.x),1.-smoothstep(.003,.004+px.y,near.y));
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
-	vec3 col = mix(vec3(.092,.087,.080),vec3(.215,.20,.18),speck)*(.86+.18*id+.40*fine);
+	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(.82+.26*id+.40*fine);
 	col *= mix(1.,.86,side);
 	// 계단 쪽으로 건너는 띠. 길 방향으로 눕고 끝이 조금씩 어긋난다.
 	float pale = 0.;
@@ -111,7 +113,7 @@ void fragment() {
 	float cover = 1.-smoothstep(.31,.315+px.x,d);
 	float ring = line(d-.285,.012)+line(d-.17,.008);
 	col = mix(col,vec3(.105,.10,.094)*(.7+.7*speck)*(1.-.35*min(ring,1.)),cover);
-	col *= 1.-.42*joint*(1.-cover)*(1.-drain);
+	col *= 1.-.60*joint*(1.-cover)*(1.-drain);
 	col *= .86+.34*broad;
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
 	// 서쪽 어귀(N295·N297)로 갈수록 푸른 회색이 된다.
@@ -120,7 +122,9 @@ void fragment() {
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
 	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
+	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	ROUGHNESS = mix(.74,.9,speck);
+	ROUGHNESS = mix(.88,.56,clamp(worn,0.,1.));
 }
