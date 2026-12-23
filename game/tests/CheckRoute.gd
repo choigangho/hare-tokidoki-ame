@@ -7636,13 +7636,17 @@ func check_press() -> void:
 		if not press.blocked(Vector2(mid.x,mid.z)):
 			push_error("[town] 공방 앞 난간 충돌 누락")
 			failed = true
+	for base: Vector3 in [HarePress.POLE,HarePress.BOOTH]:
+		if not press.blocked(Vector2(base.x,base.z)):
+			push_error("[town] 굽이의 철탑·설비 경계 누락")
+			failed = true
 	if not press.blocked(Vector2(press.box_at.x,press.box_at.z)):
-		push_error("[town] 우체통 충돌 누락")
+		push_error("[town] 호스함 충돌 누락")
 		failed = true
 	path.reverse()
 	follow(path)
 	if not failed:
-		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·우체통 경계 통과")
+		print("[town] 목욕탕에서 판화 공방·수로 굽이 왕복과 난간·호스함 경계 통과")
 
 func check_slope_shops() -> void:
 	const Row := preload("res://world/districts/hillside/SlopeShops.gd")

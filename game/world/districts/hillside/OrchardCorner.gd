@@ -18,6 +18,8 @@ func part_material(tint: String) -> Material:
 
 func build() -> void:
 	transform = wall()
+	# N228·231에서 보이는 계단 옆 회색 판벽과 기단. 긴 벽 쪽 현관은 그대로 둔다.
+	side_wall()
 	# 두 짝씩 이어진 미닫이. 오른쪽은 볕을 가리는 발을 내려 둔다.
 	for slot in 2:
 		var pane := preload("res://world/buildings/AlleyWindow.gd").new()
@@ -58,6 +60,27 @@ func build() -> void:
 	for child: GeometryInstance3D in find_children("*","GeometryInstance3D",true,false):
 		child.visibility_range_end = 55.
 		child.visibility_range_end_margin = 5.
+
+func side_wall() -> void:
+	piece(Vector3(2.68,.69,.044),Vector3(5.36,1.87,.115),"898073")
+	for j in 5:
+		var x := 0.
+		for i in 13:
+			var width := minf(5.36-x,.51+.18*sin(5.5*i+1.87*j))
+			if width<.012:
+				break
+			var tint: String = ["69594e","736357","5a524e","786859"][(i*3+j*7)%4]
+			piece(Vector3(x+width*.5,.022+j*.35,.118),Vector3(width-.01,.342,.079),tint,Basis(Vector3.FORWARD,.033*cos(i*5.+j)))
+			x += width
+	piece(Vector3(2.68,1.63,.139),Vector3(5.39,.091,.137),"79756d")
+	for i in 14:
+		piece(Vector3(2.68,1.78+i*.162,.095),Vector3(5.36,.168,.067),"646872",Basis(Vector3.RIGHT,.104))
+	for x: float in [.042,5.318]:
+		piece(Vector3(x,2.79,.143),Vector3(.078,2.29,.072),"87878a")
+	piece(Vector3(3.89,2.68,.157),Vector3(1.23,.94,.079),"bab8b0")
+	for x: float in [3.606,4.174]:
+		piece(Vector3(x,2.68,.204),Vector3(.552,.842,.034),"353943")
+	piece(Vector3(3.89,2.186,.224),Vector3(1.31,.05,.231),METAL)
 
 func planter() -> void:
 	# 도로가 집 기초보다 80 cm 높은 쪽. 아랫길에서도 기초가 이어지도록 땅속까지 내린다.
