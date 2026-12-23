@@ -35,13 +35,14 @@ func build_west(village: Node3D,height: Callable) -> void:
 	bed_edges()
 	close("ShrineWestStone_")
 	conifer(Vector3(265.6,25.0,-194.9),9.2,2.5)
-	conifer(Vector3(254.6,25.0,-207.4),9.8,2.6,28)
-	conifer(Vector3(253.4,25.0,-210.6),7.4,1.9,28)
+	# 학교 쪽에서 들어오는 길(y 207.4)을 비우고 그 북쪽에 세운다.
+	conifer(Vector3(254.7,25.0,-209.5),9.8,2.6,28)
+	conifer(Vector3(252.4,25.0,-212.0),7.4,1.9,28)
 	finish_cards("ShrineConifers",110.)
 	cycad(Vector2(268.0,212.0))
 	azalea(Vector2(273.4,211.9),.62)
 	azalea(Vector2(270.7,212.3),.46)
-	plum(Vector2(271.9,211.0))
+	plum(Vector2(270.7,210.7))
 	finish_cards("ShrineBedLeaves",70.)
 	finish_tubes(tubes,12)
 	finish_boulders()
@@ -243,8 +244,9 @@ func hall_lanterns() -> void:
 func bed_edges() -> void:
 	var lines := [
 		[Vector2(265.0,199.1),Vector2(263.7,197.7),Vector2(262.2,198.5),Vector2(261.4,200.7),Vector2(260.9,202.9),Vector2(261.7,204.1),Vector2(262.9,203.2)],
-		[Vector2(266.9,210.1),Vector2(269.1,208.35),Vector2(270.4,207.45),Vector2(272.3,209.65),Vector2(275.9,211.75)],
-		[Vector2(256.6,206.7),Vector2(258.7,207.4),Vector2(260.6,209.4),Vector2(260.9,210.8)]]
+		[Vector2(266.9,210.1),Vector2(269.1,208.35),Vector2(270.4,207.45),Vector2(271.35,208.55),Vector2(271.35,212.9)],
+		[Vector2(273.05,213.0),Vector2(273.05,210.1),Vector2(275.9,211.75)],
+		[Vector2(256.2,209.3),Vector2(256.4,208.35),Vector2(258.7,208.45),Vector2(260.6,209.6),Vector2(260.9,210.8)]]
 	for line: Array in lines:
 		for i in line.size()-1:
 			var a: Vector2 = line[i]
@@ -255,7 +257,7 @@ func bed_edges() -> void:
 				var p := ground(a.move_toward(c,s)+Vector2(luck.randf_range(-.05,.05),luck.randf_range(-.05,.05)))
 				boulder(p+Vector3.UP*r*.35,Vector3(r*1.25,r*.8,r),luck.randi()%4)
 				s += r*luck.randf_range(2.1,3.4)
-	var post := ground(Vector2(272.0,209.95))
+	var post := ground(Vector2(271.0,208.75))
 	piece(post+Vector3.UP*.55,Vector3(.20,1.16,.20),"s#9a9588",Basis(Vector3.UP,.5))
 	piece(post+Vector3.UP*1.15,Vector3(.14,.06,.14),"s#a39e91",Basis(Vector3.UP,.5))
 
