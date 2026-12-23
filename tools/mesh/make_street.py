@@ -729,6 +729,7 @@ import street_shrine  # noqa: E402,F401  신사
 import street_signs  # noqa: E402,F401  거울·표지·자판기·우체통
 import street_school  # noqa: E402,F401  학교 큰 계단 발치
 import street_tile  # noqa: E402,F401  학교 밑 타일 길
+import street_back  # noqa: E402,F401  타일 길 옆 골목
 
 
 def main():

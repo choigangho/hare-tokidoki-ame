@@ -444,9 +444,6 @@ func bike_nook() -> void:
 	b(26.86,18.45,BACK+.05,.78,1.98,.03,"a3a7a6")
 	b(26.86,18.86,BACK+.07,.68,.98,.012,"b4bfba")
 	b(26.86,17.94,BACK+.07,.68,.76,.012,"3a3f3e")
-	# 창 밑을 지나는 회색 수도관과 꼭지, 계량기 함
-	pipe_at([Vector3(27.42,18.12,BACK+.12),Vector3(27.42,18.30,BACK+.12),Vector3(28.78,18.36,BACK+.12),Vector3(28.78,17.5,BACK+.12)],.022,"7f8587")
-	pipe_at([Vector3(27.58,18.31,BACK+.12),Vector3(27.58,18.05,BACK+.14)],.018,"7f8587")
 	b(28.66,19.12,BACK+.12,.20,.30,.10,"9aa3a6")
 	# 녹슨 각관 틀에 얹은 반투명 골판
 	const LOW := 19.42
@@ -458,18 +455,9 @@ func bike_nook() -> void:
 	for t: float in [.0,.5,.96]:
 		bar(Vector3(26.4,lerpf(LOW,HIGH,t)+.04,lerpf(.34,BACK+.08,t)),Vector3(28.76,lerpf(LOW,HIGH,t)+.04,lerpf(.34,BACK+.08,t)),.045,RUST)
 	clear_sheet(26.34,28.80,LOW+.08,HIGH+.08,.42,BACK+.04)
-	# 길가에 기댄 널빤지와 널담
-	for item: Array in [[26.46,.05,1.70,"4#6f5238"],[26.64,.02,1.62,"4#57483a"],[26.80,-.02,1.74,"4#7a6146"]]:
-		b(item[0],17.42+item[2]*.5,item[1],.17,item[2],.035,item[3])
-	bar(Vector3(26.95,17.45,.02),Vector3(26.62,19.05,-.50),.15,"4b3b2f")
-	bar(Vector3(27.10,17.45,-.12),Vector3(26.78,18.90,-.60),.12,"3b3029")
 	b(27.6,17.44,.17,2.4,.08,.16,"s#6f6b62")
 	for i in 5:
 		b(27.05+i*.36,17.50,-.35,.30,.04,.90,["5d5347","4f473d"][i%2])
-	# 푸른 방수포를 씌운 작은 자전거
-	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,.55).scaled(Vector3.ONE*.72),Vector3(27.22,17.53,-.18)),"2a3f63")
-	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,.30),Vector3(28.02,17.53,-.20)),"d8b63a")
-	tube(tubes,wall*Vector3(28.45,17.66,-.08),.095,.22,"9da07c")
 
 # 회벽이 군데군데 벗겨져 속이 드러난 벽(N128 h180). 위는 때 탄 크림색, 가운데는 회색 바탕과 황토, 아래는 시멘트다.
 func worn_wall(x0: float,x1: float,low: float,high: float,z: float) -> void:
@@ -559,20 +547,12 @@ func west_end() -> void:
 		piece(wall*Vector3(MID+side*1.92,19.84,.58),Vector3(4.65,.24,.05),"b59c62",turn)
 	b(3.4,EAVE,.36,7.2,.10,.74,"9c8a5e")
 	b(3.4,EAVE+.07,.74,7.3,.12,.10,"5a4a38")
-	# 동쪽 모서리의 움푹한 자전거 칸. 덮개를 씌운 스쿠터가 서 있다.
+	# 동쪽 모서리의 움푹한 자전거 칸. 스쿠터와 화분은 AlleyProps.gd에서 놓는다.
 	b(.05,16.4,-.5,.12,3.9,1.2,"4#4a3426")
 	b(.72,16.6,-1.0,1.4,3.5,.06,"4#3f2e24")
 	b(.72,17.9,.02,1.4,.9,.14,CREAM_WALL2)
 	prism([at(-.1,.05),at(1.42,.05),at(1.42,-1.1),at(-.1,-1.1)],13.4,15.72,"s#6b6860")
-	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,-1.05),Vector3(.60,15.74,-.08)))
-	for p: Vector3 in [Vector3(.60,15.74,-.08),Vector3(.86,15.74,.36)]:
-		feet.append(wall*p)
-	fan_palm(Vector3(-.02,15.83,.86))
 	apron()
-	# 처마 옆으로 올라가는 배기통과 초록 갓(N138 h225)
-	tube(tubes,wall*Vector3(11.12,18.15,.30),.075,2.3,"8f9391")
-	tube(tubes,wall*Vector3(11.12,19.34,.30),.125,.22,"4c6a55")
-	tube(tubes,wall*Vector3(11.12,19.47,.30),.095,.05,"8f9391")
 	# 창살을 댄 작은 창, 문, 긴 창
 	pane(2.02,3.12,16.95,17.75,.14,2,"a7abb0")
 	pane(4.62,6.62,16.78,17.55,.14,3,"a7abb0")
@@ -594,10 +574,7 @@ func west_end() -> void:
 		for row in 9:
 			b(1.49+i*.158+(.079 if row%2 else 0.),15.51+row*.080,.142,.150,.072,.018,["s#6b3a24","s#8a5532","s#cdc6b6","s#5a3020","s#a47a4c","s#d6d0c2","s#7a4329"][(i*5+row*3+i*row)%7])
 	b(5.7,16.55,.17,2.1,.05,.09,"b8a678")
-	pipe_at([Vector3(3.25,18.2,.72),Vector3(3.28,17.95,.45),Vector3(3.3,17.7,.18),Vector3(3.3,15.3,.18)],.045,"b8b2a0")
 	pipe_at([Vector3(.2,18.18,.18),Vector3(6.7,18.12,.18)],.028,"b8a678")
-	hang("meter_gas",6.45,14.95,.13)
-	b(3.62,17.95,.16,.14,.18,.08,"55534c")
 	# 흰 벽 집: 나무 창살 창과 배기통. 붙어 있던 벽보는 빈 나무판으로 둔다.
 	const LOW_EAVE := 17.45
 	prism([at(6.9,.02),at(11.0,.02),at(11.0,-2.4),at(6.9,-2.4)],12.8,LOW_EAVE,PLASTER_WHITE)
@@ -610,8 +587,6 @@ func west_end() -> void:
 	for y: float in [16.30,16.98]:
 		b(8.9,y,.15,3.6,.05,.05,"6d5638")
 	b(8.95,16.55,.20,.92,.86,.03,"6a4b34")
-	tube(tubes,wall*Vector3(8.05,15.75,.10),.11,.05,"a9adaf")
-	pipe_at([Vector3(8.05,15.75,.10),Vector3(8.05,15.70,.22),Vector3(8.05,15.35,.24)],.055,"9ba0a2")
 	pipe_at([Vector3(10.9,17.35,.5),Vector3(10.92,17.1,.2),Vector3(10.92,14.2,.12)],.05,"7f8790")
 	pipe_at([Vector3(6.88,17.6,.2),Vector3(6.88,14.9,.2)],.05,"7f8790")
 
@@ -625,29 +600,6 @@ func apron() -> void:
 		var c: Vector2 = FALL[i+1]
 		var slope := atan2(c.y-a.y,c.x-a.x)
 		piece(wall*Vector3((a.x+c.x)*.5,(a.y+c.y)*.5-.035,.47),Vector3(a.distance_to(c)+.01,.12,.86),["s#77746c","s#7d7a71"][i%2],wall.basis*Basis(Vector3.BACK,slope))
-
-# 흰 화분에 심은 관음죽(N139 h090). 가는 줄기 끝마다 손바닥 모양 잎이 달린다.
-func fan_palm(foot: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 90
-	tube(tubes,wall*(foot+Vector3.UP*.15),.17,.30,"d8d6cd")
-	tube(tubes,wall*(foot+Vector3.UP*.30),.185,.04,"e2e0d8")
-	tube(tubes,wall*(foot+Vector3.UP*.31),.155,.03,"3a3026")
-	for i in 13:
-		var turn := i*2.4
-		var lean := Vector3(cos(turn),0,sin(turn))
-		var root := foot+lean*rng.randf_range(.02,.11)+Vector3.UP*.30
-		var top := root+lean*rng.randf_range(.03,.16)+Vector3.UP*rng.randf_range(.45,1.55)
-		span(wall*root,wall*top,.014,.014,"5d5a34")
-		for j in 3:
-			var out := lean.rotated(Vector3.UP,j*2.1+rng.randf_range(-.4,.4))
-			var from := root.lerp(top,1.-j*.17)
-			var hub := from+out*rng.randf_range(.12,.22)+Vector3.UP*rng.randf_range(.04,.14)
-			span(wall*from,wall*hub,.007,.007,"6d7f3c")
-			for k in 7:
-				var bend := (k-3)*.36
-				var dir := (out.rotated(Vector3.UP,bend)+Vector3.UP*(.12-absf(bend)*.35)).normalized()
-				span(wall*hub,wall*(hub+dir*rng.randf_range(.20,.30)),.030,.005,["4f7a34","5f8c3c","6f9a48","436a2f"][(i+j+k)%4])
 
 # 옹벽 안쪽 마당에 선 종려나무
 func tall_palm(foot: Vector3) -> void:
