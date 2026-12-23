@@ -6,9 +6,9 @@ const PATH := [
 	Vector3(176.04,19.52,-99.62),Vector3(179.84,19.04,-99.98),
 	Vector3(181.12,18.94,-100.48),Vector3(180.64,18.76,-104.91),
 	Vector3(181.06,18.63,-105.39),Vector3(184.,18.30,-106.34),
-	Vector3(190.96,17.48,-108.59),Vector3(192.05,17.21,-109.27),
-	Vector3(192.65,16.94,-110.44),Vector3(193.68,16.71,-111.11),
-	Vector3(196.82,16.53,-111.25),Vector3(199.86,16.46,-111.28)]
+	Vector3(190.96,17.48,-108.59),Vector3(192.04,17.31,-108.94),
+	Vector3(193.79,17.04,-109.505),Vector3(195.36,16.79,-110.01),
+	Vector3(197.26,16.56,-110.62),Vector3(199.86,16.46,-111.28)]
 const END_CLEARANCE := .26
 const AXIS := Vector3(.95152,0,-.30759)
 const OUT := Vector3(.30759,0,.95152)
@@ -25,6 +25,13 @@ static func edges_hold(walker: HareWalk) -> bool:
 		if is_finite(walker.height_at(Vector2(p.x,p.z))):
 			push_error("[town] N214 담·전봇대·수레·난간 경계 확인 "+str(p))
 			return false
+	# 새로 편 내리막 양쪽에서 석축과 난간을 통과할 수 없어야 한다.
+	for i in range(11,14):
+		for side: float in [-.68,.69]:
+			var at: Vector3 = PATH[i]+OUT*side
+			if is_finite(walker.height_at(Vector2(at.x,at.z))):
+				push_error("[town] N210 석축·난간 확인 "+str(at))
+				return false
 	var end: Vector3 = PATH[-1]
 	if is_finite(walker.height_at(Vector2(end.x,end.z))):
 		push_error("[town] 목욕탕 동쪽 끝 난간 통과")
@@ -54,6 +61,7 @@ static func floor_at(p: Vector2) -> float:
 
 func build(grain: Texture2D) -> void:
 	# 모서리에서 안팎 폭이 다른 포장은 각 꺾임의 공통 단면을 잇는다.
+	var stone := preload("res://world/districts/west/LookoutBank.gd").stair_grain(grain)
 	var deck := SurfaceTool.new()
 	deck.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var last: Array[Vector3] = []
@@ -71,7 +79,7 @@ func build(grain: Texture2D) -> void:
 			row.append(a+miter*offset)
 		if i>0:
 			for k in 4:
-				deck.set_color(Color(["49484a","817e79","504e4c","736f67"][k]))
+				deck.set_color(Color(["17171a","333239","17181c","24242b"][k] if i>=10 else ["49484a","817e79","504e4c","736f67"][k]))
 				for pt: Vector3 in [last[k],row[k],last[k+1],row[k],row[k+1],last[k+1]]:
 					deck.set_uv(Vector2(pt.x,pt.z)*.62)
 					deck.add_vertex(pt)
@@ -81,7 +89,7 @@ func build(grain: Texture2D) -> void:
 				for level: float in [.31,.63,.95]:
 					span(PATH[9]+AXIS*7.23+OUT*.69+Vector3.UP*(level-.81),row[4]+Vector3.UP*level,.046,.046,"c9c6bf")
 			if i>10:
-				east_segment(last,row,i==PATH.size()-1)
+				east_segment(last,row,i)
 			if i>=3 and i<=8:
 				for j in ceili(a.distance_to(PATH[i-1])/1.35):
 					var foot := row[4].lerp(last[4],float(j)/ceili(a.distance_to(PATH[i-1])/1.35))
@@ -103,41 +111,50 @@ func build(grain: Texture2D) -> void:
 	var front := preload("res://world/buildings/Structure.gd").new()
 	add_child(front)
 	front.transform = Transform3D(Basis(AXIS,Vector3.UP,OUT),PATH[9])
-	var stone := preload("res://world/districts/west/LookoutBank.gd").stair_grain(grain)
 	rock_wall(front,stone)
 	yard_face(front,stone)
+	long_bank(front,stone)
+	downhill_roofs(front)
+	bank_edge(front)
 	shed(front)
 	works(front)
 	yard_greens(front)
 	front.finish_parts()
 
 # 담과 난간을 같은 포장 단면에 붙여 굽이에서도 서로 벌어지지 않게 한다.
-func east_segment(last: Array[Vector3],row: Array[Vector3],end: bool) -> void:
+func east_segment(last: Array[Vector3],row: Array[Vector3],segment: int) -> void:
 	var a := last[4]
 	var b := row[4]
-	var count := ceili(a.distance_to(b)/1.46)
-	for j in count:
-		var at := a.lerp(b,float(j)/count)
-		piece(at+Vector3.UP*.44,Vector3(.052,.96,.052),"c5c5bf")
-	for level: float in [.31,.62,.93]:
-		span(a+Vector3.UP*level,b+Vector3.UP*level,.046,.046,"c9c6bf")
-		if end:
+	if segment<=12:
+		piece(a+Vector3.UP*.442,Vector3(.048,.947,.048),"c5c5bf")
+		for level: float in [.31,.62,.93]:
+			span(a+Vector3.UP*level,b+Vector3.UP*level,.043,.043,"c9c6bf")
+		if segment==12:
+			piece(b+Vector3.UP*.455,Vector3(.058,.972,.058),"d0cfc9")
+	else:
+		span(a-Vector3.UP*.36,b-Vector3.UP*.36,.17,2.49,"43433d")
+		span(a+Vector3.UP*.89,b+Vector3.UP*.89,.2,.062,"555447")
+	if segment==PATH.size()-1:
+		for level: float in [.31,.62,.93]:
 			span(row[0]+Vector3.UP*level,b+Vector3.UP*level,.05,.05,"c9c6bf")
-	if end:
 		for pt: Vector3 in [row[0],b]:
 			piece(pt+Vector3.UP*.446,Vector3(.065,.99,.065),"b2b4af")
 	var left := last[0]
 	var right := row[0]
-	var axis := left.direction_to(right)
-	var turn := Basis.looking_at(axis)
-	var blocks := ceili(left.distance_to(right)/.45)
-	var width := left.distance_to(right)/blocks
-	span(left+Vector3.UP*.68,right+Vector3.UP*.68,.23,1.73,"56504c")
-	for i in blocks:
-		var base := left.lerp(right,(i+.5)/blocks)
-		for j in 3:
-			piece(base+Vector3.UP*(1.55+j*.186),Vector3(.196,.178,width-.009),"73716d" if (i+j)%3 else "7e7b74",turn)
-	span(left+Vector3.UP*2.08,right+Vector3.UP*2.08,.26,.08,"8d8981")
+	var crown := 18.24 if segment<=13 else 18.02
+	var foot := minf(left.y,right.y)-.24
+	var h := crown-foot
+	var start := Vector3(left.x,foot+h*.5,left.z)
+	var finish := Vector3(right.x,foot+h*.5,right.z)
+	span(start,finish,.224,h,"383638")
+	var top := Vector3(left.x,crown,left.z)
+	var end := Vector3(right.x,crown,right.z)
+	span(top,end,.278,.111,"383b44")
+	if segment==14:
+		return
+	span(top+Vector3.UP*.568,end+Vector3.UP*.568,.176,1.053,"22242b")
+	span(top+Vector3.UP*1.123,end+Vector3.UP*1.123,.219,.065,"26272e")
+	span(top+Vector3.UP*1.205,end+Vector3.UP*1.205,.267,.103,"323541")
 
 func rock_wall(f: HareStructure,grain: Texture2D) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -373,15 +390,15 @@ func timber_home(f: HareStructure,tubes: Dictionary) -> void:
 	for j in 7:
 		f.piece(Vector3(2.136+j*.041,1.44,-.916),Vector3(.04,2.61,.041),"302923" if j%2 else "3e332e")
 		f.piece(Vector3(2.13+j*.051,1.81,-.763),Vector3(.046,.027,.441),"463a2e",Basis(Vector3.RIGHT,.21))
-	for j in 4:
-		for k in 4:
-			f.piece(Vector3(6.07+.342*k,.55+.198*j,-.649),Vector3(.336,.19,.142),"747470")
-	f.piece(Vector3(6.599,1.276,-.649),Vector3(1.398,.088,.195),"84827b")
+	f.piece(Vector3(6.715,-.116,-.794),Vector3(1.217,2.416,.184),"303138")
+	f.piece(Vector3(6.715,-.06,-.785),Vector3(1.217,.111,.278),"383b44")
+	f.piece(Vector3(6.715,1.063,-.785),Vector3(1.217,.065,.219),"26272e")
+	f.piece(Vector3(6.715,1.145,-.785),Vector3(1.217,.103,.267),"323541")
 	for row in 8:
-		for j in range(2,10):
+		for j in range(2,7):
 			var x := 3.52+j*.399
 			f.piece(Vector3(x,-.902+row*.196,-.609),Vector3(.394,.19,.148),"323641" if (j+row)%3 else "373941")
-	for j in range(2,10):
+	for j in range(2,7):
 		f.piece(Vector3(3.52+j*.399,.608,-.605),Vector3(.396,.074,.204),"252635" if j%2 else "292a36")
 	for j in 13:
 		f.piece(Vector3(3.34+.06*j,.034,-.601+(j%2)*.013),Vector3(.062,.96,.033),"50382e" if j%2 else "342a24")
@@ -504,9 +521,9 @@ func yard_greens(f: HareStructure) -> void:
 		var angle := i*2.4
 		var pos := Vector3(2.15+.264*sin(angle),2.27+rng.randf_range(-.284,.467),-.832+.132*cos(angle))
 		vine.heart(pos,rng.randf_range(.082,.179),Color("233a25").lerp(Color("526735"),rng.randf()),sin(angle),angle)
-	for i in 116:
+	for i in 185:
 		var pos := Vector3(6.58+rng.randf_range(0.,1.91),-.6+rng.randf_range(-.32,.432),1.31+rng.randf_range(-.28,.62))
-		vine.heart(pos,rng.randf_range(.088,.212),Color("213323").lerp(Color("516430"),rng.randf()),sin(i),i)
+		vine.heart(pos,rng.randf_range(.054,.117),Color("213323").lerp(Color("516430"),rng.randf()),sin(i),i)
 	for i in 16:
 		vine.climb(Vector3(6.65+.12*i,-.876,1.04),rng.randf_range(.27,1.06),.08,i)
 	# 전봇대 너머 판자 뒤에만 가지가 보이도록 담 안에서 뻗는다.
@@ -517,6 +534,23 @@ func yard_greens(f: HareStructure) -> void:
 		for k in 41:
 			var pos := tip+Vector3(.195*sin(k),rng.randf_range(-.34,.18),.102*cos(k))
 			vine.heart(pos,rng.randf_range(.067,.154),Color("102213").lerp(Color("364628"),rng.randf()),sin(k),k)
+	for j in 21:
+		var root := Vector3(6.26+j*.255,-.97,1.13+.106*sin(j))
+		var base := root+Vector3(.144*sin(j),.29+.47*absf(sin(j*.42)),.224*cos(j))
+		f.span(root,base,.029,.032,"40352a")
+		for k in 98:
+			var pos := base+Vector3(rng.randf_range(-.264,.264),rng.randf_range(-.295,.267),rng.randf_range(-.224,.227))
+			vine.heart(pos,rng.randf_range(.05,.108),Color("152519").lerp(Color("47562c"),rng.randf()),sin(k),k)
+	for j in 8:
+		var root := Vector3(11.201,1.121,-1.392)
+		var elbow := Vector3(11.103,1.887,-1.181)
+		var tip := elbow+Vector3(.977*sin(j*2.1),.191+.377*cos(j*1.2),.74*cos(j*2.1))
+		if j==0:
+			f.span(root,elbow,.129,.116,"352c25")
+		f.span(elbow,tip,.062,.073,"302821")
+		for k in 93:
+			var pos := tip+Vector3(.481*sin(k*1.67),rng.randf_range(-.103,.178),rng.randf_range(-.325,.317))
+			vine.heart(pos,rng.randf_range(.065,.142),Color("0f2018").lerp(Color("314129"),rng.randf()),sin(k),k)
 	vine.finish_vines()
 	vine.finish_parts()
 
@@ -576,7 +610,7 @@ func yard_face(f: HareStructure,grain: Texture2D) -> void:
 	face.begin(Mesh.PRIMITIVE_TRIANGLES)
 	face.set_normal(Vector3.BACK)
 	for row in 8:
-		for j in range(2,10):
+		for j in range(2,7):
 			var x := 3.52+j*.399
 			var y := -.902+row*.196
 			var tint := Color("676977").lerp(Color("454650"),.5+.45*sin(j*8.+row*5.))
@@ -593,3 +627,145 @@ func yard_face(f: HareStructure,grain: Texture2D) -> void:
 	wall.mesh = face.commit()
 	wall.material_override = material
 	f.add_child(wall)
+
+# N210에서는 담 윗선이 수평이고 내리막 쪽으로 갈수록 석축이 드러난다.
+func long_bank(f: HareStructure,stone: Texture2D) -> void:
+	var face := SurfaceTool.new()
+	face.begin(Mesh.PRIMITIVE_TRIANGLES)
+	face.set_normal(Vector3.BACK)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 210
+	for row in 3:
+		var x := 6.104
+		while x<11.91:
+			var end := minf(11.94,x+(.452 if row==1 and x<6.11 else .904))
+			var y := row*.341
+			var tint := Color("5b677d").lerp(Color("404956"),rng.randf())
+			for j in 20:
+				for k: int in [0,2,1,1,2,3]:
+					var v := float(j+(k>>1))/20.
+					var u := float(k%2)
+					var pt := Vector3(lerpf(x+.017,end-.017,u),y+.316*v,-.676+(.003 if (j+(k>>1))%2 else .0))
+					face.set_color(tint.darkened(.178 if (j+(k>>1))%2 else .0))
+					face.set_uv(Vector2(pt.x,pt.y)*1.28)
+					face.add_vertex(pt)
+			x = end
+	for row in 5:
+		var x := 6.104
+		while x<11.91:
+			var end := minf(11.94,x+rng.randf_range(.28,.72))
+			if 11.94-end<.14:
+				end = 11.94
+			var y := -.12-.327*row
+			var tint := Color("534c48").lerp(Color("806b58"),rng.randf())
+			var ring := PackedVector3Array([Vector3(x+.016,y-.049,-.665),Vector3(x+.061,y-.316,-.659),Vector3(end-.088,y-.323,-.657),Vector3(end-.009,y-.214,-.662),Vector3(end-.025,y-.023,-.661),Vector3(x+.098,y-.004,-.663)])
+			var mid := Vector3((x+end)*.5,y-.151,rng.randf_range(-.638,-.594))
+			for k in ring.size():
+				for pt: Vector3 in [mid,ring[(k+1)%ring.size()],ring[k]]:
+					face.set_color(tint.darkened(.26 if pt!=mid else .0))
+					face.set_uv(Vector2(pt.x,pt.y)*.72)
+					face.add_vertex(pt)
+			x = end
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = stone
+	mat.albedo_color = Color("728bb0")
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.mesh = face.commit()
+	node.material_override = mat
+	f.add_child(node)
+	f.piece(Vector3(8.1,-.925,.035),Vector3(.361,.014,.361),"5e5a54",Basis(Vector3.BACK,-.156))
+	f.piece(Vector3(8.1,-.916,.035),Vector3(.296,.014,.299),"7c766a",Basis(Vector3.BACK,-.156))
+
+
+# N210 난간 아래는 사진에서 보이는 파란 기와와 낡은 함석 박공까지만 재현한다.
+func downhill_roofs(f: HareStructure) -> void:
+	var tubes := {}
+	var tiles := preload("res://world/buildings/Structure.gd").new()
+	f.add_child(tiles)
+	tiles.transform = Transform3D(Basis(Vector3.UP,1.431),Vector3(10.94,-.03,2.73))
+	var caps := {}
+	var ridge := Vector3.ZERO
+	tiles.piece(Vector3(.45,-1.604,0),Vector3(1.7,1.6,4.35),"302b2c")
+	for side: float in [-1.,1.]:
+		var tilt := -.39*side
+		var slope := Basis(Vector3.BACK,tilt)
+		var center := ridge+slope*Vector3(.78 if side>0 else -.26,0,0)
+		tiles.piece(center,Vector3(1.584 if side>0 else .54,.092,4.7),"182a41",slope)
+		for j in (9 if side>0 else 3):
+			var course := ridge+slope*Vector3(side*(.088+j*.171),.045,0)
+			tiles.piece(course,Vector3(.18,.033,4.7),"21416c" if j%3 else "253e5b",slope)
+			for k in 30:
+				var pt := course+Vector3(0,.026,-2.306+.159*k)
+				tiles.tube(caps,pt,.034,.182,["234477","233c62","34567c"][(j+k*2)%3],PI*.5+tilt)
+		for k in (7 if side>0 else 2):
+			var pt := ridge+slope*Vector3(side*(.1+k*.2),0,0)
+			var drop := .91+pt.y-ridge.y
+			tiles.piece(Vector3(pt.x,pt.y-drop*.5,ridge.z),Vector3(.19,drop,4.54),"2e3034")
+	for j in 3:
+		tiles.piece(ridge+Vector3.UP*(.07+.045*j),Vector3(.202-.028*j,.054,4.79),"203956")
+	tiles.tube(caps,ridge+Vector3.UP*.211,.051,4.80,"23344a",0.,PI*.5)
+	tiles.finish_tubes(caps)
+	tiles.finish_parts()
+	# 가림막 너머의 헛간. 뒷집 지붕과 닿는 면은 처마를 짧게 둔다.
+	var shed_at := Vector3(8.025,-.32,3.495)
+	f.piece(shed_at,Vector3(1.30,1.54,.59),"42322c")
+	for i in 32:
+		f.piece(shed_at+Vector3(-.631+i*.0407,.006,-.306),Vector3(.039,1.527,.031),["5d4a3e","65574e","545050","68554a","59453a"][i%5])
+	f.piece(shed_at+Vector3(-.12,.355,-.342),Vector3(.47,.65,.046),"282626")
+	f.piece(shed_at+Vector3(-.12,.73,-.415),Vector3(.49,.05,.28),"5b3028",Basis(Vector3.RIGHT,-.17))
+	for side: float in [-1.,1.]:
+		var pitch := -.33*side
+		f.piece(shed_at+Vector3(side*.4,.896,0),Vector3(.85,.06,.97),"25272a",Basis(Vector3.BACK,pitch))
+		for j in 6:
+			f.piece(shed_at+Vector3(side*(j+.5)*.1085,.832-.0186*j,0),Vector3(.111,.264-.037*j,.596),"49352d")
+	f.tube(tubes,shed_at+Vector3.UP*1.065,.045,1.,"24262a",0.,PI*.5)
+	for j in 9:
+		var x := 7.281+j*.15
+		f.piece(Vector3(x,-.624+.032*sin(j*3.),1.745),Vector3(.157,.068,1.029),"373c42" if j%2 else "2e3237",Basis(Vector3.RIGHT,-.32))
+	f.span(Vector3(6.166,1.832,.765),Vector3(7.971,-.633,1.184),.046,.047,"72767b")
+	f.span(Vector3(6.166,1.533,2.489),Vector3(7.391,-.09,.721),.043,.043,"74737a")
+	f.piece(Vector3(7.361,.07,.724),Vector3(.12,.216,.115),"ceab2f",Basis(Vector3.BACK,.46))
+	f.finish_tubes(tubes)
+
+
+# 목욕탕 뒷담 위의 처마와 가지. 보행면 쪽에는 지주를 두지 않는다.
+func bank_edge(f: HareStructure) -> void:
+	var tubes := {}
+	f.piece(Vector3(8.32,1.531,-.949),Vector3(4.46,.338,.178),"332822")
+	f.piece(Vector3(8.32,1.734,-.892),Vector3(4.59,.087,.675),"3c2722",Basis(Vector3.RIGHT,.351))
+	for j in 29:
+		f.tube(tubes,Vector3(6.093+.159*j,1.78,-.892),.063,.69,"603222" if j%3 else "512c24",0.,1.922)
+	f.tube(tubes,Vector3(8.32,1.601,-.562),.044,4.595,"482c26",PI*.5)
+	f.piece(Vector3(6.118,.174,-.662),Vector3(.127,1.945,.277),"3f4047")
+	f.piece(Vector3(11.892,.524,-.768),Vector3(.34,1.28,.272),"636266")
+	for j in 8:
+		f.piece(Vector3(11.893,-.03+.152*j,-.622),Vector3(.354,.134,.048),"565661" if j%2 else "5b5b61")
+	var start := Vector3(12.08,.962,-.606)
+	var end := Vector3(14.71,-.916,-.598)
+	for h: float in [0.,-.444]:
+		f.span(start+Vector3.UP*h,end+Vector3.UP*h,.035,.034,"949ba3")
+	for j in 10:
+		var top := start.lerp(end,j/9.)
+		f.piece(top+Vector3.DOWN*.29,Vector3(.028,.58,.028),"798688")
+		if j==9:
+			continue
+		var center := top+Vector3(.147,-.321,0)
+		for k in 12:
+			var t := TAU*k/12.
+			var u := TAU*(k+1)/12.
+			f.span(center+Vector3(.119*cos(t),.141*sin(t),0),center+Vector3(.119*cos(u),.141*sin(u),0),.018,.018,"91999b")
+	# 난간 쪽 전선 지주와 도로를 따라 처지는 전선
+	var pole := Vector3(14.84,.901,.983)
+	f.tube(tubes,pole,.061,5.963,"615f5c")
+	for y: float in [2.13,2.46,2.83,3.46]:
+		f.tube(tubes,Vector3(pole.x,y,pole.z),.073,.083,"36393c")
+	for k in 4:
+		var a := Vector3(7.02,3.67+.127*k,-.78)
+		var b := Vector3(pole.x,3.09+.182*k,pole.z)
+		for j in 6:
+			var t := j/6.
+			var u := (j+1)/6.
+			f.span(a.lerp(b,t)-Vector3.UP*.17*sin(t*PI),a.lerp(b,u)-Vector3.UP*.17*sin(u*PI),.011,.011,"272730")
+	f.finish_tubes(tubes)
