@@ -45,6 +45,8 @@ const VIEWS := {
 		sacks=[Vector3(3.5,1.56,7.2),Vector3(5.0,.95,8.0)],
 		weave=[Vector3(4.35,1.15,7.55),Vector3(5.0,.42,7.75)],
 		bean=[Vector3(2.35,1.0,7.0),Vector3(1.81,.28,6.24)],
+		aprons=[Vector3(4.25,1.45,7.75),Vector3(5.1,1.15,7.95)],
+		foot=[Vector3(3.6,1.0,7.0),Vector3(4.9,.15,6.2)],
 		roaster=[Vector3(3.85,1.35,6.95),Vector3(3.05,.75,6.42)],
 		straps=[Vector3(4.75,1.56,3.5),Vector3(5.25,1.45,2.3)],
 	},
