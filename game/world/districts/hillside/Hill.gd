@@ -316,9 +316,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			pass_house = PassHouse.new()
 			add_child(pass_house)
 			pass_house.build(timber)
-			var tiles := preload("res://world/roads/ChannelTiles.gd").new()
-			add_child(tiles)
-			tiles.build(timber)
 		if record.lane=="LN011_port":
 			var bend := preload("res://world/districts/harbor/PressBend.gd").new()
 			add_child(bend)
@@ -340,9 +337,6 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				continue
 			if record.lane=="LN011" and points==record.rails[0]:
 				harbor_door.connect_rail(self,points)
-				continue
-			if record.lane=="LN126":
-				fence(points,false,false,false,false,true,[],true)
 				continue
 			if record.lane=="LN143":
 				fence(points,false,false,false,false,true,[],true)
@@ -372,15 +366,23 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					sides.insert(i+1,[(a[0]+b[0])*.5,(a[1]+b[1])*.5,47.4])
 				fence(sides,false,false,false,false,true)
 				continue
-			if record.lane=="LN041" and points==record.rails[1]:
-				# B2080의 문으로 돌아 들어가는 두 단 폭만 비운다.
-				fence(points.slice(0,21),false,false,false,false,true)
-				fence(points.slice(22),false,false,false,false,true)
-				rise_entry()
+			if record.lane=="LN041" and points in [record.rails[0],record.rails[1]]:
+				# 아래쪽은 난간 대신 돌담과 골함석 울타리(east/ShrineFork.gd)가 막는다.
+				var rest_at := 0
+				while points[rest_at][1]<281.7:
+					rest_at += 1
+				if points==record.rails[1]:
+					# B2080의 문으로 돌아 들어가는 두 단 폭만 비운다.
+					wall_boundary(edge_of(points.slice(0,21)))
+					wall_boundary(edge_of(points.slice(22,rest_at+1)))
+					rise_entry()
+				else:
+					wall_boundary(edge_of(points.slice(0,rest_at+1)))
+				fence(points.slice(rest_at),false,false,false,false,true)
 				continue
-			# 서쪽 층계참 양쪽을 LN041과 현관 다리로 연다.
+			# 서쪽 층계참 양쪽을 LN041로 연다. 담과 흰 난간은 east/ShrineFork.gd가 그린다.
 			if record.lane=="four_steps" and points in [record.rails[4],record.rails[5]]:
-				fence(points.slice(0,-1),false,false,false,false,true)
+				wall_boundary(edge_of(points.slice(0,-1)))
 				continue
 			if record.lane=="port_road":
 				port_barrier(points)
@@ -493,7 +495,7 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 		[88.44,203.02,75.92],[89.15,203.75,75.93],[89.85,204.48,75.92],
 		[90.55,205.21,75.91],[91.25,205.95,75.85],[91.95,206.68,75.74],
 		[92.57,207.27,75.6]])
-	for west: bool in [true,false]:
+	for west: bool in [true]:
 		var deck := RidgeDeck.new()
 		add_child(deck)
 		deck.build(west,part_material("9d9586"))
@@ -502,9 +504,6 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 		[94.91,205.215,75.629],[95.51,205.586,75.629]],true)
 	fence([[92.6,207.97,75.629],[93.05,208.05,75.629],[94.14,207.57,75.629],
 		[94.48,207.49,75.629],[94.52,207.125,75.629]],true)
-	fence([[284.008,264.46,36.679],[285.14,265.19,36.679],[284.73,266.125,36.679],
-		[284.3,267.27,36.58]],true)
-	fence([[283.145,267.218,36.679],[283.005,266.61,36.679],[282.863,265.886,36.679]],true)
 	lane_notices()
 	var school_line := school_rail(extension,turn)
 	preload("res://world/districts/west/SchoolSideGate.gd").build(self,school_line)
@@ -558,6 +557,12 @@ func inn_landing() -> void:
 		var x := -1.835+.11*j
 		vines.tendril(vines,Vector3(x,.023,-.6),.44+.345*sin(j*.46)+.034*j,j*.71,true)
 	vines.finish_bank()
+
+func edge_of(points: Array) -> PackedVector3Array:
+	var edge := PackedVector3Array()
+	for row: Array in points:
+		edge.append(Vector3(row[0],row[2],-row[1]))
+	return edge
 
 func wall_boundary(edge: PackedVector3Array) -> void:
 	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
@@ -1911,15 +1916,8 @@ func rise_entry() -> void:
 	flower.position = RISE_DOOR+frame*Vector3(-.516,0,.294)
 	flower.scale = Vector3.ONE*.74
 	flower.visibility_range_end = 42.
-	# 아래 굽이의 삼각형 흙띠는 짧은 돌담으로 받친다.
-	span(Vector3(281.47,36.42,-269.70),Vector3(282.55,36.42,-269.41),.26,1.62,"ridge_stone")
-	span(Vector3(281.47,37.239,-269.70),Vector3(282.55,37.239,-269.41),.275,.068,"9d9586")
 
 func upper_floor(flat: Vector2,feet: float,ground: float) -> float:
-	if flat.x>281.22 and flat.x<282.8 and flat.y< -269.1 and flat.y> -270.:
-		var cap := Geometry2D.get_closest_point_to_segment(flat,Vector2(281.47,-269.70),Vector2(282.55,-269.41))
-		if cap.distance_squared_to(flat)<.31*.31:
-			return -INF
 	if absf(flat.x-RISE_DOOR.x)<1.6 and absf(flat.y-RISE_DOOR.z)<1.6:
 		var delta := Vector3(flat.x,0,flat.y)-RISE_DOOR
 		var x := delta.dot(RISE_AXIS)
