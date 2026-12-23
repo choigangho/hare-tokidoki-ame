@@ -26,6 +26,7 @@ func build_fork(village: Node3D,height: Callable) -> void:
 	roofs_below()
 	close("ForkLow_")
 	wall = Transform3D.IDENTITY
+	seams()
 	poles_and_pipes()
 	fork_green()
 	finish_cards("ForkLeaves",70.)
@@ -240,6 +241,35 @@ func hut() -> void:
 	hip_tiles(-2.3,4.5,-7.2,.65,.4,1.8,-4.6,-1.9,37.5,38.95)
 	b(1.1,39.02,-3.25,1.7,.17,2.9,"33373a")
 	wall = Transform3D.IDENTITY
+
+## 두 줄 사이를 흙으로 잇는다. right는 left를 따라 걸을 때 오른쪽에 있는 줄이다.
+func soil_strip(left: Array,right: Array,title: String) -> void:
+	var cells := []
+	for i in left.size()-1:
+		var cell := [left[i],left[i+1],right[i+1],right[i]]
+		cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
+	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),title)
+
+## 옛 집터와 옹벽을 걷은 자리에서 계단·담 옆으로 바다가 비치던 틈
+func seams() -> void:
+	# 사거리로 내려가는 계단의 북쪽. 블록담 밑까지
+	soil_strip([Vector3(284.75,36.3,-270.65),Vector3(285.7,35.85,-269.5),Vector3(286.9,35.15,-268.5),Vector3(287.9,34.9,-267.75),Vector3(288.7,34.65,-267.45),Vector3(290.1,33.75,-267.1),Vector3(291.3,33.4,-266.3),Vector3(293.0,31.8,-265.1)],
+		[Vector3(284.3,36.35,-269.0),Vector3(285.2,35.85,-268.6),Vector3(286.4,35.15,-267.8),Vector3(287.4,34.9,-267.15),Vector3(288.3,34.65,-266.6),Vector3(289.9,33.75,-266.1),Vector3(290.9,33.4,-265.6),Vector3(293.2,31.8,-264.1)],"ForkSeamNorth")
+	# 같은 계단의 남쪽. 둔덕의 윗자락에 묻는다.
+	soil_strip([Vector3(280.9,36.3,-266.2),Vector3(283.0,36.3,-267.45),Vector3(284.4,36.2,-267.3),Vector3(284.9,35.75,-266.95),Vector3(285.6,35.15,-266.3),Vector3(286.5,34.9,-265.7),Vector3(287.5,34.65,-265.2),Vector3(289.1,33.7,-264.65),Vector3(290.2,33.4,-264.1),Vector3(293.2,31.75,-262.5)],
+		[Vector3(281.1,35.9,-264.9),Vector3(283.0,35.7,-265.7),Vector3(284.6,34.85,-265.5),Vector3(285.3,34.5,-265.2),Vector3(285.7,34.2,-264.9),Vector3(286.2,34.0,-264.6),Vector3(287.1,33.6,-264.1),Vector3(288.6,33.1,-263.5),Vector3(289.7,32.7,-262.9),Vector3(292.6,31.3,-261.3)],"ForkSeamSouth")
+	# 위로 오르는 돌계단의 동쪽과 서쪽
+	var east := [Vector3(282.49,39.2,-276.58),Vector3(280.87,40.15,-279.58),Vector3(279.39,41.05,-282.52),Vector3(278.77,42.1,-283.89),Vector3(278.14,43.15,-285.27),Vector3(277.32,44.05,-286.99),Vector3(276.71,45.1,-288.12),Vector3(276.09,46.2,-289.2)]
+	var west := [Vector3(280.42,39.5,-276.53),Vector3(278.13,40.35,-280.77),Vector3(277.49,41.4,-282.17),Vector3(276.84,42.45,-283.56),Vector3(276.2,43.45,-284.96),Vector3(275.49,44.4,-286.77),Vector3(275.02,45.5,-288.12),Vector3(274.6,46.3,-289.2)]
+	var out := Vector3(.92,-.05,-.40)
+	soil_strip(east.map(func(p: Vector3) -> Vector3: return p-out*.15),east.map(func(p: Vector3) -> Vector3: return p+out),"ForkSeamEast")
+	soil_strip(west.map(func(p: Vector3) -> Vector3: return p-Vector3(out.x,-out.y,out.z)),west.map(func(p: Vector3) -> Vector3: return p+out*.15),"ForkSeamWest")
+	# 갈색 집의 동쪽 뒤, 포도 시렁 옆, 옹벽 뒤와 모서리
+	prism([Vector2(289.0,275.0),Vector2(294.3,279.2),Vector2(297.0,275.9),Vector2(294.6,274.0),Vector2(291.5,271.8)],31.0,34.7,"s#5f5f48")
+	prism([Vector2(294.5,285.6),Vector2(297.2,287.9),Vector2(298.3,286.6),Vector2(295.6,284.5)],33.0,36.5,"s#5f5f48")
+	prism([Vector2(265.3,266.0),Vector2(266.3,267.0),Vector2(267.3,266.6),Vector2(267.3,263.9),Vector2(266.2,264.6)],35.0,38.2,"s#5f5f48")
+	prism([Vector2(266.9,265.6),Vector2(269.9,266.9),Vector2(270.,266.),Vector2(267.8,265.1)],36.0,39.7,"s#7b7768")
+	prism([Vector2(280.3,270.8),Vector2(281.6,270.8),Vector2(281.6,269.9),Vector2(280.3,269.9)],34.0,36.5,"s#5f5f48")
 
 # --- 난간 아래의 기와지붕 ---------------------------------------------------
 
