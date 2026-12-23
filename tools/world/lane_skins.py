@@ -5,6 +5,7 @@
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
 - p_stone_aged: 비스듬히 쌓은 누런 막돌(N017). 틈이 좁고 흙과 이끼가 끼었으며 검은 물때가 앉았다. 한 변 3 m로 이어 붙는다.
 - p_conc_streaked: 검은 물때가 흘러내린 난간벽 시멘트(N017). 한 변 2.4 m로 이어 붙는다.
+- p_asphalt_worn: 닳아서 굵은 자갈이 드러난 비탈길 아스팔트(N017). 한 변 1.6 m로 이어 붙는다.
 - p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
 - p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
 - p_bank_mortar: 비탈에 바른 시멘트가 낡아 얼룩지고 군데군데 벗겨진 옹벽(N022). 가로세로 3 m, 세로 끝이 바닥이다.
@@ -217,7 +218,7 @@ def aged():
     inside = (edge-rng.uniform(.002,.006,count)[which]).reshape(n,n)
     lean = rng.uniform(-.085,.085,(count,2))
     tilt = ((p-first)*lean[which]).sum(1).reshape(n,n)
-    tones = np.array([[168,152,120],[152,140,114],[178,161,127],[140,132,112],[163,148,119],[150,143,126],[172,150,112],[134,128,113],[158,146,121],[172,142,106]],float)/255
+    tones = np.array([[158,151,129],[146,141,123],[168,160,137],[136,133,120],[156,148,126],[146,144,133],[163,151,125],[133,131,121],[152,146,129],[163,143,114]],float)/255
     tone = (tones[rng.permutation(np.arange(count)%len(tones))]*rng.uniform(.88,1.08,(count,1)))[which].reshape(n,n,3)
     lump = noise(rng,(n,n),[(30,1.)],True)
     chip = noise(rng,(n,n),[(10,1.),(4,.6)],True)
@@ -247,10 +248,32 @@ def streaked():
     grit = noise(rng,(n,n),[(2.4,.8),(.8,.8)],True)
     wide = gaussian_filter(rng.standard_normal((n,n)),(150,16),mode='wrap')
     thin = gaussian_filter(rng.standard_normal((n,n)),(110,4),mode='wrap')
-    soot = np.clip(.40*wide/wide.std()+.22*thin/thin.std()+.18*broad+.12,0,1)[...,None]*.78
+    soot = np.clip(.40*wide/wide.std()+.22*thin/thin.std()+.20*broad+.30,0,1)[...,None]*.86
     color = np.array([160,156,145],float)/255*(1+.05*broad+.05*grit)[...,None]
-    color = color*(1-soot)+np.array([68,67,62],float)/255*(1+.08*grit)[...,None]*soot
+    color = color*(1-soot)+np.array([50,50,47],float)/255*(1+.08*grit)[...,None]*soot
     save('p_conc_streaked',color,slope(.0009*grit+.002*broad,size/n,True))
+
+
+def worn():
+    n,size = 1024,1.6
+    rng = np.random.default_rng(19)
+    side = 150
+    grid = (np.stack(np.meshgrid(np.arange(side),np.arange(side)),2).reshape(-1,2)+rng.uniform(0,1,(side*side,2)))*(n/side)
+    many = np.concatenate([grid+[a*n,b*n] for a in (-1,0,1) for b in (-1,0,1)])
+    y,x = np.mgrid[0:n,0:n].astype(float)
+    dist,near = cKDTree(many).query(np.stack([x,y],2).reshape(-1,2),k=2)
+    which = (near[:,0]%len(grid)).reshape(n,n)
+    inside = ((dist[:,1]-dist[:,0])/(n/side)).reshape(n,n)
+    stone = np.clip(inside*3.2,0,1)
+    shade = rng.normal(0,1,len(grid))[which]
+    broad = noise(rng,(n,n),[(80,1.),(26,.6)],True)
+    fine = noise(rng,(n,n),[(1.1,1.)],True)
+    # 자갈 몇 알은 밝게 드러나고, 사이는 검은 아스팔트로 찬다.
+    bare = np.clip(shade*.5+.18*broad+.25,0,1.4)*stone
+    level = 56+34*bare+4*fine+7*broad
+    color = np.dstack([level*1.01,level,level*.985])/255
+    height = stone*(.0016+.0011*np.clip(shade,-1,2))+.0002*fine
+    save('p_asphalt_worn',color,slope(height,size/n,True))
 
 
 def blocks():
@@ -397,6 +420,7 @@ if __name__=='__main__':
     ishigaki()
     aged()
     streaked()
+    worn()
     blocks()
     rust()
     bank()
