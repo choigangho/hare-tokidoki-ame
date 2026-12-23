@@ -5,6 +5,7 @@
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
 - p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
 - p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
+- p_bank_mortar: 비탈에 바른 시멘트가 낡아 얼룩지고 군데군데 벗겨진 옹벽(N022). 가로세로 3 m, 세로 끝이 바닥이다.
 - p_glass_leaf: 옛 미닫이의 잎무늬 유리. 한 변 0.6 m로 이어 붙는다.
 python3 tools/world/lane_skins.py 로 다시 만들고, 동부 골목 스크립트가 쓴다."""
 from pathlib import Path
@@ -231,6 +232,30 @@ def rust():
     save('p_fence_rust',color,slope(.009*wave+.00008*grit,metre,True))
 
 
+def bank():
+    n,size = 1024,3.
+    rng = np.random.default_rng(22)
+    metre = size/n
+    broad = noise(rng,(n,n),[(80,1.),(26,.6)],True)
+    lump = noise(rng,(n,n),[(34,1.),(11,.45),(4,.2)],True)
+    grit = noise(rng,(n,n),[(2.4,.8),(.8,.8)],True)
+    drip = gaussian_filter(rng.standard_normal((n,n)),(120,7),mode='wrap')
+    drip = np.clip(drip/drip.std()+.1,0,2.4)
+    # 시멘트가 떨어져 자갈 섞인 누런 속이 드러난 자리
+    bare = np.clip((noise(rng,(n,n),[(48,1.),(13,.35),(4,.12)],True)-1.0)/.10,0,1)
+    pebble = noise(rng,(n,n),[(6,1.),(3,.5)],True)
+    skin_ = np.array([116,115,108],float)/255*(1+.07*broad+.04*lump+.04*grit-.13*drip)[...,None]
+    core = np.array([98,89,72],float)/255*(1+.13*pebble+.06*grit+.05*broad)[...,None]
+    color = skin_*(1-bare[...,None])+core*bare[...,None]
+    edge = np.clip(1-abs(bare-.5)*2,0,1)[...,None]
+    color = color*(1-.30*edge)
+    # 이끼는 물이 흐르는 자리에 엷게 앉는다.
+    moss = np.clip(.5*drip+.35*broad-.75,0,.55)[...,None]
+    color = color*(1-moss)+np.array([70,74,48],float)/255*(1+.08*grit)[...,None]*moss
+    height = .010*lump*.5-.012*bare+.0035*pebble*bare+.0005*grit
+    save('p_bank_mortar',color,slope(height,metre,True))
+
+
 def glass():
     """바늘잎처럼 갈라진 결마다 조금씩 다른 쪽을 보는 유리. 빛이 조각조각 갈린다."""
     n,size = 512,.6
@@ -270,4 +295,5 @@ if __name__=='__main__':
     ishigaki()
     blocks()
     rust()
+    bank()
     glass()
