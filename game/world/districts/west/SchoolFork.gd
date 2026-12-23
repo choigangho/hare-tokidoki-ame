@@ -2,7 +2,7 @@ extends RefCounted
 ## N098 학교 길. 두 계단 사이 좁은 삼각형에 낮은 돌과 덩굴이 붙어 있다.
 const PIPE := "293235"
 
-static func handrail(hill: HareHill,edge: PackedVector3Array) -> void:
+static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) -> void:
 	hill.wall_boundary(edge)
 	var posts := {}
 	for i in edge.size():
@@ -10,6 +10,9 @@ static func handrail(hill: HareHill,edge: PackedVector3Array) -> void:
 		if i%3==0 or i==edge.size()-1:
 			hill.tube(posts,p+Vector3.UP*.415,.028,.93,PIPE)
 			hill.tube(posts,p+Vector3.UP*.085,.052,.09,"424440")
+			# 단코 위에 걸친 기둥은 아래 단 앞판까지 매입한다.
+			if on_steps:
+				hill.tube(posts,p-Vector3.UP*.083,.034,.26,PIPE)
 			hill.tube(posts,p+Vector3.UP*.868,.042,.056,PIPE)
 		if i>0:
 			for h: float in [.39,.85]:
@@ -574,3 +577,41 @@ static func white_house(hill: HareHill) -> void:
 		hill.piece(board+Vector3(.036,-.061,dz),Vector3(.011,.347,.012),"948879")
 	for dy: float in [-.16,.037]:
 		hill.piece(board+Vector3(.039,dy,-.143),Vector3(.008,.012,.422),"948879")
+
+# B2232 옆문. 발판을 구울 때 사용한 난간의 첫 두 기둥으로 벽과 바깥 방향을 잡는다.
+static func bindery_entry(hill: HareHill,guard: PackedVector3Array) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var front := guard[0].direction_to(guard[1])
+	var along := Vector3.UP.cross(front)
+	var axes := Basis(along,Vector3.UP,front)
+	var origin := guard[0]+along*1.61-front*.082
+	var sill := Transform3D(axes,origin)
+	# 문 왼쪽의 뜬 회벽 아래와 계단 쪽 기단을 받치고 발판에는 낮은 물끊기를 댄다.
+	hill.piece(sill*Vector3(-.51,.042,.008),Vector3(2.26,.115,.078),"797468",axes)
+	hill.piece(sill*Vector3(0,.016,.073),Vector3(1.77,.032,.094),"999284",axes)
+	hill.piece(sill*Vector3(-1.693,-1.16,.56),Vector3(.084,2.23,1.202),"ridge_stone",axes)
+	hill.piece(sill*Vector3(-1.697,-.067,.563),Vector3(.106,.123,1.207),"8a867b",axes)
+	# N067에서 내려다본 옅은 녹색 차양. 창 양끝에서 멈추고 문 위는 비운다.
+	var roof := axes*Basis(Vector3.RIGHT,.23)
+	hill.piece(sill*Vector3(-2.52,2.29,.246),Vector3(2.28,.048,.555),"758579",roof)
+	hill.piece(sill*Vector3(-2.52,2.20,.515),Vector3(2.30,.063,.032),"52625d",axes)
+	for i in 7:
+		var x := -1.421-.366*i
+		hill.piece(sill*Vector3(x,2.32,.249),Vector3(.018,.022,.553),"8b9887",roof)
+	# 창 유리와 미닫이문에 닿지 않도록 창 양끝의 벽에 고정한다.
+	for x: float in [-3.59,-1.46]:
+		hill.piece(sill*Vector3(x,2.168,.034),Vector3(.059,.239,.051),"493e36",axes)
+		hill.span(sill*Vector3(x,2.079,.047),sill*Vector3(x,2.218,.413),.034,.032,"534d43")
+	var marks := HareMarks.new(2232114)
+	hill.add_child(marks)
+	for i in 5:
+		var x := -1.52-.5*i
+		marks.put("rust",sill*Vector3(x,2.23,.532),front,Vector2(.06+.028*(i%3),.058),1.64)
+		marks.put("stain",sill*Vector3(x,2.272,.443),roof.y,Vector2(.33,.151),.83)
+	for i in 4:
+		var at := sill*Vector3(-1.753,-.125,.17+i*.262)
+		marks.put("drip",at,-along,Vector2(.21,.5+.26*i),1.25)
+	marks.put("stain",sill*Vector3(-1.43,0,.59),Vector3.UP,Vector2(.36,.68),.96)
+	marks.put("crack",sill*Vector3(-.82,0,.47),Vector3.UP,Vector2(.29,.42),1.2)
+	marks.finish()

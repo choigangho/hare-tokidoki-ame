@@ -196,6 +196,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				guard.append(foot)
 			rails.append(guard)
 			limits.append(bounds.grow(.35))
+			SchoolFork.bindery_entry(self,guard)
 		if record.has("school_edge"):
 			extension = record.school_edge
 			turn = record.get("school_corner",[])
@@ -352,7 +353,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					if points==record.rails[2]:
 						SchoolFork.screen_wall(self,edge)
 				else:
-					SchoolFork.handrail(self,edge)
+					SchoolFork.handrail(self,edge,true)
 				continue
 			if record.lane=="LN011_port" and points!=record.rails[-1]:
 				# 아래 열세 단은 담이 난간 자리를 대신한다. 뒤쪽 여섯 단은 원래 난간을 쓴다.
