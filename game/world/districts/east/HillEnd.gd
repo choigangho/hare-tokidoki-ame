@@ -50,7 +50,7 @@ func rise_at(a: float,s: float) -> Vector2:
 
 # 옛 석축(LaneEnd.gd) 앞에 밝은 자연석 면을 덧대고 계단 모서리까지 잇는다.
 func corner_stones() -> void:
-	var skin := gen("p_stone_yatsumi",2.5,true,"c6c8c5")
+	var skin := gen("p_stone_yatsumi",2.5,true,"ecece6")
 	skin.normal_scale = 1.5
 	var line := [Vector2(338.92,179.18),Vector2(340.52,180.12),Vector2(342.2,180.80),Vector2(343.25,181.12),rise_at(-.93,-.18),rise_at(-.93,2.4),rise_at(-.93,5.9)]
 	var low := [14.7,14.55,14.15,13.4,12.9,14.5,16.2]
@@ -161,7 +161,7 @@ func dark_road() -> void:
 	var far := [Vector2(347.85,181.85),Vector2(348.55,182.55),Vector2(349.65,183.35),Vector2(350.75,184.3),Vector2(352.1,184.9),Vector2(353.45,185.5),Vector2(354.82,186.1),Vector2(356.2,186.7)]
 	carpet(near,far,gen("p_asphalt_worn",1.6,true,"d6d9dc"),"HillRoad")
 	# 계단 앞 참은 바랜 시멘트
-	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.045)
+	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.08)
 
 # 걷는 바닥 위에 얇게 깐다. 두 줄은 길의 양쪽 가장자리다.
 func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020) -> void:
@@ -182,7 +182,7 @@ func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020) -> 
 # 창고집 앞면에 덧바른 낡은 시멘트. LaneEnd.gd의 창과 가림천은 이 면보다 앞에 있다.
 func store_front() -> void:
 	frame(Vector3(348.95,0,-181.65),Vector3(2.8,0,8.7)/9.14)
-	var skin := gen("p_mortar_old",3.1,true,"a4a5a2")
+	var skin := gen("p_mortar_old",3.1,true,"858e96")
 	var face := func(y0: float,y1: float) -> Array:
 		return [[Vector3(-.1,y0,.127),Vector3(9.3,y0,.127),Vector3(9.3,y1,.127),Vector3(-.1,y1,.127)],[Vector2(0,-y0),Vector2(9.4,-y0),Vector2(9.4,-y1),Vector2(0,-y1)]]
 	sheet(turned([face.call(9.6,17.1)]),skin,"HillStoreFront")
