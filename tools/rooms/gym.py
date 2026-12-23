@@ -1,0 +1,440 @@
+"""학교 체육관. 앞마당 유리문에서 들어서는 현관, 경기장, 그 옆 기구 창고.
+
+B2481 의 북서쪽 안쪽 모서리에서 벽 두께 .2 를 들인 자리가 원점이다. x 동쪽 끝으로, z 남쪽으로, y 는 경기장 마루에서 위로 잰다.
+창과 문은 바깥에 그려진 자리(tools/world/school.py, SchoolPass·SchoolFront·AlleyRow.gd)에 맞춘다.
+"""
+import numpy as np
+from science import CREAM,OAK,DARK,PALE,STEEL,GREY,SUN as SCHOOL_SUN,umbrella
+from stairs import board,extinguisher,firedoor,lockers,slats
+
+LONG,WIDE = 25.30,18.25
+WEST,FRONT,SPLIT = -3.50,8.11,13.60      # 현관 서쪽 벽, 유리문이 선 벽, 현관과 창고 사이
+IN = -.20                                # 현관 쪽에서 본 경기장 벽
+EAVE,CROWN,LOW = 9.30,12.95,2.75         # 처마, 지붕 꼭대기, 현관 천장
+PORCH,STEP = -.15,10.75                  # 신 신는 바닥과 마루가 시작하는 자리
+WOOD,DECK = 2.70,4.55                    # 널벽 높이, 위쪽 통로 높이
+SILL,HEAD = 5.95,7.55
+ENTRY,STORE = (11.05,12.95),(14.15,17.35)
+GATE = (-3.05,-.73)
+NORTHS = [(.4+(j+.5)*4.085-1.82,.4+(j+.5)*4.085+1.82) for j in range(6)]
+SOUTHS = [(-3.12+(j+.5)*4.014-1.78,-3.12+(j+.5)*4.014+1.78) for j in range(1,7)]
+WESTS = [(.4+(j+.5)*3.455-1.5,.4+(j+.5)*3.455+1.5) for j in range(2)]
+LOWS = [(-1.95+2.75*i,.10+2.75*i) for i in range(1,10)]
+EXIT = (7.18,9.34)
+EASTS = [(10.36,12.56,1.90,3.40),(3.36,5.16,1.45,2.80),(1.06,2.86,1.45,2.80)]
+RIBS = [.42+4.085*k for k in range(7)]
+PANEL,FLOOR,WHITE,IRON,MAT = 'bd9259','c9984f','e6e2d4','6f7c78','3f6b5a'
+
+
+def turned(v):
+    """학교 교사 틀로 적은 방향을 체육관 틀로 옮긴다."""
+    a,b = np.array([.27319,0,.96196]),np.array([.96600,0,-.25850]); side = lambda k: np.cross(k,(0,1.,0))
+    w = a*v[0]+np.array([0,v[1],0])+side(a)*v[2]
+    return np.array([w@b,w[1],w@side(b)])
+
+
+SUN = turned(np.asarray(SCHOOL_SUN,float))
+SUN = SUN/np.linalg.norm(SUN)
+
+
+def arch(z):
+    t = np.clip(np.abs(z-WIDE/2)/(WIDE/2),0,1)
+    return EAVE+(CROWN-EAVE)*np.sqrt(np.maximum(0,1-t**2.2))
+
+
+def skin(r,x0,x1,y0,y1,holes=(),wood=WOOD,high=CREAM,density=.42):
+    """+z 를 보는 벽. holes 는 (x0,x1,y0,y1). 아래쪽은 세로 널을 댄다."""
+    cut = sorted({x0,x1,*[np.clip(v,x0,x1) for h in holes for v in h[:2]]})
+    for a,b in zip(cut,cut[1:]):
+        if b-a<1e-4: continue
+        gaps = sorted((h[2],h[3]) for h in holes if h[0]<(a+b)/2<h[1]); y = y0
+        for lo,hi in [*gaps,(y1,y1)]:
+            for c,d,low in ((y,min(lo,wood),True),(max(y,wood),lo,False)):
+                if d-c<1e-4: continue
+                p = np.array([[(a,c,0),(b,c,0)],[(a,d,0),(b,d,0)]],float)
+                r.grid('panel' if low else 'plaster',p,np.broadcast_to((0,0,1.),(2,2,3)),p[...,[1,0]] if low else p[...,:2],PANEL if low else high,density)
+            y = max(y,hi)
+
+
+def reveal(r,a,b,c,d,deep=.20,tint=CREAM):
+    r.face('plaster',(a,c,0),(0,0,-deep),(0,d-c,0),tint,density=.5); r.face('plaster',(b,c,-deep),(0,0,deep),(0,d-c,0),tint,density=.5)
+    r.face('plaster',(a,d,-deep),(b-a,0,0),(0,0,deep),tint,density=.5); r.face('worn',(a,c,0),(b-a,0,0),(0,0,-deep),'c6b48f',density=.5)
+
+
+def window(r,a,b,c,d,n=4,rail=None,frost=False,seed=0):
+    """+z 를 보는 알루미늄 창. 유리는 따로 그린다."""
+    z = -.15; reveal(r,a,b,c,d)
+    for x in np.linspace(a,b,n+1): r.box('metal',np.clip(x,a+.02,b-.02),c,z,.045,d-c,.06,'b3bab6',.003,'yYz',density=.4)
+    rows = [c,*([rail] if rail else []),d]
+    for y in rows: r.box('metal',(a+b)/2,min(y,d-.04),z,b-a,.04,.07,'b3bab6',.003,'z',density=.4)
+    old = r.object; r.object = 'frost' if frost else 'panes'; x = np.linspace(a,b,n+1)
+    for lo,hi in zip(rows,rows[1:]):
+        for j in range(n): r.face('frost' if frost else 'pane',(x[j],lo+.02,z),(x[j+1]-x[j],0,0),(0,hi-lo-.03,0),'dfe6e0',uv=(seed*7+j,hi-lo,seed*7+j+.9,0))
+    r.object = old
+
+
+def shell(r):
+    r.face('plank',(0,0,WIDE),(LONG,0,0),(0,0,-WIDE),FLOOR,density=.69)
+    # 북쪽과 남쪽 벽
+    skin(r,0,LONG,0,EAVE,[(a,b,SILL,HEAD) for a,b in NORTHS])
+    for k,(a,b) in enumerate(NORTHS): window(r,a,b,SILL,HEAD,4,HEAD-.41,seed=k)
+    with r.place(LONG,0,WIDE,180):
+        far = lambda h: (LONG-h[1],LONG-h[0])
+        skin(r,0,LONG,0,EAVE,[(*far(h),SILL,HEAD) for h in SOUTHS]+[(*far(h),.10,2.45) for h in LOWS])
+        for k,h in enumerate(SOUTHS): window(r,*far(h),SILL,HEAD,4,HEAD-.41,seed=k+8)
+        for h in LOWS:
+            window(r,*far(h),.10,2.45,3,1.75,True); a,b = far(h)
+            # 공을 막는 나무 살
+            for y in (.42,.86,1.30,1.74,2.18): r.box('wood',(a+b)/2,y,.03,b-a+.10,.055,.035,OAK,.004,'xX',density=.5)
+    # 문이 있는 서쪽 벽, 비상문이 있는 동쪽 벽
+    with r.place(0,0,WIDE,90):
+        far = lambda h: (WIDE-h[1],WIDE-h[0])
+        skin(r,0,WIDE,0,EAVE,[(*far(h),SILL,HEAD) for h in WESTS]+[(*far(ENTRY),0,2.25),(*far(STORE),0,2.45)]); gable(r)
+        for k,h in enumerate(WESTS): window(r,*far(h),SILL,HEAD,3,HEAD-.41,seed=k+16)
+    with r.place(LONG,0,0,-90):
+        skin(r,0,WIDE,0,EAVE,[(EXIT[0],EXIT[1],0,2.5)]+list(EASTS)); gable(r)
+        for h in EASTS: window(r,*h,2,None,True)
+        a,b = EXIT; reveal(r,a,b,0,2.5,.12)
+        for s in (-1,1):
+            m = (a+b)/2+s*.54; r.box('paint',m,0,-.08,1.06,2.46,.05,'8f4a40',.005,'yz'); r.box('gloss',m,1.42,-.053,.60,.62,.004,'39443f',.001,'z'); r.tube('steel',[(m-.44,1.02,-.03),(m+.44,1.02,-.03)],.014,'b4b8b8',8,caps=True)
+        r.box('paint',(a+b)/2,2.62,.03,.42,.18,.06,'e8efe8',.004,'z')
+    # 걸레받이
+    for x,z,yaw,l in ((LONG/2,0,0,LONG),): r.box('wood',x,0,z+.012,l,.12,.024,DARK,.004,'yxXz',density=.4)
+    r.box('wood',LONG-.012,0,EXIT[0]/2,.024,.12,EXIT[0],DARK,.004,'yXzZ',density=.4,grain='z'); r.box('wood',LONG-.012,0,(EXIT[1]+WIDE)/2,.024,.12,WIDE-EXIT[1],DARK,.004,'yXzZ',density=.4,grain='z')
+    r.box('wood',.012,0,ENTRY[0]/2,.024,.12,ENTRY[0],DARK,.004,'yxzZ',density=.4,grain='z')
+    # 널벽 위의 가로대
+    for z,s in ((.02,0),(WIDE-.02,0)): r.box('wood',LONG/2,WOOD-.03,z,LONG,.07,.04,OAK,.004,'xX',density=.4)
+    for x in (.02,LONG-.02): r.box('wood',x,WOOD-.03,WIDE/2,.04,.07,WIDE,OAK,.004,'zZ',density=.4,grain='z')
+
+
+def gable(r):
+    """둥근 지붕 밑의 마구리 벽"""
+    x = np.linspace(0,WIDE,33); y = arch(x)
+    p = np.stack([np.stack([x,0*x+EAVE,0*x],1),np.stack([x,y,0*x],1)])
+    r.grid('plaster',p,np.broadcast_to((0,0,1.),p.shape),p[...,:2],CREAM,.35)
+
+
+def roof(r):
+    z = np.linspace(WIDE,0,41); y = arch(z); dy = np.gradient(y,z)
+    n = np.stack([0*z,-np.ones_like(z),dy],1); n /= np.linalg.norm(n,axis=1,keepdims=True)
+    run = np.r_[0,np.hypot(np.diff(z),np.diff(y)).cumsum()]
+    for k in range(4):
+        a,b = LONG*k/4,LONG*(k+1)/4
+        p = np.stack([np.stack([np.full_like(z,x),y,z],1) for x in (a,b)],1)
+        r.grid('plaster',p[::-1],np.stack([n,n],1)[::-1],np.stack(np.broadcast_arrays(np.array([a,b])[None],run[:,None]),-1)[::-1],'cbc7b8',.32)
+    # 지붕을 받치는 도리
+    for t in np.linspace(.05,.95,15):
+        q = WIDE*t; h = arch(q); k = (arch(q+.05)-arch(q-.05))/.1
+        with r.place(0,h-.10,q,0,-np.degrees(np.arctan(k))): r.box('metal',LONG/2,-.05,0,LONG,.11,.06,'9aa39e',.004,'YxX',density=.22)
+    # 휜 트러스
+    s = np.linspace(.12,WIDE-.12,25); top = arch(s)-.24; low = top-.62*np.minimum(1,np.minimum(s,WIDE-s)/1.6+.35)
+    for x in RIBS[1:-1]:
+        for h in (top,low):
+            for d in (-.07,.07): r.tube('metal',np.stack([np.full_like(s,x+d),h,s],1),.030,'8b9691',6,density=.25)
+        for j in range(24):
+            a,b = ((s[j],top[j]),(s[j+1],low[j+1])) if j%2 else ((s[j],low[j]),(s[j+1],top[j+1])); r.tube('metal',[(x,a[1],a[0]),(x,b[1],b[0])],.017,'8b9691',5,density=.25)
+        # 벽기둥과 밑동에 두른 보호대
+        for q,e in ((0,1),(WIDE,-1)):
+            # 남쪽 아래는 창이 이어지므로 위쪽 통로에서 선다.
+            y = 0 if e>0 else DECK
+            r.box('plaster',x,y,q+e*.13,.30,arch(.13)-y,.26,'d2cbb6',.012,'yY'+('z' if e>0 else 'Z'),density=.4)
+            if e<0: continue
+            r.box('leather',x,.02,q+e*.165,.40,1.80,.33,MAT,.03,'y'+('z' if e>0 else 'Z'),density=.6); r.solid(x-.2,min(q,q+e*.33),x+.2,max(q,q+e*.33))
+
+
+def deck(r):
+    """창 닦고 막을 여닫을 때 걷는 위쪽 통로"""
+    for q,e in ((0,1),(WIDE,-1)):
+        back = 'z' if e>0 else 'Z'
+        r.box('plaster',LONG/2,DECK-.14,q+e*.48,LONG,.14,.96,'cfc8b4',.006,'xX'+back,density=.35)
+        for h in (.12,.55,1.02): r.tube('metal',[(0,DECK+h,q+e*.92),(LONG,DECK+h,q+e*.92)],.020 if h>1 else .012,IRON,6,density=.3)
+        for x in np.linspace(.05,LONG-.05,22): r.box('metal',x,DECK,q+e*.92,.035,1.02,.035,IRON,.003,'y',density=.3)
+        for x in RIBS[1:-1]: r.box('metal',x,DECK-.42,q+e*.52,.07,.28,.62,IRON,.006,'Y'+back,density=.4)
+        for x in np.linspace(1.2,LONG-1.2,9): r.tube('metal',[(x,DECK-.13,q+e*.90),(x,DECK-.55,q+e*.02)],.018,IRON,6,density=.3)
+    # 오르는 사다리
+    for s in (-.2,.2): r.tube('metal',[(.10,.6,7.1+s),(.10,DECK+1.,7.1+s)],.018,IRON,7,density=.5)
+    for k in range(14): r.tube('metal',[(.10,.75+k*.28,6.9),(.10,.75+k*.28,7.3)],.012,IRON,6,density=.5)
+
+
+def stripe(r,a,b,tint,w=.05,y=.003):
+    a,b = np.array(a,float),np.array(b,float); d = (b-a)/np.linalg.norm(b-a); s = np.array([d[1],-d[0]])*w/2
+    p = np.array([[a-s,b-s],[a+s,b+s]])[...,[0,0,1]]; p[...,1] = y
+    if np.cross(p[0,1]-p[0,0],p[1,0]-p[0,0])[1]<0: p = p[::-1]
+    r.grid('line',p,np.broadcast_to((0,1.,0),(2,2,3)),p[...,[0,2]],tint,.5)
+
+
+def ring(r,c,rad,t0,t1,tint,w=.05,y=.003):
+    t = np.radians(np.linspace(t0,t1,max(5,int(abs(t1-t0)/6)+1))); d = np.stack([np.cos(t),0*t,np.sin(t)],1)
+    p = np.stack([np.array([c[0],y,c[1]])+d*(rad+w/2),np.array([c[0],y,c[1]])+d*(rad-w/2)])
+    if np.cross(p[0,1]-p[0,0],p[1,0]-p[0,0])[1]<0: p = p[:,::-1]
+    r.grid('line',p,np.broadcast_to((0,1.,0),p.shape),p[...,[0,2]],tint,.5)
+
+
+def court(r):
+    cx,cz = LONG/2,WIDE/2
+    def rect(x0,z0,x1,z1,tint,w=.05,y=.003):
+        for a,b in (((x0,z0),(x1,z0)),((x1,z0),(x1,z1)),((x1,z1),(x0,z1)),((x0,z1),(x0,z0))): stripe(r,a,b,tint,w,y)
+    # 농구. 좁은 체육관에 맞춘 작은 코트
+    hx,hz = 11.1,6.75; rect(cx-hx,cz-hz,cx+hx,cz+hz,WHITE); stripe(r,(cx,cz-hz),(cx,cz+hz),WHITE); ring(r,(cx,cz),1.8,0,360,WHITE)
+    for s in (-1,1):
+        end = cx+s*hx; key = end-s*5.8; rect(min(end,key),cz-2.45,max(end,key),cz+2.45,WHITE); ring(r,(key,cz),1.8,90 if s>0 else -90,270 if s>0 else 90,WHITE)
+        ring(r,(end-s*1.2,cz),5.9,95 if s>0 else -85,265 if s>0 else 85,WHITE)
+        for k in (-1,1): stripe(r,(end,cz+k*5.88),(end-s*1.75,cz+k*5.88),WHITE)
+    # 배구와 배드민턴
+    rect(cx-9,cz-4.5,cx+9,cz+4.5,'c9a23c',y=.005); [stripe(r,(cx+k*3,cz-4.5),(cx+k*3,cz+4.5),'c9a23c',y=.005) for k in (-1,1)]
+    for m in (6.3,LONG-6.3):
+        rect(m-3.05,cz-6.7,m+3.05,cz+6.7,'3f7a62',.04,.007)
+        for k in (-1,1): stripe(r,(m-3.05,cz+k*1.98),(m+3.05,cz+k*1.98),'3f7a62',.04,.007); stripe(r,(m,cz+k*1.98),(m,cz+k*6.7),'3f7a62',.04,.007); stripe(r,(m-2.59,cz-6.7),(m-2.59,cz+6.7),'3f7a62',.04,.007) if k<0 else stripe(r,(m+2.59,cz-6.7),(m+2.59,cz+6.7),'3f7a62',.04,.007)
+
+
+def goal(r,out,rim=3.05):
+    """벽에서 +z 로 내민 농구대"""
+    y = rim-.15; z = out
+    r.box('gloss',0,y,z,1.80,1.05,.035,'e4e6e0',.004,density=.8)
+    for a,b,w,h in ((0,.0,1.80,.05),(0,1.0,1.80,.05)): r.box('paint',a,y+b,z+.019,w,h,.003,'33383a',.0005,'z')
+    for s in (-1,1): r.box('paint',s*.875,y,z+.019,.05,1.05,.003,'33383a',.0005,'z'); r.box('paint',s*.28,y+.15,z+.019,.045,.45,.003,'b5402f',.0005,'z')
+    for b in (.15,.56): r.box('paint',0,y+b,z+.0195,.60,.045,.003,'b5402f',.0005,'z')
+    t = np.linspace(0,2*np.pi,21); c = np.array([0,rim,z+.40]); r.tube('gloss',np.stack([c[0]+.228*np.cos(t),0*t+rim,c[2]+.228*np.sin(t)],1),.010,'c5522c',7); r.box('gloss',0,rim-.05,z+.10,.14,.06,.16,'c5522c',.004)
+    # 그물
+    r.thin = True
+    for k in range(12):
+        for d in (1,-1):
+            a = 2*np.pi*(k+np.array([0,.5,1.,1.5])*d)/12; q = np.array([.226,.185,.150,.135]); r.tube('cloth',np.stack([q*np.cos(a),rim-np.array([.01,.15,.29,.42]),c[2]+q*np.sin(a)],1),.0032,'e6e2d6',4,density=.3)
+    r.thin = False
+    for s in (-1,1):
+        r.tube('metal',[(s*.55,y+.85,.02),(s*.55,y+.85,z-.02)],.030,IRON,8,density=.5); r.tube('metal',[(s*.55,y+.18,.02),(s*.55,y+.18,z-.02)],.030,IRON,8,density=.5)
+        r.tube('metal',[(s*.55,y+.18,.05),(s*.55,y+.85,z-.05)],.018,IRON,7,density=.5)
+    for h in (.18,.85): r.tube('metal',[(-.7,y+h,z-.04),(.7,y+h,z-.04)],.024,IRON,8,density=.5)
+
+
+def ball(r,x,y,z,tint,rad=.12,mark='4b2a1c'):
+    t = np.linspace(-1,1,11); prof = [(max(rad*np.sqrt(max(1-k*k,0)),.002),rad*(1+k)) for k in np.sin(t*np.pi/2)]; r.lathe('leather',x,y,z,prof,tint,18)
+    if mark:
+        a = np.linspace(0,2*np.pi,21); c = np.array([x,y+rad,z]); e = rad*1.004
+        for u,v in (((1,0,0),(0,0,1)),((1,0,0),(0,1,0)),((0,0,1),(0,1,0))): r.tube('leather',c+e*(np.cos(a)[:,None]*np.array(u)+np.sin(a)[:,None]*np.array(v)),.0022,mark,4,density=.3)
+
+
+def cart(r,kind,seed):
+    """공 담는 수레"""
+    rng = np.random.default_rng(seed); w,d = .92,.62
+    for sx in (-1,1):
+        for sz in (-1,1): r.tube('metal',[(sx*w/2,.10,sz*d/2),(sx*w/2,.92,sz*d/2)],.013,'8e9793',7); r.tube('leather',[(sx*w/2-.018,.05,sz*d/2),(sx*w/2+.018,.05,sz*d/2)],.048,'2a2c2c',12,caps=True)
+    for y in (.16,.54,.92):
+        for s in (-1,1): r.tube('metal',[(-w/2,y,s*d/2),(w/2,y,s*d/2)],.010,'8e9793',6); r.tube('metal',[(s*w/2,y,-d/2),(s*w/2,y,d/2)],.010,'8e9793',6)
+    for k in range(1,7):
+        for s in (-1,1): r.tube('metal',[(-w/2+w*k/7,.16,s*d/2),(-w/2+w*k/7,.92,s*d/2)],.005,'8e9793',5,density=.4)
+    r.box('metal',0,.15,0,w,.012,d,'8e9793',.002)
+    tones,rad = ((['b5642f','a85a2b','c06d35'],.121),(['e2dcc6','d9c14a','4d6f9c'],.106))[kind]
+    for j,y in enumerate((.165,.38,.60)):
+        for a in range(3):
+            for b in range(2):
+                if j==2 and rng.random()<.35: continue
+                ball(r,(a-1)*.27+rng.normal(0,.01),y,(b-.5)*.27+rng.normal(0,.01),tones[int(rng.integers(3))],rad,'4b2a1c' if kind==0 else None)
+    r.solid(-w/2,-d/2,w/2,d/2)
+
+
+def folding(r,x,z,yaw):
+    """접이의자"""
+    with r.place(x,0,z,yaw):
+        r.box('leather',0,.43,.0,.40,.035,.37,'50606e',.012); r.box('leather',0,.64,-.235,.40,.19,.028,'50606e',.010)
+        for s in (-1,1):
+            r.tube('metal',[(s*.215,.0,.21),(s*.215,.44,-.10),(s*.205,.82,-.25)],.011,'8d9590',7); r.tube('metal',[(s*.195,.0,-.23),(s*.195,.43,.15)],.011,'8d9590',7)
+        for q in ((.03,.19),(.03,-.21)): r.tube('metal',[(-.21,*q),(.21,*q)],.008,'8d9590',6)
+        r.solid(-.22,-.25,.22,.22)
+
+
+def table(r,x,z,yaw,cloth=None):
+    with r.place(x,0,z,yaw):
+        r.box('worn',0,.68,0,1.80,.028,.45,'c9b48c',.006); r.box('metal',0,.655,0,1.70,.025,.36,GREY,.003,'Y')
+        for s in (-1,1):
+            for k in (-1,1): r.tube('metal',[(s*.78,.66,k*.17),(s*.78,.01,k*.20)],.013,'8d9590',7)
+            r.tube('metal',[(s*.78,.10,-.20),(s*.78,.10,.20)],.010,'8d9590',6)
+        r.solid(-.9,-.23,.9,.23)
+
+
+def chair_cart(r):
+    """접은 의자를 세워 실은 수레"""
+    r.box('metal',0,.10,0,1.75,.04,.56,'5f7a8c',.004); [r.tube('leather',[(sx*.72-.02,.05,sz*.2),(sx*.72+.02,.05,sz*.2)],.05,'2a2c2c',12,caps=True) for sx in (-1,1) for sz in (-1,1)]
+    for s in (-1,1):
+        for k in (-1,1): r.tube('metal',[(s*.86,.12,k*.24),(s*.86,1.0,k*.24)],.016,'5f7a8c',7)
+        r.tube('metal',[(s*.86,1.0,-.24),(s*.86,1.0,.24)],.016,'5f7a8c',7)
+    for i in range(19):
+        x = -.78+i*.082
+        with r.place(x,.14,0,0,0,4):
+            r.box('leather',0,.10,0,.026,.36,.40,'50606e',.008,density=.6); r.box('leather',0,.62,0,.024,.19,.40,'50606e',.008,density=.6)
+            for k in (-1,1): r.tube('metal',[(0,0,k*.215),(0,.83,k*.205)],.010,'8d9590',5,density=.4)
+    r.solid(-.9,-.29,.9,.29)
+
+
+def piano(r):
+    """천을 씌운 세로 피아노"""
+    r.box('gloss',0,.0,.0,1.50,.58,.36,'17181a',.008,'y'); r.box('gloss',0,.58,.11,1.48,.10,.58,'17181a',.010)
+    for s in (-1,1): r.box('gloss',s*.68,0,.32,.08,.58,.08,'17181a',.008,'y'); r.lathe('metal',s*.68,-.0,.32,[(.03,0),(.03,.02)],'a08a4a',10)
+    r.box('cloth',0,.70,-.02,1.56,.60,.42,'6d3038',.03,'y'); r.box('cloth',0,.66,.13,1.55,.05,.63,'6d3038',.02,'y')
+    r.box('leather',0,.44,.78,.66,.06,.34,'1d1d1f',.02); [r.box('gloss',sx*.29,0,.78+sz*.13,.04,.44,.04,'17181a',.004,'yY') for sx in (-1,1) for sz in (-1,1)]
+    r.solid(-.78,-.22,.78,.45); r.solid(-.34,.6,.34,.96)
+
+
+def ends(r,at):
+    """동쪽 앞벽과 양쪽 농구대"""
+    with r.place(LONG,0,0,-90):
+        with r.place(WIDE/2,0,0): goal(r,1.45)
+        r.face('pic',(EXIT[0]+EXIT[1])/2*np.array([1,0,0])+np.array([-.205,2.625,.061]),(.41,0,0),(0,.17,0),uv=at['exit'])
+        r.box('wood',WIDE/2,6.55,.03,1.30,1.30,.05,OAK,.010,'z'); r.face('pic',(WIDE/2-.60,6.60,.0555),(1.2,0,0),(0,1.2,0),uv=at['crest'])
+        r.box('wood',4.2,4.0,.03,3.10,2.16,.05,OAK,.010,'z'); r.face('pic',(2.70,4.05,.0555),(3.0,0,0),(0,2.06,0),uv=at['song'])
+        r.disc('pic',(WIDE-4.3,5.15,.07),(0,0,1),.36,seg=30,uv=at['clock']); r.tube('metal',[(WIDE-4.3,5.15,0),(WIDE-4.3,5.15,.075)],.38,'5c6462',30)
+        r.box('gloss',WIDE-4.3,3.72,.05,1.70,.86,.09,'20262a',.008,'z'); r.face('pic',(WIDE-5.12,3.75,.0955),(1.64,0,0),(0,.80,0),uv=at['score'])
+    with r.place(0,0,WIDE,90):
+        with r.place(WIDE/2,0,0): goal(r,1.45)
+        r.face('pic',(12.0,3.05,.006),(4.2,0,0),(0,.70,0),uv=at['motto'])
+        for a,b in ((ENTRY,2.25),(STORE,2.45)):
+            m = WIDE-sum(a)/2; w = a[1]-a[0]
+            for s in (-1,1): r.box('wood',m+s*(w/2+.05),0,.0,.10,b+.10,.12,DARK,.006,'y',grain='y')
+            r.box('wood',m,b,.0,w,.10,.12,DARK,.006,'xX')
+        # 현관 쪽 두 짝 문은 벽에 붙여 열어 두었다.
+        m = WIDE-sum(ENTRY)/2
+        for s in (-1,1): 
+            c = m+s*(.95+.10+.475)
+            if s<0: continue
+            r.box('wood',c,.01,.05,.94,2.20,.04,'a5794a',.005,'y',grain='y'); r.box('gloss',c,1.20,.071,.30,.70,.004,'48524f',.001,'z'); r.box('steel',c-.38,.95,.085,.03,.22,.03,'a9aeab',.004)
+        # 창고 미닫이 철문 한 짝은 열려 있다.
+        a = WIDE-STORE[1]; w = (STORE[1]-STORE[0])/2
+        r.box('paint',a+w/2,.02,-.11,w,2.42,.05,'8fa39c',.005,'y'); [r.box('paint',a+w/2,y,-.082,w-.10,.06,.012,'7d928b',.003,'z') for y in (.35,1.15,1.95)]; r.box('metal',a+w-.12,1.0,-.07,.05,.18,.03,STEEL,.004)
+        r.face('pic',(a+w*.5-.24,1.55,-.0838),(.48,0,0),(0,.126,0),uv=at['store'])
+    # 옆 농구대는 위쪽 통로에 달았다.
+    for x in (6.3,LONG-6.3):
+        with r.place(x,0,.92): goal(r,.42,2.9)
+        with r.place(x,0,WIDE-.92,180): goal(r,.42,2.9)
+
+
+def lobby(r,at):
+    r.level = (-.5,2.)
+    w = IN-WEST
+    r.face('slab',(WEST,PORCH,STEP),(w,0,0),(0,0,FRONT-STEP-.18),'8f8c82'); r.face('lino',(WEST,0,SPLIT),(w,0,0),(0,0,STEP-SPLIT),'a39678')
+    r.face('plank',(IN,0,ENTRY[1]),(-IN,0,0),(0,0,ENTRY[0]-ENTRY[1]),FLOOR)
+    r.box('worn',(WEST+IN)/2,-.06,STEP+.02,w,.062,.11,OAK,.010,'xXZ'); r.face('paint',(IN,PORCH,STEP),(-w,0,0),(0,-PORCH,0),'8f8c80')
+    r.face('board',(WEST,LOW,FRONT),(w,0,0),(0,0,SPLIT-FRONT),'d9d5c8',density=.6)
+    kind = dict(wood=1.0,density=.8)
+    with r.place(0,0,FRONT): skin(r,WEST,IN,PORCH,LOW,[(GATE[0],GATE[1],PORCH,2.42)],**kind); reveal(r,GATE[0],GATE[1],PORCH,2.42,.18)
+    with r.place(IN,0,0,-90): skin(r,FRONT,SPLIT,PORCH,LOW,[(ENTRY[0],ENTRY[1],PORCH,2.25)],**kind)
+    with r.place(WEST,0,0,90): skin(r,-SPLIT,-FRONT,PORCH,LOW,**kind)
+    with r.place(0,0,SPLIT,180): skin(r,-IN,-WEST,PORCH,LOW,**kind)
+    for z in ENTRY: r.face('plaster',(0,0,z) if z==ENTRY[1] else (IN,0,z),(IN if z==ENTRY[1] else -IN,0,0),(0,2.25,0),CREAM)
+    r.face('plaster',(IN,2.25,ENTRY[0]),(-IN,0,0),(0,0,ENTRY[1]-ENTRY[0]),CREAM)
+    # 바깥에 그려진 두 짝 유리문의 안쪽
+    m = sum(GATE)/2; z = FRONT-.10
+    for x in (-1.16,-.42,.42,1.16): r.box('steel',m+x,PORCH,z,.06,2.55,.06,'b4b8b8',.004,'y')
+    for y in (PORCH,1.70,2.35): r.box('steel',m,y,z,2.36,.06,.06,'b4b8b8',.004)
+    r.box('steel',m,PORCH,z,.05,1.85,.05,'b4b8b8',.004); [r.box('steel',m+x,.55,z+.05,.03,.36,.03,'b4b8b8',.004) for x in (-.09,.09)]
+    old = r.object; r.object = 'frost'
+    for a,b in ((-1.13,-.45),(-.39,-.025),(.025,.39),(.45,1.13)): r.face('frost',(m+a,PORCH+.06,z),(b-a,0,0),(0,1.79,0),'dfe6e0')
+    r.face('frost',(m-1.13,1.76,z),(2.26,0,0),(0,.58,0),'dfe6e0'); r.object = old
+    # 신발장과 발판
+    with r.place(0,PORCH,0):
+        with r.place(WEST,0,9.62,90): lockers(r,2.03,1)
+    slats(r,-2.9,-1.3,STEP-.50,STEP-.04,PORCH)
+    r.box('felt',m,PORCH,FRONT+.50,1.7,.014,.70,'4f5a55',.004,'y')
+    # 주인 없는 우산을 모아 둔 통
+    with r.place(-.52,PORCH,10.05,-90):
+        r.lathe('metal',0,0,0,[(.13,0),(.15,.02),(.165,.46),(.172,.47),(.160,.46),(.142,.03),(.001,.03)],'5d7681',22); umbrella(r,-.05,.03,.02,'1f2224'); umbrella(r,.06,.03,-.03,'e4e9e8',True); umbrella(r,.02,.03,.07,'39546c'); r.solid(-.17,-.17,.17,.17)
+    r.box('wood',IN-.012,1.05,10.05,.024,.52,.40,PALE,.003,'X'); r.face('pic',(IN-.0245,1.07,9.87),(0,0,.36),(0,.48,0),uv=at['lost'])
+    # 마루 쪽 게시판과 소화기
+    with r.place(WEST,1.02,12.2,90): board(r,at,2.2,[('hours',-1.02,.24,.42,.56),('rules',-.50,.24,.42,.56),('clubs',.04,.30,.36,.48),('health',.50,.26,.36,.48)])
+    with r.place(-.85,0,SPLIT-.14,180): extinguisher(r,at)
+    with r.place(-2.35,0,SPLIT,180):
+        r.box('wood',0,0,.17,.80,.92,.32,'b48b58',.005,'z',grain='y'); r.face('pic',(-.32,.70,.334),(.64,0,0),(0,.137,0),uv=at['slipper'])
+        for k in range(4): r.box('felt',-.29+k*.19,.922,.18,.085,.05,.24,'4f6a5c',.02,'y')
+        r.solid(-.42,0,.42,.34)
+    r.box('wood',IN-.02,2.32,12.,.03,.125,.60,PALE,.003,'X'); r.face('pic',(IN-.0355,2.325,11.71),(0,0,.58),(0,.115,0),uv=at['gym'])
+    r.level = None
+
+
+def store(r,at):
+    r.level = (-.5,2.)
+    w = IN-WEST; z0 = SPLIT+.12
+    r.face('slab',(WEST,0,WIDE),(w,0,0),(0,0,z0-WIDE),'8a877d'); r.face('slab',(IN,0,STORE[1]),(-IN,0,0),(0,0,STORE[0]-STORE[1]),'8a877d'); r.face('plaster',(WEST,LOW,z0),(w,0,0),(0,0,WIDE-z0),'c9c4b4',density=.6)
+    kind = dict(wood=0,high='c8c2b0',density=.6)
+    with r.place(0,0,z0): skin(r,WEST,IN,0,LOW,**kind)
+    with r.place(IN,0,0,-90): skin(r,z0,WIDE,0,LOW,[(STORE[0],STORE[1],0,2.45)],**kind)
+    with r.place(WEST,0,0,90): skin(r,-WIDE,-z0,0,LOW,**kind)
+    with r.place(0,0,WIDE,180): skin(r,-IN,-WEST,0,LOW,[(.35,1.95,1.15,2.45)],**kind); window(r,.35,1.95,1.15,2.45,2,None,True)
+    r.face('plaster',(IN,0,STORE[0]),(-IN,0,0),(0,2.45,0),CREAM); r.face('plaster',(0,0,STORE[1]),(IN,0,0),(0,2.45,0),CREAM); r.face('plaster',(IN,2.45,STORE[0]),(-IN,0,0),(0,0,STORE[1]-STORE[0]),CREAM)
+    # 뜀틀
+    with r.place(-2.75,0,14.75,90):
+        y = 0
+        for k in range(6):
+            q = .80-.055*k; r.box('worn',0,y,0,1.10-.05*k,.155,q,'c39a5e' if k%2 else 'b98d52',.006,grain='x'); r.face('pic',(-.09,y+.02,q/2+.0008),(.18,0,0),(0,.115,0),uv=at[f'n{6-k}']); y += .160
+        r.box('cloth',0,y,0,.84,.16,.46,'e2dccb',.05); r.solid(-.56,-.41,.56,.41)
+    # 말아 세운 매트와 쌓은 매트
+    with r.place(-2.75,0,16.75,0):
+        r.box('metal',0,.10,0,1.30,.04,1.75,IRON,.004); [r.tube('leather',[(sx*.5-.02,.05,sz*.7),(sx*.5+.02,.05,sz*.7)],.05,'2a2c2c',12,caps=True) for sx in (-1,1) for sz in (-1,1)]
+        for k in range(8):
+            with r.place(.01*((k*7)%5-2),.14+k*.062,.012*((k*5)%7-3),.6*((k*3)%5-2)):
+                r.box('cloth',0,0,0,1.20,.056,1.70,'dcd8c6' if k%3 else '6f93ab',.018); [r.box('cloth',s*.61,.012,j*.5,.03,.03,.14,'8a4038',.008) for s in (-1,1) for j in (-1,1)]
+        r.solid(-.63,-.88,.63,.88)
+    with r.place(-.62,0,17.72,0): cart(r,1,5)
+    # 구석에 세운 기둥과 고깔
+    for k in range(2): r.tube('metal',[(-1.72+.13*k,0,z0+.16),(-1.72+.13*k,2.45,z0+.08)],.038,'4e6c86' if k else 'c2c6c0',12,caps=True)
+    r.solid(-1.80,z0,-1.50,z0+.22)
+    for k in range(4): r.lathe('vinyl',-1.18,.004+k*.05,z0+.24,[(.17,0),(.17,.012),(.115,.016),(.022,.36),(.018,.36)],['c5562e','d2b23a'][k%2],18)
+    r.solid(-1.35,z0+.07,-1.01,z0+.41)
+    # 벽에 건 고리와 줄
+    for k,t in enumerate(('c5562e','4f7f9c','d2b23a','4f8a62')):
+        a = np.linspace(0,2*np.pi,25); r.tube('vinyl',np.stack([0*a+WEST+.05+.03*k,1.72-.02*k+.36*np.sin(a),15.75+.36*np.cos(a)],1),.011,t,6)
+    r.level = None
+
+
+def things(r,at):
+    """경기장에 나와 있는 것"""
+    with r.place(LONG-1.35,0,1.02,0): piano(r)
+    with r.place(2.1,0,1.0,0): chair_cart(r)
+    with r.place(LONG-.60,0,WIDE-2.1,90): cart(r,0,3)
+    for x in (12.6,14.6,16.6): table(r,x,WIDE-1.35,0)
+    for k,(x,z,a) in enumerate(((12.1,-2.0,178),(12.75,-2.05,184),(14.2,-2.02,176),(15.0,-1.98,182),(16.4,-2.1,190),(17.05,-2.0,180))): folding(r,x,WIDE+z,a)
+    # 식탁 위의 찻주전자와 종이컵
+    r.lathe('steel',14.4,.708,WIDE-1.34,[(.001,0),(.115,0),(.125,.03),(.12,.13),(.07,.17),(.035,.18),(.030,.20),(.001,.205)],'b8b39a',22); a = np.linspace(0,np.pi,11); r.tube('steel',np.stack([14.4+.10*np.cos(a),.87+.10*np.sin(a),0*a+WIDE-1.34],1),.006,'b8b39a',7); r.tube('steel',[(14.51,.76,WIDE-1.34),(14.58,.80,WIDE-1.34),(14.62,.87,WIDE-1.34)],[.02,.015,.011],'b8b39a',9)
+    for k,(x,z) in enumerate(((14.75,-1.28),(14.86,-1.36),(14.97,-1.27),(13.2,-1.42),(12.3,-1.30),(16.4,-1.38))): r.lathe('paper',x,.708,WIDE+z,[(.001,.004),(.026,.0),(.036,.075),(.038,.077),(.034,.074),(.025,.006)],'f0ede4',14)
+    ball(r,7.15,0,12.1,'b5642f',.121)
+    # 점수판과 심판대
+    with r.place(LONG/2,0,1.05):
+        for s in (-1,1): r.tube('metal',[(s*.42,0,-.22),(s*.42,.05,0),(s*.42,1.42,0)],.014,IRON,7); r.tube('metal',[(s*.42,.03,.24),(s*.42,.05,0)],.014,IRON,7)
+        r.box('paint',0,.86,0,.92,.58,.03,'2f4a40',.005); r.face('pic',(-.42,.90,.0155),(.84,0,0),(0,.50,0),uv=at['flip']); r.solid(-.46,-.25,.46,.26)
+
+
+def lamps(r):
+    """높이 매단 등. 방공용 철망을 씌웠다."""
+    out = []
+    for x in (3.1,9.45,15.85,22.2):
+        for z in (4.9,WIDE-4.9):
+            y = 8.65; r.tube('metal',[(x,y+.40,z),(x,arch(z)-.02,z)],.012,IRON,6,density=.3)
+            r.lathe('paint',x,y,z,[(.300,0),(.306,.004),(.25,.14),(.11,.27),(.085,.40),(.001,.41)],'c9cdc6',22); r.thin = True; r.lathe('paint',x,y,z,[(.085,.27),(.11,.262),(.245,.135),(.298,.002)],'f0eee4',22); r.thin = False
+            r.lathe('tube0',x,y+.02,z,[(.001,0),(.15,.02),(.20,.08),(.12,.16),(.001,.18)],'ffffff',18)
+            for k in range(6): a = np.pi*k/6; r.tube('metal',[(x+.30*np.cos(a),y-.004,z+.30*np.sin(a)),(x-.30*np.cos(a),y-.004,z-.30*np.sin(a))],.0035,IRON,4,density=.3)
+            out.append(dict(kind=1,o=(x-.25,y-.02,z-.25),u=(.5,0,0),v=(0,0,.5),n=(0,-1,0),rgb=np.array((1.,.965,.88))*42.))
+    for x,z,long in ((-1.85,9.6,True),(-1.85,12.3,True),(-1.85,15.9,True)):
+        r.box('paint',x,LOW-.055,z,1.27,.055,.15,'dcdcd4',.006,'Y'); [r.tube('tube0',[(x-.60,LOW-.082,z+s*.045),(x+.60,LOW-.082,z+s*.045)],.0155,'ffffff',8,.4) for s in (-1,1)]
+        out.append(dict(kind=1,o=(x-.6,LOW-.112,z-.065),u=(1.2,0,0),v=(0,0,.13),n=(0,-1,0),rgb=np.array((1.,.985,.93))*6.))
+    return out
+
+
+def daylight():
+    out = [dict(kind=0,o=(a,SILL,-.2),u=(b-a,0,0),v=(0,HEAD-SILL,0),n=(0,0,1),rgb=(1,1,1)) for a,b in NORTHS]
+    out += [dict(kind=0,o=(a,SILL,WIDE+.2),u=(b-a,0,0),v=(0,HEAD-SILL,0),n=(0,0,-1),rgb=(1,1,1)) for a,b in SOUTHS]
+    out += [dict(kind=0,o=(-.2,SILL,a),u=(0,0,b-a),v=(0,HEAD-SILL,0),n=(1,0,0),rgb=(1,1,1)) for a,b in WESTS]
+    pale = np.array((.50,.52,.53))
+    out += [dict(kind=3,o=(a+.02,.12,WIDE+.148),u=(b-a-.04,0,0),v=(0,2.3,0),n=(0,0,-1),rgb=pale) for a,b in LOWS]
+    out += [dict(kind=3,o=(LONG+.148,c+.02,a+.02),u=(0,0,b-a-.04),v=(0,d-c-.05,0),n=(-1,0,0),rgb=pale*.8) for a,b,c,d in EASTS]
+    out.append(dict(kind=3,o=(GATE[0]+.05,PORCH+.06,FRONT-.098),u=(GATE[1]-GATE[0]-.1,0,0),v=(0,2.4,0),n=(0,0,1),rgb=pale)); out.append(dict(kind=3,o=(-1.94,1.16,WIDE+.148),u=(1.58,0,0),v=(0,1.26,0),n=(0,0,-1),rgb=pale))
+    return out
+
+
+def build(r,at):
+    shell(r); roof(r); deck(r); court(r); ends(r,at); lobby(r,at); store(r,at); things(r,at); lights = lamps(r)+daylight()
+    floors = [(WEST,FRONT-.2,IN,STEP,PORCH),(WEST,STEP,IN,WIDE,0),(IN,0,LONG,WIDE,0)]
+    s = STORE[0]+(STORE[1]-STORE[0])/2
+    walls = [(-3.7,FRONT-.3,IN,FRONT),(-3.7,FRONT-.3,WEST,WIDE+.2),(-3.7,WIDE,LONG+.2,WIDE+.2),(IN,-.2,LONG+.2,0),(LONG,-.2,LONG+.2,WIDE+.2),
+             (IN,-.2,0,ENTRY[0]),(IN,ENTRY[1],0,STORE[0]),(IN,s,0,WIDE),(WEST,SPLIT,IN,SPLIT+.12)]
+    num = lambda rows: [[round(float(v),3) for v in w] for w in rows]
+    return lights,dict(kind='gym',top=EAVE,boxes=[[0,0,LONG,WIDE],[WEST,FRONT,IN,WIDE]],bulbs=[],
+        rows=num([(NORTHS[0][0],4.085,3.64,6),(SOUTHS[0][0],4.014,3.56,6),(LOWS[0][0],2.75,2.05,9)]),glass=[SILL,HEAD,.10,2.45],hang=num([(3.1,6.367,4.9,8.65)])[0],
+        floors=num(floors),walls=num(walls),switches=[],tube=[1.,.975,.90],safe=[1.,.10,.03],lamps='auto',closed=True)
