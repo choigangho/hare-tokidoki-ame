@@ -1,13 +1,13 @@
 class_name HareLook extends Node3D
 ## 재질과 조명의 기준(2026-12-23 사용자가 마을 전체 기준으로 정함).
 ## 하늘빛이 방향을 갖고, 걷는 사람을 따라다니는 반사 상자가 둘레를 비추고, 모든 재질에 공통 마감이 덧입혀진다.
-# 하늘빛 비율, 하늘빛 세기, 한 색 하늘빛, 햇빛 배수, 바닥 되비침 배수, 노출 배수, 대비, 채도, 젖음, 넓은 그늘
+# 하늘빛 비율, 하늘빛 세기, 한 색 하늘빛, 햇빛 배수, 바닥 되비침 배수, 노출 배수, 대비, 채도, 젖음, 넓은 그늘, 햇빛 빛깔
 static var AIR := [
-	[.25,1.0,"e0d8c8",1.32,2.0,.97,1.07,1.03,0.,2.4],
-	[.45,.95,"d3d6d8",1.0,1.4,1.0,1.05,1.0,.12,1.5],
-	[.50,1.0,"bccad6",1.0,1.0,1.02,1.07,.97,1.,1.5],
-	[.40,.75,"cfd9da",1.12,1.7,1.0,1.05,1.03,.62,1.6],
-	[.45,.72,"c8bdcf",1.08,1.6,1.0,1.06,1.04,0.,1.6],
+	[.25,1.0,"e0d8c8",1.32,2.0,.97,1.07,1.03,0.,2.4,"ffeccf"],
+	[.45,.95,"d3d6d8",1.0,1.4,1.0,1.05,1.0,.12,1.5,"ffefd8"],
+	[.50,1.0,"bccad6",1.0,1.0,1.02,1.07,.97,1.,1.5,"d3e0ee"],
+	[.40,.75,"cfd9da",1.12,1.7,1.0,1.05,1.03,.62,1.6,"ffe7c0"],
+	[.45,.72,"c8bdcf",1.08,1.6,1.0,1.06,1.04,0.,1.6,"ffb36a"],
 ]
 # 이만큼 움직이면 반사를 새로 찍는다(m). 상자는 그보다 넉넉해야 한다.
 const STEP := 9.
@@ -85,6 +85,7 @@ func set_weather(index: int) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.sky.sky_material.set_shader_parameter("ground_light",1.)
 	town.sunlight.light_energy *= a[3]
+	town.sunlight.light_color = Color(a[10])
 	town.bounce.light_energy *= a[4]
 	env.tonemap_exposure *= a[5]
 	env.adjustment_contrast = a[6]
