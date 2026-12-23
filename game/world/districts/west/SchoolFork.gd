@@ -80,14 +80,30 @@ static func screen_wall(hill: HareHill,edge: PackedVector3Array) -> void:
 static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	handrail(hill,edge)
 	hill.curb_run(edge,false)
-	if DisplayServer.get_name()=="headless":
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 67023
 	var ends := PackedVector3Array()
 	for i in edge.size():
 		var axis := edge[mini(i+1,edge.size()-1)]-edge[maxi(0,i-1)]
 		ends.append(edge[i]+Vector3.UP.cross(axis).normalized()*.16)
+	# 널담이 함석집 앞에서 한 번 꺾여 아래 계단 난간의 바깥으로 이어진다.
+	var corner := PackedVector3Array([ends[-1],Vector3(169.26,33.62,-192.11),
+		Vector3(169.44,33.36,-191.62),Vector3(170.34,32.85,-191.62),Vector3(171.22,32.39,-191.62)])
+	hill.wall_boundary(corner)
+	# N067 90·135도. 판자 안쪽 함의 앞면은 층계참을 향하고 아래 손잡이 밖에 놓인다.
+	var box := Vector3(169.02,33.31,-191.82)
+	hill.wall_boundary(PackedVector3Array([box+Vector3(-.115,0,-.16),box+Vector3(-.115,0,.16)]))
+	if DisplayServer.get_name()=="headless":
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67023
+	ends.append_array(corner.slice(1))
+	hill.piece(box+Vector3.UP*.31,Vector3(.215,.63,.333),"893c39")
+	hill.piece(box+Vector3(-.112,.449,0),Vector3(.019,.347,.31),"788486")
+	hill.piece(box+Vector3(-.125,.453,0),Vector3(.015,.265,.223),"4b5659")
+	hill.piece(box+Vector3(-.136,.455,0),Vector3(.012,.073,.176),"e1d9c6")
+	for side: float in [-1.,1.]:
+		hill.piece(box+Vector3(0,.674,.089*side),Vector3(.255,.025,.196),"9a9b98",Basis(Vector3.RIGHT,.47*side))
+		hill.piece(box+Vector3(.253+.022*side,.355,.115*side),Vector3(.326+.044*side,.054,.035),"48413b")
+	hill.piece(box+Vector3.DOWN*.095,Vector3(.188,.193,.30),"54483e")
 	for i in range(1,ends.size()):
 		var a := ends[i-1]
 		var b := ends[i]
@@ -98,10 +114,17 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 			hill.span(a+Vector3.UP*h,b+Vector3.UP*h,.042,.054,"4b413a")
 		for j in n:
 			var p := a.lerp(b,(j+.5)/n)
-			var height := rng.randf_range(1.18,1.27)
-			var size := Vector3(.032,height,flat.length()/n-.023)
+			var height := rng.randf_range(1.16,1.26)
+			var extra := .61 if i>=edge.size() else .0
+			var size := Vector3(.032,height+extra,flat.length()/n-.015)
 			var wood: String = ["school_oak","school_ash","school_oak"][rng.randi_range(0,2)]
-			hill.piece(p+Vector3.UP*(height*.5-.22)-basis.x*.033,size,wood,basis*Basis(Vector3.RIGHT,rng.randf_range(-.021,.021)))
+			var board := basis*Basis(Vector3.RIGHT,rng.randf_range(-.034,.034))
+			var center := p+Vector3.UP*((height-extra)*.5-.22)-basis.x*.033
+			hill.piece(center,size,wood,board)
+			if p.z> -195.:
+				for y: float in [.23,.81]:
+					var pin := center+board.y*(p.y+y-center.y)+board.x*.018
+					hill.piece(pin,Vector3(.009,.015,.015),"453e37",board)
 
 # 두 길 사이 주택 기초의 꺾인 모서리. 바깥면만 따라 붙여 양쪽 계단 폭을 보존한다.
 static func buttress(hill: HareHill) -> void:
@@ -118,6 +141,7 @@ static func buttress(hill: HareHill) -> void:
 				hill.span(edge[i-1]+Vector3.UP*.845,edge[i]+Vector3.UP*.845,.048,.05,"8e8d82")
 				hill.span(edge[i-1]+Vector3.UP*.33,edge[i]+Vector3.UP*.33,.029,.03,"584d43")
 		hill.finish_tubes(posts,10)
+		folded_roof(hill)
 		upper_window(hill)
 		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
@@ -146,14 +170,14 @@ static func buttress(hill: HareHill) -> void:
 static func surface(tint: String) -> Material:
 	var mat := StandardMaterial3D.new()
 	var rock := tint=="school_rock"
-	var key := "p_stone_ishigaki" if rock else "p_sd_wood"
+	var key := "p_stone_ishigaki" if rock else "p_wood_vertical"
 	mat.albedo_texture = HarePictures.gen(key,"Color")
 	mat.normal_enabled = true
 	mat.normal_texture = HarePictures.gen(key,"NormalGL")
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
-	mat.uv1_scale = Vector3.ONE*.54 if rock else Vector3(.67,.53,.67)
-	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("7d7778" if tint=="school_oak" else "635e5e")
+	mat.uv1_scale = Vector3.ONE*.54 if rock else Vector3(.32,.67,.32)
+	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("676366" if tint=="school_oak" else "514d50")
 	return mat
 
 # N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
@@ -219,3 +243,32 @@ static func trailing_vines(hill: HareHill) -> void:
 			var color := Color("203e26").lerp(Color("60833d"),rng.randf()*.72)
 			vine.heart(at,.141-.058*t,color,sin(j),cos(j)*.85)
 	vine.finish_vines()
+
+# B1997. 기존 박공을 바탕으로 능선과 나란한 얇은 함석 여섯 장을 겹쳐 덮는다.
+static func folded_roof(hill: HareHill) -> void:
+	var skin := preload("res://world/buildings/Border.gd").new()
+	var peak_a := Vector3(171.851,34.499,-191.662)
+	var peak_b := Vector3(172.122,34.551,-195.932)
+	for side in 2:
+		var foot_a := Vector3(169.846,33.80,-192.154) if side==0 else Vector3(174.25,33.65,-191.071)
+		var foot_b := Vector3(169.95,33.80,-195.77) if side==0 else Vector3(174.75,33.65,-196.127)
+		for i in 6:
+			var a := foot_a.lerp(peak_a,i/6.)
+			var b := foot_b.lerp(peak_b,i/6.)
+			var c := foot_b.lerp(peak_b,(i+1)/6.)
+			var d := foot_a.lerp(peak_a,(i+1)/6.)
+			var color := Color("a39a99").darkened(.016*((i*5)%4))
+			skin.face(a,b,c,color.darkened(.08),color)
+			skin.face(a,c,d,color.darkened(.08),color)
+			hill.span(a,b,.012,.012,"534c49")
+			hill.span(a-Vector3.UP*.021,d-Vector3.UP*.021,.049,.06,"766c64")
+		hill.span(foot_a-Vector3.UP*.04,foot_b-Vector3.UP*.04,.06,.092,"665d54")
+	var roof := MeshInstance3D.new()
+	roof.mesh = skin.mesh_from_faces()
+	var mat := roof.mesh.surface_get_material(0) as StandardMaterial3D
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3.ONE*.42
+	mat.albedo_texture = HarePictures.gen("p_paint_metal","Color")
+	mat.roughness = .72
+	mat.albedo_color = Color(.66,.717,.838)
+	hill.add_child(roof)
