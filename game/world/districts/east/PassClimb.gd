@@ -117,7 +117,7 @@ void fragment() {
 	vec2 c = (q/step_size-cell)*step_size-vec2(.152,.40);
 	float dice = hash(cell+floor(own*97.));
 	float nail = 1.-smoothstep(.012,.026,length(c));
-	float run = step(c.y,0.)*(1.-smoothstep(.003,.009+.007*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.03,.05+.30*dice*dice,-c.y));
+	float run = step(c.y,0.)*(1.-smoothstep(.004,.011+.009*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.04,.09+.36*dice*dice,-c.y));
 	float halo = step(c.y,.01)*(1.-smoothstep(.0,.035,abs(c.x)))*(1.-smoothstep(.0,.22,-c.y))*.35;
 	float stain = clamp(nail+run*(.45+.55*dice)+halo*dice,0.,1.);
 	stain = max(stain,smoothstep(.10,.20,wash+.10*fine)*.34);
@@ -297,12 +297,14 @@ func climb_parapet() -> void:
 
 # 돌마다 입체로 쌓은 석축 한 면
 func carved(line: Array,foot: Callable,top: Callable,corners: Array,near: Array,title: String) -> void:
-	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.50,near)
+	var face := CarvedWall.new(line,line.map(foot),line.map(top),-1.,.22,hash(title),.66,near)
 	face.roundness = .45
+	face.sunned = 1.
+	face.quoin = Vector3(.55,1.05,.68)
 	# 붉은 돌은 드문드문 하나씩만
 	face.tones = ["c3bfa9","b9b5a3","cbc4ab","aeaca0","c4bca2","b3b0a4","c9bb98","a7a59a","bcb6a3","b6b2a1","c1baa8","aca899","c6c0ae","b0ac9d","bfb7a0","a9a698","c8bfa3","b7ae98","c2a686"]
 	face.backing()
-	face.fill(.40,corners,.003,.022)
+	face.fill(.31,corners,.003,.020)
 	face_up(face,title)
 
 # 모서리에 번갈아 물린 네모난 큰 돌. 벽면에 바짝 붙인 얇은 면이고 돌 바깥은 비친다.
@@ -345,7 +347,7 @@ func tin_fence() -> void:
 			var p := a.lerp(c,t)
 			var foot := up_y(p.x)
 			var high := 1.66+.05*sin(p.x*5.1)
-			var tint := "b9c7bb"
+			var tint := "a0ada6"
 			if p.x>257.6:
 				tint = "8a4a40"
 				high = 1.78
@@ -359,6 +361,11 @@ func tin_fence() -> void:
 			# 옆 장과 한 골씩 겹치고, 장마다 조금씩 기울거나 키가 다르다.
 			var jut := .011*(k%2)+.004*sin(p.x*9.)
 			tin_sheet(tool,Vector3(p.x,foot-.04,-p.y)+turn.z*jut,turn*Basis(Vector3.BACK,.006*sin(p.x*7.3)),wide+.06,high+.02*sin(p.x*11.),Color(tint))
+			# 길과 담 사이로 난 좁고 어두운 틈
+			if p.x<257.6:
+				var g0 := a.lerp(c,float(k)/count)
+				var g1 := a.lerp(c,(k+1.)/count)
+				span(Vector3(g0.x,up_y(g0.x)+.012,-g0.y)-turn.z*.055,Vector3(g1.x,up_y(g1.x)+.012,-g1.y)-turn.z*.055,.12,.04,"25241f")
 			# 담 안쪽 기둥과 가로대, 밑을 받치는 콘크리트
 			if k%2==0:
 				piece(Vector3(p.x,foot+high*.5-.3,-p.y)+turn.z*.085,Vector3(.07,high+.5,.07),"w#6b5a48",turn)
@@ -587,7 +594,7 @@ func climb_green() -> void:
 			var spot := at_wall+Vector3(n.x,0,-n.y)*.05+Vector3(dice.randfn()*far,dice.randfn()*far*.9-.04,dice.randfn()*.03)
 			sprig(spot,front+Vector3(dice.randf_range(-.6,.6),dice.randf_range(-.1,.6),dice.randf_range(-.6,.6)),PI*.5*dice.randi()+dice.randf(),dice.randf_range(.30,.62),leafy(LEAF))
 	# 골함석 담에 걸린 덩굴
-	for q: Array in [[241.3,244.4,.80,7600],[244.4,245.9,1.0,3200],[247.2,248.4,1.15,3400],[251.7,252.8,.5,1500]]:
+	for q: Array in [[241.3,244.4,.80,7600],[244.4,245.9,1.0,4200],[247.2,248.5,1.15,5200],[251.7,252.8,.5,1500]]:
 		var ends := []
 		for x: float in [q[0],q[1]]:
 			for i in TIN_LINE.size()-1:
@@ -607,12 +614,12 @@ func climb_green() -> void:
 		card(Vector3(p.x,up_y(p.x)+.024+dice.randf()*.012,-p.y),Vector3(.026,.004,.052),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.25,.25),dice.randf()*TAU,dice.randf_range(-.25,.25))))
 	# 한곳에 쓸어 모아 둔 잎 더미
 	var heap := Vector2(248.1,259.72)
-	for i in 520:
+	for i in 1300:
 		var a := dice.randf()*TAU
 		var d := sqrt(dice.randf())
 		var p := heap+Vector2(cos(a)*.62,sin(a)*.34)*d*(1.+.16*sin(a*3.))
 		var lift := .13*(1.-d*d)*sqrt(dice.randf())
-		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.030,.004,.056),["8a6239","a5794a","6e4b2c","b58d5c"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
+		card(Vector3(p.x,up_y(p.x)+.026+lift,-p.y),Vector3(.026,.004,.050),["7d5a3a","92704c","5f4530","a08058"][i%4],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,dice.randf_range(-.6,.6))))
 	# 석축 밑에 쌓인 잎과 잎이 넓은 풀
 	for i in 420:
 		var p := foot_of(244.4+dice.randf()*11.4)+Vector2(0,-.16-absf(dice.randfn())*.10)
