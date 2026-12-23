@@ -699,7 +699,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E35]
                 # [구역 E42]
                 # [구역 끝]
-                pos = high_street.lower_roof(name,pos)
+                pos = high_street.tuck(name,high_street.lower_roof(name,pos))
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
                 triangles = tea_lane.raze(pos,triangles)
