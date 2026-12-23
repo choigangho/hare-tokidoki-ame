@@ -274,6 +274,18 @@ void fragment() {
 		base = mix(base,vec3(.40,.39,.36),max(seam(cell.x,.02),seam(cell.y,.02))*.8);
 	} else if(kind==13) {
 		base *= .60+.75*noise(uv*21.)*(.6+.8*noise(uv*90.));
+	} else if(kind==25) {
+		// 돌담. 알갱이와 정으로 쫀 자국, 마른 이끼 얼룩. 낡음을 적은 만큼 이끼가 돌을 넘어 이어서 덮는다
+		base *= .74+.52*cloud(uv*3.1+1.);
+		base *= 1.+.34*relief(uv*vec2(1.,1.6),px,.034)+.26*relief(uv,px,.011);
+		float grit = noise(uv*310.);
+		base *= 1.+near*(.20*step(.76,grit)-.30*step(.80,noise(uv*230.+5.)));
+		base = mix(base,vec3(.30,.31,.27),.45*smoothstep(.66,.74,cloud(uv*8.+20.)));
+		float deep = cloud(spot.zy*vec2(5.1,6.3)+2.)*.75+noise(spot.zy*38.)*.25;
+		float cover = smoothstep(.0,.11,age*1.10+(deep-.5)*1.25-.50);
+		vec3 fur = mix(vec3(.034,.050,.016),vec3(.105,.135,.038),noise(uv*150.)*.6+noise(spot.zy*9.)*.4);
+		base = mix(base,fur,cover*.92);
+		base *= 1.-.30*smoothstep(.0,.5,cover)*(1.-smoothstep(.5,1.,cover));
 	} else if(kind==14) {
 		// 지구본
 		vec2 w = uv+vec2(noise(uv*26.),noise(uv*26.+6.))*.018;

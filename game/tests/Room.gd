@@ -100,6 +100,10 @@ const VIEWS := {
 		rest=[Vector3(.62,4.60,7.2),Vector3(.75,2.2,1.0)],
 		end=[Vector3(.70,1.95,2.4),Vector3(.62,1.0,.0)],
 		back=[Vector3(.75,10.0,17.2),Vector3(.68,9.9,19.5)],
+		stone=[Vector3(.45,6.0,9.6),Vector3(1.4,5.3,10.4)],
+		side=[Vector3(.95,6.4,10.6),Vector3(.0,5.9,9.6)],
+		tread=[Vector3(.60,4.4,6.6),Vector3(.62,3.3,7.6)],
+		sky=[Vector3(.62,6.1,9.8),Vector3(.7,8.6,8.4)],
 	},
 	gym={
 		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],

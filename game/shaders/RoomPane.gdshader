@@ -112,6 +112,35 @@ vec3 town(vec3 n) {
 	return seen;
 }
 
+// 뒷계단 지붕의 골판. 위에 쌓인 흙먼지와 이끼, 떨어진 잎이 비쳐 보인다. uv.x 는 판마다 다른 정수에서 시작한다.
+vec3 roofing(vec2 uv) {
+	vec2 at = vec2(fract(uv.x)*1.64,uv.y*1.15);
+	float px = max(fwidth(at.x),fwidth(at.y));
+	float id = floor(uv.x+.001);
+	vec3 seen = day*mix(vec3(.132,.139,.128),vec3(.150,.148,.130),hash1(vec2(id,4.)));
+	// 골 32mm. 멀어지면 고른 밝기로 돌아간다
+	seen *= 1.+.13*sin(at.x*196.)*clamp(1.5-px*70.,0.,1.);
+	vec2 far = at+vec2(id*3.7,id*1.9);
+	float film = drift(far*1.7)*.6+drift(far*vec2(9.,2.3))*.4;
+	seen *= 1.-.30*smoothstep(.35,.80,film);
+	// 서까래에 걸려 고인 흙과 이끼
+	float low = 1.-smoothstep(.0,.20,at.y+.10*drift(far*7.));
+	seen = mix(seen,seen*vec3(.44,.50,.30),low*.75);
+	for(int k=0;k<2;k++) {
+		float size = k==0 ? .17 : .11;
+		vec2 p = far/size+float(k)*5.3;
+		vec2 h = hash2(floor(p)+float(k)*11.);
+		if(h.x>.08+.24*low) continue;
+		vec2 q = (fract(p)-.32-.36*hash2(floor(p)+7.))*size;
+		float turn = h.y*6.28;
+		q = vec2(cos(turn)*q.x+sin(turn)*q.y,cos(turn)*q.y-sin(turn)*q.x);
+		q *= mix(1.,1.9,hash1(floor(p)+19.));
+		float leaf = length(vec2(q.x/.034,q.y/(.013*(1.2-q.x/.05))));
+		seen *= 1.-.62*(1.-smoothstep(.75,1.15+px*30.,leaf));
+	}
+	return seen;
+}
+
 void fragment() {
 	vec3 look = normalize(spot-eye);
 	vec3 n = normalize(facing);
@@ -125,6 +154,8 @@ void fragment() {
 		ALBEDO = mix(lab,hall,.5)*vec3(.88,.96,.92)*(.90+.10*cell)*gain;
 		if(shop)
 			ALBEDO = (day*.15*mix(.62,1.,smoothstep(.7,1.75,spot.y+.10*sin(spot.x*2.3+spot.z*1.7)+.05*sin(spot.x*5.1-spot.z*4.3)))+tube*lit.x*warm*.035)*vec3(.98,.97,.90)*(.93+.07*cell)*gain;
+		if(shop && n.y<-.5)
+			ALBEDO = (roofing(UV)+tube*lit.x*warm*.035)*gain;
 		if(shop && street)
 			ALBEDO = (town(n)+tube*lit.x*warm*.035)*vec3(.98,.97,.92)*(.95+.05*cell)*gain;
 		if(arena)
