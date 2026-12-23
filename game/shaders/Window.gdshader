@@ -132,7 +132,11 @@ void fragment() {
 		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
 		if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
 			// 안이 밝으면 유리에 비친 하늘은 묻힌다.
-			float high = .5+.5*smoothstep(1.,.05,uv.y);
+			// 등은 창 위쪽 어딘가에 있고, 거기서 멀어질수록 어둡다.
+			vec2 bulb = (uv-vec2(.3+.4*variant,.16))*size_m*vec2(.9,1.15);
+			float high = .20+1.05*exp(-dot(bulb,bulb)*1.9);
+			// 바닥에 비치는 불빛은 WetGlow 가 따로 그린다. 반사 상자에는 옅게만 남긴다.
+			if ((CAMERA_VISIBLE_LAYERS&131072u)==0u) high *= .12;
 			vec3 warm = mix(vec3(1.,.47,.15),vec3(1.,.60,.27),open);
 			ALBEDO *= .35;
 			EMISSION = EMISSION*.35+lamp*warm*(.10+2.5*dot(inside,vec3(.33)))*high*frame*shade;
