@@ -14,6 +14,12 @@ const EDGING := "574a4f"
 const MULLION := "6f6a62"
 const CLOTH := "b9c4b4"
 const GROOVED := "grooved_tin"
+const LEDGE := "ledge"
+# 다다미 가게와 밥집 앞 시멘트 턱의 벽 쪽 선. tools/world/lane_shore.py의 STEP과 같은 값이다.
+const STEP_LINE := [Vector2(272.98,40.45),Vector2(273.10,40.),Vector2(274.60,34.88)]
+const STEP_WIDE := .46
+const MENU_AT := Vector2(271.85,34.3)
+const STEP_HIGH := .12
 const SEA := "3f93a8"
 
 func source(skin: String) -> Array:
@@ -24,6 +30,10 @@ func source(skin: String) -> Array:
 			return ["p_conc_broom",1.4,"cbc6b8"]
 		MOSS:
 			return ["p_conc_broom",1.3,"a9ac8a"]
+		SLAB:
+			return ["paving",1.05,"dfe0dc"]
+		LEDGE:
+			return ["p_conc_rough",1.5,"d8d3c6"]
 		GROOVED:
 			return ["p_tin_rust",1.3,"d8d8d2"]
 		ASH:
@@ -51,6 +61,8 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 			"B2568":
 				stucco(house,height,village)
 	pave(height,[Vector2(268.50,44.84),Vector2(269.72,39.28),Vector2(270.32,39.02),Vector2(271.26,34.6)],[Vector2(272.09,44.84),Vector2(272.90,40.86),Vector2(273.10,40.0),Vector2(274.68,34.6)],44.82,34.6,[Vector2(270.6,43.2),Vector2(272.0,37.6)])
+	ledge(height)
+	chalkboard(height)
 	skins()
 
 # --- 동쪽 ---------------------------------------------------------------
@@ -645,6 +657,73 @@ func garden_bed(height: Callable,village: Node3D) -> void:
 	village.plant_groups(plants)
 	for x: float in [4.25,4.75,5.25,5.75]:
 		stand(x,.46,height)
+
+# 모서리가 닳은 시멘트 턱. 문 앞에는 쇠 매트를 깐다.
+func ledge(height: Callable) -> void:
+	wall = Transform3D.IDENTITY
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3375
+	var cache := {}
+	var last := []
+	var run := 0.
+	var from := Vector2.ZERO
+	for k in STEP_LINE.size()-1:
+		var a: Vector2 = STEP_LINE[k]
+		var c: Vector2 = STEP_LINE[k+1]
+		var way := (c-a).normalized()
+		var out := Vector2(way.y,-way.x)
+		if out.x>0.:
+			out = -out
+		var count := maxi(1,roundi(a.distance_to(c)/.24))
+		for i in range(0 if k==0 else 1,count+1):
+			var at := a.lerp(c,float(i)/count)
+			# 골목 가운데에서 잰 바닥 높이. 턱 위에서 재면 이미 높여 둔 값이 나온다.
+			var middle := at+out*1.5
+			var floor_y := level(Vector2(middle.x,-middle.y),height,cache)+.022
+			var worn := rng.randf_range(0.,.022)
+			var row := []
+			for item: Array in [[-.10,STEP_HIGH],[STEP_WIDE-.05-worn,STEP_HIGH],[STEP_WIDE-worn*.5,STEP_HIGH-.035-worn],[STEP_WIDE,-.06]]:
+				var flat := at+out*(item[0] as float)
+				row.append(Vector3(flat.x,floor_y+(item[1] as float),-flat.y))
+			if not last.is_empty():
+				var next := run+from.distance_to(at)
+				var v := [0.,.56,.61,.76]
+				for j in 3:
+					quad([row[j],last[j],last[j+1],row[j+1]],[Vector2(next,v[j]),Vector2(run,v[j]),Vector2(run,v[j+1]),Vector2(next,v[j+1])],LEDGE)
+				run = next
+			last = row
+			from = at
+	# 북쪽과 남쪽 끝의 마구리
+	for item: Array in [[STEP_LINE[0],STEP_LINE[1]],[STEP_LINE[2],STEP_LINE[1]]]:
+		var at: Vector2 = item[0]
+		var out := (at-(item[1] as Vector2)).normalized()
+		var side := Vector2(-.96,-.28)*STEP_WIDE*.5
+		var middle := at+side*6.
+		var y := level(Vector2(middle.x,-middle.y),height,cache)+.022
+		var x := Vector3(out.x,0,-out.y).cross(Vector3.UP).normalized()
+		piece(Vector3(at.x+side.x-out.x*.03,y+STEP_HIGH*.5-.035,-(at.y+side.y-out.y*.03)),Vector3(STEP_WIDE-.05,STEP_HIGH+.05,.06),"8f8a7e",Basis(-x,Vector3.UP,(-x).cross(Vector3.UP)))
+	close("ShoreLedge_")
+
+# 밥집의 칠판 입간판(N337 H180). 서쪽 담 밑에 세운다. 차림은 지어냈다.
+func chalkboard(height: Callable) -> void:
+	var at := Vector2(MENU_AT.x,-MENU_AT.y)
+	var out := Vector3(.80,0,-.60)
+	var x := Vector3.UP.cross(out)
+	wall = Transform3D(Basis(x,Vector3.UP,out),Vector3(at.x,level(at,height,{})+.022,at.y))
+	feet.append(wall.origin)
+	for side: float in [1.,-1.]:
+		var tilt := wall.basis*Basis(Vector3.RIGHT,-.13*side)
+		var middle := wall*Vector3(0,.50,.075*side)
+		piece(middle,Vector3(.52,.94,.022),"4a3525",tilt)
+		piece(middle+tilt.z*.008*side,Vector3(.45,.82,.018),"262d2b",tilt)
+	var face_ := wall
+	wall = Transform3D(face_.basis*Basis(Vector3.RIGHT,-.13),face_*Vector3(0,.50,.075))
+	paint("月見食堂",0.,.31,.020,.080,"e9e2cf")
+	paint("本日の定食",0.,.19,.020,.052,"e0b660")
+	for i in 4:
+		paint(["あじの南蛮漬","豚汁とおむすび","いか天うどん","珈琲 三百円"][i],0.,.08-i*.105,.020,.050,["e6e3da","dfe6dc","e6e3da","d9a9a0"][i])
+	wall = Transform3D.IDENTITY
+	close("ShoreBoard_")
 
 # --- 바닥 ---------------------------------------------------------------
 

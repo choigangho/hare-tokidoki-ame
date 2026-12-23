@@ -134,8 +134,8 @@ void fragment() {
 	float seam = 1.-smoothstep(.003,.003+max(.003,wide),min(edge.x,edge.y));
 	seam *= 1.-smoothstep(.02,.07,wide);
 	float n = hash(cell);
-	vec3 tone = mix(vec3(.31,.295,.275),vec3(.43,.41,.375),n);
-	tone = mix(tone,vec3(.38,.325,.28),step(.86,hash(cell+7.3)));
+	vec3 tone = mix(vec3(.255,.205,.178),vec3(.365,.295,.255),n);
+	tone = mix(tone,vec3(.335,.225,.175),step(.86,hash(cell+7.3)));
 	tone *= mix(1.,.45,seam);
 	// 유도블록. 모서리 끝 60 cm는 점, 나머지는 긴 줄이다.
 	float guide = step(-6.80,at.y)*step(at.y,-6.50)*step(1.55,at.x)*step(at.x,last);
@@ -187,12 +187,44 @@ func mouth(height: Callable) -> void:
 func street_lamp(at: Vector2) -> void:
 	var p := spot(at.x,at.y,WALK_TOP)
 	feet.append(p)
-	for item: Array in [[0.,.10,.19],[.10,.62,.115],[.62,.70,.145],[.70,3.15,.062],[3.15,3.23,.11],[3.68,3.76,.20],[3.76,3.90,.12],[3.90,4.02,.035]]:
-		rod(p+Vector3.UP*(item[0] as float),p+Vector3.UP*(item[1] as float),item[2],CREAM_IRON)
-	rod(p+Vector3.UP*3.23,p+Vector3.UP*3.68,.150,"efe9d2")
-	for k in 6:
-		var out := Vector3(cos(TAU*k/6.),0,sin(TAU*k/6.))*.155
-		rod(p+out+Vector3.UP*3.21,p+out+Vector3.UP*3.70,.012,CREAM_IRON)
+	turned(p,[[0.,.20],[.07,.20],[.10,.165],[.17,.155],[.22,.13],[.50,.105],[.60,.125],[.66,.125],[.72,.082],[1.02,.066],[1.07,.090],[1.12,.066],[3.02,.052],[3.07,.085],[3.12,.055],[3.18,.10],[3.24,.115]],CREAM_IRON)
+	# 가운데가 부푼 둥근 유리등과 골진 뚜껑
+	turned(p,[[3.24,.105],[3.32,.175],[3.42,.225],[3.52,.240],[3.62,.220],[3.70,.170]],"efe9d2")
+	turned(p,[[3.68,.225],[3.71,.240],[3.76,.200],[3.83,.130],[3.88,.070],[3.92,.045],[3.95,.062],[3.98,.040],[4.06,.006]],CREAM_IRON)
+	for k in 8:
+		var out := Vector3(cos(TAU*k/8.),0,sin(TAU*k/8.))
+		var last := p+out*.108+Vector3.UP*3.24
+		for item: Array in [[.178,3.32],[.228,3.42],[.243,3.52],[.223,3.62],[.180,3.70]]:
+			var next := p+out*(item[0] as float)+Vector3.UP*(item[1] as float)
+			rod(last,next,.008,CREAM_IRON)
+			last = next
+	# 밑동의 세로 홈
+	for k in 10:
+		var out := Vector3(cos(TAU*k/10.),0,sin(TAU*k/10.))
+		rod(p+out*.122+Vector3.UP*.23,p+out*.103+Vector3.UP*.50,.010,"c2b998")
+
+# 물레로 깎은 듯한 모양. profile은 [높이, 반지름]을 아래에서 위로 적는다.
+func turned(p: Vector3,profile: Array,tint: String) -> void:
+	const AROUND := 20
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in profile.size()-1:
+		var low: Array = profile[i]
+		var high: Array = profile[i+1]
+		var rise: float = high[0]-low[0]
+		var flare: float = low[1]-high[1]
+		for k in AROUND:
+			var a := Vector3(cos(TAU*k/AROUND),0,sin(TAU*k/AROUND))
+			var c := Vector3(cos(TAU*(k+1)/AROUND),0,sin(TAU*(k+1)/AROUND))
+			for item: Array in [[a,low],[a,high],[c,high],[a,low],[c,high],[c,low]]:
+				var out: Vector3 = item[0]
+				tool.set_normal((out*rise+Vector3.UP*flare).normalized())
+				tool.add_vertex(p+out*(item[1][1] as float)+Vector3.UP*(item[1][0] as float))
+	tool.set_material(part_material(tint))
+	var node := MeshInstance3D.new()
+	node.name = "StreetLampPart"
+	node.mesh = tool.commit()
+	add_child(node)
 
 func post(p: Vector3,turn: Basis) -> void:
 	for i in 6:
