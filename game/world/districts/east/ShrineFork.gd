@@ -10,6 +10,7 @@ const STEP_HIGH := [38.75,38.05,37.25,36.35,35.3]
 const STEP_LOW := [36.5,35.9,35.0,33.9,32.4]
 ## 남쪽 낭떠러지의 흰 난간이 선 턱의 윗면
 const RAIL := [Vector3(281.2,36.70,-265.85),Vector3(282.9,36.62,-266.75),Vector3(284.4,36.55,-267.05),Vector3(285.75,35.25,-265.75),Vector3(287.1,35.05,-264.92),Vector3(289.1,33.95,-264.25),Vector3(289.85,33.80,-263.85),Vector3(291.5,32.90,-262.95),Vector3(293.1,32.05,-262.1)]
+const ShrineMarks := preload("res://world/districts/east/ShrineMarks.gd")
 const WornSteps := preload("res://world/districts/east/WornSteps.gd")
 const BLIND := "c9824a"
 const DARK_WOOD := "w#3f2f26"
@@ -39,6 +40,7 @@ func build_fork(village: Node3D,height: Callable) -> void:
 	finish_tubes(tubes,12)
 	gear.finish()
 	close("ForkSmall_")
+	ShrineMarks.build(self,height,BIG_STONES,BIG_TOP)
 
 func block_skin(tint: String) -> StandardMaterial3D:
 	return gen("p_split_block",1.6,true,tint)
