@@ -20,6 +20,12 @@ const PLACES := {
 	# 목욕탕 뒤채 동쪽 박공의 낮은 철문. 바깥 모양은 BoilerDoor.gd
 	boiler={origin=Vector3(178.813,15.99,-103.782),along=Vector3(.30759,0,.95152),gates=[
 		{at=Vector3(180.03,18.86,-102.27),reach=.8,enter=Vector3(1.81,2.9,.45),face=Vector3(0,0,1)},
+		{to=["backstairs",0],enter=Vector3(2.36,0,.5),face=Vector3(0,0,1)},
+	]},
+	# 보일러실 뒷문에서 아래 길로 내려가는 계단
+	backstairs={origin=Vector3(181.149,7.06,-85.209),along=Vector3(-.9661,0,.2584),gates=[
+		{to=["boiler",1],enter=Vector3(.74,8.95,18.95),face=Vector3(0,0,-1)},
+		{at=Vector3(180.70,7.05,-84.40),reach=.75,enter=Vector3(.62,0,.55),face=Vector3(0,0,1)},
 	]},
 	# 학교 밑 통로 옆 앞마당의 유리문
 	gym={origin=Vector3(245.085,18.85,-178.399),along=Vector3(.9660,0,-.2585),gates=[
@@ -49,6 +55,7 @@ func build(target: Node3D) -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.hide()
 	layer.add_child(veil)
+	add_child(preload("res://world/rooms/BoilerDoor.gd").lower())
 	warm_up()
 
 ## 방 재질을 눈에 안 보이는 크기로 몇 장 그려 셰이더를 미리 준비한다. 처음 들어갈 때 멈추지 않게 한다.
