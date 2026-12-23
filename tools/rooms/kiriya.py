@@ -102,7 +102,7 @@ def openings(r,at):
     for i in range(6): r.box('wood',a+(b-a)*(i+.5)/6,.01,z,(b-a)/6-.004,2.03,.022,['8a7156','7c654c','947a5c'][i%3],.002,grain='y')
     for y in (.32,1.02,1.72): r.box('wood',(a+b)/2,y,z-.022,b-a-.03,.09,.024,'6f5840',.003)
     r.box('metal',a+.10,1.09,z-.045,.10,.05,.03,'6d4a36',.003); r.tube('metal',[(a+.04,1.115,z-.052),(a+.24,1.115,z-.052)],.008,'7c5540',8,caps=True)
-    r.face('wood',(a-.05,0,BACK1+.15),(b-a+.1,0,0),(0,2.1,0),'1c1712'); r.face('wood',(a-.05,0,BACK1+.15),(b-a+.1,0,0),(0,0,-.17),'3a3027')
+    r.face('wood',(b+.05,0,BACK1+.15),(a-b-.1,0,0),(0,2.1,0),'1c1712'); r.face('wood',(a-.05,0,BACK1+.15),(b-a+.1,0,0),(0,0,-.17),'3a3027')
     # 가게와 창고 사이의 짧은 천
     for i in range(3):
         c = PASS[0]+.10+(PASS[1]-PASS[0]-.2)*(i+.5)/3; w = (PASS[1]-PASS[0]-.2)/3-.012; rows,cols = 6,9; s,t = np.meshgrid(np.linspace(-.5,.5,cols),np.linspace(0,1,rows))

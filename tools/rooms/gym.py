@@ -109,7 +109,7 @@ def shell(r):
 
 def gable(r):
     """둥근 지붕 밑의 마구리 벽"""
-    x = np.linspace(0,WIDE,33); y = arch(x)
+    x = np.linspace(0,WIDE,41); y = arch(x)+.015
     p = np.stack([np.stack([x,0*x+EAVE,0*x],1),np.stack([x,y,0*x],1)])
     r.grid('plaster',p,np.broadcast_to((0,0,1.),p.shape),p[...,:2],CREAM,.35)
 

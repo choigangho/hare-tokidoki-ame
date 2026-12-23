@@ -63,6 +63,7 @@ func build(key: String) -> bool:
 		add_child(node)
 		if node.name==&"Door":
 			door = node
+	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
 	if facts.kind=="school":
 		school_windows()
 	else:
