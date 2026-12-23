@@ -125,7 +125,11 @@ def peel(n=256):
     """들떠 떨어진 칠. 군데군데 섬처럼 남는다."""
     y, x = np.mgrid[0:n, 0:n]/n-.5
     field = cloud(n, n, 1.5, 2)+1.7*(1-np.hypot(x, y)/.34)
-    return step(.35, .5, field)*(.86+.1*cloud(n, n, .5, 8)).clip(.4, 1)*frame(n)
+    # 가운데는 밑바탕이 다 드러나고, 둘레는 얇게 들뜬 칠이 남아 때만 탄다.
+    bare = step(.35, .5, field)
+    deep = gaussian_filter(bare, 7)
+    a = gaussian_filter(bare, 1.1)*(.12+.88*step(.35, .95, deep))+.10*gaussian_filter(bare, 9)
+    return a*(.86+.1*cloud(n, n, .5, 8)).clip(.4, 1)*frame(n)
 
 
 def spots(n=256, slope=1., cut=1.25):

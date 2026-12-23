@@ -12,10 +12,10 @@ const KINDS := {
 	"drip": [0,0,256,256,4,"26251f",1.1,.95,true],
 	"stain": [0,0,512,256,4,"2e2b24",.8,.95,false],
 	"patch": [0,0,768,256,2,"8d8a82",1.8,.92,false],
-	"tarmac": [0,512,768,256,2,"303134",1.9,.92,false],
+	"tarmac": [0,512,768,256,2,"383a3c",1.35,.92,false],
 	"crack": [1,0,0,512,4,"1d1b18",1.6,1.,false],
 	"leaves": [2,0,0,256,4,"5f4526",1.9,.85,false],
-	"peel": [2,0,256,256,4,"837a6c",1.7,.95,false],
+	"peel": [2,0,256,256,4,"837a6c",1.3,.95,false],
 	"lichen": [2,0,512,256,4,"8f917d",1.1,1.,false],
 	"paper": [2,0,768,256,4,"b9b09c",1.5,.9,false],
 }
@@ -30,6 +30,8 @@ static var paint: ShaderMaterial
 var tool := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
 var count := 0
+## 바닥 높이를 알려 주는 함수(walker.height_at). 주면 바닥 자국이 기운 길을 따라 눕는다.
+var ground: Callable
 
 func _init(seed_value := 1) -> void:
 	rng.seed = seed_value
@@ -41,7 +43,8 @@ func put(kind: String,at: Vector3,normal: Vector3,size: Vector2,strength := 1.,t
 	var k: Array = KINDS[kind]
 	normal = normal.normalized()
 	var up := Vector3.UP-normal*normal.y
-	up = Vector3.FORWARD if up.length()<.05 else up.normalized()
+	# 바닥은 조금 기울어도 북쪽을 위로 삼아 방향이 뒤바뀌지 않는다.
+	up = (Vector3.FORWARD-normal*normal.dot(Vector3.FORWARD) if absf(normal.y)>.8 else up).normalized()
 	up = up.rotated(normal,turn)
 	var side := up.cross(normal)
 	var x := side*size.x*.5
@@ -53,7 +56,38 @@ func put(kind: String,at: Vector3,normal: Vector3,size: Vector2,strength := 1.,t
 	var from := Vector2(n%per_row,n/per_row)*cell+Vector2(k[1],k[2])/1024.
 	var u := Vector2(from.x+cell,from.x) if rng.randf()<.5 else Vector2(from.x,from.x+cell)
 	var color := shade(k[5],k[6]*strength,tint)
+	count += 1
+	if ground.is_valid() and normal.y>.8:
+		drape(top-x,x*2.,-y,from,u,cell,color,Vector2(k[0],k[7]))
+		return
 	quad([top-x,top+x,top+x-y,top-x-y],[Vector2(u.x,from.y),Vector2(u.y,from.y),Vector2(u.y,from.y+cell),Vector2(u.x,from.y+cell)],normal,color,Vector2(k[0],k[7]))
+
+# 바닥 자국을 30cm 칸으로 나눠 땅 높이에 맞춘다. 높이를 모르는 곳(담 속)은 가운데 높이를 쓴다.
+func drape(corner: Vector3,x: Vector3,y: Vector3,from: Vector2,u: Vector2,cell: float,color: Color,pick: Vector2) -> void:
+	var nx := maxi(1,ceili(x.length()/.3))
+	var ny := maxi(1,ceili(y.length()/.3))
+	var middle := corner+(x+y)*.5
+	var level: float = ground.call(Vector2(middle.x,middle.z))
+	if not is_finite(level):
+		level = middle.y-LIFT
+	var at: Array[Vector3] = []
+	var uv: Array[Vector2] = []
+	for r in ny+1:
+		for c in nx+1:
+			var s := Vector2(float(c)/nx,float(r)/ny)
+			var p := corner+x*s.x+y*s.y
+			var h: float = ground.call(Vector2(p.x,p.z))
+			p.y = (h if is_finite(h) else level)+LIFT
+			at.append(p)
+			uv.append(Vector2(lerpf(u.x,u.y,s.x),from.y+cell*s.y))
+	for r in ny:
+		for c in nx:
+			var i := r*(nx+1)+c
+			var j := i+nx+1
+			var normal := (at[i+1]-at[i]).cross(at[j]-at[i]).normalized()
+			if normal.y<0.:
+				normal = -normal
+			quad([at[i],at[i+1],at[j+1],at[j]],[uv[i],uv[i+1],uv[j+1],uv[j]],normal,color,pick)
 
 ## 띠. points 를 차례로 잇는다. cap 은 담 윗선을 따라 아래로, foot·moss·dust 는 벽과 바닥이 만나는 선을 따라 위로 선다.
 ## out 은 벽이 바라보는 쪽(뒤로 기운 벽이면 기운 그대로), wide 는 띠의 높이(m).
@@ -67,6 +101,7 @@ func strip(kind: String,points: PackedVector3Array,out: Vector3,wide: float,stre
 	# 두 끝은 잘린 자리가 보이지 않게 옅어진다.
 	var line := points.duplicate()
 	var last := line.size()-1
+	count += last
 	line.insert(last,line[last].move_toward(line[last-1],minf(.25,.4*line[last].distance_to(line[last-1]))))
 	line.insert(1,line[0].move_toward(line[1],minf(.25,.4*line[0].distance_to(line[1]))))
 	var clear := Color(color,0.)
@@ -99,7 +134,6 @@ func shade(base: String,strength: float,tint: Color) -> Color:
 
 # near·far 는 띠에서 앞쪽 두 점과 뒤쪽 두 점의 색
 func quad(at: Array,uv: Array,normal: Vector3,color: Color,pick: Vector2,near := color,far := color) -> void:
-	count += 1
 	var flip: bool = (at[1]-at[0]).cross(at[2]-at[0]).dot(normal)>0.
 	for i: int in ([0,2,1,0,3,2] if flip else [0,1,2,0,2,3]):
 		tool.set_color(near if i==0 or i==3 else far)
