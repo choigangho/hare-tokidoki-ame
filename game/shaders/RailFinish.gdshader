@@ -31,6 +31,15 @@ void vertex(){
 		VERTEX.y += crossing_height(world,COLOR.r)-world.y;
 		world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	}
+	// N312 동쪽 모퉁이의 옛 연석만 레일과 침목 아래로 내린다.
+	if(kind==4 && world.y>3.54 && world.y<3.83){
+		vec2 corner = vec2(world.x,-world.z)-vec2(192.35,56.16);
+		float s = dot(corner,vec2(.816,.577));
+		float d = dot(corner,vec2(-.577,.816));
+		if(s>2.68 && s<3.8 && abs(d)<1.55){
+			VERTEX.y -= .22*(1.-smoothstep(1.05,1.55,abs(d)));
+		}
+	}
 	face = mat3(MODEL_MATRIX)*NORMAL;
 }
 
@@ -60,6 +69,13 @@ void fragment(){
 	} else if(kind==2 || kind==4){
 		vec3 concrete = tint*tint*wear;
 		ALBEDO = mix(concrete,concrete*vec3(.82,.52,.35),mark.g*.77);
+		if(kind==4 && world.y>3.73 && world.y<3.81){
+			vec2 deck = vec2(p.x,-p.y)-vec2(192.35,56.16);
+			float edge = dot(deck,vec2(.816,.577));
+			float across = dot(deck,vec2(-.577,.816));
+			if(across>1.19 && across<5.14 && abs(edge+.52)<3.7)
+				ALBEDO = vec3(.52,.302,.054)*wear;
+		}
 	} else if(kind>=6){
 		// 차선과 덧씌운 포장, 측구에 같은 노면 입자가 이어진다.
 		float grit = texture(cement,p*3.78).g;
@@ -79,7 +95,15 @@ void fragment(){
 			ALBEDO = tint*tint*speck*mix(vec3(.83,.81,.77),vec3(.54,.50,.43),dirt);
 		}
 	} else if(kind==3 && tint.r<.15 && abs(tint.g-tint.r)<.01 && world.y<4.1){
-		ALBEDO = vec3(.043,.04,.039)*wear;
+		vec2 local = vec2(world.x,-world.z)-vec2(192.35,56.16);
+		float s = dot(local,vec2(.816,.577));
+		float d = dot(local,vec2(-.577,.816));
+		float side = min(abs(d),abs(d-6.5));
+		bool stripe = abs(s)<3.0 && side>.69 && side<.81;
+		float pattern = abs(fract((s+abs(d)) * 24.)-.5);
+		float grip = (1.-smoothstep(.06,.23,pattern))*(1.-smoothstep(.007,.028,fwidth(s)));
+		vec3 plate = vec3(.056,.064,.072)*(1.+grip*.41);
+		ALBEDO = (stripe ? vec3(.65,.392,.056) : plate)*wear;
 	} else {
 		ALBEDO = tint*(kind==5 ? .32 : .6)*wear;
 	}
