@@ -61,6 +61,51 @@ vec3 unpack(vec3 v,float top) {
 	return (exp2(v*LOG_SPAN)-1.)/(exp2(LOG_SPAN)-1.)*top;
 }
 
+// 체육관 코트의 선. 얇은 판을 깔면 멀리서 한 화소보다 가늘어 점선으로 끊기므로 마루에 바로 칠한다.
+// 화소가 선보다 넓으면 덮은 만큼만 섞는다. d 는 선 가운데까지 거리, px 는 화소의 폭.
+uniform vec3 court = vec3(0.);     // 가운데 x, z, 배드민턴 코트 가운데까지 거리. 0 이면 선이 없다
+
+float mark(float d,float px,float width) {
+	float h = width*.5;
+	return clamp((min(abs(d)+px*.5,h)-max(abs(d)-px*.5,-h))/px,0.,1.);
+}
+
+// 네모의 네 변
+float frame(vec2 p,vec2 px,vec2 size,float width) {
+	float a = mark(p.x-size.x,px.x,width)*step(p.y,size.y+width*.5);
+	float b = mark(p.y-size.y,px.y,width)*step(p.x,size.x+width*.5);
+	return max(a,b);
+}
+
+float ring(vec2 p,vec2 px,float radius) {
+	float far = max(length(p),1e-4);
+	return mark(far-radius,dot(abs(p)/far,px),.05);
+}
+
+vec3 painted(vec3 base,vec2 at,vec2 px,float wear) {
+	// 코트는 앞뒤와 양옆이 같아 네 쪽을 한 쪽으로 접는다
+	vec2 p = abs(at-court.xy);
+	px = max(px,vec2(1e-4));
+	// 농구
+	float white = frame(p,px,vec2(11.1,6.75),.05);
+	white = max(white,mark(p.x,px.x,.05)*step(p.y,6.75));
+	white = max(white,ring(p,px,1.8));
+	white = max(white,frame(vec2(abs(p.x-8.2),p.y),px,vec2(2.9,2.45),.05));
+	white = max(white,ring(p-vec2(5.3,0.),px,1.8)*step(p.x,5.3));
+	white = max(white,ring(p-vec2(9.9,0.),px,5.9)*step(p.x,9.386));
+	white = max(white,mark(p.y-5.88,px.y,.05)*step(9.35,p.x)*step(p.x,11.1));
+	// 배구와 배드민턴
+	float gold = max(frame(p,px,vec2(9.,4.5),.05),mark(p.x-3.,px.x,.05)*step(p.y,4.5));
+	vec2 q = vec2(abs(p.x-court.z),p.y);
+	float green = frame(q,px,vec2(3.05,6.7),.04);
+	green = max(green,mark(q.y-1.98,px.y,.04)*step(q.x,3.05));
+	green = max(green,mark(q.x,px.x,.04)*step(1.98,q.y)*step(q.y,6.7));
+	green = max(green,mark(q.x-2.59,px.x,.04)*step(q.y,6.7));
+	base = mix(base,vec3(0.791,0.761,0.658),white*wear);
+	base = mix(base,vec3(0.584,0.361,0.045),gold*wear);
+	return mix(base,vec3(0.050,0.195,0.122),green*wear);
+}
+
 void fragment() {
 	vec3 n = normalize(facing);
 	vec3 base = tint;
@@ -101,7 +146,10 @@ void fragment() {
 			base *= 1.-tread*.35*smoothstep(.74,.88,noise(uv*vec2(5.,240.)))*clamp(1.5-px*220.,0.,1.);
 			shine *= 1.-.65*tread;
 			soft += .15*tread;
-		} else if(age>.004) {
+		}
+		if(kind==5 && court.x>0. && n.y>.9 && spot.x>0.)
+			base = painted(base,spot.xz,fwidth(spot.xz),1.-age*.55*smoothstep(.35,.75,cloud(spot.xz*vec2(9.,7.))));
+		if(kind!=5 && age>.004) {
 			// 결을 따라 긁힌 자국, 손때, 볕과 먼지에 바랜 잿빛
 			base = mix(base,vec3(dot(base,vec3(.35,.45,.2)))*vec3(1.08,1.02,.92),age*(.25+.55*cloud(uv*vec2(2.1,7.))));
 			base *= 1.-age*.45*smoothstep(.70,.86,noise(uv*vec2(7.,310.)))*clamp(1.5-px*260.,0.,1.);

@@ -109,6 +109,8 @@ const VIEWS := {
 		pad=[Vector3(6.2,1.45,2.3),Vector3(4.6,.9,.1)],
 		wall=[Vector3(9.5,1.5,2.4),Vector3(11.5,1.2,.0)],
 		chairs=[Vector3(16.6,1.5,14.6),Vector3(18.4,.6,16.8)],
+		cover=[Vector3(22.6,1.5,2.6),Vector3(24.0,.7,1.0)],
+		stack=[Vector3(3.2,1.45,2.5),Vector3(2.1,.55,1.0)],
 		vault=[Vector3(-1.5,1.45,15.3),Vector3(-2.8,.7,14.7)],
 	},
 }
