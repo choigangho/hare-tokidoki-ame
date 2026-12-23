@@ -142,6 +142,12 @@ def lower_roof(name,pos):
     if not hit.any():
         return pos
     pos = pos.copy(); pos[hit,1] = 9.35+(pos[hit,1]-9.35)*.02
+    # 길과 계단 쪽 세 변은 새 앞면(StairFront.gd)이 지붕 위까지 올라간다. 밖으로 나온 옛 처마를 벽까지 당긴다.
+    for a,b in zip(LOW[:3],LOW[1:4]):
+        a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u); out = np.array((-u[1],u[0]))
+        over = np.where(hit,np.maximum((q-a)@out-.03,0),0)
+        q = q-over[:,None]*out
+    pos[hit,0] = q[hit,0]; pos[hit,2] = -q[hit,1]
     return pos
 
 
