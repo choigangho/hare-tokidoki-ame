@@ -3,7 +3,7 @@ extends "res://world/districts/east/HighStreet.gd"
 ## 자리는 다섯 지점 사진의 방위각을 함께 풀어 얻은 지도 좌표다. 높이와 굵기는 사진 비례로 추정했다.
 const WHITE := "e3e4e0"
 const KERB := "8b887e"
-const POST := "9b9a92"
+const POST := "7f8180"
 const GRID := "464846"
 const PINK := "cf8f86"
 # 골함석집 앞을 감싸는 난간. 이 앞에는 육교 쪽 큰길 연석을 따라온 난간이 이어진다.
@@ -90,8 +90,9 @@ func bollards(height: Callable) -> void:
 	for flat: Vector2 in BOLLARDS:
 		var p := at(flat,height)
 		tube(tubes,p+Vector3.UP*.40,.10,.80,POST)
-		tube(tubes,p+Vector3.UP*.70,.103,.05,"c7c5bb")
-		tube(tubes,p+Vector3.UP*.815,.085,.03,"8a897f")
+		tube(tubes,p+Vector3.UP*.70,.103,.05,"9a9c99")
+		tube(tubes,p+Vector3.UP*.815,.085,.03,"73756f")
+		piece(p+Vector3.UP*.012,Vector3(.42,.035,.42),"8d8b80",Basis(Vector3.UP,.60))
 		feet.append(p)
 
 # 포장과 차도 사이의 쇠 배수 덮개
@@ -113,17 +114,39 @@ func pole(height: Callable) -> void:
 	var p := at(POLE,height)
 	feet.append(p)
 	for i in 6:
-		tube(tubes,p+Vector3.UP*(.95+i*1.9),.165-i*.012,1.92,"8b8880")
+		tube(tubes,p+Vector3.UP*(.95+i*1.9),.165-i*.012,1.92,["6f6a61","6a655c","625d55","5b574f","55514a","4f4c46"][i])
 	var u := Vector3(.91,0,-.41)
 	var turn := Basis(u,Vector3.UP,u.cross(Vector3.UP))
-	for y: float in [9.3,10.2,10.9]:
-		piece(p+Vector3.UP*y,Vector3(1.75,.09,.09),"6b6f6c",turn)
+	var side := turn.z
+	for y: float in [9.75,10.35,10.95]:
+		piece(p+Vector3.UP*y,Vector3(1.75,.09,.09),"4a4d4b",turn)
 		for x: float in [-.8,-.4,.4,.8]:
-			tube(tubes,p+u*x+Vector3.UP*(y+.12),.045,.17,"dddbd0")
-	for x: float in [-.42,.42]:
-		tube(tubes,p+u*x+Vector3.UP*8.35,.24,.82,"a7aba7")
-		tube(tubes,p+u*x+Vector3.UP*8.80,.15,.10,"7e827f")
-	piece(p+Vector3.UP*7.75,Vector3(1.2,.07,.16),"6b6f6c",turn)
+			tube(tubes,p+u*x+Vector3.UP*(y+.12),.045,.17,"8f918b")
+	# 높이가 서로 어긋난 변압기와 개폐기, 그 사이의 상자(N293 H135)
+	for can: Array in [[-.62,8.15,.23,.80],[.40,8.65,.21,.74],[.05,7.35,.0,.0]]:
+		if can[2]==0.:
+			piece(p+side*.24+Vector3.UP*can[1],Vector3(.30,.62,.22),"6b706d",turn)
+			continue
+		var c: Vector3 = p+u*can[0]+Vector3.UP*can[1]
+		tube(tubes,c,can[2],can[3],"62686a")
+		tube(tubes,c+Vector3.UP*((can[3] as float)*.5+.03),(can[2] as float)*.86,.06,"4d5254")
+		for k: float in [-.09,.09]:
+			tube(tubes,c+u*k+Vector3.UP*((can[3] as float)*.5+.13),.03,.16,"8f918b")
+		piece(p+u*(can[0] as float)*.5+Vector3.UP*((can[1] as float)-.28),Vector3(absf(can[0]),.07,.10),"4a4d4b",turn)
+	for arm: Array in [[-.72,10.55,.42],[.68,10.12,.36],[-.30,11.05,.34]]:
+		piece(p+u*arm[0]+side*.16+Vector3.UP*arm[1],Vector3(arm[2],.30,.34),"43494b",turn*Basis(Vector3.BACK,.22*signf(arm[0])))
+	piece(p+side*.22+Vector3.UP*6.35,Vector3(.26,.70,.20),"747976",turn)
+	# 기기 사이로 처진 굵은 점퍼선
+	for loop: Array in [[-.8,10.9,-.62,8.75,.34],[.8,10.9,.40,9.2,.40],[-.4,9.8,-.66,8.75,-.22],[.4,10.3,.75,9.75,.30],[.05,7.7,.40,8.3,.26],[-.62,7.75,.0,6.7,-.24]]:
+		var a: Vector3 = p+u*loop[0]+side*.10+Vector3.UP*loop[1]
+		var c: Vector3 = p+u*loop[2]+side*.10+Vector3.UP*loop[3]
+		var prev := a
+		for k in range(1,9):
+			var t := k/8.
+			var q := a.lerp(c,t)+(u*(loop[4] as float)+side*.16)*sin(PI*t)
+			span(prev,q,.026,.026,"232425")
+			prev = q
+	bar_down(p+side*.17,.3,9.6)
 	piece(p+turn.z*.2+Vector3.UP*2.6,Vector3(.24,.42,.12),"8d918d",turn)
 	for i in 8:
 		piece(p+Vector3.UP*(2.2+i*.55),Vector3(.44,.022,.022),"55585a",turn if i%2 else Basis(turn.z,Vector3.UP,-turn.x))
@@ -136,6 +159,10 @@ func pole(height: Callable) -> void:
 			var next: Vector3 = from.lerp(drop[0],t)-Vector3.UP*sin(PI*t)*.35
 			span(last,next,.022,.022,"2f3031")
 			last = next
+
+# 전봇대를 타고 내려오는 전선관
+func bar_down(foot: Vector3,low_y: float,high_y: float) -> void:
+	tube(tubes,foot+Vector3.UP*(low_y+high_y)*.5,.032,high_y-low_y,"4a4a47")
 
 # 도로 표지 둘과 버스 정류장. 자리는 N264·N268에서 본 방위의 교점이다. 정류장 이름은 지어냈다.
 func road_signs(height: Callable) -> void:

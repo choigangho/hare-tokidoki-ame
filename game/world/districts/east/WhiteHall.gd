@@ -5,7 +5,6 @@ const WHITE := "2#e2e0d9"
 const SHADE := "2#c9c7c0"
 const BRONZE := "2b2320"
 const GLASS := "glass"
-const BLIND := "a9aca0"
 const STONE := "2#8d8b85"
 const TEAL := "1d5a58"
 const TOP := 12.2
@@ -32,9 +31,10 @@ func build(world: Dictionary,village: Node3D,_height: Callable) -> void:
 	for house: Dictionary in world.houses:
 		if house.id=="B2557":
 			shell(house)
-			front(face(house,8,house.z))
+			var w := face(house,8,house.z)
+			front(w)
 			tower()
-			entrance()
+			entrance(w)
 			close("WhiteHall_")
 			return
 	push_error("[town] 흰 건물 집터 B2557 없음")
@@ -78,22 +78,32 @@ func slot(x: float,y: float,w: float,h: float) -> void:
 		b(x,y+side*h*.5,.11,w+.05,.05,.07,"77797a")
 
 func front(w: float) -> void:
-	# 유리 벽. 여덟 칸이고 문 위와 가운데에 가로대가 지난다.
+	# 유리 벽. 여섯 칸 세 단이고 위아래 단에만 옅은 풀빛 가리개를 친다(N293 H135, N296 H180).
 	var span_w := w-LEFT-.25
+	var bay := span_w/6.
 	b(LEFT+span_w*.5,(EAVE+.5)*.5,.10,span_w,EAVE-.5,.04,GLASS)
 	b(LEFT*.5,EAVE*.5,.20,LEFT,EAVE+.2,.40,WHITE)
 	b(w*.5,.22,.22,w,.60,.44,STONE)
 	b(w*.5,EAVE-.12,.20,w,.28,.36,BRONZE)
-	for i in 9:
-		b(LEFT+span_w*i/8.,(EAVE+.5)*.5,.17,.09,EAVE-.5,.14,BRONZE)
-	for y: float in [.56,3.05,5.0]:
+	for i in 7:
+		b(LEFT+bay*i,(EAVE+.5)*.5,.17,.09,EAVE-.5,.14,BRONZE)
+	for y: float in [.56,3.05,4.62]:
 		b(LEFT+span_w*.5,y,.16,span_w,.08,.12,BRONZE)
-	# 안쪽 세로 가리개. 위 칸은 대부분 내려져 있다.
-	for i in 8:
-		var x := LEFT+span_w*(i+.5)/8.
-		var drop: float = [2.0,1.95,1.1,2.0,2.05,.9,2.0,1.95][i]
-		for k in 9:
-			b(x+(k-4)*.135,EAVE-.15-drop*.5,.125,.118,drop,.01,BLIND if (k+i)%3 else "979b8e")
+	const FOLDS := ["8f9b8b","98a494","86927f","939f8f"]
+	for i in 6:
+		for row: Array in [[4.66,EAVE-.26],[.60,3.01]]:
+			# 문이 있는 두 칸은 아래를 비운다.
+			if i<2 and row[0]<1.:
+				continue
+			for k in 14:
+				var tint: String = FOLDS[(k*3+i)%4]
+				b(LEFT+bay*(i+(k+.5)/14.),((row[0] as float)+(row[1] as float))*.5,.125,bay/14.,(row[1] as float)-(row[0] as float),.01,tint)
+	# 문 왼쪽은 집터에 딸린 옛 나무벽이 튀어나와 있어 어두운 유리 상자로 감싼다.
+	b(1.66,1.80,.22,1.30,2.46,.34,GLASS)
+	b(1.66,.60,.405,1.30,.08,.03,BRONZE)
+	# 가운데 단에 비친 건너편 집들
+	for i in 6:
+		b(LEFT+bay*(i+.5),3.42+.10*(i%3),.124,bay-.09,.62+.20*(i%3),.008,["3b3a31","454238","35372f"][i%3])
 	# 앞으로 나온 2층 띠
 	var z := REACH*.5+.05
 	band(w)
@@ -103,10 +113,9 @@ func front(w: float) -> void:
 	var high := TOP-1.05
 	b(from+wide*.5,(low+high)*.5,REACH+.055,wide,high-low,.02,GLASS)
 	for i in 48:
-		if not i%12 in [3,8]:
-			b(from+wide*(i+.5)/48.,(low+high)*.5-.02,REACH+.067,wide/48.-.03,high-low-.1,.006,BLIND if i%5 else "979b8e")
-	for i in 13:
-		b(from+wide*i/12.,(low+high)*.5,REACH+.08,.055,high-low,.06,"5d6262")
+		b(from+wide*(i+.5)/48.,(low+high)*.5-.02,REACH+.067,wide/48.-.02,high-low-.1,.006,["b3b9b4","a7ada8","bbc0bb"][i%3])
+	for i in 10:
+		b(from+wide*i/9.,(low+high)*.5,REACH+.08,.055,high-low,.06,"5d6262")
 	b(from+wide*.5,low-.02,REACH+.10,wide,.06,.14,SHADE)
 	b(w*.5,TOP+.03,z,w+.04,.06,REACH+.04,SHADE)
 
@@ -171,7 +180,7 @@ func line(from: Vector2,to: Vector2) -> void:
 		var p := from.lerp(to,float(i)/count)
 		feet.append(wall*Vector3(p.x,0,p.y))
 
-func entrance() -> void:
+func entrance(w: float) -> void:
 	# 낮은 계단 세 단과 갈색 처마, 유리문
 	for i in 3:
 		b(3.35,.09+i*.15,.88-i*.17,5.1-i*.34,.17,1.5-i*.34,STONE)
@@ -186,17 +195,21 @@ func entrance() -> void:
 	b(1.28,1.55,.62,.42,1.5,.06,TEAL)
 	# 처마 앞의 글자와 유리 안쪽 포스터. 이름과 그림은 지어냈다(N293·N296).
 	raised("汐見信用金庫  駅前支店",3.1,3.03,1.712,.150,"d9d5c6")
-	for i in 5:
-		var x := 6.0+i*.98
-		b(x,1.72,.135,.62,.86,.012,"e4e2da")
-		b(x,1.86,.143,.54,.46,.006,["5f8fa8","c98f5c","7d9c6a","b56a62","6d7fa6"][i])
-		b(x-.09+.05*(i%3),1.78,.148,.20,.24,.004,["e8dfc4","f0e6cf","e6d58a","efe3d6","d9e2e6"][i])
+	for i in 4:
+		var x := LEFT+(w-LEFT-.25)*(i+2.5)/6.
+		b(x,1.92,.135,.86,.62,.012,"e4e2da")
+		b(x-.12,1.97,.143,.52,.44,.006,["7f93ab","8a86a8","9aa7a2","c9a93c"][i])
+		b(x-.16+.05*(i%3),1.91,.148,.20,.24,.004,["dfe3e6","e6e0ea","6f7f7c","3f4348"][i])
 		for k in 3:
-			b(x,1.55-k*.07,.143,.46-.09*k,.025,.006,"55606a")
+			b(x+.29,2.10-k*.11,.143,.18-.03*k,.025,.006,"55606a")
 	# 경사로의 흰 난간벽
 	for i in 10:
 		b(6.2+i*.5,.50-i*.022,1.32,.51,.95-i*.044,.14,WHITE)
 	b(8.4,.12,.80,4.9,.24,.95,STONE)
+	for y: float in [1.02,1.24]:
+		bar(Vector3(5.95,y,1.30),Vector3(10.95,y-.22,1.30),.035,"a3a6a3")
+	for i in 5:
+		b(5.95+i*1.25,.92-i*.055,1.30,.035,.64,.035,"a3a6a3")
 	# 앞에 놓인 긴 의자
 	b(7.1,.43,1.83,1.75,.06,.42,"4b3a30")
 	for x: float in [6.45,7.75]:
