@@ -14,7 +14,7 @@ const MOSS := "moss"
 const DRAWN := {
 	"lap": [0,"41383a"],
 	"plaster": [1,"9b9b97"],
-	"ribs": [2,"665240"],
+	"ribs": [2,"64503c"],
 	"blush": [3,"c5a09d"],
 	"flags": [4,"8f8c84"],
 	"mossy": [5,"85837a"]
@@ -143,7 +143,9 @@ func picture(key: String,channel: String,normal: bool,scanned: bool) -> Texture2
 		# 사진의 벽은 고른 갈색이라 붉은 줄과 회색 줄의 차이를 누른다.
 		image.adjust_bcs(1.25,.42,.12)
 	image.generate_mipmaps(normal)
-	return HarePictures.keep(ticket,image)
+	var made := HarePictures.keep(ticket,image)
+	made.set_meta("file",path)
+	return made
 
 # 벽 앞에 놓인 물건은 걸을 때 막는다.
 func stand(x: float,z: float,height: Callable) -> float:

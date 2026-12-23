@@ -6,11 +6,12 @@
 - p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
 - p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
 - p_bank_mortar: 비탈에 바른 시멘트가 낡아 얼룩지고 군데군데 벗겨진 옹벽(N022). 가로세로 3 m, 세로 끝이 바닥이다.
+- p_sprig: 잔잎이 달린 잔가지 한 장(가로세로 0.34 m, 바탕은 투명). 색은 게임에서 입힌다.
 - p_glass_leaf: 옛 미닫이의 잎무늬 유리. 한 변 0.6 m로 이어 붙는다.
 python3 tools/world/lane_skins.py 로 다시 만들고, 동부 골목 스크립트가 쓴다."""
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
@@ -284,6 +285,44 @@ def glass():
     save('p_glass_leaf',tone*(1+np.clip(gaussian_filter(shade,.7,mode='wrap'),-.2,.3)+.08*cloud)[...,None],slope(height,metre,True))
 
 
+def sprig():
+    """밑에서 갈라져 올라가는 잔가지와 잎. 3배로 그려 줄인다."""
+    n = 512; big = n*3; metre = .34/big
+    rng = np.random.default_rng(23)
+    canvas = Image.new('RGBA',(big,big),(0,0,0,0)); pen = ImageDraw.Draw(canvas)
+    twigs,leaves = [],[]
+    def grow(at,way,long,wide,depth):
+        steps = 8
+        for i in range(steps):
+            to = at+np.array([np.sin(way),-np.cos(way)])*long/steps
+            twigs.append((at,to,wide)); at = to
+            way += rng.normal(0,.07)
+            for side in (-1,1):
+                if depth or i>1:
+                    leaves.append((at,way+side*rng.uniform(.55,1.15),rng.uniform(.033,.044)/metre))
+                if depth<1 and i in (0,1,2,3,4,5) and (i+side)%2:
+                    grow(at,way+side*rng.uniform(.6,.95),long*rng.uniform(.36,.47),wide*.6,depth+1)
+        leaves.append((at,way,rng.uniform(.036,.045)/metre))
+    grow(np.array([big*.5,big*.99]),0.,big*.84,11,0)
+    for a,b,wide in twigs:
+        pen.line([*a,*b],fill=(120,104,78,255),width=int(wide)+2)
+    for i in rng.permutation(len(leaves)):
+        at,way,long = leaves[i]
+        d = np.array([np.sin(way),-np.cos(way)]); w = np.array([-d[1],d[0]])
+        u = np.linspace(0,1,11); half = .235*np.sin(np.pi*u**.82)**.85
+        shade = rng.uniform(.42,1.)
+        for s,light in ((-1,1.),(1,.74)):
+            edge = [tuple(at+d*long*a+w*s*long*h) for a,h in zip(u,half)]
+            v = shade*light*250
+            pen.polygon([*edge,tuple(at+d*long),tuple(at)],fill=(int(v*rng.uniform(.92,1.)),int(v),int(v*.88),255))
+        pen.line([*at,*(at+d*long*.92)],fill=(int(250*shade),int(255*shade),int(215*shade),255),width=4)
+    out = np.asarray(canvas.resize((n,n),Image.LANCZOS)).astype(float)
+    # 가장자리에 검은 테가 끼지 않게 투명한 곳을 잎 색으로 채운다.
+    solid = out[...,3]>200
+    out[~solid,:3] = out[solid,:3].mean(0)
+    Image.fromarray(np.uint8(out+.5)).save(OUT/'p_sprig_Color.png')
+
+
 def save(key,color,normal):
     Image.fromarray(np.uint8(np.clip(color,0,1)*255+.5)).save(OUT/f'{key}_Color.png')
     Image.fromarray(normal).save(OUT/f'{key}_NormalGL.png')
@@ -297,3 +336,4 @@ if __name__=='__main__':
     rust()
     bank()
     glass()
+    sprig()
