@@ -88,7 +88,7 @@ func apron(village: Node3D) -> void:
 	Stones.blocks_done(edging,self,village,"ApronEdge",true)
 
 # 모서리가 닳고 알갱이가 보이는 화강암 단(N179). 이음매와 깨진 자리는 시멘트로 때웠다. 땜질 자리는 추정이다.
-const GRAIN := ["969189","a09a91","8a857d","a69f95","918b84","9b958d"]
+const GRAIN := ["8a8e92","95999c","7f8388","9a9da0","868a8e","909498"]
 const PATCH := "cbc8bf"
 
 func granite(lips: Array,village: Node3D,label: String) -> void:
