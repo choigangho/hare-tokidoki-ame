@@ -130,8 +130,13 @@ func paving(village: Node3D,height: Callable) -> void:
 	tool.set_normal(Vector3.UP)
 	const CELL := .5
 	var levels := {}
-	for i in range(460,612):
-		for j in range(-184,-107):
+	var least := outline[0]
+	var most := outline[0]
+	for p: Vector2 in outline:
+		least = least.min(p)
+		most = most.max(p)
+	for i in range(floori(least.x/CELL),ceili(most.x/CELL)):
+		for j in range(floori(least.y/CELL),ceili(most.y/CELL)):
 			var a := Vector2(i,j)*CELL
 			var square := PackedVector2Array([a,a+Vector2(CELL,0),a+Vector2(CELL,CELL),a+Vector2(0,CELL)])
 			for part: PackedVector2Array in Geometry2D.intersect_polygons(square,outline):
