@@ -40,10 +40,10 @@ def iron_door(r,m,y,w,h,tint='5f6f6c',side=1):
 
 
 def shell(r):
-    r.face('slab',(0,0,D),(W,0,0),(0,0,-D),'6f6c65'); r.face('plaster',(0,H,0),(W,0,0),(0,0,D),'77736a',density=.6)
+    r.face('slab',(0,0,D),(W,0,0),(0,0,-D),'6f6c65',density=1.8); r.face('plaster',(0,H,0),(W,0,0),(0,0,D),'77736a',density=.6)
     wall(r,0,W,H,[(*HATCH,UP,UP+1.75),(*REAR,0,1.95)])
     with r.place(0,0,D,90): wall(r,0,D,H)
-    with r.place(W,0,0,-90): wall(r,0,D,H)
+    with r.place(W,0,0,-90): wall(r,0,D,H,density=2.8)   # 철계단 그림자가 지는 벽은 촘촘하게
     with r.place(W,0,D,180): wall(r,0,W,H,[(W-BATH[1],W-BATH[0],0,1.92)])
     iron_door(r,sum(HATCH)/2,UP,HATCH[1]-HATCH[0],1.75); iron_door(r,sum(REAR)/2,0,REAR[1]-REAR[0],1.95,'6a5a4c',-1)
     # 욕실로 가는 나무문
@@ -72,7 +72,7 @@ def stairway(r):
     for x in (RUN[0]+.01,RUN[1]-.01):
         a,b = np.array([x,UP-.10,LAND]),np.array([x,.0,z1+.12]); s = b-a; up = np.array([0,.20,0])
         for side in (-1,1):
-            p = np.array([[a-up/2,b-up/2],[a+up/2,b+up/2]]); p = p if side<0 else p[:,::-1]; r.grid('metal',p+[side*.006,0,0],np.broadcast_to((side*1.,0,0),(2,2,3)),np.zeros((2,2,2)),'525957')
+            p = np.array([[a-up/2,b-up/2],[a+up/2,b+up/2]]); p = p if side<0 else p[:,::-1]; r.grid('metal',p+[side*.006,0,0],np.broadcast_to((side*1.,0,0),(2,2,3)),np.zeros((2,2,2)),'525957',3.)
         r.grid('metal',np.array([[a+up/2+[-.006,0,0],b+up/2+[-.006,0,0]],[a+up/2+[.006,0,0],b+up/2+[.006,0,0]]])[::-1],np.broadcast_to((0,1.,0),(2,2,3)),np.zeros((2,2,2)),'525957')
     x = RUN[0]+.01; left = HATCH[0]-.22
     path = [(left,UP+.88,LAND-.03),(x,UP+.88,LAND-.03),(x,.90,z1+.05)]

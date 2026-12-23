@@ -35,26 +35,44 @@ func boards() -> void:
 	for side: float in [-1.,1.]:
 		piece(Vector3(side*.86,ground(side*.86)+.02,.03),Vector3(.80,.16,.07),"77736b")
 
-func leaf() -> void:
-	piece(Vector3(0,.82,.004),Vector3(.86,1.70,.02),"171512")
-	piece(Vector3(0,.83,.03),Vector3(.75,1.60,.036),DOOR)
-	for h: float in [.12,.86,1.55]:
-		piece(Vector3(0,h,.053),Vector3(.71,.045,.012),"66776f")
+func leaf(tint := DOOR,high := 1.60,plate := "釜 場") -> void:
+	var rib := Color(tint).lightened(.07).to_html(false)
+	piece(Vector3(0,high*.5+.02,.004),Vector3(.86,high+.10,.02),"171512")
+	piece(Vector3(0,high*.5+.03,.03),Vector3(.75,high,.036),tint)
+	for h: float in [.12,.86,high-.05]:
+		piece(Vector3(0,h,.053),Vector3(.71,.045,.012),rib)
 	# 아래쪽 환기 살과 녹이 밴 자리
 	for i in 7:
-		piece(Vector3(0,.25+i*.050,.056),Vector3(.46,.028,.016),"53625e",Basis(Vector3.RIGHT,.5))
+		piece(Vector3(0,.25+i*.050,.056),Vector3(.46,.028,.016),Color(tint).darkened(.13).to_html(false),Basis(Vector3.RIGHT,.5))
 	piece(Vector3(0,.052,.050),Vector3(.73,.028,.005),"66564a")
 	for side: float in [-1.,1.]:
-		piece(Vector3(side*.41,.82,.04),Vector3(.065,1.70,.075),IRON)
-	piece(Vector3(0,1.665,.04),Vector3(.885,.06,.075),IRON)
+		piece(Vector3(side*.41,high*.5+.02,.04),Vector3(.065,high+.10,.075),IRON)
+	piece(Vector3(0,high+.065,.04),Vector3(.885,.06,.075),IRON)
 	piece(Vector3(0,-.03,.09),Vector3(.90,.15,.18),"8a857c")
-	for h: float in [.34,1.32]:
+	for h: float in [.34,high-.28]:
 		piece(Vector3(-.37,h,.066),Vector3(.040,.12,.03),IRON)
 	piece(Vector3(.30,.90,.054),Vector3(.055,.16,.016),"8f9692")
 	piece(Vector3(.30,.94,.070),Vector3(.02,.02,.045),"a3aaa6")
 	span(Vector3(.305,.94,.090),Vector3(.195,.94,.090),.018,.018,"a3aaa6")
-	piece(Vector3(0,1.28,.053),Vector3(.28,.14,.008),PAPER)
-	letter("釜 場",Vector3(0,1.28,.059),.09,INK,0.,14.)
+	if plate!="":
+		piece(Vector3(0,1.28,.053),Vector3(.28,.14,.008),PAPER)
+		letter(plate,Vector3(0,1.28,.059),.09,INK,0.,14.)
+
+## 뒷계단이 아래 길로 나오는 돌담의 문. 방의 아래 문과 같은 자리에 선다.
+static func lower() -> Node3D:
+	var door := new()
+	var room := HareRooms.frame("backstairs")
+	var out := -room.basis.z
+	door.transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),room*Vector3(.62,0,0))
+	door.leaf("6a5a4c",1.78,"")
+	# 돌담을 헐고 낸 자리의 시멘트 테두리와 문턱
+	for side: float in [-1.,1.]:
+		door.piece(Vector3(side*.50,.93,.015),Vector3(.13,1.96,.10),"8d887d")
+	door.piece(Vector3(0,1.975,.015),Vector3(1.13,.15,.10),"8d887d")
+	door.piece(Vector3(0,2.070,.05),Vector3(1.20,.05,.17),"7f7a70")
+	door.piece(Vector3(0,-.04,.24),Vector3(1.02,.10,.36),"7f7b72")
+	door.finish_parts()
+	return door
 
 func firewood() -> void:
 	# 나무를 때는 목욕탕이라 문 옆에 장작을 쌓아 둔다.
