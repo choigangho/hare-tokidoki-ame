@@ -662,7 +662,7 @@ func build_house(house: Dictionary) -> void:
 				# 안쪽 계단과 맞닿은 벽은 1층 창이 층계참 아래에 묻힌다.
 				if corner_shop and i==1 and (level==0 or j!=0):
 					continue
-				if house.id=="B2386" and level==0 and i==0:
+				if i==0 and (house.id=="B2392" or (house.id=="B2386" and level==0)):
 					continue
 				add_child(alley_windows.build(house.id,i,level,j,center,out))
 		block(a+d*0.2+out*0.16+Vector3.UP*h/2,Vector3(0.073,h,0.073),"d4d0bd" if pale else "605950")

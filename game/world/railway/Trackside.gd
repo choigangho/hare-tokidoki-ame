@@ -150,7 +150,7 @@ func drain(length_m: float) -> void:
 
 # 학교 진입로의 기존 충돌선을 따라 은회색 방호판을 얹는다.
 static func guard(rail: HareStructure,a: Vector3,b: Vector3,i: int) -> bool:
-	if b.x<199. or b.x>229.8 or b.z> -75. or b.z< -98.:
+	if b.x<191. or b.x>229.8 or b.z> -69. or b.z< -98.:
 		return false
 	if i%2==0:
 		rail.piece(b+Vector3.UP*.35,Vector3(.092,.77,.092),"a7a9a4")

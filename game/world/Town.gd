@@ -1742,15 +1742,14 @@ func school_road(roads: Array) -> void:
 		return
 
 	var edge := PackedVector3Array()
-	# 전봇대 다음부터 시작한다. 모퉁이에서는 두 도로 변의 교점을 구해 꺾는다.
+	# N285 건널목 출구를 남기고 전봇대 앞쪽까지 방호판과 충돌선을 잇는다.
 	for i in range(3,lower.size()-1):
 		var before := (lower[i]-lower[i-1]).cross(Vector3.DOWN).normalized()
 		var after := (lower[i+1]-lower[i]).cross(Vector3.DOWN).normalized()
 		var miter := (before+after)/(1.+before.dot(after))
-		if i>=7:
-			var width := lerpf(1.64,lower_half-.33,smoothstep(18,21,i))
-			width = lerpf(width,half-.05,smoothstep(23,27,i))
-			edge.append(lower[i]-miter*width)
+		var width := lerpf(1.64,lower_half-.33,smoothstep(18,21,i))
+		width = lerpf(width,half-.05,smoothstep(23,27,i))
+		edge.append(lower[i]-miter*width)
 	var side := (upper[29]-upper[0]).cross(Vector3.DOWN).normalized()
 	for i in range(47):
 		edge.append(upper[i]-side*(half-.10+.16*smoothstep(7,33,i)))

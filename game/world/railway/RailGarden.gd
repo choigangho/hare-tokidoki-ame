@@ -41,10 +41,13 @@ func build() -> void:
 	track_pole()
 	upper_entry()
 	shed()
+	ballast_bank()
+	side_room()
+	mobility_cart()
 	finish_parts()
 
 # N274. 선로 쪽 집의 외부 돌계단. LN094와 다른 계단이며 위쪽 끝은 사진 밖이라 집터 높이로 추정.
-const AREA := Rect2(199.6,-86.,11.,8.)
+const AREA := Rect2(191.,-86.,20.,13.)
 const FOOT := Vector3(204.23,5.49,-83.05)
 const EAST := Vector3(.96,0,-.28)
 const OUT := Vector3(.28,0,.96)
@@ -59,13 +62,26 @@ const BANK := preload("res://world/districts/west/LookoutBank.gd")
 static func local_step(flat: Vector2) -> Vector3:
 	return BANK_FRAME.transposed()*(Vector3(flat.x,FOOT.y,flat.y)-FOOT)
 
+const CAFE := Vector2(195.17,-78.97)
+const ALONG := Vector2(.79175,-.61085)
+const FRONT := Vector2(.61085,.79175)
+const CART := Vector2(197.26,-79.98)
+
 static func floor_at(flat: Vector2,ground: float) -> float:
+	var door := flat-CAFE
+	var distance := door.dot(FRONT)
+	if absf(door.dot(ALONG)+2.99)<.725 and distance>.25 and distance<.972 and is_finite(ground):
+		return maxf(ground,4.621-(distance-.607)*.445)
 	var q := local_step(flat)
 	if q.x>=-3.85 and q.x<.38 and absf(q.z)<.41:
 		return FOOT.y+clampi(ceili(-q.x/RUN),0,COUNT)*RISE
 	return ground
 
 static func by_bank(flat: Vector2) -> bool:
+	var cart := flat-CART
+	if absf(cart.dot(ALONG))<.81 and absf(cart.dot(FRONT))<.49: return true
+	var room := flat-CAFE
+	if room.dot(ALONG)>-.13 and room.dot(ALONG)<1.39 and absf(room.dot(FRONT)+.53)<.88: return true
 	if flat.distance_squared_to(Vector2(POLE.x,POLE.z))<.36*.36:
 		return true
 	var q := local_step(flat)
@@ -116,11 +132,15 @@ func bank_steps() -> void:
 	bank_face(-3.86,-.04,3.18,.528,true)
 	finish_tubes(pipes)
 	bank_face(-3.86,.18,3.05,-.53)
+	bank_face(-5.22,-3.86,3.17,.51)
+	bank_face(-.33,.51,3.17,-5.22,false,true)
 	bank_face(.18,5.26,2.36,-.48)
 
-func bank_face(left: float,right: float,top: float,z: float,side:=false) -> void:
-	var center := FOOT+OUT*z
-	if not side:
+func bank_face(left: float,right: float,top: float,z: float,side:=false,cap:=false) -> void:
+	var along := OUT if cap else EAST
+	var normal := -EAST if cap else OUT
+	var center := FOOT+(EAST if cap else OUT)*z
+	if not side and not cap:
 		piece(center+EAST*((left+right)*.5)+Vector3.UP*(top*.5-.4)-OUT*.42,Vector3(right-left,top+.8,.84),"938773",BANK_FRAME)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 274+int(left*100.)
@@ -143,19 +163,19 @@ func bank_face(left: float,right: float,top: float,z: float,side:=false) -> void
 				var r := (.223 if k%2==0 else .157)*rng.randf_range(.82,1.046)
 				var dx := clampf(x+r*cos(turn),left,right)
 				var dy := minf(h+r*sin(turn),minf(top,-dx+.26) if side else top)
-				var p := center+EAST*dx+Vector3.UP*dy
-				p += EAST*.054*sin(8.*dx+5.*dy)+Vector3.UP*.052*sin(5.*dx-6.*dy)
+				var p := center+along*dx+Vector3.UP*dy
+				p += along*.054*sin(8.*dx+5.*dy)+Vector3.UP*.052*sin(5.*dx-6.*dy)
 				corners.append(p)
 				mid += p/8.
 			for k in 8:
 				var a := corners[k]
 				var b := corners[(k+1)%8]
 				if a.distance_squared_to(b)<.00001: continue
-				var c := a.lerp(mid,.08)+OUT*depth
-				var d := b.lerp(mid,.08)+OUT*depth
-				for v: Vector3 in [a,c,b,c,d,b,c,mid+OUT*(depth+.012),d]:
+				var c := a.lerp(mid,.08)+normal*depth
+				var d := b.lerp(mid,.08)+normal*depth
+				for v: Vector3 in [a,c,b,c,d,b,c,mid+normal*(depth+.012),d]:
 					st.set_color(tone)
-					st.set_uv(Vector2(v.dot(EAST),v.y)*.25)
+					st.set_uv(Vector2(v.dot(along),v.y)*.25)
 					st.add_vertex(v)
 			x += .446
 	st.generate_normals()
@@ -166,9 +186,9 @@ func bank_face(left: float,right: float,top: float,z: float,side:=false) -> void
 func track_pole() -> void:
 	var pipes := {}
 	for i in 2:
-		var box := Vector3(203.27,5.36,-77.73)-Vector3(1.68,.15,-1.13)*i
+		var box := Vector3(198.54,4.59,-74.23)-Vector3(2.04,.15,-1.46)*i
 		var frame := Basis(Vector3.UP,.59)
-		piece(box-Vector3.UP*.6,Vector3(.91,1.11,.58),"747268",frame)
+		piece(box-Vector3.UP*.6,Vector3(.91,1.11,.58),"4a443f",frame)
 		piece(box+Vector3.UP*.43,Vector3(.83,1.04,.48),"b7b6aa",frame)
 		piece(box+Vector3.UP*.96,Vector3(.88,.047,.53),"deded2",frame)
 		for k in 4:
@@ -238,8 +258,78 @@ func shed() -> void:
 		piece(mid,Vector3(.08,.049,2.24),"503f38",roof)
 		piece(mid+roof.y*.035,Vector3(.022,.054,2.24),"705548",roof)
 	for j in 2:
-		var ac := Vector3(195.53,8.01+j*.81,-79.53)
+		var ac := Vector3(195.68,8.15+j*.81,-79.46)
 		piece(ac,Vector3(.39,.66,.93),"c5bfad")
 		for i in 11:
 			piece(ac+Vector3(.2,-.264+i*.051,0),Vector3(.028,.029,.72),"56564e")
 		piece(ac-Vector3.UP*.362,Vector3(.47,.054,.94),"777767")
+
+# N285. 난간 바깥 경사면만 덮고 선로의 침목과 건널목을 비운다.
+func ballast_bank() -> void:
+	var tex := Image.new()
+	var local := "res://assets/fab/Gravel/T_omfrI0_1K_B.jpg"
+	if not FileAccess.file_exists(local) or tex.load(ProjectSettings.globalize_path(local))!=OK:
+		tex.load(ProjectSettings.globalize_path("res://assets/textures/cc0/Gravel023/Gravel023_1K-JPG_Color.jpg"))
+	tex.generate_mipmaps()
+	var gravel := StandardMaterial3D.new()
+	gravel.albedo_texture = ImageTexture.create_from_image(tex)
+	gravel.albedo_color = Color("665e5b")
+	gravel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_material(gravel)
+	var bank := [Vector3(192.08,4.09,-70.065),Vector3(195.1,4.38,-72.51),Vector3(198.42,4.71,-74.93),
+		Vector3(202.5,5.03,-77.82),Vector3(204.7,5.4,-79.16),Vector3(206.52,5.6,-79.58)]
+	for i in range(1,bank.size()):
+		var a: Vector3 = bank[i-1]
+		var b: Vector3 = bank[i]
+		var c := Vector3(a.x+1.66,3.65,a.z+2.32)
+		var d := Vector3(b.x+1.66,3.65,b.z+2.32)
+		for v: Vector3 in [a,c,b,b,c,d]:
+			surface.set_uv(Vector2(v.x,v.z)*.81)
+			surface.add_vertex(v)
+	surface.generate_normals()
+	var strip := MeshInstance3D.new()
+	strip.mesh = surface.commit()
+	add_child(strip)
+
+# 찻집 북동쪽의 낮은 별채와 실외기 받침. 처마는 보행면 위 2m보다 높게 둔다.
+func side_room() -> void:
+	var annex_pipes := {}
+	var frame := Basis(Vector3.UP,.63)
+	var corner := Vector3(195.17,4.65,-78.97)
+	var base := corner+frame*Vector3(.59,0,-.61)
+	piece(base+Vector3.UP*1.38,Vector3(1.22,3.02,1.39),"e3ddcb",frame)
+	piece(base+Vector3.UP*2.91,Vector3(1.42,.11,1.56),"60544b",frame*Basis(Vector3.BACK,-.17))
+	piece(base+Vector3.UP*2.834+frame.z*.755,Vector3(1.44,.096,.091),"c4c3b5",frame*Basis(Vector3.BACK,-.17))
+	for j in 3:
+		for k in 6:
+			var offset := Vector3(-.44+.38*j,.41+.393*k,.699)
+			tube(annex_pipes,base+frame*offset,.029,.012,"99978c",0,PI/2)
+	finish_tubes(annex_pipes)
+
+# 화단 앞에 세운 네 바퀴 전동차. 실물 표식은 생략한다.
+func mobility_cart() -> void:
+	var body := HareStructure.new()
+	add_child(body)
+	body.position = Vector3(CART.x,4.92,CART.y)
+	body.basis = Basis(Vector3(ALONG.x,0,ALONG.y),Vector3.UP,Vector3(FRONT.x,0,FRONT.y))
+	var wheels := {}
+	for x: float in [-.462,.442]:
+		for z: float in [-.248,.248]:
+			body.tube(wheels,Vector3(x,.148,z),.149,.099,"282728",0.,PI*.5)
+			body.tube(wheels,Vector3(x,.148,z),.073,.108,"9c9b94",0.,PI*.5)
+	body.piece(Vector3(0,.197,0),Vector3(1.156,.114,.451),"363439")
+	body.piece(Vector3(.336,.345,0),Vector3(.532,.223,.511),"c6c9cc")
+	body.piece(Vector3(.297,.541,0),Vector3(.404,.116,.455),"736456")
+	body.piece(Vector3(.485,.723,0),Vector3(.085,.39,.461),"403936",Basis(Vector3.BACK,-.14))
+	for z: float in [-.237,.237]:
+		body.piece(Vector3(.313,.702,z),Vector3(.384,.055,.041),"413933")
+		body.piece(Vector3(.21,.611,z),Vector3(.029,.179,.03),STEEL)
+	body.piece(Vector3(-.449,.359,0),Vector3(.315,.125,.548),"b8c7d2")
+	body.piece(Vector3(-.382,.54,0),Vector3(.15,.426,.19),"b2bcc4",Basis(Vector3.BACK,-.24))
+	body.tube(wheels,Vector3(-.329,.768,0),.029,.526,"2d2b29",0.,PI*.5)
+	body.piece(Vector3(-.551,.646,0),Vector3(.257,.221,.387),"204637",Basis(Vector3.BACK,.13))
+	body.piece(Vector3(-.611,.328,0),Vector3(.036,.045,.376),"cc732e")
+	body.finish_tubes(wheels)
+	body.finish_parts()

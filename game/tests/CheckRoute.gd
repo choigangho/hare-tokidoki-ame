@@ -1395,7 +1395,34 @@ func check_tile_pass() -> void:
 
 # B2393. 낮은 쪽 현관과 높은 쪽 창을 돌아 학교 쪽으로 이어지는 길.
 func check_rail_landing() -> void:
+	# N285. 마을 게시판 안쪽에서 가게와 돌계단 앞을 거쳐 학교 진입로로.
+	var cafe_path := PackedVector3Array([Vector3(190.5,0,-72.125),Vector3(193.75,0,-74.625),
+		Vector3(195.,0,-75.25),Vector3(197.875,0,-77.75),Vector3(200.5,0,-79.625),
+		Vector3(203.625,0,-81.125),Vector3(207.5,0,-81.75)])
+	follow_three_lines(cafe_path,.32)
+	if failed: return
+	for mark: Vector2 in town.walker.fence:
+		if mark.x>195. and mark.x<202. and not town.walker.near_obstacle(mark):
+			push_error("[town] N285 선로 방호판 통과 "+str(mark))
+			failed = true
+			return
+	print("[town] N285 찻집 앞 세 줄 왕복과 선로 방호판 충돌 통과")
 	var bank := preload("res://world/railway/RailGarden.gd")
+	var ramp := PackedVector3Array()
+	for d: float in [1.61,1.,.74,.51]:
+		var spot := bank.CAFE-bank.ALONG*2.99+bank.FRONT*d
+		ramp.append(Vector3(spot.x,0,spot.y))
+		if d<.9 and absf(town.walker.height_at(spot)-(4.621-(d-.607)*.445))>.02:
+			push_error("[town] 찻집 셔터 경사판 발 높이 오류")
+			failed = true
+			return
+	follow_three_lines(ramp,.18)
+	if failed: return
+	if not town.walker.near_obstacle(bank.CART) or not town.walker.near_obstacle(bank.CAFE+bank.ALONG*.56):
+		push_error("[town] 찻집 별채 또는 전동차 통과")
+		failed = true
+		return
+	print("[town] N285 셔터 경사판 왕복과 전동차·별채 충돌 통과")
 	var side_path := PackedVector3Array([Vector3(204.61,0,-81.55),bank.FOOT+bank.EAST*.23])
 	for i in bank.COUNT:
 		var at := bank.FOOT-bank.EAST*((i+.5)*bank.RUN)
