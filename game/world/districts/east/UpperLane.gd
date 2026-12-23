@@ -120,11 +120,25 @@ func rusty_part() -> void:
 	b(8.3,14.72,.10,4.8,.62,.08,"4#6b4b3a")
 	hang("vent_hood",9.1,16.2,.12)
 	hang("meter_dial",7.55,15.4,.12)
+	pane_life("RustyOdds",[[6.75,1.35,15.05,16.05,61,""],[8.35,1.45,15.05,16.05,63,"c9b28a"],[9.95,1.25,15.05,16.05,65,""]],.132)
+
+# 세 짝 창마다 젖빛 유리와 창가 살림, 커튼을 넣는다. 항목은 가운데, 폭, 아래, 위, 씨앗, 커튼 색(추정).
+func pane_life(title: String,items: Array,z: float) -> void:
+	var odds := HareHouseOdds.new(wall)
+	for item: Array in items:
+		var half: float = item[1]*.5
+		var part: float = (item[1]-.06)/3.
+		for i in 3:
+			var x: float = item[0]-half+.03+i*part
+			odds.frost(x+.03,x+part-.03,item[2]+.04,item[3]-.04,z,1,item[4]*7+i,item[5] if i!=1 else "")
+	odds.done(title)
+	add_child(odds)
 
 # 붉은 갈색 나무 기둥의 툇마루와 살만 남은 비가림(N127 서쪽)
 func veranda() -> void:
 	b(12.05,16.1,.06,2.7,3.5,.12,"2#b3a78e")
 	pane(10.95,13.15,14.95,16.35,.12,3,"8f8d86")
+	pane_life("VerandaOdds",[[12.05,2.2,14.95,16.35,67,"b9c2b0"]],.137)
 	b(12.05,14.72,.52,2.6,.10,.62,"6b3d30")
 	for x: float in [10.85,12.05,13.25]:
 		b(x,15.65,.86,.12,2.6,.12,POST_RED)
@@ -146,6 +160,7 @@ func brown_part() -> void:
 			b(14.86+i*.94+k*.18,15.42,.215,.028,2.0,.02,"c9c6b6")
 	b(15.6,16.62,.17,1.96,.30,.03,"6d7774")
 	pane(18.0,19.2,15.35,16.25,.17,2,"8f8d86")
+	pane_life("BrownOdds",[[18.6,1.2,15.35,16.25,69,""]],.187)
 	b(14.05,16.05,.21,.44,.20,.08,"a4442f")
 	hang("ac_round",18.55,14.42,.40)
 	pipe_at([Vector3(13.45,17.6,.24),Vector3(13.45,14.5,.24)],.045,"c4c0b2")
@@ -187,9 +202,35 @@ func east_gable() -> void:
 		var turn := wall.basis*Basis(Vector3.BACK,-side*.34)
 		piece(wall*Vector3(4.9+side*1.48,18.42,.36),Vector3(3.15,.06,.80),"6#7f8a90",turn)
 		piece(wall*Vector3(4.9+side*1.48,18.36,.74),Vector3(3.15,.16,.05),"3b3836",turn)
-		b(4.9+side*.95,18.05,.26,1.5,.34,.20,BROWN_SHEET)
-	b(4.9,18.42,.26,1.4,.42,.20,BROWN_SHEET)
+	# 지붕 기울기를 따라 잘게 나눠 벽 위 끝이 계단처럼 보이지 않게 한다.
+	for i in 28:
+		var x := 2.2+i*.2
+		var high := 18.88-absf(x-4.9)*.354
+		b(x,(17.9+high)*.5,.26,.202,high-17.9,.20,BROWN_SHEET)
 	hang("meter_dial",7.95,17.6,.18)
+	# 넓은 벽: 두 번째 창과 빨래 받침, 환기구, 덧바른 자국과 실금(추정)
+	pane(4.75,5.95,19.25,20.05,.18,2,"7d4a3a")
+	b(5.35,20.20,.42,1.5,.05,.55,"6a5a4c")
+	for x: float in [4.70,6.00]:
+		b(x,20.12,.30,.05,.12,.30,"5a4a3e")
+	var odds := HareHouseOdds.new(wall)
+	odds.frost(1.0,2.0,18.80,19.60,.198,2,51)
+	odds.frost(4.80,5.90,19.30,20.0,.198,2,53,"d8c9a2")
+	for i in 7:
+		odds.box(Vector3(4.80+i*.183,19.62,.30),Vector3(.022,.86,.022),"5a3a2c")
+	for y: float in [19.24,20.0]:
+		odds.box(Vector3(5.35,y,.30),Vector3(1.24,.03,.03),"5a3a2c")
+	odds.crack(Vector3(3.55,21.10,.175),Vector2(.2,-1.),1.9,56,"7a5546")
+	odds.crack(Vector3(3.80,20.05,.175),Vector2(.9,-.5),.7,57,"7a5546")
+	odds.crack(Vector3(6.85,20.15,.175),Vector2(-.15,-1.),1.3,58,"7a5546")
+	odds.patch(Vector3(3.15,19.35,.174),Vector2(.72,.50),59,"bd8e7a")
+	odds.patch(Vector3(7.25,19.10,.174),Vector2(.55,.80),60,"b4836f")
+	odds.done("GableOdds")
+	add_child(odds)
+	hang("vent_hood",2.55,20.05,.17)
+	hang("vent_round",6.55,19.75,.17)
+	gear.pipe([wall*Vector3(.18,20.30,.24),wall*Vector3(.18,17.2,.24)],.045,"6a4a3e")
+	gear.pipe([wall*Vector3(7.95,17.95,.20),wall*Vector3(7.95,19.9,.20),wall*Vector3(6.65,20.55,.20)],.014,"4a4038",false)
 
 # 골목 동쪽의 블록 담. 아래는 막돌이고 북쪽으로 갈수록 두 번 높아진다.
 func block_wall() -> void:

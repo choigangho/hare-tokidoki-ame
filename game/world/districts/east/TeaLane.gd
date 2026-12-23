@@ -593,9 +593,11 @@ func lot_house() -> void:
 	# 벽에 기대 둔 널과 상자
 	for i in 5:
 		piece(wall*Vector3(9.55+i*.17,21.20,.22-.01*i),Vector3(.15,1.55+.12*(i%3),.03),["4#8a6a48","4#6e5138","4#97795a"][i%3],wall.basis*Basis(Vector3.RIGHT,-.10))
-	b(9.0,20.66,.30,.50,.32,.36,"3f6f9a")
-	b(8.42,20.63,.30,.46,.28,.34,"a8452f")
-	b(8.44,20.90,.30,.44,.26,.34,"3f6f9a")
+	gear.put("crate_empty",wall*Transform3D(Basis(Vector3.UP,.06),Vector3(9.0,20.50,.32)),"ffffff")
+	gear.put("crate",wall*Transform3D(Basis(Vector3.UP,-.05),Vector3(8.42,20.50,.31)),"ffffff")
+	gear.put("crate_empty",wall*Transform3D(Basis(Vector3.UP,.09),Vector3(8.44,20.81,.31)),"e6dccb")
+	# 북쪽 옆집 턱이 40cm 높다. 떠 보이던 판 밑을 시멘트 턱으로 막는다.
+	piece(Vector3(312.0,20.63,-203.27),Vector3(1.02,.49,.06),"s#99958a",Basis(Vector3(-.942,0,-.335),Vector3.UP,Vector3(-.335,0,.942)))
 	hang("meter_box",6.75,22.0,.07,"c9cdcc")
 	# 낮은 처마 끝과 기대 둔 물건에 몸이 겹치지 않게 막는다.
 	for x: float in [-.25,.25,.75,8.42,9.0,9.6,10.2]:
