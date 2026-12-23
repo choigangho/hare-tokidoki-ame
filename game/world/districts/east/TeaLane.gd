@@ -112,6 +112,7 @@ func build_tea(village: Node3D,height: Callable) -> void:
 	lean_shed()
 	close("TeaShed_")
 	east_house()
+	lot_house()
 	wall = Transform3D.IDENTITY
 	wire_panels()
 	finish_tubes(tubes,12)
@@ -508,3 +509,95 @@ func east_house() -> void:
 			for i in panes:
 				b(x0+(i+.5)*(x1-x0)/panes,23.0,.21,(x1-x0)/panes-.08,.30,.02,"56625f")
 		close("TeaEast_")
+
+# --- 공터 동쪽의 집 B2113 -------------------------------------------------------
+
+# 공터에서 보이는 서쪽 면(N077·N081). 두 층 흰 박공 앞에 낮은 흰 박공과 갈색 널 헛간이 붙었다.
+# 옛 앞벽과 평평한 지붕은 tools/world/tea_lane.py의 ANNEX에서 걷는다. 헛간의 남쪽 현관은 그대로 둔다.
+func lot_house() -> void:
+	const FOOT := 20.35
+	const PEAK := 25.35
+	const EAVE := 23.15
+	const MID := 3.55
+	const HALF := 3.45
+	const SHED := 7.05
+	const LONG := 11.17
+	const SHED_EAVE := 23.82
+	var lime := gen("p_shikkui",2.4,true,"fffcf2")
+	# 뒤의 두 층 박공. x는 북쪽 모서리에서 남쪽으로 잰다.
+	frame(Vector3(312.49,0,-208.07),Vector3(.3398,0,.9405))
+	var high := []
+	for part: Array in [[-.02,26.52,4.89,28.56],[4.89,28.56,9.42,26.62]]:
+		high.append([[Vector3(part[0],22.6,.15),Vector3(part[2],22.6,.15),Vector3(part[2],part[3],.15),Vector3(part[0],part[1],.15)],
+			[Vector2(part[0],-22.6),Vector2(part[2],-22.6),Vector2(part[2],-part[3]),Vector2(part[0],-part[1])]])
+	sheet(high,lime,"LotHouseHigh")
+	# 남쪽 모서리에서 꺾인 벽도 같은 회벽으로 덮는다.
+	b(9.67,25.05,.22,.60,2.86,.54,"2#b9b5aa")
+	b(9.67,26.54,.22,.74,.10,.68,"43484c")
+	b(.02,24.6,.12,.12,3.9,.12,"40342b")
+	b(4.89,27.55,.18,.62,.42,.05,"4a3f35")
+	for i in 5:
+		b(4.89,27.40+i*.075,.22,.54,.03,.03,"6b5d4e")
+	close("LotHouse_")
+	# 앞의 낮은 박공. 길과 나란한 앞면을 쓴다.
+	frame(Vector3(312.49,0,-208.07),Vector3(.0098,0,1.))
+	var low := []
+	for part: Array in [[.0,EAVE,MID,PEAK],[MID,PEAK,SHED,PEAK-(PEAK-EAVE)*(SHED-MID)/HALF]]:
+		low.append([[Vector3(part[0],FOOT,.03),Vector3(part[2],FOOT,.03),Vector3(part[2],part[3],.03),Vector3(part[0],part[1],.03)],
+			[Vector2(part[0],-FOOT),Vector2(part[2],-FOOT),Vector2(part[2],-part[3]),Vector2(part[0],-part[1])]])
+	sheet(low,lime,"LotHouseLow")
+	gable_roof(MID,HALF,PEAK,EAVE,-2.75,.30,"43484c","4a3b30")
+	# 물이 튀어 바랜 밑동과 합판을 댄 문
+	b(3.5,20.72,.06,7.0,.62,.07,"s#7d796f")
+	b(3.95,21.62,.09,2.15,2.0,.06,"4#a88a62")
+	for x: float in [2.85,3.95,5.05]:
+		b(x,21.62,.13,.07,2.04,.04,"7d6345")
+	b(3.95,22.66,.13,2.3,.08,.08,"5f4a36")
+	b(5.95,21.60,.05,1.25,1.95,.05,"2c2723")
+	b(5.95,22.62,.12,1.45,.12,.12,"4a3b30")
+	b(1.45,22.55,.07,.95,.75,.06,"5a4a3c")
+	b(1.45,22.55,.10,.83,.63,.02,"56625f")
+	for i in 6:
+		b(1.10+i*.14,22.55,.14,.03,.74,.03,"4a3b30")
+	# 갈색 세로널 헛간
+	b((SHED+LONG)*.5,(FOOT+SHED_EAVE)*.5,-.02,LONG-SHED,SHED_EAVE-FOOT,.12,"4#6b4a34")
+	for i in 14:
+		b(SHED+.22+i*.295,(FOOT+SHED_EAVE)*.5,.055,.045,SHED_EAVE-FOOT-.1,.03,"4#58402f")
+	b((SHED+LONG)*.5,20.55,.07,LONG-SHED+.04,.42,.10,"s#77736a")
+	for x: float in [SHED+.06,9.1,LONG-.05]:
+		b(x,(FOOT+SHED_EAVE)*.5,.06,.12,SHED_EAVE-FOOT,.08,"403024")
+	b((SHED+LONG)*.5,22.85,.06,LONG-SHED,.09,.07,"403024")
+	b(8.1,21.72,.07,1.25,.72,.05,"403024")
+	b(8.1,21.72,.10,1.12,.60,.02,"4f5b57")
+	for i in 8:
+		b(7.60+i*.143,21.72,.14,.03,.70,.03,"5b4433")
+	# 남쪽 옆면의 위쪽. 지붕이 뒤로 갈수록 높아 생기는 세모를 널로 메운다.
+	var rise := .24
+	var cells := []
+	cells.append([[Vector3(LONG+.02,SHED_EAVE-.12,.0),Vector3(LONG+.02,SHED_EAVE-.12,-2.85),Vector3(LONG+.02,SHED_EAVE+rise*2.85,-2.85),Vector3(LONG+.02,SHED_EAVE,.0)],[Vector2(0,0),Vector2(2.85,0),Vector2(2.85,-.8),Vector2(0,-.12)]])
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("5e3b25")
+	dark.roughness = .9
+	sheet(cells,dark,"LotHouseCheek")
+	# 헛간 지붕
+	var turn := wall.basis*Basis(Vector3.RIGHT,atan(rise))
+	var deep := 4.1
+	var middle := Vector3((SHED+LONG)*.5+.12,SHED_EAVE+.09-rise*(-1.6),-1.6)
+	piece(wall*middle,Vector3(LONG-SHED+.55,.09,deep),"43484c",turn)
+	piece(wall*(middle-Vector3.UP*.075),Vector3(LONG-SHED+.50,.05,deep-.05),"4f3b2a",turn)
+	for i in 17:
+		var x := SHED-.10+i*.277
+		piece(wall*Vector3(x,middle.y+.06,middle.z),Vector3(.08,.05,deep),"4c5256",turn)
+	b((SHED+LONG)*.5+.12,SHED_EAVE-.02-rise*.42,.46,LONG-SHED+.5,.10,.10,"8d8a80")
+	pipe_at([Vector3(SHED+.12,SHED_EAVE-.15,.40),Vector3(SHED+.12,SHED_EAVE-.35,.14),Vector3(SHED+.12,20.4,.14)],.035,"b9b5a8")
+	# 벽에 기대 둔 널과 상자
+	for i in 5:
+		piece(wall*Vector3(9.55+i*.17,21.20,.22-.01*i),Vector3(.15,1.55+.12*(i%3),.03),["4#8a6a48","4#6e5138","4#97795a"][i%3],wall.basis*Basis(Vector3.RIGHT,-.10))
+	b(9.0,20.66,.30,.50,.32,.36,"3f6f9a")
+	b(8.42,20.63,.30,.46,.28,.34,"a8452f")
+	b(8.44,20.90,.30,.44,.26,.34,"3f6f9a")
+	hang("meter_box",6.75,22.0,.07,"c9cdcc")
+	# 낮은 처마 끝과 기대 둔 물건에 몸이 겹치지 않게 막는다.
+	for x: float in [-.25,.25,.75,8.42,9.0,9.6,10.2]:
+		feet.append(wall*Vector3(x,22. if x<1. else FOOT,.22))
+	close("LotShed_")
