@@ -41,6 +41,9 @@ const VIEWS := {
 		through=[Vector3(4.2,1.56,4.6),Vector3(3.6,1.4,.0)],
 		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
 		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
+		till=[Vector3(3.35,1.5,1.55),Vector3(2.7,1.15,1.95)],
+		sacks=[Vector3(3.5,1.56,7.2),Vector3(5.0,.95,8.0)],
+		straps=[Vector3(4.75,1.56,3.5),Vector3(5.25,1.45,2.3)],
 	},
 	boiler={
 		top=[Vector3(1.75,4.40,.25),Vector3(1.5,1.6,4.6)],
