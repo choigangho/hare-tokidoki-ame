@@ -886,6 +886,7 @@ func _ready() -> void:
 		add_child(lane_end)
 		lane_end.build_end(village,walker.height_at)
 		walker.lamp_posts.append_array(lane_end.feet)
+		HareLaneMarks.build(self)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)

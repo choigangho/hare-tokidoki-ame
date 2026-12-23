@@ -13,7 +13,13 @@ varying float finish_shine;
 vec2 finish_plane(vec3 p,vec3 n) {
 	vec3 a = abs(n);
 	if (a.y>a.x && a.y>a.z) return p.xz;
+#ifdef AGED
+	// 둥근 돌에서 자리마다 방향이 달라지면 물때가 나뭇결처럼 휜다. 여덟 방향으로 끊어 곧게 내린다.
+	float turn = round(atan(n.z,n.x+1e-5)*1.27324+.17)*.785398-.1335;
+	return vec2(dot(p.xz,vec2(sin(turn),-cos(turn))),p.y);
+#else
 	return vec2(dot(p.xz,normalize(vec2(n.z,-n.x)+vec2(1e-5,0.))),p.y);
+#endif
 }
 
 float finish_hash(vec2 p) {
