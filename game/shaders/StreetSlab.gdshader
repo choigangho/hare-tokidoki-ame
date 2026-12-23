@@ -68,10 +68,13 @@ void fragment() {
 	float cover = 1.-smoothstep(.31,.315+px.x,d);
 	float ring = line(d-.285,.012)+line(d-.17,.008);
 	col = mix(col,vec3(.105,.10,.094)*(.7+.7*speck)*(1.-.35*min(ring,1.)),cover);
-	col *= 1.-.55*joint*(1.-cover)*(1.-drain);
+	col *= 1.-.42*joint*(1.-cover)*(1.-drain);
 	col *= .86+.34*broad;
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
-	col *= vec3(1.34,1.19,.97);
+	// 서쪽 어귀(N295·N297)로 갈수록 푸른 회색이 된다.
+	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
+	vec3 inner = mix(vec3(1.68,1.66,1.60),vec3(1.46,1.31,1.09),smoothstep(5.,18.,q.x));
+	col *= mix(vec3(1.80,1.90,2.02),inner,smoothstep(-15.,-2.,q.x));
 	ALBEDO = col;
 	ROUGHNESS = mix(.74,.9,speck);
 }

@@ -98,119 +98,53 @@ func lane_tiles() -> void:
 	for item: Array in [[304.95,230.6],[303.95,235.2]]:
 		gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.3),Vector3(item[0],walk_y(item[1])+.032,-item[1])))
 
-static var granite_code: Shader
-
-# 크기가 제각각인 화강암 덩어리를 줄눈 없이 맞물려 쌓은 석축. 돌마다 모서리를 깎고 배를 내민다.
-# low와 high는 꺾인 점마다의 높이, inward 쪽이 길을 보는 면, lean은 바닥이 앞으로 나온 거리다.
-func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: int,title: String) -> void:
+# 크기가 제각각인 화강암을 맞물려 쌓은 석축. 돌은 재질(tools/world/lane_skins.py)로 그리고 면은 조금씩 배를 내민다.
+# low와 high는 꺾인 점마다의 높이, inward 쪽이 길을 보는 면, lean은 바닥이 앞으로 나온 거리, rows는 돌 단 수다.
+# near는 앞뒤로 이어지는 다른 석축의 점이다. 넣으면 두 석축이 모서리에서 틈 없이 만난다.
+func granite(line: Array,low: Array,high: Array,inward: float,lean: float,rows: int,title: String,key := "p_stone_ishigaki",tint := "ffffff",near := []) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 7
 	noise.frequency = .55
-	var stops := [0.]
-	for i in line.size()-1:
-		stops.append(stops[-1]+(line[i] as Vector2).distance_to(line[i+1]))
-	var total: float = stops[-1]
-	var place := func(t: float,v: float,out: float) -> Vector3:
-		var i := 0
-		while i<line.size()-2 and t>stops[i+1]:
-			i += 1
-		var f := clampf((t-stops[i])/(stops[i+1]-stops[i]),0.,1.)
-		var u: Vector2 = (line[i+1]-line[i]).normalized()
-		var n := Vector2(-u.y,u.x)*inward*(out+lean*(1.-v))
-		var p: Vector2 = (line[i] as Vector2).lerp(line[i+1],f)+n
-		return Vector3(p.x,lerpf(lerpf(low[i],low[i+1],f),lerpf(high[i],high[i+1],f),v),-p.y)
-	var seam := func(r: int,t: float) -> float:
-		return float(r)/rows if r==0 or r==rows else (r+.34*noise.get_noise_2d(t*2.2,r*31.))/rows
-	var luck := RandomNumberGenerator.new()
-	luck.seed = hash(title)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const TONES := ["a2a29d","8f8f8b","aeaca5","99968d","848481","a8a398"]
-	# 돌의 너비는 단 높이에 맞춘다.
-	var tall_row := clampf((high[0]-low[0])/rows,.28,.62)
-	for r in rows:
-		var t := 0.
-		var skew := 0.
-		while t<total-.01:
-			var wide := luck.randf_range(.85,1.9)*tall_row
-			if total-t-wide<.3:
-				wide = total-t
-			var next := 0. if t+wide>total-.01 else luck.randf_range(-.13,.13)
-			var tint := Color(TONES[luck.randi()%TONES.size()])*luck.randf_range(.84,1.10)
-			var proud := luck.randf_range(0.,.035)
-			var bite := .035/wide
-			var us := [.004/wide,bite+.01,.35,.65,.99-bite,1.-.004/wide]
-			var vs := [.008,.10,.5,.90,.992]
-			var grid := []
-			for v: float in vs:
-				var row := []
-				for u: float in us:
-					var s := clampf(t+skew*(v-.5)+(wide+(next-skew)*(v-.5))*u,0.,total)
-					var edge: bool = u<.02 or u>.98 or v<.05 or v>.95
-					var out := -.03 if edge else .03+proud+.045*noise.get_noise_2d(s*9.+r*9.,v*7.)
-					row.append(place.call(s,lerpf(seam.call(r,s),seam.call(r+1,s),v),out))
-				grid.append(row)
-			for j in vs.size()-1:
-				for i in us.size()-1:
-					var q := [grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]]
-					var face: Vector3 = place.call(t+wide*.5,.5,1.)-place.call(t+wide*.5,.5,0.)
-					var order := [0,1,2,0,2,3] if (q[2]-q[0]).cross(q[3]-q[1]).dot(face)<0. else [0,2,1,0,3,2]
-					for k: int in order:
-						tool.set_color(tint)
-						tool.add_vertex(q[k])
-			t += wide
-			skew = next
-	tool.generate_normals()
-	if not granite_code:
-		granite_code = Shader.new()
-		granite_code.code = """shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-varying vec3 p;
-varying vec3 n;
-float hash(vec2 q) { return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }
-void vertex() {
-	p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	n = normalize(mat3(MODEL_MATRIX)*NORMAL);
-}
-void fragment() {
-	vec2 q = abs(n.x)>abs(n.z) ? p.zy : p.xy;
-	float fine = texture(grain,q*2.1).r;
-	float broad = texture(grain,q*.33).r;
-	float blot = texture(grain,q*vec2(.8,.6)+3.1).r;
-	float near = 1.-smoothstep(.003,.012,length(fwidth(q)));
-	vec3 tone = pow(COLOR.rgb,vec3(2.2));
-	vec3 col = tone*(.92+2.3*(fine-.19)+1.6*(broad-.19));
-	col = mix(col,col*mix(.6,1.4,hash(floor(q*170.))),.40*near);
-	col = mix(col,vec3(.06,.058,.042),smoothstep(.19,.29,blot)*.38);
-	// 쪼아 낸 거친 면
-	float h = .018*fine+.07*broad+.004*hash(floor(q*90.))*near;
-	vec3 dx = dFdx(VERTEX);
-	vec3 dy = dFdy(VERTEX);
-	vec3 a = cross(dy,NORMAL);
-	vec3 b = cross(NORMAL,dx);
-	float det = dot(dx,a);
-	NORMAL = normalize(abs(det)*NORMAL-sign(det)*(dFdx(h)*a+dFdy(h)*b));
-	ALBEDO = col;
-	ROUGHNESS = .94;
-}"""
-	var skin := ShaderMaterial.new()
-	skin.shader = granite_code
-	skin.set_shader_parameter("grain",grain)
-	var node := MeshInstance3D.new()
-	node.name = title
-	node.mesh = tool.commit()
-	node.material_override = skin
-	add_child(node)
-	# 돌 틈으로 보이는 어두운 속
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color("37332a")
-	dark.roughness = 1.
-	var back := []
+	var tall := 0.
 	for i in line.size():
-		var u: Vector2 = (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
-		back.append(line[i]-Vector2(-u.y,u.x)*inward*.055)
-	strip_sheet(back,low,high,inward,lean,dark,title+"Core")
+		tall += (high[i]-low[i])/line.size()
+	# 재질 한 장은 2.6 m에 다섯 단이다.
+	var skin := gen(key,clampf(tall/rows*5.,2.0,3.2),true,tint)
+	skin.normal_scale = 1.2
+	var run := absf(hash(title)%97)*.27
+	var outs := []
+	for i in line.size():
+		var from: Vector2 = line[i-1] if i>0 else (near[0] if near and near[0] else 2.*line[0]-line[1])
+		var to: Vector2 = line[i+1] if i<line.size()-1 else (near[1] if near and near[1] else 2.*line[i]-line[i-1])
+		var u: Vector2 = (line[i]-from).normalized()
+		var w: Vector2 = (to-line[i]).normalized()
+		var n := Vector2(-u.y,u.x)
+		var m := Vector2(-w.y,w.x)
+		outs.append((n+m)/maxf(1.+n.dot(m),.7)*inward)
+	var cells := []
+	for i in line.size()-1:
+		var a: Vector2 = line[i]
+		var c: Vector2 = line[i+1]
+		var long := a.distance_to(c)
+		var count := maxi(1,roundi(long/.45))
+		var spot := func(f: float,v: float) -> Vector3:
+			var y := lerpf(lerpf(low[i],low[i+1],f),lerpf(high[i],high[i+1],f),v)
+			var p := a.lerp(c,f)
+			var swell := .045+.05*noise.get_noise_3d(p.x*3.,y*3.,p.y*3.)
+			p += (outs[i] as Vector2).lerp(outs[i+1],f)*(swell+lean*(1.-v))
+			return Vector3(p.x,y,-p.y)
+		for k in count:
+			for j in 4:
+				var points := [spot.call(float(k)/count,j*.25),spot.call((k+1.)/count,j*.25),spot.call((k+1.)/count,(j+1)*.25),spot.call(float(k)/count,(j+1)*.25)]
+				var uvs := []
+				for q in 4:
+					uvs.append(Vector2(run+long*(k+(1. if q in [1,2] else 0.))/count,-points[q].y))
+				cells.append([points,uvs])
+		run += long
+		# 크게 꺾이는 모서리에서는 면을 나눠 빛이 꺾이게 한다.
+		if i==line.size()-2 or (c-a).normalized().dot((line[i+2]-c).normalized())<.9:
+			sheet(cells if inward>0. else turned(cells),skin,title)
+			cells = []
 
 func west_wall_high() -> void:
 	var low := WEST_LINE_G.map(func(p: Vector2) -> float: return walk_y(p.y)-.15)
@@ -238,7 +172,7 @@ func west_wall_high() -> void:
 			for j in int(long/.24):
 				piece(m+Vector3.UP*26.715+turn.z*s*.20+turn.x*((j+.5)*.24-long*.5),Vector3(.075,.05,.47),"4a4e52",slant)
 		piece(m+Vector3.UP*26.81,Vector3(long+.08,.13,.17),"33373a",turn)
-	var blocks := gen("p_block_cmu",3.0,true,"d3d0c4")
+	var blocks := gen("p_block_stained",2.4,true)
 	var tail := WEST_LINE_G.slice(4)
 	for side: float in [-1.,1.]:
 		strip_sheet(tail.map(func(p: Vector2) -> Vector2: return p+Vector2(-.12+side*-.07,0)),tail.map(func(_p: Vector2) -> float: return 25.35),tail.map(func(p: Vector2) -> float: return tail_top(p.y)),side*-1.,0.,blocks,"GateBlocks")
@@ -419,7 +353,7 @@ func lamp_and_pole() -> void:
 	piece(box+Vector3.UP*.45,Vector3(.52,.88,.30),"r#7d2f27",Basis(Vector3.UP,PI*.5+.23))
 	piece(box+Vector3.UP*.92,Vector3(.58,.06,.36),"6e2b24",Basis(Vector3.UP,PI*.5+.23))
 	feet.append(box)
-	var far := Transform3D(Basis(Vector3.UP,.10),Vector3(305.02,23.06,-247.02))
+	var far := Transform3D(Basis(Vector3.UP,.10),Vector3(305.20,23.06,-246.78))
 	gear.put("pole",far)
 	feet.append(far.origin)
 	gear.link(pole,far)
