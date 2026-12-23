@@ -51,10 +51,10 @@ static func pillar(parent: Node3D,village: Node3D,at: Vector3,low: float,high: f
 			p += out*(flare+.004*blots.get_noise_3d(p.x*4.,y*4.,p.y*4.))
 			var spot := at+turn*Vector3(p.x,0,p.y)+Vector3.UP*y
 			var stain := .5+.9*blots.get_noise_3d(p.x*2.2,y*.45,p.y*2.2)
-			var shade := Color("7d7263").lerp(Color("4a4338"),clampf(stain,0.,1.)*.75)
-			shade = shade.lerp(Color("39342b"),smoothstep(high-1.6,high,y)*.6)
+			var shade := Color("676c72").lerp(Color("3b3e41"),clampf(stain,0.,1.)*.75)
+			shade = shade.lerp(Color("34312b"),smoothstep(high-1.6,high,y)*.6)
 			if y-low<skirt:
-				shade = shade.lerp(Color("8d8678"),.55)
+				shade = shade.lerp(Color("757a80"),.55)
 			row.append([spot,turn*Vector3(out.x,.12*signf(flare),out.y).normalized(),shade])
 		grid.append(row)
 	for r in count:
@@ -69,7 +69,7 @@ static func pillar(parent: Node3D,village: Node3D,at: Vector3,low: float,high: f
 	var node := MeshInstance3D.new()
 	node.name = "PassPillar"
 	node.mesh = st.commit()
-	node.material_override = Stones.skin(village,"Concrete048",2.1,1.6,1.8)
+	node.material_override = Stones.skin(village,"Concrete048",1.45,1.6,1.8)
 	node.visibility_range_end = 120.
 	parent.add_child(node)
 

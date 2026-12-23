@@ -166,8 +166,9 @@ func west_wall(village: Node3D) -> void:
 			break
 		line.append(route_at(t)+route_side(t)*(HALF_WEST+.18))
 	# 학교 옆 석축(SchoolPass.gd)의 첫 점까지 잇는다.
-	line.append(Vector2(239.66,154.75))
-	line.append(Vector2(239.60,155.35))
+	# 끝은 안으로 굽혀 그 돌면 속에 묻는다.
+	for p: Vector2 in [Vector2(239.62,154.75),Vector2(239.44,155.35),Vector2(239.05,155.85),Vector2(238.55,156.15)]:
+		line.append(p)
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
