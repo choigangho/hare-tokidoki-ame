@@ -180,6 +180,11 @@ func finish() -> void:
 		far.visibility_range_begin = reach
 		far.visibility_range_end = 150.
 		far.visibility_range_end_margin = 7.
+		# 가까운 물건도 그림자는 간단한 모양으로 드리운다. 모습은 같고 그리는 양은 크게 준다.
+		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := batch(mesh(id[0]+"_far"),spots)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.visibility_range_end = reach
 	placed.clear()
 	for tint: String in tubes:
 		var node := MeshInstance3D.new()

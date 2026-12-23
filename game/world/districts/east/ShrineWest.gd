@@ -311,8 +311,8 @@ func finish_mounds() -> void:
 	var ball := SphereMesh.new()
 	ball.radius = 1.
 	ball.height = 2.
-	ball.radial_segments = 10
-	ball.rings = 6
+	ball.radial_segments = 8
+	ball.rings = 4
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("24371f")
 	mat.roughness = 1.
