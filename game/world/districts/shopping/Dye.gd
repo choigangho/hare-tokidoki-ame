@@ -7,15 +7,7 @@ const TIMBER := "664938"
 const BLACK := "372f2a"
 const SILL := "927660"
 const ZINC := "586964"
-const PANE := "879890"
 const BLUE := "254665"
-
-func part_material(tint: String) -> Material:
-	if tint==PANE:
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://shaders/BathGlass.gdshader")
-		return mat
-	return super.part_material(tint)
 
 func build(house: Dictionary) -> void:
 	var origin: Array = house.poly[5]
@@ -24,21 +16,68 @@ func build(house: Dictionary) -> void:
 	var along := (Vector3(end[0],0,-end[1])-position).normalized()
 	basis = Basis(along,Vector3.UP,along.cross(Vector3.UP))
 	apron()
-	for x: float in [.22,11.92]:
-		var bottom := 26.50 if x<1. else 28.
-		piece(Vector3(x,(bottom+29.56)*.5,.094),Vector3(.078,29.56-bottom,.078),ZINC)
-		span(Vector3(x,29.56,.094),Vector3(x,29.9,.31),.082,.082,ZINC)
-		for y: float in [bottom+.24,29.41]:
-			piece(Vector3(x,y,.075),Vector3(.103,.042,.145),BLACK)
-	for x: float in [1.86,4.77,7.77,10.45]:
-		window(x)
-	for i in range(39):
-		var x := .43+i*.193
-		var top := 27.53 if x<4 else 27.78
-		piece(Vector3(x,(top+26.36)*.5,.021),Vector3(.189,top-26.36,.051),TIMBER if i%4 else BLACK)
-		piece(Vector3(x-.093,(top+26.36)*.5,.057),Vector3(.022,top-26.36,.03),SILL)
-	piece(Vector3(2.16,27.53,.05),Vector3(3.68,.061,.137),BLACK)
-	piece(Vector3(5.94,27.78,.05),Vector3(3.89,.061,.137),BLACK)
+	# N240·243·249에서는 천 대신 닫힌 갈색 뒷벽과 좁은 세로 창이 보인다.
+	piece(Vector3(6.17,27.44,.026),Vector3(12.34,2.94,.074),"50392b")
+	for x: float in [3.91,8.19]:
+		piece(Vector3(x,28.12,.082),Vector3(.59,.731,.036),"211d1b")
+		for i in 6:
+			piece(Vector3(x-.271+i*.1084,28.12,.119),Vector3(.033,.76,.056),TIMBER)
+		for h: float in [27.738,28.503]:
+			piece(Vector3(x,h,.122),Vector3(.702,.054,.148),BLACK)
+	piece(Vector3(6.17,28.77,.217),Vector3(12.51,.118,.398),BLACK)
+	for i in range(1,EDGE.size()):
+		var a: Array = EDGE[i-1]
+		var b: Array = EDGE[i]
+		sheet(Vector3(a[0],a[1],a[2]),Vector3(b[0],b[1],b[2]))
+	finish_parts()
+	# 공방 이름과 쪽빛 천은 바다 쪽 아래층에서 보이게 한다.
+	var lower := HareDye.new()
+	add_child(lower)
+	var from_sea := Vector3(7.94,0,-7.33).normalized()
+	lower.global_transform = Transform3D(Basis(from_sea,Vector3.UP,from_sea.cross(Vector3.UP)),Vector3(133.33,-5.92,-85.34))
+	lower.drying_rack()
+
+const START := Vector2(136.88,-99.74)
+const ALONG := Vector2(-9.16,8.32)
+const INSET := .235
+
+static func blocked(at: Vector2) -> bool:
+	var axis := ALONG.normalized()
+	var offset := at-START
+	var x := axis.dot(offset)
+	var pt := Vector2(x,Vector2(-axis.y,axis.x).dot(offset)+INSET)
+	for i in range(1,EDGE.size()):
+		var a: Array = EDGE[i-1]
+		var b: Array = EDGE[i]
+		if x<a[0]-.23 or x>b[0]+.23:
+			continue
+		var near := Geometry2D.get_closest_point_to_segment(pt,Vector2(a[0],a[2]),Vector2(b[0],b[2]))
+		if near.distance_to(pt)<.234:
+			return true
+	return false
+
+func sheet(a: Vector3,b: Vector3) -> void:
+	var delta := b-a
+	var x := Vector3(delta.x,0.,delta.z).normalized()
+	var frame := Basis(x,Vector3.UP,x.cross(Vector3.UP))
+	var count := ceili(delta.length()/.057)
+	for j in count:
+		var at := a.lerp(b,(j+.5)/count)+Vector3(0.,.518,-INSET)
+		piece(at,Vector3(.063,.949,.028),"777d85",frame)
+		piece(at+frame.z*.018,Vector3(.026,.949,.027),"858990",frame)
+		if j%7==1:
+			piece(at+Vector3.UP*.38+frame.z*.036,Vector3(.019,.018,.01),"614739",frame)
+	span(a+Vector3(0.,.997,-INSET),b+Vector3(0.,.997,-INSET),.055,.026,"898c92")
+
+func drying_rack() -> void:
+	# 바다 쪽 집터의 바닥은 이 좌표에서 27.47 m. 창과 세로 간판 사이에 출입문을 둔다.
+	piece(Vector3(2.15,28.54,.105),Vector3(1.035,2.15,.228),BLACK)
+	piece(Vector3(2.15,28.506,.232),Vector3(.878,2.02,.048),TIMBER)
+	piece(Vector3(2.15,28.903,.261),Vector3(.772,1.075,.028),"555d60")
+	for j in 5:
+		piece(Vector3(1.84+.155*j,28.903,.283),Vector3(.027,1.079,.038),SILL)
+	piece(Vector3(2.456,28.38,.308),Vector3(.035,.303,.089),ZINC)
+	piece(Vector3(2.15,29.67,.253),Vector3(1.18,.069,.58),ZINC,Basis(Vector3.RIGHT,.13))
 	# 物干し(건조대) 받침쇠와 대나무 장대
 	for x: float in [3.22,6.93]:
 		span(Vector3(x,29.49,.05),Vector3(x,29.49,.63),.039,.044,ZINC)
@@ -55,22 +94,6 @@ func build(house: Dictionary) -> void:
 			piece(Vector3(3.67+.706*i+shift,29.55,.55),Vector3(.033,.122,.092),SILL)
 	finish_parts()
 	fabric()
-
-func window(x: float) -> void:
-	var y := 28.63 if x<6 else 29.02
-	var h := 1.39 if x<6 else .94
-	var w := 2.25 if x<9 else 1.78
-	piece(Vector3(x,y,.027),Vector3(w+.13,h+.14,.092),BLACK)
-	for sign_x: float in [-1,1]:
-		var d := .084 if sign_x<0 else .117
-		var cx := x+sign_x*w*.25
-		piece(Vector3(cx,y,d),Vector3(w*.5,h,.035),PANE)
-		for j in range(5):
-			piece(Vector3(cx+(j-2)*w/8,y,d+.032),Vector3(.024 if j%4 else .054,h,.044),TIMBER)
-		for dy: float in [-.50,-.29,.50]:
-			piece(Vector3(cx,y+h*dy,d+.034),Vector3(w*.5,.041,.049),TIMBER)
-	piece(Vector3(x,y-h*.5-.061,.103),Vector3(w+.23,.073,.25),SILL)
-	piece(Vector3(x,y+h*.5+.097,.144),Vector3(w+.27,.054,.34),ZINC,Basis(Vector3.RIGHT,.13))
 
 func quad(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
 	for pt: Vector3 in [a,b,c,a,c,d]:
@@ -107,15 +130,6 @@ func apron() -> void:
 	node.mesh = st.commit()
 	node.material_override = part_material("908879")
 	add_child(node)
-	var flowers := preload("res://world/buildings/Border.gd").new().build(true)
-	for data: Vector3 in [Vector3(2.12,26.80,.66),Vector3(2.49,26.83,.86),
-			Vector3(7.52,27.32,.88),Vector3(8.04,27.43,1.17),Vector3(8.63,27.54,.74)]:
-		var pot := MeshInstance3D.new()
-		pot.mesh = flowers
-		pot.position = Vector3(data.x,data.y,.34)
-		pot.scale = Vector3.ONE*data.z
-		pot.rotation.y = data.x*5.
-		add_child(pot)
 
 func fabric() -> void:
 	var mesh := PlaneMesh.new()
