@@ -71,6 +71,8 @@ const VIEWS := {
 		west=[Vector3(20.,1.56,6.),Vector3(.0,2.6,11.)],
 		store=[Vector3(.6,1.56,14.7),Vector3(-3.0,.7,16.4)],
 		tables=[Vector3(11.,1.56,13.4),Vector3(15.6,.8,17.2)],
+		gear=[Vector3(-1.1,1.56,16.6),Vector3(-3.3,1.45,14.6)],
+		shelf=[Vector3(-1.0,1.56,15.0),Vector3(-3.4,1.6,16.8)],
 	},
 }
 
