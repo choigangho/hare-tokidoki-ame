@@ -112,12 +112,12 @@ void fragment() {
 	float fine = texture(grain,w*2.7).r-.37;
 	float wash = texture(grain,w*vec2(1.7,.17)).r-.37;
 	float broad = texture(grain,w*vec2(.45,.21)).r-.37;
-	vec2 step_size = vec2(.304,.46);
+	vec2 step_size = vec2(.208,.31);
 	vec2 cell = floor(q/step_size);
-	vec2 c = (q/step_size-cell)*step_size-vec2(.152,.40);
+	vec2 c = (q/step_size-cell)*step_size-vec2(.104,.25);
 	float dice = hash(cell+floor(own*97.));
-	float nail = 1.-smoothstep(.012,.026,length(c));
-	float run = step(c.y,0.)*(1.-smoothstep(.004,.011+.009*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.04,.09+.36*dice*dice,-c.y));
+	float nail = 1.-smoothstep(.008,.017,length(c));
+	float run = step(c.y,0.)*(1.-smoothstep(.003,.007+.009*dice,abs(c.x+.004*sin(c.y*40.))))*(1.-smoothstep(.04,.09+.36*dice*dice,-c.y));
 	float halo = step(c.y,.01)*(1.-smoothstep(.0,.035,abs(c.x)))*(1.-smoothstep(.0,.22,-c.y))*.35;
 	float stain = clamp(nail+run*(.45+.55*dice)+halo*dice,0.,1.);
 	stain = max(stain,smoothstep(.10,.20,wash+.10*fine)*.34);
@@ -126,7 +126,7 @@ void fragment() {
 	stain = max(stain,(1.-smoothstep(.0,.022,q.x))*(.35+1.3*max(wash,0.)));
 	vec3 paint = COLOR.rgb*COLOR.rgb*(.95+.95*fine+.85*wash+.35*broad);
 	vec3 iron = mix(vec3(.045,.026,.018),vec3(.20,.085,.035),hash(cell+own*31.));
-	float valley = .5+.5*cos(q.x/.076*6.28318);
+	float valley = .5+.5*cos(q.x/.052*6.28318);
 	ALBEDO = mix(paint,iron,stain*.92)*mix(1.,.74+.26*valley,near);
 	ROUGHNESS = mix(.55,.92,stain);
 }"""
@@ -374,6 +374,28 @@ func tin_fence() -> void:
 			if p.x>266.2 and p.x<278.1:
 				piece(Vector3(p.x,foot+high*.80,-p.y)-turn.z*.022,Vector3(wide+.03,.05,.015),"9db4c4",turn)
 	tin_up(tool,"PassTinSheets")
+	bamboo_back()
+
+# 담 뒤를 채우는 짙은 대숲. 앞줄은 구운 마을의 대나무이고, 그 뒤에 같은 모형을 그늘진 빛깔로, 그림자 없이 세운다.
+func bamboo_back() -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = (load("res://world/nature/Bamboo.gd").new() as HareBamboo).grove(false)
+	many.instance_count = 10
+	for i in many.instance_count:
+		var x := 247.9+i*.95
+		var back := 3.2+1.3*(i%3)+.4*sin(i*2.3)
+		var turn := Basis(Vector3.UP,i*2.4).scaled(Vector3.ONE*(1.05+.16*sin(i*1.7)))
+		many.set_instance_transform(i,Transform3D(turn,Vector3(x,up_y(x)-1.6,-TIN_LINE[2].y+back)))
+		var deep := .50+.07*(i%3)
+		many.set_instance_color(i,Color(deep*.95,deep,deep*.80))
+	var node := MultiMeshInstance3D.new()
+	node.name = "PassBamboo"
+	node.multimesh = many
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 45.
+	add_child(node)
 
 func tin_up(tool: SurfaceTool,title: String) -> void:
 	var node := MeshInstance3D.new()
@@ -387,9 +409,9 @@ func tin_up(tool: SurfaceTool,title: String) -> void:
 
 # 골을 실제로 접은 함석 한 장. at은 밑변 가운데이고 길 쪽은 -z다. 점의 UV는 장 안의 미터 자리다.
 func tin_sheet(tool: SurfaceTool,at: Vector3,way: Basis,wide: float,high: float,tint: Color) -> void:
-	const PITCH := .076
-	const DEEP := .0095
-	var cols := ceili(wide/PITCH*6.)
+	const PITCH := .052
+	const DEEP := .0080
+	var cols := ceili(wide/PITCH*5.)
 	var dice_of := absf(sin(at.x*12.9))
 	var rows := []
 	for i in cols+1:
@@ -405,11 +427,11 @@ func tin_sheet(tool: SurfaceTool,at: Vector3,way: Basis,wide: float,high: float,
 			tool.set_uv2(Vector2(dice_of,0))
 			tool.add_vertex(at+q[0][0]+way*Vector3(0,q[1],0))
 	# 못 머리
-	for y in range(int((high-.40)/.46)+1):
-		for k in int((wide-.10)/.304)+1:
-			var x := .152+k*.304
+	for y in range(int((high-.25)/.31)+1):
+		for k in int((wide-.10)/.208)+1:
+			var x := .104+k*.208
 			if x<wide-.03:
-				piece(at+way*Vector3(x-wide*.5,.40+y*.46,-DEEP-.003),Vector3(.017,.017,.008),"3b2a20",way*Basis(Vector3.BACK,PI/4.))
+				piece(at+way*Vector3(x-wide*.5,.25+y*.31,-DEEP-.003),Vector3(.014,.014,.007),"3b2a20",way*Basis(Vector3.BACK,PI/4.))
 
 # --- 서쪽 어귀 --------------------------------------------------------------
 
