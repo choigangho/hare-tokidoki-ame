@@ -70,10 +70,13 @@ def trails(routes, heights, trees, dest, paths):
     patch[:] = np.clip((.815+.064*np.sin(idx*.12)-d)/.57,0,1).reshape(patch.shape)
     grove.wear(field,SCALE,ORIGIN)
     shrine_yard.wear(field,SCALE,ORIGIN)
+    # [구역 E01]
+    # [구역 E02]
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
     # [구역 E11]
     # [구역 E14]
     # [구역 E15]
+    # [구역 E25]
     # [구역 E35]
     # [구역 E42]
     shrine_west.wear(field,SCALE,ORIGIN)
