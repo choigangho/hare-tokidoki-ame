@@ -312,6 +312,17 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 	# Understory는 만들 때마다 앞의 잎을 품고 있어 종류마다 새로 만든다.
 	var plants := preload("res://world/nature/Understory.gd")
 	var meshes: Array[Mesh] = [plants.new().dry_weed(),plants.new().foxtail(),plants.new().build(false,false)]
+	# 넓은 잎이 화초처럼 선명하지 않게 누렇고 어둡게 바랜다.
+	var fresh := meshes[2] as ArrayMesh
+	var parts := fresh.surface_get_arrays(0)
+	var tones: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+	for i in tones.size():
+		tones[i] = tones[i]*Color(.74,.56,.34)
+	parts[Mesh.ARRAY_COLOR] = tones
+	var faded := ArrayMesh.new()
+	faded.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
+	faded.surface_set_material(0,fresh.surface_get_material(0))
+	meshes[2] = faded
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
