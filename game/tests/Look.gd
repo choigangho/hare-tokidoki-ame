@@ -36,6 +36,17 @@ const VIEWS := [
 	[Vector2(305.5,-119.1),1.6,90.,0.],
 	# 신사 마당의 소나무 껍질
 	[Vector2(266,-201.4),1.6,226.,2.],
+	# 거리 사진 N128과 같은 자리와 화각
+	[Vector2(259.57,-159.44),1.9,90.,0.,90.],
+	[Vector2(259.57,-159.44),1.9,45.,0.,90.],
+	[Vector2(259.57,-159.44),1.9,225.,0.,90.],
+	[Vector2(259.57,-159.44),1.9,135.,0.,90.],
+	# 거리 사진 N187, N190과 같은 큰길
+	[Vector2(317.,-122.8),2.,90.,0.,90.],
+	[Vector2(299.5,-120.5),2.,270.,0.,90.],
+	# 두 선로 사이(N312)에서 본 교차로, 교차로(N319)에서 돌아본 건널목
+	[Vector2(192.35,-56.16),1.6,145.,-6.,90.],
+	[Vector2(196.45,-45.95),1.6,338.,-6.,90.],
 ]
 
 func _initialize() -> void:
@@ -70,6 +81,11 @@ func run() -> void:
 	for mode: String in option("--modes","before,after").split(","):
 		var weather: int = {"cloudy":1,"wet":2,"clearing":3,"dusk":4}.get(mode.get_slice("@",0).get_slice("_",0),0)
 		var fresh := not mode.ends_with("before")
+		var aged := mode.ends_with("aged")
+		if aged!=HareFinish.aged:
+			HareFinish.aged = aged
+			if fresh and town.fresh_look:
+				town.toggle_look()
 		if fresh!=(town.fresh_look!=null):
 			town.toggle_look()
 		var tune := option("--tune","")
@@ -107,7 +123,7 @@ func aim(town: Town,i: int) -> float:
 	var v: Array = VIEWS[i]
 	var at: Vector2 = v[0]
 	var ground: float = town.walker.height_at(at)
-	town.camera.fov = 75.
+	town.camera.fov = v[4] if v.size()>4 else 75.
 	town.camera.position = Vector3(at.x,ground+v[1],at.y)
 	town.camera.rotation = Vector3(deg_to_rad(v[3]),-deg_to_rad(v[2]),0)
 	return ground
