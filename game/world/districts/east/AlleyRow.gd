@@ -4,8 +4,8 @@ extends "res://world/districts/east/ShrineSteps.gd"
 ## x는 골목 동쪽 끝에서 서쪽으로, z는 골목 쪽으로 잰다. 자리는 tools/world/school_front.py의 ROW와 같다. 뒤쪽은 추정이다.
 const ROW_AT := Vector3(285.5,0,-165.6)
 const ROW_X := Vector3(-.9581,0,.2864)
-const ORANGE := "4#8a5232"
-const ORANGE_PLAIN := "2#9a6a4a"
+const ORANGE := "4#734838"
+const ORANGE_PLAIN := "2#80594a"
 const BLUE_TIN := "6#6f7d8b"
 const PLASTER_WHITE := "2#c9c7be"
 const GUTTER := "4a3c34"
@@ -30,6 +30,10 @@ func build_row(village: Node3D) -> void:
 	brown.name = "AlleyBrown"
 	add_child(brown)
 	brown.build_house(village,wall)
+	var shed := preload("res://world/districts/east/AlleyShed.gd").new()
+	shed.name = "AlleyShed"
+	add_child(shed)
+	shed.build_shed(village,wall)
 	frame(Vector3(253.7,0,-154.9),Vector3(-.9294,0,.3688))
 	west_end()
 	west_odds()
@@ -39,6 +43,10 @@ func build_row(village: Node3D) -> void:
 	cream.build_house(village,wall)
 	close("AlleyWest_")
 	gallery()
+	var school := preload("res://world/districts/east/AlleySchool.gd").new()
+	school.name = "AlleySchool"
+	add_child(school)
+	school.build_glass(village,wall)
 	close("SchoolGallery_")
 	wall = Transform3D.IDENTITY
 	alley_pole()
@@ -280,22 +288,22 @@ func blue_fence() -> void:
 # 흰 널벽 별채: 함석지붕, 창살 창 둘, 붉은 문
 func white_shed() -> void:
 	const EAVE := 19.95
-	b(24.3,18.75,-.18,3.8,EAVE-17.5,.10,"w#bfbfba")
-	prism([at(22.4,-.2),at(26.2,-.2),at(26.2,-4.6),at(22.4,-4.6)],14.0,EAVE,"w#b5b5b0")
+	b(24.3,18.75,-.18,3.8,EAVE-17.5,.10,"w#a2a199")
+	prism([at(22.4,-.2),at(26.2,-.2),at(26.2,-4.6),at(22.4,-4.6)],14.0,EAVE,"w#9d9c95")
 	shed_roof(22.1,26.5,.35,-2.2,EAVE+.02,21.15,"6#7c736b","6b625b",.12)
 	shed_roof(22.1,26.5,-5.0,-2.2,EAVE+.02,21.15,"6#7c736b","6b625b",.12)
 	b(24.3,21.2,-2.2,3.6,.10,.30,"5a3a2c")
 	b(24.3,EAVE-.06,.36,4.5,.12,.07,"3f322b")
 	for x: float in [22.48,26.18]:
-		prism([at(x-.05,-.4),at(x+.05,-.4),at(x+.05,-4.4),at(x-.05,-4.4)],EAVE,20.5,"w#b5b5b0")
+		prism([at(x-.05,-.4),at(x+.05,-.4),at(x+.05,-4.4),at(x-.05,-4.4)],EAVE,20.5,"w#9d9c95")
 	for item: Array in [[23.05,1.0],[25.75,.78]]:
 		b(item[0],19.45,-.11,item[1],.58,.04,"2e2b27")
 		for i in 9:
 			b(item[0]-item[1]*.5+item[1]*(i+.5)/9.,19.42,-.04,.035,.74,.035,"5b4632")
 		for y: float in [19.12,19.70]:
 			b(item[0],y,-.05,item[1]+.12,.05,.05,"5b4632")
-	b(24.12,18.68,-.11,.86,2.02,.05,"6b1f22")
-	b(24.12,18.68,-.085,.76,1.92,.02,"7b2a2a")
+	b(24.12,18.68,-.11,.86,2.02,.05,"481a1b")
+	b(24.12,18.68,-.085,.76,1.92,.02,"552022")
 	b(24.12,18.55,-.07,.30,.09,.02,"b59a55")
 	b(24.12,17.92,-.07,.46,.22,.02,"3f2323")
 	b(23.80,18.62,-.05,.07,.07,.07,"c9c6ba")
@@ -305,6 +313,21 @@ func white_shed() -> void:
 	hang("meter_box",24.98,19.12,-.12)
 	b(24.72,18.95,-.12,.20,.11,.02,"a4622c")
 	hang("vent_hood",25.25,19.72,-.12)
+	# 창과 처마 밑의 물때, 벽 밑에 튄 흙
+	var marks := HareMarks.new(126)
+	marks.name = "WhiteShedMarks"
+	add_child(marks)
+	var out := wall.basis.z
+	var rim := PackedVector3Array()
+	var foot := PackedVector3Array()
+	for i in 8:
+		rim.append(wall*Vector3(lerpf(22.5,26.1,i/7.),19.88,-.115))
+		foot.append(wall*Vector3(lerpf(22.5,26.1,i/7.),17.62,-.115))
+	marks.strip("cap",rim,out,.8,1.)
+	marks.strip("foot",foot,out,.65,1.2)
+	for item: Array in [[22.75,19.08,.5,1.2],[23.35,19.08,.45,1.],[25.55,19.08,.45,1.3],[25.95,19.08,.4,1.1]]:
+		marks.put("drip",wall*Vector3(item[0],item[1],-.115),out,Vector2(item[2],item[3]),1.)
+	marks.finish()
 
 # 널빤지 담과 자전거, 골목보다 낮은 터에 선 갈색 2층집
 func brown_end() -> void:
@@ -321,7 +344,6 @@ func brown_end() -> void:
 
 # 갈색 집 동쪽의 자전거 자리(N132 h090): 비치는 골판 차양, 군데군데 벗겨진 벽, 기댄 널빤지
 func bike_nook() -> void:
-	const RUST := "4a3528"
 	# 기존 집의 널벽(-0.72) 바로 앞에 사진의 벗겨진 벽을 세운다.
 	const BACK := -.70
 	# 안쪽 낮은 집: 때 탄 크림색 벽과 푸른 기와
@@ -342,21 +364,8 @@ func bike_nook() -> void:
 		b(28.30,y,BACK+.09,.94,.05,.05,"4f3b2c")
 	for x: float in [27.78,28.8]:
 		b(x,18.40,BACK+.06,.08,2.40,.05,"5a4433")
-	# 흐린 유리를 끼운 알루미늄 문(N128 h135)
-	b(27.34,18.45,BACK+.05,.78,1.98,.03,"a3a7a6")
-	b(27.34,18.86,BACK+.07,.68,.98,.012,"b4bfba")
-	b(27.34,17.94,BACK+.07,.68,.76,.012,"3a3f3e")
+	# 흐린 유리문과 골판 지붕은 AlleyShed.gd에서 만든다.
 	b(28.66,19.12,BACK+.12,.20,.30,.10,"9aa3a6")
-	# 녹슨 각관 틀에 얹은 반투명 골판
-	const LOW := 19.42
-	const HIGH := 19.86
-	for x: float in [26.62,28.62]:
-		bar(Vector3(x,17.2,-.02),Vector3(x,LOW+.12,-.02),.05,RUST)
-		bar(Vector3(x,LOW,.34),Vector3(x,HIGH,BACK+.08),.05,RUST)
-		bar(Vector3(x,LOW-.42,-.02),Vector3(x,LOW+.06,.28),.032,RUST)
-	for t: float in [.0,.5,.96]:
-		bar(Vector3(26.4,lerpf(LOW,HIGH,t)+.04,lerpf(.34,BACK+.08,t)),Vector3(28.76,lerpf(LOW,HIGH,t)+.04,lerpf(.34,BACK+.08,t)),.045,RUST)
-	clear_sheet(26.34,28.80,LOW+.08,HIGH+.08,.42,BACK+.04)
 	b(27.6,17.44,.17,2.4,.08,.16,"s#6f6b62")
 	for i in 5:
 		b(27.05+i*.36,17.50,-.35,.30,.04,.90,["5d5347","4f473d"][i%2])
@@ -389,7 +398,7 @@ void fragment() {
 	col = mix(col,cream,smoothstep(18.62,18.64,h));
 	col = mix(cement,col,smoothstep(18.20,18.22,p.y+(ragged-.5)*.12));
 	col *= .78+.42*fine;
-	ALBEDO = col*mix(.62,1.,smoothstep(17.3,17.9,p.y));
+	ALBEDO = col*mix(.50,.80,smoothstep(17.3,18.2,p.y))*mix(1.,.55,smoothstep(18.9,19.5,p.y));
 	ROUGHNESS = .95;
 	SPECULAR = .2;
 }
@@ -407,29 +416,6 @@ void fragment() {
 	node.mesh = st.commit()
 	node.material_override = mat
 	node.transform = wall
-	add_child(node)
-
-# 비치는 골판. 한 장으로 골을 만들고 그늘은 옅게 진다.
-func clear_sheet(x0: float,x1: float,low: float,high: float,front: float,back: float) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := int((x1-x0)/.018)
-	for i in n:
-		for k: Array in [[i,0],[i+1,1],[i+1,0],[i,0],[i,1],[i+1,1]]:
-			var ridge := sin(k[0]*TAU/4.)*.011
-			st.add_vertex(wall*Vector3(lerpf(x0,x1,float(k[0])/n),lerpf(low,high,k[1])+ridge,lerpf(front,back,k[1])))
-	st.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("cfd0c4b8")
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = .35
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var node := MeshInstance3D.new()
-	node.name = "NookSheet"
-	node.mesh = st.commit()
-	node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = 70.
 	add_child(node)
 
 # 골목 서쪽 끝(N139·N138). 크림색 박공집의 창살 창과 알루미늄 문, 그 옆 흰 벽 집의 나무 창살
@@ -500,9 +486,6 @@ func gallery() -> void:
 		piece(wall*Vector3(x,DECK-.38,.85),Vector3(.26,.42,1.6),"2#a5946f",wall.basis*Basis(Vector3.RIGHT,.16))
 		b(x,(18.4+DECK)*.5,.12,.42,DECK-18.4,.24,"2#c2bba8")
 		if i<10:
-			pane(x+.35,x+2.4,18.95,21.35,.10,3)
-			for k in 3:
-				b(x+.70+k*.68,20.1,.14,.56,2.1,.01,["c9c4bd","bfb8b4","cfc8c2"][(k+i)%3])
 			if i%3==1:
 				hang("ac_round",x+1.2,18.86,.45)
 	for h: float in [.55,1.05]:

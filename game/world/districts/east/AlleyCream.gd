@@ -29,6 +29,29 @@ func build_house(village: Node3D,house: Transform3D) -> void:
 	shade(6.9,11.0,2.85,.7,.8)
 	white_wall()
 	done("AlleyWhite",70.)
+	stains()
+
+# 처마 밑 그늘에 앉은 검댕, 창과 관 밑으로 흘러내린 물때, 벽 밑에 튄 흙
+func stains() -> void:
+	const SOOT := Color("352f24")
+	var marks := HareMarks.new(139)
+	marks.name = "AlleyCreamMarks"
+	add_child(marks)
+	var out := wall.basis.z
+	var rim := PackedVector3Array()
+	var foot := PackedVector3Array()
+	var white := PackedVector3Array()
+	for i in 12:
+		rim.append(wall*Vector3(lerpf(1.45,6.78,i/11.),3.50,FRONT+.004))
+		white.append(wall*Vector3(lerpf(6.98,10.9,i/11.),2.80,.03))
+	for i in 7:
+		foot.append(wall*Vector3(lerpf(4.48,6.76,i/6.),lerpf(.62,.16,i/6.),FRONT+.030))
+	marks.strip("cap",rim,out,1.0,1.0)
+	marks.strip("foot",foot,out,.70,1.3)
+	marks.strip("cap",white,out,.8,.8)
+	for item: Array in [[2.12,2.18,.45,.62,1.1],[2.62,2.18,.55,.60,1.2],[3.06,2.20,.40,.62,1.],[4.75,2.02,.50,1.3,1.2],[5.45,2.02,.65,1.2,1.1],[6.15,2.02,.55,1.4,1.3],[6.62,2.02,.40,1.3,1.1]]:
+		marks.put("drip",wall*Vector3(item[0],item[1],FRONT+(.004 if item[0]<4. else .026)),out,Vector2(item[2],item[3]),item[4],0.,SOOT)
+	marks.finish()
 
 # --- 크림색 집 ------------------------------------------------------------
 
@@ -53,18 +76,71 @@ func cream_wall() -> void:
 	solid("mortar",5.63,1.73,FRONT+.010,2.34,.024,.034,"928869",.006)
 	solid("mortar",5.63,.04,FRONT+.03,2.34,.22,.05,"8f897b",.012)
 
-# 붉은 갈색, 흰 점박이, 황토색이 섞인 벽돌 타일
+# 작은 유약 타일. 붉은 것은 반들거리고 흰 것과 황토색은 까슬한 점박이다. 세 빛깔이 줄마다 한 칸씩 밀린다.
+func glaze() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+float gz_dot(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float gz_cloud(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(gz_dot(i),gz_dot(i+vec2(1.,0.)),f.x),mix(gz_dot(i+vec2(0.,1.)),gz_dot(i+vec2(1.,1.)),f.x),f.y);
+}
+void fragment() {
+	const vec2 GZ_PITCH = vec2(.113,.065);
+	float row = floor(UV.y/GZ_PITCH.y);
+	vec2 cell = vec2(UV.x/GZ_PITCH.x+.5*mod(row,2.),UV.y/GZ_PITCH.y);
+	vec2 id = floor(cell);
+	vec2 q = (fract(cell)-.5)*GZ_PITCH;
+	vec2 edge = GZ_PITCH*.5-abs(q);
+	float px = max(fwidth(UV.x),fwidth(UV.y));
+	float inside = smoothstep(.0022-px*.5,.0036+px*.5,min(edge.x,edge.y));
+	float kind = mod(id.x-floor(row*.5)+1.*mod(row,2.),3.);
+	float own = gz_dot(id+3.);
+	float speck = mix(.5,gz_dot(floor(UV/.0022)),1.-smoothstep(.0008,.003,px));
+	vec3 col;
+	float rough = .55;
+	if (kind<.5) {
+		col = mix(vec3(.105,.026,.012),vec3(.175,.050,.020),own)*(.82+.36*gz_cloud(UV*vec2(60.,90.)));
+		rough = .16;
+	} else if (kind<1.5) {
+		col = mix(vec3(.27,.165,.075),vec3(.36,.23,.11),own)*(.62+.76*speck);
+	} else {
+		col = mix(vec3(.40,.385,.35),vec3(.50,.485,.45),own)*(.66+.68*speck);
+	}
+	// 줄눈과 아래로 갈수록 짙어지는 흙때
+	float grime = clamp(smoothstep(1.35,.78,UV.y)*(.35+.75*gz_cloud(UV*vec2(7.,5.))),0.,1.);
+	col = mix(vec3(.30,.285,.25),col,inside);
+	col *= mix(1.,.38,grime*mix(1.,.75,inside));
+	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
+	vec2 lean = sign(q)*(1.-smoothstep(.002,.007,edge))*(1.-smoothstep(.001,.004,px));
+	NORMAL_MAP = vec3(.5+lean*.32+(own-.5)*.03,1.);
+	NORMAL_MAP_DEPTH = 1.;
+	ROUGHNESS = mix(.95,mix(rough,.8,grime),inside);
+	SPECULAR = .5;
+}"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	return mat
+
 func tiles() -> void:
-	const TONES := ["56301f","613a27","8f897c","77603a","4a291c","989286","633122","80663e"]
-	patch("plain",Vector3(1.42,.78,FRONT+.004),Vector3(1.94,0,0),Vector3(0,.86,0),Color("5f584c"),.3)
-	for row in 11:
-		var x := 1.42-(.085 if row%2 else 0.)
-		while x<3.36:
-			var from := maxf(x,1.42)
-			var to := minf(x+.162,3.36)
-			if to-from>.02:
-				solid("plain",(from+to)*.5,.815+row*.078,FRONT+.012,to-from,.070,.016,TONES[dice.randi()%TONES.size()],.004)
-			x += .170
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector2 in [Vector2(0,0),Vector2(1,1),Vector2(1,0),Vector2(0,0),Vector2(0,1),Vector2(1,1)]:
+		var p := Vector2(lerpf(1.42,3.36,v.x),lerpf(.70,1.645,v.y))
+		st.set_normal(Vector3.BACK)
+		st.set_tangent(Plane(1,0,0,1))
+		st.set_uv(p)
+		st.add_vertex(Vector3(p.x,p.y,FRONT+.012))
+	var node := MeshInstance3D.new()
+	node.name = "CreamTiles"
+	node.mesh = st.commit()
+	node.material_override = glaze()
+	node.transform = wall
+	node.visibility_range_end = 70.
+	add_child(node)
+	solid("plain",1.424,1.17,FRONT+.004,.012,.95,.020,"5a3a2a",.002)
 	solid("mortar",2.39,1.655,FRONT+.010,1.94,.018,.022,"a3946c",.005)
 
 # 가로로 결이 진 어두운 유리와 회색 판을 끼운 알루미늄 문
