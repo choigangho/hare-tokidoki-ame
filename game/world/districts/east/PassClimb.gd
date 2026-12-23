@@ -30,7 +30,6 @@ func build_climb(village: Node3D,height: Callable) -> void:
 	close("PassStones_")
 	tin_fence()
 	close("PassTin_")
-	low_corner()
 	road_end()
 	low_house()
 	close("PassLow_")
@@ -293,34 +292,6 @@ func road_end() -> void:
 			gear.pipe([Vector3(a.x,h,a.z),Vector3(c.x,h,c.z)],.028,"e6e8e6",false)
 	for p: Vector2 in [Vector2(241.1,258.01),line[1],Vector2(239.1,257.635),line[2],Vector2(237.6,257.72)]:
 		gear.pipe([Vector3(p.x,33.3,-p.y),Vector3(p.x,34.12,-p.y)],.032,"dfe1df",false)
-
-# 아랫집 옆의 전봇대, 검은 난간, 쪽문
-func low_corner() -> void:
-	var pole := Vector3(242.4,33.2,-261.15)
-	tube(tubes,pole+Vector3.UP*3.6,.105,7.8,"b9bcba")
-	tube(tubes,pole+Vector3.UP*1.1,.112,.05,"8b8982")
-	feet.append(pole)
-	hang_wire(pole+Vector3.UP*7.2,Vector3(257.4,43.4,-265.2),.45)
-	hang_wire(pole+Vector3.UP*7.0,Vector3(228.6,38.6,-262.4),.5)
-	# 석축 옆 틈의 쪽문
-	var gate := turn_of(Vector2(242.6,260.95),Vector2(243.75,261.15))
-	var foot := Vector3(243.15,34.2,-261.12)
-	for x: float in [-.52,.52]:
-		piece(foot+gate*Vector3(x,.42,0),Vector3(.09,.98,.09),"3a322d",gate)
-	for h: float in [.16,.74]:
-		piece(foot+gate*Vector3(0,h,0),Vector3(1.0,.05,.045),"423934",gate)
-	for i in 8:
-		piece(foot+gate*Vector3(-.42+i*.12,.45,.01),Vector3(.030,.78,.025),"4a403a",gate)
-	# 검은 살 난간
-	var a := Vector3(242.25,34.2,-260.98)
-	var c := Vector3(240.5,34.0,-260.62)
-	span(a+Vector3.UP*.86,c+Vector3.UP*.86,.07,.06,"3a3633")
-	span(a+Vector3.UP*.22,c+Vector3.UP*.22,.05,.05,"3a3633")
-	for i in 11:
-		var p := a.lerp(c,i/10.)
-		piece(p+Vector3.UP*.50,Vector3(.035,.74,.035),"3a3633")
-	for i in 6:
-		feet.append(a.lerp(c,i/5.))
 
 # 담 너머로 용마루만 보이는 단층 기와집
 func low_house() -> void:
