@@ -20,35 +20,17 @@ func build_big(records: Dictionary,village: Node3D,height: Callable) -> void:
 	close("BigSteps_")
 	map_board()
 	red_lamp()
-	pines([[Vector3(231.6,13.6,-129.6),1.15],[Vector3(229.4,14.2,-129.2),.9],[Vector3(231.0,14.6,-137.4),1.1]])
+	# 길가 석축 위의 소나무는 SchoolRoad.gd에 있다.
+	pines([[Vector3(231.0,14.6,-137.4),1.1]])
 	finish_tubes(tubes,14)
 	close("BigStepsFoot_")
 
 func foot_of(lip: Array,k: int) -> Vector3:
 	return Vector3(lip[k*3],lip[k*3+2],-lip[k*3+1])
 
-# 아래 계단 양쪽. 왼쪽(도로 쪽)은 옆면을 돌로 쌓고 윗부분을 시멘트 담으로 막았다.
+# 아래 계단의 석축 쪽. 도로 쪽 석축과 담은 SchoolRoad.gd가 놓는다.
 func edges(lips: Array) -> void:
-	var first := foot_of(lips[0],0)
-	var last := foot_of(lips[-1],0)
 	var out := (foot_of(lips[0],0)-foot_of(lips[0],1)).normalized()
-	for i in lips.size():
-		var a := foot_of(lips[i],0)+out*.20
-		var next := (foot_of(lips[mini(i+1,lips.size()-1)],0)+out*.20) if i+1<lips.size() else a+Vector3(-1.75,0,0)
-		var road := road_at(Vector2(a.x,-a.z)+Vector2(0,-1.1))
-		if is_nan(road):
-			road = 11.4
-		var mid := (a+next)*.5
-		var w := absf(next.x-a.x)
-		piece(Vector3(mid.x,(road-.3+a.y+.02)*.5,mid.z),Vector3(w+.01,a.y+.32-road,.30),"rubble")
-	var from := first+out*.20+Vector3(-1.2,.86,0)
-	var to := last+out*.20+Vector3(-.2,.62,0)
-	span(from,to,.24,.62,CEMENT)
-	span(from+Vector3.UP*.33,to+Vector3.UP*.33,.32,.07,"s#6a675f")
-	span(to,to+Vector3(-1.6,0,0),.24,.62,CEMENT)
-	span(to+Vector3.UP*.33,to+Vector3(-1.6,.33,0),.32,.07,"s#6a675f")
-	# 아래 끝의 낮은 갓돌
-	span(first+out*.20+Vector3(.12,.02,0),from+Vector3(.02,-.52,0),.30,.24,"s#8a877e")
 	# 석축 쪽의 길고 넓은 화강암 갓돌
 	var side := -out
 	var low := foot_of(lips[0],1)+side*.30+Vector3(.15,.06,0)

@@ -1,0 +1,396 @@
+extends "res://world/districts/east/ShrineCorner.gd"
+## 신사 북동쪽 골목에서 동쪽으로 이어지는 길. N033·N032·N031·N030·N028 사진에서 읽었다. 높이와 폭은 추정이다.
+## 북쪽은 석축과 골판 울타리, 그 사이로 돌계단 둘. 남쪽은 녹슨 울타리 너머 낮은 기와집, 회벽 이층집, 붉은 골함석 집이다.
+## 자리는 tools/world/corner_east.py와 같다.
+const EAST_MID := [Vector2(321.8,251.1),Vector2(323.5,251.65),Vector2(325.,252.0),Vector2(326.4,252.45),Vector2(327.8,253.0),Vector2(329.2,253.6),Vector2(330.6,254.05),Vector2(332.,254.4),Vector2(333.5,254.7),Vector2(334.9,255.0),Vector2(336.4,255.4),Vector2(337.8,255.8),Vector2(339.2,256.15),Vector2(340.7,256.5),Vector2(342.2,256.7),Vector2(343.7,256.9),Vector2(345.2,257.1),Vector2(346.7,257.3),Vector2(348.2,257.5)]
+const EAST_AT := [321.8,326.,328.,332.,336.,340.,344.,348.4]
+const EAST_Y := [23.60,23.66,23.55,23.37,23.42,23.42,23.27,23.54]
+const LOW_AT := Vector2(317.69,230.34)
+const LOW_U := Vector2(.975,.2235)
+const LOW_V := Vector2(-.2235,.975)
+const BOARD_DARK := "6#3f3227"
+const RED_FENCE := "r#6e4128"
+
+func build_east(village: Node3D,height: Callable) -> void:
+	grain = village.surface_texture("Concrete048")
+	timber = village.surface_texture("Wood098")
+	rubble = village.finish("Masonry")
+	level_of = height
+	dice.seed = 33
+	gear = HareStreetProps.new()
+	gear.name = "EastGear"
+	add_child(gear)
+	east_paving()
+	east_walls()
+	close("EastWall_")
+	east_steps()
+	close("EastSteps_")
+	east_fences()
+	close("EastFence_")
+	frame(Vector3(LOW_AT.x,0,-LOW_AT.y),Vector3(LOW_U.x,0,-LOW_U.y))
+	low_house()
+	close("EastLow_")
+	frame(Vector3(340.63,0,-254.26),Vector3(-.9756,0,.2195))
+	mortar_house()
+	close("EastMortar_")
+	frame(Vector3(348.75,0,-256.19),Vector3(-.973,0,.231))
+	red_shop()
+	# 이층집의 서쪽 면. 낮은 지붕 위로 올라선 짙은 판자벽이다.
+	frame(Vector3(332.63,0,-252.46),Vector3(.209,0,.978))
+	b(4.63,26.6,.05,9.27,8.6,.10,BOARD_DARK)
+	b(4.63,27.9,.12,9.27,.10,.10,"5a4436")
+	for x: float in [1.7,4.6]:
+		b(x,29.3,.12,1.6,1.1,.07,"6a4b30")
+		b(x,29.3,.16,1.46,.96,.03,"3d4744")
+		b(x,29.3,.18,.05,.96,.03,"6a4b30")
+	close("EastRed_")
+	wall = Transform3D.IDENTITY
+	sapling()
+	finish_cards("EastLeaves",60.)
+	finish_tubes(tubes,12)
+	gear.finish()
+	close("EastSmall_")
+
+func east_y(x: float) -> float:
+	for i in EAST_AT.size()-1:
+		if x<=EAST_AT[i+1]:
+			return lerpf(EAST_Y[i],EAST_Y[i+1],clampf((x-EAST_AT[i])/(EAST_AT[i+1]-EAST_AT[i]),0.,1.))
+	return EAST_Y[-1]
+
+# 가운데 선에서 북쪽으로 d만큼 옮긴 점들. from~to는 EAST_MID의 번호다.
+func shifted(d: float,from: int,to: int) -> Array:
+	var line := []
+	for i in range(from,to+1):
+		var u: Vector2 = (EAST_MID[mini(i+1,EAST_MID.size()-1)]-EAST_MID[maxi(i-1,0)]).normalized()
+		line.append(EAST_MID[i]+Vector2(-u.y,u.x)*d)
+	return line
+
+func over(line: Array,rise: float) -> Array:
+	return line.map(func(p: Vector2) -> float: return east_y(p.x)+rise)
+
+func coping(line: Array,rise: float,wide: float,tall: float,tint := "s#a29e92") -> void:
+	for i in line.size()-1:
+		span(Vector3(line[i].x,east_y(line[i].x)+rise,-line[i].y),Vector3(line[i+1].x,east_y(line[i+1].x)+rise,-line[i+1].y),wide,tall,tint)
+
+func quad3(a: Vector2,c: Vector2,d: Vector2,e: Vector2,rise: float) -> Array:
+	var cell := []
+	for p: Vector2 in [a,c,d,e]:
+		cell.append([Vector3(p.x,east_y(p.x)+rise,-p.y),p*.46])
+	return cell
+
+func east_paving() -> void:
+	var rows := []
+	var south := shifted(-.62,0,18)
+	var north := shifted(.70,0,18)
+	for i in south.size()-1:
+		rows.append(quad3(south[i],south[i+1],north[i+1],north[i],.03))
+	# 두 계단 사이의 오목한 자리
+	rows.append([[Vector3(330.35,23.46,-254.75),Vector2(152.,117.2)],[Vector3(333.35,23.42,-255.3),Vector2(153.3,117.4)],[Vector3(332.9,23.42,-256.5),Vector2(153.1,118.)],[Vector3(329.9,23.46,-255.75),Vector2(151.8,117.6)]])
+	tile_sheet(rows,"EastTiles")
+	((get_child(-1) as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("base",Vector3(.262,.256,.244))
+	for item: Array in [[-.82,.46,"s#87837a"],[.84,.32,"s#6f6c62"]]:
+		var line := shifted(item[0],0,18)
+		for i in line.size()-1:
+			span(Vector3(line[i].x,east_y(line[i].x)-.10,-line[i].y),Vector3(line[i+1].x,east_y(line[i+1].x)-.10,-line[i+1].y),item[1],.26,item[2])
+	# 길 밑과 집 앞의 빈 곳을 메운다.
+	for i in range(0,18,3):
+		var s := shifted(-1.9,i,i+3)
+		var n := shifted(.9,i,i+3)
+		n.reverse()
+		prism(s+n,21.0,minf(east_y(s[0].x),east_y(s[-1].x))-.13,"s#6b6860")
+	grate(Vector3(340.0,east_y(340.)+.05,-256.2),Vector2(-.25,.97),Vector2(.8,.38))
+	gear.put("manhole_plain",Transform3D(Basis(Vector3.UP,.25),Vector3(326.2,east_y(326.2)+.032,-252.3)))
+
+func east_walls() -> void:
+	# 서쪽: 큰 화강암
+	var a := [Vector2(321.30,251.88)]+shifted(.92,1,4)+[Vector2(327.2,254.25),Vector2(326.95,254.9)]
+	granite(a,over(a,-.12),over(a,1.72),-1.,.14,3,"EastStonesA")
+	coping(a,1.80,.30,.18)
+	# 가운데: 계단 뒤의 노란 막돌. 위에는 시멘트를 얹었다.
+	var m := shifted(1.95,4,9)
+	granite(m,over(m,-.12),over(m,2.45),-1.,.16,7,"EastStonesB")
+	coping(m,2.56,.34,.24,"s#a8a498")
+	# 동쪽 마당 뒤와 앞
+	var back := shifted(2.32,9,12)
+	granite(back,back.map(func(_p: Vector2) -> float: return 24.45),back.map(func(_p: Vector2) -> float: return 25.35),-1.,.05,2,"EastStonesC")
+	var front := shifted(.92,8,12)
+	granite(front,over(front,-.12),over(front,1.22),-1.,.12,2,"EastStonesD")
+	coping(front,1.29,.30,.14,"s#aaa69b")
+	var c := shifted(.92,12,17)
+	granite(c,over(c,-.12),over(c,1.85),-1.,.14,4,"EastStonesE")
+	coping(c,1.92,.30,.16)
+	prism([Vector2(326.6,254.0),Vector2(327.35,253.95),Vector2(328.6,254.35),Vector2(328.2,255.5),Vector2(326.4,254.9)],21.6,24.9,"s#6b6860")
+	# 석축 뒤의 흙
+	var fills := [[shifted(.96,0,4),shifted(3.1,0,4),25.32],[shifted(2.0,4,9),shifted(3.0,4,9),25.75],[shifted(2.36,9,12),shifted(3.2,9,12),25.3],[shifted(.96,12,17),shifted(3.2,12,17),25.12],[shifted(.96,9,12),shifted(2.34,9,12),24.53]]
+	for item: Array in fills:
+		var far: Array = item[1].duplicate()
+		far.reverse()
+		prism(item[0]+far,21.6,item[2],"s#8f8b80" if item[2]<24.6 else "s#5f5b45")
+
+# 한 계단: 발치, 오르는 쪽, 단 수, 아래와 위 높이, 참 길이
+func stone_flight(foot: Vector2,up: Vector2,count: int,low: float,top: float,rest: float) -> void:
+	var across := Vector2(up.y,-up.x)
+	var turn := turn_of(Vector2.ZERO,across)
+	var rise := (top-low)/count
+	for k in range(1,count+1):
+		var y := low+rise*k
+		var long := .30 if k<count else rest
+		var p := foot+up*((k-1)*.30+long*.5)
+		piece(Vector3(p.x,y-.5,-p.y),Vector3(1.02,1.0,long+.02),["s#8d887b","s#817c70"][k%2],turn)
+		# 디딤돌은 크기가 다른 두세 장
+		var cut := [.36,.62,.50,.44][k%4] as float
+		for part: Array in [[-.51,-.51+1.02*cut],[-.51+1.02*cut,.51]]:
+			var q: Vector2 = p+across*((part[0]+part[1])*.5)
+			piece(Vector3(q.x,y-.03,-q.y),Vector3(part[1]-part[0]-.012,.075,long+.045),["s#a39e92","s#969185","s#aea99c"][(k+int(part[0]>-.5))%3],turn)
+
+func east_steps() -> void:
+	var foot := Vector2(330.50,255.42)
+	var up := Vector2(-.940,-.341)
+	stone_flight(foot,up,8,23.42,25.34,.95)
+	var skirt := [foot+up*3.3+Vector2(.341,-.940)*.52,foot+up*1.6+Vector2(.341,-.940)*.52,foot+up*.0+Vector2(.341,-.940)*.52]
+	granite(skirt,[23.4,23.4,23.3],[25.36,24.72,23.72],-1.,.05,3,"EastSkirtA")
+	piece(Vector3(330.62,23.72,-254.93),Vector3(.42,.62,.40),"s#8f8a7e",Basis(Vector3.UP,.3))
+	var a := foot+Vector2(.341,-.940)*.40
+	var c := a+up*2.5
+	gear.pipe([Vector3(a.x,23.5,-a.y),Vector3(a.x,24.55,-a.y),Vector3(c.x,26.28,-c.y),Vector3(c.x,25.3,-c.y)],.022,"6a3f2c",false)
+	foot = Vector2(332.62,255.86)
+	up = Vector2(.968,.252)
+	stone_flight(foot,up,5,23.37,24.57,1.0)
+	a = foot+up*.1+Vector2(.252,-.968)*.44
+	c = foot+up*1.6+Vector2(.252,-.968)*.44
+	var line := [Vector3(a.x,24.35,-a.y),Vector3(c.x,25.42,-c.y)]
+	gear.pipe([Vector3(a.x,23.45,-a.y),line[0],line[1]],.022,"3c3a38",false)
+	var rail := shifted(.92,9,12)
+	var tops := [line[1]]
+	for p: Vector2 in rail:
+		tops.append(Vector3(p.x,east_y(p.x)+1.98,-p.y))
+		gear.pipe([Vector3(p.x,east_y(p.x)+1.2,-p.y),Vector3(p.x,east_y(p.x)+1.98,-p.y)],.02,"3c3a38",false)
+	gear.pipe(tops,.022,"3c3a38",false)
+	# 마당에서 윗집으로 오르는 넓은 돌 세 단
+	var at := Vector2(337.2,257.95)
+	var turn := turn_of(Vector2.ZERO,Vector2(.966,.26))
+	for k in 3:
+		piece(Vector3(at.x-.26*k*.28,24.62+k*.24,-at.y-k*.28),Vector3(1.7,.26,.34),["s#a39e92","s#969185","s#aea99c"][k],turn)
+	# 윗집 어귀의 나무 기둥과 처마
+	for s: float in [-1.05,1.05]:
+		piece(Vector3(at.x-.2+s*.966,26.4,-at.y-.75-s*.26),Vector3(.13,2.6,.13),"6f543a",turn)
+	piece(Vector3(at.x-.2,27.7,-at.y-.80),Vector3(2.9,.09,1.2),"5b4a3a",turn*Basis(Vector3.RIGHT,.14))
+	piece(Vector3(at.x-.2,27.77,-at.y-.80),Vector3(2.95,.05,1.25),"43474b",turn*Basis(Vector3.RIGHT,.14))
+	var post := Vector3(335.15,24.3,-256.05)
+	gear.put("pole",Transform3D(Basis(Vector3.UP,.25),post))
+	for i in 5:
+		tube(tubes,post+Vector3.UP*(.75+i*.12),.19,.12,["d8b13a","26282a"][i%2])
+	feet.append(post)
+
+func fence_run(line: Array,rise: float,tall: float,tints: Array,back := 0.) -> void:
+	for i in line.size()-1:
+		var p: Vector2 = line[i]
+		var q: Vector2 = line[i+1]
+		var turn := turn_of(p,q)
+		var y := (east_y(p.x)+east_y(q.x))*.5+rise
+		var h := tall+.04*sin(i*2.7)
+		var mid := Vector3((p.x+q.x)*.5,y+h*.5,-(p.y+q.y)*.5)+turn.z*back
+		piece(mid,Vector3(p.distance_to(q)+.02,h,.03),tints[i%tints.size()],turn)
+		piece(mid+Vector3.UP*h*.5,Vector3(p.distance_to(q)+.03,.05,.06),"5d4334",turn)
+		var foot := Vector3(p.x,y,-p.y)+turn.z*(back+.04)
+		piece(foot+Vector3.UP*h*.5,Vector3(.045,h+.1,.045),"5a3324",turn)
+
+func east_fences() -> void:
+	fence_run(shifted(1.0,0,4),1.86,1.35,["r#a58a6c","r#8c7a66","r#a99a86"])
+	fence_run(shifted(2.02,4,8),2.66,1.05,["6#a08f78","6#978670"])
+	fence_run(shifted(2.42,9,10)+[],1.95,1.25,["6#a08f78"])
+	fence_run(shifted(1.0,12,17),1.98,1.30,["4#4b4038","6#aeb0aa","r#b9bdb8","r#c2c5c0","r#b4b8b4"])
+	# 남쪽의 녹슨 골판. 아래는 길보다 낮은 마당이다.
+	var red := shifted(-.96,0,5)
+	fence_run(red,-.35,1.78,[RED_FENCE,"r#653a25","r#7a4a30"])
+
+func low_at(u: float,v: float) -> Vector2:
+	return LOW_AT+LOW_U*u+LOW_V*v
+
+# 용마루가 u 방향인 맞배지붕과 양쪽 박공. v0과 v1은 벽 자리, out은 처마가 나온 길이다.
+func long_roof(u0: float,u1: float,v0: float,v1: float,eave: float,peak: float,out: Vector2,mat: Material,board: String,title: String) -> void:
+	var mid := (v0+v1)*.5
+	var fall := (peak-eave)/(mid-v0)
+	var cells := []
+	for side: float in [-1.,1.]:
+		var reach := (mid-v0)+(out.x if side<0. else out.y)
+		var z_low := -(mid+side*reach)
+		var y_low := peak-fall*reach
+		var slope := Vector2(reach,fall*reach).length()
+		var p := [Vector3(u0-.35,y_low,z_low),Vector3(u1+.35,y_low,z_low),Vector3(u1+.35,peak,-mid),Vector3(u0-.35,peak,-mid)]
+		if side<0.:
+			p = [p[1],p[0],p[3],p[2]]
+		var long := u1-u0+.7
+		cells.append([p.map(func(q: Vector3) -> Vector3: return q+Vector3.UP*.12),[Vector2(0,slope),Vector2(long,slope),Vector2(long,0),Vector2(0,0)]])
+		var turn := wall.basis*Basis(Vector3.RIGHT,-side*atan(fall))
+		var middle := Vector3((u0+u1)*.5,(y_low+peak)*.5,(z_low-mid)*.5)
+		piece(wall*(middle+Vector3.UP*.03),Vector3(long,.10,slope),"5a4a3c",turn)
+		for i in int(long/.265)+1:
+			piece(wall*(Vector3(u0-.33+i*.265,middle.y+.15,middle.z)),Vector3(.075,.055,slope+.03),["43474b","4b4f52","3d4145"][(i*5)%3],turn)
+		b((u0+u1)*.5,y_low+.02,z_low,long,.13,.05,"4a3b30")
+	sheet(cells,mat,title)
+	# 용마루와 끝 기와
+	b((u0+u1)*.5,peak+.20,-mid,u1-u0+.74,.20,.24,"34383b")
+	b((u0+u1)*.5,peak+.33,-mid,u1-u0+.78,.07,.15,"3d4145")
+	for u: float in [u0-.36,u1+.36]:
+		b(u,peak+.27,-mid,.10,.36,.34,"2f3336")
+	for u: float in [u0,u1]:
+		for i in 9:
+			var h := (peak-eave)/9.
+			b(u,eave+(i+.5)*h,-mid,.10,h+.01,(v1-v0)*(1.-(i+.45)/9.),board)
+
+func low_house() -> void:
+	var tiles := gen("p_kawara_ibushi",1.9,true,"c4c8ce")
+	var plaster := "2#a89e8a"
+	# 남쪽 채
+	prism([low_at(.12,.12),low_at(15.4,.12),low_at(15.4,10.3),low_at(.12,10.3)],20.2,24.85,plaster)
+	long_roof(.12,15.4,.12,10.3,24.85,27.75,Vector2(.55,.6),tiles,plaster,"EastRoofSouth")
+	# 길 쪽 채
+	prism([low_at(9.6,9.6),low_at(18.5,9.6),low_at(18.5,17.2),low_at(9.6,17.2)],20.6,24.25,BOARD_DARK)
+	long_roof(9.6,18.5,9.6,17.2,24.25,26.95,Vector2(.45,.35),tiles,BOARD_DARK,"EastRoofNorth")
+	# 지붕에 덧댄 푸른 함석과 연통
+	var fall := (26.95-24.25)/3.8
+	piece(wall*Vector3(12.0,25.20+.20,-15.7),Vector3(1.9,.03,1.7),"6#4c5968",wall.basis*Basis(Vector3.RIGHT,-atan(fall)))
+	pipe_at([Vector3(13.9,24.0,-17.3),Vector3(13.9,26.3,-17.3)],.055,"b5b8b6")
+	tube(tubes,wall*Vector3(13.9,26.38,-17.3),.09,.12,"9ea19f")
+	# 텃밭을 보는 박공벽. 짙은 판자와 창 하나
+	b(9.52,22.3,-13.4,.06,.7,7.7,"s#8a8679")
+	b(9.50,23.35,-12.6,.07,.9,1.3,"8c8e88")
+	b(9.47,23.35,-12.6,.05,.78,1.16,"46504e")
+	b(9.45,23.35,-12.6,.05,.8,.04,"8c8e88")
+	# 텃밭을 보는 남쪽 채의 툇마루와 미닫이. 함석 차양을 달았다.
+	b(4.2,22.35,-10.38,7.9,.5,.14,"s#8a8679")
+	for i in 4:
+		var u := 1.0+i*1.72
+		b(u+.86,23.55,-10.36,1.66,1.86,.06,"6b5138")
+		for k in 2:
+			b(u+.45+k*.82,23.75,-10.40,.72,1.25,.05,"7f8a84" if (i+k)%3 else "c9c2ae")
+		b(u+.86,23.0,-10.40,1.6,.45,.05,"7a5d40")
+	b(4.2,22.62,-10.75,7.2,.07,.75,"8b7355")
+	piece(wall*Vector3(4.2,24.66,-11.0),Vector3(7.8,.04,1.5),"6#b7bab4",wall.basis*Basis(Vector3.RIGHT,-.16))
+	for u: float in [.6,4.2,7.7]:
+		b(u,23.45,-11.55,.07,2.3,.07,"6b5a45")
+	b(7.0,23.9,-10.44,.5,.4,.12,"c9cbc6")
+	hang("bucket",2.0,22.68,-10.8,"4a86b4")
+	# 남쪽 길을 보는 면: 옛 계단 위의 문과 창
+	b(8.6,23.55,.10,1.5,2.15,.08,"5b4630")
+	for k in 2:
+		b(8.25+k*.70,23.55,.15,.62,1.95,.04,"3f3a30")
+		for j in 4:
+			b(8.02+k*.70+j*.155,23.55,.18,.03,1.9,.03,"7b6143")
+	piece(wall*Vector3(8.6,24.80,.45),Vector3(2.1,.05,.8),"6#5f6a6c",wall.basis*Basis(Vector3.RIGHT,.2))
+	for u: float in [2.4,5.2,12.4]:
+		tin_window(u,23.6,.06,1.5,1.05)
+	b(7.7,21.0,.06,15.2,1.3,.12,"s#8a8679")
+	# 동북쪽 귀퉁이의 낮은 곁채. 길에서 손이 닿을 듯한 처마다.
+	var lean := .30
+	var turn := wall.basis*Basis(Vector3.RIGHT,lean)
+	for i in 4:
+		b(16.9,25.0+i*.17,-17.9+i*.28,3.3,.18,2.3-i*.56,"6#8d8d84")
+	b(16.9,23.9,-17.95,3.3,2.1,2.4,"6#8d8d84")
+	piece(wall*Vector3(16.9,25.42,-18.05),Vector3(3.7,.08,2.1),"4a3b30",wall.basis*Basis(Vector3.RIGHT,-lean))
+	turn = wall.basis*Basis(Vector3.RIGHT,-lean)
+	for i in 14:
+		for k in 7:
+			piece(wall*Vector3(15.18+i*.265,25.49+.012*k-(k-3.)*.29*sin(lean),-18.05-(k-3.)*.29*cos(lean)),Vector3(.25,.045,.31),["4b5054","43474c","53575a","3d4146"][(i*3+k*5)%4],turn)
+			piece(wall*Vector3(15.18+i*.265+.12,25.525+.012*k-(k-3.)*.29*sin(lean),-18.05-(k-3.)*.29*cos(lean)),Vector3(.075,.055,.31),"3b3f43",turn)
+	piece(wall*Vector3(16.9,25.06,-19.08),Vector3(3.6,.025,.42),"r#d2d4ce",wall.basis*Basis(Vector3.RIGHT,-.42))
+	# 앞뜰과 텃밭 쪽 바닥
+	prism([low_at(7.6,10.2),low_at(9.8,10.2),low_at(9.8,17.4),low_at(7.6,17.4)],20.6,22.08,"s#6f6448")
+	prism([low_at(8.3,16.9),low_at(18.6,16.9),low_at(18.6,18.9),low_at(8.3,18.9)],20.8,22.3,"s#6b6860")
+
+# 회벽 이층집의 길 쪽 면. x는 동쪽 끝에서 서쪽으로
+func mortar_house() -> void:
+	const L := 8.2
+	b(L*.5,24.6,.05,L,4.7,.10,STAINED)
+	b(L*.5,27.65,.03,L,1.5,.08,"2#aaa597")
+	b(L*.5,29.65,.05,L,2.55,.10,BOARD_DARK)
+	for x: float in [1.6,4.1,6.6]:
+		b(x,29.6,.12,1.7,1.15,.07,"6a4b30")
+		b(x,29.6,.16,1.56,1.0,.03,"3d4744")
+		b(x,29.6,.18,.05,1.0,.03,"6a4b30")
+	b(L*.5,28.42,.16,L,.10,.22,"5a4436")
+	b(L*.5,22.95,.12,L,1.1,.14,"s#87837a")
+	# 위아래층 사이의 녹슨 물받이와 턱
+	b(L*.5,26.12,.24,L+.05,.07,.40,"8f8b80")
+	b(L*.5,26.02,.44,L+.05,.09,.09,"7d3b26")
+	# 유리문과 창
+	b(1.95,24.55,.12,1.62,2.12,.08,"6a4b30")
+	b(1.95,24.90,.17,1.36,1.22,.03,"56605c")
+	b(1.95,24.02,.17,1.36,.52,.03,"b59a6c")
+	b(1.95,25.80,.15,1.6,.30,.05,"4c5653")
+	for x: float in [1.95,1.27,2.63]:
+		b(x,24.55,.19,.05,2.05,.04,"7d5a39")
+	for item: Array in [[.55,25.05,.62,.52],[3.55,25.15,.72,.50],[5.05,25.05,1.35,.55],[6.75,24.95,.9,.7]]:
+		b(item[0],item[1],.12,item[2]+.12,item[3]+.12,.07,"6a4b30")
+		b(item[0],item[1],.16,item[2],item[3],.03,"58635f")
+		b(item[0],item[1],.18,.045,item[3],.03,"6a4b30")
+	# 급탕기와 배관, 마름모 살
+	b(5.35,24.35,.27,.42,.62,.28,"d9d9d2")
+	b(5.35,24.42,.42,.20,.10,.02,"a9aaa5")
+	for i in 3:
+		pipe_at([Vector3(5.22+i*.12,24.05,.26),Vector3(5.22+i*.12,23.65,.24),Vector3(5.5+i*.10,23.5,.16)],.016,["e2ddcf","4e5a66","c9c4b4"][i])
+	for i in 7:
+		piece(wall*Vector3(6.05+i*.02,24.3,.20),Vector3(.022,1.35,.02),"8a5b38",wall.basis*Basis(Vector3.BACK,.5-i*.03))
+		piece(wall*Vector3(6.05+i*.02,23.8+i*.17,.21),Vector3(.75,.022,.02),"8a5b38",wall.basis*Basis(Vector3.BACK,.35))
+	pipe_at([Vector3(4.55,27.6,.16),Vector3(4.55,23.4,.16)],.045,"cfcabd")
+	pipe_at([Vector3(7.7,27.6,.16),Vector3(7.7,23.4,.16)],.04,"b7b2a4")
+	hang("meter_dial",4.1,24.5,.14)
+	# 문 앞 받침돌과 파란 화분 상자
+	b(1.95,23.42,.42,1.5,.16,.55,"s#908c81")
+	b(3.35,23.62,.40,.30,.62,.34,"s#6c6f70")
+	b(7.0,23.45,.45,2.0,.30,.42,"s#55524c")
+	for i in 3:
+		b(6.35+i*.62,23.70,.45,.54,.18,.32,"2f6fa8")
+		for k in 26:
+			card(wall*Vector3(6.12+i*.62+dice.randf()*.46,23.80+dice.randf()*.16,.33+dice.randf()*.24),Vector3(.03,.10,.006),["4f7a38","6a9148"][k%2],Basis.from_euler(Vector3(dice.randf_range(-.6,.6),dice.randf()*TAU,0)))
+	for x: float in [1.4,2.5,3.35,6.3,7.0,7.7]:
+		feet.append(wall*Vector3(x,23.4,.5))
+
+# 붉은 골함석 단층집 앞면. 뒤로 회색 골판 이층이 올라선다. x는 동쪽 끝에서 서쪽으로
+func red_shop() -> void:
+	const L := 8.35
+	b(L*.5,24.3,.05,L,3.9,.10,"6#82553d")
+	b(L*.5,26.95,.05,L,1.4,.10,"r#aeb2ae")
+	b(L*.5,22.9,.10,L,1.0,.16,"s#77736a")
+	# 단층 지붕의 앞 끝
+	piece(wall*Vector3(L*.5,26.30,.30),Vector3(L+.2,.05,.95),"6#6d4a3e",wall.basis*Basis(Vector3.RIGHT,.12))
+	b(L*.5,26.20,.76,L+.2,.12,.05,"5b3a30")
+	# 푸른 커튼이 비치는 넓은 창
+	b(3.55,24.55,.12,1.95,1.25,.08,"6b4a33")
+	b(3.55,24.55,.16,1.80,1.10,.03,"2f4350")
+	for i in 11:
+		b(2.72+i*.166,24.55,.175,.05,1.06,.012,["3a5060","2c3f4d"][i%2])
+	b(3.55,24.55,.19,.05,1.12,.03,"6b4a33")
+	b(3.55,23.85,.20,2.05,.06,.18,"6b4a33")
+	# 문간과 살창 미닫이
+	b(5.75,24.45,.11,1.75,2.15,.05,"33261f")
+	for k in 2:
+		b(5.33+k*.84,24.40,.15,.80,2.0,.04,"4a3527")
+		for j in 5:
+			b(5.03+k*.84+j*.15,24.40,.18,.028,1.85,.025,"76573c")
+	b(5.75,25.62,.35,2.3,.06,.62,"4d332a")
+	b(5.75,23.42,.36,1.7,.16,.52,"s#908c81")
+	b(7.45,24.55,.12,.95,.75,.07,"6b4a33")
+	b(7.45,24.55,.16,.82,.62,.03,"55625e")
+	# 튀어나온 회색 창고
+	b(1.05,24.55,.38,.86,2.5,.62,"6#6e6f70")
+	b(1.05,25.86,.40,.95,.05,.74,"57595a")
+	b(2.05,24.6,.13,.42,1.5,.06,"d5cfbd")
+	for i in 3:
+		b(1.92+i*.13,24.6,.17,.035,1.5,.03,"4a3527")
+	hang("meter_box",6.95,25.2,.14,"c4c6c0")
+	pipe_at([Vector3(8.2,26.1,.14),Vector3(8.2,23.4,.14)],.04,"9f6a55")
+	for x: float in [.7,1.1,1.5,5.2,6.3]:
+		feet.append(wall*Vector3(x,23.4,.42))
+
+# 울타리 너머로 자란 어린 나무
+func sapling() -> void:
+	var root := Vector3(325.2,22.2,-250.75)
+	for i in 5:
+		var way := Vector3(dice.randf_range(-.5,.5),1.,dice.randf_range(-.35,.35))
+		var tip := root+Vector3(way.x*1.3,3.4+dice.randf()*.9,way.z*1.3)
+		span(root,tip,.03,.03,"6a5a42")
+		for k in 85:
+			var p := root.lerp(tip,dice.randf_range(.45,1.05))+Vector3(dice.randf_range(-.38,.38),dice.randf_range(-.15,.25),dice.randf_range(-.38,.38))
+			card(p,Vector3(.045,.10,.006),["5d7f3b","76964c","4b6b31"][k%3],Basis.from_euler(Vector3(dice.randf_range(-1.2,.5),dice.randf()*TAU,0)))

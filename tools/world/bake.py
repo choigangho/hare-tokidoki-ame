@@ -68,11 +68,17 @@ import tea_lane
 import gate_lane
 import hill_end
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+import school_road
 # [구역 E11]
+import shrine_corner
+import corner_east
+import shrine_back
 # [구역 E14]
+import east_street
 # [구역 E15]
 # [구역 E35]
 # [구역 E42]
+import shrine_west
 # [구역 끝]
 import summit
 import west_view
@@ -207,8 +213,12 @@ def read(path, *, street=False, scatter=False):
                 for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+                pos,normals,uv,triangles = school_road.cut(m['name'],pos,normals,uv,triangles)
                 # [구역 E11]
+                for area in (shrine_corner.AREA,shrine_corner.STAIR,corner_east.AREA,shrine_back.ENDCUT):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
                 # [구역 E14]
+                pos = east_street.lower(m['name'],pos)
                 # [구역 E15]
                 # [구역 E35]
                 # [구역 E42]
@@ -349,6 +359,7 @@ def read(path, *, street=False, scatter=False):
         yield from port_steps.paving()
         yield from car_park.paving()
         yield from plaza.paving()
+        yield from school_road.road()
         yield from port_road.paving()
         yield from grove_steps.steps()
         yield from gym_stairs.lane_pads()
@@ -635,6 +646,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             canopy(groups)
             parts = list(read(path))
             shrine_lane.raze(parts)
+            corner_east.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -652,6 +664,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
                 # [구역 E11]
                 # [구역 E14]
+                pos,normal,uv,triangles = east_street.clear(name,pos,normal,uv,triangles)
                 # [구역 E15]
                 # [구역 E35]
                 # [구역 E42]
@@ -667,6 +680,8 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 # [구역 E35]
                 # [구역 E42]
                 # [구역 끝]
+            # E11은 모든 묶음의 옛 옹벽을 걷으므로 위 갈래 밖에 둔다.
+            triangles = shrine_back.clear(name,pos,corner_east.clear(name,pos,shrine_corner.clear(name,pos,triangles)))
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
             pos = shop_steps.seat_b2380(name,pos)
@@ -813,6 +828,7 @@ def build_glb(dest, groups):
     avenue_shops.trim(groups)
     avenue_corner.trim(groups)
     hill_terrace.trim(groups)
+    east_street.trim(groups)
     for (i,j,kind), parts in sorted(groups.items()):
         if kind not in slots:
             slots[kind] = len(materials)
@@ -941,11 +957,17 @@ def bake(tmp):
     gate_lane.plants(trees)
     hill_end.plants(trees)
     # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    school_road.plants(trees)
     # [구역 E11]
+    shrine_corner.plants(trees)
+    corner_east.plants(trees)
+    shrine_back.plants(trees)
     # [구역 E14]
+    east_street.plants(trees)
     # [구역 E15]
     # [구역 E35]
     # [구역 E42]
+    shrine_west.plants(trees)
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
