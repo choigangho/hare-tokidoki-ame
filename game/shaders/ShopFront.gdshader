@@ -36,7 +36,7 @@ void fragment() {
 		bump = (s-.5)*.75*show;
 		col *= mix(1.,.62+.45*smoothstep(0.,.35,s),show);
 		float rust = smoothstep(.36,.47,drip*.75+fine*.25)*smoothstep(1.5,.0,q.y);
-		col = mix(col,vec3(.17,.085,.045),rust*.6);
+		col = mix(col,vec3(.17,.115,.080),rust*.24);
 		rough = .55;
 	} else if (kind==1) {
 		float g = max(groove(q.x+.17,.91,.006),groove(q.y+.12,.61,.006));
