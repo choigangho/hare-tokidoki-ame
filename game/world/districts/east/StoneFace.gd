@@ -124,10 +124,12 @@ static func wall(parent: Node3D,village: Node3D,feet: Array,tops: Array,side: fl
 	# 줄눈 속의 어두운 흙
 	var back := SurfaceTool.new()
 	back.begin(Mesh.PRIMITIVE_TRIANGLES)
-	back.set_color(Color("2f2b24"))
+	# 배가 나온 돌은 틈을 흙으로 얕게 메워 멀리서 검은 그물처럼 보이지 않게 한다.
+	back.set_color(Color("564d40" if dome>0. else "2f2b24"))
+	var sunk := -.036 if dome>0. else -.055
 	for i in range(1,run.size()):
-		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),-.055),spot.call(Vector2(run[i-1],tops[i-1].y),-.055),
-			spot.call(Vector2(run[i],tops[i].y),-.055),spot.call(Vector2(run[i],feet[i].y-.3),-.055)]
+		var q := [spot.call(Vector2(run[i-1],feet[i-1].y-.3),sunk),spot.call(Vector2(run[i-1],tops[i-1].y),sunk),
+			spot.call(Vector2(run[i],tops[i].y),sunk),spot.call(Vector2(run[i],feet[i].y-.3),sunk)]
 		var out := normal_at(feet,i,side)
 		back.set_normal(out)
 		for k: int in ([0,1,2,0,2,3] if (q[1]-q[0]).cross(q[2]-q[0]).dot(out)<0. else [0,2,1,0,3,2]):
@@ -238,9 +240,9 @@ static func stone(st: SurfaceTool,cell: PackedVector2Array,spot: Callable,side: 
 	var rings := []
 	var profile := [[.008,-.055,.36],[.017,-.008,.70],[.052,.75,1.]]
 	if dome>0.:
-		# 모서리가 둥글게 닳고 배가 나온 돌. 줄눈이 넓고 깊다.
+		# 모서리가 둥글게 닳고 배가 나온 돌. 줄눈은 좁게 둔다.
 		bulge = rng.randf_range(.035,.075)*dome
-		profile = [[.020,-.055,.30],[.036,-.022,.52],[.075,.38,.80],[.17,.72,.96],[.33,.94,1.]]
+		profile = [[.006,-.055,.42],[.018,-.018,.62],[.058,.38,.84],[.17,.72,.96],[.33,.94,1.]]
 	for step: Array in profile:
 		var row := []
 		for p: Vector2 in ring:
@@ -370,7 +372,7 @@ static func weeds(parent: Node3D,feet: Array,tops: Array,side: float,count: int,
 	node.visibility_range_end = 32.
 	parent.add_child(node)
 
-# 굵은 알갱이가 보이는 화강암. 흰 장석, 검은 운모, 분홍 알갱이를 땅의 자리로 뿌리고 멀어지면 평균색으로 녹인다.
+# 굵은 알갱이가 보이는 화강암. 흰 장석, 검은 운모, 누르스름한 알갱이를 땅의 자리로 뿌리고 멀어지면 평균색으로 녹인다.
 static func speckle(village: Node3D) -> ShaderMaterial:
 	if skins.has("speckle") and is_instance_valid(skins["speckle"]):
 		return skins["speckle"]
@@ -380,7 +382,9 @@ uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat
 varying vec3 at;
 varying vec3 face;
 varying vec3 tone;
+varying float stone;
 void vertex() {
+	stone = COLOR.a;
 	at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face = abs(normalize(mat3(MODEL_MATRIX)*NORMAL));
 	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
@@ -397,16 +401,16 @@ vec3 chips(vec2 p,out float bump) {
 	}
 	float k = toss(mine+91.);
 	bump = k<.24 ? 0. : .5+.5*k;
-	return k<.20 ? vec3(.52,.51,.51) : (k<.45 ? vec3(1.10,.94,.85) : (k<.75 ? vec3(.98,.96,.93) : vec3(1.34,1.32,1.28)));
+	return k<.20 ? vec3(.69,.69,.70) : (k<.45 ? vec3(1.02,.98,.95) : (k<.75 ? vec3(.98,.98,.97) : vec3(1.22,1.22,1.21)));
 }
 void fragment() {
 	vec2 p = face.y>.6 ? at.xz : (face.x>face.z ? at.zy : at.xy);
 	float bump;
-	vec3 fleck = chips(p*175.,bump);
-	float px = max(length(dFdx(at)),length(dFdy(at)))*175.;
-	float fade = 1.-smoothstep(.8,2.8,px);
+	vec3 fleck = chips(p*130.,bump);
+	float px = max(length(dFdx(at)),length(dFdy(at)))*130.;
+	float fade = (1.-smoothstep(.45,1.9,px))*stone;
 	float broad = texture(grain,p*.31).r+texture(grain,p.yx*.83+.37).r;
-	vec3 col = tone*mix(vec3(.95,.945,.93),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
+	vec3 col = tone*mix(vec3(.965,.965,.96),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
 	float worn = texture(grain,p*.09+.21).r;
 	col *= clamp(.66+.9*broad,.62,1.25)*(.82+.9*worn);
 	ALBEDO = col;
@@ -417,7 +421,7 @@ void fragment() {
 	vec3 r1 = cross(sy,NORMAL);
 	vec3 r2 = cross(NORMAL,sx);
 	float det = dot(sx,r1);
-	vec3 slope = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)*.0011;
+	vec3 slope = sign(det)*(dFdx(bump)*r1+dFdy(bump)*r2)*.0007;
 	NORMAL = normalize(mix(NORMAL,normalize(abs(det)*NORMAL-slope),fade));
 }"""
 	var mat := ShaderMaterial.new()

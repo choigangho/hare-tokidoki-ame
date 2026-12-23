@@ -1,0 +1,105 @@
+shader_type spatial;
+// 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
+// UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일
+uniform int kind;
+uniform float rust = 0.;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D timber : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D skin : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float size = 1.;
+varying flat float seed;
+varying vec3 paint;
+
+void vertex() {
+	seed = CUSTOM0.a;
+	paint = OUTPUT_IS_SRGB ? pow(CUSTOM0.rgb,vec3(1./2.2)) : CUSTOM0.rgb;
+}
+
+// 그림의 평균 색으로 나누어 무늬만 남긴다. 칠한 색이 그대로 지켜진다.
+vec3 pattern(sampler2D map,vec2 q) {
+	return texture(map,q).rgb/max(textureLod(map,vec2(.5),12.).rgb,vec3(.02));
+}
+
+void fragment() {
+	vec3 col = paint;
+	vec2 q = UV;
+	float soil = COLOR.a;
+	float fine = pattern(grain,UV2*1.9+seed).g;
+	float broad = pattern(grain,UV2.yx*.23+.37).g;
+	// 벽을 타고 내린 물자국. 위아래로 길게 늘인다.
+	float streak = pattern(grain,vec2(UV2.x*2.6,UV2.y*.11)+seed).g;
+	float thin = pattern(grain,vec2(UV2.x*9.,UV2.y*.37)+.21).g;
+	float rough = .8;
+	float shine = .5;
+	float metal = 0.;
+	if (kind==0 || kind==7) {
+		if (kind==7) {
+			// seed 에 골 사이 간격이 들어 있다. 화소보다 가는 골은 평균 어둡기로 돌아간다.
+			float px = max(fwidth(UV2.x),.0005);
+			float near = abs(fract(UV2.x/seed+.5)-.5)*seed;
+			float line = 1.-smoothstep(.006-px*.5,.006+px*.5,near);
+			col *= 1.-.55*mix(.012/seed,line,clamp(1.7-px*2.4/seed,0.,1.));
+		}
+		col *= mix(1.,fine,.22)*mix(1.,broad,.45);
+		rough = .50+.22*(fine-1.);
+		metal = .12;
+	} else if (kind==1) {
+		vec3 t = pattern(timber,q*vec2(.55,1.35)+vec2(seed*7.13,seed*3.7));
+		float line = pattern(timber,q*vec2(.9,6.)+seed).g;
+		col *= mix(vec3(1.),t,.62)*mix(1.,line,.40)*mix(1.,broad,.3);
+		// 볕과 비에 칠이 닳아 회갈색 맨나무가 드러난다.
+		float worn = smoothstep(1.02,1.35,line*.55+fine*.45+soil*.16);
+		col = mix(col,vec3(dot(col,vec3(.34)))*vec3(1.45,1.36,1.24)+.012,worn*.55);
+		rough = .82;
+	} else if (kind==2) {
+		col *= pattern(skin,q/size)*mix(1.,broad,.4);
+		NORMAL_MAP = texture(relief,q/size).rgb;
+		NORMAL_MAP_DEPTH = 1.2;
+		rough = .52;
+	} else if (kind==3) {
+		col *= mix(vec3(1.),pattern(skin,q/size),1.25)*mix(1.,fine,.30)*mix(1.,broad,.85);
+		NORMAL_MAP = texture(relief,q/size).rgb;
+		NORMAL_MAP_DEPTH = 1.1;
+		rough = .93;
+		shine = .3;
+	} else if (kind==4) {
+		col *= mix(1.,broad,.25);
+		rough = .58;
+	} else if (kind==8) {
+		// 윤나는 큰 타일. 지붕의 빛이 희미하게 비친다.
+		col *= mix(1.,broad,.16)*mix(1.,fine,.05);
+		rough = .34;
+		shine = .5;
+	} else if (kind==5) {
+		vec2 c = q/.021;
+		vec2 w = vec2(sin(c.x*2.1+sin(c.y*1.3)*1.7),sin(c.y*2.3+sin(c.x*1.1)*1.9));
+		float show = clamp(1.6-max(fwidth(c.x),fwidth(c.y))*1.4,0.,1.);
+		NORMAL_MAP = vec3(.5+.30*w*show,1.);
+		NORMAL_MAP_DEPTH = 1.;
+		col *= mix(1.,broad,1.1)*(1.+.22*w.x*w.y*show);
+		rough = .16;
+	} else {
+		col *= mix(1.,fine,.14)*mix(1.,streak,.25);
+		rough = .95;
+		shine = .2;
+	}
+	// 턱 아래와 바닥 가까이의 물때. 줄무늬로 갈라져 내린다.
+	float mark = clamp(soil*1.35-.42+(streak-1.)*1.5+(thin-1.)*.8,0.,1.);
+	col *= 1.-.52*smoothstep(0.,.75,mark);
+	if (rust>0.) {
+		float hot = clamp((soil-.52)*2.2+(thin-1.)*1.5+(fine-1.)*1.0,0.,1.)*rust;
+		// 못 자리와 흠집의 작은 녹
+		float chip = smoothstep(1.24,1.34,fine*.62+thin*.38+soil*.05)*rust;
+		hot = max(hot,chip*.8);
+		col = mix(col,pow(mix(vec3(.050,.022,.012),vec3(.17,.066,.026),clamp(fine-.4,0.,1.)),vec3(OUTPUT_IS_SRGB ? 1./2.2 : 1.)),hot*.85);
+		rough = mix(rough,.95,hot);
+		metal *= 1.-hot;
+	}
+	if (!FRONT_FACING) col *= .6;
+	ALBEDO = col;
+	ROUGHNESS = clamp(rough+.25*mark,.05,1.);
+	METALLIC = metal;
+	SPECULAR = shine;
+}

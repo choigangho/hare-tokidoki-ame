@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform bool ball_net = false;
+uniform vec3 paint = vec3(.052,.111,.095);
 varying vec2 fence_uv;
 
 void vertex(){
@@ -17,6 +18,6 @@ void fragment(){
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.46,1.12,max(w.x,w.y)));
 	if (cover<.47) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	ALBEDO = ball_net ? vec3(.137,.146,.135) : vec3(.052,.111,.095);
+	ALBEDO = ball_net ? vec3(.137,.146,.135) : paint;
 	ROUGHNESS = .69;
 }

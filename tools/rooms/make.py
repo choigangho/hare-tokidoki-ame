@@ -53,11 +53,11 @@ def trace(room,lamps,sun,samples,passes):
     subprocess.run(['cc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',lib,HERE/'light.c','-lm','-lpthread'],check=True)
     code = ctypes.CDLL(str(lib))
     pos,uv,alb,thin = [],[],[],[]
-    flat = np.array([c['thin'] for c in room.charts])
+    flat = np.array([c['thin'] for c in room.charts]); stuck = np.array([c['decal'] for c in room.charts])
     for (obj,mat),q in room.parts.items():
         if obj in ('panes','frost') or mat in ('glass','clear','tube0','tube1','tube2','safe'):
             continue
-        t = q['t']; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0]]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
+        t = q['t']; t = t[~stuck[q['m'][t[:,0]]]]; pos.append(q['p'][t]); uv.append(q['uv2'][t]); alb.append(q['c'][t[:,0],:3]*GAIN.get(mat,1.)); thin.append(flat[q['m'][t[:,0]]])
     pos,uv,alb,thin = [np.ascontiguousarray(np.concatenate(a),dtype=d) for a,d in ((pos,'f4'),(uv,'f4'),(alb,'f4'),(thin,'u1'))]
     skip = np.array([c['key'][0] in ('panes','frost') for c in room.charts]); lit = ~np.repeat(skip,[c['w']*c['h'] for c in room.charts])
     texels = np.ascontiguousarray(room.texels[lit],dtype='f4'); owner = np.full((room.height,room.width),-1,'i4')
@@ -83,6 +83,7 @@ def main():
     room = kit.Room(); lamps,facts = plan.build(room,at); room.pack()
     room.write(path('.glb'))
     out = trace(room,lamps,plan.SUN,64 if opts.quick else opts.samples,3 if opts.quick else 6)
+    out[...,6:9] *= getattr(plan,'HAZE',1.)
     # 낮빛·등·안전등은 로그로, 해는 제곱근으로 담는다. range 는 그림마다 가장 밝은 값이다.
     tops = {}
     for name,part in (('day',slice(0,3)),('tube',slice(3,6)),('safe',9)):

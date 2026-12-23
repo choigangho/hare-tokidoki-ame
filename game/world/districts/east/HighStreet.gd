@@ -9,7 +9,7 @@ const ALONG := Vector2(.9285,-.3714)
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(264.35,77.6),
 	Vector2(265.75,77.05),Vector2(268.3,79.0),Vector2(268.93,79.02),Vector2(270.26,78.47),
 	Vector2(274.38,80.38),Vector2(279.94,82.74),Vector2(283.44,84.32),Vector2(291.54,87.62),
-	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2)]
+	Vector2(298.1,90.12),Vector2(301.93,91.83),Vector2(303.9,83.4),Vector2(302.5,83.2),Vector2(292.6,79.25),Vector2(273.4,71.3),Vector2(265.75,68.15),Vector2(262.9,67.0),Vector2(255.9,64.2),Vector2(255.15,64.5)]
 const SHUTTER := "0#b0a283"
 const STEEL := "0#8d8d84"
 const PANEL := "1#a8a498"
@@ -19,7 +19,7 @@ const LAP := "3#3b302a"
 const SLAT := "4#5a3b27"
 const PLASTER := "2#a39f93"
 const BRICK := "5#c4beb0"
-const GREEN := "2f5b4a"
+const GREEN := "24503f"
 const PIPE := "d8d6cb"
 const IRON := "3b3a36"
 const ROOF := "3d4143"
@@ -37,13 +37,9 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	paving(village,height)
 	var homes := {}
 	for house: Dictionary in world.houses:
-		if house.id in ["B2492","B2495","B2497","B2566","B2501"]:
+		if house.id in ["B2495","B2566"]:
 			homes[house.id] = house
-	corner_shop(homes.B2492)
 	stair_shop(homes.B2495)
-	tall = 1.25
-	white_shop(homes.B2497)
-	slat_house(homes.B2501)
 	tall = 1.2
 	record_row(homes.B2566)
 	tall = 1.
@@ -428,20 +424,6 @@ func stair_shop(house: Dictionary) -> void:
 	b(w-2.3,1.38,.10,.26,.36,.14,"9d3a2c")
 	close("StairSide_")
 
-# --- 그 옆: 윤나는 흰 판재와 넓은 셔터 두 짝 -------------------------------
-
-func white_shop(house: Dictionary) -> void:
-	var w := face(house,0,3.36)
-	b(w*.5,1.4,.05,w+.05,2.86,.10,GLOSS)
-	b(w*.5,4.45,.06,w+.05,3.28,.12,GLOSS)
-	b(w*.5,2.80,.10,w+.06,.07,.15,"9c998e")
-	shutter(1.36,2.02,.04,2.50,SHUTTER,.11)
-	shutter(3.38,2.02,.04,2.50,SHUTTER,.11)
-	b(.62,1.18,.11,.86,2.32,.03,STEEL)
-	for x: float in [.12,1.20,w-.13]:
-		b(x,1.4,.13,.22,2.86,.12,GLOSS)
-	close("White_")
-
 # --- 남쪽: 음반 가게와 미장 셔터집 ----------------------------------------
 
 func record_row(house: Dictionary) -> void:
@@ -491,39 +473,3 @@ func record_row(house: Dictionary) -> void:
 	cooler(x0+1.42,4.24,.28)
 	cooler(x0+2.42,4.24,.28)
 	close("Record_")
-
-# --- 기념관 자리의 목조 앞면: 세로 살, 흰 2층, 검은 기와 처마 ---------------
-
-func slat_house(house: Dictionary) -> void:
-	var whole := face(house,4,2.98)
-	# 긴 집의 서쪽 끝 4.6 m 만 다룬다.
-	var w := 4.6
-	wall.origin += wall.basis.x*(whole-w)
-	b(w*.5,2.92,.07,w,1.22,.14,SLAT)
-	b(w*.5,4.42,.05,w,1.78,.10,PLASTER)
-	b(w*.5,1.18,.03,w,2.30,.06,"4#4a3325")
-	for i in 3:
-		var x := 1.0+i*1.3
-		b(x,4.38,.12,.98,1.22,.07,"5a3f2c")
-		for side: float in [-.23,.23]:
-			b(x+side,4.38,.16,.40,1.08,.04,"8a6b4a")
-			for k in 9:
-				b(x+side,3.92+k*.115,.185,.34,.03,.02,"5d452f")
-		b(x,3.72,.18,1.1,.07,.16,"4b3526")
-	# 기와 처마
-	var tilt := wall.basis*Basis(Vector3.RIGHT,.52)
-	piece(wall*Vector3(w*.5,5.52,.38),Vector3(w+.2,.07,.95),ROOF,tilt)
-	for i in 21:
-		piece(wall*Vector3(.06+i*.224,5.565,.385),Vector3(.075,.07,.96),"4a4f51",tilt)
-	b(w*.5,5.30,.80,w+.24,.10,.07,"33383a")
-	# 아래층: 게시판, 어두운 들어간 문, 밝은 판
-	b(1.12,1.42,.09,1.3,1.42,.05,"8d6f4c")
-	for i in 5:
-		b(.72+(i%3)*.38,1.72-.55*(i/3),.12,.28,.38,.01,["d8d2bf","b8c0ba","cdb99a"][i%3])
-	b(2.55,1.14,.075,1.15,2.16,.05,"1d1916")
-	b(2.05,1.14,.12,.09,2.2,.09,"5a3f2c")
-	b(3.12,1.14,.12,.09,2.2,.09,"5a3f2c")
-	b(3.82,1.24,.10,.86,1.86,.06,"b07a45")
-	b(3.82,1.42,.14,.58,.98,.02,"d8d2bf")
-	b(2.6,2.95,.19,1.25,.34,.06,"a0653a")
-	close("Slat_")

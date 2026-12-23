@@ -15,10 +15,53 @@ float hash(vec2 c) {
 	return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);
 }
 
-// 화강석 알갱이. 화소보다 작아지면 평균 밝기로 돌아간다.
+vec2 hash2(vec2 c) {
+	return fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);
+}
+
+// 화강석 알갱이. 가장 가까운 씨앗을 찾아 모양이 제각각인 알로 나눈다. 화소보다 작아지면 평균 밝기로 돌아간다.
 float grit(vec2 q,float size) {
 	float show = clamp(1.7-max(fwidth(q.x),fwidth(q.y))/size,0.,1.);
-	return mix(.5,hash(floor(q/size)),show);
+	if (show<=0.) {
+		return .5;
+	}
+	vec2 u = q/size;
+	vec2 c = floor(u);
+	vec2 f = u-c;
+	float best = 9.;
+	float next = 9.;
+	float tone = .5;
+	float other = .5;
+	for (int y=-1;y<=1;y++) {
+		for (int x=-1;x<=1;x++) {
+			vec2 at = vec2(float(x),float(y));
+			vec2 r = at+hash2(c+at)-f;
+			float d = dot(r,r);
+			float t = hash(c+at+17.);
+			if (d<best) {
+				next = best;
+				other = tone;
+				best = d;
+				tone = t;
+			} else if (d<next) {
+				next = d;
+				other = t;
+			}
+		}
+	}
+	// 알 사이 경계를 조금 풀어 계단처럼 각지지 않게 한다.
+	float soft = max(max(fwidth(q.x),fwidth(q.y))/size,.12);
+	float edge = (sqrt(next)-sqrt(best))/soft;
+	return mix(.5,mix((tone+other)*.5,tone,clamp(edge,0.,1.)),show);
+}
+
+// 넓게 도는 밝기 차이는 부드러운 무늬로 섞는다.
+float cloud(vec2 q,float size) {
+	vec2 u = q/size;
+	vec2 c = floor(u);
+	vec2 f = u-c;
+	f = f*f*(3.-2.*f);
+	return mix(mix(hash(c),hash(c+vec2(1.,0.)),f.x),mix(hash(c+vec2(0.,1.)),hash(c+vec2(1.,1.)),f.x),f.y);
 }
 
 float line(float x,float half_width) {
@@ -36,7 +79,7 @@ void fragment() {
 	vec2 rel = g-origin;
 	vec2 across = vec2(-along.y,along.x);
 	vec2 q = vec2(dot(rel,along),dot(rel,across));
-	float speck = .55*grit(q,.013)+.45*grit(q+.37,.029);
+	float speck = .70*grit(q,.011)+.30*mix(.5,cloud(q+.37,.037),clamp(1.7-max(fwidth(q.x),fwidth(q.y))/.037,0.,1.));
 	float fine = texture(grain,q*1.7).r;
 	float broad = texture(stone,q*.17).r;
 	float side = step(2.72,abs(q.y));
@@ -75,6 +118,9 @@ void fragment() {
 	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
-	ALBEDO = col;
+	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
+	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
+	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	ROUGHNESS = mix(.74,.9,speck);
 }
