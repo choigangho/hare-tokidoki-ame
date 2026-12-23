@@ -80,11 +80,12 @@ void fragment() {
 	finish_shine = SPECULAR;
 #else
 	if (dot(VERTEX,VERTEX)<1200.) {
+		// 매끈한 칠과 쇠에는 때가 덜 앉는다.
+		float worn = mix(.25,1.,smoothstep(.40,.80,rough));
 #ifdef SKIN
-		col *= finish_tone(place,facing,.4);
-#else
-		col *= finish_tone(place,facing,1.);
+		worn *= .4;
 #endif
+		col *= finish_tone(place,facing,worn);
 	}
 	ALBEDO = col;
 	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);
