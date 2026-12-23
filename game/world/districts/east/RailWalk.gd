@@ -59,8 +59,8 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	ramps()
 	east_side()
 	finish_parts()
-	weeds(-22.,13.4,620,193)
-	weeds(20.6,EAST.y-1.,700,184)
+	weeds(-22.,13.4,1050,193)
+	weeds(20.6,EAST.y-1.,1250,184)
 
 func surface(first: float,last: float) -> void:
 	var tool := SurfaceTool.new()
@@ -239,7 +239,7 @@ func warning_boards(turn: Basis) -> void:
 	if gothic.load_dynamic_font(ProjectSettings.globalize_path("res://assets/fonts/PretendardJP-Medium.otf").simplify_path())!=OK:
 		push_error("[town] 건널목 경고판 글꼴 누락")
 	var face := spot(14.55,reach(fence,14.55)-.07,.86)
-	piece(face,Vector3(.62,.74,.02),"d88a2c",turn)
+	piece(face,Vector3(.62,.74,.02),"b8691f",turn)
 	for y: float in [-.36,.36]:
 		piece(face+turn*Vector3(0,y,.012),Vector3(.62,.02,.006),"3a3026",turn)
 	for row: Array in [["危険",.17,.26],["線路内",-.06,.13],["立入禁止",-.22,.13]]:
@@ -316,12 +316,12 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 	for i in amount:
 		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
-		if patch<rng.randf_range(-1.1,.9):
+		if patch<rng.randf_range(-1.7,.5):
 			continue
 		var out := .16+.52*rng.randf()
 		var kind := 0 if rng.randf()<.62 else (1 if rng.randf()<.45 else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
-		var size: float = rng.randf_range(.8,1.4)*[1.42,1.05,.85][kind]*(.72+.30*clampf(patch+.6,0.,1.9))
+		var size: float = rng.randf_range(.8,1.4)*[1.72,1.2,1.05][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
 		var p := spot(t,reach(fence,t)+out,.14)
 		(spots[kind] as Array).append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),p))
 	for kind in 3:
