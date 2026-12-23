@@ -350,6 +350,9 @@ func plant_groups(trees: Array) -> void:
 		if species=="kusu" and p.x==215 and p.z==-159:
 			turn = -1.1
 			extent *= Vector3(.9,1.39,.9)
+		# 육교 북쪽 광장. 사진(N198 H000)처럼 계단과 뒤쪽 집이 보이게 쉼터 녹나무를 좁히고 낮춘다.
+		if species=="kusu" and p.distance_squared_to(Vector3(245.3,11.23,-133.5))<.01:
+			extent *= Vector3(.52,.78,.52)
 		# LN039의 급한 오르막에서 잎이 눈높이에 걸리던 세 그루. 뿌리는 그대로 둔다.
 		if species in ["kusu","kaki"] and p.x>=218 and p.x<=222:
 			if p.x==220 and p.z==-147:
