@@ -242,7 +242,11 @@ def build(D, OUT, *, close_storeys=False):
         wmat = FACADE.get(o["id"], wmat)
         # 조각
         PC = []
-        if close_storeys and o["id"] == "B2361":
+        if close_storeys and o["id"] == "B2356":
+            # N240~249 윗길에서 눈높이와 처마가 가까우며 용마루까지 기와가 보인다.
+            wmat = "H_wall_wood_b"
+            PC.append(Piece(g.minimum_rotated_rectangle, "hip", 28.91, "H_roof_kawara_b", (-.74, -.673)))
+        elif close_storeys and o["id"] == "B2361":
             # N236. 윗길에서는 처마와 용마루만 보인다. 판화 공방은 아래층으로 내린다.
             # 위층 현관에 붙었던 가게 외벽과 문이 기와를 뚫지 않게 한다.
             axis = (.8667, .4989)
@@ -475,7 +479,9 @@ def build(D, OUT, *, close_storeys=False):
         # 겉 부품(창·현관·실외기·프로판·발코니) — house_dress.py(v10 make_houses 부품)
         if close_storeys and o["id"] == "B2361":  # 아래층은 Press.gd에서 마감한다.
             continue
-        house_dress.dress(M, CTX, o["id"], g, zf, z, None, eave_at, h.get("door"), old, flat, random.Random(hsh), stats)
+        dye_lane = close_storeys and o["id"] == "B2356"
+        house_dress.dress(M, CTX, o["id"], g, zf, z, None, eave_at, None if dye_lane else h.get("door"),
+                          old, flat, random.Random(hsh), stats, dye_lane=dye_lane)
     plan = json.load(open(os.path.join(HERE, "..", "mesh", "mat_plan.json")))["slots"]
     cols = {}
     for k in M.parts:

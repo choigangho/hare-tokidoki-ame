@@ -1636,7 +1636,37 @@ func check_print_row() -> void:
 			return
 	print("[town] 판화 공방 맞은편 화분과 옆집 세 단·꺾인 문 앞 왕복 통과")
 
+func check_dye_lane() -> void:
+	const Bend := preload("res://world/districts/shopping/DyeBend.gd")
+	for test: Vector3 in [Bend.POST,Vector3(1.,0.,.84),Vector3(6.85,0.,.84)]:
+		var base := Bend.frame()*test
+		var side_at := Bend.frame()*(test+Vector3.BACK*.62)
+		if not Bend.blocked(Vector2(base.x,base.z)) or Bend.blocked(Vector2(side_at.x,side_at.z)):
+			push_error("[town] 염색집 맞은편 전봇대나 석축 경계 누락")
+			failed = true
+			return
+	var axis := HareDye.ALONG.normalized()
+	var side := Vector2(-axis.y,axis.x)
+	for shift: float in [-.24,0.,.24]:
+		var path := PackedVector3Array()
+		for e: Array in HareDye.EDGE:
+			var rim := HareDye.START+axis*float(e[0])+side*float(e[2])
+			var at := rim+side*(.87+shift)
+			var h := town.walker.height_at(at)
+			if not is_finite(h) or not HareDye.blocked(rim-side*HareDye.INSET) or HareDye.blocked(at):
+				push_error("[town] 염색집 판담 경계 또는 보행면 누락 "+str(at))
+				failed = true
+				return
+			path.append(Vector3(at.x,0,at.y))
+		lookout_round_trip(path)
+		if failed:
+			return
+	print("[town] 염색집 판담 경계와 윗길 세 줄 왕복 통과")
+
 func check_bay_lane() -> void:
+	check_dye_lane()
+	if failed:
+		return
 	var hill := town.walker.hill
 	var start := Vector3(118.54,0,-84.34)
 	var end := Vector3(129.88,0,-97.09)
