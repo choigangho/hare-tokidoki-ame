@@ -46,7 +46,7 @@ func stains() -> void:
 		white.append(wall*Vector3(lerpf(6.98,10.9,i/11.),2.80,.03))
 	for i in 7:
 		foot.append(wall*Vector3(lerpf(4.48,6.76,i/6.),lerpf(.62,.16,i/6.),FRONT+.030))
-	marks.strip("cap",rim,out,1.0,1.0)
+	marks.strip("cap",rim,out,.7,.55)
 	marks.strip("foot",foot,out,.70,1.3)
 	marks.strip("cap",white,out,.8,.8)
 	for item: Array in [[2.12,2.18,.45,.62,1.1],[2.62,2.18,.55,.60,1.2],[3.06,2.20,.40,.62,1.],[4.75,2.02,.50,1.3,1.2],[5.45,2.02,.65,1.2,1.1],[6.15,2.02,.55,1.4,1.3],[6.62,2.02,.40,1.3,1.1]]:
