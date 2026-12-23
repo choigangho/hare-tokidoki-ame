@@ -2,6 +2,7 @@
 import numpy as np
 from scipy.spatial import cKDTree
 from entries import emit
+import high_street
 
 UP = np.array([0.,1.,0.])
 
@@ -127,6 +128,8 @@ def meter_cases(groups,p,n,t):
     meters = np.flatnonzero((abs(width-.24)<.001)&(abs(height-.28)<.001))
     for i in meters:
         center = q[i].mean(0)
+        if high_street.covered(center):
+            continue
         front = n[faces[i,0]]
         axes = np.stack([np.cross(UP,front),UP,front])
         depth = (q[i+1,1]-q[i+1,2])@front

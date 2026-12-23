@@ -195,10 +195,10 @@ func branch_point(walker: Walk,t: float,d: float) -> Vector3:
 	return p
 
 func crossing(walker: Walk) -> void:
-	# 난간 끝의 정지 표지. 본통에서 나오는 쪽을 본다.
+	# 난간 끝의 정지 표지 자리. 표지는 districts/east/MouthGoods.gd가 N295 사진대로 세운다.
 	stop_sign = StopMark.new()
 	add_child(stop_sign)
-	stop_sign.build(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
+	stop_sign.stand(branch_point(walker,STOP_T,STOP_D),BRANCH.normalized())
 	walker.lamp_posts.append(stop_sign.position)
 	var paint := part_material(PAINT)
 	for j in range(3):

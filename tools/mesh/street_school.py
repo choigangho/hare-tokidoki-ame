@@ -322,7 +322,7 @@ def _(p, far):
 
 
 # ---------------------------------------------------------------- 표지와 안내판
-@prop('sign_walk', '보행자 전용과 주차 금지 표지, 시간 보조판을 단 기둥. 높이 3.05 m. 앞은 +Z')
+@prop('sign_time', '보행자 전용과 주차 금지 표지, 시간 보조판을 단 기둥. 높이 3.05 m. 앞은 +Z')
 def _(p, far):
     n = 24 if far else 56; p.mat('pipe', '#ffffff', .45, .25, tex=paint('#c3c7c4', 460, 256, streak=.3, rust=.18, dirt=.4, edge=0)); p.mat('zinc', '#8b8f8e', .5, .4); p.mat('back', '#ffffff', .5, .3, tex=paint('#9a9e9c', 461, 128, streak=.4, dirt=.1)); p.mat('footing', '#ffffff', .95, tex=paint('#8f8c84', 462, 128, dirt=.5, streak=0))
     p.lathe('pipe', [(.0302, -.1), (.0302, 3.03), (.0302, 3.035), (.026, 3.05)], n=10 if far else 24, cap0=False); p.lathe('footing', [(.115, -.05), (.11, .010), (.036, .024)], n=n // 2, cap0=False, cap1=False)
@@ -384,7 +384,7 @@ def strap(p, z, r, h=.028):
     if not p.far: p.box('zinc_paint', -.018, .018, -r - .030, -r, z - h / 2, z + h / 2); p.seg('zinc_paint', (-.028, -r - .018, z), (.028, -r - .018, z), .006, n=6)
 
 
-@prop('pole_steel', '가는 강관 전봇대. 높이 9.6 m. 밑동의 노란 세로줄, 검은 케이블 덮개, 디딤 못, 통신선 걸이')
+@prop('pole_round', '가는 강관 전봇대. 높이 9.6 m. 밑동의 노란 세로줄, 검은 케이블 덮개, 디딤 못, 통신선 걸이')
 def _(p, far):
     p.far, p.N = far, 14 if far else 32; m = 6 if far else 12; tube_pole(p, far, slim, 9.6, 480)
     # 뒤쪽을 타고 오르는 반원 덮개

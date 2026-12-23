@@ -36,7 +36,7 @@
 
 ## 함께 쓰는 거리 소품
 
-실외기, 온수기, 가스통, 계량기, 환기구처럼 여러 골목에 반복되는 물건은 `game/assets/props/street/`에 있다. 이름과 설명, 크기는 그 폴더의 `street.json`에서 확인한다. 배치와 걷는 판정은 각 구역 파일에서 정한다.
+실외기, 온수기, 가스통, 계량기, 환기구처럼 여러 골목에 반복되는 물건은 `game/assets/props/street/`에 있다. 이름과 설명, 크기는 그 폴더의 `street.json`에서 확인한다. 배치와 걷는 판정은 각 구역 파일에서 정한다. 상점가 입구 소품 19가지는 `tools/mesh/street_mouth.py`에서 만들고 `MouthGoods.gd`가 놓는다. 학교 큰 계단 발치 소품 12가지는 `street_school.py`와 `StepsProps.gd`에 있다. 새 소품의 이름은 열려 있는 PR의 `street.json`과도 겹치지 않게 짓는다.
 
 ```gdscript
 var gear := HareStreetProps.new()

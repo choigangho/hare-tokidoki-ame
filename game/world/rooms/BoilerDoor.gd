@@ -35,7 +35,7 @@ func boards() -> void:
 	for side: float in [-1.,1.]:
 		piece(Vector3(side*.86,ground(side*.86)+.02,.03),Vector3(.80,.16,.07),"77736b")
 
-func leaf(tint := DOOR,high := 1.60,plate := "釜 場") -> void:
+func leaf(tint := DOOR,high := 1.60,plate := "釜 場",hand := 1.) -> void:
 	var rib := Color(tint).lightened(.07).to_html(false)
 	piece(Vector3(0,high*.5+.02,.004),Vector3(.86,high+.10,.02),"171512")
 	piece(Vector3(0,high*.5+.03,.03),Vector3(.75,high,.036),tint)
@@ -50,10 +50,10 @@ func leaf(tint := DOOR,high := 1.60,plate := "釜 場") -> void:
 	piece(Vector3(0,high+.065,.04),Vector3(.885,.06,.075),IRON)
 	piece(Vector3(0,-.03,.09),Vector3(.90,.15,.18),"8a857c")
 	for h: float in [.34,high-.28]:
-		piece(Vector3(-.37,h,.066),Vector3(.040,.12,.03),IRON)
-	piece(Vector3(.30,.90,.054),Vector3(.055,.16,.016),"8f9692")
-	piece(Vector3(.30,.94,.070),Vector3(.02,.02,.045),"a3aaa6")
-	span(Vector3(.305,.94,.090),Vector3(.195,.94,.090),.018,.018,"a3aaa6")
+		piece(Vector3(-.37*hand,h,.066),Vector3(.040,.12,.03),IRON)
+	piece(Vector3(.30*hand,.90,.054),Vector3(.055,.16,.016),"8f9692")
+	piece(Vector3(.30*hand,.94,.070),Vector3(.02,.02,.045),"a3aaa6")
+	span(Vector3(.305*hand,.94,.090),Vector3(.195*hand,.94,.090),.018,.018,"a3aaa6")
 	if plate!="":
 		piece(Vector3(0,1.28,.053),Vector3(.28,.14,.008),PAPER)
 		letter(plate,Vector3(0,1.28,.059),.09,INK,0.,14.)
@@ -64,7 +64,7 @@ static func lower() -> Node3D:
 	var room := HareRooms.frame("backstairs")
 	var out := -room.basis.z
 	door.transform = Transform3D(Basis(Vector3.UP.cross(out),Vector3.UP,out),room*Vector3(.62,0,0))
-	door.leaf("6a5a4c",1.78,"")
+	door.leaf("5e6d66",1.78,"",-1.)   # 손잡이는 난간이 없는 쪽
 	# 돌담을 헐고 낸 자리의 시멘트 테두리와 문턱
 	for side: float in [-1.,1.]:
 		door.piece(Vector3(side*.50,.93,.015),Vector3(.13,1.96,.10),"8d887d")

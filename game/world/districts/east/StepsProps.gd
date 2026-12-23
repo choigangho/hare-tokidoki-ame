@@ -56,7 +56,7 @@ func road_side() -> void:
 	stand("lamp_hook",lamp,-1.25)
 	feet.append(lamp)
 	var sign_foot := ground(237.75,-129.32,11.1)
-	stand("sign_walk",sign_foot,1.15)
+	stand("sign_time",sign_foot,1.15)
 	feet.append(sign_foot)
 	var slats := ground(236.7,-129.36,11.15)
 	stand("board_slats",slats,1.0)
@@ -83,7 +83,7 @@ func lid(key: String,x: float,z: float,yaw: float) -> void:
 # 길가의 가는 전봇대는 SchoolLine.gd의 전선이 끝나는 기둥이다. 버팀 기둥으로 밀고 석축 위 전봇대로 전선을 넘긴다.
 func poles() -> void:
 	var steel := PowerLine.steel_post()
-	gear.put("pole_steel",steel)
+	gear.put("pole_round",steel)
 	var foot := ground(234.9,-129.22,11.3)
 	var axis := foot.direction_to(steel*Vector3(0,5.6,0))
 	var side := axis.cross(Vector3.BACK).normalized()

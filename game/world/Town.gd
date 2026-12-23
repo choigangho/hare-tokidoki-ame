@@ -774,6 +774,11 @@ func _ready() -> void:
 		add_child(street_goods)
 		street_goods.build_goods(world,village,walker.height_at)
 		walker.lamp_posts.append_array(street_goods.feet)
+		var mouth_goods := preload("res://world/districts/east/MouthGoods.gd").new()
+		mouth_goods.name = "MouthGoods"
+		add_child(mouth_goods)
+		mouth_goods.build_mouth(world,walker.height_at)
+		walker.lamp_posts.append_array(mouth_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
@@ -886,7 +891,7 @@ func _ready() -> void:
 		add_child(lane_end)
 		lane_end.build_end(village,walker.height_at)
 		walker.lamp_posts.append_array(lane_end.feet)
-		HareLaneMarks.build(self)
+		HareLaneMarks.build(self,walker.height_at)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)
