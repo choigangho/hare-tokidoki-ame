@@ -16,6 +16,28 @@ static func handrail(hill: HareHill,edge: PackedVector3Array) -> void:
 				hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,.034,.034,PIPE)
 	hill.finish_tubes(posts,9)
 
+# 주계단에는 규격 미끄럼 방지띠 대신 닳은 단코와 군데군데 남은 보수 자국을 놓는다.
+static func worn_flight(hill: HareHill,lips: Array) -> void:
+	if DisplayServer.get_name()=="headless":
+		return
+	var marks := HareMarks.new(114098)
+	hill.add_child(marks)
+	for lip: Array in lips:
+		if lip[1]<184.:
+			continue
+		var back := Vector3(lip[6],0,-lip[7])
+		var a := Vector3(lip[0],lip[2],-lip[1])-back*.014
+		var b := Vector3(lip[3],lip[5],-lip[4])-back*.014
+		var down := (b-a).cross(Vector3.UP).normalized()
+		var line := PackedVector3Array([a,b])
+		marks.strip("cap",line,down,.15,marks.rng.randf_range(.62,1.07))
+		marks.strip("dust",line,Vector3.UP,.127,.86,-down,Color("c6c2b7"))
+		var at := a.lerp(b,marks.rng.randf_range(.29,.71))
+		marks.put("stain",at-Vector3.UP*.086,down,Vector2(.69,.154),.71)
+		if marks.rng.randf()<.32:
+			marks.put("crack",at-Vector3.UP*.087,down,Vector2(.32,.153),1.46)
+	marks.finish()
+
 static func bank(hill: HareHill) -> void:
 	# 왼쪽 샛길과 오른쪽 부채꼴 첫 단 사이에서 길 쪽으로 낮아진다.
 	var rim := PackedVector3Array([Vector3(171.38,29.23,-183.35),Vector3(172.65,29.18,-183.35),
@@ -46,15 +68,49 @@ static func bank(hill: HareHill) -> void:
 	vine.position = Vector3(172.63,29.03,-184.04)
 	vine.rotation.y = PI*.5
 	vine.leaves.rng.seed = 98068
-	for i in 8:
-		vine.climb(Vector3(-.54+.14*i,-.21,.065),rng.randf_range(1.3,2.46),.06,i)
-	for i in 410:
+	# 석축 위의 관목은 담 쪽으로 기운 줄기에서 갈라지고 아래로 갈수록 잎이 성기다.
+	var root := Vector3(172.46,29.06,-184.45)
+	for i in 7:
 		var theta := i*2.4
-		var y := rng.randf_range(.04,2.32)
-		var radius := (.27+.44*sin(y*1.3))*sqrt(rng.randf())
-		var tip := Vector3(cos(theta)*radius,y,radius*sin(theta)+.04)
-		var color := Color("1c3824").lerp(Color("728b43"),rng.randf()*.38+y*.19)
-		vine.heart(tip,rng.randf_range(.074,.167),color,sin(theta),cos(theta)*.82)
+		var base := root+Vector3(.18*cos(theta),-.14,.18*sin(theta))
+		var head := root+Vector3(.34*cos(theta),2.18+.86*cos(i*1.26),.38*sin(theta))
+		var joint := base.lerp(head,.46)+Vector3(-.16,0,.085*cos(theta))
+		hill.span(base,joint,.043,.042,"524638")
+		hill.span(joint,head,.026,.024,"645642")
+		for j in 7:
+			var a := theta+2.4*j
+			var branch := joint.lerp(head,j*.15)
+			var tip := branch+Vector3(.46*cos(a),.24+.17*sin(theta+j),.36*sin(a))
+			hill.span(branch,tip,.013,.012,"605238")
+			var tint := Color("193724").lerp(Color("778c46"),clampf((tip.y-29.)*.17+rng.randf_range(-.19,.14),0.,1.))
+			for k in 27:
+				var angle := k*2.4+theta
+				var r := .36*sqrt(rng.randf())
+				var p := tip+Vector3(r*cos(angle),rng.randf_range(-.21,.18),r*sin(angle))
+				vine.heart(vine.to_local(p),rng.randf_range(.083,.157),tint.lightened(rng.randf()*.085),cos(angle),sin(angle))
+	# 담 윗면의 낮은 화분. 보행 난간 바깥쪽이다.
+	# 아래쪽에서 보이는 담 모서리는 화분 밑까지 돌로 받친다.
+	var pot := Vector3(172.83,29.945,-186.83)
+	for i in 7:
+		var axis := Basis(Vector3.UP,.16+.023*sin(i*4.3))
+		hill.piece(Vector3(pot.x,27.635+.318*i,pot.z),Vector3(.69+.024*cos(i),.324,.646),"ridge_stone",axis)
+	hill.piece(Vector3(pot.x,29.74,pot.z),Vector3(.755,.102,.698),"938e80")
+	hill.piece(pot,Vector3(.55,.31,.42),"86503b")
+	hill.piece(pot+Vector3.UP*.16,Vector3(.592,.064,.456),"a06c53")
+	hill.piece(pot+Vector3.UP*.196,Vector3(.53,.012,.39),"433427")
+	# 골목 끝 담을 덮는 낮은 잎과 계단 반대편 틈에 자란 작은 수풀.
+	for center: Vector3 in [Vector3(171.71,29.53,-184.76),Vector3(172.11,29.36,-184.29),
+			Vector3(172.98,29.01,-184.33),Vector3(172.83,30.41,-186.83)]:
+		var foot := center+Vector3(.063,-.42 if center.z< -186. else -.74,-.042)
+		hill.span(foot,center,.032,.029,"524638")
+		for j in 5:
+			hill.span(foot.lerp(center,.52),center+Vector3(.31*cos(j*2.4),.16,.2*sin(j*2.4)),.014,.013,"605238")
+		for i in 160:
+			var angle := i*2.4
+			var r := sqrt(rng.randf())
+			var p := center+Vector3(.48*r*cos(angle),.37*(1.-r*r)+rng.randf_range(-.32,.18),.31*r*sin(angle))
+			var tint := Color("234127").lerp(Color("84964a"),rng.randf()*.67)
+			vine.heart(vine.to_local(p),rng.randf_range(.078,.151),tint,sin(angle),cos(angle))
 	for i in 180:
 		var d := rng.randf_range(.18,1.62)
 		var tip := Vector3(rng.randf_range(-.53,.53)-d*.22,.37-.66*d,d)
