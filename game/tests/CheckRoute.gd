@@ -172,7 +172,14 @@ func run() -> void:
 		check_shrine_east()
 		check_tea_lane()
 		check_hill_end()
+		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+		# [구역 E11]
 		check_shrine_corner()
+		# [구역 E14]
+		# [구역 E15]
+		# [구역 E35]
+		# [구역 E42]
+		# [구역 끝]
 		check_school_steps()
 		check_tile_path()
 		check_repair_shop()
@@ -1963,6 +1970,8 @@ func check_hill_end() -> void:
 			route.reverse()
 	print("[town] 언덕 동쪽 끝 스물두 단 세 줄 왕복 통과")
 
+# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+# [구역 E11]
 # 신사 북동쪽 모퉁이를 돌아 동쪽 골목까지, 모퉁이에서 신사 뒤 윗길로 오르는 열다섯 단까지 걷는다.
 func check_shrine_corner() -> void:
 	var walker := town.walker
@@ -1987,6 +1996,11 @@ func check_shrine_corner() -> void:
 					return
 				route.reverse()
 	print("[town] 신사 북동쪽 골목과 뒷길 열다섯 단 세 줄 왕복 통과")
+# [구역 E14]
+# [구역 E15]
+# [구역 E35]
+# [구역 E42]
+# [구역 끝]
 
 func check_stationery() -> void:
 	var walker := town.walker

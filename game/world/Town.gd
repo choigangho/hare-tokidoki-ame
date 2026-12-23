@@ -749,11 +749,18 @@ func _ready() -> void:
 		add_child(hill_end)
 		hill_end.build_hill_end(village,walker.height_at)
 		walker.lamp_posts.append_array(hill_end.feet)
+		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+		# [구역 E11]
 		var shrine_corner := preload("res://world/districts/east/ShrineCorner.gd").new()
 		shrine_corner.name = "ShrineCorner"
 		add_child(shrine_corner)
 		shrine_corner.build_corner(village,walker.height_at)
 		walker.lamp_posts.append_array(shrine_corner.feet)
+		# [구역 E14]
+		# [구역 E15]
+		# [구역 E35]
+		# [구역 E42]
+		# [구역 끝]
 		var big_steps := preload("res://world/districts/east/BigSteps.gd").new()
 		big_steps.name = "BigSteps"
 		add_child(big_steps)

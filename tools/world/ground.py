@@ -53,7 +53,14 @@ import shrine_lane
 import tea_lane
 import gate_lane
 import hill_end
+# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+# [구역 E11]
 import shrine_corner
+# [구역 E14]
+# [구역 E15]
+# [구역 E35]
+# [구역 E42]
+# [구역 끝]
 from shapely import contains_xy, prepare
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
@@ -270,11 +277,18 @@ def build_walk(read, tmp, plan, dest, additions):
     upper_lane.paving(z,obstacles,X0,Y0,SCALE)
     gym_lane.paving(z,obstacles,X0,Y0,SCALE)
     gate_lane.paving(z,obstacles,X0,Y0,SCALE)
-    shrine_corner.paving(z,obstacles,X0,Y0,SCALE)
     hill_end.paving(z,obstacles,X0,Y0,SCALE)
     shrine_yard.paving(z,obstacles,X0,Y0,SCALE)
     shrine_lane.paving(z,obstacles,X0,Y0,SCALE)
     tea_lane.paving(z,obstacles,X0,Y0,SCALE)
+    # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    # [구역 E11]
+    shrine_corner.paving(z,obstacles,X0,Y0,SCALE)
+    # [구역 E14]
+    # [구역 E15]
+    # [구역 E35]
+    # [구역 E42]
+    # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)
     grove_steps.paving(z,obstacles,X0,Y0,SCALE)
     car_park.block(obstacles,X0,Y0,SCALE)

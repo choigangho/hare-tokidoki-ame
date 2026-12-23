@@ -67,7 +67,14 @@ import shrine_lane
 import tea_lane
 import gate_lane
 import hill_end
+# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+# [구역 E11]
 import shrine_corner
+# [구역 E14]
+# [구역 E15]
+# [구역 E35]
+# [구역 E42]
+# [구역 끝]
 import summit
 import west_view
 import west_lane
@@ -198,8 +205,17 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
-                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA,shrine_corner.AREA,shrine_corner.STAIR):
+                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+                # [구역 E11]
+                for area in (shrine_corner.AREA,shrine_corner.STAIR):
+                    pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                # [구역 E14]
+                # [구역 E15]
+                # [구역 E35]
+                # [구역 E42]
+                # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
             if not scatter:
                 pos = port_link.grade(path.with_name("world_v11.json"),m["name"],pos)
@@ -633,10 +649,25 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 triangles = high_street.clear(name,pos,triangles)
                 triangles = upper_lane.clear(name,pos,hill_terrace.clear(name,pos,avenue_corner.clear(name,pos,avenue_shops.clear(name,pos,triangles))))
                 triangles = gate_lane.clear(name,pos,tea_lane.clear(name,pos,school_front.clear(name,pos,sando.clear(name,pos,triangles))))
+                # [구역 E06] 옛 집 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+                # [구역 E11]
+                # [구역 E14]
+                # [구역 E15]
+                # [구역 E35]
+                # [구역 E42]
+                # [구역 끝]
                 pos = high_street.lower_roof(name,pos)
             elif path.name=='SM_Story.glb':
                 triangles = high_street.open_shed(pos,triangles)
                 triangles = tea_lane.raze(pos,triangles)
+                # [구역 E06] 이야기 건물 걷어 내기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+                # [구역 E11]
+                # [구역 E14]
+                # [구역 E15]
+                # [구역 E35]
+                # [구역 E42]
+                # [구역 끝]
+            # E11은 모든 묶음의 옛 옹벽을 걷으므로 위 갈래 밖에 둔다.
             triangles = shrine_corner.clear(name,pos,triangles)
             pos = high_street.cut_bank(name,rail_lane.lower(name,pos))
             pos = camera_lane.lower(name,pos)
@@ -911,7 +942,14 @@ def bake(tmp):
     tea_lane.plants(trees)
     gate_lane.plants(trees)
     hill_end.plants(trees)
+    # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
+    # [구역 E11]
     shrine_corner.plants(trees)
+    # [구역 E14]
+    # [구역 E15]
+    # [구역 E35]
+    # [구역 E42]
+    # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
     shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())
