@@ -128,7 +128,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 
 # 두 길 사이 주택 기초의 꺾인 모서리. 바깥면만 따라 붙여 양쪽 계단 폭을 보존한다.
 static func buttress(hill: HareHill) -> void:
-	# LN053 제본소 뒤 계단. 지붕과 계단 사이로 떨어지는 가장자리를 따라간다.
+	# LN074 제본소 뒤 계단. 지붕과 계단 사이로 떨어지는 가장자리를 따라간다.
 	var edge := PackedVector3Array([Vector3(163.68,35.88,-189.35),Vector3(164.45,35.87,-189.64),
 		Vector3(165.59,35.36,-190.09),Vector3(166.36,34.85,-190.44),
 		Vector3(167.13,34.35,-190.77),Vector3(167.51,34.01,-190.94)])
@@ -141,6 +141,7 @@ static func buttress(hill: HareHill) -> void:
 				hill.span(edge[i-1]+Vector3.UP*.845,edge[i]+Vector3.UP*.845,.048,.05,"8e8d82")
 				hill.span(edge[i-1]+Vector3.UP*.33,edge[i]+Vector3.UP*.33,.029,.03,"584d43")
 		hill.finish_tubes(posts,10)
+		stair_boards(hill,edge)
 		folded_roof(hill)
 		upper_window(hill)
 		trailing_vines(hill)
@@ -158,14 +159,46 @@ static func buttress(hill: HareHill) -> void:
 
 	# 모서리 왼쪽 처마에서 내려온 빗물관이 아랫단 옆으로 꺾인다.
 	var pipes := {}
-	var bottom := Vector3(165.33,34.02,-192.12)
-	hill.tube(pipes,bottom+Vector3.UP*1.47,.042,2.94,"868988")
-	for h: float in [.42,1.79,2.76]:
-		hill.tube(pipes,bottom+Vector3.UP*h,.052,.05,"5b5851")
+	var bottom := Vector3(165.33,35.32,-192.12)
+	var top := Vector3(165.33,36.96,-192.12)
+	hill.tube(pipes,(bottom+top)*.5,.034,top.y-bottom.y,"c2c1b9")
+	for h: float in [.15,.94,1.53]:
+		hill.tube(pipes,bottom+Vector3.UP*h,.042,.033,"5b5851")
 		hill.piece(bottom+Vector3(-.07,h,-.065),Vector3(.032,.034,.15),"5b5851")
+	hill.span(top,Vector3(165.18,37.27,-192.28),.068,.068,"b1b4b0")
+	# 석축 모서리에서 윗길 배수관을 내려보낸다. 발판 위로 지나가는 이음쇠도 벽에 붙인다.
+	var run := PackedVector3Array([Vector3(163.78,35.96,-190.76),Vector3(164.9,35.67,-191.53),
+		bottom,Vector3(165.77,34.85,-192.7),Vector3(166.13,34.19,-193.59),Vector3(166.14,33.71,-193.64)])
+	hill.wall_boundary(run)
+	for i in range(1,run.size()):
+		var a := run[i-1]
+		var b := run[i]
+		var axis := (b-a).normalized()
+		var roll := atan2(-axis.x,axis.y)
+		var pitch := asin(axis.z)
+		hill.tube(pipes,(a+b)*.5,.056,a.distance_to(b)+.024,"604a42",roll,pitch)
+		hill.tube(pipes,b,.068,.093,"493b35",roll,pitch)
+		hill.tube(pipes,(a+b)*.5,.062,.034,"80796b",roll,pitch)
+		hill.span((a+b)*.5,(a+b)*.5+Vector3(-.14,0,-.12),.03,.035,"53504a")
 	hill.finish_tubes(pipes,10)
-	hill.span(bottom+Vector3.UP*2.94,Vector3(165.18,37.27,-192.28),.078,.078,"868988")
-	hill.span(bottom,Vector3(165.78,33.81,-192.75),.077,.077,"686967")
+
+# N067 225도. 손잡이 밖의 널판이 아래 기와와 계단 옆면 사이를 막는다.
+static func stair_boards(hill: HareHill,edge: PackedVector3Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67074
+	for i in range(1,edge.size()):
+		var a := edge[i-1]
+		var b := edge[i]
+		var flat := (b-a)*Vector3(1,0,1)
+		var basis := Basis.looking_at(flat)
+		var n := roundi(flat.length()/.112)
+		for j in n:
+			var tip := a.lerp(b,(j+.5)/n)+basis.x*.051+Vector3.UP*rng.randf_range(.747,.82)
+			var wood := "school_oak" if rng.randf()<.61 else "school_ash"
+			hill.piece(tip-Vector3.UP*.584,Vector3(.031,1.168,flat.length()/n-.009),wood,
+				basis*Basis(Vector3.RIGHT,rng.randf_range(-.023,.023)))
+			hill.piece(tip-basis.x*.019-Vector3.UP*.088,Vector3(.012,.013,.013),"48372a",basis)
+		hill.span(a+Vector3.UP*.685,b+Vector3.UP*.685,.038,.043,"51483f")
 
 static func surface(tint: String) -> Material:
 	var mat := StandardMaterial3D.new()
@@ -233,6 +266,17 @@ static func trailing_vines(hill: HareHill) -> void:
 				var f := j/21.
 				var at := root+Vector3(.1*sin(7.*f+i),-f*length,-.15-.04*f)
 				vine.heart(at,.136-.064*f,color,cos(j),sin(j)*.79)
+	# 널담 바깥 덩굴은 아래로 처지고, 일부 새순만 손잡이 위로 올라온다.
+	for i in 18:
+		var t := i/17.
+		var center := Vector3(167.27-2.64*t,34.95+1.48*t+.18*sin(14.*t)-.63*smoothstep(.71,1.,t),-190.25+1.09*t)
+		var radius := rng.randf_range(.26,.47)
+		var shade := Color("19341e").lerp(Color("598137"),rng.randf()*.67)
+		for j in 60:
+			var angle := 2.4*j
+			var r := radius*sqrt(rng.randf())
+			var at := center+Vector3(cos(angle)*r,rng.randf_range(-.44,.29),sin(angle)*r)
+			vine.heart(at,rng.randf_range(.052,.123),shade.lightened(.08*maxf(0.,at.y-center.y)),cos(angle),sin(angle))
 	# 낮은 지붕 모서리에서 계단 옆으로 흘러내리는 잎은 손잡이 뒤에 둔다.
 	for i in 15:
 		var start := Vector3(166.54+.111*i,34.52+.13*sin(i),-189.41-.053*i)
