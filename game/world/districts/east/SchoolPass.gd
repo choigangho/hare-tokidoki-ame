@@ -28,6 +28,7 @@ const DOOR_X := Vector3(-.9648,0,.263)
 const CONCRETE := "s#6f6b62"
 const DARK_CONCRETE := "s#5a564f"
 const GYM_BEIGE := "2#a8947c"
+const CREAM_STEEL := "cfc5a4"
 const PALE_GREEN := "8fb59a"
 const FENCE_GREEN := "3f8273"
 const RAIL_STEEL := "b4b8b8"
@@ -503,13 +504,17 @@ func yard_front() -> void:
 	for p: Vector2 in [Vector2(243.25,171.5),Vector2(243.45,173.75)]:
 		var foot := Vector3(p.x,lane_height(p.y),-p.y)
 		var turn := Basis(Vector3.UP,.09)
-		piece(foot+Vector3.UP*.62,Vector3(.46,1.36,.46),"8a846e",turn)
-		for r in 14:
+		# 줄눈이 고른 베이지 벽돌. 줄마다 반 장씩 어긋난다.
+		piece(foot+Vector3.UP*.62,Vector3(.448,1.36,.448),"6f695c",turn)
+		for r in 22:
+			var y := .012+r*.0605
 			for f in 4:
 				var face := turn*Basis(Vector3.UP,f*PI/2.)
-				for j in 2:
-					piece(foot+face*Vector3((-.118 if j==0 else .118)+(.05 if r%2 else -.05)*(.5 if j==0 else -.5),.05+r*.092,.232),Vector3(.215 if (r+j)%2 else .18,.078,.016),["a29c80","958f74","aaa48a"][(r*2+j+f)%3],face)
-		piece(foot+Vector3.UP*1.37,Vector3(.58,.13,.58),"s#aaa79f",turn)
+				var cuts := [-.23,-.077,.077,.23] if (r+f)%2 else [-.23,-.153,0.,.153,.23]
+				for j in cuts.size()-1:
+					var tint: String = ["s#b9ae92","s#b2a78a","s#beb49b","s#b5ab92"][(r*5+j*3+f)%4]
+					piece(foot+face*Vector3((cuts[j]+cuts[j+1])*.5,y,.225),Vector3(cuts[j+1]-cuts[j]-.012,.049,.012),tint,face)
+		piece(foot+Vector3.UP*1.37,Vector3(.58,.13,.58),"s#c6c5c0",turn)
 		feet.append(foot)
 	# 안쪽으로 열어 둔 문짝
 	gate_leaf(Vector3(243.55,YARD_LEVEL,-171.62),Vector3(.93,0,.36))
@@ -554,10 +559,86 @@ func yard_front() -> void:
 		b(0,y-.012,deep-.04,2.77,.045,.10,"s#97938a")
 	b(0,GYM_FLOOR+.012,.50,1.1,.02,.5,"3a3d3a")
 	# 마당 동쪽 벽: 굽도리, 가로 관, 벽기둥
-	frame(Vector3(246.9,0,-170.7),Vector3(.26,0,.9656)*-1.)
-	b(4.05,18.40,.06,8.1,.75,.16,"s#7c776c")
-	b(4.05,20.9,.10,8.0,.06,.06,"b8a68c")
-	b(5.2,18.34,.15,.34,.12,.03,"2b2a27")
+	# 북쪽 모서리에서 남쪽(문 쪽)으로 잰다.
+	frame(Vector3(244.794,0,-178.521),Vector3(.26,0,.9656))
+	b(4.05,18.34,.07,8.1,.75,.18,"s#7c776c")
+	b(5.9,18.34,.165,.34,.12,.03,"2b2a27")
+	yard_wall()
+
+# 체육관 서쪽 벽(N111): 분홍빛 도는 베이지 뿜칠 벽, 골강판 윗벽, 벽을 가로지르는 전선관과 네모 상자.
+# 게시판은 이 게임의 것이라 그대로 두고, 위층 창 아래까지만 골강판을 댄다.
+func yard_wall() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+varying vec3 at;
+uniform sampler2D grain: source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+float dice(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float wash(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(dice(i),dice(i+vec2(1,0)),f.x),mix(dice(i+vec2(0,1)),dice(i+vec2(1,1)),f.x),f.y);
+}
+void vertex() { at = VERTEX; }
+void fragment() {
+	float broad = wash(at.xy*vec2(.9,.6))*.6+wash(at.xy*vec2(2.3,1.7)+7.)*.4;
+	float thread = wash(vec2(at.x*17.,at.y*.8))*wash(vec2(at.x*3.7+3.,4.+at.y*.3));
+	// 골강판 아랫단에서 흘러내린 물때, 전선관 밑의 옅은 줄, 바닥 가까이의 이끼
+	float top = smoothstep(1.9,0.,22.86-at.y)*smoothstep(.16,.52,thread);
+	float pipe = step(at.y,21.53)*smoothstep(.9,0.,21.53-at.y)*smoothstep(.22,.55,thread)*.6;
+	float damp = smoothstep(.75,0.,at.y-18.70+broad*.35);
+	vec3 col = mix(vec3(.352,.270,.196),vec3(.430,.342,.258),broad);
+	col *= .86+.28*texture(grain,at.xy*.8).r;
+	col = mix(col,vec3(.125,.105,.075),clamp(top+pipe,0.,1.)*.62);
+	col = mix(col,vec3(.17,.17,.10),damp*.55);
+	ALBEDO = col;
+	ROUGHNESS = .94;
+	SPECULAR = .2;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("grain",grain)
+	# 학교 벽은 북쪽으로 갈수록 조금 물러난다. 줄마다 시작, 끝, 두 끝의 앞면이다.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row: Array in [[-.02,.50,.140,.145],[.50,2.17,.035,.045],[2.17,2.47,.158,.160],[2.47,5.62,.050,.065],[5.62,5.92,.178,.180],[5.92,7.60,.070,.075],[7.60,8.12,.170,.175]]:
+		sheet_face(st,Vector3(row[0],18.60,row[2]),Vector3(row[1],18.60,row[3]),22.92)
+		if row[2]>.1:
+			sheet_face(st,Vector3(row[0],18.60,.0),Vector3(row[0],18.60,row[2]),22.92)
+			sheet_face(st,Vector3(row[1],18.60,row[3]),Vector3(row[1],18.60,.0),22.92)
+	var face := MeshInstance3D.new()
+	face.name = "GymYardWall"
+	face.mesh = st.commit()
+	face.material_override = mat
+	face.transform = wall
+	add_child(face)
+	# 골강판: 넓은 골과 좁은 골이 번갈아 선다.
+	b(4.05,23.79,.13,8.2,1.72,.14,CREAM_STEEL)
+	for i in 38:
+		b(.02+i*.2175,23.79,.21,.075,1.72,.03,CREAM_STEEL)
+	b(4.05,22.90,.17,8.24,.07,.17,"776a55")
+	b(4.05,24.64,.17,8.24,.05,.17,"b9b096")
+	# 전선관과 고리, 네모 상자
+	var run := PackedFloat32Array([.25,1.3,2.32,3.4,4.5,5.77,6.8,7.85])
+	b(4.1,21.55,.215,8.0,.045,.045,"b9ab8c")
+	for x: float in run:
+		b(x,21.55,.205,.05,.085,.075,"4a443a")
+	b(5.30,21.93,.18,.62,.86,.28,GYM_BEIGE)
+	b(5.30,22.37,.19,.66,.04,.32,"8d7d66")
+	# 북쪽 모서리의 빗물 홈통. 아래쪽은 굵은 회색 관이다.
+	var low := wall*Vector3(-.06,18.05,.27)
+	var bend := wall*Vector3(-.06,20.1,.27)
+	drain_pipe(bend,wall*Vector3(-.06,26.6,.27),.052,[.28,.62],"b3a07e")
+	drain_pipe(low,bend,.066,[.5,.97],"85878a")
+
+func sheet_face(st: SurfaceTool,a: Vector3,c: Vector3,top: float) -> void:
+	var n := (c-a).cross(Vector3.UP).normalized()
+	var up := Vector3(0,top-a.y,0)
+	for v: Vector3 in [a,a+up,c+up,a,c+up,c]:
+		st.set_normal(n)
+		st.add_vertex(v)
 
 func gate_leaf(hinge: Vector3,way: Vector3) -> void:
 	var u := way.normalized()
