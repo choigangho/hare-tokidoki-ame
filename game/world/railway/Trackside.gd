@@ -28,11 +28,15 @@ func build(house: Dictionary) -> void:
 	var mid := length_m*.5
 	piece(Vector3(mid,3.98,.39),Vector3(length_m,3.47,1.16),"dddcd4")
 	piece(Vector3(mid,5.74,.37),Vector3(length_m+.15,.14,1.37),"a49e93")
+	for x: float in [7.35,9.78]:
+		piece(Vector3(x,4.17,1.),Vector3(1.78,1.58,.046),"837f78")
+		for side: float in [-.426,.426]:
+			piece(Vector3(x+side,4.17,1.031),Vector3(.811,1.49,.027),"444d55")
 	var upper_x := 12.93
 	piece(Vector3(upper_x,4.33,1.),Vector3(3.61,1.48,.087),"514f4c")
 	for j in 4:
 		piece(Vector3(upper_x+(j-1.5)*.88,4.33,1.055),Vector3(.81,1.34,.029),"444d55" if j%2 else "56616a")
-	piece(Vector3(upper_x,3.57,1.04),Vector3(3.74,.077,.23),"b7b2a8")
+	piece(Vector3(upper_x,3.57,1.04),Vector3(3.74,.057,.13),"b7b2a8")
 	finish_parts()
 
 func brick_face(left: float,right: float) -> void:
@@ -107,21 +111,60 @@ func porch(end: float) -> void:
 	var mid := (end+8.95)*.5
 	var w := end-8.95
 	piece(Vector3(mid,.48,.19),Vector3(w,3.34,.3),"ede9de")
-	for x: float in [9.67,10.8,11.93,13.44,14.55]:
+	for x: float in [9.67,10.8]:
 		piece(Vector3(x,.53,.367),Vector3(1.1,1.82,.05),"b7b5ab")
 		piece(Vector3(x,.35,.403),Vector3(1.,1.36,.033),"6b7476")
 		piece(Vector3(x,1.24,.403),Vector3(1.,.3,.033),"545f65")
 	piece(Vector3(mid,2.15,.49),Vector3(w,.22,.98),"e4e1d9")
 	for j in 2:
 		piece(Vector3(mid,-1.37+j*.19,.72-j*.17),Vector3(w,.76,1.44-j*.34),"bcb3a0")
-	for x: float in [12.48,end-.19]:
-		piece(Vector3(x,.57,.88),Vector3(.38,3.13,.44),"eae9e2")
-	for j in 6:
-		var x := 8.95+w*(j+.5)/6.
-		piece(Vector3(x,-.66,.83),Vector3(w/6.,.29,.12),"eeeae1")
-		span(Vector3(x-w/12.,-.53,.83),Vector3(x+w/12.,-.11,.83),.06,.068,"eeeae1")
-		span(Vector3(x-w/12.,-.11,.83),Vector3(x+w/12.,-.53,.83),.06,.068,"eeeae1")
-	piece(Vector3(mid,-.09,.83),Vector3(w,.077,.14),"eeeae1")
+	# N251에서 본 끝칸은 작은 고창과 벽돌 기둥 사이로 뒤벽이 보인다.
+	piece(Vector3(11.22,.57,.88),Vector3(.34,3.13,.44),"eae9e2")
+	piece(Vector3(11.86,.29,.38),Vector3(.7,1.84,.06),"876349")
+	piece(Vector3(11.86,.33,.42),Vector3(.59,1.61,.04),"b4a594")
+	for x: float in [12.90,13.42]:
+		piece(Vector3(x,.77,.38),Vector3(.52,.43,.06),"a19c91")
+		piece(Vector3(x,.77,.42),Vector3(.466,.369,.03),"444d55")
+	piece(Vector3(12.48,1.42,.41),Vector3(.29,.17,.14),"837f78")
+	piece(Vector3(12.48,1.34,.49),Vector3(.34,.06,.15),"514f4c")
+	# 벽돌 모서리의 안쪽 마감과 흰 기둥 옆 문선.
+	piece(Vector3(8.962,.59,.681),Vector3(.021,3.25,.683),"ede9de")
+	piece(Vector3(12.24,.29,.442),Vector3(.072,1.87,.105),"876349")
+	var jamb := end-1.82
+	piece(Vector3(end-.86,.53,.63),Vector3(1.72,3.24,.76),"ede9de")
+	piece(Vector3(end-.86,-.81,.64),Vector3(1.72,.37,.78),"777671")
+	piece(Vector3(jamb,.59,.98),Vector3(.32,3.06,.24),"514f4c")
+	for i in 35:
+		piece(Vector3(jamb,-.88+.086*i,.99),Vector3(.332,.079,.249),["ae796b","a6705e","ad7b70","936455"][i%4])
+	piece(Vector3(jamb,2.105,.99),Vector3(.357,.068,.267),"a19c91")
+	for i in 8:
+		piece(Vector3(end-.19,2.29+.048*i,.997),Vector3(.35,.022,.065),"837f78")
+	for bay: Vector2 in [Vector2(8.95,11.22),Vector2(11.22,jamb)]:
+		var width := (bay.y-bay.x)/3.
+		for j in 3:
+			var x := bay.x+width*j
+			piece(Vector3(x+width*.5,-.63,.87),Vector3(width,.39,.12),"eeeae1")
+			span(Vector3(x,-.12,.87),Vector3(x+width*.5,-.45,.87),.06,.068,"eeeae1")
+			span(Vector3(x+width*.5,-.45,.87),Vector3(x+width,-.12,.87),.06,.068,"eeeae1")
+			piece(Vector3(x+width,-.28,.87),Vector3(.055,.35,.12),"eeeae1")
+		piece(Vector3((bay.x+bay.y)*.5,-.09,.87),Vector3(width*3.,.077,.14),"eeeae1")
+
+	# 바퀴가 건물 모서리에 닿지 않도록 세워 둔 두 개의 녹색 콘.
+	var cone := CylinderMesh.new()
+	cone.top_radius = .026
+	cone.bottom_radius = .15
+	cone.height = .63
+	cone.radial_segments = 12
+	cone.material = part_material("09935d")
+	# 측구 덮개와 마당 사이로 하늘이 비치지 않게 포장 밑면을 잇는다.
+	piece(Vector3(end+.86,-1.08,.84),Vector3(2.,.25,1.72),"514f4c")
+	for z: float in [.35,.81]:
+		var bottom := Vector3(end+.23,-.85,z)
+		piece(bottom,Vector3(.37,.045,.37),"125f49")
+		var marker := MeshInstance3D.new()
+		marker.mesh = cone
+		marker.position = bottom+Vector3.UP*.33
+		add_child(marker)
 
 func floor_at(flat: Vector2) -> float:
 	var p := to_local(Vector3(flat.x,position.y,flat.y))
@@ -133,6 +176,8 @@ func blocked(flat: Vector2) -> bool:
 	var p := to_local(Vector3(flat.x,position.y,flat.y))
 	if p.x>.72 and p.x<1.94:
 		return p.z>=-.2 and p.z<.44
+	if p.x>15.46 and p.x<16.07 and p.z>.06 and p.z<1.1:
+		return true
 	return p.x>-.14 and p.x<15.65 and p.z>=-.2 and p.z<(1.57 if p.x>8.95 else 1.28)
 
 func drain(length_m: float) -> void:
@@ -156,12 +201,12 @@ static func guard(rail: HareStructure,a: Vector3,b: Vector3,i: int) -> bool:
 		rail.piece(b+Vector3.UP*.35,Vector3(.092,.77,.092),"a7a9a4")
 		rail.piece(b+Vector3.UP*.05,Vector3(.18,.13,.18),"777671")
 	rail.span(a+Vector3.UP*.61,b+Vector3.UP*.61,.073,.255,"adb1af")
-	# 전봇대 옆 이음에만 빗물이 흐른 자국과 볼트가 남았다.
-	if b.x>205. and b.x<209.:
+	# 전봇대와 학교 진입로 옆 이음에 빗물이 흐른 자국과 볼트가 남았다.
+	if (b.x>205. and b.x<209.) or b.x>223.:
 		var normal := a.direction_to(b).cross(Vector3.DOWN).normalized()
 		var face := normal*.041
-		for j in 5:
-			var center := a.lerp(b,.95-.013*j*j-.042*sin(i*3.7+j))+face
+		for j in (12 if b.x>223. else 5):
+			var center := a.lerp(b,.95-(.006 if b.x>223. else .013)*j*j-.042*sin(i*3.7+j))+face
 			var length_m := .011+.069*pow(absf(sin(1.71*i+4.49*j)),3.)
 			rail.piece(center+Vector3.UP*(.715-length_m*.5),Vector3(.019,length_m,.012),"956145",Basis.looking_at(normal))
 		for y: float in [.556,.684]:

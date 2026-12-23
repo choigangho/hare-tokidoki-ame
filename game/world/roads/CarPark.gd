@@ -87,7 +87,11 @@ func skin(a0: float,a1: float,rows: Array,plain: bool,rough: float,label: String
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = st.commit()
-	node.material_override = surface(plain)
+	var mat := surface(plain)
+	if label == "OldStones":
+		mat.set_shader_parameter("rock_dark",Vector3(.31,.19,.14))
+		mat.set_shader_parameter("rock_light",Vector3(.62,.52,.45))
+	node.material_override = mat
 	add_child(node)
 
 func top_line(a: float) -> float:
@@ -126,7 +130,25 @@ func white_wall() -> void:
 func old_stones() -> void:
 	var foot := func(a: float) -> float: return ground(a,-4.6)-.3
 	var high := func(a: float) -> float: return lerpf(10.95,12.62,smoothstep(-13.,-9.4,a))
-	skin(-13.2,.78,[[foot,-4.62],[high,-5.22]],false,.045,"OldStones")
+	skin(-13.2,.78,[[foot,-4.62],[high,-5.04]],false,.045,"OldStones")
+	# N251에서 보이는 담 서단. 턱은 주차장 뒤 충돌선 안에 둔다.
+	for j in 9:
+		var x := -8.6+j*.47
+		b(x,ground(x,-4.6)+.09,-4.59,.466,.36,.2,"2#99907c")
+	var vines := RandomNumberGenerator.new()
+	vines.seed = 251
+	for i in 48:
+		var x := vines.randf_range(-11.1,-8.25)
+		var h := vines.randf_range(.3,2.65)-.39*(x+10.)
+		var y := ground(x,-4.6)
+		var prev := Vector3(x,y,-4.48)
+		for j in 9:
+			var t := h*(j+1)/9.
+			var pt := Vector3(x+.17*sin(t*5.+i),y+t,-4.5-.083*t)
+			bar(prev,pt,.015,TWIG)
+			b(pt.x,pt.y,pt.z,.103,.067,.09,["79613e","736844","91694e","524b32"][(i+3*j)%4])
+			prev = pt
+		b(x,y+.05,-4.5,.18,.14,.14,"55572b")
 	var ledge := func(a: float) -> float: return ground(a,-4.)+1.12
 	var ledge_back := func(a: float) -> float: return ledge.call(a)+.03
 	skin(-2.4,.55,[[foot,-3.98],[ledge,-4.08],[ledge_back,-4.9]],false,.03,"Ledge")
