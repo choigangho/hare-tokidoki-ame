@@ -34,13 +34,12 @@ func build(target: Node3D) -> void:
 		probe.blend_distance = 5.
 		probe.update_mode = ReflectionProbe.UPDATE_ONCE
 		# 화면 전체에 씌우는 그늘 판은 찍지 않는다.
-		probe.cull_mask = ALL&~(HareCover.ONLY_HERE|HareCover.SCREEN)
+		probe.cull_mask = ALL&~HareCover.SCREEN
 		probe.reflection_mask = 0
 		# 하늘빛은 환경에서 그대로 받고 비침만 이 상자가 맡는다.
 		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 		add_child(probe)
 		probes.append(probe)
-	town.camera.cull_mask = ALL&~HareCover.ONLY_HERE
 	var count := finish.apply(target)
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	shelter()
@@ -48,7 +47,7 @@ func build(target: Node3D) -> void:
 func shelter() -> void:
 	var cover := HareCover.new()
 	add_child(cover)
-	var map := await cover.take(finish.airy,finish.clear)
+	var map := await cover.take(town,finish.airy)
 	if map and is_inside_tree():
 		finish.set_cover(map,Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0))
 

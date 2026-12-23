@@ -21,9 +21,8 @@ var ways: Texture2D
 var ways_area := Vector4()
 var codes: Dictionary = {}
 var restore: Array = []
-# 비를 막지 않는 잎과, 깊이에 찍히지 않지만 비는 막는 유리. 비를 가리는 지붕을 찾을 때 따로 다룬다.
+# 비를 막지 않는 잎과 얇은 겹. 비를 가리는 지붕을 찾을 때 뺀다. 유리 지붕은 비를 막으므로 넣지 않는다.
 var airy: Array[GeometryInstance3D] = []
-var clear: Array[GeometryInstance3D] = []
 var leafy := false
 var glassy := false
 
@@ -91,11 +90,7 @@ func apply(root: Node) -> int:
 						restore.append([shape,-2-i,old])
 						shape.surface_set_material(i,fresh)
 					count += 1
-		if glassy and not leafy:
-			var box := (node.global_transform*node.get_aabb()).size
-			if minf(box.x,box.z)>.6:
-				clear.append(node)
-		elif leafy or count==before:
+		if leafy or (count==before and not glassy):
 			airy.append(node)
 	return count
 
