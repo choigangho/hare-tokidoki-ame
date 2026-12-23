@@ -15,6 +15,18 @@ const VIEWS := {
 		dark=[Vector3(12.1,1.56,4.55),Vector3(14.3,1.15,1.2)],
 		bench=[Vector3(4.6,1.35,3.4),Vector3(3.0,.85,4.7)],
 	},
+	stairs={
+		shoes=[Vector3(-6.75,1.0,2.2),Vector3(-7.9,.65,2.1)],
+		board=[Vector3(-6.2,1.56,7.4),Vector3(-7.85,1.45,7.5)],
+		door=[Vector3(-5.05,1.44,.7),Vector3(-4.2,.9,8.)],
+		out=[Vector3(-4.4,1.56,7.6),Vector3(-5.9,.7,.0)],
+		first=[Vector3(-3.0,1.56,8.2),Vector3(-1.2,1.3,2.)],
+		landing=[Vector3(-2.7,6.40,.9),Vector3(-.9,7.2,5.)],
+		second=[Vector3(-2.2,4.60,6.4),Vector3(-7.,3.9,1.2)],
+		third=[Vector3(-2.4,8.20,7.4),Vector3(-6.6,7.4,1.2)],
+		down=[Vector3(-1.3,11.80,5.2),Vector3(-2.4,8.8,1.)],
+		fourth=[Vector3(-6.6,11.80,5.4),Vector3(-1.2,11.3,7.8)],
+	},
 	kiriya={
 		front=[Vector3(4.0,1.56,.75),Vector3(2.9,1.15,4.6)],
 		owner=[Vector3(3.95,1.5,3.9),Vector3(1.4,1.25,1.7)],

@@ -102,7 +102,7 @@ static void shade(int i){
   for(int a=0;a<g;a++) for(int b=0;b<g;b++){ float u=(a+uni(&s))/g,v=(b+uni(&s))/g,r=sqrtf(u),p=6.2831853f*v,z=sqrtf(1-u),d[3]; for(int k=0;k<3;k++) d[k]=t1[k]*r*cosf(p)+t2[k]*r*sinf(p)+n[k]*z;
     if(!trace(o,d,1e6f,&h,0)) continue; int t=h.tri; const float*q=V+t*9; float e1[3],e2[3],m[3]; for(int k=0;k<3;k++){e1[k]=q[3+k]-q[k];e2[k]=q[6+k]-q[k];}
     m[0]=e1[1]*e2[2]-e1[2]*e2[1];m[1]=e1[2]*e2[0]-e1[0]*e2[2];m[2]=e1[0]*e2[1]-e1[1]*e2[0];
-    if(dot(m,d)>0){ if(!THIN[t]&&h.t<.25f) back++; if(!THIN[t]) continue; }
+    if(dot(m,d)>0){ if(!THIN[t]&&h.t<2.f) back++; if(!THIN[t]) continue; }
     const float*uv=TUV+t*6; float w0=1-h.u-h.v; int x=(int)((uv[0]*w0+uv[2]*h.u+uv[4]*h.v)*W),y=(int)((uv[1]*w0+uv[3]*h.u+uv[5]*h.v)*H);
     if(x<0)x=0; if(x>=W)x=W-1; if(y<0)y=0; if(y>=H)y=H-1; const float*L=light+(y*W+x)*10; const float*c=ALB+t*3;
     /* 전구 바로 옆 갓 안쪽은 작고 아주 밝아서 드물게 맞으면 얼룩이 된다. 되비침에서는 밝기를 눌러 준다 */

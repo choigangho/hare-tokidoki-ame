@@ -5,6 +5,8 @@ const GRAIN := "res://assets/textures/cc0/Wood098/Wood098_1K-JPG_Color.jpg"
 # 재질 이름: [무늬, 윤기, 비침이 번지는 정도]
 # 실내에만 쓰는 그리기 층
 const INSIDE := 1<<15
+# glTF 를 읽어 만든 면의 압축 형식
+const FORMAT := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 const LOOKS := {
 	plank=[5,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
@@ -72,9 +74,15 @@ func build(key: String) -> bool:
 		for row: Array in facts.bulbs:
 			bulbs.append(Vector4(row[0],row[1],row[2],1))
 		bulbs.resize(6)
+		var wins := PackedVector4Array()
+		for row: Array in facts.get("wins",[]):
+			wins.append(Vector4(row[0],row[1],row[2],row[3]))
+		wins.resize(8)
 		put("shop",true)
 		put("boxes",boxes)
 		put("bulbs",bulbs)
+		put("wins",wins)
+		put("warm",Vector3(1.,.74,.42) if facts.kind=="shop" else Vector3.ONE)
 		put("high",Vector4(0,0,facts.top,1))
 	return true
 
@@ -89,14 +97,11 @@ func school_windows() -> void:
 	put("pane",Vector2(windows[0][0],width))
 	put("west",Vector4(hall[0][0]-(gap-hall_width)*.5,gap,hall_width,hall.size()))
 
-func skin(key: String,shared: Dictionary) -> Material:
-	if glows.has(key):
-		return glows[key]
+static func material(key: String) -> Material:
 	if key.begins_with("tube") or key=="safe":
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		glow.disable_fog = true
-		glows[key] = glow
 		return glow
 	var mat := ShaderMaterial.new()
 	if key in ["pane","frost","glass","clear"]:
@@ -108,10 +113,18 @@ func skin(key: String,shared: Dictionary) -> Material:
 		mat.set_shader_parameter("kind",look[0])
 		mat.set_shader_parameter("gloss",look[1])
 		mat.set_shader_parameter("blur",look[2])
-		for map: String in shared:
-			mat.set_shader_parameter(map,shared[map])
+	return mat
+
+func skin(key: String,shared: Dictionary) -> Material:
+	if glows.has(key):
+		return glows[key]
+	var mat := material(key)
 	glows[key] = mat
-	skins.append(mat)
+	if mat is ShaderMaterial:
+		if mat.shader==preload("res://shaders/Room.gdshader"):
+			for map: String in shared:
+				mat.set_shader_parameter(map,shared[map])
+		skins.append(mat)
 	return mat
 
 func put(key: String,value: Variant) -> void:
@@ -132,7 +145,7 @@ func refresh() -> void:
 	put("day",Vector3(day_color.r,day_color.g,day_color.b))
 	put("sun",Vector3(sun_color.r,sun_color.g,sun_color.b))
 	put("tube",Vector3(white[0],white[1],white[2]))
-	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp else 0.))
+	put("safe",Vector3(spare[0],spare[1],spare[2])*(1.9 if dark_lamp and glows.has("safe") else 0.))
 	put("lit",Vector4(float(lights),float(lights),float(not dark_lamp),0))
 	put("wet",a[5])
 	put("gain",GAIN)
@@ -141,8 +154,9 @@ func refresh() -> void:
 			continue
 		var glow: StandardMaterial3D = glows["tube%d" % i]
 		var on: bool = not dark_lamp if i==2 else lights
-		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind=="school" else Color(3.4,2.5,1.45)) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
-	(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*2.8 if dark_lamp else Color(.10,.02,.015)
+		glow.albedo_color = (Color(3.,3.,2.9) if facts.kind!="shop" else Color(3.4,2.5,1.45)) if on else Color(.62,.63,.60)*(.05 if i==2 else 1.)
+	if glows.has("safe"):
+		(glows.safe as StandardMaterial3D).albedo_color = Color(spare[0],spare[1],spare[2])*2.8 if dark_lamp else Color(.10,.02,.015)
 
 func look_from(world_eye: Vector3) -> void:
 	var local := global_transform.affine_inverse()*world_eye

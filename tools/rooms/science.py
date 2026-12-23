@@ -458,7 +458,7 @@ def microscope(r,x,y,z,yaw):
 
 
 def plant(r,x,y,z,s):
-    rng = np.random.default_rng(int(x*100))
+    rng = np.random.default_rng(abs(int(x*100)))
     r.lathe('paint',x,y,z,[(.055*s,0),(.078*s,.13*s),(.086*s,.13*s),(.086*s,.15*s),(.074*s,.15*s),(.070*s,.135*s),(.001,.135*s)],'a4694a',16)
     r.thin = True
     for i in range(22):

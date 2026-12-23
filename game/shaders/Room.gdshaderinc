@@ -13,6 +13,8 @@ uniform vec2 pane = vec2(0.);     // 창 시작, 폭
 uniform bool shop = false;        // 학교가 아닌 작은 방
 uniform vec4 boxes[2];            // 방 둘의 x·z 처음과 끝
 uniform vec4 bulbs[6];            // 매단 등의 자리
+uniform vec4 wins[8];             // z=0 벽의 창. x·y 처음과 끝
+uniform vec3 warm = vec3(1.);     // 등 색
 
 vec4 lamps(vec3 p) {
 	if(shop)
@@ -27,16 +29,27 @@ float band(float x,float a,float b,float w) {
 // 작은 방의 비침. 벽은 고르게, 매단 등은 둥근 빛으로 비친다.
 vec3 lamplight(vec3 p,vec3 ray,float soft) {
 	int i = p.z>boxes[1].y ? 1 : 0;
-	vec3 seen = i==1 ? safe*.05 : day*.03+tube*.09*smoothstep(-.6,.5,ray.y);
+	vec3 seen = i==1 ? safe*.05 : day*.03+tube*lit.x*.09*smoothstep(-.6,.5,ray.y);
 	if(i==1)
 		return seen;
+	if(ray.z<-.001 && p.z>.02) {
+		vec3 hit = p-ray*p.z/ray.z;
+		float s = .02+soft*min(length(hit-p),4.)*.55;
+		for(int k=0;k<8;k++) {
+			vec4 w = wins[k];
+			if(w.z<=w.x) continue;
+			float across = smoothstep(w.x-s,w.x+s,hit.x)*(1.-smoothstep(w.z-s,w.z+s,hit.x));
+			float along = smoothstep(w.y-s,w.y+s,hit.y)*(1.-smoothstep(w.w-s,w.w+s,hit.y));
+			seen += day*.9*across*along;
+		}
+	}
 	for(int k=0;k<6;k++) {
 		if(bulbs[k].w<.5) continue;
 		vec3 to = bulbs[k].xyz-p;
 		float far = length(to);
 		float r = .035+soft*.30*min(far,2.5);
 		float off = length(cross(ray,to));
-		seen += tube*vec3(1.,.74,.42)*step(0.,dot(ray,to))*(1.-smoothstep(r*.35,r*1.25,off))*3.*(.0035/(r*r+.0018));
+		seen += tube*lit.x*warm*step(0.,dot(ray,to))*(1.-smoothstep(r*.35,r*1.25,off))*3.*(.0035/(r*r+.0018));
 	}
 	return seen;
 }

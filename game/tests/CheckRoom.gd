@@ -24,7 +24,7 @@ func check(ok: bool,text: String) -> void:
 # 격자에서 길을 찾아 실제 걷기 함수로 따라간다.
 func path(from: Vector2,to: Vector2) -> PackedVector2Array:
 	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(-10,-2,170,95)
+	grid.region = Rect2i(-80,-2,240,97)
 	grid.cell_size = Vector2(.1,.1)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
@@ -56,7 +56,10 @@ func run() -> void:
 	town.add_child(town.camera)
 	town.add_child(rooms)
 	rooms.build(town)
-	await science()
+	# 재질을 미리 준비하는 조각이 치워진 뒤부터 센다.
+	for i in 8:
+		await process_frame
+	await school()
 	await kiriya()
 	quit(1 if failed else 0)
 
@@ -73,26 +76,62 @@ func come(key: String,index: int,label: String) -> void:
 # 방 안에서 그 문을 보고 나간다.
 func go(index: int,before: int,label: String) -> void:
 	var gate: Dictionary = HareRooms.PLACES[rooms.place].gates[index]
-	rooms.stand(Vector3(flat().x,0,flat().y),-(gate.face as Vector3))
+	rooms.stand(Vector3(flat().x,rooms.foot_in(),flat().y),-(gate.face as Vector3))
 	check(rooms.action()==["leave",index],label+"에서 나가기")
 	await rooms.leave(index)
 	await process_frame
 	check(not rooms.inside() and get_node_count()==before and town.walker.eye==gate.at+Vector3(0,Walk.EYE,0),"나오면 실내 노드 0개, "+label+" 밖에 섬")
 
 # 모든 방향으로 밀어 밖으로 새지 않는지 본다.
-func push(spots: Array[Vector2],bounds: Rect2) -> void:
+func push(spots: Array[Vector2],bounds: Rect2,height := 0.) -> void:
 	var leaked := false
 	for spot in spots:
 		for i in 16:
-			rooms.stand(Vector3(spot.x,0,spot.y),Vector3(1,0,0))
+			rooms.stand(Vector3(spot.x,height,spot.y),Vector3(1,0,0))
 			for k in 240:
 				rooms.move(Vector3.RIGHT.rotated(Vector3.UP,i*TAU/16.),1./60.)
 			leaked = leaked or not bounds.has_point(flat())
 	check(not leaked,"벽 밖으로 새지 않음")
 
-func science() -> void:
+# 현관에서 신발장을 지나 4층까지 올라 지학실에 갔다가 되돌아 나온다.
+func school() -> void:
 	var before := get_node_count()
-	await come("science",0,"학교 현관")
+	await come("stairs",0,"학교 현관")
+	var porch := flat()
+	walk(Vector2(-6.8,2.6),"안쪽 신발장")
+	walk(Vector2(-4.7,3.6),"발판")
+	walk(Vector2(-4.7,4.6),"마루")
+	walk(Vector2(-6.4,7.4),"안내판 앞")
+	for floor_index in 3:
+		walk(Vector2(-1.,4.7),"%d층 계단 앞" % (floor_index+1))
+		walk(Vector2(-1.,1.9),"오르는 중")
+		walk(Vector2(-1.,.75),"%d층 위 계단참" % (floor_index+1))
+		walk(Vector2(-2.7,.75),"돌아서기")
+		walk(Vector2(-2.7,4.8),"%d층" % (floor_index+2))
+		check(absf(rooms.foot_in()-[3.04,6.64,10.24][floor_index])<.01,"%d층 마루 높이 %.2f" % [floor_index+2,rooms.foot_in()])
+		walk(Vector2(-5.2,2.9),"%d층 창가" % (floor_index+2))
+	push([Vector2(-5.2,2.9),Vector2(-1.2,5.0),Vector2(-3.,6.),Vector2(-1.5,7.9)],Rect2(-7.9,0,7.8,9.05),10.24)
+	check(absf(rooms.foot_in()-10.24)<.01,"4층 난간을 넘지 않음")
+	walk(Vector2(-1.45,7.9),"4층 방화문")
+	var gate: Dictionary = HareRooms.PLACES.stairs.gates[1]
+	rooms.stand(Vector3(flat().x,10.24,flat().y),-(gate.face as Vector3))
+	check(rooms.action()==["leave",1],"방화문으로 지학실 복도에 가기")
+	await rooms.leave(1)
+	check(rooms.place=="science" and rooms.action().is_empty(),"지학실 복도에 섬")
+	science()
+	rooms.stand(Vector3(flat().x,0,flat().y),Vector3(-1,0,0))
+	check(rooms.action()==["leave",0],"방화문으로 계단에 가기")
+	await rooms.leave(0)
+	check(rooms.place=="stairs" and absf(rooms.foot_in()-10.24)<.01,"4층 계단 홀에 섬")
+	for floor_index in [2,1,0]:
+		walk(Vector2(-2.7,4.7),"내려가는 계단 앞")
+		walk(Vector2(-2.7,.75),"계단참")
+		walk(Vector2(-1.,.75),"돌아서기")
+		walk(Vector2(-1.,4.8),"%d층" % (floor_index+1))
+	walk(porch,"현관문")
+	await go(0,before,"현관문")
+
+func science() -> void:
 	var home := flat()
 	walk(Vector2(.9,6.4),"뒷문")
 	walk(Vector2(1.6,2.2),"사진부 자리")
@@ -113,7 +152,6 @@ func science() -> void:
 	walk(home,"방화문")
 	push([Vector2(2.1,.5),Vector2(10.5,1.2),Vector2(12.4,4.4),Vector2(14.2,7.9),Vector2(.9,6.4)],Rect2(-.8,0,15.9,9.))
 	walk(home,"다시 방화문")
-	await go(0,before,"방화문")
 
 func kiriya() -> void:
 	var before := get_node_count()

@@ -1,10 +1,16 @@
 class_name HareRooms extends Node3D
 ## 실내 드나들기. 밖에 있을 때는 실내 모형이 하나도 없다.
 const Walk := preload("res://player/Walk.gd")
-# 방 기준틀의 원점과 x 쪽, 드나드는 문들: 밖에 서는 자리와 닿는 거리, 안에 서는 자리와 바라보는 쪽(방 좌표)
+# 방 기준틀의 원점과 x 쪽, 드나드는 문들: 밖에 서는 자리와 닿는 거리, 안에 서는 자리와 바라보는 쪽(방 좌표).
+# 밖이 아니라 다른 방으로 이어지는 문은 to 에 방과 그 방의 문 번호를 적는다.
 const PLACES := {
 	science={origin=Vector3(230.821,34.3,-211.700),along=Vector3(.27319,0,.96196),gates=[
-		{at=Vector3(230.6,23.94,-217.22),reach=1.3,enter=Vector3(-.15,0,7.95),face=Vector3(1,0,-.12)},
+		{to=["stairs",1],enter=Vector3(-.15,0,7.95),face=Vector3(1,0,-.12)},
+	]},
+	# 1층 현관과 4층 방화문
+	stairs={origin=Vector3(230.821,24.06,-211.700),along=Vector3(.27319,0,.96196),gates=[
+		{at=Vector3(230.6,23.94,-217.22),reach=1.3,enter=Vector3(-5.05,-.12,.72),face=Vector3(.02,0,1)},
+		{to=["science",0],enter=Vector3(-1.45,10.24,7.9),face=Vector3(-1,0,-.1)},
 	]},
 	# 앞문은 육교 계단 쪽, 뒷문은 큰길 쪽 골함석 문
 	kiriya={origin=Vector3(261.22,3.50,-83.70),along=Vector3(.52867,0,.84883),gates=[
@@ -21,6 +27,8 @@ var place := ""
 var outside_mask := 0
 var busy := false
 var veil: ColorRect
+# 미리 준비한 재질. 놓으면 셰이더를 다시 준비해야 하므로 계속 들고 있는다.
+var kept: Array[Material] = []
 
 func build(target: Node3D) -> void:
 	town = target
@@ -33,6 +41,36 @@ func build(target: Node3D) -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.hide()
 	layer.add_child(veil)
+	warm_up()
+
+## 방 재질을 눈에 안 보이는 크기로 몇 장 그려 셰이더를 미리 준비한다. 처음 들어갈 때 멈추지 않게 한다.
+func warm_up() -> void:
+	var cards: Array[MeshInstance3D] = []
+	for key: String in ["wood","pane","tube0"]:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO,Vector3(0,.0004,0),Vector3(.0004,0,0)])
+		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK,Vector3.BACK,Vector3.BACK])
+		arrays[Mesh.ARRAY_COLOR] = PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE])
+		arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
+		arrays[Mesh.ARRAY_TEX_UV2] = PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
+		var mesh := ArrayMesh.new()
+		# 방 모형(glTF)과 꼭짓점 형식이 같아야 같은 셰이더를 쓴다.
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},HareRoom.FORMAT)
+		var mat := HareRoom.material(key)
+		mesh.surface_set_material(0,mat)
+		kept.append(mat)
+		var card := MeshInstance3D.new()
+		card.mesh = mesh
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.position = Vector3(0,0,-.5)
+		town.camera.add_child(card)
+		cards.append(card)
+	for i in 4:
+		await get_tree().process_frame
+	for card in cards:
+		if is_instance_valid(card):
+			card.queue_free()
 
 func inside() -> bool:
 	return room!=null
@@ -94,6 +132,14 @@ func leave(index := 0) -> void:
 	veil.modulate.a = 0.
 	await shade(1.)
 	var gate: Dictionary = PLACES[place].gates[index]
+	if gate.has("to"):
+		drop_room()
+		if load_room(gate.to[0]):
+			var next: Dictionary = PLACES[gate.to[0]].gates[gate.to[1]]
+			stand(next.enter,next.face)
+		busy = false
+		await shade(0.)
+		return
 	var out: Vector3 = room.basis*-(gate.face as Vector3)
 	drop_room()
 	var walker: Walk = town.walker
@@ -110,7 +156,7 @@ func leave(index := 0) -> void:
 ## 방 좌표의 자리에 세운다.
 func stand(at: Vector3,face: Vector3) -> void:
 	var walker: Walk = town.walker
-	walker.foot_y = room.position.y+floor_at(Vector2(at.x,at.z))
+	walker.foot_y = room.position.y+floor_at(Vector2(at.x,at.z),at.y)
 	var spot := room.transform*at
 	walker.eye = Vector3(spot.x,walker.foot_y+Walk.EYE,spot.z)
 	walker.speed = Vector2.ZERO
@@ -122,15 +168,29 @@ func stand(at: Vector3,face: Vector3) -> void:
 func local_eye() -> Vector3:
 	return room.transform.affine_inverse()*town.walker.eye
 
-func floor_at(flat: Vector2) -> float:
+# 그 자리의 바닥 높이. 여러 층이 겹친 방에서는 지금 발 높이에서 한 단 안쪽으로 오를 수 있는 가장 높은 바닥이다.
+func floor_at(flat: Vector2,foot := foot_in()) -> float:
+	if room.facts.has("floors"):
+		var best := -INF
+		for r: Array in room.facts.floors:
+			if r[4]<=foot+STEP and r[4]>best and flat.x>=r[0] and flat.x<=r[2] and flat.y>=r[1] and flat.y<=r[3]:
+				best = r[4]
+		return best
 	if not room.facts.has("step"):
 		return 0.
 	var s: Array = room.facts.step
 	return float(s[4]) if flat.x>s[0] and flat.x<s[2] and flat.y>s[1] and flat.y<s[3] else 0.
 
+func foot_in() -> float:
+	return town.walker.foot_y-room.position.y
+
 func blocked(flat: Vector2) -> bool:
+	var foot := foot_in()
 	for list: Array in [room.facts.solids,room.facts.walls,[room.facts.door] if room.door and not room.opened else []]:
 		for r: Array in list:
+			# 뒤에 높이를 적은 것은 그 층에서만 막는다.
+			if r.size()>4 and (foot+STEP>r[5] or foot+1.6<r[4]):
+				continue
 			var near := Vector2(clampf(flat.x,r[0],r[2]),clampf(flat.y,r[1],r[3]))
 			if near.distance_squared_to(flat)<RADIUS*RADIUS:
 				return true
@@ -170,6 +230,8 @@ func action() -> Array:
 		for key: String in PLACES:
 			var gates: Array = PLACES[key].gates
 			for i in gates.size():
+				if not gates[i].has("at"):
+					continue
 				var at: Vector3 = gates[i].at
 				if absf(walker.foot_y-at.y)<.6 and Vector2(walker.eye.x-at.x,walker.eye.z-at.z).length()<gates[i].reach:
 					return ["enter",key,i]
@@ -180,7 +242,7 @@ func action() -> Array:
 	var doors: Array = PLACES[place].gates
 	for i in doors.size():
 		var enter_at: Vector3 = doors[i].enter
-		if flat.distance_to(Vector2(enter_at.x,enter_at.z))<.8 and ahead.dot(doors[i].face)<.2:
+		if absf(foot_in()-enter_at.y)<.6 and flat.distance_to(Vector2(enter_at.x,enter_at.z))<.8 and ahead.dot(doors[i].face)<.2:
 			return ["leave",i]
 	for s: Array in room.facts.switches:
 		var way := Vector2(s[3],s[4])
