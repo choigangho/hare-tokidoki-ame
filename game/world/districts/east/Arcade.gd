@@ -370,7 +370,8 @@ func columns(height: Callable) -> void:
 	var tubes := {}
 	var spots := []
 	for s: float in SOUTH_POSTS:
-		spots.append(Vector3(s,0,SOUTH))
+		# 찻집 어귀의 기둥은 흰 벽기둥보다 길 쪽에 선다(N269 H180).
+		spots.append(Vector3(s,0,SOUTH-(.52 if is_equal_approx(s,8.7) else 0.)))
 	for s: float in NORTH_POSTS:
 		spots.append(Vector3(s,0,NORTH-.05))
 	for spot: Vector3 in spots:
@@ -381,7 +382,7 @@ func columns(height: Callable) -> void:
 			continue
 		p.y = y
 		feet.append(p)
-		column(tubes,p,saved.origin.y+EAVE-y,saved.basis.z*(-1. if spot.z>0 else 1.))
+		column(tubes,p,saved.origin.y+maxf(EAVE,roof_at(spot.z)-.04)-y,saved.basis.z*(-1. if spot.z>0 else 1.))
 	wall = Transform3D.IDENTITY
 	finish_tubes(tubes,12)
 	close("ArcadePosts_")
