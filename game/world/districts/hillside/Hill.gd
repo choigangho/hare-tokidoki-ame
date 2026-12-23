@@ -331,8 +331,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				# 바위 옆은 나무 난간을 끊고 배수 턱만 잇는다.
 				fence(points.slice(0,-12))
 				var drain := edge_of(points.slice(-13))
-				wall_boundary(drain)
-				curb_run(drain,false)
+				SchoolLanding.gutter(self,drain)
 				continue
 			if record.lane=="sea_bend":
 				fence(points.slice(0,-17),false,false,false,false,true)

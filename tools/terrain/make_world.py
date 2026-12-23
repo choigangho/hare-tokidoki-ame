@@ -197,6 +197,11 @@ def main():
             else:
                 m_ = (s >= t0 - 1e-6) & (s <= t1 + 1e-6)
                 edges_t = _stairs.step_edges(s[m_], A[m_, 2], t0, t1, z0, z1, n)
+            # N060·061. 아래 세 단을 지나면 긴 참이 있고 다시 짧은 단이 이어진다.
+            # 위아래 접점과 단수는 보존하고 난간과 보행 지도에도 같은 경계선을 넘긴다.
+            if e["id"] == "LN036" and n == 47:
+                edges_t[-11:-1] = [45.22,45.55,45.86,46.16,46.49,46.81,47.10,48.27,48.64,48.991]
+                sg["edges_t"] = edges_t.tolist()
             def nrm_at(t):                                                    # 단 경계선 방향: 그 자리 가운데선 접선의 수직(앞뒤 단이 같은 선을 나눠 씀 → 쐐기 틈 없음)
                 q0, q1 = ls.interpolate(max(t - 0.3, 0)), ls.interpolate(min(t + 0.3, ls.length))
                 tv = np.array([q1.x - q0.x, q1.y - q0.y]); tv /= max(np.linalg.norm(tv), 1e-9); return np.array([-tv[1], tv[0]]) * 4
