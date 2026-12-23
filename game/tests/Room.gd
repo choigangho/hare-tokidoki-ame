@@ -36,6 +36,17 @@ const VIEWS := {
 		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
 		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
 	},
+	gym={
+		door=[Vector3(-1.89,1.41,8.7),Vector3(-1.6,.9,12.6)],
+		lost=[Vector3(-2.3,1.41,10.3),Vector3(-.3,.8,10.0)],
+		into=[Vector3(-.6,1.56,12.),Vector3(14.,2.2,8.)],
+		hall=[Vector3(1.2,1.56,15.6),Vector3(20.,3.2,5.)],
+		windows=[Vector3(12.6,1.56,12.4),Vector3(10.,4.8,.0)],
+		east=[Vector3(8.,1.56,9.1),Vector3(25.3,3.6,9.1)],
+		west=[Vector3(20.,1.56,6.),Vector3(.0,2.6,11.)],
+		store=[Vector3(.6,1.56,14.7),Vector3(-3.0,.7,16.4)],
+		tables=[Vector3(11.,1.56,13.4),Vector3(15.6,.8,17.2)],
+	},
 }
 
 func _initialize() -> void:

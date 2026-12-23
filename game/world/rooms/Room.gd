@@ -8,7 +8,7 @@ const INSIDE := 1<<15
 # glTF 를 읽어 만든 면의 압축 형식
 const FORMAT := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 const LOOKS := {
-	plank=[5,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
+	plank=[5,.62,.16],panel=[5,.16,.35],line=[0,.62,.16],plankbox=[1,.5,.2],lino=[2,.7,.15],slab=[4,.12,.4],board=[3,0.,0.],plaster=[4,0.,0.],paint=[7,.25,.3],
 	wood=[1,.42,.22],worn=[6,.38,.22],seat=[6,.45,.18],metal=[0,.9,.22],steel=[0,2.2,.10],stone=[15,.5,.16],
 	chalk=[8,.10,.4],pic=[8,.10,.3],cork=[10,0.,0.],felt=[9,0.,0.],card=[0,0.,0.],paper=[0,0.,0.],
 	cloth=[9,0.,0.],cloth2=[9,0.,0.],leaf=[0,.35,.3],leather=[10,.5,.25],lens=[0,2.5,.02],gloss=[0,1.1,.06],
@@ -84,7 +84,19 @@ func build(key: String) -> bool:
 		put("wins",wins)
 		put("warm",Vector3(1.,.74,.42) if facts.kind=="shop" else Vector3.ONE)
 		put("high",Vector4(0,0,facts.top,1))
+		if facts.kind=="gym":
+			hall_lights()
 	return true
+
+# 체육관 마루에 비칠 창과 등의 자리
+func hall_lights() -> void:
+	var rows := PackedVector4Array()
+	for row: Array in facts.rows:
+		rows.append(Vector4(row[0],row[1],row[2],row[3]))
+	put("arena",true)
+	put("rows",rows)
+	put("levels",Vector4(facts.glass[0],facts.glass[1],facts.glass[2],facts.glass[3]))
+	put("hang",Vector4(facts.hang[0],facts.hang[1],facts.hang[2],facts.hang[3]))
 
 func school_windows() -> void:
 	var windows: Array = facts.windows

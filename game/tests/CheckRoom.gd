@@ -21,10 +21,13 @@ func check(ok: bool,text: String) -> void:
 	print("[room] ","통과 " if ok else "실패 ",text)
 	failed += int(not ok)
 
+# 길을 찾을 넓이. 10cm 칸으로 적는다.
+var region := Rect2i(-80,-2,240,97)
+
 # 격자에서 길을 찾아 실제 걷기 함수로 따라간다.
 func path(from: Vector2,to: Vector2) -> PackedVector2Array:
 	var grid := AStarGrid2D.new()
-	grid.region = Rect2i(-80,-2,240,97)
+	grid.region = region
 	grid.cell_size = Vector2(.1,.1)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.update()
@@ -61,6 +64,7 @@ func run() -> void:
 		await process_frame
 	await school()
 	await kiriya()
+	await gym()
 	quit(1 if failed else 0)
 
 # 바깥 문 앞에 세우고 그 문으로 들어간다.
@@ -171,3 +175,23 @@ func kiriya() -> void:
 	await come("kiriya",0,"霧屋 앞문")
 	walk(store,"앞문에서 뒷문까지")
 	await go(1,before,"뒷문")
+
+# 앞마당 유리문으로 들어가 경기장을 돌고 창고까지 본 뒤 나온다.
+func gym() -> void:
+	region = Rect2i(-38,-2,295,188)
+	var before := get_node_count()
+	await come("gym",0,"체육관 유리문")
+	var porch := flat()
+	check(absf(rooms.foot_in()+.15)<.01,"신 신는 바닥 높이 %.2f" % rooms.foot_in())
+	walk(Vector2(-1.0,10.0),"우산 통 앞")
+	walk(Vector2(-1.6,12.2),"게시판 앞")
+	walk(Vector2(1.2,12.),"경기장")
+	walk(Vector2(12.65,9.1),"가운데")
+	walk(Vector2(24.6,8.2),"비상문")
+	walk(Vector2(15.6,15.6),"식탁 앞")
+	walk(Vector2(.8,14.9),"창고 앞")
+	walk(Vector2(-1.4,15.8),"창고 안")
+	push([Vector2(-1.4,15.8),Vector2(12.65,9.1),Vector2(24.6,8.2),Vector2(1.2,3.),porch],Rect2(-3.5,0,28.8,18.25))
+	rooms.stand(Vector3(-1.4,0,15.8),Vector3(1,0,0))
+	walk(porch,"다시 유리문")
+	await go(0,before,"유리문")
