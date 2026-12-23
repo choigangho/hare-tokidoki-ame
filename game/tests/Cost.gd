@@ -61,14 +61,14 @@ func run() -> void:
 	var aa := root.screen_space_aa
 	var shade := town.sunlight.shadow_enabled
 	var screens: Array = town.find_children("*","GeometryInstance3D",true,false).filter(func(n: GeometryInstance3D) -> bool: return n.layers&HareCover.SCREEN!=0 and n.visible)
-	var splits := town.sunlight.directional_shadow_mode
+	var few := town.sunlight.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	# 이름, 끄기, 되돌리기
 	var parts := [
 		["젖은 바닥 셈",func() -> void: look.finish.set_wet(0.),func() -> void: look.finish.set_wet(wet)],
 		["화면 전체 그늘",func() -> void: for n: GeometryInstance3D in screens: n.visible = false,func() -> void: for n: GeometryInstance3D in screens: n.visible = true],
 		["둘레 비침 상자",func() -> void: for p in look.probes: p.reflection_mask = 0,func() -> void: for i in 2: look.probes[i].reflection_mask = masks[i]],
 		["해 그림자",func() -> void: town.sunlight.shadow_enabled = false,func() -> void: town.sunlight.shadow_enabled = shade],
-		["그림자 4단→2단",func() -> void: town.sunlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,func() -> void: town.sunlight.directional_shadow_mode = splits],
+		["그림자 4단→2단",func() -> void: town.set_few_shadows(true),func() -> void: town.set_few_shadows(false)],
 		["안개",func() -> void: env.fog_enabled = false,func() -> void: env.fog_enabled = fog],
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
 		["화소 절반",func() -> void: root.scaling_3d_scale = .707,func() -> void: root.scaling_3d_scale = 1.],
@@ -77,6 +77,7 @@ func run() -> void:
 	var rounds := int(option("--rounds","4"))
 	print("[cost] ",root.size," 자리 ",at," 날씨 ",air)
 	for part: Array in parts:
+		town.set_few_shadows(few and part[0]!="그림자 4단→2단")
 		var on: Array[float] = []
 		var off: Array[float] = []
 		for i in rounds:
