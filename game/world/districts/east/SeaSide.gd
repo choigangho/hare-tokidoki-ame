@@ -20,8 +20,14 @@ const PIER_WALK_END := 43.
 const ROAD_PAINT := "road_paint"
 const LAMP_GREEN := "7d8d86"
 const BUOYS := [[-14.5,19.8,.24,"d86a38"],[-13.2,21.6,.20,"dedbd0"],[-16.8,23.4,.22,"2d3133"],[-8.6,28.4,.24,"d86a38"],[-6.1,30.2,.20,"dedbd0"],
-	[-3.4,27.2,.18,"dedbd0"],[8.8,29.6,.24,"d86a38"],[10.6,31.0,.20,"2d3133"],[13.4,20.2,.22,"dedbd0"],[15.2,21.8,.22,"d86a38"],[24.6,25.2,.20,"dedbd0"],[27.4,27.6,.24,"d86a38"]]
-const BOATS := [[-11.8,24.6,.16,1.],[11.4,25.4,-.10,.92],[20.2,29.8,.22,1.06]]
+	[-3.4,27.2,.18,"dedbd0"],[8.8,29.6,.24,"d86a38"],[10.6,31.0,.20,"2d3133"],[13.4,20.2,.22,"dedbd0"],[15.2,21.8,.22,"d86a38"],[24.6,25.2,.20,"dedbd0"],[29.2,29.6,.24,"d86a38"],[-15.4,30.4,.20,"d86a38"],[-12.6,31.8,.18,"dedbd0"],[17.6,28.0,.20,"d86a38"],[24.0,33.4,.22,"2d3133"]]
+const BOATS := [[-11.8,24.6,.16,1.],[11.4,25.4,-.10,.92],[20.2,29.8,.22,1.06],[-18.2,27.4,-.12,.88],[-9.4,33.2,.30,1.10],[14.8,32.6,-.24,1.02],[27.0,26.4,.08,.90],[31.4,33.0,-.18,1.12]]
+const TAR := "tar"
+const PATCH := "patch"
+# 차도를 다시 메운 자리 [u, d, 길이, 너비]와 도로를 가로지르는 금의 u
+const PATCHES := [[14.5,-1.35,5.4,.95],[31.,2.05,7.2,1.10],[47.5,1.10,3.2,1.6],[-9.5,2.3,4.6,.85]]
+const CRACKS := [-12.6,-6.4,9.2,19.6,25.3,37.8,42.1,52.4]
+const LIDS := [[1.75,-5.95,"manhole"],[6.4,-3.35,"manhole_plain"],[12.2,2.35,"manhole"],[27.6,-.65,"manhole"],[40.6,3.55,"manhole_plain"]]
 
 var floats: Array[Node3D] = []
 var rest: Array[Vector3] = []
@@ -35,6 +41,10 @@ func source(skin: String) -> Array:
 			return ["p_mortar_spray",1.3,"b0a393"]
 		"stone_c":
 			return ["p_mortar_spray",1.8,"d6c8b3"]
+		TAR:
+			return ["p_asphalt_fine",1.3,"6a6a6c"]
+		PATCH:
+			return ["p_asphalt_fine",1.6,"bcbbba"]
 		CAPSTONE:
 			return ["p_mortar_spray",1.2,"d3ccbf"]
 		ROAD_PAINT:
@@ -51,6 +61,9 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	for u: float in [-14.6,12.8]:
 		harbor_lamp(Vector2(u,5.92))
 	lids()
+	road_wear(height)
+	crossing_sign(Vector2(5.6,-5.55))
+	things().finish()
 	skins()
 	close("SeaSide_")
 	moor(village.get_parent())
@@ -329,6 +342,106 @@ func lids() -> void:
 		var p := spot(at.x,at.y,WALK_TOP)
 		rod(p+Vector3.UP*.004,p+Vector3.UP*.016,.34,"2f3132")
 		rod(p+Vector3.UP*.004,p+Vector3.UP*.018,.27,"8c8c88")
+
+# 차도에 얇게 붙이는 조각. 한 변이 50 cm를 넘지 않게 나눠 바닥 굴곡을 따른다.
+func road_strip(line_: Array,wide: float,skin: String,lift: float,height: Callable,cache: Dictionary) -> void:
+	var last := []
+	var run := 0.
+	var rows := maxi(1,ceili(wide/.5))
+	for i in line_.size():
+		var at: Vector2 = line_[i]
+		var way: Vector2 = (line_[mini(i+1,line_.size()-1)]-line_[maxi(i-1,0)]).normalized()
+		var across := Vector2(-way.y,way.x)
+		var row := []
+		for j in rows+1:
+			var uv := at+across*wide*(float(j)/rows-.5)
+			var p := spot(uv.x,uv.y,0.)
+			p.y = level(Vector2(p.x,p.z),height,cache)+lift
+			row.append(p)
+		if i:
+			var next := run+at.distance_to(line_[i-1])
+			for j in rows:
+				var v0 := wide*j/rows
+				var v1 := wide*(j+1)/rows
+				quad([row[j],last[j],last[j+1],row[j+1]],[Vector2(next,v0),Vector2(run,v0),Vector2(run,v1),Vector2(next,v1)],skin)
+			run = next
+		last = row
+
+# 메운 자국, 역청으로 때운 금, 맨홀. 도로가 u 12.5부터 살짝 휘어 d도 함께 옮긴다.
+func road_wear(height: Callable) -> void:
+	wall = Transform3D.IDENTITY
+	var cache := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 378
+	for item: Array in PATCHES:
+		var count := ceili((item[2] as float)/.5)
+		var body := []
+		var sides := [[],[]]
+		for i in count+1:
+			var u: float = item[0]+item[2]*i/count
+			var at := Vector2(u,item[1]+BEND_RATE*maxf(0.,u-12.5))
+			body.append(at)
+			for k in 2:
+				(sides[k] as Array).append(at+Vector2(0,(k-.5)*(item[3] as float)))
+		road_strip(body,item[3],PATCH,.007,height,cache)
+		for k in 2:
+			road_strip(sides[k],.045,TAR,.010,height,cache)
+		for u: float in [item[0],item[0]+item[2]]:
+			var d: float = item[1]+BEND_RATE*maxf(0.,u-12.5)
+			road_strip([Vector2(u,d-item[3]*.5),Vector2(u,d),Vector2(u,d+item[3]*.5)],.045,TAR,.010,height,cache)
+	for u0: float in CRACKS:
+		var line_ := []
+		var u := u0
+		var d := road_line(u0)+.55
+		while d<curb_at(u0)-.45:
+			line_.append(Vector2(u,d))
+			d += rng.randf_range(.22,.42)
+			u += rng.randf_range(-.17,.17)
+		if line_.size()>2:
+			road_strip(line_,rng.randf_range(.028,.050),TAR,.009,height,cache)
+	for item: Array in LIDS:
+		var p := spot(item[0],item[1],0.)
+		p.y = level(Vector2(p.x,p.z),height,cache)+.008
+		things().put(item[2],Transform3D(Basis(Vector3.UP,(item[0] as float)*.7),p),"b7a89a")
+
+# 가로등에 단 횡단보도 표지. 글자 없이 줄무늬와 걷는 사람만 그린다.
+func crossing_sign(at: Vector2) -> void:
+	var p := spot(at.x,at.y,WALK_TOP+2.62)
+	for side: float in [-1.,1.]:
+		var x := Vector3(SHORE_X.x,0,-SHORE_X.y)*side
+		wall = Transform3D(Basis(x,Vector3.UP,x.cross(Vector3.UP)),p)
+		for plate: Array in [[.40,.088,"e9ebea"],[.365,.092,"2f62a8"]]:
+			flat([Vector2(-plate[0],-.62*plate[0]),Vector2(plate[0],-.62*plate[0]),Vector2(0,1.18*plate[0])],plate[1],plate[2])
+		for k in 4:
+			b(-.15+k*.10,-.155,.096,.055,.075,.004,"e9ebea")
+		disc(Vector3(.005,.17,.096),.034,.004,"e9ebea")
+		limb(Vector2(.0,.135),Vector2(-.01,.01),.050)
+		limb(Vector2(-.01,.02),Vector2(.065,-.10),.028)
+		limb(Vector2(-.01,.02),Vector2(-.075,-.10),.028)
+		limb(Vector2(.0,.11),Vector2(.07,.035),.022)
+		limb(Vector2(.0,.11),Vector2(-.065,.04),.022)
+	for y: float in [-.12,.16]:
+		rod(p+Vector3.UP*(y-.02),p+Vector3.UP*(y+.02),.078,"8d918d")
+	wall = Transform3D.IDENTITY
+
+func limb(a: Vector2,c: Vector2,w: float) -> void:
+	var way := (c-a).normalized()*w*.5
+	var out := Vector2(-way.y,way.x)
+	flat([a-way-out,c+way-out,c+way+out,a-way+out],.098,"e9ebea")
+
+# 앞면만 있는 얇은 판
+func flat(points: Array,z: float,tint: String) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(1,points.size()-1):
+		for p: Vector2 in [points[0],points[k+1],points[k]]:
+			tool.set_normal(wall.basis.z)
+			tool.add_vertex(wall*Vector3(p.x,p.y,z))
+	tool.set_material(part_material(tint))
+	var node := MeshInstance3D.new()
+	node.name = "CrossingSign"
+	node.mesh = tool.commit()
+	add_child(node)
 
 # 잔잔한 물 위의 작은 배와 부표
 func moor(town: Node) -> void:

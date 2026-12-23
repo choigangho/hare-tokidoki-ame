@@ -22,6 +22,7 @@ const KERB := "kerb"
 const EAST_TURN := 1.34
 const WEST_TURN := .75
 const OLIVE := "olive"
+var masonry_tool: SurfaceTool
 const JOINT := "a9aaa4"
 const IVORY := "d8d3c4"
 const ALU := "c7c9c4"
@@ -31,11 +32,11 @@ func source(skin: String) -> Array:
 		ORANGE:
 			return ["p_mortar_spray",1.8,"dd8654"]
 		WHITE_TILE:
-			return ["p_mortar_spray",2.4,"e4e5e3"]
+			return ["p_mortar_spray",2.4,"f7f8f8"]
 		LOAF:
 			return ["p_mortar_spray",2.6,"e6d7b2"]
 		STONE_FOOT:
-			return ["p_siding_stone",.95,"f2c9a6"]
+			return ["p_conc_rough",.95,"a8937f"]
 		PILLAR:
 			return ["p_lithin",.9,"c4a594"]
 		RED:
@@ -127,8 +128,7 @@ func eatery(height: Callable) -> void:
 	b(4.50,1.0,.20,.26,2.4,.03,"8fa0a6")
 	for i in 5:
 		b(4.40+i*.05,1.0,.222,.014,2.4,.02,"a9b8bc")
-	b(4.46,1.62,.30,.24,.42,.16,"8b9092")
-	b(4.46,1.68,.385,.15,.16,.012,"4c5658")
+	put("meter_box",4.46,1.62,.22,"b4bbbd")
 	pipe([Vector3(4.56,6.2,.24),Vector3(4.56,2.7,.24),Vector3(4.44,2.4,.28),Vector3(4.44,1.84,.28)],.034,"b9bdb9")
 	pipe([Vector3(4.46,1.42,.28),Vector3(4.46,.05,.28)],.020,"6b6f70")
 	for k in 4:
@@ -142,10 +142,7 @@ func eatery(height: Callable) -> void:
 	close("MouthEatery_")
 
 func bicycle(x: float,z: float,turn: float,tint: String,height: Callable) -> void:
-	var y := stand(x,z,height)
-	var paint_job := bike_finish()
-	(paint_job.P_bike_frame as StandardMaterial3D).albedo_color = Color(tint)
-	prop("bicycle",wall*Vector3(x,y,z),1.,wall.basis*Basis(Vector3.UP,turn)*Basis(Vector3.RIGHT,-.05),paint_job)
+	put("bike_city",x,stand(x,z,height)+.02,z,tint,turn)
 
 # 큰 흰 타일의 줄눈
 func joints(x0: float,x1: float,y0: float,y1: float,z: float,holes: Array) -> void:
@@ -252,8 +249,7 @@ func fish_lane(height: Callable) -> void:
 	b(4.92,1.90,.24,.20,.26,.16,"c4c8c6")
 	disc(Vector3(4.92,1.96,.325),.075,.012,"e6e6df")
 	pipe([Vector3(4.92,2.04,.24),Vector3(4.92,2.34,.24)],.018,"b9bcb8")
-	b(4.90,1.32,.21,.18,.30,.12,"4f5557")
-	b(4.90,1.34,.275,.12,.18,.012,"a5aba9")
+	put("meter_box",4.90,1.28,FACE+.02,"8a9193",0.,.82)
 	# 함석 굴뚝: 가운데는 곧고 아래는 비스듬히 좁아진다.
 	b(7.00,4.65,.36,.72,3.7,.46,"7d8486")
 	for y: float in [3.0,4.1,5.2,6.3]:
@@ -409,8 +405,7 @@ func fish_front() -> void:
 	b(7.72,1.12+LIFT,.14,1.36,2.24,.04,SHADE)
 	shutter(7.06,1.32,LIFT-.02,1.66+LIFT,"0#c2bfb4",.17)
 	b(7.72,1.78+LIFT,.31,1.4,.20,.03,"9a958c")
-	b(8.72,1.60+LIFT,.24,.26,.40,.16,"cfccc0")
-	b(8.72,1.64+LIFT,.325,.16,.16,.012,"5b615f")
+	put("meter_box",8.72,1.60+LIFT,FACE+.02,"efe9da")
 	pipe([Vector3(8.72,1.38+LIFT,.22),Vector3(8.72,.1,.22)],.022,"b9b6aa")
 	pipe([Vector3(9.02,6.4,.22),Vector3(9.02,.1,.22)],.046,"cfcdc4")
 	canopy(0.,8.62,1.86,2.80,.52,RED,"8f2030","8c1f2f",1.33,0.)
@@ -502,7 +497,12 @@ func bakery_lane(height: Callable) -> void:
 	b(5.09,1.28,.21,.86,.035,.02,IVORY)
 	notices(2.62,3.42,.66,1.66,352)
 	b(3.98,1.50,.20,.52,.72,.006,"c8a24d")
-	b(3.98,1.62,.204,.42,.30,.006,"7d9a86")
+	b(3.98,1.60,.204,.44,.34,.006,"f0e3c0")
+	for i in 3:
+		disc(Vector3(3.85+i*.13,1.57+.045*(i%2),.209),.075,.004,"9a5a2c")
+		disc(Vector3(3.84+i*.13,1.585+.045*(i%2),.212),.052,.004,"c98a48")
+	paint("くるみパン",3.98,1.80,.206,.075,"5a2f1c")
+	paint("毎週水・土曜日\n十時ごろ焼き上がり",3.98,1.30,.206,.042,"4b3a2c")
 	bay(5.62,5.76,.52,2.10,FACE,.17,PILLAR)
 	# 천막, 초록 띠, 난간 창
 	canopy(0.,6.02,1.88,2.66,.60,OLIVE,"59613f","555d3d",.75,0.)
@@ -517,10 +517,7 @@ func bakery_lane(height: Callable) -> void:
 		if level_up>0.:
 			b(w*.5,3.18+level_up,.17,w,.12,.10,"b99a63")
 	# 온수기, 우편함, 노란 배관
-	b(6.86,1.36,.29,.52,.76,.24,"dcdcd6")
-	b(6.86,1.36,.415,.44,.02,.006,"b5b7b2")
-	for i in 5:
-		b(7.02,1.12+i*.05,.415,.12,.014,.006,"8f918c")
+	put("heater",6.86,.72,FACE+.02)
 	disc(Vector3(6.76,2.12,.18),.09,.10,"77797a")
 	b(7.42,1.92,.18,.18,.26,.10,"d3c39c")
 	b(7.42,1.52,.18,.16,.20,.10,"d3c39c")
@@ -532,10 +529,8 @@ func bakery_lane(height: Callable) -> void:
 	pipe([Vector3(7.12,1.12,.26),Vector3(7.26,1.12,.24),Vector3(7.26,2.02,.24)],.034,DUCT)
 	pipe([Vector3(6.02,6.0,.20),Vector3(6.02,.36,.20)],.045,DUCT)
 	pipe([Vector3(7.70,11.3,.21),Vector3(7.70,.0,.21)],.050,DUCT)
-	for x: float in [7.18,7.48]:
-		b(x,.26,.26,.20,.28,.16,"d8d8d2")
-		b(x,.32,.345,.12,.10,.012,"5b615f")
-		pipe([Vector3(x,.40,.24),Vector3(x,.58,.24)],.020,"cfcfc8")
+	for x: float in [7.20,7.56]:
+		put("meter_gas",x,-.04,FACE+.02,"f2ede0",0.,.86)
 	b(6.10,.28,.20,.24,.50,.02,"e2dfd2")
 	paint("駐輪ご遠慮\nください",6.10,.32,.214,.060,"4a5a6a")
 	# 초록 문
@@ -570,8 +565,7 @@ func bakery_lane(height: Callable) -> void:
 	for i in 2:
 		for j in 2:
 			var at := Vector3(9.86+i*.32+j*.03,2.04-j*.52,.26)
-			b(at.x,at.y,at.z,.28,.42,.18,"dccfae")
-			b(at.x,at.y+.02,at.z+.095,.17,.22,.012,"4b4a42")
+			put("meter_box",at.x,at.y,.15,"ead9b2")
 	for i in 5:
 		pipe([Vector3(9.78+i*.11,9.0-i*.9,.21),Vector3(9.78+i*.11,2.66,.21)],.030,DUCT)
 	for i in 2:
@@ -580,45 +574,93 @@ func bakery_lane(height: Callable) -> void:
 	pipe([Vector3(6.10,3.62,.20),Vector3(9.70,3.30,.20)],.034,DUCT)
 	pipe([Vector3(7.90,3.90,.20),Vector3(9.60,3.72,.20)],.040,DUCT)
 	bicycle(6.75,.62,-.06,"b03a34",height)
+	put("scooter",1.05,stand(1.05,.52,height),.52,"c3c8cb",PI+.10)
+	stand(.45,.50,height)
+	stand(1.65,.50,height)
 	ivy(w,height)
 	close("MouthBakery_")
 
-# 켜를 맞춰 쌓은 분홍빛 자연석. 돌마다 길이와 색, 튀어나온 정도가 조금씩 다르다.
+# 모서리가 둥근 막돌을 켜마다 크기를 달리해 붙인 벽. 돌 사이로 줄눈이 보인다.
 func stones(x0: float,x1: float,y0: float,y1: float,z: float,seed_index: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_index
-	var rows := roundi((y1-y0)/.092)
-	var high := (y1-y0)/rows
-	for j in rows:
+	if not masonry_tool:
+		masonry_tool = SurfaceTool.new()
+		masonry_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y := y0
+	while y<y1-.03:
+		var high := rng.randf_range(.10,.185)
+		if y1-y-high<.08:
+			high = y1-y
 		var x := x0
 		while x<x1-.02:
-			var w := minf(rng.randf_range(.12,.30),x1-x)
-			if x1-x-w<.09:
+			var w := minf(rng.randf_range(.13,.38),x1-x)
+			if x1-x-w<.08:
 				w = x1-x
-			var tint: String = ["d9ae8e","e4c3a2","c99a7c","dcb898","cfa68c","e8cfb4","b98f78"][rng.randi()%7]
-			b(x+w*.5,y0+(j+.5)*high+rng.randf_range(-.004,.004),z+.008,w-.014,high-.014,rng.randf_range(.035,.060),tint)
+			var tint := Color(["d9ae8e","e4c3a2","c99a7c","dcb898","cfa68c","e8cfb4","b98f78","cdb193"][rng.randi()%8])
+			# 넓은 켜의 짧은 돌은 가끔 위아래 둘로 나눈다.
+			if high>.14 and w<.26 and rng.randf()<.5:
+				pebble(x,y,w,high*.5,z,tint,rng)
+				pebble(x,y+high*.5,w,high*.5,z,tint.lerp(Color("e8d3bb"),.4),rng)
+			else:
+				pebble(x,y,w,high,z,tint,rng)
 			x += w
+		y += high
+
+func pebble(x: float,y: float,w: float,h: float,z: float,tint: Color,rng: RandomNumberGenerator) -> void:
+	const SIDES := 14
+	var middle := Vector3(x+w*.5,y+h*.5,z)
+	var half := Vector2(w,h)*.5-Vector2.ONE*.006
+	var out := rng.randf_range(.030,.055)
+	var rings := []
+	for ring: Array in [[1.,0.],[.96,.55],[.80,.92]]:
+		var points := []
+		for k in SIDES:
+			var angle := TAU*k/SIDES
+			var c := cos(angle)
+			var s := sin(angle)
+			var wobble: float = 1.-.07*absf(sin(angle*2.5+x*31.+y*17.))
+			points.append(middle+Vector3(signf(c)*pow(absf(c),.45)*half.x*ring[0]*wobble,signf(s)*pow(absf(s),.45)*half.y*ring[0]*wobble,out*ring[1]))
+		rings.append(points)
+	masonry_tool.set_smooth_group(0)
+	var faces := []
+	for r in 2:
+		for k in SIDES:
+			var n := (k+1)%SIDES
+			faces.append_array([rings[r][k],rings[r+1][n],rings[r][n],rings[r][k],rings[r+1][k],rings[r+1][n]])
+	var top := middle+Vector3(rng.randf_range(-.2,.2)*half.x,rng.randf_range(-.2,.2)*half.y,out)
+	for k in SIDES:
+		faces.append_array([rings[2][k],top,rings[2][(k+1)%SIDES]])
+	for p: Vector3 in faces:
+		masonry_tool.set_color(tint)
+		masonry_tool.add_vertex(wall*p)
+
+func skins() -> void:
+	if masonry_tool:
+		painted_mesh(masonry_tool,"MouthStones")
+		masonry_tool = null
+	super.skins()
 
 func tree_mark(at: Vector3,r: float) -> void:
 	for k: Array in [[0.,.35,.62],[-.55,.0,.50],[.55,.0,.50],[0.,.0,.60]]:
 		disc(at+Vector3(k[0]*r,k[1]*r+r*.4,0),r*k[2],.004,"2f7a4b")
 	b(at.x,at.y-r*.32,at.z,r*.22,r*.6,.004,"2f7a4b")
 
-# 유리 안쪽에 붙인 지어낸 안내지. 글자는 넣지 않는다.
+# 유리에 붙인 지어낸 동네 안내지. 크기와 기울기가 조금씩 다르다.
 func notices(x0: float,x1: float,y0: float,y1: float,seed_index: int) -> void:
+	const CELLS := [Vector2i(0,1),Vector2i(2,2),Vector2i(1,2),Vector2i(4,3),Vector2i(4,4),Vector2i(5,2),Vector2i(3,2),Vector2i(1,1),Vector2i(1,4)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_index
-	var across := roundi((x1-x0)/.26)
-	var up := maxi(1,roundi((y1-y0)/.34))
+	var across := roundi((x1-x0)/.25)
+	var up := maxi(1,roundi((y1-y0)/.33))
 	for j in up:
 		for i in across:
-			var x := lerpf(x0,x1,(i+.5)/across)+rng.randf_range(-.02,.02)
+			if up>1 and rng.randf()<.18:
+				continue
+			var x := lerpf(x0,x1,(i+.5)/across)+rng.randf_range(-.025,.025)
 			var y := lerpf(y0,y1,(j+.5)/up)+rng.randf_range(-.03,.03)
-			var sheet: String = ["e6e1d2","c9d6da","d9a08a","8fb0a0","d8c27c","b9c4d4"][rng.randi()%6]
-			b(x,y,.200,.20,.27,.004,sheet)
-			b(x,y+.05,.203,.15,.11,.003,["6a7f86","a85a48","4f6b58","8a7a5a"][rng.randi()%4])
-			for k in 3:
-				b(x,y-.05-k*.03,.203,.14,.008,.003,"77746a")
+			var w := rng.randf_range(.15,.215)
+			flyer(x,y,.199+.0015*((i+j)%3),w,w*1.41,CELLS[(i*2+j*5+seed_index)%CELLS.size()],rng.randf_range(-.035,.035))
 
 # 배관을 타고 오르는 담쟁이. 북쪽 이웃과의 틈을 덮는다.
 func ivy(w: float,height: Callable) -> void:

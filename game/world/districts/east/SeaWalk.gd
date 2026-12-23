@@ -23,6 +23,8 @@ func build(_world: Dictionary,_village: Node3D,height: Callable) -> void:
 	street_lamp(Vector2(36.6,-2.10))
 	street_lamp(Vector2(65.5,.90))
 	poles(height)
+	lane_wires()
+	things().finish()
 	close("SeaWalk_")
 
 func spot(u: float,d: float,y: float) -> Vector3:
@@ -206,13 +208,7 @@ func post(p: Vector3,turn: Basis) -> void:
 		piece(p+Vector3.UP*(2.4+i*.55),Vector3(.44,.022,.022),"55585a",turn if i%2 else Basis(turn.z,Vector3.UP,-turn.x))
 
 func strand(a: Vector3,c: Vector3,slack: float,w: float) -> void:
-	var last := a
-	var count := maxi(8,ceili(a.distance_to(c)/1.6))
-	for i in range(1,count+1):
-		var t := float(i)/count
-		var next := a.lerp(c,t)-Vector3.UP*4.*slack*t*(1.-t)
-		span(last,next,w,w,"2f3031")
-		last = next
+	things().wire(a,c,slack,w)
 
 func poles(height: Callable) -> void:
 	var foot := []
@@ -264,3 +260,28 @@ func poles(height: Callable) -> void:
 		strand(mid-across[1]*.45+Vector3.UP*7.4+gap,tower+gap,.06,.022)
 	for k in 4:
 		strand(corner+Vector3.UP*(k*.17-.1),Vector3(274.70+.05*k,8.20-k*.16,-34.1),.22+k*.07,.022)
+
+# 뒷골목 머리 위 전선(N310~N361). 골함석집 옆 전봇대에서 검은 집과 다다미 가게 모서리를 거쳐 빵집으로 간다.
+# 높이는 사진의 눈높이에서 어림했고, 지붕 처마에 닿지 않게 골목 안쪽으로 1 m쯤 띄운다.
+func lane_wires() -> void:
+	var stops := [Vector3(269.05,10.15,-59.6),Vector3(270.55,9.55,-49.3),Vector3(272.15,9.05,-40.4),Vector3(274.62,8.12,-34.1)]
+	for i in stops.size()-1:
+		var a: Vector3 = stops[i]
+		var c: Vector3 = stops[i+1]
+		# 굵은 통신선 묶음 둘과 그 둘레의 가는 선
+		for k in 9:
+			var up := Vector3((k%3-1)*.13,-.12*k,(k%2)*.06)
+			strand(a+up,c+up,.12+.06*((k*2+i)%4),[.060,.022,.030,.020,.048,.022,.034,.020,.026][k])
+	# 벽에서 내민 쇠팔이 전선을 받친다.
+	for item: Array in [[stops[1],Vector3(271.45,9.35,-49.15)],[stops[2],Vector3(273.25,8.85,-40.1)]]:
+		var tip: Vector3 = item[0]
+		var root: Vector3 = item[1]
+		span(root,tip-Vector3.UP*.12,.05,.05,"6d716f")
+		span(root-Vector3.UP*.55,tip-Vector3.UP*.16,.03,.03,"6d716f")
+		for k in 3:
+			rod(tip+Vector3((k-1)*.10,-.13,0),tip+Vector3((k-1)*.10,.02,0),.028,"d6d3c6")
+	# 서쪽 집들로 비스듬히 건너가는 인입선
+	for item: Array in [[Vector3(269.4,9.75,-56.0),Vector3(266.9,8.2,-53.2)],[Vector3(270.5,9.35,-49.3),Vector3(268.2,8.7,-46.4)],
+			[Vector3(272.1,8.8,-40.4),Vector3(269.9,8.25,-41.7)],[Vector3(272.1,8.7,-40.4),Vector3(271.1,8.4,-36.6)],[Vector3(274.6,7.7,-34.1),Vector3(272.6,7.2,-32.0)]]:
+		for k in 2:
+			strand(item[0]+Vector3.DOWN*k*.09,item[1]+Vector3.DOWN*k*.12,.14+.05*k,.022)
