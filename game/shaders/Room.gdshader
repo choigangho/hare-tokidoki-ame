@@ -80,6 +80,8 @@ void fragment() {
 			float shift = hash(vec2(row,3.))*1.82;
 			float board = floor((uv.x+shift)/1.82);
 			tone = .84+.30*hash(vec2(row,board));
+			// 낡은 마루는 널마다 바랜 정도가 다르다
+			tone *= 1.+age*1.1*(hash(vec2(row+9.,board*3.))-.5)*step(.004,age);
 			gap = max(seam(uv.y/.09,.012),seam((uv.x+shift)/1.82,.0008));
 			q += vec2(hash(vec2(board,row))*7.,row*.31);
 		}
