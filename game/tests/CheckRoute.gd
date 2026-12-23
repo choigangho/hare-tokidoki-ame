@@ -1891,6 +1891,33 @@ func check_upper_lane() -> void:
 				return
 			route.reverse()
 	print("[town] 돌계단 동쪽 집 앞길과 돌단, 위 골목 세 줄 왕복 통과")
+	# 이야기에서 지나가는 아파트 공용 계단: 서쪽 빈터에서 외복도와 두 계단을 지나 집 앞길까지
+	var foot := Vector2(314.3,-161.6)
+	var down := Vector2(5.9,12.2).normalized()
+	var out := Vector2(-down.y,down.x)
+	# 빈터는 헐린 집 B2508의 터라서 주택 진입 검사에서 뺀다.
+	for i in town.house_polys.size():
+		if Geometry2D.is_point_in_polygon(Vector2(313.,155.),town.house_polys[i]):
+			town.house_polys[i] = PackedVector2Array()
+	for shift: float in [-.2,0.,.2]:
+		var climb := PackedVector3Array()
+		for item: Vector2 in [Vector2(12.1,8.4),Vector2(12.3,3.0),Vector2(13.8,2.2),Vector2(13.85,.66+shift),Vector2(9.4,.66+shift),Vector2(4.4,.66+shift),Vector2(.6,.66+shift),Vector2(-.6,.66+shift),Vector2(-1.5,.66+shift),Vector2(-1.55,2.6)]:
+			var p := foot+down*item.x+out*item.y
+			climb.append(Vector3(p.x,0,p.y))
+		for p: Vector3 in climb:
+			if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+				push_error("[town] 아파트 바깥 계단 바닥 없음 "+str(p))
+				failed = true
+				return
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(climb[0].x,climb[0].z))
+		walker.eye = Vector3(climb[0].x,walker.foot_y+walker.EYE,climb[0].z)
+		for direction in 2:
+			follow(climb)
+			if failed:
+				return
+			climb.reverse()
+	print("[town] 아파트 바깥 계단과 2층 복도, 집 앞길 세 줄 왕복 통과")
 
 # 돌문에서 마당을 지나 동쪽 문의 돌계단으로 골목까지, 그리고 手水舎 바닥까지 걷는다.
 func check_shrine_east() -> void:
