@@ -1,9 +1,9 @@
 extends "res://world/districts/east/HighStreet.gd"
-## 본통 아케이드. 서쪽 입구(N297·N295)부터 N265 동쪽까지. N277·N290 사진에서 길 방향 선의 기울기로 단면을 쟀다.
+## 본통 아케이드. 서쪽 입구(N297·N295)부터 N222 동쪽까지. N277·N290 사진에서 길 방향 선의 기울기로 단면을 쟀다.
 ## 눈높이 1.87 m로 다시 쟀다(PHOTO_METHOD.md 2.3절). X는 길을 따라 동쪽, Z는 남쪽 가게 쪽이고 원점은 N277이다.
 const WEST := -27.0
-const EAST := 34.0
-const PARTS := [WEST,-17.5,-8.,5.,20.,EAST]
+const EAST := 88.0
+const PARTS := [WEST,-17.5,-8.,5.,20.,34.,48.,61.,74.5,EAST]
 const EAVE := 6.6
 const RIM := 8.7
 const CROWN := 9.25
@@ -18,8 +18,8 @@ const FRAME := "7fae52"
 const EDGE_TINT := "a7b58c"
 const CLERESTORY := "35424a"
 # 남쪽 기둥 자리(길을 따라). 나머지는 HighStreet.gd와 StreetMouth.gd의 기둥을 잇는다.
-const SOUTH_POSTS := [1.4,8.7,13.2,24.4,33.2]
-const NORTH_POSTS := [28.9]
+const SOUTH_POSTS := [1.4,8.7,13.2,24.4,35.3,44.9,49.2,57.7,70.4,80.2,85.2]
+const NORTH_POSTS := [32.0,40.4,50.0,60.7,70.7,76.8,84.6]
 var feet := PackedVector3Array()
 var straight: Transform3D
 
@@ -169,9 +169,12 @@ func crossing() -> void:
 		bold("山手小径 入口",wall*Vector3(x,Y,-1.35),.38,"f0efe6",facing(side),70.,9)
 		bold("汐見本通り",wall*Vector3(x,Y,2.65),.42,"f0efe6",facing(side),70.,9)
 
-# 천장에 매단 납작한 고리 장식(N265 동쪽)
+# 천장에 매단 납작한 고리 장식(N265 동쪽, N233 동쪽)
 func pendant() -> void:
-	const X := 31.4
+	for x: float in [31.4,74.0]:
+		hang_ring(x)
+
+func hang_ring(X: float) -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = .42
 	ring.outer_radius = 1.05
@@ -283,7 +286,7 @@ func tubes_of_light(west: float,run: float) -> void:
 	add_child(node)
 
 func lights() -> void:
-	const COUNT := 7
+	const COUNT := 13
 	for i in COUNT:
 		var lamp := OmniLight3D.new()
 		var at := lerpf(WEST,EAST,(i+.5)/COUNT)
