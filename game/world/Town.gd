@@ -751,6 +751,20 @@ func _ready() -> void:
 		walker.lamp_posts.append_array(hill_end.feet)
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		# [구역 E11]
+		var shrine_corner := preload("res://world/districts/east/ShrineCorner.gd").new()
+		shrine_corner.name = "ShrineCorner"
+		add_child(shrine_corner)
+		shrine_corner.build_corner(village,walker.height_at)
+		walker.lamp_posts.append_array(shrine_corner.feet)
+		var corner_east := preload("res://world/districts/east/CornerEast.gd").new()
+		corner_east.name = "CornerEast"
+		add_child(corner_east)
+		corner_east.build_east(village,walker.height_at)
+		walker.lamp_posts.append_array(corner_east.feet)
+		var shrine_back := preload("res://world/districts/east/ShrineBack.gd").new()
+		shrine_back.name = "ShrineBack"
+		add_child(shrine_back)
+		shrine_back.build_back(village,walker.height_at)
 		# [구역 E14]
 		for part: Array in [["EastStreet",preload("res://world/districts/east/EastStreet.gd")],["EastSouth",preload("res://world/districts/east/EastSouth.gd")]]:
 			var east_row: Node3D = part[1].new()

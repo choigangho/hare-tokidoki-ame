@@ -174,6 +174,8 @@ func run() -> void:
 		check_hill_end()
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		# [구역 E11]
+		check_shrine_corner()
+		check_corner_east()
 		# [구역 E14]
 		check_east_street()
 		# [구역 E15]
@@ -1205,8 +1207,12 @@ func check_north_loop() -> void:
 	incoming.reverse()
 	var back: Array = lanes.LN025.duplicate()
 	back.reverse()
+	# 신사 북동쪽은 낮춘 골목이라 열다섯 단으로 내려와 모퉁이를 돈다.
+	var down: Array = lanes.LN004.slice(19).filter(func(row: Array) -> bool: return row[1]>250.6)
+	down.append_array([[302.3,250.2],[302.5,249.6],[303.4,247.7],[303.95,245.9],[304.6,245.6],[306.0,246.5]])
+	back = back.filter(func(row: Array) -> bool: return row[0]>307.5)
 	for section: Array in [records_by_lane.east_upper.upper_walk,records_by_lane.north_loop.loop_walk,
-			lanes.LN106.slice(10,26),incoming,[[296.65,264.22]],arms[0],lanes.LN004.slice(19),back]:
+			lanes.LN106.slice(10,26),incoming,[[296.65,264.22]],arms[0],down,back]:
 		for row: Array in section:
 			line.append(Vector3(row[0],0,-row[1]))
 	line.append(line[0])
@@ -1969,6 +1975,56 @@ func check_hill_end() -> void:
 
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # [구역 E11]
+# 신사 북동쪽 모퉁이를 돌아 동쪽 골목까지, 모퉁이에서 신사 뒤 윗길로 오르는 열다섯 단까지 걷는다.
+func check_shrine_corner() -> void:
+	var walker := town.walker
+	var ways := [[Vector2(303.55,241.0),Vector2(303.7,243.4),Vector2(304.3,245.2),Vector2(306.0,246.5),Vector2(309.6,247.4),Vector2(313.6,248.5),Vector2(317.0,249.7),Vector2(320.6,250.8),Vector2(323.4,251.6)],
+		[Vector2(303.7,243.4),Vector2(303.95,245.9),Vector2(303.4,247.7),Vector2(302.5,249.6),Vector2(302.3,250.2)]]
+	for way: Array in ways:
+		for shift: float in [-.15,0.,.15]:
+			var route := PackedVector3Array()
+			for p: Vector2 in way:
+				route.append(Vector3(p.x+shift*.6,0,-p.y+shift*.6))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 신사 북동쪽 골목 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	print("[town] 신사 북동쪽 골목과 뒷길 열다섯 단 세 줄 왕복 통과")
+
+# 신사 북동쪽 골목을 동쪽 사거리까지, 그 사이의 돌계단 둘을 참까지 걷는다.
+func check_corner_east() -> void:
+	var walker := town.walker
+	var ways := [[Vector2(319.0,250.3),Vector2(323.5,251.65),Vector2(327.8,253.0),Vector2(332.0,254.4),Vector2(336.4,255.4),Vector2(340.7,256.5),Vector2(345.2,257.1),Vector2(348.6,257.6)],
+		[Vector2(331.6,254.4),Vector2(330.85,255.5),Vector2(328.4,254.66),Vector2(327.9,254.48)],
+		[Vector2(331.7,254.5),Vector2(332.25,255.76),Vector2(334.4,256.32),Vector2(336.2,256.95),Vector2(338.4,257.55)]]
+	for i in ways.size():
+		for shift: float in ([-.2,0.,.2] if i==0 else [-.1,0.,.1]):
+			var route := PackedVector3Array()
+			for p: Vector2 in ways[i]:
+				route.append(Vector3(p.x-shift*.3,0,-p.y-shift*.95))
+			for p: Vector3 in route:
+				if not is_finite(walker.height_at(Vector2(p.x,p.z))):
+					push_error("[town] 동쪽 골목 바닥 없음 "+str(p))
+					failed = true
+					return
+			walker.reset()
+			walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+			walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+			for direction in 2:
+				follow(route)
+				if failed:
+					return
+				route.reverse()
+	print("[town] 신사 북동쪽에서 동쪽 사거리까지와 돌계단 둘 세 줄 왕복 통과")
 # [구역 E14]
 # 본통 동쪽. 자리는 Arcade.gd처럼 길을 따라 동쪽 a, 남쪽 거리 s로 적는다.
 func check_east_street() -> void:
