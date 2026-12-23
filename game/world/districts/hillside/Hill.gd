@@ -253,7 +253,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 		if record.lane=="LN114":
 			SchoolFork.worn_flight(self,record.lips)
 		for lip: Array in record.lips:
-			if record.lane=="LN114" and lip[1]>=184.:
+			if record.lane=="LN114":
 				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])

@@ -1148,6 +1148,21 @@ func check_roof_lane() -> void:
 		follow_three_lines(path,.12)
 		if failed:
 			return
+	# N098 샛길의 함석담과 석축 사이 아홉 단을 확인한다.
+	for i in 9:
+		var x := 172.895+.27*i
+		var y := 29.435-.181*(i+1)
+		var at := Vector2(x,-182.65)
+		var floor_y := walker.height_at(at)
+		if not is_finite(floor_y) or absf(floor_y-y)>.065:
+			push_error("[town] 학교 샛길 단 높이 %s / %s" % [at,floor_y])
+			failed = true
+			return
+	for at: Vector2 in [Vector2(172.45,-183.21),Vector2(172.87,-183.72),Vector2(173.3,-182.21)]:
+		if not walker.hill.blocked(at,29.27):
+			push_error("[town] 학교 샛길 함석담·석축 경계 "+str(at))
+			failed = true
+			return
 	# LN114의 굽이 안쪽에서 옛 기단이나 아래 길로 발이 빠지지 않는다.
 	for step: Vector3 in [Vector3(168.896,33.151,-190.781),Vector3(170.329,31.952,-189.932),
 			Vector3(171.032,30.954,-188.796),Vector3(171.493,29.755,-187.17),
