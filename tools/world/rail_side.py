@@ -47,8 +47,10 @@ def lower(name,pos):
     # 건널목 앞 모서리의 풀과, 옹벽(AvenueCorner.gd bank_wall) 자리의 비탈
     apron = (t>15.4)&(t<20.2)&(d>4.6)&(d<np.where((t>15.9)&(t<19.1),7.9,8.9))&(pos[:,1]>4.12)&(pos[:,1]<5.2)
     bank = (t>20.6)&(t<65.2)&(d>16.9)&(d<np.where(t<33.9,20.4,20.0))&(pos[:,1]>4.86)&(pos[:,1]<9.4)
-    if hit.any() or apron.any() or bank.any():
-        pos = pos.copy(); pos[hit,1] = top(t[hit])-.06; pos[apron,1] = 4.12; pos[bank,1] = 4.86
+    # 옹벽 서쪽 끝 모서리에 뾰족하게 남는 한 점
+    corner = (t>20.)&(t<=20.6)&(d>18.2)&(d<19.6)&(pos[:,1]>5.1)&(pos[:,1]<7.2)
+    if hit.any() or apron.any() or bank.any() or corner.any():
+        pos = pos.copy(); pos[corner,1] = 5.05; pos[hit,1] = top(t[hit])-.06; pos[apron,1] = 4.12; pos[bank,1] = 4.86
     return pos
 
 
