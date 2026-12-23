@@ -1,0 +1,102 @@
+extends "res://world/districts/east/HighStreet.gd"
+## 상점가 서쪽 입구(N297·N295)의 물건. 깃발, 표 파는 기계, 파란 아치, 송수구, 난간 끝 표지, 라멘집 그림판, 간판 조명.
+## 자리는 N297 카메라(257.5, 71.0, 눈높이 2.05 m)에서 본 방위와 발치 높이로 구했다. 모양은 tools/mesh/street_mouth.py가 만든다.
+## 사진에 없는 것: 라멘집 접이식 입간판. 깃발과 안내판의 글과 그림도 지어냈다.
+const NORTH_POST := Vector2(252.0,-72.3)
+const FLAG_POST := Vector2(259.35,-75.05)
+const SOUTH_POST := Vector2(255.3,-64.6)
+var feet := PackedVector3Array()
+var gear := HareStreetProps.new()
+
+func build_mouth(world: Dictionary,height: Callable) -> void:
+	add_child(gear)
+	street(height)
+	posts_gear(height)
+	rail_end(height)
+	for house: Dictionary in world.houses:
+		if house.id=="B2491":
+			tower(house,height)
+		elif house.id=="B2559":
+			ramen(house,height)
+	gear.finish()
+	wall = Transform3D.IDENTITY
+
+## out 은 물건의 앞(+Z)이 바라보는 쪽이다. blocks 는 걸을 때 막을 자리(물건의 좌우 거리)다.
+func stand(key: String,flat: Vector2,out: Vector2,height: Callable,blocks: Array,lift := 0.,tint := "ffffff") -> void:
+	var foot := Vector3(flat.x,level(flat,height,{})+.014,flat.y)
+	var turn := Basis(Vector3.UP,atan2(out.x,out.y))
+	gear.put(key,Transform3D(turn,foot+Vector3.UP*lift),tint)
+	for x: float in blocks:
+		feet.append(foot+turn.x*x)
+
+func street(height: Callable) -> void:
+	var south := Vector2(-ALONG.y,ALONG.x)
+	stand("flag_bag",Vector2(255.95,-73.55),south,height,[0.])
+	stand("flag_tape",Vector2(263.25,-76.45),Vector2(-.60,.80),height,[0.])
+	stand("base_white",Vector2(262.35,-76.42),south.rotated(.3),height,[],0.,"f4f0e6")
+	stand("arch_sign",Vector2(252.9,-72.15),Vector2(.62,.78),height,[-.36,0.,.36])
+	# 받침 없이 기둥에 묶은 깃발
+	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south,height,[])
+
+func posts_gear(height: Callable) -> void:
+	for flat: Vector2 in [NORTH_POST,FLAG_POST,SOUTH_POST]:
+		stand("post_sleeve",flat,Vector2(.4+flat.y*.7,1.).normalized(),height,[])
+	var west := -ALONG
+	stand("siamese",NORTH_POST+west*.05,west,height,[])
+	stand("post_notice",NORTH_POST,Vector2(.80,.60),height,[])
+	stand("post_notice",FLAG_POST,Vector2(-.25,.97),height,[])
+	# 남쪽 기둥에 묶은 계량기 상자와 관(N295 H090)
+	var foot := Vector3(SOUTH_POST.x,level(SOUTH_POST,height,{}),SOUTH_POST.y)
+	var side := Vector3(west.x,0,west.y)
+	var turn := Basis(Vector3.UP,atan2(west.x,west.y))
+	gear.put("meter_box",Transform3D(turn,foot+side*.13+Vector3.UP*2.25),"e6e6de")
+	gear.put("meter_box",Transform3D(turn.scaled(Vector3(.86,.80,.9)),foot+side*.13+Vector3.UP*1.30),"c9ccc8")
+	var lane := foot+side*.155+turn.x*.10
+	gear.pipe([lane+Vector3.UP*4.6,lane+Vector3.UP*.02],.016,"b9bab2")
+	lane -= turn.x*.20
+	gear.pipe([lane+Vector3.UP*5.4,lane+Vector3.UP*1.62],.013,"2b2d2e")
+
+# 난간 끝에 선 표지 둘과 길 안내판(N295 H045, N297 H315)
+func rail_end(height: Callable) -> void:
+	# 충돌은 Avenue.gd가 같은 자리에 잡아 둔다.
+	var post: Vector3 = (get_parent().get_node("Avenue") as HareAvenue).stop_sign.position
+	stand("sign_walk",Vector2(post.x,post.z),Vector2(-.60,.80),height,[])
+	stand("hydrant_hoop",Vector2(250.22,-75.02),Vector2(.80,.60),height,[],.10)
+	stand("info_arch",Vector2(251.72,-73.18),Vector2(.91,.41),height,[-.24,0.,.24])
+
+func hang(key: String,x: float,y: float,z: float,turn := 0.,tint := "ffffff") -> void:
+	gear.put(key,Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(x,y,z)),tint)
+
+func ground(x: float,z: float,height: Callable) -> float:
+	var p := wall*Vector3(x,0,z)
+	return level(Vector2(p.x,p.z),height,{})+.014-wall.origin.y
+
+func tower(house: Dictionary,height: Callable) -> void:
+	face(house,0,3.2)
+	# 앞면이 벽에서 0.30 m 나온다. 뒤쪽 절반은 어두운 칸 안에 들어간다.
+	hang("ticket_machine",1.30,ground(1.30,.35,height),-.30)
+	for x: float in [1.0,1.30,1.60]:
+		feet.append(wall*Vector3(x,ground(x,.2,height),.14))
+	var w := face(house,1,3.2)
+	hang("flood_box",.62,4.36,.10)
+	hang("cable_coil",w-.16,4.25,.10)
+	w = face(house,2,3.2)
+	hang("meter_box",w*.70,1.72,.10,0.,"b4bcc0")
+	hang("meter_dial",w*.70+.42,1.78,.10)
+	gear.pipe([wall*Vector3(w*.70-.05,2.10,.13),wall*Vector3(w*.70-.05,4.0,.13)],.014,"6d777c")
+	gear.pipe([wall*Vector3(w*.70+.42,1.98,.13),wall*Vector3(w*.70+.42,3.86,.13)],.011,"2b2f31")
+
+func ramen(house: Dictionary,height: Callable) -> void:
+	face(house,2,3.08)
+	hang("sign_spot",3.05,3.92,.12)
+	hang("sign_spot_left",6.62,3.92,.12)
+	hang("duct_box",6.86,5.92,.12)
+	# 문 양옆의 붉은 그림판. 짧은 천 밑에 들어가도록 조금 줄인다.
+	for x: float in [3.40,6.14]:
+		var at := wall*Vector3(x,ground(x,.3,height),.14)
+		gear.put("ramen_pillar",Transform3D(wall.basis.scaled(Vector3.ONE*.88),at))
+	var side := Vector2(wall.basis.z.x,wall.basis.z.z)
+	var p := wall*Vector3(6.90,0,.80)
+	stand("ramen_board",Vector2(p.x,p.z),side.rotated(.25),height,[-.2,.2])
+	p = wall*Vector3(5.72,0,.62)
+	stand("base_white",Vector2(p.x,p.z),side,height,[0.])
