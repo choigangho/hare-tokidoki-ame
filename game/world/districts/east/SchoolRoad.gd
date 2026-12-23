@@ -38,7 +38,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	round_bush(Vector3(238.35,19.95,-156.75),.78)
 	finish_tubes(tubes,12)
 	close("SchoolRoadSmall_")
-	HareStepsMarks.build(self,home,CURB_FEET,CURB_TOPS,height)
+	HareStepsMarks.build(self,home,CURB_FEET,CURB_TOPS,STONE_TOPS,height)
 
 # 갓돌 윗면을 따라가는 점. t는 0~1로 칸 안의 자리다.
 func crest(i: int,t: float) -> Vector3:
@@ -195,7 +195,7 @@ func mortar_floor(st: SurfaceTool,near: Array,far: Array,rows: int,rough: Callab
 			var bump := noise.get_noise_2d(p.x*2.,p.z*2.)
 			p.y += bump*(rough.call(float(i)/n,v) as float)
 			# 앞뒤 가장자리와 우묵한 데에 때가 고인다.
-			var shade := clampf(.28-.35*bump+.55*smoothstep(.10,0.,v)+.45*smoothstep(.90,1.,v),0.,1.)
+			var shade := clampf(.30-.45*bump+.55*smoothstep(.10,0.,v)+.45*smoothstep(.90,1.,v),0.,1.)
 			line.append([p,tone.lerp(dirt,shade*.75)])
 		grid.append(line)
 	for i in n:
@@ -226,8 +226,8 @@ func house_ledge(village: Node3D,home: Transform3D) -> void:
 	var rim := func(i: int,t: float) -> Vector3:
 		var p: Vector3 = (CURB_FEET[i] as Vector3).lerp(CURB_FEET[i+1],t)
 		return Vector3(p.x,lerpf(CURB_TOPS[i],CURB_TOPS[i+1],t)+.012,p.z-.025)
-	var tone := Color("788a8d")
-	var dirt := Color("4b5650")
+	var tone := Color("7f898b")
+	var dirt := Color("4f534c")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var near := even([rim.call(0,0.),rim.call(0,1.),rim.call(1,.30)],44)

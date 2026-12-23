@@ -382,7 +382,9 @@ uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat
 varying vec3 at;
 varying vec3 face;
 varying vec3 tone;
+varying float stone;
 void vertex() {
+	stone = COLOR.a;
 	at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face = abs(normalize(mat3(MODEL_MATRIX)*NORMAL));
 	tone = mix(pow((COLOR.rgb+.055)/1.055,vec3(2.4)),COLOR.rgb/12.92,lessThan(COLOR.rgb,vec3(.04045)));
@@ -404,9 +406,9 @@ vec3 chips(vec2 p,out float bump) {
 void fragment() {
 	vec2 p = face.y>.6 ? at.xz : (face.x>face.z ? at.zy : at.xy);
 	float bump;
-	vec3 fleck = chips(p*175.,bump);
-	float px = max(length(dFdx(at)),length(dFdy(at)))*175.;
-	float fade = 1.-smoothstep(.45,1.9,px);
+	vec3 fleck = chips(p*130.,bump);
+	float px = max(length(dFdx(at)),length(dFdy(at)))*130.;
+	float fade = (1.-smoothstep(.45,1.9,px))*stone;
 	float broad = texture(grain,p*.31).r+texture(grain,p.yx*.83+.37).r;
 	vec3 col = tone*mix(vec3(.965,.965,.96),fleck*vec3(.98,.99,1.01),fade*.9)*.56;
 	float worn = texture(grain,p*.09+.21).r;
