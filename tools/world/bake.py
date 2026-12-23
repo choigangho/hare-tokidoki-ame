@@ -49,7 +49,8 @@ PLAN = ROOT / 'tools/terrain'
 OUT = ROOT / 'game/generated'
 # B2404는 해협 계단이 창 앞을 가로질러 아래층 점포로 드나들 수 없다.
 RESIDENTIAL = ('B2231','B2243','B2377','B2393','B2404')
-ALLEY = {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
+NORTH_ROW = {"B2320", "B2321", "B2322", "B2324", "B2400", "B2401", "B2403", "B2406", "B2410", "B2411"}
+ALLEY = NORTH_ROW | {'B2385', 'B2386', 'B2388', 'B2390', 'B2392'}
 sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import rail_cut, plant, banks
@@ -89,6 +90,7 @@ import west_view
 import west_lane
 import north_ridge
 import roof_lane
+import lookout_bend
 import rooftops
 import window_view
 from thresholds import harbor_wall, slab, SLOPE, abutment, lower, landings, trim, lining, canopy
@@ -137,7 +139,7 @@ SEPARATE_STEPS = {"B2487", "B2380"}
 
 def facade_version():
     digest = hashlib.sha256()
-    for name in ('house_dress.py', 'house_roofs.py'):
+    for name in ('house_dress.py', 'house_roofs.py', 'data/house_look.json'):
         digest.update((PLAN/name).read_bytes())
     return digest.hexdigest()
 
@@ -245,6 +247,7 @@ def read(path, *, street=False, scatter=False):
                 pos,triangles = tile_pass.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = west_descent.grade(m["name"],pos,triangles)
                 pos = needle_lane.grade(m["name"],pos)
+                pos,normals,uv,triangles = road_grade.bath_exit(pos,normals,uv,triangles,summit._cut_boxes)
                 pos = ridge_link.grade(m["name"],pos)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
@@ -291,6 +294,8 @@ def read(path, *, street=False, scatter=False):
                 pos = bath_path.shoulder(descent.garden_entry(m['name'],pos))
                 if not scatter:
                     pos,normals,uv,triangles = summit._cut_boxes(pos,normals,uv,triangles,[bath_path.CUT])
+            if not scatter and m['name'] in ('T_ground','W_ishizumi','W_kenchi','R_informal','R_roji'):
+                pos,normals,uv,triangles = school.bank_entry(pos,normals,uv,triangles,summit._cut_boxes)
             if not scatter and m['name'] in ('W_ishizumi','W_kenchi','W_kiso','T_terrace','T_ground','R_roji'):
                 # 아랫길에서 오르는 15단 폭만큼만 기존 돌담과 흙을 절단한다.
                 box = (west_lane.LEFT-.04,west_lane.RIGHT+.04,west_lane.FOOT,west_lane.END)
@@ -353,6 +358,8 @@ def read(path, *, street=False, scatter=False):
                 hit = (x>75.25)&(x<78.6)&(z<-253.15)&(z>-254.12)&(h>100.59)
                 pos = pos.copy()
                 pos[hit,1] = 100.58
+        if path.name in ('SM_Terrain.glb','SM_Walls.glb','SM_Paths.glb') and not street and not scatter:
+            pos,normals,uv,triangles = lookout_bend.cut(path.with_name('world_v11.json'),m['name'],pos,normals,uv,triangles,summit._cut_boxes)
         if path.name=='SM_Houses.glb':
             pos = hillside_doors(m['name'],pos,triangles)
             triangles = port_steps.buried_shop(m["name"],pos,triangles)
@@ -382,6 +389,7 @@ def read(path, *, street=False, scatter=False):
         yield from bay_stairs.pads(path.with_name("world_v11.json"))
         yield from tile_pass.pads(path.with_name("world_v11.json"))
         yield from ridge_link.pads()
+        yield from lookout_bend.pads(path.with_name('world_v11.json'))
         yield from west_descent.pads()
         yield from west_loop.pads()
         yield from needle_lane.pads(path.with_name("world_v11.json"))
@@ -399,6 +407,7 @@ def read(path, *, street=False, scatter=False):
         yield from citrus_lane.paving(world)
         yield rail_east.pavement(world)
     if path.name=='SM_Walls.glb' and not street:
+        yield from lookout_bend.walls(path.with_name('world_v11.json'))
         yield abutment()
         yield from harbor_wall()
         yield from port_steps.wall()
@@ -549,6 +558,11 @@ def surfaces(path,parts=None):
         if path.name=='SM_Buildings.glb' and part[0]=='B_canopy':
             # B1945의 공중에 남은 차양만 제외한다. 계단 옆 기둥과 지붕은 TinGarden12에서 함께 놓는다.
             name,rgb,pos,normals,uv,tris = part
+            # B2325 위판과 처마를 같은 높이만큼 올린다. 밑면과 보 위치는 StationPlatform에서 맞춘다.
+            x, y, z = pos.T
+            platform = (x>8)&(x<114)&(abs(z+(x-100)*.52+8.5)<8)&(y>5.87)&(y<6.15)
+            pos = pos.copy()
+            pos[platform,1] += 7.94-6.134
             low = [83.08,79.07,-201.72]
             high = [86.18,79.34,-198.75]
             old = ((pos>=low)&(pos<=high)).all(1)
@@ -710,6 +724,12 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
                 pos = seat_terraces(path,pos,triangles)
                 # 공동 계단이 덮는 두 집터 끝은 보행 높이 아래로 묻는다.
                 north_loop.seat_twin(pos)
+                # 역 북쪽의 옛 집터 단차를 셔터 앞과 빈터에서만 도로 아래로 낮춘다.
+                dx, dz = pos[:,0]-102.1, pos[:,2]+29.6
+                u = dx*np.cos(.25)-dz*np.sin(.25)
+                v = dx*np.sin(.25)+dz*np.cos(.25)
+                apron = (u>-11.5)&(u<15.9)&(v<-2.3)&(v>-10.4)&(pos[:,1]<3.92)
+                pos[apron,1] = np.minimum(pos[apron,1],3.23+.006*u[apron])
                 uv = np.full((len(pos),2),-128.,dtype='f')
             if name=='S_gravel':
                 # 평판 레일 자리에 침목·강재를 그리므로 드러날 침목 높이만큼 도상을 낮춘다.
@@ -1004,6 +1024,7 @@ def bake(tmp):
     bank.extend(roof_lane.lookout_garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_steps.garden(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     trees.write_text(json.dumps(port_link.clear(high_street.clear_plants(high_street.seat_plants(json.loads(trees.read_text())+bank)+high_street.bank_grass()),tmp/"world_v11.json"),separators=(",",":")))
+    lookout_bend.garden(trees,tmp/'world_v11.json')
     market_fork.verge(trees)
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))

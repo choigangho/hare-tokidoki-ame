@@ -14,16 +14,17 @@ var stop_sign: StopMark
 var line := PackedVector3Array()
 var sides := PackedVector3Array()
 
+var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e"]:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
 	mat.set_shader_parameter("grain",grain)
 	mat.set_shader_parameter("paint",Color(tint))
-	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e"])
+	mat.set_shader_parameter("stripe",tint in [PAINT,"cf963e","305671","476575"])
 	return mat
 
 func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
@@ -58,13 +59,30 @@ func build(roads: Array, walker: Walk, asphalt: Texture2D) -> void:
 				edge(i,sign_side)
 	for i in range(OPEN.x,OPEN.y):
 		wide(i)
-	# 육교 서쪽(62번)은 N253·N264·N268, 동쪽(89·112번)은 N226·N207·N220 사진에 가로등이 없다.
-	for i: int in [14,37]:
-		var base := lamp_base(i)
-		lamp(base,-sides[i])
-		walker.lamp_posts.append(base)
+	# N303 북쪽 보도에는 직진 표지만 남고 가로등은 식당 쪽에 있다.
+	var base := lamp_base(14)
+	var top := base+Vector3.UP*5.01
+	var stem := top
+	piece((base+top)*.5,Vector3(.092,5.01,.092),"4c4540")
+	for j in range(1,7):
+		var angle := j*PI/12.
+		var end := top+Vector3.UP*sin(angle)*.87+sides[15]*(1.-cos(angle))*1.14
+		span(stem,end,.076,.076,"4c4540")
+		stem = end
+	span(stem,stem+sides[15]*.55,.29,.13,STEEL)
+	span(stem-Vector3.UP*.075,stem+sides[15]*.49-Vector3.UP*.075,.24,.051,"ebe4cb")
+	walker.lamp_posts.append(base)
 	crossing(walker)
+	# N314·N313에서 확인한 주황 중심선은 건널목 앞까지 이어진다.
+	for i in 6:
+		strip(i,0,.13,.023,.014,"cf963e")
+	# 건널목 쪽은 비워 두고 가게 쪽만 동쪽 기존 연석까지 잇는다.
+	for i in 6:
+		edge(i,-1.)
+		strip(i,-5.08,.294,.019,.022,"d9b14b")
 	station_road(roads,walker)
+	station_lights(walker)
+	florist_corner(walker)
 	shore_branch(roads,walker)
 	finish_parts()
 
@@ -72,12 +90,46 @@ func point_at(i: int,d: float) -> Vector3:
 	# 육교 하단이 사선으로 도로와 가까워진다. 차선 양쪽을 서서히 좁혀 계단 앞을 비운다.
 	var bend := smoothstep(40,62,i)*(1.0-smoothstep(63,87,i))
 	var shift := lerpf(2.66,1.26,clampf((d+4.44)/8.88,0,1))
-	return line[i]+sides[i]*(d+bend*shift)
+	# 건널목 앞 선로 쪽 보도만 좁히고 육교 앞에서 기존 연석을 잇는다.
+	if d>=3.8 and i>=6 and i<21:
+		d += 1.78*(1.-smoothstep(10,21,i))
+	var pos := line[i]+sides[i]*(d+bend*shift)
+	if i in [6,7] and d>5.9:
+		# 건널목으로 약간 솟은 포장에 묻히는 연석 끝을 맞춘다.
+		pos.y += .079 if i==6 else .027
+	return pos
+
+func rail_kerb(i: int) -> Vector3:
+	var t := smoothstep(33.,36.,i)
+	return point_at(i,4.44)+Vector3.UP*(.026+.063*t)+sides[i]*.05*t
 
 func edge(i: int,sign_side: float) -> void:
-	strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
-	strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
-	strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
+	if sign_side>0 and i>=25 and i<36:
+		if i%3!=1:
+			strip(i,3.19,.112,.011,.014,PAINT)
+	else:
+		strip(i,sign_side*3.83,0.12,0.011,0.014,PAINT)
+	if sign_side<0 and i>=23 and i<36:
+		var start := point_at(i,-4.44)-sides[i]*1.55*smoothstep(23.,26.,i)*(1.-smoothstep(32.,36.,i))
+		var end := point_at(i+1,-4.44)-sides[i+1]*1.55*smoothstep(23.,26.,i+1)*(1.-smoothstep(32.,36.,i+1))
+		span(start+Vector3.UP*.026,end+Vector3.UP*.026,.19,.103,"918e83")
+		span(start+sides[i]*.2+Vector3.UP*.009,end+sides[i+1]*.2+Vector3.UP*.009,.189,.012,"625f59")
+		return
+	if sign_side>0 and i>=16 and i<35:
+		strip(i,4.16,.21,.003,.016,"625f59")
+	else:
+		strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
+	if sign_side>0 and i>=25:
+		# N298. 육교 쪽 두꺼운 연석으로 이어지는 마지막 세 칸은 조금씩 높아진다.
+		var left := rail_kerb(i)
+		var right := rail_kerb(i+1)
+		span(left,right,.19,.103,"88867c")
+		span(left-Vector3.UP*.063,right-Vector3.UP*.063,.186,.082,"625f59")
+		for t: float in [0.,.5]:
+			var mark := left.lerp(right,t)+Vector3.UP*.052
+			span(mark-sides[i]*.093,mark+sides[i]*.093,.012,.004,"625f59")
+	else:
+		strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
 	if i%6==2:
 		var mid := point_at(i,sign_side*4.16)
 		drain_lid(mid,mid.lerp(point_at(i+1,sign_side*4.16),0.5),i)
@@ -128,6 +180,8 @@ func wide(i: int) -> void:
 		lane_strip(i,-2,0.,0.19,0.026,0.103,"b2ae9e")
 
 func lamp_base(i: int) -> Vector3:
+	if i==14:
+		return point_at(i+1,-4.91)
 	return lane(i,2)+sides[i]*.38 if i>=OPEN.x and i<OPEN.y else point_at(i,4.82)
 
 func strip(i: int,d: float,w: float,y: float,h: float,tint: String) -> void:
@@ -191,12 +245,29 @@ func station_road(roads: Array,walker: Walk) -> void:
 		var b := points[i+1]
 		var side := sides_at[i]
 		var next := sides_at[i+1]
-		if j<42 and (j< -19 or j>2) and (j<15 or j>=19):
-			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,"cf963e")
-		if j>=-18 and j<1 and i%4<2:
-			span(a+Vector3.UP*.01,b+Vector3.UP*.01,.117,.012,PAINT)
+		if j<15 or j>=19:
+			# N382의 주황 실선을 상점 쪽으로 물리고 횡단보도 전에 원래 선에 잇는다.
+			var da := station_offset(j)
+			var db := station_offset(j+1)
+			span(a-side*da+Vector3.UP*.015,b-next*db+Vector3.UP*.015,.14,.013,"cf963e")
+		if j== -5:
+			var forward := a.direction_to(b)
+			var bend := a+side*1.12+Vector3.UP*.024
+			for k in 10:
+				var t := PI*k/10.
+				var t2 := PI*(k+1)/10.
+				span(bend+(forward*sin(t)+side*cos(t))*.42,bend+(forward*sin(t2)+side*cos(t2))*.42,.123,.012,"cf963e")
+			for sign_side: float in [-1.,1.]:
+				var tip := bend+side*.42*sign_side
+				span(tip,tip-forward*2.47,.123,.012,"cf963e")
+		if j>=-29 and j<12:
+			station_paving(a,b,side,next)
+			if walker.station_garden:
+				walker.station_garden.paving.append(a+side*5.22+Vector3.UP*.104)
+				if j==11:
+					walker.station_garden.paving.append(b+next*5.22+Vector3.UP*.104)
 		for sign_side: float in [-1.,1.]:
-			if sign_side<0. and (j>=-19 and j<=3 or j>=42):
+			if sign_side<0. and (j>=-19 and j<=3):
 				continue
 			if sign_side>0. and j>=36:
 				continue
@@ -206,10 +277,19 @@ func station_road(roads: Array,walker: Walk) -> void:
 			# 흰 선이 기존 건널목의 바깥 선과 만나는 쪽으로 벌어진다.
 			var da := d+3.86*smoothstep(26,36,j) if sign_side>0. else d
 			var db := d+3.86*smoothstep(26,36,j+1) if sign_side>0. else d
+			# 두 중심선의 접점에서 끝점을 공유해 연석 틈을 없앤다.
+			if sign_side<0. and i==points.size()-2:
+				span(a+sa*da+Vector3.UP*.011,point_at(0,-3.83)+Vector3.UP*.011,.148,.012,PAINT)
+				span(a+sa*4.02,point_at(0,-4.16),.37,.024,"88867c")
+				span(a+sa*4.286+Vector3.UP*.021,point_at(0,-4.44)+Vector3.UP*.026,.172,.085,"b2ae9e")
+				span(a+sa*4.93+Vector3.UP*.019,point_at(0,-5.08)+Vector3.UP*.019,.294,.022,"d9b14b")
+				continue
 			var end := b+sb*db
 			if sign_side>0. and j==35:
 				end = Vector3(184.684,3.025,-40.072)
 			span(a+sa*da+Vector3.UP*.011,end+Vector3.UP*.011,.148,.012,PAINT)
+			if sign_side<0. and j>=42:
+				span(a+sa*4.93+Vector3.UP*.019,b+sb*4.93+Vector3.UP*.019,.294,.022,"d9b14b")
 			if (sign_side<0. or j<26) and (j<15 or j>=19):
 				span(a+sa*4.02,b+sb*4.02,.37,.024,"88867c")
 				span(a+sa*4.286+Vector3.UP*.021,b+sb*4.286+Vector3.UP*.021,.172,.085,"b2ae9e")
@@ -222,7 +302,11 @@ func station_road(roads: Array,walker: Walk) -> void:
 		if j in [-57,-32,-6,12,32]:
 			var sign_side := -1. if j==32 else 1.
 			var foot := a+side*(4.78*sign_side)
-			lamp(foot,-side*sign_side)
+			if j== -6:
+				foot += Vector3(-.48,0,.48)
+				station_sign(foot)
+			else:
+				lamp(foot,-side*sign_side)
 			walker.lamp_posts.append(foot)
 	# 세 단 앞에서 건너편 상점으로 이어지는 횡단보도.
 	var cross_index := first+17
@@ -268,3 +352,298 @@ func shore_branch(roads: Array,walker: Walk) -> void:
 			var center := walker.point(raw[10+i*2])-side*1.126
 			sign_node.paint_glyph("止まれ"[i],center,paint,rise)
 		return
+
+func station_offset(j: int) -> float:
+	return 1.28*smoothstep(-43.,-28.,j)*(1.-smoothstep(4.,29.,j))
+
+func station_paving(a: Vector3,b: Vector3,side: Vector3,next: Vector3) -> void:
+	for k in 4:
+		var d := 4.47+k*.602
+		span(a+side*d+Vector3.UP*.045,b+next*d+Vector3.UP*.045,.598,.099,"847d72")
+		for j in 2:
+			var low := (a+side*d).lerp(b+next*d,j*.5+.012)
+			var high := (a+side*d).lerp(b+next*d,(j+1)*.5-.012)
+			span(low+Vector3.UP*.09,high+Vector3.UP*.09,.585,.027,"a59f94" if (k+j)%3 else "999086")
+	span(a+side*3.78+Vector3.UP*.045,b+next*3.78+Vector3.UP*.045,.37,.204,"a8a194")
+
+func station_sign(foot: Vector3) -> void:
+	var round_parts := {}
+	tube(round_parts,foot+Vector3.UP*3.58,.115,7.24,"92948c")
+	for i in 2:
+		var disc := foot+Vector3(-.41+i*.116,6.17-i*1.04,.147)
+		span(disc-Vector3.BACK*.095,foot+Vector3.UP*(6.17-i*1.04),.057,.064,STEEL)
+		tube(round_parts,disc,.452,.065,"aa4234",0.,PI*.5)
+		tube(round_parts,disc+Vector3.BACK*.039,.365,.024,PAINT if i==0 else "436bab",0.,PI*.5)
+		if i==1:
+			piece(disc+Vector3.BACK*.061,Vector3(.565,.057,.021),"aa4234",Basis(Vector3.BACK,-.76))
+		else:
+			# 두 숫자를 칠한 제한 속도 표지.
+			for x: float in [.038,.151]:
+				piece(disc+Vector3(x,0,.066),Vector3(.031,.191,.019),STEEL)
+			for y: float in [-.095,.095]:
+				piece(disc+Vector3(.094,y,.066),Vector3(.132,.031,.019),STEEL)
+			piece(disc+Vector3(-.059,0,.066),Vector3(.031,.224,.019),STEEL)
+			piece(disc+Vector3(-.101,-.03,.066),Vector3(.156,.031,.019),STEEL)
+			piece(disc+Vector3(-.124,.044,.066),Vector3(.032,.16,.019),STEEL,Basis(Vector3.BACK,-.57))
+	var board := foot+Vector3(.41,4.12,.03)
+	var red := "9a3631"
+	var ink := "30465b"
+	piece(foot+Vector3(0,4.13,0),Vector3(1.11,.093,.093),STEEL)
+	piece(foot+Vector3(-.26,4.12,0),Vector3(.29,.51,.29),"747774")
+	piece(board,Vector3(.593,.95,.087),red)
+	piece(board+Vector3(0,.123,.054),Vector3(.51,.591,.026),"ccd5da")
+	var center := board+Vector3(0,.12,.089)
+	tube(round_parts,center+Vector3.UP*.163,.043,.033,ink,0.,PI*.5)
+	span(center+Vector3(-.014,.1,0),center+Vector3(.029,-.062,0),.062,.062,ink)
+	for side: float in [-1.,1.]:
+		span(center+Vector3(.028,-.061,0),center+Vector3(.132*side,-.211,0),.028,.033,ink)
+		span(center+Vector3(0,.081,0),center+Vector3(.127*side,.015,0),.031,.032,ink)
+	piece(center+Vector3.BACK*.04,Vector3(.684,.042,.023),red,Basis(Vector3.BACK,-.83))
+	var arrow := board+Vector3(0,-.349,.057)
+	piece(arrow,Vector3(.59,.232,.033),PAINT)
+	piece(arrow+Vector3.BACK*.03,Vector3(.403,.037,.025),red)
+	for side: float in [-1.,1.]:
+		piece(arrow+Vector3(.156,.031*side,.033),Vector3(.122,.03,.027),red,Basis(Vector3.BACK,-side*.55))
+	finish_tubes(round_parts,24)
+
+# N319. 차량 신호등의 기둥은 횡단보도 바깥에 두고 철도 차단기 동작과 분리한다.
+func station_lights(walker: Walk) -> void:
+	var along := Vector3(.67,0,-.74236).normalized()
+	var across := along.cross(Vector3.UP)
+	var center := Vector3(192.7,3.07,-37.49)-across*.56
+	station_crossing = PackedVector3Array([center-across*6.19,center+across*6.19])
+	for k in 10:
+		var mid := center+across*((k-5.)*.826)
+		var start := mid-along*1.71
+		var end := mid+along*1.71
+		start.y = walker.height_at(Vector2(start.x,start.z))
+		end.y = walker.height_at(Vector2(end.x,end.z))
+		if is_finite(start.y) and is_finite(end.y):
+			span(start+Vector3.UP*.019,end+Vector3.UP*.019,.442,.012,PAINT)
+	var tubes := {}
+	var gear := HareStreetProps.new()
+	add_child(gear)
+	var poles: Array[Transform3D] = []
+	for side: float in [-1.,1.]:
+		var base := center+across*side*6.94+along*(1.87 if side<0. else -10.8)
+		base.y = walker.height_at(Vector2(base.x,base.z))
+		if not is_finite(base.y):
+			push_error("N319 신호등 바닥 누락")
+			continue
+		walker.lamp_posts.append(base)
+		if side<0.:
+			tube(tubes,base+Vector3.UP*3.42,.099,7.02,"54524e")
+		else:
+			# 상점 쪽은 신호를 전봇대에 함께 단다.
+			for pos: Vector3 in [base,Vector3(213.7,0,-49.35)]:
+				pos.y = walker.height_at(Vector2(pos.x,pos.z))
+				if not is_finite(pos.y):
+					push_error("N319 전봇대 접지 누락")
+					continue
+				if pos!=base:
+					walker.lamp_posts.append(pos)
+				var post := Transform3D(Basis(-across,Vector3.UP,along),pos)
+				gear.put("pole",post)
+				gear.put("pole_trans",post)
+				poles.append(post)
+			if poles.size()==2:
+				gear.link(poles[0],poles[1])
+		for j in 9:
+			tube(tubes,base+Vector3.UP*(.142+j*.177),.107,.175,"e6b442" if j%2 else "322e2a")
+		var mount := base+Vector3.UP*5.46
+		var signal_at := mount-across*side*(2.91 if side<0. else 1.74)
+		var axes := Basis(-across,Vector3.UP,along)
+		span(mount,signal_at,.078,.091,STEEL)
+		span(mount+Vector3.UP*.54,signal_at,.036,.04,STEEL)
+		piece(signal_at+along*.15,Vector3(1.41,.49,.19),"343a39",axes)
+		for j in 3:
+			var eye := signal_at+along*.273-across*(j-1)*.45
+			var tint := "37c995" if j==0 else "222827"
+			tube(tubes,Vector3.ZERO,.163,.054,tint,0.,PI*.5)
+			tubes[tint][-1] = Transform3D(axes,eye)*tubes[tint][-1]
+			piece(eye+Vector3.UP*.187+along*.09,Vector3(.38,.046,.33),"323b37",axes)
+		if side<0.:
+			var disc := mount+across*1.31+along*.12
+			tube(tubes,Vector3.ZERO,.433,.059,"29629c",0.,PI*.5)
+			tubes["29629c"][-1] = Transform3D(axes,disc)*tubes["29629c"][-1]
+			var arrow := disc+along*.038
+			piece(arrow,Vector3(.09,.55,.017),"eeeae0",axes)
+			for turn: float in [-1.,1.]:
+				span(arrow+Vector3.UP*.273,arrow+across*turn*.163+Vector3.UP*.083,.093,.049,"eeeae0")
+	finish_tubes(tubes,24)
+	gear.finish()
+
+# N313. 건널목 입구는 열어 두고 꽃집 앞의 짧은 난간만 보행 경계로 쓴다.
+func florist_corner(walker: Walk) -> void:
+	var tubes := {}
+	var a := point_at(6,-4.69)
+	var b := point_at(13,-4.69)
+	var forward := a.direction_to(b)
+	var normal := forward.cross(Vector3.DOWN).normalized()
+	var frame := Basis(Vector3.UP.cross(normal).normalized(),Vector3.UP,normal).orthonormalized()
+	for p: Vector3 in [a,b]:
+		walker.shop_edges.append(Vector2(p.x,p.z))
+	for h: float in [.26,.54,.79]:
+		span(a+Vector3.UP*h,b+Vector3.UP*h,.043,.042,"464039")
+	for i in 5:
+		tube(tubes,a.lerp(b,i*.25)+Vector3.UP*.38,.032,.84,"494438")
+	var at := a+Vector3.UP*2.69
+	tube(tubes,a+Vector3.UP*1.37,.032,2.78,"dedacf")
+	tube(tubes,Vector3.ZERO,.343,.053,"32669b",0.,PI*.5)
+	tubes["32669b"][-1] = Transform3D(frame,at)*tubes["32669b"][-1]
+	var arrow := at+normal*.035
+	var tip := arrow-frame.x*.216+Vector3.UP*.093
+	var elbow := arrow+frame.x*.077+Vector3.UP*.093
+	span(elbow,elbow-Vector3.UP*.292,.059,.061,"f7f3df")
+	span(tip,elbow,.06,.061,"f7f3df")
+	for side: float in [-1.,1.]:
+		span(tip,tip+frame.x*.121+Vector3.UP*.119*side,.061,.06,"f7f3df")
+	finish_tubes(tubes,24)
+	for i in range(6,14):
+		strip(i,-5.08,.294,.019,.022,"d9b14b")
+	bicycle_lane(walker)
+	rail_corner(walker)
+	cycle_posts(walker)
+	# B2432 차양 북동쪽 끝. 샛길 입구를 막지 않는 기둥 한 곳.
+	if walker.track_garden:
+		walker.lamp_posts.append(walker.track_garden.canopy_post)
+
+# N305·N307. 보도 끝 반사봉과 그 뒤의 선로 철기둥은 서로 떨어져 있다.
+func cycle_posts(walker: Walk) -> void:
+	var tubes := {}
+	for i: int in [19,23,31]:
+		var base := point_at(i,4.44)+Vector3.UP*.072
+		walker.lamp_posts.append(base)
+		if i!=31:
+			tube(tubes,base+Vector3.UP*.48,.034,.96,"efeee1")
+			tube(tubes,base+Vector3.UP*.57,.036,.73,"d39b31")
+			tube(tubes,base+Vector3.UP*.94,.037,.065,"fbf3d8")
+			continue
+		var dir := (line[i-1]-line[i]).normalized()
+		dir.y = 0.
+		var frame := Basis.looking_at(-dir)
+		var center := base+Vector3.UP*2.58
+		tube(tubes,base+Vector3.UP*1.28,.044,2.6,STEEL)
+		for tint: String in ["e0dfd1","32709d"]:
+			var blue := tint=="32709d"
+			tube(tubes,Vector3.ZERO,.309 if blue else .342,.043,tint,0.,PI*.5)
+			tubes[tint][-1] = Transform3D(frame,center+frame.z*(.036 if blue else 0.))*tubes[tint][-1]
+		var face := center+frame.z*.064
+		piece(face,Vector3(.072,.43,.012),PAINT,frame)
+		for side: float in [-1.,1.]:
+			span(face+Vector3.UP*.217,face+frame.x*side*.141+Vector3.UP*.057,.068,.014,PAINT)
+		var panel := center-Vector3.UP*.489+frame.z*.074
+		piece(panel,Vector3(.642,.229,.039),"626963",frame)
+		piece(panel+frame.z*.022,Vector3(.614,.207,.012),PAINT,frame)
+		for y: float in [.031,-.037]:
+			tube(tubes,center-Vector3.UP*(.489+y),.052,.022,STEEL)
+		var label := Label3D.new()
+		label.text = "自転車を除く"
+		label.font = stop_sign.typeface
+		label.font_size = 48
+		label.pixel_size = .00192
+		label.outline_size = 0
+		label.modulate = Color("383632")
+		label.visibility_range_end = 24.
+		label.transform = Transform3D(frame,panel+frame.z*.032)
+		add_child(label)
+	finish_tubes(tubes,24)
+
+# 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
+func rail_corner(walker: Walk) -> void:
+	var tip := Vector3(198.41,3.23,-55.94)
+	var start := point_at(6,4.44)
+	var control := start+(start-point_at(7,4.44)).normalized()*3.07
+	var last := start
+	var stripe := point_at(6,3.83)
+	for i in range(1,13):
+		var t := i/12.
+		var a := start.lerp(control,t)
+		var b := control.lerp(tip,t)
+		var next := a.lerp(b,t)
+		var y := walker.height_at(Vector2(next.x,next.z))
+		if is_finite(y):
+			next.y = maxf(y,lerpf(start.y,tip.y,t))+.035*sin(t*PI)
+		var paint := next+a.direction_to(b).cross(Vector3.DOWN)*.61
+		span(last+Vector3.UP*.026,next+Vector3.UP*.026,.19,.103,"b2ae9e")
+		span(stripe+Vector3.UP*.011,paint+Vector3.UP*.011,.12,.014,PAINT)
+		stripe = paint
+		last = next
+	var grass := preload("res://world/buildings/Border.gd").new()
+	grass.rng.seed = 313
+	for i in 104:
+		var t := i/103.
+		var root := Vector3(198.75,3.19,-56.83).lerp(Vector3(212.8,3.48,-67.42),t)
+		root.z += grass.rng.randf_range(-.17,.21)
+		var tint := Color("806541").lerp(Color("c99252"),grass.rng.randf())
+		var height := grass.rng.randf_range(.42,.98)*(.85+.22*sin(i*.4))
+		for j in 13:
+			grass.leaf(root,Vector3.RIGHT.rotated(Vector3.UP,j*2.39+i),height,grass.rng.randf_range(.09,.32),.019,tint)
+	var clumps := MeshInstance3D.new()
+	clumps.mesh = grass.mesh_from_faces()
+	clumps.visibility_range_end = 57.
+	add_child(clumps)
+
+# N314·N307. 선로 쪽 회전 유도 점선은 자전거 차로 입구에서 실선으로 바뀐다.
+func bicycle_lane(walker: Walk) -> void:
+	for k in range(1,8):
+		var pos := line[0]+sides[0]*3.75+(line[0]-line[1])*k
+		var end := pos+(line[1]-line[0])*.52
+		pos.y = walker.height_at(Vector2(pos.x,pos.z))
+		end.y = walker.height_at(Vector2(end.x,end.z))
+		if is_finite(pos.y) and is_finite(end.y):
+			span(pos+Vector3.UP*.029,end+Vector3.UP*.029,.193,.013,PAINT)
+	for i in range(0,21):
+		var d := 3.75-1.41*smoothstep(11.,21.,i)
+		var d2 := 3.75-1.41*smoothstep(11.,21.,i+1)
+		var a := line[i]+sides[i]*d+Vector3.UP*.019
+		var b := line[i+1]+sides[i+1]*d2+Vector3.UP*.019
+		if i<9:
+			var tip := a.lerp(b,.51)
+			a.y = walker.height_at(Vector2(a.x,a.z))+.026
+			tip.y = walker.height_at(Vector2(tip.x,tip.z))+.026
+			if is_finite(a.y) and is_finite(tip.y):
+				span(a,tip,.196,.012,PAINT)
+		else:
+			span(a,b,.107,.012,PAINT)
+		if i>=8 and i<=19:
+			span(a+sides[i]*.758,b+sides[i+1]*.758,1.361,.011,"305671")
+	# N307·N305 사이. 중앙선과 양쪽 가장자리 선을 피해서 끊어 칠한다.
+	for i: int in [18,21]:
+		var origin := line[i]+Vector3.UP*.024
+		for j in range(-5,4):
+			var at := origin+sides[i]*(j+.5)*.68
+			span(at-sides[i]*.198,at+sides[i]*.198,.14,.01,PAINT)
+	for i: int in [19,23]:
+		var stop := line[i]+Vector3.UP*.023
+		span(stop-sides[i]*.16,stop-sides[i]*3.72,.36,.011,PAINT)
+	var mark := StopMark.new()
+	add_child(mark)
+	mark.load_type()
+	var back := (line[10]-line[14]).normalized()
+	mark.basis = Basis(Vector3.UP.cross(back).normalized()*.88,Vector3.UP,back*.52)
+	var paint := part_material(PAINT)
+	for j in 3:
+		var i := 16-j
+		var center := line[i]+sides[i]*(4.61-1.41*smoothstep(11.,21.,i))
+		var rise := func(at: Vector2) -> float:
+			var offset := Vector3(at.x,center.y,at.y)-center
+			return center.y+offset.dot(back)*back.y+.039
+		mark.paint_glyph("自転車"[j],center,paint,rise)
+	# N303. 상점 앞의 반대 방향 자전거 도색은 샛길 앞에서 끝난다.
+	var facing := line[27].direction_to(line[31])
+	var other := StopMark.new()
+	add_child(other)
+	other.typeface = mark.typeface
+	other.basis = Basis(Vector3.UP.cross(facing).normalized()*.71,Vector3.UP,facing*.4)
+	for i in range(25,33):
+		var a := line[i]-sides[i]*4.98+Vector3.UP*.018
+		var b := line[i+1]-sides[i+1]*4.98+Vector3.UP*.018
+		span(a,b,.98,.008,"476575")
+	for j in 3:
+		var i := 27+j
+		var center := line[i]-sides[i]*4.98
+		var rise := func(at: Vector2) -> float:
+			var offset := Vector3(at.x,center.y,at.y)-center
+			return center.y+offset.dot(facing)*facing.y+.021
+		other.paint_glyph("自転車"[j],center,part_material("b2ae9e"),rise)

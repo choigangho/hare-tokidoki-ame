@@ -114,9 +114,6 @@ func board() -> void:
 	piece(Vector3(3.54,3.54,.085),Vector3(6.93,.746,.091),TEAL)
 	for h: float in [3.19,3.89]:
 		piece(Vector3(3.54,h,.141),Vector3(6.926,.019,.024),IVORY)
-	letter("汐 見 活 版 印 刷 所",Vector3(3.51,3.545,.138),.416,IVORY)
-	letter("名 刺　封 筒",Vector3(5.98,3.61,.138),.143,IVORY)
-	letter("伝 票　製 本",Vector3(5.98,3.392,.138),.143,IVORY)
 	for i in 3:
 		var tint: String = ["88bfc3","dc8666","edd48b"][i]
 		piece(Vector3(.68+i*.19,3.524,.14),Vector3(.149,.29,.016),tint)

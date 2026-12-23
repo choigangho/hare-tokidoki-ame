@@ -4,6 +4,7 @@
 - p_stone_quoin: 모서리에 물린 다듬은 돌. 가운데가 모서리이고 돌 바깥은 비친다. 폭 1.7 m, 높이 3.42 m.
 - p_stone_ishigaki: 줄을 맞춰 가며 불규칙하게 쌓은 큰 화강암(N034·N036). 틈이 좁고 어둡다. 한 변 2.6 m로 이어 붙는다.
 - p_block_stained: 줄눈이 가늘고 비 얼룩이 흘러내린 블록담(N035). 한 변 2.4 m, 블록은 40×20 cm다.
+- p_fence_rust: 온통 녹슨 골함석(N033). 한 변 1.92 m, 골 하나가 64 mm다.
 - p_glass_leaf: 옛 미닫이의 잎무늬 유리. 한 변 0.6 m로 이어 붙는다.
 python3 tools/world/lane_skins.py 로 다시 만들고, 동부 골목 스크립트가 쓴다."""
 from pathlib import Path
@@ -210,6 +211,26 @@ def blocks():
     save('p_block_stained',joint*(1-mix)+color*mix,slope(height,metre,True))
 
 
+def rust():
+    n,size = 1024,1.92
+    rng = np.random.default_rng(33)
+    metre = size/n
+    x = np.mgrid[0:n,0:n][1]*metre
+    wave = np.cos(x/.064*2*np.pi)
+    broad = noise(rng,(n,n),[(70,1.),(24,.6)],True)
+    grit = noise(rng,(n,n),[(2.6,.7),(.8,.8)],True)
+    # 녹은 골을 따라 세로로 흐르고, 드물게 칠과 아연이 남아 있다.
+    run = gaussian_filter(rng.standard_normal((n,n)),(150,4),mode='wrap')
+    run = run/run.std()
+    spot = gaussian_filter(rng.standard_normal((n,n)),(15,4),mode='wrap')
+    spot = np.clip((spot/spot.std()-2.45)/.35,0,1)
+    dark = np.clip(.5+.30*run+.16*broad,0,1)[...,None]
+    color = np.array([116,74,54],float)/255*(1-dark)+np.array([74,49,41],float)/255*dark
+    color = color*(1+.09*wave+.05*grit)[...,None]
+    color = color*(1-.55*spot[...,None])+np.array([139,132,118],float)/255*.55*spot[...,None]
+    save('p_fence_rust',color,slope(.009*wave+.00008*grit,metre,True))
+
+
 def glass():
     """바늘잎처럼 갈라진 결마다 조금씩 다른 쪽을 보는 유리. 빛이 조각조각 갈린다."""
     n,size = 512,.6
@@ -248,4 +269,5 @@ if __name__=='__main__':
     quoin()
     ishigaki()
     blocks()
+    rust()
     glass()
