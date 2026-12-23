@@ -38,10 +38,10 @@ func board_corner() -> void:
 	var board := stand("board_map",Vector3(239.72,foot.y,-134.92),.5)
 	for x: float in [-.93,-.31,.31,.93]:
 		feet.append(board*Vector3(x,0,0))
-	var phone := ground(239.92,-134.28,11.5)
+	var phone := ground(239.66,-134.14,11.5)
 	stand("phone_box",phone,.5)
 	feet.append(phone)
-	var post := ground(239.50,-133.86,11.5)
+	var post := ground(239.32,-133.70,11.5)
 	stand("post_route",post,.5)
 	feet.append(post)
 	var bed := stand("bed_block",ground(240.75,-136.2,11.6)*Vector3(1,1,0)+Vector3(-.66,0,-136.45),1.29)
