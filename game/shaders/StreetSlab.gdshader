@@ -75,6 +75,9 @@ void fragment() {
 	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
-	ALBEDO = col;
+	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
+	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
+	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
 	ROUGHNESS = mix(.74,.9,speck);
 }

@@ -83,6 +83,10 @@ def listed():
     for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_stone_aged','p_stone_grain','p_conc_pebbled','p_conc_streaked','p_asphalt_worn','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
+    # ShopKit.gd의 타일과 모르타르
+    for key in ('p_tw_border_beige','p_mortar_spray','p_mortar_old'):
+        for channel in ('Color','NormalGL'):
+            yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # ShrineBack.gd의 덤불 잔가지
     yield project/'assets/textures/gen/p_sprig_Color.png'
     # PlazaHouse.gd의 기와

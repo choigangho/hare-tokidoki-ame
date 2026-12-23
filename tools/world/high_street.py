@@ -50,6 +50,13 @@ WALLS = [
     ((245.56,35.05),(256.61,39.95),(-.3,12.4),(2.9,13.2)),
     ((256.61,39.95),(247.39,60.97),(-.3,23.3),(5.95,13.2)),
 ]
+# 앞면을 땅까지 새로 만든 서쪽 어귀 집들(StreetMouth.gd). 1층의 옛 문틀·계량기와 기초석까지 걷어낸다.
+MOUTH = [
+    ((255.4,73.82),(259.08,75.33),(.02,3.94),(2.4,6.2)),
+    ((259.33,75.45),(262.65,76.84),(-.05,3.7),(2.4,6.2)),
+    ((262.65,76.84),(263.73,79.67),(-.1,3.0),(2.4,6.2)),
+    ((262.87,67.14),(255.99,64.37),(.02,7.5),(2.4,6.2)),
+]
 # 골함석 3층집으로 높인 창고의 옛 박공지붕
 SHED = [(259.08,75.33),(255.4,73.82),(253.88,77.61),(256.94,80.22)]
 
@@ -159,12 +166,22 @@ EAVES = [
 ]
 
 
+def covered(point):
+    """새로 만든 서쪽 어귀 앞면에 가려지거나 튀어나올 자리인지"""
+    for a,b,(lo,hi),(low,top) in MOUTH:
+        a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u)
+        q = np.array([point[0],-point[2]])-a
+        if lo<q@u<hi and -.05<q@np.array([u[1],-u[0]])<.6 and low<point[1]<top:
+            return True
+    return False
+
+
 def clear(name,pos,triangles):
-    if name.startswith(('H_wall','H_found')) or not len(triangles):
+    if name.startswith('H_wall') or not len(triangles):
         return triangles
     p = pos[triangles]
     drop = np.zeros(len(triangles),bool)
-    for a,b,(lo,hi),(low,top) in (EAVES if name.startswith('H_roof') else WALLS):
+    for a,b,(lo,hi),(low,top) in (MOUTH if name.startswith('H_found') else EAVES if name.startswith('H_roof') else WALLS+MOUTH):
         a = np.array(a); u = np.array(b)-a; u /= np.linalg.norm(u)
         out = np.array([u[1],-u[0]])
         q = np.stack([p[:,:,0],-p[:,:,2]],axis=2)-a

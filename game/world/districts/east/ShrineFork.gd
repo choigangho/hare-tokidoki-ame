@@ -12,7 +12,6 @@ const STEP_LOW := [36.5,35.9,35.0,33.9,32.4]
 const RAIL := [Vector3(281.2,36.70,-265.85),Vector3(282.9,36.62,-266.75),Vector3(284.4,36.55,-267.05),Vector3(285.75,35.25,-265.75),Vector3(287.1,35.05,-264.92),Vector3(289.1,33.95,-264.25),Vector3(289.85,33.80,-263.85),Vector3(291.5,32.90,-262.95),Vector3(293.1,32.05,-262.1)]
 const ShrineMarks := preload("res://world/districts/east/ShrineMarks.gd")
 const WornSteps := preload("res://world/districts/east/WornSteps.gd")
-const BLIND := "c9824a"
 const DARK_WOOD := "w#3f2f26"
 
 func build_fork(village: Node3D,height: Callable) -> void:
@@ -32,7 +31,7 @@ func build_fork(village: Node3D,height: Callable) -> void:
 	close("ForkLow_")
 	wall = Transform3D.IDENTITY
 	seams()
-	poles_and_pipes()
+	guard_pipes()
 	fork_green()
 	finish_cards("ForkLeaves",70.)
 	finish_masses("ForkGreen")
@@ -182,8 +181,6 @@ func east_side() -> void:
 		var cell := [inner[i],inner[i+1],outer[i+1],outer[i]]
 		cells.append([cell,cell.map(func(p: Vector3) -> Vector2: return Vector2(p.x,p.z))])
 	sheet(cells,bright("p_soil_weedy",2.2,Color(.95,1.15,.75)),"ForkSideSoil")
-	# 계단 턱을 따라 내려오는 흰 배수관
-	gear.pipe([Vector3(283.75,38.1,-273.4),Vector3(284.28,36.95,-270.9),Vector3(284.42,36.72,-269.6),Vector3(284.55,36.30,-269.3)],.030,"b4b5af",false)
 	# 앞뜰의 흙
 	prism([Vector2(284.6,270.6),Vector2(284.6,273.6),Vector2(287.2,273.0),Vector2(291.6,268.9),Vector2(292.7,265.3),Vector2(290.,267.05),Vector2(288.,267.6),Vector2(286.2,268.85)],31.0,34.6,"s#4f5a35")
 	prism([Vector2(284.62,270.9),Vector2(284.5,275.6),Vector2(287.4,273.0),Vector2(288.4,270.4),Vector2(286.3,269.3)],33.0,36.6,"s#4f5a35")
@@ -208,7 +205,7 @@ func blind_house() -> void:
 	b(4.72,43.1,.06,1.05,1.75,.06,"w#8a5a38")
 	for x: float in [4.18,5.26]:
 		b(x,42.2,.07,.07,5.0,.08,DARK_WOOD)
-	# 위층의 긴 창과 난간, 주황 발
+	# 위층의 긴 창과 난간. 발과 빨래, 실외기는 LaneGoods.gd 가 단다.
 	b(2.0,43.45,.03,3.55,1.75,.05,"33383a")
 	for x: float in [.25,1.12,2.0,2.88,3.75]:
 		b(x,43.45,.08,.055,1.75,.06,DARK_WOOD)
@@ -220,15 +217,6 @@ func blind_house() -> void:
 	b(2.0,42.40,.42,3.65,.05,.05,"b9b6aa")
 	for i in 5:
 		b(.25+i*.875,42.40,.24,.05,.05,.40,"8f8c82")
-	for q: Array in [[.98,1.42,1.06],[2.42,1.30,.96]]:
-		for k in 22:
-			if (k+1)*.048>q[2]:
-				break
-			b(q[0],44.24-k*.048,.36+.0045*k,q[1],.030,.012,[BLIND,"b9713d","d39456"][(k*5)%3])
-	# 널어 둔 흰 수건
-	b(1.75,42.75,.45,.55,.60,.02,"e8e7e0")
-	b(3.35,42.80,.45,.42,.52,.02,"cfd8dc")
-	hang("ac_slat",4.72,43.98,.10)
 	# 동쪽 옆벽과 원래의 미닫이. x는 북으로
 	frame(BLIND_A+BLIND_X*W,Vector3(-.5553,0,-.8317))
 	b(3.62,41.38,.03,1.75,2.20,.05,"3b2d25")
@@ -393,22 +381,9 @@ func roofs_below() -> void:
 		b(1.1+i*1.55,33.2,.03,.5,.6,.05,"3a3d3c")
 	wall = Transform3D.IDENTITY
 
-# --- 전봇대, 흰 난간, 전선 --------------------------------------------------
+# --- 흰 난간 --------------------------------------------------
 
-func poles_and_pipes() -> void:
-	var foot := Vector3(281.98,36.5,-270.62)
-	gear.put("pole",Transform3D(Basis(Vector3.UP,1.45),foot))
-	for h: float in [1.55,2.1]:
-		tube(tubes,foot+Vector3.UP*h,.178,.34,"a5674e")
-	feet.append(foot)
-	# 신사 쪽 화단의 전봇대로 이어지는 전선과 집으로 들어가는 인입선
-	var near := Transform3D(Basis(Vector3.UP,1.45),foot)
-	var next := Transform3D(Basis(Vector3.UP,1.45),Vector3(294.6,32.2,-267.0))
-	gear.put("pole",next)
-	gear.link(near,next)
-	hang_wire(foot+Vector3(-.2,7.3,0),Vector3(242.4,40.6,-261.15),.9)
-	hang_wire(foot+Vector3(-.1,6.9,0),Vector3(280.9,44.7,-273.6),.10)
-	hang_wire(foot+Vector3(.15,6.7,0),Vector3(284.2,40.5,-277.2),.15)
+func guard_pipes() -> void:
 	# 남쪽 낭떠러지의 흰 가드 파이프. 부채꼴 계단을 따라 내려간다.
 	var rail := RAIL
 	for h: float in [.30,.56,.82]:

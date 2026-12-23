@@ -13,9 +13,10 @@ const GLASS_N := -1.1
 const RIDGE := .6
 const GLASS_S := 2.2
 const SOUTH := 3.6
-const SOFFIT := "94897a"
-const FRAME := "7fae52"
-const EDGE_TINT := "a7b58c"
+# 사진의 천장은 그늘진 갈색이고 형광등만 밝다(N297 H045).
+const SOFFIT := "7#665b4c"
+const FRAME := "6c9a48"
+const EDGE_TINT := "82906a"
 const CLERESTORY := "35424a"
 # 남쪽 기둥 자리(길을 따라). 나머지는 HighStreet.gd와 StreetMouth.gd의 기둥을 잇는다.
 const SOUTH_POSTS := [1.4,8.7,13.2,24.4,35.3,44.9,49.2,57.7,70.4,80.2,85.2]
@@ -58,11 +59,14 @@ func section(west: float,east: float) -> void:
 	# 위에서 보이는 바깥 지붕판
 	slab(mid,run,Vector2(NORTH-.06,EAVE+.07),Vector2(GLASS_N-.02,RIM+.08),"8b908f")
 	slab(mid,run,Vector2(GLASS_S+.02,RIM+.08),Vector2(SOUTH+.06,EAVE+.07),"8b908f")
-	# 골판 천장의 얕은 줄
-	for k in range(1,9):
-		var t := k/9.
-		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(NORTH,GLASS_N,t)+.03,run,.012,.02,"a89a7e")
-		b(mid,lerpf(EAVE,RIM,t)-.045,lerpf(SOUTH,GLASS_S,t)-.03,run,.012,.02,"a89a7e")
+	# 등을 매단 레일과, 처마 밖으로 넓게 붙은 회록색 물받이(N290 H270, N295 H090)
+	for k in 2:
+		var side := -1. if k==0 else 1.
+		var eave := NORTH if k==0 else SOUTH
+		var glass := GLASS_N if k==0 else GLASS_S
+		b(mid,lerpf(EAVE,RIM,.55)-.045,lerpf(eave,glass,.55)-side*.035,run,.035,.05,"b9b2a4")
+		b(mid,EAVE-.10,eave+side*.21,run,.045,.34,"5e675d")
+		b(mid,EAVE-.03,eave+side*.38,run,.18,.035,"6b7469")
 	for z: float in [NORTH,SOUTH]:
 		b(mid,EAVE-.03,z,run,.22,.14,EDGE_TINT)
 	for z: float in [GLASS_N,GLASS_S]:
@@ -73,8 +77,8 @@ func section(west: float,east: float) -> void:
 	var ribs := roundi(run/2.)
 	for i in ribs+1:
 		var at := lerpf(west+.05,east-.05,float(i)/ribs)
-		bar(Vector3(at,RIM,GLASS_N),Vector3(at,CROWN-.03,RIDGE),.10,FRAME)
-		bar(Vector3(at,CROWN-.03,RIDGE),Vector3(at,RIM,GLASS_S),.10,FRAME)
+		bar(Vector3(at,RIM,GLASS_N),Vector3(at,CROWN-.03,RIDGE),.13,FRAME)
+		bar(Vector3(at,CROWN-.03,RIDGE),Vector3(at,RIM,GLASS_S),.13,FRAME)
 		if i<ribs:
 			at += run/ribs*.5
 			bar(Vector3(at,RIM+.02,GLASS_N),Vector3(at,CROWN-.01,RIDGE),.035,"a9b9a0")
