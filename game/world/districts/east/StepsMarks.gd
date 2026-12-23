@@ -115,5 +115,6 @@ static func corner_house(marks: HareMarks) -> void:
 	# 낡은 널벽(N160 h090): 밑단의 검은 때와 처마 밑 물때
 	var plank := Transform3D(Basis(Vector3(.1577,0,.9875),Vector3.UP,Vector3(.1577,0,.9875).cross(Vector3.UP)),Vector3(243.2,0,-150.4))
 	marks.strip("foot",PackedVector3Array([plank*Vector3(10.2,14.52,.155),plank*Vector3(11.1,14.52,.155),plank*Vector3(12.02,14.52,.155)]),plank.basis.z,.75,1.1)
-	marks.put("stain",plank*Vector3(10.7,15.7,.155),plank.basis.z,Vector2(.9,1.3),.8,0.,Color("4c4a2c"))
-	marks.put("stain",plank*Vector3(11.6,15.3,.155),plank.basis.z,Vector2(.8,1.1),.7,0.,Color("4c4a2c"))
+	marks.strip("cap",PackedVector3Array([plank*Vector3(10.2,17.36,.155),plank*Vector3(11.1,17.36,.155),plank*Vector3(12.02,17.36,.155)]),plank.basis.z,1.1,.8)
+	for item: Array in [[10.55,16.6,.45,1.5],[11.05,16.9,.40,1.7],[11.62,16.4,.50,1.4]]:
+		marks.put("drip",plank*Vector3(item[0],item[1],.155),plank.basis.z,Vector2(item[2],item[3]),.55,0.,Color("4c4a34"))
