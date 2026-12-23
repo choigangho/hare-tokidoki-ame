@@ -76,7 +76,8 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	load_type()
 	marks = HareMarks.new(297)
 	marks.name = "MouthMarks"
-	marks.ground = height
+	# 상점가 포장은 땅보다 1.4 cm 높다. 그대로 두면 얼룩이 판석에 묻혀 잘린다.
+	marks.ground = func(flat: Vector2) -> float: return level(flat,height,{})+.010
 	add_child(marks)
 	for house: Dictionary in world.houses:
 		if house.id=="B2491":
@@ -103,7 +104,7 @@ func hem(items: Array) -> void:
 # 가게 앞 바닥에 밴 얼룩. [x, 벽에서 나온 거리, 폭, 깊이, 짙기]
 func trodden(items: Array) -> void:
 	for m: Array in items:
-		marks.put("stain",wall*Vector3(m[0],.0,m[1]),Vector3.UP,Vector2(m[2],m[3]),m[4],m[0]*2.3)
+		marks.put("stain",wall*Vector3(m[0],.0,m[1]),Vector3.UP,Vector2(m[2],m[3]),m[4]*.7,m[0]*2.3)
 
 func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
