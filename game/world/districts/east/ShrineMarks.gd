@@ -62,9 +62,9 @@ static func back_path(parent: Node3D,height: Callable) -> void:
 	marks.name = "BackPathMarks"
 	marks.ground = func(p: Vector2) -> float: return height.call(p)+.062
 	parent.add_child(marks)
-	# 사진처럼 희게 땜질한 시멘트와 옹벽 밑의 이끼
+	# 사진처럼 가장자리가 얇게 번진 시멘트 땜질과 옹벽 밑의 이끼
 	for item: Array in [[300.85,-255.35,.75,1.2,.2],[301.35,-253.9,.6,.8,-.5],[300.5,-256.3,.6,.6,.9]]:
-		marks.put("patch",Vector3(item[0],26.4,item[1]),Vector3.UP,Vector2(item[2],item[3]),.5,item[4],Color("9a978d"))
+		marks.put("stain",Vector3(item[0],26.4,item[1]),Vector3.UP,Vector2(item[2],item[3])*1.25,.75,item[4],Color("a3a19a"))
 	marks.put("crack",Vector3(300.95,26.4,-254.6),Vector3.UP,Vector2(1.3,1.3),1.,.4)
 	marks.put("stain",Vector3(301.2,26.4,-255.4),Vector3.UP,Vector2(.8,1.4),.45,.2,Color("3a4024"))
 	# 옹벽의 때. 함지(-257.7)와 팻말(-255.4) 밑은 소품 쪽 자국이 있어 비운다.
