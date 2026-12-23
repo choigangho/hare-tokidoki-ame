@@ -1144,6 +1144,16 @@ func check_roof_lane() -> void:
 		follow_three_lines(path,.12)
 		if failed:
 			return
+	# N067 제본소 뒤의 새 손잡이와 맞은편 석축 사이로 세 줄을 왕복한다.
+	follow_three_lines(PackedVector3Array([Vector3(164.25,0,-190.22),Vector3(166,0,-191),
+		Vector3(167.85,0,-191.74),Vector3(168.18,0,-191.01),Vector3(171.04,0,-190.93)]),.12)
+	if failed:
+		return
+	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.13,34.35,-190.77)]:
+		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
+			push_error("[town] 제본소 뒤 손잡이 경계 누락 "+str(p))
+			failed = true
+			return
 	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.
 	for ix in range(9):
 		for iy in range(11):

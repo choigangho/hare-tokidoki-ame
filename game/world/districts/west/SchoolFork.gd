@@ -105,6 +105,21 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 
 # 두 길 사이 주택 기초의 꺾인 모서리. 바깥면만 따라 붙여 양쪽 계단 폭을 보존한다.
 static func buttress(hill: HareHill) -> void:
+	# LN053 제본소 뒤 계단. 지붕과 계단 사이로 떨어지는 가장자리를 따라간다.
+	var edge := PackedVector3Array([Vector3(163.68,35.88,-189.35),Vector3(164.45,35.87,-189.64),
+		Vector3(165.59,35.36,-190.09),Vector3(166.36,34.85,-190.44),
+		Vector3(167.13,34.35,-190.77),Vector3(167.51,34.01,-190.94)])
+	hill.wall_boundary(edge)
+	if DisplayServer.get_name()!="headless":
+		var posts := {}
+		for i in edge.size():
+			hill.tube(posts,edge[i]+Vector3.UP*.334,.029,1.038,"544c42")
+			if i>0:
+				hill.span(edge[i-1]+Vector3.UP*.845,edge[i]+Vector3.UP*.845,.048,.05,"8e8d82")
+				hill.span(edge[i-1]+Vector3.UP*.33,edge[i]+Vector3.UP*.33,.029,.03,"584d43")
+		hill.finish_tubes(posts,10)
+		upper_window(hill)
+		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
 		Vector2(165.61,-192.79),
 		Vector2(165.97,-193.67),Vector2(165.82,-194.22),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
@@ -140,3 +155,67 @@ static func surface(tint: String) -> Material:
 	mat.uv1_scale = Vector3.ONE*.54 if rock else Vector3(.67,.53,.67)
 	mat.albedo_color = Color(1.48,1.41,1.27) if rock else Color("7d7778" if tint=="school_oak" else "635e5e")
 	return mat
+
+# N067. 제본소 아래 출입구와 분리된 윗집의 박공면. 벽 두 모서리 사이에 창을 맞춘다.
+static func upper_window(hill: HareHill) -> void:
+	var a := Vector3(168.73,35.55,-186.79)
+	var b := Vector3(165.92,35.55,-188.82)
+	var along := (b-a).normalized()
+	var frame := Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	var origin := a.lerp(b,.47)
+	hill.piece(origin+frame.z*.033,Vector3(1.95,1.45,.08),"443f39",frame)
+	for side: float in [-1.,1.]:
+		hill.piece(origin+frame*Vector3(side*.461,0,.085),Vector3(.886,1.302,.025),"696960" if side<0 else "586167",frame)
+		for h: float in [-.688,.688]:
+			hill.piece(origin+frame*Vector3(side*.48,h,.109),Vector3(.96,.053,.05),"c4baa7",frame)
+	for x: float in [-.942,0.,.942]:
+		hill.piece(origin+frame*Vector3(x,0,.112),Vector3(.058,1.394,.056),"c8bda7",frame)
+	var slope := frame*Basis(Vector3.RIGHT,.19)
+	hill.piece(origin+frame*Vector3(0,.797,.278),Vector3(2.27,.065,.61),"716d5d",slope)
+	hill.piece(origin+frame*Vector3(0,.746,.554),Vector3(2.28,.064,.054),"52483e",slope)
+	for y: float in [-.662,-.182]:
+		hill.piece(origin+frame*Vector3(0,y,.235),Vector3(1.977,.032,.05),"69685b",frame)
+		for x: float in [-.946,.946]:
+			hill.piece(origin+frame*Vector3(x,y,.12),Vector3(.046,.039,.24),"69685b",frame)
+	for i in 17:
+		hill.piece(origin+frame*Vector3((i-8)*.119,-.422,.235),Vector3(.018,.48,.018),"938d7c",frame)
+	var pipes := {}
+	var pipe := b+frame*Vector3(-.093,0,.087)
+	hill.tube(pipes,pipe+Vector3.UP*.147,.036,2.64,"998f81")
+	for h: float in [-.9,.36,1.15]:
+		hill.tube(pipes,pipe+Vector3.UP*h,.044,.042,"61594e")
+	hill.finish_tubes(pipes,10)
+	hill.span(pipe+Vector3.UP*1.41,pipe+frame*Vector3(.31,1.47,.015),.067,.067,"998f81")
+
+# 두 골목의 높이차로 드러난 옆벽에서 자라서 낮은 지붕 쪽으로 처진다.
+static func trailing_vines(hill: HareHill) -> void:
+	var vine := preload("res://world/nature/Glory.gd").new()
+	hill.add_child(vine)
+	var rng := vine.leaves.rng
+	rng.seed = 67019
+	for i in 23:
+		var t := i/22.
+		var root := Vector3(166.76-2.43*t,34.81+1.23*t+.17*sin(t*16.),-189.49+.81*t)
+		var radius := rng.randf_range(.21,.43)
+		var color := Color("16341e").lerp(Color("526d34"),rng.randf())
+		for k in 44:
+			var theta := k*2.4
+			var r := radius*sqrt(rng.randf())
+			var at := root+Vector3(cos(theta)*r,rng.randf_range(-.21,.31),sin(theta)*r)
+			vine.heart(at,rng.randf_range(.067,.145),color.lightened(rng.randf()*.07),cos(theta),sin(theta))
+		if i%2==0:
+			var length := rng.randf_range(.74,1.61)
+			for j in 22:
+				var f := j/21.
+				var at := root+Vector3(.1*sin(7.*f+i),-f*length,-.15-.04*f)
+				vine.heart(at,.136-.064*f,color,cos(j),sin(j)*.79)
+	# 낮은 지붕 모서리에서 계단 옆으로 흘러내리는 잎은 손잡이 뒤에 둔다.
+	for i in 15:
+		var start := Vector3(166.54+.111*i,34.52+.13*sin(i),-189.41-.053*i)
+		var length := rng.randf_range(.37,1.34)
+		for j in 31:
+			var t := j/30.
+			var at := start+Vector3(rng.randf_range(-.12,.12),-length*t,rng.randf_range(-.14,.07))
+			var color := Color("203e26").lerp(Color("60833d"),rng.randf()*.72)
+			vine.heart(at,.141-.058*t,color,sin(j),cos(j)*.85)
+	vine.finish_vines()

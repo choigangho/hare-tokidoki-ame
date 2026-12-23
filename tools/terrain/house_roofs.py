@@ -257,6 +257,10 @@ def build(D, OUT, *, close_storeys=False):
             PC.append(Piece(main, "hip", 39.84, "H_roof_kawara_b", (.6756, -.7373)))
             PC.append(Piece(g.intersection(Polygon([(154,198),(158.4,198),(158.4,202),(154,202)])).convex_hull,
                             "hip", 40.13, "H_roof_kawara_a", (.6756, -.7373)))
+        elif close_storeys and o["id"] == "B1997":
+            # N067에서 널담 너머로 한 면이 길게 보인다. 아래 점포와 계단은 그대로 둔다.
+            canopy = Polygon([(169.87, 192.17), (173.81, 191.2), (174.26, 195.74), (169.96, 195.42)])
+            PC.append(Piece(canopy, "gable", zf + FLOOR + o["lift"], "H_roof_metal_blue", (.055, .998)))
         elif close_storeys and o["id"] == "B2356":
             # N240~249 윗길에서 눈높이와 처마가 가까우며 용마루까지 기와가 보인다.
             wmat = "H_wall_wood_b"
