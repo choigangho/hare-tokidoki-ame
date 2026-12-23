@@ -749,6 +749,8 @@ func _ready() -> void:
 		add_child(hill_end)
 		hill_end.build_hill_end(village,walker.height_at)
 		walker.lamp_posts.append_array(hill_end.feet)
+		# [구역 E01]
+		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
 		school_road.name = "SchoolRoad"
@@ -788,6 +790,7 @@ func _ready() -> void:
 		add_child(stone_niche)
 		stone_niche.build_niche(village)
 		walker.lamp_posts.append_array(stone_niche.feet)
+		# [구역 E25]
 		# [구역 E35]
 		for part: Array in [[preload("res://world/districts/east/PassClimb.gd"),"PassClimb","build_climb"],[preload("res://world/districts/east/ShrineFork.gd"),"ShrineFork","build_fork"]]:
 			var place: Node3D = part[0].new()
