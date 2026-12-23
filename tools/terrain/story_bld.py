@@ -234,6 +234,7 @@ def stair_blocks(M, a, b, za, zb, w, mat="R_conc_stair", roof=None, rail=None, r
 def build(R, zfloor_low, door_of=None):
     """R = pads.json, zfloor_low(poly) = 윤곽 밑 가장 낮은 땅(밑동 끝). → (Mesh, 요약 목록)"""
     M = Mesh(); H = {h["id"]: h for h in R["houses"]}; out = []; CUTS.clear()
+    bath_outline = None
     def G(bid): return Polygon(H[bid]["poly"]).buffer(0)
     def resolve(spec, bid_default=None):
         if isinstance(spec, (tuple, list)): return np.asarray(spec, float)
@@ -255,6 +256,12 @@ def build(R, zfloor_low, door_of=None):
             bid = p["bld"]
             if bid not in H: print("[story] 없음", bid); continue
             h = H[bid]; g = G(bid); z = h["z"]; zb = min(zfloor_low(g), z)
+            if bid == "B2381":
+                # N216 두 외계단만큼 뒷벽을 들인다. 굴뚝은 원래 외곽으로 먼저 계산한다.
+                recess = rect_poly(np.array([184., 106.34]), np.array([.95152, .30759]),
+                                   np.array([.30759, -.95152]), -7.46, .76, -2.76, .48)
+                g = g.difference(recess)
+                bath_outline = list(g.exterior.coords)
             if p.get("sub"):                                                       # 윤곽 = 경내 바닥(돌), 그 안에 작은 채들
                 cap(M, "S_gravel", g, z + 0.05); prism(M, "S_stone", g, zb - 0.2, z + 0.05)
                 c, u, v, Lu, Lv = axes_of(g, p.get("front")); fr = c + u * (Lu / 2)
@@ -338,6 +345,8 @@ def build(R, zfloor_low, door_of=None):
                     q = rect_poly(P[0], (P[0] - P[1]) / max(np.linalg.norm(P[0] - P[1]), 1e-9), np.array([0.0, 0.0]) + np.array([-(P[1] - P[0])[1], (P[1] - P[0])[0]]) / max(np.linalg.norm(P[1] - P[0]), 1e-9), 0.0, 1.2, -e["w"] / 2, e["w"] / 2)
                     prism(M, "R_conc_stair", q, Z[0] - 1.0, Z[0]); cap(M, "R_conc_stair", q, Z[0])
                 out.append(dict(site=s["id"], stair=e["name"], pts=e["pts"], z=Z, flights=[dict(steps=n, tread=t) for n, t in info]))
+    if bath_outline is not None:
+        H["B2381"]["poly"] = bath_outline  # 처마와 보행 경계에도 같은 외곽을 전달한다.
     return M, out
 
 
