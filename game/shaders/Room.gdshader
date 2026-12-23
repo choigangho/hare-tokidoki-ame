@@ -131,6 +131,15 @@ void fragment() {
 		float a = noise(uv*170.)-.5;
 		base *= 1.+a*.30*near+(noise(uv*2.3)-.5)*.13;
 		base *= 1.-.30*seam(uv.y/1.05+.2,.0022);
+		if(age>.004) {
+			// 신발이 오간 자리는 윤기가 죽고 검은 뒷굽 자국이 남는다
+			base *= 1.-age*.24*smoothstep(.36,.74,cloud(uv*vec2(2.1,4.3)+3.));
+			vec2 w = uv+vec2(noise(uv*2.3),noise(uv*2.3+5.))*.24;
+			float mark = max(smoothstep(.83,.89,noise(w*vec2(4.6,88.)))*smoothstep(.55,.70,noise(uv*3.1+2.)),smoothstep(.85,.91,noise(w.yx*vec2(5.2,74.)+9.))*smoothstep(.58,.72,noise(uv*3.7+8.)));
+			base *= 1.-age*.62*mark*clamp(1.5-px*62.,0.,1.);
+			shine *= 1.-.55*age;
+			soft += .22*age;
+		}
 	} else if(kind==3) {
 		// 벌레 먹은 무늬의 흡음 천장판 91×45cm
 		vec2 cell = uv/vec2(.91,.455);
@@ -155,7 +164,8 @@ void fragment() {
 		base *= 1.+.030*(noise(uv*vec2(26.,1.1))-.5)*clamp(1.6-px*26.,0.,1.);
 		if(kind==7) {
 			float chip = smoothstep(.80,.83,noise(uv*13.)*.7+noise(uv*47.)*.3+.10*smoothstep(.22,.0,spot.y));
-			base = mix(base,vec3(.42,.38,.31),chip*.7);
+			// 낡은 정도를 적은 벽은 상한 자리에만 칠이 벗겨진다
+			base = mix(base,vec3(.42,.38,.31),chip*.7*(age>.004 ? smoothstep(.30,.60,age) : 1.));
 		}
 		// 바닥 가까이 때가 탄다
 		base *= 1.-.16*smoothstep(.45,.0,spot.y)*noise(uv*vec2(4.,2.));
@@ -212,6 +222,18 @@ void fragment() {
 		float a = noise(uv*vec2(7.,5.));
 		base *= .85+.5*a*noise(uv*40.);
 		soft += .22*a;
+		if(age>.004) {
+			// 유리와 돌에 긁힌 흰 줄, 약품이 번져 뿌옇게 뜬 자리, 닳아 옅어진 가장자리
+			float show = clamp(1.5-px*240.,0.,1.);
+			vec2 w = mat2(vec2(.94,.34),vec2(-.34,.94))*uv;
+			float cut = max(smoothstep(.86,.95,noise(w*vec2(17.,460.))),smoothstep(.90,.97,noise(w.yx*vec2(14.,390.)+4.)))*show;
+			float spill = cloud(uv*3.6+9.);
+			float bloom = smoothstep(.50,.66,spill)*(.55+.45*smoothstep(.74,.60,spill));
+			base = mix(base,vec3(.115,.118,.112),age*(.55*bloom+.30*smoothstep(.45,.75,cloud(uv*9.))));
+			base = mix(base,vec3(.17,.17,.16),cut*age*.45);
+			soft += age*(.16*bloom+.10);
+			shine *= 1.-.18*age*bloom;
+		}
 	} else if(kind==16) {
 		// 벽돌 21×6cm. 한 줄씩 반 장 어긋난다.
 		float row = floor(uv.y/.07);

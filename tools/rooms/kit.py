@@ -71,7 +71,7 @@ class Room:
         rows,cols = p.shape[:2]
         if size is None:
             size = (np.linalg.norm(np.diff(p,axis=1),axis=2).sum(1).max(),np.linalg.norm(np.diff(p,axis=0),axis=2).sum(0).max())
-        w,h = [int(np.clip(np.ceil(s*DENSITY*density)+1,2,420)) for s in size]
+        w,h = [int(np.clip(np.ceil(s*DENSITY*density)+1,2,420*max(1.,density))) for s in size]
         w = max(w,least)
         part = self.parts.setdefault((self.object,mat),dict(p=[],n=[],uv=[],c=[],t=[],m=[],count=0))
         base = part['count']
@@ -237,8 +237,14 @@ class Room:
         uv = np.stack(np.broadcast_arrays(a[None]*prof[:,0].max(),prof[:,1][:,None]),-1)
         self.grid(mat,p,n,uv,tint,density)
 
-    def rock(self,mat,x,y,z,r,tint,seed,flat=.7):
+    def rock(self,mat,x,y,z,r,tint,seed,flat=.7,fine=False):
         rng = np.random.default_rng(seed)
+        if fine:                     # 가까이서 들여다보는 돌. 몇 군데를 평평하게 깎아 깨진 면을 낸다.
+            lat,a = np.meshgrid(np.linspace(-.5*np.pi,.5*np.pi,11),np.linspace(0,-2*np.pi,19),indexing='ij')
+            d = np.stack([np.cos(lat)*np.cos(a),np.sin(lat),np.cos(lat)*np.sin(a)],-1); cut = rng.normal(size=(11,3)); cut /= np.linalg.norm(cut,axis=1,keepdims=True)
+            far = np.minimum(1.12,(rng.uniform(.62,.98,11)/np.maximum(d@cut.T,1e-3)).min(-1)); q = d*far[...,None]*[1.,flat,rng.uniform(.7,1.)]*r; q[...,1] -= q[...,1].min()
+            n = np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0)); k = np.linalg.norm(n,axis=2,keepdims=True); n = np.where(k>1e-9,n/np.maximum(k,1e-9),d); n *= np.sign((n*d).sum(-1,keepdims=True)+1e-9)
+            return self.grid(mat,q+[x,y,z],n,q[...,:2]*3+seed%7,tint)
         lat = np.linspace(-1,1,5); prof = [(max(np.sqrt(max(1-t*t,0)),.05)*r,(t+1)*r*flat) for t in lat]
         a = np.linspace(0,-2*np.pi,8)
         k = rng.uniform(.72,1.18,(5,8)); k[:,-1] = k[:,0]
