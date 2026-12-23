@@ -162,6 +162,9 @@ func west_wall(village: Node3D) -> void:
 		if t>ROUTE.size()-1.05:
 			break
 		line.append(route_at(t)+route_side(t)*(HALF_WEST+.18))
+	# 학교 옆 석축(SchoolPass.gd)의 첫 점까지 잇는다.
+	line.append(Vector2(239.66,154.75))
+	line.append(Vector2(239.60,155.35))
 	for i in line.size()-1:
 		var a: Vector2 = line[i]
 		var c: Vector2 = line[i+1]
@@ -197,7 +200,7 @@ func west_wall(village: Node3D) -> void:
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,low,-q.y))
-	Stones.wall(self,village,bases,tops,1.,.40,DUSK,"TileStoneWest",160,1.)
+	Stones.wall(self,village,bases,tops,1.,.37,Stones.OLD,"TileStoneWest",160,1.,1.)
 	Stones.blocks_done(caps,self,village,"TileCrest")
 	# 갓돌 틈의 풀과 벽 위의 나무
 	Stones.weeds(self,crest,crest,1.,46,1791)
