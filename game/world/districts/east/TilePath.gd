@@ -76,7 +76,7 @@ func paving_strip() -> void:
 		var row := []
 		# 동쪽은 집 기단까지 덮는다. 앞마당 쪽(첫 네 줄)은 난간 앞에서 멈춘다.
 		var east := 1.75 if p.y<136.8 else 2.35
-		for d: float in [HALF_WEST+.1,.75,0.,-.75,-1.35,-east]:
+		for d: float in [HALF_WEST+.28,1.3,.75,0.,-.75,-1.35,-east]:
 			var q := p+n*d
 			# 앞마당 쪽은 난간 밑의 턱을 넘어 풀밭 위에 뜨지 않게 당긴다.
 			while p.y<137.6 and d<-.8 and absf(floor_y(q,-9.)-middle)>.16:
@@ -85,10 +85,14 @@ func paving_strip() -> void:
 			var y := floor_y(q,middle) if absf(d)<1.4 else middle
 			if absf(y-middle)>.16:
 				y = middle
+			# 석축 밑에서는 옛 아스팔트가 비어져 나오지 않게 높은 쪽을 따르고 조금 더 덮는다.
+			if d>1.:
+				var near := floor_y(p+n*1.35,middle)
+				y = maxf(middle,near if absf(near-middle)<.16 else middle)+(.11 if d>1.4 else .035)
 			row.append([Vector3(q.x,y+.03,-q.y),Vector2(run,d)])
 		rows.append(row)
 	for i in steps:
-		for j in 5:
+		for j in 6:
 			var cell := [rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]]
 			for k: int in [0,1,2,0,2,3]:
 				tool.set_normal(Vector3.UP)
@@ -99,6 +103,19 @@ func paving_strip() -> void:
 	node.mesh = tool.commit()
 	node.material_override = tile_material()
 	add_child(node)
+	# 광장 네모돌과 만나는 자리의 화강암 띠, 울타리 첫 기둥 밑의 갓돌
+	var band := SurfaceTool.new()
+	band.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 131
+	for item: Array in [[Vector2(239.32,131.86),Vector2(242.28,131.04),5,.20,.0],[Vector2(242.34,131.02),Vector2(242.40,132.05),2,.20,.05]]:
+		for k in item[2]:
+			var a: Vector2 = (item[0] as Vector2).lerp(item[1],(k+.01)/item[2])
+			var c: Vector2 = (item[0] as Vector2).lerp(item[1],(k+.99)/item[2])
+			var from := Vector3(a.x,floor_y(a+Vector2(-.3,0) if a.x>242. else a,11.4)-.045+item[4],-a.y)
+			var to := Vector3(c.x,floor_y(c+Vector2(-.3,0) if c.x>242. else c,11.4)-.045+item[4],-c.y)
+			Stones.block(band,Transform3D(Basis.looking_at(to-from),(from+to)*.5),Vector3(item[3],.20,from.distance_to(to)),Color(["8d8f90","97999a","838688"][rng.randi()%3]),rng,.012)
+	Stones.blocks_done(band,self,surface_from,"TileBand",true)
 
 func tile_material() -> ShaderMaterial:
 	var shader := Shader.new()

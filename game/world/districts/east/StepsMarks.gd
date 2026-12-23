@@ -4,7 +4,7 @@ class_name HareStepsMarks
 const MOSSY := Color("39432c")
 const SOOT := Color("4a463c")
 
-static func build(parent: Node3D,home: Transform3D,feet: Array,tops: Array) -> void:
+static func build(parent: Node3D,home: Transform3D,feet: Array,tops: Array,height: Callable) -> void:
 	var marks := HareMarks.new(172)
 	marks.name = "StepsMarks"
 	parent.add_child(marks)
@@ -12,7 +12,16 @@ static func build(parent: Node3D,home: Transform3D,feet: Array,tops: Array) -> v
 	white_house(marks,home)
 	garage(marks,home)
 	corner_house(marks)
+	marks.ground = height
+	floor_leaves(marks,height)
 	marks.finish()
+
+# 석축 밑과 경계석 옆, 타일 길 가장자리에 모인 낙엽. 석축 위 소나무와 쉼터 나무에서 떨어진 것이다.
+static func floor_leaves(marks: HareMarks,height: Callable) -> void:
+	for item: Array in [[229.1,-130.05,.55],[230.7,-129.75,.45],[232.6,-129.45,.60],[234.6,-129.35,.50],[237.3,-129.45,.45],[229.9,-127.25,.45],[232.4,-126.75,.50],[241.2,-139.9,.50],[241.05,-142.6,.55],[240.75,-145.6,.50]]:
+		var y: float = height.call(Vector2(item[0],item[1]))
+		if is_finite(y):
+			marks.put("leaves",Vector3(item[0],y+.05,item[1]),Vector3.UP,Vector2(item[2],item[2])*.8,.75,item[0])
 
 # 찻길 옆 옥색 옹벽: 턱 밑으로 흘러내린 검푸른 줄과 벽 밑의 이끼
 static func low_wall(marks: HareMarks,feet: Array,tops: Array) -> void:

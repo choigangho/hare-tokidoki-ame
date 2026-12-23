@@ -39,7 +39,7 @@ func build_road(village: Node3D,height: Callable,home: Transform3D) -> void:
 	round_bush(Vector3(238.35,19.95,-156.75),.78)
 	finish_tubes(tubes,12)
 	close("SchoolRoadSmall_")
-	HareStepsMarks.build(self,home,CURB_FEET,CURB_TOPS)
+	HareStepsMarks.build(self,home,CURB_FEET,CURB_TOPS,height)
 
 # 갓돌 윗면을 따라가는 점. t는 0~1로 칸 안의 자리다.
 func crest(i: int,t: float) -> Vector3:
