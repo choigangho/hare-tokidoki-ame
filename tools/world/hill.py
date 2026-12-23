@@ -28,6 +28,7 @@ import four_steps
 import shrine_rise
 import north_ridge
 import roof_lane
+import lookout_bend
 import sando
 import school_front
 import upper_lane
@@ -79,6 +80,8 @@ def hill(world, read, src, routes, dest):
             lips,rail = [],[]
             for i,(ta,tb) in enumerate(zip(edges,edges[1:])):
                 if name=="LN040" and i<8:
+                    continue
+                if name=='LN053' and edges[0]==0 and i<lookout_bend.KEPT:
                     continue
                 z = z0+dz*(i+(dz>0))
                 if name=='LN100' and z<school_front.TOP_Z-.01:
@@ -158,8 +161,6 @@ def hill(world, read, src, routes, dest):
             if name=='LN032' and lips:
                 # 나무 쪽 단 끝에서 안쪽으로 물려 손잡이를 세운다.
                 runs.append([[lip[3]-.14,lip[4]+.015,lip[5]] for lip in lips])
-            if name=='LN053' and edges[0]==0:
-                runs.append(roof_lane.lower_rail(lips))
             if name=='LN011':
                 runs[0].extend((port_steps.RIM-[.12,0,0]).tolist())
                 runs.extend(harbor_rail(lips))
@@ -285,6 +286,7 @@ def hill(world, read, src, routes, dest):
     result.append(roof_lane.lookout(world))
     result.append(dict(roof_lane.details(world),porch_guard=porch_guard()))
     result.append(roof_lane.exit_details())
+    result.append(lookout_bend.details(src.parent/'world_v11.json'))
     result.append(ridge_forks.details())
     result.append(ridge_forks.school_pass())
     result.append(dict(descent.bend_details(),school_edge=descent.school_edge(world),school_corner=descent.school_corner(read(src))))

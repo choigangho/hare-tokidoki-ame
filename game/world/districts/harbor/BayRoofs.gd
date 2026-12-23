@@ -1,5 +1,5 @@
 extends "res://world/buildings/Structure.gd"
-## 해협 계단 아래 두 옥상. 북서 모서리를 기준으로 외벽을 따라 설비를 놓는다.
+## 해협 계단 아래 서쪽 옥상. 북서 모서리를 기준으로 외벽을 따라 설비를 놓는다.
 var frame := Transform3D.IDENTITY
 var pipes := {}
 var aerial := preload("res://world/roads/WireSpan.gd").new()
@@ -8,17 +8,15 @@ func block(at: Vector3,extent: Vector3,tint: String) -> void:
 	piece(frame*at,extent,tint,frame.basis)
 
 func build() -> void:
-	frame = Transform3D(Basis(Vector3.UP,.338),Vector3(119.91,12.60,-56.))
-	stairwell(Vector3(4.18,0,10.05))
-	condenser(Vector3(1.18,0,3.35))
-	condenser(Vector3(1.18,0,4.62))
-	block(Vector3(1.19,.12,7.53),Vector3(.21,.22,5.86),"97988f")
-	block(Vector3(2.,.12,10.39),Vector3(1.6,.22,.14),"97988f")
-	antenna(Vector3(4.55,2.45,10.4))
-	frame = Transform3D(Basis(Vector3.UP,.376),Vector3(131.78,12.60,-52.32))
-	condenser(Vector3(9.93,0,5.62))
-	block(Vector3(10.86,.11,5.61),Vector3(1.45,.2,.17),"97988f")
-	antenna(Vector3(2.49,0,3.74))
+	# 기와집 위에 떠 있던 설비는 주차장 동쪽 평지붕 위로 모은다.
+	var axes := Basis(Vector3.UP,.25)
+	frame = Transform3D(axes,Vector3(102.1,3.27,-29.6)+axes*Vector3(19.38,12.6,-15.81))
+	stairwell(Vector3(2.84,0,5.76))
+	condenser(Vector3(.85,0,1.69))
+	condenser(Vector3(.85,0,2.96))
+	block(Vector3(.85,.12,4.48),Vector3(.21,.22,2.12),"97988f")
+	block(Vector3(1.22,.12,5.47),Vector3(.8,.22,.14),"97988f")
+	antenna(Vector3(3.21,2.45,6.11))
 	# 능선 아래 B2280. 경사진 금속 지붕의 서로 다른 면에 받침을 고정한다.
 	frame = Transform3D(Basis.IDENTITY,Vector3(76.4,43.49,-99.7))
 	antenna(Vector3.ZERO,[Vector3(-1.,-.31,0),Vector3(1.,.05,0),Vector3(0,-.27,-1.),Vector3(0,-.01,1.)])

@@ -82,9 +82,9 @@ const WireSpan := preload("res://world/roads/WireSpan.gd")
 # 역 구내에서는 측선이 갈라진다. 바깥 기둥은 양쪽 울타리 안에 두고
 # 긴 가로보의 가운데 기둥은 승강장 지붕을 함께 받친다.
 const STATION_FRAMES := [
-	[Vector3(143.26,3.28,-18.39),Vector3(133.31,3.23,-32.66)],
-	[Vector3(120.19,3.33,-2.62),Vector3(105.97,3.23,-24.69)],
-	[Vector3(97.10,3.17,10.61),Vector3(81.54,3.06,-16.38)],
+	[Vector3(143.26,3.28,-18.39),Vector3(130.24,3.15,-25.10)],
+	[Vector3(136.21,3.33,-12.84),Vector3(127.59,3.15,-24.60)],
+	[Vector3(102.0,3.17,8.45),Vector3(87.39,3.06,-19.13)],
 	[Vector3(74.05,3.29,23.74),Vector3(60.51,2.95,-1.24)],
 	[Vector3(50.95,3.20,36.03),Vector3(38.28,2.94,9.63)],
 	[Vector3(23.62,3.05,49.73),Vector3(11.65,2.94,21.47)],
@@ -101,7 +101,18 @@ func station_span(wires: WireSpan, a: Vector3,b: Vector3,width: float,sag: float
 			wires.segment(p,lower_a.lerp(lower_b,t),.006)
 		last = p
 
-func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
+func station_frame(a: Vector3,b: Vector3,deck: float,shared_post := false) -> void:
+	var rusty := (b.x>127. and b.x<131.) or is_equal_approx(b.x,152.9) or shared_post
+	if rusty and b.x<128.:
+		# 신호기 점검 사다리는 철망 안쪽 기둥에 붙인다.
+		for dx: float in [.21,.66]:
+			piece(b+Vector3(dx,2.66,-.11),Vector3(.041,5.36,.042),"736c5d")
+		for k in 17:
+			piece(b+Vector3(.435,.19+k*.308,-.1),Vector3(.49,.039,.045),"8d826e")
+		piece(b+Vector3(-.22,4.91,0),Vector3(.61,.09,.09),"484a46")
+		piece(b+Vector3(-.38,4.94,0),Vector3(.18,.99,.41),"e0ddd1")
+		for y in [4.63,4.94,5.25]:
+			piece(b+Vector3(-.49,y,0),Vector3(.24,.23,.29),"282a29")
 	var posts := [a,b]
 	if a.distance_to(b)>27.:
 		var mid := a+a.direction_to(b)*14.7
@@ -109,22 +120,49 @@ func station_frame(a: Vector3,b: Vector3,deck: float) -> void:
 		posts.append(mid)
 	for foot: Vector3 in posts:
 		station_posts.append(foot)
+		if shared_post and foot==b:
+			continue
 		var h := deck+1.23-foot.y
 		piece(foot+Vector3.UP*(h*.5-.16),Vector3(.18,h+.32,.18),"666762")
 		piece(foot+Vector3.UP*.18,Vector3(.42,.78,.42),"969489")
 		piece(foot+Vector3.UP*(h-.21),Vector3(.29,.10,.29),"454944")
 	a.y = deck
 	b.y = deck
-	var rise := Vector3.UP*.62
+	# 신호기 쪽은 횡단선으로 매달아 옆 철골 보와 겹치지 않게 한다.
+	if rusty and b.x<128.:
+		span(a,b,.046,.046,"514943")
+		return
+	var rise := Vector3.UP*(.89 if rusty else .62)
 	for end: Vector3 in [a,b]:
 		piece(end+Vector3.UP*.82,Vector3(.15,.36,.15),"bebaae")
 	for dy: Vector3 in [Vector3.ZERO,rise]:
-		span(a+dy,b+dy,.16,.095,"555853")
+		span(a+dy,b+dy,.126,.094,"824934" if rusty else "53524f")
 	var count := ceili(a.distance_to(b)/.68)
 	for j in count:
 		var start := a.lerp(b,float(j)/count)+rise*(j%2)
 		var end := a.lerp(b,float(j+1)/count)+rise*((j+1)%2)
-		span(start,end,.053,.048,"686a65")
+		span(start,end,.046,.042,"8f5433" if rusty else "504f4b")
+
+# N326. 선로를 가로지르는 녹슨 보와 번호판. 접촉선 높이는 기존 선로를 따른다.
+func eastern_signal_frame() -> void:
+	# N308·N311. 서쪽 끝은 기존 선로 전주에 묶고 통행 경계를 같은 중심에 둔다.
+	var west := Vector3(181.05374,3.711917,-60.645735)
+	var opposite := Vector3(189.1,3.55,-50.4)
+	station_frame(opposite,west,10.22,true)
+	piece(opposite+Vector3.UP*4.62,Vector3(.235,8.19,.235),"854631")
+	for k in 7:
+		piece(opposite+Vector3.UP*(1.11+k*1.17),Vector3(.287,.061,.287),"573b2f")
+	var near := Vector3(152.9,3.51,-43.65)
+	var far := Vector3(166.,3.15,-28.)
+	station_frame(far,near,10.24)
+	var along := near.direction_to(Vector3(far.x,near.y,far.z))
+	var upper := near+Vector3.UP*8.75
+	piece(near+Vector3.UP*8.15,Vector3(.26,2.74,.26),"624d41")
+	for gap: float in [1.,3.3,7.65,8.51]:
+		piece(upper+along*gap-Vector3.UP*.58,Vector3(.086,1.28,.086),"674435")
+	for pair: Vector2 in [Vector2(1.,3.3),Vector2(7.65,8.51)]:
+		span(upper+along*pair.x,upper+along*pair.y,.075,.081,"724633")
+	piece(near+Vector3(-.13,2.94,.09),Vector3(.059,.48,.46),"dad7cd")
 
 func station_wires(wires: WireSpan,world: Dictionary) -> void:
 	# 건널목 구역의 마지막 접촉선·조가선·양쪽 급전선 단면 중심.
@@ -182,6 +220,7 @@ func gantry(world: Dictionary) -> void:
 				pair.append(pos)
 	var spans := WireSpan.new()
 	station_wires(spans,world)
+	eastern_signal_frame()
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
 	var masts_left: Array[Vector3] = [WEST_MAST,MAST,EAST_MAST]
@@ -200,8 +239,11 @@ func gantry(world: Dictionary) -> void:
 				if j==1 or v.distance_squared_to(mast)<p.distance_squared_to(mast):
 					p = v
 			big = true
-		elif p.x<204 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
+		elif p.x<207.8 or p.x>CLIP.end.x or absf(p.x-254)<6 or absf(p.x-304)<6 or p.distance_to(last_pole)<25:
 			continue
+		var west := not big and p.x<222.
+		if west and i+1<north.size():
+			p = p.move_toward(north[i+1],1.16)
 		var q := pair[0]
 		for j in range(1,pair.size()):
 			var v := Geometry3D.get_closest_point_to_segment(p,pair[j-1],pair[j])
@@ -213,7 +255,26 @@ func gantry(world: Dictionary) -> void:
 		var h := 4.41 if low else 5.28
 		var a := p-side*1.86
 		var b := q+side*1.86
-		var tint := "585754"
+		# N307 0도와 N314 45도에서 보이는 첫 철제 지지대.
+		var contact_height := h
+		if west:
+			h += 2.08
+		var tint := "463632" if west else "585754"
+		if west:
+			# N274 쪽 다리만 둑 쪽으로 벌리고 N307 반대편 다리와 접촉선은 보존한다.
+			a = Vector3(205.97,a.y,-77.62)
+			var upright := b+Vector3.UP*(h+.81)
+			# 밑동은 철망 안에 두고 0도와 45도에서 보이는 윗기둥 길이를 맞춘다.
+			const EXTENSION := 3.98
+			const PITCH := EXTENSION/4.
+			var arm := upright+Vector3.UP*EXTENSION
+			piece((upright+arm)*.5,Vector3(.093,EXTENSION,.093),tint)
+			span(arm,arm-side*1.92,.072,.068,tint)
+			for offset: float in [.32,1.69]:
+				piece(arm-side*offset-Vector3.UP*.16,Vector3(.12,.32,.12),"48443e")
+			for j in 4:
+				span(upright+Vector3.UP*(j*PITCH)-side*.42*(j%2),upright+Vector3.UP*((j+1)*PITCH)-side*.42*((j+1)%2),.041,.04,tint)
+			piece((upright+arm)*.5-side*.42,Vector3(.048,EXTENSION,.05),tint)
 		if big:
 			b = Vector3(mast.x,q.y,mast.z)
 			if mast==WEST_MAST:
@@ -246,7 +307,14 @@ func gantry(world: Dictionary) -> void:
 						span(prev,at,.022,.022,DARK_WIRE)
 						prev = at
 		for foot: Vector3 in ([] if big else [a,b]):
-			piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
+			if west and foot==a:
+				var pipes := {}
+				tube(pipes,foot+Vector3.UP*(h/2+.34),.163,h+1.47,tint)
+				for band: float in [2.05,2.24,2.44,2.95,3.14,7.56]:
+					tube(pipes,foot+Vector3.UP*band,.17,.032,"898178")
+				finish_tubes(pipes)
+			else:
+				piece(foot+Vector3.UP*(h/2+0.34),Vector3(0.15,h+1.47,0.15),tint)
 			piece(foot+Vector3.UP*0.22,Vector3(0.41,0.88,0.41),"827c70")
 		for y: float in ([] if big else [h+0.38,h+0.81]):
 			span(a+Vector3.UP*y,b+Vector3.UP*y,0.097,0.077,tint)
@@ -255,9 +323,15 @@ func gantry(world: Dictionary) -> void:
 			var base := a.lerp(b,float(j)/count)
 			var tip := a.lerp(b,float(j+1)/count)
 			span(base+Vector3.UP*(0.38+h+0.43*(j%2)),tip+Vector3.UP*(0.81+h-0.43*(j%2)),0.03,0.033,tint)
-		var wires := PackedVector3Array([p+Vector3.UP*h,q+Vector3.UP*h])
+			if west:
+				span(base+Vector3.UP*(h+.81-.43*(j%2)),tip+Vector3.UP*(h+.38+.43*(j%2)),.042,.042,tint)
+		var wires := PackedVector3Array([p+Vector3.UP*contact_height,q+Vector3.UP*contact_height])
 		for j in range(2):
 			var contact := wires[j]
+			if west:
+				var anchor := Geometry3D.get_closest_point_to_segment(contact,a,b)+Vector3.UP*(h+.38)
+				span(anchor,contact+Vector3.UP*(h-contact_height+.38),.055,.056,tint)
+				piece(contact+Vector3.UP*(.375+(h-contact_height)*.5),Vector3(.041,h-contact_height+.01,.041),tint)
 			piece(contact+Vector3.UP*0.19,Vector3(0.055,0.41,0.055),DARK_WIRE)
 			for ring in range(3):
 				piece(contact+Vector3.UP*(0.12+ring*0.08),Vector3(0.14,0.04,0.14),"c8c5ae")
@@ -438,12 +512,14 @@ func wire_fence(posts: PackedVector3Array) -> void:
 	var panels: Array[Transform3D] = []
 	var last := Vector3.ZERO
 	for at in posts:
-		piece(at+Vector3.UP*.51,Vector3(.06,1.36,.06),"52766b")
-		piece(at+Vector3.UP*1.197,Vector3(.076,.035,.076),"63867c")
+		var west := at.x>198. and at.x<230.
+		var metal := "483c35" if west else "52766b"
+		piece(at+Vector3.UP*.51,Vector3(.06,1.36,.06),metal)
+		piece(at+Vector3.UP*1.197,Vector3(.076,.035,.076),metal if west else "63867c")
 		if not last.is_zero_approx():
 			span(last-Vector3.UP*.16,at-Vector3.UP*.16,.16,.54,"868279")
 			for y: float in [.148,1.132]:
-				span(last+Vector3.UP*y,at+Vector3.UP*y,.037,.037,"52766b")
+				span(last+Vector3.UP*y,at+Vector3.UP*y,.037,.037,metal)
 			var along := at-last
 			var back := along.cross(Vector3.UP).normalized()
 			panels.append(Transform3D(Basis(along,Vector3.UP*.985,back),(at+last)*.5+Vector3.UP*.64))

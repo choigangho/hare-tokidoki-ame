@@ -5,7 +5,7 @@ const BOARDS := "2#b7b1a2"
 const TIMBER := "5b3423"
 const FASCIA := "b98d5c"
 const FRAME := "b0834f"
-const TEAL := "0#2f5a68"
+const TEAL := "0#2c4d58"
 const OLIVE := "2#87836f"
 const MAUVE := "2#8b7f82"
 const LATTICE := "a3402f"
@@ -40,7 +40,8 @@ func board_shop() -> void:
 	b(m,2.88,.15,w+.02,.06,.20,"2b2522")
 	b(m,2.07,.14,w,.05,.18,"8a6440")
 	# 유리문 네 짝과 안쪽 벽
-	b(13.95,1.02,.075,2.75,2.05,.03,"59615f")
+	b(13.95,1.02,.050,2.75,2.05,.03,"59615f")
+	eatery()
 	for x: float in [12.58,13.10,13.62,14.72,15.32]:
 		b(x,1.02,.115,.075,2.05,.07,FRAME)
 	b(13.95,2.02,.115,2.8,.08,.07,FRAME)
@@ -88,6 +89,45 @@ func board_shop() -> void:
 	raised("お好み焼　ともしび",m,2.46,.222,.36,"f3efe4")
 	flag("鉄\n板\n焼",11.92,3.62,.52,.075,.29,"f1ece0",5)
 	close("Board_")
+
+# 유리문 안으로 보이는 밝은 가게(N277 H135). 벽 앞 몇 cm 안에서 원근을 그려 넣었고 상품은 추정이다.
+func eatery() -> void:
+	shine(Vector2(12.62,.12),Vector2(15.32,1.98),.068,"f4ecdd",.42)
+	var goods := HareShopDisplay.new(wall)
+	# 안으로 좁아지는 바닥, 왼쪽 조리대, 오른쪽 긴 탁자
+	for item: Array in [["8f8d86",[Vector2(12.62,.12),Vector2(15.32,.12),Vector2(14.55,.84),Vector2(13.55,.84)],.077],
+			["d9d3c4",[Vector2(13.55,.84),Vector2(14.55,.84),Vector2(14.55,1.66),Vector2(13.55,1.66)],.077],
+			["9a6b3f",[Vector2(12.62,.12),Vector2(13.02,.12),Vector2(13.60,.84),Vector2(13.60,1.04),Vector2(12.62,.90)],.080],
+			["c99a60",[Vector2(12.62,.90),Vector2(13.60,1.04),Vector2(13.60,1.08),Vector2(12.62,.98)],.082],
+			["b98a55",[Vector2(14.78,.62),Vector2(15.32,.50),Vector2(15.32,.58),Vector2(14.70,.86),Vector2(14.50,.86)],.082]]:
+		var ring: Array = item[1]
+		goods.tool.set_color(Color(item[0] as String))
+		for i in range(1,ring.size()-1):
+			var three := [ring[0],ring[i],ring[i+1]]
+			for p: Vector2 in ([three[0],three[2],three[1]]):
+				goods.tool.set_normal(wall.basis.z.normalized())
+				goods.tool.add_vertex(wall*Vector3(p.x,p.y,item[2]))
+	# 선반의 그릇과 병, 벽의 차림표
+	for row in 2:
+		goods.box(Vector3(13.02,1.28+row*.27,.086),Vector3(.78,.018,.012),"7a5638")
+		for i in 9:
+			var h: float = [.12,.09,.15,.10,.13][(i+row*2)%5]
+			goods.box(Vector3(12.70+i*.082,1.29+row*.27+h*.5,.088),Vector3(.052,h,.012),["e9e4d6","b84a3a","3f6f8a","d9b25a","56704a"][(i*2+row)%5])
+	for i in 5:
+		goods.box(Vector3(13.70+i*.17,1.46,.084),Vector3(.10,.26,.004),"f2ead6")
+		for k in 3:
+			goods.box(Vector3(13.70+i*.17,1.52-k*.055,.088),Vector3(.018,.036,.003),"7a3a2c")
+	# 의자 등받이와 갓등
+	for i in 4:
+		var x := 14.72+i*.17
+		goods.box(Vector3(x,.42+i*.02,.088),Vector3(.10,.030,.010),"3b2a20")
+		goods.box(Vector3(x,.27,.088),Vector3(.018,.28,.008),"3b2a20")
+	for item: Array in [[13.28,1.72,.075],[14.10,1.76,.055],[14.92,1.72,.075]]:
+		goods.ball(Vector3(item[0],item[1],.092),Vector3(item[2],item[2]*.9,.014),"f7dfa6")
+		goods.box(Vector3(item[0],1.90,.088),Vector3(.008,.18,.004),"3b3a36")
+	goods.ball(Vector3(13.44,1.16,.095),Vector3(.085,.10,.016),"c23a2c")
+	goods.done("Eatery")
+	add_child(goods)
 
 # 붉은 팔각 살창 기둥, 물결 살창, 청록 셔터 세 짝
 func relief_shop() -> void:
@@ -140,7 +180,7 @@ func narrow_shop() -> void:
 	b(m,4.05,.04,w,3.40,.08,"2#8d897b")
 	b(m,1.0,.03,w,2.1,.06,"2#77736a")
 	for i in 3:
-		shutter(L+.28+i*.86,.86,.0,1.92,"0#2b4b60",.09)
+		shutter(L+.28+i*.86,.86,.0,1.92,"0#29424f",.09)
 	b(m,2.30,.16,w-.1,.44,.10,"4#86663e")
 	b(m+.55,2.83,.24,1.45,.54,.07,"8fb3a0")
 	b(m-.1,3.52,.09,2.35,.86,.05,PANE)

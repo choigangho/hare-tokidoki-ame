@@ -21,12 +21,15 @@ from glb import Mesh, write_glb, hexc  # noqa: E402
 FLOOR, BASE = 2.8, 0.45
 T_ROOF = 0.12
 BIG = 1e4
-PITCH = {"H_roof_kawara_a": 24.0, "H_roof_kawara_b": 24.0, "H_roof_kawara_red": 24.0, "H_roof_slate_a": 21.0, "H_roof_slate_b": 21.0,
+PITCH = {"H_roof_kawara_blue": 54.0, "H_roof_kawara_a": 24.0, "H_roof_kawara_b": 24.0, "H_roof_kawara_red": 24.0, "H_roof_slate_a": 21.0, "H_roof_slate_b": 21.0,
          "H_roof_metal_brown": 19.0, "H_roof_metal_blue": 19.0, "H_roof_metal_green": 19.0, "H_roof_tin": 17.0}
 EAVE_OV = {"kawara": 0.6, "slate": 0.5, "metal": 0.45, "tin": 0.35}
-EXTRA_COLS = {"H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
+EXTRA_COLS = {"H_wall_siding_rose": "#e3c9c1", "H_roof_kawara_blue": "#315575", "H_wall_mortar_chalk": "#e1dfd4", "H_roof_kawara_red": "#7a4a3a", "H_roof_metal_green": "#4c5f4f", "H_roof_flat": "#8f8e88", "H_ridge_kawara": "#3e4045",
               "H_parapet_cap": "#9b9891"}
 WALLS_OLD = [("H_wall_mortar_a", 3), ("H_wall_mortar_c", 2), ("H_wall_mortar_b", 1.5), ("H_wall_wood_a", 1.5), ("H_wall_wood_b", 1.2), ("H_wall_tin", 0.6)]
+# N142 모퉁이에서 8방향으로 보이는 집. 사진의 벽 색에 가장 가까운 재질을 고른다.
+FACADE = {"B2332": "H_wall_mortar_chalk", "B2338": "H_wall_mortar_chalk", "B2336": "H_wall_siding_rose",
+          "B2340": "H_wall_mortar_b", "B2343": "H_wall_mortar_c"}
 WALLS_NEW = [("H_wall_siding_c", 3), ("H_wall_siding_a", 2), ("H_wall_siding_b", 1.8), ("H_wall_siding_d", 0.8), ("H_wall_tile", 1.0), ("H_wall_mortar_a", 1.2)]
 WALLS_RC = [("B_rc", 3), ("H_wall_mortar_c", 1.5), ("H_wall_tile", 1.2), ("H_wall_siding_c", 0.8)]
 
@@ -236,9 +239,29 @@ def build(D, OUT, *, close_storeys=False):
         mat = o["roof_mat"]; flat = o["shape"] == "flat"
         old = mat in ("H_roof_kawara_a", "H_roof_kawara_b", "H_roof_kawara_red", "H_roof_tin")
         wmat = wchoice(r1, WALLS_RC if flat else (WALLS_OLD if old else WALLS_NEW))
+        wmat = FACADE.get(o["id"], wmat)
         # 조각
         PC = []
-        if flat:
+        if close_storeys and o["id"] == "B2375":
+            # N148·149. 주차장에서 보이는 좁고 급한 파란 박공과 뒤쪽 낮은 기와를 나눈다.
+            # 맞닿는 처마는 위 껍질 계산으로 잇고 기존 문과 집터는 그대로 쓴다.
+            wmat = "H_wall_mortar_chalk"
+            axis = (-.837, -.547)
+            front = Polygon([(175.05,141.62), (177.43,137.84), (167.64,130.99), (164.89,135.01)])
+            rear = Polygon([(176.7,137.34), (179.71,132.46), (167.7,124.6), (164.82,129.12)])
+            PC.append(Piece(front, "gable", zf+2.82, "H_roof_kawara_blue", axis))
+            PC.append(Piece(rear, "hip", zf+2.62, "H_roof_kawara_b", axis))
+        elif close_storeys and o["id"] == "B2377":
+            # N152. 학교 비탈에 면한 부분만 단층으로 낮추고 뒷길 쪽 주동은 두 층으로 둔다.
+            front = Polygon([(200, 142.5), (216, 144.88), (216, 154), (200, 154)])
+            PC.append(Piece(g.intersection(front), "gable", zf + 2.17, "H_roof_tin", (.989084, .14735)))
+            PC.append(Piece(g.difference(front), "hip", zf + 2 * FLOOR, mat, (.342, -.9397)))
+        elif close_storeys and o["id"] == "B2380":
+            # N148·149에서 흰집 뒤로 솟던 박공을 낮춘다. 반대쪽 찻집 입구와 툇마루는 그대로 둔다.
+            # 주차장 쪽 끝에서도 처마가 내려오도록 긴 지붕의 네 면을 기울인다.
+            roof = g.minimum_rotated_rectangle
+            PC.append(Piece(roof, "hip", zf + 2 * FLOOR, "H_roof_kawara_b", (1, 0)))
+        elif flat:
             PC.append(Piece(g.buffer(0.02, join_style=2), "flat", zf + o["floors"] * FLOOR + o.get("lift", 0), mat, (1, 0)))
         else:
             main = max(o["pieces"], key=lambda p: Polygon(p["poly"]).area)
@@ -249,7 +272,7 @@ def build(D, OUT, *, close_storeys=False):
                 ze = zf + p["floors"] * FLOOR + o.get("lift", 0)
                 # N289. 아랫길 현관 높이는 유지하고 윗길 철제 계단참 위에 문과 처마 여유를 둔다.
                 if close_storeys and o["id"] == "B2354":
-                    ze = z + 7.78
+                    ze = z + 8.38
                 outside = pg.difference(g.buffer(0.05, join_style=2))
                 if not outside.is_empty and outside.area > 0.05 and CTX.blocked(outside.buffer(0.7), ze - 1.0, ze + 3.0):
                     # 조각(볼록 껍질)이 윤곽 밖 골목 쪽으로 나오고 그 골목이 처마 높이 → 윤곽대로 자른 평지붕으로

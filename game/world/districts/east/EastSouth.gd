@@ -1,4 +1,5 @@
 extends "res://world/districts/east/EastFront.gd"
+const BikeCover := preload("res://world/props/BikeCover.gd")
 ## 본통 동쪽(N273·N279·N252·N242·N233·N222) 남쪽 가게와 나무 울타리 마당.
 ## x는 가게 동쪽 끝에서 서쪽으로 잰다(길에서 보아 왼쪽이 동쪽). 상호는 모두 지어냈다.
 const FENCE := "8a4a35"
@@ -104,41 +105,12 @@ func carport() -> void:
 	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5+.5),Vector3(1.95,.02,-1.0)),"3f8a96")
 	gear.put("bike_city",wall*Transform3D(Basis(Vector3.UP,PI*.5-.06),Vector3(.42,.02,-1.1)),"4a4440")
 	gear.put("scooter",wall*Transform3D(Basis(Vector3.UP,PI*.5+.42),Vector3(3.0,.02,-1.35)),"8f9494")
-	cover(Vector3(3.0,.02,-1.35),PI*.5+.42)
+	BikeCover.drape(self,wall*Transform3D(Basis(Vector3.UP,PI*.5+.42),Vector3(3.0,.02,-1.35)))
 	for p: Vector3 in [Vector3(.42,0,-.5),Vector3(.42,0,-1.1),Vector3(.42,0,-1.7),Vector3(1.7,0,-.5),Vector3(2.0,0,-1.1),Vector3(2.3,0,-1.7),Vector3(2.7,0,-.8),Vector3(3.0,0,-1.4),Vector3(3.3,0,-2.0)]:
 		feet.append(wall*p)
 	for item: Array in [[1.1,"d9c34a"],[2.2,"e6e4da"],[3.0,"c98a3a"]]:
 		b(item[0],1.62,-3.12,.30,.24,.012,item[1])
 	close("Carport_")
-
-# 오토바이 위로 늘어뜨린 회색 덮개
-func cover(at: Vector3,turn: float) -> void:
-	const RINGS := [[-.98,.42,.16],[-.80,.80,.26],[-.55,1.22,.34],[-.30,1.10,.34],[.10,.86,.32],[.55,.92,.32],[.80,.72,.26],[.92,.40,.16]]
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N := 10
-	for ring: Array in RINGS:
-		for k in N+1:
-			var t := PI*k/N
-			var wave := 1.+.06*sin(k*2.4+ring[0]*7.)
-			tool.set_uv(Vector2(k,ring[0]))
-			tool.add_vertex(Vector3(ring[0],maxf(.10,ring[1]*pow(sin(t),.42)*wave),-cos(t)*(ring[2]+.10*(1.-sin(t)))*wave))
-	for i in RINGS.size()-1:
-		for k in N:
-			var p := i*(N+1)+k
-			for v: int in [p,p+N+1,p+1,p+1,p+N+1,p+N+2]:
-				tool.add_index(v)
-	tool.generate_normals()
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color("9b9ea2")
-	cloth.roughness = .7
-	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var node := MeshInstance3D.new()
-	node.name = "BikeCover"
-	node.mesh = tool.commit()
-	node.material_override = cloth
-	node.transform = wall*Transform3D(Basis(Vector3.UP,turn),at)
-	add_child(node)
 
 # --- 잔타일 술 가게(N252 남쪽 정면) -------------------------------------------
 

@@ -1,0 +1,88 @@
+extends SceneTree
+## 실내의 눈높이 그림을 찍는다. 창이나 가상 화면이 필요하다.
+## --out 폴더, --airs 0,2, --only door,board, --near(먼 물건을 지우고 찍기), --alone(마을 없이 방만)
+const Alley := preload("res://world/Alley.gd")
+const Town := preload("res://world/Town.gd")
+# 서는 자리와 보는 곳(방 좌표 m). 높이는 눈높이
+const VIEWS := {
+	door=[Vector3(1.0,1.56,6.35),Vector3(5.6,1.15,.0)],
+	board=[Vector3(1.5,1.56,3.6),Vector3(11.,1.35,3.0)],
+	club=[Vector3(2.35,1.5,2.6),Vector3(.2,1.15,1.1)],
+	window=[Vector3(2.5,1.5,1.35),Vector3(2.2,1.35,-4.)],
+	back=[Vector3(10.4,1.70,2.6),Vector3(.0,1.0,3.4)],
+	hall=[Vector3(-.2,1.56,7.95),Vector3(9.,1.25,7.7)],
+	dark=[Vector3(12.1,1.56,4.55),Vector3(14.3,1.15,1.2)],
+	bench=[Vector3(4.6,1.35,3.4),Vector3(3.0,.85,4.7)],
+}
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func option(flag: String,fallback: String) -> String:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find(flag)
+	return args[i+1] if i>=0 and i+1<args.size() else fallback
+
+func run() -> void:
+	var out := option("--out","/tmp/room")
+	var only := option("--only","")
+	DirAccess.make_dir_recursive_absolute(out)
+	var args := OS.get_cmdline_user_args()
+	var room: HareRoom
+	var town: Node3D
+	if "--alone" in args:
+		# 방만 놓고 본다. 창밖은 하늘뿐이라 몇 초면 끝난다.
+		town = Alley.new()
+		root.add_child(town)
+		var env: Environment = town.camera.environment
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.adjustment_contrast = 1.07
+		env.adjustment_saturation = 1.03
+		town.camera.cull_mask &= ~HareCover.SCREEN
+		room = HareRoom.new()
+		room.transform = HareRooms.frame("science")
+		town.add_child(room)
+		room.build("science")
+	else:
+		town = Town.new()
+		root.add_child(town)
+		town.preview = true
+		town.set_physics_process(false)
+		if "--near" in args:
+			# 클라우드에서는 보이지 않을 먼 물건을 지우고, 움직이는 것도 세운다. --old-look 이면 새 마감 없이 빨리, --finish 를 더하면 남은 것에만 마감을 입힌다.
+			town.process_mode = Node.PROCESS_MODE_DISABLED
+			trim(town,AABB(HareRooms.frame("science").origin,Vector3.ZERO).grow(float(option("--near","70"))))
+		if not town.fresh_look and "--finish" in args:
+			town.toggle_look()
+			town.fresh_look.process_mode = Node.PROCESS_MODE_ALWAYS
+		town.rooms.load_room("science")
+		room = town.rooms.room
+	print("[room] 준비 ",Time.get_ticks_msec())
+	for air: String in option("--airs","0").split(","):
+		town.set_air(int(air))
+		room.set_air(int(air))
+		for key: String in VIEWS:
+			if only!="" and key not in only.split(","):
+				continue
+			var frame: Transform3D = room.transform
+			town.camera.fov = 75.
+			town.camera.position = frame*VIEWS[key][0]
+			town.camera.look_at(frame*VIEWS[key][1])
+			room.look_from(town.camera.position)
+			# 따라다니는 반사 상자가 이 자리를 다 찍을 때까지 기다린다.
+			root.scaling_3d_scale = .25
+			for k in 20 if "--finish" in args else 2:
+				await RenderingServer.frame_post_draw
+			root.scaling_3d_scale = 1.
+			for k in 1:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(out.path_join("%s_%s.png" % [key,air]))
+			print("[room] ",key," ",air," ",Time.get_ticks_msec())
+	# 소프트웨어 렌더러에서는 정리하다 멈출 때가 있다.
+	OS.kill(OS.get_process_id())
+
+func trim(town: Node3D,keep: AABB) -> void:
+	# 한 번도 그리기 전에 바로 비워야 메모리가 모자라지 않는다.
+	for node in town.find_children("*","GeometryInstance3D",true,false):
+		if is_instance_valid(node) and node.get_parent()!=town.camera and not keep.intersects(node.global_transform*node.get_aabb()):
+			node.free()

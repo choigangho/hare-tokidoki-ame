@@ -421,9 +421,9 @@ func crossing_sign(at: Vector2) -> void:
 		limb(Vector2(-.01,.02),Vector2(-.075,-.10),.028)
 		limb(Vector2(.0,.11),Vector2(.07,.035),.022)
 		limb(Vector2(.0,.11),Vector2(-.065,.04),.022)
+	wall = Transform3D.IDENTITY
 	for y: float in [-.12,.16]:
 		rod(p+Vector3.UP*(y-.02),p+Vector3.UP*(y+.02),.078,"8d918d")
-	wall = Transform3D.IDENTITY
 
 func limb(a: Vector2,c: Vector2,w: float) -> void:
 	var way := (c-a).normalized()*w*.5

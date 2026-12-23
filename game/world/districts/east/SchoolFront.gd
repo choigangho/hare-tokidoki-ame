@@ -24,7 +24,7 @@ const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,15
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
 # 푸른 기가 도는 거친 돌(N139·N138)
-const SLATE := ["6f7076","7c7b7c","62646b","85817c","737076","5b5e66","7a7570","68696c"]
+const SLATE := ["5f626b","6c6d72","52565f","74726f","62626b","4b505a","696663","585b61"]
 var level_of: Callable
 var ground_skin: Node3D
 var rubble: Material
@@ -394,7 +394,7 @@ func run_wall(line: Array,rough: bool) -> void:
 				var face := Vector3(out.x,0,-out.y)
 				piece(center-face*.02+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
 				if k>3:
-					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"8f8d86","45443f")
+					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"7d7b74","393833",.75)
 				var last := k==line.size()-2 and i==count-1
 				# 어귀 쪽 다섯 칸은 SchoolPass.gd의 석축이 덮는다. 그 뒤로 조금 물려 잇는다.
 				for end: Vector2 in [] if k<5 else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
@@ -414,7 +414,7 @@ func run_wall(line: Array,rough: bool) -> void:
 				feet.append(Vector3(q.x,road,-q.y))
 	if rough:
 		Stones.cement_done(band,self,ground_skin,"SchoolBand")
-		Stones.wall(self,ground_skin,bases,tops,1.,.40,SLATE,"SchoolStoneFace",139)
+		Stones.wall(self,ground_skin,bases,tops,1.,.31,SLATE,"SchoolStoneFace",139)
 	var end: Vector2 = line[-1]
 	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
 	var mat := ShaderMaterial.new()

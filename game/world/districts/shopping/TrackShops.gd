@@ -43,8 +43,46 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 		for x: float in [3.291,3.997]:
 			piece(Vector3(x,path_height(d)-.092,d),Vector3(.698,.184,.494),STONE,Basis(Vector3.RIGHT,-.045))
 	diner()
-	shutter_edge()
-	street_tree()
+	fruit_window()
+	# N305 135도. 셔터 위 낮은 기와 처마와 뒤로 들어간 창.
+	piece(Vector3(4.1,5.19,-1.84),Vector3(6.08,2.92,3.41),"98816d")
+	for x: float in [2.53,5.57]:
+		piece(Vector3(x,5.668,-.101),Vector3(2.27,1.022,.09),"342e2b")
+		for i in 4:
+			piece(Vector3(x-.99+i*.66,5.668,-.02),Vector3(.055,1.044,.084),"705a48")
+		piece(Vector3(x,5.142,.01),Vector3(2.36,.074,.194),"493632")
+	# N298에서 이웃 상층과 높이가 갈리는 용마루, 그 아래로 처마 끝을 내린다.
+	var slope := Basis(Vector3.RIGHT,.414)
+	var roof := Vector3(4.1,6.83,-.68)
+	piece(roof,Vector3(6.52,.13,2.72),"38383d",slope)
+	for i in 36:
+		piece(roof+slope*Vector3((i-17.5)*.18,.076,0),Vector3(.063,.052,2.74),"50535a",slope)
+	for i in 9:
+		piece(roof+slope*Vector3(0,.07,1.32-i*.295),Vector3(6.54,.035,.045),"2f3036",slope)
+	piece(Vector3(4.1,7.435,-1.91),Vector3(6.67,.173,.196),"34343a")
+	piece(Vector3(4.1,6.263,.565),Vector3(6.56,.12,.126),"353436")
+	piece(Vector3(4.1,5.128,-.084),Vector3(5.92,.26,.14),"695044")
+	# 샛길 모서리의 인입선은 맞은편 은행으로 넘기지 않는다.
+	var cables := HareStreetProps.new()
+	add_child(cables)
+	var start := to_local(Vector3(213.7,3.18,-49.35))
+	var mast := Vector3(.785,6.44,.132)
+	piece(mast,Vector3(.061,3.23,.061),"595959")
+	for y: float in [5.14,6.05]:
+		piece(Vector3(.97,y,.05),Vector3(.44,.059,.225),"51463e")
+	for i in 3:
+		var end := mast+Vector3(0,.65+i*.396,.064)
+		piece(end,Vector3(.099,.078,.18),"444347")
+		cables.wire(start+Vector3.UP*[5.78,6.15,8.74][i],end,.28+i*.055,.022)
+	cables.finish()
+	# N307에서 차양 너머로 보이는 짙은 판벽과 처마 밑의 긴 창.
+	piece(Vector3(9.63,5.22,-1.86),Vector3(4.94,3.08,3.48),"513f38")
+	piece(Vector3(9.63,6.83,-1.72),Vector3(5.22,.16,4.12),"383537",Basis(Vector3.RIGHT,.048))
+	piece(Vector3(9.63,5.37,-.092),Vector3(4.29,1.21,.07),"262729")
+	for i in 7:
+		piece(Vector3(7.5+.71*i,5.37,-.04),Vector3(.055,1.22,.061),"64544b")
+	for y: float in [4.75,5.67,5.97]:
+		piece(Vector3(9.63,y,-.033),Vector3(4.37,.058,.063),"75635b")
 	florist(house,edges)
 	for run: Vector3 in [Vector3(.024,2.962,.455),Vector3(3.,4.19,.16),
 			Vector3(4.25,4.56,.516),Vector3(4.59,9.11,.16),Vector3(9.15,13.59,.712)]:
@@ -94,14 +132,13 @@ func diner() -> void:
 	piece(Vector3(2.512,1.534,.462),Vector3(.336,.812,.073),WALNUT)
 	piece(Vector3(2.512,1.534,.505),Vector3(.28,.76,.021),PAPER)
 	letter("本\n日\nの\n定\n食",Vector3(2.512,1.55,.529),.097,INK)
-	piece(Vector3(2.374,3.905,.117),Vector3(3.95,.936,.155),WALNUT)
-	for i in 5:
-		piece(Vector3(2.374,3.564+i*.172,.201),Vector3(3.83,.169,.034),CEDAR)
-	letter("ゆ う な ぎ 食 堂",Vector3(2.374,3.918,.232),.446,CREAM)
-	for x: float in [.964,3.79]:
-		span(Vector3(x,4.387,.005),Vector3(x,4.515,.474),.028,.03,INK)
-		piece(Vector3(x,4.502,.51),Vector3(.238,.091,.163),BLUE)
-		piece(Vector3(x,4.454,.51),Vector3(.192,.021,.132),GLOW)
+	# N303. 차양 아래로 보이는 주황색 법랑 띠와 유리 양옆의 가는 테두리.
+	const ENAMEL := "be5726"
+	piece(Vector3(2.27,2.795,.98),Vector3(4.45,.438,.15),ENAMEL)
+	for x: float in [.096,2.918,4.427]:
+		piece(Vector3(x,1.511,.406),Vector3(.105,2.238,.072),ENAMEL)
+	piece(Vector3(1.502,.59,.474),Vector3(2.82,.348,.027),ENAMEL)
+	letter("ゆうなぎ食堂",Vector3(2.26,2.795,1.071),.257,CREAM)
 	# 출입구 천과 등은 바깥 기둥 쪽에 붙인다.
 	piece(Vector3(3.638,2.526,.198),Vector3(1.37,.048,.098),CEDAR)
 	for i in 3:
@@ -122,33 +159,26 @@ func diner() -> void:
 	lamp.material_override = mat
 	light.add_child(lamp)
 
-func shutter_edge() -> void:
-	piece(Vector3(6.848,2.766,.968),Vector3(4.451,.205,.034),"a55142")
-	for i in 13:
-		piece(Vector3(4.752+i*.342,2.766,.99),Vector3(.151,.205,.015),PAPER)
-	piece(Vector3(6.386,.52,.152),Vector3(3.226,.086,.079),INK)
-	for x: float in [5.397,7.346]:
-		piece(Vector3(x,.789,.176),Vector3(.203,.059,.044),INK)
-		piece(Vector3(x,.786,.198),Vector3(.167,.023,.016),STONE)
-
-func street_tree() -> void:
-	# 골목 앞 보도 높이 3.13m. 흙 위에 네 조각으로 끼운 주철 보호판.
-	var center := to_local(Vector3(212.,3.13,-46.))
-	var iron := "55534b"
-	tube(rounds,center+Vector3.DOWN*.04,.79,.092,"49382a")
-	for i in 32:
-		var frame := Basis(Vector3.UP,TAU*i/32.)
-		var ray := frame.z
-		piece(center+ray*.558+Vector3.UP*.015,Vector3(.019,.024,.441),iron,frame)
-		for r: float in [.35,.426,.505,.59,.677,.761]:
-			piece(center+ray*r+Vector3.UP*.017,Vector3(r*.199,.022,.025),iron,frame)
-	for i in 4:
-		var axis := Basis(Vector3.UP,PI*.5*i)
-		piece(center+axis.z*.566+Vector3.UP*.017,Vector3(.055,.024,.454),iron,axis)
-		tube(rounds,center+axis.z*.719+Vector3.UP*.031,.018,.009,STONE)
-		for j in range(-3,4):
-			var edge := axis*Basis(Vector3.UP,TAU*j/28.)
-			piece(center+edge.z*.824+Vector3.DOWN*.04,Vector3(.183,.142,.096),STONE,edge)
+# 기존 문턱 안쪽에 놓은 청과점. 오른쪽 한 칸은 미닫이문이다.
+func fruit_window() -> void:
+	piece(Vector3(6.85,2.797,.998),Vector3(4.4,.468,.12),TEAL)
+	letter("坂の実 青果店",Vector3(6.85,2.795,1.073),.249,PAPER)
+	piece(Vector3(6.85,1.57,.172),Vector3(4.37,2.184,.032),"293a39")
+	for i in 6:
+		piece(Vector3(4.716+i*.853,1.56,.217),Vector3(.048,2.25,.064),"9c9c90")
+	for y: float in [.51,2.26,2.62]:
+		piece(Vector3(6.85,y,.215),Vector3(4.34,.058,.059),"969680")
+	for j in 2:
+		var y := .79+.45*j
+		piece(Vector3(6.38,y,.251),Vector3(3.28,.109,.102),CEDAR)
+		for i in 16:
+			var color: String = ["c5762b","d4b24b","7b9344","aa4839"][((i>>2)+j)%4]
+			var fruit := Vector3(4.89+i*.199,y+.109+.012*sin(i*3.4+j),.242)
+			tube(rounds,fruit,.076,.086,color)
+			tube(rounds,fruit+Vector3.UP*.051,.054,.034,color)
+			if i%2:
+				piece(fruit+Vector3.UP*.073,Vector3(.041,.012,.029),"556737")
+	piece(Vector3(8.39,1.36,.263),Vector3(.027,.336,.062),PAPER)
 
 func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	# 골목에서 돌아서면 보이는 꽃집 옆창. 두 창 사이에 벽등과 작은 상호판을 단다.
@@ -157,6 +187,16 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	var origin := to_local(Vector3(start[0],house.z,-float(start[1])))
 	var right := origin.direction_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
 	var wall := Basis(right,Vector3.UP,right.cross(Vector3.UP))
+	# N313에서 보이는 샛길 옆면. 기존 창과 화분 뒤에 판벽을 맞춘다.
+	var length := origin.distance_to(to_local(Vector3(corner[0],house.z,-float(corner[1]))))
+	var face := origin+wall.x*length*.5
+	piece(face+wall*Vector3(0,1.61,.006),Vector3(length,3.21,.018),"544239",wall)
+	for x: float in [.12,2.88,4.08,length-.15]:
+		piece(origin+wall*Vector3(x,1.61,.026),Vector3(.075,3.22,.05),"382e2a",wall)
+	# 골목 폭은 건드리지 않고 기존 지붕 위로 보이는 부분만 추정한다.
+	var upper := face-wall.z*1.74
+	piece(upper+Vector3.UP*4.98,Vector3(length,3.18,3.54),"bfb4a5",wall)
+	piece(upper+Vector3.UP*6.62,Vector3(length+.19,.15,3.74),"51433e",wall)
 	var sign_at := origin+wall*Vector3(3.52,1.64,.036)
 	piece(sign_at,Vector3(.54,.726,.064),TEAL,wall)
 	piece(sign_at+wall.z*.034,Vector3(.493,.679,.013),PAPER,wall)
@@ -166,6 +206,10 @@ func side_window(house: Dictionary,edges: PackedVector2Array) -> void:
 	tube(rounds,sign_at+wall*Vector3(0,.525,.179),.105,.049,TEAL)
 	tube(rounds,sign_at+wall*Vector3(0,.483,.179),.068,.058,GLOW)
 	for s: Vector2 in [Vector2(1.66,1.94),Vector2(4.956,1.09)]:
+		var pane := origin+wall*Vector3(s.x,1.69,.026)
+		piece(pane,Vector3(s.y-.11,1.32,.014),"333733",wall)
+		for j in 9:
+			piece(pane+wall*Vector3((j-4)*(s.y-.16)/9.,0,.013),Vector3(.018,1.31,.019),"685f51",wall)
 		var ledge := origin+wall*Vector3(s.x,.96,.16)
 		piece(ledge,Vector3(s.y,.067,.325),CEDAR,wall)
 		piece(ledge+wall*Vector3(0,.091,.154),Vector3(s.y,.152,.034),TEAL,wall)
