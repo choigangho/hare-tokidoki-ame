@@ -779,6 +779,11 @@ func _ready() -> void:
 		add_child(mouth_goods)
 		mouth_goods.build_mouth(world,walker.height_at)
 		walker.lamp_posts.append_array(mouth_goods.feet)
+		var mid_goods := preload("res://world/districts/east/MidGoods.gd").new()
+		mid_goods.name = "MidGoods"
+		add_child(mid_goods)
+		mid_goods.build_mid(world,walker.height_at)
+		walker.lamp_posts.append_array(mid_goods.feet)
 		# [구역 E02]
 		# [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 		var school_road := preload("res://world/districts/east/SchoolRoad.gd").new()
