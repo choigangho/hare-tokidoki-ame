@@ -35,10 +35,10 @@ void fragment() {
 		ALBEDO = mix(stone,vec3(.084,.069,.055),stain);
 		ROUGHNESS = .92;
 	}
-	// 밑면은 하늘빛이 들지 않는다. 사진(N241)에서 흰 기둥의 약 3할 밝기다. 환경광만으로는 어두워지지 않아 색을 낮춘다.
+	// 밑면은 하늘빛이 들지 않는다. 사진(N241·N247)은 57~70쯤인데 맥에서 160이 나와(환경광만으로는 어두워지지 않는다) 색을 크게 낮춘다.
 	float under = smoothstep(.2,.8,-face.y);
 	float damp = smoothstep(.30,.42,.65*drip+.35*broad);
 	float joint = 1.-smoothstep(.008,.022,abs(fract(p.x/2.4)-.5)*2.4);
-	ALBEDO *= mix(vec3(1.),vec3(.60,.595,.62)*(.8+.45*broad)*(1.-.30*damp)*(1.-.35*joint),under);
+	ALBEDO *= mix(vec3(1.),vec3(.265,.268,.285)*(.8+.45*broad)*(1.-.30*damp)*(1.-.35*joint),under);
 	SPECULAR = mix(.5,.1,under);
 }
