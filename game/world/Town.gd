@@ -886,7 +886,7 @@ func _ready() -> void:
 		add_child(lane_end)
 		lane_end.build_end(village,walker.height_at)
 		walker.lamp_posts.append_array(lane_end.feet)
-		HareLaneMarks.build(self)
+		HareLaneMarks.build(self,walker.height_at)
 		var platform := preload("res://world/districts/station/StationPlatform.gd").new()
 		add_child(platform)
 		platform.build(world)
@@ -929,6 +929,10 @@ func _ready() -> void:
 		swarm.build(walker)
 	if full and DisplayServer.get_name()!="headless":
 		limit_distant_details()
+		var occluders := HareOccluders.new()
+		occluders.name = "Occluders"
+		add_child(occluders)
+		occluders.build(self)
 		if "--old-look" not in OS.get_cmdline_user_args():
 			toggle_look()
 	preview = "--shot" in OS.get_cmdline_user_args()
