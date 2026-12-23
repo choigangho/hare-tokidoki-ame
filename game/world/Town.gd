@@ -825,7 +825,7 @@ func _ready() -> void:
 		var lane_goods := preload("res://world/districts/east/LaneGoods.gd").new()
 		lane_goods.name = "LaneGoods"
 		add_child(lane_goods)
-		lane_goods.build()
+		lane_goods.build(walker.height_at)
 		walker.lamp_posts.append_array(lane_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()

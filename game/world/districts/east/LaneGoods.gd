@@ -14,7 +14,7 @@ const INTAKE := Vector3(302.8,27.35,-262.5)
 var gear: HareStreetProps
 var feet: Array[Vector3] = []
 
-func build() -> void:
+func build(height: Callable) -> void:
 	gear = HareStreetProps.new()
 	gear.name = "LaneGear"
 	add_child(gear)
@@ -24,7 +24,7 @@ func build() -> void:
 	low_corner()
 	back_path()
 	gear.finish()
-	goods_marks()
+	goods_marks(height)
 
 func turned(at: Vector3,yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP,yaw),at)
@@ -162,9 +162,10 @@ func back_path() -> void:
 
 # --- 물건에서 흘러내린 자국 --------------------------------------------------
 
-func goods_marks() -> void:
+func goods_marks(height: Callable) -> void:
 	var marks := HareMarks.new(1200)
 	marks.name = "LaneGoodsMarks"
+	marks.ground = height
 	add_child(marks)
 	# 실외기 받침 밑의 녹물과 그 아래 문에 떨어진 물때
 	var x := Vector3(.832,0,-.555)
