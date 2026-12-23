@@ -161,7 +161,7 @@ func dark_road() -> void:
 	var far := [Vector2(347.85,181.85),Vector2(348.55,182.55),Vector2(349.65,183.35),Vector2(350.75,184.3),Vector2(352.1,184.9),Vector2(353.45,185.5),Vector2(354.82,186.1),Vector2(356.2,186.7)]
 	carpet(near,far,gen("p_asphalt_worn",1.6,true,"d6d9dc"),"HillRoad")
 	# 계단 앞 참은 바랜 시멘트
-	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.065)
+	carpet([Vector2(345.68,182.8),Vector2(347.9,181.9)],[Vector2(345.72,178.35),Vector2(347.6,179.35)],gen("p_conc_rough",2.4,true,"a9a8a2"),"HillLanding",.08)
 
 # 걷는 바닥 위에 얇게 깐다. 두 줄은 길의 양쪽 가장자리다.
 func carpet(near: Array,far: Array,mat: Material,title: String,lift := .020) -> void:

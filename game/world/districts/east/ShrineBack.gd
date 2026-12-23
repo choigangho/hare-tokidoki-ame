@@ -43,8 +43,13 @@ func path_y(p: Vector2) -> float:
 	var y: float = level_of.call(Vector2(p.x,-p.y))
 	return y if is_finite(y) else 26.05
 
+# 길 가운뎃선의 i번째 점에서 길을 가로지르는 방향
+func across(i: int) -> Vector2:
+	var u: Vector2 = (PATH_MID[mini(i+1,PATH_MID.size()-1)] as Vector2)-PATH_MID[maxi(i-1,0)]
+	return Vector2(-u.y,u.x).normalized()
+
 func cracked_path() -> void:
-	var skin := gen("p_conc_pebbled",1.2,true,"b3b0a8")
+	var skin := gen("p_conc_pebbled",1.2,true,"c4c4c1")
 	var cells := []
 	var run := 0.
 	for i in PATH_MID.size()-1:
@@ -55,7 +60,10 @@ func cracked_path() -> void:
 		var ya := path_y(a)+.058
 		var yc := path_y(c)+.058
 		var long := a.distance_to(c)
-		cells.append([[Vector3(a.x-n.x*.98,ya,-a.y+n.y*.98),Vector3(c.x-n.x*.98,yc,-c.y+n.y*.98),Vector3(c.x+n.x*.98,yc,-c.y-n.y*.98),Vector3(a.x+n.x*.98,ya,-a.y-n.y*.98)],
+		# 꺾이는 자리에서 벌어지지 않게 두 토막이 같은 끝선을 쓴다.
+		var na := across(i)*.98
+		var nc := across(i+1)*.98
+		cells.append([[Vector3(a.x+na.x,ya,-a.y-na.y),Vector3(c.x+nc.x,yc,-c.y-nc.y),Vector3(c.x-nc.x,yc,-c.y+nc.y),Vector3(a.x-na.x,ya,-a.y+na.y)],
 			[Vector2(run,0),Vector2(run+long,0),Vector2(run+long,1.96),Vector2(run,1.96)]])
 		run += long
 		# 옹벽 밑의 물길과 서쪽 가장자리의 이끼 낀 턱
