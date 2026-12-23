@@ -6,6 +6,13 @@ uniform vec2 origin;
 uniform vec2 along;
 uniform vec2 iron;
 varying vec2 g;
+// 육교 계단 앞의 밝은 돌 띠(왼쪽 끝, 위, 오른쪽 끝, 아래. 길 방향과 가로 방향 m). N290 사진 여덟 장을 바닥으로 펴서 쟀다.
+const vec4 BANDS[12] = {
+	vec4(-1.42,-3.89,1.62,-3.43),vec4(-1.42,-2.90,2.09,-2.46),vec4(-1.96,-2.08,2.15,-1.61),
+	vec4(-1.73,-1.15,2.22,-.69),vec4(-1.91,-.21,2.24,.24),vec4(-1.86,.73,2.26,1.18),
+	vec4(-1.70,1.64,2.33,2.09),vec4(-1.40,2.43,1.06,2.88),vec4(1.80,2.40,2.47,2.85),
+	vec4(-1.42,3.28,2.46,3.76),vec4(-3.86,-2.25,-3.38,.46),vec4(4.02,.38,4.48,3.04)
+};
 
 void vertex() {
 	g = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
@@ -84,7 +91,11 @@ void fragment() {
 	float speck = .58*grit(q,.0068)+.42*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0145);
 	float fine = texture(grain,q*1.7).r;
 	float broad = texture(stone,q*.17).r;
-	float side = step(2.72,abs(q.y));
+	// 배수선은 N290·N269·N297 사진을 바닥으로 펴서 쟀다. 서쪽 어귀는 길이 넓어 북쪽 선이 물러난다.
+	float bend = smoothstep(0.,21.,q.x);
+	float north = mix(mix(-3.10,-2.38,smoothstep(-13.,-4.,q.x)),-2.58,bend);
+	float south = mix(3.12,2.80,bend);
+	float side = max(step(south,q.y),step(q.y,north));
 	vec2 size = mix(vec2(.90,.60),vec2(.60,.60),side);
 	float row = floor(q.y/size.y);
 	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
@@ -95,24 +106,19 @@ void fragment() {
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
 	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(.82+.26*id+.40*fine);
 	col *= mix(1.,.86,side);
-	// 계단 쪽으로 건너는 띠. 길 방향으로 눕고 끝이 조금씩 어긋난다.
+	// 계단 앞의 밝은 돌 띠.
 	float pale = 0.;
-	for (int i=0;i<7;i++) {
-		float y = -3.02+float(i)*.93;
-		float shift = float(i)*-.17+(i%2==0?.09:-.06);
-		pale = max(pale,box(q,vec2(-1.75+shift,y),vec2(1.95+shift,y+.44)));
+	for (int i=0;i<BANDS.length();i++) {
+		pale = max(pale,box(q,BANDS[i].xy,BANDS[i].zw));
 	}
-	pale = max(pale,box(q,vec2(4.55,-1.35),vec2(4.98,1.45)));
-	pale = max(pale,box(q,vec2(-4.90,-2.2),vec2(-4.47,1.55)));
-	col = mix(col,mix(vec3(.285,.262,.222),vec3(.39,.365,.315),speck)*(.84+.36*fine),pale);
+	col = mix(col,mix(vec3(.225,.207,.176),vec3(.355,.332,.287),speck)*(.84+.36*fine),pale);
 	// 양쪽 점포 앞의 어두운 배수 덮개
-	float drain = max(line(q.y-2.80,.075),line(q.y+3.10,.075));
+	float drain = max(line(q.y-south,.055),line(q.y-north,.055));
 	float slot = step(.55,fract(q.x/.034))*clamp(1.4-px.x*50.,0.,1.);
 	col = mix(col,vec3(.062,.065,.066)*(1.-.45*slot),drain);
 	float d = distance(g,iron);
 	float cover = 1.-smoothstep(.31,.315+px.x,d);
-	float ring = line(d-.285,.012)+line(d-.17,.008);
-	col = mix(col,vec3(.105,.10,.094)*(.7+.7*speck)*(1.-.35*min(ring,1.)),cover);
+	col = mix(col,vec3(.10,.094,.086)*(.35+1.3*speck)*(1.-.65*min(line(d-.30,.012),1.)),cover);
 	col *= 1.-.60*joint*(1.-cover)*(1.-drain);
 	col *= .86+.34*broad;
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
