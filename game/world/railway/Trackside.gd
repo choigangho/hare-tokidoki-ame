@@ -28,19 +28,20 @@ func build(house: Dictionary) -> void:
 	var mid := length_m*.5
 	piece(Vector3(mid,3.98,.39),Vector3(length_m,3.47,1.16),"dddcd4")
 	piece(Vector3(mid,5.74,.37),Vector3(length_m+.15,.14,1.37),"a49e93")
-	for x: float in [7.35,9.78]:
-		piece(Vector3(x,4.17,1.),Vector3(1.78,1.58,.046),"837f78")
-		for side: float in [-.426,.426]:
-			piece(Vector3(x+side,4.17,1.031),Vector3(.811,1.49,.027),"444d55")
-	var upper_x := 12.93
-	piece(Vector3(upper_x,4.33,1.),Vector3(3.61,1.48,.087),"514f4c")
-	for j in 4:
-		piece(Vector3(upper_x+(j-1.5)*.88,4.33,1.055),Vector3(.81,1.34,.029),"444d55" if j%2 else "56616a")
-	piece(Vector3(upper_x,3.57,1.04),Vector3(3.74,.057,.13),"b7b2a8")
+	# N286 선로 건너편에서 아치창과 오른쪽 기둥을 기준으로 읽은 두 창과 세로창.
+	for x: float in [3.94,9.45]:
+		piece(Vector3(x,4.22,1.),Vector3(3.69,1.59,.079),"837f78")
+		for j in 4:
+			var center := Vector3(x+(j-1.5)*.9,4.22,1.055)
+			piece(center,Vector3(.843,1.48,.034),"35404a" if j%3 else "48515a")
+			piece(center+Vector3(.423,0,.027),Vector3(.034,1.5,.04),"aaa698")
+		piece(Vector3(x,3.43,1.04),Vector3(3.76,.059,.149),"b7b2a8")
+	piece(Vector3(12.84,4.22,1.),Vector3(.468,1.59,.079),"837f78")
+	piece(Vector3(12.84,4.22,1.052),Vector3(.384,1.48,.036),"444d55")
 	finish_parts()
 
 func brick_face(left: float,right: float) -> void:
-	var palette := ["ae796b","a6705e","936455","ad7b70","c5795e"]
+	var palette := ["945e54","925747","864d40","9b655c","a9614d"]
 	var mid := (left+right)*.5
 	piece(Vector3(mid,-1.53,.52),Vector3(right-left,1.,1.04),"d69970")
 	piece(Vector3(mid,.61,.51),Vector3(right-left,3.28,1.02),"413634")

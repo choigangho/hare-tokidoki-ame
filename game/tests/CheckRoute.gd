@@ -4723,8 +4723,8 @@ func check_avenue() -> void:
 	var sidewalk := PackedVector3Array()
 	var cycle_walker := town.walker
 	cycle_walker.reset()
-	for i in range(17,34):
-		var pos := street.point_at(i,4.44)
+	for i in range(17,48):
+		var pos := street.point_at(i,4.44) if i<street.OPEN.x else street.lane(i,2)
 		if i in [19,23,31]:
 			cycle_walker.foot_y = pos.y
 			if not cycle_walker.near_obstacle(Vector2(pos.x,pos.z)):
@@ -4734,7 +4734,7 @@ func check_avenue() -> void:
 		var at := pos+street.sides[i]*.95
 		var ground := cycle_walker.height_at(Vector2(at.x,at.z))
 		if not is_finite(ground) or absf(ground-pos.y)>.23:
-			push_error("[town] N305 보도 단차 %d %s"%[i,ground])
+			push_error("[town] N305·298·286 보도 단차 %d %s"%[i,ground])
 			failed = true
 			return
 		sidewalk.append(Vector3(at.x,ground,at.z))
@@ -4745,7 +4745,7 @@ func check_avenue() -> void:
 	follow(sidewalk)
 	if failed:
 		return
-	print("[town] N305 반사봉과 직진 표지 안쪽 보도 왕복 통과")
+	print("[town] N305·298·286 반사봉에서 육교 앞까지 선로 쪽 보도 왕복 통과")
 	# 계단 외곽과 연석 안쪽 사이의 수평 거리를 실제 육교 좌표로 검사한다.
 	var clearance := INF
 	var edges := PackedVector3Array()

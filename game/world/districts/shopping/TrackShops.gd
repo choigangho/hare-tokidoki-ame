@@ -46,14 +46,35 @@ func dress(house: Dictionary,wood: Texture2D,cement: Texture2D,edges: PackedVect
 	fruit_window()
 	# N305 135도. 셔터 위 낮은 기와 처마와 뒤로 들어간 창.
 	piece(Vector3(4.1,5.19,-1.84),Vector3(6.08,2.92,3.41),"98816d")
-	piece(Vector3(4.1,5.82,-.101),Vector3(5.36,1.07,.09),"3d3834")
+	for x: float in [2.53,5.57]:
+		piece(Vector3(x,5.668,-.101),Vector3(2.27,1.022,.09),"342e2b")
+		for i in 4:
+			piece(Vector3(x-.99+i*.66,5.668,-.02),Vector3(.055,1.044,.084),"705a48")
+		piece(Vector3(x,5.142,.01),Vector3(2.36,.074,.194),"493632")
+	# N298에서 이웃 상층과 높이가 갈리는 용마루, 그 아래로 처마 끝을 내린다.
+	var slope := Basis(Vector3.RIGHT,.414)
+	var roof := Vector3(4.1,6.83,-.68)
+	piece(roof,Vector3(6.52,.13,2.72),"38383d",slope)
+	for i in 36:
+		piece(roof+slope*Vector3((i-17.5)*.18,.076,0),Vector3(.063,.052,2.74),"50535a",slope)
 	for i in 9:
-		piece(Vector3(1.54+i*.64,5.82,-.02),Vector3(.055,1.12,.084),"705a48")
-	var slope := Basis(Vector3.RIGHT,.22)
-	piece(Vector3(4.1,6.61,-.62),Vector3(6.26,.116,2.14),"414144",slope)
-	for i in 34:
-		piece(Vector3(1.05+i*.184,6.67,-.62),Vector3(.054,.062,2.15),"5c5c5c",slope)
-	piece(Vector3(4.1,6.37,.45),Vector3(6.29,.105,.122),"353436")
+		piece(roof+slope*Vector3(0,.07,1.32-i*.295),Vector3(6.54,.035,.045),"2f3036",slope)
+	piece(Vector3(4.1,7.435,-1.91),Vector3(6.67,.173,.196),"34343a")
+	piece(Vector3(4.1,6.263,.565),Vector3(6.56,.12,.126),"353436")
+	piece(Vector3(4.1,5.128,-.084),Vector3(5.92,.26,.14),"695044")
+	# 샛길 모서리의 인입선은 맞은편 은행으로 넘기지 않는다.
+	var cables := HareStreetProps.new()
+	add_child(cables)
+	var start := to_local(Vector3(213.7,3.18,-49.35))
+	var mast := Vector3(.785,6.44,.132)
+	piece(mast,Vector3(.061,3.23,.061),"595959")
+	for y: float in [5.14,6.05]:
+		piece(Vector3(.97,y,.05),Vector3(.44,.059,.225),"51463e")
+	for i in 3:
+		var end := mast+Vector3(0,.65+i*.396,.064)
+		piece(end,Vector3(.099,.078,.18),"444347")
+		cables.wire(start+Vector3.UP*[5.78,6.15,8.74][i],end,.28+i*.055,.022)
+	cables.finish()
 	# N307에서 차양 너머로 보이는 짙은 판벽과 처마 밑의 긴 창.
 	piece(Vector3(9.63,5.22,-1.86),Vector3(4.94,3.08,3.48),"513f38")
 	piece(Vector3(9.63,6.83,-1.72),Vector3(5.22,.16,4.12),"383537",Basis(Vector3.RIGHT,.048))

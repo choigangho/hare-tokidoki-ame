@@ -99,6 +99,10 @@ func point_at(i: int,d: float) -> Vector3:
 		pos.y += .079 if i==6 else .027
 	return pos
 
+func rail_kerb(i: int) -> Vector3:
+	var t := smoothstep(33.,36.,i)
+	return point_at(i,4.44)+Vector3.UP*(.026+.063*t)+sides[i]*.05*t
+
 func edge(i: int,sign_side: float) -> void:
 	if sign_side>0 and i>=25 and i<36:
 		if i%3!=1:
@@ -115,7 +119,17 @@ func edge(i: int,sign_side: float) -> void:
 		strip(i,4.16,.21,.003,.016,"625f59")
 	else:
 		strip(i,sign_side*4.16,0.38,0.003,0.016,"88867c")
-	strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
+	if sign_side>0 and i>=25:
+		# N298. 육교 쪽 두꺼운 연석으로 이어지는 마지막 세 칸은 조금씩 높아진다.
+		var left := rail_kerb(i)
+		var right := rail_kerb(i+1)
+		span(left,right,.19,.103,"88867c")
+		span(left-Vector3.UP*.063,right-Vector3.UP*.063,.186,.082,"625f59")
+		for t: float in [0.,.5]:
+			var mark := left.lerp(right,t)+Vector3.UP*.052
+			span(mark-sides[i]*.093,mark+sides[i]*.093,.012,.004,"625f59")
+	else:
+		strip(i,sign_side*4.44,0.19,0.026,0.103,"b2ae9e")
 	if i%6==2:
 		var mid := point_at(i,sign_side*4.16)
 		drain_lid(mid,mid.lerp(point_at(i+1,sign_side*4.16),0.5),i)
@@ -518,7 +532,21 @@ func cycle_posts(walker: Walk) -> void:
 		piece(face,Vector3(.072,.43,.012),PAINT,frame)
 		for side: float in [-1.,1.]:
 			span(face+Vector3.UP*.217,face+frame.x*side*.141+Vector3.UP*.057,.068,.014,PAINT)
-		piece(center-Vector3.UP*.467,Vector3(.58,.16,.061),PAINT,frame)
+		var panel := center-Vector3.UP*.489+frame.z*.074
+		piece(panel,Vector3(.642,.229,.039),"626963",frame)
+		piece(panel+frame.z*.022,Vector3(.614,.207,.012),PAINT,frame)
+		for y: float in [.031,-.037]:
+			tube(tubes,center-Vector3.UP*(.489+y),.052,.022,STEEL)
+		var label := Label3D.new()
+		label.text = "自転車を除く"
+		label.font = stop_sign.typeface
+		label.font_size = 48
+		label.pixel_size = .00192
+		label.outline_size = 0
+		label.modulate = Color("383632")
+		label.visibility_range_end = 24.
+		label.transform = Transform3D(frame,panel+frame.z*.032)
+		add_child(label)
 	finish_tubes(tubes,24)
 
 # 연석의 끝을 차단기 바깥쪽으로 감아 돌린다. 기존 통행면과 선로 경계는 유지한다.
