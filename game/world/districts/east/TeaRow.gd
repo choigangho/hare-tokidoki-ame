@@ -140,12 +140,6 @@ func tea_house(w: float) -> void:
 		solid("steel",x,1.32,OUT+.045,.075,2.36,.06,"9a8c74",.006)
 	done("TeaShutter_")
 	rubble(.18,w-.18,OUT+.16,.16)
-	# 왼쪽 끝의 계량기 셋
-	for y: float in [1.42,1.86,2.30]:
-		solid("steel",.06,y,OUT+.31,.20,.30,.15,"565a57",.020)
-		solid("plain",.06,y+.04,OUT+.388,.12,.10,.008,"99a19c",.003)
-	pipe([Vector3(.06,2.45,OUT+.28),Vector3(.06,2.62,OUT+.28)],.018,"3b3936")
-	pipe([Vector3(.06,1.27,OUT+.28),Vector3(.06,.03,OUT+.28)],.022,"8c8573")
 	done("TeaStep_")
 	place_prop("ac_round",Vector3(7.62,SIGN1+.10,OUT+.24),0.,"ddd8ca")
 	for s: float in [-.30,.30]:
