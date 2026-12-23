@@ -101,7 +101,7 @@ void fragment() {
 		col *= finish_tone(place,facing,worn);
 	}
 	ALBEDO = col;
-	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);
+	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);
 	finish_shine = SPECULAR;
 #endif
 }

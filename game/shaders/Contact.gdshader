@@ -7,6 +7,11 @@ uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
 // 처마 밑, 벽 아래, 골목 안쪽처럼 하늘이 적게 보이는 곳의 넓은 그늘. 0이면 계산하지 않는다.
 uniform float wide_shade = 0.;
+// 낮은 곳에 엷게 깔린 안개(world/Air.gd). 0이면 계산하지 않는다.
+uniform float haze = 0.;
+uniform vec3 haze_tint : source_color = vec3(.7);
+// 해를 바라볼 때의 볕줄기를 보통 화질에서도 그린다.
+uniform bool beams = false;
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -103,7 +108,7 @@ void fragment(){
 	// 해를 바라볼 때만 하늘이 열린 방향을 깊이 버퍼에서 샘플링한다.
 	float beam = 0.;
 	vec3 light = mat3(VIEW_MATRIX)*sun_ray;
-	if (fine_detail && light.z<-.42 && sun_strength>.01 && z<120.) {
+	if ((fine_detail || beams) && light.z<-.42 && sun_strength>.01 && z<120.) {
 		vec4 clip = PROJECTION_MATRIX*vec4(light,0.);
 		vec2 sun = clip.xy/clip.w*.5+.5;
 		vec2 step_uv = (sun-SCREEN_UV)*.036;
@@ -117,4 +122,14 @@ void fragment(){
 	}
 	ALPHA = shadow+beam*(1.-shadow);
 	ALBEDO = mix(ALBEDO,vec3(1.,.79,.45),beam/max(.001,ALPHA));
+	if (haze>0. && z<1500.) {
+		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
+		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));
+		float mist = haze*(1.-exp(-max(range_m-6.,0.)/38.))*low;
+		mist = min(mist,.6);
+		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
+		float both = 1.-(1.-ALPHA)*(1.-mist);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+haze_tint*mist)/max(both,.001);
+		ALPHA = both;
+	}
 }

@@ -3,6 +3,8 @@ render_mode specular_schlick_ggx;
 
 uniform sampler2D skyline : filter_linear, repeat_disable;
 uniform float rows = 0.;
+// 저녁에 켜는 방 안의 불(world/Air.gd)
+uniform float lamp = 0.;
 varying flat float horizon_row;
 
 void vertex() {
@@ -127,6 +129,14 @@ void fragment() {
 		float rim = pow(1.0-facing,3.0);
 		ALBEDO = inside*frame*shade;
 		EMISSION = mix(vec3(.009,.015,.019),vec3(.091,.136,.18),sky)*(.53+rim)*frame;
+		// 셋에 하나쯤 불이 켜진다. 커튼에 막힌 만큼 어둡고 등 가까이가 밝다.
+		if (lamp>0. && size_m.x>.42 && fract(seed*97.31)<.36) {
+			// 안이 밝으면 유리에 비친 하늘은 묻힌다.
+			float high = .5+.5*smoothstep(1.,.05,uv.y);
+			vec3 warm = mix(vec3(1.,.47,.15),vec3(1.,.60,.27),open);
+			ALBEDO *= .35;
+			EMISSION = EMISSION*.35+lamp*warm*(.10+2.5*dot(inside,vec3(.33)))*high*frame*shade;
+		}
 		ROUGHNESS = 0.39;
 		SPECULAR = 0.27;
 	}
