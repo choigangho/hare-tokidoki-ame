@@ -837,7 +837,7 @@ func check_school_line() -> void:
 	# 글자가 선로와 집을 향하면 갈림길에서 동네 이름을 읽을 수 없다.
 	var line := preload("res://world/districts/school/SchoolLine.gd")
 	var approaches := {line.TRACK_POSTS[1]:Vector3(180.05,0,-63.65),
-		line.POSTS[2]:Vector3(176.64,0,-190.35),line.LOWER_POSTS[0]:Vector3(203.51,0,-122.67)}
+		line.POSTS[2]:Vector3(176.64,0,-186.42),line.LOWER_POSTS[0]:Vector3(203.51,0,-122.67)}
 	for node in town.get_children():
 		if node.get_script()!=line:
 			continue
@@ -1100,20 +1100,21 @@ func check_wash_approach() -> void:
 
 func check_roof_lane() -> void:
 	var walker := town.walker
-	# 차도에서 게시판까지는 걸어 들어가되 화분, 게시판, 학교 쪽 난간은 뚫지 않는다.
+	# 두 갈래 모두 차도에서 오르내린다. 함석담과 가운데 화단, 학교 난간은 통과하지 못한다.
 	walker.foot_y = 27.65
-	for probe: Vector2 in [Vector2(172.54,-184.18),Vector2(173.36,-183.49),Vector2(177.22,-185.5)]:
+	for probe: Vector2 in [Vector2(174.97,-182.20),Vector2(174.18,-183.78),
+			Vector2(173.38,-183.34),Vector2(177.22,-185.5)]:
 		if not walker.near_obstacle(probe):
-			push_error("[town] 차도 옆 구조물 경계 확인 "+str(probe))
+			push_error("[town] 학교 갈림계단 경계 누락 "+str(probe))
 			failed = true
 			return
-	var reading := PackedVector3Array([Vector3(175.39,0,-184.2),Vector3(173.39,0,-184.2)])
-	walker.eye = reading[0]+Vector3.UP*(walker.foot_y+walker.EYE)
-	follow(reading)
-	reading.reverse()
-	follow(reading)
-	if failed:
-		return
+	for path: PackedVector3Array in [
+			PackedVector3Array([Vector3(175.65,0,-184.95),Vector3(174.42,0,-185.1),
+				Vector3(172.23,0,-185.76),Vector3(171.7,0,-185.78),Vector3(171.04,0,-190.93)]),
+			PackedVector3Array([Vector3(175.65,0,-182.65),Vector3(172.48,0,-182.65)])]:
+		follow_three_lines(path,.12)
+		if failed:
+			return
 	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.
 	for ix in range(9):
 		for iy in range(11):
@@ -1139,7 +1140,7 @@ func check_roof_lane() -> void:
 		 [155.69,167.54],[157.87,169.60],[160.05,171.66],[162.13,173.82],[167.61,180.63]]
 	lower.reverse()
 	var road: Array = [[164.25,190.22],[166,191],[167.85,191.74],[168.18,191.01],
-		[171.04,190.93],[171.68,185.77],[175.35,185.77],[175.43,182.65],
+		[171.04,190.93],[171.68,185.77],[172.23,185.76],[174.42,185.1],[175.35,184.95],[175.43,182.65],
 		[172.35,182.66],[170.65,182.42]]
 	var loop := upper + road + lower + [upper[0]]
 	var path := PackedVector3Array()

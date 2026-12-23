@@ -52,15 +52,42 @@ def panels():
     return zip(APRON[:-1],APRON[1:],[BACK,BACK],strict=True)
 
 
+# N098. 아래 여섯 단은 교정 쪽으로 벌어지고, 가운데 두 단과 맨 아래에 긴 디딤판을 둔다.
+# 모서리 좌표를 석재·보행면·난간에 함께 써서 꺾이는 부분의 틈을 막는다.
+FOOT_X = np.linspace(172.28, 173.96, 7)
+FOOT_LEFT = np.array([[172.28,185.18],[172.57,185.05],[172.82,184.90],
+                      [173.21,184.71],[173.65,184.52],[173.91,184.38],[174.28,184.14]])
+FOOT_RIGHT = np.array([[172.28,186.35],[172.67,186.30],[173.01,186.23],
+                       [173.48,186.16],[174.03,186.09],[174.39,185.99],[174.85,185.84]])
+
+
+def fan_point(x, y):
+    t = (y-185.18)/1.17
+    return tuple((1-t)*np.interp(x, FOOT_X, lo) + t*np.interp(x, FOOT_X, hi)
+                 for lo,hi in zip(FOOT_LEFT.T, FOOT_RIGHT.T))
+
+
+def fan_slab(part):
+    name,rgb,p,_,uv,tri = part
+    x,y = fan_point(p[:,0],-p[:,2])
+    p[:,0],p[:,2] = x,-y
+    a,b,c = p[tri].transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+    return name,rgb,p,normal.repeat(3,axis=0),uv,tri
+
+
 def paving(slab):
     for k,flight in enumerate(exits()):
-        yield from cheeks(slab,flight,k==1)
+        for cheek in cheeks(slab,flight,k==1):
+            yield fan_slab(cheek) if k==2 else cheek
         for i,(a,b,c,d,z) in enumerate(flight):
             if k==1 or (k==2 and i==0):
                 d += .026
             else:
                 a -= .026
-            yield slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
+            step = slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
+            yield fan_slab(step) if k==2 and i>0 else step
     # 차도 쪽에서 비탈 아래가 보이지 않게 기존 석축 뒤까지 기초를 잇는다.
     for a,b,c,d,z in [(167.24,169.33,190.05,192.48,32.62),
                       (168.17,170.74,189.18,191.42,31.12),
@@ -171,7 +198,15 @@ def exit_details():
     outside,inside,low,high = [],[],[],[]
     for k,flight in enumerate(exits()):
         for i,(a,b,c,d,z) in enumerate(flight):
-            if k==1:
+            if k==2 and i>0:
+                left = fan_point(b-.014,c+.035)
+                right = fan_point(b-.014,d-.035)
+                dx,dy = np.subtract(right,left)
+                length = np.hypot(dx,dy)
+                lips.append([*left,z,*right,z,-dy/length,dx/length])
+                inside.append([*fan_point(b-.045,c+.105),z])
+                outside.append([*fan_point(b-.045,d-.105),z])
+            elif k==1:
                 lips.append([a+.035,c+.014,z,b-.035,c+.014,z,0,1])
                 outside.append([b-.105,c+.045,z])
                 if i>=1:
@@ -187,11 +222,8 @@ def exit_details():
                     outside.append([b-.045,end-.105,z])
                     inside.append([b-.045,y+.105,z])
                 else:
-                    if i==0:
-                        inside.append([a+.105,c+.105,z])
+                    inside.append([a+.105,c+.105,z])
                     inside.append([b-.045,c+.105,z])
-                    if i>0:
-                        outside.append([b-.045,d-.105,z])
         if k==0:
             outside.append([171.525,191.405,flight[-1][-1]-(33.55-27.67)/32])
     return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
