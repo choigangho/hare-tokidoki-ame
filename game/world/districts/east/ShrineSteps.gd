@@ -122,11 +122,34 @@ func card(p: Vector3,extent: Vector3,tint: String,axes := Basis.IDENTITY) -> voi
 		cards[tint] = []
 	cards[tint].append(Transform3D(turn*Basis.from_scale(Vector3(size.x*1.35,size.y*1.35,size.x*2.7)),p))
 
-func finish_cards(label: String,reach: float) -> void:
+# 끝이 뾰족하고 가운데가 접힌 잎, 다섯 장 꽃, 부챗살로 벌어진 솔잎 다발. 이름이 없으면 마름모다.
+func card_shape(kind: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	match kind:
+		"leaf":
+			for s: float in [-1.,1.]:
+				out.append_array([Vector3(0,.5,0),Vector3(s*.46,.10,.09),Vector3(0,-.12,0),Vector3(0,-.12,0),Vector3(s*.46,.10,.09),Vector3(s*.30,-.34,.06),Vector3(0,-.12,0),Vector3(s*.30,-.34,.06),Vector3(0,-.5,0)])
+		"flower":
+			for i in 5:
+				var turn := Basis(Vector3.BACK,TAU*i/5.)
+				for s: float in [-1.,1.]:
+					out.append_array([turn*Vector3.ZERO,turn*Vector3(s*.20,.30,.05),turn*Vector3(0,.50,.09)])
+		"needles":
+			for i in 7:
+				var turn := Basis(Vector3.UP,TAU*i/7.+.4*sin(i*2.3))*Basis(Vector3.RIGHT,.30+.62*fmod(i*.618,1.))
+				# card()가 z를 두 배로 늘리므로 여기서 반으로 줄인다.
+				for q: Vector3 in [Vector3(-.045,0,0),Vector3(.045,0,0),Vector3(0,.8+.2*sin(i*1.7),0)]:
+					out.append(turn*q*Vector3(1.,1.,.5))
+		_:
+			out.append_array([Vector3(0,.5,0),Vector3(.5,.06,.08),Vector3(0,-.5,0),Vector3(0,.5,0),Vector3(0,-.5,0),Vector3(-.5,.06,.08)])
+	return out
+
+# shapes는 색마다 모양 이름을 고른다. 적지 않은 색은 마름모다.
+func finish_cards(label: String,reach: float,shapes := {}) -> void:
 	for tint: String in cards:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for q: Vector3 in [Vector3(0,.5,0),Vector3(.5,.06,.08),Vector3(0,-.5,0),Vector3(0,.5,0),Vector3(0,-.5,0),Vector3(-.5,.06,.08)]:
+		for q: Vector3 in card_shape(shapes.get(tint,"")):
 			tool.add_vertex(q)
 		tool.generate_normals()
 		var mat := StandardMaterial3D.new()
