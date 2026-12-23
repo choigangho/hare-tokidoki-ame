@@ -143,8 +143,8 @@ def plants(path):
                 continue
             spots.append((x,y))
             # 가운데는 키 큰 수국과 떨기나무, 가장자리는 낮은 풀
-            deep = bed.boundary.distance(Point(x,y))>.55
-            kind = str(rng.choice(['ajisai','shrub','fern','sedge'],p=[.56,.24,.14,.06] if deep else [.28,.06,.34,.32]))
-            size = rng.uniform(.5,.78) if kind=='shrub' else rng.uniform(.95,1.35) if kind=='ajisai' else rng.uniform(.7,1.1)
+            deep = bed.boundary.distance(Point(x,y))>.75
+            kind = str(rng.choice(['ajisai','shrub','fern','sedge'],p=[.56,.24,.14,.06] if deep else [.34,0,.34,.32]))
+            size = rng.uniform(.38,.56) if kind=='shrub' else rng.uniform(.95,1.35) if kind=='ajisai' else rng.uniform(.7,1.1)
             keep.append([kind,*np.round([x,25.25,-y,size,rng.uniform(-3,3)],3).tolist()])
     path.write_text(json.dumps(keep,separators=(',',':')))

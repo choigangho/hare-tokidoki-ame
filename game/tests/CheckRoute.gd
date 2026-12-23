@@ -1973,6 +1973,22 @@ func check_hill_end() -> void:
 				return
 			route.reverse()
 	print("[town] 언덕 동쪽 끝 스물두 단 세 줄 왕복 통과")
+	# 어귀의 북쪽 비탈과 남쪽 계단을 따로 오르내리고, 사이의 턱도 넘어 본다.
+	for way: Array in [[Vector2(341.6,180.0),Vector2(343.5,180.2),Vector2(345.6,180.5),Vector2(346.6,180.5)],
+			[Vector2(341.8,178.3),Vector2(343.3,178.4),Vector2(345.2,178.8),Vector2(346.3,179.4)],
+			[Vector2(341.6,180.0),Vector2(343.6,179.9),Vector2(344.3,178.7),Vector2(346.3,179.4)]]:
+		var route := PackedVector3Array()
+		for p: Vector2 in way:
+			route.append(Vector3(p.x,0,-p.y))
+		walker.reset()
+		walker.foot_y = walker.height_at(Vector2(route[0].x,route[0].z))
+		walker.eye = Vector3(route[0].x,walker.foot_y+walker.EYE,route[0].z)
+		for direction in 2:
+			follow(route)
+			if failed:
+				return
+			route.reverse()
+	print("[town] 위 골목 어귀의 비탈과 계단 왕복 통과")
 
 # [구역 E06] 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)
 # N172 큰 계단 밑 찻길과 N129 학교 옆길. 넓어진 폭을 세 줄로 오가고 석축·난간으로는 못 들어간다.

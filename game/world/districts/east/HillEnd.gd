@@ -2,6 +2,8 @@ extends "res://world/districts/east/GateLane.gd"
 ## 위 골목 동쪽 끝의 돌계단 어귀. N094·N097 사진에서 읽었고 걷는 범위 밖(N089·N083)은 보이는 면만 맞췄다. 높이는 추정이다.
 ## 석축 모서리에서 북쪽 집 마당으로 스물두 단이 오르고, 그 동쪽은 높은 석축, 맞은편은 콘크리트 창고집의 옆면이다.
 ## 자리는 tools/world/hill_end.py와 같다.
+## 아파트 비탈에서 내려오는 어귀의 비탈. 위 북·남, 아래 북·남 차례이고 높이까지 hill_end.py의 RAMP와 같다.
+const RAMP := [Vector3(342.43,14.365,-181.25),Vector3(342.86,14.365,-179.0),Vector3(345.70,13.14,-181.42),Vector3(345.70,13.14,-179.41)]
 const RISE_FOOT := Vector2(344.95,182.35)
 const RISE_UP := Vector2(-.286,.958)
 const RISE_COUNT := 22
@@ -30,6 +32,8 @@ func build_hill_end(village: Node3D,height: Callable) -> void:
 	close("HillEndWall_")
 	fill_gaps()
 	close("HillEndFill_")
+	half_slope()
+	close("HillEndSlope_")
 	# 창고집의 골목 쪽 옆면. x는 북동 모서리에서 서쪽으로
 	frame(Vector3(354.92,0,-183.67),Vector3(-.952,0,.306))
 	store_side()
@@ -167,3 +171,59 @@ func store_side() -> void:
 		b(3.4,y,.83,5.9,.06,.04,"6f685e")
 	for i in 7:
 		feet.append(wall*Vector3(.5+i*.95,13.1,.80))
+
+# 북쪽 절반의 비탈과 남쪽 계단, 검은 손잡이와 낮은 막돌담(N094·N097)
+func half_slope() -> void:
+	wall = Transform3D.IDENTITY
+	var uv := func(p: Vector3) -> Vector2: return Vector2(p.z,p.x)
+	var top := [RAMP[2],RAMP[3],RAMP[1],RAMP[0]]
+	# 위쪽 끝은 길바닥까지 얇게 펴 바른다.
+	var lip := [RAMP[0],RAMP[1],RAMP[1]-Vector3(.62,.07,0),RAMP[0]-Vector3(.62,.07,0)]
+	sheet([[top,top.map(uv)],[lip,lip.map(uv)]],gen("p_conc_broom",1.6,true,"d6d3ca"),"HillSlope")
+	# 계단과 비탈 사이의 턱, 비탈의 옆면
+	var a: Vector3 = RAMP[1]
+	var c: Vector3 = RAMP[3]
+	span(a+Vector3(-.02,-.17,.05),c+Vector3(.02,-.17,.05),.13,.40,"s#aba79c")
+	var n: Vector3 = RAMP[0]
+	var m: Vector3 = RAMP[2]
+	span(n+Vector3(0,-.21,0),m+Vector3(0,-.21,0),.06,.40,"s#77736a")
+	# 석축 밑에 뉘어 둔 화강암 장대
+	var at := func(x: float,z: float) -> float: return RAMP[0].y+(RAMP[2].y-RAMP[0].y)*clampf((x-342.45)/3.2,0.,1.)
+	var p := Vector3(342.75,at.call(342.75,0.)+.12,-180.72)
+	var q := Vector3(344.55,at.call(344.55,0.)+.12,-181.12)
+	span(p,q,.27,.26,"s#b3afa6")
+	span(p+Vector3(0,.135,0),q+Vector3(0,.135,0),.21,.03,"s#c2beb4")
+	# 남쪽 가장자리의 검은 손잡이. 아래 끝은 둥글게 되돌아온다.
+	var hand := []
+	for i in 4:
+		var t := i/3.
+		var foot := Vector3(lerpf(342.85,345.25,t),lerpf(14.29,13.12,t),-lerpf(177.83,178.22,t))
+		gear.pipe([foot-Vector3.UP*.1,foot+Vector3.UP*.86],.028,"24272a",false)
+		hand.append(foot+Vector3.UP*.86)
+	var tip: Vector3 = hand[-1]
+	hand.append_array([tip+Vector3(.30,-.13,-.04),tip+Vector3(.38,-.22,-.05),tip+Vector3(.36,-.32,-.05),tip+Vector3(.24,-.36,-.03)])
+	gear.pipe(hand,.026,"24272a",false)
+	# 계단 남쪽의 낮은 막돌담. 뒤로 비치던 땅속도 함께 막는다.
+	var skin := gen("p_stone_rubble",1.7,true,"b9ab92")
+	skin.normal_scale = 1.5
+	var line := [Vector2(341.9,177.38),Vector2(343.4,177.56),Vector2(344.8,177.78),Vector2(345.62,177.90)]
+	var high := [14.72,14.68,14.60,14.48]
+	strip_sheet(line,[13.9,13.2,12.6,12.2],high,1.,.08,skin,"HillLowWall")
+	for i in line.size()-1:
+		var u: Vector2 = line[i]
+		var v: Vector2 = line[i+1]
+		var back := Vector2((v-u).y,-(v-u).x).normalized()*.42
+		prism([u,u+back,v+back,v],11.6,minf(high[i],high[i+1])-.03,"s#7a705d")
+		if i>0:
+			prism([v-back*.7,u-back*.7,u,v],11.6,[13.6,13.05,12.8][i],"s#6b665a")
+		span(Vector3(u.x+back.x*.5,high[i],-u.y-back.y*.5),Vector3(v.x+back.x*.5,high[i+1],-v.y-back.y*.5),.46,.09,"s#8d8470")
+	# 담 위로 늘어진 담쟁이
+	for i in 760:
+		var t := pow(dice.randf(),.8)
+		var x := lerpf(342.0,345.5,t)
+		var y := lerpf(14.76,14.52,t)
+		var edge := -lerpf(177.40,177.89,t)
+		var fall := dice.randf()*dice.randf()*.62
+		var root := Vector3(x,y-fall+.06*sin(x*9.),edge-.10-dice.randf()*.05) if i%3 else Vector3(x,y+dice.randf()*.12,edge+dice.randf()*.42)
+		card(root,Vector3(.045,.055,.006),["4f6d33","6b7f3b","8a6a35","5b7a3a"][dice.randi()%4],Basis.from_euler(Vector3(dice.randf_range(-.9,.4),dice.randf_range(-.7,.7)+PI,dice.randf()*TAU)))
+	finish_cards("HillIvy_",60.)
