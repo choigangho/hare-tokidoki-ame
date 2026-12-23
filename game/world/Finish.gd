@@ -6,29 +6,55 @@ const SHARED := "res://shaders/Finish.gdshaderinc"
 # 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
 const LIGHT := "res://shaders/FinishLight.gdshaderinc"
 const LEAF := preload("res://shaders/Canopy.gdshader")
+const GRAIN := "res://assets/textures/gen/finish_grain.png"
 const DETAIL := "res://assets/textures/gen/finish_detail.png"
 # 살아 움직이는 것은 저마다의 털과 깃 표현을 지킨다.
 const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCat","Kite","PaperKite","Plumage"]
+# 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
+static var aged := "--aged" in OS.get_cmdline_user_args()
 var coated: Array[ShaderMaterial] = []
 var swaps: Dictionary = {}
 var paints: Dictionary = {}
 var fitted: Dictionary = {}
 var detail := relief()
+var ways: Texture2D
+var ways_area := Vector4()
 var codes: Dictionary = {}
 var restore: Array = []
-# 비를 막지 않는 잎과, 깊이에 찍히지 않지만 비는 막는 유리. 비를 가리는 지붕을 찾을 때 따로 다룬다.
+# 비를 막지 않는 잎과 얇은 겹. 비를 가리는 지붕을 찾을 때 뺀다. 유리 지붕은 비를 막으므로 넣지 않는다.
 var airy: Array[GeometryInstance3D] = []
-var clear: Array[GeometryInstance3D] = []
 var leafy := false
 var glassy := false
 
 # assets 는 엔진이 들여오지 않는 폴더라 그림을 바로 읽는다.
 static func relief() -> Texture2D:
-	return HarePictures.file(ProjectSettings.globalize_path(DETAIL))
+	return HarePictures.file(ProjectSettings.globalize_path(GRAIN if aged else DETAIL))
+
+## 길바닥의 높이와 길 가장자리까지의 거리
+func read_ways() -> void:
+	var path := "res://generated/tread.bin"
+	if not FileAccess.file_exists(path):
+		push_warning("[look] 닳음 지도가 없음")
+		return
+	var raw := FileAccess.get_file_as_bytes(path)
+	if raw.slice(0,4).get_string_from_ascii()!="TD12":
+		push_error("[look] 닳음 지도 형식 오류")
+		return
+	var w := raw.decode_u32(12)
+	var h := raw.decode_u32(16)
+	var per_m := float(raw.decode_u32(20))
+	var data := raw.slice(24).decompress(w*h*4,FileAccess.COMPRESSION_DEFLATE)
+	if data.size()!=w*h*4:
+		push_error("[look] 닳음 지도 압축 해제 실패")
+		return
+	ways = ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_RGH,data))
+	ways_area = Vector4(raw.decode_s32(4)-.5/per_m,raw.decode_s32(8)-.5/per_m,per_m/w,per_m/h)
 
 ## root 아래 모든 물체에 마감을 입힌다. 구역이 쥐고 있는 셰이더 재질은 그대로 쓰고 셰이더만 바꾼다.
 func apply(root: Node) -> int:
 	var count := 0
+	if aged:
+		read_ways()
 	for node: GeometryInstance3D in root.find_children("*","GeometryInstance3D",true,false):
 		if not (node is MeshInstance3D or node is MultiMeshInstance3D):
 			continue
@@ -64,11 +90,7 @@ func apply(root: Node) -> int:
 						restore.append([shape,-2-i,old])
 						shape.surface_set_material(i,fresh)
 					count += 1
-		if glassy and not leafy:
-			var box := (node.global_transform*node.get_aabb()).size
-			if minf(box.x,box.z)>.6:
-				clear.append(node)
-		elif leafy or count==before:
+		if leafy or (count==before and not glassy):
 			airy.append(node)
 	return count
 
@@ -121,6 +143,9 @@ func coat(before: Material) -> ShaderMaterial:
 	if after and after not in fitted:
 		fitted[after] = true
 		after.set_shader_parameter("finish_detail",detail)
+		if aged:
+			after.set_shader_parameter("finish_tread",ways)
+			after.set_shader_parameter("finish_ways",ways_area)
 		coated.append(after)
 	return after
 
@@ -164,7 +189,7 @@ func joined(code: String,folder: String) -> Shader:
 	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);\n\tfinish_shine = SPECULAR;\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
-	text = text.substr(0,head)+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
+	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
 	# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
 	if folder.begins_with("res://"):
 		text = RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
@@ -196,6 +221,10 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 			needs.append("DENTS")
 			after.set_shader_parameter("dents",source.normal_texture)
 			after.set_shader_parameter("dent_depth",source.normal_scale)
+		var kept := marks_of(source.albedo_texture) if aged else null
+		if kept:
+			needs.append("MARKS")
+			after.set_shader_parameter("marks",kept)
 	elif is_glass(source):
 		needs.append("GLASS")
 	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
@@ -206,6 +235,15 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
 	return after
+
+# 색 그림과 짝으로 만들어 둔 거칠기 그림
+static func marks_of(picture: Texture2D) -> Texture2D:
+	var path: String = picture.get_meta("file","")
+	for tail: String in ["_Color.png","_Color.jpg"]:
+		if path.ends_with(tail):
+			var pair := path.trim_suffix(tail)+"_ORM.jpg"
+			return HarePictures.file(pair) if FileAccess.file_exists(pair) else null
+	return null
 
 static func is_glass(source: StandardMaterial3D) -> bool:
 	var c := source.albedo_color
@@ -219,6 +257,8 @@ func surface(needs: PackedStringArray,both_sides: bool) -> Shader:
 		var head := "shader_type spatial;\n"
 		if both_sides:
 			head += "render_mode cull_disabled;\n"
+		if aged:
+			head += "#define AGED\n"
 		for word in needs:
 			head += "#define "+word+"\n"
 		var shader := Shader.new()

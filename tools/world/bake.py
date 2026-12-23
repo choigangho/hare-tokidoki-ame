@@ -55,6 +55,7 @@ sys.path.insert(0, str(ROOT / 'tools/finish'))
 from kit import _glb_out
 from plant import rail_cut, plant, banks
 from trails import trails
+from tread import tread
 import shop_steps
 import car_park
 import plaza
@@ -1031,7 +1032,8 @@ def bake(tmp):
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
-    for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","routes.json","hill.json","contact.bin","stoops.json"):
+    tread(tmp/"walk.bin",tmp/"tread.bin")
+    for extra in ("trail.bin","channel.bin","relief.bin","harbor.bin","west.bin","west_trees.json","shade.bin","window_view.bin","trees.json","walk.bin","tread.bin","routes.json","hill.json","contact.bin","stoops.json"):
         shutil.copyfile(tmp/extra,OUT/extra)
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
