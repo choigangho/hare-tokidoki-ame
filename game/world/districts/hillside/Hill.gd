@@ -251,10 +251,10 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 					edge.append(Vector3(row[0],row[2],-row[1]))
 				wall_boundary(edge)
 			continue
-		if record.lane=="LN114":
-			SchoolFork.worn_flight(self,record.lips)
+		if record.lane in ["LN114","LN023"]:
+			SchoolFork.worn_flight(self,record.lips,record.lane=="LN023")
 		for lip: Array in record.lips:
-			if record.lane=="LN114":
+			if record.lane in ["LN114","LN023"]:
 				continue
 			var a := Vector3(lip[0],lip[2],-lip[1])
 			var b := Vector3(lip[3],lip[5],-lip[4])

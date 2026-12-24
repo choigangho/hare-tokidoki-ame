@@ -404,12 +404,22 @@ func check_school_landing() -> void:
 			push_error("[town] 전망 계단 참 단차 "+str(at)+" "+str(level))
 			failed = true
 			return
+	# N067. 두 참의 앞뒤와 양옆에서 발이 한 단 위아래로 튀지 않아야 한다.
+	for foot: Vector3 in [Vector3(167.20,34.38,-195.11),Vector3(167.46,34.38,-194.38),
+			Vector3(166.94,34.38,-194.62),Vector3(167.74,34.38,-194.89),
+			Vector3(166.05,35.38,-197.56),Vector3(166.27,35.38,-197.16),
+			Vector3(165.85,35.38,-197.20),Vector3(166.47,35.38,-197.52)]:
+		var h := town.walker.height_at(Vector2(foot.x,foot.z))
+		if not is_finite(h) or absf(h-foot.y)>.025:
+			push_error("[town] 학교 널담 옆 계단참 단차 %s %s"%[foot,h])
+			failed = true
+			return
 	# N067 널담 안쪽부터 위 삼거리까지 양쪽 손잡이와 단 높이를 확인한다.
 	var stairs := PackedVector3Array([Vector3(167.94,0,-192.36),Vector3(167.89,0,-193.37),
 		Vector3(167.13,0,-195.4),Vector3(166.21,0,-197.22),Vector3(164.75,0,-199.73),
 		Vector3(162.51,0,-203.29),Vector3(161.19,0,-205.31),Vector3(160.75,0,-205.375)])
 	follow_three_lines(stairs,.16)
-	for p: Vector3 in [Vector3(169.3,33.88,-193.18),Vector3(167.74,35.21,-197.41),
+	for p: Vector3 in [Vector3(168.86,34.38,-195.21),Vector3(169.3,33.88,-193.18),Vector3(167.74,35.21,-197.41),
 			Vector3(169.26,33.62,-192.11),Vector3(168.905,33.31,-191.82)]:
 		if not town.walker.hill.blocked(Vector2(p.x,p.z),p.y):
 			push_error("[town] 학교 윗계단 널담 경계 누락 "+str(p))

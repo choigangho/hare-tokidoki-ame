@@ -142,8 +142,10 @@ def hill(world, read, src, routes, dest):
                 offsets = np.minimum(offsets,gaussian_filter1d(offsets,1.25))
                 xy = data[:,:2]+data[:,2:4]*offsets[:,None]
                 run = []
+                # N067 넓은 참의 바깥쪽 난간은 굽어서 단 코 사이가 1.65m를 넘는다.
                 for j,p in enumerate(xy):
-                    if path.distance(Point(p))<.52 or (j and np.linalg.norm(xy[j-1]-p)>1.65):
+                    gap = 1.95 if name=='LN023' and 34.37<data[j,5]<34.39 else 1.65
+                    if path.distance(Point(p))<.52 or (j and np.linalg.norm(xy[j-1]-p)>gap):
                         if len(run)>=4:
                             runs.append(run)
                         run = []

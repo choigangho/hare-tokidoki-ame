@@ -66,22 +66,28 @@ static func repaired_joints(hill: HareHill,lips: Array) -> void:
 	repairs.finish()
 
 # 두 계단에는 규격 미끄럼 방지띠 대신 닳은 단코와 군데군데 남은 보수 자국을 놓는다.
-static func worn_flight(hill: HareHill,lips: Array) -> void:
+static func worn_flight(hill: HareHill,lips: Array,upper: bool=false) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
-	repaired_joints(hill,lips)
-	var marks := HareMarks.new(114098)
+	if not upper:
+		repaired_joints(hill,lips)
+	var marks := HareMarks.new(23067 if upper else 114098)
 	hill.add_child(marks)
 	for lip: Array in lips:
 		var back := Vector3(lip[6],0,-lip[7])
 		var a := Vector3(lip[0],lip[2],-lip[1])-back*.014
 		var b := Vector3(lip[3],lip[5],-lip[4])-back*.014
-		var down := (b-a).cross(Vector3.UP).normalized()
+		var down := -back if upper else (b-a).cross(Vector3.UP).normalized()
 		var line := PackedVector3Array([a,b])
 		marks.strip("cap",line,down,.15,marks.rng.randf_range(.62,1.07))
 		marks.strip("dust",line,Vector3.UP,.127,.42 if a.z< -185. else .86,-down,Color("c6c2b7"))
 		var at := a.lerp(b,marks.rng.randf_range(.29,.71))
 		marks.put("stain",at-Vector3.UP*.086,down,Vector2(.69,.154),.71)
+		if upper:
+			# N067. 돌담 쪽 물때와 닳은 단 모서리를 단마다 다른 폭으로 남긴다.
+			var damp := a.lerp(b,marks.rng.randf_range(.16,.32))
+			marks.put("lichen",damp+back*.10,Vector3.UP,Vector2(.18,.36),.77,0.,Color("83816b"))
+			marks.put("stain",damp-Vector3.UP*.085,down,Vector2(.57,.146),.64)
 		if a.z > -184. and a.y < 29.44:
 			# 함석 밑 물때와 화단에 붙은 이끼는 단코의 기울기를 따른다.
 			for side: float in [.16,.82]:
@@ -573,6 +579,8 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	hill.piece(Vector3(168.99,29.92,-192.58),Vector3(1.20,5.93,1.12),"school_rock")
 	hill.piece(Vector3(169.64,29.76,-191.65),Vector3(.88,5.69,.91),"school_rock")
 	hill.piece(Vector3(169.93,29.70,-192.64),Vector3(1.44,5.43,1.49),"school_rock")
+	# 널담 밖의 함석집과 잘라 낸 단 끝 사이를 지붕보다 낮은 기단으로 잇는다.
+	hill.piece(Vector3(169.81,31.86,-193.69),Vector3(.42,3.19,1.89),"school_rock")
 	landing_case(hill,box)
 	for i in range(1,ends.size()):
 		var a := ends[i-1]
@@ -992,7 +1000,7 @@ static func upper_tiles(hill: HareHill) -> void:
 	for i in 35:
 		var x := (i-17)*.133
 		hill.piece(face*Vector3(x,-1.54,-.241),Vector3(.132,2.69,.078),"school_ash" if i%9==1 else "school_oak",frame)
-	var window := face*Vector3(-.97,-1.47,-.147)
+	var window := face*Vector3(-.65,-1.12,-.147)
 	hill.piece(window,Vector3(1.08,.69,.123),"877d6c",frame)
 	hill.piece(window+frame.z*.067,Vector3(.972,.571,.038),"495656",frame)
 	hill.piece(window+frame.z*.096,Vector3(.037,.607,.032),"948977",frame)
