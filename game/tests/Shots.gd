@@ -74,8 +74,8 @@ static func thin(from: Node,eyes: Array[Vector2],near: float,big: float) -> int:
 		if gap<near+box.size.length()*big:
 			continue
 		gone += 1
-		if g is MeshInstance3D and g.mesh is ArrayMesh and g.mesh.get_blend_shape_count()>0:
-			# 고양이처럼 표정을 움직이는 모양은 비우면 매 프레임 오류가 난다.
+		if g is MeshInstance3D and g.mesh is ArrayMesh and g.mesh.get_blend_shape_count()>0 or g is MultiMeshInstance3D and g.get_script():
+			# 고양이나 금붕어처럼 스스로 움직이는 모양은 비우면 매 프레임 오류가 난다.
 			g.hide()
 			continue
 		g.material_override = null

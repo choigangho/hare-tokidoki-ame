@@ -6,8 +6,29 @@
 ## 파일 놓기
 
 - 이미 바꾼 파일은 프로젝트 공유 폴더 `megascans/scans/`에 있다. 통째로 `game/assets/fab/scans/`에 복사한다. 이 폴더는 `.gitignore`에 들어 있다.
-- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선의 초록 방향을 뒤집고, 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
+- 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선은 받은 방향 그대로 옮기고(`fern_old`만 반대라 뒤집는다), 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
 - 받은 묶음의 이름과 크기, 삼각형 수는 같은 폴더의 `scans.json`에 적힌다.
+
+- 초록 방향이 헷갈리면 컬을 잰다. 바른 방향이면 법선에서 되짚은 가로 기울기와 세로 기울기가 서로 맞는다(2026-12-25에 받은 묶음 전체로 확인). 그 전에 바꾼 파일은 위아래가 뒤집혀 있으니 새로 받는다.
+
+### 더한 재질 (2026-12-25)
+
+| 이름 | 크기 | 모습 | 요철 |
+| --- | --- | --- | --- |
+| `rust_corrugated` | 2 | 붉은 녹과 은빛이 섞인 세로 골함석. 골 간격 약 10cm | 강함 |
+| `plain_corrugated` | 2 | 회색 각골 철판, 세로 골 | 강함 |
+| `rust_spots` | 1 | 때 탄 크림빛 철판에 녹 얼룩 | 약함 |
+| `rust_metal` | 1.5 | 녹이 들뜬 철판, 남은 푸른 칠 | 강함 |
+| `grey_planks`, `grey_knots` | 2 | 바랜 회갈색 세로 널 | 약함, 보통 |
+| `cream_siding` | 2 | 칠한 가로 널 | 약함 |
+| `block_wall` | 2 | 거친 시멘트 블록 | 강함 |
+| `cut_stone_wall` | 2 | 네모난 청회색 돌담 | 강함 |
+| `rubble_wall`, `moss_wall` | 2 | 이끼 낀 막돌담 | 매우 강함, 강함 |
+| `stucco_ochre` | .42 | 황토색 흙벽, 짚 자국 | 강함 |
+| `small_tile` | 2 | 회색 작은 타일 | 약함 |
+| `dirt_gravel`, `dry_rubble` | 2, .83 | 마른 흙길, 깨진 돌 섞인 흙 | 강함 |
+
+`concrete_wall`, `concrete_floor`, `cracked_plaster`, `granite`는 원본부터 거의 평평하다. 오돌토돌한 면이 필요하면 다른 재질과 섞는다.
 
 ## 식물은 원본부터 보기
 
