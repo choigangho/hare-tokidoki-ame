@@ -30,6 +30,7 @@ func build(height: Callable) -> void:
 	rail(WEST_RAIL)
 	rail(EAST_RAIL)
 	lids()
+	tufts()
 	rock_stair()
 	stone_wall()
 	flower_bed()
@@ -69,8 +70,8 @@ func bundle(a: Vector3,c: Vector3,sag: float) -> void:
 func pole_and_bin() -> void:
 	var foot := ground(POLE)
 	feet.append(foot)
-	# 등은 길을 따라 동쪽 위로 뻗고 띠표는 길을 본다.
-	gear.put("lane_pole_lamp",turned(foot,.25))
+	# 등은 길 가운데 위로 뻗고 띠표는 길을 본다.
+	gear.put("lane_pole_lamp",turned(foot,-.61))
 	gear.put("cable_loop",turned(foot+Vector3(-.05,5.5,.05),2.1))
 	var low := LOW_TOP
 	gear.wire(foot+Vector3.UP*6.24,low,.55,.018)
@@ -135,5 +136,10 @@ func stone_wall() -> void:
 
 # 기와 문 오른쪽 담 위의 화단
 func flower_bed() -> void:
-	for q: Array in [["lane_citrus",219.35,-264.45,.4,.42],["lane_bed_iris",220.35,-264.62,.26,1.],["lane_bed_feather",221.45,-264.98,1.1,1.05],["lane_bed_iris",222.65,-265.28,2.9,.9],["school_camellia",223.95,-265.75,.3,.7],["lane_bed_feather",225.35,-266.2,2.2,.72],["pot_camellia",226.4,-266.4,.3,1.2],["lane_bed_iris",227.5,-266.85,.3,.95]]:
+	for q: Array in [["school_camellia",219.55,-264.5,-.28,.62],["lane_bed_iris",220.45,-264.66,.26,1.25],["lane_bed_feather",221.5,-265.02,1.1,1.25],["lane_bed_iris",222.75,-265.32,2.9,1.05],["school_camellia",224.0,-265.8,.3,.72],["lane_bed_feather",225.45,-266.25,2.2,.85],["pot_camellia",226.4,-266.4,.3,1.2],["lane_bed_iris",227.5,-266.85,.3,1.05]]:
 		gear.put(q[0],turned(Vector3(q[1],BED_FLOOR,q[2]),q[3]).scaled_local(Vector3.ONE*q[4]))
+
+# 시멘트 틈과 담 밑의 풀
+func tufts() -> void:
+	for q: Array in [[211.3,-255.1,1.2],[211.1,-257.0,.8],[210.2,-256.2,1.05],[209.4,-255.3,.9],[218.6,-263.95,.55],[219.95,-264.0,.6],[221.05,-264.2,.7],[223.4,-264.95,.8],[225.9,-265.8,.65]]:
+		gear.put("lane_tuft",turned(ground(Vector2(q[0],q[1])),q[0]*7.).scaled_local(Vector3.ONE*q[2]))

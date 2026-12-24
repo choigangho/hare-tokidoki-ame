@@ -339,3 +339,12 @@ def _(p, far):
     for i in range(4 if far else 13):
         a = rng.uniform(0, 6.28); h = rng.uniform(.1, .95); e = np.array((math.cos(a) * .27, math.sin(a) * .22 - .02, .27 + .27 * h)); d = np.array((math.cos(a), math.sin(a), .6))
         for j in range(5): b = j * 1.2566; q.leaf(e, d * .5 + np.array((math.cos(b), math.sin(b) * .5, math.sin(b))), d, .042, .044, .5, .2, 1 if i % 3 else 6, 2, 'round', 2)
+
+
+@prop('lane_tuft', '시멘트 틈에서 자란 풀 한 포기. 폭 0.42 m, 높이 0.20 m. 잔잎이 바닥에 퍼지고 가운데가 솟는다')
+def _(p, far):
+    q = Plant(p, far, 691); rng = np.random.default_rng(692)
+    for i in range(9 if far else 30):
+        a = i * 2.4; l = .20 * math.sqrt((i + 1) / (9 if far else 30)); h = .17 * (1 - l / .24) + .025; e = np.array((l * math.cos(a), l * .8 * math.sin(a), h)); q.stem([(0, 0, -.02), e * (.45, .45, 1.1) + (0, 0, .015), e], .0022, 0)
+        for j in range(2 if far else 7): f = rng.uniform(.4, 1.); d = rng.normal(size=3) * (1, 1, .4) + (math.cos(a) * .6, math.sin(a) * .6, .4); q.leaf(e * f + (0, 0, .012), d, Z, (.062 if far else .044) * rng.uniform(.7, 1.3), .030 if far else .021, .6, .25, int(rng.choice((1, 2, 2, 3, 6))), 0, 'broad', 2)
+    for i in range(0 if far else 12): a = rng.uniform(0, 6.28); q.leaf((0, 0, -.01), (math.cos(a) * .5, math.sin(a) * .5, 1.), Z, rng.uniform(.12, .22), .006, 1.1, .3, int(rng.choice((2, 3, 5))), 1, 'blade', 5)
