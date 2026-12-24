@@ -62,7 +62,26 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 	for run: Array in preload("res://world/districts/east/AvenueBacks.gd").RAILS:
 		fence_run(run[0],run[1],height)
 	done("RoadRail_",90.)
+	anchor_marks()
 	marks.finish()
+
+# 선로 쪽 콘크리트 받침 둘에 흘러내린 검은 때와 거친 면(N230 H315·H000). 자리는 AvenueBacks.gd의 anchors()와 같다.
+func anchor_marks() -> void:
+	var avenue := get_parent().get_node("Avenue") as HareAvenue
+	for item: Array in [[99.8,1.55,8.22],[90.3,1.85,8.40]]:
+		var t: float = item[0]
+		var k := floori(t)
+		var out: Vector3 = avenue.sides[k]
+		var along := out.cross(Vector3.UP).normalized()
+		var at: Vector3 = avenue.line[k].lerp(avenue.line[k+1],t-k)+out*(item[2] as float)
+		var half: float = float(item[1])*.5
+		var front := at-out*.545
+		for i in 5:
+			marks.put("drip",front+along*lerpf(-half+.2,half-.2,i/4.)+Vector3.UP*.92,-out,Vector2(.55,.85+.25*absf(sin(i*2.7))),.8)
+		for i in 3:
+			marks.put("lichen",front+along*lerpf(-half+.3,half-.3,i/2.)+Vector3.UP*(.55+.3*absf(sin(i*1.9))),-out,Vector2(.6,.5),.6)
+		for s: float in [-1.,1.]:
+			marks.put("drip",at+along*s*(half+.02)+Vector3.UP*.95,along*s,Vector2(.8,.9),.75)
 
 # 선로 쪽 보도 끝의 낮은 담(N254·N264 H315). 오래 젖어 검게 변한 모르타르에 덧바른 자리가 군데군데 떨어졌다.
 func track_wall() -> void:
@@ -142,7 +161,7 @@ func track_wall() -> void:
 # 선로 쪽 연석은 60 cm 블록을 이어 놓은 것이다. 이음매만 어둡게 긋는다.
 func kerb_joints() -> void:
 	var avenue := get_parent().get_node("Avenue") as HareAvenue
-	for i in range(40,80):
+	for i in range(40,112):
 		var a: Vector3 = avenue.lane(i,2)+avenue.sides[i]*.05
 		var c: Vector3 = avenue.lane(i+1,2)+avenue.sides[i+1]*.05
 		var way := a.direction_to(c)
