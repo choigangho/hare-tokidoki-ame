@@ -398,11 +398,13 @@ func block_run(line: Array,low: float,high: float,seed_of: int) -> void:
 	# 바깥이 가는 방향의 오른쪽이 되게 위에서 아래로 쌓는다.
 	line = [line[1],line[0]]
 	var face := CarvedWall.new(line,[low,low],[high,high],-1.,0.,seed_of,.30)
-	face.tones = ["c4c4be","b5b6b1","cccbc4","aaaba6","bfbeb6"]
+	face.tones = ["bdbdb8","b6b7b2","c3c2bc","b2b3ae","bbbab3"]
 	face.mud = Color(.44,.43,.40)
 	face.drip = .55
 	face.rise = .9
 	face.chamfer = .0035
+	face.flat = true
+	face.shade = Vector2(.93,1.05)
 	face.backing()
 	face.courses(.40,.20,.0032,.0022)
 	face_up(face,"StoneBlockRun","p_mortar_old",1.7)
@@ -700,7 +702,7 @@ func way_green() -> void:
 				corners.append(ground_at(beyond.call(runs[-1]*q.x/48.,.12+q.y*.55),way_level(root_of)-.03+mound.call(root_of.x,.12+q.y*.55)-.05*q.y*q.y*(1.-smoothstep(69.,73.,root_of.x))+.04*sin(q.x*1.7)*q.y))
 			bank.append([corners,corners.map(func(v: Vector3) -> Vector2: return Vector2(v.x,-v.z)),[Color.WHITE,Color.WHITE,Color.WHITE,Color.WHITE]])
 	sheet(bank,floor_skin(Color(.55,.56,.47),"p_soil_weedy",1.5),"StoneBrink")
-	for q: Array in [[.45,.02,.30,64],[.85,.34,.46,50],[1.6,.08,.75,32],[3.0,-.15,1.1,22],[4.6,-.5,1.4,17]]:
+	for q: Array in [[.45,.02,.30,64],[.85,.34,.46,50],[1.25,.22,.55,44],[1.6,.08,.75,32],[3.0,-.15,1.1,22],[4.6,-.5,1.4,17]]:
 		for i in int(q[3]):
 			var s_at: float = runs[-1]*(i+.5+dice.randf_range(-.3,.3))/q[3]
 			var p: Vector2 = beyond.call(s_at,q[0]*dice.randf_range(.85,1.15))
@@ -712,7 +714,7 @@ func way_green() -> void:
 			shrub(ground_at(p,way_level(beyond.call(s_at,0.))+q[1]+mound.call(p.x,q[0]*.8)),Vector3(big*1.05,big*.72,big*.85),2200,[["44682f","567f3a","385a29","6b9546"],["4f7434","628a3e","3f632c","7a9c4a"],["3c6034","4c7440","31522c","5d8550"]][i%3],1.05)
 	# 블록 기둥 위로 넘어온 덩굴과 윗마당 뒤의 나무
 	for i in 420:
-		var p := Vector3(76.35+dice.randfn()*.34,95.15+absf(dice.randfn())*.20,-236.95+dice.randfn()*.42)
+		var p := Vector3(76.35+clampf(dice.randfn(),-1.5,1.5)*.32,95.10+minf(absf(dice.randfn()),1.4)*.17,-236.95+clampf(dice.randfn(),-1.5,1.5)*.40)
 		sprig(p,Vector3(dice.randf_range(-1.,.4),dice.randf_range(.1,1.2),dice.randf_range(-.3,.9)),PI+dice.randf_range(-1.1,1.1),dice.randf_range(.35,.65),leafy(FRESH))
 	for q: Array in [[Vector3(67.9,96.9,-249.2),Vector3(.8,.9,.55)],[Vector3(66.6,97.4,-249.5),Vector3(1.2,1.3,.8)],[Vector3(65.0,97.0,-249.4),Vector3(1.3,1.4,.8)],[Vector3(63.2,96.2,-249.2),Vector3(1.4,1.4,.8)],[Vector3(61.3,95.2,-249.),Vector3(1.4,1.4,.8)]]:
 		shrub(q[0],q[1],2800,["4a7332","5b8a3c","3b5e2b"],1.0)

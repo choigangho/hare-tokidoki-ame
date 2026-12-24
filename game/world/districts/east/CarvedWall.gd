@@ -24,8 +24,11 @@ var sunned := 0.
 var mortar := 0.
 ## 모서리에 물리는 큰 돌의 키와 긴 쪽, 짧은 쪽 폭
 var quoin := Vector3(.47,.86,.50)
-## 블록 모서리를 깎은 폭
+## 블록 모서리를 깎은 폭. flat이면 깎은 자리 안쪽을 평평하게 두어 앞면이 베개처럼 둥글어 보이지 않는다.
 var chamfer := .010
+var flat := false
+## 돌마다 다른 밝기의 폭
+var shade := Vector2(.82,1.08)
 var facing: float
 var held := []
 var dice := RandomNumberGenerator.new()
@@ -237,7 +240,10 @@ func block(shape: PackedVector2Array,bulge: float) -> void:
 	var tilt := Vector2(dice.randf_range(-.012,.012),dice.randf_range(-.012,.012))
 	var push := dice.randf_range(-.0025,.0025)
 	var last := []
-	for ring: Array in [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[chamfer,bulge+push,tone]]:
+	var steps := [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[chamfer,bulge+push,tone]]
+	if flat:
+		steps.append([chamfer+.004,bulge+push,tone])
+	for ring: Array in steps:
 		var row := []
 		for i in shape.size():
 			var a := (shape[i]-shape[i-1]).normalized()
@@ -271,7 +277,7 @@ func halve(cell: PackedVector2Array,at: Vector2,way: Vector2) -> PackedVector2Ar
 
 func tone_of() -> Color:
 	var tone := Color(tones[dice.randi()%tones.size()] as String)
-	var gain := dice.randf_range(.82,1.08)
+	var gain := dice.randf_range(shade.x,shade.y)
 	return Color(tone.r*gain,tone.g*gain,tone.b*gain)
 
 # 둘레를 잘게 나누고 뾰족한 귀를 깎아, 틈에서 솟아 가운데가 부푼 돌을 만든다.
