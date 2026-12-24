@@ -1023,6 +1023,10 @@ func _ready() -> void:
 		add_child(path_goods)
 		path_goods.build_goods(village,walker.height_at)
 		walker.lamp_posts.append_array(path_goods.feet)
+		var pink_back := preload("res://world/districts/east/PinkBack.gd").new()
+		pink_back.name = "PinkBack"
+		add_child(pink_back)
+		pink_back.build_back(village,walker.height_at)
 		var gable_lane := preload("res://world/districts/east/GableLane.gd").new()
 		gable_lane.name = "GableLane"
 		add_child(gable_lane)

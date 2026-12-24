@@ -38,20 +38,30 @@ def clear(name,pos,tri):
     a = np.array([317.6,167.9]); u = np.array([-.4472,.8944]); n = np.array([.8944,.4472])
     e = np.stack([q[...,0],-q[...,2]],-1)-a; s,d = e@u,e@n
     gone |= (s>-.4).all(1)&(s<8.7).all(1)&(d>.03).all(1)&(d<1.6).all(1)&(q[...,1]>15.2).all(1)&(q[...,1]<20.1).all(1)
+    # 북쪽 옆벽을 분홍 벽으로 덧씌우므로(PinkBack.gd) 창틀과 관, 차양을 걷는다.
+    gone |= back_side(q)
     return tri[~gone]
+
+
+def back_side(q):
+    e = np.stack([q[...,0],-q[...,2]],-1)-AT; s,d = e@U,e@N
+    near = (s>19.6)&(s<23.4)&(d<-9.99)&(d>-11.2)
+    far = (s>7.8)&(s<=19.75)&(d<np.where(q[...,1]<18.1,-10.68,-10.31))&(d>-11.8)
+    return ((near|far)&(q[...,1]>14.6)&(q[...,1]<20.0)).all(1)
 
 
 def trim(groups):
     """물린 앞벽 자리에 떠 있게 되는 옛 계량기와 실외기를 걷는다."""
     cut = 0
     for key,rows in groups.items():
-        if not 280<=key[0]*48+24<=330 or not -180<=key[1]*48+24<=-130:
+        if not 280<=key[0]*48+24<=330 or not -190<=key[1]*48+24<=-130:
             continue
         for i,row in enumerate(rows):
             verts,index = row[:2]
             q = np.asarray(verts)[np.asarray(index).reshape(-1,3)][...,:3]
             e = np.stack([q[...,0],-q[...,2]],-1)-AT; s,d = e@U,e@N
             gone = ((s>-.4)&(s<19.85)&(d>-1.9)&(d<.6)&(q[...,1]>13.6)&(q[...,1]<18.4)).all(1)
+            gone |= back_side(q)
             if gone.any():
                 cut += gone.sum(); rows[i] = (verts,np.asarray(index).reshape(-1,3)[~gone].ravel(),*row[2:])
     print('[town12] 집 앞길 옛 벽의 부속 삼각형',cut,'개 제거')
