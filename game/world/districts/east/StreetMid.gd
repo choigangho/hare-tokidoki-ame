@@ -174,7 +174,7 @@ func griddle() -> void:
 	const A := 12.62
 	const B := 15.36
 	const HEAD := 2.52
-	depths(A,B,HEAD)
+	inside(A,B,HEAD)
 	for x: float in [A-.03,13.18,13.74,14.80,B+.03]:
 		solid("wood",x,HEAD*.5,F-.005,.075,HEAD,.085,DOOR,.005)
 	solid("wood",(A+B)*.5,HEAD+.015,F-.005,B-A+.13,.09,.09,DOOR,.005)
@@ -241,61 +241,17 @@ func brush_letters(words: String,x0: float,x1: float,y: float,z: float,metres: f
 			add_child(node)
 		x += part
 
-# 유리문 안. 왼쪽 조리대와 선반, 오른쪽 긴 상과 걸상, 빨간 등. 안쪽 물건 자리는 사진에서 어림했다.
-func depths(a: float,c: float,high: float) -> void:
-	# [왼쪽, 아래, 앞, 오른쪽, 위, 뒤, 색]
-	var boxes := [
-		# 조리대와 철판, 뒤 선반 두 단, 연기를 빨아들이는 갓
-		[0.,0.,1.1,.66,.92,4.2,"b9a98c"],[0.,.92,1.05,.74,.98,4.25,"a87442"],[.10,.98,1.5,.56,1.01,3.3,"2a2927"],
-		[0.,1.42,1.2,.28,1.46,4.2,"7d5732"],[0.,1.78,1.2,.28,1.82,4.2,"7d5732"],[.04,2.05,1.5,.62,2.36,3.3,"8f938f"],
-		# 오른쪽 긴 상, 등받이 판벽, 상 위의 양념
-		[2.06,.68,.8,2.74,.74,5.3,"b98a55"],[2.70,.0,.8,2.74,1.12,5.3,"9b6d41"],
-		[2.50,.74,1.35,2.58,.93,1.43,"8c2c20"],[2.60,.74,1.38,2.67,.90,1.45,"3a2a20"],[2.50,.74,2.55,2.58,.93,2.63,"8c2c20"],[2.60,.74,2.58,2.67,.90,2.65,"e8e2d0"],
-		[2.50,.74,3.75,2.58,.93,3.83,"8c2c20"],
-		# 안쪽: 포렴을 친 주방 문, 찬장, 음료 냉장고
-		[.86,1.35,5.60,1.62,2.02,5.66,"7a2a1f"],[.80,2.02,5.56,1.68,2.08,5.68,"4d331f"],[.92,.0,5.90,1.56,1.35,5.98,"33261c"],
-		[1.72,.0,5.20,2.04,1.86,5.95,"d6d8d4"],[1.76,.30,5.18,2.00,1.70,5.20,"5f8a92"],
-		# 빨간 등과 줄
-		[.56,1.56,1.22,.80,1.86,1.46,"c8301f"],[.60,1.86,1.26,.76,1.89,1.42,"2a2826"],[.67,1.89,1.33,.69,2.6,1.35,"2a2826"],
-		[1.02,1.72,4.3,1.22,1.98,4.5,"c8301f"]]
-	for i in 4:
-		boxes.append([1.68,.42,1.1+i*1.0,1.98,.48,1.40+i*1.0,"7e3324"])
-		boxes.append([1.81,.0,1.23+i*1.0,1.85,.42,1.27+i*1.0,"3a3632"])
-	for i in 9:
-		var h: float = [.17,.12,.21,.14,.19,.11,.16,.20,.13][i]
-		var y := 1.46 if i%2==0 else 1.82
-		boxes.append([.05,y,1.4+i*.28,.17,y+h,1.54+i*.28,["e9e4d6","b84a3a","3f6f8a","d9b25a","56704a","efe9da","8a3b2c","4a3a2c","d9b25a"][i]])
-	# 벽에 줄지어 붙인 차림표 쪽지와 그림
-	for i in 6:
-		boxes.append([2.72,1.42,1.0+i*.62,2.74,1.84,1.24+i*.62,["f3ead2","f3ead2","e0b23f","f3ead2","c8503a","f3ead2"][i]])
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/ShopDepth.gdshader")
-	var low := PackedVector3Array()
-	var top := PackedVector3Array()
-	var tints := PackedColorArray()
-	for item: Array in boxes:
-		low.append(Vector3(item[0],item[1],item[2]))
-		top.append(Vector3(item[3],item[4],item[5]))
-		tints.append(Color(item[6] as String))
-	mat.set_shader_parameter("room",Vector3(c-a,2.6,6.))
-	mat.set_shader_parameter("count",boxes.size())
-	mat.set_shader_parameter("low",low)
-	mat.set_shader_parameter("high",top)
-	mat.set_shader_parameter("paint",tints)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p: Vector2 in [Vector2(0,0),Vector2(c-a,high),Vector2(c-a,0),Vector2(0,0),Vector2(0,high),Vector2(c-a,high)]:
-		tool.set_normal(Vector3.BACK)
-		tool.set_uv(p)
-		tool.add_vertex(Vector3(p.x,p.y,0))
-	var node := MeshInstance3D.new()
-	node.name = "GriddleRoom"
-	node.mesh = tool.commit()
-	node.material_override = mat
-	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3(a,0,.055))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = 60.
-	add_child(node)
+# 유리문 안. 모형은 tools/rooms/griddle.py 가 짓고 빛까지 굽는다.
+func inside(a: float,c: float,high: float) -> void:
+	var room := HarePeek.new()
+	room.name = "GriddleRoom"
+	var lamps := PackedVector4Array()
+	for z: float in [-1.35,-3.45]:
+		for x: float in [.92,1.90]:
+			lamps.append(Vector4(x,2.52,z,.62))
+	room.build("griddle",Vector2(c-a,high),lamps)
+	room.transform = wall*Transform3D(Basis.IDENTITY,Vector3(a,0,.030))
+	add_child(room)
 
 # --- 붉은 팔각 살창 기둥, 물결 모양 테를 두른 살창, 청록 셔터 석 짝의 가방 가게 ---
 
