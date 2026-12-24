@@ -1,10 +1,12 @@
 extends SceneTree
 ## 한 자리에서 하나씩 꺼 보며 무엇이 프레임 시간을 쓰는지 잰다. 창이나 가상 화면이 필요하다.
 ## --at x,z,방위 (기본은 신사 옆 갈림길), --air 2(비), --rounds 4, --frames 45, --only 이름,이름 (여유는 더 그려도 되는 양)
+## --near 45 를 주면 그보다 먼 물건을 비우고 켠다. 메모리가 모자란 컴퓨터에서 쓰며, 비운 만큼 실제보다 빠르게 나오니 같은 값끼리만 견준다.
 ## --trial 이면 아직 쓰지 않는 효과를 얹어 보며 늘거나 주는 시간을 잰다. 게임의 기본값은 바뀌지 않는다. --keep 폴더 를 붙이면 화면도 남긴다.
 ## --mood 를 함께 주면 비, 안개, 저녁 불빛(world/Air.gd)만 하나씩 잰다. 그 날씨에 없는 것은 0에 가깝게 나온다.
 ## 맥이 뜨거워지며 느려지는 몫이 한쪽에 몰리지 않게, 켠 것과 끈 것을 번갈아 여러 번 잰다.
 const Town := preload("res://world/Town.gd")
+const Shots := preload("res://tests/Shots.gd")
 var town: Town
 
 func _initialize() -> void:
@@ -34,12 +36,15 @@ func spend(frames: int) -> float:
 
 func run() -> void:
 	town = Town.new()
+	var at := option("--at","296.6,-264.2,250").split_floats(",")
+	var near := float(option("--near","0"))
+	if near>0.:
+		Shots.thin_town(town,[Vector2(at[0],at[1])],near,.5)
 	root.add_child(town)
 	town.preview = true
 	town.set_physics_process(false)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var at := option("--at","296.6,-264.2,250").split_floats(",")
 	var spot := Vector2(at[0],at[1])
 	town.camera.position = Vector3(spot.x,town.walker.height_at(spot)+1.6,spot.y)
 	town.camera.fov = 75.

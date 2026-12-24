@@ -17,7 +17,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'game/assets/fab/scans'
-# 게임에서 부르는 이름: (받은 폴더 이름의 앞부분, 그림 한 장이 덮는 길이 m)
+# 게임에서 부르는 이름: (받은 폴더 이름의 앞부분, 그림 한 장이 덮는 길이 m[, 'turn'])
+# turn 은 가로로 누운 골을 세로로 돌린다. 너비와 높이가 다른 그림은 짧은 쪽을 되풀이해 정사각형으로 맞춘다.
 SURFACES = {
     'granite': ('Stone Surface-', .4),
     'leaf_litter': ('Moist Fallen Leaves-', .36),
@@ -28,6 +29,21 @@ SURFACES = {
     'cracked_plaster': ('Cracked Wall Plaster-', 2.),
     'cracked_asphalt': ('Cracked Asphalt-', 2.),
     'mud_rocks': ('Brown_Mud_Rocks-', 1.6),
+    'rust_corrugated': ('Rusty Corrugated Metal-', 2.),
+    'plain_corrugated': ('Corrugated Metal Sheet-', 2., 'turn'),
+    'rust_spots': ('Rusty Metal Sheet-', 1.),
+    'rust_metal': ('Rusty Metal-', 1.5),
+    'grey_planks': ('Wood Planks-', 2.),
+    'grey_knots': ('Wooden Planks-', 2.),
+    'cream_siding': ('Painted Wooden Planks-', 2.),
+    'block_wall': ('Concrete Block Wall-', 2.),
+    'cut_stone_wall': ('Stone Wall-', 2.),
+    'rubble_wall': ('Mossy Stone Wall-53a003dc', 2.),
+    'moss_wall': ('Mossy Stone Wall-3521c3c0', 2.),
+    'stucco_ochre': ('Stucco-', .42),
+    'small_tile': ('Tokyo Wall Tiles-', 2.),
+    'dirt_gravel': ('Ground Gravel-', 2.),
+    'dry_rubble': ('Gravel-', .83),
 }
 PLANTS = {
     'fern_lady': 'Lady Fern-',
@@ -45,6 +61,8 @@ ROCKS = {
     'boulder': 'Japanese Mossy Boulder-',
     'rocks': 'Mossy Rocks-',
 }
+# 이 묶음만 받은 법선의 초록 방향이 반대다.
+UPSIDE_DOWN = {'fern_old'}
 KIND = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -57,11 +75,28 @@ def one(folder, *tails):
     raise FileNotFoundError(f'{folder.name}: {tails}')
 
 
-def flipped(source, target):
-    """언리얼용 법선은 초록이 반대다. 고도에서 쓰는 방향으로 뒤집는다."""
-    image = np.asarray(Image.open(source).convert('RGB')).copy()
-    image[..., 1] = 255-image[..., 1]
-    Image.fromarray(image).save(target, quality=95, subsampling=0)
+def square(image, turn=False):
+    """turn 이면 왼쪽으로 90도 돌리고, 긴 쪽에 맞춰 짧은 쪽을 되풀이한다."""
+    if turn:
+        image = np.rot90(image)
+    high, wide = image.shape[:2]
+    return np.tile(image, (max(1, wide//high), max(1, high//wide), 1))
+
+
+def dents(source, target, turn=False, flip=False):
+    """법선을 옮긴다. 팹에서 받은 gltf 묶음은 이미 고도와 같은 방향(초록이 위쪽)이라 뒤집지 않는다."""
+    image = np.array(Image.open(source).convert('RGB'))
+    if flip:
+        image[..., 1] = 255-image[..., 1]
+    if turn:
+        # 그림을 돌리면 기울기도 같이 돈다: (x, y) -> (-y, x)
+        image = np.dstack([255-image[..., 1], image[..., 0], image[..., 2]])
+    Image.fromarray(square(image, turn)).save(target, quality=95, subsampling=0)
+
+
+def plain(source, target, turn=False):
+    image = np.asarray(Image.open(source).convert('RGB'))
+    Image.fromarray(square(image, turn)).save(target, quality=95, subsampling=0)
 
 
 def spread(source, target):
@@ -175,17 +210,18 @@ def main():
         found = sorted(p for p in given.library.expanduser().iterdir() if p.name.startswith(head))
         return found[0] if found else None
 
-    for name, (head, size) in SURFACES.items():
+    for name, (head, size, *turn) in SURFACES.items():
         source = folder(head)
         if not source:
             missing.append(name)
             continue
-        Image.open(one(source, '_B.jpg', '_diff_1k.jpg')).convert('RGB').save(given.out/f'{name}_Color.jpg', quality=95, subsampling=0)
+        turn = bool(turn)
+        plain(one(source, '_B.jpg', '_B.png', '_diff_1k.jpg'), given.out/f'{name}_Color.jpg', turn)
         try:
-            flipped(one(source, '_N.jpg'), given.out/f'{name}_NormalGL.jpg')
+            dents(one(source, '_N.jpg', '_N.png'), given.out/f'{name}_NormalGL.jpg', turn)
         except FileNotFoundError:
-            (given.out/f'{name}_NormalGL.jpg').write_bytes(one(source, '_nor_gl_1k.jpg').read_bytes())
-        (given.out/f'{name}_ORM.jpg').write_bytes(one(source, '_ORM.jpg', '_arm_1k.jpg').read_bytes())
+            plain(one(source, '_nor_gl_1k.jpg'), given.out/f'{name}_NormalGL.jpg')
+        plain(one(source, '_ORM.jpg', '_ORM.png', '_arm_1k.jpg'), given.out/f'{name}_ORM.jpg', turn)
         table[name] = {'size': size, 'from': source.name}
     for group, plant in ((PLANTS, True), (ROCKS, False)):
         for name, head in group.items():
@@ -197,7 +233,7 @@ def main():
                 spread(one(source, '_B-O.png'), given.out/f'{name}_Color.png')
             else:
                 (given.out/f'{name}_Color.jpg').write_bytes(one(source, '_B.jpg').read_bytes())
-            flipped(one(source, '_N.jpg'), given.out/f'{name}_NormalGL.jpg')
+            dents(one(source, '_N.jpg'), given.out/f'{name}_NormalGL.jpg', flip=name in UPSIDE_DOWN)
             parts = shapes(source, plant)
             write(parts, given.out/f'{name}.glb')
             table[name] = {'shapes': {p[0]: len(p[-1])//3 for p in parts}, 'from': source.name}
