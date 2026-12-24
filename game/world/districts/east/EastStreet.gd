@@ -204,7 +204,6 @@ func english_school() -> void:
 	b(3.34,3.66,.36,.62,.48,.28,"5a5f5a")
 	for k in 6:
 		b(3.34,3.48+k*.07,.505,.54,.018,.01,"3a3f3c")
-	banner(3.16,.36,.15,"自\n習\n室\n開\n放","d8742c","fbf3df")
 	gear.pipe([wall*Vector3(.08,6.9,.06),wall*Vector3(.08,.05,.06)],.035,"8c8779")
 	close("English_")
 
@@ -261,27 +260,7 @@ func noodle_shop() -> void:
 		b(W-.05,y,.40,.18,.05,.48,"7a766c")
 	flag("ひ\nさ\nご\n屋",W-.05,5.12,.40,.082,.30,"b8302c",6)
 	low()
-	easel(2.36,.62,.12,"262422","本日の品","efe8d5",41)
-	easel(3.52,.66,-.10,"262422","お品書き","efe8d5",42)
-	# 천을 덮은 받침. 앞자락에 주름이 지고 위에 국수 상자와 그릇을 얹었다.
-	b(4.98,.62,.30,.74,1.22,.52,"c9ae58")
-	b(4.98,1.24,.30,.82,.03,.60,"e4cd78")
-	var top := HareShopDisplay.new(wall)
-	for i in 13:
-		top.rod(Vector3(4.60+i*.063,.06+.02*(i%3),.565),Vector3(4.60+i*.063,1.24,.575),.030,.018,"dcc36a" if i%2 else "cfb45c",6)
-	for i in 8:
-		for x: float in [4.595,5.365]:
-			top.rod(Vector3(x,.07,.06+i*.068),Vector3(x,1.24,.06+i*.068),.030,.018,"d5bb62" if i%2 else "c6ab55",6)
-	for i in 3:
-		top.box(Vector3(5.12,1.30+i*.09,.28),Vector3(.38,.075,.30),"a87f4e")
-		top.box(Vector3(5.12,1.30+i*.09,.432),Vector3(.12,.022,.006),"4a3220")
-	for i in 5:
-		top.rod(Vector3(4.76,1.258+i*.032,.32),Vector3(4.76,1.30+i*.032,.32),.055,.095,"e9e2d0" if i%2 else "b8392f",10)
-	top.done("NoodleTop")
-	add_child(top)
 	b(4.66,1.42,.10,.34,1.5,.06,"b8302c")
-	feet.append_array([wall*Vector3(4.75,0,.30),wall*Vector3(5.2,0,.30)])
-	banner(5.72,.10,.35,"ひ\nさ\nご\n屋","c4302b","fbf0d0")
 	close("Noodle_")
 
 # 천막 기울기에 맞춘 글자. 흰 테두리를 두른다.
@@ -336,9 +315,6 @@ func corner_stall() -> void:
 		b(at.x,at.y,at.z,.17,.09,.12,"c98d4c")
 	block("たい焼き ことり",W*.5,2.60,.02,.155,"efe3c8",4)
 	b(W*.5,2.60,.008,1.24,.28,.012,"5a4231")
-	# 겨울 한정 벽보
-	for k in 4:
-		b(W-.26,.42+k*.30,.03,.44,.26,.03,["e2b850","efe9da","d98a4a","efe9da"][k])
 	# 골목 쪽 창과 벽(서쪽을 본다). 집이 길과 조금 비스듬해 벽도 따라 돌린다.
 	aim(48.20,-9.1,Vector3(-ALONG.y,0,ALONG.x).rotated(Vector3.UP,.042))
 	const L := 5.0
@@ -350,9 +326,6 @@ func corner_stall() -> void:
 	sash(1.97,4.73,.72,2.12,.05,3,"e6e5de","5d6663",.07)
 	cooler(3.9,4.62,.30)
 	close("Stall_")
-	plot(48.46,NORTH_LINE,true)
-	easel(.62,.55,-.2,"3f78a8","たい焼き","f4f1e6",43)
-	close("StallBoard_")
 
 # --- 등롱 가게(N242 북서쪽) --------------------------------------------------
 
@@ -406,9 +379,6 @@ func lantern_shop() -> void:
 	for y: float in [4.9,5.8,6.7]:
 		b(5.42,y,.006,1.4,.02,.012,"b5ad9d")
 	gear.pipe([wall*Vector3(5.62,7.3,.06),wall*Vector3(5.62,4.3,.06),wall*Vector3(5.90,4.24,.06),wall*Vector3(5.90,.05,.06)],.03,"d5cfc0")
-	for y: float in [1.18,1.78]:
-		gear.put("meter_box",wall*Transform3D(Basis.IDENTITY,Vector3(5.80,y,.06)))
-	banner(.95,.34,-.1,"手\n描\nき\n提\n灯","23211f","f1ead8")
 	close("Lantern_")
 
 func paper_lamp(at: Vector3,r: float,mat: Material) -> void:
@@ -584,15 +554,6 @@ func news_shop() -> void:
 		gear.pipe(line,.014,"bdb7a6",false,6)
 	for p: Vector2 in [Vector2(.45,6.55),Vector2(.42,4.05),Vector2(6.12,3.5)]:
 		b(p.x,p.y,.05,.24,.30,.10,"c9c4b5")
-	# 배달 오토바이 다섯 대. 뒤에 상자를 실었다.
-	for i in 5:
-		var x := 1.18+i*.88
-		var turn := PI*.5+.18+.03*(i%3)
-		var at := wall*Transform3D(Basis(Vector3.UP,turn),Vector3(x,0,.98))
-		gear.put("scooter",at,["d8d8d2","3f5c4c","cfd2d0","b9bcb8","d8d8d2"][i])
-		var tail := wall*Vector3(x+.13,.78,1.62)
-		load_box(tail,.18,["e3c98a","5c6a60","d9763a","e0962f","d9763a"][i])
-		feet.append_array([wall*Vector3(x,0,.55),wall*Vector3(x,0,1.05),wall*Vector3(x+.1,0,1.55)])
 	close("News_")
 	news_mat()
 
@@ -622,21 +583,6 @@ func news_mat() -> void:
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-
-# 오토바이 뒤의 살 달린 배달 상자
-func load_box(at: Vector3,turn: float,tint: String) -> void:
-	var saved := wall
-	wall = Transform3D(saved.basis*Basis(Vector3.UP,turn),at)
-	b(0,.02,0,.52,.03,.42,tint)
-	for side: float in [-1.,1.]:
-		for i in 4:
-			b(side*.25,.07+i*.075,0,.02,.05,.42,tint)
-			b(0,.07+i*.075,side*.20,.50,.05,.02,tint)
-		for k: float in [-1.,1.]:
-			b(side*.245,.17,k*.195,.035,.32,.035,tint)
-	b(0,-.04,0,.30,.09,.30,"3a3a38")
-	b(-.05,.10,.02,.34,.12,.26,"cfccc0")
-	wall = saved
 
 # --- 자전거 가게 -------------------------------------------------------------
 
@@ -682,16 +628,6 @@ func cycle_shop() -> void:
 	glaze(3.66,5.42,.05,2.50,-.02,"c9b88a1c")
 	lamp(2.8,2.2,.7,4.6,1.1,"ffd49a")
 	gear.put("bike_sport",wall*Transform3D(Basis.from_scale(Vector3(.82,.82,.5)),Vector3(2.78,1.30,-.10)),"c9d2d6")
-	# 가게 앞 자전거 줄
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 233
-	for i in 9:
-		var x := .75+i*.56
-		var key := "bike_city" if i%3 else "bike_sport"
-		gear.put(key,wall*Transform3D(Basis(Vector3.UP,PI*.5+rng.randf_range(-.16,.16)),Vector3(x,0,.92+rng.randf_range(-.06,.10))),["22272b","2f3a40","7a2f2a","2e5560","33363a","1f2326","9a5a2c","2a4a44","4a4f53"][i])
-		feet.append_array([wall*Vector3(x,0,.45),wall*Vector3(x,0,1.0),wall*Vector3(x,0,1.5)])
-	b(2.3,.62,1.58,.34,.26,.012,"efece2")
-	b(3.5,.60,1.60,.34,.26,.012,"efece2")
 	close("Cycle_")
 
 # 속이 빈 상자 틀
