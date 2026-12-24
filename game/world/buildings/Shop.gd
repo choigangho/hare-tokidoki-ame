@@ -2,7 +2,8 @@ extends "res://world/buildings/Structure.gd"
 ## 사진관과 중고 카메라 가게가 함께 쓰는 글씨와 진열 소품.
 const PAPER := "e6dec2"
 const INK := "413735"
-var typeface := FontFile.new()
+## 다른 글꼴을 쓰려면 이 글꼴에 읽어 들이지 말고 HareFonts 에서 받아 바꿔 끼운다.
+var typeface: FontFile
 
 var timber: Texture2D
 
@@ -14,13 +15,11 @@ func joinery(tint: String) -> Material:
 	return mat
 
 func load_type() -> void:
-	var path := ProjectSettings.globalize_path("res://assets/fonts/ShipporiMincho-Regular-JIS.ttf").simplify_path()
-	if typeface.load_dynamic_font(path)!=OK:
-		push_error("[town] 간판 글꼴을 읽지 못함")
+	typeface = HareFonts.of(HareFonts.MINCHO)
 
 func letter(words: String,at: Vector3,metres: float,tint: String,angle:=0.0,limit:=85.) -> void:
 	# 글꼴을 부르지 않고 글자를 쓰면 리눅스 검사에서 오류가 난다. 비어 있으면 여기서 부른다.
-	if typeface.data.is_empty():
+	if not typeface:
 		load_type()
 	var label := Label3D.new()
 	label.font = typeface
