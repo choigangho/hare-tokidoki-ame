@@ -12,23 +12,19 @@ static func build(hill: HareHill,rock: Texture2D) -> void:
 	for row: Array in [[.155,.19,.39],[.36,.153,.08],[.475,.119,.19],[.593,.107,.062],
 			[2.44,.063,3.72],[4.29,.11,.085],[4.44,.188,.224],[4.59,.228,.075]]:
 		hill.tube(parts,LAMP+Vector3.UP*row[0],row[1],row[2],"e8e0ca" if row[0]==4.44 else "be8478")
-	hill.tube(parts,POST+Vector3.UP*3.28,.113,7.02,"a3a5a2")
+	hill.tube(parts,POST+Vector3.UP*4.37,.113,9.20,"a3a5a2")
 	for h: float in [1.1,1.95,3.8,4.04,5.2,5.6]:
 		hill.tube(parts,POST+Vector3.UP*h,.122,.034,"575855")
-	# 지붕을 넘기 전 계단 널담 바깥에서 한 번 받쳐 전선이 처마를 관통하지 않게 한다.
-	var relay := Vector3(165.69,45.68,-202.09)
-	hill.tube(parts,relay-Vector3.UP*5.77,.104,12.48,"9a9a94")
-	for h: float in [0.,.22,.44]:
-		hill.tube(parts,relay-Vector3.UP*h,.125,.036,"575855")
+	# N060 동쪽 지붕 너머 학교 쪽으로 내려가는 한 가닥. 양쪽 기둥 끝에서 받아
+	# 중간 기둥 없이도 아래 기와의 가장 높은 모서리를 피한다.
+	var top := POST+Vector3.UP*8.86
+	var end := preload("res://world/districts/school/SchoolLine.gd").POSTS[3]+Vector3.UP*8.83
+	hill.tube(parts,top,.124,.064,"575855")
+	hill.tube(parts,end,.178,.064,"575855")
 	hill.finish_tubes(parts,14)
 	hill.span(POST+Vector3.UP*3.7,POST+Vector3(-.43,3.88,.19),.054,.054,"575855")
 	hill.piece(POST+Vector3(-.55,3.87,.24),Vector3(.51,.099,.165),"a3a5a2",Basis(Vector3.UP,.41))
-	for i in 3:
-		var a := POST+Vector3.UP*(5.6-.27*i)
-		var mid := relay-Vector3.UP*(.22*i)
-		var end := preload("res://world/districts/school/SchoolLine.gd").POSTS[3]+Vector3.UP*float([8.31,7.24,6.11][i])
-		cable(hill,a,mid,.23)
-		cable(hill,mid,end,.39)
+	cable(hill,top,end,.25)
 	var frame := Basis(Vector3.UP,.68)
 	for side: float in [-1,1]:
 		hill.piece(BOARD+frame.x*side*.174+Vector3.UP*.51,Vector3(.036,1.27,.045),"bbbdb7",frame)
@@ -124,7 +120,7 @@ static func cable(hill: HareHill,a: Vector3,b: Vector3,drop: float) -> void:
 	for j in range(1,13):
 		var t := j/12.
 		var point := a.lerp(b,t)-Vector3.UP*(4.*drop*t*(1.-t))
-		hill.span(last,point,.013,.013,"373536")
+		hill.span(last,point,.021,.021,"373536")
 		last = point
 
 # 사진에서 참을 따라 내려온 물길이 꺾여 계단 아래 덮개와 만난다.
