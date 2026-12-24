@@ -9,6 +9,7 @@ const ALONG := Vector3(3.66,0,8.19)
 const FRONT := 3.02
 
 func build(hill: HareHill) -> void:
+	yard_entry(hill)
 	position = START
 	var axis := ALONG.normalized()
 	basis = Basis(axis,Vector3.UP,axis.cross(Vector3.UP))
@@ -46,6 +47,62 @@ func build(hill: HareHill) -> void:
 	hill.wall_boundary(PackedVector3Array([to_global(Vector3(8.66,0,.33)),to_global(Vector3(8.66,0,FRONT)),
 		to_global(Vector3(.26,0,FRONT)),to_global(Vector3(.26,0,.33))]))
 	finish_parts()
+
+# N098 315도. 돌출부의 창 한 칸을 운동장 쪽 출입문으로 바꾼다.
+# 바닥은 기존 현관 앞 단을 쓰고 캐노피는 벽에서 내밀어 통로를 비운다.
+const ENTRY := Vector3(225.82,23.30,-181.78)
+const ACROSS := Vector3(1.28,0,4.4)
+class Entrance extends HareStructure:
+	func part_material(tint: String) -> Material:
+		if tint=="frost":
+			var glass := ShaderMaterial.new()
+			glass.shader = preload("res://shaders/BathGlass.gdshader")
+			return glass
+		return super.part_material(tint)
+
+func yard_entry(hill: HareHill) -> void:
+	var porch := Entrance.new()
+	hill.add_child(porch)
+	var along := ACROSS.normalized()
+	porch.transform = Transform3D(Basis(along,Vector3.UP,along.cross(Vector3.UP)),ENTRY)
+	var threshold := PackedVector3Array()
+	for side: float in [-1.,1.]:
+		threshold.append(porch.to_global(Vector3(1.934*side,0,.437)))
+	hill.wall_boundary(threshold)
+	if DisplayServer.get_name()=="headless":
+		return
+	porch.piece(Vector3(0,1.705,.163),Vector3(3.88,3.41,.438),"b8ac95")
+	porch.piece(Vector3(0,1.39,.384),Vector3(3.28,2.76,.025),"293536")
+	for i in 4:
+		var x := (i-1.5)*.795
+		var face := .427 if i in [1,2] else .401
+		porch.piece(Vector3(x,1.21,face),Vector3(.79,2.4,.046),"frost")
+		porch.piece(Vector3(x,.245,face+.029),Vector3(.758,.46,.018),"8c8070")
+		porch.piece(Vector3(x,1.693,face+.027),Vector3(.023,1.31,.029),"786959")
+		for h: float in [.055,.48,1.03,1.72,2.36]:
+			porch.piece(Vector3(x,h,face+.035),Vector3(.796,.047,.04),"6b5949")
+		for side: float in [-1.,1.]:
+			porch.piece(Vector3(x+.373*side,1.204,face+.033),Vector3(.042,2.389,.046),"6b5949")
+		if i in [1,2]:
+			var handle := x-.31*signf(x)
+			porch.piece(Vector3(handle,1.13,.542),Vector3(.027,.39,.029),"b3b9af")
+			for h: float in [.95,1.31]:
+				porch.piece(Vector3(handle,h,.5),Vector3(.03,.028,.091),"828881")
+		porch.piece(Vector3(x,2.562,.414),Vector3(.742,.298,.027),"frost")
+	for side: float in [-1.,1.]:
+		var x := side*1.79
+		porch.piece(Vector3(x,1.391,.429),Vector3(.294,2.78,.17),"cabda4")
+		porch.piece(Vector3(x,.174,.444),Vector3(.316,.346,.19),"81786a")
+		porch.span(Vector3(x,2.28,.455),Vector3(x,2.797,1.53),.083,.098,"704039")
+	porch.piece(Vector3(0,2.858,1.028),Vector3(4.27,.132,1.84),"8c7770")
+	porch.piece(Vector3(0,2.937,1.03),Vector3(4.34,.062,1.89),"605958")
+	porch.piece(Vector3(0,2.846,1.971),Vector3(4.38,.21,.087),"873e32")
+	for side: float in [-1.,1.]:
+		porch.piece(Vector3(2.142*side,2.846,1.051),Vector3(.09,.205,1.82),"783f34")
+		porch.piece(Vector3(.94*side,2.783,1.12),Vector3(.84,.054,.139),"e4ddbf")
+	for i in 10:
+		porch.piece(Vector3((i-4.5)*.414,2.98,1.026),Vector3(.022,.026,1.87),"71615b")
+	porch.finish_parts()
 
 func flight(start: float,end: float,h: float,z: float) -> void:
 	var a := Vector3(start,h,z)

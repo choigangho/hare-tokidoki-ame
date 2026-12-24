@@ -4105,6 +4105,20 @@ func check_west_court() -> void:
 	if failed:
 		return
 	const Court := preload("res://world/districts/west/CourtStairs.gd")
+	var wall := Court.ACROSS.normalized()
+	var front := wall.cross(Vector3.UP)
+	var approach := Court.ENTRY+front*.94
+	follow_three_lines(PackedVector3Array([Court.ENTRY+front*6.,approach]),.44)
+	if failed:
+		return
+	for u: float in [-1.56,0.,1.56]:
+		var foot := approach+wall*u
+		var limit := Court.ENTRY+wall*u+front*.45
+		var y := town.walker.height_at(Vector2(foot.x,foot.z))
+		if not is_finite(y) or absf(y-Court.ENTRY.y)>.035 or not town.walker.hill.blocked(Vector2(limit.x,limit.z),y):
+			push_error("[town] 운동장 현관 앞 단 또는 문 경계 "+str(foot))
+			failed = true
+			return
 	var corner := Court.START+Court.ALONG
 	corner.y = 0.
 	var along := -Court.ALONG.normalized()
