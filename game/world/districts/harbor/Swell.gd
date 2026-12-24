@@ -6,7 +6,8 @@ const ROWS := 8
 const LONGEST := 8.7
 # 물결을 솟게 하는 자리. 부두 좌표로 가운데와 반폭(m). 두 부두 사이의 물을 덮는다.
 const LIVELY := Rect2(-29.5,8.,76.,54.)
-const STEP := .22
+# 안벽을 따라가는 쪽의 간격(m). 물 쪽으로는 gap 만큼 벌어진다.
+const STEP := .33
 # 수평선까지 이어지는 바깥 수면의 반폭
 const FAR := 4300.
 
@@ -25,6 +26,53 @@ static func prepare() -> void:
 			speeds.append(floorf(sqrt(9.81*k)*572.9578+.5)/572.9578)
 			shifts.append(n*2.4)
 		length_m *= .64
+
+## 바다 셰이더가 읽는 물결 64개. 방향에 파수를 곱한 것(xy), 빠르기(z), 파수의 역수(w)
+static func table() -> PackedVector4Array:
+	var out := PackedVector4Array()
+	var length_m := LONGEST
+	for i in 8:
+		for j in ROWS:
+			var n := float(i*ROWS+j)
+			var a := (j+.37*i+.5*fposmod(n*.618,1.))*.785398
+			var k := TAU/length_m*(.82+.40*fposmod(n*.7549,1.))
+			# 시계가 한 시간에 되감겨도 이어지도록 주기를 맞춘다.
+			out.append(Vector4(cos(a)*k,sin(a)*k,floorf(sqrt(9.81*k)*572.9578+.5)/572.9578,1./k))
+		length_m *= .64
+	return out
+
+## 안벽에서 물 쪽으로 z(m) 만큼 나간 줄의 간격. 화면에서 삼각형이 화소보다 얇아지면 같은 화소를 여러 번 칠해 몹시 느려진다.
+static func gap(z: float) -> float:
+	return clampf((z-13.)*(z-13.)/500.,.25,3.)
+
+# 안벽 앞은 촘촘하고 먼 쪽은 성긴 수면
+static func net() -> ArrayMesh:
+	var rows := PackedFloat32Array()
+	var z := LIVELY.position.y
+	while z<LIVELY.end.y-.3:
+		rows.append(z)
+		# 부두 상판 밑은 보이지 않는다.
+		z += .7 if z<14.6 else gap(z)
+	rows.append(LIVELY.end.y)
+	var wide := int(LIVELY.size.x/STEP)+1
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var order := PackedInt32Array()
+	for r in rows.size():
+		for c in wide+1:
+			points.append(Vector3(LIVELY.position.x+LIVELY.size.x*c/wide,0,rows[r]))
+			normals.append(Vector3.UP)
+			if r>0 and c>0:
+				var i := r*(wide+1)+c
+				order.append_array([i-wide-2,i-wide-1,i,i-wide-2,i,i-1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = order
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return out
 
 ## 풍속과 풍향, 물가에서 떨어진 정도(0~1)에 맞는 물결 하나하나의 기울기
 static func slopes(wind: float,heading: Vector2,offing: float) -> PackedFloat32Array:
@@ -69,12 +117,8 @@ static func ride(at: Vector2,along: Vector2,size: Vector2,slope: PackedFloat32Ar
 static func surface(water: MeshInstance3D,dock: Node3D,level: float) -> void:
 	var mat := water.mesh.surface_get_material(0) as ShaderMaterial
 	var center := LIVELY.get_center()
-	var fine := PlaneMesh.new()
-	fine.size = LIVELY.size
-	fine.center_offset = Vector3(center.x,0,center.y)
-	fine.subdivide_width = int(LIVELY.size.x/STEP)
-	fine.subdivide_depth = int(LIVELY.size.y/STEP)
-	fine.material = mat
+	var fine := net()
+	fine.surface_set_material(0,mat)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)

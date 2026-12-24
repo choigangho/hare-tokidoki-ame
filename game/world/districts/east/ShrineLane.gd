@@ -225,17 +225,23 @@ func north_stones() -> void:
 	var foot := func(p: Vector2) -> float: return lane_y((p.x-FORK_AT.x)*.91+(p.y+FORK_AT.z)*.4147)
 	var top := func(_p: Vector2) -> float: return TERRACE
 	stones(flat([Vector2(.32,WALL_D),Vector2(3.5,WALL_D),Vector2(6.7,WALL_D),Vector2(9.9,WALL_D),Vector2(WALL_END,WALL_D)]),foot,top,1.,.06,"")
-	var cells := []
-	for i in 13:
-		var s0 := .20+i*.99
-		var s1 := s0+.99
-		var z0 := WALL_D+.36
-		var z1 := WALL_D+.255
-		cells.append([[Vector3(s0,lane_y(s0)-.05,z0),Vector3(s1,lane_y(s1)-.05,z0),Vector3(s1,TERRACE,z1),Vector3(s0,TERRACE,z1)],
-			[Vector2(s0,-lane_y(s0)),Vector2(s1,-lane_y(s1)),Vector2(s1,-TERRACE),Vector2(s0,-TERRACE)]])
-	var skin := gen("p_stone_rubble",2.7,true,"dedde4")
-	skin.normal_scale = 1.1
-	sheet(cells,skin,"LaneStones")
+	# N096·N091 사진의 큰 화강암. 어귀 모퉁이를 돌아 돌계단 쪽까지 한 면으로 쌓는다.
+	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
+	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
+	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
+	face.tones = ["c1c5cd","ccd0d7","b1b7bf","d3d9dc","bdbec0","c8cacb","acb1bb"]
+	face.drip = .22
+	face.roundness = .35
+	face.backing()
+	face.fill(.74,[],.009,.022)
+	face_up(face,"LaneStones")
+	if HareScans.ready(["granite"]):
+		var grit := HareScans.skin("granite",.9)
+		grit.albedo_color = Color(1.46,1.44,1.40)
+		grit.vertex_color_use_as_albedo = true
+		grit.vertex_color_is_srgb = true
+		grit.normal_scale = 1.4
+		(get_child(-1) as MeshInstance3D).material_override = grit
 	# 모퉁이를 돌아 돌계단 쪽으로, 동쪽 끝은 윗마당 쪽으로 꺾인다.
 	stones(flat([Vector2(-.30,-4.6),Vector2(-.10,-3.4),Vector2(.32,WALL_D)]),func(_p: Vector2) -> float: return 19.6,top,1.,.05,"")
 	stones(flat([Vector2(WALL_END,WALL_D),Vector2(WALL_END+.05,-3.4),Vector2(WALL_END-.05,-4.4)]),func(_p: Vector2) -> float: return 20.2,top,1.,.02,"")
@@ -321,66 +327,27 @@ func upper_steps() -> void:
 # --- 석축에 늘어진 꽃 -------------------------------------------------------
 
 # 벽에 붙은 반쪽 타원 덩어리. 안쪽은 짙은 잎, 겉은 잎과 꽃을 흩는다.
-func clump(s: float,y: float,wide: float,tall: float,deep: float,count: int,bloom: Array,share: float,cores: Array) -> void:
-	var center := Vector3(s,y,WALL_D+.28)
-	cores.append(wall*Transform3D(Basis.from_scale(Vector3(wide*.86,tall*.86,deep*.66)),center))
-	for i in int(count*1.9):
-		var a := dice.randf()*TAU
-		var r := sqrt(dice.randf())
-		var rag := 1.+.16*sin(a*5.+s*3.)+.09*sin(a*11.)
-		var x := cos(a)*r*rag
-		var h := sin(a)*r*rag
-		var out := sqrt(maxf(0.,1.-r*r))
-		var p := center+Vector3(x*wide,h*tall,out*deep+dice.randf_range(-.03,.05))
-		var turn := wall.basis*Basis.from_euler(Vector3(dice.randf_range(-1.1,.3),dice.randf_range(-1.,1.),dice.randf()*TAU))
-		if dice.randf()<share*(1.-.35*r):
-			# 꽃은 벽 바깥을 보고 조금씩 기운다.
-			var look := wall.basis*Basis.from_euler(Vector3(dice.randf_range(-.8,.2),dice.randf_range(-.6,.6),dice.randf()*TAU))
-			var size := dice.randf_range(.028,.042)
-			card(wall*(p+Vector3(0,0,.03)),Vector3(size,size,.008),bloom[i%bloom.size()],look)
-		else:
-			card(wall*p,Vector3(.032,.052,.006),LEAF_TINTS[i%4],turn)
-
 func flowers() -> void:
-	var cores := []
-	var white := ["eeeee6","f6f5ef","dcdccf"]
-	# 돌 틈의 짙은 덩굴 잎
-	for bed: Array in [[8.0,20.15,1.00,.85,.28,1700],[9.0,20.75,.50,.45,.24,800],[9.66,20.95,.42,.62,.26,850],[10.0,20.45,.75,.35,.24,900],[11.0,20.55,.36,.42,.26,600],[11.95,20.95,.27,.36,.24,420],[6.4,19.50,.75,.38,.22,800],[6.7,20.35,.60,.75,.28,1100],[4.8,19.35,.60,.35,.22,700]]:
-		clump(bed[0],bed[1],bed[2],bed[3],bed[4],bed[5],white,.0,cores)
+	# 돌 틈의 짙은 덩굴 잎. [자리, 높이, 반 너비, 반 높이]
+	var ivy := []
+	for bed: Array in [[8.0,20.15,1.00,.85],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.55,.75,.38],[6.7,20.35,.60,.75],[4.8,19.35,.50,.28],[7.4,20.4,.6,.6]]:
+		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(bed[2]*2.1,bed[3]*2.1,1.1)),Vector3(bed[0],bed[1],WALL_D+.29)))
+	for k in 11:
+		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(dice.randf_range(.16,.26),dice.randf_range(.34,.60),.55)),Vector3(dice.randf_range(.4,12.6),dice.randf_range(19.5,21.3),WALL_D+.30)))
+	HareFlowers.scatter(self,"creeper",ivy,60.,6.,17.)
 	# N096·N091 사진에서 자리와 높이를 잰 꽃. 어귀는 크림빛 소국, 그 옆 4.5m 를 보라 떨기가 블록담까지 덮는다.
 	var bushes := []
 	for q: Array in [[2.30,21.32,.98],[3.62,21.36,1.06],[4.95,21.24,.95]]:
 		bushes.append(wall*Transform3D(Basis(Vector3.UP,.12*sin(q[0]*7.)).scaled(Vector3.ONE*q[2]),Vector3(q[0],q[1],WALL_D+.28)))
 	HareFlowers.stand(self,"lantana",bushes,0,60.,5.,14.)
 	var beds := {}
-	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.80,20.70,0,.85],[9.95,21.10,0,.80],[10.40,21.05,0,.80],[10.15,20.72,0,.70],[10.88,21.22,3,.72],[11.18,21.18,3,.72],[11.02,21.02,3,.72]]:
+	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.80,20.70,0,.85],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
 		if not beds.has(q[2]):
 			beds[q[2]] = []
 		var turn := Basis(Vector3.UP,.18*sin(q[0]*5.)).scaled(Vector3.ONE*q[3])
 		beds[q[2]].append(wall*Transform3D(turn,Vector3(q[0],q[1],WALL_D+.31)))
 	for look: int in beds:
 		HareFlowers.stand(self,"mum",beds[look],look,60.,6.,17.)
-	for k in 26:
-		clump(dice.randf_range(.8,12.4),dice.randf_range(19.3,21.3),dice.randf_range(.08,.18),dice.randf_range(.10,.26),.10,60,white,.0,cores)
-	var ball := SphereMesh.new()
-	ball.radius = 1.
-	ball.height = 2.
-	ball.radial_segments = 12
-	ball.rings = 6
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = ball
-	batch.instance_count = cores.size()
-	for i in cores.size():
-		batch.set_instance_transform(i,cores[i])
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("24351b")
-	mat.roughness = 1.
-	var node := MultiMeshInstance3D.new()
-	node.name = "LaneIvy"
-	node.multimesh = batch
-	node.material_override = mat
-	add_child(node)
 
 # --- 남쪽의 낮은 집 ---------------------------------------------------------
 

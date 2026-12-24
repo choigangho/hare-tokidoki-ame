@@ -27,6 +27,11 @@ const PLACES := {
 		{to=["boiler",1],enter=Vector3(.74,8.95,18.95),face=Vector3(0,0,-1)},
 		{at=Vector3(180.42,7.05,-84.33),reach=.75,enter=Vector3(.62,0,.55),face=Vector3(0,0,1)},
 	]},
+	# 돌담 위 빈집. 툇마루의 트인 자리와 부엌문
+	akiya={origin=Vector3(27.44,30.7,-108.33),along=Vector3(-.8111,0,-.5849),gates=[
+		{at=Vector3(26.4,30.7,-108.6),reach=1.0,enter=Vector3(1.8,.42,.45),face=Vector3(0,0,1)},
+		{at=Vector3(20.8,30.7,-112.9),reach=.9,enter=Vector3(8.73,0,.45),face=Vector3(0,0,1)},
+	]},
 	# 학교 밑 통로 옆 앞마당의 유리문
 	gym={origin=Vector3(245.085,18.85,-178.399),along=Vector3(.9660,0,-.2585),gates=[
 		{at=Vector3(245.12,18.70,-170.95),reach=1.0,enter=Vector3(-1.89,-.15,8.95),face=Vector3(0,0,1)},
@@ -123,6 +128,7 @@ func load_room(key: String) -> bool:
 		room = null
 		return false
 	place = key
+	outer_shell(false)
 	room.set_air(town.sky.indoors())
 	# 화면 전체에 씌우는 그늘 판은 실내의 구운 빛을 다시 어둡게 한다.
 	outside_mask = town.camera.cull_mask
@@ -132,8 +138,17 @@ func load_room(key: String) -> bool:
 		town.camera.cull_mask = HareRoom.INSIDE
 	return true
 
+# 방 모형이 바깥 모습까지 갖춘 집은 들어가 있는 동안 바깥 모형을 숨긴다. facts 의 shell 이 그 노드 이름이다.
+func outer_shell(shown: bool) -> void:
+	# 방만 놓고 하는 검사에는 바깥 집이 없다.
+	if room.facts.has("shell") and town.has_node(NodePath(room.facts.shell)):
+		var house := town.get_node(NodePath(room.facts.shell))
+		for part: Node3D in house.shell:
+			part.visible = shown
+
 func drop_room() -> void:
 	if room:
+		outer_shell(true)
 		room.queue_free()
 		room = null
 		town.camera.cull_mask = outside_mask
