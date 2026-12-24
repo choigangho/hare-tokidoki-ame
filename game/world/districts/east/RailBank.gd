@@ -33,6 +33,10 @@ func build(edge: PackedVector2Array,height: Callable,grain: Texture2D) -> void:
 	guard_rail(height)
 	trackside()
 	weeds()
+	var scrub := preload("res://world/districts/east/RailScrub.gd").new()
+	scrub.name = "RailScrub"
+	add_child(scrub)
+	scrub.grow(self,height)
 	# 서쪽 비탈과 만나는 끝은 돌담을 꺾어 흙이 보이지 않게 막는다.
 	var u := (line[1]-line[0]).normalized()
 	var out := Vector2(-u.y,u.x)
@@ -108,6 +112,10 @@ func face(height: Callable,grain: Texture2D) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/RailWall.gdshader")
 	mat.set_shader_parameter("grain",grain)
+	mat.set_shader_parameter("rock_dark",Vector3(.088,.074,.052))
+	mat.set_shader_parameter("rock_light",Vector3(.158,.136,.102))
+	mat.set_shader_parameter("smooth_tone",Vector3(.135,.132,.120))
+	mat.set_shader_parameter("streaks",.55)
 	var node := MeshInstance3D.new()
 	node.name = "Face"
 	node.mesh = st.commit()

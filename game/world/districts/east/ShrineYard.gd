@@ -403,6 +403,7 @@ func front_lamp() -> void:
 	tube(tubes,foot+Vector3(-.50,4.66,.13),.34,.07,"b58f45")
 	tube(tubes,foot+Vector3(-.50,4.72,.13),.20,.10,"8d6d35")
 	tube(tubes,foot+Vector3(-.50,4.57,.13),.09,.14,"efe6c8")
+	HareLamps.mark(self,foot+Vector3(-.50,4.55,.13),Vector3(.18,.14,.18))
 	feet.append(foot)
 	var post := Vector3(277.0,23.0,-193.0)
 	piece(post+Vector3.UP*.95,Vector3(.24,1.9,.24),"s#8f8c84",Basis(Vector3.UP,.36))

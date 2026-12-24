@@ -96,9 +96,9 @@ void fragment() {
 		// 화소보다 가는 이음은 그만큼 옅게 그린다.
 		joint *= near*clamp(.0042/max(px.x,px.y),.22,1.);
 		float speck = hash(floor(q/.006))*clamp(1.6-max(px.x,px.y)/.006,0.,1.);
-		col *= .90+.25*(id-.5)+.13*speck+.13*fine+.17*broad+.10*mid;
+		col *= .90+.19*(id-.5)+.13*speck+.13*fine+.17*broad+.10*mid;
 		// 돌마다 다른 푸른 기와 누른 기
-		col *= mix(vec3(1.06,1.,.91),vec3(.92,.99,1.08),hash(floor(cell)+7.));
+		col *= mix(vec3(1.03,1.,.95),vec3(.95,.995,1.04),hash(floor(cell)+7.));
 		// 이음에 낀 흙과 이끼
 		vec3 dirt = mix(vec3(.052,.050,.044),vec3(.060,.068,.030),smoothstep(-.1,.7,broad));
 		col = mix(col,dirt,joint*.70);

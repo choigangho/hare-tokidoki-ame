@@ -306,6 +306,11 @@ func lane(height: Callable) -> void:
 	var last := []
 	var run := 0.
 	var count := 47
+	# 스캔한 이끼와 시멘트가 있으면 물길과 턱에 쓰고, 없으면 그려 넣은 무늬를 쓴다.
+	var bed: SurfaceTool = null
+	if HareScans.ready(["concrete_floor","mud_rocks","concrete_wall","forest_moss"]):
+		bed = SurfaceTool.new()
+		bed.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in count+1:
 		var y := lerpf(67.55,44.80,float(i)/count)
 		var a := Vector2(edge_x(left,y),-y)
@@ -344,15 +349,48 @@ func lane(height: Callable) -> void:
 					var edge: Vector3 = item[0][item[1]]
 					var spine: Vector3 = item[0][6]
 					uv.append(Vector2(signf(float(item[1])-6.)*Vector2(edge.x,edge.z).distance_to(Vector2(spine.x,spine.z))+20.,item[2]))
-				quad([row[k],row[k+1],last[k+1],last[k]],uv,skin)
+				if bed and skin!="flags":
+					scan_bed(bed,[row[k],row[k+1],last[k+1],last[k]],uv,[k,k+1,k+1,k])
+				else:
+					quad([row[k],row[k+1],last[k+1],last[k]],uv,skin)
 			run = next
 		last = row
+	if bed:
+		bed.generate_normals()
+		bed.generate_tangents()
+		var node := MeshInstance3D.new()
+		node.name = "Back_scan"
+		node.mesh = bed.commit()
+		node.material_override = HareScans.blend([["concrete_floor",1.6,"f6f0e2",.55,1.4],["mud_rocks",.9,"f4ecdc",.55,1.0],["concrete_wall",1.4,"efeadb",.5,1.0],["forest_moss",.75,"dcd8b4",.52,1.05]])
+		add_child(node)
 	mouth_gap(right,height,cache)
 	# 물길 점검 덮개
 	for item: Array in [["manhole_plain",Vector2(268.05,55.1)]]:
 		var p: Vector2 = item[1]
 		var flat := Vector2(p.x,-p.y)
 		gear.put(item[0],Transform3D(Basis(Vector3.UP,.3),Vector3(flat.x,level(flat,height,cache)+PAVE+.002,flat.y)))
+
+# 벽 밑(0)에서 판석(5)까지 이끼와 흙이 끼는 정도. 물길 바닥과 턱 모서리에 이끼가 많다.
+const BED_MOSS := [.42,.30,.50,.62,.50,.54]
+const BED_SILT := [.10,.0,.0,.46,.40,.10]
+
+# 이끼가 얼룩지게 네모를 잘게 나눈다. at 은 네 귀의 단면 번호다.
+func scan_bed(tool: SurfaceTool,points: Array,uv: Array,at: Array) -> void:
+	const ALONG := 4
+	const ACROSS := 3
+	for j in ALONG:
+		for i in ACROSS:
+			for c: Array in [[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]]:
+				var u := float(i+c[0])/ACROSS
+				var v := float(j+c[1])/ALONG
+				var p := (points[0] as Vector3).lerp(points[1],u).lerp((points[3] as Vector3).lerp(points[2],u),v)
+				var q := (uv[0] as Vector2).lerp(uv[1],u).lerp((uv[3] as Vector2).lerp(uv[2],u),v)
+				var a := mini(at[0],12-at[0])
+				var b := mini(at[1],12-at[1])
+				var patchy := .5*sin(p.x*3.1+1.7*sin(p.z*1.9))*sin(p.z*2.3+1.3*sin(p.x*4.1))+.32*sin(p.z*7.3+2.*sin(p.x*6.7))
+				tool.set_uv(q)
+				tool.set_color(Color(clampf(lerpf(BED_SILT[a],BED_SILT[b],u)-.35*patchy,0.,1.),0.,clampf(lerpf(BED_MOSS[a],BED_MOSS[b],u)+.45*patchy,0.,1.)))
+				tool.add_vertex(p)
 
 # 동쪽 벽을 사진대로 물리면서 본통 판석과 골목 바닥 사이에 남은 벽 밑 빈 칸
 func mouth_gap(right: Array,height: Callable,cache: Dictionary) -> void:

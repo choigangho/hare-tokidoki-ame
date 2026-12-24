@@ -133,12 +133,13 @@ float shop_glow(vec3 from,vec3 way,float soft) {
 		if (gap<.02 || gap>14. || toward<.03) continue;
 		float t = gap/toward;
 		vec3 hit = way*t-d;
-		float wide = .05+soft*t;
+		// 돌이 고르지 않아 비친 가장자리는 멀수록 흐트러진다.
+		float wide = .16+(soft*1.8+.05)*t;
 		float x = abs(dot(hit,side));
 		float y = abs(hit.y);
 		sum += (1.-smoothstep(half_wide-wide,half_wide+wide,x))*(1.-smoothstep(lit_at[i].w-wide*2.5,lit_at[i].w+wide*2.5,y))
 			// 문살 사이로 나뉜 빛
-			*mix(1.,.45+.55*smoothstep(.02,.10,abs(fract((dot(hit,side)+half_wide)/.79)-.5)),clamp(1.-wide*5.,0.,1.));
+			*mix(1.,.45+.55*smoothstep(.02,.10,abs(fract((dot(hit,side)+half_wide)/.79)-.5)),clamp(1.-wide*3.,0.,1.))*exp(-.10*t);
 	}
 	return sum;
 }
@@ -205,11 +206,11 @@ void fragment() {
 	// 사진 N252·N242·N233 의 줄눈은 가늘고 옅다.
 	float east = smoothstep(26.,40.,q.x);
 	col *= 1.-mix(.04,.26,smoothstep(.45,.75,cloud(q+5.,.8)))*mix(1.,.7,east)*joint*(1.-cover)*(1.-drain);
-	col *= mix(.72+.60*broad,.86+.34*broad,east);
+	col *= mix(.86+.30*broad,.86+.34*broad,east);
 	// 오래 밟혀 밴 얼룩. 넓은 얼룩, 흘린 자국, 눌어붙은 껌.
 	float wide = cloud(q,2.7)*.6+cloud(q*mat2(vec2(.8,.6),vec2(-.6,.8)),1.1)*.4;
 	float spill = smoothstep(.60,.78,cloud(q+9.,.62)*.65+cloud(q-4.,.21)*.35);
-	col *= mix(.80,1.16,smoothstep(.25,.75,wide))*(1.-.24*spill);
+	col *= mix(.92,1.06,smoothstep(.20,.80,wide))*(1.-.12*spill);
 	vec2 gum_at = q/.55;
 	vec2 gum_cell = floor(gum_at);
 	vec2 gum_mid = .2+.6*hash2(gum_cell+31.);

@@ -122,6 +122,7 @@ static func streetlight(hill: Node3D,lamp: Vector3) -> void:
 	hill.span(lamp+Vector3.UP*3.68,cap,.058,.058,"975e56")
 	hill.tube(tubes,cap,.188,.067,"85554c")
 	hill.tube(tubes,cap-Vector3.UP*.11,.126,.17,"eee1c4")
+	HareLamps.mark(hill,cap-Vector3.UP*.11,Vector3(.25,.17,.25))
 	hill.finish_tubes(tubes,12)
 
 # 이웃 돌끼리 같은 꼭짓점을 쓰고 모서리를 조금씩 깎아 줄눈을 남긴다.
@@ -258,6 +259,7 @@ static func gate_light(hill: Node3D) -> void:
 	hill.span(lamp+Vector3.UP*3.56,lamp+Vector3(-.05,3.89,.35),.027,.032,paint)
 	hill.tube(pipes,cap,.198,.064,paint)
 	hill.tube(pipes,cap-Vector3.UP*.103,.132,.15,"dcd6bd")
+	HareLamps.mark(hill,cap-Vector3.UP*.103,Vector3(.26,.15,.26))
 	hill.tube(pipes,cap-Vector3.UP*.19,.083,.038,"784a40")
 	hill.finish_tubes(pipes,12)
 
