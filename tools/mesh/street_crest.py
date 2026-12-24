@@ -9,6 +9,7 @@ from street_lib import noise, paint, prop, supersample
 from street_signs import wear
 from street_mid import wood
 from street_lane import hoop, metals, rgb, zinc
+from street_plants import ATLAS, Plant
 from street_ridge import peeled, picture, rusty
 
 
@@ -201,7 +202,7 @@ def _(p, far):
 
 @prop('lane_wood_oval', '블록담에 끈으로 매단 옆으로 둥근 말풍선 모양 나무판. 폭 0.46 m, 높이 0.40 m. 글 없음, 가장자리에 초록 칠이 남음. 끈은 판 위 0.22 m까지, 판 가운데가 원점')
 def _(p, far):
-    im = wood('#95825f', 871, 384, 384, .1, .1).rotate(90); a = np.asarray(im, float); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w] / h - .5; rng = np.random.default_rng(872); r = np.hypot(x, y) * 2
+    im = wood('#7f7256', 871, 384, 384, .1, .1).rotate(90); a = np.asarray(im, float); h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w] / h - .5; rng = np.random.default_rng(872); r = np.hypot(x, y) * 2
     m = np.clip((r - .74 + (noise(w, h, 24, rng) - .5) * .45 + (noise(w, h, 5, rng) - .5) * .2) * 4, 0, 1)[..., None] * .75; a = a * (1 - m) + rgb('#5c7463') * m
     s = np.clip(noise(w, h, 40, rng) * 1.6 - .9, 0, 1)[..., None] * .35; p.mat('face', '#ffffff', .8, tex=picture(a * (1 - s) + rgb('#5b4a35') * s)); p.mat('edge', '#6f5b3c', .9); n = 20 if far else 60
     # 오른쪽 아래에 짧은 꼬리가 나온 말풍선
@@ -220,8 +221,8 @@ def _(p, far):
 def _(p, far):
     n = 40 if far else 120; edge = lambda t, k=1.: .142 * k * (1 + .075 * math.cos(5 * t - math.pi / 2)) - .006 * k * math.exp(-((math.cos(5 * t - math.pi / 2) + 1) / .12) ** 2)
     def art(d, k):
-        s = 320 * k; at = lambda t, r: (s / 2 + r * math.cos(t) / .32 * s, s / 2 - r * math.sin(t) / .32 * s); d.rectangle([0, 0, s, s], fill='#d9d2c4')
-        d.polygon([at(t, edge(t, .93)) for t in np.linspace(0, 2 * math.pi, 200)], fill='#9c1f22')
+        s = 320 * k; at = lambda t, r: (s / 2 + r * math.cos(t) / .32 * s, s / 2 - r * math.sin(t) / .32 * s); d.rectangle([0, 0, s, s], fill='#bfb8aa')
+        d.polygon([at(t, edge(t, .93)) for t in np.linspace(0, 2 * math.pi, 200)], fill='#861b1f')
         for i in range(5):
             a = 2 * math.pi * i / 5 + math.pi / 2 + math.pi / 5; d.line([at(a, .030), at(a + .05, .085), at(a, .118)], fill='#6f1518', width=3 * k)
             b = a + math.pi / 5; d.line([at(b - .25, .075), at(b - .12, .108)], fill='#c0504a', width=3 * k); d.line([at(b + .05, .070), at(b + .08, .100)], fill='#b23c39', width=2 * k)
@@ -250,7 +251,7 @@ def _(p, far):
     p.rbox('frame', -W, W, -.014, .07, H - .045, H, r=.004, seg=s); p.rbox('frame', -W, W, -.020, .08, -.05, .022, r=.004, seg=s)
     # 철판은 안쪽이 조금 우그러졌다.
     rng = np.random.default_rng(892); m = 3 if far else 22
-    for i, (z0, z1, tone) in enumerate(((.075, 1.02, '#6d5b45'), (1.095, H - .06, '#736049'))):
+    for i, (z0, z1, tone) in enumerate(((.075, 1.02, '#584d40'), (1.095, H - .06, '#5e5245'))):
         p.mat(f'panel{i}', '#ffffff', .55, tex=peeled(tone, '#5b3a28', 893 + i, 384, 384, .02, .05)); X = np.linspace(-W + .055, W - .055, m); Zz = np.linspace(z0, z1, m); bump = np.zeros((m, m))
         for _k in range(5): cx, cz, q, r = rng.uniform(-.35, .35), rng.uniform(z0 + .1, z1 - .1), rng.uniform(-.005, .004), rng.uniform(.09, .22); bump += q * np.exp(-((X[None] - cx) ** 2 + (Zz[:, None] - cz) ** 2) / r ** 2)
         g = np.minimum(1, np.minimum(np.linspace(0, 1, m), 1 - np.linspace(0, 1, m)) * 8); bump *= g[None] * g[:, None]
@@ -339,10 +340,10 @@ def _(p, far):
     def plaid(d, k):
         q = 256 * k; d.rectangle([0, 0, q, q], fill='#8f9ea4')
         for i, (x, w, col) in enumerate(((10, 34, '#33507a'), (62, 14, '#7d2f3a'), (92, 40, '#2c4468'), (150, 10, '#c4b98f'), (176, 36, '#3a6079'), (228, 16, '#7d2f3a'))): d.rectangle([x * k, 0, (x + w) * k, q], fill=col)
-    v = np.asarray(supersample((256, 256), plaid, 2), float); cloth = picture((v + v.transpose(1, 0, 2)) / 2 * .92); p.mat('cloth', '#ffffff', .95, tex=cloth)
+    v = np.asarray(supersample((256, 256), plaid, 2), float); cloth = picture((v + v.transpose(1, 0, 2)) / 2 * .62); p.mat('cloth', '#ffffff', .95, tex=cloth)
     with p.at(0, -D + .035, c, pitch=90): p.disc('cloth', 0, 0, 0, R + .004, n)
     p.mat('rim', '#25282b', .4); p.ring('rim', (0, -D - .004, c), R - .002, .016, axis='y', n=n, m=6 if far else 12); p.lathe_at('rim', 0, 0, 0, [(.001, 0), (.001, .001)], 3)
-    p.mat('glass', '#aebcc4', .06, alpha=.22)
+    p.mat('glass', '#3a4448', .08, alpha=.14)
     with p.at(0, -D + .006, c, pitch=90): p.disc('glass', 0, 0, 0, R, n)
     a = math.atan2(T - H, W); L = .56
     for q in (-1, 1):
@@ -353,17 +354,56 @@ def _(p, far):
             p.add('roof', V, F, [(0, .1), (1, .1), (1, 0), (0, 0), (0, 1), (1, 1), (1, .9), (0, .9)])
 
 
-@prop('lane_flue', '헛간 지붕 위의 도기 굴뚝관. 높이 0.95 m, 지름 0.13 m. 이음 두 마디와 갓. 아래 0.2 m는 지붕 속')
+@prop('lane_lantern_ledge', '수로를 건너지른 콘크리트 턱. 0.89 x 0.44 m, 두께 0.13 m. 길 쪽 끝에 받침이 내려간다. 윗면이 y=0, 로컬 +x 가 길 쪽')
 def _(p, far):
-    n = 10 if far else 28; p.mat('clay', '#ffffff', .75, tex=zinc(256, 512, '#8f8462', 951, ((.3, .1, .10, .7, .4), (.7, .4, .08, .5, .5)), run=.5)); p.mat('soot', '#1d1b19', 1.); r = .062
-    p.lathe('clay', [(r, -.2), (r, .30), (r + .014, .302), (r + .014, .36), (r, .366), (r, .66), (r + .014, .662), (r + .014, .72), (r - .002, .726), (r - .002, .82)], n=n, cap0=False, cap1=False); p.lathe('soot', [(r - .010, .70), (r - .010, .88)], n=n, cap0=False, cap1=False)
-    for a in np.radians((0, 120, 240)): p.seg('clay', (r * .9 * math.cos(a), r * .9 * math.sin(a), .81), (r * .9 * math.cos(a), r * .9 * math.sin(a), .89), .008, n=6)
-    p.lathe('clay', [(.012, .880), (.095, .884), (.098, .892), (.060, .922), (.010, .940)], n=n)
+    s = 1 if far else 3; p.mat('slab', '#ffffff', .96, tex=concrete(971, 384, 192, '#8d897e', .35, 1.)); p.mat('foot', '#ffffff', .96, tex=concrete(972, 192, 256, '#7d796e', .5, .8))
+    p.rbox('slab', -.62, .27, -.22, .22, -.13, 0, r=.012, seg=s); p.rbox('foot', .02, .24, -.20, .20, -.60, -.12, r=.012, seg=s)
 
 
-@prop('lane_barb_post', '블록담 위의 가시철사 받침 앵글. 높이 0.46 m, 끝이 길 쪽(+Z)으로 굽음. 철사 자리는 0.16·0.30 m와 끝(0.42 m, 앞으로 0.10 m)')
+# ---------------------------------------------------------------- 석축의 풀
+def greens(p, name, k):
+    """잎을 다 만든 뒤 부른다. 게임은 leaf 재질을 모든 화분이 나눠 쓰므로 따로 이름을 주고, 잎 그림은 볕에 뜨지 않게 색별로 낮춘다."""
+    p.mat(name, '#ffffff', .78, tex=picture(np.asarray(ATLAS, float) * np.array(k)), double=True); p.parts[name] = p.parts.pop('leaf'); del p.mats['leaf']
+
+
+def round_leaf(q, c, way, up, s, col, far):
+    """호박잎처럼 넓고 둥근 잎. 다섯 갈래를 겹쳐 가장자리에 얕은 골을 낸다."""
+    way = np.asarray(way, float); way /= np.linalg.norm(way); up = np.asarray(up, float); up -= way * (up @ way); up /= np.linalg.norm(up); side = np.cross(way, up)
+    for a, l in ((0, 1.), (-.85, .92), (.85, .92), (-1.75, .78), (1.75, .78)):
+        q.leaf(np.asarray(c) + up * .0015 * abs(a), way * math.cos(a) + side * math.sin(a), up, s * .62 * l, s * .62 * l, .35, .10, col, 0, 'round', 2 if far else 3)
+
+
+@prop('lane_squash_mound', '석축 발치에 번진 호박 덩굴. 폭 2.6 m(로컬 x), 앞(+Z)으로 1.7 m, 높이 0.75 m. 벽면이 y=0')
 def _(p, far):
-    p.mat('iron', '#ffffff', .8, .2, tex=rusty(961, 64, 256)); P = [(0, 0, -.10), (0, 0, .32), (0, -.10, .43)]
-    for a, b in zip(P, P[1:]): p.bar('iron', a, b, .028, .004); p.bar('iron', (a[0] - .012, a[1], a[2]), (b[0] - .012, b[1], b[2]), .004, .026)
-    if not far:
-        for q in ((0, -.004, .16), (0, -.004, .30), (0, -.096, .42)): p.seg('iron', q, (q[0], q[1] - .014, q[2]), .004, n=6)
+    q = Plant(p, far, 981); rng = np.random.default_rng(982); n = 90 if far else 270
+    for i in range(n):
+        x = rng.uniform(-1.3, 1.3); v = rng.random() ** 1.25; reach = 1.7 * (1 - .28 * (x / 1.3) ** 2) * (.86 + .16 * math.sin(x * 4 + 1)); y = -.06 - v * reach; h = (.66 - .52 * v) * (1 - .45 * (x / 1.3) ** 2) * (.82 + .22 * math.sin(x * 5 + v * 6)); z = h * rng.uniform(.55, 1.08) + .05
+        s = rng.uniform(.17, .30) * (1.25 if far else 1.); q.stem([(x + rng.uniform(-.1, .1), y + .08, max(0, z - .30)), (x, y + .02, z - .06), (x, y, z)], .0045, 0)
+        round_leaf(q, (x, y, z), (rng.normal() * .5, -1., rng.uniform(-.55, .05)), np.array((0, -.35, 1.)) + rng.normal(size=3) * .28, s, int(rng.choice((1, 2, 2, 3, 3, 6))), far)
+    for i in range(3 if far else 9):
+        x = rng.uniform(-1.1, 1.1); y = -rng.uniform(.9, 1.5); P = [(x, y + .5, .10), (x + rng.uniform(-.2, .2), y, .05), (x + rng.uniform(-.4, .4), y - .35, .03)]; q.stem(P, .006, 0)
+    greens(p, 'squash', (.66, .76, .38))
+
+
+@prop('lane_squash_climb', '석축을 타고 오르는 호박 덩굴. 폭 1.5 m, 높이 2.7 m, 위로 갈수록 좁다. 벽면이 y=0')
+def _(p, far):
+    q = Plant(p, far, 991); rng = np.random.default_rng(992); mid = lambda h: .16 * math.sin(h * 1.7 + .4)
+    for k in range(4 if far else 8):
+        top = rng.uniform(1.3, 2.7); off = rng.uniform(-.25, .25); T = np.linspace(0, 1, 12); q.stem([(mid(t * top) + off * (1 - .7 * t) + .03 * math.sin(t * 15 + k), -.025 - .02 * math.sin(t * 9 + k), t * top) for t in T], .006, 0)
+    for i in range(64 if far else 190):
+        h = 2.7 * rng.random() ** 1.35; w = .72 * (1 - h / 3.0) ** .8; x = mid(h) + rng.uniform(-1, 1) * w; out = rng.uniform(.05, .10 + .16 * (1 - h / 2.7)); s = rng.uniform(.14, .26) * (1 - .30 * h / 2.7) * (1.25 if far else 1.)
+        q.stem([(x + rng.uniform(-.05, .05), -.02, h - .08), (x, -out, h)], .0035, 0); round_leaf(q, (x, -out, h), (rng.normal() * .5, -.35, -1.), np.array((0, -1., .45)) + rng.normal(size=3) * .25, s, int(rng.choice((1, 2, 2, 3, 3, 6))), far)
+    greens(p, 'squash', (.66, .76, .38))
+
+
+@prop('lane_creeper_dry', '석축에 붙어 붉게 마른 담쟁이. 폭 1.5 m, 높이 1.7 m. 위로 갈라진 가는 줄기에 잔잎이 드문드문. 벽면이 y=0, 아래 가운데가 원점')
+def _(p, far):
+    q = Plant(p, far, 1001); rng = np.random.default_rng(1002)
+    for k in range(5 if far else 11):
+        x = rng.uniform(-.62, .62); top = rng.uniform(.7, 1.7) * (1 - .3 * abs(x)); T = np.linspace(0, 1, 6 if far else 12); drift = rng.uniform(-.18, .18); L = [np.array((x + drift * t + .035 * math.sin(t * 17 + k * 2) + .02 * math.sin(t * 41 + k), -.012, t * top)) for t in T]; q.stem(L, .0035, 7)
+        for c in L[1:]:
+            for _j in range(2):
+                d = np.array((rng.choice((-1, 1)) * rng.uniform(.06, .24), 0, rng.uniform(-.02, .12))); e = c + d; q.stem([c, c + d * .5 + (0, -.006, .012), e], .0018, 7)
+                for m in range(1 if far else int(rng.integers(1, 5))):
+                    a = c + d * rng.uniform(.1, 1.05) + (0, -.012, rng.uniform(-.03, .03)); q.leaf(a, (rng.normal(), -.25, -.8), (0, -1., .2), (.095 if far else .055) * rng.uniform(.7, 1.3), .048 if not far else .08, .4, .3, 7, 3, 'broad', 2)
+    greens(p, 'creeper', (.62, .42, .46))

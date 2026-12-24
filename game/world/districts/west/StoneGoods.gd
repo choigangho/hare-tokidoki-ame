@@ -17,12 +17,17 @@ const DOOR_RIGHT := Vector3(75.75,92.95,-237.4)
 ## 울타리 끝의 계량기 기둥과 비탈의 전봇대, 노란 버팀줄의 발
 const METER_POLE := Vector2(76.25,-229.95)
 const HIGH_POLE := Vector2(76.4,-227.)
+## 석등을 얹은 턱의 윗면, 언덕 위아래 전봇대, 이층집 처마의 전선 고리
+const LEDGE := Vector3(68.35,96.24,-243.5)
+const UP_POLE := Vector3(63.5,96.5,-258.)
+const DOWN_POLE := Vector3(84.,80.2,-206.)
+const EAVE := Vector3(77.4,98.7,-241.2)
 const GUY := Vector2(74.1,-228.8)
 var gear: HareStreetProps
 var feet: Array[Vector3] = []
 var floor_at: Callable
 
-func build(height: Callable) -> void:
+func build(height: Callable,climb: Callable) -> void:
 	floor_at = height
 	gear = HareStreetProps.new()
 	gear.name = "StoneGear"
@@ -35,6 +40,8 @@ func build(height: Callable) -> void:
 	door()
 	shed()
 	slope()
+	wall_green()
+	barbs(climb)
 	gear.finish()
 
 func turned(at: Vector3,yaw: float) -> Transform3D:
@@ -65,7 +72,7 @@ func lane_level(at: Vector2) -> float:
 
 func lamps() -> void:
 	# 등은 길 가운데 위로 뻗는다.
-	for q: Array in [[Vector2(71.4,-233.1),Vector2(.80,.60)],[Vector2(62.4,-229.95),Vector2(.12,.99)],[Vector2(56.8,-229.3),Vector2(.12,.99)]]:
+	for q: Array in [[Vector2(71.4,-233.1),Vector2(.80,.60)],[Vector2(65.4,-230.2),Vector2(.12,.99)],[Vector2(56.8,-229.3),Vector2(.12,.99)]]:
 		var at := Vector3(q[0].x,lane_level(q[0]),q[0].y)
 		var arm: Vector2 = q[1]
 		var stand := turned(at,-atan2(arm.y,arm.x))
@@ -109,6 +116,8 @@ func poles() -> void:
 	# 계량기는 돌계단 앞을 본다.
 	var foot := ground(METER_POLE)
 	feet.append(foot)
+	# 기둥은 길보다 낮은 비탈에 박혀 계량기가 눈높이 아래로 온다.
+	foot.y -= .72
 	var meter := facing(foot,Vector3(-.90,0,-.44))
 	gear.put("lane_pole_service",meter)
 	var high := Vector3(HIGH_POLE.x,lane_level(HIGH_POLE)-1.2,HIGH_POLE.y)
@@ -122,6 +131,7 @@ func poles() -> void:
 	var side := lean.cross(Vector3.FORWARD).normalized()
 	gear.put("lane_guy_yellow",Transform3D(Basis(side,lean,side.cross(lean)),low))
 	gear.wire(low+lean*2.3,top,.02,.012)
+	hill_wires(high)
 	gear.wire(meter*Vector3(.12,6.24,0),high+Vector3.UP*7.4,.25,.014)
 	gear.wire(meter*Vector3(-.12,6.24,0),high+Vector3.UP*7.1,.30,.014)
 	gear.wire(meter*Vector3(.24,2.76,.16),high+Vector3.UP*6.1,.55,.016)
@@ -130,7 +140,7 @@ func fence_end() -> void:
 	# 앞바퀴를 울타리에 붙여 세운 오토바이. 짐 상자는 빈터 쪽 짐받이에 얹는다.
 	var at := ground(Vector2(75.15,-230.95))
 	var ride := turned(at,atan2(.5,.85))
-	gear.put("scooter",ride,"4a4e52")
+	gear.put("scooter",ride,"2b2e31")
 	gear.put("lane_scooter_box",ride*Transform3D(Basis(Vector3.UP,-PI*.5),Vector3(-.78,.80,0)))
 	feet.append(at)
 	# 블록 기둥에 걸린 나무판과 동백 판
@@ -157,4 +167,61 @@ func shed() -> void:
 func slope() -> void:
 	var lid := ground(Vector2(73.6,-236.2))
 	gear.put("lane_lid_twohole",turned(lid,.2))
-	gear.put("lane_stone_lantern_box",turned(Vector3(68.35,95.75,-243.6),.5))
+	# 석등은 석축 밑 수로를 건너지른 턱 위에 놓인다.
+	var ledge := turned(LEDGE,.12)
+	gear.put("lane_lantern_ledge",ledge)
+	gear.put("lane_stone_lantern_box",ledge*turned(Vector3(-.12,.03,0),.10))
+
+## 큰 석축 남쪽 면에 붙이는 자리. x 는 동쪽, y 는 높이다. 면은 위로 갈수록 뒤로 기운다.
+func on_wall(x: float,y: float) -> Transform3D:
+	var south := Vector3(.161,0,.987)
+	var lean := .62*(1.-clampf((y-88.)/9.3,0.,1.))+.10
+	var at := Vector3(x,y,-(232.2+(x-56.6)*.1633))+south*lean
+	return facing(at,south)*Transform3D(Basis(Vector3.RIGHT,-.066),Vector3.ZERO)
+
+func wall_green() -> void:
+	# 가로 자리, 크기, 높이, 석축에서 떨어진 거리
+	for q: Array in [[64.6,1.15,.62,0.],[66.8,1.35,.66,0.],[69.,1.25,.60,0.],[65.8,1.05,.34,1.],[68.,1.1,.36,1.]]:
+		var foot := on_wall(q[0],lane_level(Vector2(q[0],-232.))+q[2])
+		foot.origin += Vector3(.161,0,.987)*q[3]
+		gear.put("lane_squash_mound",facing(foot.origin,foot.basis.z*Vector3(1,0,1)).scaled_local(Vector3.ONE*q[1]))
+	for q: Array in [[68.2,1.12,.45],[70.2,.92,.5],[65.6,.62,.5]]:
+		gear.put("lane_squash_climb",on_wall(q[0],lane_level(Vector2(q[0],-232.))+q[2]).scaled_local(Vector3(q[1],q[1],1.)))
+	for q: Array in [[61.4,91.2,1.],[60.2,90.9,.72],[57.7,90.2,.95]]:
+		gear.put("lane_creeper_dry",on_wall(q[0],q[1]).scaled_local(Vector3(q[2],q[2],1.)))
+
+## 언덕 위아래 전봇대로 이어지는 전선과 이층집 처마로 드는 전선
+func hill_wires(high: Vector3) -> void:
+	var here := turned(high,.35)
+	for q: Array in [[UP_POLE,.42],[DOWN_POLE,.30]]:
+		var there := turned(q[0],q[1])
+		gear.put("pole",there)
+		gear.link(here,there)
+	var drop := high+Vector3(-.1,6.3,0)
+	for q: Array in [[Vector3(0,0,0),.50,.018],[Vector3(.05,-.35,.05),.72,.013]]:
+		gear.wire(drop+q[0],EAVE+q[0],q[1],q[2])
+	# 처마 쪽으로 드는 전선의 이음함
+	var near := drop.lerp(EAVE,.16)-Vector3.UP*4.*.5*.16*.84
+	var half := drop.direction_to(EAVE)*.16
+	gear.pipe([near-half,near+half],.045,"232426",false,10)
+
+## 블록담 위 쇠막대에 친 가시철사 세 줄. climb 은 StoneRidge.climb_at 이다.
+func barbs(climb: Callable) -> void:
+	var tops: Array[Vector3] = []
+	for k in 8:
+		var t := .055+.109*k
+		var a: Vector2 = climb.call(t)[1]
+		var level := lerpf(92.8,100.43,t+.02725)
+		tops.append(Vector3(a.x+.07,snappedf(level+1.42,.2)+.55,-a.y))
+	for i in tops.size()-1:
+		for down: float in [.02,.17,.32]:
+			var a := tops[i]-Vector3.UP*down
+			var c := tops[i+1]-Vector3.UP*down
+			var way := a.direction_to(c)
+			gear.wire(a,c,.025,.0045)
+			gear.wire(a+Vector3.UP*.006,c+Vector3.UP*.004,.020,.0035)
+			var count := int(a.distance_to(c)/.13)
+			for n in range(1,count):
+				var p := a.lerp(c,float(n)/count)-Vector3.UP*4.*.022*float(n)/count*(1.-float(n)/count)
+				var prick := (Vector3.UP+way.cross(Vector3.UP)*(1. if n%2 else -1.)).normalized()*.016
+				gear.wire(p-prick,p+prick,0.,.0035)

@@ -19,7 +19,7 @@ const TOP := 97.30
 const WALL := [Vector2(56.4,243.2),Vector2(56.6,232.2),Vector2(71.3,234.6),Vector2(70.35,237.0),Vector2(69.1,239.6),Vector2(68.1,242.1),Vector2(67.8,244.5),Vector2(67.8,246.9),Vector2(68.3,248.5)]
 const FENCE := [Vector2(76.25,236.6),Vector2(76.1,230.2)]
 const CHERRY := [Vector2(59.9,226.5),Vector2(64.0,227.0),Vector2(67.9,227.5)]
-const GRANITES := ["b0b1b2","a2a5a8","b6b4b1","999ca0","bcb2a8","aaa8a6","95999d","b2a69c","a7aaac","b5b2af","9d9d9c"]
+const GRANITES := ["a2a6ac","959aa1","a8a9ab","8e939b","aca8a4","9b9ea2","8b9198","a6a29e","999fa7","a7a8ab","909499"]
 static var clean_tin: Shader
 const FRESH := ["4f7a34","6a9a44","3f6630","86ad55"]
 
@@ -324,7 +324,7 @@ func stone_hall() -> void:
 		var a := Vector2(origin.x,-origin.z)
 		var c := a+Vector2(x.x,-x.z)*wide
 		var face := CarvedWall.new([a,c],[low,low],[EAVE,EAVE],-1.,0.,seed_of,.06)
-		face.tones = ["c3bab2","b9afa6","ccc3ba","b4aaa2","c0b3ab","c7bfb6","aea69f"]
+		face.tones = ["b9b6b3","afaba8","c1bdb9","aaa6a3","b6b0ac","bdb9b5","a5a2a0"]
 		face.mud = Color(.50,.46,.39)
 		face.roundness = .3
 		face.rise = 0.
@@ -398,7 +398,7 @@ func block_run(line: Array,low: float,high: float,seed_of: int) -> void:
 	# 바깥이 가는 방향의 오른쪽이 되게 위에서 아래로 쌓는다.
 	line = [line[1],line[0]]
 	var face := CarvedWall.new(line,[low,low],[high,high],-1.,0.,seed_of,.30)
-	face.tones = ["bdbdb8","b6b7b2","c3c2bc","b2b3ae","bbbab3"]
+	face.tones = ["a4a9b0","9da3aa","aaaeb4","999fa6","a2a6ab"]
 	face.mud = Color(.44,.43,.40)
 	face.drip = .55
 	face.rise = .9
@@ -646,7 +646,7 @@ func way_green() -> void:
 		for i in edge.size()-1:
 			far = minf(far,p.distance_to(Geometry2D.get_closest_point_to_segment(p,edge[i],edge[i+1])))
 		return way_level(p)+.04+.17*minf(far,2.4)+.10*lump.get_noise_2d(p.x*2.,p.y*2.)*minf(far*2.,1.)
-	sheet(floor_cells(inner,edge,soil,false),floor_skin(Color(.66,.64,.58),"p_soil_weedy",1.5),"StoneSoil")
+	sheet(floor_cells(inner,edge,soil,false),floor_skin(Color(1.02,1.02,1.0),"p_soil_weedy",1.5),"StoneSoil")
 	# 흙에 박힌 막돌
 	var rocks := SurfaceTool.new()
 	rocks.begin(Mesh.PRIMITIVE_TRIANGLES)

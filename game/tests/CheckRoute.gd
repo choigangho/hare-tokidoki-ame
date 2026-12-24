@@ -164,6 +164,7 @@ func run() -> void:
 		check_hill()
 		check_ridge()
 		check_stone_ridge()
+		check_stone_goods()
 		check_west_fork()
 		check_upper_entries()
 		check_west_avenue()
@@ -6323,6 +6324,22 @@ func check_stone_ridge() -> void:
 			failed = true
 			return
 	print("[town] 능선 큰 석축 옆 비탈과 돌계단 세 줄 왕복 통과")
+
+func check_stone_goods() -> void:
+	var walker := town.walker
+	for p: Vector3 in town.get_node("StoneGoods").feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 능선 산책길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	# 가로등 받침과 오토바이 옆을 지나 돌계단 밑까지.
+	var route := PackedVector3Array()
+	for at: Vector2 in [Vector2(62.4,-228.),Vector2(66.2,-228.8),Vector2(69.3,-229.3),Vector2(71.8,-230.6),Vector2(73.3,-232.6),Vector2(73.4,-233.5),Vector2(73.7,-234.5),Vector2(73.6,-236.2)]:
+		route.append(Vector3(at.x,walker.height_at(at),at.y))
+	lookout_round_trip(route)
+	if not failed:
+		print("[town] 능선 산책길 물건 사이 왕복 통과")
 
 func check_lemon_rest(top: Vector3) -> void:
 	var walk := town.walker

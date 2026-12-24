@@ -239,6 +239,10 @@ func block(shape: PackedVector2Array,bulge: float) -> void:
 	var shift := Vector2(dice.randf(),dice.randf())*4.
 	var tilt := Vector2(dice.randf_range(-.012,.012),dice.randf_range(-.012,.012))
 	var push := dice.randf_range(-.0025,.0025)
+	# 납작한 블록은 조금만 기울여도 귀가 줄눈 뒤로 숨는다.
+	if flat:
+		tilt *= .3
+		push *= .3
 	var last := []
 	var steps := [[0.,-.022,dim],[.0015,bulge*.35+push,tone.lerp(dim,.35)],[chamfer,bulge+push,tone]]
 	if flat:
