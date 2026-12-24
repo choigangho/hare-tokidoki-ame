@@ -58,6 +58,9 @@ const LOOKS := [
 		"haze":.13,"haze_tint":Color(.40,.36,.46),"beams":0.,"lamp":1.1,"bloom":.65,"bloom_from":1.,"roof":.15,"pane":.17,"pane_tint":Color("cbb0d2"),"shop":1.1,"lit_glow":1.,"dim":Color(.24,.23,.32)},
 ]
 const RAINY := [2,5,6]
+# 한낮의 빗줄기(Rainfall.gdshader)와 먼 비의 장막(Contact.gdshader)
+const RAIN_TINT := Color(.77,.80,.83)
+const CURTAIN_TINT := Color(.70,.75,.79)
 # 번개가 치는 날씨와 사이 시간(초). 태풍은 비구름 띠가 지날 때만 드물게 친다.
 const BOLTS := {5:[16.,48.],6:[70.,170.]}
 # 셰이더에 그대로 넘기는 값
@@ -188,6 +191,9 @@ func strike(far: float,way: float) -> void:
 	var out := toward(9.,way)
 	(town.camera.environment.sky.sky_material as ShaderMaterial).set_shader_parameter("bolt_at",out)
 	struck.emit(town.camera.global_position+out*far,far,bolt_power)
+
+static func dimmed(tint: Color,part: float) -> Color:
+	return (tint.srgb_to_linear()*part).linear_to_srgb()
 
 static func flicker(t: float) -> float:
 	return .6*exp(-t*16.)+(exp(-(t-.34)*7.) if t>.34 else 0.)
@@ -384,6 +390,11 @@ func apply() -> void:
 		flashed = step
 	town.fresh_look.follow(s)
 	town.fresh_look.lamps.follow(s.roof,moods.lamps)
+	# 빗방울은 둘레의 빛을 비출 뿐이라 밤에는 함께 어두워진다.
+	var day := clampf(s.roof/.35,.06,1.)
+	town.fresh_look.air.rain.material_override.set_shader_parameter("tint",dimmed(RAIN_TINT,day))
+	if film:
+		film.set_shader_parameter("curtain_tint",dimmed(CURTAIN_TINT,day))
 	env.tonemap_exposure = s.exposure*town.fresh_look.used_to
 	var bright: float = s.lamp if moods.lamps else 0.
 	if absf(bright-lamp)>.01:
