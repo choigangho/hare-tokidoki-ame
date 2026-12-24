@@ -283,7 +283,7 @@ func mum(look: int) -> void:
 ## 석축을 덮고 흘러내리는 보라 꽃 떨기. N096 찻집 골목 어귀. 작은 꽃이 둥글게 뭉쳐 가지 끝마다 핀다.
 ## 원점은 석축 머리의 뿌리, 앞은 +z, 너비 1.9m, 위로 .75m, 아래로 .75m.
 func lantana(look: int) -> void:
-	var twigs := 92
+	var twigs := 104
 	for v in twigs:
 		var x := lerpf(-.88,.88,fposmod(v*.61803+look*.31,1.))
 		var up := luck.randf()
@@ -298,7 +298,7 @@ func lantana(look: int) -> void:
 			stalk(line,.0036,.0016,paint("6a5a45"),3)
 		var lit := lerpf(.62,1.,smoothstep(-.7,.45,rise))
 		for k in range(1,line.size()):
-			for n in ([15,9,4][tier]):
+			for n in ([12,8,4][tier]):
 				var at: Vector3 = (line[k] as Vector3).lerp(line[k-1],luck.randf())+Vector3(luck.randf_range(-.095,.095),luck.randf_range(-.06,.06),luck.randf_range(-.04,.05))
 				var turn := luck.randf()*TAU
 				var way := Vector3(cos(turn),luck.randf_range(-.45,.35),absf(sin(turn))*.7+.25).normalized()
@@ -314,6 +314,23 @@ func lantana(look: int) -> void:
 			var hold: Vector3 = tip if more==0 else line[-1-more%2]+Vector3(luck.randf_range(-.09,.09),luck.randf_range(-.05,.07),luck.randf_range(.0,.05))
 			var axis := Vector3(luck.randf_range(-.4,.4),luck.randf_range(.15,.7),1.).normalized()
 			posy(hold+axis*.012,axis,luck.randf_range(.012,.021),paint("6f379c"),paint("b679d4"))
+
+	# 가지 사이로 뒤쪽 돌이 비치지 않게 안쪽 잎을 채우고, 볼록한 겉면에도 꽃송이를 고르게 얹는다.
+	for v in ([1150,520,110][tier]):
+		var x := luck.randf_range(-.86,.86)
+		var rise := luck.randf_range(-.52,.56)*(1.-.45*x*x)
+		var deep := luck.randf_range(.35,.95)
+		var at := Vector3(x,rise,.06+.44*deep*sqrt(maxf(.05,1.-pow(rise/.74,2.)-.35*x*x)))
+		var turn := luck.randf()*TAU
+		var way := Vector3(cos(turn),luck.randf_range(-.6,.3),absf(sin(turn))*.6+.25).normalized()
+		var size: float = luck.randf_range(.8,1.25)*[1.,1.35,2.4][tier]
+		blade(at,way,(Vector3.UP*.6+Vector3(0,0,.8)).normalized(),.036*size,.026*size,.35,.15,Vector2(1,luck.randf()),paint(["2a4623","34542a","223a1c"][luck.randi()%3])*lerpf(.45,.95,deep),[2,1,1][tier])
+	for v in 95:
+		var x := luck.randf_range(-.84,.84)
+		var rise := lerpf(-.42,.62,sqrt(luck.randf()))*(1.-.4*x*x)
+		var at := Vector3(x,rise,.08+.46*sqrt(maxf(.05,1.-pow(rise/.76,2.)-.30*x*x)))
+		var axis := Vector3(x*.4+luck.randf_range(-.3,.3),luck.randf_range(.05,.6),1.).normalized()
+		posy(at,axis,luck.randf_range(.012,.020),paint("6f379c"),paint("b679d4"))
 
 # 작은 다섯잎꽃이 둥글게 뭉친 꽃송이. 가장자리부터 피어 가운데는 짙은 봉오리로 남는다.
 func posy(at: Vector3,axis: Vector3,radius: float,low: Color,high: Color) -> void:
@@ -471,7 +488,7 @@ func sage(look: int) -> void:
 			var spin := luck.randf()*TAU
 			var way := Vector3(cos(spin),luck.randf_range(-.7,.8),sin(spin)).normalized()
 			var size: float = luck.randf_range(.011,.017)*(1.15-y*.5)*[1.,1.4,2.4][tier]
-			blade(at+way*.004,way,(Vector3.UP+way*.3).normalized(),size,size*.75,.2,.2,Vector2(5,luck.randf()),paint("7d5a92").lerp(paint("c39ac4"),luck.randf()),1)
+			blade(at+way*.004,way,(Vector3.UP+way*.3).normalized(),size,size*.75,.2,.2,Vector2(5,luck.randf()),paint("66407f").lerp(paint("a878b2"),luck.randf()),1)
 
 ## 텃밭에서 막대에 묶어 키운 국화. N034·N035. 0 노란 꽃, 1 흰 꽃이 꼭대기에 뭉친 것, 2 자줏빛 꽃을 인 키 큰 것,
 ## 3 낮은 연분홍, 4 낮은 주황, 5 아직 봉오리인 초록 포기.

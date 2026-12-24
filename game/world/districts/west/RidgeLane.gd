@@ -242,9 +242,9 @@ func rock_steps() -> void:
 		span(Vector3(a.x-n.x*.07,high[i]+.02,-a.y+n.y*.07),Vector3(c.x-n.x*.07,high[i+1]+.02,-c.y+n.y*.07),.20,.06,"s#8d887c")
 
 # 밝은 줄눈을 두껍게 바른 막돌
-func mortared(face: CarvedWall,tones: Array) -> void:
+func mortared(face: CarvedWall,tones: Array,mud := Color(.84,.78,.67)) -> void:
 	face.tones = tones
-	face.mud = Color(.84,.78,.67)
+	face.mud = mud
 	face.roundness = .8
 	face.mortar = .93
 	face.backing()
