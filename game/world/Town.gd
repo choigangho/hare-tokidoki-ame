@@ -809,6 +809,14 @@ func _ready() -> void:
 		add_child(gate_stone)
 		gate_stone.build_stone(village,walker.height_at)
 		walker.lamp_posts.append_array(gate_stone.feet)
+		var school_stair := preload("res://world/districts/west/SchoolStair.gd").new()
+		school_stair.name = "SchoolStair"
+		add_child(school_stair)
+		school_stair.build_stair(walker.hill.school_flight,village,walker.height_at)
+		var lookout_stair := preload("res://world/districts/west/LookoutStair.gd").new()
+		lookout_stair.name = "LookoutStair"
+		add_child(lookout_stair)
+		lookout_stair.build_top(walker.hill,village,walker.height_at)
 		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
 		hill_end.name = "HillEnd"
 		add_child(hill_end)
