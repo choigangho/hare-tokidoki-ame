@@ -9,7 +9,7 @@ const RUST := "a84a32"
 const STAIN_WOOD := "4a3225"
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
-	begin(village,height)
+	start(village,height)
 	wall = Transform3D.IDENTITY
 	paving(village,height)
 	notice_wall()
@@ -215,6 +215,8 @@ func noodle_shop() -> void:
 	const DEEP := .66
 	front(0,W,-.3,7.5,[gap(.40,1.32,1.18,2.16),gap(1.72,2.96,-.3,2.36)],DEEP,"orange")
 	wrap_up(0,W,7.5,DEEP,"orange")
+	# 옹이 진 삼나무 널을 한 장씩 겹쳐 댄다.
+	boards([0,W,-.3,7.5],0.,"8a5527",[[.40,1.32,1.18,2.16],[1.72,2.96,-.3,2.36]],.128,.010,.13)
 	# 닫아 둔 2층 판
 	b(2.20,5.08,.03,1.48,2.30,.06,"4b4742")
 	for x: float in [1.46,2.94]:
@@ -359,7 +361,7 @@ func lantern_shop() -> void:
 	lamp((L+R)*.5,1.5,.55,3.6,.9)
 	# 기와 처마와 마름모 띠
 	b(5.84,1.3,.03,.52,2.9,.06,"d8d2c2")
-	eave(-.02,5.72,2.84,3.36,.52,.02,"8a8373")
+	eave(-.02,5.72,2.84,3.36,.52,.02,"655e51")
 	b(2.85,2.76,.10,5.7,.18,.18,"57504a")
 	lattice(.0,5.62,3.44,4.10,.05)
 	# 비스듬히 건 나무 간판
@@ -413,7 +415,15 @@ func snack_bar() -> void:
 	sash(1.48,3.08,6.42,7.18,-.10,2,"a9aca8","7d8584",.06)
 	b(2.35,5.36,.05,1.9,.05,.14,"d5cfc0")
 	# 갈색 널 띠
-	block_of(-.02,W+.02,2.74,3.76,0,.30,"wood")
+	# 폭이 조금씩 다른 세로 널. 아래로 갈수록 볕에 바랬다.
+	block_of(-.02,W+.02,2.75,3.75,0,.285,"wood")
+	var plank := -.02
+	while plank<W:
+		var wide := minf(W+.02-plank,dice.randf_range(.105,.14))
+		var shown := Color("4a2d1f").lerp(Color("5c3826"),dice.randf())
+		solid("wood",plank+wide*.5,3.25,.297+dice.randf_range(-.002,.002),wide-.004,1.02,.022,shown.to_html(false),.003)
+		plank += wide
+	solid("steel",W*.5,3.775,.155,W+.07,.022,.36,"3a2f28",.003)
 	b(W*.5,2.73,.16,W+.02,.04,.30,"3a261b")
 	b(1.75,2.66,.16,1.4,.05,.07,"dedcd2")
 	# 왼쪽 쪽문
@@ -421,21 +431,17 @@ func snack_bar() -> void:
 	for x: float in [.05,.63]:
 		b(x,.98,.02,.025,1.96,.03,"a9a392")
 	# 무늬 타일 벽과 돌 받침
-	b(1.78,1.80,-.10,1.92,1.86,.06,"5c4438")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 242
-	for i in 30:
-		for j in 29:
-			b(.86+i*.0635,.92+j*.0635,-.066,.036 if (i+j)%2 else .05,.05 if (i+j)%2 else .036,.008,["cbbfae","b9a896","9c8878","d8cfc0"][rng.randi()%4])
+	patch("plain",Vector3(.82,.87,-.070),Vector3(1.92,0,0),Vector3(0,1.86,0),Color("5f4a3d"),.3)
+	for i in 17:
+		for j in 16:
+			curl(Vector3(.88+i*.113,.94+j*.113,-.068),.050,-1. if (i+j)%2 else 1.,"b9ab98")
 	for k in 3:
 		block_of(.82+k*.70,1.50+k*.70,-.3,.88,-DEEP,.03,"slate")
 	b(1.86,.91,-.02,2.12,.05,.16,"d5cfc0")
 	# 문과 푸른 커튼
 	b(3.36,1.10,-DEEP+.03,1.0,2.6,.03,"2a2a28")
 	frame_of(2.96,3.62,.04,2.34,-.10,.09,"e4e1d6")
-	b(3.29,1.35,-.13,.50,1.75,.02,"5b93a8")
-	for i in 7:
-		b(3.08+i*.07,1.35,-.115,.022,1.72,.02,"447a92")
+	curtain(3.04,3.54,.48,2.22,-.125,"3f8199",.07,.012)
 	b(3.29,.30,-.11,.50,.44,.03,"e4e1d6")
 	b(3.60,1.25,-.05,.03,.75,.04,"2f2f2d")
 	b(3.30,2.52,-.08,1.0,.28,.06,"8f8a7c")
@@ -446,6 +452,22 @@ func snack_bar() -> void:
 	block_of(3.86,W,-.3,1.02,-.1,.03,"slate")
 	gear.pipe([wall*Vector3(.72,.52,.05),wall*Vector3(.74,.06,.09)],.018,"5f8f62",false)
 	close("Snack_")
+
+# 사진의 당초무늬 타일: 소용돌이 한 가닥을 납작한 띠로 그린다.
+func curl(at: Vector3,r: float,side: float,tint: String) -> void:
+	var line := []
+	for k in 13:
+		var t := k/12.
+		var turn := lerpf(-.9,TAU*1.02,t)*side
+		var far := r*lerpf(1.12,.20,t)
+		line.append(at+Vector3(sin(turn)*far,cos(turn)*far*side,0))
+	var hue := Color(tint)
+	for k in 12:
+		var a: Vector3 = line[k]
+		var c: Vector3 = line[k+1]
+		var way := (c-a).normalized()
+		var off := Vector3(-way.y,way.x,0)*.0062
+		quad("plain",[a-off,c-off,c+off,a+off],[Vector3.BACK,Vector3.BACK,Vector3.BACK,Vector3.BACK],[Vector2(a.x,a.y),Vector2(c.x,c.y),Vector2(c.x,c.y),Vector2(a.x,a.y)],hue)
 
 func frame_of(x0: float,x1: float,y0: float,y1: float,z: float,thick: float,tint: String) -> void:
 	for x: float in [x0+thick*.5,x1-thick*.5]:
@@ -504,20 +526,29 @@ func news_shop() -> void:
 	b(W*.5,2.93,.03,W+.02,.05,.10,"6f6b61")
 	b(W*.5,3.80,.05,W-.2,.05,.12,"857f72")
 	# 4×3칸 철창
-	b(3.33,5.37,-.13,4.36,2.96,.02,"8d9488")
+	patch("plain",Vector3(1.14,3.88,-.135),Vector3(4.38,0,0),Vector3(0,2.98,0),Color("3c4340"),.6)
 	for i in 4:
-		b(1.70+i*1.09,5.37,-.115,.92,2.90,.01,["b9b8a4","aeb3a8","b4b6a6","a8aa98"][i])
-		for k in 5:
-			b(1.36+i*1.09+k*.17,5.37,-.105,.02,2.86,.01,"9a9a88")
+		curtain(1.20+i*1.09,2.22+i*1.09,3.92,[6.10,6.72,6.45,6.66][i],-.112,["a39d88","948f7d","aaa38d","9a9482"][i],.10,.012,i*1.7)
 	for i in 5:
 		b(1.17+i*1.08,5.37,-.02,.075,2.98,.10,"4d5450")
 	for y: float in [3.90,4.86,5.84,6.84]:
 		b(3.33,y,-.02,4.40,.075,.10,"4d5450")
 	glaze(1.16,5.50,3.90,6.84,-.05,"9fb4b82e")
-	for i in 30:
-		b(1.24+i*.147,4.40,.03,.008,.92,.008,"6d6f66")
-	for y: float in [4.0,4.25,4.5,4.75]:
-		b(3.33,y,.03,4.3,.008,.008,"6d6f66")
+	# 창 전체를 덮은 마름모 철망
+	for side: float in [-1.,1.]:
+		for i in 62:
+			var c := 1.17+(i-22)*.105
+			var lo := maxf(3.90,3.90+(1.17-c if side>0. else c-5.49))
+			var hi := minf(6.84,3.90+(5.49-c if side>0. else c-1.17))
+			if hi-lo>.05:
+				bar(Vector3(c+side*(lo-3.90),lo,.036),Vector3(c+side*(hi-3.90),hi,.036),.0045,"55574f")
+	# 콘크리트 판의 세로 이음매와 창 밑 턱
+	for x: float in [.60,1.92,3.22,4.52,5.80]:
+		b(x,3.42,.002,.012,.86,.008,"5f5b50")
+		b(x,7.40,.002,.012,.94,.008,"5f5b50")
+	b(3.33,3.83,.05,4.5,.05,.12,"9b9585")
+	# 문 앞의 흰 타일 턱
+	block_of(1.92,5.86,-.3,.09,-DEEP,.30,"white_brick")
 	# 흰 타일 기둥
 	for item: Array in [[.0,.70],[1.34,1.90],[5.86,W]]:
 		block_of(item[0],item[1],-.3,2.92,-DEEP,0.,"white_brick")
@@ -571,10 +602,18 @@ func news_mat() -> void:
 	for i in 13:
 		for j in 5:
 			for k: Array in [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]]:
+				tool.set_uv(Vector2((cells[k[0]][k[1]]-wall.origin).dot(wall.basis.x)/.036,0))
 				tool.add_vertex(cells[k[0]][k[1]])
 	tool.generate_normals()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("3b3936")
+	# 고무 깔개의 골
+	var ribs := Image.create(8,1,true,Image.FORMAT_RGB8)
+	for i in 8:
+		ribs.set_pixel(i,0,Color.WHITE*[.34,.30,.36,.62,1.,1.,.92,.60][i])
+	ribs.generate_mipmaps()
+	mat.albedo_texture = ImageTexture.create_from_image(ribs)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.albedo_color = Color("57524b")
 	mat.roughness = .97
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var node := MeshInstance3D.new()
@@ -595,10 +634,10 @@ func cycle_shop() -> void:
 	# 길 쪽으로 나온 세로살 상자
 	const L := 1.02
 	const R := 5.56
-	frame_box(L,R,4.04,6.66,.0,.52,.17,"cdc7b9")
-	b((L+R)*.5,5.40,.06,R-L-.3,2.0,.04,"b9ab95")
-	slats(L+.24,R-.24,4.66,6.34,.36,.098,.04,"e4dccb")
-	b((L+R)*.5,4.40,.40,R-L-.32,.42,.10,"c9ad84")
+	frame_box(L,R,4.04,6.66,.0,.52,.17,"b3a798")
+	b((L+R)*.5,5.40,.06,R-L-.3,2.0,.04,"6f6152")
+	slats(L+.24,R-.24,4.66,6.34,.36,.098,.04,"b9ac9c")
+	b((L+R)*.5,4.40,.40,R-L-.32,.42,.10,"a88b66")
 	b((L+R)*.5,4.36,.455,R-L-.4,.05,.01,"3a2f26")
 	# 베이지색 간판 띠
 	b(W*.5,3.32,.12,W+.10,1.06,.24,"cdbfa6")

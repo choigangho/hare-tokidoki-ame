@@ -1,16 +1,16 @@
 extends "res://world/districts/east/EastFront.gd"
 ## 본통 동쪽(N273·N279·N252·N242·N233·N222) 남쪽 가게와 나무 울타리 마당.
 ## x는 가게 동쪽 끝에서 서쪽으로 잰다(길에서 보아 왼쪽이 동쪽). 상호는 모두 지어냈다.
-const FENCE := "8a4a35"
-const FENCE_DARK := "6e3829"
+const FENCE := "7a3d2c"
+const FENCE_DARK := "4f281e"
 const WHITE := "cbc5b7"
 
 func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
-	begin(village,height)
-	fence_yard()
+	start(village,height)
+	fence_yard(village)
 	liquor_shop()
 	umbrella_shop(village)
-	screen_passage()
+	screen_passage(village)
 	dress_shop()
 	rubber_shop()
 	tea_house()
@@ -20,7 +20,7 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 
 # --- 나무 울타리 마당과 뒤편의 긴 벽(N252 남서, N279 동쪽) ---------------------
 
-func fence_yard() -> void:
+func fence_yard(village: Node3D) -> void:
 	# 마당 안쪽 큰 벽. 원본은 연회색 판을 붙인 여러 층 건물이다.
 	plot(45.30,8.20,false)
 	const W := 15.3
@@ -34,7 +34,7 @@ func fence_yard() -> void:
 				continue
 			var x := 1.55+i*3.05
 			var y := 3.30+(k-0)*2.05
-			b(x,y,.03,.92,1.02,.06,"d9dce0")
+			b(x,y,.004,.92,1.02,.02,"d9dce0")
 			sash(x-.40,x+.40,y-.45,y+.45,.07,1 if i%2 else 2,"e6e8ea",["6f8794","4c5a63","7f98a6"][(i+k)%3],.045)
 			b(x,y-.55,.08,1.0,.04,.14,"c5cad2")
 			b(x+.68,y+.30,.06,.12,.12,.12,"aeb5c0")
@@ -70,6 +70,10 @@ func fence_yard() -> void:
 	for i in 5:
 		gear.put(["pot_camellia","pot_shrub","pot_pine","pot_shrub","pot_camellia"][i],wall*Transform3D(Basis.from_scale(Vector3.ONE*1.5),Vector3(1.0+i*2.1,.0,-1.0-.5*(i%2))))
 	close("Fence_")
+	# 울타리와 차고 앞에 검게 남던 포장 틈
+	plot(45.3,4.5,false)
+	shutter_floor(village,-.02,16.,99.,.62)
+	close("FenceFloor_")
 	carport()
 
 func fence(x0: float,x1: float) -> void:
@@ -79,7 +83,7 @@ func fence(x0: float,x1: float) -> void:
 		b(x,.94,-.02,.09,1.88,.09,FENCE_DARK)
 	for i in 6:
 		var y := .33+i*.285
-		b((x0+x1)*.5,y,.045,x1-x0+.06,.19,.03,FENCE if i%2 else "935139")
+		b((x0+x1)*.5,y,.045,x1-x0+.06,.19,.03,FENCE if i%2 else "834532")
 		b((x0+x1)*.5,y+.14,-.075,x1-x0+.06,.15,.025,FENCE_DARK)
 	b((x0+x1)*.5,1.90,.0,x1-x0+.10,.035,.17,FENCE)
 
@@ -87,7 +91,7 @@ func fence(x0: float,x1: float) -> void:
 func carport() -> void:
 	plot(44.95,4.55,false)
 	const W := 3.95
-	b(W*.5,.010,-1.55,W+.3,.02,3.5,"a5a196")
+	shelf(-.15,W+.15,.042,-3.3,-.10,1.,"concrete")
 	var dark := "3b3a38"
 	for z: float in [-.35,-3.0]:
 		b(W-.12,1.2,z,.10,2.4,.10,dark)
@@ -117,7 +121,7 @@ func liquor_shop() -> void:
 	b(2.2,4.38,.07,1.2,.05,.12,WHITE)
 	plot(48.84,4.05,false)
 	# 흰 테 네 짝 창
-	b(1.76,5.12,.03,3.06,1.78,.06,WHITE)
+	b(1.76,5.12,.0,3.06,1.78,.04,WHITE)
 	sash(.42,3.10,4.40,5.86,.08,4,"e9e7de","4a5350",.055)
 	b(1.76,5.16,.10,1.5,.045,.05,"e9e7de")
 	for x: float in [.58,2.90]:
@@ -171,8 +175,10 @@ func umbrella_shop(village: Node3D) -> void:
 	# 동쪽: 흰 판재 앞면과 세 짝 셔터
 	front(0,SPLIT,-.3,7.5,[gap(.16,3.12,-.3,2.70),gap(.74,2.34,3.74,5.52)],.10,"plaster")
 	wrap_up(0,W,7.5,DEEP,"tile")
+	# 손이 닿는 아래쪽은 때가 올라오고 셔터 통 밑에서는 물때가 흐른다.
+	ledge(.16,3.12,2.70,2.4,.46)
 	for i in 3:
-		b(.65+i*.985,1.36,-.05,.93,2.68,.03,"0#a79e89")
+		b(.65+i*.985,1.36,-.05,.93,2.68,.03,"0#9c937e")
 	for x: float in [.17,1.15,2.13,3.11]:
 		b(x,1.36,-.02,.06,2.70,.08,"a89c84")
 	b(1.64,2.72,-.01,3.0,.06,.10,"a89c84")
@@ -198,16 +204,7 @@ func umbrella_shop(village: Node3D) -> void:
 	b(.03,1.75,.06,.10,.52,.05,"3f7a68")
 	# 서쪽: 비스듬한 콘크리트 테와 큰 격자 셔터
 	front(SPLIT,W,-.3,7.5,[gap(3.80,7.28,-.3,4.86)],DEEP,"tile")
-	b(5.54,2.3,-DEEP+.015,3.5,5.2,.02,"1b1a18")
-	b(4.7,3.45,-.10,1.5,.75,.01,"4a3a2c")
-	b(6.4,1.7,-.10,.8,1.1,.01,"3d4239")
-	for i in 11:
-		b(3.82+i*.345,2.95,-.02,.022,3.8,.03,"6b5846")
-	for i in 48:
-		var y := .05+i*.10
-		b(5.54,y,-.03,3.46,.022 if i>10 else .085,.022,"6b5846" if i>10 else "7d6a55")
-	b(5.54,2.98,.0,3.46,.12,.07,"4c3d30")
-	b(5.54,1.12,.0,3.46,.05,.05,"4c3d30")
+	grille(3.80,7.28,.02,4.86,.02)
 	b(5.54,4.94,.10,3.9,.12,.24,"a89c84")
 	b(5.54,5.04,.06,4.0,.08,.16,WHITE)
 	# 오른쪽 넓은 콘크리트 기둥은 길 쪽으로 벌어진다.
@@ -230,40 +227,75 @@ func umbrella_shop(village: Node3D) -> void:
 	shutter_floor(village,-.02,7.62,3.74)
 	close("Umbrella_")
 
+# 안이 비치는 파이프 셔터. 가는 가로 관을 세로 고리로 엮었고, 위 칸을 받치는 굵은 봉과 아래의 막힌 살이 있다.
+func grille(x0: float,x1: float,low: float,high: float,z: float) -> void:
+	const IRONS := "4a3a2d"
+	var w := x1-x0
+	var m := (x0+x1)*.5
+	patch("plain",Vector3(x0,low-.3,z-.075),Vector3(w,0,0),Vector3(0,high-low+.3,0),Color("15130f"),1.)
+	# 어둠 속에 어렴풋한 안쪽 벽, 상자와 선반
+	for item: Array in [[.27,3.55,1.35,.62,"33271c"],[.70,1.72,.80,1.10,"262a24"],[.42,1.34,.52,.44,"3a2f22"],[.86,3.62,.55,.70,"2c241b"]]:
+		patch("plain",Vector3(x0+w*item[0]-float(item[2])*.5,float(item[1])-float(item[3])*.5,z-.070),Vector3(item[2],0,0),Vector3(0,item[3],0),Color(item[4]),1.)
+	# 막힌 살
+	roller(x0+.05,w-.10,low,1.10,z,"5d4d3e","4a4036",.004,.085)
+	var y := 1.16
+	while y<high-.05:
+		if absf(y-2.98)>.10:
+			pipe([Vector3(x0+.03,y,z),Vector3(x1-.03,y,z)],.0085,IRONS,"steel",6)
+		y += .072
+	# 살을 엮은 고리 띠
+	var cols := roundi(w/.29)
+	for i in cols+1:
+		var x := lerpf(x0+.06,x1-.06,float(i)/cols)
+		solid("steel",x,(1.10+high)*.5,z+.009,.016,high-1.10,.006,"54432f",.001)
+	# 두 단을 가르는 굵은 봉과 받침쇠
+	pipe([Vector3(x0,2.98,z+.03),Vector3(x1,2.98,z+.03)],.045,"3f3126","steel",12)
+	pipe([Vector3(x0,2.86,z+.02),Vector3(x1,2.86,z+.02)],.020,"3f3126","steel",8)
+	for i in 5:
+		solid("steel",lerpf(x0+.2,x1-.2,i/4.),2.94,z+.045,.05,.17,.05,"33281f",.004)
+	for x: float in [x0+.02,x1-.02]:
+		solid("steel",x,(low+high)*.5,z+.012,.05,high-low,.07,"6a5b49",.004)
+	solid("steel",m,1.12,z+.012,w-.08,.05,.03,"3f3126",.004)
+
 # 포장 끝과 셔터 사이로 비어 보이던 맨땅을 같은 판석으로 벽 밑까지 잇는다(N242 h180).
 # 격자 셔터 밑에는 사진처럼 좁은 콘크리트 턱이 있다.
-func shutter_floor(village: Node3D,x0: float,x1: float,sill: float) -> void:
-	const OUT := .62
-	const RISE := .046
+func shutter_floor(village: Node3D,x0: float,x1: float,sill: float,out := .62) -> void:
+	var rise := .046 if out<1. else .066
 	var cache := {}
 	var tops := []
 	var count := ceili((x1-x0)/.42)
+	# 바깥 끝은 원래 포장 높이로 내려 턱이 지지 않게 한다. 안쪽은 넓을수록 여러 줄로 바닥을 따라간다.
+	var lanes := [out,out-.10]
+	while lanes[-1]>.75:
+		lanes.append(lanes[-1]-.34)
+	lanes.append(-.12)
 	for i in count+1:
 		var x := lerpf(x0,x1,float(i)/count)
-		var high := -INF
-		for z: float in [.20,.36,.52,.68]:
-			var p := wall*Vector3(x,0,z)
-			high = maxf(high,level(Vector2(p.x,p.z),ground,cache))
-		var edge_at := wall*Vector3(x,0,OUT)
-		tops.append(Vector3(x,high-wall.origin.y+RISE,level(Vector2(edge_at.x,edge_at.z),ground,cache)-wall.origin.y+.010))
+		var row := []
+		for j in lanes.size():
+			var high := -INF
+			var probe := [lanes[j]] if j==0 else ([lanes[j]-.17,lanes[j],lanes[j]+.17] if lanes[j]>.75 else [.20,.36,.52,.68])
+			for z: float in probe:
+				var p := wall*Vector3(x,0,z)
+				high = maxf(high,level(Vector2(p.x,p.z),ground,cache))
+			row.append(Vector3(x,high-wall.origin.y+((.010 if out<1. else .024) if j==0 else rise),lanes[j]))
+		tops.append(row)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	for i in count:
-		var a: Vector3 = tops[i]
-		var c: Vector3 = tops[i+1]
-		# 바깥 끝은 원래 포장 높이로 내려 턱이 지지 않게 한다.
-		var rows := [[Vector3(a.x,a.z,OUT),Vector3(c.x,c.z,OUT)],[Vector3(a.x,a.y,OUT-.10),Vector3(c.x,c.y,OUT-.10)],[Vector3(a.x,a.y,-.12),Vector3(c.x,c.y,-.12)]]
-		for j in 2:
-			for p: Vector3 in [rows[j][0],rows[j+1][1],rows[j][1],rows[j][0],rows[j+1][0],rows[j+1][1]]:
+		for j in lanes.size()-1:
+			for p: Vector3 in [tops[i][j],tops[i+1][j+1],tops[i+1][j],tops[i][j],tops[i][j+1],tops[i+1][j+1]]:
 				tool.add_vertex(wall*p)
+		var a: Vector3 = tops[i][-1]
+		var c: Vector3 = tops[i+1][-1]
 		if (a.x+c.x)*.5>sill:
 			var up := Vector3.UP*.04
 			var pts := [Vector3(a.x,a.y,.15),Vector3(c.x,c.y,.15),Vector3(c.x,c.y,.15)+up,Vector3(a.x,a.y,.15)+up,Vector3(c.x,c.y,-.12)+up,Vector3(a.x,a.y,-.12)+up]
 			leaf([pts[0],pts[1],pts[2],pts[3]],[Vector2(a.x,0),Vector2(c.x,0),Vector2(c.x,.04),Vector2(a.x,.04)],"concrete")
 			leaf([pts[3],pts[2],pts[4],pts[5]],[Vector2(a.x,.04),Vector2(c.x,.04),Vector2(c.x,.31),Vector2(a.x,.31)],"concrete")
 	var node := MeshInstance3D.new()
-	node.name = "ShutterFloor"
+	node.name = "ShutterFloor%d" % roundi(x1*10.)
 	node.mesh = tool.commit()
 	node.material_override = slab_material(village)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -276,8 +308,6 @@ func old_shutter() -> void:
 	rng.seed = 242
 	for i in 3:
 		var mid := .65+i*.985
-		for k in 32:
-			odds.box(Vector3(mid,.06+k*.083,-.0335),Vector3(.915,.016,.003),"857a63" if k>6 else "6f6350")
 		# 초록 칠은 아래로 갈수록 촘촘하고 칸마다 높이가 다르다.
 		var reach: float = [.42,.26,.50][i]
 		for k in 90:
@@ -293,25 +323,31 @@ func old_shutter() -> void:
 
 # --- 흰 타공막 아래로 뚫린 통로(N242 남동, N233 남서) ---------------------------
 
-func screen_passage() -> void:
+func screen_passage(village: Node3D) -> void:
 	plot(63.42,4.30,false)
 	const W := 5.06
 	const HIGH := 3.12
 	const END := -2.95
 	const BACK := -8.1
 	# 막은 서쪽으로 치우쳐 걸려 있고 동쪽 끝은 비어 있다.
-	b(W*.5+.42,4.74,-.10,W-.84,3.10,.16,"c6bfb0")
-	for i in 38:
-		b(W*.5+.42,3.24+i*.082,-.012,W-.9,.010,.012,"b9b3a6")
+	slab(W*.5+.42,5.02,-.10,W-.84,3.66,.16,"b3ac9d")
+	for i in 44:
+		b(W*.5+.42,3.24+i*.082,-.018,W-.9,.007,.006,"989182")
 	for i in 5:
-		b(.88+i*1.02,4.74,-.008,.014,3.08,.012,"c5bfb2")
+		b(.88+i*1.02,5.02,-.018,.010,3.64,.006,"8d8678")
+	# 막과 옷 가게 사이의 어두운 널벽
+	b(.42,4.95,-.62,.86,3.9,.08,"33291f")
+	for i in 7:
+		b(.06+i*.12,4.95,-.57,.02,3.9,.03,"241c16")
 	b(W*.5+.42,3.17,-.10,W-.80,.06,.22,"8a7c6c")
 	b(W*.5,5.0,-1.0,W-.1,3.6,.12,"4a4542")
 	# 천장과 바닥
 	block_of(0,W,HIGH,HIGH+.14,BACK,-.16,"wood")
-	b(W*.5,.004,BACK*.5+.1,W,.012,-BACK+.2,"aca596")
+	shelf(0,W,.060,BACK,-.10,1.,"concrete")
+	shutter_floor(village,-.05,W+.35,99.,1.95)
 	# 안쪽 건물: 정면의 주황 널벽과 뒤로 이어지는 벽
 	block_of(1.05,W,-.3,HIGH,BACK,END,"orange")
+	boards([1.05,W,.0,HIGH],END,"8c5a2a",[],.118,.012,.10)
 	leaf([Vector3(.06,-.3,-.1),Vector3(.06,-.3,BACK),Vector3(.06,HIGH,BACK),Vector3(.06,HIGH,-.1)],[Vector2(8,-.3),Vector2(0,-.3),Vector2(0,HIGH),Vector2(8,HIGH)],"stain")
 	b(.10,1.5,BACK*.5,.10,3.1,-BACK,"3b2c24")
 	slats(.07,.09,.0,HIGH,-.3,.1,.05,"3b2c24")
@@ -340,6 +376,18 @@ func screen_passage() -> void:
 	b(1.85,.90,-.55,1.14,.05,.05,"8f8a7c")
 	feet.append_array([wall*Vector3(1.4,0,-.55),wall*Vector3(1.85,0,-.55),wall*Vector3(2.3,0,-.55)])
 	close("Passage_")
+	# 골목 건너 우산집 옆벽에 가로로 댄 검은 널(N233 h180)
+	var saved := wall
+	aim(57.30,11.6,Vector3(ALONG.y,0,-ALONG.x))
+	for i in 19:
+		solid("wood",3.6,.10+i*.152,.02+dice.randf_range(-.004,.004),7.1,.118,.022,["2c241e","332a22","27201b"][i%3],.003)
+	for i in 6:
+		solid("wood",.2+i*1.36,1.45,.045,.07,2.95,.05,"241d18",.004)
+	patch("plain",Vector3(.05,-.2,.004),Vector3(7.1,0,0),Vector3(0,3.15,0),Color("14110f"),1.)
+	for item: Array in [[2.35,"8d8a80"],[2.05,"77746b"]]:
+		pipe([Vector3(.1,item[0],.10),Vector3(7.0,item[0],.10)],.022,item[1])
+	close("PassageSide_")
+	wall = saved
 	b(3.75,2.62,END+.03,1.5,.26,.03,"4a3225")
 	block("なぎさ自転車預り",3.75,2.62,END+.052,.15,"efe3c8",3)
 	close("PassageSign_")
@@ -388,7 +436,7 @@ func dress_shop() -> void:
 	for x: float in [.78,4.02]:
 		gear.put("ac_round",wall*Transform3D(Basis.IDENTITY,Vector3(x,3.14,.10)))
 	# 2층 유리와 둥글게 자른 나무 벽
-	lit(.36,5.64,3.18,5.0,-DEEP+.03,glow("46525a",.14))
+	lit(.36,5.64,3.18,5.0,-DEEP+.03,glow("263034",.10))
 	kimono_window()
 	for x: float in [.38,.98,3.12,4.18]:
 		b(x,4.10,-.06,.06,1.86,.06,"4d5450")
@@ -557,7 +605,7 @@ func arc_board() -> void:
 		var x0 := 3.72+sqrt(maxf(0.,.98*.98-(y0-MID)*(y0-MID)))
 		var x1 := 3.72+sqrt(maxf(0.,.98*.98-(y1-MID)*(y1-MID)))
 		var q := [Vector3(x0,y0,-.02),Vector3(R,y0,-.02),Vector3(R,y1,-.02),Vector3(x1,y1,-.02)]
-		leaf(q,[Vector2(x0,y0),Vector2(R,y0),Vector2(R,y1),Vector2(x1,y1)],"wood")
+		leaf(q,[Vector2(y0,x0),Vector2(y0,R),Vector2(y1,R),Vector2(y1,x1)],"oak")
 		bar(q[0]+Vector3(0,0,.01),q[3]+Vector3(0,0,.01),.05,"3b2a20")
 
 # --- 붉은 띠 간판의 고무신 가게 -----------------------------------------------
