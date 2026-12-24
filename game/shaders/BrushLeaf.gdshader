@@ -7,7 +7,7 @@ uniform float sway_reach = .03;
 const float LEAF_PEAK = 1.7;
 
 void vertex() {
-	VERTEX += sway(VERTEX,MODEL_MATRIX,smoothstep(.02,.8,length(VERTEX))*sway_reach,TIME);
+	VERTEX += sway(VERTEX,MODEL_MATRIX,smoothstep(.02,.8,length(VERTEX))*sway_reach);
 }
 
 void fragment() {
