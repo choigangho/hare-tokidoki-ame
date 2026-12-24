@@ -4,6 +4,14 @@ const PIPE := "293235"
 
 static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) -> void:
 	hill.wall_boundary(edge)
+	# 교정에서 오른쪽으로 보이는 손잡이는 화분에서 끝난다. 아래 다섯 단은 돌턱으로 잇는다.
+	if on_steps and edge[-1].x>174.5 and edge[-1].z< -187.:
+		for i in range(edge.size()-5,edge.size()):
+			var length := edge[i].x-edge[i-1].x
+			var stone := edge[i]+Vector3(-length*.5,-.102,-.053)
+			hill.piece(stone,Vector3(length+.007,.289,.154),"ridge_stone")
+			hill.piece(stone+Vector3.UP*.142,Vector3(length-.006,.032,.161),"827d71")
+		edge = edge.slice(0,edge.size()-5)
 	var posts := {}
 	for i in edge.size():
 		var p := edge[i]
@@ -19,10 +27,39 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) 
 				hill.span(edge[i-1]+Vector3.UP*h,p+Vector3.UP*h,.034,.034,PIPE)
 	hill.finish_tubes(posts,9)
 
+# 주계단의 깨진 모서리를 메운 회색 모르타르. 바로 위 단에서 이어지는 곳만 세로로 잇는다.
+static func repaired_joints(hill: HareHill,lips: Array) -> void:
+	var repairs := HareMarks.new(67098)
+	hill.add_child(repairs)
+	var previous := Vector3.ZERO
+	for i in 30:
+		var lip: Array = lips[i]
+		var back := Vector3(lip[6],0,-lip[7])
+		var a := Vector3(lip[0],lip[2],-lip[1])-back*.014
+		var b := Vector3(lip[3],lip[5],-lip[4])-back*.014
+		var down := (b-a).cross(Vector3.UP).normalized()
+		var seam := a.lerp(b,.49+.165*sin(floorf(i/3.)*2.4)+.026*sin(i*3.1))
+		if i in [2,4,5,10,11,16,19,22,25,26,28]:
+			var from := Vector3(previous.x,a.y,previous.z)
+			var len_m := from.distance_to(seam)
+			var direction := from.direction_to(seam)
+			var turn := atan2(-direction.x,-direction.z)
+			repairs.put("patch",from.lerp(seam,.5),Vector3.UP,Vector2(.029+.011*sin(i),len_m),.39,turn,Color("8f9089"))
+		if i%3==1 or i in [5,11,26,29]:
+			repairs.put("patch",seam-Vector3.UP*.088,down,Vector2(.041,.156),.55,.13*sin(i),Color("a3a398"))
+		if i>22 or i%3!=0:
+			var start := repairs.rng.randf_range(.05,.31)
+			var end := repairs.rng.randf_range(.66,.94)
+			var line := PackedVector3Array([a.lerp(b,start),a.lerp(b,end)])
+			repairs.strip("cap",line,down,repairs.rng.randf_range(.04,.092),1.38,Vector3.UP,Color("b7b9ad"))
+		previous = seam
+	repairs.finish()
+
 # 두 계단에는 규격 미끄럼 방지띠 대신 닳은 단코와 군데군데 남은 보수 자국을 놓는다.
 static func worn_flight(hill: HareHill,lips: Array) -> void:
 	if DisplayServer.get_name()=="headless":
 		return
+	repaired_joints(hill,lips)
 	var marks := HareMarks.new(114098)
 	hill.add_child(marks)
 	for lip: Array in lips:
@@ -32,7 +69,7 @@ static func worn_flight(hill: HareHill,lips: Array) -> void:
 		var down := (b-a).cross(Vector3.UP).normalized()
 		var line := PackedVector3Array([a,b])
 		marks.strip("cap",line,down,.15,marks.rng.randf_range(.62,1.07))
-		marks.strip("dust",line,Vector3.UP,.127,.86,-down,Color("c6c2b7"))
+		marks.strip("dust",line,Vector3.UP,.127,.42 if a.z< -185. else .86,-down,Color("c6c2b7"))
 		var at := a.lerp(b,marks.rng.randf_range(.29,.71))
 		marks.put("stain",at-Vector3.UP*.086,down,Vector2(.69,.154),.71)
 		if a.z > -184. and a.y < 29.44:
