@@ -12,6 +12,40 @@ uniform float haze = 0.;
 uniform vec3 haze_tint : source_color = vec3(.7);
 // 해를 바라볼 때의 볕줄기를 보통 화질에서도 그린다.
 uniform bool beams = false;
+// 먼 비의 장막. 거리가 다른 세 겹의 가는 줄기를 깊이에 맞춰 그린다. 0이면 계산하지 않는다.
+uniform float curtain = 0.;
+uniform vec3 curtain_tint : source_color = vec3(.70,.75,.79);
+uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
+uniform vec4 finish_area = vec4(0.);
+
+float rain_chance(vec2 p) {
+	vec3 q = fract(p.xyx*.1031);
+	q += dot(q,q.yzx+33.33);
+	return fract((q.x+q.y)*q.z);
+}
+
+// 눈에서 far 만큼 떨어진 원통 위의 빗줄기. look 은 바라보는 쪽.
+float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
+	float flat_len = length(look.xz);
+	// 위아래를 똑바로 볼 때는 원통이 뒤틀리므로 옅어진다.
+	float fade = smoothstep(.25,.6,flat_len)*smoothstep(far*.75,far*1.15,z_m);
+	if (fade<=0.) return 0.;
+	vec3 p = eye+look*(far/flat_len);
+	if (textureLod(finish_cover,(p.xz-finish_area.xy)*finish_area.z,0.).r-16.>p.y) return 0.;
+	float round_u = atan(look.x,look.z)*far;
+	float high = p.y+round_u*.06;
+	// 한 칸에 한 줄기. 칸 폭은 두 화소보다 좁아지지 않는다.
+	float wide = max(.045,pixel*far*3.);
+	float column = floor(round_u/wide);
+	float luck = rain_chance(vec2(column,far));
+	float v = (high+TIME*(6.5+2.5*luck))/1.15+luck*13.;
+	float row = floor(v);
+	float here = rain_chance(vec2(column+far*7.,row));
+	float x = abs(fract(round_u/wide)-.5-(here-.5)*.4);
+	float y = fract(v);
+	float line = (1.-smoothstep(.06,.30,x))*smoothstep(0.,.16,y)*smoothstep(.36,.18,y)*.85;
+	return line*step(.25,here)*(.4+.6*luck)*fade;
+}
 
 // 불투명한 면 사이의 오목한 틈. 유리와 글씨보다 먼저 그림.
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -122,6 +156,18 @@ void fragment(){
 	}
 	ALPHA = shadow+beam*(1.-shadow);
 	ALBEDO = mix(ALBEDO,vec3(1.,.79,.45),beam/max(.001,ALPHA));
+	if (curtain>0. && finish_area.z>0.) {
+		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
+		float grain = 2.*INV_PROJECTION_MATRIX[1].y/VIEWPORT_SIZE.y;
+		grain = abs(grain);
+		float rain = rain_sheet(look,CAMERA_POSITION_WORLD,11.,range_m,grain)*.52
+			+ rain_sheet(look,CAMERA_POSITION_WORLD,17.,range_m,grain)*.46
+			+ rain_sheet(look,CAMERA_POSITION_WORLD,27.,range_m,grain)*.40;
+		rain *= curtain;
+		float wet = 1.-(1.-ALPHA)*(1.-rain);
+		ALBEDO = (ALBEDO*ALPHA*(1.-rain)+curtain_tint*rain)/max(wet,.001);
+		ALPHA = wet;
+	}
 	if (haze>0. && z<1500.) {
 		// 멀수록, 눈높이보다 낮을수록 짙다. 가까운 바닥은 흐려지지 않는다.
 		float low = exp(-clamp((world.y-CAMERA_POSITION_WORLD.y+1.)*.07,-.12,4.));

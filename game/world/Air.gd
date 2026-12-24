@@ -3,13 +3,13 @@ class_name HareAir extends Node3D
 ## 견줄 때는 --no-mood 로 모두 끄고, --mood rain,haze 처럼 골라 켠다.
 const NAMES := ["rain","haze","lamps"]
 # 날씨(맑음, 흐림, 비, 갠 뒤, 저녁)마다 안개의 짙기와 빛깔
-const HAZE := [[0.,"c6d6e2"],[.10,"b9c6cf"],[.30,"a3b3c0"],[.17,"cfdbe0"],[.11,"e9b48c"]]
+const HAZE := [[0.,"c6d6e2"],[.10,"b9c6cf"],[.36,"a6b4bf"],[.17,"cfdbe0"],[.11,"e9b48c"]]
 # 비 오는 낮에도 가게와 집은 불을 켠다.
 const LAMP := [0.,0.,.75,0.,1.]
 static var wanted := asked()
 var town: Node3D
 var finish: HareFinish
-var rain := sheet(1800,7000,1100)
+var rain := sheet(6000,2000,13.)
 var glow: MeshInstance3D
 # 켜고 끌 때 다시 쓰도록 지금 날씨를 기억한다.
 var weather := 0
@@ -36,6 +36,9 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
 	rain.material_override.set_shader_parameter("finish_area",area)
 	cover = [map,area]
+	if town.contact_material:
+		town.contact_material.set_shader_parameter("finish_cover",map)
+		town.contact_material.set_shader_parameter("finish_area",area)
 	if glow:
 		glow_cover()
 
@@ -50,6 +53,11 @@ func show_part(part: String,on: bool) -> void:
 	match part:
 		"rain":
 			rain.visible = on and weather==2
+			if town.contact_material:
+				town.contact_material.set_shader_parameter("curtain",1. if rain.visible else 0.)
+			# 비구름은 파란 틈 없이 고르게 덮인다.
+			if rain.visible:
+				env.sky.sky_material.set_shader_parameter("overcast",.97)
 			for mat in finish.coated:
 				mat.set_shader_parameter("finish_drip",1. if rain.visible else 0.)
 		"haze":
@@ -156,18 +164,24 @@ func mirror(tool: SurfaceTool,place: Transform3D,at: PackedVector3Array,order: P
 	return true
 
 # 네모를 한 메시에 모은다. 자리는 셰이더가 보는 사람 둘레로 옮긴다.
-func sheet(near: int,far: int,splash: int) -> MeshInstance3D:
+func sheet(streaks: int,splashes: int,eaves: float) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var kind := PackedVector2Array()
-	for i in near+far+splash:
+	# 처마 끝의 물방울은 둘레 eaves 미터 안의 모든 칸을 하나씩 살핀다(칸은 .25m).
+	var half := int(eaves*4.)
+	for i in streaks+splashes+4*half*half:
 		var p := Vector3(rng.randf(),rng.randf(),rng.randf())
+		var what := 0 if i<streaks else 1 if i<streaks+splashes else 2
+		if what==2:
+			var n := i-streaks-splashes
+			p = Vector3(n%(2*half)-half,0,n/(2*half)-half)
 		for c: Vector2 in [Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(0,1)]:
 			at.append(p)
 			uv.append(c)
-			kind.append(Vector2(0. if i<near+far else 1.,1. if i>=near and i<near+far else 0.))
+			kind.append(Vector2(what,0.))
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = at
