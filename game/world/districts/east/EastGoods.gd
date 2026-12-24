@@ -57,13 +57,12 @@ func moonlight(height: Callable) -> void:
 	set_down("mouth_rhapis_pair",2.44,.50,.05,height,[-.22,.18],Vector2(1.1,.65))
 
 func stationer(height: Callable) -> void:
-	hang("mouth_lamp_stationer",5.30,3.25,.16,1.25)
-	hang("mouth_stationer_plate",7.90,2.60,.52)
-	set_down("mouth_white_pots",5.56,.44,.05,height,[-.20,.20],Vector2(1.,.55))
-	for ride: Array in [[6.78,.46,.36,"2f3336"],[7.30,.52,.28,"24282b"]]:
+	hang("mouth_lamp_stationer",6.05,3.16,.08)
+	set_down("mouth_white_pots",6.55,.74,.05,height,[-.35,.35],Vector2(1.35,.55))
+	for ride: Array in [[7.50,.40,.14,"0d0b0a"]]:
 		var turn: float = ride[2]
 		var y := ground(ride[0],ride[1],height)
-		gear.put("bike_city",Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(ride[0],y,ride[1])),str(ride[3]))
+		gear.put("mouth_bike_dark",Transform3D(wall.basis*Basis(Vector3.UP,turn),wall*Vector3(ride[0],y,ride[1])),str(ride[3]))
 		for d: float in [-.45,0.,.45]:
 			feet.append(wall*Vector3(ride[0]+d*cos(turn),y,ride[1]-d*sin(turn)))
 

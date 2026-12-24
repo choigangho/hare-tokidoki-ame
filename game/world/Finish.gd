@@ -2,7 +2,8 @@ class_name HareFinish extends RefCounted
 ## 마을 재질의 공통 마감. 구역 파일이 만든 재질을 그대로 두고, 화면에 나온 뒤 같은 기준을 덧입힌다.
 ## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
 ## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
-const SKY_CURVE := Vector3(.32,1.06,.72)
+# 하늘이 안 보이는 곳의 밝기. 낮과 밤
+const DAY_LOW := .32
 const NIGHT_LOW := .60
 const SHARED := "res://shaders/Finish.gdshaderinc"
 const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
@@ -33,8 +34,6 @@ var restore: Array = []
 # 반투명 골판과 그물의 낮 밝기
 var veils: Dictionary = {}
 var day := 1.
-# 하늘이 가린 자리의 밝기(Daylight.gdshaderinc 의 finish_sky_curve). 밤에는 아래 끝을 NIGHT_LOW 까지 올린다.
-var sky_low := SKY_CURVE.x
 # 비를 막지 않는 잎과 얇은 겹. 비를 가리는 지붕을 찾을 때 뺀다. 유리 지붕은 비를 막으므로 넣지 않는다.
 var airy: Array[GeometryInstance3D] = []
 # 지붕의 유리와 등이 비치는 바닥(StreetSlab.gdshader)
@@ -124,7 +123,6 @@ func set_sky(map: Texture3D,strength: float) -> void:
 		if map:
 			mat.set_shader_parameter("finish_sky",map)
 		mat.set_shader_parameter("finish_sky_on",strength)
-		mat.set_shader_parameter("finish_sky_curve",Vector3(sky_low,SKY_CURVE.y,SKY_CURVE.z))
 
 func undo() -> void:
 	set_day(1.)
@@ -210,11 +208,7 @@ func set_day(bright: float) -> void:
 	for mat: StandardMaterial3D in veils:
 		shine(mat)
 	# 눈이 어둠에 익어, 달그늘에 든 골목 바닥도 겨우 읽힌다.
-	var low := snappedf(lerpf(NIGHT_LOW,SKY_CURVE.x,smoothstep(.05,.30,day)),.01)
-	if low!=sky_low:
-		sky_low = low
-		for mat: ShaderMaterial in coated+shaded:
-			mat.set_shader_parameter("finish_sky_curve",Vector3(low,SKY_CURVE.y,SKY_CURVE.z))
+	RenderingServer.global_shader_parameter_set("wx_under",lerpf(NIGHT_LOW,DAY_LOW,smoothstep(.05,.30,day)))
 
 func shine(mat: StandardMaterial3D) -> void:
 	if veils[mat] is Color:
