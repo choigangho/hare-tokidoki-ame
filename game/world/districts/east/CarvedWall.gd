@@ -30,6 +30,8 @@ var flat := false
 ## 블록의 세로 줄눈이 줄마다 어긋나는 정도(0이면 위아래로 곧다)와, ashlar 줄눈이 기우는 정도
 var bond := .5
 var sway := Vector2(0.,1.)
+## 0보다 크면 점 색의 알파에 담 윗선에서 내려온 깊이를 담는다. 이 깊이(m)가 0, 윗선이 1이다. 녹물을 그리는 셰이더가 읽는다.
+var run_off := 0.
 ## 돌마다 다른 밝기의 폭
 var shade := Vector2(.82,1.08)
 ## 돌 둘레가 들쭉날쭉한 폭과, 앞면에 떼어 낸 자국이 파인 깊이. chip이 0이면 앞면은 매끈하게 부푼다.
@@ -102,7 +104,8 @@ func grime(q: Vector2) -> Color:
 # 점 셋이 모이면 바깥에서 보이는 차례로 넣는다.
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
 	var g := grime(q)
-	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
+	var wet := clampf(1.-(top_at(q.x)-q.y)/run_off,0.,1.) if run_off>0. else 1.
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
 	if held.size()<3:
 		return
 	if facing<0.:
@@ -146,15 +149,7 @@ func fill(size: float,corners := [],gap := .006,bulge := .034) -> void:
 			var left := []
 			for shape: PackedVector2Array in shapes:
 				left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
-			# 모서리돌에 깎여 ㄴ자로 남은 자리는 볼록한 돌 여럿으로 나눈다. 그대로 두면 뾰족하게 선다.
-			shapes = []
-			for shape: PackedVector2Array in left:
-				var clean := PackedVector2Array()
-				for q in shape:
-					if clean.is_empty() or (q.distance_to(clean[-1])>.012 and q.distance_to(clean[0])>.012):
-						clean.append(q)
-				if clean.size()>2:
-					shapes.append_array(Geometry2D.decompose_polygon_in_convex(clean))
+			shapes = left
 		for shape: PackedVector2Array in shapes:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				stone(inner,bulge)
@@ -221,7 +216,15 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 			var left := []
 			for shape: PackedVector2Array in shapes:
 				left.append_array(Geometry2D.clip_polygons(shape,PackedVector2Array([r.position,r.position+Vector2(r.size.x,0),r.end,r.position+Vector2(0,r.size.y)])))
-			shapes = left
+			# 모서리돌에 깎여 ㄴ자로 남은 자리는 볼록한 돌 여럿으로 나눈다. 그대로 두면 뾰족하게 선다.
+			shapes = []
+			for shape: PackedVector2Array in left:
+				var clean := PackedVector2Array()
+				for q in shape:
+					if clean.is_empty() or (q.distance_to(clean[-1])>.012 and q.distance_to(clean[0])>.012):
+						clean.append(q)
+				if clean.size()>2:
+					shapes.append_array(Geometry2D.decompose_polygon_in_convex(clean))
 		for shape: PackedVector2Array in shapes:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
 				# 모서리돌 옆에 남는 부스러기는 돌로 세우지 않고 틈으로 둔다.

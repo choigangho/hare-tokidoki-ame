@@ -719,10 +719,7 @@ func rail_edge() -> void:
 	# N326 찻집 화분. 양쪽 문 앞은 비워 둔다.
 	var planter := to_local(Vector3(144.69,4.02,-49.51))
 	for j in 5:
-		var crown := planter+Vector3(-.51+.25*cos(j*2.7),.54+.34*j,.18*sin(j))
-		for k in 5:
-			plant("shrub",crown+Vector3(.164*(k-2),.04*cos(k),0),.25-.019*j,j*1.71+k)
-		plant("fern",planter+Vector3(-.64+.21*j,-.13,.11),.32,j*2.)
+		plant("fern",planter+Vector3(-.64+.21*j,-.13,.11),.2+.04*(j%3),j*2.)
 	boundary(planter.x-.59,planter.z+.38,planter.x+.59,planter.z+.24)
 	bicycles(places,angles,["242632","333634","542e32","223448","616264"])
 	var pipes := {}

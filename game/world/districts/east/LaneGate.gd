@@ -190,15 +190,22 @@ func drain_tiles() -> void:
 			var y: float = ground.call(Vector2(at.x,at.z))
 			if not is_finite(y):
 				y = front_y(at.x)
-			solid("skin_paint",at.x,y+.012,at.z,.292,.034,.36,["5e3a34","553530","67423a","4f332f"][(k*3+i)%4],.006,Basis(u,Vector3.UP,n))
+			# 비탈을 따라 눕혀 덮개끼리 틈 없이 잇는다.
+			var gap := a.distance_to(c)/roundi(a.distance_to(c)/.30)
+			var ahead: float = ground.call(Vector2(at.x+u.x*.3,at.z+u.z*.3))
+			var behind: float = ground.call(Vector2(at.x-u.x*.3,at.z-u.z*.3))
+			var fall := (ahead-behind)/.6 if is_finite(ahead) and is_finite(behind) and absf(ahead-behind)<.2 else -.11
+			var lie := (u+Vector3.UP*fall).normalized()
+			var turn := Basis(lie,n.cross(lie),n)
+			solid("skin_paint",at.x,y+.020,at.z,gap-.004,.034,.36,["5a2d28","522a26","612f2a","4c2824"][(k*3+i)%4],.004,turn)
 			for j in 7:
 				var r := at+n*(-.15+j*.05)
-				solid("skin_paint",r.x,y+.031,r.z,.27,.008,.016,"6b453d",.002,Basis(u,Vector3.UP,n))
+				solid("skin_paint",r.x,y+.039,r.z,gap-.02,.008,.016,"663630",.002,turn)
 	var s := (FRONT[0] as Vector2).lerp(FRONT[1],.93)
 	var n := Vector3(.47,0,.882)
 	var foot := Vector3(s.x,14.55,-s.y)+n*.19
 	var head := Vector3(s.x,17.06,-s.y)+n*.075
-	pipe([head-n*.10,head,foot],.034,"4c4f52","steel",14,.05)
+	pipe([head-n*.10,head,foot],.034,"a9aba6","steel",14,.05)
 	for t: float in [.12,.55,.9]:
 		var p := head.lerp(foot,t)
 		solid("steel",p.x,p.y,p.z,.10,.028,.085,"3a3c3e",.003,Basis(Vector3(.882,0,-.47),Vector3.UP,n))
@@ -569,18 +576,24 @@ func creepers() -> void:
 	add_child(ivy)
 	ivy.leaves.rng.seed = 1040
 	var rng: RandomNumberGenerator = ivy.leaves.rng
-	var low_wall := [Vector2(340.6,176.98),Vector2(341.9,177.38),Vector2(343.4,177.56),Vector2(344.8,177.78),Vector2(345.62,177.90)]
-	for i in low_wall.size()-1:
-		var a: Vector2 = low_wall[i]
-		var c: Vector2 = low_wall[i+1]
-		var u := Vector3(c.x-a.x,0,-(c.y-a.y)).normalized()
-		for k in ceili(a.distance_to(c)/.075):
-			var t := (k+rng.randf())/ceili(a.distance_to(c)/.075)
-			var p := a.lerp(c,t)
-			for side: float in [1.,-1.]:
-				if rng.randf()>(.80 if side<0. else .92):
-					continue
-				var way := u.cross(Vector3.UP)*side
-				var turn := Basis(Vector3.UP.cross(way).normalized(),Vector3.UP,way)
-				ivy.tendril(ivy,Vector3(p.x,14.72-.05*maxf(0.,p.x-341.9)+rng.randf_range(-.04,.05),-p.y)+way*rng.randf_range(.02,.14),rng.randf_range(.30,.85),rng.randf()*TAU,true,turn)
+	# 두 단 담(HillEnd.gd)의 윗담 갓에서 양쪽으로 늘어지고, 아랫담에는 드문드문 내려온다.
+	var rows := [[[Vector2(341.45,176.30),Vector2(343.6,176.66),Vector2(345.58,177.04)],[15.42,15.36,15.22],.050,.62,.95,.20,.62,.20],
+		[[Vector2(341.95,177.36),Vector2(343.4,177.54),Vector2(345.55,177.88)],[14.54,14.44,14.12],.085,.75,0.,.15,.55,.02]]
+	for row: Array in rows:
+		for i in row[0].size()-1:
+			var a: Vector2 = row[0][i]
+			var c: Vector2 = row[0][i+1]
+			var u := Vector3(c.x-a.x,0,-(c.y-a.y)).normalized()
+			var count := ceili(a.distance_to(c)/float(row[2]))
+			for k in count:
+				var t := (k+rng.randf())/count
+				var p := a.lerp(c,t)
+				# 덩어리져 자란다.
+				var thick := .55+.45*sin(p.x*4.3+1.)*sin(p.x*1.7)
+				for side: float in [1.,-1.]:
+					if rng.randf()>float(row[4] if side>0. else row[3]*thick*1.5):
+						continue
+					var way := u.cross(Vector3.UP)*side
+					var turn := Basis(Vector3.UP.cross(way).normalized(),Vector3.UP,way)
+					ivy.tendril(ivy,Vector3(p.x,lerpf(row[1][i],row[1][i+1],t)+rng.randf_range(-.03,.04),-p.y)+way*(float(row[7])+rng.randf_range(.0,.05)),rng.randf_range(row[5],row[6]),rng.randf()*TAU,true,turn)
 	ivy.finish_bank()

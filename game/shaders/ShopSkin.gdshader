@@ -179,7 +179,7 @@ void fragment() {
 				seen = mix(seen,mix(vec3(.16,.14,.115),vec3(.84,.87,.86),glass)*sky_glow+vec3(1.,.80,.55)*2.2*tubes,smoothstep(.02,.12,way.y));
 			}
 			float face = clamp(dot(to_eye,out_way),0.,1.);
-			EMISSION = seen*(.07+.93*pow(1.-face,5.))*3.2*(1.-soil*.7);
+			EMISSION = seen*(.07+.93*pow(1.-face,5.))*2.7*(1.-soil*.7);
 			shine = .25;
 		}
 	} else if (kind==9) {

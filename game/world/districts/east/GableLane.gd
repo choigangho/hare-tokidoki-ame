@@ -749,8 +749,9 @@ func joint(a: Vector2,c: Vector2) -> void:
 
 # --- 검은 철망 ------------------------------------------------------------------
 
-func mesh_fences(fences: Array) -> void:
+func mesh_fences(all: Array) -> void:
 	world_frame()
+	var fences := all.map(func(item: Array) -> Array: return [before_ivy_wall(item[0]),item[1]])
 	for item: Array in fences:
 		if not item[1]:
 			continue
@@ -773,6 +774,18 @@ func mesh_fences(fences: Array) -> void:
 	close("MeshNet_")
 	for node: MeshInstance3D in find_children("MeshNet_*","MeshInstance3D",true,false):
 		node.visibility_range_end = 60.
+
+# 철망은 두 단 담(HillEnd.gd)이 서는 자리 앞에서 끝난다(N101).
+func before_ivy_wall(path: PackedVector3Array) -> PackedVector3Array:
+	const END := 341.45
+	var kept := PackedVector3Array()
+	for i in path.size():
+		var past := path[i].x>END and path[i].x<346. and absf(path[i].z+177.2)<1.6
+		if i>0 and past!=(path[i-1].x>END) and absf(path[i].z+177.2)<1.6:
+			kept.append(path[i-1].lerp(path[i],(END-path[i-1].x)/(path[i].x-path[i-1].x)))
+		if not past:
+			kept.append(path[i])
+	return kept
 
 # 윗단이 삼각으로 접힌 용접 철망 한 칸
 func net(a: Vector3,c: Vector3) -> void:

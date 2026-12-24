@@ -198,6 +198,7 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
 		var q_top: Vector3 = q+Vector3.UP*tall[i+1]
 		for v: Vector3 in [p,q,q_top,p,q_top,p_top]:
 			flat.add_vertex(v)
+	bolts(line,foot,title)
 	var shade := MeshInstance3D.new()
 	shade.name = title+"Shade"
 	shade.mesh = flat.commit()
@@ -206,6 +207,35 @@ func wave_fence(line: Array,foot: Array,tall: Array,title: String) -> void:
 	shade.material_override = plain
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shade)
+
+# 골판 밑동을 붙든 둥근 못머리. 45 cm쯤마다 하나다.
+func bolts(line: Array,foot: Array,title: String) -> void:
+	var dome := SphereMesh.new()
+	dome.radius = .017
+	dome.height = .022
+	dome.radial_segments = 10
+	dome.rings = 5
+	var tool := SurfaceTool.new()
+	for i in line.size()-1:
+		var a: Vector2 = line[i]
+		var c: Vector2 = line[i+1]
+		var u := (c-a).normalized()
+		var out := Vector3(u.y,0,u.x)
+		var n := int(a.distance_to(c)/.45)
+		for k in n:
+			var t := (k+.5)/n
+			var p := a.lerp(c,t)
+			var turn := Basis(Vector3(u.x,0,-u.y),out,Vector3.UP)
+			tool.append_from(dome,0,Transform3D(turn,Vector3(p.x,lerpf(foot[i],foot[i+1],t)+.075+.012*sin(k*2.7),-p.y)+out*.018))
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color("6f665e")
+	skin.roughness = .5
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	node.name = title+"Bolts"
+	node.mesh = tool.commit()
+	node.material_override = skin
+	add_child(node)
 
 func nook_at(a: float,s: float) -> Vector2:
 	return NOOK+Vector2(.9075,.42)*a+NOOK_UP*s
@@ -253,6 +283,54 @@ func nook_steps() -> void:
 		gear.pipe([p,p+Vector3.UP*.88],.021,"8f9291",false)
 	gear.pipe([a+Vector3.UP*.88,c+Vector3.UP*.88],.024,"8f9291",false)
 
+# 녹물이 흘러내리는 가장 긴 거리(m)
+const STAIN_DEEP := .9
+const STONE_STAIN := """shader_type spatial;
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D dents : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float dent_depth = 1.;
+uniform vec2 uv_scale = vec2(1.);
+uniform vec3 tint = vec3(1.);
+varying vec3 stain_at;
+float stain_hash(vec2 p) {
+	p = fract(p*vec2(.1031,.1030));
+	p += dot(p,p.yx+33.33);
+	return fract((p.x+p.y)*p.x*7.13);
+}
+float stain_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p-i;
+	f = f*f*(3.-2.*f);
+	return mix(mix(stain_hash(i),stain_hash(i+vec2(1.,0.)),f.x),mix(stain_hash(i+vec2(0.,1.)),stain_hash(i+1.),f.x),f.y);
+}
+void vertex() {
+	stain_at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
+void fragment() {
+	vec2 at = UV*uv_scale;
+	vec3 col = texture(skin,at).rgb*tint*pow(COLOR.rgb,vec3(2.2));
+	float down = (1.-COLOR.a)*.9;
+	vec2 q = vec2(stain_at.x-stain_at.z*.6,stain_at.y)+100.;
+	float broad = stain_noise(q*vec2(1.7,.6));
+	float fine = stain_noise(q*vec2(17.,2.2))*.6+stain_noise(q*vec2(41.,6.))*.4;
+	float spot = stain_noise(q*23.)*.55+stain_noise(q*57.)*.45;
+	// 갓 바로 밑은 띠로 번지고, 군데군데 가는 줄기로 더 흘러내린다.
+	float reach = .04+.24*broad*broad+.10*fine;
+	float band = (1.-smoothstep(reach*.35,reach,down))*smoothstep(.22,.62,broad*.7+fine*.45);
+	float trail = smoothstep(.60,.78,fine)*smoothstep(.45,.72,broad)*(1.-smoothstep(.15,.85,down));
+	float rust = clamp(max(band*.85,trail*.6)*(.55+.75*spot),0.,.9);
+	float light = dot(col,vec3(.3,.6,.1));
+	col = mix(col,vec3(.86,.40,.20)*(light*.62+.012),rust);
+	// 볕이 덜 드는 자리에 얼룩덜룩하게 앉은 검은 돌이끼
+	float moss = smoothstep(.54,.70,stain_noise(q*3.1+40.)*.62+spot*.38);
+	col *= mix(vec3(1.),vec3(.50,.51,.49),moss*.62);
+	ALBEDO = col;
+	ROUGHNESS = .9;
+	SPECULAR = .35;
+	NORMAL_MAP = texture(dents,at).rgb;
+	NORMAL_MAP_DEPTH = dent_depth;
+}
+"""
 # 크게 깎은 화강암을 줄눈 없이 맞춰 쌓은 석축. rough이면 크기가 섞인 막돌을 시멘트로 메운다.
 func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,title: String,near := [],rough := false) -> void:
 	var face := CarvedWall.new(line,low,high,-1.,lean,seed_index,.16,near)
@@ -265,20 +343,39 @@ func cut_stones(line: Array,low: Array,high: Array,lean: float,seed_index: int,t
 		face.tones = ["a89a80","9c927e","b3a68a","8f897c","a9987a"]
 		face.mortar = .55
 		face.mud = Color(.52,.49,.42)
+	# 갓을 얹지 않은 담에는 녹물이 흐르지 않는다.
+	face.run_off = 0. if rough else STAIN_DEEP
 	face.backing()
 	if rough:
 		face.fill(.40,[],.014,.030)
 	else:
 		face.ashlar(.66,.44,.005,.040)
 	face_up(face,title)
+	var stones := get_child(-1) as MeshInstance3D
+	var grit := stones.material_override as StandardMaterial3D
 	if HareScans.ready(["step_granite"]):
 		# 떼어 낸 화강암의 결. 색은 돌마다의 점 색이 정하고 스캔의 어두운 바탕만 끌어올린다.
-		var grit := HareScans.skin("step_granite",1.7)
+		grit = HareScans.skin("step_granite",1.7)
 		grit.albedo_color = Color(1.80,1.86,1.94)
 		grit.vertex_color_use_as_albedo = true
 		grit.vertex_color_is_srgb = true
 		grit.normal_scale = 1.5
-		(get_child(-1) as MeshInstance3D).material_override = grit
+		stones.material_override = grit
+	if not rough:
+		stones.material_override = stained(grit)
+
+# 돌 재질에 갓 밑에서 번진 녹물과 검은 돌이끼를 더한다. 그림과 요철은 받은 재질의 것을 그대로 쓴다.
+func stained(from: StandardMaterial3D) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = STONE_STAIN
+	var skin := ShaderMaterial.new()
+	skin.shader = shader
+	skin.set_shader_parameter("skin",from.albedo_texture)
+	skin.set_shader_parameter("dents",from.normal_texture)
+	skin.set_shader_parameter("dent_depth",from.normal_scale)
+	skin.set_shader_parameter("uv_scale",Vector2(from.uv1_scale.x,from.uv1_scale.y))
+	skin.set_shader_parameter("tint",Vector3(from.albedo_color.srgb_to_linear().r,from.albedo_color.srgb_to_linear().g,from.albedo_color.srgb_to_linear().b))
+	return skin
 
 # 돌 위에 손으로 바른 시멘트 갓. 아랫선이 돌을 따라 들쭉날쭉하고, 쇠기둥에서 흐른 녹과 금이 있다.
 func cement_cap(line: Array,base: Array,tall: float,wide: float,title: String) -> void:
@@ -315,7 +412,9 @@ func cement_cap(line: Array,base: Array,tall: float,wide: float,title: String) -
 				back += .014*noise.get_noise_2d(s*7.,v*5.+20.)
 				var spot := p+into*back
 				var tone := .86+.16*noise.get_noise_2d(s*4.,v*3.)-.28*split*(1. if j<4 else .4)-.18*(1.-v)
-				var iron: float = rust*[.9,.8,.5,.35,.3,.1][j]*.55
+				# 돌과 만나는 아랫선을 따라 녹이 길게 배어 있다.
+				var seep: float = [1.,1.,.30,0.,0.,0.][j]*smoothstep(-.30,.12,noise.get_noise_1d(s*1.3+300.))
+				var iron: float = maxf(rust*[.9,.8,.5,.35,.3,.1][j]*.55,seep*.85)
 				tool.set_color(Color(tone,tone*.985,tone*.95).lerp(Color(.42,.24,.15),iron))
 				tool.set_uv(Vector2(s,-high-(wide if j==ROWS-1 else 0.)))
 				tool.add_vertex(Vector3(spot.x,high,-spot.y))
@@ -332,7 +431,7 @@ func cement_cap(line: Array,base: Array,tall: float,wide: float,title: String) -
 	skin.normal_scale = .8
 	if HareScans.ready(["aggregate"]):
 		skin = HareScans.skin("aggregate",.75)
-		skin.albedo_color = Color(.98,1.0,.93)
+		skin.albedo_color = Color(1.0,1.05,1.07)
 		skin.normal_scale = .7
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
