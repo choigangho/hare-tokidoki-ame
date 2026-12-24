@@ -326,7 +326,7 @@ func apply() -> void:
 	if film:
 		film.set_shader_parameter("sun_ray",toward(s.up,s.way))
 		film.set_shader_parameter("sun_strength",clampf((s.power/(HareLook.AIR[0][3] if town.fresh_look else 1.)-.6)*.55,0.,1.))
-		film.set_shader_parameter("wide_shade",s.shade)
+		film.set_shader_parameter("wide_shade",0. if HareLook.deep and town.fresh_look else s.shade)
 		film.set_shader_parameter("haze",s.haze if moods.haze else 0.)
 		film.set_shader_parameter("haze_tint",s.haze_tint)
 		film.set_shader_parameter("haze_most",s.haze_most)
