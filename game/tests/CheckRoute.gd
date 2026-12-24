@@ -839,8 +839,8 @@ func check_ridge_forks() -> void:
 
 func check_rail_wires() -> void:
 	var lines := town.get_node_or_null("RailWires") as MeshInstance3D
-	if not lines or lines.get_meta("original_spans",0)!=383:
-		push_error("[town] 건널목 전선 토막 누락")
+	if not lines or lines.get_meta("original_spans",0)!=339:
+		push_error("[town] 건널목 전선 토막 누락 %d"%(lines.get_meta("original_spans",0) if lines else -1))
 		failed = true
 		return
 	var data := lines.mesh.surface_get_arrays(0)
@@ -862,7 +862,19 @@ func check_track_posts() -> void:
 			push_error("[town] 선로 옆 전봇대 충돌 누락 "+str(foot))
 			failed = true
 	town.walker.foot_y = before
-	var crossing := false
+	# 큰길 건널목의 경보기 넷과 차단기 넷은 railway/Crossing.gd 가 세운다.
+	var crossing := town.has_node("Crossing")
+	for at: Vector2 in [HareCrossing.MAST,HareCrossing.FAR_MAST]:
+		var spot := HareCrossing.world_at(at.x,at.y)
+		town.walker.foot_y = 3.5
+		if not town.walker.near_obstacle(Vector2(spot.x,spot.z)):
+			push_error("[town] 큰 건널목 전차선 기둥 충돌 누락 "+str(spot))
+			failed = true
+	town.walker.foot_y = before
+	for item: Array in HareCrossing.LIGHTS+HareCrossing.GATES:
+		var foot := HareCrossing.world_at(item[0].x,item[0].y,item[1])
+		if not town.walker.lamp_posts.has(foot):
+			crossing = false
 	for node in town.get_children():
 		if not node is MeshInstance3D or not node.mesh is ArrayMesh:
 			continue
@@ -883,10 +895,8 @@ func check_track_posts() -> void:
 					push_error("[town] 선로 옆 전봇대의 이전 도색 잔여 "+str(a))
 					failed = true
 					return
-				if a.x>180. and a.x<190. and a.z< -59. and a.z> -68. and a.y>5.8:
-					crossing = true
 	if not crossing:
-		push_error("[town] 건널목 위쪽 도색 누락")
+		push_error("[town] 건널목 경보기·차단기 충돌 누락")
 		failed = true
 	elif not failed:
 		print("[town] 선로 옆 전봇대 3곳 충돌·도색과 건널목 표시 확인 통과")
@@ -7484,9 +7494,10 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 23개와 큰길 보도의 전차선 기둥 둘(N264·N193), 큰길 동쪽 선로 북편의 하나(N158·N164)
-	if posts.size()!=26:
-		push_error("[town] 역 구내 지지대 누락")
+	# 역 구내 21개, 큰길 보도의 전차선 기둥 둘(N264·N193), 큰길 동쪽 선로 북편의 하나(N158·N164).
+	# 큰 건널목의 둘은 Crossing.gd 가 세운다.
+	if posts.size()!=24:
+		push_error("[town] 역 구내 지지대 누락 %d"%posts.size())
 		failed = true
 		return
 	for post in posts:
@@ -7550,10 +7561,13 @@ func check_train() -> void:
 			push_error("[town] 열차 통과 후 건널목 열림 실패")
 			failed = true
 	# N314. 열차가 지나간 뒤 보호판은 남고 차단봉 안쪽 양 끝은 열린다.
-	for side: float in [-1.,1.]:
-		var p := Vector2(rail.CENTERS[0].x,rail.CENTERS[0].z)
-		var guard := p+Vector2(rail.GUARD_X*side,rail.GUARD_Z).rotated(-rail.ANGLES[0])
-		var lane := p+Vector2(rail.WIDTH[0]*side,rail.GUARD_Z).rotated(-rail.ANGLES[0])
+	for i in 2:
+		var ends: Array = HareCrossing.GUARDS[i]
+		var middle: Vector2 = (ends[0]+ends[1])*.5
+		var guard3 := HareCrossing.world_at(middle.x,middle.y)
+		var lane3 := HareCrossing.world_at([-4.4,4.1][i],-2.9)
+		var guard := Vector2(guard3.x,guard3.z)
+		var lane := Vector2(lane3.x,lane3.z)
 		if not rail.blocks(guard) or rail.blocks(lane):
 			push_error("[town] 건널목 보호판과 열린 차단기 사이 통로 확인")
 			failed = true

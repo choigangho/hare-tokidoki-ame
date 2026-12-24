@@ -8,8 +8,14 @@ const CEDAR := "926042"
 const BLUE := "29465a"
 const STONE := "999183"
 const BRASS := "b39260"
+const MORTAR := "cbcac5"
+const CREAM := "d2c19c"
+const GLASS := "363c42"
+const CURTAIN := "a9aaa3"
+const RAIL := "6d6f6c"
 const COLUMNS := [-7.1,-2.55,2.57,7.71,12.94,18.94]
 var pipes := {}
+var cement: Texture2D
 
 static func blocked(at: Vector2) -> bool:
 	var d := Vector3(at.x,0,at.y)-BASE
@@ -32,10 +38,23 @@ static func blocked(at: Vector2) -> bool:
 func part_material(tint: String) -> Material:
 	if tint in [BEAM,CEDAR]:
 		return joinery(tint)
+	if tint in [GLASS,CURTAIN]:
+		var pane := super.part_material(tint) as StandardMaterial3D
+		pane.roughness = .16
+		return pane
+	if tint in [MORTAR,CREAM] and cement:
+		var wall := super.part_material(tint) as StandardMaterial3D
+		wall.albedo_texture = cement
+		wall.albedo_color = Color(tint)*Color(1.30,1.36,1.50)
+		wall.uv1_triplanar = true
+		wall.uv1_world_triplanar = true
+		wall.uv1_scale = Vector3.ONE*.31
+		return wall
 	return super.part_material(tint)
 
-func build(wood: Texture2D) -> void:
+func build(wood: Texture2D,concrete: Texture2D = null) -> void:
 	timber = wood
+	cement = concrete
 	load_type()
 	transform = Transform3D(Basis(RIGHT,Vector3.UP,FACE),BASE)
 	# 보도에서 54cm 높은 미닫이. 맨 위 디딤판이 문턱까지 들어간다.
@@ -114,6 +133,7 @@ func build(wood: Texture2D) -> void:
 		pot.visibility_range_end = 55.
 		add_child(pot)
 	station_front()
+	arcade()
 	finish_parts()
 	finish_tubes(pipes)
 
@@ -132,23 +152,83 @@ func closed_shop(wood: Texture2D,font: FontFile) -> void:
 		piece(Vector3(-.367,.62+i*2.14,.146),Vector3(5.32,.061,.085),"565758")
 	finish_parts()
 
-# N377에서 전봇대 너머로 보이는 상층부. B2427 길 쪽 선에 맞추고 옆 골목은 비운다.
+# 알루미늄 창 한 틀. 젖빛 커튼을 친 짝과 어두운 짝이 섞인다.
+func sash(at: Vector3,extent: Vector2,panes: int,shut: int) -> void:
+	piece(at,Vector3(extent.x+.10,extent.y+.10,.09),"8f9291")
+	var unit := extent.x/panes
+	for i in panes:
+		var x := at.x+(i-(panes-1)*.5)*unit
+		var out := .052+.022*(i%2)
+		piece(Vector3(x,at.y,at.z+out-.012),Vector3(unit-.05,extent.y-.07,.02),CURTAIN if (shut>>i)%2 else GLASS)
+		for side: float in [-.5,.5]:
+			piece(Vector3(x+side*(unit-.012),at.y,at.z+out),Vector3(.038,extent.y,.034),"b9bab5")
+			piece(Vector3(x,at.y+side*(extent.y-.036),at.z+out),Vector3(unit,.036,.034),"b9bab5")
+	piece(at+Vector3(0,-extent.y*.5-.075,.07),Vector3(extent.x+.20,.05,.17),"a6a49b")
+
+# 옥상 가장자리의 가는 쇠 난간
+func roof_rail(a: Vector3,b: Vector3) -> void:
+	var n := maxi(2,roundi(a.distance_to(b)/1.25))
+	for i in n+1:
+		var p := a.lerp(b,float(i)/n)
+		tube(pipes,p+Vector3.UP*.44,.017,.88,RAIL)
+	for h: float in [.46,.88]:
+		span(a+Vector3.UP*h,b+Vector3.UP*h,.03,.03,RAIL)
+
+# N312·N319·N314에서 길 건너로 보이는 3층 두 채. 회색 집은 B2427, 크림색 집은 과자점 위층(B2424)이다.
 func station_front() -> void:
-	for i in 4:
-		var y := 7.18+i*2.65
-		piece(Vector3(-7.78,y,-3.61),Vector3(6.12,2.66,5.81),"8b5944")
-		for j in 3:
-			var x := -9.78+2.*j
-			piece(Vector3(x,y,-.68),Vector3(1.69,1.94,.14),"4a3f3a")
-			piece(Vector3(x,y,-.59),Vector3(1.48,1.81,.08),"403d3c")
-			piece(Vector3(x,y,-.52),Vector3(.065,1.81,.09),"af9781")
-			piece(Vector3(-4.71,y,-5.53+j*1.92),Vector3(.09,1.41,1.17),"493e38")
-		piece(Vector3(-4.36,y-1.32,-3.68),Vector3(.86,.19,5.53),"be8963")
-		piece(Vector3(-3.99,y-.81,-3.68),Vector3(.14,.93,5.53),"91573c")
-		piece(Vector3(-7.78,y-1.31,-.31),Vector3(6.33,.24,1.13),"e0b388")
-		piece(Vector3(-7.78,y-.81,.21),Vector3(6.33,.91,.13),"aa694a")
-		piece(Vector3(-7.78,y-.32,.21),Vector3(6.4,.075,.17),"e6c7a1")
-	piece(Vector3(-7.78,16.55,-3.25),Vector3(6.49,.28,7.21),"b17c5f")
+	const L := -11.0
+	const R := -3.58
+	const TOP := 10.25
+	var mid := (L+R)*.5
+	var wide := R-L
+	piece(Vector3(mid,(TOP+3.4)*.5,-2.75),Vector3(wide,TOP-3.4,5.7),MORTAR)
+	piece(Vector3(mid,TOP+.05,-2.75),Vector3(wide+.12,.12,5.82),"8d8b84")
+	# 층 사이의 얕은 띠와 3층 창 넷, 2층 창 셋
+	piece(Vector3(mid,6.42,.115),Vector3(wide,.09,.05),"a29f97")
+	for x: float in [L+2.05,L+5.25]:
+		sash(Vector3(x,7.85,.12),Vector2(1.72,1.62),2,1 if x<-7. else 3)
+		sash(Vector3(x,5.12,.12),Vector2(1.72,1.10),2,2)
+	# 아파트 쪽 옆벽은 작은 창 하나뿐이다.
+	piece(Vector3(L-.02,7.7,-3.9),Vector3(.09,.72,.92),"8f9291")
+	piece(Vector3(L-.06,7.7,-3.9),Vector3(.03,.62,.82),GLASS)
+	# 옥상의 계단실과 물탱크 칸
+	piece(Vector3(L+1.45,TOP+.92,-4.2),Vector3(2.5,1.75,2.6),MORTAR)
+	piece(Vector3(L+1.45,TOP+1.83,-4.2),Vector3(2.66,.09,2.76),"8d8b84")
+	piece(Vector3(R-1.75,TOP+.78,-2.1),Vector3(3.1,1.45,3.2),MORTAR)
+	piece(Vector3(R-1.75,TOP+1.55,-2.1),Vector3(3.32,.11,3.42),"5e5852")
+	roof_rail(Vector3(L+.12,TOP+.1,-.05),Vector3(R-.12,TOP+.1,-.05))
+	roof_rail(Vector3(L+.12,TOP+.1,-.05),Vector3(L+.12,TOP+.1,-2.8))
+	# 텔레비전 안테나
+	var mast := Vector3(L+1.2,TOP+1.85,-3.9)
+	tube(pipes,mast+Vector3.UP*.95,.018,1.9,RAIL)
+	for h: float in [1.35,1.8]:
+		span(mast+Vector3(-.55,h,0),mast+Vector3(.55,h,0),.018,.018,RAIL)
+		for i in 7:
+			var x := -.5+i/6.
+			span(mast+Vector3(x,h,-.28),mast+Vector3(x,h,.28),.010,.010,RAIL)
+	for x: float in [L+.22,R-.18]:
+		tube(pipes,Vector3(x,6.7,.17),.042,6.0,"8b8a83")
+		for i in 4:
+			tube(pipes,Vector3(x,4.6+1.45*i,.17),.053,.05,RAIL)
+	piece(Vector3(L+3.65,4.98,.34),Vector3(.78,.56,.30),"c9c7bd")
+	piece(Vector3(L+3.55,4.98,.495),Vector3(.44,.44,.02),"6f716f")
+	# 크림색 집. 3층의 긴 가로창과 2층의 어두운 띠창, 앞이 조금 높은 난간벽
+	const ROOF := 9.15
+	piece(Vector3(-.27,(ROOF+4.93)*.5,-3.9),Vector3(6.46,ROOF-4.93,8.06),CREAM)
+	piece(Vector3(-.27,ROOF+.05,-3.9),Vector3(6.6,.13,8.2),"9c8f78")
+	piece(Vector3(-.27,6.42,.18),Vector3(6.46,.11,.15),"b3a484")
+	sash(Vector3(.15,7.52,.15),Vector2(4.3,.86),5,0b01001)
+	piece(Vector3(.15,8.06,.29),Vector3(4.62,.05,.36),"8c8069")
+	sash(Vector3(-.05,5.68,.15),Vector2(4.7,.80),5,0b10010)
+	piece(Vector3(-.05,6.19,.33),Vector3(5.0,.055,.44),"8c8069")
+	tube(pipes,Vector3(2.75,6.8,.20),.040,3.7,"8b8068")
+	roof_rail(Vector3(-3.3,ROOF+.1,-.05),Vector3(2.8,ROOF+.1,-.05))
+	roof_rail(Vector3(2.8,ROOF+.1,-.05),Vector3(2.8,ROOF+.1,-6.4))
+	piece(Vector3(-1.9,ROOF+.62,-4.9),Vector3(1.9,1.1,2.1),CREAM)
+	piece(Vector3(-1.9,ROOF+1.2,-4.9),Vector3(2.06,.08,2.26),"9c8f78")
+
+# 길가 차양과 그 아래 가게 앞
+func arcade() -> void:
 	# 보행선과 골목 입구를 피해서 바깥쪽에만 기둥을 둔다.
 	piece(Vector3(6.1,3.64,1.19),Vector3(26.7,.18,3.04),"786c61")
 	piece(Vector3(6.1,4.06,2.66),Vector3(26.7,1.05,.14),"e0cfb7")

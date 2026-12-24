@@ -660,6 +660,7 @@ func _ready() -> void:
 			add_child(port_mirror)
 			port_mirror.build(camera,Vector3(8.52,60.97,-195.91),-2.36)
 		var west_avenue := preload("res://world/roads/WestAvenue.gd").new()
+		west_avenue.road_material = village.finish("Paving")
 		west_avenue.name = "WestAvenue"
 		add_child(west_avenue)
 		west_avenue.build(world.roads,walker,village.surfaces.get("Asphalt031"))
@@ -694,7 +695,7 @@ func _ready() -> void:
 		station_stop.build(village.surface_texture("Wood098"))
 		var shore_row := preload("res://world/districts/harbor/ShoreRow.gd").new()
 		add_child(shore_row)
-		shore_row.build(village.surface_texture("Wood098"))
+		shore_row.build(village.surface_texture("Wood098"),village.surface_texture("Concrete048"))
 		var sail_shop := preload("res://world/districts/harbor/ShoreRow.gd").new()
 		add_child(sail_shop)
 		sail_shop.closed_shop(shore_row.timber,shore_row.typeface)
@@ -1064,6 +1065,11 @@ func _ready() -> void:
 		add_child(supports)
 		supports.gantry(world)
 		walker.lamp_posts.append_array(supports.station_posts)
+		var big_crossing := HareCrossing.new()
+		add_child(big_crossing)
+		big_crossing.build(world,village.ballast_texture(),[village.surfaces.get("Asphalt031"),village.surface_texture("Concrete048")])
+		big_crossing.feeders(supports.west_arm)
+		walker.lamp_posts.append_array(big_crossing.feet)
 		walker.railway = preload("res://world/railway/Railway.gd").new()
 		add_child(walker.railway)
 		walker.railway.build(world)
@@ -1692,6 +1698,8 @@ func load_street(file: String,finish: RailFinish = null) -> void:
 			continue
 		var desc: GLTFMesh = state.get_meshes()[idx]
 		var src := desc.mesh.get_mesh()
+		if file.begins_with("finish"):
+			src = HareCrossing.clear(src)
 		var node := MeshInstance3D.new()
 		node.mesh = PowerLine.track_mesh(src,wires) if file.begins_with("finish") else src
 		if finish:

@@ -749,6 +749,7 @@ import street_rear_shop  # noqa: E402,F401  같은 골목의 차양과 칠판, �
 import street_bridge  # noqa: E402,F401  육교 가운데와 북쪽 끝의 길가
 import street_bridge_back  # noqa: E402,F401  같은 구간의 집 뒷면과 계단 밑
 import street_tea  # noqa: E402,F401  찻집 뒷벽 밑의 화분과 통
+import street_crossing  # noqa: E402,F401  서부 큰 건널목
 
 
 def main():
