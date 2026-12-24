@@ -68,6 +68,8 @@ func build(key: String) -> bool:
 		if node.name==&"Door":
 			door = node
 	put("range",Vector3(facts.range[0],facts.range[1],facts.range[2]))
+	if facts.has("probe"):
+		echoes(base)
 	if facts.kind=="school":
 		school_windows()
 	else:
@@ -95,8 +97,6 @@ func build(key: String) -> bool:
 		put("hatch",Vector4(side[0],side[1],side[2],side[3]))
 		put("nook",Vector4(nook[0],nook[1],nook[2],nook[3]))
 		put("high",Vector4(0,0,facts.top,1))
-		if facts.has("probe"):
-			echoes(base)
 		if facts.kind=="gym":
 			hall_lights()
 	return true

@@ -433,7 +433,7 @@ void fragment() {
 		// 손이 닿고 먼지가 앉은 자리마다 윤기가 다르다
 		float film = cloud(uv*vec2(4.3,5.1)+spot.yz*.7);
 		soft += .06*smoothstep(.42,.75,film)*(1.-metal*.5);
-		shine *= 1.-.30*smoothstep(.45,.80,film);
+		shine *= 1.-.22*smoothstep(.45,.80,film);
 	}
 	vec4 lamp = lamps(spot);
 	vec2 at = UV2;
@@ -469,7 +469,11 @@ void fragment() {
 			edge *= 1.-.60*smoothstep(.12,.50,soft);
 		// 어두운 틈에서는 비침도 죽는다.
 		float open = smoothstep(.0,.05,dot(d+t+s,vec3(.33))+r);
-		vec3 seen = mirror(spot,ray,soft)*open*shine;
+		vec3 seen = mirror(spot,ray,soft);
+		// 개수대 안처럼 제 벽이 비치는 쇠는 큐브맵의 먼 마루 대신 고른 방 빛을 받는다
+		if(probed && !shop)
+			seen = max(seen,(day*.085+tube*lamps(spot).x*.095)*metal);
+		seen *= open*shine;
 		color = color*(1.-.62*metal)+seen*mix(vec3(.045+.75*edge),base*1.9+.10*edge,metal);
 	}
 	if(kind==23) {
