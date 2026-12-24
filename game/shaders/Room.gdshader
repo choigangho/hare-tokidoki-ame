@@ -128,7 +128,7 @@ float bumps(vec2 uv,float px) {
 	if(kind==17)
 		return fine(uv,px,.006)*.30;
 	if(kind==19 || kind==20)
-		return fine(uv,px,.012)*.030+fine(uv,px,.06)*.012;
+		return fine(uv,px,.012)*.030+fine(uv,px,.06)*.003;
 	if(kind==25)
 		return fine(uv,px,.034)*.20+fine(uv,px,.011)*.15;
 	if(kind==18)
@@ -454,7 +454,11 @@ void fragment() {
 	shine *= glint;
 	if(shine>.001) {
 		vec3 look = normalize(spot-eye);
-		vec3 m = n;
+		// 칠한 벽의 잔 굴곡은 비침을 흩뜨릴 뿐 반짝이는 알갱이가 되지 않는다
+		bool coat = relit && (kind==4 || kind==7 || kind==16);
+		vec3 m = coat ? normalize(mix(flat_n,n,.22)) : n;
+		if(coat)
+			soft += .10;
 		if(kind==5 || kind==2)
 			m = normalize(n+vec3(noise(spot.xz*2.7)-.5,0.,noise(spot.zx*2.7+4.)-.5)*.009);
 		if(relit && kind==5)

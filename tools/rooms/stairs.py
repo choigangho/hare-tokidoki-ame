@@ -7,6 +7,7 @@ import numpy as np
 from kit import linear
 from science import CREAM,DADO,CEIL,OAK,DARK,PALE,STEEL,GREY,SUN,OUT,SEATS,bump,away,dirt_wall,row,wall_x,sashes,frames,stool,desk,chair,umbrella,plant,cabinet,shelf,telescope,globe
 
+DENSITY = 30.
 BASE = 24.06                             # 1층 마루의 세계 높이
 FLOOR = [0.,3.04,6.64,10.24]
 TOP = [2.72,3.0,3.0,3.0]                 # 층마다 마루에서 천장까지
