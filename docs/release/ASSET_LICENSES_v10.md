@@ -78,6 +78,33 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 `assets/textures/cc0/`: Bricks113A, Concrete034, Concrete048, CorrugatedSteel005, Ground037, Metal064, Plaster001, RoofingTiles013A, Wood098, WoodSiding009(10벌 저장소에 있음, 나머지는 `tools/style/fetch_cc0.py` 로 받던 것).
 전부 CC0(https://docs.ambientcg.com/license/). game10 코드가 `textures/cc0` 를 읽지 않으므로 출시 판 크레딧에는 불필요. 쓰게 되면 이 표에 올림.
 
+### 2-5. 본편이 쓰는 메가스캔 (2026-12-24)
+
+약관 전문을 팹 페이지(https://www.fab.com/eula, 2024-10-01 판)에서 읽고 확인한 것이다. 법률 자문은 아니다.
+
+- 다른 엔진에서 써도 되고, 게임에 넣어 팔아도 된다. 크레딧 의무는 없다.
+- 원본만 따로 나누는 것은 안 된다. 함께 만드는 사람끼리는 비공개로 나눌 수 있고, 필요가 끝나면 그 사람은 지워야 한다(5조).
+- 🟡 게임을 받은 사람이 재질과 모형을 꺼내 쓰지 못하게 막아야 한다(4조 c). 고도의 `.pck`는 도구로 풀리므로 **출시 전에 암호화 등 방법을 정한다.** 네코코야 동작과 같은 숙제다.
+- GPL·LGPL·CC BY-SA처럼 같은 조건을 요구하는 자료와 한데 섞지 않는다(6조 a).
+- `NoAI` 표시가 붙은 것은 생성 AI 학습에 쓰지 않는다(6조 b vii).
+- 게임 화면을 찍은 그림과 영상은 자유롭게 올려도 된다(4조 b).
+
+| 게임 이름 | 받은 묶음 | 라이선스 |
+|---|---|---|
+| granite | Stone Surface | Fab 표준 |
+| leaf_litter | Moist Fallen Leaves | Fab 표준 |
+| forest_moss, forest_floor | Forest Moss, Mossy Forest Floor | Fab 표준 |
+| concrete_wall, concrete_floor | Plastered Concrete Wall, Concrete Floor | Fab 표준 |
+| cracked_plaster, cracked_asphalt | Cracked Wall Plaster, Cracked Asphalt | Fab 표준 |
+| fern_lady, fern_beech, fern_old | Lady Fern, Beech Fern, Fern | Fab 표준 |
+| ivy, bilberry, elder, dead_shrub | English Ivy, Bilberry, Elderberry, Dead Shrubs | Fab 표준 |
+| curb_weeds, weeds, wild_grass | Curbside Weeds, Weeds, Wild Grass | Fab 표준 |
+| boulder, rocks | Japanese Mossy Boulder, Mossy Rocks | Fab 표준 |
+| mud_rocks | Brown Mud Rocks(Poly Haven) | CC0 |
+
+🟡 라이선스 칸은 2절의 기록과 팹 기본 조건을 따른 것이다. 묶음마다 팹 페이지의 라이선스 칸을 하나씩 연 것은 아니므로 출시 전에 라이브러리에서 한 번 대조한다.
+변환한 파일은 `game/assets/fab/scans/`(깃 제외)와 비공개 공유 폴더에만 둔다. 쓰는 법은 [메가스캔 재질과 식물](../world/SCANS.md)에 있다.
+
 ## 3. 소리
 
 `tools/ue/make_audio.py` 가 `assets/audio/raw_v10/`(원본·크레딧 `CREDITS.md`)에서 `game10/data/audio/` 를 만듦. 소리 원본 표는 `assets/audio/raw_v10/CREDITS.md` 와 같음(여기는 게임에 **쓰는 것**만).

@@ -10,6 +10,7 @@ import numpy as np
 DENSITY = 24.          # 빛 그림 1m 의 칸 수
 FLAT = ('lino','board','slab','plank')
 LAP = .01
+SPARE = .045           # 때를 그리는 점을 솎을 때 봐주는 색 차이
 
 
 def linear(tint):
@@ -71,7 +72,7 @@ class Room:
         rows,cols = p.shape[:2]
         if size is None:
             size = (np.linalg.norm(np.diff(p,axis=1),axis=2).sum(1).max(),np.linalg.norm(np.diff(p,axis=0),axis=2).sum(0).max())
-        w,h = [int(np.clip(np.ceil(s*DENSITY*density)+1,2,420)) for s in size]
+        w,h = [int(np.clip(np.ceil(s*DENSITY*density)+1,2,420*max(1.,density))) for s in size]
         w = max(w,least)
         part = self.parts.setdefault((self.object,mat),dict(p=[],n=[],uv=[],c=[],t=[],m=[],count=0))
         base = part['count']
@@ -107,13 +108,28 @@ class Room:
             uv = [[(u0,v1),(u1,v1)],[(u0,v0),(u1,v0)]]
         self.grid(mat,p,np.broadcast_to(n,(2,2,3)),uv,tint,density)
 
+    @staticmethod
+    def spare(look,m,k):
+        """때를 그릴 칸 수. look(m,k) 는 (자리, 색 배율, 낡음)을 준다. 고르게 변하는 쪽은 칸을 넓혀도 같은 그림이 나오니 점을 아낀다."""
+        def both(m,k): p,shade,wear = look(m,k); return np.concatenate([np.broadcast_to(shade,p.shape),np.broadcast_to(wear,p.shape[:2])[...,None]],-1)
+        every = both(m,k)
+        def few(axis,n):
+            v = np.moveaxis(every,axis,0); at = np.linspace(0,1,n+1)
+            for c in range(1,n):
+                i = np.minimum((at*c).astype(int),c-1); f = (at*c-i)[:,None,None]; w = np.moveaxis(both(c,k) if axis else both(m,c),axis,0)
+                if abs(w[i]*(1-f)+w[i+1]*f-v).max()<SPARE: return c
+            return n
+        return few(1,m),few(0,k)
+
     def rough(self,mat,o,du,dv,tint,dirt,step=.12,density=1.,shift=(0.,0.)):
         """때가 낀 넓은 면. dirt(방 안 좌표) 가 점마다 (색 배율, 낡은 정도)를 준다."""
         o,du,dv = (np.asarray(v,float) for v in (o,du,dv)); a,b = np.linalg.norm(du),np.linalg.norm(dv); n = np.cross(du,dv); n /= np.linalg.norm(n)
         if mat in FLAT:
             o,du,dv,shift = o-du/a*LAP-dv/b*LAP,du*(1+2*LAP/a),dv*(1+2*LAP/b),(shift[0]-LAP,shift[1]-LAP); a,b = a+2*LAP,b+2*LAP
-        s,t = np.meshgrid(np.linspace(0,1,int(np.ceil(a/step))+1),np.linspace(0,1,int(np.ceil(b/step))+1)); p = o+s[...,None]*du+t[...,None]*dv
-        shade,wear = dirt(p@self.spin.T+self.at)
+        def look(m,k):
+            s,t = np.meshgrid(np.linspace(0,1,m+1),np.linspace(0,1,k+1)); p = o+s[...,None]*du+t[...,None]*dv; shade,wear = dirt(p@self.spin.T+self.at)
+            return s,t,p,np.broadcast_to(shade,s.shape+(3,)),np.broadcast_to(wear,s.shape)
+        s,t,p,shade,wear = look(*self.spare(lambda m,k: look(m,k)[2:],int(np.ceil(a/step)),int(np.ceil(b/step))))
         self.grid(mat,p,np.broadcast_to(n,p.shape),np.stack([shift[0]+s*a,shift[1]+t*b],-1),tint,density,shade=shade,wear=wear)
 
     def box(self,mat,x,y,z,w,h,d,tint='ffffff',bevel=.004,skip='',density=1.,grain='x'):
@@ -237,8 +253,14 @@ class Room:
         uv = np.stack(np.broadcast_arrays(a[None]*prof[:,0].max(),prof[:,1][:,None]),-1)
         self.grid(mat,p,n,uv,tint,density)
 
-    def rock(self,mat,x,y,z,r,tint,seed,flat=.7):
+    def rock(self,mat,x,y,z,r,tint,seed,flat=.7,fine=False):
         rng = np.random.default_rng(seed)
+        if fine:                     # 가까이서 들여다보는 돌. 몇 군데를 평평하게 깎아 깨진 면을 낸다.
+            lat,a = np.meshgrid(np.linspace(-.5*np.pi,.5*np.pi,11 if fine is True else 7),np.linspace(0,-2*np.pi,19 if fine is True else 12),indexing='ij')
+            d = np.stack([np.cos(lat)*np.cos(a),np.sin(lat),np.cos(lat)*np.sin(a)],-1); cut = rng.normal(size=(11,3)); cut /= np.linalg.norm(cut,axis=1,keepdims=True)
+            far = np.minimum(1.12,(rng.uniform(.62,.98,11)/np.maximum(d@cut.T,1e-3)).min(-1)); q = d*far[...,None]*[1.,flat,rng.uniform(.7,1.)]*r; q[...,1] -= q[...,1].min()
+            n = np.cross(np.gradient(q,axis=1),np.gradient(q,axis=0)); k = np.linalg.norm(n,axis=2,keepdims=True); n = np.where(k>1e-9,n/np.maximum(k,1e-9),d); n *= np.sign((n*d).sum(-1,keepdims=True)+1e-9)
+            return self.grid(mat,q+[x,y,z],n,q[...,:2]*3+seed%7,tint)
         lat = np.linspace(-1,1,5); prof = [(max(np.sqrt(max(1-t*t,0)),.05)*r,(t+1)*r*flat) for t in lat]
         a = np.linspace(0,-2*np.pi,8)
         k = rng.uniform(.72,1.18,(5,8)); k[:,-1] = k[:,0]
@@ -302,10 +324,10 @@ class Room:
                 if obj!=name: continue
                 color = np.c_[np.sqrt(q['c'][:,:3])*255,(1-q['c'][:,3])*255].round().astype('u1')
                 prims.append(dict(attributes=dict(POSITION=add(q['p'].astype('<f4'),5126,'VEC3',34962),NORMAL=add(q['n'].astype('<f4'),5126,'VEC3',34962),
-                    TEXCOORD_0=add(q['uv'].astype('<f4'),5126,'VEC2',34962),TEXCOORD_1=add(q['uv2'].astype('<f4'),5126,'VEC2',34962),
+                    TEXCOORD_0=add(q['uv'].astype('<f4'),5126,'VEC2',34962),TEXCOORD_1=add((q['uv2'].clip(0,1)*65535).round().astype('<u2'),5123,'VEC2',34962,True),
                     COLOR_0=add(color,5121,'VEC4',34962,True)),
                     # glTF 는 반시계가 앞면이다.
-                    indices=add(q['t'].astype('<u4').ravel(),5125,'SCALAR',34963),material=mats.setdefault(mat,len(mats))))
+                    indices=add(q['t'].astype('<u2').ravel(),5123,'SCALAR',34963) if q['count']<65535 else add(q['t'].astype('<u4').ravel(),5125,'SCALAR',34963),material=mats.setdefault(mat,len(mats))))
             meshes.append(dict(name=name,primitives=prims))
         while len(blob)%4: blob.append(0)
         g = dict(asset=dict(version='2.0',generator='tools/rooms'),scene=0,scenes=[dict(nodes=list(range(len(meshes))))],
