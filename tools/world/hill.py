@@ -14,7 +14,6 @@ import north_rest
 import needle_lane
 import port_link
 import upper_bend
-import shop_walk
 import descent
 import summit
 import west_view
@@ -332,7 +331,6 @@ def hill(world, read, src, routes, dest):
     piano['rails'][0] = rail[:i+1]
     piano['rails'].append(rail[i+1:])
     result.extend([piano,port_link.details(path)])
-    result.append(shop_walk.info())
     result.append(upper_bend.info(src.with_name("world_v11.json")))
     result.append(four_steps.info())
     result.append(shrine_rise.info())

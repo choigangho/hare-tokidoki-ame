@@ -5,6 +5,8 @@ render_mode cull_disabled;
 #include "res://shaders/Breeze.gdshaderinc"
 uniform float sway_reach = .02;
 const float LEAF_PEAK = 1.7;
+// 옅은 꽃잎이 한낮 볕에 하얗게 날아가 결이 사라지지 않도록 더 낮게 막는다.
+const float PETAL_PEAK = .80;
 varying float kind;
 varying flat float tint;
 
@@ -129,5 +131,5 @@ void light() {
 	float amount = clamp(facing,0.,1.)+thin*clamp(-facing,0.,1.);
 	vec3 lit = DIFFUSE_LIGHT+LIGHT_COLOR*ATTENUATION*amount/PI;
 	vec3 seen = lit*ALBEDO;
-	DIFFUSE_LIGHT = lit*min(1.,LEAF_PEAK/max(max(seen.r,max(seen.g,seen.b)),1e-3));
+	DIFFUSE_LIGHT = lit*min(1.,(kind>2.5 ? PETAL_PEAK : LEAF_PEAK)/max(max(seen.r,max(seen.g,seen.b)),1e-3));
 }

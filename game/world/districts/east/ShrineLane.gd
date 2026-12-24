@@ -230,7 +230,7 @@ func north_stones() -> void:
 	var line := flat([Vector2(-.55,-4.6),Vector2(-.35,-3.4),Vector2(.10,WALL_D+.26),Vector2(3.5,WALL_D+.26),Vector2(6.7,WALL_D+.26),Vector2(9.9,WALL_D+.26),Vector2(WALL_END,WALL_D+.26)])
 	var low := [19.15,19.0,lane_y(.1)-.12,lane_y(3.5)-.12,lane_y(6.7)-.12,lane_y(9.9)-.12,lane_y(WALL_END)-.12]
 	var face := CarvedWall.new(line,low,line.map(func(_p: Vector2) -> float: return TERRACE),-1.,.10,96,.22)
-	face.tones = ["cbc1bd","d6ccc6","bab3b0","ddd5ca","c6bab1","d2c6bb","b4aeac"]
+	face.tones = ["c1c5cd","ccd0d7","b1b7bf","d3d9dc","bdbec0","c8cacb","acb1bb"]
 	face.drip = .22
 	face.roundness = .35
 	face.backing()
@@ -238,7 +238,7 @@ func north_stones() -> void:
 	face_up(face,"LaneStones")
 	if HareScans.ready(["granite"]):
 		var grit := HareScans.skin("granite",.9)
-		grit.albedo_color = Color(1.33,1.36,1.36)
+		grit.albedo_color = Color(1.46,1.44,1.40)
 		grit.vertex_color_use_as_albedo = true
 		grit.vertex_color_is_srgb = true
 		grit.normal_scale = 1.4
@@ -331,7 +331,7 @@ func upper_steps() -> void:
 func flowers() -> void:
 	# 돌 틈의 짙은 덩굴 잎. [자리, 높이, 반 너비, 반 높이]
 	var ivy := []
-	for bed: Array in [[8.0,20.15,1.00,.85],[9.0,20.75,.50,.45],[9.66,20.95,.42,.62],[10.0,20.45,.75,.40],[11.0,20.45,.38,.45],[11.95,20.95,.28,.40],[6.4,19.55,.75,.38],[6.7,20.35,.60,.75],[4.8,19.35,.50,.28],[7.4,20.4,.6,.6]]:
+	for bed: Array in [[8.0,20.15,1.00,.85],[9.0,20.75,.50,.45],[9.60,20.95,.36,.50],[9.70,20.30,.34,.34],[10.62,20.50,.32,.42],[11.95,20.95,.28,.40],[6.4,19.55,.75,.38],[6.7,20.35,.60,.75],[4.8,19.35,.50,.28],[7.4,20.4,.6,.6]]:
 		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(bed[2]*2.1,bed[3]*2.1,1.1)),Vector3(bed[0],bed[1],WALL_D+.29)))
 	for k in 11:
 		ivy.append(wall*Transform3D(Basis.from_scale(Vector3(dice.randf_range(.16,.26),dice.randf_range(.34,.60),.55)),Vector3(dice.randf_range(.4,12.6),dice.randf_range(19.5,21.3),WALL_D+.30)))
@@ -342,7 +342,7 @@ func flowers() -> void:
 		bushes.append(wall*Transform3D(Basis(Vector3.UP,.12*sin(q[0]*7.)).scaled(Vector3.ONE*q[2]),Vector3(q[0],q[1],WALL_D+.28)))
 	HareFlowers.stand(self,"lantana",bushes,0,60.,5.,14.)
 	var beds := {}
-	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.80,20.70,0,.85],[9.95,21.10,0,.80],[10.40,21.05,0,.80],[10.15,20.72,0,.70],[10.84,21.26,3,.60],[11.10,21.24,3,.60],[10.97,21.06,3,.60]]:
+	for q: Array in [[.62,21.08,3,.95],[1.08,21.20,3,.95],[.80,20.72,3,.80],[.80,20.10,0,.42],[1.62,20.22,0,.45],[2.05,20.25,0,.50],[6.35,21.00,3,.85],[7.15,20.85,3,1.0],[7.80,20.70,0,.85],[9.72,21.10,0,.70],[10.16,21.14,0,.55],[9.70,20.66,0,.42],[10.86,21.24,3,.50],[11.06,21.22,3,.50],[10.96,21.08,3,.46]]:
 		if not beds.has(q[2]):
 			beds[q[2]] = []
 		var turn := Basis(Vector3.UP,.18*sin(q[0]*5.)).scaled(Vector3.ONE*q[3])
