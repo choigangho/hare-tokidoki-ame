@@ -11,6 +11,8 @@ uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anis
 uniform float size = 1.;
 // 1이면 물자국을 굵고 부드러운 줄기로 흘린다. 눕힌 면에는 줄기를 그리지 않는다.
 uniform float soft = 0.;
+// 1에 가까울수록 뿜칠벽의 세로 물자국이 옅다.
+uniform float calm = 0.;
 varying float upright;
 varying flat float seed;
 varying vec3 paint;
@@ -158,12 +160,20 @@ void fragment() {
 		vec2 w = UV2+vec2(.06*sin(UV2.y*2.1),0.);
 		float damp = blot(w*vec2(2.4,.55))*.5+blot(w*vec2(6.5,1.1)+9.)*.3+blot(w*vec2(1.1,1.4)+3.)*.4;
 		float run = blot(w*vec2(17.,.8)+5.)*blot(w*vec2(3.1,.5)+11.);
-		col *= mix(1.08,.70,smoothstep(.42,.95,damp+.12*(blot(q*34.)-.5)))*(1.-.30*smoothstep(.30,.75,run));
+		col *= mix(1.08,mix(.70,.93,calm),smoothstep(.42,.95,damp+.12*(blot(q*34.)-.5)))*(1.-.30*(1.-calm)*smoothstep(.30,.75,run));
 		col *= mix(1.,.80+.40*blot(q*95.),show)*(.94+.12*blot(q*21.));
 		col = mix(col,col*vec3(1.03,1.0,.94),smoothstep(.5,.9,blot(w*vec2(1.7,.8)+21.))*.7);
 		NORMAL_MAP = mix(vec3(.5,.5,1.),texture(relief,q/size).rgb,show);
 		NORMAL_MAP_DEPTH = 2.2;
 		rough = .95;
+		shine = .25;
+	} else if (kind==12) {
+		// 매끈하게 칠한 외벽. 잔 요철만 있고 얼룩은 옅다.
+		float show = clamp(1.5-fwidth(q.y)*90.,0.,1.);
+		col *= mix(vec3(1.),pattern(skin,q/size),.22*show)*mix(1.,broad,.16)*mix(1.,streak,.08)*mix(1.,fine,.08);
+		NORMAL_MAP = mix(vec3(.5,.5,1.),texture(relief,q/size).rgb,show);
+		NORMAL_MAP_DEPTH = .7;
+		rough = .90;
 		shine = .25;
 	} else if (kind==5) {
 		vec2 c = q/.021;

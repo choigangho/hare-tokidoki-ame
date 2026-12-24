@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
+// 비친 거리 그림은 낮에 찍은 것이라 밤에는 어둡게 한다.
+global uniform float wx_day;
 uniform sampler2D street : source_color, filter_linear, repeat_disable;
 uniform float scale_uv;
 varying vec3 local_eye;
@@ -21,4 +23,5 @@ void fragment() {
 	vec3 haze = mix(vec3(.17,.19,.19),vec3(.52,.69,.81),smoothstep(-.35,.18,ray.y));
 	color = mix(color,haze,.13+.87*smoothstep(.39,.51,edge));
 	ALBEDO = color*(1.-.36*smoothstep(.8,1.,rr))+.04;
+	ALBEDO *= wx_day;
 }

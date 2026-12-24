@@ -8,6 +8,7 @@ import bay_stairs
 import tile_pass
 import ridge_link
 import west_descent
+import bamboo_turn
 import west_loop
 import north_rest
 import needle_lane
@@ -70,8 +71,10 @@ def hill(world, read, src, routes, dest):
                 continue
             if name=='LN039' and segment['t'][0]==0:
                 continue
-            if name=='LN058' and segment['t'][0]<40:
-                # 석축을 도는 구간은 stone_ridge.py의 새 바닥이다.
+            if name=='LN058':
+                # 대숲 갈림길에서 정상까지는 bamboo_turn.py와 stone_ridge.py의 새 바닥이다. 정상 쪽 짧은 난간만 railing()이 채운다.
+                if segment['t'][0]>=40:
+                    result.append(dict(lane=name,lips=[],rails=[]))
                 continue
             if ridge and segment['steps']<12 and name!='LN134':
                 continue
@@ -91,6 +94,9 @@ def hill(world, read, src, routes, dest):
                 if name=='LN053' and edges[0]==0 and i<lookout_bend.KEPT:
                     continue
                 z = z0+dz*(i+(dz>0))
+                if name=='LN040' and z>84.2:
+                    # 갈림길부터는 bamboo_turn.py의 새 바닥이다.
+                    continue
                 k = min(levels,key=lambda h:abs(z-h))
                 center = line.interpolate((ta+tb)/2)
                 # 첫 디딤판의 아래 절반은 새 층계참이다. 위 단과 접하는 쪽을 찾는다.
@@ -132,7 +138,6 @@ def hill(world, read, src, routes, dest):
             if name=='LN040':
                 walk = [line.interpolate((a+b)/2).coords[0] for a,b in zip(edges[8:],edges[9:])]
                 result.append(west_descent.info(world,lips,walk))
-                result.append(west_descent.junction())
                 loop = west_loop.info(world,read(src))
                 result.append(loop)
                 result.append(north_rest.info(world,read(src),loop["rails"][2][-1]))
@@ -282,6 +287,7 @@ def hill(world, read, src, routes, dest):
                            [5.86,148.0,41.18],[5.76,148.8,41.36]])
     lower_rail[-1].extend(upper_rail.pop(0))
     north_ridge.railing(world,read(src),result)
+    bamboo_turn.trim(result)
     result.append(grove_steps.details())
     result.append(north_ridge.junction_rails())
     from entries import porch_guard
