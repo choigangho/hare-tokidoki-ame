@@ -40,7 +40,7 @@ void fragment() {
 	float smear = texture(stain,UV*.43+.2).r;
 	float near = 1.-smoothstep(.004,.03,px);
 	float tone = .92+.13*hash(id)+near*(1.15*fleck+.95*fine)-.20*smoothstep(.30,.62,cloud)-.12*(smear-.4);
-	vec3 stone = mix(vec3(.150,.166,.190),vec3(.176,.182,.188),hash(id+4.))*tone;
+	vec3 stone = mix(vec3(.128,.142,.164),vec3(.150,.156,.162),hash(id+4.))*tone;
 	// 철망 쪽 끝에는 흙과 풀때가, 줄눈에는 검은 때가 낀다.
 	float soil = COLOR.r*smoothstep(.2,.62,COLOR.r+.5*(smear-.4)+.6*fleck);
 	stone = mix(stone,vec3(.115,.098,.070)*(.8+2.*fleck),soil*.8);

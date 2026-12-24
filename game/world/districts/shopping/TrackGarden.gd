@@ -8,8 +8,8 @@ const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
 ## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
-const BRICK := "8e6a54"
-const DARK := "775647"
+const BRICK := "7f6053"
+const DARK := "6b5047"
 var cement: Texture2D
 var timber: Texture2D
 var pipes := {}
