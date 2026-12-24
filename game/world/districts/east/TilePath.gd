@@ -125,6 +125,7 @@ func tile_material() -> ShaderMaterial:
 render_mode cull_disabled;
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 base = vec3(.176,.184,.190);
+uniform float groove = .52;
 varying vec2 at;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void vertex() { at = UV; }
@@ -137,7 +138,7 @@ void fragment() {
 	float broad = texture(grain,at*.23).r;
 	float fine = texture(grain,at*1.7).r;
 	vec3 col = base*(.80+.16*hash(floor(p))+1.2*(fine-.19)+1.5*(broad-.19));
-	col *= mix(1.,.52,seam);
+	col *= mix(1.,groove,seam);
 	ALBEDO = col;
 	ROUGHNESS = .86;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
