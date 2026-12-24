@@ -165,6 +165,14 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 2.2;
 		rough = .95;
 		shine = .25;
+	} else if (kind==12) {
+		// 매끈하게 칠한 외벽. 잔 요철만 있고 얼룩은 옅다.
+		float show = clamp(1.5-fwidth(q.y)*90.,0.,1.);
+		col *= mix(vec3(1.),pattern(skin,q/size),.22*show)*mix(1.,broad,.16)*mix(1.,streak,.08)*mix(1.,fine,.08);
+		NORMAL_MAP = mix(vec3(.5,.5,1.),texture(relief,q/size).rgb,show);
+		NORMAL_MAP_DEPTH = .7;
+		rough = .90;
+		shine = .25;
 	} else if (kind==5) {
 		vec2 c = q/.021;
 		vec2 w = vec2(sin(c.x*2.1+sin(c.y*1.3)*1.7),sin(c.y*2.3+sin(c.x*1.1)*1.9));
