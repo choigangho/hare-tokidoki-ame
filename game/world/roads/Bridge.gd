@@ -450,14 +450,11 @@ func under_stairs() -> void:
 
 func foot() -> void:
 	var x := length+END
-	# 난간이 끝나는 돌기둥. 동쪽 기둥에 안내판이 붙는다.
+	# 난간이 끝나는 돌기둥. 동쪽 기둥의 빨간 판은 StairCorner.gd에서 붙인다.
 	for side: float in [-1,1]:
 		var z := SHIFT+side*(WIDE+SKIRT*.5+.02)
 		piece(Vector3(x-.06,LOW+.40,z),Vector3(.46,1.10,.27),CONCRETE)
 		piece(Vector3(x-.06,LOW+.965,z),Vector3(.50,.05,.31),"c2bdad")
-	piece(Vector3(x+.178,LOW+.55,SHIFT-WIDE-.095),Vector3(.012,.40,.17),"9d3a2c")
-	for i in 4:
-		piece(Vector3(x+.186,LOW+.68-.075*i,SHIFT-WIDE-.095),Vector3(.006,.022,.11),"e2d6c0")
 	# 발치의 옅은 타일과 격자 배수구
 	piece(Vector3(x+.42,LOW-.09,SHIFT),Vector3(.86,.2,WIDE*2+.24),TILE)
 	piece(Vector3(x+.99,LOW-.095,SHIFT),Vector3(.29,.2,WIDE*2+.3),"6b6c69")

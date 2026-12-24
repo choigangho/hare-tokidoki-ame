@@ -1,7 +1,7 @@
 extends "res://world/districts/east/ShopKit.gd"
 ## N277 둘레 본통 가게. 남쪽은 과일 가게, 가방 가게, 철판구이집, 자료관이고 북쪽은 흰 타일집과 흰 세로 살집이다.
 ## 칸 나눔과 높이는 N277 여덟 방향 사진에서 쟀다(눈높이 1.87 m). 상호는 모두 지어냈다. 내민 간판과 가게 앞 물건은 소품 쪽에서 놓는다.
-const TIMBER := "4f2c1c"
+const TIMBER := "503223"
 const SIDING := "cbc5b4"
 const FASCIA := "c09a68"
 const DOOR := "b78c5a"
@@ -25,7 +25,10 @@ func build(world: Dictionary,village: Node3D,height: Callable) -> void:
 		if house.id=="B2501":
 			# 이 구간의 길 높이는 3.25~3.29 m다.
 			var whole := face(house,4,3.24)
+			# 사진에서 이 집은 옆집보다 층이 낮다(문 높이 약 2.2 m).
+			wall.basis.y = Vector3.UP*.87
 			griddle()
+			wall.basis.y = Vector3.UP
 			satchel()
 			fruit()
 			# 긴 집의 서쪽 끝 4.6 m
@@ -94,14 +97,14 @@ func griddle() -> void:
 	var m := (L+R)*.5
 	var w := R-L
 	begin(2771)
-	ledge(L,R,7.05,1.6,.45)
-	ledge(C-1.2,C+1.2,3.66,.35,.6)
-	shade(L,R,7.05,1.3,.5)
+	ledge(L,R,8.1,1.6,.45)
+	ledge(C-1.35,C+1.35,3.66,.35,.6)
+	shade(L,R,8.1,1.3,.5)
 	shade(L,R,2.62,.55,.45)
-	var bay := [C-.49,C+.49,3.72,5.66]
-	var sides := [[C-1.20,C-.56,3.72,4.98],[C+.56,C+1.20,3.72,4.98]]
-	boards([L+.02,R-.02,3.56,7.05],F-.045,SIDING,[bay,sides[0],sides[1]],.112,.013,.035)
-	# 창 셋. 가운데 창이 높고 위쪽 칸에는 색유리가 섞였다.
+	var bay := [C-.52,C+.52,3.74,4.98]
+	var sides := [[C-1.20,C-.66,3.74,4.56],[C+.66,C+1.20,3.74,4.56]]
+	boards([L+.02,R-.02,3.56,8.10],F-.045,SIDING,[bay,sides[0],sides[1]],.112,.013,.035,"plain")
+	# 창 셋. 가운데는 위아래 두 짝이고, 가는 살이 가장자리로 몰려 귀퉁이 칸에만 색유리가 들었다.
 	for hole: Array in [bay,sides[0],sides[1]]:
 		var x: float = (hole[0]+hole[1])*.5
 		var hw: float = hole[1]-hole[0]
@@ -112,48 +115,60 @@ func griddle() -> void:
 			solid("wood",x+s*(hw+.03),y,F+.030,.115,hh+.13,.105,TIMBER,.007)
 			solid("wood",x+s*hh*.0,y+s*(hh+.03),F+.032,hw+.16,.115,.115,TIMBER,.007)
 			solid("wood",x+s*(hw-.10),y,F+.004,.045,hh-.06,.045,"5d3623",.004)
-		var cols := 3 if hw>.8 else 2
-		for i in range(1,cols):
-			solid("wood",hole[0]+hw*i/cols,y,F-.004,.024,hh-.08,.028,"5d3623",.003)
-		var bars := [.18,.36,.68,.84] if hw>.8 else [.30,.74]
-		for t: float in bars:
-			solid("wood",x,hole[2]+hh*t,F-.004,hw-.10,.024,.028,"5d3623",.003)
 		pane(x,y,F-.012,hw-.08,hh-.08)
-		for i in cols:
-			patch("amber",Vector3(hole[0]+.06+(hw-.12)*i/cols,hole[3]-hh*(.15 if hw>.8 else .24),.050),Vector3((hw-.12)/cols-.02,0,0),Vector3(0,hh*(.12 if hw>.8 else .19),0),Color(["7a4a1c","5d6a35","7a4a1c"][i]),.4)
-	solid("wood",C,3.62,F+.085,2.62,.075,.20,TIMBER,.010)
-	solid("wood",C,3.565,F+.055,2.50,.045,.13,"3e2216",.006)
+		var sashes := [[hole[2]+.04,y-.03],[y+.03,hole[3]-.04]] if hw>.8 else [[hole[2]+.04,hole[3]-.04]]
+		if hw>.8:
+			solid("wood",x,y,F+.006,hw-.06,.060,.050,"5d3623",.004)
+		var left: float = hole[0]+.06
+		var right: float = hole[1]-.06
+		for sash: Array in sashes:
+			var low: float = sash[0]
+			var top: float = sash[1]
+			for bar: float in [left+.10,right-.10]:
+				solid("wood",bar,(low+top)*.5,F-.004,.018,top-low,.026,"5d3623",.003)
+			for bar: float in [low+.11,top-.11]:
+				solid("wood",x,bar,F-.004,right-left,.018,.026,"5d3623",.003)
+			patch("plain",Vector3(left,top-.10,F-.006),Vector3(.09,0,0),Vector3(0,.10,0),Color("a8622c"),.4)
+			patch("plain",Vector3(right-.09,low,F-.006),Vector3(.09,0,0),Vector3(0,.10,0),Color("c9b98a"),.4)
+	solid("wood",C,3.62,F+.085,2.66,.075,.20,TIMBER,.010)
+	solid("wood",C,3.565,F+.055,2.56,.045,.13,"3e2216",.006)
 	# 창 위 처마. 세 겹으로 나온다.
-	for item: Array in [[5.79,1.52,.10,.17],[5.87,1.74,.075,.27],[5.935,1.92,.055,.36]]:
+	for item: Array in [[5.10,1.52,.10,.17],[5.18,1.76,.075,.27],[5.245,1.94,.055,.36]]:
 		solid("wood",C,item[0],F+item[3]*.5-.02,item[1],item[2],item[3],TIMBER,.010)
 	for s: float in [-1.,1.]:
-		solid("wood",C+s*.62,5.67,F+.10,.075,.20,.17,TIMBER,.012)
+		solid("wood",C+s*.64,4.98,F+.10,.075,.20,.17,TIMBER,.012)
 	# 반원 살창
-	const TOP := 5.97
-	arch(Vector3(C,TOP,F-.02),.60,.74,0.,180.,.13,TIMBER,"wood",24)
-	arch(Vector3(C,TOP,F-.02),.0,.61,0.,180.,.010,"1a1410","plain",20)
-	solid("wood",C,TOP+.30,F+.040,.055,.60,.05,TIMBER,.005)
-	for i in 13:
+	const TOP := 5.28
+	arch(Vector3(C,TOP,F-.02),.62,.73,0.,180.,.13,TIMBER,"wood",24)
+	arch(Vector3(C,TOP,F-.02),.0,.63,0.,180.,.010,"1a1410","plain",20)
+	solid("wood",C,TOP+.31,F+.040,.12,.62,.05,TIMBER,.005)
+	for i in 14:
 		var y := .035+i*.044
-		var half := sqrt(maxf(0.,.60*.60-y*y))
+		var half := sqrt(maxf(0.,.62*.62-y*y))
 		if half>.09:
 			for s: float in [-1.,1.]:
-				solid("wood",C+s*(half*.5+.014),TOP+y,F+.018,half-.028,.036,.007,"6b4128",.001,Basis(Vector3.RIGHT,.6))
-	# 판벽을 가로지르는 굽은 장식 나무와 끝의 매듭
+				solid("wood",C+s*(half*.5+.030),TOP+y,F+.018,half-.060,.030,.007,"5a3622",.001,Basis(Vector3.RIGHT,.5))
+	# 지붕 밑에서 활처럼 내려와 짧은 기둥에 얹히는 장식 나무(N277 H180)
 	for s: float in [-1.,1.]:
-		arch(Vector3(C+s*.86,7.14,F-.03),1.0,1.085,270. if s>0. else 180.,360. if s>0. else 270.,.075,TIMBER,"wood",14)
-		solid("wood",C+s*1.90,6.60,F+.010,.095,1.02,.085,TIMBER,.008)
-		solid("wood",C+s*1.90,6.08,F+.018,.135,.075,.11,TIMBER,.018)
-		solid("wood",C+s*1.90,6.00,F+.018,.075,.085,.08,TIMBER,.022)
-	solid("wood",m,7.08,F+.02,w,.12,.12,TIMBER,.008)
+		var post := C+s*1.70
+		var edge := absf((L if s<0. else R)-post)
+		arch(Vector3(C+s*.72,6.42,F-.03),.925,1.045,90. if s<0. else 0.,180. if s<0. else 90.,.075,TIMBER,"wood",16)
+		arch(Vector3(post+s*(edge+.02),6.42,F-.03),edge-.05,edge+.05,0. if s<0. else 90.,90. if s<0. else 180.,.070,TIMBER,"wood",10)
+		solid("wood",post,6.90,F+.010,.115,2.30,.085,TIMBER,.008)
+		solid("wood",post,5.74,F+.018,.150,.075,.12,TIMBER,.018)
+		# 기둥 밑동을 꿰고 벽 끝까지 가는 가로대. 창 쪽 끝은 둥글게 깎였다.
+		solid("wood",post+s*(edge*.5-.12),5.93,F+.006,edge+.24,.105,.080,TIMBER,.012)
+		solid("wood",post-s*.25,5.93,F+.010,.10,.080,.088,TIMBER,.030)
+		solid("wood",post,5.65,F+.018,.085,.10,.085,TIMBER,.024)
+	solid("wood",m,8.10,F+.02,w,.12,.12,TIMBER,.008)
 	for x: float in [L+.05,R-.05]:
-		solid("wood",x,5.32,F+.005,.085,3.50,.07,TIMBER,.006)
+		solid("wood",x,5.84,F+.005,.085,4.54,.07,TIMBER,.006)
 	# 나무 간판. 널 석 장을 이어 붙였다.
 	for i in 3:
 		solid("wood",m,2.79+i*.292,F+.055,w-.02,.289,.13,["c39d6a","bb9462","c6a272"][i],.004)
 	solid("steel",m,3.515,F+.075,w+.02,.022,.20,"2f2a27",.004)
 	solid("wood",m,2.62,F+.035,w-.02,.055,.15,"8d6a45",.006)
-	cut_letters("お好み焼 ともしび",m+.05,3.09,F+.128,.46,.030,"dcdad3",.0,.012)
+	brush_letters("お好み焼ともしび",m-1.62,m+1.68,3.06,F+.125,.62,.055,"d9d7d0")
 	done("Griddle_")
 	# 유리문 네 짝과 그 안
 	const A := 12.62
@@ -185,24 +200,74 @@ func griddle() -> void:
 	# 오른쪽 끝 회색 기둥벽
 	patch("mortar",Vector3(B+.06,0,F-.03),Vector3(R-B-.06,0,0),Vector3(0,2.62,0),Color("9b9b93"),.3)
 	done("GriddleDoor_")
-	soil([["drip",C-1.05,3.58,F+.12,.5,.16,.3],["drip",L+.45,6.6,F-.02,.8,1.2,.3],["drip",R-.45,6.6,F-.02,.8,1.4,.3]])
+	soil([["drip",C-1.05,3.58,F+.12,.5,.16,.3],["drip",L+.45,7.6,F-.02,.8,1.2,.3],["drip",R-.45,7.6,F-.02,.8,1.4,.3]])
 	hem([["foot",B+.08,R,.0,F-.03,.45,.9]])
+
+# 붓으로 쓴 글씨를 두껍게 깎아 붙인 것처럼. 글자마다 크기와 기울기가 다르고 획이 통통하다.
+func brush_letters(words: String,x0: float,x1: float,y: float,z: float,metres: float,deep: float,tint: String) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(tint)
+	mat.roughness = .55
+	mat.metallic = .15
+	var sizes := []
+	var total := 0.
+	for i in words.length():
+		# 한자는 크게, 가나는 작게
+		var size: float = (1.16 if words.unicode_at(i)>0x4e00 else .90)*(1.+.10*sin(i*2.7+.6))
+		sizes.append(size)
+		total += size
+	var x := x0
+	for i in words.length():
+		var part: float = sizes[i]/total*(x1-x0)
+		var slant := FontVariation.new()
+		slant.base_font = typeface
+		slant.variation_transform = Transform2D(Vector2(1.,.05+.05*sin(i*1.9)),Vector2(.13,1.),Vector2.ZERO)
+		var mesh := TextMesh.new()
+		mesh.font = slant
+		mesh.font_size = 48
+		mesh.pixel_size = metres*float(sizes[i])/48.
+		mesh.depth = deep
+		mesh.curve_step = 1.5
+		mesh.text = words[i]
+		mesh.material = mat
+		var turn := Basis(Vector3.BACK,.07*sin(i*4.1+1.))
+		var at := Vector3(x+part*.5,y+.045*sin(i*2.3),z+deep*.5)
+		for k in 8:
+			var a := TAU*k/8.
+			var node := MeshInstance3D.new()
+			node.mesh = mesh
+			node.transform = wall*Transform3D(turn,at+Vector3(cos(a)*.030,sin(a)*.018,0)*metres)
+			node.visibility_range_end = 60.
+			add_child(node)
+		x += part
 
 # 유리문 안. 왼쪽 조리대와 선반, 오른쪽 긴 상과 걸상, 빨간 등. 안쪽 물건 자리는 사진에서 어림했다.
 func depths(a: float,c: float,high: float) -> void:
+	# [왼쪽, 아래, 앞, 오른쪽, 위, 뒤, 색]
 	var boxes := [
-		[0.,0.,1.3,.62,.95,4.2,"c9c5ba"],[0.,.95,1.25,.68,1.0,4.25,"b98b58"],[0.,1.45,1.6,.26,1.49,4.0,"8a623c"],[0.,1.80,1.6,.26,1.84,4.0,"8a623c"],
-		[2.10,.68,.9,2.74,.74,5.2,"c49a66"],[2.60,.0,.95,2.70,.68,5.1,"ddd9cf"],[.95,.0,5.7,1.75,2.0,5.98,"d8c7a2"],[1.32,.0,5.66,1.36,2.0,5.69,"6b4a30"]]
-	for i in 5:
-		boxes.append([1.72,.44,1.15+i*.82,2.02,.49,1.45+i*.82,"3a4d63"])
-		boxes.append([1.85,.0,1.28+i*.82,1.89,.44,1.32+i*.82,"9a9a96"])
-	for i in 7:
-		var h: float = [.17,.12,.21,.14,.19,.11,.16][i]
-		boxes.append([.05,1.49,1.7+i*.31,.15,1.49+h,1.82+i*.31,["e9e4d6","b84a3a","3f6f8a","d9b25a","56704a","e9e4d6","8a3b2c"][i]])
+		# 조리대와 철판, 뒤 선반 두 단, 연기를 빨아들이는 갓
+		[0.,0.,1.1,.66,.92,4.2,"b9a98c"],[0.,.92,1.05,.74,.98,4.25,"a87442"],[.10,.98,1.5,.56,1.01,3.3,"2a2927"],
+		[0.,1.42,1.2,.28,1.46,4.2,"7d5732"],[0.,1.78,1.2,.28,1.82,4.2,"7d5732"],[.04,2.05,1.5,.62,2.36,3.3,"8f938f"],
+		# 오른쪽 긴 상, 등받이 판벽, 상 위의 양념
+		[2.06,.68,.8,2.74,.74,5.3,"b98a55"],[2.70,.0,.8,2.74,1.12,5.3,"9b6d41"],
+		[2.50,.74,1.35,2.58,.93,1.43,"8c2c20"],[2.60,.74,1.38,2.67,.90,1.45,"3a2a20"],[2.50,.74,2.55,2.58,.93,2.63,"8c2c20"],[2.60,.74,2.58,2.67,.90,2.65,"e8e2d0"],
+		[2.50,.74,3.75,2.58,.93,3.83,"8c2c20"],
+		# 안쪽: 포렴을 친 주방 문, 찬장, 음료 냉장고
+		[.86,1.35,5.60,1.62,2.02,5.66,"7a2a1f"],[.80,2.02,5.56,1.68,2.08,5.68,"4d331f"],[.92,.0,5.90,1.56,1.35,5.98,"33261c"],
+		[1.72,.0,5.20,2.04,1.86,5.95,"d6d8d4"],[1.76,.30,5.18,2.00,1.70,5.20,"5f8a92"],
+		# 빨간 등과 줄
+		[.56,1.56,1.22,.80,1.86,1.46,"c8301f"],[.60,1.86,1.26,.76,1.89,1.42,"2a2826"],[.67,1.89,1.33,.69,2.6,1.35,"2a2826"],
+		[1.02,1.72,4.3,1.22,1.98,4.5,"c8301f"]]
 	for i in 4:
-		boxes.append([2.70,1.35,1.4+i*.85,2.73,1.75,1.68+i*.85,["efe6cf","d9b25a","efe6cf","c8604a"][i]])
-	boxes.append([.52,1.52,1.18,.78,1.86,1.44,"c22f22"])
-	boxes.append([.62,1.86,1.29,.65,2.6,1.32,"2a2826"])
+		boxes.append([1.68,.42,1.1+i*1.0,1.98,.48,1.40+i*1.0,"7e3324"])
+		boxes.append([1.81,.0,1.23+i*1.0,1.85,.42,1.27+i*1.0,"3a3632"])
+	for i in 9:
+		var h: float = [.17,.12,.21,.14,.19,.11,.16,.20,.13][i]
+		var y := 1.46 if i%2==0 else 1.82
+		boxes.append([.05,y,1.4+i*.28,.17,y+h,1.54+i*.28,["e9e4d6","b84a3a","3f6f8a","d9b25a","56704a","efe9da","8a3b2c","4a3a2c","d9b25a"][i]])
+	# 벽에 줄지어 붙인 차림표 쪽지와 그림
+	for i in 6:
+		boxes.append([2.72,1.42,1.0+i*.62,2.74,1.84,1.24+i*.62,["f3ead2","f3ead2","e0b23f","f3ead2","c8503a","f3ead2"][i]])
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ShopDepth.gdshader")
 	var low := PackedVector3Array()

@@ -23,8 +23,8 @@ const WALL_LINE := [Vector2(243.2,157.0),Vector2(243.35,155.2),Vector2(243.75,15
 	Vector2(283.3,170.6),Vector2(281.9,173.2),Vector2(280.35,175.4),Vector2(279.3,176.75)]
 const REST_LINE := [Vector2(278.75,178.35),Vector2(277.1,181.3)]
 const Stones := preload("res://world/districts/east/StoneFace.gd")
-# 푸른 기가 도는 거친 돌(N139·N138)
-const SLATE := ["5f626b","6c6d72","52565f","74726f","62626b","4b505a","696663","585b61"]
+# 묵은 잿빛에 갈색이 섞인 거친 돌(N139·N138·N128)
+const SLATE := ["62615f","55544f","6b6661","5d5d5e","75706a","4c4c4b","666059","585856","706a63"]
 var level_of: Callable
 var ground_skin: Node3D
 var rubble: Material
@@ -52,6 +52,8 @@ func build_front(record: Dictionary,village: Node3D,height: Callable) -> void:
 	close("SchoolGym_")
 	wall = Transform3D.IDENTITY
 	school_wall()
+	# 골목 바닥. 옹벽을 따라 갈색 집 앞(N128)까지 간다.
+	HareAlleyFloor.build(self,WALL_LINE.slice(3,13),road_at)
 	trellis()
 	close("SchoolYard_")
 	stairs(record.lips)
@@ -359,10 +361,8 @@ func run_wall(line: Array,rough: bool) -> void:
 	var known := 14.5 if rough else 18.5
 	var bases := []
 	var tops := []
-	var band := SurfaceTool.new()
-	band.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 139
+	# 돌 위의 콘크리트 턱이 지나는 자리(AlleyWall.gd)
+	var parapet := []
 	for k in line.size()-1:
 		var from: Vector2 = line[k]
 		var to: Vector2 = line[k+1]
@@ -387,14 +387,16 @@ func run_wall(line: Array,rough: bool) -> void:
 			# 위는 거푸집 콘크리트, 아래는 거친 돌
 			# 서쪽 골목은 벽이 높아 콘크리트 띠도 넓게 보인다.
 			var seam := clampf(road+3.05,maxf(road+.06,top-1.45),maxf(road+.06,top-.52)) if rough else road-.1
-			piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#5b5a55",turn)
-			piece(center+Vector3.UP*(top+.02),Vector3(step+.02,.05,.28),"s#858279",turn)
+			if not rough or k<4:
+				piece(center+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam,.24),"s#5b5a55",turn)
+				piece(center+Vector3.UP*(top+.02),Vector3(step+.02,.05,.28),"s#858279",turn)
 			if rough:
 				# 벽 속. 앞면의 거친 돌은 아래에서 하나씩 쌓는다.
 				var face := Vector3(out.x,0,-out.y)
 				piece(center-face*.02+Vector3.UP*(road-.25+seam)*.5,Vector3(step+.05,seam-road+.25,.28),"rubble",turn)
 				if k>3:
-					Stones.cement(band,Vector3(a.x,seam,-a.y),Vector3(c.x,seam,-c.y),top-seam,.27,rng,"7d7b74","393833",.75)
+					piece(center-face*.05+Vector3.UP*(seam+top)*.5,Vector3(step+.02,top-seam-.06,.12),"s#5b5a55",turn)
+					parapet.append([center,face,seam,top+.045])
 				var last := k==line.size()-2 and i==count-1
 				# 어귀 쪽 다섯 칸은 SchoolPass.gd의 석축이 덮는다. 그 뒤로 조금 물려 잇는다.
 				for end: Vector2 in [] if k<5 else ([a,c] if last else ([a-u*.35,a] if bases.is_empty() else [a])):
@@ -405,20 +407,26 @@ func run_wall(line: Array,rough: bool) -> void:
 			piece(Vector3(a.x,top+.68,-a.y),Vector3(.055,1.36,.055),tint)
 			var g := Vector3(a.x,top,-a.y)
 			var h := Vector3(c.x,top,-c.y)
-			for y: float in [.10,1.34]:
-				span(g+Vector3.UP*y,h+Vector3.UP*y,.035,.035,tint)
+			# 아래 틀은 넓은 띠쇠다.
+			span(g+Vector3.UP*.10,h+Vector3.UP*.10,.020 if rough else .035,.085 if rough else .035,tint)
+			span(g+Vector3.UP*1.34,h+Vector3.UP*1.34,.035,.050 if rough else .035,tint)
 			panels.append(Transform3D(Basis(h-g,Vector3.UP*1.24,(h-g).cross(Vector3.UP).normalized()),(g+h)*.5+Vector3.UP*.72))
 			var points := ceili(step/.35)
 			for j in points:
 				var q := a.lerp(c,float(j)/points)
 				feet.append(Vector3(q.x,road,-q.y))
 	if rough:
-		Stones.cement_done(band,self,ground_skin,"SchoolBand")
-		Stones.wall(self,ground_skin,bases,tops,1.,.31,SLATE,"SchoolStoneFace",139)
+		var tail: Vector2 = line[-1]
+		var ends: Array = parapet[-1].duplicate()
+		ends[0] = Vector3(tail.x,0,-tail.y)
+		parapet.append(ends)
+		HareAlleyWall.build(self,parapet)
+		Stones.wall(self,ground_skin,bases,tops,1.,.30,SLATE,"SchoolStoneFace",139,1.,1.)
 	var end: Vector2 = line[-1]
 	piece(Vector3(end.x,19.75,-end.y),Vector3(.055,1.4,.055),"a9aca6")
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/LineMesh.gdshader")
+	mat.set_shader_parameter("paint",Vector3(.075,.185,.175))
 	var quad_mesh := QuadMesh.new()
 	quad_mesh.material = mat
 	var batch := MultiMesh.new()
