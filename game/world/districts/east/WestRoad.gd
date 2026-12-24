@@ -311,19 +311,7 @@ func railside(height: Callable,asphalt: Texture2D) -> void:
 	for i in range(WALL_FROM,75):
 		var q: Vector3 = avenue.line[i]+avenue.sides[i]*(fence_at(i)-.24)
 		q.y = avenue.line[i].y
-		var tall := lerpf(.40,1.02,smoothstep(WALL_FROM,WALL_FROM+4,i))
 		if i>WALL_FROM:
-			var mid := Vector3.UP*tall*.5
-			span(prev+mid,q+mid,.26,tall+.1,["4f4d46","4a4841","55534b"][i%3])
-			# 군데군데 드러난 흰 회반죽 자국
-			if i%3==0:
-				var along := (q-prev).normalized()
-				var face_out: Vector3 = -(avenue.sides[i] as Vector3)*.133
-				for k in 3:
-					var spot: Vector3 = prev.lerp(q,.2+.27*k)+face_out+Vector3.UP*tall*(.46+.13*sin(i*2.3+k*1.9))
-					span(spot-along*(.07+.05*sin(i+k*2.)),spot+along*(.10+.06*cos(i*1.7+k)),.012,tall*(.12+.07*sin(i*3.1+k)),"65635b")
-			# 밑동의 젖은 얼룩
-			span(prev+Vector3.UP*.09,q+Vector3.UP*.09,.268,.20,"37352f")
-			span(prev+Vector3.UP*(tall+.03),q+Vector3.UP*(tall+.03),.285,.07,"625f57")
+			# 담의 모양은 RoadBacks.gd의 track_wall()이 만든다. 여기서는 막는 자리만 잡는다.
 			block_line(prev,q)
 		prev = q

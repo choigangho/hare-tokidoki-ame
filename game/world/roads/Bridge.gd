@@ -357,7 +357,6 @@ func shell(from: float,to: float) -> void:
 		add_child(node)
 
 func stairs() -> void:
-	var skin := SKIRT+.02
 	for flight in 2:
 		var x := length+(START if flight==0 else LAND_B)
 		var high := TOP if flight==0 else MID
@@ -375,19 +374,23 @@ func stairs() -> void:
 		# 첫 단 챌면은 위 바닥의 옆면이다. 상자형 거더와 양옆 판을 경사에 맞춘다.
 		var a := Vector3(x,high,mid)
 		var b := Vector3(x+run,high-count*RISE,mid)
-		var low := Vector3.UP*(DEPTH-.24)
-		span(a-low,b-low,half*2+.02,.38,PAINT)
+		# 아랫단은 양옆 판 사이로 밑면이 한 뼘 들어가 있다(N247 H225). 윗단 밑은 haunch()가 막는다.
+		if flight==1:
+			var low := Vector3.UP*(DEPTH-.32)
+			span(a-low,b-low,half*2+.02,.30,PAINT)
 		for side: float in [-1,1]:
 			var z := Vector3.BACK*side*(half+SKIRT*.5)
 			fence(a+z,b+z)
-			span(a+z-Vector3.UP*.30,b+z-Vector3.UP*.30,SKIRT,.80,PAINT)
-			span(a+z-Vector3.UP*.72,b+z-Vector3.UP*.72,skin+.03,.035,SHADE)
+			if flight==1:
+				span(a+z-Vector3.UP*.40,b+z-Vector3.UP*.40,SKIRT,.92,PAINT)
+			else:
+				span(a+z-Vector3.UP*.26,b+z-Vector3.UP*.26,SKIRT,.72,PAINT)
 	var center := length+(LAND_A+LAND_B)*.5
 	var broad := (HEAD_HALF+SKIRT)*2
 	piece(Vector3(center,MID-.14,HEAD_MID),Vector3(REST+.004,.28,HEAD_HALF*2),TILE)
 	piece(Vector3(center,MID-.52,HEAD_MID),Vector3(REST+.12,.50,broad),PAINT)
-	# 참과 계단 보가 꺾이는 두 이음매의 틈을 어두운 받침으로 가린다.
-	for at: Array in [[LAND_A,HEAD_MID,broad],[LAND_B,SHIFT,(WIDE+SKIRT)*2]]:
+	# 참과 아랫단 보가 꺾이는 이음매의 틈을 어두운 받침으로 가린다.
+	for at: Array in [[LAND_B,SHIFT,(WIDE+SKIRT)*2]]:
 		piece(Vector3(length+(at[0] as float),MID-.79,at[1]),Vector3(.26,.13,(at[2] as float)-.03),"2f2c29")
 	for side: float in [-1,1]:
 		var z := HEAD_MID+side*(HEAD_HALF+SKIRT*.5)
@@ -399,17 +402,67 @@ func stairs() -> void:
 	var b := Vector3(length+LAND_B,MID,HEAD_W+SKIRT*.5)
 	fence(a,b)
 	span(a-Vector3.UP*.3,b-Vector3.UP*.3,SKIRT,.80,PAINT)
-	# 상판과 계단 보의 높이가 달라 드러나는 흰 끝면을 가로보로 받친다.
-	piece(Vector3(length+START,TOP-.68,HEAD_MID),Vector3(.36,.40,(HEAD_HALF+SKIRT)*2-.02),SHADE)
+	haunch()
 	columns()
 	foot()
 	under_stairs()
+
+# 상판이 계단머리로 갈수록 깊어지는 흰 강판 상자(N254 H045, N247 H225). 옆판은 상판 옆면보다 조금 들어가고
+# 밑면은 차도 위에서 꺾여 계단참 밑까지 한 번에 내려간다.
+const BEND := START-2.5
+func haunch() -> void:
+	const INSET := .05
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var xs := PackedFloat32Array()
+	for i in 17:
+		xs.append(length+lerpf(BEND,LAND_A,i/16.))
+	xs.append(length+LAND_B)
+	var last: Array = []
+	for x: float in xs:
+		var d := x-length
+		var low := lerpf(TOP-.85,MID-DEPTH,clampf((d-BEND)/(LAND_A-BEND),0.,1.))
+		var high := (TOP if d<START else step_height(x))-.40
+		var ring := []
+		for side: float in [-1.,1.]:
+			var z := rim_at(x,side)+side*(.06-INSET) if d<START else (HEAD_MID+side*(HEAD_HALF+SKIRT-INSET))
+			# 꺾이기 시작하는 곳에서는 둥글게 말린 상판 옆면 밑으로 숨는다.
+			z -= side*.20*(1.-smoothstep(BEND,BEND+.35,d))
+			ring.append([Vector3(x,high,z),Vector3(x,low,z)])
+		if last:
+			for k in 2:
+				var side := -1. if k==0 else 1.
+				facet(tool,[last[k][0],ring[k][0],ring[k][1],last[k][1]],Vector3(0,0,side))
+			facet(tool,[last[0][1],ring[0][1],ring[1][1],last[1][1]],Vector3.DOWN)
+		last = ring
+	facet(tool,[last[0][0],last[1][0],last[1][1],last[0][1]],Vector3.RIGHT)
+	var node := MeshInstance3D.new()
+	node.name = "Haunch"
+	node.mesh = tool.commit()
+	node.material_override = part_material(PAINT)
+	add_child(node)
+	# 서쪽 옆판의 작은 환기구
+	piece(Vector3(length+LAND_A-1.55,MID+.35,HEAD_W+SKIRT-INSET+.004),Vector3(.30,.13,.012),"23282b")
+	# 강판 이음을 따라 번진 녹(N247 H225)
+	for d: float in [BEND+.04,LAND_A+.02]:
+		var y := (TOP-.85 if d<START else MID-DEPTH)-.012
+		piece(Vector3(length+d,y,HEAD_MID),Vector3(.030,.010,(HEAD_HALF+SKIRT-INSET)*2.-.5),"5a4636")
+
+func facet(tool: SurfaceTool,p: Array,out: Vector3) -> void:
+	var normal: Vector3 = (p[2]-p[0]).cross(p[1]-p[0]).normalized()
+	var order := [0,1,2,0,2,3]
+	if normal.dot(out)<0.:
+		normal = -normal
+		order.reverse()
+	for q: int in order:
+		tool.set_normal(normal)
+		tool.add_vertex(p[q])
 
 func columns() -> void:
 	# N247 H180. 길가의 흰 원기둥 두 개가 계단머리의 양 끝을 받친다.
 	var tubes := {}
 	for at: Vector2 in COLUMNS:
-		var top := step_height(length+at.x)-.35
+		var top := step_height(length+at.x)-.45
 		tube(tubes,Vector3(length+at.x,(top+2.6)*.5,at.y),COLUMN,top-2.6,PAINT)
 		tube(tubes,Vector3(length+at.x,3.62,at.y),COLUMN+.017,.09,SHADE)
 	# 동쪽 기둥의 푸른 번호판. 숫자는 비운다.
