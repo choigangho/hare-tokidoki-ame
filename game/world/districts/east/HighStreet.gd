@@ -83,7 +83,9 @@ func column(tubes: Dictionary,foot: Vector3,high: float,out: Vector3) -> void:
 	var reach := maxf(-s-2.95-lean(a),s-3.6+lean(a))
 	if reach>.05:
 		span(foot+Vector3.UP*(high-.12),foot+out*reach+Vector3.UP*(high-.02),.09,.14,GREEN)
-	street_disc(foot,out)
+	# 뒷골목 어귀 기둥에는 거리 깃발만 걸린다(N301).
+	if Vector2(foot.x,foot.z)!=MOUTH_POST:
+		street_disc(foot,out)
 
 # 아케이드 지붕은 N277 동쪽 5 m부터 서쪽으로 갈수록 북쪽 집에 다가간다(N297 사진, 입구에서 약 1.5 m).
 func lean(a: float) -> float:
