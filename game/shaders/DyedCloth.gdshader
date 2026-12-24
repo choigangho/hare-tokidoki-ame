@@ -7,12 +7,12 @@ uniform bool tea = false;
 uniform bool sweets = false;
 void vertex() {
 	vec3 p = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	float gust = breeze(p,TIME);
-	float curl = sin(4.1*TIME + 2.2*panel + 3.7*UV.y + 2.6*UV.x);
+	float gust = breeze(p);
+	float curl = sin(4.1*wx_run.z + 2.2*panel + 3.7*UV.y + 2.6*UV.x);
 	float hem = UV.y*UV.y;
-	VERTEX.z += hem*(.057+.066*gust+.025*curl)+.009*sin(18.*UV.x)*UV.y;
+	VERTEX.z += hem*(.035+.15*gust*across_cloth(MODEL_MATRIX)+.025*curl*(.5+gust))+.009*sin(18.*UV.x)*UV.y;
 	VERTEX.y += hem*(.008+.014*gust+.009*curl);
-	NORMAL = normalize(vec3(-.16*cos(18.*UV.x)*UV.y,.22*UV.y*(gust+.43),1.));
+	NORMAL = normalize(vec3(-.16*cos(18.*UV.x)*UV.y,.22*UV.y*(gust*across_cloth(MODEL_MATRIX)+.3),1.));
 }
 
 void fragment() {

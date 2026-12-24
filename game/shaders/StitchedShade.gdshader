@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/Breeze.gdshaderinc"
 // 네 폭 전체에 걸쳐 놓은 달과 흰 실로 누빈 물결. 윗단은 막대에 고정한다.
 uniform float panel;
 uniform float breadth;
@@ -8,7 +9,7 @@ void vertex() {
 	cloth = vec2((UV.x+panel)*breadth,1.-UV.y);
 	float hem = UV.y * UV.y;
 	float fold = sin(UV.x*12.566+panel*1.47);
-	VERTEX.z += .019*fold + hem*(.046+.039*sin(TIME*1.55-cloth.x*3.)+.028*sin(TIME*2.34+panel*2.));
+	VERTEX.z += .019*fold + hem*(.02+.14*breeze(MODEL_MATRIX[3].xyz)*across_cloth(MODEL_MATRIX)+(.3+breeze(MODEL_MATRIX[3].xyz))*(.030*sin(wx_run.z*1.55-cloth.x*3.)+.021*sin(wx_run.z*2.34+panel*2.)));
 	VERTEX.y += .012*hem*fold;
 	NORMAL = normalize(vec3(-.45*cos(UV.x*12.566+panel*1.47),0.,1.));
 }

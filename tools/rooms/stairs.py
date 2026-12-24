@@ -123,9 +123,11 @@ def stairway(r):
         # 난간
         for x,p,q in ((WELL[1]-.02,np.array([0,FLOOR[i],EDGE]),np.array([0,mid,LAND])),(WELL[0]+.02,np.array([0,mid,LAND]),np.array([0,FLOOR[i+1],EDGE]))):
             at = lambda t,y: tuple(p+(q-p)*t+[x,y,0])
-            r.tube('wood',[at(0,.93),at(1,.93)],.026,'8a5c36',20,caps=True); r.tube('metal',[at(0,.89),at(1,.89)],.012,'6d8079',6)
+            rail = [at(0,.93),at(1,.93)]; end = 0 if p[2]==EDGE else 1; x0,y0,z0 = rail[end]
+            rail.insert(2*end,(x0,y0,z0+.075))          # 홀 쪽 끝은 기둥을 지나 조금 더 나온다. 여기서 끊으면 기둥 머리가 흰 조각으로 보인다
+            r.tube('wood',rail,.026,'8a5c36',20,caps=True); r.tube('metal',[at(0,.89),at(1,.89)],.012,'6d8079',6)
             for k in range(15): t = (k+.5)/15; r.tube('metal',[at(t,.20),at(t,.89)],.0075,'6d8079',6)
-            for t in (.0,1.): r.box('metal',x,at(t,0)[1]-.02,at(t,0)[2],.036,.98,.036,'6d8079',.003,'y')
+            for t in (.0,1.): r.box('metal',x,at(t,0)[1]-.02,at(t,0)[2],.036,.93,.036,'6d8079',.003,'y')
         r.tube('wood',[(WELL[1]-.02,mid+.93,LAND),(WELL[1]-.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND-.05),(WELL[0]+.02,mid+.93,LAND)],.026,'8a5c36',20)
         # 창 앞 막대. 참이 창 가운데를 지난다.
         for y in (.45,.78,1.08): r.tube('steel',[(MID1,mid+y,.10),(SOUTH,mid+y,.10)],.016,'a9aeab',16)
