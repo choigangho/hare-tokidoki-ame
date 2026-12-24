@@ -1,5 +1,5 @@
-"""타일 길 옆 골목의 소품. 관음죽 화분, 덮개를 씌운 스쿠터, 가스 계량기와 배관, 벽의 배기관과 굴뚝, 굵은 홈통,
-바깥 콘센트, 방수포를 덮은 자전거, 골함석 가림판, 널빤지, 타고 노는 차, 수도관, 녹슨 깡통, 네모 뚜껑이다.
+"""타일 길 옆 골목의 소품. 관음죽 화분, 가스 계량기와 배관, 벽의 배기관과 굴뚝, 굵은 홈통,
+바깥 콘센트, 방수포를 덮은 자전거, 골함석 가림판, 널빤지, 타고 노는 차, 수도관, 네모 뚜껑이다.
 
 형태는 거리 사진 N138·N139·N132·N128을 보고 잡았고 치수는 눈높이로 어림했다. 벽에 붙는 것은 y=0 이 벽면이고 앞은 -y 다.
 """
@@ -63,17 +63,6 @@ def _(p, far):
             for k in range(m):
                 v = (k / (m - 1) - .5) * 2; w = way * math.cos(v * 1.5) + side * math.sin(v * 1.5) + up * .12
                 q.leaf(hub, w, up, .29 * (1 - .22 * abs(v)) * rng.uniform(.85, 1.1), .060 if far else .031, .75 + .5 * rng.random(), .35, int((1, 2, 3, 0, 5, 3, 2, 6)[(i + j) % 8]), 1, 'blade', 2 if far else 3)
-
-
-@prop('school_moto_cover', '은빛 덮개를 씌운 스쿠터. 뒤 짐칸과 앞 손잡이가 솟고 거울 자리가 따로 볼록하다. 길이 1.75 m, 높이 1.27 m. 앞바퀴가 +x')
-def _(p, far):
-    p.mat('silver', '#ffffff', .40, .10, tex=cloth('#7c8082', 811, .15), double=True); p.mat('tyre', '#191a1b', .9); p.mat('strap', '#2c2e30', .8); n = 12 if far else 28
-    hump = lambda x, c, w: math.exp(-((x - c) / w) ** 4)
-    high = lambda x: .74 + .24 * hump(x, -.62, .25) + .08 * hump(x, -.10, .24) + .38 * hump(x, .40, .20) + .02 * math.sin(11 * x); wide = lambda x: .22 + .05 * hump(x, -.62, .30) + .13 * hump(x, .40, .17); low = lambda a: .10 + .025 * math.sin(3 * a + .6) + .012 * math.sin(11 * a)
-    ears = lambda x, y: .13 * math.exp(-((x - .42) / .10) ** 2 - ((y - .24) / .085) ** 2) + .05 * math.exp(-((x - .42) / .10) ** 2 - ((y + .24) / .09) ** 2)
-    cover(p, 'silver', -.90, .86, wide, high, low, 48 if far else 168, 9 if far else 34, 812, .030, 17, ears)
-    for x in (-.55, .60):
-        with p.at(x, 0, .215): p.ring('tyre', (0, 0, 0), .165, .048, n=n, m=5 if far else 10)
 
 
 @prop('school_gas_set', '크림색 벽의 가스 계량기와 배관. 파란 주름 이음 둘, 두 줄 가로관과 마개. 폭 1.7 m. z 의 0 은 계량기 위')
@@ -232,19 +221,6 @@ def _(p, far):
     p.rbox('yellow', -.045, .045, y - .045, y - .018, .026, .052, r=.006, seg=1 if far else 3); p.path('cord', droop((0, y - .03, .03), (.13, y - .02, .04), .19, 5 if far else 14), .0028, n=4, bend=0, steps=2)
     for x, z in ((-.62 + .3, .009), (.30, .067)): p.path('zinc', [(x, -.002, z - .035), (x, y - .019, z - .012), (x, y - .019, z + .014), (x, -.002, z + .035)], .0035, n=m, bend=.012)
     p.path('zinc', [(.64, -.002, -.45), (.66, y - .019, -.45), (.68, -.002, -.45)], .0035, n=m, bend=.012)
-
-
-@prop('school_rust_cans', '낮은 널빤지 받침에 늘어선 녹슨 깡통 넷. 하나는 넘어졌다. 폭 1.4 m, 높이 0.57 m')
-def _(p, far):
-    n = 14 if far else 34
-    p.mat('plank', '#ffffff', .9, tex=wood('#7d7467', 936)); p.mat('block', '#ffffff', .95, tex=paint('#8d8a82', 937, 256, streak=.2, dirt=.6)); L = .30
-    for x in (-.52, .50): p.rbox('block', x - .10, x + .10, -.17, .17, 0, L - .035, r=.008, seg=1)
-    for y, d in ((-.105, .0), (.10, .02)): p.rbox('plank', -.72 + d, .70 + d, y - .098, y + .098, L - .035, L, r=.004, seg=1)
-    for i, (x, y, r, h, c) in enumerate(((-.45, .02, .125, .27, '#6b4a36'), (-.13, -.03, .115, .22, '#7a5238'), (.16, .04, .110, .25, '#8a6a4a'))):
-        p.mat(f'can{i}', '#ffffff', .8, .2, tex=paint(c, 931 + i, 256, streak=.7, rust=.9, dirt=.5), double=True)
-        with p.at(x, y, L, yaw=i * 50): p.lathe(f'can{i}', [(r, 0), (r + .003, .004), (r, .010), (r, h * .33), (r + .004, h * .34), (r, h * .36), (r, h * .66), (r + .004, h * .67), (r, h * .69), (r, h - .008), (r + .004, h), (r - .003, h), (r - .005, h - .03)], n=n, cap1=False); soil(p, r - .006, h - .035)
-    p.mat('can3', '#ffffff', .8, .2, tex=paint('#a2662f', 935, 256, streak=.5, rust=.9, dirt=.4), double=True)
-    with p.at(.46, -.02, L + .095, yaw=25, pitch=90): p.lathe('can3', [(.092, -.12), (.095, -.115), (.092, -.105), (.092, .10), (.096, .108), (.090, .110)], n=n, cap1=False)
 
 
 @prop('school_lid_square', '바닥의 녹슨 네모 쇠뚜껑. 0.34 m. 마름모 무늬와 손잡이 홈. z 의 0 은 길바닥')
