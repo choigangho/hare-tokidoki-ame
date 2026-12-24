@@ -15,6 +15,8 @@ const WIDTH := [4.52,1.52]
 const DEPTH := [5.91,4.64]
 const SIGNALS := [Vector3(182.764,5.946,-60.16),Vector3(189.929,5.999,-65.259),
 	Vector3(189.732,5.844,-51.602),Vector3(197.76,5.817,-57.314)]
+# 참배길 경보등의 렌즈 여섯: 옆, 높이, 돌린 각, 켜지는 차례. tools/mesh/street_avenue.py의 LAMPS와 같다.
+const LAMPS := [[-.27,3.12,0.,0],[.27,3.12,0.,1],[-.27,2.46,-58.,0],[.27,2.46,-58.,1],[-.27,3.12,180.,1],[.27,3.12,180.,0]]
 var cars: Array[Car] = []
 var line := Curve3D.new()
 var crossings := PackedFloat32Array()
@@ -67,9 +69,8 @@ func crossing(i: int) -> void:
 			foot.y -= .32*sign_side
 		var north_gate := i==0 and sign_side<0.
 		if i==1:
-			# 참배길 쪽은 차단봉 받침이 따로 있어 경보기 기둥의 콘크리트 기초만 둔다.
-			stand.piece(foot+Vector3.UP*.02,Vector3(.34,.68,.34),"8a857a")
-			stand.piece(foot+Vector3.UP*.8,Vector3(.10,1.0,.10),"454e48")
+			# 참배길 쪽은 차단봉 받침이 따로 있어 경보등 기둥만 세운다. 큰길 쪽 것은 동쪽 차도로 조금 돌아선다.
+			warning_post(i,stand,Transform3D(Basis(Vector3.UP,.5 if sign_side>0. else 0.),foot+Vector3.UP*.20))
 		else:
 			stand.piece(foot+Vector3.UP*.41,Vector3(.32,1.46,.28),"e27c28" if north_gate else "cfa641")
 			stand.piece(foot+Vector3.UP*1.098,Vector3(.36,.17,.32),"414640")
@@ -80,36 +81,20 @@ func crossing(i: int) -> void:
 		stand.add_child(arm)
 		arms.append(arm)
 		arm.position = foot+Vector3(0,1.,-.18*sign_side)
-		var count := 22 if i==0 else 11
+		var count := 22
 		var step: float = (WIDTH[i]*2-.18)/count
 		if i==1:
 			# 참배길 건널목의 차단봉은 RailWalk.gd의 받침에서 길 폭만큼 내려온다.
 			arm.position = stand.transform.affine_inverse()*(RailWalk.gate_feet()[0 if sign_side<0. else 1]+Vector3.UP*1.02)
 			arm.rotation.y = atan2(RailWalk.AXIS.y,RailWalk.AXIS.x)-ANGLES[i]
-			step = .38
+			var pole := MeshInstance3D.new()
+			pole.mesh = HareStreetProps.mesh("avenue_gate_arm")
+			pole.transform = Transform3D(Basis(Vector3.UP,0. if sign_side<0. else PI),Vector3(0,0,-.25*sign_side))
+			arm.add_child(pole)
+			count = 0
 		for k in range(count):
-			arm.piece(Vector3(-sign_side*(k+.5)*step,0,0),Vector3(step,.087,.081) if i==0 else Vector3(step,.066,.066),"efbf36" if k%2==0 else "2a302e")
-		if i==1:
-			arm.piece(Vector3(-sign_side*1.9,-.02,0),Vector3(.30,.30,.09),"c44a38")
-			arm.piece(Vector3(sign_side*.20,0,0),Vector3(.36,.16,.12),"414640")
+			arm.piece(Vector3(-sign_side*(k+.5)*step,0,0),Vector3(step,.087,.081),"efbf36" if k%2==0 else "2a302e")
 		arm.finish_parts()
-		if i==1:
-			stand.piece(foot+Vector3.UP*1.52,Vector3(.078,2.29,.078),"454e48")
-			for angle: float in [-.68,.68]:
-				var arms_axes := Basis(Vector3.BACK,angle)
-				# 노랑과 검정이 번갈아 드는 교차판
-				for k in 7:
-					stand.piece(foot+Vector3.UP*2.65+arms_axes.x*(k-3)*.149,Vector3(.149,.124,.055),"edbb3a" if k%2==0 else "26292a",arms_axes)
-			stand.piece(foot+Vector3.UP*2.15,Vector3(.62,.07,.07),"3a3e3b")
-			# 꺼져 있을 때도 보이는 둥근 판과 어두운 붉은 유리, 그 위의 챙
-			var plates := {}
-			for j: float in [-1.,1.]:
-				var disc := foot+Vector3(j*.223,2.15,.062*sign_side)
-				stand.tube(plates,disc,.205,.035,"1f2224",0.,PI*.5)
-				stand.tube(plates,disc+Vector3(0,0,.03*sign_side),.112,.05,"6b211d",0.,PI*.5)
-				stand.piece(disc+Vector3(0,.125,.09*sign_side),Vector3(.22,.014,.17),"1f2224")
-			stand.finish_tubes(plates,18)
-			beacon(i,foot+Vector3(0,2.15,.112*sign_side),.223)
 	if i==0:
 		for side: float in [-1.,1.]:
 			var mid := Vector3(side*GUARD_X,-.07,GUARD_Z)
@@ -142,6 +127,26 @@ func crossing(i: int) -> void:
 				var axes := Basis(Vector3.UP,-1.64)*Basis(Vector3.BACK,tilt)
 				stand.piece(signal_at+Vector3.UP*.85,Vector3(1.28,.148,.075),"df8c2f",axes)
 	stand.finish_parts()
+
+func warning_post(i: int,stand: Node3D,at: Transform3D) -> void:
+	var post := HareStreetProps.new()
+	stand.add_child(post)
+	post.put("avenue_crossing_light",at)
+	post.finish()
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Color("ff381d")
+	var lens := SphereMesh.new()
+	lens.radius = .106
+	lens.height = .212
+	lens.radial_segments = 20
+	lens.rings = 8
+	for item: Array in LAMPS:
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = lens
+		lamp.material_override = red
+		lamp.transform = at*Transform3D(Basis(Vector3.UP,deg_to_rad(item[2])),Vector3(item[0],item[1],0))*Transform3D(Basis.from_scale(Vector3(1,1,.42)),Vector3(0,0,.082))
+		lights[2*i+int(item[3])].add_child(lamp)
 
 func beacon(i: int,at: Vector3,spacing: float) -> void:
 	for j in range(2):

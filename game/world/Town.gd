@@ -915,6 +915,11 @@ func _ready() -> void:
 		add_child(corner)
 		corner.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(corner.feet)
+		var avenue_goods := preload("res://world/districts/east/AvenueGoods.gd").new()
+		avenue_goods.name = "AvenueGoods"
+		add_child(avenue_goods)
+		avenue_goods.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(avenue_goods.feet)
 		var hill_terrace := preload("res://world/districts/east/HillTerrace.gd").new()
 		hill_terrace.name = "HillTerrace"
 		add_child(hill_terrace)

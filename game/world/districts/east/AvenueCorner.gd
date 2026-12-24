@@ -19,7 +19,6 @@ func build(_world: Dictionary,village: Node3D,height: Callable) -> void:
 	wall = Transform3D.IDENTITY
 	road_mark()
 	pavement_marks(height)
-	rails_white(height)
 	road_poles(height)
 	gear.finish()
 	close("CornerSmall_")
@@ -57,13 +56,6 @@ func extrude(points: Array,front: float,back: float,tint: String) -> void:
 	body.material_override = mat
 	body.transform = wall
 	add_child(body)
-
-func van(title: String,paint_color: Color,at: Transform3D) -> void:
-	var body := preload("res://world/roads/KeiVan.gd").new()
-	body.name = title
-	add_child(body)
-	body.build(paint_color)
-	body.transform = at
 
 # 주차 칸 북쪽 테두리와 차도 사이의 콘크리트 턱받이. 솟아 보이던 맨땅을 덮고 길 높이로 완만하게 내려간다.
 func yard_lip(height: Callable) -> void:
@@ -131,7 +123,6 @@ func yard() -> void:
 		span(Vector3(p.x,level.call(p)-.10,-p.y),Vector3(q.x,level.call(q)-.10,-q.y),.14,.24,"8f8b80")
 	face({"poly":[[310.62,107.62],[314.80,109.50]]},0,3.98)
 	low()
-	van("LotCar",Color("dfe1df"),wall*Transform3D(Basis(Vector3.UP,PI+.05),Vector3(2.35,.03,2.45)))
 	for p: Vector3 in [Vector3(1.7,0,1.2),Vector3(3.0,0,1.2),Vector3(1.7,0,2.4),Vector3(3.0,0,2.4),Vector3(1.7,0,3.7),Vector3(3.0,0,3.7),Vector3(2.35,0,3.9),Vector3(2.35,0,1.0)]:
 		feet.append(wall*p)
 	close("CornerYard_")
@@ -148,9 +139,6 @@ func parking(height: Callable) -> void:
 		b(2.6*i+1.1,.012,-6.0,.10,.012,4.2,"d3d2ca")
 	b(3.7,.012,-3.9,5.4,.012,.10,"d3d2ca")
 	b(w*.5,-.03,.12,w,.10,.30,"8a867b")
-	van("LotVanA",Color("54575b"),wall*Transform3D(Basis(Vector3.UP,PI),Vector3(2.4,.02,-6.0)))
-	van("LotVanB",Color("aeb2b3"),wall*Transform3D(Basis(Vector3.UP,PI),Vector3(5.0,.02,-6.1)))
-	van("LotVanC",Color("26292c"),wall*Transform3D(Basis(Vector3.UP,PI*.5),Vector3(5.6,.02,-1.6)))
 	for p: Vector3 in [Vector3(2.4,0,-4.6),Vector3(2.0,0,-5.4),Vector3(2.8,0,-5.4),Vector3(2.4,0,-6.6),Vector3(5.0,0,-4.7),Vector3(4.6,0,-5.5),Vector3(5.4,0,-5.5),Vector3(4.3,0,-1.6),Vector3(4.9,0,-1.2),Vector3(4.9,0,-2.0),Vector3(5.7,0,-1.2),Vector3(5.7,0,-2.0),Vector3(6.6,0,-1.6)]:
 		feet.append(wall*p)
 	# 파란 안내판
@@ -252,36 +240,6 @@ func pavement_marks(height: Callable) -> void:
 		var p := ground_at(base+u*item[0]+n*item[1],height)
 		gear.put(item[2],Transform3D(turn,p+Vector3.UP*.006))
 
-# 차도 쪽 흰 가드레일 두 토막과 붉은 표지 기둥
-func rails_white(height: Callable) -> void:
-	var u := Vector2(.907,.4213)
-	var n := Vector2(-u.y,u.x)
-	var base := Vector2(310.77,121.76)
-	var masts := {}
-	for run: Array in [[6.7,9.5],[11.3,13.7],[30.6,33.4]]:
-		var a := ground_at(base+u*run[0]+n*-4.98,height)
-		var c := ground_at(base+u*run[1]+n*-4.98,height)
-		for p: Vector3 in [a,c]:
-			tube(masts,p+Vector3.UP*.42,.062,.88,"dfe0dc")
-			tube(masts,p+Vector3.UP*.80,.066,.06,"b8483c")
-		for h: float in [.36,.56,.76]:
-			span(a+Vector3.UP*h,c+Vector3.UP*h,.055,.055,"e4e5e1")
-		for i in 9:
-			feet.append(a.lerp(c,i/8.))
-	var foot := ground_at(base+u*7.6+n*-5.25,height)
-	tube(masts,foot+Vector3.UP*2.05,.034,4.1,"a5483f")
-	var look := Basis(Vector3(-u.y,0,-u.x),Vector3.UP,Vector3(-u.x,0,u.y))
-	for item: Array in [[.30,.02,"c23b30"],[.24,.026,"e8e6df"],[.20,.032,"c23b30"]]:
-		if not masts.has(item[2]+"0"):
-			masts[item[2]+"0"] = []
-		masts[item[2]+"0"].append(Transform3D(look*Basis(Vector3.RIGHT,PI/2)*Basis.from_scale(Vector3(item[0],item[1],item[0])),foot+Vector3.UP*3.72+look.z*.05))
-	piece(foot+Vector3.UP*3.72+look.z*.075,Vector3(.27,.075,.02),"e8e6df",look)
-	feet.append(foot)
-	var keep := {}
-	for tint: String in masts:
-		keep[tint.left(6)] = keep.get(tint.left(6),[])+masts[tint]
-	finish_tubes(keep,18)
-
 # 남쪽 보도의 전봇대 둘. 샛길 모퉁이의 큰 전봇대(AvenueShops.gd line_pole)에서 전선이 이어진다.
 func road_poles(height: Callable) -> void:
 	var u := Vector2(.907,.4213)
@@ -300,7 +258,7 @@ func road_poles(height: Callable) -> void:
 	var old := ground_at(Vector2(310.3,115.95),height)
 	var across := Vector3(-n.x,0,n.y)
 	var points: Array = HareStreetProps.ANCHORS["pole"]
-	var tops := [[-.82,11.34],[.42,11.34],[.82,11.34],[-.42,10.54],[-.2,10.54],[.42,10.54],[.1,7.4],[.1,7.1],[-.1,6.9]]
+	var tops := [[-.90,11.92],[-.45,11.92],[.90,11.92],[-.76,9.46],[-.40,9.46],[.76,9.46],[.30,6.62],[.30,6.17],[-.30,5.77]]
 	for i in points.size():
 		var item: Array = points[i]
 		var end: Vector3 = frames[0]*(item[0] as Vector3)
