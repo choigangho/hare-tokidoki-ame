@@ -560,6 +560,11 @@ func _ready() -> void:
 		add_child(back_lane)
 		back_lane.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(back_lane.feet)
+		var rear_walls := preload("res://world/districts/east/RearWalls.gd").new()
+		rear_walls.name = "RearWalls"
+		add_child(rear_walls)
+		rear_walls.build(world,village,walker.height_at)
+		walker.lamp_posts.append_array(rear_walls.feet)
 		var lane_south := preload("res://world/districts/east/LaneSouth.gd").new()
 		lane_south.name = "LaneSouth"
 		add_child(lane_south)

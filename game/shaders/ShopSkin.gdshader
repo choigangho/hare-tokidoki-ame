@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 나뭇결을 누른 외장 판, 10 오돌토돌한 뿜칠벽
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -24,6 +24,15 @@ void vertex() {
 // 그림의 평균 색으로 나누어 무늬만 남긴다. 칠한 색이 그대로 지켜진다.
 vec3 pattern(sampler2D map,vec2 q) {
 	return texture(map,q).rgb/max(textureLod(map,vec2(.5),12.).rgb,vec3(.02));
+}
+
+// 부드럽게 번지는 얼룩. 0~1
+float hashed(vec2 c) { return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453); }
+float blot(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(hashed(i),hashed(i+vec2(1.,0.)),f.x),mix(hashed(i+vec2(0.,1.)),hashed(i+1.),f.x),f.y);
 }
 
 // 가늘게 갈라지지 않도록 흐린 단계의 그림에서 읽는다.
@@ -84,6 +93,32 @@ void fragment() {
 		col *= mix(1.,broad,.16)*mix(1.,fine,.05);
 		rough = .34;
 		shine = .5;
+	} else if (kind==9) {
+		// 눌러 찍은 나뭇결. 빛을 받는 쪽만 밝아져 가까이서 골이 읽힌다.
+		vec2 g = vec2(q.x*1.9+seed*3.1,q.y*9.);
+		float deep = pattern(timber,g).g*.6+pattern(timber,g*vec2(2.3,1.9)+.37).g*.4;
+		float side = pattern(timber,g+vec2(.0,.030)).g*.6+pattern(timber,g*vec2(2.3,1.9)+vec2(.37,.427)).g*.4;
+		float show = clamp(1.5-fwidth(q.y)*220.,0.,1.);
+		NORMAL_MAP = vec3(.5,.5+clamp((deep-side)*.9,-.30,.30)*show,1.);
+		NORMAL_MAP_DEPTH = 1.;
+		col *= mix(1.,deep,.30*show)*mix(1.,broad,.75)*mix(1.,streak,.30)*mix(1.,thin,.12);
+		rough = .62;
+		shine = .4;
+	} else if (kind==10) {
+		// 콩알만 한 알갱이가 돋은 뿜칠. 빗물이 스민 자리가 세로로 어둡게 번진다.
+		float show = clamp(1.5-fwidth(q.y)*90.,0.,1.);
+		vec3 grit = pattern(skin,q/size)*pattern(skin,q.yx/(size*.43)+.31);
+		col *= mix(vec3(1.),grit,.60*show);
+		vec2 w = UV2+vec2(.06*sin(UV2.y*2.1),0.);
+		float damp = blot(w*vec2(2.4,.55))*.5+blot(w*vec2(6.5,1.1)+9.)*.3+blot(w*vec2(1.1,1.4)+3.)*.4;
+		float run = blot(w*vec2(17.,.8)+5.)*blot(w*vec2(3.1,.5)+11.);
+		col *= mix(1.08,.70,smoothstep(.42,.95,damp+.12*(blot(q*34.)-.5)))*(1.-.30*smoothstep(.30,.75,run));
+		col *= mix(1.,.80+.40*blot(q*95.),show)*(.94+.12*blot(q*21.));
+		col = mix(col,col*vec3(1.03,1.0,.94),smoothstep(.5,.9,blot(w*vec2(1.7,.8)+21.))*.7);
+		NORMAL_MAP = mix(vec3(.5,.5,1.),texture(relief,q/size).rgb,show);
+		NORMAL_MAP_DEPTH = 2.2;
+		rough = .95;
+		shine = .25;
 	} else if (kind==5) {
 		vec2 c = q/.021;
 		vec2 w = vec2(sin(c.x*2.1+sin(c.y*1.3)*1.7),sin(c.y*2.3+sin(c.x*1.1)*1.9));
