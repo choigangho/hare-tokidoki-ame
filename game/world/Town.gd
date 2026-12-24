@@ -615,6 +615,9 @@ func _ready() -> void:
 		add_child(arcade)
 		arcade.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(arcade.feet)
+		sunbeams = HareSunbeams.new()
+		add_child(sunbeams)
+		sunbeams.build(walker.grove,arcade)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
@@ -1700,6 +1703,7 @@ func reset() -> void:
 
 # 재질과 조명의 기준(HareLook)을 켜고 끈다. 비교할 때만 끈다.
 var fresh_look: HareLook
+var sunbeams: HareSunbeams
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
