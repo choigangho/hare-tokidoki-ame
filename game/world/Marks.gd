@@ -151,6 +151,8 @@ func finish() -> void:
 	if not paint:
 		paint = ShaderMaterial.new()
 		paint.shader = preload("res://shaders/SurfaceMark.gdshader")
+		# 구석 그늘(-120)보다 먼저 그려야 구석의 자국도 함께 어두워진다.
+		paint.render_priority = -125
 		paint.set_shader_parameter("sheet",HarePictures.file(ProjectSettings.globalize_path(SHEET)))
 	var node := MeshInstance3D.new()
 	node.name = "Marks"

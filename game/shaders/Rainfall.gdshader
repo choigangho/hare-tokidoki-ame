@@ -120,7 +120,9 @@ void vertex() {
 		float luck = chance(cell);
 		if (edge-low>1.4 && edge-low<9. && luck<mix(.7,1.,pour)) {
 			// 센 비에는 물방울이 이어져 가는 물줄기로 흘러내린다.
-			bool stream = chance(cell+2.7)<smoothstep(.45,1.,pour)*.75;
+			// 바람이 세면 물줄기가 이어지지 못하고 방울로 흩어진다.
+			float torn = smoothstep(1.5,6.,length(wx_rain.zw));
+			bool stream = chance(cell+2.7)<smoothstep(.45,1.,pour)*mix(.75,.22,torn);
 			float every = mix(.4,1.3,chance(cell+7.3))*mix(1.25,.5,pour);
 			float t = mod(TIME+luck*9.,every);
 			// 처마 끝에 맺힌 동안에는 매달려 있다.
@@ -133,10 +135,10 @@ void vertex() {
 			if (stream) {
 				vec3 top = vec3(p.x,edge-.04,p.z);
 				float range_m = distance(vec3(top.x,eye.y,top.z),eye);
-				fall_len = top.y-low;
+				fall_len = min(top.y-low,mix(9.,1.1,torn));
 				mark = luck*37.;
 				round_drop = 3.;
-				seen = .55*smoothstep(.5,1.2,range_m)*(1.-smoothstep(10.,13.,range_m));
+				seen = mix(.55,.38,torn)*smoothstep(.5,1.2,range_m)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),top-eye));
 				p = top+side*corner.x*max(mix(.004,.010,luck),pixel*range_m*.7)-vec3(0.,UV.y*fall_len,0.);
 				p.xz += wx_rain.zw*(.05*UV.y*UV.y*fall_len);
@@ -167,7 +169,7 @@ void fragment() {
 		float since = sqrt(fell/4.9);
 		float bead = .5+.5*sin((TIME-since)*61.+mark+2.*sin((TIME-since)*17.+mark));
 		float thin = 1.-.45*smoothstep(0.,1.2,fell);
-		line = (1.-smoothstep(thin*.5,thin,abs(q.x+.25*sin(fell*9.-TIME*11.+mark))))*mix(1.,bead*bead*1.2,smoothstep(.15,1.1,fell));
+		line = (1.-smoothstep(thin*.5,thin,abs(q.x+.25*sin(fell*9.-TIME*11.+mark))))*mix(1.,bead*bead*1.2,smoothstep(.15,1.1,fell))*(1.-smoothstep(.55,1.,UV.y));
 	}
 	ALPHA = clamp(seen*(round_drop==2. ? crown : line),0.,1.);
 }

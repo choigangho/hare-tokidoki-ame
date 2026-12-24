@@ -8,7 +8,7 @@ const RIB_NEAR := 4.6
 const RIB_TOP := 4.4
 const SKINS := {
 	"rib": [0,1.], "ribfar": [7,1.], "ribup": [7,1.],
-	"tin": [0,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.],
+	"tin": [0,1.], "slat": [9,1.], "bare": [0,0.], "steel": [0,.45], "wood": [1,0.], "plain": [4,0.], "tile": [8,0.], "amber": [5,0.], "cloth": [6,0.],
 	"border": [2,0.,"p_tw_border_beige",1.2], "mortar": [3,0.,"p_mortar_spray",1.7], "old": [3,0.,"p_mortar_old",2.2]}
 const RIB_PITCH := .118
 const GLASS := Color(.10,.12,.12,.20)
@@ -332,7 +332,13 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 		return edge*dent*(sin(px*5.1+py*2.3+x)*sin(py*3.7+px*1.9)-.35)
 	for i in count:
 		var y0 := low+i*pitch
-		var tone := 1.+.07*(dice.randf()-.5)
+		var tone := 1.+.17*(dice.randf()-.5)
+		# 살마다 조금씩 기울고 들고 난다. 열에 하나는 홈에서 비어져 눈에 띄게 어긋났다.
+		var loose := 3.2 if dice.randf()<.1 else 1.
+		var tilt := (dice.randf()-.5)*.0042*loose
+		var proud := (dice.randf()-.5)*.0028*loose
+		var lean := func(px: float) -> Vector3:
+			return Vector3(0,tilt*((px-x)/w*2.-1.),proud)
 		var shown := Color(paint.r*tone,paint.g*tone,paint.b*tone)
 		for m in shape.size()-1:
 			var ya := minf(high,y0+float(shape[m][0])*pitch)
@@ -343,8 +349,8 @@ func roller(x: float,w: float,low: float,high: float,z: float,tint: String,rail 
 			for j in cols:
 				var xa := x+w*j/cols
 				var xb := x+w*(j+1)/cols
-				quad("tin",[Vector3(xa,ya,z+shape[m][1]+push.call(xa,ya)),Vector3(xb,ya,z+shape[m][1]+push.call(xb,ya)),
-					Vector3(xb,yb,z+shape[m+1][1]+push.call(xb,yb)),Vector3(xa,yb,z+shape[m+1][1]+push.call(xa,yb))],[slope,slope,slope,slope],
+				quad("slat",[Vector3(xa,ya,z+shape[m][1]+push.call(xa,ya))+lean.call(xa),Vector3(xb,ya,z+shape[m][1]+push.call(xb,ya))+lean.call(xb),
+					Vector3(xb,yb,z+shape[m+1][1]+push.call(xb,yb))+lean.call(xb),Vector3(xa,yb,z+shape[m+1][1]+push.call(xa,yb))+lean.call(xa)],[slope,slope,slope,slope],
 					[Vector2(xa,ya),Vector2(xb,ya),Vector2(xb,yb),Vector2(xa,yb)],shown.darkened(groove) if m==0 else (shown.darkened(groove-.35) if m==3 else shown))
 	for side: float in [0.,1.]:
 		var out := -1. if side==0. else 1.
@@ -402,6 +408,26 @@ func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := 
 
 func pane(x: float,y: float,z: float,w: float,h: float) -> void:
 	panes_glass.append(wall*Transform3D(Basis.from_scale(Vector3(w,h,1.)),Vector3(x,y,z)))
+
+# 유리 뒤에 방 하나를 둔다. 방은 z 자리의 판 한 장에 그려지고, 문살과 유리는 그 앞에 따로 세운다.
+func room(x0: float,x1: float,y0: float,y1: float,z: float,depth := 3.4) -> void:
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(x1-x0,y1-y0)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/ShopRoom.gdshader")
+	paint.set_shader_parameter("grain",grain)
+	paint.set_shader_parameter("size",sheet.size)
+	paint.set_shader_parameter("depth",depth)
+	HareLook.rooms.append(paint)
+	# 젖은 바닥에 이 유리의 불빛이 비친다(StreetSlab.gdshader).
+	HareFinish.windows.append([wall*Vector3((x0+x1)*.5,(y0+y1)*.5+.25,z),wall.basis.x*(x1-x0)*.5,(y1-y0)*.5-.35])
+	var node := MeshInstance3D.new()
+	node.name = "ShopRoom"
+	node.mesh = sheet
+	node.material_override = paint
+	node.transform = wall*Transform3D(Basis.IDENTITY,Vector3((x0+x1)*.5,(y0+y1)*.5,z))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 # 미닫이 창틀. 짝마다 앞뒤 홈에 번갈아 들어간다. splits 는 짝 사이의 자리(0~1).
 func frame(x: float,y: float,z: float,w: float,h: float,splits: Array,tint: String,skin := "bare",bar := .036,bars_y := [],sill := true) -> void:

@@ -1,7 +1,7 @@
 shader_type spatial;
 // 가까이서 보는 상점가 앞면. 모양은 ShopKit.gd 가 만들고 여기서는 재질과 때를 입힌다.
 // UV 는 미터(나무는 U 가 결 방향), UV2 는 벽 좌표(가로, 바닥에서 높이), CUSTOM0 은 칠 색과 난수, COLOR.a 는 때가 앉는 정도.
-// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일
+// 0 칠한 쇠, 1 나무, 2 타일, 3 모르타르, 4 플라스틱·종이, 5 무늬 유리, 6 천, 7 멀리서 보는 골판, 8 윤나는 타일, 9 내린 셔터의 살
 uniform int kind;
 uniform float rust = 0.;
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -57,6 +57,19 @@ void fragment() {
 		col *= mix(1.,fine,.22)*mix(1.,broad,.45);
 		rough = .50+.22*(fine-1.);
 		metal = .12;
+	} else if (kind==9) {
+		// 볕에 바랜 얼룩, 손이 닿는 높이의 손때, 짐에 긁힌 가로줄. 살의 턱에는 먼지가 앉는다.
+		float fade = pattern(grain,UV2*vec2(.31,.19)+.6).g;
+		col = mix(col,vec3(dot(col,vec3(.33)))*vec3(1.16,1.14,1.08),clamp((fade-.85)*1.5,0.,.55));
+		col *= mix(1.,broad,.75)*mix(1.,fine,.35)*mix(1.,streak,.45);
+		float hand = exp(-pow((UV2.y-.95)*2.1,2.))*clamp((fine+broad-1.85)*2.,0.,1.);
+		col *= 1.-.22*hand;
+		vec2 row = vec2(UV2.x*.8,UV2.y*46.);
+		float scrape = smoothstep(1.30,1.42,pattern(grain,row*vec2(.7,.11)+3.7).g*.6+pattern(grain,row*vec2(.21,.37)).g*.4);
+		scrape *= smoothstep(2.1,.4,UV2.y);
+		col = mix(col,vec3(.30,.29,.27),scrape*.55);
+		rough = clamp(.52+.30*(fine-1.)+.25*(broad-1.)-.12*scrape,.3,.9);
+		metal = .15;
 	} else if (kind==1) {
 		vec3 t = pattern(timber,q*vec2(.55,1.35)+vec2(seed*7.13,seed*3.7));
 		float line = pattern(timber,q*vec2(.9,6.)+seed).g;
@@ -104,6 +117,14 @@ void fragment() {
 		float slim = runnel(vec2(UV2.x*5.3,UV2.y*.16)+.43);
 		float cloudy = runnel(UV2*.31+.7);
 		mark = clamp(soil*1.15-.34+((thick-1.)*2.6+(slim-1.)*1.7)*upright+(cloudy-1.)*1.8,0.,1.)*mix(.55,1.,upright);
+	}
+	if (kind==0 || kind==3 || kind==7 || kind==2) {
+		// 턱이 없는 맨 벽에도 빗물이 흐른 길이 남고, 바닥에서 튄 흙이 무릎 높이까지 앉는다.
+		float trail = (soft>0. ? .5 : 1.)*smoothstep(1.06,1.42,streak*.55+thin*.45)*(.45+.55*smoothstep(.8,1.25,broad));
+		float splash = (1.-smoothstep(.04,.62+.35*(broad-1.),UV2.y))*clamp(.35+(fine-.8)*1.1,0.,1.);
+		col *= 1.-.34*trail;
+		col = mix(col,vec3(dot(col,vec3(.36)))*vec3(.86,.78,.66)*.72,.60*splash);
+		mark = max(mark,.5*trail);
 	}
 	col *= 1.-.52*smoothstep(0.,.75,mark);
 	if (rust>0.) {
