@@ -1,0 +1,89 @@
+shader_type spatial;
+// 젖은 바닥과 웅덩이에 비치는 하늘과 집(world/Air.gd). 불투명한 물체를 다 그린 화면을 깊이로 되짚어,
+// 바닥에서 튕긴 눈길이 닿는 곳의 색을 가져온다. 화면 밖의 것은 비치지 않고 원래의 옅은 비침만 남는다.
+render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/Finish.gdshaderinc"
+global uniform vec4 wx_run;
+uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D picture : hint_screen_texture, repeat_disable, filter_linear;
+uniform float strength = 1.;
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy,1.,1.);
+}
+
+float mirror_far(vec2 uv,vec2 unpack) {
+	float d = textureLod(depth_map,uv,0.).r;
+	return d<=0. ? 1e5 : 1./max(.0001,dot(vec2(d,1.),unpack));
+}
+
+void fragment() {
+	if (wx_wet.x<.08 || finish_area.z==0.) discard;
+	vec2 unpack = vec2(INV_PROJECTION_MATRIX[2].w,INV_PROJECTION_MATRIX[3].w);
+	float z = mirror_far(SCREEN_UV,unpack);
+	if (z>70.) discard;
+	vec3 v = vec3((SCREEN_UV*2.-1.)*vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),-1.)*z;
+	vec3 p = (INV_VIEW_MATRIX*vec4(v,1.)).xyz;
+	vec3 look = normalize(p-CAMERA_POSITION_WORLD);
+	if (look.y>-.01) discard;
+	vec3 facet = normalize(cross(dFdx(p),dFdy(p)));
+	float level = smoothstep(.955,.992,abs(facet.y));
+	// 풀에는 물이 고이지 않는다. 재질은 알 수 없으니 화면의 빛깔로 가린다.
+	vec3 base = textureLod(picture,SCREEN_UV,0.).rgb;
+	level *= 1.-smoothstep(1.08,1.22,base.g/max(.001,max(base.r,base.b)));
+	if (level<=0.) discard;
+	float open = finish_open(p,vec3(0.,1.,0.),0.);
+	float wet = open*wx_wet.x*level;
+	if (wet<=.02) discard;
+	float shore = finish_shore(wx_wet.x,wx_wet.y);
+	float pool = smoothstep(shore,shore+.09,finish_basin(p.xz))*smoothstep(.3,.8,wet);
+	// 웅덩이는 동그라미가 지나갈 때만 일그러지고, 젖기만 한 바닥은 늘 거칠게 흩어진다.
+	float close = 1.-smoothstep(9.,20.,z);
+	vec2 slope = vec2(0.);
+	if (wx_wet.z>0. && close>0.) slope += finish_ring(p.xz*3.6,TIME,wx_wet.y).xy*.11*close*pool;
+	vec2 rough = vec2(finish_noise(p.xz*23.),finish_noise(p.zx*23.+5.))+.6*vec2(finish_noise(p.xz*57.),finish_noise(p.zx*57.+3.))-.8;
+	slope += rough*mix(.085,.004,pool);
+	// 물 위를 스치는 바람
+	slope += (vec2(finish_noise((p.xz-wx_run.xy*.2)*5.),finish_noise((p.zx-wx_run.yx*.17)*5.+9.))-.5)*.02*smoothstep(1.,6.,wx_wind.z)*pool;
+	vec3 up = normalize(vec3(slope.x,1.,slope.y));
+	vec3 way = reflect(look,up);
+	way.y = max(way.y,.004);
+	vec3 way_v = mat3(VIEW_MATRIX)*way;
+	vec2 lens = vec2(PROJECTION_MATRIX[0].x,PROJECTION_MATRIX[1].y);
+	float t = .12+z*.012;
+	float before = 0.;
+	vec2 at = vec2(-1.);
+	bool hit = false;
+	for (int i=0;i<30;i++) {
+		vec3 q = v+way_v*t;
+		if (q.z>-.05) break;
+		vec2 uv = q.xy*lens/-q.z*.5+.5;
+		if (uv.x<0. || uv.x>1. || uv.y<0. || uv.y>1.) break;
+		float gap = -q.z-mirror_far(uv,unpack);
+		if (gap>0. && gap<(t-before)*1.6+.25) { hit = true; break; }
+		before = t;
+		t = t*1.24+.05;
+	}
+	if (hit) {
+		float lo = before;
+		float hi = t;
+		for (int i=0;i<5;i++) {
+			float mid = (lo+hi)*.5;
+			vec3 q = v+way_v*mid;
+			if (-q.z>mirror_far(q.xy*lens/-q.z*.5+.5,unpack)) hi = mid; else lo = mid;
+		}
+		vec3 q = v+way_v*hi;
+		at = q.xy*lens/-q.z*.5+.5;
+	} else if (way_v.z<-.02) {
+		// 아무것도 만나지 않으면 하늘이다.
+		at = way_v.xy*lens/-way_v.z*.5+.5;
+		if (all(greaterThan(at,vec2(0.))) && all(lessThan(at,vec2(1.))) && mirror_far(at,unpack)<400.) at = vec2(-1.);
+	}
+	vec2 rim = smoothstep(vec2(0.),vec2(.06),at)*smoothstep(vec2(1.),vec2(.94),at);
+	float seen = rim.x*rim.y;
+	// 비스듬히 볼수록 거울이 되고, 내려다보면 물 밑의 바닥이 보인다.
+	float graze = 1.-clamp(dot(-look,up),0.,1.);
+	float share = mix(.30*pow(graze,3.5),.06+.90*pow(graze,2.6),pool);
+	ALBEDO = seen>0. ? textureLod(picture,clamp(at,0.,1.),0.).rgb : base;
+	ALPHA = clamp(share*seen*wet*strength*(1.-smoothstep(50.,70.,z)),0.,.96);
+}

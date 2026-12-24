@@ -13,6 +13,8 @@ var rain := sheet(20000,16000,0.)
 # 처마와 나무 끝에서 떨어지는 물방울. 비가 그친 뒤에도 마를 때까지 남는다.
 var drips := sheet(0,0,13.)
 var tips: MeshInstance3D
+# 젖은 바닥에 비치는 하늘과 집
+var pane := MeshInstance3D.new()
 var litter := HareLitter.new()
 ## 지금 그려 둔 비의 세기. 0 은 보슬비, 1 은 퍼붓는 비. 값은 날씨(world/weather/Weather.gd)가 정한다.
 var pour := .35
@@ -39,6 +41,19 @@ func build(target: Node3D,coat: HareFinish) -> void:
 	finish = coat
 	pour = town.weather.pour
 	add_child(litter)
+	var full := QuadMesh.new()
+	full.size = Vector2(2,2)
+	pane.mesh = full
+	pane.extra_cull_margin = 16384.
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pane.layers = HareCover.SCREEN
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/Mirror.gdshader")
+	# 그늘과 안개(Contact)보다 먼저 그려 비친 모습도 함께 흐려진다.
+	paint.render_priority = -125
+	pane.material_override = paint
+	pane.visible = false
+	town.camera.add_child(pane)
 	for mat in finish.coated:
 		if mat.shader and mat.shader.code.contains("vec3 drapes("):
 			windows[mat] = true
@@ -47,6 +62,8 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 	rain.material_override.set_shader_parameter("finish_cover",map)
 	rain.material_override.set_shader_parameter("finish_area",area)
 	drips.material_override = rain.material_override
+	pane.material_override.set_shader_parameter("finish_cover",map)
+	pane.material_override.set_shader_parameter("finish_area",area)
 	hang_tips()
 	litter.set_cover(map,area)
 	cover = [map,area]
@@ -155,6 +172,7 @@ func hush(quiet: bool) -> void:
 
 func _process(delta: float) -> void:
 	drips.visible = "rain" in wanted and (rain.visible or town.weather.wet>.15)
+	pane.visible = "rain" in wanted and town.weather.wet>.08
 	if tips:
 		tips.visible = drips.visible
 	if rain.visible and absf(town.weather.pour-pour)>.02:
@@ -209,6 +227,7 @@ func covered(p: Vector3) -> bool:
 func leave() -> void:
 	for part: String in NAMES:
 		show_part(part,false)
+	pane.queue_free()
 	queue_free()
 
 func glow_cover() -> void:

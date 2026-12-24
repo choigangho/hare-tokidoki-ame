@@ -164,8 +164,8 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 			if (close>0.) {
 				vec3 wave = finish_ring(p.xz*3.6,now,wx_wet.y)*close*wx_wet.z*wet*(1.-finish_drain);
 				n.xz += wave.xy*mix(.07,.26,pool)*mix(1.,.6,wx_wet.y);
-				// 물마루가 하늘을 받아 가는 선으로 빛난다.
-				albedo += vec3(.30,.33,.35)*wave.z*pool*mix(1.,.6,wx_wet.y);
+				// 물마루가 하늘을 받아 옅게 빛난다. 비친 모습을 일그러뜨리는 일은 Mirror.gdshader 가 한다.
+				albedo += vec3(.09,.10,.105)*wave.z*pool*mix(1.,.6,wx_wet.y);
 				n = normalize(n);
 				// 물결마다 해가 하얗게 튀지 않게 조금 흐린다.
 				rough = max(rough,.24*min(1.,length(wave.xy)*1.2));
