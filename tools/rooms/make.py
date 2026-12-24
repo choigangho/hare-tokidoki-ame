@@ -30,15 +30,17 @@ class Lamp(ctypes.Structure):
     _fields_ = [('o',ctypes.c_float*3),('u',ctypes.c_float*3),('v',ctypes.c_float*3),('n',ctypes.c_float*3),('area',ctypes.c_float),('kind',ctypes.c_int),('rgb',ctypes.c_float*3)]
 
 
-def calm(a):
-    """큰 면의 잡티만 고른다. 그림자 경계는 밝기 차이로 가려 남긴다. 칸을 1·2·4 로 벌려 세 번 훑는다."""
+def calm(a,ok):
+    """되비친 빛의 잡티를 고른다. 밝기가 크게 다른 이웃과 묻힌 칸(ok 가 거짓)은 섞지 않는다. 칸을 1·2·4 로 벌려 세 번 훑는다."""
+    ok = ok[...,None].astype('f4')
     for part in (slice(0,3),slice(3,6),slice(9,10)):
         q = a[...,part]
-        for step,keep in ((1,.16),(2,.11),(4,.08)):
+        for step,keep in ((1,.12),(2,.08),(4,.05)):
             if min(q.shape[:2])<=4*step: break
             k = np.zeros(4*step+1); k[::step] = np.array([1,4,6,4,1])/16
-            m = convolve1d(convolve1d(q,k,0,mode='nearest'),k,1,mode='nearest')
-            d = abs(m-q).max(-1,keepdims=True)/(m.max(-1,keepdims=True)+1e-4); w = np.exp(-(d/keep)**2); q[:] = q*(1-w)+m*w
+            soft = lambda v: convolve1d(convolve1d(v,k,0,mode='constant'),k,1,mode='constant')
+            near = soft(ok); m = soft(q*ok)/np.maximum(near,1e-4)
+            d = abs(m-q).max(-1,keepdims=True)/(m.max(-1,keepdims=True)+1e-4); w = np.exp(-(d/keep)**2)*ok*(near>.05); q[:] = q*(1-w)+m*w
 
 
 def packed(a,top):
@@ -66,13 +68,15 @@ def trace(room,lamps,sun,samples,passes):
     for a,l in zip(array,lamps):
         for k in 'ouvn': getattr(a,k)[:] = [float(x) for x in l[k]]
         a.area = float(np.linalg.norm(np.cross(l['u'],l['v']))); a.kind = l['kind']; a.rgb[:] = [float(x) for x in l['rgb']]
-    out = np.zeros((room.height,room.width,13),'f4'); ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p); start = time.time()
+    out = np.zeros((room.height,room.width,13),'f4'); base = np.zeros_like(out); sound = np.zeros(out.shape[:2],'u1'); ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p); start = time.time()
     sun = np.asarray(sun,'f4')
-    code.bake(ptr(pos),ptr(uv),ptr(alb),ptr(thin),len(pos),ptr(texels),len(texels),ptr(owner),room.width,room.height,array,len(lamps),ptr(sun),samples,passes,os.cpu_count(),ptr(out))
+    code.bake(ptr(pos),ptr(uv),ptr(alb),ptr(thin),len(pos),ptr(texels),len(texels),ptr(owner),room.width,room.height,array,len(lamps),ptr(sun),samples,passes,os.cpu_count(),ptr(out),ptr(base),ptr(sound))
     print(f'[rooms] 삼각형 {len(pos)} · 빛 그림 {room.width}x{room.height} · {time.time()-start:.0f}초')
+    # 바로 온 빛은 그대로 두고 되비친 빛만 고른다. 함께 고르면 창살 그림자와 이끼의 굴곡까지 뭉개진다.
+    bounce = out-base
     for c in room.charts:
-        if min(c['w'],c['h'])>=7: calm(out[c['y']:c['y']+c['h'],c['x']:c['x']+c['w']])
-    return out
+        if min(c['w'],c['h'])>=5: at = np.s_[c['y']:c['y']+c['h'],c['x']:c['x']+c['w']]; calm(bounce[at],sound[at])
+    return base+bounce
 
 
 def main():

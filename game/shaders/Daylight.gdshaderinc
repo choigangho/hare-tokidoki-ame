@@ -2,9 +2,9 @@
 uniform sampler3D finish_sky : filter_linear, repeat_disable, hint_default_white;
 uniform float finish_sky_on = 0.;
 // 하늘이 안 보이는 곳의 밝기, 다 트인 곳의 밝기, 다 트였다고 치는 값
-uniform vec3 finish_sky_curve = vec3(.17,1.06,.72);
+uniform vec3 finish_sky_curve = vec3(.32,1.06,.72);
 // 하늘 대신 둘레의 벽과 바닥에서 되비친 빛의 빛깔
-uniform vec3 finish_bounce = vec3(1.05,1.,.92);
+uniform vec3 finish_bounce = vec3(1.03,1.,.95);
 const vec3 FINISH_SKY_CORNER = vec3(-60.,-4.,-400.);
 const vec3 FINISH_SKY_SIZE = vec3(512.,64.,512.);
 varying float finish_day;
@@ -18,5 +18,5 @@ float finish_daylight(vec3 vertex,vec3 normal,mat4 to_world) {
 	if (any(lessThan(fs_at,vec3(.002))) || any(greaterThan(fs_at,vec3(.998)))) return 1.;
 	float fs_open = textureLod(finish_sky,fs_at,0.).r;
 	// 둘레에서 되비친 빛이 있어 새까맣지는 않다. 트인 길은 지금 밝기를 지킨다.
-	return mix(1.,mix(finish_sky_curve.x,finish_sky_curve.y,smoothstep(0.,finish_sky_curve.z,fs_open)),finish_sky_on);
+	return mix(1.,mix(finish_sky_curve.x,finish_sky_curve.y,pow(clamp(fs_open/finish_sky_curve.z,0.,1.),.85)),finish_sky_on);
 }
