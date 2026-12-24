@@ -2,10 +2,25 @@ shader_type spatial;
 // 상점가의 화강석 포장. N290 P-25 네 방향에서 판 크기, 흰 띠, 양쪽 배수선을 읽었다.
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+// 실물을 찍은 화강석(내려받은 맥에만 있다). 없으면 셈으로 만든 알갱이를 쓴다. 한 장이 0.4m 인데, 사진의 알이 조금 굵어 0.56m 로 편다.
+uniform sampler2D scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D scan_relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform bool scanned = false;
+const vec3 SCAN_MEAN = vec3(.296,.270,.242);
 uniform vec2 origin;
 uniform vec2 along;
 uniform vec2 iron;
+// 지붕의 유리 밝기(Look.gd). 0이면 비침을 셈하지 않는다.
+uniform float sky_glow = 0.;
+// 비 오는 날 입구에서 신발과 우산에 묻어 들어온 물
+uniform float tracked = 0.;
+// 바닥에 비치는 불 켜진 가게 유리. 가운데와 반 높이, 옆으로 반 폭(world/Look.gd)
+uniform int lit_count = 0;
+uniform vec4 lit_at[4];
+uniform vec3 lit_side[4];
+uniform float lit_glow = 0.;
 varying vec2 g;
+varying float floor_y;
 // 육교 계단 앞의 밝은 돌 띠(왼쪽 끝, 위, 오른쪽 끝, 아래. 길 방향과 가로 방향 m). N290 사진 여덟 장을 바닥으로 펴서 쟀다.
 const vec4 BANDS[12] = {
 	vec4(-1.42,-3.89,1.62,-3.43),vec4(-1.42,-2.90,2.09,-2.46),vec4(-1.96,-2.08,2.15,-1.61),
@@ -15,7 +30,9 @@ const vec4 BANDS[12] = {
 };
 
 void vertex() {
-	g = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+	vec3 placed = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	g = placed.xz;
+	floor_y = placed.y;
 }
 
 float hash(vec2 c) {
@@ -83,12 +100,53 @@ float box(vec2 q,vec2 lo,vec2 hi) {
 	return a.x*a.y;
 }
 
+// 바닥에서 튕긴 눈길이 만나는 상점가 지붕의 밝기. 치수는 Arcade.gd 와 같다. soft 는 거칠기 때문에 번지는 각도.
+vec3 overhead(vec2 q,vec3 way,float soft) {
+	float base = floor_y-3.28;
+	float t = (7.9-base)/max(way.y,.02);
+	vec2 hit = q+way.xz*t;
+	// 휘어지는 곳 서쪽의 지붕은 북쪽으로 조금 물러난다.
+	float z = hit.y-.05*min(hit.x-5.,0.);
+	float wide = .10+soft*min(t,40.);
+	float glass = smoothstep(-1.1-wide,-1.1+wide,z)*(1.-smoothstep(2.2-wide,2.2+wide,z));
+	float inside = smoothstep(-27.-wide*2.,-27.+wide*2.,hit.x)*(1.-smoothstep(88.-wide*2.,88.+wide*2.,hit.x));
+	// 등 두 줄. 번질수록 넓고 옅어진다.
+	float rod = max(.03,wide*.55);
+	vec2 off = (vec2(z)-vec2(-1.87,2.77))/rod;
+	float dash = mix(1.-smoothstep(1.2-wide,1.2+wide,abs(fract((hit.x+24.8)/5.5+.5)-.5)*5.5),.44,clamp(wide*.5,0.,1.));
+	float tubes = dot(exp(-off*off),vec2(1.))*dash*.06/rod;
+	vec3 roof = mix(vec3(.045,.038,.030),vec3(.82,.84,.80)*sky_glow,glass)+vec3(1.,.55,.20)*1.6*tubes;
+	return mix(vec3(.62,.66,.68)*sky_glow,roof,inside);
+}
+
+// 튕긴 눈길이 가게 유리에 닿는 만큼. 젖은 돌의 잔물결 때문에 위아래로 길게 늘어진다.
+float shop_glow(vec3 from,vec3 way,float soft) {
+	float sum = 0.;
+	for (int i=0;i<lit_count;i++) {
+		vec3 side = lit_side[i];
+		float half_wide = length(side);
+		side /= half_wide;
+		vec3 out_way = cross(side,vec3(0.,1.,0.));
+		vec3 d = lit_at[i].xyz-from;
+		float gap = -dot(d,out_way);
+		float toward = -dot(way,out_way);
+		if (gap<.02 || gap>14. || toward<.03) continue;
+		float t = gap/toward;
+		vec3 hit = way*t-d;
+		float wide = .05+soft*t;
+		float x = abs(dot(hit,side));
+		float y = abs(hit.y);
+		sum += (1.-smoothstep(half_wide-wide,half_wide+wide,x))*(1.-smoothstep(lit_at[i].w-wide*2.5,lit_at[i].w+wide*2.5,y))
+			// 문살 사이로 나뉜 빛
+			*mix(1.,.45+.55*smoothstep(.02,.10,abs(fract((dot(hit,side)+half_wide)/.79)-.5)),clamp(1.-wide*5.,0.,1.));
+	}
+	return sum;
+}
+
 void fragment() {
 	vec2 rel = g-origin;
 	vec2 across = vec2(-along.y,along.x);
 	vec2 q = vec2(dot(rel,along),dot(rel,across));
-	// 잔 알과 굵은 알을 겹친다. 굵은 알은 몇 걸음 떨어진 데서도 남는다.
-	float speck = .58*grit(q,.0068)+.42*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0145);
 	float fine = texture(grain,q*1.7).r;
 	float broad = texture(stone,q*.17).r;
 	// 배수선은 N290·N269·N297 사진을 바닥으로 펴서 쟀다. 서쪽 어귀는 길이 넓어 북쪽 선이 물러난다.
@@ -101,10 +159,35 @@ void fragment() {
 	vec2 cell = vec2(q.x/size.x+mod(row,2.)*.5,q.y/size.y);
 	float id = fract(sin(dot(floor(cell),vec2(41.7,289.3)))*4371.);
 	vec2 near = (.5-abs(fract(cell)-.5))*size;
+	float speck;
+	vec3 cast = vec3(1.);
+	vec2 bumps = vec2(0.);
+	if (scanned) {
+		// 판마다 다른 자리를 네 방향으로 돌려 읽어 같은 무늬가 되풀이되지 않는다.
+		float turn = floor(fract(id*91.3)*4.)*1.5707963;
+		mat2 spin = mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)));
+		vec2 at = spin*q/.56;
+		vec2 dx = dFdx(q)*spin[0].x+dFdx(q.yx)*vec2(-spin[0].y,spin[0].y);
+		vec2 dy = dFdy(q)*spin[0].x+dFdy(q.yx)*vec2(-spin[0].y,spin[0].y);
+		at += hash2(floor(cell)+13.);
+		vec3 tone = textureGrad(scan,at,dx/.56,dy/.56).rgb/SCAN_MEAN;
+		float level = dot(tone,vec3(.2126,.7152,.0722));
+		speck = clamp(.5+(level-1.)*1.05,0.,1.);
+		cast = mix(vec3(1.),tone/max(level,.05),.8);
+		bumps = ((textureGrad(scan_relief,at,dx/.56,dy/.56).xy*2.-1.)*vec2(1.,-1.))*spin;
+	} else {
+		// 잔 알과 굵은 알을 겹친다. 굵은 알은 몇 걸음 떨어진 데서도 남는다.
+		speck = .64*grit(q,.0046)+.36*grit(q*mat2(vec2(.8,.6),vec2(-.6,.8))+3.1,.0088);
+	}
 	vec2 px = max(fwidth(q),vec2(.0006));
+	// 줄눈은 흙이 메워 돌과 비슷한 밝기다. 군데군데만 벌어져 짙다.
 	float joint = max(1.-smoothstep(.003,.004+px.x,near.x),1.-smoothstep(.003,.004+px.y,near.y));
 	joint *= clamp(1.4-max(px.x,px.y)*9.,0.,1.);
-	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(.82+.26*id+.40*fine);
+	vec3 col = mix(vec3(.022,.0205,.019),vec3(.187,.1745,.158),speck)*(.74+.24*id+.44*fine);
+	col *= cast;
+	// 판마다 돌 빛깔이 조금씩 다르다.
+	float id2 = fract(id*37.7);
+	col *= mix(vec3(.98,1.,1.03),vec3(1.02,1.,.975),id2);
 	col *= mix(1.,.86,side);
 	// 계단 앞의 밝은 돌 띠.
 	float pale = 0.;
@@ -113,7 +196,7 @@ void fragment() {
 	}
 	col = mix(col,mix(vec3(.225,.207,.176),vec3(.355,.332,.287),speck)*(.84+.36*fine),pale);
 	// 양쪽 점포 앞의 어두운 배수 덮개
-	float drain = max(line(q.y-south,.055),line(q.y-north,.055));
+	float drain = max(line(q.y-south,.032),line(q.y-north,.032));
 	float slot = step(.55,fract(q.x/.034))*clamp(1.4-px.x*50.,0.,1.);
 	col = mix(col,vec3(.062,.065,.066)*(1.-.45*slot),drain);
 	float d = distance(g,iron);
@@ -121,19 +204,62 @@ void fragment() {
 	col = mix(col,vec3(.10,.094,.086)*(.35+1.3*speck)*(1.-.65*min(line(d-.30,.012),1.)),cover);
 	// 사진 N252·N242·N233 의 줄눈은 가늘고 옅다.
 	float east = smoothstep(26.,40.,q.x);
-	col *= 1.-mix(.60,.34,east)*joint*(1.-cover)*(1.-drain);
-	col *= .86+.34*broad;
+	col *= 1.-mix(.04,.26,smoothstep(.45,.75,cloud(q+5.,.8)))*mix(1.,.7,east)*joint*(1.-cover)*(1.-drain);
+	col *= mix(.72+.60*broad,.86+.34*broad,east);
+	// 오래 밟혀 밴 얼룩. 넓은 얼룩, 흘린 자국, 눌어붙은 껌.
+	float wide = cloud(q,2.7)*.6+cloud(q*mat2(vec2(.8,.6),vec2(-.6,.8)),1.1)*.4;
+	float spill = smoothstep(.60,.78,cloud(q+9.,.62)*.65+cloud(q-4.,.21)*.35);
+	col *= mix(.80,1.16,smoothstep(.25,.75,wide))*(1.-.24*spill);
+	vec2 gum_at = q/.55;
+	vec2 gum_cell = floor(gum_at);
+	vec2 gum_mid = .2+.6*hash2(gum_cell+31.);
+	float gum = step(.55,hash(gum_cell+7.))*(1.-smoothstep(.022,.034,length((gum_at-gum_cell-gum_mid)*vec2(1.,1.25))+.006*fine));
+	col *= 1.-.42*gum*(1.-drain);
 	// N269·N265·N277 사진의 누런 기를 맞춘다.
 	// 서쪽 어귀(N295·N297)로 갈수록 푸른 회색이 된다.
 	// 동쪽 N269·N265 는 사진처럼 누런 기를 남긴다.
 	vec3 inner = mix(vec3(1.90,1.88,1.82),vec3(2.15,2.02,1.80),smoothstep(5.,18.,q.x));
 	col *= mix(vec3(1.92,2.02,2.14),inner,smoothstep(-15.,-2.,q.x));
 	// 지붕 밑에서 오래 밟힌 돌은 때가 배어 한 톤 어둡다. 가게 쪽 가장자리가 조금 더 짙다.
-	col *= vec3(.80,.775,.735)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
+	col *= vec3(1.20,1.185,1.150)*(1.-.16*smoothstep(1.6,3.4,abs(q.y+.15)));
 	col *= mix(vec3(1.),vec3(1.06,1.,.86),east);
 	// 사람이 많이 다닌 가운데는 닳아 조금 매끈하다.
 	float worn = (1.-smoothstep(.5,2.3,abs(q.y+.15)))*(.75+.5*broad);
+	float rough = clamp(mix(.90,.50,clamp(worn*(.55+.75*wide),0.,1.))-.10*spill+.25*(fine-.5),.32,.95);
+	// 서쪽 어귀는 젖은 발자국으로 번들거리고, 안으로 들어갈수록 마른다.
+	// 천창 밑은 이음매로 샌 물이 떨어져 길 가운데가 띄엄띄엄 젖는다.
+	float puddle = cloud(q*vec2(.45,1.)+2.,1.3)*.6+cloud(q+11.,.37)*.4;
+	float mouth_wet = (1.-smoothstep(9.,24.,q.x+27.))*smoothstep(.16,.44,puddle);
+	float leak = (1.-smoothstep(1.2,2.1,abs(q.y-.55)))*smoothstep(.42,.60,puddle)*.9;
+	float damp = tracked*max(mouth_wet,leak)*(1.-.6*pale);
+	vec3 spot = vec3(g.x,floor_y,g.y);
+	for (int i=0;i<lit_count;i++) {
+		// 드나드는 문 앞은 늘 젖어 있다.
+		float near_door = 1.-smoothstep(1.2,3.4,length((spot-lit_at[i].xyz).xz));
+		damp = max(damp,tracked*near_door*(.55+.45*smoothstep(.3,.6,cloud(q+4.,.7))));
+	}
+	col *= mix(1.,.58,damp);
+	rough = mix(rough,.17+.12*speck,damp);
+	if (sky_glow>0.) {
+		vec3 to_eye = normalize(mat3(INV_VIEW_MATRIX)*VIEW);
+		// 돌 하나하나가 조금씩 기울어 비친 모양이 판마다 어긋난다.
+		vec2 tilt = (hash2(floor(cell)+3.)-.5)*.018+(vec2(fine,broad)-.5)*.05*rough;
+		vec3 up = normalize(vec3(tilt.x,1.,tilt.y));
+		vec3 way = reflect(-to_eye,up);
+		vec3 along_way = vec3(dot(way.xz,along),way.y,dot(way.xz,across));
+		float face = clamp(dot(to_eye,up),0.,1.);
+		float sheen = .04+.96*pow(1.-face,5.);
+		sheen *= mix(1.,.10,smoothstep(.15,.92,rough));
+		EMISSION = overhead(q,along_way,rough*rough*.55)*min(1.,sheen*mix(1.,1.7,damp))*(1.-joint*.8)*(1.-drain*.7);
+		EMISSION += vec3(1.,.56,.24)*lit_glow*shop_glow(spot,way,rough*rough*.5+.03)*min(1.,sheen*mix(1.,2.6,damp))*(1.-joint*.8);
+		SPECULAR = .25;
+	}
+	if (scanned) {
+		// 줄눈과 쇠 덮개를 뺀 돌 면만 오톨도톨하다. 물이 고이면 평평해진다.
+		vec2 slope = (along*bumps.x+across*bumps.y)*.85*(1.-damp*.7)*(1.-drain)*(1.-cover);
+		NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(vec3(slope.x,1.,slope.y)));
+	}
 	// 호환 렌더러는 색을 화면 값으로 셈한다. 확인용 그림에서만 쓰인다.
 	ALBEDO = OUTPUT_IS_SRGB ? pow(col,vec3(1./2.2)) : col;
-	ROUGHNESS = mix(.88,.56,clamp(worn,0.,1.));
+	ROUGHNESS = rough;
 }

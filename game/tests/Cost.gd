@@ -2,6 +2,7 @@ extends SceneTree
 ## 한 자리에서 하나씩 꺼 보며 무엇이 프레임 시간을 쓰는지 잰다. 창이나 가상 화면이 필요하다.
 ## --at x,z,방위 (기본은 신사 옆 갈림길), --air 2(비), --rounds 4, --frames 45, --only 이름,이름 (여유는 더 그려도 되는 양)
 ## --trial 이면 아직 쓰지 않는 효과를 얹어 보며 늘거나 주는 시간을 잰다. 게임의 기본값은 바뀌지 않는다. --keep 폴더 를 붙이면 화면도 남긴다.
+## --mood 를 함께 주면 비, 안개, 저녁 불빛(world/Air.gd)만 하나씩 잰다. 그 날씨에 없는 것은 0에 가깝게 나온다.
 ## 맥이 뜨거워지며 느려지는 몫이 한쪽에 몰리지 않게, 켠 것과 끈 것을 번갈아 여러 번 잰다.
 const Town := preload("res://world/Town.gd")
 var town: Town
@@ -77,6 +78,12 @@ func run() -> void:
 		["가장자리 다듬기",func() -> void: root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,func() -> void: root.screen_space_aa = aa],
 		["화소 절반",func() -> void: root.scaling_3d_scale = scale_now*.707,func() -> void: root.scaling_3d_scale = scale_now],
 	]
+	if "--mood" in OS.get_cmdline_user_args():
+		var said := {"rain":"빗줄기와 물결","haze":"안개와 볕줄기","lamps":"창 불빛"}
+		parts.clear()
+		for part: String in HareAir.wanted:
+			parts.append([said[part],func() -> void: look.air.show_part(part,false),func() -> void: look.air.show_part(part,true)])
+		parts.append(["모두",func() -> void: for part: String in HareAir.wanted: look.air.show_part(part,false),func() -> void: for part: String in HareAir.wanted: look.air.show_part(part,true)])
 	var frames := int(option("--frames","45"))
 	var rounds := int(option("--rounds","4"))
 	print("[cost] 그래픽 메모리 ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576," MB, 그리기 ",
@@ -100,7 +107,7 @@ func run() -> void:
 			(part[2] as Callable).call()
 		var full := median(on)
 		var less := median(off)
-		print("[cost] %-10s 켬 %.1f ms, 끔 %.1f ms, 몫 %.1f ms" % [part[0],full,less,full-less])
+		print("[cost] %-10s 켬 %.1f ms, 끔 %.1f ms, 몫 %.2f ms" % [part[0],full,less,full-less])
 	if only=="" or "여유" in only.split(","):
 		await budget(frames,rounds)
 	quit()

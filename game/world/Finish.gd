@@ -3,6 +3,7 @@ class_name HareFinish extends RefCounted
 ## 색만 있던 면에는 결과 요철을, 셰이더 면에는 무늬를 따라 도는 빛을, 모든 면에는 같은 젖음을 준다.
 ## 투명하거나 스스로 빛나는 것, 움직이는 것, 잎은 건드리지 않는다.
 const SHARED := "res://shaders/Finish.gdshaderinc"
+const DAYLIGHT := "res://shaders/Daylight.gdshaderinc"
 # 빛 계산. 밝기가 화면 버퍼의 한계를 넘지 않게 막는다.
 const LIGHT := "res://shaders/FinishLight.gdshaderinc"
 const LEAF := preload("res://shaders/Canopy.gdshader")
@@ -13,6 +14,9 @@ const ALIVE := ["Bird","BirdDown","CatEye","CatFur","CatSkin","Goldfish","HillCa
 # 세월의 흔적을 더한 판. 한 골목에서 견주어 보는 중이라 --aged 로만 켠다.
 static var aged := "--aged" in OS.get_cmdline_user_args()
 var coated: Array[ShaderMaterial] = []
+# 공통 마감은 입지 않지만 지붕 밑에서 함께 어두워지는 것. 깃발, 천, 자국, 짐승
+var shaded: Array[ShaderMaterial] = []
+var dimmed: Dictionary = {}
 var swaps: Dictionary = {}
 var paints: Dictionary = {}
 var fitted: Dictionary = {}
@@ -23,6 +27,10 @@ var codes: Dictionary = {}
 var restore: Array = []
 # 비를 막지 않는 잎과 얇은 겹. 비를 가리는 지붕을 찾을 때 뺀다. 유리 지붕은 비를 막으므로 넣지 않는다.
 var airy: Array[GeometryInstance3D] = []
+# 지붕의 유리와 등이 비치는 바닥(StreetSlab.gdshader)
+static var polished: Array[ShaderMaterial] = []
+# 그 바닥에 비치는 가게 유리(가운데, 반 폭, 반 높이)
+static var windows := []
 var leafy := false
 var glassy := false
 
@@ -105,6 +113,13 @@ func set_cover(map: Texture2D,area: Vector4) -> void:
 		mat.set_shader_parameter("finish_cover",map)
 		mat.set_shader_parameter("finish_area",area)
 
+## 하늘빛이 드는 정도. 지붕 밑과 좁은 틈이 어둑해진다.
+func set_sky(map: Texture3D,strength: float) -> void:
+	for mat: ShaderMaterial in coated+shaded:
+		if map:
+			mat.set_shader_parameter("finish_sky",map)
+		mat.set_shader_parameter("finish_sky_on",strength)
+
 func undo() -> void:
 	for i in range(restore.size()-1,-1,-1):
 		var item: Array = restore[i]
@@ -130,6 +145,7 @@ func coat(before: Material) -> ShaderMaterial:
 	if before==HareMarks.paint:
 		if before not in coated:
 			coated.append(before)
+			dim(before)
 		glassy = true
 		return null
 	if before is StandardMaterial3D and before.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not before.albedo_texture:
@@ -140,6 +156,8 @@ func coat(before: Material) -> ShaderMaterial:
 	var after: ShaderMaterial = null
 	if before is ShaderMaterial:
 		after = extend(before)
+		if not after:
+			dim(before)
 	elif before is StandardMaterial3D:
 		after = replace(before)
 	swaps[before] = after
@@ -172,35 +190,62 @@ func extend(source: ShaderMaterial) -> ShaderMaterial:
 	source.shader = codes[code]
 	return source
 
-func joined(code: String,folder: String) -> Shader:
-	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
-		if code.contains(word):
-			return null
+# 마감을 입히지 못하는 셰이더에도 하늘빛이 드는 정도만 이어 붙인다.
+func dim(source: ShaderMaterial) -> void:
+	if not source.shader or source in shaded:
+		return
+	var code := source.shader.code
+	if not dimmed.has(code):
+		dimmed[code] = null
+		var end := last_line(code)
+		var plain := not code.contains("unshaded") and not code.contains("shader_type sky") and not code.contains("shader_type canvas_item")
+		if end>=0 and plain and not code.contains("AO") and not code.contains("finish_day"):
+			var text := code.substr(0,end)+"\n\tAO = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n"+code.substr(end)
+			var head := text.find(";",text.find("shader_type"))+1
+			text = text.substr(0,head)+"\n#include \"%s\"\n" % DAYLIGHT+text.substr(head)
+			var shader := Shader.new()
+			shader.code = rooted(text,source.shader.resource_path.get_base_dir())
+			dimmed[code] = shader
+	if dimmed[code]:
+		restore.append([source,0,source.shader])
+		source.shader = dimmed[code]
+		shaded.append(source)
+
+# fragment 가 끝나는 중괄호의 자리
+static func last_line(code: String) -> int:
 	var start := code.find("void fragment")
 	if start<0:
-		return null
+		return -1
 	var depth := 0
-	var end := -1
 	for i in range(code.find("{",start),code.length()):
 		if code[i]=="{":
 			depth += 1
 		elif code[i]=="}":
 			depth -= 1
 			if depth==0:
-				end = i
-				break
+				return i
+	return -1
+
+# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
+static func rooted(text: String,folder: String) -> String:
+	if not folder.begins_with("res://"):
+		return text
+	return RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
+
+func joined(code: String,folder: String) -> Shader:
+	for word: String in ["unshaded","ALPHA","BACKLIGHT","TIME","shader_type sky","light()","Breeze.gdshaderinc","blend_"]:
+		if code.contains(word):
+			return null
+	var end := last_line(code)
 	if end<0:
 		return null
 	var glossy := not code.contains("ROUGHNESS")
-	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);\n\tfinish_shine = SPECULAR;\n"
+	var tail := "\n\tfinish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);\n\tfinish_shine = SPECULAR;\n\tfinish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);\n\tAO = finish_day;\n\tALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);\n"
 	var text := code.substr(0,end)+("\n\tROUGHNESS = .85;" if glossy else "")+tail+code.substr(end)
 	var head := text.find(";",text.find("shader_type"))+1
 	text = text.substr(0,head)+("\n#define AGED" if aged else "")+"\n#include \"%s\"\n" % SHARED+text.substr(head)+"\n#include \"%s\"\n" % LIGHT
-	# 옆에 있는 파일을 이름만으로 부른 셰이더도 읽히게 온전한 경로로 바꾼다.
-	if folder.begins_with("res://"):
-		text = RegEx.create_from_string('#include "(?!res://)').sub(text,'#include "'+folder+"/",true)
 	var shader := Shader.new()
-	shader.code = text
+	shader.code = rooted(text,folder)
 	return shader
 
 # 색 하나로 칠한 면은 공통 셰이더로 바꾼다. 유리는 색과 매끈함으로 가려낸다.
