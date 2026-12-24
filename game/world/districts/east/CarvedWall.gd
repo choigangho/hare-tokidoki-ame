@@ -30,6 +30,8 @@ var flat := false
 ## 블록의 세로 줄눈이 줄마다 어긋나는 정도(0이면 위아래로 곧다)와, ashlar 줄눈이 기우는 정도
 var bond := .5
 var sway := Vector2(0.,1.)
+## 0보다 크면 점 색의 알파에 담 윗선에서 내려온 깊이를 담는다. 이 깊이(m)가 0, 윗선이 1이다. 녹물을 그리는 셰이더가 읽는다.
+var run_off := 0.
 ## 돌마다 다른 밝기의 폭
 var shade := Vector2(.82,1.08)
 var facing: float
@@ -99,7 +101,8 @@ func grime(q: Vector2) -> Color:
 # 점 셋이 모이면 바깥에서 보이는 차례로 넣는다.
 func put(q: Vector2,lift: float,tone: Color,shift: Vector2,over := Vector2.ZERO) -> void:
 	var g := grime(q)
-	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
+	var wet := clampf(1.-(top_at(q.x)-q.y)/run_off,0.,1.) if run_off>0. else 1.
+	held.append([Color(tone.r*g.r,tone.g*g.g,tone.b*g.b,wet),Vector2(q.x+over.x,-q.y-over.y)+shift,spot(q,lift)])
 	if held.size()<3:
 		return
 	if facing<0.:

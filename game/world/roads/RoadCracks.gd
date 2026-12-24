@@ -1,7 +1,7 @@
 extends MeshInstance3D
-## N344~N359 차도의 금. 사진에서 보이는 긴 세로 이음, 몇 걸음마다 길을 가로지르는 금, 거기서 갈라진 잔금을 얇은 띠로 놓는다.
+## N311~N359 차도의 금. 사진에서 보이는 긴 세로 이음, 몇 걸음마다 길을 가로지르는 금, 거기서 갈라진 잔금을 얇은 띠로 놓는다.
 const FROM := 79.
-const TO := 150.
+const TO := 186.
 var tool := SurfaceTool.new()
 var dice := RandomNumberGenerator.new()
 var way := PackedVector3Array()
@@ -34,21 +34,21 @@ func ribbon(points: PackedVector2Array,wide: float) -> void:
 		count += 2
 
 ## 조금씩 방향을 틀며 나아간다. 가끔 잔금을 친다.
-func crack(from: Vector2,angle: float,length: float,wide: float,fork := .0) -> void:
+func crack(from: Vector2,angle: float,length: float,wide: float,fork := .0,sway := .42) -> void:
 	var points := PackedVector2Array([from])
 	var at := from
 	var heading := angle
 	var gone := 0.
 	while gone<length and absf(at.y)<5.2:
 		var step := dice.randf_range(.05,.13)
-		heading = lerpf(heading,angle,.22)+dice.randf_range(-.42,.42)
+		heading = lerpf(heading,angle,.22)+dice.randf_range(-sway,sway)
 		at += Vector2.from_angle(heading)*step
 		gone += step
 		if at.y< -2.15 or at.y>3.7 or at.x<run[0]+.3 or at.x>run[-1]-.3:
 			break
 		points.append(at)
 		if dice.randf()<fork:
-			crack(at,heading+(1. if dice.randf()<.5 else -1.)*dice.randf_range(.6,1.3),dice.randf_range(.25,1.3),wide*.6,fork*.35)
+			crack(at,heading+(1. if dice.randf()<.5 else -1.)*dice.randf_range(.6,1.3),dice.randf_range(.25,1.3),wide*.6,fork*.35,sway)
 	if points.size()>2:
 		ribbon(points,wide)
 
@@ -82,9 +82,39 @@ func build(line: PackedVector3Array) -> void:
 		for k in 5:
 			crack(heart+Vector2(dice.randf_range(-.6,.6),dice.randf_range(-.5,.5)),k*TAU/5.+dice.randf_range(-.4,.4),dice.randf_range(.8,2.4),.032,.07)
 	mesh = tool.commit()
-	var tar := StandardMaterial3D.new()
-	tar.albedo_color = Color("1b1b1c")
-	tar.roughness = .95
-	tar.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material_override = tar
+	material_override = seal(Color("1b1b1c"))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pale_repair()
+
+func seal(tint: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = .95
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+## N338~N326. 금을 흰 메움재로 때운 자리. 길을 따라 길게 이어지고 몇 군데서 가로로 뻗는다.
+func pale_repair() -> void:
+	tool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	count = 0
+	var from := INF
+	var to := 0.
+	for i in way.size():
+		if way[i].x>=120. and way[i].x<=147.:
+			from = minf(from,run[i])
+			to = maxf(to,run[i])
+	var s := from
+	while s<to:
+		var long := dice.randf_range(2.,4.2)
+		crack(Vector2(s,1.12+.16*sin(s*.7)),0.,long,.021,.02,.20)
+		for k in 2:
+			crack(Vector2(s+dice.randf_range(0.,1.5),dice.randf_range(-1.1,.4)),dice.randf_range(-.4,.5)+(PI*.5 if dice.randf()<.5 else 0.),dice.randf_range(1.2,2.8),.022,.03,.24)
+		s += long*dice.randf_range(.9,1.3)
+	var node := MeshInstance3D.new()
+	node.name = "PaleRepair"
+	node.mesh = tool.commit()
+	node.position.y = .001
+	node.material_override = seal(Color("9d9b94"))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)

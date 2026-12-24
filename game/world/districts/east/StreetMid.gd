@@ -595,6 +595,22 @@ func tile_shop(w: float) -> void:
 	# 파란 문패와 떼다 남은 테이프
 	solid("plain",w-.17,1.92,OUT+.004,.085,.050,.006,"3d8aa0",.002)
 	done("TileShutter_")
-	soil([["rust",1.38,2.12,OUT,.14,.20,.6],["rust",w-.17,2.56,OUT,.13,.22,.6],["rust",w-.16,1.72,OUT,.12,.22,.6],["paper",1.38,2.02,OUT,.13,.12,.6],["paper",w-.17,2.42,OUT,.14,.13,.6],
+	soil([["paper",1.38,2.02,OUT,.13,.12,.6],["paper",w-.17,2.42,OUT,.14,.13,.6],
 		["paper",.22,1.95,OUT,.16,.15,.6],["drip",w*.35,7.0,OUT,1.1,1.0,.28],["rust",(wide[0]+wide[1])*.5,1.16,BACK+.09,.13,.40,.8]])
 	hem([["foot",.02,.44,.0,OUT,.35,.6],["foot",1.26,1.50,.0,OUT,.35,.6],["foot",w-.32,w,.0,OUT,.35,.6]])
+	# 간판을 떼고 남은 못구멍과 둘레의 녹(N277 H000). [벽 너비에서의 자리, 높이, 녹이 번진 크기]
+	for hole: Array in [[.06,3.62,.05],[.17,3.98,.04],[.24,3.44,.07],[.335,3.60,.10],[.340,3.50,.12],[.39,4.62,.04],[.45,3.72,.07],[.50,3.80,.05],
+		[.57,4.22,.06],[.60,4.05,.05],[.66,3.55,.05],[.71,4.74,.05],[.76,3.40,.05],[.80,4.10,.07],[.86,3.78,.05],[.91,4.36,.08],[.94,3.50,.05],[.965,4.92,.06]]:
+		solid("steel",w*hole[0],hole[1],OUT+.001,.013,.013,.004,"33261c",.003)
+		speck(w*hole[0],hole[1],OUT,Vector2.ONE*hole[2],.8)
+	done("TileNails_")
+	# 기둥에 뭉쳐 남은 접착제와 녹. 오른쪽은 셔터를 마주 보는 안쪽 면에 있다.
+	for spot: Array in [[2.62,.13,.15],[2.12,.17,.24],[1.74,.12,.13]]:
+		speck(1.38,spot[0],OUT,Vector2(spot[1],spot[2]),1.8)
+	for spot: Array in [[2.52,.13,.17],[2.36,.05,.05],[2.10,.12,.14],[1.98,.12,.17],[1.44,.13,.18],[1.27,.11,.22]]:
+		speck(w-.34,spot[0],.19,Vector2(spot[1],spot[2]),1.8,-wall.basis.x.normalized())
+
+# 녹이 배어 얼룩진 자리. out 은 벽이 바라보는 쪽
+func speck(x: float,y: float,z: float,size: Vector2,strength: float,out := wall.basis.z) -> void:
+	marks.put("stain",wall*Vector3(x,y,z),out,size,strength*.8,0.,Color("443b2c"))
+	marks.put("lichen",wall*Vector3(x,y,z)+out*.002,out,size*.8,strength*1.6,0.,Color("2c2418"))

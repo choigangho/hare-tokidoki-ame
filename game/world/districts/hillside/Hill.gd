@@ -519,7 +519,6 @@ func build_outskirts(concrete: Texture2D,ground: Callable,extension: Array,turn:
 	side_yard.build_side_yard()
 	add_child(wash)
 	wash.build_wash(concrete)
-	school_store()
 	school_bridge()
 	school_garden()
 	fan_window()
@@ -944,62 +943,6 @@ func fan_window() -> void:
 		pot.visibility_range_end = 52.
 		window.add_child(pot)
 	window.finish_parts()
-
-# B1996의 나무살 창. 보행용 앞돌 바깥으로 물건을 내밀지 않는다.
-func school_store() -> void:
-	var store := preload("res://world/buildings/Shop.gd").new()
-	add_child(store)
-	store.position = Vector3(174.79193,28.05,-199.23792)
-	var front := Vector3(.87806463,0,.4785421)
-	store.basis = Basis(Vector3.UP.cross(front),Vector3.UP,front)
-	store.load_type()
-	# 기존 돌출 간판의 양쪽 면. 계단 위와 학교 쪽에서 모두 읽힌다.
-	for side: int in [-1,1]:
-		store.piece(Vector3(.30+.064*side,3.70,.34),Vector3(.014,1.09,.49),"405a4a")
-		store.letter("御\n茶",Vector3(.30+.078*side,3.70,.34),.293,"f1e7c9",side*PI/2)
-	const CEDAR := "79523b"
-	const CORD := "574537"
-	# 처마 밑에서 말아 올린 갈대발 두 폭. 높이가 달라 창살 사이로 실내 그늘이 남는다.
-	for j in range(2):
-		var x := 1.49+j*1.366
-		var count := 26 if j==0 else 41
-		var base := 2.27-count*.027
-		for k in range(count):
-			store.piece(Vector3(x,2.27-k*.027,.492),Vector3(1.318,.023,.018),["ba9059","ad804f","c49c66"][(k*7+j)%3])
-		store.piece(Vector3(x,base,.49),Vector3(1.35,.047,.052),CEDAR)
-		for dx: float in [-.59,-.3,0,.3,.59]:
-			store.piece(Vector3(x+dx,(base+2.41)*.5,.507),Vector3(.009,2.41-base,.009),CORD)
-	# 베란다 대신 창턱에 매단 작은 화분 상자.
-	var garden := preload("res://world/buildings/Border.gd").new()
-	garden.rng.seed = 188
-	for x: float in [1.29,2.38]:
-		for dx: float in [-.32,.32]:
-			store.piece(Vector3(x+dx,.354,.429),Vector3(.038,.036,.35),CORD)
-			store.span(Vector3(x+dx,.14,.29),Vector3(x+dx,.35,.551),.025,.026,CORD)
-		store.piece(Vector3(x,.449,.443),Vector3(.962,.158,.234),CEDAR)
-		store.piece(Vector3(x,.53,.443),Vector3(.913,.012,.201),"392f27")
-		for j in range(7):
-			var root := Vector3(x-.38+j*.126,.535,.444)
-			var tall := garden.rng.randf_range(.13,.29)
-			for k in range(13):
-				var axis := Vector3.RIGHT.rotated(Vector3.UP,k*2.4+j)
-				garden.leaf(root,axis,tall,garden.rng.randf_range(.06,.17),.031,Color("347251").lerp(Color("90a348"),garden.rng.randf()))
-			if j%3==0:
-				for k in range(7):
-					var axis := Vector3.RIGHT.rotated(Vector3.UP,k*TAU/7)
-					garden.leaf(root+Vector3.UP*tall*.91,axis,.051,.046,.025,Color("ef8066"))
-	var foliage := MeshInstance3D.new()
-	foliage.mesh = garden.mesh_from_faces(.54,.015,.3)
-	store.add_child(foliage)
-	for xy: Vector2 in [Vector2(-3.14,1.12),Vector2(-2.65,1.17)]:
-		var pot := MeshInstance3D.new()
-		pot.mesh = preload("res://world/buildings/Border.gd").new().build(true)
-		pot.scale = Vector3.ONE*(.98 if xy.x< -3. else .74)
-		pot.rotation.y = xy.x*5.
-		pot.position = Vector3(xy.x,-.411,xy.y)
-		store.add_child(pot)
-		porch_pots.append(pot.global_position)
-	store.finish_parts()
 
 # 학교 쪽 비탈 위 차도 가장자리에서 30 cm 안쪽. 두 번 접은 강판을 지주 사이로 잇는다.
 func school_rail(extension: Array,turn: Array) -> PackedVector3Array:

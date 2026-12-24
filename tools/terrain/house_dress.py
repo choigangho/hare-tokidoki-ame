@@ -239,7 +239,8 @@ def dress(M, ctx, hid, g, zf, z, nfl_of, top_of, door, old, flat, rng, stats, *,
             w["school_gable"] = True
             continue
         # N295 빵집 앞면은 게임의 BreadFront.gd가 통째로 짓는다. 차양·셔터·디딤단을 겹쳐 두지 않는다.
-        if w.get("shop") and hid == "B2558":
+        # N098 왼쪽 두 집은 SchoolTerrace.gd가 긴 돌 옹벽과 그 위의 벽으로 덮는다.
+        if w.get("shop") and hid in ("B2558", "B1996", "B1997"):
             continue
         if w.get("shop"):
             storefront.build(w["shop"], W, M, L, shop_floor, top, rng)

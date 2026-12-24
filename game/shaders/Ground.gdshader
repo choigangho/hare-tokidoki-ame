@@ -32,6 +32,10 @@ uniform sampler2D trail : hint_default_black, filter_linear, repeat_disable;
 uniform bool has_scan;
 uniform sampler2D scan_skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D scan_dent : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+// 상점가 앞 큰길에 까는 굵은 잔자갈 스캔. 역시 파일이 있을 때만 켠다.
+uniform bool has_grit;
+uniform sampler2D grit_skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grit_dent : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool has_sand;
 uniform vec2 sand_west[15];
 uniform vec2 sand_east[15];
@@ -199,7 +203,7 @@ void fragment() {
 		roughness = .78+.14*dust+.06*pits;
 		// N344~N359 와 큰 건널목 둘레(N312·N319). 사진처럼 골재가 드러난 옅은 회색이고, 결은 스캔에서 가져온다.
 		if (has_scan) {
-			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(150.,166.,ground_pos.x))*smoothstep(-64.,-58.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
+			float west = smoothstep(60.,74.,ground_pos.x)*(1.-smoothstep(174.,188.,ground_pos.x))*smoothstep(-68.,-62.,ground_pos.y)*(1.-smoothstep(-12.,-8.,ground_pos.y));
 			float cross_road = 1.-smoothstep(24.,36.,distance(ground_pos,vec2(196.,-49.)));
 			float zone = max(west,cross_road);
 			if (zone>0.) {
@@ -221,6 +225,24 @@ void fragment() {
 				lift = mix(lift,.12,zone);
 				roughness = mix(roughness,.90,zone);
 				NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(slope.x,0.,slope.y,0.)).xyz*1.25*zone*upward);
+			}
+		}
+		// 상점가 앞에서 육교 동쪽까지의 큰길(N297~N226). 밝기는 그대로 두고, 뿌연 얼룩 대신 잔 골재의 결을 보인다.
+		if (has_grit && ground_pos.x>232. && ground_pos.x<302. && ground_pos.y< -64.) {
+			float far = min(path_distance(ground_pos,vec2(242.3,-79.1),vec2(262.,-93.5)),path_distance(ground_pos,vec2(262.,-93.5),vec2(294.8,-114.1)));
+			float zone = (1.-smoothstep(9.,12.,far))*(1.-smoothstep(290.,300.,ground_pos.x))*smoothstep(234.,242.,ground_pos.x);
+			if (zone>0.) {
+				float pick = smoothstep(.42,.58,mottling+.9*(wear-.2)+.12);
+				vec2 ua = ground_pos/1.7;
+				vec2 ub = rotated/2.1+.37;
+				float stone = dot(mix(texture(grit_skin,ua).rgb,texture(grit_skin,ub).rgb,pick),vec3(3.19));
+				vec2 da = texture(grit_dent,ua).xy*2.-1.;
+				vec2 db = mat2(vec2(.8,.6),vec2(-.6,.8))*(texture(grit_dent,ub).xy*2.-1.);
+				vec2 slope = mix(da,db,pick)*vec2(1.,-1.);
+				vec3 even = vec3(.0275,.0317,.0376)*max(.12,1.+1.05*(stone-1.))*(.92+.16*film);
+				base = mix(base,even,zone*(1.-.75*shoulder));
+				roughness = mix(roughness,.90,zone);
+				NORMAL = normalize(NORMAL+(VIEW_MATRIX*vec4(slope.x,0.,slope.y,0.)).xyz*.6*zone*upward);
 			}
 		}
 		// 항구 삼거리에서 집 사이로 내려가는 급경사. 콘크리트의 둥근 미끄럼 방지 홈.

@@ -412,8 +412,12 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	const NET_TOP := 3.37
 	for i in line.size():
 		var p := line[i]
-		var tint := "935849" if i in [10,13,14] else "909fa1"
-		hill.tube(tubes,p+Vector3.UP*.58,.024,1.05,tint)
+		const PAINT := "a9b5b5"
+		hill.tube(tubes,p+Vector3.UP*.58,.027,1.05,PAINT)
+		# 굽이의 기둥 몇 개는 가로대를 댄 자리와 밑동부터 칠이 터져 녹이 났다.
+		if i in [10,11,13,14]:
+			for rust: Array in [[.13,.10,"4a2c20"],[.315,.055,"5d3a2a"],[.655,.05,"553426"],[.70,.05,"6b4634"],[1.075,.05,"4a2c20"]]:
+				hill.tube(tubes,p+Vector3.UP*rust[0],.0285,rust[1],rust[2])
 		if i in [0,3,5,6,8,9]:
 			hill.tube(tubes,p+Vector3(.07,NET_TOP*.5,0),.065,NET_TOP,"d2c8a4")
 		if i==0:
@@ -421,7 +425,7 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 		var a := line[i-1]
 		hill.span(a,p,.21,.34,"787369")
 		for h: float in [1.09,.69,.31]:
-			hill.span(a+Vector3.UP*h,p+Vector3.UP*h,.04,.04,tint)
+			hill.span(a+Vector3.UP*h,p+Vector3.UP*h,.04,.04,PAINT)
 		if i<=9:
 			var run := p-a
 			var center := (a+p)*.5+Vector3(.07,(NET_TOP+.16)*.5,0)
@@ -441,19 +445,24 @@ static func court(hill: HareStructure,line: PackedVector3Array,panels: Array[Tra
 	hill.piece(lamp+Vector3(-.78,5.2,0),Vector3(.52,.105,.21),"786e64")
 	hill.piece(lamp+Vector3(-.78,5.14,0),Vector3(.43,.035,.18),"fff2cb")
 	hill.finish_tubes(tubes)
-	var row := preload("res://world/districts/station/CycleYard.gd").new()
+	var row := HareStreetProps.new()
+	row.name = "SchoolBikes"
 	hill.add_child(row)
-	var bikes := [Vector3(177.57,27.223,-175.6),Vector3(177.49,27.228,-177.64),
-		Vector3(177.38,27.313,-179.95),Vector3(177.17,27.483,-182.05),
-		Vector3(178.16,27.803,-184.43),Vector3(177.57,27.803,-184.52),
-		Vector3(177.03,27.558,-192.1),Vector3(177.2,27.518,-194.21)]
-	var angles := [.06,-.04,.07,.18,3.07,3.22,-.06,.12]
-	row.bicycles(bikes,angles,["514c43","527b83","683e32","588a9e","c8922a","43515d","333437","744639"],
-		PackedFloat32Array([0.,.03,.06,.12,0.,0.,-.03,-.01]))
-	row.finish_parts()
+	# N098에는 노란 자전거, 회색 장바구니 자전거, 빨간 산악자전거, 하늘색 자전거가 차례로 선다.
+	# 자리, 방향, 앞바퀴 쪽이 높은 만큼, 모형, 칠
+	var bikes := [
+		[Vector3(177.57,27.223,-175.6),.06,0.,"bike_city","2b2a26"],[Vector3(177.49,27.228,-177.64),-.04,.03,"bike_city","2f5f68"],
+		[Vector3(177.38,27.313,-179.95),.07,.06,"bike_city","6e1a18"],[Vector3(177.17,27.483,-182.05),.18,.12,"school_bike_blue","ffffff"],
+		[Vector3(178.16,27.803,-184.43),3.07,0.,"bike_city","b97a10"],[Vector3(177.57,27.803,-184.52),3.22,0.,"bike_city","8a9196"],
+		[Vector3(177.03,27.558,-192.1),-.06,-.03,"bike_city","15171a"],[Vector3(177.2,27.518,-194.21),.12,-.01,"school_bike_white","ffffff"]]
+	for bike: Array in bikes:
+		# 받침다리로 선 만큼 살짝 기운다.
+		var stand := Basis(Vector3.UP,PI*.5+bike[1])*Basis(Vector3.BACK,atan2(bike[2],1.1))*Basis(Vector3.RIGHT,.07)
+		row.put(bike[3],Transform3D(stand,bike[0]),bike[4])
+	row.finish()
 	for i in bikes.size():
-		var p: Vector3 = bikes[i]
-		var axle := Basis(Vector3.UP,angles[i])*Vector3.FORWARD*.81
+		var p: Vector3 = bikes[i][0]
+		var axle := Basis(Vector3.UP,bikes[i][1])*Vector3.FORWARD*.81
 		hill.wall_boundary(PackedVector3Array([p-axle,p+axle]))
 
 static func mesh_panels(hill: Node3D,panels: Array[Transform3D],ball_net: bool) -> void:
