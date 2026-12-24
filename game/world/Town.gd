@@ -904,6 +904,12 @@ func _ready() -> void:
 		add_child(stone_goods)
 		stone_goods.build(walker.height_at,stone_ridge.climb_at)
 		walker.lamp_posts.append_array(stone_goods.feet)
+		# 서부 W16 대숲 갈림길
+		var bamboo_turn := preload("res://world/districts/west/BambooTurn.gd").new()
+		bamboo_turn.name = "BambooTurn"
+		add_child(bamboo_turn)
+		bamboo_turn.build_turn(village,walker.height_at)
+		walker.lamp_posts.append_array(bamboo_turn.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"

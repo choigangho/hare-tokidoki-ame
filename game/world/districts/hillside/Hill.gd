@@ -1277,16 +1277,8 @@ func bath_handrail(points: Array) -> void:
 func join_landings(records: Array) -> void:
 	var runs := {}
 	for record: Dictionary in records:
-		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138","LN040"]:
+		if not record.rails.is_empty() and record.lane in ["LN058","LN003","LN124","LN141","LN095","LN138"]:
 			runs[record.lane] = record.rails
-	# 서쪽 능선 삼거리. 남쪽 끝은 아래 길 난간까지, 북쪽은 부채꼴 단 바깥을 돌아 흙둑까지.
-	if runs.has("LN040") and runs.has("LN095"):
-		var lower: Array = runs.LN040[0]
-		var upper: Array = runs.LN040[1]
-		lower.append(runs.LN095[0][-1])
-		upper.append_array([[43.49,224.78,84.95],[43.42,225.27,85.115],[43.68,225.86,85.44],
-			[44.06,226.39,85.44],[44.56,226.58,85.60],[45.72,226.99,85.77],
-			[46.47,227.24,85.93],[47.19,227.62,86.25],[47.96,228.06,86.58]])
 	# 양철집 앞 경사로에서 내려가는 계단까지. LN096 갈림길은 반대편에 남긴다.
 	if runs.has("LN095") and runs.has("LN138"):
 		var down: Array = runs.LN138[0]

@@ -76,7 +76,8 @@ func lamps() -> void:
 		var at := Vector3(q[0].x,lane_level(q[0]),q[0].y)
 		var arm: Vector2 = q[1]
 		var stand := turned(at,-atan2(arm.y,arm.x))
-		gear.put("lane_lamp_plinth",stand)
+		# 서쪽 끝 받침은 석축 밑 물길이 지나게 뚫려 있다.
+		gear.put("lane_lamp_plinth_drain" if q[0].x<60. else "lane_lamp_plinth",stand)
 		gear.put("lane_lamp_cast",stand*Transform3D(Basis.IDENTITY,Vector3.UP*PLINTH))
 		feet.append(at)
 
@@ -187,8 +188,6 @@ func wall_green() -> void:
 		gear.put("lane_squash_mound",facing(foot.origin,foot.basis.z*Vector3(1,0,1)).scaled_local(Vector3.ONE*q[1]))
 	for q: Array in [[68.2,1.12,.45],[70.2,.92,.5],[65.6,.62,.5]]:
 		gear.put("lane_squash_climb",on_wall(q[0],lane_level(Vector2(q[0],-232.))+q[2]).scaled_local(Vector3(q[1],q[1],1.)))
-	for q: Array in [[61.4,91.2,1.],[60.2,90.9,.72],[57.7,90.2,.95]]:
-		gear.put("lane_creeper_dry",on_wall(q[0],q[1]).scaled_local(Vector3(q[2],q[2],1.)))
 
 ## 언덕 위아래 전봇대로 이어지는 전선과 이층집 처마로 드는 전선
 func hill_wires(high: Vector3) -> void:
