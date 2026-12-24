@@ -336,6 +336,8 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	elif is_glass(source):
 		needs.append("GLASS")
 	after.shader = surface(needs,source.cull_mode==BaseMaterial3D.CULL_DISABLED)
+	if soaks(source.albedo_texture):
+		after.set_shader_parameter("finish_drain",1.)
 	after.set_shader_parameter("tint",source.albedo_color)
 	after.set_shader_parameter("rough",source.roughness)
 	after.set_shader_parameter("metal",source.metallic)
@@ -343,6 +345,14 @@ func replace(source: StandardMaterial3D) -> ShaderMaterial:
 	after.set_shader_parameter("vertex_tint",source.vertex_color_use_as_albedo)
 	after.set_shader_parameter("vertex_srgb",source.vertex_color_is_srgb)
 	return after
+
+# 흙과 자갈, 낙엽과 풀의 그림. 빗물이 스며들어 고이지도 거울처럼 비치지도 않는다.
+const SOAKING := ["soil","mud","gravel","litter","moss","grass","earth"]
+static func soaks(picture: Texture2D) -> bool:
+	if not picture:
+		return false
+	var name: String = (picture.get_meta("file","") as String).get_file().to_lower()
+	return SOAKING.any(func(word: String) -> bool: return name.contains(word))
 
 # 색 그림과 짝으로 만들어 둔 거칠기 그림
 static func marks_of(picture: Texture2D) -> Texture2D:
@@ -364,7 +374,7 @@ func surface(needs: PackedStringArray,both_sides: bool) -> Shader:
 	if not surfaces.has(key):
 		var head := "shader_type spatial;\n"
 		if both_sides:
-			head += "render_mode cull_disabled;\n"
+			head += "render_mode cull_disabled;\n#define TURN\n"
 		if aged:
 			head += "#define AGED\n"
 		for word in needs:

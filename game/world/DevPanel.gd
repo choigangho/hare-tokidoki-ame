@@ -51,7 +51,7 @@ var first := {}
 func build(target: Node3D) -> void:
 	town = target
 	layer = 50
-	first = {"fine":town.fine_detail,"compact":town.compact_shadows,"fxaa":get_viewport().screen_space_aa}
+	first = {"fine":town.fine_detail,"finest":town.finest,"compact":town.compact_shadows,"fxaa":get_viewport().screen_space_aa}
 	var look := Theme.new()
 	look.default_font = HareFonts.of(HareFonts.GOTHIC)
 	look.default_font_size = 14
@@ -440,12 +440,14 @@ func step_up() -> void:
 ## 있는 효과를 모두 켜고 그리는 크기와 다듬기를 끝까지 올린다. 메모리가 모자라면 고화질까지만 켜고 알린다.
 func best() -> void:
 	effects(true)
+	town.finest = true
 	town.set_compact_shadows(false)
 	town.set_fine_detail(true)
 	raise(2.,Viewport.MSAA_8X)
 	get_viewport().screen_space_aa = first.fxaa
 
 func light() -> void:
+	town.finest = first.finest
 	town.set_fine_detail(false)
 	town.set_compact_shadows(true)
 	get_viewport().scaling_3d_scale = 1.
@@ -453,6 +455,7 @@ func light() -> void:
 
 func restore() -> void:
 	effects(true)
+	town.finest = first.finest
 	# 껐다 켜야 직접 고른 크기와 다듬기까지 돌아온다.
 	town.set_fine_detail(not first.fine)
 	town.set_fine_detail(first.fine)

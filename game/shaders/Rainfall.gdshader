@@ -220,7 +220,7 @@ void fragment() {
 	} else if (round_drop>2.) {
 		// 떨어질수록 빨라지며 물줄기가 끊긴다. 위쪽은 이어져 있고 아래로 갈수록 방울진다.
 		float fell = UV.y*fall_len;
-		float since = sqrt(fell/4.9);
+		float since = sqrt(max(fell,0.)/4.9);
 		float bead = .5+.5*sin((TIME-since)*61.+mark+2.*sin((TIME-since)*17.+mark));
 		float thin = 1.-.45*smoothstep(0.,1.2,fell);
 		line = (1.-smoothstep(thin*.5,thin,abs(q.x+.25*sin(fell*9.-TIME*11.+mark))))*mix(1.,bead*bead*1.2,smoothstep(.15,1.1,fell))*(1.-smoothstep(.55,1.,UV.y));

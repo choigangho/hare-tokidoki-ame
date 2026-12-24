@@ -57,6 +57,17 @@ func turn_at(a: float) -> void:
 	if a<BEND-.1:
 		wall = straight*Transform3D(Basis.IDENTITY,Vector3(BEND,0,0))*Transform3D(Basis(Vector3.UP,-atan(LEAN)),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(-BEND,0,0))
 
+## 이 지붕 밑에 든 정도. 지붕 끝에서 2 m 에 걸쳐 0 에서 1 이 된다.
+func within(p: Vector3) -> float:
+	var q := straight.affine_inverse()*p
+	if q.x<BEND:
+		var bent := Vector3(q.x-BEND,q.y,q.z).rotated(Vector3.UP,atan(LEAN))
+		q = Vector3(bent.x+BEND,bent.y,bent.z)
+	if q.y<0. or q.y>CROWN:
+		return 0.
+	var edge := minf(minf(q.x-WEST,EAST-q.x),minf(q.z-NORTH,SOUTH-q.z))
+	return smoothstep(-1.,1.,edge)
+
 func section(west: float,east: float) -> void:
 	var mid := (west+east)*.5
 	var run := east-west

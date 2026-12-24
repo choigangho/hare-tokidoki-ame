@@ -8,6 +8,8 @@ var sunlight := DirectionalLight3D.new()
 var bounce := DirectionalLight3D.new()
 var compact_shadows := false
 var fine_detail := false
+## 사진을 찍을 때의 고화질. 1.5배로 그려 줄이고 번지는 그림자의 표본을 두 배로 늘린다. 걸을 때는 두 배쯤 느리고 거의 같아 보인다.
+var finest := "--finest-detail" in OS.get_cmdline_user_args()
 var previous_compact := false
 var contact_material: ShaderMaterial
 var plants: Dictionary = {}
@@ -83,7 +85,7 @@ func set_fine_detail(enabled: bool) -> void:
 		previous_compact = compact_shadows
 	fine_detail = enabled
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = 1.5 if enabled else 1.
+	viewport.scaling_3d_scale = 1.5 if enabled and finest else 1.
 	viewport.mesh_lod_threshold = .5 if enabled else 1.
 	if HareLook.deep:
 		viewport.msaa_3d = Viewport.MSAA_4X if enabled else Viewport.MSAA_2X
@@ -118,7 +120,7 @@ func set_compact_shadows(enabled: bool) -> void:
 		sunlight.directional_shadow_split_3 = .33
 		sunlight.shadow_blur = 1.
 	sunlight.light_angular_distance = .5 if melting else 0.
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if melting else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	RenderingServer.directional_soft_shadow_filter_set_quality((RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if finest else RenderingServer.SHADOW_QUALITY_SOFT_HIGH) if melting else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	set_few_shadows(sky.state.get("overcast",0.)>.6 and not fine_detail)
 	print("[town] 햇빛 그림자 ",2048 if enabled else 8192 if melting else 4096)
 
@@ -212,7 +214,7 @@ func build_alley(in_town: bool,lighting_only := false) -> void:
 		var m2 := RenderingServer.get_video_adapter_name().get_slice(" (",0)=="Apple M2"
 		if (m2 or "--compact-shadows" in args) and "--full-shadows" not in args:
 			set_compact_shadows(true)
-		if "--fine-detail" in args or strong_card() and "--plain-detail" not in args:
+		if finest or "--fine-detail" in args or strong_card() and "--plain-detail" not in args:
 			set_fine_detail(true)
 	if lighting_only:
 		return
