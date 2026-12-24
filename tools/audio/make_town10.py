@@ -5,7 +5,7 @@
 - 발소리: 긴 녹음에서 발 한 걸음씩 잘라(포락선 봉우리) 크기를 고르게(±1 dB 만 남김), 딱딱한 고음을 살짝 깎음.
   steps/<바닥>_<n>.ogg (concrete·wood·gravel·grass·metal·water·tile) + steps/wet_<n>.ogg(비 올 때 발소리에 얹는 물기).
 - 바탕: beds/<이름>.ogg, 끝 2초를 앞과 겹쳐 이음매 없는 고리. 크기는 RMS −24 dBFS 로 맞추고 게임(Sound10)에서 줄임.
-출처·라이선스는 game/assets/audio/town10/CREDITS.md. Sonniss 원본은 재배포 금지라 저장소엔 가공본만.
+출처·라이선스는 game/assets/audio/town10/CREDITS.md. 저장소가 공개라 CC0 만 씀. Sonniss 묶음은 다듬은 것도 낱개로 공개할 수 없음.
 """
 import os, sys, subprocess
 import numpy as np
@@ -15,21 +15,17 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/audio/town_src"
 OUT = os.path.join(ROOT, "game/assets/audio/town10")
 SR = 48000
 
-TOVU = "Tovusound_-_Edward_Foleyart_Collection__"
+RAW = os.path.join(ROOT, "source/audio/raw")     # 저장소에 있는 CC0 원본(raw/ 로 시작하는 이름)
 # 바닥 → [(원본, 거를 필터(ffmpeg), 앞에서 건너뛸 초, 쓸 초, 한 걸음 길이)]
 STEPS = {
-    "concrete": [(TOVU + "015_Foley_Footsteps_Asphalt_Boot_Walk_Fast_Run_Jog_Close.wav", "highpass=f=70,treble=g=-4:f=5000,lowpass=f=11000", 0, 11.0, 0.42),
-                 ("637556_637556_612689-hq.mp3", "highpass=f=70,treble=g=-2:f=6000", 0, 99, 0.42)],
+    "concrete": [("637556_637556_612689-hq.mp3", "highpass=f=70,treble=g=-2:f=6000", 0, 99, 0.42)],
     "tile":     [("637556_637556_612689-hq.mp3", "highpass=f=90,treble=g=-1:f=6000", 0, 99, 0.40)],
-    "wood":     [("451142_451142_612689-hq.mp3", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.50),
-                 ("Levan_Nadashvili_-_Civilian_Footsteps__FS_Wood_Civilian_Crouch_N03.wav", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.50),
-                 ("Levan_Nadashvili_-_Civilian_Footsteps__FS_Wood_Civilian_Crouch_N05.wav", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.50)],
-    "gravel":   [("637557_637557_612689-hq.mp3", "highpass=f=80,treble=g=-5:f=5000,lowpass=f=10000", 0, 99, 0.45),
-                 ("Levan_Nadashvili_-_Civilian_Footsteps__FS_Ground_Civilian_Walk_N03.wav", "highpass=f=80,treble=g=-4:f=5000", 0, 99, 0.45),
-                 ("Levan_Nadashvili_-_Civilian_Footsteps__FS_Ground_Civilian_Walk_N05.wav", "highpass=f=80,treble=g=-4:f=5000", 0, 99, 0.45)],
-    "grass":    [(TOVU + "169_Foley_Footsteps_Grass_Sneaker_Walk_Fast_Run_Jog_Close.wav", "highpass=f=90,lowpass=f=7000,treble=g=-3:f=4000", 0, 12.0, 0.38)],
-    "metal":    [(TOVU + "237_Foley_Footsteps_Metal_Boot_Walk_Normal_Close.wav", "highpass=f=60,treble=g=-3:f=5000", 0, 37.0, 0.60)],
-    "water":    [("Wav_Junction_Sound_Effects_-_Footsteps__0014_Footsteps_water_puddle_single_splashes.wav", "highpass=f=90,lowpass=f=9000,treble=g=-3:f=5000", 0, 99, 0.65)],
+    "wood":     [("451142_451142_612689-hq.mp3", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.50)],
+    "gravel":   [("637557_637557_612689-hq.mp3", "highpass=f=80,treble=g=-5:f=5000,lowpass=f=10000", 0, 99, 0.45)],
+    "grass":    [("206030_grass-hq.mp3", "highpass=f=120,lowpass=f=7000,treble=g=-3:f=4000", 0, 34.0, 0.38)],
+    "metal":    [("451864_metal-hq.mp3", "highpass=f=60,treble=g=-3:f=5000", 0, 99, 0.60),
+                 ("463666_metal-hq.mp3", "highpass=f=60", 0, 60.0, 0.60)],
+    "water":    [("787465_787465_6783419-hq.mp3", "highpass=f=90,lowpass=f=9000,treble=g=-3:f=5000", 0, 99, 0.65)],
 }
 # 비 올 때 콘크리트 발소리에 얹는 얇은 물기(웅덩이 녹음을 짧고 작게)
 WET = ("787465_787465_6783419-hq.mp3", "highpass=f=300,lowpass=f=8000,treble=g=-4:f=5000", 0, 99, 0.30)
@@ -39,18 +35,19 @@ BEDS = {
     # 까마귀 섞인 Articulated "Crow in City" 는 뺌(사용자 12-13 "까까까 빼 줘") → 참새만 있는 동네 길 녹음
     "birds":       ("320287_320287_387219-hq.mp3", "highpass=f=250", 70, 60.0),
     "sparrows":    ("628949_628949_3311539-hq.mp3", "highpass=f=400", 0, 12.0),
-    "air":         ("Articulated_Sounds_-_Quiet_Streets__QUIET_STREET_Wet_air,_wind,_sparse_birds,_ST.wav", "highpass=f=40", 20, 60.0),
-    "wind":        ("Hzandbits_-_Urban_Winds_II__Wind,Ext,Alley,Whoosh,Fluctuating_slightly,Wire_flapping.wav", "highpass=f=50,lowpass=f=9000", 0, 45.0),
-    "rain_light":  ("Sound_Ex_Machina_-_RAIN_CITY__Soft_rain,_water_flowing_down_from_the_roof_and_splashes_on_cement,_city_ambience,_loop.wav", "highpass=f=60", 15, 60.0),
-    "rain_heavy":  ("Double_Trouble_Audio_-_Rain_and_Thunder__RATH_-_Rain_Hard_Loop_08.wav", "highpass=f=50", 0, 19.7),
-    "rain_umbrella": ("Double_Trouble_Audio_-_Rain_and_Thunder__RATH_-_Rain_on_Plastic_Outside_Loop.wav", "highpass=f=80", 0, 26.2),
+    "air":         ("raw/weather/662575_leaves-hq.mp3", "highpass=f=200", 2, 43.0),
+    "wind":        ("raw/weather/876000_gale-hq.mp3", "highpass=f=50,lowpass=f=6000", 0.5, 60.0),
+    "rain_light":  ("raw/weather/640652_soft-hq.mp3", "highpass=f=120", 0.5, 59.0),
+    "rain_heavy":  ("raw/rain/630424_heavy-hq.mp3", "highpass=f=50", 5, 36.0),
+    "rain_umbrella": ("raw/rain/787951_umbrella-hq.mp3", "highpass=f=200", 0, 33.0),
 }
 
 
 def load(name, flt, ch=1, t0=0.0, dur=None):
     cmd = ["ffmpeg", "-v", "error", "-ss", str(t0)]
     if dur: cmd += ["-t", str(dur)]
-    cmd += ["-i", os.path.join(SRC, name), "-af", flt, "-ac", str(ch), "-ar", str(SR), "-f", "f32le", "-"]
+    path = os.path.join(RAW, name[4:]) if name.startswith("raw/") else os.path.join(SRC, name)
+    cmd += ["-i", path, "-af", flt, "-ac", str(ch), "-ar", str(SR), "-f", "f32le", "-"]
     x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, "<f4").copy()
     return x.reshape(-1, ch)
 

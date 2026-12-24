@@ -107,18 +107,31 @@ func street_disc(foot: Vector3,out: Vector3) -> void:
 	if not typeface:
 		load_type()
 	for side: float in [-1.,1.]:
-		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.125,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
+		letter("汐見\n本通り",foot+out*.42+Vector3.UP*3.05+Vector3(ALONG.x,0,ALONG.y)*side*.06,.100,"efeee6",atan2(ALONG.x*side,ALONG.y*side),32.)
 	var plate := foot+out*.42+Vector3.UP*3.05
-	span(foot+Vector3.UP*3.44,plate+out*.12+Vector3.UP*.39,.025,.03,IRON)
-	var disc := CylinderMesh.new()
-	disc.top_radius = .25
-	disc.bottom_radius = .25
-	disc.height = .045
-	disc.material = super.part_material("2b2725")
-	var node := MeshInstance3D.new()
-	node.mesh = disc
-	node.transform = Transform3D(Basis(out,Vector3(ALONG.x,0,ALONG.y),out.cross(Vector3(ALONG.x,0,ALONG.y))),plate)
-	add_child(node)
+	# 기둥에서 뻗은 가는 쇠관 끝에 고리 둘로 매단 달걀꼴 판. 흰 테를 둘렀다(N297 H045).
+	var line := Vector3(ALONG.x,0,ALONG.y)
+	var parts := {}
+	var arm := Basis(Quaternion(Vector3.UP,out.normalized()))
+	for item: Array in [[foot+out*.33+Vector3.UP*3.47,.014,.66],[foot+out*.665+Vector3.UP*3.47,.020,.02],[foot+out*.10+Vector3.UP*3.47,.026,.05]]:
+		if not parts.has("8f918b"):
+			parts["8f918b"] = []
+		parts["8f918b"].append(Transform3D(arm*Basis.from_scale(Vector3(item[1],item[2],item[1])),item[0]))
+	for x: float in [-.10,.10]:
+		tube(parts,plate+out*x+Vector3.UP*.355,.005,.13,"5b5d58")
+	finish_tubes(parts,12)
+	for item: Array in [[.225,.300,.034,"d9d6ca"],[.205,.280,.044,"242a30"]]:
+		var disc := CylinderMesh.new()
+		disc.top_radius = 1.
+		disc.bottom_radius = 1.
+		disc.height = item[2]
+		disc.radial_segments = 48
+		disc.rings = 1
+		disc.material = super.part_material(item[3])
+		var node := MeshInstance3D.new()
+		node.mesh = disc
+		node.transform = Transform3D(Basis(out.normalized()*item[0],line.normalized(),out.normalized().cross(line.normalized())*item[1]),plate)
+		add_child(node)
 
 func outline_points() -> Array:
 	return EDGE
@@ -168,6 +181,13 @@ func slab_material(village: Node3D) -> ShaderMaterial:
 	mat.set_shader_parameter("origin",ORIGIN)
 	mat.set_shader_parameter("along",ALONG)
 	mat.set_shader_parameter("iron",ORIGIN+Vector2(2.,1.75))
+	var stone := ProjectSettings.globalize_path("res://assets/fab/scans/%s_Color.jpg" % "granite")
+	var bumps := ProjectSettings.globalize_path("res://assets/fab/scans/%s_NormalGL.jpg" % "granite")
+	if FileAccess.file_exists(stone) and FileAccess.file_exists(bumps):
+		mat.set_shader_parameter("scan",HarePictures.file(stone))
+		mat.set_shader_parameter("scan_relief",HarePictures.file(bumps,true))
+		mat.set_shader_parameter("scanned",true)
+	HareFinish.polished.append(mat)
 	return mat
 
 # 집 벽에 붙은 칸은 보행 지도가 비어 있다. 가장 가까운 길의 높이를 벽 밑까지 잇는다.

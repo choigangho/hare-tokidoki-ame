@@ -29,10 +29,8 @@ static func build(parent: Node3D,ground: Callable) -> void:
 	marks.strip("cap",PackedVector3Array([Vector3(348.83,15.72,-181.68),Vector3(349.06,15.72,-180.92),Vector3(349.36,15.72,-179.96)]),SHED,.6,.8)
 	for item: Array in [[-181.52,15.05,.22,.75],[-181.13,14.62,.16,.5],[-180.98,16.35,.2,.6],[-180.62,15.2,.26,.8]]:
 		marks.put("rust",Vector3(348.83+(item[0]+181.68)*.306,item[1],item[0]),SHED,Vector2(item[2],item[3]))
-	marks.put("peel",Vector3(348.90,13.95,-181.42),SHED,Vector2(.42,.6),1.,0.,Color("6f5b47"))
-	# 바닥: 배관을 묻고 때운 아스팔트, 금, 벽 밑에 모인 낙엽
-	marks.put("tarmac",Vector3(347.75,13.012,-182.55),Vector3.UP,Vector2(.95,2.5),1.,-.82)
-	marks.put("crack",Vector3(347.05,13.012,-182.35),Vector3.UP,Vector2(1.2,1.2),1.,.6)
+	marks.put("peel",Vector3(348.90,13.95,-181.42),SHED,Vector2(.42,.6),1.,0.,Color("6d675f"))
+	# 벽 밑에 모인 낙엽. 바닥의 땜질과 금은 길을 다시 만들 때 바닥에 넣었다(45430777).
 	for item: Array in [[346.75,-183.05,.5],[347.45,-183.62,.6],[348.55,-184.22,.55],[348.55,-181.75,.4]]:
 		marks.put("leaves",Vector3(item[0],13.014,item[1]),Vector3.UP,Vector2(item[2],item[2]),1.,item[0])
 	marks.finish()

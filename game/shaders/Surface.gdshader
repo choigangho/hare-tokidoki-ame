@@ -101,8 +101,11 @@ void fragment() {
 		col *= finish_tone(place,facing,worn);
 	}
 	ALBEDO = col;
-	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR);
+	finish_surface(VERTEX,VIEW,INV_VIEW_MATRIX,VIEW_MATRIX,NORMAL,ALBEDO,ROUGHNESS,SPECULAR,TIME);
 	finish_shine = SPECULAR;
 #endif
+	finish_day = finish_daylight(VERTEX,NORMAL,INV_VIEW_MATRIX);
+	AO = finish_day;
+	ALBEDO *= mix(vec3(1.),finish_bounce,clamp(1.-finish_day,0.,1.)*finish_sky_on);
 }
 #include "res://shaders/FinishLight.gdshaderinc"

@@ -5,9 +5,9 @@ render_mode cull_disabled;
 // 윗부분은 양옆을 팽팽히 고정한다. 파도가 찍힌 아랫단만 바람에 들린다.
 void vertex() {
 	float lift = smoothstep(.59,1.,UV.y);
-	float phase = TIME*2.25+UV.x*4.6-UV.y*3.8;
-	float wind = breeze(MODEL_MATRIX[3].xyz,TIME-.21*UV.y);
-	VERTEX.z += lift*(.058*wind+.021*sin(phase));
+	float phase = wx_run.z*2.25+UV.x*4.6-UV.y*3.8;
+	float wind = breeze_late(MODEL_MATRIX[3].xyz,.21*UV.y);
+	VERTEX.z += lift*(.10*wind*across_cloth(MODEL_MATRIX)+.021*sin(phase));
 	VERTEX.y += lift*(.012*wind+.009*cos(phase));
 	NORMAL = normalize(vec3(-.2*lift*cos(phase),.23*lift,1.));
 }
