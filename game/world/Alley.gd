@@ -87,6 +87,8 @@ func set_fine_detail(enabled: bool) -> void:
 	viewport.mesh_lod_threshold = .5 if enabled else 1.
 	if HareLook.deep:
 		viewport.msaa_3d = Viewport.MSAA_4X if enabled else Viewport.MSAA_2X
+		# 난간 살 하나하나의 그늘은 화면 크기 그대로 셈할 때만 또렷하다.
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH if enabled else RenderingServer.ENV_SSAO_QUALITY_MEDIUM,not enabled,.5,2,50.,300.)
 	if contact_material:
 		contact_material.set_shader_parameter("fine_detail",enabled)
 	set_compact_shadows(false if enabled else previous_compact)

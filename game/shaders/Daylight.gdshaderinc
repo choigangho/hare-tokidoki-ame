@@ -1,8 +1,10 @@
 // 하늘빛이 드는 정도를 적은 입체 지도(world/SkyMap.gd)와 세기. 세기가 0이면 쓰지 않는다.
 uniform sampler3D finish_sky : filter_linear, repeat_disable, hint_default_white;
 uniform float finish_sky_on = 0.;
-// 하늘이 안 보이는 곳의 밝기, 다 트인 곳의 밝기, 다 트였다고 치는 값
-uniform vec3 finish_sky_curve = vec3(.32,1.06,.72);
+// 하늘이 안 보이는 곳의 밝기. 밤에는 Finish.gd 가 올린다.
+global uniform float wx_under;
+// 다 트인 곳의 밝기, 다 트였다고 치는 값
+uniform vec2 finish_sky_curve = vec2(1.06,.72);
 // 하늘 대신 둘레의 벽과 바닥에서 되비친 빛의 빛깔
 uniform vec3 finish_bounce = vec3(1.03,1.,.95);
 const vec3 FINISH_SKY_CORNER = vec3(-60.,-4.,-400.);
@@ -18,5 +20,5 @@ float finish_daylight(vec3 vertex,vec3 normal,mat4 to_world) {
 	if (any(lessThan(fs_at,vec3(.002))) || any(greaterThan(fs_at,vec3(.998)))) return 1.;
 	float fs_open = textureLod(finish_sky,fs_at,0.).r;
 	// 둘레에서 되비친 빛이 있어 새까맣지는 않다. 트인 길은 지금 밝기를 지킨다.
-	return mix(1.,mix(finish_sky_curve.x,finish_sky_curve.y,pow(clamp(fs_open/finish_sky_curve.z,0.,1.),.85)),finish_sky_on);
+	return mix(1.,mix(wx_under,finish_sky_curve.x,pow(clamp(fs_open/finish_sky_curve.y,0.,1.),.85)),finish_sky_on);
 }
