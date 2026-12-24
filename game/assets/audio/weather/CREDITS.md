@@ -15,4 +15,6 @@
 | tile | 기와를 두드리는 비(플라스틱 지붕 녹음에서 높은 소리를 깎아 만듦) | Rain on roof 0001.wav | frenkfurth | https://freesound.org/people/frenkfurth/sounds/650428/ | CC0 1.0 |
 | canopy | 나뭇잎에 듣는 비 | rain in the forest atmo field recording | Garuda1982 | https://freesound.org/people/Garuda1982/sounds/536843/ | CC0 1.0 |
 | spout | 홈통에서 쏟아지는 물 | Water Through Drain (With Reverb).wav | clif_creates | https://freesound.org/people/clif_creates/sounds/381418/ | CC0 1.0 |
+| thunder_0 | 천둥 | Distant Thunder.wav | sarson | https://freesound.org/people/sarson/sounds/195522/ | CC0 1.0 |
+| thunder_1 | 먼 천둥 | distant rumble of thunder.wav | freemanwalking | https://freesound.org/people/freemanwalking/sounds/570334/ | CC0 1.0 |
 | drops | 처마에서 듣는 물방울 | soft rain drops.wav | bruno.auzet | https://freesound.org/people/bruno.auzet/sounds/664162/ | CC0 1.0 |

@@ -23,6 +23,8 @@ Downloaded 2026-12-09. Licenses checked on each source page at download time. No
 | rain_plastic | weather/650428_plastic-hq.mp3 | Rain on roof 0001.wav (5-65 s) | frenkfurth | https://freesound.org/people/frenkfurth/sounds/650428/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | rain_forest | weather/536843_forest-hq.mp3 | rain in the forest atmo field recording (40-105 s) | Garuda1982 | https://freesound.org/people/Garuda1982/sounds/536843/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | rain_spout | weather/381418_spout-hq.mp3 | Water Through Drain (With Reverb).wav | clif_creates | https://freesound.org/people/clif_creates/sounds/381418/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
+| thunder | weather/195522_thunder-hq.mp3 | Distant Thunder.wav | sarson | https://freesound.org/people/sarson/sounds/195522/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
+| thunder | weather/570334_thunder-hq.mp3 | distant rumble of thunder.wav | freemanwalking | https://freesound.org/people/freemanwalking/sounds/570334/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | rain_drops | weather/664162_drops-hq.mp3 | soft rain drops.wav (22-68 s) | bruno.auzet | https://freesound.org/people/bruno.auzet/sounds/664162/ | CC0 1.0 | Freesound preview (hq mp3), 2026-12-24 |
 | footsteps | footsteps/kenney_impact_sounds/ (zip + Audio/*.ogg, 130 files) | Impact Sounds (1.0) | Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds | CC0 1.0 | ogg (pack zip) |
 | footsteps | footsteps/oga_footsteps_surfaces/ (zip + footsteps/*/*.ogg, 78 files) | Footsteps on different surfaces | congusbongus | https://opengameart.org/content/footsteps-on-different-surfaces | CC BY 3.0 (attribution required) | ogg (pack zip) |

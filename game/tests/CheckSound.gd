@@ -2,11 +2,15 @@ extends SceneTree
 ## 실행: Godot --headless --path game --script res://tests/CheckSound.gd
 ## 바람과 비 소리가 날씨와 듣는 자리에 맞게 커지고 작아지는지 본다.
 ## --record 폴더 번호 를 붙이면 검사 대신 SCENES의 그 장면을 wav로 적는다(사람이 들어 볼 견본).
+class Above extends RefCounted:
+	signal struck(at: Vector3,far: float,power: float)
+
 class Stage extends Node3D:
 	var preview := false
 	var rooms: Stand
 	var weather := HareWeather.new()
 	var camera := Camera3D.new()
+	var sky := Above.new()
 
 class Stand extends RefCounted:
 	var place := ""
@@ -171,6 +175,7 @@ func let(seconds: float) -> void:
 func playing() -> void:
 	sound.roots = PackedVector3Array([EAR+Vector3(9,-4,0),EAR+Vector3(80,-4,0)])
 	sound.asked = true
+	stage.sky.struck.connect(sound.struck)
 	sound.feet = PackedVector3Array([EAR+Vector3(3,-1,0),EAR+Vector3(40,-1,0)])
 	await let(1.)
 	require(sound.beds.gale.playing and not sound.beds.rain_heavy.playing,"맑은 날의 바람")
@@ -183,6 +188,13 @@ func playing() -> void:
 	var open: float = sound.beds.rain_heavy.volume_db
 	require(sound.beds.rain_heavy.playing and open>-14.,"퍼붓는 빗소리")
 	require(sound.drains.filter(func(t: Node) -> bool: return t.playing).size()==1,"가까운 홈통 하나에서만 물이 쏟아져야 함")
+	# 1km 밖의 번개는 3초쯤 뒤에 들린다.
+	stage.sky.struck.emit(EAR+Vector3(1000,400,0),1000.,1.)
+	await let(2.)
+	require(not sound.claps[0].playing and sound.coming.size()==1,"천둥이 번개와 함께 울림")
+	await let(1.5)
+	require(sound.claps[0].playing and sound.coming.is_empty(),"천둥이 울리지 않음")
+	require(HareWeatherSound.roar(1000.,1.)>HareWeatherSound.roar(5000.,1.)+10.,"먼 천둥의 크기")
 	stage.rooms.place = "gym"
 	await let(2.)
 	require(sound.ring[2]>.25 and AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index("Place"),0),"체육관에서 울리지 않음")

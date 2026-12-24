@@ -33,6 +33,9 @@ const TREES := 3
 # 홈통 끝의 물소리가 들리는 거리(m)와 한꺼번에 나는 수
 const SPOUT_FAR := 13.
 const SPOUTS := 3
+# 천둥. 소리의 빠르기(m/s)와 녹음 수
+const AIRSPEED := 340.
+const THUNDERS := 2
 
 var town: Node3D
 ## 비 그림이 보일 때만 빗소리를 낸다(Air.gd).
@@ -45,6 +48,9 @@ var drains: Array[AudioStreamPlayer3D] = []
 var feet := PackedVector3Array()
 ## 홈통에 흐르는 물 0~1. 비보다 늦게 차고 늦게 마른다.
 var flow := 0.
+var claps: Array[AudioStreamPlayer3D] = []
+# 번쩍였지만 아직 소리가 닿지 않은 번개: 남은 초, 친 자리, 거리, 세기
+var coming := []
 var asked := false
 var roofs: Image
 ## 지붕의 재질(Cover.gd). 없으면 모두 유리 지붕으로 친다.
@@ -76,6 +82,13 @@ func build(target: Node3D) -> void:
 	var water := clip("spout")
 	for i in SPOUTS:
 		drains.append(voice(water,1.6,SPOUT_FAR))
+	for i in THUNDERS:
+		var clap := voice(clip("thunder_%d"%i,false),1.,0.)
+		# 크기는 거리에 맞춰 직접 정하고 방향만 쓴다.
+		clap.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		clap.attenuation_filter_cutoff_hz = OPEN_AIR
+		clap.max_polyphony = 2
+		claps.append(clap)
 
 func voice(stream: AudioStream,near: float,far: float) -> AudioStreamPlayer3D:
 	var ear := AudioStreamPlayer3D.new()
@@ -95,10 +108,10 @@ static func spout(parent: Node3D,at: Vector3) -> void:
 	foot.add_to_group("spouts")
 	parent.add_child(foot)
 
-static func clip(file: String) -> AudioStreamOggVorbis:
+static func clip(file: String,endless := true) -> AudioStreamOggVorbis:
 	var stream := AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(FOLDER+file+".ogg"))
 	if stream:
-		stream.loop = true
+		stream.loop = endless
 	return stream
 
 ## 바깥 소리가 지나는 두 통로. Weather에서 방에 막히고, Place에서 자리의 울림을 얻어 나간다.
@@ -269,6 +282,10 @@ func _process(delta: float) -> void:
 		if village:
 			roots = village.camphors
 			crowns = village.crowns
+		# 번쩍이는 순간은 하늘(HareSky)이 알려 준다.
+		var above: Variant = town.get("sky")
+		if above is Object and above.has_signal("struck"):
+			above.connect("struck",struck)
 		for foot: Node3D in get_tree().get_nodes_in_group("spouts"):
 			feet.append(foot.global_position)
 	var sky: HareWeather = town.weather
@@ -302,6 +319,7 @@ func _process(delta: float) -> void:
 	var fed := rain*sky.pour
 	flow = move_toward(flow,fed,delta/(25. if fed>flow else 70.))
 	pour_out(ear,look,follow,room[1] if room else 0.)
+	thunder(ear,delta,room[1] if room else 0.)
 
 func resound(goal: Array,follow: float) -> void:
 	for i in 3:
@@ -330,6 +348,27 @@ func pour_out(ear: Vector3,look: bool,follow: float,out: float) -> void:
 	for player in drains:
 		var loud := heard(clampf(-4.+linear_to_db(maxf(pow(flow,.7),.0001))+out,SILENT,0.)) if player.get_meta("on",false) else 0.
 		sound(player,lerpf(heard(player.volume_db),loud,follow))
+
+## 번개가 친 순간. 소리는 거리만큼 늦게 닿는다.
+func struck(at: Vector3,far: float,power: float) -> void:
+	coming.append([far/AIRSPEED,at,far,power])
+
+func thunder(ear: Vector3,delta: float,out: float) -> void:
+	for bolt: Array in coming.duplicate():
+		bolt[0] -= delta
+		if bolt[0]>0.:
+			continue
+		coming.erase(bolt)
+		# 가까운 것은 앞이 또렷한 녹음, 먼 것은 길게 구르는 녹음
+		var clap := claps[0 if bolt[2]<2200. else 1]
+		clap.position = ear+(bolt[1]-ear).normalized()*20.
+		clap.volume_db = roar(bolt[2],bolt[3])+out*.6
+		clap.pitch_scale = lerpf(1.05,.78,smoothstep(900.,5200.,bolt[2]))*randf_range(.95,1.05)
+		clap.play()
+
+## 거리(m)와 세기에 따른 천둥의 크기(dB). 낮은 소리라 벽을 잘 지난다.
+static func roar(far: float,power: float) -> float:
+	return -3.-22.*log10(maxf(far,900.)/900.)-8.*(1.-power)
 
 ## 가까운 자리에 소리를 하나씩 앉힌다. 이미 나는 소리는 그대로 두고, 멀어진 것만 조용해진 뒤 다른 자리로 넘긴다.
 func seat(players: Array[AudioStreamPlayer3D],places: PackedVector3Array,lift: Vector3,ear: Vector3,far: float) -> void:

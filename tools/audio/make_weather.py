@@ -36,6 +36,12 @@ TAKES = (
     ('drops','weather/664162_drops-hq.mp3',.5,44.,'highpass=f=250',0.,-38.,0.12),
 )
 
+# 한 번 울리고 마는 천둥: 이름, 원본, 시작, 길이, 서서히 커지는 시간, 거르기, 가장 큰 대목의 크기(dB)
+CLAPS = (
+    ('thunder_0','weather/195522_thunder-hq.mp3',.4,16.6,.05,'highpass=f=32,lowpass=f=1800',-13.),
+    ('thunder_1','weather/570334_thunder-hq.mp3',0.,16.6,1.2,'highpass=f=32,lowpass=f=500:p=2',-13.),
+)
+
 
 def level(wave, share):
     """1초 남짓한 창으로 잰 크기로 나누어 큰 흐름을 편다. 빗방울처럼 짧은 소리는 그대로 남는다."""
@@ -63,8 +69,26 @@ def make(name, source, start, length, sieve, share, loud, most):
                     str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
 
 
+
+def clap(name, source, start, length, rise, sieve, loud):
+    raw = subprocess.run(['ffmpeg','-v','error','-ss',str(start),'-t',str(length),'-i',str(RAW/source),'-af',sieve,
+                          '-f','f32le','-ac','2','-ar',str(RATE),'-'],check=True,capture_output=True).stdout
+    wave = np.frombuffer(raw,np.float32).reshape(-1,2).copy()
+    rise, fall = int(rise*RATE), 4*RATE
+    wave[:rise] *= np.linspace(0,1,rise)[:,None]
+    wave[-fall:] *= np.linspace(1,0,fall)[:,None]**2
+    step = RATE//2
+    wave *= 10**(loud/20)/max(np.sqrt(np.mean(wave[i:i+step]**2)) for i in range(0,len(wave)-step,step))
+    wave = np.tanh(wave/.8)*.8
+    subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ac','2','-ar',str(RATE),'-i','-','-c:a','libvorbis','-q:a','3',
+                    str(OUT/f'{name}.ogg')],input=wave.astype(np.float32).tobytes(),check=True)
+
+
 if __name__=='__main__':
     # 이름을 적으면 그것만 만든다.
     for take in TAKES:
         if len(sys.argv)<2 or take[0] in sys.argv[1:]:
             make(*take)
+    for take in CLAPS:
+        if len(sys.argv)<2 or take[0] in sys.argv[1:]:
+            clap(*take)
