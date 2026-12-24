@@ -397,6 +397,21 @@ func check_school_landing() -> void:
 	follow_three_lines(school+west,.145)
 	if failed:
 		return
+	# N060. 계단의 널담을 지나 다리에서 꺾어 윗문까지 왕복한다.
+	follow_three_lines(PackedVector3Array([Vector3(162.55,0,-204.79),Vector3(163.08,0,-205.12),
+		Vector3(163.48,0,-205.43),Vector3(163.48,0,-206.83)]),.095)
+	if failed:
+		return
+	for point: Vector2 in [Vector2(163.48,-205.67),Vector2(163.48,-206.83)]:
+		if absf(town.walker.height_at(point)-39.81)>.015:
+			push_error("[town] B1967 다리 높이 누락")
+			failed = true
+			return
+	for point: Vector2 in [Vector2(163.01,-206.83),Vector2(164.015,-205.38),Vector2(163.49,-207.69)]:
+		if not town.walker.hill.blocked(point,39.81):
+			push_error("[town] B1967 윗문 다리 높이와 난간 확인")
+			failed = true
+			return
 	# N061에서 촬영한 세 단 위 긴 참. 양 끝과 양옆에서 같은 디딤 높이인지 본다.
 	for at: Vector2 in [Vector2(157.55,-204.72),Vector2(158.27,-204.82),Vector2(157.85,-205.23),Vector2(158.,-204.33)]:
 		var level := town.walker.height_at(at)

@@ -2,7 +2,7 @@ extends RefCounted
 ## N098 학교 길. 두 계단 사이 좁은 삼각형에 낮은 돌과 덩굴이 붙어 있다.
 const PIPE := "293235"
 
-static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) -> void:
+static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false,shared_start := false) -> void:
 	hill.wall_boundary(edge)
 	# 교정에서 오른쪽으로 보이는 손잡이는 화분에서 끝난다. 아래 다섯 단은 돌턱으로 잇는다.
 	if on_steps and edge[-1].x>174.5 and edge[-1].z< -187.:
@@ -19,7 +19,7 @@ static func handrail(hill: HareHill,edge: PackedVector3Array,on_steps := false) 
 	var posts := {}
 	for i in edge.size():
 		var p := edge[i]
-		var support := i%3==0 or i==edge.size()-1
+		var support := i>0 if shared_start else (i%3==0 or i==edge.size()-1)
 		if upper:
 			var bay := roundi(float(i)*bays/(edge.size()-1))
 			support = i==roundi(float(bay)*(edge.size()-1)/bays)
@@ -553,14 +553,46 @@ static func screen_wall(hill: HareHill,edge: PackedVector3Array) -> void:
 	marks.finish()
 
 # N067. 학교 쪽 옛 널담은 계단 바깥을 따라 돌고 손잡이는 그 안쪽을 지난다.
+# B1967. 원래 짧은 다리는 문틀보다 남쪽에서 끝났다. 널담 안에서 돌아서 현관으로 간다.
+const PORCH := Rect2(162.99,-207.74,1.08,2.42)
+const PORCH_Y := 39.81
+
+static func school_entry(hill: HareHill,edge: PackedVector3Array) -> void:
+	var upper := edge.slice(0,4)
+	var lower := edge.slice(6)
+	var door_side := PackedVector3Array([upper[-1],Vector3(163.01,PORCH_Y,-206.02),
+		Vector3(163.01,PORCH_Y,-206.89),Vector3(163.01,PORCH_Y,-207.69),Vector3(163.87,PORCH_Y,-207.69)])
+	var foot := PackedVector3Array([lower[0],Vector3(164.015,PORCH_Y,-205.17),
+		Vector3(164.015,PORCH_Y,-205.88)])
+	handrail(hill,upper)
+	handrail(hill,lower)
+	handrail(hill,door_side,false,true)
+	handrail(hill,foot,false,true)
+	hill.curb_run(upper,false)
+	hill.curb_run(lower,false)
+	hill.wall_boundary(PackedVector3Array([Vector3(164.04,PORCH_Y,-205.64),Vector3(163.83,PORCH_Y,-207.71)]))
+	if DisplayServer.get_name()=="headless":
+		return
+	var middle := PORCH.get_center()
+	hill.piece(Vector3(middle.x,PORCH_Y-.095,middle.y),Vector3(PORCH.size.x,.19,PORCH.size.y),"91897e")
+	# 모서리의 기둥은 옛 다리 끝이 아닌 새 받침에 고정한다.
+	hill.piece(Vector3(163.99,39.707,-205.215),Vector3(.164,.19,.279),"746e65")
+	hill.piece(Vector3(163.024,39.846,-206.81),Vector3(.085,.072,1.83),"786f63")
+	for at: Vector3 in [door_side[1],door_side[2],door_side[3],foot[1],foot[2]]:
+		hill.piece(at+Vector3.UP*.042,Vector3(.11,.084,.11),"565553")
+	for z: float in [-206.23,-207.38]:
+		hill.span(Vector3(163.05,39.68,z),Vector3(163.99,38.78,z),.087,.087,"554e44")
+		hill.piece(Vector3(163.54,39.59,z),Vector3(1.04,.11,.094),"554e44")
+	for i in 6:
+		hill.piece(Vector3(163.51,39.813,-205.62-i*.35),Vector3(.98,.008,.012),"605d54")
+
 static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	# N067 315도. 두 참에서 널담이 길 안으로 휘어 들어온다. 양 끝의 갈림과 현관은 유지한다.
 	for i in edge.size():
 		var z := -edge[i].z
 		var inset := smoothstep(192.65,194.24,z)*(1.-smoothstep(198.5,201.2,z))
 		edge[i].x -= inset*(.39+.13*smoothstep(196.,198.,z))
-	handrail(hill,edge)
-	hill.curb_run(edge,false)
+	school_entry(hill,edge)
 	var ends := PackedVector3Array()
 	for i in edge.size():
 		var axis := edge[mini(i+1,edge.size()-1)]-edge[maxi(0,i-1)]
@@ -599,7 +631,7 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 	# 널담 밖의 함석집과 잘라 낸 단 끝 사이를 지붕보다 낮은 기단으로 잇는다.
 	hill.piece(Vector3(169.81,31.86,-193.69),Vector3(.42,3.19,1.89),"school_rock")
 	landing_case(hill,box)
-	for i in range(1,ends.size()):
+	for i in range(7,ends.size()):
 		var a := ends[i-1]
 		var b := ends[i]
 		var flat := (b-a)*Vector3(1,0,1)
