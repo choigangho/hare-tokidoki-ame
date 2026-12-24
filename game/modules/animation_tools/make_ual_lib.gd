@@ -12,7 +12,8 @@ const CALM := {
 	"Walk_Formal": ["Walk_Calm", {"Spine": 0.4, "Chest": 0.4, "UpperChest": 0.4, "Neck": 0.3, "Head": 0.3, "Shoulder": 0.5, "Finger": 0.35}],
 }
 const CALM_ALIAS := {"Idle_Calm": "Idle_Loop", "Walk_Calm": "Walk_Loop"}
-## Mixamo(여자 동작, modules/story/anim/mixamo/*.fbx, mixamo_import.py 로 리타깃) 가 있으면 UAL 로 만든 _F 판을 대신함.
+## Mixamo(여자 동작, modules/story/anim/mixamo/*.fbx, mixamo_import.py 로 리타깃) 가 있으면 moves.res 로 따로 저장.
+## MoveLibrary 가 UAL 로 만든 _F 판 위에 얹음. 재배포 금지라 fbx 와 moves.res 는 저장소에 올리지 않고 ual.res 에도 섞지 않음.
 ## 파일 이름 → [라이브러리 이름, 되풀이]
 const MIXAMO := {
 	"F_Walk": ["Mx_Walk", true], "F_WalkStart": ["Mx_WalkStart", false], "F_WalkStop": ["Mx_WalkStop", false],
@@ -83,7 +84,10 @@ func _init() -> void:
 	_lookaround(lib, "Idle_Loop_F", 14.0)
 	_style(lib, "Walk_Calm", "Idle_Calm", "Walk_Loop_Old", {"Shoulder": 0.6, "UpperArm": 0.6, "LowerArm": 0.6, "Hand": 0.6}, {"Spine": 0.85, "Chest": 0.8, "Neck": 0.6, "Head": 0.5})
 	_style(lib, "Idle_Calm", "Idle_Calm", "Idle_Loop_Old", {}, {"Spine": 0.6, "Chest": 0.6, "UpperChest": 0.5, "Neck": 0.4, "Head": 0.3})
-	_mixamo(lib)
+	var mx := AnimationLibrary.new()
+	_mixamo(mx)
+	if not mx.get_animation_list().is_empty():
+		print("[anim] mixamo/moves.res 애니 %d 개, 저장 %d" % [mx.get_animation_list().size(), ResourceSaver.save(mx, MoveLibrary.LOCAL, ResourceSaver.FLAG_COMPRESS)])
 	print("[anim] ual.res 애니 %d 개, 저장 %d" % [lib.get_animation_list().size(), ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)])
 	var w := lib.get_animation(&"Walk")
 	print("[anim] Walk 길이 %.2f, 트랙 %d, 예: %s" % [w.length, w.get_track_count(), w.track_get_path(0)])
