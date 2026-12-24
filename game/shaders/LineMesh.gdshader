@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
 uniform vec3 paint = vec3(.052,.111,.095);
+// 철사 굵기. 1이 약 4 mm다.
+uniform float gauge = 1.;
 varying vec2 fence_uv;
 
 void vertex(){
@@ -12,7 +14,7 @@ void fragment(){
 	vec2 p = vec2(fence_uv.x+fence_uv.y,fence_uv.x-fence_uv.y)/.091;
 	vec2 w = fwidth(p);
 	vec2 edge = abs(fract(p+.5)-.5);
-	vec2 wire = 1.-smoothstep(vec2(.021),vec2(.024)+min(w*.42,vec2(.084)),edge);
+	vec2 wire = 1.-smoothstep(vec2(.021*gauge),vec2(.024*gauge)+min(w*.42,vec2(.084)),edge);
 	float cover = max(wire.x,wire.y)*(1.-smoothstep(.46,1.12,max(w.x,w.y)));
 	if (cover<.47) discard;
 	if (!FRONT_FACING) NORMAL = -NORMAL;

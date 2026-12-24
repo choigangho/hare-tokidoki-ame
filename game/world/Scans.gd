@@ -107,21 +107,23 @@ static func forms(key: String) -> Array:
 	shapes[key] = kinds.values()
 	return shapes[key]
 
-static func leaf(key: String,tint: String,sway: float) -> ShaderMaterial:
-	var ticket := [key,tint,sway]
+static func leaf(key: String,tint: String,sway: float,gain := 1.) -> ShaderMaterial:
+	var ticket := [key,tint,sway,gain]
 	if not leaves.has(ticket):
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/ScanLeaf.gdshader")
 		mat.set_shader_parameter("foliage",picture(key,"Color"))
 		mat.set_shader_parameter("dents",picture(key,"NormalGL"))
-		mat.set_shader_parameter("tint",Color(tint))
+		var shade := Color(tint).srgb_to_linear()*gain
+		mat.set_shader_parameter("tint",Color(shade.r,shade.g,shade.b).linear_to_srgb())
 		mat.set_shader_parameter("sway_reach",sway)
 		leaves[ticket] = mat
 	return leaves[ticket]
 
 ## 같은 식물을 한 번에 놓는다. 자리마다 모양을 돌려 쓰고 near 미터보다 멀면 가벼운 모양으로 바꾼다.
-## pick 을 주면 그 번호의 모양만 쓴다. 걷는 판정은 만들지 않는다.
-static func scatter(parent: Node3D,key: String,spots: Array[Transform3D],reach := 60.,near := 12.,tint := "ffffff",pick := [],sway := .02) -> void:
+## pick 을 주면 그 번호의 모양만 쓴다. first 는 가까이서 쓸 단계로, 잔뜩 심을 때 1이나 2로 올려 삼각형을 줄인다. gain 은 잎의 밝기.
+## 걷는 판정은 만들지 않는다.
+static func scatter(parent: Node3D,key: String,spots: Array[Transform3D],reach := 60.,near := 12.,tint := "ffffff",pick := [],sway := .02,first := 0,gain := 1.) -> void:
 	var kinds := forms(key)
 	if not kinds or not spots:
 		return
@@ -133,6 +135,7 @@ static func scatter(parent: Node3D,key: String,spots: Array[Transform3D],reach :
 		if not mine:
 			continue
 		var steps: Array = kinds[use[n]]
+		steps = steps.slice(mini(first,steps.size()-1))
 		for k in mini(2,steps.size()):
 			var batch := MultiMesh.new()
 			batch.transform_format = MultiMesh.TRANSFORM_3D
@@ -143,7 +146,7 @@ static func scatter(parent: Node3D,key: String,spots: Array[Transform3D],reach :
 			var node := MultiMeshInstance3D.new()
 			node.name = "Scan_%s_%d_%d" % [key,use[n],k]
 			node.multimesh = batch
-			node.material_override = leaf(key,tint,sway)
+			node.material_override = leaf(key,tint,sway,gain)
 			node.visibility_range_begin = near if k==1 else 0.
 			node.visibility_range_end = near if k==0 and steps.size()>1 else reach
 			parent.add_child(node)
