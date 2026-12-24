@@ -79,15 +79,10 @@ func build(target: Node3D) -> void:
 	if "--no-sky-map" not in OS.get_cmdline_user_args():
 		daylight()
 
-## 고인 물에 난간과 건물이 비치고, 구석은 푸른 막(wide_shade) 대신 제 색을 지닌 채 어두워진다. Mobile 에는 없는 기능이다.
-## 바닥은 비가 그친 뒤에도 서서히 마르고, 도중에 켜고 끄면 셰이더를 다시 번역하느라 멈추므로 늘 켜 둔다.
+## 구석은 푸른 막(wide_shade) 대신 제 색을 지닌 채 어두워진다. Mobile 에는 없는 기능이다.
+## 고인 물의 비침은 Mirror.gdshader 가 맡는다. 엔진의 화면 반사(SSR)는 함께 켜도 달라 보이지 않아 쓰지 않는다.
 func depth(on: bool) -> void:
 	var env: Environment = town.camera.environment
-	env.ssr_enabled = on
-	env.ssr_max_steps = 256
-	env.ssr_depth_tolerance = 1.
-	env.ssr_fade_in = 0.
-	env.ssr_fade_out = 1.
 	env.ssao_enabled = on
 	env.ssao_radius = 2.5
 	env.ssao_intensity = 3.
@@ -109,6 +104,7 @@ func shelter() -> void:
 		var area := Vector4(HareCover.CORNER.x,HareCover.CORNER.y,1./HareCover.WIDTH,0)
 		finish.set_cover(map,area)
 		air.set_cover(map,area)
+		air.sound.skins = cover.skins
 
 ## 두 상자가 번갈아 앞서간다. 새로 찍는 동안에는 앞의 것만 비친다.
 func _process(delta: float) -> void:
@@ -141,6 +137,7 @@ func _process(delta: float) -> void:
 ## 천창, 가게 안의 불, 윤나는 바닥. 하늘(world/weather/Sky.gd)이 섞은 값을 받는다.
 func follow(s: Dictionary) -> void:
 	exposure = s.exposure
+	finish.set_day(clampf(s.roof/.98,0.,1.))
 	if skylight:
 		skylight.set_shader_parameter("day",s.roof)
 		skylight.set_shader_parameter("sky_tint",s.pane_tint)

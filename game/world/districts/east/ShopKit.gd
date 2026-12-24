@@ -20,6 +20,9 @@ var ledges := []
 # 처마 밑처럼 빛이 덜 드는 자리: 같은 꼴
 var shades := []
 var panes_glass: Array[Transform3D] = []
+# 유리마다 [창의 가운데, 창 안에서의 가로 자리]. 짝이 여럿인 창은 함께 켜진다.
+var glass_own: Array[Vector4] = []
+static var glass_paint: ShaderMaterial
 
 func begin(seed: int) -> void:
 	dice.seed = seed
@@ -407,7 +410,13 @@ func boards(area: Array,z: float,tint: String,holes := [],pitch := .15,thick := 
 
 # --- 창 ----------------------------------------------------------------
 
-func pane(x: float,y: float,z: float,w: float,h: float) -> void:
+func pane(x: float,y: float,z: float,w: float,h: float,middle := INF) -> void:
+	# 밤에 불이 켜지는 것은 위층 창뿐이다. 길가 유리는 안의 물건과 방이 보여야 한다.
+	var own := 0.
+	if y>2.2 and h>.4:
+		var at := (wall*Vector3(x if middle==INF else middle,y,z)*4.).floor()
+		own = .01+.98*fposmod(sin(at.dot(Vector3(12.9898,78.233,37.719)))*43758.5453,1.)
+	glass_own.append(Vector4(own,w,h,0. if middle==INF else x-middle))
 	panes_glass.append(wall*Transform3D(Basis.from_scale(Vector3(w,h,1.)),Vector3(x,y,z)))
 
 # 유리 뒤에 방 하나를 둔다. 방은 z 자리의 판 한 장에 그려지고, 문살과 유리는 그 앞에 따로 세운다.
@@ -453,7 +462,7 @@ func frame(x: float,y: float,z: float,w: float,h: float,splits: Array,tint: Stri
 			solid(skin,(a+c)*.5,py,depth,c-a-bar*2.,bar*(1.2 if py<y else 1.),.020,tint,.003)
 		for part: float in bars_y:
 			solid(skin,(a+c)*.5,y-h*.5+h*part,depth,c-a-bar*2.,bar*.55,.018,tint,.002)
-		pane((a+c)*.5,y,depth+.002,c-a-bar*2.,h-bar*2.)
+		pane((a+c)*.5,y,depth+.002,c-a-bar*2.,h-bar*2.,x)
 	if sill:
 		solid(skin,x,y-h*.5-.048,z+.050,w+.13,.022,.12,tint,.004)
 
@@ -569,23 +578,27 @@ func done(label: String,far := 140.) -> void:
 	tools.clear()
 	if not panes_glass.is_empty():
 		var sheet := QuadMesh.new()
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = GLASS
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.roughness = .06
-		mat.metallic_specular = .7
-		sheet.material = mat
+		if not glass_paint:
+			glass_paint = ShaderMaterial.new()
+			glass_paint.shader = preload("res://shaders/NightPane.gdshader")
+			glass_paint.set_shader_parameter("tint",GLASS)
+		sheet.material = glass_paint
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = true
 		batch.mesh = sheet
 		batch.instance_count = panes_glass.size()
 		for i in panes_glass.size():
 			batch.set_instance_transform(i,panes_glass[i])
+			var o := glass_own[i]
+			batch.set_instance_custom_data(i,Color(o.x,o.y,o.z,o.w))
 		var node := MultiMeshInstance3D.new()
 		node.name = label+"Glass"
 		node.multimesh = batch
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.visibility_range_end = 45.
+		# 불 켜진 창은 멀리서도 보인다.
+		node.visibility_range_end = 110.
 		add_child(node)
 		panes_glass.clear()
+		glass_own.clear()
 	close(label)

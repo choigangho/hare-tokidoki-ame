@@ -150,8 +150,11 @@ func yard_net() -> void:
 			panel(nets,"school_teal_frame",a.lerp(c,float(i)/count),a.lerp(c,float(i+1)/count),1.6,1.30)
 	net(nets,"PassYardNet",Vector3(.13,.27,.25))
 	gear.put("school_teal_post",Transform3D(Basis(Vector3.UP,PI*.5),YARD_NET[0]))
+	var hedge := []
 	for item: Array in [[Vector3(240.72,23.28,-178.75),1.3,.62],[Vector3(240.80,23.28,-182.75),1.70,1.12],[Vector3(240.36,23.28,-184.35),1.95,1.22],[Vector3(240.02,23.28,-185.30),1.75,.92]]:
-		gear.put("school_camellia",Transform3D(Basis(Vector3.UP,item[1]).scaled(Vector3.ONE*(item[2] as float)),item[0]))
+		hedge.append(Transform3D(Basis(Vector3.UP,item[1]).scaled(Vector3.ONE*(item[2] as float)),item[0]))
+	# N099 사진의 철망 뒤 나무에는 진분홍 꽃이 드문드문 피어 있다.
+	HareFlowers.stand(self,"camellia",hedge,0,60.,6.,15.)
 	gear.put("school_curve_mirror",Transform3D(Basis(Vector3.UP,.10),Vector3(241.66,23.22,-181.50)))
 	gear.put("ac_blocks",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.2,-181.55)))
 	gear.put("ac_round",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.275,-181.55)))
@@ -199,6 +202,7 @@ func gym_wall() -> void:
 		gear.put("school_yard_conduit",front*Transform3D(Basis.IDENTITY,Vector3(1.0+i*1.95,21.55,.14)))
 	gear.put("school_conduit_end",front*Transform3D(Basis.IDENTITY,Vector3(7.84,21.55,.16)))
 	gear.put("school_gym_spout",front*Transform3D(Basis.IDENTITY,Vector3(-.06,18.05,.17)))
+	HareWeatherSound.spout(self,front*Vector3(-.06,18.15,.27))
 	var hook := front*Transform3D(Basis.IDENTITY,Vector3(.24,22.55,.15))
 	gear.put("school_insulator",hook)
 	marks.put("rust",hook*Vector3(0,-.12,0),front.basis.z,Vector2(.16,.6),.8)
@@ -211,6 +215,7 @@ func door() -> void:
 	var front := facade(Pass.DOOR_AT,Pass.DOOR_X)
 	gear.put("school_door_wiring",front*Transform3D(Basis.IDENTITY,Vector3(1.40,21.18,.20)))
 	gear.put("school_kink_spout",front*Transform3D(Basis.IDENTITY,Vector3(1.80,17.62,.06)))
+	HareWeatherSound.spout(self,front*Vector3(1.80,17.72,.16))
 	gear.pipe([front*Vector3(1.80,21.80,.15),front*Vector3(1.80,26.25,.15)],.05,"7f8795",true,16)
 
 # 계단 아래 체육관 북쪽 벽 밑의 실외기와 흰 배관(N102 h135)

@@ -650,9 +650,9 @@ func pylon() -> void:
 	feet.append(pole)
 
 func hang_wire(a: Vector3,c: Vector3,sag: float) -> void:
-	var prev := a
-	for i in range(1,13):
-		var t := i/12.
-		var p := a.lerp(c,t)-Vector3.UP*4.*sag*t*(1.-t)
-		span(prev,p,.018,.018,"2a2b2c")
-		prev = p
+	# 가는 선이 바닥과 지붕에 또렷한 줄 그림자를 남기지 않도록 마을의 다른 전선과 같은 것을 쓴다.
+	var line := HareStreetProps.new()
+	line.name = "HungWire"
+	add_child(line)
+	line.wire(a,c,sag)
+	line.finish()

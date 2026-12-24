@@ -91,7 +91,7 @@ void vertex() {
 		vec3 side = normalize(cross(fall,p-eye));
 		p += side*corner.x*wide-fall*corner.y*length(flight)*.0085;
 	} else if (UV2.x<1.5) {
-		// 한 방울은 .22초 동안 튀고 다른 자리로 옮긴다. 낮은 왕관처럼 퍼지며 사라진다.
+		// 한 방울은 .22초 동안 튀고 다른 자리로 옮긴다.
 		float beat = TIME/mix(.22,.27,pour)+seed.y*7.;
 		float turn = floor(beat);
 		float age = fract(beat);
@@ -106,9 +106,11 @@ void vertex() {
 		// 바람을 막는 담 바로 뒤에는 덜 떨어진다.
 		if (!reaches(p,wx_rain.zw*.13)) seen = 0.;
 		p.xz += wx_rain.zw*(age*.012);
-		float size = mix(.010,mix(.026,.042,pour),seed.x*seed.z)*(.5+age);
+		float size = mix(.014,mix(.030,.046,pour),seed.x*seed.z);
+		mark = age;
+		fall_len = seed.x*61.+turn*2.4;
 		bool pool = finish_basin(at)>finish_shore(wx_wet.x,pour)+.1;
-		float tall = size*1.1;
+		float tall = size;
 		if (pool) {
 			tall = mix(.012,.036,seed.x*seed.z)*(4.*age*(1.-age)+.15);
 			size = mix(.003,.006,seed.z);
@@ -133,8 +135,8 @@ void vertex() {
 			p.xz += wx_rain.zw*(.42*free*free);
 			float range_m = distance(p,eye);
 			if (p.y>low) {
-				float wide = max(.0026*min(1.,t/every*3.),pixel*range_m*.55);
-				seen = .75*smoothstep(.5,1.2,range_m)*(1.-smoothstep(10.,14.,range_m));
+				float wide = max(.0017*min(1.,t/every*3.),pixel*range_m*.5);
+				seen = .6*smoothstep(.7,2.6,range_m)*(1.-smoothstep(10.,14.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
 				p += side*corner.x*wide+vec3(0.,corner.y*(.004+9.8*free*.007),0.);
 			}
@@ -179,8 +181,8 @@ void vertex() {
 				p = top+side*corner.x*max(mix(.004,.010,luck),pixel*range_m*.7)-vec3(0.,UV.y*fall_len,0.);
 				p.xz += wx_rain.zw*(.05*UV.y*UV.y*fall_len);
 			} else if (p.y>low) {
-				float wide = max(.0028,pixel*range_m*.6);
-				seen = .8*smoothstep(.5,1.2,range_m)*(1.-smoothstep(10.,13.,range_m));
+				float wide = max(.0017,pixel*range_m*.5);
+				seen = .6*smoothstep(.7,2.6,range_m)*(1.-smoothstep(10.,13.,range_m));
 				vec3 side = normalize(cross(vec3(0.,1.,0.),p-eye));
 				p += side*corner.x*wide+vec3(0.,corner.y*(.006+9.8*t*.009),0.);
 			}
@@ -194,12 +196,24 @@ void vertex() {
 void fragment() {
 	vec2 q = UV*2.-1.;
 	ALBEDO = tint;
-	// 줄기는 가운데가 짙고 양 끝으로 스러진다. 튀는 물은 가장자리가 솟은 왕관 모양이다.
+	// 줄기는 가운데가 짙고 양 끝으로 스러진다.
 	float line = (1.-q.x*q.x)*(1.-q.y*q.y);
-// 튀는 물은 위로 갈수록 흐려지는 작은 물안개에 방울 두엇이 섞인 모양이다.
-	vec2 puff = vec2(q.x,UV.y*1.15);
-	float crown = .45*max(0.,1.-dot(puff,puff))+.9*(1.-smoothstep(.05,.22,length(q-vec2(.45,.1))))+.9*(1.-smoothstep(.05,.2,length(q-vec2(-.35,-.45))));
-	if (round_drop==4.) {
+	float crown = 0.;
+	if (round_drop==2.) {
+		// 튀는 물은 덩어리가 아니라 사방으로 튀었다 떨어지는 잔방울 몇 알과 그 밑의 옅은 물안개다.
+		vec2 spot = vec2(q.x,1.-UV.y);
+		vec2 texel = fwidth(spot);
+		for (int i=0;i<5;i++) {
+			float luck = fract(sin(float(i)*12.9+fall_len)*437.5);
+			vec2 at = vec2((float(i)*.45-.9+(luck-.5)*.4)*mark,.05+mix(1.2,3.4,luck)*mark*(1.-mark));
+			// 화소보다 작은 방울은 한 화소로 그리되 그만큼 옅게 한다.
+			vec2 grain = max(vec2(mix(.045,.085,luck)),texel*.8);
+			float thin = mix(.045,.085,luck)/max(grain.x,grain.y);
+			crown = max(crown,(1.-smoothstep(.45,1.,length((spot-at)/grain)))*mix(.35,1.,thin));
+		}
+		vec2 puff = vec2(q.x*1.1,spot.y*1.8);
+		crown = max(crown*.85,.16*max(0.,1.-dot(puff,puff)));
+	} else if (round_drop==4.) {
 		// 밑동이 넓고 끝에 방울이 맺힌 기둥. UV.y 는 위가 0
 		float stem = mix(.28,.75,UV.y*UV.y);
 		line = max((1.-smoothstep(stem*.5,stem,abs(q.x)))*.75,.7-.7*smoothstep(.4,.9,length(vec2(q.x,(UV.y-.12)*6.))));

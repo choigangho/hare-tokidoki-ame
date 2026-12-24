@@ -277,20 +277,22 @@ func basin() -> void:
 
 # --- 작은 것들 -------------------------------------------------------------
 
-# 꽃밭 앞쪽에 낮게 깔린 분홍·보라 꽃. 잎 위에 작은 꽃잎을 흩는다.
+# 본전으로 가는 길 옆 꽃밭. N050·N052·N053 사진의 낮은 분홍 꽃과 보라 무더기, 큰 나무 밑의 붉은 꽃.
 func ground_flowers() -> void:
-	for patch: Array in [[Vector2(294.6,220.6),1.0,0],[Vector2(296.9,220.5),1.1,0],[Vector2(299.3,221.6),.9,0],[Vector2(295.3,222.6),.8,1],[Vector2(301.1,222.9),.8,1]]:
-		var mid: Vector2 = patch[0]
-		for i in 800:
-			var a := rng.randf()*TAU
-			var r: float = sqrt(rng.randf())*patch[1]*(1.+.22*sin(a*3.+mid.x))
-			var p := mid+Vector2(cos(a)*r*1.25,sin(a)*r*.75)
-			var lift: float = .05+.13*(1.-r/(patch[1]*1.25))+rng.randf()*.07
-			var turn := Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.RIGHT,rng.randf_range(-.8,.8))
-			var leaf := i%5<3
-			var size := Vector3(.045,.010,.09) if leaf else Vector3(.040,.012,.040)
-			var tint: String = BED_LEAVES[i%3] if leaf else [["d98fb8","c670a4","e6b3cd"],["8d74b8","75599f","a893cc"]][patch[2]][i%3]
-			card(Vector3(p.x,25.27+lift+(0. if leaf else .05),-p.y),size,tint,turn)
+	var beds := [[],[],[]]
+	var spots := [[298.0,219.4,2,1.0],[298.6,219.1,2,.9],[297.3,219.8,2,.9]]
+	# 가운데가 도톰한 긴 꽃밭. 남서쪽 그늘은 짙은 자주다.
+	for i in 30:
+		var turn := i*2.39996
+		var r := sqrt((i+.5)/30.)
+		var p := Vector2(290.75,218.65)+Vector2(cos(turn)*1.75,sin(turn)*.85).rotated(-.55)*r
+		spots.append([p.x,p.y,1 if p.x<289.75 else 0,1.18-.35*r])
+	for q: Array in spots:
+		var foot: float = level_of.call(Vector2(q[0],-q[1]))
+		(beds[q[2]] as Array).append(Transform3D(Basis(Vector3.UP,q[0]*5.).scaled(Vector3(q[3],q[3]*1.15,q[3])),Vector3(q[0],foot,-q[1])))
+	for look in 3:
+		HareFlowers.stand(self,"carpet",beds[look],look,60.,5.,14.)
+	HareFlowers.stand(self,"aster",[Transform3D(Basis.IDENTITY,Vector3(290.35,level_of.call(Vector2(290.35,-219.95)),-219.95)),Transform3D(Basis(Vector3.UP,2.).scaled(Vector3.ONE*.8),Vector3(289.80,level_of.call(Vector2(289.80,-219.95)),-219.95))],0,60.,5.,14.)
 
 # 옛 신목의 그루터기를 덮은 함석지붕과 글 없는 나무 기둥
 # 석축 머리에 좁게 드러난 흙 띠를 늘어진 풀로 덮는다. 동쪽 골목에서 올려다보인다.

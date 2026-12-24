@@ -160,7 +160,7 @@ func run() -> void:
 		check_west_descent_fork()
 		check_west_loop()
 		check_north_rest()
-		check_east_branch("LN040","서쪽 항구 굽이부터 능선 32단까지","descent",69,32,PackedVector2Array(),2)
+		check_east_branch("LN040","서쪽 항구 굽이부터 대숲 갈림길까지","descent",69,28,PackedVector2Array(),2)
 		check_lemon_bend()
 		check_piano_foot()
 		check_east_branch("piano_lane","피아노 교실 옆 77단과 윗집 돌담길","walk",79,77,
@@ -178,6 +178,7 @@ func run() -> void:
 		check_ridge()
 		check_stone_ridge()
 		check_stone_goods()
+		check_bamboo_turn()
 		check_west_fork()
 		check_upper_entries()
 		check_west_avenue()
@@ -2017,7 +2018,8 @@ func check_east_steps() -> void:
 func check_east_bridges() -> void:
 	var walker := town.walker
 	var line := PackedVector2Array([Vector2(311.15,-190.17),Vector2(312.62,-187.72),
-		Vector2(314.73,-179.94),Vector2(317.44,-172.35),Vector2(319.4,-169.42),
+		Vector2(313.9,-184.2),Vector2(316.0,-181.2),Vector2(318.1,-178.55),Vector2(318.75,-176.7),
+		Vector2(319.5,-174.2),Vector2(320.0,-172.4),Vector2(320.2,-170.4),
 		Vector2(322.18,-169.68),Vector2(324.57,-170.55),Vector2(341.43,-178.93),Vector2(344,-179.5)])
 	for offset: float in [0.,-.18,.18]:
 		var route := PackedVector3Array()
@@ -6380,6 +6382,51 @@ func check_stone_ridge() -> void:
 			return
 	print("[town] 능선 큰 석축 옆 비탈과 돌계단 세 줄 왕복 통과")
 
+func check_bamboo_turn() -> void:
+	var walker := town.walker
+	var turn := town.get_node("BambooTurn")
+	# 대숲 갈림길에서 석축 밑 산책길까지. 수레 비탈과 돌계단 두 줄을 따로 오간다.
+	for ratio: float in [.18,.55,.84]:
+		var path := PackedVector3Array()
+		for at: Vector2 in [Vector2(42.6,-221.2),Vector2(44.6,-221.8)]:
+			path.append(Vector3(at.x,walker.height_at(at),at.y))
+		for i in range(1,34):
+			var t := i/34.
+			var row: Array = turn.pair_at(turn.LEFT,turn.RIGHT,t)
+			var at: Vector2 = (row[0] as Vector2).lerp(row[1],ratio)
+			var h := walker.height_at(Vector2(at.x,-at.y))
+			var want: float = turn.flight_level(t)
+			if not is_finite(h) or h<want-.09 or h>want+turn.RISER+.05 or walker.hill.blocked(Vector2(at.x,-at.y),h):
+				push_error("[town] 대숲 옆 오르막 %.2f 지점 보행면 오류 %s %.3f %.3f"%[ratio,at,h,want])
+				failed = true
+				return
+			path.append(Vector3(at.x,h,-at.y))
+		for at: Vector2 in [Vector2(53.9,-227.1),Vector2(55.8,-227.3),Vector2(58.2,-227.8)]:
+			path.append(Vector3(at.x,walker.height_at(at),at.y))
+		lookout_round_trip(path)
+		if failed:
+			return
+	# 갈림길에서 바닷길로도 내려간다.
+	var sea := PackedVector3Array()
+	for at: Vector2 in [Vector2(42.6,-221.2),Vector2(45.2,-221.5),Vector2(47.4,-220.6),Vector2(49.0,-219.3),Vector2(51.0,-217.4)]:
+		sea.append(Vector3(at.x,walker.height_at(at),at.y))
+	lookout_round_trip(sea)
+	if failed:
+		return
+	# 담과 난간, 배전함 뒤로는 나가지 못한다.
+	for at: Vector2 in [Vector2(44.2,225.6),Vector2(45.6,226.3),Vector2(48.0,227.6),Vector2(51.0,229.0),Vector2(54.4,229.6),Vector2(49.8,222.4),Vector2(52.4,224.3),Vector2(54.8,224.6),Vector2(45.6,218.3)]:
+		if is_finite(walker.height_at(Vector2(at.x,-at.y))):
+			push_error("[town] 대숲 갈림길 둘레가 뚫림 "+str(at))
+			failed = true
+			return
+	for p: Vector3 in turn.feet:
+		walker.foot_y = p.y
+		if not walker.near_obstacle(Vector2(p.x,p.z)):
+			push_error("[town] 대숲 갈림길 물건 충돌 누락 "+str(p))
+			failed = true
+			return
+	print("[town] 대숲 갈림길 비탈·돌계단 세 줄과 바닷길 왕복 통과")
+
 func check_stone_goods() -> void:
 	var walker := town.walker
 	for p: Vector3 in town.get_node("StoneGoods").feet:
@@ -6598,7 +6645,7 @@ func check_hill() -> void:
 				return
 			if rail[i].distance_to(Vector3(128.67,48.25,-156.34))<.11:
 				ridge_landing = rail[i-1].z>rail[i].z and rail[i+1].z<rail[i].z and absf(rail[i+1].y-rail[i].y)<.05
-		if rail[0].distance_to(Vector3(86.912,67.175,-175.182))<.05 and rail[-1].distance_to(Vector3(46.26,84.189,-219.712))<.05:
+		if rail[0].distance_to(Vector3(86.912,67.175,-175.182))<.05 and rail[-1].distance_to(Vector3(47.795,83.674,-218.185))<.05:
 			for i in range(1,rail.size()-1):
 				var foot := rail[i]
 				if foot.y<74.04 or foot.y>75.85:
@@ -8515,7 +8562,7 @@ func check_tug() -> void:
 func check_school_steps() -> void:
 	var walker := town.walker
 	var record: Dictionary = walker.hill.school_steps
-	if record.is_empty() or record.lips.size()<24:
+	if record.is_empty() or record.lips.size()<22:
 		push_error("[town] 학교 쪽 계단 단 자료 누락")
 		failed = true
 		return

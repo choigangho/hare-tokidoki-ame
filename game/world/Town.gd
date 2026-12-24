@@ -615,6 +615,9 @@ func _ready() -> void:
 		add_child(arcade)
 		arcade.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(arcade.feet)
+		sunbeams = HareSunbeams.new()
+		add_child(sunbeams)
+		sunbeams.build(walker.grove,arcade)
 		var step_tea := preload("res://world/districts/hillside/StepTea.gd").new()
 		add_child(step_tea)
 		step_tea.build()
@@ -741,6 +744,16 @@ func _ready() -> void:
 		add_child(school_front)
 		school_front.build_front(walker.hill.school_steps,village,walker.height_at)
 		walker.lamp_posts.append_array(school_front.feet)
+		var gate_house := preload("res://world/districts/east/GateHouse.gd").new()
+		gate_house.name = "GateHouse"
+		add_child(gate_house)
+		gate_house.build_house(walker.hill.school_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(gate_house.feet)
+		var school_steps := preload("res://world/districts/east/SchoolSteps.gd").new()
+		school_steps.name = "SchoolSteps"
+		add_child(school_steps)
+		school_steps.build_steps_up(walker.hill.school_steps,village,walker.height_at)
+		walker.lamp_posts.append_array(school_steps.feet)
 		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
@@ -891,6 +904,12 @@ func _ready() -> void:
 		add_child(stone_goods)
 		stone_goods.build(walker.height_at,stone_ridge.climb_at)
 		walker.lamp_posts.append_array(stone_goods.feet)
+		# 서부 W16 대숲 갈림길
+		var bamboo_turn := preload("res://world/districts/west/BambooTurn.gd").new()
+		bamboo_turn.name = "BambooTurn"
+		add_child(bamboo_turn)
+		bamboo_turn.build_turn(village,walker.height_at)
+		walker.lamp_posts.append_array(bamboo_turn.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -923,6 +942,11 @@ func _ready() -> void:
 		add_child(alley_east)
 		alley_east.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_east.feet)
+		var hill_goods := preload("res://world/districts/east/HillGoods.gd").new()
+		hill_goods.name = "HillGoods"
+		add_child(hill_goods)
+		hill_goods.build(walker.height_at)
+		walker.lamp_posts.append_array(hill_goods.feet)
 		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
 		pass_props.name = "PassProps"
 		add_child(pass_props)
@@ -975,6 +999,20 @@ func _ready() -> void:
 		add_child(upper_lane)
 		upper_lane.build_lane(village,walker.height_at)
 		walker.lamp_posts.append_array(upper_lane.feet)
+		var gable_lane := preload("res://world/districts/east/GableLane.gd").new()
+		gable_lane.name = "GableLane"
+		add_child(gable_lane)
+		gable_lane.build_gable(village,walker.height_at,walker.hill.lane_rails)
+		walker.lamp_posts.append_array(gable_lane.feet)
+		var gable_house := preload("res://world/districts/east/GableHouse.gd").new()
+		gable_house.name = "GableHouse"
+		add_child(gable_house)
+		gable_house.build_tile_house(village,walker.height_at)
+		var gable_goods := preload("res://world/districts/east/GableGoods.gd").new()
+		gable_goods.name = "GableGoods"
+		add_child(gable_goods)
+		gable_goods.build_goods(village,walker.height_at)
+		walker.lamp_posts.append_array(gable_goods.feet)
 		var lane_end := preload("res://world/districts/east/LaneEnd.gd").new()
 		lane_end.name = "LaneEnd"
 		add_child(lane_end)
@@ -1700,6 +1738,7 @@ func reset() -> void:
 
 # 재질과 조명의 기준(HareLook)을 켜고 끈다. 비교할 때만 끈다.
 var fresh_look: HareLook
+var sunbeams: HareSunbeams
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()

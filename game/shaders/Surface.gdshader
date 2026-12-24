@@ -10,6 +10,13 @@ uniform bool vertex_tint = false;
 uniform bool vertex_srgb = false;
 varying vec3 place;
 varying vec3 facing;
+#ifdef GLASS
+// 저녁에 켜는 방 안의 불. 하늘(world/weather/Sky.gd)이 넣는다.
+global uniform float wx_lamp;
+varying flat vec3 room;
+varying flat vec2 room_size;
+varying vec2 pane_at;
+#endif
 #ifdef SKIN
 uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // 1 메시 좌표, 2 마을 좌표, 3 물체 좌표
@@ -31,6 +38,11 @@ uniform float dent_depth = 1.;
 void vertex() {
 	place = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	facing = normalize(mat3(MODEL_MATRIX)*NORMAL);
+#ifdef GLASS
+	room = MODEL_MATRIX[3].xyz;
+	room_size = vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[1].xyz));
+	pane_at = VERTEX.xy;
+#endif
 #ifdef SKIN
 	cloth_place = mapping==2 ? place : VERTEX;
 	cloth_facing = mapping==2 ? facing : NORMAL;
@@ -90,6 +102,14 @@ void fragment() {
 	ALBEDO = col*(.62+.25*(texture(finish_detail,q*.31).b-.5));
 	ROUGHNESS = .13;
 	SPECULAR = .62;
+	// 다섯에 둘쯤 불이 켜진다. 등은 창 위쪽에 있고 거기서 멀어질수록 어둡다. 창 하나로 만든 유리에만 켠다.
+	float luck = fract(sin(dot(floor(room*4.),vec3(12.9898,78.233,37.719)))*43758.5453);
+	if (wx_lamp>0. && luck<.42 && room_size.x>.45 && room_size.y>.5) {
+		float other = fract(luck*57.31);
+		vec2 bulb = (pane_at-vec2(other*.5-.25,.30))*room_size;
+		vec3 warm = mix(vec3(1.,.47,.15),vec3(1.,.66,.36),other);
+		EMISSION = wx_lamp*warm*(.05+.34*exp(-dot(bulb,bulb)*.9))*smoothstep(-.52,-.40,pane_at.y);
+	}
 	finish_shine = SPECULAR;
 #else
 	if (dot(VERTEX,VERTEX)<1200.) {

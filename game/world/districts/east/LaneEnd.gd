@@ -1,7 +1,8 @@
 extends "res://world/districts/east/UpperLane.gd"
 ## 위 골목 동쪽 끝. N108·N106·N104·N101 사진에서 읽었다. 높이와 자리는 추정이다.
-## 키 높은 막돌 석축, 화강암 다섯 단 위의 기와 대문(이름 없음, 열리지 않음), 위가 콘크리트인 석축, 크림색 이층 창고집, 종려나무다.
+## 대문 동쪽의 막돌 석축(서쪽은 GableLane.gd), 화강암 다섯 단 위의 기와 대문(이름 없음, 열리지 않음), 위가 콘크리트인 석축, 크림색 이층 창고집, 종려나무다.
 ## 석축 가운데 선과 대문 자리는 tools/world/upper_lane.py와 같다.
+# 서쪽 석축 뒤를 메우는 흙의 앞 선. 돌은 GableLane.gd가 쌓는다.
 const WALL_WEST := [Vector2(323.4,171.95),Vector2(326.0,172.95),Vector2(328.0,174.05),Vector2(330.0,175.1),Vector2(332.0,176.15),Vector2(334.0,177.15),Vector2(335.75,178.05)]
 const WALL_EAST := [Vector2(338.80,179.45),Vector2(340.4,180.42),Vector2(342.1,181.10),Vector2(343.1,181.40)]
 const LEVELS := [Vector2(322.,16.32),Vector2(326.,16.05),Vector2(330.,15.55),Vector2(334.,15.15),Vector2(338.,14.87),Vector2(340.,14.75),Vector2(342.,14.45),Vector2(343.4,14.2)]
@@ -36,14 +37,13 @@ func lane_level(p: Vector2) -> float:
 	return LEVELS[-1].y
 
 func high_walls() -> void:
-	stones(WALL_WEST,lane_level,func(p: Vector2) -> float: return lane_level(p)+lerpf(1.75,2.25,smoothstep(323.,328.,p.x)),1.,.06,"")
 	stones(WALL_EAST,lane_level,func(p: Vector2) -> float: return lane_level(p)+1.95,1.,.05,"")
 	# 석축 뒤를 덤불 밑까지 채우는 흙
 	for i in WALL_WEST.size()-1:
 		var a: Vector2 = WALL_WEST[i]
 		var c: Vector2 = WALL_WEST[i+1]
 		var n := Vector2(-.46,.888)*1.7
-		prism([a,a+n,c+n,c],14.6,minf(lane_level(a),lane_level(c))+1.85,"s#5f5b45")
+		prism([a+n*.17,a+n,c+n,c+n*.17],14.6,minf(lane_level(a),lane_level(c))+1.85,"s#5f5b45")
 	for i in WALL_EAST.size()-1:
 		var a: Vector2 = WALL_EAST[i]
 		var c: Vector2 = WALL_EAST[i+1]
@@ -63,12 +63,9 @@ func high_walls() -> void:
 			for j in 2:
 				var p := a.lerp(c,(k+.5)/count)
 				piece(Vector3(p.x,lane_level(p)+.02,-p.y)+out+turn.z*(j*.28-.14),Vector3(.265,.03,.265),["64403a","5b3833","6d463e"][(k+j)%3],turn)
-	# 석축 앞으로 내려오는 물받이 관과 물구멍. HillEnd.gd의 새 돌면보다 앞에 있어야 끝까지 보인다.
+	# 석축 앞으로 내려오는 물받이 관. HillEnd.gd의 새 돌면보다 앞에 있어야 끝까지 보인다.
 	var pipe := WALL_EAST[1] as Vector2
 	gear.pipe([Vector3(pipe.x,lane_level(pipe)+1.9,-pipe.y+.44),Vector3(pipe.x+.02,lane_level(pipe)+.04,-pipe.y+.60)],.04,"8d9190")
-	for i in 6:
-		var p := (WALL_WEST[i] as Vector2).lerp(WALL_WEST[i+1],.5)
-		piece(Vector3(p.x,lane_level(p)+.62,-p.y+.27),Vector3(.09,.09,.10),"23211e")
 
 # 화강암 계단과 기와를 얹은 살문
 func gate_house() -> void:
