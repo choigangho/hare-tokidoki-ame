@@ -11,6 +11,8 @@ const HOME_EDGE := [Vector2(294.4,194.7),Vector2(292.9,198.6),Vector2(292.3,200.
 const HOME_TOP := [21.55,22.0,23.3,25.2]
 const LOT_EDGE := [Vector2(310.05,203.2),Vector2(294.7,193.6),Vector2(295.1,192.7),Vector2(295.4,191.7),Vector2(295.8,190.8),Vector2(296.2,189.9),Vector2(296.3,189.2),Vector2(299.2,190.2)]
 const SLOPE_WALL := [Vector2(313.0,191.9),Vector2(312.75,190.6),Vector2(312.95,189.5),Vector2(313.4,188.65),Vector2(313.9,187.7),Vector2(314.3,186.6),Vector2(314.65,185.6),Vector2(315.08,184.75)]
+## 찻집 옆문 앞에 따로 친 판(N077)
+const DOOR_SLAB := [Vector2(304.1,187.42),Vector2(305.75,188.62),Vector2(306.55,187.98),Vector2(306.4,187.6)]
 const TEA_AT := Vector3(312.39,0,-181.43)
 const TEA_X := Vector3(-.273,0,-.962)
 const NORTH_AT := Vector3(310.34,0,-188.65)
@@ -717,30 +719,40 @@ func lane_floor() -> void:
 							wall_near = minf(wall_near,p.distance_to(Geometry2D.get_closest_point_to_segment(p,LANE_EDGE[w],LANE_EDGE[w+1]))-.2)
 						var house := (p-Vector2(310.34,188.65)).dot(Vector2(-.1975,.98))
 						var damp := maxf(1.-smoothstep(.0,.40,wall_near),(1.-smoothstep(.12,.42,house))*(1. if p.x>302. else 0.))
-						var v := .66+.10*blotch.get_noise_2d(p.x*3.,p.y*3.)+.07*blotch.get_noise_2d(p.x*11.,p.y*11.)-.20*damp
-						tool.set_color(Color(v,v*.99,v*.955).lerp(Color(.30,.32,.25),.28*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
+						# 거칠고 어두운 녹회색. 문 앞에 따로 친 판은 더 짙고, 벽 밑에는 이끼가 낀다.
+						var v := .64+.10*smoothstep(308.4,310.2,p.x)+.11*blotch.get_noise_2d(p.x*3.,p.y*3.)+.08*blotch.get_noise_2d(p.x*11.,p.y*11.)-.17*damp
+						if Geometry2D.is_point_in_polygon((tri[0]+tri[1]+tri[2])/3.,DOOR_SLAB):
+							v -= .09
+						tool.set_color(Color(v*.975,v,v*.965).lerp(Color(.27,.31,.20),.45*damp*clampf(.5+blotch.get_noise_2d(p.x*5.,p.y*5.),0.,1.)))
 						tool.set_uv(p)
 						tool.set_normal(Vector3.UP)
 						tool.set_tangent(Plane(1,0,0,1))
 						tool.add_vertex(Vector3(p.x,lane_level(p)+.012+.006*blotch.get_noise_2d(p.x*6.,p.y*6.),-p.y))
-	var skin := gen("p_mortar_old",1.7,true)
+	var skin := gen("p_conc_pebbled",1.2,true)
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
-	skin.albedo_color = Color(1.4,1.4,1.4)
-	skin.normal_scale = 1.3
+	skin.normal_scale = 1.6
+	skin.roughness = .95
 	var node := MeshInstance3D.new()
 	node.name = "TeaLaneFloor"
 	node.mesh = tool.commit()
 	node.material_override = skin
 	add_child(node)
-	# 덧바른 자리의 줄눈과 금
-	for line: Array in [[Vector2(302.9,187.35),Vector2(303.7,189.4)],[Vector2(303.7,187.6),Vector2(302.6,189.45)],[Vector2(305.6,187.9),Vector2(305.9,189.7)],[Vector2(307.7,188.3),Vector2(307.5,190.2)],[Vector2(301.2,187.9),Vector2(301.0,189.1)]]:
+	# 판을 나눈 줄눈(이끼가 낀 것은 넓고 푸르다)과 마른 금
+	for line: Array in [
+		[Vector2(305.75,188.62),Vector2(308.3,188.42),.014,"s#3b3f30"],[Vector2(305.75,188.62),Vector2(306.55,187.98),.020,"s#454d2c"],
+		[Vector2(304.1,187.42),Vector2(305.75,188.62),.018,"s#454d2c"],[Vector2(305.75,188.62),Vector2(305.6,190.0),.012,"s#3c3e34"],
+		[Vector2(308.3,188.42),Vector2(308.1,190.7),.012,"s#3c3e34"],[Vector2(302.6,187.2),Vector2(302.5,189.65),.012,"s#3c3e34"],
+		[Vector2(306.2,189.1),Vector2(307.9,189.75),.005,"s#33342d"],[Vector2(306.9,189.35),Vector2(306.7,190.15),.004,"s#33342d"],[Vector2(303.0,188.2),Vector2(304.6,189.3),.005,"s#33342d"],[Vector2(308.6,189.0),Vector2(309.9,190.4),.006,"s#33342d"]]:
 		var a: Vector2 = line[0]
 		var c: Vector2 = line[1]
+		var side := (c-a).orthogonal().normalized()
 		var last := a
-		for i in range(1,7):
-			var p := a.lerp(c,i/6.)+Vector2(.035*blotch.get_noise_2d(i*9.,a.x*7.),0)
-			span(Vector3(last.x,lane_level(last)+.017,-last.y),Vector3(p.x,lane_level(p)+.017,-p.y),.010,.010,"s#4a4a42")
+		var parts := ceili(a.distance_to(c)/.16)
+		for i in range(1,parts+1):
+			var bend := .10 if line[2]<.01 else .03
+			var p := a.lerp(c,float(i)/parts)+side*bend*blotch.get_noise_2d(i*2.3,a.x*7.+a.y*31.)*(0. if i==parts else 1.)
+			span(Vector3(last.x,lane_level(last)+.013,-last.y),Vector3(p.x,lane_level(p)+.013,-p.y),line[2],.010,line[3])
 			last = p
 	grate(Vector3(309.75,lane_level(Vector2(309.75,190.95))+.016,-190.95),Vector2(.0,1.),Vector2(.42,.42))
 

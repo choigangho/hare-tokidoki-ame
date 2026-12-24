@@ -60,7 +60,7 @@ func build(avenue: HareAvenue,east: HareAvenue,posts: PackedVector3Array,texture
 	east_side()
 	finish_parts()
 	weeds(-22.,13.4,1050,193)
-	weeds(20.6,EAST.y-1.,1250,184)
+	weeds(20.6,EAST.y-1.,2600,184,true)
 
 func surface(first: float,last: float) -> void:
 	var tool := SurfaceTool.new()
@@ -233,8 +233,22 @@ void fragment() {
 	mat.set_shader_parameter("band",BAND)
 	return mat
 
+# 마른 줄기 풀을 한여름 빛으로 물들인다. 이삭 끝만 누렇게 남는다.
+func greened(source: ArrayMesh) -> ArrayMesh:
+	var parts := source.surface_get_arrays(0)
+	var tones: PackedColorArray = parts[Mesh.ARRAY_COLOR]
+	for i in tones.size():
+		var bright := tones[i].get_luminance()
+		tones[i] = tones[i].lerp(Color(bright*.72,bright*1.12,bright*.38),.78)
+	parts[Mesh.ARRAY_COLOR] = tones
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
+	out.surface_set_material(0,source.surface_get_material(0))
+	return out
+
 # 울타리와 자갈 사이에 무릎에서 허리까지 자란 풀. 가을 사진처럼 마른 이삭을 섞는다.
-func weeds(first: float,last: float,amount: int,key: int) -> void:
+# lush: 건널목 동쪽(N173·N164·N158)은 풀이 울타리 높이까지 빈틈없이 우거졌다.
+func weeds(first: float,last: float,amount: int,key: int,lush := false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = key
 	# Understory는 만들 때마다 앞의 잎을 품고 있어 종류마다 새로 만든다.
@@ -245,20 +259,24 @@ func weeds(first: float,last: float,amount: int,key: int) -> void:
 	var parts := fresh.surface_get_arrays(0)
 	var tones: PackedColorArray = parts[Mesh.ARRAY_COLOR]
 	for i in tones.size():
-		tones[i] = tones[i]*Color(.74,.56,.34)
+		tones[i] = tones[i]*(Color(.80,.86,.50) if lush else Color(.74,.56,.34))
 	parts[Mesh.ARRAY_COLOR] = tones
 	var faded := ArrayMesh.new()
 	faded.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,parts)
 	faded.surface_set_material(0,fresh.surface_get_material(0))
 	meshes[2] = faded
+	if lush:
+		meshes[0] = greened(meshes[0] as ArrayMesh)
 	var spots: Array = [[],[],[]]
 	for i in amount:
 		var t := rng.randf_range(first,last)
 		var patch := sin(t*.9)+.6*sin(t*2.3+1.)
-		if patch<rng.randf_range(-1.7,.5):
+		if lush:
+			patch = .55*patch+.75
+		elif patch<rng.randf_range(-1.7,.5):
 			continue
-		var out := .16+.52*rng.randf()
-		var kind := 0 if rng.randf()<.60 else (1 if rng.randf()<.40 else 2)
+		var out := .12+(.85 if lush else .52)*rng.randf()
+		var kind := 0 if rng.randf()<(.34 if lush else .60) else (1 if rng.randf()<(.55 if lush else .40) else 2)
 		# 무더기 가운데가 높고 끝은 발목까지 낮아진다.
 		var size: float = rng.randf_range(.8,1.4)*[1.72,1.45,1.6][kind]*(.76+.30*clampf(patch+.6,0.,1.9))
 		# 기기함과 기둥 둘레는 사진처럼 풀을 베어 발목 높이만 남긴다.
