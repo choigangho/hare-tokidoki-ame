@@ -72,6 +72,8 @@ func run() -> void:
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	town.sunlight.shadow_enabled = false
 	town.process_mode = Node.PROCESS_MODE_DISABLED
+	# 물결도 멈춘다. 두 장 사이에 흐른 만큼 바다가 달라져 빠진 물건으로 잡혔다.
+	Engine.time_scale = 0.
 	var out := option("--out","")
 	var failed := 0
 	var worst := 0.
