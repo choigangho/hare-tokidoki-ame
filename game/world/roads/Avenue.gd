@@ -18,7 +18,7 @@ var station_crossing := PackedVector3Array()
 var grain: Texture2D
 
 func part_material(tint: String) -> Material:
-	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","857f72","305671","476575"]:
+	if not grain or tint not in [PAINT,"cf963e","88867c","b2ae9e","6b665b","305671","476575"]:
 		return super.part_material(tint)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/Avenue.gdshader")
