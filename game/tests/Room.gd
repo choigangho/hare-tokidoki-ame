@@ -165,7 +165,11 @@ func run() -> void:
 	var town: Node3D
 	if "--alone" in args:
 		# 방만 놓고 본다. 창밖은 하늘뿐이라 몇 초면 끝난다.
-		town = Alley.new()
+		# 하늘(Sky.gd)이 마을에서 읽는 값만 빈 채로 더한다.
+		var bare := GDScript.new()
+		bare.source_code = 'extends "res://world/Alley.gd"\nvar preview := true\nvar fresh_look: Node3D\nvar sunbeams: Node3D\n'
+		bare.reload()
+		town = bare.new()
 		root.add_child(town)
 		var env: Environment = town.camera.environment
 		env.tonemap_mode = Environment.TONE_MAPPER_AGX
