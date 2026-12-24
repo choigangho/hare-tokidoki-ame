@@ -1046,6 +1046,12 @@ def bake(tmp):
     for name in [*files,"Coast"]:
         shutil.copyfile(tmp/f'{name}.glb',OUT/f'{name}.tmp')
         (OUT/f'{name}.tmp').replace(OUT/f'{name}.glb')
+    # 신사 뒤 숲(Grove.gd)의 그림과 모형
+    trees_at = Path(__file__).resolve().parents[1]/'trees'
+    grow = lambda part: subprocess.Popen([sys.executable,str(trees_at/f'{part}.py'),str(OUT/'forest')])
+    # 줄기의 굴곡은 floor.py 가 그린 껍질을 읽는다
+    if grow('floor').wait() or any([job.wait() for job in [grow('twigs'),grow('forest')]]):
+        raise SystemExit('숲을 만들지 못함')
 
 
 if __name__ == '__main__':

@@ -41,6 +41,10 @@ def listed():
     yield ROOT/'docs/world/README.md'
     for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
+    # 신사 뒤 숲(Grove.gd)
+    yield from sorted((project/'generated/forest').iterdir())
+    for path in ('Ground037/Ground037_1K-JPG_Color.jpg','Ground037/Ground037_1K-JPG_NormalGL.jpg','Concrete048/Concrete048_1K-JPG_Color.jpg','Concrete048/Concrete048_1K-JPG_NormalGL.jpg'):
+        yield project/'assets/textures/cc0'/path
     world = project/'assets/map'
     yield world/'world_v11.json'
     yield world/'mesh/SM_Paths.glb'

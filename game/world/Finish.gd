@@ -126,6 +126,12 @@ func coat(before: Material) -> ShaderMaterial:
 	if before is ShaderMaterial and before.shader==LEAF:
 		leafy = true
 		return null
+	# 신사 뒤 숲은 자기 셰이더로 젖는다. 잎은 비를 막지 않는 것으로 친다.
+	if before is ShaderMaterial and before.shader and before.shader.resource_path.get_file().begins_with("Grove"):
+		if before not in coated:
+			coated.append(before)
+		leafy = true
+		return null
 	# 덧붙인 자국은 셰이더를 그대로 두고 비에 젖는 정도만 받는다.
 	if before==HareMarks.paint:
 		if before not in coated:

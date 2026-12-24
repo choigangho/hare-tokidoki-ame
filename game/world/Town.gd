@@ -1383,6 +1383,12 @@ func build_hills(village: Districts,bay_index: int,local_shot: bool) -> void:
 	walker.hill.harbor_turn.road_material = village.finish("Paving")
 	walker.hill.build(village.surfaces.get("Concrete034"),village.surface_texture("Wood098"),village.surface_texture("Concrete048"),walker.height_at,village.surface_texture("Rock020"),local_shot)
 	mark_f6("hill")
+	if HareGrove.ready():
+		walker.grove = HareGrove.new()
+		add_child(walker.grove)
+		walker.grove.build(village.find_children("Soil*","MeshInstance3D",true,false))
+		walker.grove.camera = camera
+		walker.grove.shade = contact_material
 	village.plant_groups(walker.hill.orchard_trail.plants)
 	walker.lamp_posts.append(preload("res://world/districts/hillside/RidgeGable.gd").PERSIMMON)
 	add_child(preload("res://world/nature/Daylily.gd").new().bank(walker.hill.tile_beds))

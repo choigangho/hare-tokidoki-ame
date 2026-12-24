@@ -5,6 +5,8 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 uniform vec3 sun_ray;
 uniform float sun_strength = 1.;
 uniform bool fine_detail = false;
+// 잎이 많은 숲에서는 잎 사이마다 틈으로 읽혀 온통 푸르게 덮이므로 줄인다.
+uniform float crease_most = .52;
 // 처마 밑, 벽 아래, 골목 안쪽처럼 하늘이 적게 보이는 곳의 넓은 그늘. 0이면 계산하지 않는다.
 uniform float wide_shade = 0.;
 
@@ -86,7 +88,7 @@ void fragment(){
 		}
 	}
 	ALBEDO = vec3(.009,.018,.038);
-	float contact = min(.52,shade*.175)*(1.-smoothstep(13.,28.,z));
+	float contact = min(crease_most,shade*.175)*(1.-smoothstep(13.,28.,z));
 	if (wide_shade>0. && z<45.) {
 		float dim = enclosed(SCREEN_UV,unpack_z,vec2(INV_PROJECTION_MATRIX[0].x,INV_PROJECTION_MATRIX[1].y),1./VIEWPORT_SIZE,FRAGCOORD.xy);
 		float open_part = 1.-clamp(dim*wide_shade,0.,.62)*(1.-smoothstep(25.,45.,z));
