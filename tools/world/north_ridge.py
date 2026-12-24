@@ -39,11 +39,14 @@ def railing(world, source, records):
     u,w = b-a,c-a
     det = u[:,0]*w[:,1]-u[:,1]*w[:,0]
     for lane in world['lanes']:
-        if lane['id'] not in ('LN095','LN058'):
+        if lane['id']=='LN058':
+            # 석축 옆 계단 위의 짧은 난간. 정상 샛길 난간과 이어진다. 그 아래는 StoneRidge.gd와 BambooTurn.gd가 막는다.
+            next(r for r in records if r['lane']=='LN058')['rails'] = [[[76.2612,251.7198,100.43],[76.1568,250.9885,100.2634]]]
+        if lane['id']!='LN095':
             continue
         line = LineString(np.array(lane['pts'])[:,:2])
-        # 갈림길을 가로막지 않도록 양쪽 끝은 비운다.
-        start,end = (1.7,1.5) if lane['id']=='LN095' else (44.0,2.5)
+        # 갈림길을 가로막지 않도록 양쪽 끝은 비운다. 위쪽 갈림길은 bamboo_turn.py의 새 바닥이다.
+        start,end = 1.7,3.6
         def trace(sign,stop):
             rail = []
             for s in np.arange(start,stop,.36):
@@ -74,9 +77,6 @@ def railing(world, source, records):
         for r in runs:
             r['rails'] = []
         runs[0]['rails'] = [trace(1,line.length-end)]
-        if lane['id']=='LN058':
-            # 석축 옆 계단 위의 짧은 난간. 정상 샛길 난간과 이어진다. 그 아래는 StoneRidge.gd가 막는다.
-            runs[0]['rails'].insert(0,[[76.2612,251.7198,100.43],[76.1568,250.9885,100.2634]])
 
 
 # LN003. 첫 층계참과 도로가 만나는 높이차를 나머지 아홉 단에 균등하게 나눈다.

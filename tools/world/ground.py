@@ -70,6 +70,7 @@ import east_street
 import shrine_fork
 import ridge_lane
 import stone_ridge
+import bamboo_turn
 # [구역 E42]
 # [구역 끝]
 from shapely import contains_xy, prepare
@@ -196,7 +197,6 @@ def build_walk(read, tmp, plan, dest, additions):
         east_climb.pave_rows(grid,X0,Y0,SCALE,ridge_link.corner(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.courses())
     east_climb.pave_rows(paths,X0,Y0,SCALE,west_loop.courses())
-    east_climb.pave_rows(paths,X0,Y0,SCALE,west_descent.fork(),raise_above=VOID)
     east_climb.pave_rows(paths,X0,Y0,SCALE,needle_lane.courses(tmp/"world_v11.json"))
     north_rest.pave(paths,X0,Y0,SCALE)
     extension = paths>VOID
@@ -310,6 +310,7 @@ def build_walk(read, tmp, plan, dest, additions):
     shrine_fork.paving(z,obstacles,X0,Y0,SCALE)
     ridge_lane.paving(z,obstacles,X0,Y0,SCALE)
     stone_ridge.paving(z,obstacles,X0,Y0,SCALE)
+    bamboo_turn.paving(z,obstacles,X0,Y0,SCALE)
     # [구역 E42]
     # [구역 끝]
     rail_lane.paving(z,obstacles,X0,Y0,SCALE)

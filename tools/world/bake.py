@@ -88,6 +88,7 @@ import shrine_fork
 import ridge_lane
 # 서부 W13 능선
 import stone_ridge
+import bamboo_turn
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -243,6 +244,8 @@ def read(path, *, street=False, scatter=False):
                 triangles = ridge_lane.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,stone_ridge.AREA)
                 triangles = stone_ridge.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,bamboo_turn.AREA)
+                triangles = bamboo_turn.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -633,7 +636,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from stone_ridge.brink(closures(pos,normals,tris))
+                yield from bamboo_turn.brink(stone_ridge.brink(closures(pos,normals,tris)))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -1017,6 +1020,7 @@ def bake(tmp):
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     ridge_lane.plants(trees)
     stone_ridge.plants(trees)
+    bamboo_turn.plants(trees,read(tmp/"SM_Terrain.glb"))
     # [구역 E42]
     shrine_west.plants(trees)
     # [구역 끝]

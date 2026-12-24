@@ -66,14 +66,17 @@ func way_level(p: Vector2) -> float:
 
 ## 오르막 가운데 길이의 비율 t에서 왼쪽 끝과 오른쪽 끝
 func climb_at(t: float) -> Array:
+	return pair_at(CLIMB_L,CLIMB_R,t)
+
+static func pair_at(left: Array,right: Array,t: float) -> Array:
 	var runs := [0.]
-	for i in CLIMB_L.size()-1:
-		runs.append(runs[-1]+((CLIMB_L[i]+CLIMB_R[i])*.5).distance_to((CLIMB_L[i+1]+CLIMB_R[i+1])*.5))
+	for i in left.size()-1:
+		runs.append(runs[-1]+(((left[i] as Vector2)+right[i])*.5).distance_to(((left[i+1] as Vector2)+right[i+1])*.5))
 	var s: float = clampf(t,0.,1.)*runs[-1]
-	for i in CLIMB_L.size()-1:
-		if s<=runs[i+1] or i==CLIMB_L.size()-2:
+	for i in left.size()-1:
+		if s<=runs[i+1] or i==left.size()-2:
 			var f: float = (s-runs[i])/(runs[i+1]-runs[i])
-			return [(CLIMB_L[i] as Vector2).lerp(CLIMB_L[i+1],f),(CLIMB_R[i] as Vector2).lerp(CLIMB_R[i+1],f)]
+			return [(left[i] as Vector2).lerp(left[i+1],f),(right[i] as Vector2).lerp(right[i+1],f)]
 	return []
 
 func ground_at(p: Vector2,y: float) -> Vector3:
@@ -85,9 +88,6 @@ func way_paving() -> void:
 	var level := func(p: Vector2) -> float: return way_level(p)
 	var pale := floor_skin(Color(.88,.88,.85))
 	sheet(floor_cells(WAY_IN.slice(0,5),WAY_OUT.slice(0,5),level),pale,"StoneWay")
-	# 서쪽 옛 길과 맞닿는 틈은 두 바닥 밑으로 겹쳐 깔아 메운다.
-	var seam := func(p: Vector2) -> float: return lerpf(88.44,88.655,clampf((p.x-lerpf(55.2,55.7,clampf((228.95-p.y)/3.35,0.,1.)))/.85,0.,1.))
-	sheet(floor_cells([Vector2(55.1,229.4),Vector2(55.95,229.4)],[Vector2(55.7,225.5),Vector2(56.55,225.5)],seam,false),floor_skin(Color(.74,.72,.68)),"StoneSeam")
 	sheet(floor_cells(WAY_IN.slice(4),WAY_OUT.slice(4),level),floor_skin(Color(.70,.71,.70)),"StoneApron")
 	# 오르막 첫 단과 빈터 사이의 세모난 자리
 	sheet(floor_cells([Vector2(72.25,235.6),Vector2(72.25,235.6)],[Vector2(76.25,236.6),Vector2(75.75,237.4)],level,false),floor_skin(Color(.70,.71,.70)),"StoneApronEnd")
@@ -110,7 +110,8 @@ func way_paving() -> void:
 				var q: Vector2 = a.lerp(c,float(k+1)/parts)+n
 				span(ground_at(p,way_level(p)+side[3]*.5-.07),ground_at(q,way_level(q)+side[3]*.5-.07),side[2],side[3]+.14,side[4])
 
-func climb_steps() -> void:
+## 왼쪽은 수레 비탈, 오른쪽은 돌턱을 박은 계단인 오르막. cuts_at은 길이의 비율로 적은 단 코의 자리다.
+func stone_flight(left: Array,right: Array,low: float,high: float,cuts_at: Array,title: String) -> void:
 	var ramp := []
 	var tread := []
 	var kerb := SurfaceTool.new()
@@ -118,16 +119,17 @@ func climb_steps() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 39
 	noise.frequency = .8
-	var each := (HIGH-LOW)/COUNT
+	var count := cuts_at.size()-1
+	var each := (high-low)/count
 	var dim := func(p: Vector2,more: float) -> Color:
 		var d := clampf(.10+.26*noise.get_noise_2d(p.x,p.y)+.12*noise.get_noise_2d(p.x*6.,p.y*6.)+more,0.,.65)
 		return Color(1.-d,1.-d*.98,1.-d*.93)
-	for i in COUNT:
-		var y0 := LOW+i*each
+	for i in count:
+		var y0 := low+i*each
 		var y1 := y0+each
 		for k in 2:
-			var a := climb_at((i+k*.5)/COUNT)
-			var c := climb_at((i+(k+1)*.5)/COUNT)
+			var a := pair_at(left,right,lerpf(cuts_at[i],cuts_at[i+1],k*.5))
+			var c := pair_at(left,right,lerpf(cuts_at[i],cuts_at[i+1],(k+1)*.5))
 			for j in 5:
 				var p := []
 				var tones := []
@@ -137,8 +139,8 @@ func climb_steps() -> void:
 					p.append(ground_at(at,lerpf(y0,y1,(k+q.x)*.5)))
 					tones.append(dim.call(at,.30*pow(absf(q.y/2.5-1.),4.)))
 				ramp.append([p,p.map(func(v: Vector3) -> Vector2: return Vector2(v.x,-v.z)),tones])
-		var a := climb_at(float(i)/COUNT)
-		var c := climb_at((i+1.)/COUNT)
+		var a := pair_at(left,right,cuts_at[i])
+		var c := pair_at(left,right,cuts_at[i+1])
 		var deep: float = ((a[0] as Vector2)+a[1]).distance_to((c[0] as Vector2)+c[1])*.5
 		var from := .10/deep
 		for j in 8:
@@ -166,9 +168,12 @@ func climb_steps() -> void:
 			var p0: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k]+.003)
 			var p1: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k+1]-.003)
 			kerb_stone(kerb,noise,p0,p1,ahead,y0-.06,y0+RISER+dice.randf_range(-.008,.010),.17+dice.randf_range(0.,.035))
-	sheet(ramp,floor_skin(Color(.60,.61,.61)),"StoneRamp")
-	sheet(tread,floor_skin(Color(.69,.70,.69)),"StoneTreads")
-	stones_up(kerb,"StoneKerbs")
+	sheet(ramp,floor_skin(Color(.60,.61,.61)),title+"Ramp")
+	sheet(tread,floor_skin(Color(.69,.70,.69)),title+"Treads")
+	stones_up(kerb,title+"Kerbs")
+
+func climb_steps() -> void:
+	stone_flight(CLIMB_L,CLIMB_R,LOW,HIGH,range(COUNT+1).map(func(i: int) -> float: return float(i)/COUNT),"Stone")
 	# 첫 단 밑과 빈터의 이음매, 비탈과 계단 사이에 바른 검은 줄
 	span(ground_at(CLIMB_L[0],LOW-.075),ground_at(CLIMB_R[0],LOW-.066),.13,.12,"s#66655f")
 	for i in 90:
