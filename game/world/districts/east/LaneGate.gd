@@ -60,9 +60,9 @@ func granite_face(face: CarvedWall,title: String) -> void:
 	skin.albedo_texture = HarePictures.gen("p_stone_grain","Color")
 	skin.normal_enabled = true
 	skin.normal_texture = HarePictures.gen("p_stone_grain","NormalGL")
-	skin.normal_scale = 1.3
+	skin.normal_scale = .8
 	skin.roughness = .92
-	skin.uv1_scale = Vector3(1./1.6,1./1.6,1.)
+	skin.uv1_scale = Vector3(1./1.0,1./1.0,1.)
 	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	skin.vertex_color_use_as_albedo = true
 	skin.vertex_color_is_srgb = true
@@ -72,8 +72,8 @@ func granite_face(face: CarvedWall,title: String) -> void:
 func dress(face: CarvedWall,tones: Array) -> void:
 	face.tones = tones
 	face.roundness = .30
-	face.mortar = .93
-	face.mud = Color(.64,.635,.60)
+	face.mortar = 1.
+	face.mud = Color(.74,.735,.70)
 	face.drip = .24
 	face.quoin = Vector3(.50,.92,.56)
 
@@ -88,7 +88,7 @@ func stone_faces() -> void:
 	var face := CarvedWall.new(line,low,stone,-1.,.12,1081,.17,[side,up])
 	dress(face,GREYS)
 	face.backing()
-	face.fill(.40,[0,1],.013,.022)
+	face.fill(.40,[0,1],.018,.013)
 	granite_face(face,"LaneGateStone")
 	# 대문 쪽으로 돌아 들어간 면은 네모로 다듬은 돌이다.
 	var inner := CarvedWall.new([side,line[0]],[15.4,14.62],[17.22,17.22],-1.,.03,1082,.24,[null,line[1]])
@@ -100,7 +100,7 @@ func stone_faces() -> void:
 	var climb := CarvedWall.new([turn_at,rise_at(-.93,2.4),up],[12.8,14.4,16.1],[17.02,17.04,17.35],-1.,.10,1083,.24,[line[3],null])
 	dress(climb,GREYS)
 	climb.backing()
-	climb.fill(.40,[0],.013,.022)
+	climb.fill(.40,[0],.018,.013)
 	granite_face(climb,"LaneGateStoneUp")
 	# 대문 왼쪽: 골목 석축(GableLane.gd)의 끝이 대문까지 꺾여 들어간다.
 	var west := CarvedWall.new([gate_at(-.75,.10),gate_at(-.02,.10),gate_at(-.02,-2.6)],[14.5,14.5,15.4],[18.16,18.16,18.16],-1.,.03,1084,.30)
