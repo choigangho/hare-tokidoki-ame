@@ -31,6 +31,21 @@ float rain_chance(vec2 p) {
 	return fract((q.x+q.y)*q.z);
 }
 
+float mist_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f*f*(3.-2.*f);
+	return mix(mix(rain_chance(i),rain_chance(i+vec2(1.,0.)),f.x),mix(rain_chance(i+vec2(0.,1.)),rain_chance(i+1.),f.x),f.y);
+}
+
+// 바람이 바닥의 물보라를 훑고 가며 길게 끄는 결. 결은 바람 쪽으로 늘어나고 바람만큼 빠르게 흐른다.
+float swept(vec2 at) {
+	vec2 q = (at-wx_run.xy)*1.35;
+	vec2 along = wx_wind.xy*.95;
+	float n = mist_noise(q)+mist_noise(q+along)+mist_noise(q+along*2.)+mist_noise(q+along*3.);
+	return smoothstep(.32,.72,n*.25);
+}
+
 // 눈에서 far 만큼 떨어진 원통 위의 빗줄기. look 은 바라보는 쪽.
 float rain_sheet(vec3 look,vec3 eye,float far,float z_m,float pixel) {
 	float flat_len = length(look.xz);
@@ -184,11 +199,16 @@ void fragment(){
 		vec3 look = mat3(INV_VIEW_MATRIX)*normalize(ray);
 		// 비를 바로 맞는 면 위 40cm 를 눈길이 비스듬히 지날수록 짙다.
 		vec2 grain = vec2(fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.0671,.00584)))),fract(31.7*fract(dot(FRAGCOORD.yx,vec2(.0713,.00943)))))-.5;
-		float ground = textureLod(finish_cover,(world.xz-look.xz*.3+grain*.22-finish_area.xy)*finish_area.z,0.).r-16.;
+		// 처마 밑 벽이 지붕으로 읽히지 않게 두 곳을 보고 낮은 쪽을 바닥으로 친다.
+		vec2 near_at = world.xz+grain*.22-finish_area.xy;
+		float ground = min(textureLod(finish_cover,(near_at-look.xz*.3)*finish_area.z,0.).r,textureLod(finish_cover,(near_at-look.xz*.85)*finish_area.z,0.).r)-16.;
 		float high = world.y-ground;
-		float layer = .4*(1.-smoothstep(0.,.4,high))*smoothstep(-.35,-.05,high);
-		float gust = clamp(.75+.55*gust_fine(world.xz,2.3),.15,1.7);
-		float mist = .34*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
+		// 바람이 셀수록 물보라가 높이 뜨고 결이 뚜렷해진다.
+		float blown = smoothstep(3.,11.,wind_speed(world));
+		float deep = mix(.4,.85,blown);
+		float layer = deep*(1.-smoothstep(0.,deep,high))*smoothstep(-.35,-.05,high);
+		float gust = clamp(.75+.45*gust_fine(world.xz,2.3),.2,1.6)*mix(1.,.35+2.1*swept(world.xz),.35+.65*blown);
+		float mist = mix(.34,.52,blown)*spray*(1.-exp(-.9*layer*gust/max(abs(look.y),.035)))*smoothstep(2.,7.,range_m);
 		float both = 1.-(1.-ALPHA)*(1.-mist);
 		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+curtain_tint*mist)/max(both,.001);
 		ALPHA = both;
