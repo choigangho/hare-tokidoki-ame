@@ -1075,6 +1075,11 @@ func _ready() -> void:
 			toggle_look()
 	preview = "--shot" in OS.get_cmdline_user_args()
 	reset()
+	if full and not preview and not agent_render and DisplayServer.get_name()!="headless":
+		dev_panel = HareDevPanel.new()
+		dev_panel.name = "DevPanel"
+		add_child(dev_panel)
+		dev_panel.build(self)
 	if preview:
 		if "--bridge" in OS.get_cmdline_user_args():
 			bridge_views()
@@ -1739,6 +1744,8 @@ func reset() -> void:
 # 재질과 조명의 기준(HareLook)을 켜고 끈다. 비교할 때만 끈다.
 var fresh_look: HareLook
 var sunbeams: HareSunbeams
+# 만드는 사람의 조작 화면(F1)
+var dev_panel: HareDevPanel
 func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
@@ -1775,7 +1782,7 @@ func set_air(index: int,kind := "") -> void:
 func _input(event: InputEvent) -> void:
 	if preview or agent_render:
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and not (dev_panel and dev_panel.opened):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		camera.rotation.y -= event.relative.x*0.0024
