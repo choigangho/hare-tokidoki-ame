@@ -82,10 +82,16 @@ def east_lane(world):
     return np.array(lane['pts'][::-1])
 
 
+# 뒷골목 어귀의 아케이드 기둥(HighStreet.gd의 MOUTH_POST). 지도의 골목 중심선이 바로 옆을 지난다.
+MOUTH_POST = np.array((264.18,68.07))
+
+
 def harbor_loop(world):
     # 동쪽 골목 → 윗길 → 기존 상점길 → 해안도로. 지도의 양 끝점이 실제로 이어지는지 확인한다.
     east = east_lane(world)[:,:2]
-    west = coast_road(world)[::-1]
+    west = coast_road(world)[::-1].copy()
+    near = np.linalg.norm(west[:,:2]-MOUTH_POST,axis=1)<.95
+    west[near,:2] += np.array((.963,.270))*.5
     upper = next(np.array(r['pts'])[:,:2] for r in world['roads'] if r['w']>8
                  and np.linalg.norm(np.array(r['pts'][0][:2])-east[-1])<.03)
     shore = next(np.array(r['pts'])[:,:2] for r in world['roads'] if r['w']>10

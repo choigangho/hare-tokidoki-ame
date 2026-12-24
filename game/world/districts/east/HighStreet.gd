@@ -5,6 +5,8 @@ const BEND := 5.
 const LEAN := .05
 const ORIGIN := Vector2(268.5,-73.8)
 const ALONG := Vector2(.9285,-.3714)
+# 뒷골목 어귀에 선 기둥(N301 H270)
+const MOUTH_POST := Vector2(264.18,-68.07)
 # 게임 지도 좌표(동쪽, 북쪽). 북쪽 집 앞줄, 육교 발치, 남쪽 집 앞줄 순서로 돈다.
 const EDGE := [Vector2(253.6,72.9),Vector2(259.2,75.45),Vector2(262.62,76.95),Vector2(263.95,77.02),
 	Vector2(265.0,77.70),Vector2(266.35,78.66),Vector2(268.45,80.02),Vector2(268.93,79.02),Vector2(270.26,78.47),
@@ -42,7 +44,7 @@ func posts(height: Callable) -> PackedVector3Array:
 	var feet := PackedVector3Array()
 	wall = Transform3D.IDENTITY
 	var tubes := {}
-	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[Vector2(263.65,-67.70),-1.]]:
+	for spot: Array in [[Vector2(269.93,-77.60),1.],[Vector2(280.75,-82.04),1.],[Vector2(291.63,-86.87),1.],[Vector2(273.44,-72.06),-1.],[MOUTH_POST,-1.]]:
 		var flat: Vector2 = spot[0]
 		var y := level(flat,height,{})
 		if not is_finite(y):
