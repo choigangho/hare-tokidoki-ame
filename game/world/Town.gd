@@ -744,7 +744,7 @@ func _ready() -> void:
 		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
-		alley_row.build_row(village)
+		alley_row.build_row(village,walker.height_at)
 		var tile_path := preload("res://world/districts/east/TilePath.gd").new()
 		tile_path.name = "TilePath"
 		add_child(tile_path)
@@ -880,6 +880,17 @@ func _ready() -> void:
 		add_child(ridge_goods)
 		ridge_goods.build(walker.height_at)
 		walker.lamp_posts.append_array(ridge_goods.feet)
+		# 서부 W13 능선
+		var stone_ridge := preload("res://world/districts/west/StoneRidge.gd").new()
+		stone_ridge.name = "StoneRidge"
+		add_child(stone_ridge)
+		stone_ridge.build_stone(village,walker.height_at)
+		walker.lamp_posts.append_array(stone_ridge.feet)
+		var stone_goods := preload("res://world/districts/west/StoneGoods.gd").new()
+		stone_goods.name = "StoneGoods"
+		add_child(stone_goods)
+		stone_goods.build(walker.height_at,stone_ridge.climb_at)
+		walker.lamp_posts.append_array(stone_goods.feet)
 		# [구역 E42]
 		var shrine_west := preload("res://world/districts/east/ShrineWest.gd").new()
 		shrine_west.name = "ShrineWest"
@@ -907,6 +918,11 @@ func _ready() -> void:
 		add_child(alley_props)
 		alley_props.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_props.feet)
+		var alley_east := preload("res://world/districts/east/AlleyEastGoods.gd").new()
+		alley_east.name = "AlleyEastGoods"
+		add_child(alley_east)
+		alley_east.build(walker.height_at)
+		walker.lamp_posts.append_array(alley_east.feet)
 		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
 		pass_props.name = "PassProps"
 		add_child(pass_props)

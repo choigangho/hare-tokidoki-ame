@@ -42,7 +42,7 @@ OLD = unary_union([Polygon(p) for p in [[(267.2,148.3),(263.3,147.3),(260.3,158.
     [(271.1,149.3),(267.2,148.3),(264.3,159.2),(268.3,160.4)],[(278.9,151.3),(271.1,149.3),(268.3,160.4),(276.,162.7)]]])
 LOWER = Polygon([(258.0,143.3),(252.8,140.6),(247.4,152.4),(253.7,154.9)])
 BROWN = Polygon([(263.1,144.6),(258.,143.3),(253.7,154.9),(259.9,157.2)])
-FRONTS = Polygon([row(*p) for p in [(-.2,.12),(18.1,.12),(18.1,-.85),(22.3,-.85),(22.3,-.1),(26.3,-.1),(26.3,.2),(28.9,.2),(28.9,-.5),(34.2,-.8),(34.2,-9.),(-.2,-9.)]])
+FRONTS = Polygon([row(*p) for p in [(-.2,.12),(15.1,.12),(15.1,-.70),(19.4,-.70),(19.4,-.1),(25.45,.08),(25.45,.2),(28.9,.2),(28.9,-.5),(34.2,-.8),(34.2,-9.),(-.2,-9.)]])
 
 
 # 골목 서쪽 끝 두 집의 앞면(AlleyRow.gd west_end). 몸체는 기존 집 B2483·B2482를 쓴다.
@@ -74,6 +74,8 @@ def clear(name,pos,tri):
     old = contains_xy(HOUSE.buffer(1.5),x,y).all(1)&~contains_xy(EASTERN.buffer(.35),x,y).all(1)&(q[...,1]>17.).all(1)
     # 골목 집 셋은 헐고, 그 서쪽 집은 새 벽으로 감싸는 앞쪽만 걷는다.
     old |= contains_xy(OLD.buffer(1.3),x,y).all(1)&~contains_xy(SOUTHERN.buffer(.3),x,y).all(1)&~contains_xy(BROWN.buffer(.25),x,y).all(1)
+    # 남쪽 집보다 높은 헌 집 처마의 물받이와 널은 남쪽 집 위에 걸쳐 있어도 함께 걷는다.
+    old |= contains_xy(OLD.buffer(1.3),x,y).all(1)&(q[...,1]>21.).all(1)&~contains_xy(BROWN.buffer(.25),x,y).all(1)
     old |= contains_xy(BROWN.buffer(1.2),x,y).all(1)&~contains_xy(LOWER.buffer(.3),x,y).all(1)&(q[...,1]>16.6).all(1)
     e = np.stack([x,y],axis=-1)-END; s,d = e@END_X,e@END_Z
     near = (s>-.4).all(1)&(s<11.7).all(1)&(d<2.2).all(1)&(q[...,1]>14.).all(1)
@@ -135,6 +137,23 @@ def lower(name,pos):
     return pos
 
 
+# 골목 동쪽(AlleyEast.gd lane_y)의 바닥 높이. 0.9 m까지 꺼져 있던 자리를 양옆 높이에 맞춰 메운다.
+LANE_X = [15.,16.,17.,27.,28.4]; LANE_Y = [17.93,17.93,17.90,17.76,17.72]
+
+
+def lane_fill(z,mask,x0,y0,scale):
+    left,low = 256,156
+    iy,ix = np.indices((12*scale,18*scale))
+    iy += (low-y0)*scale; ix += (left-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    q = np.stack([x,y],axis=-1)-ROW; a,d = q@ROW_X,q@ROW_Z
+    hit = (a>15.)&(a<28.2)&(d>.05)&(d<2.62)
+    z[iy[hit],ix[hit]] = np.interp(a[hit],LANE_X,LANE_Y)
+    # 집 앞 시멘트 띠까지 걸을 수 있다. 옹벽 쪽 발치와 처마 밑 벽 앞만 막는다.
+    walk = hit&(d>.32)&(d<2.36)
+    mask[iy[walk],ix[walk]] = False
+
+
 def paving(z,mask,x0,y0,scale):
     left,low = 260,158
     iy,ix = np.indices((36*scale,48*scale))
@@ -149,6 +168,7 @@ def paving(z,mask,x0,y0,scale):
     front = (s<=-COUNT*RUN)&(s>-5.6)&(abs(d)<HALF+.1)&~contains_xy(YARD,x,y)
     z[iy[front],ix[front]] = np.interp(s[front],[-5.6,-COUNT*RUN],[18.60,18.86])+.10*((d[front]>1.6)&(s[front]>-4.4))
     mask[iy[front],ix[front]] = False
+    lane_fill(z,mask,x0,y0,scale)
     # 집터와 별채, 마당
     px,pd = x-stationery.A[0],-y-stationery.A[2]
     u = px*stationery.R[0]+pd*stationery.R[2]; v = px*stationery.N[0]+pd*stationery.N[2]
