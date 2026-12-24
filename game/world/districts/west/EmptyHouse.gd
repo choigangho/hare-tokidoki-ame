@@ -71,7 +71,7 @@ func lane() -> void:
 	var level := func(p: Vector2) -> float: return line_level(along(p).x)
 	var sea := SEA.map(func(q: Vector2) -> Vector2: return place(q.x,q.y))
 	var hill := SEA.map(func(q: Vector2) -> Vector2: return place(q.x,-.12))
-	sheet(floor_cells(hill,sea,level),floor_skin(Color(1.25,1.14,1.06),"p_asphalt_worn",1.5),"EmptyLane")
+	sheet(floor_cells(hill,sea,level),floor_skin(Color(1.22,1.17,1.16),"p_asphalt_fine",1.5),"EmptyLane")
 	# 옛 길과의 이음매
 	for s: float in [1.38,28.42]:
 		span(high(s,-3.5,line_level(s)+.002),high(s,-.2,line_level(s)+.002),.05,.012,"s#5d5a55")
@@ -95,11 +95,10 @@ func stone_wall() -> void:
 	low.append(29.9)
 	top.append(YARD-.02)
 	var face := CarvedWall.new(line,low,top,-1.,.22,218,.34)
-	face.sunned = .3
+	face.sunned = .08
 	face.drip = .55
-	mortared(face,["a29c8d","938f84","b0a792","858580","9f9784","b3aa97","7d7d79","a89a7e","8f8575","96948b"])
-	face.mud = Color(.80,.75,.65)
-	face.fill(.40,[7],.042,.024)
+	mortared(face,["96958f","8b8c89","a5a298","7f8283","95928a","a8a49a","767a7b","a39882","88847c","8f918e"],Color(.60,.605,.59))
+	face.fill(.38,[7],.026,.026)
 	face_up(face,"EmptyStones")
 	# 윗줄에 바른 시멘트와 그 뒤의 흙
 	for i in line.size()-1:
@@ -586,13 +585,19 @@ func roof(long_side: float,deep: float,peak: float,fall: float,out: float) -> vo
 # --- 풀과 나무 -----------------------------------------------------------------
 
 func hedge() -> void:
-	# 사람 키 넘게 웃자란 생울타리. 툇마루 앞(s 7~9)은 낮게 꺾여 바다와 텃밭이 보인다.
+	# 사람 키 넘게 웃자란 생울타리. 툇마루에서 비스듬히 내다보는 자리(s 9~11)는 낮게 꺾여 맨 아래 텃밭과 바다가 보인다.
 	var s := 2.0
 	while s<28.2:
-		var dip := 1.-smoothstep(1.0,2.0,absf(s-8.2))
-		var tall := lerpf(1.02+.22*sin(s*1.3)+.12*sin(s*3.1),.34,dip)
+		var dip := 1.-smoothstep(1.2,1.8,absf(s-10.0))
+		var tall := lerpf(1.02+.22*sin(s*1.3)+.12*sin(s*3.1),.20,dip)
 		var y := yard_level(s)
-		bush(high(s,.52+.10*sin(s*2.2),y+tall*.72),Vector3(.92,tall,.62),lerpf(6200,1900,dip) as int,HEDGE,.36)
+		if dip>.6:
+			# 부러진 가지만 석축 위로 늘어져 있다
+			bush(high(s,-.10,y-.16),Vector3(.55,.18,.22),520,HEDGE,.30)
+			masses.pop_back()
+			s += .72
+			continue
+		bush(high(s,.52+.10*sin(s*2.2),y+tall*.72),Vector3(.92,tall,.62),lerpf(6200,1500,dip) as int,HEDGE,.36)
 		# 길에서 가까이 올려다보므로 어두운 속이 잎 사이로 드러나지 않게 줄인다.
 		masses[-1] = masses[-1].scaled_local(Vector3.ONE*lerpf(.62,.85,dip))
 		# 길 쪽으로 흘러내린 가지
