@@ -143,7 +143,7 @@ func picture(key: String,channel: String,normal: bool,scanned: bool) -> Texture2
 		# 사진의 벽은 고른 갈색이라 붉은 줄과 회색 줄의 차이를 누른다.
 		image.adjust_bcs(1.25,.42,.12)
 	image.generate_mipmaps(normal)
-	var made := HarePictures.keep(ticket,image)
+	var made := HarePictures.keep(ticket,HarePictures.pressed(image,normal))
 	made.set_meta("file",path)
 	return made
 

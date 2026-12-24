@@ -1,9 +1,9 @@
-"""game10/anim/mixamo/*.fbx.import 에 휴머노이드 리타깃 설정을 넣음(UAL 과 같은 설정, remove_tracks 는 꼭 false: 4.7 에서 트랙이 깨짐)."""
+"""modules/story/anim/mixamo/*.fbx.import 에 휴머노이드 리타깃 설정을 넣음(UAL 과 같은 설정, remove_tracks 는 꼭 false: 4.7 에서 트랙이 깨짐)."""
 import glob, re, sys
 SUB = '''_subresources={
 "nodes": {
 "PATH:Skeleton3D": {
-"retarget/bone_map": Resource("res://game10/anim/mixamo_bonemap.tres"),
+"retarget/bone_map": Resource("res://modules/story/anim/mixamo_bonemap.tres"),
 "retarget/bone_renamer/rename_bones": true,
 "retarget/bone_renamer/unique_node/make_unique": true,
 "retarget/bone_renamer/unique_node/skeleton_name": "GeneralSkeleton",

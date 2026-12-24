@@ -10,6 +10,8 @@ import zlib
 
 import numpy as np
 
+from occluder_key import PAIRS, marks
+
 SOLID = {'Facade','Body','Roof','Wall','Blockwork','Masonry','School','Shrine'}
 GROUND = {'Soil','Paving','Wall','Blockwork','Masonry','Drain','Ballast','Court','Stoop'}
 # 이보다 작은 삼각형은 가리는 몫이 거의 없다(m²).
@@ -72,9 +74,9 @@ def ground(soil,floors):
     return points,faces
 
 
-def bake(folder,dest,names=('Land','Roads','Homes')):
+def bake(folder,dest):
     walls,soil,floors = [],[],[]
-    for name in names:
+    for name in PAIRS:
         for kind,points,faces in meshes(folder/f'{name}.glb'):
             if name!='Homes' and kind in GROUND:
                 floors.append(points)
@@ -92,7 +94,7 @@ def bake(folder,dest,names=('Land','Roads','Homes')):
     index = index[(index[:,0]!=index[:,1])&(index[:,1]!=index[:,2])&(index[:,0]!=index[:,2])]
     unique = unique.astype('<f4')
     body = unique.tobytes()+index.tobytes()
-    dest.write_bytes(b'OC12'+struct.pack('<II',len(unique),index.size)+zlib.compress(body,9))
+    dest.write_bytes(b'OC13'+struct.pack('<II',len(unique),index.size)+marks(folder)+zlib.compress(body,9))
     print(f'[town12] 가림 면 {len(index):,} 삼각형(땅 {len(faces):,}), {dest.stat().st_size/1e6:.1f} MB')
 
 
