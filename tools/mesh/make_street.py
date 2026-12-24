@@ -742,6 +742,8 @@ import street_cars  # noqa: E402,F401  세워 둔 차
 import street_rear  # noqa: E402,F401  상점가 남쪽 뒷골목 어귀
 import street_rear_wall  # noqa: E402,F401  같은 골목 벽의 관과 계량기
 import street_rear_shop  # noqa: E402,F401  같은 골목의 차양과 칠판, 자전거
+import street_bridge  # noqa: E402,F401  육교 가운데와 북쪽 끝의 길가
+import street_bridge_back  # noqa: E402,F401  같은 구간의 집 뒷면과 계단 밑
 
 
 def main():
