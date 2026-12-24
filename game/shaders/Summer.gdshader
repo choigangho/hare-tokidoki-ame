@@ -10,7 +10,7 @@ void sky() {
 	float glow = max(0.,dot(EYEDIR,LIGHT0_DIRECTION));
 	vec3 air = mix(vec3(.66,.797,.869),vec3(.056,.284,.584),1.-exp(-h*4.3));
 	if (!AT_CUBEMAP_PASS) {
-		vec2 uv = cloud_at(POSITION,EYEDIR,TIME);
+		vec2 uv = cloud_at(POSITION,EYEDIR);
 		// 높은 구름의 가는 결은 바람에 조금 더 빨리 흐른다.
 		vec2 thin = uv*vec2(1.,2.)-vec2(1.,-1.)*(TIME/3600.);
 		float veil = textureLod(summer_clouds,thin,1.).r;

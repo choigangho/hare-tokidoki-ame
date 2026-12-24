@@ -404,6 +404,11 @@ func _ready() -> void:
 			var boat_pos := dock.to_global(dock.berth)
 			var along := dock.global_basis.x
 			ferry.water.set_shader_parameter("berth",Vector4(boat_pos.x,boat_pos.z,along.x,along.z))
+			var afloat := HareAfloat.new()
+			afloat.name = "Afloat"
+			add_child(afloat)
+			# 매어 둔 배와 부표는 뒤에 놓이므로 마을을 다 지은 다음에 모은다.
+			afloat.build.call_deferred(self,ferry.water,dock)
 		walker.pots.append_array(walker.hill.porch_pots)
 		walker.ridge_porch = Walk.RidgePorch.new()
 		add_child(walker.ridge_porch)
@@ -704,6 +709,10 @@ func _ready() -> void:
 		add_child(backs)
 		backs.build(world,village,walker.height_at)
 		walker.lamp_posts.append_array(backs.feet)
+		var road_backs := preload("res://world/districts/east/RoadBacks.gd").new()
+		road_backs.name = "RoadBacks"
+		add_child(road_backs)
+		road_backs.build(world,village,walker.height_at)
 		var shops := preload("res://world/districts/east/AvenueShops.gd").new()
 		shops.name = "AvenueShops"
 		add_child(shops)
@@ -735,7 +744,7 @@ func _ready() -> void:
 		var alley_row := preload("res://world/districts/east/AlleyRow.gd").new()
 		alley_row.name = "AlleyRow"
 		add_child(alley_row)
-		alley_row.build_row(village)
+		alley_row.build_row(village,walker.height_at)
 		var tile_path := preload("res://world/districts/east/TilePath.gd").new()
 		tile_path.name = "TilePath"
 		add_child(tile_path)
@@ -898,6 +907,11 @@ func _ready() -> void:
 		add_child(alley_props)
 		alley_props.build(walker.height_at)
 		walker.lamp_posts.append_array(alley_props.feet)
+		var alley_east := preload("res://world/districts/east/AlleyEastGoods.gd").new()
+		alley_east.name = "AlleyEastGoods"
+		add_child(alley_east)
+		alley_east.build(walker.height_at)
+		walker.lamp_posts.append_array(alley_east.feet)
 		var pass_props := preload("res://world/districts/east/PassProps.gd").new()
 		pass_props.name = "PassProps"
 		add_child(pass_props)
@@ -977,6 +991,12 @@ func _ready() -> void:
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
 				walker.bridge = bridge
+				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
+				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()
+				bridge_goods.name = "BridgeGoods"
+				add_child(bridge_goods)
+				bridge_goods.build_bridge(world,bridge,supports.station_posts,walker.height_at)
+				walker.lamp_posts.append_array(bridge_goods.feet)
 		# 전선과 난간이 모두 놓인 뒤에 새가 앉을 자리를 고른다.
 		var wires: Array[Array] = []
 		for child in get_children():
@@ -1667,15 +1687,32 @@ func toggle_look() -> void:
 	if fresh_look:
 		fresh_look.leave()
 		fresh_look = null
+	else:
+		fresh_look = HareLook.new()
+		add_child(fresh_look)
+		fresh_look.build(self)
+	if not weather.is_inside_tree():
 		set_air(air_index)
 		return
-	fresh_look = HareLook.new()
-	add_child(fresh_look)
-	fresh_look.build(self)
-	set_air(air_index)
+	# 모습만 갈아입는다. 날씨를 다시 시작하면 태풍과 소나기가 장마로 바뀌고 흐름도 처음으로 돌아간다.
+	super.set_air(air_index)
+	if fresh_look:
+		fresh_look.set_weather(air_index)
 
-func set_air(index: int) -> void:
+## 날씨 하나가 바람, 비, 젖음, 구름을 함께 정한다. 이름은 HareWeather.KINDS
+var weather := HareWeather.new()
+func set_weather(kind: String) -> void:
+	set_air(HareWeather.KINDS[kind].air,kind)
+
+func set_air(index: int,kind := "") -> void:
 	super.set_air(index)
+	if not weather.is_inside_tree():
+		add_child(weather)
+		weather.build(self)
+		if HareWeather.KINDS.has(HareWeather.option("--weather")) and kind=="":
+			set_weather(HareWeather.option("--weather"))
+			return
+	weather.start(kind if kind!="" else HareWeather.PLAIN[index])
 	if fresh_look:
 		fresh_look.set_weather(index)
 
@@ -1694,6 +1731,10 @@ func _input(event: InputEvent) -> void:
 			set_fine_detail(not fine_detail)
 		elif event.keycode == KEY_F7:
 			set_air((air_index+1)%AIR.size())
+		elif event.keycode == KEY_F10:
+			set_weather(HareWeather.RAINS[(HareWeather.RAINS.find(weather.kind)+1)%HareWeather.RAINS.size()])
+		elif event.keycode == KEY_F9 and fresh_look:
+			fresh_look.air.next_pour()
 		elif event.keycode == KEY_F8:
 			toggle_look()
 		elif event.keycode == KEY_F6:

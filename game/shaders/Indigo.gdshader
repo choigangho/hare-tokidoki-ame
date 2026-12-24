@@ -7,13 +7,13 @@ varying float fold;
 void vertex() {
 	// 위쪽 두 집게는 고정된다. 골을 따라 바람이 내려갈 때 아랫단만 살짝 들린다.
 	float t = UV.y;
-	float phase = 1.28*TIME + 1.14*panel - 2.45*t;
-	float gust = .072*breeze(MODEL_MATRIX[3].xyz,TIME-.32*t)+.042*sin(phase);
+	float phase = 1.28*wx_run.z + 1.14*panel - 2.45*t;
+	float gust = .15*breeze_late(MODEL_MATRIX[3].xyz,.32*t)*across_cloth(MODEL_MATRIX)+.042*sin(phase);
 	float pleat = 14.0*UV.x + .63*sin(phase)+panel;
 	float fine = 23.*UV.x + 2.1*t;
 	fold = sin(pleat)+.33*sin(fine);
 	VERTEX.z += t*t*(.073+gust) + t*.022*fold;
-	VERTEX.y += t*t*(.025+.22*gust+.009*fold+.044*cos(panel*1.42));
+	VERTEX.y += t*t*(.025+.22*abs(gust)+.009*fold+.044*cos(panel*1.42));
 	VERTEX.x += t*t*.03*cos(phase);
 	NORMAL = normalize(vec3(-t*(.52*cos(pleat)+.28*cos(fine)),.11*t,1.));
 }
