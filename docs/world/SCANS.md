@@ -9,26 +9,50 @@
 - 새로 더할 때는 `tools/fab/convert.py`의 표에 한 줄 적고 `python3 tools/fab/convert.py ~/hare-cache/FabLibrary`를 돌린다. 법선의 초록 방향을 뒤집고, 잎 둘레를 채우고, 모형을 미터 단위로 맞춘다. NumPy, Pillow, SciPy가 필요하다.
 - 받은 묶음의 이름과 크기, 삼각형 수는 같은 폴더의 `scans.json`에 적힌다.
 
+## 식물은 원본부터 보기
+
+사용자가 식물 종류가 원본과 맞는지 물었다(2026-12-24). 메가스캔 식물은 대부분 유럽에서 스캔한 것이라 그대로 심으면 일본 비탈이 아니게 된다.
+
+1. 놓기 전에 그 지점의 원본 사진에서 나무와 풀을 하나씩 가려 적는다. 잎의 크기, 모이는 모양, 색, 키를 본다. 종을 확신할 수 없으면 "모름"이나 "추정"이라고 적는다.
+2. 원본에 없는 식물은 심지 않는다. 모습이 뚜렷이 다른 유럽 종(딱총나무 elder, 빌베리 bilberry, 유럽 고사리 fern_lady·fern_beech·fern_old, 잉글리시 아이비 ivy)은 원본에 닮은 것이 있을 때만 잎 크기와 색을 맞춰 쓴다.
+3. 맞는 것이 없으면 직접 만든 모형을 쓴다. 잔잎 상록 떨기, 둥근 떨기, 조릿대, 마른 대는 `HareBrush.scatter(self,"evergreen",자리들)`(`game/world/Brush.gd`)이고 파일이 없어도 선다. 나무는 `tools/trees`에 있다.
+4. 메가스캔은 흙, 낙엽, 이끼, 돌, 시멘트 재질에 먼저 쓴다.
+
+신사 뒷길(N022, 2022년 8월 사진)에서 견준 결과:
+
+| 원본에 보이는 것 | 종 | 처음 놓은 것 | 지금 |
+|---|---|---|---|
+| 북쪽과 남쪽 끝의 짙은 잔잎 상록 떨기 | 모름(우바메가시 비슷) | 빌베리 | 직접 만든 잔잎 떨기 |
+| 옹벽 위로 나온 둥근 떨기, 잎이 가지 끝에 모임 | 다정큼나무나 철쭉으로 추정 | 빌베리를 밝게 | 직접 만든 둥근 떨기 하나 |
+| 가운데에 빽빽한 마른 대 | 가는 대나무류 | 마른 관목(dead_shrub) | 직접 만든 마른 대 |
+| 남쪽과 벽 위로 숙인 길고 좁은 잎 | 조릿대나 해장죽 무리로 추정 | 없음 | 직접 만든 조릿대 |
+| 뒤쪽 대숲 | 대나무 | 그려 둔 대나무 | 그대로 |
+| 비탈의 마른 잎과 풀 | 댓잎, 볏과 풀 | 낙엽 재질, 들풀 | 그대로 |
+| 벽 틈과 발치의 연두색 풀 | 모름 | 길가 풀(curb_weeds) | 그대로 |
+| 없음 | | 고사리, 딱총나무 | 뺌 |
+
+수국은 이 원본 사진에 없다. 마을 전체 식재(`Districts.gd`)에서 전부터 심던 것이라 이 구간에서는 건드리지 않았다.
+
 ## 구역에서 쓰기
 
 파일이 없는 사람과 깃허브 검사에서도 마을이 켜져야 한다. **원래 재질을 지우지 말고 `ready`가 거짓일 때 쓰게 남긴다.** 쓰는 이름을 한꺼번에 물어 반쪽만 바뀌지 않게 한다.
 
 ```gdscript
-if HareScans.ready(["concrete_wall","mud_rocks","leaf_litter","forest_moss","fern_lady"]):
+if HareScans.ready(["concrete_wall","mud_rocks","leaf_litter","forest_moss","wild_grass"]):
 	# 재질 하나. UV는 미터, 숫자는 그림 한 장이 덮는 길이다.
 	node.material_override = HareScans.skin("concrete_wall",2.,"b9b4a6")
 	# 재질 넷을 섞은 면. 점의 색 r, g, b가 둘째, 셋째, 넷째 재질이 올라오는 정도다.
 	var mat := HareScans.blend([["concrete_wall",2.,"b9b4a6"],["mud_rocks",1.3,"fdf8ee",.72,1.9],["leaf_litter",.62,"fffbdc",.42,3.],["forest_moss",1.4,"d8d4b0",.8,1.2]])
 	HareScans.patch(self,"Bank",175,84,at,mat)
 	# 식물. 12m보다 멀면 가벼운 모양으로 바뀌고 60m 밖에서는 그리지 않는다.
-	HareScans.scatter(self,"fern_lady",spots,60.,12.,"c4c79a")
+	HareScans.scatter(self,"wild_grass",spots,60.,12.,"d2cd9a")
 else:
 	old_wall()
 ```
 
 - 젖음과 빛 계산은 공통 마감(`Finish.gd`)이 이어 붙인다. 잎은 스스로 계산하므로 마감이 건너뛴다.
 - 낡은 시멘트는 `blend`가 돌려준 재질에 `set_shader_parameter`로 `chip`(떨어진 가장자리의 두께와 부스러기), `stain`(물때), `crack`(가는 금)을 0~1로 준다. 첫 재질에만 듣는다.
-- 잔뜩 심는 떨기는 `scatter`의 `first`를 2로 주어 가벼운 모양부터 쓴다. 가장 자세한 빌베리는 한 포기에 삼각형이 2만 개다.
+- 잔뜩 심는 떨기는 `scatter`의 `first`를 2로 주어 가벼운 모양부터 쓴다. 한 포기에 삼각형이 2만 개인 것도 있다.
 - `scatter`는 걷는 판정을 만들지 않는다. 길을 막을 만한 바위는 구역에서 `Walk.gd`에 맞춘다.
 - 메가스캔 색은 우리 사진보다 어둡고 푸르다. 색으로 누르고, `blend`에서는 넷째(진하기)와 다섯째(밝기) 숫자를 함께 써서 원본 거리 사진에 맞춘다. 예: `["leaf_litter",.62,"fffbdc",.42,3.]`.
 - 비교할 때는 실행 인자 `--no-scans`로 끈다. 파일이 없는 컴퓨터와 같은 모습이 된다.
