@@ -32,6 +32,7 @@ GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와
 - 듣는 자리는 지붕 높이 지도(Cover.gd)로 잰다. 지붕 밑, 처마 앞, 바람을 막는 담 뒤가 다르게 들린다.
 - 방마다 막히는 정도는 `ROOMS`에 적는다. 방을 새로 만들면 한 줄 더한다(`tests/CheckSound.gd`가 빠진 방을 알려 준다).
 - 들어 볼 견본: `Godot --headless --path game --script res://tests/CheckSound.gd -- --record 폴더 번호`
+- 실제 마을의 자리마다 들리는 소리: `python3 tools/agent/render.py --script res://tests/HearTown.gd -- --hear 폴더 --pour 0.7`(맥, 지붕 높이 지도를 찍어야 한다)
 
 ## 기준으로 삼은 관측
 
