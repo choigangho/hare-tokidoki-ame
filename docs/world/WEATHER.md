@@ -24,6 +24,15 @@
 
 GDScript에서는 `town.weather`의 `wind`, `pour`, `wet`, `speed_at(자리)`와 `changed` 신호를 쓴다. `speed_at`은 셰이더와 같은 돌풍을 돌려준다.
 
+## 소리
+
+`Sound.gd`(HareWeatherSound)가 바람 셋(트인 곳, 나뭇잎, 틈바람)과 비 넷(약한 비, 센 비, 지붕, 처마 물방울)을 섞는다. 크기는 모두 `mix()` 한 곳에서 정한다.
+
+- 바람은 `speed_at`을 따르므로 눈앞의 나무와 같은 돌풍에 커진다. 가까운 녹나무 세 그루는 저마다 자기 자리의 돌풍을 낸다.
+- 듣는 자리는 지붕 높이 지도(Cover.gd)로 잰다. 지붕 밑, 처마 앞, 바람을 막는 담 뒤가 다르게 들린다.
+- 방마다 막히는 정도는 `ROOMS`에 적는다. 방을 새로 만들면 한 줄 더한다(`tests/CheckSound.gd`가 빠진 방을 알려 준다).
+- 들어 볼 견본: `Godot --headless --path game --script res://tests/CheckSound.gd -- --record 폴더 번호`
+
 ## 기준으로 삼은 관측
 
 기상청 후쿠야마(福山) 관측소. 오노미치에서 가장 가까운 유인 관측 자료다.

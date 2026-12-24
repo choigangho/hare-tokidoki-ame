@@ -54,7 +54,8 @@ jobs:
           "$HOME/godot/$BIN" --headless --path game --import 2>&1 | tee import.log
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckStair.gd 2>&1 | tee stair.log
           "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckRoom.gd 2>&1 | tee room.log
-          if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error|실패' import.log stair.log room.log; then exit 1; fi
+          "$HOME/godot/$BIN" --headless --path game --script res://tests/CheckSound.gd 2>&1 | tee sound.log
+          if grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Compile Error|실패' import.log stair.log room.log sound.log; then exit 1; fi
       - uses: actions/setup-python@v5
         if: inputs.full
         with:
