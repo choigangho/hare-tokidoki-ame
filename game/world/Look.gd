@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 		return
 	waited += 1
 	if waited==SHOOT:
-		probes[1-shown].reflection_mask = ALL
+		probes[1-shown].reflection_mask = ALL&~HareCover.SEA
 	elif waited==SHOOT+5:
 		# 잠깐 겹쳐 보인 뒤 옛것을 끈다.
 		probes[shown].reflection_mask = 0

@@ -46,6 +46,7 @@ func build() -> bool:
 			channel.set_shader_parameter("relief",relief)
 		plane.material = channel
 		water.mesh = plane
+		water.layers = HareCover.SEA
 		water.position = Vector3(175,0.25,400)
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(water)
