@@ -367,6 +367,8 @@ func skin_material(skin: String) -> ShaderMaterial:
 	shader.code = """shader_type spatial;
 uniform float paper = 0.;
 uniform float crumple = 0.;
+global uniform float wx_day;
+global uniform float wx_lamp;
 varying vec4 pg_paint;
 void vertex() {
 	pg_paint = CUSTOM0;
@@ -407,6 +409,8 @@ void fragment() {
 	NORMAL_MAP_DEPTH = .8;
 	ROUGHNESS = .22;
 	SPECULAR = .5;
+	// 밤에는 현관 안의 불빛이 유리와 바랜 종이에 밴다.
+	EMISSION = crumple>.5 ? vec3(0.) : col*vec3(1.,.60,.30)*1.7*wx_lamp*(1.-wx_day);
 }"""
 	var mat := ShaderMaterial.new()
 	mat.shader = shader

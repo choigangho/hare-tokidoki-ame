@@ -19,6 +19,8 @@ uniform vec4 hulls[10];
 uniform float clock = -1.;
 // 물결을 실제로 솟게 하는 부두 앞(world/districts/harbor/Swell.gd). 부두 좌표로 가운데(xy)와 반폭(zw)
 uniform vec4 lively = vec4(0.);
+// 물결 64개의 붙박이 값(HareSwell.table). 방향에 파수를 곱한 것(xy), 빠르기(z), 파수의 역수(w). 화소마다 다시 셈하지 않는다.
+uniform vec4 ways[64];
 varying vec2 sea;
 varying float lift;
 // 햇빛 계산에 넘기는 값: 물결 면(시점 기준), 면의 거칠기, 거품과 안개를 뺀 물의 몫
@@ -70,31 +72,27 @@ vec4 wind_waves(vec2 p,vec2 px,vec2 py,float steady,float local,float open_water
 		energy *= 1.-.5*rain*smoothstep(1.6,.5,length_m);
 		// 바람이 없어도 지나간 배와 조류의 느린 일렁임은 남는다.
 		energy += .00005*smoothstep(1.2,3.,length_m);
-		float k0 = TAU/length_m;
 		for (int j=0;j<8;j++) {
 			float n = float(i*8+j);
-			float a = (float(j)+.37*float(i)+.5*fract(n*.618))*.785398;
-			vec2 dir = vec2(cos(a),sin(a));
+			vec4 way = ways[i*8+j];
+			vec2 wave = way.xy;
+			vec2 dir = wave*way.w;
 			float facing = max(0.,dot(dir,wx_wind.xy));
 			// 바람을 거스르는 잔물결은 없는 것과 같다.
 			if (i>3 && facing<=0.) continue;
 			float share = .30*facing*facing+.012;
-			float k = k0*(.82+.40*fract(n*.7549));
-			vec2 wave = dir*k;
 			float grain = abs(dot(px,wave))+abs(dot(py,wave));
 			float seen = 1.-smoothstep(.9,2.8,grain);
 			float power = energy*share*2.;
 			sum.w += power*.5*(1.-seen*seen);
 			if (seen<=0.) continue;
 			float slope = sqrt(power)*seen;
-			// TIME 이 한 시간에 되감겨도 이어지도록 주기를 맞춘다.
-			float w = floor(sqrt(9.81*k)*572.9578+.5)/572.9578;
-			float phase = dot(at,wave)-w*t+n*2.4;
+			float phase = dot(at,wave)-way.z*t+n*2.4;
 			float s = sin(phase), c = cos(phase);
 			// 마루는 좁고 골은 넓게 모은다.
-			at += dir*s*slope/k*.9;
+			at += dir*(s*slope*way.w*.9);
 			sum.xy += dir*c*slope;
-			sum.z += s*slope/k;
+			sum.z += s*slope*way.w;
 		}
 		length_m *= .64;
 	}
@@ -127,7 +125,10 @@ void vertex() {
 		float share = smoothstep(1.,11.,min(inside.x,inside.y));
 		if (share>0.) {
 			vec4 air = wind_over(sea);
-			lift = share*wind_waves(sea,vec2(.12),vec2(0.),wx_wind.z,air.w,smoothstep(0.,.5,offing(sea,air)),wx_wet.y,sea_clock(),SWELL_BANDS).z;
+			// 격자가 성긴 먼 줄에서는 칸보다 잔 물결을 빼야 삐죽거리지 않는다. HareSwell.gap 과 같은 식이다.
+			vec2 along = normalize(MODEL_MATRIX[0].xz)*.33;
+			vec2 away = normalize(MODEL_MATRIX[2].xz)*clamp((VERTEX.z-13.)*(VERTEX.z-13.)/500.,.25,3.);
+			lift = share*wind_waves(sea,along*.5,away*.5,wx_wind.z,air.w,smoothstep(0.,.5,offing(sea,air)),wx_wet.y,sea_clock(),SWELL_BANDS).z;
 			VERTEX.y += lift;
 		}
 	}

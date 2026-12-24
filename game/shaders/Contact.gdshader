@@ -6,6 +6,10 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 global uniform vec4 wx_rain;
 uniform vec3 sun_ray;
 uniform float sun_strength = 1.;
+// 보는 사람 자리를 구름이 가린 몫. 그만큼은 weather/Sky.gd 가 햇빛을 직접 줄인다.
+uniform float here_shade = 0.;
+uniform float cloud_cover = 0.;
+uniform float cloud_part = 1.;
 uniform bool fine_detail = false;
 // 잎이 많은 숲에서는 잎 사이마다 틈으로 읽혀 온통 푸르게 덮이므로 줄인다.
 uniform float crease_most = .52;
@@ -23,6 +27,8 @@ uniform float spray = 0.;
 // 안개가 가리는 끝과 짙어지는 거리(m)
 uniform float haze_most = .6;
 uniform float haze_reach = 38.;
+// 비구름은 위로 갈수록 어둡다. 안개가 그 앞의 하늘보다 밝게 뜨지 않게 올려다보는 만큼 함께 어둡게 한다.
+uniform float haze_dusk = 0.;
 uniform vec3 curtain_tint : source_color = vec3(.70,.75,.79);
 uniform sampler2D finish_cover : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 finish_area = vec4(0.);
@@ -191,8 +197,10 @@ void fragment(){
 	float range_m = length(ray)*z;
 	vec2 uv = cloud_at(world,sun_ray);
 	float cover = textureLod(summer_clouds,uv,3.4).r;
-	float shade_cloud = smoothstep(.466,.686,cover)*(1.-smoothstep(230.,1100.,range_m));
-	float shadow = 1.-(1.-contact)*(1.-.28*shade_cloud*sun_strength);
+	float shade_cloud = smoothstep(.466,.686,cover+cloud_cover)*cloud_part;
+	// 눈앞보다 더 가려진 곳만 어둡게 한다.
+	shade_cloud = max(0.,shade_cloud-here_shade)*(1.-smoothstep(600.,2400.,range_m));
+	float shadow = 1.-(1.-contact)*(1.-.42*shade_cloud*sun_strength);
 	// 해를 바라볼 때만 하늘이 열린 방향을 깊이 버퍼에서 샘플링한다.
 	float beam = 0.;
 	vec3 light = mat3(VIEW_MATRIX)*sun_ray;
@@ -206,7 +214,7 @@ void fragment(){
 			if (any(lessThan(uv2,vec2(.002))) || any(greaterThan(uv2,vec2(.998)))) break;
 			open_sky += 1.-step(.000001,textureLod(depth_map,uv2,0.).r);
 		}
-		beam = open_sky*.009*sun_strength*smoothstep(1.,13.,z)*smoothstep(.53,1.,dot(normalize(ray),light));
+		beam = open_sky*.009*sun_strength*(1.-.9*here_shade)*smoothstep(1.,13.,z)*smoothstep(.53,1.,dot(normalize(ray),light));
 	}
 	ALPHA = shadow+beam*(1.-shadow);
 	ALBEDO = mix(ALBEDO,vec3(1.,.79,.45),beam/max(.001,ALPHA));
@@ -276,9 +284,10 @@ void fragment(){
 		}
 		float mist = haze*(1.-exp(-max(range_m-6.,0.)*outside/haze_reach))*low;
 		mist = min(mist,haze_most);
+		vec3 tint = haze_tint*(1.-haze_dusk*smoothstep(.02,.40,(world.y-CAMERA_POSITION_WORLD.y)/range_m));
 		// 그늘 위에 안개를 겹친 결과를 한 번에 섞는다.
 		float both = 1.-(1.-ALPHA)*(1.-mist);
-		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+haze_tint*mist)/max(both,.001);
+		ALBEDO = (ALBEDO*ALPHA*(1.-mist)+tint*mist)/max(both,.001);
 		ALPHA = both;
 	}
 }

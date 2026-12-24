@@ -129,6 +129,7 @@ func orange_house() -> void:
 	for x: float in [12.80,14.25]:
 		hang("gakko_conduit",x,20.17,.0)
 	hang("gakko_eave_lamp",12.85,20.36,.05)
+	HareLamps.porch(self,row*Transform3D(Basis.IDENTITY,Vector3(12.85,20.36,.107)),Vector3(.42,.075,.078))
 	hang("gakko_switch_cover",13.96,19.46,.0)
 	hang("gakko_meter_loop",14.93,19.70,.0)
 	hang("gakko_wire_knot",15.03,20.05,.0)
