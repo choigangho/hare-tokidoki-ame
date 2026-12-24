@@ -90,7 +90,8 @@ float puff(vec2 uv,float high,float edge,float lod,bool fine) {
 
 // 구름층을 비스듬히 가로지르며 빛을 모은다. 직접 받은 햇빛, 둘레에서 받은 하늘빛, 뒤를 가린 몫을 돌려준다.
 // Mobile 렌더러의 반쪽 그림은 알파가 두 비트뿐이라 세 값을 색 칸에 담는다.
-vec3 cumulus(vec3 eye,vec3 look,float h) {
+// early 는 첫 칸을 옮기는 몫(0~1)이다. 화소마다 달리 주어 칸의 경계가 가로줄로 모이지 않게 한다.
+vec3 cumulus(vec3 eye,vec3 look,float h,float early) {
 	float slant = 1./(.12+h);
 	// 낮게 볼수록 구름층을 길게 지나므로 더 잘게 나눈다.
 	int steps = int(mix(88.,52.,smoothstep(.06,.45,h)));
@@ -105,7 +106,7 @@ vec3 cumulus(vec3 eye,vec3 look,float h) {
 	vec2 sum = vec2(0.);
 	float deep = min(tall*slant,tall*3.2)/float(steps)*.052;
 	for (int i=0;i<steps;i++) {
-		float high = (float(i)+.5)/float(steps);
+		float high = (float(i)+early)/float(steps);
 		vec2 uv = near+along*high;
 		float thick = puff(uv,high,edge,lod,true);
 		if (thick<=.004) continue;
@@ -141,7 +142,7 @@ void sky() {
 		COLOR = vec3(0.);
 		ALPHA = 0.;
 		if (!wide && overcast<.93 && h>.02 && mist<.97) {
-			COLOR = cumulus(POSITION,EYEDIR,h);
+			COLOR = cumulus(POSITION,EYEDIR,h,fract(52.9829*fract(dot(floor(FRAGCOORD.xy),vec2(.06711,.00584)))));
 			ALPHA = 1.;
 		}
 	} else {

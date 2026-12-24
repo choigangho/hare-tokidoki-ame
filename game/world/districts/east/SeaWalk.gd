@@ -223,7 +223,7 @@ func turned(p: Vector3,profile: Array,tint: String) -> void:
 		for k in AROUND:
 			var a := Vector3(cos(TAU*k/AROUND),0,sin(TAU*k/AROUND))
 			var c := Vector3(cos(TAU*(k+1)/AROUND),0,sin(TAU*(k+1)/AROUND))
-			for item: Array in [[a,low],[a,high],[c,high],[a,low],[c,high],[c,low]]:
+			for item: Array in [[a,low],[c,high],[a,high],[a,low],[c,low],[c,high]]:
 				var out: Vector3 = item[0]
 				tool.set_normal((out*rise+Vector3.UP*flare).normalized())
 				tool.add_vertex(p+out*(item[1][1] as float)+Vector3.UP*(item[1][0] as float))

@@ -38,6 +38,7 @@ var exposure := 0.
 var used_to := 1.
 # 높은 지붕 밑에 든 정도. 구석 그늘의 짙기를 정한다.
 var roofed := 0.
+var arcade: Node3D
 
 # 지붕의 뿌연 유리. 바깥 날씨만큼 밝다.
 static var skylight: ShaderMaterial
@@ -53,6 +54,7 @@ static var rooms: Array[ShaderMaterial] = []
 
 func build(target: Node3D) -> void:
 	town = target
+	arcade = town.get_node_or_null("Arcade")
 	for i in 2:
 		var probe := ReflectionProbe.new()
 		probe.size = BOX
@@ -128,7 +130,8 @@ func _process(delta: float) -> void:
 		used_to = lerpf(used_to,lerpf(lerpf(1.3,1.65,above),1.,around),pace)
 		town.camera.environment.tonemap_exposure = exposure*used_to
 		if deep:
-			roofed = lerpf(roofed,(1.-above)*(1.-around),pace)
+			# 하늘이 보이는 몫으로는 좁은 골목과 상점가가 갈리지 않아 지붕의 자리로 가린다.
+			roofed = lerpf(roofed,arcade.within(eye) if arcade else 0.,pace)
 			settle(roofed)
 	if waited<0:
 		if not stale and eye.distance_to(probes[shown].position)<STEP:

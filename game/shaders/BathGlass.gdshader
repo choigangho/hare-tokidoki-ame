@@ -9,7 +9,7 @@ void fragment(){
 	float pane = abs(fract(x*.37)-.5);
 	float light = exp(-8.*abs(place.y-19.86)) * (1.-smoothstep(.09,.31,pane));
 	float fine = cos(x*224.)*(1.-smoothstep(.004,.022,fwidth(x)));
-	float reflection = pow(1.-abs(dot(VIEW,NORMAL)),3.);
+	float reflection = pow(max(1.-abs(dot(VIEW,NORMAL)),0.),3.);
 	float gloss = .82+.11*sin(x*1.64)+.07*fine;
 	ALBEDO = vec3(.27,.394,.39)*gloss;
 	EMISSION = vec3(.067,.087,.086)*(.7+reflection)+vec3(.38,.261,.126)*light;

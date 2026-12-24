@@ -33,7 +33,9 @@ void fragment() {
 	vec2 tilt = map.xy*2.-1.;
 	vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
 	vec2 ux = dFdx(UV), uy = dFdy(UV);
-	vec3 plane = normalize(cross(px,py));
+	// 옆으로 선 잎은 면의 방향을 잴 수 없다. 길이 0 을 고르게 하면 값이 깨져 하얗게 번진다.
+	vec3 cut = cross(px,py);
+	vec3 plane = dot(cut,cut)>1e-24 ? normalize(cut) : VIEW;
 	if (dot(plane,VIEW)<0.) plane = -plane;
 	float turn = ux.x*uy.y-ux.y*uy.x;
 	vec3 t = normalize((px*uy.y-py*ux.y)*sign(turn)+1e-6), b = normalize((py*ux.x-px*uy.x)*sign(turn)+1e-6);

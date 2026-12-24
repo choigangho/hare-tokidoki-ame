@@ -64,7 +64,8 @@ float finish_open(vec3 p,vec3 n,float far) {
 	// 바람에 기운 비는 바람받이 쪽 처마 밑까지 들이치고, 반대쪽은 그만큼 더 마른다.
 	at -= wx_wind.xy*(wx_wind.z*.085*wx_wet.z*clamp(gap,0.,6.));
 	// 격자의 네 귀퉁이를 부드럽게 섞는다. 단계가 나뉘면 바닥에 등고선 같은 자국이 진다.
-	float fw_grid = gap>2.5 ? .8 : .3;
+	// 벽에서는 이 가장자리가 위아래로 길게 이어지므로 더 흐리게 한다.
+	float fw_grid = gap>2.5 || abs(n.y)<.5 ? .8 : .3;
 	at += fw_grid*(vec2(finish_noise(p.xz*2.1),finish_noise(p.zx*2.1+9.))-.5);
 	at = at/fw_grid-.5;
 	vec2 fw_part = fract(at);
@@ -153,8 +154,8 @@ void finish_surface(vec3 vertex,vec3 view,mat4 to_world,mat4 to_view,inout vec3 
 		if (flat_up<.5 && far<.99) streak = smoothstep(.35,.75,finish_noise(q*vec2(6.,.5)));
 		streak *= 1.-step(.5,flat_up);
 		float damp = wet*(n.y<-.3 ? 0. : mix(clamp(.35+.4*streak-dot(n.xz,wx_wind.xy)*wx_wind.z*.10*wx_wet.z,.1,1.),1.,flat_up));
-		// 물을 먹는 재질일수록 짙어진다.
-		albedo *= mix(1.,mix(.88,.60,coarse),damp);
+		// 물을 먹는 재질일수록 짙어진다. 벽은 물이 흘러내려 바닥만큼 짙어지지 않는다.
+		albedo *= mix(1.,mix(.88,mix(.76,.60,flat_up),coarse),damp);
 		rough = mix(rough,mix(rough*.6,mix(mix(.19,.50,far),.62,finish_drain),flat_up),damp);
 		rough = mix(rough,.07,pool);
 		n = normalize(mix(n,vec3(0.,1.,0.),pool*.93));

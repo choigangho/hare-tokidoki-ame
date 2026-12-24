@@ -129,12 +129,13 @@ func model(kind: String) -> ArrayMesh:
 		mesh.surface_set_material(i,both[0 if mesh.surface_get_material(i).resource_name=="wood" else 1])
 	return mesh
 
-func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: ArrayMesh = null,from := 0.) -> void:
+func many(kind: String,at: Array[Transform3D],reach := 0.,casts := true,skin: ArrayMesh = null,from := 0.,only_shade := false) -> void:
 	if at.is_empty(): return
 	var group := MultiMesh.new(); group.transform_format = MultiMesh.TRANSFORM_3D; group.mesh = skin if skin else model(kind); group.instance_count = at.size()
 	for i in at.size(): group.set_instance_transform(i,at[i])
-	var node := MultiMeshInstance3D.new(); node.name = "Grove_"+kind; node.multimesh = group; node.visibility_range_end = reach; node.visibility_range_begin = from
+	var node := MultiMeshInstance3D.new(); node.name = "Grove_"+kind; node.set_meta("kind",kind); node.multimesh = group; node.visibility_range_end = reach; node.visibility_range_begin = from
 	if not casts: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if only_shade: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(node)
 
 func rooted(p: Vector2) -> bool:
@@ -184,7 +185,8 @@ func plant() -> void:
 		for c: Vector2i in cells:
 			# 큰 나무 줄기는 눈앞에서 껍질 굴곡까지 있는 모형으로 바뀐다. 거리는 나무 한가운데(10m 위)까지 잰다.
 			if pine:
-				for t: Transform3D in cells[c]: many(kind+"_close",[t] as Array[Transform3D],16.,true,close); many(kind,[t] as Array[Transform3D],NEAR+3.,true,near,16.)
+				# 눈앞의 모형은 삼각형이 열 배라, 그림자는 껍질 굴곡이 없는 모형이 대신 드리운다.
+				for t: Transform3D in cells[c]: many(kind+"_close",[t] as Array[Transform3D],16.,false,close); many(kind,[t] as Array[Transform3D],16.,true,near,0.,true); many(kind,[t] as Array[Transform3D],NEAR+3.,true,near,16.)
 				many(kind+"_far",cells[c],470.,true,far,NEAR); continue
 			many(kind,cells[c],NEAR,true,near); many(kind+"_far",cells[c],470.,true,far,NEAR)
 
@@ -213,8 +215,13 @@ func scatter() -> void:
 			var which := rng.randi()%(2 if kind in ["shrub","twigs"] else 3)
 			if kind=="take": which = 2 if d<3. else rng.randi()%2
 			lots.get_or_add(kind+str(which),[] as Array[Transform3D]).append(spot); made += 1
+	# 한 덩어리로 두면 등 뒤와 먼 곳의 풀과 낙엽까지 늘 그린다.
 	for kind: String in lots:
-		many(kind,lots[kind],0. if kind.begins_with("stone") else (60. if kind.begins_with("take") else 38.),not (kind.begins_with("litter") or kind.begins_with("tuft") or kind.begins_with("twigs")))
+		var reach := 0. if kind.begins_with("stone") else (60. if kind.begins_with("take") else 38.)
+		var casts := not (kind.begins_with("litter") or kind.begins_with("tuft") or kind.begins_with("twigs"))
+		var shape := model(kind); var cells := {}
+		for t: Transform3D in lots[kind]: cells.get_or_add(Vector2i((Vector2(t.origin.x,t.origin.z)/10.).floor()),[] as Array[Transform3D]).append(t)
+		for c: Vector2i in cells: many(kind,cells[c],reach,casts,shape)
 
 func lay_floor() -> void:
 	var from := CORNER; var wide := WIDE; var deep := DEEP
