@@ -71,6 +71,9 @@ def hill(world, read, src, routes, dest):
                 continue
             if name=='LN039' and segment['t'][0]==0:
                 continue
+            if name=='LN058' and segment['t'][0]<40:
+                # 석축을 도는 구간은 stone_ridge.py의 새 바닥이다.
+                continue
             if ridge and segment['steps']<12 and name!='LN134':
                 continue
             edges = segment['edges_t']
