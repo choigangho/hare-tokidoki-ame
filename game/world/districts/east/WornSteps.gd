@@ -2,6 +2,10 @@ extends RefCounted
 ## 오래 밟혀 닳은 시멘트 계단. 구워 둔 네모난 계단 위에 2 cm쯤 덧씌워 모서리를 둥글리고 이를 뺀다.
 ## 신사 위 사거리와 북쪽 능선으로 오르는 돌계단에 쓴다. 자리는 tools/world/four_steps.py · shrine_rise.py와 같다.
 const LIFT := .026
+## 앞턱이 들쭉날쭉 내민 거리. 바위를 다듬은 계단에 준다.
+var wander := 0.
+## 챌면에 앉은 때의 짙기
+var grime := 1.
 var dice := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var tool := SurfaceTool.new()
@@ -61,11 +65,12 @@ func step(a: Array,c: Array,low: float,high: float) -> void:
 		var wear := .004*mid+.005*maxf(0.,noise.get_noise_2d(front.x*5.,front.y*5.))
 		var chip := .020*smoothstep(.22,.5,noise.get_noise_2d(front.x*9.+50.,front.y*9.+high*4.))
 		var side := maxf(0.,1.-minf(t,1.-t)*wide/.22)
+		var jut := wander*clampf(.5+1.6*noise.get_noise_2d(front.x*1.4+9.,front.y*1.4+high*7.),0.,1.)
 		var row := []
 		var top := high+LIFT-wear
 		for q: Array in [[-.016,low+.012,.62],[-.020,lerpf(low,high,.55),.34],[-.018+chip*.6,top-.030-chip*.5,.12],[-.006+chip,top-.007-chip*.25,-.04],[.030+chip,top,-.02],[deep*.55,top+.001,.05],[deep-.05,high+LIFT,.30],[deep-.002,high+LIFT+.004,.62]]:
-			var p: Vector2 = front+ahead*q[0] if q[0]<.2 else front.lerp(back,q[0]/deep)
-			row.append([p,q[1],q[2]+.42*side,shift+Vector2(t*wide,(q[0] if q[0]>0. else 0.)-(q[1]-high))])
+			var p: Vector2 = front+ahead*(q[0]-jut) if q[0]<.2 else front.lerp(back,q[0]/deep)
+			row.append([p,q[1],q[2]*(grime if q[2]>.3 and q[0]<0. else 1.)+.42*side,shift+Vector2(t*wide,(q[0] if q[0]>0. else 0.)-(q[1]-high))])
 		grid.append(row)
 	for k in cols:
 		for j in 7:
