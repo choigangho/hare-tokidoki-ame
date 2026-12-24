@@ -25,6 +25,18 @@ const LIGHTS := [[Vector2(-6.71,-5.08),3.42,0.],[Vector2(7.74,-3.09),3.44,0.],[V
 # 경보등의 렌즈: 옆, 앞뒤, 높이, 돌린 각, 켜지는 차례. street_crossing.py 의 LAMPS 와 같다.
 const LAMPS := [[-.30,.10,2.32,0.,0],[.30,.10,2.32,0.,1],[-.30,-.10,2.32,180.,1],[.30,-.10,2.32,180.,0],[0.,.34,2.74,-62.,0]]
 const STONES := ["6d5443","5c4a3d","7a604b","4b3e35","83705f","6b4a35","5a5049"]
+# 큰길 모퉁이의 판석. [철망 쪽 자리와 높이, 차도 쪽 자리와 높이]를 건널목에서 역 쪽으로 늘어놓는다.
+const CORNER := [
+	[Vector3(-3.65,-3.67,3.635),Vector3(-2.6,-3.9,3.605)],[Vector3(-4.4,-3.85,3.625),Vector3(-2.42,-4.5,3.56)],
+	[Vector3(-5.2,-4.0,3.60),Vector3(-2.5,-5.1,3.50)],[Vector3(-5.8,-4.75,3.525),Vector3(-2.75,-5.8,3.42)],
+	[Vector3(-6.35,-5.5,3.45),Vector3(-3.1,-6.4,3.362)],[Vector3(-6.75,-5.85,3.425),Vector3(-4.1,-7.4,3.292)],
+	[Vector3(-7.2,-6.1,3.405),Vector3(-5.3,-8.2,3.25)],[Vector3(-8.5,-6.5,3.375),Vector3(-7.9,-9.0,3.105)],
+	[Vector3(-10.,-6.9,3.345),Vector3(-9.8,-9.4,3.085)],[Vector3(-12.,-7.3,3.325),Vector3(-11.6,-9.7,3.07)],
+	[Vector3(-14.,-7.8,3.27),Vector3(-14.2,-9.35,3.065)],[Vector3(-16.5,-8.5,3.09),Vector3(-16.5,-8.9,3.05)]]
+# 앞쪽 양옆 막이판의 두 끝
+const GUARDS := [[Vector2(-4.80,-2.38),Vector2(-5.54,-4.66)],[Vector2(5.39,-2.29),Vector2(7.33,-3.71)]]
+const FENCE := [Vector3(-6.35,-5.36,3.40),Vector3(-7.22,-5.98,3.37),Vector3(-8.52,-6.38,3.345),Vector3(-10.02,-6.78,3.32),Vector3(-12.,-7.17,3.30),Vector3(-14.,-7.66,3.25)]
+const CORNER_AREA := Rect2(177.,-58.,18.,20.)
 var gear: HareStreetProps
 var feet := PackedVector3Array()
 var tracks: Array[PackedVector3Array] = []
@@ -123,6 +135,9 @@ static func replaced(key: String,p: Vector3) -> bool:
 	# 갈라져 나온 곁선로
 	if at.x<-29. and at.y>5.9 and at.y<8.2-.24*(at.x+29.) and at.y<12. and p.y<3.9 and key in ["F_ballast~v","H_rail","X_conc_pole~v","X_steel~v"]:
 		return true
+	# 판석 모퉁이가 덮는 옛 연석과 배수로
+	if key in ["W_kiso~v","F_hole~v","X_steel~v","F_line_white~v"] and p.y<3.6 and at.x>-15.4 and at.x<-5. and at.y>-9. and at.y<-6.2:
+		return true
 	if absf(at.x)>12. or at.y<-6.8 or at.y>13.:
 		return false
 	# 전선 세 줄을 받치는 꼭대기 가로대는 새 기둥이 이어받는다.
@@ -159,7 +174,7 @@ static func clear(src: ArrayMesh) -> ArrayMesh:
 		out.surface_set_material(out.get_surface_count()-1,mat)
 	return out if changed else src
 
-func build(world: Dictionary,stones: Texture2D) -> void:
+func build(world: Dictionary,stones: Texture2D,skins: Array) -> void:
 	name = "Crossing"
 	gear = HareStreetProps.new()
 	add_child(gear)
@@ -175,6 +190,8 @@ func build(world: Dictionary,stones: Texture2D) -> void:
 	gear.put("xing_base",place(Vector2.ZERO,ORIGIN.y)*Transform3D(Basis(Vector3.BACK,TILT),Vector3.ZERO))
 	masts()
 	goods()
+	corner(skins)
+	fence()
 	gear.finish()
 
 ## 건널목 틀에 맞춘 자리. 돌린 각은 위에서 볼 때 반시계 방향(도)이다.
@@ -349,7 +366,7 @@ func gravel() -> void:
 				continue
 			var size := rng.randf_range(.020,.046)
 			var turn := Basis.from_euler(Vector3(rng.randf_range(-.7,.7),rng.randf()*TAU,rng.randf_range(-.7,.7))).scaled(Vector3.ONE*size)
-			var shade := Color(STONES[rng.randi()%STONES.size()])*rng.randf_range(.72,1.12)
+			var shade := Color(STONES[rng.randi()%STONES.size()]).srgb_to_linear()*rng.randf_range(.72,1.12)
 			pile.put(["xing_rock_a","xing_rock_b","xing_rock_c"][k%3],Transform3D(turn,world_at(at.x,at.y,bed(at.x,at.y)+size*.22)),shade.to_html(false))
 		s += .5
 	pile.finish()
@@ -360,6 +377,145 @@ func gravel() -> void:
 ## 건널목 앞 차도의 두 가장자리. 큰길로 갈수록 벌어진다.
 static func road(d: float) -> Vector2:
 	return Vector2(-4.42-maxf(-1.6-d,0.)*.42,3.14+maxf(-1.6-d,0.)*1.02)
+
+# ---------------------------------------------------------------- 판석 모퉁이와 철망
+
+## 판석을 촘촘히 나눈 단면. 0 이 철망 쪽, 1 이 차도 쪽이다.
+static func corner_row(u: float) -> Array:
+	var last := CORNER.size()-1
+	var i := clampi(floori(u),0,last-1)
+	var out := []
+	for side in 2:
+		var pre: Vector3 = CORNER[maxi(i-1,0)][side]
+		var a: Vector3 = CORNER[i][side]
+		var b: Vector3 = CORNER[i+1][side]
+		var post: Vector3 = CORNER[mini(i+2,last)][side]
+		out.append(a.cubic_interpolate(b,pre,post,u-i))
+	return out
+
+## 판석 위의 발 높이. 판석 밖이면 원래 바닥을 그대로 돌려준다.
+static func corner_floor(flat: Vector2,ground: float) -> float:
+	var at := local_at(Vector3(flat.x,0,flat.y))
+	if at.y>-3.6 or at.x>-2.3:
+		return ground
+	for i in CORNER.size()-1:
+		var a: Vector3 = CORNER[i][0]
+		var b: Vector3 = CORNER[i+1][0]
+		var c: Vector3 = CORNER[i+1][1]
+		var d: Vector3 = CORNER[i][1]
+		for tri: Array in [[a,b,c],[a,c,d]]:
+			var p := Vector2(tri[0].x,tri[0].y)
+			var q := Vector2(tri[1].x,tri[1].y)-p
+			var r := Vector2(tri[2].x,tri[2].y)-p
+			var area := q.cross(r)
+			var u := (at-p).cross(r)/area
+			var v := q.cross(at-p)/area
+			if u>=-.002 and v>=-.002 and u+v<=1.002:
+				return tri[0].z+u*(tri[1].z-tri[0].z)+v*(tri[2].z-tri[0].z)
+	return ground
+
+func corner(skins: Array) -> void:
+	const SPLIT := 6
+	const ACROSS_CELLS := 12
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := (CORNER.size()-1)*SPLIT
+	var run := 0.
+	var before := Vector2.INF
+	for i in count+1:
+		var row := corner_row(float(i)/SPLIT)
+		var a: Vector3 = row[0]
+		var b: Vector3 = row[1]
+		var rim := Vector2(b.x,b.y)
+		if before.is_finite():
+			run += before.distance_to(rim)
+		before = rim
+		# 마지막 두 줄은 차도 쪽으로 선 옆면이다. 모서리가 둥글게 번지지 않게 점을 따로 둔다.
+		for j in ACROSS_CELLS+3:
+			var p := a.lerp(b,minf(float(j)/ACROSS_CELLS,1.))
+			if j>ACROSS_CELLS+1:
+				p.z -= .09
+			tool.set_uv(Vector2(p.x,p.y))
+			tool.set_uv2(Vector2(Vector2(p.x,p.y).distance_to(rim),run))
+			tool.set_color(Color(1.-smoothstep(0.,.16,float(j)/ACROSS_CELLS),0,0))
+			tool.add_vertex(world_at(p.x,p.y,p.z))
+	for i in count:
+		for j in ACROSS_CELLS+2:
+			if j==ACROSS_CELLS:
+				continue
+			var k := i*(ACROSS_CELLS+3)+j
+			var n := k+ACROSS_CELLS+3
+			for v: int in [k,k+1,n,k+1,n+1,n]:
+				tool.add_index(v)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/Flagstone.gdshader")
+	mat.set_shader_parameter("grain",skins[0])
+	mat.set_shader_parameter("stain",skins[1])
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	stand("xing_turn_sign",Vector2(-3.92,-5.57),3.45,176.)
+	gear.put("xing_drain",place(Vector2(-3.55,-7.62),3.277,-42.)*Transform3D(Basis(Vector3.RIGHT,.035),Vector3.ZERO))
+	gear.put("xing_height_plate",place(Vector2(-8.28,-4.81),6.10,0.))
+
+## 막이판 앞에서 멈춘다. 차단기가 열려 있어도 남는다.
+static func by_guard(flat: Vector2) -> bool:
+	var at := local_at(Vector3(flat.x,0,flat.y))
+	for pair: Array in GUARDS:
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at,pair[0],pair[1]))<.30:
+			return true
+	return false
+
+## 철망을 지나가지 못하게 한다.
+static func blocked(flat: Vector2) -> bool:
+	var at := local_at(Vector3(flat.x,0,flat.y))
+	if at.y>-3.5 or at.x>-4.9:
+		return false
+	var before := Vector2(-5.25,-3.95)
+	for p: Vector3 in FENCE:
+		var next := Vector2(p.x,p.y)
+		if at.distance_to(Geometry2D.get_closest_point_to_segment(at,before,next))<.28:
+			return true
+		before = next
+	return false
+
+## 판석 안쪽 끝을 따라 서는 낮은 철망과 그 뒤의 마른 풀
+func fence() -> void:
+	var line := FENCE
+	var reach := 0.
+	var grass := preload("res://world/buildings/Border.gd").new()
+	grass.rng.seed = 319
+	for i in line.size()-1:
+		var a: Vector3 = line[i]
+		var b: Vector3 = line[i+1]
+		var flat := Vector2(b.x-a.x,b.y-a.y)
+		var length := flat.length()
+		var count := maxi(1,roundi(length/2.))
+		for k in count:
+			var p := a.lerp(b,float(k)/count)
+			gear.put("xing_fence",place(Vector2(p.x,p.y),p.z,rad_to_deg(flat.angle()))*Transform3D(Basis.from_scale(Vector3(length/count/2.,1,1)),Vector3.ZERO))
+		# 선로 쪽
+		var side := Vector2(flat.y,-flat.x)/length
+		for k in roundi(length*30.):
+			var t := grass.rng.randf()
+			var back: float = grass.rng.randf_range(-.04,1.3)
+			var foot := Vector2(a.x,a.y).lerp(Vector2(b.x,b.y),t)+side*back
+			var thick := clampf(1.-absf(reach+t*length-2.6)/3.6,.16,1.)
+			if grass.rng.randf()>thick:
+				continue
+			var tint := Color("7c7a45").lerp(Color("b99a5c"),grass.rng.randf()).lerp(Color("55702f"),.7*thick*grass.rng.randf())
+			var height: float = grass.rng.randf_range(.30,.78)*(.6+.5*thick)
+			var root := world_at(foot.x,foot.y,lerpf(a.z,b.z,t)-.03)
+			for j in 11:
+				grass.leaf(root,Vector3.RIGHT.rotated(Vector3.UP,j*2.39+k),height,grass.rng.randf_range(.07,.30),.017,tint)
+		reach += length
+	var clumps := MeshInstance3D.new()
+	clumps.mesh = grass.mesh_from_faces()
+	clumps.visibility_range_end = 60.
+	add_child(clumps)
 
 # ---------------------------------------------------------------- 기둥과 기기
 

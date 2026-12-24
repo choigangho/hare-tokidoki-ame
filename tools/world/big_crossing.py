@@ -10,7 +10,7 @@ def local(v):
 
 def trim(groups):
     for (i,j,kind), parts in groups.items():
-        if kind not in ('Wall','Masonry','Ballast'):
+        if kind not in ('Wall','Masonry','Ballast','Paving'):
             continue
         for k,(v,loc) in enumerate(parts):
             s, d = local(v)
@@ -22,6 +22,19 @@ def trim(groups):
                     v = v.copy()
                     v[:,1] -= fall
                     parts[k] = (v,loc)
+                continue
+            if kind=='Paving':
+                # 새 건널판 위로 비치던 옛 콘크리트 판을 빼고, 그 밑의 차도(UV.y -512)를 건널판 높이까지 올린다.
+                box = (s>-5.2)&(s<4.6)&(d>-1.9)&(d<8.5)&(v[:,1]>2.9)&(v[:,1]<3.95)
+                road = v[:,7]<-500.
+                if (box&~road).any():
+                    tri = np.asarray(loc).reshape(-1,3)
+                    loc = tri[~(box&~road)[tri].all(1)].ravel()
+                deck = 3.733+.0051*s-.05*np.clip((d-7.9)/1.6,0.,1.)
+                lift = np.where(road&(v[:,4]>.6)&(s>-5.2)&(s<4.6)&(d>-1.9)&(d<9.5),np.maximum(deck-v[:,1],0.),0.)
+                v = v.copy()
+                v[:,1] += lift
+                parts[k] = (v,loc)
                 continue
             near = (s>-6.4)&(s<5.9)&(d>-3.2)&(d<-.8)&(v[:,1]>2.9)&(v[:,1]<3.95)
             if near.any():

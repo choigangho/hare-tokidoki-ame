@@ -307,6 +307,8 @@ func height_at(flat: Vector2) -> float:
 	var ground := grid_height(flat)
 	if station_garden and flat.x>140. and flat.x<175. and absf(flat.x+flat.y-150.)<3.6:
 		ground = station_garden.paving_height(flat,ground)
+	if railway and HareCrossing.CORNER_AREA.has_point(flat) and is_finite(ground):
+		ground = HareCrossing.corner_floor(flat,ground)
 	if station_garden and StationGarden.LAWN_AREA.has_point(flat):
 		var stair := StationGarden.lawn_height(flat)
 		if is_finite(stair):
@@ -484,6 +486,8 @@ func near_obstacle(at: Vector2) -> bool:
 	if Rect2(205.,-92.,10.,9.).has_point(at) and preload("res://world/railway/RailHomes.gd").at_foot_wall(at):
 		return true
 	if trackside and Rect2(212.,-99.,16.,14.).has_point(at) and trackside.blocked(at):
+		return true
+	if railway and HareCrossing.CORNER_AREA.has_point(at) and HareCrossing.blocked(at):
 		return true
 	if station_garden and StationEdge.WALK_AREA.has_point(at) and StationEdge.by_kerb(at):
 		return true

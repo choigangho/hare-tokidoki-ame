@@ -2,9 +2,6 @@ class_name HareRailway extends Node3D
 ## 역 쪽에서 오는 보통열차. 앞뒤 대차가 닿는 선로 두 점으로 각 칸의 방향을 잡는다.
 const Sound := preload("res://world/railway/RailSound.gd")
 const Car := preload("res://world/buildings/Local.gd")
-const GUARD_X := 6.81
-const GUARD_Z := 6.16
-const GUARD_LENGTH := 3.76
 const RailWalk := preload("res://world/districts/east/RailWalk.gd")
 const SPEED := 11.5
 const PERIOD := 108.
@@ -113,11 +110,8 @@ func inside(i: int,point: Vector3) -> bool:
 
 func blocks(at: Vector2) -> bool:
 	# N314 남쪽 양옆 보호판은 차단기가 열렸을 때도 남는다.
-	var rel := at-Vector2(CENTERS[0].x,CENTERS[0].z)
-	if rel.length_squared()<130.:
-		var local := rel.rotated(ANGLES[0])
-		if absf(absf(local.x)-GUARD_X)<GUARD_LENGTH*.5+.2 and absf(local.y-GUARD_Z)<.33:
-			return true
+	if at.distance_squared_to(Vector2(CENTERS[0].x,CENTERS[0].z))<130. and HareCrossing.by_guard(at):
+		return true
 	for i in range(2):
 		if closed[i] and inside(i,Vector3(at.x,CENTERS[i].y,at.y)):
 			return true

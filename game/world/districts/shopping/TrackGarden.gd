@@ -7,6 +7,9 @@ const RAIL := "686f69"
 const BOARDS := ["79634d","725b46","876e54"]
 const SIDE := Rect2(-2.54,-1.94,1.68,4.5)
 const ENTRY := Rect2(.215,0.,1.94,2.58)
+## B2432 외벽의 45×95 mm 타일. 햇빛에서 붉은 갈색, 발코니 안쪽은 한 단 어둡다.
+const BRICK := "8e6a54"
+const DARK := "775647"
 var cement: Texture2D
 var timber: Texture2D
 var pipes := {}
@@ -19,6 +22,12 @@ func part_material(tint: String) -> Material:
 		mat.set_shader_parameter("paint",Color(tint))
 		mat.set_shader_parameter("timber",timber)
 		return mat
+	if tint in [BRICK,DARK]:
+		var tile := ShaderMaterial.new()
+		tile.shader = preload("res://shaders/WallTile.gdshader")
+		tile.set_shader_parameter("paint",Color(tint))
+		tile.set_shader_parameter("grime",cement)
+		return tile
 	var material := super.part_material(tint) as StandardMaterial3D
 	if tint in [STONE,"896151","684a40"]:
 		material.albedo_texture = cement
@@ -179,8 +188,6 @@ func plant_group(mesh: Mesh,plants: Array[Transform3D]) -> void:
 # N312·N319. 현관과 마당은 살리고 도로에서 보이는 여섯 층의 발코니를 덧댄다.
 # B2432 앞면 길이 20.07m. 안쪽 깊이와 뒷창 위치는 추정.
 func balcony() -> void:
-	const BRICK := "65514a"
-	const DARK := "574840"
 	const FRAME := "604d47"
 	const PANE := "35373b"
 	const STEP := 2.69

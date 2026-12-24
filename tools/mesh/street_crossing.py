@@ -20,17 +20,17 @@ ORANGE, BLACK, YELLOW = '#d8731f', '#262524', '#c9a032'
 
 def steel_plate(seed):
     """마름모 돌기가 닳아 밝아진 무늬 강판의 바탕. 돌기는 모형으로 얹는다."""
-    rng = np.random.default_rng(seed); n = 256; a = np.ones((n, n, 3)) * np.array([84, 84, 89.])
+    rng = np.random.default_rng(seed); n = 256; a = np.ones((n, n, 3)) * np.array([66, 67, 73.])
     a *= (.80 + .40 * noise(n, n, 40, rng) * .7 + .12 * noise(n, n, 7, rng))[..., None]
     r = np.clip((noise(n, n, 60, rng) * .7 + noise(n, n, 11, rng) * .3 - .60) * 5, 0, 1)[..., None] * .42
-    a = a * (1 - r) + np.array([104, 78, 60.]) * r
+    a = a * (1 - r) + np.array([80, 62, 50.]) * r
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
 def old_timber(seed):
     """기름 먹은 침목 널. 길이 방향이 가로다. 갈라진 금과 못 자리."""
     rng = np.random.default_rng(seed); w, h = 1024, 128
-    a = np.ones((h, w, 3)) * np.array([92, 88, 80.])
+    a = np.ones((h, w, 3)) * np.array([72, 68, 62.])
     grain = np.asarray(Image.fromarray((rng.random((h, 9)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), float) / 255
     a *= (.62 + .55 * grain + .16 * noise(w, h, 6, rng))[..., None]
     im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
@@ -144,7 +144,7 @@ def lozenges(p, mat, x0, x1, y0, y1, z, pitch=.052):
 
 @prop('xing_base', '큰 건널목 바닥 한 벌. 원점은 아래쪽 선로 가운데, +x 는 선로 동북쪽, 안쪽(+y)이 산 쪽. 무늬 강판과 침목 널, 노란 턱 다섯, 끊어진 노란 도색')
 def _(p, far):
-    p.far = far; p.mat('gap', '#17130f', .95); p.mat('plate', '#ffffff', .58, .30, tex=steel_plate(3101)); p.mat('stud', '#7f8086', .42, .55); p.mat('timber', '#ffffff', .9, tex=old_timber(3102)); p.mat('bolt', '#4c3f36', .6, .5)
+    p.far = far; p.mat('gap', '#17130f', .95); p.mat('plate', '#ffffff', .58, .30, tex=steel_plate(3101)); p.mat('stud', '#6b6d74', .42, .55); p.mat('timber', '#ffffff', .9, tex=old_timber(3102)); p.mat('bolt', '#4c3f36', .6, .5)
     p.mat('line', '#ffffff', .82, tex=road_paint('#c4964c', 3103)); p.mat('kerb', '#ffffff', .88, tex=kerb_paint(3104)); p.mat('flare', '#ffffff', .6, tex=paint('#c8b7a6', 3105, 128, streak=.3, rust=.45, dirt=.3))
     rng = np.random.default_rng(3106); plates = [WEST, -3.60, -2.55, -1.50, -.45, .60, 1.65, 2.34, EAST]
     for t, y in enumerate(TRACKS):
@@ -174,8 +174,10 @@ def _(p, far):
     # 도색: 바깥 두 줄, 아래쪽에서 하나 더, 산 쪽의 꺾쇠
     o = .0
     for x in (WEST + .07, EAST - .07): strip(p, 'line', [(x, 1.38, o), (x, 5.12, o)], .115, 3110 + int(x))
-    strip(p, 'line', [(-2.98, 1.38, o), (-3.02, 5.12, o)], .15, 3113); strip(p, 'line', [(-3.02, 7.86, -.03), (-2.90, 8.45, -.045), (-3.10, 9.05, -.045)], .16, 3114); strip(p, 'line', [(-4.05, 7.86, -.03), (-4.02, 8.35, -.045), (-4.25, 9.10, -.040)], .11, 3115)
-    strip(p, 'line', [(EAST - .07, 7.86, -.02), (3.02, 9.0, -.045), (3.35, 10.2, -.03)], .11, 3116)
+    strip(p, 'line', [(-2.98, 1.38, o), (-3.02, 5.12, o)], .15, 3113); # 길 위의 줄은 잰 길 높이에 맞춘다. 소품 전체가 길이 방향으로 .0051 기울어 놓인다.
+    on = lambda pts: [(x, y, z - .0051 * x + .005) for x, y, z in pts]
+    strip(p, 'line', on([(-3.02, 7.86, -.027), (-2.90, 8.45, -.037), (-3.10, 9.05, -.047)]), .16, 3114); strip(p, 'line', on([(-4.05, 7.86, -.030), (-4.02, 8.35, -.037), (-4.25, 9.10, -.046)]), .11, 3115)
+    strip(p, 'line', on([(EAST - .07, 7.86, .006), (3.02, 9.0, -.010), (3.35, 10.2, -.010)]), .11, 3116)
     # 턱. 두 선로 사이 둘은 양 끝이 비스듬히 낮아진다.
     pr = [(.125, -.30), (.125, .0), (.118, .145), (.095, .190), (.0, .205), (-.095, .190), (-.118, .145), (-.125, .0), (-.125, -.30)]; step = .5 if far else .10
     def block(pts, seed, taper=(.30, .30), prof=pr, base=.0):
@@ -190,8 +192,8 @@ def _(p, far):
     block([(WEST - .30, -1.62, g(-1.62)), (WEST - 1.02, -3.86, g(-3.86))], 3124, (.10, .12), low)
     block(bend([(WEST - .34, 7.95, -.05), (WEST - .42, 8.6, -.06), (-5.05, 9.35, -.05)], .5), 3125, (.15, .2), low)
     block([(EAST + .32, 7.95, -.05), (3.32, 11.0, .06)], 3126, (.15, .2), low)
-    strip(p, 'line', [(EAST + .06, -1.80, g(-1.8)), (3.84, -2.22, g(-2.2)), (5.02, -2.98, g(-3.0)), (5.6, -3.26, g(-3.3))], .12, 3127); strip(p, 'line', [(WEST - .08, -1.66, g(-1.66)), (WEST - .74, -3.74, g(-3.74))], .13, 3128)
-    strip(p, 'line', [(-3.05, -1.44, g(-1.5)), (-3.02, -1.75, g(-1.75)), (-3.62, -3.40, g(-3.4))], .15, 3129)
+    strip(p, 'line', on([(EAST + .06, -1.80, -.001), (3.84, -2.22, -.014)]), .12, 3127); strip(p, 'line', on([(WEST - .08, -1.66, -.029), (-4.50, -2.70, -.066), (WEST - .74, -3.74, -.128)]), .13, 3128)
+    strip(p, 'line', on([(-3.05, -1.44, -.022), (-3.02, -1.75, -.023), (-3.30, -2.60, -.056), (-3.62, -3.40, -.099)]), .15, 3129)
 
 
 def ballast_rock(seed):
@@ -359,6 +361,12 @@ def _(p, far):
     R = [np.stack([a * k * np.cos(t), np.full(m, y), c + b * k * np.sin(t)], 1) for y, k in ((-.034, .985), (-.040, 1), (-.046, .985))]; p.loft('back', R[::-1])
     p.add('face', np.vstack([[[0, -.0465, c]], R[2] - Y * .0005]), [v for j in range(m) for v in (0, 1 + j, 1 + (j + 1) % m)], [(.5, .5)] + [(.5 + .49 * math.cos(u), .5 - .49 * math.sin(u)) for u in t])
     for z in (1.80, 2.14): avenue.clamp(p, z, .030)
+    def low(d, k):
+        d.rectangle([0, 0, 300 * k, 250 * k], fill='#b2382c'); word(d, k, '警報中', 150, 80, 72, '#ece6d8', .7, wide=250); word(d, k, '進入禁止', 150, 170, 62, '#ece6d8', .7, wide=260)
+        d.rectangle([0, 262 * k, 300 * k, 560 * k], fill='#dfb63c'); word(d, k, '非常の時は', 150, 330, 46, '#3a3126', .5, wide=250); word(d, k, '押しボタン', 150, 410, 50, '#a8372a', .7, wide=260); word(d, k, 'を押す', 150, 490, 46, '#3a3126', .5, wide=180)
+    avenue.writing(p, 'low', (300, 560), low, 3193, .20, .14)
+    for a, b, u, v in ((1.30, 1.55, 0, 250 / 560), (.98, 1.28, 262 / 560, 1)):
+        p.rbox('back', -.15, .15, -.042, -.034, a, b, r=.003, seg=1); p.add('low', [(-.149, -.0425, a + .001), (.149, -.0425, a + .001), (.149, -.0425, b - .001), (-.149, -.0425, b - .001)], [0, 1, 2, 0, 2, 3], [(0, v), (1, v), (1, u), (0, u)])
 
 
 @prop('xing_track_lamp', '선로 옆 지장물 감지기. 높이 0.92 m. 흰 관 기둥 위의 흰 상자와 검은 유리, 콘크리트 받침. 유리가 -y')
@@ -407,6 +415,40 @@ def _(p, far):
     p.rbox('frame', -.026, .026, -.026, .026, -.45, 1.17, r=.005, seg=1)
     for z in (.10, 1.13): p.rbox('frame', .02, 1.98, -.016, .016, z - .018, z + .018, r=.004, seg=1)
     chain(p, .03, 1.97, .115, 1.115, .07 if not far else .22)
+
+
+@prop('xing_turn_sign', '모퉁이 판석에 선 둥근 표지. 높이 3.05 m. 앞은 파란 바탕에 왼쪽 화살표, 뒤는 흰 알루미늄 판과 받침 레일. 앞이 -y')
+def _(p, far):
+    p.far = far; n = 12 if far else 24; p.mat('white', '#ffffff', .5, .1, tex=paint('#d9dad6', 3241, 128, streak=.35, rust=.05, dirt=.25)); p.mat('rail', '#a9acac', .4, .6)
+    p.lathe('white', [(.030, -.4), (.030, 3.03), (.02, 3.045), (.001, 3.048)], n=n)
+    def face(d, k):
+        d.ellipse([2 * k, 2 * k, 358 * k, 358 * k], fill='#e6e7e4'); d.ellipse([14 * k, 14 * k, 346 * k, 346 * k], fill='#2c5fa4')
+        d.line([(236 * k, 270 * k), (236 * k, 178 * k), (120 * k, 178 * k)], fill='#e9ebe8', width=36 * k, joint='curve'); d.polygon([(132 * k, 116 * k), (132 * k, 240 * k), (58 * k, 178 * k)], fill='#e9ebe8')
+    avenue.writing(p, 'face', (360, 360), face, 3242, .10, .06); m = 24 if far else 56; t = np.linspace(0, 2 * math.pi, m, endpoint=False); a, c = .30, 2.66
+    R = [np.stack([a * k * np.cos(t), np.full(m, y), c + a * k * np.sin(t)], 1) for y, k in ((-.036, .985), (-.040, 1), (-.045, .99))]; p.loft('white', R[::-1]); p.add('white', np.vstack([[[0, -.0358, c]], R[0]]), [v for j in range(m) for v in (0, 1 + (j + 1) % m, 1 + j)], [(.5, .5)] * (m + 1))
+    p.add('face', np.vstack([[[0, -.0456, c]], R[2] - Y * .0005]), [v for j in range(m) for v in (0, 1 + j, 1 + (j + 1) % m)], [(.5, .5)] + [(.5 + .497 * math.cos(u), .5 - .497 * math.sin(u)) for u in t])
+    for z in (c - .13, c + .13): p.rbox('rail', -.20, .20, -.036, -.026, z - .016, z + .016, r=.003, seg=1); p.rbox('rail', -.045, .045, -.040, .036, z - .020, z + .020, r=.006, seg=1)
+    p.rbox('white', -.16, .16, -.045, -.041, 2.18, 2.32, r=.002, seg=1); p.rbox('rail', -.045, .045, -.040, .036, 2.235, 2.265, r=.006, seg=1)
+
+
+@prop('xing_height_plate', '전봇대에 단 주황 경고판. 0.56×0.76 m. 위험, 붉은 사선, 높이 4.5 m. 원점이 판 가운데 뒤, 앞이 -y')
+def _(p, far):
+    p.mat('back', '#8a8c88', .5, .4)
+    def face(d, k):
+        d.rectangle([0, 0, 360 * k, 490 * k], fill='#dc9340'); word(d, k, '危険', 180, 70, 104, '#8e2f22', .8, wide=300)
+        d.line([(60 * k, 350 * k), (300 * k, 150 * k)], fill='#a8372a', width=30 * k); d.polygon([(312 * k, 140 * k), (240 * k, 156 * k), (290 * k, 214 * k)], fill='#a8372a'); word(d, k, '高さ', 100, 420, 66, '#5c3320', .6); word(d, k, '4.5M', 250, 414, 78, '#5c3320', .8, wide=170)
+    avenue.writing(p, 'face', (360, 490), face, 3243, .22, .16); p.rbox('back', -.28, .28, -.012, 0, -.38, .38, r=.004, seg=1)
+    p.add('face', [(-.278, -.0125, -.378), (.278, -.0125, -.378), (.278, -.0125, .378), (-.278, -.0125, .378)], [0, 1, 2, 0, 2, 3], [(0, 1), (1, 1), (1, 0), (0, 0)])
+    for z in (-.24, .24): p.rbox('back', -.17, .17, 0, .035, z - .015, z + .015, r=.003, seg=1)
+
+
+@prop('xing_drain', '모퉁이 판석 앞의 빗물받이. 0.98×0.62 m. 밝은 콘크리트 틀과 쇠 격자 뚜껑. 윗면이 0')
+def _(p, far):
+    p.mat('rim', '#ffffff', .92, tex=paint('#a7a69d', 3244, 256, streak=.2, dirt=.5, edge=.1)); p.mat('pit', '#0f0f0e', .95); p.mat('iron', '#ffffff', .62, .4, tex=paint('#6f7072', 3245, 128, streak=.3, rust=.10, dirt=.4))
+    for a, b, c, d in ((-.49, .49, -.31, -.215), (-.49, .49, .215, .31), (-.49, -.395, -.215, .215), (.395, .49, -.215, .215)): p.box('rim', a, b, c, d, -.10, .006, skip=('-z',))
+    p.box('pit', -.395, .395, -.215, .215, -.12, -.035, skip=('-z',))
+    for y in (-.205, 0, .205): p.box('iron', -.392, .392, y - .008, y + .008, -.035, .001, skip=('-z',))
+    for x in np.linspace(-.385, .385, 9 if far else 27): p.box('iron', x - .0045, x + .0045, -.213, .213, -.030, .003, skip=('-z',))
 
 
 # ---------------------------------------------------------------- 전차선
