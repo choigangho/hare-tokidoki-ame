@@ -161,10 +161,21 @@ func shade(alpha: float) -> void:
 	await tween.finished
 	veil.visible = alpha>0.
 
+# 화면을 어둡게 하는 동안 다음 방을 읽어 둔다.
+func darken(key: String) -> void:
+	var fade := {}
+	var dim := func() -> void:
+		await shade(1.)
+		fade.done = true
+	dim.call()
+	await HareRoom.prepare(key,get_tree())
+	while not fade.has("done"):
+		await get_tree().process_frame
+
 func enter(key: String,index := 0) -> void:
 	busy = true
 	veil.modulate.a = 0.
-	await shade(1.)
+	await darken(key)
 	if load_room(key):
 		var gate: Dictionary = PLACES[key].gates[index]
 		stand(gate.enter,gate.face)
@@ -178,9 +189,9 @@ func enter(key: String,index := 0) -> void:
 func leave(index := 0) -> void:
 	busy = true
 	veil.modulate.a = 0.
-	await shade(1.)
 	var gate: Dictionary = PLACES[place].gates[index]
 	if gate.has("to"):
+		await darken(gate.to[0])
 		drop_room()
 		if load_room(gate.to[0]):
 			var next: Dictionary = PLACES[gate.to[0]].gates[gate.to[1]]
@@ -188,6 +199,7 @@ func leave(index := 0) -> void:
 		busy = false
 		await shade(0.)
 		return
+	await shade(1.)
 	var out: Vector3 = room.basis*-(gate.face as Vector3)
 	drop_room()
 	var walker: Walk = town.walker
