@@ -10,7 +10,6 @@ const OLD_WOOD := ["w#6b5a49","w#5f4f40","w#746251","w#665546"]
 const DARK_WOOD := ["w#4a3a2e","w#52412f","w#443529"]
 const ROCKS := ["s#77736a","s#68655d","s#807b6e","s#5e5b55"]
 const PineBark := preload("res://world/districts/east/PineBark.gd")
-const PETALS := ["b8324a","c9455c","a32a40","d0596e"]
 const LEAF_GREENS := ["4f7a35","5d8a3e","43692e","6b9648"]
 const CONIFER_GREENS := ["3a5228","30461f","466030","527038"]
 var props: HareStreetProps
@@ -42,12 +41,9 @@ func build_west(village: Node3D,height: Callable) -> void:
 	conifer(Vector3(252.4,25.0,-212.0),7.4,1.9,28)
 	finish_cards("ShrineConifers",110.)
 	cycad(Vector2(268.0,212.0))
-	azalea(Vector2(273.4,211.9),.62)
-	azalea(Vector2(270.7,212.3),.46)
+	blossoms()
 	plum(Vector2(270.7,210.7))
 	var shapes := {}
-	for tint: String in PETALS:
-		shapes[tint] = "flower"
 	for tint: String in LEAF_GREENS:
 		shapes[tint] = "leaf"
 	finish_cards("ShrineBedLeaves",70.,shapes)
@@ -413,25 +409,12 @@ func cycad(p: Vector2) -> void:
 				last = here
 	feet.append(foot)
 
-# 둥글게 다듬은 떨기에 붉은 꽃이 덮인다.
-func azalea(p: Vector2,r: float) -> void:
-	var foot := ground(p)
-	for k in 5:
-		var off := Vector3(cos(k*1.3)*r*.5,r*.62+.10*r*(k%2),sin(k*1.3)*r*.5) if k else Vector3.UP*r*.86
-		mounds.append(Transform3D(Basis.from_scale(Vector3(r*.47,r*.40,r*.47)),foot+off+Vector3.UP*r*.06))
-		for q in 150:
-			var a := luck.randf()*TAU
-			var up := luck.randf_range(-.35,1.)
-			var flat := sqrt(1.-up*up)
-			var n := Vector3(cos(a)*flat,up,sin(a)*flat)
-			var spot := foot+off+Vector3(n.x*r*.66,n.y*r*.58,n.z*r*.66)
-			# 꽃은 바깥을 보고 잎은 그 사이에 눕는다.
-			var side := n.cross(Vector3(.3,.2,1.)).normalized()
-			var turn := Basis(side,n.cross(side),n)*Basis.from_euler(Vector3(luck.randf_range(-.5,.5),luck.randf_range(-.5,.5),luck.randf()*TAU))
-			if q%2:
-				card(spot+n*.012,Vector3(.052,.052,.02),PETALS[q%4],turn)
-			else:
-				card(spot,Vector3(.040,.070,.01),LEAF_GREENS[q%4],turn)
+# N051 사진(2019년 4월)의 붉은 수양복사와 그 뒤의 분홍 꽃나무. 사진에서는 길 오른쪽이지만 그 자리에 건물 디딤돌이 있어 길 왼쪽에 세운다.
+func blossoms() -> void:
+	for tree: Array in [[Vector2(274.9,212.0),0,1.06],[Vector2(279.2,213.9),1,.94]]:
+		var spot := Transform3D(Basis(Vector3.UP,1.9).scaled(Vector3.ONE*tree[2]),ground(tree[0]))
+		HareFlowers.stand(self,"peach",[spot],tree[1],90.,5.,20.)
+		feet.append(ground(tree[0]))
 
 # 비석 밑의 고사리
 func fern(p: Vector2,long: float) -> void:
