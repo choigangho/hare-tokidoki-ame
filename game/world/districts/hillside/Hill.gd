@@ -612,7 +612,14 @@ func wall_boundary(edge: PackedVector3Array) -> void:
 	var bounds := Rect2(Vector2(edge[0].x,edge[0].z),Vector2.ZERO)
 	for p in edge:
 		bounds = bounds.expand(Vector2(p.x,p.z))
-	rails.append(edge)
+	# 긴 벽은 1.7m 이하로 나눠 적는다. 막는 선은 그대로고, 보행 검사가 칸마다 끊긴 곳을 본다.
+	var line := PackedVector3Array([edge[0]])
+	for i in range(1,edge.size()):
+		var n := ceili(edge[i-1].distance_to(edge[i])/1.7)
+		for j in range(1,n):
+			line.append(edge[i-1].lerp(edge[i],float(j)/n))
+		line.append(edge[i])
+	rails.append(line)
 	limits.append(bounds.grow(.35))
 
 func landing_rail(edge: PackedVector3Array) -> void:

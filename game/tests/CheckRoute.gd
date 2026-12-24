@@ -1362,15 +1362,17 @@ func check_twin_porch() -> void:
 
 func check_north_loop() -> void:
 	# B2117과 B2232의 문 양 끝까지 발판이 같은 높이로 이어져야 한다.
+	# B2232 북쪽 끝은 LN114의 옮긴 참이 z=-190부터 시작해 그 앞에서 잰다.
 	for point: Vector3 in [Vector3(349.125,22.42,-249.5),Vector3(349.125,22.42,-250.5),
-			Vector3(169.5,31.13,-189),Vector3(169,31.13,-190)]:
+			Vector3(169.5,31.13,-189),Vector3(169,31.13,-189.8)]:
 		var floor_y := town.walker.height_at(Vector2(point.x,point.z))
 		if not is_finite(floor_y) or absf(floor_y-point.y)>.018:
 			push_error("[town] 비탈집 미닫이 발판 높이 확인 %s"%point)
 			failed = true
 			return
 	var edge := town.walker.hill
-	if not edge.blocked(Vector2(169.59,-188.64),31.13) or not edge.blocked(Vector2(169.78,-189.03),31.13) or edge.blocked(Vector2(169.53,-189.68),31.13):
+	# 난간은 발판의 절벽 쪽 변과 계단 옆 짧은 변에 있고, LN114 열두 번째 단에서 들어오는 쪽은 열려 있다.
+	if not edge.blocked(Vector2(170.095,-188.045),31.13) or not edge.blocked(Vector2(170.517,-188.324),31.13) or edge.blocked(Vector2(170.285,-188.691),31.13):
 		push_error("[town] 돌담 위 현관의 꺾인 난간과 층계참 입구 확인")
 		failed = true
 		return
@@ -6921,6 +6923,11 @@ func check_hill() -> void:
 			sando_ends += rail.size()
 		continuous = sando_ends==66
 		if rail[0].distance_to(Vector3(133.39,52.156,-185.36))<.12:
+			# 위쪽 나무 난간 끝점에서 철망이 이어진다. 두 난간이 같은 점을 써야 한 줄로 본다.
+			for next in hill.rails:
+				if next[0].distance_to(rail[-1])<.01 and next[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12:
+					rail = rail+next.slice(1)
+					break
 			sea_connected = rail.size()==62 and rail[-1].distance_to(Vector3(159.85,41.37,-203.44))<.12
 			for j in range(rail.size()):
 				var dir := rail[mini(j+1,rail.size()-1)]-rail[maxi(j-1,0)]
