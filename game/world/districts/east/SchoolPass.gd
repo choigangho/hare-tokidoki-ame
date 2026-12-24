@@ -232,11 +232,10 @@ func west_stones(village: Node3D) -> void:
 	# 통로 안에서 두 돌빛이 섞이며 바뀐다.
 	var blend := line.find_custom(func(p: Vector2) -> bool: return p.y>167.5)
 	StoneFace.wall(self,village,bases.slice(0,blend+1),tops.slice(0,blend+1),1.,.32,StoneFace.OLD,"PassStoneWest",129,1.,1.)
-	StoneFace.wall(self,village,bases.slice(blend,cut+1),tops.slice(blend,cut+1),1.,.34,StoneFace.OLD.slice(0,5)+HareTileSteps.PALE.slice(0,4),"PassStoneMid",130,1.,.85)
 	# 계단 옆은 볕에 바랜 밝은 화강암, 갈림길 쪽은 더 큰 회색 돌이다(N111 h315, N102 h270).
 	for i in range(cut,line.size()):
 		tops[i] = (bases[i] as Vector3).lerp(tops[i],(22.80-bases[i].y)/(tops[i].y-bases[i].y))
-	StoneFace.wall(self,village,bases.slice(cut,fork+1),tops.slice(cut,fork+1),1.,.36,HareTileSteps.PALE,"StepStoneWest",111,1.,.7,{"laid":-39.,"plain":true})
+	StoneFace.wall(self,village,bases.slice(blend,fork+1),tops.slice(blend,fork+1),1.,.36,HareTileSteps.PALE,"StepStoneWest",111,1.,.7,{"laid":-39.,"plain":true,"fade":6.5,"from":StoneFace.OLD})
 	StoneFace.wall(self,village,bases.slice(fork),tops.slice(fork),1.,.62,HareTileSteps.BLUE,"ForkStoneWest",102,1.,.5,{"plain":true})
 	var nodes := []
 	for i in range(cut,line.size()):
@@ -505,6 +504,9 @@ func gully(village: Node3D) -> void:
 	var chance := RandomNumberGenerator.new()
 	chance.seed = 102
 	StoneFace.cement(panel,from-Vector3.UP*.45,to-Vector3.UP*.45,1.0,.15,chance,"8a8478","4a4539",.5)
+	# 계단 옆 턱의 끝과 비탈 판 사이를 잇는다.
+	var kerb_end := spot(STAIR_FOOT,STAIR_UP,6.40,1.38,STAIR_TOP-.28)
+	StoneFace.cement(panel,kerb_end,from-Vector3.UP*.45,.80,.22,chance,"8a8478","4a4539",.5)
 	StoneFace.cement_done(panel,self,village,"RampPanel")
 	for i in 12:
 		feet.append(from.lerp(to,i/11.))
@@ -566,7 +568,7 @@ func yard_front() -> void:
 	b(0,22.75,.06,3.42,2.65,.12,"2#a59a80")
 	var face := SurfaceTool.new()
 	face.begin(Mesh.PRIMITIVE_TRIANGLES)
-	sheet_face(face,Vector3(-1.74,21.44,.235),Vector3(1.74,21.44,.235),24.12)
+	sheet_face(face,Vector3(-1.74,21.44,.235),Vector3(1.74,21.44,.235),27.05)
 	HareTileSteps.porch_face(self,face,grain,wall)
 	b(0,21.38,.62,3.5,.16,1.25,"s#8f8673")
 	b(0,21.27,.62,3.4,.06,1.2,"6d6455")
