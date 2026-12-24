@@ -1235,12 +1235,12 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# 전봇대 쪽 여섯 단은 예전 화단 바로 아래다. 돌담이 남으면 발 높이를 읽지 못한다.
-	for tread: Vector3 in [Vector3(173.656,28.9668,-187.137),
-			Vector3(173.831,28.7506,-186.967),
-			Vector3(173.996,28.5345,-186.805),
-			Vector3(174.167,28.3184,-186.639),
-			Vector3(174.340,28.1023,-186.470),
-			Vector3(174.507,27.8861,-186.307)]:
+	for tread: Vector3 in [Vector3(174.136,28.9668,-186.681),
+			Vector3(174.519,28.7506,-186.315),
+			Vector3(174.673,28.5345,-186.169),
+			Vector3(174.833,28.3184,-186.018),
+			Vector3(174.996,28.1023,-185.866),
+			Vector3(175.152,27.8861,-185.718)]:
 		# 부채꼴 발판의 중심에서 높이와 통행을 확인한다.
 		var pt := Vector2(tread.x,tread.z)
 		var level := walker.height_at(pt)
@@ -1249,13 +1249,13 @@ func check_roof_lane() -> void:
 			failed = true
 			return
 	# LN114의 굽이 안쪽에서 옛 기단이나 아래 길로 발이 빠지지 않는다.
-	for step: Vector3 in [Vector3(169.281,33.1463,-190.864),
-			Vector3(169.910,32.5408,-190.366),
-			Vector3(170.541,31.9353,-189.866),
-			Vector3(171.171,31.3298,-189.367),
-			Vector3(172.134,30.6958,-188.541),
-			Vector3(172.705,30.0474,-188.031),
-			Vector3(173.321,29.3990,-187.464)]:
+	for step: Vector3 in [Vector3(169.292,33.1463,-190.855),
+			Vector3(169.921,32.5408,-190.357),
+			Vector3(170.551,31.9353,-189.858),
+			Vector3(171.182,31.3298,-189.358),
+			Vector3(172.122,30.6958,-188.554),
+			Vector3(172.647,30.0474,-188.088),
+			Vector3(173.596,29.3990,-187.203)]:
 		var level := walker.height_at(Vector2(step.x,step.z))
 		if not is_finite(level) or absf(level-step.y)>.065:
 			push_error("[town] 학교 굽은 계단 발 높이 %s / %s" % [step,level])
