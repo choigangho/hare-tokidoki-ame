@@ -7494,8 +7494,9 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 21개와 큰길 보도의 전차선 기둥 둘(N264·N193). 큰 건널목의 둘은 Crossing.gd 가 세운다.
-	if posts.size()!=23:
+	# 역 구내 21개, 큰길 보도의 전차선 기둥 둘(N264·N193), 큰길 동쪽 선로 북편의 하나(N158·N164).
+	# 큰 건널목의 둘은 Crossing.gd 가 세운다.
+	if posts.size()!=24:
 		push_error("[town] 역 구내 지지대 누락 %d"%posts.size())
 		failed = true
 		return

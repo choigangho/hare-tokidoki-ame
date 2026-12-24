@@ -217,14 +217,14 @@ func gantry(world: Dictionary) -> void:
 	eastern_signal_frame()
 	var last_wires := PackedVector3Array([Vector3(201.64,9.04,-70.2),Vector3(201.93,9.01,-63.58)])
 	var last_pole := Vector3.ZERO
-	var masts_left: Array[Vector3] = [WEST_MAST,MAST,EAST_MAST]
+	var masts_left: Array[Vector3] = [WEST_MAST,MAST,EAST_MAST,HILL_MAST]
 	var mast := Vector3.ZERO
 	var feeder := PackedVector3Array()
 	for i in range(1,north.size()):
 		var p := north[i]
 		var big := false
 		# 육교 앞뒤에서는 사진의 받침 자리에만 세운다.
-		if p.x>222. and p.x<EAST_MAST.x+2.:
+		if p.x>222. and p.x<HILL_MAST.x+2.:
 			if masts_left.is_empty() or p.x<masts_left[0].x-5.:
 				continue
 			mast = masts_left.pop_front()
@@ -246,6 +246,7 @@ func gantry(world: Dictionary) -> void:
 		var side := p.direction_to(q)
 		var low := p.x>220 and p.x<284
 		var last_mast := mast==EAST_MAST
+		var hill_mast := big and mast==HILL_MAST
 		var h := 4.41 if low else 5.28
 		var a := p-side*1.86
 		var b := q+side*1.86
@@ -282,6 +283,10 @@ func gantry(world: Dictionary) -> void:
 				piece(b+Vector3.UP*.86,Vector3(.68,.05,.68),"64625a",turn)
 				station_posts.append(b)
 				feeder = tall_pole(a,b)
+			elif hill_mast:
+				tension_mast(a,b,h,Vector4(6.25,7.8,6.3,7.3),false)
+				station_posts.append(b)
+				feeder_arms(a,b,feeder)
 			else:
 				if last_mast:
 					# 곧은 격자보가 높이 걸린다. N186 사진처럼 검은 갈색이다. 받침은 보도 위로 드러난 콘크리트 덩어리다.
@@ -342,8 +347,41 @@ const MAST := Vector3(275.74,4.3,-112.57)
 # N193. 보도와 울타리 사이의 콘크리트 받침 위에 선다(추정)
 const EAST_MAST := Vector3(300.35,4.3,-126.55)
 # N264·N268·N272 세 사진의 방위가 만나는 자리. 북쪽 가는 기둥은 N223·N264·N232 방위의 가운데다.
+# N158·N164·N173 세 사진의 방위가 만나는 자리. 게임의 울타리가 사진보다 선로에 붙어 있어 울타리 안쪽으로 맞췄다.
+const HILL_MAST := Vector3(331.35,4.6,-142.)
 const WEST_MAST := Vector3(241.62,4.0,-88.62)
 const WEST_POLE := Vector3(235.15,4.1,-98.7)
+
+# 양쪽 기둥 머리에서 꺾여 나온 팔과 매달린 애자 두 개씩. 급전선은 먼 쪽 기둥으로 온다(N158·N173).
+func feeder_arms(far: Vector3,near: Vector3,from: PackedVector3Array) -> void:
+	const GRAY := "7d7b74"
+	var bells := {}
+	var out := far.direction_to(Vector3(near.x,far.y,near.z))
+	for item: Array in [[near,out,9.6,1.75],[far,-out,7.4,1.5]]:
+		var foot: Vector3 = item[0]
+		var way: Vector3 = item[1]
+		var root: float = item[2]
+		var high: float = root+1.55
+		piece(foot+Vector3.UP*(root+high)*.5,Vector3(.09,high-root+.5,.09),GRAY)
+		span(foot+Vector3.UP*high,foot+way*item[3]+Vector3.UP*high,.075,.075,GRAY)
+		for d: float in [.55,1.0]:
+			var tip: Vector3 = foot+way*float(item[3])*d+Vector3.UP*(high-.08)
+			for k in 4:
+				tube(bells,tip-Vector3.UP*(.06+.075*k),.062-.022*(k%2),.05,"cfcabb" if k%2==0 else "6d5a4c")
+			if foot!=far or from.size()<2:
+				continue
+			var low := tip-Vector3.UP*.34
+			var start := from[0 if d<.8 else 1]
+			var prev := start
+			for j in range(1,17):
+				var t := j/16.
+				var at := start.lerp(low,t)-Vector3.UP*.9*4.*t*(1.-t)
+				span(prev,at,.020,.020,DARK_WIRE)
+				prev = at
+	finish_tubes(bells,14)
+	# 노란 띠와 붉은 번호판(숫자 없음)
+	piece(near+out*.20+Vector3.UP*3.35,Vector3(.24,.34,.24),"b8402f")
+	piece(near+out*.20+Vector3.UP*2.85,Vector3(.23,.52,.23),"d9ddd6")
 
 # 북쪽 가는 기둥 위로 더 올라간 사다리꼴 철틀과 전선 두 줄의 애자(N223·N272).
 func tall_pole(foot: Vector3,other: Vector3) -> PackedVector3Array:

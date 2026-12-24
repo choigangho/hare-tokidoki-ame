@@ -59,12 +59,14 @@ func street(height: Callable) -> void:
 		for z: float in [-.33,.33]:
 			grime(arch,face_out,Vector2(x,z),Vector2(.20,.24),1.1,Color("5d3a22"))
 	# 받침 없이 기둥에 묶은 깃발
-	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south,height,[])
+	stand("flag_money",FLAG_POST+ALONG*.13+south*.22,south.rotated(.55),height,[])
 
 func posts_gear(height: Callable) -> void:
 	var south_side := Vector2(-ALONG.y,ALONG.x)
 	for flat: Vector2 in [NORTH_POST,FLAG_POST,SOUTH_POST]:
-		stand("post_sleeve",flat,Vector2(.4+flat.y*.7,1.).normalized(),height,[])
+		# 북쪽 집 모퉁이 기둥은 초록 관이 그대로 바닥에 닿고(N297 H000), 나머지는 쇠판을 둘렀다(N295 H045).
+		if flat!=FLAG_POST:
+			stand("post_sleeve",flat,Vector2(.4+flat.y*.7,1.).normalized(),height,[])
 		grime(flat,south_side,Vector2.ZERO,Vector2(.82,.76),1.5)
 	var west := -ALONG
 	stand("siamese",NORTH_POST+west*.05,west,height,[])
@@ -101,8 +103,8 @@ func ground(x: float,z: float,height: Callable) -> float:
 
 func tower(house: Dictionary,height: Callable) -> void:
 	face(house,0,3.2)
-	# 앞면이 벽에서 0.30 m 나온다. 뒤쪽 절반은 어두운 칸 안에 들어간다.
-	hang("ticket_machine",1.30,ground(1.30,.35,height),-.30)
+	# 벽 안 칸에 들어가 앞면이 골함석과 거의 나란하다(N297 H315).
+	gear.put("ticket_machine",Transform3D(wall.basis.scaled(Vector3(1.06,1.09,1.)),wall*Vector3(1.24,ground(1.30,.35,height)+.01,-.55)))
 	for x: float in [1.0,1.30,1.60]:
 		feet.append(wall*Vector3(x,ground(x,.2,height),.14))
 	var w := face(house,1,3.2)
