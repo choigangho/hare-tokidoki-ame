@@ -42,7 +42,7 @@ OLD = unary_union([Polygon(p) for p in [[(267.2,148.3),(263.3,147.3),(260.3,158.
     [(271.1,149.3),(267.2,148.3),(264.3,159.2),(268.3,160.4)],[(278.9,151.3),(271.1,149.3),(268.3,160.4),(276.,162.7)]]])
 LOWER = Polygon([(258.0,143.3),(252.8,140.6),(247.4,152.4),(253.7,154.9)])
 BROWN = Polygon([(263.1,144.6),(258.,143.3),(253.7,154.9),(259.9,157.2)])
-FRONTS = Polygon([row(*p) for p in [(-.2,.12),(18.1,.12),(18.1,-.85),(22.3,-.85),(22.3,-.1),(26.3,-.1),(26.3,.2),(28.9,.2),(28.9,-.5),(34.2,-.8),(34.2,-9.),(-.2,-9.)]])
+FRONTS = Polygon([row(*p) for p in [(-.2,.12),(15.1,.12),(15.1,-.70),(19.4,-.70),(19.4,-.1),(25.45,.08),(25.45,.2),(28.9,.2),(28.9,-.5),(34.2,-.8),(34.2,-9.),(-.2,-9.)]])
 
 
 # 골목 서쪽 끝 두 집의 앞면(AlleyRow.gd west_end). 몸체는 기존 집 B2483·B2482를 쓴다.
@@ -135,6 +135,23 @@ def lower(name,pos):
     return pos
 
 
+# 골목 동쪽(AlleyEast.gd lane_y)의 바닥 높이. 0.9 m까지 꺼져 있던 자리를 양옆 높이에 맞춰 메운다.
+LANE_X = [15.,16.,17.,27.,28.4]; LANE_Y = [17.93,17.93,17.90,17.76,17.72]
+
+
+def lane_fill(z,mask,x0,y0,scale):
+    left,low = 256,156
+    iy,ix = np.indices((12*scale,18*scale))
+    iy += (low-y0)*scale; ix += (left-x0)*scale
+    x,y = ix/scale+x0,iy/scale+y0
+    q = np.stack([x,y],axis=-1)-ROW; a,d = q@ROW_X,q@ROW_Z
+    hit = (a>15.)&(a<28.2)&(d>.05)&(d<2.62)
+    z[iy[hit],ix[hit]] = np.interp(a[hit],LANE_X,LANE_Y)
+    # 집 앞 시멘트 띠까지 걸을 수 있다. 옹벽 쪽 발치와 처마 밑 벽 앞만 막는다.
+    walk = hit&(d>.32)&(d<2.36)
+    mask[iy[walk],ix[walk]] = False
+
+
 def paving(z,mask,x0,y0,scale):
     left,low = 260,158
     iy,ix = np.indices((36*scale,48*scale))
@@ -149,6 +166,7 @@ def paving(z,mask,x0,y0,scale):
     front = (s<=-COUNT*RUN)&(s>-5.6)&(abs(d)<HALF+.1)&~contains_xy(YARD,x,y)
     z[iy[front],ix[front]] = np.interp(s[front],[-5.6,-COUNT*RUN],[18.60,18.86])+.10*((d[front]>1.6)&(s[front]>-4.4))
     mask[iy[front],ix[front]] = False
+    lane_fill(z,mask,x0,y0,scale)
     # 집터와 별채, 마당
     px,pd = x-stationery.A[0],-y-stationery.A[2]
     u = px*stationery.R[0]+pd*stationery.R[2]; v = px*stationery.N[0]+pd*stationery.N[2]
