@@ -138,7 +138,7 @@ def _(p, far):
     def coat(seed, tone, chip):
         a = np.asarray(paint(tone, seed, 512, streak=.12, rust=0, dirt=.35, edge=.08, fade=.22), float); rng = np.random.default_rng(seed); grain = noise(512, 512, 3, rng) * .5 + np.asarray(Image.fromarray((rng.random((90, 6)) * 255).astype(np.uint8)).resize((512, 512), Image.BICUBIC), float) / 510
         a *= (.88 + .24 * grain)[..., None]; bare = np.clip((noise(512, 512, 34, rng) * .55 + grain * .5 - chip) * 14, 0, 1)[..., None]; return Image.fromarray((a * (1 - bare) + np.array([128, 110, 98]) * bare).clip(0, 255).astype(np.uint8))
-    p.mat('slat', '#ffffff', .7, tex=coat(1751, '#b98279', .74)); p.mat('leg', '#ffffff', .75, tex=coat(1752, '#ab7a71', .70)); p.mat('bolt', '#6f6a66', .5, .4)
+    p.mat('slat', '#ffffff', .7, tex=coat(1751, '#a3695f', .74)); p.mat('leg', '#ffffff', .75, tex=coat(1752, '#966259', .70)); p.mat('bolt', '#6f6a66', .5, .4)
     for i in range(5): y = -.235 + i * .098; z = .418 + (.006 if i in (0, 4) else 0) - .012 * i / 4; p.rbox('slat', -.90, .90, y - .040, y + .040, z - .016, z + .016, r=.008, seg=s)
     for i in range(4):
         with p.at(0, .222 + i * .030, .500 + i * .088, pitch=-17): p.rbox('slat', -.90, .90, -.014, .014, -.036, .036, r=.007, seg=s)
@@ -153,7 +153,7 @@ def _(p, far):
 def _(p, far):
     p.far = far
     def go(d, k):
-        d.rectangle([0, 0, 460 * k, 720 * k], fill='#8f8d85'); word(d, k, '線路に', 230, 130, 96, '#5f4f4a', 1); word(d, k, '入らないで', 230, 250, 78, '#5f4f4a', 1, wide=380); d.ellipse([130 * k, 350 * k, 330 * k, 550 * k], outline='#7d4a42', width=22 * k); d.line([(160 * k, 380 * k), (300 * k, 520 * k)], fill='#7d4a42', width=20 * k); [d.rectangle([80 * k, (600 + i * 30) * k, (380 - i * 70) * k, (610 + i * 30) * k], fill='#74726b') for i in range(2)]
+        d.rectangle([0, 0, 460 * k, 720 * k], fill='#7a7870'); word(d, k, '線路に', 230, 130, 96, '#40332f', 1); word(d, k, '入らないで', 230, 250, 78, '#40332f', 1, wide=380); d.ellipse([130 * k, 350 * k, 330 * k, 550 * k], outline='#6e3029', width=22 * k); d.line([(160 * k, 380 * k), (300 * k, 520 * k)], fill='#6e3029', width=20 * k); [d.rectangle([80 * k, (600 + i * 30) * k, (380 - i * 70) * k, (610 + i * 30) * k], fill='#74726b') for i in range(2)]
     board(p, 'face', (460, 720), go, 1761, .28, .50, .28); p.mat('back', '#ffffff', .8, tex=paint('#6d685d', 1762, 256, streak=.4, dirt=.6, rust=.1)); p.mat('wood', '#ffffff', .9, tex=paint('#5b4f41', 1763, 128, streak=.3, dirt=.5))
     with p.at(0, 0, 0, pitch=-16, roll=4):
         panel(p, far, rounded([(-.23, .08), (.23, .08), (.23, .82), (-.23, .82)], .03, 2 if far else 5), -.008, .008, 'face', 'back')
