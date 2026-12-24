@@ -47,6 +47,7 @@ func build() -> bool:
 		if relief:
 			channel.set_shader_parameter("relief",relief)
 		plane.material = channel
+		water.name = "Sea"
 		water.mesh = plane
 		water.layers = HareCover.SEA
 		water.position = Vector3(175,0.25,400)
