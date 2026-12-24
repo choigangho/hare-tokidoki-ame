@@ -119,16 +119,22 @@ def _(p, far):
         p.add('orange', V, F, UV, smooth=False)
 
 
-@prop('school_black_drain', '석축에 붙은 검은 주철 빗물관. 길이 4.7 m(위로), 지름 0.12 m. 이음 고리 여덟, 아래 끝은 녹슬어 벌어졌다')
+@prop('school_black_drain', '석축에 붙은 검은 주철 빗물관. 지름 0.12 m. 2.4 m 높이에서 앞으로 36도 꺾여 2.5 m 더 오른다. 아래 끝은 녹슬어 벌어졌다')
 def _(p, far):
     n = 12 if far else 34; m = 5 if far else 10; r = .058; y = -.10; p.mat('pipe', '#ffffff', .42, .05, tex=paint('#2e2c2d', 1041, 512, streak=.45, rust=.22, dirt=.5, fade=.10)); p.mat('rust', '#ffffff', .95, .1, tex=paint('#40342d', 1042, 256, rust=.9, dirt=.5), double=True); p.mat('tag', '#a99a5e', .7)
-    p.lathe_at('pipe', 0, y, .34, [(r, 0), (r, 4.36)], n)
-    for z in (.36, .98, 1.52, 2.14, 2.70, 3.30, 3.88, 4.46): p.lathe_at('pipe', 0, y, z, [(r, 0), (r + .010, .004), (r + .013, .012), (r + .013, .040), (r + .009, .050), (r, .053)], n)
+    T = math.radians(36.4); B = 2.40; L = 2.50; p.path('pipe', [(0, y, .34), (0, y, B), (0, y - L * math.sin(T), B + L * math.cos(T))], r, n=n, bend=.16)
+    ring = [(r, 0), (r + .010, .004), (r + .013, .012), (r + .013, .040), (r + .009, .050), (r, .053)]
+    for z in (.36, .98, 1.52, 2.14): p.lathe_at('pipe', 0, y, z, ring, n)
+    with p.at(0, y, B, pitch=36.4):
+        for z in (.20, .82, 1.42, 2.02, 2.44): p.lathe('pipe', [(a, z + b) for a, b in ring], n=n)
+        for z in (.55, 1.75):
+            for x in (-1, 1): p.path('rust', [(x * (r + .001), -.01, z), (x * (r + .016), .02, z), (x * (r + .016), .15, z)], .006, n=m, bend=.012)
+            p.lathe('rust', [(r + .0005, z - .012), (r + .005, z - .012), (r + .005, z + .012), (r + .0005, z + .012)], n=n)
     # 벌어진 밑동
     rows = []
-    for z, k, d in ((.0, 1.28, .014), (.06, 1.20, .010), (.16, 1.06, .004), (.34, 1.0, 0)): rows.append(np.array([(r * k * math.cos(a) + d * math.sin(5 * a), y + r * k * math.sin(a) + d * math.cos(4 * a), z + (.05 * math.sin(3 * a) + .03 * math.sin(7 * a) if z == 0 else 0)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]))
+    for z, k, d in ((.0, 1.28, .014), (.06, 1.20, .010), (.16, 1.06, .004), (.34, 1.0, 0)): rows.append(np.array([(r * k * math.cos(a) + d * math.sin(5 * a), y + r * k * math.sin(a) + d * math.cos(4 * a), z + (.022 * math.sin(3 * a) + .012 * math.sin(7 * a) if z == 0 else 0)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]))
     p.loft('rust', rows, caps=False)
-    for z in (1.25, 3.05, 4.15):
+    for z in (1.25,):
         for x in (-1, 1): p.path('rust', [(x * (r + .001), y - .01, z), (x * (r + .016), y + .02, z), (x * (r + .016), .05, z)], .006, n=m, bend=.012)
         p.lathe_at('rust', 0, y, z - .012, [(r + .0005, 0), (r + .005, 0), (r + .005, .024), (r + .0005, .024)], n)
     p.rbox('tag', -.014, .014, y - r - .002, y - r + .004, .86, .884, r=.001, seg=1)
@@ -164,7 +170,7 @@ def _(p, far):
     n = 230 if far else 1350; k = 0
     while k < n:
         u = rng.normal(size=3); u /= np.linalg.norm(u); c = u * np.array((.74, .34, .56)) * (1 + .34 * math.sin(5 * u[0] + 2) * math.cos(4 * u[2] + u[1])) * rng.uniform(.45, 1.04) + Z * .76
-        if c[2] < .22 + .12 * math.sin(c[0] * 9) or rng.random() < .10 + .18 * (math.sin(c[0] * 11 + c[2] * 7) > .75): continue
+        if c[2] < .12 + .12 * math.sin(c[0] * 9) or rng.random() < .10 + .18 * (math.sin(c[0] * 11 + c[2] * 7) > .75): continue
         k += 1; w = u + Z * .35 + rng.normal(size=3) * .45; q.leaf(c, w, Z + rng.normal(size=3) * .4, (.150 if far else .102) * rng.uniform(.75, 1.2), (.092 if far else .058), .5, .30, int(rng.choice((4, 4, 4, 0, 4, 6))), 0, 'broad', 2)
         if not far and k % 9 == 0: b = c * .75 + Z * .19; q.stem([b, c], .004, col=2)
     for i in range(5 if far else 15):

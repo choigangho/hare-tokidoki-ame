@@ -37,8 +37,8 @@ func build(height: Callable) -> void:
 	for node in steel.get_children():
 		var paint := (node as MeshInstance3D).material_override as StandardMaterial3D if node is MeshInstance3D else null
 		if paint:
-			paint.metallic = .30
-			paint.roughness = .42
+			paint.metallic = .45
+			paint.roughness = .34
 	marks.finish()
 
 # SchoolPass.gd의 spot과 같다. up에서 오른쪽으로 d만큼 옮긴 자리다.
@@ -59,7 +59,7 @@ func rail(points: Array) -> void:
 		var line := []
 		for p: Vector3 in points:
 			line.append(p+Vector3.UP*h)
-		steel.pipe(line,.0235,"c4c2ba",false,16)
+		steel.pipe(line,.0235,"b9b8b2",false,16)
 		for i in points.size()-1:
 			var a: Vector3 = line[i]
 			var c: Vector3 = line[i+1]
@@ -82,7 +82,7 @@ func rails() -> void:
 	rail([spot(Pass.FORK_FOOT,Pass.FORK_UP,.9,.92,21.95),spot(Pass.FORK_FOOT,Pass.FORK_UP,1.9,.92,22.45),spot(Pass.FORK_FOOT,Pass.FORK_UP,2.9,.92,22.72)])
 	# 갈림 모퉁이 난간에 묶어 둔 철판
 	var out := Vector3(Pass.RAMP_UP.y,0,Pass.RAMP_UP.x)
-	gear.put("school_rust_sign",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)),from.lerp(to,.15)+Vector3.UP*.12+out*.045))
+	gear.put("school_rust_sign",Transform3D(Basis(Vector3.UP,atan2(out.x,out.z)),from.lerp(to,.15)+Vector3.UP*.14+out*.105))
 
 func lane_level(north: float) -> float:
 	for i in Pass.LANE.size()-1:
@@ -157,29 +157,25 @@ func yard_net() -> void:
 	gear.put("ac_round",Transform3D(Basis(Vector3.UP,PI*.5),Vector3(240.15,23.275,-181.55)))
 	gear.put("school_yard_cabinet",Transform3D(Basis(Vector3.UP,PI*.5+.17),Vector3(240.45,23.2,-179.35)))
 
-# 돌면을 따라 비스듬히 내려오는 검은 관(N111 h270·h315)
+# 교사 벽 밑의 콘크리트를 타고 내려와 돌면에 붙는 검은 관(N111 h270·h315)
 func wall_drain() -> void:
 	var ruler := Tile.new()
 	# 돌면을 재는 함수는 형제 노드에서 벽을 찾는다.
 	get_parent().add_child(ruler)
 	var out := Vector3(Pass.STAIR_SIDE.x,0,-Pass.STAIR_SIDE.y)
-	const TALL := 4.7
-	var foot := Vector3(241.05,18.16,-175.42)
-	var head := Vector3(240.95,18.16+TALL,-174.72)
-	var line := func(t: float) -> Vector3: return foot.lerp(head,t)
+	var foot := Vector3(241.0,18.48,-175.42)
+	var bend := Vector3(241.0,20.86,-175.10)
 	var face := func(t: float) -> Vector3:
-		var p: Vector3 = line.call(t)
-		return ruler.stone("PassStoneWest",p+out*1.4,-out,p-out*.1*TALL*t)
-	var low: Vector3 = face.call(.06)
-	var high: Vector3 = face.call(.92)
-	var up := low.direction_to(high)
+		var p := foot.lerp(bend,t)
+		return ruler.stone("StepStoneWest",p+out*2.,-out,p-out*.4)
+	var low: Vector3 = face.call(0.)
+	var high: Vector3 = face.call(1.)
 	var push := 0.
 	for i in 25:
-		var t := lerpf(.06,.92,i/24.)
-		var hit: Vector3 = face.call(t)
-		push = maxf(push,(hit-(low+(high-low)*(t-.06)/.86)).dot(out))
+		push = maxf(push,((face.call(i/24.) as Vector3)-low.lerp(high,i/24.)).dot(out))
+	var up := low.direction_to(high)
 	var side := up.cross(out).normalized()
-	gear.put("school_black_drain",Transform3D(Basis(side,up,side.cross(up)),low-up*.28+out*(push-.03)))
+	gear.put("school_black_drain",Transform3D(Basis(side,up,side.cross(up)),low+out*(push-.03)))
 	ruler.free()
 
 # 갈림길의 돌기둥과 쇠 격자
@@ -210,12 +206,12 @@ func gym_wall() -> void:
 	for i in 2:
 		gear.wire(hook*Vector3(-.13+.13*i,.05,.15),door_side+Vector3(0,-.05*i,0),.22+.08*i,.007)
 
-# 출입구 옆: 접속 상자와 관, 교사 기둥을 타고 내려오는 홈통
+# 출입구 옆: 접속 상자와 관, 바깥 모서리를 타고 내려오는 홈통
 func door() -> void:
 	var front := facade(Pass.DOOR_AT,Pass.DOOR_X)
-	gear.put("school_door_wiring",front*Transform3D(Basis.IDENTITY,Vector3(1.40,21.18,.10)))
-	var turn := Basis(Vector3.UP,PI+.10)
-	gear.put("school_kink_spout",Transform3D(turn,Vector3(243.62,17.62,-169.2)+turn*Vector3(.08,0,.21)))
+	gear.put("school_door_wiring",front*Transform3D(Basis.IDENTITY,Vector3(1.40,21.18,.20)))
+	gear.put("school_kink_spout",front*Transform3D(Basis.IDENTITY,Vector3(1.80,17.62,.06)))
+	gear.pipe([front*Vector3(1.80,21.80,.15),front*Vector3(1.80,26.25,.15)],.05,"7f8795",true,16)
 
 # 계단 아래 체육관 북쪽 벽 밑의 실외기와 흰 배관(N102 h135)
 func gully() -> void:
