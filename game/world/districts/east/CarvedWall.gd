@@ -216,7 +216,12 @@ func mixed(size: float,corners := [],gap := .005,bulge := .040,top_band := .20) 
 			shapes = left
 		for shape: PackedVector2Array in shapes:
 			for inner: PackedVector2Array in Geometry2D.offset_polygon(shape,-gap,Geometry2D.JOIN_MITER):
-				stone(inner,bulge)
+				# 모서리돌 옆에 남는 부스러기는 돌로 세우지 않고 틈으로 둔다.
+				var area := 0.
+				for n in inner.size():
+					area += inner[n].cross(inner[(n+1)%inner.size()])*.5
+				if absf(area)>.012:
+					stone(inner,bulge)
 
 # 모서리에 물리는 큰 돌을 놓고 그 자리를 돌려준다.
 func quoins(corners: Array,gap: float,bulge: float) -> Array[Rect2]:

@@ -339,9 +339,9 @@ func exit_walls() -> void:
 # 가늘고 붉은 기가 도는 쇠 손잡이. 위에서는 한 번 굽어 기둥이 된다.
 func exit_rail() -> void:
 	var end := .45+COUNT*RUN
-	var top := Vector3(.36,TOP+.90,.62)
-	var foot := Vector3(end-.10,LOW+.98,.62)
-	pipe_at([Vector3(.36,TOP+.02,.62),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,.62)],.021,RAIL)
+	var top := Vector3(.36,TOP+.90,.45)
+	var foot := Vector3(end-.10,LOW+.98,.45)
+	pipe_at([Vector3(.36,TOP+.02,.45),top+Vector3.DOWN*.06,top+Vector3(.05,-.01,0),foot,foot+Vector3(.05,-.07,0),Vector3(end-.05,LOW-.02,.45)],.021,RAIL)
 	for t: float in [.28,.62]:
 		var p := top.lerp(foot,t)
 		pipe_at([p,Vector3(p.x,p.y-.95,p.z)],.018,RAIL)
@@ -577,10 +577,10 @@ void fragment() {
 	float seam = 1.-smoothstep(gap,gap+.0022+px,min(e.x,e.y));
 	float fine = texture(grain,UV*1.9+luck).r;
 	float broad = noise(UV*.8)*.6+noise(UV*2.7)*.4;
-	vec3 col = mix(vec3(.235,.238,.240),vec3(.300,.298,.290),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
-	col = mix(col,vec3(.36,.355,.335),.35*step(.93,luck));
+	vec3 col = mix(vec3(.176,.184,.192),vec3(.236,.240,.240),luck*.6+.4*broad)*(.86+1.0*(fine-.19));
+	col = mix(col,vec3(.30,.30,.29),.35*step(.93,luck));
 	float grime = clamp(COLOR.r*(.5+noise(UV*6.))+.35*smoothstep(.55,.85,broad),0.,1.);
-	col = mix(col,vec3(.105,.108,.080),grime*.62);
+	col = mix(col,vec3(.105,.108,.080),grime*.70);
 	col = mix(col,mix(vec3(.085,.082,.072),vec3(.075,.095,.040),smoothstep(.45,.7,noise(UV*1.7+5.))*COLOR.r),mix(.30,.85,near)*seam);
 	ALBEDO = col;
 	ROUGHNESS = .84;
