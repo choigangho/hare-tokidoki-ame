@@ -10,14 +10,20 @@ const KINDS := {
 	"cloudy":{"air":1,"wind":1.9,"from":25.,"gust":.45},
 	"drizzle":{"air":2,"wind":1.5,"from":30.,"gust":.4,"pour":[.04,.2]},
 	"baiu":{"air":2,"wind":2.4,"from":60.,"gust":.7,"pour":[.25,.75]},
-	"shower":{"air":2,"wind":4.5,"from":250.,"gust":.8,"pour":[.0,1.]},
-	"typhoon":{"air":2,"wind":9.0,"from":90.,"gust":.8,"pour":[.35,1.]},
+	"shower":{"air":5,"wind":4.5,"from":250.,"gust":.8,"pour":[.0,1.]},
+	"typhoon":{"air":6,"wind":9.0,"from":90.,"gust":.8,"pour":[.35,1.]},
 	"after":{"air":3,"wind":2.6,"from":235.,"gust":.5},
 	# 해 질 녘에는 바닷바람과 산바람이 바뀌며 바람이 멎는다(夕凪).
 	"dusk":{"air":4,"wind":.8,"from":190.,"gust":.4},
+	# 밤과 새벽에는 산에서 바다로 약한 바람이 불고, 아침에 바뀌며 잠깐 멎는다(朝凪).
+	"dawn":{"air":7,"wind":1.2,"from":25.,"gust":.4},
+	"morning":{"air":8,"wind":1.0,"from":25.,"gust":.4},
+	"night":{"air":9,"wind":1.4,"from":20.,"gust":.4},
+	# 해무는 바람이 약할 때 남쪽 바다에서 밀려온다.
+	"fog":{"air":10,"wind":.5,"from":200.,"gust":.3},
 }
 # 옛 번호(맑음, 흐림, 비, 갠 뒤, 저녁)로 부를 때의 날씨
-const PLAIN := ["clear","cloudy","baiu","after","dusk"]
+const PLAIN := ["clear","cloudy","baiu","after","dusk","shower","typhoon","dawn","morning","night","fog","dusk"]
 const RAINS := ["drizzle","baiu","shower","typhoon"]
 # 빗방울 무늬가 이어지는 거리. 셰이더의 상자 폭(22m)과 그 절반이 모두 나누어떨어져야 한다.
 const WRAP := 44.
