@@ -36,6 +36,8 @@ class Room:
         self.spin = np.eye(3)
         self.object = 'room'
         self.thin = False
+        self.decal = False   # 테이프나 글씨처럼 면에 딱 붙은 것. 밑의 면에 그늘을 지우지 않는다
+        self.wear = 0.       # 낡은 정도 0~1. 꼭짓점 색의 알파에 담겨 셰이더가 때와 벗겨진 칠을 그린다
         self.recent = []     # 상자 하나가 막 만든 면들
 
     # 가구를 만들 자리를 옮긴다. with room.place(...): 안에서는 가구 기준 좌표를 쓴다.
@@ -50,23 +52,35 @@ class Room:
                 room.at,room.spin = spot.old
         return Spot()
 
+    def old(self,wear):
+        """with r.old(.5): 안에서 만든 것은 그만큼 낡아 보인다."""
+        room = self
+        class Spell:
+            def __enter__(spell): spell.was = room.wear; room.wear = wear
+            def __exit__(spell,*_): room.wear = spell.was
+        return Spell()
+
     def solid(self,x0,z0,x1,z1):
         p = np.array([[x,0,z] for x in (x0,x1) for z in (z0,z1)])@self.spin.T+self.at
         self.solids.append([*p[:,[0,2]].min(0).round(3).tolist(),*p[:,[0,2]].max(0).round(3).tolist(),*(self.level or ())])
 
-    def grid(self,mat,p,n,uv,tint,density=1.,size=None,chart=True):
-        """p[행][열] 격자. 바깥쪽에서 볼 때 열은 오른쪽, 행은 위쪽."""
+    def grid(self,mat,p,n,uv,tint,density=1.,size=None,shade=None,wear=None,least=2):
+        """p[행][열] 격자. 바깥쪽에서 볼 때 열은 오른쪽, 행은 위쪽. shade 와 wear 는 점마다의 밝기(색)와 낡은 정도."""
         p = np.asarray(p,float)@self.spin.T+self.at
         n = np.asarray(n,float)@self.spin.T
         rows,cols = p.shape[:2]
         if size is None:
             size = (np.linalg.norm(np.diff(p,axis=1),axis=2).sum(1).max(),np.linalg.norm(np.diff(p,axis=0),axis=2).sum(0).max())
         w,h = [int(np.clip(np.ceil(s*DENSITY*density)+1,2,420)) for s in size]
+        w = max(w,least)
         part = self.parts.setdefault((self.object,mat),dict(p=[],n=[],uv=[],c=[],t=[],m=[],count=0))
         base = part['count']
-        color = np.broadcast_to(linear(tint),(rows*cols,3))
+        color = np.empty((rows*cols,4)); color[:,:3] = linear(tint); color[:,3] = self.wear if wear is None else np.asarray(wear,float).ravel()
+        if shade is not None:
+            shade = np.asarray(shade,float); color[:,:3] *= shade.reshape(rows*cols,-1) if shade.ndim else shade
+        color = color.clip(0,1)
         j,i = np.mgrid[0:rows,0:cols]
-        self.charts.append(dict(w=w,h=h,p=p,n=n,thin=self.thin,key=(self.object,mat),
+        self.charts.append(dict(w=w,h=h,p=p,n=n,thin=self.thin,decal=self.decal,key=(self.object,mat),
                                 base=base,st=np.stack([i/max(cols-1,1),j/max(rows-1,1)],-1).reshape(-1,2)))
         part['p'].append(p.reshape(-1,3)); part['n'].append(n.reshape(-1,3)); part['uv'].append(np.asarray(uv,float).reshape(-1,2))
         part['c'].append(color); part['m'].append(np.full(rows*cols,len(self.charts)-1))
@@ -92,6 +106,15 @@ class Room:
             u0,v0,u1,v1 = uv          # 그림의 왼쪽 위 → 오른쪽 아래
             uv = [[(u0,v1),(u1,v1)],[(u0,v0),(u1,v0)]]
         self.grid(mat,p,np.broadcast_to(n,(2,2,3)),uv,tint,density)
+
+    def rough(self,mat,o,du,dv,tint,dirt,step=.12,density=1.,shift=(0.,0.)):
+        """때가 낀 넓은 면. dirt(방 안 좌표) 가 점마다 (색 배율, 낡은 정도)를 준다."""
+        o,du,dv = (np.asarray(v,float) for v in (o,du,dv)); a,b = np.linalg.norm(du),np.linalg.norm(dv); n = np.cross(du,dv); n /= np.linalg.norm(n)
+        if mat in FLAT:
+            o,du,dv,shift = o-du/a*LAP-dv/b*LAP,du*(1+2*LAP/a),dv*(1+2*LAP/b),(shift[0]-LAP,shift[1]-LAP); a,b = a+2*LAP,b+2*LAP
+        s,t = np.meshgrid(np.linspace(0,1,int(np.ceil(a/step))+1),np.linspace(0,1,int(np.ceil(b/step))+1)); p = o+s[...,None]*du+t[...,None]*dv
+        shade,wear = dirt(p@self.spin.T+self.at)
+        self.grid(mat,p,np.broadcast_to(n,p.shape),np.stack([shift[0]+s*a,shift[1]+t*b],-1),tint,density,shade=shade,wear=wear)
 
     def box(self,mat,x,y,z,w,h,d,tint='ffffff',bevel=.004,skip='',density=1.,grain='x'):
         """가운데 x,z 와 바닥 y, 크기 w,h,d. skip 에 적은 면(x X y Y z Z, 소문자가 작은 쪽)은 만들지 않는다."""
@@ -184,7 +207,8 @@ class Room:
             ring.append(p+d*k); norm.append(d)
         run = np.r_[0,np.linalg.norm(np.diff(pts,axis=0),axis=1).cumsum()]
         uv = np.stack(np.broadcast_arrays(run[:,None],a[None]*r.mean()),-1)
-        self.grid(mat,ring,norm,uv,tint,density)
+        # 가는 관도 둘레를 여섯 칸은 잰다. 두 칸이면 한쪽 빛만 담겨 반쪽이 까맣다.
+        self.grid(mat,ring,norm,uv,tint,density,least=6)
         if caps:
             for i,s in ((0,-1),(-1,1)):
                 self.disc(mat,pts[i],way[i]*s,r[i],tint,seg)
@@ -276,7 +300,7 @@ class Room:
             prims = []
             for (obj,mat),q in self.parts.items():
                 if obj!=name: continue
-                color = np.c_[np.sqrt(q['c'])*255,np.full(len(q['c']),255)].round().astype('u1')
+                color = np.c_[np.sqrt(q['c'][:,:3])*255,(1-q['c'][:,3])*255].round().astype('u1')
                 prims.append(dict(attributes=dict(POSITION=add(q['p'].astype('<f4'),5126,'VEC3',34962),NORMAL=add(q['n'].astype('<f4'),5126,'VEC3',34962),
                     TEXCOORD_0=add(q['uv'].astype('<f4'),5126,'VEC2',34962),TEXCOORD_1=add(q['uv2'].astype('<f4'),5126,'VEC2',34962),
                     COLOR_0=add(color,5121,'VEC4',34962,True)),

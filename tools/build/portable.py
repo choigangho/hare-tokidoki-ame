@@ -71,6 +71,9 @@ def listed():
     yield project/'assets/textures/gen/finish_detail.png'
     yield project/'assets/textures/gen/finish_grain.png'
     yield project/'assets/textures/gen/surface_marks.png'
+    # 낡은 석축의 화강암 알갱이(StoneFace.gd)
+    for channel in ('Color','NormalGL'):
+        yield project/'assets/textures/gen'/f'gravel_{channel}.png'
     # BackLane.gd의 벽과 바닥
     for key in ('p_kakunami','p_siding_wood','p_wood_fade','p_siding_rib','p_mortar_spray','p_mortar_old','p_tw_n45_akacha','paving','p_conc_broom'):
         for channel in ('Color','NormalGL'):
@@ -80,7 +83,7 @@ def listed():
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # 골목 석축과 모서리돌, TeaLane.gd의 문 유리(tools/world/lane_skins.py)
-    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_stone_aged','p_conc_streaked','p_asphalt_worn','p_glass_leaf'):
+    for key in ('p_stone_yatsumi','p_stone_ishigaki','p_stone_quoin','p_block_stained','p_fence_rust','p_bank_mortar','p_stone_aged','p_stone_grain','p_conc_pebbled','p_conc_streaked','p_asphalt_worn','p_glass_leaf'):
         for channel in ('Color','NormalGL'):
             yield project/'assets/textures/gen'/f'{key}_{channel}.png'
     # ShopKit.gd의 타일과 모르타르

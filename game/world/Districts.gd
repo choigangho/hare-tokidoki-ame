@@ -270,6 +270,9 @@ func plant_groups(trees: Array) -> void:
 		if is_finite(preload("res://world/districts/hillside/Overlook.gd").floor_at(Vector2(p.x,p.z))):
 			continue
 		var species: String = tree[0]
+		# 학교 뒤 담 위의 울타리는 PassProps.gd의 동백이 대신한다.
+		if species=="shrub" and p.x>239.9 and p.x<241.1 and p.z<-179.2 and p.z>-185.6:
+			continue
 		if species=="kusu":
 			camphors.append(p)
 		# F6 윗계단 양옆 감나무의 가지가 보행 높이를 침범하지 않도록 옮긴다.

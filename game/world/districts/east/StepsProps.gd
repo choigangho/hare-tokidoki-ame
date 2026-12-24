@@ -38,10 +38,10 @@ func board_corner() -> void:
 	var board := stand("board_map",Vector3(239.72,foot.y,-134.92),.5)
 	for x: float in [-.93,-.31,.31,.93]:
 		feet.append(board*Vector3(x,0,0))
-	var phone := ground(239.92,-134.28,11.5)
+	var phone := ground(239.66,-134.14,11.5)
 	stand("phone_box",phone,.5)
 	feet.append(phone)
-	var post := ground(239.50,-133.86,11.5)
+	var post := ground(239.32,-133.70,11.5)
 	stand("post_route",post,.5)
 	feet.append(post)
 	var bed := stand("bed_block",ground(240.75,-136.2,11.6)*Vector3(1,1,0)+Vector3(-.66,0,-136.45),1.29)
@@ -64,8 +64,21 @@ func road_side() -> void:
 	var guide := ground(235.6,-126.35,11.2)
 	stand("post_guide",guide,0.)
 	feet.append(guide)
-	stand("manhole",ground(236.0,-128.45,11.15),.4)
-	stand("manhole_plain",ground(236.75,-127.35,11.1),.1)
+	lid("manhole",236.0,-128.45,.4)
+	lid("manhole_plain",236.75,-127.35,.1)
+
+# 맨홀 뚜껑을 길의 기울기에 맞춰 눕힌다. 울퉁불퉁한 곳에서도 테두리가 묻히지 않게 가장 높은 쪽에 맞춘다.
+func lid(key: String,x: float,z: float,yaw: float) -> void:
+	const R := .33
+	var mid := ground(x,z,11.15)
+	var e := ground(x+R,z,mid.y)
+	var w := ground(x-R,z,mid.y)
+	var s := ground(x,z+R,mid.y)
+	var n := ground(x,z-R,mid.y)
+	var up := (s-n).cross(e-w).normalized()
+	var high := maxf(mid.y,maxf((e.y+w.y)*.5,(s.y+n.y)*.5))
+	var turn := Basis(Quaternion(Vector3.UP,up))*Basis(Vector3.UP,yaw)
+	gear.put(key,Transform3D(turn,Vector3(x,high+.006,z)))
 
 # 길가의 가는 전봇대는 SchoolLine.gd의 전선이 끝나는 기둥이다. 버팀 기둥으로 밀고 석축 위 전봇대로 전선을 넘긴다.
 func poles() -> void:
@@ -102,7 +115,7 @@ func cycles() -> void:
 	for i in 6:
 		var p := house*Vector3(9.5+i*.52,0,.92)
 		var foot := ground(p.x,p.z,12.8)
-		stand("bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
+		stand("school_bike_child" if i==2 else "bike_city" if i%3 else "bike_sport",foot+Vector3.UP*.03,angle+.62+.05*sin(i*3.1),tints[i])
 		feet.append(foot)
 	for i in 2:
 		var foot := ground(242.75-.05*i,-153.4-i*.75,14.7)

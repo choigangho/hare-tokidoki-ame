@@ -349,6 +349,52 @@ def lobby(r,at):
     r.level = None
 
 
+def racket(r,x,y,tint):
+    """벽에 건 배드민턴 채. 머리가 위로 간다."""
+    a = np.linspace(0,2*np.pi,25); r.tube('steel',np.stack([x+.102*np.sin(a),y+.125*np.cos(a),0*a+.045],1),.0055,tint,7)
+    for q in np.linspace(-.075,.075,7): h = .125*np.sqrt(1-(q/.102)**2); r.tube('paint',[(x+q,y-h,.045),(x+q,y+h,.045)],.0011,'e8e6da',4)
+    for q in np.linspace(-.095,.095,8): w = .102*np.sqrt(1-(q/.125)**2); r.tube('paint',[(x-w,y+q,.045),(x+w,y+q,.045)],.0011,'e8e6da',4)
+    r.tube('steel',[(x,y-.125,.045),(x,y-.36,.045)],.0042,'a9aca8',7); r.tube('leather',[(x,y-.36,.045),(x,y-.54,.045)],.0125,'2a2c2c',9,caps=True)
+
+
+def hung(r):
+    """창고 벽에 걸고 얹은 것"""
+    z0 = SPLIT+.12; g = np.random.default_rng(19)
+    # 뜀틀 뒤 벽: 채 여섯과 셔틀콕 통
+    with r.place(-2.55,0,z0,0):
+        r.box('wood',0,1.70,.014,1.40,.07,.028,'9a7a50',.004,'z')
+        for k in range(6):
+            x = -.58+.232*k; [r.tube('metal',[(x+s*.030,1.735,.02),(x+s*.030,1.742,.075)],.004,IRON,6,caps=True) for s in (-1,1)]; racket(r,x,1.875,['8a4038','4f7f9c','d8d4c4','8a4038','4f8a62','4f7f9c'][k])
+    # 서쪽 벽의 긴 선반: 바구니, 접은 조끼, 말아 둔 그물, 확성기
+    with r.place(WEST,0,15.95,90):
+        r.box('worn',0,2.16,.20,3.50,.028,.40,'a4845a',.004,'z')
+        for q in (-1.6,-.55,.55,1.6): r.box('metal',q,1.92,.010,.032,.24,.016,IRON,.002); r.tube('metal',[(q,1.93,.02),(q,2.15,.34)],.009,IRON,7)
+        for q,t in ((-1.40,'5f8fa6'),(-.93,'c9b04a')):          # 플라스틱 바구니
+            for sx in (-1,1): r.box('vinyl',q+sx*.205,2.188,.20,.012,.20,.30,t,.004,'y')
+            for sz in (-1,1): r.box('vinyl',q,2.188,.20+sz*.15,.41,.20,.012,t,.004,'y')
+            r.box('vinyl',q,2.188,.20,.41,.010,.30,t,.002,'y'); r.box('vinyl',q,2.375,.357,.43,.020,.016,t,.004)
+            for k in range(7): ball(r,q-.13+.13*(k%3)+g.uniform(-.01,.01),2.20+.075*(k//3),.11+.12*((k//2)%2)+g.uniform(-.02,.02),['d8dc7a','e6e2d4'][q<-1],.062,'b9b890')
+        for j,(q,t) in enumerate(((-.42,'c5562e'),(-.08,'4f7f9c'))):     # 색 조끼
+            for k in range(6): r.box('cloth',q+g.uniform(-.008,.008),2.188+.024*k,.20,.27,.023,.30,t if k%2 else ('d0683e' if j==0 else '5d8dab'),.009)
+        for k,(q,y) in enumerate(((.30,2.27),(.47,2.27),(.385,2.415))):         # 말아 둔 그물
+            r.tube('cloth',[(q,y,.02),(q,y,.38)],.082,['3c5148','2f3f52','3c5148'][k],18,caps=True)
+            for d in (.10,.30): r.tube('cloth',[(q,y,d-.012),(q,y,d+.012)],.0845,'d8d4c4',18)
+        with r.place(.88,2.188,.20,25): r.tube('vinyl',[(-.02,.10,-.11),(-.02,.10,.0),(-.02,.10,.12),(-.02,.10,.15)],[.035,.045,.098,.104],'e6e2d4',22); r.tube('vinyl',[(-.02,.10,-.13),(-.02,.10,-.10)],.030,'c5562e',16,caps=True); r.box('vinyl',-.02,.0,-.04,.035,.075,.05,'2a2c2c',.008)
+        r.box('card',1.36,2.188,.20,.46,.28,.32,'b08d5e',.006,'y'); r.decal = True; r.face('paper',(1.337,2.36,.3615),(.046,0,0),(0,.105,0),'c8b07a'); r.face('paper',(1.32,2.29,.3615),(.08,0,0),(0,.022,0),'2a2119'); r.decal = False
+    # 줄넘기 다발
+    with r.place(WEST,0,14.72,90):
+        r.box('wood',0,1.66,.012,.62,.07,.024,'9a7a50',.004,'z')
+        for k in range(5):
+            x = -.24+.12*k; r.tube('metal',[(x,1.69,.02),(x,1.70,.075)],.005,IRON,6,caps=True); t = ['c5562e','4f7f9c','d2b23a','4f8a62','d8d4c4'][k]
+            for j in range(2): a = np.linspace(0,2*np.pi,17); d = .30-.05*j; r.tube('vinyl',np.stack([x+(.030-.008*j)*np.sin(a),1.69-d*(1-np.cos(a))/2,.050+.012*j+.010*np.sin(2*a)],1),.0045,t,6)
+            for j in (-1,1): r.tube('vinyl',[(x+j*.012,1.40,.075),(x+j*.018,1.27,.078)],.0105,'e6e2d4' if k%2 else '2a2c2c',9,caps=True)
+    # 창 옆에 세운 마루 걸레 둘
+    for k,x in enumerate((-1.62,-1.36)):
+        r.tube('wood',[(x,.07,WIDE-.24),(x+.03,1.42,WIDE-.035)],.013,'c09a68',9,caps=True); r.box('wood',x,.045,WIDE-.24,.21,.03,.10,'8a5a34',.006)
+        for j in range(15): q = x-.105+.015*j; r.tube('cloth',[(q,.055,WIDE-.24),(q+g.uniform(-.005,.005),.030,WIDE-.315),(q+g.uniform(-.012,.012),.007,WIDE-.36-g.uniform(0,.03))],.0085,['cfcabb','bdb7a6','d9d5c8'][j%3],5)
+    r.solid(-1.75,WIDE-.36,-1.24,WIDE)
+
+
 def store(r,at):
     r.level = (-.5,2.)
     w = IN-WEST; z0 = SPLIT+.12
@@ -381,6 +427,7 @@ def store(r,at):
     # 벽에 건 고리와 줄
     for k,t in enumerate(('c5562e','4f7f9c','d2b23a','4f8a62')):
         a = np.linspace(0,2*np.pi,25); r.tube('vinyl',np.stack([0*a+WEST+.05+.03*k,1.72-.02*k+.36*np.sin(a),15.75+.36*np.cos(a)],1),.011,t,6)
+    hung(r)
     r.level = None
 
 

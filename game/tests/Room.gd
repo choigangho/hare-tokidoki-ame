@@ -41,6 +41,14 @@ const VIEWS := {
 		through=[Vector3(4.2,1.56,4.6),Vector3(3.6,1.4,.0)],
 		store=[Vector3(4.6,1.56,8.9),Vector3(3.0,1.15,6.0)],
 		back=[Vector3(4.2,1.56,6.1),Vector3(3.6,1.1,9.4)],
+		till=[Vector3(3.35,1.5,1.55),Vector3(2.7,1.15,1.95)],
+		sacks=[Vector3(3.5,1.56,7.2),Vector3(5.0,.95,8.0)],
+		weave=[Vector3(4.35,1.15,7.55),Vector3(5.0,.42,7.75)],
+		bean=[Vector3(2.35,1.0,7.0),Vector3(1.81,.28,6.24)],
+		aprons=[Vector3(4.25,1.45,7.75),Vector3(5.1,1.15,7.95)],
+		foot=[Vector3(3.6,1.0,7.0),Vector3(4.9,.15,6.2)],
+		roaster=[Vector3(3.85,1.35,6.95),Vector3(3.05,.75,6.42)],
+		straps=[Vector3(4.75,1.56,3.5),Vector3(5.25,1.45,2.3)],
 	},
 	boiler={
 		top=[Vector3(1.75,4.40,.25),Vector3(1.5,1.6,4.6)],
@@ -68,6 +76,8 @@ const VIEWS := {
 		west=[Vector3(20.,1.56,6.),Vector3(.0,2.6,11.)],
 		store=[Vector3(.6,1.56,14.7),Vector3(-3.0,.7,16.4)],
 		tables=[Vector3(11.,1.56,13.4),Vector3(15.6,.8,17.2)],
+		gear=[Vector3(-1.1,1.56,16.6),Vector3(-3.3,1.45,14.6)],
+		shelf=[Vector3(-1.0,1.56,15.0),Vector3(-3.4,1.6,16.8)],
 	},
 }
 
