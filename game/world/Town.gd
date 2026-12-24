@@ -821,6 +821,10 @@ func _ready() -> void:
 		lookout_stair.name = "LookoutStair"
 		add_child(lookout_stair)
 		lookout_stair.build_top(walker.hill,village,walker.height_at)
+		var school_terrace := preload("res://world/districts/west/SchoolTerrace.gd").new()
+		school_terrace.name = "SchoolTerrace"
+		add_child(school_terrace)
+		school_terrace.build_terrace(walker.hill,village,walker.height_at)
 		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
 		hill_end.name = "HillEnd"
 		add_child(hill_end)

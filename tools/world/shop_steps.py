@@ -9,25 +9,11 @@ SHOPS = {
 }
 RUN = .32
 SILL = .055
-WIDE = np.array([174.79193,28.05,-199.23792])
-NORMAL = np.array([.87806463,0,.4785421])
 
 
 def surfaces(slab):
     yield from front_pads(slab)
-    # 나무살 밑 지지대와 B2109 계단 안쪽 석축의 연속된 덮개.
-    yield slab(WIDE,NORMAL,-3.815,-.41,.81,1.49,-.418)
-    # 윗집 돌 기초가 매대 아래 맨 아랫단을 뚫는 구간은 앞돌을 넓혀 감싼다.
-    yield slab(WIDE,NORMAL,3.34,4.91,.79,1.15,-.398,.57)
-    # 이웃 셔터 앞의 마지막 단과 화분대 사이 삼각 틈을 메운다.
-    name,rgb,p,n,uv,t = slab(WIDE,NORMAL,-3.79,-1.79,1.47,2.02,-.411,.57)
-    side = np.cross([0,1,0],NORMAL)
-    outer = (p-WIDE)@side > -2.
-    p[outer] -= (((p[outer]-WIDE)@NORMAL-1.47)*2.12)[:,None]*side
-    n[outer] += (n[outer]@side)[:,None]*2.12*NORMAL
-    n /= np.linalg.norm(n,axis=1,keepdims=True)
-    yield name,rgb,p,n,uv,t
-    yield slab(WIDE,NORMAL,.55,3.55,.21,.409,-.043,.31)
+    # B2109 계단 안쪽 석축의 연속된 덮개.
     anchor,front,*_ = SHOPS['B2109']
     yield slab(anchor,front,1.21,2.34,-.03,.405,-.399,.84)
     for origin,front,sign,half,depth,count,rise in SHOPS.values():
@@ -39,18 +25,6 @@ def surfaces(slab):
 
 
 def existing_steps(ground,read,tmp,draw,additions):
-    # B1996의 기존 전면 계단은 건물 기초에 포함된다. 세 수평면만 보행 지도에 반영한다.
-    _,_,p,n,_,tri = next(q for q in read(tmp/'home/SM_Houses.glb') if q[0]=='H_found')
-    top = tri[(n[tri,1]>.99).all(1)]
-    points = p[top]-WIDE
-    across = points@np.cross([0,1,0],NORMAL)
-    forward = points@NORMAL
-    marks = ((abs(across.min(1)+3.83)<.02)&(abs(across.max(1)-4.93)<.02)&
-             (abs(forward.min(1)+.04)<.01)&(forward.max(1)<.88))
-    if marks.sum()!=6:
-        raise ValueError('B1996 앞 계단의 형상이 바뀌었습니다')
-    draw(ground,p,top[marks])
-
     from thresholds import slab
     for part in bay_porch(slab):
         additions.append(part)
@@ -94,7 +68,6 @@ def routes():
         result[key] = path
     result['B2380'] = [(BAY_BASE+BAY_SIDE*x+BAY_FRONT*d-[0,h,0]).tolist()
                        for x,d,h in [(-.32,1.52,0),(.27,.847,.145),(.82,.76,0),(3.44,.69,0),(9.54,.78,0)]]
-    result['B1996'] = [(WIDE+NORMAL*d-[0,h,0]).tolist() for d,h in [(1.6,0),(.71,.43),(.43,.215)]]
     for key,(left,right,edge,level,rise,count) in FRONT_STEPS.items():
         x = (left+right)*.5
         path = [[x,0,-edge+RUN*count+.5]]

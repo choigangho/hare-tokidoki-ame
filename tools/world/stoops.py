@@ -4,7 +4,6 @@ import json
 import numpy as np
 from shapely import Polygon
 
-from shop_steps import WIDE
 from thresholds import axes, slab, UPPER
 
 
@@ -61,9 +60,6 @@ def survey(read, tmp, height):
             continue
         drop = float(np.median(delta))
         row['drop']=round(drop,3)
-        if np.linalg.norm(origin-WIDE)<.025 and abs(sample([0],[.43])[0,0]-origin[1]+.215)<.02:
-            row['status']='기존 계단'
-            continue
         shop = width==.7 and .55<=drop<=.96
         if shop:
             half = .55
