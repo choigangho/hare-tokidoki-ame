@@ -569,6 +569,7 @@ func lights() -> void:
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 45.
 		lamp.distance_fade_length = 15.
+		lamp.add_to_group("arcade_lamps")
 		add_child(lamp)
 
 func columns(height: Callable) -> void:
