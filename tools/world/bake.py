@@ -232,8 +232,10 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_yard.lower(m['name'],pos),normals,uv,triangles,shrine_yard.AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,shrine_yard.EXIT_AREA)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],shrine_lane.lower(m['name'],pos),normals,uv,triangles,shrine_lane.AREA)
-                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,gate_lane.AREA,hill_end.AREA):
+                for area in (tea_lane.LOT.buffer(.13),tea_lane.STRIP,tea_lane.NORTH,tea_lane.LANE,gate_lane.AREA,hill_end.AREA):
                     pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,area)
+                if m['name'].startswith(('W_','T_terrace')):
+                    pos,normals,uv,triangles = school_pass.trim_walls(pos,normals,uv,triangles,tea_lane.DOORSTEP)
                 # [구역 E01]
                 # [구역 E02]
                 # [구역 E06] 땅 낮추기와 자르기. 자기 구역 줄 바로 아래에만 더한다(AGENTS.md 여러 구역 동시 작업)

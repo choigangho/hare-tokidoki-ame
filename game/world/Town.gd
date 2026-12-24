@@ -793,6 +793,11 @@ func _ready() -> void:
 		add_child(tea_lane)
 		tea_lane.build_tea(village,walker.height_at)
 		walker.lamp_posts.append_array(tea_lane.feet)
+		var tin_row := preload("res://world/districts/east/TinRow.gd").new()
+		tin_row.name = "TinRow"
+		add_child(tin_row)
+		tin_row.build_row(village,walker.height_at)
+		walker.lamp_posts.append_array(tin_row.feet)
 		var gate_lane := preload("res://world/districts/east/GateLane.gd").new()
 		gate_lane.name = "GateLane"
 		add_child(gate_lane)
