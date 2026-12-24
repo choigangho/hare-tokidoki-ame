@@ -34,7 +34,9 @@ func run() -> void:
 	folder = option("--out","/tmp/hare-limit")
 	DirAccess.make_dir_recursive_absolute(folder)
 	# 도중에 바꾸면 모든 셰이더를 한꺼번에 다시 번역하느라 메모리가 튄다. 마을을 세우기 전에 정한다.
-	root.msaa_3d = {"2":Viewport.MSAA_2X,"4":Viewport.MSAA_4X}.get(option("--msaa","0"),Viewport.MSAA_DISABLED)
+	# 따로 주지 않으면 게임의 기본값 그대로다.
+	if option("--msaa","")!="":
+		root.msaa_3d = {"2":Viewport.MSAA_2X,"4":Viewport.MSAA_4X}.get(option("--msaa",""),Viewport.MSAA_DISABLED)
 	town = Town.new()
 	root.add_child(town)
 	town.preview = true
