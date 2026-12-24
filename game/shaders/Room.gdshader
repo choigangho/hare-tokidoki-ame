@@ -132,6 +132,8 @@ float bumps(vec2 uv,float px) {
 		return fine(uv,px,.012)*.030+fine(uv,px,.06)*.003;
 	if(kind==25)
 		return fine(uv,px,.034)*.20+fine(uv,px,.011)*.15;
+	if(kind==26)
+		return (sin(uv.y*6.2832/.0078)*.00022)*clamp(1.5-px*330.,0.,1.)+fine(uv*vec2(1.,2.),px,.09)*.018;
 	if(kind==18)
 		return fine(uv,px,.05)*.05;
 	return 0.;
@@ -321,6 +323,30 @@ void fragment() {
 		vec3 fur = mix(vec3(.034,.050,.016),vec3(.105,.135,.038),noise(uv*150.)*.6+noise(spot.zy*9.)*.4);
 		base = mix(base,fur,cover*.92);
 		base *= 1.-.30*smoothstep(.0,.5,cover)*(1.-smoothstep(.5,1.,cover));
+	} else if(kind==26) {
+		// 다다미. 골풀은 짧은 변을 따라 눕고, 날실이 지나는 자리마다 긴 변을 따라 골이 진다
+		float show = clamp(1.5-px*330.,0.,1.);
+		float groove = cos(uv.y*6.2832/.0078);
+		base *= 1.+.13*groove*show;
+		// 한 올마다 바랜 정도가 다르다
+		float rush = noise(vec2(uv.x*620.,floor(uv.y/.0156)*3.7));
+		base *= 1.+(rush-.5)*.30*clamp(1.5-px*900.,0.,1.);
+		base *= .90+.20*noise(vec2(uv.x*46.,uv.y*2.1));
+		base = mix(base,base*vec3(1.10,.96,.74),.55*smoothstep(.35,.75,cloud(uv*vec2(3.,1.7))));
+		// 쓸리고 터진 올, 곰팡이가 핀 자리
+		float frayed = smoothstep(.72,.90,noise(uv*vec2(230.,21.)))*smoothstep(.30,.75,age);
+		base = mix(base,base*1.42,frayed*.5*show);
+		float mold = smoothstep(.56,.70,cloud(spot.xz*4.3+7.))*smoothstep(.35,.80,age);
+		base *= 1.-mold*vec3(.42,.36,.30);
+	} else if(kind==27) {
+		// 창호지. 닥 섬유가 비치고 물 먹은 자국에 테가 진다
+		vec2 w = uv+vec2(noise(uv*9.),noise(uv*9.+4.))*.05;
+		float fiber = smoothstep(.80,.95,noise(w*vec2(26.,190.)))+smoothstep(.82,.95,noise(w.yx*vec2(22.,170.)+5.));
+		base *= .95+.08*cloud(uv*4.)+.0;
+		base *= 1.-.10*fiber*clamp(1.5-px*160.,0.,1.);
+		float wet = cloud(uv*2.1+spot.zx+3.);
+		base *= mix(vec3(1.),vec3(.86,.76,.58),age*smoothstep(.50,.56,wet));
+		base *= 1.-.22*age*(1.-smoothstep(.0,.03,abs(wet-.53)));
 	} else if(kind==14) {
 		// 지구본
 		vec2 w = uv+vec2(noise(uv*26.),noise(uv*26.+6.))*.018;

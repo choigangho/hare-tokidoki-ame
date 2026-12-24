@@ -27,7 +27,6 @@ import west_loop
 import needle_lane
 import port_link
 import upper_bend
-import shop_walk
 import os
 import shutil
 import struct
@@ -88,6 +87,8 @@ import shrine_fork
 import ridge_lane
 # 서부 W13 능선
 import stone_ridge
+# 서부 W02 N218
+import empty_house
 # [구역 E42]
 import shrine_west
 # [구역 끝]
@@ -244,6 +245,8 @@ def read(path, *, street=False, scatter=False):
                 triangles = ridge_lane.walls(m['name'],pos,triangles)
                 pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,stone_ridge.AREA)
                 triangles = stone_ridge.walls(m['name'],pos,triangles)
+                pos,normals,uv,triangles = school_pass.cut(m['name'],pos,normals,uv,triangles,empty_house.AREA)
+                triangles = empty_house.walls(m['name'],pos,triangles)
                 # [구역 E42]
                 # [구역 끝]
             pos = east_climb.grade(path.with_name('world_v11.json'),m['name'],pos)
@@ -261,7 +264,6 @@ def read(path, *, street=False, scatter=False):
                 pos,normals,uv,triangles = road_grade.bath_exit(pos,normals,uv,triangles,summit._cut_boxes)
                 pos = ridge_link.grade(m["name"],pos)
                 pos,triangles = piano_lane.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
-                pos,normals,uv,triangles = shop_walk.cut(m["name"],pos,normals,uv,triangles,summit._cut_boxes)
                 pos,triangles = upper_bend.grade(path.with_name("world_v11.json"),m["name"],pos,triangles)
                 pos,triangles = shrine_rise.trim(m["name"],pos,triangles)
                 pos,triangles = four_steps.trim(m["name"],pos,triangles)
@@ -401,7 +403,6 @@ def read(path, *, street=False, scatter=False):
         yield from west_loop.pads()
         yield from needle_lane.pads(path.with_name("world_v11.json"))
         yield from piano_lane.pads(path.with_name("world_v11.json"))
-        yield from shop_walk.pads()
         yield from market_fork.paving()
         yield from upper_bend.pads(path.with_name("world_v11.json"))
         yield from four_steps.pads()
@@ -633,7 +634,7 @@ def surfaces(path,parts=None):
                 yield from north_loop.wall(path.with_name("world_v11.json"))
                 yield east_ridge.bank(rgb)
                 pos,tris = blend_border(pos,tris)
-                yield from stone_ridge.brink(closures(pos,normals,tris))
+                yield from empty_house.brink(stone_ridge.brink(closures(pos,normals,tris)))
             # 기존 짧은 수직 흙띠가 높아진 옹벽 한가운데 네모로 끼지 않도록 잇는다.
             vertical = (normals[tris,1]==0).all(1)
             upright = vertical & (pos[tris,1].min(1)>15)
@@ -680,6 +681,7 @@ def pack(paths, dest, extra=(), *, heights=None, panes=None):
             corner_east.raze(parts)
             shrine_fork.raze(parts)
             ridge_lane.raze(parts)
+            empty_house.raze(parts)
             clear_heaters(parts)
             hillside.check_walls(parts)
             hillside.check_glazing(chain(parts,lining()))
@@ -991,7 +993,7 @@ def bake(tmp):
     piano_lane.garden(trees,read(tmp/"SM_Terrain.glb"),world)
     bay_stairs.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     upper_bend.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
-    shop_walk.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
+    empty_house.verge(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
     shrine.garden(tmp/"trees.json")
     hill_terrace.plants(trees)
     upper_lane.plants(trees)
@@ -1017,12 +1019,13 @@ def bake(tmp):
     shrine_fork.plants(trees,read(tmp/"SM_Terrain.glb"))
     ridge_lane.plants(trees)
     stone_ridge.plants(trees)
+    empty_house.plants(trees)
     # [구역 E42]
     shrine_west.plants(trees)
     # [구역 끝]
     roof_lane.verge(tmp/"trees.json",read(tmp/"SM_Terrain.glb"))
     # 북쪽 비탈 세 채는 외관을 엔진에서 짓고 접지 그림자만 지도 윤곽에서 굽는다.
-    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396')]+north_loop.home_sites())
+    shaded = dict(world,houses=[h for h in world['houses'] if h['id'] not in ('B2490','B2396','B2256')]+north_loop.home_sites())
     bank = list(west_view.ridge_bank(read(tmp/"SM_Terrain.glb"),hillside.scatter))
     bank.extend(port_fork.banks(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))
     bank.extend(port_road.garden(read(tmp/"SM_Terrain.glb"),world,hillside.scatter))

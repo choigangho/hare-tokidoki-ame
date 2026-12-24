@@ -280,14 +280,7 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 			needle_garden()
 		if record.lane=="twin_porch":
 			twin_porch()
-		if record.lane=="shop_walk":
-			var storefront := preload("res://world/districts/hillside/SlopeShops.gd").new()
-			add_child(storefront)
-			storefront.build(timber)
 		if record.lane=="upper_bend":
-			var home := preload("res://world/buildings/RooftopHome.gd").new()
-			add_child(home)
-			home.build(timber)
 			upper_screen(record.rails[0][record.gates[0][2]])
 		if record.lane=="piano_lane":
 			var yard := preload("res://world/districts/hillside/UpperGarden.gd").new()
@@ -404,13 +397,15 @@ func build(concrete: Texture2D = null,timber: Texture2D = null,cement: Texture2D
 				preload("res://world/districts/hillside/EavesWalk.gd").route(self,points,record.gates[0])
 				continue
 			if record.lane=="upper_bend" and points!=record.rails[-1]:
-				fence(points,false,false,false,false,true,record.gates[record.rails.find(points)])
+				# 빈집 마당(EmptyHouse.gd)으로 들어가는 어귀는 튼다.
+				fence(points.slice(0,record.gates[1][0]+1),false,false,false,false,true)
+				fence(points.slice(record.gates[1][1]),false,false,false,false,true)
 				continue
 			if record.lane=="piano_lane" and points==record.rails[0]:
 				LemonBend.build(self,points,record.gate)
 				continue
 			sunk_base = record.lane=="four_steps"
-			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","shop_walk","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
+			fence(points,record.get("entry",false),record.lane in ["gym_bank","lemon_edge"],record.lane=="orchard_path",record.lane=="LN074",record.lane in ["LN040","west_loop","north_rest","ridge_link","tile_pass","bay_stairs","port_link","upper_bend","sea_bend","east_steps","east_climb","east_spur","east_ridge","east_upper","north_loop","LN029","LN098","LN041","four_steps"])
 			sunk_base = false
 		if record.lane=="east_ridge":
 			var ridge_seat := preload("res://world/districts/hillside/RidgeSeat.gd").new()
@@ -1797,8 +1792,6 @@ func blocked(at: Vector2,height: float) -> bool:
 			return true
 		if Vector2(shop.x-3.5,shop.z-.48).length_squared()<.39*.39:
 			return true
-	if at.x>5. and at.x<30. and at.y< -102. and at.y> -122. and preload("res://world/districts/hillside/SlopeShops.gd").blocked(at,height):
-		return true
 	if at.x>395 and preload("res://world/districts/hillside/RidgeSeat.gd").blocked(at):
 		return true
 	if at.x>349 and preload("res://world/railway/TrainSeat.gd").blocked(at):
