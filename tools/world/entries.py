@@ -271,7 +271,7 @@ def solids(groups,origin,axes,parts,kind='Shrine'):
 # 골목의 계단 쪽으로 열린 두 현관. 문 기준점, 바깥 방향, 옆 이동, 높이, 발판 깊이, 기초 하단.
 HILLSIDE = [
     ([348.72409,22.,-250.05988],[.99997777,0,.00667316],0.,.452,.61,20.75),
-    ([168.92937,31.,-188.97044],[.87992013,0,-.47512168],.242,.16,.84,26.58),
+    ([168.92937,31.,-188.97044],[.87992013,0,-.47512168],.242,.16,1.18,26.58),
 ]
 
 
@@ -299,9 +299,11 @@ def hillside_doors(name,pos,tri):
 
 def hillside_pads():
     from thresholds import slab
-    for origin,front,side,rise,depth,low in HILLSIDE:
+    for index,(origin,front,side,rise,depth,low) in enumerate(HILLSIDE):
         at = origin+np.cross([0,1,0],front)*side
-        yield slab(at,front,-.91,.91,-.12,depth,rise-.032,origin[1]+rise-.032-low)
+        # B2232 옆문은 열두 번째 단까지 넓히고 윗단 밑도 틈 없이 받친다.
+        left = -1.67 if index==1 else -.91
+        yield slab(at,front,left,.91,-.12,depth,rise-.032,origin[1]+rise-.032-low)
 
     # B2117의 비스듬한 기존 계단 안쪽과 기초 사이의 틈을 계단 밑에서 닫는다.
     yield slab([0,0,0],[0,0,1],348.53,349.44,-251.83,-250.80,22.398,1.75)
@@ -313,4 +315,4 @@ def porch_guard():
     from thresholds import axes
     origin,front,side,rise,depth,_ = HILLSIDE[1]
     return [(origin+np.array([side+x,rise-.032,d])@axes(front)).round(5).tolist()
-            for x,d in [(-.85,.082),(-.85,depth-.063),(-.35,depth-.063)]]
+            for x,d in [(-1.61,.082),(-1.61,depth-.09),(-1.52,depth-.09)]]

@@ -62,8 +62,11 @@ def trim(groups):
 
 def weed(path):
     rows = json.loads(path.read_text()); rng = np.random.default_rng(199)
-    old = lambda r: r[0] in ('kusu','kaki','sakura') and contains_xy(BANK,r[1],-r[3])
-    keep = [r for r in rows if not old(r)]
+    # 육교 옆 블록 담 앞은 2025년 사진(N230)에 나무가 없다.
+    old = lambda r: r[0] in ('kusu','kaki','sakura') and (contains_xy(BANK,r[1],-r[3]) or 251.5<r[1]<264 and 111<-r[3]<120.5)
+    # 아치 앞 덤불도 낮춘 흙 위에 뜨지 않게 뺀다.
+    bay = lambda r: r[0]=='shrub' and 252<r[1]<265 and 112<-r[3]<121
+    keep = [r for r in rows if not old(r) and not bay(r)]
     print('[town12] 큰길 맞은편 비탈의 큰 나무',len(rows)-len(keep),'그루 제거')
     # 흰 담 아래와 그 동쪽 비탈에 덤불을 모은다. 높이는 풀포기 자리에서 얻는다.
     near = [r for r in keep if r[0]=='sedge' and contains_xy(BANK,r[1],-r[3]) and 4.9<r[2]<9.4 and not contains_xy(WALL,r[1],-r[3])]

@@ -803,6 +803,11 @@ func _ready() -> void:
 		add_child(gate_lane)
 		gate_lane.build_gate(village,walker.height_at)
 		walker.lamp_posts.append_array(gate_lane.feet)
+		var gate_stone := preload("res://world/districts/east/GateStone.gd").new()
+		gate_stone.name = "GateStone"
+		add_child(gate_stone)
+		gate_stone.build_stone(village,walker.height_at)
+		walker.lamp_posts.append_array(gate_stone.feet)
 		var hill_end := preload("res://world/districts/east/HillEnd.gd").new()
 		hill_end.name = "HillEnd"
 		add_child(hill_end)
@@ -1067,6 +1072,11 @@ func _ready() -> void:
 				rail_bank.name = "RailBank"
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
+				# [구역 E01] 육교 북쪽 받침과 아치 담
+				var rail_abut := preload("res://world/districts/east/RailAbut.gd").new()
+				rail_abut.name = "RailAbut"
+				add_child(rail_abut)
+				rail_abut.build_abut(village)
 				walker.bridge = bridge
 				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
 				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()

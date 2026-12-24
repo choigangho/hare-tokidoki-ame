@@ -52,15 +52,72 @@ def panels():
     return zip(APRON[:-1],APRON[1:],[BACK,BACK],strict=True)
 
 
+# N098. 아래 여섯 단은 교정 쪽으로 벌어지고, 가운데 두 단과 맨 아래에 긴 디딤판을 둔다.
+# 모서리 좌표를 석재·보행면·난간에 함께 써서 꺾이는 부분의 틈을 막는다.
+FOOT_X = np.linspace(172.76, 174.44, 7)
+# 아래 참에서 전봇대 옆까지 오른쪽을 길게 열고, 첫 단은 배수로 직전에 멈춘다.
+FOOT_LEFT = np.array([[172.76,186.04],[172.99,185.91],[173.22,185.78],
+                      [173.49,185.62],[173.81,185.44],[174.04,185.32],[174.28,185.15]])
+FOOT_RIGHT = np.array([[172.76,187.21],[173.06,187.22],[173.35,187.24],
+                       [173.71,187.25],[174.15,187.23],[174.46,187.22],[174.85,187.21]])
+
+
+def fan_point(x, y):
+    t = (y-FOOT_LEFT[0,1])/1.17
+    return tuple((1-t)*np.interp(x, FOOT_X, lo) + t*np.interp(x, FOOT_X, hi)
+                 for lo,hi in zip(FOOT_LEFT.T, FOOT_RIGHT.T))
+
+
+# N098 샛길. 함석담과 화단에 닿는 단코를 따로 잡는다.
+# 아래 다섯 단은 입구로 벌어지고 그 위 긴 발판에서 다시 방향이 바뀐다.
+SHORT_X = np.linspace(172.76,175.19,10)
+SHORT_TIN = [172.76,172.99,173.21,173.46,173.91,174.15,174.42,174.68,174.97,175.19]
+SHORT_BANK = [172.76,173.01,173.24,173.43,173.79,173.99,174.23,174.46,174.78,175.19]
+
+
+def short_point(x, y):
+    t = (y-182.1)/1.09
+    return (1-t)*np.interp(x,SHORT_X,SHORT_TIN)+t*np.interp(x,SHORT_X,SHORT_BANK),y
+
+
+def fan_slab(part, point=fan_point):
+    name,rgb,p,_,uv,tri = part
+    x,y = point(p[:,0],-p[:,2])
+    p[:,0],p[:,2] = x,-y
+    a,b,c = p[tri].transpose(1,0,2)
+    normal = np.cross(b-a,c-a)
+    normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+    return name,rgb,p,normal.repeat(3,axis=0),uv,tri
+
+
 def paving(slab):
+    yield slab([0,0,0],[0,0,1],167.514,168.28,-192.41,-190.32,33.55,6.63)
+    for i,(start,end) in enumerate(zip(BEND[:-1],BEND[1:]),1):
+        # 단마다 두 변의 길이가 다르다. 앞판 밑을 이웃 단까지 겹쳐 틈을 막는다.
+        h = 33.55-i*BEND_RISE
+        name,rgb,p,_,uv,t = slab([0,0,0],[0,0,1],0,1,-1,0,h,h-26.92)
+        u = p[:,0,None]
+        v = -p[:,2,None]
+        back = start+(start-end)*.09
+        edge = back[0]+v*(back[1]-back[0])
+        lip = end[0]+v*(end[1]-end[0])
+        p[:,[0,2]] = (edge+u*(lip-edge))*[1,-1]
+        a,b,c = p[t].transpose(1,0,2)
+        face = np.cross(b-a,c-a)
+        face /= np.linalg.norm(face,axis=1,keepdims=True)
+        uv[:,0] *= np.linalg.norm((end-start).mean(0))
+        yield name,rgb,p,face.repeat(3,axis=0),uv,t
     for k,flight in enumerate(exits()):
-        yield from cheeks(slab,flight,k==1)
+        for cheek in cheeks(slab,flight):
+            yield cheek if k else fan_slab(cheek)
         for i,(a,b,c,d,z) in enumerate(flight):
-            if k==1 or (k==2 and i==0):
-                d += .026
+            if not k and not i:
+                a -= .29
+                d += .05
             else:
                 a -= .026
-            yield slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
+            step = slab([0,0,0],[0,0,1],a,b,-d,-c,z,z-26.92 if i==0 else .43)
+            yield fan_slab(step,short_point if k else fan_point) if i else step
     # 차도 쪽에서 비탈 아래가 보이지 않게 기존 석축 뒤까지 기초를 잇는다.
     for a,b,c,d,z in [(167.24,169.33,190.05,192.48,32.62),
                       (168.17,170.74,189.18,191.42,31.12),
@@ -124,41 +181,47 @@ def details(world):
     return dict(lane='LN074',lips=lips,rails=[inside,np.round(edge,4).tolist()])
 
 
-# 차도로 내려가는 LN114 두 모퉁이와 LN053의 짧은 끝단.
-# 각 구간의 첫 판은 층계참이다. 난간과 계단 코도 같은 판의 끝에서 얻는다.
+# N067과 N098 사이. 제본소 현관 바깥을 휘어 돌며 아래 참에 닿는다.
+# 오른쪽과 왼쪽 단코를 따로 잡아 급히 직각으로 꺾이던 두 구간을 잇는다.
+BEND_KEYS = np.array([
+    # 옆문 끝을 침범하지 않도록 윗참 폭을 유지하고 첫 단을 22cm 앞당긴다.
+    [0,168.28,190.34,168.28,191.51],
+    [4,169.13,189.83,169.83,190.96],
+    [8,169.84,189.36,170.86,190.16],
+    [12,170.41,188.69,171.57,189.15],
+    # 12단 옆문은 고정하고 아래 참을 교정 쪽으로 48cm 당겨 하행의 굽이를 편다.
+    [15,170.66,188.02,171.93,188.57],
+    [18,170.97,187.31,172.32,187.98],
+    [20,171.20,186.81,172.55,187.59],
+    [22,171.46,186.25,*FOOT_RIGHT[0]]])
+BEND = np.array([np.interp(np.arange(23),BEND_KEYS[:,0],v)
+                 for v in BEND_KEYS[:,1:].T]).T.reshape(-1,2,2)
+BEND_RISE = (33.55-27.67)*25/32/23
+
+
 def exits():
     dz = (33.55-27.67)/32
-    east = [(167.54,168.50,190.32,192.41,33.55)]
-    east += [(168.50+(i-1)*.245,168.50+i*.245,190.34,191.51,33.55-i*dz)
-             for i in range(1,9)]
-    turn = [(170.46,171.63,190.34,191.51,33.55-9*dz)]
-    for i in range(1,16):
-        left = 170.46+.65*i/15
-        turn.append((left,left+1.17,190.34-.266*i,190.34-.266*(i-1),33.55-(9+i)*dz))
-    foot = [(171.11,172.28,185.18,186.35,33.55-25*dz)]
-    foot += [(172.28+(i-1)*.28,172.28+i*.28,185.18,186.35,33.55-(25+i)*dz)
+    foot = [(171.59,FOOT_X[0],FOOT_LEFT[0,1],FOOT_RIGHT[0,1],33.55-25*dz)]
+    foot += [(FOOT_X[i-1],FOOT_X[i],FOOT_LEFT[0,1],FOOT_RIGHT[0,1],33.55-(25+i)*dz)
              for i in range(1,7)]
     short = [(172.32,172.76,182.1,183.19,29.435)]
     short += [(172.76+(i-1)*.27,172.76+i*.27,182.1,183.19,29.435-i*.181)
               for i in range(1,10)]
-    return east,turn,foot,short
+    return foot,short
 
 
-def cheeks(slab,flight,south):
+def cheeks(slab,flight):
     # 경사진 몸통과 양옆 턱을 층계참 사이에 한 장씩 놓는다.
-    # 가운데 구간은 집 모서리를 피해 내려가므로 양 끝의 가로 위치가 다르다.
     a,b,c,d,top = flight[0]
     left,right,low,_,bottom = flight[-1]
-    length = c-low if south else right-b
-    width = b-a if south else d-c
-    drift = left-a if south else 0.
+    length = right-b
+    width = d-c
     rise = top-flight[1][-1]
     for lo,hi,offset in [(0,width,-.26),(-.035,.075,.11),(width-.075,width+.035,.11)]:
         edge = top-rise+offset
-        x0,x1,z0,z1 = (a+lo,a+hi,-c,-low) if south else (b,right,-c-hi,-c-lo)
+        x0,x1,z0,z1 = (b,right,-c-hi,-c-lo)
         name,rgb,p,n,uv,t = slab([0,0,0],[0,0,1],x0,x1,z0,z1,edge,edge-26.9)
-        ratio = (p[:,2]+c if south else p[:,0]-b)/length
-        p[:,0] += ratio*drift
+        ratio = (p[:,0]-b)/length
         p[:,1] -= ratio*(top-bottom)
         u,v,w = p[t].transpose(1,0,2)
         face = np.cross(v-u,w-u)
@@ -169,32 +232,34 @@ def cheeks(slab,flight,south):
 def exit_details():
     lips = []
     outside,inside,low,high = [],[],[],[]
+    for i,(a,b) in enumerate(BEND):
+        z = 33.55-i*BEND_RISE
+        side = (b-a)/np.linalg.norm(b-a)
+        up = np.array([-side[1],side[0]])
+        lips.append([*(a+.035*side+.014*up),z,*(b-.035*side+.014*up),z,*up])
+        inside.append([*(a+.105*side),z])
+        outside.append([*(b-.105*side),z])
     for k,flight in enumerate(exits()):
         for i,(a,b,c,d,z) in enumerate(flight):
-            if k==1:
-                lips.append([a+.035,c+.014,z,b-.035,c+.014,z,0,1])
-                outside.append([b-.105,c+.045,z])
-                if i>=1:
-                    inside.append([a+.105,c+.045,z])
+            if i>0:
+                point = short_point if k else fan_point
+                left = point(b-.014,c+.035)
+                right = point(b-.014,d-.035)
+                dx,dy = np.subtract(right,left)
+                length = np.hypot(dx,dy)
+                lips.append([*left,z,*right,z,-dy/length,dx/length])
+                (low if k else inside).append([*point(b-.045,c+.105),z])
+                (high if k else outside).append([*point(b-.045,d-.105),z])
             else:
-                y = 190.34 if k==0 else c
-                end = 191.51 if k==0 else d
-                lips.append([b-.014,y+.035,z,b-.014,end-.035,z,-1,0])
-                if k==3:
+                lips.append([b-.014,c+.035,z,b-.014,d-.035,z,-1,0])
+                if k:
                     low.append([b-.045,c+.105,z])
                     high.append([b-.045,d-.105,z])
-                elif k==0:
-                    outside.append([b-.045,end-.105,z])
-                    inside.append([b-.045,y+.105,z])
                 else:
-                    if i==0:
-                        inside.append([a+.105,c+.105,z])
+                    inside.append([BEND[-1,0,0]+.105,c+.105,z])
                     inside.append([b-.045,c+.105,z])
-                    if i>0:
-                        outside.append([b-.045,d-.105,z])
-        if k==0:
-            outside.append([171.525,191.405,flight[-1][-1]-(33.55-27.67)/32])
-    return dict(lane='LN114',rails=[outside,inside,low,high],lips=lips)
+    # 제본소 옆문 앞 11~13단은 통로다. 보행 경계와 렌더에 같은 틈을 낸다.
+    return dict(lane='LN114',rails=[outside,inside[:11],low,high,inside[14:]],lips=lips)
 
 
 def verge(path, terrain):

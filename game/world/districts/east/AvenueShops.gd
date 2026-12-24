@@ -326,10 +326,10 @@ func line_pole(at: Vector2,height: Callable) -> void:
 	for s in 3:
 		feet.append(foot)
 
-# 선로 북쪽 비탈 위의 흰 담(N207·N219·N220). 주차장 끝을 받치는 담으로 읽었다. 높이는 추정이다.
+# 선로 북쪽 비탈 위의 흰 담(N207·N219·N220). 서쪽은 RailAbut.gd의 블록 담이 잇는다. 주차장 끝을 받치는 담으로 읽었다. 높이는 추정이다.
 func white_bank() -> void:
 	const TOP := 10.22
-	var foot := [Vector2(258.6,117.2),Vector2(264.0,119.9),Vector2(270.0,122.8),Vector2(276.0,125.9),Vector2(279.8,128.3)]
+	var foot := [Vector2(264.45,120.1),Vector2(270.0,122.8),Vector2(276.0,125.9),Vector2(279.8,128.3)]
 	var back := Vector2(-1.25,2.45)
 	for i in foot.size()-1:
 		var a: Vector2 = foot[i]

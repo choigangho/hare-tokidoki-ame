@@ -8,7 +8,7 @@ const TIN_LONG := 8.8
 const RIDGE_Z := -2.0
 const RIDGE_Y := 25.80
 const PITCH := .42
-const LOW_AT := Vector3(300.73,0,-187.73)
+const LOW_HOUSE_AT := Vector3(300.73,0,-187.73)
 const ROW_LONG := 6.55
 const ROW_EAVE := 21.41
 const ROW_PITCH := .38
@@ -30,7 +30,7 @@ func build_row(village: Node3D,height: Callable) -> void:
 	tin_roof_tiles()
 	tin_details()
 	close("TinHouse_")
-	frame(LOW_AT,BACK_X)
+	frame(LOW_HOUSE_AT,BACK_X)
 	row_roof()
 	row_front()
 	row_utilities()

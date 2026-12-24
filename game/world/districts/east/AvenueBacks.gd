@@ -191,9 +191,9 @@ func anchors(height: Callable) -> void:
 		var turn := Basis(along,Vector3.UP,along.cross(Vector3.UP))
 		var at: Vector3 = avenue.line[k].lerp(avenue.line[k+1],t-k)+out*(8.22 if t>95. else 8.40)
 		var long: float = item[1]
-		piece(at+Vector3.UP*.60,Vector3(long,1.45,1.06),"2#77746b",turn)
-		piece(at+Vector3.UP*1.335,Vector3(long+.012,.03,1.072),"2#827f76",turn)
-		piece(at+Vector3.UP*.10,Vector3(long+.02,.42,1.08),"2#55524a",turn)
+		piece(at+Vector3.UP*.60,Vector3(long,1.45,1.06),"2#5b584d",turn)
+		piece(at+Vector3.UP*1.335,Vector3(long+.012,.03,1.072),"2#6c695d",turn)
+		piece(at+Vector3.UP*.10,Vector3(long+.02,.42,1.08),"2#3f3c34",turn)
 		var count := ceili(long/.35)
 		for i in count+1:
 			for d: float in [-.35,.1]:
@@ -207,13 +207,11 @@ func speed_mark(t: float,height: Callable) -> void:
 	var ahead := (avenue.line[k+1]-avenue.line[k]).normalized()
 	if ahead.x<0.:
 		ahead = -ahead
-	letter("40",at,1.5,"c67c26")
+	letter("40",at,1.5,"a2622a")
 	var sign := get_child(-1) as Label3D
 	sign.font = gothic
-	sign.outline_size = 9
-	sign.outline_modulate = sign.modulate
 	var right := ahead.cross(Vector3.UP).normalized()
-	sign.transform = Transform3D(Basis(right*.80,ahead*4.2,Vector3.UP),at+Vector3.UP*.03)
+	sign.transform = Transform3D(Basis(right*.80,ahead*5.2,Vector3.UP),at+Vector3.UP*.03)
 
 # 걸리는 자리만 잡는다. 모양은 RoadBacks.gd의 fence_run()이 만든다.
 func railing(from: float,to: float,height: Callable) -> void:
