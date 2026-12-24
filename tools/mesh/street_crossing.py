@@ -444,7 +444,7 @@ def _(p, far):
 
 @prop('xing_drain', '모퉁이 판석 앞의 빗물받이. 0.98×0.62 m. 밝은 콘크리트 틀과 쇠 격자 뚜껑. 윗면이 0')
 def _(p, far):
-    p.mat('rim', '#ffffff', .92, tex=paint('#a7a69d', 3244, 256, streak=.2, dirt=.5, edge=.1)); p.mat('pit', '#0f0f0e', .95); p.mat('iron', '#ffffff', .62, .4, tex=paint('#6f7072', 3245, 128, streak=.3, rust=.10, dirt=.4))
+    p.mat('rim', '#ffffff', .92, tex=paint('#a7a69d', 3244, 256, streak=.2, dirt=.5, edge=.1)); p.mat('pit', '#0f0f0e', .95); p.mat('iron', '#5e6264', .6, .35)
     for a, b, c, d in ((-.49, .49, -.31, -.215), (-.49, .49, .215, .31), (-.49, -.395, -.215, .215), (.395, .49, -.215, .215)): p.box('rim', a, b, c, d, -.10, .006, skip=('-z',))
     p.box('pit', -.395, .395, -.215, .215, -.12, -.035, skip=('-z',))
     for y in (-.205, 0, .205): p.box('iron', -.392, .392, y - .008, y + .008, -.035, .001, skip=('-z',))

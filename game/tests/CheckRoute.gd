@@ -839,8 +839,8 @@ func check_ridge_forks() -> void:
 
 func check_rail_wires() -> void:
 	var lines := town.get_node_or_null("RailWires") as MeshInstance3D
-	if not lines or lines.get_meta("original_spans",0)!=383:
-		push_error("[town] 건널목 전선 토막 누락")
+	if not lines or lines.get_meta("original_spans",0)!=339:
+		push_error("[town] 건널목 전선 토막 누락 %d"%(lines.get_meta("original_spans",0) if lines else -1))
 		failed = true
 		return
 	var data := lines.mesh.surface_get_arrays(0)
@@ -864,6 +864,13 @@ func check_track_posts() -> void:
 	town.walker.foot_y = before
 	# 큰길 건널목의 경보기 넷과 차단기 넷은 railway/Crossing.gd 가 세운다.
 	var crossing := town.has_node("Crossing")
+	for at: Vector2 in [HareCrossing.MAST,HareCrossing.FAR_MAST]:
+		var spot := HareCrossing.world_at(at.x,at.y)
+		town.walker.foot_y = 3.5
+		if not town.walker.near_obstacle(Vector2(spot.x,spot.z)):
+			push_error("[town] 큰 건널목 전차선 기둥 충돌 누락 "+str(spot))
+			failed = true
+	town.walker.foot_y = before
 	for item: Array in HareCrossing.LIGHTS+HareCrossing.GATES:
 		var foot := HareCrossing.world_at(item[0].x,item[0].y,item[1])
 		if not town.walker.lamp_posts.has(foot):
@@ -7487,9 +7494,9 @@ func check_station() -> void:
 	for child in town.get_children():
 		if child is HareTracks:
 			posts.append_array(child.station_posts)
-	# 역 구내 23개와 큰길 보도의 전차선 기둥 둘(N264·N193)
-	if posts.size()!=25:
-		push_error("[town] 역 구내 지지대 누락")
+	# 역 구내 21개와 큰길 보도의 전차선 기둥 둘(N264·N193). 큰 건널목의 둘은 Crossing.gd 가 세운다.
+	if posts.size()!=23:
+		push_error("[town] 역 구내 지지대 누락 %d"%posts.size())
 		failed = true
 		return
 	for post in posts:

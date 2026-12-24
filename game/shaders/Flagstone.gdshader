@@ -2,7 +2,6 @@ shader_type spatial;
 // 모퉁이 보도의 큰 화강석 판. UV 는 건널목 틀의 자리(m), UV2 는 차도 끝에서 잰 거리와 끝을 따라간 거리(m)다.
 uniform sampler2D grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D stain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-global uniform vec4 wx_wet;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);
@@ -46,7 +45,7 @@ void fragment() {
 	float soil = COLOR.r*smoothstep(.2,.62,COLOR.r+.5*(smear-.4)+.6*fleck);
 	stone = mix(stone,vec3(.115,.098,.070)*(.8+2.*fleck),soil*.8);
 	stone = mix(stone,vec3(.050,.048,.045),joint*.82);
-	ALBEDO = stone*(1.-.34*wx_wet.x);
-	ROUGHNESS = mix(.74+.14*soil,.34,wx_wet.x*(1.-joint));
+	ALBEDO = stone;
+	ROUGHNESS = .74+.14*soil;
 	SPECULAR = .42;
 }
