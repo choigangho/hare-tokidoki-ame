@@ -284,15 +284,19 @@ func gym_roof() -> void:
 		var a := Vector3(x0,arch(x0)+.02,-DEEP*.5+.3)
 		var c := Vector3(x1,arch(x1)+.02,-DEEP*.5+.3)
 		var turn := wall.basis*Basis(Vector3.BACK,atan2(c.y-a.y,c.x-a.x))
-		var deep := LONG if x1<10.8 else DEEP
+		var deep := DEEP
 		piece(wall*((a+c)*.5+Vector3(0,0,(DEEP-deep)*.5)),Vector3(a.distance_to(c)+.03,.12,deep+.5),"6#7b817d",turn)
 	# 뒤쪽 마구리와 옆벽의 윗부분
 	for i in 24:
 		var x := (i+.5)*GYM_LONG/24.
-		b(x,(26.4+arch(x))*.5-.05,-(LONG if x<10.8 else DEEP)+.1,GYM_LONG/24.+.002,arch(x)-26.4,.14,CREAM_STEEL)
+		b(x,(26.4+arch(x))*.5-.05,-DEEP+.1,GYM_LONG/24.+.002,arch(x)-26.4,.14,CREAM_STEEL)
 	for x: float in [.05,GYM_LONG-.05]:
-		b(x,27.6,-(LONG if x<1. else DEEP)*.5,.14,2.0,LONG if x<1. else DEEP,CREAM_STEEL)
-	b(10.7,29.4,-(LONG+DEEP)*.5,.14,5.6,LONG-DEEP,CREAM_STEEL)
+		b(x,27.6,-DEEP*.5,.14,2.0,DEEP,CREAM_STEEL)
+	# 서쪽 별채는 둥근 지붕이 덮지 않는 평지붕이다(N111·N102).
+	b(5.35,27.06,-(LONG+DEEP)*.5,10.9,.14,LONG-DEEP+.1,"s#77746c")
+	b(5.35,27.20,-LONG+.06,10.9,.34,.16,"2#8f8569")
+	for x: float in [-.02,10.72]:
+		b(x,27.20,-(LONG+DEEP)*.5,.16,.34,LONG-DEEP+.1,"2#8f8569")
 
 # 남쪽 끝 참에서 마당으로 내려오는 바깥 계단
 func gym_stairs() -> void:

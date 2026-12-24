@@ -614,7 +614,7 @@ func yard_front() -> void:
 	b(0,22.75,.06,3.42,2.65,.12,"2#a59a80")
 	var face := SurfaceTool.new()
 	face.begin(Mesh.PRIMITIVE_TRIANGLES)
-	sheet_face(face,Vector3(-1.74,21.44,.235),Vector3(1.74,21.44,.235),24.12)
+	sheet_face(face,Vector3(-1.74,21.44,.235),Vector3(1.74,21.44,.235),27.05)
 	HareTileSteps.porch_face(self,face,grain,wall)
 	b(0,21.38,.62,3.5,.16,1.25,"s#8f8673")
 	b(0,21.27,.62,3.4,.06,1.2,"6d6455")
