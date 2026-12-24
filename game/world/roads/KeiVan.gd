@@ -52,7 +52,7 @@ func build(paint: Color) -> void:
 	var trim := flat(Color("2b2d2c"),.55)
 	var silver := flat(Color("7d807e"),.4)
 	for side: float in [-1.,1.]:
-		for run: Array in [[-1.22,-.42],[-.36,.54],[.62,1.50]]:
+		for run: Array in [[-1.22,-.39],[-.39,.58],[.58,1.50]]:
 			side_pane(side,run[0],run[1],1.05,1.62,glass)
 		# 문 틈과 손잡이, 뒷문 레일
 		for z: float in [-.39,.58]:
@@ -68,9 +68,15 @@ func build(paint: Color) -> void:
 	end_pane(1.,.56,1.06,1.60,glass)
 	# 앞뒤 등, 빈 번호판, 범퍼
 	for side: float in [-1.,1.]:
-		block(Vector3(side*.56,.78,-1.655),Vector3(.26,.20,.10),flat(Color("d9ddda"),.12))
+		# 앞등은 차체 모서리를 따라 감긴다.
+		lamp(side,flat(Color("3a3d3d"),.3),.10,.68,.90,.004)
+		lamp(side,flat(Color("c9cfd0"),.08),.13,.70,.88,.007)
 		block(Vector3(side*.66,.86,1.665),Vector3(.13,.32,.09),flat(Color("8e211c"),.2))
-	block(Vector3(0,.36,-1.67),Vector3(1.20,.17,.08),skin)
+	# 앞 범퍼와 그 밑의 공기구멍
+	for side: float in [-1.,1.]:
+		lamp(side,trim,-.285,.27,.30,.030)
+		lamp(side,skin,-.285,.30,.475,.026)
+		lamp(side,trim,-.285,.475,.487,.012)
 	block(Vector3(0,.36,1.68),Vector3(1.20,.17,.08),skin)
 	block(Vector3(0,.60,-1.705),Vector3(.62,.09,.03),trim)
 	block(Vector3(.0,.40,-1.735),Vector3(.33,.165,.012),flat(Color("d8b83c"),.5))
@@ -128,6 +134,18 @@ func end_pane(facing: float,half: float,low: float,high: float,mat: Material) ->
 		points.append(Vector3(-w,y,z))
 		points.append(Vector3(w,y,z))
 	sheet(points,Vector3(0,.5 if facing<0 else .1,facing).normalized(),mat)
+
+## 앞면 가운데 쪽 far 에서 옆면으로 돌아가는 얇은 판
+func lamp(side: float,mat: Material,far: float,low: float,high: float,gap: float) -> void:
+	var points := []
+	for k in 9:
+		for y: float in [low,high]:
+			var ring := at(y)
+			var r: float = ring[4]
+			var turn := PI*.5*clampf((k-3)/5.,0.,1.)*.8
+			var x: float = ring[3]-r+sin(turn)*(r+gap)-(.30-far)*(1.-minf(k,3.)/3.)
+			points.append(Vector3(side*x,y,-(ring[1]-r+cos(turn)*(r+gap))))
+	sheet(points,Vector3(side*.35,.1,-1.).normalized(),mat)
 
 func wheel(p: Vector3,rubber: Material,silver: Material) -> void:
 	for part: Array in [[.27,.15,rubber,0.],[.175,.155,silver,.006],[.06,.16,rubber,.008]]:
