@@ -174,19 +174,9 @@ func deck() -> void:
 	lamp()
 	seats()
 	# 학교 비탈의 잘린 면을 막고 양쪽 비탈과 맞닿는 교대.
-	piece(Vector3(1.31,6.21,.88),Vector3(4.15,5.39,4.58),SLAB)
-	piece(Vector3(2.77,8.81,.88),Vector3(1.47,.29,4.72),CONCRETE)
-	# 기단은 비스듬한 기존 돌담의 뒤쪽을 채우며 선로 쪽에서 흙 아래가 보이지 않게 한다.
-	piece(Vector3(4.03,4.50,.91),Vector3(2.42,1.38,4.01),SLAB,Basis(Vector3.UP,.146))
-	piece(Vector3(4.04,5.18,.91),Vector3(2.49,.19,4.08),CONCRETE,Basis(Vector3.UP,.146))
-	piece(Vector3(4.67,3.87,.73),Vector3(1.45,.84,4.21),DARK,Basis(Vector3.UP,.146))
-	for sign_z: float in [-1.,1.]:
-		var wing := .88+sign_z*2.22
-		piece(Vector3(2.4,6.21,wing),Vector3(2.35,5.18,.31),CONCRETE)
-		piece(Vector3(2.82,8.38,wing),Vector3(1.63,.77,.37),SLAB)
-	for z: float in [-1.11,-.16,.79,1.74,2.69]:
-		for y: float in [5.16,6.74,8.32]:
-			piece(Vector3(3.392,y,z),Vector3(.022,.092,.092),DARK)
+	piece(Vector3(.91,6.21,.88),Vector3(3.35,5.39,4.58),SLAB)
+	piece(Vector3(2.37,8.81,.88),Vector3(1.47,.29,4.58),CONCRETE)
+	# 선로 쪽 앞면은 RailAbut.gd가 비스듬한 콘크리트 한 장으로 덮는다.
 
 # 반지름과 높이를 차례로 적은 옆모습을 한 바퀴 돌린다.
 func turned(profile: Array,at: Vector3,mat: Material) -> void:

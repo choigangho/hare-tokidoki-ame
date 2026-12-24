@@ -1058,6 +1058,11 @@ func _ready() -> void:
 				rail_bank.name = "RailBank"
 				add_child(rail_bank)
 				rail_bank.build(walker.fence,walker.height_at,village.surface_texture("Concrete048"))
+				# [구역 E01] 육교 북쪽 받침과 아치 담
+				var rail_abut := preload("res://world/districts/east/RailAbut.gd").new()
+				rail_abut.name = "RailAbut"
+				add_child(rail_abut)
+				rail_abut.build_abut(village)
 				walker.bridge = bridge
 				# [구역 E01] 육교·선로 둑·전차선 기둥이 모두 선 뒤라야 놓을 수 있다.
 				var bridge_goods := preload("res://world/districts/east/BridgeGoods.gd").new()

@@ -72,9 +72,32 @@ def _signed(area,at):
     return np.where(contains(area,at),-1,1)*distance(area.exterior,at)
 
 
+# 육교 북쪽 받침(game/world/districts/east/RailAbut.gd)과 아치 담. 옛 날개벽과 흙이 새 면 앞으로 나오지 않게 낮춘다(N230 H315).
+FACE,FACE_ON,FACE_OUT = np.array([248.9,-109.78]),np.array([.9,-.436]),np.array([.436,.9])
+ARCH,ARCH_ON,ARCH_OUT = np.array([252.9,-114.35]),np.array([.896,-.444]),np.array([.444,.896])
+
+
+def abut(name,pos):
+    if name not in ('W_rc','W_ishizumi','T_ground','W_kiso') or not len(pos):
+        return pos
+    p = pos[:,[0,2]]
+    s,d = (p-FACE)@FACE_ON,(p-FACE)@FACE_OUT; t,o = (p-ARCH)@ARCH_ON,(p-ARCH)@ARCH_OUT
+    limit = np.full(len(pos),np.inf)
+    if name!='T_ground':
+        wing = (s>1.5)&(s<9)&(d>1.)&(d<5)&(pos[:,1]>3.9)&(pos[:,1]<9.7)
+        limit[wing] = np.maximum(8.74-(d[wing]-1.2)/1.28*4.99-.25,3.9)
+    else:
+        bay = (t>2.)&(t<13.)&(o>-2.5)&(o<4.)&(pos[:,1]>6)&(pos[:,1]<10.5)
+        limit[bay] = 8.1+.9*np.clip((abs(t[bay]-7.7)-3.6)/1.6,0,1)
+    if (pos[:,1]>limit).any():
+        pos = pos.copy(); pos[:,1] = np.minimum(pos[:,1],limit)
+    return pos
+
+
 def clear(name,pos,normal,uv,tri):
     if not len(tri):
         return pos,normal,uv,tri
+    pos = abut(name,pos)
     mid = pos[tri].mean(1); s,o = local(mid[:,0],mid[:,2])
     near = (mid[:,0]>208)&(mid[:,0]<268)&(mid[:,2]<-108)&(mid[:,2]>-142)
     if not near.any():
