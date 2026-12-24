@@ -89,6 +89,11 @@ def plant(terrain, plan, dest):
         (183 < r[1] < 190 and -163 < r[3] < -157) or
         (192 < r[1] < 219 and -183 < r[3] < -162)
     )]
+    # N098에서 보이는 운동장과 수돗가 사이. 관찰원 그늘은 남기고
+    # 실제로 비어 있는 모래밭과 그 가장자리의 줄기만 보행 지도를 굽기 전에 뺀다.
+    result = [r for r in result if not (
+        r[0] in ('kaki','sakura') and 188 < r[1] < 220 and -198 < r[3] < -184
+    )]
     # 학교에서 육교로 내려가는 굽이. 두 나무 사이로 선로와 바다가 보인다.
     # 물길 점검 계단과 문 앞을 가리지 않도록 감나무 두 그루를 비탈 안쪽으로 옮긴다.
     result = [row for row in result if not (row[0]=='kaki' and 251<row[1]<252 and -121<row[3]<-120)]
