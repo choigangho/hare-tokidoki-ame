@@ -135,7 +135,7 @@ Asphalt_Road, Concrete_Block_Wall, Concrete_Floor, Concrete_Wall, Corrugated_Met
 
 ### 3-5. Sonniss GDC Game Audio Bundle 🟡(원본 재배포 금지)
 
-공식 미러 ftpmirror.your.org/pub/misc/sonniss20xx 에서 받음. 약관: 상업 게임 사용 가능·표기 불필요·**원본 파일을 그대로 다시 올리거나 나눠 주기 금지**(게임에 가공해 넣는 건 됨). 원본은 `/mnt/project-files/audio/foley_src/sonniss/`(공유 폴더, 저장소 아님 — 공개하지 말 것). 받은 팩(원본 파일 이름에서 읽음, 2026-12-11):
+공식 미러 ftpmirror.your.org/pub/misc/sonniss20xx 에서 받음. 약관: 상업 게임 사용 가능·표기 불필요·**다듬은 것도 소리 파일로는 공개·배포 금지**(약관 2.0, 2026-08-27 시행, https://sonniss.com/gdc-bundle-license . 완성한 게임에 넣어 배포하는 건 됨). 2026-12-24 공개 저장소의 `town10`에서 뺌. 원본은 `/mnt/project-files/audio/foley_src/sonniss/`(공유 폴더, 저장소 아님 — 공개하지 말 것). 받은 팩(원본 파일 이름에서 읽음, 2026-12-11):
 
 2496SoundEffects Hollywood Cameras · 3maze (Books & Magazines, Box Abuse II, Buttons and Switches, Doors Locks and Drawers) · Alexander Ahura Locks & Keys · Antisample Shakes and Rattles · Articulated Sounds Essential Kitchen · Bart Kamski Clicks & Switches · CB Sounddesign Infographic SFX · Double Trouble Audio (Junk and Debris, Punchy Cardboard) · Effectsworks COINAGE · Eiravaein Sound (Grit, Latchlocker, Parched) · George Karagioules The Source Collection · Hear and Now Sound Tape Tape Tape · Olivier Girardot Underground Atmospheres · PMSFX Point and Shoot FUJI Cam · Sergey Eybog Automatic Umbrellas · SmartSoundFX Mavic Travel Filmmaker · SoundBits (Open & Close 2, Rummage, Unsettling Creaks and Squeaks) · SoundHolder Bunkers · SoundHolder Cameras · Sound Ex Machina SCRATCHES · Soundholder Old Cameras 192kHz · Soundrangers Hydrology · Soundreorganized Everyday Actions · Sounds Hunter Paper Sound Effects · The Soundcatcher Paperlife · West Wolf WATER · aXLsound Lamps.
 
