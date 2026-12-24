@@ -1224,9 +1224,10 @@ func check_roof_lane() -> void:
 		Vector3(167.85,0,-191.74),Vector3(168.18,0,-191.01),Vector3(169.55,0,-190.54)]),.12)
 	if failed:
 		return
-	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.13,34.35,-190.77)]:
+	for p: Vector3 in [Vector3(164.45,35.87,-189.64),Vector3(167.03,34.35,-191.01),
+			Vector3(166.53,34.46,-192.62),Vector3(166.66,33.88,-192.97),Vector3(166.12,34.71,-195.24)]:
 		if not walker.hill.blocked(Vector2(p.x,p.z),p.y):
-			push_error("[town] 제본소 뒤 손잡이 경계 누락 "+str(p))
+			push_error("[town] 제본소 뒤 손잡이 또는 배수관 경계 누락 "+str(p))
 			failed = true
 			return
 	# 층계참 접합부에 바닥 구멍이나 기초로 떨어지는 칸이 남지 않아야 한다.

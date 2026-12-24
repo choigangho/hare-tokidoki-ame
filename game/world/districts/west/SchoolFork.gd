@@ -270,8 +270,8 @@ static func ridge(hill: HareHill,edge: PackedVector3Array) -> void:
 static func buttress(hill: HareHill) -> void:
 	# LN074 제본소 뒤 계단. 지붕과 계단 사이로 떨어지는 가장자리를 따라간다.
 	var edge := PackedVector3Array([Vector3(163.68,35.88,-189.35),Vector3(164.45,35.87,-189.64),
-		Vector3(165.59,35.36,-190.09),Vector3(166.36,34.85,-190.44),
-		Vector3(167.13,34.35,-190.77),Vector3(167.51,34.01,-190.94)])
+		Vector3(165.53,35.36,-190.23),Vector3(166.26,34.85,-190.68),
+		Vector3(167.03,34.35,-191.01),Vector3(167.44,34.01,-191.11)])
 	hill.wall_boundary(edge)
 	if DisplayServer.get_name()!="headless":
 		var posts := {}
@@ -286,8 +286,8 @@ static func buttress(hill: HareHill) -> void:
 		upper_window(hill)
 		trailing_vines(hill)
 	var trace := PackedVector2Array([Vector2(163.78,-190.76),Vector2(164.78,-191.65),
-		Vector2(165.61,-192.79),
-		Vector2(165.97,-193.67),Vector2(165.82,-194.22),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
+		Vector2(165.94,-192.62),
+		Vector2(166.26,-193.56),Vector2(165.82,-194.22),Vector2(165.43,-195.58),Vector2(164.65,-197.06)])
 	for i in range(1,trace.size()):
 		var a := trace[i-1]
 		var b := trace[i]
@@ -295,22 +295,41 @@ static func buttress(hill: HareHill) -> void:
 		var dir := Vector3(b.x-a.x,0,b.y-a.y)
 		var frame := Basis.looking_at(dir)
 		hill.piece(Vector3(base.x,35.23,base.y),Vector3(.193,3.67,dir.length()+.064),"school_rock",frame)
-		hill.piece(Vector3(base.x,37.075,base.y),Vector3(.265,.074,dir.length()+.104),"938e80",frame)
+		# 윗집 아래로 튀어나온 덮개돌은 줄눈을 기준으로 쪼개 놓는다.
+		var count := maxi(1,roundi(dir.length()/.42))
+		for j in count:
+			var at := a.lerp(b,(j+.5)/count)
+			var reach := .32+.05*sin(j*4.+i)
+			hill.piece(Vector3(at.x,37.06,at.y),Vector3(reach,.129,dir.length()/count+.008),"school_rock",
+				frame*Basis(Vector3.RIGHT,.036*sin(j+i*3.)))
+	# LN023 쪽에서는 돌모서리 옆에서 손잡이가 시작되고 빗물관 아래를 비운다.
+	handrail(hill,PackedVector3Array([Vector3(166.66,33.88,-192.97),Vector3(166.58,34.21,-193.68),
+		Vector3(166.47,34.38,-194.33),Vector3(166.12,34.71,-195.24),
+		Vector3(165.52,35.05,-196.42),Vector3(165.21,35.55,-197.19)]),true)
 
 	if DisplayServer.get_name()!="headless":
 		stair_wear(hill,trace)
-	# 모서리 왼쪽 처마에서 내려온 빗물관이 아랫단 옆으로 꺾인다.
+	# 제본소 뒤 창을 따라가는 검은 쇠창살.
 	var pipes := {}
-	var bottom := Vector3(165.33,35.32,-192.12)
-	var top := Vector3(165.33,36.96,-192.12)
+	var left := Vector3(165.05,37.29,-191.59)
+	var right := Vector3(165.85,37.29,-192.27)
+	for y: float in [0.,.46]:
+		hill.span(left+Vector3.UP*y,right+Vector3.UP*y,.026,.026,PIPE)
+	for j in 11:
+		var at := left.lerp(right,j/10.)
+		hill.tube(pipes,at+Vector3.UP*.23,.009,.46,PIPE)
+		if j%5==0:
+			hill.span(at,at+Vector3(-.26,0,-.29),.023,.025,PIPE)
+	var bottom := Vector3(165.61,35.18,-192.02)
+	var top := Vector3(165.61,36.96,-192.02)
 	hill.tube(pipes,(bottom+top)*.5,.034,top.y-bottom.y,"c2c1b9")
 	for h: float in [.15,.94,1.53]:
 		hill.tube(pipes,bottom+Vector3.UP*h,.042,.033,"5b5851")
 		hill.piece(bottom+Vector3(-.07,h,-.065),Vector3(.032,.034,.15),"5b5851")
-	hill.span(top,Vector3(165.18,37.27,-192.28),.068,.068,"b1b4b0")
+	hill.span(top,Vector3(165.36,37.26,-192.20),.068,.068,"b1b4b0")
 	# 석축 모서리에서 윗길 배수관을 내려보낸다. 발판 위로 지나가는 이음쇠도 벽에 붙인다.
 	var run := PackedVector3Array([Vector3(163.78,35.96,-190.76),Vector3(164.9,35.67,-191.53),
-		bottom,Vector3(165.77,34.85,-192.7),Vector3(166.13,34.19,-193.59),Vector3(166.14,33.71,-193.64)])
+		bottom,Vector3(166.04,34.85,-192.49),Vector3(166.53,34.46,-192.62),Vector3(167.18,33.93,-192.30),Vector3(167.32,33.53,-192.28)])
 	hill.wall_boundary(run)
 	for i in range(1,run.size()):
 		var a := run[i-1]
@@ -318,6 +337,17 @@ static func buttress(hill: HareHill) -> void:
 		var axis := (b-a).normalized()
 		var roll := atan2(-axis.x,axis.y)
 		var pitch := asin(axis.z)
+		# 끝을 계단 옆에 묻고 관 아래로 드러나던 단 측면을 받친다.
+		if i>=2:
+			var flat := (b-a)*Vector3(1,0,1)
+			var frame := Basis.looking_at(flat)
+			# 수직 옆면을 유지한 채 윗면만 관 경사와 나란하게 기울인다.
+			var width := .34 if i<5 else .29
+			var at := (a+b)*.5-frame.x*(width*.5-.107)
+			frame.z = (a-b)/flat.length()
+			hill.piece(at-Vector3.UP*.519,Vector3(width,.94,flat.length()+.092),"school_rock",frame)
+			var offset := Vector3(.035,.026,-.085)
+			hill.tube(pipes,(a+b)*.5+offset,.021,a.distance_to(b)+.018,"a7a598",roll,pitch)
 		hill.tube(pipes,(a+b)*.5,.056,a.distance_to(b)+.024,"604a42",roll,pitch)
 		hill.tube(pipes,b,.068,.093,"493b35",roll,pitch)
 		hill.tube(pipes,(a+b)*.5,.062,.034,"80796b",roll,pitch)
@@ -365,11 +395,18 @@ static func stair_wear(hill: HareHill,trace: PackedVector2Array) -> void:
 		if i in [3,6,9,11]:
 			marks.put("crack",at-Vector3.UP*.083,down,Vector2(.34,.16),1.5)
 	# 석축 윗돌에서 흐르는 빗물과 처마 아래 그늘.
+	var levels := PackedFloat32Array([35.86,35.48,34.39,33.89,34.12,34.64,35.39])
 	for i in range(1,trace.size()):
 		var a := Vector3(trace[i-1].x,37.02,trace[i-1].y)
 		var b := Vector3(trace[i].x,37.02,trace[i].y)
 		var face := (b-a).cross(Vector3.UP).normalized()
 		var offset := face*.097
+		var foot_a := a+offset
+		var foot_b := b+offset
+		foot_a.y = levels[i-1]
+		foot_b.y = levels[i]
+		marks.strip("foot",PackedVector3Array([foot_a,foot_b]),face,.88,.97)
+		marks.put("lichen",foot_a.lerp(foot_b,.43)+Vector3.UP*.32,face,Vector2(.46,.55),.76,0.,Color("47482d"))
 		marks.strip("cap",PackedVector3Array([a+offset,b+offset]),face,.56,.63)
 		marks.put("drip",a.lerp(b,.48)+offset,face,Vector2(a.distance_to(b)*.78,1.6),.5)
 	marks.finish()
@@ -517,8 +554,9 @@ static func trailing_vines(hill: HareHill) -> void:
 			vine.heart(at,.141-.058*t,color,sin(j),cos(j)*.85)
 	# 맨 아래 기둥 뒤로 늘어진 덩굴과 빗물관 밑 돌 틈에서 자란 작은 잎.
 	for root: Vector3 in [Vector3(167.49,34.12,-190.75),Vector3(167.23,34.45,-190.62),
-			Vector3(166.97,34.59,-190.45),Vector3(165.45,35.13,-192.25),
-			Vector3(165.85,34.65,-192.73)]:
+			Vector3(166.97,34.59,-190.45),Vector3(165.58,35.02,-191.91),
+			Vector3(166.11,34.62,-192.39),Vector3(165.76,35.09,-192.08),
+			Vector3(166.46,34.39,-192.46),Vector3(166.53,33.91,-192.87)]:
 		var hedge := root.z > -191.
 		var radius := .26 if hedge else .093
 		for j in (108 if hedge else 26):
