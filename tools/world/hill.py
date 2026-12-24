@@ -90,6 +90,9 @@ def hill(world, read, src, routes, dest):
                 if name=='LN053' and edges[0]==0 and i<lookout_bend.KEPT:
                     continue
                 z = z0+dz*(i+(dz>0))
+                if name=='LN040' and z>84.2:
+                    # 갈림길부터는 bamboo_turn.py의 새 바닥이다.
+                    continue
                 if name=='LN100' and z<school_front.TOP_Z-.01:
                     continue
                 k = min(levels,key=lambda h:abs(z-h))

@@ -30,11 +30,16 @@ NOOK = Polygon([(42.73,223.49),(42.75,224.55),(44.0,225.1),(45.6,225.2),(45.9,22
 AREA = union_all([LANE,SIDES,NOOK])
 # 옛 바닥과 옹벽을 걷는 자리. 남겨 둔 서쪽 계단과 바닷길 쪽으로는 넘지 않는다.
 KEEP = union_all([Polygon([(40.,218.),WEST[0],WEST[1],(42.4,225.),(38.,225.)]),Polygon([SOUTH[0],SOUTH[1],(53.,218.),(49.,214.)]),Polygon([(55.75,228.95),(56.25,225.6),(60.,225.),(60.,230.)])])
-ZONE = AREA.buffer(.45).difference(KEEP)
+# 부채꼴 단과 그 북쪽을 두른 옛 옹벽
+OLD = Polygon([(42.3,223.7),(42.3,226.9),(43.4,228.9),(52.,229.1),(52.3,228.6),(49.6,227.5),(45.9,224.9)])
+ZONE = AREA.buffer(.45).union(OLD).difference(KEEP)
 SEAMS = union_all([LineString(line).buffer(.35) for line in (WEST,SOUTH,REST[2:])])
 GROVES = [Polygon([(34.5,222.8),(41.0,223.2),(42.2,225.2),(44.6,227.2),(47.4,229.0),(48.6,232.5),(45.5,237.),(38.,236.)]),
-          Polygon([(35.5,217.9),(46.2,217.9),(48.3,215.4),(49.4,213.2),(45.,210.6),(37.,211.5)])]
-TREES = [('kusu',43.2,84.55,226.1,.62)]
+          Polygon([(35.5,217.9),(46.2,217.9),(48.3,215.4),(49.4,213.2),(45.,210.6),(37.,211.5)]),
+          Polygon([(48.6,233.2),(54.8,233.6),(55.4,236.),(55.4,243.),(48.6,243.)])]
+# 덤불로 덮을 비탈: 석축 서쪽 면 앞과 계단 남쪽 둔덕
+SCRUB = [Polygon([(47.2,230.2),(55.3,231.6),(55.3,240.),(47.2,240.)]),Polygon([(51.8,221.6),(55.4,224.2),(62.,224.8),(62.,220.),(55.,218.4),(52.8,219.9)])]
+TREES = [('kusu',43.2,84.55,226.1,1.02)]
 
 
 def edges(t):
@@ -83,6 +88,9 @@ def paving(z,mask,x0,y0,scale):
 
 def walls(name,pos,tri):
     """부채꼴 단을 받치던 옛 옹벽과 턱"""
+    if name in ('R_conc_stair','R_roji') and len(tri):
+        m = pos[tri].mean(1)
+        return tri[~contains_xy(OLD.difference(KEEP),m[:,0],-m[:,2])]
     if not name.startswith(('W_','T_terrace')) or not len(tri):
         return tri
     q = pos[tri]; near = np.zeros(len(tri),bool)
@@ -105,6 +113,10 @@ def trim(result):
         if r['lane'] not in ('LN040','LN095'):
             continue
         r['lips'] = [p for p in r['lips'] if not (p[2]>84. or contains_xy(inside,(p[0]+p[3])/2,(p[1]+p[4])/2))]
+        # 갈림길로 들어선 길 가운데 점은 새 바닥 높이를 따른다.
+        for p in r.get('descent',[]):
+            if contains_xy(FORK,p[0],p[1]):
+                p[2] = float(height(np.array(p[0]),np.array(p[1])))
         rails = []
         for line in r['rails']:
             run = []
@@ -122,12 +134,9 @@ def plants(path,source):
     level = grounds(source,(30,64,205,242))
     rows = json.loads(path.read_text()); rng = np.random.default_rng(48)
     bare = union_all([AREA.buffer(.3),*GROVES])
-    # 거리 사진에 꽃이 없는 능선이라 수국은 두지 않는다.
-    bloomless = LineString([(38.,222.),(48.,221.),(56.,227.),(70.,229.),(74.,237.),(71.,248.),(76.,253.)]).buffer(12.)
-    keep = [r for r in rows if not contains_xy(bare if r[0] in ('kusu','kaki') else AREA.buffer(.3),r[1],-r[3])
-            and not (r[0]=='ajisai' and contains_xy(bloomless,r[1],-r[3]))]
+    keep = [r for r in rows if not contains_xy(bare if r[0] in ('kusu','kaki') else AREA.buffer(.3),r[1],-r[3])]
     print('[town12] 대숲 갈림길의 옛 풀',len(rows)-len(keep),'포기 제거')
-    for grove,count in zip(GROVES,(46,34)):
+    for grove,count in zip(GROVES,(46,34,26)):
         spots = []; x0,y0,x1,y1 = grove.bounds
         for _ in range(4000):
             q = rng.uniform((x0,y0),(x1,y1))
@@ -137,6 +146,23 @@ def plants(path,source):
             h = level(x,y)
             if h is not None:
                 keep.append(['bamboo',*np.round([x,h-.05,-y,rng.uniform(.85,1.25),rng.uniform(-3,3)],3).tolist()])
+    for part,count in zip(SCRUB,(30,22)):
+        spots = []; x0,y0,x1,y1 = part.bounds
+        for _ in range(4000):
+            q = rng.uniform((x0,y0),(x1,y1))
+            if len(spots)<count and contains_xy(part,*q) and all(np.hypot(*(q-r))>1.05 for r in spots):
+                spots.append(q)
+        for x,y in spots:
+            h = level(x,y)
+            if h is not None:
+                keep.append(['shrub',*np.round([x,h-.08,-y,rng.uniform(.75,1.25),rng.uniform(-3,3)],3).tolist()])
     for kind,x,h,y,size in TREES:
         keep.append([kind,x,h,-y,size,1.4])
     path.write_text(json.dumps(keep,separators=(',',':')))
+
+
+def clear(rows):
+    """새 바닥에 걸리는 풀을 비우고, 거리 사진에 꽃이 없는 이 능선에서는 수국을 뺀다."""
+    ridge = LineString([(38.,222.),(48.,221.),(56.,227.),(70.,229.),(74.,237.),(71.,248.),(76.,253.)]).buffer(12.)
+    floor = AREA.buffer(.2)
+    return [r for r in rows if not (r[0]=='ajisai' and contains_xy(ridge,r[1],-r[3])) and not (r[0]!='bamboo' and contains_xy(floor,r[1],-r[3]))]

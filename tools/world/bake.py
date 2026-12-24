@@ -1043,6 +1043,7 @@ def bake(tmp):
     ridge_link.clear_verge(trees)
     trees.write_text(json.dumps(rail_walk.clear_plants(tmp/'world_v11.json',json.loads(trees.read_text())),separators=(',',':')))
     west_descent.garden(trees,read(tmp/"SM_Terrain.glb"),world,hillside.scatter)
+    trees.write_text(json.dumps(bamboo_turn.clear(json.loads(trees.read_text())),separators=(',',':')))
     contact(shaded,tmp/"trees.json",tmp/"contact.bin",steps,read(tmp/"SM_Paths.glb"))
     west_garden(tmp/"trees.json")
     tread(tmp/"walk.bin",tmp/"tread.bin")

@@ -21,6 +21,8 @@ const FENCE := [Vector2(76.25,236.6),Vector2(76.1,230.2)]
 const CHERRY := [Vector2(59.9,226.5),Vector2(64.0,227.0),Vector2(67.9,227.5)]
 const GRANITES := ["a2a6ac","959aa1","a8a9ab","8e939b","aca8a4","9b9ea2","8b9198","a6a29e","999fa7","a7a8ab","909499"]
 static var clean_tin: Shader
+## 오르막 바닥과 돌턱에 곱하는 빛깔
+var flight_tone := Color.WHITE
 const FRESH := ["4f7a34","6a9a44","3f6630","86ad55"]
 
 func build_stone(village: Node3D,height: Callable) -> void:
@@ -164,12 +166,16 @@ func stone_flight(left: Array,right: Array,low: float,high: float,cuts_at: Array
 			cuts.append(lerpf(RAMP,.96,(k+dice.randf_range(-.22,.22))/pieces_of))
 		cuts.append(.998)
 		var ahead: Vector2 = (((c[0] as Vector2)+c[1])-((a[0] as Vector2)+a[1])).normalized()
+		# 토막 사이로 속이 비치지 않게 뒤를 막는다.
+		var b0: Vector2 = (a[0] as Vector2).lerp(a[1],RAMP)+ahead*.05
+		var b1: Vector2 = (a[1] as Vector2)+ahead*.05
+		ramp.append([[ground_at(b0,y0-.06),ground_at(b0,y0+RISER-.015),ground_at(b1,y0+RISER-.015),ground_at(b1,y0-.06)],[Vector2(0,0),Vector2(0,.2),Vector2(1,.2),Vector2(1,0)],[Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25),Color(.3,.28,.25)]])
 		for k in cuts.size()-1:
 			var p0: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k]+.003)
 			var p1: Vector2 = (a[0] as Vector2).lerp(a[1],cuts[k+1]-.003)
 			kerb_stone(kerb,noise,p0,p1,ahead,y0-.06,y0+RISER+dice.randf_range(-.008,.010),.17+dice.randf_range(0.,.035))
-	sheet(ramp,floor_skin(Color(.60,.61,.61)),title+"Ramp")
-	sheet(tread,floor_skin(Color(.69,.70,.69)),title+"Treads")
+	sheet(ramp,floor_skin(Color(.60,.61,.61)*flight_tone),title+"Ramp")
+	sheet(tread,floor_skin(Color(.69,.70,.69)*flight_tone),title+"Treads")
 	stones_up(kerb,title+"Kerbs")
 
 func climb_steps() -> void:
@@ -239,7 +245,7 @@ func field_stone(tool: SurfaceTool,at_of: Vector3,half: Vector3,tint: String) ->
 # 앞면과 모서리가 닳은 긴 돌 한 토막. 윗면은 조금 우묵하고 앞이 들쭉날쭉하다.
 func kerb_stone(tool: SurfaceTool,noise: FastNoiseLite,a: Vector2,c: Vector2,ahead: Vector2,low: float,high: float,deep: float) -> void:
 	var cols := maxi(3,roundi(a.distance_to(c)/.11))
-	var tone := Color(["9b9d9e","a5a5a3","909395","a9a6a1","979897"][dice.randi()%5] as String)
+	var tone := Color(["9b9d9e","a5a5a3","909395","a9a6a1","979897"][dice.randi()%5] as String)*flight_tone
 	var shift := Vector2(dice.randf(),dice.randf())*3.
 	var rows := []
 	for k in cols+1:
@@ -248,10 +254,14 @@ func kerb_stone(tool: SurfaceTool,noise: FastNoiseLite,a: Vector2,c: Vector2,ahe
 		var jut := .030*noise.get_noise_2d(p.x*3.,p.y*3.+high)
 		var chip := .022*maxf(0.,noise.get_noise_2d(p.x*8.+20.,p.y*8.))+(.012 if k==0 or k==cols else 0.)
 		var row := []
+		var last := Vector2(-.012,low)
+		var around := 0.
 		for q: Array in [[-.012,low,.60],[-.014,lerpf(low,high,.6),.80],[-.011+chip*.3,high-.020-chip*.5,.94],[.002+chip*.8,high-.005-chip*.3,1.04],[.03+chip,high-.001,1.02],[deep*.7,high-.003,1.],[deep,high-.012,.70],[deep+.006,high-.06,.5]]:
 			var at: Vector2 = p+ahead*(float(q[0])+jut)
+			around += last.distance_to(Vector2(q[0],q[1]))
+			last = Vector2(q[0],q[1])
 			var dirt: float = clampf(.9+.35*noise.get_noise_2d(at.x*2.,at.y*2.+high),.6,1.1)*q[2]
-			row.append([ground_at(at,q[1]),Color(tone.r*dirt,tone.g*dirt,tone.b*dirt*.98),shift+Vector2(t*a.distance_to(c),q[0]-q[1])])
+			row.append([ground_at(at,q[1]),Color(tone.r*dirt,tone.g*dirt,tone.b*dirt*.98),shift+Vector2(t*a.distance_to(c),around)])
 		rows.append(row)
 	for k in cols:
 		for j in 7:
@@ -286,7 +296,8 @@ func great_wall() -> void:
 	for i in range(2,WALL.size()):
 		low.append(minf(foot_level(WALL[i])-.5,TOP-.5))
 	# 두 면이 모서리에서 물리게 한 줄로 쌓는다.
-	var face := CarvedWall.new(WALL,low,WALL.map(func(_p: Vector2) -> float: return TOP),-1.,.62,4139,.26)
+	west_face(WALL[0],WALL[1],WALL[2],88.6,low[1],TOP,.62,4140,"StoneWest")
+	var face := CarvedWall.new(WALL.slice(1),low.slice(1),WALL.slice(1).map(func(_p: Vector2) -> float: return TOP),-1.,.62,4139,.26,[WALL[0]])
 	face.tones = GRANITES
 	face.roundness = .55
 	face.sunned = .10
@@ -319,6 +330,47 @@ func great_wall() -> void:
 			for m in range(1,bars):
 				piece(ground_at(p.lerp(q,float(m)/bars),TOP+.77),Vector3(.014,.80,.014),"26262a")
 
+# 석축의 서쪽 면은 매끈한 콘크리트이고, 모서리 돌만 줄마다 길고 짧게 물려 들어온다.
+func west_face(from: Vector2,to: Vector2,beyond: Vector2,low_from: float,low: float,peak: float,slant: float,seed_of: int,title: String) -> void:
+	var stones := CarvedWall.new([from,to],[low_from,low],[peak,peak],-1.,slant,seed_of,.26,[null,beyond])
+	stones.tones = GRANITES
+	stones.roundness = .55
+	stones.sunned = .10
+	stones.drip = .25
+	var long: float = stones.ends[-1]
+	var cells := []
+	var stain := FastNoiseLite.new()
+	stain.seed = 43
+	stain.frequency = .6
+	var y := low
+	var j := 0
+	while y<peak:
+		var top := y+.36*(1.+.22*sin(j*2.3+1.)+.10*sin(j*5.1))
+		if peak-top<.18:
+			top = peak
+		var wide: float = [.42,.96,.58,1.12,.40,.82][j%6]
+		stones.stone(PackedVector2Array([Vector2(long-wide+.007,y+.007),Vector2(long,y+.007),Vector2(long,top-.007),Vector2(long-wide+.007,top-.007)]),.040)
+		var edge := long-wide
+		var cols := 24
+		for k in cols:
+			var points := []
+			var uvs := []
+			var tones := []
+			for q: Vector2 in [Vector2(float(k)/cols*edge,y),Vector2(float(k)/cols*edge,top),Vector2(float(k+1)/cols*edge,top),Vector2(float(k+1)/cols*edge,y)]:
+				points.append(stones.spot(q,.022))
+				uvs.append(q)
+				var d := .86+.16*stain.get_noise_2d(q.x*1.2,q.y*.8)+.16*stain.get_noise_2d(q.x*5.,q.y*.35)-.32*(1.-smoothstep(.2,2.2,q.y-low-.6+1.2*stain.get_noise_2d(q.x*2.,3.)))
+				# 거푸집 이음 자리
+				if absf(fposmod(q.y-88.,1.8)-.9)<.20:
+					d -= .05
+				tones.append(Color(d,d*.985,d*.94))
+			cells.append([points,uvs,tones])
+		y = top
+		j += 1
+	stones.backing()
+	face_up(stones,title+"Quoins","p_stone_grain",1.3)
+	sheet(cells,floor_skin(Color(.86,.84,.78),"p_conc_pebbled",1.5),title+"Face")
+
 # --- 석축 위의 돌집 -----------------------------------------------------------
 
 func stone_hall() -> void:
@@ -343,8 +395,11 @@ func stone_hall() -> void:
 	stone_face.call(hall.origin,u,W,TOP-.1,71,"StoneHallSouth")
 	prism([at(.1,-.1),at(W-.1,-.1),at(W-.1,-D+.1),at(.1,-D+.1)],TOP-.2,EAVE,"s#b3a896")
 	# 서쪽 옆면
-	frame(hall*Vector3(0,0,-D),hall.basis.z)
-	stone_face.call(wall.origin,hall.basis.z,D,TOP-.1,72,"StoneHallWest")
+	var stone_edge := hall*Vector3(0,0,-D)
+	var corner := hall.origin
+	var ahead := hall*Vector3(2.,0,0)
+	wall = Transform3D.IDENTITY
+	west_face(Vector2(stone_edge.x,-stone_edge.z),Vector2(corner.x,-corner.z),Vector2(ahead.x,-ahead.z),TOP-.1,TOP-.1,EAVE,0.,72,"StoneHallWest")
 	# 정상 쪽에서 내려다보이는 북쪽
 	stone_face.call(hall*Vector3(W,0,-D),-u,W,TOP-.1,75,"StoneHallNorth")
 	# 문이 난 동쪽 앞면. x는 남쪽 모서리에서 북쪽
@@ -726,6 +781,9 @@ func way_green() -> void:
 		sprig(p,Vector3(dice.randf_range(-1.,.4),dice.randf_range(.1,1.2),dice.randf_range(-.3,.9)),PI+dice.randf_range(-1.1,1.1),dice.randf_range(.35,.65),leafy(FRESH))
 	for q: Array in [[Vector3(67.9,96.9,-249.2),Vector3(.8,.9,.55)],[Vector3(66.6,97.4,-249.5),Vector3(1.2,1.3,.8)],[Vector3(65.0,97.0,-249.4),Vector3(1.3,1.4,.8)],[Vector3(63.2,96.2,-249.2),Vector3(1.4,1.4,.8)],[Vector3(61.3,95.2,-249.),Vector3(1.4,1.4,.8)]]:
 		shrub(q[0],q[1],2800,["4a7332","5b8a3c","3b5e2b"],1.0)
+	# 석축 남쪽 면에 붙은 마른 담쟁이. 밑동에서 갈라져 오르며 끝으로 갈수록 성기다.
+	for q: Array in [[61.4,90.6,1.7,5],[59.9,90.4,1.3,4],[57.5,89.6,1.9,6]]:
+		creeper(on_face,Vector3(.161,0,.987),Vector2(q[0],q[1]),q[2],int(q[3]),.16,["7d3a2a","95502f","6a2f26","8a6a35","5f6d33"])
 	# 돌 틈과 턱 밑의 잡초
 	for i in 60:
 		var t := dice.randf()
@@ -738,6 +796,27 @@ func way_green() -> void:
 		var line: Array = WAY_IN if i%2 else WAY_OUT
 		var p: Vector2 = (line[k] as Vector2).lerp(line[k+1],dice.randf())
 		tuft(ground_at(p,way_level(p)))
+
+## 벽을 타고 부챗살로 오르는 담쟁이. face는 벽면 위의 (가로, 높이)를 자리로 바꾼다. fan이 크면 넓게 벌어진다.
+func creeper(face: Callable,out: Vector3,root_of: Vector2,tall: float,stems: int,fan: float,tints: Array,lean := 0.,big := .28) -> void:
+	for m in stems:
+		var way: float = lean+(m-(stems-1)*.5)*fan+dice.randf_range(-.06,.06)
+		var p := root_of+Vector2(dice.randf_range(-.15,.15)*(1.+stems*.1),0)
+		var high := tall*dice.randf_range(.55,1.)
+		var knots := maxi(8,roundi(high/.14))
+		var last: Vector3 = face.call(p)
+		for k in range(1,knots+1):
+			p += Vector2(way+dice.randf_range(-.35,.35),1.)*high/knots
+			var here: Vector3 = face.call(p)
+			gear.pipe([last,here],.0055*(1.2-.9*k/knots),"5b4636",false,5)
+			last = here
+			for e in (5 if k<knots*.7 else 3):
+				var leaf_at: Vector3 = face.call(p+Vector2(dice.randf_range(-.12,.12),dice.randf_range(-.07,.07)))
+				sprig(leaf_at+out*.015,out+Vector3.UP*dice.randf_range(-.2,.5),dice.randf()*TAU,big*dice.randf_range(.7,1.3),leafy(tints))
+
+## 큰 석축 남쪽 면의 자리. x는 동쪽, y는 높이이고 면은 위로 갈수록 뒤로 기운다.
+func on_face(p: Vector2) -> Vector3:
+	return Vector3(p.x,p.y,-(232.2+(p.x-56.6)*.1633))+Vector3(.161,0,.987)*(.62*(1.-clampf((p.y-88.)/9.3,0.,1.))+.055)
 
 func tuft(at_of: Vector3) -> void:
 	var high := dice.randf_range(.06,.19)

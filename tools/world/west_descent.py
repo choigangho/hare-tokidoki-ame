@@ -55,7 +55,7 @@ def pads():
 
 def info(world,lips,walk):
     # 맨 위의 부채꼴 단은 bamboo_turn.py의 새 갈림길이 대신한다.
-    if len(lips)!=13:
+    if len(lips)!=12:
         raise ValueError(('LN040 위쪽 단 이음',len(lips)))
     data = bay_stairs.markers(courses())
     # 위쪽은 계단이 갈림길 전체 너비까지 벌어진다. 양쪽 지주는 각 단 코에서 따로 잰다.
