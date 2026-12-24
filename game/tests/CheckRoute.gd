@@ -43,9 +43,22 @@ func follow(path: PackedVector3Array) -> void:
 				failed = true
 				return
 
+# 모습을 껐다 켜도(F8, 켤 때 한 번) 고른 날씨와 그 흐름이 그대로여야 한다.
+func check_weather() -> void:
+	for kind: String in HareWeather.KINDS:
+		town.set_weather(kind)
+		town.weather.since = 61.
+		for turn in 2:
+			town.toggle_look()
+			if town.weather.kind!=kind or town.weather.since<61. or town.air_index!=HareWeather.KINDS[kind].air:
+				push_error("[town] 모습을 바꾸자 날씨가 바뀜 %s → %s" % [kind,town.weather.kind])
+				failed = true
+	town.set_weather("clear")
+
 func run() -> void:
 	town = Town.new()
 	root.add_child(town)
+	check_weather()
 	check_wash_approach()
 	if town.walker.hill:
 		check_orchard_trail()
