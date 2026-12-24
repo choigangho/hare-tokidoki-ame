@@ -3,7 +3,7 @@
     python3 tools/trees/twigs.py [출력 폴더(기본 game/generated/forest)]
 
 <이름>_Color.png 색과 투명도, <이름>_Normal.png 면 방향(rg)과 빛이 비치는 정도(b).
-twig_shii 구실잣밤, twig_momiji 단풍, twig_sugi 삼나무, twig_matsu 소나무, twig_fern 고사리는 2×2 칸, litter 낙엽은 4×4 칸이다.
+twig_shii 구실잣밤, twig_momiji 단풍, twig_sugi 삼나무, twig_matsu 소나무, twig_fern 고사리, twig_take 메다케는 2×2 칸, litter 낙엽은 4×4 칸이다.
 """
 import math, os, sys
 import numpy as np
@@ -269,6 +269,26 @@ def fern(seed, S=2048):
     return sh
 
 
+def take(seed, S=2048):
+    """메다케 잔가지: 가는 가지 끝에 길고 뾰족한 잎이 부채처럼 모여 늘어진다. 마른 잎이 섞인다."""
+    rng = np.random.default_rng(seed); sh = Sheet(S); C = S // 2
+    tps = [template("lance", rng, c, "#b9c98a", spot=.3, brown=b) for c, b in (("#5f8433", 0), ("#6f9440", 0), ("#517a2e", .1), ("#83a34a", 0), ("#8c9a4c", .4), ("#a8925a", .8))]
+    for cell in range(4):
+        ox, oy = (cell % 2) * C, (cell // 2) * C; box = (ox + 4, oy + 4, ox + C - 4, oy + C - 2)
+        rib = bezier((ox + C * .5, oy + C * .998), (ox + C * rng.uniform(.4, .6), oy + C * .7), (ox + C * rng.uniform(.42, .58), oy + C * .42), 60); sh.stick(rib, C * .008, C * .003, "#8f9450")
+        for k in range(11):
+            p = rib[min(58, 14 + k * 4)]; a = (1 if k % 2 else -1) * math.radians(rng.uniform(18, 74) * (1.1 - .05 * k)) if k < 10 else rng.normal(0, .1)
+            sh.leaf(tps[rng.integers(6)], p, a, C * rng.uniform(.34, .47), rng.normal(0, .15), rng.normal(0, .3), shade=rng.uniform(.8, 1.12), box=box)
+    return sh
+
+
+def blade(out, n=256):
+    """소엽맥문동 잎 한 장. 가운데 골과 나란한 잎맥뿐이라 그림 전체를 채운다."""
+    y, x = np.mgrid[0:1:n * 1j, -1:1:n * 1j]; vein = .5 + .5 * np.cos(x * 28); c = (hx("#3f6128") * (1 - y[..., None] * .35) + hx("#7d9a48") * (.35 * (1 - y[..., None]) ** 2)) * (.86 + .16 * vein + .18 * np.exp(-(x / .12) ** 2))[..., None]
+    Image.fromarray(np.dstack([np.clip(c, 0, 255), np.full((n, n), 255.)]).astype(np.uint8)).save(out + "/blade_Color.png")
+    Image.fromarray(np.dstack([128 + 50 * x, np.full((n, n), 128.), np.full((n, n), 120.)]).astype(np.uint8)).save(out + "/blade_Normal.png")
+
+
 def litter(seed, S=2048):
     """떨어진 잎 열여섯 장. 갈색이 되어 말랐거나 아직 노란 것이 섞인다."""
     rng = np.random.default_rng(seed)
@@ -291,6 +311,8 @@ def main():
     sugi(37).save(out + "/twig_sugi", 1024)
     matsu(47).save(out + "/twig_matsu", 1024)
     fern(53).save(out + "/twig_fern", 1024)
+    take(59).save(out + "/twig_take", 1024)
+    blade(out)
     litter(41).save(out + "/litter", 1024)
 
 

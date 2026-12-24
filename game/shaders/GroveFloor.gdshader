@@ -38,7 +38,7 @@ void fragment() {
 	if (edge<.5) discard;
 	float trod = COLOR.r+(mid-.5)*.42+(small-.5)*.22;
 	float path = smoothstep(.40,.62,trod-(f.a-.45)*.62);
-	float green = smoothstep(.50,.66,big*.55+mid*.32+small*.16+(m.a-f.a)*.22+COLOR.b*.22-.02)*(1.-path);
+	float green = smoothstep(.59,.74,big*.55+mid*.32+small*.16+(m.a-f.a)*.22+COLOR.b*.22-.02)*(1.-path);
 	// 발이 자주 닿는 한가운데만 흙이 드러나고 양옆은 밟혀 부스러진 낙엽이다.
 	float worn = smoothstep(.62,.92,COLOR.r+(mid-.5)*.55+(small-.5)*.35-(dot(q.rgb,vec3(.5))-.1)*.5);
 	vec3 crushed = q.rgb*crumb_tint*crumb_gain*mix(.7,1.15,big);

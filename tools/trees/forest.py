@@ -163,6 +163,101 @@ def sugi(seed, H, R, bare):
     return wood, leaf
 
 
+def limb(wood, rng, p, r, a, L, up, size, layers, dense, A, Uv, Rt, S):
+    """굵은 가지 하나와 거기서 갈라진 잔가지. 잎 붙일 자리를 A, Uv, Rt, S 에 모은다."""
+    b = path(p, [math.cos(a), up, math.sin(a)], L, 9, rng, -.35 if layers else -.15, .10); ph = rng.uniform()
+    tube(wood, b, r * .55 * np.linspace(1, .16, 10) ** 1.1, 9, .35, .9, sway=.25, phase=ph, ao=.75)
+    for j in range(2, 10):
+        for q in range(2):
+            sd = 1 if (j + q) % 2 else -1; t = nz(b[j] - b[j - 1]); side = np.cross(UP, t)
+            d = t * .7 + side * sd * rng.uniform(.6, 1.1) + UP * (rng.uniform(-.08, .14) if layers else rng.uniform(-.2, .7))
+            l2 = L * .40 * (1.15 - .07 * j) * rng.uniform(.7, 1.2)
+            c = path(b[j], d, l2, 5, rng, -.25, .13); tube(wood, c, np.linspace(.006 + .011 * l2, .004, 6), 5, .2, .6, sway=.5, phase=ph, ao=.7)
+            for i in range(1, 6):
+                tt = nz(c[i] - c[i - 1]); s2 = np.cross(UP, tt); m = 2 if rng.uniform() < dense else 1
+                for e in range(m + (i == 5)):
+                    sg = (1 if (i + e) % 2 else -1) * (0 if e == 2 else 1)
+                    dr = tt * .8 + s2 * sg * rng.uniform(.5, 1.) + UP * (rng.normal(-.05, .10) if layers else rng.normal(.1, .35))
+                    # 판의 앞면이 위를 보게 눕힌다
+                    A.append(c[i]); Uv.append(dr); Rt.append(np.cross(dr, UP + rng.normal(0, .25 if layers else .55, 3))); S.append(size * rng.uniform(.75, 1.2))
+
+
+def stem(m, rng, ctrl, R, top, wrap, tall, base, bark="bark_shii"):
+    """휘어 오르는 줄기 하나. ctrl 은 지나는 점, base 면 밑동이 벌어진다. 높이 비율로 자리와 굵기를 돌려준다."""
+    pts = smooth(ctrl, 40); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]); near = RELIEF is not None
+    at = np.concatenate([np.arange(0, min(4.6, s[-1]), .026 if near else .16), np.arange(min(4.6, s[-1]), s[-1], .30), [s[-1]]])
+    pts = np.stack([np.interp(at, s, pts[:, k]) for k in range(3)], -1); t = at / s[-1]; rad = R * (1 - (1 - top) * t ** .9); ph = rng.uniform(0, 6, 8)
+    rep = max(1, round(2 * math.pi * np.median(rad[:max(2, len(rad) // 3)]) / wrap)); tone = RELIEF[bark] if near else None
+    def shape(th, y, r):
+        d = at[:, None] if len(r) == len(at) else np.linspace(0, s[-1], len(r))[:, None]
+        # 자라며 생긴 골과 혹
+        r = r * (1 + .055 * np.sin(2 * th + d * .5 + ph[0]) + .045 * np.sin(3 * th - d * .8 + ph[1]) + .025 * np.sin(7 * th + d * 1.7 + ph[2]) + .05 * np.sin(d * 2.1 + ph[3]) * np.sin(th + d * .9 + ph[4]))
+        f = np.exp(-np.maximum(y, 0) / (R * 1.3)) if base else .22 * np.exp(-d / (R * 1.1))
+        r = r * (1 + (1.1 if base else 1.) * f * (.3 + 1.1 * (.5 + .5 * np.cos(5 * th + ph[5] + .6 * np.sin(2 * th))) ** 1.6 if base else f))
+        if not near or len(r) != len(at): return r
+        n = len(tone); h = tone[((d / tall % 1) * n).astype(int) % n, ((th / (2 * math.pi) * rep) % 1 * n).astype(int) % n]
+        low = np.clip(1. - np.maximum(y, 0) / 1.2 + .35 * np.sin(3 * th + ph[5]) + .2 * np.sin(8 * th + 4 * y), 0, 1); lump = np.sin(23 * th + 9 * y) * np.sin(31 * y + 5 * th)
+        return r + np.clip((4.4 - d) / 1.5, 0, 1) * min(1., R / .22) * ((h - .55) * .034 * (1 - .75 * low) + low * (.010 + .007 * lump))
+    tube(m, pts, rad, int(np.clip(2 * math.pi * R / .0095, 40, 230)) if near else int(np.clip(R * 90, 10, 32)), wrap, tall, shape)
+    return lambda q: (np.array([np.interp(q, t, pts[:, k]) for k in range(3)]), float(np.interp(q, t, rad)))
+
+
+def shiinoki(seed, H, R, fork, leaders, reach, size, lean=.1, sprout=False, limbs=8, low=.42, dense=.7):
+    """구실잣밤나무. 낮은 곳에서 두세 갈래로 갈라져 휘며 오른다. sprout 면 베인 그루터기에서 여러 줄기가 돋은 꼴."""
+    rng = np.random.default_rng(seed); wood, leaf = Mesh(), Mesh(); A, Uv, Rt, S = [], [], [], []; az = rng.uniform(0, 6.28); tilt = np.array([math.cos(az), 0, math.sin(az)]) * lean
+    if R > .15: roots(wood, rng, R * (1.5 if sprout else 1.), 7, 1.7 * R / .25, .4, 1.)
+    stems = []; ground = lambda k: np.array([math.cos(az + k * 2.2), 0, math.sin(az + k * 2.2)])
+    if not sprout:
+        bole = [-.5 * UP, np.zeros(3), tilt * fork * .5 + UP * fork * .55 + rng.normal(0, .05, 3) * [1, 0, 1], tilt * fork * 1.1 + UP * fork]
+    for k in range(leaders):
+        out = ground(k) * rng.uniform(.22, .42) if leaders > 1 else ground(k) * .10; h = H * rng.uniform(.80, 1.) if k else H; r = R * (1. if k == 0 else rng.uniform(.62, .82))
+        if sprout:
+            p0 = ground(k) * R * 1.5; c = [p0 * .5 - .4 * UP, p0]; y0 = 0.; r = R * rng.uniform(.7, 1.1)
+        else:
+            c = list(bole) if k == 0 else [bole[-2] * .35 + bole[-1] * .65, bole[-1] + out * .25 + UP * fork * .10]; y0 = fork
+        p = c[-1].copy(); n = 5; d = out + tilt
+        for q in range(1, n + 1):
+            d = d * .80 + rng.normal(0, .11, 3) * [1, 0, 1] + tilt * .12; p = p + (d + UP) * (h - y0) * .84 / n; c.append(p.copy())
+        stems.append((stem(wood, rng, c, r, .20, .8, 1.2, k == 0 or sprout), k * 1.3, h, y0 / h))
+    for at, turn, h, y0 in stems:
+        m = max(4, round(limbs * (1.25 if leaders == 1 else .8)))
+        for k in range(m):
+            q = (k + rng.uniform(.1, .9)) / m; f = max(low, y0 * .9 + .10); p, r = at(f + (.99 - f) * q)
+            L = reach * (1 - .42 * q) * rng.uniform(.7, 1.15) * (.8 if leaders > 1 else 1.)
+            limb(wood, rng, p, r, turn + k * 2.4 + rng.normal(0, .4), L, .45 + .6 * q, size, False, dense, A, Uv, Rt, S)
+    n = len(A); A = np.array(A); mid = np.array([A[:, 0].mean(), (A[:, 1].min() + A[:, 1].max()) / 2, A[:, 2].mean()]); ext = [np.ptp(A[:, 0]) * .55, np.ptp(A[:, 1]) * .55, np.ptp(A[:, 2]) * .55]
+    cards(leaf, A, Uv, Rt, S, 1., rng.integers(0, 4, n), rng.uniform(.05, .3, n), mid, ext, rng, .8)
+    return wood, leaf
+
+
+def bamboo(seed, count, spread, H, R, size):
+    """메다케(여자대) 덤불. 가는 줄기가 빽빽이 서서 끝이 휘고, 마디마다 긴 잎이 부채처럼 늘어진다."""
+    rng = np.random.default_rng(seed); wood, leaf = Mesh(), Mesh(); A, Uv, Rt, S = [], [], [], []
+    for k in range(count):
+        a = rng.uniform(0, 6.28); d = spread * math.sqrt(rng.uniform()); h = H * rng.uniform(.55, 1.1); b = rng.uniform(0, 6.28); arch = h * rng.uniform(.10, .38)
+        t = np.linspace(0, 1, 9)[:, None]; p = np.array([math.cos(a) * d, -.06, math.sin(a) * d]) + UP * h * (t - .16 * t ** 4) + np.array([math.cos(b), 0, math.sin(b)]) * arch * t ** 2.4
+        tube(wood, p, R * np.linspace(1, .3, 9) * rng.uniform(.7, 1.15), 5, .1, .5, sway=.7, phase=rng.uniform(), ao=.75)
+        m = max(4, int(h * 5.5))
+        for j in range(m):
+            q = .30 + .69 * (j + rng.uniform()) / m; c = np.array([np.interp(q, t[:, 0], p[:, i]) for i in range(3)]); g = j * 2.4 + rng.normal(0, .5)
+            o = np.array([math.cos(g), rng.uniform(-.1, .75), math.sin(g)]); A.append(c); Uv.append(o); Rt.append(np.cross(o, UP) + rng.normal(0, .5, 3)); S.append(size * rng.uniform(.7, 1.2))
+    n = len(A); cards(leaf, A, Uv, Rt, S, 1., rng.integers(0, 4, n), rng.uniform(.25, .7, n), [0, H * .5, 0], [spread + .5, H * .6, spread + .5], rng, 1.)
+    return wood, leaf
+
+
+def tussock(seed, n, L, w):
+    """맥문아재비·소엽맥문동 포기. 가는 잎이 뿌리에서 솟아 바깥으로 휘어 눕는다."""
+    rng = np.random.default_rng(seed); m = Mesh()
+    for k in range(n):
+        a = rng.uniform(0, 6.28); o = np.array([math.cos(a), 0, math.sin(a)]); side = np.array([-o[2], 0, o[0]]); l = L * rng.uniform(.55, 1.15); e = rng.uniform(.5, 1.35); root = o * rng.uniform(0, .035) + side * rng.normal(0, .02); ph = rng.uniform()
+        P, N, UV, C = [], [], [], []
+        for j in range(6):
+            t = j / 5; g = e - t * rng.uniform(1.5, 1.9) * (1.15 - e * .3); p = root if j == 0 else p + (o * math.cos(g) + UP * math.sin(g)) * l / 5; p = np.array([p[0], max(p[1], .006), p[2]]); f = nz(UP * math.cos(g) - o * math.sin(g) + UP * .4)
+            for sd in (-1, 1): P.append(p + side * sd * w * (1 - t ** 2.5 * .92)); N.append(nz(f + side * sd * .35)); UV.append((.5 + .42 * sd, .98 - .96 * t)); C.append((.35 + .65 * t, t * .5, ph, 1.))
+        I = [i for j in range(5) for i in (2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2)]; m.add(np.array(P), np.array(N), np.array(UV), np.array(C), I)
+    return m
+
+
 def broad(seed, H, R, limbs, reach, size, layers=False, low=.35, dense=1., lean=.12, wrap=.6, bark="bark_shii", reaches=1.):
     """넓은 잎 나무. layers 면 단풍처럼 가지가 층층이 눕는다."""
     rng = np.random.default_rng(seed); wood, leaf = Mesh(), Mesh()
@@ -172,21 +267,7 @@ def broad(seed, H, R, limbs, reach, size, layers=False, low=.35, dense=1., lean=
     for k in range(limbs):
         s = (k + rng.uniform(.1, .9)) / limbs; y = H * (low + (.78 - low) * s); a = k * 2.4 + rng.normal(0, .35); p, r = at(y)
         L = reach * (1 - .45 * s) * rng.uniform(.8, 1.15); up = (.15 if layers else .55) + .5 * s
-        b = path(p, [math.cos(a), up, math.sin(a)], L, 9, rng, -.35 if layers else -.15, .10); ph = rng.uniform()
-        tube(wood, b, r * .55 * np.linspace(1, .16, 10) ** 1.1, 9, .35, .9, sway=.25, phase=ph, ao=.75)
-        for j in range(2, 10):
-            for q in range(2):
-                sd = 1 if (j + q) % 2 else -1; t = nz(b[j] - b[j - 1]); side = np.cross(UP, t)
-                d = t * .7 + side * sd * rng.uniform(.6, 1.1) + UP * (rng.uniform(-.08, .14) if layers else rng.uniform(-.2, .7))
-                l2 = L * .40 * (1.15 - .07 * j) * rng.uniform(.7, 1.2)
-                c = path(b[j], d, l2, 5, rng, -.25, .13); tube(wood, c, np.linspace(.006 + .011 * l2, .004, 6), 5, .2, .6, sway=.5, phase=ph, ao=.7)
-                for i in range(1, 6):
-                    tt = nz(c[i] - c[i - 1]); s2 = np.cross(UP, tt); m = 2 if rng.uniform() < dense else 1
-                    for e in range(m + (i == 5)):
-                        sg = (1 if (i + e) % 2 else -1) * (0 if e == 2 else 1)
-                        dr = tt * .8 + s2 * sg * rng.uniform(.5, 1.) + UP * (rng.normal(-.05, .10) if layers else rng.normal(.1, .35))
-                        # 판의 앞면이 위를 보게 눕힌다
-                        A.append(c[i]); Uv.append(dr); Rt.append(np.cross(dr, UP + rng.normal(0, .25 if layers else .55, 3))); S.append(size * rng.uniform(.75, 1.2))
+        limb(wood, rng, p, r, a, L, up, size, layers, dense, A, Uv, Rt, S)
     n = len(A); A = np.array(A); mid = [0, (A[:, 1].min() + A[:, 1].max()) / 2, 0]; ext = [reach * 1.05, np.ptp(A[:, 1]) * .55, reach * 1.05]
     cards(leaf, A, Uv, Rt, S, 1., rng.integers(0, 4, n), rng.uniform(.05, .3, n), mid, ext, rng, .8)
     return wood, leaf
@@ -215,9 +296,9 @@ def leaflitter(seed, n, spread):
     """바닥에 얇게 흩어진 낙엽. 그림은 litter 4×4 칸이다."""
     rng = np.random.default_rng(seed); m = Mesh(); a = rng.uniform(0, 6.28, n); r = spread * np.sqrt(rng.uniform(0, 1, n))
     for i in range(n):
-        c = np.array([r[i] * math.cos(a[i]), rng.uniform(.004, .022), r[i] * math.sin(a[i])]); L = rng.uniform(.05, .095); q = rng.uniform(0, 6.28)
-        f = nz(np.array([rng.normal(0, .32), 1, rng.normal(0, .32)])); u = np.array([math.cos(q), 0, math.sin(q)]); u = nz(u - f * np.dot(u, f)); w = np.cross(u, f)
-        cup = rng.uniform(-.02, .28) * L; P, N, UV = [], [], []; cell = int(rng.integers(16))
+        c = np.array([r[i] * math.cos(a[i]), rng.uniform(.004, .045), r[i] * math.sin(a[i])]); L = rng.uniform(.05, .095); q = rng.uniform(0, 6.28)
+        f = nz(np.array([rng.normal(0, .5), 1, rng.normal(0, .5)])); u = np.array([math.cos(q), 0, math.sin(q)]); u = nz(u - f * np.dot(u, f)); w = np.cross(u, f)
+        cup = rng.uniform(-.05, .45) * L; P, N, UV = [], [], []; cell = int(rng.integers(16))
         for v in (0, .5, 1.):
             for h in (-1, 0, 1):
                 P.append(c + u * (v - .5) * L + w * h * L * .5 + f * (abs(h) * cup + (v - .5) ** 2 * cup * 1.6)); N.append(nz(f - w * h * cup / L * 1.4))
@@ -264,16 +345,20 @@ def grow(out, far, close=False):
         RELIEF = {k: np.asarray(Image.open(os.path.join(out, k + "_Color.png")).getchannel("A").filter(ImageFilter.BoxBlur(3)), float) / 255 for k in ("bark_sugi", "bark_shii", "bark_matsu")}
     things = {}
     for k, (H, R, bare) in enumerate([(21, .42, .40), (24, .52, .46), (18, .31, .36)]): things["sugi%d" % k] = sugi(100 + k, H, R, bare)
-    # 신사 숲의 주인인 큰 잣밤나무. 줄기가 굵고 가지가 높이서 갈라진다.
-    for k, (H, R, reach, lean) in enumerate([(15., .44, 5.4, .10), (13.5, .34, 4.6, .22), (16.5, .55, 6.0, .06)]): things["oak%d" % k] = broad(210 + k, H, R, 12, reach, .72, low=.40, lean=lean, wrap=.8, dense=.7)
+    # 신사 숲의 주인인 구실잣밤나무. 늙은 나무, 그루터기에서 돋은 나무, 기운 나무, 한창때 나무.
+    for k, a in enumerate([(15., .50, 2.3, 3, 4.6, .70, .10), (12.5, .21, 0., 4, 3.6, .66, .05, True), (13.5, .33, 3.4, 2, 4.2, .68, .30), (11., .22, 1.3, 2, 3.6, .64, .20)]): things["oak%d" % k] = shiinoki(210 + k, *a)
     for k, (H, R, lean) in enumerate([(15., .27, .34), (13., .22, .5)]): things["matsu%d" % k] = broad(220 + k, H, R, 9, 3.0, .62, layers=True, low=.60, lean=lean, wrap=.7, dense=.6, bark="bark_matsu")
-    if not close: things["shii0"] = broad(201, 10.5, .30, 9, 4.2, .62)
-    if not close: things["shii1"] = broad(202, 8., .21, 8, 3.2, .58, lean=.22)
+    if not close:
+        for k, a in enumerate([(8.5, .105, 0., 3, 2.6, .60, .08, True, 6, .50), (7., .085, 1.1, 2, 2.4, .56, .24, False, 7, .52)]): things["shii%d" % k] = shiinoki(201 + k, *a)
+        for k, a in enumerate([(4.2, .034, 1., 1, 1.5, .46, .16, False, 7, .30), (2.8, .022, .7, 1, 1.0, .40, .28, False, 6, .28)]): things["young%d" % k] = shiinoki(230 + k, *a)
+        if not far:
+            for k, a in enumerate([(20, .55, 3.9, .012, .34), (15, .5, 3.0, .010, .32), (16, .42, .85, .005, .24)]): things["take%d" % k] = bamboo(240 + k, *a)
     if not close: things["momiji0"] = broad(301, 5.6, .11, 8, 2.9, .50, layers=True, low=.30, lean=.25, wrap=.4)
     if not close: things["momiji1"] = broad(302, 4.0, .075, 7, 2.2, .46, layers=True, low=.28, lean=.35, wrap=.3)
     if not far and not close:
         for k in range(2): things["shrub%d" % k] = shrub(400 + k, .7 + .35 * k, .34)
         for k in range(3): things["fern%d" % k] = (None, fern(500 + k, .85 + .14 * k, 9 + k))
+        for k, (n, L, w) in enumerate([(70, .24, .0024), (46, .30, .0044), (34, .15, .0020)]): things["tuft%d" % k] = (None, tussock(520 + k, n, L, w))
         for k in range(3): things["litter%d" % k] = (None, leaflitter(600 + k, 60, .85))
         things["twigs0"] = (twigs(700, 14, 1.1), None); things["twigs1"] = (twigs(701, 9, .9), None)
         for k in range(3): things["stone%d" % k] = (stone(800 + k, .42, [.62, .8, .5][k]), None)

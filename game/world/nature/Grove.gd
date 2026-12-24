@@ -1,11 +1,11 @@
 class_name HareGrove
 extends Node3D
-## 신사 뒤 숲. 본당과 학교 사이 흙길을 삼나무와 잣밤나무가 덮고, 바닥에는 낙엽과 이끼, 고사리가 깔린다.
+## 신사 뒤 숲. 본당과 학교 사이 흙길을 구실잣밤나무가 덮고, 가장자리에는 대나무 덤불이, 바닥에는 낙엽과 맥문동, 고사리가 깔린다.
 ## 모형은 tools/trees/forest.py, 그림은 tools/trees/twigs.py 와 floor.py 가 만든다.
 const TRAIL: Array[Vector2] = [Vector2(250,-209),Vector2(245,-213),Vector2(238,-219),Vector2(238,-229),Vector2(231,-232),Vector2(222,-234.5),Vector2(218,-235)]
 const ROAD: Array[Vector2] = [Vector2(208,-222),Vector2(216,-229.5),Vector2(224,-229),Vector2(230,-222),Vector2(234,-212),Vector2(236,-204)]
 ## 숲이 덮는 땅
-const WOOD: PackedVector2Array = [Vector2(236,-210),Vector2(247,-208.5),Vector2(247.5,-216),Vector2(244.5,-222),Vector2(243.5,-230),Vector2(246,-239),Vector2(262,-243.5),Vector2(262,-250),Vector2(254,-257),Vector2(238,-259),Vector2(224,-254),Vector2(217.5,-244),Vector2(219,-236.5),Vector2(226,-231.5),Vector2(233,-227),Vector2(234.5,-218)]
+const WOOD: PackedVector2Array = [Vector2(234.6,-207.5),Vector2(247,-208.5),Vector2(247.5,-216),Vector2(244.5,-222),Vector2(243.5,-230),Vector2(246,-239),Vector2(262,-243.5),Vector2(262,-250),Vector2(254,-257),Vector2(238,-259),Vector2(224,-254),Vector2(217.5,-244),Vector2(219,-236.5),Vector2(223,-231.2),Vector2(228.4,-224.4),Vector2(231.6,-215)]
 const CELL := .2
 const CORNER := Vector2(216,-260)
 const WIDE := 235
@@ -106,14 +106,17 @@ func coat(shader: Shader,values: Dictionary) -> ShaderMaterial:
 
 func skins(kind: String) -> Array[ShaderMaterial]:
 	var pine := kind.begins_with("sugi"); var rock := kind.begins_with("stone"); var maple := kind.begins_with("momiji"); var red := kind.begins_with("matsu"); var needle := pine or red
-	var twig := "matsu" if red else "sugi" if pine else ("momiji" if maple else ("fern" if kind.begins_with("fern") else "shii"))
+	var cane := kind.begins_with("take"); var tuft := kind.begins_with("tuft")
+	var twig := "take" if cane else "matsu" if red else "sugi" if pine else ("momiji" if maple else ("fern" if kind.begins_with("fern") else "shii"))
 	var bark := "bark_matsu" if red else ("bark_sugi" if pine else "bark_shii")
 	var wood := coat(preload("res://shaders/GroveBark.gdshader"),{"bark":picture("forest/%s_Color.png" % bark) if not rock else picture("cc0/Concrete048/Concrete048_1K-JPG_Color.jpg"),
 		"bark_way":picture("forest/%s_Normal.png" % bark,true) if not rock else picture("cc0/Concrete048/Concrete048_1K-JPG_NormalGL.jpg",true),
 		"moss":picture("forest/moss_Color.png"),"moss_way":picture("forest/moss_Normal.png",true),"triplanar":1. if rock else 0.,
-		"cover":0. if kind.begins_with("twigs") else .95 if rock else (.62 if pine else (.2 if red else .55)),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else Color.WHITE})
+		"cover":0. if kind.begins_with("twigs") or cane else .95 if rock else (.62 if pine else (.2 if red else .55)),"foot":1.1 if pine else .8,"tint":Color(.55,.54,.50) if rock else (Color(.74,.92,.46) if cane else (Color.WHITE if needle or maple else Color(.80,.77,.72)))})
 	if kind.begins_with("litter"):
 		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/litter_Color.png"),"facing":picture("forest/litter_Normal.png",true),"bend":0.,"glow":.35,"gloss":.35})]
+	if tuft:
+		return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/blade_Color.png"),"facing":picture("forest/blade_Normal.png",true),"bend":.02,"glow":.9,"gloss":.42})]
 	return [wood,coat(preload("res://shaders/GroveLeaf.gdshader"),{"foliage":picture("forest/twig_%s_Color.png" % twig),"facing":picture("forest/twig_%s_Normal.png" % twig,true),
 		"deep":1. if kind.begins_with("fern") else 0.,"bend":.05 if needle else (.02 if kind.begins_with("fern") else .035),"glow":1.3 if needle else (2.2 if maple else (.8 if kind.begins_with("fern") else 1.6)),"gloss":.3 if needle else (.12 if kind.begins_with("fern") else .36),"tint":Color(1.35,1.32,1.2) if needle else (Color(1.2,1.2,1.1) if maple else (Color(.86,.92,.62) if kind.begins_with("fern") else Color(1.22,1.2,1.02)))})]
 
@@ -156,10 +159,10 @@ func roomy(p: Vector2,r: float) -> bool:
 func plant() -> void:
 	var lots := {}
 	var put := func(kind: String,p: Vector2,size: float,keep: float) -> void:
-		spots.append(Vector3(p.x,p.y,keep)); trunks.append(Vector3(p.x,p.y,(.72 if kind.begins_with("sugi") else .85 if kind.begins_with("oak") else .45 if kind.begins_with("matsu") else (.55 if kind.begins_with("shii") else .36))*size)); lots.get_or_add(kind,[] as Array[Transform3D]).append(stand(p,rng.randf()*TAU,size))
+		spots.append(Vector3(p.x,p.y,keep)); trunks.append(Vector3(p.x,p.y,({"oak0":.88,"oak1":.72,"oak2":.62,"oak3":.52}.get(kind,.72) if kind.begins_with("oak") else .72 if kind.begins_with("sugi") else .22 if kind.begins_with("young") else .45 if kind.begins_with("matsu") else (.55 if kind.begins_with("shii") else .36))*size)); lots.get_or_add(kind,[] as Array[Transform3D]).append(stand(p,rng.randf()*TAU,size))
 	# [수, 길에서 떨어진 거리, 서로 떨어진 거리, 숲 가장자리에서 들어온 거리, 종류]
 	# 세토 내해 신사 숲처럼 잣밤나무가 주인이고, 원본 사진의 본당 마당처럼 소나무와 침엽수가 몇 그루 섞인다.
-	for rule: Array in [[34,2.3,2.5,1.0,["oak0","oak1","oak2","oak1"]],[6,2.0,2.2,.8,["matsu0","matsu1"]],[3,2.6,2.4,1.0,["sugi0","sugi2"]],[34,2.0,1.4,.6,["shii0","shii1","shii1"]],[7,1.7,1.3,.5,["momiji0","momiji1"]]]:
+	for rule: Array in [[11,2.7,3.6,1.3,["oak0"]],[26,2.2,2.3,.9,["oak1","oak2","oak3"]],[5,2.0,2.2,.8,["matsu0","matsu1"]],[3,2.6,2.4,1.0,["sugi0","sugi2"]],[26,3.0,1.5,.6,["shii0","shii1"]],[8,1.7,1.3,.5,["momiji0","momiji1"]],[42,2.3,.75,.4,["young0","young1","young1"]]]:
 		var made := 0
 		for k in 4000:
 			if made>=rule[0]: break
@@ -167,7 +170,7 @@ func plant() -> void:
 			if inset(p)<rule[3] or d<rule[1] or away(p,PackedVector2Array(ROAD))<3.0 or not roomy(p,rule[2]) or not rooted(p): continue
 			# 길가부터 빽빽하게
 			if rng.randf()>exp(-maxf(d-6.,0.)/9.): continue
-			var kinds: Array = rule[4]; put.call(kinds[rng.randi()%kinds.size()],p,rng.randf_range(.86,1.14),rule[2]); made += 1
+			var kinds: Array = rule[4]; put.call(kinds[rng.randi()%kinds.size()],p,rng.randf_range(.80,1.18),rule[2]); made += 1
 	# 북쪽 아파트와 본당 옆에는 낮은 상록수를 울타리처럼 둘러 숲 밖이 비치지 않게 한다.
 	for k in 420:
 		var p := Vector2(rng.randf_range(217,262),rng.randf_range(-259,-208.5)); var e := inset(p); var d := away(p,line)
@@ -188,25 +191,30 @@ func plant() -> void:
 func scatter() -> void:
 	var lots := {}
 	var trees := spots.duplicate()
-	for rule: Array in [["fern",210,.95,.55],["shrub",120,1.5,.6],["litter",620,.0,.2],["twigs",70,.3,.4],["stone",34,1.15,.4]]:
+	for rule: Array in [["fern",200,.95,.55],["shrub",90,1.5,.6],["take",150,1.7,.35],["tuft",2600,.72,.15],["litter",1300,.0,.15],["twigs",70,.3,.4],["stone",34,1.15,.4]]:
 		var made := 0; var kind: String = rule[0]
 		for k in 9000:
 			if made>=rule[1]: break
 			var p := Vector2(rng.randf_range(217,262),rng.randf_range(-259,-208.5)); var d := away(p,line)
-			if inset(p)<rule[3] or d<rule[2] or away(p,PackedVector2Array(ROAD))<2.3 or not rooted(p): continue
+			if inset(p)<rule[3] or d<rule[2] or away(p,PackedVector2Array(ROAD))<(.8 if kind in ["litter","tuft","twigs"] else 2.0) or not rooted(p): continue
 			if rng.randf()>exp(-maxf(d-4.,0.)/7.): continue
 			if kind=="litter" and d<.7 and rng.randf()<.6: continue
+			# 대나무는 숲 가장자리에서만 띠를 이룬다. 원본의 뒷길처럼 바깥으로 갈수록 키가 크다.
+			if kind=="take" and (inset(p)>2.6 or sin(p.x*.55+p.y*.4)<-.55): continue
+			if kind=="tuft" and sin(p.x*1.7+1.1*sin(p.y*1.2))*sin(p.y*1.5+p.x*.6)<rng.randf_range(-.55,.45): continue
 			# 고사리는 무리 지어 자란다
 			if kind=="fern" and sin(p.x*.9+1.3*sin(p.y*.5))+sin(p.y*1.1+p.x*.3)<.35-rng.randf(): continue
-			if kind!="litter" and trees.any(func(s: Vector3) -> bool: return Vector2(s.x,s.y).distance_to(p)<.55): continue
+			if not kind in ["litter","tuft"] and trees.any(func(s: Vector3) -> bool: return Vector2(s.x,s.y).distance_to(p)<.55): continue
 			var size := rng.randf_range(.75,1.35)
 			if kind=="stone": size *= rng.randf_range(.35,1.3)
 			var spot := stand(p,rng.randf()*TAU,size,.95 if kind in ["litter","twigs"] else .4)
 			if kind=="stone": spot.origin.y += .03*size
 			if kind in ["litter","twigs"]: spot.origin.y += .012
-			lots.get_or_add(kind+str(rng.randi()%(2 if kind in ["shrub","twigs"] else 3)),[] as Array[Transform3D]).append(spot); made += 1
+			var which := rng.randi()%(2 if kind in ["shrub","twigs"] else 3)
+			if kind=="take": which = 2 if d<3. else rng.randi()%2
+			lots.get_or_add(kind+str(which),[] as Array[Transform3D]).append(spot); made += 1
 	for kind: String in lots:
-		many(kind,lots[kind],0. if kind.begins_with("stone") else 38.,not (kind.begins_with("litter") or kind.begins_with("twigs")))
+		many(kind,lots[kind],0. if kind.begins_with("stone") else (60. if kind.begins_with("take") else 38.),not (kind.begins_with("litter") or kind.begins_with("tuft") or kind.begins_with("twigs")))
 
 func lay_floor() -> void:
 	var from := CORNER; var wide := WIDE; var deep := DEEP
@@ -221,7 +229,7 @@ func lay_floor() -> void:
 			var off := smoothstep(.5,1.4,d)
 			at[k] = Vector3(p.x,h+.006+(.008+off*(.022+.022*lump))*smoothstep(.2,1.6,e),p.y)
 			var road := away(p,PackedVector2Array(ROAD))
-			tone[k] = Color(1.-smoothstep(.25,1.05,d),clampf(minf(e,road-2.)/1.6+.5,0.,1.),smoothstep(3.,.8,d)*.5)
+			tone[k] = Color(maxf(1.-smoothstep(.25,1.05,d),.85-.85*smoothstep(.45,1.5,road)),clampf(e/1.6+.5,0.,1.),smoothstep(3.,.8,d)*.5)
 			live[k] = 1 if h>1. else 0
 	for j in deep-1:
 		for i in wide-1:

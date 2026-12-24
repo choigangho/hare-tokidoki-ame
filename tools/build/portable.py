@@ -42,15 +42,15 @@ def listed():
     for name in ('Land.glb','Coast.glb','Roads.glb','Homes.glb','trees.json','walk.bin','tread.bin','occluders.bin','routes.json','stoops.json','hill.json','contact.bin','channel.bin','relief.bin','harbor.bin','west.bin','west_trees.json','shade.bin','window_view.bin','trail.bin'):
         yield project/'generated'/name
     # 신사 뒤 숲(Grove.gd)
-    for name in ('oak0','oak1','oak2','matsu0','matsu1','sugi0','sugi1','sugi2'):
+    for name in ('oak0','oak1','oak2','oak3','matsu0','matsu1','sugi0','sugi1','sugi2'):
         for size in ('','_far','_close'):
             yield project/f'generated/forest/{name}{size}.glb'
-    for name in ('shii0','shii1','momiji0','momiji1'):
+    for name in ('shii0','shii1','momiji0','momiji1','young0','young1','take0','take1','take2'):
         for size in ('','_far'):
             yield project/f'generated/forest/{name}{size}.glb'
-    for name in ('shrub0','shrub1','fern0','fern1','fern2','litter0','litter1','litter2','twigs0','twigs1','stone0','stone1','stone2'):
+    for name in ('shrub0','shrub1','fern0','fern1','fern2','tuft0','tuft1','tuft2','litter0','litter1','litter2','twigs0','twigs1','stone0','stone1','stone2'):
         yield project/f'generated/forest/{name}.glb'
-    for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','litter'):
+    for name in ('bark_sugi','bark_shii','bark_matsu','moss','floor','twig_shii','twig_momiji','twig_sugi','twig_matsu','twig_fern','twig_take','blade','litter'):
         for channel in ('Color','Normal'):
             yield project/f'generated/forest/{name}_{channel}.png'
     for path in ('Ground037/Ground037_1K-JPG_Color.jpg','Ground037/Ground037_1K-JPG_NormalGL.jpg','Concrete048/Concrete048_1K-JPG_Color.jpg','Concrete048/Concrete048_1K-JPG_NormalGL.jpg'):
