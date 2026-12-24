@@ -13,22 +13,27 @@ FRONT = {
     'B2499': ((283.03,85.64),(290.76,88.78),1.4),
     'B2500': ((291.13,88.79),(297.52,91.31),1.4),
     'B2526': ((298.02,91.07),(301.58,92.58),.9),
+    # 상점가 남쪽 뒷골목의 동쪽 벽 두 집. N301·N306 사진을 함께 풀면 골목이 지도보다 0.75 m 넓다.
+    'B2566': ((265.82,68.28),(269.38,57.51),.752,(.926,.378)),
+    'B2567': ((269.38,56.90),(270.94,49.55),.70,(.978,.208)),
 }
 
 # 남쪽 집은 앞선이 맞아 그대로 두고, 높인 앞면(HighStreet.gd의 tall)에 맞춰 처마만 올린다.
-LIFT = {'B2501':1.4,'B2566':1.15}
+# 뒷골목 서쪽 집은 사진에 창이 네 층이다(RearWalls.gd).
+LIFT = {'B2501':1.4,'B2566':1.15,'B2559':2.9}
 
 
 def push(key,points,slack=1.3):
     """지도 앞벽에서 slack 안에 있는 꼭짓점만 옮긴다. 이미 옮긴 꼭짓점은 건드리지 않는다."""
-    a,b,step = FRONT[key]
+    a,b,step,*way = FRONT[key]
+    out = np.array(way[0]) if way else OUT
     a,b = np.array(a),np.array(b)
     u = (b-a)/np.linalg.norm(b-a)
     n = np.array((u[1],-u[0]))
     moved = []
     for p in points:
         d = (np.array(p[:2])-a)@n
-        q = np.array(p[:2])+OUT*step if -slack<d<.6 else np.array(p[:2])
+        q = np.array(p[:2])+out*step if -slack<d<.6 else np.array(p[:2])
         moved.append([round(float(q[0]),3),round(float(q[1]),3),*p[2:]])
     return moved
 
