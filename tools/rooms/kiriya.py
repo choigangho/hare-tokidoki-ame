@@ -7,7 +7,9 @@ import numpy as np
 from science import stool
 
 DENSITY = 64.
-SUN = (0,1,0)
+GLOW = np.array((1.,-.40,-.06))          # 오후에 길 건너 창에 되비쳐 커피 창으로 드는 볕이 가는 쪽
+SUN = -GLOW/np.linalg.norm(GLOW)
+HAZE = .30                               # 되비친 볕이라 옅다
 X0,X1,Z0,Z1 = .85,4.85,.28,5.10        # 가게
 NOOK = 5.90; TURN = 2.35                # 오른쪽 안으로 꺾인 칸
 S0,S1,BACK0,BACK1 = 1.45,5.15,5.86,9.40 # 창고
@@ -582,5 +584,8 @@ def build(r,at):
               (S0-.1,BACK0,S0,BACK1),(S1,BACK0,S1+.1,BACK1),(S0,BACK1,S1,BACK1+.1)]
     facts = dict(kind='shop',top=TOP,boxes=[[X0,Z0,NOOK,Z1],[S0,Z1,S1,BACK1]],nook=[3.3,2.31,7.55,1],hatch=[HATCH[0]+.02,.97,HATCH[1]-.02,2.06],wins=[[1.02,.94,3.08,2.06],[GATE[0]+.10,.52,GATE[1]-.10,1.98]],warm=WARM,bulbs=[[2.72,1.79,1.80],[2.72,1.79,2.72],[2.72,1.79,3.64],[4.15,2.17,1.75],[4.75,2.17,3.75],[1.65,2.21,4.35]],
                  walls=[[round(float(v),3) for v in w] for w in walls_],switches=[],tube=[1.,1.,1.],safe=[1.,.80,.56],lamps='on',closed=True)
+    # 볕 줄기와 먼지(HareBeam), 바에 놓인 두 잔의 김
+    facts['beams'] = [dict(at=[X0-.08,.93,HATCH[1]],u=[0,0,round(HATCH[0]-HATCH[1],3)],v=[0,1.2,0],way=(GLOW*2.5).round(3).tolist(),panes=[4,2],dense=.036,dust=420,bright=4.0)]
+    facts['steam'] = [[2.865,1.035,3.66],[2.865,1.035,3.47]]
     facts['probe'] = [[3.55,1.35,2.9,TOP],[3.45,1.35,7.45,HIGH]]     # 방이 비친 모습을 찍는 자리와 천장 높이
     return lights,facts
