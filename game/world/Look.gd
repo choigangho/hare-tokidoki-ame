@@ -24,6 +24,7 @@ const SHOOT := 9
 const ALL := 0xFFFFF
 var finish := HareFinish.new()
 var air := HareAir.new()
+var lamps := HareLamps.new()
 var sky_map: HareSkyMap
 var probes: Array[ReflectionProbe] = []
 var town: Node3D
@@ -72,6 +73,8 @@ func build(target: Node3D) -> void:
 	print("[look] 재질 ",count,"곳을 공통 마감 ",finish.coated.size(),"종으로 바꿈")
 	add_child(air)
 	air.build(target,finish)
+	add_child(lamps)
+	lamps.build(target)
 	shelter()
 	if "--no-sky-map" not in OS.get_cmdline_user_args():
 		daylight()

@@ -218,6 +218,7 @@ func lamp(base: Vector3,arm: Vector3) -> void:
 	span(top-Vector3.UP*0.51,bend.lerp(end,0.35),0.042,0.042,STEEL)
 	span(end-arm*0.19,end+arm*0.69,0.34,0.145,STEEL)
 	span(end-arm*0.08-Vector3.UP*0.08,end+arm*0.61-Vector3.UP*0.08,0.28,0.058,"ebe4cb")
+	HareLamps.mark(self,end+arm*.26-Vector3.UP*.10,Vector3(.30,.06,.30),true)
 
 # 역 남쪽 도로 세 토막. 건널목 차선 앞에서 정류장 쪽 보도를 끝낸다.
 func station_road(roads: Array,walker: Walk) -> void:
